@@ -15,6 +15,7 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Span.Basic
@@ -47,14 +48,18 @@ the Hermitian metric making a chosen basis orthonormal, for instance the increas
 an exterior algebra.
 
 More generally, for a ring endomorphism `σ` and a Gram matrix `Q`, write
-`B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`. A nonzero value `B(x, y) ≠ 0`
-(in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
+`B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, the value of
+`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`). A nonzero value
+`B(x, y) ≠ 0` (in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
 (`Matrix.left_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
 `Matrix.right_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
 `Matrix.left_ne_zero_of_comp_dotProduct_mulVec_eq_one`,
 `Matrix.right_ne_zero_of_comp_dotProduct_mulVec_eq_one`). A matrix `g` with `σ(g)ᵀ Q g = Q`
 intertwines the row covectors `σ(x)ᵀ Q` (`Matrix.comp_mulVec_vecMul_vecMul`) and
-hence preserves `B` (`Matrix.comp_mulVec_dotProduct_mulVec_mulVec`), while orthogonality to `u`
+hence preserves `B` (`Matrix.comp_mulVec_dotProduct_mulVec_mulVec`); more generally
+`B(g x, g y) = σ(x)ᵀ (σ(g)ᵀ Q g) y` (`Matrix.comp_mulVec_dotProduct_mulVec_mulVec_eq`), so `g`
+multiplies `B` by `a` exactly when `σ(g)ᵀ Q g = a Q` (`Matrix.transpose_map_mul_mul_eq_smul_iff`),
+while orthogonality to `u`
 extends from `S` and `x` to `S ⊔ (R ∙ x)`
 (`Matrix.forall_mem_sup_span_singleton_comp_dotProduct_mulVec_eq_zero`). If `σ` is an involution and
 `σ(Q)ᵀ = ε Q`, then `(σ(ε) ε) • Q = Q` (`Matrix.map_mul_self_smul_eq_self`) and `B` is
@@ -189,32 +194,46 @@ theorem comp_mulVec_vecMul_vecMul {g : Matrix n n R} (hg : (g.map σ)ᵀ * Q * g
     (σ ∘ (g *ᵥ x)) ᵥ* Q ᵥ* g = (σ ∘ x) ᵥ* Q := by
   rw [comp_mulVec_vecMul_vecMul_eq, hg]
 
+/-- **The form pulled back along `g` has Gram matrix `σ(g)ᵀ Q g`.** For the `σ`-sesquilinear form
+`B(x, y) = σ(x)ᵀ Q y`, `B(g x, g y) = σ(x)ᵀ (σ(g)ᵀ Q g) y`. -/
+theorem comp_mulVec_dotProduct_mulVec_mulVec_eq (g : Matrix n n R) (x y : n → R) :
+    (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (((g.map σ)ᵀ * Q * g) *ᵥ y) := by
+  rw [dotProduct_mulVec, dotProduct_mulVec, comp_mulVec_vecMul_vecMul_eq, ← dotProduct_mulVec]
+
+/-- **Similitudes of a form.** A matrix `g` satisfies `σ(g)ᵀ Q g = a • Q` if and only if it
+multiplies every value of the `σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y` by `a`. -/
+theorem transpose_map_mul_mul_eq_smul_iff {g : Matrix n n R} {a : R} :
+    (g.map σ)ᵀ * Q * g = a • Q ↔
+      ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = a * ((σ ∘ x) ⬝ᵥ (Q *ᵥ y)) := by
+  classical
+  simp_rw [comp_mulVec_dotProduct_mulVec_mulVec_eq]
+  refine ⟨fun h x y ↦ by rw [h, smul_mulVec, dotProduct_smul, smul_eq_mul], fun h ↦ ?_⟩
+  refine mulVec_injective (funext fun y ↦ funext fun i ↦ ?_)
+  have hi := h (Pi.single i 1) y
+  rw [TauCeti.map_comp_single, map_one] at hi
+  simpa [smul_mulVec] using hi
+
 /-- **A matrix preserving the form preserves its values.** For the `σ`-sesquilinear form
 `B(x, y) = σ(x)ᵀ Q y` of Gram matrix `Q`, if `σ(g)ᵀ Q g = Q`, then `B(g x, g y) = B(x, y)`. -/
 theorem comp_mulVec_dotProduct_mulVec_mulVec {g : Matrix n n R} (hg : (g.map σ)ᵀ * Q * g = Q)
     (x y : n → R) :
     (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) := by
-  rw [dotProduct_mulVec, dotProduct_mulVec, comp_mulVec_vecMul_vecMul hg, ← dotProduct_mulVec]
+  rw [comp_mulVec_dotProduct_mulVec_mulVec_eq, hg]
+
+/-- A matrix `g` satisfies `σ(g)ᵀ Q g = Q` if and only if it preserves all values of the
+`σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y`. -/
+theorem transpose_map_mul_mul_eq_self_iff {g : Matrix n n R} :
+    (g.map σ)ᵀ * Q * g = Q ↔
+      ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) := by
+  simpa using transpose_map_mul_mul_eq_smul_iff (σ := σ) (Q := Q) (g := g) (a := 1)
 
 /-- **A matrix preserving all values of the form preserves its Gram matrix.** For the
 `σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y` of Gram matrix `Q`, if `B(g x, g y) = B(x, y)` for all
 `x, y`, then `σ(g)ᵀ Q g = Q`. -/
 theorem transpose_map_mul_mul_eq_self {g : Matrix n n R}
     (hg : ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y)) :
-    (g.map σ)ᵀ * Q * g = Q := by
-  classical
-  refine mulVec_injective (funext fun y ↦ funext fun i ↦ ?_)
-  have hi := hg (Pi.single i 1) y
-  rw [dotProduct_mulVec, dotProduct_mulVec, comp_mulVec_vecMul_vecMul_eq, ← dotProduct_mulVec,
-    TauCeti.map_comp_single, map_one] at hi
-  simpa using hi
-
-/-- A matrix `g` satisfies `σ(g)ᵀ Q g = Q` if and only if it preserves all values of the
-`σ`-sesquilinear form `B(x, y) = σ(x)ᵀ Q y`. -/
-theorem transpose_map_mul_mul_eq_self_iff {g : Matrix n n R} :
-    (g.map σ)ᵀ * Q * g = Q ↔
-      ∀ x y : n → R, (σ ∘ (g *ᵥ x)) ⬝ᵥ (Q *ᵥ (g *ᵥ y)) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) :=
-  ⟨comp_mulVec_dotProduct_mulVec_mulVec, transpose_map_mul_mul_eq_self⟩
+    (g.map σ)ᵀ * Q * g = Q :=
+  transpose_map_mul_mul_eq_self_iff.mpr hg
 
 /-- Applying `σ(Q)ᵀ = ε Q` twice for an involutive `σ` gives `(σ(ε) * ε) • Q = Q`. -/
 theorem map_mul_self_smul_eq_self {R n : Type*} [Semiring R] {Q : Matrix n n R} {σ : R →+* R}
@@ -644,10 +663,10 @@ theorem exists_comp_dotProduct_mulVec_self_eq_zero_and_eq_zero_and_ne_zero
 theorem exists_comp_dotProduct_mulVec_ne_zero_pair (hdet : Q.det ≠ 0) {x y : n → K}
     (hx : x ≠ 0) (hy : y ≠ 0) :
     ∃ u : n → K, (σ ∘ u) ⬝ᵥ (Q *ᵥ x) ≠ 0 ∧ (σ ∘ u) ⬝ᵥ (Q *ᵥ y) ≠ 0 := by
-  -- A coordinate vector pairs with `x` as the corresponding coordinate of `Q x`.
   have hne {w : n → K} (hw : w ≠ 0) : ∃ u : n → K, (σ ∘ u) ⬝ᵥ (Q *ᵥ w) ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp fun h ↦ hdet (exists_mulVec_eq_zero_iff.mp ⟨w, hw, h⟩)
-    exact ⟨Pi.single i 1, by rwa [TauCeti.map_comp_single, map_one, single_one_dotProduct]⟩
+    obtain ⟨u, hu⟩ := not_forall.mp (mt ((σ.nondegenerate_sesquilinearForm σ.injective).1 (Q *ᵥ w))
+      (fun h ↦ hdet (exists_mulVec_eq_zero_iff.mp ⟨w, hw, h⟩)))
+    exact ⟨u, by simpa [RingHom.sesquilinearForm_apply, dotProduct, mul_comm] using hu⟩
   obtain ⟨v, hv⟩ := hne hx
   obtain ⟨w, hw⟩ := hne hy
   by_cases hvy : (σ ∘ v) ⬝ᵥ (Q *ᵥ y) = 0
@@ -741,25 +760,29 @@ theorem exists_comp_dotProduct_mulVec_eq_zero_and_eq_add_smul {v : n → K}
     fun _ huv hux ↦ by simp [mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, huv, hux],
     (sub_add_cancel _ _).symm⟩
 
-/-- **Extending a nonzero isotropic vector to a hyperbolic pair.** For involutive `σ` and
-invertible `ε`-Hermitian `Q` with surjective `ε`-trace, any nonzero isotropic `e` pairs with some
-nonzero isotropic `f` satisfying `B(e, f) = 1` and `B(f, e) = ε`. -/
+omit [DecidableEq n] in
+/-- **Extending an isotropic vector outside the radical to a hyperbolic pair.** For involutive
+`σ` and `ε`-Hermitian `Q` with surjective `ε`-trace, any isotropic `e` with `Q *ᵥ e ≠ 0`
+pairs with some nonzero isotropic `f` satisfying `B(e, f) = 1` and `B(f, e) = ε`. -/
 theorem exists_comp_dotProduct_mulVec_eq_zero_and_eq_one (hσ : Function.Involutive σ)
-    (hQ : (Q.map σ)ᵀ = ε • Q) (hdet : Q.det ≠ 0)
-    (htr : ∀ s, σ s = ε * s → ∃ t, t + ε * σ t = s) {e : n → K} (he₀ : e ≠ 0)
+    (hQ : (Q.map σ)ᵀ = ε • Q)
+    (htr : ∀ s, σ s = ε * s → ∃ t, t + ε * σ t = s) {e : n → K} (he₀ : Q *ᵥ e ≠ 0)
     (he : (σ ∘ e) ⬝ᵥ (Q *ᵥ e) = 0) :
     ∃ f : n → K, f ≠ 0 ∧ (σ ∘ f) ⬝ᵥ (Q *ᵥ f) = 0 ∧ (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1 ∧
       (σ ∘ f) ⬝ᵥ (Q *ᵥ e) = ε := by
-  obtain ⟨u, hue, -⟩ := exists_comp_dotProduct_mulVec_ne_zero_pair (σ := σ) hdet he₀ he₀
+  classical
+  obtain ⟨w, hw⟩ := not_forall.mp (mt dotProduct_eq_zero_iff.mp he₀)
+  obtain ⟨u, rfl⟩ := hσ.surjective.comp_left w
+  have hue : (σ ∘ u) ⬝ᵥ (Q *ᵥ e) ≠ 0 := by rwa [dotProduct_comm]
   obtain ⟨c, hf₀⟩ := exists_comp_add_smul_dotProduct_mulVec_add_smul_eq_zero hσ hQ htr he hue
-  set f₀ := u + c • e; have := Function.nonempty_of_ne he₀
-  have hε := mul_self_eq_one_of_trace_of_det_ne_zero hσ hQ hdet htr
+  set f₀ := u + c • e
+  have hε := mul_self_eq_one_of_trace hσ hQ htr (by rintro rfl; simp at he₀)
   have hef₀ : (σ ∘ e) ⬝ᵥ (Q *ᵥ f₀) ≠ 0 :=
     (comp_dotProduct_mulVec_ne_zero_comm hσ hQ).mpr (by simpa [f₀, he] using hue)
   let f := ((σ ∘ e) ⬝ᵥ (Q *ᵥ f₀))⁻¹ • f₀
   have hef : (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1 := by simp [f, mulVec_smul, inv_mul_cancel₀ hef₀]
   exact ⟨f, right_ne_zero_of_comp_dotProduct_mulVec_eq_one hef,
-    by simp [f, TauCeti.map_comp_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, hf₀], hef,
+    by rw [comp_smul_dotProduct_mulVec_smul, hf₀, mul_zero], hef,
     comp_dotProduct_mulVec_eq_of_eq_one hσ hQ hε hef⟩
 
 omit [DecidableEq n] in
@@ -812,8 +835,8 @@ theorem exists_comp_dotProduct_mulVec_eq_zero_and_eq_one_of_notMem_span
   have hfe := comp_dotProduct_mulVec_eq_of_eq_one hσ hQ hε hef
   obtain ⟨u₀, hu₀_ne, heu₀, hfu₀, hu₀_iso⟩ :=
     exists_isotropic_ne_zero_in_ortho hσ hQ hε he hfe hu₀ hw_span hu hw huw
-  obtain ⟨z, -, -, -, hzu₀⟩ := exists_comp_dotProduct_mulVec_eq_zero_and_eq_one hσ hQ hdet htr
-    hu₀_ne hu₀_iso
+  obtain ⟨z, -, -, -, hzu₀⟩ := exists_comp_dotProduct_mulVec_eq_zero_and_eq_one hσ hQ htr
+    (by simpa using (mulVec_injective_of_det_ne_zero hdet).ne hu₀_ne) hu₀_iso
   obtain ⟨z₀, hez₀, hfz₀, hz_eq⟩ := exists_eq_add_and_comp_dotProduct_mulVec_eq_zero hε he hf hef
     hfe z
   have hz₀u₀ : (σ ∘ z₀) ⬝ᵥ (Q *ᵥ u₀) = ε := by
@@ -886,6 +909,15 @@ theorem toLinearMapₛₗ₂'_diagonal_apply (σ : R →+* R) (a x y : n → R) 
   simp only [toLinearMapₛₗ₂'_apply, diagonal_apply, RingHom.id_apply, smul_eq_mul, mul_ite,
     mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The sesquilinear form of a matrix in coordinates**:
+`toLinearMapₛₗ₂' R σ (RingHom.id R) Q x y = σ(x)ᵀ Q y`. This is the `σ`-semilinear form of
+`Matrix.toLinearMap₂'_apply'`. -/
+theorem toLinearMapₛₗ₂'_apply' (σ : R →+* R) (Q : Matrix n n R) (x y : n → R) :
+    toLinearMapₛₗ₂' R σ (RingHom.id R) Q x y = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) := by
+  simp only [toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum, RingHom.id_apply,
+    smul_eq_mul, Function.comp_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 variable [StarRing R]
 

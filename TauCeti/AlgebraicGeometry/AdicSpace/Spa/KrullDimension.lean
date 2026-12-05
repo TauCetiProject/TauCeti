@@ -12,13 +12,11 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Huber.Pair
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
-import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Order.Hom.WithTopBot
 import Mathlib.Topology.Sober
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.NormedField
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Spectral
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
 # The Krull dimension of the adic spectrum of a nontrivially normed field
@@ -76,38 +74,6 @@ open Huber
 
 variable {K : Type*} [NontriviallyNormedField K] {Kplus : Subring K}
 
-section Nonarchimedean
-
-variable [NonarchimedeanRing K]
-
-/-- In a ring of integral elements `K⁺` of `K` that is a valuation ring, every element of `K` or
-its inverse lies in `K⁺`. An element `x` of `K` is the quotient of `cⁿ x` by `cⁿ`, both in `K⁺` for
-some `c` of norm less than one and `n` large, and one of these divides the other in `K⁺`. -/
-private theorem mem_or_inv_mem (hK : IsRingOfIntegralElements Kplus) [ValuationRing Kplus]
-    (x : K) : x ∈ Kplus ∨ x⁻¹ ∈ Kplus := by
-  obtain ⟨c, hc0, hc1⟩ := NormedField.exists_norm_lt_one K
-  have hc (n : ℕ) : c ^ n ≠ 0 := pow_ne_zero n (norm_pos_iff.mp hc0)
-  obtain ⟨n, hn⟩ := (((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg c) hc1).mul_const
-    ‖x‖).eventually (gt_mem_nhds (by simp : 0 * ‖x‖ < 1))).exists
-  have hcn : c ^ n ∈ Kplus :=
-    pow_mem (hK.mem_of_isTopologicallyNilpotent (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hc1)) n
-  have hxn : c ^ n * x ∈ Kplus := hK.mem_of_isTopologicallyNilpotent
-    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one (by rwa [norm_mul, norm_pow]))
-  rcases ValuationRing.dvd_total (⟨c ^ n * x, hxn⟩ : Kplus) ⟨c ^ n, hcn⟩ with ⟨d, hd⟩ | ⟨d, hd⟩
-  · -- `cⁿ = cⁿ x d`, so `x⁻¹ = d`
-    right
-    have hd' : c ^ n * 1 = c ^ n * (x * d) := by
-      rw [mul_one, ← mul_assoc]
-      exact congrArg Subtype.val hd
-    rw [inv_eq_of_mul_eq_one_right (mul_left_cancel₀ (hc n) hd').symm]
-    exact d.property
-  · -- `cⁿ x = cⁿ d`, so `x = d`
-    left
-    rw [mul_left_cancel₀ (hc n) (congrArg Subtype.val hd)]
-    exact d.property
-
-end Nonarchimedean
-
 /-! ### Valuation rings of integral elements -/
 
 section ValuationRing
@@ -151,7 +117,7 @@ nonzero primes of `K⁺`. Both sides may be infinite. -/
 theorem topologicalKrullDim_spa_field (hK : IsRingOfIntegralElements Kplus)
     [ValuationRing Kplus] : topologicalKrullDim (spa Kplus) + 1 = ringKrullDim Kplus := by
   classical
-  let V := ValuationSubring.ofSubring Kplus (mem_or_inv_mem hK)
+  let V := ValuationSubring.ofSubring Kplus hK.mem_or_inv_mem
   -- `V ≠ K`, since `K⁺` consists of power-bounded elements
   have hV : (⟨V, le_rfl⟩ : {S : ValuationSubring K // V ≤ S}) ≠ ⊤ := by
     intro h
@@ -180,37 +146,15 @@ end ValuationRing
 
 section PowerBounded
 
-variable [IsUltrametricDist K]
-
-/-- **`Spa(K, K°)` has dimension zero.** For a nontrivially normed field `K` with an ultrametric
+/-- **`Spa(K, K°)` has dimension zero.** For a normed field `K` with an ultrametric
 norm, `Spa(K, K°)` is a single point: every point compares elements of `K` by their norms
 (`TauCeti.ValuationSpectrum.vle_iff_norm_le_of_mem_spa`), and the closed unit ball `K°` is a
 valuation subring of `K` other than `K`. -/
-theorem topologicalKrullDim_spa_powerBoundedSubring :
+theorem topologicalKrullDim_spa_powerBoundedSubring {K : Type*} [NormedField K]
+    [IsUltrametricDist K] :
     topologicalKrullDim (spa (powerBoundedSubring K)) = 0 := by
-  have hmem (x : K) : x ∈ powerBoundedSubring K ↔ ‖x‖ ≤ 1 := by
-    rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one]
-  let O := ValuationSubring.ofSubring (powerBoundedSubring K) fun x ↦ by
-    rcases le_total ‖x‖ 1 with h | h
-    · exact .inl ((hmem x).mpr h)
-    · exact .inr ((hmem _).mpr (by rw [norm_inv]; exact inv_le_one_of_one_le₀ h))
-  have hO : O ≠ ⊤ := by
-    intro h
-    obtain ⟨c, hc0, hc1⟩ := NormedField.exists_norm_lt_one K
-    have hc : c⁻¹ ∈ O := by
-      rw [h]
-      exact ValuationSubring.mem_top c⁻¹
-    have := (hmem _).mp hc
-    rw [norm_inv] at this
-    exact (one_lt_inv₀ hc0 |>.mpr hc1).not_ge this
-  have hpt : ofValuation O.valuation ∈ spa (powerBoundedSubring K) :=
-    (ofValuation_valuation_mem_spa_iff (isRingOfIntegralElements_powerBoundedSubring K) O).mpr
-      ⟨le_rfl, hO⟩
-  have : Subsingleton (spa (powerBoundedSubring K)) := ⟨fun x y ↦ Subtype.ext (ext' fun a b ↦
-    (vle_iff_norm_le_of_mem_spa x.property a b).trans
-      (vle_iff_norm_le_of_mem_spa y.property a b).symm)⟩
   have : Nonempty (IrreducibleCloseds (spa (powerBoundedSubring K))) :=
-    ⟨⟨closure {⟨_, hpt⟩}, isIrreducible_singleton.closure, isClosed_closure⟩⟩
+    ⟨⟨closure {normSpaPoint K}, isIrreducible_singleton.closure, isClosed_closure⟩⟩
   exact (topologicalKrullDim_zero_of_discreteTopology _).antisymm krullDim_nonneg
 
 end PowerBounded

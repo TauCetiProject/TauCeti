@@ -172,8 +172,8 @@ theorem mextDerivSection_mem_differentialOperators_one :
     mem_differentialOperators_zero_iff.2 fun b s ↦ ContMDiffSection.ext fun x ↦ ?_
   ext v
   simp only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    ContMDiffSection.smul_apply, ContinuousAlternatingMap.sub_apply,
-    ContinuousAlternatingMap.smul_apply, mextDerivSection_smul_apply, smul_eq_mul,
+    ContMDiffSection.smul_apply, _root_.sub_apply,
+    _root_.smul_apply, mextDerivSection_smul_apply, smul_eq_mul,
     ContinuousAlternatingMap.pairedWedge_smul_right]
   ring
 
@@ -206,7 +206,7 @@ theorem sectionPrincipalSymbol_mextDerivSection_apply (hx : I.IsInteriorPoint x)
     (F := E [⋀^Fin k]→L[ℝ] ℝ)
     (V := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M ℝ y) ∞ x α
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one]
-  simp only [ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [_root_.sub_apply, _root_.smul_apply,
     mextDerivSection_smul_apply, smul_eq_mul, add_sub_cancel_right]
 
 /-- **The symbols of the de Rham complex form a complex**: since `d ∘ d = 0` and principal symbols

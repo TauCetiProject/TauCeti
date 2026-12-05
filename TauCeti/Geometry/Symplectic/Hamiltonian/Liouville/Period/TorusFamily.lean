@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.DiffeomorphProd
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.LatticeQuotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Arnold
 public import TauCeti.Topology.Sets.Opens
@@ -42,8 +43,14 @@ the parameter `c`. So `W` is a union of whole orbits, the regular Liouville tori
 Composing with the global trivialization of the family of tori
 (`TauCeti.torusFamilyDiffeomorphProd`) along a `ℤ`-basis of `Λ` indexed by `κ` gives a
 diffeomorphism `D × ℝ^κ/ℤ^κ ≃ W` (`TauCeti.SmoothTwoForm.IsSymplectic.prodTorusDiffeomorph`), a
-torus trivialization of `W`. It depends on the section `s`; its torus coordinates are not the
-symplectic angles of action–angle coordinates, and its base coordinate is `F`, not an action.
+torus trivialization of `W`. Identifying the standard torus `ℝ^κ/ℤ^κ` with the product of circles
+`(ℝ / 2πℤ)^κ` by `[x] ↦ ([2π xᵢ])ᵢ` (`AddCircle.piOrbitRelQuotientDiffeomorph`) turns it into a
+diffeomorphism `D × (ℝ / 2πℤ)^κ ≃ W`
+(`TauCeti.SmoothTwoForm.IsSymplectic.prodAddCircleDiffeomorph`), for the product atlas of the
+circles `AddCircle (2 * π)`, which sends the angles `([θᵢ])ᵢ` over `c` to
+`(∑ i, (θᵢ / 2π) P c (b i)) • s c`. Both trivializations depend on the section `s`; their torus
+coordinates are not the symplectic angles of action–angle coordinates, and their base coordinate is
+`F`, not an action.
 
 Injectivity holds because `F` separates the parameters and the periods of `s c` are exactly the
 lattice of `c`; the local diffeomorphism property descends from that of the sweep
@@ -58,6 +65,8 @@ All in the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 * `torusFamilyDiffeomorph`: the same map as a diffeomorphism onto its open image.
 * `prodTorusDiffeomorph`: its composite with the global trivialization of the family of tori,
   a diffeomorphism `D × ℝ^κ/ℤ^κ ≃ W`, for a `ℤ`-basis of `Λ` indexed by `κ`.
+* `prodAddCircleDiffeomorph`: the same trivialization in circles of period `2π`, a diffeomorphism
+  `D × (ℝ / 2πℤ)^κ ≃ W`.
 
 ## Main results
 
@@ -67,8 +76,10 @@ All in the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 * `isLocalDiffeomorph_torusFamilyMap`: it is a smooth local diffeomorphism.
 * `connectedComponentIn_subset_range_torusFamilyMap`: its image contains the regular connected
   component of the level through a point of the section.
+* `prodAddCircleDiffeomorph_apply`: the trivialization in circles of period `2π` on angles.
 * `coe_torusFamilyProjection_torusFamilyDiffeomorph_symm_apply`,
-  `coe_fst_prodTorusDiffeomorph_symm_apply`: the inverse diffeomorphisms read off `F`.
+  `coe_fst_prodTorusDiffeomorph_symm_apply`, `coe_fst_prodAddCircleDiffeomorph_symm_apply`: the
+  inverse diffeomorphisms read off `F`.
 
 ## References
 
@@ -336,6 +347,71 @@ theorem coe_fst_prodTorusDiffeomorph_symm_apply {κ : Type*} [Fintype κ] (b : B
   let _ := periodAddAction P
   let _ := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
   simp [prodTorusDiffeomorph]
+
+/-! ### Circles of period `2π` -/
+
+section AngleTorus
+
+open Real
+
+local instance prodTorusTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+
+/-- **Torus trivialization of the swept set in circles of period `2π`.** Composing the torus
+trivialization `TauCeti.SmoothTwoForm.IsSymplectic.prodTorusDiffeomorph` with the identification
+`ℝ^κ/ℤ^κ ≃ (ℝ / 2πℤ)^κ`, `[x] ↦ ([2π xᵢ])ᵢ` (`AddCircle.piOrbitRelQuotientDiffeomorph`), the
+swept set is diffeomorphic to `U × (ℝ / 2πℤ)^κ`, the torus carrying the product atlas of the circles
+`AddCircle (2 * π)`: the angles `([θᵢ])ᵢ` over `c` go to `(∑ i, (θᵢ / 2π) P c (b i)) • s c`
+(`prodAddCircleDiffeomorph_apply`). Going once around the `i`-th circle moves along the period
+`P c (b i)`. -/
+def prodAddCircleDiffeomorph {κ : Type*} [Fintype κ] (b : Basis κ ℤ Λ)
+    (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (hFs : ∀ c ∈ U, F (s c) = c)
+    (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+      v ∈ LinearMap.range (P c)) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+    (U × (κ → AddCircle (2 * π)))
+      ≃ₘ⟮𝓘(ℝ, ι → ℝ).prod (ModelWithCorners.pi fun _ : κ ↦ 𝓘(ℝ)), I⟯
+      (hσ.isLocalDiffeomorph_torusFamilyMap hF hcomm hc s P hper hinj hP hdim hs hFs).image :=
+  letI := periodAddAction P
+  letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+  ((Diffeomorph.refl 𝓘(ℝ, ι → ℝ) U ∞).prodCongr
+    (AddCircle.piOrbitRelQuotientDiffeomorph (2 * π) κ ∞).symm).trans
+    (hσ.prodTorusDiffeomorph hF hcomm hc s P hper hinj hP b hdim hs hFs hstab)
+
+/-- The trivialization in circles of period `2π` sends the angles `([θᵢ])ᵢ` over `c` to
+`(∑ i, (θᵢ / 2π) P c (b i)) • s c`. -/
+@[simp]
+theorem prodAddCircleDiffeomorph_apply {κ : Type*} [Fintype κ] (b : Basis κ ℤ Λ)
+    (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (hFs : ∀ c ∈ U, F (s c) = c)
+    (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+      v ∈ LinearMap.range (P c)) (c : U) (θ : κ → ℝ) :
+    (hσ.prodAddCircleDiffeomorph hF hcomm hc s P hper hinj hP b hdim hs hFs hstab
+        (c, fun i ↦ (θ i : AddCircle (2 * π))) : M) =
+      (hσ.hamiltonianFlowAction hF hcomm hc (∑ i, (θ i / (2 * π)) • P c (b i))).toMul (s c) := by
+  simp [prodAddCircleDiffeomorph, div_eq_inv_mul]
+
+/-- The trivialization in circles of period `2π` lies over the values: the parameter of the
+inverse image of `y` is `F y`. -/
+@[simp]
+theorem coe_fst_prodAddCircleDiffeomorph_symm_apply {κ : Type*} [Fintype κ] (b : Basis κ ℤ Λ)
+    (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (hFs : ∀ c ∈ U, F (s c) = c)
+    (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+      v ∈ LinearMap.range (P c))
+    (y : letI := periodAddAction P
+      letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+      (hσ.isLocalDiffeomorph_torusFamilyMap hF hcomm hc s P hper hinj hP hdim hs hFs).image) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+    (((hσ.prodAddCircleDiffeomorph hF hcomm hc s P hper hinj hP b hdim hs hFs hstab).symm y).1 :
+      ι → ℝ) = F y := by
+  let _ := periodAddAction P
+  let _ := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+  simp [prodAddCircleDiffeomorph]
+
+end AngleTorus
 
 end IsSymplectic
 

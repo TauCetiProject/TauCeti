@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Kasteleyn
 public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Basic
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -76,7 +76,8 @@ example : torusPartitionFunction 1 1 (fun _ => 1) = 3 := by
 /-! ### Determinants at unit weights -/
 
 /-- On the `2 × 2` torus at unit weights, `det K₀₀ = −3`. -/
-example : (twistedKasteleyn 2 2 (fun _ => 1) 0 0).det = -3 := by
+theorem det_twistedKasteleyn_two_two_zero_zero :
+    (twistedKasteleyn 2 2 (fun _ => 1) 0 0).det = -3 := by
   rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
   simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
   norm_num

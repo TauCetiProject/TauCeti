@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Basic
 public import TauCeti.RingTheory.Huber.Normed
-public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.RingTheory.Huber.Pair.Normed
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.RingTheory.Valuation.Continuous.Valued
 
 /-!
 # The adic spectrum of a normed field
@@ -16,7 +17,8 @@ import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 For a normed field `K` with an ultrametric norm, every point `v` of `Spa (K, K°)` compares
 elements of `K` exactly as the norm does: `v(x) ≤ v(y)` if and only if `‖x‖ ≤ ‖y‖`. The plus ring
 `K°` is the closed unit ball, which gives one direction, and continuity of `v` gives the other,
-since an element of norm less than one is topologically nilpotent.
+since an element of norm less than one is topologically nilpotent. Consequently `Spa (K, K°)` is a
+singleton consisting of the canonical norm point `normSpaPoint K`.
 
 This is how points of `Spa (K, K°)` enter computations on spaces over `K`: whenever a point of
 an adic spectrum over `K` pulls back to `Spa (K, K°)`, as every point of the closed polydisc does
@@ -29,12 +31,18 @@ and every other `O` containing `K⁺` gives a continuous valuation: an element o
 has `O`-valuation less than one, for otherwise the powers of its inverse would carry all of `K`
 into `O`.
 
+## Main definitions
+
+* `TauCeti.ValuationSpectrum.normSpaPoint`: the canonical point of `Spa (K, K°)` defined by
+  `NormedField.valuation`.
+
 ## Main results
 
 * `TauCeti.ValuationSpectrum.vle_iff_norm_le_of_mem_spa`: every point of `Spa (K, K°)` compares
   elements of `K` by their norms.
 * `TauCeti.ValuationSpectrum.ofValuation_valuation_mem_spa_iff`: the points of `Spa (K, K⁺)` are
   the valuation subrings `O` with `K⁺ ⊆ O ≠ K`.
+* `TauCeti.ValuationSpectrum.eq_normSpaPoint`: every point of `Spa (K, K°)` equals `normSpaPoint K`.
 
 ## References
 
@@ -78,38 +86,40 @@ theorem vle_iff_norm_le_of_mem_spa {v : Spv K} (hv : v ∈ spa (powerBoundedSubr
     have hle := valuation_le_one_of_mem_spa hv hxy
     rwa [map_div₀, div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hy))] at hle
 
+/-- **The canonical point of `Spa (K, K°)`** attached to the defining norm of an ultrametric
+normed field `K`. -/
+noncomputable def normSpaPoint (K : Type*) [NormedField K] [IsUltrametricDist K] :
+    spa (powerBoundedSubring K) :=
+  ⟨ofValuation (NormedField.valuation (K := K)), (mem_spa_iff _ _).mpr
+    ⟨(isContinuous_ofValuation_iff _).mpr isContinuous_normedField_valuation,
+      fun a ha ↦ by
+      rw [vle_ofValuation, map_one, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm,
+        NNReal.coe_one]
+      exact isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp ha)⟩⟩
+
+/-- The underlying point of `normSpaPoint K` in `Spv K` is `ofValuation NormedField.valuation`. -/
+@[simp]
+theorem coe_normSpaPoint (K : Type*) [NormedField K] [IsUltrametricDist K] :
+    (normSpaPoint K : Spv K) = ofValuation (NormedField.valuation (K := K)) :=
+  (rfl)
+
+/-- Every point of `Spa (K, K°)` equals the canonical norm point `normSpaPoint K`. -/
+theorem eq_normSpaPoint (x : spa (powerBoundedSubring K)) : x = normSpaPoint K :=
+  Subtype.ext <| ext' fun a b ↦ by
+    rw [coe_normSpaPoint, vle_ofValuation, vle_iff_norm_le_of_mem_spa x.property,
+      NormedField.valuation_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm,
+      coe_nnNorm]
+
+/-- `Spa (K, K°)` has a unique point, namely `normSpaPoint K`. -/
+noncomputable instance : Unique (spa (powerBoundedSubring K)) where
+  default := normSpaPoint K
+  uniq := eq_normSpaPoint
+
 end Ultrametric
 
 section Nonarchimedean
 
 variable {K : Type*} [NontriviallyNormedField K] [NonarchimedeanRing K] {Kplus : Subring K}
-
-/-- An element of norm less than one is topologically nilpotent, so it lies in every ring of
-integral elements. -/
-private theorem mem_of_norm_lt_one (hK : IsRingOfIntegralElements Kplus) {a : K} (ha : ‖a‖ < 1) :
-    a ∈ Kplus :=
-  hK.mem_of_isTopologicallyNilpotent (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ha)
-
-/-- For a valuation subring `O ≠ K` containing a ring of integral elements, an element of norm
-less than one has `O`-valuation less than one: were it a unit of `O`, the powers of its inverse
-would carry every element of `K` into `O`. -/
-private theorem valuation_lt_one_of_norm_lt_one (hK : IsRingOfIntegralElements Kplus)
-    {O : ValuationSubring K} (hle : Kplus ≤ O.toSubring) (hO : O ≠ ⊤) {a : K} (ha : ‖a‖ < 1) :
-    O.valuation a < 1 := by
-  refine ((O.valuation_le_one_iff a).mpr (hle (mem_of_norm_lt_one hK ha))).lt_of_ne
-    fun h1 ↦ hO (eq_top_iff.mpr fun y _ ↦ ?_)
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    simp at h1
-  have hinv : a⁻¹ ∈ O := (O.valuation_le_one_iff _).mp (by rw [map_inv₀, h1, inv_one])
-  -- some `y * aⁿ` has norm less than one, hence lies in `K⁺ ⊆ O`
-  obtain ⟨n, hn⟩ := (((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg a) ha).const_mul
-    ‖y‖).eventually (gt_mem_nhds (by simp : ‖y‖ * 0 < 1))).exists
-  have hyn : y * a ^ n ∈ O := hle (mem_of_norm_lt_one hK (by rwa [norm_mul, norm_pow]))
-  have hy : y = y * a ^ n * a⁻¹ ^ n := by
-    rw [mul_assoc, ← mul_pow, mul_inv_cancel₀ ha0, one_pow, mul_one]
-  rw [hy]
-  exact mul_mem hyn (pow_mem hinv n)
 
 /-- **The points of `Spa(K, K⁺)` are the valuation subrings between `K⁺` and `K`.** For a ring
 of integral elements `K⁺` of a nontrivially normed field `K` with a nonarchimedean topology, the
@@ -137,7 +147,7 @@ theorem ofValuation_valuation_mem_spa_iff (hK : IsRingOfIntegralElements Kplus)
     have hb0 : b ≠ 0 := fun h ↦ hb (by simp [h])
     filter_upwards [Metric.ball_mem_nhds x (norm_pos_iff.mpr hb0)] with y hy
     rw [Metric.mem_ball, dist_eq_norm] at hy
-    have h1 : O.valuation ((y - x) / b) < 1 := valuation_lt_one_of_norm_lt_one hK hle hO
+    have h1 : O.valuation ((y - x) / b) < 1 := hK.valuation_lt_one_of_norm_lt_one hle hO
       (by rwa [norm_div, div_lt_one (norm_pos_iff.mpr hb0)])
     rw [map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr hb)] at h1
     calc O.valuation y = O.valuation ((y - x) + x) := by rw [sub_add_cancel]

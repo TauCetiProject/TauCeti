@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import Mathlib.Data.List.OfFn
 
 /-!
 # Letter counts, duplicates, and permutations in `List.ofFn`

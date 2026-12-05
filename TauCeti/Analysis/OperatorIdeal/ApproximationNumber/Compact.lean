@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 
 /-!
 # Approximation numbers, rank, and compactness
@@ -37,6 +39,8 @@ approximation numbers tend to zero.
   a limit of maps `Rₙ` with `rank Rₙ ≤ n`.
 * `ContinuousLinearMap.isCompactOperator_of_tendsto_singularValue`: if `aₙ(T) → 0` and the
   target is complete, `T` is compact.
+* `ContinuousLinearMap.isCompactOperator_of_summable_singularValue_rpow`: if `Σ aₙ(T)^r < ∞` for
+  some `r > 0` and the target is complete, `T` is compact.
 * `IsCompactOperator.tendsto_singularValue`: a compact operator into an inner product space has
   `aₙ(T) → 0`.
 * `ContinuousLinearMap.isCompactOperator_iff_tendsto_singularValue`: an operator into a Hilbert
@@ -121,10 +125,16 @@ Banach space whose approximation numbers tend to zero is a compact operator. -/
 theorem isCompactOperator_of_tendsto_singularValue {T : E →L[𝕜] F}
     (h : Tendsto T.singularValue atTop (𝓝 0)) : IsCompactOperator T := by
   obtain ⟨R, hR, hRT⟩ := tendsto_singularValue_nhds_zero_iff.mp h
-  refine isCompactOperator_of_tendsto hRT (.of_forall fun n ↦ ?_)
-  have : Module.Finite 𝕜 (LinearMap.range (R n : E →ₗ[𝕜] F)) :=
-    Module.rank_lt_aleph0_iff.mp ((hR n).trans_lt (Cardinal.natCast_lt_aleph0))
-  exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+  exact isCompactOperator_of_tendsto hRT (.of_forall fun n ↦ isCompactOperator_of_rank_le (hR n))
+
+/-- A bounded map into a Banach space whose approximation numbers have summable `r`-th powers, for
+some real `r > 0`, is a compact operator. -/
+theorem isCompactOperator_of_summable_singularValue_rpow {T : E →L[𝕜] F} {r : ℝ} (hr : 0 < r)
+    (h : Summable fun n ↦ T.singularValue n ^ r) : IsCompactOperator T := by
+  refine isCompactOperator_of_tendsto_singularValue (NNReal.tendsto_coe.1 ?_)
+  rw [← Nat.cofinite_eq_atTop]
+  exact TauCeti.tendsto_cofinite_zero_of_summable_rpow hr (fun _ ↦ NNReal.coe_nonneg _)
+    (by simpa only [NNReal.coe_rpow] using NNReal.summable_coe.2 h)
 
 end ContinuousLinearMap
 

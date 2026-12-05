@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
@@ -39,6 +40,7 @@ and it satisfies `IsRiemannianManifold`. This follows the construction of the ro
 ## Main definitions
 
 * `TauCeti.FlatTorus.lattice n`: the integer lattice `ℤⁿ` of `ℝⁿ = EuclideanSpace ℝ (Fin n)`.
+* `TauCeti.FlatTorus.latticeBasis n`: the standard basis of `ℤⁿ`.
 * `TauCeti.FlatTorus n`: the flat torus `ℝⁿ / ℤⁿ`, with its Riemannian distance.
 * `TauCeti.FlatTorus.mk`: the projection `π : ℝⁿ → ℝⁿ / ℤⁿ`.
 * `TauCeti.FlatTorus.flatMetric n`: the flat metric, descended from the Euclidean metric.
@@ -47,6 +49,8 @@ and it satisfies `IsRiemannianManifold`. This follows the construction of the ro
 
 * `TauCeti.FlatTorus.mem_lattice_iff`: the points of the lattice are the vectors with integer
   coordinates.
+* `TauCeti.FlatTorus.successiveMin_lattice`: in positive dimension the first successive minimum
+  of `ℤⁿ` for the closed unit ball is one.
 * `TauCeti.FlatTorus.mk_eq_mk_iff`: `π x = π y` exactly when `x - y ∈ ℤⁿ`.
 * `TauCeti.FlatTorus.isCoveringMap_mk`, `TauCeti.FlatTorus.isLocalDiffeomorph_mk`: the projection
   is a covering map and a local diffeomorphism.
@@ -103,6 +107,18 @@ theorem single_mem_lattice (i : Fin n) (z : ℤ) : EuclideanSpace.single i (z : 
   · exact ⟨z, by simp [h]⟩
   · exact ⟨0, by simp [h]⟩
 
+/-- A nonzero vector of the integer lattice has norm at least one: one of its coordinates is a
+nonzero integer. -/
+theorem one_le_norm_of_mem_lattice {x : ℝ^n} (hx : x ∈ lattice n) (hx0 : x ≠ 0) : 1 ≤ ‖x‖ := by
+  obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
+    by_contra! h
+    exact hx0 (PiLp.ext h)
+  obtain ⟨k, hk⟩ := mem_lattice_iff.1 hx i
+  have hk0 : k ≠ 0 := by rintro rfl; exact hi (by simp [hk])
+  calc (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
+    _ = ‖x i‖ := by rw [hk, Real.norm_eq_abs]
+    _ ≤ ‖x‖ := PiLp.norm_apply_le x i
+
 /-- A bounded set contains finitely many points of the integer lattice. -/
 theorem finite_inter_lattice {s : Set (ℝ^n)} (hs : Bornology.IsBounded s) :
     (s ∩ lattice n).Finite :=
@@ -116,6 +132,23 @@ instance instIsZLatticeLattice : IsZLattice ℝ (lattice n) :=
   inferInstanceAs (IsZLattice ℝ
     (Submodule.span ℤ (range (EuclideanSpace.basisFun (Fin n) ℝ).toBasis)))
 
+/-- The standard basis of the integer lattice `ℤⁿ`. -/
+def latticeBasis (n : ℕ) : Basis (Fin n) ℤ (lattice n) :=
+  (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.restrictScalars ℤ
+
+/-- The `i`-th vector of the standard basis of `ℤⁿ` is the `i`-th standard basis vector
+of `ℝⁿ`. -/
+@[simp]
+theorem coe_latticeBasis_apply (i : Fin n) :
+    (latticeBasis n i : EuclideanSpace ℝ (Fin n)) = EuclideanSpace.basisFun (Fin n) ℝ i :=
+  Basis.restrictScalars_apply ℤ _ i
+
+/-- The real basis spanned by the standard basis of `ℤⁿ` is the standard basis of `ℝⁿ`. -/
+@[simp]
+theorem ofZLatticeBasis_latticeBasis :
+    (latticeBasis n).ofZLatticeBasis ℝ (lattice n) = (EuclideanSpace.basisFun (Fin n) ℝ).toBasis :=
+  Basis.ofZLatticeBasis_restrictScalars _
+
 /-- The standard integer lattice has Euclidean covolume one. -/
 @[simp]
 theorem covolume_lattice : ZLattice.covolume (lattice n) MeasureTheory.volume = 1 := by
@@ -123,6 +156,16 @@ theorem covolume_lattice : ZLattice.covolume (lattice n) MeasureTheory.volume = 
     (ZSpan.isAddFundamentalDomain (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
       MeasureTheory.volume)]
   simp only [OrthonormalBasis.volume_real_fundamentalDomain]
+
+/-- In positive dimension the first successive minimum of the integer lattice `ℤⁿ` for the
+closed unit ball is one. -/
+theorem successiveMin_lattice (h : 0 < finrank ℝ (ℝ^n)) :
+    ZLattice.successiveMin (lattice n) (ConvexBody.closedUnitBall (ℝ^n)) ⟨0, h⟩ = 1 := by
+  have hn : 0 < n := by rwa [finrank_euclideanSpace_fin] at h
+  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n) h
+    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
+  have hb0 : EuclideanSpace.single (⟨0, hn⟩ : Fin n) ((1 : ℤ) : ℝ) ≠ 0 := by simp
+  simpa using ZLattice.firstMinimum_le_norm (lattice n) h (single_mem_lattice ⟨0, hn⟩ 1) hb0
 
 end FlatTorus
 
@@ -211,6 +254,10 @@ instance instBorelSpace : BorelSpace (FlatTorus n) :=
 /-- The projection `π : ℝⁿ → ℝⁿ / ℤⁿ` onto the flat torus. -/
 def mk : (ℝ^n) → FlatTorus n :=
   proj n
+
+/-- The projection `π : ℝⁿ → ℝⁿ / ℤⁿ` is the orbit map of the translation action of `ℤⁿ`. -/
+theorem mk_def (x : ℝ^n) : mk x = _root_.Quotient.mk (AddAction.orbitRel (lattice n) (ℝ^n)) x :=
+  (rfl)
 
 /-- The flat metric at the image of a vector is the Euclidean inner product in quotient
 coordinates. -/

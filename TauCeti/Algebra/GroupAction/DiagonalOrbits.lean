@@ -21,6 +21,12 @@ The forward map is canonical: it sends the stabilizer orbit of `x` to the diagon
 `(x, y)`. Its injectivity does not require transitivity. Transitivity supplies surjectivity;
 the inverse sends the orbit of `(x, g • y)` to the stabilizer orbit of `g⁻¹ • x`.
 
+For a subgroup `K` of `G`, the `G`-set `G ⧸ K` is transitive with stabilizer `K` at the coset `K`
+(`MulAction.stabilizer_quotient`). So the orbits of `K` on `X` are the diagonal orbits of `G` on
+`X × G ⧸ K` (`TauCeti.MulAction.orbitRelQuotientEquivProdQuotient`). When `X → X ⧸ G` is a
+principal bundle, this diagonal orbit space is the bundle associated to the homogeneous space
+`G ⧸ K`, and this bijection identifies it with `X ⧸ K`.
+
 The diagonal action on `X × Y` is free when the action on the first factor is
 (`TauCeti.isCancelSMul_prod`).
 
@@ -98,6 +104,36 @@ theorem orbitRelQuotientStabilizerEquiv_symm_mk_smul [MulAction.IsPretransitive 
   rw [Equiv.symm_apply_eq, orbitRelQuotientStabilizerEquiv_mk]
   exact Quotient.sound' ⟨g, by simp⟩
 
+variable (X) in
+/-- **The orbits of a subgroup are the diagonal orbits marked by its cosets.** For a subgroup `K`
+of `G`, the `K`-orbit of `x` corresponds to the diagonal `G`-orbit of `(x, K)` in `X × G ⧸ K`, and
+the diagonal orbit of `(x, g K)` to the `K`-orbit of `g⁻¹ • x`. This is
+`TauCeti.MulAction.orbitRelQuotientStabilizerEquiv` at the coset `K`, whose stabilizer is `K`
+(`MulAction.stabilizer_quotient`). -/
+noncomputable def orbitRelQuotientEquivProdQuotient (K : Subgroup G) :
+    MulAction.orbitRel.Quotient K X ≃ MulAction.orbitRel.Quotient G (X × G ⧸ K) :=
+  (MulAction.orbitRelQuotientCongr (MulEquiv.subgroupCongr (MulAction.stabilizer_quotient K).symm)
+    (Equiv.refl X) fun _ _ ↦ rfl).trans (orbitRelQuotientStabilizerEquiv ((1 : G) : G ⧸ K))
+
+/-- `TauCeti.MulAction.orbitRelQuotientEquivProdQuotient` sends the `K`-orbit of `x` to the
+diagonal orbit of `(x, K)`. -/
+@[simp]
+theorem orbitRelQuotientEquivProdQuotient_mk (K : Subgroup G) (x : X) :
+    orbitRelQuotientEquivProdQuotient X K (Quotient.mk'' x) =
+      Quotient.mk'' (x, ((1 : G) : G ⧸ K)) := by
+  rw [orbitRelQuotientEquivProdQuotient, Equiv.trans_apply]
+  exact (congrArg (orbitRelQuotientStabilizerEquiv ((1 : G) : G ⧸ K))
+    (MulAction.orbitRelQuotientCongr_mk _ _ _ x)).trans (orbitRelQuotientStabilizerEquiv_mk _ x)
+
+/-- The inverse of `TauCeti.MulAction.orbitRelQuotientEquivProdQuotient` sends the diagonal orbit
+of `(x, g K)` to the `K`-orbit of `g⁻¹ • x`. -/
+@[simp]
+theorem orbitRelQuotientEquivProdQuotient_symm_mk (K : Subgroup G) (x : X) (g : G) :
+    (orbitRelQuotientEquivProdQuotient X K).symm (Quotient.mk'' (x, (g : G ⧸ K))) =
+      Quotient.mk'' (g⁻¹ • x) := by
+  rw [Equiv.symm_apply_eq, orbitRelQuotientEquivProdQuotient_mk]
+  exact Quotient.sound' ⟨g, by simp⟩
+
 /-- Swapping the coordinates maps diagonal orbits of `X × Y` to diagonal orbits of `Y × X`. -/
 @[simp]
 theorem swap_mem_orbit_swap_iff {p q : X × Y} :
@@ -119,7 +155,7 @@ theorem orbitRelQuotientProdComm_mk (p : X × Y) :
 @[simp]
 theorem orbitRelQuotientProdComm_symm :
     (orbitRelQuotientProdComm G X Y).symm = orbitRelQuotientProdComm G Y X :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ by rw [Equiv.symm_apply_eq]; simp
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by rw [Equiv.symm_apply_eq]; simp
 
 end TauCeti.MulAction
 

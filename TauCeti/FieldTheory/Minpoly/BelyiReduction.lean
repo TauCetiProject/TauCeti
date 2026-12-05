@@ -86,9 +86,10 @@ theorem exists_irreducible_finset_dvd_comp {P : Finset F[X]}
   refine ⟨Q.image fun r ↦ minpoly F (AdjoinRoot.mk r μ), ?_, ?_, ?_,
     fun p hp ↦ ⟨_, Finset.mem_image_of_mem _ (Finset.mem_union_left _ hp),
       AdjoinRoot.dvd_minpoly_mk_comp p μ⟩, fun r hr hdvd ↦ ?_⟩
-  · simpa using fun r hr ↦ AdjoinRoot.irreducible_minpoly_mk μ (hQ r hr)
+  · simpa using fun r hr ↦ AdjoinRoot.irreducible_minpoly (AdjoinRoot.mk r μ) (hQ r hr)
   · simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-    refine fun r hr ↦ (AdjoinRoot.natDegree_minpoly_mk_le μ (hQ r hr).ne_zero).trans ?_
+    refine fun r hr ↦
+      (AdjoinRoot.natDegree_minpoly_le (AdjoinRoot.mk r μ) (hQ r hr).ne_zero).trans ?_
     rcases Finset.mem_union.1 hr with hr | hr
     · exact hdeg r hr
     · exact (hcrit r (Multiset.mem_toFinset.1 hr)).le
@@ -100,7 +101,7 @@ theorem exists_irreducible_finset_dvd_comp {P : Finset F[X]}
     intro p hp
     simp only [Finset.mem_filter, Finset.mem_image] at hp
     obtain ⟨⟨r, hrQ, rfl⟩, hdr⟩ := hp
-    have hle := AdjoinRoot.natDegree_minpoly_mk_le μ (hQ r hrQ).ne_zero
+    have hle := AdjoinRoot.natDegree_minpoly_le (AdjoinRoot.mk r μ) (hQ r hrQ).ne_zero
     rcases Finset.mem_union.1 hrQ with hrP | hrC
     · refine Finset.mem_image_of_mem _ (Finset.mem_erase.2 ⟨?_, Finset.mem_filter.2
         ⟨hrP, le_antisymm (hdeg r hrP) (hdr ▸ hle)⟩⟩)
@@ -146,7 +147,7 @@ private theorem forall_dvd_sub_C_comp {P P' : Finset F[X]} {μ q : F[X]} (hμ' :
     obtain ⟨c, hc⟩ := hqP' p' hp'
     exact ⟨c, dvd_comp_sub_C hrp' hc⟩
   · -- A root of `q′ ∘ μ` is mapped by `μ` to a root of `q′`.
-    obtain ⟨c, hc⟩ := hqcrit _ (AdjoinRoot.irreducible_minpoly_mk μ hr)
+    obtain ⟨c, hc⟩ := hqcrit _ (AdjoinRoot.irreducible_minpoly (AdjoinRoot.mk r μ) hr)
       (AdjoinRoot.minpoly_mk_dvd_iff.2 h)
     exact ⟨c, dvd_comp_sub_C (AdjoinRoot.dvd_minpoly_mk_comp r μ) hc⟩
 

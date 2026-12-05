@@ -17,6 +17,7 @@ import TauCeti.RingTheory.MvPowerSeries.Rename
   zero-constant tuples that raises the order of differences by one.
 * `MvPowerSeries.existsUnique_subst_eq_of_two_le_order_sub_X` solves a substitution equation
   when the coordinate series agree with the variables through degree one.
+* `MvPowerSeries.subst_eq_X_of_subst_eq_X` shows that an inverse of such a tuple is two-sided.
 * `MvPowerSeries.existsUnique_subst_sumElim_X_eq_zero_of_killCompl_eq_X` constructs
   the inverse tuple of a two-block law from its left unit equation.
 
@@ -126,6 +127,29 @@ theorem existsUnique_subst_eq_of_two_le_order_sub_X [Finite σ] (f : σ → MvPo
     rw [he, add_eq_left, sub_eq_zero, substAlgHom_apply, eq_comm]
   obtain ⟨a, ha, huniq⟩ := existsUnique_fixedPoint_of_order_sub F (fun h i ↦ hcontract h i)
   exact ⟨a, (hsolve a).mp ha, fun b hb ↦ huniq b ((hsolve b).mpr hb)⟩
+
+/-- A zero-constant right substitution inverse of a finite tuple with identity linear part
+and zero constant coefficients is also a left substitution inverse. -/
+theorem subst_eq_X_of_subst_eq_X [Finite σ] (f : σ → MvPowerSeries σ R)
+    (hf : ∀ i, (2 : ℕ∞) ≤ (f i - X i).order) {g : σ → MvPowerSeries σ R}
+    (hg₀ : ∀ i, constantCoeff (g i) = 0) (hg : ∀ i, subst g (f i) = X i) (i : σ) :
+    subst f (g i) = X i := by
+  have hf₀ (j : σ) : constantCoeff (f j) = 0 := by
+    simpa using constantCoeff_eq_zero_of_le_order (by decide) (hf j)
+  have hs := hasSubst_of_constantCoeff_zero hf₀
+  let gf : {a : σ → MvPowerSeries σ R // ∀ j, constantCoeff (a j) = 0} :=
+    ⟨fun j ↦ subst f (g j), fun j ↦ constantCoeff_subst_eq_zero hs hf₀ (hg₀ j)⟩
+  have heq : gf = ⟨X, constantCoeff_X⟩ :=
+    (existsUnique_subst_eq_of_two_le_order_sub_X f hf f hf₀).unique
+      (by
+        intro j
+        rw [substAlgHom_apply]
+        dsimp only [gf]
+        rw [← subst_comp_subst_apply (hasSubst_of_constantCoeff_zero hg₀) hs, hg j, subst_X hs])
+      (fun j ↦ by
+        rw [substAlgHom_apply]
+        exact congrFun subst_self (f j))
+  exact congrArg (fun a ↦ a.val i) heq
 
 /-- Subtracting the restriction to the parameter block and the corresponding variable from
 the unknown block leaves a series of order at least two when the restriction to the unknown

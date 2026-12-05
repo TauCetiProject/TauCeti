@@ -56,6 +56,19 @@ theorem hundred_mul_chainLength_le_sourceRank {x m r : ℕ} (hx : 4 ≤ x)
     _ ≤ r := hr
   omega
 
+/-- If the chain length is at most `x` and the target rank is between `x ^ 5` and
+`3 * x ^ 5`, the source rank lies between `x ^ 3` and `x ^ 6` for `x ≥ 4`. -/
+theorem sourceRank_mem_Icc {x m r : ℕ} (hx : 4 ≤ x) (hm : m ≤ x)
+    (hr₁ : x ^ 5 ≤ r) (hr₂ : r ≤ 3 * x ^ 5) : r + 1 - m ∈ Set.Icc (x ^ 3) (x ^ 6) := by
+  refine ⟨?_, ?_⟩
+  · have hx₂ : 2 ≤ x ^ 2 := (by omega : 2 ≤ x).trans (Nat.le_self_pow (by decide) x)
+    have hlo : x ^ 3 + x ≤ x ^ 5 := by
+      nlinarith only [Nat.mul_le_mul_right (x ^ 3) hx₂, Nat.le_self_pow (n := 3) (by decide) x]
+    omega
+  · have hhi : 4 * x ^ 5 ≤ x ^ 6 := by nlinarith only [Nat.mul_le_mul_right (x ^ 5) hx]
+    have hx₅ : 1 ≤ x ^ 5 := one_le_pow₀ (by omega : 1 ≤ x)
+    omega
+
 /-- The dyadic chain length and ternary target rank give an even initial rank. -/
 theorem even_sourceRank_of_pow {e j : ℕ} (he : e ≠ 0) :
     Even ((3 : ℕ) ^ j + 1 - 2 ^ e) :=
@@ -140,6 +153,36 @@ theorem lastRank_mem_Icc {x m r : ℕ} (hx : 0 < x) (hm₁ : √(x : ℝ) ≤ m)
       _ ≤ 7 * (2 * √(x : ℝ)) * (3 * (x : ℝ) ^ 5) := by gcongr
       _ = 42 * (√(x : ℝ) * (x : ℝ) ^ 5) := by ring
       _ ≤ Real.exp 12 * (√(x : ℝ) * (x : ℝ) ^ 5) := by gcongr
+
+/-- At a step `j ≤ x`, the definite rank is at most `x^7` when the target rank is
+at most `3x^5` and `x ≥ 20`. In particular this applies at the final step `j = m`
+when the chain length `m` is at most `x`. -/
+theorem definiteRank_le_pow_seven {x m r j : ℕ} (hx : 20 ≤ x) (hj : j ≤ x)
+    (hr : r ≤ 3 * x ^ 5) : r + 1 - m + j * (5 * r + 1) ≤ x ^ 7 := by
+  have hx₀ : 0 < x := by omega
+  have hx₅ : x ≤ x ^ 5 := Nat.le_self_pow (by decide) x
+  have h₅₆ : x ^ 5 ≤ x ^ 6 := Nat.pow_le_pow_right hx₀ (by decide)
+  calc
+    _ ≤ 3 * x ^ 5 + 1 + x * (5 * (3 * x ^ 5) + 1) :=
+      Nat.add_le_add (by omega) (by gcongr)
+    _ = 3 * x ^ 5 + 1 + 15 * x ^ 6 + x := by ring
+    _ ≤ 20 * x ^ 6 := by omega
+    _ ≤ x ^ 7 := by rw [pow_succ' x 6]; exact Nat.mul_le_mul_right _ hx
+
+/-- If `2 ≤ x ≤ x₁`, `m ≤ 2 * x`, `n ≤ x^7` and `x₁^24 ≤ b`, then the product of the
+chain length `m`, the cube of the rank `n` and the second cutoff `x₁` is at most `b`. -/
+theorem chainLength_mul_rank_pow_three_mul_cutoff_le {x m n x₁ b : ℕ}
+    (hx : 2 ≤ x) (hm : m ≤ 2 * x) (hn : n ≤ x ^ 7) (hxx₁ : x ≤ x₁) (hsep : x₁ ^ 24 ≤ b) :
+    m * n ^ 3 * x₁ ≤ b := by
+  have hbound : m * n ^ 3 ≤ x₁ ^ 23 := calc
+    _ ≤ (2 * x) * (x ^ 7) ^ 3 := by gcongr
+    _ = 2 * x ^ 22 := by ring
+    _ ≤ x ^ 23 := by rw [pow_succ' x 22]; exact Nat.mul_le_mul_right _ hx
+    _ ≤ x₁ ^ 23 := Nat.pow_le_pow_left hxx₁ _
+  calc
+    _ ≤ x₁ ^ 23 * x₁ := Nat.mul_le_mul_right _ hbound
+    _ = x₁ ^ 24 := (pow_succ x₁ 23).symm
+    _ ≤ b := hsep
 
 /-- Scale separation converts the logarithmic bound for the tower exponent into a bound by
 `log x₁`, where `x₁` is the second cutoff. -/

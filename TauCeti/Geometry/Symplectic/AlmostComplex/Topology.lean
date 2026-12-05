@@ -35,6 +35,8 @@ equivalent, it does not depend on the choice of the norm of `V`.
   complex structure squares to `-1`.
 * `TauCeti.AlmostComplexStructure.toContinuousLinearMap_cayley`: in operator-norm coordinates the
   Cayley transform is the rational expression `-(1 + J₀ J₁)(1 - J₀ J₁)⁻¹`.
+* `TauCeti.AlmostComplexStructure.mul_norm_le_mul_norm_smul_sub_smul`: if `a² + b² = r² > 0`,
+  then `r ‖v‖ ≤ (1 + ‖J‖) ‖a v - b J v‖` for every vector `v`.
 * `TauCeti.AlmostComplexStructure.mul_opNorm_le_of_eq_smul_sub_smul`: if `B = (a - b J) A` with
   `a² + b² = r² > 0`, then `r ‖A‖ ≤ (1 + ‖J‖) ‖B‖`, inverting `a - b J` through
   `(a + b J) (a - b J) = a² + b²`.
@@ -131,22 +133,49 @@ private theorem mul_opNorm_le_of_sq_mul_norm_apply_le {E F : Type*}
   rw [← mul_assoc, ← pow_two]
   exact h v
 
+/-- **Inverting `a - b J` on vectors.** For an almost complex structure `J` and `a² + b² = r²`
+with `r > 0`, every vector satisfies `r ‖v‖ ≤ (1 + ‖J‖) ‖a v - b J v‖`, since
+`(a + b J) (a - b J) = a² + b²`. -/
+theorem mul_norm_le_mul_norm_smul_sub_smul (J : AlmostComplexStructure V) {a b r : ℝ}
+    (hab : a ^ 2 + b ^ 2 = r ^ 2) (hr : 0 < r) (v : V) :
+    r * ‖v‖ ≤ (1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖a • v - b • J v‖ := by
+  refine le_of_mul_le_mul_left ?_ hr
+  -- Taking norms in `(a² + b²) v = a w + b J w` for `w = a v - b J v`.
+  calc r * (r * ‖v‖) = ‖(a ^ 2 + b ^ 2) • v‖ := by
+        rw [norm_smul, hab, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg r)]
+        ring
+    _ = ‖a • (a • v - b • J v) + b • J (a • v - b • J v)‖ := by
+        rw [J.smul_add_smul_apply_smul_sub_smul]
+    _ ≤ ‖a • (a • v - b • J v)‖ + ‖b • J (a • v - b • J v)‖ := norm_add_le _ _
+    _ ≤ _ := J.norm_smul_add_norm_smul_apply_le hab hr.le _
+
+/-- Inverting `a - b J`, as for the complex derivative `a + i b` of a holomorphic chart:
+`|b| ‖v‖ ≤ (1 + ‖J‖) ‖a v - b J v‖`, since `|b| ≤ √(a² + b²)`. -/
+theorem abs_mul_norm_le_mul_norm_smul_sub_smul (J : AlmostComplexStructure V) (a b : ℝ) (v : V) :
+    |b| * ‖v‖ ≤ (1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖a • v - b • J v‖ := by
+  rcases eq_or_lt_of_le (add_nonneg (sq_nonneg a) (sq_nonneg b)) with h | hpos
+  · -- For `a = b = 0` there is nothing to invert.
+    have hb : b = 0 := pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith [sq_nonneg a, sq_nonneg b])
+    rw [hb, abs_zero, zero_mul]
+    positivity
+  · exact (mul_le_mul_of_nonneg_right (Real.abs_le_sqrt (by nlinarith)) (norm_nonneg v)).trans
+      (J.mul_norm_le_mul_norm_smul_sub_smul (Real.sq_sqrt hpos.le).symm (Real.sqrt_pos.2 hpos) v)
+
 /-- Inverting `a - b J` for an almost complex structure `J`: if `B = (a - b J) A` and
 `a² + b² = r²` with `r > 0`, then `r ‖A‖ ≤ (1 + ‖J‖) ‖B‖`, since `(a + b J) (a - b J) = a² + b²`. -/
 theorem mul_opNorm_le_of_eq_smul_sub_smul (J : AlmostComplexStructure V)
     {A B : V →L[ℝ] V} {a b r : ℝ} (hAB : ∀ v, B v = a • A v - b • J (A v))
     (hab : a ^ 2 + b ^ 2 = r ^ 2) (hr : 0 < r) :
     r * ‖A‖ ≤ (1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖B‖ := by
-  set NJ := ‖J.toLinearMap.toContinuousLinearMap‖
   refine mul_opNorm_le_of_sq_mul_norm_apply_le A hr (by positivity) fun v ↦ ?_
-  -- Taking norms in `(a² + b²) A v = a B v + b J B v`.
-  calc r ^ 2 * ‖A v‖ = ‖(a ^ 2 + b ^ 2) • A v‖ := by
-        rw [norm_smul, hab, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg r)]
-    _ = ‖a • B v + b • J (B v)‖ := by rw [hAB v, J.smul_add_smul_apply_smul_sub_smul]
-    _ ≤ ‖a • B v‖ + ‖b • J (B v)‖ := norm_add_le _ _
-    _ ≤ r * ((1 + NJ) * ‖B v‖) := J.norm_smul_add_norm_smul_apply_le hab hr.le _
-    _ ≤ r * ((1 + NJ) * (‖B‖ * ‖v‖)) := by gcongr; exact B.le_opNorm v
-    _ = r * ((1 + NJ) * ‖B‖ * ‖v‖) := by ring
+  calc r ^ 2 * ‖A v‖ = r * (r * ‖A v‖) := by ring
+    _ ≤ r * ((1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖B v‖) := by
+        rw [hAB v]
+        exact mul_le_mul_of_nonneg_left (J.mul_norm_le_mul_norm_smul_sub_smul hab hr _) hr.le
+    _ ≤ r * ((1 + ‖J.toLinearMap.toContinuousLinearMap‖) * (‖B‖ * ‖v‖)) := by
+        gcongr
+        exact B.le_opNorm v
+    _ = r * ((1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖B‖ * ‖v‖) := by ring
 
 /-- **Inverting `a + b J` on covectors.** For an almost complex structure `J` and `a² + b² = r²`
 with `r > 0`, every continuous linear map `θ` out of `V`, such as a covector, satisfies
