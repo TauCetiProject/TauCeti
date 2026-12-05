@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Convex.Strong
@@ -112,8 +113,7 @@ theorem convex (hf : SelfConcordantOn f U) : Convex ℝ U :=
 theorem fderiv_fderiv_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) (v : E) :
     0 ≤ fderiv ℝ (fderiv ℝ f) x v v :=
   hf.convexOn.fderiv_fderiv_self_nonneg (hf.isOpen.mem_nhds hx)
-    ((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).eventually (by simp) |>.mono
-      fun _ hy => hy.differentiableAt (by norm_num)) v
+    ((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).eventually_differentiableAt (by norm_num)) v
 
 /-- A self-concordant function is self-concordant on every open convex subset of its domain. -/
 theorem mono {V : Set E} (hf : SelfConcordantOn f U) (hV : IsOpen V) (hVc : Convex ℝ V)
@@ -138,25 +138,15 @@ theorem selfConcordantOn_iff_abs_deriv_deriv_deriv_le {f : ℝ → ℝ} {U : Set
   simp only [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply]
   -- The second derivative at `x` is nonnegative by convexity.
   have hb : 0 ≤ deriv (deriv f) x := by
-    have h1 := hconv.fderiv_fderiv_self_nonneg (hU.mem_nhds hx)
-      ((hcont.contDiffAt (hU.mem_nhds hx)).eventually (by simp) |>.mono
-        fun _ hy => hy.differentiableAt (by norm_num)) 1
-    rwa [fderiv_fderiv_apply_one_one] at h1
-  -- In one variable the third derivative in the direction `v` is `v ^ 3 f''' x`.
-  have h3 :
-      fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x v v v = v * v * v * deriv (deriv (deriv f)) x := by
-    have h := iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod (f := f) (x := x) (m := ![v, v, v])
-    simp only [iteratedFDeriv_three_apply, Fin.prod_univ_three, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
-      iteratedDeriv_succ, iteratedDeriv_zero, smul_eq_mul] at h
-    exact h
+    simpa only [fderiv_fderiv_apply_one_one] using hconv.fderiv_fderiv_self_nonneg (hU.mem_nhds hx)
+      ((hcont.contDiffAt (hU.mem_nhds hx)).eventually_differentiableAt (by norm_num)) 1
   -- Both sides scale like `|v| ^ 3`.
   have hv : (v * v) ^ ((3 : ℝ) / 2) = |v| ^ 3 := by
     rw [← abs_mul_abs_self, ← sq, ← Real.rpow_natCast_mul (abs_nonneg v)]
     norm_num
-  rw [h3, fderiv_fderiv_apply_eq_smul_iteratedDeriv, iteratedDeriv_succ, iteratedDeriv_one,
-    smul_eq_mul, Real.mul_rpow (mul_self_nonneg v) hb, hv, abs_mul, abs_mul, abs_mul,
-    ← pow_three']
+  rw [fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv, fderiv_fderiv_apply_eq_smul_iteratedDeriv]
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, smul_eq_mul,
+    Real.mul_rpow (mul_self_nonneg v) hb, hv, abs_mul]
   nlinarith [h x hx, pow_nonneg (abs_nonneg v) 3]
 
 /-- A convex `C³` function with vanishing third derivative on an open set is self-concordant
@@ -169,8 +159,7 @@ theorem selfConcordantOn_of_fderiv_fderiv_fderiv_eq_zero {f : E → ℝ} {U : Se
   convexOn := hconv
   abs_third_le x hx v := by
     have hnonneg := hconv.fderiv_fderiv_self_nonneg (hU.mem_nhds hx)
-      ((hf.contDiffAt (hU.mem_nhds hx)).eventually (by simp) |>.mono
-        fun _ hy => hy.differentiableAt (by norm_num)) v
+      ((hf.contDiffAt (hU.mem_nhds hx)).eventually_differentiableAt (by norm_num)) v
     simpa [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply, h3 x hx] using
       Real.rpow_nonneg hnonneg ((3 : ℝ) / 2)
 
@@ -201,10 +190,9 @@ theorem selfConcordantOn_neg_log : SelfConcordantOn (fun x : ℝ => -Real.log x)
     (Real.contDiffOn_log.neg).mono fun x hx => ne_of_gt hx,
     strictConcaveOn_log_Ioi.concaveOn.neg, fun x hx => ?_⟩
   have hx : 0 < x := mem_Ioi.1 hx
+  -- As real powers of `x > 0`, `(x ^ (-2)) ^ (3 / 2) = x ^ (-3)`, so the bound is an equality.
   rw [h3, h2]
-  beta_reduce
-  rw [← Real.rpow_intCast, ← Real.rpow_intCast, ← Real.rpow_mul hx.le, abs_mul,
-    abs_of_nonneg (Real.rpow_nonneg hx.le _)]
-  norm_num
+  simp only [← Real.rpow_intCast, ← Real.rpow_mul hx.le, abs_mul]
+  norm_num [abs_of_pos hx]
 
 end TauCeti
