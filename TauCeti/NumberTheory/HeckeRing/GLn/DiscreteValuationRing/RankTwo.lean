@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.NumberTheory.HeckeRing.Degree
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
@@ -329,16 +330,16 @@ private theorem minusculeDiag_two_one_mem_commensurator (hϖ : Irreducible ϖ)
       HeckeCoset.degree_mk] at h
     exact h ▸ Nat.succ_ne_zero _
   rw [Subgroup.Commensurable.commensurator_mem_iff, Subgroup.Commensurable,
-    Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero]
-  -- `MulAut.conj g • H` and `ConjAct.toConjAct g • H` are the same subgroup by definition
+    Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero,
+    ← toConjAct_smul_eq_conj_smul]
   refine ⟨hne (mem_doubleCoset_self _ _ _), ?_⟩
   -- `π η⁻¹ ∈ K₀ η K₀`, and conjugation by the central scalar `π` fixes `η⁻¹ K₀ η`
   have h := hne (minusculeDiag_self_mul_inv_mem_doubleCoset (R := R) π (n := 2) (j := 1)
     (by norm_num))
   rw [map_mul, mul_smul, Subgroup.conjAct_pointwise_smul_eq_self
     (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π 2))] at h
-  rw [← Subgroup.relIndex_pointwise_smul (MulAut.conj (minusculeDiag π 2 1))⁻¹, inv_smul_smul,
-    ← map_inv]
+  rw [← Subgroup.relIndex_pointwise_smul (ConjAct.toConjAct (minusculeDiag π 2 1))⁻¹,
+    inv_smul_smul, ← map_inv]
   exact h
 
 /-- The central double coset `GL₂(R) π GL₂(R)` occurs `q + 1` times in `T · T`. -/

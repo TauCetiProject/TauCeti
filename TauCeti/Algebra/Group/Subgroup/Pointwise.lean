@@ -36,6 +36,8 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 * `TauCeti.map_conj_eq_conj_smul`: the image of `H` under the inner automorphism of `s` is
   `MulAut.conj s • H`, which converts Mathlib's statements phrased with `Subgroup.map`, such as
   `MulAction.stabilizer_smul_eq_stabilizer_map_conj` and `Ideal.inertia_smul`, to this convention.
+* `TauCeti.toConjAct_smul_eq_conj_smul`: the conjugate `ConjAct.toConjAct s • H` of `H` under
+  the `ConjAct` action is `MulAut.conj s • H`.
 * `TauCeti.conjAct_inv_smul_inf_conjAct_smul_le`: the intersection `U ∩ gUg⁻¹`, conjugated back
   by `g⁻¹`, lies in `U`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
@@ -76,6 +78,14 @@ theorem map_conj_eq_conj_smul (s : G) (H : Subgroup G) :
     H.map (MulAut.conj s : G →* G) = MulAut.conj s • H :=
   -- The pointwise action of `MulAut G` on subgroups is defined as `Subgroup.map`.
   (rfl)
+
+/-- The pointwise actions of `ConjAct.toConjAct s` and of `MulAut.conj s` on subgroups agree:
+both conjugate `H` to `sHs⁻¹`. -/
+theorem toConjAct_smul_eq_conj_smul (s : G) (H : Subgroup G) :
+    ConjAct.toConjAct s • H = MulAut.conj s • H := by
+  ext x
+  rw [mem_conj_smul, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv,
+    ConjAct.smul_def, ConjAct.ofConjAct_toConjAct, inv_inv]
 
 /-- Conjugation preserves the number of elements of a subgroup. -/
 theorem card_conj_smul_eq (s : G) (H : Subgroup G) :
