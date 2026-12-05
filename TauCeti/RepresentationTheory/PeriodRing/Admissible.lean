@@ -139,21 +139,22 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommGroup V₁] [Module 
 
 variable (B) in
 /-- The diagonal period action on `B ⊗[F] V`, packaged as an `F`-linear representation of `G`. -/
-def periodRepresentation : Representation F G (B ⊗[F] V) where
-  toFun g := TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g)
-  map_one' := LinearMap.ext ρ.periodAction_one_apply
-  map_mul' g h := LinearMap.ext (ρ.periodAction_mul_apply g h)
+noncomputable def periodRepresentation : Representation F G (B ⊗[F] V) :=
+  (Representation.ofDistribMulAction F G B).tprod ρ
 
 /-- The underlying action of `periodRepresentation` is `periodAction`. -/
 @[simp]
 theorem periodRepresentation_apply (g : G) (x : B ⊗[F] V) :
-    ρ.periodRepresentation B g x = ρ.periodAction B g x :=
-  (rfl)
+    ρ.periodRepresentation B g x = ρ.periodAction B g x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b v => rfl
+  | add x y hx hy => simp [hx, hy]
 
 /-- `periodRepresentation` is `B`-semilinear along the action of `G` on `B`. -/
 theorem periodRepresentation_smul (g : G) (b : B) (x : B ⊗[F] V) :
-    ρ.periodRepresentation B g (b • x) = (g • b) • ρ.periodRepresentation B g x :=
-  (ρ.periodAction B g).map_smulₛₗ b x
+    ρ.periodRepresentation B g (b • x) = (g • b) • ρ.periodRepresentation B g x := by
+  simp only [periodRepresentation_apply]
+  exact (ρ.periodAction B g).map_smulₛₗ b x
 
 section Invariants
 
