@@ -50,9 +50,9 @@ condition over `U`, as a scheme over `Spec Γ(X, U)`
   inverse images.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianIdealLocus_fromSpec`: its part over an
   affine open `U` is the closed subscheme of `G(k, Γ(E, U))` cut out by `I U`, over `Spec Γ(X, U)`.
-* `AlgebraicGeometry.Scheme.Modules.grassmannianIdealLocus_le_ker_iff`: **the universal property
-  on points**; the morphism from `Spec A` classifying a point `N` over an affine open `U` factors
-  through the closed subscheme exactly when `I U N = ⊥`.
+* `AlgebraicGeometry.Scheme.Modules.grassmannianIdealLocus_le_ker_toSchemeHom_comp_iff`: **the
+  universal property on points**; the morphism from `Spec A` classifying a point `N` over an
+  affine open `U` factors through the closed subscheme exactly when `I U N = ⊥`.
 
 ## References
 
@@ -148,8 +148,8 @@ theorem isPullback_grassmannianIdealLocus_fromSpec (U : X.affineOpens) :
 `X`, a `Γ(X, U)`-algebra `A` and a point `N` of `G(k, A ⊗[Γ(X, U)] Γ(E, U); A)`, the morphism
 `Spec A ⟶ G(k, E)` classifying `N` through the part over `U` factors through the closed
 subscheme exactly when `I U N` vanishes. -/
-theorem grassmannianIdealLocus_le_ker_iff (U : X.affineOpens) {A : Type u} [CommRing A]
-    [Algebra Γ(X, U.val) A] (N : G(k, A ⊗[Γ(X, U.val)] Γ(E, U.val); A)) :
+theorem grassmannianIdealLocus_le_ker_toSchemeHom_comp_iff (U : X.affineOpens) {A : Type u}
+    [CommRing A] [Algebra Γ(X, U.val) A] (N : G(k, A ⊗[Γ(X, U.val)] Γ(E, U.val); A)) :
     grassmannianIdealLocus E I hI hres ≤ (toSchemeHom N ≫ grassmannianι E k U).ker ↔
       I U N = ⊥ := by
   rw [← map_ker, le_map_iff_comap_le, comap_grassmannianι_grassmannianIdealLocus,
