@@ -214,6 +214,12 @@ theorem coeff_charpolyRev_eq_zero (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.c
     A.charpolyRev.coeff k = 0 :=
   coeff_eq_zero_of_natDegree_lt ((natDegree_charpolyRev_le A).trans_lt hk)
 
+/-- The coefficients of `det (X - A)` above the dimension vanish. -/
+theorem coeff_charpoly_eq_zero (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :
+    A.charpoly.coeff k = 0 := by
+  nontriviality R
+  exact coeff_eq_zero_of_natDegree_lt ((charpoly_natDegree_eq_dim A).trans_lt hk)
+
 /-- `det (1 - X A)` commutes with ring homomorphisms of the coefficients. -/
 theorem charpolyRev_map (A : Matrix ι ι R) (f : R →+* S) :
     (A.map f).charpolyRev = A.charpolyRev.map f := by
