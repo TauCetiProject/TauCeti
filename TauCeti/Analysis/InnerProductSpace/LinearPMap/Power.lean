@@ -73,7 +73,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   whose Green operators depend continuously on a parameter in operator norm, so do the negative
   powers.
 * `LinearPMap.inv_rpow_smul_negPow_le_negPow`: the Löwner–Heinz comparison. If `D(A) ⊆ D(B)` and
-  `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, then `c^{-s} A^{-s} ≤ B^{-s}` for `0 ≤ s ≤ 1`.
+  `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B` (nonnegative form,
+  `ker B = 0`), then `c^{-s} A^{-s} ≤ B^{-s}` for `0 ≤ s ≤ 1`.
 * `LinearPMap.range_negPow_eq_of_le_one`: the ranges of all `A^{-s}` follow from those of order
   `s ≤ 1` and the action of the integer powers on a scale of subspaces.
 * `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,

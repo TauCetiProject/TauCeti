@@ -50,8 +50,8 @@ operator topologies as soon as the operators themselves do.
   gives more than continuity in `L²(E, μ)`: for every `δ > 0`, the quadratic forms
   `q_y(x) = re ⟪P y x, x⟫` on `H^m(M; E)` satisfy `|q_y - q_{y₀}| ≤ δ q_{y₀}` for `y` near `y₀`
   (`TauCeti.IsSectionClassicalElliptic.eventually_abs_re_inner_sub_le`). If moreover every `A y`
-  is self-adjoint with compact resolvent, then `A y` is strictly positive for `y` near `y₀`, and
-  for `0 ≤ θ ≤ 1` and every `ε > 0`, for `y` near `y₀`
+  is self-adjoint with compact resolvent, then for `0 ≤ θ ≤ 1` and every `ε > 0`, for `y` near
+  `y₀`
   `(1 - ε) A_{y₀}^{-θ} ≤ A_y^{-θ} ≤ (1 + ε) A_{y₀}^{-θ}` as positive operators
   (`TauCeti.IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul`), so the
   quadratic forms of the fractional powers `A_y^{-θ}` are continuous at `y₀` relative to the norm
@@ -461,8 +461,8 @@ include hA h in
 `y ↦ P y` be a family of classical pseudodifferential operators `Γ(E) → Γ(E)` of order `m > 0`
 whose realizations `A y` in `L²(E, μ)` are self-adjoint with compact resolvent, with `P y₀`
 elliptic, `A y₀` strictly positive and the extensions `H^{m/2}(M; E) → H^{m/2 - m}(M; E)` of the
-`P y` continuous in `y` at `y₀` in the operator norm. Then `A y` is strictly positive for `y` near
-`y₀`, and for `0 ≤ θ ≤ 1` and every `ε > 0`, for all `y` near `y₀`,
+`P y` continuous in `y` at `y₀` in the operator norm. Then for `0 ≤ θ ≤ 1` and every `ε > 0`, for
+all `y` near `y₀`,
 
 `(1 - ε) A_{y₀}^{-θ} ≤ A_y^{-θ} ≤ (1 + ε) A_{y₀}^{-θ}`
 
