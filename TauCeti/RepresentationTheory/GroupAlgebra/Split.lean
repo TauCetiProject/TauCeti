@@ -109,6 +109,21 @@ theorem finrank_end_eq_one_of_scalarSchur_of_surjective
   rw [e.finrank_eq]
   exact finrank_end_eq_one_of_scalarSchur hk M
 
+variable {k G} in
+/-- **The radical quotient over a splitting field.** If every simple finite-dimensional
+representation of `G` over `k` has a one-dimensional endomorphism space, then
+`k[G] / rad k[G]` is a product of full matrix algebras over `k`. No hypothesis on the
+characteristic of `k` is needed. -/
+theorem nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur
+    (hk : ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1) :
+    Nonempty (SplitWedderburnAlgebraPresentation k (k[G] ⧸ Ring.jacobson k[G])) := by
+  have := IsArtinianRing.of_finite k k[G]
+  have : IsSemisimpleRing (k[G] ⧸ Ring.jacobson k[G]) :=
+    IsArtinianRing.isSemisimpleRing_iff_jacobson.mpr (Ring.jacobson_quotient_jacobson k[G])
+  exact IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_of_finrank_end_eq_one k _
+    fun S _ ↦ finrank_end_eq_one_of_scalarSchur_of_surjective hk (Ideal.Quotient.mkₐ k _)
+      (Ideal.Quotient.mkₐ_surjective k _) S
+
 /-- Scalar Schur for finite-dimensional representations is equivalent to the
 one-dimensionality of the endomorphism algebras of simple left ideals of the group
 algebra, when the group order is invertible in the coefficient field. -/
