@@ -59,8 +59,9 @@ be an isometry.
   (`map_detLineCongr_canonicalDetLineOrientation_eq_neg_one_pow_smul`, in the namespace
   `ContinuousLinearMap.IsFredholm`). They carry the complex orientation of `A` to that of `A'` up
   to the same sign (`map_detLineCongr_complexDetLineOrientation_eq_neg_one_pow_smul`), and they
-  conjugate the segment `A + t K` to the segment `A' + t K'`, along which orientation transport is
-  natural (`TauCeti.detLineOrientationTransport_map_detLineCongr`).
+  conjugate the segment `A + t K` to the segment `A' + t K'`
+  (`TauCeti.add_smul_comp_eq_comp_add_smul`), along which orientation transport is natural
+  (`TauCeti.detLineOrientationTransport_map_detLineCongr`).
 
 ## Main definitions
 
@@ -225,6 +226,31 @@ private theorem map_detLineCongrOfEq_canonicalDetLineOrientation {A₁ A₂ : E 
   subst hA hK
   simp only [LinearMap.detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
 
+section Segment
+
+variable {G H G' H' : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup H]
+  [NormedSpace ℝ H] [NormedAddCommGroup G'] [NormedSpace ℝ G'] [NormedAddCommGroup H']
+  [NormedSpace ℝ H']
+
+/-- If `e₁` and `e₂` conjugate `A` to `A'` and `A + K` to `A' + K'`, they conjugate the segment
+`A + t K` to the segment `A' + t K'` at every time `t`. -/
+theorem add_smul_comp_eq_comp_add_smul {A K : G →L[ℝ] H} {A' K' : G' →L[ℝ] H'}
+    (e₁ : G ≃L[ℝ] G') (e₂ : H ≃L[ℝ] H')
+    (hAe : A' ∘L (e₁ : G →L[ℝ] G') = (e₂ : H →L[ℝ] H') ∘L A)
+    (hBe : (A' + K') ∘L (e₁ : G →L[ℝ] G') = (e₂ : H →L[ℝ] H') ∘L (A + K)) (t : ℝ) :
+    ((A' + t • K' : G' →L[ℝ] H') : G' →ₗ[ℝ] H') ∘ₗ e₁.toLinearEquiv.toLinearMap =
+      e₂.toLinearEquiv.toLinearMap ∘ₗ ((A + t • K : G →L[ℝ] H) : G →ₗ[ℝ] H) :=
+  LinearMap.ext fun x ↦ by
+    have h₁ := DFunLike.congr_fun hAe x
+    have h₂ := DFunLike.congr_fun hBe x
+    simp only [ContinuousLinearMap.comp_apply, add_apply,
+      ContinuousLinearEquiv.coe_coe, map_add] at h₁ h₂
+    rw [h₁] at h₂
+    have hK : K' (e₁ x) = e₂ (K x) := add_left_cancel h₂
+    simpa [hK] using h₁
+
+end Segment
+
 end TauCeti
 
 namespace ContinuousLinearMap.IsFredholm
@@ -356,16 +382,7 @@ theorem map_detLineCongr_canonicalDetLineOrientation_eq_neg_one_pow_smul
       e₂.toLinearEquiv.toLinearMap ∘ₗ (A.restrictScalars ℝ : E →ₗ[ℝ] F) :=
     LinearMap.ext fun x ↦ DFunLike.congr_fun hAe x
   -- The isomorphisms conjugate the segment `A + t K` to the segment `A' + t K'` at every time.
-  have hS (t : ℝ) : ((A'.restrictScalars ℝ + t • K' : E' →L[ℝ] F') : E' →ₗ[ℝ] F') ∘ₗ
-      e₁.toLinearEquiv.toLinearMap = e₂.toLinearEquiv.toLinearMap ∘ₗ
-        ((A.restrictScalars ℝ + t • K : E →L[ℝ] F) : E →ₗ[ℝ] F) := by
-    refine LinearMap.ext fun x ↦ ?_
-    have h₁ := DFunLike.congr_fun hAe x
-    have h₂ := DFunLike.congr_fun hBe x
-    simp only [comp_apply, add_apply, ContinuousLinearEquiv.coe_coe, map_add] at h₁ h₂
-    rw [h₁] at h₂
-    have hK : K' (e₁ x) = e₂ (K x) := add_left_cancel h₂
-    simpa [hK] using h₁
+  have hS := add_smul_comp_eq_comp_add_smul e₁ e₂ hAe hBe
   have hT : Continuous fun t : ℝ ↦ A.restrictScalars ℝ + t • K := by fun_prop
   have hT' : Continuous fun t : ℝ ↦ A'.restrictScalars ℝ + t • K' := by fun_prop
   -- The complex orientation of `A'` is `u` times the transport of that of `A`.

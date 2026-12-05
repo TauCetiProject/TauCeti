@@ -74,10 +74,11 @@ variable {M N P Q P' Q' : Type*} [NormedAddCommGroup M] [NormedSpace ℝ M] [Com
 
 /-- **Charge conjugation along the zero-order homotopy.** Let `T` be an operator whose kernel has
 dimension `b₁` and whose cokernel has dimension `1 + b⁺`, and let `D` and `D'` be complex-linear
-operators with finite-dimensional kernels and cokernels, intertwined by real isomorphisms `j₁` and
-`j₂` anticommuting with `I`. Suppose `2 ind_ℂ D - (1 - b₁ + b⁺) = 2k`. Let `L` and `L'` be paths of
+operators with finite-dimensional kernels and cokernels, and `j₁` and `j₂` real isomorphisms
+anticommuting with `I`. Suppose `2 ind_ℂ D - (1 - b₁ + b⁺) = 2k`. Let `L` and `L'` be paths of
 Fredholm operators, continuous on `[0, 1]`, starting at `L 0 = T ⊕ D` and `L' 0 = T ⊕ D'`, and
-intertwined by `c₁ = (-1 × j₁)` and `c₂ = (-1 × j₂)` at every time: `L' t ∘ c₁ = c₂ ∘ L t`.
+intertwined by `c₁ = (-1 × j₁)` and `c₂ = (-1 × j₂)` at every time: `L' t ∘ c₁ = c₂ ∘ L t`. At
+time `0` this says that `j₁` and `j₂` intertwine `D` and `D'`: `D' ∘ j₁ = j₂ ∘ D`.
 
 Then for every nonzero `x ∈ det T` and every complex positive `z ∈ det D` there is a complex
 positive `z' ∈ det D'` such that the transport along `L' 1 ∘ c₁ = c₂ ∘ L 1` of the orientation of
@@ -87,7 +88,6 @@ of `x ⊗ z'`. -/
 theorem exists_neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
     (j₁ : P ≃L[ℝ] P') (j₂ : Q ≃L[ℝ] Q')
     (hj₁ : ∀ x, j₁ (I • x) = -(I • j₁ x)) (hj₂ : ∀ y, j₂ (I • y) = -(I • j₂ y))
-    (hj : D'.restrictScalars ℝ ∘L (j₁ : P →L[ℝ] P') = (j₂ : Q →L[ℝ] Q') ∘L D.restrictScalars ℝ)
     (hL : ContinuousOn L (uIcc 0 1)) (hLF : ∀ t ∈ uIcc (0 : ℝ) 1, (L t).IsFredholm)
     (hL' : ContinuousOn L' (uIcc 0 1)) (hL'F : ∀ t ∈ uIcc (0 : ℝ) 1, (L' t).IsFredholm)
     (hL₀ : (T : M →ₗ[ℝ] N).prodMap ((D : P →ₗ[ℂ] Q).restrictScalars ℝ) = (L 0 : M × P →ₗ[ℝ] N × Q))
@@ -117,9 +117,13 @@ theorem exists_neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
             ((detLineProdMapEquiv _ _).symm (x ⊗ₜ z')))
             ((LinearEquiv.map_ne_zero_iff _).2 (detLineProdMapEquiv_symm_tmul_ne_zero _ _ hx
               hz'.ne_zero))) := by
+  -- At time `0` the intertwining `hLL` restricts to `D' ∘ j₁ = j₂ ∘ D` on the second factor.
   have hj' : (D' : P' →ₗ[ℂ] Q').restrictScalars ℝ ∘ₗ j₁.toLinearEquiv.toLinearMap =
-      j₂.toLinearEquiv.toLinearMap ∘ₗ (D : P →ₗ[ℂ] Q).restrictScalars ℝ :=
-    LinearMap.ext fun v ↦ DFunLike.congr_fun hj v
+      j₂.toLinearEquiv.toLinearMap ∘ₗ (D : P →ₗ[ℂ] Q).restrictScalars ℝ := by
+    refine LinearMap.ext fun v ↦ ?_
+    have h := congrArg Prod.snd (LinearMap.congr_fun (hLL 0) (0, v))
+    rw [← hL₀, ← hL'₀] at h
+    simpa using h
   -- The comparison at the split end of the homotopy.
   obtain ⟨z', hz', h⟩ := exists_neg_one_pow_smul_detLineCongr_eq (T := (T : M →ₗ[ℝ] N))
     j₁.toLinearEquiv j₂.toLinearEquiv hj' hj₁ hj₂ hT₁ hT₂ hd x hz

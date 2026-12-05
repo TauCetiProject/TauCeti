@@ -440,20 +440,6 @@ variable {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteS
   [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
   {J₁ : AlmostComplexStructure E'} {J₁' : AlmostComplexStructure F'} {A' B' : E' →L[ℝ] F'}
 
-omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace E'] [CompleteSpace F'] in
-/-- If `e₁` and `e₂` conjugate `A` to `A'` and `B` to `B'`, they conjugate the segment
-`A + t (B - A)` to the segment `A' + t (B' - A')`. -/
-private theorem comp_segment_eq_segment_comp (e₁ : E ≃L[ℝ] E') (e₂ : F ≃L[ℝ] F')
-    (hAe : A' ∘L (e₁ : E →L[ℝ] E') = (e₂ : F →L[ℝ] F') ∘L A)
-    (hBe : B' ∘L (e₁ : E →L[ℝ] E') = (e₂ : F →L[ℝ] F') ∘L B) (t : ℝ) :
-    ((A' + t • (B' - A') : E' →L[ℝ] F') : E' →ₗ[ℝ] F') ∘ₗ e₁.toLinearEquiv.toLinearMap =
-      e₂.toLinearEquiv.toLinearMap ∘ₗ ((A + t • (B - A) : E →L[ℝ] F) : E →ₗ[ℝ] F) :=
-  LinearMap.ext fun x ↦ by
-    have h₁ := DFunLike.congr_fun hAe x
-    have h₂ := DFunLike.congr_fun hBe x
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] at h₁ h₂
-    simp [h₁, h₂]
-
 /-- **The canonical orientation is natural.** Let `e₁` and `e₂` be isomorphisms intertwining the
 almost complex structures, which conjugate a complex-linear Fredholm operator `A` to `A'` and its
 compact perturbation `B` to `B'`: `A' ∘ e₁ = e₂ ∘ A` and `B' ∘ e₁ = e₂ ∘ B`. Then the transport of
@@ -478,7 +464,8 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   have := hA'F.finite_ker
   have := hA'F.finite_coker
   -- The segments from `A` to `B` and from `A'` to `B'` are conjugate at every time.
-  have hS := comp_segment_eq_segment_comp e₁ e₂ hAe hBe
+  have hS := add_smul_comp_eq_comp_add_smul (K := B - A) (K' := B' - A') e₁ e₂ hAe
+    (by rwa [add_sub_cancel, add_sub_cancel])
   obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
   have hAe' : (A' : E' →ₗ[ℝ] F') ∘ₗ e₁.toLinearEquiv.toLinearMap =
       e₂.toLinearEquiv.toLinearMap ∘ₗ (A : E →ₗ[ℝ] F) :=
