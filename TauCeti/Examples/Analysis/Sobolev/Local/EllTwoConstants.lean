@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 
 /-!
 # Check: bounded sequences of `ℓ²`-valued Sobolev functions need not have convergent subsequences
@@ -78,7 +78,7 @@ theorem not_tendsto_eLpNorm_ellTwoConst_sub {ν : Measure X} {p : ℝ≥0∞} (h
     have := ae_neBot.2 hμB
     obtain ⟨_, hx⟩ := ((eLpNorm_eq_zero_iff hp).1 h0).exists
     simp at hx
-  refine TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated (f := ellTwoConst X) hc
+  refine TauCeti.not_tendsto_eLpNorm_sub_of_separated (f := ellTwoConst X) hc
     (Eventually.of_forall fun m ↦ (eventually_ne_atTop m).mono fun n hmn ↦ ?_) hφ
   refine (eLpNorm_congr_norm_ae aestronglyMeasurable_const (by fun_prop)
     (ae_of_all _ fun _ ↦ ?_)).le
