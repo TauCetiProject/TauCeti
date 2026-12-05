@@ -18,8 +18,6 @@ By convexity, the real exponential lies below its chord over an interval.
   `x` of the chord of `s ↦ exp (t * s)` through the points `a` and `b`.
 * `Real.exp_mul_le_one_sub_mul`: on `[0, 1]`, `exp (t x) ≤ 1 − x (1 − exp t)`, the chord through
   `0` and `1`.
-* `Real.one_sub_exp_neg_pos`: for `a > 0`, the drop `1 − exp (−a)` of `s ↦ exp (−a s)` along that
-  chord is positive.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 -/
@@ -50,10 +48,6 @@ theorem exp_mul_le_one_sub_mul {x : ℝ} (hx : x ∈ Set.Icc 0 1) (t : ℝ) :
   have h := exp_mul_le_add_mul zero_lt_one hx t
   norm_num at h
   linarith
-
-/-- For `a > 0`, `1 − exp (−a)` is positive. -/
-theorem one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=
-  sub_pos.2 (exp_lt_one_iff.2 (neg_neg_of_pos ha))
 
 /-- Strict convexity of the exponential along a chord from `0`: for `b ≠ 0` and `0 < t < s`,
 `exp (b t) − 1 < (t / s) (exp (b s) − 1)`. -/

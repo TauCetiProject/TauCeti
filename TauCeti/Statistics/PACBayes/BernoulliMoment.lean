@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Statistics.PACBayes.Risk
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Probability.Moments.Pi
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 
 /-!

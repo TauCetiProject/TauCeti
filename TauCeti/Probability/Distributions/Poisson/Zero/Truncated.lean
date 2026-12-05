@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.Poisson.Quantile
 public import TauCeti.Probability.Distributions.Zero.Truncation
-import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The zero-truncated Poisson distribution
