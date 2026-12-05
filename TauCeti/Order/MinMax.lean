@@ -18,6 +18,8 @@ points.
 
 ## Main results
 
+* `Function.Involutive.min_eq_min_iff`: two points of an involution have the same least
+  representative exactly when they lie in the same orbit.
 * `TauCeti.min_max_comm`: the sorted pair of `x` and `y` does not depend on their order.
 * `TauCeti.min_apply_min_max`, `TauCeti.max_apply_min_max`: applying a function to the sorted
   pair of `a` and `b` and sorting again gives the sorted pair of `f a` and `f b`.
@@ -30,6 +32,23 @@ points.
 -/
 
 public section
+
+/-- Two points of an involution `f` have the same least orbit representative exactly when
+they are equal or one is the image of the other under `f`. -/
+theorem Function.Involutive.min_eq_min_iff {α : Type*} [LinearOrder α] {f : α → α}
+    (hf : Function.Involutive f) {i j : α} :
+    min i (f i) = min j (f j) ↔ i = j ∨ f i = j := by
+  constructor
+  · intro h
+    rcases min_choice i (f i) with hi | hi <;>
+      rcases min_choice j (f j) with hj | hj <;> rw [hi, hj] at h
+    · exact .inl h
+    · exact .inr ((congrArg f h).trans (hf j))
+    · exact .inr h
+    · exact .inl (hf.injective h)
+  · rintro (rfl | rfl)
+    · rfl
+    · rw [hf i, min_comm]
 
 namespace TauCeti
 

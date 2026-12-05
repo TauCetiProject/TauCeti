@@ -90,9 +90,6 @@ variable {X : Type} [TopologicalSpace X]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
 
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-
 variable (F) in
 /-- The frame of `E` at a point `v`: the inverse of the trivialization at `v`. -/
 private def pointFrame (v : X) : F ≃L[ℂ] E v :=

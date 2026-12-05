@@ -182,9 +182,9 @@ theorem exists_isBoundaryLift (hp : serreFibrations p) [Finite N] (e : p.fiber b
   obtain ⟨G, hG, hGf⟩ := exists_lift_openBox_of_mem_serreFibrations hp N
     (ContinuousMap.const _ e.val)
     ((γ : C(I^(Option N), B)).comp
-      ((piOptionEquivProdHomeomorph fun _ : Option N => I).symm : C(I × I^N, I^(Option N))))
+      ((piOptionEquivProdHomeomorph fun _ : Option N => I).symm).toContinuousMap)
     fun y => by
-      rw [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
+      rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap]
       refine e.property.trans (GenLoop.apply_symm_of_mem_prodBoundary γ ?_).symm
       rcases mem_cylinderExtensionDomain_iff.1 y.property with h | h
       · exact Cube.mem_prodBoundary_iff.2 (Or.inl (Or.inl h))
@@ -538,7 +538,7 @@ theorem mem_range_homotopyGroupMap_iff_fibrationBoundary_eq (hp : serreFibration
     induction c using Quotient.inductionOn with | h δ => ?_
     -- A cube in `E` is a boundary lift of its projection, with constant end loop.
     have hG : IsBoundaryLift p e (GenLoop.map p.hom (Set.mem_singleton_iff.1 e.property) δ)
-        ((δ : C(I^(Option N), E)).comp (φ.symm : C(I × I^N, I^(Option N)))) :=
+        ((δ : C(I^(Option N), E)).comp φ.symm.toContinuousMap) :=
       { proj_apply y := by simp [φ]
         apply_zero t := GenLoop.apply_symm_of_mem_prodBoundary δ (Cube.mk_zero_mem_prodBoundary t)
         apply_of_mem_boundary s t ht :=

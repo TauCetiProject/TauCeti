@@ -37,10 +37,21 @@ smaller than a constant depending only on the model space
 (`TauCeti.exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic`). Finitely many such
 neighbourhoods cover the compact manifold, and `T₀` is the least of their times.
 
+The same covering argument applies to a compact subset `K` of a manifold that need not be compact:
+periodic trajectories of small period starting in `K` are constant
+(`TauCeti.exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact`), and so are the
+`1`-periodic solutions of `ε v` starting in `K` for small `ε > 0`
+(`TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact`). This is the form
+used on a noncompact symplectic manifold, such as the completion of a Liouville domain, for a
+Hamiltonian that is a small multiple of a fixed function only on a compact region.
+
 ## Main results
 
 * `TauCeti.exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic`: near every point,
   periodic trajectories of small period are constant.
+* `TauCeti.exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact`,
+  `TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact`: the same through a
+  compact set of an arbitrary boundaryless manifold.
 * `TauCeti.exists_pos_forall_isMIntegralCurve_eq_const_of_periodic`: on a compact manifold,
   periodic trajectories of period at most some `T₀ > 0` are constant.
 * `TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const`: on a compact manifold, for
@@ -124,6 +135,44 @@ theorem exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic
   funext t
   exact φ.injOn (hγN t).1 (hγN 0).1 (congrFun hconst t)
 
+/-- **Periodic trajectories of small period through a compact set are constant.** For a `C¹`
+vector field `v` on a boundaryless manifold modelled on a finite-dimensional space and a compact
+set `K`, there is `T₀ > 0` such that every `T`-periodic integral curve of `v` starting in `K`, with
+`0 < T ≤ T₀`, is constant. -/
+theorem exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    ∃ T₀ > (0 : ℝ), ∀ γ : ℝ → M, IsMIntegralCurve γ v → γ 0 ∈ K →
+      ∀ T, 0 < T → T ≤ T₀ → Periodic γ T → γ = fun _ ↦ γ 0 := by
+  choose W hW δ hδ hγ using exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic hv
+  obtain ⟨s, -, hs⟩ := hK.elim_nhds_subcover W fun p _ ↦ hW p
+  -- A time below each of the finitely many times `δ p`, `p ∈ s`.
+  obtain ⟨T₀, hle, hT₀⟩ := ((eventually_all_finset s).2 fun p _ ↦
+    eventually_nhdsWithin_of_eventually_nhds (eventually_le_nhds (hδ p))).and
+      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0) |>.exists
+  refine ⟨T₀, hT₀, fun γ hγv hγK T hT hTT₀ hper ↦ ?_⟩
+  obtain ⟨p, hps, hp⟩ := mem_iUnion₂.1 (hs hγK)
+  exact hγ p γ hγv hp T hT (hTT₀.trans (hle p hps)) hper
+
+/-- **Small multiples of a vector field have only constant `1`-periodic solutions through a
+compact set.** For a `C¹` vector field `v` on a boundaryless manifold modelled on a
+finite-dimensional space and a compact set `K`, there is `ε₀ > 0` such that for `0 < ε ≤ ε₀`
+every `1`-periodic solution of the field `ε v` starting in `K` is constant. -/
+theorem exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∀ γ ∈ periodicSolutions (fun _ ↦ ε • v) 1, γ 0 ∈ K → γ = fun _ ↦ γ 0 := by
+  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact hv hK
+  refine ⟨T₀, hT₀, fun ε hε hεT₀ γ hγ hγK ↦ ?_⟩
+  obtain ⟨hγv, hγper⟩ := mem_periodicSolutions_const_iff.1 hγ
+  -- `t ↦ γ (t / ε)` is an `ε`-periodic integral curve of `v`.
+  have hδ : IsMIntegralCurve (γ ∘ (· * ε⁻¹)) v := by
+    simpa [smul_smul, inv_mul_cancel₀ hε.ne'] using hγv.comp_mul ε⁻¹
+  have hper : Periodic (γ ∘ (· * ε⁻¹)) ε := fun t ↦ by
+    simp [add_mul, mul_inv_cancel₀ hε.ne', hγper _]
+  have hconst := h _ hδ (by simpa using hγK) ε hε hεT₀ hper
+  funext t
+  simpa [hε.ne'] using congrFun hconst (t * ε)
+
 variable [CompactSpace M]
 
 /-- **Periodic trajectories of small period are constant.** For a `C¹` vector field `v` on a
@@ -133,15 +182,9 @@ theorem exists_pos_forall_isMIntegralCurve_eq_const_of_periodic
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
     ∃ T₀ > (0 : ℝ), ∀ γ : ℝ → M, IsMIntegralCurve γ v →
       ∀ T, 0 < T → T ≤ T₀ → Periodic γ T → γ = fun _ ↦ γ 0 := by
-  choose W hW δ hδ hγ using exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic hv
-  obtain ⟨s, -, hs⟩ := isCompact_univ.elim_nhds_subcover W fun p _ ↦ hW p
-  -- A time below each of the finitely many times `δ p`, `p ∈ s`.
-  obtain ⟨T₀, hle, hT₀⟩ := ((eventually_all_finset s).2 fun p _ ↦
-    eventually_nhdsWithin_of_eventually_nhds (eventually_le_nhds (hδ p))).and
-      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0) |>.exists
-  refine ⟨T₀, hT₀, fun γ hγv T hT hTT₀ hper ↦ ?_⟩
-  obtain ⟨p, hps, hp⟩ := mem_iUnion₂.1 (hs (mem_univ (γ 0)))
-  exact hγ p γ hγv hp T hT (hTT₀.trans (hle p hps)) hper
+  obtain ⟨T₀, hT₀, h⟩ :=
+    exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact hv isCompact_univ
+  exact ⟨T₀, hT₀, fun γ hγ ↦ h γ hγ (mem_univ _)⟩
 
 /-- **Small multiples of a vector field have only constant `1`-periodic solutions.** For a `C¹`
 vector field `v` on a compact boundaryless manifold modelled on a finite-dimensional space, there
@@ -151,16 +194,8 @@ theorem exists_pos_forall_mem_periodicSolutions_smul_eq_const
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
       ∀ γ ∈ periodicSolutions (fun _ ↦ ε • v) 1, γ = fun _ ↦ γ 0 := by
-  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic hv
-  refine ⟨T₀, hT₀, fun ε hε hεT₀ γ hγ ↦ ?_⟩
-  obtain ⟨hγv, hγper⟩ := mem_periodicSolutions_const_iff.1 hγ
-  -- `t ↦ γ (t / ε)` is an `ε`-periodic integral curve of `v`.
-  have hδ : IsMIntegralCurve (γ ∘ (· * ε⁻¹)) v := by
-    simpa [smul_smul, inv_mul_cancel₀ hε.ne'] using hγv.comp_mul ε⁻¹
-  have hper : Periodic (γ ∘ (· * ε⁻¹)) ε := fun t ↦ by
-    simp [add_mul, mul_inv_cancel₀ hε.ne', hγper _]
-  have hconst := h _ hδ ε hε hεT₀ hper
-  funext t
-  simpa [hε.ne'] using congrFun hconst (t * ε)
+  obtain ⟨ε₀, hε₀, h⟩ :=
+    exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact hv isCompact_univ
+  exact ⟨ε₀, hε₀, fun ε hε hεε₀ γ hγ ↦ h ε hε hεε₀ γ hγ (mem_univ _)⟩
 
 end TauCeti

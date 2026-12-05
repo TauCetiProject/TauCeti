@@ -112,7 +112,7 @@ theorem inner_blockFourierMode_blockHankel_blockHardyBasis {r : ℕ} (A : BlockS
         blockFourierMode_mem_blockHardySubmodule_orthogonal r m i⟩ : ↥(blockHardySubmodule r)ᗮ),
       blockHankel r A (blockHardyBasis r (n, j))⟫_ℂ =
       ⟪EuclideanSpace.single i (1 : ℂ),
-        fourierCoeff A (-(m : ℤ) - 1 - n) (EuclideanSpace.single j (1 : ℂ))⟫_ℂ := by
+        AddCircle.fourierCoeff A (-(m : ℤ) - 1 - n) (EuclideanSpace.single j (1 : ℂ))⟫_ℂ := by
   rw [← (blockHardyOrthogonalEquiv r).inner_map_map, blockHardyOrthogonalEquiv_blockFourierMode,
     blockHardyBasis_apply, PiLp.inner_single_left, blockHardyOrthogonalEquiv_blockHankel_single,
     inner_negativeHardyBasis_hankel_hardyBasis, inner_single_fourierCoeff_blockSymbol]
@@ -123,7 +123,7 @@ theorem inner_blockFourierMode_blockHankel_blockHardyBasis_eq_fourierCoeff_block
     ⟪(⟨blockFourierMode r (-(m : ℤ) - 1) i,
         blockFourierMode_mem_blockHardySubmodule_orthogonal r m i⟩ : ↥(blockHardySubmodule r)ᗮ),
       blockHankel r A (blockHardyBasis r (n, j))⟫_ℂ =
-      fourierCoeff (blockSymbolEntry r i j A) (-(m : ℤ) - 1 - n) := by
+      AddCircle.fourierCoeff (blockSymbolEntry r i j A) (-(m : ℤ) - 1 - n) := by
   rw [inner_blockFourierMode_blockHankel_blockHardyBasis, inner_single_fourierCoeff_blockSymbol]
 
 /-- Every constant matrix symbol has zero block Hankel operator. -/
@@ -165,11 +165,11 @@ theorem blockToeplitz_comp_sub_blockToeplitz {r : ℕ} (A B : BlockSymbol r) :
 
 /-- `blockHankel r A = 0` iff all negative operator-valued Fourier coefficients of `A` vanish. -/
 theorem blockHankel_eq_zero_iff {r : ℕ} (A : BlockSymbol r) :
-    blockHankel r A = 0 ↔ ∀ n : ℤ, n < 0 → fourierCoeff A n = 0 := by
+    blockHankel r A = 0 ↔ ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff A n = 0 := by
   refine ⟨fun hA n hn ↦ ext fun v ↦ PiLp.ext fun i ↦ ?_, fun hA ↦ ?_⟩
   · rw [zero_apply, PiLp.zero_apply, ← (EuclideanSpace.basisFun (Fin r) ℂ).sum_repr v]
     simp only [EuclideanSpace.basisFun_repr, EuclideanSpace.basisFun_apply,
-      map_sum (fourierCoeff A n), WithLp.ofLp_sum, Finset.sum_apply]
+      map_sum (AddCircle.fourierCoeff A n), WithLp.ofLp_sum, Finset.sum_apply]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     have hij : hankel (blockSymbolEntry r i j A) = 0 := by
       ext h : 1
@@ -184,13 +184,13 @@ theorem blockHankel_eq_zero_iff {r : ℕ} (A : BlockSymbol r) :
 
 /-- `T_A ∘L T_B = T_{A * B}` when `B` is analytic (`fourierCoeff B n = 0` for `n < 0`). -/
 theorem blockToeplitz_comp_of_analytic {r : ℕ} (A B : BlockSymbol r)
-    (hB : ∀ n : ℤ, n < 0 → fourierCoeff B n = 0) :
+    (hB : ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff B n = 0) :
     blockToeplitz r A ∘L blockToeplitz r B = blockToeplitz r (A * B) := by
   simp [← sub_eq_zero, blockToeplitz_comp_sub_blockToeplitz, (blockHankel_eq_zero_iff B).mpr hB]
 
 /-- `T_A ∘L T_B = T_{A * B}` when `A` is coanalytic (`fourierCoeff (star A) n = 0` for `n < 0`). -/
 theorem blockToeplitz_comp_of_coanalytic {r : ℕ} (A B : BlockSymbol r)
-    (hA : ∀ n : ℤ, n < 0 → fourierCoeff (star A : BlockSymbol r) n = 0) :
+    (hA : ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (star A : BlockSymbol r) n = 0) :
     blockToeplitz r A ∘L blockToeplitz r B = blockToeplitz r (A * B) := by
   rw [← sub_eq_zero, blockToeplitz_comp_sub_blockToeplitz,
     (blockHankel_eq_zero_iff (star A)).mpr hA, adjoint.map_zero, zero_comp, neg_zero]

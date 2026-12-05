@@ -334,6 +334,15 @@ theorem contMDiffAt_sectionAlong_degreeOneEquiv_iff {EN HN N : Type*} [NormedAdd
   conv_rhs => rw [hu]
   simp
 
+/-- The values of a smooth one-form along a smooth map form a smooth section of the bundle of
+linear maps along that map. -/
+theorem contMDiff_degreeOneEquiv_comp {EN HN N : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN} [TopologicalSpace N]
+    [ChartedSpace HN N] {b : N → M} (α : SmoothForm I M F 1) (hb : ContMDiff J I ∞ b) :
+    ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞ (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) (b y) (degreeOneEquiv α (b y))) :=
+  fun y ↦ contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 ((α.contMDiff.comp hb) y)
+
 /-- A smooth one-form sends the one-element family `![-v]` to minus its value on `![v]`. -/
 @[simp]
 theorem apply_neg_vec (φ : SmoothForm I M F 1) (x : M) (v : TangentSpace I x) :
@@ -345,6 +354,12 @@ form evaluates the one-element family `![v]`. -/
 theorem degreeOneEquiv_coe_apply (φ : SmoothForm I M F 1) (x : M) (v : TangentSpace I x) :
     (degreeOneEquiv φ x : TangentSpace I x →ₗ[ℝ] F) v = φ.val x ![v] := by
   rw [ContinuousLinearMap.coe_coe, degreeOneEquiv_apply_apply_vec]
+
+/-- The section of a difference of smooth one-forms at `x` is the difference of their sections at
+`x`. (Not a simp lemma: `simp` proves it through `map_sub`.) -/
+theorem degreeOneEquiv_sub_apply (φ ψ : SmoothForm I M F 1) (x : M) :
+    degreeOneEquiv (φ - ψ) x = degreeOneEquiv φ x - degreeOneEquiv ψ x := by
+  rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
 
 /-- The sections of two smooth one-forms agree at `x` exactly when the forms agree at `x`. -/
 theorem degreeOneEquiv_apply_inj {φ ψ : SmoothForm I M F 1} {x : M} :

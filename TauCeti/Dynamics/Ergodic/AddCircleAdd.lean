@@ -22,6 +22,8 @@ circle every time-`t` map with `t` irrational is ergodic.
 
 ## Main results
 
+* `AddCircle.ergodic_add_left_coe_iff`: the rotation by `↑t` is ergodic exactly when `t / p` is
+  irrational.
 * `AddCircle.ergodic_vadd_iff`: the time-`t` map of the circle flow is ergodic exactly when `t / p`
   is irrational.
 * `AddCircle.not_ergodic_vadd_self`: the time-`p` map is not ergodic.
@@ -35,6 +37,12 @@ namespace AddCircle
 
 variable {p : ℝ} [Fact (0 < p)]
 
+/-- The rotation `x ↦ ↑t + x` of `AddCircle p` is ergodic for the Haar measure exactly when
+`t / p` is irrational. -/
+theorem ergodic_add_left_coe_iff {t : ℝ} :
+    Ergodic ((t : AddCircle p) + ·) ↔ Irrational (t / p) := by
+  rw [ergodic_add_left, addOrderOf_coe_eq_zero_iff]
+
 /-- **Ergodic time-`t` maps of the circle flow.** The time-`t` map `x ↦ t +ᵥ x` of the translation
 action of `ℝ` on `AddCircle p` is ergodic for the Haar measure exactly when `t / p` is
 irrational. -/
@@ -44,7 +52,7 @@ theorem ergodic_vadd_iff {t : ℝ} :
     funext x
     obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective x
     simp
-  rw [h, ergodic_add_left, addOrderOf_coe_eq_zero_iff]
+  rw [h, ergodic_add_left_coe_iff]
 
 /-- **Check.** The time-`p` map of the circle flow is the identity, which is not ergodic. -/
 theorem not_ergodic_vadd_self : ¬Ergodic (fun x : AddCircle p ↦ p +ᵥ x) := by

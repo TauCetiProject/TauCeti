@@ -10,7 +10,10 @@ public import Mathlib.AlgebraicGeometry.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Small
+public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.Topology.LocallyConstant.Basic
+
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # The constant étale sheaf is the sheaf of locally constant functions
@@ -151,7 +154,7 @@ instance (M : Type u) : Presheaf.IsLocallySurjective (smallEtaleTopology S)
     let f (m : M) : Etale.mk ((V m).ι ≫ U.hom) ⟶ U := MorphismProperty.Over.homMk (V m).ι
     refine (smallEtaleTopology S).superset_covering ?_
       ((ofArrows_mem_smallEtaleTopology_iff f).2 ?_)
-    · rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    · rw [Sieve.ofArrows_le_iff]
       -- Restriction along `f m` is `LocallyConstant.comap` of the inclusion of the fibre `V m`, on
       -- which `s` is the constant `m`.
       exact fun m ↦ ⟨m, LocallyConstant.ext fun x ↦ x.property.symm⟩
@@ -188,13 +191,8 @@ theorem constantSheafToEtaleLocallyConstantSheaf_naturality {M M' : Type u} (φ 
   exact (constToEtaleLocallyConstantPresheaf S).naturality φ
 
 instance (M : Type u) : IsIso (constantSheafToEtaleLocallyConstantSheaf S M) :=
-  -- On presheaves, the map precomposed with `toSheafify` is the locally bijective
-  -- `constToEtaleLocallyConstantPresheaf`, so it is a weak equivalence by two-out-of-three.
-  ((smallEtaleTopology S).W_sheafToPresheaf_map_iff_isIso _).1 <|
-    (smallEtaleTopology S).W.of_precomp _ _ ((smallEtaleTopology S).W_toSheafify _) <| by
-      rw [ObjectProperty.ι_map, toSheafify_comp_constantSheafToEtaleLocallyConstantSheaf_hom]
-      exact (smallEtaleTopology S).W_of_isLocallyBijective
-        ((constToEtaleLocallyConstantPresheaf S).app M)
+  isIso_homMk_sheafifyLift (F := (etaleLocallyConstantSheaf S).obj M) _
+    ((constToEtaleLocallyConstantPresheaf S).app M)
 
 /-- The constant function `m` is sent back to the class of `m` in the constant sheaf. -/
 @[reassoc (attr := simp)]

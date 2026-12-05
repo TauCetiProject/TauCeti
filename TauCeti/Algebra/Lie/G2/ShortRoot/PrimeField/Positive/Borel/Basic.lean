@@ -156,8 +156,8 @@ theorem generatedPositiveDefiningIdeal_le_of_upperTriangular_le {l : k}
       points_eq_hopfIdealPointsSubgroup,
       ← GeneralLinear.UpperTriangular.hopfIdealPointsSubgroup_eq (ZMod 3)]
     exact Subgroup.mem_inf.mpr
-      ⟨GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup 7 _ Q p hcarrier,
-        GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup 7 _ Q p hupper⟩
+      ⟨(GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff 7 _ Q p).mpr hcarrier,
+        (GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff 7 _ Q p).mpr hupper⟩
   rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply,
     ← CommHopfAlgCat.mem_quotientPointsSubgroup_iff, hmem] at hpos
   -- Vanishing on the base-changed positive ideal is the reverse containment.

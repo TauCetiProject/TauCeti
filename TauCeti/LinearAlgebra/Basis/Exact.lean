@@ -58,6 +58,8 @@ noncomputable section
 
 namespace Module.Basis
 
+section Semiring
+
 variable {R A B C : Type*} [Semiring R] [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   [Module R A] [Module R B] [Module R C] {f : A →ₗ[R] B} {g : B →ₗ[R] C} {κ σ : Type*}
   (hf : Function.Injective f) (hfg : Function.Exact f g)
@@ -72,15 +74,13 @@ variable {hf hfg}
 
 private theorem exactLiftEquiv_apply (c : Basis σ R C) (s : σ → B) (hs : ∀ j, g (s j) = c j)
     (x : A) : exactLiftEquiv hf hfg c s hs (f x) = (x, 0) := by
-  have := congrArg (fun φ : A →ₗ[R] B ↦ exactLiftEquiv hf hfg c s hs (φ x))
-    (hfg.splitSurjectiveEquiv hf ⟨c.constr ℕ s, c.ext fun j ↦ by simp [hs]⟩).property.1
-  simpa [exactLiftEquiv] using this
+  rw [exactLiftEquiv, ← LinearEquiv.eq_symm_apply]
+  exact LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.1 x
 
 private theorem exactLiftEquiv_apply_snd (c : Basis σ R C) (s : σ → B)
     (hs : ∀ j, g (s j) = c j) (y : B) : (exactLiftEquiv hf hfg c s hs y).2 = g y := by
-  have := congrArg (fun φ : B →ₗ[R] C ↦ φ y)
-    (hfg.splitSurjectiveEquiv hf ⟨c.constr ℕ s, c.ext fun j ↦ by simp [hs]⟩).property.2
-  simpa [exactLiftEquiv] using this.symm
+  rw [exactLiftEquiv]
+  exact (LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.2 y).symm
 
 private theorem exactLiftEquiv_symm_inr (c : Basis σ R C) (s : σ → B)
     (hs : ∀ j, g (s j) = c j) (j : σ) : (exactLiftEquiv hf hfg c s hs).symm (0, c j) = s j := by
@@ -144,14 +144,7 @@ theorem eq_reindex_ofExactLift {m n : ℕ} (a : Basis (Fin m) R A) (c : Basis (F
     (b : Basis (Fin (m + n)) R B) (hb : ∀ i, b (Fin.castAdd n i) = f (a i))
     (hb' : ∀ j, g (b (Fin.natAdd m j)) = c j) :
     b = (ofExactLift hf hfg a c (fun j ↦ b (Fin.natAdd m j)) hb').reindex finSumFinEquiv :=
-  calc b = (b.reindex finSumFinEquiv.symm).reindex finSumFinEquiv :=
-        eq_of_apply_eq fun _ ↦ by simp
-    _ = _ := by
-      rw [eq_ofExactLift hf hfg a c (b.reindex finSumFinEquiv.symm) (by simp [hb])
-        fun j ↦ by simpa using hb' j]
-      congr 2
-      ext j
-      simp
+  eq_of_apply_eq fun k ↦ by induction k using Fin.addCases <;> simp [hb]
 
 /-- Reindexed by `finSumFinEquiv`, the basis `ofExactLift` lists the image of the basis `a` of `A`
 followed by the lifts `s`. -/
@@ -183,13 +176,14 @@ theorem exists_coe_eq_append_lift (hg : Function.Surjective g) {m n : ℕ} (a : 
   ⟨Function.surjInv hg ∘ c, _, funext fun _ ↦ Function.surjInv_eq hg _,
     coe_reindex_ofExactLift hf hfg a c _ fun _ ↦ Function.surjInv_eq hg _⟩
 
+end Semiring
+
 section CommSemiring
 
 variable {R A B C : Type*} [CommSemiring R] [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   [Module R A] [Module R B] [Module R C] {f : A →ₗ[R] B} {g : B →ₗ[R] C} {κ σ : Type*}
   (hf : Function.Injective f) (hfg : Function.Exact f g)
-  (a a' : Basis κ R A) (c c' : Basis σ R C) (s s' : σ → B)
-  (hs : ∀ j, g (s j) = c j) (hs' : ∀ j, g (s' j) = c' j)
+  (a : Basis κ R A) (c : Basis σ R C) (s : σ → B) (hs : ∀ j, g (s j) = c j)
 
 /-- The matrix with respect to `ofExactLift a c s` of a family `v` of `B`, made of the images of a
 family `x` of `A` followed by lifts of a family `y` of `C`, is block upper triangular, with

@@ -37,7 +37,7 @@ derivations of `R[X]`.
 
 ## Main results
 
-* `PowerSeries.derivation_coe`: the chain rule `D p = p' • D X` for a polynomial `p`.
+* `Derivation.map_polynomial_coe`: the chain rule `D p = p' • D X` for a polynomial `p`.
 * `PowerSeries.derivation_ext`: derivations of `R⟦X⟧` into an `X`-adically Hausdorff module that
   agree at `X` are equal.
 * `PowerSeries.mkDerivation`: the derivation `f ↦ f' • m` taking the value `m` at `X`.
@@ -53,14 +53,16 @@ public section
 
 namespace PowerSeries
 
-variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module R⟦X⟧ M] [Module R M]
-
 /-- A derivation of `R⟦X⟧` maps a polynomial `p` to `p' • D X`, by the chain rule for
 polynomials. -/
-theorem derivation_coe (D : Derivation R R⟦X⟧ M) (p : Polynomial R) :
+@[simp]
+theorem _root_.Derivation.map_polynomial_coe {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R⟦X⟧ M] [Module R M] (D : Derivation R R⟦X⟧ M) (p : Polynomial R) :
     D (p : R⟦X⟧) = (Polynomial.derivative p : R⟦X⟧) • D X := by
   simpa only [Polynomial.aeval_def, algebraMap_eq, Polynomial.eval₂_C_X_eq_coe] using
     D.map_aeval p X
+
+variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module R⟦X⟧ M] [Module R M]
 
 /-- A derivation `D` of `R⟦X⟧` into an `X`-adically Hausdorff module is determined by its value
 at `X`: `D f = f' • D X`. -/
@@ -74,7 +76,7 @@ theorem _root_.Derivation.apply_eq_derivative_smul [IsHausdorff (Ideal.span {(X 
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
   -- the polynomial `trunc (n + 1) f` contributes nothing, by the chain rule for polynomials
   rw [SModEq.zero, eq_X_pow_mul_shift_add_trunc (n + 1) f, map_add, map_add, add_smul,
-    derivation_coe, derivative_coe, add_sub_add_right_eq_sub]
+    D.map_polynomial_coe, derivative_coe, add_sub_add_right_eq_sub]
   refine sub_mem (D.apply_mem_pow_smul_top_of_mem_pow_succ hmem) (Submodule.smul_mem_smul ?_
     Submodule.mem_top)
   simpa using Derivation.apply_mem_pow_smul_top_of_mem_pow_succ d⁄dX hmem
