@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.Topology
-import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.MetricSpace.Polish
 
 /-!
@@ -36,6 +35,10 @@ intersections with `fixedOn J₀ S` are completely metrizable Baire spaces as we
 spaces of tame and of compatible `Cⁿ` structures with prescribed values. Their charts, the Cayley
 charts restricted to the sections vanishing on `S`, are in
 `TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.FixedLocus`.
+
+The construction adapts the formalization of the Riemannian metrics with prescribed values on a
+set, `Bundle.ContMDiffRiemannianMetric.fixedOn` in
+`TauCeti.Geometry.Manifold.VectorBundle.Riemannian.FixedLocus`, to almost complex structures.
 
 ## Main definitions
 
