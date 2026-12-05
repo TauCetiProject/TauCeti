@@ -64,7 +64,7 @@ private theorem realize_reluSpec_cons {d : Fin (L + 1) → ℕ} (hL : L ≠ 0)
     (reluSpec (Fin.cons n d : Fin (L + 2) → ℕ)).realize (Fin.cons θ₀ θ) x =
       (reluSpec d).realize θ fun j => max 0 ((θ₀.1 *ᵥ x) j + θ₀.2 j) := by
   have h : (reluSpec (Fin.cons n d : Fin (L + 2) → ℕ)).layerActivation 0 = fun t => max 0 t :=
-    MLPSpec.layerActivation_of_lt _ 0 (by simp; omega)
+    MLPSpec.layerActivation_of_lt _ 0 (by rw [Fin.val_zero]; omega)
   have hact : activation ((reluSpec (Fin.cons n d : Fin (L + 2) → ℕ)).layerActivation 0) ()
       (dense θ₀ x) = fun j => max 0 ((θ₀.1 *ᵥ x) j + θ₀.2 j) := by
     rw [h]
