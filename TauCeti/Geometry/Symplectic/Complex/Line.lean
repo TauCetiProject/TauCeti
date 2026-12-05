@@ -10,13 +10,14 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Analysis.Real.Sqrt
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
+public import TauCeti.Geometry.Symplectic.Wirtinger
 
 /-!
 # The standard compatible triple on the complex line
@@ -48,6 +49,9 @@ conjugating the coordinates exchanges them.
   by `I` is the norm square.
 * `TauCeti.stdComplexSymplecticForm_apply_ofComplexModule_eq_inner`: the metric `ω(·, I ·)` of
   the standard triple is the real inner product.
+* `TauCeti.stdComplexSymplecticForm_wedgeNorm`: in real dimension two the metric area
+  `|v ∧ w|_g` of the standard triple is `|ω(v, w)|`, so the Wirtinger inequality
+  `ω(v, w) ≤ |v ∧ w|_g` is an equality exactly when `ω(v, w) ≥ 0`.
 * `TauCeti.stdComplexSymplecticForm_smul_sub_smul`: a real-linear map `v ↦ α v - β ⟪z, v⟫ z`
   scales the area form by its determinant.
 * `TauCeti.stdComplexSymplecticForm_mul_mul`: multiplication by `u` scales the area form by
@@ -64,6 +68,9 @@ conjugating the coordinates exchanges them.
 * `TauCeti.exists_frame_of_tame_of_finrank_eq_two`: a complex structure on a real plane, tamed by
   an antisymmetric form, is identified with the complex line by a complex-linear isomorphism
   pulling the form back to `⟪i x, y⟫_ℝ`.
+* `LinearMap.BilinForm.IsAlt.injective_of_apply_one_I_ne_zero`: a real-linear map from `ℂ` on
+  whose frame `(1, I)` an alternating form does not vanish is injective, so a map on whose tangent
+  frames a symplectic form is positive is an immersion.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1: the standard complex line is `ℝ²` with `J(x, y) = (-y, x)` and
@@ -177,6 +184,19 @@ theorem stdComplexSymplecticForm_apply_ofComplexModule (z : ℂ) :
 theorem stdComplexSymplecticForm_apply_ofComplexModule_eq_inner (v w : ℂ) :
     stdComplexSymplecticForm v (AlmostComplexStructure.ofComplexModule ℂ w) = ⟪v, w⟫_ℝ := by
   simp [stdComplexSymplecticForm_apply, AlmostComplexStructure.ofComplexModule_apply, Complex.inner]
+  ring
+
+/-- On the complex line the metric area `|v ∧ w|_g` of the standard compatible triple is the
+absolute value of the area form: `|v ∧ w|² = |v|² |w|² - ⟪v, w⟫² = ω(v, w)²` is Lagrange's
+identity. So the Wirtinger inequality `ω(v, w) ≤ |v ∧ w|_g` is an equality exactly when
+`ω(v, w) ≥ 0`. -/
+@[simp]
+theorem stdComplexSymplecticForm_wedgeNorm (v w : ℂ) :
+    stdComplexSymplecticForm.wedgeNorm (AlmostComplexStructure.ofComplexModule ℂ) v w =
+      |stdComplexSymplecticForm v w| := by
+  rw [SymplecticForm.wedgeNorm_def, ← Real.sqrt_sq_eq_abs]
+  congr 1
+  simp only [stdComplexSymplecticForm_associatedBilinForm, stdComplexSymplecticForm_apply]
   ring
 
 /-- A real-linear map `v ↦ α v - β ⟪z, v⟫ z` of `ℂ` scales the area form by its determinant
@@ -327,3 +347,22 @@ theorem exists_frame_of_tame_of_finrank_eq_two {V : Type*} [NormedAddCommGroup V
     ring
 
 end TauCeti
+
+namespace LinearMap.BilinForm
+
+/-- **Nonvanishing on a frame forces injectivity.** If an alternating form `B` does not vanish on
+the images `L 1` and `L I` of the frame `(1, I)` under a real-linear map `L : ℂ → V`, then `L` is
+injective: these images are linearly independent, since `B` is alternating, and `(1, I)` spans
+`ℂ`. -/
+theorem IsAlt.injective_of_apply_one_I_ne_zero {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {B : LinearMap.BilinForm ℝ V} (hB : B.IsAlt) {L : ℂ →ₗ[ℝ] V}
+    (h : B (L 1) (L Complex.I) ≠ 0) : Function.Injective L := by
+  refine LinearMap.injective_of_linearIndependent (v := ![1, Complex.I]) ?_ ?_
+  · rw [← Complex.coe_basisOneI]
+    exact Complex.basisOneI.span_eq
+  · convert hB.linearIndependent_pair_of_mem_nonZeroDivisors
+      (mem_nonZeroDivisors_of_ne_zero h) using 1
+    ext i
+    fin_cases i <;> rfl
+
+end LinearMap.BilinForm

@@ -366,7 +366,7 @@ theorem centralizer_alternatingGroup_fin_three_le :
 /-- **A point stabilizer of `S₃` acts on `A₃` without nonidentity fixed points**: conjugation by
 a nonidentity element of the stabilizer of `a` fixes no nonidentity element of the alternating
 subgroup.  This is the fixed-point hypothesis of
-`TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`. -/
+`TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`. -/
 theorem fixedPointFree_conjNormal_alternatingGroup_fin_three (a : Fin 3) :
     ∀ h : MulAction.stabilizer (Equiv.Perm (Fin 3)) a, h ≠ 1 →
       MonoidHom.FixedPointFree
@@ -397,20 +397,20 @@ theorem isComplement'_alternatingGroup_stabilizer_perm_fin_three (a : Fin 3) :
   · decide
 
 /-- **A point stabilizer of `S₃` is a trivial-intersection subgroup**, by the fixed-point-free
-action of `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree` on the alternating
+action of `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree` on the alternating
 complement. -/
 theorem isTISubgroup_stabilizer_perm_fin_three (a : Fin 3) :
     IsTISubgroup (MulAction.stabilizer (Equiv.Perm (Fin 3)) a) :=
-  isTISubgroup_of_isComplement'_of_fixedPointFree
-    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a)
+  isTISubgroup_of_sup_eq_top_of_fixedPointFree
+    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a).sup_eq_top
     (fixedPointFree_conjNormal_alternatingGroup_fin_three a)
 
 /-- **`S₃` is a Frobenius group with complement a point stabilizer.**  Properness and
 nontriviality come from the stabilizer not being normal, which `⊥` and `⊤` both are. -/
 theorem isFrobeniusComplement_stabilizer_perm_fin_three (a : Fin 3) :
     IsFrobeniusComplement (MulAction.stabilizer (Equiv.Perm (Fin 3)) a) := by
-  refine isFrobeniusComplement_of_isComplement'_of_fixedPointFree
-    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a) ?_ ?_
+  refine isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree
+    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a).sup_eq_top ?_ ?_
     (fixedPointFree_conjNormal_alternatingGroup_fin_three a)
   · intro hbot
     refine not_normal_stabilizer_perm_fin_three a ?_

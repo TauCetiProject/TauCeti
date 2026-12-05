@@ -32,8 +32,12 @@ This file proves the following facts about submodules and localized modules:
   localization of `R` at `S`, every finitely generated `R`-submodule of the `F`-span of an
   `R`-submodule `M` is carried into `M` by a single element of `S`. This is the uniform version of
   Mathlib's `multiple_mem_span_of_mem_localization_span`.
+* `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
+  when it is the localization of a finitely generated submodule of `N`.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
   `S`, the inclusion of an `R`-submodule spanning an `F`-module is a localization at `S`.
+* `Submodule.isBaseChange_subtype_of_span_eq_top`: the same inclusion exhibits the ambient
+  module as the scalar extension of the submodule to `F`.
 -/
 
 public section
@@ -108,6 +112,15 @@ theorem isLocalizedModule_subtype_of_span_eq_top (hM : span F (M : Set E) = ⊤)
     (by simpa [localized'_eq_span] using hM)).restrictScalars R
   have h : e.toLinearMap ∘ₗ M.toLocalized' F S LinearMap.id = M.subtype := by ext; simp [e]
   exact h ▸ IsLocalizedModule.of_linearEquiv S _ e
+
+variable (M) in
+/-- Over a localization `F` of `R`, a spanning submodule exhibits the ambient module
+as its scalar extension to `F`. -/
+theorem isBaseChange_subtype_of_span_eq_top (S : Submonoid R) [IsLocalization S F]
+    (hM : span F (M : Set E) = ⊤) :
+    IsBaseChange F M.subtype :=
+  have := M.isLocalizedModule_subtype_of_span_eq_top S hM
+  IsLocalizedModule.isBaseChange S F M.subtype
 
 end ClearDenominators
 
@@ -219,5 +232,38 @@ theorem map_colon_localized' (N P : Submodule R M) (hP : P.FG) (p : Submonoid R)
     simp only [Finset.coe_insert, Set.insert_eq, Set.image_union, Set.image_singleton,
       Submodule.colon_union, IsLocalization.map_inf p S, ih]
     rw [map_colon_singleton_localized' S N p f m]
+
+end Submodule
+
+namespace Submodule
+
+variable {R M M' : Type*} [CommSemiring R]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
+  (S : Type*) [CommSemiring S] [Algebra R S] [Module S M'] [IsScalarTower R S M']
+
+/-- The localization of a submodule `N` is finitely generated exactly when it is the localization
+of a finitely generated submodule of `N`. Together with `Submodule.map_mem_localized'_iff`, the
+forward direction finds a finitely generated `N₀ ≤ N` such that every element of `N` has a
+denominator multiple in `N₀`. -/
+theorem localized'_fg_iff (N : Submodule R M) (p : Submonoid R) [IsLocalization p S]
+    (f : M →ₗ[R] M') [IsLocalizedModule p f] :
+    (N.localized' S p f).FG ↔
+      ∃ N₀ ≤ N, N₀.FG ∧ N₀.localized' S p f = N.localized' S p f := by
+  classical
+  constructor
+  · rintro ⟨G, hG⟩
+    -- Write each generator of the localization as a fraction with numerator in `N`.
+    have key (g : M') (hg : g ∈ G) : ∃ m ∈ N, ∃ t : p, IsLocalizedModule.mk' f m t = g :=
+      (mem_localized' S p f N g).mp (hG ▸ subset_span hg)
+    choose! m hm t ht using key
+    refine ⟨span R (m '' G), span_le.mpr (Set.image_subset_iff.mpr hm),
+      fg_span ((G.finite_toSet).image m), le_antisymm ((localized'gi S p f).gc.monotone_l
+        (span_le.mpr (Set.image_subset_iff.mpr hm))) ?_⟩
+    rw [← hG, span_le]
+    intro g hg
+    rw [SetLike.mem_coe, ← ht g hg, mk'_mem_localized'_iff]
+    exact ⟨1, by simpa using subset_span (Set.mem_image_of_mem m hg)⟩
+  · rintro ⟨N₀, -, hN₀, hN₀eq⟩
+    exact hN₀eq ▸ localized'_fg S p f hN₀
 
 end Submodule

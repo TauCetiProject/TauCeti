@@ -16,8 +16,9 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.Lp.AeMem
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.EndpointEstimates
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
@@ -47,10 +48,15 @@ of `Lᵖ` of the strip from `TauCeti.Analysis.Sobolev.Strip.Jet`.
   the value. Integration by parts over the strip holds whenever the boundary terms in `t`
   agree (`TauCeti.StripSobolev.integral_smul_fderiv_add_fderiv_smul_eq_zero`), and passes from the
   jets of a space of sections to their closure in every `Lᵖ`
-  (`TauCeti.StripSobolev.integral_smul_add_eq_zero_of_mem_jetClosure`). The weak derivatives
-  (`TauCeti.StripSobolev.hasWeakLineDerivOn_derivSL`,
-  `TauCeti.StripSobolev.hasWeakLineDerivOn_derivTL`) vanish where the value does
-  (`TauCeti.HasWeakLineDerivOn.ae_eq_zero_of_isOpen`).
+  (`TauCeti.StripSobolev.integral_smul_add_eq_zero_of_mem_jetClosure`). So for every `1 ≤ p` the
+  derivative components of an `Lᵖ` jet in that closure are the weak derivatives of its value on
+  the open strip (`TauCeti.StripSobolev.hasWeakLineDerivOn_of_mem_jetClosure`; for `ξ_s` and
+  `ξ_t`, `TauCeti.StripSobolev.hasWeakLineDerivOn_snd_fst_of_mem_jetClosure` and
+  `TauCeti.StripSobolev.hasWeakLineDerivOn_snd_snd_of_mem_jetClosure`;
+  `TauCeti.StripSobolev.hasWeakLineDerivOn_derivSL`,
+  `TauCeti.StripSobolev.hasWeakLineDerivOn_derivTL` for `H1`). They vanish where the value does
+  (`TauCeti.HasWeakLineDerivOn.ae_eq_zero_of_isOpen`), so the value map is injective in every
+  exponent, on `W^{1,p}` as on `H1`.
 * **Translation invariance.** Translating sections in the `s` direction is a linear isometric
   equivalence of `H1 F₀ F₁` (`TauCeti.StripSobolev.translate`): the norm is translation
   invariant, as the analysis of strips with long necks requires, unlike a norm built from a
@@ -105,23 +111,128 @@ theorem ae_stripMeasure_of_ae_fst {p : ℝ → Prop} (h : ∀ᵐ s, p s) :
   rw [stripMeasure_eq_prod]
   exact ae_of_ae_fst h
 
-/-- Almost every slice `t ↦ f (s, t)` of a square integrable section on the strip is integrable
+/-- The integral over the strip of a function of `s` alone is its integral over the line. -/
+theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
+    ∫⁻ z, h z.1 ∂stripMeasure = ∫⁻ s, h s := by
+  rw [stripMeasure_eq_prod, lintegral_prod (fun z : ℝ × ℝ ↦ h z.1)
+    (hh.comp measurable_fst).aemeasurable]
+  simp
+
+/-- **A pointwise bound in `s` bounds the `Lᵖ` norm on the strip.** If `‖f (s, t)‖ ≤ g s` for
+every `s` and every `t ∈ [0, 1]`, then the `Lᵖ` norm of `f` on the strip `ℝ × [0, 1]` is at most
+the `Lᵖ` norm of `g` on the line, since `[0, 1]` has length one. -/
+theorem eLpNorm_le_eLpNorm_of_norm_le {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E}
+    {g : ℝ → ℝ} (p : ℝ≥0∞) (hf : AEStronglyMeasurable f stripMeasure)
+    (hfg : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖f (s, t)‖ ≤ g s) :
+    eLpNorm f p stripMeasure ≤ eLpNorm g p volume := by
+  -- A function that is not almost everywhere strongly measurable has infinite `Lᵖ` norm.
+  by_cases hg : AEStronglyMeasurable g volume
+  swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hg]
+    exact le_top
+  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  have hfst : MeasurePreserving Prod.fst stripMeasure volume := by
+    rw [stripMeasure_eq_prod]
+    exact measurePreserving_fst
+  rw [← eLpNorm_comp_measurePreserving hg hfst]
+  refine eLpNorm_mono_ae_real hf ?_
+  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
+  exact hfg z.1 z.2 hz.2
+
+/-- On a window `s × [0, 1]`, the strip measure is the product of Lebesgue measure on `s` and on
+`[0, 1]`. -/
+theorem stripMeasure_restrict_prod_Icc (s : Set ℝ) :
+    stripMeasure.restrict (s ×ˢ Icc (0 : ℝ) 1) =
+      (volume.restrict s).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
+  rw [stripMeasure_eq_prod, ← Measure.prod_restrict, Measure.restrict_restrict measurableSet_Icc,
+    inter_self]
+
+/-- **A function supported in a window of width `2` has `Lᵖ` norm at most `2 c`.** If `f` vanishes
+almost everywhere on the strip outside the window `[a - 1, a + 1] × [0, 1]`, of area `2`, and is
+bounded by `c` almost everywhere, then its `Lᵖ` norm on the strip is at most `2 c` for every
+`p ≥ 1`, as `2 ^ (1 / p) ≤ 2`. -/
+theorem eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ × ℝ → E} {a c : ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : AEStronglyMeasurable f stripMeasure)
+    (hf0 : ∀ᵐ z ∂stripMeasure, z ∉ Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1 → f z = 0)
+    (hfc : ∀ᵐ z ∂stripMeasure, ‖f z‖ ≤ c) :
+    eLpNorm f p stripMeasure ≤ 2 * ENNReal.ofReal c := by
+  have hN : MeasurableSet (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) :=
+    measurableSet_Icc.prod measurableSet_Icc
+  have hvol : stripMeasure (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) = 2 := by
+    rw [Measure.restrict_apply hN, inter_eq_left.2 (prod_mono (subset_univ _) le_rfl),
+      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
+    norm_num
+  -- The exponent `1 / p` is at most `1`, so `2 ^ (1 / p) ≤ 2`.
+  have hexp : p.toReal⁻¹ ≤ 1 := by
+    rcases eq_or_ne p ⊤ with rfl | hpt
+    · simp
+    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hpt hp)
+  refine (eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero hf hf0 hfc).trans ?_
+  rw [hvol]
+  gcongr
+  simpa using ENNReal.rpow_le_rpow_of_exponent_le (x := 2) (by norm_num) hexp
+
+/-- On a window `[a, a + 1] × [0, 1]`, of measure one, the integral of `‖f‖` is at most the `Lᵖ`
+norm of `f` on the strip, for every `p ≥ 1`. -/
+theorem setIntegral_norm_Icc_prod_Icc_le_toReal_eLpNorm {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ × ℝ → E} {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : MemLp f p stripMeasure) (a : ℝ) :
+    ∫ z in Icc a (a + 1) ×ˢ Icc (0 : ℝ) 1, ‖f z‖ ∂stripMeasure ≤
+      (eLpNorm f p stripMeasure).toReal := by
+  have : IsProbabilityMeasure (stripMeasure.restrict (Icc a (a + 1) ×ˢ Icc (0 : ℝ) 1)) := ⟨by
+    rw [stripMeasure_restrict_prod_Icc, ← univ_prod_univ, Measure.prod_prod]
+    simp [Real.volume_Icc]⟩
+  rw [integral_norm_eq_lintegral_eNorm hf.aestronglyMeasurable.restrict,
+    ← eLpNorm_one_eq_lintegral_eNorm]
+  · exact ENNReal.toReal_mono hf.eLpNorm_ne_top ((eLpNorm_le_eLpNorm_of_exponent_le hp).trans
+      (eLpNorm_mono_measure _ Measure.restrict_le_self))
+  · exact hf.aestronglyMeasurable.restrict
+
+/-- A locally integrable section on the strip is integrable on every window `[a, b] × [0, 1]`, for
+the product of the restricted Lebesgue measures. -/
+theorem integrable_prod_Icc_of_locallyIntegrable {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ × ℝ → E} (hf : LocallyIntegrable f stripMeasure) (a b : ℝ) :
+    Integrable f ((volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
+  rw [← stripMeasure_restrict_prod_Icc]
+  exact hf.integrableOn_isCompact (isCompact_Icc.prod isCompact_Icc)
+
+/-- Almost every slice `t ↦ f (s, t)` of a locally integrable section on the strip is integrable
 on `[0, 1]`. -/
 theorem ae_integrable_slice {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E}
-    (hf : MemLp f 2 stripMeasure) :
+    (hf : LocallyIntegrable f stripMeasure) :
     ∀ᵐ s, Integrable (fun t ↦ f (s, t)) (volume.restrict (Icc (0 : ℝ) 1)) := by
-  rw [stripMeasure_eq_prod] at hf
-  filter_upwards [((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf).prod_right_ae,
-    hf.aestronglyMeasurable.prodMk_left] with s hs hm
-  exact ((memLp_two_iff_integrable_sq_norm hm).2 hs).integrable one_le_two
+  -- On each window `[n, n + 1] × [0, 1]`, `f` is integrable for a product measure.
+  have hn (n : ℤ) : ∀ᵐ s, s ∈ Icc (n : ℝ) (n + 1) →
+      Integrable (fun t ↦ f (s, t)) (volume.restrict (Icc (0 : ℝ) 1)) := by
+    exact (ae_restrict_iff' measurableSet_Icc).1
+      (integrable_prod_Icc_of_locallyIntegrable hf n (n + 1)).prod_right_ae
+  filter_upwards [ae_all_iff.2 hn] with s hs
+  exact hs ⌊s⌋ ⟨Int.floor_le s, (Int.lt_floor_add_one s).le⟩
 
-/-- Almost every slice `t ↦ f (s, t)` of a square integrable section on the strip is interval
+/-- Almost every slice `t ↦ f (s, t)` of a locally integrable section on the strip is interval
 integrable on `[0, 1]`. -/
 theorem ae_intervalIntegrable_slice {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E}
-    (hf : MemLp f 2 stripMeasure) :
+    (hf : LocallyIntegrable f stripMeasure) :
     ∀ᵐ s, IntervalIntegrable (fun t ↦ f (s, t)) volume 0 1 := by
   filter_upwards [ae_integrable_slice hf] with s hs
   exact (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hs
+
+/-- **Fubini for the zero set.** A section of the strip that vanishes almost everywhere on almost
+every segment `{s} × [0, 1]` vanishes almost everywhere on the strip. -/
+theorem ae_eq_zero_of_ae_ae_eq_zero {E : Type*} [NormedAddCommGroup E] {η : ℝ × ℝ → E}
+    (hη : AEStronglyMeasurable η stripMeasure)
+    (h : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), η (s, t) = 0) :
+    η =ᵐ[stripMeasure] 0 := by
+  rw [stripMeasure_eq_prod] at hη ⊢
+  -- Pass to a strongly measurable representative to apply Fubini's theorem to the zero set.
+  have h' : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), hη.mk η (s, t) = 0 := by
+    filter_upwards [Measure.ae_ae_of_ae_prod hη.ae_eq_mk, h] with s h1 h2
+    filter_upwards [h1, h2] with t ht1 ht2
+    rw [← ht1, ht2]
+  have hmeas : MeasurableSet {z : ℝ × ℝ | hη.mk η z = 0} :=
+    hη.stronglyMeasurable_mk.measurableSet_eq_fun stronglyMeasurable_const
+  filter_upwards [hη.ae_eq_mk, (Measure.ae_prod_mem_iff_ae_ae_mem hmeas).2 h'] with z h1 h2
+  rw [h1]
+  exact h2
 
 section NormedSpace
 
@@ -313,6 +424,13 @@ theorem ae_mem_openStrip : ∀ᵐ z ∂stripMeasure, z ∈ (univ : Set ℝ) ×ˢ
   · simp [← h0]
   · simp [h1]
 
+/-- An almost-everywhere property on the strip holds almost everywhere on the open strip
+`ℝ × (0, 1)` for Lebesgue measure. -/
+theorem ae_restrict_openStrip_of_ae_stripMeasure {P : ℝ × ℝ → Prop}
+    (h : ∀ᵐ z ∂stripMeasure, P z) :
+    ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)).restrict ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1), P z :=
+  ae_restrict_of_ae_restrict_of_subset (prod_mono subset_rfl Ioo_subset_Icc_self) h
+
 /-- **Integration by parts on the strip.** Let `φ` be a `C¹` function and `ξ` a `C¹` section
 vanishing for `|s|` large, such that `φ ξ` takes the same values on the two boundary lines `t = 0`
 and `t = 1`: for instance `φ` vanishes near them, or `φ` and `ξ` have period one in `t`. Then the
@@ -415,9 +533,12 @@ theorem integral_smul_add_eq_zero_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 �
   rw [← hΛ]
   exact hker hx
 
-/-- On the open strip `ℝ × (0, 1)`, the derivative component `P x` of an `L²` jet `x ∈ H1` in the
-coordinate direction `e` is the weak derivative of its value `x₁` in the direction `e`. -/
-private theorem hasWeakLineDerivOn_of_mem_H1 {x : Lp (V × V × V) 2 stripMeasure} (hx : x ∈ H1 F₀ F₁)
+/-- **Weak derivatives on the open strip.** On the open strip `ℝ × (0, 1)`, for `1 ≤ p` and an
+`Lᵖ` jet `x = (ξ, ξ_s, ξ_t)` in the closure of the jets of test sections, the derivative component
+`P x` in the coordinate direction `e` is the weak derivative of the value `ξ` in the direction
+`e`. -/
+theorem hasWeakLineDerivOn_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {x : Lp (V × V × V) p stripMeasure} (hx : x ∈ jetClosure p (testSection F₀ F₁))
     {e : ℝ × ℝ} (he : e = (1, 0) ∨ e = (0, 1)) {P : V × V × V →L[ℝ] V}
     (hP : ∀ (ξ : ℝ × ℝ → V) z, P (jet ξ z) = fderiv ℝ ξ z e) :
     HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
@@ -425,7 +546,7 @@ private theorem hasWeakLineDerivOn_of_mem_H1 {x : Lp (V × V × V) 2 stripMeasur
   have hloc : ∀ Q : V × V × V →L[ℝ] V, LocallyIntegrableOn (fun z ↦ Q (x z))
       (univ ×ˢ Ioo 0 1) stripMeasure := fun Q ↦
     (((memLp_congr_ae (Q.coeFn_compLpL x)).1 (Lp.memLp _)).locallyIntegrable
-      (by norm_num)).locallyIntegrableOn _
+      Fact.out).locallyIntegrableOn _
   refine hasWeakLineDerivOn_iff_testFunction.2
     ⟨inferInstance, hloc (ContinuousLinearMap.fst ℝ V (V × V)), hloc P, fun φ ↦ ?_⟩
   have hl : ∀ z, lineDeriv ℝ (φ : ℝ × ℝ → ℝ) z e = fderiv ℝ φ z e := fun z ↦
@@ -448,13 +569,34 @@ private theorem hasWeakLineDerivOn_of_mem_H1 {x : Lp (V × V × V) 2 stripMeasur
     image_eq_zero_of_notMem_tsupport fun h ↦ (φ.tsupport_subset h).2.2.false
   simp [h₀, h₁]
 
+/-- **The weak `s`-derivative on the open strip.** On the open strip `ℝ × (0, 1)`, for `1 ≤ p` and
+an `Lᵖ` jet `x = (ξ, ξ_s, ξ_t)` in the closure of the jets of test sections, `ξ_s` is the weak
+derivative of `ξ` in the direction `(1, 0)`. -/
+theorem hasWeakLineDerivOn_snd_fst_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {x : Lp (V × V × V) p stripMeasure} (hx : x ∈ jetClosure p (testSection F₀ F₁)) :
+    HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
+      (fun z ↦ (x z).1) (fun z ↦ (x z).2.1) (1, 0) :=
+  hasWeakLineDerivOn_of_mem_jetClosure hx (Or.inl rfl)
+    (P := (ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
+    fun _ _ ↦ by simp [jet_apply]
+
+/-- **The weak `t`-derivative on the open strip.** On the open strip `ℝ × (0, 1)`, for `1 ≤ p` and
+an `Lᵖ` jet `x = (ξ, ξ_s, ξ_t)` in the closure of the jets of test sections, `ξ_t` is the weak
+derivative of `ξ` in the direction `(0, 1)`. -/
+theorem hasWeakLineDerivOn_snd_snd_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {x : Lp (V × V × V) p stripMeasure} (hx : x ∈ jetClosure p (testSection F₀ F₁)) :
+    HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
+      (fun z ↦ (x z).1) (fun z ↦ (x z).2.2) (0, 1) :=
+  hasWeakLineDerivOn_of_mem_jetClosure hx (Or.inr rfl)
+    (P := (ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
+    fun _ _ ↦ by simp [jet_apply]
+
 /-- On the open strip `ℝ × (0, 1)`, the `s`-derivative of an element of `H1` is the weak
 derivative of its value in the direction `(1, 0)`. -/
 theorem hasWeakLineDerivOn_derivSL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
       (valueL F₀ F₁ 2 x) (derivSL F₀ F₁ x) (1, 0) :=
-  ((hasWeakLineDerivOn_of_mem_H1 x.property (Or.inl rfl) (P := (ContinuousLinearMap.fst ℝ V V).comp
-    (ContinuousLinearMap.snd ℝ V (V × V))) fun ξ z ↦ by rw [jet_apply]; rfl).congr_ae
+  ((hasWeakLineDerivOn_snd_fst_of_mem_jetClosure x.property).congr_ae
       (ae_restrict_of_ae (coeFn_valueL x).symm)).congr_ae_deriv
     (ae_restrict_of_ae (coeFn_derivSL x).symm)
 
@@ -463,33 +605,37 @@ derivative of its value in the direction `(0, 1)`. -/
 theorem hasWeakLineDerivOn_derivTL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
       (valueL F₀ F₁ 2 x) (derivTL F₀ F₁ x) (0, 1) :=
-  ((hasWeakLineDerivOn_of_mem_H1 x.property (Or.inr rfl) (P := (ContinuousLinearMap.snd ℝ V V).comp
-    (ContinuousLinearMap.snd ℝ V (V × V))) fun ξ z ↦ by rw [jet_apply]; rfl).congr_ae
+  ((hasWeakLineDerivOn_snd_snd_of_mem_jetClosure x.property).congr_ae
       (ae_restrict_of_ae (coeFn_valueL x).symm)).congr_ae_deriv
     (ae_restrict_of_ae (coeFn_derivTL x).symm)
 
-/-- **An element of `H1` is determined by its value.** The value map `(ξ, ξ_s, ξ_t) ↦ ξ` is
-injective on `H1`: if the value of an element of `H1` vanishes, so do its derivatives, as they are
-its weak derivatives. Thus `H1` is a space of sections of the strip. -/
-theorem valueL_injective : Function.Injective (valueL F₀ F₁ 2) := by
+/-- **An element of `W^{1,p}` is determined by its value.** For `1 ≤ p`, the value map
+`(ξ, ξ_s, ξ_t) ↦ ξ` is injective on the closure of the `Lᵖ` jets of test sections, `H1` for
+`p = 2`: if the value of an element vanishes, so do its derivatives, as they are its weak
+derivatives. Thus these spaces are spaces of sections of the strip. -/
+theorem valueL_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] : Function.Injective (valueL F₀ F₁ p) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  have hv : ∀ᵐ z ∂stripMeasure, valueL F₀ F₁ 2 x z = 0 := by
-    rw [hx]
-    exact Lp.coeFn_zero V 2 stripMeasure
+  set y : Lp (V × V × V) p stripMeasure := x.val
+  have hv : ∀ᵐ z ∂stripMeasure, (y z).1 = 0 := by
+    have h0 : valueL F₀ F₁ p x =ᵐ[stripMeasure] 0 := by
+      rw [hx]
+      exact Lp.coeFn_zero V p stripMeasure
+    filter_upwards [coeFn_valueL x, h0] with z h₁ h₂
+    rw [← h₁, h₂, Pi.zero_apply]
   have hΩ : stripMeasure.restrict ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) = stripMeasure :=
     Measure.restrict_eq_self_of_ae_mem ae_mem_openStrip
   -- Each derivative vanishes almost everywhere, as the weak derivative of `0`.
-  have hderiv : ∀ {D : Lp V 2 stripMeasure} {e : ℝ × ℝ},
+  have hderiv : ∀ {D : ℝ × ℝ → V} {e : ℝ × ℝ},
       HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
-        (valueL F₀ F₁ 2 x) D e → ∀ᵐ z ∂stripMeasure, D z = 0 := fun h ↦ by
+        (fun z ↦ (y z).1) D e → ∀ᵐ z ∂stripMeasure, D z = 0 := fun h ↦ by
     have h' := h.ae_eq_zero_of_isOpen isOpen_univ (ae_restrict_of_ae (hv.mono fun z hz _ ↦ hz))
     simp only [TopologicalSpace.Opens.coe_mk, hΩ] at h'
     exact h'.mono fun z hz ↦ hz (mem_univ z)
+  have hs := hderiv (hasWeakLineDerivOn_snd_fst_of_mem_jetClosure x.property)
+  have ht := hderiv (hasWeakLineDerivOn_snd_snd_of_mem_jetClosure x.property)
   refine Subtype.ext ((Lp.eq_zero_iff_ae_eq_zero).2 ?_)
-  filter_upwards [coeFn_valueL x, coeFn_derivSL x, coeFn_derivTL x, hv,
-    hderiv (hasWeakLineDerivOn_derivSL x), hderiv (hasWeakLineDerivOn_derivTL x)]
-    with z h₁ h₂ h₃ h₄ h₅ h₆
-  exact Prod.ext (h₁.symm.trans h₄) (Prod.ext (h₂.symm.trans h₅) (h₃.symm.trans h₆))
+  filter_upwards [hv, hs, ht] with z h₁ h₂ h₃
+  exact Prod.ext h₁ (Prod.ext h₂ h₃)
 
 end Value
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.MetricSpace.Holder
@@ -23,7 +24,9 @@ import TauCeti.Topology.MetricSpace.Holder
 For a real function `γ` on a real normed space `E` and a vector `ν`, the shear
 `TauCeti.shearAlong γ ν z = z + γ z • ν` moves each point along `ν` by the height `γ z`. When `γ`
 is invariant under translation along `ν`, the shear by `-γ` inverts it
-(`TauCeti.shearAlong_neg_shearAlong`, `TauCeti.shearAlong_shearAlong_neg`), and for a unit vector
+(`TauCeti.shearAlong_neg_shearAlong`, `TauCeti.shearAlong_shearAlong_neg`), so if `s` is the
+preimage of `t` under the shear, `t` is the preimage of `s` under the inverse shear
+(`TauCeti.eq_preimage_shearAlong_neg_of_eq_preimage`), and for a unit vector
 `ν` in an inner product space it raises the height `⟪y, ν⟫` by `γ y`
 (`TauCeti.real_inner_shearAlong`), so it carries the height `⟪y, ν⟫` to the height
 `⟪x, ν⟫ - γ x` above the graph of `γ` (`TauCeti.real_inner_shearAlong_sub`). So it flattens
@@ -34,13 +37,19 @@ splitting `E = ℝ × ν^⊥` used by `TauCeti.graphFlattening`.
 This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.contDiff_shearAlong`), its derivative is `id + Dγ(y) ν`
 (`TauCeti.hasFDerivAt_shearAlong`), of norm at most `1 + ‖Dγ(y)‖` when `‖ν‖ ≤ 1`
-(`TauCeti.norm_fderiv_shearAlong_le`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
-along `ν`, this derivative is a transvection, of Jacobian determinant one
+(`TauCeti.norm_fderiv_shearAlong_le`), and on a complete inner product space so is its adjoint
+(`TauCeti.norm_adjoint_fderiv_shearAlong_apply_le`). When `Dγ(y) ν = 0`, for instance when `γ` is
+invariant along `ν`, this derivative is a transvection, of Jacobian determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
-and invariant along `ν`). For `γ` invariant along `ν` the derivative of the inverse shear at
+and invariant along `ν`). The derivative is Lipschitz with the constant of `Dγ`
+(`TauCeti.lipschitzWith_fderiv_shearAlong`), which makes the shear a `C^{1,1}` chart when `γ` is
+of class `C^{1,1}`. For `γ` invariant along `ν` the derivative of the inverse shear at
 `shearAlong γ ν y` inverts it (`TauCeti.fderiv_shearAlong_neg_comp_fderiv`,
 `TauCeti.fderiv_comp_fderiv_shearAlong_neg`). Its second
-derivative is `D²γ(h, k) ν`. The second-order chain rule through it
+derivative is `D²γ(h, k) ν` (`TauCeti.fderiv_fderiv_shearAlong`), so for `‖ν‖ ≤ 1` it is bounded
+and Hölder wherever `D²γ` is, with the same constants
+(`TauCeti.norm_fderiv_fderiv_shearAlong_le`, `TauCeti.holderOnWith_fderiv_fderiv_shearAlong`).
+The second-order chain rule through it
 (`TauCeti.fderiv_fderiv_comp_shearAlong_apply`) reads
 
 `D²(w ∘ φ)(y)(h, k) = D²w(φ y)(h + Dγ(y) h ν, k + Dγ(y) k ν) + D²γ(y)(h, k) Dw(φ y) ν`,
@@ -49,7 +58,9 @@ which, for `w` with values in any real normed space, gives Hölder and sup bound
 `D²(w ∘ φ)` from those of `Dw`, `D²w`, `Dγ` and `D²γ`
 (`TauCeti.holderOnWith_fderiv_fderiv_comp_shearAlong`,
 `TauCeti.norm_fderiv_fderiv_comp_shearAlong_le`). A shear by a `G`-Lipschitz function is
-`(1 + G)`-Lipschitz (`TauCeti.lipschitzWith_shearAlong`), so composing with it preserves Hölder
+`(1 + G)`-Lipschitz (`TauCeti.lipschitzWith_shearAlong`), so it maps balls about `y₀` into balls
+about its image with radii scaled by `1 + G` (`TauCeti.dist_shearAlong_le`,
+`TauCeti.dist_shearAlong_lt`), and composing with it preserves Hölder
 continuity (`TauCeti.holderOnWith_comp_shearAlong`).
 -/
 
@@ -92,6 +103,13 @@ theorem neg_apply_add_smul_eq (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x
 theorem injective_shearAlong (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
     Function.Injective (shearAlong γ ν) :=
   Function.LeftInverse.injective (g := shearAlong (-γ) ν) (shearAlong_neg_shearAlong hγν)
+
+/-- If `s` is the preimage of `t` under the shear by `γ`, then `t` is the preimage of `s` under the
+inverse shear by `-γ`, when `γ` is invariant along `ν`. -/
+theorem eq_preimage_shearAlong_neg_of_eq_preimage (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    {s t : Set E} (h : s = shearAlong γ ν ⁻¹' t) : t = shearAlong (-γ) ν ⁻¹' s := by
+  ext x
+  rw [h, mem_preimage, mem_preimage, shearAlong_shearAlong_neg hγν]
 
 end Module
 
@@ -142,6 +160,12 @@ radius `r` about `y₀` into the closed ball of radius `(1 + G) r` about its ima
 theorem dist_shearAlong_le (hν : ‖ν‖ ≤ 1) {G : ℝ≥0} (hγ : LipschitzWith G γ) {y y₀ : E}
     {r : ℝ} (hy : dist y y₀ ≤ r) : dist (shearAlong γ ν y) (shearAlong γ ν y₀) ≤ (1 + G) * r :=
   ((lipschitzWith_shearAlong hν hγ).dist_le_mul y y₀).trans (by gcongr; push_cast; rfl)
+
+/-- The shear `shearAlong γ ν` by a `G`-Lipschitz function with `‖ν‖ ≤ 1` maps the open ball of
+radius `r` about `y₀` into the open ball of radius `(1 + G) r` about its image. -/
+theorem dist_shearAlong_lt (hν : ‖ν‖ ≤ 1) {G : ℝ≥0} (hγ : LipschitzWith G γ) {y y₀ : E}
+    {r : ℝ} (hy : dist y y₀ < r) : dist (shearAlong γ ν y) (shearAlong γ ν y₀) < (1 + G) * r :=
+  (dist_shearAlong_le hν hγ le_rfl).trans_lt (by gcongr)
 
 /-- A function Hölder on `t`, composed with a shear by a `G`-Lipschitz function that maps `s` into
 `t`, is Hölder on `s`, the constant multiplied by `(1 + G)^α`. -/
@@ -219,6 +243,16 @@ theorem norm_fderiv_shearAlong_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : E} (
   rw [fderiv_shearAlong hγ]
   exact_mod_cast norm_id_add_smulRight_le hν hK
 
+/-- The derivative of the shear by a differentiable `γ` is `K`-Lipschitz when `Dγ` is, for
+`‖ν‖ ≤ 1`. -/
+theorem lipschitzWith_fderiv_shearAlong (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} (hγ : Differentiable ℝ γ)
+    (hK : LipschitzWith K (fderiv ℝ γ)) : LipschitzWith K (fderiv ℝ (shearAlong γ ν)) := by
+  have h : fderiv ℝ (shearAlong γ ν) =
+      fun y => ContinuousLinearMap.id ℝ E + (fderiv ℝ γ y).smulRight ν :=
+    funext fun y => fderiv_shearAlong (hγ y)
+  rw [h, ← lipschitzOnWith_univ, ← holderOnWith_one]
+  exact holderOnWith_id_add_smulRight hν (holderOnWith_one.2 hK.lipschitzOnWith)
+
 /-- The inverse shear `shearAlong (-γ) ν` has derivative of norm at most `1 + K` at `y` when
 `‖Dγ(y)‖ ≤ K` and `‖ν‖ ≤ 1`. -/
 theorem norm_fderiv_shearAlong_neg_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : E}
@@ -279,6 +313,35 @@ theorem fderiv_fderiv_shearAlong_apply {y : E} (hγ : ContDiffAt ℝ 2 γ y) (h 
   have h0 : fderiv ℝ (fun z : E => z) = fun _ => ContinuousLinearMap.id ℝ E :=
     funext fun _ => fderiv_fun_id
   simp [h0]
+
+/-- The second derivative of the shear `shearAlong γ ν`, as a bilinear map:
+`(h, k) ↦ D²γ(y)(h, k) ν`. -/
+theorem fderiv_fderiv_shearAlong {y : E} (hγ : ContDiffAt ℝ 2 γ y) :
+    fderiv ℝ (fderiv ℝ (shearAlong γ ν)) y =
+      ((StrongDual.smulRightL ℝ E E).flip ν).comp (fderiv ℝ (fderiv ℝ γ) y) := by
+  ext h k
+  simp [fderiv_fderiv_shearAlong_apply hγ]
+
+/-- For `‖ν‖ ≤ 1`, the second derivative of the shear `shearAlong γ ν` has norm at most that of
+`D²γ`. -/
+theorem norm_fderiv_fderiv_shearAlong_le (hν : ‖ν‖ ≤ 1) {y : E} (hγ : ContDiffAt ℝ 2 γ y) :
+    ‖fderiv ℝ (fderiv ℝ (shearAlong γ ν)) y‖ ≤ ‖fderiv ℝ (fderiv ℝ γ) y‖ := by
+  rw [fderiv_fderiv_shearAlong hγ]
+  exact (ContinuousLinearMap.norm_smulRightL_flip_comp_le _ _).trans
+    (mul_le_of_le_one_left (by positivity) hν)
+
+/-- For `‖ν‖ ≤ 1`, the second derivative of the shear `shearAlong γ ν` is Hölder on `s` with the
+exponent and constant of `D²γ`. -/
+theorem holderOnWith_fderiv_fderiv_shearAlong (hν : ‖ν‖ ≤ 1) {s : Set E} {α K : ℝ≥0}
+    (hγ : ∀ y ∈ s, ContDiffAt ℝ 2 γ y) (hK : HolderOnWith K α (fderiv ℝ (fderiv ℝ γ)) s) :
+    HolderOnWith K α (fderiv ℝ (fderiv ℝ (shearAlong γ ν))) s := by
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  have hd := hK.dist_le hx hy
+  rw [dist_eq_norm] at hd
+  rw [dist_eq_norm, fderiv_fderiv_shearAlong (hγ x hx), fderiv_fderiv_shearAlong (hγ y hy),
+    ← ContinuousLinearMap.comp_sub]
+  exact (ContinuousLinearMap.norm_smulRightL_flip_comp_le _ _).trans
+    ((mul_le_of_le_one_left (by positivity) hν).trans hd)
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
@@ -353,5 +416,20 @@ theorem norm_fderiv_fderiv_comp_shearAlong_le (hν : ‖ν‖ ≤ 1) {w : E → 
     gcongr
 
 end Derivative
+
+section Adjoint
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {γ : E → ℝ} {ν : E}
+
+/-- The adjoint of the derivative of the shear `shearAlong γ ν` at `y` increases norms by at most
+the factor `1 + K` when `‖Dγ(y)‖ ≤ K` and `‖ν‖ ≤ 1`. -/
+theorem norm_adjoint_fderiv_shearAlong_apply_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : E}
+    (hγ : DifferentiableAt ℝ γ y) (hK : ‖fderiv ℝ γ y‖ ≤ K) (w : E) :
+    ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ ≤ (1 + K) * ‖w‖ :=
+  ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
+    (norm_fderiv_shearAlong_le hν hγ hK)) _
+
+end Adjoint
 
 end TauCeti

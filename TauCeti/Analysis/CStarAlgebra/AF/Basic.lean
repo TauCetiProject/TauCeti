@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Star.NonUnitalSubalgebra.Finite
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Algebra.Algebra.Unitization
 
 /-!
 # AF algebras
@@ -160,8 +161,6 @@ theorem unitization (hA : IsAF A) : IsAF (Unitization ℂ A) := by
     · ext <;> simp [ι]
   refine ⟨T, fun m n h x ↦ by simpa only [hT] using fun hx ↦ hmono h hx, fun n ↦ ?_, ?_⟩
   · have := hfin n
-    have : FiniteDimensional ℂ (Unitization ℂ (S n)) :=
-      (Unitization.linearEquiv ℂ ℂ (S n)).symm.finiteDimensional
     infer_instance
   · have h : (⋃ n, (T n : Set (Unitization ℂ A))) =
         Unitization.addEquiv ℂ A ⁻¹' (univ ×ˢ ⋃ n, (S n : Set A)) := by

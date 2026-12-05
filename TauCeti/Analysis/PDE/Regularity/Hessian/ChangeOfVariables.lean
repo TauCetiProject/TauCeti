@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
+public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.ChangeOfVariables
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Bilinear
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -69,9 +71,15 @@ equation in these terms is
 `TauCeti.PDE.ae_traceCLM_nondivPullbackPrincipal_comp_add_inner_nondivPullbackDrift_add_mul_eq`.
 The structure the estimates need survives the change of variables: `A'` is elliptic
 (`TauCeti.PDE.nondivPullbackPrincipal_elliptic`) and continuous
-(`TauCeti.PDE.continuousWithinAt_nondivPullbackPrincipal`) wherever `A` is, `b'` is bounded
-where `A` and `b` are (`TauCeti.PDE.norm_nondivPullbackDrift_le`), and both are measurable
-(`TauCeti.PDE.aestronglyMeasurable_nondivPullbackPrincipal_and_nondivPullbackDrift`).
+(`TauCeti.PDE.continuousWithinAt_nondivPullbackPrincipal`) wherever `A` is, `A'` and `b'` are
+bounded where `A` and `b` are (`TauCeti.PDE.norm_nondivPullbackPrincipal_le`,
+`TauCeti.PDE.norm_nondivPullbackDrift_le`), and both are measurable
+(`TauCeti.PDE.aestronglyMeasurable_nondivPullbackPrincipal_and_nondivPullbackDrift`). For a change
+of variables `Φ` of the whole space that is Lipschitz with `Φ_* μ ≤ K μ`, such as the shear
+flattening a graph, and `DΨ ∘ Φ` bounded and uniformly continuous, `A'` has vanishing mean
+oscillation when `A` is bounded and has vanishing mean oscillation
+(`TauCeti.PDE.memVMO_nondivPullbackPrincipal`), as the `W^{2,p}` estimates for coefficients of
+vanishing mean oscillation require.
 
 ## The argument
 
@@ -101,7 +109,7 @@ first-order term `⟪∑ᵢ D²Φ(x) eᵢ (A'† eᵢ), ∇u(Φ x)⟫`, and `⟪
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped InnerProductSpace
+open scoped InnerProductSpace NNReal
 
 namespace TauCeti.PDE
 
@@ -322,6 +330,17 @@ theorem nondivPullbackDrift_apply (Φ Ψ : E → E) (A : E → E →L[ℝ] E) (b
       ![stdOrthonormalBasis ℝ E i, (A (Φ x)).adjoint (stdOrthonormalBasis ℝ E i)] :=
   (rfl)
 
+/-- The pulled-back principal coefficient is bounded by `‖DΨ(Φ x)‖² ‖A(Φ x)‖`. -/
+theorem norm_nondivPullbackPrincipal_le (Φ Ψ : E → E) (A : E → E →L[ℝ] E) (x : E) :
+    ‖nondivPullbackPrincipal Φ Ψ A x‖ ≤ ‖fderiv ℝ Ψ (Φ x)‖ ^ 2 * ‖A (Φ x)‖ := by
+  rw [nondivPullbackPrincipal_apply]
+  calc _ ≤ ‖fderiv ℝ Ψ (Φ x)‖ * (‖A (Φ x)‖ * ‖(fderiv ℝ Ψ (Φ x)).adjoint‖) :=
+        (ContinuousLinearMap.opNorm_comp_le _ _).trans
+          (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+    _ = _ := by
+        rw [LinearIsometryEquiv.norm_map]
+        ring
+
 /-- The pulled-back principal coefficient `A'` is elliptic wherever `A` is: if
 `λ ‖η‖² ≤ ⟪A(Φ x) η, η⟫` and `‖DΦ(x)‖ ≤ L`, then `λ / max L 1 ^ 2 ‖ξ‖² ≤ ⟪A'(x) ξ, ξ⟫`. -/
 theorem nondivPullbackPrincipal_elliptic {k k' : ℕ}
@@ -431,6 +450,38 @@ theorem aestronglyMeasurable_nondivPullbackPrincipal_and_nondivPullbackDrift
     fun_prop
   exact hev.comp_aestronglyMeasurable₂
     (g := fun T A => T ![stdOrthonormalBasis ℝ E i, A.adjoint (stdOrthonormalBasis ℝ E i)]) hD2 hA
+
+/-- **The pulled-back principal coefficient has vanishing mean oscillation.** Let `Φ : E → E` be
+Lipschitz with `Φ_* μ ≤ K μ`, as for the shear flattening the graph of a Lipschitz function, which
+preserves `μ`, and let `M(x) = DΨ(Φ x)` be bounded and uniformly continuous on `E`. If the
+coefficient field `A` is essentially bounded and has vanishing mean oscillation, then so does the
+pulled-back coefficient `A'(x) = M(x) ∘ A(Φ x) ∘ M(x)†`. -/
+theorem memVMO_nondivPullbackPrincipal {A : E → E →L[ℝ] E} (hA : MemVMO A mu) {Λ N L K : ℝ≥0}
+    (hAΛ : ∀ᵐ y ∂mu, ‖A y‖ ≤ Λ) (hΦ : LipschitzWith L Φ) (hmap : mu.map Φ ≤ K • mu)
+    (hM : UniformContinuous fun x => fderiv ℝ Ψ (Φ x)) (hMN : ∀ x, ‖fderiv ℝ Ψ (Φ x)‖ ≤ N) :
+    MemVMO (nondivPullbackPrincipal Φ Ψ A) mu := by
+  have hAΦΛ : ∀ᵐ x ∂mu, ‖A (Φ x)‖ ≤ Λ :=
+    (QuasiMeasurePreserving.of_map_le_smul hΦ.continuous.measurable.aemeasurable hmap).ae hAΛ
+  have hadj : UniformContinuous fun x => (fderiv ℝ Ψ (Φ x)).adjoint :=
+    (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).isometry.uniformContinuous.comp hM
+  -- First the product `x ↦ A(Φ x) ∘ M(x)†`, then its product with `M`.
+  have h₁ : MemVMO (fun x => ContinuousLinearMap.compL ℝ E E E (A (Φ x))
+      (fderiv ℝ Ψ (Φ x)).adjoint) mu :=
+    (hA.comp_of_map_le_of_addHaar hΦ hmap).bilinear (ContinuousLinearMap.compL ℝ E E E) hAΦΛ
+      hadj fun x => by
+        rw [LinearIsometryEquiv.norm_map]
+        exact hMN x
+  have h₁N : ∀ᵐ x ∂mu, ‖ContinuousLinearMap.compL ℝ E E E (A (Φ x))
+      (fderiv ℝ Ψ (Φ x)).adjoint‖ ≤ ((Λ * N : ℝ≥0) : ℝ) := hAΦΛ.mono fun x hx => by
+    rw [ContinuousLinearMap.compL_apply, NNReal.coe_mul]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [LinearIsometryEquiv.norm_map]
+    gcongr
+    exact hMN x
+  have h₂ := h₁.bilinear (ContinuousLinearMap.compL ℝ E E E).flip h₁N hM hMN
+  convert h₂ using 1
+  funext x
+  simp [nondivPullbackPrincipal_apply]
 
 /-- **A non-divergence-form equation under a change of variables of order two.** Let `Φ` be a
 change of variables of order two from `U` into `V` with inverse `Ψ`, a change of variables of order

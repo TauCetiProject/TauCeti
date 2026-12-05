@@ -116,6 +116,12 @@ functions, through `Iⁱ * Iʲ = Iⁱ⁺ʲ`. -/
 def reesMul (i j : ℕ) : I.reesComponent i ⊗ I.reesComponent j ⟶ I.reesComponent (i + j) :=
   sheafMul (I ^ i) (I ^ j) ≫ eqToHom (congrArg sheaf (pow_add I i j).symm)
 
+/-- The multiplication `Iⁱ ⊗ Iʲ ⟶ Iⁱ⁺ʲ` of the Rees algebra is the multiplication
+`Iⁱ ⊗ Iʲ ⟶ Iⁱ * Iʲ` of ideal sheaves, followed by `Iⁱ * Iʲ = Iⁱ⁺ʲ`. -/
+lemma reesMul_def (i j : ℕ) :
+    I.reesMul i j = sheafMul (I ^ i) (I ^ j) ≫ eqToHom (congrArg sheaf (pow_add I i j).symm) :=
+  (rfl)
+
 /-- The multiplication of the Rees algebra, followed by the inclusion `Iⁱ⁺ʲ ⟶ 𝒪_X`, is the
 inclusion `Iⁱ ⊗ Iʲ ⟶ 𝒪_X ⊗ 𝒪_X` followed by the multiplication of `𝒪_X`, with the inclusions read
 as morphisms to the monoidal unit. -/

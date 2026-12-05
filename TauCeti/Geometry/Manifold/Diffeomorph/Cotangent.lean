@@ -278,7 +278,7 @@ theorem smul_zeroSection (g : G) (x : M) :
       zeroSection (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) (g • x) :=
   CotangentBundle.ext (proj_smul g _) fun v ↦ (smul_snd_apply g _ v).trans <| by
     rw [zeroSection_snd, zeroSection_snd]
-    exact (zero_apply _).trans (zero_apply _).symm
+    rfl
 
 /-- The cotangent lift of a smooth group action is a group action. -/
 instance instMulAction : MulAction G (CotangentBundle I M) where

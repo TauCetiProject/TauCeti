@@ -185,7 +185,7 @@ def torusFamilyHomologyLocalSystemIso (n : ℕ) :
       dsimp [constantFunctor]
       ext x
       simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ConcreteCategory.hom_ofHom,
-        LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+        LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         torusFamilyFiberHomologyMarking_apply, Category.comp_id, SetLike.coe_eq_coe]
       exact (congrArg (torusFamilyHomologyMarking P hcont hinj b₁.as n)
         (fiberLocalSystemSingularObjIso_hom_map_mk L ℤ n γ x)).trans
