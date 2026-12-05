@@ -41,11 +41,13 @@ private theorem pow_mul_mem_of_mem {d e n : ℕ} (hd : 0 < d) (hen : e % d = n %
     (ht : t ∈ 𝒜 e) (hr : r ∈ 𝒜 n) : t ^ (d - 1) * r ∈ veronese 𝒜 d := by
   have hmem : t ^ (d - 1) * r ∈ 𝒜 ((d - 1) * e + n) :=
     SetLike.mul_mem_graded (by simpa [smul_eq_mul] using SetLike.pow_mem_graded (d - 1) ht) hr
+  have hdegree : (d - 1) * e + e = d * e := by
+    simpa only [Nat.add_mul, Nat.one_mul] using congrArg (· * e) (Nat.sub_add_cancel hd)
   have hdvd : d ∣ (d - 1) * e + n := by
     apply Nat.modEq_zero_iff_dvd.mp
     calc
       (d - 1) * e + n ≡ (d - 1) * e + e [MOD d] := Nat.ModEq.add_left _ hen.symm
-      _ ≡ d * e [MOD d] := by rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hd]
+      _ ≡ d * e [MOD d] := hdegree ▸ Nat.ModEq.refl _
       _ ≡ 0 [MOD d] := Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right d e)
   obtain ⟨m, hm⟩ := hdvd
   exact mem_veronese_of_mem (hm ▸ hmem)
@@ -122,11 +124,8 @@ instance isIntegral_veronese {d : ℕ} [NeZero d] : Algebra.IsIntegral (veronese
   apply IsIntegral.sum
   intro n _
   apply IsIntegral.of_pow (NeZero.pos d)
-  have hpow : (DirectSum.decompose 𝒜 x n : A) ^ d ∈ veronese 𝒜 d :=
-    mem_veronese_of_mem (by simpa only [smul_eq_mul] using
-      SetLike.pow_mem_graded d (DirectSum.decompose 𝒜 x n).property)
-  let y : veronese 𝒜 d := ⟨_, hpow⟩
-  have hy : algebraMap (veronese 𝒜 d) A y = (DirectSum.decompose 𝒜 x n : A) ^ d :=
+  let y : veronese 𝒜 d := ⟨_, pow_mem_veronese_of_mem d (decompose 𝒜 x n).property⟩
+  have hy : algebraMap (veronese 𝒜 d) A y = (decompose 𝒜 x n : A) ^ d :=
     Subalgebra.algebraMap_apply _ y
   exact hy ▸ isIntegral_algebraMap (x := y)
 
