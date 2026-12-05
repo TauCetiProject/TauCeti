@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.NumberTheory.Markoff.Rotation
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
@@ -85,6 +86,13 @@ theorem traceOrder_dvd_iff_pow_eq_one {a : R} {n : ℕ} :
 theorem markoffHurwitzRotationMatrix_pow_traceOrder (a : R) :
     markoffHurwitzRotationMatrix a ^ traceOrder a = 1 :=
   pow_orderOf_eq_one _
+
+/-- The trace order is unchanged under an injective ring homomorphism. -/
+theorem traceOrder_map (f : R →+* S) (hf : Injective f) (a : R) :
+    traceOrder (f a) = traceOrder a := by
+  rw [traceOrder_def, traceOrder_def, ← markoffHurwitzRotationMatrix_map]
+  exact orderOf_injective (f.mapMatrix : Matrix (Fin 2) (Fin 2) R →+* _).toMonoidHom
+    (Matrix.map_injective hf) _
 
 /-- The powers of the rotation matrix of trace `2`: `!![1 - n, n; -n, 1 + n]`. -/
 private theorem markoffHurwitzRotationMatrix_two_pow (n : ℕ) :
@@ -188,14 +196,9 @@ theorem traceOrder_eq_orderOf [Algebra K L] {a : K} {μ : L}
   have ha' : algebraMap K L a ^ 2 ≠ 4 := by
     rw [← map_pow, ← map_ofNat (algebraMap K L) 4]
     exact (algebraMap K L).injective.ne ha
-  have hinj : Injective ((algebraMap K L).mapMatrix : Matrix (Fin 2) (Fin 2) K →+* _) :=
-    Matrix.map_injective (algebraMap K L).injective
-  rw [traceOrder_def, ← orderOf_injective (algebraMap K L).mapMatrix.toMonoidHom hinj,
+  rw [← traceOrder_map (algebraMap K L) (algebraMap K L).injective, traceOrder_def,
     orderOf_eq_orderOf_iff]
-  intro n
-  rw [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply,
-    markoffHurwitzRotationMatrix_map]
-  exact markoffHurwitzRotationMatrix_pow_eq_one_iff hμ ha'
+  exact fun n ↦ markoffHurwitzRotationMatrix_pow_eq_one_iff hμ ha'
 
 /-- Over a finite field with `q` elements, if `X² - a X + 1` has a root in the field and
 `a² ≠ 4`, the trace order of `a` divides `q - 1`. -/
@@ -227,7 +230,7 @@ theorem traceOrder_dvd_card_sub_one_or_dvd_card_add_one [Fintype K] {a : K} (ha 
     have h : FiniteField.frobeniusAlgHom K (AlgebraicClosure K) μ ^ 2 -
         algebraMap K (AlgebraicClosure K) a * FiniteField.frobeniusAlgHom K (AlgebraicClosure K) μ +
           1 = 0 := by
-      simpa [-map_eq_zero, -FiniteField.frobeniusAlgHom_apply] using
+      simpa only [map_add, map_sub, map_mul, map_pow, map_one, map_zero, AlgHom.commutes] using
         congrArg (FiniteField.frobeniusAlgHom K (AlgebraicClosure K)) hμ
     rwa [FiniteField.frobeniusAlgHom_apply] at h
   have hroot : (μ ^ Fintype.card K - μ) *
@@ -263,10 +266,7 @@ theorem markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff {a : K} (ha : a ^ 2 
     rw [markoffHurwitzRotationMatrix_pow_eq_one_iff hμ ha]
     have hvμ : ![b, c] = b • ![1, c / b] := by
       ext j
-      fin_cases j
-      · simp
-      · simp
-        field_simp
+      fin_cases j <;> simp [mul_div_cancel₀ _ hb]
     rw [hvμ, mulVec_smul, markoffHurwitzRotationMatrix_pow_mulVec_eigenvector hμ, smul_smul] at h
     simpa [hb] using congrFun h 0
   · exact eq_one_of_mulVec_eq_self_fin_two h hM hdet
@@ -301,9 +301,10 @@ theorem minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic {c : K} 
       ← Equiv.sum_comp (Equiv.addLeft i)] at hX
     simpa [Fin.sum_univ_three, h₁, h₂] using hX
   refine hx0 (funext fun j ↦ ?_)
-  obtain rfl | rfl | rfl : j = i ∨ j = i + 1 ∨ j = i + 2 := by
-    fin_cases i <;> fin_cases j <;> decide
-  exacts [hi, h₁, h₂]
+  obtain rfl | hj := eq_or_ne j i
+  · exact hi
+  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
+  exacts [h₁, h₂]
 
 end Field
 

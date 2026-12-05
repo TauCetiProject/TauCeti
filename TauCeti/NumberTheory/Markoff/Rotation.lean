@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.NumberTheory.Markoff.Hurwitz
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Rotations on Markoff–Hurwitz conic sections
@@ -250,11 +251,10 @@ theorem isPeriodicPt_markoffHurwitzRotation_iff {c : R} {i : Fin 3} {n : ℕ} {x
   have h₂ := congrFun h 1
   simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one] at h₁ h₂
   funext j
-  obtain rfl | rfl | rfl : j = i ∨ j = i + 1 ∨ j = i + 2 := by
-    fin_cases i <;> fin_cases j <;> decide
+  obtain rfl | hj := eq_or_ne j i
   · exact markoffHurwitzRotation_pow_apply_self c j x n
-  · exact h₁
-  · exact h₂
+  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
+  exacts [h₁, h₂]
 
 /-- If `μ` is a root of `X² - a X + 1`, then `(1, μ)` is an eigenvector of the rotation matrix
 with eigenvalue `μ`. -/
