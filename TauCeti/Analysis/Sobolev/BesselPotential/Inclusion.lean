@@ -264,6 +264,15 @@ theorem ext_of_ae_eq_inclusionLp (hs : 0 ≤ s) {u v : H^{s, p}(E, G)}
     (huv : inclusionLp hs u =ᵐ[volume] inclusionLp hs v) : u = v :=
   inclusionLp_injective hs (Lp.ext huv)
 
+/-- Elements of Bessel-potential spaces of nonnegative orders, of possibly different orders and
+exponents, have the same tempered distribution exactly when their `Lᵖ` functions agree almost
+everywhere. -/
+theorem toDistr_eq_toDistr_iff_inclusionLp_ae_eq {t : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hs : 0 ≤ s)
+    (ht : 0 ≤ t) {u : H^{s, p}(E, G)} {v : H^{t, q}(E, G)} :
+    u.toDistr = v.toDistr ↔ inclusionLp hs u =ᵐ[volume] inclusionLp ht v := by
+  rw [← toTemperedDistribution_inclusionLp hs, ← toTemperedDistribution_inclusionLp ht]
+  exact Lp.toTemperedDistribution_eq_toTemperedDistribution_iff
+
 /-- The `Lᵖ` part of the inclusion of `u` in `H^{0,p}` is the inclusion of `u` into `Lᵖ`. -/
 @[simp]
 theorem toLp_inclusion (hs : 0 ≤ s) (u : H^{s, p}(E, G)) :
