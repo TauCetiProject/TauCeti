@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import TauCeti.Algebra.Matrix.Pi
+import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -21,16 +23,12 @@ most that of `f (E^i_{b, b})`, there exist intertwining matrices `P : Matrix N n
 
 ## Main definitions and results
 
-* `Matrix.piMatrix_eq_sum_single`: decomposition of an element of `Π i, M_{d i}(R)` into blockwise
-  matrix units `Pi.single i (single a c 1)`.
 * `Matrix.piMatrixIntertwiner`: the intertwiner
   `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})`, with defining equation
   `Matrix.piMatrixIntertwiner_def`.
 * `Matrix.piMatrixIntertwiner_mul_map_single`, `Matrix.map_single_mul_piMatrixIntertwiner`,
   `Matrix.piMatrixIntertwiner_mul_piMatrixIntertwiner`, `Matrix.mul_piMatrixIntertwiner`:
   multiplication, composition, and intertwining rules.
-* `Matrix.piMatrixNonemptyExtend`: extension by zero from the nonempty blocks
-  `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism.
 * `Matrix.exists_piMatrix_retract`: rank criterion for `f'` to be a retract of `f` (allowing empty
   blocks `d i` and non-unital `f`).
 * `Matrix.exists_piMatrix_retract_of_trace_eq_one`: characteristic-zero specialization when every
@@ -55,20 +53,6 @@ intertwining for both `P` and `Q`.
 public section
 
 namespace Matrix
-
-/-- Every element of `Π i, Matrix (d i) (d i) R` decomposes as a linear combination of the
-blockwise matrix units `Pi.single i (single a c 1)`. -/
-theorem piMatrix_eq_sum_single {R ι : Type*} {d : ι → Type*} [Semiring R] [Fintype ι]
-    [DecidableEq ι] [∀ i, Fintype (d i)] [∀ i, DecidableEq (d i)]
-    (z : Π i, Matrix (d i) (d i) R) :
-    z = ∑ i, ∑ a : d i, ∑ c : d i, z i a c • Pi.single i (single a c (1 : R)) := by
-  conv_lhs => rw [← Finset.univ_sum_single z]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  conv_lhs => rw [← AddMonoidHom.single_apply (f := fun j ↦ Matrix (d j) (d j) R) i (z i),
-    Matrix.matrix_eq_sum_single (z i)]
-  simp only [map_sum, AddMonoidHom.single_apply]
-  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [← Pi.single_smul, Matrix.smul_single, smul_eq_mul, mul_one]
 
 section Intertwiner
 
@@ -155,64 +139,6 @@ theorem mul_piMatrixIntertwiner {R ι N n : Type*} {d : ι → Type*}
   conv_rhs => rw [piMatrix_eq_sum_single z]
   simp only [map_sum, map_smul, Matrix.sum_mul, Matrix.mul_sum, Matrix.smul_mul, Matrix.mul_smul,
     map_single_mul_piMatrixIntertwiner, piMatrixIntertwiner_mul_map_single]
-
-section NonemptyExtend
-
-variable (R : Type*) {ι : Type*} (d : ι → Type*) [CommSemiring R] [∀ i, Fintype (d i)]
-  [∀ i, DecidableEq (d i)]
-
-open scoped Classical in
-/-- Extension by zero from the nonempty blocks `{i // Nonempty (d i)}` to all blocks `ι`
-as an `R`-algebra homomorphism. -/
-noncomputable def piMatrixNonemptyExtend :
-    (Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R) →ₐ[R]
-      Π i : ι, Matrix (d i) (d i) R :=
-  AlgHom.pi fun i ↦
-    if h : Nonempty (d i) then
-      Pi.evalAlgHom R (fun j : {j : ι // Nonempty (d j)} ↦ Matrix (d j.val) (d j.val) R) ⟨i, h⟩
-    else
-      haveI : IsEmpty (d i) := not_nonempty_iff.mp h
-      ({ toFun _ := 0
-         map_one' := Subsingleton.elim _ _
-         map_mul' _ _ := Subsingleton.elim _ _
-         map_zero' := rfl
-         map_add' _ _ := Subsingleton.elim _ _
-         commutes' _ := Subsingleton.elim _ _ } :
-        (Π j : {j : ι // Nonempty (d j)}, Matrix (d j.val) (d j.val) R) →ₐ[R]
-          Matrix (d i) (d i) R)
-
-variable {R d}
-
-/-- Evaluating `piMatrixNonemptyExtend` at a nonempty block `i` recovers `z ⟨i, h⟩`. -/
-@[simp]
-theorem piMatrixNonemptyExtend_apply_of_nonempty
-    (z : Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R)
-    {i : ι} (h : Nonempty (d i)) :
-    piMatrixNonemptyExtend R d z i = z ⟨i, h⟩ := by
-  simp [piMatrixNonemptyExtend, h]
-
-/-- `piMatrixNonemptyExtend` maps `Pi.single i x` on a nonempty block `i` to `Pi.single i.val x`. -/
-@[simp]
-theorem piMatrixNonemptyExtend_single [DecidableEq ι] (i : {i : ι // Nonempty (d i)})
-    (x : Matrix (d i.val) (d i.val) R) :
-    piMatrixNonemptyExtend R d (Pi.single i x) = Pi.single i.val x := by
-  rcases i with ⟨i, hi⟩
-  ext j a c
-  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
-  by_cases hji : j = i
-  · subst hji; simp
-  · have hne : (⟨j, ⟨a⟩⟩ : {i : ι // Nonempty (d i)}) ≠ ⟨i, hi⟩ :=
-      fun h ↦ hji (congrArg Subtype.val h)
-    simp [hne, hji]
-
-/-- Restricting `z` to the nonempty blocks and extending back recovers `z`. -/
-@[simp]
-theorem piMatrixNonemptyExtend_restrict (z : Π i, Matrix (d i) (d i) R) :
-    piMatrixNonemptyExtend R d (fun i ↦ z i.val) = z := by
-  ext i a c
-  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
-
-end NonemptyExtend
 
 section Retract
 

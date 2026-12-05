@@ -2,6 +2,11 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
+
+* `Matrix.piMatrixNonemptyExtend`: extension by zero from the nonempty blocks
+  `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism, with evaluation,
+  `Pi.single`, and restriction simp lemmas (`piMatrixNonemptyExtend_apply_of_nonempty`,
+  `piMatrixNonemptyExtend_single`, `piMatrixNonemptyExtend_restrict`).
 -/
 module
 
@@ -292,3 +297,58 @@ theorem piLeftMatrixEquiv_symm_apply (e : ∀ i, A i ⊗[R] B ≃ₐ[A i] Matrix
 end piLeftMatrixEquiv
 
 end TauCeti
+
+namespace Matrix
+
+section NonemptyExtend
+
+variable (R : Type*) {ι : Type*} (d : ι → Type*) [CommSemiring R] [∀ i, Fintype (d i)]
+  [∀ i, DecidableEq (d i)]
+
+open scoped Classical in
+/-- Extension by zero from the nonempty blocks `{i // Nonempty (d i)}` to all blocks `ι`
+as an `R`-algebra homomorphism. -/
+noncomputable def piMatrixNonemptyExtend :
+    (Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R) →ₐ[R]
+      Π i : ι, Matrix (d i) (d i) R :=
+  AlgHom.pi fun i ↦
+    if h : Nonempty (d i) then
+      Pi.evalAlgHom R (fun j : {j : ι // Nonempty (d j)} ↦ Matrix (d j.val) (d j.val) R) ⟨i, h⟩
+    else
+      haveI : IsEmpty (d i) := not_nonempty_iff.mp h
+      default
+
+variable {R d}
+
+/-- Evaluating `piMatrixNonemptyExtend` at a nonempty block `i` recovers `z ⟨i, h⟩`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_apply_of_nonempty
+    (z : Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R)
+    {i : ι} (h : Nonempty (d i)) :
+    piMatrixNonemptyExtend R d z i = z ⟨i, h⟩ := by
+  simp [piMatrixNonemptyExtend, h]
+
+/-- `piMatrixNonemptyExtend` maps `Pi.single i x` on a nonempty block `i` to `Pi.single i.val x`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_single [DecidableEq ι] (i : {i : ι // Nonempty (d i)})
+    (x : Matrix (d i.val) (d i.val) R) :
+    piMatrixNonemptyExtend R d (Pi.single i x) = Pi.single i.val x := by
+  rcases i with ⟨i, hi⟩
+  ext j a c
+  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
+  by_cases hji : j = i
+  · subst hji; simp
+  · have hne : (⟨j, ⟨a⟩⟩ : {i : ι // Nonempty (d i)}) ≠ ⟨i, hi⟩ :=
+      fun h ↦ hji (congrArg Subtype.val h)
+    simp [hne, hji]
+
+/-- Restricting `z` to the nonempty blocks and extending back recovers `z`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_restrict (z : Π i, Matrix (d i) (d i) R) :
+    piMatrixNonemptyExtend R d (fun i ↦ z i.val) = z := by
+  ext i a c
+  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
+
+end NonemptyExtend
+
+end Matrix
