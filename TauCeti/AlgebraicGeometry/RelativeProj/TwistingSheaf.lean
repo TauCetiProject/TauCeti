@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Gluing
 public import TauCeti.AlgebraicGeometry.Modules.GradedAlgebra.DegreeOne
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Sections
@@ -50,6 +50,9 @@ trivialize its twisting sheaves.
 
 ## Main results
 
+* `CategoryTheory.CommMon.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf`: the
+  pullback of the class of `𝒪(n)` to the chart over an affine open `U` is the class of the
+  twisting sheaf `𝒪(n)` of `Proj (⨁ n, Γ(Aₙ, U))`.
 * `CategoryTheory.CommMon.bijective_twistingSheafMap_app_restrictGradedSections`: the map of
   twisting sheaves along a transition map of the charts of the relative `Proj` is bijective on
   sections over the locus where `f` is invertible.
@@ -169,6 +172,24 @@ theorem restrictRelativeProjTwistingSheafIso_hom (n : ℤ)
     (A.restrictRelativeProjTwistingSheafIso n U).hom =
       (A.relativeProjTwistingSheafGlueData n).restrictGluedHom U :=
   ModulesGlueData.restrictGluedIso_hom _ _ U
+
+open TauCeti.AlgebraicGeometry in
+/-- **The twisting sheaf `𝒪(n)` of a relative `Proj` restricts to `𝒪(n)` on each chart**: the
+pullback of the class of `𝒪(n)` along the chart `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj_X(A)` over an affine
+open `U` of `X` is the class of the twisting sheaf `𝒪(n)` of the chart. -/
+theorem pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf (U : X.AffineZariskiSite)
+    (n : ℤ) (h : SheafOfModules.isInvertible A.relativeProj (A.relativeProjTwistingSheaf n))
+    (h' : SheafOfModules.isInvertible _
+      (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)) :
+    LineBundleClass.pullback (A.relativeProjCover.f U)
+        (LineBundleClass.mk ⟨A.relativeProjTwistingSheaf n, h⟩) =
+      LineBundleClass.mk ⟨Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n, h'⟩ := by
+  rw [LineBundleClass.pullback_mk]
+  -- the chart index type `A.relativeProjCover.I₀` is `X.AffineZariskiSite` only up to unfolding,
+  -- so `mk_eq_mk_iff` is applied as a term rather than rewritten
+  exact LineBundleClass.mk_eq_mk_iff.mpr
+    ⟨(Scheme.Modules.restrictFunctorIsoPullback _).symm.app _ ≪≫
+      A.restrictRelativeProjTwistingSheafIso n U⟩
 
 /-- **The twisting sheaves of a relative `Proj` are quasi-coherent**: their restrictions to the
 charts are the twisting sheaves of the charts, which are quasi-coherent. -/

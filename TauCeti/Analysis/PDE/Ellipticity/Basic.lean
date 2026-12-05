@@ -64,9 +64,9 @@ constants are parameters, not hidden existential data.
   standard orthonormal basis.
 * `TauCeti.PDE.matrixBilinearForm_eq_sum_inner_transpose`: expansion of the second argument,
   `ηᵀ A ξ = ∑ⱼ ⟪η, cⱼ⟫ ξⱼ` with `cⱼ` the columns of `A`.
-* `TauCeti.PDE.contDiff_matrixBilinearForm_gradient` and
+* `TauCeti.PDE.contDiff_matrixBilinearForm_gradient`, `ContDiffOn.matrixBilinearForm_gradient`, and
   `TauCeti.PDE.tsupport_matrixBilinearForm_gradient_subset`: smoothness and support of a
-  conormal component of a smooth gradient.
+  conormal component of a gradient.
 * `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_forall`: a coefficient field with locally
   Lipschitz entries has a locally Lipschitz bilinear form.
 * `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_contDiffOn`: a coefficient field with
@@ -1256,6 +1256,14 @@ theorem contDiff_matrixBilinearForm_gradient {A : Matrix n n ℝ}
     {ψ : EuclideanSpace ℝ n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (η : EuclideanSpace ℝ n) :
     ContDiff ℝ ∞ (fun y => matrixBilinearForm A η (∇ ψ y)) :=
   (matrixBilinearForm A η).contDiff.comp (hψ.gradient_right (m := ∞) (by simp))
+
+/-- Every constant-matrix conormal component of a `C²` function is `C¹` on the open domain. -/
+theorem _root_.ContDiffOn.matrixBilinearForm_gradient
+    {Omega : Opens (EuclideanSpace ℝ n)} {A : Matrix n n ℝ}
+    {g : EuclideanSpace ℝ n → ℝ} (hg : ContDiffOn ℝ 2 g Omega) (η : EuclideanSpace ℝ n) :
+    ContDiffOn ℝ 1 (fun y ↦ matrixBilinearForm A η (∇ g y)) Omega := by
+  have hg₁ : ContDiffOn ℝ 1 (∇ g) Omega := hg.gradient_of_isOpen Omega.isOpen (by norm_num)
+  exact (matrixBilinearForm A η).contDiff.comp_contDiffOn hg₁
 
 /-- On a set `s`, `Cᵏ` matrix entries and `Cᵏ` vector fields give a `Cᵏ` scalar pairing
 `x ↦ η(x)ᵀ a(x) ξ(x)`. -/

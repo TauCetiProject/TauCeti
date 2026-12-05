@@ -40,7 +40,7 @@ Conway et al., *Atlas of Finite Groups*. The diagram numbering is the Bourbaki o
 `TauCeti.DynkinType`.
 -/
 
--- Adapted from the `SuzukiLieIndex` section of `TauCeti.GroupTheory.SpecificGroups.CFSG.Index`,
+-- Adapted from `TauCeti.GroupTheory.SpecificGroups.CFSG.Suzuki.Index`,
 -- with the same declaration order.
 
 public section
