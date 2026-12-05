@@ -51,6 +51,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
 * `TauCeti.exists_perm_mapDomain_eq_partWeight`: a monomial of total degree `n` is a permutation of
   the alphabet away from the sorted monomial `TauCeti.partWeight` of its
   `TauCeti.weightPartition`.
+* `TauCeti.exists_perm_mapDomain_eq_of_weightPartition_eq`: over any alphabet, two monomials with
+  the same partition of exponents differ by a permutation of the alphabet.
 * `TauCeti.coeff_msymm`: a monomial symmetric polynomial has coefficient `1` at the monomials of
   its shape and `0` at every other monomial.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
@@ -238,6 +240,33 @@ theorem exists_perm_mapDomain_eq_partWeight (d : σ →₀ ℕ) (h : d.degree = 
   have hy := congrFun he (e.symm y)
   rw [Function.comp_apply, Equiv.apply_symm_apply] at hy
   exact hy.symm
+
+/-- **Two monomials with the same partition of exponents are rearrangements of each other**: some
+permutation of the alphabet, which need not be finite, carries the one exponent vector to the
+other. Both are supported in a common finite set of letters, where each is a rearrangement of the
+same sorted monomial (`TauCeti.exists_perm_mapDomain_eq_partWeight`). -/
+theorem exists_perm_mapDomain_eq_of_weightPartition_eq {α : Type*} [DecidableEq α]
+    {d₁ d₂ : α →₀ ℕ} (h₁ : d₁.degree = n) (h₂ : d₂.degree = n)
+    (h : weightPartition d₁ h₁ = weightPartition d₂ h₂) :
+    ∃ e : Equiv.Perm α, Finsupp.mapDomain e d₁ = d₂ := by
+  obtain ⟨s, hs₁, hs₂⟩ : ∃ s : Finset α, d₁.support ⊆ s ∧ d₂.support ⊆ s :=
+    ⟨_, Finset.subset_union_left, Finset.subset_union_right⟩
+  have hrange {d : α →₀ ℕ} (hd : d.support ⊆ s) : ∃ f : s →₀ ℕ, f.mapDomain (↑) = d :=
+    ⟨_, Finsupp.mapDomain_comapDomain _ Subtype.val_injective d fun i hi => ⟨⟨i, hd hi⟩, rfl⟩⟩
+  obtain ⟨f₁, rfl⟩ := hrange hs₁
+  obtain ⟨f₂, rfl⟩ := hrange hs₂
+  rw [weightPartition_mapDomain Subtype.val_injective,
+    weightPartition_mapDomain Subtype.val_injective] at h
+  obtain ⟨e₁, he₁⟩ := exists_perm_mapDomain_eq_partWeight f₁ _
+  obtain ⟨e₂, he₂⟩ := exists_perm_mapDomain_eq_partWeight f₂ _
+  rw [h, ← he₂] at he₁
+  refine ⟨Equiv.Perm.ofSubtype (e₁.trans e₂.symm), ?_⟩
+  have hcomp : ⇑(Equiv.Perm.ofSubtype (e₁.trans e₂.symm)) ∘ ((↑) : s → α) =
+      (↑) ∘ ⇑(e₁.trans e₂.symm) :=
+    funext fun i => Equiv.Perm.ofSubtype_apply_coe _ i
+  rw [← Finsupp.mapDomain_comp, hcomp, Finsupp.mapDomain_comp, Equiv.coe_trans,
+    Finsupp.mapDomain_comp, he₁, ← Finsupp.mapDomain_comp, ← Finsupp.mapDomain_comp,
+    Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
 
 /-! ### The coefficients of a monomial symmetric polynomial -/
 
