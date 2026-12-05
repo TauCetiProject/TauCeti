@@ -156,10 +156,12 @@ and `‖χ(v)‖ ≤ η < 1` for `δ ≤ |v| ≤ T`, where `0 < δ < T` and `c >
 theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Measurable χ)
     (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
     (hδ : 0 < δ) (hδT : δ < T) (hc : 0 < c)
-    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη₀ : 0 ≤ η) (hη : η < 1)
+    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη : η < 1)
     (hfar : ∀ v, δ ≤ |v| → |v| ≤ T → ‖χ v‖ ≤ η) :
     Tendsto (fun n : ℕ ↦ ∫ u, ‖(Set.Ioc (-(T * √n)) (T * √n)).indicator
       (fun u ↦ χ (u / √n) ^ n) u - g u‖) atTop (𝓝 0) := by
+  have hη₀ : 0 ≤ η :=
+    (norm_nonneg _).trans (hfar δ (abs_of_pos hδ).ge ((abs_of_pos hδ).trans_le hδT.le))
   -- The constant `ηⁿ` on the window `|u| ≤ T √n`, of length `2T √n`, has integral `→ 0`.
   have hsqrt : Tendsto (fun n : ℕ ↦ √(n : ℝ) * η ^ n) atTop (𝓝 0) := by
     refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)

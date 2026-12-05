@@ -186,12 +186,11 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
   have hsmall (v : ℝ) (hv : |v| ≤ δ) := hsmall₀ v (hv.trans hδδ₀)
   -- Away from the origin, `|χ| = |φ|` is bounded away from one by the span condition.
   obtain ⟨η, hη, hfar⟩ := hspan.exists_lt_one_forall_norm_charFun_le_of_le_abs hδ
-  have hfar' (v : ℝ) (h₁ : δ ≤ |v|) (h₂ : |v| ≤ π) : ‖χ v‖ ≤ max η 0 := by
-    refine le_max_of_le_left ((hfar v h₁ h₂).trans_eq' ?_)
+  have hfar' (v : ℝ) (h₁ : δ ≤ |v|) (h₂ : |v| ≤ π) : ‖χ v‖ ≤ η := by
+    refine (hfar v h₁ h₂).trans_eq' ?_
     rw [hφ, norm_mul, ← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
   have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub hχ.measurable
-    (integrable_charFun_gaussianReal 0 hv) hlim hδ hδπ (by positivity) hsmall (le_max_right _ _)
-    (max_lt hη one_pos) hfar'
+    (integrable_charFun_gaussianReal 0 hv) hlim hδ hδπ (by positivity) hsmall hη hfar'
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
     eventually_ne_atTop 0] with n hn hn₀ k
   exact (abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le hindep hident hχ hφ hv hn₀ k).trans hn
