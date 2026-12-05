@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Generic.Basic
 import TauCeti.Analysis.Calculus.Morse.SumAddProd
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
@@ -453,8 +454,7 @@ theorem isCompact_sublevel_saddlePairPotential (c : ℝ) :
     (r := √(4 * c + 5 + 4 * Real.log 4))).subset fun z hz ↦ ?_
   have hz' : saddlePairPotential z ≤ c := hz
   rw [saddlePairPotential_apply] at hz'
-  rw [mem_closedBall_zero_iff, EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs,
-    Real.norm_eq_abs, sq_abs, sq_abs]
+  rw [mem_closedBall_zero_iff, ← Real.sqrt_sq (norm_nonneg z), EuclideanSpace.norm_sq_fin_two]
   refine Real.sqrt_le_sqrt ?_
   have hlog : Real.log (1 + z 0 ^ 2) ≤ (1 + z 0 ^ 2) / 4 - 1 + Real.log 4 := by
     have h := Real.log_le_sub_one_of_pos (by positivity : 0 < (1 + z 0 ^ 2) / 4)

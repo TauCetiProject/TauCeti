@@ -274,23 +274,12 @@ theorem lipschitzWith_gradient_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff
   rw [(hG z).fderiv, ← NNReal.coe_le_coe, coe_nnNorm,
     NNReal.coe_add, NNReal.coe_max]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u ↦ ?_
-  have hu : ‖u‖ = √(u 0 ^ 2 + u 1 ^ 2) := by
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
-      sq_abs]
-  have hv : ‖hessField A B C D z u‖ =
-      √(((deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) * u 0 +
-          deriv C (z 0) * deriv D (z 1) * u 1) ^ 2 +
-        (deriv C (z 0) * deriv D (z 1) * u 0 +
-          (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) * u 1) ^ 2) := by
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
-      sq_abs, hessField_apply]
-    simp
   have hsum := mul_add_mul_sq_add_mul_add_mul_sq_le
     ((ha (z 0) (z 1)).trans (le_max_left _ (Md : ℝ))) (hb (z 0) (z 1))
     ((hd (z 0) (z 1)).trans (le_max_right (Ma : ℝ) _)) (u 0) (u 1)
-  rw [← Real.sq_sqrt (add_nonneg (sq_nonneg (u 0)) (sq_nonneg (u 1))), ← mul_pow] at hsum
-  rw [hv, hu]
-  exact (Real.sqrt_le_sqrt hsum).trans_eq (Real.sqrt_sq (by positivity))
+  rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero, mul_pow,
+    EuclideanSpace.norm_sq_fin_two, EuclideanSpace.norm_sq_fin_two, hessField_apply]
+  simpa using hsum
 
 /-! ### Nondegenerate critical points and their index -/
 
@@ -330,31 +319,17 @@ private theorem injective_hessField_iff {z : EuclideanSpace ℝ (Fin 2)} :
       (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
           (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) -
         (deriv C (z 0) * deriv D (z 1)) ^ 2 ≠ 0 := by
-  have hv (v : EuclideanSpace ℝ (Fin 2)) : hessField A B C D z v = 0 ↔
-      (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) * v 0 +
-          deriv C (z 0) * deriv D (z 1) * v 1 = 0 ∧
-        deriv C (z 0) * deriv D (z 1) * v 0 +
-          (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) * v 1 = 0 := by
-    rw [hessField_apply]
-    refine ⟨fun h ↦ ⟨by simpa using congrArg (· 0) h, by simpa using congrArg (· 1) h⟩,
-      fun ⟨h0, h1⟩ ↦ PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp [h0], by simp [h1]⟩⟩
-  rw [injective_iff_map_eq_zero]
-  set a := deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)
-  set b := deriv C (z 0) * deriv D (z 1)
-  set d := deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)
-  refine ⟨fun h hdet ↦ ?_, fun hdet v hv0 ↦ ?_⟩
-  · -- A nonzero vector in the kernel: `(1, 0)` if `a = b = 0`, and `(b, -a)` otherwise.
-    by_cases hab : a = 0 ∧ b = 0
-    · have := h (EuclideanSpace.single 0 1) ((hv _).2 (by simp [hab.1, hab.2]))
-      simp at this
-    · have := h !₂[b, -a] ((hv _).2 ⟨by simp; ring, by simp; linear_combination -hdet⟩)
-      exact hab ⟨by simpa using congrArg (· 1) this, by simpa using congrArg (· 0) this⟩
-  · obtain ⟨h0, h1⟩ := (hv v).1 hv0
-    have e0 : (a * d - b ^ 2) * v 0 = 0 := by linear_combination d * h0 - b * h1
-    have e1 : (a * d - b ^ 2) * v 1 = 0 := by linear_combination a * h1 - b * h0
-    exact PiLp.ext <| Fin.forall_fin_two.2
-      ⟨by simpa using (mul_eq_zero.1 e0).resolve_left hdet,
-        by simpa using (mul_eq_zero.1 e1).resolve_left hdet⟩
+  -- In coordinates, `hessField z` is multiplication by the symmetric matrix `!![a, b; b, d]`.
+  have h : ⇑(hessField A B C D z) = WithLp.toLp 2 ∘
+      (!![deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1), deriv C (z 0) * deriv D (z 1);
+        deriv C (z 0) * deriv D (z 1),
+          deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)]).mulVec ∘ WithLp.ofLp := by
+    funext u
+    ext i
+    fin_cases i <;> simp [hessField_apply, dotProduct, Fin.sum_univ_two]
+  rw [h, (WithLp.toLp_injective 2).of_comp_iff, Function.Injective.of_comp_iff' _
+    (WithLp.ofLp_bijective 2), Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det,
+    isUnit_iff_ne_zero, Matrix.det_fin_two_of, pow_two]
 
 /-- **Nondegenerate critical points of `A x + B y + C x * D y`.** A point is a nondegenerate
 critical point exactly when it is critical and the determinant `a d - b²` of the Hessian matrix,
