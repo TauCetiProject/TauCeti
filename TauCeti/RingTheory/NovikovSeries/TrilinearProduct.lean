@@ -457,8 +457,8 @@ theorem coeff_trilinearProduct_trilinearProduct_single_zero (x y z : M) (h : H) 
     sum_finite_setOf_add_eq_eq_of_support_subset Ω h (b' := Ω) (fun u hu hΩ => hu ?_)
       fun q hq => ?_]
   · simp_rw [coeff_trilinearProduct_single_zero_single_zero]
-  · rw [coeff_trilinearProduct_single_zero_single_zero, hΩ, map_zero]
-    rfl
+  · rw [coeff_trilinearProduct_single_zero_single_zero, hΩ, map_zero, LinearMap.zero_apply,
+      LinearMap.zero_apply]
   · rw [hq, map_zero, LinearMap.zero_apply]
 
 /-- **The coefficients of `x ⋆ (y ⋆ z)` on constant series.** The coefficient at `h` is the sum
@@ -471,8 +471,8 @@ theorem coeff_trilinearProduct_single_zero_trilinearProduct (x y z : M) (h : H) 
     sum_finite_setOf_add_eq_eq_of_support_subset Ω h (b' := Ω) (fun u hu hΩ => hu ?_)
       fun q hq => ?_]
   · simp_rw [coeff_trilinearProduct_single_zero_single_zero]
-  · rw [coeff_trilinearProduct_single_zero_single_zero, hΩ, map_zero]
-    rfl
+  · rw [coeff_trilinearProduct_single_zero_single_zero, hΩ, map_zero, LinearMap.zero_apply,
+      LinearMap.zero_apply]
   · rw [hq, map_zero]
 
 end ConstantTriple
