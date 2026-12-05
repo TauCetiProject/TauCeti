@@ -186,7 +186,10 @@ lemma logCanonicalPullbackIso_hom_evaluation (f : X ⟶ Y) [IsOpenImmersion f]
     Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
     asIso_hom, eqToIso.hom, whiskerLeft_comp, Category.assoc]
   simp only [whiskerLeft_inv_hom_assoc]
-  erw [ihom.ev_naturality, id_tensor_pre_app_comp_ev_assoc]
+  rw [ihom.ev_naturality (E.comap f).sheaf
+    (eqToHom (InvertibleSheaf.pullback_obj_obj f _).symm ≫
+      (FiniteLocallyFreeSheaf.relativeDifferentialsDetPullbackIso R f).hom.hom)]
+  rw [id_tensor_pre_app_comp_ev_assoc]
   simp only [← whisker_exchange_assoc, asIso_inv]
   dsimp only [Functor.comp_obj]
   rw [← comp_whiskerRight_assoc, IsIso.hom_inv_id, id_whiskerRight, Category.id_comp]
