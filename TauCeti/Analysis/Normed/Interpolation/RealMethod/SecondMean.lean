@@ -38,7 +38,7 @@ This file sets up the second mean and its basic properties.
   and subadditive.
 * For `1 ≤ p₀, p₁`, any strongly measurable `u` with finite weighted norms is Bochner integrable
   in the sum space, by Hölder's inequality on `(0, 1)` and on `(1, ∞)`
-  (`TauCeti.CompatibleCouple.integrable_fstToSum_of_meanNorm_lt_top`), and the sum norm is
+  (`TauCeti.CompatibleCouple.integrable_fstToSum_of_meanENorm_lt_top`), and the sum norm is
   dominated by the second mean (`TauCeti.CompatibleCouple.eNorm_le_secondMean`). In particular
   the second mean is definite (`TauCeti.CompatibleCouple.secondMean_eq_zero_iff`).
 * Every element of the intersection has finite second mean, at most `e` times its norm
@@ -48,7 +48,7 @@ This file sets up the second mean and its basic properties.
 
 * `TauCeti.CompatibleCouple.IsMeanRepresentation u x`: `u` is a strongly measurable
   intersection-valued function with `x = ∫ u(t) dt / t` in the sum space.
-* `TauCeti.CompatibleCouple.meanNormFst θ p₀ u`, `TauCeti.CompatibleCouple.meanNormSnd θ p₁ u`:
+* `TauCeti.CompatibleCouple.meanENormFst θ p₀ u`, `TauCeti.CompatibleCouple.meanENormSnd θ p₁ u`:
   the weighted norms `‖t ^ (-θ) u‖_{L^{p₀}(dt / t; X₀)}` and `‖t ^ (1 - θ) u‖_{L^{p₁}(dt / t; X₁)}`.
 * `TauCeti.CompatibleCouple.secondMean θ p₀ p₁ x`: the second mean, in `[0, ∞]`.
 
@@ -73,157 +73,104 @@ variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
   [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
   [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] (C : CompatibleCouple 𝕜 X₀ X₁ V)
 
-/-! ### Power-weighted norms for `dt / t` -/
-
-section WeightedNorm
-
-/-! The facts shared by the two weighted norms, proved once for the power-weighted norm
-`‖t ↦ t ^ a ‖g(t)‖‖_{L^p(dt / t)}` of a function `g` with values in a normed group. -/
-
-variable {E : Type*} [NormedAddCommGroup E] {a : ℝ} {p : ℝ≥0∞} {g h : ℝ → E}
-
-private theorem aestronglyMeasurable_rpow_mul_norm (hg : AEStronglyMeasurable g multHaar)
-    (a : ℝ) : AEStronglyMeasurable (fun t ↦ t ^ a * ‖g t‖) multHaar :=
-  (measurable_id.pow_const a).aestronglyMeasurable.mul hg.norm
-
-private theorem eLpNorm_rpow_mul_norm_smul [NormedSpace 𝕜 E] (c : 𝕜) (g : ℝ → E) :
-    eLpNorm (fun t ↦ t ^ a * ‖c • g t‖) p multHaar =
-      ‖c‖ₑ * eLpNorm (fun t ↦ t ^ a * ‖g t‖) p multHaar := by
-  have h : (fun t ↦ t ^ a * ‖c • g t‖) = ‖c‖ • fun t ↦ t ^ a * ‖g t‖ := by
-    ext t
-    simp only [Pi.smul_apply, norm_smul, smul_eq_mul]
-    ring
-  rw [h, eLpNorm_const_smul, eNorm_norm]
-
-private theorem eLpNorm_rpow_mul_norm_add_le (hp : 1 ≤ p) (hg : AEStronglyMeasurable g multHaar)
-    (hh : AEStronglyMeasurable h multHaar) :
-    eLpNorm (fun t ↦ t ^ a * ‖g t + h t‖) p multHaar ≤
-      eLpNorm (fun t ↦ t ^ a * ‖g t‖) p multHaar + eLpNorm (fun t ↦ t ^ a * ‖h t‖) p multHaar := by
-  refine (eLpNorm_mono_ae_real (aestronglyMeasurable_rpow_mul_norm (hg.add hh) a)
-    ?_).trans (eLpNorm_add_le hp)
-  filter_upwards [ae_pos_multHaar] with t ht
-  have h0 : 0 ≤ t ^ a := Real.rpow_nonneg ht.le _
-  simp only [Pi.add_apply, norm_mul, Real.norm_of_nonneg h0, norm_norm, ← mul_add]
-  exact mul_le_mul_of_nonneg_left (norm_add_le _ _) h0
-
-/-- Dilating by `c > 0` multiplies the power-weighted norm with exponent `a` by `c ^ (-a)`. -/
-private theorem eLpNorm_rpow_mul_comp_mul_left (f : ℝ → ℝ) {c : ℝ} (hc : 0 < c) :
-    eLpNorm (fun t ↦ t ^ a * f (c * t)) p multHaar =
-      ENNReal.ofReal (c ^ (-a)) * eLpNorm (fun t ↦ t ^ a * f t) p multHaar := by
-  have key : c ^ (-a) * c ^ a = 1 := by
-    rw [← Real.rpow_add hc, neg_add_cancel, Real.rpow_zero]
-  have h : (fun t ↦ t ^ a * f (c * t)) =ᵐ[multHaar]
-      c ^ (-a) • fun t ↦ (c * t) ^ a * f (c * t) := by
-    filter_upwards [ae_pos_multHaar] with t ht
-    simp only [Pi.smul_apply, smul_eq_mul, Real.mul_rpow hc.le ht.le]
-    linear_combination (-(t ^ a * f (c * t))) * key
-  rw [eLpNorm_congr_ae h, eLpNorm_const_smul,
-    eLpNorm_comp_mul_left_multHaar (fun s ↦ s ^ a * f s) hc,
-    Real.eNorm_of_nonneg (Real.rpow_nonneg hc.le _)]
-
-private theorem eLpNorm_rpow_mul_norm_eq_zero_iff (hp : p ≠ 0) :
-    eLpNorm (fun t ↦ t ^ a * ‖g t‖) p multHaar = 0 ↔ ∀ᵐ t ∂multHaar, g t = 0 := by
-  rw [eLpNorm_eq_zero_iff hp]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mono fun t ht ↦ by simp [ht]⟩
-  filter_upwards [h, ae_pos_multHaar] with t ht htpos
-  simpa [(Real.rpow_pos_of_pos htpos _).ne'] using ht
-
-end WeightedNorm
-
 /-! ### The weighted norms of a function with values in the intersection -/
 
-section MeanNorm
+section MeanENorm
 
 /-- The first weighted norm `‖t ↦ t ^ (-θ) u(t)‖_{L^{p₀}(dt / t; X₀)}` of a function with values in
 the intersection. -/
-def meanNormFst (θ : ℝ) (p₀ : ℝ≥0∞) (u : ℝ → C.inter) : ℝ≥0∞ :=
+def meanENormFst (θ : ℝ) (p₀ : ℝ≥0∞) (u : ℝ → C.inter) : ℝ≥0∞ :=
   eLpNorm (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖) p₀ multHaar
 
 /-- The second weighted norm `‖t ↦ t ^ (1 - θ) u(t)‖_{L^{p₁}(dt / t; X₁)}` of a function with
 values in the intersection. -/
-def meanNormSnd (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) : ℝ≥0∞ :=
+def meanENormSnd (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) : ℝ≥0∞ :=
   eLpNorm (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ multHaar
 
 variable {C} {θ : ℝ} {p₀ p₁ : ℝ≥0∞} {u v : ℝ → C.inter}
 
-theorem meanNormFst_def (θ : ℝ) (p₀ : ℝ≥0∞) (u : ℝ → C.inter) :
-    C.meanNormFst θ p₀ u = eLpNorm (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖) p₀ multHaar :=
+theorem meanENormFst_def (θ : ℝ) (p₀ : ℝ≥0∞) (u : ℝ → C.inter) :
+    C.meanENormFst θ p₀ u = eLpNorm (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖) p₀ multHaar :=
   (rfl)
 
-theorem meanNormSnd_def (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) :
-    C.meanNormSnd θ p₁ u = eLpNorm (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ multHaar :=
+theorem meanENormSnd_def (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) :
+    C.meanENormSnd θ p₁ u = eLpNorm (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ multHaar :=
   (rfl)
 
 theorem aestronglyMeasurable_rpow_mul_norm_interFst (hu : AEStronglyMeasurable u multHaar)
     (a : ℝ) : AEStronglyMeasurable (fun t ↦ t ^ a * ‖C.interFst (u t)‖) multHaar :=
-  aestronglyMeasurable_rpow_mul_norm (C.interFst.continuous.comp_aestronglyMeasurable hu) a
+  (measurable_id.pow_const a).aestronglyMeasurable.mul
+    (C.interFst.continuous.comp_aestronglyMeasurable hu).norm
 
 theorem aestronglyMeasurable_rpow_mul_norm_interSnd (hu : AEStronglyMeasurable u multHaar)
     (a : ℝ) : AEStronglyMeasurable (fun t ↦ t ^ a * ‖C.interSnd (u t)‖) multHaar :=
-  aestronglyMeasurable_rpow_mul_norm (C.interSnd.continuous.comp_aestronglyMeasurable hu) a
+  (measurable_id.pow_const a).aestronglyMeasurable.mul
+    (C.interSnd.continuous.comp_aestronglyMeasurable hu).norm
 
 @[simp]
-theorem meanNormFst_zero : C.meanNormFst θ p₀ 0 = 0 := by
-  simp [meanNormFst_def]
+theorem meanENormFst_zero : C.meanENormFst θ p₀ 0 = 0 := by
+  simp [meanENormFst_def]
 
 @[simp]
-theorem meanNormSnd_zero : C.meanNormSnd θ p₁ 0 = 0 := by
-  simp [meanNormSnd_def]
+theorem meanENormSnd_zero : C.meanENormSnd θ p₁ 0 = 0 := by
+  simp [meanENormSnd_def]
 
-theorem meanNormFst_smul (c : 𝕜) (u : ℝ → C.inter) :
-    C.meanNormFst θ p₀ (c • u) = ‖c‖ₑ * C.meanNormFst θ p₀ u := by
-  simpa only [meanNormFst_def, Pi.smul_apply, map_smul] using
-    eLpNorm_rpow_mul_norm_smul c fun t ↦ C.interFst (u t)
+theorem meanENormFst_smul (c : 𝕜) (u : ℝ → C.inter) :
+    C.meanENormFst θ p₀ (c • u) = ‖c‖ₑ * C.meanENormFst θ p₀ u := by
+  simpa only [meanENormFst_def, Pi.smul_apply, map_smul] using
+    eLpNorm_rpow_mul_norm_smul_multHaar c fun t ↦ C.interFst (u t)
 
-theorem meanNormSnd_smul (c : 𝕜) (u : ℝ → C.inter) :
-    C.meanNormSnd θ p₁ (c • u) = ‖c‖ₑ * C.meanNormSnd θ p₁ u := by
-  simpa only [meanNormSnd_def, Pi.smul_apply, map_smul] using
-    eLpNorm_rpow_mul_norm_smul c fun t ↦ C.interSnd (u t)
+theorem meanENormSnd_smul (c : 𝕜) (u : ℝ → C.inter) :
+    C.meanENormSnd θ p₁ (c • u) = ‖c‖ₑ * C.meanENormSnd θ p₁ u := by
+  simpa only [meanENormSnd_def, Pi.smul_apply, map_smul] using
+    eLpNorm_rpow_mul_norm_smul_multHaar c fun t ↦ C.interSnd (u t)
 
 /-- The first weighted norm satisfies the triangle inequality for `1 ≤ p₀`. -/
-theorem meanNormFst_add_le (hp₀ : 1 ≤ p₀) (hu : AEStronglyMeasurable u multHaar)
+theorem meanENormFst_add_le (hp₀ : 1 ≤ p₀) (hu : AEStronglyMeasurable u multHaar)
     (hv : AEStronglyMeasurable v multHaar) :
-    C.meanNormFst θ p₀ (u + v) ≤ C.meanNormFst θ p₀ u + C.meanNormFst θ p₀ v := by
-  simpa only [meanNormFst_def, Pi.add_apply, map_add] using eLpNorm_rpow_mul_norm_add_le hp₀
-    (C.interFst.continuous.comp_aestronglyMeasurable hu)
-    (C.interFst.continuous.comp_aestronglyMeasurable hv)
+    C.meanENormFst θ p₀ (u + v) ≤ C.meanENormFst θ p₀ u + C.meanENormFst θ p₀ v := by
+  simpa only [meanENormFst_def, Pi.add_apply, map_add] using
+    eLpNorm_rpow_mul_norm_add_le_multHaar hp₀
+      (C.interFst.continuous.comp_aestronglyMeasurable hu)
+      (C.interFst.continuous.comp_aestronglyMeasurable hv)
 
 /-- The second weighted norm satisfies the triangle inequality for `1 ≤ p₁`. -/
-theorem meanNormSnd_add_le (hp₁ : 1 ≤ p₁) (hu : AEStronglyMeasurable u multHaar)
+theorem meanENormSnd_add_le (hp₁ : 1 ≤ p₁) (hu : AEStronglyMeasurable u multHaar)
     (hv : AEStronglyMeasurable v multHaar) :
-    C.meanNormSnd θ p₁ (u + v) ≤ C.meanNormSnd θ p₁ u + C.meanNormSnd θ p₁ v := by
-  simpa only [meanNormSnd_def, Pi.add_apply, map_add] using eLpNorm_rpow_mul_norm_add_le hp₁
-    (C.interSnd.continuous.comp_aestronglyMeasurable hu)
-    (C.interSnd.continuous.comp_aestronglyMeasurable hv)
+    C.meanENormSnd θ p₁ (u + v) ≤ C.meanENormSnd θ p₁ u + C.meanENormSnd θ p₁ v := by
+  simpa only [meanENormSnd_def, Pi.add_apply, map_add] using
+    eLpNorm_rpow_mul_norm_add_le_multHaar hp₁
+      (C.interSnd.continuous.comp_aestronglyMeasurable hu)
+      (C.interSnd.continuous.comp_aestronglyMeasurable hv)
 
 /-- Dilating `u` by `c > 0` multiplies the first weighted norm by `c ^ θ`. -/
-theorem meanNormFst_comp_mul_left (u : ℝ → C.inter) {c : ℝ} (hc : 0 < c) :
-    C.meanNormFst θ p₀ (fun t ↦ u (c * t)) = ENNReal.ofReal (c ^ θ) * C.meanNormFst θ p₀ u := by
-  rw [meanNormFst_def, meanNormFst_def,
-    eLpNorm_rpow_mul_comp_mul_left (fun s ↦ ‖C.interFst (u s)‖) hc, neg_neg]
+theorem meanENormFst_comp_mul_left (u : ℝ → C.inter) {c : ℝ} (hc : 0 < c) :
+    C.meanENormFst θ p₀ (fun t ↦ u (c * t)) = ENNReal.ofReal (c ^ θ) * C.meanENormFst θ p₀ u := by
+  rw [meanENormFst_def, meanENormFst_def,
+    eLpNorm_rpow_mul_comp_mul_left_multHaar (fun s ↦ ‖C.interFst (u s)‖) hc, neg_neg]
 
 /-- Dilating `u` by `c > 0` multiplies the second weighted norm by `c ^ (θ - 1)`. -/
-theorem meanNormSnd_comp_mul_left (u : ℝ → C.inter) {c : ℝ} (hc : 0 < c) :
-    C.meanNormSnd θ p₁ (fun t ↦ u (c * t)) =
-      ENNReal.ofReal (c ^ (θ - 1)) * C.meanNormSnd θ p₁ u := by
-  rw [meanNormSnd_def, meanNormSnd_def,
-    eLpNorm_rpow_mul_comp_mul_left (fun s ↦ ‖C.interSnd (u s)‖) hc, neg_sub]
+theorem meanENormSnd_comp_mul_left (u : ℝ → C.inter) {c : ℝ} (hc : 0 < c) :
+    C.meanENormSnd θ p₁ (fun t ↦ u (c * t)) =
+      ENNReal.ofReal (c ^ (θ - 1)) * C.meanENormSnd θ p₁ u := by
+  rw [meanENormSnd_def, meanENormSnd_def,
+    eLpNorm_rpow_mul_comp_mul_left_multHaar (fun s ↦ ‖C.interSnd (u s)‖) hc, neg_sub]
 
 /-- For `p₀ ≠ 0`, the first weighted norm of a function vanishes exactly when
 the function vanishes almost everywhere. -/
-theorem meanNormFst_eq_zero_iff (hp₀ : p₀ ≠ 0) :
-    C.meanNormFst θ p₀ u = 0 ↔ u =ᵐ[multHaar] 0 := by
-  rw [meanNormFst_def, eLpNorm_rpow_mul_norm_eq_zero_iff hp₀]
+theorem meanENormFst_eq_zero_iff (hp₀ : p₀ ≠ 0) :
+    C.meanENormFst θ p₀ u = 0 ↔ u =ᵐ[multHaar] 0 := by
+  rw [meanENormFst_def, eLpNorm_rpow_mul_norm_eq_zero_iff_multHaar hp₀]
   exact eventually_congr (.of_forall fun t ↦ map_eq_zero_iff _ C.interFst_injective)
 
 /-- For `p₁ ≠ 0`, the second weighted norm of a function vanishes exactly when
 the function vanishes almost everywhere. -/
-theorem meanNormSnd_eq_zero_iff (hp₁ : p₁ ≠ 0) :
-    C.meanNormSnd θ p₁ u = 0 ↔ u =ᵐ[multHaar] 0 := by
-  rw [meanNormSnd_def, eLpNorm_rpow_mul_norm_eq_zero_iff hp₁]
+theorem meanENormSnd_eq_zero_iff (hp₁ : p₁ ≠ 0) :
+    C.meanENormSnd θ p₁ u = 0 ↔ u =ᵐ[multHaar] 0 := by
+  rw [meanENormSnd_def, eLpNorm_rpow_mul_norm_eq_zero_iff_multHaar hp₁]
   exact eventually_congr (.of_forall fun t ↦ map_eq_zero_iff _ C.interSnd_injective)
 
-end MeanNorm
+end MeanENorm
 
 /-! ### Integrability of functions with finite weighted norms -/
 
@@ -268,8 +215,8 @@ Hölder's inequality is applied to each part. -/
 theorem lintegral_eNorm_fstToSum_interFst_le {q₀ q₁ : ℝ≥0∞}
     [p₀.HolderConjugate q₀] [p₁.HolderConjugate q₁] (hu : AEStronglyMeasurable u multHaar) :
     ∫⁻ t, ‖C.fstToSum (C.interFst (u t))‖ₑ ∂multHaar ≤
-      kMethodConst (1 - θ) q₀ * C.meanNormFst θ p₀ u +
-        kMethodConst (1 - θ) q₁ * C.meanNormSnd θ p₁ u := by
+      kMethodConst (1 - θ) q₀ * C.meanENormFst θ p₀ u +
+        kMethodConst (1 - θ) q₁ * C.meanENormSnd θ p₁ u := by
   set w : ℝ → ℝ := fun t ↦ t ^ (-(1 - θ)) * min 1 t
   set g₀ : ℝ → ℝ := fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖
   set g₁ : ℝ → ℝ := fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖
@@ -298,13 +245,13 @@ theorem lintegral_eNorm_fstToSum_interFst_le {q₀ q₁ : ℝ≥0∞}
           eLpNorm w q₁ multHaar * eLpNorm g₁ p₁ multHaar :=
         add_le_add (eLpNorm_smul_le_mul_eLpNorm hw hg₀) (eLpNorm_smul_le_mul_eLpNorm hw hg₁)
     _ = _ := by
-        simp only [w, g₀, g₁, kMethodConst_def, meanNormFst_def, meanNormSnd_def]
+        simp only [w, g₀, g₁, kMethodConst_def, meanENormFst_def, meanENormSnd_def]
 
 /-- For `0 < θ < 1` and `1 ≤ p₀, p₁`, a strongly measurable intersection-valued function with
 finite weighted norms is Bochner integrable in the sum space for `dt / t`. -/
-theorem integrable_fstToSum_of_meanNorm_lt_top (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
-    (hu : AEStronglyMeasurable u multHaar) (h₀ : C.meanNormFst θ p₀ u < ⊤)
-    (h₁ : C.meanNormSnd θ p₁ u < ⊤) :
+theorem integrable_fstToSum_of_meanENorm_lt_top (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
+    (hu : AEStronglyMeasurable u multHaar) (h₀ : C.meanENormFst θ p₀ u < ⊤)
+    (h₁ : C.meanENormSnd θ p₁ u < ⊤) :
     Integrable (fun t ↦ C.fstToSum (C.interFst (u t))) multHaar := by
   have := ENNReal.HolderConjugate.conjExponent hp₀
   have := ENNReal.HolderConjugate.conjExponent hp₁
@@ -333,7 +280,7 @@ def IsMeanRepresentation (u : ℝ → C.inter) (x : C.SumSpace) : Prop :=
 `‖t ^ (1 - θ) u‖_{L^{p₁}(dt / t; X₁)}`. -/
 def secondMean (θ : ℝ) (p₀ p₁ : ℝ≥0∞) (x : C.SumSpace) : ℝ≥0∞ :=
   ⨅ (u : ℝ → C.inter) (_ : C.IsMeanRepresentation u x),
-    max (C.meanNormFst θ p₀ u) (C.meanNormSnd θ p₁ u)
+    max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u)
 
 variable {C} {θ : ℝ} {p₀ p₁ : ℝ≥0∞} {u v : ℝ → C.inter} {x y : C.SumSpace}
 
@@ -345,7 +292,7 @@ theorem isMeanRepresentation_iff : C.IsMeanRepresentation u x ↔
 
 theorem secondMean_def (θ : ℝ) (p₀ p₁ : ℝ≥0∞) (x : C.SumSpace) :
     C.secondMean θ p₀ p₁ x = ⨅ (u : ℝ → C.inter) (_ : C.IsMeanRepresentation u x),
-      max (C.meanNormFst θ p₀ u) (C.meanNormSnd θ p₁ u) :=
+      max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u) :=
   (rfl)
 
 namespace IsMeanRepresentation
@@ -410,11 +357,12 @@ end IsMeanRepresentation
 /-! ### Basic properties of the second mean -/
 
 theorem secondMean_le (hu : C.IsMeanRepresentation u x) :
-    C.secondMean θ p₀ p₁ x ≤ max (C.meanNormFst θ p₀ u) (C.meanNormSnd θ p₁ u) :=
+    C.secondMean θ p₀ p₁ x ≤ max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u) :=
   iInf₂_le u hu
 
 theorem le_secondMean {c : ℝ≥0∞}
-    (h : ∀ u, C.IsMeanRepresentation u x → c ≤ max (C.meanNormFst θ p₀ u) (C.meanNormSnd θ p₁ u)) :
+    (h : ∀ u, C.IsMeanRepresentation u x →
+      c ≤ max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u)) :
     c ≤ C.secondMean θ p₀ p₁ x :=
   le_iInf₂ h
 
@@ -430,7 +378,7 @@ theorem secondMean_smul_le (c : 𝕜) (x : C.SumSpace) :
   rw [mul_comm, ← ENNReal.div_le_iff hc0 eNorm_ne_top]
   refine le_secondMean fun u hu ↦ ?_
   rw [ENNReal.div_le_iff hc0 eNorm_ne_top, mul_comm, mul_max_of_nonneg _ _ zero_le]
-  simpa only [meanNormFst_smul, meanNormSnd_smul] using secondMean_le (hu.smul c)
+  simpa only [meanENormFst_smul, meanENormSnd_smul] using secondMean_le (hu.smul c)
 
 /-- The second mean is absolutely homogeneous. -/
 theorem secondMean_smul (c : 𝕜) (x : C.SumSpace) :
@@ -458,8 +406,8 @@ theorem secondMean_add_le (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁) (x y : C.Sum
   · by_cases hv : C.IsMeanRepresentation v y
     · rw [iInf_pos hu, iInf_pos hv]
       refine (secondMean_le (hu.add hv)).trans ?_
-      refine (max_le_max (meanNormFst_add_le hp₀ hu.1 hv.1)
-        (meanNormSnd_add_le hp₁ hu.1 hv.1)).trans max_add_add_le_max_add_max
+      refine (max_le_max (meanENormFst_add_le hp₀ hu.1 hv.1)
+        (meanENormSnd_add_le hp₁ hu.1 hv.1)).trans max_add_add_le_max_add_max
     · simp [iInf_neg hv]
   · simp [iInf_neg hu]
 
@@ -471,30 +419,30 @@ norms of any mean representation `u` of `x`: dilating `u` by `c > 0` multiplies 
 norms by `c ^ θ` and `c ^ (θ - 1)`, and a suitable `c` makes them equal. -/
 theorem secondMean_le_rpow_mul_rpow (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
     (hu : C.IsMeanRepresentation u x) :
-    C.secondMean θ p₀ p₁ x ≤ C.meanNormFst θ p₀ u ^ (1 - θ) * C.meanNormSnd θ p₁ u ^ θ := by
+    C.secondMean θ p₀ p₁ x ≤ C.meanENormFst θ p₀ u ^ (1 - θ) * C.meanENormSnd θ p₁ u ^ θ := by
   obtain ⟨hθ0, hθ1⟩ := hθ
   -- If one weighted norm vanishes, the representation vanishes, and so does `x`.
-  rcases eq_or_ne (C.meanNormFst θ p₀ u) 0 with hA0 | hA0
-  · rw [hu.eq_zero_of_ae_eq_zero ((meanNormFst_eq_zero_iff hp₀).1 hA0), secondMean_zero]
+  rcases eq_or_ne (C.meanENormFst θ p₀ u) 0 with hA0 | hA0
+  · rw [hu.eq_zero_of_ae_eq_zero ((meanENormFst_eq_zero_iff hp₀).1 hA0), secondMean_zero]
     exact zero_le
-  rcases eq_or_ne (C.meanNormSnd θ p₁ u) 0 with hB0 | hB0
-  · rw [hu.eq_zero_of_ae_eq_zero ((meanNormSnd_eq_zero_iff hp₁).1 hB0), secondMean_zero]
+  rcases eq_or_ne (C.meanENormSnd θ p₁ u) 0 with hB0 | hB0
+  · rw [hu.eq_zero_of_ae_eq_zero ((meanENormSnd_eq_zero_iff hp₁).1 hB0), secondMean_zero]
     exact zero_le
   -- If one weighted norm is infinite, so is the geometric mean.
-  rcases eq_or_ne (C.meanNormFst θ p₀ u) ⊤ with hAt | hAt
+  rcases eq_or_ne (C.meanENormFst θ p₀ u) ⊤ with hAt | hAt
   · rw [hAt, ENNReal.top_rpow_of_pos (by linarith), ENNReal.top_mul fun h ↦ ?_]
     · exact le_top
     rcases ENNReal.rpow_eq_zero_iff.1 h with h | h
     exacts [hB0 h.1, by linarith [h.2]]
-  rcases eq_or_ne (C.meanNormSnd θ p₁ u) ⊤ with hBt | hBt
+  rcases eq_or_ne (C.meanENormSnd θ p₁ u) ⊤ with hBt | hBt
   · rw [hBt, ENNReal.top_rpow_of_pos hθ0, ENNReal.mul_top fun h ↦ ?_]
     · exact le_top
     rcases ENNReal.rpow_eq_zero_iff.1 h with h | h
     exacts [hA0 h.1, by linarith [h.2]]
   -- Otherwise dilate by `c = b / a` to make both weighted norms equal to the geometric mean.
-  obtain ⟨a, ha, hAa⟩ : ∃ a : ℝ, 0 < a ∧ C.meanNormFst θ p₀ u = ENNReal.ofReal a :=
+  obtain ⟨a, ha, hAa⟩ : ∃ a : ℝ, 0 < a ∧ C.meanENormFst θ p₀ u = ENNReal.ofReal a :=
     ⟨_, ENNReal.toReal_pos hA0 hAt, (ENNReal.ofReal_toReal hAt).symm⟩
-  obtain ⟨b, hb, hBb⟩ : ∃ b : ℝ, 0 < b ∧ C.meanNormSnd θ p₁ u = ENNReal.ofReal b :=
+  obtain ⟨b, hb, hBb⟩ : ∃ b : ℝ, 0 < b ∧ C.meanENormSnd θ p₁ u = ENNReal.ofReal b :=
     ⟨_, ENNReal.toReal_pos hB0 hBt, (ENNReal.ofReal_toReal hBt).symm⟩
   have hc : 0 < b / a := div_pos hb ha
   have h₀ : (b / a) ^ θ * a = a ^ (1 - θ) * b ^ θ := by
@@ -505,13 +453,14 @@ theorem secondMean_le_rpow_mul_rpow (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0) 
       Real.rpow_sub ha, Real.rpow_one]
     field_simp
   calc C.secondMean θ p₀ p₁ x
-      ≤ max (C.meanNormFst θ p₀ fun t ↦ u (b / a * t)) (C.meanNormSnd θ p₁ fun t ↦ u (b / a * t)) :=
+      ≤ max (C.meanENormFst θ p₀ fun t ↦ u (b / a * t))
+          (C.meanENormSnd θ p₁ fun t ↦ u (b / a * t)) :=
         secondMean_le (hu.comp_mul_left hc)
     _ = ENNReal.ofReal (a ^ (1 - θ) * b ^ θ) := by
-        rw [meanNormFst_comp_mul_left _ hc, meanNormSnd_comp_mul_left _ hc, hAa, hBb,
+        rw [meanENormFst_comp_mul_left _ hc, meanENormSnd_comp_mul_left _ hc, hAa, hBb,
           ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), h₀, h₁,
           max_self]
-    _ = C.meanNormFst θ p₀ u ^ (1 - θ) * C.meanNormSnd θ p₁ u ^ θ := by
+    _ = C.meanENormFst θ p₀ u ^ (1 - θ) * C.meanENormSnd θ p₁ u ^ θ := by
         rw [hAa, hBb, ENNReal.ofReal_mul (by positivity),
           ENNReal.ofReal_rpow_of_nonneg ha.le (by linarith),
           ENNReal.ofReal_rpow_of_nonneg hb.le hθ0.le]
@@ -522,12 +471,12 @@ of the two weighted norms. -/
 theorem secondMean_eq_iInf_mul (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
     (x : C.SumSpace) :
     C.secondMean θ p₀ p₁ x = ⨅ (u : ℝ → C.inter) (_ : C.IsMeanRepresentation u x),
-      C.meanNormFst θ p₀ u ^ (1 - θ) * C.meanNormSnd θ p₁ u ^ θ := by
+      C.meanENormFst θ p₀ u ^ (1 - θ) * C.meanENormSnd θ p₁ u ^ θ := by
   refine le_antisymm (le_iInf₂ fun u hu ↦ secondMean_le_rpow_mul_rpow hθ hp₀ hp₁ hu)
     (iInf₂_mono fun u _ ↦ ?_)
   -- A weighted geometric mean is at most the maximum.
-  set M := max (C.meanNormFst θ p₀ u) (C.meanNormSnd θ p₁ u)
-  calc C.meanNormFst θ p₀ u ^ (1 - θ) * C.meanNormSnd θ p₁ u ^ θ ≤ M ^ (1 - θ) * M ^ θ :=
+  set M := max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u)
+  calc C.meanENormFst θ p₀ u ^ (1 - θ) * C.meanENormSnd θ p₁ u ^ θ ≤ M ^ (1 - θ) * M ^ θ :=
         mul_le_mul' (ENNReal.rpow_le_rpow (le_max_left _ _) (by linarith [hθ.2]))
           (ENNReal.rpow_le_rpow (le_max_right _ _) hθ.1.le)
     _ = M := by
@@ -540,8 +489,8 @@ theorem secondMean_eq_iInf_mul (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0) (hp�
 second weighted norm of any of its mean representations. -/
 theorem eNorm_le_of_isMeanRepresentation {q₀ q₁ : ℝ≥0∞}
     [p₀.HolderConjugate q₀] [p₁.HolderConjugate q₁] (hu : C.IsMeanRepresentation u x) :
-    ‖x‖ₑ ≤ kMethodConst (1 - θ) q₀ * C.meanNormFst θ p₀ u +
-      kMethodConst (1 - θ) q₁ * C.meanNormSnd θ p₁ u := by
+    ‖x‖ₑ ≤ kMethodConst (1 - θ) q₀ * C.meanENormFst θ p₀ u +
+      kMethodConst (1 - θ) q₁ * C.meanENormSnd θ p₁ u := by
   rw [← hu.integral_eq]
   exact (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_eNorm_fstToSum_interFst_le hu.1)
 
@@ -605,7 +554,7 @@ theorem secondMean_fstToSum_interFst_le [CompleteSpace X₀] [CompleteSpace X₁
   have he : 1 ≤ Real.exp 1 := Real.one_le_exp zero_le_one
   have hrep := isMeanRepresentation_indicator hs hμs v
   set u : ℝ → C.inter := s.indicator fun _ ↦ v
-  have h₀ : C.meanNormFst θ p₀ u ≤ ‖C.interFst v‖ₑ := by
+  have h₀ : C.meanENormFst θ p₀ u ≤ ‖C.interFst v‖ₑ := by
     refine (eLpNorm_mono_ae_real (g := s.indicator fun _ ↦ ‖C.interFst v‖)
       (aestronglyMeasurable_rpow_mul_norm_interFst hrep.1 _)
       (Eventually.of_forall fun t ↦ ?_)).trans
@@ -617,7 +566,7 @@ theorem secondMean_fstToSum_interFst_le [CompleteSpace X₀] [CompleteSpace X₁
       simp only [u, indicator_of_mem ht, norm_mul, Real.norm_of_nonneg h0, norm_norm]
       exact mul_le_of_le_one_left (norm_nonneg _) h1
     · simp [u, ht]
-  have h₁ : C.meanNormSnd θ p₁ u ≤ ENNReal.ofReal (Real.exp 1) * ‖C.interSnd v‖ₑ := by
+  have h₁ : C.meanENormSnd θ p₁ u ≤ ENNReal.ofReal (Real.exp 1) * ‖C.interSnd v‖ₑ := by
     refine (eLpNorm_mono_ae_real (g := s.indicator fun _ ↦ Real.exp 1 * ‖C.interSnd v‖)
       (aestronglyMeasurable_rpow_mul_norm_interSnd hrep.1 _)
       (Eventually.of_forall fun t ↦ ?_)).trans
