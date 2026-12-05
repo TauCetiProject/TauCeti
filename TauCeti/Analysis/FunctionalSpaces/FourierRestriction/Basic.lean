@@ -454,21 +454,22 @@ variable {𝕜}
 theorem coeFn_conjEquiv (hh : Measurable h) (hw : Measurable w)
     (F : FourierRestrictionSpace E m h w b) :
     conjEquiv 𝕜 hh hw F =ᵐ[fourierRestrictionMeasure m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b]
-      fun p => star (F (-p.1, -p.2)) :=
-  (Lp.coeFn_star _).trans <| .fun_comp (Lp.coeFn_compMeasurePreservingₗᵢEquiv 𝕜
-    (measurePreserving_fourierRestrictionMeasure_neg hh hw b)
-    (measurePreserving_fourierRestrictionMeasure_neg_symm hh hw b)
-    (.of_forall fun p => by simp) F) star
+      fun p => star (F (-p.1, -p.2)) := by
+  -- `conjEquiv` is the reflection followed by `starₗᵢ`, which is the pointwise `star`.
+  rw [conjEquiv, LinearIsometryEquiv.trans_apply, starₗᵢ_apply]
+  exact (Lp.coeFn_star _).trans <| .fun_comp (Lp.coeFn_compMeasurePreservingₗᵢEquiv 𝕜 _ _ _ F) star
 
 /-- The inverse of complex conjugation is again `G ↦ ((τ, ξ) ↦ conj G(-τ, -ξ))`. -/
 theorem coeFn_conjEquiv_symm (hh : Measurable h) (hw : Measurable w)
     (G : FourierRestrictionSpace E m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b) :
     (conjEquiv 𝕜 hh hw).symm G =ᵐ[fourierRestrictionMeasure m h w b]
-      fun p => star (G (-p.1, -p.2)) :=
-  have hg := measurePreserving_fourierRestrictionMeasure_neg_symm hh hw b
-  (Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm 𝕜
-    (measurePreserving_fourierRestrictionMeasure_neg hh hw b) hg (.of_forall fun p => by simp)
-    (star G)).trans (hg.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_star G))
+      fun p => star (G (-p.1, -p.2)) := by
+  -- The inverse is `starₗᵢ` (its own inverse) followed by the inverse reflection.
+  rw [conjEquiv, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply, symm_starₗᵢ,
+    starₗᵢ_apply]
+  exact (Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm 𝕜 _ _ _ (star G)).trans
+    ((measurePreserving_fourierRestrictionMeasure_neg_symm hh hw b).quasiMeasurePreserving
+      |>.ae_eq_comp (Lp.coeFn_star G))
 
 end FourierRestrictionSpace
 
