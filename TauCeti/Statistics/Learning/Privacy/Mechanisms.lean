@@ -69,11 +69,20 @@ theorem laplaceMechanism_def (f : α → ι → ℝ) (b : ℝ) (D : α) :
     laplaceMechanism f b D = Measure.pi fun j ↦ Probability.laplaceMeasure (f D j) b :=
   (rfl)
 
-/-- The Laplace mechanism releases finite measures. -/
-instance isFiniteMeasure_laplaceMechanism (f : α → ι → ℝ) (b : ℝ) (D : α) :
-    IsFiniteMeasure (laplaceMechanism f b D) := by
+/-- The Laplace mechanism releases either zero measures or probability measures. -/
+instance isZeroOrProbabilityMeasure_laplaceMechanism (f : α → ι → ℝ) (b : ℝ) (D : α) :
+    IsZeroOrProbabilityMeasure (laplaceMechanism f b D) := by
+  classical
   rw [laplaceMechanism_def]
-  infer_instance
+  constructor
+  rw [Measure.pi_univ]
+  by_cases h : ∃ j, Probability.laplaceMeasure (f D j) b Set.univ = 0
+  · obtain ⟨j, hj⟩ := h
+    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ j) hj)
+  · right
+    exact Finset.prod_eq_one fun j _ ↦ Or.resolve_left
+      (IsZeroOrProbabilityMeasure.measure_univ (μ := Probability.laplaceMeasure (f D j) b))
+      (fun hj ↦ h ⟨j, hj⟩)
 
 /-- For a positive scale the Laplace mechanism releases probability measures. -/
 theorem isProbabilityMeasure_laplaceMechanism (f : α → ι → ℝ) {b : ℝ} (hb : 0 < b) (D : α) :
@@ -168,6 +177,16 @@ theorem measureReal_exponentialMechanism (u : α → R → ℝ) (ε Δu : ℝ) (
   by_cases hr : r ∈ A <;> simp [hr, Measure.dirac_apply' _ hA, Finset.sum_nonneg, div_nonneg,
     (Real.exp_pos _).le]
 
+/-- The probability of a single output of the exponential mechanism is its normalized weight. -/
+@[simp]
+theorem measureReal_exponentialMechanism_singleton [MeasurableSingletonClass R]
+    (u : α → R → ℝ) (ε Δu : ℝ) (D : α) (r : R) :
+    (exponentialMechanism u ε Δu D).real {r} =
+      Real.exp (ε * u D r / (2 * Δu)) / ∑ r', Real.exp (ε * u D r' / (2 * Δu)) := by
+  classical
+  rw [measureReal_exponentialMechanism u ε Δu D (measurableSet_singleton r)]
+  simp
+
 /-- On a nonempty finite set the exponential mechanism releases probability measures. -/
 instance isProbabilityMeasure_exponentialMechanism [Nonempty R] (u : α → R → ℝ) (ε Δu : ℝ)
     (D : α) : IsProbabilityMeasure (exponentialMechanism u ε Δu D) := by
@@ -233,7 +252,7 @@ theorem measureReal_exponentialMechanism_le [MeasurableSingletonClass R] (u : α
     {ε Δu : ℝ} (hε : 0 < ε) (hΔ : 0 < Δu) (D : α) (r₀ : R) {η : ℝ} (hη : 0 < η) :
     (exponentialMechanism u ε Δu D).real {r | u D r ≤
       u D r₀ - 2 * Δu / ε * (Real.log (Fintype.card R) + Real.log (1 / η))} ≤ η := by
-  set L := Real.log (Fintype.card R) + Real.log (1 / η)
+  set L := Real.log (Fintype.card R) + Real.log (1 / η) with hL
   set w : R → ℝ := fun r ↦ Real.exp (ε * u D r / (2 * Δu))
   have hc : (0 : ℝ) < Fintype.card R := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨r₀⟩)
   have hZ : w r₀ ≤ ∑ r, w r :=
@@ -248,10 +267,10 @@ theorem measureReal_exponentialMechanism_le [MeasurableSingletonClass R] (u : α
         _ = ε * u D r₀ / (2 * Δu) - L := by field_simp
     calc w r ≤ Real.exp (ε * u D r₀ / (2 * Δu) - L) := Real.exp_le_exp.2 h
       _ = w r₀ * (η / Fintype.card R) := by
-        rw [Real.exp_sub, Real.exp_add, Real.exp_log hc, one_div, Real.log_inv, Real.exp_neg,
+        rw [hL, Real.exp_sub, Real.exp_add, Real.exp_log hc, one_div, Real.log_inv, Real.exp_neg,
           Real.exp_log hη]
+        simp only [w]
         field_simp
-        rfl
   rw [measureReal_exponentialMechanism u ε Δu D (Set.toFinite _).measurableSet]
   calc ∑ r, _ ≤ ∑ _r : R, w r₀ * (η / Fintype.card R) / ∑ r, w r := by
         refine Finset.sum_le_sum fun r _ ↦ ?_

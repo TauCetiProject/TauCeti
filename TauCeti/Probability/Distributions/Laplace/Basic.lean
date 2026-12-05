@@ -178,7 +178,10 @@ theorem measurable_laplacePDF (μ b : ℝ) : Measurable (laplacePDF μ b) :=
   (measurable_laplacePDFReal μ b).ennreal_ofReal
 
 /-- Moving the location of the Laplace density from `μ'` to `μ` multiplies it by at most
-`exp (|μ - μ'| / b)`. For `b ≤ 0` both densities vanish. -/
+`exp (|μ - μ'| / b)`. For `b ≤ 0` both densities vanish.
+
+Adapted from `CKSD.laplacePDF_le_exp_mul` in lean-CKSD
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Mechanisms.lean`. -/
 theorem laplacePDF_le_exp_mul_laplacePDF (μ μ' b x : ℝ) :
     laplacePDF μ b x ≤ ENNReal.ofReal (Real.exp (|μ - μ'| / b)) * laplacePDF μ' b x := by
   rcases le_or_gt b 0 with hb | hb
@@ -308,9 +311,10 @@ theorem isProbabilityMeasure_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
   rw [laplaceMeasure_eq_withDensity, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ, lintegral_laplacePDF_eq_one hb μ]
 
-/-- The Laplace law is a finite measure at every parameter: a probability measure for a positive
-scale and the zero measure otherwise. -/
-instance isFiniteMeasure_laplaceMeasure (μ b : ℝ) : IsFiniteMeasure (laplaceMeasure μ b) := by
+/-- The Laplace law is a probability measure for a positive scale and the zero measure
+otherwise. -/
+instance isZeroOrProbabilityMeasure_laplaceMeasure (μ b : ℝ) :
+    IsZeroOrProbabilityMeasure (laplaceMeasure μ b) := by
   rcases le_or_gt b 0 with hb | hb
   · rw [laplaceMeasure_of_nonpos hb]
     infer_instance
