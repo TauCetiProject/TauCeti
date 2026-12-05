@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The rotations of `ℝ³` about an axis
@@ -348,8 +349,7 @@ theorem axisRotate_mul (w w' : ℂ) (x : ℝ³) :
 
 /-- A rotation by a unit complex number preserves the norm. -/
 theorem norm_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x : ℝ³) : ‖axisRotate w x‖ = ‖x‖ := by
-  have hw' : w.re ^ 2 + w.im ^ 2 = 1 := by
-    simpa [hw, Complex.normSq_apply, sq] using (Complex.sq_norm w).symm
+  have hw' := Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.2 hw)
   simp only [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
     axisRotate_apply_zero, axisRotate_apply_one, axisRotate_apply_two]
   congr 1
@@ -402,8 +402,7 @@ open Matrix in
 theorem dotProduct_cross_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x a b : ℝ³) :
     WithLp.ofLp (axisRotate w x) ⬝ᵥ WithLp.ofLp (axisRotate w a) ⨯₃ WithLp.ofLp (axisRotate w b) =
       WithLp.ofLp x ⬝ᵥ WithLp.ofLp a ⨯₃ WithLp.ofLp b := by
-  have hw' : w.re ^ 2 + w.im ^ 2 = 1 := by
-    simpa [hw, Complex.normSq_apply, sq] using (Complex.sq_norm w).symm
+  have hw' := Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.2 hw)
   simp [dotProduct, Fin.sum_univ_three, cross_apply]
   linear_combination
     (x 0 * (a 1 * b 2 - a 2 * b 1) + x 1 * (a 2 * b 0 - a 0 * b 2) +

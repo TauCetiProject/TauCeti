@@ -157,10 +157,8 @@ theorem mem_fixedPoints_iff {x : S²} : x ∈ MulAction.fixedPoints Circle S² �
 /-- **The rotations act freely away from the poles**: a point has trivial stabilizer exactly when
 its height lies strictly between `-1` and `1`. -/
 theorem stabilizer_eq_bot_iff {x : S²} : MulAction.stabilizer Circle x = ⊥ ↔ |(x : ℝ³) 0| < 1 := by
-  have hle : |(x : ℝ³) 0| ≤ 1 := by
-    rw [← sq_le_one_iff_abs_le_one]
-    nlinarith [EuclideanSpace.sq_add_sq_add_sq_of_mem_sphere x.property, sq_nonneg ((x : ℝ³) 1),
-      sq_nonneg ((x : ℝ³) 2)]
+  have hle : |(x : ℝ³) 0| ≤ 1 :=
+    (PiLp.norm_apply_le (x : ℝ³) 0).trans (norm_eq_of_mem_sphere x).le
   rw [lt_iff_le_and_ne, and_iff_right hle, Subgroup.eq_bot_iff_forall]
   refine ⟨fun h hx ↦ ?_, fun hx z hz ↦ (smul_eq_self_iff.1 hz).resolve_right hx⟩
   obtain ⟨z, hz⟩ := exists_ne (1 : Circle)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 /-!
 # The fundamental vector fields of the circle acting on complex vector spaces
@@ -50,19 +51,10 @@ inclusion `ι : Circle → ℂ`, every element `ξ` of the Lie algebra of the ci
 `ι_* ξ` is a real multiple of the generator `i` of the rotations `t ↦ exp (t i)`. -/
 theorem re_mvfderiv_coe_circle (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).re = 0 := by
-  -- Every `ξ` is `s` times the velocity of `Circle.exp` at `0`, whose image is `i`.
-  obtain ⟨s, rfl⟩ : ∃ s : ℝ,
-      (mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0 : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) s = ξ :=
-    surjective_mfderiv_circleExp 0 ξ
-  have hs : mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0 s =
-      s • mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) :=
-    (congrArg (mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0) (mul_one s).symm).trans (map_smul _ s _)
-  -- The coercion `Circle → ℂ` blocks rewriting inside the goal, so the linearity of `ι_*` is
-  -- applied by transitivity (see `mvfderiv_coe_mfderiv_circleExp`).
-  refine congrArg Complex.re ((congrArg (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1) hs).trans
-    (((mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).map_smul s _).trans
-      (congrArg (s • ·) mvfderiv_coe_mfderiv_circleExp))) |>.trans ?_
-  simp
+  -- Tangent vectors to the unit sphere at `1` are orthogonal to `1`, and `⟪1, z⟫_ℝ = Re z`. The
+  -- inclusion `Circle → ℂ` is the inclusion of the unit sphere by definition.
+  have h := inner_coe_mvfderiv_subtypeVal_sphere (E := ℂ) (n := 1) (1 : Circle) ξ
+  rwa [Complex.inner, Circle.coe_one, map_one, mul_one] at h
 
 /-- **The fundamental vector fields of the circle action.** An element `ξ` of the Lie algebra of
 the circle acts on a complex normed space by multiplication by its image `ι_* ξ ∈ ℂ` under the

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Tangent
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Sphere
 import TauCeti.Algebra.Lie.Submodule.Finrank
 
 /-!
@@ -52,7 +53,8 @@ and turns the point `x₁ + i x₂` of the plane `⟨e₁, e₂⟩` by `e^{iθ}`
   it cannot replace the pointwise isotropy algebras.
 
 The rotation by a unit complex number `w` is the map `TauCeti.axisRotate w`, and the circle acts
-through `AddCircle.toCircle : ℝ / 2πℤ → S¹ ⊆ ℂ`, which sends `θ` to `e^{iθ}`.
+through `AddCircle.toCircle : ℝ / 2πℤ → S¹ ⊆ ℂ`, which sends `θ` to `e^{iθ}`: the action is the
+rotation action of `Circle` on the sphere (`TauCeti.SphereRotation.coe_smul`) pulled back along it.
 
 ## References
 
@@ -68,7 +70,7 @@ public section
 noncomputable section
 
 open Metric Module
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff TauCeti.SphereRotation
 
 namespace TauCeti.Examples.SphereRotation
 
@@ -86,35 +88,31 @@ local instance factFinrankEuclideanSpace : Fact (finrank ℝ ℝ³ = 2 + 1) := �
 
 /-! ### The action of the circle on the sphere -/
 
+/-- The angle `θ` as the unit complex number `e^{iθ}`, a group homomorphism `ℝ / 2πℤ →* Circle`. -/
+def toCircleHom : 𝕋 →* Circle where
+  toFun θ := AddCircle.toCircle θ.toAdd
+  map_one' := AddCircle.toCircle_zero
+  map_mul' θ θ' := AddCircle.toCircle_add θ.toAdd θ'.toAdd
+
 /-- The circle `ℝ / 2πℤ` acts on the unit sphere of `ℝ³` by rotating about the first axis: the
-angle `θ` acts as `axisRotate (e^{iθ})`. -/
-local instance circleSMul : SMul 𝕋 (sphere (0 : ℝ³) 1) where
-  smul θ x := ⟨axisRotate (AddCircle.toCircle θ.toAdd : ℂ) x, by
-    rw [mem_sphere_zero_iff_norm, norm_axisRotate (Circle.norm_coe _),
-      ← mem_sphere_zero_iff_norm]
-    exact x.property⟩
+angle `θ` acts as `e^{iθ} ∈ Circle`, that is, as `axisRotate (e^{iθ})`. -/
+local instance circleMulAction : MulAction 𝕋 (sphere (0 : ℝ³) 1) :=
+  MulAction.compHom _ toCircleHom
 
 /-- The angle `θ` acts on the sphere as the rotation by `e^{iθ}` about the first axis. -/
 theorem coe_smul (θ : 𝕋) (x : sphere (0 : ℝ³) 1) :
     ((θ • x : sphere (0 : ℝ³) 1) : ℝ³) = axisRotate (AddCircle.toCircle θ.toAdd : ℂ) x :=
   (rfl)
 
-/-- The rotations about the first axis form an action of the circle on the sphere. -/
-local instance circleMulAction : MulAction 𝕋 (sphere (0 : ℝ³) 1) where
-  one_smul x := Subtype.ext <| by simp [coe_smul]
-  mul_smul θ θ' x := Subtype.ext <| by simp [coe_smul, AddCircle.toCircle_add, axisRotate_mul]
-
 /-- The rotation `(θ, x) ↦ θ • x` of the sphere is jointly smooth. -/
 local instance circleContMDiffSMul : ContMDiffSMul 𝓘(ℝ) (𝓡 2) ∞ 𝕋 (sphere (0 : ℝ³) 1) where
   contMDiff_smul := by
-    have hθ : ContMDiff 𝓘(ℝ) 𝓘(ℝ, ℂ) ∞ fun θ : 𝕋 ↦ (AddCircle.toCircle θ.toAdd : ℂ) :=
-      contMDiff_coe_sphere.comp
-        ((AddCircle.contMDiff_toCircle _ _).comp Multiplicative.contMDiff_toAdd)
-    refine ((contDiff_axisRotate.contMDiff.comp ((hθ.comp contMDiff_fst).prodMk_space
-      (contMDiff_coe_sphere.comp contMDiff_snd))).codRestrict_sphere fun p ↦ ?_).congr
-        fun p ↦ Subtype.ext (coe_smul p.1 p.2)
-    simp only [Function.comp_apply, ← coe_smul p.1 p.2]
-    exact (p.1 • p.2).property
+    have hθ : ContMDiff 𝓘(ℝ) (𝓡 1) ∞ fun θ : 𝕋 ↦ toCircleHom θ :=
+      (AddCircle.contMDiff_toCircle _ _).comp Multiplicative.contMDiff_toAdd
+    have hsmul : ContMDiff ((𝓡 1).prod (𝓡 2)) (𝓡 2) ∞
+        fun p : Circle × sphere (0 : ℝ³) 1 ↦ p.1 • p.2 :=
+      contMDiff_smul
+    exact hsmul.comp ((hθ.comp contMDiff_fst).prodMk contMDiff_snd)
 
 /-! ### The poles -/
 
@@ -134,12 +132,9 @@ theorem mem_poles_iff {x : sphere (0 : ℝ³) 1} :
   constructor
   · rintro (h | h) <;> simp [h]
   · rintro ⟨h₁, h₂⟩
-    -- On the unit sphere, `x₁ = x₂ = 0` forces `x₀² = 1`.
-    have hx : (x : ℝ³) 0 ^ 2 = 1 ^ 2 := by
-      have h := EuclideanSpace.norm_eq (x : ℝ³)
-      rw [norm_eq_of_mem_sphere x, Fin.sum_univ_three, h₁, h₂] at h
-      simpa [Real.sqrt_eq_one] using h.symm
-    rcases sq_eq_sq_iff_eq_or_eq_neg.1 hx with h₀ | h₀
+    rcases abs_eq zero_le_one |>.1
+        ((EuclideanSpace.apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere x.property).1
+          ⟨h₁, h₂⟩) with h₀ | h₀
     · left
       ext i
       fin_cases i <;> simp [h₀, h₁, h₂]
@@ -159,13 +154,12 @@ private theorem equatorPoint_notMem_poles : equatorPoint ∉ poles := by
 
 /-- **The rotation by `θ` fixes `x` exactly when `θ` is the identity or `x` is a pole.** -/
 theorem smul_eq_self_iff {θ : 𝕋} {x : sphere (0 : ℝ³) 1} : θ • x = x ↔ θ = 1 ∨ x ∈ poles := by
-  rw [← Subtype.coe_inj, coe_smul, axisRotate_eq_self_iff, mem_poles_iff]
-  by_cases hx : ((x : ℝ³) 1 = 0 ∧ (x : ℝ³) 2 = 0)
-  · simp [hx, Complex.ext_iff]
-  · have hz : (⟨(x : ℝ³) 1, (x : ℝ³) 2⟩ : ℂ) ≠ 0 := fun h ↦
-      hx ⟨congr_arg Complex.re h, congr_arg Complex.im h⟩
-    simp [hx, mul_eq_right₀ hz, Circle.coe_eq_one,
-      (AddCircle.injective_toCircle Real.two_pi_pos.ne').eq_iff' AddCircle.toCircle_zero]
+  have hinj : Function.Injective toCircleHom :=
+    (AddCircle.injective_toCircle Real.two_pi_pos.ne').comp Multiplicative.toAdd.injective
+  rw [mem_poles_iff,
+    EuclideanSpace.apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere x.property,
+    ← (injective_iff_map_eq_one' toCircleHom).1 hinj θ]
+  exact TauCeti.SphereRotation.smul_eq_self_iff (z := toCircleHom θ)
 
 /-- **The stabilizer of a point is the whole circle exactly at the poles.** -/
 theorem stabilizer_eq_top_iff {x : sphere (0 : ℝ³) 1} :
