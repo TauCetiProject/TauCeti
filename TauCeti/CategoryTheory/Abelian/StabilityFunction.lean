@@ -25,9 +25,9 @@ A nonzero morphism between semistable objects does not decrease the phase
 (`CategoryTheory.StabilityFunction.IsSemistable.phase_le_of_ne_zero`). The semistable objects of
 phase `φ` together with the zero objects form the object property
 `CategoryTheory.StabilityFunction.slice`, which is closed under extensions, kernels and cokernels,
-so its full subcategory is abelian and its inclusion is exact. These are the remarks following
-Bridgeland's Definition 2.2; the phases of a stability function lie in `(0, 1]`, so the slices of
-other phases contain only the zero objects.
+so its full subcategory is abelian. These are the remarks following Bridgeland's Definition 2.2;
+the phases of a stability function lie in `(0, 1]`, so the slices of other phases contain only the
+zero objects.
 -/
 
 public section
