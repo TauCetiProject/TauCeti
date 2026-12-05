@@ -29,6 +29,8 @@ any power series `f` over a commutative semiring.
   derivative of `Q f` is `((D + c) ^ m Q) f`.
 * `PowerSeries.iterate_derivative_coe_mul_rescale_exp`: the `m`-th derivative of
   `Q (X) exp (ψ X)` is `((D + ψ) ^ m Q) (X) exp (ψ X)`.
+* `PowerSeries.factorial_mul_coeff_coe_mul_rescale_exp`: `s! * coeff s (Q * exp (ψ X))` equals
+  `(Polynomial.expDerivFactor ψ s Q).eval 0`.
 
 ## References
 
@@ -74,5 +76,13 @@ theorem iterate_derivative_coe_mul_rescale_exp (Q : A[X]) (ψ : A) (m : ℕ) :
     (d⁄dX)^[m] ((Q : A⟦X⟧) * rescale ψ (exp A)) =
       ((Polynomial.expDerivFactor ψ m Q : A[X]) : A⟦X⟧) * rescale ψ (exp A) :=
   iterate_derivative_coe_mul_of_derivative_eq_C_mul (derivative_rescale_exp ψ) Q m
+
+/-- Multiplying the `s`-th coefficient of `Q (X) exp (ψ X)` by `s!` yields the constant term of
+`Polynomial.expDerivFactor ψ s Q`. -/
+theorem factorial_mul_coeff_coe_mul_rescale_exp (Q : A[X]) (ψ : A) (s : ℕ) :
+    (s.factorial : A) * coeff s ((Q : A⟦X⟧) * rescale ψ (exp A)) =
+      (Polynomial.expDerivFactor ψ s Q).eval 0 := by
+  rw [← constantCoeff_iterate_derivative, iterate_derivative_coe_mul_rescale_exp, map_mul]
+  simp [← coeff_zero_eq_constantCoeff, Polynomial.coeff_zero_eq_eval_zero]
 
 end PowerSeries
