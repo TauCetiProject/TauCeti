@@ -43,7 +43,7 @@ namespace TauCeti
 variable {S 𝕜 X Y : Type*} [MeasurableSpace S] {μ : Measure S} [RCLike 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
-  [NormedSpace ℝ Y] [IsScalarTower ℝ 𝕜 Y]
+  [NormedSpace ℝ Y]
 
 /-- Integrate an operator field orbitwise. Integrability of each orbit suffices for
 the resulting linear operator to be bounded, even on an arbitrary measure space. -/
