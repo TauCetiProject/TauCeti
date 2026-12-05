@@ -122,6 +122,30 @@ theorem ind {motive : SeparatedBName.{v, w} B → Prop} (h : ∀ x, motive (mk x
     (a : SeparatedBName.{v, w} B) : motive a :=
   Quotient.ind h a
 
+/-- A function on names that takes the same value on names with Boolean equality `⊤` descends to
+a function on separated names. -/
+def lift {γ : Sort*} (f : BName.{v, w} B → γ) (h : ∀ x y, BName.eqVal x y = ⊤ → f x = f y) :
+    SeparatedBName.{v, w} B → γ :=
+  Quotient.lift f h
+
+@[simp]
+theorem lift_mk {γ : Sort*} (f : BName.{v, w} B → γ)
+    (h : ∀ x y, BName.eqVal x y = ⊤ → f x = f y) (x : BName.{v, w} B) : lift f h (mk x) = f x :=
+  (rfl)
+
+/-- A function of two names that takes the same value on pairs of names with Boolean equality `⊤`
+descends to a function of two separated names. -/
+def lift₂ {γ : Sort*} (f : BName.{v, w} B → BName.{v, w} B → γ)
+    (h : ∀ x₁ y₁ x₂ y₂, BName.eqVal x₁ x₂ = ⊤ → BName.eqVal y₁ y₂ = ⊤ → f x₁ y₁ = f x₂ y₂) :
+    SeparatedBName.{v, w} B → SeparatedBName.{v, w} B → γ :=
+  Quotient.lift₂ f h
+
+@[simp]
+theorem lift₂_mk_mk {γ : Sort*} (f : BName.{v, w} B → BName.{v, w} B → γ)
+    (h : ∀ x₁ y₁ x₂ y₂, BName.eqVal x₁ x₂ = ⊤ → BName.eqVal y₁ y₂ = ⊤ → f x₁ y₁ = f x₂ y₂)
+    (x y : BName.{v, w} B) : lift₂ f h (mk x) (mk y) = f x y :=
+  (rfl)
+
 /-- Boolean equality of separated names, descended from Boolean equality of names. -/
 def eqVal : SeparatedBName.{v, w} B → SeparatedBName.{v, w} B → B :=
   Quotient.lift₂ BName.eqVal fun _ _ _ _ ↦ BName.eqVal_eq_of_equiv
@@ -332,6 +356,16 @@ theorem truth_liftAt {n' m : ℕ} (φ : Language.set.BoundedFormula α n) (v : �
   have hS := mk_surjective.surjOn_preimage (t := S)
   rw [truth_restrict _ hS, BName.truth_liftAt _ _ _ hmn,
     ← truth_restrict (mapsTo_preimage mk S) hS, Function.comp_assoc]
+
+/-- Lifting the last bound variable leaves it unused. -/
+@[simp]
+theorem truth_liftAt_one_self (φ : Language.set.BoundedFormula α n) (v : α → S)
+    (xs : Fin (n + 1) → S) :
+    truth S (φ.liftAt 1 n) v xs = truth S φ v (xs ∘ Fin.castSucc) := by
+  rw [truth_liftAt φ v xs le_rfl]
+  congr 1
+  funext i
+  simp [Fin.castSucc]
 
 /-- The Boolean value of a formula after capture-avoiding substitution of terms for its free
 variables. -/
