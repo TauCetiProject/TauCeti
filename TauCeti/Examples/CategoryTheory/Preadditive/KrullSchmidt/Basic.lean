@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 public import TauCeti.RingTheory.Length
-public import TauCeti.RingTheory.LocalRing.Length
 public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.Data.ZMod.Nilpotent
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.SqrtNegFive.Projective
