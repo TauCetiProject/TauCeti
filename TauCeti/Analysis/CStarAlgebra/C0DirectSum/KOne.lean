@@ -24,7 +24,8 @@ its images under the coordinate projections `eval_i`
 The truncations `P_s`, `s` a finite set of indices, keep the coordinates in `s`. They are
 orthogonal sums of the star homomorphisms `a ↦ aᵢ`, placed back in the factor `A i`, so
 `(P_s)_* = ∏ i ∈ s, (single_i ∘ eval_i)_*`
-(`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`), and they converge pointwise to the identity, so for every class `x`, eventually `(P_s)_* x = x`
+(`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`), and they converge pointwise to the
+identity, so for every class `x`, eventually `(P_s)_* x = x`
 (`TauCeti.UnitizationKOne.eventually_map_apply_eq_of_tendsto`). Hence every class is the product
 of finitely many classes coming from the factors, and it is determined by its coordinates.
 
