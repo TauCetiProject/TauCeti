@@ -59,9 +59,9 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
 * for real `t` the realization with coefficient `t μ` is the point at `t` of the segment from the
   realization with `μ = 0` to that with `μ` (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`);
 * for `p ≤ p'` it commutes with lowering the exponent
-  (`TauCeti.torusCauchyRiemannSobolevL_ofExponentLEL`), and a `W^{1,p}` section with image in
-  `L^{p'}` is a `W^{1,p'}` section
-  (`TauCeti.exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq`);
+  (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL`), and a `W^{1,p}` section with
+  image in `L^{p'}` is a `W^{1,p'}` section
+  (`TauCeti.IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq`);
 * its kernel embeds into the `Λ`-periodic solutions of `∂bar v + ν v + μ conj v = 0` on `ℂ` by
   lifting (`TauCeti.kerTorusCauchyRiemannSobolevLLift`,
   `TauCeti.kerTorusCauchyRiemannSobolevLLift_injective`), with image exactly the `C¹` periodic
@@ -337,27 +337,6 @@ theorem index_torusCauchyRiemannSobolevL_eq {ν' μ' : ℂ ⧸ Λ → ℂ}
       (torusCauchyRiemannSobolevL A hν hμ p).index := by
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.index_sobolevL_eq A _ _ _ _ hp hp_top
-
-/-- **The realizations commute with lowering the exponent**: for `p ≤ p'`, the realization at
-`p` of the `W^{1,p}` copy of a `W^{1,p'}` section is the `Lᵖ` copy of its realization at `p'`
-(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL`). -/
-theorem torusCauchyRiemannSobolevL_ofExponentLEL {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hpp' : p ≤ p')
-    (w : SobolevSection A volume p' 1) :
-    torusCauchyRiemannSobolevL A hν hμ p (A.sectionChartData.ofExponentLEL volume 1 hpp' w) =
-      zeroOneOfExponentLEL A volume 0 hpp' (torusCauchyRiemannSobolevL A hν hμ p' w) := by
-  rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
-  exact IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL A _ _ volume hpp' w
-
-/-- **Regularity for the exponent.** For `1 < p ≤ p' < ∞`, a `W^{1,p}` section `ξ` whose image
-under the normal operator lies in `L^{p'}` is a `W^{1,p'}` section
-(`TauCeti.IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq`). -/
-theorem exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq {p' : ℝ≥0∞} [Fact (1 ≤ p')]
-    (hp : 1 < p) (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') {ξ : SobolevSection A volume p 1}
-    {y : zeroOneSobolevSections A volume p' 0}
-    (hξ : torusCauchyRiemannSobolevL A hν hμ p ξ = zeroOneOfExponentLEL A volume 0 hpp' y) :
-    ∃ ξ' : SobolevSection A volume p' 1, A.sectionChartData.ofExponentLEL volume 1 hpp' ξ' = ξ := by
-  rw [torusCauchyRiemannSobolevL_def] at hξ
-  exact IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq A _ _ hp hp'_top hpp' hξ
 
 /-- **Segments of normal operators.** For real `t`, the realization of `∂bar + ν + t μ conj` is
 the point at `t` of the segment from the realization of `∂bar + ν` to that of
