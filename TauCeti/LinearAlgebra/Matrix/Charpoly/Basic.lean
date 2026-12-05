@@ -26,6 +26,8 @@ homomorphism are conjugate have the same characteristic polynomial.
 
 `Matrix.not_isUnit_charpoly`: the characteristic polynomial of a square matrix with nonempty
 index type over a nontrivial commutative ring is not a unit.
+
+`Matrix.coeff_charpoly_eq_zero`: the coefficients of `det (X - A)` above the dimension vanish.
 -/
 
 public section
@@ -67,3 +69,10 @@ theorem Matrix.not_isUnit_charpoly {R n : Type*} [CommRing R] [Nontrivial R] [Fi
   have hdeg := congrArg natDegree (A.charpoly_monic.isUnit_iff.mp h)
   rw [charpoly_natDegree_eq_dim, natDegree_one] at hdeg
   exact Fintype.card_ne_zero hdeg
+
+/-- The coefficients of `det (X - A)` above the dimension vanish. -/
+theorem Matrix.coeff_charpoly_eq_zero {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :
+    A.charpoly.coeff k = 0 := by
+  nontriviality R
+  exact coeff_eq_zero_of_natDegree_lt ((Matrix.charpoly_natDegree_eq_dim A).trans_lt hk)
