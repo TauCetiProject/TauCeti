@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Ideal.TensorModPow
+public import TauCeti.RingTheory.WittVector.MapEquiv
 
 import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
@@ -22,8 +24,6 @@ with an algebra map `R →+* W(K)`, we study the Artin–Schreier–Witt sequenc
 
 ## Main results
 
-* `TauCeti.WittVector.frobeniusAlgHom`, `RingHom.wittVectorMapAlgHom`: promote Witt-vector
-  Frobenius and `WittVector.map f` to `R`-algebra homomorphisms when they commute with `algebraMap`.
 * `TauCeti.WittVector.surjective_rTensor_frobenius_sub_id`: `φ - 1` is surjective on `M` when `K`
   is perfect of characteristic `p` and absolutely integrally closed, and Frobenius fixes the image
   of `R`.
@@ -68,38 +68,6 @@ variable {R : Type*} [CommRing R] [Algebra R (_root_.WittVector p K)]
 
 local notation "𝕎" => _root_.WittVector p
 
-/-- The Witt-vector Frobenius `𝕎 K →+* 𝕎 K` promoted to an `R`-algebra endomorphism when it fixes
-the image of `R`. -/
-def frobeniusAlgHom
-    (hφ : ∀ r : R, frobenius (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 K) r) :
-    𝕎 K →ₐ[R] 𝕎 K where
-  toRingHom := frobenius
-  commutes' := hφ
-
-/-- Applying `frobeniusAlgHom` agrees with Witt-vector Frobenius. -/
-@[simp]
-theorem frobeniusAlgHom_apply
-    (hφ : ∀ r : R, frobenius (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 K) r) (x : 𝕎 K) :
-    frobeniusAlgHom hφ x = frobenius x := by
-  rfl
-
-/-- The functorial Witt-vector map `𝕎 K →+* 𝕎 L` promoted to an `R`-algebra homomorphism when it
-commutes with the `R`-algebra structure maps. -/
-def _root_.RingHom.wittVectorMapAlgHom {L : Type*} [CommRing L] [Algebra R (𝕎 L)] (f : K →+* L)
-    (hf : ∀ r : R, _root_.WittVector.map f (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 L) r) :
-    𝕎 K →ₐ[R] 𝕎 L where
-  toRingHom := _root_.WittVector.map f
-  commutes' := hf
-
-/-- Applying `RingHom.wittVectorMapAlgHom` agrees with `WittVector.map`. -/
-@[simp]
-theorem _root_.RingHom.wittVectorMapAlgHom_apply {L : Type*} [CommRing L] [Algebra R (𝕎 L)]
-    (f : K →+* L)
-    (hf : ∀ r : R, _root_.WittVector.map f (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 L) r)
-    (x : 𝕎 K) :
-    f.wittVectorMapAlgHom hf x = _root_.WittVector.map f x := by
-  rfl
-
 /-- When `K` is perfect, absolutely integrally closed of characteristic `p`, and Frobenius fixes
 the image of `R`, `φ - 1` is surjective on `W(K) ⊗[R] (R ⧸ p^m R)`. -/
 theorem surjective_rTensor_frobenius_sub_id [CharP K p] [PerfectRing K p]
@@ -131,8 +99,8 @@ theorem exists_sub_one_tmul_intCast_mem_tensorIdealModPow [CharP K p] [PerfectRi
     ← TensorProduct.sub_tmul, tmul_one_mem_tensorIdealModPow_iff] at hd
   obtain ⟨c, hc⟩ := exists_sub_intCast_mem_idealModPow hO hd
   refine ⟨c, ?_⟩
-  rw [(Ideal.span {(p : R) ^ m}).one_tmul_intCast, ← TensorProduct.sub_tmul,
-    tmul_one_mem_tensorIdealModPow_iff]
+  rw [← Algebra.TensorProduct.intCast_def', Algebra.TensorProduct.intCast_def,
+    ← TensorProduct.sub_tmul, tmul_one_mem_tensorIdealModPow_iff]
   exact hc
 
 /-- For a proper ideal `𝔪`, `1 ⊗ c ∈ W(𝔪) · (1 ⊗ 1)` in `W(K) ⊗[R] (R ⧸ p^m R)` forces
@@ -142,8 +110,8 @@ theorem intCast_eq_zero_of_one_tmul_mem_tensorIdealModPow [CharP K p] [PerfectRi
     (hc : (1 : 𝕎 K) ⊗ₜ[R] (c : R ⧸ Ideal.span {(p : R) ^ m}) ∈
       tensorIdealModPow p R 𝔪 m) :
     (c : R ⧸ Ideal.span {(p : R) ^ m}) = 0 := by
-  rw [(Ideal.span {(p : R) ^ m}).one_tmul_intCast, tmul_one_mem_tensorIdealModPow_iff,
-    intCast_mem_idealModPow_iff h𝔪] at hc
+  rw [← Algebra.TensorProduct.intCast_def', Algebra.TensorProduct.intCast_def,
+    tmul_one_mem_tensorIdealModPow_iff, intCast_mem_idealModPow_iff h𝔪] at hc
   obtain ⟨d, hd⟩ := hc
   have hmem : (c : R) ∈ Ideal.span {(p : R) ^ m} := by
     rw [hd, Int.cast_mul, Int.cast_pow, Int.cast_natCast]

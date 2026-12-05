@@ -58,6 +58,8 @@ inverse of `V`, a frame in the sense of displays.
   integer `p^n d` is the iterated Verschiebung `V^n d`.
 * `TauCeti.WittVector.continuous_frobenius` : `φ` is continuous for the `(p, [ϖ])`-adic topology.
 * `TauCeti.WittVector.continuous_frobeniusEquiv_symm` : so is `φ⁻¹`, for perfect `R`.
+* `TauCeti.WittVector.frobeniusAlgHom`, `TauCeti.WittVector.frobeniusAlgHom_apply` : promote
+  Witt-vector Frobenius to an `R`-algebra endomorphism when it fixes the image of `R`.
 
 ## References
 
@@ -257,6 +259,29 @@ theorem intCast_pow_mul_eq_iterate_verschiebung (n : ℕ) (d : ℤ) :
   ring
 
 end
+
+section AlgHom
+
+/-- The Witt-vector Frobenius `WittVector p K →+* WittVector p K` promoted to an `R`-algebra
+endomorphism when it fixes the image of `R`. -/
+noncomputable def frobeniusAlgHom {p : ℕ} [Fact p.Prime] {R K : Type*} [CommRing R] [CommRing K]
+    [Algebra R (_root_.WittVector p K)]
+    (hφ : ∀ r : R, frobenius (algebraMap R (_root_.WittVector p K) r) =
+      algebraMap R (_root_.WittVector p K) r) :
+    _root_.WittVector p K →ₐ[R] _root_.WittVector p K where
+  toRingHom := frobenius
+  commutes' := hφ
+
+/-- Applying `frobeniusAlgHom` agrees with Witt-vector Frobenius. -/
+@[simp]
+theorem frobeniusAlgHom_apply {p : ℕ} [Fact p.Prime] {R K : Type*} [CommRing R] [CommRing K]
+    [Algebra R (_root_.WittVector p K)]
+    (hφ : ∀ r : R, frobenius (algebraMap R (_root_.WittVector p K) r) =
+      algebraMap R (_root_.WittVector p K) r) (x : _root_.WittVector p K) :
+    frobeniusAlgHom hφ x = frobenius x := by
+  rfl
+
+end AlgHom
 
 variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
   [TopologicalSpace (WittVector p R)] {ϖ : R}

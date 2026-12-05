@@ -74,7 +74,7 @@ theorem mem_tensorIdealModPow {m : ℕ} {y : 𝕎 K ⊗[R] (R ⧸ Ideal.span {(p
     y ∈ tensorIdealModPow p R 𝔪 m ↔
       ∃ w ∈ ideal p 𝔪,
         _root_.WittVector.map O.subtype w ⊗ₜ[R] (1 : R ⧸ Ideal.span {(p : R) ^ m}) = y := by
-  rfl
+  simp [tensorIdealModPow, AddSubgroup.mem_map]
 
 /-- `x ⊗ 1 ∈ W(𝔪) · (1 ⊗ 1)` in `W(K) ⊗[R] (R ⧸ p^m R)` iff `x ∈ W(𝔪) + p^m W(K)`. -/
 @[simp]
