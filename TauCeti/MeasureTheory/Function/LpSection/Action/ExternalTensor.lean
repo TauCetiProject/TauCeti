@@ -77,16 +77,17 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   {M N : Type*} [MeasurableSpace M] [MeasurableSpace N] {μ : Measure M} {ν : Measure N}
-  [SigmaFinite μ] [SigmaFinite ν] {G H : Type*} [Group G] [Group H] [MulAction G M] [MulAction H N]
+  [SigmaFinite μ] [SigmaFinite ν]
 
 /-- **The product action preserves the product measure.** If `G` preserves `μ` and `H` preserves
 `ν`, the coordinatewise action of `G × H` on `M × N` preserves `μ ⊗ ν`. -/
-theorem IndependentProd.measurePreserving_smul (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
-    (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν) (g : G × H) :
-    MeasurePreserving (g • ·) (μ.prod ν) (μ.prod ν) :=
+theorem IndependentProd.measurePreserving_smul {G H : Type*} [SMul G M] [SMul H N]
+    (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν)
+    (g : G × H) : MeasurePreserving (g • ·) (μ.prod ν) (μ.prod ν) :=
   (hμ g.1).prod (hν g.2)
 
-variable [TopologicalSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M]
+variable {G H : Type*} [Group G] [Group H] [MulAction G M] [MulAction H N]
+  [TopologicalSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M]
   [TopologicalSpace N] [OpensMeasurableSpace N] [SecondCountableTopology N]
   (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν)
 
@@ -286,10 +287,9 @@ theorem isFredholm_lpSectionExternalProductBlock
     {B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2}
     (hA : A.toContinuousLinearMap.IsFredholm) (hB : B.toContinuousLinearMap.IsFredholm) :
     (A.lpSectionExternalProductBlock hμ hν B).toContinuousLinearMap.IsFredholm :=
-  (((A.toContinuousLinearMap_externalProductBlockCompletion B
-      (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
-      (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν)) ▸
-    hA.externalProductBlockCompletion hB).comp_equiv
+  ((isFredholm_externalProductBlockCompletion hA hB (Φ₀.isUnitary_lpSectionRepresentation hμ)
+      (Φ₁.isUnitary_lpSectionRepresentation hμ) (Ψ₀.isUnitary_lpSectionRepresentation hν)
+      (Ψ₁.isUnitary_lpSectionRepresentation hν)).comp_equiv
       ((lpSectionExternalTensorEquiv hμ hν Φ₀ Ψ₀).withLpProd 2
         (lpSectionExternalTensorEquiv hμ hν Φ₁ Ψ₁)).symm.toContinuousLinearEquiv).equiv_comp
     ((lpSectionExternalTensorEquiv hμ hν Φ₁ Ψ₀).withLpProd 2
@@ -327,8 +327,7 @@ theorem equivariantIndex_lpSectionExternalProductBlock [TopologicalSpace G] [Top
   have hu₁ := Φ₁.isUnitary_lpSectionRepresentation hμ
   have hu₀' := Ψ₀.isUnitary_lpSectionRepresentation hν
   have hu₁' := Ψ₁.isUnitary_lpSectionRepresentation hν
-  have hD := (A.toContinuousLinearMap_externalProductBlockCompletion B hu₀ hu₁ hu₀' hu₁') ▸
-    hA.externalProductBlockCompletion hB
+  have hD := isFredholm_externalProductBlockCompletion hA hB hu₀ hu₁ hu₀' hu₁'
   have hc₀ := continuous_withLpProd_apply (p := 2)
     (continuous_externalTensorCompletion_apply hΦ₀ hΨ₀ hu₀.exists_norm_le hu₀'.exists_norm_le)
     (continuous_externalTensorCompletion_apply hΦ₁ hΨ₁ hu₁.exists_norm_le hu₁'.exists_norm_le)
