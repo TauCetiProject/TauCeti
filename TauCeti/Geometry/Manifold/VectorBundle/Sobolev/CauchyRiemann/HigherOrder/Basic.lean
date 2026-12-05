@@ -30,7 +30,7 @@ zeroth-order term of `D` in chart `i`, as at order one. The components of the we
 `uᵢ` are Sobolev functions of order `k` (`TauCeti.SectionChartData.chartDerivDataL`), and `∂bar`
 acts on them by a constant matrix. The zeroth-order term is smooth on a neighbourhood of the
 compact closure of the chart image, so multiplication by it is bounded on order-`k` Sobolev
-functions (`TauCeti.IsRealCauchyRiemannOperator.zeroOrderL`, shared with the order-one
+functions (`TauCeti.FiniteBundleAtlas.zeroOrderL`, shared with the order-one
 realization). The chart data obtained in this way are, almost
 everywhere, those of the order-one realization of the same section, so they are the chart data of
 a `(0,1)`-form.
@@ -104,7 +104,8 @@ private def chartSuccL (i : Fin A.n) (c : Fin (finrank ℝ (ℂ →L[ℝ] F))) :
   (ContinuousLinearMap.proj c).comp
     ((SectionChartData.fiberMap μ p k complexAntilinearPartL le_rfl).comp
       (A.sectionChartData.chartDerivDataL μ p k i)) +
-    (ContinuousLinearMap.proj c).comp (zeroOrderL A hD hDs μ p k i)
+    (ContinuousLinearMap.proj c).comp
+      (A.zeroOrderL μ p k (A.contDiffOn_chartZeroOrder_of_univ hD hDs i))
 
 /-- The `c`th component in chart `i` of the realization is that of `∂bar uᵢ` plus that of the
 zeroth-order term. -/
@@ -112,7 +113,8 @@ private theorem chartSuccL_apply (i : Fin A.n) (c : Fin (finrank ℝ (ℂ →L[�
     (w : A.sectionChartData.SobolevData μ p (k + 1)) :
     chartSuccL A hD hDs μ p k i c w =
       SectionChartData.fiberMap μ p k complexAntilinearPartL le_rfl
-        (A.sectionChartData.chartDerivDataL μ p k i w) c + zeroOrderL A hD hDs μ p k i w c :=
+        (A.sectionChartData.chartDerivDataL μ p k i w) c +
+        A.zeroOrderL μ p k (A.contDiffOn_chartZeroOrder_of_univ hD hDs i) w c :=
   rfl
 
 include hD hDs in
@@ -155,11 +157,12 @@ private theorem chartValueL_dataSuccL_ae (w : A.sectionChartData.SobolevData μ 
   have hadd (c : Fin (finrank ℝ (ℂ →L[ℝ] F))) := Wkp.value_add_ae k
     (SectionChartData.fiberMap μ p k complexAntilinearPartL le_rfl
       (A.sectionChartData.chartDerivDataL μ p k i w) c)
-    (zeroOrderL A hD hDs μ p k i w c)
+    (A.zeroOrderL μ p k (A.contDiffOn_chartZeroOrder_of_univ hD hDs i) w c)
   filter_upwards [h₀, hres, ae_all_iff.2 hadd,
     SectionChartData.value_fiberMap_ae μ p k complexAntilinearPartL le_rfl
       (A.sectionChartData.chartDerivDataL μ p k i w),
-    zeroOrderL_apply_ae A hD hDs μ p k i w] with y h₁ h₂ h₃ h₄ h₅
+    A.zeroOrderL_apply_ae μ p k (A.contDiffOn_chartZeroOrder_of_univ hD hDs i) w]
+    with y h₁ h₂ h₃ h₄ h₅
   rw [h₁]
   have hc (c : Fin (finrank ℝ (ℂ →L[ℝ] F))) :
       Wkp.value k ((dataSuccL A hD hDs μ p k w) i c) y =
