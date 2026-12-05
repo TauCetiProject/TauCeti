@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.Doubling
-import TauCeti.LinearAlgebra.Prod.Det
+import Mathlib.Topology.Algebra.Valued.NormedValued
+import TauCeti.LinearAlgebra.Alternating.TopDegree
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.RingTheory.Valuation.Integers
-import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # Non-archimedean good reduction of the quartic doubling forms
@@ -118,14 +119,21 @@ theorem valuation_det_eq_one_of_iterate_orderTwoFormDoubling {c : K} (hc : v c �
   have hd : (d : K) = w.1 * w'.2 - w.2 * w'.1 := rfl
   rw [← hd]
   refine le_antisymm d.property (not_lt.mp fun hlt ↦ ?_)
-  obtain ⟨a, ha⟩ : ∃ a : ResidueField v.integer, red u = a • red u' := by
-    refine (Prod.exists_eq_smul_iff_det_eq_zero
-      ((Valuation.integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero v).mp hw')).mpr ?_
-    simpa [red, d] using (Valuation.integer.residue_eq_zero_iff_valuation_lt_one v).mpr hlt
+  obtain ⟨a, ha⟩ : ∃ a : ResidueField v.integer, a • red u' = red u := by
+    refine (AlternatingMap.map_eq_zero_iff_exists_smul_eq (by simp [Module.finrank_prod])
+      (Module.Basis.finTwoProd (ResidueField v.integer)).det_ne_zero
+      ((Valuation.integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero v).mp hw') _).mp ?_
+    rw [Module.Basis.det_finTwoProd_apply]
+    have hd0 : residue v.integer d = 0 :=
+      (Valuation.integer.residue_eq_zero_iff_valuation_lt_one v).mpr hlt
+    have hneg : (red u').1 * (red u).2 - (red u').2 * (red u).1 = -(residue v.integer d) := by
+      simp only [red, d, Prod.map_fst, Prod.map_snd, map_sub, map_mul]
+      ring
+    rw [hneg, hd0, neg_zero]
   have hiter : red ((orderTwoFormDoubling c)^[j] u) =
       a ^ (4 ^ j) • red ((orderTwoFormDoubling c)^[j] u') := by
     simp only [red, map_iterate_orderTwoFormDoubling] at ha ⊢
-    rw [ha, iterate_orderTwoFormDoubling_smul]
+    rw [← ha, iterate_orderTwoFormDoubling_smul]
   have hzero : red ((orderTwoFormDoubling c)^[j] u) = 0 := by
     simp only [Prod.map_fst, Prod.map_snd, Subring.subtype_apply, ZeroMemClass.coe_eq_zero]
       at hfst hsnd
@@ -146,9 +154,10 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 theorem norm_orderTwoFormDoubling {c : K} (hdisc : ‖c ^ 4 - 64‖ = 1) (w : K × K) :
     ‖orderTwoFormDoubling c w‖ = ‖w‖ ^ 4 := by
   have h := max_valuation_orderTwoFormDoubling (NormedField.valuation (K := K))
-    (by rwa [NormedField.valuation_apply, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one]) w
-  rw [NormedField.max_valuation_eq_nnNorm, NormedField.max_valuation_eq_nnNorm] at h
-  simpa only [← coe_nnNorm, ← NNReal.coe_pow] using congrArg NNReal.toReal h
+    (NNReal.coe_inj.mp (by simpa only [NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one]
+      using hdisc)) w
+  simpa only [NormedField.valuation_apply, ← Prod.nnNorm_def, NNReal.coe_pow, coe_nnNorm]
+    using congrArg NNReal.toReal h
 
 /-- Over an ultrametric normed field, if `c` is integral (`‖c‖ ≤ 1`), `w` and `w'` are integral
 pairs with `‖w'‖ = 1`, and `j` iterates of `orderTwoFormDoubling c` send `w` to a pair `(0, *)` of
@@ -158,11 +167,14 @@ theorem norm_det_eq_one_of_iterate_orderTwoFormDoubling {c : K} (hc : ‖c‖ �
     (hfst : ((orderTwoFormDoubling c)^[j] w).1 = 0)
     (hsnd : ((orderTwoFormDoubling c)^[j] w').2 = 0) :
     ‖w.1 * w'.2 - w.2 * w'.1‖ = 1 := by
+  have hmax (x : K × K) :
+      max (NormedField.valuation x.1) (NormedField.valuation x.2) = ‖x‖₊ := by
+    simp only [NormedField.valuation_apply, Prod.nnNorm_def]
   have h := valuation_det_eq_one_of_iterate_orderTwoFormDoubling (NormedField.valuation (K := K))
     (by rwa [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
-    (by rwa [NormedField.max_valuation_eq_nnNorm, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
-    (by rwa [NormedField.max_valuation_eq_nnNorm, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
-    (by rwa [NormedField.max_valuation_eq_nnNorm, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
+    (by rwa [hmax, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
+    (by rwa [hmax, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
+    (by rwa [hmax, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
     hfst hsnd
   simpa only [NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one] using
     congrArg NNReal.toReal h
