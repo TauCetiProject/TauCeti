@@ -448,6 +448,27 @@ variable [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
   [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
     (representedQuotientProjection H J eJ)]
 
+variable (H) in
+/-- The coset `gQ` is fixed by the closed subgroup scheme `P` cut out by `I` exactly when
+`g⁻¹Pg ⊆ Q`. Fixedness is equality of the orbit map and the constant map `P ⟶ Y`;
+the subgroup inclusion is opposite to the inclusion of defining Hopf ideals. -/
+theorem smul_comp_representedQuotientProjection_eq_iff_conjugate_le :
+    Spec.mapMulEquiv (S := H) (WithConv.toConv (mkQuotient H I).hom.toAlgHom) •
+        (Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
+          representedQuotientProjection H J eJ) =
+      Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
+        representedQuotientProjection H J eJ ↔ J.conjugate g ≤ I := by
+  have hker : RingHom.ker (mkQuotient H I).hom.toAlgHom.toRingHom = I.toIdeal :=
+    mkQuotient_ker H I
+  rw [mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eJ
+      (A := CommAlgCat.of R (quotient H I)) (WithConv.toConv (mkQuotient H I).hom.toAlgHom)
+      (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g), eq_comm,
+    mapMulEquiv_comp_representedQuotientProjection_eq_iff H J eJ
+      (A := CommAlgCat.of R (quotient H I)), ← mul_assoc,
+    extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
+    mem_quotientPointsSubgroup_iff_toIdeal_le_ker]
+  rw [hker, HopfIdeal.toIdeal_le_toIdeal]
+
 /-- For an equivariant morphism `f`, the value of `f` at the image of `x ∈ G(A)` is `x` acting on
 the value of `f` at the base point `eP`, restricted to `Spec A`. -/
 private theorem mapMulEquiv_comp_representedQuotientProjection_comp_eq_smul (f : X ⟶ Y)
