@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
 # Comparisons between cohomology theories of functors
@@ -276,10 +277,12 @@ is a bijective comparison along `α`. -/
 lemma isExtComparisonBijective_of_leftAdjoint_iso
     (φ : C' ⥤ C) {L : (C' ⥤ AddCommGrpCat.{w}) ⥤ (C ⥤ AddCommGrpCat.{w})}
     (adj : L ⊣ (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
-    [L.Additive] [Limits.PreservesFiniteLimits L] [Limits.PreservesFiniteColimits L]
+    [Limits.PreservesFiniteLimits L]
     (e : L.obj M' ≅ N) {α : M' ⟶ φ ⋙ N}
     (hα : adj.unit.app M' ≫ φ.whiskerLeft e.hom = α) :
     IsExtComparisonBijective.{t, t'} φ (𝟙 (φ ⋙ F)) α := fun n ↦ by
+  have : L.IsLeftAdjoint := adj.isLeftAdjoint
+  have : L.Additive := Functor.additive_of_preserves_binary_products L
   have hcomp : ⇑(extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n) =
       ⇑(adj.extEquiv (X := M') (Y := F) (n := n)) ∘
         ⇑(extComparison.{t, t} (𝟭 C) (𝟙 F) e.hom n) := by
