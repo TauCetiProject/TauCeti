@@ -167,19 +167,20 @@ end Defs
 
 section Nhds
 
-variable {𝕜 E M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [TopologicalSpace M] [ChartedSpace E M] {s : Set M} {y : M}
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
+  [I.Boundaryless] {s : Set M} {y : M}
 
-/-- **The tangent cone of a neighbourhood is everything.** On a manifold modelled on `E` without
-boundary, the tangent cone of a neighbourhood of `y` at `y` is the whole model space. -/
+/-- **The tangent cone of a neighbourhood is everything.** On a manifold without boundary, the
+tangent cone of a neighbourhood of `y` at `y` is the whole model space. -/
 theorem mtangentConeAt_eq_univ_of_mem_nhds (hs : s ∈ 𝓝 y) :
-    mtangentConeAt 𝓘(𝕜, E) s y = univ := by
-  rw [mtangentConeAt_def, modelWithCornersSelf_coe, range_id, inter_univ]
+    mtangentConeAt I s y = univ := by
+  rw [mtangentConeAt_def, I.range_eq_univ, inter_univ]
   exact tangentConeAt_of_mem_nhds (extChartAt_preimage_mem_nhds hs)
 
 /-- The tangent cone of a neighbourhood of `y` spans the whole tangent space at `y`. -/
 theorem span_mtangentConeAt_eq_top_of_mem_nhds (hs : s ∈ 𝓝 y) :
-    Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) = ⊤ := by
+    Submodule.span 𝕜 (mtangentConeAt I s y) = ⊤ := by
   rw [mtangentConeAt_eq_univ_of_mem_nhds hs, Submodule.span_univ]
 
 end Nhds

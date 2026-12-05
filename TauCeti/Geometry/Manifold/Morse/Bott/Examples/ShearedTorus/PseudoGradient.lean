@@ -347,6 +347,11 @@ private theorem sum_mul_coordEquiv_sq (w : ℝ) (v : ℝ × ℝ) :
     fun i ↦ by rw [coordEquiv_apply]]
   simp [Fin.sum_univ_two]
 
+/-- At a lift `θ₁` of a critical circle, where `sin θ₁ = 0`, `cos (θ - θ₁) = cos θ cos θ₁`. -/
+private theorem cos_sub_of_sin_eq_zero {θ₁ : ℝ} (hsin : sin θ₁ = 0) (θ : ℝ) :
+    cos (θ - θ₁) = cos θ * cos θ₁ := by
+  rw [cos_sub, hsin, mul_zero, add_zero]
+
 /-- On the patch of the signed coordinates centred at `x₁`, `cos (θ - θ₁) ≥ 9/10`. -/
 private theorem le_cos_sub_of_mem_source {x₁ x : ℝ × ℝ} (hx : x ∈ (signedCoordChange x₁).source) :
     9 / 10 ≤ cos (x.1 - x₁.1) := by
@@ -362,7 +367,7 @@ satisfies `|cos θ| ≥ 9/10`, so a shear vanishing there vanishes on the whole 
 private theorem le_abs_cos_of_mem_source {x₁ x : ℝ × ℝ} (hsin : sin x₁.1 = 0)
     (hx : x ∈ (signedCoordChange x₁).source) : 9 / 10 ≤ |cos x.1| := by
   have h := le_cos_sub_of_mem_source hx
-  rw [cos_sub, hsin, mul_zero, add_zero] at h
+  rw [cos_sub_of_sin_eq_zero hsin] at h
   rcases sin_eq_zero_iff_cos_eq.1 hsin with h' | h' <;> rw [h'] at h
   · exact (h.trans_eq (mul_one _)).trans (le_abs_self _)
   · exact (h.trans_eq (mul_neg_one _)).trans (neg_le_abs _)
@@ -374,8 +379,8 @@ private theorem shearedTorusCoeff_of_mem_source {x₁ x : ℝ × ℝ} (hsin : si
     (hx : x ∈ (signedCoordChange x₁).source) :
     shearedTorusCoeff x.1 = cos ((x.1 - x₁.1) / 2) ^ 2 / 2 := by
   have h := le_cos_sub_of_mem_source hx
-  rw [cos_sub, hsin, mul_zero, add_zero] at h
-  rw [cos_half_sq, cos_sub, hsin, mul_zero, add_zero]
+  rw [cos_sub_of_sin_eq_zero hsin] at h
+  rw [cos_half_sq, cos_sub_of_sin_eq_zero hsin]
   rcases sin_eq_zero_iff_cos_eq.1 hsin with h' | h' <;> rw [h'] at h ⊢
   · rw [shearedTorusCoeff_of_le_cos (by linarith), cos_half_sq]
     ring
@@ -405,7 +410,7 @@ private def criticalMorseBottChart {y₀ : 𝕋}
     set θ := (chartAt (ℝ × ℝ) y₀ y).1
     -- `cos θ = cos θ₁ cos (θ - θ₁)` with `cos (θ - θ₁) = 1 - x²` and `cos² θ₁ = 1`.
     have hc := cos_eq_one_sub_shearedTorusMaxCoord_sq (θ - θ₁)
-    rw [cos_sub, hsin, mul_zero, add_zero] at hc
+    rw [cos_sub_of_sin_eq_zero hsin] at hc
     have h1 : cos θ₁ ^ 2 = 1 := by simpa [hsin] using sin_sq_add_cos_sq θ₁
     dsimp only
     linear_combination (-cos θ) * h1 + cos θ₁ * hc +
