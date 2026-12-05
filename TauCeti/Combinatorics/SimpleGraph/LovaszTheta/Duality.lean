@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Topology.Instances.Matrix.LocallyConvex
 
@@ -298,10 +299,8 @@ private theorem exists_sum_sum_mul_neg_of_notMem_psdAddEdge {G : SimpleGraph V}
   obtain ⟨f, hfK, hfu⟩ := (psdAddEdgeCone G).hyperplane_separation_point hM₀
   -- `f` is the entrywise pairing with the matrix `B i j = f (single i j 1)`.
   have hf : ∀ M : Matrix V V ℝ, f M = ∑ i, ∑ j, M i j * f (single i j 1) := fun M => by
-    conv_lhs => rw [matrix_eq_sum_single M]
-    simp only [map_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    rw [← smul_eq_mul, ← map_smul, smul_single, smul_eq_mul, mul_one]
+    simpa only [smul_eq_mul, ContinuousLinearMap.coe_coe] using
+      f.toLinearMap.apply_eq_sum_sum_smul_single M
   refine ⟨of fun i j => f (single i j 1), fun M hM => ?_, ?_⟩
   · simpa only [of_apply, ← hf] using hfK M hM
   · simpa only [of_apply, ← hf] using hfu
