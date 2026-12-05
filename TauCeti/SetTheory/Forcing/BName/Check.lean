@@ -15,10 +15,11 @@ The canonical name `x.toBName` of a pre-set `x` (the check name of the literatur
 Boolean-weighted name with the canonical names of the members of `x` as children, each with
 weight `⊤`. Canonical names are how the ground sets enter the Boolean-valued universe of set
 theory: Boolean equality and membership between canonical names take only the values `⊥` and
-`⊤`, and they take the value `⊤` exactly when extensional equivalence, respectively membership,
-holds between the pre-sets. Over any frame `B` this is the equation
-`eqVal x.toBName y.toBName = if x.Equiv y then ⊤ else ⊥`, and similarly for membership; for a
-nontrivial `B` it says that the canonical names reflect equivalence and membership.
+`⊤`. Over any frame `B` they take the value `⊤` when extensional equivalence, respectively
+membership, holds between the pre-sets, and `⊥` otherwise: this is the equation
+`eqVal x.toBName y.toBName = if x.Equiv y then ⊤ else ⊥`, and similarly for membership. For a
+nontrivial `B`, where `⊥ ≠ ⊤`, the value is therefore `⊤` exactly when equivalence, respectively
+membership, holds, so the canonical names reflect equivalence and membership.
 
 The valuation `x.val U` of a name `x` at a set `U` of truth values is the pre-set of the
 valuations of the children whose weight lies in `U`. For `U` containing `⊤` the valuation of a
@@ -144,6 +145,7 @@ theorem eqVal_toBName [Decidable (x.Equiv y)] :
   exacts [eqVal_toBName_of_equiv h, eqVal_toBName_of_not_equiv h]
 
 /-- Over a nontrivial frame, canonical names reflect equivalence. -/
+@[simp]
 theorem eqVal_toBName_eq_top_iff [Nontrivial B] :
     eqVal (x.toBName : BName.{v, w} B) y.toBName = ⊤ ↔ x.Equiv y := by
   refine ⟨fun h ↦ by_contra fun hxy ↦ bot_ne_top ((eqVal_toBName_of_not_equiv hxy).symm.trans h),
@@ -151,6 +153,7 @@ theorem eqVal_toBName_eq_top_iff [Nontrivial B] :
 
 /-- Over a nontrivial frame, canonical names have Boolean equality `⊥` exactly when the pre-sets
 are inequivalent. -/
+@[simp]
 theorem eqVal_toBName_eq_bot_iff [Nontrivial B] :
     eqVal (x.toBName : BName.{v, w} B) y.toBName = ⊥ ↔ ¬x.Equiv y := by
   refine ⟨fun h hxy ↦ top_ne_bot ((eqVal_toBName_of_equiv hxy).symm.trans h),
@@ -179,6 +182,7 @@ theorem memVal_toBName [Decidable (x ∈ y)] :
   exacts [memVal_toBName_of_mem h, memVal_toBName_of_notMem h]
 
 /-- Over a nontrivial frame, canonical names reflect membership. -/
+@[simp]
 theorem memVal_toBName_eq_top_iff [Nontrivial B] :
     memVal (x.toBName : BName.{v, w} B) y.toBName = ⊤ ↔ x ∈ y := by
   refine ⟨fun h ↦ by_contra fun hxy ↦ bot_ne_top ((memVal_toBName_of_notMem hxy).symm.trans h),
@@ -186,6 +190,7 @@ theorem memVal_toBName_eq_top_iff [Nontrivial B] :
 
 /-- Over a nontrivial frame, the canonical name of `x` lies in `y.toBName` with value `⊥` exactly
 when `x` is not a member of `y`. -/
+@[simp]
 theorem memVal_toBName_eq_bot_iff [Nontrivial B] :
     memVal (x.toBName : BName.{v, w} B) y.toBName = ⊥ ↔ x ∉ y := by
   refine ⟨fun h hxy ↦ top_ne_bot ((memVal_toBName_of_mem hxy).symm.trans h),
@@ -205,6 +210,13 @@ theorem val_mk (ι : Type w) (c : ι → BName.{v, w} B) (wt : ι → B) (U : Se
     (mk ι c wt).val U = ⟨{i // wt i ∈ U}, fun i ↦ (c i.val).val U⟩ := by
   rw [val]
 
+/-- The valuation of `x` at `U` is the pre-set of the valuations of the children of `x` whose
+weight lies in `U`. -/
+theorem val_def (x : BName.{v, w} B) (U : Set B) :
+    x.val U = ⟨{i : x.Index // x.weight i ∈ U}, fun i ↦ (x.child i.val).val U⟩ := by
+  cases x
+  exact val_mk _ _ _ _
+
 /-- A pre-set belongs to the valuation of `x` exactly when it is equivalent to the valuation of
 a child of `x` whose weight lies in `U`. -/
 theorem mem_val_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
@@ -223,6 +235,7 @@ variable {B : Type v}
 
 /-- The valuation of the canonical name `x.toBName` at a set of truth values containing `⊤` is
 equivalent to `x`. -/
+@[simp]
 theorem toBName_val_equiv [Top B] (x : PSet.{w}) {U : Set B} (hU : ⊤ ∈ U) :
     ((x.toBName : BName.{v, w} B).val U).Equiv x := by
   induction x with
