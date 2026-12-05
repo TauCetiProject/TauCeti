@@ -156,22 +156,17 @@ theorem exists_subset_image_fixedPoints_mem_convexHull_affineSpan_lt
   -- `x` is fixed by the closure `T_β` of the one-parameter subgroup of `β`.
   have hxβ : x ∈ MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M := fun g ↦
     Lie.mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le.1 hβx g.property
-  set Z := connectedComponentIn (MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M) x
-  refine ⟨μ '' (Z ∩ MulAction.fixedPoints G M), image_mono inter_subset_right,
-    h.mem_convexHull_image_connectedComponentIn_inter_fixedPoints hσ _ (fun g _ ↦ hσG g) hxβ,
-    lt_of_le_of_ne (affineSpan_mono ℝ (image_subset_range _ _)) fun heq ↦ hβ ?_⟩
-  -- The component `μ^β` is constant on `Z`, so the values `μ(Z ∩ M^G)` lie in the affine
-  -- hyperplane `⟨ν, β⟩ = ⟨μ x, β⟩`.
+  -- Atiyah's argument gives fixed-point values `s` in the hyperplane `⟨ν, β⟩ = ⟨μ x, β⟩` whose
+  -- convex hull contains `μ x`.
+  obtain ⟨s, hs, hxs, hsβ⟩ := h.exists_subset_image_fixedPoints_mem_convexHull_apply_eq hσ hσG hxβ
+  refine ⟨s, hs, hxs, lt_of_le_of_ne (affineSpan_mono ℝ (hs.trans (image_subset_range _ _)))
+    fun heq ↦ hβ ?_⟩
   set P : AffineSubspace ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) :=
     AffineSubspace.mk' (μ x) (LinearMap.ker (Module.Dual.eval ℝ _ β))
   have hmemP {ν : Module.Dual ℝ (GroupLieAlgebra I G)} : ν ∈ P ↔ ν β = μ x β := by
     rw [AffineSubspace.mem_mk', LinearMap.mem_ker, Module.Dual.eval_apply, vsub_eq_sub,
       LinearMap.sub_apply, sub_eq_zero]
-  have hP : affineSpan ℝ (μ '' (Z ∩ MulAction.fixedPoints G M)) ≤ P := by
-    refine affineSpan_le.2 ?_
-    rintro _ ⟨z, ⟨hzZ, -⟩, rfl⟩
-    exact hmemP.2 (h.apply_apply_eq_of_isPreconnected β isPreconnected_connectedComponentIn
-      (connectedComponentIn_subset _ _) hzZ (mem_connectedComponentIn hxβ))
+  have hP : affineSpan ℝ s ≤ P := affineSpan_le.2 fun ν hν ↦ hmemP.2 (hsβ ν hν)
   -- If the hyperplane contained `μ(M)`, `μ^β` would be constant, so `β_M = 0`.
   have hconst (y : M) : μ y β = μ x β :=
     hmemP.1 (hP (heq ▸ mem_affineSpan ℝ (mem_range_self y)))
@@ -203,24 +198,23 @@ section Effective
 variable [PreconnectedSpace M] [FaithfulSMul G M]
 
 omit [IsMulCommutative G] [CompactSpace G] [CompactSpace M] [PreconnectedSpace G] in
-/-- For an effective action on a connected manifold, a wall read in the continuous dual `𝔤*` lies
-in a proper affine subspace: its preimage spans an affine subspace strictly smaller than the
-affine span `𝔤*` of `μ(M)`. -/
-private theorem affineSpan_image_toContinuousLinearMap_ne_top
+/-- For an effective action on a connected manifold, a wall carried by a linear equivalence
+`e : 𝔤* ≃ V`, such as the identification of `𝔤*` with the continuous dual, lies in a proper affine
+subspace: its preimage spans an affine subspace strictly smaller than the affine span `𝔤*` of
+`μ(M)`. -/
+private theorem affineSpan_image_linearEquiv_ne_top
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
+    {V : Type*} [AddCommGroup V] [Module ℝ V] (e : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] V)
     {s : Set (Module.Dual ℝ (GroupLieAlgebra I G))} (hs : affineSpan ℝ s < affineSpan ℝ (range μ)) :
-    affineSpan ℝ ((fun ν : Module.Dual ℝ (GroupLieAlgebra I G) ↦
-      (LinearMap.toContinuousLinearMap ν : StrongDual ℝ E)) '' s) ≠ ⊤ := by
+    affineSpan ℝ (e '' s) ≠ ⊤ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   intro htop
   rcases isEmpty_or_nonempty M with hM | hM
   · rw [range_eq_empty, AffineSubspace.span_empty] at hs
     exact not_lt_bot hs
-  -- `LinearMap.toContinuousLinearMap` is a linear equivalence, so `s` would span all of `𝔤^*`,
-  -- which is the span of `μ(M)`.
-  have hspan := (AffineEquiv.span_eq_top_iff
-    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toAffineEquiv).2 htop
-  exact hs.ne (hspan.trans (h.affineSpan_range_eq_top_of_faithfulSMul hσ).symm)
+  -- `e` is a linear equivalence, so `s` would span all of `𝔤^*`, which is the span of `μ(M)`.
+  rw [← LinearEquiv.coe_toAffineEquiv, ← AffineEquiv.span_eq_top_iff] at htop
+  exact hs.ne (htop.trans (h.affineSpan_range_eq_top_of_faithfulSMul hσ).symm)
 
 /-- **The critical values of an effective torus moment map are null.** Let a compact connected
 commutative Lie group `G` act smoothly and effectively on a compact connected boundaryless
@@ -236,15 +230,16 @@ theorem addHaar_image_setOf_isotropy_ne_bot [MeasurableSpace (StrongDual ℝ E)]
     ν ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ''
       {x | (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥}) = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  let T : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
-    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toLinearMap
-  -- Each wall `conv s` is carried into the proper affine subspace spanned by `T '' s`.
+  -- `LinearMap.toContinuousLinearMap`, as a linear equivalence out of `𝔤*`.
+  let e : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E)
+  -- Each wall `conv s` is carried into the proper affine subspace spanned by `e '' s`.
   set S := {s | s ⊆ μ '' MulAction.fixedPoints G M ∧ affineSpan ℝ s < affineSpan ℝ (range μ)}
   have hS : S.Countable :=
     (h.finite_image_fixedPoints.finite_subsets.subset fun (s : Set _) (hs : s ∈ S) ↦ hs.1).countable
-  refine measure_mono_null (t := ⋃ s ∈ S, (affineSpan ℝ (T '' s) : Set (StrongDual ℝ E))) ?_
+  refine measure_mono_null (t := ⋃ s ∈ S, (affineSpan ℝ (e '' s) : Set (StrongDual ℝ E))) ?_
     ((measure_biUnion_null_iff hS).2 fun s hs ↦ Measure.addHaar_affineSubspace ν _
-      (affineSpan_image_toContinuousLinearMap_ne_top h hσ hs.2))
+      (affineSpan_image_linearEquiv_ne_top h hσ e hs.2))
   rintro _ ⟨x, hx, rfl⟩
   -- For an effective action `𝔨 = 0`, so `x` is a critical point.
   have hx' : ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule ≠
@@ -254,8 +249,10 @@ theorem addHaar_image_setOf_isotropy_ne_bot [MeasurableSpace (StrongDual ℝ E)]
   obtain ⟨s, hs, hxs, hlt⟩ :=
     h.exists_subset_image_fixedPoints_mem_convexHull_affineSpan_lt hσ hσG hx'
   refine mem_biUnion (x := s) ⟨hs, hlt⟩ (convexHull_subset_affineSpan _ ?_)
-  rw [← LinearMap.image_convexHull]
-  exact mem_image_of_mem T hxs
+  -- The value of `μ` at `x`, read in `𝔤*`, is `e (μ x)` by definition of `e`.
+  change e (μ x) ∈ convexHull ℝ (e '' s)
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.image_convexHull]
+  exact mem_image_of_mem _ hxs
 
 /-- **The regular values of an effective torus moment map are dense.** Let a compact connected
 commutative Lie group `G` act smoothly and effectively on a compact connected boundaryless

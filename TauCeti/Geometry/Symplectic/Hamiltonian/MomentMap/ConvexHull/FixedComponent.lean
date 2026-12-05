@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 import TauCeti.Geometry.Lie.FundamentalVectorField.FixedTangentSubspace
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Submanifold
@@ -57,6 +58,9 @@ description of the critical values of `‖μ‖²`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_convexHull_image_connectedComponentIn_inter_fixedPoints`:
   `μ(x) ∈ conv μ(Z ∩ M^G)` for the connected component `Z` of the fixed set of a subgroup through
   `x`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.exists_subset_image_fixedPoints_mem_convexHull_apply_eq`:
+  for `x` fixed by `T_β`, `μ(x)` lies in the convex hull of a set of values of `μ` on `M^G` lying
+  in the hyperplane `{ν | ν β = μ(x) β}`.
 
 ## References
 
@@ -148,5 +152,24 @@ theorem mem_convexHull_image_connectedComponentIn_inter_fixedPoints
     (SymplecticForm.mem_orthogonal_iff'.2 fun w hw ↦ ?_)
   rw [IsNondegenerate.symplecticFormAt_apply]
   exact hzero w hw
+
+/-- **Atiyah's fixed-component step.** Let a compact connected commutative Lie group `G` act
+smoothly on a compact boundaryless manifold, preserving a nondegenerate two-form `σ`, with moment
+map `μ`. If `x` is fixed by the closure `T_β` of the one-parameter subgroup of `β ∈ 𝔤`, then `μ(x)`
+lies in the convex hull of a set `s` of values of `μ` at fixed points of `G`, all lying in the
+affine hyperplane `{ν | ν β = μ(x) β}`. -/
+theorem exists_subset_image_fixedPoints_mem_convexHull_apply_eq
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
+    (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {β : GroupLieAlgebra I G} {x : M}
+    (hx : x ∈ MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M) :
+    ∃ s ⊆ μ '' MulAction.fixedPoints G M, μ x ∈ convexHull ℝ s ∧ ∀ ν ∈ s, ν β = μ x β := by
+  -- Take `s = μ(Z ∩ M^G)` for the component `Z` of `M^{T_β}` through `x`; `μ^β` is constant on `Z`.
+  refine ⟨_, image_mono inter_subset_right,
+    h.mem_convexHull_image_connectedComponentIn_inter_fixedPoints hσ _ (fun g _ ↦ hσG g) hx, ?_⟩
+  rintro _ ⟨z, ⟨hzZ, -⟩, rfl⟩
+  exact h.apply_apply_eq_of_isPreconnected β isPreconnected_connectedComponentIn
+    (connectedComponentIn_subset _ _) hzZ (mem_connectedComponentIn hx)
 
 end TauCeti.SmoothTwoForm.IsMomentMap
