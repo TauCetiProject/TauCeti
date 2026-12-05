@@ -49,6 +49,12 @@ orientations split in the same way.
   bijective, so are `B₊` and `B₋`, and the trivializations given by bijectivity multiply
   (`ContinuousLinearMap.detLineEquivOfBijective_detLineEigenspaceEquiv_symm_tmul`); if not, one of
   `B₊` and `B₋` is not bijective and both sides are `0`.
+* **Exchanging the eigenspaces.** Isomorphisms `g` and `g'` of the source and the target that
+  commute with the almost complex structures, anticommute with the involutions and conjugate `A'`
+  to `A` and `B'` to `B` map the `1`-eigenspaces onto the `-1`-eigenspaces
+  (`ContinuousLinearEquiv.restrictEigenspaceNeg`) and conjugate `A'₊` to `A₋` and `B'₊` to `B₋`. By
+  naturality of canonical orientations, the determinant sign of `B₋` is that of `B'₊`
+  (`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`).
 
 In Taubes's count of pseudoholomorphic curves a square-zero torus `C` is labelled by the
 determinant signs of its normal operator twisted by the sign characters of `C`, each sign being
@@ -56,8 +62,10 @@ that of the canonical orientation, built from the complex-linear part of the ope
 double cover of `C` cut out by a sign character, the deck transformation is an involution
 commuting with the normal operator of the cover and with multiplication by `i`, and its
 eigenspaces are the sections twisted by two sign characters of `C`. With the deck transformation
-as the involution, the last result is the algebraic input for comparing the determinant sign on
-the cover with the product of the two twisted determinant signs on `C`.
+as the involution, the product formula is the algebraic input for comparing the determinant sign
+on the cover with the product of the two twisted determinant signs on `C`, and multiplication by
+the phase frame of the covering sign character, which changes sign under the deck transformation,
+exchanges the two eigenspaces.
 
 ## Main results
 
@@ -67,6 +75,10 @@ the cover with the product of the two twisted determinant signs on `C`.
   canonical orientations split along the eigenspaces.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul`: the determinant
   sign of the canonical orientation is the product of those of the restrictions.
+* `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`:
+  isomorphisms commuting with the complex structures and anticommuting with the involutions
+  identify the sign on the `-1`-eigenspaces of one operator with the sign on the `1`-eigenspaces of
+  the conjugate operator.
 
 ## References
 
@@ -311,6 +323,52 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul
       (bijective_iff_bijective_restrictEigenspace_one_and_neg_one B hσE hσF hBσ).not.1 hb with h | h
     · rw [Module.Ray.detLineSign_of_not_bijective h, zero_mul]
     · rw [Module.Ray.detLineSign_of_not_bijective h, mul_zero]
+
+/-- **The sign on the `-1`-eigenspaces as a sign on the `1`-eigenspaces.** Let `A` and `A'` be
+Fredholm operators intertwining the almost complex structures `J` and `J'`, and `B`, `B'`
+operators with `B - A` and `B' - A'` compact, all four intertwining the involutions `σE` and `σF`,
+which commute with `J` and `J'`. Let `g` and `g'` be isomorphisms commuting with `J` and `J'` and
+anticommuting with the involutions, `σE ∘ g = -(g ∘ σE)` and `σF ∘ g' = -(g' ∘ σF)`, which conjugate
+`A'` to `A` and `B'` to `B`. Then the determinant sign of the canonical orientation of the
+restriction of `B` to the `-1`-eigenspaces equals that of the restriction of `B'` to the
+`1`-eigenspaces, both built from the restrictions of `A` and `A'`: `g` and `g'` map the
+`1`-eigenspaces onto the `-1`-eigenspaces (`ContinuousLinearEquiv.restrictEigenspaceNeg`) and
+conjugate the restrictions, and canonical orientations are natural
+(`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`).
+
+On the double cover of a torus, with the deck transformation as the involution and multiplication
+by the phase frame of the covering sign character as `g` and `g'`, this identifies the sign of the
+`-1`-eigenspace factor in
+`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul` with the sign of the
+`1`-eigenspace factor of the operator in that frame. -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq
+    {A B A' B' : E →L[ℝ] F} (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) (hA' : IsComplexLinearMap J J' (A' : E →ₗ[ℝ] F))
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A')) (hA'σ : A'.comp σE = σF.comp A')
+    (hB'σ : B'.comp σE = σF.comp B') {g : E ≃L[ℝ] E} {g' : F ≃L[ℝ] F}
+    (hg : σE.comp (g : E →L[ℝ] E) = -(g : E →L[ℝ] E).comp σE)
+    (hg' : σF.comp (g' : F →L[ℝ] F) = -(g' : F →L[ℝ] F).comp σF)
+    (hgJ : ∀ x, g (J x) = J (g x)) (hg'J : ∀ y, g' (J' y) = J' (g' y))
+    (hAg : A.comp (g : E →L[ℝ] E) = (g' : F →L[ℝ] F).comp A')
+    (hBg : B.comp (g : E →L[ℝ] E) = (g' : F →L[ℝ] F).comp B') :
+    ((hA.restrictEigenspace hJE hJF hAσ (-1)).canonicalDetLineOrientation
+        (hAF.restrictEigenspace_neg_one hσE hσF hAσ)
+        (hK.restrictEigenspace_sub hAσ hBσ (-1))).detLineSign =
+      ((hA'.restrictEigenspace hJE hJF hA'σ 1).canonicalDetLineOrientation
+        (hA'F.restrictEigenspace_one hσE hσF hA'σ)
+        (hK'.restrictEigenspace_sub hA'σ hB'σ 1)).detLineSign := by
+  -- `g` and `g'` restrict to isomorphisms from the `1`-eigenspaces onto the `-1`-eigenspaces,
+  -- which commute with the restrictions of `J` and `J'` and conjugate the restricted operators.
+  have key := IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
+    (hA'.restrictEigenspace hJE hJF hA'σ 1) (hA'F.restrictEigenspace_one hσE hσF hA'σ)
+    (hK'.restrictEigenspace_sub hA'σ hB'σ 1) (hA.restrictEigenspace hJE hJF hAσ (-1))
+    (hAF.restrictEigenspace_neg_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ (-1))
+    (g.restrictEigenspaceNeg hg 1) (g'.restrictEigenspaceNeg hg' 1)
+    (fun x ↦ Subtype.ext (by simpa using hgJ x)) (fun y ↦ Subtype.ext (by simpa using hg'J y))
+    (restrictEigenspace_comp_restrictEigenspaceNeg hA'σ hAσ hg hg' hAg 1)
+    (restrictEigenspace_comp_restrictEigenspaceNeg hB'σ hBσ hg hg' hBg 1)
+  rw [← key, Module.Ray.detLineSign_map_detLineCongr]
 
 end Complex
 
