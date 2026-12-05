@@ -38,7 +38,8 @@ gives, for `u, u' ∈ H¹(V)` and `v, v' ∈ H¹(W)` with values `[u]` in `L²`,
 
 * `[u ⊗ v](x, y) = [u](x) ⊗ [v](y)`, that is, `[u ⊗ v]` is the pointwise tensor
   `TauCeti.LpSection.prodTmul [u] [v]` of `L²` sections, transported along
-  `TauCeti.riemannianVolume_prod` (`CovariantDerivative.SobolevH1.toLp_externalTensor`);
+  `TauCeti.riemannianVolume_prod` (`CovariantDerivative.SobolevH1.toLp_externalTensor`,
+  `CovariantDerivative.SobolevH1.toLp_externalTensor_ae_eq`);
 * `⟪[u ⊗ v], [u' ⊗ v']⟫_{L²} = ⟪[u], [u']⟫_{L²} ⟪[v], [v']⟫_{L²}`
   (`CovariantDerivative.SobolevH1.inner_toLp_externalTensor`);
 * `Q(u ⊗ v, u' ⊗ v') = Q(u, u') ⟪[v], [v']⟫_{L²} + ⟪[u], [u']⟫_{L²} Q(v, v')` for the energy forms
@@ -131,6 +132,14 @@ private theorem integral_mul_prod (f : M → ℝ) (g : N → ℝ) :
     ∫ p, f p.1 * g p.2 ∂riemannianVolume (I.prod J) (M × N) =
       (∫ x, f x ∂riemannianVolume I M) * ∫ y, g y ∂riemannianVolume J N := by
   rw [riemannianVolume_prod, integral_prod_mul]
+
+omit [CompactSpace M] [T2Space M] [CompactSpace N] [T2Space N] in
+/-- Almost everywhere for the Riemannian volume of `M × N` is almost everywhere for the product of
+the volumes. Stated for the filters, so that it rewrites goals whose types mention the volume. -/
+private theorem ae_riemannianVolume_prod :
+    ae (riemannianVolume (I.prod J) (M × N)) =
+      ae ((riemannianVolume I M).prod (riemannianVolume J N)) := by
+  rw [riemannianVolume_prod]
 
 /-- The `L²` inner product of the values of two external tensor products of smooth sections is
 `⟪s, s'⟫_{L²} ⟪t, t'⟫_{L²}`. -/
@@ -294,36 +303,22 @@ theorem inner_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.Sobol
 /-- **The value in `L²` of an external tensor product of `H¹` sections** is the pointwise tensor
 `(x, y) ↦ [u] x ⊗ [v] y` of the values of the factors (`TauCeti.LpSection.prodTmul`), transported
 from the product of the Riemannian volumes to the Riemannian volume of `M × N` along
-`TauCeti.riemannianVolume_prod`. -/
+`TauCeti.riemannianVolume_prod` (`TauCeti.LpSection.castₗᵢ`). -/
 theorem toLp_externalTensor (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) :
     toLp _ (externalTensor cov₁ cov₂ u v) =
-      cast (congrArg (fun μ ↦ LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ)
-        (riemannianVolume_prod (I := I) (J := J)).symm)
+      LpSection.castₗᵢ riemannianVolume_prod.symm
         (LpSection.prodTmul (toLp cov₁ u) (toLp cov₂ v)) := by
-  -- The transport along an equality of measures is continuous and keeps representatives.
-  have hcont {μ₁ μ₂ : Measure (M × N)} (h : μ₁ = μ₂) :
-      Continuous (cast (congrArg
-        (fun μ ↦ LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ) h)) := by
-    subst h
-    exact continuous_id
-  have hext {μ₁ : Measure (M × N)} (h : μ₁ = riemannianVolume (I.prod J) (M × N))
-      (f : LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2
-        (riemannianVolume (I.prod J) (M × N)))
-      (g : LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ₁)
-      (hfg : ∀ᵐ p ∂μ₁, f p = g p) :
-      f = cast (congrArg
-        (fun μ ↦ LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ) h) g := by
-    subst h
-    exact LpSection.ext _ _ hfg
   simp only [← LpSection.prodTmulL_apply]
   induction u using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) ((hcont riemannianVolume_prod.symm).comp' (by fun_prop))
+  | hp => exact isClosed_eq (by fun_prop) (LinearIsometryEquiv.continuous _ |>.comp' (by fun_prop))
   | h s =>
   induction v using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) ((hcont riemannianVolume_prod.symm).comp' (by fun_prop))
+  | hp => exact isClosed_eq (by fun_prop) (LinearIsometryEquiv.continuous _ |>.comp' (by fun_prop))
   | h t =>
     rw [externalTensor_ofSmooth_ofSmooth, LpSection.prodTmulL_apply]
-    refine hext riemannianVolume_prod.symm _ _ ?_
+    refine LpSection.ext _ _ ?_
+    simp only [LpSection.coeFn_castₗᵢ]
+    rw [Filter.Eventually, ae_riemannianVolume_prod]
     have h₁ : ∀ᵐ p ∂(riemannianVolume I M).prod (riemannianVolume J N),
         toLp _ (ofSmooth (cov₁.externalTensor cov₂) (s.externalTensor t)) p =
           s.externalTensor t p := by
@@ -335,6 +330,17 @@ theorem toLp_externalTensor (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) :
       with p h₁ h₂ h₃ h₄
     rw [h₁, h₄, ContMDiffSection.externalTensor_apply]
     exact congrArg₂ (fun a b ↦ (a ⊗ₜ[ℝ] b : ExternalTensor ℝ V W p)) h₂.symm h₃.symm
+
+/-- **The representative in `L²` of an external tensor product of `H¹` sections** is, almost
+everywhere on `M × N`, the pointwise tensor `(x, y) ↦ [u] x ⊗ [v] y` of the representatives of the
+factors. -/
+theorem toLp_externalTensor_ae_eq (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) :
+    ∀ᵐ p ∂riemannianVolume (I.prod J) (M × N), toLp _ (externalTensor cov₁ cov₂ u v) p =
+      (toLp cov₁ u p.1 ⊗ₜ[ℝ] toLp cov₂ v p.2 : ExternalTensor ℝ V W p) := by
+  rw [toLp_externalTensor]
+  simp only [LpSection.coeFn_castₗᵢ]
+  rw [Filter.Eventually, ae_riemannianVolume_prod]
+  exact LpSection.coeFn_prodTmul _ _
 
 /-- `energyForm_externalTensor`, with the inner products written through `innerSL`. -/
 private theorem energyForm_externalTensor_innerSL (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
