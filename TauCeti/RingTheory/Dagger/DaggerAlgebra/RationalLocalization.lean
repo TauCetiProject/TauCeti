@@ -110,7 +110,6 @@ variable (K) in
 at `g, f₁, …, fₘ`, where `A⟨X₁, …, Xₘ⟩† = A ⊗†_K K⟨X₁, …, Xₘ⟩†`. When `g, f₁, …, fₘ` generate the
 unit ideal, it represents the rational domain `R(f/g)` among dagger algebras
 (`TauCeti.Dagger.RationalLocalization.existsUnique_algHom_iff_forall_pointNorm_le`). -/
-@[expose]
 def RationalLocalization (g : A) (f : Fin m → A) : Type _ :=
   P ⧸ RationalLocalization.relIdeal K g f
 
@@ -119,10 +118,10 @@ namespace RationalLocalization
 variable {g : A} {f : Fin m → A}
 
 noncomputable instance : CommRing (RationalLocalization K g f) :=
-  Ideal.Quotient.commRing _
+  inferInstanceAs (CommRing (P ⧸ relIdeal K g f))
 
 noncomputable instance : Algebra K (RationalLocalization K g f) :=
-  Ideal.Quotient.algebra K
+  inferInstanceAs (Algebra K (P ⧸ relIdeal K g f))
 
 /-- The rational localisation of a dagger algebra is a dagger algebra. -/
 instance : IsDaggerAlgebra K (RationalLocalization K g f) :=
@@ -149,6 +148,7 @@ theorem mkₐ_relation (i : Fin m) :
   Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨i, rfl⟩)
 
 /-- Homomorphisms out of `A⟨f/g⟩†` are determined by their composites with the quotient map. -/
+@[ext]
 theorem algHom_ext_mkₐ {C : Type*} [CommRing C] [Algebra K C]
     {ψ₁ ψ₂ : RationalLocalization K g f →ₐ[K] C}
     (h : ψ₁.comp (mkₐ K g f) = ψ₂.comp (mkₐ K g f)) : ψ₁ = ψ₂ :=
