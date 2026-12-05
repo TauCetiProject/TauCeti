@@ -23,7 +23,8 @@ identity of `Hⁿ(G, X)` in every degree. By additivity of coefficient maps, the
 `X.ρ z - 1` is then zero. If `X.ρ z - 1` is an automorphism of `X`, its coefficient map is also an
 isomorphism, so `Hⁿ(G, X) = 0` for every `n`.
 
-This is the all-degree form of Sah's lemma, whose degree-one case for discrete modules is
+This is the all-degree form of Sah's lemma, whose degree-one case, for explicit continuous
+cocycles with values in a topological module, is
 `TauCeti.ContCohomology.subsingleton_H1_of_commute`. The typical instance is a central element
 acting by a scalar `r` with `r - 1` a unit. For example, `-1` is central in `SL(n, K)` when `n` is
 even, so a representation of `SL(n, K)` on which `-1` acts by `-1`, over coefficients in which
@@ -72,13 +73,11 @@ variable {R : Type*} [Ring R] [TopologicalSpace R] {G : Type*} [Group G] [Topolo
 theorem coeffMap_eq_id_of_commute (hz : ∀ g, Commute z g) (f : X ⟶ X)
     (hf : ∀ v, f.hom v = X.ρ z v) (n : ℕ) : coeffMap f n = 𝟙 _ :=
   (coeffMap_def f n).trans <| map_eq_id_of_inner z (ContinuousMonoidHom.id G)
-    (fun x => by
-      rw [ContinuousMonoidHom.coe_id, id_eq, mul_assoc, ← (hz x).eq, inv_mul_cancel_left])
+    (fun x => by simp [mul_assoc, ← (hz x).eq])
     f hf n
 
 /-- **Central elements without fixed vectors kill continuous cohomology.** If `z` is central in `G`
-and `X.ρ z - 1` is an automorphism `e` of `X`, then `Hⁿ(G, X) = 0` for every `n`: the coefficient
-map of `X.ρ z` is the identity, so that of `e` is zero, and it is also an isomorphism. -/
+and `X.ρ z - 1` is an automorphism `e` of `X`, then `Hⁿ(G, X) = 0` for every `n`. -/
 theorem subsingleton_continuousCohomology_of_commute (hz : ∀ g, Commute z g) (e : X ⟶ X)
     [IsIso e] (he : ∀ v, e.hom v = X.ρ z v - v) (n : ℕ) :
     Subsingleton (continuousCohomology n X) := by
@@ -87,10 +86,13 @@ theorem subsingleton_continuousCohomology_of_commute (hz : ∀ g, Commute z g) (
       (fun v => by rw [TopRep.hom_add, add_apply, he]; exact sub_add_cancel _ _) n
     have hadd : coeffMap (e + 𝟙 X) n = coeffMap e n + 𝟙 _ := by
       rw [← coeffMap_id X n]
-      exact (continuousCohomologyFunctor R G n).map_add
+      simp only [← continuousCohomologyFunctor_map]
+      exact Functor.map_add _
     rw [hadd] at h
     exact add_eq_right.mp h
-  have : IsIso (coeffMap e n) := (continuousCohomologyFunctor R G n).map_isIso e
+  have : IsIso (coeffMap e n) := by
+    rw [← continuousCohomologyFunctor_map]
+    exact Functor.map_isIso _ e
   have hid : 𝟙 (continuousCohomology n X) = 0 := by
     rw [← cancel_mono (coeffMap e n), h0, Limits.comp_zero, Limits.zero_comp]
   exact ⟨fun x y => (congrArg (fun f : continuousCohomology n X ⟶ _ => f.hom x) hid).trans
@@ -111,8 +113,7 @@ theorem subsingleton_continuousCohomology_of_smul_eq (hz : ∀ g, Commute z g) {
   have : IsIso ((r - 1) • 𝟙 X) :=
     ⟨(↑hr.unit⁻¹ : R) • 𝟙 X, by simp [smul_smul], by simp [smul_smul]⟩
   refine subsingleton_continuousCohomology_of_commute hz ((r - 1) • 𝟙 X) (fun v => ?_) n
-  rw [TopRep.hom_smul, smul_apply, TopRep.hom_id, ContIntertwiningMap.id_apply, hzr, sub_smul,
-    one_smul]
+  simp [TopRep.hom_smul, TopRep.hom_sub, ContIntertwiningMap.id_apply, hzr, sub_smul]
 
 end CommRing
 
@@ -138,9 +139,8 @@ example {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
     {X : TopRep (ZMod p) (Matrix.SpecialLinearGroup (Fin 2) ℚ_[p])} (h : ∀ v, X.ρ (-1) v = -v)
     (i : ℕ) : Subsingleton (continuousCohomology i X) :=
   subsingleton_continuousCohomology_specialLinearGroup h
-    (Ne.isUnit (by
-      rw [← Nat.cast_ofNat, Ne, ZMod.natCast_eq_zero_iff, Nat.dvd_prime Nat.prime_two]
-      exact fun h => h.elim (Fact.out : p.Prime).ne_one hp)) i
+    (Ne.isUnit fun h2 => hp <| (Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp <|
+      (ZMod.natCast_eq_zero_iff 2 p).mp (by exact_mod_cast h2)) i
 
 end SpecialLinearGroup
 
