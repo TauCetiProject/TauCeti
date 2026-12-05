@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.CountablyValued
 
 /-!
@@ -22,10 +23,13 @@ with values in that intersection:
 
 `MeasureTheory.MemLp.exists_compatible_simpleFunc_tendsto_eLpNorm_sub` gives simple functions
 `uₙ : α → X` and `vₙ : α → Y` with `i₀ ∘ uₙ = i₁ ∘ vₙ` everywhere and supports of finite measure,
-such that `uₙ → f₀` in `L^{p₀}` while `‖vₙ - f₁‖_{p₁} ≤ ‖f₁‖_{p₁} + 1/n` for every `1 ≤ p₁ ≤ ∞`.
+such that `uₙ → f₀` in `L^{p₀}` while `‖vₙ - f₁‖_{p₁} ≤ ‖f₁‖_{p₁} + 1/n`. Here the exponent
+`1 ≤ p₁ ≤ ∞` is fixed in advance: for each such `p₁` there exist such sequences, which may depend
+on `p₁`.
 
 At an infinite exponent `p₁` the second error need not tend to zero, since simple functions are not
-dense in Banach-valued `L∞`. Its boundedness is what interpolation needs: an error that tends to
+dense in Banach-valued `L∞`. When `‖f₁‖_{p₁} < ∞`, that is when `f₁ ∈ L^{p₁}`, the bound shows
+that the second error stays bounded, and this is what interpolation needs: an error that tends to
 zero in the first endpoint norm and stays bounded in the second tends to zero in every norm
 dominated by a geometric mean `‖g‖_{p₀}^{1-θ} ‖g‖_{p₁}^θ` of the two, `0 < θ < 1`, such as the
 `L^{p_θ}` norm by Hölder's inequality. This is the density step for identifying the interpolation
@@ -97,27 +101,6 @@ private lemma exists_compatible_simpleFunc_step {g₀ : α → X} {g₁ : α →
     exact ⟨(le_max_left _ _).trans_lt h, (le_max_right _ _).trans_lt h⟩
   · simp [hψ, indicator_of_notMem hx]
 
-/-- The `Lᵖ` error of a function `w` vanishing outside `C ⊆ B` and `ε`-close to `g` on `C` is at
-most the norm `ε μ(B)^{1/p}` of the uniform error plus the norm of `g` outside `C`. -/
-private lemma eLpNorm_sub_le_of_forall_mem {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
-    {w g : α → E} {B C : Set α} (hB : MeasurableSet B) (hC : MeasurableSet C) (hCB : C ⊆ B)
-    (hw : AEStronglyMeasurable w μ) (hg : AEStronglyMeasurable g μ) (hp : 1 ≤ p) {ε : ℝ≥0}
-    (hclose : ∀ x ∈ C, ‖w x - g x‖ < ε) (hoff : ∀ x ∉ C, w x = 0) :
-    eLpNorm (w - g) p μ ≤ ε * μ B ^ (1 / p.toReal) + eLpNorm (Cᶜ.indicator g) p μ := by
-  have hdec : w - g = C.indicator (w - g) - Cᶜ.indicator g := by
-    ext x
-    by_cases hx : x ∈ C
-    · simp [hx]
-    · simp [hx, hoff x hx]
-  have hunif : eLpNorm (C.indicator (w - g)) p μ ≤ eLpNorm (B.indicator fun _ ↦ (ε : ℝ)) p μ := by
-    refine eLpNorm_mono_eNorm ((hw.sub hg).indicator hC) fun x ↦ ?_
-    by_cases hx : x ∈ C
-    · simpa [hx, hCB hx, ← NNReal.coe_le_coe] using (hclose x hx).le
-    · simp [hx]
-  rw [hdec]
-  refine (eLpNorm_sub_le hp).trans (add_le_add_left (hunif.trans ?_) _)
-  simpa using eLpNorm_indicator_const_le (ε : ℝ) p hB.nullMeasurableSet
-
 variable {p₀ p₁ : ℝ≥0∞}
 
 /-- The approximation at level `n`: compatible simple functions vanishing outside the set
@@ -160,25 +143,31 @@ private lemma exists_compatible_simpleFunc_level {g₀ : α → X} {g₁ : α �
     rw [hCc, indicator_union_of_disjoint (disjoint_compl_left.mono_right sdiff_subset)]
     exact (eLpNorm_add_le hp₀).trans
       (add_le_add_right (hδ _ (hB.diff hC).nullMeasurableSet hμC.le) _)
+  -- The uniform error on `C ⊆ B` is controlled by the choice of `ε`.
+  have hC₀ : μ C ^ (1 / p₀.toReal) ≤ μ B ^ (1 / p₀.toReal) + μ B ^ (1 / p₁.toReal) :=
+    (ENNReal.rpow_le_rpow (measure_mono hCB) (by positivity)).trans le_self_add
+  have hC₁ : μ C ^ (1 / p₁.toReal) ≤ μ B ^ (1 / p₀.toReal) + μ B ^ (1 / p₁.toReal) :=
+    (ENNReal.rpow_le_rpow (measure_mono hCB) (by positivity)).trans le_add_self
   refine ⟨u, v, huv, hsupp fun x hx ↦ notMem_support.2 (hbad x hx).1,
     hsupp fun x hx ↦ notMem_support.2 (hbad x hx).2, ?_, ?_⟩
-  · refine (eLpNorm_sub_le_of_forall_mem hB hC hCB u.aestronglyMeasurable hg₀.aestronglyMeasurable
-      hp₀ (fun x hx ↦ (hgood x hx).1) fun x hx ↦ (hbad x hx).1).trans
-      ((add_le_add (le_trans (by gcongr; exact le_self_add) hεM.le) hsplit).trans_eq ?_)
+  · refine (TauCeti.eLpNorm_sub_le_of_forall_mem hC u.aestronglyMeasurable
+      hg₀.aestronglyMeasurable hp₀ (fun x hx ↦ (hgood x hx).1.le) fun x hx ↦ (hbad x hx).1).trans
+      ((add_le_add (le_trans (by gcongr) hεM.le) hsplit).trans_eq ?_)
     ring
   · rw [add_comm]
-    exact (eLpNorm_sub_le_of_forall_mem hB hC hCB v.aestronglyMeasurable hg₁.aestronglyMeasurable
-      hp₁ (fun x hx ↦ (hgood x hx).2) fun x hx ↦ (hbad x hx).2).trans
-      (add_le_add (le_trans (by gcongr; exact le_add_self) hεM.le)
+    exact (TauCeti.eLpNorm_sub_le_of_forall_mem hC v.aestronglyMeasurable
+      hg₁.aestronglyMeasurable hp₁ (fun x hx ↦ (hgood x hx).2.le) fun x hx ↦ (hbad x hx).2).trans
+      (add_le_add (le_trans (by gcongr) hεM.le)
         (eLpNorm_indicator_le _ hC.compl.nullMeasurableSet))
 
 variable {f₀ : α → X} {f₁ : α → Y}
 
 /-- **Common simple approximation of a compatible pair.** Let `i₀ : X → Z` and `i₁ : Y → Z`
 preserve zero, let `f₀ ∈ L^{p₀}` with `1 ≤ p₀ < ∞`, and let `f₁` be almost everywhere strongly
-measurable with `i₀ ∘ f₀ = i₁ ∘ f₁` almost everywhere. Then there are simple functions `uₙ`
-and `vₙ` with `i₀ ∘ uₙ = i₁ ∘ vₙ` everywhere and supports of finite measure, such that
-`uₙ → f₀` in `L^{p₀}` and `‖vₙ - f₁‖_{p₁} ≤ ‖f₁‖_{p₁} + 1/n` for any `1 ≤ p₁ ≤ ∞`. -/
+measurable with `i₀ ∘ f₀ = i₁ ∘ f₁` almost everywhere. Then for each fixed `1 ≤ p₁ ≤ ∞` there
+are simple functions `uₙ` and `vₙ` with `i₀ ∘ uₙ = i₁ ∘ vₙ` everywhere and supports of finite
+measure, such that `uₙ → f₀` in `L^{p₀}` and `‖vₙ - f₁‖_{p₁} ≤ ‖f₁‖_{p₁} + 1/n`; in particular
+the errors `vₙ - f₁` are bounded in `L^{p₁}` when `f₁ ∈ L^{p₁}`. -/
 theorem MemLp.exists_compatible_simpleFunc_tendsto_eLpNorm_sub (hf₀ : MemLp f₀ p₀ μ)
     (hp₀ : 1 ≤ p₀) (hp₀' : p₀ ≠ ∞) (hp₁ : 1 ≤ p₁) (hf₁ : AEStronglyMeasurable f₁ μ)
     (hc : ∀ᵐ x ∂μ, i₀ (f₀ x) = i₁ (f₁ x)) :
