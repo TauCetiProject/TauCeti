@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.StableLattice
+public import TauCeti.RepresentationTheory.FDRep.Prod
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RepresentationTheory.FinGroupCharZero
 
@@ -273,48 +274,20 @@ theorem reductionK0_prod_subrepresentation {V W : Type u} [AddCommGroup V] [Modu
 
 /-! ### The decomposition map -/
 
-/-- The carrier of a biproduct in `FDRep` is the product of the carriers, via the two
-projections and the two injections. -/
-noncomputable def FDRep.biprodLinearEquiv (X Y : FDRep K G) : ↥(X ⊞ Y) ≃ₗ[K] (↥X × ↥Y) where
-  toFun v := ((biprod.fst : X ⊞ Y ⟶ X).hom.hom.hom v,
-    (biprod.snd : X ⊞ Y ⟶ Y).hom.hom.hom v)
-  map_add' x y := by
-    ext <;> simp [map_add]
-  map_smul' r x := by
-    ext <;> simp [map_smul]
-  invFun w := (biprod.inl : X ⟶ X ⊞ Y).hom.hom.hom w.1 +
-    (biprod.inr : Y ⟶ X ⊞ Y).hom.hom.hom w.2
-  left_inv v := by
-    have h := congrFun (congrArg DFunLike.coe (FDRep.biprod_total_hom_hom_hom X Y)) v
-    simpa [LinearMap.add_apply, LinearMap.comp_apply] using h
-  right_inv w := by
-    have h1 : (biprod.fst : X ⊞ Y ⟶ X).hom.hom.hom ∘ₗ
-        (biprod.inl : X ⟶ X ⊞ Y).hom.hom.hom = LinearMap.id :=
-      congrArg (fun t : X ⟶ X => t.hom.hom.hom) (biprod.inl_fst (X := X) (Y := Y))
-    have h2 : (biprod.fst : X ⊞ Y ⟶ X).hom.hom.hom ∘ₗ
-        (biprod.inr : Y ⟶ X ⊞ Y).hom.hom.hom = 0 :=
-      congrArg (fun t : Y ⟶ X => t.hom.hom.hom) (biprod.inr_fst (X := X) (Y := Y))
-    have h3 : (biprod.snd : X ⊞ Y ⟶ Y).hom.hom.hom ∘ₗ
-        (biprod.inl : X ⟶ X ⊞ Y).hom.hom.hom = 0 :=
-      congrArg (fun t : X ⟶ Y => t.hom.hom.hom) (biprod.inl_snd (X := X) (Y := Y))
-    have h4 : (biprod.snd : X ⊞ Y ⟶ Y).hom.hom.hom ∘ₗ
-        (biprod.inr : Y ⟶ X ⊞ Y).hom.hom.hom = LinearMap.id :=
-      congrArg (fun t : Y ⟶ Y => t.hom.hom.hom) (biprod.inr_snd (X := X) (Y := Y))
-    apply Prod.ext
-    · simp only [map_add, ← LinearMap.comp_apply, h1, h2, LinearMap.id_apply,
-        LinearMap.zero_apply, add_zero]
-    · simp only [map_add, ← LinearMap.comp_apply, h3, h4, LinearMap.id_apply,
-        LinearMap.zero_apply, zero_add]
-
 /-- The representation carried by a biproduct in `FDRep` is the product of the representations
-carried by the factors, under the identification of the carriers by the projections. -/
-noncomputable def FDRep.biprodEquivProd (X Y : FDRep K G) :
-    Representation.Equiv (X ⊞ Y).ρ (Representation.prod X.ρ Y.ρ) where
-  toLinearEquiv := FDRep.biprodLinearEquiv X Y
-  isIntertwining' g := by
-    ext v
-    · exact LinearMap.congr_fun (FDRep.hom_hom_hom_comm (biprod.fst : X ⊞ Y ⟶ X) g) v
-    · exact LinearMap.congr_fun (FDRep.hom_hom_hom_comm (biprod.snd : X ⊞ Y ⟶ Y) g) v
+carried by the factors: shrinking a product of representations gives the biproduct of the
+shrunk representations (`FDRep.ofShrinkProdIso`), and shrinking a carrier does not change its
+representation (`FDRep.ofShrinkEquiv`). -/
+noncomputable def _root_.FDRep.biprodEquivProd (X Y : FDRep K G) :
+    Representation.Equiv (X ⊞ Y).ρ (Representation.prod X.ρ Y.ρ) :=
+  (FDRep.isoToEquiv
+    (biprod.mapIso
+      (((FDRep.ofShrinkEquiv X.ρ).symm.toLinearEquiv.toFDRepIso
+        fun g x ↦ LinearMap.congr_fun ((FDRep.ofShrinkEquiv X.ρ).symm.isIntertwining' g) x))
+      (((FDRep.ofShrinkEquiv Y.ρ).symm.toLinearEquiv.toFDRepIso
+        fun g x ↦ LinearMap.congr_fun ((FDRep.ofShrinkEquiv Y.ρ).symm.isIntertwining' g) x)) ≪≫
+      (FDRep.ofShrinkProdIso X.ρ Y.ρ).symm)).trans
+    (FDRep.ofShrinkEquiv (Representation.prod X.ρ Y.ρ))
 
 omit [CharZero K] in
 /-- The reduction class of a biproduct is the sum of the reduction classes of the factors:
