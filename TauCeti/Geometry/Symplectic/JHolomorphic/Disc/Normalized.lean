@@ -73,6 +73,7 @@ namespace TauCeti.NormalizedDisc
 /-- The centre of the unit disc. -/
 def center : closedBall (0 : ℂ) 1 := ⟨0, mem_closedBall_self zero_le_one⟩
 
+@[simp]
 theorem coe_center : (center : ℂ) = 0 := (rfl)
 
 /-! ### The normalized disc of a source -/
@@ -91,6 +92,7 @@ theorem discMap_apply (ξ : F) (h : ℂ → F) (w : ℂ) :
       w • ξ + cauchyTransform h w - cauchyTransform h 0 - w • fderiv ℝ (cauchyTransform h) 0 1 :=
   (rfl)
 
+@[simp]
 theorem discMap_zero (ξ : F) (h : ℂ → F) : discMap ξ h 0 = 0 := by
   simp [discMap]
 

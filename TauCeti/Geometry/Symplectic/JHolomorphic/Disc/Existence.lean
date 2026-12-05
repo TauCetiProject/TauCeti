@@ -723,7 +723,7 @@ private theorem discSource_props (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1)
   have hf := small_of_mem_closedBall hmem
   refine ⟨(contDiff_discMap ξ f).contDiffOn, discMap_zero ξ _, ?_,
     fun z hz ↦ norm_discMap_le hξ hf hz, fun z hz ↦ ?_⟩
-  · rw [← coe_center, fderiv_discMap ξ f center.property]
+  · rw [← coe_center, fderiv_discMap ξ f center.property, Subtype.coe_eta]
     simp
   · have hz1 : z ∈ closedBall (0 : ℂ) 1 := closedBall_subset_closedBall (by norm_num)
       (ball_subset_closedBall hz)
@@ -742,7 +742,7 @@ private theorem discSource_apply_zero (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ �
   obtain ⟨hmem, hfix⟩ := discSource_spec hℓ hξ hK
   rw [← hfix, fixedPointMap_apply_of_small hξ hK (small_of_mem_closedBall hmem)
     (mem_closedBall_self zero_le_one)]
-  simp [discMap_zero, hK.map_zero]
+  simp [hK.map_zero]
 
 /-- For the zero coefficient the fixed source is `0`, so the disc is the complex line
 `w ↦ w ξ`. -/
