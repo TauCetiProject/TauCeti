@@ -14,6 +14,11 @@ Multiplying a uniformly elliptic coefficient field `a` by a scalar weight `s` wi
 `[m, M]`, `0 < m ≤ M`, gives a uniformly elliptic field `s a` with constants `m λ` and `M Λ`
 (`TauCeti.PDE.UniformlyEllipticOn.smul`). Such weights arise from a change of unknown
 `v = e^H u`, which turns the principal part `aⁱʲ` into `e^{-H} aⁱʲ`.
+
+The weights `t` and `1 - t`, `t ∈ [0, 1]`, interpolate between a field `a` uniformly elliptic on
+the whole space and the identity: `t a + (1 - t) I` is uniformly elliptic with the constants
+`min λ 1` and `max Λ 1` (`TauCeti.PDE.UniformlyEllipticOn.smul_add_one_sub_smul_one`). This is the
+segment along which the method of continuity deforms `Δ` into `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ`.
 -/
 
 public section
@@ -42,6 +47,18 @@ lemma UniformlyEllipticOn.smul (ha : UniformlyEllipticOn Ω a lam Lam) {s : X �
     calc s x * |η ⬝ᵥ (a x *ᵥ ξ)| ≤ M * (Lam * ‖η‖ * ‖ξ‖) :=
           mul_le_mul (hs x hx).2 (ha.upper_bound hx η ξ) (abs_nonneg _) (hm.le.trans hmM)
       _ = M * Lam * ‖η‖ * ‖ξ‖ := by ring
+
+/-- **The segment to the identity.** If `a` is uniformly elliptic on the whole space with constants
+`λ, Λ`, then for `t ∈ [0, 1]` the coefficients `t a + (1 - t) I` are uniformly elliptic on the whole
+space with the constants `min λ 1` and `max Λ 1`. -/
+lemma UniformlyEllipticOn.smul_add_one_sub_smul_one (ha : UniformlyEllipticOn Set.univ a lam Lam)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    UniformlyEllipticOn Set.univ (fun x => t • a x + (1 - t) • (1 : Matrix n n ℝ)) (min lam 1)
+      (max Lam 1) :=
+  UniformlyEllipticOn.smul_add_one_sub_smul
+    (ha.mono_constants (lt_min ha.pos one_pos) (min_le_left _ _) (le_max_left _ _))
+    (uniformlyEllipticOn_const_one Set.univ (lt_min ha.pos one_pos) (min_le_right _ _)
+      (le_max_right _ _)) (χ := fun _ => t) (fun _ => ht) fun x hx => absurd (Set.mem_univ x) hx
 
 end PDE
 

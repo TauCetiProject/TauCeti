@@ -198,10 +198,6 @@ private theorem eqToHom_ofDiscreteModulePairing_bil (x y : (trivialF2 G).V) :
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
 
-/-- The trivial `𝔽₂` coefficients are a discrete module. -/
-local instance : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] in
 /-- The multiplication pairing transported from the ambient trivial `𝔽₂` carrier to a
 subgroup's canonical trivial coefficient object. -/

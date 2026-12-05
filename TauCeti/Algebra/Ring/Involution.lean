@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Hom.Defs
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -16,6 +17,13 @@ Let `τ` be an involutive ring endomorphism of a commutative ring `R` that moves
 `τ x * x = 1`, then `x * τ y = y` for some nonzero `y`; over a field this says `x = y / τ y`. This
 is the elementary form of Hilbert's Theorem 90 for a quadratic extension, with explicit witnesses:
 `y = 1 + x`, or `y = d - τ d` when `x = -1` and `τ d ≠ d`.
+
+The units `c` with `τ c * c = 1` form a subgroup of `Rˣ`, the norm-one units. For the
+conjugation of a quadratic extension `E/F` this is the norm-one torus `E¹`.
+
+## Main definitions
+
+* `TauCeti.normOneSubgroup`: the subgroup `{c ∈ Rˣ | σ c * c = 1}` for a ring endomorphism `σ`.
 
 ## Main results
 
@@ -54,5 +62,22 @@ theorem exists_ne_zero_mul_apply_eq_of_apply_mul_self_eq_one {τ : R →+* R}
   refine ⟨z + x * τ z, hz, ?_⟩
   rw [map_add, map_mul, hτ]
   linear_combination z * hx
+
+section NormOne
+
+variable {S : Type*} [CommSemiring S]
+
+/-- The **norm-one units** `{c ∈ Sˣ | σ c * c = 1}` of a commutative semiring with an endomorphism
+`σ`, as the kernel of `c ↦ σ c * c`. For the conjugation of a quadratic extension `E/F` this is
+the norm-one torus `E¹`. -/
+def normOneSubgroup (σ : S →+* S) : Subgroup Sˣ :=
+  (Units.map (σ : S →* S) * MonoidHom.id Sˣ).ker
+
+/-- A unit lies in `normOneSubgroup σ` exactly when `σ c * c = 1`. -/
+@[simp]
+theorem mem_normOneSubgroup {σ : S →+* S} {c : Sˣ} : c ∈ normOneSubgroup σ ↔ σ c * c = 1 := by
+  simp [normOneSubgroup, Units.ext_iff]
+
+end NormOne
 
 end TauCeti
