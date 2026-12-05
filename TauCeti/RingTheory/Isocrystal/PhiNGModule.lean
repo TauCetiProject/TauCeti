@@ -405,6 +405,7 @@ theorem coindHom_apply_apply_apply (f : M.homSubmodule M') (ψ : SemilinearCoind
   SemilinearCoind.map_apply_apply ..
 
 /-- Coinduction sends the identity morphism to the identity morphism. -/
+@[simp]
 theorem coindHom_id :
     coindHom hσ hc M M ⟨LinearMap.id, id_mem_homSubmodule M⟩ =
       ⟨LinearMap.id, id_mem_homSubmodule (M.coind hσ hc)⟩ := by
