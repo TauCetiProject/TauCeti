@@ -17,10 +17,11 @@ trivial bundle. A `𝔨`-valued function `ξ` is parallel for the covariant deri
 `d_A ξ = dξ + [A, ξ]` (`TauCeti.gaugeCovariantDeriv`) when `d_A ξ = 0`, that is, when it solves the
 linear first-order equation `dξ = -[A, ξ]`. By uniqueness for such equations
 (`TauCeti.eq_of_mvfderiv_eq_clm_apply`), a parallel section is determined by its value at any
-single point `x₀` (`TauCeti.eq_of_gaugeCovariantDeriv_eq_zero`). So evaluation at `x₀` embeds the
-space `H⁰_A` of parallel sections in `𝔨`: for finite-dimensional `𝔨`, the space `H⁰_A` is
-finite-dimensional (`TauCeti.finiteDimensional_ker_gaugeCovariantDeriv`) with
-`dim H⁰_A ≤ dim 𝔨` (`TauCeti.finrank_ker_gaugeCovariantDeriv_le`), however large `M` is.
+single point `x₀` (`TauCeti.eq_of_gaugeCovariantDeriv_eq_zero`). So evaluation at `x₀`
+(`TauCeti.kerGaugeCovariantDerivEval`) embeds the space `H⁰_A` of parallel sections in `𝔨`: for
+finite-dimensional `𝔨`, the space `H⁰_A` is finite-dimensional
+(`TauCeti.finiteDimensional_ker_gaugeCovariantDeriv`) with `dim H⁰_A ≤ dim 𝔨`
+(`TauCeti.finrank_ker_gaugeCovariantDeriv_le`), however large `M` is.
 
 For the gauge group `C^∞(M, 𝔸)ˣ` of a normed algebra `𝔸`, acting on connections by
 `g · A = g A g⁻¹ - (dg) g⁻¹` (`TauCeti.mgaugeAction`), the stabilizer of `A` consists of the gauge
@@ -36,6 +37,8 @@ freeness does not depend on flatness or irreducibility of the connection.
 ## Main results
 
 * `TauCeti.eq_of_gaugeCovariantDeriv_eq_zero`: two parallel sections agreeing at a point are equal.
+* `TauCeti.kerGaugeCovariantDerivEval`, `TauCeti.kerGaugeCovariantDerivEval_injective`: evaluation
+  at a point, an injective linear map from `H⁰_A` to `𝔨`.
 * `TauCeti.finiteDimensional_ker_gaugeCovariantDeriv`,
   `TauCeti.finrank_ker_gaugeCovariantDeriv_le`: evaluation at a point embeds the parallel sections
   in `𝔨`, so `H⁰_A` is finite-dimensional with `dim H⁰_A ≤ dim 𝔨`.
@@ -98,35 +101,49 @@ theorem eq_of_gaugeCovariantDeriv_eq_zero [PreconnectedSpace M] {ξ η : SmoothF
   congr 1
   exact ContMDiffMap.ext fun x ↦ congr_fun hfun x
 
-/-- On a preconnected manifold, the space `H⁰_A` of parallel sections of `d_A` embeds linearly in
-`𝔨`: by evaluation at a point when `M` is nonempty, and by the zero map otherwise. -/
-private theorem exists_injective_linearMap_ker_gaugeCovariantDeriv [PreconnectedSpace M] :
-    ∃ f : LinearMap.ker (gaugeCovariantDeriv β A) →ₗ[ℝ] 𝔨, Function.Injective f := by
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · -- On the empty manifold every form is zero.
-    refine ⟨0, fun ξ η _ ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ isEmptyElim x⟩
-  · let ev : LinearMap.ker (gaugeCovariantDeriv β A) →ₗ[ℝ] 𝔨 :=
-      { toFun ξ := (ξ : SmoothForm I M 𝔨 0).val x₀ 0
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl }
-    exact ⟨ev, fun ξ η h ↦
-      Subtype.ext <| eq_of_gaugeCovariantDeriv_eq_zero β ξ.property η.property h⟩
+/-- **Evaluation of parallel sections at a point.** The linear map sending a section `ξ` in the
+space `H⁰_A` of parallel sections of `d_A` to its value `ξ(x₀) ∈ 𝔨`. -/
+@[expose] def kerGaugeCovariantDerivEval (A : SmoothForm I M 𝔨 1) (x₀ : M) :
+    LinearMap.ker (gaugeCovariantDeriv β A) →ₗ[ℝ] 𝔨 where
+  toFun ξ := (ξ : SmoothForm I M 𝔨 0).val x₀ 0
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem kerGaugeCovariantDerivEval_apply (A : SmoothForm I M 𝔨 1) (x₀ : M)
+    (ξ : LinearMap.ker (gaugeCovariantDeriv β A)) :
+    kerGaugeCovariantDerivEval β A x₀ ξ = (ξ : SmoothForm I M 𝔨 0).val x₀ 0 :=
+  rfl
+
+/-- **Evaluation at a point embeds the parallel sections in `𝔨`.** On a preconnected manifold,
+evaluation at any point `x₀` is injective on the space `H⁰_A` of parallel sections of `d_A`. -/
+theorem kerGaugeCovariantDerivEval_injective [PreconnectedSpace M] (A : SmoothForm I M 𝔨 1)
+    (x₀ : M) : Function.Injective (kerGaugeCovariantDerivEval β A x₀) := fun ξ η h ↦
+  Subtype.ext <| eq_of_gaugeCovariantDeriv_eq_zero β ξ.property η.property h
 
 /-- **The parallel sections form a finite-dimensional space.** On a preconnected manifold, the
 space `H⁰_A` of sections parallel for `d_A` is finite-dimensional when `𝔨` is, since evaluation at
 a point embeds it in `𝔨`. -/
 instance finiteDimensional_ker_gaugeCovariantDeriv [PreconnectedSpace M]
-    [FiniteDimensional ℝ 𝔨] : FiniteDimensional ℝ (LinearMap.ker (gaugeCovariantDeriv β A)) :=
-  let ⟨_, hf⟩ := exists_injective_linearMap_ker_gaugeCovariantDeriv (A := A) β
-  Module.Finite.of_injective _ hf
+    [FiniteDimensional ℝ 𝔨] : FiniteDimensional ℝ (LinearMap.ker (gaugeCovariantDeriv β A)) := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · -- On the empty manifold every form is zero, so the zero map is injective.
+    exact Module.Finite.of_injective (0 : LinearMap.ker (gaugeCovariantDeriv β A) →ₗ[ℝ] 𝔨)
+      fun ξ η _ ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ isEmptyElim x
+  · exact Module.Finite.of_injective _ (kerGaugeCovariantDerivEval_injective β A x₀)
 
 /-- **The parallel sections form a space of dimension at most `dim 𝔨`.** On a preconnected
 manifold, the space `H⁰_A` of sections parallel for `d_A` embeds in `𝔨` by evaluation at a
 point. -/
 theorem finrank_ker_gaugeCovariantDeriv_le [PreconnectedSpace M] [FiniteDimensional ℝ 𝔨] :
-    Module.finrank ℝ (LinearMap.ker (gaugeCovariantDeriv β A)) ≤ Module.finrank ℝ 𝔨 :=
-  let ⟨_, hf⟩ := exists_injective_linearMap_ker_gaugeCovariantDeriv (A := A) β
-  LinearMap.finrank_le_finrank_of_injective hf
+    Module.finrank ℝ (LinearMap.ker (gaugeCovariantDeriv β A)) ≤ Module.finrank ℝ 𝔨 := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · -- On the empty manifold every form is zero, so `H⁰_A` is trivial.
+    have : Subsingleton (LinearMap.ker (gaugeCovariantDeriv β A)) :=
+      ⟨fun ξ η ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ isEmptyElim x⟩
+    rw [Module.finrank_zero_of_subsingleton]
+    exact Nat.zero_le _
+  · exact LinearMap.finrank_le_finrank_of_injective (kerGaugeCovariantDerivEval_injective β A x₀)
 
 end Parallel
 

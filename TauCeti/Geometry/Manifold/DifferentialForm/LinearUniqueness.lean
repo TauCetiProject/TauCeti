@@ -75,10 +75,8 @@ private def chartCoeff (A : RoughForm I M (F →L[ℝ] F) 1) (x₀ : M) (z : E) 
 omit [IsManifold I 1 M] in
 private theorem chartCoeff_apply (x₀ : M) (z : E) (w : E) :
     chartCoeff A x₀ z w = A.inChartAt x₀ z ![w] := by
-  conv_rhs => rw [← (ContinuousAlternatingMap.ofSubsingleton ℝ E (F →L[ℝ] F)
-    (0 : Fin 1)).apply_symm_apply (A.inChartAt x₀ z)]
-  rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero]
-  rfl
+  rw [chartCoeff, ContinuousAlternatingMap.ofSubsingletonLIE_symm_apply,
+    ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply, Matrix.vec_single_eq_const]
 
 /-- In the preferred chart at `x₀`, a solution of `df = A f` at the point with coordinate `z`
 reads as a solution of the linear system with coefficient `chartCoeff A x₀`, within the model
@@ -97,12 +95,9 @@ private theorem hasFDerivWithinAt_comp_extChartAt_symm {f : M → F} (x₀ : M) 
   have key (w : E) : (chartCoeff A x₀ z).flip ((f ∘ (extChartAt I x₀).symm) z) w =
       mfderiv I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)
         (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm (range I) z w) := by
-    rw [ContinuousLinearMap.flip_apply, chartCoeff_apply, RoughForm.inChartAt_apply]
-    refine Eq.trans ?_ (hfA _).symm
-    congr 2
-    funext i
-    fin_cases i
-    rfl
+    rw [ContinuousLinearMap.flip_apply, chartCoeff_apply, RoughForm.inChartAt_apply,
+      ← mvfderiv_apply_eq_mfderiv_apply, hfA, Function.comp_apply]
+    simp only [Matrix.vec_single_eq_const]
   exact h.congr_fderiv (ContinuousLinearMap.ext key).symm
 
 /-- **Local uniqueness for linear first-order equations.** Let `A` be a continuous
