@@ -706,6 +706,30 @@ theorem HomogeneousSymbol.coefficient_compAmplitude
     (a.compAmplitude hκ hM hg hgM).coefficient q = g q.1 • a.coefficient (κ q.1.1, M q.1 q.2) :=
   (rfl)
 
+/-- The amplitude `g(x, y) • b(κ x, M(x, y) ξ)` of a classical symbol `b` minus its first `N`
+cut-off terms is the amplitude of the remainder of `b` off the support of `g` and, if
+`‖v‖ ≤ c ‖M(x, y) v‖` on the support of `g`, at frequencies `‖ξ‖ ≥ 2 c`: there
+`χ(M(x, y) ξ) = χ(ξ) = 1`. -/
+private theorem coefficient_compAmplitude_sub_sum_eq (b : ClassicalSymbol n V W m)
+    (hκ : ContDiff ℝ ∞ κ) (hM : ContDiff ℝ ∞ M) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+    (hgM : ∀ w ∈ tsupport g, IsUnit (M w)) (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ)
+    {c : ℝ} (hc : 1 ≤ c) (hcS : ∀ w ∈ tsupport g, ∀ v, ‖v‖ ≤ c * ‖M w v‖)
+    {x y ξ : CoordinateSpace n} (h : (x, y) ∉ tsupport g ∨ 2 * c ≤ ‖ξ‖) :
+    (b.toSymbol.compAmplitude hκ hM hg hgc hgM).coefficient (x, y, ξ) - ∑ j ∈ range N,
+        (cutoffAmplitude χ ((b.term j).compAmplitude hκ hM hg hgM)).coefficient (x, y, ξ) =
+      ((b.remainder χ N).compAmplitude hκ hM hg hgc hgM).coefficient (x, y, ξ) := by
+  by_cases hw : (x, y) ∈ tsupport g
+  · have hξ := h.resolve_left (not_not.2 hw)
+    have hξ2 : 2 ≤ ‖ξ‖ := le_trans (by linarith) hξ
+    have hMξ : 2 ≤ ‖M (x, y) ξ‖ := by
+      -- `2 c ≤ ‖ξ‖ ≤ c ‖M ξ‖` with `c ≥ 1`.
+      have h' := hcS _ hw ξ
+      by_contra hlt
+      nlinarith
+    simp [χ.apply_eq_one_of_two_le_norm hξ2, χ.apply_eq_one_of_two_le_norm hMξ, smul_sub,
+      Finset.smul_sum]
+  · simp [image_eq_zero_of_notMem_tsupport hw]
+
 /-- The remainders of the amplitude `g(x, y) • b(κ x, M(x, y) ξ)` of a classical symbol `b`: at
 large frequencies, the remainder after `N` terms is the amplitude of the remainder of `b`, since
 `χ(M(x, y) ξ) = χ(ξ) = 1` there on the support of `g`. -/
@@ -722,17 +746,9 @@ private theorem exists_remainder_compAmplitude (b : ClassicalSymbol n V W m)
     (b.toSymbol.compAmplitude hκ hM hg hgc hgM).contDiff_coefficient.sub
       (ContDiff.sum fun j _ ↦ (cutoffAmplitude χ _).contDiff_coefficient)
   obtain ⟨r, hr⟩ := Amplitude.exists_coefficient_eq_of_forall_le_norm hf
-    ((b.remainder χ N).compAmplitude hκ hM hg hgc hgM) le_rfl (2 * c) fun x y ξ hξ ↦ by
-      by_cases hw : (x, y) ∈ tsupport g
-      · have hξ2 : 2 ≤ ‖ξ‖ := le_trans (by linarith) hξ
-        have hMξ : 2 ≤ ‖M (x, y) ξ‖ := by
-          -- `2 c ≤ ‖ξ‖ ≤ c ‖M ξ‖` with `c ≥ 1`.
-          have h := (hcS _ hw ξ).2
-          by_contra hlt
-          nlinarith
-        simp [χ.apply_eq_one_of_two_le_norm hξ2, χ.apply_eq_one_of_two_le_norm hMξ, smul_sub,
-          Finset.smul_sum]
-      · simp [image_eq_zero_of_notMem_tsupport hw]
+    ((b.remainder χ N).compAmplitude hκ hM hg hgc hgM) le_rfl (2 * c) fun _ _ _ hξ ↦
+      coefficient_compAmplitude_sub_sum_eq b hκ hM hg hgc hgM χ N hc
+        (fun w hw v ↦ (hcS w hw v).2) (Or.inr hξ)
   exact ⟨r, fun p ↦ congrFun hr p⟩
 
 /-- The amplitude `g(x, y) • b(κ x, M(x, y) ξ)` of a classical symbol `b` of order `m`
@@ -954,17 +970,15 @@ theorem ClassicalSymbol.exists_bound_remainder_compAmplitudeFamily
     exact b.contDiff_coefficient_remainder_compAmplitudeFamily_sub hκ hM hg hgc hgM χ N
   have hfz (p : P) (x y ξ : CoordinateSpace n)
       (h : ((x, y), p) ∉ tsupport g ∨ 2 * c ≤ ‖ξ‖) : f p (x, y, ξ) = 0 := by
-    by_cases hw : ((x, y), p) ∈ tsupport g
-    · have hξ := h.resolve_left (not_not.2 hw)
-      have hξ2 : 2 ≤ ‖ξ‖ := le_trans (by linarith) hξ
-      have hMξ : 2 ≤ ‖M ((x, y), p) ξ‖ := by
-        -- `2 c ≤ ‖ξ‖ ≤ c ‖M ξ‖` with `c ≥ 1`.
-        have h' := (hcS _ hw ξ).2
-        by_contra hlt
-        nlinarith
-      simp [hf_def, χ.apply_eq_one_of_two_le_norm hξ2, χ.apply_eq_one_of_two_le_norm hMξ,
-        smul_sub, Finset.smul_sum]
-    · simp [hf_def, image_eq_zero_of_notMem_tsupport hw]
+    -- The support of the slice `g(·, p)` lies in the slice of the support of `g`.
+    have hsub (w) (hw : w ∈ tsupport fun w ↦ g (w, p)) : (w, p) ∈ tsupport g :=
+      tsupport_comp_subset_preimage (f := fun w ↦ (w, p)) g (by fun_prop) hw
+    rw [hf_def, sub_eq_zero, ClassicalAmplitude.coefficient_remainder,
+      ClassicalSymbol.compAmplitudeFamily_eq_compAmplitude,
+      ClassicalSymbol.toAmplitude_compAmplitude, Symbol.compAmplitudeFamily_eq_compAmplitude]
+    simp only [ClassicalSymbol.term_compAmplitude]
+    exact coefficient_compAmplitude_sub_sum_eq b _ _ _ _ _ χ N hc
+      (fun w hw v ↦ (hcS _ (hsub w hw) v).2) (h.imp_left fun h' hw ↦ h' (hsub _ hw))
   obtain ⟨C₁, hC₁, h₁⟩ := (b.remainder χ N).exists_bound_compAmplitudeFamily hκ hM hg hgc hgM α γ β
   obtain ⟨C₂, hC₂, h₂⟩ := Amplitude.exists_bound_of_forall_notMem_or_le_norm_eq_zero hf
     hgc.isCompact (2 * c) hfz (m - N - β.length) (amplitudeDirections α γ β)
