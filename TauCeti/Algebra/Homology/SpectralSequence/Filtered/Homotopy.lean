@@ -49,6 +49,13 @@ image of `H^n(F_{q+1}/F_{q-r+2}) ⟶ H^n(F_{q+r-1}/F_q)` (`CochainComplex.toSpec
 `G_{q+r-1}` and `F_{q-r+2}` into `G_q`, so it restricts (`Homotopy.restrict`) and descends
 (`Homotopy.descCokernel`) to a homotopy between the induced maps of quotient complexes.
 
+On the abutments no condition on the homotopy is needed. The pieces `F_q H^n` of the filtration
+of the abutment are subobjects of the cohomology `H^n`, on which homotopic maps agree, so any
+homotopy from `f` to `g` gives equal maps on these pieces and on the graded pieces
+`F_{q+1} H^n / F_q H^n`
+(`CochainComplex.abutmentGradedMap_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy`), even
+when the morphisms of spectral sequences differ on every page.
+
 ## Main definitions
 
 * `Homotopy.IsFiltered`: a homotopy is filtered when its components send each piece of the
@@ -69,6 +76,10 @@ image of `H^n(F_{q+1}/F_{q-r+2}) ⟶ H^n(F_{q+r-1}/F_q)` (`CochainComplex.toSpec
 * `CochainComplex.isIso_spectralSequenceMap_filtrationFunctorMap_hom`: a homotopy equivalence
   through homotopies raising the filtrations by at most `s` induces isomorphisms on the pages
   `r ≥ s + 2`.
+* `CochainComplex.opcyclesMapOfHom_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy`,
+  `CochainComplex.abutmentGradedMap_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy`:
+  homotopic morphisms of filtered complexes, through any homotopy, induce the same maps on the
+  pieces and on the graded pieces of the filtrations of the abutments.
 
 ## References
 
@@ -366,5 +377,46 @@ theorem isIso_spectralSequenceMap_filtrationFunctorMap_hom {g : L ⟶ K}
       (hf := hg) (hg := hf) s h₂ hh₂ r hr hsr⟩
 
 end Shift
+
+section Abutment
+
+open Abelian.SpectralObject
+
+variable {K L : CochainComplex C ℤ} {F : ℤ → Subobject K} {hF : Monotone F}
+  {G : ℤ → Subobject L} {hG : Monotone G} {f g : K ⟶ L}
+  {hf : ∀ n, (G n).Factors ((F n).arrow ≫ f)} {hg : ∀ n, (G n).Factors ((F n).arrow ≫ g)}
+
+/-- **Homotopic maps induce the same maps on the filtrations of the abutments.** Let `f` and `g`
+be morphisms of filtered complexes, sending each piece `F n` into `G n`, which are homotopic
+through any homotopy, filtered or not. Then the maps `F_q H^n(K) ⟶ G_q H^n(L)` which they induce
+on the pieces of the filtrations of the abutments agree: these pieces are subobjects of the
+cohomology, on which `f` and `g` induce the same map. -/
+theorem opcyclesMapOfHom_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy
+    (h : Homotopy f g) (q n : ℤ) :
+    opcyclesMapOfHom (spectralObjectMap (filtrationFunctorMap hF hG f hf))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n =
+      opcyclesMapOfHom (spectralObjectMap (filtrationFunctorMap hF hG g hg))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n := by
+  rw [← cancel_mono ((spectralObject (filtrationFunctor G hG)).abutmentFiltrationι q n ≫
+      (filtrationAbutmentIso G hG n).hom), abutmentFiltrationι_naturality_assoc,
+    abutmentFiltrationι_naturality_assoc,
+    spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom,
+    spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom,
+    h.homologyMap_eq]
+
+/-- **Homotopic maps induce the same maps on the graded pieces of the abutments.** Let `f` and `g`
+be morphisms of filtered complexes, sending each piece `F n` into `G n`, which are homotopic
+through any homotopy, filtered or not. Then the maps
+`F_{q+1} H^n(K) / F_q H^n(K) ⟶ G_{q+1} H^n(L) / G_q H^n(L)` which they induce agree, although the
+morphisms of spectral sequences they induce may differ on every page. -/
+theorem abutmentGradedMap_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy
+    (h : Homotopy f g) (q n : ℤ) :
+    abutmentGradedMap (spectralObjectMap (filtrationFunctorMap hF hG f hf)) q n =
+      abutmentGradedMap (spectralObjectMap (filtrationFunctorMap hF hG g hg)) q n :=
+  coequalizer.hom_ext <| by
+    rw [π_abutmentGradedMap, π_abutmentGradedMap,
+      opcyclesMapOfHom_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy h (q + 1) n]
+
+end Abutment
 
 end CochainComplex
