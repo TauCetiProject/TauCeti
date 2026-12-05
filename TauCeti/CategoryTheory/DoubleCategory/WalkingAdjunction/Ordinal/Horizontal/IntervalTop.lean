@@ -49,17 +49,18 @@ theorem uncurry_precomposing_comp_topOrdinal_eq_topInterval :
   refine CategoryTheory.Functor.hext ?_ ?_
   · rintro ⟨p, r⟩
     simp
-  · rintro ⟨p, r⟩ ⟨q, s⟩ ⟨α, β⟩
-    have hβ : (botPreservingToTopPreservingOp.map
-        (topPreservingOpToBotPreserving.map (topOrdinal.map β).op)).unop =
-        topOrdinal.map β :=
-      Quiver.Hom.op_inj (eq_of_heq (Functor.hcongr_hom
-        topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp (topOrdinal.map β).op))
-    dsimp
-    exact heq_of_eq (congrArg (fun k ↦ EndpointGluing.topInterval.map
-      (X := (topOrdinal.obj r, cut.obj (minusOrdinal.obj p)))
-      (Y := (topOrdinal.obj s, cut.obj (minusOrdinal.obj q)))
-      (k, cut.map (minusOrdinal.map α))) hβ)
+  · rintro ⟨_, _⟩ ⟨_, _⟩ ⟨_, β⟩
+    -- Unfolding the functor compositions, products, and `op`/`unop` wrappers definitionally,
+    -- the goal equates `EndpointGluing.topInterval.map` applied to
+    -- `((botPreservingToTopPreservingOp.map (topPreservingOpToBotPreserving.map
+    --   (topOrdinal.map β).op)).unop, cut.map (minusOrdinal.map α))` with
+    -- `EndpointGluing.topInterval.map (topOrdinal.map β, cut.map (minusOrdinal.map α))`,
+    -- whose endpoints agree definitionally.
+    exact heq_of_eq (congrArg EndpointGluing.topInterval.map
+      (Prod.ext
+        (botPreservingToTopPreservingOp_map_topPreservingOpToBotPreserving_map_unop
+          (topOrdinal.map β))
+        rfl))
 
 /-- Concatenating a negative endopath with a negative-to-positive path glues the
 cut interval of the negative path onto the right of the top-preserving ordinal. -/
