@@ -347,6 +347,11 @@ noncomputable def Hom.mapGeometricPoints (f : S ⟶ T) : GeometricPoint S ⥤ Ge
   map φ := GeometricPoint.homMk φ.hom
 
 @[simp]
+lemma Hom.mapGeometricPoints_obj_Ω (f : S ⟶ T) (s : GeometricPoint S) :
+    (f.mapGeometricPoints.obj s).Ω = s.Ω :=
+  (rfl)
+
+@[simp]
 lemma Hom.mapGeometricPoints_obj_hom (f : S ⟶ T) (s : GeometricPoint S) :
     (f.mapGeometricPoints.obj s).hom = s.hom ≫ f :=
   (rfl)
