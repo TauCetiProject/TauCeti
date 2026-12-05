@@ -127,7 +127,8 @@ theorem hasSum_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
   have h := hasSum_boostMatrixElement_fourier τ n t 0
   simp only [mul_zero, ofReal_zero, zero_mul, neg_zero, exp_zero, mul_one,
     boostFactor_zero_right] at h
-  rw [← cpow_add _ _ (exp_ne_zero _), exp_cpow_of_im_eq_zero (by simp)] at h
+  rw [← cpow_add _ _ (exp_ne_zero _),
+    exp_cpow (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])] at h
   convert h using 2
   ring
 
@@ -138,7 +139,8 @@ theorem hasSum_boostMatrixElement_row_alternating (τ : ℂ) (n t : ℝ) :
       (exp (-(τ * t))) := by
   have h := hasSum_boostMatrixElement_fourier τ n t π
   rw [← periodic_boostFactor t (-π), show -π + 2 * π = π by ring, boostFactor_pi,
-    ← cpow_add _ _ (exp_ne_zero _), exp_cpow_of_im_eq_zero (by simp)] at h
+    ← cpow_add _ _ (exp_ne_zero _),
+    exp_cpow (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])] at h
   convert h using 1
   · ext k
     rw [mul_comm, show -(((k * π : ℝ) : ℂ) * I) = ((-k : ℤ) : ℂ) * (π * I) by push_cast; ring,
