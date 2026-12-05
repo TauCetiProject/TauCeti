@@ -147,7 +147,7 @@ noncomputable def periodRepresentation : Representation F G (B ⊗[F] V) :=
 theorem periodRepresentation_apply (g : G) (x : B ⊗[F] V) :
     ρ.periodRepresentation B g x = ρ.periodAction B g x := by
   induction x using TensorProduct.inductionOn with
-  | tmul b v => rfl
+  | tmul b v => simp [periodRepresentation, periodAction_tmul]
   | add x y hx hy => simp [hx, hy]
 
 /-- `periodRepresentation` is `B`-semilinear along the action of `G` on `B`. -/

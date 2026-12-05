@@ -139,11 +139,13 @@ theorem periodComparison_surjective_of_normal_fixing (ρ : Representation F Γ V
   exact Submodule.span_subset_span L B _
     (mem_span_periodInvariants_of_finiteIndex E ρ j (I ⊔ V') hL hU fun g hg ↦ by
       let : MulAction Γ (B ⊗[F] V) := MulAction.compHom (B ⊗[F] V) (ρ.periodRepresentation B)
-      rw [← ρ.periodRepresentation_apply]
+      have hsmul (γ : Γ) (y : B ⊗[F] V) : γ • y = ρ.periodAction B γ y := by
+        rw [MulAction.compHom_smul_def, Module.End.smul_def, ρ.periodRepresentation_apply]
+      rw [← hsmul]
       exact TauCeti.GaloisDescent.smul_eq_self_of_mem_sup_of_normal j
-        (fun g' hg' ↦ (ρ.periodRepresentation_apply g' x).trans (hI x hx g' hg'))
+        (fun g' hg' ↦ (hsmul g' x).trans (hI x hx g' hg'))
         (fun v hv ↦ let ⟨t, ht, hjt⟩ := hVx v hv
-          ⟨t, (ρ.periodRepresentation_apply t x).trans ht, hjt⟩)
+          ⟨t, (hsmul t x).trans ht, hjt⟩)
         hg)
 
 end Descent
