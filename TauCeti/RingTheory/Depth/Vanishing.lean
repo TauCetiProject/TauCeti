@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Depth.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Depth.WeaklyRegular
-import TauCeti.RingTheory.MvPolynomial.RegularSequence
+import TauCeti.RingTheory.MvPolynomial.Triangular
 
 /-!
 # Vanishing below the depth, axiomatically
