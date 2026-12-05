@@ -43,6 +43,7 @@ continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f 
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le_of_nonneg`
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
 * `TauCeti.intervalIntegral.hasDerivWithinAt_integral`
+* `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivWithinAt_Icc`
 * `TauCeti.intervalIntegral.integral_integral_eq_smul_integral_sub_add`
 * `ContinuousOn.integral_hasDerivAt_of_mem_Ioo`
 * `ContinuousOn.hasDerivAt_of_eq_add_integral`
@@ -95,6 +96,23 @@ theorem hasDerivWithinAt_integral {X : Type*} [NormedAddCommGroup X] [NormedSpac
   exact _root_.intervalIntegral.integral_hasDerivWithinAt_right
     (hA.mono (uIcc_subset_Icc ht₀ hτ)).intervalIntegrable
     (hA.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc τ) (hA τ hτ)
+
+/-- **FTC-2 for a derivative within a closed interval.** If `x` has derivative `f u` within
+`[a, c]` at every `u ∈ [a, c]`, and `f` is interval integrable between `s, r ∈ [a, c]`, then
+`∫ u in s..r, f u = x r - x s`. -/
+theorem integral_eq_sub_of_hasDerivWithinAt_Icc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {x f : ℝ → E} {a c s r : ℝ}
+    (hx : ∀ u ∈ Icc a c, HasDerivWithinAt x (f u) (Icc a c) u)
+    (hs : s ∈ Icc a c) (hr : r ∈ Icc a c) (hf : IntervalIntegrable f volume s r) :
+    ∫ u in s..r, f u = x r - x s := by
+  have hx_cont : ContinuousOn x (Icc a c) := fun u hu ↦ (hx u hu).continuousWithinAt
+  have hsub : uIcc s r ⊆ Icc a c := uIcc_subset_Icc hs hr
+  have hderiv : ∀ u ∈ Ioo (min s r) (max s r), HasDerivWithinAt x (f u) (Ioi u) u := by
+    intro u hu
+    have hau : a < u := (le_min hs.1 hr.1).trans_lt hu.1
+    have huc : u < c := hu.2.trans_le (max_le hs.2 hr.2)
+    exact ((hx u ⟨hau.le, huc.le⟩).hasDerivAt (Icc_mem_nhds hau huc)).hasDerivWithinAt
+  exact _root_.intervalIntegral.integral_eq_sub_of_hasDeriv_right (hx_cont.mono hsub) hderiv hf
 
 /-- **Repeated integration on an interval.** If `f` is continuous on `[a, x]` and `g` is a
 primitive of `v ↦ v • f v` within `[a, x]`, then
