@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 import TauCeti.MeasureTheory.Function.LpSeminorm.ExpWeight
-import TauCeti.MeasureTheory.Measure.Lebesgue.Ray
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Free endpoint variables at a constant symmetric coefficient
