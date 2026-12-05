@@ -29,6 +29,9 @@ a real normed space satisfies `‖r • x‖ ≤ C * ‖r‖ * ‖x‖` for some
 For a Hausdorff real topological vector space with separately continuous ring multiplication,
 `map_real_smul` gives scalar compatibility in both slots:
 `NonUnitalNonAssocRing.isScalarTower_real` and `NonUnitalNonAssocRing.smulCommClass_real`.
+
+More generally, a separately continuous semiring action on a Hausdorff real topological vector
+space commutes with real scalar multiplication, as recorded by `TauCeti.smulCommClass_real`.
 -/
 
 public section
@@ -76,3 +79,9 @@ theorem smulCommClass_real : SMulCommClass ℝ A A := by
   exact (map_real_smul (AddMonoidHom.mulLeft a) (continuous_const_mul a) r b).symm
 
 end NonUnitalNonAssocRing
+
+/-- A continuous scalar action commutes with continuous real scalar multiplication. -/
+instance (priority := 900) TauCeti.smulCommClass_real {R F : Type*} [Semiring R]
+    [AddCommGroup F] [TopologicalSpace F] [T2Space F] [Module ℝ F]
+    [ContinuousSMul ℝ F] [Module R F] [ContinuousConstSMul R F] : SMulCommClass ℝ R F where
+  smul_comm r c v := (map_real_smul (smulAddHom R F c) (continuous_const_smul c) r v).symm
