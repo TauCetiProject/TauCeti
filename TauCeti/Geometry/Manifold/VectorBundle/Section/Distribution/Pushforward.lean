@@ -159,6 +159,14 @@ theorem isProperOnSupport_of_isCompact_dsupport [T2Space Y] (hT : IsCompact (dsu
     (hf : Continuous f) : IsProperOnSupport T f :=
   fun _ hK ↦ hT.inter_right (hK.isClosed.preimage hf)
 
+/-- A map proper on a set `C`, in the sense that the part `C ∩ f⁻¹(K)` of `C` over every compact
+`K ⊆ Y` is compact, is proper on the support of every map on bundle tests supported in `C`. -/
+theorem isProperOnSupport_of_dsupport_subset {C : Set X}
+    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hTC : dsupport T ⊆ C) :
+    IsProperOnSupport T f := fun K hK ↦ by
+  rw [← inter_eq_left.2 hTC, inter_assoc]
+  exact (hC K hK).inter_left (isClosed_dsupport T)
+
 /-- If `f` is proper on the support of `T`, it is proper on the support of every map whose
 support lies in that of `T`. -/
 theorem IsProperOnSupport.mono {W' : Type*} [Zero W'] {T' : BundleTest I F V → W'}
