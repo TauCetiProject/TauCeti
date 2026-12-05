@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Order.Group.Int.Sum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Gaussian binomials as weighted subset sums
@@ -26,21 +26,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-private theorem choose_two_le_sum_of_card (s : Finset ℕ) :
-    s.card.choose 2 ≤ ∑ j ∈ s, j := by
-  let e := (Nat.castOrderEmbedding (α := ℤ)).toEmbedding
-  have h := Finset.sum_range_le_sum (s := s.map e) (c := 0)
-    (fun z hz ↦ by
-      obtain ⟨a, _, rfl⟩ := mem_map.mp hz
-      exact Int.natCast_nonneg a)
-  simp only [card_map, zero_add, sum_map] at h
-  change (∑ j ∈ range s.card, (j : ℤ)) ≤ ∑ j ∈ s, (j : ℤ) at h
-  have hn : (∑ j ∈ range s.card, j) ≤ ∑ j ∈ s, j := by
-    apply Int.ofNat_le.mp
-    push_cast
-    exact h
-  simpa only [Finset.sum_range_id, Nat.choose_two_right] using hn
 
 /-- The Gaussian binomial is the sum of the staircase weights of all size-`k` subsets.
 The formula holds for oversized `k`, when the sum is empty. -/
@@ -63,7 +48,8 @@ theorem gaussianBinomial_eq_sum_powersetCard {R : Type*} [Semiring R] (q : R) (n
     refine congrArg (_ + ·) (sum_congr rfl fun S hS ↦ ?_)
     obtain ⟨hsub, hcard⟩ := mem_powersetCard.mp hS
     have hk : k ≤ n := by simpa [hcard] using card_le_card hsub
-    have hmin : k.choose 2 ≤ ∑ j ∈ S, j := hcard ▸ choose_two_le_sum_of_card S
+    have hmin : k.choose 2 ≤ ∑ j ∈ S, j := by
+      simpa only [hcard, sum_range_id, Nat.choose_two_right] using S.sum_range_card_le_sum
     have hnS : n ∉ S := notMem_mono hsub notMem_range_self
     have hchoose : (k + 1).choose 2 = k.choose 2 + k := by
       simpa [add_comm] using Nat.choose_succ_succ k 1
