@@ -76,8 +76,8 @@ private theorem mul_algebraMap_eq_of_eq_mul_algebraMap {R K : Type*} [CommRing R
     [AddCommMonoid K] {N : K →+ ℝ} {Q : Type*} [CommRing Q] [Algebra (NovikovSeries R K N) Q]
     {τ τ' : Q} {u y : nonnegSubring R N} (hτ : τ' = τ * algebraMap _ Q (u : NovikovSeries R K N))
     (huy : u * y = 1) : τ' * algebraMap _ Q (y : NovikovSeries R K N) = τ := by
-  rw [hτ, mul_assoc, ← _root_.map_mul, ← Subring.coe_mul, huy, OneMemClass.coe_one,
-    _root_.map_one, mul_one]
+  rw [hτ, mul_assoc, ← _root_.map_mul]
+  simp [← Subring.coe_mul, huy]
 
 universe v
 
@@ -144,8 +144,10 @@ theorem parityComplexTorsion_diagonal_mulSingle_mul_algebraMap_of_even (ha : Eve
               NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))))) hg hψ hD' hDD' Q *
         algebraMap _ Q (y : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
-  have hxy := mul_eq_one_of_forall_algebraNorm_mul_sub_one_mem_periodFiltration hh hpos hx hy
-    hxs hys hfirst hcut
+  have hpos' : 0 < (N.comp ψ.ker.subtype) h := by
+    simpa only [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype] using hpos
+  have hxy := mul_eq_one_of_forall_algebraNorm_mul_sub_one_mem_periodFiltration hh hpos' hx hy
+    hxs hys hfirst (by simpa only [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype] using hcut)
   exact mul_algebraMap_eq_of_eq_mul_algebraMap
     (parityComplexTorsion_diagonal_mulSingle_of_even ψ hg hψ hD hDD Q (by simp [← Subring.coe_mul])
       ha) hxy
@@ -184,11 +186,13 @@ theorem parityComplexTorsion_diagonal_mulSingle_mul_algebraMap_of_odd (ha : Odd 
               NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))))) hg hψ hD' hDD' Q *
         algebraMap _ Q (y : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
-  have hpos' : 0 < (N.comp ψ.ker.subtype) h := hpos
+  have hpos' : 0 < (N.comp ψ.ker.subtype) h := by
+    simpa only [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype] using hpos
   have hxy := mul_eq_one_of_forall_algebraNorm_mul_sub_one_mem_periodFiltration hh hpos'
     (Ideal.mem_principalUnitGroup.1 (inv_mem (Ideal.mem_principalUnitGroup.2 hx))) hy
     (support_coe_inv_subset hx hxs) hys
-    (by rw [coeff_coe_inv_of_support_subset_zmultiples hpos' hx hxs, neg_neg, hfirst]) hcut
+    (by rw [coeff_coe_inv_of_support_subset_zmultiples hpos' hx hxs, neg_neg, hfirst])
+    (by simpa only [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype] using hcut)
   exact mul_algebraMap_eq_of_eq_mul_algebraMap
     (parityComplexTorsion_diagonal_mulSingle_of_odd ψ hg hψ hD hDD Q (by simp [← Subring.coe_mul])
       ha) hxy

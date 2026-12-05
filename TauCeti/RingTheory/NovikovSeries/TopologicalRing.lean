@@ -95,8 +95,10 @@ ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousIn
 * `TauCeti.NovikovSeries.tsum_pow_mem_nonnegSubring` and
   `TauCeti.NovikovSeries.isUnit_one_sub_of_mem_posIdeal`: for `a` in the positive ideal, the
   geometric series `∑ aⁿ` lies in the nonnegative subring and `1 - a` is a unit there.
-* `TauCeti.NovikovSeries.support_coe_inv_subset`: the inverse of a principal unit preserves
-  support in an additive submonoid or subgroup of the exponent monoid.
+* `TauCeti.NovikovSeries.support_coe_sub_one_subset` and
+  `TauCeti.NovikovSeries.support_coe_inv_subset`: subtracting `1` from a nonnegative series and
+  inverting a principal unit preserve support in an additive submonoid or subgroup of the exponent
+  monoid.
 * `TauCeti.NovikovSeries.exists_val_eq_and_inv_mem_periodFiltration`: a perturbation of a unit by
   a series of large enough periods is a unit.
 * `TauCeti.NovikovSeries.isOpen_setOf_isUnit` and `TauCeti.NovikovSeries.continuousAt_ringInverse`:
@@ -360,6 +362,13 @@ theorem coe_inv_unitsOneSub {a : nonnegSubring R N} (ha : a ∈ posIdeal R N) :
 theorem isUnit_one_sub_of_mem_posIdeal {a : nonnegSubring R N} (ha : a ∈ posIdeal R N) :
     IsUnit (1 - a) :=
   (unitsOneSub ha).isUnit
+
+/-- Subtracting `1` from a nonnegative series supported in an additive submonoid or subgroup `S`
+keeps it supported in `S`. -/
+theorem support_coe_sub_one_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
+    {u : nonnegSubring R N} (hsupp : (u : NovikovSeries R H N).support ⊆ S) :
+    ((u - 1 : nonnegSubring R N) : NovikovSeries R H N).support ⊆ S := by
+  simpa only [AddSubgroupClass.coe_sub, OneMemClass.coe_one] using support_sub_one_subset hsupp
 
 /-- The inverse of a principal unit supported in an additive submonoid or subgroup `S` is
 supported in `S`: it is the geometric series of a positive series supported in `S`. -/

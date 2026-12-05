@@ -134,7 +134,7 @@ theorem sub_one_mem_periodIdeal_two_mul_of_support_subset_zmultiples
     u - 1 ∈ periodIdeal R N (2 * N h) := by
   have hhne : h ≠ 0 := by rintro rfl; simp at hpos
   apply mem_periodIdeal_two_mul_of_support_subset_zmultiples hpos hu
-  · simpa only [AddSubgroupClass.coe_sub, OneMemClass.coe_one] using support_sub_one_subset hsupp
+  · exact support_coe_sub_one_subset hsupp
   · rw [AddSubgroupClass.coe_sub, Subring.coe_one, coeff_sub, hfirst,
       one_def, coeff_single_of_ne hhne, sub_zero]
 
@@ -163,12 +163,10 @@ theorem coeff_mul_of_support_subset_zmultiples (hpos : 0 < N h) {x y : nonnegSub
     ((x * y : nonnegSubring R N) : NovikovSeries R H N).coeff h =
       (x : NovikovSeries R H N).coeff h + (y : NovikovSeries R H N).coeff h := by
   have hhne : h ≠ 0 := by rintro rfl; simp at hpos
-  have hx' := mem_periodIdeal.1 (mem_periodIdeal_of_support_subset_zmultiples hpos hx (by
-    simpa only [AddSubgroupClass.coe_sub, OneMemClass.coe_one] using
-      support_sub_one_subset hxs))
-  have hy' := mem_periodIdeal.1 (mem_periodIdeal_of_support_subset_zmultiples hpos hy (by
-    simpa only [AddSubgroupClass.coe_sub, OneMemClass.coe_one] using
-      support_sub_one_subset hys))
+  have hx' := mem_periodIdeal.1
+    (mem_periodIdeal_of_support_subset_zmultiples hpos hx (support_coe_sub_one_subset hxs))
+  have hy' := mem_periodIdeal.1
+    (mem_periodIdeal_of_support_subset_zmultiples hpos hy (support_coe_sub_one_subset hys))
   simp only [AddSubgroupClass.coe_sub, OneMemClass.coe_one] at hx' hy'
   have hprod := mem_periodFiltration.1 (mul_mem_periodFiltration hx' hy') h (by linarith)
   have hone : (1 : NovikovSeries R H N).coeff h = 0 := by
@@ -177,7 +175,7 @@ theorem coeff_mul_of_support_subset_zmultiples (hpos : 0 < N h) {x y : nonnegSub
       ((x : NovikovSeries R H N) - 1) * ((y : NovikovSeries R H N) - 1) +
         ((x : NovikovSeries R H N) - 1) + ((y : NovikovSeries R H N) - 1) + 1 := by
     noncomm_ring
-  rw [Subring.coe_mul, hxy, coeff_add, coeff_add, coeff_add, hprod, coeff_sub, coeff_sub, hone]
+  simp only [Subring.coe_mul, hxy, coeff_add, coeff_sub, hprod, hone]
   abel
 
 /-- For a principal unit supported on the integer multiples of a positive-period class `h`, the
