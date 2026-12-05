@@ -87,6 +87,8 @@ The sampling of compact families of free Moore loops into these cuts is in
   first vertex.
 * `TauCeti.isClosedEmbedding_cyclicDistanceCutFunctor_map_succ`: in a Hausdorff space they are
   closed embeddings.
+* `TauCeti.isClosedEmbedding_basedCyclicDistanceCutFunctor_map_succ`: so are their restrictions to
+  the based distance cuts.
 * `TauCeti.homotopic_basedCyclicDistanceCutRestrict`: homotopies of maps of cuts keeping the
   first vertex restrict to the based distance cuts.
 
@@ -676,6 +678,15 @@ theorem basedCyclicDistanceCutFunctor_map_homOfLE (h0 : 0 ≤ δ 0 0)
   rw [coe_basedCyclicDistanceCutFunctor_map_apply,
     cyclicDistanceCutFunctor_map_homOfLE X h0 hδ n k h,
     basedCyclicDistanceCutRepeatFirstIterate_eq_restrict, coe_basedCyclicDistanceCutRestrict_apply]
+
+/-- In a Hausdorff space, the maps of the sequence of based distance cuts from each stage to the
+next are closed embeddings: they are the restrictions to the based distance cuts of the maps of
+the sequence of distance cuts (`TauCeti.isClosedEmbedding_cyclicDistanceCutFunctor_map_succ`). -/
+theorem isClosedEmbedding_basedCyclicDistanceCutFunctor_map_succ [T2Space X] (h0 : 0 ≤ δ 0 0)
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (x : X) (n : ℕ) :
+    Topology.IsClosedEmbedding
+      ((basedCyclicDistanceCutFunctor X h0 hδ x).map (homOfLE n.le_succ)).hom :=
+  (isClosedEmbedding_cyclicDistanceCutFunctor_map_succ X h0 hδ n).restrictPreimageMap {x} _
 
 end Sequence
 
