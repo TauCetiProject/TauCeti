@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.RingTheory.Perfectoid.Untilt
 public import TauCeti.RingTheory.Teichmuller
@@ -65,9 +64,8 @@ the corresponding constructions on the rings themselves.
   isomorphism `W(A♭) ≃+* W(B♭)` carrying `ker θ_A` onto `ker θ_B`.
 * `PreTilt.map_eq_map_iff`: if `θ_A` is surjective, ring homomorphisms `A → B` with the same tilt
   are equal.
-* `PreTilt.map_constOfIdempotent`, `PreTilt.map_constOfIdempotent_eq_zero_iff`,
-  `PreTilt.isUnit_one_sub_of_map_constOfIdempotent_eq_zero`: functoriality, kernel
-  characterization, and Jacobson-radical unitness for constant idempotent lifts.
+* `PreTilt.map_constOfIdempotent`, `PreTilt.map_constOfIdempotent_eq_zero_iff`: functoriality and
+  kernel characterization for constant idempotent lifts.
 
 ## References
 
@@ -451,16 +449,6 @@ theorem map_constOfIdempotent_eq_zero_iff (f : R →+* S) {e : R} (he : IsIdempo
   · simpa [coeff_map, coeff_constOfIdempotent, ModP.map_mk] using congrArg (PreTilt.coeff 0) h
   · rw [coeff_map, coeff_constOfIdempotent, ModP.map_mk, map_zero]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr h
-
-/-- If `(p : S) ∈ Ring.jacobson S` and `PreTilt.map p f` kills `constOfIdempotent p he`, then
-`1 - f e` is a unit of `S`. -/
-theorem isUnit_one_sub_of_map_constOfIdempotent_eq_zero (f : R →+* S) {e : R}
-    (he : IsIdempotentElem e) (hjac : (p : S) ∈ Ring.jacobson S)
-    (h0 : PreTilt.map p f (constOfIdempotent p he) = 0) : IsUnit (1 - f e) := by
-  rw [map_constOfIdempotent_eq_zero_iff, Ideal.mem_span_singleton] at h0
-  rcases h0 with ⟨c, hc⟩
-  have h1 := (Ring.mem_jacobson_iff.mp (hc ▸ Ideal.mul_mem_right c _ hjac)) (-1)
-  rwa [mul_neg_one, neg_add_eq_sub] at h1
 
 end Map
 

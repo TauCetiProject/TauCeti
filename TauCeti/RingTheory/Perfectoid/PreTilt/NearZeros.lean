@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Module.Submodule.NearZeros
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
+import TauCeti.RingTheory.AdicCompletion.Idempotent
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -90,12 +91,10 @@ theorem le_ker_of_nearZeros_le_ker [Algebra R A] [IsLocalization.Away (p : R) A]
     have hfe_mem : f e ∈ Ideal.span {(p : S)} :=
       (map_constOfIdempotent_eq_zero_iff p f he).mp
         (hf (constOfIdempotent_mem_nearZeros p hcomm hinj he heI))
-    have hfe : f e = 0 := hsep.haus' (f e) fun m ↦ by
-      rw [SModEq.zero, smul_eq_mul, Ideal.mul_top]
-      cases m with
-      | zero => simp
-      | succ k =>
-        exact (he.map f).pow_eq (Nat.succ_ne_zero k) ▸ Ideal.pow_mem_pow hfe_mem (k + 1)
+    have := hsep
+    have hfe : f e = 0 :=
+      IsHausdorff.eq_zero_of_isIdempotentElem_of_mem (Ideal.span {(p : S)}) (he.map f)
+        (by rwa [smul_eq_mul, Ideal.mul_top])
     have hdvd_f : (p : S) ^ n ∣ f r := by
       simpa only [map_mul, map_sub, map_one, map_pow, map_natCast, hfe, sub_zero, one_mul] using
         map_dvd f hdvd₂
