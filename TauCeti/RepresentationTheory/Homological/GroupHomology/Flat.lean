@@ -6,15 +6,12 @@ Authors: Claude
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
-public import Mathlib.RepresentationTheory.Rep.Iso
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
-import Mathlib.RingTheory.Smooth.Quotient
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+import TauCeti.RepresentationTheory.Rep.Flat
 import TauCeti.RepresentationTheory.Rep.Projective
-import TauCeti.RingTheory.Flat.Extensions
 
 /-!
 # Group homology with projective and flat coefficients
@@ -31,7 +28,9 @@ The flat case is proved by dimension shifting along a projective presentation
 positive-degree homology, so `Hₙ₊₂(G, A) ≅ Hₙ₊₁(G, K)` and induction reduces everything to degree
 one. There the long exact sequence identifies `H₁(G, A)` with the kernel of `K_G ⟶ P_G`, and this
 map of coinvariants is injective because `K ∩ I P = I K` for the augmentation ideal `I` of `k[G]`
-when `P ⧸ K ≅ A` is flat (`LinearMap.ker_inf_smul_top_eq_smul_of_flat`).
+when `P ⧸ K ≅ A` is flat. These two facts about flat representations,
+`TauCeti.Rep.flat_X₁_of_shortExact` and `TauCeti.Rep.coinvariantsFunctor_map_f_injective_of_flat`,
+are proved in `TauCeti.RepresentationTheory.Rep.Flat`.
 
 Mathlib's flatness `Module.Flat` is only defined over commutative rings, which is why the flat case
 assumes `G` commutative; the projective case holds for every group. Together with
@@ -47,11 +46,6 @@ Theorem 5.1).
   projective `k[G]`-module.
 * `TauCeti.groupHomology.isZero_groupHomology_succ_of_flat`: `Hₙ₊₁(G, A) = 0` when `G` is
   commutative and `A` is a flat `k[G]`-module.
-* `Rep.flat_X₁_of_shortExact`: in a short exact sequence of representations of a commutative monoid
-  whose last two terms are flat over `k[G]`, so is the first.
-* `TauCeti.groupHomology.coinvariantsFunctor_map_f_injective_of_flat`: in a short exact sequence
-  of representations of a commutative monoid whose last term is flat over `k[G]`, the first map
-  stays injective on coinvariants.
 
 ## References
 
@@ -65,27 +59,6 @@ public section
 universe u
 
 open CategoryTheory Limits
-
-namespace Rep
-
-variable {k G : Type u} [CommRing k] [CommMonoid G]
-
-/-- In a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of representations of a commutative monoid
-`G`, if `X₂` and `X₃` are flat `k[G]`-modules, then so is `X₁`. -/
-theorem flat_X₁_of_shortExact {T : ShortComplex (Rep.{u} k G)} (hT : T.ShortExact)
-    [Module.Flat (MonoidAlgebra k G) T.X₂.ρ.asModule]
-    [Module.Flat (MonoidAlgebra k G) T.X₃.ρ.asModule] :
-    Module.Flat (MonoidAlgebra k G) T.X₁.ρ.asModule :=
-  -- The equivalence with `k[G]`-modules carries `T` to a short exact sequence of modules.
-  have hT' := hT.map_of_exact (toModuleMonoidAlgebra (k := k) (G := G))
-  have : Module.Flat (MonoidAlgebra k G) (T.map toModuleMonoidAlgebra).X₂ :=
-    ‹Module.Flat _ T.X₂.ρ.asModule›
-  have : Module.Flat (MonoidAlgebra k G) (T.map toModuleMonoidAlgebra).X₃ :=
-    ‹Module.Flat _ T.X₃.ρ.asModule›
-  ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hT'.exact)
-    |>.flat_left_of_injective_of_surjective hT'.moduleCat_injective_f hT'.moduleCat_surjective_g
-
-end Rep
 
 namespace TauCeti.groupHomology
 
@@ -104,38 +77,6 @@ theorem isZero_groupHomology_succ_of_projective [Group G] (A : Rep.{u} k G)
     (functor k G (n + 1))
   exact (IsZero.iff_id_eq_zero _).2
     (h.retract.symm.trans (by rw [(isZero_indBot_succ A.V n).eq_zero_of_tgt h.i, zero_comp]))
-
-/-- In a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of representations of a commutative monoid
-`G` whose last term is a flat `k[G]`-module, the induced map of coinvariants `(X₁)_G ⟶ (X₂)_G` is
-injective. Equivalently, `X₁ ∩ I X₂ = I X₁` for the augmentation ideal `I` of `k[G]`. -/
-theorem coinvariantsFunctor_map_f_injective_of_flat [CommMonoid G] {T : ShortComplex (Rep.{u} k G)}
-    (hT : T.ShortExact) [Module.Flat (MonoidAlgebra k G) T.X₃.ρ.asModule] :
-    Function.Injective ((coinvariantsFunctor k G).map T.f) := by
-  -- The equivalence with `k[G]`-modules carries `T` to a short exact sequence of modules.
-  have hT' := hT.map_of_exact (toModuleMonoidAlgebra (k := k) (G := G))
-  let f : T.X₁.ρ.asModule →ₗ[MonoidAlgebra k G] T.X₂.ρ.asModule :=
-    (toModuleMonoidAlgebra.map T.f).hom
-  let g : T.X₂.ρ.asModule →ₗ[MonoidAlgebra k G] T.X₃.ρ.asModule :=
-    (toModuleMonoidAlgebra.map T.g).hom
-  have hf : Function.Injective f := hT'.moduleCat_injective_f
-  have hfg : Function.Exact f g :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hT'.exact
-  set I := RingHom.ker (MonoidAlgebra.augmentation k G)
-  refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
-  obtain ⟨x, rfl⟩ := Representation.Coinvariants.mk_surjective _ c
-  simp only [coinvariantsFunctor_map_hom] at hc
-  rw [Representation.Coinvariants.map_mk, Representation.Coinvariants.mk_eq_zero,
-    Representation.mem_coinvariantsKer_iff_mem_ker_augmentation_smul_top] at hc
-  rw [Representation.Coinvariants.mk_eq_zero,
-    Representation.mem_coinvariantsKer_iff_mem_ker_augmentation_smul_top]
-  -- On `asModule`, the map `T.f` is `f`, so `hc` says `f x ∈ I • ⊤`. Then `f x` lies in
-  -- `ker g ⊓ I • ⊤ = I • ker g = I • range f`, and injectivity of `f` puts `x` in `I • ⊤`.
-  have hmem : f (T.X₁.ρ.asModuleEquiv.symm x) ∈ I • LinearMap.ker g := by
-    rw [← LinearMap.ker_inf_smul_top_eq_smul_of_flat I g hT'.moduleCat_surjective_g]
-    exact ⟨hfg.apply_apply_eq_zero _, hc⟩
-  rw [hfg.linearMap_ker_eq, LinearMap.range_eq_map, ← Submodule.map_smul''] at hmem
-  obtain ⟨y, hy, hyx⟩ := hmem
-  exact hf hyx ▸ hy
 
 variable [CommGroup G]
 
@@ -158,7 +99,7 @@ theorem isZero_groupHomology_succ_of_flat (A : Rep.{u} k G)
   case zero =>
     -- `H₀(G, K) ⟶ H₀(G, P)` is the map of coinvariants, which is injective.
     have : Mono ((coinvariantsFunctor k G).map T.f) :=
-      (ModuleCat.mono_iff_injective _).2 (coinvariantsFunctor_map_f_injective_of_flat hT)
+      (ModuleCat.mono_iff_injective _).2 (Rep.coinvariantsFunctor_map_f_injective_of_flat hT)
     have : Mono (map (MonoidHom.id G) T.f 0 ≫ (H0Iso T.X₂).hom) := by
       rw [map_id_comp_H0Iso_hom]
       infer_instance
