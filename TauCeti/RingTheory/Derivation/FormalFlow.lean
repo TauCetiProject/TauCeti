@@ -125,11 +125,15 @@ theorem derivative_formalCurve (a : A) :
 noncomputable def curveJet (N : ℕ) : A →ₐ[k] AdjoinRoot (Polynomial.X ^ N : k[X]) :=
   (PowerSeries.jet k N).comp (D.formalCurve ε)
 
+/-- A curve jet is the truncation of the formal integral curve. -/
+theorem curveJet_apply (N : ℕ) (a : A) :
+    D.curveJet ε N a = PowerSeries.jet k N (D.formalCurve ε a) := (rfl)
+
 /-- A curve jet is zero precisely when all derivatives of order below its length vanish. -/
 @[simp]
 theorem curveJet_eq_zero_iff (N : ℕ) (a : A) :
     D.curveJet ε N a = 0 ↔ ∀ n < N, ε (D^[n] a) = 0 := by
-  rw [curveJet, AlgHom.comp_apply, ← map_zero (PowerSeries.jet k N),
+  rw [curveJet_apply, ← map_zero (PowerSeries.jet k N),
     PowerSeries.jet_eq_jet_iff]
   simp [Nat.factorial_ne_zero]
 
@@ -163,7 +167,7 @@ theorem curveJet_surjective {x : A} (hx : D x = 1) (N : ℕ) :
   have hcomp : (D.curveJet ε N).comp (Polynomial.aeval y) =
       AdjoinRoot.mkₐ (Polynomial.X ^ N : k[X]) := by
     ext
-    simp [curveJet, formalCurve_apply_of_apply_eq_one D ε hy hεy]
+    simp [curveJet_apply, formalCurve_apply_of_apply_eq_one D ε hy hεy]
   exact congrArg (fun f : k[X] →ₐ[k] AdjoinRoot (Polynomial.X ^ N : k[X]) ↦ f p) hcomp
 
 /-- The quotient by the directional jet ideal has dimension exactly its jet length. -/
@@ -183,7 +187,7 @@ theorem radical_ker_curveJet {N : ℕ} (hN : N ≠ 0) :
     exact (by simpa using h : ε a = 0 ∧ m ≠ 0).1
   · intro ha
     refine ⟨N, ?_⟩
-    rw [RingHom.mem_ker, curveJet, AlgHom.comp_apply, PowerSeries.jet_eq_zero_iff, map_pow]
+    rw [RingHom.mem_ker, curveJet_apply, PowerSeries.jet_eq_zero_iff, map_pow]
     exact pow_dvd_pow_of_dvd (PowerSeries.X_dvd_iff.2 (by simpa using ha)) N
 
 /-- Vanishing to any positive finite order along a formal curve defines a primary ideal. -/
@@ -233,8 +237,17 @@ theorem finrank_quotient_iInf_ker_curveJet {ι : Type*} [Fintype ι]
     { Ideal.quotientInfRingEquivPiQuotient I hI with
       map_smul' r a := by
         obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+        rw [← Ideal.Quotient.mkₐ_eq_mk k (⨅ i, I i),
+          ← _root_.map_smul (Ideal.Quotient.mkₐ k (⨅ i, I i)),
+          Ideal.Quotient.mkₐ_eq_mk]
         ext i
-        rfl }
+        calc
+          _ = Ideal.Quotient.mk (I i) (r • a) :=
+            Ideal.quotientInfRingEquivPiQuotient_mk_apply hI (r • a) i
+          _ = r • Ideal.Quotient.mk (I i) a :=
+            _root_.map_smul (Ideal.Quotient.mkₐ k (I i)) r a
+          _ = _ := congrArg (r • ·)
+            (Ideal.quotientInfRingEquivPiQuotient_mk_apply hI a i).symm }
   rw [E.toLinearEquiv.finrank_eq, Module.finrank_pi_fintype]
   exact Finset.sum_congr rfl fun i _ ↦
     D.finrank_quotient_ker_curveJet (ε i) hx (N i)

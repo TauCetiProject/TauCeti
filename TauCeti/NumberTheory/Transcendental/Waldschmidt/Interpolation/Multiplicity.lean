@@ -17,7 +17,8 @@ space: `none` denotes `Y` and `some i` denotes `zᵢ`. This vector field restric
 to the torus because `D Y = Y`, and has the slice `z₀`.
 
 At the points `(s · y, α^s)`, vanishing of the first `N` directional derivatives
-defines a primary ideal of colength `N`. For pairwise distinct grid points,
+defines an ideal of colength `N`, which is primary for positive `N`.
+For pairwise distinct grid points,
 the combined conditions have colength `∑ N(s)`, without a degree restriction
 on the polynomial. These are the local multiplicities counted before bounding
 the degrees of the zero loci. No zero estimate or full-rank assertion is assumed.
