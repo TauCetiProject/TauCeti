@@ -561,6 +561,17 @@ theorem waveFrontSet_pushforward_subset (hT : IsProperOnSupport ⇑T f) :
     (fun s _ hχc hχ ↦ pushforward_apply_eq_cutoffCompCLM hT s hχc hχ)
     fun _ hχ _ _ ↦ IsMicrolocallySmoothAt.cutoffPushforwardCLM hχ
 
+/-- **Hörmander's bound with a fixed support.** If `f` is proper on the support of `T`, `T` is
+supported in `C` and its wave front set lies in `Γ`, the wave front set of the pushforward `f_* T`
+lies in the cone `f_* (Γ, C)` (`ContMDiffMap.covectorPushforward`), which does not depend on `T`. -/
+theorem waveFrontSet_pushforward_subset_covectorPushforward (hT : IsProperOnSupport ⇑T f)
+    {C : Set X} (hTC : dsupport T ⊆ C) {Γ : Set (CotangentBundle I X)}
+    (hTΓ : waveFrontSet I T ⊆ Γ) :
+    waveFrontSet J (pushforward T f hT) ⊆ f.covectorPushforward C Γ := by
+  intro p hp
+  obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_pushforward_subset hT hp
+  exact ⟨x, hTC hx, hxp, h.symm.imp (fun h ↦ hTΓ h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).1, h⟩⟩
+
 end Scalar
 
 /-! ### Distribution densities with values in a pullback bundle -/
