@@ -79,15 +79,18 @@ steps of finite second moment at a large level costs little. For steps almost su
 * `TauCeti.Probability.concentrationProb_sumElim_sigma_le_prod_rpow`: Hölder's inequality
   `P_μ(v w_1 ⋯ w_m) ≤ ∏ᵢ P_μ(v w_i^m)^{1/m}`, and its pigeonhole form
   `TauCeti.Probability.exists_concentrationProb_sumElim_sigma_le`.
-* `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.smallBallProb_le_one`,
-  `TauCeti.Probability.concentrationProb_nonneg` and `TauCeti.Probability.concentrationProb_le_one`:
-  the supremum defining `p_{r,x}(v)`, the bound `p_{r,x}(v) ≤ 1` and the range `0 ≤ P_μ(v) ≤ 1`.
-  With zero weights the walk law is the Dirac mass at `0`
-  (`TauCeti.Probability.weightedSumLaw_zero`) and both are `1`
-  (`TauCeti.Probability.smallBallProb_zero` for `r ≥ 0`,
-  `TauCeti.Probability.concentrationProb_zero` for `μ ≤ 2`); with no weights the same holds for
-  every step law (`TauCeti.Probability.weightedSumLaw_of_isEmpty`,
-  `TauCeti.Probability.concentrationProb_of_isEmpty`).
+* `TauCeti.Probability.smallBallProb_le_iff` and `TauCeti.Probability.concentrationProb_nonneg`:
+  the supremum defining `p_{r,x}(v)`, and `0 ≤ P_μ(v)`.
+* `TauCeti.Probability.smallBallProb_le_one` and `TauCeti.Probability.concentrationProb_le_one`:
+  for a probability measure `ν`, `p_{r,x}(v) ≤ 1`, and `P_μ(v) ≤ 1` when `μ ≤ 2`.
+* `TauCeti.Probability.weightedSumLaw_zero`, `TauCeti.Probability.smallBallProb_zero` and
+  `TauCeti.Probability.concentrationProb_zero`: for a probability measure `ν` and zero weights,
+  the walk law is the Dirac mass at `0`, `p_{r,x}(0) = 1` for `r ≥ 0`, and `P_μ(0) = 1` for
+  `μ ≤ 2`.
+* `TauCeti.Probability.weightedSumLaw_of_isEmpty`, `TauCeti.Probability.smallBallProb_of_isEmpty`
+  and `TauCeti.Probability.concentrationProb_of_isEmpty`: with no weights and for every step law
+  `ν`, the walk law is the Dirac mass at `0`, `p_{r,x}(v) = 1` for `r ≥ 0`, and `P_μ(v) = 1` for
+  every `μ`.
 
 ## Implementation notes
 
@@ -243,13 +246,24 @@ theorem smallBallProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : �
   smallBallProb_le_iff.2 fun _ ↦ prob_le_one
 
 /-- With zero weights the walk is `0`, so its small ball probability at every radius `r ≥ 0`
-is `1`. -/
+is `1` when `ν` is a probability measure. -/
 @[simp]
 theorem smallBallProb_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] {r : ℝ} (hr : 0 ≤ r) :
     smallBallProb ν (0 : ι → ℂ) r = 1 := by
   refine le_antisymm (smallBallProb_le_one ν 0 r)
     ((le_of_eq ?_).trans (measure_closedBall_le_smallBallProb ν 0 0 r))
   simp [hr]
+
+/-- With no weights the walk is the empty sum `0`, so its small ball probability at every radius
+`r ≥ 0` is `1` for every step law `ν`. -/
+@[simp]
+theorem smallBallProb_of_isEmpty [IsEmpty ι] (ν : Measure ℂ) (v : ι → ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    smallBallProb ν v r = 1 := by
+  refine le_antisymm (smallBallProb_le_iff.2 fun z ↦ ?_)
+    ((le_of_eq ?_).trans (measure_closedBall_le_smallBallProb ν v 0 r))
+  · rw [weightedSumLaw_of_isEmpty]
+    exact prob_le_one
+  · simp [hr]
 
 /-- The walk law of a set is the product law of the steps on its preimage under
 `y ↦ ∑ᵢ vᵢ yᵢ`. -/
