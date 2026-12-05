@@ -93,8 +93,7 @@ theorem exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq {g : ℝ → ℝ
     have hB := integral_bernoulliFun_fract_add_intCast_eq_zero (k := 2 * k) (by omega) 0 N
     rw [zero_add, Int.cast_natCast] at hB
     rw [intervalIntegral.integral_sub intervalIntegrable_const
-      (by simpa only [smul_eq_mul, mul_one] using
-        (intervalIntegrable_const (c := (1 : ℝ))).bernoulliFun_fract_smul (2 * k)),
+      (intervalIntegrable_bernoulliFun_fract (2 * k) 0 N),
       intervalIntegral.integral_const, hB, smul_eq_mul, sub_zero, sub_zero]
   have hraw : ∫ x in (0 : ℝ)..N, (b - B x) * g x = N * b * g z := by
     refine mul_left_cancel₀ (pow_ne_zero (k + 1) (neg_ne_zero.mpr one_ne_zero) : q ≠ 0) ?_
@@ -185,9 +184,10 @@ theorem exists_compositeTrapezoid_eulerMaclaurin {a b : ℝ} (hab : a < b) {N : 
         (iteratedDerivWithin (2 * l - 1) f (Icc a b) b -
           iteratedDerivWithin (2 * l - 1) f (Icc a b) a) := by
     have hl' := Finset.mem_Icc.mp hl
+    have hpow : h ^ (2 * l) = h ^ (2 * l - 1) * h := by
+      rw [← pow_succ, Nat.sub_add_cancel (by omega)]
     rw [hD (by omega) (right_mem_Icc.mpr hN'.le), hD (by omega) (left_mem_Icc.mpr hN'.le), hb,
-      zero_smul, add_zero, smul_eq_mul, smul_eq_mul, ← mul_sub,
-      show 2 * l = 2 * l - 1 + 1 by omega, pow_succ, Nat.add_sub_cancel]
+      zero_smul, add_zero, smul_eq_mul, smul_eq_mul, ← mul_sub, hpow]
     ring
   rw [trapezoidal_integral, Finset.sum_congr rfl fun k _ ↦ hnode k, ← hh_def]
   simp only [zero_smul, add_zero] at hquad

@@ -42,6 +42,7 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
   bounded.
 * `IntervalIntegrable.bernoulliFun_fract_smul`: the remainder integrands
   `Bₖ({x}) g(x)` are interval integrable whenever `g` is.
+* `TauCeti.intervalIntegrable_bernoulliFun_fract`: `Bₖ({x})` is interval integrable.
 * `TauCeti.integral_bernoulliFun_fract_add_intCast_eq_zero`: for `k ≠ 0`, the periodic Bernoulli
   function `Bₖ({x})` has integral zero over every interval of integer length.
 * `TauCeti.sum_Icc_eq_eulerMaclaurin_of_hasDerivAt`: the formula of any order `k ≥ 1`, for a
@@ -102,13 +103,17 @@ theorem IntervalIntegrable.bernoulliFun_fract_smul {u : ℝ → E} {a b : ℝ}
 
 namespace TauCeti
 
+/-- The periodic Bernoulli function `Bₖ({x})`, where `{x} = x - ⌊x⌋`, is interval integrable on
+every interval. -/
+theorem intervalIntegrable_bernoulliFun_fract (k : ℕ) (a b : ℝ) :
+    IntervalIntegrable (fun x ↦ bernoulliFun k (Int.fract x)) volume a b := by
+  simpa only [smul_eq_mul, mul_one] using
+    (intervalIntegrable_const (c := (1 : ℝ))).bernoulliFun_fract_smul k
+
 /-- For `k ≠ 0`, the periodic Bernoulli function `Bₖ({x})` has integral zero over every interval
 `[t, t + n]` of integer length: it is `1`-periodic with integral zero over `[0, 1]`. -/
 theorem integral_bernoulliFun_fract_add_intCast_eq_zero {k : ℕ} (hk : k ≠ 0) (t : ℝ) (n : ℤ) :
     ∫ x in t..t + n, bernoulliFun k (Int.fract x) = 0 := by
-  have hint (a b : ℝ) : IntervalIntegrable (fun x ↦ bernoulliFun k (Int.fract x)) volume a b := by
-    simpa only [smul_eq_mul, mul_one] using
-      (intervalIntegrable_const (c := (1 : ℝ))).bernoulliFun_fract_smul k
   have hper : Function.Periodic (fun x : ℝ ↦ bernoulliFun k (Int.fract x)) 1 :=
     fun x ↦ congrArg (bernoulliFun k) (Int.fract_add_one x)
   have hone : ∫ x in t..t + 1, bernoulliFun k (Int.fract x) = 0 := by
@@ -119,7 +124,7 @@ theorem integral_bernoulliFun_fract_add_intCast_eq_zero {k : ℕ} (hk : k ≠ 0)
             exact congrArg (bernoulliFun k) (Int.fract_eq_self.mpr ⟨hx.1.le, hx.2⟩)
       _ = 0 := integral_bernoulliFun_eq_zero hk
   simpa only [zsmul_eq_mul, mul_one, hone, mul_zero] using
-    hper.intervalIntegral_add_zsmul_eq n t hint
+    hper.intervalIntegral_add_zsmul_eq n t (intervalIntegrable_bernoulliFun_fract k)
 
 /-- The sawtooth `B₁({x}) = {x} - 1/2`, the periodic Bernoulli function of order one, has absolute
 value at most `1/2`. -/
