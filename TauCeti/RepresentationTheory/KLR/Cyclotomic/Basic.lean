@@ -160,6 +160,21 @@ theorem mkAlgHom_y_pow_mul_mkAlgHom_e (r : Fin n) (hr : (r : ℕ) = 0) (i : Fin 
   rw [← map_pow, ← map_mul, mkAlgHom_eq_zero_iff]
   exact y_pow_mul_e_mem_cyclotomicIdeal Λ r hr i
 
+/-- The first dot of the cyclotomic quotient is annihilated by a power bounded by the total
+weight `∑ c, Λ c`. -/
+theorem mkAlgHom_y_pow_sum_eq_zero (r : Fin n) (hr : (r : ℕ) = 0) :
+    mkAlgHom (Λ := Λ) (y (P := P) r) ^ (∑ c, Λ c) = 0 := by
+  rw [← mul_one (_ ^ _), ← map_one mkAlgHom, ← sum_e (P := P), map_sum, Finset.mul_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [← map_pow, ← map_mul, mkAlgHom_eq_zero_iff]
+  exact y_pow_mul_e_mem_cyclotomicIdeal_of_le Λ r hr i
+    (Finset.single_le_sum (fun c _ => Nat.zero_le (Λ c)) (Finset.mem_univ (i r)))
+
+/-- The first dot of the cyclotomic quotient is nilpotent. -/
+theorem isNilpotent_mkAlgHom_y (r : Fin n) (hr : (r : ℕ) = 0) :
+    IsNilpotent (mkAlgHom (Λ := Λ) (y (P := P) r)) :=
+  ⟨_, mkAlgHom_y_pow_sum_eq_zero r hr⟩
+
 /-- A sequence idempotent vanishes in the quotient when the weight vanishes at its first
 colour. -/
 theorem mkAlgHom_e_eq_zero (r : Fin n) (hr : (r : ℕ) = 0) {i : Fin n → I} (hi : Λ (i r) = 0) :

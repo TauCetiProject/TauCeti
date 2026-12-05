@@ -101,7 +101,7 @@ private theorem isIntegral_of_aeval_mul_prod_Q_eq_zero {D ι : Type*} [CommRing 
     (hp.map _).mul (monic_prod_of_monic _ _ fun j hj => (hg j (hαβ j hj)).1), ?_⟩
   rw [← aeval_def, map_mul, aeval_map_algebraMap, map_prod,
     Finset.prod_congr rfl fun j hj => (hg j (hαβ j hj)).2, Finset.prod_mul_distrib,
-    mul_left_comm, h, mul_zero]
+    mul_left_comm (aeval w p), h, mul_zero]
 
 omit [Fintype I] [DecidableEq I] in
 /-- The commutative-algebra core of the induction step. Let `u` and `v` commute, let `u` be a
@@ -138,10 +138,11 @@ private theorem isIntegral_of_forall_mul_eq_zero {B ι : Type*} [Ring B] [Algebr
   rw [ZeroMemClass.coe_zero, ← Subalgebra.coe_val, ← mul_one (D.val _), ← hE, Finset.mul_sum]
   refine Finset.sum_eq_zero fun j _ => ?_
   by_cases h : α j = β j
-  · rw [mul_comm, map_mul, mul_assoc, ← aeval_algHom_apply, hwv, hsame j h, mul_zero]
+  · rw [mul_comm (aeval w p), map_mul, mul_assoc (D.val _), ← aeval_algHom_apply, hwv,
+      hsame j h, mul_zero]
   · rw [← Finset.mul_prod_erase s _ (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩),
-      ← mul_assoc, mul_comm, map_mul, map_mul, mul_assoc, ← aeval_algHom_apply, hwv, hval,
-      hdiff j h, mul_zero]
+      ← mul_assoc (aeval w p), mul_comm (aeval w p * _), map_mul, map_mul, mul_assoc (D.val _),
+      ← aeval_algHom_apply, hwv, hval, hdiff j h, mul_zero]
 
 variable {B : Type*} [Ring B] [Algebra k B]
 
@@ -166,8 +167,13 @@ theorem isIntegral_map_y_succ (f : QuiverHeckeAlgebra P n →ₐ[k] B) (r : Fin 
             (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e i =
         psi r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) *
           aeval (y ⟨r, by omega⟩) p * psi r := by
-      rw [mul_assoc, ← psi_mul_self_mul_e, mul_assoc, psi_mul_e, ← mul_assoc (psi r),
-        ← mul_assoc, ← psi_mul_e_mul_aeval_y hj]
+      calc _ = aeval (y (P := P) ⟨r + 1, by omega⟩) p * (psi r * psi r * e i) := by
+            rw [mul_assoc, psi_mul_self_mul_e]
+        _ = aeval (y ⟨r + 1, by omega⟩) p *
+              (psi r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) * psi r := by
+            rw [mul_assoc (psi r), psi_mul_e]
+            simp only [mul_assoc]
+        _ = _ := by rw [← psi_mul_e_mul_aeval_y hj]
     rw [Function.comp_apply, aeval_algHom_apply, ← AlgHom.map_orderedProdEval_vec2,
       ← map_mul, ← map_mul, hR, map_mul, map_mul, hpu, mul_zero, zero_mul]
 
@@ -188,16 +194,6 @@ open QuiverHeckeAlgebra Polynomial
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ} {Λ : I → ℕ}
-
-/-- The first dot of a cyclotomic quiver Hecke algebra is annihilated by a power bounded by the
-total weight `∑ c, Λ c`. -/
-private theorem mkAlgHom_y_pow_sum_eq_zero (r : Fin n) (hr : (r : ℕ) = 0) :
-    mkAlgHom (Λ := Λ) (y (P := P) r) ^ (∑ c, Λ c) = 0 := by
-  rw [← mul_one (_ ^ _), ← map_one mkAlgHom, ← sum_e (P := P), map_sum, Finset.mul_sum]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  rw [← map_pow, ← map_mul, mkAlgHom_eq_zero_iff]
-  exact y_pow_mul_e_mem_cyclotomicIdeal_of_le Λ r hr i
-    (Finset.single_le_sum (fun c _ => Nat.zero_le (Λ c)) (Finset.mem_univ (i r)))
 
 /-- Every dot of a cyclotomic quiver Hecke algebra is integral over the coefficient ring. This
 holds for all parameters, over every commutative ring. -/

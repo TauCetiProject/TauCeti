@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.NilHecke.DotConjugation
 import TauCeti.Algebra.Polynomial.Semiconj
 import Mathlib.Algebra.Polynomial.Smeval
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Moving dots across a crossing in a quiver Hecke algebra
@@ -52,67 +52,42 @@ theorem reflection_def (r : Fin (n - 1)) (i : Fin n → I) :
     reflection (P := P) r i = (1 + (y ⟨r, by omega⟩ - y ⟨r + 1, by omega⟩) * psi r) * e i :=
   (rfl)
 
-/-- The two reflection identities for abstract elements satisfying the equal-colour nilHecke
-relations on an idempotent `ε`. -/
-private theorem reflection_identities {B : Type*} [Ring B] {u v ψ ε : B}
-    (huv : u * v = v * u) (hue : u * ε = ε * u) (hve : v * ε = ε * v) (hψe : ψ * ε = ε * ψ)
-    (hε : ε * ε = ε) (hvψ : v * ψ * ε = (ψ * u + 1) * ε) (hψv : ψ * v * ε = (u * ψ + 1) * ε)
-    (hψψ : ψ * ψ * ε = 0) :
-    (1 + (u - v) * ψ) * ε * u = v * ((1 + (u - v) * ψ) * ε) ∧
-      (1 + (u - v) * ψ) * ε * ((1 + (u - v) * ψ) * ε) = ε := by
-  have hψu : ψ * u * ε = v * ψ * ε - ε := by rw [hvψ]; noncomm_ring
-  refine ⟨?_, ?_⟩
-  · calc (1 + (u - v) * ψ) * ε * u = u * ε + (u - v) * (ψ * u * ε) := by
-          rw [mul_assoc _ ε u, ← hue]; noncomm_ring
-      _ = v * ε + (u * v - v * v) * ψ * ε := by rw [hψu]; noncomm_ring
-      _ = v * ((1 + (u - v) * ψ) * ε) := by rw [huv]; noncomm_ring
-  · -- Each crossing–dot–crossing term reduces to `∓ψ ε`, so the cross terms cancel.
-    have hψuψ : ψ * u * ψ * ε = -(ψ * ε) := by
-      calc ψ * u * ψ * ε = (ψ * u * ε) * ψ := by simp only [mul_assoc, hψe]
-        _ = v * (ψ * ψ * ε) - ψ * ε := by rw [hψu]; simp only [sub_mul, mul_assoc, ← hψe]
-        _ = -(ψ * ε) := by rw [hψψ]; noncomm_ring
-    have hψvψ : ψ * v * ψ * ε = ψ * ε := by
-      calc ψ * v * ψ * ε = (ψ * v * ε) * ψ := by simp only [mul_assoc, hψe]
-        _ = u * (ψ * ψ * ε) + ψ * ε := by
-          rw [hψv]; simp only [add_mul, one_mul, mul_assoc, ← hψe]
-        _ = ψ * ε := by rw [hψψ]; noncomm_ring
-    -- The idempotent commutes with `1 + (u - v) ψ`.
-    have hc : Commute ε (1 + (u - v) * ψ) :=
-      (Commute.one_right ε).add_right
-        ((show Commute ε (u - v) by rw [commute_iff_eq, mul_sub, sub_mul, hue, hve]).mul_right
-          hψe.symm)
-    calc (1 + (u - v) * ψ) * ε * ((1 + (u - v) * ψ) * ε)
-        = (1 + (u - v) * ψ) * (1 + (u - v) * ψ) * (ε * ε) := by
-          rw [show (1 + (u - v) * ψ) * ε * ((1 + (u - v) * ψ) * ε) =
-            (1 + (u - v) * ψ) * (ε * (1 + (u - v) * ψ)) * ε by noncomm_ring, hc.eq]
-          noncomm_ring
-      _ = ε + 2 * ((u - v) * (ψ * ε)) + (u - v) * (ψ * u * ψ * ε - ψ * v * ψ * ε) := by
-          rw [hε]; noncomm_ring
-      _ = ε := by rw [hψuψ, hψvψ]; noncomm_ring
-
-/-- Both reflection identities on an equal-colour sequence. -/
-private theorem reflection_spec {r : Fin (n - 1)} {i : Fin n → I}
-    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
-    reflection (P := P) r i * y ⟨r, by omega⟩ = y ⟨r + 1, by omega⟩ * reflection r i ∧
-      reflection (P := P) r i * reflection r i = e i :=
-  reflection_identities (commute_y _ _).eq (commute_y_e _ i).eq (commute_y_e _ i).eq
-    (by rw [psi_mul_e, Equiv.comp_swap_eq_update, h, Function.update_eq_self, ← h,
-      Function.update_eq_self])
-    (by simp) (by rw [y_mul_psi, ite_eq_left h]) (by rw [psi_mul_y, ite_eq_left h])
-    (by rw [psi_mul_self_mul_e, ← h, P.Q_self]; simp)
+/-- On an equal-colour sequence the crossing commutes with the sequence idempotent. -/
+private theorem commute_psi_e {r : Fin (n - 1)} {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) : Commute (psi (P := P) r) (e i) := by
+  rw [commute_iff_eq, psi_mul_e, Equiv.comp_swap_eq_update, h, Function.update_eq_self, ← h,
+    Function.update_eq_self]
 
 /-- On an equal-colour sequence, the reflection carries the left dot to the right dot. -/
 theorem reflection_mul_y {r : Fin (n - 1)} {i : Fin n → I}
     (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
     reflection (P := P) r i * y ⟨r, by omega⟩ = y ⟨r + 1, by omega⟩ * reflection r i :=
-  (reflection_spec h).1
+  NilHeckeAlgebra.semiconjBy_reflection_of_relations (commute_y _ _).eq (commute_y_e _ i).eq
+    (by rw [y_mul_psi, ite_eq_left h])
 
 /-- On an equal-colour sequence, the reflection squares to the sequence idempotent. -/
 @[simp]
 theorem reflection_mul_self {r : Fin (n - 1)} {i : Fin n → I}
     (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
     reflection (P := P) r i * reflection r i = e i :=
-  (reflection_spec h).2
+  NilHeckeAlgebra.reflection_mul_self_of_relations (commute_y_e _ i).eq (commute_y_e _ i).eq
+    (commute_psi_e h).eq (by simp) (by rw [y_mul_psi, ite_eq_left h])
+    (by rw [psi_mul_y, ite_eq_left h]) (by rw [psi_mul_self_mul_e, ← h, P.Q_self]; simp)
+
+/-- The reflection lies in the right ideal of the sequence idempotent. -/
+@[simp]
+theorem reflection_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
+    reflection (P := P) r i * e i = reflection r i := by
+  rw [reflection_def, mul_assoc, e_mul_e, ite_eq_left rfl]
+
+/-- On an equal-colour sequence, the reflection lies in the corner at the sequence idempotent. -/
+theorem e_mul_reflection {r : Fin (n - 1)} {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    e i * reflection (P := P) r i = reflection r i := by
+  have hc : Commute (e (P := P) i) (1 + (y ⟨r, by omega⟩ - y ⟨r + 1, by omega⟩) * psi r) :=
+    (Commute.one_right _).add_right
+      (((commute_y_e _ i).symm.sub_right (commute_y_e _ i).symm).mul_right (commute_psi_e h).symm)
+  rw [reflection_def, ← mul_assoc, hc.eq, mul_assoc, e_mul_e, ite_eq_left rfl]
 
 /-- On an equal-colour sequence, a polynomial in the right dot is the reflection conjugate of
 the same polynomial in the left dot. -/
