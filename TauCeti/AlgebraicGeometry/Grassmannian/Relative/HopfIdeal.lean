@@ -275,7 +275,7 @@ noncomputable def pullbackTildeGrassmannianHopfIdealLocus :
 
 /-- The locus for a pulled-back Hopf algebra is the general relative Hopf-ideal locus for its
 tensor-product sections, with restriction given by the tower bialgebra equivalence. -/
-theorem pullbackTildeGrassmannianHopfIdealLocus_eq :
+theorem pullbackTildeGrassmannianHopfIdealLocus_def :
     letI (U : X.Opens) : Algebra R Γ(X, U) := f.sectionsAlgebra U
     f.pullbackTildeGrassmannianHopfIdealLocus H k =
       Modules.grassmannianHopfIdealLocus _ k (fun U ↦ Γ(X, U.val) ⊗[R] H)
