@@ -68,7 +68,7 @@ its sign (`TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`).
 **The trivial connection (`M = 0`).** For `M = 0` the propagator is the identity, so `L = d/dt` on
 sections of the flat bundle, and its kernel, the flat sections, is the space of fixed vectors of
 `Q`. For `d > 0` and `Q` bijective its cokernel is the cokernel of `Q - 1`, through the integral
-`f ↦ ∫₀ᵈ f` (`TauCeti.monodromyEndpoint_zero_apply`). For the
+`f ↦ ∫₀ᵈ f` (`TauCeti.monodromyEndpoint_const_zero_apply`). For the
 monodromy `Q = φ^*` of the mapping torus of a surface diffeomorphism `φ` acting on `H¹(F; ℝ)`,
 this is the Wang complex `1 - φ^*` up to sign.
 
@@ -357,7 +357,7 @@ theorem monodromyEndpoint_surjective (hM : Continuous M) (hd : 0 < d)
 
 /-- **The endpoint map for `M = 0`.** For `M = 0` the endpoint map on sections of the flat bundle
 is the integral over one period, `E f = ∫₀ᵈ f`. -/
-theorem monodromyEndpoint_zero_apply (f : monodromyContinuous X d Q) :
+theorem monodromyEndpoint_const_zero_apply (f : monodromyContinuous X d Q) :
     monodromyEndpoint (continuous_const (y := (0 : X →L[ℝ] X))) d Q f =
       ∫ s in 0..d, (f : ℝ → X) s := by
   have hΨ (t : ℝ) : dysonSeriesLeft (fun _ : ℝ => (0 : X →L[ℝ] X)) t = 1 := by simp
