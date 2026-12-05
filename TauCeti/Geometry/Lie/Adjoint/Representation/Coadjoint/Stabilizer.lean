@@ -19,6 +19,7 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Invariance
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -80,6 +81,8 @@ of `T`.
   `G_ν` is `𝔤_ν`**, transported to left-invariant derivations by evaluation at the identity.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation`: in particular
   the Lie algebra of `G_ν` has the dimension of `𝔤_ν`.
+* `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation`: the
+  differential at `1` of the inclusion `G_ν → G` maps the Lie algebra of `G_ν` onto `𝔤_ν`.
 * `Module.Dual.lieAnnihilator_eq_top_of_mem_invariants`: a label fixed by the coadjoint action has
   `𝔤_ν = 𝔤`.
 * `TauCeti.Lie.stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation`: for an
@@ -259,6 +262,24 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) h₁
   exact (e.toLinearEquiv.ofSubmodules _ _
     (Submodule.map_comap_eq_of_surjective e.surjective _)).finrank_eq
+
+/-- **The Lie algebra of the coadjoint stabilizer maps onto the infinitesimal stabilizer.** For
+any embedded Lie subgroup structure on `G_ν`, the differential at `1` of the inclusion `G_ν → G`
+maps the Lie algebra of `G_ν` onto `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`. -/
+theorem range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (d : EmbeddedLieSubgroupData I ((coadjointRepresentation ℝ I G).stabilizer ν) F) :
+    let _ := d.chartedSpace
+    (((coadjointRepresentation ℝ I G).stabilizer ν).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range =
+      (lieAnnihilator ℝ (GroupLieAlgebra I G) ν).toSubmodule := by
+  have := d.finiteDimensional
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have hrange := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hrange ⊢
+  rw [hrange, lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
+      BoundarylessManifold.isInteriorPoint]
+  exact Submodule.map_comap_eq_of_surjective e.surjective _
 
 /-! ### Covectors of an invariant form -/
 

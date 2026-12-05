@@ -39,6 +39,8 @@ import Mathlib.Data.Rat.Cast.Order
   than `s` when `u` meets `s`.
 * `Finset.disjoint_and_injOn_of_add_le_card_image_union`: if `#S + #B ≤ #(S.image f ∪ B)`, then
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
+* `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
+  (`k ∈ s`) strictly increases its cardinality.
 -/
 
 public section
@@ -62,6 +64,16 @@ theorem two_le_card_filter_eq_of_no_singleton_fiber_on {ι β : Type*} [Decidabl
   obtain ⟨a, ha, rfl⟩ := mem_image.1 hy
   obtain ⟨b, hba, hb, hfb⟩ := h a ha
   exact one_lt_card.2 ⟨a, mem_filter.2 ⟨ha, rfl⟩, b, mem_filter.2 ⟨hb, hfb⟩, hba.symm⟩
+
+/-- Lowering the threshold of `{i ∈ s | x < f i}` below `f k` (for `k ∈ s`) strictly increases
+its cardinality. -/
+theorem card_filter_lt_lt_of_lt {α β : Type*} [Preorder β] {s : Finset α} {f : α → β} {x : β}
+    {k : α} [DecidablePred fun i ↦ f k < f i] [DecidablePred fun i ↦ x < f i]
+    (hk : k ∈ s) (h : x < f k) :
+    #{i ∈ s | f k < f i} < #{i ∈ s | x < f i} :=
+  card_lt_card <| ssubset_iff_of_subset
+    (fun _ hi ↦ mem_filter.mpr ⟨(mem_filter.mp hi).1, h.trans (mem_filter.mp hi).2⟩)
+    |>.mpr ⟨k, mem_filter.mpr ⟨hk, h⟩, by simp⟩
 
 variable {ι : Type*} [DecidableEq ι]
 
