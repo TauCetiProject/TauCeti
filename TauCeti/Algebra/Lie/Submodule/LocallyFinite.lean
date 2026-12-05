@@ -196,9 +196,8 @@ theorem comap_locallyFiniteSubmodule_le [Module.Finite R L] [IsNoetherianRing R]
     (locallyFiniteSubmodule R N S).comap f ≤ locallyFiniteSubmodule R M S := by
   rintro m ⟨W, hfg, hst, hm⟩
   refine ⟨W.comap (f : M →ₗ[R] N), ?_, fun x hx u hu ↦ ?_, hm⟩
-  · have : IsNoetherian R W := isNoetherian_of_fg_of_noetherian W hfg
-    exact Submodule.fg_of_fg_map_injective (f : M →ₗ[R] N) hf
-      (isNoetherian_submodule.1 this _ (Submodule.map_comap_le _ _))
+  · exact Submodule.fg_of_fg_map_injective (f : M →ₗ[R] N) hf
+      (hfg.of_le (Submodule.map_comap_le _ _))
   · simpa [Submodule.mem_comap, f.map_lie] using hst x hx _ hu
 
 end Map

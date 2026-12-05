@@ -81,8 +81,8 @@ theorem isCategoryO_vermaModule (lam : Dual K H) :
     IsCategoryO H (borelSubalgebra H b) (VermaModule b lam) where
   exists_finset_lieSpan_eq_top := ⟨{vermaGenerator b lam}, by
     simpa using UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal b lam)⟩
-  iSup_weightSpace_eq_top := eq_top_iff.2 <| (iSup_weightSpace_vermaModule_eq_top b lam).ge.trans <|
-    iSup_le fun mu ↦ le_iSup (fun χ : H → K ↦ weightSpace (VermaModule b lam) χ) mu
+  iSup_weightSpace_eq_top :=
+    eq_top_iff.2 <| (iSup_weightSpace_vermaModule_eq_top b lam).ge.trans (iSup_comp_le _ _)
   locallyFiniteSubmodule_eq_top := eq_top_iff.2 <|
     (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal b lam)).ge.trans <|
       LieSubmodule.lieSpan_le.2 <| Set.singleton_subset_iff.2
@@ -107,7 +107,6 @@ theorem isCategoryO_irreducibleQuotient (lam : Dual K H) :
 theorem isCategoryO_of_finiteDimensional [FiniteDimensional K M] :
     IsCategoryO H (borelSubalgebra H b) M :=
   (isCategoryO_iff_of_finiteDimensional _ _).2 <| eq_top_iff.2 <|
-    (iSup_weightSpace_eq_top K H M).ge.trans <|
-      iSup_le fun χ ↦ le_iSup (fun χ : H → K ↦ weightSpace M χ) χ
+    (iSup_weightSpace_eq_top K H M).ge.trans (iSup_comp_le (fun χ : H → K ↦ weightSpace M χ) _)
 
 end TauCeti

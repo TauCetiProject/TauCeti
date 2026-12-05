@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.DirectSum
 public import TauCeti.Algebra.Lie.Prod
 public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
 -- Non-public: `LieSubmodule.inf_iSup_weightSpace` and the weight-space transport lemmas, used only
@@ -49,7 +50,10 @@ by Orlik and Strauch; its first objects, the Verma modules and their quotients, 
   (`LieModuleHom.exists_finset_lieSpan_eq_top_of_injective`), and the weight decomposition does
   because a Lie submodule meets the sum of the weight spaces in the sum of its own
   (`LieSubmodule.inf_iSup_weightSpace`).
-* `TauCeti.IsCategoryO.prod`: `O` is closed under finite direct sums.
+* `TauCeti.IsCategoryO.of_iSup_range_eq_top`: a module that is the sum of the images of finitely
+  many modules of `O` lies in `O`.
+* `TauCeti.IsCategoryO.prod` and `TauCeti.IsCategoryO.directSum`: `O` is closed under finite direct
+  sums.
 * `TauCeti.isCategoryO_iff_of_finiteDimensional`: a finite-dimensional module lies in `O` exactly
   when it is the sum of its weight spaces.
 
@@ -66,6 +70,8 @@ public section
 namespace TauCeti
 
 open LieModule
+
+open scoped DirectSum
 
 universe u v w w₁ w₂
 
@@ -122,6 +128,32 @@ theorem of_range_sup_range_eq_top (h₁ : IsCategoryO 𝔥 𝔟 M₁) (h₂ : Is
     · rw [← LieModuleHom.map_top, ← h₂.locallyFiniteSubmodule_eq_top]
       exact map_locallyFiniteSubmodule_le g _
 
+/-- **A sum of images of finitely many modules of `O` lies in `O`.** If the images of the
+morphisms `f i : N i → M` together span `M`, the index type is finite and every `N i` lies in `O`,
+then so does `M`. This gives closure under finite direct sums (`TauCeti.IsCategoryO.directSum`). -/
+theorem of_iSup_range_eq_top {ι : Type*} [Finite ι] {N : ι → Type w₁}
+    [∀ i, AddCommGroup (N i)] [∀ i, Module K (N i)] [∀ i, LieRingModule L (N i)]
+    [∀ i, LieModule K L (N i)] (h : ∀ i, IsCategoryO 𝔥 𝔟 (N i)) (f : ∀ i, N i →ₗ⁅K,L⁆ M)
+    (hf : ⨆ i, (f i).range = ⊤) : IsCategoryO 𝔥 𝔟 M where
+  exists_finset_lieSpan_eq_top := by
+    classical
+    have := Fintype.ofFinite ι
+    choose s hs using fun i ↦ (h i).exists_finset_lieSpan_eq_top
+    refine ⟨Finset.univ.biUnion fun i ↦ (s i).image (f i), ?_⟩
+    simp_rw [Finset.coe_biUnion, Finset.coe_univ, Set.mem_univ, Set.iUnion_true, Finset.coe_image,
+      LieSubmodule.span_iUnion, ← LieSubmodule.map_lieSpan, hs, LieModuleHom.map_top, hf]
+  iSup_weightSpace_eq_top := by
+    refine eq_top_iff.2 fun m _ ↦ ?_
+    refine LieSubmodule.iSup_induction (motive := (· ∈ ⨆ χ : 𝔥 → K, weightSpace M χ)) _
+      (hf ▸ LieSubmodule.mem_top m) ?_ (zero_mem _) fun _ _ ↦ add_mem
+    rintro i _ ⟨n, rfl⟩
+    exact map_iSup_weightSpace_le ((f i).restrictLie 𝔥) (LieSubmodule.mem_map_of_mem
+      ((h i).iSup_weightSpace_eq_top ▸ LieSubmodule.mem_top n))
+  locallyFiniteSubmodule_eq_top := by
+    refine eq_top_iff.2 (hf ▸ iSup_le fun i ↦ ?_)
+    rw [← LieModuleHom.map_top, ← (h i).locallyFiniteSubmodule_eq_top]
+    exact map_locallyFiniteSubmodule_le (f i) _
+
 /-- **`O` is closed under quotients**: the target of a surjective morphism out of a module of `O`
 lies in `O`. -/
 theorem of_surjective (hM : IsCategoryO 𝔥 𝔟 M₁) {f : M₁ →ₗ⁅K,L⁆ M}
@@ -141,6 +173,17 @@ theorem prod (h₁ : IsCategoryO 𝔥 𝔟 M₁) (h₂ : IsCategoryO 𝔥 𝔟 M
       (LieSubmodule.mem_sup _ _ _).2 ⟨(p.1, 0), ⟨p.1, LieModuleHom.inl_apply _⟩, (0, p.2),
         ⟨p.2, LieModuleHom.inr_apply _⟩, by simp⟩
 
+/-- **`O` is closed under finite direct sums**: the direct sum of a finite family of modules of `O`
+lies in `O`. -/
+theorem directSum {ι : Type*} [Finite ι] {N : ι → Type w₁}
+    [∀ i, AddCommGroup (N i)] [∀ i, Module K (N i)] [∀ i, LieRingModule L (N i)]
+    [∀ i, LieModule K L (N i)] (h : ∀ i, IsCategoryO 𝔥 𝔟 (N i)) :
+    IsCategoryO 𝔥 𝔟 (⨁ i, N i) := by
+  classical
+  refine of_iSup_range_eq_top h (DirectSum.lieModuleOf K ι L N) <| eq_top_iff.2 fun x _ ↦
+    DirectSum.induction_on x (zero_mem _) (fun i n ↦ LieSubmodule.mem_iSup_of_mem i ⟨n, rfl⟩)
+      fun _ _ ↦ add_mem
+
 /-- **`O` is closed under submodules**: the source of an injective morphism into a module of `O`
 lies in `O`. -/
 theorem of_injective (hM : IsCategoryO 𝔥 𝔟 M) {f : M₁ →ₗ⁅K,L⁆ M} (hf : Function.Injective f) :
@@ -149,7 +192,7 @@ theorem of_injective (hM : IsCategoryO 𝔥 𝔟 M) {f : M₁ →ₗ⁅K,L⁆ M}
     f.exists_finset_lieSpan_eq_top_of_injective hf hM.exists_finset_lieSpan_eq_top
   iSup_weightSpace_eq_top := by
     let f𝔥 := f.restrictLie 𝔥
-    have hf𝔥 : Function.Injective f𝔥 := hf
+    have hf𝔥 : Function.Injective f𝔥 := by rwa [LieModuleHom.coe_restrictLie]
     refine eq_top_iff.2 fun m _ ↦ ?_
     -- The image of `m` is a sum of weight vectors lying in the image of `f`, so each of them is
     -- the image of a weight vector.
