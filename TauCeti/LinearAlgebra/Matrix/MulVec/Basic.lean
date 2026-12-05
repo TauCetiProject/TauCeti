@@ -35,11 +35,14 @@ sees coordinate `i` of that vector. In particular such a matrix maps the coordin
 `{v | v i = 0}` into itself.
 
 Subtracting a matrix from a constant diagonal matrix turns its eigenvector equation into a
-homogeneous linear system, with no multiplicative identity needed. An eigenvector of a matrix is an
-eigenvector of each of its powers, with the eigenvalue in any monoid of scalars whose action
-commutes with multiplication of the entries. So when `X ^ m` is a scalar matrix `c • 1`, every
-eigenvalue `ν` of `X` satisfies `ν ^ m = c`. If `A B = ζ • (B A)`, then `B` maps eigenvectors of
-`A` to eigenvectors, multiplying the eigenvalue by `ζ`.
+homogeneous linear system, with no multiplicative identity needed. The coordinate differences
+`(W *ᵥ x + b) i - (W *ᵥ x + b) j` of an affine map are themselves an affine map of `x`, with the
+row differences `W i - W j` as its matrix.
+
+An eigenvector of a matrix is an eigenvector of each of its powers, with the eigenvalue in any
+monoid of scalars whose action commutes with multiplication of the entries. So when `X ^ m` is a
+scalar matrix `c • 1`, every eigenvalue `ν` of `X` satisfies `ν ^ m = c`. If `A B = ζ • (B A)`,
+then `B` maps eigenvectors of `A` to eigenvectors, multiplying the eigenvalue by `ζ`.
 
 For a matrix `Q` and a multiplicative map `σ`, the pairing `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)` scales by
 `σ c * c` along a line. When `σ` is also additive, such as a ring endomorphism, this pairing is
@@ -81,6 +84,8 @@ to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
   is the eigenvector equation `A v = a • v`.
+* `Matrix.of_sub_mulVec_add_sub`: the coordinate differences `(W *ᵥ x + b) i - (W *ᵥ x + b) j`
+  are computed by the affine map with the rows `W i - W j` and the offsets `b i - b j`.
 * `Matrix.pow_mulVec_eq_pow_smul`: if `A v = μ • v`, then `A ^ k v = μ ^ k • v`.
 * `Matrix.mulVec_pow_mulVec_of_mul_eq_smul_mul`: if `A B = ζ • (B A)` and `A v = μ • v`, then
   `A (B ^ m v) = (μ ζ ^ m) • B ^ m v`.
@@ -174,6 +179,15 @@ theorem diagonal_const_sub_mulVec_eq_zero_iff [DecidableEq n] (A : Matrix n n R)
     ext
     simp [mulVec_diagonal]
   rw [sub_mulVec, h, sub_eq_zero, eq_comm]
+
+/-- The affine map with the rows `W i - W j` and the offsets `b i - b j` computes the coordinate
+differences `(W *ᵥ x + b) i - (W *ᵥ x + b) j` of the affine map `x ↦ W *ᵥ x + b`. -/
+theorem of_sub_mulVec_add_sub (W : Matrix m n R) (b : m → R) (x : n → R) (i : m) :
+    (of fun j => W i - W j) *ᵥ x + (fun j => b i - b j) =
+      fun j => (W *ᵥ x + b) i - (W *ᵥ x + b) j := by
+  ext j
+  simp only [Pi.add_apply, mulVec, of_apply, sub_dotProduct]
+  abel
 
 end NonUnitalNonAssocRing
 
