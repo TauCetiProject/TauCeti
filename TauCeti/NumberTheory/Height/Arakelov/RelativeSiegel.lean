@@ -400,14 +400,15 @@ theorem exists_ne_zero_int_mulVec_eq_zero_abs_le (A : Matrix m ι F)
   -- Over `ℚ` the absolute height is the height, and the constants are at most `1`.
   have hHz : absoluteProjectiveTupleHeight (fun i ↦ ((x i : 𝓞 ℚ) : ℚ)) =
       Height.mulHeight (((↑) : ℤ → ℚ) ∘ z) := by
-    rw [absoluteProjectiveTupleHeight_eq, finrank_self, Nat.cast_one, inv_one, Real.rpow_one, hzx]
+    rw [absoluteProjectiveTupleHeight_eq, hzx]
+    simp
   have hπ : (2 / Real.pi) ^ ((nrComplexPlaces ℚ : ℝ) / finrank ℚ ℚ) ≤ 1 :=
     Real.rpow_le_one (by positivity) ((div_le_one Real.pi_pos).mpr Real.two_le_pi)
       (by positivity)
   refine (hy i).trans (hHz ▸ hH.trans ?_)
-  rw [Rat.numberField_discr, Int.cast_one, abs_one, Real.one_rpow, mul_one, finrank_self,
-    Nat.cast_one, one_mul]
-  rw [finrank_self, Nat.cast_one] at hπ
+  rw [Rat.numberField_discr]
+  simp only [finrank_self, Nat.cast_one, Int.cast_one, abs_one, Real.one_rpow, mul_one, one_mul,
+    div_one] at hπ ⊢
   exact mul_le_of_le_one_left (Real.rpow_nonneg
     (Finset.prod_nonneg fun j _ ↦ arakelovMulHeight_nonneg _) _) hπ
 

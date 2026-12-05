@@ -77,6 +77,8 @@ theorem arakelovMulHeight_le_pow_mul_prod_mulHeight₁_pow [Fintype ι] {C : ℝ
       √(∑ i, ‖w.embedding (z i)‖ ^ 2) ≤ C * ∏ k, max (w (x k)) 1 ^ N k)
     (hnonarch : ∀ (v : FinitePlace K) (i : ι), v (z i) ≤ ∏ k, max (v (x k)) 1 ^ N k) :
     arakelovMulHeight z ≤ C ^ finrank ℚ K * ∏ k, mulHeight₁ (x k) ^ N k := by
+  -- `arakelovMulHeight_eq` sums over the instance `Fintype.ofFinite ι`; `hF` transports `harch`
+  -- from the caller's `Fintype ι` instance to that one.
   have hF : ‹Fintype ι› = Fintype.ofFinite ι := Subsingleton.elim _ _
   -- The local factors of the bound are at least `1`.
   have hM (v : AbsoluteValue K ℝ) : 1 ≤ ∏ k, max (v (x k)) 1 ^ N k :=
