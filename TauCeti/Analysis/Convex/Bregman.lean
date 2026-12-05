@@ -95,8 +95,8 @@ theorem bregmanDiv_add_bregmanDiv (ψ : F → ℝ) (u v w : F) :
 `ψ`. No differentiability is needed. -/
 theorem bregmanDiv_const_mul (c : ℝ) (ψ : F → ℝ) (u v : F) :
     bregmanDiv (fun y ↦ c * ψ y) u v = c * bregmanDiv ψ u v := by
-  rw [bregmanDiv_def, bregmanDiv_def, show (fun y ↦ c * ψ y) = c • ψ from rfl,
-    fderiv_const_smul_field]
+  have h : (fun y ↦ c * ψ y) = c • ψ := funext fun y ↦ by rw [Pi.smul_apply, smul_eq_mul]
+  rw [bregmanDiv_def, bregmanDiv_def, h, fderiv_const_smul_field]
   simp only [smul_apply, smul_eq_mul, Pi.smul_apply]
   ring
 
