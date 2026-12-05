@@ -296,6 +296,7 @@ theorem awayMap_algebraMap {e : ι} {f g x : A} (hg : g ∈ 𝒜 e) (hx : x = f 
   simp only [algebraMap_eq_comp, RingHom.comp_apply, awayMap_fromZeroRingHom]
 
 /-- A coefficient `r` is the fraction `r / f⁰` with exponent zero. -/
+@[simp]
 theorem Away.mk_zero_eq_algebraMap {f : A} {d : ι} (hf : f ∈ 𝒜 d) (r : R) :
     Away.mk 𝒜 hf 0 (algebraMap R A r) (by simpa using SetLike.algebraMap_mem_graded 𝒜 r) =
       algebraMap R (Away 𝒜 f) r := by
