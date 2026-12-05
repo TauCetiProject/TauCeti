@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.ConstantField
 public import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
-import TauCeti.AlgebraicGeometry.Cohomology.Genus
 
 /-!
 # The Euler-characteristic degree of a line bundle

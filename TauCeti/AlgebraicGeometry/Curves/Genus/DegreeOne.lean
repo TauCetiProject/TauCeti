@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
-public import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.Curves.Degree.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
-import TauCeti.AlgebraicGeometry.LineBundle.Effective
 import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
+import TauCeti.AlgebraicGeometry.Scheme.GlobalFunctions
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard
 
 /-!
 # Genus-zero curves with a line bundle of degree one
@@ -18,8 +18,9 @@ import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
 A proper integral curve of arithmetic genus zero carrying a line bundle of degree one is a
 projective line over the ground field. A degree-one bundle forces the global functions on the
 curve and on its normalization to be constant. The normalization genus comparison then gives
-regularity, and the bundle has an effective Weil divisor representative consisting of a
-single rational point.
+regularity. On the regular curve the bundle is `𝒪_X(D)` for a Weil divisor `D` of degree one,
+and the ground field is integrally closed in the function field because the global functions are
+constant and integrally closed there.
 
 See [Stacks Project, Proposition 53.10.4](https://stacks.math.columbia.edu/tag/0C6U).
 The use of the genus comparison extends the argument for the algebraically closed case in
@@ -68,21 +69,29 @@ theorem exists_iso_projectiveLine_of_genus_eq_zero_of_eulerDegree_eq_one
   have : IsNoetherian X := IsCurveOver.isNoetherian k X
   have (x : CodimensionOnePoint X) : IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
     CodimensionOnePoint.isDiscreteValuationRing_stalk x
-  have hφ := (a.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one ha).surjective
+  have hφ := a.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one ha
+  -- The constants `k` are integrally closed in `k(X)`: they are the global functions, which are
+  -- integrally closed in `k(X)` on the regular, hence normal, curve.
+  have hk : IsIntegrallyClosedIn k X.functionField := by
+    have hΓ := X.isIntegrallyClosedIn_functionField ⊤ fun x _ ↦ inferInstance
+    have hmap : algebraMap k X.functionField =
+        (algebraMap Γ(X, ⊤) X.functionField).comp (baseRingToGlobalSections k X) :=
+      RingHom.ext (X.baseRingToFunctionField_apply k)
+    refine isIntegrallyClosedIn_iff.mpr ⟨(algebraMap k _).injective, fun {f} hf ↦ ?_⟩
+    have hf' : ((algebraMap Γ(X, ⊤) X.functionField).comp
+        (baseRingToGlobalSections k X)).IsIntegralElem f := by
+      rw [← hmap]
+      exact hf
+    obtain ⟨g, rfl⟩ := hΓ.algebraMap_eq_of_integral (RingHom.IsIntegralElem.of_comp hf')
+    obtain ⟨c, rfl⟩ := hφ.surjective g
+    exact ⟨c, RingHom.congr_fun hmap c⟩
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   rw [LineBundleClass.eulerDegree_mk] at ha
   have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  obtain ⟨D, hD, -, hdeg, -⟩ := L.exists_nonneg_iso_sheaf_of_genus_le_eulerDegree hdim hφ
-    (by rw [hg, ha]; norm_num)
-  rw [ha] at hdeg
-  have hclosed (x : CodimensionOnePoint X) :=
-    isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hdim x.property
-  obtain ⟨x, hx, _⟩ := WeilDivisor.exists_eq_ofPoint_of_weightedDegree_eq_one hD
-    (fun x _ ↦ Int.natCast_pos.mpr (Nat.pos_of_ne_zero
-      ((X ↘ Spec (.of k)).residueDegree_ne_zero_of_isClosed (hclosed x))))
-    (by rwa [WeilDivisor.weightedDegree_apply, ← SchemeWeilDivisor.relativeDegree_apply])
-  exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one
-    (X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (x := x) (by exact_mod_cast hx))
-    hg hdeg
+  have := finiteDimensional_cohomology_one_trivial_of_isProper k
+    (IsCurveOver.topologicalKrullDim_eq_one (X := X) k)
+  obtain ⟨D, ⟨e⟩⟩ := SchemeWeilDivisor.exists_nonempty_iso_sheaf hdim L
+  rw [InvertibleSheaf.eulerDegree_eq_relativeDegree k hdim e] at ha
+  exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one hk hg ha
 
 end AlgebraicGeometry.Scheme

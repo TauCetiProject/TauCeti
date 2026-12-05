@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 
 /-!
 # Relative minimality of regular models

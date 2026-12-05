@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 
 /-!
 # The genus and the Euler characteristic of the structure sheaf
@@ -34,10 +35,6 @@ proper schemes is a separate prerequisite.
   defining formula `AlgebraicGeometry.Scheme.genus_def`;
 * `TauCeti.AlgebraicGeometry.genus_eq_of_isIso`: the genus is invariant under isomorphisms over
   `k`;
-* `TauCeti.AlgebraicGeometry.finrank_cohomology_zero_trivial_eq_one_iff_bijective`:
-  `dim_k H⁰(X, 𝒪_X) = 1` exactly when all global functions are constants, and its consequence
-  `TauCeti.AlgebraicGeometry.finrank_cohomology_zero_trivial_eq_one_of_surjective` for nonempty
-  schemes;
 * `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_surjective`:
   `χ(𝒪_X) = 1 - g` when all global functions are constants;
 * `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus`: for an integral scheme
@@ -93,33 +90,6 @@ theorem genus_eq_of_isIso {X₁ X₂ : Scheme.{u}} [X₁.Over (Spec (.of k))] [X
   exact f.finrank_cohomology_trivial_of_isIso k 1
 
 variable {X : Scheme.{u}} [X.Over (Spec (.of k))]
-
-/-- `H⁰(X, 𝒪_X)` has dimension one over the field `k` exactly when every global function on `X`
-is a constant: the map `k → Γ(X, 𝒪_X)` is bijective. -/
-theorem finrank_cohomology_zero_trivial_eq_one_iff_bijective :
-    finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0) = 1 ↔
-      Function.Bijective (Scheme.Modules.baseRingToGlobalSections k X) := by
-  -- Pass from the trivial line bundle to the structure sheaf `𝒪_X`, from `H⁰` to global
-  -- sections, and from those sections to the ring of global functions as a `k`-algebra.
-  let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
-  let _ : Module k Γ(M, ⊤) := Scheme.Modules.globalSectionsBaseModule k X M
-  let _ : Algebra k Γ(X, ⊤) :=
-    ((X.baseRingToStructurePresheaf k).app (Opposite.op ⊤)).hom.toAlgebra
-  rw [InvertibleSheaf.trivial_obj, Scheme.Modules.finrank_cohomology_congr (X := X) k
-      (TauCeti.SheafOfModules.freePUnitIsoUnit _) 0,
-    Scheme.Modules.finrank_cohomology_zero_eq_finrank_globalSections k M,
-    (Scheme.Modules.structureSheafSectionsBaseLinearEquiv k X).finrank_eq,
-    Algebra.finrank_eq_one_iff_bijective_algebraMap, RingHom.algebraMap_toAlgebra,
-    Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom]
-
-/-- If every global function on a nonempty scheme over a field is constant, then
-`H⁰(X, 𝒪_X)` has dimension one over the field. -/
-theorem finrank_cohomology_zero_trivial_eq_one_of_surjective [Nonempty X]
-    (hφ : Function.Surjective (Scheme.Modules.baseRingToGlobalSections k X)) :
-    finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0) = 1 :=
-  have : Nonempty (⊤ : X.Opens) := ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-  (finrank_cohomology_zero_trivial_eq_one_iff_bijective k).mpr
-    ⟨(Scheme.Modules.baseRingToGlobalSections k X).injective, hφ⟩
 
 /-- **The Euler characteristic of the structure sheaf.** On a nonempty scheme over a field `k` all
 of whose global functions are constants, `χ(𝒪_X) = 1 - g`, where `χ` is the degree-`2` truncation

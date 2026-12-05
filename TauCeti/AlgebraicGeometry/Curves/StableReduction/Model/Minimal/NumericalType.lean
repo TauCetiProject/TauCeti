@@ -49,12 +49,15 @@ theorem isRelativelyMinimal_iff_numericalType_isMinimal [M.IsProper] [IsIntegral
   have hη := M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)
   have hπ := TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose (S := R)
   have hconn := M.isPreconnected_preimage_closedPoint
-  have h (i : (M.numericalType hX hC).Component) :=
+  rw [M.isRelativelyMinimal_iff, M.numericalType_eq_specialFiberNumericalType hX hC hπ,
+    NumericalType.isMinimal_iff]
+  have h (i : (M.toBase.specialFiberNumericalType hX hη hC hπ hconn).Component) :=
     M.toBase.isMinusOneIndex_specialFiberNumericalType_iff hX hη hC hπ hconn i
-  rw [M.isRelativelyMinimal_iff, NumericalType.isMinimal_iff]
-  refine ⟨fun hm i hi ↦ hm i.val (M.base_eq_closedPoint_of_numericalType hX hC i) ((h i).mp hi),
-    fun hm x hx he ↦ ?_⟩
-  obtain ⟨i, rfl⟩ := (M.exists_numericalType_component_iff hX hC x).mpr hx
+  refine ⟨fun hm i hi ↦ hm i.val
+      (M.toBase.base_eq_closedPoint_of_specialFiberNumericalType hX hη hC hπ hconn i)
+      ((h i).mp hi), fun hm x hx he ↦ ?_⟩
+  obtain ⟨i, rfl⟩ :=
+    (M.toBase.exists_specialFiberNumericalType_component_iff hX hη hC hπ hconn x).mpr hx
   exact hm i ((h i).mpr he)
 
 end TauCeti.Model

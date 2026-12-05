@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.DegreeOne
-import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
 # Numerical recognition of exceptional curves
@@ -97,9 +95,14 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfInterse
         CommRingCat.id_apply]
     rw [funext h]
     exact Function.bijective_id
-  obtain ⟨φ, hφ⟩ := E.exists_over_comp_specMap_eq hconst (E ↘ Spec (.of k))
-  have : IsProper ((E ↘ Spec (.of κ)) ≫ Spec.map (CommRingCat.ofHom φ)) := hφ.symm ▸ inferInstance
-  have : IsProper (E ↘ Spec (.of κ)) := IsProper.of_comp _ (Spec.map (CommRingCat.ofHom φ))
+  -- The structure morphism over `k` factors through the affinization `E ⟶ Spec κ`.
+  let φ := (Scheme.ΓSpecIso (.of k)).inv ≫ (E ↘ Spec (.of k)).appTop
+  have hfac : (E ↘ Spec (.of κ)) ≫ Spec.map φ = E ↘ Spec (.of k) := by
+    rw [show (E ↘ Spec (.of κ)) = E.toSpecΓ from Category.id_comp _, Spec.map_comp,
+      ← Category.assoc, ← Scheme.toSpecΓ_naturality, Category.assoc,
+      toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+  have : IsProper ((E ↘ Spec (.of κ)) ≫ Spec.map φ) := by rw [hfac]; infer_instance
+  have : IsProper (E ↘ Spec (.of κ)) := IsProper.of_comp _ (Spec.map φ)
   have (q : ℕ) := finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hdim q
   have (q : ℕ) := finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one κ hdim q
   have : RelativeDimensionLE 1 (E ↘ Spec (.of κ)) := (relativeDimensionLE_iff_of_field _).mpr hdim
