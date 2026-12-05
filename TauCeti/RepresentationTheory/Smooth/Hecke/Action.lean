@@ -42,6 +42,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.integratedAction_trivial`: on a trivial representation,
+  `f · v = (∫ f dμ) • v`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_convolution`:
   `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_regular`: the integrated action on the
@@ -110,6 +112,17 @@ noncomputable def integratedAction : compactlySupported A G A →ₗ[A] V →ₗ
 theorem integratedAction_apply (f : compactlySupported A G A) (v : V) :
     integratedAction μ ρ f v = μ.integral (ρ.orbitIntegrand f v) :=
   (rfl)
+
+/-- On a trivial representation, `f · v = (∫ f dμ) • v`. -/
+@[simp]
+theorem integratedAction_trivial (f : compactlySupported A G A) (v : V) :
+    integratedAction μ (trivial A G V) f v = μ.integral f • v := by
+  have h := μ.integral_comp_comm (LinearMap.smulRight (LinearMap.id : A →ₗ[A] A) v) f
+  rw [LinearMap.smulRight_apply, LinearMap.id_apply] at h
+  rw [integratedAction_apply, ← h]
+  congr 1
+  ext g
+  simp
 
 /-- Intertwining maps commute with the integrated action. -/
 theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]

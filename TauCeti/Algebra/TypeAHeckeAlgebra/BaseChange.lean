@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
-public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
+import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
 # Change of coefficients for the type-A Hecke algebra
@@ -158,6 +159,32 @@ theorem map_Tw {W : Type*} [Group W]
   obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
   rw [Tw_wordProd cs hω, Tw_wordProd cs hω, map_list_prod, List.map_map]
   simp only [Function.comp_def, map_T]
+
+/-- Coefficient change acts coefficientwise on the PBW coordinates. -/
+@[simp]
+theorem basisTw_repr_map {W : Type*} [Group W]
+    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
+    (h : algebraMap R S q = q') (x : TypeAHeckeAlgebra R q n) (w : W) :
+    (basisTw q' cs).repr (map n h x) w = algebraMap R S ((basisTw q cs).repr x w) := by
+  classical
+  have hl : (((basisTw q' cs).coord w).restrictScalars R).comp (map n h).toLinearMap =
+      (Algebra.linearMap R S).comp ((basisTw q cs).coord w) := by
+    apply (basisTw q cs).ext
+    intro v
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Module.Basis.coord_apply,
+      AlgHom.toLinearMap_apply, Algebra.linearMap_apply, coe_basisTw, map_Tw]
+    simp [← coe_basisTw, Finsupp.single_apply]
+  exact LinearMap.congr_fun hl x
+
+/-- An injective coefficient homomorphism induces an injective map of Hecke algebras. -/
+theorem map_injective (h : algebraMap R S q = q')
+    (hinj : Function.Injective (algebraMap R S)) : Function.Injective (map n h) := by
+  intro x y hxy
+  apply (basisTw q (permCoxeterSystem n)).repr.injective
+  ext w
+  apply hinj
+  simpa only [basisTw_repr_map] using
+    congrArg (fun z => (basisTw q' (permCoxeterSystem n)).repr z w) hxy
 
 /-- Changing coefficients along the identity of `R` is the identity. -/
 @[simp]

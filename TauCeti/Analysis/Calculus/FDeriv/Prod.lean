@@ -81,7 +81,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 * `TauCeti.range_fderiv_prodMk_const`, `TauCeti.mem_range_fderiv_prodMk_const_iff`: the range
   of the derivative of `w ↦ (w, c)` is the kernel of the second projection.
 * `TauCeti.surjective_fderiv_prodMap`: a product `Prod.map f g` of maps with surjective
-  derivatives has surjective derivative.
+  derivatives has surjective derivative; `TauCeti.surjective_fderiv_prodMap_of_differentiableOn`
+  is the same on a product `s ×ˢ t` of open sets.
 * `TauCeti.fderiv_comp_fst_add_comp_snd_eq_zero_iff`: a separated sum of differentiable functions
   is critical at `(a, b)` exactly when both summands are critical at `a` and `b`.
 * `DifferentiableAt.hasFDerivAt_slice_fst`, `DifferentiableAt.hasFDerivAt_slice_snd`: the
@@ -167,6 +168,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   `(s, t) ↦ u(-s, t)` and its derivatives along the two factors.
 * `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`: the derivative
   of the fibre rescaling `(y, w) ↦ (y, f y * w)`.
+* `TauCeti.fderiv_clm_apply_comp_inr`: the derivative of `(z, v) ↦ g z v` along the second factor
+  is `g x`.
 -/
 
 public section
@@ -349,6 +352,18 @@ theorem surjective_fderiv_prodMap {H : Type*} [NormedAddCommGroup H] [NormedSpac
     Function.Surjective (fderiv 𝕜 (Prod.map f g) p) := by
   rw [(hf.hasFDerivAt.prodMap p hg.hasFDerivAt).fderiv, ContinuousLinearMap.coe_prodMap']
   exact hf'.prodMap hg'
+
+/-- The derivative of a product map `Prod.map f g` is surjective at every point of `s ×ˢ t` when
+`f` and `g` are differentiable on the open sets `s` and `t` with surjective derivatives there: a
+product of submersions is a submersion. -/
+theorem surjective_fderiv_prodMap_of_differentiableOn {H : Type*} [NormedAddCommGroup H]
+    [NormedSpace 𝕜 H] {f : E → G} {g : F → H} {s : Set E} {t : Set F} (hs : IsOpen s)
+    (ht : IsOpen t) (hf : DifferentiableOn 𝕜 f s) (hg : DifferentiableOn 𝕜 g t)
+    (hf' : ∀ x ∈ s, Function.Surjective (fderiv 𝕜 f x))
+    (hg' : ∀ y ∈ t, Function.Surjective (fderiv 𝕜 g y)) :
+    ∀ p ∈ s ×ˢ t, Function.Surjective (fderiv 𝕜 (Prod.map f g) p) := fun _ hp ↦
+  surjective_fderiv_prodMap (hf.differentiableAt (hs.mem_nhds hp.1))
+    (hg.differentiableAt (ht.mem_nhds hp.2)) (hf' _ hp.1) (hg' _ hp.2)
 
 /-- The first coordinate of the derivative of a map `f : E → F × G` is the derivative of its first
 coordinate `x ↦ (f x).1`. -/
@@ -784,6 +799,16 @@ theorem fderivWithin_prodMk_fst_clm_apply_snd {s : Set X} {a₀ : X} {F : X → 
     hAp_eq, hCp_eq]
   simp only [ContinuousLinearMap.comp_apply, add_apply, ContinuousLinearMap.flip_apply]
   rw [hfst_app, hsnd_app, add_comm]
+
+/-- The derivative of `(z, v) ↦ g z v` at `(x, v)`, restricted to the second factor, is `g x`. -/
+theorem fderiv_clm_apply_comp_inr {g : E → F →L[𝕜] G} {x : E} (hg : DifferentiableAt 𝕜 g x)
+    (v : F) :
+    (fderiv 𝕜 (fun p : E × F ↦ g p.1 p.2) (x, v)).comp (ContinuousLinearMap.inr 𝕜 E F) = g x := by
+  have hd := ((hg.hasFDerivAt.comp (x, v) (hasFDerivAt_fst (𝕜 := 𝕜) (p := (x, v)))).clm_apply
+    (hasFDerivAt_snd (𝕜 := 𝕜) (p := (x, v)))).fderiv
+  dsimp only [Function.comp_def] at hd
+  ext w
+  simp [hd]
 
 end FstClmApplySnd
 

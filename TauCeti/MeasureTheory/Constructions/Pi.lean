@@ -95,7 +95,8 @@ the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 
 **Nonzero products.** A finite product of nonzero σ-finite measures is nonzero, since its total
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
-instance for `Measure.pi`.
+instance for `Measure.pi`. Likewise a finite product of measures that are each zero or a
+probability measure is zero or a probability measure.
 
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
@@ -117,6 +118,10 @@ finite-product form of `MeasureTheory.Measure.prod_apply_symm`.
 `Finset.prod_univ_sum`, into the sum of the products of one summand from each factor, and scaling
 the factors by `c i` scales the product measure by `∏ i, c i`. Together they expand the `n`-fold
 product of a mixture of laws into products of its components.
+
+**Volume of a product of pairs.** On `∀ i, α i × β i`, the volume is the product over `i` of the
+product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mathlib's `volume_pi` and
+`MeasureTheory.Measure.volume_eq_prod`.
 
 ## Main statements
 
@@ -166,7 +171,9 @@ product of a mixture of laws into products of its components.
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
-  predicate.
+  predicate;
+* `MeasureTheory.volume_pi_prod_eq_pi` — the volume on a finite product of pairs is the product of
+  the product volumes.
 
 ## Implementation
 
@@ -710,6 +717,20 @@ instance instNeZeroPi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Meas
     NeZero (Measure.pi μ) :=
   ⟨measure_univ_ne_zero.1 <| by simp [pi_univ, Finset.prod_ne_zero_iff, NeZero.ne]⟩
 
+/-- A finite product of measures that are each zero or a probability measure is zero or a
+probability measure: its total mass is the product of the total masses, each `0` or `1`. -/
+instance instIsZeroOrProbabilityMeasurePi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)}
+    [∀ i, IsZeroOrProbabilityMeasure (μ i)] : IsZeroOrProbabilityMeasure (Measure.pi μ) := by
+  classical
+  constructor
+  rw [pi_univ]
+  by_cases h : ∃ i, μ i univ = 0
+  · obtain ⟨i, hi⟩ := h
+    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ i) hi)
+  · exact Or.inr (Finset.prod_eq_one fun i _ ↦
+      (IsZeroOrProbabilityMeasure.measure_univ (μ := μ i)).resolve_left fun hi ↦ h ⟨i, hi⟩)
+
 variable {ι : Type*} [Finite ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
 
 /-- **Finite measures on a finite product are determined by boxes.** Two measures on
@@ -799,5 +820,14 @@ theorem measurePreserving_piFinPair (μ : ∀ k, Measure (α k)) [∀ k, SigmaFi
   intro z
   rw [MeasurableEquiv.piFinPair_apply]
   rfl
+
+/-- The volume on a finite product of pairs is the product over the coordinates of the product
+volumes on the pairs. -/
+theorem volume_pi_prod_eq_pi {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasureSpace (α i)]
+    [∀ i, MeasureSpace (β i)] :
+    (volume : Measure (∀ i, α i × β i)) =
+      Measure.pi fun i ↦ (volume : Measure (α i)).prod (volume : Measure (β i)) := by
+  rw [volume_pi]
+  exact congrArg Measure.pi (funext fun _ ↦ Measure.volume_eq_prod _ _)
 
 end MeasureTheory

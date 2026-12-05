@@ -61,6 +61,9 @@ passes from a subgroup to any subgroup relative to which it has finite index.
 * `MulAction.inv_natCard_mul_sum_eq_sum_quotient`: for a function constant on orbits,
   `|G|⁻¹ ∑ₓ f x` is the sum over the orbits of `|G_x|⁻¹ f x`, each point weighted by the inverse
   order of its stabilizer.
+* `MulAction.natCard_out_smul_eq`: for a surjective `f : H →* G` and the preimage `P` of the
+  stabilizer of `x`, the cosets `i ∈ H ⧸ P` whose point `f i.out • x` satisfies a predicate are
+  counted by the points of the orbit of `x` satisfying it.
 
 * `Equiv.map_card_orbit_eq_of_image_orbit_eq`: a bijection carrying the orbits of one action onto
   the orbits of another preserves the multiset of orbit sizes.
@@ -136,6 +139,29 @@ theorem finite_orbit_iff_finiteIndex_stabilizer (x : X) :
     (orbit G x).Finite ↔ (stabilizer G x).FiniteIndex := by
   rw [← Set.finite_coe_iff, Subgroup.finiteIndex_iff_finite_quotient]
   exact (orbitEquivQuotientStabilizer G x).finite_iff
+
+/-- Let `f : H →* G` be surjective and let `P ≤ H` be the preimage of the stabilizer of `x`.
+Then `i ↦ f i.out • x` identifies `H ⧸ P` with the orbit of `x` (the orbit-stabilizer theorem
+`MulAction.orbitEquivQuotientStabilizer` for `H` acting through `f`), so the cosets whose point
+satisfies `p` are counted by the points of the orbit satisfying `p`. -/
+@[to_additive
+  /-- Let `f : H →+ G` be surjective and let `P ≤ H` be the preimage of the stabilizer of `x`.
+  Then `i ↦ f i.out +ᵥ x` identifies `H ⧸ P` with the orbit of `x`, so the cosets whose point
+  satisfies `p` are counted by the points of the orbit satisfying `p`. -/]
+theorem natCard_out_smul_eq {H : Type*} [Group H] (f : H →* G) (hf : Function.Surjective f)
+    (x : X) {P : Subgroup H} (hP : ∀ γ, γ ∈ P ↔ f γ ∈ stabilizer G x) (p : X → Prop) :
+    Nat.card {i : H ⧸ P // p (f i.out • x)} = Nat.card {y : X // y ∈ orbit G x ∧ p y} := by
+  -- let `H` act on `X` through `f`
+  let : MulAction H X := compHom X f
+  obtain rfl : P = stabilizer H x :=
+    Subgroup.ext fun γ ↦ (hP γ).trans (by simp only [mem_stabilizer_iff, compHom_smul_def])
+  have horbit (y : X) : y ∈ orbit H x ↔ y ∈ orbit G x := by
+    simp only [mem_orbit_iff, compHom_smul_def, hf.exists]
+  refine Nat.card_congr (((orbitEquivQuotientStabilizer H x).symm.subtypeEquiv fun i ↦ ?_).trans
+    ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ orbit H x) p).trans
+      (Equiv.subtypeEquivRight fun y ↦ and_congr_left' (horbit y))))
+  conv_rhs => rw [← QuotientGroup.out_eq' i, orbitEquivQuotientStabilizer_symm_apply,
+    compHom_smul_def]
 
 /-- Finiteness of a point's orbit passes from a subgroup `L` to a subgroup `H` relative to which
 `L` has finite index. -/

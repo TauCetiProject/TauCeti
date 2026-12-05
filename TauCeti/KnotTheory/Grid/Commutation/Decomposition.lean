@@ -10,6 +10,7 @@ public import TauCeti.KnotTheory.Grid.Differential.Square.Decomposition
 public import TauCeti.KnotTheory.Grid.Differential.Square.Repartition
 
 import TauCeti.Data.Finset.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Rectangle--pentagon decompositions for grid commutation

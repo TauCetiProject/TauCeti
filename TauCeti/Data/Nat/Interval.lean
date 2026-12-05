@@ -6,9 +6,11 @@ Authors: Arend Mellendijk, OpenAI Codex
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.Count
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
@@ -25,7 +27,8 @@ The counting argument is adapted from [Arend Mellendijk, PNT+, BrunTitchmarsh.le
 For a decidable predicate `p`, the number of `n` in a half-open interval `[l, u)` satisfying `p`
 is the difference `Nat.count p u - Nat.count p l` of two initial counts
 (`Nat.card_filter_Ico_eq_count_sub`); for a closed interval `[l, u]` it is
-`Nat.count p (u + 1) - Nat.count p l` (`Nat.card_filter_Icc_eq_count_sub`).
+`Nat.count p (u + 1) - Nat.count p l` (`Nat.card_filter_Icc_eq_count_sub`). In particular there
+are `⌊n/2⌋` odd numbers below `n` (`Nat.card_filter_odd_range`).
 
 A window `[lo, a + b)` whose lower end `lo` is at least the truncated difference `a - b` has at
 most `2 * b` elements. This covers both `[a - b, a + b)`, the `k` with `a ≤ k + b` and
@@ -120,5 +123,12 @@ natural-number subtraction. For `l > u` the interval is empty and both sides are
 theorem card_filter_Icc_eq_count_sub (p : ℕ → Prop) [DecidablePred p] (l u : ℕ) :
     ((Finset.Icc l u).filter p).card = count p (u + 1) - count p l := by
   rw [← Finset.Ico_add_one_right_eq_Icc, card_filter_Ico_eq_count_sub]
+
+/-- There are `⌊n/2⌋` odd numbers below `n`. -/
+theorem card_filter_odd_range (n : ℕ) : ((Finset.range n).filter Odd).card = n / 2 := by
+  have h := count_modEq_card n two_pos 1
+  simp only [count_eq_card_filter_range, show ¬ 1 % 2 < n % 2 by omega, ite_false, add_zero] at h
+  rw [← h]
+  exact congrArg Finset.card (Finset.filter_congr fun x _ ↦ odd_iff)
 
 end Nat

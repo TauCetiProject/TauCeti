@@ -95,6 +95,12 @@ an operator joined to a complex-linear reference through invertible operators ha
 determinant sign. This holds for real Banach spaces with compatible complex structures that need
 not come from complex norms.
 
+Real isomorphisms anticommuting with multiplication by `i`, such as the charge conjugation of
+spinors, carry complex orientations to complex orientations up to the sign `(-1)` to the complex
+index: transport along a commuting square of conjugate-linear isomorphisms carries the complex
+orientation of `A` to `(-1) ^ (dim_ℂ ker A + dim_ℂ coker A)` times that of the conjugated operator
+(`ContinuousLinearMap.IsFredholm.map_detLineCongr_complexDetLineOrientation_eq_neg_one_pow_smul`).
+
 Complex orientations split over direct sums
 (`LinearMap.IsComplexPositiveDetLine.detLineCongrOfEq_detLineProdMapEquiv_symm_tmul`), and
 orientation transport commutes with direct sums (`TauCeti.detLineOrientationTransport_prodMap`).
@@ -128,6 +134,9 @@ sums.
   family of complex-linear operators which are Fredholm as real operators are coherent.
 * `TauCeti.detLineOrientationTransport_complexDetLineOrientation`: transport along complex-linear
   paths preserves complex orientations.
+* `ContinuousLinearMap.IsFredholm.map_detLineCongr_complexDetLineOrientation_eq_neg_one_pow_smul`:
+  conjugate-linear isomorphisms carry complex orientations to complex orientations up to the sign
+  `(-1) ^ ind_ℂ`.
 * `TauCeti.detLineOrientationTransport_rayOfNeZero_detLineCongrOfEq_of_isComplexPositiveDetLine`:
   transport from a complex-linear operator along invertible operators gives the orientation of
   invertibility.
@@ -635,6 +644,47 @@ theorem complexDetLineOrientation_eq (hA : IsFredholm (A.restrictScalars ℝ))
   have := hA.finiteDimensional_quotient_range_of_restrictScalars_eq (f := (A : E →ₗ[ℂ] F)) rfl
   obtain ⟨c, hc, rfl⟩ := hA.exists_isComplexPositiveDetLine.choose_spec.1.exists_pos_smul_eq hz
   exact (ray_pos_smul _ hc _).symm
+
+variable {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Module ℂ E']
+  [IsScalarTower ℝ ℂ E'] [NormedAddCommGroup F'] [NormedSpace ℝ F'] [Module ℂ F']
+  [IsScalarTower ℝ ℂ F'] {A' : E' →L[ℂ] F'}
+
+/-- **Conjugate-linear transport of complex orientations.** Let real isomorphisms `e₁ : E ≃ E'` and
+`e₂ : F ≃ F'` anticommute with multiplication by `i`, that is, be conjugate linear, and conjugate
+the complex-linear operator `A` to `A'`: `A' ∘ e₁ = e₂ ∘ A`. Transport along this commuting square
+(`LinearMap.detLineCongr`) carries the complex orientation of `A` to `(-1) ^ (k + c)` times the
+complex orientation of `A'`, where `k` and `c` are the complex dimensions of the kernel and the
+cokernel of `A`. The sign is `(-1)` to the complex index of `A`. -/
+theorem map_detLineCongr_complexDetLineOrientation_eq_neg_one_pow_smul
+    (hA : IsFredholm (A.restrictScalars ℝ)) (hA' : IsFredholm (A'.restrictScalars ℝ))
+    (e₁ : E ≃ₗ[ℝ] E') (e₂ : F ≃ₗ[ℝ] F')
+    (h : (A'.restrictScalars ℝ : E' →ₗ[ℝ] F') ∘ₗ e₁.toLinearMap =
+      e₂.toLinearMap ∘ₗ (A.restrictScalars ℝ : E →ₗ[ℝ] F))
+    (he₁ : ∀ x, e₁ (Complex.I • x) = -(Complex.I • e₁ x))
+    (he₂ : ∀ y, e₂ (Complex.I • y) = -(Complex.I • e₂ y)) :
+    Module.Ray.map ((A.restrictScalars ℝ : E →ₗ[ℝ] F).detLineCongr e₁ e₂ h)
+        hA.complexDetLineOrientation =
+      (-1 : ℝˣ) ^ (finrank ℂ (LinearMap.ker (A : E →ₗ[ℂ] F)) +
+        finrank ℂ (F ⧸ LinearMap.range (A : E →ₗ[ℂ] F))) • hA'.complexDetLineOrientation := by
+  have := hA.finiteDimensional_ker_of_restrictScalars_eq (f := (A : E →ₗ[ℂ] F)) rfl
+  have := hA.finiteDimensional_quotient_range_of_restrictScalars_eq (f := (A : E →ₗ[ℂ] F)) rfl
+  have := hA'.finiteDimensional_quotient_range_of_restrictScalars_eq (f := (A' : E' →ₗ[ℂ] F')) rfl
+  obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
+  -- The commuting square, read for the complex-linear maps underlying `A` and `A'`.
+  have h' : (A' : E' →ₗ[ℂ] F').restrictScalars ℝ ∘ₗ e₁.toLinearMap =
+      e₂.toLinearMap ∘ₗ (A : E →ₗ[ℂ] F).restrictScalars ℝ := by
+    simpa only [ContinuousLinearMap.coe_restrictScalars] using h
+  have hz' : (A' : E' →ₗ[ℂ] F').IsComplexPositiveDetLine
+      ((-1 : ℝ) ^ (finrank ℂ (LinearMap.ker (A : E →ₗ[ℂ] F)) +
+        finrank ℂ (F ⧸ LinearMap.range (A : E →ₗ[ℂ] F))) •
+        (A.restrictScalars ℝ : E →ₗ[ℝ] F).detLineCongr e₁ e₂ h z) :=
+    hz.neg_one_pow_smul_detLineCongr e₁ e₂ h' he₁ he₂
+  rw [hA.complexDetLineOrientation_eq hz hz0, Module.Ray.map_apply,
+    hA'.complexDetLineOrientation_eq hz' (smul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
+      ((LinearEquiv.map_ne_zero_iff _).2 hz0)), smul_rayOfNeZero]
+  -- The two signs `(-1) ^ (k + c)` cancel.
+  congr 1
+  simp [Units.smul_def, smul_smul, ← mul_pow, -ContinuousLinearMap.coe_restrictScalars]
 
 end ContinuousLinearMap.IsFredholm
 

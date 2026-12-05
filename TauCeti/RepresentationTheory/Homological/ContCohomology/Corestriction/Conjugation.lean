@@ -360,7 +360,7 @@ section TrivialF2
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G] {U V : Subgroup G}
 
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass continuousSMul_trivialF2
+attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 /-- **Corestriction with trivial `𝔽₂` coefficients is invariant under conjugation**, in every
 degree: for `g : G`, an open subgroup `U` of finite index and `V = gUg⁻¹`, pullback along any

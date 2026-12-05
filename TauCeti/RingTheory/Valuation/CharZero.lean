@@ -83,8 +83,7 @@ theorem exists_prime_natCast_mem_nonunits [Algebra.IsAlgebraic ℚ L] {A : Valua
     obtain ⟨y, hy0, hy⟩ :=
       IsAlgebraic.exists_integral_multiple (Algebra.IsAlgebraic.isAlgebraic (R := ℤ) x)
     -- `y • x` is integral over `ℤ`, so it lies in `A`, and `y` is a unit of `A`
-    have hyA : y • x ∈ A :=
-      Subring.isIntegrallyClosed_iff.mp inferInstance (hy.tower_top (A := A))
+    have hyA : y • x ∈ A := A.mem_of_isIntegral_int hy
     have hy1 : A.valuation (algebraMap ℤ L y) = 1 := by
       refine le_antisymm (valuation_intCast_le_one A y) (not_lt.mp fun hlt ↦ hy0 ?_)
       have : y ∈ intCenter A := Valuation.mem_centerIdeal.mpr hlt

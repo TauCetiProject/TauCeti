@@ -136,6 +136,12 @@ theorem aeval_ramifiedWittPolynomial {A : Type*} [CommRing A] [Algebra O A] (π 
     (x : ℕ → A) : aeval x (ramifiedWittPolynomial π q n) = ramifiedGhost π q n x := by
   simp [ramifiedWittPolynomial, ramifiedGhost_def]
 
+/-- The ramified ghost components of the variables are the ramified Witt polynomials. -/
+@[simp]
+theorem ramifiedGhost_X (π : O) (q n : ℕ) :
+    ramifiedGhost π q n X = ramifiedWittPolynomial π q n := by
+  rw [← aeval_ramifiedWittPolynomial, aeval_X_left_apply]
+
 end Polynomial
 
 section Dwork

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Data.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Positive
 public import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -23,8 +24,11 @@ The **Siegel upper half space** of genus `g` is the set
 `g × g` matrices by the fractional linear formula `M · Ω = (A Ω + B) (C Ω + D)⁻¹`
 (`TauCeti.siegelAction`), defined for all real block matrices and all complex matrices through
 Mathlib's matrix inverse; `A Ω + B` is `TauCeti.siegelNumerator M Ω` and `C Ω + D` is the
-automorphy factor `TauCeti.siegelFactor M Ω`. Integral and rational matrices act through their
-images in the real matrices.
+automorphy factor `TauCeti.siegelFactor M Ω`. These are the generic block fractional linear map,
+numerator and automorphy factor (`Matrix.blockFractionalLinear`, `Matrix.blockNum`,
+`Matrix.blockDenom`) of the complex matrix `M.map (↑)`, from which the cocycle relation and the
+compatibility with products are inherited. Integral and rational matrices act through their images
+in the real matrices.
 
 Let `M` be a symplectic similitude with multiplier `μ`, that is `Mᵀ J M = μ J`, and let
 `Ω ∈ H_g`; write `P = A Ω + B` and `Q = C Ω + D`. The block relations `Aᵀ C = Cᵀ A`,
@@ -185,13 +189,13 @@ theorem siegelUpperHalfSpace_zero : SiegelUpperHalfSpace 0 = {0} := by
 `M = [[A, B], [C, D]]` at a complex `g × g` matrix `Ω`. -/
 def siegelNumerator (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) : Matrix (Fin g) (Fin g) ℂ :=
-  (M.map ((↑) : ℝ → ℂ)).toBlocks₁₁ * Ω + (M.map ((↑) : ℝ → ℂ)).toBlocks₁₂
+  blockNum (M.map ((↑) : ℝ → ℂ)) Ω
 
 /-- The **automorphy factor** `C Ω + D` of a real block matrix `M = [[A, B], [C, D]]` at a complex
 `g × g` matrix `Ω`. -/
 def siegelFactor (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) :
     Matrix (Fin g) (Fin g) ℂ :=
-  (M.map ((↑) : ℝ → ℂ)).toBlocks₂₁ * Ω + (M.map ((↑) : ℝ → ℂ)).toBlocks₂₂
+  blockDenom (M.map ((↑) : ℝ → ℂ)) Ω
 
 /-- The **action of a real block matrix** `M = [[A, B], [C, D]]` on complex `g × g` matrices:
 `M · Ω = (A Ω + B) (C Ω + D)⁻¹`, with Mathlib's matrix inverse (which is `0` when `C Ω + D` is
@@ -199,35 +203,35 @@ singular). For a similitude `M` with positive multiplier it preserves the Siegel
 (`TauCeti.siegelAction_mem`). -/
 noncomputable def siegelAction (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) : Matrix (Fin g) (Fin g) ℂ :=
-  siegelNumerator M Ω * (siegelFactor M Ω)⁻¹
+  blockFractionalLinear (M.map ((↑) : ℝ → ℂ)) Ω
 
 theorem siegelNumerator_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelNumerator M Ω = (M.map ((↑) : ℝ → ℂ)).toBlocks₁₁ * Ω + (M.map ((↑) : ℝ → ℂ)).toBlocks₁₂ :=
-  (rfl)
+  blockNum_def _ _
 
 theorem siegelFactor_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelFactor M Ω = (M.map ((↑) : ℝ → ℂ)).toBlocks₂₁ * Ω + (M.map ((↑) : ℝ → ℂ)).toBlocks₂₂ :=
-  (rfl)
+  blockDenom_def _ _
 
 theorem siegelAction_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelAction M Ω = siegelNumerator M Ω * (siegelFactor M Ω)⁻¹ :=
-  (rfl)
+  blockFractionalLinear_def _ _
 
 @[simp]
 theorem siegelNumerator_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelNumerator 1 Ω = Ω := by
-  simp [siegelNumerator_def, ← fromBlocks_one, fromBlocks_map]
+  rw [siegelNumerator, map_ofReal_one, blockNum_one]
 
 @[simp]
 theorem siegelFactor_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelFactor 1 Ω = 1 := by
-  simp [siegelFactor_def, ← fromBlocks_one, fromBlocks_map]
+  rw [siegelFactor, map_ofReal_one, blockDenom_one]
 
 /-- The identity fixes every period matrix. -/
 @[simp]
 theorem siegelAction_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelAction 1 Ω = Ω := by
-  rw [siegelAction_def, siegelNumerator_one, siegelFactor_one, inv_one, Matrix.mul_one]
+  rw [siegelAction, map_ofReal_one, blockFractionalLinear_one]
 
 /-! ### The generators: translations, `J` and block-diagonal matrices -/
 
@@ -359,6 +363,7 @@ theorem transpose_siegelNumerator_mul_siegelFactor (hM : Mᵀ * J (Fin g) ℝ * 
     (hΩ : Ωᵀ = Ω) :
     (siegelNumerator M Ω)ᵀ * siegelFactor M Ω = (siegelFactor M Ω)ᵀ * siegelNumerator M Ω := by
   obtain ⟨h₁, h₂, h₃⟩ := similitude_relations hM
+  rw [siegelNumerator_def, siegelFactor_def]
   exact (key_identities_aux h₁ h₂ h₃ (conjTranspose_map_ofReal _) (conjTranspose_map_ofReal _)
     (conjTranspose_map_ofReal _) (conjTranspose_map_ofReal _) hΩ).1
 
@@ -369,6 +374,7 @@ theorem conjTranspose_siegelFactor_mul_siegelNumerator_sub
     (siegelFactor M Ω)ᴴ * siegelNumerator M Ω - (siegelNumerator M Ω)ᴴ * siegelFactor M Ω =
       (μ : ℂ) • (Ω - Ωᴴ) := by
   obtain ⟨h₁, h₂, h₃⟩ := similitude_relations hM
+  rw [siegelNumerator_def, siegelFactor_def]
   exact (key_identities_aux h₁ h₂ h₃ (conjTranspose_map_ofReal _) (conjTranspose_map_ofReal _)
     (conjTranspose_map_ofReal _) (conjTranspose_map_ofReal _) hΩ).2
 
@@ -454,39 +460,25 @@ section Mul
 
 variable {M N : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ} {Ω : Matrix (Fin g) (Fin g) ℂ}
 
-/-- Multiplying the numerator and the automorphy factor of `M` at `N · Ω` by `Q = j(N, Ω)` clears
-the inverse: they become `A_M P + B_M Q` and `C_M P + D_M Q`, where `P = A_N Ω + B_N`. -/
-private theorem siegelNumerator_siegelFactor_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
-    siegelNumerator M (siegelAction N Ω) * siegelFactor N Ω =
-        (M.map ((↑) : ℝ → ℂ)).toBlocks₁₁ * siegelNumerator N Ω +
-          (M.map ((↑) : ℝ → ℂ)).toBlocks₁₂ * siegelFactor N Ω ∧
-      siegelFactor M (siegelAction N Ω) * siegelFactor N Ω =
-        (M.map ((↑) : ℝ → ℂ)).toBlocks₂₁ * siegelNumerator N Ω +
-          (M.map ((↑) : ℝ → ℂ)).toBlocks₂₂ * siegelFactor N Ω := by
-  rw [siegelNumerator_def M, siegelFactor_def M, siegelAction_def]
-  constructor <;> rw [Matrix.add_mul, Matrix.mul_assoc, nonsing_inv_mul_cancel_right _ _ hN]
-
 /-- **The cocycle relation for the numerator**, `A_{MN} Ω + B_{MN} = (A_M (N · Ω) + B_M) j(N, Ω)`,
 whenever `j(N, Ω)` is invertible. -/
 theorem siegelNumerator_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
     siegelNumerator (M * N) Ω = siegelNumerator M (siegelAction N Ω) * siegelFactor N Ω := by
-  rw [(siegelNumerator_siegelFactor_mul_of_isUnit hN).1, siegelNumerator_def, siegelNumerator_def,
-    siegelFactor_def, map_ofReal_mul, toBlocks₁₁_mul, toBlocks₁₂_mul]
-  noncomm_ring
+  rw [siegelNumerator, map_ofReal_mul]
+  exact blockNum_mul_of_isUnit hN
 
 /-- **The cocycle relation** `j(M N, Ω) = j(M, N · Ω) j(N, Ω)` for the automorphy factor, whenever
 `j(N, Ω)` is invertible. -/
 theorem siegelFactor_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
     siegelFactor (M * N) Ω = siegelFactor M (siegelAction N Ω) * siegelFactor N Ω := by
-  rw [(siegelNumerator_siegelFactor_mul_of_isUnit hN).2, siegelNumerator_def, siegelFactor_def,
-    siegelFactor_def, map_ofReal_mul, toBlocks₂₁_mul, toBlocks₂₂_mul]
-  noncomm_ring
+  rw [siegelFactor, map_ofReal_mul]
+  exact blockDenom_mul_of_isUnit hN
 
 /-- **Compatibility with products**, whenever `j(N, Ω)` is invertible. -/
 theorem siegelAction_mul_of_isUnit (hN : IsUnit (siegelFactor N Ω).det) :
     siegelAction (M * N) Ω = siegelAction M (siegelAction N Ω) := by
-  rw [siegelAction_def (M * N), siegelNumerator_mul_of_isUnit hN, siegelFactor_mul_of_isUnit hN,
-    Matrix.mul_inv_rev, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hN, siegelAction_def M]
+  rw [siegelAction, map_ofReal_mul]
+  exact blockFractionalLinear_mul_of_isUnit hN
 
 variable {ν : ℝ}
 

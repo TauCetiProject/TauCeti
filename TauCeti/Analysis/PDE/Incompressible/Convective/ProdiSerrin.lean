@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convective.Form
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.AnyDimension
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Holder
 import TauCeti.Data.ENNReal.Holder
@@ -28,8 +29,11 @@ give the bound
 
 `|∫ ⟪(w · ∇) w, v⟫| ≤ C(d, p) ‖v‖_p ‖w‖₂ ^ (2 / q) ‖∇w‖₂ ^ (1 + d / p)`,
 
-with `2 / q = 1 - d / p`. When `w` is divergence-free, `b(w, v, w) = -b(w, w, v)` for the
-convective form `b`, so the same bound holds for `|b(w, v, w)|`. This is the estimate behind
+with `2 / q = 1 - d / p`; this is
+`TauCeti.HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp`, in
+`TauCeti/Analysis/Sobolev/GagliardoNirenberg/Holder.lean`. When `w` is divergence-free,
+`b(w, v, w) = -b(w, w, v)` for the convective form `b`, so the same bound holds for
+`|b(w, v, w)|`. This is the estimate behind
 weak–strong uniqueness in the Prodi–Serrin class: in the energy identity for the difference `w`
 of two solutions, the term `b(w, v, w)` is absorbed by Young's inequality with the exponents
 `2 / (1 + d / p)` and `q`, which gives
@@ -38,6 +42,17 @@ of two solutions, the term `b(w, v, w)` is absorbed by Young's inequality with t
 
 for every `ν > 0`. At the endpoint `p = ∞`, `q = 2` no interpolation is needed, and
 `|b(w, v, w)| ≤ ‖v‖_∞ ‖w‖₂ ‖∇w‖₂`.
+
+The same Hölder and Gagliardo–Nirenberg step, applied to `b(u, u, w) = -b(u, w, u)`, bounds the
+convective term `B(u, u) = ℙ (u · ∇) u` of a field `u ∈ H¹_σ ∩ Lᵖ` in the dual of `H¹_σ`:
+
+`‖B(u, u)‖_{(H¹_σ)*} ≤ C(d, p) ‖u‖_p ‖u‖₂ ^ (1 - d / p) ‖∇u‖₂ ^ (d / p)`.
+
+For a family `u(t)` in the energy class `L^∞(L²) ∩ L²(H¹)` that also lies in `L^q(Lᵖ)`, Hölder's
+inequality in time, with `‖u‖_p ∈ L^q` and `‖∇u‖₂ ^ (d / p) ∈ L^{2p / d}`, then puts `B(u, u)` in
+`L²((H¹_σ)*)`, instead of the exponent `4 / d` available in the energy class alone; this holds also
+at the endpoint `p = ∞`, `q = 2`. This is what makes the energy identity of the Gelfand triple
+available for weak solutions in the Prodi–Serrin class.
 
 The constant `C(d, p) = TauCeti.gagliardoNirenbergConst d p` depends only on `d` and `p`; the
 Gagliardo–Nirenberg inequality with this constant is
@@ -56,7 +71,6 @@ in any real inner product space,
 
 ## Main declarations
 
-* `TauCeti.HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp`: the bound on `∫ ⟪(w · ∇) w, v⟫`.
 * `TauCeti.norm_convectiveForm_apply_le_of_memLp`: the bound on `b(w, v, w)`.
 * `TauCeti.norm_convectiveForm_apply_le_add_of_memLp`: its absorbed form.
 * `TauCeti.norm_convectiveForm_apply_le_of_memLp_top`: the endpoint `p = ∞`.
@@ -64,6 +78,11 @@ in any real inner product space,
   `d ≤ p ≤ ∞`, with an unspecified constant.
 * `TauCeti.exists_norm_convectiveForm_apply_le_add_of_isSolenoidalOn`: its absorbed form for
   `d < p ≤ ∞`.
+* `TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le_of_memLp` and
+  `TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le_of_memLp_top`: the bound on `B(u, u)`
+  in `(H¹_σ)*`.
+* `TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp_of_memLp`: in the Prodi–Serrin class,
+  `B(u, u) ∈ L²((H¹_σ)*)`.
 
 ## References
 
@@ -88,47 +107,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0}
-
-/-- **The Prodi–Serrin bound on the convective integrand.** Let `d ≥ 2` be the dimension of `E`
-and `d < p < ∞`. A field `u ∈ L²(E, E)` with a weak derivative `U ∈ L²` and a field `v ∈ Lᵖ`
-satisfy
-
-`|∫ ⟪U(x) (u(x)), v(x)⟫| ≤ C(d, p) ‖v‖_p ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (1 + d / p)`
-
-with `C(d, p) = TauCeti.gagliardoNirenbergConst d p`. Here `U(x) (u(x))` is `(u · ∇) u` and
-`‖U‖₂` is the `L²` norm of the pointwise operator norm. -/
-theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finrank ℝ E)
-    (hp : (finrank ℝ E : ℝ) < p) {u : E → E} {U : E → E →L[ℝ] E}
-    (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) {v : E → E}
-    (hv : MemLp v p) :
-    ‖∫ x, ⟪U x (u x), v x⟫_ℝ‖ ≤ gagliardoNirenbergConst (finrank ℝ E) p *
-      (eLpNorm v p volume).toReal *
-      (eLpNorm u 2 volume).toReal ^ (1 - finrank ℝ E / p : ℝ) *
-      (eLpNorm U 2 volume).toReal ^ (1 + finrank ℝ E / p : ℝ) := by
-  have hp2 : 2 < p := by exact_mod_cast (by exact_mod_cast hd : (2 : ℝ) ≤ _).trans_lt hp
-  have hθ : 0 ≤ (finrank ℝ E / p : ℝ) := by positivity
-  have hθ' : 0 ≤ (1 - finrank ℝ E / p : ℝ) :=
-    sub_nonneg.2 ((div_le_one (by positivity)).2 hp.le)
-  have := ENNReal.HolderTriple.two_mul_div_sub_two hp2
-  have hGN := hu.eLpNorm_two_mul_div_sub_two_le hd hp hu2 hU
-  have hfin : (gagliardoNirenbergConst (finrank ℝ E) p : ℝ≥0∞) *
-      eLpNorm u 2 volume ^ (1 - finrank ℝ E / p : ℝ) *
-      eLpNorm U 2 volume ^ (finrank ℝ E / p : ℝ) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg hθ' hu2.eLpNorm_ne_top))
-      (ENNReal.rpow_ne_top_of_nonneg hθ hU.eLpNorm_ne_top)
-  have hus : MemLp u (2 * p / (p - 2) : ℝ≥0) := hGN.trans_lt hfin.lt_top
-  refine (norm_integral_inner_apply_le_of_holderTriple hus hU hv).trans ?_
-  have hreal := ENNReal.toReal_mono hfin hGN
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow,
-    ENNReal.coe_toReal] at hreal
-  calc _ ≤ (eLpNorm v p volume).toReal * ((eLpNorm U 2 volume).toReal *
-        (gagliardoNirenbergConst (finrank ℝ E) p * (eLpNorm u 2 volume).toReal ^
-          (1 - finrank ℝ E / p : ℝ) * (eLpNorm U 2 volume).toReal ^ (finrank ℝ E / p : ℝ))) := by
-        gcongr
-    _ = _ := by
-        rw [Real.rpow_one_add' ENNReal.toReal_nonneg (by positivity)]
-        ring
 
 variable (hd : finrank ℝ E ∈ Icc 2 4)
   (w v : WeakDerivStep volume ⊤ 2
@@ -157,10 +135,13 @@ theorem norm_convectiveForm_apply_le_of_memLp (hp : (finrank ℝ E : ℝ) < p)
       ‖WeakDerivStep.prev _ w‖ ^ (1 - finrank ℝ E / p : ℝ) *
       ‖WeakDerivStep.weakFDeriv _ w‖ ^ (1 + finrank ℝ E / p : ℝ) := by
   rw [convectiveForm_apply_eq_neg_integral hd w v hw, norm_neg, Lp.norm_def, Lp.norm_def,
-    eLpNorm_restrict_coe_opens_top, eLpNorm_restrict_coe_opens_top]
-  exact HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp hd.1 hp
+    eLpNorm_restrict_coe_opens_top, eLpNorm_restrict_coe_opens_top,
+    Real.rpow_one_add' ENNReal.toReal_nonneg (by positivity)]
+  refine (HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp hd.1 hp
     (WeakDerivStep.hasWeakFDerivOn_base_prev _ w) (Lp.memLp_of_restrict_coe_opens_top _)
-    (Lp.memLp_of_restrict_coe_opens_top _) hv
+    (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _) hv).trans_eq ?_
+  rw [ContinuousLinearMap.id_apply]
+  ring
 
 /-- **The absorbed Prodi–Serrin bound on the convective form.** Let `d ∈ {2, 3, 4}` be the
 dimension of `E`, `d < p < ∞` and `q = 2p / (p - d)`, so that `2 / q + d / p = 1`. For fields
@@ -327,5 +308,120 @@ theorem exists_norm_convectiveForm_apply_le_add_of_isSolenoidalOn {p : ℝ≥0�
             Real.rpow_two]
         rw [hX, hY, Real.mul_rpow (by positivity) hν.le]
         ring
+
+/-! ### The convective term on `H¹_σ` against a velocity in `Lᵖ` -/
+
+namespace SolenoidalW1p
+
+variable (u : SolenoidalW1p E 2 (volume : Measure E))
+
+/-- **The Prodi–Serrin bound on the convective term in `(H¹_σ)*`.** Let `d ∈ {2, 3, 4}` be the
+dimension of `E` and `d < p < ∞`. A field `u ∈ H¹_σ(E)` that also lies in `Lᵖ` satisfies
+
+`‖B(u, u)‖ ≤ C(d, p) ‖u‖_p ‖u‖₂ ^ (1 - d / p) ‖∇u‖₂ ^ (d / p)`
+
+with `C(d, p) = TauCeti.gagliardoNirenbergConst d p`, where `B(u, u) = ℙ (u · ∇) u` is
+`TauCeti.SolenoidalW1p.convectiveFormL` and the norm is that of the dual of `H¹_σ(E)`. -/
+theorem norm_convectiveFormL_apply_self_le_of_memLp (hp : (finrank ℝ E : ℝ) < p)
+    (hu : MemLp (⇑(toLpL E 2 volume u : Lp E 2 (volume : Measure E))) p) :
+    ‖convectiveFormL hd u u‖ ≤ gagliardoNirenbergConst (finrank ℝ E) p *
+      (eLpNorm (⇑(toLpL E 2 volume u : Lp E 2 (volume : Measure E))) p volume).toReal *
+      ‖toLpL E 2 volume u‖ ^ (1 - finrank ℝ E / p : ℝ) *
+      ‖weakFDerivL E 2 volume u‖ ^ (finrank ℝ E / p : ℝ) := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+  -- `B(u, u) w = -B(u, w) u = -∫ ⟪(u · ∇) w, u⟫`.
+  rw [convectiveFormL_apply_apply_eq_neg, norm_neg, convectiveFormL_apply_apply_apply]
+  refine (HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp hd.1 hp (hasWeakFDerivOn u)
+    (Lp.memLp _) (Lp.memLp _) (Lp.memLp _) hu).trans ?_
+  rw [← Lp.norm_def, ← Lp.norm_def, ← Lp.norm_def, Submodule.norm_coe]
+  grw [norm_weakFDerivL_apply_le w]
+  exact le_of_eq (by ring)
+
+/-- **The convective term in `(H¹_σ)*` against a bounded velocity**, the endpoint `p = ∞` of
+`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le_of_memLp`: in every dimension
+`d ∈ {2, 3, 4}`, a field `u ∈ H¹_σ(E)` that is also essentially bounded satisfies
+`‖B(u, u)‖ ≤ ‖u‖_∞ ‖u‖₂`. -/
+theorem norm_convectiveFormL_apply_self_le_of_memLp_top
+    (hu : MemLp (⇑(toLpL E 2 volume u : Lp E 2 (volume : Measure E))) ∞) :
+    ‖convectiveFormL hd u u‖ ≤
+      (eLpNorm (⇑(toLpL E 2 volume u : Lp E 2 (volume : Measure E))) ∞ volume).toReal *
+        ‖toLpL E 2 volume u‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+  rw [convectiveFormL_apply_apply_eq_neg, norm_neg, convectiveFormL_apply_apply_apply]
+  refine (norm_integral_inner_apply_le_of_holderTriple (p := ∞) (s := 2) (Lp.memLp _)
+    (Lp.memLp _) hu).trans ?_
+  rw [← Lp.norm_def, ← Lp.norm_def, Submodule.norm_coe]
+  grw [norm_weakFDerivL_apply_le w]
+  exact le_of_eq (by ring)
+
+/-- For `d < r ≤ ∞`, the two bounds above have the common form
+`‖B(u, u)‖ ≤ K ‖u‖_r ‖u‖₂ ^ (1 - d / r) ‖∇u‖₂ ^ (d / r)`, with `d / ∞ = 0`. -/
+private theorem exists_norm_convectiveFormL_apply_self_le {r : ℝ≥0∞}
+    (hr : (finrank ℝ E : ℝ≥0∞) < r) :
+    ∃ K, 0 ≤ K ∧ ∀ u : SolenoidalW1p E 2 (volume : Measure E),
+      MemLp (⇑(toLpL E 2 volume u : Lp E 2 (volume : Measure E))) r →
+      ‖convectiveFormL hd u u‖ ≤ K *
+        (eLpNorm (⇑(toLpL E 2 volume u : Lp E 2 (volume : Measure E))) r volume).toReal *
+        ‖toLpL E 2 volume u‖ ^ (1 - finrank ℝ E / r.toReal) *
+        ‖weakFDerivL E 2 volume u‖ ^ (finrank ℝ E / r.toReal) := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · refine ⟨1, zero_le_one, fun u hu ↦ ?_⟩
+    simpa using norm_convectiveFormL_apply_self_le_of_memLp_top hd u hu
+  · lift r to ℝ≥0 using hr'
+    refine ⟨gagliardoNirenbergConst (finrank ℝ E) r, NNReal.coe_nonneg _, fun u hu ↦ ?_⟩
+    rw [ENNReal.coe_toReal]
+    exact norm_convectiveFormL_apply_self_le_of_memLp hd u (by exact_mod_cast hr) hu
+
+variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
+  {u : α → SolenoidalW1p E 2 (volume : Measure E)} {r : ℝ≥0∞} [Fact (1 ≤ r)] {q : ℝ≥0}
+
+/-- **The convective term in the Prodi–Serrin class**, in dimension `d ∈ {2, 3, 4}`: let
+`d < r ≤ ∞` and `2 / q + d / r = 1`. If a family `u(t)` in `H¹_σ(E)` lies in `L^∞(L²)`, with
+gradients in `L²(L²)`, and agrees almost everywhere with a family `v ∈ L^q(Lʳ)`, then `B(u, u)`
+lies in `L²((H¹_σ)*)`. For a field in the energy class alone the exponent is only `4 / d`
+(`TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp`). -/
+theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) < r)
+    (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) (hu : AEStronglyMeasurable u ν)
+    (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν)
+    (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν)
+    {v : α → Lp E r (volume : Measure E)} (hv : MemLp v q ν)
+    (huv : ∀ᵐ t ∂ν, ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] v t) :
+    MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) 2 ν := by
+  set θ : ℝ := finrank ℝ E / r.toReal with hθ_def
+  have hθ : 0 ≤ θ := by positivity
+  have hθ1 : θ < 1 := by
+    rcases eq_or_ne r ∞ with rfl | hr'
+    · simp [θ]
+    · have hd0 : (0 : ℝ) < finrank ℝ E := by exact_mod_cast (zero_lt_two.trans_le hd.1)
+      refine (div_lt_one (hd0.trans ?_)).2 ?_ <;>
+        simpa using (ENNReal.toReal_lt_toReal (ENNReal.natCast_ne_top _) hr').2 hr
+  have hq : (q : ℝ) ≠ 0 := by
+    rintro h
+    rw [h, div_zero, zero_add] at hqr
+    exact hθ1.ne hqr
+  -- Hölder's inequality in time: `‖v‖ ∈ L^q` and `‖∇u‖ ^ θ ∈ L^{2 / θ}`, and
+  -- `1 / q + θ / 2 = 1 / 2` since `2 / q + θ = 1`.
+  have hT : ENNReal.HolderTriple q (2 / ENNReal.ofReal θ) 2 :=
+    .of_two_div_add_eq_one (by exact_mod_cast hq) hθ hqr
+  have hg : MemLp (fun t ↦ ‖weakFDerivL E 2 volume (u t)‖ ^ θ * ‖v t‖) 2 ν := by
+    simpa only [ENNReal.toReal_ofReal hθ, Pi.mul_def] using
+      (hU.norm_rpow_div (ENNReal.ofReal θ)).mul hv.norm
+  obtain ⟨K, hK, hKu⟩ := exists_norm_convectiveFormL_apply_self_le hd hr
+  refine hg.of_le_mul (c := K * lpNorm (fun t ↦ (toLpL E 2 volume (u t) :
+      Lp E 2 (volume : Measure E))) ∞ ν ^ (1 - θ))
+    (memLp_convectiveFormL_comp hd hu hu2 hU).aestronglyMeasurable ?_
+  filter_upwards [huv, ae_le_lpNorm_exponent_top hu2] with t ht hM
+  rw [Submodule.norm_coe] at hM
+  refine (hKu (u t) ((Lp.memLp (v t)).ae_eq ht.symm)).trans ?_
+  rw [eLpNorm_congr_ae ht, ← Lp.norm_def, Real.norm_of_nonneg (by positivity)]
+  have hM' : ‖toLpL E 2 volume (u t)‖ ^ (1 - θ) ≤
+      lpNorm (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν ^ (1 - θ) :=
+    Real.rpow_le_rpow (norm_nonneg _) hM (by linarith)
+  calc K * ‖v t‖ * ‖toLpL E 2 volume (u t)‖ ^ (1 - θ) * ‖weakFDerivL E 2 volume (u t)‖ ^ θ
+      ≤ K * ‖v t‖ * lpNorm (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν ^
+        (1 - θ) * ‖weakFDerivL E 2 volume (u t)‖ ^ θ := by gcongr
+    _ = _ := by ring
+
+end SolenoidalW1p
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -53,6 +54,10 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
 * `TauCeti.Manifold.exists_isNormalDomain_ball_with_isCompact_riemannianExp_image_closedBall`:
   a smaller closed tangent ball inside a larger normal ball has compact exponential image.
 * `TauCeti.Manifold.IsNormalDomain.isOpen_image`: a normal neighbourhood is open.
+* `TauCeti.Manifold.IsNormalDomain.riemannianExp_ne`: on a normal domain, `exp_p v ≠ p` for a
+  nonzero vector `v`.
+* `TauCeti.Manifold.IsNormalDomain.riemannianExp_smul_ne`: on a tangent ball inside a normal
+  domain, `exp_p (t v) ≠ p` for a unit vector `v` and `0 < t` less than the radius.
 * `TauCeti.Manifold.IsNormalDomain.injective_mfderiv_riemannianExp`: the differential of the
   exponential map is injective on a normal domain.
 * `TauCeti.Manifold.IsNormalDomain.contDiffOn_norm_angular_riemannianExp`: the length of the
@@ -292,6 +297,19 @@ theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (h
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=
   ⟨0, h.zero_mem, riemannianExp_zero p⟩
+
+/-- On a normal domain, the exponential image of a nonzero vector is not the base point `p`. -/
+theorem riemannianExp_ne (h : IsNormalDomain I M p U) (hv : v ∈ U) (hv0 : v ≠ 0) :
+    riemannianExp I M p v ≠ p := by
+  simpa only [riemannianExp_zero] using (h.injOn.ne_iff hv h.zero_mem).2 hv0
+
+/-- On a tangent ball inside a normal domain, the exponential image of a nonzero vector `t • v`
+with `‖v‖ = 1` and `0 < t < r` is not the base point `p`. -/
+theorem riemannianExp_smul_ne (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hv : ‖v‖ = 1) (ht : 0 < t) (htr : t < r) :
+    riemannianExp I M p (t • v) ≠ p :=
+  h.riemannianExp_ne (hU (smul_mem_ball_zero_of_norm_eq_one hv ht.le htr))
+    (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)))
 
 /-- A normal neighbourhood is a neighbourhood of the base point. -/
 theorem image_mem_nhds (h : IsNormalDomain I M p U) :

@@ -44,6 +44,8 @@ is the minimal period `Function.minimalPeriod f x` of `x` under `f`.
   `x` with positive probability at every sufficiently large multiple of the period.
 * `ProbabilityTheory.Kernel.period_eq_period_of_pos`: mutually reachable states have the same
   period.
+* `ProbabilityTheory.Kernel.modEq_period_of_pos`: two step counts in which `x` reaches a state
+  that reaches back to `x` are congruent modulo the period of `x`.
 * `ProbabilityTheory.Kernel.eventually_pos_pow_apply_singleton_of_period_eq_one`: from a state of
   period one, every reachable state is reached with positive probability at every sufficiently
   large time.
@@ -146,6 +148,18 @@ theorem period_dvd_period_of_pos {a b : ℕ} (hxy : 0 < (κ ^ a) x {y})
 theorem period_eq_period_of_pos {a b : ℕ} (hxy : 0 < (κ ^ a) x {y})
     (hyx : 0 < (κ ^ b) y {x}) : κ.period x = κ.period y :=
   Nat.dvd_antisymm (period_dvd_period_of_pos hxy hyx) (period_dvd_period_of_pos hyx hxy)
+
+/-- If `x` reaches `y` in `a` steps and in `b` steps, and `y` reaches `x`, then `a` and `b` are
+congruent modulo the period of `x`: both `a + c` and `b + c` are lengths of round trips at `x`. -/
+theorem modEq_period_of_pos {a b c : ℕ} (ha : 0 < (κ ^ a) x {y}) (hb : 0 < (κ ^ b) x {y})
+    (hc : 0 < (κ ^ c) y {x}) : a ≡ b [MOD κ.period x] := by
+  have hdvd {k : ℕ} (hk : 0 < (κ ^ (k + c)) x {x}) : κ.period x ∣ k + c := by
+    rcases (k + c).eq_zero_or_pos with h | h
+    · exact h ▸ dvd_zero _
+    · exact period_dvd_of_mem_returnLengths ⟨h, hk⟩
+  exact Nat.ModEq.add_right_cancel' c <|
+    (Nat.modEq_zero_iff_dvd.2 (hdvd (pow_add_apply_pos ha hc))).trans
+      (Nat.modEq_zero_iff_dvd.2 (hdvd (pow_add_apply_pos hb hc))).symm
 
 /-- The chain returns to `x` with positive probability at every sufficiently large multiple of
 the period of `x`. For a state of period zero this only says `0 < (κ ^ 0) x {x}`. -/
