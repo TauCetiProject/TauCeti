@@ -605,10 +605,10 @@ private theorem coreLobe_mk_one (a : ℝ) {r : ℝ} (hr : r ∈ Icc 0 1) :
   rw [coreLobe_of_mem hr, lobeChart, smoothTransition.one, lobePoint, lobeRadius, one_mul,
     add_sub_cancel]
 
-private theorem norm_symm_coreLobe_mk_one (a : ℝ) {r : ℝ} (hr : r ∈ Icc 0 1) :
+private theorem norm_symm_coreLobe_mk_one (a r : ℝ) :
     ‖Complex.equivRealProdCLM.symm (coreLobe a (1, r))‖ = 2 := by
-  rw [coreLobe_mk_one a hr, ContinuousLinearEquiv.symm_apply_apply,
-    norm_circleMap_half_pairOfPantsOuterRadius]
+  rw [coreLobe, lobeChart, ContinuousLinearEquiv.symm_apply_apply, smoothTransition.one, lobePoint,
+    lobeRadius, one_mul, add_sub_cancel, norm_circleMap_half_pairOfPantsOuterRadius]
 
 /-- The core chart is `1`-periodic in its second variable. -/
 @[simp]
@@ -697,7 +697,7 @@ theorem pairOfPantsCoreChart_mk_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
 theorem norm_symm_pairOfPantsCoreChart_mk_one (t : ℝ) :
     ‖Complex.equivRealProdCLM.symm (pairOfPantsCoreChart (1, t))‖ = 2 :=
   loopwiseTrans_mem (A := {w | ‖Complex.equivRealProdCLM.symm w‖ = 2})
-    (fun _ hr ↦ norm_symm_coreLobe_mk_one _ hr) (fun _ hr ↦ norm_symm_coreLobe_mk_one _ hr)
+    (fun _ _ ↦ norm_symm_coreLobe_mk_one _ _) (fun _ _ ↦ norm_symm_coreLobe_mk_one _ _)
 
 /-- **The output loop of the core chart, explicitly.** For `s = 1` the core chart runs through
 the points `1/2 + R e^{iθ}` of the circle `‖w‖ = 2` on the rays from `1/2` at the angles
@@ -718,6 +718,39 @@ theorem pairOfPantsCoreChart_mk_one (t : ℝ) :
       show lobeAngle (1 / 4) r = -(π / 2) - π * r by rw [lobeAngle]; ring]
   · rw [cos_lobeAngle_three_quarters,
       show lobeAngle (3 / 4) r = -(3 * π / 2) - π * r by rw [lobeAngle]; ring]
+
+/-- **The output loop of the core chart as a ray from `1/2`.** At any `t : ℝ`, the output loop of
+the core chart is the point of the output circle `‖w‖ = 2` on the ray from `1/2` at the angle
+`-(π / 2) - π * (smoothTransition (6 * Int.fract t - 1) +
+  smoothTransition (6 * Int.fract t - 4))`. -/
+theorem pairOfPantsCoreChart_mk_one_eq_circleMap (t : ℝ) :
+    pairOfPantsCoreChart (1, t) =
+      Complex.equivRealProdCLM (circleMap (1 / 2)
+        (pairOfPantsOuterRadius (-(π / 2) -
+          π * (smoothTransition (6 * Int.fract t - 1) + smoothTransition (6 * Int.fract t - 4))))
+        (-(π / 2) -
+          π * (smoothTransition (6 * Int.fract t - 1) +
+            smoothTransition (6 * Int.fract t - 4)))) := by
+  have hper : Periodic (fun t ↦ pairOfPantsCoreChart (1, t)) 1 :=
+    fun t ↦ pairOfPantsCoreChart_apply_add_one 1 t
+  have hx := hper.sub_int_mul_eq (x := t) ⌊t⌋
+  simp only [mul_one, Int.self_sub_floor] at hx
+  rw [← hx]
+  have hβ (x : ℝ) : smoothTransition x ∈ Icc 0 1 :=
+    ⟨smoothTransition.nonneg x, smoothTransition.le_one x⟩
+  rcases le_or_gt (Int.fract t) (1 / 2) with ht | ht
+  · rw [pairOfPantsCoreChart, loopwiseTrans_of_le _ _ (Int.fract_nonneg t) ht,
+      coreLobe_mk_one _ (hβ _),
+      smoothTransition.zero_of_nonpos (by linarith : 6 * Int.fract t - 4 ≤ 0), lobeAngle]
+    congr 2
+    · exact congrArg pairOfPantsOuterRadius (by ring)
+    · ring
+  · rw [pairOfPantsCoreChart, loopwiseTrans_of_lt _ _ ht (Int.fract_lt_one t),
+      coreLobe_mk_one _ (hβ _),
+      smoothTransition.one_of_one_le (by linarith : 1 ≤ 6 * Int.fract t - 1), lobeAngle]
+    congr 2
+    · exact congrArg pairOfPantsOuterRadius (by ring)
+    · ring
 
 /-! ### The Jacobian of a lobe -/
 
