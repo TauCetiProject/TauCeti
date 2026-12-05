@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.SpecialFunctions.Gamma.TaylorBounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Taylor.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
 import TauCeti.NumberTheory.Harmonic.Remainder
 
@@ -21,7 +21,7 @@ The squared form is symmetric under `x ↦ 1/x`, so it suffices to take `x ≥ 1
 both terms are at most `1`, since `Γ` increases on `[2, ∞)` and decreases on `(0, 1]`. For
 `x = 1 + t` with `0 ≤ t < 1` write `1/x = 1 - r`. Taylor bounds for `log Γ` at `1`,
 `Real.log_Gamma_one_add_ge` and `Real.log_Gamma_one_sub_ge` from
-`TauCeti.Analysis.SpecialFunctions.Gamma.TaylorBounds`, bound both terms. The bound
+`TauCeti.Analysis.SpecialFunctions.Gamma.Taylor.Bounds`, bound both terms. The bound
 `exp X + exp Y ≤ 2 exp ((X + Y) / 2 + (X - Y)² / 8)` then reduces the claim to a polynomial
 inequality in `t`, using `1/2 < γ < 0.57722` and bounds for `π`.
 
