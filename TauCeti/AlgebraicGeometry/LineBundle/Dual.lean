@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
@@ -27,6 +28,8 @@ or is a monomorphism exactly when `φ` does, and whose cokernel is `(cokernel φ
 * `InvertibleSheaf.evaluationDualIsoSheaf` and `InvertibleSheaf.evaluationDualIso` package
   internal-Hom evaluation as isomorphisms into the structure sheaf;
 * `InvertibleSheaf.tensorDualIso` identifies `L ⊗ L.dual` with the trivial line bundle;
+* `InvertibleSheaf.tensorDualIhomIso` identifies `N ⊗ L.dual` with `𝓗om(L, N)`, and
+  `InvertibleSheaf.tensorDualEvaluation` evaluates this internal Hom on the line bundle;
 * `InvertibleSheaf.tensorRightDualEquivalence` is the autoequivalence `- ⊗ L.dual` of `X.Modules`;
 * `InvertibleSheaf.twistedToUnit` twists a morphism `φ : L₁.obj ⟶ L₂.obj` into a functional
   `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`, with `twistedToUnit_eq_zero_iff`, `mono_twistedToUnit_iff`,
@@ -185,6 +188,34 @@ along `dual_obj`. -/
 lemma evaluationDualIso_inv (L : InvertibleSheaf X) :
     (evaluationDualIso L).inv =
       (evaluationDualIsoSheaf L).inv ≫ (eqToIso (congrArg (L.obj ⊗ ·) (dual_obj L))).inv :=
+  (rfl)
+
+/-- The dual-tensor comparison identifies `N ⊗ L⁻¹` with `𝓗om(L, N)`. -/
+def tensorDualIhomIso (L : InvertibleSheaf X) (N : X.Modules) :
+    N ⊗ L.dual.obj ≅ (ihom (C := X.Modules) L.obj).obj N :=
+  have : L.obj.IsLocallyFree := Scheme.Modules.isLocallyFree_of_isInvertible L.obj
+  have : IsIso (dualTensorIhom (C := X.Modules) L.obj) :=
+    Scheme.Modules.isIso_dualTensorIhom_of_isLocallyFree L.obj
+  (β_ N L.dual.obj) ≪≫ eqToIso (congrArg (· ⊗ N) (dual_obj L)) ≪≫
+    (asIso (dualTensorIhom (C := X.Modules) L.obj)).app N
+
+/-- The forward map braids the tensor factors and applies the dual-tensor comparison. -/
+lemma tensorDualIhomIso_hom (L : InvertibleSheaf X) (N : X.Modules) :
+    (L.tensorDualIhomIso N).hom =
+      (β_ N L.dual.obj).hom ≫ eqToHom (congrArg (· ⊗ N) (dual_obj L)) ≫
+        (dualTensorIhom (C := X.Modules) L.obj).app N :=
+  (rfl)
+
+/-- Evaluation of the twisted dual of `L` on `L`. -/
+def tensorDualEvaluation (L : InvertibleSheaf X) (N : X.Modules) :
+    L.obj ⊗ (N ⊗ L.dual.obj) ⟶ N :=
+  L.obj ◁ (L.tensorDualIhomIso N).hom ≫ (ihom.ev (C := X.Modules) L.obj).app N
+
+/-- Evaluation of the twisted dual uses the dual-tensor comparison followed by internal-Hom
+evaluation. -/
+lemma tensorDualEvaluation_def (L : InvertibleSheaf X) (N : X.Modules) :
+    L.tensorDualEvaluation N =
+      L.obj ◁ (L.tensorDualIhomIso N).hom ≫ (ihom.ev (C := X.Modules) L.obj).app N :=
   (rfl)
 
 /-- Tensoring on the right by the dual of a line bundle is an autoequivalence of `X.Modules`,

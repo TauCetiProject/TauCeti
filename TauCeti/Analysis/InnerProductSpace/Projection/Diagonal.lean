@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 
 /-!
 # The diagonal of an orthogonal projector
@@ -144,16 +144,9 @@ theorem projectorDiagonal_eq_one_iff {i : ι} :
 /-- The diagonal entries of the orthogonal projector onto `U` sum to the dimension of `U`, the
 trace of the projector. -/
 theorem sum_projectorDiagonal : ∑ i, U.projectorDiagonal i = finrank 𝕜 U := by
-  have htrace : LinearMap.trace 𝕜 _ U.starProjection.toLinearMap = finrank 𝕜 U := by
-    have hproj := LinearMap.isProj_range_iff_isIdempotentElem U.starProjection.toLinearMap |>.2
-      (ContinuousLinearMap.IsIdempotentElem.toLinearMap U.isIdempotentElem_starProjection)
-    rw [hproj.trace, range_starProjection]
-  rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun ι 𝕜)] at htrace
-  apply RCLike.ofReal_injective (K := 𝕜)
-  rw [RCLike.ofReal_sum, RCLike.ofReal_natCast, ← htrace]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [ofReal_projectorDiagonal, EuclideanSpace.basisFun_apply, ContinuousLinearMap.coe_coe,
-    EuclideanSpace.inner_single_left, map_one, one_mul]
+  simp_rw [projectorDiagonal_eq_norm_sq]
+  simpa only [EuclideanSpace.basisFun_apply] using
+    U.sum_norm_sq_starProjection (EuclideanSpace.basisFun ι 𝕜)
 
 @[simp]
 theorem projectorDiagonal_bot : (⊥ : Submodule 𝕜 (EuclideanSpace 𝕜 ι)).projectorDiagonal = 0 := by

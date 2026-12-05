@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Group.Action.Hom
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+import Mathlib.Algebra.Group.Action.Basic
+import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 
 /-!
 # Pulling simple graphs back and pushing them forward
@@ -22,8 +24,9 @@ on edges.
 The window of a graph on `ℕ` spanned by the first `n` labels is the pullback along `Fin.val`; it
 is how a graph on an infinite label set is read as a finite sample. A graph is also recorded by
 its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges of `G` by
-`SimpleGraph.Iso.mapEdgeSet`. When `G` has finitely many edges, an injective endomorphism of `G`
-reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoOfBijective`).
+`SimpleGraph.Iso.mapEdgeSet` and on its darts by `SimpleGraph.Hom.mapDart`. When `G` has finitely
+many edges, an injective endomorphism of `G` reflects adjacency, so a bijective one is an
+automorphism (`SimpleGraph.Hom.isoOfBijective`).
 
 ## Main definitions
 
@@ -33,7 +36,9 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
   as an automorphism;
 * `SimpleGraph.Iso.compl` — a graph isomorphism as an isomorphism of the complements;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
-  `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it.
+  `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it;
+* `SimpleGraph.Iso.instMulActionDart` — the action of `G ≃g G` on `G.Dart`, with
+  `SimpleGraph.Iso.smul_dart_eq_mapDart` evaluating it.
 
 ## Main results
 
@@ -52,7 +57,12 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
 * `SimpleGraph.Hom.map_adj_iff_of_injective` — an injective endomorphism of a graph with finitely
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
-  corresponding range subtype vertex.
+  corresponding range subtype vertex;
+* `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
+  vertex with an automorphism-invariant property;
+* `SimpleGraph.nonempty_iso_of_edgeSet_eq_singleton`,
+  `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one` — any two graphs on the same vertex type
+  with exactly one edge each are isomorphic.
 -/
 
 public section
@@ -152,6 +162,13 @@ theorem mapDart_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H) (d :
     f.mapDart d.symm = (f.mapDart d).symm := by
   ext <;> simp
 
+/-- Mapping the dart from a vertex to a neighbor gives the dart to the mapped neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (v : V) (w : G.neighborSet v) :
+    f.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (f v) (f.mapNeighborSet v w) := by
+  apply Dart.ext
+  simp only [Hom.mapDart_apply, dartOfNeighborSet_toProd, Hom.mapNeighborSet_coe, Prod.map_apply]
+
 /-- The identity homomorphism fixes every dart. -/
 theorem mapDart_id {G : SimpleGraph V} (d : G.Dart) : (Hom.id : G →g G).mapDart d = d :=
   (rfl)
@@ -200,6 +217,18 @@ end Embedding
 
 namespace Iso
 
+/-- Relabelling the dart from a vertex to a neighbor gives the dart to the relabelled neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
+    (v : V) (w : G.neighborSet v) :
+    e.toHom.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (e v) (e.mapNeighborSet v w) :=
+  calc
+    _ = H.dartOfNeighborSet (e.toHom v) (e.toHom.mapNeighborSet v w) :=
+      e.toHom.mapDart_dartOfNeighborSet v w
+    _ = _ := congrArg (H.dartOfNeighborSet (e v)) (by
+      apply Subtype.ext
+      simp only [Hom.mapNeighborSet_coe, Iso.mapNeighborSet_apply_coe, Embedding.coe_toHom,
+        RelIso.coe_toRelEmbedding])
+
 /-- The underlying unordered pair of the image of an edge under a graph isomorphism. -/
 theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (e : G.edgeSet) :
     ((φ.mapEdgeSet e : G'.edgeSet) : Sym2 W) = Sym2.map φ e :=
@@ -209,6 +238,12 @@ theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
 isomorphism. -/
 theorem coe_mapEdgeSet_symm {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
     (e : G'.edgeSet) : ((φ.mapEdgeSet.symm e : G.edgeSet) : Sym2 V) = Sym2.map φ.symm e :=
+  (rfl)
+
+/-- The isomorphism of complete graphs induced by an equivalence of vertex types is that
+equivalence. -/
+@[simp]
+theorem coe_completeGraph (f : V ≃ W) : ⇑(Iso.completeGraph f) = f :=
   (rfl)
 
 /-- A graph isomorphism is also an isomorphism of the complements. -/
@@ -258,6 +293,80 @@ theorem exists_compHom_smul_eq_mapEdgeSet {Γ : Type*} [Monoid Γ] (τ : Γ →*
     ∀ g : Γ, ∃ φ : G ≃g G, ∀ e, g • e = φ.mapEdgeSet e :=
   fun g => ⟨τ g, fun _ => rfl⟩
 
+/-- An automorphism of `G` moves its darts by `SimpleGraph.Hom.mapDart`. -/
+instance instSMulDart : SMul (G ≃g G) G.Dart :=
+  ⟨fun φ d => φ.toHom.mapDart d⟩
+
+/-- An automorphism acts on a dart by `SimpleGraph.Hom.mapDart`. -/
+theorem smul_dart_eq_mapDart (φ : G ≃g G) (d : G.Dart) : φ • d = φ.toHom.mapDart d :=
+  (rfl)
+
+/-- The tail of the image of a dart under an automorphism. -/
+@[simp]
+theorem fst_smul_dart (φ : G ≃g G) (d : G.Dart) : (φ • d).fst = φ d.fst :=
+  (rfl)
+
+/-- The head of the image of a dart under an automorphism. -/
+@[simp]
+theorem snd_smul_dart (φ : G ≃g G) (d : G.Dart) : (φ • d).snd = φ d.snd :=
+  (rfl)
+
+/-- Automorphisms commute with reversing a dart. -/
+@[simp]
+theorem symm_smul_dart (φ : G ≃g G) (d : G.Dart) : (φ • d).symm = φ • d.symm :=
+  (rfl)
+
+/-- The edge of the image of a dart under an automorphism is the image of its edge. -/
+@[simp]
+theorem edge_smul_dart (φ : G ≃g G) (d : G.Dart) : (φ • d).edge = Sym2.map φ d.edge :=
+  (rfl)
+
+/-- The automorphism group of `G` acts on its darts by `SimpleGraph.Hom.mapDart`. -/
+instance instMulActionDart : MulAction (G ≃g G) G.Dart where
+  one_smul _ := rfl
+  mul_smul _ _ _ := rfl
+
+open Finset in
+/-- For a property of darts invariant under automorphisms, the number of darts with that property
+starting at a vertex is unchanged when an automorphism moves the vertex. -/
+theorem card_filter_dart_fst_apply [Fintype V] [DecidableRel G.Adj] [DecidableEq V]
+    (P : G.Dart → Prop) [DecidablePred P] (hP : ∀ (φ : G ≃g G) d, P (φ • d) ↔ P d)
+    (φ : G ≃g G) (x : V) :
+    #{d : G.Dart | d.fst = φ x ∧ P d} = #{d : G.Dart | d.fst = x ∧ P d} := by
+  refine (card_equiv (MulAction.toPerm φ) fun d => ?_).symm
+  simp [hP]
+
 end Iso
+
+/-! ### Graphs with one edge -/
+
+section OneEdge
+
+variable {G H : SimpleGraph V}
+
+/-- A graph whose only edge is `s(a, b)` is isomorphic to a graph on the same vertex type whose
+only edge is `s(c, d)`: some permutation of the vertices carries `a, b` to `c, d`. -/
+theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hab : a ≠ b) (hcd : c ≠ d)
+    (hG : G.edgeSet = {s(a, b)}) (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
+  -- The symmetric group acts `2`-transitively, so some `σ` carries `a, b` to `c, d`.
+  obtain ⟨σ, rfl, rfl⟩ : ∃ σ : Equiv.Perm V, σ a = c ∧ σ b = d := by
+    simpa only [Equiv.Perm.smul_def] using
+      MulAction.is_two_pretransitive_iff.1 (Equiv.Perm.isMultiplyPretransitive V 2) hab hcd
+  -- `Sym2.map σ` is injective, so `s(σ x, σ y) = s(σ a, σ b)` exactly when `s(x, y) = s(a, b)`.
+  refine ⟨⟨σ, fun {x y} => ?_⟩⟩
+  simp [← mem_edgeSet, hG, hH, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
+
+/-- Any two graphs on the same vertex type with exactly one edge each are isomorphic. -/
+theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
+    (hH : H.edgeSet.ncard = 1) : Nonempty (G ≃g H) := by
+  obtain ⟨e, he⟩ := Set.ncard_eq_one.1 hG
+  obtain ⟨e', he'⟩ := Set.ncard_eq_one.1 hH
+  induction e with | _ a b => ?_
+  induction e' with | _ c d => ?_
+  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton _
+  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
+  exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
+
+end OneEdge
 
 end SimpleGraph

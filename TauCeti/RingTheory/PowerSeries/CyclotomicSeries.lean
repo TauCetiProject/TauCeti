@@ -37,9 +37,11 @@ is algebraic and holds over an arbitrary commutative ring: the inverse of `f_a` 
 inverse in `R⟦T⟧`, and no division by `T` or by `2` is used. The constant coefficient
 satisfies `2 F_a[0] = a - 1` (`PowerSeries.two_mul_constantCoeff_smoothingSeries`), so it is
 `(a - 1) / 2` when `2` is a unit (`PowerSeries.constantCoeff_smoothingSeries_of_isUnit_two`); for
-`a = 3` over `ℤ₂`, where `2` is not a unit, it still gives `F_3[0] = 1`. Both series commute with
-every change of coefficients (`PowerSeries.map_cyclotomicSeries`,
-`PowerSeries.map_smoothingSeries`).
+`a = 3` over `ℤ₂`, where `2` is not a unit, it still gives `F_3[0] = 1`. The coefficients of `F_a`
+satisfy `a F_a[n] = choose a (n + 2) - ∑_{i < n} choose a (n - i + 1) F_a[i]`
+(`PowerSeries.natCast_mul_coeff_smoothingSeries`), the coefficientwise form of
+`f_a F_a = (f_a - a) / T`. Both series commute with every change of coefficients
+(`PowerSeries.map_cyclotomicSeries`, `PowerSeries.map_smoothingSeries`).
 
 ## Main definitions
 
@@ -160,6 +162,20 @@ theorem eq_smoothingSeries_iff {a : ℕ} (ha : IsUnit (a : R)) {F : R⟦X⟧} :
   refine ⟨fun h ↦ h ▸ smoothingSeries_spec a ha, fun h ↦ ?_⟩
   rw [← smoothingSeries_spec a ha, mul_assoc, mul_assoc] at h
   exact (isUnit_cyclotomicSeries_iff.2 ha).mul_left_cancel (X_mul_injective h)
+
+/-- The coefficient recurrence of the smoothing series, the coefficientwise form of
+`f_a F_a = ∑ₙ f_a[n + 1] Xⁿ`: `a F_a[n] = choose a (n + 2) - ∑_{i < n} choose a (n - i + 1) F_a[i]`.
+It determines the coefficients of `F_a` one at a time, dividing only by the unit `a`. -/
+theorem natCast_mul_coeff_smoothingSeries (a : ℕ) (ha : IsUnit (a : R)) (n : ℕ) :
+    (a : R) * coeff n (smoothingSeries a ha) = (a.choose (n + 2) : R) -
+      ∑ i ∈ range n, (a.choose (n - i + 1) : R) * coeff i (smoothingSeries a ha) := by
+  have h := congrArg (coeff n) (cyclotomicSeries_mul_smoothingSeries a ha)
+  rw [mul_comm, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j ↦ coeff i (smoothingSeries a ha) * coeff j (cyclotomicSeries a : R⟦X⟧)),
+    sum_range_succ, coeff_mk] at h
+  simp only [coeff_cyclotomicSeries, Nat.sub_self, zero_add, Nat.choose_one_right,
+    mul_comm (coeff _ (smoothingSeries a ha))] at h
+  linear_combination h
 
 @[simp]
 theorem smoothingSeries_one (ha : IsUnit ((1 : ℕ) : R)) : smoothingSeries 1 ha = 0 := by

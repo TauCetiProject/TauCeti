@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyStronglySheafy
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
+import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 
 /-!
 # Locally stably sheafy adic spaces
@@ -59,6 +61,9 @@ locally stably sheafy adic space is locally strongly sheafy
   `TauCeti.AdicSpace.isLocallyStablySheafy_iff_isBasis_stablySheafyAffinoidOpens`: on a locally
   stably sheafy adic space, the open stably sheafy affinoids form a basis of the topology, and
   conversely.
+* `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_rationalLocalization_isStablySheafyRing`: in a
+  locally stably sheafy adic space, every complete affinoid open is covered by rational subsets
+  with stably sheafy coordinate rings.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.of_isOpenImmersion`: open immersions into locally stably
   sheafy adic spaces have locally stably sheafy sources.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.spa`: `Spa(A, A⁺)` is locally stably sheafy for any
@@ -308,6 +313,49 @@ basis of its topology. -/
 theorem isLocallyStablySheafy_iff_isBasis_stablySheafyAffinoidOpens :
     X.IsLocallyStablySheafy ↔ Opens.IsBasis X.obj.stablySheafyAffinoidOpens :=
   ⟨IsLocallyStablySheafy.isBasis_stablySheafyAffinoidOpens, exists_mem_propOpens_of_isBasis⟩
+
+/-- **Stably sheafy rational subsets of affinoid charts.** If `X` is locally stably sheafy, every
+point of a complete affinoid open `Spa(B, B⁺) ⟶ X` lies in a rational subset `R(T/s)` of
+`Spa(B, B⁺)` whose completed coordinate ring `B⟨T/s⟩` is stably sheafy. -/
+theorem IsLocallyStablySheafy.exists_rationalLocalization_isStablySheafyRing
+    (hX : X.IsLocallyStablySheafy) (CX : CompleteAffinoidOpen X.obj) {x : X.obj}
+    (hx : x ∈ Set.range CX.hom.base) :
+    ∃ (T : Finset CX.Ring) (s : CX.Ring) (hT : IsOpen (Ideal.span (T : Set CX.Ring) : Set CX.Ring)),
+      x ∈ Set.range (CX.rationalLocalization T s hT).hom.base ∧
+        IsStablySheafyRing.{u, u} (CX.rationalLocalization T s hT).Ring := by
+  -- take `R(T/s)` inside a stably sheafy affinoid open `Spa(C, C⁺)` of `X`, so that `B⟨T/s⟩` is
+  -- topologically of finite type over `C`
+  obtain ⟨a₀, ha₀⟩ := hx
+  -- a stably sheafy affinoid open `D` of `X` with `x ∈ D ⊆ Spa(B, B⁺)`
+  obtain ⟨D, hD, hxD, hDU⟩ := Opens.isBasis_iff_nbhd.mp hX.isBasis_stablySheafyAffinoidOpens
+    (U := ⟨_, CX.hom.isOpenEmbedding.isOpen_range⟩) (Opens.mem_mk.mpr ⟨a₀, ha₀⟩)
+  obtain ⟨C, _, _, _, _, _, _, _, hC, SC, PC, hPC, ⟨eD⟩⟩ :=
+    (isStablySheafyAffinoid_iff _).mp ((mem_propOpens_iff _).mp hD)
+  let CD := CompleteAffinoidOpen.ofRestrictIso SC PC hPC
+    (isSheaf_presentationLimitPresheaf_of_isSheafyRing PC SC.isRingOfIntegralElements hPC
+      hC.isSheafyRing) eD
+  -- the restriction from `Spa(B, B⁺)` to `D`
+  obtain ⟨γ, hγ, -⟩ := CX.existsUnique_pairHom_of_range_subset CD (𝟙 _) <| by
+    rintro _ ⟨d, rfl⟩
+    rw [Category.comp_id, CompleteAffinoidOpen.ofRestrictIso_hom_base_apply]
+    exact hDU (eD.inv.base d).property
+  -- a rational subset of `Spa(B, B⁺)` around `x` inside `D`
+  obtain ⟨T, s, hT, -, a₁, α, ha₁, hα⟩ :=
+    CompleteAffinoidOpen.exists_ofRationalLocalization_lift CX.pairOfDefinition CX.le_plus
+      CX.isSheaf CX.hom CD (𝟙 _) (a₀ := a₀) (d₀ := eD.hom.base ⟨x, hxD⟩) <| by
+      rw [Category.comp_id, ha₀, CompleteAffinoidOpen.ofRestrictIso_hom_base]
+  -- the restriction to the rational subset factors through `D`
+  have hαγ : α.comp γ = CX.rationalLocalizationHom T s hT :=
+    CX.pairComap_comp_hom_injective (CX.rationalLocalization T s hT) <| by
+      dsimp only
+      rw [CX.pairComap_comp CD _ γ α, Category.assoc, hγ, Category.comp_id, hα, Category.comp_id,
+        CompleteAffinoidOpen.pairComap_rationalLocalizationHom,
+        ← CompleteAffinoidOpen.ofRationalLocalization_hom]
+  refine ⟨T, s, hT, ⟨a₁, ha₁.trans ha₀⟩, hC.of_isTopologicallyFiniteType <|
+    IsTopologicallyFiniteType.of_comp ?_ γ.continuous_toRingHom α.continuous_toRingHom⟩
+  rw [← Pair.Hom.toRingHom_comp, hαγ]
+  exact (CompleteAffinoidOpen.isTopologicallyFiniteType_toRationalLocalizationHom
+    CX.pairOfDefinition CX.le_plus CX.isSheaf CX.hom T s hT).isTopologicallyFiniteType_toRingHom
 
 /-- **Open subspaces of locally stably sheafy adic spaces are locally stably sheafy**: the source of
 an open immersion into a locally stably sheafy adic space is locally stably sheafy. -/

@@ -41,6 +41,8 @@ Together these give the parametrisation `TauCeti.weightSpaceEquiv p R` of the we
 nilpotence is the condition `‖T_κ‖ < 1` (`TauCeti.WeightSpace.norm_coord_lt_one`). Over a normed
 division ring over `ℚ_p`, such as the field `ℂ_p`, this holds with no further hypotheses
 (`TauCeti.WeightSpace.norm_coord_lt_one_of_normedAlgebra`).
+In an arbitrary seminormed ring the values of a weight form a bounded set, as the image of the
+compact group `ℤ_pˣ` (`TauCeti.WeightSpace.isBounded_range`).
 
 The same parametrisation holds over a complete separated linearly topologised commutative
 `ℤ_p`-algebra `S`, with Mathlib's evaluation of power series in place of Mahler series. The
@@ -77,6 +79,8 @@ topologised, as `ℤ_p` is, the two constructions agree (`TauCeti.WeightSpace.of
 * `TauCeti.WeightSpace.tendsto_coord_pow`: the coordinate of a weight is topologically nilpotent.
 * `TauCeti.WeightSpace.norm_coord_lt_one_of_normedAlgebra`: over a normed division ring over
   `ℚ_p`, such as `ℂ_p`, the coordinate of a weight has norm less than one.
+* `TauCeti.WeightSpace.isBounded_range`: the values of a weight in a seminormed ring form a bounded
+  set.
 * `TauCeti.WeightSpace.principalChar_eq_addChar_of_value_at_one`: over a complete `R`, the principal
   part of a weight is the binomial character `s ↦ (1 + T_κ) ^ s`.
 * `TauCeti.WeightSpace.ofCoord_finiteChar_coord`, `TauCeti.WeightSpace.finiteChar_ofCoord`,
@@ -367,6 +371,13 @@ theorem principalChar_eq_addChar_of_value_at_one [CompleteSpace R] (κ : WeightS
     κ.principalChar_one_eq_one_add_coord
 
 end Normed
+
+/-- The values of a weight with values in a seminormed ring form a bounded set, as the image of
+the compact group `ℤ_pˣ`. Over a field they have norm one
+(`ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace`); in general the bound need not be one. -/
+theorem isBounded_range {R : Type*} [SeminormedRing R] (κ : WeightSpace p R) :
+    Bornology.IsBounded (Set.range fun x ↦ (κ x : R)) :=
+  (isCompact_range (Units.continuous_val.comp (map_continuous κ))).isBounded
 
 /-- Over a normed division ring `K` that is a normed `ℚ_p`-algebra, such as `ℂ_p`, the coordinate
 of a weight has norm less than one. The `ℤ_p`-algebra structure and the ultrametric property of

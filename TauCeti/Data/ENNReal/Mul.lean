@@ -30,6 +30,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   positive factor in a natural power.
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
+* `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
+  `k`.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
   `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
@@ -118,6 +120,27 @@ theorem eq_zero_of_forall_le_mul {x C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ ε
   · exact (h 1 one_ne_zero).trans (by rw [zero_mul]; exact zero_le)
   · calc x ≤ C * (δ / C) := h _ (ENNReal.div_ne_zero.2 ⟨by exact_mod_cast hδ.ne', hC⟩)
       _ = δ := ENNReal.mul_div_cancel hC0 hC
+
+/-- **Young's inequality with a parameter**: `x y ≤ k x² + k⁻¹ y²` for every `k`. -/
+theorem mul_le_mul_sq_add_inv_mul_sq (k x y : ℝ≥0∞) : x * y ≤ k * x ^ 2 + k⁻¹ * y ^ 2 := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    · simp [hy]
+  rcases eq_or_ne k ∞ with rfl | hk'
+  · rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · simp [hx]
+  rcases le_total x (k⁻¹ * y) with h | h
+  · calc x * y ≤ k⁻¹ * y * y := mul_le_mul_left h y
+      _ = k⁻¹ * y ^ 2 := by rw [mul_assoc, sq]
+      _ ≤ _ := le_add_self
+  · have hy : y ≤ k * x := by
+      calc y = k * (k⁻¹ * y) := by rw [← mul_assoc, ENNReal.mul_inv_cancel hk hk', one_mul]
+        _ ≤ k * x := mul_le_mul_right h k
+    calc x * y ≤ x * (k * x) := mul_le_mul_right hy x
+      _ = k * x ^ 2 := by ring
+      _ ≤ _ := le_self_add
 
 /-- Adding two linear bounds `x ≤ c A` and `y ≤ d A`, with coefficients in `ℝ≥0`. -/
 theorem add_le_coe_mul {x y A : ℝ≥0∞} {c d : ℝ≥0} (hx : x ≤ c * A) (hy : y ≤ d * A) :

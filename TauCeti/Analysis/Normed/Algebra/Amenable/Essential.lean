@@ -72,7 +72,7 @@ theorem isAmenable_iff_forall_essential_exists_eq_dualAction_sub_dualAction
     have hL_inv : ∀ a, ∀ x ∈ Eess, L a x ∈ Eess :=
       fun a _ hx ↦ apply_left_mem_essentialBimoduleSubmodule hL a hx
     have hR_inv : ∀ a, ∀ x ∈ Eess, R a x ∈ Eess :=
-      fun a _ hx ↦ apply_right_mem_essentialBimoduleSubmodule hR hLR a hx
+      fun a _ hx ↦ apply_right_mem_essentialBimoduleSubmodule hLR a hx
     let Less : A →L[𝕜] Eess →L[𝕜] Eess := L.restrictAction Eess hL_inv
     let Ress : A →L[𝕜] Eess →L[𝕜] Eess := R.restrictAction Eess hR_inv
     have hLess : ∀ a b x, Less (a * b) x = Less a (Less b x) :=

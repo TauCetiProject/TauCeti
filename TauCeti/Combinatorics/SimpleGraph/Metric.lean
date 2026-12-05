@@ -9,12 +9,15 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 
 /-!
-# Neighbours along shortest walks
+# Neighbours and distances along shortest walks
 
 The penultimate vertex of a shortest walk is one step closer to its start, so a vertex at positive
 distance from `x` has a neighbour one step closer to `x`. On a finite vertex type, the neighbours
 of `y` split by their distance from `x` into those one step closer, at the same distance and one
 step further away.
+
+Removing a leaf preserves distances between the remaining vertices, and distances from the leaf
+are one more than distances from its neighbour. These facts support leaf-removal arguments.
 
 ## Main results
 
@@ -29,6 +32,20 @@ step further away.
   neighbours of `y` are the vertices at distance `1`, so there are `degree y` of them.
 * `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: if `y` is reachable from `x`, the
   neighbours of `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
+* `SimpleGraph.card_adj_dist_eq_one_eq_card_commonNeighbors`: the neighbours of `y` at distance
+  `1` from `x` are the common neighbours of `x` and `y`.
+* `SimpleGraph.card_adj_dist_eq_zero_eq_ite`: if `y` is reachable from `x`, it has one neighbour
+  at distance `0` from `x` when `x` and `y` are adjacent, and none otherwise.
+* `SimpleGraph.Reachable.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one
+  more than distances from its neighbour.
+* `SimpleGraph.Preconnected.dist_induce_compl_singleton_of_degree_eq_one`: deleting a leaf
+  preserves distances between the remaining vertices.
+
+The leaf-distance lemmas are adapted from the file
+`ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
+counts from the file `ASGT/AssociationSchemesAndDistanceRegularGraphs/DistanceRegular.lean`, of
+the project lean-ASGT
+(https://github.com/bjbraams/lean-ASGT).
 -/
 
 public section
@@ -58,6 +75,39 @@ theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
   have h1 := dist_comm (G := G) (u := y) (v := x)
   have h2 := dist_comm (G := G) (u := y) (v := u)
   exact ⟨u, hu.symm, by omega⟩
+
+/-- If `y` is the only neighbour of `x`, then every vertex `b ≠ x` reachable from `x` is one step
+farther from `x` than from `y`. -/
+theorem Reachable.dist_eq_dist_add_one_of_forall_adj_eq {V : Type*} {G : SimpleGraph V}
+    {x y b : V} (h : G.Reachable x b) (hx : ∀ z, G.Adj x z → z = y) (hb : b ≠ x) :
+    G.dist x b = G.dist y b + 1 := by
+  obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
+  cases p with
+  | nil => exact absurd rfl hb
+  | cons hxz q =>
+    obtain rfl := hx _ hxz
+    obtain ⟨r, hr⟩ := q.reachable.exists_walk_length_eq_dist
+    have h₁ := G.dist_le q
+    have h₂ := G.dist_le (Walk.cons hxz r)
+    rw [Walk.length_cons] at hp h₂
+    omega
+
+/-- Deleting a vertex of degree one from a preconnected graph preserves distances between the
+remaining vertices. -/
+theorem Preconnected.dist_induce_compl_singleton_of_degree_eq_one (hG : G.Preconnected)
+    {x : V} [Fintype (G.neighborSet x)] (hx : G.degree x = 1)
+    (a b : ({x}ᶜ : Set V)) : (G.induce ({x}ᶜ : Set V)).dist a b = G.dist a.val b.val := by
+  obtain ⟨_, _, hx'⟩ := degree_eq_one_iff_existsUnique_adj.1 hx
+  obtain ⟨p, hp, hlen⟩ := (hG a.val b.val).exists_path_of_dist
+  have hsub : ∀ w ∈ p.support, w ∈ ({x}ᶜ : Set V) := fun w hw hwx ↦
+    hp.isTrail.notMem_support_of_subsingleton_neighborSet (fun h ↦ a.property h.symm)
+      (fun h ↦ b.property h.symm) (fun z hz w hw ↦ (hx' z hz).trans (hx' w hw).symm)
+      (Set.mem_singleton_iff.1 hwx ▸ hw)
+  obtain ⟨r, hr⟩ := (p.induce ({x}ᶜ : Set V) hsub).reachable.exists_walk_length_eq_dist
+  refine le_antisymm ?_ ?_
+  · exact ((G.induce ({x}ᶜ : Set V)).dist_le (p.induce _ hsub)).trans_eq
+      ((Walk.length_induce hsub).trans hlen)
+  · exact (G.dist_le (r.map (Embedding.induce _).toHom)).trans_eq ((r.length_map _).trans hr)
 
 section Count
 
@@ -110,6 +160,29 @@ theorem card_adj_dist_add_one_eq_card_sub_one {x y : V} (hxy : G.Reachable x y) 
     rw [hxy.dist_eq_zero_iff] at hd
     exact absurd (hd ▸ h) hyz.ne
   · omega
+
+/-- The neighbours of `y` at distance `1` from `x` are the common neighbours of `x` and `y`. -/
+theorem card_adj_dist_eq_one_eq_card_commonNeighbors (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z = 1} = Fintype.card (G.commonNeighbors x y) := by
+  rw [← Fintype.card_subtype]
+  refine Fintype.card_congr (Equiv.subtypeEquiv (Equiv.refl V) fun z ↦ ?_)
+  simp only [Equiv.refl_apply, mem_commonNeighbors, dist_eq_one_iff_adj, and_comm]
+
+/-- If `y` is reachable from `x`, its only possible neighbour at distance `0` from `x` is `x`
+itself: there is one such neighbour when `x` and `y` are adjacent, and none otherwise. -/
+theorem card_adj_dist_eq_zero_eq_ite {x y : V} (hxy : G.Reachable x y) :
+    #{z | G.Adj y z ∧ G.dist x z = 0} = if G.Adj x y then 1 else 0 := by
+  split_ifs with ha
+  · refine card_eq_one.2 ⟨x, ?_⟩
+    ext z
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
+    constructor
+    · intro hz
+      exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2).symm
+    · rintro rfl
+      exact ⟨ha.symm, by simp⟩
+  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ha ?_)
+    exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2) ▸ hz.1.symm
 
 end Count
 

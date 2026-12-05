@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Rescale
@@ -53,6 +54,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.aeval_linearSubst`: `linearSubst M p` evaluated at `x` is `p` evaluated at
   `M *ᵥ x`.
 * `MvPolynomial.linearSubst_mul`: the substitution is a right action.
+* `LinearMap.compMvPolynomial_toAffineMap`: precomposition of polynomials with a linear map, as an
+  affine map, is the linear substitution by its matrix.
 * `MvPolynomial.linearSubst_zero`, `MvPolynomial.constantCoeff_linearSubst`,
   `MvPolynomial.coeff_zero_linearSubst`: substituting the zero matrix leaves the constant term,
   and any linear substitution preserves the constant coefficient.
@@ -330,6 +333,13 @@ theorem coe_linearSubstRep_apply [DecidableEq σ] {n : ℕ} (M : (Matrix σ σ R
   (rfl)
 
 end MvPolynomial
+
+/-- For a linear map, precomposition is the linear change of variables by its matrix. -/
+theorem LinearMap.compMvPolynomial_toAffineMap {R σ : Type*} [CommRing R] [Fintype σ]
+    [DecidableEq σ] (f : (σ → R) →ₗ[R] (σ → R)) :
+    f.toAffineMap.compMvPolynomial = MvPolynomial.linearSubst (LinearMap.toMatrix' f) := by
+  ext i
+  simp [AffineMap.toMvPolynomial_eq_sum, LinearMap.toMatrix'_apply]
 
 namespace TauCeti
 

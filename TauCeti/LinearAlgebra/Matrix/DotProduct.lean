@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
@@ -36,7 +37,8 @@ ordered off-diagonal index pairs.
 For a matrix `J`, a vector orthogonal under `(u, v) ↦ u ⬝ᵥ J *ᵥ v`, or under the sesquilinear
 `(u, v) ↦ star u ⬝ᵥ J *ᵥ v`, to every element of a set is orthogonal to its span. For a
 self-adjoint unit `ρ`, the difference of two values of the sesquilinear form is `ρ` times a sum of
-two values at the differences divided by `ρ`.
+two values at the differences divided by `ρ`. A self-map preserving the sesquilinear form of an
+invertible matrix is multiplication by an invertible matrix, hence surjective.
 
 Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `z` and
 `(M *ᵥ z) u < 0`, then a small push of `z` at the coordinate `u` makes the form negative.
@@ -52,6 +54,8 @@ Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `
 * `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the indices is an isometry.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of a compression
   `Aᴴ * M * A` is that of `M` pulled back along `A`.
+* `Matrix.dotProduct_transpose_mul_mul_mulVec`: the quadratic expression of a framed matrix
+  `Pᵀ * N * P` at `x` is that of `N` at `P *ᵥ x`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * A` is the
   standard form pulled back along `A`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
@@ -73,6 +77,8 @@ Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: a nonpositive symmetric form at
   `z` becomes negative after a small push of `z` at a coordinate where `M *ᵥ z` is negative.
+* `Matrix.surjective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
+  invertible matrix is surjective.
 -/
 
 public section
@@ -137,6 +143,13 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k l α : Type*} [Fi
     (x y : l → α) : star x ⬝ᵥ (Aᴴ * M * A) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (A *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
 
+/-- The quadratic expression of a framed matrix `Pᵀ N P` at `x` is that of `N` at `P x`. -/
+theorem Matrix.dotProduct_transpose_mul_mul_mulVec {ι κ S : Type*} [CommSemiring S] [Fintype ι]
+    [Fintype κ] (N : Matrix ι ι S) (P : Matrix ι κ S) (x : κ → S) :
+    x ⬝ᵥ ((Pᵀ * N * P) *ᵥ x) = (P *ᵥ x) ⬝ᵥ (N *ᵥ (P *ᵥ x)) := by
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
+    Matrix.vecMul_transpose]
+
 /-- The sesquilinear form of a Gram matrix `Aᴴ * A` is the form of the identity pulled back along
 `A`: `star x ⬝ᵥ (Aᴴ * A) *ᵥ y = star (A *ᵥ x) ⬝ᵥ A *ᵥ y`. -/
 theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l α : Type*} [Fintype k]
@@ -164,6 +177,47 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
 theorem Matrix.dotProduct_self_nonneg {n R : Type*} [Fintype n] [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+/-- **Cauchy–Schwarz** for the dot product over an ordered commutative semiring:
+`(u ⬝ᵥ v)² ≤ (u ⬝ᵥ u) (v ⬝ᵥ v)`. -/
+theorem Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self {n R : Type*} [Fintype n]
+    [CommSemiring R] [LinearOrder R] [IsStrictOrderedRing R] [ExistsAddOfLE R] (u v : n → R) :
+    (u ⬝ᵥ v) ^ 2 ≤ (u ⬝ᵥ u) * (v ⬝ᵥ v) := by
+  simpa only [dotProduct, sq] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u v
+
+/-- If `u ⬝ᵥ u ≤ Λ² (v ⬝ᵥ v)` with `Λ ≥ 0`, then `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`. -/
+theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R : Type*}
+    [Fintype n] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {u v : n → R} {Λ : R}
+    (hΛ : 0 ≤ Λ) (huv : u ⬝ᵥ u ≤ Λ ^ 2 * (v ⬝ᵥ v)) : |v ⬝ᵥ u| ≤ Λ * (v ⬝ᵥ v) := by
+  have hv := dotProduct_self_nonneg v
+  refine abs_le_of_sq_le_sq ?_ (mul_nonneg hΛ hv)
+  calc (v ⬝ᵥ u) ^ 2 ≤ (v ⬝ᵥ v) * (u ⬝ᵥ u) :=
+        dotProduct_sq_le_dotProduct_self_mul_dotProduct_self v u
+    _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
+    _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
+
+/-- A matrix whose entries are bounded by `M` in absolute value satisfies
+`|B ξ|² ≤ #m #n M² |ξ|²`. -/
+theorem Matrix.dotProduct_self_mulVec_le_of_abs_le {m n R : Type*} [Fintype m] [Fintype n]
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {M : R} {B : Matrix m n R}
+    (hB : ∀ p q, |B p q| ≤ M) (ξ : n → R) :
+    (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+  have hrow (p : m) : (B *ᵥ ξ) p * (B *ᵥ ξ) p ≤ Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+    have hsq : B p ⬝ᵥ B p ≤ Fintype.card n * M ^ 2 := by
+      calc B p ⬝ᵥ B p ≤ ∑ _q : n, M ^ 2 := Finset.sum_le_sum fun q _ ↦ by
+            rw [← sq, ← sq_abs]
+            exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
+        _ = Fintype.card n * M ^ 2 := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    calc (B *ᵥ ξ) p * (B *ᵥ ξ) p = (B p ⬝ᵥ ξ) ^ 2 := by rw [mulVec_apply, row_apply', sq]
+      _ ≤ (B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ) := dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+      _ ≤ Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) :=
+        mul_le_mul_of_nonneg_right hsq (dotProduct_self_nonneg ξ)
+  calc (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) = ∑ p, (B *ᵥ ξ) p * (B *ᵥ ξ) p := by rw [dotProduct]
+    _ ≤ ∑ _p : m, Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := Finset.sum_le_sum fun p _ ↦ hrow p
+    _ = Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      ring
 
 namespace TauCeti
 
@@ -366,3 +420,27 @@ theorem Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg {n R : Type*} 
       _ = ε * (ε * |b|) := by ring
       _ ≤ ε * (-r) := mul_le_mul_of_nonneg_left hεb hε.le
   nlinarith
+
+/-- **A map preserving a nondegenerate sesquilinear form is surjective**: if `J` is invertible
+and `T : (n → R) → (n → R)` satisfies `star (T u) ⬝ᵥ J *ᵥ T v = star u ⬝ᵥ J *ᵥ v` for all `u v`,
+then `T` is surjective (it is multiplication by an invertible matrix). -/
+theorem Matrix.surjective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] {J : Matrix n n R} (hJ : IsUnit J.det) {T : (n → R) → (n → R)}
+    (hiso : ∀ u v, star (T u) ⬝ᵥ J *ᵥ T v = star u ⬝ᵥ J *ᵥ v) : Function.Surjective T := by
+  let M : Matrix n n R := of fun i j ↦ T (Pi.single j 1) i
+  have hM : ∀ v, (Mᴴ * J) *ᵥ T v = J *ᵥ v := fun v ↦ by
+    ext i; rw [← mulVec_mulVec]
+    simpa [M, dotProduct, mulVec, Pi.single_apply, apply_ite star] using hiso (Pi.single i 1) v
+  have hMJM : Mᴴ * J * M = J := by
+    ext i j; rw [Matrix.mul_apply]
+    simpa [M, mulVec, dotProduct, Pi.single_apply] using congrFun (hM (Pi.single j 1)) i
+  have hdetM : IsUnit M.det ∧ IsUnit Mᴴ.det := by
+    have h1 : Mᴴ.det * M.det = 1 := hJ.mul_left_cancel <| by
+      simpa [det_mul, mul_assoc, mul_left_comm, mul_comm] using congrArg det hMJM
+    exact ⟨isUnit_iff_exists_inv'.mpr ⟨Mᴴ.det, h1⟩, isUnit_iff_exists_inv.mpr ⟨M.det, h1⟩⟩
+  have hMJ : IsUnit (Mᴴ * J).det := by rw [det_mul]; exact hdetM.2.mul hJ
+  have hT : ∀ v, T v = M *ᵥ v := fun v ↦ by
+    have h : (Mᴴ * J) *ᵥ T v = (Mᴴ * J) *ᵥ (M *ᵥ v) := by rw [hM, mulVec_mulVec, hMJM]
+    simpa [mulVec_mulVec, nonsing_inv_mul _ hMJ, nonsing_inv_mul_cancel_left _ _ hMJ] using
+      congrArg ((Mᴴ * J)⁻¹ *ᵥ ·) h
+  intro ζ; exact ⟨M⁻¹ *ᵥ ζ, by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩

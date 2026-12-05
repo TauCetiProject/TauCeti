@@ -206,6 +206,13 @@ theorem normalDilation_image_univ {t : ℝ} (ht : t ≠ 0) :
     V.normalDilation t '' Set.univ = Set.univ :=
   Set.image_univ_of_surjective (V.normalDilation_surjective ht)
 
+/-- For `t ≠ 0`, composing with the normal dilation by `t` preserves compact support. -/
+theorem _root_.HasCompactSupport.comp_normalDilation {F : Type*} [Zero F] {u : E → F}
+    (hu : HasCompactSupport u) {t : ℝ} (ht : t ≠ 0) :
+    HasCompactSupport (u ∘ V.normalDilation t) := by
+  have := hu.comp_homeomorph (V.normalDilationEquiv ht).toHomeomorph
+  rwa [ContinuousLinearEquiv.coe_toHomeomorph, coeFn_normalDilationEquiv] at this
+
 /-- The inverse of the normal dilation by `t ≠ 0` is the normal dilation by `t⁻¹`. -/
 @[simp]
 theorem normalDilationEquiv_symm {t : ℝ} (ht : t ≠ 0) :
