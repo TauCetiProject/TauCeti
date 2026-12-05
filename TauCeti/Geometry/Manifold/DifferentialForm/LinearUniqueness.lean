@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Uniqueness for linear first-order equations on manifolds
@@ -156,25 +157,16 @@ theorem eqOn_of_mvfderiv_eq_clm_apply (hA : IsSmoothForm I 0 A) {s : Set M} (hs 
       (huA : ∀ x ∈ s, ∀ v, mvfderiv I u x v = A x ![v] (u x)) {x : M} (hx : x ∈ s) :
       ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ, F) u y ∧ ∀ v, mvfderiv I u y v = A y ![v] (u y) :=
     eventually_of_mem (hs.mem_nhds hx) fun y hy ↦ ⟨hu.mdifferentiableAt (hs.mem_nhds hy), huA y hy⟩
-  -- The set where the solutions agree is open in `s` by local uniqueness, and so is its
-  -- complement in `s` by continuity.
-  have hU₁ : IsOpen {x | x ∈ s ∧ f x = g x} := isOpen_iff_mem_nhds.mpr fun x ⟨hx, hfg⟩ ↦ by
-    filter_upwards [hs.mem_nhds hx, eventuallyEq_of_mvfderiv_eq_clm_apply hA (hsol hf hfA hx)
-      (hsol hg hgA hx) hfg] with y hy hyfg
-    exact ⟨hy, hyfg⟩
-  have hU₂ : IsOpen {x | x ∈ s ∧ f x ≠ g x} := isOpen_iff_mem_nhds.mpr fun x ⟨hx, hfg⟩ ↦ by
-    have hcont : ContinuousAt (fun y ↦ (f y, g y)) x :=
-      ((hf.mdifferentiableAt (hs.mem_nhds hx)).continuousAt).prodMk
-        ((hg.mdifferentiableAt (hs.mem_nhds hx)).continuousAt)
-    filter_upwards [hs.mem_nhds hx, hcont.eventually (isOpen_ne_fun continuous_fst
-      continuous_snd |>.mem_nhds hfg)] with y hy hyfg
-    exact ⟨hy, hyfg⟩
-  intro x hx
-  by_contra hne
-  obtain ⟨p, -, hp₁, hp₂⟩ := hs' _ _ hU₁ hU₂
-    (fun y hy ↦ (em (f y = g y)).imp (fun h ↦ ⟨hy, h⟩) fun h ↦ ⟨hy, h⟩)
-    ⟨x₀, hx₀, hx₀, h₀⟩ ⟨x, hx, hx, hne⟩
-  exact hp₂.2 hp₁.2
+  -- Near a point of `s` where the solutions agree they agree identically, by local uniqueness,
+  -- so `f - g` vanishes on the preconnected set `s`.
+  have hfg : EqOn (f - g) (Function.const M ((f - g) x₀)) s := by
+    refine hs'.eqOn_const_of_eventually_eq hx₀ (fun x hx ↦ ?_) fun x hx hx' ↦ ?_
+    · exact (hf.mdifferentiableAt (hs.mem_nhds hx)).continuousAt.sub
+        (hg.mdifferentiableAt (hs.mem_nhds hx)).continuousAt
+    · filter_upwards [eventuallyEq_of_mvfderiv_eq_clm_apply hA (hsol hf hfA hx) (hsol hg hgA hx)
+        (by simpa [h₀, sub_eq_zero] using hx')] with y hy
+      simp [hy, h₀]
+  exact fun x hx ↦ by simpa [h₀, sub_eq_zero] using hfg hx
 
 /-- **Parallel sections are determined by one value.** Let `A` be a continuous
 `(F →L[ℝ] F)`-valued one-form on a preconnected manifold. Two differentiable functions
