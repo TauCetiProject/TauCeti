@@ -19,7 +19,7 @@ For `q = 2` the tangent space `simplexTangent (Fin 2)` is the line through the u
 `x = t u` the model cell `x + Ω^m_0` is the half-line `{z | ⟪z, u⟫ > t}`, so the measure map is
 `Ψ(t u) = (Φ(−t), Φ(t))`, `Φ = cdf (gaussianReal 0 1)`. Its derivative along `u` is
 `∂_u Ψ_0(t u) = −φ(t)`, which is `−A^m_01(t u)` (the model interface area of
-`TauCeti.Examples.GaussianModelArea.modelInterfaceArea_two`): the derivative formula
+`TauCeti.Examples.GaussianModelArea.modelInterfaceArea_two_smul`): the derivative formula
 `∂_w Ψ_i(x) = Σ_{j ≠ i} ⟨w, n_ij⟩ A^m_ij(x)` with `n_01 = −u`. The opposite sign would give
 `+φ(t)`.
 -/
@@ -37,31 +37,25 @@ namespace TauCeti.Examples.GaussianModelMeasureMapTwoCells
 `(z_0 − z_1)/√2`. -/
 theorem inner_modelInterfaceNormal_one_zero (z : simplexTangent (Fin 2)) :
     ⟪z, modelInterfaceNormal 1 0⟫ = (z.val 0 - z.val 1) / √2 := by
-  rw [Submodule.coe_inner, PiLp.inner_apply, Fin.sum_univ_two]
-  simp only [modelInterfaceNormal_apply, RCLike.inner_apply, conj_trivial]
-  simp only [Fin.isValue, zero_ne_one, one_ne_zero, ite_true, ite_false]
-  ring
+  rw [inner_modelInterfaceNormal, inv_mul_eq_div]
 
-/-- For two cells, the model cell `t u + Ω^m_0` is the half-line `{z | t < ⟪z, u⟫}`. -/
+/-- For two cells, the model cell `t u + Ω^m_0` is the half-line `{z | t < ⟪z, u⟫}`, the
+preimage of `Ioi t` under `z ↦ ⟪z, u⟫`. -/
 theorem translatedModelCell_smul_zero (t : ℝ) :
     translatedModelCell (t • modelInterfaceNormal (1 : Fin 2) 0) 0 =
-      {z | t < ⟪z, modelInterfaceNormal 1 0⟫} := by
+      (fun z => ⟪z, modelInterfaceNormal 1 0⟫) ⁻¹' Ioi t := by
   have h2 : (0 : ℝ) < √2 := by positivity
   ext z
-  simp only [mem_translatedModelCell, mem_modelCell, mem_ofPred_eq,
-    inner_modelInterfaceNormal_one_zero]
-  have hall : (∀ j : Fin 2, j ≠ 0 → (z - t • modelInterfaceNormal 1 0).val j <
-      (z - t • modelInterfaceNormal 1 0).val 0) ↔
-      (z - t • modelInterfaceNormal 1 0).val 1 < (z - t • modelInterfaceNormal 1 0).val 0 :=
-    ⟨fun h => h 1 one_ne_zero, fun h j hj => by
-      obtain rfl : j = 1 := Fin.eq_one_of_ne_zero j hj
-      exact h⟩
-  rw [hall]
-  simp only [Submodule.coe_sub, Submodule.coe_smul, PiLp.sub_apply, PiLp.smul_apply,
-    smul_eq_mul, modelInterfaceNormal_apply]
-  simp only [Fin.isValue, zero_ne_one, one_ne_zero, ite_true, ite_false]
-  have key : (√2)⁻¹ = √2 / 2 := by rw [inv_eq_iff_eq_inv, inv_div, Real.div_sqrt]
-  rw [lt_div_iff₀ h2, key]
+  simp only [translatedModelCell_eq_iInter, mem_iInter, Subtype.forall, Fin.forall_fin_two,
+    ne_eq, not_true_eq_false, IsEmpty.forall_iff, one_ne_zero, not_false_eq_true,
+    forall_const, true_and, mem_ofPred_eq, mem_preimage, mem_Ioi, inner_modelCellNormal,
+    inner_modelInterfaceNormal_one_zero, Submodule.coe_smul, PiLp.smul_apply, smul_eq_mul,
+    modelInterfaceNormal_apply, Fin.isValue, zero_ne_one, ite_true, ite_false]
+  have hu : t * ((√2)⁻¹ * (0 - 1)) - t * ((√2)⁻¹ * (1 - 0)) = -(t * √2) := by
+    field_simp
+    rw [Real.sq_sqrt zero_le_two]
+    ring
+  rw [hu, lt_div_iff₀ h2]
   constructor <;> intro h <;> linarith
 
 /-- `Ψ_0(t u) = Φ(−t)`. -/
@@ -70,14 +64,11 @@ theorem modelMeasureMap_smul_zero (t : ℝ) :
   have hu : ‖(modelInterfaceNormal (1 : Fin 2) 0 : simplexTangent (Fin 2))‖ = 1 := by
     rw [← Submodule.norm_coe]
     exact norm_modelInterfaceNormal (by decide)
-  have hmap := map_inner_stdGaussian_of_norm_eq_one hu
   have hm : Measurable fun z : simplexTangent (Fin 2) => ⟪z, modelInterfaceNormal 1 0⟫ :=
     (continuous_id.inner continuous_const).measurable
   rw [modelMeasureMap_apply, translatedModelCell_smul_zero,
-    show {z : simplexTangent (Fin 2) | t < ⟪z, modelInterfaceNormal 1 0⟫} =
-      (fun z => ⟪z, modelInterfaceNormal 1 0⟫) ⁻¹' Ioi t from rfl,
-    ← Measure.map_apply hm measurableSet_Ioi, hmap, ← measureReal_def,
-    measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero]
+    ← Measure.map_apply hm measurableSet_Ioi, map_inner_stdGaussian_of_norm_eq_one hu,
+    ← measureReal_def, measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero]
   simp
 
 /-- `Ψ_1(t u) = Φ(t)`. -/
@@ -93,17 +84,14 @@ theorem hasDerivAt_modelMeasureMap_smul_zero (t : ℝ) :
       (-gaussianPDFReal 0 1 t) t := by
   simp only [modelMeasureMap_smul_zero]
   have h := (hasDerivAt_cdf_gaussianReal 0 one_ne_zero (-t)).comp t (hasDerivAt_neg t)
-  simpa [Function.comp_def, gaussianPDFReal_def] using h
+  rwa [gaussianPDFReal_zero_neg, mul_neg_one] at h
 
 /-- The derivative `∂_u Ψ_0(t u)` is `−A^m_01(t u)`, minus the model interface area. -/
 example (t : ℝ) :
     HasDerivAt (fun s => modelMeasureMap 2 (s • modelInterfaceNormal 1 0) 0)
       (-(modelInterfaceArea 2 0 1 (t • modelInterfaceNormal 1 0)).toReal) t := by
-  have hu : ‖(t • modelInterfaceNormal (1 : Fin 2) 0 : simplexTangent (Fin 2))‖ = |t| := by
-    rw [norm_smul, ← Submodule.norm_coe, norm_modelInterfaceNormal (by decide), mul_one,
-      Real.norm_eq_abs]
-  rw [GaussianModelArea.modelInterfaceArea_two, hu,
-    ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 _)]
-  simpa [gaussianPDFReal_def, sq_abs] using hasDerivAt_modelMeasureMap_smul_zero t
+  rw [GaussianModelArea.modelInterfaceArea_two_smul,
+    ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 t)]
+  exact hasDerivAt_modelMeasureMap_smul_zero t
 
 end TauCeti.Examples.GaussianModelMeasureMapTwoCells
