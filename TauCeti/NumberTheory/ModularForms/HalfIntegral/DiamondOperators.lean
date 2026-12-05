@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.ZMod.Units
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
 /-!
@@ -20,8 +21,9 @@ import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
 Let `θ(z) = jacobiTheta (2 * z)` and `j(γ, z) = θ(γ z) / θ(z)`. For `g ∈ SL(2, ℤ)` the
 weight-`k + 1/2` slash operator is `(f ∣ g)(z) = f(g z) / j(g, z)^{2k+1}`
-(`TauCeti.HalfIntegralForm.thetaSlash`); it is a right action because `j` is a cocycle, and a form
-on `Γ` is exactly a function fixed by every `γ ∈ Γ`. For `g ∈ Γ₀(4)` the multiplier satisfies
+(`TauCeti.HalfIntegralForm.thetaSlash`); it is a right action because `j` is a cocycle. A form on
+`Γ` is fixed by every `γ ∈ Γ`, and the functions fixed by `γ` are exactly those satisfying the
+transformation law for `γ`. For `g ∈ Γ₀(4)` the multiplier satisfies
 `|j(g, z)|² = |c z + d|`, so slashing by `g` preserves the cusp condition, and it carries forms on
 `Γ` to forms on any `Γ'` with `g Γ' g⁻¹ ≤ Γ` (`TauCeti.HalfIntegralForm.translate`).
 
@@ -59,6 +61,10 @@ forms on `Γ₁(N)` as an internal direct sum. Since `-1 ∈ Γ₀(N)` acts triv
 * `TauCeti.HalfIntegralForm.charSpace_eq_bot_of_odd`: `M_{k+1/2}(N, χ) = 0` for odd `χ`.
 * `TauCeti.HalfIntegralForm.thetaPow_mem_charSpace_one`: `θ^{2k+1} ∈ M_{k+1/2}(N, 1)`.
 
+The construction of the diamond operators and nebentypus spaces follows the integral-weight
+`TauCeti.diamondOp`, `TauCeti.diamondOpHom` and `TauCeti.modFormCharSpace` in
+`TauCeti.NumberTheory.ModularForms.DiamondOperators`.
+
 ## References
 
 * G. Shimura, *On modular forms of half integral weight*, Ann. of Math. **97** (1973), §1.
@@ -89,6 +95,26 @@ noncomputable def thetaSlash (k : ℕ) (g : SL(2, ℤ)) (f : ℍ → ℂ) : ℍ 
 theorem thetaSlash_apply (k : ℕ) (g : SL(2, ℤ)) (f : ℍ → ℂ) (z : ℍ) :
     thetaSlash k g f z = f (g • z) / thetaAutomorphy g z ^ (2 * k + 1) :=
   (rfl)
+
+/-- The slash operator is additive. -/
+@[simp]
+theorem thetaSlash_add (g : SL(2, ℤ)) (f₁ f₂ : ℍ → ℂ) :
+    thetaSlash k g (f₁ + f₂) = thetaSlash k g f₁ + thetaSlash k g f₂ := by
+  ext z
+  simp [thetaSlash_apply, add_div]
+
+/-- The slash operator commutes with scalar multiplication. -/
+@[simp]
+theorem thetaSlash_smul (g : SL(2, ℤ)) (c : ℂ) (f : ℍ → ℂ) :
+    thetaSlash k g (c • f) = c • thetaSlash k g f := by
+  ext z
+  simp [thetaSlash_apply, mul_div_assoc]
+
+/-- The slash of the zero function is zero. -/
+@[simp]
+theorem thetaSlash_zero (g : SL(2, ℤ)) : thetaSlash k g (0 : ℍ → ℂ) = 0 := by
+  ext z
+  simp [thetaSlash_apply]
 
 /-- Slashing by the identity matrix is the identity. -/
 @[simp]
@@ -149,8 +175,8 @@ theorem BoundedAtCusps.thetaSlash {f : ℍ → ℂ} (hf : BoundedAtCusps k f) {g
       congr 1
       push_cast
       ring
-    have hcoc : denom (g * A : SL(2, ℤ)) z = denom g (A • z : ℍ) * denom A z := by
-      simpa [σ] using denom_cocycle_σ (g : GL (Fin 2) ℝ) (A : GL (Fin 2) ℝ) z
+    have hcoc : denom (g * A : SL(2, ℤ)) z = denom g (A • z : ℍ) * denom A z :=
+      Matrix.SpecialLinearGroup.denom_mapGL_mul g A z
     rw [thetaSlash_apply, norm_div, norm_pow, hj, hcoc, norm_mul,
       Real.mul_rpow (norm_nonneg _) (norm_nonneg _), div_div, mul_smul]
   rw [key]
@@ -168,8 +194,8 @@ noncomputable def translate {g : SL(2, ℤ)} (hg : g ∈ Gamma0 4)
       law' := fun δ hδ ↦ thetaSlash_eq_self_iff.mp <| by
         rw [← thetaSlash_mul, thetaSlash_eq_of_mul_inv_mem f (hΓ δ hδ)]
       bdd' := f.bdd.thetaSlash hg }
-  map_add' f₁ f₂ := ext fun z ↦ by simp [thetaSlash_apply, add_div]
-  map_smul' c f := ext fun z ↦ by simp [thetaSlash_apply, mul_div_assoc]
+  map_add' f₁ f₂ := DFunLike.coe_injective (thetaSlash_add g f₁ f₂)
+  map_smul' c f := DFunLike.coe_injective (thetaSlash_smul g c f)
 
 /-- The underlying function of a translate is the slash. -/
 @[simp]
@@ -266,8 +292,9 @@ theorem mem_charSpace_iff_nebentypus (hN : 4 ∣ N) {χ : DirichletCharacter ℂ
         χ ((g : SL(2, ℤ)) 1 1) * thetaAutomorphy g z ^ (2 * k + 1) * f z := by
     rw [← DFunLike.coe_fn_eq, coe_diamondOp hN g rfl, funext_iff]
     refine forall_congr' fun z ↦ ?_
-    rw [thetaSlash_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, MonoidHom.coe_toHomUnits,
-      Gamma0Map_apply, div_eq_iff (pow_ne_zero _ (thetaAutomorphy_ne_zero _ z))]
+    simp only [thetaSlash_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      MonoidHom.coe_toHomUnits, Gamma0Map_apply]
+    rw [div_eq_iff (pow_ne_zero _ (thetaAutomorphy_ne_zero _ z))]
     constructor <;> intro h <;> rw [h] <;> ring
   rw [mem_charSpace_iff]
   refine ⟨fun h γ hγ ↦ (hslash ⟨γ, hγ⟩).mp (h _), fun h d ↦ ?_⟩
