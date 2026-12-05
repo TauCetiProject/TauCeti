@@ -91,6 +91,7 @@ theorem ZeroAtCusps.boundedAtCusps (hf : ZeroAtCusps k f) : BoundedAtCusps k f :
   boundedAtCusps_iff.mpr fun A ↦ (hf A).isBoundedAtImInfty
 
 /-- The zero function vanishes at every cusp. -/
+@[simp]
 theorem zeroAtCusps_zero : ZeroAtCusps k 0 := fun _ ↦ by
   simp only [Pi.zero_apply, norm_zero, zero_div]
   exact zero_zeroAtFilter _
@@ -189,6 +190,7 @@ theorem IsCuspForm.coeff_zero {f : HalfIntegralForm k Γ} (hf : IsCuspForm f)
   tendsto_nhds_unique (f.tendsto_atImInfty hT) hf.isZeroAtImInfty
 
 /-- **`θ^{2k+1}` is not a cusp form**: `θ(z) = jacobiTheta (2 z)` tends to `1` at `i∞`. -/
+@[simp]
 theorem not_isCuspForm_thetaPow (k : ℕ) : ¬IsCuspForm (thetaPow k : HalfIntegralForm k Γ) := by
   intro h
   have him : Tendsto (fun z : ℍ ↦ 2 * (z : ℂ)) atImInfty (comap Complex.im atTop) :=
