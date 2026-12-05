@@ -110,6 +110,12 @@ theorem Homeomorph.coe_irreducibleComponentsEquiv_symm_apply (h : X ≃ₜ Y)
     (h.irreducibleComponentsEquiv.symm c : Set X) = h.symm '' c :=
   (congrFun h.image_symm c).symm
 
+/-- A space has an irreducible component exactly when it is nonempty. -/
+theorem nonempty_irreducibleComponents_iff :
+    Nonempty (irreducibleComponents X) ↔ Nonempty X := by
+  refine ⟨fun ⟨Z⟩ ↦ Z.property.1.nonempty.to_subtype.map Subtype.val, fun ⟨x⟩ ↦ ?_⟩
+  exact ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩⟩
+
 namespace TauCeti
 
 variable {α : Type*} [TopologicalSpace α]

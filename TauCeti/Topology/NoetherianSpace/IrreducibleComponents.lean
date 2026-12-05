@@ -14,6 +14,9 @@ public import TauCeti.Topology.ConnectedComponents
 /-!
 # Irreducible components of spaces homogeneous on closed points
 
+A Noetherian space has finitely many irreducible components; we record this as an instance on
+the type of components.
+
 Let `X` be a Noetherian Jacobson space with a family of homeomorphisms transitive on closed
 points. Its irreducible components are pairwise disjoint and clopen, and any two components
 are carried to one another by a member of the specified family. In particular they have equal
@@ -40,6 +43,11 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
+/-- A Noetherian space has finitely many irreducible components. -/
+instance _root_.TopologicalSpace.NoetherianSpace.finite_irreducibleComponents_subtype
+    [NoetherianSpace X] : Finite (irreducibleComponents X) :=
+  NoetherianSpace.finite_irreducibleComponents.to_subtype
+
 /-- An irreducible component meeting an open subset supported on another component equals
 that component. -/
 theorem eq_of_mem_irreducibleComponents_of_nonempty_inter_open {C D U : Set X}
@@ -54,10 +62,8 @@ theorem eq_of_mem_irreducibleComponents_of_nonempty_inter_open {C D U : Set X}
 /-- Pairwise disjoint irreducible components of a Noetherian space are clopen. -/
 theorem isClopen_of_mem_irreducibleComponents_of_pairwiseDisjoint [NoetherianSpace X]
     (hdisj : (irreducibleComponents X).PairwiseDisjoint id) {C : Set X}
-    (hC : C ∈ irreducibleComponents X) : IsClopen C := by
-  have : Finite (irreducibleComponents X) :=
-    NoetherianSpace.finite_irreducibleComponents.to_subtype
-  exact isClopen_of_finite_pairwiseDisjoint_closed_cover
+    (hC : C ∈ irreducibleComponents X) : IsClopen C :=
+  isClopen_of_finite_pairwiseDisjoint_closed_cover
     (fun D : irreducibleComponents X ↦ isClosed_of_mem_irreducibleComponents D.val D.property)
     hdisj.subtype (sUnion_eq_iUnion ▸ sUnion_irreducibleComponents (X := X)) ⟨C, hC⟩
 
