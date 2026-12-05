@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Index
 public import TauCeti.Analysis.PDE.Vortex.Sobolev.Adjoint.Inverse
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
@@ -111,14 +112,6 @@ private def coords (hm : 0 < m) (c : Fin m → ℂ) :
     Fin 4 → realSubmodule ℂ (zero_le_two : (0 : ℝ) ≤ 2) :=
   (SobolevFieldSpace.normalizedVortex hm default 2 c).realSubRef zero_le_two
 
-private theorem contDiff_coords (hm : 0 < m) : ContDiff ℝ ∞ (coords hm) := by
-  have h : coords hm = fun c j ↦ realPartCLM ℂ (zero_le_two : (0 : ℝ) ≤ 2)
-      ((SobolevFieldSpace.normalizedVortex hm default 2 c).subRef j) :=
-    funext fun c ↦ SobolevFieldSpace.realSubRef_eq_realPartCLM_subRef _ _
-  rw [h]
-  exact contDiff_pi.2 fun j ↦ (realPartCLM ℂ _).contDiff.comp
-    (contDiff_pi.1 (SobolevFieldSpace.contDiff_subRef_normalizedVortex hm default zero_le_two) j)
-
 private theorem normalizedVortex_eq_add (hm : 0 < m) (c : Fin m → ℂ) :
     normalizedVortex c = referenceField default m + continuousRepField (coords hm c) := by
   rw [coords, SobolevFieldSpace.continuousRepField_realSubRef one_lt_two,
@@ -168,7 +161,8 @@ theorem contDiff_normalizedVortexLp (hm : 0 < m) : ContDiff ℝ ∞ (normalizedV
     rw [h₁, h₂, Pi.add_apply, h₃, ContinuousLinearMap.comp_apply, h₄]
     simp [normalizedVortex_eq_add hm]
   rw [h]
-  exact (contDiff_const.add (T.contDiff.comp ((contDiff_coords hm).sub contDiff_const))).contDiffAt
+  have hy := SobolevFieldSpace.contDiff_realSubRef_normalizedVortex hm default zero_le_two
+  exact (contDiff_const.add (T.contDiff.comp (hy.sub contDiff_const))).contDiffAt
 
 /-- **The adjoint block at a normalized vortex has a continuous left inverse.** For `m ≥ 1`, at the
 normalized vortex `y_c`, `L_{y_c}* : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` is injective with closed range, so it has
@@ -185,25 +179,6 @@ end LInfty
 
 section Velocity
 
-/-- The velocity `∂_v y_c` of the normalized vortices is the field of continuous representatives
-of the derivative of their real coordinates. -/
-private theorem fderiv_normalizedVortex_eq (hm : 0 < m) (c v : Fin m → ℂ) :
-    (fun z ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' z) c v) =
-      continuousRepField (fderiv ℝ (coords hm) c v) := by
-  funext z
-  have hd : HasFDerivAt (coords hm) (fderiv ℝ (coords hm) c) c :=
-    ((contDiff_coords hm).differentiable (by simp) c).hasFDerivAt
-  set T := (BoundedContinuousFunction.evalCLM ℝ z).comp
-    (continuousRepFieldBCF (h := (zero_le_two : (0 : ℝ) ≤ 2)) one_lt_two)
-  have hfun : (fun c' ↦ normalizedVortex c' z) =
-      fun c' ↦ referenceField default m z + T (coords hm c') := by
-    funext c'
-    simp [T, continuousRepFieldBCF_apply, normalizedVortex_eq_add hm c']
-  have h₂ : HasFDerivAt (fun c' ↦ referenceField default m z + T (coords hm c'))
-      (T.comp (fderiv ℝ (coords hm) c)) c := (T.hasFDerivAt.comp c hd).const_add _
-  rw [hfun, h₂.fderiv]
-  simp [T, continuousRepFieldBCF_apply]
-
 /-- The `L²` class of the velocity `∂_v y_c`. -/
 private def velocityLp (hm : 0 < m) (c v : Fin m → ℂ) : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ :=
   castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure ℂ)).symm
@@ -211,16 +186,19 @@ private def velocityLp (hm : 0 < m) (c v : Fin m → ℂ) : Lp (EuclideanSpace �
 
 private theorem velocityLp_ae_eq (hm : 0 < m) (c v : Fin m → ℂ) :
     velocityLp hm c v =ᵐ[μ⊤] fun z ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' z) c v := by
-  rw [fderiv_normalizedVortex_eq hm c v]
+  rw [← SobolevFieldSpace.continuousRepField_fderiv_realSubRef_normalizedVortex hm default
+    one_lt_two (h := zero_le_two) c v]
   filter_upwards [ae_restrict_of_ae (coeFn_continuousRepFieldLp one_lt_two
     (fderiv ℝ (coords hm) c v))] with z hz
   rw [velocityLp, coeFn_castLpₗᵢ, hz]
+  rfl
 
 private theorem contDiff_velocityLp (hm : 0 < m) (v : Fin m → ℂ) :
     ContDiff ℝ ∞ fun c ↦ velocityLp hm c v :=
   (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure ℂ)).symm).contDiff.comp
     ((continuousRepFieldLp _).contDiff.comp
-      (((contDiff_coords hm).fderiv_right le_rfl).clm_apply contDiff_const))
+      (((SobolevFieldSpace.contDiff_realSubRef_normalizedVortex hm default zero_le_two).fderiv_right
+        le_rfl).clm_apply contDiff_const))
 
 end Velocity
 

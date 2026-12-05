@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Laplacian
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.PDE.Vortex.FramedGauge.SmoothDivisor
+import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 
 /-!
@@ -270,25 +270,18 @@ def realSobolevGaugeVelocity (h : 0 ≤ s) (c : Fin m → ℂ) :
   LinearMap.toContinuousLinearMap
     { toFun v := ⟨_, ofRealSobolevFunction_mem_realSubmodule
         (gaugeVelocity_mem_realSobolevFunctions hm c v s)⟩
-      map_add' v w := Subtype.ext <| (eq_ofRealSobolevFunction_of_ae h _ <| by
-        filter_upwards [coeFn_inclusionLp_ofRealSobolevFunction h
-            (gaugeVelocity_mem_realSobolevFunctions hm c v s),
-          coeFn_inclusionLp_ofRealSobolevFunction h
-            (gaugeVelocity_mem_realSobolevFunctions hm c w s),
-          Lp.coeFn_add (inclusionLp h (ofRealSobolevFunction h
-            (gaugeVelocity_mem_realSobolevFunctions hm c v s))) (inclusionLp h
-              (ofRealSobolevFunction h (gaugeVelocity_mem_realSobolevFunctions hm c w s)))]
-          with z h₁ h₂ h₃
-        rw [Submodule.coe_add, (inclusionLp h).map_add, h₃, Pi.add_apply, h₁, h₂,
-          (gaugeVelocity hm c).map_add, Pi.add_apply, Complex.ofReal_add]).symm
-      map_smul' t v := Subtype.ext <| (eq_ofRealSobolevFunction_of_ae h _ <| by
-        filter_upwards [coeFn_inclusionLp_ofRealSobolevFunction h
-            (gaugeVelocity_mem_realSobolevFunctions hm c v s),
-          Lp.coeFn_smul (t : ℂ) (inclusionLp h (ofRealSobolevFunction h
-            (gaugeVelocity_mem_realSobolevFunctions hm c v s)))] with z h₁ h₂
-        rw [RingHom.id_apply, (gaugeVelocity hm c).map_smul, Pi.smul_apply, smul_eq_mul,
-          Submodule.coe_smul_of_tower, ← Complex.coe_smul, (inclusionLp h).map_smul, h₂,
-          Pi.smul_apply, h₁, smul_eq_mul, Complex.ofReal_mul]).symm }
+      map_add' v w := Subtype.ext <| by
+        rw [Submodule.coe_add]
+        dsimp only
+        rw [← ofRealSobolevFunction_add]
+        congr 1
+        exact (gaugeVelocity hm c).map_add v w
+      map_smul' t v := Subtype.ext <| by
+        rw [RingHom.id_apply, Submodule.coe_smul_of_tower]
+        dsimp only
+        rw [← Complex.coe_smul t (ofRealSobolevFunction h _), ← ofRealSobolevFunction_smul]
+        congr 1
+        exact (gaugeVelocity hm c).map_smul t v }
 
 /-- The `L²` function of `realSobolevGaugeVelocity hm h c v` is the gauge velocity
 `gaugeVelocity hm c v`. -/
