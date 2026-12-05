@@ -237,8 +237,8 @@ theorem mem_center_even_iff_exists_eq_add_smul_volume [NeZero (2 : K)] {l : List
         have : v ∈ Submodule.span K {x : V | x ∈ ([] : List V)} := by rw [hspan]; trivial
         simpa using this
       have : Subsingleton V := ⟨fun u v ↦ (hV u).trans (hV v).symm⟩
-      obtain ⟨a, ha⟩ := (equivOfSubsingleton Q).symm.surjective x
-      exact ⟨a, 0, by simp [← ha, equivOfSubsingleton_symm_apply]⟩
+      obtain ⟨a, ha⟩ := algebraMap_surjective_of_subsingleton Q x
+      exact ⟨a, 0, by simp [ha]⟩
     obtain ⟨hQ, hlenV⟩ :=
       QuadraticMap.nondegenerate_and_length_eq_finrank_of_pairwise_isOrtho hl hspan hQl
     have hpos : 0 < l.length := List.length_pos_iff.mpr hne
@@ -452,7 +452,7 @@ theorem nonempty_center_even_algEquiv_prod_iff_isSquare_discriminant [NeZero (2 
       rw [Ideal.span_singleton_mul_span_singleton, hfactor]
     let crtRing := Ideal.quotientMulEquivQuotientProd I J hcoprime
     let crtAlg : (K[X] ⧸ I * J) ≃ₐ[K] (K[X] ⧸ I) × (K[X] ⧸ J) :=
-      AlgEquiv.ofRingEquiv (f := crtRing) (by intro k; rfl)
+      AlgEquiv.ofCommutes (e := crtRing) (by intro k; rfl)
     exact ⟨e.symm.trans <| (Ideal.quotientEquivAlgOfEq K hideal).trans <|
       crtAlg.trans <| AlgEquiv.prodCongr
         (Polynomial.quotientSpanXSubCAlgEquiv t)

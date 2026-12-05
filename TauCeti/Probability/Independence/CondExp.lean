@@ -34,6 +34,8 @@ theorem integrates `Y` out first.
   of `X` and `Y` is a product measure.
 * `TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep`: the conditional expectation
   of `f (X, Y)` given `m`.
+* `TauCeti.Probability.integral_comp_prodMk_eq_integral_integral_of_indep`: its expectation,
+  with `Y` integrated out first.
 * `ProbabilityTheory.Indep.condExp_eq_of_le_of_stronglyMeasurable_sup`: extra information
   independent of the future does not change the conditional prediction of a past/future observable.
 
@@ -94,6 +96,16 @@ theorem condExp_comp_prodMk_ae_eq_integral_of_indep (hm : m ≤ mΩ) (hX : Measu
   exact (ae_eq_condExp_of_forall_setIntegral_eq (g := fun ω ↦ ∫ y, f (X ω, y) ∂(μ.map Y)) hm hint
     (fun A hA _ ↦ (key A hA).1) (fun A hA _ ↦ (key A hA).2)
     (hg.comp_measurable hX).aestronglyMeasurable).symm
+
+/-- **Integrating out an independent variable.** If `X` is `m`-measurable and `Y` is independent
+of `m`, the expectation of `f (X, Y)` is the expectation of `y ↦ f (X ω, y)` integrated against
+the law of `Y`. -/
+theorem integral_comp_prodMk_eq_integral_integral_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
+    (hY : Measurable Y) (hindep : Indep (mβ.comap Y) m μ) {f : α × β → E}
+    (hf : StronglyMeasurable f) (hint : Integrable (fun ω ↦ f (X ω, Y ω)) μ) :
+    ∫ ω, f (X ω, Y ω) ∂μ = ∫ ω, ∫ y, f (X ω, y) ∂(μ.map Y) ∂μ := by
+  rw [← integral_condExp hm,
+    integral_congr_ae (condExp_comp_prodMk_ae_eq_integral_of_indep hm hX hY hindep hf hint)]
 
 end TauCeti.Probability
 

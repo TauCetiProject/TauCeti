@@ -18,7 +18,9 @@ equation `(du - X_K)^{0,1} = 0` on an open set `U` of the domain, for a perturba
 of `M`. This file proves that a solution of class `C¹` is as regular as the data: if, read in the
 chart at every point of `M`, the structures and the Hamiltonian vector fields of `K_s` and `K_t`
 are of class `C^ℓ` over `U`, then `u` is of class `C^ℓ` on `U`, and smooth when the data are
-(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`).
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`). In particular a `C¹`
+map that is `J₀`-holomorphic for a smooth almost complex structure `J₀` is smooth
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`).
 
 The compactness theorems for Floer solutions produce limits that are `C¹` solutions of the Floer
 equation off their bubbling points, while the analysis of individual solutions (removal of
@@ -46,6 +48,8 @@ bootstrapping in the complex coordinate of the domain
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: a `C¹` solution of
   the Floer equation in a manifold without boundary, with data that are `C^ℓ` in every chart, is
   `C^ℓ`.
+* `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`: a `C¹`
+  `J₀`-holomorphic map, for a smooth almost complex structure `J₀`, is smooth.
 
 ## References
 
@@ -150,6 +154,25 @@ theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I
   -- A map into the chart source is `C^ℓ` exactly when its coordinate expression is.
   refine (contMDiffOn_iff_of_subset_source' (x := z₀) (y := α) (by simp) hsrc).2 ?_
   simpa [extChartAt_model_space_eq_id] using hvreg
+
+/-- **Elliptic regularity of `J₀`-holomorphic maps in a manifold.** Let `J₀` be a smooth almost
+complex structure on a manifold `M` without boundary, and let `u : ℝ × ℝ → M` be of class `C¹`
+and `J₀`-holomorphic on an open set `U`, that is, solve the Floer equation on `U` with zero
+perturbation and the structure `J₀`. Then `u` is smooth on `U`. This is the case of
+`contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv` with constant structure and vanishing
+Hamiltonian vector fields. -/
+theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero (ω : SmoothTwoForm I M)
+    (J₀ : SmoothAlmostComplexStructure I M) {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J₀.almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u U :=
+  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv hU
+    (fun α ↦ (contDiffOn_almostComplexInChartAt_const J₀ α).mono
+      (prod_mono (subset_univ _) subset_rfl))
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) hu hfl
 
 end SmoothTwoForm
 

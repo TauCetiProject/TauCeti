@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Heegaard.MapRegion
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
 public import TauCeti.LowDimTopology.Heegaard.Swap
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Tactic.Ring
 
 /-!
@@ -166,6 +167,22 @@ theorem SameAlphaComponent.trans {r r' r'' : Region} (h : H.SameAlphaComponent r
     (h' : H.SameAlphaComponent r' r'') : H.SameAlphaComponent r r'' :=
   Relation.EqvGen.trans r r' r'' h h'
 
+/-- **Transport of components of `Σ - α`.** A map of regions into another region system `H'`
+sending the two sides of every `β`-arc of `H` into a common component of `Σ - α` of `H'` sends
+two regions of a common component into a common component. -/
+theorem SameAlphaComponent.map {n' : ℕ} {Point' Region' Basepoint' : Type*}
+    {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {f : Region → Region'}
+    (hf : ∀ p, H'.SameAlphaComponent (f (H.betaLeft p)) (f (H.betaRight p))) {r r' : Region}
+    (h : H.SameAlphaComponent r r') : H'.SameAlphaComponent (f r) (f r') := by
+  rw [sameAlphaComponent_iff] at h
+  induction h with
+  | rel a b hab =>
+    obtain ⟨p, rfl, rfl⟩ := hab
+    exact hf p
+  | refl => rfl
+  | symm _ _ _ ih => exact ih.symm
+  | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
+
 /-- **A domain without `β`-boundary vanishes.** When every component of `Σ - α` contains a
 basepoint, a domain with no `β`-boundary and multiplicity zero at the basepoints is zero: it is
 constant on each component of `Σ - α`. -/
@@ -223,6 +240,14 @@ theorem alphaComponentDomain_apply [Decidable (H.SameAlphaComponent r r₀)] :
   split_ifs with h
   exacts [alphaComponentDomain_of_sameAlphaComponent h,
     alphaComponentDomain_of_not_sameAlphaComponent h]
+
+/-- The domain of a component of `Σ - α` is nonnegative. -/
+theorem alphaComponentDomain_nonneg : 0 ≤ H.alphaComponentDomain r₀ :=
+  Set.indicator_nonneg fun _ _ => zero_le_one
+
+/-- The domain of a component of `Σ - α` has multiplicity at most one at every region. -/
+theorem alphaComponentDomain_le_one : H.alphaComponentDomain r₀ ≤ 1 :=
+  Set.indicator_le_self' fun _ _ => zero_le_one
 
 @[simp]
 theorem alphaComponentDomain_self (r₀ : Region) : H.alphaComponentDomain r₀ r₀ = 1 :=

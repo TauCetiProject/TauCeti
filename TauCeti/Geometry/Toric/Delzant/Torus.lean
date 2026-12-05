@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Cone.Sublattice
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Delzant.Basic
 
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Dimension.RankNullity

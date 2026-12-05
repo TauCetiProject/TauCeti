@@ -309,11 +309,11 @@ theorem mextDeriv_wedge_hodgeStar (o : Manifold.Orientation I M (Fin (k + l + 1)
   rw [inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o hkl']
   funext x
   ext v
-  rw [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, cast_apply, coe_wedge,
+  rw [Pi.sub_apply, _root_.sub_apply, cast_apply, coe_wedge,
     SmoothForm.mextDeriv_wedge_apply,
     ← mextDerivₗ_apply I l (hodgeStar o _ β), hdβ, Submodule.coe_smul,
     RoughForm.wedge_smul_right, ← mextDerivₗ_apply I k α]
-  simp only [coe_hodgeStar, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [coe_hodgeStar, Pi.smul_apply, _root_.smul_apply,
     RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
     RoughForm.wedge_hodgeStar_apply, smul_eq_mul, Function.comp_def,
     finCongr_apply, Fin.cast_cast, Fin.cast_eq_self]
@@ -747,9 +747,9 @@ theorem codifferential_lie_lie_funSMulₗ_eq_zero (o : Manifold.Orientation I M 
   refine LinearMap.ext fun β ↦ Subtype.ext (funext fun x ↦ ?_)
   ext v
   simp only [LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, LinearMap.zero_apply, Submodule.coe_zero, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero, coe_codifferential_funSMulₗ, coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, RoughForm.interior_apply]
+    _root_.sub_apply, LinearMap.zero_apply, Submodule.coe_zero, Pi.zero_apply,
+    FunLike.coe_zero, coe_codifferential_funSMulₗ, coe_funSMulₗ,
+    _root_.smul_apply, smul_eq_mul, RoughForm.interior_apply]
   ring
 
 /-- `[d*, f] = -ι_(grad f)`, in the form consumed by the double commutator computation. -/
@@ -933,7 +933,7 @@ private theorem inner_self_smul_riemannianVolumeForm_apply_nonneg
     (hc : c.orientation = o.orientationAt x) :
     0 ≤ (alternatingFormInner (TangentSpace I x) k (α x) (α x) • riemannianVolumeForm o x) c := by
   let := o.fact_finrank_tangentSpace x
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, riemannianVolumeForm_apply]
+  rw [_root_.smul_apply, smul_eq_mul, riemannianVolumeForm_apply]
   exact mul_nonneg (alternatingFormInner_self_nonneg _)
     (Orientation.volumeForm_apply_pos_iff.2 hc).le
 
@@ -1007,7 +1007,7 @@ theorem integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff [NeZero
       (RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val α.val
         ((mem_compactlySupportedForms I).mp hα))
       (inner_self_smul_riemannianVolumeForm_apply_nonneg o α.val) ⟨x, b.toBasis, hb, ?_⟩).ne' h
-    rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, OrthonormalBasis.coe_toBasis,
+    rw [_root_.smul_apply, smul_eq_mul, OrthonormalBasis.coe_toBasis,
       riemannianVolumeForm_apply_orthonormal o x b hb, mul_one]
     exact (alternatingFormInner_self_nonneg _).lt_of_ne
       (Ne.symm (mt alternatingFormInner_self_eq_zero.1 hx))

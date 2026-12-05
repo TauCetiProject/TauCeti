@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.RingTheory.Idempotents
 
 /-!
 # Coordinatewise linear and semilinear maps
@@ -27,6 +28,12 @@ coordinatewise map with finite kernel and cokernel, and when these are free thei
 These are the finite-family analogues of the kernel and cokernel of a direct sum
 `LinearMap.prodMap`, and they compute the determinant line of a coordinatewise map of Fredholm
 operators.
+
+The endomorphisms `single i ∘ proj i` of a finite product `∀ i, M i`, which keep one coordinate
+and kill the others, form a complete family of orthogonal idempotents
+(`LinearMap.completeOrthogonalIdempotents_single_comp_proj`), and coordinatewise maps intertwine
+them (`LinearMap.piMap_comp_single_comp_proj`, `LinearMap.commute_single_comp_proj_piMap`). They
+split an endomorphism of the product into its block components `proj j ∘ f ∘ single i`.
 
 For a subalgebra `S` of `A`, the range of the coordinatewise inclusion `S^κ → A^κ` consists of the
 vectors with entries in `S` (`Subalgebra.mem_range_compLeft_algebraLinearMap_iff`).
@@ -112,6 +119,48 @@ theorem finrank_ker_piMap [Fintype ι] [StrongRankCondition R] [∀ i, Module.Fr
     [∀ i, Module.Finite R (ker (f i))] :
     Module.finrank R (ker (piMap f)) = ∑ i, Module.finrank R (ker (f i)) := by
   rw [(kerPiMapEquiv f).finrank_eq, Module.finrank_pi_fintype]
+
+/-! ### Coordinate idempotents -/
+
+/-- A coordinatewise map read at the coordinate `i` is its component `f i`. -/
+@[simp]
+theorem proj_comp_piMap (i : ι) : proj i ∘ₗ piMap f = f i ∘ₗ proj i :=
+  (rfl)
+
+/-- A coordinatewise map sends a family supported at `i` to a family supported at `i`. -/
+@[simp]
+theorem piMap_comp_single [DecidableEq ι] (i : ι) :
+    piMap f ∘ₗ single R M i = single R N i ∘ₗ f i := by
+  ext x : 1
+  funext j
+  exact Pi.apply_single (fun j ↦ ⇑(f j)) (fun j ↦ (f j).map_zero) i x j
+
+/-- A coordinatewise map intertwines the coordinate idempotents `single i ∘ proj i` of its source
+and of its target. -/
+theorem piMap_comp_single_comp_proj [DecidableEq ι] (i : ι) :
+    piMap f ∘ₗ single R M i ∘ₗ proj i = single R N i ∘ₗ proj i ∘ₗ piMap f := by
+  rw [← comp_assoc, piMap_comp_single, proj_comp_piMap, comp_assoc]
+
+variable (R M) in
+/-- **The coordinate idempotents of a finite product.** The endomorphisms `single i ∘ proj i` of
+`∀ i, M i`, which keep the `i`-th coordinate and kill the others, form a complete family of
+orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_single_comp_proj [Fintype ι] [DecidableEq ι] :
+    CompleteOrthogonalIdempotents
+      fun i ↦ (single R M i ∘ₗ proj i : Module.End R (∀ i, M i)) := by
+  refine CompleteOrthogonalIdempotents.iff_ortho_complete.2 ⟨fun i j hij ↦ ?_, ?_⟩
+  · simp only [Module.End.mul_eq_comp]
+    rw [comp_assoc, ← comp_assoc (proj j) (single R M j) (proj i),
+      proj_comp_single_ne R M i j hij, zero_comp, comp_zero]
+  · refine LinearMap.ext fun x ↦ ?_
+    rw [LinearMap.sum_apply]
+    simp only [comp_apply, proj_apply, single_apply, one_apply_eq_self]
+    exact sum_single_apply M x
+
+/-- A coordinatewise endomorphism commutes with the coordinate idempotents. -/
+theorem commute_single_comp_proj_piMap [DecidableEq ι] (f : ∀ i, Module.End R (M i)) (i : ι) :
+    Commute (single R M i ∘ₗ proj i : Module.End R (∀ i, M i)) (piMap f) :=
+  ((piMap_comp_single_comp_proj f i).trans (comp_assoc _ _ _).symm).symm
 
 end Semiring
 

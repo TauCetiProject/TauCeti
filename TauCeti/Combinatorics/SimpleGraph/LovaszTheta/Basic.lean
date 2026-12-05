@@ -13,6 +13,7 @@ import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The Lovász theta function
@@ -161,7 +162,7 @@ private theorem lovaszTheta_le_of_equiv (e : V ≃ W) {G : SimpleGraph V} {G' : 
     simp
   obtain ⟨B, hB, htr, hG, hsum⟩ := (isGreatest_lovaszTheta G).1
   have hle := sum_le_lovaszTheta (G := G') (hB.submatrix e.symm)
-    (by rw [← htr, trace, trace]; exact e.symm.sum_comp fun v ↦ B v v)
+    (by rw [← htr]; exact trace_reindex_self e B)
     fun i j hij ↦ hG _ _ (h _ _ (by simpa using hij))
   have hsum' : ∑ i, ∑ j, B.submatrix e.symm e.symm i j = ∑ i, ∑ j, B i j := by
     simp only [submatrix_apply]

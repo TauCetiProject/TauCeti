@@ -130,6 +130,20 @@ theorem isDistanceRegular_def :
 
 variable {G}
 
+namespace Iso
+
+/-- A graph isomorphism transports the number of neighbours satisfying a distance predicate. -/
+theorem card_filter_adj_dist_eq {W : Type*} {H : SimpleGraph W}
+    [Fintype W] [DecidableRel H.Adj]
+    (φ : G ≃g H) (x y : V) (p : ℕ → Prop) [DecidablePred p] :
+    #{z | G.Adj y z ∧ p (G.dist x z)} =
+      #{w | H.Adj (φ y) w ∧ p (H.dist (φ x) w)} := by
+  refine card_equiv φ.toEquiv (fun z ↦ ?_)
+  simp only [mem_filter, mem_univ, true_and, RelIso.coe_fn_toEquiv,
+    φ.map_adj_iff, φ.dist_eq]
+
+end Iso
+
 /-- Each pair at distance `i` has at most `intersectionCount i j` neighbours of its second vertex
 at distance `j` from its first. -/
 theorem card_adj_dist_le_intersectionCount (x y : V) (j : ℕ) :
@@ -205,6 +219,11 @@ include hG
 
 /-- A distance-regular graph is connected. -/
 theorem connected : G.Connected := hG.1
+
+/-- A distance-regular graph has finite extended diameter. -/
+theorem ediam_ne_top : G.ediam ≠ ⊤ :=
+  have := hG.connected.nonempty
+  connected_iff_ediam_ne_top.1 hG.connected
 
 /-- In a distance-regular graph the number of neighbours of `y` at distance `j` from `x` depends
 only on `j` and the distance of `x` and `y`. -/
@@ -299,7 +318,7 @@ theorem intersectionB_antitone : Antitone G.intersectionB := by
     rw [dist_eq_one_iff_adj.2 hz.1] at h1
     rw [dist_eq_one_iff_adj.2 hxu] at h2
     exact ⟨hz.1, by omega⟩
-  · rw [intersectionB_eq_zero ((connected_iff_ediam_ne_top).1 hG.connected) (by omega)]
+  · rw [intersectionB_eq_zero hG.ediam_ne_top (by omega)]
     exact Nat.zero_le _
 
 /-- In a distance-regular graph `c_i ≤ c_(i+1)` for `i < diam`. -/

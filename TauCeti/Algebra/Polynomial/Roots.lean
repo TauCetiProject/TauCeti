@@ -39,7 +39,9 @@ divides `f` (`Polynomial.sum_rootMultiplicity_le_natDegree_of_pairwise_isUnit_su
 Finally, a nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a`
 occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`), the root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
-its factors (`Polynomial.rootMultiplicity_multiset_prod`), and pushing a factorization
+its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
+nonzero polynomials is the sum of the mapped root sums of the factors
+(`Polynomial.sum_map_roots_prod`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`.
@@ -49,7 +51,8 @@ power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that
 homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a nontrivial identity
 `g x ^ d * g' x ^ n = 1` on all nonzero elements (`RingHom.not_forall_map_pow_mul_map_pow_eq_one`),
 and that if `R` has no zero divisors then any subring containing all `a`-th powers (`0 < a`) is
-infinite (`Subring.infinite_of_pow_mem`).
+infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely many elements have
+their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
 -/
 
 public section
@@ -191,6 +194,14 @@ theorem rootMultiplicity_multiset_prod (a : R) (s : Multiset R[X]) (hs : ∀ p �
   rw [← count_roots, roots_multiset_prod s fun h0 ↦ hs 0 h0 rfl, Multiset.count_bind]
   simp [count_roots]
 
+/-- Over an integral domain, mapping the roots of a finite product of nonzero polynomials into an
+additive monoid and summing splits as the sum of the corresponding sums over the factors. -/
+theorem sum_map_roots_prod {ι M : Type*} [AddCommMonoid M] (s : Finset ι) (f : ι → R[X])
+    (hf : ∀ i ∈ s, f i ≠ 0) (g : R → M) :
+    ((∏ i ∈ s, f i).roots.map g).sum = ∑ i ∈ s, ((f i).roots.map g).sum := by
+  rw [roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf), Multiset.map_bind, Multiset.sum_bind,
+    Finset.sum_eq_multiset_sum]
+
 /-- A nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a` occurs
 at least `k` times in `E`. -/
 theorem X_sub_C_pow_dvd_smul_multiset_prod_iff [DecidableEq R] {E : Multiset R} {a c : R}
@@ -298,6 +309,17 @@ theorem infinite_of_pow_mem {R : Type*} [CommRing R] [NoZeroDivisors R] [Infinit
       simpa [Polynomial.mem_nthRootsFinset ha] using hx.2)
 
 end Subring
+
+namespace Set
+
+/-- Over a domain, only finitely many elements have their `d`-th power in a finite set, for
+`0 < d`: each value has at most `d` roots. -/
+theorem Finite.preimage_pow {R : Type*} [CommRing R] [IsDomain R] {D : Set R} (hD : D.Finite)
+    {d : ℕ} (hd : 0 < d) : ((· ^ d) ⁻¹' D).Finite :=
+  hD.preimage' fun a _ ↦ (Polynomial.nthRootsFinset d a).finite_toSet.subset fun _ hc ↦
+    (Polynomial.mem_nthRootsFinset hd a).2 hc
+
+end Set
 
 namespace Polynomial
 

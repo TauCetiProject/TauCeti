@@ -99,12 +99,23 @@ relations, for instance the rationalisation of a module over an integral group r
   `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)` when `I S ≤ J`.
 * `Submodule.baseChange_eq_top_iff_subsingleton`: the extension of scalars of `p ≤ M` to `A` is
   all of `A ⊗[R] M` exactly when `A ⊗[R] (M ⧸ p) = 0`.
+* `Submodule.rTensor_mkQ_bijective`: if `p.subtype.rTensor N = 0`, then `p.mkQ.rTensor N` is
+  bijective.
 * `QuotSMulTop.baseChange_mkQ_bijective`: if `r` maps to `0` in `A`, the base change of
   `M → M ⧸ rM` to `A` is bijective.
 * `QuotSMulTop.finite_baseChange`: if `r` maps to `0` in `A` and `M ⧸ rM` is finitely generated,
   then so is `A ⊗[R] M`.
 * `TauCeti.finite_baseChange_of_finite_quotSMulTop`: in characteristic `ℓ`, `k ⊗_ℤ V` is finitely
   generated over `k` when `V ⧸ ℓV` is finite.
+
+## References
+
+* [ShortProof]: `grh-lean`,
+  https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207,
+  file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.tensorPush_quotient_ne_zero`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. Source of the generalized quotient-bijectivity
+  criterion `Submodule.rTensor_mkQ_bijective`.
 -/
 
 public section
@@ -560,7 +571,7 @@ noncomputable def cokernelBaseChangeEquiv (f : M →ₗ[R] N) :
     S ⊗[R] (N ⧸ range f) ≃ₗ[S] (S ⊗[R] N) ⧸ range (f.baseChange S) :=
   TensorProduct.AlgebraTensorModule.tensorQuotientEquiv S R S (range f) ≪≫ₗ
     Submodule.quotEquivOfEq _ _ (by
-      rw [← baseChange_range, Submodule.baseChange]
+      rw [range_baseChange, Submodule.baseChange]
       ext x
       constructor <;> rintro ⟨y, rfl⟩ <;> exact ⟨y, rfl⟩)
 
@@ -716,7 +727,7 @@ theorem quotient_map_tensor_bijective (p : Ideal R)
     rw [← LinearMap.rTensor_comp]
     exact congrArg (LinearMap.rTensor N) (LinearMap.ext fun m ↦ by
       simp only [e, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearEquiv.coe_coe, LinearEquiv.trans_apply, Submodule.mkQ_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Submodule.mkQ_apply,
         Submodule.quotEquivOfEq_mk, Submodule.Quotient.restrictScalarsEquiv_mk])
   rw [heq, LinearMap.coe_comp]
   exact (LinearEquiv.bijective (e.rTensor N)).comp (quotient_tensor_bijective p hN)
@@ -816,3 +827,18 @@ theorem quotient_iff :
     simp [ts, t, e]
 
 end IsBaseChange
+
+namespace Submodule
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N]
+
+/-- If the inclusion `p → M` vanishes after tensoring with `N` over `R`, then the quotient map
+`M → M ⧸ p` induces a bijection `M ⊗[R] N → (M ⧸ p) ⊗[R] N`. -/
+theorem rTensor_mkQ_bijective {p : Submodule R M}
+    (h_zero : p.subtype.rTensor N = 0) :
+    Function.Bijective (p.mkQ.rTensor N) := by
+  refine ⟨LinearMap.ker_eq_bot.mp ?_, LinearMap.rTensor_surjective N (Submodule.mkQ_surjective _)⟩
+  rw [rTensor_mkQ, h_zero, LinearMap.range_zero]
+
+end Submodule

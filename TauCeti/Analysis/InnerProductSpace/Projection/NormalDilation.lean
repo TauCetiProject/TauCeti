@@ -37,10 +37,23 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
 
 * `Submodule.normalDilation_add_of_mem_orthogonal`: the normal dilation sends `p + q`, with
   `p ∈ Vᗮ` and `q ∈ V`, to `p + t q`.
+* `Submodule.normalDilation_prodEquivOfIsTopCompl_orthogonal`: read in the splitting
+  `Vᗮ × V ≃L E` (`Submodule.prodEquivOfIsTopCompl`), the normal dilation by `t` is
+  `(z, w) ↦ (z, t w)`; in this splitting the `Vᗮ`-component of a vector is its orthogonal projection
+  (`Submodule.coe_prodEquivOfIsTopCompl_orthogonal_symm_fst`).
 * `Submodule.normalDilation_mul`: normal dilations compose by multiplying their factors.
 * `Submodule.normalDilation_add_apply_starProjection`: fibrewise linear maps commute with the
   normal dilations.
 * `Submodule.det_normalDilation`: `det (normalDilation V t) = t ^ dim V`.
+* `Submodule.det_normalDilationEquiv`: the same as an automorphism.
+* `Submodule.abs_inv_det_normalDilationEquiv_inv`: the volume factor of the normal dilation by
+  `h⁻¹` is `h ^ dim V`.
+* `Submodule.norm_normalDilation_apply_le`, `Submodule.norm_normalDilation_le`: the normal
+  dilation by `t` stretches norms by at most `max 1 |t|`.
+* `Submodule.mul_norm_normalDilationEquiv_inv_le_one`,
+  `Submodule.norm_normalDilationEquiv_inv_symm_le_one`: for `0 < h ≤ 1`, the automorphism
+  `normalDilationEquiv V h⁻¹` stretches norms by at most `h⁻¹`, and its inverse does not increase
+  norms.
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
 * `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
@@ -55,6 +68,17 @@ noncomputable section
 open Module
 
 namespace Submodule
+
+/-- In the splitting `Kᗮ × K ≃L E`, `(z, w) ↦ z + w`, of `Submodule.prodEquivOfIsTopCompl`, the
+`Kᗮ`-component of a vector is its orthogonal projection onto `Kᗮ`. -/
+theorem coe_prodEquivOfIsTopCompl_orthogonal_symm_fst {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
+    (x : E) :
+    (((prodEquivOfIsTopCompl Kᗮ K K.isTopCompl_orthogonal.symm).symm x).1 : E) =
+      Kᗮ.starProjection x :=
+  (eq_starProjection_of_mem_orthogonal' (Subtype.property _)
+    (K.le_orthogonal_orthogonal (Subtype.property _))
+    ((prodEquivOfIsTopCompl Kᗮ K K.isTopCompl_orthogonal.symm).apply_symm_apply x).symm).symm
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (V : Submodule ℝ E)
   [V.HasOrthogonalProjection]
@@ -88,6 +112,14 @@ theorem normalDilation_add_of_mem_orthogonal {p q : E} (hp : p ∈ Vᗮ) (hq : q
     V.normalDilation t (p + q) = p + t • q := by
   rw [map_add, ← (Vᗮ.starProjection_eq_self_iff).2 hp, ← (V.starProjection_eq_self_iff).2 hq,
     normalDilation_starProjection_orthogonal, normalDilation_starProjection]
+
+/-- Read in the splitting `Vᗮ × V ≃L E`, `(z, w) ↦ z + w`, of `Submodule.prodEquivOfIsTopCompl`,
+the normal dilation by `t` is `(z, w) ↦ (z, t w)`. -/
+theorem normalDilation_prodEquivOfIsTopCompl_orthogonal (t : ℝ) (p : Vᗮ × V) :
+    V.normalDilation t (prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm p) =
+      prodEquivOfIsTopCompl Vᗮ V V.isTopCompl_orthogonal.symm (p.1, t • p.2) := by
+  rw [prodEquivOfIsTopCompl_apply, prodEquivOfIsTopCompl_apply, coe_smul]
+  exact V.normalDilation_add_of_mem_orthogonal p.1.property p.2.property t
 
 /-- The normal dilation does not change the horizontal part of a vector. -/
 theorem starProjection_orthogonal_normalDilation (t : ℝ) (x : E) :
@@ -174,6 +206,13 @@ theorem normalDilation_image_univ {t : ℝ} (ht : t ≠ 0) :
     V.normalDilation t '' Set.univ = Set.univ :=
   Set.image_univ_of_surjective (V.normalDilation_surjective ht)
 
+/-- For `t ≠ 0`, composing with the normal dilation by `t` preserves compact support. -/
+theorem _root_.HasCompactSupport.comp_normalDilation {F : Type*} [Zero F] {u : E → F}
+    (hu : HasCompactSupport u) {t : ℝ} (ht : t ≠ 0) :
+    HasCompactSupport (u ∘ V.normalDilation t) := by
+  have := hu.comp_homeomorph (V.normalDilationEquiv ht).toHomeomorph
+  rwa [ContinuousLinearEquiv.coe_toHomeomorph, coeFn_normalDilationEquiv] at this
+
 /-- The inverse of the normal dilation by `t ≠ 0` is the normal dilation by `t⁻¹`. -/
 @[simp]
 theorem normalDilationEquiv_symm {t : ℝ} (ht : t ≠ 0) :
@@ -197,6 +236,76 @@ theorem det_normalDilation [FiniteDimensional ℝ E] (t : ℝ) :
     simp [e, hw, starProjection_eq_self_iff.2 v.property, add_comm]
   rw [hconj, LinearMap.det_conj, LinearMap.det_prodMap, LinearMap.det_smul, LinearMap.det_id,
     LinearMap.det_id, mul_one, mul_one]
+
+/-- The determinant of the normal dilation by `t ≠ 0`, as an automorphism, is `t ^ dim V`. -/
+theorem det_normalDilationEquiv [FiniteDimensional ℝ E] {t : ℝ} (ht : t ≠ 0) :
+    LinearMap.det ((V.normalDilationEquiv ht : E ≃L[ℝ] E) : E →ₗ[ℝ] E) = t ^ finrank ℝ V := by
+  rw [← V.det_normalDilation t]
+  exact congrArg LinearMap.det (LinearMap.ext fun x ↦ by simp)
+
+/-- The volume factor of the normal dilation by `h⁻¹`, `h > 0`, is `h ^ dim V`:
+`|det (normalDilation V h⁻¹)|⁻¹ = h ^ dim V`. -/
+theorem abs_inv_det_normalDilationEquiv_inv [FiniteDimensional ℝ E] {h : ℝ} (hh : 0 < h) :
+    |(LinearMap.det ((V.normalDilationEquiv (inv_ne_zero hh.ne') : E ≃L[ℝ] E) :
+      E →ₗ[ℝ] E))⁻¹| = h ^ finrank ℝ V := by
+  rw [V.det_normalDilationEquiv, inv_pow, inv_inv, abs_of_pos (pow_pos hh _)]
+
+/-- **The norm of a normally dilated vector**, by Pythagoras:
+`‖normalDilation V t x‖² = ‖P_{Vᗮ} x‖² + t² ‖P_V x‖²`. -/
+theorem norm_normalDilation_apply_sq (t : ℝ) (x : E) :
+    ‖V.normalDilation t x‖ ^ 2 = ‖Vᗮ.starProjection x‖ ^ 2 + t ^ 2 * ‖V.starProjection x‖ ^ 2 := by
+  have h0 : inner ℝ (Vᗮ.starProjection x) (t • V.starProjection x) = 0 := by
+    rw [real_inner_smul_right, inner_left_of_mem_orthogonal (V.starProjection_apply_mem x)
+      (Vᗮ.starProjection_apply_mem x), mul_zero]
+  rw [normalDilation_apply, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h0,
+    norm_smul, Real.norm_eq_abs, ← sq_abs t]
+  ring
+
+/-- **The normal dilation by `t` stretches norms by at most `max 1 |t|`**:
+`‖normalDilation V t x‖ ≤ max 1 |t| ‖x‖`. In particular it does not increase norms for
+`|t| ≤ 1`. -/
+theorem norm_normalDilation_apply_le (t : ℝ) (x : E) :
+    ‖V.normalDilation t x‖ ≤ max 1 |t| * ‖x‖ := by
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rw [norm_normalDilation_apply_sq, mul_pow, V.norm_sq_eq_add_norm_sq_starProjection x]
+  have h1 : 1 ≤ max 1 |t| ^ 2 := one_le_pow₀ (le_max_left _ _)
+  have h2 : t ^ 2 ≤ max 1 |t| ^ 2 := by
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg t) (le_max_right _ _) 2
+  nlinarith [sq_nonneg ‖V.starProjection x‖, sq_nonneg ‖Vᗮ.starProjection x‖]
+
+/-- The operator norm of the normal dilation by `t` is at most `max 1 |t|`. -/
+theorem norm_normalDilation_le (t : ℝ) : ‖V.normalDilation t‖ ≤ max 1 |t| :=
+  ContinuousLinearMap.opNorm_le_bound _ (by positivity) (V.norm_normalDilation_apply_le t)
+
+/-- For `|t| ≤ 1` the normal dilation by `t` does not increase norms. -/
+theorem norm_normalDilation_le_one {t : ℝ} (ht : |t| ≤ 1) : ‖V.normalDilation t‖ ≤ 1 :=
+  (V.norm_normalDilation_le t).trans_eq (max_eq_left ht)
+
+/-- For `0 < h ≤ 1` the normal dilation by `h⁻¹` stretches norms by at most `h⁻¹`:
+`h ‖normalDilation V h⁻¹‖ ≤ 1`. -/
+theorem mul_norm_normalDilation_inv_le_one {h : ℝ} (hh : 0 < h) (hh₁ : h ≤ 1) :
+    h * ‖V.normalDilation h⁻¹‖ ≤ 1 := by
+  have hmax : max 1 |h⁻¹| = h⁻¹ := by
+    rw [abs_of_pos (inv_pos.2 hh)]
+    exact max_eq_right ((one_le_inv₀ hh).2 hh₁)
+  calc h * ‖V.normalDilation h⁻¹‖ ≤ h * h⁻¹ :=
+        mul_le_mul_of_nonneg_left ((V.norm_normalDilation_le h⁻¹).trans_eq hmax) hh.le
+    _ = 1 := mul_inv_cancel₀ hh.ne'
+
+/-- For `0 < h ≤ 1` the normal dilation by `h⁻¹`, as an automorphism, stretches norms by at most
+`h⁻¹`: `h ‖normalDilationEquiv V h⁻¹‖ ≤ 1`. -/
+theorem mul_norm_normalDilationEquiv_inv_le_one {h : ℝ} (hh : 0 < h) (hh₁ : h ≤ 1) :
+    h * ‖(V.normalDilationEquiv (inv_ne_zero hh.ne') : E →L[ℝ] E)‖ ≤ 1 := by
+  rw [coe_normalDilationEquiv]
+  exact V.mul_norm_normalDilation_inv_le_one hh hh₁
+
+/-- For `0 < h ≤ 1` the inverse of the normal dilation by `h⁻¹`, the normal dilation by `h`, does
+not increase norms. -/
+theorem norm_normalDilationEquiv_inv_symm_le_one {h : ℝ} (hh : 0 < h) (hh₁ : h ≤ 1) :
+    ‖((V.normalDilationEquiv (inv_ne_zero hh.ne')).symm : E →L[ℝ] E)‖ ≤ 1 := by
+  rw [normalDilationEquiv_symm, coe_normalDilationEquiv, inv_inv]
+  exact V.norm_normalDilation_le_one (by rwa [abs_of_pos hh])
 
 section Prod
 
