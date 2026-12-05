@@ -55,7 +55,9 @@ Kirillov form of a regular covector is nondegenerate on the root planes
 
 ## Main results
 
-* `TauCeti.Lie.apply_smul_eq_of_mem_torus`: the torus preserves the values of `μ` in `B(t)`.
+* `TauCeti.Lie.le_stabilizer_coadjointRepresentation_apply`,
+  `TauCeti.Lie.apply_smul_eq_of_mem_torus`: the torus fixes the covectors of `t` and so preserves
+  the values of `μ` in `B(t)`.
 
 The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
@@ -97,6 +99,23 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 namespace TauCeti.Lie
 
 omit [CompactSpace G] [ConnectedSpace G] in
+/-- **The torus fixes the covectors of `t`.** The maximal torus fixes the covector `B p` of every
+point `p ∈ t` under the coadjoint action. -/
+theorem le_stabilizer_coadjointRepresentation_apply
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) (p : t) :
+    T ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
+  -- `p` is the image of an element of the Lie algebra of `T`, whose covector `T` fixes.
+  have hp : (p : GroupLieAlgebra I G) ∈ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := ht ▸ p.property
+  obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp hp
+  rw [← hZp]
+  exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ
+
+omit [CompactSpace G] [ConnectedSpace G] in
 /-- **The cross-section is torus invariant.** If `μ y = B p` for some `p ∈ t`, then every element
 of the torus fixes the value of `μ`: `μ (g • y) = μ y` for `g ∈ T`. -/
 theorem apply_smul_eq_of_mem_torus [MulAction G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)}
@@ -107,13 +126,8 @@ theorem apply_smul_eq_of_mem_torus [MulAction G M] {μ : M → Dual ℝ (GroupLi
     (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
     {g : G} (hg : g ∈ T) {y : M} {p : t} (hy : μ y = B p) :
     μ (g • y) = μ y := by
-  -- `p` is the image of an element of the Lie algebra of `T`, whose covector `T` fixes.
-  have hp : (p : GroupLieAlgebra I G) ∈ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := ht ▸ p.property
-  obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp hp
-  rw [hμ, hy, ← hZp]
-  exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ hg
+  rw [hμ, hy]
+  exact le_stabilizer_coadjointRepresentation_apply hB ht p hg
 
 end TauCeti.Lie
 

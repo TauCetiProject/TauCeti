@@ -99,6 +99,8 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
   `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`: the Kirillov form of a
   torus point on the root planes, nondegenerate when the point is regular.
+* `TauCeti.IsRootPlaneDecomposition.exists_eq_of_mem_dualAnnihilator`: with nonzero roots and a
+  separating form, the covectors vanishing on the root planes are the covectors `B p`, `p ∈ t`.
 
 ## References
 
@@ -554,6 +556,33 @@ theorem eq_zero_of_forall_apply_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecompo
     mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (u i).property)] at hval
   exact Finset.sum_eq_zero fun i hi ↦ hD.eq_zero_of_apply_self_eq_zero (u i).property <|
     (mul_eq_zero.1 (hval i hi)).resolve_left (pow_ne_zero 2 (hp i))
+
+omit [Fintype ι] in
+/-- **Covectors vanishing on the root planes.** In a root-plane decomposition `L = t + Σ E_i` of a
+finite-dimensional Lie algebra with nonzero roots, for a separating invariant form `B`, every
+covector vanishing on the sum of the root planes is the covector `B p` of a point `p ∈ t`. -/
+theorem exists_eq_of_mem_dualAnnihilator [Finite ι] [FiniteDimensional K L]
+    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
+    (hα : ∀ i, α i ≠ 0) {ν : Dual K L} (hν : ν ∈ (⨆ i, E i).dualAnnihilator) :
+    ∃ p : t, ν = B p := by
+  have := Fintype.ofFinite ι
+  -- `B` is injective since it is separating, hence onto `L*` by counting dimensions.
+  have hinj : Function.Injective B :=
+    LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
+  obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).mp hinj ν
+  obtain ⟨p, hp, a, rfl⟩ := hD.exists_eq_add_sum w
+  -- Pairing with `a j`, only the `j`-th summand survives, so `B (a j) (a j) = 0` and `a j = 0`.
+  have ha (j : ι) : (a j : L) = 0 := by
+    refine hD.eq_zero_of_apply_self_eq_zero (a j).property ?_
+    have h0 : B (p + ∑ i, (a i : L)) (a j) = 0 :=
+      (Submodule.mem_dualAnnihilator _).mp hν _ (Submodule.mem_iSup_of_mem j (a j).property)
+    have hp0 : B p (a j) = 0 := (hD.isRootPlane j).apply_eq_zero_of_forall_lie_eq_zero hB (hα j)
+      (fun H' ↦ hD.lie_eq_zero H'.property hp) (a j)
+    rwa [map_add, LinearMap.add_apply, hp0, zero_add, map_sum, LinearMap.sum_apply,
+      Finset.sum_eq_single j (fun i _ hij ↦ hD.apply_eq_zero hij (a i).property (a j).property)
+        (by simp)] at h0
+  exact ⟨⟨p, hp⟩, by simp [ha]⟩
 
 end IsRootPlaneDecomposition
 
