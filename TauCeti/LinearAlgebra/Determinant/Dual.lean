@@ -163,18 +163,6 @@ open TauCeti
 variable {K : Type*} [Field K] {M N : Type*} [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] (f : M →ₗ[K] N)
 
-/-- The kernel of `f^*` is finite-dimensional when the cokernel of `f` is: it is the dual of the
-cokernel (`LinearMap.kerDualMapEquiv`). -/
-instance finiteDimensional_ker_dualMap [FiniteDimensional K (N ⧸ range f)] :
-    FiniteDimensional K (ker f.dualMap) :=
-  Module.Finite.equiv f.kerDualMapEquiv.symm
-
-/-- The cokernel of `f^*` is finite-dimensional when the kernel of `f` is: it is the dual of the
-kernel (`LinearMap.cokerDualMapEquiv`). -/
-instance finiteDimensional_quotient_range_dualMap [FiniteDimensional K (ker f)] :
-    FiniteDimensional K (Dual K M ⧸ range f.dualMap) :=
-  Module.Finite.equiv f.cokerDualMapEquiv.symm
-
 /-- The isomorphism `det (ker f^*) ≃ (det (coker f))^*` underlying `detLineDualMapEquiv`: the
 kernel factor of `det f^*` is the dual of the cokernel factor of `det f`. -/
 def detLineKerDualMapEquiv [FiniteDimensional K (N ⧸ range f)] :

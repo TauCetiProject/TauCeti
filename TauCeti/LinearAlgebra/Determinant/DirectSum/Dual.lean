@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.DirectSum
 public import TauCeti.LinearAlgebra.Determinant.Dual
+public import TauCeti.LinearAlgebra.Dual.Prod
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
@@ -23,7 +24,9 @@ The dual of `f ⊕ g` is `f^* ⊕ g^*` read through `N^* × N'^* ≃ (N × N')^*
 `M^* × M'^* ≃ (M × M')^*` (`LinearMap.dualMap_prodMap_comp_dualProdDualEquivDual`). The two factors
 of `LinearMap.detLineDualMapEquiv` are pairings `det (V^*) ≃ (det V)^*`, and the pairing of a
 product is the product of the pairings, with no sign, since the pairing matrix of block families is
-block diagonal (`TauCeti.detLineDualEquiv_detLineCongr_detLineProdEquiv`). Hence the kernel and
+block diagonal (`TauCeti.detLineDualEquiv_detLineCongr_detLineProdEquiv`), also after transport to
+the duals along compatible identifications
+(`TauCeti.detLineDualEquiv_detLineCongr_detLineCongr_detLineProdEquiv`). Hence the kernel and
 cokernel factors of the dual of `f ⊕ g` are products of those of `f` and `g`
 (`LinearMap.detLineKerDualMapEquiv_prodMap`, `LinearMap.detLineCokerDualMapEquiv_prodMap`), and the
 dual isomorphism of `f ⊕ g` is the product of those of `f` and `g` when the determinant lines of
@@ -46,6 +49,8 @@ when, for instance, `f` and `g` are both injective or both surjective, and it is
 
 * `TauCeti.detLineDualEquiv_detLineCongr_detLineProdEquiv`: the pairing of a product is the product
   of the pairings.
+* `TauCeti.detLineDualEquiv_detLineCongr_detLineCongr_detLineProdEquiv`: the same after transport
+  to the duals along identifications compatible with the splittings.
 * `LinearMap.detLineKerDualMapEquiv_prodMap`, `LinearMap.detLineCokerDualMapEquiv_prodMap`: the
   kernel and cokernel factors of the dual isomorphism of a direct sum.
 * `LinearMap.detLineDualMapEquiv_congr_detLineTensorDualProdEquiv`: the dual isomorphism of a direct
@@ -130,6 +135,40 @@ theorem detLineDualEquiv_detLineCongr_detLineProdEquiv [FiniteDimensional K V₁
       det_pairing_append (Module.dual_finrank_eq K V₁).symm (Module.dual_finrank_eq K V₂).symm _
         e σ hσ, detLineDualEquiv_ιMulti_ιMulti, detLineDualEquiv_ιMulti_ιMulti]
 
+variable {A₁ A₂ A : Type*} [AddCommGroup A₁] [Module K A₁] [AddCommGroup A₂] [Module K A₂]
+  [AddCommGroup A] [Module K A]
+
+/-- **Transport to a dual and pairing is multiplicative on products.** Let `e₁ : A₁ ≃ V₁^*`,
+`e₂ : A₂ ≃ V₂^*` and `e : A ≃ W^*` be compatible with splittings `κ : A₁ × A₂ ≃ A` and
+`eV : V₁ × V₂ ≃ W`: `e (κ (a₁, a₂))` takes the value `e₁ a₁ v₁ + e₂ a₂ v₂` at `eV (v₁, v₂)`. Then
+transporting the image of `b₁ ⊗ b₂ ∈ det A₁ ⊗ det A₂` along `e` and pairing it with `det W` gives
+the product of the functionals obtained from `b₁` along `e₁` and from `b₂` along `e₂`, transported
+along `eV`. This is `TauCeti.detLineDualEquiv_detLineCongr_detLineProdEquiv` read through
+`e₁`, `e₂` and `e`. -/
+theorem detLineDualEquiv_detLineCongr_detLineCongr_detLineProdEquiv [FiniteDimensional K V₁]
+    [FiniteDimensional K V₂] [FiniteDimensional K W] [FiniteDimensional K A₁]
+    [FiniteDimensional K A₂] (e₁ : A₁ ≃ₗ[K] Module.Dual K V₁)
+    (e₂ : A₂ ≃ₗ[K] Module.Dual K V₂) (e : A ≃ₗ[K] Module.Dual K W) (κ : (A₁ × A₂) ≃ₗ[K] A)
+    (eV : (V₁ × V₂) ≃ₗ[K] W) (he : ∀ x v, e (κ x) (eV v) = e₁ x.1 v.1 + e₂ x.2 v.2)
+    (b₁ : detLine K A₁) (b₂ : detLine K A₂) :
+    detLineDualEquiv K W (e.detLineCongr (κ.detLineCongr (detLineProdEquiv K _ _ (b₁ ⊗ₜ b₂)))) =
+      eV.detLineCongr.symm.dualMap (detLineDualProdEquiv K V₁ V₂
+        (detLineDualEquiv K V₁ (e₁.detLineCongr b₁) ⊗ₜ
+          detLineDualEquiv K V₂ (e₂.detLineCongr b₂))) := by
+  let σ := (Module.dualProdDualEquivDual K _ _).trans eV.symm.dualMap
+  have hσ : ∀ φ ψ v, σ (φ, ψ) (eV v) = φ v.1 + ψ v.2 := fun φ ψ v ↦ by
+    simp [σ, LinearEquiv.dualMap_apply]
+  -- Read through the splittings, `e` is the product of `e₁` and `e₂`.
+  have h : κ.trans e = (e₁.prodCongr e₂).trans σ := by
+    refine LinearEquiv.ext fun x ↦ LinearMap.ext fun w ↦ ?_
+    obtain ⟨v, rfl⟩ := eV.surjective w
+    rw [LinearEquiv.trans_apply, he, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, hσ]
+  rw [← LinearEquiv.trans_apply (e₂₃ := e.detLineCongr), ← LinearEquiv.detLineCongr_trans, h,
+    LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply]
+  have hP := detLineCongr_prodCongr_detLineProdEquiv e₁ e₂ (b₁ ⊗ₜ b₂)
+  rw [congr_tmul] at hP
+  rw [hP, detLineDualEquiv_detLineCongr_detLineProdEquiv eV σ hσ]
+
 end Pairing
 
 end TauCeti
@@ -141,14 +180,6 @@ open TauCeti
 variable {K : Type*} [Field K] {M N M' N' : Type*} [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [AddCommGroup M'] [Module K M'] [AddCommGroup N'] [Module K N']
   (f : M →ₗ[K] N) (g : M' →ₗ[K] N')
-
-/-- The dual map of a direct sum is the direct sum of the dual maps, read through the
-identifications `N^* × N'^* ≃ (N × N')^*` and `M^* × M'^* ≃ (M × M')^*` of
-`Module.dualProdDualEquivDual`. -/
-theorem dualMap_prodMap_comp_dualProdDualEquivDual :
-    (f.prodMap g).dualMap ∘ₗ (Module.dualProdDualEquivDual K N N').toLinearMap =
-      (Module.dualProdDualEquivDual K M M').toLinearMap ∘ₗ f.dualMap.prodMap g.dualMap :=
-  LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
 /-- **The kernel factor of the dual of a direct sum.** Let `κ` identify `ker f^* × ker g^*` with
 `ker (f ⊕ g)^*` by `(φ, ψ) ↦ φ.coprod ψ`, and `eD` identify `coker f × coker g` with
@@ -165,30 +196,16 @@ theorem detLineKerDualMapEquiv_prodMap [FiniteDimensional K (N ⧸ range f)]
     (f.prodMap g).detLineKerDualMapEquiv (κ.detLineCongr (detLineProdEquiv K _ _ (a₁ ⊗ₜ a₂))) =
       eD.detLineCongr.symm.dualMap (detLineDualProdEquiv K _ _
         (f.detLineKerDualMapEquiv a₁ ⊗ₜ g.detLineKerDualMapEquiv a₂)) := by
-  let σ := (Module.dualProdDualEquivDual K _ _).trans eD.symm.dualMap
-  have hσ : ∀ φ ψ x, σ (φ, ψ) (eD x) = φ x.1 + ψ x.2 := fun φ ψ x ↦ by
-    simp [σ, LinearEquiv.dualMap_apply]
-  -- Read through the splittings, the kernel identification of `f ⊕ g` is the product of those of
-  -- `f` and `g`.
-  have h : κ.trans (f.prodMap g).kerDualMapEquiv =
-      (f.kerDualMapEquiv.prodCongr g.kerDualMapEquiv).trans σ := by
-    refine LinearEquiv.ext fun x ↦ Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ ?_)
-    have hy : eD.symm (Submodule.Quotient.mk y) =
-        (Submodule.Quotient.mk y.1, Submodule.Quotient.mk y.2) := by
-      rw [LinearEquiv.symm_apply_eq]
-      exact (heD y.1 y.2).symm
-    simp [σ, LinearEquiv.dualMap_apply, hy, hκ]
-  rw [detLineKerDualMapEquiv_apply]
-  conv_lhs =>
-    arg 2
-    rw [← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans, h,
-      LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply]
-  have hP := detLineCongr_prodCongr_detLineProdEquiv f.kerDualMapEquiv g.kerDualMapEquiv
-    (a₁ ⊗ₜ a₂)
-  rw [congr_tmul] at hP
-  refine (congrArg (fun z ↦ detLineDualEquiv K _ (σ.detLineCongr z)) hP).trans ?_
-  rw [detLineDualEquiv_detLineCongr_detLineProdEquiv eD σ hσ, detLineKerDualMapEquiv_apply,
-    detLineKerDualMapEquiv_apply]
+  rw [detLineKerDualMapEquiv_apply, detLineKerDualMapEquiv_apply, detLineKerDualMapEquiv_apply]
+  -- The kernel types are named so that their submodule instances are found before `κ` is checked.
+  refine detLineDualEquiv_detLineCongr_detLineCongr_detLineProdEquiv (A₁ := ker f.dualMap)
+    (A₂ := ker g.dualMap) (A := ker (f.prodMap g).dualMap) _ _ _ κ eD (fun x v ↦ ?_) _ _
+  induction v using Prod.rec with | mk y y' => ?_
+  induction y using Submodule.Quotient.induction_on with | H n => ?_
+  induction y' using Submodule.Quotient.induction_on with | H n' => ?_
+  have hn := heD n n'
+  simp only [Submodule.mkQ_apply] at hn
+  simp [hn, hκ]
 
 /-- **The cokernel factor of the dual of a direct sum.** Let `δ` identify
 `coker f^* × coker g^*` with `coker (f ⊕ g)^*` by `([θ], [θ']) ↦ [θ.coprod θ']`, and `eA` identify
@@ -209,66 +226,18 @@ theorem detLineCokerDualMapEquiv_prodMap [FiniteDimensional K (ker f)]
     (f.prodMap g).detLineCokerDualMapEquiv (δ.detLineCongr (detLineProdEquiv K _ _ (z₁ ⊗ₜ z₂))) =
       eA.detLineCongr.symm.dualMap (detLineDualProdEquiv K _ _
         (f.detLineCokerDualMapEquiv z₁ ⊗ₜ g.detLineCokerDualMapEquiv z₂)) := by
-  let σ := (Module.dualProdDualEquivDual K _ _).trans eA.symm.dualMap
-  have hσ : ∀ φ ψ x, σ (φ, ψ) (eA x) = φ x.1 + ψ x.2 := fun φ ψ x ↦ by
-    simp [σ, LinearEquiv.dualMap_apply]
-  -- Read through the splittings, the cokernel identification of `f ⊕ g` is the product of those
-  -- of `f` and `g`.
-  have h : δ.trans (f.prodMap g).cokerDualMapEquiv =
-      (f.cokerDualMapEquiv.prodCongr g.cokerDualMapEquiv).trans σ := by
-    refine LinearEquiv.ext fun ⟨a, b⟩ ↦ LinearMap.ext fun u ↦ ?_
-    induction a using Submodule.Quotient.induction_on with | H θ => ?_
-    induction b using Submodule.Quotient.induction_on with | H θ' => ?_
-    have hu := heA (eA.symm u)
-    rw [LinearEquiv.apply_symm_apply] at hu
-    have hδ' := hδ θ θ'
-    simp only [Submodule.mkQ_apply] at hδ'
-    simp [σ, LinearEquiv.dualMap_apply, hδ', hu]
-  rw [detLineCokerDualMapEquiv_apply]
-  conv_lhs =>
-    arg 2
-    rw [← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans, h,
-      LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply]
-  have hP := detLineCongr_prodCongr_detLineProdEquiv f.cokerDualMapEquiv g.cokerDualMapEquiv
-    (z₁ ⊗ₜ z₂)
-  rw [congr_tmul] at hP
-  refine (congrArg (fun z ↦ detLineDualEquiv K _ (σ.detLineCongr z)) hP).trans ?_
-  rw [detLineDualEquiv_detLineCongr_detLineProdEquiv eA σ hσ, detLineCokerDualMapEquiv_apply,
+  rw [detLineCokerDualMapEquiv_apply, detLineCokerDualMapEquiv_apply,
     detLineCokerDualMapEquiv_apply]
-
-/-- The kernel of `f^* ⊕ g^*`, split componentwise, is identified with the kernel of `(f ⊕ g)^*`
-through `N^* × N'^* ≃ (N × N')^*`. -/
-private def kerDualMapProdMapEquiv :
-    (ker f.dualMap × ker g.dualMap) ≃ₗ[K] ker (f.prodMap g).dualMap :=
-  (kerProdMapEquiv f.dualMap g.dualMap).symm.trans
-    ((Module.dualProdDualEquivDual K N N').ofSubmodules _ _
-      ((f.dualMap.prodMap g.dualMap).map_ker_eq_ker_of_comp_eq
-        (Module.dualProdDualEquivDual K N N').surjective
-        (Module.dualProdDualEquivDual K M M').injective
-        (dualMap_prodMap_comp_dualProdDualEquivDual f g)))
-
-private theorem coe_kerDualMapProdMapEquiv (x : ker f.dualMap × ker g.dualMap) :
-    (kerDualMapProdMapEquiv f g x : Module.Dual K (N × N')) =
-      (x.1 : Module.Dual K N).coprod x.2 := by
-  simp [kerDualMapProdMapEquiv]
-
-/-- The cokernel of `f^* ⊕ g^*`, split componentwise, is identified with the cokernel of
-`(f ⊕ g)^*` through `M^* × M'^* ≃ (M × M')^*`. -/
-private def cokerDualMapProdMapEquiv :
-    ((Module.Dual K M ⧸ range f.dualMap) × (Module.Dual K M' ⧸ range g.dualMap)) ≃ₗ[K]
-      Module.Dual K (M × M') ⧸ range (f.prodMap g).dualMap :=
-  (cokerProdMapEquiv f.dualMap g.dualMap).symm.trans
-    (Submodule.Quotient.equiv _ _ (Module.dualProdDualEquivDual K M M')
-      ((f.dualMap.prodMap g.dualMap).map_range_eq_range_of_comp_eq
-        (Module.dualProdDualEquivDual K N N').surjective
-        (dualMap_prodMap_comp_dualProdDualEquivDual f g)))
-
-private theorem cokerDualMapProdMapEquiv_mkQ (θ : Module.Dual K M) (θ' : Module.Dual K M') :
-    cokerDualMapProdMapEquiv f g ((range f.dualMap).mkQ θ, (range g.dualMap).mkQ θ') =
-      (range (f.prodMap g).dualMap).mkQ (θ.coprod θ') := by
-  simp only [cokerDualMapProdMapEquiv, LinearEquiv.trans_apply, Submodule.mkQ_apply,
-    cokerProdMapEquiv_symm_mk, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  simp
+  -- The cokernel types are named so that their instances are found before `δ` is checked.
+  refine detLineDualEquiv_detLineCongr_detLineCongr_detLineProdEquiv
+    (A₁ := Module.Dual K M ⧸ range f.dualMap) (A₂ := Module.Dual K M' ⧸ range g.dualMap)
+    (A := Module.Dual K (M × M') ⧸ range (f.prodMap g).dualMap) _ _ _ δ eA (fun x u ↦ ?_) _ _
+  induction x using Prod.rec with | mk a b => ?_
+  induction a using Submodule.Quotient.induction_on with | H θ => ?_
+  induction b using Submodule.Quotient.induction_on with | H θ' => ?_
+  have hθ := hδ θ θ'
+  simp only [Submodule.mkQ_apply] at hθ
+  simp [hθ, heA]
 
 /-- Transport along `N^* × N'^* ≃ (N × N')^*` and `M^* × M'^* ≃ (M × M')^*`, after the
 componentwise splittings of the kernel and cokernel of `f^* ⊕ g^*`, is the transport along
@@ -286,7 +255,8 @@ private theorem detLineCongr_congr_kerProdMapEquiv_symm
   induction w using TensorProduct.inductionOn with
   | add w w' hw hw' => simp only [LinearEquiv.map_add, hw, hw']
   | tmul x φ =>
-    rw [congr_tmul, detLineCongr_tmul, congr_tmul]
+    rw [congr_tmul, detLineCongr_tmul, congr_tmul, kerDualMapProdMapEquiv_eq,
+      cokerDualMapProdMapEquiv_eq]
     congr 1
     · -- The kernel types carry their submodule instances, so the composite is matched up to
       -- instances.
@@ -294,15 +264,8 @@ private theorem detLineCongr_congr_kerProdMapEquiv_symm
         (V := ker f.dualMap × ker g.dualMap) (W := ker (f.dualMap.prodMap g.dualMap))
         (U := ker (f.prodMap g).dualMap) _ _) x).symm
     · refine LinearMap.ext fun t ↦ ?_
-      have ht := DFunLike.congr_fun (congrArg LinearEquiv.symm
-        (LinearEquiv.detLineCongr_trans (cokerProdMapEquiv f.dualMap g.dualMap).symm
-          (Submodule.Quotient.equiv _ _ (Module.dualProdDualEquivDual K M M')
-            ((f.dualMap.prodMap g.dualMap).map_range_eq_range_of_comp_eq
-              (Module.dualProdDualEquivDual K N N').surjective
-              (dualMap_prodMap_comp_dualProdDualEquivDual f g))))) t
-      rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply] at ht
-      simp only [LinearMap.comp_apply, LinearEquiv.dualMap_apply, LinearEquiv.coe_toLinearMap]
-      exact congrArg φ ht.symm
+      simp only [LinearMap.comp_apply, LinearEquiv.dualMap_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.detLineCongr_trans, LinearEquiv.trans_symm, LinearEquiv.trans_apply]
 
 variable [FiniteDimensional K (ker f)] [FiniteDimensional K (ker g)]
   [FiniteDimensional K (N ⧸ range f)] [FiniteDimensional K (N' ⧸ range g)]
@@ -394,7 +357,7 @@ theorem detLineDualMapEquiv_detLineCongr_detLineProdMapEquiv_symm_tmul (y₁ : f
     detLineProdMapEquiv_symm_tmul f g _ heA _ heD, LinearEquiv.map_smul,
     detLineCongr_congr_kerProdMapEquiv_symm, LinearEquiv.map_smul,
     detLineDualMapEquiv_congr_detLineTensorDualProdEquiv f g _ (coe_kerDualMapProdMapEquiv f g)
-      _ (cokerDualMapProdMapEquiv_mkQ f g) _ heA _ heD, hs, smul_smul, ← pow_add]
+      _ (cokerDualMapProdMapEquiv_mk f g) _ heA _ heD, hs, smul_smul, ← pow_add]
   -- The two Koszul signs of `(-1) ^ (dim (coker f) * dim (ker g))` cancel.
   congr 1
   rw [show finrank K (N ⧸ range f) * finrank K (ker g) +
