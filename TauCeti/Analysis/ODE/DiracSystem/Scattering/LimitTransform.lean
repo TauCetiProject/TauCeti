@@ -43,7 +43,7 @@ term is Mathlib's Fourier transform `𝓕(q 1_{[0, ∞)})(-x / π)`
 
 The transformed potentials are again square-integrable on `[0, ∞)`
 (`MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`,
-`MeasureTheory.MemLp.cexp_I_mul_ofReal_mul`, `MeasureTheory.MemLp.restrict_Ici_smul_comp_mul`).
+`MeasureTheory.MemLp.cexp_I_mul_ofReal_mul`, `MeasureTheory.MemLp.restrict_Ici_comp_mul`).
 
 ## References
 
@@ -71,8 +71,8 @@ private theorem memLp_mul_exp (hq : MemLp q 2 (volume.restrict (Ici 0))) (ξ : �
     ring)
 
 private theorem memLp_mul_comp_mul (hq : MemLp q 2 (volume.restrict (Ici 0))) {c : ℝ}
-    (hc : 0 < c) : MemLp (fun u ↦ (c : ℂ) * q (c * u)) 2 (volume.restrict (Ici 0)) := by
-  simpa only [Complex.real_smul] using hq.restrict_Ici_smul_comp_mul hc
+    (hc : 0 < c) : MemLp (fun u ↦ (c : ℂ) * q (c * u)) 2 (volume.restrict (Ici 0)) :=
+  (hq.restrict_Ici_comp_mul hc).const_mul (c : ℂ)
 
 private theorem tendsto_comp_add (t₀ : ℝ) {f : ℝ → ℂ} {w : ℂ} (hf : Tendsto f atTop (𝓝 w)) :
     Tendsto (fun t ↦ f (t + t₀)) atTop (𝓝 w) :=

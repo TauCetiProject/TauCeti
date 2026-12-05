@@ -62,8 +62,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
-* `MeasureTheory.MemLp.restrict_Ici_smul_comp_mul`: the dilation `c • f(c ·)`, for `c > 0`, of a
-  function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on `[0, ∞)`.
+* `MeasureTheory.MemLp.restrict_Ici_comp_mul`: the dilation `f(c ·)`, for `c > 0`, of a function
+  in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on `[0, ∞)`.
 -/
 
 public section
@@ -400,10 +400,10 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
   simp only [smul_eq_mul] at hs
   simp only [hs hs', smul_zero]
 
-/-- If `f` is in `Lᵖ` on `[0, ∞)` and `c > 0`, then so is the dilated function `c • f(c ·)`. -/
-theorem MemLp.restrict_Ici_smul_comp_mul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {p : ℝ≥0∞} {f : ℝ → F} (hf : MemLp f p (volume.restrict (Set.Ici 0))) {c : ℝ} (hc : 0 < c) :
-    MemLp (fun u ↦ c • f (c * u)) p (volume.restrict (Set.Ici 0)) := by
+/-- If `f` is in `Lᵖ` on `[0, ∞)` and `c > 0`, then so is the dilated function `f(c ·)`. -/
+theorem MemLp.restrict_Ici_comp_mul {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
+    {p : ℝ≥0∞} {f : ℝ → G} (hf : MemLp f p (volume.restrict (Set.Ici 0))) {c : ℝ} (hc : 0 < c) :
+    MemLp (fun u ↦ f (c * u)) p (volume.restrict (Set.Ici 0)) := by
   have hpre : ⇑(ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne') : ℝ ≃L[ℝ] ℝ) ⁻¹' Set.Ici 0 =
       Set.Ici 0 := by
     ext u
@@ -411,6 +411,6 @@ theorem MemLp.restrict_Ici_smul_comp_mul {F : Type*} [NormedAddCommGroup F] [Nor
   have h := hf.comp_continuousLinearEquiv_restrict_preimage
     (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne'))
   rw [hpre] at h
-  exact (by simpa using h : MemLp (fun u ↦ f (c * u)) p _).const_smul c
+  simpa using h
 
 end MeasureTheory
