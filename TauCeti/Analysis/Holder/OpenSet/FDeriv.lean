@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -145,8 +144,8 @@ def fderivL : CkHolderSpaceOn (k + 1) α Ω F →L[ℝ] CkHolderSpaceOn k α Ω 
       rw [one_mul, norm_eq_norm_iteratedFDeriv_zero_add_norm_fderivAux f]
       exact le_add_of_nonneg_left (norm_nonneg (f.iteratedFDeriv 0))
 
-/-- The values of `fderivL f` are the Fréchet derivatives of any function agreeing with `f` on
-`Ω`, such as its extension by zero. -/
+/-- The values of `fderivL f` are the Fréchet derivatives of the extension by zero `f.extend`; see
+`fderivL_apply_eq_fderiv` for any function agreeing with `f` on `Ω`. -/
 @[simp]
 theorem fderivL_apply (f : CkHolderSpaceOn (k + 1) α Ω F) (x : Ω) :
     fderivL k α Ω F f x = fderiv ℝ f.extend x :=
