@@ -1,0 +1,365 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import TauCeti.MeasureTheory.Integral.IntegrableOn
+
+/-!
+# Relative σ-integrability and relative conditional expectations
+
+Mathlib's conditional expectation `MeasureTheory.condExp` is defined for integrable functions and
+a sub-σ-algebra `m` whose trimmed measure `μ.trim hm` is σ-finite. This file sets up the notions
+needed to condition functions that are only integrable *locally* with respect to `m`, on a
+general measure space: for instance a function in `Lᵖ(μ)` for `1 < p < ∞` on an infinite measure
+space when `m` is the full σ-algebra, or a constant function when `μ.trim hm` is σ-finite.
+
+A function `f` is *σ-integrable with respect to `m`* (`TauCeti.SigmaIntegrable m f μ`) if the
+space is covered by countably many `m`-measurable sets on each of which `f` is integrable. For the
+full σ-algebra this holds for every almost everywhere finitely strongly measurable function
+(`MeasureTheory.AEFinStronglyMeasurable.sigmaIntegrable`), in particular for every function in
+`Lᵖ(μ)` with `1 ≤ p < ∞`. More generally it holds with respect to `m` for every function that is
+almost everywhere finitely strongly measurable for `μ.trim hm`
+(`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`).
+
+A function `g` is a *relative conditional expectation* of `f` with respect to `m`
+(`TauCeti.IsRelativeCondExp hm μ f g`) if `g` is `μ`-almost everywhere equal to a function that
+is finitely strongly measurable for `μ.trim hm`, that is, strongly `m`-measurable with σ-finite
+support, and `∫_s g = ∫_s f` for every `m`-measurable set `s` on which both `f` and `g` are
+integrable. No σ-finiteness of `μ.trim hm` is assumed. On every `m`-measurable set on which `f` is
+integrable, so is `g` (`TauCeti.IsRelativeCondExp.integrableOn`), and their integrals agree. If
+`f` is σ-integrable with respect to `m`, then:
+
+* `g` satisfies `∫⁻_s ‖g‖ₑ ≤ ∫⁻_s ‖f‖ₑ` on every `m`-measurable set `s`
+  (`TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`);
+* any two relative conditional expectations of `f` agree almost everywhere
+  (`TauCeti.IsRelativeCondExp.ae_eq`).
+
+For integrable `f` and σ-finite `μ.trim hm`, Mathlib's `μ[f | m]` is a relative conditional
+expectation (`MeasureTheory.Integrable.isRelativeCondExp_condExp`), so every relative conditional
+expectation of `f` agrees with it almost everywhere (`TauCeti.IsRelativeCondExp.ae_eq_condExp`).
+
+On a piece where both `f` and `g` are integrable, `g` is identified with the conditional
+expectation `TauCeti.condExpL1Proj` on `L¹(μ)`, which exists for an arbitrary measure; the
+global statements follow by summing over a common disjoint `m`-measurable cover.
+
+## Main definitions
+
+* `TauCeti.SigmaIntegrable m f μ`: `f` is integrable on each set of a countable `m`-measurable
+  cover of the space.
+* `TauCeti.IsRelativeCondExp hm μ f g`: `g` is a relative conditional expectation of `f` with
+  respect to `m`.
+
+## Main results
+
+* `TauCeti.sigmaIntegrable_iff_exists_pairwise_disjoint`: the cover may be taken pairwise disjoint
+  and covering the space up to a null set.
+* `TauCeti.SigmaIntegrable.exists_pairwise_disjoint_integrableOn`: two σ-integrable functions
+  have a common disjoint `m`-measurable cover.
+* `TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`, `TauCeti.IsRelativeCondExp.integrableOn`:
+  inheritance of integrability.
+* `TauCeti.IsRelativeCondExp.ae_eq`: uniqueness.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, §2.6 (σ-integrability and conditional expectations on general measure spaces).
+-/
+
+public section
+
+open Filter Function MeasureTheory Set
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {α E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+
+section SigmaIntegrable
+
+/-- A function `f` is **σ-integrable with respect to a σ-algebra `m`** if the space is covered by
+countably many `m`-measurable sets on each of which `f` is integrable. -/
+def SigmaIntegrable (m : MeasurableSpace α) {m0 : MeasurableSpace α} (f : α → E)
+    (μ : Measure[m0] α) : Prop :=
+  ∃ A : ℕ → Set α, (∀ n, MeasurableSet[m] (A n)) ∧ ⋃ n, A n = univ ∧ ∀ n, IntegrableOn f (A n) μ
+
+variable {m m0 : MeasurableSpace α} {μ : Measure α} {f g : α → E}
+
+theorem sigmaIntegrable_def : SigmaIntegrable m f μ ↔ ∃ A : ℕ → Set α,
+    (∀ n, MeasurableSet[m] (A n)) ∧ ⋃ n, A n = univ ∧ ∀ n, IntegrableOn f (A n) μ :=
+  Iff.rfl
+
+/-- An integrable function is σ-integrable with respect to every σ-algebra. -/
+theorem _root_.MeasureTheory.Integrable.sigmaIntegrable (hf : Integrable f μ) :
+    SigmaIntegrable m f μ :=
+  ⟨fun _ ↦ univ, fun _ ↦ MeasurableSet.univ, iUnion_const _, fun _ ↦ hf.integrableOn⟩
+
+/-- σ-integrability is invariant under almost everywhere equality. -/
+theorem SigmaIntegrable.congr (hf : SigmaIntegrable m f μ) (hfg : f =ᵐ[μ] g) :
+    SigmaIntegrable m g μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ (hfA n).congr_fun_ae (ae_restrict_of_ae hfg)⟩
+
+theorem sigmaIntegrable_congr (hfg : f =ᵐ[μ] g) : SigmaIntegrable m f μ ↔ SigmaIntegrable m g μ :=
+  ⟨fun hf ↦ hf.congr hfg, fun hg ↦ hg.congr hfg.symm⟩
+
+/-- A function is σ-integrable with respect to `m` if and only if it is integrable on each set of
+a pairwise disjoint sequence of `m`-measurable sets whose union has null complement. -/
+theorem sigmaIntegrable_iff_exists_pairwise_disjoint :
+    SigmaIntegrable m f μ ↔ ∃ A : ℕ → Set α, (∀ n, MeasurableSet[m] (A n)) ∧
+      Pairwise (Disjoint on A) ∧ μ (⋃ n, A n)ᶜ = 0 ∧ ∀ n, IntegrableOn f (A n) μ := by
+  refine ⟨fun ⟨A, hA, hAU, hfA⟩ ↦ ⟨disjointed A, MeasurableSet.disjointed hA,
+    disjoint_disjointed A, by simp [iUnion_disjointed, hAU],
+    fun n ↦ (hfA n).mono_set (disjointed_subset A n)⟩, fun ⟨A, hA, _, hA0, hfA⟩ ↦ ?_⟩
+  -- The null complement of the union is `m`-measurable; add it to every set of the cover.
+  exact ⟨fun n ↦ A n ∪ (⋃ k, A k)ᶜ, fun n ↦ (hA n).union (MeasurableSet.iUnion hA).compl,
+    by rw [← iUnion_union, union_compl_self],
+    fun n ↦ (hfA n).union (IntegrableOn.of_measure_zero hA0)⟩
+
+/-- **Common refinement.** Two functions that are σ-integrable with respect to `m` are both
+integrable on each set of a single pairwise disjoint `m`-measurable cover of the space. -/
+theorem SigmaIntegrable.exists_pairwise_disjoint_integrableOn {g : α → F}
+    (hf : SigmaIntegrable m f μ) (hg : SigmaIntegrable m g μ) :
+    ∃ C : ℕ → Set α, (∀ n, MeasurableSet[m] (C n)) ∧ Pairwise (Disjoint on C) ∧
+      ⋃ n, C n = univ ∧ ∀ n, IntegrableOn f (C n) μ ∧ IntegrableOn g (C n) μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  obtain ⟨B, hB, hBU, hgB⟩ := hg
+  -- The intersections `A i ∩ B j`, enumerated through `Nat.unpair`, and then disjointed.
+  set D : ℕ → Set α := fun n ↦ A n.unpair.1 ∩ B n.unpair.2
+  have hDU : ⋃ n, D n = univ := by
+    refine eq_univ_of_forall fun x ↦ ?_
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hAU ▸ mem_univ x)
+    obtain ⟨j, hj⟩ := mem_iUnion.1 (hBU ▸ mem_univ x)
+    exact mem_iUnion.2 ⟨Nat.pair i j, by simp [D, hi, hj]⟩
+  exact ⟨disjointed D, MeasurableSet.disjointed fun n ↦ (hA _).inter (hB _),
+    disjoint_disjointed D, by rw [iUnion_disjointed, hDU], fun n ↦
+      ⟨(hfA _).mono_set ((disjointed_subset D n).trans inter_subset_left),
+        (hgB _).mono_set ((disjointed_subset D n).trans inter_subset_right)⟩⟩
+
+theorem SigmaIntegrable.add (hf : SigmaIntegrable m f μ) (hg : SigmaIntegrable m g μ) :
+    SigmaIntegrable m (f + g) μ := by
+  obtain ⟨C, hC, -, hCU, hfgC⟩ := hf.exists_pairwise_disjoint_integrableOn hg
+  exact ⟨C, hC, hCU, fun n ↦ (hfgC n).1.add (hfgC n).2⟩
+
+theorem SigmaIntegrable.neg (hf : SigmaIntegrable m f μ) : SigmaIntegrable m (-f) μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ (hfA n).neg⟩
+
+theorem SigmaIntegrable.sub (hf : SigmaIntegrable m f μ) (hg : SigmaIntegrable m g μ) :
+    SigmaIntegrable m (f - g) μ := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
+
+theorem SigmaIntegrable.smul {𝕜 : Type*} [NormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 E]
+    [IsBoundedSMul 𝕜 E] (c : 𝕜) (hf : SigmaIntegrable m f μ) : SigmaIntegrable m (c • f) μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ Integrable.smul c (hfA n)⟩
+
+theorem SigmaIntegrable.norm (hf : SigmaIntegrable m f μ) :
+    SigmaIntegrable m (fun x ↦ ‖f x‖) μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ (hfA n).norm⟩
+
+/-- σ-integrability passes to restrictions of the measure. -/
+theorem SigmaIntegrable.restrict (hf : SigmaIntegrable m f μ) (s : Set α) :
+    SigmaIntegrable m f (μ.restrict s) := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ (hfA n).restrict⟩
+
+/-- A σ-integrable function is almost everywhere strongly measurable. -/
+theorem SigmaIntegrable.aestronglyMeasurable (hf : SigmaIntegrable m f μ) :
+    AEStronglyMeasurable f μ := by
+  obtain ⟨A, -, hAU, hfA⟩ := hf
+  rw [← Measure.restrict_univ (μ := μ), ← hAU]
+  exact aestronglyMeasurable_iUnion_iff.2 fun n ↦ (hfA n).aestronglyMeasurable
+
+/-- A function that is almost everywhere finitely strongly measurable for the trimmed measure
+`μ.trim hm`, that is, equal outside an `m`-measurable `μ`-null set (i.e. `μ.trim hm`-a.e.) to a
+strongly `m`-measurable function supported on a countable union of `m`-measurable sets of finite
+measure, is σ-integrable with respect to `m`. -/
+theorem sigmaIntegrable_of_aefinStronglyMeasurable_trim (hm : m ≤ m0)
+    (hf : AEFinStronglyMeasurable f (μ.trim hm)) : SigmaIntegrable m f μ := by
+  -- `letI := m` makes instance synthesis use `m`, the σ-algebra of the trimmed measure, not `m0`.
+  obtain ⟨D, hD, -, hf0, hfD⟩ := letI := m; hf.exists_pairwise_disjoint_integrableOn
+  have hDc : MeasurableSet[m] (⋃ n, D n)ᶜ := (MeasurableSet.iUnion hD).compl
+  -- `f` vanishes almost everywhere off `⋃ n, D n`; add that set to every `D n`.
+  refine ⟨fun n ↦ D n ∪ (⋃ k, D k)ᶜ, fun n ↦ (hD n).union hDc,
+    by rw [← iUnion_union, union_compl_self], fun n ↦ IntegrableOn.union ?_ ?_⟩
+  · have := hfD n
+    rw [IntegrableOn, restrict_trim hm μ (hD n)] at this
+    exact integrable_of_integrable_trim hm this
+  · rw [restrict_trim hm μ hDc] at hf0
+    exact integrableOn_zero.congr_fun_ae (ae_eq_of_ae_eq_trim hf0).symm
+
+/-- An almost everywhere finitely strongly measurable function, such as a function in `Lᵖ` for
+`1 ≤ p < ∞`, is σ-integrable with respect to the full σ-algebra. The measure is arbitrary. -/
+theorem _root_.MeasureTheory.AEFinStronglyMeasurable.sigmaIntegrable
+    (hf : AEFinStronglyMeasurable f μ) : SigmaIntegrable m0 f μ :=
+  sigmaIntegrable_of_aefinStronglyMeasurable_trim le_rfl (by rwa [trim_eq_self])
+
+end SigmaIntegrable
+
+section IsRelativeCondExp
+
+variable [NormedSpace ℝ E] {m m0 : MeasurableSpace α}
+
+/-- A function `g` is a **relative conditional expectation** of `f` with respect to a
+sub-σ-algebra `m` if `g` is `μ`-almost everywhere equal to a strongly `m`-measurable function
+supported on a countable union of `m`-measurable sets of finite measure, and `∫_s g = ∫_s f` for
+every `m`-measurable set `s` on which both `f` and `g` are integrable. The trimmed measure need not
+be σ-finite, and `f` need not be integrable. -/
+structure IsRelativeCondExp (hm : m ≤ m0) (μ : Measure α) (f g : α → E) : Prop where
+  /-- The candidate is `μ`-a.e. equal to a strongly `m`-measurable function with σ-finite support
+  for the trimmed measure. -/
+  exists_finStronglyMeasurable_trim_ae_eq :
+    ∃ g₀ : α → E, FinStronglyMeasurable g₀ (μ.trim hm) ∧ g =ᵐ[μ] g₀
+  /-- The candidate has the same integral as `f` over every `m`-measurable set on which both are
+  integrable. -/
+  setIntegral_eq ⦃s : Set α⦄ : MeasurableSet[m] s → IntegrableOn f s μ → IntegrableOn g s μ →
+    ∫ x in s, g x ∂μ = ∫ x in s, f x ∂μ
+
+variable {hm : m ≤ m0} {μ : Measure α} {f f' g g' : α → E}
+
+/-- A function that is almost everywhere finitely strongly measurable for the trimmed measure
+`μ.trim hm` is its own relative conditional expectation. -/
+theorem _root_.MeasureTheory.AEFinStronglyMeasurable.isRelativeCondExp_self
+    (hf : AEFinStronglyMeasurable f (μ.trim hm)) :
+    IsRelativeCondExp hm μ f f :=
+  ⟨⟨hf.mk f, hf.finStronglyMeasurable_mk, ae_eq_of_ae_eq_trim hf.ae_eq_mk⟩, fun _ _ _ _ ↦ rfl⟩
+
+/-- For an integrable function and a σ-algebra on which the trimmed measure is σ-finite, Mathlib's
+conditional expectation is a relative conditional expectation. -/
+theorem _root_.MeasureTheory.Integrable.isRelativeCondExp_condExp [CompleteSpace E]
+    [SigmaFinite (μ.trim hm)] (hf : Integrable f μ) : IsRelativeCondExp hm μ f (μ[f | m]) :=
+  ⟨⟨_, stronglyMeasurable_condExp.finStronglyMeasurable _, .rfl⟩,
+    fun _ hs _ _ ↦ setIntegral_condExp hm hf hs⟩
+
+namespace IsRelativeCondExp
+
+/-- A relative conditional expectation is almost everywhere equal to a strongly `m`-measurable
+function. -/
+theorem aestronglyMeasurable (h : IsRelativeCondExp hm μ f g) : AEStronglyMeasurable[m] g μ :=
+  have ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  ⟨g₀, hg₀.stronglyMeasurable, hgg₀⟩
+
+/-- A relative conditional expectation is σ-integrable with respect to `m`. -/
+theorem sigmaIntegrable (h : IsRelativeCondExp hm μ f g) : SigmaIntegrable m g μ :=
+  have ⟨_, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  (sigmaIntegrable_of_aefinStronglyMeasurable_trim hm hg₀.aefinStronglyMeasurable).congr hgg₀.symm
+
+/-- Relative conditional expectations are unchanged when `f` is changed on a null set. -/
+theorem congr_left (h : IsRelativeCondExp hm μ f g) (hff' : f =ᵐ[μ] f') :
+    IsRelativeCondExp hm μ f' g :=
+  ⟨h.exists_finStronglyMeasurable_trim_ae_eq, fun s hs hf's hgs ↦ by
+    rw [h.setIntegral_eq hs (hf's.congr_fun_ae (ae_restrict_of_ae hff'.symm)) hgs,
+      integral_congr_ae (ae_restrict_of_ae hff')]⟩
+
+/-- A relative conditional expectation may be changed on a null set. -/
+theorem congr_right (h : IsRelativeCondExp hm μ f g) (hgg' : g =ᵐ[μ] g') :
+    IsRelativeCondExp hm μ f g' :=
+  have ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  ⟨⟨g₀, hg₀, hgg'.symm.trans hgg₀⟩, fun s hs hfs hg's ↦ by
+    rw [← h.setIntegral_eq hs hfs (hg's.congr_fun_ae (ae_restrict_of_ae hgg'.symm)),
+      integral_congr_ae (ae_restrict_of_ae hgg')]⟩
+
+variable [CompleteSpace E]
+
+/-- On an `m`-measurable set `s` on which `f` and `g` are both integrable, the restriction of `g`
+to `s` is the conditional expectation on `L¹(μ)` of the restriction of `f` to `s`. -/
+private theorem toL1_indicator_eq_condExpL1Proj (h : IsRelativeCondExp hm μ f g) {s : Set α}
+    (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ) (hgs : IntegrableOn g s μ) :
+    (hgs.integrable_indicator (hm s hs)).toL1 _ =
+      condExpL1Proj E hm μ ((hfs.integrable_indicator (hm s hs)).toL1 _) := by
+  -- The restriction of an a.e. `m`-measurable function to an `m`-measurable set.
+  have hgm : AEStronglyMeasurable[m] (s.indicator g) μ :=
+    ⟨s.indicator (h.aestronglyMeasurable.mk g),
+      h.aestronglyMeasurable.stronglyMeasurable_mk.indicator hs,
+      h.aestronglyMeasurable.ae_eq_mk.mono fun x hx ↦ by simp only [indicator, hx]⟩
+  refine (condExpL1Proj_eq_iff.2 ⟨hgm.congr (Integrable.coeFn_toL1 _).symm,
+    fun t ht _ ↦ ?_⟩).symm
+  rw [integral_congr_ae (ae_restrict_of_ae (Integrable.coeFn_toL1 _)),
+    integral_congr_ae (ae_restrict_of_ae (Integrable.coeFn_toL1 _)),
+    setIntegral_indicator (hm s hs), setIntegral_indicator (hm s hs)]
+  exact h.setIntegral_eq (ht.inter hs) (hfs.mono_set inter_subset_right)
+    (hgs.mono_set inter_subset_right)
+
+/-- **Inheritance of integrability, quantitatively.** Let `s` be an `m`-measurable set such that
+`f` is σ-integrable with respect to `m` for the restriction of `μ` to `s`; for instance `f` is
+σ-integrable (`TauCeti.SigmaIntegrable.restrict`) or integrable on `s`. Then a relative
+conditional expectation `g` of `f` satisfies `∫⁻_s ‖g‖ₑ ≤ ∫⁻_s ‖f‖ₑ`. -/
+theorem setLIntegral_eNorm_le (h : IsRelativeCondExp hm μ f g) {s : Set α}
+    (hs : MeasurableSet[m] s) (hf : SigmaIntegrable m f (μ.restrict s)) :
+    ∫⁻ x in s, ‖g x‖ₑ ∂μ ≤ ∫⁻ x in s, ‖f x‖ₑ ∂μ := by
+  obtain ⟨C, hC, hCd, hCU, hfgC⟩ :=
+    hf.exists_pairwise_disjoint_integrableOn (h.sigmaIntegrable.restrict s)
+  -- The bound on each piece `C n ∩ s`, where both functions are integrable, is the contractivity
+  -- of the conditional expectation on `L¹(μ)`.
+  have hpiece : ∀ n, ∫⁻ x in C n ∩ s, ‖g x‖ₑ ∂μ ≤ ∫⁻ x in C n ∩ s, ‖f x‖ₑ ∂μ := fun n ↦ by
+    have hCs := (hC n).inter hs
+    have hfC : IntegrableOn f (C n ∩ s) μ := by
+      rw [IntegrableOn, ← Measure.restrict_restrict (hm _ (hC n))]
+      exact (hfgC n).1
+    have hgC : IntegrableOn g (C n ∩ s) μ := by
+      rw [IntegrableOn, ← Measure.restrict_restrict (hm _ (hC n))]
+      exact (hfgC n).2
+    have hle := norm_condExpL1Proj_apply_le (hm := hm)
+      ((hfC.integrable_indicator (hm _ hCs)).toL1 _)
+    rw [← h.toL1_indicator_eq_condExpL1Proj hCs hfC hgC] at hle
+    have hle' := ENNReal.ofReal_le_ofReal hle
+    rw [ofReal_norm, ofReal_norm, Integrable.eNorm_toL1, Integrable.eNorm_toL1] at hle'
+    simpa only [eNorm_indicator_eq_indicator_eNorm, lintegral_indicator (hm _ hCs)] using hle'
+  have hd : Pairwise (Disjoint on fun n ↦ C n ∩ s) :=
+    hCd.mono fun _ _ hij ↦ hij.mono inter_subset_left inter_subset_left
+  rw [← univ_inter s, ← hCU, iUnion_inter, lintegral_iUnion (fun n ↦ hm _ ((hC n).inter hs)) hd,
+    lintegral_iUnion (fun n ↦ hm _ ((hC n).inter hs)) hd]
+  exact tsum_le_tsum hpiece
+
+/-- **Inheritance of integrability.** A relative conditional expectation of `f` is integrable on
+every `m`-measurable set on which `f` is integrable. -/
+theorem integrableOn (h : IsRelativeCondExp hm μ f g) {s : Set α} (hs : MeasurableSet[m] s)
+    (hfs : IntegrableOn f s μ) : IntegrableOn g s μ :=
+  ⟨(h.aestronglyMeasurable.mono hm).restrict,
+    (h.setLIntegral_eNorm_le hs hfs.sigmaIntegrable).trans_lt hfs.hasFiniteIntegral⟩
+
+/-- A relative conditional expectation of an integrable function is integrable. -/
+theorem integrable (h : IsRelativeCondExp hm μ f g) (hf : Integrable f μ) : Integrable g μ := by
+  simpa only [integrableOn_univ] using h.integrableOn MeasurableSet.univ hf.integrableOn
+
+/-- A relative conditional expectation of `f` has the same integral as `f` over every
+`m`-measurable set on which `f` is integrable. -/
+theorem setIntegral_eq_of_integrableOn (h : IsRelativeCondExp hm μ f g) {s : Set α}
+    (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ) :
+    ∫ x in s, g x ∂μ = ∫ x in s, f x ∂μ :=
+  h.setIntegral_eq hs hfs (h.integrableOn hs hfs)
+
+/-- **Uniqueness of relative conditional expectations.** If `f` is σ-integrable with respect to
+`m`, then any two relative conditional expectations of `f` agree almost everywhere. -/
+theorem ae_eq (h : IsRelativeCondExp hm μ f g) (h' : IsRelativeCondExp hm μ f g')
+    (hf : SigmaIntegrable m f μ) : g =ᵐ[μ] g' := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  -- On each set `A n` both candidates are integrable, and their restrictions to `A n` are the
+  -- conditional expectation on `L¹(μ)` of the restriction of `f`.
+  have hpiece : ∀ n, g =ᵐ[μ.restrict (A n)] g' := fun n ↦ by
+    have he := (h.toL1_indicator_eq_condExpL1Proj (hA n) (hfA n)
+      (h.integrableOn (hA n) (hfA n))).trans
+      (h'.toL1_indicator_eq_condExpL1Proj (hA n) (hfA n) (h'.integrableOn (hA n) (hfA n))).symm
+    rw [Integrable.toL1_eq_toL1_iff] at he
+    exact (ae_eq_restrict_iff_indicator_ae_eq (hm _ (hA n))).2 he
+  rw [← Measure.restrict_univ (μ := μ), ← hAU]
+  exact (ae_restrict_iUnion_iff _ _).2 hpiece
+
+/-- For an integrable function and a σ-algebra on which the trimmed measure is σ-finite, every
+relative conditional expectation agrees almost everywhere with Mathlib's conditional
+expectation. -/
+theorem ae_eq_condExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f g)
+    (hf : Integrable f μ) : g =ᵐ[μ] μ[f | m] :=
+  h.ae_eq hf.isRelativeCondExp_condExp hf.sigmaIntegrable
+
+end IsRelativeCondExp
+
+end IsRelativeCondExp
+
+end TauCeti

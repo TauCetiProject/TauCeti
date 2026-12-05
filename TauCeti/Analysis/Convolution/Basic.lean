@@ -53,6 +53,10 @@ everywhere by `‖K‖₁ ‖g‖_∞`, whose increments `(K ⋆ g) (x + h) - (K
 kernel this makes `K ⋆ g` Lipschitz, with a constant controlled by the `L¹` norm of the
 derivative of `K`.
 
+If a measure-preserving map `φ` carries `f` to `f₀`, the convolution `(f ⋆ g) p` may be integrated
+over the initial positions `x` instead of the current positions `φ x`:
+`(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`.
+
 Against a kernel `f` of integral zero supported in `ball 0 R`, the constant `g x₀` convolves to
 zero, so `(f ⋆ g) x₀` is bounded by `‖L‖ (∫ ‖f‖)` times the oscillation of `g` on `ball x₀ R`.
 
@@ -78,6 +82,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the sup bound (along a bilinear map and
   along scalar multiplication) and the increment bound of the
   convolution of an `L^∞` function with an integrable kernel.
+* `MeasureTheory.MeasurePreserving.convolution_eq_integral_comp`: if a measure-preserving map
+  `φ` carries `f` to `f₀`, then `(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`.
 * `MeasureTheory.convolution_eq_zero_of_not_completeSpace`: without completeness of the target
   every convolution is the zero function.
 * `MeasureTheory.ConvolutionExistsAt.distrib_sub`,
@@ -317,6 +323,33 @@ theorem norm_convolution_lsmul_add_sub_le [μ.IsAddRightInvariant] (hK : Integra
   exact norm_convolution_lsmul_le_integral_norm_mul_norm ((hK.comp_add_right h).sub hK) g x
 
 end Bounded
+
+section MeasurePreserving
+
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedSpace 𝕜 F] [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
+  [MeasurableNeg G] {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant]
+  (L : E →L[𝕜] E' →L[𝕜] F)
+
+/-- **A convolution along a measure-preserving map.** Let `φ` preserve `μ` and carry `f` to `f₀`,
+in the sense that `f (φ x) = f₀ x` for almost every `x`. Then
+`(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`: the integration variable `z` of the convolution is
+replaced by `φ x`. In fluid mechanics this writes the velocity of a transported vorticity in
+Lagrangian coordinates. -/
+theorem MeasurePreserving.convolution_eq_integral_comp {f f₀ : G → E} {g : G → E'} {φ : G → G}
+    (hφ : MeasurePreserving φ μ μ) (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) (h : f ∘ φ =ᵐ[μ] f₀) (p : G) :
+    (f ⋆[L, μ] g) p = ∫ x, L (f₀ x) (g (p - φ x)) ∂μ := by
+  have hmap := integral_map (μ := μ) hφ.aemeasurable
+    (by rw [hφ.map_eq]; exact hf.convolution_integrand_snd L hg p)
+  rw [hφ.map_eq] at hmap
+  rw [convolution_def, hmap]
+  refine integral_congr_ae (h.mono fun x hx ↦ ?_)
+  simp only [Function.comp_apply] at hx
+  simp only [hx]
+
+end MeasurePreserving
 
 end MeasureTheory
 

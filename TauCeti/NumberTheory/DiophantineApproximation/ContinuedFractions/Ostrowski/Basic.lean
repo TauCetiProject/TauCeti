@@ -78,8 +78,7 @@ theorem IsOstrowskiRep.apply_succ_le (hb : IsOstrowskiRep ξ b) {k : ℕ}
     (hξ : ¬(GenContFract.of ξ).TerminatedAt (k + 1)) : b (k + 1) ≤ ξ.partQuot (k + 1) := by
   have hsum := hb (k + 1)
   rw [sum_range_succ, Real.convDen_add_two_eq_partQuot_mul_add hξ] at hsum
-  have hmono : ξ.convDen k ≤ ξ.convDen (k + 1) := by
-    simpa only [Real.convDen_def] using Real.monotone_den_convergent ξ k.le_succ
+  have hmono : ξ.convDen k ≤ ξ.convDen (k + 1) := Real.monotone_convDen ξ k.le_succ
   by_contra h
   have hmul := Nat.mul_le_mul_right (ξ.convDen (k + 1)) (Nat.succ_le_of_lt (by omega :
     ξ.partQuot (k + 1) < b (k + 1)))
@@ -142,9 +141,7 @@ theorem IsOstrowskiRep.support_subset_range_iff (hb : IsOstrowskiRep ξ b) (k : 
   · intro h j hj
     apply mem_range.mpr
     by_contra hjk
-    have hmono : ξ.convDen k ≤ ξ.convDen j := by
-      simpa only [Real.convDen_def] using Real.monotone_den_convergent ξ (by omega : k ≤ j)
-    exact (not_le_of_gt h) (hmono.trans
+    exact (not_le_of_gt h) ((Real.monotone_convDen ξ (by omega : k ≤ j)).trans
       (Finsupp.le_weight_of_ne_zero' _ (Finsupp.mem_support_iff.mp hj)))
 
 end TauCeti

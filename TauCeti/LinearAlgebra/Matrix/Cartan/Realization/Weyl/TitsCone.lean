@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial

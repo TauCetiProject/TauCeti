@@ -103,9 +103,10 @@ parametric calculus.
   the integral of the normalized resolvent of the Bessel weight of order `d` is the Bessel weight
   of order `-d σ`.
 * `TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum`: an asymptotic sum whose remainders decay
-  in the parameter, with
-  `TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral`: the
-  integral of such a sum is the asymptotic sum of the integrals.
+  in the parameter; such sums exist for every sequence of decaying symbols of orders decreasing to
+  `-∞` (`TauCeti.WeakParameterSymbol.exists_isDecayingAsymptoticSum`), and the integral of such a
+  sum is the asymptotic sum of the integrals
+  (`TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral`).
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.isHomogeneousAbove_balakrishnanIntegral`:
   the integral of a symbol quasi-homogeneous at large frequencies is homogeneous there.
 * `TauCeti.WeakParameterSymbol.classicalBalakrishnanIntegral`: the integral of a quasi-homogeneous
@@ -748,6 +749,27 @@ theorem HasParameterDecay.isDecayingAsymptoticSum_single (hb : b.HasParameterDec
   · exact ⟨b, hb, by simp⟩
   · refine ⟨0, hasParameterDecay_zero, ?_⟩
     simp [Finset.sum_range_succ']
+
+/-- **Asymptotic summation with decaying remainders.** Let `m₀ ≥ m₁ ≥ ⋯` be orders tending to
+`-∞` and let `aₖ` be weakly parameter-dependent symbols of orders `mₖ` which decay in the parameter.
+Then they have an asymptotic sum whose remainders decay in the parameter. -/
+theorem exists_isDecayingAsymptoticSum (hms : Antitone ms)
+    (hms' : Filter.Tendsto ms Filter.atTop Filter.atBot)
+    {a : ∀ k, WeakParameterSymbol n R V W d (ms k)} (ha : ∀ k, (a k).HasParameterDecay) :
+    ∃ b : WeakParameterSymbol n R V W d (ms 0), b.IsDecayingAsymptoticSum a := by
+  -- Sum the `aₖ` and the `r aₖ` simultaneously: `r` times a remainder of the first sum is the
+  -- corresponding remainder of the second.
+  choose c hc using fun k ↦ hasParameterDecay_iff.1 (ha k)
+  obtain ⟨b, b', hb, hb', hbb'⟩ := exists_isAsymptoticSum_and_coefficient_eq_smul hms hms'
+    (m' := fun k ↦ ms k - d) (fun _ _ h ↦ sub_le_sub_right (hms h) d)
+    (by simpa only [sub_eq_add_neg] using Filter.tendsto_atBot_add_const_right _ (-d) hms') a c
+    (fun r ↦ r) hc
+  refine ⟨b, isDecayingAsymptoticSum_iff.2 fun N ↦ ?_⟩
+  obtain ⟨e, he⟩ := isAsymptoticSum_iff.1 hb N
+  obtain ⟨e', he'⟩ := isAsymptoticSum_iff.1 hb' N
+  refine ⟨e, hasParameterDecay_iff.2 ⟨e', fun p r ↦ ?_⟩, he⟩
+  rw [← he', ← he]
+  simp [hbb', hc, smul_sub, Finset.smul_sum]
 
 end DecayingAsymptoticSum
 

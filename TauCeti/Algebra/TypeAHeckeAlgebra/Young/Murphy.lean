@@ -99,8 +99,7 @@ theorem murphyElement_eq_mul_reverse_youngPermutationModuleBasis (s t : RowStand
     murphyElement (R := R) q s t =
       Tw q (permCoxeterSystem μ.card) (rowYoungConjugator s.toTableau) *
         reverse q (youngPermutationModuleBasis q μ t : TypeAHeckeAlgebra R q μ.card) := by
-  rw [coe_youngPermutationModuleBasis, reverse_mul, reverse_Tw, reverse_youngRowSymmetrizer,
-    murphyElement_def, mul_assoc]
+  rw [reverse_youngPermutationModuleBasis, murphyElement_def, mul_assoc]
 
 /-- The reversal anti-involution transposes Murphy's elements: `m_st* = m_ts`. -/
 @[simp]

@@ -8,9 +8,11 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 
 /-!
 # First-order operators on `Lᵖ` jets
@@ -31,16 +33,24 @@ set `s` gives an operator controlled by the value on `s`
 identity (`TauCeti.jetOperator_id`), the operators of two coefficient fields compose to that of the
 pointwise composite (`TauCeti.jetOperator_comp_jetOperator`), and applying an
 essentially bounded field of maps after a first-order operator is the first-order operator of the
-composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`). It depends
+composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`), so that a right
+inverse of the operator of `N` gives one of the operator of `G ∘ N` when `G` has essentially bounded
+pointwise right inverses (`TauCeti.jetOperator_comp_comp_operatorMultiplication_eq_id`). It depends
 Lipschitz-continuously on `M` in `L^∞` (`TauCeti.norm_jetOperator_sub_le`): a measurable change
 of `M` bounded by `B` almost everywhere moves the operator by at most `B`, even when `M` is not
-essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`). Hence it depends
-continuously along families of coefficient fields continuous in `L^∞`
+essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`), and a change of `M`
+bounded by `δ` on a measurable set moves the part of the image on that set by at most `δ` times
+the part of the jet there (`TauCeti.norm_indicatorMultiplication_jetOperator_sub_le`). Hence it
+depends continuously along families of coefficient fields continuous in `L^∞`
 (`TauCeti.continuousOn_jetOperator`), and a bounded right inverse of the operator of `M` on a space
 of jets survives every change of `M` that is small in `L^∞` compared with its norm
 (`TauCeti.exists_rightInverse_jetOperator_comp_subtypeL_of_norm_sub_le`), as does a bounded right
 inverse of the operator stabilized by a fixed map `ι`, `(ξ, σ) ↦ D_M ξ + ι σ`
-(`TauCeti.exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le`).
+(`TauCeti.exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le`). Likewise, on a
+complete space of jets an invertible operator stays invertible under such changes, with the
+inverse at most doubled
+(`TauCeti.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`,
+`TauCeti.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL`).
 
 The operators `∂s + A ∂t + C` with `A, C : V →L[ℝ] V`, such as the linearized Floer operators,
 have the coefficient field `(a, b, c) ↦ b + A c + C a` on jets (`TauCeti.firstOrderJetCoeff`),
@@ -49,8 +59,12 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `TauCeti.norm_le_norm_firstOrderJetCoeff_right`), which changes by at most
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
-`TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`), and which depends continuously on
-`A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`).
+`TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`; conversely `‖A - A'‖` is at most
+the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`), and which depends
+continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). Composed with bounded
+coefficients, continuous on a set carrying almost all of the measure, along an almost everywhere
+strongly measurable map, the field `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for
+essentially bounded `b` (`TauCeti.memLp_top_firstOrderJetCoeff_flip_add`).
 
 The Sobolev spaces on the cylinder (with the strip measure) and on conformally weighted domains
 of the plane (with Lebesgue measure restricted to the domain) both realize first-order operators
@@ -71,7 +85,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -189,6 +203,30 @@ theorem jetOperator_comp_eq_operatorMultiplication_comp {μ : Measure (ℝ × �
     hG.coeFn_toLp, coeFn_jetOperator hN f] with z h₁ h₂ h₃ h₄
   rw [h₁, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h₂, h₃, h₄]
 
+/-- **Right inverses after a field of maps.** Let the first-order operator of an essentially
+bounded coefficient field `N`, on a space of jets mapped in by `ι`, have the right inverse `Q`, and
+let the essentially bounded field `G` of maps have essentially bounded pointwise right inverses
+`G'`. Then the operator of the composite field `G ∘ N` has the right inverse `Q` after
+multiplication by `G'`. -/
+theorem jetOperator_comp_comp_operatorMultiplication_eq_id {μ : Measure (ℝ × ℝ)}
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {G : ℝ × ℝ → W →L[ℝ] U} {G' : ℝ × ℝ → U →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ μ) (hG' : MemLp G' ∞ μ) (hN : MemLp N ∞ μ)
+    (hGG' : ∀ᵐ z ∂μ, (G z).comp (G' z) = ContinuousLinearMap.id ℝ U)
+    {ι : X →L[ℝ] Lp (V × V × V) p μ} {Q : Lp W p μ →L[ℝ] X}
+    (hQ : ((jetOperator p μ N).comp ι).comp Q = ContinuousLinearMap.id ℝ _) :
+    ((jetOperator p μ fun z ↦ (G z).comp (N z)).comp ι).comp
+        (Q.comp (Lp.operatorMultiplication p (hG'.toLp G'))) =
+      ContinuousLinearMap.id ℝ _ := by
+  rw [jetOperator_comp_eq_operatorMultiplication_comp hG hN]
+  calc _ = (Lp.operatorMultiplication p (hG.toLp G)).comp
+        ((((jetOperator p μ N).comp ι).comp Q).comp
+          (Lp.operatorMultiplication p (hG'.toLp G'))) := by
+        simp only [ContinuousLinearMap.comp_assoc]
+    _ = ContinuousLinearMap.id ℝ _ := by
+        rw [hQ, ContinuousLinearMap.id_comp]
+        exact Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id hG' hG hGG'
+
 /-- Multiplying the coefficient field by an essentially bounded scalar function `b` multiplies the
 values of the first-order operator by `b`. -/
 theorem coeFn_jetOperator_smul {μ : Measure (ℝ × ℝ)} {b : ℝ × ℝ → ℝ}
@@ -276,6 +314,27 @@ theorem norm_jetOperator_sub_le_of_ae_norm_sub_le {μ : Measure (ℝ × ℝ)}
     rw [jetOperator_of_not_memLp hM, jetOperator_of_not_memLp hM', sub_zero, norm_zero]
     exact hB₀
 
+/-- If `M'` is within `δ` of `M` almost everywhere on a measurable set `A`, the part on `A` of
+`D_{M'} f - D_M f` has norm at most `δ` times the part of `f` on `A`. -/
+theorem norm_indicatorMultiplication_jetOperator_sub_le {μ : Measure (ℝ × ℝ)} {A : Set (ℝ × ℝ)}
+    (hA : MeasurableSet A) {δ : ℝ} {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ μ)
+    (hM' : MemLp M' ∞ μ) (hMM' : ∀ᵐ z ∂μ, z ∈ A → ‖M' z - M z‖ ≤ δ)
+    (f : Lp (V × V × V) p μ) :
+    ‖Lp.indicatorMultiplication ℝ p hA (jetOperator p μ M' f - jetOperator p μ M f)‖ ≤
+      δ * ‖Lp.indicatorMultiplication ℝ p hA f‖ := by
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA
+      (jetOperator p μ M' f - jetOperator p μ M f),
+    Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA f,
+    Lp.coeFn_sub (jetOperator p μ M' f) (jetOperator p μ M f),
+    coeFn_jetOperator hM' f, coeFn_jetOperator hM f, hMM'] with z h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₁, h₂]
+  by_cases hz : z ∈ A
+  · rw [Set.indicator_of_mem hz, Set.indicator_of_mem hz, h₃, Pi.sub_apply, h₄, h₅,
+      ← sub_apply]
+    exact ((M' z - M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right (h₆ hz) (norm_nonneg _))
+  · simp [Set.indicator_of_notMem hz]
+
 /-- **Right inverses survive small changes of the coefficient field.** Let `S` be a subspace of the
 `Lᵖ` jets, such as a Sobolev space, and suppose that the first-order operator of an essentially
 bounded coefficient field `G`, restricted to `S`, has a bounded linear right inverse `Q₀`. If the
@@ -347,6 +406,56 @@ theorem exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le [Com
       (jetOperator p μ G).comp S.subtypeL).comp (fst ℝ S X))]
   · rw [max_eq_left h] at hn
     exact (mul_le_mul_of_nonneg_right hn (norm_nonneg _)).trans hδ
+
+/-- **Small perturbations of an invertible first-order operator.** Let `S` be a complete subspace
+of the `Lᵖ` jets, such as a Sobolev space. If the first-order operator `D` of an essentially
+bounded coefficient field `G₀`, restricted to `S`, is an isomorphism onto `Lᵖ`, and `P` is
+essentially bounded with `‖P z‖ ≤ ε` almost everywhere and `‖D⁻¹‖ ε ≤ 1 / 2`, then the operator of
+`G₀ + P`, restricted to `S`, is an isomorphism whose inverse has norm at most `2 ‖D⁻¹‖`. -/
+theorem isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le {μ : Measure (ℝ × ℝ)}
+    {S : Submodule ℝ (Lp (V × V × V) p μ)} [CompleteSpace S]
+    {G₀ P : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ μ) (hP : MemLp P ∞ μ)
+    (hD : ((jetOperator p μ G₀).comp S.subtypeL).IsInvertible) {ε : ℝ} (hε : 0 ≤ ε)
+    (hPb : ∀ᵐ z ∂μ, ‖P z‖ ≤ ε)
+    (hsmall : ‖((jetOperator p μ G₀).comp S.subtypeL).inverse‖ * ε ≤ 1 / 2) :
+    ((jetOperator p μ (G₀ + P)).comp S.subtypeL).IsInvertible ∧
+      ‖((jetOperator p μ (G₀ + P)).comp S.subtypeL).inverse‖ ≤
+        2 * ‖((jetOperator p μ G₀).comp S.subtypeL).inverse‖ := by
+  -- The difference with the invertible operator is the operator of `P`, of norm at most `ε`.
+  have hnorm : ‖(jetOperator p μ (G₀ + P)).comp S.subtypeL -
+      (jetOperator p μ G₀).comp S.subtypeL‖ ≤ ε := by
+    rw [jetOperator_add hG₀ hP, ContinuousLinearMap.add_comp,
+      add_sub_cancel_left ((jetOperator p μ G₀).comp S.subtypeL)]
+    refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
+    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
+    exact norm_jetOperator_apply_le hP hPb _
+  set D := (jetOperator p μ G₀).comp S.subtypeL
+  set M := ‖D.inverse‖
+  have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
+  have hMB : M * ‖(jetOperator p μ (G₀ + P)).comp S.subtypeL - D‖ ≤ 1 / 2 :=
+    (mul_le_mul_of_nonneg_left hnorm hM).trans hsmall
+  refine ⟨hD.of_mul_norm_sub_lt le_rfl (by linarith),
+    (hD.norm_inverse_le_of_mul_norm_sub_lt le_rfl (by linarith)).trans ?_⟩
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith
+
+/-- **Invertibility of a first-order operator is stable under small perturbations of its
+coefficient field.** Let `S` be a complete subspace of the `Lᵖ` jets. If the first-order operator
+of an essentially bounded coefficient field `G₀`, restricted to `S`, is an isomorphism onto `Lᵖ`,
+there is `ε > 0` such that the operator of `G₀ + P`, restricted to `S`, is an isomorphism for every
+essentially bounded `P` with `‖P z‖ ≤ ε` almost everywhere. -/
+theorem exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL {μ : Measure (ℝ × ℝ)}
+    {S : Submodule ℝ (Lp (V × V × V) p μ)} [CompleteSpace S]
+    {G₀ : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ μ)
+    (hD : ((jetOperator p μ G₀).comp S.subtypeL).IsInvertible) :
+    ∃ ε > 0, ∀ {P : ℝ × ℝ → V × V × V →L[ℝ] W}, MemLp P ∞ μ → (∀ᵐ z ∂μ, ‖P z‖ ≤ ε) →
+      ((jetOperator p μ (G₀ + P)).comp S.subtypeL).IsInvertible := by
+  set C := ‖((jetOperator p μ G₀).comp S.subtypeL).inverse‖
+  refine ⟨1 / (2 * (C + 1)), by positivity, fun {P} hPm hPb ↦
+    (isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le hG₀ hPm hD (by positivity) hPb
+      ?_).1⟩
+  rw [mul_one_div, div_le_iff₀ (by positivity)]
+  linarith
 
 /-- Coefficient fields depending continuously on a parameter in `L^∞` give first-order operators
 on `Lᵖ` jets depending continuously on the parameter in the operator norm. -/
@@ -421,6 +530,14 @@ theorem norm_le_norm_firstOrderJetCoeff_left (A C : V →L[ℝ] V) :
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
     simpa [Prod.norm_def] using (firstOrderJetCoeff A C).le_opNorm (0, 0, v)
 
+/-- The leading coefficients of two operators `∂s + A ∂t + C` and `∂s + A' ∂t + C'` differ by at
+most the difference of their coefficient fields on jets. -/
+theorem norm_sub_le_norm_firstOrderJetCoeff_sub (A A' C C' : V →L[ℝ] V) :
+    ‖A - A'‖ ≤ ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    simpa [Prod.norm_def] using
+      (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (0, 0, v)
+
 /-- The zeroth-order coefficient `C` of `∂s + A ∂t + C` is a component of its coefficient field on
 jets: `C v` is the value of the field on `(v, 0, 0)`. -/
 theorem norm_le_norm_firstOrderJetCoeff_right (A C : V →L[ℝ] V) :
@@ -433,5 +550,44 @@ theorem continuousAt_firstOrderJetCoeff {X : Type*} [TopologicalSpace X] {A C : 
     {x : X} (hA : ContinuousAt A x) (hC : ContinuousAt C x) :
     ContinuousAt (fun x ↦ firstOrderJetCoeff (A x) (C x)) x :=
   (continuousAt_const.add (hA.clm_comp continuousAt_const)).add (hC.clm_comp continuousAt_const)
+
+/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry
+almost all of `μ`, let `J` be bounded, and `J'`, `G'` bounded, all three continuous in `(z, y)` on
+`U × V`, along an almost everywhere strongly measurable map `u`. For an essentially bounded, almost
+everywhere strongly measurable `b`, the coefficient field
+`z ↦ (J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
+theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : Set (ℝ × ℝ)}
+    (hU : ∀ᵐ z ∂μ, z ∈ U) {J : ℝ × ℝ → V → V →L[ℝ] V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJc : ContinuousOn (Function.uncurry J) (U ×ˢ Set.univ))
+    (hJ'c : ContinuousOn (Function.uncurry J') (U ×ˢ Set.univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ Set.univ))
+    {u b : ℝ × ℝ → V} (hu : AEStronglyMeasurable u μ)
+    (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
+    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hbB : ∀ᵐ z ∂μ, ‖b z‖ ≤ B) :
+    MemLp (fun z ↦ firstOrderJetCoeff (J z (u z)) ((J' z (u z)).flip (b z) + G' z (u z))) ∞ μ := by
+  refine memLp_top_of_bound ?_ (1 + C + (K * B + L)) ?_
+  · have hΦ : Continuous fun q : (V →L[ℝ] V) × ((V →L[ℝ] V →L[ℝ] V) × V) × (V →L[ℝ] V) ↦
+        firstOrderJetCoeff q.1 (q.2.1.1.flip q.2.1.2 + q.2.2) :=
+      continuous_iff_continuousAt.2 fun q ↦ continuousAt_firstOrderJetCoeff
+        continuous_fst.continuousAt
+        ((((ContinuousLinearMap.flipₗᵢ ℝ V V V).continuous.comp continuous_snd.fst.fst).clm_apply
+          continuous_snd.fst.snd).add continuous_snd.snd).continuousAt
+    have hUu : ∀ᵐ z ∂μ, (z, u z) ∈ U ×ˢ Set.univ := hU.mono fun _ hz ↦ ⟨hz, Set.mem_univ _⟩
+    have hy (Φ : ℝ × ℝ → V → V →L[ℝ] V)
+        (hΦc : ContinuousOn (Function.uncurry Φ) (U ×ˢ Set.univ)) :
+        AEStronglyMeasurable (fun z ↦ Φ z (u z)) μ :=
+      hΦc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu
+    -- Elaborate the composite before matching it with the goal: unifying the goal with an
+    -- unknown composition `?g ∘ ?f` times out.
+    exact (hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
+      ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu).prodMk hb
+        |>.prodMk (hy G' hG'c))) :)
+  · filter_upwards [hbB] with z hz
+    refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right (hJC _ _) _) ?_)
+    refine (norm_add_le _ _).trans (add_le_add ?_ (hG'K _ _))
+    refine ((J' z (u z)).flip.le_opNorm _).trans ?_
+    rw [ContinuousLinearMap.opNorm_flip]
+    exact mul_le_mul (hJ'K _ _) hz (norm_nonneg _) K.coe_nonneg
 
 end TauCeti

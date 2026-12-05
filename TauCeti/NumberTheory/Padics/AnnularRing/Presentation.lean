@@ -12,7 +12,7 @@ import Mathlib.Data.Finsupp.Interval
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.Padics.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The presentation `ℤ_p⟦T, U⟧ / (TU - p)` of the annular coefficient ring

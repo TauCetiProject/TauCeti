@@ -69,7 +69,7 @@ theorem isPrimitiveRoot_omegaUnit_zero [NeZero (2 : R)] :
       _ = 1 := by simp [hsq]
   have hnot : ¬w ^ 2 = 1 := by
     rw [hsq]
-    exact (IsPrimitiveRoot.neg_one_of_two_ne_zero
+    exact (IsPrimitiveRoot.neg_one_iff.2
       (NeZero.ne (2 : QuadraticAlgebra R (-1) 0))).ne_one (by decide)
   exact orderOf_eq_prime_pow (p := 2) (n := 1) hnot hfour
 

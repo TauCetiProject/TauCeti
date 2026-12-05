@@ -265,12 +265,8 @@ theorem mul_prod_map_eq_of_isLeftDescent {G : Type*} [Monoid G] (f : B → G)
     (hbraid : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod)
     {i : B} (hidem : f i * f i = f i) {ω : List B} (hω : cs.IsReduced ω)
     (hi : cs.IsLeftDescent (π ω) i) : f i * (ω.map f).prod = (ω.map f).prod := by
-  obtain ⟨σ, hσ, hσw⟩ := cs.exists_isReduced (cs.simple i * π ω)
-  have hred := cs.isReduced_cons_of_isLeftDescent hi hσ hσw.symm
-  have hprod : π (i :: σ) = π ω := by
-    rw [cs.wordProd_cons, ← hσw, cs.simple_mul_simple_cancel_left]
-  rw [← TauCeti.matsumoto cs f hbraid hred hω hprod, List.map_cons, List.prod_cons, ← mul_assoc,
-    hidem]
+  obtain ⟨σ, _, h⟩ := cs.exists_isReduced_prod_map_eq_mul_of_isLeftDescent f hbraid hω hi
+  rw [h, ← mul_assoc, hidem]
 
 /-- **The universal property of the 0-Hecke monoid.** Let `f` assign to each simple reflection
 an element of a monoid, satisfying the braid relations and `f i * f i = f i`. Then the product of

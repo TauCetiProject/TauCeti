@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Invariance
-public import Mathlib.Probability.Kernel.Posterior
+public import TauCeti.Probability.Kernel.Posterior
 
 /-!
 # Reversibility and posterior kernels
@@ -17,8 +17,9 @@ The almost-everywhere qualification allows arbitrary posterior values at states 
 
 This posterior characterization builds on the two-time law symmetry criterion
 `ProbabilityTheory.Kernel.isReversible_iff_map_swap_compProd_eq` in
-`TauCeti.Probability.Kernel.Invariance`. It uses Mathlib's `compProd_posterior_eq_map_swap`
-and uniqueness of the posterior to connect setwise detailed balance to time reversal without
+`TauCeti.Probability.Kernel.Invariance`. It uses
+`ProbabilityTheory.Kernel.Invariant.compProd_posterior_eq_map_swap` and Mathlib's
+`ae_eq_posterior_of_compProd_eq` to connect setwise detailed balance to time reversal without
 a countability assumption on the state space.
 -/
 
@@ -48,9 +49,8 @@ theorem isReversible_iff_invariant_and_ae_eq_posterior [StandardBorelSpace E] [N
   · rintro ⟨hi, hp⟩
     apply isReversible_iff_map_swap_compProd_eq.mpr
     calc
-      (π ⊗ₘ κ).map Prod.swap = (κ ∘ₘ π) ⊗ₘ κ†π :=
-        compProd_posterior_eq_map_swap.symm
-      _ = π ⊗ₘ κ†π := by rw [hi.def]
+      (π ⊗ₘ κ).map Prod.swap = π ⊗ₘ κ†π :=
+        hi.compProd_posterior_eq_map_swap.symm
       _ = π ⊗ₘ κ := Measure.compProd_congr hp
 
 end ProbabilityTheory.Kernel

@@ -15,14 +15,29 @@ as the ambient edge joining the path's ends. Equivalently, every forest edge wei
 much as any ambient edge joining the two sides separated by its deletion.
 
 The two conditions are equivalent without finiteness or cancellation. On a finite vertex type
-either condition implies minimality in an ordered commutative monoid. The converse requires
-cancellation: an exchange for a strictly lighter edge must strictly lower total weight.
+either condition implies minimality in an ordered commutative monoid. With finitely many forest
+edges, the converse uses order reflection under addition to cancel the weight of the edges
+unchanged by an exchange.
 
 These criteria allow minimum spanning forests to be certified by individual edge comparisons,
 and supply the optimality test used by greedy constructions.
 
+## Main results
+
+* `SimpleGraph.IsSpanningForest.cycle_condition_iff_cut_condition`: the two conditions agree.
+* `SimpleGraph.IsSpanningForest.isMinSpanningForest_of_cycle`,
+  `SimpleGraph.IsSpanningForest.isMinSpanningForest_of_cut`: either condition makes a spanning
+  forest minimum.
+* `SimpleGraph.IsMinSpanningForest.le_of_mem_path`,
+  `SimpleGraph.IsMinSpanningForest.le_of_not_reachable`: a minimum spanning forest satisfies both
+  conditions, when addition reflects weight comparisons.
+* `SimpleGraph.isMinSpanningForest_iff_cycle`, `SimpleGraph.isMinSpanningForest_iff_cut`: the
+  optimality criteria, for weights in a linearly ordered cancellative commutative monoid.
+
 ## References
 
+* Bernhard Korte and Jens Vygen, *Combinatorial Optimization*, sixth edition, Springer, 2018,
+  Theorem 6.3, for the optimality criteria on connected graphs with real weights.
 * Alexander Schrijver, *A Course in Combinatorial Optimization*, lecture notes, 2017,
   Chapter 1, for the cycle and cut optimality criteria.
 -/
@@ -109,21 +124,37 @@ theorem IsSpanningForest.isMinSpanningForest_of_cut (hF : F.IsSpanningForest G)
 
 end OrderedMonoid
 
-section Cancellation
+section WeightReflection
 
-variable [Finite V] [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
+variable [Finite F.edgeSet] [AddCommMonoid R] [LE R] [AddLeftReflectLE R]
 
-/-- In a minimum spanning forest, every edge of the forest path between the ends of an ambient
-edge weighs at most as much as that edge. -/
+/-- If the forest has finitely many edges and weight comparisons are reflected by addition, every
+edge of the forest path between the ends of an ambient edge weighs at most as much as that edge. -/
 theorem IsMinSpanningForest.le_of_mem_path (hF : IsMinSpanningForest w F G)
     {u v : V} (huv : G.Adj u v) {p : F.Walk u v} (hp : p.IsPath)
     {f : Sym2 V} (hf : f ∈ p.edges) : w f ≤ w s(u, v) := by
-  by_contra h
-  have hsep := (hp.mem_edges_iff_not_reachable_deleteEdges hF.isSpanningForest.isAcyclic).mp hf
-  have hswap := (isSpanningForest_exchange_iff hF.isSpanningForest huv
-    (p.edges_subset_edgeSet hf) hp).mpr hf
-  exact (hF.totalWeight_le hswap).not_gt (totalWeight_deleteEdges_sup_edge_lt
-    (p.edges_subset_edgeSet hf) huv.ne (fun h ↦ hsep h.reachable) (lt_of_not_ge h))
+  have hfF : f ∈ F.edgeSet := p.edges_subset_edgeSet hf
+  have hsep : ¬(F.deleteEdges {f}).Reachable u v :=
+    (hp.mem_edges_iff_not_reachable_deleteEdges hF.isSpanningForest.isAcyclic).mp hf
+  have hswap : (F.deleteEdges {f} ⊔ edge u v).IsSpanningForest G :=
+    (isSpanningForest_exchange_iff hF.isSpanningForest huv hfF hp).mpr hf
+  exact le_of_totalWeight_le_deleteEdges_sup_edge hfF huv.ne (fun h ↦ hsep h.reachable)
+    (hF.totalWeight_le hswap)
+
+/-- If the forest has finitely many edges and weight comparisons are reflected by addition, every
+forest edge `f` weighs at most as much as each ambient edge whose ends are separated by deleting
+`f`. -/
+theorem IsMinSpanningForest.le_of_not_reachable (hF : IsMinSpanningForest w F G)
+    {f : Sym2 V} (hf : f ∈ F.edgeSet) {u v : V} (huv : G.Adj u v)
+    (hsep : ¬(F.deleteEdges {f}).Reachable u v) : w f ≤ w s(u, v) :=
+  hF.isSpanningForest.cycle_condition_iff_cut_condition.mp
+    (fun _ _ h _ hp _ hf ↦ hF.le_of_mem_path h hp hf) f hf huv hsep
+
+end WeightReflection
+
+section Cancellation
+
+variable [Finite V] [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
 
 /-- **The cycle optimality criterion.** A spanning forest is minimum if and only if every edge
 of each forest path weighs at most as much as the ambient edge joining its ends. -/

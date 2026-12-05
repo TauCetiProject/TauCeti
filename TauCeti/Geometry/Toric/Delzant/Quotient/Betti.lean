@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Index
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Darboux
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Hamiltonian
 public import TauCeti.Geometry.Toric.Delzant.Simplex
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basis
 import TauCeti.Geometry.Manifold.Algebra.TypeTags
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
@@ -66,6 +67,14 @@ has no descending edge at the vertex `0` and `p + 1` descending edges at the ver
 `TauCeti.Toric.edgeBasis_simplex_smul_proj_some`) are identified by their pairings with the active
 normals (`TauCeti.Toric.IsSmoothVertex.eq_edgeBasis_iff`).
 
+**The facet ring.** The facet ring `TauCeti.Toric.FacetRing` of `Δ`, the expected presentation
+of `H^*(M_Δ; k)` by one generator for each facet, has a basis over `k` given by the descending
+monomials of the vertices (`TauCeti.Toric.IsDelzant.facetRingBasis`). Since the total Betti number
+also counts the vertices (`TauCeti.Toric.IsDelzant.sum_bettiNumber_delzantQuotient`), over a field
+the rank of the facet ring is the total Betti number `∑_(j ≤ 2n) b_j(M_Δ; k)`
+(`TauCeti.Toric.IsDelzant.finrank_facetRing_eq_sum_bettiNumber`). Only this equality of ranks is
+proved here, not an isomorphism of the facet ring with the cohomology ring.
+
 ## Main results
 
 * `TauCeti.Toric.IsDelzant.manifoldMorseIndex_vertexChart_symm_zero`: the Morse index of
@@ -83,6 +92,8 @@ normals (`TauCeti.Toric.IsSmoothVertex.eq_edgeBasis_iff`).
   count vertices by their descending edges.
 * `TauCeti.Toric.IsDelzant.bettiNumber_delzantQuotient_two_mul_finrank_sub`: the symmetry
   `b_(2n - j) = b_j`.
+* `TauCeti.Toric.IsDelzant.finrank_facetRing_eq_sum_bettiNumber`: the rank of the facet ring is
+  the total Betti number of `M_Δ`.
 * `TauCeti.Toric.bettiNumber_delzantQuotient_simplex`: the Betti numbers of `ℂPⁿ`.
 
 ## References
@@ -390,6 +401,18 @@ theorem bettiNumber_delzantQuotient_two_mul_finrank_sub (k : Type w) [DivisionRi
       hi.finrank_eq]
   rw [hs]
   omega
+
+include hΔ hi in
+/-- **The facet ring has the total Betti number as its rank.** Over a field `k`, the rank of the
+facet ring of a Delzant polytope is the sum `∑_(j ≤ 2n) b_j(M_Δ; k)` of the Betti numbers of its
+toric manifold, `n = dim V`. Indeed both count the vertices of the polytope: the classes of the
+descending monomials of the vertices form a basis of the facet ring
+(`TauCeti.Toric.IsDelzant.facetRingBasis`), and the total Betti number is the number of vertices
+(`TauCeti.Toric.IsDelzant.sum_bettiNumber_delzantQuotient`). -/
+theorem finrank_facetRing_eq_sum_bettiNumber (k : Type w) [Field k] :
+    finrank k (FacetRing i u c k) =
+      ∑ j ∈ Finset.range (2 * finrank ℝ V + 1), bettiNumber k (DelzantQuotient i u c) j :=
+  (hΔ.finrank_facetRing k hi).trans (hΔ.sum_bettiNumber_delzantQuotient hi k).symm
 
 end IsDelzant
 

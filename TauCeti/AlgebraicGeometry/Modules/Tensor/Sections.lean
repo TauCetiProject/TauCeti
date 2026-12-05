@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
@@ -24,7 +25,7 @@ with `e` is the `Γ(X, U)`-linear map `Γ(F, U) → Γ(F ⊗ L, U)`, `t ↦ t �
 maps are bijective: over `U`, tensoring with `L` does not change the sections.
 
 These maps describe the sections of twists of a module by powers of a line bundle; see
-`TauCeti/AlgebraicGeometry/LineBundle/TwistedSections.lean` for their use over the nonvanishing
+`TauCeti/AlgebraicGeometry/LineBundle/Twisted/Sections.lean` for their use over the nonvanishing
 locus of a section of an invertible sheaf.
 
 The monoidal tensor product `F ⊗ N` is the sheafification of the sectionwise tensor product, and
@@ -36,10 +37,14 @@ of sections.
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Modules.tmulRight`: the linear map `t ↦ t ⊗ e` on sections.
+* `AlgebraicGeometry.Scheme.Modules.tensorWithSection`: tensoring by a global section.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowSection`: the tensor powers `eⁿ ∈ Γ(Lⁿ, U)`.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.surjective_sectionsFunctor_μ_iff_of_iso`: whether products of
+  sections generate the sections of a tensor product depends only on the isomorphism classes of
+  the factors.
 * `AlgebraicGeometry.Scheme.Modules.tensorUnderlyingIso_hom_app_tmulRight` and
   `AlgebraicGeometry.Scheme.Modules.tensorUnderlyingIso_hom_comp_app_tmulRight`: under the
   comparison with the sheafification of the sectionwise tensor product, `t ⊗ e` is the image of
@@ -53,6 +58,12 @@ of sections.
   over `U`, then `eⁿ` is a basis of `Lⁿ` over `U`.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight_tensorPowSection_add`: tensoring `t ⊗ eᵐ` with `eⁿ`
   gives `t ⊗ eⁿ⁺ᵐ` under the associator and the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
+
+## References
+
+* `AlgebraicGeometry.Scheme.Modules.surjective_sectionsFunctor_μ_iff_of_iso` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Modules/TensorProduct.lean`.
 -/
 
 public section
@@ -81,6 +92,24 @@ def tmulRight {U : X.Opens} (e : Γ(L, U)) : Γ(F, U) →ₗ[Γ(X, U)] Γ(F ⊗ 
 theorem tmulRight_apply {U : X.Opens} (e : Γ(L, U)) (t : Γ(F, U)) :
     tmulRight F e t = Functor.LaxMonoidal.μ (sectionsFunctor U) F L (t ⊗ₜ e) :=
   (rfl)
+
+/-- Whether products of sections over `U` generate the sections of a tensor product depends only on
+the isomorphism classes of the factors: the tensor map `Γ(M, U) ⊗ Γ(N, U) → Γ(M ⊗ N, U)` is
+surjective exactly when `Γ(M', U) ⊗ Γ(N', U) → Γ(M' ⊗ N', U)` is, for `M ≅ M'` and `N ≅ N'`. -/
+theorem surjective_sectionsFunctor_μ_iff_of_iso {U : X.Opens} {M N M' N' : X.Modules}
+    (a : M ≅ M') (b : N ≅ N') :
+    Function.Surjective (Functor.LaxMonoidal.μ (sectionsFunctor U) M N) ↔
+      Function.Surjective (Functor.LaxMonoidal.μ (sectionsFunctor U) M' N') := by
+  let S := sectionsFunctor U
+  -- Naturality of the tensor map conjugates one tensor map into the other by isomorphisms.
+  have h : Functor.LaxMonoidal.μ S M' N' ∘ (S.map a.hom ⊗ₘ S.map b.hom) =
+      S.map (a.hom ⊗ₘ b.hom) ∘ Functor.LaxMonoidal.μ S M N := by
+    rw [← ConcreteCategory.coe_comp, ← ConcreteCategory.coe_comp,
+      Functor.LaxMonoidal.μ_natural]
+  rw [← Function.Surjective.of_comp_iff'
+      (ConcreteCategory.bijective_of_isIso (S.map (a.hom ⊗ₘ b.hom))), ← h,
+    Function.Surjective.of_comp_iff _
+      (ConcreteCategory.bijective_of_isIso (S.map a.hom ⊗ₘ S.map b.hom)).surjective]
 
 /-- Under the identification of the monoidal tensor product with the sheafification of the
 sectionwise tensor product, `s ⊗ t` is the image of the pure tensor under sheafification. -/
@@ -215,7 +244,7 @@ theorem restrictFunctor_μ_app_tmulRight {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenI
       tmulRight F (L := L) (U := j ''ᵁ W) e t :=
   SheafOfModules.pushforward_μ_app_tmul (restrictRingCatSheafHom j) F L (op W) t e
 
-/-! ### Bijectivity over a basis section -/
+/-! ### Tensoring with a global section -/
 
 /-- Tensor a module sheaf with a global section of another module sheaf. -/
 def tensorWithSection (s : Γ(L, ⊤)) : F ⟶ F ⊗ L :=
@@ -235,6 +264,52 @@ theorem tensorWithSection_app_apply (s : Γ(L, ⊤)) (U : X.Opens) (t : Γ(F, U)
   refine (whiskerLeft_app_tmulRight F (L.unitHomEquivTop.symm s) _ t).trans ?_
   exact congrArg (fun e ↦ tmulRight F e t)
     ((L.unitHomEquivTop_symm_val_app s U 1).trans (one_smul _ _))
+
+/-- Tensoring by a section and postcomposing on the second factor is tensoring by the image
+section. -/
+@[reassoc (attr := simp)]
+theorem tensorWithSection_comp_whiskerLeft {P : X.Modules} (s : Γ(L, ⊤)) (f : L ⟶ P) :
+    tensorWithSection F s ≫ F ◁ f = tensorWithSection F (f.app ⊤ s) := by
+  let a : 𝟙_ X.Modules ⟶ L := L.unitHomEquivTop.symm s
+  let b : 𝟙_ X.Modules ⟶ P := P.unitHomEquivTop.symm (f.app ⊤ s)
+  have h : a ≫ f = b := by
+    apply P.unitHomEquivTop.injective
+    exact (unitHomEquivTop_comp L a f).trans (by
+      simp only [a, b, Equiv.apply_symm_apply])
+  calc
+    tensorWithSection F s ≫ F ◁ f = ((ρ_ F).inv ≫ F ◁ a) ≫ F ◁ f := by
+      rw [tensorWithSection_def]
+    _ = (ρ_ F).inv ≫ F ◁ (a ≫ f) := by rw [whiskerLeft_comp, Category.assoc]
+    _ = tensorWithSection F (f.app ⊤ s) := by
+      rw [tensorWithSection_def]
+      exact congrArg (fun g : 𝟙_ X.Modules ⟶ P ↦ (ρ_ F).inv ≫ F ◁ g) h
+
+/-- Tensoring on the right is additive in the section. -/
+theorem tensorWithSection_add (s t : Γ(L, ⊤)) :
+    tensorWithSection F (s + t) = tensorWithSection F s + tensorWithSection F t := by
+  ext U x
+  rw [Hom.add_app, AddCommGrpCat.hom_add_apply, tensorWithSection_app_apply,
+    tensorWithSection_app_apply, tensorWithSection_app_apply, map_add, tmulRight_add]
+
+/-- Multiplying the section by a global function multiplies the tensor morphism by that
+function on its target. -/
+theorem tensorWithSection_smul (r : Γ(X, ⊤)) (s : Γ(L, ⊤)) :
+    tensorWithSection F (r • s) =
+      tensorWithSection F s ≫ globalSectionsSmul (F ⊗ L) r := by
+  ext U x
+  rw [Hom.comp_app, ConcreteCategory.comp_apply, tensorWithSection_app_apply,
+    tensorWithSection_app_apply, Scheme.Modules.map_smul]
+  rw [tmulRight_smul, globalSectionsSmul_app, smul_apply]
+
+/-- Tensoring by a section is natural in the first tensor factor. -/
+@[reassoc]
+theorem tensorWithSection_comp_whiskerRight {P : X.Modules} (s : Γ(L, ⊤)) (f : F ⟶ P) :
+    tensorWithSection F s ≫ f ▷ L = f ≫ tensorWithSection P s := by
+  let g : 𝟙_ X.Modules ⟶ L := L.unitHomEquivTop.symm s
+  rw [tensorWithSection_def, tensorWithSection_def, Category.assoc,
+    whisker_exchange f g, ← rightUnitor_inv_naturality_assoc]
+
+/-! ### Bijectivity over a basis section -/
 
 /-- If a global section `s` is a basis of `L` on every open, then tensoring with `s` is bijective
 on the sections over every open. -/

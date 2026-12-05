@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Center
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Geometry.Symplectic.WittExtension
@@ -175,7 +176,7 @@ theorem exists_eq_smul_of_commute (hV : finrank ℝ V = 2)
       abel
     · simp only [Fin.mk_one, hb1, LinearMap.sub_apply, LinearMap.smul_apply,
         one_apply_eq_self]
-      rw [← mul_apply_eq_comp, ← hAB.eq, mul_apply_eq_comp, ← hBv]
+      rw [← hAB.apply_apply, ← hBv]
       simp only [map_add, map_smul]
       abel
   have ha : a = 0 := eq_zero_of_smul_one_mem (by

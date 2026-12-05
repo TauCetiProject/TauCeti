@@ -91,7 +91,7 @@ theorem isHermitian_tristramLevineForm (V : Matrix ι ι ℝ) (ω : ℂ) :
   have h : tristramLevineForm V ω =
       (1 - ω) • V.map ((↑) : ℝ → ℂ) + ((1 - ω) • V.map ((↑) : ℝ → ℂ))ᴴ := by
     ext i j
-    simp [tristramLevineForm, Matrix.conjTranspose_apply]
+    simp [tristramLevineForm]
   rw [h]
   exact Matrix.isHermitian_add_transpose_self _
 
