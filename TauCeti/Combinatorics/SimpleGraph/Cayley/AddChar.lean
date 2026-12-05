@@ -11,24 +11,26 @@ public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
-# Characters are eigenvectors of Cayley graphs of commutative groups
+# Characters are eigenvectors of Cayley graphs
 
-Let `A` be a finite commutative group and `S` a finite symmetric subset avoiding `0`, so that
-in `SimpleGraph.addCayley S` the neighbours of `x` are the elements `x + s`, `s ∈ S`. For every
-character `ψ` of `A` (with values in any commutative ring),
-`(A ψ)(x) = ∑_{s ∈ S} ψ(x + s) = (∑_{s ∈ S} ψ(s)) ψ(x)`, so `ψ` is an eigenvector of the
-adjacency matrix with eigenvalue `∑_{s ∈ S} ψ(s)`. The complex characters form a basis of
-`A → ℂ` (`AddChar.complexBasis`), in which the adjacency matrix is diagonal; hence its
-characteristic polynomial is the product of the factors `X - ∑_{s ∈ S} ψ(s)` over all complex
-characters `ψ`.
+Let `A` be a finite group and `S` a finite symmetric subset avoiding `0`, so that in
+`SimpleGraph.addCayley S` the neighbours of `x` are the elements `x + s`, `s ∈ S`. For every
+character `ψ` of `A` with values in a commutative semiring,
+`(A ψ)(x) = ∑_{s ∈ S} ψ(x + s) = (∑_{s ∈ S} ψ(s)) ψ(x)`: this is the eigenvector equation for
+the adjacency matrix with eigenvalue `∑_{s ∈ S} ψ(s)`, and `ψ` is an eigenvector when the
+semiring is nontrivial (as `ψ 0 = 1`). For a finite commutative group the complex characters
+form a basis of `A → ℂ` (`AddChar.complexBasis`), in which the adjacency matrix is diagonal;
+hence its characteristic polynomial is the product of the factors `X - ∑_{s ∈ S} ψ(s)` over all
+complex characters `ψ`.
 
 ## Main results
 
-* `TauCeti.adjMatrix_addCayley_mulVec_addChar_eq`: every character `ψ : AddChar A R` is an
-  eigenvector of the adjacency matrix of `addCayley S` over `R`, with eigenvalue
-  `∑_{s ∈ S} ψ(s)`.
+* `TauCeti.adjMatrix_addCayley_mulVec_addChar_eq`: every character `ψ : AddChar A R` satisfies
+  the eigenvector equation for the adjacency matrix of `addCayley S` over `R`, with eigenvalue
+  `∑_{s ∈ S} ψ(s)`; when `R` is nontrivial, `ψ` is an eigenvector.
 * `TauCeti.adjMatrix_addCayley_mulVec_addChar`: over `ℂ`, the eigenvector statement together
   with the characteristic polynomial `∏_ψ (X - ∑_{s ∈ S} ψ(s))`.
 
@@ -51,13 +53,12 @@ open scoped Pointwise
 
 namespace TauCeti
 
-variable {A : Type*} [AddCommGroup A] [Fintype A] [DecidableEq A] {S : Finset A}
-
-/-- **Characters are eigenvectors of Cayley graphs.** For a finite commutative group, a symmetric
-`S` avoiding `0` and a character `ψ` with values in a commutative ring `R`, the vector `ψ` is an
-eigenvector of the adjacency matrix of `addCayley S` over `R`, with eigenvalue
-`∑_{s ∈ S} ψ(s)`. -/
-theorem adjMatrix_addCayley_mulVec_addChar_eq {R : Type*} [CommRing R] (hS : -S = S)
+/-- **Characters are eigenvectors of Cayley graphs.** For a finite group, a symmetric `S`
+avoiding `0` and a character `ψ` with values in a commutative semiring `R`, the vector `ψ`
+satisfies the eigenvector equation for the adjacency matrix of `addCayley S` over `R`, with
+eigenvalue `∑_{s ∈ S} ψ(s)`; when `R` is nontrivial, `ψ` is nonzero and so an eigenvector. -/
+theorem adjMatrix_addCayley_mulVec_addChar_eq {A R : Type*} [AddGroup A] [Fintype A]
+    [DecidableEq A] [CommSemiring R] {S : Finset A} (hS : -S = S)
     (h0 : (0 : A) ∉ S) (ψ : AddChar A R) :
     (addCayley (S : Set A)).adjMatrix R *ᵥ ⇑ψ = (∑ s ∈ S, ψ s) • ⇑ψ := by
   have hS' : -(S : Set A) = S := by rw [← Finset.coe_neg, hS]
@@ -70,9 +71,9 @@ theorem adjMatrix_addCayley_mulVec_addChar_eq {R : Type*} [CommRing R] (hS : -S 
     (fun y _ ↦ add_neg_cancel_left x y) (fun s _ ↦ neg_add_cancel_left x s) fun y _ ↦ ?_
   · simpa using hy
   · simpa using hs
-  · rw [← AddChar.map_add_eq_mul]
-    congr 1
-    abel
+  · rw [mul_comm, ← AddChar.map_add_eq_mul, add_neg_cancel_left]
+
+variable {A : Type*} [AddCommGroup A] [Fintype A] [DecidableEq A] {S : Finset A}
 
 /-- **The spectrum of a Cayley graph of a commutative group.** For a finite commutative group, a
 symmetric `S` avoiding `0` and a character `ψ`, the vector `ψ` is an eigenvector of the
@@ -83,23 +84,10 @@ theorem adjMatrix_addCayley_mulVec_addChar (hS : -S = S) (h0 : (0 : A) ∉ S) :
         (addCayley (S : Set A)).adjMatrix ℂ *ᵥ ⇑ψ = (∑ s ∈ S, ψ s) • ⇑ψ) ∧
       ((addCayley (S : Set A)).adjMatrix ℂ).charpoly =
         ∏ ψ : AddChar A ℂ, (X - C (∑ s ∈ S, ψ s)) := by
-  classical
   refine ⟨adjMatrix_addCayley_mulVec_addChar_eq hS h0, ?_⟩
-  -- In the basis of characters the adjacency matrix is diagonal.
-  have hdiag : LinearMap.toMatrix (AddChar.complexBasis A) (AddChar.complexBasis A)
-      ((addCayley (S : Set A)).adjMatrix ℂ).mulVecLin =
-        diagonal fun ψ : AddChar A ℂ ↦ ∑ s ∈ S, ψ s := by
-    ext ψ φ
-    have hr : (AddChar.complexBasis A).repr ⇑φ = Finsupp.single φ 1 := by
-      simpa using (AddChar.complexBasis A).repr_self φ
-    rw [LinearMap.toMatrix_apply, AddChar.complexBasis_apply, mulVecLin_apply,
-      adjMatrix_addCayley_mulVec_addChar_eq hS h0, map_smul, hr, Finsupp.smul_apply,
-      Finsupp.single_apply, diagonal_apply]
-    by_cases h : ψ = φ
-    · subst h
-      simp
-    · simp [h, Ne.symm h]
-  rw [← charpoly_mulVecLin, ← LinearMap.charpoly_toMatrix _ (AddChar.complexBasis A), hdiag,
-    charpoly_diagonal]
+  -- The characters form a basis of eigenvectors of the adjacency matrix.
+  rw [← charpoly_mulVecLin]
+  exact LinearMap.charpoly_eq_prod_of_apply_eq_smul (AddChar.complexBasis A) fun ψ ↦ by
+    rw [AddChar.complexBasis_apply, mulVecLin_apply, adjMatrix_addCayley_mulVec_addChar_eq hS h0]
 
 end TauCeti
