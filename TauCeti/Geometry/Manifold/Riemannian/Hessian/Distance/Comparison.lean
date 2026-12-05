@@ -16,14 +16,24 @@ public import
 /-!
 # Lower distance-Hessian bounds from upper radial sectional curvature
 
-The actual exponential Jacobi field satisfies the curvature-cotangent lower pairing bound.
-The transverse Jacobi-to-Hessian identity therefore gives the model lower Hessian bound on
-metric normal balls under an upper radial sectional-curvature bound, in every dimension.
+On a metric normal ball centered at `p` with radial sectional curvature at most `κ`, write
+`r = dist p q` and `ct_κ = curvatureCotangent κ`. At noncentral points, with `r < π / √κ`
+when `κ > 0`, this file proves:
+
+* `ct_κ(r) * ‖X‖² ≤ Hess r(X, X)` for `X` perpendicular to the distance gradient;
+* `ct_κ(r) * (‖X‖² - dr(X)²) ≤ Hess r(X, X)` for every tangent vector;
+* `(n - 1) * ct_κ(r) ≤ Δr`, where `n` is the manifold dimension.
+
+These estimates control the second derivatives and Laplacian of distance for geometric
+comparison arguments.
 
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018),
   Chapters 10–12. The comparison uses the Jacobi-field pairing form of Rauch's theorem.
+* Adapted from Riccardo Brasca's
+  [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/e72c7041e99bf60f2c8a6616a4dc06f43f7afd18)
+  formalization.
 -/
 
 public noncomputable section
@@ -68,6 +78,7 @@ private theorem curvatureTensor_radial_le
   have hvel := h.curveVelocity_riemannianExp_smul_eq_mgradient_dist hU hv ht htR
   dsimp only
   rw [hvel] at hX ⊢
+  -- Fold the exponential endpoint into `q` so the orthogonality hypothesis matches `hc` below.
   change ⟪X, mgradient I (fun x ↦ dist p x) q⟫_ℝ = 0 at hX
   have hnorm := h.norm_mgradient_dist hU hq hne
   have hc := ((leviCivitaConnection I M).forall_sectionalCurvature_le_fixed_iff
@@ -99,6 +110,7 @@ private theorem curvatureCotangent_mul_norm_radialJacobi_sq_le_hessian_dist
   have hJ0 : J 0 = 0 := by
     dsimp only [J]
     simp only [zero_smul]
+    -- The domain's tangent space is definitionally its model space, with the same zero.
     erw [map_zero]
   have hwithinVel (u : ℝ) (hu : u ∈ s) :
       curveVelocityWithin I γ s u = curveVelocity I γ u :=
@@ -115,6 +127,7 @@ private theorem curvatureCotangent_mul_norm_radialJacobi_sq_le_hessian_dist
     · rw [hJ0, inner_zero_left]
     · rw [alongCurveWithin_mfderiv_riemannianExp_zero,
         hwithinVel 0 zero_mem_geodesicInterval, curveVelocity_riemannianExp_smul_zero]
+      -- Tangent fibers have underlying type `E`; substituting `q = p` identifies their metrics.
       have hinit (q : M) (hq : q = p) :
           ⟪(show TangentSpace I q from w), (show TangentSpace I q from v)⟫_ℝ = 0 := by
         subst q
@@ -132,12 +145,14 @@ private theorem curvatureCotangent_mul_norm_radialJacobi_sq_le_hessian_dist
   rw [sub_zero] at hcomp
   rw [alongCurveWithin_of_mem_nhds _ γ J
     (isOpen_geodesicInterval.mem_nhds (hseg ⟨ht, le_rfl⟩))] at hcomp
-  erw [h.inner_alongCurve_mfderiv_riemannianExp_eq_hessian_dist_of_inner_eq_zero
+  dsimp only [γ, J] at hcomp
+  rw [h.inner_alongCurve_mfderiv_riemannianExp_eq_hessian_dist_of_inner_eq_zero
     hU hv hw ht htR] at hcomp
   exact hcomp
 
 /-- On a metric normal ball, an upper radial sectional-curvature bound gives the model lower
-Hessian bound at every noncentral point and every vector perpendicular to the distance gradient. -/
+Hessian bound for every vector perpendicular to the distance gradient at a noncentral point,
+with distance from the center less than `π / √κ` when `κ > 0`. -/
 theorem curvatureCotangent_mul_norm_sq_le_hessian_dist
     (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
     (hK : ∀ q ∈ Metric.ball p R, q ≠ p → ∀ a : TangentSpace I q,
@@ -167,11 +182,12 @@ theorem curvatureCotangent_mul_norm_sq_le_hessian_dist
   have hv : ‖v‖ = 1 := by
     simp only [v, norm_smul, norm_inv, Real.norm_eq_abs, abs_norm, inv_mul_cancel₀ ht.ne']
   have huv : ‖u‖ • v = u := by
-    rw [show v = ‖u‖⁻¹ • u from rfl, smul_smul, mul_inv_cancel₀ ht.ne', one_smul]
+    simp only [v, smul_smul, mul_inv_cancel₀ ht.ne', one_smul]
   have huw : ‖u‖ • w = a := by
-    rw [show w = ‖u‖⁻¹ • a from rfl, smul_smul, mul_inv_cancel₀ ht.ne', one_smul]
+    simp only [w, smul_smul, mul_inv_cancel₀ ht.ne', one_smul]
   have hi : mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) u a = X := by
     have hh := DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog (hU hu)) X
+    -- Unfold composition and the identity across the definitionally equal tangent model spaces.
     change mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) u
       (mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
         (riemannianExp I M p u) X) = X at hh
@@ -189,6 +205,7 @@ theorem curvatureCotangent_mul_norm_sq_le_hessian_dist
   have hcomp := h.curvatureCotangent_mul_norm_radialJacobi_sq_le_hessian_dist
     hU hK hv hw ht htR (fun hκ ↦ by simpa only [hd] using hmodel hκ)
   dsimp only at hcomp
+  -- Rewriting the endpoint also changes its tangent fiber; `erw` unfolds its model-space type.
   erw [huv, huw, hi] at hcomp
   rwa [hd]
 
@@ -223,24 +240,23 @@ theorem curvatureCotangent_mul_norm_sq_sub_mvfderiv_sq_le_hessian_dist
     ring
   have hGX : hessian I (fun x ↦ dist p x) q G X = 0 := h.hessian_dist_mgradient_eq_zero hU hq X
   have hGG' : hessian I (fun x ↦ dist p x) q G G = 0 := h.hessian_dist_mgradient_eq_zero hU hq G
-  have hXG : hessian I (fun x ↦ dist p x) q X G = 0 := by
-    rw [hessian_symm q ((h.contMDiffAt_dist hU hq hne).of_le (by simp))]
-    exact hGX
+  have hXG : hessian I (fun x ↦ dist p x) q X G = 0 :=
+    (h.hessian_dist_symm hU hq hne X G).trans hGX
   have hHess : hessian I (fun x ↦ dist p x) q Z Z =
       hessian I (fun x ↦ dist p x) q X X := by
-    have hhGX := hGX
-    have hhGG := hGG'
-    have hhXG := hXG
-    simp only [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient] at hhGX hhGG hhXG ⊢
+    simp only [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient] at hGX hGG' hXG ⊢
     simp only [Z, map_sub, map_smul, inner_sub_left, inner_sub_right,
-      real_inner_smul_left, real_inner_smul_right, hhGX, hhGG, hhXG, mul_zero,
+      real_inner_smul_left, real_inner_smul_right, hGX, hGG', hXG, mul_zero,
       sub_zero]
   have hc := h.curvatureCotangent_mul_norm_sq_le_hessian_dist hU hK hq hne hmodel Z horth
   rw [hHess, hnorm] at hc
   dsimp only [c, G] at hc
   rwa [inner_mgradient] at hc
 
-/-- Tracing the full lower Hessian comparison gives the model lower Laplacian bound. -/
+/-- On a metric normal ball with radial sectional curvature at most `κ`, the Laplacian of the
+distance from the center is at least `(n - 1) * curvatureCotangent κ r`, where `n` is the manifold
+dimension and `r` is the distance from the center. The point must be noncentral, with
+`r < π / √κ` when `κ > 0`. -/
 theorem finrank_sub_one_mul_curvatureCotangent_le_laplaceBeltrami_dist
     (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U)
     (hK : ∀ q ∈ Metric.ball p R, q ≠ p → ∀ a : TangentSpace I q,
