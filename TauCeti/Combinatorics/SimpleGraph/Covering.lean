@@ -25,6 +25,8 @@ connected base all fibres of a covering have the same size, and coverings compos
 ## Main definitions
 
 * `SimpleGraph.Hom.IsCovering`: `f : G →g H` is a covering.
+* `SimpleGraph.Hom.IsCovering.fiberEquivOfAdj`: the bijection between the fibres of a covering
+  over adjacent vertices.
 
 ## Main results
 
@@ -33,6 +35,7 @@ connected base all fibres of a covering have the same size, and coverings compos
   eigenvectors of `A_G` for the same eigenvalue.
 * `SimpleGraph.Hom.IsCovering.charpoly_dvd`: the characteristic polynomial of `A_H` divides that
   of `A_G`, over every commutative ring.
+* `SimpleGraph.Hom.IsCovering.exists_adj_of_adj`: edges of the base lift to the cover.
 * `SimpleGraph.Hom.IsCovering.exists_card_fiber_eq`: a covering of a connected graph has fibres
   of constant size.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
@@ -127,39 +130,65 @@ theorem charpoly_dvd [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W] [De
       ← charpoly_map, ← charpoly_map, adjMatrix_map, adjMatrix_map]
   simpa only [← charpoly_map, adjMatrix_map] using Polynomial.map_dvd (Int.castRingHom R) hℤ
 
-/-- **Fibres of a covering.** A covering of a connected graph has fibres of constant size: a
-covering restricts to a bijection between the fibres over adjacent vertices. -/
+/-- **Lifting edges.** For a covering `f` and adjacent vertices `x`, `y` of the base, every vertex
+over `x` has a neighbour over `y`. -/
+theorem exists_adj_of_adj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : V} (ha : f a = x) :
+    ∃ b, G.Adj a b ∧ f b = y :=
+  (hf.2 a).surjOn (by simpa only [mem_neighborSet, ha] using hxy)
+
+/-- For a covering `f` and adjacent vertices `x`, `y` of the base, the bijection between the fibres
+over `x` and over `y` sending a vertex over `x` to its unique neighbour over `y`. -/
+noncomputable def fiberEquivOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
+    f ⁻¹' {x} ≃ f ⁻¹' {y} :=
+  Equiv.ofBijective
+    (fun a ↦ ⟨(hf.exists_adj_of_adj hxy a.property).choose,
+      (hf.exists_adj_of_adj hxy a.property).choose_spec.2⟩)
+    ⟨fun a a' he ↦ by
+      have h₁ := (hf.exists_adj_of_adj hxy a.property).choose_spec.1
+      have h₂ := (hf.exists_adj_of_adj hxy a'.property).choose_spec.1
+      -- `he` says that `a` and `a'` have the same chosen neighbour over `y`.
+      have he' := congrArg Subtype.val he
+      dsimp only at he'
+      rw [← he'] at h₂
+      exact Subtype.ext ((hf.2 _).injOn h₁.symm h₂.symm
+        ((a.property : f a = x).trans (a'.property : f a' = x).symm)),
+    fun b ↦ by
+      obtain ⟨a, ha, hax⟩ := hf.exists_adj_of_adj hxy.symm b.property
+      have he := (hf.exists_adj_of_adj hxy hax).choose_spec
+      exact ⟨⟨a, hax⟩, Subtype.ext ((hf.2 a).injOn he.1 ha.symm
+        (he.2.trans (b.property : f b = y).symm))⟩⟩
+
+/-- `fiberEquivOfAdj` sends a vertex `a` over `x` to a neighbour of `a`. -/
+theorem adj_fiberEquivOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) (a : f ⁻¹' {x}) :
+    G.Adj a (hf.fiberEquivOfAdj hxy a) :=
+  (hf.exists_adj_of_adj hxy a.property).choose_spec.1
+
+/-- **Characterization of `fiberEquivOfAdj`.** It sends a vertex `a` over `x` to the vertex `b`
+over `y` exactly when `a` and `b` are adjacent. -/
+theorem fiberEquivOfAdj_eq_iff (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : f ⁻¹' {x}}
+    {b : f ⁻¹' {y}} : hf.fiberEquivOfAdj hxy a = b ↔ G.Adj a b := by
+  refine ⟨fun h ↦ h ▸ hf.adj_fiberEquivOfAdj hxy a, fun h ↦ Subtype.ext ?_⟩
+  exact (hf.2 a).injOn (hf.adj_fiberEquivOfAdj hxy a) h
+    (((hf.fiberEquivOfAdj hxy a).property : f _ = y).trans (b.property : f b = y).symm)
+
+/-- The fibres of a covering over adjacent vertices have the same size. -/
+theorem card_fiber_eq_of_adj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
+    Nat.card (f ⁻¹' {x}) = Nat.card (f ⁻¹' {y}) :=
+  Nat.card_congr (hf.fiberEquivOfAdj hxy)
+
+/-- **Fibres of a covering.** A covering of a connected graph has fibres of constant size. -/
 theorem exists_card_fiber_eq (hf : f.IsCovering) (hH : H.Connected) :
     ∃ m : ℕ, ∀ y, Nat.card (f ⁻¹' {y}) = m := by
-  have lift_adj {x y : W} (hxy : H.Adj x y) {a : V} (ha : f a = x) :
-      ∃ b, G.Adj a b ∧ f b = y :=
-    (hf.2 a).surjOn (by simpa only [mem_neighborSet, ha] using hxy)
-  have card_eq_of_adj {x y : W} (hxy : H.Adj x y) :
-      Nat.card (f ⁻¹' {x}) = Nat.card (f ⁻¹' {y}) := by
-    let chooseLift (a : f ⁻¹' ({x} : Set W)) := lift_adj hxy a.property
-    let e (a : f ⁻¹' ({x} : Set W)) : f ⁻¹' ({y} : Set W) :=
-      ⟨(chooseLift a).choose, (chooseLift a).choose_spec.2⟩
-    apply Nat.card_congr (Equiv.ofBijective e ⟨?_, ?_⟩)
-    · intro a a' he
-      have ha := (chooseLift a).choose_spec.1.symm
-      have ha' : G.Adj (e a) a' := he.symm ▸ (chooseLift a').choose_spec.1.symm
-      exact Subtype.ext ((hf.2 (e a)).injOn ha ha'
-        ((a.property : f a = x).trans (a'.property : f a' = x).symm))
-    · intro b
-      obtain ⟨a, ha, hax⟩ := lift_adj hxy.symm b.property
-      let a' : f ⁻¹' ({x} : Set W) := ⟨a, hax⟩
-      have he := (chooseLift a').choose_spec
-      exact ⟨a', Subtype.ext ((hf.2 a).injOn he.1 ha.symm
-        (he.2.trans (b.property : f b = y).symm))⟩
   obtain ⟨x⟩ := hH.nonempty
   refine ⟨Nat.card (f ⁻¹' {x}), fun y ↦ (hH.preconnected y x).elim fun p ↦ ?_⟩
   induction p with
   | nil => rfl
-  | cons h _ ih => exact (card_eq_of_adj h).trans ih
+  | cons h _ ih => exact (hf.card_fiber_eq_of_adj h).trans ih
 
 end IsCovering
 
 /-- The identity homomorphism is a covering. -/
+@[simp]
 theorem isCovering_id : (Hom.id : G →g G).IsCovering :=
   ⟨Function.surjective_id, fun _ ↦ Set.bijOn_id _⟩
 
