@@ -77,10 +77,12 @@ theorem torsionValue_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ) 
   rw [torsionValue_def, torsionValue_def, twistedTranslate_twistedTranslate, Pi.smul_apply,
     smul_eq_mul]
 
-/-- Torsion values pull back along a continuous complex linear endomorphism `g`: if `g` pulls the
-form of `D'` back to the form of `D` (`ContinuousLinearMap.pullbackForm`), then the torsion value of
-`f ∘ g` at `u` for `D` is the torsion value of `f` at `g u` for `D'`. -/
-theorem torsionValue_comp {D D' : AppellHumbertData L} {g : V →L[ℂ] V}
+/-- Torsion values pull back along a continuous complex linear endomorphism `g`: for data `D` and
+`D'` on possibly different subgroups `L` and `L'`, if `g` pulls the form of `D'` back to the form
+of `D` (`ContinuousLinearMap.pullbackForm`), then the torsion value of `f ∘ g` at `u` for `D` is
+the torsion value of `f` at `g u` for `D'`. -/
+theorem torsionValue_comp {L' : Submodule ℤ V} {D : AppellHumbertData L}
+    {D' : AppellHumbertData L'} {g : V →L[ℂ] V}
     (hg : D'.form.pullbackForm g = D.form) (f : V → ℂ) (u : V) :
     D.torsionValue (f ∘ g) u = D'.torsionValue f (g u) := by
   rw [torsionValue_eq, torsionValue_eq, ← hg, ContinuousLinearMap.pullbackForm_apply,
