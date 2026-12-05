@@ -24,10 +24,10 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
   `∑ u ∈ s, hodgeTateJump j ρ γ u ≤ Module.finrank ℂ_[p] (T →ₛₗ[γ] ℂ_[p])`.
 * `PadicComplex.finite_support_hodgeTateJump`: only finitely many weights `u : ℤ` have nonzero
   `hodgeTateJump j ρ γ u`.
-* `PadicComplex.hodgeTateJump_eq_zero_of_forall_mem_range_pullback`: when `Set.range j ∈ 𝓝 1` and
-  `L →ₛₗ[γ₀] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, vanishing of `hodgeTateJump j ρL γ₀ k`
-  forces vanishing of `hodgeTateJump j ρ γ k` for every compatible `γ` when every vector of `V`
-  lies in the image of an eventually equivariant semilinear map from `L`.
+* `PadicComplex.hodgeTateJump_eq_zero_of_forall_mem_range_pullback`: when
+  `hodgeTateMaps j ρL γ₀ k` is finite-dimensional over `PadicAlgCl p`, vanishing of
+  `hodgeTateJump j ρL γ₀ k` forces vanishing of `hodgeTateJump j ρ γ k` for every compatible `γ`
+  when every vector of `V` lies in the image of an eventually equivariant semilinear map from `L`.
 * `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero`: when `Set.range j ∈ 𝓝 1`, uniform
   finiteness of the union of Hodge–Tate jump supports across all `γ : K →ₐ[O] ℂ_[p]` via eventually
   equivariant semilinear maps from a source `L` whose space of semilinear maps
@@ -134,17 +134,16 @@ section UniformJumpBounds
 variable {O K L V : Type*} [CommSemiring O] [CommSemiring K]
   [AddCommMonoid L] [Module O L] [AddCommMonoid V] [Module K V]
 
-/-- If `Set.range j ∈ 𝓝 1`, `L →ₛₗ[γ₀] ℂ_[p]` is finite-dimensional over `ℂ_[p]`,
+/-- If `hodgeTateMaps j ρL γ₀ k` is finite-dimensional over `PadicAlgCl p`,
 `γ : K →+* ℂ_[p]` is compatible with `γ₀ : O →+* ℂ_[p]` via `φ : O →+* K`, and every vector of `V`
 lies in the image of an eventually equivariant `φ`-semilinear map from `L`, then
 `hodgeTateJump j ρL γ₀ k = 0` forces `hodgeTateJump j ρ γ k = 0`. -/
 theorem hodgeTateJump_eq_zero_of_forall_mem_range_pullback {φ : O →+* K} {γ₀ : O →+* ℂ_[p]}
     {γ : K →+* ℂ_[p]} [RingHomCompTriple φ γ γ₀] {ρL : Representation O Γ L}
-    {ρ : Representation K Γ V} (hj : Set.range j ∈ 𝓝 1) [Module.Finite ℂ_[p] (L →ₛₗ[γ₀] ℂ_[p])]
+    {ρ : Representation K Γ V} {k : ℤ} [Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρL γ₀ k)]
     (hfac : ∀ v : V, ∃ u : L →ₛₗ[φ] V,
       (∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)) ∧ v ∈ Set.range u)
-    {k : ℤ} (hk : hodgeTateJump j ρL γ₀ k = 0) : hodgeTateJump j ρ γ k = 0 := by
-  have : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρL γ₀ k) := finite_hodgeTateMaps hj k
+    (hk : hodgeTateJump j ρL γ₀ k = 0) : hodgeTateJump j ρ γ k = 0 := by
   have hbotL : hodgeTateMaps j ρL γ₀ k = ⊥ := (hodgeTateJump_eq_zero_iff k).mp hk
   have hbotV : hodgeTateMaps j ρ γ k = ⊥ := eq_bot_iff.mpr fun f hf ↦ LinearMap.ext fun v ↦ by
     obtain ⟨u, hu_eq, y, rfl⟩ := hfac v
@@ -166,7 +165,9 @@ theorem finite_setOf_exists_hodgeTateJump_ne_zero [Algebra O K] [Algebra O ℂ_[
   rintro k ⟨γ, hk⟩
   have : RingHomCompTriple (algebraMap O K) γ.toRingHom (algebraMap O ℂ_[p]) :=
     ⟨γ.comp_algebraMap_of_tower O⟩
-  exact fun h0 ↦ hk (hodgeTateJump_eq_zero_of_forall_mem_range_pullback hj hfac h0)
+  have : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρL (algebraMap O ℂ_[p]) k) :=
+    finite_hodgeTateMaps hj k
+  exact fun h0 ↦ hk (hodgeTateJump_eq_zero_of_forall_mem_range_pullback hfac h0)
 
 end UniformJumpBounds
 
