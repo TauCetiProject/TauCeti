@@ -727,4 +727,16 @@ theorem reductionHomotopyEquiv_inv_f_apply (k : ℤ) (y : (B.transfer c).totalDe
         y : B.totalDegree S k).val = (B.reduction c v hv).incl y.val :=
   chainComplexHom_f_apply ..
 
+/-- The homotopy contracting the composite of the inclusion after the projection is, from total
+degree `i` to total degree `j = i + 1`, the negative of the homotopy of the reduction on chains. -/
+theorem reductionHomotopyEquiv_homotopyHomInvId_hom_apply {i j : ℤ} (hij : i + 1 = j)
+    (x : (B.chainComplex hboundary hpushforward).X i) :
+    ((((B.reductionHomotopyEquiv c v hv hboundary hpushforward hincl hproj
+        hhomotopy).homotopyHomInvId.hom i j).hom x : B.totalDegree S j)).val =
+      -(B.reduction c v hv).homotopy (x : B.totalDegree S i).val := by
+  simp only [reductionHomotopyEquiv, Homotopy.trans_hom, Homotopy.ofEq_hom, Pi.zero_apply,
+    zero_add, add_zero]
+  exact B.chainComplexHomotopy_hom_apply B hboundary hpushforward hboundary hpushforward _ _ _ _
+    _ hij x
+
 end TauCeti.BottChainData
