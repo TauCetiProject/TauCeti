@@ -9,9 +9,6 @@ public import TauCeti.Algebra.TensorProduct.Ideal
 public import TauCeti.RingTheory.Jacobson.BaseChange
 public import TauCeti.RingTheory.Jacobson.Quotient
 public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
--- Non-public: the preimage description of the Jacobson radical along a surjection
--- (`TauCeti.Ring.comap_jacobson_of_ker_le`) is used only inside a proof.
-import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # The Jacobson radical of a group algebra under scalar extension
@@ -105,7 +102,7 @@ private theorem tensorCommAlgEquiv_lTensor_mem_map
           (Ring.jacobson (MonoidAlgebra k G)) := by
   induction z using TensorProduct.inductionOn with
   | tmul l a =>
-    change tensorCommAlgEquiv (l ⊗ₜ[k] (a : MonoidAlgebra k G)) ∈ _
+    rw [LinearMap.lTensor_tmul, Submodule.subtype_apply]
     rw [tensorCommAlgEquiv_tmul]
     have ha : (a : MonoidAlgebra k G) ∈ Ring.jacobson (MonoidAlgebra k G) := a.property
     have hmem : MonoidAlgebra.map (algebraMap k L) (a : MonoidAlgebra k G) ∈
@@ -134,15 +131,9 @@ theorem jacobson_baseChange :
       AlgEquiv.apply_symm_apply _ x
     have hsymm : (tensorCommAlgEquiv : L ⊗[k] MonoidAlgebra k G ≃ₐ[k] MonoidAlgebra L G).symm x ∈
         Ring.jacobson (L ⊗[k] MonoidAlgebra k G) := by
-      have hcomap : (Ring.jacobson (MonoidAlgebra L G)).comap tensorCommRingEquiv.toRingHom =
-          Ring.jacobson (L ⊗[k] MonoidAlgebra k G) :=
-        TauCeti.Ring.comap_jacobson_of_ker_le tensorCommRingEquiv.surjective (by
-          intro z hz
-          rw [RingHom.mem_ker] at hz
-          have hz0 : z = 0 := tensorCommRingEquiv.injective (by simpa using hz)
-          rw [hz0]
-          exact zero_mem _)
-      rw [← hcomap, Ideal.mem_comap]
+      rw [← RingEquiv.apply_mem_jacobson_iff (e := tensorCommRingEquiv)]
+      -- `tensorCommRingEquiv` is `tensorCommAlgEquiv` seen as a ring equivalence, so
+      -- applying it to the `AlgEquiv` preimage is the same application, definitionally.
       change tensorCommAlgEquiv
         ((tensorCommAlgEquiv : L ⊗[k] MonoidAlgebra k G ≃ₐ[k] MonoidAlgebra L G).symm x) ∈
         Ring.jacobson (MonoidAlgebra L G)
@@ -176,8 +167,7 @@ noncomputable def quotientJacobsonTensorEquiv :
 /-- **The radical quotient of a group algebra under scalar extension.** For a perfect
 field `k`, a field extension `L` of `k` and a finite monoid `G`, the quotient of `L[G]`
 by its Jacobson radical is the scalar extension of the quotient of `k[G]` by its Jacobson
-radical. In particular the radical quotient of `L[G]` is semisimple whenever that of
-`k[G]` is, and its matrix-algebra factors are the scalar extensions of those of `k[G]`. -/
+radical. -/
 noncomputable def quotientJacobsonBaseChangeEquiv :
     (MonoidAlgebra L G ⧸ Ring.jacobson (MonoidAlgebra L G)) ≃+*
       L ⊗[k] (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) :=
