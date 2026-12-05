@@ -251,6 +251,50 @@ theorem toClassFunction_rankPart (F : HallAlgebra k) (ι : Type*) [Fintype ι] [
   ext g
   simp [toClassFunction_apply, rankPart_apply, dim_ofEnd, Module.finrank_fintype_fun_eq_card]
 
+/-- Restricting `A|_d` to `GL ι k` vanishes whenever `d ≠ |ι|`. -/
+theorem toClassFunction_rankPart_of_ne {d : ℕ} (F : HallAlgebra k) (ι : Type*)
+    [Fintype ι] [DecidableEq ι] (hd : d ≠ Fintype.card ι) :
+    (rankPart d F).toClassFunction ι = 0 := by
+  ext g
+  simp [toClassFunction_apply, rankPart_apply, dim_ofEnd, Module.finrank_fintype_fun_eq_card,
+    hd.symm]
+
+/-- The zero Hall-algebra element restricts to the zero class function on `GL n k`. -/
+@[simp]
+theorem toClassFunction_zero (n : Type*) [Fintype n] [DecidableEq n] :
+    (0 : HallAlgebra k).toClassFunction n = 0 := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- `toClassFunction` is additive. -/
+@[simp]
+theorem toClassFunction_add (F H : HallAlgebra k) (n : Type*) [Fintype n] [DecidableEq n] :
+    (F + H).toClassFunction n = F.toClassFunction n + H.toClassFunction n := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- `toClassFunction` respects negation. -/
+@[simp]
+theorem toClassFunction_neg (F : HallAlgebra k) (n : Type*) [Fintype n] [DecidableEq n] :
+    (-F).toClassFunction n = -(F.toClassFunction n) := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- `toClassFunction` distributes over finite sums. -/
+@[simp]
+theorem toClassFunction_sum {ι : Type*} (s : Finset ι) (f : ι → HallAlgebra k)
+    (n : Type*) [Fintype n] [DecidableEq n] :
+    (∑ i ∈ s, f i).toClassFunction n = ∑ i ∈ s, (f i).toClassFunction n := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- The constant function `constOne` restricts to the constant-`1` function on `GL n k`. -/
+@[simp]
+theorem toClassFunction_constOne (n : Type*) [Fintype n] [DecidableEq n] :
+    ((constOne : HallAlgebra k).toClassFunction n).val = 1 := by
+  funext g
+  simp [toClassFunction_apply, constOne_apply]
+
 /-- Reindexing along `e : n ≃ m` identifies the class functions of `F` on `GL n k` and
 `GL m k`. -/
 theorem toClassFunction_reindexGL (F : HallAlgebra k) {n m : Type*} [Fintype n] [DecidableEq n]
