@@ -79,9 +79,11 @@ steps of finite second moment at a large level costs little. For steps almost su
 * `TauCeti.Probability.concentrationProb_sumElim_sigma_le_prod_rpow`: Hölder's inequality
   `P_μ(v w_1 ⋯ w_m) ≤ ∏ᵢ P_μ(v w_i^m)^{1/m}`, and its pigeonhole form
   `TauCeti.Probability.exists_concentrationProb_sumElim_sigma_le`.
-* `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.concentrationProb_nonneg` and
-  `TauCeti.Probability.concentrationProb_le_one`: the supremum defining `p_{r,x}(v)` and the range
-  `0 ≤ P_μ(v) ≤ 1`.
+* `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.smallBallProb_le_one`,
+  `TauCeti.Probability.concentrationProb_nonneg` and `TauCeti.Probability.concentrationProb_le_one`:
+  the supremum defining `p_{r,x}(v)`, the bound `p_{r,x}(v) ≤ 1` and the range `0 ≤ P_μ(v) ≤ 1`.
+  With zero weights both are `1` (`TauCeti.Probability.smallBallProb_zero` for `r ≥ 0`,
+  `TauCeti.Probability.concentrationProb_zero` for `μ ≤ 2`).
 
 ## Implementation notes
 
@@ -217,6 +219,20 @@ theorem smallBallProb_le_iff {ν : Measure ℂ} {v : ι → ℂ} {r : ℝ} {c : 
 theorem smallBallProb_mono (ν : Measure ℂ) (v : ι → ℂ) : Monotone (smallBallProb ν v) :=
   fun _ _ hrs ↦ iSup_mono fun _ ↦ measure_mono (closedBall_subset_closedBall hrs)
 
+/-- The small ball probability of a walk with steps of a probability law is at most `1`. -/
+theorem smallBallProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) (r : ℝ) :
+    smallBallProb ν v r ≤ 1 :=
+  smallBallProb_le_iff.2 fun _ ↦ prob_le_one
+
+/-- With zero weights the walk is `0`, so its small ball probability at every radius `r ≥ 0`
+is `1`. -/
+@[simp]
+theorem smallBallProb_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] {r : ℝ} (hr : 0 ≤ r) :
+    smallBallProb ν (0 : ι → ℂ) r = 1 := by
+  refine le_antisymm (smallBallProb_le_one ν 0 r)
+    ((le_of_eq ?_).trans (measure_closedBall_le_smallBallProb ν 0 0 r))
+  simp [weightedSumLaw_def, Measure.map_const, hr]
+
 /-- The walk law of a set is the product law of the steps on its preimage under
 `y ↦ ∑ᵢ vᵢ yᵢ`. -/
 theorem weightedSumLaw_apply (ν : Measure ℂ) (v : ι → ℂ) {s : Set ℂ} (hs : MeasurableSet s) :
@@ -298,6 +314,14 @@ theorem concentrationProb_def (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → ℂ)
 theorem concentrationProb_nonneg (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → ℂ) :
     0 ≤ concentrationProb ν μ v :=
   integral_nonneg fun _ ↦ (exp_pos _).le
+
+/-- With zero weights the walk is `0`, so the concentration probability is `1` when `μ ≤ 2` and
+`ν` is a probability measure. -/
+@[simp]
+theorem concentrationProb_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) :
+    concentrationProb ν μ (0 : ι → ℂ) = 1 := by
+  have := isProbabilityMeasure_lazySymmetrization ν hμ
+  simp [concentrationProb_def, weightedSumLaw_def, Measure.map_const]
 
 /-- The concentration probability is at most `1` when `μ ≤ 2` and `ν` is a probability
 measure. -/
