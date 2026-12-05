@@ -133,6 +133,76 @@ lemma ordinalSum_map_hom {X Y : BotPreserving} {A B : AugmentedSimplexCategory}
     (p : (X, A) ⟶ (Y, B)) :
     (ordinalSum.map p).hom = ordinalSumRight.map (p.1.hom ×ₘ p.2) := (rfl)
 
+/-- On vertices in the bottom-preserving block, `BotPreserving.ordinalSum.map` evaluates
+the first factor for any morphism of augmented ordinals. -/
+lemma ordinalSum_map_toOrderHom_val_of_le {X Y : BotPreserving}
+    {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
+    (i : Fin ((ordinalSum.obj (X, A)).obj.len + 1)) (hi : i.val ≤ X.obj.len) :
+    ((ordinalSum.map (X := (X, A)) (Y := (Y, B)) (f ×ₘ g)).hom.toOrderHom i).val =
+      (f.hom.toOrderHom ⟨i.val, by omega⟩).val := by
+  cases A with
+  | star =>
+    cases B with
+    | star =>
+      simp only [ordinalSum_map_hom, ordinalSumRight_map_star]
+      exact congrArg (fun x ↦ (f.hom.toOrderHom x).val) (Fin.ext rfl)
+    | of B₀ =>
+      let i₀ : Fin (X.obj.len + 1) := ⟨i.val, by omega⟩
+      have hi₀ : (Fin.cast (by simp [ordinalSum_obj]) i₀ :
+          Fin ((ordinalSum.obj (X, .star)).obj.len + 1)) = i := Fin.ext rfl
+      have h : ((ordinalSumRight.map (f.hom ×ₘ g)).toOrderHom i₀).val =
+          ((f.hom ≫ inl' Y.obj B₀).toOrderHom i₀).val :=
+        congrArg (fun k ↦ (k.toOrderHom i₀).val) (ordinalSumRight_map_fromStar f.hom g)
+      simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, inl'_eval,
+        Fin.val_cast, Fin.val_castAdd] at h
+      rw [ordinalSum_map_hom]
+      exact (congrArg (fun x ↦ ((ordinalSumRight.map (f.hom ×ₘ g)).toOrderHom x).val)
+        hi₀.symm).trans h
+  | of A₀ =>
+    cases B with
+    | star => exact g.elim
+    | of B₀ =>
+      simp only [ordinalSum_map_hom, ordinalSumRight_map_of]
+      have h := congrArg Fin.val (tensorHomOf_apply_castAdd f.hom (WithInitial.down g)
+        ⟨i.val, by omega⟩)
+      have hi₀ : ((⟨i.val, by omega⟩ : Fin (X.obj.len + 1)).castAdd (A₀.len + 1)).cast
+          (Nat.succ_add X.obj.len (A₀.len + 1)) = i := Fin.ext rfl
+      rw [hi₀] at h
+      exact h.trans (Fin.val_cast _ _)
+
+/-- On vertices strictly after the bottom-preserving block, `BotPreserving.ordinalSum.map`
+evaluates the shifted augmented-ordinal map. -/
+lemma ordinalSum_map_toOrderHom_val_of_lt {X Y : BotPreserving}
+    {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
+    (i : Fin ((ordinalSum.obj (X, A)).obj.len + 1)) (hi : X.obj.len < i.val) :
+    ((ordinalSum.map (X := (X, A)) (Y := (Y, B)) (f ×ₘ g)).hom.toOrderHom i).val =
+      Y.obj.len + 1 + (_root_.AugmentedSimplexCategory.toOrderHom g
+        ⟨i.val - (X.obj.len + 1), by
+          have hilt : i.val < X.obj.len + A.card + 1 := by
+            simpa [ordinalSum_obj, len_ordinalSumRightObj] using i.isLt
+          omega⟩).val := by
+  cases A with
+  | star =>
+    have hilt : i.val < X.obj.len + 1 := by
+      simpa [ordinalSum_obj, len_ordinalSumRightObj] using i.isLt
+    omega
+  | of A₀ =>
+    cases B with
+    | star => exact g.elim
+    | of B₀ =>
+      have hilt : i.val < X.obj.len + A₀.len + 1 + 1 := by
+        simpa [ordinalSum_obj, Nat.add_assoc] using i.isLt
+      simp only [ordinalSum_map_hom, ordinalSumRight_map_of]
+      let i₁ : Fin (A₀.len + 1) := ⟨i.val - (X.obj.len + 1), by omega⟩
+      have h := congrArg Fin.val (tensorHomOf_apply_natAdd f.hom (WithInitial.down g) i₁)
+      have hi₁ : (i₁.natAdd (X.obj.len + 1)).cast (Nat.succ_add X.obj.len (A₀.len + 1)) = i :=
+        Fin.ext (by dsimp [i₁]; omega)
+      rw [hi₁] at h
+      simp only [Fin.val_cast, Fin.val_natAdd] at h
+      refine h.trans ?_
+      simp only [_root_.AugmentedSimplexCategory.toOrderHom_of]
+      rfl
+
 @[simp]
 lemma ordinalSum_star (X : BotPreserving) : ordinalSum.obj (X, .star) = X := by
   cases X
