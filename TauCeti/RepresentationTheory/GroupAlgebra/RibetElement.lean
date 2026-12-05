@@ -83,7 +83,8 @@ The element of `R_J[G]` acting as `0` on the blocks and as `1` on the characters
 over `x ∈ 𝓧`, of the `(y x - 1)⁻¹ (y x - γ x)`
 (`TauCeti.exists_forall_map_eq_zero_and_forall_map_eq_one`). To apply Ribet's element over the
 base `R_J`, the algebra `S` and the module `𝒥` are viewed over `R_J`, which acts on `L[X_j]`
-through `MvPolynomial.map` (`MvPolynomial.algebraMvPolynomial`).
+through `MvPolynomial.map` (`MvPolynomial.algebraMvPolynomial`), with
+`TauCeti.IsTraceIdeal.exists_mvPolynomial_subalgebra_submodule`.
 
 ## References
 
@@ -472,29 +473,13 @@ theorem exists_ribet_element_sum_of_isTraceIdeal {r T I : Type*} [Fintype r] [De
     (fun x ↦ by simpa using (hy x).map (algebraMap O (MvPolynomial J O))) hηγ
   have hη₀ρ : η t₀ (tiedNormalizer γ' a' c₁) = 0 := by
     simpa [hη₀] using AlgHom.map_tiedNormalizer_of_eq_one ((η t₀).restrictScalars O) (hη₀ γ') a' c₁
-  -- `S` and `𝒥` over `R_J`, which acts on `L[X_j]` through `MvPolynomial.map`. `S'` and `𝒥'` have
-  -- the members of `S` and `𝒥`; `c ∈ S'` and `⟨c, c.property⟩ ∈ S` both act as `c`.
+  -- `S` and `𝒥` over `R_J`, which acts on `L[X_j]` through `MvPolynomial.map`.
   let _ : Algebra (MvPolynomial J O) (MvPolynomial J L) := MvPolynomial.algebraMvPolynomial
-  let S' : Subalgebra (MvPolynomial J O) (Y → MvPolynomial J L) :=
-    { S with
-      algebraMap_mem' c := by
-        rw [Pi.algebraMap_def, MvPolynomial.algebraMap_def]
-        exact h𝒥.map_mem c }
-  let 𝒥' : Submodule S' (Y → MvPolynomial J L) :=
-    { 𝒥.toAddSubmonoid with
-      smul_mem' c v hv := by
-        rw [Subalgebra.smul_def, ← Subalgebra.smul_def (⟨c, c.property⟩ : S)]
-        exact 𝒥.smul_mem _ hv }
+  obtain ⟨S', 𝒥', mem_S', mem_𝒥'⟩ := h𝒥.exists_mvPolynomial_subalgebra_submodule
   have hS' (g : G) (n : ℕ) : (fun x ↦ algebraMap (MvPolynomial J O) (MvPolynomial J L)
       ((U x (single g 1)).charpoly.coeff n)) ∈ S' := by
-    have hcoeff : (fun x ↦ algebraMap (MvPolynomial J O) (MvPolynomial J L)
-        ((U x (single g 1)).charpoly.coeff n)) =
-        fun x ↦ MvPolynomial.C (((u x g).map (algebraMap O L)).charpoly.coeff n) := by
-      ext1 x
-      simp [hU, Matrix.charpoly_map, MvPolynomial.algebraMap_eq]
-    exact hcoeff ▸ h𝒥.C_charpoly_coeff_mem g n
-  have mem_𝒥' {v : Y → MvPolynomial J L} : v ∈ 𝒥' ↔ v ∈ 𝒥 := by
-    simp only [𝒥', Submodule.mem_mk, Submodule.mem_toAddSubmonoid]
+    rw [mem_S', MvPolynomial.algebraMap_def]
+    exact h𝒥.map_charpoly_coeff_mem hU g n
   -- Tied rows give the row hypothesis of Ribet's element, whose `w` for `𝒥'` are those for `𝒥`.
   have hrow {R : Matrix ι ι (MvPolynomial J O)[G]} (hR : ∀ i, R i ∈ MonoidAlgebra.tiedRows gen
       (tieIdeal U p κ τ φ ε (tiedNormalizer γ' a' c₁))) (i : ι) :
@@ -508,7 +493,7 @@ theorem exists_ribet_element_sum_of_isTraceIdeal {r T I : Type*} [Fintype r] [De
   obtain ⟨f, hfS, hf𝒥, hf⟩ := exists_ribet_element_sum_of_tied_rows_of_blocks U S' hS' 𝒥'
     (fun i ↦ single (gen i) 1 - 1) (tiedNormalizer γ' a' c₁) ψ η hu t₀ hη₀ρ hkψ hkη hq₀ B₀
     (hrow hB₀) c M fun m ↦ hrow (hM m)
-  refine ⟨f, hfS, fun θ ↦ ?_, fun x ↦ by rw [hf x, MvPolynomial.algebraMap_def]⟩
+  refine ⟨f, (mem_S' f).1 hfS, fun θ ↦ ?_, fun x ↦ by rw [hf x, MvPolynomial.algebraMap_def]⟩
   obtain ⟨v, hv, hUv⟩ := exists_mem_span_forall_map_eq_linearCombination hU hz θ
   have hdet : (fun x ↦ algebraMap (MvPolynomial J O) (MvPolynomial J L) (U x v).det) =
       fun x ↦ MvPolynomial.C
@@ -516,7 +501,8 @@ theorem exists_ribet_element_sum_of_isTraceIdeal {r T I : Type*} [Fintype r] [De
     ext1 x
     rw [hUv x, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     simp [MvPolynomial.algebraMap_eq]
-  exact hdet ▸ mem_𝒥'.1 (hf𝒥 v hv)
+  rw [← hdet]
+  exact (mem_𝒥' _).1 (hf𝒥 v hv)
 
 end FirstOrder
 
