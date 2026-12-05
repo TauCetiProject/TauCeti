@@ -70,10 +70,12 @@ constants `C` below depend only on `n`, `K`, `θ` and `ε`.
   and their limit solves the problem; uniqueness is the estimate applied to the difference of two
   solutions. As the test functions include `C_c^∞(Ω)`, the solution is also a weak solution in the
   usual sense. Uniqueness among all solutions tested only against `C_c^∞(Ω)` needs every
-  `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`; this holds on bounded Lipschitz
-  domains, where the problem is well posed among all weak solutions
-  (`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isLipschitzDomain`,
-  in the `TauCeti.PDE` namespace). For exponents far below `2` uniqueness fails in general, by
+  `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`; this holds on bounded sets
+  under the density condition above
+  (`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`), where
+  the problem is therefore well posed among all weak solutions
+  (`exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence`, in the
+  `TauCeti.PDE` namespace). For exponents far below `2` uniqueness fails in general, by
   Serrin's pathological solutions, so the range near `2` is essential.
 * **Solutions tested against `W^{1,q}_0(Ω)`, with the estimate.** In the same setting, for every
   `F ∈ Lᵖ(Ω; ℝⁿ)`, which need not be square integrable, the Dirichlet problem has a solution
@@ -657,10 +659,10 @@ for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`. These test functions 
 also a weak solution in the usual sense, tested against `C_c^∞(Ω)`. Uniqueness is proved only
 within the solution class above, which is built to contain the adjoint solutions of the duality
 argument. Uniqueness among all solutions tested only against `C_c^∞(Ω)` also needs every
-`v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`. This holds on bounded Lipschitz
-domains, where uniqueness among all weak solutions is
-`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isLipschitzDomain`, in
-the `TauCeti.PDE` namespace.
+`v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`. This holds on bounded sets under
+the density condition above, where uniqueness among all weak solutions is
+`exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence`, in the
+`TauCeti.PDE` namespace.
 
 When `ε` also lies in the range of
 `TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence`, the gradient of `u` obeys that

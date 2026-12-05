@@ -40,6 +40,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   linearly independent family is equivalent to having unique finitely supported coordinates.
 * `Finsupp.linearCombination_congr`: a linear combination depends only on the vectors indexed by
   the support of its coefficients.
+* `Finsupp.linearCombination_single_one_eq_mapDomain`: substituting `single (f i) 1` for each
+  basis vector `single i 1` is the relabelling `Finsupp.mapDomain f`.
 * `Submodule.linearCombination_mem`: an `S`-submodule contains every `R`-linear combination of
   its members, when `R` acts on the module through `S`.
 * `Finsupp.linearCombination_pi_apply`: a linear combination of functions, evaluated at `y`, is
@@ -112,6 +114,17 @@ theorem Finsupp.linearCombination_congr {v v' : ι → M} {l : ι →₀ R}
     Finsupp.linearCombination R v l = Finsupp.linearCombination R v' l := by
   simp only [Finsupp.linearCombination_apply]
   exact Finsupp.sum_congr fun i hi ↦ by rw [h i hi]
+
+/-- Substituting the basis vector of `f i` for the basis vector of each `i` relabels a vector of
+coefficients along `f`. -/
+theorem Finsupp.linearCombination_single_one_eq_mapDomain {ι' : Type*} (f : ι → ι')
+    (l : ι →₀ R) :
+    Finsupp.linearCombination R (fun i ↦ Finsupp.single (f i) (1 : R)) l =
+      Finsupp.mapDomain f l := by
+  induction l using Finsupp.induction_linear with
+  | zero => simp
+  | add l l' hl hl' => rw [map_add, hl, hl', Finsupp.mapDomain_add]
+  | single i a => simp [Finsupp.mapDomain_single]
 
 /-- The sum of a family along a list is the linear combination of the family whose coefficients
 are the letter counts of the list. -/

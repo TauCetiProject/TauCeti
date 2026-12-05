@@ -410,7 +410,9 @@ theorem eLpNorm_normed_convolution_restrict_le (hp : p ≠ ∞) (phi : ContDiffB
   rcases eq_or_ne (eLpNorm f p (mu.restrict t)) ∞ with hfin | hfin
   · exact hfin ▸ le_top
   have hft : MemLp (t.indicator f) p mu :=
-    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2 (memLp_iff.2 hfin.lt_top)
+    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2
+      ((memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (lt_of_lt_of_le zero_lt_one (Fact.out : 1 ≤ p)))).2
+        hfin.lt_top)
   calc _ = eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p (mu.restrict s) :=
         eLpNorm_congr_ae (normed_convolution_ae_eq_indicator phi hδ f)
     _ ≤ eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p mu :=
