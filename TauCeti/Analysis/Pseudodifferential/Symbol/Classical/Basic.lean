@@ -519,6 +519,10 @@ theorem principal_ofHomogeneous : (ofHomogeneous χ a).principal = a :=
   castDegree_castDegree _ _ _ |>.trans (castDegree_rfl a)
 
 @[simp]
+theorem term_ofHomogeneous_zero : (ofHomogeneous χ a).term 0 = a.castDegree (by simp) :=
+  (rfl)
+
+@[simp]
 theorem term_ofHomogeneous_succ (j : ℕ) : (ofHomogeneous χ a).term (j + 1) = 0 :=
   (rfl)
 

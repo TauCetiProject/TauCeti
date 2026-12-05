@@ -34,6 +34,10 @@ The main results are:
   constant of the estimate;
 * `TauCeti.Symbol.withSeminorms`: the topology on `TauCeti.Symbol n V W m` is the one induced by
   the family `TauCeti.Symbol.seminormFamily` of all these seminorms;
+* `TauCeti.Symbol.seminorm_le_of_coefficient_eq_zero`: a symbol vanishing at large frequencies
+  has, in every order, seminorms bounded by those in its own order;
+* `TauCeti.Symbol.continuous_of_coefficient_eq_zero`: hence re-reading the values of a continuous
+  linear map, all vanishing at large frequencies, in another order keeps it continuous;
 * `TauCeti.Symbol.continuous_inclusion`, `TauCeti.Symbol.continuous_frequencyDeriv`,
   `TauCeti.Symbol.continuous_spatialDeriv`: order inclusions and derivatives are continuous, with
   the exact seminorm identities `TauCeti.Symbol.seminorm_frequencyDeriv` and
@@ -178,6 +182,41 @@ theorem bddAbove_seminorm_sub_inclusion {ι : Type*} (h : m ≤ m') {f : ι → 
   rintro _ ⟨i, rfl⟩
   exact (map_sub_le_add _ _ _).trans (add_le_add (hM ⟨i, rfl⟩)
     ((seminorm_inclusion_le _ _ _ _ _).trans (hM' ⟨i, rfl⟩)))
+
+/-- **Seminorms of a symbol of bounded frequency support.** If the coefficient of a symbol `a` of
+order `m` vanishes at all frequencies of norm at least `R`, then the same coefficient, as a
+symbol `b` of any order `m'`, has seminorms `p_{K,α,β}(b) ≤ ⟨R⟩ ^ max (m - m') 0 p_{K,α,β}(a)`. -/
+theorem seminorm_le_of_coefficient_eq_zero {a : Symbol n V W m} {b : Symbol n V W m'}
+    (hab : b.coefficient = a.coefficient) {R : ℝ}
+    (ha : ∀ x ξ, R ≤ ‖ξ‖ → a.coefficient (x, ξ) = 0) (K : Compacts (CoordinateSpace n))
+    (α β : List (Fin n)) :
+    Symbol.seminorm K α β b ≤ (1 + R ^ 2) ^ (max (m - m') 0 / 2) * Symbol.seminorm K α β a := by
+  refine seminorm_le_bound K α β b (by positivity) fun x hx ξ => ?_
+  rw [hab]
+  rcases lt_or_ge R ‖ξ‖ with hξ | hξ
+  · -- Beyond the radius `R` the coefficient vanishes near `(x, ξ)`, and so do its derivatives.
+    have h0 : a.coefficient =ᶠ[nhds (x, ξ)] 0 := by
+      have hU : IsOpen {p : CoordinateSpace n × CoordinateSpace n | R < ‖p.2‖} :=
+        isOpen_lt continuous_const (continuous_norm.comp continuous_snd)
+      filter_upwards [hU.mem_nhds hξ] with p hp
+      exact ha p.1 p.2 hp.le
+    rw [h0.mixedDeriv_eq, mixedDeriv_zero, norm_zero]
+    positivity
+  · -- Within the radius `R` the weights of orders `m` and `m'` differ by at most `⟨R⟩ ^ (m - m')`.
+    have hw : (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) ≤ (1 + R ^ 2) ^ (max (m - m') 0 / 2) :=
+      (rpow_weight_le_rpow_weight ξ (le_max_left _ _)).trans <|
+        Real.rpow_le_rpow (by positivity) (by gcongr) (by positivity)
+    calc ‖mixedDeriv α β a.coefficient x ξ‖
+        ≤ Symbol.seminorm K α β a * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) :=
+          le_seminorm K α β a hx ξ
+      _ = Symbol.seminorm K α β a * ((1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) *
+          (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)) := by
+          rw [← Real.rpow_add (by positivity)]
+          ring_nf
+      _ ≤ Symbol.seminorm K α β a * ((1 + R ^ 2) ^ (max (m - m') 0 / 2) *
+          (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)) := by
+          gcongr
+      _ = _ := by ring
 
 /-- The seminorms of the frequency derivative `∂_{ξ_j} a` are seminorms of `a` with one more
 frequency derivative. -/
@@ -388,6 +427,21 @@ symbol `a`; in particular so is the value `a(x, ξ)`. -/
 theorem continuous_mixedDeriv (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
     Continuous fun a : Symbol n V W m => mixedDeriv α β a.coefficient x ξ :=
   (mixedDerivCLM n V W m α β x ξ).continuous
+
+/-- **Continuity in a different order.** A linear map `g` into the symbols of order `m'` is
+continuous if each `g e` has the coefficient of `L e`, for a continuous linear map `L` into the
+symbols of order `m` whose values all vanish at frequencies of norm at least `R`. -/
+theorem continuous_of_coefficient_eq_zero {E : Type*} [AddCommGroup E] [Module ℂ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] (L : E →L[ℂ] Symbol n V W m)
+    (g : E →ₗ[ℂ] Symbol n V W m') (hg : ∀ e, (g e).coefficient = (L e).coefficient) {R : ℝ}
+    (hL : ∀ e x ξ, R ≤ ‖ξ‖ → (L e).coefficient (x, ξ) = 0) : Continuous g := by
+  refine WithSeminorms.continuous_of_continuous_comp withSeminorms g fun ⟨K, α, β⟩ => ?_
+  refine Seminorm.continuous_of_le (q := ((1 + R ^ 2) ^ (max (m - m') 0 / 2)).toNNReal •
+    (Symbol.seminorm K α β).comp L.toLinearMap) ?_ fun e => ?_
+  · simpa [Seminorm.coe_comp] using
+      ((withSeminorms.continuous_seminorm (K, α, β)).comp L.continuous).const_smul _
+  · have hC : (0 : ℝ) ≤ (1 + R ^ 2) ^ (max (m - m') 0 / 2) := by positivity
+    simpa [NNReal.smul_def, hC] using seminorm_le_of_coefficient_eq_zero (hg e) (hL e) K α β
 
 open Filter Topology in
 /-- A family `t ↦ F t` of symbols is continuous if every seminorm of `F t - F t₀` is at most a
