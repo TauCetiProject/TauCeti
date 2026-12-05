@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RingTheory.Derivation.CyclicVector
 public import TauCeti.RingTheory.Derivation.LogDeriv
-import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
 # Horizontal sections of differential modules
@@ -42,9 +41,9 @@ Neither hypothesis on `K` can be dropped. If `F` has constants outside `K`, for 
 
 In rank one, `V = F` and `D f = f′ + a f`: a nonzero horizontal vector exists exactly when `a`
 is the logarithmic derivative `u′ / u` of a unit, and `u⁻¹` is one
-(`TauCeti.exists_ne_zero_deriv_add_mul_eq_zero_iff`). Since this `D` makes `F` a differential
-module of dimension one, the dimension bound leaves room for at most a line of solutions over
-`K`.
+(`TauCeti.exists_ne_zero_deriv_add_mul_eq_zero_iff` in `LogDeriv.lean`). Since this `D` makes
+`F` a differential module of dimension one, the dimension bound leaves room for at most a line
+of solutions over `K`.
 
 ## Main definitions
 
@@ -62,8 +61,6 @@ module of dimension one, the dimension bound leaves room for at most a line of s
   most `dim_F V`.
 * `TauCeti.IsDifferentialModuleMap.finiteDimensional_horizontal`: the horizontal kernel of a
   finite-dimensional differential module is finite-dimensional over `K`.
-* `TauCeti.exists_ne_zero_deriv_add_mul_eq_zero_iff`: the rank-one equation `f′ + a f = 0` has
-  a nonzero solution exactly when `a` is a logarithmic derivative.
 
 ## References
 
@@ -205,24 +202,5 @@ theorem finiteDimensional_horizontal {K : Type*} [Field K] [Algebra K F] [Module
 end Field
 
 end IsDifferentialModuleMap
-
-/-- **Rank one**: over a field, the equation `f′ + a f = 0` has a nonzero solution exactly when
-`a` is the logarithmic derivative `u′ / u` of a unit `u`; then `f = u⁻¹` is a solution. -/
-theorem exists_ne_zero_deriv_add_mul_eq_zero_iff {F : Type*} [Field F] [Differential F]
-    (a : F) : (∃ f : F, f ≠ 0 ∧ f′ + a * f = 0) ↔
-      ∃ u : Fˣ, (Differential.deriv : Derivation ℤ F F).logDeriv (.ofMul u) = a := by
-  constructor
-  · rintro ⟨f, hf, hfa⟩
-    refine ⟨(Units.mk0 f hf)⁻¹, ?_⟩
-    have hf' : f′ = -(a * f) := eq_neg_of_add_eq_zero_left hfa
-    simp only [ofMul_inv, map_neg, Derivation.logDeriv_apply, Units.val_inv_eq_inv_val,
-      Units.val_mk0, hf', smul_eq_mul, mul_neg, neg_neg]
-    field_simp
-  · rintro ⟨u, rfl⟩
-    refine ⟨(u⁻¹ : Fˣ), Units.ne_zero _, ?_⟩
-    simp only [Units.val_inv_eq_inv_val, Derivation.leibniz_inv, inv_pow, smul_eq_mul, neg_mul,
-      Derivation.logDeriv_apply]
-    field_simp
-    ring
 
 end TauCeti
