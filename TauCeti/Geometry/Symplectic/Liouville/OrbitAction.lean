@@ -311,15 +311,14 @@ theorem exists_pos_forall_eq_const_or_neg_pathIntegral_sub_integral_gt
   by_cases hend : ∃ t₀, R < liouvilleRadialCoordinate Z W (γ t₀)
   · -- The orbit meets the region `{r > R}`, so it stays on a level `c > R`.
     obtain ⟨t₀, ht₀⟩ := hend
-    have hd : 0 ≤ deriv φ (liouvilleRadialCoordinate Z W (γ t₀)) := by
-      rw [← derivWithin_of_mem_nhds (Ici_mem_nhds ht₀)]
-      exact hφm.derivWithin_nonneg
-    rcases hd.eq_or_lt with hd | hd
-    · -- If `φ'(c) = 0`, the field `X_F = φ'(c) X_r` vanishes along the orbit.
-      obtain ⟨hU, hρ, -, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
-      have hγc : γ = fun _ ↦ γ 0 := funext fun t ↦
-        h.isNondegenerate.apply_eq_of_isMIntegralCurve_of_deriv_eq_zero hU hρ hF' hφ' hγ ht₀ hK
-          hd.symm 0 t
+    obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+    -- Classify on the convex nondecreasing part `[R, c + 1]` of `φ`: if `φ'(c) = 0`, the field
+    -- `X_F = φ'(c) X_r` vanishes along the orbit, which is therefore constant.
+    rcases h.isNondegenerate.neg_pathIntegral_sub_integral_eq_or_mul_deriv_sub_le_of_convexOn hZ hU
+      hρ hρZ hF' hφ' hγ ht₀ hK (c₀ := liouvilleRadialCoordinate Z W (γ t₀) + 1) (by linarith)
+      ⟨ht₀.le, by linarith⟩ (hφc.subset Icc_subset_Ici_self (convex_Icc _ _))
+      (hφm.mono Icc_subset_Ici_self) with ⟨hc, -⟩ | ⟨hd, -⟩
+    · have hγc : γ = fun _ ↦ γ 0 := funext fun t ↦ (hc t).trans (hc 0).symm
       exact Or.inl ⟨hγc, hconstAction hγc⟩
     · exact Or.inr (h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ
         hγ1 ht₀ hd)
