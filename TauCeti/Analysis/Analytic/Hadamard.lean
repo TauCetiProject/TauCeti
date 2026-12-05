@@ -126,9 +126,6 @@ theorem exists_analyticOnNhd_sub_eq {E F : Type*}
     {s : Set E} {a : E} (hs : StarConvex ℝ a s) {f : E → F} (hf : AnalyticOnNhd ℂ f s) :
     ∃ G : E → E →L[ℂ] F, AnalyticOnNhd ℂ G s ∧ G a = fderiv ℂ f a ∧
       ∀ z ∈ s, f z - f a = G z (z - a) := by
-  let : NormedSpace ℝ F := .restrictScalars ℝ ℂ F
-  have : IsScalarTower ℝ ℂ F := .restrictScalars ℝ ℂ F
-  have : SMulCommClass ℂ ℝ F := SMulCommClass.symm ℝ ℂ F
   set G : E → E →L[ℂ] F := fun z ↦ ∫ τ in (0 : ℝ)..1, fderiv ℂ f (lineMap a z τ)
   have hline (z : E) (τ : ℝ) : lineMap a z τ = a + (τ : ℂ) • (z - a) := by
     rw [lineMap_apply_module', add_comm, RCLike.real_smul_eq_coe_smul (K := ℂ),
