@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -125,6 +126,11 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   `src/Lib/PadicHodge/Limit/TraceLimit.lean` of https://github.com/lsernau/grh-lean,
   commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
   Copyright 2026 Anthropic, PBC).
+* `Finset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul`: pigeonhole separation bound
+  for a finite set `s` along geometric progressions `y ^ i` when `1 ≤ ‖y ^ j - 1‖` for all
+  `1 ≤ j ≤ s.card` (adapted from `exists_one_le_nnnorm_one_sub_pow_mul_root` in
+  `grh/src/New/Congruences/FirstOrder/HeckeStrings.lean` of https://github.com/lsernau/grh-lean,
+  commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -889,3 +895,40 @@ theorem TendstoUniformly.tendsto_sum_mul_of_isUltrametricDist
   refine (norm_mul_le (z η s) _).trans ?_
   rw [hγ, ← dist_eq_norm]
   exact (mul_le_mul (hζη s) (hη (y η s)).le dist_nonneg zero_le_one).trans_eq (one_mul δ)
+
+namespace Finset
+
+/-- In an ultrametric seminormed ring, if `y : E` satisfies `1 ≤ ‖y ^ j - 1‖` for all
+`1 ≤ j ≤ s.card`, then there exists `i ≤ s.card` such that `1 ≤ ‖1 - y ^ i * μ‖` for every
+`μ ∈ s`. -/
+theorem exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul {E : Type*} [SeminormedRing E]
+    [IsUltrametricDist E] (s : Finset E) {y : E}
+    (hy : ∀ j, 1 ≤ j → j ≤ s.card → 1 ≤ ‖y ^ j - 1‖) :
+    ∃ i ≤ s.card, ∀ μ ∈ s, 1 ≤ ‖1 - y ^ i * μ‖ := by
+  by_contra! h_all
+  choose μ hmem hlt using fun i : Fin (s.card + 1) ↦ h_all i.val (Nat.lt_succ_iff.1 i.isLt)
+  have hne : Function.Injective μ := by
+    refine Function.Injective.of_lt_imp_ne fun i j hij hEq ↦ ?_
+    have hstep : 1 ≤ ‖y ^ ((j : ℕ) - (i : ℕ)) - 1‖ :=
+      hy ((j : ℕ) - (i : ℕ)) (Nat.sub_pos_of_lt hij) (by omega)
+    have hdiff_sub : (y ^ ((j : ℕ) - (i : ℕ)) - 1) -
+        ((1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j)) =
+        (y ^ ((j : ℕ) - (i : ℕ)) - 1) * (1 - y ^ (i : ℕ) * μ i) := by
+      rw [← hEq, sub_mul, mul_sub, mul_one, one_mul, ← mul_assoc,
+        pow_sub_mul_pow y (Nat.le_of_lt hij)]
+      abel
+    have hsmall : ‖(y ^ ((j : ℕ) - (i : ℕ)) - 1) -
+        ((1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j))‖ <
+        ‖y ^ ((j : ℕ) - (i : ℕ)) - 1‖ := by
+      rw [hdiff_sub]
+      exact (norm_mul_le _ _).trans_lt (mul_lt_of_lt_one_right (zero_lt_one.trans_le hstep) (hlt i))
+    have hlt_diff : ‖(1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j)‖ < 1 :=
+      (IsUltrametricDist.norm_sub_le_max _ _).trans_lt (max_lt (hlt i) (hlt j))
+    rw [← IsUltrametricDist.norm_eq_of_norm_sub_lt_left hsmall] at hlt_diff
+    exact hlt_diff.not_ge hstep
+  have hcard : Fintype.card (Fin (s.card + 1)) ≤ s.card := by
+    simpa using Finset.card_le_card_of_injOn μ (fun i _ ↦ hmem i)
+      (fun i _ j _ h ↦ hne h) (s := Finset.univ) (t := s)
+  simp at hcard
+
+end Finset
