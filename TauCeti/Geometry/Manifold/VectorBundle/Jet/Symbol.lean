@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Jet.Basic
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+public import TauCeti.Topology.VectorBundle.ContinuousMultilinearMap
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.IteratedFDeriv.LeibnizJet
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
@@ -38,6 +39,15 @@ of `A`, read in the trivialization at `x`, does (`TauCeti.JetBundle.ofTop_eq_zer
 are the three parts of the exact sequence above, with `Sym^r T*ₓM ⊗ Vₓ` represented by the
 multilinear maps modulo those whose symmetrization vanishes.
 
+The inclusion is moreover a smooth map of total spaces, from the bundle of continuous multilinear
+maps `TM × ⋯ × TM → V` to `JᵣV` (`TauCeti.JetBundle.contMDiff_totalSpace_ofTop`). This rests on
+the tensorial transformation law of top-order jets: a change of jet coordinates takes a jet with
+only a top component `A` to the jet with only the top component `e ∘ A ∘ (τ × ⋯ × τ)`, where `e`
+and `τ` are the coordinate changes of `V` and of the tangent bundle at the base point
+(`TauCeti.JetBundle.coordChange_ofTop`). So in the jet chart at `x₀` the inclusion reads as the
+constant linear map `SymmetricJet.ofTop` on the multilinear maps read in the trivializations of
+`TM` and `V` at `x₀` (`TauCeti.JetBundle.trivializationAt_ofTop`).
+
 On a real manifold without boundary the map has an intrinsic description by products of
 functions vanishing at `x`: if `f₁, …, fᵣ` are smooth functions with `fᵢ(x) = 0` and `s` is a
 smooth section, then
@@ -59,6 +69,9 @@ on the diagonals.
 * `TauCeti.JetBundle.ofTop_eq_zero_iff`, `TauCeti.JetBundle.truncate_ofTop`,
   `TauCeti.JetBundle.range_ofTop`, `TauCeti.JetBundle.truncate_surjective`: the exact sequence
   above.
+* `TauCeti.JetBundle.coordChange_ofTop`, `TauCeti.JetBundle.trivializationAt_ofTop`: the
+  tensorial transformation law of top-order jets.
+* `TauCeti.JetBundle.contMDiff_totalSpace_ofTop`: the inclusion of the top-order jets is smooth.
 * `TauCeti.JetBundle.jet_prod_smul`: the jet of `f₁ ⋯ fᵣ s` for functions `fᵢ` vanishing at `x`.
 
 ## References
@@ -171,6 +184,76 @@ theorem range_ofTop [IsManifold I (r + 1 : ℕ) M] [ContMDiffVectorBundle (r + 1
   ext v
   exact (trivializationAt F V x).continuousLinearMapAt_symmL
     (mem_baseSet_trivializationAt F V x) _
+
+/-! ### The tensorial transformation law and smoothness of `ofTop` -/
+
+section Smooth
+
+variable [IsManifold I r M] [ContMDiffVectorBundle r F V I]
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)] in
+/-- **Top-order jets transform tensorially.** Over a point `y` of the jet chart domains at `i` and
+`j`, the change of `r`-jet coordinates from the chart at `i` to the chart at `j` takes the jet
+with only the top component `A` to the jet with only the top component
+`e(y) ∘ A ∘ (τ × ⋯ × τ)`, where `e` is the coordinate change of `V` from `i` to `j` and `τ` is
+the derivative at the image of `y` of the change of charts from `j` to `i`. -/
+theorem coordChange_ofTop {i j y : M} (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
+    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : E [×r]→L[𝕜] F) :
+    coordChange I F V r i j y (SymmetricJet.ofTop 𝕜 E F r A) =
+      SymmetricJet.ofTop 𝕜 E F r
+        (((trivializationAt F V i).coordChangeL 𝕜 (trivializationAt F V j) y :
+          F →L[𝕜] F).compContinuousMultilinearMap
+            (A.compContinuousLinearMap fun _ ↦
+              fderiv 𝕜 (extChartAt I i ∘ (extChartAt I j).symm) (extChartAt I j y))) := by
+  rw [coordChange_def, SymmetricJet.symmetricJetCoordChange_ofTop
+    (FirstJetBundle.contDiffAt_ext_coord_change_of_mem_baseSet I hi hj)
+    (FirstJetBundle.contDiffAt_fiberCoordChange
+      ((FirstJetBundle.mem_baseSet_iff F V).1 hi).1 hj),
+    FirstJetBundle.fiberCoordChange_apply,
+    (extChartAt I j).left_inv (FirstJetBundle.mem_extChartAt_source_of_mem_baseSet I hj)]
+
+variable [IsManifold I 1 M]
+
+/-- In the jet chart at `x₀`, the jet `ofTop A` of a continuous multilinear map
+`A : T_y M × ⋯ × T_y M → V_y`, over a point `y` of the jet chart domain at `x₀`, is the jet with
+only a top component, the symmetrization of `A` read in the trivializations of `TM` and `V` at
+`x₀`. -/
+theorem trivializationAt_ofTop {x₀ y : M} (hy : y ∈ FirstJetBundle.baseSet (H := H) F V x₀)
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I y) (V y)) :
+    (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) x₀ ⟨y, ofTop I F V r y A⟩).2 =
+      SymmetricJet.ofTop 𝕜 E F r (ContinuousMultilinearMap.inCoordinates E F x₀ y x₀ y A) := by
+  rw [trivializationAt_apply_snd, ofTop_apply,
+    coordChange_ofTop (FirstJetBundle.mem_baseSet_self (H := H) F V y) hy,
+    ← ContinuousMultilinearMap.coordChangeL_comp_inCoordinates E F A
+      (mem_baseSet_trivializationAt F V y) ((FirstJetBundle.mem_baseSet_iff F V).1 hy).1]
+  -- Both sides read `A` in the trivialization of `V` at `y`, and the tangent coordinate change is
+  -- the inverse of the trivialization of `TM` at `x₀`; they agree up to unfolding
+  -- `TangentSpace I y` to `E`.
+  simp only [ContinuousMultilinearMap.inCoordinates,
+    TangentBundle.symmL_trivializationAt_eq_core ((FirstJetBundle.mem_baseSet_iff F V).1 hy).2,
+    tangentBundleCore_coordChange_achart, I.range_eq_univ, fderivWithin_univ]
+  rfl
+
+/-- **The inclusion of the top-order jets is smooth**: `ofTop` is a `C^n` map from the total space
+of the bundle of continuous multilinear maps `TM × ⋯ × TM → V` to the total space of `JᵣV`, for
+every `n`. Together with `TauCeti.JetBundle.range_ofTop` this makes the kernel of the truncation
+`J_{r+1}V → JᵣV` the image of a smooth bundle map. -/
+theorem contMDiff_totalSpace_ofTop {n : ℕ∞ω} :
+    ContMDiff (I.prod 𝓘(𝕜, E [×r]→L[𝕜] F)) (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) n
+      (fun q : TotalSpace (E [×r]→L[𝕜] F)
+          (fun x ↦ ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I x) (V x)) ↦
+        TotalSpace.mk' (SymmetricJet 𝕜 E F r) (E := JetBundle I F V r) q.proj
+          (ofTop I F V r q.proj q.snd)) := by
+  intro q₀
+  rw [contMDiffAt_totalSpace_iff]
+  refine ⟨contMDiffAt_proj _, ?_⟩
+  -- The multilinear maps read in the trivializations of `TM` and `V` at the base point of `q₀`.
+  refine ((SymmetricJet.ofTop 𝕜 E F r).contMDiff.contMDiffAt.comp q₀
+    (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2).congr_of_eventuallyEq ?_
+  filter_upwards [FirstJetBundle.eventually_proj_mem_baseSet (H := H) F V q₀] with q hq
+  exact trivializationAt_ofTop hq q.snd
+
+end Smooth
 
 end General
 

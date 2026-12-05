@@ -44,7 +44,7 @@ value.
 
 The specialisation to the absolute Galois group of a number field acting on its algebraic
 integers, with Tau Ceti's `TauCeti.GaloisRep.decompositionGroup` and `inertiaGroup`, is in
-`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/PlaceComparison.lean`; the infinite places
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Comparison.lean`; the infinite places
 are compared with Mathlib's stabiliser lemmas in
 `TauCeti/NumberTheory/NumberField/PlacesOver/InfinitePlace/Comparison.lean`.
 

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.Complex.Conjugation
+public import TauCeti.LinearAlgebra.SesquilinearForm.BaseChange
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -31,12 +32,17 @@ definite, so is `h`. This is the positive Hermitian form that a Euclidean metric
 `ℂ ⊗[ℝ] V`; it is a different form from the complex-bilinear `g_ℂ`, to which it is related by
 `h (conj x, y) = g_ℂ (x, y)`. Real-linear maps preserving `B` complexify to maps preserving `h`.
 
+The form `h` is the sesquilinear base change `LinearMap.baseChangeSesq` of `B` along `ℝ → ℂ` with
+complex conjugation, which carries its values on pure tensors and its Gram matrix.
+
 ## Main definitions
 
 * `LinearMap.BilinForm.sesqComplexification`: the form `h (x, y) = B_ℂ (conj x, y)`.
 
 ## Main results
 
+* `LinearMap.BilinForm.sesqComplexification_eq_baseChangeSesq`: `h` is the sesquilinear base
+  change of `B` with complex conjugation.
 * `LinearMap.BilinForm.sesqComplexification_tmul_tmul`: its values on pure tensors.
 * `LinearMap.BilinForm.sesqComplexification_tmulConj_left`: `h (conj x, y) = B_ℂ (x, y)`.
 * `LinearMap.BilinForm.sesqComplexification_tmulConj_tmulConj`: `h (conj x, conj y)` is the
@@ -103,11 +109,20 @@ theorem sesqComplexification_apply (x y : ℂ ⊗[ℝ] V) :
     B.sesqComplexification x y = B.baseChange ℂ (tmulConj V x) y :=
   (rfl)
 
+/-- **The sesquilinear complexification is the sesquilinear base change** of `B` along `ℝ → ℂ`,
+with complex conjugation as the involution of `ℂ`. -/
+theorem sesqComplexification_eq_baseChangeSesq :
+    B.sesqComplexification = B.baseChangeSesq ℂ (starRingEnd ℂ) fun k ↦ Complex.conj_ofReal k :=
+  (LinearMap.eq_baseChangeSesq_iff _ _).2 fun v u ↦ by
+    rw [sesqComplexification_apply, tmulConj_tmul, map_one, baseChange_tmul, mul_one,
+      Algebra.algebraMap_eq_smul_one]
+
 /-- The sesquilinear complexification on pure tensors. -/
 @[simp]
 theorem sesqComplexification_tmul_tmul (z w : ℂ) (v u : V) :
     B.sesqComplexification (z ⊗ₜ v) (w ⊗ₜ u) = starRingEnd ℂ z * w * B v u := by
-  rw [sesqComplexification_apply, tmulConj_tmul, baseChange_tmul, Complex.real_smul, mul_comm]
+  rw [sesqComplexification_eq_baseChangeSesq, LinearMap.baseChangeSesq_tmul,
+    Complex.coe_algebraMap]
 
 /-- Negating a real bilinear form negates its sesquilinear complexification. -/
 @[simp]
@@ -146,11 +161,9 @@ theorem sesqComplexification_toLinearMap₂ {ι : Type*} [Fintype ι] [Decidable
     sesqComplexification (Matrix.toLinearMap₂ b b M) =
       Matrix.toLinearMapₛₗ₂ (starRingEnd ℂ) (b.baseChange ℂ) (b.baseChange ℂ)
         (M.map (algebraMap ℝ ℂ)) := by
-  refine LinearMap.ext_basis (b.baseChange ℂ) (b.baseChange ℂ) fun i j ↦ ?_
-  rw [Matrix.toLinearMapₛₗ₂_apply_basis, Module.Basis.baseChange_apply,
-    Module.Basis.baseChange_apply, sesqComplexification_tmul_tmul, map_one, one_mul, one_mul,
-    Matrix.toLinearMap₂_apply_basis, Matrix.map_apply]
-  rfl
+  rw [sesqComplexification_eq_baseChangeSesq, ← LinearMap.toMatrix₂_toLinearMap₂ b b M,
+    ← LinearMap.toMatrix₂_baseChangeSesq, Matrix.toLinearMapₛₗ₂_toMatrix₂,
+    LinearMap.toMatrix₂_toLinearMap₂]
 
 /-- **The sesquilinear complexification of the form making a real basis `b` orthonormal** is the
 Hermitian form making `b.baseChange ℂ` orthonormal. -/

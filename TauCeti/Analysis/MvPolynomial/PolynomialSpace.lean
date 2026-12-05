@@ -37,8 +37,9 @@ affine functions, of degree at most one (`AffineMap.coe_mem_polynomialsDegLE`), 
 of linear inner-product forms (`TauCeti.prod_inner_mem_polynomialsDegLE`), and
 every partial sum of a real formal multilinear series belongs to `polynomialsDegLE ι (N - 1)`
 (`FormalMultilinearSeries.partialSum_mem_polynomialsDegLE`). Polynomial functions of bounded degree
-are closed under pointwise products (`TauCeti.mul_mem_polynomialsDegLE`,
-`TauCeti.finset_prod_mem_polynomialsDegLE`, `TauCeti.prod_coord_mem_polynomialsDegLE`).
+are closed under pointwise products and powers (`TauCeti.mul_mem_polynomialsDegLE`,
+`TauCeti.finset_prod_mem_polynomialsDegLE`, `TauCeti.prod_coord_mem_polynomialsDegLE`,
+`TauCeti.pow_mem_polynomialsDegLE`).
 
 Substituting polynomial functions of total degree at most `d` for the coordinates multiplies the
 total degree bound by `d` (`TauCeti.comp_mem_polynomialsDegLE`). In particular, precomposing with
@@ -279,6 +280,11 @@ theorem prod_coord_mem_polynomialsDegLE {α : Type*} (S : Finset α) (I : α →
     (coordinate_mem_polynomialsDegLE_iff ι 1 (I l)).2 le_rfl using 1
   · simp
   · ext x; simp
+
+/-- The `n`-th power of a polynomial function of degree at most `m` has degree at most `n * m`. -/
+theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) := by
+  simpa using finset_prod_mem_polynomialsDegLE (Finset.range n) fun _ _ ↦ hf
 
 end Operations
 

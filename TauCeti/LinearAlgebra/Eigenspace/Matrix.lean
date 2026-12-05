@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
@@ -25,7 +27,9 @@ left eigenvector. The eigenspace at `μ` is trivial when
 `A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
 the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
 dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
-the kernel of its matrix minus `μ • 1`.
+the kernel of its matrix minus `μ • 1`. Finally, an eigenvalue of the image of a matrix `M` over
+`A` in an `A`-algebra that is a domain is a root of the characteristic polynomial of `M`, and so is
+integral over `A`.
 
 ## Main results
 
@@ -41,6 +45,9 @@ the kernel of its matrix minus `μ • 1`.
   have the same dimension.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
   matrix in a basis have the same dimension.
+* `Matrix.aeval_charpoly_eq_zero_of_hasEigenvalue_map`: an eigenvalue of `M.map (algebraMap A K)`
+  is a root of `M.charpoly`.
+* `Matrix.isIntegral_of_hasEigenvalue_map`: such an eigenvalue is integral over `A`.
 
 ## Main definitions
 
@@ -50,6 +57,7 @@ the kernel of its matrix minus `μ • 1`.
 
 public section
 
+open Polynomial
 open scoped Matrix
 
 namespace Matrix
@@ -111,6 +119,30 @@ theorem finrank_genEigenspace_toLin'_conj (P : GL n R) (X : Matrix n n R) (μ : 
   rw [← h, LinearEquiv.finrank_map_eq]
 
 end Conj
+
+section Map
+
+variable {A R : Type*} [CommRing A] [CommRing R] [IsDomain R] [Algebra A R] {M : Matrix n n A}
+  {μ : R}
+
+/-- An eigenvalue of the image of a matrix `M` over `A` in a domain `R` that is an `A`-algebra is
+a root of the characteristic polynomial of `M`. -/
+theorem aeval_charpoly_eq_zero_of_hasEigenvalue_map
+    (hμ : Module.End.HasEigenvalue (M.map (algebraMap A R)).mulVecLin μ) :
+    aeval μ M.charpoly = 0 := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, charpoly_mulVecLin, charpoly_map] at hμ
+  rwa [aeval_def, ← eval_map]
+
+omit [DecidableEq n] in
+/-- An eigenvalue of the image of a matrix `M` over `A` in a domain `R` that is an `A`-algebra is
+integral over `A`: it is a root of the monic polynomial `M.charpoly`. -/
+theorem isIntegral_of_hasEigenvalue_map
+    (hμ : Module.End.HasEigenvalue (M.map (algebraMap A R)).mulVecLin μ) : IsIntegral A μ := by
+  classical
+  exact ⟨_, M.charpoly_monic, by
+    rw [← aeval_def]; exact aeval_charpoly_eq_zero_of_hasEigenvalue_map hμ⟩
+
+end Map
 
 end Matrix
 
