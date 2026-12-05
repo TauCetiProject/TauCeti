@@ -100,6 +100,35 @@ lemma FiniteLocallyFreeSheaf.relativeDifferentials_obj [Smooth (X ↘ Spec (.of 
     (FiniteLocallyFreeSheaf.relativeDifferentials R X).obj = X.relativeDifferentials R :=
   (rfl)
 
+/-- Pullback along an open immersion identifies the finite locally free sheaves of smooth
+relative differentials. -/
+def FiniteLocallyFreeSheaf.relativeDifferentialsPullbackIso {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of R))] :
+    (FiniteLocallyFreeSheaf.pullback f).obj (relativeDifferentials R Y) ≅
+      relativeDifferentials R X :=
+  ObjectProperty.isoMk _ <|
+    eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj f _) ≪≫
+      (Scheme.Modules.pullback f).mapIso (eqToIso (relativeDifferentials_obj R Y)) ≪≫
+      ((Scheme.Modules.restrictFunctorIsoPullback f).app (Y.relativeDifferentials R)).symm ≪≫
+      relativeDifferentialsRestrictIso R f ≪≫ eqToIso (relativeDifferentials_obj R X).symm
+
+/-- On underlying sheaves, the differential pullback isomorphism is the restriction comparison
+transported through the finite locally free packaging. -/
+@[simp]
+lemma FiniteLocallyFreeSheaf.relativeDifferentialsPullbackIso_hom_hom {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of R))] :
+    (relativeDifferentialsPullbackIso R f).hom.hom =
+      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj f _) ≫
+        (Scheme.Modules.pullback f).map (eqToHom (relativeDifferentials_obj R Y)) ≫
+        ((Scheme.Modules.restrictFunctorIsoPullback f).app (Y.relativeDifferentials R)).inv ≫
+        (relativeDifferentialsRestrictIso R f).hom ≫
+        eqToHom (relativeDifferentials_obj R X).symm :=
+  (rfl)
+
 end
 
 end TauCeti.AlgebraicGeometry

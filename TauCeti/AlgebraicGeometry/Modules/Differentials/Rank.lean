@@ -130,11 +130,8 @@ theorem FiniteLocallyFreeSheaf.rank_relativeDifferentials_of_isOpenImmersion
       (FiniteLocallyFreeSheaf.relativeDifferentials R X).rank (f u) := by
   rw [← FiniteLocallyFreeSheaf.rank_pullback_apply,
     FiniteLocallyFreeSheaf.rank_eq_of_iso (F := FiniteLocallyFreeSheaf.relativeDifferentials R U)
-      (eqToIso ((FiniteLocallyFreeSheaf.pullback_obj_obj _ _).trans
-          (congrArg _ (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X))) ≪≫
-        ((Scheme.Modules.restrictFunctorIsoPullback f).app (X.relativeDifferentials R)).symm ≪≫
-        relativeDifferentialsRestrictIso R f ≪≫
-        eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R U).symm)]
+      ((Scheme.Modules.isFiniteLocallyFree U).ι.mapIso
+        (FiniteLocallyFreeSheaf.relativeDifferentialsPullbackIso R f))]
 
 /-- A scheme smooth over `Spec R` whose sheaf of relative differentials has rank `d` at every
 point is smooth of relative dimension `d` over `Spec R`. -/

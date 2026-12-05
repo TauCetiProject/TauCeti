@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFree
-public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Determinant
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
+import TauCeti.CategoryTheory.Monoidal.Closed.Unit
 
 /-!
 # The canonical line with an effective Cartier pole twist
@@ -85,14 +85,27 @@ form. In local coordinates this multiplies the meromorphic form by the boundary 
 def logCanonicalEvaluation {E : X.IdealSheafData} (hE : E.IsEffectiveCartier) :
     E.sheaf ⊗ (logCanonical R X hE).obj ⟶
       (FiniteLocallyFreeSheaf.relativeDifferentials R X).det.obj :=
-  E.sheaf ◁ (logCanonicalIhomIso R X hE).hom ≫
-    (ihom.ev E.sheaf).app _
+  eqToHom hE.toInvertibleSheaf_obj.symm ▷ _ ≫
+    hE.toInvertibleSheaf.obj ◁ (logCanonicalObjIso R X hE).hom ≫
+    hE.toInvertibleSheaf.tensorDualEvaluation _
 
-/-- The pole-clearing pairing is evaluation through the internal-Hom comparison. -/
+/-- The pole-clearing pairing uses evaluation of the dual of the boundary line bundle. -/
 lemma logCanonicalEvaluation_def {E : X.IdealSheafData} (hE : E.IsEffectiveCartier) :
     logCanonicalEvaluation R X hE =
-      E.sheaf ◁ (logCanonicalIhomIso R X hE).hom ≫ (ihom.ev E.sheaf).app _ :=
+      eqToHom hE.toInvertibleSheaf_obj.symm ▷ _ ≫
+        hE.toInvertibleSheaf.obj ◁ (logCanonicalObjIso R X hE).hom ≫
+        hE.toInvertibleSheaf.tensorDualEvaluation _ :=
   (rfl)
+
+/-- The pole-clearing pairing is evaluation through the internal-Hom comparison. -/
+lemma logCanonicalEvaluation_eq_ihom {E : X.IdealSheafData} (hE : E.IsEffectiveCartier) :
+    logCanonicalEvaluation R X hE =
+      E.sheaf ◁ (logCanonicalIhomIso R X hE).hom ≫ (ihom.ev E.sheaf).app _ := by
+  simp only [logCanonicalEvaluation_def, logCanonicalIhomIso,
+    InvertibleSheaf.tensorDualEvaluation_def, Iso.trans_hom, eqToIso.hom,
+    whiskerLeft_comp, Category.assoc]
+  rw [← pre_eqToHom_app hE.toInvertibleSheaf_obj.symm, id_tensor_pre_app_comp_ev]
+  simp only [← whisker_exchange_assoc]
 
 /-- For the empty boundary, the twisted canonical line is the determinant of smooth
 relative differentials. -/
@@ -103,7 +116,30 @@ def logCanonicalTopIso :
     asIso (⊤ : X.IdealSheafData).sheafι
   exact ObjectProperty.isoMk _ <|
     logCanonicalIhomIso R X _ ≪≫
-      asIso ((pre e.inv).app _) ≪≫ unitIsoSelf _
+      asIso ((pre (C := X.Modules) e.inv).app _) ≪≫ unitIsoSelf (C := X.Modules) _
+
+/-- With empty boundary, pole-clearing evaluation is the boundary inclusion followed by the
+left unitor and the ordinary top-form identification. -/
+@[simp]
+lemma logCanonicalEvaluation_top :
+    logCanonicalEvaluation R X (Scheme.IdealSheafData.isEffectiveCartier_top X) =
+      (⊤ : X.IdealSheafData).sheafι ▷ _ ≫ (λ_ _).hom ≫
+        (logCanonicalTopIso R X).hom.hom := by
+  let D := (FiniteLocallyFreeSheaf.relativeDifferentials R X).det.obj
+  let e : (⊤ : X.IdealSheafData).sheaf ≅ 𝟙_ X.Modules :=
+    asIso (⊤ : X.IdealSheafData).sheafι
+  let i := logCanonicalIhomIso R X (Scheme.IdealSheafData.isEffectiveCartier_top X)
+  rw [logCanonicalEvaluation_eq_ihom]
+  -- The inclusion is defined in `SheafOfModules`; fix its category to `X.Modules` before
+  -- whiskering. This also removes the full-subcategory packaging of the top-form isomorphism.
+  change (⊤ : X.IdealSheafData).sheaf ◁ i.hom ≫ (ihom.ev _).app D =
+    e.hom ▷ _ ≫ (λ_ _).hom ≫ i.hom ≫
+      (pre (C := X.Modules) e.inv).app D ≫ (unitIsoSelf (C := X.Modules) D).hom
+  rw [unitIsoSelf_hom, leftUnitor_inv_naturality_assoc,
+    leftUnitor_inv_naturality_assoc, Iso.hom_inv_id_assoc, id_tensor_pre_app_comp_ev]
+  simp only [← whisker_exchange_assoc]
+  dsimp only [D]
+  rw [← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp]
 
 variable {X} {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
   [Smooth (Y ↘ Spec (.of R))]
@@ -114,38 +150,50 @@ def logCanonicalPullbackIso (f : X ⟶ Y) [IsOpenImmersion f]
     [f.IsOver (Spec (.of R))] {E : Y.IdealSheafData} (hE : E.IsEffectiveCartier) :
     (InvertibleSheaf.pullback f).obj (logCanonical R Y hE) ≅
       logCanonical R X (hE.comap f) := by
-  let ΩY := FiniteLocallyFreeSheaf.relativeDifferentials R Y
-  let ΩX := FiniteLocallyFreeSheaf.relativeDifferentials R X
-  let eΩ : (FiniteLocallyFreeSheaf.pullback f).obj ΩY ≅ ΩX :=
-    ObjectProperty.isoMk _ <|
-      eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj f ΩY) ≪≫
-      (Scheme.Modules.pullback f).mapIso
-        (eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R Y)) ≪≫
-      ((Scheme.Modules.restrictFunctorIsoPullback f).app (Y.relativeDifferentials R)).symm ≪≫
-      relativeDifferentialsRestrictIso R f ≪≫
-      eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm
-  let eω := FiniteLocallyFreeSheaf.pullbackDetIso f ΩY ≪≫
-    (eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj
-      ⟨(FiniteLocallyFreeSheaf.pullback f).obj ΩY⟩)).symm ≪≫
-    (FiniteLocallyFreeSheaf.determinantCore X).mapIso (Core.isoMk eΩ) ≪≫
-    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj ⟨ΩX⟩)
+  let eω := FiniteLocallyFreeSheaf.relativeDifferentialsDetPullbackIso R f
   have hE' := hE.comap f
   have := E.isIso_pullbackSheafHom f hE hE'
+  have := hE.isInvertible_sheaf
   let eI := asIso (E.pullbackSheafHom f)
-  let I := (InvertibleSheaf.toFiniteLocallyFree Y).obj hE.toInvertibleSheaf
-  refine ObjectProperty.isoMk _ <|
+  let I : FiniteLocallyFreeSheaf Y := ⟨E.sheaf, ⟨inferInstance, inferInstance⟩⟩
+  exact ObjectProperty.isoMk _ <|
     eqToIso (InvertibleSheaf.pullback_obj_obj f _) ≪≫
       (Scheme.Modules.pullback f).mapIso (logCanonicalIhomIso R Y hE) ≪≫
-      ?_ ≪≫
+      (FiniteLocallyFreeSheaf.pullbackIhomIso I f).app _ ≪≫
       asIso ((pre eI.inv).app _) ≪≫
       (ihom (E.comap f).sheaf).mapIso
-        ((SheafOfModules.isInvertible X).ι.mapIso eω) ≪≫
+        (eqToIso (InvertibleSheaf.pullback_obj_obj f _).symm ≪≫
+          (SheafOfModules.isInvertible X).ι.mapIso eω) ≪≫
       (logCanonicalIhomIso R X hE').symm
-  have hI : I.obj = E.sheaf := hE.toInvertibleSheaf_obj
-  have eHom := (FiniteLocallyFreeSheaf.pullbackIhomIso I f).app ΩY.det.obj
-  dsimp only [Functor.comp_obj] at eHom
-  rw [hI] at eHom
-  simpa only [ObjectProperty.ι_obj, InvertibleSheaf.pullback_obj_obj] using eHom
+
+/-- Open pullback preserves pole-clearing evaluation through the canonical boundary-ideal
+and differential-determinant comparisons. -/
+@[reassoc (attr := simp)]
+lemma logCanonicalPullbackIso_hom_evaluation (f : X ⟶ Y) [IsOpenImmersion f]
+    [f.IsOver (Spec (.of R))] {E : Y.IdealSheafData} (hE : E.IsEffectiveCartier) :
+    E.pullbackSheafHom f ▷ _ ≫
+        (E.comap f).sheaf ◁ (logCanonicalPullbackIso R f hE).hom.hom ≫
+        logCanonicalEvaluation R X (hE.comap f) =
+      eqToHom (congrArg ((Scheme.Modules.pullback f).obj E.sheaf ⊗ ·)
+        (InvertibleSheaf.pullback_obj_obj f (logCanonical R Y hE))) ≫
+        Functor.LaxMonoidal.μ (Scheme.Modules.pullback f) E.sheaf (logCanonical R Y hE).obj ≫
+        (Scheme.Modules.pullback f).map (logCanonicalEvaluation R Y hE) ≫
+        eqToHom (InvertibleSheaf.pullback_obj_obj f _).symm ≫
+        (FiniteLocallyFreeSheaf.relativeDifferentialsDetPullbackIso R f).hom.hom := by
+  have := E.isIso_pullbackSheafHom f hE (hE.comap f)
+  simp only [logCanonicalEvaluation_eq_ihom, logCanonicalPullbackIso,
+    ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, ObjectProperty.ι_map,
+    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
+    asIso_hom, eqToIso.hom, whiskerLeft_comp, Category.assoc]
+  simp only [whiskerLeft_inv_hom_assoc]
+  erw [ihom.ev_naturality, id_tensor_pre_app_comp_ev_assoc]
+  simp only [← whisker_exchange_assoc, asIso_inv]
+  dsimp only [Functor.comp_obj]
+  rw [← comp_whiskerRight_assoc, IsIso.hom_inv_id, id_whiskerRight, Category.id_comp]
+  rw [Iso.app_hom, FiniteLocallyFreeSheaf.pullbackIhomIso_hom,
+    Functor.ihomComparison_ev_assoc]
+  simp only [Functor.LaxMonoidal.μ_natural_right_assoc, Functor.map_comp, Category.assoc,
+    whiskerLeft_eqToHom]
 
 end
 
