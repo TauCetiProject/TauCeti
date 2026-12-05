@@ -30,7 +30,7 @@ distance at least `γ σ_n` from the greedy space `V_n = span {g₀, …, g_(n-1
 
 The widths and greedy errors are real `⨅` and `⨆` over subtypes. They are genuine for compact `K`,
 where every distance function is bounded on `K`; for an unbounded `K` the junk value `0` of an
-unbounded real supremum enters.
+unbounded real supremum may enter.
 
 ## Main results
 
@@ -60,7 +60,7 @@ variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The **Kolmogorov `n`-width** `d_n(K)`: the infimum over the subspaces `W` of rank at most
 `n` of the largest distance from a point of `K` to `W`. It is meant for compact `K`; for an
-unbounded `K` the inner real supremum takes the junk value `0`. -/
+unbounded `K` the inner real supremum may take the junk value `0`. -/
 def kolmogorovWidth (K : Set V) (n : ℕ) : ℝ :=
   ⨅ W : {W : Submodule ℝ V // Module.rank ℝ W ≤ n},
     ⨆ v : K, infDist (v : V) (W.val : Set V)
@@ -101,8 +101,6 @@ theorem isWeakGreedy_iff {K : Set V} {γ : ℝ} {g : ℕ → V} :
       ∀ n, g n ∈ K ∧ γ * greedyError K g n ≤ infDist (g n) (greedySpace g n : Set V) :=
   Iff.rfl
 
-/-! ### Distances to subspaces -/
-
 /-! ### Kolmogorov widths -/
 
 /-- The worst-case distances from `K` to the subspaces of rank at most `n` are bounded below
@@ -122,12 +120,28 @@ theorem kolmogorovWidth_le {K : Set V} {n : ℕ} {W : Submodule ℝ V} (hW : Mod
     kolmogorovWidth K n ≤ ⨆ v : K, infDist (v : V) (W : Set V) :=
   ciInf_le (bddBelow_range_iSup_infDist K n) ⟨W, hW⟩
 
+/-- A lower bound for every admissible worst-case distance is a lower bound for the width. -/
+theorem le_kolmogorovWidth {K : Set V} {n : ℕ} {c : ℝ}
+    (h : ∀ W : Submodule ℝ V, Module.rank ℝ W ≤ n →
+      c ≤ ⨆ v : K, infDist (v : V) (W : Set V)) : c ≤ kolmogorovWidth K n := by
+  have : Nonempty {W : Submodule ℝ V // Module.rank ℝ W ≤ n} := ⟨⟨⊥, by simp⟩⟩
+  exact le_ciInf fun W ↦ h W.val W.prop
+
+/-- If the width is less than `c`, some admissible subspace has worst-case distance less than
+`c`. -/
+theorem exists_lt_of_kolmogorovWidth_lt {K : Set V} {n : ℕ} {c : ℝ}
+    (h : kolmogorovWidth K n < c) :
+    ∃ W : Submodule ℝ V, Module.rank ℝ W ≤ n ∧ ⨆ v : K, infDist (v : V) (W : Set V) < c := by
+  have : Nonempty {W : Submodule ℝ V // Module.rank ℝ W ≤ n} := ⟨⟨⊥, by simp⟩⟩
+  obtain ⟨W, hW⟩ := exists_lt_of_ciInf_lt h
+  exact ⟨W.val, W.prop, hW⟩
+
 /-- The Kolmogorov widths are nonincreasing in `n`. -/
 theorem antitone_kolmogorovWidth (K : Set V) : Antitone (kolmogorovWidth K) := fun m n hmn ↦ by
   have : Nonempty {W : Submodule ℝ V // Module.rank ℝ W ≤ m} := ⟨⟨⊥, by simp⟩⟩
   exact le_ciInf fun W ↦ kolmogorovWidth_le (W.prop.trans (by exact_mod_cast hmn))
 
-/-- The `0`-width of `K` is the largest norm on `K`. -/
+/-- The `0`-width of `K` is the supremum of the norms on `K`. -/
 theorem kolmogorovWidth_zero (K : Set V) : kolmogorovWidth K 0 = ⨆ v : K, ‖(v : V)‖ := by
   have hW (W : {W : Submodule ℝ V // Module.rank ℝ W ≤ (0 : ℕ)}) : W.val = ⊥ :=
     Submodule.rank_eq_zero.1 (by simpa using W.prop)
@@ -136,12 +150,11 @@ theorem kolmogorovWidth_zero (K : Set V) : kolmogorovWidth K 0 = ⨆ v : K, ‖(
   rw [kolmogorovWidth_def, ciInf_unique]
   simp [hW]
 
-/-- For compact `K`, the Kolmogorov widths tend to `0`: cover `K` by finitely many balls of
-radius `ε` and take the span of their centres. -/
-theorem tendsto_kolmogorovWidth {K : Set V} (hK : IsCompact K) :
+/-- For totally bounded `K`, the Kolmogorov widths tend to `0`. -/
+theorem tendsto_kolmogorovWidth {K : Set V} (hK : TotallyBounded K) :
     Tendsto (kolmogorovWidth K) atTop (𝓝 0) := by
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  obtain ⟨t, -, ht, hKt⟩ := hK.finite_cover_balls (half_pos hε)
+  obtain ⟨t, ht, hKt⟩ := Metric.totallyBounded_iff.1 hK (ε / 2) (half_pos hε)
   refine ⟨ht.toFinset.card, fun n hn ↦ ?_⟩
   have hW : Module.rank ℝ (Submodule.span ℝ (ht.toFinset : Set V)) ≤ n :=
     (rank_span_finset_le _).trans (by exact_mod_cast hn)
@@ -159,9 +172,20 @@ theorem kolmogorovWidth_spec {K : Set V} (hK : IsCompact K) :
       kolmogorovWidth K 0 = ⨆ v : K, ‖(v : V)‖ ∧
       Tendsto (kolmogorovWidth K) atTop (𝓝 0) :=
   ⟨kolmogorovWidth_nonneg K, antitone_kolmogorovWidth K, kolmogorovWidth_zero K,
-    tendsto_kolmogorovWidth hK⟩
+    tendsto_kolmogorovWidth hK.totallyBounded⟩
 
 /-! ### Greedy spaces and greedy errors -/
+
+/-- Each of the first `n` terms of `g` belongs to the greedy space `V_n`. -/
+theorem mem_greedySpace_of_lt {g : ℕ → V} {k n : ℕ} (h : k < n) :
+    g k ∈ greedySpace g n :=
+  Submodule.subset_span (mem_image_of_mem g h)
+
+/-- A greedy space is contained in `W` exactly when its generators belong to `W`. -/
+@[simp]
+theorem greedySpace_le_iff {g : ℕ → V} {n : ℕ} {W : Submodule ℝ V} :
+    greedySpace g n ≤ W ↔ ∀ k < n, g k ∈ W := by
+  simp [greedySpace_def, Submodule.span_le, Set.subset_def]
 
 /-- The greedy spaces increase with `n`. -/
 theorem monotone_greedySpace (g : ℕ → V) : Monotone (greedySpace g) := fun _ _ hmn ↦
@@ -189,17 +213,27 @@ theorem rank_greedySpace_le (g : ℕ → V) (n : ℕ) : Module.rank ℝ (greedyS
 theorem greedyError_nonneg (K : Set V) (g : ℕ → V) (n : ℕ) : 0 ≤ greedyError K g n :=
   Real.iSup_nonneg fun _ ↦ infDist_nonneg
 
-/-- For compact `K`, the greedy errors are nonincreasing in `n`. -/
-theorem antitone_greedyError {K : Set V} (hK : IsCompact K) (g : ℕ → V) :
+/-- The distance of a point of a bounded set to the greedy space is at most the greedy error. -/
+theorem infDist_le_greedyError {K : Set V} (hK : Bornology.IsBounded K) {v : V}
+    (hv : v ∈ K) (g : ℕ → V) (n : ℕ) :
+    infDist v (greedySpace g n : Set V) ≤ greedyError K g n := by
+  obtain ⟨C, hC⟩ := hK.exists_norm_le
+  refine le_ciSup (f := fun v : K ↦ infDist (v : V) (greedySpace g n : Set V)) ⟨C, ?_⟩ ⟨v, hv⟩
+  rintro _ ⟨w, rfl⟩
+  exact (Submodule.infDist_le_norm _ _).trans (hC w w.prop)
+
+/-- A nonnegative pointwise bound on distances to the greedy space bounds the greedy error. -/
+theorem greedyError_le {K : Set V} {g : ℕ → V} {n : ℕ} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ v ∈ K, infDist v (greedySpace g n : Set V) ≤ c) : greedyError K g n ≤ c :=
+  Real.iSup_le (fun v ↦ h v v.prop) hc
+
+/-- For bounded `K`, the greedy errors are nonincreasing in `n`. -/
+theorem antitone_greedyError {K : Set V} (hK : Bornology.IsBounded K) (g : ℕ → V) :
     Antitone (greedyError K g) := by
   intro m n hmn
-  obtain _ | _ := isEmpty_or_nonempty K
-  · simp [greedyError_def]
-  obtain ⟨C, hC⟩ := hK.isBounded.exists_norm_le
-  refine ciSup_mono ⟨C, ?_⟩ fun v ↦ ?_
-  · rintro _ ⟨v, rfl⟩
-    exact (Submodule.infDist_le_norm _ _).trans (hC v v.prop)
-  exact infDist_le_infDist_of_subset (monotone_greedySpace g hmn) ⟨0, Submodule.zero_mem _⟩
+  refine greedyError_le (greedyError_nonneg K g m) fun v hv ↦ ?_
+  exact (infDist_le_infDist_of_subset (monotone_greedySpace g hmn)
+    ⟨0, Submodule.zero_mem _⟩).trans (infDist_le_greedyError hK hv g m)
 
 /-- The `0`-th greedy error is the `0`-width. -/
 @[simp]
@@ -216,10 +250,10 @@ theorem kolmogorovWidth_le_greedyError (K : Set V) (g : ℕ → V) (n : ℕ) :
 theorem greedyError_spec {K : Set V} (hK : IsCompact K) (g : ℕ → V) :
     Antitone (greedyError K g) ∧ greedyError K g 0 = kolmogorovWidth K 0 ∧
       ∀ n, kolmogorovWidth K n ≤ greedyError K g n :=
-  ⟨antitone_greedyError hK g, greedyError_zero K g, kolmogorovWidth_le_greedyError K g⟩
+  ⟨antitone_greedyError hK.isBounded g, greedyError_zero K g, kolmogorovWidth_le_greedyError K g⟩
 
 /-- **Existence of weak greedy sequences.** For a nonempty compact `K` and `γ ≤ 1` there is a weak
-greedy sequence: choose each `g n` as a point of `K` farthest from the greedy space `V_n`. -/
+greedy sequence with constant `γ`. -/
 theorem exists_isWeakGreedy {K : Set V} (hK : IsCompact K) (hne : K.Nonempty) {γ : ℝ}
     (hγ1 : γ ≤ 1) : ∃ g : ℕ → V, IsWeakGreedy K γ g := by
   have hmax (W : Submodule ℝ V) :=
