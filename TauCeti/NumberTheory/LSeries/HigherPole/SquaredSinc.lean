@@ -265,9 +265,8 @@ theorem integral_squaredSinc_tail_le (hell : 0 ≤ ell) {a : ℝ} (ha : 0 < a) :
   calc 2 * ∫ v in Ici a, squaredSinc ell v
       ≤ 2 * ∫ v in Ioi a, (π * ell)⁻¹ * v ^ (-2 : ℝ) := by gcongr
     _ = 2 / (π * ell * a) := by
-      rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) ha]
-      norm_num
-      rw [rpow_neg_one]
+      rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) ha,
+        show (-2 : ℝ) + 1 = -1 by norm_num, rpow_neg_one]
       field_simp
 
 /-! ### The triangle formula -/
@@ -340,9 +339,14 @@ theorem fourierIntegral_probChar_triangle (hell : 0 ≤ ell) (t : ℝ) :
   push_cast
   ring
 
+/-- The clipped triangle `max 0 (1 - |y| / L)` of a positive width `L` vanishes on `L ≤ |y|`. -/
+private theorem max_zero_one_sub_abs_div_eq_zero_of_le {L y : ℝ} (hL : 0 < L) (hy : L ≤ |y|) :
+    max 0 (1 - |y| / L) = 0 :=
+  max_eq_left (sub_nonpos.2 ((one_le_div hL).2 hy))
+
 /-- **The Fourier transform of the clipped triangle.** For `λ ≥ 0`, in Mathlib's normalisation
 `𝓕 f ξ = ∫ y, e^(-2π i y ξ) f y`, the triangle `max 0 (1 - |y| / (2λ))` has Fourier transform
-`2π K_λ(2π ξ)`. This is `squaredSinc_fourier` together with the evenness of `K_λ`. At `λ = 0` the
+`2π K_λ(2π ξ)`. This is `fourierIntegral_probChar_triangle` at `t = 2π ξ`. At `λ = 0` the
 triangle is the constant `1`, which is not integrable, and both sides are `0`. -/
 theorem fourier_triangle (hell : 0 ≤ ell) (ξ : ℝ) :
     𝓕 (fun y : ℝ ↦ ((max 0 (1 - |y| / (2 * ell)) : ℝ) : ℂ)) ξ =
@@ -356,22 +360,21 @@ theorem fourier_triangle (hell : 0 ≤ ell) (ξ : ℝ) :
     have := integrable_const_iff.1 h1
     simp only [one_ne_zero, false_or] at this
     exact measure_ne_top (μ := volume) univ Real.volume_univ
-  set L := 2 * ell with hLdef
-  have hL : 0 < L := by positivity
-  rw [Real.fourier_real_eq_integral_exp_smul, ← squaredSinc_neg_right, Complex.ofReal_mul,
-    squaredSinc_fourier hell.le, ← mul_assoc, ← hLdef]
+  rw [Real.fourier_real_eq_integral_exp_smul,
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc (-(2 * ell)) (2 * ell))
+      fun y hy ↦ by
+        rw [max_zero_one_sub_abs_div_eq_zero_of_le (by positivity)
+          (not_lt.1 fun h ↦ hy ⟨(abs_lt.1 h).1, (abs_lt.1 h).2.le⟩), Complex.ofReal_zero,
+          smul_zero]]
   push_cast
-  rw [mul_one_div_cancel (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.2 pi_ne_zero)),
-    one_mul, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc (-L) L) fun y hy ↦ by
-      rw [max_eq_left (sub_nonpos.2 ((one_le_div hL).2
-        (not_lt.1 fun h ↦ hy ⟨(abs_lt.1 h).1, (abs_lt.1 h).2.le⟩))), Complex.ofReal_zero,
-        smul_zero],
-    ← intervalIntegral.integral_of_le (by linarith)]
-  refine intervalIntegral.integral_congr fun y hy ↦ ?_
-  rw [uIcc_of_le (by linarith), mem_Icc, ← abs_le] at hy
-  simp only [max_eq_right (sub_nonneg.2 ((div_le_one hL).2 hy)), smul_eq_mul]
-  rw [mul_comm]
-  congr 2 <;> push_cast <;> ring
+  rw [← fourierIntegral_probChar_triangle hell.le, VectorFourier.fourierIntegral_probChar]
+  refine setIntegral_congr_fun measurableSet_Ioc fun y hy ↦ ?_
+  rw [max_eq_right (sub_nonneg.2 ((div_le_one (by positivity)).2
+    (abs_le.2 ⟨hy.1.le, hy.2⟩)))]
+  simp only [LinearMap.mul_apply']
+  push_cast
+  congr 3
+  ring
 
 /-- **The Fourier transform of the kernel is the triangle.** For `λ > 0` and every real `t`,
 `∫ v, e^(i t v) K_λ(v) dv = max 0 (1 - |t| / (2λ))`. This inverts `fourier_triangle`: the triangle
@@ -385,8 +388,8 @@ theorem integral_exp_mul_I_mul_squaredSinc (hell : 0 < ell) (t : ℝ) :
   have hfi : Integrable f := hfc.integrable_of_hasCompactSupport
     (HasCompactSupport.intro (isCompact_Icc (a := -(2 * ell)) (b := 2 * ell)) fun y hy ↦ by
       simp only [hf]
-      rw [max_eq_left (sub_nonpos.2 ((one_le_div (by positivity)).2
-        (not_le.1 fun h ↦ hy (abs_le.1 h)).le)), Complex.ofReal_zero])
+      rw [max_zero_one_sub_abs_div_eq_zero_of_le (by positivity)
+        (not_le.1 fun h ↦ hy (abs_le.1 h)).le, Complex.ofReal_zero])
   have hFf : 𝓕 f = fun ξ ↦ ((2 * π * squaredSinc ell (2 * π * ξ) : ℝ) : ℂ) :=
     funext (fourier_triangle hell.le)
   have hFi : Integrable (𝓕 f) := by

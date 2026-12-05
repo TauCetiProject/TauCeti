@@ -34,6 +34,7 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
 ## Main declarations
 
 * `TauCeti.Probability.polyaMeasure`: the Pólya law of parameter `L`.
+* `TauCeti.Probability.measureReal_polyaMeasure`: the mass of a set is the integral of the density.
 * `TauCeti.Probability.isProbabilityMeasure_polyaMeasure`: it is a probability measure for `L > 0`.
 * `TauCeti.Probability.charFun_polyaMeasure`: its characteristic function is `(1 - |t| / L)⁺`.
 * `TauCeti.Probability.measureReal_polyaMeasure_tail_le`: its mass on `{x | a ≤ |x|}` is at most
@@ -74,6 +75,13 @@ theorem integral_polyaMeasure_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace
   TauCeti.MeasureTheory.integral_withDensity_ofReal (continuous_squaredSinc _).aemeasurable
     (ae_of_all _ (squaredSinc_nonneg (by positivity))) g
 
+/-- The mass of a set under the Pólya law of a parameter `L ≥ 0` is the integral of its density
+over the set. -/
+theorem measureReal_polyaMeasure (hL : 0 ≤ L) {s : Set ℝ} (hs : NullMeasurableSet s) :
+    (polyaMeasure L).real s = ∫ x in s, squaredSinc (L / 2) x :=
+  TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (squaredSinc_nonneg (by positivity))) hs (continuous_squaredSinc _).aemeasurable
+
 /-- The Pólya law of a parameter `L > 0` is a probability measure. -/
 theorem isProbabilityMeasure_polyaMeasure (hL : 0 < L) : IsProbabilityMeasure (polyaMeasure L) :=
   TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
@@ -86,16 +94,16 @@ theorem charFun_polyaMeasure (hL : 0 < L) (t : ℝ) :
   have h := integral_exp_mul_I_mul_squaredSinc (ell := L / 2) (by positivity) t
   rw [show 2 * (L / 2) = L by ring] at h
   rw [charFun_apply_real, integral_polyaMeasure_eq hL.le, ← h]
-  simp only [Complex.real_smul, mul_comm]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [Complex.real_smul]
+  ring
 
 /-- **Tail bound for the Pólya law.** For `L ≥ 0` and `a > 0`, the Pólya law gives the set
 `{x | a ≤ |x|}` mass at most `4 / (π L a)`. -/
 theorem measureReal_polyaMeasure_tail_le (hL : 0 ≤ L) {a : ℝ} (ha : 0 < a) :
     (polyaMeasure L).real {x | a ≤ |x|} ≤ 4 / (π * L * a) := by
-  rw [polyaMeasure_def, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
-    (ae_of_all _ (squaredSinc_nonneg (by positivity)))
-    (measurableSet_le measurable_const continuous_abs.measurable).nullMeasurableSet
-    (continuous_squaredSinc _).aemeasurable]
+  rw [measureReal_polyaMeasure hL
+    (measurableSet_le measurable_const continuous_abs.measurable).nullMeasurableSet]
   calc ∫ x in {x | a ≤ |x|}, squaredSinc (L / 2) x
       ≤ 2 / (π * (L / 2) * a) := integral_squaredSinc_tail_le (by positivity) ha
     _ = 4 / (π * L * a) := by ring
@@ -120,8 +128,6 @@ theorem polya_density_charFun_tail (L : ℝ) (hL : 0 < L) :
     withDensity_congr_ae (hae.fun_comp ENNReal.ofReal).symm
   refine ⟨hμ ▸ isProbabilityMeasure_polyaMeasure hL, fun t ↦ hμ ▸ charFun_polyaMeasure hL t,
     fun a ha ↦ ?_⟩
-  have hs : MeasurableSet {x : ℝ | a ≤ |x|} :=
-    measurableSet_le measurable_const continuous_abs.measurable
   calc ∫ x in {x : ℝ | a < |x|}, h x
       = ∫ x in {x : ℝ | a < |x|}, squaredSinc (L / 2) x :=
         setIntegral_congr_ae₀ (measurableSet_lt measurable_const
@@ -130,10 +136,7 @@ theorem polya_density_charFun_tail (L : ℝ) (hL : 0 < L) :
         setIntegral_mono_set (integrable_squaredSinc _).integrableOn
           (ae_of_all _ (squaredSinc_nonneg (by positivity)))
           (ae_of_all _ fun x (hx : a < |x|) ↦ (hx.le : a ≤ |x|))
-    _ = (polyaMeasure L).real {x | a ≤ |x|} := by
-        rw [polyaMeasure_def, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
-          (ae_of_all _ (squaredSinc_nonneg (by positivity))) hs.nullMeasurableSet
-          (continuous_squaredSinc _).aemeasurable]
-    _ ≤ 4 / (π * L * a) := measureReal_polyaMeasure_tail_le hL.le ha
+    _ ≤ 2 / (π * (L / 2) * a) := integral_squaredSinc_tail_le (by positivity) ha
+    _ = 4 / (π * L * a) := by ring
 
 end TauCeti.Probability
