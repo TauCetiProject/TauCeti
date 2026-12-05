@@ -42,7 +42,9 @@ over `(0, 1)` and `(N, ∞)` are bounded explicitly.
 The sharpness proof follows the truncated test functions of `CKMA.hilbert_integral_lower` and
 `CKMA.hilbertConstant_le_of_hilbert_integral_le` in the file
 `CKMA/Analysis/Inequalities/Hilbert.lean` of lean-CKMA (https://github.com/bjbraams/lean-CKMA),
-recast in `ℝ≥0∞`.
+recast in `ℝ≥0∞`; the column bound `rpow_mul_le_lintegral_hilbertTest` is the counterpart of the
+truncated slice estimate `CKMA.Hilbert.ofReal_pi_div_sin_le_lintegral_Ioo` in the file
+`CKMA/Analysis/Inequalities/Hilbert/Kernel.lean` of the same project.
 
 ## References
 
@@ -76,15 +78,10 @@ theorem kernelConstant_hilbert {p : ℝ} (hp : 1 < p) :
     kernelConstant (fun x y ↦ (ENNReal.ofReal (x + y))⁻¹) p =
       ENNReal.ofReal (π / Real.sin (π / p)) := by
   have hp0 : 0 < p⁻¹ := inv_pos.2 (zero_lt_one.trans hp)
-  have hs : 0 < 1 - p⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hp)
-  have hval := integral_rpow_div_add (1 - p⁻¹) 1 hs (by linarith) one_pos
-  rw [Real.one_rpow, one_mul, sub_sub_cancel_left, mul_sub, mul_one, Real.sin_pi_sub,
-    ← div_eq_mul_inv] at hval
-  have hint : IntegrableOn (fun x : ℝ ↦ x ^ (-p⁻¹) / (x + 1)) (Ioi 0) := by
-    refine (integrableOn_rpow_mul_one_add_rpow hs hp0).congr_fun (fun x _ ↦ ?_)
-      measurableSet_Ioi
-    dsimp only
-    rw [sub_sub_cancel_left, sub_add_cancel, Real.rpow_neg_one, add_comm, div_eq_mul_inv]
+  have hp1 : p⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp
+  have hval := integral_rpow_neg_div_add p⁻¹ 1 hp0 hp1 one_pos
+  rw [Real.one_rpow, mul_one, ← div_eq_mul_inv] at hval
+  have hint := integrableOn_rpow_neg_div_add p⁻¹ 1 hp0 hp1 one_pos
   rw [kernelConstant_def, ← hval, ofReal_integral_eq_lintegral_ofReal hint
     ((ae_restrict_mem measurableSet_Ioi).mono fun x (hx : 0 < x) ↦ by positivity)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
@@ -184,9 +181,7 @@ private theorem rpow_mul_le_lintegral_hilbertTest {p q : ℝ} (hpq : p.HolderCon
         · calc _ ≤ (ENNReal.ofReal y)⁻¹ * ENNReal.ofReal (y ^ (-q⁻¹)) :=
                 mul_le_mul_left (ENNReal.inv_le_inv.2 (ENNReal.ofReal_le_ofReal (by linarith))) _
             _ = B y := by
-              rw [hBdef, indicator_of_mem h2, ← ENNReal.ofReal_inv_of_pos hy,
-                ← ENNReal.ofReal_mul (by positivity), Real.rpow_sub_one hy.ne', div_eq_mul_inv,
-                mul_comm]
+              rw [hBdef, indicator_of_mem h2, ENNReal.ofReal_rpow_sub_one hy, mul_comm]
             _ ≤ _ := le_add_left le_add_self
     _ = _ := by
         have h := lintegral_add_right (μ := volume.restrict (Ioi 0))
@@ -237,11 +232,7 @@ private theorem lintegral_hilbertTest_error_le {p q : ℝ} (hpq : p.HolderConjug
         ENNReal.ofReal (q * N ^ (-q⁻¹)) * ENNReal.ofReal (x ^ (-p⁻¹)) := by
         refine setLIntegral_congr_fun measurableSet_Icc fun x hx ↦ ?_
         have hx0 : 0 < x := zero_lt_one.trans_le hx.1
-        have hxx : ENNReal.ofReal (x ^ (-p⁻¹)) * (ENNReal.ofReal x)⁻¹ =
-            ENNReal.ofReal (x ^ (-p⁻¹ - 1)) := by
-          rw [← ENNReal.ofReal_inv_of_pos hx0, ← ENNReal.ofReal_mul (by positivity),
-            Real.rpow_sub_one hx0.ne', div_eq_mul_inv]
-        rw [← hxx]
+        rw [ENNReal.ofReal_rpow_sub_one hx0]
         ring
     _ = ENNReal.ofReal p * (∫⁻ x in Icc 1 N, ENNReal.ofReal (x ^ (-p⁻¹ - 1))) +
         ENNReal.ofReal (q * N ^ (-q⁻¹)) * ∫⁻ x in Icc 1 N, ENNReal.ofReal (x ^ (-p⁻¹)) := by
