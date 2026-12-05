@@ -24,6 +24,17 @@ compact or second countable exactly when both pieces are, and it is connected wh
 connected and the boundaries are nonempty: these are the properties a closed manifold glued from
 two compact manifolds with boundary needs.
 
+The pushout is symmetric and natural: exchanging the pieces identifies `M ∪_e N` with
+`N ∪_{e⁻¹} M`, and homeomorphisms of the pieces compatible with the boundary identifications
+induce a homeomorphism of the pushouts. These are the underlying maps of the corresponding
+diffeomorphisms of glued smooth manifolds.
+
+## Main definitions
+
+* `TauCeti.BoundaryPushout.swap`: the homeomorphism `M ∪_e N ≃ N ∪_{e⁻¹} M` exchanging the pieces.
+* `TauCeti.BoundaryPushout.congr`: the homeomorphism `M ∪_e N ≃ M' ∪_{e'} N'` induced by
+  homeomorphisms `M ≃ M'` and `N ≃ N'` compatible with `e` and `e'`.
+
 ## Main results
 
 * `TauCeti.BoundaryPushout.inl_boundary_eq_inr`: the two piece inclusions agree on identified
@@ -258,6 +269,169 @@ theorem compl_seam_eq_union_interiors :
   rw [← comp_inl_seamInl e, ← compl_range_seamInl, ← compl_range_seamInr e]
   exact TauCeti.TopCat.compl_range_comp_eq_union_image_compl_ranges_of_isPushout
     (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip
+
+
+/-! ### Homeomorphisms between boundary pushouts -/
+
+section Symmetry
+
+variable {e' : ((𝓡∂ (n + 1)).boundary N) ≃ₜ ((𝓡∂ (n + 1)).boundary M)}
+
+/-- A left inverse of a homeomorphism is also a right inverse. -/
+private theorem apply_apply_of_leftInverse (h : ∀ x, e' (e x) = x) (y : (𝓡∂ (n + 1)).boundary N) :
+    e (e' y) = y :=
+  e'.injective (h (e' y))
+
+/-- Exchange the two pieces of a boundary pushout, as a map to the gluing along an inverse
+identification. -/
+private def swapHom (h : ∀ x, e' (e x) = x) : BoundaryPushout e ⟶ BoundaryPushout e' :=
+  pushout.desc (pushout.inr (seamInl N) (seamInr e')) (pushout.inl (seamInl N) (seamInr e'))
+    (by
+      ext x
+      have h' := inl_boundary_eq_inr e' (e x)
+      rw [h] at h'
+      exact h'.symm)
+
+private theorem swapHom_inl (h : ∀ x, e' (e x) = x) (x : M) :
+    swapHom e h (pushout.inl (seamInl M) (seamInr e) x) =
+      pushout.inr (seamInl N) (seamInr e') x := by
+  rw [← ConcreteCategory.comp_apply, swapHom, pushout.inl_desc]
+
+private theorem swapHom_inr (h : ∀ x, e' (e x) = x) (y : N) :
+    swapHom e h (pushout.inr (seamInl M) (seamInr e) y) =
+      pushout.inl (seamInl N) (seamInr e') y := by
+  rw [← ConcreteCategory.comp_apply, swapHom, pushout.inr_desc]
+
+private theorem swapHom_comp_swapHom (h : ∀ x, e' (e x) = x) :
+    swapHom e h ≫ swapHom e' (apply_apply_of_leftInverse e h) = 𝟙 _ := by
+  refine pushout.hom_ext ?_ ?_ <;> rw [Category.comp_id] <;>
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+  · rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, swapHom_inl, swapHom_inr]
+  · rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, swapHom_inr, swapHom_inl]
+
+/-- **Gluing along the boundary is symmetric.** Exchanging the two pieces identifies the gluing of
+`M` to `N` along `e` with the gluing of `N` to `M` along the inverse `e'` of `e`. The inverse is
+an argument equal to `e.symm`, so that it can be given in whichever form a smooth structure on the
+gluing is stated for, such as `Diffeomorph.toHomeomorph` of an inverse diffeomorphism. -/
+def swap (h : e' = e.symm) : BoundaryPushout e ≃ₜ BoundaryPushout e' where
+  toFun := swapHom e fun x ↦ by rw [h, Homeomorph.symm_apply_apply]
+  invFun := swapHom e' fun y ↦ by rw [h, Homeomorph.apply_symm_apply]
+  left_inv z := ConcreteCategory.congr_hom (swapHom_comp_swapHom e _) z
+  right_inv z := ConcreteCategory.congr_hom (swapHom_comp_swapHom e' _) z
+  continuous_toFun := (swapHom e _).hom.continuous
+  continuous_invFun := (swapHom e' _).hom.continuous
+
+/-- Exchanging the pieces sends the first piece to the second piece. -/
+@[simp]
+theorem swap_inl (h : e' = e.symm) (x : M) :
+    swap e h (pushout.inl (seamInl M) (seamInr e) x) = pushout.inr (seamInl N) (seamInr e') x :=
+  swapHom_inl e _ x
+
+/-- Exchanging the pieces sends the second piece to the first piece. -/
+@[simp]
+theorem swap_inr (h : e' = e.symm) (y : N) :
+    swap e h (pushout.inr (seamInl M) (seamInr e) y) = pushout.inl (seamInl N) (seamInr e') y :=
+  swapHom_inr e _ y
+
+/-- Exchanging the pieces back is exchanging the pieces of the other gluing. -/
+@[simp]
+theorem swap_symm (h : e' = e.symm) :
+    (swap e h).symm = swap e' (by rw [h, Homeomorph.symm_symm]) :=
+  (rfl)
+
+end Symmetry
+
+section Congr
+
+variable {M' N' : Type u} [TopologicalSpace M'] [TopologicalSpace N']
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) N']
+  {e' : ((𝓡∂ (n + 1)).boundary M') ≃ₜ ((𝓡∂ (n + 1)).boundary N')}
+  (φ : M ≃ₜ M') (ψ : N ≃ₜ N') (α : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary M'))
+
+/-- The map of boundary pushouts induced by maps of the pieces that are compatible with the
+identifications of the boundaries. -/
+private def congrHom (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
+    BoundaryPushout e ⟶ BoundaryPushout e' :=
+  pushout.desc (TopCat.ofHom φ.toContinuousMap ≫ pushout.inl (seamInl M') (seamInr e'))
+    (TopCat.ofHom ψ.toContinuousMap ≫ pushout.inr (seamInl M') (seamInr e'))
+    (by
+      ext x
+      have h := inl_boundary_eq_inr e' (α x)
+      rw [hα, he] at h
+      exact h)
+
+private theorem congrHom_inl (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x))
+    (x : M) :
+    congrHom e φ ψ α hα he (pushout.inl (seamInl M) (seamInr e) x) =
+      pushout.inl (seamInl M') (seamInr e') (φ x) := by
+  rw [← ConcreteCategory.comp_apply, congrHom, pushout.inl_desc]
+  rfl
+
+private theorem congrHom_inr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x))
+    (y : N) :
+    congrHom e φ ψ α hα he (pushout.inr (seamInl M) (seamInr e) y) =
+      pushout.inr (seamInl M') (seamInr e') (ψ y) := by
+  rw [← ConcreteCategory.comp_apply, congrHom, pushout.inr_desc]
+  rfl
+
+/-- The inverse of a homeomorphism restricting to `α` on the boundary restricts to `α.symm`. -/
+private theorem symm_compat_left (hα : ∀ x, (α x : M') = φ x) (x : (𝓡∂ (n + 1)).boundary M') :
+    (α.symm x : M) = φ.symm x := by
+  rw [φ.eq_symm_apply, ← hα, Homeomorph.apply_symm_apply]
+
+/-- The inverses of homeomorphisms compatible with the identifications are compatible. -/
+private theorem symm_compat_right (he : ∀ x, (e' (α x) : N') = ψ (e x))
+    (x : (𝓡∂ (n + 1)).boundary M') : (e (α.symm x) : N) = ψ.symm (e' x) := by
+  rw [ψ.eq_symm_apply, ← he, Homeomorph.apply_symm_apply]
+
+private theorem congrHom_comp_congrHom (hα : ∀ x, (α x : M') = φ x)
+    (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
+    congrHom e φ ψ α hα he ≫ congrHom e' φ.symm ψ.symm α.symm (symm_compat_left φ α hα)
+      (symm_compat_right e ψ α he) = 𝟙 _ := by
+  refine pushout.hom_ext ?_ ?_ <;> rw [Category.comp_id] <;>
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+  · rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, congrHom_inl, congrHom_inl,
+      Homeomorph.symm_apply_apply]
+  · rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, congrHom_inr, congrHom_inr,
+      Homeomorph.symm_apply_apply]
+
+/-- **Naturality of gluing along the boundary.** Homeomorphisms `φ : M ≃ M'` and `ψ : N ≃ N'`
+that restrict on the boundaries to `α : ∂M ≃ ∂M'` and to `e' ∘ α ∘ e⁻¹ : ∂N ≃ ∂N'` induce a
+homeomorphism `M ∪_e N ≃ M' ∪_e' N'`. -/
+def congr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
+    BoundaryPushout e ≃ₜ BoundaryPushout e' where
+  toFun := congrHom e φ ψ α hα he
+  invFun := congrHom e' φ.symm ψ.symm α.symm (symm_compat_left φ α hα)
+    (symm_compat_right e ψ α he)
+  left_inv z := ConcreteCategory.congr_hom (congrHom_comp_congrHom e φ ψ α hα he) z
+  right_inv z := ConcreteCategory.congr_hom (congrHom_comp_congrHom e' φ.symm ψ.symm α.symm
+    (symm_compat_left φ α hα) (symm_compat_right e ψ α he)) z
+  continuous_toFun := (congrHom e φ ψ α hα he).hom.continuous
+  continuous_invFun := (congrHom e' φ.symm ψ.symm α.symm _ _).hom.continuous
+
+/-- The homeomorphism induced on boundary pushouts is `φ` on the first piece. -/
+@[simp]
+theorem congr_inl (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) (x : M) :
+    congr e φ ψ α hα he (pushout.inl (seamInl M) (seamInr e) x) =
+      pushout.inl (seamInl M') (seamInr e') (φ x) :=
+  congrHom_inl e φ ψ α hα he x
+
+/-- The homeomorphism induced on boundary pushouts is `ψ` on the second piece. -/
+@[simp]
+theorem congr_inr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) (y : N) :
+    congr e φ ψ α hα he (pushout.inr (seamInl M) (seamInr e) y) =
+      pushout.inr (seamInl M') (seamInr e') (ψ y) :=
+  congrHom_inr e φ ψ α hα he y
+
+/-- The inverse of the homeomorphism induced on boundary pushouts is induced by the inverses. -/
+@[simp]
+theorem congr_symm (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
+    (congr e φ ψ α hα he).symm = congr e' φ.symm ψ.symm α.symm
+      (fun x ↦ by rw [φ.eq_symm_apply, ← hα, Homeomorph.apply_symm_apply])
+      (fun x ↦ by rw [ψ.eq_symm_apply, ← he, Homeomorph.apply_symm_apply]) :=
+  (rfl)
+
+end Congr
 
 end BoundaryPushout
 

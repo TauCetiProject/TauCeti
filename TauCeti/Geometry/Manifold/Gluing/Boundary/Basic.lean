@@ -60,6 +60,8 @@ the collars.
   diffeomorphism from the product manifold `∂M × (-1, 1)`.
 * `TauCeti.BoundaryPushout.maximalAtlas_chartedSpace_eq`: these local diffeomorphisms determine the
   smooth structure of `M ∪_e N`.
+* `TauCeti.BoundaryPushout.contMDiff_iff`: a map out of `M ∪_e N` is `C^k` exactly when it is
+  `C^k` on the two interiors and along the seam collar.
 * `TauCeti.BoundaryPushout.contMDiff_inl`, `TauCeti.BoundaryPushout.contMDiff_inr`: the inclusions
   of `M` and `N` into `M ∪_e N` are `C^k`.
 
@@ -96,6 +98,10 @@ theorem neg_one_lt_signedDepth (t : signedDepth) : -1 < (t : ℝ) :=
 /-- A signed depth is smaller than `1`. -/
 theorem signedDepth_lt_one (t : signedDepth) : (t : ℝ) < 1 :=
   (mem_signedDepth.1 t.property).2
+
+/-- The opposite of a signed depth is a signed depth. -/
+theorem neg_mem_signedDepth (t : signedDepth) : -(t : ℝ) ∈ signedDepth :=
+  mem_signedDepth.2 ⟨by linarith [signedDepth_lt_one t], by linarith [neg_one_lt_signedDepth t]⟩
 
 variable {n : ℕ} {k : ℕ∞ω} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
@@ -576,6 +582,35 @@ theorem maximalAtlas_chartedSpace_eq
     rw [Function.comp_apply, coe_cylinderDiffeomorph, id_eq]
     -- The embedding of the cylinder piece is the seam collar, by definition of `pieceMap`.
     rfl
+
+/-! ### Smooth maps out of `M ∪_e N` -/
+
+/-- **Smooth maps out of `M ∪_e N`.** A map out of the glued manifold is `C^k` exactly when its
+restrictions to the interiors of `M` and `N` and its composite with the seam collar, on the
+product manifold `∂M × (-1, 1)`, are `C^k`. -/
+theorem contMDiff_iff {E' H' X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace X] [ChartedSpace H' X]
+    {F : BoundaryPushout e.toHomeomorph → X} :
+    letI := chartedSpace c d e
+    ContMDiff (𝓡 (n + 1)) I' k F ↔
+      ContMDiff (𝓡 (n + 1)) I' k (F ∘ ((𝓡∂ (n + 1)).interior M).domRestrict
+          (pushout.inl (seamInl M) (seamInr e.toHomeomorph))) ∧
+        ContMDiff (𝓡 (n + 1)) I' k (F ∘ ((𝓡∂ (n + 1)).interior N).domRestrict
+          (pushout.inr (seamInl M) (seamInr e.toHomeomorph))) ∧
+        ContMDiff ((𝓡 n).prod 𝓘(ℝ)) I' k (F ∘ seamCollar c d e) := by
+  let := chartedSpace c d e
+  refine (contMDiff_iff_chartedSpaceOfIsOpenEmbedding (isOpenEmbedding_pieceMap c d e)
+    (exists_pieceMap_eq c d e) (exists_transition c d e)).trans
+    ⟨fun h ↦ ⟨h .left, h .right, ?_⟩, fun ⟨hl, hr, hs⟩ j ↦ ?_⟩
+  · -- The cylinder piece carries the charts in `ℝⁿ⁺¹`; pass to the product charts.
+    refine ((h .seam).comp cylinderDiffeomorph.symm.contMDiff).congr fun p ↦ ?_
+    exact congrArg (F ∘ pieceMap c d e .seam) (congrFun coe_cylinderDiffeomorph_symm p).symm
+  · cases j
+    · exact hl
+    · exact hr
+    · refine (hs.comp cylinderDiffeomorph.contMDiff).congr fun p ↦ ?_
+      rw [Function.comp_apply, coe_cylinderDiffeomorph, id_eq]
+      rfl
 
 /-! ### Smoothness of the inclusions of `M` and `N` -/
 
