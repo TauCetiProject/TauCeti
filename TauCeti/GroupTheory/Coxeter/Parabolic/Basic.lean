@@ -82,6 +82,9 @@ That theorem factors an element along the standard parabolic subgroup on a pair 
   in `J`.
 * `CoxeterSystem.existsUnique_isMinimalCosetRep_mul`: the unique factorization of an element of `W`
   as a minimal coset representative times a parabolic element.
+* `CoxeterSystem.IsMinimalCosetRep.exists_isMinimalCosetRep_inv_isMinimalCosetRep_mul`: factoring
+  a minimal representative for `I` along the parabolic subgroup of `J` leaves a parabolic factor
+  whose inverse is minimal for `I`.
 * `CoxeterSystem.minimalCosetRepProdParabolicEquiv`: the same factorization, as an equivalence
   `{u // cs.IsMinimalCosetRep J u} × cs.parabolic J ≃ W`.
 * `CoxeterSystem.IsMinimalCosetRep.eq_of_inv_mul_mem`: each left coset has only one minimal
@@ -389,6 +392,22 @@ theorem isMinimalCosetRep_iff {J : Set B} {u : W} :
   refine absurd (cs.isRightDescent_iff.mpr ?_) (hu i hiJ)
   rw [mul_assoc, cs.length_mul_of_isMinimalCosetRep hm (mul_mem hy (cs.simple_mem_parabolic hiJ)),
     cs.length_mul_of_isMinimalCosetRep hm hy, ← cs.isRightDescent_iff.mp hdesc, add_assoc]
+
+/-- Let `w` be a minimal coset representative for `cs.parabolic I`. Factoring `w = (w * y) * y⁻¹`
+along another standard parabolic subgroup `cs.parabolic J`, with `w * y` minimal for `J`, the
+parabolic factor `y⁻¹` is again minimal for `I`: a right descent `k ∈ I` of `y⁻¹` would be one of
+`w`. -/
+theorem IsMinimalCosetRep.exists_isMinimalCosetRep_inv_isMinimalCosetRep_mul {I : Set B} {w : W}
+    (hw : cs.IsMinimalCosetRep I w) (J : Set B) :
+    ∃ y ∈ cs.parabolic J, cs.IsMinimalCosetRep I y⁻¹ ∧ cs.IsMinimalCosetRep J (w * y) := by
+  obtain ⟨y, hy, hmin⟩ := cs.exists_isMinimalCosetRep J w
+  refine ⟨y, hy, cs.isMinimalCosetRep_iff.mpr fun k hk hdesc => ?_, hmin⟩
+  have hkJ := cs.simple_mem_parabolic_of_isLeftDescent hy (cs.isRightDescent_inv_iff.mp hdesc)
+  -- `k` is not a right descent of `(w * y) * (y⁻¹ * s k) = w * s k`, so it is one of `w`.
+  have h := cs.not_isRightDescent_mul_of_isMinimalCosetRep hmin (mul_mem (inv_mem hy) hkJ) hkJ
+    (cs.isRightDescent_iff_not_isRightDescent_mul.mp hdesc)
+  rw [mul_assoc, mul_inv_cancel_left] at h
+  exact cs.isMinimalCosetRep_iff.mp hw k hk (cs.isRightDescent_iff_not_isRightDescent_mul.mpr h)
 
 /-- **Every element of `W` factors uniquely as a minimal coset representative times an element of
 the standard parabolic subgroup.** The two lengths then add, by

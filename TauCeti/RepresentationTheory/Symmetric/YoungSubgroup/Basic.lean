@@ -184,22 +184,8 @@ theorem youngBlock_lt_iff {n : ℕ} (μ : n.Partition) (x : Fin n) (k : ℕ) :
   classical
   -- The labels in the first `k` blocks form an initial segment, by monotonicity.
   rw [← card_filter_youngBlock_lt]
-  constructor
-  · intro h
-    have hsub : Finset.Iic x ⊆ Finset.univ.filter fun y : Fin n => (youngBlock μ y : ℕ) < k :=
-      fun y hy => Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        lt_of_le_of_lt (youngBlock_mono μ (Finset.mem_Iic.mp hy)) h⟩
-    have := Finset.card_le_card hsub
-    rw [Fin.card_Iic] at this
-    omega
-  · intro h
-    by_contra hk
-    have hsub : (Finset.univ.filter fun y : Fin n => (youngBlock μ y : ℕ) < k) ⊆ Finset.Iio x :=
-      fun y hy => Finset.mem_Iio.mpr <| lt_of_not_ge fun hxy =>
-        hk ((Fin.le_def.mp (youngBlock_mono μ hxy)).trans_lt (Finset.mem_filter.mp hy).2)
-    have := Finset.card_le_card hsub
-    rw [Fin.card_Iio] at this
-    omega
+  exact (Fin.lt_card_filter_univ_iff_apply_of_imp _
+    fun a b hba h => (Fin.le_def.mp (youngBlock_mono μ hba)).trans_lt h).symm
 
 /-- The Young subgroup associated to `μ`, acting independently on the consecutive blocks whose
 sizes are the decreasing parts of `μ`. -/
