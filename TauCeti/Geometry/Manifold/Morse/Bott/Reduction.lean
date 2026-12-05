@@ -691,18 +691,18 @@ noncomputable def reductionHomotopyEquiv :
     where
   hom := B.chainComplexHom (B.transfer c) _ _ _ _ (B.reduction c v hv).proj
     (fun _ _ hx ↦ B.reduction_proj_mem_totalDegree c v hv hpushforward hproj hhomotopy hx)
-    (fun x ↦ ((B.reduction c v hv).proj_dM_apply x).symm)
+    (fun _ x _ ↦ ((B.reduction c v hv).proj_dM_apply x).symm)
   inv := (B.transfer c).chainComplexHom B _ _ _ _ (B.reduction c v hv).incl
     (fun _ _ hy ↦ B.reduction_incl_mem_totalDegree c v hv hpushforward hincl hhomotopy hy)
-    (B.reduction c v hv).dM_incl_apply
+    (fun _ y _ ↦ (B.reduction c v hv).dM_incl_apply y)
   homotopyHomInvId :=
     (Homotopy.ofEq (chainComplexHom_comp_chainComplexHom ..)).trans <|
       (B.chainComplexHomotopy B _ _ _ _
         (f := (B.reduction c v hv).incl ∘ₗ (B.reduction c v hv).proj) (g := LinearMap.id)
-        (-(B.reduction c v hv).homotopy) (fun _ _ hx ↦ hx) (fun _ ↦ rfl)
+        (-(B.reduction c v hv).homotopy) (fun _ _ hx ↦ hx) (fun _ _ _ ↦ rfl)
         (fun _ _ hx ↦
           neg_mem (B.reduction_homotopy_mem_totalDegree c v hv hpushforward hhomotopy hx))
-        fun x ↦ by
+        fun _ x _ ↦ by
           rw [LinearMap.comp_apply, (B.reduction c v hv).incl_proj_apply, LinearMap.neg_apply,
             LinearMap.neg_apply, map_neg, LinearMap.id_apply]
           abel).trans

@@ -703,24 +703,26 @@ variable {ι ι' ι'' : Type u} [Fintype ι] [Fintype ι'] [Fintype ι''] {R : T
     B''.pushforward C D x ∈ S'' D (j + bottDegreeShift B''.rank C D))
 
 /-- **A chain map of Bott chain complexes from a map of chains**: a linear map `g` of the chains
-that preserves the total degree and intertwines the two Bott differentials is a morphism from the
-Bott chain complex of `B` to that of `B'`. -/
+that preserves the total degree and intertwines the two Bott differentials on chains of each total
+degree is a morphism from the Bott chain complex of `B` to that of `B'`. -/
 noncomputable def chainComplexHom (g : (∀ C, M C) →ₗ[R] ∀ C, M' C)
     (hg : ∀ k, ∀ x ∈ B.totalDegree S k, g x ∈ B'.totalDegree S' k)
-    (hd : ∀ x, B'.differential (g x) = g (B.differential x)) :
+    (hd : ∀ k, ∀ x ∈ B.totalDegree S k, B'.differential (g x) = g (B.differential x)) :
     B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward' :=
   ChainComplex.ofHom (fun k ↦ ModuleCat.ofHom (g.restrict (hg k))) fun k ↦ by
     ext x : 2
     -- the objects of the Bott chain complexes are their total-degree pieces only by definition,
     -- so the two composites are evaluated on the underlying chains by `chainComplex_d_apply`
     exact Subtype.ext ((B'.chainComplex_d_apply hboundary' hpushforward' k _).trans
-      ((hd x.val).trans (congrArg g (B.chainComplex_d_apply hboundary hpushforward k x).symm)))
+      ((hd _ x.val x.property).trans
+        (congrArg g (B.chainComplex_d_apply hboundary hpushforward k x).symm)))
 
 /-- The chain map of Bott chain complexes induced by `g` is `g` on chains. -/
 @[simp]
 theorem chainComplexHom_f_apply (g : (∀ C, M C) →ₗ[R] ∀ C, M' C)
     (hg : ∀ k, ∀ x ∈ B.totalDegree S k, g x ∈ B'.totalDegree S' k)
-    (hd : ∀ x, B'.differential (g x) = g (B.differential x)) (k : ℤ) (x : B.totalDegree S k) :
+    (hd : ∀ k, ∀ x ∈ B.totalDegree S k, B'.differential (g x) = g (B.differential x)) (k : ℤ)
+    (x : B.totalDegree S k) :
     (((B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' g hg hd).f k).hom x :
       B'.totalDegree S' k).val = g x.val :=
   (rfl)
@@ -729,7 +731,7 @@ theorem chainComplexHom_f_apply (g : (∀ C, M C) →ₗ[R] ∀ C, M' C)
 @[simp]
 theorem chainComplexHom_id :
     B.chainComplexHom B hboundary hpushforward hboundary hpushforward LinearMap.id
-      (fun _ _ hx ↦ hx) (fun _ ↦ rfl) = 𝟙 _ := by
+      (fun _ _ hx ↦ hx) (fun _ _ _ ↦ rfl) = 𝟙 _ := by
   ext k x : 3
   exact Subtype.ext (B.chainComplexHom_f_apply B hboundary hpushforward hboundary hpushforward _
     _ _ k x)
@@ -738,15 +740,16 @@ theorem chainComplexHom_id :
 @[simp]
 theorem chainComplexHom_comp_chainComplexHom (g : (∀ C, M C) →ₗ[R] ∀ C, M' C)
     (hg : ∀ k, ∀ x ∈ B.totalDegree S k, g x ∈ B'.totalDegree S' k)
-    (hd : ∀ x, B'.differential (g x) = g (B.differential x))
+    (hd : ∀ k, ∀ x ∈ B.totalDegree S k, B'.differential (g x) = g (B.differential x))
     (g' : (∀ C, M' C) →ₗ[R] ∀ C, M'' C)
     (hg' : ∀ k, ∀ x ∈ B'.totalDegree S' k, g' x ∈ B''.totalDegree S'' k)
-    (hd' : ∀ x, B''.differential (g' x) = g' (B'.differential x)) :
+    (hd' : ∀ k, ∀ x ∈ B'.totalDegree S' k, B''.differential (g' x) = g' (B'.differential x)) :
     B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' g hg hd ≫
         B'.chainComplexHom B'' hboundary' hpushforward' hboundary'' hpushforward'' g' hg' hd' =
       B.chainComplexHom B'' hboundary hpushforward hboundary'' hpushforward'' (g' ∘ₗ g)
         (fun k x hx ↦ hg' k _ (hg k x hx))
-        (fun x ↦ by rw [LinearMap.comp_apply, LinearMap.comp_apply, hd', hd]) := by
+        (fun k x hx ↦ by
+          rw [LinearMap.comp_apply, LinearMap.comp_apply, hd' k _ (hg k x hx), hd k x hx]) := by
   ext k x : 3
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   -- evaluate both chain maps on the underlying chains with `chainComplexHom_f_apply`
@@ -769,36 +772,37 @@ section Homotopy
 
 variable {f g : (∀ C, M C) →ₗ[R] ∀ C, M' C} (h : (∀ C, M C) →ₗ[R] ∀ C, M' C)
   (hg : ∀ k, ∀ x ∈ B.totalDegree S k, g x ∈ B'.totalDegree S' k)
-  (hdg : ∀ x, B'.differential (g x) = g (B.differential x))
+  (hdg : ∀ k, ∀ x ∈ B.totalDegree S k, B'.differential (g x) = g (B.differential x))
   (hh : ∀ k, ∀ x ∈ B.totalDegree S k, h x ∈ B'.totalDegree S' (k + 1))
-  (hfg : ∀ x, f x = B'.differential (h x) + h (B.differential x) + g x)
+  (hfg : ∀ k, ∀ x ∈ B.totalDegree S k, f x = B'.differential (h x) + h (B.differential x) + g x)
 
 include hboundary hpushforward hboundary' hpushforward' hg hh hfg in
-/-- If `f = D' h + h D + g` for a map of chains `h` raising the total degree by one and a map of
-chains `g` preserving it, then `f` preserves the total degree. -/
+/-- If `f = D' h + h D + g` on chains of each total degree, for a map of chains `h` raising the
+total degree by one and a map of chains `g` preserving it, then `f` preserves the total degree. -/
 theorem mem_totalDegree_of_eq_differential_add (k : ℤ) (x : ∀ C, M C)
     (hx : x ∈ B.totalDegree S k) : f x ∈ B'.totalDegree S' k := by
-  rw [hfg]
+  rw [hfg k x hx]
   refine add_mem (add_mem ?_ ?_) (hg k x hx)
   · simpa using B'.differential_mem_totalDegree hboundary' hpushforward' (hh k x hx)
   · simpa using hh _ _ (B.differential_mem_totalDegree hboundary hpushforward hx)
 
-include hdg hfg in
-/-- If `f = D' h + h D + g` and `g` intertwines the Bott differentials `D` of `B` and `D'` of `B'`,
-then so does `f`. -/
-theorem differential_apply_eq_of_eq_differential_add (x : ∀ C, M C) :
-    B'.differential (f x) = f (B.differential x) := by
-  simp [hfg, hdg, differential_differential]
+include hboundary hpushforward hdg hfg in
+/-- If `f = D' h + h D + g` and `g` intertwines the Bott differentials `D` of `B` and `D'` of `B'`
+on chains of each total degree, then so does `f`. -/
+theorem differential_apply_eq_of_eq_differential_add (k : ℤ) (x : ∀ C, M C)
+    (hx : x ∈ B.totalDegree S k) : B'.differential (f x) = f (B.differential x) := by
+  simp [hfg k x hx, hfg (k - 1) _ (B.differential_mem_totalDegree hboundary hpushforward hx),
+    hdg k x hx, differential_differential]
 
 /-- **A homotopy of chain maps of Bott chain complexes**: if a map of chains `h` raises the total
-degree by one and `f = D' h + h D + g` for the Bott differentials `D` of `B` and `D'` of `B'`, where
-`g` preserves the total degree and intertwines the differentials, then so does `f`, and the chain
-maps induced by `f` and `g` are homotopic. -/
+degree by one and `f = D' h + h D + g` on chains of each total degree, for the Bott differentials
+`D` of `B` and `D'` of `B'`, where `g` preserves the total degree and intertwines the differentials
+there, then so does `f`, and the chain maps induced by `f` and `g` are homotopic. -/
 noncomputable def chainComplexHomotopy :
     Homotopy (B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' f
         (B.mem_totalDegree_of_eq_differential_add B' hboundary hpushforward hboundary'
           hpushforward' h hg hh hfg)
-        (B.differential_apply_eq_of_eq_differential_add B' h hdg hfg))
+        (B.differential_apply_eq_of_eq_differential_add B' hboundary hpushforward h hdg hfg))
       (B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' g hg hdg) :=
   Homotopy.equivSubZero.symm <| (Homotopy.ofEq <| by
     ext k x : 3
@@ -808,7 +812,8 @@ noncomputable def chainComplexHomotopy :
     -- so the components are evaluated on the underlying chains, where they are `f - g`, `h D` and
     -- `D' h`
     calc _ = f x.val - g x.val := (rfl)
-      _ = h (B.differential x.val) + B'.differential (h x.val) := by rw [hfg]; abel
+      _ = h (B.differential x.val) + B'.differential (h x.val) := by
+        rw [hfg k x.val x.property]; abel
       _ = _ := by
         rw [← B.chainComplex_d_apply_of_eq_add_one hboundary hpushforward (j := k - 1) (by ring) x,
           ← B'.chainComplex_d_apply hboundary' hpushforward' k ⟨h x.val, hh k x.val x.property⟩]
@@ -862,12 +867,12 @@ Bott differentials is an isomorphism from the Bott chain complex of `B` to that 
 noncomputable def chainComplexIsoOfLinearEquiv :
     B.chainComplex hboundary hpushforward ≅ B'.chainComplex hboundary' hpushforward' where
   hom := B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' e
-    (fun k x hx ↦ he k ▸ Submodule.mem_map_of_mem hx) hd
+    (fun k x hx ↦ he k ▸ Submodule.mem_map_of_mem hx) fun _ x _ ↦ hd x
   inv := B'.chainComplexHom B hboundary' hpushforward' hboundary hpushforward e.symm
     (fun k x hx ↦ by
       rw [← he k, Submodule.map_equiv_eq_comap_symm] at hx
       exact hx)
-    (fun x ↦ e.injective (by
+    (fun _ x _ ↦ e.injective (by
       simp only [LinearEquiv.coe_toLinearMap]
       rw [← hd, e.apply_symm_apply, e.apply_symm_apply]))
   hom_inv_id := by

@@ -777,14 +777,14 @@ is a morphism from the Bott chain complex of `B` to that of `B'`. -/
 noncomputable def chainMap :
     B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward' :=
   B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
-    (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) Q.differential_map
+    (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) fun _ x _ ↦ Q.differential_map x
 
 /-- The continuation chain map is the chain map of Bott chain complexes induced by the
 continuation map. -/
 theorem chainMap_eq_chainComplexHom :
     Q.chainMap hboundary hpushforward hboundary' hpushforward' hQ =
       B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
-        (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) Q.differential_map :=
+        (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) fun _ x _ ↦ Q.differential_map x :=
   (rfl)
 
 /-- The continuation chain map is the continuation map on chains. -/

@@ -687,9 +687,9 @@ noncomputable def chainHomotopy :
       (Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁) :=
   (_root_.Homotopy.ofEq (Q₀.chainMap_eq_chainComplexHom ..)).trans <|
     (B.chainComplexHomotopy B' hboundary hpushforward hboundary' hpushforward' (f := Q₀.map) K.map
-      (fun _ _ hx ↦ Q₁.map_mem_totalDegree hQ₁ hx) Q₁.differential_map
+      (fun _ _ hx ↦ Q₁.map_mem_totalDegree hQ₁ hx) (fun _ x _ ↦ Q₁.differential_map x)
       (fun _ _ hx ↦ K.map_mem_totalDegree hK hx)
-      fun x ↦ by rw [K.differential_map_add_map_differential, sub_add_cancel]).trans
+      fun _ x _ ↦ by rw [K.differential_map_add_map_differential, sub_add_cancel]).trans
     (_root_.Homotopy.ofEq (Q₁.chainMap_eq_chainComplexHom ..).symm)
 
 /-- The chain homotopy from total degree `i` to total degree `j = i + 1` is the homotopy map. -/
