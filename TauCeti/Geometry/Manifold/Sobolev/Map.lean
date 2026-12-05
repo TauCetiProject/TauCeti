@@ -135,6 +135,7 @@ theorem _root_.ContMDiff.isSobolevMap [FiniteDimensional ℝ E] [BorelSpace E]
     chartDomain_subset)⟩
 
 /-- The identity of a manifold is a Sobolev map for every exponent. -/
+@[simp]
 theorem isSobolevMap_id [FiniteDimensional ℝ E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] :
     IsSobolevMap I I p (id : M → M) :=
@@ -143,6 +144,7 @@ theorem isSobolevMap_id [FiniteDimensional ℝ E] [BorelSpace E]
       (extChartAt I x).right_inv hy).mono (chartDomain_subset.trans inter_subset_left))⟩
 
 /-- Constant maps are Sobolev maps for every exponent. -/
+@[simp]
 theorem isSobolevMap_const [FiniteDimensional ℝ E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace E'] (c : N) :
     IsSobolevMap I J p (fun _ : M ↦ c) :=
