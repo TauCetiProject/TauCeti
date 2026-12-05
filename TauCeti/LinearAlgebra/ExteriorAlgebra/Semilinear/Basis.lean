@@ -75,24 +75,11 @@ theorem basis_repr_semilinearMap (b' : Module.Basis κ R' M') (j : ι ↪o κ)
     b'.ExteriorAlgebra.repr (semilinearMap f x) =
       Finsupp.embDomain (Finset.mapEmbedding j.toEmbedding).toEmbedding
         (Finsupp.mapRange a (map_zero a) (b.ExteriorAlgebra.repr x)) := by
-  ext t
-  rw [← Module.Basis.coord_apply]
   conv_lhs => rw [← b.ExteriorAlgebra.linearCombination_repr x, Finsupp.linearCombination_apply,
     Finsupp.sum, map_sum]
-  simp only [semilinearMap_smul, semilinearMap_basis f b b' j h, map_sum, map_smul,
-    Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, mul_boole]
-  by_cases ht : ∃ s : Finset ι, s.map j.toEmbedding = t
-  · rcases ht with ⟨s, rfl⟩
-    rw [Finset.sum_eq_single s]
-    · simpa [Finset.mapEmbedding_apply] using
-        (Finsupp.embDomain_apply_self (Finset.mapEmbedding j.toEmbedding).toEmbedding
-          (Finsupp.mapRange a (map_zero a) (b.ExteriorAlgebra.repr x)) s).symm
-    · exact fun _ _ hts ↦ ite_eq_right fun hmap ↦
-        (hts (Finset.map_injective j.toEmbedding hmap)).elim
-    · exact fun hs ↦ by simp [Finsupp.notMem_support_iff.mp hs]
-  · rw [Finset.sum_eq_zero fun s _ ↦ ite_eq_right fun hmap ↦ (ht ⟨s, hmap⟩).elim]
-    exact (Finsupp.embDomain_of_notMem_range _ _ _
-      (by simpa [Finset.mapEmbedding_apply] using ht)).symm
+  rw [map_sum, Finsupp.embDomain_eq_mapDomain, Finsupp.mapDomain,
+    Finsupp.sum_mapRange_index (by simp)]
+  simp [semilinearMap_smul, semilinearMap_basis f b b' j h, Finsupp.sum, Finset.mapEmbedding_apply]
 
 /-- If `f (b i) = b' (j i)` for an order embedding `j`, the `(s.map j.toEmbedding)`-coordinate of
 `semilinearMap f x` in `b'.ExteriorAlgebra` is `a` applied to the `s`-coordinate of `x`. -/
