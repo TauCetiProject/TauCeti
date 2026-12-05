@@ -76,7 +76,11 @@ theorem taylorWilesProjector_empty [IsHausdorff I S] :
     I.taylorWilesProjector (∅ : Finset ι) q V = 1 := by
   simp [taylorWilesProjector_def]
 
-variable [∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))] [IsAdicComplete I S]
+variable [∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))]
+
+section Complete
+
+variable [IsAdicComplete I S]
 
 /-- The Taylor–Wiles projector is idempotent. -/
 theorem isIdempotentElem_taylorWilesProjector :
@@ -108,6 +112,12 @@ theorem taylorWilesProjector_congr {q' : ι → R[X]}
   -- Modulo `I S`, the value `p (V x)` is computed from the reduction of `p` modulo `I`.
   simp only [aeval_def, hom_eval₂, ← quotientMap_comp_mk le_comap_map, ← eval₂_map, h x hx]
 
+end Complete
+
+section Precomplete
+
+variable [IsPrecomplete I S]
+
 /-- **The Taylor–Wiles projector modulo a prime.** Modulo a prime ideal `𝔭` containing the
 extension of `I`, the Taylor–Wiles projector is `1` exactly when no `V x` is a root of `q x`
 modulo `𝔭`. -/
@@ -126,13 +136,11 @@ exactly when some `V x` is a root of `q x` modulo `𝔭`. -/
 theorem Quotient.mk_taylorWilesProjector_eq_zero_iff (𝔭 : Ideal S) [𝔭.IsPrime]
     (hI : I.map (algebraMap R S) ≤ 𝔭) :
     Quotient.mk 𝔭 (I.taylorWilesProjector Q q V) = 0 ↔ ∃ x ∈ Q, aeval (V x) (q x) ∈ 𝔭 := by
-  have h := (isIdempotentElem_taylorWilesProjector (I := I) (Q := Q) (q := q) (V := V)).map
-    (Quotient.mk 𝔭)
-  refine ⟨fun h0 ↦ ?_, fun ⟨x, hx, hmem⟩ ↦ h.eq_zero_or_one.resolve_right fun h1 ↦
-    (mk_taylorWilesProjector_eq_one_iff 𝔭 hI).mp h1 x hx hmem⟩
-  by_contra hne
-  exact zero_ne_one (h0.symm.trans ((mk_taylorWilesProjector_eq_one_iff 𝔭 hI).mpr
-    fun x hx hmem ↦ hne ⟨x, hx, hmem⟩))
+  classical
+  rw [taylorWilesProjector_def, Quotient.mk_factorialIdempotent 𝔭 hI, IsPrime.prod_mem_iff]
+  split_ifs with h
+  · exact iff_of_true rfl h
+  · exact iff_of_false one_ne_zero h
 
 /-- **The Taylor–Wiles projector selects the eigenvalue `a x`.** Let `𝔭` be a prime ideal
 containing the extension of `I` such that, for every `x ∈ Q`, `V x` is a root of
@@ -162,5 +170,7 @@ theorem _root_.AlgHom.map_taylorWilesProjector {S' : Type*} [CommRing S'] [Algeb
     [IsHausdorff I S'] (f : S →ₐ[R] S') :
     f (I.taylorWilesProjector Q q V) = I.taylorWilesProjector Q q (f ∘ V) := by
   simp [taylorWilesProjector_def, map_prod, aeval_algHom_apply]
+
+end Precomplete
 
 end Ideal
