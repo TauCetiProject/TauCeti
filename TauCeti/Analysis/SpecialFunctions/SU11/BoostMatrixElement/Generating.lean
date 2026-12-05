@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Uniqueness
@@ -69,27 +68,17 @@ local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-! ### Smoothness and the function on the circle -/
 
-/-- The base `A_t(θ)` is smooth in the angle. -/
-theorem contDiff_boostFactor (t : ℝ) {m : WithTop ℕ∞} : ContDiff ℝ m (boostFactor t) := by
-  simp only [funext (boostFactor_def t)]
-  exact contDiff_const.add (contDiff_const.mul
-    ((ofRealCLM.contDiff.mul contDiff_const).cexp))
-
-/-- A principal power `A_t(θ)^s` of the base is smooth in the angle, since the base lies in the
-slit plane. -/
-theorem contDiff_boostFactor_cpow (t : ℝ) (s : ℂ) {m : WithTop ℕ∞} :
-    ContDiff ℝ m fun θ ↦ boostFactor t θ ^ s :=
-  contDiff_iff_contDiffAt.2 fun θ ↦
-    ((analyticAt_id.cpow analyticAt_const
-      (boostFactor_mem_slitPlane t θ)).contDiffAt.restrict_scalars ℝ).comp θ
-      (contDiff_boostFactor t).contDiffAt
-
 /-- The function `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}`, whose Fourier coefficients are the matrix
 elements `𝔓^τ_{n+k,n}(cosh t)`, is `2π`-periodic. -/
 theorem periodic_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) :
     Function.Periodic (fun θ ↦ boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n))
       (2 * π) := fun θ ↦ by
   simp only [neg_add, ← sub_eq_add_neg, (periodic_boostFactor t).sub_eq, periodic_boostFactor t θ]
+
+/-- The lift of `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}` to the circle `ℝ / 2πℤ` is continuous. -/
+theorem continuous_lift_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) :
+    Continuous (periodic_boostFactor_cpow_mul τ n t).lift :=
+  continuous_coinduced_dom.2 (contDiff_boostFactor_cpow_mul τ n t (m := 0)).continuous
 
 /-- The Fourier coefficients of `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}`, as a function on the circle
 `ℝ / 2πℤ`, are the matrix elements `𝔓^τ_{n+k,n}(cosh t)`. -/
@@ -106,12 +95,11 @@ theorem hasSum_boostMatrixElement_mul_exp (τ : ℂ) (n t θ : ℝ) :
     HasSum (fun k : ℤ ↦ boostMatrixElement τ (n + k) n t * exp (k * θ * I))
       (boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)) := by
   set hper := periodic_boostFactor_cpow_mul τ n t
-  have hg : ContDiff ℝ 2 fun θ ↦ boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n) :=
-    ((contDiff_boostFactor_cpow t _).comp contDiff_neg).mul (contDiff_boostFactor_cpow t _)
-  let F : C(AddCircle (2 * π), ℂ) := ⟨hper.lift, continuous_coinduced_dom.2 hg.continuous⟩
+  let F : C(AddCircle (2 * π), ℂ) :=
+    ⟨hper.lift, continuous_lift_boostFactor_cpow_mul τ n t⟩
   have hsum : Summable (AddCircle.fourierCoeff F) :=
     summable_fourierCoeff_of_contDiff (by simpa only [F, ContinuousMap.coe_mk,
-      Function.Periodic.lift_coe] using hg)
+      Function.Periodic.lift_coe] using (contDiff_boostFactor_cpow_mul τ n t (m := 2)))
   have h := AddCircle.hasSum_fourier_series_apply_of_summable hsum θ
   simp only [F, ContinuousMap.coe_mk, fourierCoeff_lift_boostFactor_cpow_mul,
     Function.Periodic.lift_coe, AddCircle.fourier_coe_apply, smul_eq_mul] at h
@@ -176,24 +164,20 @@ theorem hasSum_boostMatrixElement_row_alternating (τ : ℂ) (n t : ℝ) :
   rw [show -(((k * π : ℝ) : ℂ) * I) = (k : ℂ) * (-((π : ℂ) * I)) by push_cast; ring,
     exp_intCast_mul, hm, mul_comm]
 
-/-- The principal powers of `A_t(θ)` and `A_t(-θ)` with a common exponent combine into a power
-of `A_t(θ) A_t(-θ) = cosh t + sinh t cos θ`, since the two bases are conjugate. -/
-theorem boostFactor_cpow_mul_boostFactor_neg_cpow (t θ : ℝ) (s : ℂ) :
-    boostFactor t θ ^ s * boostFactor t (-θ) ^ s =
-      ((Real.cosh t + Real.sinh t * Real.cos θ : ℝ) : ℂ) ^ s := by
-  have harg : (boostFactor t θ).arg + (boostFactor t (-θ)).arg ∈ Ioc (-π) π := by
-    rw [← conj_boostFactor, arg_conj]
-    simp only [slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t θ), ↓reduceIte, add_neg_cancel]
-    exact ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos.le⟩
-  rw [← mul_cpow harg, boostFactor_mul_boostFactor_neg]
+/-- At second index zero, the generating function is a principal power of
+`cosh t + sinh t cos θ` for every real angle `θ`. -/
+theorem hasSum_boostMatrixElement_zero_mul_exp (τ : ℂ) (t θ : ℝ) :
+    HasSum (fun k : ℤ ↦ boostMatrixElement τ k 0 t * exp (k * θ * I))
+      (((Real.cosh t + Real.sinh t * Real.cos θ : ℝ) : ℂ) ^ τ) := by
+  have h := hasSum_boostMatrixElement_mul_exp τ 0 t θ
+  simpa only [ofReal_zero, add_zero, sub_zero, zero_add,
+    mul_comm (boostFactor t (-θ) ^ τ), boostFactor_cpow_mul_boostFactor_neg_cpow] using h
 
 /-- **The case `θ = -π/2` at `n = 0`** (Vilenkin–Klimyk §6.7.1 (10)).
 `Σ_{k ∈ ℤ} i^k 𝔓^τ_{k0}(cosh t) = cosh^τ t`. -/
 theorem hasSum_I_zpow_mul_boostMatrixElement (τ : ℂ) (t : ℝ) :
     HasSum (fun k : ℤ ↦ I ^ k * boostMatrixElement τ k 0 t) ((Real.cosh t : ℂ) ^ τ) := by
-  have h := hasSum_boostMatrixElement_mul_exp τ 0 t (π / 2)
-  simp only [ofReal_zero, add_zero, sub_zero, zero_add] at h
-  rw [mul_comm (boostFactor t _ ^ τ), boostFactor_cpow_mul_boostFactor_neg_cpow] at h
+  have h := hasSum_boostMatrixElement_zero_mul_exp τ t (π / 2)
   simp only [Real.cos_pi_div_two, mul_zero, add_zero] at h
   refine h.congr_fun fun k ↦ ?_
   rw [mul_comm, show (k : ℂ) * ((π / 2 : ℝ) : ℂ) * I = k * (π / 2 * I) by push_cast; ring,
@@ -202,10 +186,8 @@ theorem hasSum_I_zpow_mul_boostMatrixElement (τ : ℂ) (t : ℝ) :
 /-- **The case `θ = π/2` at `n = 0`.** `Σ_{k ∈ ℤ} (-i)^k 𝔓^τ_{k0}(cosh t) = cosh^τ t`. -/
 theorem hasSum_neg_I_zpow_mul_boostMatrixElement (τ : ℂ) (t : ℝ) :
     HasSum (fun k : ℤ ↦ (-I) ^ k * boostMatrixElement τ k 0 t) ((Real.cosh t : ℂ) ^ τ) := by
-  have h := hasSum_boostMatrixElement_mul_exp τ 0 t (-(π / 2))
-  simp only [ofReal_zero, add_zero, sub_zero, zero_add, neg_neg] at h
-  rw [boostFactor_cpow_mul_boostFactor_neg_cpow] at h
-  simp only [Real.cos_pi_div_two, mul_zero, add_zero] at h
+  have h := hasSum_boostMatrixElement_zero_mul_exp τ t (-(π / 2))
+  simp only [Real.cos_neg, Real.cos_pi_div_two, mul_zero, add_zero] at h
   refine h.congr_fun fun k ↦ ?_
   rw [mul_comm, show (k : ℂ) * ((-(π / 2) : ℝ) : ℂ) * I = k * -(π / 2 * I) by push_cast; ring,
     exp_intCast_mul, exp_neg, exp_pi_div_two_mul_I, inv_I]
@@ -220,12 +202,10 @@ theorem hasSum_boostMatrixElement_degree (τ₁ τ₂ : ℂ) (n₁ n₂ : ℝ) (
       (boostMatrixElement (τ₁ + τ₂) (n₁ + n₂ + j) (n₁ + n₂) t) := by
   set h₁ := periodic_boostFactor_cpow_mul τ₁ n₁ t
   set h₂ := periodic_boostFactor_cpow_mul τ₂ n₂ t
-  have hc (τ : ℂ) (n : ℝ) : Continuous (periodic_boostFactor_cpow_mul τ n t).lift :=
-    continuous_coinduced_dom.2 (((contDiff_boostFactor_cpow t _ (m := 0)).comp
-      contDiff_neg).mul (contDiff_boostFactor_cpow t _)).continuous
   have hlp (τ : ℂ) (n : ℝ) :
       MemLp (periodic_boostFactor_cpow_mul τ n t).lift 2 AddCircle.haarAddCircle :=
-    (hc τ n).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    (continuous_lift_boostFactor_cpow_mul τ n t).memLp_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
   -- The product of the two functions on the circle is the function of the sums.
   have hmul : h₁.lift * h₂.lift = (periodic_boostFactor_cpow_mul (τ₁ + τ₂) (n₁ + n₂) t).lift := by
     refine funext fun x ↦ QuotientAddGroup.induction_on x fun θ ↦ ?_
