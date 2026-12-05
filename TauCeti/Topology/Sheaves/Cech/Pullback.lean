@@ -26,6 +26,10 @@ refinement. `TopologicalSpace.Opens.cechComplexRestrict` is this restriction map
 presheaf on the subspace obtained by evaluating on its open subsets regarded as opens of the
 ambient space. These chain maps supply restriction maps before taking cover colimits.
 
+On homology, refining an inverse-image family after pulling back agrees with refining first, then
+pulling back and refining by any other map from the same family
+(`TopCat.Hom.homologyMap_cechComplexPullback_comp_cechComplexMap`).
+
 The construction uses `TauCeti.CategoryTheory.cechComplexCompIso`, and the refinement
 maps are those of the Stacks Project, Cohomology of Sheaves, §20.15 (tag 09UY).
 -/
@@ -176,6 +180,21 @@ theorem inv_homologyMap_cechComplexPullback_comp [CategoryWithHomology A] (n : �
   rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv,
     ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
     cechComplexMap_comp_cechComplexPullback]
+
+/-- **Refinements commute with pullback on cohomology.** Let `r` refine a family `U₂` of opens of
+`Y` to a family `U₁`, and let `a` and `b` refine `f⁻¹ U₁` and `f⁻¹ U₂` by the same family `W`. Then
+pulling back along `f` and refining by `a` agrees on cohomology with refining by `r`, pulling back
+and refining by `b`, since `a` and `b ≫ f⁻¹ r` are homotopic refinements. -/
+theorem homologyMap_cechComplexPullback_comp_cechComplexMap [CategoryWithHomology A] (n : ℕ)
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) {ν₁ ν₂ κ : Type u} {U₁ : ν₁ → Opens Y}
+    {U₂ : ν₂ → Opens Y} {W : κ → Opens X} (r : FormalCoproduct.mk _ U₂ ⟶ FormalCoproduct.mk _ U₁)
+    (a : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U₁ i))
+    (b : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U₂ i)) :
+    HomologicalComplex.homologyMap (cechComplexPullback f U₁ α ≫ cechComplexMap Q a) n =
+      HomologicalComplex.homologyMap
+        (cechComplexMap P r ≫ cechComplexPullback f U₂ α ≫ cechComplexMap Q b) n := by
+  rw [cechComplexMap_comp_cechComplexPullback_assoc, ← cechComplexMap_comp]
+  exact ((cechComplexMapHomotopy Q a (b ≫ comapRefinement f r)).compLeft _).homologyMap_eq n
 
 /-- A commutative square of coefficient maps induces a commutative square of pullback maps. -/
 @[reassoc]
