@@ -301,8 +301,7 @@ omit [FiniteDimensional ℝ E] in
 set `U`, where `ρ` is differentiable on `U`, and let `c` be a level at which `φ` is differentiable
 with `φ'(c) ≠ 0`. Then `X_F` has a `1`-periodic integral curve on the level `{ρ = c}` of `U`
 exactly when `X_ρ` has a `φ'(c)`-periodic one there: on that level `X_F = φ'(c) X_ρ`, and the two
-curves are reparametrizations of each other. For the radial function of a Liouville field these
-periods are those of the closed orbits of the Reeb flow on the level. -/
+curves are reparametrizations of each other. -/
 theorem exists_periodic_hamiltonianVectorField_iff_of_eqOn_comp (hU : IsOpen U)
     (hρ : ∀ y ∈ U, MDifferentiableAt I 𝓘(ℝ) ρ y) (hF : EqOn F (φ ∘ ρ) U)
     (hφ : DifferentiableAt ℝ φ c) (hc : deriv φ c ≠ 0) :
