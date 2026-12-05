@@ -48,7 +48,8 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`).
+(`Module.End.pow_apply_of_comp_eq`). Every linear map intertwines multiplication by a central
+scalar (`LinearMap.comp_smulLeft`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
@@ -203,6 +204,14 @@ theorem pow_apply_mem_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module
   exact p.le_comap_pow_of_le_comap hp (j - k) hx
 
 end Module.End
+
+/-- A linear map intertwines multiplication by a central scalar `c` on its source and target. -/
+theorem LinearMap.comp_smulLeft {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) {c : R} (hc : c ∈ Set.center R) :
+    f ∘ₗ (Module.End.smulLeft c hc : Module.End R M) =
+      (Module.End.smulLeft c hc : Module.End R N) ∘ₗ f := by
+  ext x
+  simp [Module.End.smulLeft_apply, map_smul]
 
 namespace Submodule
 
