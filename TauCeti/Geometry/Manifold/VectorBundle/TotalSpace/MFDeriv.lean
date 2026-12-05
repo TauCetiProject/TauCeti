@@ -49,6 +49,8 @@ curve and one on its velocity.
   curve `r ↦ f r • z` through the fibre of `z`.
 * `TauCeti.Manifold.hasMFDerivAt_totalSpaceMk_add_smul`: in a vector bundle, the velocity of a
   straight line `r ↦ a + r • b` in the fibre over `x`.
+* `TauCeti.Manifold.mfderiv_totalSpaceMk_add_smul_apply_one`: the same velocity, as the value of
+  `mfderiv` at `1`.
 * `TauCeti.Manifold.mfderiv_totalSpaceMk`: the derivative of a section is the pair of the identity
   and the derivative of its fibre coordinate; `TauCeti.Manifold.range_mfderiv_totalSpaceMk`: its
   range is the graph of the latter.
@@ -269,6 +271,16 @@ theorem hasMFDerivAt_totalSpaceMk_add_smul (x : B) (a b : V x) :
     have h := ((hasDerivAt_id' (0 : 𝕜)).smul_const (e.continuousLinearMapAt 𝕜 x b)).const_add
       (e.continuousLinearMapAt 𝕜 x a)
     rwa [one_smul] at h
+
+/-- In the fibre of a vector bundle over `x`, the velocity of the line `r ↦ a + r • b` at `r = 0`,
+read in the chart at `a`, is `(0, ξ)`, where `ξ` is the fibre coordinate of `b` in the
+trivialization at `x`. -/
+theorem mfderiv_totalSpaceMk_add_smul_apply_one (x : B) (a b : V x) :
+    mfderiv 𝓘(𝕜) (IB.prod 𝓘(𝕜, F)) (fun r : 𝕜 ↦ TotalSpace.mk' F x (a + r • b)) 0 (1 : 𝕜) =
+      ((0 : EB), (trivializationAt F V x).continuousLinearMapAt 𝕜 x b) := by
+  rw [(hasMFDerivAt_totalSpaceMk_add_smul x a b).mfderiv]
+  -- `smulRight 1 v` sends `1` to `1 • v`; the tangent space is the type synonym `EB × F`.
+  exact one_smul 𝕜 _
 
 end TauCeti.Manifold
 

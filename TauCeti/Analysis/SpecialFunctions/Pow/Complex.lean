@@ -777,6 +777,14 @@ theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) :=
 theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = x ^ s := by
   rw [cpow_sub _ _ hx, cpow_one, mul_div_cancel₀ _ hx]
 
+/-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
+theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :
+    (t : ℂ) * ((t ^ 2 : ℝ) : ℂ) ^ w = (t : ℂ) ^ (2 * w + 1) := by
+  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
+  rw [sq, ofReal_mul, ofReal_mul_cpow ht.le, cpow_add _ _ ht0, cpow_one, two_mul,
+    cpow_add _ _ ht0]
+  ring
+
 /-- An exponential based at a principal logarithm splits into a principal power and the
 exponential of the remaining summand. -/
 theorem exp_log_add_mul {z : ℂ} (hz : z ≠ 0) (w e : ℂ) :

@@ -383,6 +383,14 @@ theorem support_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpac
   rw [Measure.support_map_homeomorph, hsupport]
   exact Set.image_univ_of_surjective e.surjective
 
+/-- The standard Gaussian measure on a finite-dimensional real inner product space is positive on
+nonempty open sets. -/
+instance isOpenPosMeasure_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    (stdGaussian E).IsOpenPosMeasure where
+  open_pos U hU := fun ⟨z, hz⟩ =>
+    ((Measure.mem_support_iff_forall z).1 (by simp) U (hU.mem_nhds hz)).ne'
+
 /-- The support of a multivariate Gaussian measure with positive-semidefinite covariance is the
 affine range of its covariance. -/
 @[simp]

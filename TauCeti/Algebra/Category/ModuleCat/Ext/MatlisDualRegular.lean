@@ -33,29 +33,29 @@ left multiplication before dualizing. -/
 noncomputable def matlisDualRightRegularEnd :
     A →+* (End (ModuleCat.matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u v} A))))ᵐᵒᵖ where
   toFun a := MulOpposite.op
-    (End.of (ModuleCat.matlisDualOpMap R E (rightRegularEnd.{a, max u v} a).asHom))
+    (End.of (ModuleCat.matlisDualOpMap R E (rightRegularEndRingEquiv.{a, max u v} a).asHom))
   map_one' := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [-rightRegularEnd_asHom]
+    simp [-rightRegularEndRingEquiv_apply_asHom]
   map_mul' a b := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [-rightRegularEnd_asHom]
+    simp [-rightRegularEndRingEquiv_apply_asHom]
   map_zero' := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [-rightRegularEnd_asHom]
+    simp [-rightRegularEndRingEquiv_apply_asHom]
   map_add' a b := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [ModuleCat.matlisDualOpMap_add, -rightRegularEnd_asHom]
+    simp [ModuleCat.matlisDualOpMap_add, -rightRegularEndRingEquiv_apply_asHom]
 
 /-- The source endomorphism is the dual of left multiplication. -/
 @[simp]
 theorem matlisDualRightRegularEnd_unop_asHom (b : A) :
     (matlisDualRightRegularEnd.{u, v, w, a} R E b).unop.asHom =
-      ModuleCat.matlisDualOpMap R E (rightRegularEnd b).asHom :=
+      ModuleCat.matlisDualOpMap R E (rightRegularEndRingEquiv b).asHom :=
   (rfl)
 
 end TauCeti
