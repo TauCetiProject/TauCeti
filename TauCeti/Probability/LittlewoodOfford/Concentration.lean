@@ -82,8 +82,12 @@ steps of finite second moment at a large level costs little. For steps almost su
 * `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.smallBallProb_le_one`,
   `TauCeti.Probability.concentrationProb_nonneg` and `TauCeti.Probability.concentrationProb_le_one`:
   the supremum defining `p_{r,x}(v)`, the bound `p_{r,x}(v) ≤ 1` and the range `0 ≤ P_μ(v) ≤ 1`.
-  With zero weights both are `1` (`TauCeti.Probability.smallBallProb_zero` for `r ≥ 0`,
-  `TauCeti.Probability.concentrationProb_zero` for `μ ≤ 2`).
+  With zero weights the walk law is the Dirac mass at `0`
+  (`TauCeti.Probability.weightedSumLaw_zero`) and both are `1`
+  (`TauCeti.Probability.smallBallProb_zero` for `r ≥ 0`,
+  `TauCeti.Probability.concentrationProb_zero` for `μ ≤ 2`); with no weights the same holds for
+  every step law (`TauCeti.Probability.weightedSumLaw_of_isEmpty`,
+  `TauCeti.Probability.concentrationProb_of_isEmpty`).
 
 ## Implementation notes
 
@@ -122,6 +126,20 @@ instance (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) :
     IsProbabilityMeasure (weightedSumLaw ν v) := by
   rw [weightedSumLaw]
   infer_instance
+
+/-- With zero weights the walk is `0`, so its law is the Dirac mass at `0` when `ν` is a
+probability measure. -/
+@[simp]
+theorem weightedSumLaw_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] :
+    weightedSumLaw ν (0 : ι → ℂ) = Measure.dirac 0 := by
+  simp [weightedSumLaw_def, Measure.map_const]
+
+/-- With no weights the walk is the empty sum `0`, so its law is the Dirac mass at `0` for every
+step law `ν`. -/
+@[simp]
+theorem weightedSumLaw_of_isEmpty [IsEmpty ι] (ν : Measure ℂ) (v : ι → ℂ) :
+    weightedSumLaw ν v = Measure.dirac 0 := by
+  simp [weightedSumLaw_def, Measure.map_const, Measure.pi_empty_univ]
 
 /-- The characteristic function of the random walk with weights `v` is the product of the
 characteristic functions of the steps, evaluated at `conj vᵢ * t`. -/
@@ -231,7 +249,7 @@ theorem smallBallProb_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] {r : ℝ
     smallBallProb ν (0 : ι → ℂ) r = 1 := by
   refine le_antisymm (smallBallProb_le_one ν 0 r)
     ((le_of_eq ?_).trans (measure_closedBall_le_smallBallProb ν 0 0 r))
-  simp [weightedSumLaw_def, Measure.map_const, hr]
+  simp [hr]
 
 /-- The walk law of a set is the product law of the steps on its preimage under
 `y ↦ ∑ᵢ vᵢ yᵢ`. -/
@@ -321,7 +339,14 @@ theorem concentrationProb_nonneg (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → �
 theorem concentrationProb_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) :
     concentrationProb ν μ (0 : ι → ℂ) = 1 := by
   have := isProbabilityMeasure_lazySymmetrization ν hμ
-  simp [concentrationProb_def, weightedSumLaw_def, Measure.map_const]
+  simp [concentrationProb_def]
+
+/-- With no weights the walk is `0`, so the concentration probability is `1` for every step law
+`ν` and every `μ`. -/
+@[simp]
+theorem concentrationProb_of_isEmpty [IsEmpty ι] (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → ℂ) :
+    concentrationProb ν μ v = 1 := by
+  simp [concentrationProb_def]
 
 /-- The concentration probability is at most `1` when `μ ≤ 2` and `ν` is a probability
 measure. -/

@@ -21,7 +21,7 @@ walk then moves by at most `T n h`, so the rounded weights `V` have small ball p
 radius `1 / 2 + T n h` at least `p_{β,x}(v)`. Finally Lemma 4.3 of Tao and Vu,
 `TauCeti.Probability.smallBallProb_le_ofReal_exp_mul`, bounds this small ball probability by the
 concentration probability: `p_{β,x}(v) ≤ exp(π (1 / 2 + T n h)²) P_1(V) + n P(|x| > T)`. Tao and
-Vu choose `T` and `h` with `T n h ≤ 1 / 2`, so that `P_1(V) ≥ exp(-π) (p - n P(|x| > T))`, and
+Vu choose `T ≥ 0` and `h` with `T n h ≤ 1 / 2`, so that `P_1(V) ≥ exp(-π) (p - n P(|x| > T))`, and
 then prove the inverse theorem for weight vectors on a fixed lattice whose concentration
 probability is large.
 
@@ -78,17 +78,15 @@ theorem smallBallProb_le_ofReal_exp_mul_concentrationProb_of_sum_norm_sub_le (ν
 private theorem abs_norm_inv_two_mul_mul_le (β : ℝ) : |‖(2 * (β : ℂ))⁻¹‖ * β| ≤ 1 / 2 := by
   rcases eq_or_ne β 0 with rfl | hβ
   · norm_num
-  rw [abs_mul, abs_norm, norm_inv, norm_mul, Complex.norm_ofNat, Complex.norm_real,
-    Real.norm_eq_abs]
-  exact le_of_eq (by field_simp)
+  simp [abs_mul, Complex.norm_real, mul_comm, hβ]
 
 /-- **Reduction to lattice weights with a large concentration probability** (Tao–Vu, the
 reduction opening §10). Let `ν` be a probability measure on `ℂ`, let `h > 0` and let `n` be the
 number of weights. Some vector `V` of the Gaussian lattice `h (ℤ + ℤ i)ⁿ`, with coordinates
 `Vᵢ = h (aᵢ + bᵢ i)`, lies within `h` of `(2 β)⁻¹ v` in every coordinate and satisfies
 `p_{β,x}(v) ≤ exp(π (1 / 2 + T n h)²) P_1(V) + n P(|x| > T)`, where `P_1(V)` is the concentration
-probability of the steps conditioned on `|x| ≤ T`. For `T n h ≤ 1 / 2` the factor is at most
-`exp(π)`. -/
+probability of the steps conditioned on `|x| ≤ T`. For `T ≥ 0` and `T n h ≤ 1 / 2` the factor is
+at most `exp(π)`. -/
 theorem exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add (ν : Measure ℂ)
     [IsProbabilityMeasure ν] (T : ℝ) {h : ℝ} (hh : 0 < h) (v : ι → ℂ) (β : ℝ) :
     ∃ a b : ι → ℤ, (∀ i, ‖v i / (2 * β) - h * (a i + b i * I)‖ ≤ h) ∧
@@ -106,10 +104,7 @@ theorem exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add (ν : 
     -- are no weights, and with no weights the walk is `0` and `P_1(V) = 1`.
     refine (smallBallProb_le_one ν v β).trans ?_
     rcases isEmpty_or_nonempty ι with hι | hι
-    · have hP : concentrationProb (ν[|closedBall 0 T]) 1 (fun i ↦ (h : ℂ) * (a i + b i * I)) =
-          1 := by
-        simp [concentrationProb_def, weightedSumLaw_def, Measure.map_const, Measure.pi_empty_univ]
-      rw [hP, mul_one]
+    · rw [concentrationProb_of_isEmpty, mul_one]
       exact le_add_right (ENNReal.one_le_ofReal.2 (one_le_exp (by positivity)))
     · rw [prob_compl_eq_one_sub measurableSet_closedBall, hT, tsub_zero, mul_one]
       exact le_add_left (by exact_mod_cast Fintype.card_pos)
@@ -128,8 +123,7 @@ theorem exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add (ν : 
           gcongr with i
           rw [inv_mul_eq_div]
           exact hround i
-      _ = T * Fintype.card ι * h := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc]
+      _ = T * Fintype.card ι * h := by simp [mul_assoc]
   -- The rescaled radius `‖(2 β)⁻¹‖ β` lies in `[-1 / 2, 1 / 2]`.
   have hexp : π * (‖(2 * (β : ℂ))⁻¹‖ * β + T * Fintype.card ι * h) ^ 2 ≤
       π * (1 / 2 + T * Fintype.card ι * h) ^ 2 := by
