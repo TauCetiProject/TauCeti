@@ -112,15 +112,7 @@ theorem tsum_finrank_eq_two_one_div_pow_discriminantExponent_padicTwo :
     have h := IntermediateField.wildExponent_add_eq_discriminantExponent_add_one L.property
     rw [show L.val.discriminantExponent = L.val.wildExponent + 1 by omega, pow_succ,
       one_div, one_div, ENNReal.mul_inv (by simp) (by simp), mul_comm]
-  -- Read the subtype as the coercion of a set, so that the set can be rewritten.
-  change ∑' L : ({L | Module.finrank ℚ_[2] L = 2} :
-    Set (IntermediateField ℚ_[2] (SeparableClosure ℚ_[2]))),
-      1 / (2 : ℝ≥0∞) ^ (L : IntermediateField ℚ_[2] (SeparableClosure ℚ_[2])).discriminantExponent
-    = 2
-  rw [setOf_finrank_eq_of_prime Nat.prime_two,
-    tsum_insert (f := fun L : IntermediateField ℚ_[2] (SeparableClosure ℚ_[2]) ↦
-      1 / (2 : ℝ≥0∞) ^ L.discriminantExponent)
-      (unramifiedExtension_notMem_totallyRamifiedOfDegree one_lt_two),
+  rw [tsum_finrank_eq_of_prime Nat.prime_two (fun L ↦ 1 / (2 : ℝ≥0∞) ^ L.discriminantExponent),
     discriminantExponent_unramifiedExtension, hram, tsum_one_div_pow_wildExponent_two_padicTwo,
     ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
   norm_num

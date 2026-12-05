@@ -96,15 +96,8 @@ theorem tsum_finrank_eq_two_one_div_natCard_residueField_pow_discriminantExponen
     ∑' L : {L : IntermediateField K (SeparableClosure K) // Module.finrank K L = 2},
         1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent =
       1 + 2 / (Nat.card 𝓀[K] : ℝ≥0∞) := by
-  -- Read the subtype as the coercion of a set, so that the set can be rewritten.
-  change ∑' L : ({L | Module.finrank K L = 2} :
-    Set (IntermediateField K (SeparableClosure K))),
-      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^
-        (L : IntermediateField K (SeparableClosure K)).discriminantExponent = _
-  rw [setOf_finrank_eq_of_prime Nat.prime_two,
-    tsum_insert (f := fun L : IntermediateField K (SeparableClosure K) ↦
-      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.discriminantExponent)
-      (unramifiedExtension_notMem_totallyRamifiedOfDegree one_lt_two),
+  rw [tsum_finrank_eq_of_prime Nat.prime_two (fun L ↦
+      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.discriminantExponent),
     IntermediateField.discriminantExponent_unramifiedExtension, pow_zero, div_one,
     tsum_totallyRamifiedOfDegree_two_one_div_natCard_residueField_pow_discriminantExponent h2]
 
@@ -112,10 +105,13 @@ theorem tsum_finrank_eq_two_one_div_natCard_residueField_pow_discriminantExponen
 `M_2(K) = (1 + (1 + 2 / q)) / 2 = 1 + 1 / q`, the value of `TauCeti.etaleMass_two`. -/
 example (h2 : ¬ ringChar 𝓀[K] ∣ 2) :
     etaleMass K 2 = 1 + 1 / (Nat.card 𝓀[K] : ℝ≥0∞) := by
-  rw [etaleMass_two_eq_tsum_finrank_eq_two,
-    tsum_finrank_eq_two_one_div_natCard_residueField_pow_discriminantExponent h2,
-    ← add_assoc, one_add_one_eq_two, div_eq_mul_inv 2, ← mul_one_add, mul_comm,
-    ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top, one_div]
+  set q := (Nat.card 𝓀[K] : ℝ≥0∞)
+  calc etaleMass K 2 = (1 + (1 + 2 / q)) / 2 := by
+        rw [etaleMass_two_eq_tsum_finrank_eq_two,
+          tsum_finrank_eq_two_one_div_natCard_residueField_pow_discriminantExponent h2]
+    _ = (1 + 1 / q) * 2 / 2 := by
+        rw [add_mul, one_mul, one_div, ← ENNReal.div_eq_inv_mul, ← add_assoc, one_add_one_eq_two]
+    _ = 1 + 1 / q := ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top
 
 section Padic
 
@@ -126,11 +122,9 @@ extensions `ℚ_p(√p)` and `ℚ_p(√(u p))` have discriminant exponent `1`, a
 example (hp : p ≠ 2) :
     ∑' L : totallyRamifiedOfDegree ℚ_[p] 2,
       1 / (p : ℝ≥0∞) ^ L.val.discriminantExponent = 2 / p := by
-  have h2 : ¬ ringChar 𝓀[ℚ_[p]] ∣ 2 := IsLocalRing.isUnit_natCast_iff_not_dvd.1
-    (by exact_mod_cast _root_.Padic.isUnit_two_integerRing hp)
   simpa using
     TauCeti.tsum_totallyRamifiedOfDegree_two_one_div_natCard_residueField_pow_discriminantExponent
-      h2
+      (_root_.Padic.not_ringChar_residueField_dvd_two hp)
 
 /-- **The quadratic weight over `ℚ_p`**, `p` odd, from the fields: the unramified quadratic
 extension and the two ramified ones weigh `1 + 2 / p`. -/
@@ -138,9 +132,8 @@ example (hp : p ≠ 2) :
     ∑' L : {L : IntermediateField ℚ_[p] (SeparableClosure ℚ_[p]) //
         Module.finrank ℚ_[p] L = 2},
       1 / (p : ℝ≥0∞) ^ L.val.discriminantExponent = 1 + 2 / p := by
-  have h2 : ¬ ringChar 𝓀[ℚ_[p]] ∣ 2 := IsLocalRing.isUnit_natCast_iff_not_dvd.1
-    (by exact_mod_cast _root_.Padic.isUnit_two_integerRing hp)
-  simpa using TauCeti.tsum_finrank_eq_two_one_div_natCard_residueField_pow_discriminantExponent h2
+  simpa using TauCeti.tsum_finrank_eq_two_one_div_natCard_residueField_pow_discriminantExponent
+    (_root_.Padic.not_ringChar_residueField_dvd_two hp)
 
 end Padic
 
