@@ -19,6 +19,13 @@ quotients on the support of the field.
 ## References
 
 * L. Simon, *Lectures on Geometric Measure Theory*, §39.
+
+Adapted from Riccardo Brasca's
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory)
+formalization, commits
+`2decfffcae50e5accd553d9ae986520ab2437a1a`,
+`c796522d2e5923ab88447ab34cccab03995f048e`, and
+`c6842a2473492459cd0b601de59a96c63c76f998`.
 -/
 
 public noncomputable section
@@ -37,8 +44,7 @@ private def displacementJacobian (t : ℝ) (A : E →L[ℝ] E) (P : grassmannian
 private theorem displacementJacobian_zero (A : E →L[ℝ] E) (P : grassmannian ℝ E k) :
     displacementJacobian 0 A P = 0 := by
   simp only [displacementJacobian, zero_smul, add_zero]
-  change P.val.range.subtype.normDet - 1 = 0
-  simp
+  simp [ContinuousLinearMap.toLinearMap_one, LinearMap.domRestrict, Module.End.one_eq_id]
 
 private theorem hasDerivAt_displacementJacobian (A : E →L[ℝ] E) (P : grassmannian ℝ E k) :
     HasDerivAt (fun t ↦ displacementJacobian t A P) (LinearMap.trace ℝ E (P.val.comp A)) 0 := by
@@ -62,7 +68,7 @@ private theorem norm_inv_mul_displacementJacobian_le (t : ℝ) (A : E →L[ℝ] 
   have h := (t • A).abs_normDet_domRestrict_one_add_sub_one_le P.val.range (htA.trans htM)
   rw [grassmannian.finrank_range P.property] at h
   rw [Real.norm_eq_abs, abs_mul, abs_inv, inv_mul_le_iff₀ (abs_pos.mpr ht)]
-  change |_ - 1| ≤ _
+  unfold displacementJacobian
   calc
     _ ≤ ‖t • A‖ * k * 2 ^ (k - 1) := h
     _ ≤ (|t| * M) * k * 2 ^ (k - 1) := by gcongr
@@ -93,8 +99,8 @@ private theorem hasDerivAt_integral_displacementJacobian
     filter_upwards [mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds 0 (inv_pos.mpr hM))]
       with t ht
     have htM : |t| * M ≤ 1 := by
-      have := (Metric.mem_ball.mp ht).le
-      simpa only [one_div] using (le_div_iff₀ hM).mp (by simpa [Real.dist_eq, one_div] using this)
+      have ht_inv : |t| ≤ M⁻¹ := by simpa [Real.dist_eq] using (Metric.mem_ball.mp ht).le
+      exact (le_div_iff₀ hM).mp (by simpa only [one_div] using ht_inv)
     refine .of_forall fun q ↦ ?_
     by_cases hq : q ∈ K
     · rw [show D q = _ from indicator_of_mem hq _]
@@ -103,8 +109,7 @@ private theorem hasDerivAt_integral_displacementJacobian
     · rw [show D q = _ from indicator_of_notMem hq _]
       have hzero : A q = 0 := fderiv_of_notMem_tsupport (𝕜 := ℝ) hq
       simp only [F, hzero, displacementJacobian, smul_zero, add_zero]
-      change ‖t⁻¹ * (q.2.val.range.subtype.normDet - 1)‖ ≤ 0
-      simp
+      simp [ContinuousLinearMap.toLinearMap_one, LinearMap.domRestrict, Module.End.one_eq_id]
   have hmeas (t : ℝ) : AEStronglyMeasurable (F t) V := by
     have hcont : Continuous fun q : Q ↦ ((1 : E →L[ℝ] E) + t • A q, q.2) :=
       (continuous_const.add (hA.const_smul t)).prodMk continuous_snd
@@ -123,7 +128,7 @@ private theorem hasDerivAt_integral_displacementJacobian
 
 /-- For a compactly supported continuously differentiable vector field on an open Euclidean
 domain, the derivative of the compensated area Jacobian integral under its affine displacement
-is the native varifold first variation. -/
+at `t = 0` equals the varifold first variation `firstVariation V X`. -/
 theorem hasDerivAt_integral_normDet_id_add_smul_sub_one
     (V : Measure Q) [IsFiniteMeasureOnCompacts V] (X : 𝓓^{1}(W, E)) :
     HasDerivAt (fun t : ℝ ↦ ∫ q : Q,

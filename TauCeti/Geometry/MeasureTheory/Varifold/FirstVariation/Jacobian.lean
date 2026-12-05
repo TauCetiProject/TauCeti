@@ -5,16 +5,13 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+public import TauCeti.Topology.Grassmannian.StarProjection.NormDet
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # Euclidean tangential Jacobians
 
-The norm determinant on a plane is continuous in the linear map and the unoriented plane.
 The initial time derivative of the plane Jacobian of an ambient deformation is the
 tangential divergence of its velocity.
 
@@ -22,6 +19,13 @@ tangential divergence of its velocity.
 
 * L. Simon, *Lectures on Geometric Measure Theory*, Proceedings of the Centre for Mathematical
   Analysis, Australian National University 3, 1983, §39.
+
+Adapted from Riccardo Brasca's
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory)
+formalization, commits
+`2decfffcae50e5accd553d9ae986520ab2437a1a`,
+`c796522d2e5923ab88447ab34cccab03995f048e`, and
+`c6842a2473492459cd0b601de59a96c63c76f998`.
 -/
 
 public section
@@ -33,24 +37,6 @@ open scoped ContDiff Real Topology
 namespace Euclidean
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- The area Jacobian of a linear map on a plane varies continuously with the map and the
-unoriented plane. -/
-theorem grassmannian.continuous_normDet_domRestrict
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] {k : ℕ} :
-    Continuous (fun z : (E →L[ℝ] V) × grassmannian ℝ E k ↦
-      (z.1.toLinearMap.domRestrict z.2.val.range).normDet) := by
-  have hadj : Continuous (fun z : (E →L[ℝ] V) × grassmannian ℝ E k ↦ z.1.adjoint) :=
-    ContinuousLinearMap.adjoint.continuous.comp continuous_fst
-  have hc : Continuous (fun z : (E →L[ℝ] V) × grassmannian ℝ E k ↦
-      √(LinearMap.det ((1 : E →L[ℝ] E) +
-        z.2.val * (z.1.adjoint.comp z.1 - 1)).toLinearMap)) :=
-    (ContinuousLinearMap.continuous_det.comp
-      (continuous_const.add ((continuous_subtypeVal.comp continuous_snd).mul
-        ((hadj.clm_comp continuous_fst).sub continuous_const)))).sqrt
-  refine hc.congr fun z ↦ ?_
-  obtain ⟨_, hp⟩ := grassmannian.eq_starProjection_range z.2.property
-  rw [ContinuousLinearMap.normDet_domRestrict_eq_sqrt_det, ← hp]
 
 /-- At a point where the initial spatial differential is the identity, the time derivative
 of the plane Jacobian is the tangential divergence of the deformation velocity. -/

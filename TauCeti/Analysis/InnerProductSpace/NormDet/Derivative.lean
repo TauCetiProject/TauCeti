@@ -5,7 +5,7 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -18,7 +18,15 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 
 The derivative of the norm determinant at a linear isometry is the trace of the variation
 composed with the adjoint isometry. On a subspace, a Gram determinant on the full domain
-expresses the norm determinant of the restricted map.
+expresses the norm determinant of the restricted map. A uniform first-order bound controls
+the plane Jacobian of `1 + B` when `‖B‖ ≤ 1`.
+
+Adapted from Riccardo Brasca's
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory)
+formalization, commits
+`2decfffcae50e5accd553d9ae986520ab2437a1a`,
+`c796522d2e5923ab88447ab34cccab03995f048e`, and
+`c6842a2473492459cd0b601de59a96c63c76f998`.
 -/
 
 public section
@@ -41,18 +49,10 @@ theorem normDet_domRestrict_eq_sqrt_det
   let i : S →L[ℝ] F := S.subtypeL
   let p : F →L[ℝ] S := S.orthogonalProjectionOnto
   let Q : F →L[ℝ] F := A.adjoint.comp A - 1
-  have hpi : p.comp i = 1 := by
-    ext v : 1
-    exact S.orthogonalProjectionOnto_mem_subspace_eq_self v
-  have hA : A.adjoint.comp A = 1 + Q := by
-    change A.adjoint.comp A = 1 + (A.adjoint.comp A - 1)
-    abel
   have hGram : (A.comp i).adjoint.comp (A.comp i) = 1 + (p.comp Q).comp i := by
-    have hi : i.adjoint = p := S.adjoint_subtypeL
-    rw [ContinuousLinearMap.adjoint_comp, hi, ContinuousLinearMap.comp_assoc,
-      ← ContinuousLinearMap.comp_assoc A.adjoint A i, hA, ContinuousLinearMap.add_comp,
-      ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_add,
-      hpi, ← ContinuousLinearMap.comp_assoc]
+    rw [ContinuousLinearMap.adjoint_comp, S.adjoint_subtypeL]
+    ext u
+    simp [Q, i, p]
   have hdet := LinearMap.det_one_add_comp_comm i.toLinearMap (p.comp Q).toLinearMap
   have hGramDet : LinearMap.det ((1 : F →L[ℝ] F) + S.starProjection * Q).toLinearMap =
       ((A.comp i).adjoint.comp (A.comp i)).det := by
@@ -84,9 +84,9 @@ theorem hasDerivAt_normDet_of_isometry
   simp only [Function.comp_def] at hdet
   have hdet₀ : LinearMap.det (Q t₀).toLinearMap = 1 := by
     rw [hQ₀, ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, LinearMap.det_id]
-  have hJ : (fun t ↦ √(LinearMap.det (Q t).toLinearMap)) = fun t ↦ (A t).toLinearMap.normDet := by
+  have hJ : (fun t ↦ √(Q t).det) = fun t ↦ (A t).toLinearMap.normDet := by
     funext t
-    change √((A t).adjoint.comp (A t)).det = _
+    dsimp only [Q]
     rw [← (A t).normDet_sq]
     exact Real.sqrt_sq (A t).toLinearMap.normDet_nonneg
   have hd := hdet.sqrt (hdet₀.trans_ne one_ne_zero)
@@ -109,20 +109,16 @@ theorem hasDerivAt_normDet_domRestrict_of_eq_one
     simpa only [D, ContinuousLinearMap.comp_zero, add_zero] using
       hA.clm_comp (hasDerivAt_const t₀ S.subtypeL)
   have hD₀ : D t₀ = S.subtypeL := by
-    change (A t₀).comp S.subtypeL = _
-    rw [hA₀]
-    rfl
+    simp only [D, hA₀, ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp]
   have hIso : Isometry (D t₀) := by
     rw [hD₀]
     exact isometry_subtypeVal
   have hd := hasDerivAt_normDet_of_isometry hD hIso
   refine hd.congr_deriv ?_
   rw [hD₀, Submodule.adjoint_subtypeL]
-  change LinearMap.trace ℝ S
-    ((S.orthogonalProjectionOnto : E →ₗ[ℝ] S) ∘ₗ A'.toLinearMap ∘ₗ S.subtype) = _
+  simp only [Submodule.starProjection, ContinuousLinearMap.toLinearMap_comp]
   rw [← LinearMap.trace_comp_comm', LinearMap.comp_assoc,
     LinearMap.trace_comp_comm' _ A'.toLinearMap]
-  rfl
 
 private theorem abs_pow_sub_one_le {u d : ℝ} (hd : |u - 1| ≤ d) (hu : |u| ≤ 2) (k : ℕ) :
     |u ^ k - 1| ≤ d * k * 2 ^ (k - 1) := by
@@ -141,11 +137,13 @@ theorem abs_normDet_domRestrict_one_add_sub_one_le
       ‖B‖ * Module.finrank 𝕜 S * 2 ^ (Module.finrank 𝕜 S - 1) := by
   let f := ((1 : F →L[𝕜] F) + B).toLinearMap.domRestrict S
   have hl := f.pow_finrank_le_normDet_of_mul_norm_le (sub_nonneg.mpr hB) fun u ↦ by
-    change (1 - ‖B‖) * ‖(u : F)‖ ≤ ‖(u : F) + B u‖
+    simp only [f, LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe,
+      add_apply, one_apply_eq_self, ← Submodule.norm_coe]
     have hu := norm_le_add_norm_add (u : F) (B u)
     linarith [B.le_opNorm (u : F)]
   have hu := f.normDet_le_pow_finrank_of_norm_le (c := 1 + ‖B‖) fun u ↦ by
-    change ‖(u : F) + B u‖ ≤ (1 + ‖B‖) * ‖(u : F)‖
+    simp only [f, LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe,
+      add_apply, one_apply_eq_self, ← Submodule.norm_coe]
     rw [add_mul, one_mul]
     exact (norm_add_le _ _).trans (add_le_add_right (B.le_opNorm _) _)
   have hlo := abs_pow_sub_one_le (u := 1 - ‖B‖) (d := ‖B‖) (by simp)
