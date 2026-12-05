@@ -114,35 +114,30 @@ theorem not_isIdempotentComplete_isFreeFiniteModule_prod (R S : Type u) [Ring R]
   intro h
   let X : (isFreeFiniteModule.{u} (R × S)).FullSubcategory :=
     ⟨ModuleCat.of (R × S) (R × S), isFreeFiniteModule_iff.mpr ⟨inferInstance, inferInstance⟩⟩
-  -- `(1, 0)` is central, so multiplication by it is `R × S`-linear.
-  have hc (a : R × S) : ((1, 0) : R × S) * a = a * (1, 0) := by ext <;> simp
-  let c : (R × S) →ₗ[R × S] (R × S) :=
-    { toFun x := ((1, 0) : R × S) * x
-      map_add' := mul_add _
-      map_smul' a x := by
-        rw [smul_eq_mul, smul_eq_mul, RingHom.id_apply, ← mul_assoc, ← mul_assoc, hc] }
+  -- Right multiplication by `(1, 0)`.
+  let c : (R × S) →ₗ[R × S] (R × S) := LinearMap.toSpanSingleton (R × S) (R × S) (1, 0)
+  have hc (x : R × S) : c x = x * (1, 0) := rfl
   let e : X ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom c)
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split X e (by
-    ext <;> simp [e, c, ObjectProperty.FullSubcategory.comp_hom])
+    ext <;> simp [e, c, ObjectProperty.FullSubcategory.comp_hom, hc])
   have hi (y : Y.obj) : p.hom.hom (i.hom.hom y) = y := by
     simpa using congrArg (fun f ↦ f.hom.hom y) hip
-  have hpi' (x : R × S) : i.hom.hom (p.hom.hom x) = ((1, 0) : R × S) • x := by
-    simpa [e, c] using congrArg (fun f ↦ f.hom.hom x) hpi
+  have hpi' (x : R × S) : i.hom.hom (p.hom.hom x) = x * (1, 0) := by
+    simpa [e, hc] using congrArg (fun f ↦ f.hom.hom x) hpi
   -- `Y` is killed by `(0, 1)`, so it is zero.
   have hY : Subsingleton Y.obj := by
     by_contra hns
     have := not_subsingleton_iff_nontrivial.1 hns
-    -- The idempotents `(0, 1)` and `(1, 0)` are orthogonal.
-    have horth : ((0, 1) : R × S) * (1, 0) = 0 := by simp
+    -- The idempotents `(0, 1)` and `(1, 0)` are orthogonal and central.
+    have horth (a : R × S) : ((0, 1) : R × S) * (a * (1, 0)) = 0 := by ext <;> simp
     have h01 : ((0, 1) : R × S) = 0 := eq_of_smul_eq_smul fun y : Y.obj ↦ by
-      have hiy : i.hom.hom y = ((1, 0) : R × S) • i.hom.hom y := by rw [← hpi', hi]
+      have hiy : i.hom.hom y = i.hom.hom y * (1, 0) := by rw [← hpi', hi]
       calc ((0, 1) : R × S) • y = p.hom.hom (((0, 1) : R × S) • i.hom.hom y) := by
             rw [map_smul, hi]
-        _ = p.hom.hom ((((0, 1) : R × S) * (1, 0)) • i.hom.hom y) := by rw [← smul_smul, ← hiy]
-        _ = (0 : R × S) • y := by rw [horth, zero_smul, map_zero, zero_smul]
+        _ = (0 : R × S) • y := by rw [smul_eq_mul, hiy, horth, map_zero, zero_smul]
     simp [Prod.ext_iff] at h01
-  have h1 := hpi' (1, 1)
-  rw [Subsingleton.elim (p.hom.hom _) 0, map_zero] at h1
+  have h1 : (0 : R × S) = (1, 1) * (1, 0) := by
+    rw [← hpi', Subsingleton.elim (p.hom.hom _) 0, map_zero]
   simpa using congrArg Prod.fst h1
 
 end TauCeti

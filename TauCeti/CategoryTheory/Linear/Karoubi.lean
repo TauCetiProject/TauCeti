@@ -86,8 +86,9 @@ theorem projectionLinearMap_surjective (P Q : Karoubi C) :
     Function.Surjective (projectionLinearMap (R := R) P Q) :=
   fun f ↦ ⟨f.f, projectionLinearMap_f (R := R) f⟩
 
-/-- The morphisms of `Karoubi C` form a finitely generated `R`-module when those of `C` do. -/
-instance [∀ X Y : C, Module.Finite R (X ⟶ Y)] (P Q : Karoubi C) : Module.Finite R (P ⟶ Q) :=
+/-- The morphisms `P ⟶ Q` of `Karoubi C` form a finitely generated `R`-module when the
+morphisms `P.X ⟶ Q.X` of `C` do. -/
+instance (P Q : Karoubi C) [Module.Finite R (P.X ⟶ Q.X)] : Module.Finite R (P ⟶ Q) :=
   Module.Finite.of_surjective _ (projectionLinearMap_surjective P Q)
 
 end Karoubi

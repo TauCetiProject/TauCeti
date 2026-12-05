@@ -53,9 +53,9 @@ entrywise. -/
 instance instModuleHom (M N : Mat_ C) : Module R (M ⟶ N) :=
   inferInstanceAs <| Module R (∀ i j, M.X i ⟶ N.X j)
 
-/-- Matrices of morphisms between objects of `Mat_ C` form a finitely generated `R`-module when
-the Hom modules of `C` do: by definition they are finite families of morphisms of `C`. -/
-instance [∀ X Y : C, Module.Finite R (X ⟶ Y)] (M N : Mat_ C) : Module.Finite R (M ⟶ N) :=
+/-- Matrices of morphisms `M ⟶ N` in `Mat_ C` form a finitely generated `R`-module when their
+entry Hom modules do: by definition they are finite families of morphisms of `C`. -/
+instance (M N : Mat_ C) [∀ i j, Module.Finite R (M.X i ⟶ N.X j)] : Module.Finite R (M ⟶ N) :=
   inferInstanceAs <| Module.Finite R (∀ i j, M.X i ⟶ N.X j)
 
 /-- Scalars act entrywise on matrices of morphisms. -/

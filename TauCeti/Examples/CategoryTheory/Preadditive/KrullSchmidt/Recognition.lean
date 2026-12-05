@@ -58,8 +58,9 @@ example {C : Type*} [Category* C] [Preadditive C] {X : C} (hX : IsZero X) {n : �
     (hl : ∀ i, IsLocalRing (hf.idem i).Corner) : n = 0 := by
   refine Nat.eq_zero_of_not_pos fun h ↦ ?_
   have := (hl ⟨0, h⟩).toNontrivial
+  have := subsingleton_end_of_isZero hX
   exact not_subsingleton (hf.idem ⟨0, h⟩).Corner
-    ⟨fun a b ↦ Subtype.ext (End.ext (hX.eq_of_src _ _))⟩
+    ⟨fun a b ↦ Subtype.ext (Subsingleton.elim _ _)⟩
 
 section ZModPrimeSq
 
@@ -226,7 +227,7 @@ example [HasFiniteBiproducts C] :
   refine ⟨⟨fun X ↦ ⟨0, isEmptyElim, isEmptyElim, ⟨(hZ X).iso (hZ _)⟩⟩⟩,
     fun X n Q hQ _ ↦ Nat.eq_zero_of_not_pos fun h ↦ ?_⟩
   have := (hQ ⟨0, h⟩).toNontrivial
-  exact not_subsingleton (End (Q ⟨0, h⟩)) ⟨fun a b ↦ End.ext ((hZ _).eq_of_src _ _)⟩
+  exact not_isZero_of_nontrivial_end (hZ (Q ⟨0, h⟩))
 
 end Zero
 

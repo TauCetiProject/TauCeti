@@ -135,10 +135,15 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
+/-- A zero object has only one endomorphism. -/
+theorem subsingleton_end_of_isZero {C : Type*} [Category* C] {X : C} (hX : IsZero X) :
+    Subsingleton (End X) :=
+  ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
+
 /-- An object with more than one endomorphism is nonzero. -/
 theorem not_isZero_of_nontrivial_end {C : Type*} [Category* C] {X : C} [Nontrivial (End X)] :
     ¬ IsZero X :=
-  fun hX ↦ not_subsingleton (End X) ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
+  fun hX ↦ not_subsingleton (End X) (subsingleton_end_of_isZero hX)
 
 /-- In a category with zero morphisms, a nonzero object has more than one endomorphism. -/
 theorem nontrivial_end_of_not_isZero {C : Type*} [Category* C] [HasZeroMorphisms C] {X : C}
