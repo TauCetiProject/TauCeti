@@ -26,7 +26,7 @@ For automorphisms this gives the base-change invariance of the kernel of the act
 forms. Suppose that `R → S` is faithfully flat, for instance a field extension, that `X` is
 quasi-compact and quasi-separated, and that `Ωᵖ_{X/R}` is quasi-coherent. Base change of global
 `p`-forms is then injective, and its image spans the global `p`-forms on `X'` over `S`
-(`AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_top_of_isPullback`). So an
+(`AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_of_isPullback`). So an
 automorphism `a'` of `X'` over `Spec S` lying over an automorphism `a` of `X` fixes every global
 `p`-form exactly when `a` does. For `p = 2` on a surface this is the invariance of symplecticity
 under extension of the base field.
@@ -211,7 +211,7 @@ theorem differentialFormsPullback_differentialFormsBaseChangeIso_hom_app
   have hs₀ : ((pullbackCongr w).hom.app (differentialForms R (Y ↘ Spec (.of R)) p)).app ⊤
       ((g_X ≫ f).pullbackSections _ ⊤ s) = (f' ≫ g_Y).pullbackSections _ ⊤ s := by
     simpa using Scheme.Hom.pullbackSectionsLE_congr (g_X ≫ f) _ ⊤ ⊤ le_top w s
-  -- The inverse image `(g_X ≫ f) ⁻¹ᵁ ⊤` is `⊤` by definition.
+  -- The same, evaluated on `(g_X ≫ f) ⁻¹ᵁ ⊤`, which is `⊤` by `rfl` (`Scheme.Hom.preimage_top`).
   have hs : ((pullbackCongr w).hom.app (differentialForms R (Y ↘ Spec (.of R)) p)).app
       ((g_X ≫ f) ⁻¹ᵁ ⊤) ((g_X ≫ f).pullbackSections _ ⊤ s) =
       (f' ≫ g_Y).pullbackSections _ ⊤ s := hs₀
@@ -220,7 +220,8 @@ theorem differentialFormsPullback_differentialFormsBaseChangeIso_hom_app
     (pullbackComp_inv_comp_app_pullbackSections g_X f _ _ ⊤ s)
   rw [key]
   conv_rhs => rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, hs]
-  -- The two sides are evaluated on `(f' ≫ g_Y) ⁻¹ᵁ ⊤` and `(g_X ≫ f) ⁻¹ᵁ ⊤`, both `⊤`.
+  -- The two sides are evaluated on `(f' ≫ g_Y) ⁻¹ᵁ ⊤` and `(g_X ≫ f) ⁻¹ᵁ ⊤`, both equal to `⊤`
+  -- by `rfl` (`Scheme.Hom.preimage_top`).
   rfl
 
 end GlobalSections
@@ -257,15 +258,27 @@ theorem mem_ker_differentialFormsRepresentation_iff_of_isPullback [Module.Faithf
   have he : Function.Bijective (e.hom.app ⊤) := ConcreteCategory.bijective_of_isIso _
   constructor
   · intro h σ
-    exact g.pullbackSections_top_injective_of_isPullback _ H
+    exact g.pullbackSections_injective_of_isPullback _ H isCompact_univ isQuasiSeparated_univ
       (he.injective ((nat σ).symm.trans (h _)))
   · intro h y
     obtain ⟨z, rfl⟩ := he.surjective y
     have hz : z ∈ Submodule.span S (@Set.range
         Γ((pullback g).obj (differentialForms R (X ↘ Spec (.of R)) p), ⊤) _
         (g.pullbackSections (differentialForms R (X ↘ Spec (.of R)) p) ⊤)) := by
-      rw [g.span_range_pullbackSections_top_of_isPullback _ H]
-      exact Submodule.mem_top
+      let : Algebra S Γ(X', g ⁻¹ᵁ ⊤) :=
+        ((X'.baseRingToStructurePresheaf S).app (.op (g ⁻¹ᵁ ⊤))).hom.toAlgebra
+      -- Global sections are the sections over `g ⁻¹ᵁ ⊤ = ⊤` (`Scheme.Hom.preimage_top`, which
+      -- holds by `rfl`), where the base ring acts through the structure presheaf.
+      let : Module S Γ((pullback g).obj (differentialForms R (X ↘ Spec (.of R)) p), g ⁻¹ᵁ ⊤) :=
+        inferInstanceAs
+          (Module S Γ((pullback g).obj (differentialForms R (X ↘ Spec (.of R)) p), ⊤))
+      have : IsScalarTower S Γ(X', g ⁻¹ᵁ ⊤)
+          Γ((pullback g).obj (differentialForms R (X ↘ Spec (.of R)) p), g ⁻¹ᵁ ⊤) :=
+        .of_algebraMap_smul fun c z ↦
+          (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul S X' _ c z).symm
+      exact (g.span_range_pullbackSections_of_isPullback
+        (differentialForms R (X ↘ Spec (.of R)) p) H (U := ⊤) isCompact_univ
+        isQuasiSeparated_univ).ge Submodule.mem_top
     induction hz using Submodule.span_induction with
     | mem z hz =>
       obtain ⟨σ, rfl⟩ := hz
