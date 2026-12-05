@@ -140,7 +140,7 @@ theorem cubicSection_sq_add (h : L.IsNormalizedPointed t a₁) (z : ℂ) :
     linear_combination (L.derivWeierstrassP_sq (w + t) hw +
       L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem -
       (℘[L] (w + t) - ℘[L] t) * h.g₂_eq - (℘[L] (w + t) - ℘[L] t) ^ 2 * h.a₁_sq) / 4
-  rw [show L.reducedSigma w ^ 6 = (L.reducedSigma w ^ 2) ^ 3 by ring,
+  rw [pow_mul (L.reducedSigma w) 2 3,
     h.reducedSigma_sq_eq_mul_translatedTheta_sq hw, h.cubicSection_eq_mul_translatedTheta_cube hw]
   linear_combination L.translatedTheta t w ^ 6 * hcub
 
