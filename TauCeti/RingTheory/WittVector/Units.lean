@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+
 /-!
 # The Teichmüller splitting and units of Witt vectors
 
@@ -73,7 +75,7 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 ## Provenance
 
 * `RingHom.injective_of_not_isNilpotent_natCast` is adapted and generalized from
-  `New.Lift.wittToQpBar_injective` in `src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of
+  `New.Lift.wittToQpBar_injective` in `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of
   `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -269,16 +271,12 @@ theorem associated_p_pow_iff [PerfectRing R p] {x : 𝕎 R} {n : ℕ} :
     exact associated_mul_unit_right ((p : 𝕎 R) ^ n) y hn
 
 /-- Over a perfect field `k` of characteristic `p`, any ring homomorphism `φ : 𝕎 k →+* K` into a
-ring where `(p : K)` is not nilpotent is injective: every nonzero `w : 𝕎 k` is `p ^ m` times a
-unit (`WittVector.exists_eq_pow_p_mul'`). -/
+semiring where `(p : K)` is not nilpotent is injective. -/
 theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field k] [CharP k p]
-    [PerfectRing k p] [Ring K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
-    Function.Injective φ := by
-  refine (injective_iff_map_eq_zero _).mpr fun w hw ↦ by_contra fun hw0 ↦ ?_
-  obtain ⟨m, u, rfl⟩ := WittVector.exists_eq_pow_p_mul' w hw0
-  have hmul : (p : K) ^ m * φ u = 0 := by
-    simpa [map_mul, map_pow, map_natCast] using hw
-  exact hp ⟨m, ((φ.isUnit_map u.isUnit).mul_left_eq_zero).mp hmul⟩
+    [PerfectRing k p] [Semiring K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
+    Function.Injective φ :=
+  TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map φ
+    (WittVector.irreducible p) (by simpa [map_natCast] using hp)
 
 /-- Over a perfect ring of characteristic `p`, `p` is a prime element of `𝕎 R` exactly when `R` is
 a domain: the quotient `𝕎 R ⧸ (p)` is `R` (`WittVector.quotientPEquiv`). -/

@@ -72,7 +72,7 @@ When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ
 
 Adapted from `New.Lift.wittToQpBar`, `New.Lift.wittToQpBar_injective`,
 `New.Lift.smul_algebraMap_wittFq_eq_iff`, and `New.Lift.fixes_roots_iff_fixesLambda` in
-`src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of `grh-lean`
+`grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary `p`-adically complete rings.
 -/

@@ -10,9 +10,8 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.WittVector.PadicInt
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
@@ -65,12 +64,12 @@ roots, and there are at most `q - 1` roots.
 ## References
 
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer, 1979, Chapter II, §§4–6.
-* The folder `grh` of https://github.com/lsernau/grh-lean at commit
+* From https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC):
-  `Lib/PadicHodge/Kisin/Modules.lean` (`New.Lift.KummerChart.JumpLattice.finrank_wittFq`) and
-  `Lib/PadicHodge/Kisin/KummerChartExistence.lean` (`New.Lift.exists_flatFq_teichmuller_eq`,
-  `New.Lift.wittToQpBar`, `New.Lift.smul_algebraMap_wittFq_eq_iff`, and
-  `New.Lift.fixes_roots_iff_fixesLambda`).
+  `grh/src/Lib/PadicHodge/Kisin/Modules.lean` (`New.Lift.KummerChart.JumpLattice.finrank_wittFq`)
+  and `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean`
+  (`New.Lift.exists_flatFq_teichmuller_eq`, `New.Lift.wittToQpBar`,
+  `New.Lift.smul_algebraMap_wittFq_eq_iff`, and `New.Lift.fixes_roots_iff_fixesLambda`).
 
 The analogous description of the Teichmüller lift of a local field, as the `q`-th-power-fixed
 lift of the residue field, is `TauCeti.eq_teichmullerLift_iff`
@@ -188,8 +187,9 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
       rcases eq_or_ne a 0 with rfl | ha
       · simp
       · refine hroots _ ?_
-        have hpow : a ^ (Nat.card k - 1) = 1 :=
-          TauCeti.pow_sub_one_eq_one_of_pow_eq_self ha (TauCeti.pow_natCard a)
+        let := Fintype.ofFinite k
+        have hpow : a ^ (Nat.card k - 1) = 1 := by
+          simpa only [Nat.card_eq_fintype_card] using FiniteField.pow_card_sub_one_eq_one a ha
         rw [← map_pow, ← map_pow, hpow, map_one, map_one]
     simpa [WittVector.map_coeff, teichmuller_coeff_zero] using
       congrArg (fun w : WittVector p S ↦ w.coeff 0) (hteich (c.coeff n))
