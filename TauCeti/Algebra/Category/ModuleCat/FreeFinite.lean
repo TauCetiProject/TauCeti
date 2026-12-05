@@ -34,7 +34,7 @@ these are the lattices `ℤⁿ`.
 * The finitely generated free modules are closed under finite products, so their full subcategory
   has finite biproducts.
 * `TauCeti.not_isIdempotentComplete_isFreeFiniteModule_prod`: over a product `R × S` of two nonzero
-  commutative rings, the finitely generated free modules are not idempotent complete.
+  rings, the finitely generated free modules are not idempotent complete.
 -/
 
 public section

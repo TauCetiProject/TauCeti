@@ -149,9 +149,12 @@ example : ¬ IsIdempotentComplete (SingleObj (k × k)) := by
   have h1 : ((1, 0) : k × k) = 1 := hei.symm.trans ((mul_comm (G := k × k) i e).trans hie)
   simpa using congrArg Prod.snd h1
 
-/-- The additive hull `Mat_` of the one-object category on `k × k` has finite biproducts, but it
-does not split `(1, 0)`: comparing traces, a splitting through an object with `n` summands would
-give `(n, n) = (1, 0)` in `k × k`. -/
+/-- The additive hull `Mat_` of the one-object category on `k × k` has finite biproducts. -/
+example : HasFiniteBiproducts (Mat_ (SingleObj (k × k))) := inferInstance
+
+/-- The additive hull `Mat_` of the one-object category on `k × k` does not split `(1, 0)`:
+comparing traces, a splitting through an object with `n` summands would give `(n, n) = (1, 0)` in
+`k × k`. -/
 example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
   intro h
   let E := Mat_.embedding (SingleObj (k × k))
@@ -188,8 +191,11 @@ example : IsKrullSchmidt (Idempotents.Karoubi (Mat_ (SingleObj (k × k)))) := by
     inferInstanceAs (Module.Finite k (k × k))
   exact isKrullSchmidt_of_module_finite k
 
-/-- The finitely generated free modules over `k × k` form a category with finite biproducts whose
-Hom modules are finitely generated over the commutative Artinian ring `k × k`. -/
+/-- The finitely generated free modules over `k × k` form a category with finite biproducts. -/
+example : HasFiniteBiproducts (isFreeFiniteModule.{u} (k × k)).FullSubcategory := inferInstance
+
+/-- The Hom modules of the finitely generated free modules over `k × k` are finitely generated
+over the commutative Artinian ring `k × k`. -/
 example (X Y : (isFreeFiniteModule.{u} (k × k)).FullSubcategory) :
     Module.Finite (k × k) (X ⟶ Y) :=
   Module.Finite.equiv (M := X.obj →ₗ[k × k] Y.obj)
