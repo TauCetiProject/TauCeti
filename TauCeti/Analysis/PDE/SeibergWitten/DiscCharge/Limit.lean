@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Continuous
 public import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Limit
+import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.Topology.Circle.Normalize
 import TauCeti.Topology.Compactness.Compact
 
@@ -245,28 +246,26 @@ theorem limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm [FiniteDimensional �
     (σ : C(𝔻, E)) : limitZeroCharge l α Z σ = 0 := by
   refine limitZeroCharge_eq_zero_of_tendsto_zero (μ := μ) hα hb hχ hχ₀ hvac
     (fun φ hφ hφc m ↦ ?_) σ
-  -- The pairing with `φ` is at most `sup |φ| ∏ |mᵢ|` times the mass on the support of `φ`.
+  -- Pair the cutoff currents on the support of `φ` with the operator field `φ • (· m)`, bounded
+  -- by `sup |φ| ∏ |mᵢ|`; its pairings tend to `0` with the mass on that support.
   obtain ⟨C, hC⟩ := hφ.continuous.bounded_above_of_compact_support hφc
   set K := tsupport φ
   have hK : IsCompact K := hφc
   have hΘ (k : ι) : Continuous (cutoffCurrent χ (b k) (α k)) :=
     (contDiff_cutoffCurrent (m := 0) (n := 1) (hα k) (hb k) hχ hχ₀ (by norm_num)).continuous
-  refine squeeze_zero_norm (a := fun k ↦ (C * ∏ i, ‖m i‖) * ∫ y in K,
-    ‖cutoffCurrent χ (b k) (α k) y‖ ∂μ) (fun k ↦ ?_) ?_
-  · have hsupp : ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ =
-        ∫ y in K, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ :=
-      (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
-        rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]).symm
-    rw [hsupp, ← integral_const_mul]
-    refine norm_integral_le_of_norm_le
-      (((hΘ k).norm.continuousOn.integrableOn_compact hK).const_mul _) (ae_of_all _ fun y ↦ ?_)
-    rw [norm_mul]
-    calc ‖φ y‖ * ‖cutoffCurrent χ (b k) (α k) y m‖
-        ≤ C * (‖cutoffCurrent χ (b k) (α k) y‖ * ∏ i, ‖m i‖) :=
-          mul_le_mul (hC y) (ContinuousAlternatingMap.le_opNorm _ _) (norm_nonneg _)
-            ((norm_nonneg _).trans (hC y))
-      _ = C * (∏ i, ‖m i‖) * ‖cutoffCurrent χ (b k) (α k) y‖ := by ring
-  · simpa using (hmass K hK).const_mul (C * ∏ i, ‖m i‖)
+  have hm : ‖ContinuousAlternatingMap.apply ℝ E ℝ m‖ ≤ ∏ i, ‖m i‖ :=
+    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun c ↦ by
+      simpa [mul_comm] using c.le_opNorm m
+  refine (tendsto_integral_clm_apply_of_integral_norm (μ := μ.restrict K)
+    (ωn := fun _ y ↦ φ y • ContinuousAlternatingMap.apply ℝ E ℝ m)
+    (un := fun k ↦ cutoffCurrent χ (b k) (α k)) (C := C * ∏ i, ‖m i‖)
+    (.of_forall fun _ ↦ ae_of_all _ fun y ↦ by
+      rw [norm_smul]
+      exact mul_le_mul (hC y) hm (norm_nonneg _) ((norm_nonneg _).trans (hC y)))
+    (.of_forall fun k ↦ (hΘ k).continuousOn.integrableOn_compact hK) (hmass K hK)).congr fun k ↦ ?_
+  simp only [smul_apply, ContinuousAlternatingMap.apply_apply, smul_eq_mul]
+  exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
+    rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
 
 /-- **The support of a limit losing its mass meets no pseudoholomorphic disc.** Under the
 hypotheses of `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm`, let `J`

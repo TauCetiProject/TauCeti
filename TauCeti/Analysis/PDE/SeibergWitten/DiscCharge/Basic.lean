@@ -644,7 +644,7 @@ the cutoff currents `Θₖ` tend to `0` as distributions. Then the integer charg
 eventually `0`: `∫_D σ^* Θₖ = 0` eventually along `l`. -/
 theorem eventually_integral_cutoffCurrent_comp_closedBall_eq_zero {ι E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι} [l.NeBot]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
     {α : ι → E → ℂ} {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {σ : ℂ → E} {z₀ : ℂ} {r δ : ℝ}
     (hr : 0 ≤ r) (hδ : 0 < δ) (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
     (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContDiff ℝ 2 σ)
@@ -654,6 +654,8 @@ theorem eventually_integral_cutoffCurrent_comp_closedBall_eq_zero {ι E : Type*}
       Tendsto (fun k ↦ ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ) l (𝓝 0)) :
     ∀ᶠ k in l, ∫ z in Metric.closedBall z₀ r,
       (cutoffCurrent χ (b k) (α k) (σ z)).compContinuousLinearMap (fderiv ℝ σ z) ![1, I] = 0 := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
   obtain ⟨n, hn⟩ := exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq (μ := μ) hr hδ
     hα hb hχ hχ₀ hσ hbd fun φ hφ hφc m ↦ ⟨0, hlim φ hφ hφc m⟩
   set e := Module.finBasis ℝ E
