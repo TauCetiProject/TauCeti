@@ -44,8 +44,8 @@ of the lattice `ℤ` at `2z` (`ZLattice.hasSum_thetaSeries_span_one_qParam`).
 
 * `TauCeti.HalfIntegralForm.coeff_add`, `TauCeti.HalfIntegralForm.coeff_smul`: linearity.
 * `TauCeti.HalfIntegralForm.periodic_comp_ofComplex`: forms on `Γ ∋ T` have period `1`.
-* `TauCeti.HalfIntegralForm.coeff_natCast_eq_qExpansion_coeff`: for `T ∈ Γ`, `a(n)` is the `n`-th
-  coefficient of `qExpansion 1 f`.
+* `TauCeti.HalfIntegralForm.coeff_natCast_eq_qExpansion_coeff`: for a period-one form, `a(n)`
+  is the `n`-th coefficient of `qExpansion 1 f`.
 * `TauCeti.HalfIntegralForm.hasSum_coeff`: for `T ∈ Γ`, `f(z) = ∑_{n ≥ 0} a(n) qⁿ`.
 * `TauCeti.HalfIntegralForm.coeff_eq_zero_of_neg`: for `T ∈ Γ`, `a(n) = 0` when `n < 0`.
 * `TauCeti.HalfIntegralForm.coeff_injective`: for `T ∈ Γ`, a form is determined by its
@@ -163,18 +163,19 @@ theorem isBoundedAtImInfty (f : HalfIntegralForm k Γ) : IsBoundedAtImInfty f :=
 
 /-! ### The `q`-expansion -/
 
-/-- **The `q`-expansion of a form on a group containing `T`**: `f(z) = ∑_{n ≥ 0} b(n) qⁿ` with
+/-- **The `q`-expansion of a period-one form**: `f(z) = ∑_{n ≥ 0} b(n) qⁿ` with
 `q = e(z)` and `b(n)` the coefficients of Mathlib's `qExpansion 1 f`. -/
-theorem hasSum_qExpansion (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ Γ) (z : ℍ) :
+theorem hasSum_qExpansion (f : HalfIntegralForm k Γ)
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) (z : ℍ) :
     HasSum (fun n : ℕ ↦ (qExpansion 1 f).coeff n • Function.Periodic.qParam 1 z ^ n) (f z) :=
-  UpperHalfPlane.hasSum_qExpansion one_pos (f.periodic_comp_ofComplex hT) f.holo
+  UpperHalfPlane.hasSum_qExpansion one_pos hfper f.holo
     f.isBoundedAtImInfty z
 
-/-- **The integral coefficients are the `q`-expansion coefficients** when `T ∈ Γ`. -/
-theorem coeff_natCast_eq_qExpansion_coeff (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ Γ)
-    (n : ℕ) :
+/-- **The integral coefficients of a period-one form are its `q`-expansion coefficients**. -/
+theorem coeff_natCast_eq_qExpansion_coeff (f : HalfIntegralForm k Γ)
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) (n : ℕ) :
     coeff f n = (qExpansion 1 f).coeff n := by
-  rw [qExpansion_coeff_eq_exp_mul_fourierCoeffOn one_pos (f.periodic_comp_ofComplex hT) f.holo
+  rw [qExpansion_coeff_eq_exp_mul_fourierCoeffOn one_pos hfper f.holo
     f.isBoundedAtImInfty one_pos, coeff_eq_exp_mul_fourierCoeffOn]
   simp
 
@@ -190,29 +191,23 @@ theorem coeff_eq_zero_of_neg (f : HalfIntegralForm k Γ) (hT : ModularGroup.T �
 `f(z) = ∑_{n ≥ 0} a(n) qⁿ` with `q = e(z)` and `a(n)` the integral coefficients. -/
 theorem hasSum_coeff (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ Γ) (z : ℍ) :
     HasSum (fun n : ℕ ↦ coeff f n * Function.Periodic.qParam 1 z ^ n) (f z) := by
-  simpa only [coeff_natCast_eq_qExpansion_coeff f hT, smul_eq_mul] using
-    f.hasSum_qExpansion hT z
+  simpa only [coeff_natCast_eq_qExpansion_coeff f (f.periodic_comp_ofComplex hT), smul_eq_mul] using
+    f.hasSum_qExpansion (f.periodic_comp_ofComplex hT) z
 
-/-- A form on a group containing `T` tends to its constant coefficient at `i∞`. -/
-theorem tendsto_atImInfty (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ Γ) :
+/-- A period-one form tends to its constant coefficient at `i∞`. -/
+theorem tendsto_atImInfty (f : HalfIntegralForm k Γ)
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) :
     Tendsto f atImInfty (𝓝 (coeff f 0)) := by
-  have h0 := coeff_natCast_eq_qExpansion_coeff f hT 0
+  have h0 := coeff_natCast_eq_qExpansion_coeff f hfper 0
   rw [Nat.cast_zero] at h0
   rw [h0]
-  exact tendsto_atImInfty_of_hasSum_qExpansion one_pos (f.hasSum_qExpansion hT)
+  exact tendsto_atImInfty_of_hasSum_qExpansion one_pos (f.hasSum_qExpansion hfper)
 
 /-- For a period-one form, vanishing at infinity is equivalent to zero constant coefficient.
 This tests only the cusp at infinity. -/
 theorem isZeroAtImInfty_iff_coeff_zero (f : HalfIntegralForm k Γ)
     (hfper : Function.Periodic (f ∘ ofComplex) 1) : IsZeroAtImInfty f ↔ coeff f 0 = 0 := by
-  have h0 : (qExpansion 1 f).coeff 0 = coeff f 0 := by
-    rw [qExpansion_coeff_eq_exp_mul_fourierCoeffOn one_pos hfper f.holo
-      f.isBoundedAtImInfty one_pos, coeff_eq_exp_mul_fourierCoeffOn]
-    simp
-  have hlim : Tendsto f atImInfty (𝓝 (coeff f 0)) := by
-    rw [← h0]
-    exact tendsto_atImInfty_of_hasSum_qExpansion one_pos
-      (UpperHalfPlane.hasSum_qExpansion one_pos hfper f.holo f.isBoundedAtImInfty)
+  have hlim := f.tendsto_atImInfty hfper
   constructor
   · intro hf
     exact tendsto_nhds_unique hlim hf
@@ -257,7 +252,7 @@ theorem coeff_thetaPow_zero (n : ℤ) :
       ring
     simpa [ZLattice.thetaSeries_span_one, hq, τ₂] using
       ZLattice.hasSum_thetaSeries_span_one_qParam τ₂
-  rw [coeff_natCast_eq_qExpansion_coeff _ hT,
+  rw [coeff_natCast_eq_qExpansion_coeff _ ((thetaPow 0).periodic_comp_ofComplex hT),
     ← TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos
       (analyticAt_cuspFunction_zero one_pos ((thetaPow 0).periodic_comp_ofComplex hT)
         (thetaPow 0).holo (thetaPow 0).isBoundedAtImInfty) hsum m]
@@ -266,7 +261,8 @@ theorem coeff_thetaPow_zero (n : ℤ) :
 /-- Odd powers of theta tend to one at infinity. -/
 theorem tendsto_thetaPow_atImInfty (k : ℕ) :
     Tendsto (thetaPow k : HalfIntegralForm k Γ) atImInfty (𝓝 1) := by
-  have ht := (thetaPow (Γ := ⊤) 0).tendsto_atImInfty (Subgroup.mem_top _)
+  have ht := (thetaPow (Γ := ⊤) 0).tendsto_atImInfty
+    ((thetaPow 0).periodic_comp_ofComplex (Subgroup.mem_top _))
   simp only [coeff_thetaPow_zero, ite_true] at ht
   convert ht.pow (2 * k + 1) using 1
   · ext z
