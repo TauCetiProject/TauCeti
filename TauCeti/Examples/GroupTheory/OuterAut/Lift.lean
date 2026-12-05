@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Automorphism.NonDescent.Examples
-public import TauCeti.GroupTheory.Automorphism.OuterLift
-public import TauCeti.GroupTheory.FreeGroup.Nielsen.Tuple.Examples
+public import Mathlib.GroupTheory.FreeGroup.Basic
+public import TauCeti.GroupTheory.Automorphism.Outer.Lift
 
 /-!
 # Check: the outer action on `Rep(F₂, S₃)` lifts to `Hom(F₂, S₃)` as an action on sets

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.GroupTheory.GroupAction.FibreLift
 
 /-!
@@ -18,7 +18,8 @@ homomorphisms `G → K`. The based action `φ • ρ = ρ ∘ φ⁻¹` of `MulAu
 `Rep(G, K)` always lifts along the quotient map `G →* K → Rep(G, K)`: the fibre over a class `c`
 is the conjugation orbit of a representative, and `ρ ↦ φ • ρ` carries it bijectively onto the fibre
 over `φ • c`, so `TauCeti.exists_hom_perm_apply_eq_smul_of_nonempty_equiv` applies. The lift is
-built from choices and is not the based action.
+obtained by choice; unless every homomorphism `G → K` has commuting values, it cannot be the based
+action.
 
 The same holds for any group acting on `Rep(G, K)` through a homomorphism to `TauCeti.OuterAut G`,
 for instance mapping class groups acting through their outer action on the fundamental group.
@@ -38,8 +39,8 @@ namespace MonoidHom.ConjugacyClass
 
 variable {G K : Type*} [Group G] [Group K]
 
-/-- The fibres of the quotient map `G →* K → Rep(G, K)` over `c` and over `φ • c` are equivalent,
-through the based action of a lift of `φ` to `MulAut G`. -/
+/-- The fibres of the quotient map `G →* K → Rep(G, K)` over `c` and over `φ • c` are
+equivalent. -/
 theorem nonempty_preimage_equiv_preimage_outerAut_smul (φ : TauCeti.OuterAut G)
     (c : ConjugacyClass G K) :
     Nonempty ((conjugacyClass : (G →* K) → ConjugacyClass G K) ⁻¹' {c} ≃

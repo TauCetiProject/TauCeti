@@ -52,48 +52,36 @@ theorem nonempty_preimage_equiv_preimage_smul [MulAction Q X]
   nonempty_preimage_equiv_preimage_smul_of_hom (MulAction.toPermHom Q X) hf q y
 
 /-- **Lifting an action along a map with equivalent fibres.** If the fibres of `f` over `y` and
-over `q • y` are equivalent for all `q` and `y`, the action of `Q` on `Y` lifts along `f` to an
-action on `X`: fixing a point `y₀` of each orbit and an identification of every fibre over that
-orbit with the fibre over `y₀`, `Q` acts by moving the base point and keeping the point of the
-fibre over `y₀`. -/
+over `q • y` are equivalent for all `q` and `y`, the action of `Q` on `Y` lifts along `f`: some
+`a : Q →* Equiv.Perm X` makes `f` equivariant. -/
 theorem exists_hom_perm_apply_eq_smul_of_nonempty_equiv
     (h : ∀ (q : Q) (y : Y), Nonempty (f ⁻¹' {y} ≃ f ⁻¹' {q • y})) :
     ∃ a : Q →* Equiv.Perm X, ∀ (q : Q) (x : X), f (a q x) = q • f x := by
+  -- Pick a point `r y` of each orbit, identify every fibre over that orbit with the fibre over
+  -- it, and let `Q` move the base point while keeping the point of the fibre over `r y`.
   let r : Y → Y := fun y ↦ (Quotient.mk (orbitRel Q Y) y).out
   have hr (q : Q) (y : Y) : r (q • y) = r y :=
     congrArg Quotient.out (Quotient.sound (mem_orbit y q))
   have he (y : Y) : Nonempty (f ⁻¹' {y} ≃ f ⁻¹' {r y}) := by
-    obtain ⟨q, hq⟩ := Quotient.mk_out (s := orbitRel Q Y) y
-    have hq' : q • y = r y := hq
+    obtain ⟨q, hq⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.mk_out (s := orbitRel Q Y) y))
     obtain ⟨e⟩ := h q y
-    exact ⟨e.trans (Equiv.subtypeEquivRight fun x ↦ by rw [hq'])⟩
+    exact ⟨e.trans (Equiv.subtypeEquivRight fun x ↦ by rw [hq])⟩
   let e : ∀ y, f ⁻¹' {y} ≃ f ⁻¹' {r y} := fun y ↦ (he y).some
-  have he_congr {y y' : Y} (hy : y = y') (x : X) (hx : x ∈ f ⁻¹' {y}) (hx' : x ∈ f ⁻¹' {y'}) :
-      (e y ⟨x, hx⟩ : X) = e y' ⟨x, hx'⟩ := by
-    subst hy
-    rfl
-  have hmem (x : X) : x ∈ f ⁻¹' {f x} := Set.mem_preimage.2 rfl
-  let T := {p : Y × X // p.snd ∈ f ⁻¹' {r p.fst}}
+  let T := Σ y : Y, f ⁻¹' {r y}
   let _ : MulAction Q T :=
-    { smul q p := ⟨(q • p.val.fst, p.val.snd), (hr q p.val.fst).symm ▸ p.property⟩
-      one_smul p := Subtype.ext (Prod.ext (one_smul Q p.val.fst) rfl)
-      mul_smul q q' p := Subtype.ext (Prod.ext (mul_smul q q' p.val.fst) rfl) }
-  let E : X ≃ T :=
-    { toFun x := ⟨(f x, e (f x) ⟨x, hmem x⟩), (e (f x) ⟨x, hmem x⟩).property⟩
-      invFun p := (e p.val.fst).symm ⟨p.val.snd, p.property⟩
-      left_inv x := by
-        change ((e (f x)).symm (e (f x) ⟨x, hmem x⟩) : X) = x
-        rw [Equiv.symm_apply_apply]
-      right_inv p := by
-        obtain ⟨⟨y, x⟩, hx⟩ := p
-        have hz := ((e y).symm ⟨x, hx⟩).property
-        have hzy : f ((e y).symm ⟨x, hx⟩) = y := hz
-        refine Subtype.ext (Prod.ext hzy ?_)
-        change (e (f ((e y).symm ⟨x, hx⟩)) ⟨_, hmem _⟩ : X) = x
-        rw [he_congr hzy _ (hmem _) hz, Subtype.coe_eta, Equiv.apply_symm_apply] }
+    { smul q p := ⟨q • p.1, ⟨p.2, by rw [hr]; exact p.2.property⟩⟩
+      one_smul p := Sigma.subtype_ext (one_smul Q p.1) rfl
+      mul_smul q q' p := Sigma.subtype_ext (mul_smul q q' p.1) rfl }
+  let E : X ≃ T := (Equiv.sigmaPreimageEquiv f).symm.trans (Equiv.sigmaCongrRight e)
+  have hE' (x : X) : (E x).1 = f x := by
+    rw [Equiv.trans_apply, Equiv.sigmaCongrRight_apply, Equiv.sigmaPreimageEquiv_symm_apply_fst]
+  have hE (p : T) : f (E.symm p) = p.1 := by
+    rw [← hE', E.apply_symm_apply]
   let _ := E.mulAction Q
   refine ⟨MulAction.toPermHom Q X, fun q x ↦ ?_⟩
-  exact ((e (q • f x)).symm _).property
+  -- The action of `q` on `T` moves only the base point `p.1`.
+  rw [MulAction.toPermHom_apply, MulAction.toPerm_apply, Equiv.smul_def, hE, ← hE' x]
+  rfl
 
 /-- **An action lifts along `f` exactly when the fibres over each orbit are equivalent.** The
 action of `Q` on `Y` lifts to an action on `X` making `f` equivariant if and only if the fibres of
