@@ -32,12 +32,12 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
   `𝐌(1, b, z) = (Γ b)⁻¹ + z 𝐌(1, b + 1, z)`.
 * `Complex.regularizedHGFun_add_one_singleton_sub` —
   `𝐌(a + 1, b, z) - 𝐌(a, b, z) = z 𝐌(a + 1, b + 1, z)` (DLMF 13.3.4).
+* `Complex.regularizedHGFun_singleton_eq_sub_mul_add_mul` —
+  `𝐌(a, b, z) = (b - a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.3).
 * `Complex.regularizedHGFun_singleton_sub_mul` —
   `𝐌(a, b, z) - b 𝐌(a, b + 1, z) = a z 𝐌(a + 1, b + 2, z)`.
 * `Complex.regularizedHGFun_singleton_sub_mul_add_one_left` —
   `𝐌(a, b, z) - b 𝐌(a + 1, b + 1, z) = (a - b) z 𝐌(a + 1, b + 2, z)`.
-* `Complex.regularizedHGFun_singleton_eq_sub_mul_add_mul` —
-  `𝐌(a, b, z) = (b - a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.3).
 * `Complex.regularizedHGFun_singleton_ode` — Kummer's equation
   `z w'' + (b - z) w' - a w = 0` for `w = 𝐌(a, b, ·)` (DLMF 13.2.1).
 
@@ -108,37 +108,24 @@ theorem regularizedHGFun_one_singleton_eq_inv_Gamma_add_mul (b z : ℂ) :
   simp only [Multiset.map_singleton, Multiset.prod_singleton] at h
   linear_combination h
 
+/-- Three-term parameter relation of `𝐌` with no `z` factor (DLMF 13.3.3):
+`𝐌(a, b, z) = (b - a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)`, for all `a, b, z : ℂ`. -/
+theorem regularizedHGFun_singleton_eq_sub_mul_add_mul (a b z : ℂ) :
+    regularizedHGFun {a} {b} z =
+      (b - a) * regularizedHGFun {a} {b + 1} z + a * regularizedHGFun {a + 1} {b + 1} z :=
+  (hasSum_regularizedHGFun (by simp) z).unique <|
+    hasSum_regularizedHGFunCoeff_shift_bottom (a := 0) (b := 0)
+      (hasSum_regularizedHGFun (by simp) z) (hasSum_regularizedHGFun (by simp) z)
+
 /-- Contiguous relation combining `𝐌(a, b, z)` and `𝐌(a, b + 1, z)`:
 `𝐌(a, b, z) - b 𝐌(a, b + 1, z) = a z 𝐌(a + 1, b + 2, z)`, for all `a, b, z : ℂ`. -/
 theorem regularizedHGFun_singleton_sub_mul (a b z : ℂ) :
     regularizedHGFun {a} {b} z - b * regularizedHGFun {a} {b + 1} z =
       a * z * regularizedHGFun {a + 1} {b + 2} z := by
-  have hsub := (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).sub
-    ((hasSum_regularizedHGFun (a := {a}) (b := {b + 1}) (by simp) z).mul_left b)
-  have hshift := (hasSum_nat_add_iff' 1).mpr hsub
-  have h0 : regularizedHGFunCoeff {a} {b} 0 * z ^ 0 -
-      b * (regularizedHGFunCoeff {a} {b + 1} 0 * z ^ 0) = 0 := by
-    have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one b
-    simp only [regularizedHGFunCoeff_singleton_zero, pow_zero, mul_one]
-    linear_combination hΓ
-  rw [Finset.range_one, Finset.sum_singleton, h0, sub_zero] at hshift
-  refine hshift.unique (((hasSum_regularizedHGFun (a := {a + 1}) (b := {b + 2})
-    (by simp) z).mul_left (a * z)).congr_fun fun n => ?_)
-  rw [regularizedHGFunCoeff_singleton, regularizedHGFunCoeff_singleton,
-    regularizedHGFunCoeff_singleton, ascPochhammer_succ_left, eval_mul, eval_X, eval_comp,
-    eval_add, eval_X, eval_one, Nat.factorial_succ, pow_succ']
-  have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (b + ((n + 1 : ℕ) : ℂ))
-  have hb1 : b + 1 + (n + 1 : ℕ) = b + ((n + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
-  have hb2 : b + 2 + (n : ℂ) = b + ((n + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
-  have hn : (n : ℂ) + 1 ≠ 0 := mod_cast n.succ_ne_zero
-  rw [hb1, hb2]
-  push_cast
-  simp only [div_eq_mul_inv, mul_inv]
-  push_cast at hΓ
-  linear_combination (a * (ascPochhammer ℂ n).eval (a + 1) * ((n : ℂ) + 1)⁻¹ * (n ! : ℂ)⁻¹ *
-      z * z ^ n) * hΓ +
-    a * (ascPochhammer ℂ n).eval (a + 1) * (n ! : ℂ)⁻¹ * (Gamma (b + (n + 1) + 1))⁻¹ *
-      z * z ^ n * mul_inv_cancel₀ hn
+  have h1 := regularizedHGFun_add_one_singleton_sub a (b + 1) z
+  have h2 := regularizedHGFun_singleton_eq_sub_mul_add_mul a b z
+  rw [show b + 1 + 1 = b + 2 by ring] at h1
+  linear_combination h2 + a * h1
 
 /-- Contiguous relation combining `𝐌(a, b, z)` and `𝐌(a + 1, b + 1, z)`:
 `𝐌(a, b, z) - b 𝐌(a + 1, b + 1, z) = (a - b) z 𝐌(a + 1, b + 2, z)`, for all `a, b, z : ℂ`. -/
@@ -150,15 +137,6 @@ theorem regularizedHGFun_singleton_sub_mul_add_one_left (a b z : ℂ) :
   have hb : b + 1 + 1 = b + 2 := by ring
   rw [hb] at h1
   linear_combination h2 - b * h1
-
-/-- Three-term parameter relation of `𝐌` with no `z` factor (DLMF 13.3.3):
-`𝐌(a, b, z) = (b - a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)`, for all `a, b, z : ℂ`. -/
-theorem regularizedHGFun_singleton_eq_sub_mul_add_mul (a b z : ℂ) :
-    regularizedHGFun {a} {b} z =
-      (b - a) * regularizedHGFun {a} {b + 1} z + a * regularizedHGFun {a + 1} {b + 1} z :=
-  (hasSum_regularizedHGFun (by simp) z).unique <|
-    hasSum_regularizedHGFunCoeff_shift_bottom (a := 0) (b := 0)
-      (hasSum_regularizedHGFun (by simp) z) (hasSum_regularizedHGFun (by simp) z)
 
 /-- **Kummer's equation** (DLMF 13.2.1): `w = 𝐌(a, b, ·)` satisfies
 `z w''(z) + (b - z) w'(z) - a w(z) = 0`, for all `a, b, z : ℂ`. -/
