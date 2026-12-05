@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.NNRat.Defs
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Valuation.Basic
@@ -12,6 +13,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import Mathlib.RingTheory.Valuation.Quotient
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
 /-!
@@ -60,6 +62,22 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
   `v (z - 1) < 1`.
 * `TauCeti.isUnit_sub_one_of_pow_eq_one`, `TauCeti.isUnit_one_sub_of_pow_eq_one`: `ζ - 1` and
   `1 - ζ` are units for a root of unity `ζ ≠ 1` of invertible order.
+* `RingHom.isUnit_geom_sum_of_isLocalHom`: pulling back `IsPrimitiveRoot.geom_sum_isUnit`
+  along a local ring homomorphism.
+* `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`,
+  `RingHom.mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one`: coprime and `ℚ≥0`-indexed
+  cyclotomic divisibility pulled back along a local ring homomorphism.
+
+## Provenance
+
+* `RingHom.isUnit_geom_sum_of_isLocalHom`,
+  `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`, and
+  `RingHom.mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one` are adapted and generalized from
+  `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicComparison/Crystalline/ComparisonMap.lean`
+  (`New.Variety.CrysPeriodAlgebra.p_mul_teichmuller_sub_one_dvd`).
 -/
 
 public section
@@ -210,3 +228,50 @@ theorem isUnit_one_sub_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ :
   simpa using (isUnit_sub_one_of_pow_eq_one hζ hζ1 hn).neg
 
 end TauCeti
+
+namespace RingHom
+
+section LocalHom
+
+variable {A R Q : Type*} [CommRing A] [IsDomain A] [Semiring Q]
+
+/-- If a local ring homomorphism `π : R →+* Q` satisfies `π x = q ζ` for a primitive `l`-th root
+of unity `ζ` (`1 < l`) in a domain `A` and `m` is coprime to `l`, then `∑ i < m, x ^ i` is a unit
+in `R`. -/
+theorem isUnit_geom_sum_of_isLocalHom [Semiring R] (π : R →+* Q) [IsLocalHom π]
+    (q : A →+* Q) {x : R} {ζ : A} {m l : ℕ} (hπx : π x = q ζ) (hζ : IsPrimitiveRoot ζ l)
+    (hl : 1 < l) (hcop : m.Coprime l) :
+    IsUnit (∑ i ∈ Finset.range m, x ^ i) := by
+  refine isUnit_of_map_unit π _ ?_
+  simpa only [map_sum, map_pow, hπx] using (hζ.geom_sum_isUnit hl hcop).map q
+
+/-- If a local homomorphism `π : R →+* Q` satisfies `π x = q ζ` for a primitive `l`-th root of
+unity `ζ` (`1 < l`) in a domain `A`, `m` is coprime to `l`, and `c ∣ ∑ i < l, x ^ i`, then
+`c * (x ^ m - 1) ∣ x ^ l - 1`. -/
+theorem mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom [CommRing R] (π : R →+* Q) [IsLocalHom π]
+    (q : A →+* Q) {c x : R} {ζ : A} {m l : ℕ} (hπx : π x = q ζ) (hζ : IsPrimitiveRoot ζ l)
+    (hl : 1 < l) (hcop : m.Coprime l) (hc : c ∣ ∑ i ∈ Finset.range l, x ^ i) :
+    c * (x ^ m - 1) ∣ x ^ l - 1 :=
+  TauCeti.mul_pow_sub_one_dvd_pow_sub_one hc
+    (π.isUnit_geom_sum_of_isLocalHom q hπx hζ hl hcop)
+
+/-- Rational-exponent cyclotomic divisibility: for `r : Multiplicative ℚ≥0 →* R` and a non-integer
+`a : ℚ≥0` (`1 < a.den`), if `π (r (1 / a.den)) = q ζ` for a primitive `a.den`-th root of unity `ζ`
+in a domain `A` and `c ∣ ∑ i < a.den, r (1 / a.den) ^ i`, then `c * (r a - 1) ∣ r 1 - 1`. -/
+theorem mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one [CommRing R] (π : R →+* Q)
+    [IsLocalHom π] (q : A →+* Q) (r : Multiplicative ℚ≥0 →* R) {c : R} {ζ : A} {a : ℚ≥0}
+    (ha : 1 < a.den)
+    (hπx : π (r (.ofAdd (a.den : ℚ≥0)⁻¹)) = q ζ) (hζ : IsPrimitiveRoot ζ a.den)
+    (hc : c ∣ ∑ i ∈ Finset.range a.den, r (.ofAdd (a.den : ℚ≥0)⁻¹) ^ i) :
+    c * (r (.ofAdd a) - 1) ∣ r (.ofAdd 1) - 1 := by
+  have hnum : r (.ofAdd (a.den : ℚ≥0)⁻¹) ^ a.num = r (.ofAdd a) := by
+    rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul, ← div_eq_mul_inv, NNRat.num_div_den]
+  have hden : r (.ofAdd (a.den : ℚ≥0)⁻¹) ^ a.den = r (.ofAdd 1) := by
+    rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul,
+      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr a.den_pos.ne')]
+  rw [← hnum, ← hden]
+  exact π.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom q hπx hζ ha a.coprime_num_den hc
+
+end LocalHom
+
+end RingHom
