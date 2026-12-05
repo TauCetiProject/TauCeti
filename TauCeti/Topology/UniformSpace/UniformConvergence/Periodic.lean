@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Uniform convergence of maps periodic in the second variable
@@ -60,10 +61,9 @@ theorem Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le {ι β E : Type*
     (hc : Tendsto c l (𝓝 0)) (h : ∀ᶠ i in l, ∀ t ∈ Icc 0 p, ‖f i t - g t‖ ≤ c i) :
     TendstoUniformly f g l := by
   refine Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc hf hg hp
-    (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
-  filter_upwards [h, (tendsto_order.1 hc).2 ε hε] with i hi hci t ht
-  rw [dist_comm, dist_eq_norm]
-  exact (hi t ht).trans_lt hci
+    (TauCeti.tendstoUniformlyOn_of_dist_le hc (h.mono fun _ hi t ht ↦ ?_))
+  rw [dist_eq_norm]
+  exact hi t ht
 
 end Function
 
