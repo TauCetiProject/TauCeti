@@ -28,8 +28,8 @@ smooth one-form across the zeros of `α` (`CovariantDerivative.cutoffPhaseForm`,
 `CovariantDerivative.IsHermitianLine.mextDeriv_cutoffCurrent`) differing from `i F_∇ = -f` by an
 exact form. Where `χ = 1` near `s` and `α ≠ 0`, `χ(s) τ` is the phase form of the unit section
 `α / |α|`, whose exterior derivative is `f`, so `Θ` vanishes there
-(`CovariantDerivative.IsHermitianLine.cutoffCurrent_eq_zero`). If `χ = 1` on `(c, ∞)`, `Θ` is
-therefore supported in `{s ≤ c}`
+(`CovariantDerivative.IsHermitianLine.cutoffCurrent_eq_zero`). For a smooth section `α`, if
+`χ = 1` on `(c, ∞)` with `c ≥ 0`, `Θ` is therefore supported in `{s ≤ c}`
 (`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`).
 
 In Taubes's passage from solutions of the Seiberg–Witten equations on a symplectic four-manifold
@@ -128,8 +128,9 @@ theorem isSmoothForm_cutoffPhaseForm
 
 /-- The **cutoff current** `Θ = i F_∇ + d(χ(|α|²) τ)` of a section `α` of a Hermitian line, where
 `i F_∇ = -f` for the curvature form `f` (`CovariantDerivative.lineCurvatureForm`). It differs from
-`-f` by an exact form, and for a cutoff `χ` equal to `1` above `c` it is supported where
-`|α|² ≤ c` (`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`). -/
+`-f` by an exact form, and for a smooth section `α` and a cutoff `χ` equal to `1` above `c ≥ 0`
+it is supported where `|α|² ≤ c`
+(`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`). -/
 def cutoffCurrent (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
     (J : Π x : M, V x →L[ℝ] V x) (χ : ℝ → ℝ) (α : Π x : M, V x) : RoughForm I M ℝ 2 :=
   mextDeriv (cov.cutoffPhaseForm J χ α) - cov.lineCurvatureForm J
@@ -165,9 +166,8 @@ theorem mextDeriv_cutoffCurrent (hL : cov.IsHermitianLine J) {α : Π x : M, V x
       ((isSmoothBundleForm_def _ _).mpr (hτ.of_le (m := 2) (by simp)).contMDiff)]
   simp
 
-/-- **The cutoff current vanishes where `χ = 1`**: at a point `x` with `α x ≠ 0` where `χ` is `1`
-near `|α x|²`, the cutoff phase form is near `x` the phase form of the unit section `α / |α|`, whose
-exterior derivative is the curvature form. -/
+/-- **The cutoff current vanishes where `χ = 1`**: for a smooth section `α` of a Hermitian line, the
+cutoff current vanishes at a point `x` with `α x ≠ 0` where `χ` is `1` near `|α x|²`. -/
 theorem cutoffCurrent_eq_zero (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
     (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} {x : M} (hx : α x ≠ 0) (hχ : χ =ᶠ[𝓝 (‖α x‖ ^ 2)] 1) :
     cov.cutoffCurrent J χ α x = 0 := by
@@ -184,7 +184,8 @@ theorem cutoffCurrent_eq_zero (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
     rw [Pi.smul_apply', hgα y hy.le]
     exact norm_smul_inv_norm (hα₀ y hy)
   obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J (g • α) hL.contMDiff hu
-  -- Near `x`, the cutoff phase form is the phase form `⟪J α, ∇α⟫ / |α|²` of `g • α`.
+  -- Near `x`, the cutoff phase form is the phase form `⟪J α, ∇α⟫ / |α|²` of the unit section
+  -- `g • α = α / |α|`, whose exterior derivative is the curvature form.
   have hτ : ∀ᶠ y in 𝓝 x, cov.cutoffPhaseForm J χ α y = θ.val y := by
     filter_upwards [hU.mem_nhds hxU, hs.continuous.continuousAt.eventually hχ] with y hy hχy
     ext v

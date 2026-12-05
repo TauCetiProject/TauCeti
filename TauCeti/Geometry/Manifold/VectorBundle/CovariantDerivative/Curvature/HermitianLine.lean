@@ -181,14 +181,15 @@ theorem lineCurvatureForm_apply_eq (hL : cov.IsHermitianLine J) {x : M} {a b : T
 
 /-- **The curvature near a unit section.** On an open set `U` where a smooth section `u` has unit
 length, the curvature of a Hermitian line is `R(a, b) = dθ(a, b) J`, where `θ = ⟪J u, ∇u⟫` is the
-phase form of `u`: the connection adapted to `u` makes `u` and `J u` parallel on `U`, so it is
-flat there, and it differs from `∇` by `θ ⊗ J`. -/
+phase form of `u`. -/
 theorem curvatureTensor_eq_mextDeriv_smul (hL : cov.IsHermitianLine J)
     {u : Π x : M, V x} (hu : CMDiff ∞ (T% u)) {U : Set M} (hU : IsOpen U)
     (hu₁ : ∀ y ∈ U, ‖u y‖ = 1) (θ : SmoothForm I M ℝ 1)
     (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm J u x v)
     {x : M} (hx : x ∈ U) (a b : TangentSpace I x) (w : V x) :
     cov.curvatureTensor x a b w = mextDeriv θ.val x ![a, b] • J x w := by
+  -- The connection adapted to `u` makes `u` and `J u` parallel on `U`, so it is flat there, and it
+  -- differs from `∇` by `θ ⊗ J`.
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) (-θ) hL.contMDiff
   have hadapt : cov.unitSectionConnection J u = cov.addOneForm (smulRightOneForm (-θ) J) :=

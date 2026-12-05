@@ -112,12 +112,12 @@ theorem phaseForm_apply (x : M) (v : TangentSpace I x) :
   simp [phaseForm]
 
 /-- **The phase form of a rescaled section.** If `J` is skew-adjoint at `x`, multiplying `u` by a
-function `g` differentiable at `x` multiplies the phase form there by `g x ^ 2`: the derivative of
-`g` contributes a multiple of `u`, which is orthogonal to `J u`. -/
+function `g` differentiable at `x` multiplies the phase form there by `g x ^ 2`. -/
 theorem phaseForm_smul {g : M → ℝ} {x : M}
     (hJ : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) (hg : MDiffAt g x)
     (hu : MDiffAt (T% u) x) :
     cov.phaseForm J (g • u) x = g x ^ 2 • cov.phaseForm J u x := by
+  -- The derivative of `g` contributes a multiple of `u`, which is orthogonal to `J u`.
   have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
   ext v
   rw [phaseForm_apply, cov.isCovariantDerivativeOnUniv.leibniz hu hg]

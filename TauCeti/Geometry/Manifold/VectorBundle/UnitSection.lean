@@ -155,10 +155,10 @@ variable [IsManifold IB ∞ B] [FiniteDimensional ℝ EB] [T2Space B] [FiniteDim
 
 variable (IB F E) in
 /-- **Local unit sections.** Near every point, a smooth Riemannian bundle of positive rank has a
-smooth section of unit length: one of the orthonormal sections of
-`TauCeti.exists_nhds_orthonormal_sections`. -/
+smooth section of unit length. -/
 theorem exists_contMDiff_section_norm_eq_one (hF : 0 < finrank ℝ F) (x : B) :
     ∃ u : Π b, E b, CMDiff ∞ (T% u) ∧ ∃ U : Set B, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ‖u y‖ = 1 := by
+  -- Take one of the local orthonormal sections.
   obtain ⟨N, hxN, hN, e, he⟩ :=
     exists_nhds_orthonormal_sections (I := IB) (n := ∞) (F := F) (V := E) x
   exact ⟨e ⟨0, hF⟩, (e ⟨0, hF⟩).contMDiff, N, hN, mem_of_mem_nhds hxN,
