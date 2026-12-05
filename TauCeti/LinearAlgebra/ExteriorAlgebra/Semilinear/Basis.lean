@@ -14,9 +14,8 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 
 For a ring homomorphism `a : R →+* R'` between commutative rings and an `a`-semilinear map
 `f : M →ₛₗ[a] M'`, this file records the compatibility of `ExteriorAlgebra.semilinearMap f` with
-`ExteriorAlgebra.ιMulti` and with exterior-power bases `Module.Basis.ExteriorAlgebra`:
+exterior-power bases `Module.Basis.ExteriorAlgebra`:
 
-* `ExteriorAlgebra.semilinearMap_ιMulti`: `semilinearMap f` commutes with `ExteriorAlgebra.ιMulti`.
 * `ExteriorAlgebra.semilinearMap_basis`: if `f` sends a basis `b` along an order embedding `j` into
   a basis `b'`, then `semilinearMap f` maps the exterior basis element `b.ExteriorAlgebra s` to
   `b'.ExteriorAlgebra (s.map j.toEmbedding)`.
@@ -39,12 +38,6 @@ universe u₁ u₂ v₁ v₂
 variable {R : Type u₁} {R' : Type u₂} {M : Type v₁} {M' : Type v₂}
   [CommRing R] [CommRing R'] [AddCommGroup M] [AddCommGroup M']
   [Module R M] [Module R' M'] {a : R →+* R'}
-
-/-- `ExteriorAlgebra.semilinearMap f` commutes with `ExteriorAlgebra.ιMulti`. -/
-@[simp]
-theorem semilinearMap_ιMulti (f : M →ₛₗ[a] M') (n : ℕ) (v : Fin n → M) :
-    semilinearMap f (ιMulti R n v) = ιMulti R' n (f ∘ v) := by
-  simp only [ιMulti_apply, map_list_prod, List.map_ofFn, Function.comp_def, semilinearMap_ι]
 
 /-- A semilinear map sending a basis `b` along an order embedding `j` into a basis `b'` maps the
 exterior basis wedge form of `s` to the exterior basis wedge form of `s.map j`. -/
