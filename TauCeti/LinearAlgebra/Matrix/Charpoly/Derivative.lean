@@ -34,10 +34,9 @@ of the principal submatrices of `M` obtained by deleting the row and the column 
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press (1993), Additional
   result 2d, p. 11.
 
-The statement of `Matrix.derivative_charpoly` and its original Tau Ceti proof, which differentiated
-the Leibniz expansion of the determinant directly, are adapted from
-`ASGT.Matrix.derivative_charpoly` in `ASGT/GraphPolynomials/Characteristic.lean` of the project
-`lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
+The statement of `Matrix.derivative_charpoly` is adapted from `ASGT.Matrix.derivative_charpoly`
+in `ASGT/GraphPolynomials/Characteristic.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
 -/
 
 public section
@@ -60,7 +59,7 @@ theorem map_derivative_charmatrix (M : Matrix n n R) : M.charmatrix.map derivati
 characteristic matrix `X • 1 - M`. -/
 theorem derivative_charpoly_eq_trace_adjugate (M : Matrix n n R) :
     derivative M.charpoly = M.charmatrix.adjugate.trace := by
-  have h : ⇑(derivative' : Derivation R R[X] R[X]) = derivative := rfl
+  have h : ⇑(derivative' : Derivation R R[X] R[X]) = derivative := funext derivative'_apply
   rw [charpoly, ← derivative'_apply, Derivation.leibniz_det, h, map_derivative_charmatrix,
     Matrix.mul_one]
 
