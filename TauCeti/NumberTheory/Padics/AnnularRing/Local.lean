@@ -34,7 +34,7 @@ local, such as that of the finite factor `(ℤ/4ℤ)ˣ` of `ℤ_2ˣ`.
 * `TauCeti.AnnularRing.mem_maximalIdeal_iff` and `TauCeti.AnnularRing.isUnit_iff`: an element is a
   unit exactly when `‖d_0‖ = 1`.
 * `TauCeti.AnnularRing.maximalIdeal_eq_span_T_U`: the maximal ideal is `(T, U)`.
-* `TauCeti.AnnularRing.not_isUnit_natCast`: `p` is not a unit of `H`.
+* `TauCeti.AnnularRing.not_isUnit_p`: `p` is not a unit of `H`.
 -/
 
 public section
@@ -78,13 +78,13 @@ theorem U_mem_maximalIdeal : (U : AnnularRing p) ∈ maximalIdeal (AnnularRing p
   exact PadicInt.p_nonunit (IsUnit.of_mul_eq_one _ h)
 
 /-- `p = T U` lies in the maximal ideal of the annular coefficient ring. -/
-theorem natCast_mem_maximalIdeal : (p : AnnularRing p) ∈ maximalIdeal (AnnularRing p) := by
+theorem p_mem_maximalIdeal : (p : AnnularRing p) ∈ maximalIdeal (AnnularRing p) := by
   rw [← T_mul_U]
   exact Ideal.mul_mem_right _ _ T_mem_maximalIdeal
 
 /-- `p` is not a unit of the annular coefficient ring. -/
-theorem not_isUnit_natCast : ¬IsUnit (p : AnnularRing p) :=
-  natCast_mem_maximalIdeal
+theorem not_isUnit_p : ¬IsUnit (p : AnnularRing p) :=
+  p_mem_maximalIdeal
 
 /-- An element of the annular coefficient ring lies in the maximal ideal exactly when its constant
 coefficient has norm less than one, that is, is divisible by `p`. -/
@@ -106,7 +106,7 @@ theorem mem_maximalIdeal_iff {x : AnnularRing p} :
   · intro h
     obtain ⟨c, hc⟩ := (PadicInt.norm_lt_one_iff_dvd _).1 h
     rw [hc, map_mul, map_natCast]
-    exact Ideal.mul_mem_right _ _ natCast_mem_maximalIdeal
+    exact Ideal.mul_mem_right _ _ p_mem_maximalIdeal
 
 /-- **Units of the annular coefficient ring.** An element `∑ d_m T ^ m` is a unit exactly when its
 constant coefficient `d_0` is a unit of `ℤ_p`. -/
