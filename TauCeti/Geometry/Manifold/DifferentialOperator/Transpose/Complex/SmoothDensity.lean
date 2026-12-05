@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.SmoothDensity
 import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable.Complex
 
 /-!
 # Integrals of complex differential operators for a smooth positive density
@@ -30,7 +31,8 @@ On real-valued functions, `D` is `A + i B` for the real differential operators
 (`TauCeti.re_comp_restrictScalars_comp_ofReal_mem_differentialOperators`), which have formal
 transposes `Aᵗ` and `Bᵗ` for `μ`
 (`LinearMap.isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity`), and
-`h = Aᵗ 1 + i Bᵗ 1`. A complex-valued `g` is `Re g + i Im g`, and `D` is complex-linear.
+`h = Aᵗ 1 + i Bᵗ 1`. A complex-valued `g` is `Re g + i Im g`, and `D` is complex-linear
+(`ContMDiffMap.integral_apply_eq_integral_mul_of_forall_ofReal`).
 
 ## References
 
@@ -52,40 +54,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
   {M : Type*} [TopologicalSpace M] [ChartedSpace EM M] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M]
   [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
   [IsFiniteMeasureOnCompacts μ]
-
-omit [FiniteDimensional ℝ EM] [MeasureSpace EM] [BorelSpace EM]
-  [(volume : Measure EM).IsAddHaarMeasure] [IsManifold 𝓘(ℝ, EM) ∞ M] [T2Space M]
-  [SigmaCompactSpace M] in
-/-- If `∫ D u dμ = ∫ u h dμ` for the compactly supported real-valued `u`, then
-`∫ D g dμ = ∫ g h dμ` for the compactly supported complex-valued `g`, since `D` is complex-linear
-and `g = Re g + i Im g`. -/
-private theorem forall_integral_apply_eq_of_forall_ofReal
-    {D : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    {h : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hreal : ∀ u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯, HasCompactSupport u →
-      ∫ x, D (ContMDiffMap.ofReal u) x ∂μ = ∫ x, (u x : ℂ) * h x ∂μ)
-    (hDint : ∀ u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯, HasCompactSupport u →
-      Integrable (fun x ↦ D (ContMDiffMap.ofReal u) x) μ)
-    {g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : HasCompactSupport g) :
-    ∫ x, D g x ∂μ = ∫ x, g x * h x ∂μ := by
-  have hre := ContMDiffMap.hasCompactSupport_re hg
-  have him := ContMDiffMap.hasCompactSupport_im hg
-  have huh {u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯} (hu : HasCompactSupport u) :
-      Integrable (fun x ↦ (u x : ℂ) * h x) μ := by
-    simpa using ContMDiffMap.integrable_mul_of_hasCompactSupport (μ := μ)
-      (f := ContMDiffMap.ofReal u) (g := h) (.inl (ContMDiffMap.hasCompactSupport_ofReal.2 hu))
-  have hsplit : D g = D (ContMDiffMap.ofReal g.re) + Complex.I • D (ContMDiffMap.ofReal g.im) := by
-    conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im g]
-    rw [map_add, map_smul]
-  have hg' (x : M) : g x * h x = (g.re x : ℂ) * h x + Complex.I * ((g.im x : ℂ) * h x) := by
-    conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im g]
-    simp only [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.complex_smul_apply,
-      ContMDiffMap.ofReal_apply]
-    ring
-  rw [hsplit]
-  simp only [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.complex_smul_apply, hg']
-  rw [integral_add (hDint _ hre) ((hDint _ him).const_mul _), integral_add (huh hre)
-    ((huh him).const_mul _), integral_const_mul, integral_const_mul, hreal _ hre, hreal _ him]
 
 omit [MeasureSpace EM] [BorelSpace EM] [(volume : Measure EM).IsAddHaarMeasure]
   [SigmaCompactSpace M] in
@@ -158,7 +126,7 @@ theorem exists_forall_integral_apply_eq_integral_mul_of_hasSmoothPositiveDensity
       (A' 1 x : ℂ) + (B' 1 x : ℂ) * Complex.I := by
     simp [mul_comm]
   refine ⟨ContMDiffMap.ofReal (A' 1) + Complex.I • ContMDiffMap.ofReal (B' 1), fun g hg ↦
-    forall_integral_apply_eq_of_forall_ofReal (fun u hu ↦ ?_)
+    ContMDiffMap.integral_apply_eq_integral_mul_of_forall_ofReal (fun u hu ↦ ?_)
       (fun u hu ↦ (integral_apply_ofReal_eq hDu hA hB hA' hB' hu).2) hg⟩
   simp_rw [hh]
   exact (integral_apply_ofReal_eq hDu hA hB hA' hB' hu).1

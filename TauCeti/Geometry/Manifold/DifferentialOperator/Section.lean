@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Local
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.VanishingIdeal
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -47,9 +48,9 @@ terms of differential operators.
 
 * `TauCeti.differentialOperators_section_apply_eq_zero_of_eventuallyEq`: differential operators
   between sections are local.
-* `TauCeti.tsupport_apply_subset_of_local`: local operators do not enlarge the closed supports of
-  sections; in particular differential operators do not
-  (`TauCeti.tsupport_differentialOperators_section_apply_subset`). Composites and sums of local
+* `TauCeti.tsupport_differentialOperators_section_apply_subset`: differential operators do not
+  enlarge the closed supports of sections, since local maps do not
+  (`TauCeti.tsupport_apply_subset_of_local`). Composites and sums of local
   operators are local (`TauCeti.apply_eq_zero_of_local_comp`, `TauCeti.apply_eq_zero_of_local_add`).
 * `TauCeti.tsupport_smulCommutator_section_apply_subset`: commutators with multiplication by
   smooth functions preserve the property of not enlarging supports.
@@ -129,17 +130,6 @@ theorem differentialOperators_section_apply_eq_zero_of_eventuallyEq
     {s : Cₛ^∞⟮I; F, V⟯} {x : M} (hs : ∀ᶠ y in 𝓝 x, s y = 0) : P s x = 0 :=
   apply_eq_zero_of_mem_smoothVanishingIdeal_smul_top (apply_mem_smul_top_of_mem_pow_smul_top hP _
     (mem_smoothVanishingIdeal_pow_smul_top_of_eventuallyEq_zero hs (r + 1)))
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [∀ x, Module ℝ (V x)]
-  [VectorBundle ℝ F V] [∀ x, Module ℝ (W x)] [VectorBundle ℝ F' W] in
-/-- A local map does not enlarge closed supports: if `(P s) x = 0` whenever `s` vanishes near
-`x`, then the closed support of `P s` lies in that of `s`. -/
-theorem tsupport_apply_subset_of_local {P : Cₛ^∞⟮I; F, V⟯ → Cₛ^∞⟮I; F', W⟯}
-    (hP : ∀ (s : Cₛ^∞⟮I; F, V⟯) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0)
-    (s : Cₛ^∞⟮I; F, V⟯) : (P s).tsupport ⊆ s.tsupport :=
-  ((P s).tsupport_subset_iff s.isClosed_tsupport).2 fun _ hx ↦ hP s _ <|
-    Filter.mem_of_superset (s.isClosed_tsupport.isOpen_compl.mem_nhds hx) fun _ hy ↦
-      s.eq_zero_of_notMem_tsupport hy
 
 /-- Differential operators between sections do not enlarge supports: the closed support of `P s`
 lies in that of `s`. -/
