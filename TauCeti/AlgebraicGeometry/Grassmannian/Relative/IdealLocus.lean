@@ -138,18 +138,11 @@ theorem isPullback_grassmannianIdealLocus_fromSpec (U : X.affineOpens) :
         (le_map_iff_comap_le.2 (comap_grassmannianι_grassmannianIdealLocus E I hI hres U).le))
       ((schemeIdealLocus (I U) (hI U)).subschemeι ≫ toSpec Γ(X, U.val) Γ(E, U.val) k)
       ((grassmannianIdealLocus E I hI hres).subschemeι ≫ grassmannianToBase E k)
-      U.property.fromSpec := by
+      U.property.fromSpec :=
   -- the closed subscheme cut out by `I U` is the inverse image of the glued one, and inverse
   -- images of closed subschemes along a base change are base changes
-  have key (J : (grassmannianChart E k U).IdealSheafData)
-      (hJ : (grassmannianIdealLocus E I hI hres).comap (grassmannianι E k U) = J) (hle) :
-      IsPullback (subschemeMap J (grassmannianIdealLocus E I hI hres) (grassmannianι E k U) hle)
-        (J.subschemeι ≫ toSpec Γ(X, U.val) Γ(E, U.val) k)
-        ((grassmannianIdealLocus E I hI hres).subschemeι ≫ grassmannianToBase E k)
-        U.property.fromSpec := by
-    subst hJ
-    exact isPullback_subschemeMap_comap _ _ (isPullback_grassmannianι_fromSpec E k U).flip
-  exact key _ (comap_grassmannianι_grassmannianIdealLocus E I hI hres U) _
+  isPullback_subschemeMap_of_eq (comap_grassmannianι_grassmannianIdealLocus E I hI hres U).symm
+    (isPullback_grassmannianι_fromSpec E k U).flip
 
 /-- **The universal property of `grassmannianIdealLocus` on points.** For an affine open `U` of
 `X`, a `Γ(X, U)`-algebra `A` and a point `N` of `G(k, A ⊗[Γ(X, U)] Γ(E, U); A)`, the morphism

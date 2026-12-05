@@ -276,17 +276,11 @@ theorem isPullback_grassmannianSchemeHom_schemeIdealLocus
           (hf.comap_grassmannianSchemeHom_schemeIdealLocus I hI I' hI' h).le))
       ((schemeIdealLocus I' hI').subschemeι ≫ toSpec R' M' k)
       ((schemeIdealLocus I hI).subschemeι ≫ toSpec R M k)
-      (Spec.map (CommRingCat.ofHom (algebraMap R R'))) := by
+      (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
   -- the closed subscheme of `I'` is the inverse image of that of `I`, and inverse images of
   -- closed subschemes along a base change are base changes
-  have key (J : (scheme R' M' k).IdealSheafData)
-      (hJ : (schemeIdealLocus I hI).comap (hf.grassmannianSchemeHom k) = J) (hle) :
-      IsPullback (subschemeMap J (schemeIdealLocus I hI) (hf.grassmannianSchemeHom k) hle)
-        (J.subschemeι ≫ toSpec R' M' k) ((schemeIdealLocus I hI).subschemeι ≫ toSpec R M k)
-        (Spec.map (CommRingCat.ofHom (algebraMap R R'))) := by
-    subst hJ
-    exact isPullback_subschemeMap_comap _ _ (hf.isPullback_grassmannianSchemeHom k)
-  exact key _ (hf.comap_grassmannianSchemeHom_schemeIdealLocus I hI I' hI' h) _
+  isPullback_subschemeMap_of_eq (hf.comap_grassmannianSchemeHom_schemeIdealLocus I hI I' hI' h).symm
+    (hf.isPullback_grassmannianSchemeHom k)
 
 end IsBaseChange
 

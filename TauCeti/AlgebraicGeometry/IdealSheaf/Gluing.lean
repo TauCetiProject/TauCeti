@@ -299,24 +299,11 @@ theorem comap_eq_comap_of_locallyDirected {i j : 𝒰.I₀} {W : Scheme.{u}} (a 
   -- the universal case is the intersection `𝒰.X i ×_X 𝒰.X j`, which is covered by the members
   -- of `𝒰` below both `i` and `j`, on which both inverse images are the corresponding `J l`
   have key : (J i).comap (pullback.fst (𝒰.f i) (𝒰.f j)) =
-      (J j).comap (pullback.snd (𝒰.f i) (𝒰.f j)) := by
-    -- the members `𝒰.X l` for `l ⟶ i` and `l ⟶ j` embed into the intersection as open subschemes
-    have (k : Σ l : 𝒰.I₀, (l ⟶ i) × (l ⟶ j)) :
-        IsOpenImmersion (pullback.lift (𝒰.trans k.2.1) (𝒰.trans k.2.2) (by simp) :
-          𝒰.X k.1 ⟶ pullback (𝒰.f i) (𝒰.f j)) := by
-      have : IsOpenImmersion (pullback.lift (𝒰.trans k.2.1) (𝒰.trans k.2.2) (by simp) ≫
-          pullback.fst (𝒰.f i) (𝒰.f j)) := by
-        rw [pullback.lift_fst]
-        exact 𝒰.property_trans _
-      exact .of_comp _ (pullback.fst (𝒰.f i) (𝒰.f j))
-    refine ext_of_comap_iSup_opensRange_eq_top
-      (fun k : Σ l : 𝒰.I₀, (l ⟶ i) × (l ⟶ j) ↦ pullback.lift (𝒰.trans k.2.1) (𝒰.trans k.2.2)
-        (by simp)) ?_ fun k ↦ ?_
-    · rw [eq_top_iff]
-      rintro x -
-      obtain ⟨l, hli, hlj, y, rfl⟩ := 𝒰.exists_lift_trans_eq x
-      exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨l, hli, hlj⟩, y, rfl⟩
-    · rw [← comap_comp, ← comap_comp, pullback.lift_fst, pullback.lift_snd, hJ, hJ]
+      (J j).comap (pullback.snd (𝒰.f i) (𝒰.f j)) :=
+    ext_of_comap_openCover (𝒰.intersectionOfLocallyDirected i j) fun k ↦ by
+      rw [← comap_comp, ← comap_comp]
+      exact ((congrArg (J i).comap (pullback.lift_fst _ _ _)).trans (hJ k.2.1)).trans
+        ((congrArg (J j).comap (pullback.lift_snd _ _ _)).trans (hJ k.2.2)).symm
   calc (J i).comap a = ((J i).comap (pullback.fst _ _)).comap (pullback.lift a b hab) := by
         rw [← comap_comp, pullback.lift_fst]
     _ = (J j).comap b := by rw [key, ← comap_comp, pullback.lift_snd]
