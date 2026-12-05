@@ -214,12 +214,7 @@ theorem eNorm_momentum_sub_le (f g : Lp F 2 (volume : Measure E)) :
     have h := lintegral_eNorm_smul_sub_smul_le (Lp.aestronglyMeasurable (𝓕 f))
       (Lp.aestronglyMeasurable (𝓕 g)) (Lp.aestronglyMeasurable (𝓕 (f - g)))
       (by rw [FourierTransform.fourier_sub]; exact Lp.coeFn_sub _ _)
-    -- Plancherel: `‖𝓕 h‖₂ = |h|_{\dot H^0} = ‖h‖₂`.
-    have hP (h : Lp F 2 (volume : Measure E)) :
-        eLpNorm (𝓕 h : Lp F 2 (volume : Measure E)) 2 volume = ‖h‖ₑ := by
-      simpa only [eHomogeneousSobolevNorm_def, Real.rpow_zero, one_smul] using
-        eHomogeneousSobolevNorm_zero h
-    rwa [hP, hP, ← eHomogeneousSobolevNorm_one] at h
+    rwa [eLpNorm_fourier_eq, eLpNorm_fourier_eq, ← eHomogeneousSobolevNorm_one] at h
   -- If the bound is finite, the two integrands differ by an integrable function, so they are
   -- both integrable or both not; in the second case both momenta are `0`.
   rcases eq_or_ne ((‖f‖ₑ + ‖g‖ₑ) * eHomogeneousSobolevNorm (f - g) 1) ∞ with htop | htop
@@ -281,20 +276,19 @@ theorem inner_momentum_eq_im_inner {f : Lp F 2 (volume : Measure E)}
     (hf : eHomogeneousSobolevNorm f 1 ≠ ∞) {m : E} {d : Lp F 2 (volume : Measure E)}
     (hd : ∂_{m} (f : 𝓢'(E, F)) = d) :
     inner ℝ (momentum f) m = (inner ℂ f d).im := by
-  have hd' := Lp.fourier_ae_eq_of_lineDerivOp_eq (Lp.fourier_toTemperedDistribution_eq f) hd
-  rw [momentum_def, real_inner_comm, ← integral_inner
-    (integrable_two_mul_pi_mul_norm_fourier_sq_smul hf), ← Lp.inner_fourier_eq f d,
-    L2.inner_def, ← RCLike.im_to_complex, ← integral_im (L2.integrable_inner _ _)]
+  -- Integral level: both sides are integrals over the frequency `ξ`, by Plancherel.
+  have hP : (inner ℂ f d).im = ∫ ξ, (inner ℂ ((𝓕 f : Lp F 2 (volume : Measure E)) ξ)
+      ((𝓕 d : Lp F 2 (volume : Measure E)) ξ)).im := by
+    rw [← Lp.inner_fourier_eq f d, L2.inner_def]
+    exact (integral_im (L2.integrable_inner (𝕜 := ℂ) _ _)).symm
+  rw [hP, momentum_def, real_inner_comm,
+    ← integral_inner (integrable_two_mul_pi_mul_norm_fourier_sq_smul hf)]
+  -- Pointwise: `𝓕 d ξ = 2πi⟪ξ, m⟫ 𝓕 f ξ`, so `Im ⟪𝓕 f ξ, 𝓕 d ξ⟫ = 2π⟪ξ, m⟫ ‖𝓕 f ξ‖²`.
   refine integral_congr_ae ?_
-  filter_upwards [hd'] with ξ hξ
-  rw [hξ, inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K, real_inner_comm,
-    RCLike.im_to_complex, RCLike.ofReal_eq_complex_ofReal]
-  -- The integrand is `Im (2πi ⟪ξ, m⟫ r²)` with `r = ‖𝓕 f ξ‖`, whose factor `2π ⟪ξ, m⟫ r²` is real.
-  generalize ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ = r
-  rw [show 2 * π * Complex.I * (inner ℝ ξ m : ℂ) * (r : ℂ) ^ 2 =
-      ((2 * π * inner ℝ ξ m * r ^ 2 : ℝ) : ℂ) * Complex.I by push_cast; ring,
-    Complex.mul_I_im, Complex.ofReal_re]
-  ring
+  filter_upwards [Lp.fourier_ae_eq_of_lineDerivOp_eq (Lp.fourier_toTemperedDistribution_eq f) hd]
+    with ξ hξ
+  simp [hξ, inner_smul_right, real_inner_comm m ξ, ← Complex.ofReal_pow,
+    mul_right_comm _ (inner ℝ m ξ)]
 
 /-- **The momentum in physical space, in coordinates.** If `(bᵢ)` is an orthonormal basis of `E`
 and the distributional derivatives `∂_{bᵢ} f` of `f ∈ L²` are the `L²` functions `dᵢ`, then
