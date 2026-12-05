@@ -38,6 +38,8 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.notMem_dsupport_iff`.
 * `TauCeti.BundleTest.dsupport_inter_eq_of_forall_tsupport_subset`: maps agreeing on the tests
   supported in an open set have the same support there.
+* `TauCeti.BundleTest.dsupport_comp_of_surjective`: precomposing with a surjection between test
+  spaces that preserves closed supports does not change the support.
 * `TauCeti.BundleTest.isVanishingOn_compl_dsupport`: the localization principle, with
   `TauCeti.BundleTest.map_eq_zero_of_disjoint_dsupport` and
   `TauCeti.BundleTest.map_eq_map_of_eventuallyEq`.
@@ -46,6 +48,8 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
   `TauCeti.BundleTest.dsupport_smulLeftDualCLM_subset`, `TauCeti.BundleTest.dsupport_delta_subset`
   and `TauCeti.BundleTest.dsupport_delta`.
+* `TauCeti.BundleTest.isCompact_dsupport_smulLeftDualCLM`: the product `ρ T` has compact support
+  when `ρ` has.
 * `TauCeti.BundleTest.exists_eventually_eq_one_smulLeftDualCLM_eq_zero`: a smooth cutoff equal to
   one near a compact set off the support of a functional kills the functional.
 
@@ -140,6 +144,21 @@ theorem dsupport_inter_eq_of_forall_tsupport_subset (hU : IsOpen U)
     rw [hAB s (hs.trans inter_subset_right)]
     exact hBN s (hs.trans inter_subset_left)
   exact (key h).antisymm (key fun s hs ↦ (h s hs).symm)
+
+/-- Precomposing a map on bundle tests with a surjection `τ` from the tests of another bundle that
+preserves closed supports, such as the transport of tests along a fibrewise linear equivalence,
+does not change its support. -/
+theorem dsupport_comp_of_surjective {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] {τ : BundleTest I F' V' → BundleTest I F V} (hτ : Surjective τ)
+    (h : ∀ s, closure {x | τ s x ≠ 0} = closure {x | s x ≠ 0}) :
+    dsupport (T ∘ τ) = dsupport T := by
+  have key (U : Set M) : IsVanishingOn (T ∘ τ) U ↔ IsVanishingOn T U := by
+    refine ⟨fun hT s hs ↦ ?_, fun hT s hs ↦ hT (τ s) (by rwa [h])⟩
+    obtain ⟨s', rfl⟩ := hτ s
+    exact hT s' (by rwa [← h])
+  simp only [dsupport, key]
 
 end Zero
 
@@ -269,6 +288,14 @@ theorem exists_eventually_eq_one_smulLeftDualCLM_eq_zero (T : BundleTest I F V �
     hL.exists_contMDiff_one_nhds_tsupport_subset I (isClosed_dsupport T).isOpen_compl hLT
   refine ⟨⟨ρ, hρ⟩, hρ1, DFunLike.coe_injective <| (dsupport_eq_empty_iff _).1 ?_⟩
   exact subset_empty_iff.1 ((dsupport_smulLeftDualCLM_subset _ T).trans fun x hx ↦ hρT hx.2 hx.1)
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The product `ρ T` of a functional with a compactly supported smooth function has compact
+support. -/
+theorem isCompact_dsupport_smulLeftDualCLM (ρ : C^∞⟮I, M; ℝ⟯) (T : BundleTest I F V →L_c[ℝ] W)
+    (hρ : HasCompactSupport ρ) : IsCompact (dsupport (smulLeftDualCLM ρ T)) :=
+  hρ.of_isClosed_subset (isClosed_dsupport _)
+    ((dsupport_smulLeftDualCLM_subset ρ T).trans inter_subset_right)
 
 omit [FiniteDimensional ℝ E] [IsTopologicalAddGroup W] [ContinuousConstSMul ℝ W] in
 /-- A point mass `δ_x ℓ` is supported in `{x}`. -/

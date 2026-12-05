@@ -128,6 +128,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `TauCeti.exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank`,
   `TauCeti.exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank`: fewer than `dim E` vectors
   have a common nonzero, and hence a common unit, orthogonal vector.
+* `TauCeti.exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank`: a vector
+  orthogonal to fewer than `dim E` vectors is a nonnegative multiple of a unit vector orthogonal
+  to them.
 * `TauCeti.ne_neg_of_inner_eq_zero`: a vector orthogonal to a nonzero vector `b` is not `-b`.
 * `TauCeti.norm_inner_le_norm_mul_infDist`: a vector `w` orthogonal to a subspace `P` satisfies
   `‖⟪w, z⟫‖ ≤ ‖w‖ * infDist z P`.
@@ -942,6 +945,18 @@ theorem exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank (s : Finset E
   obtain ⟨e, he₀, he⟩ := exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank s hs
   exact ⟨(‖e‖⁻¹ : 𝕜) • e, norm_smul_inv_norm he₀, fun u hu ↦ by
     rw [inner_smul_right, he u hu, mul_zero]⟩
+
+/-- A vector `y` orthogonal to fewer than `dim E` vectors is `‖y‖ • e` for a unit vector `e`
+orthogonal to them. For `y = 0` any common orthogonal unit vector works. -/
+theorem exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank (s : Finset E)
+    (hs : s.card < Module.finrank 𝕜 E) {y : E} (hy : ∀ u ∈ s, ⟪u, y⟫_𝕜 = 0) :
+    ∃ e : E, ‖e‖ = 1 ∧ y = (‖y‖ : 𝕜) • e ∧ ∀ u ∈ s, ⟪u, e⟫_𝕜 = 0 := by
+  rcases eq_or_ne y 0 with rfl | hy₀
+  · obtain ⟨e, he, horth⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank s hs
+    exact ⟨e, he, by simp, horth⟩
+  refine ⟨(‖y‖⁻¹ : 𝕜) • y, norm_smul_inv_norm hy₀, ?_, fun u hu ↦ by
+    rw [inner_smul_right, hy u hu, mul_zero]⟩
+  rw [smul_smul, mul_inv_cancel₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hy₀)), one_smul]
 
 /-- In dimension at least two, the orthogonal complement of any vector contains a unit vector. -/
 theorem exists_norm_eq_one_mem_orthogonal_singleton (e : E) (hE : 2 ≤ Module.finrank 𝕜 E) :

@@ -113,10 +113,12 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
 
-If each of finitely many sets `T i` in a finite type `β` has `k` elements, then the pairs of a
-point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the number of indices
+When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
+element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
+(`Finset.sum_natCard_notMem_of_subset`): each index misses exactly `#s - k` elements of `s`. For
+sets in a finite type `β` this gives `(card β - k)` times the number of indices
 (`Set.sum_natCard_notMem`). Kelly's lemma on graph reconstruction counts copies of a graph that
-avoid a vertex this way.
+avoid a vertex this way, and its edge version counts copies that avoid an edge.
 -/
 
 public section
@@ -591,26 +593,6 @@ theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α �
   rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
     finsum_mem_eq_finite_toFinset_sum _ hS]
 
-/-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
-then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the
-number of indices. -/
-theorem sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι → Set β) {k : ℕ}
-    (hT : ∀ i, (T i).ncard = k) :
-    ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
-  classical
-  have := Fintype.ofFinite ι
-  calc ∑ b, Nat.card {i // b ∉ T i} = ∑ i, Finset.card {b | b ∉ T i} := by
-        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
-        exact Finset.sum_comm
-    _ = ∑ _i : ι, (Fintype.card β - k) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [← hT i, ← Nat.card_eq_fintype_card, ← ncard_compl, ncard_eq_toFinset_card']
-        congr 1
-        ext
-        simp
-    _ = (Fintype.card β - k) * Nat.card ι := by
-        simp [Nat.card_eq_fintype_card, mul_comm]
-
 end Set
 
 /-- The fibre of `Function.Pullback.fst` over `a` has the same `Set.ncard` as the fibre of `q`
@@ -628,3 +610,39 @@ theorem Equiv.ncard_fiber_eq_of_preimage {A X Y : Type*} {p : X → Y} {q : A �
     {U : Set Y} (k : A ≃ p ⁻¹' U) (hk : ∀ a, p (k a).val = q a) {y : Y} (hy : y ∈ U) :
     (q ⁻¹' {y}).ncard = (p ⁻¹' {y}).ncard :=
   Set.ncard_congr' (k.fiberEquivOfPreimage hk hy)
+
+namespace Finset
+
+/-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
+has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
+`(#s - k) * Nat.card α`: summing over the elements of `s` counts, for each index `a`, the
+`#s - k` elements of `s` outside `T a`. -/
+theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
+    (T : α → Set β) (hTs : ∀ a, T a ⊆ s) {k : ℕ} (hT : ∀ a, (T a).ncard = k) :
+    ∑ b ∈ s, Nat.card {a // b ∉ T a} = (#s - k) * Nat.card α := by
+  classical
+  have := Fintype.ofFinite α
+  calc ∑ b ∈ s, Nat.card {a // b ∉ T a} = ∑ a, #{b ∈ s | b ∉ T a} := by
+        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
+        exact sum_comm
+    _ = ∑ _a : α, (#s - k) := by
+        refine sum_congr rfl fun a _ => ?_
+        rw [← hT a, filter_not, card_sdiff_of_subset (filter_subset _ _)]
+        congr 1
+        rw [← Set.ncard_coe_finset]
+        congr 1
+        ext b
+        simpa using fun hb => hTs a hb
+    _ = (#s - k) * Nat.card α := by
+        simp [Nat.card_eq_fintype_card, mul_comm]
+
+end Finset
+
+/-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
+then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the
+number of indices. -/
+theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι → Set β) {k : ℕ}
+    (hT : ∀ i, (T i).ncard = k) :
+    ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
+  rw [← Finset.card_univ]
+  exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT

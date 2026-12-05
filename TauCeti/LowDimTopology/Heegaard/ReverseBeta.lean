@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Heegaard.Nice
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
 
@@ -42,7 +43,8 @@ Nothing of the theory of domains depends on these orientations:
   measures and the Maslov indices are unchanged
   (`TauCeti.HeegaardRegionSystem.maslovIndex_reverseBeta`), and with them the periodic Maslov
   indices, weak and strong admissibility and the relative grading
-  (`TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`).
+  (`TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`); so are the numbers of corners of
+  the regions, and with them niceness (`TauCeti.HeegaardRegionSystem.isNice_reverseBeta`).
 
 So a construction made for one orientation of the `β`-curves applies to the other through the
 reversed diagram. The finger move of `TauCeti.LowDimTopology.Heegaard.FingerMove` crosses a `β`-arc
@@ -70,6 +72,10 @@ it to its left, in `TauCeti.LowDimTopology.Heegaard.FingerMove.Left`.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissible_reverseBeta`,
   `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_reverseBeta`,
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_reverseBeta`: and the admissibility conditions.
+* `TauCeti.HeegaardRegionSystem.cornerCount_reverseBeta`,
+  `TauCeti.HeegaardRegionSystem.isNice_reverseBeta`,
+  `TauCeti.HeegaardRegionSystem.isNiceAwayFrom_reverseBeta`: the regions keep their corners, so
+  niceness is unchanged.
 
 ## References
 
@@ -294,6 +300,31 @@ theorem generatorPointMeasure_reverseBeta (x : H.Generator) :
     H.reverseBeta.generatorPointMeasure (H.reverseBetaGeneratorEquiv x) =
       H.generatorPointMeasure x :=
   AddMonoidHom.ext fun D => by simp [generatorPointMeasure_apply]
+
+section Nice
+
+variable [Fintype Point] [DecidableEq Region]
+
+/-- The regions keep their corners. -/
+@[simp]
+theorem cornerCount_reverseBeta : H.reverseBeta.cornerCount = H.cornerCount := by
+  funext r
+  simp [cornerCount_eq_card]
+
+variable {χ : Region → ℤ}
+
+/-- The reversed diagram is nice exactly when the original one is. -/
+@[simp]
+theorem isNice_reverseBeta : H.reverseBeta.IsNice χ ↔ H.IsNice χ := by
+  simp [isNice_iff]
+
+/-- The reversed diagram is nice away from a region exactly when the original one is. -/
+@[simp]
+theorem isNiceAwayFrom_reverseBeta {r₀ : Region} :
+    H.reverseBeta.IsNiceAwayFrom χ r₀ ↔ H.IsNiceAwayFrom χ r₀ := by
+  simp [isNiceAwayFrom_iff]
+
+end Nice
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 

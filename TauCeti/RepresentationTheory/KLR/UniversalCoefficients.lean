@@ -61,6 +61,12 @@ variable {D}
 def swap (a : LowerSlot D) : LowerSlot D :=
   ⟨a.right, a.left, a.distinct.symm, a.rightPower, a.leftPower⟩
 
+/-- Swapping an explicit lower-coefficient position exchanges its colours and exponents. -/
+@[simp]
+theorem swap_mk (i j : I) (h : i ≠ j)
+    (p : Fin (-D.cartan i j).toNat) (q : Fin (-D.cartan j i).toNat) :
+    (⟨i, j, h, p, q⟩ : LowerSlot D).swap = ⟨j, i, h.symm, q, p⟩ := (rfl)
+
 @[simp]
 theorem swap_left (a : LowerSlot D) : a.swap.left = a.right := (rfl)
 

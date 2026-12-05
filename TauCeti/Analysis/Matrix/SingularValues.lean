@@ -75,6 +75,13 @@ theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
   rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
   simp [Finset.prod_ne_zero_iff]
 
+omit [DecidableEq ι] in
+/-- A matrix of rank at most `k` has zero singular values from index `k` on. -/
+theorem singularValues_toEuclideanLin_eq_zero_of_rank_le {B : Matrix ι κ 𝕜} {k i : ℕ}
+    (hB : B.rank ≤ k) (hi : k ≤ i) : (toEuclideanLin B).singularValues i = 0 := by
+  rw [LinearMap.singularValues_eq_zero_iff_le_finrank_range, ← rank_eq_finrank_range_toEuclideanLin]
+  exact hB.trans hi
+
 /-- A square matrix indexed by a one-element type has a single singular value, the norm of its
 entry. -/
 @[simp]

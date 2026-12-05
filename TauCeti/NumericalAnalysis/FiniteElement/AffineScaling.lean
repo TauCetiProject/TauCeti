@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -148,7 +149,7 @@ theorem norm_cellJacobian_symm_le [NeZero n] :
 theorem abs_det_cellJacobian_le :
     |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| ≤
       (n * K.cellDiam) ^ n := by
-  refine (ContinuousLinearMap.abs_det_le_opNorm_pow _).trans ?_
+  refine ((Real.norm_eq_abs _).ge.trans (ContinuousLinearMap.norm_det_le_opNorm_pow _)).trans ?_
   rw [finrank_euclideanSpace_fin]
   exact pow_le_pow_left₀ (norm_nonneg _) K.norm_cellJacobian_le n
 
