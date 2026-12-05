@@ -71,18 +71,19 @@ theorem exists_nsmul_mem_integralAtCusps (f : ModularForm Γ k)
       obtain ⟨D, hD, hint⟩ :=
         (gammaSlashₗ γ f').exists_integral_multiple_qExpansion_coeff_of_Gamma_le le_rfl
           fun n ↦ by
-            rw [coe_gammaSlashₗ, coe_restrict]
-            -- Match the two bundled actions of an integral matrix on functions.
-            simpa [ModularForm.SL_slash, Matrix.SpecialLinearGroup.mapGL] using
-              f.isAlgebraic_qExpansion_slash_coeff hΓ hf γ n
+            -- `SL_slash`: slashing by `γ` is slashing by its real image `mapGL ℝ γ`.
+            rw [coe_gammaSlashₗ, coe_restrict, show ⇑f ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ γ =
+              ⇑f ∣[k] γ from (SL_slash _ γ).symm]
+            exact f.isAlgebraic_qExpansion_slash_coeff hΓ hf γ n
       exact ⟨D, hD, Submodule.mem_pi.mpr fun n _ ↦ hint n⟩
   refine ⟨E, hE0, (TauCeti.ModularForm.restrict_mem_integralAtCusps_iff hΓ).mp ?_⟩
   rw [TauCeti.ModularForm.mem_integralAtCusps_iff_qExpansion_coeff_mem le_rfl]
   intro γ n
   have hE := Submodule.mem_pi.mp (hE _ (hS.mem_toFinset.mpr (Set.mem_range_self γ))) n
     (Set.mem_univ n)
-  rw [ModularForm.coe_translate, show restrict hΓ (E • f) = E • f' from rfl, ← coe_gammaSlashₗ,
-    map_nsmul]
+  -- Restriction keeps the underlying function, so it commutes with integer multiples.
+  have hres : restrict hΓ (E • f) = E • f' := ModularForm.ext fun _ ↦ by simp [f']
+  rw [ModularForm.coe_translate, hres, ← coe_gammaSlashₗ, map_nsmul]
   have hq := congrArg (fun F : PowerSeries ℂ ↦ F.coeff n)
     ((qExpansionAddHom (Nat.cast_pos.mpr (NeZero.pos N))
       (by rw [strictPeriods_Gamma]; exact AddSubgroup.mem_zmultiples _) k).map_nsmul
@@ -109,9 +110,9 @@ theorem mem_integralAtCusps_subfield_iff (hΓ : (Gamma N : Subgroup (GL (Fin 2) 
     simpa only [ModularForm.coe_translate, map_one, SlashAction.slash_one,
       Subfield.mem_toSubring] using hf 1 n
   · intro hf γ n
-    rw [ModularForm.coe_translate]
-    -- The integral-matrix slash and the slash by its real image use the same matrix.
-    simpa [ModularForm.SL_slash, Matrix.SpecialLinearGroup.mapGL]
-      using f.qExpansion_slash_coeff_mem hΓ K hζ hf γ n
+    -- `SL_slash`: slashing by `γ` is slashing by its real image `mapGL ℝ γ`.
+    rw [ModularForm.coe_translate, show ⇑f ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ γ =
+      ⇑f ∣[k] γ from (ModularForm.SL_slash _ γ).symm]
+    simpa only [Subfield.mem_toSubring] using f.qExpansion_slash_coeff_mem hΓ K hζ hf γ n
 
 end TauCeti.ModularForm

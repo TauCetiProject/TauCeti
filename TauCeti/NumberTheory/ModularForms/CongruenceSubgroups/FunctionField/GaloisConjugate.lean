@@ -620,16 +620,15 @@ variable {Γ : Subgroup (GL (Fin 2) ℝ)}
 
 /-- If the coefficients at `∞` of a form on a group containing `Γ(N)` lie in a subfield
 containing the standard primitive `N`-th root of unity, then so do all the coefficients of its
-slashes by `SL₂(ℤ)`, read at the common period `N`.
-
-An automorphism of `ℂ` fixing the subfield fixes the expansion at `∞` and the root of unity, so
-it fixes the form, and the translate law shows that it fixes every cusp coefficient. The fixed
-field of these automorphisms is the subfield. No automorphism is applied to analytic values. -/
+slashes by `SL₂(ℤ)`, read at the common period `N`. -/
 theorem qExpansion_slash_coeff_mem (f : ModularForm Γ k)
     (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ) (K : Subfield ℂ)
     (hζ : ZMod.stdAddChar (1 : ZMod N) ∈ K)
     (hf : ∀ n, (qExpansion N f).coeff n ∈ K) (γ : SL(2, ℤ)) (n : ℕ) :
     (qExpansion N (⇑f ∣[k] γ)).coeff n ∈ K := by
+  -- An automorphism of `ℂ` fixing `K` fixes the expansion at `∞` and the root of unity, so it
+  -- fixes the form, and the translate law shows that it fixes every cusp coefficient. The fixed
+  -- field of these automorphisms is `K`. No automorphism is applied to analytic values.
   suffices h : (qExpansion N (⇑f ∣[k] γ)).coeff n ∈ Set.range (algebraMap K ℂ) by
     obtain ⟨x, hx⟩ := h
     exact hx ▸ x.property
@@ -654,12 +653,12 @@ theorem qExpansion_slash_coeff_mem (f : ModularForm Γ k)
     AlgEquiv.coe_toRingEquiv] using h.symm
 
 /-- Algebraicity of the expansion at `∞` of a form on a group containing `Γ(N)` implies
-algebraicity at every cusp, using the common period `N`. The field of algebraic numbers contains
-the needed roots of unity. -/
+algebraicity at every cusp, using the common period `N`. -/
 theorem isAlgebraic_qExpansion_slash_coeff (f : ModularForm Γ k)
     (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ)
     (hf : ∀ n, IsAlgebraic ℚ ((qExpansion N f).coeff n)) (γ : SL(2, ℤ)) (n : ℕ) :
     IsAlgebraic ℚ ((qExpansion N (⇑f ∣[k] γ)).coeff n) :=
+  -- The field of algebraic numbers contains the needed roots of unity.
   mem_algebraicClosure_iff.mp (f.qExpansion_slash_coeff_mem hΓ
     (algebraicClosure ℚ ℂ).toSubfield
     (mem_algebraicClosure_iff.mpr
