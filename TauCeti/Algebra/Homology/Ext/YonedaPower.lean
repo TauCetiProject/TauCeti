@@ -10,14 +10,13 @@ public import TauCeti.Algebra.Homology.Ext.Total
 /-!
 # Yoneda powers in total Ext groups
 
-Using the Yoneda `Ring` structure on `TotalExt.{w} X X` from `TauCeti.Algebra.Homology.Ext.Total`,
-this file proves intertwining, weighted-commutation, exact-functor compatibility, and explicit
-degree-homogeneity formulas for Yoneda powers `x ^ n`.
+Using the graded Yoneda `Ring` structure on `TotalExt.{w} X X` induced by
+`CategoryTheory.Abelian.TotalExt.gRing` in `TauCeti.Algebra.Homology.Ext.Total`, this file proves
+intertwining, weighted-commutation, exact-functor compatibility, and homogeneous-composition
+formulas for Yoneda powers `x ^ n`.
 
-## Main definitions and results
+## Main results
 
-* `CategoryTheory.Abelian.Ext.pow`: explicit iterated homogeneous Yoneda power
-  `e.pow n : Ext.{w} X X (d * n)` of a homogeneous class `e : Ext.{w} X X d`.
 * `CategoryTheory.Abelian.TotalExt.mk₀_pow`: powers of degree-zero endomorphism classes.
 * `CategoryTheory.Abelian.TotalExt.pow_comp_eq_comp_pow`: intertwining of Yoneda powers across
   possibly distinct objects `X, Y`.
@@ -26,9 +25,9 @@ degree-homogeneity formulas for Yoneda powers `x ^ n`.
   when `comp s y = comp (comp x s) m` and `Commute y m`, and its postcomposed form.
 * `CategoryTheory.Abelian.TotalExt.comp_map_comp_pow_eq`: intertwining of projected Yoneda powers
   under an exact functor `G : C ⥤ D`.
-* `CategoryTheory.Abelian.TotalExt.of_pow`, `CategoryTheory.Abelian.TotalExt.comp_of_pow_of`:
-  identification of `(DirectSum.of _ d e) ^ n` and `comp ((DirectSum.of _ d e) ^ n) (of _ k π)`
-  with `e.pow n`.
+* `CategoryTheory.Abelian.TotalExt.comp_of_pow_of`: composing `(DirectSum.of _ d e) ^ n` with a
+  homogeneous class `of _ k π` yields
+  `of _ (n • d + k) ((GradedMonoid.GMonoid.gnpow n e).comp π rfl)`.
 
 ## References
 
@@ -54,23 +53,6 @@ universe w w' v u v' u'
 namespace CategoryTheory.Abelian
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
-
-namespace Ext
-
-/-- The explicit `n`-th Yoneda power of a homogeneous class `e : Ext.{w} X X d`, living in
-degree `d * n`. -/
-noncomputable def pow {X : C} {d : ℕ} (e : Ext.{w} X X d) : (n : ℕ) → Ext.{w} X X (d * n)
-  | 0 => Ext.mk₀ (𝟙 X)
-  | n + 1 => (e.pow n).comp e rfl
-
-@[simp]
-theorem pow_zero {X : C} {d : ℕ} (e : Ext.{w} X X d) : e.pow 0 = Ext.mk₀ (𝟙 X) := by rfl
-
-@[simp]
-theorem pow_succ {X : C} {d : ℕ} (e : Ext.{w} X X d) (n : ℕ) :
-    e.pow (n + 1) = (e.pow n).comp e rfl := by rfl
-
-end Ext
 
 namespace TotalExt
 
@@ -156,25 +138,12 @@ theorem comp_map_comp_pow_eq {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt
     _ = comp (x' ^ n) (comp α (comp (map G π) β)) := by simp only [comp_assoc]
     _ = comp (x' ^ n) π' := by rw [hπ]
 
-/-- The `n`-th Yoneda power of a homogeneous degree-`d` class is homogeneous of degree `d * n`,
-equal to `DirectSum.of _ (d * n) (e.pow n)`. -/
-@[simp]
-theorem of_pow {X : C} {d : ℕ} (e : Ext.{w} X X d) (n : ℕ) :
-    (of _ d e : TotalExt.{w} X X) ^ n = of _ (d * n) (e.pow n) := by
-  induction n with
-  | zero =>
-    -- `mk₀` unfolds to `of _ 0 (Ext.mk₀ ·)` and `d * 0 = 0` definitionally in `ℕ`.
-    rw [pow_zero, one_eq_mk₀_id, Ext.pow_zero]
-    rfl
-  | succ n ih =>
-    rw [pow_succ, ih, mul_eq_comp, comp_of_of _ _ (Nat.mul_succ d n).symm, Ext.pow_succ]
-
 /-- Composing `(of _ d e) ^ n` with a homogeneous degree-`k` class yields the homogeneous class
-`of _ (d * n + k) ((e.pow n).comp π rfl)`. -/
+`of _ (n • d + k) ((GradedMonoid.GMonoid.gnpow n e).comp π rfl)`. -/
 theorem comp_of_pow_of {X Y : C} {d k : ℕ} (e : Ext.{w} X X d) (π : Ext.{w} X Y k) (n : ℕ) :
     comp ((of _ d e : TotalExt.{w} X X) ^ n) (of _ k π) =
-      of _ (d * n + k) ((e.pow n).comp π rfl) := by
-  rw [of_pow, comp_of_of]
+      of _ (n • d + k) ((GradedMonoid.GMonoid.gnpow n e).comp π rfl) := by
+  rw [DirectSum.ofPow, comp_of_of]
 
 end TotalExt
 

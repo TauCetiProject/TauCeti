@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Basic
+public import Mathlib.Algebra.DirectSum.Ring
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 
@@ -20,8 +20,9 @@ diagram order: `comp x y` is `x` followed by `y`. It is associative and unital, 
 `f : X ⟶ Y` gives the class `TotalExt.mk₀ f` of degree zero, so that pull-back and push-forward
 become products with classes of degree zero and degrees need no tracking.
 
-On endomorphism groups `TotalExt X X`, the Yoneda product defines a ring structure
-(`CategoryTheory.Abelian.TotalExt.instRing`), with degree-zero ring homomorphism
+On endomorphism groups `TotalExt X X`, the Yoneda product gives `fun n : ℕ ↦ Ext X X n` a graded
+ring structure (`CategoryTheory.Abelian.TotalExt.gRing`), inducing the `Ring` structure on
+`TotalExt X X` via `DirectSum.ring`, with degree-zero ring homomorphism
 `CategoryTheory.Abelian.TotalExt.mk₀RingHom`.
 
 An exact functor `G` acts on total Ext groups (`CategoryTheory.Abelian.TotalExt.map`) compatibly
@@ -128,21 +129,59 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
-/-- The Yoneda ring structure on `TotalExt.{w} X X`, with multiplication `TotalExt.comp`
-and multiplicative identity `mk₀ (𝟙 X)`. -/
-noncomputable instance instRing : Ring (TotalExt.{w} X X) where
-  mul x y := comp x y
-  one := mk₀ (𝟙 X)
-  left_distrib x y z := map_add (comp x) y z
-  right_distrib x y z := DFunLike.congr_fun (map_add comp x y) z
-  zero_mul x := DFunLike.congr_fun (map_zero comp) x
-  mul_zero x := map_zero (comp x)
-  mul_assoc := comp_assoc
-  one_mul := mk₀_id_comp
-  mul_one := comp_mk₀_id
+private theorem mk_comp {a b c c' : ℕ} (x : Ext.{w} X X a) (y : Ext.{w} X X b)
+    (h : a + b = c) (h' : a + b = c') :
+    GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) c (x.comp y h) =
+      GradedMonoid.mk c' (x.comp y h') := by
+  subst h h'
+  rfl
+
+/-- The unit of the graded ring `fun n : ℕ ↦ Ext.{w} X X n`: the degree-zero identity class. -/
+noncomputable instance gOne : GradedMonoid.GOne (fun n : ℕ ↦ Ext.{w} X X n) where
+  one := Ext.mk₀ (𝟙 X)
+
+/-- The multiplication of the graded ring `fun n : ℕ ↦ Ext.{w} X X n`: Yoneda composition. -/
+noncomputable instance gMul : GradedMonoid.GMul (fun n : ℕ ↦ Ext.{w} X X n) where
+  mul a b := a.comp b rfl
+
+/-- The graded monoid structure on `fun n : ℕ ↦ Ext.{w} X X n` under Yoneda composition. -/
+noncomputable instance gMonoid : GradedMonoid.GMonoid (fun n : ℕ ↦ Ext.{w} X X n) :=
+  { gOne, gMul with
+    one_mul := fun ⟨_, e⟩ ↦ by
+      exact (mk_comp (Ext.mk₀ (𝟙 X)) e rfl (zero_add _)).trans (by rw [Ext.mk₀_id_comp]; rfl)
+    mul_one := fun ⟨_, e⟩ ↦ by
+      exact (mk_comp e (Ext.mk₀ (𝟙 X)) rfl (add_zero _)).trans (by rw [Ext.comp_mk₀_id]; rfl)
+    mul_assoc := fun ⟨a, x⟩ ⟨b, y⟩ ⟨c, z⟩ ↦ by
+      exact (mk_comp (x.comp y rfl) z rfl (add_assoc a b c)).trans
+        (by rw [Ext.comp_assoc x y z rfl rfl (add_assoc a b c)]; rfl) }
+
+/-- The graded ring structure on `fun n : ℕ ↦ Ext.{w} X X n` under Yoneda composition, inducing
+the Yoneda `Ring` structure on `TotalExt.{w} X X` via `DirectSum.ring`. -/
+noncomputable instance gRing : DirectSum.GRing (fun n : ℕ ↦ Ext.{w} X X n) :=
+  { gMonoid with
+    mul_zero := fun a ↦ by exact Ext.comp_zero a X _ _ rfl
+    zero_mul := fun b ↦ by exact Ext.zero_comp X _ b _ rfl
+    mul_add := fun a b c ↦ by exact Ext.comp_add a b c rfl
+    add_mul := fun a b c ↦ by exact Ext.add_comp a b c rfl
+    natCast := fun n ↦ n • Ext.mk₀ (𝟙 X)
+    natCast_zero := zero_smul _ _
+    natCast_succ := fun n ↦ succ_nsmul _ n
+    intCast := fun n ↦ n • Ext.mk₀ (𝟙 X)
+    intCast_ofNat := fun n ↦ natCast_zsmul _ n
+    intCast_negSucc_ofNat := fun n ↦ negSucc_zsmul _ n }
 
 /-- Multiplication in `TotalExt.{w} X X` is Yoneda composition `TotalExt.comp`. -/
-theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by rfl
+theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | add x x' hx hx' => simp [add_mul, hx, hx']
+  | of a x =>
+    induction y using DirectSum.induction_on with
+    | zero => simp
+    | add y y' hy hy' => simp [mul_add, hy, hy']
+    | of b y =>
+      rw [DirectSum.of_mul_of, comp_of_of x y rfl]
+      rfl
 
 /-- The multiplicative identity in `TotalExt.{w} X X` is `mk₀ (𝟙 X)`. -/
 theorem one_eq_mk₀_id : (1 : TotalExt.{w} X X) = mk₀ (𝟙 X) := by rfl
@@ -200,7 +239,7 @@ noncomputable def mapRingHom (X : C) :
     TotalExt.{w} X X →+* TotalExt.{w'} (G.obj X) (G.obj X) where
   toFun := map G
   map_one' := by rw [one_eq_mk₀_id, one_eq_mk₀_id, map_mk₀, G.map_id]
-  map_mul' := map_comp G
+  map_mul' x y := by rw [mul_eq_comp, mul_eq_comp, map_comp]
   map_zero' := map_zero (map G)
   map_add' := map_add (map G)
 
