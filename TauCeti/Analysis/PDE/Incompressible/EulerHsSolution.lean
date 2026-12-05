@@ -302,8 +302,7 @@ private theorem inner_inclusionLp_sub_eq (hs : (finrank ℝ E : ℝ) / 2 + 1 < s
   rw [inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by linarith) hwW hwΦ,
     integral_congr_ae (.of_forall hΦ), integral_sub hf₁ hf₃, integral_sub hf₂ (hi hB₁),
     integral_neg, hpres, htrans]
-  simp only [neg_zero, sub_zero, zero_sub]
-  rfl
+  simp only [neg_zero, sub_zero, zero_sub, W, Pi.sub_apply]
 
 /-- If `W` is square integrable and `∇U` is bounded, then
 `-∫ ⟪W, (W·∇)U⟫ ≤ ‖∇U‖_∞ ∫ ‖W‖²`. -/
