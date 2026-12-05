@@ -65,6 +65,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, for a radial function 
 * P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
   Sections 3 and 7(7a) (Hamiltonians linear at infinity and their periodic orbits, and the
   Hamiltonians defining the Viterbo transfer).
+* A. Oancea, *A survey of Floer homology for manifolds with contact type boundary or symplectic
+  homology*, Ensaios Matemáticos 7 (2004), Section 3 (radial Hamiltonians and the actions of
+  their orbits).
 * C. Viterbo, *Functors and computations in Floer homology with applications. I*, Geom. Funct.
   Anal. 9 (1999), 985–1033, Section 1 (the Hamiltonians defining the transfer map).
 -/
