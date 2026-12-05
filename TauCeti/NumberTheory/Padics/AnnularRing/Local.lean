@@ -63,18 +63,10 @@ theorem exists_eq_algebraMap_add_T_mul_add_U_mul (x : AnnularRing p) :
   simp only [PowerSeries.algebraMap_eq]
   abel
 
-/-- `T` is not a unit: the constant coefficient of `T y` is the coefficient of `T ^ (-1)` in `y`,
-which is divisible by `p`. -/
+/-- `T` is not a unit: it does not divide `U ^ 0 = 1` by `T_not_dvd_U_pow`. -/
 theorem T_mem_maximalIdeal : (T : AnnularRing p) ∈ maximalIdeal (AnnularRing p) := by
-  rw [mem_maximalIdeal, mem_nonunits_iff]
-  intro hT
-  obtain ⟨y, hy⟩ := hT.exists_right_inv
-  have h := congrArg (fun x : AnnularRing p ↦ x.coeff 0) hy
-  simp only [coeff_T_mul, coeff_one_zero, zero_sub] at h
-  have hle := y.norm_coeff_le (-1)
-  rw [h, norm_one] at hle
-  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  exact (inv_lt_one_of_one_lt₀ hp).not_ge (by simpa using hle)
+  rw [mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_dvd_one, ← pow_zero (U : AnnularRing p)]
+  exact T_not_dvd_U_pow 0
 
 /-- `U` is not a unit: the constant coefficient of `U y` is divisible by `p`. -/
 theorem U_mem_maximalIdeal : (U : AnnularRing p) ∈ maximalIdeal (AnnularRing p) := by
