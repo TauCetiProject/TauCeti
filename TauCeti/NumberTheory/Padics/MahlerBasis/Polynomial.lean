@@ -162,7 +162,7 @@ theorem mahlerTerm_mem_polynomialFunctions [Module ℚ_[p] E] (a : E) (n : ℕ) 
       ContinuousMap.const_apply, smul_assoc]
     rw [smul_comm n.factorial, ha]
   rw [hterm]
-  exact ContinuousMap.polynomialFunctions.toContinuousMap_smul_const_mem _ _
+  exact ContinuousMap.toContinuousMap_smul_const_mem_polynomialFunctions _ _
 
 variable [IsUltrametricDist E] [CompleteSpace E]
 

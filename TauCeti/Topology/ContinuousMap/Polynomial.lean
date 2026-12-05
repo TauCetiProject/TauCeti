@@ -132,7 +132,7 @@ theorem polynomialFunctions_le_iff {N : Submodule R C(R, E)} :
 
 /-- The function `x ↦ P(x) • a` of a polynomial `P ∈ R[X]` and a vector `a` is a polynomial
 function. -/
-theorem polynomialFunctions.toContinuousMap_smul_const_mem (P : R[X]) (a : E) :
+theorem toContinuousMap_smul_const_mem_polynomialFunctions (P : R[X]) (a : E) :
     P.toContinuousMap • ContinuousMap.const R a ∈ polynomialFunctions R E := by
   have hP : P.toContinuousMap = ∑ k ∈ P.support, P.coeff k • (ContinuousMap.id R) ^ k := by
     refine ContinuousMap.ext fun x ↦ ?_
@@ -146,9 +146,9 @@ theorem polynomialFunctions.toContinuousMap_smul_const_mem (P : R[X]) (a : E) :
   exact Submodule.smul_mem _ _ (pow_smul_const_mem_polynomialFunctions k a)
 
 /-- The function of a polynomial in `R[X]` is a polynomial function. -/
-theorem polynomialFunctions.toContinuousMap_mem (P : R[X]) :
+theorem toContinuousMap_mem_polynomialFunctions (P : R[X]) :
     P.toContinuousMap ∈ polynomialFunctions R R := by
-  simpa using polynomialFunctions.toContinuousMap_smul_const_mem P (1 : R)
+  simpa using toContinuousMap_smul_const_mem_polynomialFunctions P (1 : R)
 
 /-- The polynomial functions are stable under scalars acting continuously on `E` and commuting
 with `R`, for instance under `ℚ_p` when `R = ℤ_p` and `E` is a `ℚ_p`-Banach space. -/
@@ -174,7 +174,7 @@ variable {A : Type*} [Semiring A] [TopologicalSpace A] [IsTopologicalSemiring A]
 
 /-- For a topological `R`-algebra `A`, the function `x ↦ P(x)` on `R` of a polynomial `P ∈ A[X]`
 is a polynomial function. -/
-theorem polynomialFunctions.toContinuousMap_comp_algebraMap_mem (P : A[X]) :
+theorem toContinuousMap_comp_algebraMap_mem_polynomialFunctions (P : A[X]) :
     P.toContinuousMap.comp ⟨algebraMap R A, continuous_algebraMap R A⟩ ∈
       polynomialFunctions R A := by
   have hP : P.toContinuousMap.comp ⟨algebraMap R A, continuous_algebraMap R A⟩ =
@@ -206,7 +206,7 @@ theorem mem_polynomialFunctions_iff_exists_polynomial {f : C(R, A)} :
       obtain ⟨P, rfl⟩ := hf
       exact ⟨c • P, ContinuousMap.ext fun x ↦ by simp⟩
   · rintro ⟨P, rfl⟩
-    exact polynomialFunctions.toContinuousMap_comp_algebraMap_mem P
+    exact toContinuousMap_comp_algebraMap_mem_polynomialFunctions P
 
 /-- The `R`-valued polynomial functions on `R` are exactly the functions of the polynomials
 in `R[X]`. -/
