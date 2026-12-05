@@ -158,6 +158,13 @@ private theorem contactProjection_apply (x : M) (u : TangentSpace I x) :
     smul_smul]
   rw [smul_eq_mul, mul_comm (α.val x ![u])]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- Where the weight `w` vanishes, `contactProjection` is the identity. -/
+private theorem contactProjection_apply_of_contactWeight_eq_zero {x : M}
+    (hw : contactWeight Z W R R' x = 0) (u : TangentSpace I x) :
+    contactProjection ω α W Z R R' x u = u := by
+  simp [contactProjection, hw]
+
 variable (ω α Z W R R') in
 /-- The bilinear forms `g₀(P u, P v) + w² (dr(u) dr(v) + α(u) α(v))`, for the projection `P` of
 `contactProjection` and the weight `w` of `contactWeight`. -/
@@ -197,7 +204,8 @@ private theorem contactBilin_self_pos
   by_cases hd : w * mvfderiv I (liouvilleRadialCoordinate Z W) x u = 0 ∧ w * α.val x ![u] = 0
   · -- Then `P u = u`, and the first term is positive.
     have hP : contactProjection ω α W Z R R' x u = u := by
-      rw [contactProjection_apply, hd.1, hd.2, zero_smul, zero_smul, sub_zero, add_zero]
+      rw [contactProjection_apply, hd.1, hd.2]
+      simp
     rw [hP, hd.1, hd.2]
     linarith [g₀.pos x u hu]
   · have := hg (contactProjection ω α W Z R R' x u)
@@ -285,11 +293,11 @@ private theorem contactBilin_apply_of_ge (h : IsLiouvilleCompletion ω α W)
   have hαX : α.val x ![X] = -r x := h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ hxW
   -- The projection kills both `Z` and `X_r`.
   have hPZ : contactProjection ω α W Z R R' x (Z x) = 0 := by
-    rw [contactProjection_apply, hw, hdZ, hαZ, inv_mul_cancel₀ hr, mul_zero, one_smul, zero_smul,
-      sub_self, add_zero]
+    rw [contactProjection_apply, hw, hdZ, hαZ, inv_mul_cancel₀ hr]
+    simp
   have hPX : contactProjection ω α W Z R R' x X = 0 := by
-    rw [contactProjection_apply, hw, hdX, hαX, mul_zero, zero_smul, sub_zero, mul_neg,
-      inv_mul_cancel₀ hr, neg_smul, one_smul, add_neg_cancel]
+    rw [contactProjection_apply, hw, hdX, hαX, mul_neg, inv_mul_cancel₀ hr]
+    simp [X, r]
   constructor
   · rw [contactBilin_apply, hPZ, hw, hdZ, hαZ, inv_mul_cancel₀ hr]
     simp [r]
@@ -311,8 +319,7 @@ private theorem polarComplexStructure_apply_of_le (hRR' : R < R')
     hJ₀.isNondegenerate.polarComplexStructure x v = J₀ x v := by
   have hω := hJ₀.isNondegenerate
   have hw := contactWeight_of_le (Z := Z) (W := W) (R' := R') hRR' hx
-  have hP (u : TangentSpace I x) : contactProjection ω α W Z R R' x u = u := by
-    rw [contactProjection_apply, hw, zero_mul, zero_mul, zero_smul, zero_smul, sub_zero, add_zero]
+  have hP := contactProjection_apply_of_contactWeight_eq_zero (ω := ω) (α := α) hw
   -- There the metric is the compatible metric of `J₀`, whose polar normalization is `J₀`.
   rw [hω.polarComplexStructure_apply,
     (hω.symplecticFormAt x).polarComplexStructure_eq_of_apply_eq_inner
