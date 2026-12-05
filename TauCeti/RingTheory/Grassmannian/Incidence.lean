@@ -144,8 +144,8 @@ theorem mapIncidenceLocus_map (g : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (f :
     refine congrArg _ (Set.image_congr fun x _ ↦ ?_)
     simp [e, ← hg, ← LinearMap.rTensor_baseChange]
   rw [mapIncidenceLocus_def, ← Submodule.minorsIdeal_map_equiv e, himage,
-    (TensorProduct.isBaseChange A _ B).minorsIdeal_one_span_image, mapIncidenceLocus_def]
-  rfl
+    (TensorProduct.isBaseChange A _ B).minorsIdeal_one_span_image, mapIncidenceLocus_def, ← hg,
+    ← IsScalarTower.coe_toAlgHom R A B, Ideal.map_coe]
 
 /-- The incidence ideal commutes with simultaneous base change of both Grassmannian points
 along an arbitrary algebra map. -/

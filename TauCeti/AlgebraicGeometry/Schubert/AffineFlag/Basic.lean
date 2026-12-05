@@ -238,6 +238,7 @@ private theorem transitionPointIdeal_map (f : A →ₐ[R] B)
     {g' : affineOver (R := R) B ⟶ flagGrassmannianProduct R M q}
     (h : Spec.map (CommRingCat.ofHom f.toRingHom) ≫ g.left = g'.left) :
     transitionPointIdeal s t α g' = Ideal.map f (transitionPointIdeal s t α g) := by
+  rw [AlgHom.toRingHom_eq_coe] at h
   simp only [transitionPointIdeal, flagGrassmannianProductHomEquiv_apply_of_comp f h,
     mapIncidenceLocus_map, Ideal.map_iSup]
 
