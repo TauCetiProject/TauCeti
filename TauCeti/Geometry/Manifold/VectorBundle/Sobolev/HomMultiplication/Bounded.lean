@@ -16,7 +16,7 @@ Let `M` be a compact smooth manifold without boundary, given by a finite bundle 
 Hausdorff manifold modelled on a real inner product space `E`, let `V₁` and `V₂` be real vector
 bundles over `M` with finite-dimensional model fibres, `V₂` smooth, and suppose that the closures
 of the chart domains of `A` lie in the base sets of the preferred trivializations of `V₂`. For
-`2 ≤ p < ∞` and every order `k`, this file proves the **Moser product estimate** for the action
+`1 < p < ∞` and every order `k`, this file proves the **Moser product estimate** for the action
 `x ↦ α x (ξ x)` of a section `α` of the hom bundle `x ↦ V₁ x →L[ℝ] V₂ x` on a section `ξ` of
 `V₁`, both in `W^{k,p}` and essentially bounded: there is a constant `C` such that if the readings
 of `α` and `ξ` in the charts of `A` are bounded by `R` and `S` almost everywhere, then
@@ -92,7 +92,7 @@ the chart image, each product of a coordinate of the reading of `φ` with a coor
 reading of `s` is the value of an element of `W^{k,p}(Q)` of norm at most
 `C (R ‖ξ‖ + ‖α‖ S)`, when `φ` and `s` represent `W^{k,p}` sections `α` and `ξ` whose readings in
 chart `i` are bounded by `R ≥ 0` and `S ≥ 0`. -/
-private theorem exists_value_ae_eq_mul_repr_coord_and_norm_le (hp : 2 ≤ p) (hp' : p ≠ ⊤)
+private theorem exists_value_ae_eq_mul_repr_coord_and_norm_le (hp : 1 < p) (hp' : p ≠ ⊤)
     (i : Fin A.n) {Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
     (hQ : closure (Q : Set E) ⊆ A.image i) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p k)
@@ -183,14 +183,14 @@ variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₂ V₂ �
 
 variable (μ k) in
 /-- **The Moser product estimate for sections.** On a compact manifold without boundary, given by
-a finite bundle atlas of a Hausdorff manifold, let `2 ≤ p < ∞`. There is a constant `C ≥ 0` such
+a finite bundle atlas of a Hausdorff manifold, let `1 < p < ∞`. There is a constant `C ≥ 0` such
 that for every `W^{k,p}` section `α` of the hom bundle `x ↦ V₁ x →L[ℝ] V₂ x`, represented by `φ`,
 and every `W^{k,p}` section `ξ` of `V₁`, represented by `s`, whose readings in the charts are
 bounded almost everywhere by `R` and `S`, the section `x ↦ φ x (s x)` represents a `W^{k,p}`
 section `w` of `V₂` with
 
 `‖w‖ ≤ C (R ‖ξ‖ + ‖α‖ S)`. -/
-theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] (hp : 2 ≤ p) (hp' : p ≠ ⊤) :
+theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] (hp : 1 < p) (hp' : p ≠ ⊤) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p k)
       (ξ : SobolevSection A μ p k) {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x} {R S : ℝ},
       α.Represents φ → ξ.Represents s →
