@@ -51,6 +51,8 @@ this controls the binomial expansion of the powers of `x`.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
+* `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
+  convolution algebras into the coefficients.
 * `TauCeti.Coalgebra.comul_eq_convMul_includeLeft_includeRight`: comultiplication as the
   convolution product of the two tensor inclusions.
 * `TauCeti.Bialgebra.comulPoint_eq_include_mul`: the corresponding identity for the
@@ -114,6 +116,28 @@ theorem IsGroupLikeElem.ofConv_convMul_apply {R C A : Type*} [CommSemiring R] [A
     (f g : WithConv (C →ₗ[R] A)) : (f * g).ofConv c = f.ofConv c * g.ofConv c := by
   rw [LinearMap.convMul_apply, hc.comul_eq_tmul_self, TensorProduct.map_tmul,
     LinearMap.mul'_apply]
+
+namespace IsGroupLikeElem
+
+variable {R C M : Type*} [CommSemiring R] [CommSemiring C] [Algebra R C]
+  [AddCommMonoid M] [Module R M] [Coalgebra R M] {m : M}
+
+/-- Evaluation at a group-like element, a homomorphism from the convolution algebra to the
+coefficients. -/
+noncomputable def evalConv (hm : IsGroupLikeElem R m) : WithConv (M →ₗ[R] C) →ₐ[C] C where
+  toFun f := f.ofConv m
+  map_one' := by simp [hm.counit_eq_one]
+  map_mul' f g := hm.ofConv_convMul_apply f g
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' c := by simp [Algebra.algebraMap_eq_smul_one, hm.counit_eq_one]
+
+@[simp]
+theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C)) :
+    hm.evalConv f = f.ofConv m :=
+  (rfl)
+
+end IsGroupLikeElem
 
 namespace TauCeti
 

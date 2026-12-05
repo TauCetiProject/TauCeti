@@ -17,10 +17,11 @@ is a homomorphism of convolution algebras over the coefficients.
 Tensoring with either counit gives two more such homomorphisms, the exterior products
 with the convolution unit; by `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`
 their products recover the exterior product of arbitrary linear maps, and their images commute
-(`WithConv.commute_mulTensor_one_mulTensor_one`). Evaluation at a group-like element is a
-homomorphism of convolution algebras into the coefficients (`IsGroupLikeElem.evalConv`), and a
-point `A →ₐ[R] C` is determined by its image in the convolution algebra of linear maps
-(`WithConv.toConv_toLinearMap_injective`).
+(`WithConv.commute_mulTensor_one_mulTensor_one`). A point `A →ₐ[R] C` is determined by its image
+in the convolution algebra of linear maps (`WithConv.toConv_toLinearMap_injective`).
+Post-composition with an algebra map of the coefficients commutes with the exterior product
+(`AlgHom.convPostcomp_mulTensor`) and with transposed multiplication
+(`TauCeti.Bialgebra.convolutionDelta_convPostcomp`).
 
 ## References
 
@@ -99,34 +100,21 @@ theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
 
 end WithConv
 
+/-- Post-composition with an algebra map commutes with the exterior product. -/
+theorem AlgHom.convPostcomp_mulTensor {R B B' M N : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] [Semiring B'] [Algebra R B'] [AddCommMonoid M] [Module R M] [Coalgebra R M]
+    [AddCommMonoid N] [Module R N] [Coalgebra R N] (φ : B →ₐ[R] B') (f : WithConv (M →ₗ[R] B))
+    (g : WithConv (N →ₗ[R] B)) :
+    φ.convPostcomp (mulTensor f g) = mulTensor (φ.convPostcomp f) (φ.convPostcomp g) := by
+  refine ofConv_injective (TensorProduct.ext' fun m n => ?_)
+  simp
+
 /-- A point `g : A →ₐ[R] C` is determined by its image `toConv g.toLinearMap` in the convolution
 algebra of linear maps. -/
 theorem WithConv.toConv_toLinearMap_injective {R A C : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] [Semiring C] [Algebra R C] :
     Function.Injective fun g : WithConv (A →ₐ[R] C) => toConv g.ofConv.toLinearMap :=
   fun _ _ h => ofConv_injective (AlgHom.toLinearMap_injective (congrArg ofConv h))
-
-namespace IsGroupLikeElem
-
-variable {R C M : Type*} [CommSemiring R] [CommSemiring C] [Algebra R C]
-  [AddCommMonoid M] [Module R M] [Coalgebra R M] {m : M}
-
-/-- Evaluation at a group-like element, a homomorphism from the convolution algebra to the
-coefficients. -/
-def evalConv (hm : IsGroupLikeElem R m) : WithConv (M →ₗ[R] C) →ₐ[C] C where
-  toFun f := f.ofConv m
-  map_one' := by simp [hm.counit_eq_one]
-  map_mul' f g := hm.ofConv_convMul_apply f g
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  commutes' c := by simp [Algebra.algebraMap_eq_smul_one, hm.counit_eq_one]
-
-@[simp]
-theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C)) :
-    hm.evalConv f = f.ofConv m :=
-  (rfl)
-
-end IsGroupLikeElem
 
 namespace TauCeti
 namespace Bialgebra
@@ -146,6 +134,13 @@ theorem convolutionDelta_def :
 theorem convolutionDelta_apply (f : WithConv (A →ₗ[R] C)) :
     convolutionDelta R C A f = toConv (f.ofConv ∘ₗ LinearMap.mul' R A) :=
   (rfl)
+
+/-- Transposed multiplication commutes with post-composition by an algebra map of the
+coefficients. -/
+theorem convolutionDelta_convPostcomp {C' : Type*} [CommSemiring C'] [Algebra R C']
+    (φ : C →ₐ[R] C') (f : WithConv (A →ₗ[R] C)) :
+    convolutionDelta R C' A (φ.convPostcomp f) = φ.convPostcomp (convolutionDelta R C A f) :=
+  DFunLike.congr_fun ((_root_.Bialgebra.mulCoalgHom R A).convPrecomp_comp_convPostcomp φ) f
 
 /-- The transposed multiplication evaluates at the product on a pure tensor. -/
 @[simp]

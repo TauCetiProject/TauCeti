@@ -193,36 +193,15 @@ private theorem X_dvd_of_mem_congruenceSubgroup {N : ℕ} (hN : N ≠ 0)
     (Ideal.mem_span_singleton.1 (mem_congruenceSubgroup_iff_toLinearMap_sub_one.1 hg h))
 
 omit [Algebra ℚ R] in
-/-- Reduction modulo `t ^ M` of the convolution element of a tangent vector is the convolution
-element of the reduced tangent vector. -/
-private theorem convPostcomp_toConv_algEquivSelf_comp (M : ℕ)
-    (d : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
-    (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-        (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-          (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧))) =
-      toConv ((CounitAlgebra.algEquivSelf k H
-          (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ M})).toLinearMap ∘ₗ
-        ((Derivation.mapValue (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})) d :
-            Derivation k H (CounitAlgebra k H (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ M}))) :
-          H →ₗ[k] CounitAlgebra k H (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ M}))) := by
-  ext a
-  simpa using (CounitAlgebra.algEquivSelf_apply k H _ _).symm
-
-omit [Algebra ℚ R] in
-/-- The Leibniz rule for the reduction modulo `t ^ M` of a tangent vector. -/
-private theorem convPostcomp_toConv_algEquivSelf_comp_mul' (M : ℕ)
-    (d : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
-    toConv (((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-        (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-          (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))).ofConv ∘ₗ LinearMap.mul' k H) =
-      mulTensor 1 ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-          (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-            (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))) +
-        mulTensor ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-          (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-            (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))) 1 := by
-  rw [convPostcomp_toConv_algEquivSelf_comp]
-  exact Derivation.toConv_algEquivSelf_comp_comp_mul' _
+/-- Reduction modulo `t ^ M` preserves the Leibniz rule. -/
+private theorem convPostcomp_mkₐ_comp_mul' {δ : WithConv (H →ₗ[k] R⟦X⟧)}
+    (hmul : toConv (δ.ofConv ∘ₗ LinearMap.mul' k H) = mulTensor 1 δ + mulTensor δ 1) (M : ℕ) :
+    toConv (((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp δ).ofConv ∘ₗ
+        LinearMap.mul' k H) =
+      mulTensor 1 ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp δ) +
+        mulTensor ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp δ) 1 := by
+  rw [← convolutionDelta_apply, convolutionDelta_convPostcomp, convolutionDelta_apply, hmul,
+    map_add, AlgHom.convPostcomp_mulTensor, AlgHom.convPostcomp_mulTensor, map_one]
 
 /-- The exponential series of a tangent vector whose convolution element `δ` has values in `(t)`.
 -/
@@ -258,12 +237,25 @@ private theorem toConv_logSeries_comp_mul' (g : WithConv (H →ₐ[k] R⟦X⟧))
       mulTensor 1 (logSeries (toConv g.ofConv.toLinearMap - 1)) +
         mulTensor (logSeries (toConv g.ofConv.toLinearMap - 1)) 1 := by
   refine WithConv.eq_of_forall_convPostcomp_mkₐ_eq iInf_span_X_pow_eq_bot fun M => ?_
-  have h := toConv_log_comp_mul' (isNilpotent_convPostcomp_mkₐ_sub_one hg M)
+  rw [← convolutionDelta_apply, ← convolutionDelta_convPostcomp, map_add,
+    AlgHom.convPostcomp_mulTensor, AlgHom.convPostcomp_mulTensor, map_one,
+    convPostcomp_mkₐ_logSeries hg, convolutionDelta_apply]
+  exact toConv_log_comp_mul' (isNilpotent_convPostcomp_mkₐ_sub_one hg M)
     (AlgHom.toConv_toLinearMap_comp_mul'
       ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).comp g.ofConv))
-  rw [← convPostcomp_mkₐ_logSeries hg] at h
-  refine ofConv_injective (TensorProduct.ext' fun a b => ?_)
-  simpa using congrArg (fun F => F.ofConv (a ⊗ₜ[k] b)) h
+
+/-- **Multiplicativity of the exponential series**, glued from the finite levels, where it is the
+multiplicativity of the finite exponential. -/
+private theorem toConv_expSeries_comp_mul' {δ : WithConv (H →ₗ[k] R⟦X⟧)}
+    (hδ : ∀ h, X ∣ δ.ofConv h)
+    (hmul : toConv (δ.ofConv ∘ₗ LinearMap.mul' k H) = mulTensor 1 δ + mulTensor δ 1) :
+    toConv ((expSeries δ).ofConv ∘ₗ LinearMap.mul' k H) =
+      mulTensor (expSeries δ) (expSeries δ) := by
+  refine WithConv.eq_of_forall_convPostcomp_mkₐ_eq iInf_span_X_pow_eq_bot fun M => ?_
+  rw [← convolutionDelta_apply, ← convolutionDelta_convPostcomp, AlgHom.convPostcomp_mulTensor,
+    convPostcomp_mkₐ_expSeries hδ, convolutionDelta_apply]
+  exact toConv_exp_comp_mul' (isNilpotent_convPostcomp_mkₐ hδ M)
+    (convPostcomp_mkₐ_comp_mul' hmul M)
 
 /-- The exponential of a tangent vector whose convolution element has values in `(t)`, a point
 of `G(R⟦t⟧)`. Multiplicativity and unitality hold modulo every power of `t`. -/
@@ -276,14 +268,14 @@ private noncomputable def expLoop (d : Derivation k H (CounitAlgebra k H R⟦X�
       (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))).ofConv
     (eq_of_forall_mk_span_X_pow_eq fun M => by
       have h := ofConv_exp_apply_one (isNilpotent_convPostcomp_mkₐ hd M)
-        (convPostcomp_toConv_algEquivSelf_comp_mul' M d)
+        (convPostcomp_mkₐ_comp_mul' d.toConv_algEquivSelf_comp_comp_mul' M)
       rw [← convPostcomp_mkₐ_expSeries hd] at h
       simpa using h)
-    fun a b => eq_of_forall_mk_span_X_pow_eq fun M => by
-      have h := congrArg (fun F => F.ofConv (a ⊗ₜ[k] b)) (toConv_exp_comp_mul'
-        (isNilpotent_convPostcomp_mkₐ hd M) (convPostcomp_toConv_algEquivSelf_comp_mul' M d))
-      rw [← convPostcomp_mkₐ_expSeries hd] at h
-      simpa using h)
+    fun a b => by
+      simpa only [convolutionDelta_apply_tmul, mulTensor_apply_tmul] using
+        congrArg (fun F => F.ofConv (a ⊗ₜ[k] b))
+          ((convolutionDelta_apply k R⟦X⟧ H _).trans
+            (toConv_expSeries_comp_mul' hd d.toConv_algEquivSelf_comp_comp_mul')))
 
 private theorem toConv_expLoop (d : Derivation k H (CounitAlgebra k H R⟦X⟧))
     (hd : ∀ h, X ∣ (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
@@ -451,7 +443,9 @@ theorem congruenceLoopExpEquiv_apply_of_le {N' : ℕ} (hN : N ≠ 0) (hNN' : N �
         WithConv (H →ₐ[k] R⟦X⟧)) =
       congruenceLoopExpEquiv k H R hN ⟨d, congruenceTangent_mono
         (Ideal.span_singleton_le_span_singleton.2 (pow_dvd_pow X hNN')) d.property⟩ :=
-  (rfl)
+  point_eq_of_forall_convPostcomp_mkₐ_eq fun M => by
+    rw [convPostcomp_mkₐ_congruenceLoopExpEquiv_apply,
+      convPostcomp_mkₐ_congruenceLoopExpEquiv_apply]
 
 /-- The exponential of the zero tangent vector is the identity loop. -/
 @[simp]

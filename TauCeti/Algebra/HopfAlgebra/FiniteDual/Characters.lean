@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import TauCeti.RingTheory.IntegralClosure.CharacterDescent
 import TauCeti.Algebra.Coalgebra.Convolution
-import TauCeti.Algebra.Coalgebra.Convolution.Scalar
 
 /-!
 # Characters of the convolution dual

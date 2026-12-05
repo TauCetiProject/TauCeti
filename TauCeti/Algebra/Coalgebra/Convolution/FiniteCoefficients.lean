@@ -9,7 +9,6 @@ public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Characters
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.WithConv
 import TauCeti.Algebra.Coalgebra.Convolution
-import TauCeti.Algebra.Coalgebra.Convolution.Scalar
 
 /-!
 # Characters of a convolution algebra after extending coefficients
