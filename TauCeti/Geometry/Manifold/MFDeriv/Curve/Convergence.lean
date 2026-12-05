@@ -39,15 +39,15 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I 1 M]
   [CompactSpace M] [UniformSpace F] [T2Space F] {g : ℝ × ℝ → M}
 
-/-- **Loops of converging cylinders converge in `C¹`.** Let `C¹` maps `u_k` of the plane `ℝ × ℝ`
-converge to a `C¹` map `g` locally uniformly after an injective continuous map `e` of the compact
-manifold `M` into a Hausdorff uniform space, and let their derivatives converge locally uniformly in
-every extended chart. Then for every `s₀` and `t₀` the points `u_k(s₀, t)` with the velocities of
-the loops `τ ↦ u_k(s₀, τ)` converge in the tangent bundle to `g(s₀, t₀)` with the velocity of
-`τ ↦ g(s₀, τ)`, jointly as `k → ∞` and `t → t₀`. -/
+/-- **Loops of converging cylinders converge in `C¹`.** Let differentiable maps `u_k` of the plane
+`ℝ × ℝ` converge to a `C¹` map `g` locally uniformly after an injective continuous map `e` of the
+compact manifold `M` into a Hausdorff uniform space, and let their derivatives converge locally
+uniformly in every extended chart. Then for every `s₀` and `t₀` the points `u_k(s₀, t)` with the
+velocities of the loops `τ ↦ u_k(s₀, τ)` converge in the tangent bundle to `g(s₀, t₀)` with the
+velocity of `τ ↦ g(s₀, τ)`, jointly as `k → ∞` and `t → t₀`. -/
 theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly {e : M → F}
     (he : Continuous e) (he_inj : Injective e) {u : ℕ → ℝ × ℝ → M}
-    (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k)) (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 g)
+    (hu : ∀ k, MDifferentiable 𝓘(ℝ, ℝ × ℝ) I (u k)) (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 g)
     (hconv : TendstoLocallyUniformly (fun k ↦ e ∘ u k) (e ∘ g) atTop)
     (hd : ∀ α, TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (extChartAt I α ∘ u k))
       (fderiv ℝ (extChartAt I α ∘ g)) atTop (g ⁻¹' (extChartAt I α).source)) (s₀ t₀ : ℝ) :
@@ -99,7 +99,7 @@ theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly {e : M �
   refine ((ContinuousLinearMap.apply ℝ E ((0 : ℝ), (1 : ℝ))).continuous.tendsto _ |>.comp
     hfd).congr' ?_
   filter_upwards [hsrc] with p hp
-  rw [hcv ((hu p.1 _).mdifferentiableAt one_ne_zero),
+  rw [hcv (hu p.1 _),
     hcoord (hu p.1).continuous.continuousAt hp]
   rfl
 

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Convergence
-import TauCeti.Geometry.Symplectic.Floer.Breaking.Manifold
+import TauCeti.Geometry.Symplectic.Floer.Stationary
 
 /-!
 # Levels of Floer cylinders at regular action values in a weakly exact manifold
@@ -81,26 +81,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {g : ℝ × ℝ → M}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- **A stationary Floer cylinder lies over a periodic orbit.** Let `g` be a differentiable map of
-period one in `t` solving the Floer equation `∂ₛ g + J_t(g) (∂ₜ g - X_{H_t}(g)) = 0` everywhere.
-If `g` does not depend on `s`, then `t ↦ g(0, t)` is a one-periodic orbit of the Hamiltonian vector
-field of `H`. -/
-theorem mem_periodicSolutions_of_forall_apply_eq (hg : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I g)
-    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
-    (hgfl : ∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (g y))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) g y).toLinearMap)
-    (hst : ∀ s t, g (s, t) = g (0, t)) :
-    (fun t ↦ g (0, t)) ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
-  refine mem_periodicSolutions.2 ⟨fun t ↦ ?_, fun t ↦ hgper 0 t⟩
-  have hgt := hg (0, t)
-  have hc : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun t ↦ g (0, t)) t :=
-    hgt.comp t ((differentiableAt_const 0).prodMk differentiableAt_id).mdifferentiableAt
-  have h := Manifold.hasMFDerivAt_curveVelocity hc
-  rwa [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ g (a, b)) hgt,
-    ← stdComplexLineImag_eq, (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq hgt
-      (hgfl (0, t)) fun r ↦ hst r t).2] at h
-
 /-- **A limit of Floer cylinders at a regular action value is not stationary.** Let `ω` be a
 weakly exact two-form on a compact boundaryless manifold `M` and `H` a continuous Hamiltonian. Let
 `u_k` be `C²` maps of period one in `t` whose loops `t ↦ u_k(0, t)` have caps, and whose actions
@@ -137,7 +117,7 @@ their derivatives converging locally uniformly in every extended chart. Then `g`
       (⟨u p.1 (0, p.2), Manifold.curveVelocity I (fun τ ↦ u p.1 (0, τ)) p.2⟩ : TangentBundle I M))
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨g (0, t), Manifold.curveVelocity I (fun τ ↦ g (0, τ)) t⟩) :=
     fun t _ ↦ (tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly he he_inj
-      (fun k ↦ (hu k).of_le one_le_two) (hg.of_le one_le_two) hconv hd 0 t).mono_left
+      (fun k ↦ (hu k).mdifferentiable two_ne_zero) (hg.of_le one_le_two) hconv hd 0 t).mono_left
         (prod_mono le_rfl nhdsWithin_le_nhds)
   obtain ⟨w, hw⟩ := exists_isCap_of_tendsto (hloop hg) (fun t ↦ hgper 0 t) hγ hlim
     (.of_forall hcap)
