@@ -96,6 +96,8 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
+  values of `y` and `z` on `[a, b]`, then `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`.
 * `TauCeti.intervalIntegral.tendstoUniformlyOn_riemannSum` and
   `TauCeti.intervalIntegral.tendsto_riemannSum`: for a Banach-space-valued function jointly
   continuous on `uIcc a b ×ˢ K` (with `K` compact), or continuous on `uIcc a b`, uniform
@@ -755,3 +757,17 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- If `N` is `K`-Lipschitz on a set that contains the values of `y` and `z` on `[a, b]`, then
+`∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`. -/
+theorem LipschitzOnWith.integral_norm_sub_sq_le {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {N : E → F} {K : NNReal} {S : Set E} (hN : LipschitzOnWith K N S)
+    {y z : ℝ → E} {μ : Measure ℝ} {a b : ℝ} (hab : a ≤ b) (hy : MapsTo y (Icc a b) S)
+    (hz : MapsTo z (Icc a b) S)
+    (hNyz : IntervalIntegrable (fun s ↦ ‖N (y s) - N (z s)‖ ^ 2) μ a b)
+    (hyz : IntervalIntegrable (fun s ↦ ‖y s - z s‖ ^ 2) μ a b) :
+    ∫ s in a..b, ‖N (y s) - N (z s)‖ ^ 2 ∂μ ≤ (K : ℝ) ^ 2 * ∫ s in a..b, ‖y s - z s‖ ^ 2 ∂μ := by
+  rw [← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_mono_on hab hNyz (hyz.const_mul _) fun s hs ↦ ?_
+  rw [← mul_pow, ← dist_eq_norm, ← dist_eq_norm]
+  exact pow_le_pow_left₀ dist_nonneg (hN.dist_le_mul _ (hy hs) _ (hz hs)) 2

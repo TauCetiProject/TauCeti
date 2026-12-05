@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 public import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Data.Set.Card
 
+import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 
 /-!
@@ -33,6 +34,10 @@ by the sum of their outer measures divided by `k + 1`.
 * `MeasureTheory.lintegral_enat_eq_tsum` and `MeasureTheory.lintegral_enat_le_tsum`:
   `∫⁻ x, (f x : ℝ≥0∞) ∂μ` equals `∑' k, μ {x | (k : ℕ∞) < f x}` when strict superlevel sets are
   measurable, and is bounded above by `∑' k, μ {x | (k : ℕ∞) < f x}` for arbitrary `f : β → ℕ∞`.
+* `ENNReal.le_encard_setOf_natCast_lt`: an extended nonnegative number is at most the number of
+  natural numbers below it.
+* `MeasureTheory.lintegral_le_tsum_measure_natCast_lt`: for an arbitrary `f : β → ℝ≥0∞`,
+  `∫⁻ x, f x ∂μ` is bounded above by `∑' m : ℕ, μ {x | (m : ℝ≥0∞) < f x}`.
 -/
 
 public section
@@ -82,6 +87,25 @@ theorem lintegral_enat_le_tsum {β : Type*} [MeasurableSpace β] (μ : Measure �
     ∫⁻ x, (f x : ℝ≥0∞) ∂μ ≤ ∑' k : ℕ, μ {x | (k : ℕ∞) < f x} :=
   (lintegral_congr fun _ => by simp).trans_le
     (lintegral_encard_setOf_le_tsum μ fun (k : ℕ) x => (k : ℕ∞) < f x)
+
+/-- An extended nonnegative number `r` is at most the number of natural numbers below it. -/
+theorem _root_.ENNReal.le_encard_setOf_natCast_lt (r : ℝ≥0∞) :
+    r ≤ ({m : ℕ | (m : ℝ≥0∞) < r}.encard : ℝ≥0∞) := by
+  -- The set is `{m | m < ⌈r⌉ₑ}`, whose cardinality is the extended ceiling `⌈r⌉ₑ ≥ r`.
+  have hset : {m : ℕ | (m : ℝ≥0∞) < r} = {m : ℕ | (m : ℕ∞) < ⌈r⌉ₑ} := by
+    ext
+    simp [ENat.lt_ceil]
+  rw [hset, Set.encard_setOf_natCast_lt]
+  exact ENat.le_ceil_self
+
+/-- **Outer-measure tail-sum bound for `ℝ≥0∞`-valued functions.** For any (not necessarily
+measurable) `f : β → ℝ≥0∞`, the lower Lebesgue integral of `f` is bounded above by the sum of the
+outer measures `μ {x | (m : ℝ≥0∞) < f x}` over the natural numbers `m`: `f x` is at most the
+number of natural numbers below it. -/
+theorem lintegral_le_tsum_measure_natCast_lt {β : Type*} [MeasurableSpace β] (μ : Measure β)
+    (f : β → ℝ≥0∞) : ∫⁻ x, f x ∂μ ≤ ∑' m : ℕ, μ {x | (m : ℝ≥0∞) < f x} :=
+  (lintegral_mono fun x => ENNReal.le_encard_setOf_natCast_lt (f x)).trans
+    (lintegral_encard_setOf_le_tsum μ fun (m : ℕ) x => (m : ℝ≥0∞) < f x)
 
 /-- The outer measure of points lying in more than `k` sets of a countable family is at most
 the sum of their outer measures divided by `k + 1`. The sets need not be measurable. -/

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -36,7 +38,11 @@ finiteness or positivity hypothesis on `x`. This is the case `s = t` of geometri
 At `x = 0` the product `0 ^ α * 0 ^ (1 - α)` vanishes for every real `α`, since one exponent is
 positive. A real power distributes over a product `c * r` whose factor `r` is neither `0` nor `∞`,
 and `(p ^ α * q ^ (1 - α)) ^ α⁻¹ * q ^ (1 - α⁻¹) = p` for such `q` and `α ≠ 0`; these handle
-the integrand `p ^ α q ^ (1 - α)` of Hellinger integrals.
+the integrand `p ^ α q ^ (1 - α)` of Hellinger integrals. So does the inequality
+`α p ≤ p ^ α q ^ (1 - α) + (α - 1) q` for `α ≥ 1`, the weighted inequality of
+arithmetic and geometric means for the weights `1 / α` and `1 - 1 / α`; for `α > 1` and finite
+`p` and `q` it is an equality exactly when `p = q`, by the strict tangent-line inequality for
+real powers.
 Rescaling the factors of a weighted geometric mean `a ^ p * b ^ q` by finite `F⁻¹` and `G⁻¹`
 rescales it by `(F ^ p * G ^ q)⁻¹`; this normalizes suprema to one in Prékopa–Leindler.
 For distinct `x` and `y` such a weighted geometric mean `x ^ (1 - p) * y ^ p` still dominates
@@ -107,6 +113,9 @@ the product; this is a form of Young's inequality with constant one. A pointwise
 `‖a‖ ≤ ‖b‖ + ‖c‖` between norms gives `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`,
 which integrates to a triangle inequality for `∫ ‖·‖ᵖ`.
 
+For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0∞` is at most the
+`p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family.
+
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
 ## Main declarations
@@ -126,6 +135,10 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.mul_rpow_of_ne_zero_of_ne_top`: `(c * r) ^ z = c ^ z * r ^ z` for `r ≠ 0, ∞`.
 * `ENNReal.rpow_mul_rpow_one_sub_rpow_inv_mul_rpow`:
   `(p ^ α * q ^ (1 - α)) ^ α⁻¹ * q ^ (1 - α⁻¹) = p` for `α ≠ 0` and `q ≠ 0, ∞`.
+* `ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add`:
+  `α p ≤ p ^ α q ^ (1 - α) + (α - 1) q` for `α ≥ 1`.
+* `ENNReal.ofReal_mul_eq_rpow_mul_rpow_one_sub_add_iff`: its equality case, `p = q`, for `α > 1`
+  and finite `p` and `q`.
 * `ENNReal.le_rpow_add`: `x ^ y * x ^ z ≤ x ^ (y + z)` for all real `y` and `z`.
 * `ENNReal.inv_mul_rpow_mul_inv_mul_rpow`:
   `(F⁻¹ * a) ^ p * (G⁻¹ * b) ^ q = (F ^ p * G ^ q)⁻¹ * (a ^ p * b ^ q)` for finite `F`, `G`.
@@ -168,6 +181,8 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.rpow_one_sub_inv_mul_le_add_rpow`: `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`.
 * `ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add`: `‖a‖ ≤ ‖b‖ + ‖c‖` gives
   `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`.
+* `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
+  `0 ≤ p`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -183,6 +198,11 @@ namespace ENNReal
 /-- Natural and real powers commute in `ℝ≥0∞`. -/
 theorem pow_rpow_comm (x : ℝ≥0∞) (n : ℕ) (y : ℝ) : (x ^ n) ^ y = (x ^ y) ^ n := by
   rw [← rpow_natCast_mul, mul_comm, rpow_mul_natCast]
+
+/-- Raising `x ^ y` to the power `z / y` gives `x ^ z` in `ℝ≥0∞`, for `y ≠ 0`. -/
+theorem rpow_rpow_div_cancel (x : ℝ≥0∞) {y : ℝ} (z : ℝ) (hy : y ≠ 0) :
+    (x ^ y) ^ (z / y) = x ^ z := by
+  rw [← rpow_mul, mul_div_cancel₀ z hy]
 
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
@@ -272,6 +292,85 @@ theorem rpow_mul_rpow_one_sub_rpow_inv_mul_rpow (p : ℝ≥0∞) {q : ℝ≥0∞
       (rpow_ne_top_of_ne_zero hq0 hq), ← rpow_mul, ← rpow_mul,
     mul_inv_cancel₀ hα, rpow_one, mul_assoc, ← rpow_add _ _ hq0 hq,
     show (1 - α) * α⁻¹ + (1 - α⁻¹) = 0 by field_simp; ring, rpow_zero, mul_one]
+
+/-- For `α ≥ 1`, `α p ≤ p ^ α q ^ (1 - α) + (α - 1) q`. For `α > 1`, where `q = ∞` or
+`q = 0 < p` the right side is `∞`; elsewhere this is the weighted inequality of arithmetic and
+geometric means applied to `p ^ α q ^ (1 - α)` and `q` with weights `1 / α` and `1 - 1 / α`. -/
+theorem ofReal_mul_le_rpow_mul_rpow_one_sub_add {α : ℝ} (hα : 1 ≤ α) (p q : ℝ≥0∞) :
+    ENNReal.ofReal α * p ≤ p ^ α * q ^ (1 - α) + ENNReal.ofReal (α - 1) * q := by
+  rcases hα.eq_or_lt with rfl | hα
+  · simp
+  by_cases hq : q = ∞
+  · rw [hq, mul_top (ofReal_pos.mpr (sub_pos.mpr hα)).ne', add_top]
+    exact le_top
+  have hα0 : 0 < α := by linarith
+  by_cases hq0 : q = 0
+  · by_cases hp0 : p = 0
+    · simp [hp0]
+    rw [hq0, zero_rpow_of_neg (by linarith),
+      mul_top ((rpow_eq_zero_iff_of_pos hα0).not.mpr hp0), top_add]
+    exact le_top
+  have hw₁ : 0 ≤ α⁻¹ := inv_nonneg.mpr hα0.le
+  have hw₂ : 0 ≤ 1 - α⁻¹ := sub_nonneg.mpr (inv_le_one_of_one_le₀ hα.le)
+  -- `p = (p^α q^(1-α))^(1/α) q^(1 - 1/α)`, and the weighted mean inequality applies.
+  have hamgm := geom_mean_le_arith_mean2_weighted α⁻¹.toNNReal (1 - α⁻¹).toNNReal
+    (p ^ α * q ^ (1 - α)) q
+    (by rw [← Real.toNNReal_add hw₁ hw₂, add_sub_cancel, Real.toNNReal_one])
+  rw [Real.coe_toNNReal _ hw₁, Real.coe_toNNReal _ hw₂,
+    rpow_mul_rpow_one_sub_rpow_inv_mul_rpow p hq0 hq hα0.ne'] at hamgm
+  calc ENNReal.ofReal α * p
+      ≤ ENNReal.ofReal α * (ENNReal.ofReal α⁻¹ * (p ^ α * q ^ (1 - α)) +
+          ENNReal.ofReal (1 - α⁻¹) * q) := by gcongr; exact hamgm
+    _ = p ^ α * q ^ (1 - α) + ENNReal.ofReal (α - 1) * q := by
+      have h₁ : ENNReal.ofReal α * ENNReal.ofReal α⁻¹ = 1 := by
+        rw [← ENNReal.ofReal_mul hα0.le, mul_inv_cancel₀ hα0.ne', ENNReal.ofReal_one]
+      have h₂ : ENNReal.ofReal α * ENNReal.ofReal (1 - α⁻¹) = ENNReal.ofReal (α - 1) := by
+        rw [← ENNReal.ofReal_mul hα0.le]; congr 1; field_simp
+      rw [mul_add, ← mul_assoc _ (ENNReal.ofReal α⁻¹), h₁, one_mul,
+        ← mul_assoc _ (ENNReal.ofReal (1 - α⁻¹)), h₂]
+
+/-- The equality case of `ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add`: for `α > 1` and finite
+`p` and `q`, `α p = p ^ α q ^ (1 - α) + (α - 1) q` exactly when `p = q`. Where `q = 0 < p` the
+right side is `∞`; for `q > 0` and `p ≠ q` the strict tangent-line inequality
+`Real.rpow_add_mul_rpow_sub_one_mul_sub_lt_rpow` at `q` makes the inequality strict. -/
+theorem ofReal_mul_eq_rpow_mul_rpow_one_sub_add_iff {α : ℝ} (hα : 1 < α) {p q : ℝ≥0∞}
+    (hp : p ≠ ∞) (hq : q ≠ ∞) :
+    ENNReal.ofReal α * p = p ^ α * q ^ (1 - α) + ENNReal.ofReal (α - 1) * q ↔ p = q := by
+  have hα0 : 0 < α := by linarith
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases hq0 : q = 0
+    · by_contra hp0
+      rw [hq0] at hp0 h
+      rw [zero_rpow_of_neg (by linarith),
+        mul_top ((rpow_eq_zero_iff_of_pos hα0).not.mpr hp0), top_add] at h
+      exact mul_ne_top ofReal_ne_top hp h
+    by_contra hpq
+    have h' := congrArg ENNReal.toReal h
+    simp only [toReal_add (mul_ne_top (rpow_ne_top_of_nonneg hα0.le hp)
+        (rpow_ne_top_of_ne_zero hq0 hq)) (mul_ne_top ofReal_ne_top hq),
+      toReal_mul, ← toReal_rpow, toReal_ofReal hα0.le,
+      toReal_ofReal (sub_nonneg.mpr hα.le)] at h'
+    have hb : 0 < q.toReal := toReal_pos hq0 hq
+    -- Multiplying `q ^ α + α q ^ (α - 1) (p - q) < p ^ α` by `q ^ (1 - α)` contradicts `h'`.
+    have hlt := mul_lt_mul_of_pos_right
+      (Real.rpow_add_mul_rpow_sub_one_mul_sub_lt_rpow hα toReal_nonneg hb.le
+        fun e ↦ hpq ((toReal_eq_toReal_iff' hp hq).mp e))
+      (Real.rpow_pos_of_pos hb (1 - α))
+    have e₁ : q.toReal ^ α * q.toReal ^ (1 - α) = q.toReal := by
+      rw [← Real.rpow_add hb, add_sub_cancel, Real.rpow_one]
+    have e₂ : q.toReal ^ (α - 1) * q.toReal ^ (1 - α) = 1 := by
+      rw [← Real.rpow_add hb, sub_add_sub_cancel, sub_self, Real.rpow_zero]
+    have e : (q.toReal ^ α + α * q.toReal ^ (α - 1) * (p.toReal - q.toReal)) *
+        q.toReal ^ (1 - α) = α * p.toReal - (α - 1) * q.toReal := by
+      linear_combination e₁ + α * (p.toReal - q.toReal) * e₂
+    linarith
+  · rintro rfl
+    rcases eq_or_ne p 0 with rfl | hp0
+    · rw [zero_rpow_mul_zero_rpow_one_sub, mul_zero, mul_zero, add_zero]
+    rw [← rpow_add _ _ hp0 hp, add_sub_cancel, rpow_one]
+    calc ENNReal.ofReal α * p = ENNReal.ofReal (1 + (α - 1)) * p := by rw [add_sub_cancel]
+      _ = p + ENNReal.ofReal (α - 1) * p := by
+        rw [ENNReal.ofReal_add zero_le_one (by linarith), ENNReal.ofReal_one, add_mul, one_mul]
 
 /-- The product `x ^ y * x ^ z` is at most `x ^ (y + z)`, for every `x` and all real `y` and `z`;
 this is the `ℝ≥0∞` form of `Real.le_rpow_add`. Away from `0` and `∞` it is an equality. At `0` and
@@ -613,6 +712,14 @@ theorem enorm_rpow_le_two_rpow_mul_add_of_norm_le_add {E G H : Type*} [Seminorme
       using ENNReal.ofReal_le_ofReal h
   exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
     (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
+
+/-- For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family `a` in `ℝ≥0∞` is at most
+the `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family. -/
+theorem rpow_le_rpow_tsum_rpow_div {ι : Type*} (a : ι → ℝ≥0∞) (j : ι) {r p : ℝ} (hr : 0 < r)
+    (hp : 0 ≤ p) : a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r) := by
+  rw [← rpow_rpow_div_cancel (a j) p hr.ne']
+  gcongr
+  exact le_tsum (fun i => a i ^ r) j
 
 end ENNReal
 

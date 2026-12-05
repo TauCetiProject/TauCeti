@@ -77,7 +77,7 @@ namespace TauCeti
 
 open IntermediateField Polynomial
 
-open scoped RatFunc
+open scoped _root_.RatFunc
 
 universe u v
 

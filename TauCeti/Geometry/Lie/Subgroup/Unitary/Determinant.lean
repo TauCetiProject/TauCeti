@@ -7,12 +7,20 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.CStarAlgebra.Basic
+public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
+public import TauCeti.Geometry.Lie.Submersion
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.UnitaryGroup
+public import TauCeti.Geometry.Manifold.Instances.Unitary
+public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
+public import TauCeti.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The quotient `U(n) ⧸ SU(n)` is the circle group
@@ -26,6 +34,16 @@ It is a closed normal subgroup, so `U(n) ⧸ SU(n)` is a Lie group, with the cha
 `Subgroup.lieGroup_quotientOfIsClosed`, where `U(n)` carries its native Lie group structure as the
 unitary group of the matrices with the `ℓ²` operator norm. This file identifies it with the circle.
 
+* **The determinant as a smooth homomorphism.** The determinant `U(n) → U(1)` is a smooth
+  homomorphism (`Matrix.UnitaryGroup.detCircleSmoothHom`). For an index `i`, the diagonal matrices
+  `diag(1, …, z, …, 1)` with `z` in position `i` form a smooth homomorphism `U(1) → U(n)`
+  (`Matrix.UnitaryGroup.diagonalCircleSmoothHom`), built from the diagonal torus
+  `TauCeti.unitaryTorusHom`, whose composite with the determinant is the identity
+  (`Matrix.UnitaryGroup.detCircleSmoothHom_comp_diagonalCircleSmoothHom`). So for a nonempty index
+  type the Lie map of the determinant is surjective
+  (`Matrix.UnitaryGroup.surjective_lieMap_detCircleSmoothHom`); with the surjectivity of the
+  determinant these are the hypotheses of the first isomorphism theorem for Lie groups
+  (`Subgroup.quotientKerDiffeomorph`).
 * **The group.** For a nonempty index type, the determinant descends to a diffeomorphism of Lie
   groups from `U(n) ⧸ SU(n)` onto the circle `Circle`, with its Lie group structure as the unit
   sphere of `ℂ` (`Matrix.UnitaryGroup.quotientKerDetCircleDiffeomorph`). The determinant is onto
@@ -42,6 +60,20 @@ unitary group of the matrices with the `ℓ²` operator norm. This file identifi
   (`TauCeti.re_trace_coe_unitaryLieAlgebra`). This is Jacobi's formula at the identity. So the
   kernel of this differential consists of the trace-free skew-Hermitian matrices, `𝔰𝔲(n)`.
 
+* **The determinant as an orbit projection.** `SU(n)` acts on `U(n)` by left multiplication,
+  smoothly, freely and properly, and the fibres of the determinant are its orbits
+  (`Matrix.UnitaryGroup.detCircle_eq_detCircle_iff`). For a nonempty index type the determinant is
+  a surjective submersion (`Matrix.UnitaryGroup.isSubmersion_detCircle`, by
+  `ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap`), so it presents `U(1)` as the orbit
+  space `SU(n) \ U(n)`.
+
+* **The kernel of the determinant as a closed subgroup.** The kernel `SU(n)` of the determinant,
+  with its closed-subgroup Lie group structure, has dimension `n² - 1`
+  (`Matrix.UnitaryGroup.finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`): acting on `U(n)`
+  by left multiplication, its orbits are the fibres of the determinant
+  (`MonoidHom.apply_eq_apply_iff_exists_smul_eq`), so the dimension count for an orbit projection
+  (`ProperSMul.finrank_eq_add_of_isSubmersion`) gives `dim U(n) = dim U(1) + dim SU(n)`.
+
 These identify the residual group `U(n) ⧸ SU(n)`, acting on spaces reduced by `SU(n)`, with the
 circle, through the determinant.
 
@@ -49,12 +81,20 @@ circle, through the determinant.
 
 All declarations are in the namespace `Matrix.UnitaryGroup`.
 
+* `detCircleSmoothHom`: the determinant `U(n) → U(1)` as a smooth homomorphism.
+* `diagonalCircleSmoothHom`: the section `z ↦ diag(1, …, z, …, 1)` of the determinant.
+* `surjective_lieMap_detCircleSmoothHom`: for nonempty `n` the Lie map of the determinant is
+  surjective.
+* `detCircle_eq_detCircle_iff`, `isSubmersion_detCircle`: the determinant is a surjective
+  submersion whose fibres are the orbits of `SU(n)` acting by left multiplication.
 * `quotientKerDetCircleDiffeomorph`: the diffeomorphism of Lie groups `U(n) ⧸ SU(n) ≃ U(1)`.
 * `coe_quotientKerDetCircleDiffeomorph`: its underlying map is the isomorphism of topological
   groups `ContinuousMulEquiv.quotientKerEquivOfSurjective detCircle`, so it is a group isomorphism.
 * `quotientKerDetCircleDiffeomorph_mk`, `quotientKerDetCircleDiffeomorph_symm_detCircle`: it sends
   the class of `U` to `det U`.
 * `mfderiv_coe_detCircle_one`: the differential of the determinant at the identity is the trace.
+* `finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`: the kernel `SU(n)` of the determinant
+  has dimension `n² - 1`.
 
 ## References
 
@@ -68,15 +108,167 @@ public section
 
 noncomputable section
 
-open Manifold
+open Function Manifold
 open scoped Matrix.Norms.L2Operator ContDiff
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
-  LieGroup.minSmoothness_of_isRCLikeNormedField
+  LieGroup.minSmoothness_of_isRCLikeNormedField finrank_real_complex_fact'
 
 namespace Matrix.UnitaryGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-! ### The determinant as a smooth homomorphism -/
+
+/-- The determinant `U(n) → U(1)` is smooth. -/
+theorem contMDiff_detCircle :
+    ContMDiff (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞ (detCircle : unitaryGroup n ℂ → Circle) := by
+  have hdet : ContDiff ℝ ∞ (fun A : Matrix n n ℂ ↦ A.det) :=
+    ContDiff.matrix_det fun i j ↦ (entryLinearMap ℝ ℂ i j).toContinuousLinearMap.contDiff
+  have hmem (U : unitaryGroup n ℂ) : (U : Matrix n n ℂ).det ∈ Metric.sphere (0 : ℂ) 1 :=
+    mem_sphere_zero_iff_norm.2 (CStarRing.norm_of_mem_unitary (det_of_mem_unitary U.property))
+  exact ((hdet.contMDiff.comp Unitary.contMDiff_val).codRestrict_sphere hmem).congr fun U ↦
+    Circle.ext (coe_detCircle U)
+
+/-- **The determinant of `U(n)` as a smooth homomorphism** to the circle `U(1)`. -/
+def detCircleSmoothHom :
+    ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞ (unitaryGroup n ℂ) Circle where
+  toMonoidHom := detCircle
+  contMDiff_toFun := contMDiff_detCircle
+
+@[simp]
+theorem coe_detCircleSmoothHom :
+    ⇑(detCircleSmoothHom : ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
+      (unitaryGroup n ℂ) Circle) = detCircle :=
+  (rfl)
+
+@[simp]
+theorem toMonoidHom_detCircleSmoothHom :
+    (detCircleSmoothHom : ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
+      (unitaryGroup n ℂ) Circle).toMonoidHom = detCircle :=
+  (rfl)
+
+/-! ### A smooth section of the determinant -/
+
+/-- The section `z ↦ diag(1, …, z, …, 1)` of the determinant, with `z` in position `i`, is
+smooth. -/
+theorem contMDiff_unitaryTorusHom_mulSingle (i : n) :
+    ContMDiff (𝓡 1) (Unitary.model (Matrix n n ℂ)) ∞
+      (fun z : Circle ↦ TauCeti.unitaryTorusHom n (Pi.mulSingle i z)) := by
+  rw [Unitary.contMDiff_iff]
+  -- `Pi.mulSingle i = Function.update 1 i` by definition, and `diagonal` is linear.
+  have h : ContDiff ℝ ∞ (fun w : ℂ ↦ diagonal (Pi.mulSingle i w)) :=
+    (diagonalLinearMap n ℝ ℂ).toContinuousLinearMap.contDiff.comp
+      (contDiff_update ∞ (1 : n → ℂ) i)
+  refine (h.contMDiff.comp (contMDiff_coe_sphere.of_le le_top)).congr fun z : Circle ↦ ?_
+  rw [TauCeti.coe_unitaryTorusHom]
+  congr 1
+  funext j
+  exact Pi.apply_mulSingle (fun _ ↦ ((↑) : Circle → ℂ)) (fun _ ↦ Circle.coe_one) i z j
+
+/-- **A section of the determinant of `U(n)`**: the diagonal matrix `diag(1, …, z, …, 1)` with
+`z ∈ U(1)` in position `i`, a point of the diagonal torus `TauCeti.unitaryTorusHom`, as a smooth
+homomorphism. -/
+def diagonalCircleSmoothHom (i : n) :
+    ContMDiffMonoidMorphism (𝓡 1) (Unitary.model (Matrix n n ℂ)) ∞ Circle (unitaryGroup n ℂ) where
+  toMonoidHom := (TauCeti.unitaryTorusHom n).comp (MonoidHom.mulSingle (fun _ ↦ Circle) i)
+  contMDiff_toFun := contMDiff_unitaryTorusHom_mulSingle i
+
+@[simp]
+theorem coe_diagonalCircleSmoothHom (i : n) :
+    ⇑(diagonalCircleSmoothHom i) = fun z ↦ TauCeti.unitaryTorusHom n (Pi.mulSingle i z) :=
+  (rfl)
+
+/-- The determinant composed with its section is the identity of `U(1)`. -/
+@[simp]
+theorem detCircleSmoothHom_comp_diagonalCircleSmoothHom (i : n) :
+    detCircleSmoothHom.comp (diagonalCircleSmoothHom i) = ContMDiffMonoidMorphism.id :=
+  DFunLike.ext _ _ fun z ↦ by simp
+
+/-- **The Lie map of the determinant of `U(n)` is surjective** for a nonempty index type: the Lie
+map of the section `z ↦ diag(1, …, z, …, 1)` is a right inverse. -/
+theorem surjective_lieMap_detCircleSmoothHom [Nonempty n] :
+    Surjective (lieMap (detCircleSmoothHom :
+      ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞ (unitaryGroup n ℂ) Circle)) :=
+  fun X ↦ ⟨lieMap (diagonalCircleSmoothHom (Classical.arbitrary n)) X, by
+    rw [← LieHom.comp_apply, ← lieMap_comp, detCircleSmoothHom_comp_diagonalCircleSmoothHom,
+      lieMap_id, one_apply_eq_self]⟩
+
+/-! ### The determinant as an orbit projection -/
+
+section Orbit
+
+/-- `SU(n)` acts on `U(n)` by left multiplication. -/
+instance instMulActionSpecialUnitaryGroup :
+    MulAction (specialUnitaryGroup n ℂ) (unitaryGroup n ℂ) :=
+  MulAction.compHom _ (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
+
+/-- `SU(n)` acts on `U(n)` by left multiplication. -/
+theorem specialUnitaryGroup_smul_def (k : specialUnitaryGroup n ℂ) (g : unitaryGroup n ℂ) :
+    k • g = Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup k * g :=
+  (rfl)
+
+/-- The matrix of `k • g` for `SU(n)` acting on `U(n)` by left multiplication is `k * g`. -/
+@[simp]
+theorem coe_specialUnitaryGroup_smul (k : specialUnitaryGroup n ℂ) (g : unitaryGroup n ℂ) :
+    ((k • g : unitaryGroup n ℂ) : Matrix n n ℂ) = (k : Matrix n n ℂ) * g :=
+  (rfl)
+
+/-- The action of `SU(n)` on `U(n)` by left multiplication is smooth. -/
+instance instContMDiffSMulSpecialUnitaryGroup : ContMDiffSMul (specialUnitaryGroup.model n ℂ)
+    (Unitary.model (Matrix n n ℂ)) ∞ (specialUnitaryGroup n ℂ) (unitaryGroup n ℂ) :=
+  MulAction.contMDiffSMul_compHom (f := Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
+    specialUnitaryGroup.isSmoothEmbedding_inclusion_unitaryGroup.contMDiff
+
+/-- `SU(n)` acts on `U(n)` by smooth maps. -/
+instance instContMDiffConstSMulSpecialUnitaryGroup :
+    ContMDiffConstSMul (Unitary.model (Matrix n n ℂ)) ∞ (specialUnitaryGroup n ℂ)
+      (unitaryGroup n ℂ) :=
+  ContMDiffSMul.contMDiffConstSMul (specialUnitaryGroup.model n ℂ)
+
+/-- The compact group `SU(n)` acts properly on `U(n)`. -/
+instance instProperSMulSpecialUnitaryGroup :
+    ProperSMul (specialUnitaryGroup n ℂ) (unitaryGroup n ℂ) :=
+  have : ContinuousSMul (specialUnitaryGroup n ℂ) (unitaryGroup n ℂ) :=
+    ⟨(ContMDiffSMul.contMDiff_smul (I := specialUnitaryGroup.model n ℂ)
+      (I' := Unitary.model (Matrix n n ℂ)) (n := ∞)).continuous⟩
+  TauCeti.properSMul_of_compactSpace _ _
+
+/-- `SU(n)` acts freely on `U(n)`. -/
+instance instIsCancelSMulSpecialUnitaryGroup :
+    IsCancelSMul (specialUnitaryGroup n ℂ) (unitaryGroup n ℂ) where
+  left_cancel' k g g' h := by simpa only [specialUnitaryGroup_smul_def, mul_right_inj] using h
+  right_cancel' k k' g h := by
+    simp only [specialUnitaryGroup_smul_def, mul_left_inj] at h
+    exact Submonoid.inclusion_injective _ h
+
+/-- **The fibres of the determinant are the `SU(n)`-orbits**: two unitary matrices have the same
+determinant exactly when they differ by left multiplication by an element of `SU(n)`. -/
+theorem detCircle_eq_detCircle_iff {g g' : unitaryGroup n ℂ} :
+    detCircle g = detCircle g' ↔ ∃ k : specialUnitaryGroup n ℂ, k • g = g' := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hu : g' * g⁻¹ ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker := by
+      rw [MonoidHom.mem_ker, map_mul, map_inv, ← h, mul_inv_cancel]
+    refine ⟨⟨((g' * g⁻¹ : unitaryGroup n ℂ) : Matrix n n ℂ),
+      mem_ker_detCircle_iff_mem_specialUnitaryGroup.1 hu⟩, ?_⟩
+    ext : 1
+    rw [coe_specialUnitaryGroup_smul, Subtype.coe_mk, ← Submonoid.coe_mul, inv_mul_cancel_right]
+  · rintro ⟨k, rfl⟩
+    have hk : detCircle (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup k) = 1 :=
+      mem_ker_detCircle_iff_mem_specialUnitaryGroup.2 k.property
+    rw [specialUnitaryGroup_smul_def, map_mul, hk, one_mul]
+
+/-- **The determinant `U(n) → U(1)` is a submersion** for a nonempty index type: it is a surjective
+homomorphism of Lie groups with surjective Lie map. With
+`Matrix.UnitaryGroup.detCircle_eq_detCircle_iff` it presents `U(1)` as the orbit space of `SU(n)`
+acting on `U(n)`. -/
+theorem isSubmersion_detCircle [Nonempty n] :
+    IsSubmersion (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
+      (detCircle : unitaryGroup n ℂ → Circle) := by
+  simpa using detCircleSmoothHom.isSubmersion_of_surjective_lieMap
+    surjective_lieMap_detCircleSmoothHom
+
+end Orbit
 
 /-! ### The quotient Lie group -/
 
@@ -134,6 +326,34 @@ theorem quotientKerDetCircleDiffeomorph_symm_detCircle (U : unitaryGroup n ℂ) 
     (isClosed_ker_detCircle (n := n))
   (congrArg _ (quotientKerDetCircleDiffeomorph_mk U).symm).trans
     (Diffeomorph.symm_apply_apply _ _)
+
+/-- **The dimension of `SU(n)`.** The Lie algebra of the kernel `SU(n)` of the determinant has
+dimension `n² - 1`: the determinant `U(n) → U(1)` is a submersion whose fibres are the orbits of
+`SU(n)`, so `dim U(n) = dim U(1) + dim SU(n)`, and `U(n)` has dimension `n²`. -/
+theorem finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one :
+    Module.finrank ℝ (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
+      (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule + 1 =
+        Fintype.card n * Fintype.card n := by
+  let d := TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
+    (isClosed_ker_detCircle (n := n))
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := Unitary.model (Matrix n n ℂ)) (M := unitaryGroup n ℂ)
+  have : IsClosed ((detCircle : unitaryGroup n ℂ →* Circle).ker : Set (unitaryGroup n ℂ)) :=
+    isClosed_ker_detCircle
+  have h := ProperSMul.finrank_eq_add_of_isSubmersion
+    (I := 𝓘(ℝ, (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
+      (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule))
+    isSubmersion_detCircle
+    (detCircle : unitaryGroup n ℂ →* Circle).apply_eq_apply_iff_exists_smul_eq
+  rw [finrank_euclideanSpace_fin] at h
+  -- `GroupLieAlgebra I G` is by definition the tangent space `TangentSpace I 1`, which is the
+  -- model space of `I`: for `U(n)`, the Lie algebra `𝔲(n)`, of dimension `n²`.
+  have hU : Module.finrank ℝ (LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
+      (I := 𝓘(ℝ, Matrix n n ℂ)) (unitarySubgroup (Matrix n n ℂ)ˣ))) =
+        Fintype.card n * Fintype.card n :=
+    TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n)
+  omega
 
 end Quotient
 

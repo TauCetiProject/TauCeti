@@ -31,6 +31,8 @@ is the colimit, in `Over S`, of its restrictions `X ×_S U` to the affine opens 
 * `AlgebraicGeometry.Scheme.OpenCover.fromDirectedRefinement`: the refinement morphism to `𝒰`.
 * `AlgebraicGeometry.Scheme.colimitPresentationAffineOpens`: a scheme over `S` is the colimit of
   its restrictions to the affine opens of `S`.
+* `AlgebraicGeometry.Scheme.hom_ext_of_fromSpec`: morphisms out of a scheme `Y` agree once they
+  agree on `Spec Γ(Y, U)` for every affine open `U` of `Y`.
 -/
 
 public section
@@ -120,5 +122,15 @@ theorem colimitPresentationAffineOpens_diag_map_left {U V : S.affineOpens} (f : 
 theorem colimitPresentationAffineOpens_ι_app_left (U : S.affineOpens) :
     ((S.colimitPresentationAffineOpens X).ι.app U).left = pullback.fst X.hom U.val.ι :=
   rfl
+
+/-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U)` for every affine open
+`U` of `Y`. -/
+theorem hom_ext_of_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z}
+    (h : ∀ U : Y.affineOpens, U.property.fromSpec ≫ f = U.property.fromSpec ≫ g) : f = g := by
+  refine Y.directedAffineCover.hom_ext _ _ fun U ↦ ?_
+  have hU : U.val.ι ≫ f = U.val.ι ≫ g := by
+    rw [← U.property.isoSpec_hom_fromSpec, Category.assoc, Category.assoc, h U]
+  -- The map of `directedAffineCover` at `U` is `U.ι`; the dependent source object blocks `rw`.
+  exact Scheme.directedAffineCover_f Y U ▸ hU
 
 end AlgebraicGeometry.Scheme

@@ -54,6 +54,8 @@ The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`
 
 ## Main declarations
 
+* `CategoryTheory.Pseudofunctor.StrongTrans.presheafHomMap`: the induced morphism on presheaves of
+  local morphisms.
 * `CategoryTheory.Pseudofunctor.StrongTrans.mapDescentData`: the functor on descent data induced
   by a strong transformation.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_mapDescentData`: it is an equivalence
@@ -324,6 +326,21 @@ lemma mapPullHom_mapPullHomEquiv_symm ⦃X₁ X₂ : C⦄ (M₁ : F.obj (.mk (op
     η.mapPullHom ((η.mapPullHomEquiv M₁ M₂ f₁ f₂ h).symm ψ) = ψ := by
   rw [← mapPullHomEquiv_apply _ _ _ _ _ h, Equiv.apply_symm_apply]
 
+/-- The morphism of presheaves of local morphisms induced by a strong transformation `η`: it sends
+`f^* M ⟶ f^* N` to its image `f^* (η M) ⟶ f^* (η N)`. -/
+def presheafHomMap {U : C} (M N : F.obj (.mk (op U))) :
+    F.presheafHom M N ⟶ G.presheafHom ((η.app (.mk (op U))).toFunctor.obj M)
+      ((η.app (.mk (op U))).toFunctor.obj N) where
+  app T := TypeCat.ofHom fun y ↦ η.mapPullHom y
+  naturality T T' g := by
+    ext y
+    exact η.mapPullHom_pullHom y g.unop.left T'.unop.hom T'.unop.hom (Over.w g.unop) (Over.w g.unop)
+
+@[simp]
+lemma presheafHomMap_app_apply {U : C} (M N : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
+    (y : (F.presheafHom M N).obj T) :
+    dsimp% (η.presheafHomMap M N).app T y = η.mapPullHom y := (rfl)
+
 /-- A strong transformation with fully faithful components identifies the presheaves of
 morphisms between objects and between their images. -/
 noncomputable def presheafHomIsoOfFullyFaithful
@@ -336,8 +353,7 @@ noncomputable def presheafHomIsoOfFullyFaithful
     (fun {T T'} f ↦ by
       ext φ
       simp only [Equiv.toIso, mapPullHomEquiv_apply]
-      exact η.mapPullHom_pullHom φ f.unop.left T'.unop.hom T'.unop.hom
-        (Over.w f.unop) (Over.w f.unop))
+      exact NatTrans.naturality_apply (η.presheafHomMap M N) f φ)
 
 /-- The isomorphism on Hom presheaves sends a local morphism to its image conjugated by the
 naturality isomorphisms of the strong transformation. -/
