@@ -10,6 +10,7 @@ public import Mathlib.Topology.UnitInterval
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.LocallyFinite
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # The closed-interval model of a mapping torus
@@ -131,11 +132,6 @@ theorem continuous_lift {β : Type*} [TopologicalSpace β] {f : F × I → β}
 
 /-! ### The homeomorphism with the mapping torus -/
 
-/-- Applying `φ ^ n` and then `φ ^ m` is applying `φ ^ (m + n)`. -/
-private theorem zpow_apply_zpow_apply (m n : ℤ) (x : F) :
-    (φ ^ m) ((φ ^ n) x) = (φ ^ (m + n)) x := by
-  rw [zpow_add, Homeomorph.mul_apply]
-
 /-- The point `(φ^(-⌊t⌋) x, fract t)` of the cylinder `F × I` representing the class of `(x, t)`,
 `t ∈ ℝ`, in the mapping torus, read in the closed-interval model. -/
 private def ofCylinder (p : F × ℝ) : IntervalMappingTorus φ :=
@@ -145,7 +141,7 @@ private def ofCylinder (p : F × ℝ) : IntervalMappingTorus φ :=
 private theorem ofCylinder_vadd (n : ℤ) (x : F) (t : ℝ) :
     ofCylinder φ ((φ ^ n) x, t + n) = ofCylinder φ (x, t) := by
   simp only [ofCylinder, Int.floor_add_intCast, Int.fract_add_intCast]
-  rw [zpow_apply_zpow_apply]
+  rw [← Homeomorph.zpow_add_apply]
   congr 3
   ring
 
@@ -157,7 +153,7 @@ private theorem ofCylinder_eq_of_mem_Icc (n : ℤ) {x : F} {t : ℝ} (ht : t ∈
     have hfl : ⌊t⌋ = n + 1 := by rw [h]; exact_mod_cast Int.floor_intCast (n + 1)
     have hfr : Int.fract t = 0 := by rw [h]; exact_mod_cast Int.fract_intCast (n + 1)
     have hφ : (φ ^ (-n)) x = φ ((φ ^ (-(n + 1))) x) := by
-      rw [show -n = 1 + -(n + 1) by ring, ← zpow_apply_zpow_apply, zpow_one]
+      rw [show -n = 1 + -(n + 1) by ring, Homeomorph.zpow_add_apply, zpow_one]
     have h1 : projIcc (0 : ℝ) 1 zero_le_one (t - n) = 1 := by
       rw [h, add_sub_cancel_left]
       exact projIcc_right zero_le_one
@@ -203,7 +199,7 @@ private def toMappingTorus : IntervalMappingTorus φ → MappingTorus φ :=
 private theorem mappingTorus_mk_zpow_floor_fract (x : F) (t : ℝ) :
     MappingTorus.mk φ ((φ ^ (-⌊t⌋)) x) (Int.fract t) = MappingTorus.mk φ x t := by
   have h := MappingTorus.mk_vadd φ ⌊t⌋ ((φ ^ (-⌊t⌋)) x) (Int.fract t)
-  simpa [zpow_apply_zpow_apply, Int.fract_add_floor] using h.symm
+  simpa [← Homeomorph.zpow_add_apply, Int.fract_add_floor] using h.symm
 
 /-- **The closed-interval model is the mapping torus**: `[x, t] ↦ [x, t]` is a homeomorphism from
 `(F × [0, 1]) / ((x, 0) ∼ (φ x, 1))` onto `TauCeti.MappingTorus φ`. Its inverse sends the class of
