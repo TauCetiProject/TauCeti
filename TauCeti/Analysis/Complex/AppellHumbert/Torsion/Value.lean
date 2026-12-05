@@ -26,9 +26,10 @@ of its valuation under twisted translation by a torsion point
 
 Adapted and generalized from `New.CMLattice.torsionValue`, `torsionValue_eq`, `torsionValue_mul`,
 `torsionValue_pow`, `torsionValue_twistedTranslate`, and `norm_torsionValue_twistedTranslate` in
-`grh-lean` (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-file `grh/src/Lib/CM/Integrality/TorsionValues.lean`), generalized from `CMLattice` over `ℂ` and
-`ℂ_[p]` to arbitrary `TauCeti.AppellHumbertData L` and arbitrary valuations `Valuation ℂ Γ₀`.
+`grh/src/Lib/CM/Integrality/TorsionValues.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized from `CMLattice` over `ℂ` and `ℂ_[p]` to arbitrary `TauCeti.AppellHumbertData L` and
+arbitrary valuations `Valuation ℂ Γ₀`.
 -/
 
 public noncomputable section
@@ -55,12 +56,14 @@ theorem torsionValue_eq (D : AppellHumbertData L) (f : V → ℂ) (u : V) :
   simp [torsionValue_def, twistedTranslate_apply]
 
 /-- Adding Appell–Humbert data multiplies torsion values of products of functions. -/
+@[simp]
 theorem torsionValue_add_mul (D₁ D₂ : AppellHumbertData L) (f g : V → ℂ) (u : V) :
     (D₁ + D₂).torsionValue (f * g) u = D₁.torsionValue f u * D₂.torsionValue g u := by
   simpa only [torsionValue_def, Pi.mul_apply] using congrFun (D₁.twistedTranslate_mul D₂ u f g) 0
 
-/-- Scaling an Appell–Humbert datum by `k : ℕ` raises the torsion value of `f ^ k` to the
-`k`-th power. -/
+/-- The torsion value of `f ^ k` for `k • D` equals the `k`-th power of the torsion value of `f`
+for `D`. -/
+@[simp]
 theorem torsionValue_nsmul_pow (D : AppellHumbertData L) (k : ℕ) (f : V → ℂ) (u : V) :
     (k • D).torsionValue (f ^ k) u = D.torsionValue f u ^ k := by
   simpa only [torsionValue_def, Pi.pow_apply] using congrFun (D.twistedTranslate_pow u f k) 0
@@ -76,8 +79,9 @@ theorem torsionValue_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ) 
 /-- For torsion points `u, v ∈ L.torsionPoints`, the Heisenberg phase relating the torsion values
 of `D.twistedTranslate v f` at `u` and `f` at `u + v` is a root of unity, so every valuation takes
 the same value on both. -/
+@[simp]
 theorem valuation_torsionValue_twistedTranslate {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
-    (val : Valuation ℂ Γ₀) (D : AppellHumbertData L) (f : V → ℂ) {u v : V}
+    (D : AppellHumbertData L) (val : Valuation ℂ Γ₀) (f : V → ℂ) {u v : V}
     (hu : u ∈ L.torsionPoints) (hv : v ∈ L.torsionPoints) :
     val (D.torsionValue (D.twistedTranslate v f) u) = val (D.torsionValue f (u + v)) := by
   rw [torsionValue_twistedTranslate, map_mul,
