@@ -101,15 +101,17 @@ include hX
 the Morse–Bott sense, is the complement `{cos θ > -1}` of the minimum circle. -/
 theorem biUnion_unstableSet_preimage_one_angleTorusHeight :
     ⋃ p ∈ angleTorusHeight ⁻¹' {1}, hX.flow.unstableSet p = {y | -1 < angleTorusHeight y} :=
-  hX.biUnion_unstableSet_preimage_singleton_eq_setOf_lt (by norm_num) angleTorusHeight_mem_Icc
-    mfderiv_angleTorusHeight_eq_zero_iff
+  hX.biUnion_unstableSet_preimage_singleton_eq_setOf_lt (by norm_num)
+    (fun y ↦ (angleTorusHeight_mem_Icc y).1) (fun y ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).1)
+    fun y h ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).2 (.inr h)
 
 /-- **The stable manifold of the minimum circle** of `cos θ`, for any pseudo-gradient adapted in
 the Morse–Bott sense, is the complement `{cos θ < 1}` of the maximum circle. -/
 theorem biUnion_stableSet_preimage_neg_one_angleTorusHeight :
     ⋃ r ∈ angleTorusHeight ⁻¹' {-1}, hX.flow.stableSet r = {y | angleTorusHeight y < 1} :=
-  hX.biUnion_stableSet_preimage_singleton_eq_setOf_lt (by norm_num) angleTorusHeight_mem_Icc
-    mfderiv_angleTorusHeight_eq_zero_iff
+  hX.biUnion_stableSet_preimage_singleton_eq_setOf_lt (by norm_num)
+    (fun y ↦ (angleTorusHeight_mem_Icc y).2) (fun y ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).1)
+    fun y h ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).2 (.inl h)
 
 /-- **The trajectories from the maximum circle to the minimum circle** of `cos θ`, for any
 pseudo-gradient adapted in the Morse–Bott sense, sweep out the complement `{-1 < cos θ < 1}` of the

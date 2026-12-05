@@ -62,8 +62,11 @@ the plane in `TauCeti.Analysis.Calculus.Morse.ShearedTorus`.
 
 The explicit profiles of `TauCeti.Analysis.Calculus.Morse.ShearedTorus.Standard`, for which `g` is
 the standard metric in Morse–Bott coordinates near the critical circles, are smooth, positive and
-`2π`-periodic, so they are instances of this construction. The transversality of the stable and
-unstable manifolds of the critical circles is not treated here.
+`2π`-periodic, so they are instances of this construction. The Morse–Bott regularity of the
+negative gradient field and the transversality of the stable and unstable manifolds of the critical
+circles are proved in `TauCeti.Geometry.Manifold.Morse.Bott.Examples.ShearedTorus.PseudoGradient`
+(`TauCeti.isBottAdaptedPseudoGradient_inv_two_smul_neg_mgradient_angleTorusHeight`,
+`TauCeti.IsBottAdaptedPseudoGradient.span_mtangentConeAt_sup_eq_top_angleTorusHeight`).
 
 ## Main definitions
 
