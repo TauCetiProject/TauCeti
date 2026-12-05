@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.RingTheory.FittingIdeal.Content
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 
 /-!
 # Weil restriction of a closed subscheme along an affine morphism
@@ -202,12 +203,8 @@ private noncomputable def coefficientIdealSheaf (I : Y.IdealSheafData) : S.Ideal
   map_ideal_basicOpen U f := by
     have hle : g ⁻¹ᵁ S.basicOpen f ≤ g ⁻¹ᵁ U.val := g.preimage_mono (S.basicOpen_le f)
     -- `Γ(Y, g⁻¹ D(f))` is the pushout of `Γ(S, D(f))` and `Γ(Y, g⁻¹ U)` over `Γ(S, U)`
-    have hpush := (isIso_pushoutSection_iff (IsPullback.of_horiz_isIso ⟨by simp⟩ :
-      IsPullback (𝟙 Y) g g (𝟙 S)) (S.basicOpen_le f) le_rfl (UY := g ⁻¹ᵁ S.basicOpen f)
-      (by simpa using hle)).1 (isIso_pushoutSection_of_isAffineOpen _ _ _ _ U.property
-        (S.affineBasicOpen f).property (U.property.preimage g))
-    simp only [Scheme.Hom.appLE_eq_app] at hpush
-    simp only [Scheme.Hom.appLE, Scheme.Hom.id_app] at hpush
+    have hpush := g.isPushout_app_restrict U.property (S.affineBasicOpen f).property
+      (S.basicOpen_le f)
     algebraize [(g.app U).hom, (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom,
       (g.app (S.basicOpen f)).hom, (Y.presheaf.map (homOfLE hle).op).hom,
       (Y.presheaf.map (homOfLE hle).op).hom.comp (g.app U).hom]
@@ -215,7 +212,7 @@ private noncomputable def coefficientIdealSheaf (I : Y.IdealSheafData) : S.Ideal
       .of_algebraMap_eq' congr($(g.naturality (homOfLE (S.basicOpen_le f)).op).hom).symm
     have : Algebra.IsPushout Γ(S, U) Γ(S, S.basicOpen f) Γ(Y, g ⁻¹ᵁ U)
         Γ(Y, g ⁻¹ᵁ S.basicOpen f) :=
-      ((CommRingCat.isPushout_iff_isPushout).1 hpush).symm
+      CommRingCat.isPushout_iff_isPushout.mp hpush
     have := hg U
     have key := Ideal.minorsIdeal_one_restrictScalars_map (A := Γ(S, U))
       (A' := Γ(S, S.basicOpen f)) (B' := Γ(Y, g ⁻¹ᵁ S.basicOpen f))
