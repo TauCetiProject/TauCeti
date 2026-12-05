@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
 
 /-!
 # Extension of structure group and restriction of torsors
@@ -16,6 +17,9 @@ its extension of structure group canonically identifies with the restricted exte
 This comparison is characterized by its value on the universal map into the extension.
 It allows extension of structure group to be used with different presentations of
 restricted torsors, in particular on slice sites.
+
+For a continuous and cocontinuous functor, `Torsor.restrict` is such a restricted torsor, and
+`Torsor.mapRestrictCanonicalIso` is the resulting comparison. It is natural in the torsor.
 
 The construction uses the universal property `Torsor.mapLift` of the contracted product,
 as in Giraud, *Cohomologie non abélienne*, III, §1.3.
@@ -301,5 +305,58 @@ lemma mapRestrictIso_comp {E : Type u₃} [Category.{v₃} E]
               (P.toMap φ))
       _ = _ := (P.toMap_mapRestrictIso_hom (v ⋙ u) φ P'' ec hec).symm
   exact (congrArg Hom.hom hb).symm
+
+section Cocontinuous
+
+variable [u.IsCocontinuous K J]
+
+/-- Restriction along a continuous and cocontinuous functor commutes with extension of structure
+group: the comparison `mapRestrictComparison` for the restrictions `Torsor.restrict`.
+
+The identifications `𝟙 _` are type-correct, and their compatibility with the actions holds by
+`rfl`, because `Torsor.restrict` is by definition the pushforward of the underlying sheaf with the
+restricted action. Use `toMap_mapRestrictCanonicalIso_hom` rather than unfolding it. -/
+noncomputable def mapRestrictCanonicalIso :
+    (P.restrict K u).map ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ) ≅
+      (P.map φ).restrict K u :=
+  P.mapRestrictComparison u φ (P.restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
+    ((P.map φ).restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
+
+/-- The comparison sends the universal map of the restricted torsor to the restriction of the
+universal map. -/
+@[reassoc (attr := simp)]
+lemma toMap_mapRestrictCanonicalIso_hom :
+    (P.restrict K u).toMap ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ) ≫
+        (P.mapRestrictCanonicalIso u φ).hom.hom =
+      (u.sheafPushforwardContinuous (Type w) K J).map (P.toMap φ) := by
+  -- The target identification is `𝟙 _`, so the comparison is `mapRestrictIso`. That identity
+  -- lives on the restricted sheaf, only definitionally the pushforward of the sheaf of `P`, so
+  -- `mapRestrictComparison_hom_hom_comp` is applied by `congrArg`: `rw` and `simp` cannot match it.
+  have h := P.mapRestrictComparison_hom_hom_comp u φ (P.restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
+    ((P.map φ).restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
+  rw [mapRestrictCanonicalIso, ← Category.comp_id (Hom.hom _)]
+  exact (congrArg (_ ≫ ·) h).trans ((P.toMap_mapRestrictIso_hom u φ _ _ _).trans
+    (Category.id_comp _))
+
+/-- The comparison of restriction with extension of structure group is natural in the torsor. -/
+@[reassoc]
+lemma mapRestrictCanonicalIso_hom_naturality {Q : Torsor G} (f : P ⟶ Q) :
+    (mapFunctor ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ)).map (restrictMap K u f) ≫
+        (Q.mapRestrictCanonicalIso u φ).hom =
+      (P.mapRestrictCanonicalIso u φ).hom ≫ restrictMap K u ((mapFunctor φ).map f) := by
+  apply map_hom_ext
+  -- `(mapFunctor φ').obj` and `Torsor.map φ'`, and the restricted sheaf and the pushforward of
+  -- the sheaf, are only definitionally equal, so `comp_hom`, `restrictMap_hom` and
+  -- `Functor.map_comp` cannot be rewritten or simplified in place: the steps are applied by hand.
+  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ (Q.mapRestrictCanonicalIso u φ).hom.hom)
+    (toMap_mapFunctor_map _ (restrictMap K u f))).trans (Eq.trans ?_
+      (P.toMap_mapRestrictCanonicalIso_hom_assoc u φ _).symm))
+  rw [Category.assoc, toMap_mapRestrictCanonicalIso_hom, restrictMap_hom]
+  let F := u.sheafPushforwardContinuous (Type w) K J
+  exact (F.map_comp _ _).symm.trans ((congrArg F.map (toMap_mapFunctor_map φ f).symm).trans
+    ((F.map_comp _ _).trans (congrArg (F.map (P.toMap φ) ≫ ·)
+      (restrictMap_hom K u ((mapFunctor φ).map f)).symm)))
+
+end Cocontinuous
 
 end CategoryTheory.Sheaf.Torsor
