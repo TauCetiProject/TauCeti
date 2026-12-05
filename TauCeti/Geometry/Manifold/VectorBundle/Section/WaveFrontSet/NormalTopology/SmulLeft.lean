@@ -105,7 +105,7 @@ def smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) : ScalarWaveFrontSpace Γ →L[ℝ] S
     refine ⟨B, hzB, hB, ?_⟩
     refine (((TauCeti.WaveFrontSpace.restrictCLM (Ω' := B)
         (Γ' := chartCone I Γ α ∩ (B : Set E) ×ˢ univ) subset_rfl ∘L
-          TauCeti.WaveFrontSpace.smulLeftCLM hg').restrictScalars ℝ ∘L
+          TauCeti.WaveFrontSpace.smulLeftCLM hg' inter_subset_left).restrictScalars ℝ ∘L
         BundleTest.ChartWaveFrontSpace.readingCLM α).continuous).congr
       fun u ↦ TauCeti.WaveFrontSpace.ext ?_
     simp only [smulLeftₗ, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_restrictScalars',
