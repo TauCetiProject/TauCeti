@@ -60,8 +60,8 @@ be an isometry.
   `ContinuousLinearMap.IsFredholm`). They carry the complex orientation of `A` to that of `A'` up
   to the same sign (`map_detLineCongr_complexDetLineOrientation_eq_neg_one_pow_smul`), and they
   conjugate the segment `A + t K` to the segment `A' + t K'`
-  (`TauCeti.add_smul_comp_eq_comp_add_smul`), along which orientation transport is natural
-  (`TauCeti.detLineOrientationTransport_map_detLineCongr`).
+  (`ContinuousLinearMap.add_smul_comp_eq_comp_add_smul`), along which orientation transport is
+  natural (`TauCeti.detLineOrientationTransport_map_detLineCongr`).
 
 ## Main definitions
 
@@ -226,7 +226,9 @@ private theorem map_detLineCongrOfEq_canonicalDetLineOrientation {A₁ A₂ : E 
   subst hA hK
   simp only [LinearMap.detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
 
-section Segment
+end TauCeti
+
+namespace ContinuousLinearMap
 
 variable {G H G' H' : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup H]
   [NormedSpace ℝ H] [NormedAddCommGroup G'] [NormedSpace ℝ G'] [NormedAddCommGroup H']
@@ -247,9 +249,7 @@ theorem add_smul_comp_eq_comp_add_smul {A K : G →L[ℝ] H} {A' K' : G' →L[�
     have hK : K' (e₁ x) = e₂ (K x) := add_left_cancel h₂
     simpa [hK] using h₁
 
-end Segment
-
-end TauCeti
+end ContinuousLinearMap
 
 namespace ContinuousLinearMap.IsFredholm
 

@@ -464,44 +464,26 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   have := hA'F.finite_ker
   have := hA'F.finite_coker
   -- The segments from `A` to `B` and from `A'` to `B'` are conjugate at every time.
-  have hS := add_smul_comp_eq_comp_add_smul (K := B - A) (K' := B' - A') (e₁ : E →L[ℝ] E')
-    (e₂ : F →L[ℝ] F') hAe
-    (by rwa [add_sub_cancel, add_sub_cancel])
-  obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
+  have hS := ContinuousLinearMap.add_smul_comp_eq_comp_add_smul (K := B - A) (K' := B' - A')
+    (e₁ : E →L[ℝ] E') (e₂ : F →L[ℝ] F') hAe (by rwa [add_sub_cancel, add_sub_cancel])
   have hAe' : (A' : E' →ₗ[ℝ] F') ∘ₗ e₁.toLinearEquiv.toLinearMap =
       e₂.toLinearEquiv.toLinearMap ∘ₗ (A : E →ₗ[ℝ] F) :=
     LinearMap.ext fun x ↦ DFunLike.congr_fun hAe x
-  rw [canonicalDetLineOrientation_def, canonicalDetLineOrientation_def,
-    hA.complexDetLineOrientation_eq hz hz0,
-    hA'.complexDetLineOrientation_eq (hz.detLineCongr _ _ hAe' hA' he₁ he₂)
-      ((LinearEquiv.map_ne_zero_iff _).2 hz0),
-    Module.Ray.map_apply, Module.Ray.map_apply]
   have hT : Continuous fun t : ℝ ↦ A + t • (B - A) := by fun_prop
   have hT' : Continuous fun t : ℝ ↦ A' + t • (B' - A') := by fun_prop
-  -- Move the starting point of the transport along `A' + t (B' - A')` to that along
-  -- `A + t (B - A)`, conjugated at time `0`.
-  have h₀ : rayOfNeZero ℝ (LinearMap.detLineCongrOfEq
-      (g := ((A' + (0 : ℝ) • (B' - A') : E' →L[ℝ] F') : E' →ₗ[ℝ] F')) (by rw [zero_smul, add_zero])
-      ((A : E →ₗ[ℝ] F).detLineCongr e₁.toLinearEquiv e₂.toLinearEquiv hAe' z))
-      ((LinearEquiv.map_ne_zero_iff _).2 ((LinearEquiv.map_ne_zero_iff _).2 hz0)) =
-    Module.Ray.map (((A + (0 : ℝ) • (B - A) : E →L[ℝ] F) : E →ₗ[ℝ] F).detLineCongr
-      e₁.toLinearEquiv e₂.toLinearEquiv (hS 0))
-      (rayOfNeZero ℝ (LinearMap.detLineCongrOfEq (by rw [zero_smul, add_zero]) z)
-        ((LinearEquiv.map_ne_zero_iff _).2 hz0)) := by
-    rw [Module.Ray.map_apply]
-    congr 1
-    exact LinearMap.detLineCongrOfEq_detLineCongr _ _ _ _ _ _ z
-  rw [h₀, detLineOrientationTransport_map_detLineCongr (T := fun t : ℝ ↦ A + t • (B - A))
+  -- Unfold both canonical orientations, carry the complex orientation of `A` to that of `A'`,
+  -- and compare the transports along the two segments by naturality.
+  rw [canonicalDetLineOrientation_def, canonicalDetLineOrientation_def,
+    ← IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation _ _ hAe' hA hA' he₁ he₂,
+    LinearMap.map_detLineCongrOfEq_map_detLineCongr
+      (f' := ((A + (0 : ℝ) • (B - A) : E →L[ℝ] F) : E →ₗ[ℝ] F))
+      (by rw [zero_smul, add_zero]) _ _ _ _ (hS 0),
+    detLineOrientationTransport_map_detLineCongr (T := fun t : ℝ ↦ A + t • (B - A))
       (S := fun t : ℝ ↦ A' + t • (B' - A')) (e₁ := fun _ ↦ e₁) (e₂ := fun _ ↦ e₂)
       hT.continuousOn (fun t _ ↦ hAF.add_of_isCompactOperator (by simpa using hK.smul t))
       hT'.continuousOn (fun t _ ↦ hA'F.add_of_isCompactOperator (by simpa using hK'.smul t))
       continuousOn_const continuousOn_const hS]
-  -- Both sides are now read off the same transported orientation at time `1`.
-  generalize detLineOrientationTransport (T := fun t : ℝ ↦ A + t • (B - A)) 0 1 _ _ _ = o
-  induction o using Module.Ray.ind with | h v hv => ?_
-  simp only [Module.Ray.map_apply]
-  congr 1
-  exact (LinearMap.detLineCongrOfEq_detLineCongr _ _ _ _ _ _ v).symm
+  exact (LinearMap.map_detLineCongrOfEq_map_detLineCongr _ _ _ _ _ _ _).symm
 
 end Congr
 
