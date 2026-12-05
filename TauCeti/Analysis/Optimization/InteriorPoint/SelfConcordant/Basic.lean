@@ -42,7 +42,7 @@ Fréchet derivatives. The second derivative is converted by `iteratedFDeriv_two_
 constant tuple `fun _ ↦ v`, without smoothness or domain membership assumptions.
 
 On the real line the condition need only be checked in the direction `1`: a convex `C³` function
-`f` on an open `U ⊆ ℝ` is self-concordant exactly when `|f‴ x| ≤ 2 (f″ x) ^ (3 / 2)` on `U`.
+`f` on an open `U ⊆ ℝ` is self-concordant exactly when `|f''' x| ≤ 2 (f'' x) ^ (3 / 2)` on `U`.
 
 ## Main definitions
 
@@ -54,7 +54,7 @@ On the real line the condition need only be checked in the direction `1`: a conv
   self-concordant function is nonnegative in every direction.
 * `TauCeti.SelfConcordantOn.mono`: self-concordance restricts to open convex subsets.
 * `TauCeti.selfConcordantOn_iff_abs_deriv_deriv_deriv_le`: on the real line, self-concordance is
-  `|f‴| ≤ 2 f″ ^ (3 / 2)`.
+  `|f'''| ≤ 2 f'' ^ (3 / 2)`.
 * `TauCeti.selfConcordantOn_of_fderiv_fderiv_fderiv_eq_zero`: a convex `C³` function with
   vanishing third derivative is self-concordant; `ContinuousLinearMap.selfConcordantOn_add_const`
   treats affine functions.
@@ -126,7 +126,7 @@ theorem mono {V : Set E} (hf : SelfConcordantOn f U) (hV : IsOpen V) (hVc : Conv
 end SelfConcordantOn
 
 /-- **Self-concordance on the real line.** A function `f` on an open set `U ⊆ ℝ` is
-self-concordant exactly when it is `C³` and convex on `U` and `|f‴ x| ≤ 2 (f″ x) ^ (3 / 2)` for
+self-concordant exactly when it is `C³` and convex on `U` and `|f''' x| ≤ 2 (f'' x) ^ (3 / 2)` for
 every `x ∈ U`. -/
 theorem selfConcordantOn_iff_abs_deriv_deriv_deriv_le {f : ℝ → ℝ} {U : Set ℝ} :
     SelfConcordantOn f U ↔ IsOpen U ∧ ContDiffOn ℝ 3 f U ∧ ConvexOn ℝ U f ∧
@@ -142,7 +142,7 @@ theorem selfConcordantOn_iff_abs_deriv_deriv_deriv_le {f : ℝ → ℝ} {U : Set
       ((hcont.contDiffAt (hU.mem_nhds hx)).eventually (by simp) |>.mono
         fun _ hy => hy.differentiableAt (by norm_num)) 1
     rwa [fderiv_fderiv_apply_one_one] at h1
-  -- In one variable the third derivative in the direction `v` is `v ^ 3 f‴ x`.
+  -- In one variable the third derivative in the direction `v` is `v ^ 3 f''' x`.
   have h3 :
       fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x v v v = v * v * v * deriv (deriv (deriv f)) x := by
     have h := iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod (f := f) (x := x) (m := ![v, v, v])
