@@ -510,6 +510,19 @@ theorem Hom.exists_app_eq_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Op
 
 end Span
 
+section EqToHom
+
+variable {X : Scheme.{u}}
+
+/-- Transporting a section along an equality of `𝒪_X`-modules and back is the identity. -/
+@[simp]
+lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (y : Γ(N, U)) :
+    (eqToHom h).app U ((eqToHom h.symm).app U y) = y := by
+  subst h
+  rfl
+
+end EqToHom
+
 section UnitHom
 
 variable {X : Scheme.{u}} (M : X.Modules)
