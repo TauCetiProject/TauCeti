@@ -52,35 +52,36 @@ namespace TauCeti
 /-- The scalar action of the base ring `R` on a module `S` over an `R`-algebra `A`, as a ring
 homomorphism into the endomorphism ring of `S`: the scalar `r` acts through `algebraMap R A r`,
 and the resulting endomorphism is `A`-linear because the image of `R` in `A` is central. -/
-def centralScalarRingHom (R A S : Type*) [CommRing R] [Ring A] [Algebra R A] [AddCommGroup S]
+def centralScalarRingHom (R A S : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid S]
     [Module A S] : R →+* Module.End A S where
   toFun r :=
     { toFun := fun s ↦ (algebraMap R A r) • s
       map_add' := fun s t ↦ smul_add _ _ _
       map_smul' := fun a s ↦ by
-        -- The goal is the application of the defining linear map; unfolding it is the content.
+        -- The goal is stated through the `LinearMap.coe_mk` and `AddHom.coe_mk` coercions
+        -- and the scalar `RingHom.id A a`; `change` unfolds those coercions to the defining
+        -- application, which is the content of this field.
         change (algebraMap R A r) • (a • s) = a • ((algebraMap R A r) • s)
         rw [← mul_smul, ← mul_smul, Algebra.commutes] }
   map_one' := by ext s; simp
   map_mul' := fun r₁ r₂ ↦ by
     ext s
-    -- As above, the goal is the application of the product endomorphism to `s`.
-    change (algebraMap R A (r₁ * r₂)) • s = (algebraMap R A r₁) • ((algebraMap R A r₂) • s)
-    rw [map_mul, mul_smul]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_mul, mul_smul, mul_apply_eq_comp]
   map_zero' := by ext s; simp
   map_add' := fun r₁ r₂ ↦ by ext s; simp [map_add, add_smul]
 
 @[simp]
-theorem centralScalarRingHom_apply (R A S : Type*) [CommRing R] [Ring A] [Algebra R A]
-    [AddCommGroup S] [Module A S] (r : R) (s : S) :
+theorem centralScalarRingHom_apply (R A S : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid S] [Module A S] (r : R) (s : S) :
     centralScalarRingHom R A S r s = (algebraMap R A r) • s := by
   rfl
 
-/-- A scalar `r` lies in the kernel of the scalar action of `R` on `S` if and only if it
-annihilates every element of `S` through the algebra map. -/
+/-- The scalar action of `r` on `S` is the zero endomorphism if and only if `r` annihilates
+every element of `S` through the algebra map. -/
 @[simp]
-theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommRing R] [Ring A] [Algebra R A]
-    [AddCommGroup S] [Module A S] (r : R) :
+theorem centralScalarRingHom_eq_zero_iff (R A S : Type*) [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid S] [Module A S] (r : R) :
     centralScalarRingHom R A S r = 0 ↔ ∀ s : S, (algebraMap R A r) • s = 0 := by
   constructor
   · intro h s
@@ -90,6 +91,14 @@ theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommRing R] [Ring A] [
     ext s
     rw [centralScalarRingHom_apply, LinearMap.zero_apply]
     exact h s
+
+/-- A scalar `r` lies in the kernel of the scalar action of `R` on `S` if and only if it
+annihilates every element of `S` through the algebra map. -/
+theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup S] [Module A S] (r : R) :
+    r ∈ RingHom.ker (centralScalarRingHom R A S) ↔ ∀ s : S, (algebraMap R A r) • s = 0 := by
+  rw [RingHom.mem_ker]
+  exact centralScalarRingHom_eq_zero_iff R A S r
 
 /-- The range of the scalar action of `R` on a module `S` over an `R`-algebra `A` has
 characteristic `ℓ`, for a prime `ℓ` killing the nontrivial module `S`. -/
@@ -117,9 +126,9 @@ theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero {R A S : Type*} [
       ∀ r ∈ I, ∀ s : S, (algebraMap R A r) • s = 0 := by
   classical
   have : Nontrivial S := IsSimpleModule.nontrivial A S
-  have hfinEnd : Finite (Module.End A S) := Finite.of_injective _ DFunLike.coe_injective
   have hfinK : Finite (centralScalarRingHom R A S).range :=
-    Finite.of_injective _ Subtype.val_injective
+    @Finite.of_injective _ _ (Finite.of_injective _ DFunLike.coe_injective) Subtype.val
+      Subtype.val_injective
   have hKfield : IsField (centralScalarRingHom R A S).range := Finite.isDomain_to_isField _
   have hcharK : CharP (centralScalarRingHom R A S).range ℓ :=
     charP_range_centralScalarRingHom hℓ hkill
@@ -129,7 +138,7 @@ theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero {R A S : Type*} [
     RingHom.quotientKerEquivRange _
   exact ⟨RingHom.ker (centralScalarRingHom R A S), MulEquiv.isField hKfield e.toMulEquiv,
     e.toEquiv.finite_iff.mpr hfinK,
-    charP_of_injective_ringHom (f := e.symm.toRingHom) (fun a b h ↦ e.symm.injective h) ℓ,
-    fun r hr s ↦ (mem_ker_centralScalarRingHom_iff R A S r).mp (RingHom.mem_ker.mp hr) s⟩
+    charP_of_injective_ringHom (f := e.symm.toRingHom) e.symm.injective ℓ,
+    fun r hr s ↦ (mem_ker_centralScalarRingHom_iff R A S r).mp hr s⟩
 
 end TauCeti
