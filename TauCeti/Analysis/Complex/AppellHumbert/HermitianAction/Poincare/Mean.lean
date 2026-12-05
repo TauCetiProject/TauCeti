@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.GramMatrix
-public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.PoincareKernel
+public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.Poincare.Kernel
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Quotient
