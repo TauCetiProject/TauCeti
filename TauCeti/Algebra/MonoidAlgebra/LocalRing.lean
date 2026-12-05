@@ -13,6 +13,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import Mathlib.RepresentationTheory.Invariants
@@ -318,9 +319,9 @@ variable {R : Type*} [CommRing R] [IsLocalRing R] {G : Type*} [CommMonoid G]
 ideal of `R` and the augmentation ideal. -/
 theorem maximalIdeal_eq_map_sup_ker_augmentation [IsLocalRing (MonoidAlgebra R G)] :
     maximalIdeal (MonoidAlgebra R G) =
-      (maximalIdeal R).map (algebraMap R (MonoidAlgebra R G)) ⊔ RingHom.ker (augmentation R G) :=
-  AlgHom.maximalIdeal_eq_map_sup_ker
-    { augmentation R G with commutes' := fun r ↦ by simp }
+      (maximalIdeal R).map (algebraMap R (MonoidAlgebra R G)) ⊔ RingHom.ker (augmentation R G) := by
+  rw [AlgHom.maximalIdeal_eq_map_sup_ker (Bialgebra.counitAlgHom R (MonoidAlgebra R G)),
+    ← RingHom.ker_coe_toRingHom, counitAlgHom_toRingHom]
 
 end MaximalIdeal
 
