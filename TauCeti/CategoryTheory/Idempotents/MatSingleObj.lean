@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Idempotents.Biproducts
-public import Mathlib.CategoryTheory.Preadditive.Mat
+public import TauCeti.CategoryTheory.Idempotents.Karoubi
+public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 
 /-!
@@ -70,10 +70,6 @@ end Mat_
 namespace Idempotents.Karoubi
 
 open Mat_
-
-/-- `Karoubi (Mat_ (SingleObj R))` has binary biproducts, as it has finite biproducts. -/
-instance hasBinaryBiproducts_mat_singleObj : HasBinaryBiproducts (Karoubi (Mat_ (SingleObj R))) :=
-  hasBinaryBiproducts_of_finite_biproducts _
 
 /-- The idempotent of an object of `Karoubi (Mat_ (SingleObj R))`, as a matrix. -/
 abbrev matrix (P : Karoubi (Mat_ (SingleObj R))) : Matrix P.X.ι P.X.ι R :=

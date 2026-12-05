@@ -36,6 +36,7 @@ corresponding equivalence for contravariant additive functors.
 
 ## Main declarations
 
+* The instance `HasBinaryBiproducts (Mat_ C)`, from finite biproducts.
 * `CategoryTheory.Mat_.isoOfEquiv e φ`: the monomial isomorphism `M ≅ N` determined by
   `e : M.ι ≃ N.ι` and `φ i : M.X i ≅ N.X (e i)`.
 * `CategoryTheory.Mat_.isoOfEquiv_refl`, `CategoryTheory.Mat_.isoOfEquiv_trans`,
@@ -83,6 +84,10 @@ theorem zero_apply {M N : Mat_ C} (i : M.ι) (j : N.ι) : (0 : M ⟶ N) i j = 0 
 
 /-- A one-term family is indexed by a singleton. -/
 instance (X : C) : Unique ((embedding C).obj X).ι := inferInstanceAs (Unique PUnit)
+
+/-- `Mat_ C` has binary biproducts, as it has finite biproducts. -/
+instance hasBinaryBiproducts : Limits.HasBinaryBiproducts (Mat_ C) :=
+  Limits.hasBinaryBiproducts_of_finite_biproducts _
 
 /-- The entry of a one-by-one matrix, with the indices typed as those of the one-term families.
 Mathlib's `Mat_.embedding_map` types the indices by the unfolded structure instead, so `simp` does
