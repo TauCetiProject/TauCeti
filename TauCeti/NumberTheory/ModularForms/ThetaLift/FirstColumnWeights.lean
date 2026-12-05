@@ -1,0 +1,55 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.AuxiliaryModulus
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.QuotientCard
+
+/-!
+# Change of modulus for the first-column lift weights
+
+The first column of the twisted grid uses the modulus with auxiliary exponent one,
+whereas its point data for the period comparison are read at the common deep modulus.
+The ratio of the two products of general linear group orders depends only on the
+auxiliary ideal, depth and node ranks, not on the twist.
+
+This is the weight comparison in `New.Data.exists_diagonalPeriodForm_transposedChain_eq`
+via `New.Data.exists_triangleGLCard_eq_mul_levelIndex` in
+[lsernau/grh-lean, `New/Determinant/AuxiliaryForms/GridFirstColumns.lean`][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/AuxiliaryForms/GridFirstColumns.lean
+-/
+
+public section
+
+open Matrix NumberField NumberField.IsCMField TauCeti.GlobalNumberFields
+open scoped NNReal NumberField
+
+namespace TauCeti.OneSidedBound.AdmissibleData
+
+/-- The product of the full residue group orders at the deep grid modulus is the
+product at the first-column modulus times a single power of the auxiliary ideal norm.
+Here `n i` is the rank at node `i` for the weight of the `i`-th transposed lift. -/
+theorem prod_natCard_GL_gridModulus_eq {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) [IsCMField (P.hostField (22 * D.e))]
+    (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
+    (n : Fin (2 ^ D.e) → ℕ) :
+    (∏ i, Nat.card (GL (Fin (n i)) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ D.b))) =
+      D.auxiliaryIdeal.absNorm ^ ((D.b - 1) * ∑ i, n i ^ 2) *
+        ∏ i, Nat.card (GL (Fin (n i)) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ 1)) := by
+  have hb : D.b - 1 + 1 = D.b := Nat.sub_add_cancel D.b_pos
+  have h : (D.auxiliaryIdeal * ξ.modulusIdeal).absNorm ≠ 0 := by
+    apply mt Ideal.absNorm_eq_zero_iff.mp
+    simpa only [D.gridModulus_eq_mul, pow_one] using D.gridModulus_ne_bot ξ 1
+  have horder (i : Fin (2 ^ D.e)) :=
+    Matrix.natCard_GL_quotient_pow_succ_mul h (D.b - 1) (Fin (n i))
+  rw [hb] at horder
+  simp only [Fintype.card_fin] at horder
+  rw [D.gridModulus_eq_mul ξ D.b, D.gridModulus_eq_mul ξ 1, pow_one]
+  simp_rw [horder]
+  rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finset.mul_sum]
+
+end TauCeti.OneSidedBound.AdmissibleData
