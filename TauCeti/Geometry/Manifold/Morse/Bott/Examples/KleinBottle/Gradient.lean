@@ -52,10 +52,11 @@ angular coordinates, whose trajectories are described in
   (`TauCeti.KleinBottle.proj_eq_of_isMIntegralCurve`). A trajectory through a point off the
   critical circles runs from `[t, 0] ∈ C₁` to `[t, π] ∈ C₀` over a single base point `[t]`
   (`TauCeti.KleinBottle.exists_tendsto_of_isMIntegralCurve_of_height_mem_Ioo`): both of its
-  endpoints lie over the same base point as the trajectory. On the plane, these trajectories are
-  parametrized by `ℝ / 2ℤ` (`TauCeti.KleinBottle.existsUnique_mkAngle_eq_of_height_mem_Ioo`); the
-  space of trajectories on `K` and its endpoint maps, as a double cover of the base circle, are
-  not formalized here.
+  endpoints lie over the same base point as the trajectory. The projections to `K` of these
+  trajectories are parametrized by `ℝ / 2ℤ`: every point of `K` off the critical circles lies on
+  the projection of the plane trajectory through `(π / 2, s)` for exactly one `s` modulo `2`
+  (`TauCeti.KleinBottle.existsUnique_mkAngle_eq_of_height_mem_Ioo`). The space of trajectories on
+  `K` and its endpoint maps, as a double cover of the base circle, are not formalized here.
 
 The coefficient `TauCeti.shearedTorusCoeff` is smooth, positive, even and `2π`-periodic, and for
 it `g` is the Euclidean metric in the signed Morse coordinates of the two critical circles
@@ -197,10 +198,6 @@ abbrev productRiemannianBundle :
   ⟨(productRiemannianMetric hh hpos heven hhp).toRiemannianMetric⟩
 
 /-! ### The gradient of the height function -/
-
-/-- The height function read on the plane of angular coordinates is `cos θ`. -/
-theorem height_comp_angleCover : height ∘ angleCover = fun x : ℝ × ℝ ↦ cos x.1 :=
-  funext fun x ↦ by rw [comp_apply, angleCover_apply, height_mkAngle]
 
 /-- **The negative gradient of the height.** For the product metric `h(θ) dθ² + dt²`, the
 negative gradient of `cos θ` at `[t, e^{iθ}]` is the image under the angular cover of the field
