@@ -156,9 +156,25 @@ theorem periodic_mkAngle (θ : ℝ) : Periodic (fun t ↦ mkAngle t θ) 2 := fun
   beta_reduce
   rw [show t + 2 = t + 1 + 1 by ring, mkAngle_add_one, mkAngle_add_one, neg_neg]
 
+/-- Moving the base coordinate by an integer `k` multiplies the angle by `(-1) ^ k`:
+`[t + k, θ] = [t, (-1) ^ k θ]`. -/
+theorem mkAngle_add_intCast (t θ : ℝ) (k : ℤ) :
+    mkAngle (t + k) θ = mkAngle t ((-1) ^ k * θ) := by
+  obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
+  · rw [(even_two_mul m).neg_one_zpow, one_mul, Int.cast_mul, Int.cast_two, mul_comm (2 : ℝ)]
+    exact (periodic_mkAngle θ).int_mul m t
+  · rw [(odd_two_mul_add_one m).neg_one_zpow, neg_one_mul, Int.cast_add, Int.cast_mul,
+      Int.cast_two, Int.cast_one, ← add_assoc, mkAngle_add_one, mul_comm (2 : ℝ)]
+    exact (periodic_mkAngle (-θ)).int_mul m t
+
 /-- The angle is defined modulo `2π`. -/
 theorem mkAngle_add_two_pi (t θ : ℝ) : mkAngle t (θ + 2 * π) = mkAngle t θ := by
   rw [mkAngle, mkAngle, Circle.periodic_exp θ]
+
+/-- The angle is defined modulo integer multiples of `2π`: `[t, θ + 2πm] = [t, θ]`. -/
+theorem mkAngle_add_intCast_mul_two_pi (t θ : ℝ) (m : ℤ) :
+    mkAngle t (θ + m * (2 * π)) = mkAngle t θ := by
+  rw [mkAngle, mkAngle, Circle.periodic_exp.int_mul m θ]
 
 /-- The map `(θ, t) ↦ [t, e^{iθ}]` from the cover `ℝ × ℝ` is continuous. -/
 theorem continuous_mkAngle : Continuous fun x : ℝ × ℝ ↦ mkAngle x.2 x.1 :=
