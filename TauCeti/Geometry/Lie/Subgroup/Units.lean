@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Differential
@@ -37,8 +38,10 @@ translates `g · 𝔤 = 𝔤 · g`.
 
 * `Subgroup.linearLieAlgebra`: the exponential-line set for a complete real normed algebra.
 * `Subgroup.linearLieSubalgebra`: the bundled transported Lie subalgebra.
-* `Subgroup.mem_linearLieSubalgebra_iff` and `Subgroup.coe_linearLieSubalgebra`: membership and
-  the carrier equation for closed subgroups.
+* `Subgroup.mem_linearLieSubalgebra_iff`, `Subgroup.coe_linearLieSubalgebra`,
+  `Subgroup.expUnit_mem_of_mem_linearLieSubalgebra`, `Subgroup.expUnitMem`, and
+  `Subgroup.coe_expUnitMem`: membership, the carrier equation, and containment of unit
+  exponentials for closed subgroups.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
@@ -48,8 +51,11 @@ translates `g · 𝔤 = 𝔤 · g`.
 * `Subgroup.star_mem_linearLieSubalgebra`: the same for the Lie algebra of a closed subgroup.
 * `Subgroup.conj_mem_linearLieSubalgebra`,
   `Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer`,
-  and `Subgroup.map_mulLeft_linearLieSubalgebra_eq_map_mulRight`: adjoint invariance and equality
-  `g · 𝔤 = 𝔤 · g` for elements of the normalizer.
+  `Subgroup.commute_of_mem_center_linearLieSubalgebra`,
+  `Subgroup.conj_mem_center_linearLieSubalgebra`,
+  and `Subgroup.map_mulLeft_linearLieSubalgebra_eq_map_mulRight`: adjoint invariance, centrality
+  commutation, invariance of the centre of `G.linearLieSubalgebra`, and equality `g · 𝔤 = 𝔤 · g`
+  for elements of the normalizer.
 * `Subgroup.le_of_linearLieSubalgebra_le`: a closed connected subgroup lies in every closed
   subgroup whose Lie algebra contains its own.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal` and
@@ -212,6 +218,22 @@ theorem coe_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ)) :
     (G.linearLieSubalgebra : Set R) = G.linearLieAlgebra :=
   Set.ext fun _ => mem_linearLieSubalgebra_iff hG
 
+/-- For a closed subgroup `G` of `Rˣ`, `expUnit x` lies in `G` for every `x` in its Lie algebra. -/
+theorem expUnit_mem_of_mem_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ))
+    (hx : x ∈ G.linearLieSubalgebra) : TauCeti.expUnit x ∈ G := by
+  simpa only [one_smul] using mem_linearLieAlgebra_iff.1 ((mem_linearLieSubalgebra_iff hG).1 hx) 1
+
+/-- For a closed subgroup `G` of `Rˣ`, the unit exponential `expUnit x` of an element `x` in its
+Lie algebra `G.linearLieSubalgebra`, bundled as an element of `G`. -/
+def expUnitMem (hG : IsClosed (G : Set Rˣ)) (x : G.linearLieSubalgebra) : G :=
+  ⟨TauCeti.expUnit (x : R), expUnit_mem_of_mem_linearLieSubalgebra hG x.property⟩
+
+/-- The underlying unit of `G.expUnitMem hG x` is `TauCeti.expUnit x`. -/
+@[simp]
+theorem coe_expUnitMem (hG : IsClosed (G : Set Rˣ)) (x : G.linearLieSubalgebra) :
+    (G.expUnitMem hG x : Rˣ) = TauCeti.expUnit (x : R) := by
+  rfl
+
 /-- Addition preserves the linear Lie algebra of a closed subgroup. -/
 theorem add_mem_linearLieAlgebra (hG : IsClosed (G : Set Rˣ))
     (hx : x ∈ G.linearLieAlgebra) (hy : y ∈ G.linearLieAlgebra) :
@@ -242,6 +264,38 @@ under which the adjoint action is conjugation in `R` (`TauCeti.Lie.unitsLieAlgeb
 theorem conj_mem_linearLieSubalgebra {y : Rˣ} (hy : y ∈ G) (hx : x ∈ G.linearLieSubalgebra) :
     (y : R) * x * ↑y⁻¹ ∈ G.linearLieSubalgebra :=
   conj_mem_linearLieSubalgebra_of_mem_normalizer (Subgroup.le_normalizer hy) hx
+
+/-- Elements of the centre of `G.linearLieSubalgebra` commute with every element of
+`G.linearLieSubalgebra`. -/
+theorem commute_of_mem_center_linearLieSubalgebra
+    (hx : x ∈ G.linearLieSubalgebra)
+    (hxZ : (⟨x, hx⟩ : G.linearLieSubalgebra) ∈ LieAlgebra.center ℝ G.linearLieSubalgebra)
+    (hy : y ∈ G.linearLieSubalgebra) : Commute x y := by
+  have hc := (LieModule.mem_maxTrivSubmodule ℝ G.linearLieSubalgebra
+    G.linearLieSubalgebra _).1 hxZ ⟨y, hy⟩
+  exact (commute_iff_lie_eq.2 (congrArg Subtype.val hc)).symm
+
+private theorem commute_conj_of_commute_inv_conj {M : Type*} [Monoid M] (u : Mˣ) {a b : M}
+    (h : Commute ((↑u⁻¹ : M) * a * ↑u) b) :
+    Commute a ((u : M) * b * ↑u⁻¹) := by
+  have hmap := h.map (MulDistribMulAction.toMulAut (ConjAct Mˣ) M (ConjAct.toConjAct u))
+  simpa [ConjAct.units_smul_def, mul_assoc] using hmap
+
+/-- The centre of `G.linearLieSubalgebra` is invariant under conjugation by `G`. -/
+theorem conj_mem_center_linearLieSubalgebra {y : Rˣ} (hy : y ∈ G)
+    (hx : x ∈ G.linearLieSubalgebra)
+    (hxZ : (⟨x, hx⟩ : G.linearLieSubalgebra) ∈ LieAlgebra.center ℝ G.linearLieSubalgebra) :
+    (⟨(y : R) * x * ↑y⁻¹, G.conj_mem_linearLieSubalgebra hy hx⟩ : G.linearLieSubalgebra) ∈
+      LieAlgebra.center ℝ G.linearLieSubalgebra := by
+  refine (LieModule.mem_maxTrivSubmodule ℝ G.linearLieSubalgebra
+    G.linearLieSubalgebra _).2 fun Y ↦ Subtype.ext ?_
+  have hc : Commute x (((y⁻¹ : Rˣ) : R) * Y * y) :=
+    commute_of_mem_center_linearLieSubalgebra hx hxZ
+      (G.conj_mem_linearLieSubalgebra (G.inv_mem hy) Y.property)
+  have hcomm : Commute (Y : R) ((y : R) * x * ↑y⁻¹) :=
+    commute_conj_of_commute_inv_conj y hc.symm
+  rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero, ← commute_iff_lie_eq]
+  exact hcomm
 
 /-- The Lie algebra of a closed subgroup stable under a continuous star is stable under the
 star. -/

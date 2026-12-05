@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
-import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.Matrix.Frobenius
@@ -82,6 +83,12 @@ subgroup of `GL(2, ℝ)` stable under transpose, which contains no other point o
   `(unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H`, is a maximal compact subgroup of `H`; it has the
   same image in `GL n 𝕜` as `Subgroup.unitaryPart H`
   (`Subgroup.map_subtype_unitarySubgroup_subgroupOf`).
+* `Matrix.GeneralLinearGroup.centralizerSpectralChar`: the continuous character on the units of
+  the centralizer of a Hermitian matrix `Z` whose value at `exp M` (for `M` commuting with `Z`)
+  is `Multiplicative.ofAdd (Re tr(Z * M))`.
+* `Subgroup.IsSelfAdjointLinearGroup`: closed subgroup of `GL n 𝕜` stable under `star` with
+  finitely many connected components, characterized over `ℝ` via the transpose by
+  `Subgroup.isSelfAdjointLinearGroup_iff_transpose`.
 * `Subgroup.subgroupOfCartanHomeomorphOfIsClosed`: the Cartan decomposition `K_H × 𝔭_H ≃ₜ H` with
   its compact factor `K_H` the subgroup `(unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H`, and
   `Subgroup.restrictStarInv_mul_subgroupOfCartanHomeomorphOfIsClosed`: the Cartan involution
@@ -173,27 +180,55 @@ private theorem charFun_one : charFun hZ 1 = 0 := by
   simp only [charFun, Matrix.mul_one, add_sub_cancel_left, det_one, norm_one, Real.log_one,
     mul_zero, Finset.sum_const_zero]
 
-/-- The character `charFun` on the units of the centralizer of `Z`, as a homomorphism to
-`Multiplicative ℝ`. -/
-private def charHom : (Submonoid.centralizer {Z}).units →* Multiplicative ℝ where
+private theorem continuousOn_charFun :
+    ContinuousOn (fun g : GL n 𝕜 ↦ charFun hZ g) {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
+  simp only [charFun]
+  refine continuousOn_finsetSum _ fun c _ ↦ ContinuousOn.mul continuousOn_const ?_
+  refine ContinuousOn.log ?_ fun g hg ↦
+    norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hg c)
+  exact (((continuous_const.mul Units.continuous_val).add continuous_const).sub
+    continuous_const).matrix_det.norm.continuousOn
+
+/-- The continuous character `g ↦ ∏ c, ‖det (P_c * g + 1 - P_c)‖ ^ c` (packaged into
+`Multiplicative ℝ` via `log`) on the units of the centralizer of a Hermitian matrix `Z`, where
+`P_c` are the spectral projections of `Z`. At `exp M` (for `M` commuting with `Z`) it evaluates
+to `Multiplicative.ofAdd (Re tr(Z * M))`. -/
+def centralizerSpectralChar :
+    ContinuousMonoidHom (Submonoid.centralizer {Z}).units (Multiplicative ℝ) where
   toFun g := Multiplicative.ofAdd (charFun hZ (g : GL n 𝕜))
   map_one' := by rw [OneMemClass.coe_one, Units.val_one, charFun_one, ofAdd_zero]
   map_mul' g h := by
     rw [← ofAdd_add, ← charFun_mul hZ (Submonoid.mem_units_centralizer_singleton_iff.1 g.property)
       (Submonoid.mem_units_centralizer_singleton_iff.1 h.property), Subgroup.coe_mul, Units.val_mul]
+  continuous_toFun := continuous_ofAdd.comp <|
+    (continuousOn_charFun hZ).comp_continuous continuous_subtypeVal fun g ↦
+      Submonoid.mem_units_centralizer_singleton_iff.1 g.property
+
+/-- Evaluating `centralizerSpectralChar` at `expUnit M` (for `M` commuting with `Z`) recovers
+`Re tr(Z * M)`. -/
+@[simp]
+theorem toAdd_centralizerSpectralChar_expUnit {M : Matrix n n 𝕜} (hM : Commute M Z) :
+    Multiplicative.toAdd (centralizerSpectralChar hZ
+      ⟨TauCeti.expUnit M, Submonoid.mem_units_centralizer_singleton_iff.2
+        (by rw [TauCeti.expUnit_coe]; exact hM.exp_left)⟩) =
+      RCLike.re (Z * M).trace := by
+  simp only [centralizerSpectralChar, ContinuousMonoidHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, toAdd_ofAdd, TauCeti.expUnit_coe]
+  exact charFun_exp hZ hM
 
 /-- The kernel of the character `charFun` on the centralizer of `Z`, as a subgroup of
 `GL n 𝕜`. -/
 private def charSubgroup : Subgroup (GL n 𝕜) :=
-  (charHom hZ).ker.map (Submonoid.centralizer {Z}).units.subtype
+  (centralizerSpectralChar hZ).toMonoidHom.ker.map (Submonoid.centralizer {Z}).units.subtype
 
 private theorem mem_charSubgroup {g : GL n 𝕜} :
     g ∈ charSubgroup hZ ↔ Commute (g : Matrix n n 𝕜) Z ∧ charFun hZ g = 0 := by
-  simp only [charSubgroup, Subgroup.mem_map, MonoidHom.mem_ker, charHom, MonoidHom.coe_mk,
-    OneHom.coe_mk, ofAdd_eq_one, Subgroup.coe_subtype]
-  refine ⟨?_, fun h ↦ ⟨⟨g, Submonoid.mem_units_centralizer_singleton_iff.2 h.1⟩, h.2, rfl⟩⟩
-  rintro ⟨x, hx, rfl⟩
-  exact ⟨Submonoid.mem_units_centralizer_singleton_iff.1 x.property, hx⟩
+  simp only [charSubgroup, Subgroup.mem_map, MonoidHom.mem_ker, Subgroup.coe_subtype]
+  refine ⟨?_, fun h ↦ ⟨⟨g, Submonoid.mem_units_centralizer_singleton_iff.2 h.1⟩, ?_, rfl⟩⟩
+  · rintro ⟨x, hx, rfl⟩
+    refine ⟨Submonoid.mem_units_centralizer_singleton_iff.1 x.property, ?_⟩
+    simpa [centralizerSpectralChar] using hx
+  · simpa [centralizerSpectralChar] using h.2
 
 private theorem isClosed_charSubgroup : IsClosed (charSubgroup hZ : Set (GL n 𝕜)) := by
   -- Commuting with `Z` is the preimage of the centralizer of `{Z}`, which is closed.
@@ -203,19 +238,11 @@ private theorem isClosed_charSubgroup : IsClosed (charSubgroup hZ : Set (GL n �
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_centralizer_iff,
       Set.mem_singleton_iff, forall_eq]
     exact ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
-  have hcont : ContinuousOn (fun g : GL n 𝕜 ↦ charFun hZ g)
-      {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
-    simp only [charFun]
-    refine continuousOn_finsetSum _ fun c _ ↦ ContinuousOn.mul continuousOn_const ?_
-    refine ContinuousOn.log ?_ fun g hg ↦
-      norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hg c)
-    exact (((continuous_const.mul Units.continuous_val).add continuous_const).sub
-      continuous_const).matrix_det.norm.continuousOn
   have hset : (charSubgroup hZ : Set (GL n 𝕜)) =
       {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} ∩ (fun g : GL n 𝕜 ↦ charFun hZ g) ⁻¹' {0} :=
     Set.ext fun _ ↦ mem_charSubgroup hZ
   rw [hset]
-  exact hcont.preimage_isClosed_of_isClosed hC isClosed_singleton
+  exact (continuousOn_charFun hZ).preimage_isClosed_of_isClosed hC isClosed_singleton
 
 end Character
 
@@ -670,5 +697,33 @@ theorem restrictStarInv_mul_subgroupOfCartanHomeomorphOfIsClosed
   exact Subtype.ext (by rw [coe_restrictStarInv_apply, he, coe_inv])
 
 end SubgroupOf
+
+omit [RCLike 𝕜] [Fintype n] [DecidableEq n] in
+/-- A **self-adjoint closed linear group**: a closed subgroup `H` of `GL n 𝕜` (for `𝕜 = ℝ` or
+`ℂ`) that is stable under the conjugate transpose `g ↦ gᴴ` (`star`) and has finitely many
+connected components. -/
+@[mk_iff]
+structure IsSelfAdjointLinearGroup (H : Subgroup (GL n 𝕜)) : Prop where
+  isClosed : IsClosed (H : Set (GL n 𝕜))
+  star_mem : ∀ g ∈ H, star g ∈ H
+  finite_connectedComponents : Finite (ConnectedComponents H)
+
+/-- Over `ℝ`, a subgroup of `GL n ℝ` is a self-adjoint closed linear group iff it is closed,
+stable under matrix transpose, and has finitely many connected components. -/
+theorem isSelfAdjointLinearGroup_iff_transpose {H : Subgroup (GL n ℝ)} :
+    H.IsSelfAdjointLinearGroup ↔
+      IsClosed (H : Set (GL n ℝ)) ∧
+        (∀ g ∈ H, ∃ h ∈ H, (h : Matrix n n ℝ) = (g : Matrix n n ℝ)ᵀ) ∧
+        Finite (ConnectedComponents H) := by
+  rw [isSelfAdjointLinearGroup_iff]
+  refine and_congr_right fun _ ↦ and_congr_left fun _ ↦ forall₂_congr fun g _ ↦ ?_
+  constructor
+  · intro hstar
+    exact ⟨star g, hstar, by
+      rw [Units.coe_star, Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]⟩
+  · rintro ⟨h, hh, hcoe⟩
+    have hEq : star g = h := Units.ext <| by
+      rw [Units.coe_star, Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hcoe]
+    rwa [hEq]
 
 end Subgroup
