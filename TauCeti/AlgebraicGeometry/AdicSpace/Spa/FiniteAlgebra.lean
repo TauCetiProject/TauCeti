@@ -130,7 +130,8 @@ theorem isContinuous_of_isContinuous_comap {w : Spv B}
   -- a power of `ι ϖ` pushes every element into `B⁺`
   have habs (b : B) : ∃ m : ℕ, V (ι ϖ) ^ m * V b ≤ 1 := by
     obtain ⟨m, hm⟩ :=
-      exists_mul_pow_mem_of_isTopologicallyNilpotent hιϖ.isTopologicallyNilpotent hBplus b
+      exists_mul_pow_mem_of_isTopologicallyNilpotent hιϖ.isTopologicallyNilpotent
+        (hBplus.mem_nhds Bplus.zero_mem) b
     exact ⟨m, by simpa [mul_comm] using hle _ hm⟩
   -- each `{b | V b < V c}` contains a translate of the open set `ϖᴺ B⁺` around each of its points
   rw [isContinuous_def, Valuation.isContinuous_iff_forall_ne_zero]

@@ -194,7 +194,7 @@ theorem setIntegral_inter_condAtomRatio (hm : m ≤ mX) {a : X → ι} {b : X �
 /-- **Conditional probabilities given `m ⊔ σ(P)`.** On the atom `a ⁻¹' {i}` the conditional
 probability of `b ⁻¹' {j}` given `m ⊔ σ(a)` is the ratio
 `μ[1_{Pᵢ ∩ Qⱼ} | m] / μ[1_{Pᵢ} | m]`. -/
-theorem condAtomProb_sup_comap_ae_eq [Finite ι] {a : X → ι} {b : X → κ}
+theorem condAtomProb_sup_comap_ae_eq [Countable ι] {a : X → ι} {b : X → κ}
     (ha : ∀ i, MeasurableSet (a ⁻¹' {i})) (hb : ∀ j, NullMeasurableSet (b ⁻¹' {j}) μ) (j : κ) :
     condAtomProb μ (m ⊔ MeasurableSpace.comap a ⊤) b j =ᵐ[μ]
       fun x ↦ condAtomRatio μ m a b (a x) j x := by
@@ -205,23 +205,26 @@ theorem condAtomProb_sup_comap_ae_eq [Finite ι] {a : X → ι} {b : X → κ}
     refine EventuallyEq.of_eq ?_
     ext x
     simp [condAtomProb_def, condAtomRatio_def, condExp_of_not_le hm, condExp_of_not_le hm']
-  cases nonempty_fintype ι
   have hm'X : m ⊔ MeasurableSpace.comap a ⊤ ≤ mX :=
     MeasurableSpace.sup_comap_le_of_measurableSet_preimage_singleton hm ha
   set g : X → ℝ := fun x ↦ condAtomRatio μ m a b (a x) j x with hg
-  have hg_sum : g = ∑ i, (a ⁻¹' {i}).indicator (condAtomRatio μ m a b i j) := by
-    ext x
-    rw [Finset.sum_apply, Finset.sum_indicator_preimage_singleton_apply]
   have hgm : StronglyMeasurable[m ⊔ MeasurableSpace.comap a ⊤] g := by
-    rw [hg_sum]
-    refine Finset.stronglyMeasurable_sum _ fun i _ ↦ ?_
-    exact ((stronglyMeasurable_condAtomRatio (μ := μ) (m := m) a b i j).mono
-      le_sup_left).indicator (MeasurableSpace.measurableSet_preimage_singleton_sup_comap a i)
+    refine Measurable.stronglyMeasurable ?_
+    intro s hs
+    have hpre : g ⁻¹' s = ⋃ i, (a ⁻¹' {i}) ∩ (condAtomRatio μ m a b i j ⁻¹' s) := by
+      ext x
+      simp [hg]
+    rw [hpre]
+    exact MeasurableSet.iUnion fun i ↦
+      (MeasurableSpace.measurableSet_preimage_singleton_sup_comap a i).inter
+        (((stronglyMeasurable_condAtomRatio (μ := μ) (m := m) a b i j).mono
+          le_sup_left).measurable hs)
   have hg_int : Integrable g μ := by
-    rw [hg_sum]
-    exact integrable_finsetSum' _ fun i _ ↦
-      (integrable_condAtomRatio (μ := μ) (m := m) j (ha i).nullMeasurableSet (hb j)).indicator
-        (ha i)
+    refine Integrable.of_bound (hgm.mono hm'X).aestronglyMeasurable 1 ?_
+    filter_upwards [ae_all_iff.2 fun i ↦ condAtomRatio_mem_Icc (μ := μ) (m := m)
+      j (ha i).nullMeasurableSet (hb j)] with x hx
+    rw [hg, Real.norm_of_nonneg (hx (a x)).1]
+    exact (hx (a x)).2
   have hf_int : Integrable ((b ⁻¹' {j}).indicator (1 : X → ℝ)) μ :=
     (integrable_const 1).indicator₀ (hb j)
   rw [condAtomProb_def]
@@ -233,9 +236,9 @@ theorem condAtomProb_sup_comap_ae_eq [Finite ι] {a : X → ι} {b : X → κ}
     intro i i' hii'
     refine Set.disjoint_left.2 fun x hx hx' ↦ hii' ?_
     exact hx.2.symm.trans hx'.2
-  rw [integral_iUnion_fintype hEA hdisj fun i ↦ hg_int.integrableOn,
-    integral_iUnion_fintype hEA hdisj fun i ↦ hf_int.integrableOn]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_iUnion hEA hdisj hg_int.integrableOn,
+    integral_iUnion hEA hdisj hf_int.integrableOn]
+  refine tsum_congr fun i ↦ ?_
   rw [← setIntegral_inter_condAtomRatio hm j (ha i) (hb j) (hE i)]
   exact setIntegral_congr_fun (hEA i) fun x hx ↦ by simp [hg, show a x = i from hx.2]
 

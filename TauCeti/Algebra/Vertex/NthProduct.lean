@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Fedor K. Popov, jcguu95
 -/
 module
 
@@ -13,6 +13,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.Module
+import Mathlib.Tactic.NormNum
 
 /-!
 # Integer residue products of vertex operators
@@ -65,6 +66,9 @@ products (`lie_ncoeff_nthProduct`).
 * E. Frenkel, D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., §2.3–§2.4 and §3.1.
 * H. Li, *Local systems of vertex operators, vertex superalgebras and modules*, J. Pure Appl.
   Algebra 109 (1996), §2.
+* Identity-field products use the vacuum-collapse law adapted from Popov and Rastelli's
+  Lean_VOA `VOA/Modules/Translation.lean`, revision
+  faedf8eb9e3fe275d3ac09e645aac694e496e965.
 -/
 
 public section
@@ -131,6 +135,19 @@ theorem nthProduct_neg_natCast_sub_one (k : ℕ) (A B : VertexOperator R V) :
   rw [nthProduct_of_neg (by omega)]
   have hk : (-(-(k : ℤ) - 1) - 1).toNat = k := by omega
   rw [hk]
+
+/-- Products of negative index with the identity field are Hasse derivatives. -/
+@[simp]
+theorem nthProduct_neg_natCast_sub_one_idField (F : VertexOperator R V) (k : ℕ) :
+    nthProduct (-(k : ℤ) - 1) F idField = hasseDeriv k F := by
+  rw [nthProduct_neg_natCast_sub_one, normalOrder_idField]
+
+/-- The product of index `-2` with the identity field is the formal derivative. -/
+@[simp]
+theorem nthProduct_neg_two_idField (F : VertexOperator R V) :
+    nthProduct (-2) F idField = derivative F := by
+  have hidx : -((1 : ℕ) : ℤ) - 1 = -2 := by norm_num
+  simpa only [hidx, hasseDeriv_one] using nthProduct_neg_natCast_sub_one_idField F 1
 
 namespace IsLocalOfOrder
 

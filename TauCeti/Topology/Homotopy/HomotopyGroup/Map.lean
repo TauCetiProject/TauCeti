@@ -213,7 +213,13 @@ homomorphism for the standard group structure on homotopy groups. -/
     -- argument of `GenLoop.map`.
     rfl
 
+/-- The underlying function of the induced homomorphism is the induced map on homotopy groups. -/
 @[simp]
+theorem coe_mapHom [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y) :
+    ⇑(mapHom (N := N) f hf) = map f hf :=
+  rfl
+
+/-- The induced homomorphism acts by the induced map on each homotopy class. -/
 theorem mapHom_apply [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y)
     (a : HomotopyGroup N X x) :
     mapHom f hf a = map f hf a :=
@@ -284,6 +290,15 @@ theorem pi1EquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 X x
   refine congrArg FundamentalGroup.fromPath
     (congrArg Path.Homotopic.Quotient.mk (Path.ext (funext fun t => ?_)))
   simp [genLoopEquivOfUnique, GenLoop.map_apply]
+
+/-- In dimension one, the induced map on homotopy groups is the induced map on fundamental groups,
+under Mathlib's group isomorphism `pi1MulEquivFundamentalGroup` of `π_1` with the fundamental
+group. -/
+@[simp]
+theorem pi1MulEquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 X x) :
+    pi1MulEquivFundamentalGroup (map f hf a) =
+      FundamentalGroup.mapOfEq f hf (pi1MulEquivFundamentalGroup a) :=
+  pi1EquivFundamentalGroup_map f hf a
 
 /-- In dimension one, a map induces a bijection on homotopy groups exactly when it induces a
 bijection of fundamental groups. -/

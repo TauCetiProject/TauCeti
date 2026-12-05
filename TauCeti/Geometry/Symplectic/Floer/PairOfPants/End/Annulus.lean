@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -47,11 +48,14 @@ For a map `u` of the pair of pants into a manifold `M`:
   `u^* φ` over `S_R` is minus the integral over `u` composed with the core chart plus the signed
   integrals over `u` composed with the three end charts on `[0, ±R] × [0, 1]`
   (`TauCeti.Floer.setIntegral_preimage_truncation_eq_neg_rectangleIntegral_add_sum`).
-* **Caps at height `R`.** Following maps `D₀`, `D₁` ending at the input loops of `u` at height
-  `0` and sharing their seam, and the disc `TauCeti.Floer.pairOfPantsGluedDisc D₀ D₁ u` glued from
-  them, by `u` along the end annuli between the heights `0` and `R` gives maps ending at the loops
-  of `u` at height `R` of the three ends. The integral of a two-form over the third is the sum of
-  the integrals over the first two minus the integral of `u^* φ` over `S_R`
+* **Caps at height `R`.** Following a map `D` ending at the loop of `u` at height `0` of the end
+  `q` by `u` along the end annulus between the heights `0` and `R` adds `±` the integral of
+  `u^* φ` over that annulus to the integral of `φ`
+  (`TauCeti.Floer.rectangleIntegral_rectangleTrans_comp_endAnnulusChart`). Following maps `D₀`,
+  `D₁` ending at the input loops of `u` at height `0` and sharing their seam, and the disc
+  `TauCeti.Floer.pairOfPantsGluedDisc D₀ D₁ u` glued from them, in this way gives maps ending at
+  the loops of `u` at height `R` of the three ends. The integral of a two-form over the third is
+  the sum of the integrals over the first two minus the integral of `u^* φ` over `S_R`
   (`TauCeti.Floer.rectangleIntegral_rectangleTrans_pairOfPantsGluedDisc_comp_endAnnulusChart`).
 
 This is the form in which the topological term `∫ u^* ω` of the energy identity of a Floer pair of
@@ -319,13 +323,22 @@ theorem contDiff_endAnnulusChart (q : Puncture) (a b : ℝ) {n : ℕ∞} :
 private theorem endSign_mul_endAnnulusHeight_mem (q : Puncture) {a b : ℝ} (s : ℝ) :
     q.endSign * endAnnulusHeight q a b s ∈ uIcc a b := by
   rw [endAnnulusHeight, Puncture.endSign_mul_endSign_mul]
-  have h₀ := smoothTransition.nonneg s
-  have h₁ := smoothTransition.le_one s
-  rcases le_total a b with h | h
-  · rw [uIcc_of_le h]
-    constructor <;> nlinarith
-  · rw [uIcc_of_ge h]
-    constructor <;> nlinarith
+  exact add_sub_mul_smoothTransition_mem_uIcc a b s
+
+/-- The end annulus chart of `q` between the heights `a` and `b` lies at heights between `a` and
+`b` on the end `q`. -/
+theorem fst_positiveEndCoord_endAnnulusChart_mem_uIcc (q : Puncture) (a b : ℝ) (y : ℝ × ℝ) :
+    (positiveEndCoord q (endAnnulusChart q a b y)).1 ∈ uIcc a b := by
+  rw [endAnnulusChart_eq_endChart_comp, Function.comp_apply, Prod.map_apply',
+    fst_positiveEndCoord_endChart]
+  exact endSign_mul_endAnnulusHeight_mem q y.1
+
+/-- The end annulus chart of `q` between heights `a, b ≥ 0` takes values in `S`. -/
+theorem endAnnulusChart_mem_thricePuncturedSphereReal (q : Puncture) {a b : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (y : ℝ × ℝ) : endAnnulusChart q a b y ∈ thricePuncturedSphereReal := by
+  rw [endAnnulusChart_eq_endChart_comp, Function.comp_apply, Prod.map_apply']
+  exact endChart_mem_thricePuncturedSphereReal
+    ((le_min ha hb).trans (endSign_mul_endAnnulusHeight_mem q y.1).1)
 
 /-- The end annulus chart is the clamped end chart reparametrized in its first variable. -/
 private theorem endAnnulusChart_eq_endClampChart_comp {q : Puncture} {a b : ℝ} (ha : 0 ≤ a)
@@ -463,7 +476,7 @@ theorem setIntegral_preimage_truncation_eq_neg_rectangleIntegral_add_sum [IsMani
 `0` of the end `q`, and `R ≥ 0`, following `D` by `u` along the end annulus between the heights
 `0` and `R` adds `±` the integral of `u^* φ` over that annulus to the integral of `φ`, with the
 sign of the end. -/
-private theorem rectangleIntegral_rectangleTrans_comp_endAnnulusChart [IsManifold I 1 M]
+theorem rectangleIntegral_rectangleTrans_comp_endAnnulusChart [IsManifold I 1 M]
     {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (q : Puncture)
     {D : ℝ × ℝ → M} (hD : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D) (h : ∀ t, D (1, t) = u (endChart q (0, t)))

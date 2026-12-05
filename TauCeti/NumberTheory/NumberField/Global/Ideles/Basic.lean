@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
@@ -24,7 +25,14 @@ component and trivial infinite components, and its counterpart
 `NumberField.IdeleGroup.ofInfiniteIdele` with a given infinite component and trivial finite
 components.  The finite component is how ideles are handed to and from the
 finite-idele theory of fractional ideals: on a principal idele the finite component is the
-principal finite idele of the same element.
+principal finite idele of the same element. The infinite component, read in the mixed space
+`ℝ^{r₁} × ℂ^{r₂}`, is the homomorphism `NumberField.IdeleGroup.toMixedUnits`; multiplication by it
+is the `ℝ`-linear automorphism `TauCeti.GlobalNumberFields.mixedSpaceMulIdele` of the mixed space,
+and `TauCeti.GlobalNumberFields.continuousAddEquivMixedSpace_mul` says that reading infinite adeles
+in the mixed space turns multiplication by the infinite component of an idele into it.
+Through the mixed space, the infinite ideles `K_∞ˣ` are isomorphic as topological groups to the
+product `(ℝˣ)^{r₁} × (ℂˣ)^{r₂}` of real and complex units
+(`TauCeti.GlobalNumberFields.infiniteIdeleContinuousMulEquiv`).
 
 The coordinate maps `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord` and
 `NumberField.InfinitePlace.ideleInfiniteCoord` read the local units of an idele.
@@ -48,6 +56,9 @@ units topology of the adele ring is the restricted-product topology of the local
 This topology need not be the subspace topology of the adele ring: when `R` has infinitely many
 height-one primes, `NumberField.IdeleGroup.not_isEmbedding_val` shows that the inclusion of the
 ideles into the adeles is not an embedding.
+
+The idele `TauCeti.GlobalNumberFields.twoInf` is `2` at the infinite places and `1` at the finite
+places. Its projection and norm lemmas describe dyadic scaling of arbitrary adeles.
 
 ## References
 
@@ -104,6 +115,18 @@ element. -/
 theorem toFiniteIdele_unitEmbedding (x : Kˣ) :
     toFiniteIdele R K (unitEmbedding R K x) = FiniteAdeleRing.unitEmbedding R K x :=
   Units.ext (rfl)
+
+/-- The infinite component of an idele, read as a unit of the mixed space `ℝ^{r₁} × ℂ^{r₂}`
+through `InfiniteAdeleRing.ringEquiv_mixedSpace`. -/
+def toMixedUnits : IdeleGroup R K →* (mixedEmbedding.mixedSpace K)ˣ :=
+  Units.map ((InfiniteAdeleRing.ringEquiv_mixedSpace K).toMonoidHom.comp
+    (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K)))
+
+@[simp]
+theorem coe_toMixedUnits (x : IdeleGroup R K) :
+    (toMixedUnits R K x : mixedEmbedding.mixedSpace K) =
+      InfiniteAdeleRing.ringEquiv_mixedSpace K (x : AdeleRing R K).1 :=
+  (rfl)
 
 /-- The idele with the given finite component and all infinite components equal to `1`. -/
 def ofFiniteIdele : (FiniteAdeleRing R K)ˣ →* IdeleGroup R K :=
@@ -379,3 +402,166 @@ theorem not_isEmbedding_val [Infinite (HeightOneSpectrum R)] :
     .of_comp Units.continuous_val (continuous_const.prodMk continuous_id) (hval ▸ h.comp hof)
 
 end NumberField.IdeleGroup
+
+namespace TauCeti.GlobalNumberFields
+
+open scoped NumberField.AdeleRing
+
+variable (K : Type*) [Field K] [NumberField K]
+
+/-- The idele `2_∞` of a number field `K`: it is `2` at every infinite place and `1` at every
+finite place. -/
+noncomputable def twoInf : 𝔸[K]ˣ :=
+  IdeleGroup.ofInfiniteIdele (𝓞 K) K
+    (Units.map (algebraMap K (InfiniteAdeleRing K)).toMonoidHom
+      (Units.mk0 (2 : K) two_ne_zero))
+
+variable {K}
+
+/-- The integral powers of `2_∞` are `2 ^ k` at the infinite places and `1` at the finite
+places. -/
+@[simp]
+theorem coe_twoInf_zpow (k : ℤ) :
+    ((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) = (algebraMap K (InfiniteAdeleRing K) (2 ^ k), 1) := by
+  rw [twoInf, ← map_zpow, IdeleGroup.coe_ofInfiniteIdele, ← map_zpow, Units.coe_map,
+    Units.val_zpow_eq_zpow_val, Units.val_mk0, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+
+/-- The idele `2_∞` is `2` at the infinite places and `1` at the finite places. -/
+@[simp]
+theorem coe_twoInf : ((twoInf K : 𝔸[K]ˣ) : 𝔸[K]) = (2, 1) := by
+  rw [← zpow_one (twoInf K), coe_twoInf_zpow, zpow_one, map_ofNat]
+
+/-- The inverses of the integral powers of `2_∞`, in the form `simp` reaches through
+`zpow_neg`. -/
+@[simp]
+theorem coe_inv_twoInf_zpow (k : ℤ) :
+    (((twoInf K ^ k)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) = (algebraMap K (InfiniteAdeleRing K) (2 ^ k)⁻¹, 1) := by
+  rw [← zpow_neg, coe_twoInf_zpow, zpow_neg]
+
+/-- The inverse of `2_∞` is `2⁻¹` at the infinite places and `1` at the finite places. -/
+@[simp]
+theorem coe_inv_twoInf :
+    (((twoInf K)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) = (algebraMap K (InfiniteAdeleRing K) 2⁻¹, 1) := by
+  rw [← zpow_neg_one, coe_twoInf_zpow, zpow_neg_one]
+
+/-- The natural powers of `2_∞` are `2 ^ n` at the infinite places and `1` at the finite places.
+It is not a `simp` lemma: `simp` first rewrites the left side with `Units.val_pow_eq_pow_val` and
+`coe_twoInf` to `(2, 1) ^ n`. -/
+theorem coe_twoInf_pow (n : ℕ) : ((twoInf K ^ n : 𝔸[K]ˣ) : 𝔸[K]) = (2 ^ n, 1) := by
+  rw [Units.val_pow_eq_pow_val, coe_twoInf, Prod.pow_mk, one_pow]
+
+/-- Multiplying an adele by a power of `2_∞` does not change its finite part. -/
+theorem snd_twoInf_zpow_mul (k : ℤ) (a : 𝔸[K]) :
+    (((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * a).2 = a.2 := by
+  rw [coe_twoInf_zpow, Prod.snd_mul, one_mul]
+
+/-- Multiplying an adele by `2_∞ ^ k` multiplies its norm at every infinite place by `2 ^ k`. -/
+theorem norm_fst_twoInf_zpow_mul_apply (k : ℤ) (a : 𝔸[K]) (w : InfinitePlace K) :
+    ‖(((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * a).1 w‖ = 2 ^ k * ‖a.1 w‖ := by
+  have h2 : w 2 = 2 := by exact_mod_cast w.map_natCast 2
+  rw [coe_twoInf_zpow, Prod.fst_mul, InfiniteAdeleRing.mul_apply, norm_mul,
+    InfiniteAdeleRing.norm_algebraMap_apply, map_zpow₀, h2]
+
+/-- Multiplying a diagonal adele by `2_∞ ^ k` multiplies its absolute value at every infinite
+place by `2 ^ k`. -/
+theorem norm_fst_twoInf_zpow_mul_algebraMap_apply (k : ℤ) (x : K) (w : InfinitePlace K) :
+    ‖(((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * algebraMap K 𝔸[K] x).1 w‖ = 2 ^ k * w x := by
+  rw [norm_fst_twoInf_zpow_mul_apply, AdeleRing.algebraMap_fst_def,
+    InfiniteAdeleRing.norm_algebraMap_apply]
+
+/-- The finite component of `2_∞` is trivial. Powers simplify using `map_zpow`. -/
+@[simp]
+theorem toFiniteIdele_twoInf : IdeleGroup.toFiniteIdele (𝓞 K) K (twoInf K) = 1 := by
+  simp [twoInf]
+
+/-- The coordinate of `2_∞` at every finite place is `1`. Powers simplify using `map_zpow`. -/
+@[simp]
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_twoInf
+    (v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)) : v.ideleFiniteCoord (twoInf K) = 1 := by
+  apply Units.ext
+  rw [IsDedekindDomain.HeightOneSpectrum.coe_ideleFiniteCoord, coe_twoInf, Units.val_one]
+  simp only [FiniteAdeleRing.one_apply]
+
+/-- The coordinate of `2_∞` at an infinite place is the unit `2`. Powers simplify using
+`map_zpow`. -/
+@[simp]
+theorem _root_.NumberField.InfinitePlace.ideleInfiniteCoord_twoInf (w : InfinitePlace K) :
+    w.ideleInfiniteCoord (twoInf K) =
+      Units.map (algebraMap K w.Completion).toMonoidHom (Units.mk0 (2 : K) two_ne_zero) := by
+  apply Units.ext
+  rw [InfinitePlace.coe_ideleInfiniteCoord, coe_twoInf, Units.coe_map, Units.val_mk0,
+    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, map_ofNat]
+  simp only [InfiniteAdeleRing.ofNat_apply]
+
+/-! ### Multiplication by the infinite component of an idele -/
+
+local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
+
+/-- Reading the infinite adeles in the mixed space turns multiplication by the infinite component
+of an idele into multiplication by `IdeleGroup.toMixedUnits`. -/
+theorem continuousAddEquivMixedSpace_mul (a : 𝔸[K]ˣ) (x : InfiniteAdeleRing K) :
+    eMixed ((a : 𝔸[K]).1 * x) =
+      (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * eMixed x := by
+  rw [IdeleGroup.coe_toMixedUnits, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
+    InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul]
+
+variable (K) in
+/-- **Multiplication by the infinite component of an idele** on the mixed space
+`ℝ^{r₁} × ℂ^{r₂}`, as an `ℝ`-linear automorphism: `z ↦ u z`, with
+`u = IdeleGroup.toMixedUnits (𝓞 K) K a`. -/
+def mixedSpaceMulIdele (a : 𝔸[K]ˣ) :
+    mixedEmbedding.mixedSpace K ≃L[ℝ] mixedEmbedding.mixedSpace K :=
+  ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (IdeleGroup.toMixedUnits (𝓞 K) K a)
+
+@[simp]
+theorem mixedSpaceMulIdele_apply (a : 𝔸[K]ˣ) (z : mixedEmbedding.mixedSpace K) :
+    mixedSpaceMulIdele K a z =
+      (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * z := by
+  simp [mixedSpaceMulIdele, Units.smul_def]
+
+end TauCeti.GlobalNumberFields
+
+/-! ### The infinite ideles as a product of real and complex units -/
+
+namespace TauCeti.GlobalNumberFields
+
+variable (K : Type*) [Field K]
+
+/-- **The infinite ideles as a product of real and complex units**:
+`K_∞ˣ ≃ₜ* (ℝˣ)^{r₁} × (ℂˣ)^{r₂}`, through the mixed space. -/
+noncomputable def infiniteIdeleContinuousMulEquiv :
+    (InfiniteAdeleRing K)ˣ ≃ₜ*
+      ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ) :=
+  (Units.mapContinuousMulEquiv (InfiniteAdeleRing.continuousMulEquivMixedSpace K)).trans
+    ((ContinuousMulEquiv.prodUnits _ _).trans
+      (ContinuousMulEquiv.piUnits.prodCongr ContinuousMulEquiv.piUnits))
+
+variable {K}
+
+/-- The real coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_fst_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsReal w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).1 w : ℝ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).1 w := by
+  simp [infiniteIdeleContinuousMulEquiv]
+
+/-- The complex coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_snd_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsComplex w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).2 w : ℂ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).2 w := by
+  simp [infiniteIdeleContinuousMulEquiv]
+
+/-- The inverse of `infiniteIdeleContinuousMulEquiv` reads a family of real and complex units as
+an infinite adele through the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_symm_apply
+    (y : ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ)) :
+    ((infiniteIdeleContinuousMulEquiv K).symm y : InfiniteAdeleRing K) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
+        (fun w ↦ (y.1 w : ℝ), fun w ↦ (y.2 w : ℂ)) := by
+  simp [infiniteIdeleContinuousMulEquiv]
+
+end TauCeti.GlobalNumberFields

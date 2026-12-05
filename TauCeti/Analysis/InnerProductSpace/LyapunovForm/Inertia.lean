@@ -259,7 +259,7 @@ private theorem finrank_pointSpectralSubspace_Iio_le_finrank_stableSubspace
     refine (monotone_inner_exp_smul_apply hS hc hcS _ ht).trans ?_
     have hx' : exp ((n : ℝ) • A) ((expEquiv ((n : ℝ) • A)).symm x) = x := by
       rw [← expEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, hx']
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hx']
     -- `S` is negative semidefinite on its negative spectral subspace `N`.
     simpa using hS.re_inner_apply_self_le_of_pointSpectrumIn (a := 0)
       (fun y hy ↦ Module.End.map_pointSpectralSubspace_le (Submodule.mem_map_of_mem hy))

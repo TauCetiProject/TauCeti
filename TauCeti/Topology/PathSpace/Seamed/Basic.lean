@@ -60,6 +60,27 @@ under `φ`, `γ 1 = φ (γ 0)`, with the subspace topology of the compact-open t
 abbrev SeamedPath (φ : X → X) : Type _ :=
   {γ : C(I, X) // γ 1 = φ (γ 0)}
 
+omit [TopologicalSpace X] in
+/-- Two curves satisfying the seam relation `g (t + 1) = φ (g t)` for an injective `φ` agree as soon
+as they agree on `[0, 1]`. -/
+theorem _root_.Function.Injective.eq_of_apply_add_one {φ : X → X} (hφ : Injective φ)
+    {g₁ g₂ : ℝ → X} (h₁ : ∀ t, g₁ (t + 1) = φ (g₁ t)) (h₂ : ∀ t, g₂ (t + 1) = φ (g₂ t))
+    (h : ∀ t : I, g₁ t = g₂ t) (t : ℝ) : g₁ t = g₂ t := by
+  -- Shift the fractional part of `t` by its integer part, one step at a time.
+  have key (n : ℤ) : g₁ (Int.fract t + n) = g₂ (Int.fract t + n) := by
+    induction n using Int.induction_on with
+    | zero =>
+      simpa using h ⟨Int.fract t, Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
+    | succ n ih =>
+      rw [Int.cast_add, Int.cast_one, ← add_assoc, h₁, h₂, ih]
+    | pred n ih =>
+      have hy : Int.fract t + ((-n - 1 : ℤ) : ℝ) + 1 = Int.fract t + ((-n : ℤ) : ℝ) := by
+        push_cast
+        ring
+      apply hφ
+      rw [← h₁, ← h₂, hy, ih]
+  simpa [Int.fract_add_floor] using key ⌊t⌋
+
 namespace SeamedPath
 
 variable {φ : X → X}

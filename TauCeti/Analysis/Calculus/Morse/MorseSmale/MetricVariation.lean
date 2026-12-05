@@ -383,10 +383,10 @@ theorem range_coprod_endTailL_sup_metricVariations_eq_top
     (hAL : AL =ᵐ[volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator f (γ s) - c s • ContinuousLinearMap.id ℝ E)
     {ι : Type*} [Fintype ι] {χ : ι → ℝ → ℝ} {K : ι → Submodule ℝ E}
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (fun s ↦ hessianOperator f (γ s)) v) 2)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) 2)
     {U : Set E} {s₀ : ℝ} (hU : U ∈ 𝓝 (γ s₀)) (hcrit : ∇ f (γ s₀) ≠ 0) :
     ((WeakDerivStep.trajectoryOperator (p := 2) AL).coprod
-      (WeakDerivStep.endTailL w χ (fun s ↦ hessianOperator f (γ s)) hmem)).range ⊔
+      (WeakDerivStep.endTailL w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).range ⊔
         metricVariations f γ w U = ⊤ := by
   refine eq_top_iff.2 ((range_trajectoryOperator_sub_smul_id_sup_metricVariations_eq_top hf hγ
     hbot htop hc hcbot hctop hδminus hδplus hw hAL hU hcrit).ge.trans (sup_le_sup_right ?_ _))

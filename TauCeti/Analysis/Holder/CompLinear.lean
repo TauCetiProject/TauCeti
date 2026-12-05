@@ -28,9 +28,13 @@ complex-valued bounded `C^{k,α}` map is a real-valued one. The same holds local
 postcomposition by `T` multiplies the Hölder constant of the top derivative by `‖T‖`
 (`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left`), and this also holds on a set that
 need not be open, at each point of which the map is `Cⁿ`
-(`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt`), and for finite sums
-`x ↦ ∑ₗ A l (g l x)` on such a set (`TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left`). Bounds
-in norm and Hölder bounds of the components `g l` combine into such bounds for the sum
+(`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt`), for derivatives
+within a set with unique derivatives
+(`ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_left`), and for finite sums
+`x ↦ ∑ₗ A l (g l x)` on such a set (`TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left`), in
+particular for combinations `x ↦ ∑ₗ g l x • v l` of fixed vectors
+(`TauCeti.holderOnWith_iteratedFDeriv_sum_smul_const`). Bounds in norm and Hölder bounds of the
+components `g l` combine into such bounds for the sum
 (`TauCeti.norm_iteratedFDeriv_le_and_holderOnWith_sum_comp_left`), which assembles a map with
 finite-dimensional values from its coordinates in a basis.
 
@@ -78,6 +82,21 @@ theorem ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left {X Y Z : Type*
   T.holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt
     (fun _ hz ↦ hf.contDiffAt (hs.mem_nhds hz)) h
 
+/-- Composing on the left with a continuous linear map `T` keeps a Hölder bound on the derivative
+field within a set `s` with unique derivatives on which `f` is `Cⁿ`, multiplying its constant by
+`‖T‖`. The set need not be open, e.g. a relative ball of a model with corners. -/
+theorem ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_left {X Y Z : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] (T : Y →L[ℝ] Z) {f : X → Y} {s : Set X} {n : ℕ}
+    {C α : NNReal} (hs : UniqueDiffOn ℝ s) (hf : ContDiffOn ℝ n f s)
+    (h : HolderOnWith C α (iteratedFDerivWithin ℝ n f s) s) :
+    HolderOnWith (‖T‖₊ * C) α (iteratedFDerivWithin ℝ n (fun x ↦ T (f x)) s) s := by
+  set L := compContinuousMultilinearMapL ℝ (fun _ : Fin n ↦ X) Y Z T
+  have hL : ‖L‖₊ ≤ ‖T‖₊ := NNReal.coe_le_coe.mp T.norm_compContinuousMultilinearMapL_le
+  refine ((L.lipschitzWith.comp_holderOnWith h).mono_const
+    (mul_le_mul_of_nonneg_right hL zero_le)).congr fun x hx ↦ ?_
+  exact (T.iteratedFDerivWithin_comp_left (hf x hx) hs hx le_rfl).symm
+
 namespace TauCeti
 
 /-- **Hölder bounds for finite sums of postcompositions, on any set.** If each `g l` is `Cⁿ` at
@@ -95,6 +114,22 @@ theorem holderOnWith_iteratedFDeriv_sum_comp_left {ι X Y Z : Type*} [Fintype ι
     (A l).holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt (hg l) (h l)).congr fun z hz ↦
       (iteratedFDeriv_fun_sum_apply (f := fun l x ↦ A l (g l x)) fun l _ ↦
         (A l).contDiff.contDiffAt.comp z (hg l z hz)).symm
+
+/-- **Hölder bounds for combinations of fixed vectors, on any set.** If each scalar function
+`g l` is `Cⁿ` at every point of `s` and its `n`-th derivative is `α`-Hölder on `s` with constant
+`C l`, then the `n`-th derivative of `x ↦ ∑ₗ g l x • v l` is `α`-Hölder on `s` with constant
+`∑ₗ ‖v l‖ C l`. This is `TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left` for
+`A l t = t • v l`. -/
+theorem holderOnWith_iteratedFDeriv_sum_smul_const {ι X Y : Type*} [Fintype ι]
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    (v : ι → Y) {g : ι → X → ℝ} {s : Set X} {n : ℕ} {α : NNReal} {C : ι → NNReal}
+    (hg : ∀ l, ∀ z ∈ s, ContDiffAt ℝ n (g l) z)
+    (h : ∀ l, HolderOnWith (C l) α (iteratedFDeriv ℝ n (g l)) s) :
+    HolderOnWith (∑ l, ‖v l‖₊ * C l) α (iteratedFDeriv ℝ n fun x ↦ ∑ l, g l x • v l) s := by
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply,
+    ContinuousLinearMap.nnNorm_toSpanSingleton] using
+    holderOnWith_iteratedFDeriv_sum_comp_left
+      (fun l ↦ ContinuousLinearMap.toSpanSingleton ℝ (v l)) hg h
 
 /-- **Assembling `Cⁿ` and Hölder bounds of finitely many components.** Let each `g l` be `Cⁿ` at
 every point of a set `s`, with `n`-th derivative bounded in norm by `K c l` and `α`-Hölder on `s`
