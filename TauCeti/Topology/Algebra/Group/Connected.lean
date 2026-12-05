@@ -22,11 +22,13 @@ topological group `G`: it is a closed normal subgroup, it lies in every open sub
 homomorphisms preserve it, a continuous homomorphism from a connected group with open range is
 onto it, and the quotient of `G` by it is totally disconnected.  Thus a group
 whose quotient by its identity component is compact is an extension of a profinite group by a
-connected one.  Six of these lemmas also have additive versions, for the identity component
+connected one.  A group with a totally disconnected open subgroup is totally disconnected.  Seven
+of these lemmas also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
-`Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.connectedComponentOfOne_eq_top`,
-`Subgroup.map_connectedComponentOfOne_le` and `MonoidHom.range_eq_connectedComponentOfOne`.
+`Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.totallyDisconnectedSpace_of_isOpen`,
+`Subgroup.connectedComponentOfOne_eq_top`, `Subgroup.map_connectedComponentOfOne_le` and
+`MonoidHom.range_eq_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path
 connected.
 
@@ -36,6 +38,8 @@ connected.
   connected when a subgroup and the corresponding coset quotient are preconnected.
 * `Subgroup.connectedComponentOfOne_le_of_isOpen`: an open subgroup contains the identity
   component.
+* `Subgroup.totallyDisconnectedSpace_of_isOpen`: a group with a totally disconnected open subgroup
+  is totally disconnected.
 * `Subgroup.ambientConnectedComponentOfOne`: the identity component of a subgroup, as a subgroup of
   the ambient group, with carrier `connectedComponentIn H 1`; it is closed when `H` is, and
   preserved by continuous self-maps of `G` that preserve `H` and fix `1`
@@ -152,6 +156,24 @@ theorem _root_.Subgroup.connectedComponentOfOne_le_of_isOpen {H : Subgroup G}
     (hH : IsOpen (H : Set G)) : Subgroup.connectedComponentOfOne G ≤ H :=
   -- An open subgroup is also closed, so the connected component of `1` cannot leave it.
   fun _ hg ↦ IsClopen.connectedComponent_subset ⟨H.isClosed_of_isOpen hH, hH⟩ H.one_mem hg
+
+/-- A topological group with a totally disconnected open subgroup `H` is totally disconnected: the
+connected component of `1` lies in `H`, where it is preconnected, hence a single point. -/
+@[to_additive /-- An additive topological group with a totally disconnected open additive subgroup
+`H` is totally disconnected. -/]
+theorem _root_.Subgroup.totallyDisconnectedSpace_of_isOpen {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) [TotallyDisconnectedSpace H] : TotallyDisconnectedSpace G := by
+  rw [totallyDisconnectedSpace_iff_connectedComponent_one]
+  have hsub : connectedComponent (1 : G) ⊆ Set.range ((↑) : H → G) := by
+    rw [Subtype.range_coe, ← Subgroup.coe_connectedComponentOfOne]
+    exact Subgroup.connectedComponentOfOne_le_of_isOpen hH
+  have hpre : IsPreconnected (((↑) : H → G) ⁻¹' connectedComponent 1) :=
+    isPreconnected_connectedComponent.preimage_of_isOpenMap Subtype.val_injective
+      hH.isOpenMap_subtypeVal hsub
+  refine Set.Subsingleton.eq_singleton_of_mem (fun x hx y hy ↦ ?_) mem_connectedComponent
+  obtain ⟨x, rfl⟩ := hsub hx
+  obtain ⟨y, rfl⟩ := hsub hy
+  exact congrArg Subtype.val (hpre.subsingleton hx hy)
 
 /-- The identity component of a subgroup `H`, as a subgroup of the ambient group: the image of
 the identity component of `H` under the inclusion. -/

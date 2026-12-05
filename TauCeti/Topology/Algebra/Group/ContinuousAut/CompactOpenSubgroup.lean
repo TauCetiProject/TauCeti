@@ -36,6 +36,8 @@ tower over level `K₀`.
 
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_toSubgroup`: conjugating a compact open
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
+* `TauCeti.CompactOpenSubgroup.conj_smul_mapOpenSubgroup_eq_self`: the image in `G` of an open
+  normal subgroup of a compact open `K₀` is normalized by `K₀`.
 * `TauCeti.CompactOpenSubgroup.exists_le_conj_smul_eq`: every open subgroup contains a compact
   open subgroup of a given compact open `K₀` which is normalized by `K₀`.
 * `TauCeti.CompactOpenSubgroup.exists_hasAntitoneBasis_conj_smul_eq`: in a first countable
@@ -152,6 +154,21 @@ namespace CompactOpenSubgroup
 
 section NormalBasis
 
+/-- **Open normal subgroups of a level are normalized by it.** Conjugation by an element of a
+compact open subgroup `K₀` fixes the image in `G` of an open normal subgroup `W` of `K₀`. -/
+theorem conj_smul_mapOpenSubgroup_eq_self [SeparatelyContinuousMul G] {K₀ : CompactOpenSubgroup G}
+    (W : OpenNormalSubgroup K₀.toSubgroup) {k : G} (hk : k ∈ K₀) :
+    ContinuousAut.conj k • K₀.mapOpenSubgroup W.toOpenSubgroup =
+      K₀.mapOpenSubgroup W.toOpenSubgroup := by
+  -- The image of `W` is normal in `K₀`, so `K₀` normalizes it.
+  have hn : ((W.toSubgroup.map K₀.toSubgroup.subtype).subgroupOf K₀.toSubgroup).Normal := by
+    rw [Subgroup.subgroupOf,
+      Subgroup.comap_map_eq_self_of_injective K₀.toSubgroup.subtype_injective]
+    exact W.isNormal'
+  refine ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_of_mem_normalizer ?_
+  rw [toSubgroup_mapOpenSubgroup]
+  exact Subgroup.le_normalizer_of_normal_subgroupOf (Subgroup.map_subtype_le _) hk
+
 /-- **Normal cores below a level.** Every open subgroup `W` contains a compact open subgroup of a
 given compact open subgroup `K₀` which is normalized by `K₀`: the normal core in `K₀` of
 `W ∩ K₀`. -/
@@ -163,22 +180,9 @@ theorem exists_le_conj_smul_eq [SeparatelyContinuousMul G] (K₀ : CompactOpenSu
   -- An open normal subgroup of `K₀` inside the trace of `W` on `K₀` (its normal core).
   let W' : OpenSubgroup K := W.comap K.subtype continuous_subtypeVal
   obtain ⟨M, hMW, -⟩ := W'.exists_openNormalSubgroup_le
-  let C : Subgroup K := M.toSubgroup
-  have hCK : C.map K.subtype ≤ K := Subgroup.map_subtype_le C
-  let N₀ : OpenSubgroup G := ⟨C.map K.subtype, by
-    -- Restate the carrier through the set coercion, which `Subgroup.coe_map` computes as an image.
-    change IsOpen (C.map K.subtype : Set G)
-    rw [Subgroup.coe_map]
-    exact K₀.isOpen.isOpenMap_subtypeVal _ M.isOpen⟩
-  let N : CompactOpenSubgroup G := ⟨N₀, K₀.isCompact.of_isClosed_subset N₀.isClosed hCK⟩
-  -- The core is normal in `K₀`, so `K₀` normalizes it.
-  have hC : ((C.map K.subtype).subgroupOf K).Normal := by
-    rw [Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
-    exact M.isNormal'
-  refine ⟨N, ?_, (N.toSubgroup_le K₀).1 hCK, fun k hk ↦
-    ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_of_mem_normalizer
-      (Subgroup.le_normalizer_of_normal_subgroupOf hCK hk)⟩
-  rw [← OpenSubgroup.toSubgroup_le]
+  refine ⟨K₀.mapOpenSubgroup M.toOpenSubgroup, ?_, K₀.mapOpenSubgroup_le _, fun k hk ↦
+    conj_smul_mapOpenSubgroup_eq_self M hk⟩
+  rw [← OpenSubgroup.toSubgroup_le, toSubgroup_mapOpenSubgroup]
   exact Subgroup.map_le_iff_le_comap.2 <|
     hMW.trans (OpenSubgroup.toSubgroup_comap W _ _).le
 
