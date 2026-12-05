@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFree
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFree.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 
 /-!
@@ -33,25 +32,6 @@ variable (R : Type u) [CommRing R] {X Y : Scheme.{u}}
   [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
   (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of R))]
-
-/-- Pullback along an open immersion identifies the finite locally free sheaves of smooth
-relative differentials through the canonical cotangent map. -/
-def relativeDifferentialsPullbackIso :
-    (pullback f).obj (relativeDifferentials R Y) ≅ relativeDifferentials R X :=
-  ObjectProperty.isoMk _ <|
-    eqToIso (pullback_obj_obj f _) ≪≫
-      (Scheme.Modules.pullback f).mapIso (eqToIso (relativeDifferentials_obj R Y)) ≪≫
-      asIso (cotangentMap R f) ≪≫ eqToIso (relativeDifferentials_obj R X).symm
-
-/-- On underlying sheaves, the differential pullback isomorphism is the canonical cotangent
-map transported through the finite locally free packaging. -/
-@[simp]
-lemma relativeDifferentialsPullbackIso_hom_hom :
-    (relativeDifferentialsPullbackIso R f).hom.hom =
-      eqToHom (pullback_obj_obj f _) ≫
-        (Scheme.Modules.pullback f).map (eqToHom (relativeDifferentials_obj R Y)) ≫
-        cotangentMap R f ≫ eqToHom (relativeDifferentials_obj R X).symm :=
-  (rfl)
 
 /-- Pullback along an open immersion commutes with the determinant of smooth relative
 differentials, including when their rank varies between connected components. -/
