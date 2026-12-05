@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
@@ -57,6 +58,13 @@ holds in characteristic two, where `q` is not determined by its polar form.
   `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)` for `A` the Gram matrix of the polar form of `Q`.
 * `QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero`: the one-variable form `x ↦ a x₀²`
   has polar determinant `2a`.
+* `QuadraticMap.toMatrix'_polarBilin_weightedSumSquares` and
+  `QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares`: the diagonal form `∑ aᵢ xᵢ²` has
+  polar Gram matrix `diagonal (2 a)`, of determinant `∏ 2 aᵢ`.
+* `QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin`: the polar Gram matrix of `Q ∘ M` is
+  `Mᵀ A M`, for any rectangular matrix `M`.
+* `QuadraticMap.isHermitian_toMatrix'_polarBilin`: the polar Gram matrix is symmetric.
+* `QuadraticMap.polar_eq_dotProduct_toMatrix'_mulVec`: `B_Q (x, y) = x ⬝ᵥ A y`.
 -/
 
 public section
@@ -264,6 +272,55 @@ theorem det_toMatrix'_polarBilin_smul_proj_zero_zero (a : R) :
   ring
 
 end OneVariable
+
+section GramMatrix
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+/-- The Gram matrix of the polar form of the diagonal form `∑ aᵢ xᵢ²` is `diagonal (2 a)`. -/
+@[simp]
+theorem toMatrix'_polarBilin_weightedSumSquares (a : ι → R) :
+    LinearMap.BilinForm.toMatrix' (polarBilin (weightedSumSquares R a)) =
+      Matrix.diagonal fun i ↦ 2 * a i := by
+  ext i j
+  rw [LinearMap.BilinForm.toMatrix'_apply, polarBilin_apply_apply, polar, Matrix.diagonal_apply]
+  simp only [weightedSumSquares_apply, Pi.add_apply, smul_eq_mul, ← Finset.sum_sub_distrib]
+  rw [Finset.sum_eq_single i]
+  · rcases eq_or_ne i j with rfl | hij
+    · simp only [Pi.single_eq_same, ↓reduceIte]
+      ring
+    · simp [hij]
+  · intro k _ hk
+    simp [Pi.single_apply, hk]
+  · simp
+
+/-- The Gram matrix of the polar form of `∑ aᵢ xᵢ²` has determinant `∏ 2 aᵢ`. -/
+theorem det_toMatrix'_polarBilin_weightedSumSquares (a : ι → R) :
+    (LinearMap.BilinForm.toMatrix' (polarBilin (weightedSumSquares R a))).det = ∏ i, 2 * a i := by
+  rw [toMatrix'_polarBilin_weightedSumSquares, Matrix.det_diagonal]
+
+/-- The Gram matrix of the polar form of `Q ∘ M` is `Mᵀ A M`, for `A` that of `Q`. -/
+theorem toMatrix'_polarBilin_comp_mulVecLin {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (Q : QuadraticMap R (ι → R) R) (M : Matrix ι κ R) :
+    LinearMap.BilinForm.toMatrix' (polarBilin (Q.comp M.mulVecLin)) =
+      Mᵀ * LinearMap.BilinForm.toMatrix' (polarBilin Q) * M := by
+  rw [polarBilin_comp, ← LinearMap.BilinForm.comp, LinearMap.BilinForm.toMatrix'_comp,
+    Matrix.toMatrix'_mulVecLin]
+
+/-- The polar form of `Q` evaluated through its Gram matrix: `B_Q (x, y) = x ⬝ᵥ A y`. -/
+theorem polar_eq_dotProduct_toMatrix'_mulVec (Q : QuadraticMap R (ι → R) R) (x y : ι → R) :
+    polar Q x y = x ⬝ᵥ (LinearMap.BilinForm.toMatrix' (polarBilin Q) *ᵥ y) := by
+  rw [← polarBilin_apply_apply, ← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
+
+/-- The Gram matrix of the polar form of a quadratic form is symmetric, hence Hermitian for a
+trivial star operation. -/
+theorem isHermitian_toMatrix'_polarBilin [StarRing R] [TrivialStar R]
+    (Q : QuadraticMap R (ι → R) R) :
+    (LinearMap.BilinForm.toMatrix' (polarBilin Q)).IsHermitian := by
+  ext i j
+  simp [LinearMap.BilinForm.toMatrix'_apply, polar_comm]
+
+end GramMatrix
 
 open LinearMap.BilinForm Matrix
 
