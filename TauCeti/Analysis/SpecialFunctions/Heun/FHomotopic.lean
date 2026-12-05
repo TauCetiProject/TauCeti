@@ -242,7 +242,7 @@ theorem heun_fHomotopic_one (hU : IsOpen U) (ha : a ∉ U)
     -- `z = 0` is excluded since `0 - 1 = -1` is not in the slit plane.
     have h₀ : z ≠ 0 := by
       rintro rfl
-      exact absurd (by simpa [mem_slitPlane_iff] using hU' 0 hz) (not_lt.2 zero_le_one)
+      exact absurd (hU' 0 hz) (by simp [mem_slitPlane_iff])
     have h₁ : z - 1 ≠ 0 := slitPlane_ne_zero (hU' z hz)
     have ha : z - a ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz ha)
     simp only [heunEps]
@@ -394,6 +394,9 @@ three changes are commuting involutions, they generate an elementary abelian gro
 acting on the parameters `(q, α, β, γ, δ)`. -/
 theorem heunFHomotopicComp_injective (a : ℂ) : Function.Injective (heunFHomotopicComp a) := by
   rintro ⟨b₀, b₁, b₂⟩ ⟨c₀, c₁, c₂⟩ h
+  -- At this point, γ = 2 if the change at `0` is selected, and 0 otherwise;
+  -- likewise δ detects the change at `1`. Each selected change adds 1 to α, starting at -1,
+  -- so once the first two choices are known, α detects the change at `a`.
   have h' := congrFun h (0, -1, 0, 0, 0)
   cases b₀ <;> cases b₁ <;> cases b₂ <;> cases c₀ <;> cases c₁ <;> cases c₂ <;>
     first | rfl | norm_num [heunFHomotopicComp_def, heunEps] at h'
