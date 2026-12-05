@@ -13,8 +13,9 @@ import TauCeti.RingTheory.TensorProduct.Quotient
 # Base-change properties of induced quotient maps
 
 For a ring homomorphism `f : A →+* B`, the induced map `A/I → B/IB` is a base change
-of `f`. Hence it inherits every ring-homomorphism property stable under base change.
-This applies, in particular, to faithful flatness and finite presentation.
+of `f` (`TauCeti.quotient_map_isPushout`). Hence it inherits every ring-homomorphism
+property stable under base change. This applies, in particular, to faithful flatness and finite
+presentation.
 -/
 
 public section

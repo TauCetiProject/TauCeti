@@ -7,7 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.BilinearMap
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Normed.Module.WeakSpace.Semicontinuity
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
@@ -17,7 +19,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 Quadratic integrals with convergent `L∞` coefficient forms and weakly converging `L²` arguments
 admit convergent lower comparisons when the limiting form is nonnegative almost everywhere.
 The comparison for uniformly convergent representatives on a compact set supplies the
-kinetic part of lower semicontinuity of the chart reduced action.
+kinetic part of lower semicontinuity of the chart reduced action. For a constant nonnegative form
+`A` and a set `s`, it says that `w ↦ ∫_s A (w x) (w x)` is weakly lower semicontinuous
+on `L²` (`TauCeti.exists_setIntegral_lower_comparison`), as for a dissipation integral over a time
+interval.
 -/
 
 public section
@@ -87,5 +92,29 @@ theorem exists_integral_lower_comparison_of_tendstoUniformlyOn {X E : Type*}
     integral_congr_ae (hDa.mono fun x hx ↦ congrArg (fun A ↦ A (w x) (w x)) hx)
   refine ⟨l, hlimit ▸ hl, hB'.mono fun n hn ↦ (hle n).trans_eq ?_⟩
   exact integral_congr_ae (hn.mono fun x hx ↦ congrArg (fun A ↦ A (v n x) (v n x)) hx)
+
+/-- **Weak lower semicontinuity of quadratic integrals over a set.** For a nonnegative bounded
+bilinear form `A` and a set `s`, if `v n → w` weakly in `L²`, then the integrals
+`∫_s A (v n x) (v n x)` admit lower bounds converging to `∫_s A (w x) (w x)`. -/
+theorem exists_setIntegral_lower_comparison {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {A : E →L[ℝ] E →L[ℝ] ℝ}
+    (hA : ∀ u, 0 ≤ A u u) (s : Set X) {v : ℕ → Lp E 2 μ} {w : Lp E 2 μ}
+    (hv : Tendsto (fun n ↦ toWeakSpace ℝ _ (v n)) atTop (𝓝 (toWeakSpace ℝ _ w))) :
+    ∃ l : ℕ → ℝ, Tendsto l atTop (𝓝 (∫ x in s, A (w x) (w x) ∂μ)) ∧
+      ∀ n, l n ≤ ∫ x in s, A (v n x) (v n x) ∂μ := by
+  -- Restrict to `s`, where the coefficient is the constant form `A`.
+  set R := LpToLpRestrictCLM X E ℝ μ 2 s
+  have hR (f : Lp E 2 μ) : ⇑(R f) =ᵐ[μ.restrict s] f := LpToLpRestrictCLM_coeFn ℝ s f
+  have hRv : Tendsto (fun n ↦ toWeakSpace ℝ _ (R (v n))) atTop (𝓝 (toWeakSpace ℝ _ (R w))) :=
+    R.tendsto_toWeakSpace_comp hv
+  set D : Lp (E →L[ℝ] E →L[ℝ] ℝ) ∞ (μ.restrict s) := (memLp_top_const A).toLp _
+  have hDa : ⇑D =ᵐ[μ.restrict s] fun _ ↦ A := (memLp_top_const A).coeFn_toLp
+  have hint (f : Lp E 2 μ) : ∫ x in s, D x (R f x) (R f x) ∂μ = ∫ x in s, A (f x) (f x) ∂μ := by
+    refine integral_congr_ae ?_
+    filter_upwards [hDa, hR f] with x hx hfx
+    rw [hx, hfx]
+  obtain ⟨l, hl, hle⟩ := exists_integral_lower_comparison (D := D) tendsto_const_nhds
+    (hDa.mono fun x hx u ↦ hx ▸ hA u) hRv
+  exact ⟨l, hint w ▸ hl, fun n ↦ (hle n).trans_eq (hint (v n))⟩
 
 end TauCeti

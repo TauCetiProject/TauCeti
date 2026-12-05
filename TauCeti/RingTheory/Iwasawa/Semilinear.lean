@@ -93,9 +93,10 @@ private theorem order_map_mk_le_order_map_mk_apply
     (hσ : PrimeSpectrum.comap σ (verticalPrime O) = verticalPrime O) (f : O⟦X⟧) :
     (map (Ideal.Quotient.mk (maximalIdeal O)) f).order ≤
       (map (Ideal.Quotient.mk (maximalIdeal O)) (σ f)).order := by
-  refine order_map_le_order_map_apply Ideal.Quotient.mk_surjective (fun g hg ↦ ?_) ?_ f
-  · rw [map_mk_eq_zero_iff_mem_verticalPrime] at hg ⊢
-    rwa [← hσ] at hg
+  refine order_map_le_order_map_apply (fun r hr ↦ ?_) ?_ f
+  · have hCr : map (Ideal.Quotient.mk (maximalIdeal O)) (C r) = 0 := by simp [hr]
+    rw [map_mk_eq_zero_iff_mem_verticalPrime] at hCr ⊢
+    rwa [← hσ] at hCr
   · -- `σ X` is not a unit, since `X` is not, so its constant coefficient lies in `maximalIdeal O`.
     refine Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_maximalIdeal _).mpr fun hu ↦ ?_)
     have hX : IsUnit (σ' (σ X)) := (isUnit_iff_constantCoeff.mpr hu).map σ'

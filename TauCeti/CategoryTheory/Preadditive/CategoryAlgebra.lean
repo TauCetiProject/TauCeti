@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import Mathlib.Data.DFinsupp.BigOperators
 public import Mathlib.Data.DFinsupp.Ext
@@ -39,6 +40,8 @@ over `C` with modules over its category algebra. For a ring `A`, the one-object 
 * The instances `NonUnitalRing (CategoryAlgebra C)`, and for `[Finite C]`,
   `Ring (CategoryAlgebra C)` and `Algebra R (CategoryAlgebra C)` when `[Linear R C]`.
 * `TauCeti.categoryAlgebraSingleObjRingEquiv A : CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+* A`.
+* `TauCeti.CategoryAlgebra.opRingEquiv C : CategoryAlgebra Cᵒᵖ ≃+* (CategoryAlgebra C)ᵐᵒᵖ`: the
+  category algebra of the opposite category is the opposite ring.
 
 ## Main results
 
@@ -325,6 +328,11 @@ theorem single_mul_single_same {x y z : C} (f : x ⟶ y) (g : y ⟶ z) :
     · rw [mul_single_apply_of_ne _ hz, single_apply_of_ne (by simp [hz])]
   · rw [single_mul_apply_of_ne hx, single_apply_of_ne (by simp [hx])]
 
+/-- The idempotent `e_x = single x x (𝟙 x)` fixes the matrix unit of `f : x ⟶ y` on the left. -/
+theorem single_id_mul_single {x y : C} (f : x ⟶ y) :
+    single x x (𝟙 x) * single x y f = single x y f := by
+  rw [single_mul_single_same, Category.id_comp]
+
 /-- Matrix units whose inner objects differ multiply to `0`. -/
 theorem single_mul_single_of_ne {x y y' z : C} (h : y ≠ y') (f : x ⟶ y) (g : y' ⟶ z) :
     single x y f * single y' z g = 0 := by
@@ -523,6 +531,96 @@ instance {R : Type*} [CommSemiring R] [Linear R C] : Algebra R (CategoryAlgebra 
   .ofModule smul_mul_assoc mul_smul_comm
 
 end Finite
+
+/-! ### The opposite category -/
+
+section Opposite
+
+open Opposite
+
+/-- A morphism `f : x ⟶ y` of `Cᵒᵖ` gives the matrix unit of `f.unop` in the opposite ring. -/
+private def opSingle (x y : Cᵒᵖ) : (x ⟶ y) →+ (CategoryAlgebra C)ᵐᵒᵖ where
+  toFun f := MulOpposite.op (single y.unop x.unop f.unop)
+  map_zero' := by simp
+  map_add' f g := by simp
+
+private theorem opSingle_comp {x y z : Cᵒᵖ} (f : x ⟶ y) (g : y ⟶ z) :
+    opSingle x z (f ≫ g) = opSingle x y f * opSingle y z g := by
+  simp [opSingle, ← MulOpposite.op_mul]
+
+private theorem opSingle_mul_eq_zero {x y y' z : Cᵒᵖ} (f : x ⟶ y) (g : y' ⟶ z) (h : y ≠ y') :
+    opSingle x y f * opSingle y' z g = 0 := by
+  simp [opSingle, ← MulOpposite.op_mul, single_mul_single_of_ne (Ne.symm (unop_injective.ne h))]
+
+/-- A morphism `f : x ⟶ y` of `C` gives the matrix unit of `f.op` in the opposite ring of the
+category algebra of `Cᵒᵖ`. -/
+private def unopSingle (x y : C) : (x ⟶ y) →+ (CategoryAlgebra Cᵒᵖ)ᵐᵒᵖ where
+  toFun f := MulOpposite.op (single (op y) (op x) f.op)
+  map_zero' := by simp
+  map_add' f g := by simp
+
+private theorem unopSingle_comp {x y z : C} (f : x ⟶ y) (g : y ⟶ z) :
+    unopSingle x z (f ≫ g) = unopSingle x y f * unopSingle y z g := by
+  simp [unopSingle, ← MulOpposite.op_mul]
+
+private theorem unopSingle_mul_eq_zero {x y y' z : C} (f : x ⟶ y) (g : y' ⟶ z) (h : y ≠ y') :
+    unopSingle x y f * unopSingle y' z g = 0 := by
+  simp [unopSingle, ← MulOpposite.op_mul, single_mul_single_of_ne (Ne.symm (op_injective.ne h))]
+
+/-- The non-unital ring homomorphism `CategoryAlgebra Cᵒᵖ → (CategoryAlgebra C)ᵐᵒᵖ` underlying
+`TauCeti.CategoryAlgebra.opRingEquiv`. -/
+private def opNonUnitalRingHom : CategoryAlgebra Cᵒᵖ →ₙ+* (CategoryAlgebra C)ᵐᵒᵖ :=
+  lift opSingle opSingle_comp opSingle_mul_eq_zero
+
+/-- The non-unital ring homomorphism `CategoryAlgebra C → (CategoryAlgebra Cᵒᵖ)ᵐᵒᵖ` underlying
+the inverse of `TauCeti.CategoryAlgebra.opRingEquiv`. -/
+private def unopNonUnitalRingHom : CategoryAlgebra C →ₙ+* (CategoryAlgebra Cᵒᵖ)ᵐᵒᵖ :=
+  lift unopSingle unopSingle_comp unopSingle_mul_eq_zero
+
+private theorem opNonUnitalRingHom_single {x y : Cᵒᵖ} (f : x ⟶ y) :
+    opNonUnitalRingHom (single x y f) = MulOpposite.op (single y.unop x.unop f.unop) := by
+  unfold opNonUnitalRingHom
+  exact lift_single opSingle opSingle_comp opSingle_mul_eq_zero f
+
+private theorem unopNonUnitalRingHom_single {x y : C} (f : x ⟶ y) :
+    unopNonUnitalRingHom (single x y f) = MulOpposite.op (single (op y) (op x) f.op) := by
+  unfold unopNonUnitalRingHom
+  exact lift_single unopSingle unopSingle_comp unopSingle_mul_eq_zero f
+
+variable (C) in
+/-- The category algebra of the opposite category is the opposite ring of the category algebra:
+the matrix unit of `f : x ⟶ y` in `Cᵒᵖ` corresponds to that of `f.unop : y.unop ⟶ x.unop` in `C`
+(`TauCeti.CategoryAlgebra.opRingEquiv_single`). -/
+def opRingEquiv : CategoryAlgebra Cᵒᵖ ≃+* (CategoryAlgebra C)ᵐᵒᵖ where
+  toFun := opNonUnitalRingHom
+  invFun b := (unopNonUnitalRingHom b.unop).unop
+  left_inv a := by
+    induction a using induction_on with
+    | h0 => simp
+    | hsingle x y f => simp [opNonUnitalRingHom_single, unopNonUnitalRingHom_single]
+    | hadd a b ha hb => simp [ha, hb]
+  right_inv b := by
+    induction b using MulOpposite.rec' with | _ b => ?_
+    induction b using induction_on with
+    | h0 => simp
+    | hsingle x y f => simp [opNonUnitalRingHom_single, unopNonUnitalRingHom_single]
+    | hadd a b ha hb =>
+      simp only [MulOpposite.op_add, MulOpposite.unop_add, map_add] at ha hb ⊢
+      rw [ha, hb]
+  map_mul' := map_mul opNonUnitalRingHom
+  map_add' := map_add opNonUnitalRingHom
+
+@[simp]
+theorem opRingEquiv_single {x y : Cᵒᵖ} (f : x ⟶ y) :
+    opRingEquiv C (single x y f) = MulOpposite.op (single y.unop x.unop f.unop) :=
+  opNonUnitalRingHom_single f
+
+@[simp]
+theorem opRingEquiv_symm_op_single {x y : C} (f : x ⟶ y) :
+    (opRingEquiv C).symm (MulOpposite.op (single x y f)) = single (op y) (op x) f.op := by
+  simp [RingEquiv.symm_apply_eq]
+
+end Opposite
 
 end CategoryAlgebra
 

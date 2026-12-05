@@ -103,6 +103,9 @@ Product-measure equality cancels a factor admitting a set of finite positive mea
 single-factor invariance from product pushforward invariance
 (`MeasureTheory.Measure.map_eq_self_of_prod_map_left`,
 `MeasureTheory.Measure.map_eq_self_of_prod_map_right`).
+
+The image of `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` when `c ∈ L` and `0`
+otherwise (`MeasureTheory.Measure.map_prodMk_const_apply_prod`).
 -/
 
 public section
@@ -753,5 +756,15 @@ theorem map_eq_self_of_prod_map_right {α β : Type*} [MeasurableSpace α] [Meas
   eq_of_prod_eq_left hμ <| by
     conv_lhs => rw [← map_id (μ := μ)]
     rw [map_prod_map_of_aemeasurable μ η aemeasurable_id hg, hprod]
+
+/-- The image of a measure `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` if
+`c ∈ L` and `0` otherwise. -/
+theorem map_prodMk_const_apply_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (ν : Measure α) (c : β) {A : Set α} (hA : MeasurableSet A) {L : Set β}
+    (hL : MeasurableSet L) :
+    (ν.map fun x ↦ (x, c)) (A ×ˢ L) = L.indicator (fun _ ↦ ν A) c := by
+  classical
+  rw [map_apply measurable_prodMk_right (hA.prod hL), Set.mk_preimage_prod_left_eq_if]
+  by_cases h : c ∈ L <;> simp [h]
 
 end MeasureTheory.Measure

@@ -10,7 +10,9 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -40,6 +42,10 @@ vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
 and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
 connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
 
+By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
+row sums of the signless Laplacian. This gives
+`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`.
+
 ## Laplacian spectrum
 
 `SimpleGraph.lapSpectrum` is the multiset of roots of the real Laplacian characteristic polynomial.
@@ -58,6 +64,7 @@ support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives i
 public section
 
 open Finset Matrix
+open scoped Matrix.Norms.Operator
 
 namespace SimpleGraph
 
@@ -122,6 +129,17 @@ noncomputable def lapEigenvalues : Fin (Fintype.card V) → ℝ :=
 
 theorem lapEigenvalues_def :
     G.lapEigenvalues = (G.isHermitian_lapMatrix ℝ).eigenvalues₀ := (rfl)
+
+/-- Each eigenvalue of `G.lapMatrix ℝ` is at most twice the maximum vertex degree.
+See Brouwer–Haemers, *Spectra of Graphs*, Proposition 3.9.1. -/
+theorem lapEigenvalues_le_two_mul_maxDegree (i : Fin (Fintype.card V)) :
+    G.lapEigenvalues i ≤ 2 * (G.maxDegree : ℝ) := by
+  have hspec : G.lapEigenvalues i ∈ spectrum ℝ (G.lapMatrix ℝ) :=
+    (G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+  have hrow (v w : V) : ‖G.lapMatrix ℝ v w‖ ≤ G.signlessLapMatrix ℝ v w := by
+    rw [Real.norm_eq_abs, G.abs_lapMatrix_apply]
+  exact (Real.le_norm_self _).trans ((spectrum.norm_le_norm_of_mem hspec).trans
+    (G.linfty_opNorm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix hrow))
 
 /-- The Laplacian spectrum is the multiset of entries in the sorted eigenvalue list. -/
 theorem lapSpectrum_eq_map_lapEigenvalues :

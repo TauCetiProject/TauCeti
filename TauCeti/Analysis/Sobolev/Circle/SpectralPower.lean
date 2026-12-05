@@ -163,12 +163,8 @@ theorem exists_oneAddLaplacian_eq_smul_iff [Nontrivial F] {μ : ℂ} :
 private theorem inner_laplacianAddInclusion_comm (T : ℝ) (a b : CircleSobolev 2 F) :
     ⟪laplacianAddInclusion F T a, inclusion zero_le_two b⟫_ℂ =
       ⟪inclusion zero_le_two a, laplacianAddInclusion F T b⟫_ℂ := by
-  rw [laplacianAddInclusion, inner_eq_tsum, inner_eq_tsum]
-  congr 1
-  ext n
-  simp only [add_apply, coeff_add, Pi.add_apply, coeff_laplacian,
-    coeff_inclusion, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-    conj_ofReal]
+  simp only [laplacianAddInclusion, add_apply, inner_add_left, inner_add_right,
+    inner_laplacian_inclusion_comm]
 
 /-- For `T ≠ 0`, `1 + Δ : H² → H⁰` is invertible. -/
 private theorem isInvertible_laplacianAddInclusion (hT : T ≠ 0) :
