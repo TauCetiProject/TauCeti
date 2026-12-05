@@ -285,10 +285,16 @@ theorem eHomogeneousSobolevNorm_dilateLp {r : ℝ} (hr : 0 < r) (f : Lp F 2 (vol
     rw [hξ, ENNReal.toReal_ofNat, inv_inv]
     simp only [g, smul_smul, norm_smul, Real.norm_of_nonneg hr.le]
     congr 1
-    rw [show 2 * π * (r * ‖ξ‖) = r * (2 * π * ‖ξ‖) by ring,
-      Real.mul_rpow hr.le (by positivity), Real.inv_rpow hr.le, Real.inv_rpow hr.le,
-      ← Real.rpow_neg hr.le, ← Real.rpow_neg hr.le, neg_neg, neg_neg, mul_left_comm, ← mul_assoc,
-      ← Real.rpow_add hr, add_sub_cancel, mul_comm]
+    have hrs : (2 * π * (r * ‖ξ‖)) ^ s = r ^ s * (2 * π * ‖ξ‖) ^ s := by
+      rw [← Real.mul_rpow hr.le (by positivity)]
+      ring_nf
+    have hr' : r⁻¹ ^ (-((Module.finrank ℝ E : ℝ) / 2 - s)) * r ^ s =
+        r⁻¹ ^ (-((Module.finrank ℝ E : ℝ) / 2)) := by
+      rw [Real.inv_rpow hr.le, Real.inv_rpow hr.le, ← Real.rpow_neg hr.le, ← Real.rpow_neg hr.le,
+        ← Real.rpow_add hr]
+      ring_nf
+    rw [hrs, ← hr']
+    ring
   rw [eHomogeneousSobolevNorm_def, eLpNorm_congr_ae hfun,
     Measure.eLpNorm_rpow_neg_smul_comp_inv_smul volume g (inv_pos.2 hr), ENNReal.toReal_ofNat,
     sub_sub_cancel, Real.inv_rpow hr.le, ← Real.rpow_neg hr.le, eHomogeneousSobolevNorm_def]

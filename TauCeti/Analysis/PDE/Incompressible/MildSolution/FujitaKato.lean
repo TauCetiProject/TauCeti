@@ -866,24 +866,6 @@ theorem exists_memLp_four_isNavierStokesMildSolutionAE (hE : finrank ℝ E = 3) 
 
 /-! ### Data in `H¹` -/
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Taking fourth roots: `T |u₀|⁴ ≤ c⁴ ν³` gives `T^(1/4) |u₀| ≤ c ν^(3/4)`. -/
-private theorem ofReal_rpow_mul_le_of_ofReal_mul_pow_four_le {ν c T : ℝ} (hν : 0 < ν) (hc : 0 ≤ c)
-    {e : ℝ≥0∞} (he : ENNReal.ofReal T * e ^ 4 ≤ ENNReal.ofReal (c ^ 4 * ν ^ 3)) :
-    ENNReal.ofReal T ^ (1 / 4 : ℝ) * e ≤ ENNReal.ofReal (c * ν ^ (3 / 4 : ℝ)) := by
-  have hroot (x : ℝ≥0∞) : (x ^ 4) ^ (1 / 4 : ℝ) = x := by
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-    norm_num
-  have hrhs : (c ^ 4 * ν ^ 3) ^ (1 / 4 : ℝ) = c * ν ^ (3 / 4 : ℝ) := by
-    rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast c,
-      ← Real.rpow_mul hc, ← Real.rpow_natCast ν, ← Real.rpow_mul hν.le]
-    norm_num
-  calc ENNReal.ofReal T ^ (1 / 4 : ℝ) * e = (ENNReal.ofReal T * e ^ 4) ^ (1 / 4 : ℝ) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hroot]
-    _ ≤ ENNReal.ofReal (c ^ 4 * ν ^ 3) ^ (1 / 4 : ℝ) := by gcongr
-    _ = ENNReal.ofReal (c * ν ^ (3 / 4 : ℝ)) := by
-        rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), hrhs]
-
 variable (E p r) in
 /-- **The existence time of Fujita–Kato solutions for data in `H¹`.** Let `E` have dimension three,
 so that `r = 6` and `p = 3`. There is a constant `c > 0`, independent of `ν`, `u₀` and `T`, with the
@@ -914,7 +896,15 @@ theorem exists_memLp_four_isNavierStokesMildSolutionAE_of_mul_pow_four_le (hE : 
   obtain ⟨U, hU⟩ := exists_forall_topBaseL_eq_realOperator_heatSemigroup hν u₀
   -- The gradient of the heat flow is at most `T^(1/4) |u₀|_{\dot H^1} ≤ c ν^(3/4)`.
   have hUs := (eLpNorm_weakFDeriv_le_rpow_mul_of_topBaseL_eq_realOperator_heatSemigroup hν hU T)
-  have hsmall := hUs.trans (ofReal_rpow_mul_le_of_ofReal_mul_pow_four_le hν hc.le hT)
+  -- Taking fourth roots: `T |u₀|⁴ ≤ c⁴ ν³` gives `T^(1/4) |u₀| ≤ c ν^(3/4)`.
+  have hroot : ENNReal.ofReal T ^ (1 / 4 : ℝ) * Lp.eHomogeneousSobolevNorm
+      ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) 1 ≤
+        ENNReal.ofReal (c * ν ^ (3 / 4 : ℝ)) := by
+    rw [← ENNReal.pow_le_pow_left_iff four_ne_zero, mul_pow, ← ENNReal.rpow_natCast,
+      ← ENNReal.rpow_mul, ← ENNReal.ofReal_pow (by positivity), mul_pow,
+      ← Real.rpow_natCast (ν ^ _), ← Real.rpow_mul hν.le]
+    norm_num [hT]
+  have hsmall := hUs.trans hroot
   obtain ⟨u, hu, hmu, hud⟩ := (h hν).1 hU
     (memLp_four_of_eLpNorm_weakFDeriv_ne_top hU (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hsmall))
     hsmall
