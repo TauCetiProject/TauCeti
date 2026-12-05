@@ -95,6 +95,11 @@ theorem map_mk (f : A →+* B) (a : A) :
     map p f (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (f a) :=
   quotientMap_mk ..
 
+theorem map_comp_mk (f : A →+* B) :
+    (map p f).comp (Ideal.Quotient.mk (span {(p : A)})) =
+      (Ideal.Quotient.mk (span {(p : B)})).comp f :=
+  RingHom.ext (map_mk p f)
+
 @[simp]
 theorem map_id : map p (RingHom.id A) = RingHom.id (ModP A p) :=
   Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by simp
