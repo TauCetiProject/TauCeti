@@ -567,6 +567,7 @@ lemma genericFiberMapOfHom_id :
   rw [genericFiberMapOfHom_def, h, (Over.pullback _).map_id, Over.id_left]
 
 /-- **Scalar extension of morphisms is functorial**: `(f ∘ f')_K = f_K ∘ f'_K`. -/
+@[simp, reassoc]
 lemma genericFiberMapOfHom_comp {X'' : Scheme.{u}} {toBase'' : X'' ⟶ Spec (.of R)}
     (f' : X'' ⟶ X') (hf' : f' ≫ toBase' = toBase'') :
     genericFiberMapOfHom R K (f' ≫ f) (by rw [Category.assoc, hf, hf']) =
@@ -577,8 +578,8 @@ lemma genericFiberMapOfHom_comp {X'' : Scheme.{u}} {toBase'' : X'' ⟶ Spec (.of
           (Over.homMk f hf : Over.mk toBase' ⟶ Over.mk toBase) := by
     ext
     simp
-  rw [genericFiberMapOfHom_def, h, (Over.pullback _).map_comp, Over.comp_left]
-  rfl
+  simp only [genericFiberMapOfHom_def]
+  rw [h, (Over.pullback _).map_comp, Over.comp_left]
 
 /-- **Scalar extension of morphisms commutes with the comparison maps.** For an `R`-algebra map
 `φ : K → L`, the comparison maps `X'_L ⟶ X'_K` and `X_L ⟶ X_K` intertwine `f_L` and `f_K`. In
@@ -610,7 +611,7 @@ lemma genericFiberMap_genericFiberTowerIso_hom (ψ : L →ₐ[K] M) :
   · simp
   · simp only [Over.mk_hom, Category.assoc, genericFiberMap_snd, genericFiberTowerIso_hom_hom,
       genericFiberTowerIso_hom_hom_assoc]
-    -- `ψ` and its restriction of scalars to `R` have the same underlying ring map
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_restrictScalars, ← AlgHom.toRingHom_eq_coe]
     exact genericFiberMap_snd K ψ (genericFiber R K toBase).hom
 
 end TowerMap
