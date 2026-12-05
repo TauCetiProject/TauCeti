@@ -174,10 +174,10 @@ theorem rightTranslationAlgAut_toAlgHom (g : WithConv (H →ₐ[k] k)) :
 
 /-- The coordinate map of right translation is convolution of the universal point
 with the constant translating point. -/
-theorem toConv_rightTranslationAlgAut (g : WithConv (H →ₐ[k] k)) :
-    WithConv.toConv (rightTranslationAlgAut g).toAlgHom =
+theorem toConv_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) :
+    WithConv.toConv (rightTranslationAlgHom g) =
       WithConv.toConv (AlgHom.id k H) * AlgHom.mapValue (Algebra.ofId k H) g := by
-  rw [rightTranslationAlgAut_toAlgHom, rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
+  rw [rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
 
 /-- Evaluating a right-translated function at the identity evaluates the original function at
 the translating point. -/

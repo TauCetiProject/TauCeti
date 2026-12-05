@@ -46,10 +46,10 @@ theorem toConv_leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) :
     toConv (leftTranslationAlgEquiv g).toAlgHom =
       AlgHom.mapValue (Algebra.ofId R H) g * toConv (AlgHom.id R H) := by
   have hcomp : (leftTranslationAlgEquiv g).toAlgHom =
-      (rightTranslationAlgAut g).toAlgHom.comp (pointConjugationAlgHom g) := by
-    rw [← pointConjugationBialgEquiv_toAlgHom]
+      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
+    rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
     rfl
-  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgAut]
+  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
   simp [mul_assoc]
 
 /-- Left translation evaluates by applying the point to the first tensor factor of the

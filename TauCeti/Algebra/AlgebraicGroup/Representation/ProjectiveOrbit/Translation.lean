@@ -100,18 +100,18 @@ theorem rightTranslationAlgHom_matrixCoefficient (g : WithConv (H →ₐ[R] R))
   let c := AlgHom.mapValue (H := H) (Algebra.ofId R H) g
   have h := LinearMap.congr_fun (endOfPoint_convMul M (toConv (AlgHom.id R H)) c)
     ((1 : H) ⊗ₜ[R] m)
-  rw [← HopfAlgebra.toConv_rightTranslationAlgAut g, LinearMap.comp_apply,
+  rw [← HopfAlgebra.toConv_rightTranslationAlgHom g, LinearMap.comp_apply,
     endOfPoint_mapValue_algebraOfId_tmul] at h
   have heval := congrArg (fun z ↦ TauCeti.Module.Dual.baseChangeEvaluation
     (R := R) (M := M) (A := H) ((1 : H) ⊗ₜ[R] φ) z) h
   simpa only [ofConv_toConv, baseChangeEvaluation_endOfPoint_tmul, one_mul,
-    AlgHom.id_apply, HopfAlgebra.rightTranslationAlgAut_toAlgHom] using heval
+    AlgHom.id_apply] using heval
 
 /-- Right translation of the homogeneous orbit coordinates of `m` produces the homogeneous orbit
 coordinates of `g • m`. -/
-theorem rightTranslationAlgAut_comp_orbitCoordinates
+theorem rightTranslationAlgHom_comp_orbitCoordinates
     (g : WithConv (H →ₐ[R] R)) (m : M) :
-    (HopfAlgebra.rightTranslationAlgAut g).toAlgHom.comp (orbitCoordinates (H := H) m) =
+    (HopfAlgebra.rightTranslationAlgHom g).comp (orbitCoordinates (H := H) m) =
       orbitCoordinates (H := H) (basePointsRepresentation M g m) := by
   ext φ
   simp
@@ -326,7 +326,7 @@ theorem projectiveOrbitMap_rightTranslation (g : WithConv (H →ₐ[R] R))
   rw [specMap_comp_projectiveOrbitMap (HopfAlgebra.rightTranslationAlgAut g).toAlgHom m hm,
     projectiveOrbitMap_def]
   congr 1
-  rw [rightTranslationAlgAut_comp_orbitCoordinates]
+  rw [HopfAlgebra.rightTranslationAlgAut_toAlgHom, rightTranslationAlgHom_comp_orbitCoordinates]
 
 /-- Right translation on the prime spectrum evaluates the projective orbit map of `m` as that of
 `g • m`, including at nonclosed points. -/
