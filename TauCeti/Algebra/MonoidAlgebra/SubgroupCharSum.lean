@@ -32,8 +32,10 @@ characterized without dividing by `#H`: `x` is of the form `y * ∑_{h ∈ H} h`
 multiplication by every `h ∈ H` fixes `x`, because its coefficients are then constant on each left
 coset `gH`.
 
-The coefficients `k` form an arbitrary semiring, except in the general right translation law —
-where the scalar `χ(p⁻¹)` has to move past the values of `χ`, so `k` is taken to be commutative.
+The coefficients `k` form an arbitrary semiring, except in the general right translation law
+(where the scalar `χ(p⁻¹)` has to move past the values of `χ`) and when normalizing the sum to an
+idempotent via `Ring.inverse (Nat.card H : k)`, where `k` is taken to be commutative (and a field
+for the `(Nat.card H : k)⁻¹` specialization).
 
 ## Main definitions and results
 
@@ -42,6 +44,10 @@ where the scalar `χ(p⁻¹)` has to move past the values of `χ`, so `k` is tak
 * `TauCeti.single_mul_subgroupCharSum` and `TauCeti.subgroupCharSum_mul_single`: the two
   translation laws, scaling by `χ(p⁻¹)` for `p ∈ H`;
 * `TauCeti.subgroupCharSum_mul_self`: the character sum squares to `Nat.card H` times itself;
+* `TauCeti.isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum`: scaling by
+  `Ring.inverse |H|` over a commutative semiring yields an idempotent element of `k[G]`;
+* `TauCeti.isIdempotentElem_inv_natCard_smul_subgroupCharSum`: dividing by `|H|` over a field yields
+  an idempotent element of `k[G]`;
 * `TauCeti.subgroupCharSum_eq_one` and `TauCeti.subgroupCharSum_eq_sum_of_eq_top`: its values on
   the two extreme subgroups, `⊥` and `⊤`;
 * `TauCeti.exists_mul_subgroupCharSum_one_eq_iff` and `TauCeti.mem_span_subgroupCharSum_one_iff`:
@@ -172,6 +178,29 @@ theorem subgroupCharSum_mul_single (p : H) :
   refine Fintype.sum_equiv (Equiv.mulRight p) _ _ fun h => ?_
   simp [MonoidAlgebra.smul_single, mul_comm (χ (p : G)⁻¹), mul_assoc, ← map_mul]
 
+/-- Scaling `subgroupCharSum χ H` by `Ring.inverse (Nat.card H : k)` yields an idempotent element
+of `k[G]` (when `Nat.card H` is not a unit in `k`, the scalar is `0`, which is also idempotent). -/
+theorem isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum :
+    IsIdempotentElem (Ring.inverse (Nat.card H : k) • subgroupCharSum χ H) := by
+  by_cases hH : IsUnit (Nat.card H : k)
+  · rw [IsIdempotentElem, smul_mul_smul_comm, subgroupCharSum_mul_self,
+      ← Nat.cast_smul_eq_nsmul k, smul_smul, mul_assoc, Ring.inverse_mul_cancel _ hH, mul_one]
+  · rw [Ring.inverse_non_unit _ hH, zero_smul]
+    exact .zero
+
 end CommSemiring
+
+section Field
+
+variable {k G : Type*} [Field k] [Group G] (χ : G →* k) (H : Subgroup G) [Fintype H]
+
+/-- Dividing `subgroupCharSum χ H` by `|H|` yields an idempotent element of `k[G]` (when
+`|H| = 0` in `k`, the scalar is `0⁻¹ = 0`, which is also idempotent). -/
+theorem isIdempotentElem_inv_natCard_smul_subgroupCharSum :
+    IsIdempotentElem ((Nat.card H : k)⁻¹ • subgroupCharSum χ H) := by
+  simpa only [Ring.inverse_eq_inv'] using
+    isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum χ H
+
+end Field
 
 end TauCeti
