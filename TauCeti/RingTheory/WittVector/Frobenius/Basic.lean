@@ -23,7 +23,9 @@ Let `R` be a ring of characteristic `p`. The Witt-vector Frobenius `φ` of `𝕎
 Witt coordinate to its `p`-th power, so its fixed points are the Witt vectors whose coordinates are
 all fixed by the `p`-power map. It sends the Teichmüller representative `[r]` to
 `[r ^ p] = [r] ^ p`, and when `R` is perfect its inverse sends `[r]` to `[r ^ (1 / p)]` and `φ` is
-a Frobenius lift: `φ x ≡ x ^ p` modulo `p`.
+a Frobenius lift: `φ x ≡ x ^ p` modulo `p`. Even when `R` merely has surjective
+Frobenius (without assuming perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth
+Witt coordinate is `p 𝕎 R`.
 Consequently `φ` carries the ideal `(p, [ϖ])` into itself, and `φ⁻¹`
 carries it into its radical, so both are continuous for the `(p, [ϖ])`-adic topology. For a perfect
 ring of integers `𝒪_F` this is the continuity of Frobenius on `A_inf = W(𝒪_F)`, which lets
@@ -52,6 +54,9 @@ inverse of `V`, a frame in the sense of displays.
   `φ⁻¹ (φ x) = x` and `φ (φ⁻¹ x) = x` for perfect `R`, with `φ` written as `WittVector.frobenius`.
 * `WittVector.verschiebung_eq_frobeniusEquiv_symm_mul` : `V x = φ⁻¹ x * p` for perfect `R`.
 * `WittVector.mem_span_p_iff_exists_verschiebung` : `p 𝕎 R = V (𝕎 R)` for perfect `R`.
+* `WittVector.frobenius_surjective`, `WittVector.coeff_zero_eq_zero_iff_p_dvd` :
+  for a characteristic-`p` ring with surjective Frobenius, `φ` is surjective and `x.coeff 0 = 0`
+  if and only if `p ∣ x`.
 * `TauCeti.WittVector.frobeniusMod` : Witt Frobenius induced on `W(R)/p^n`, for any commutative
   ring, with its value on representatives given by `TauCeti.WittVector.frobeniusMod_mk`.
 * `TauCeti.WittVector.mk_eq_mk_iff_forall_coeff_eq` : over a perfect ring of characteristic `p`,
@@ -242,6 +247,28 @@ theorem frobeniusAlgHom_apply {p : ℕ} [Fact p.Prime] {R K : Type*} [CommRing R
   rfl
 
 end AlgHom
+
+/-- If Frobenius on a characteristic-`p` ring `A` is surjective, then the Witt-vector Frobenius
+`WittVector.frobenius : W(A) →+* W(A)` is surjective. -/
+theorem frobenius_surjective (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) :
+    Function.Surjective (frobenius : WittVector p A →+* WittVector p A) := by
+  rw [frobenius_eq_map_frobenius]
+  exact WittVector.map_surjective _ hfrob
+
+/-- Over a characteristic-`p` ring `A` with surjective Frobenius, a Witt vector `x : W(A)` has
+zeroth coordinate `0` if and only if `p ∣ x`. -/
+theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) (x : WittVector p A) :
+    x.coeff 0 = 0 ↔ (p : WittVector p A) ∣ x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
+  · obtain ⟨y, hy⟩ := frobenius_surjective p hfrob (x.shift 1)
+    refine ⟨y, ?_⟩
+    rw [mul_comm (p : WittVector p A), ← verschiebung_frobenius, hy]
+    simpa using eq_iterate_verschiebung (x := x) (n := 1) (by simp [hx])
+  · subst hy
+    rw [mul_comm (p : WittVector p A)]
+    exact mul_charP_coeff_zero y
 
 end WittVector
 
