@@ -271,6 +271,39 @@ theorem parabolicEigenSum_neg_inv_mul_self :
 
 end Fintype
 
+section Module
+
+variable {V : Type*} [AddCommMonoid V] [Module (TypeAHeckeAlgebra R q n) V] [Module R V]
+  [IsScalarTower R (TypeAHeckeAlgebra R q n) V]
+
+/-- If every generator indexed by `J` acts on a vector of a Hecke module by `b`, then every
+PBW element of the parabolic subgroup acts on it by `b ^ length w`. No quadratic relation for
+`b` is assumed. -/
+theorem Tw_smul_of_forall_T_smul_eq {b : R} {v : V} (hv : ∀ i ∈ J, T q i • v = b • v)
+    {w : W} (hw : w ∈ cs.parabolic J) :
+    Tw q cs w • v = b ^ cs.length w • v := by
+  obtain ⟨ω, hω, hωJ, rfl⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic hw
+  rw [Tw_wordProd cs hω, hω.eq]
+  clear hω hw
+  induction ω with
+  | nil => simp
+  | cons i ω ih =>
+    rw [List.map_cons, List.prod_cons, mul_smul, ih fun j hj ↦ hωJ j (by simp [hj]),
+      smul_comm, hv i (hωJ i (by simp)), smul_smul, List.length_cons, pow_succ]
+
+/-- A parabolic weighted sum with weight `a` acts on a simultaneous `b`-eigenvector of the
+generators indexed by `J` by the scalar `∑ w ∈ W_J, (a * b) ^ length w`. With `a = b` a root of
+the Hecke quadratic this is the quasi-idempotence scalar of `parabolicEigenSum_mul_self`. -/
+theorem parabolicEigenSum_smul_of_forall_T_smul_eq [Fintype (cs.parabolic J)] {a b : R} {v : V}
+    (hv : ∀ i ∈ J, T q i • v = b • v) :
+    parabolicEigenSum (q := q) cs J a • v =
+      (∑ w : cs.parabolic J, (a * b) ^ cs.length w) • v := by
+  rw [parabolicEigenSum_eq_sum, Finset.sum_smul, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [smul_assoc, Tw_smul_of_forall_T_smul_eq cs J hv w.property, smul_smul, mul_pow]
+
+end Module
+
 /-- The full weighted sum has quasi-idempotence scalar indexed by the original Coxeter
 carrier, rather than by the full parabolic subgroup subtype. -/
 theorem parabolicEigenSum_univ_mul_self [Fintype W] {a : R}
