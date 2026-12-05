@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 
 /-!
 # Sections of complex bundles as modules over complex-valued functions
@@ -252,24 +253,13 @@ theorem complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq {m : 
       ih (smulCommutator_mem_differentialOperators hP g)] at hx
     simpa using hx.symm
 
-/-- A complex differential operator between sections vanishes off the closed support of its
-input. -/
-theorem complexDifferentialOperators_section_apply_eq_zero_of_notMem_tsupport {m : ℕ}
-    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯}
-    (hP : P ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
-    {s : Cₛ^∞⟮I; F, V⟯} {x : M} (hx : x ∉ s.tsupport) :
-    P s x = 0 :=
-  complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq hP
-    (Filter.eventually_of_mem ((ContMDiffSection.isClosed_tsupport s).isOpen_compl.mem_nhds hx)
-      fun _ hy ↦ s.eq_zero_of_notMem_tsupport hy)
-
 /-- A complex differential operator between sections does not enlarge closed supports. -/
 theorem tsupport_complexDifferentialOperators_section_apply_subset {m : ℕ}
     {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯}
     (hP : P ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
     (s : Cₛ^∞⟮I; F, V⟯) : (P s).tsupport ⊆ s.tsupport :=
-  (ContMDiffSection.tsupport_subset_iff (ContMDiffSection.isClosed_tsupport s)).2 fun _ hx ↦
-    complexDifferentialOperators_section_apply_eq_zero_of_notMem_tsupport hP hx
+  tsupport_apply_subset_of_local
+    (fun _ _ hs ↦ complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq hP hs) s
 
 /-- An operator between sections of complex bundles which is linear over the complex-valued smooth
 functions is local: `P s` vanishes at every point near which `s` vanishes. -/

@@ -488,8 +488,9 @@ private theorem pairingCoeff_apply_eq_zero_of_notMem_tsupport
       Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m) (s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯) (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯)
     {g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯} {x : M} (hx : x ∉ tsupport g) :
     pairingCoeff βF hβF P s t g x = 0 := by
-  rw [pairingCoeff_apply, complexDifferentialOperators_section_apply_eq_zero_of_notMem_tsupport hP
-    fun h ↦ hx ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g s h).1),
+  rw [pairingCoeff_apply, (P (g • s)).eq_zero_of_notMem_tsupport fun h ↦
+    hx ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g s
+      (tsupport_complexDifferentialOperators_section_apply_subset hP _ h)).1),
     map_zero, LinearMap.zero_apply]
 
 omit [FiniteDimensional ℂ V] [MeasureSpace EM] [BorelSpace EM]

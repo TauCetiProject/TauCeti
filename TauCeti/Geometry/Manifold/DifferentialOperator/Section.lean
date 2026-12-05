@@ -130,10 +130,11 @@ theorem differentialOperators_section_apply_eq_zero_of_eventuallyEq
   apply_eq_zero_of_mem_smoothVanishingIdeal_smul_top (apply_mem_smul_top_of_mem_pow_smul_top hP _
     (mem_smoothVanishingIdeal_pow_smul_top_of_eventuallyEq_zero hs (r + 1)))
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
-/-- A local operator does not enlarge closed supports: if `(P s) x = 0` whenever `s` vanishes near
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [∀ x, Module ℝ (V x)]
+  [VectorBundle ℝ F V] [∀ x, Module ℝ (W x)] [VectorBundle ℝ F' W] in
+/-- A local map does not enlarge closed supports: if `(P s) x = 0` whenever `s` vanishes near
 `x`, then the closed support of `P s` lies in that of `s`. -/
-theorem tsupport_apply_subset_of_local {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯}
+theorem tsupport_apply_subset_of_local {P : Cₛ^∞⟮I; F, V⟯ → Cₛ^∞⟮I; F', W⟯}
     (hP : ∀ (s : Cₛ^∞⟮I; F, V⟯) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0)
     (s : Cₛ^∞⟮I; F, V⟯) : (P s).tsupport ⊆ s.tsupport :=
   ((P s).tsupport_subset_iff s.isClosed_tsupport).2 fun _ hx ↦ hP s _ <|
