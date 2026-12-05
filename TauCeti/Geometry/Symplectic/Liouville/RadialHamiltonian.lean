@@ -9,11 +9,13 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
+import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
 /-!
 # Radial Hamiltonians on the cylindrical end of a Liouville completion
@@ -33,6 +35,8 @@ end:
   (`TauCeti.IsLiouvilleCompletion.apply_hamiltonianVectorField_liouvilleRadialCoordinate`); in
   particular `X_r` vanishes nowhere there;
 * `X_r` is tangent to the levels of `r`, `dr(X_r) = 0`, as for every Hamiltonian vector field;
+* `X_r` is smooth on the cylindrical end
+  (`TauCeti.IsLiouvilleCompletion.contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate`);
 * `X_{φ ∘ r} = φ'(r) X_r` wherever the Hamiltonian agrees with `φ ∘ r` near the point
   (`TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`), so that
   `α(X_{φ ∘ r}) = -r φ'(r)`;
@@ -71,6 +75,8 @@ Floer complexes additionally needs a nondegeneracy assumption on the orbits, not
 
 * `TauCeti.IsLiouvilleCompletion.apply_hamiltonianVectorField_liouvilleRadialCoordinate`:
   `α(X_r) = -r` on the cylindrical end.
+* `TauCeti.IsLiouvilleCompletion.contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate`:
+  `X_r` is smooth on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`:
   `X_{φ ∘ r} = φ'(r) X_r` on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.mfderiv_flowOf_hamiltonianVectorField_liouvilleRadialCoordinate`:
@@ -132,6 +138,17 @@ theorem hamiltonianVectorField_liouvilleRadialCoordinate_ne_zero
   have := h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ hx
   rw [h0, ← SmoothForm.degreeOneEquiv_coe_apply, map_zero] at this
   linarith [one_le_liouvilleRadialCoordinate Z W x]
+
+/-- The Hamiltonian vector field `X_r` of the radial coordinate is smooth on the cylindrical end
+`M \ W` of a completion. -/
+theorem contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ W) :
+    ContMDiffAt I I.tangent (⊤ : ℕ∞)
+      (T% (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W))) x :=
+  ((SmoothTwoForm.contMDiffAt_inverse_flat (h.isNondegenerate.isInvertible_flat x)).clm_bundle_apply
+    (ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv
+      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).of_le (by simp)))).congr_of_eventuallyEq
+    (.of_forall fun y ↦ by simp only [SmoothTwoForm.hamiltonianVectorField_def])
 
 /-- **Hamiltonian vector fields of radial functions.** On the cylindrical end of a completion,
 if a Hamiltonian `F` agrees with `φ ∘ r` near `x`, then `X_F(x) = φ'(r x) X_r(x)`. -/
