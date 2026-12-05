@@ -33,7 +33,11 @@ For a target `Y × M`, the **horizontal leaves** `[y ↦ (y, t), w]`
 `Y × {t}`. A class `[u, z]` is a horizontal leaf exactly when `u` is a reparametrized slice
 `y ↦ (g • y, t)` (`TauCeti.MarkedUnparametrizedMap.mk_mem_range_horizontalLeaf_iff`), and the
 evaluation map is a homeomorphism from the horizontal leaves onto `Y × M`, inverse to
-`horizontalLeaf` (`TauCeti.MarkedUnparametrizedMap.rangeHorizontalLeafHomeomorph`).
+`horizontalLeaf` (`TauCeti.MarkedUnparametrizedMap.rangeHorizontalLeafHomeomorph`). Forgetting the
+marked points, two horizontal leaves agree exactly when they lie on the same slice
+(`TauCeti.MarkedUnparametrizedMap.forget_horizontalLeaf_eq_forget_horizontalLeaf_iff`). The same
+holds for the **vertical leaves** `[y ↦ (t, y), w]` of a target `M × Y`
+(`TauCeti.MarkedUnparametrizedMap.verticalLeaf`), the marked classes of the slices `{t} × Y`.
 
 The main example is the group `PSL(2, 𝕜)` of Möbius transformations acting on the projective line
 `OnePoint 𝕜`; for `𝕜 = ℂ` the two orbit spaces are the spaces of unparametrized and one-marked
@@ -51,6 +55,8 @@ continuous spheres. That action on nonconstant maps is proper, so both orbit spa
 * `TauCeti.MarkedUnparametrizedMap.forget`: the map `[u, z] ↦ [u]`.
 * `TauCeti.MarkedUnparametrizedMap.horizontalLeaf`: the marked horizontal leaf `[y ↦ (y, t), w]`
   in `Y × M`.
+* `TauCeti.MarkedUnparametrizedMap.verticalLeaf`: the marked vertical leaf `[y ↦ (t, y), w]` in
+  `M × Y`.
 
 ## Main results
 
@@ -61,9 +67,17 @@ continuous spheres. That action on nonconstant maps is proper, so both orbit spa
   are the classes of the reparametrized slices `y ↦ (g • y, t)`.
 * `TauCeti.MarkedUnparametrizedMap.rangeHorizontalLeafHomeomorph`: the evaluation map identifies
   the horizontal leaves with `Y × M`.
+* `TauCeti.MarkedUnparametrizedMap.forget_horizontalLeaf_eq_forget_horizontalLeaf_iff`: two
+  horizontal leaves are the same unparametrized map exactly when they lie on the same slice.
+* `TauCeti.MarkedUnparametrizedMap.mk_mem_range_verticalLeaf_iff`,
+  `TauCeti.MarkedUnparametrizedMap.rangeVerticalLeafHomeomorph`,
+  `TauCeti.MarkedUnparametrizedMap.forget_verticalLeaf_eq_forget_verticalLeaf_iff`: the same for
+  the vertical leaves of `M × Y`.
 * `TauCeti.MarkedUnparametrizedMap.continuous_forget`,
   `TauCeti.MarkedUnparametrizedMap.forget_surjective`: forgetting the marked point is a continuous
   surjection.
+* `TauCeti.MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk`: two representatives of
+  one class differ by a reparametrization.
 -/
 
 public section
@@ -220,6 +234,29 @@ theorem continuous_prodMkLeft : Continuous (prodMkLeft : M → NonconstantMap Y 
 
 end ProdMkLeft
 
+section ProdMkRight
+
+variable [Nontrivial Y] {M : Type*} [TopologicalSpace M]
+
+/-- The inclusion `y ↦ (w, y)` of `Y` onto the vertical slice `{w} × Y` of `M × Y`, a
+nonconstant map since `Y` has two points. -/
+def prodMkRight (w : M) : NonconstantMap Y (M × Y) :=
+  mk ((ContinuousMap.const Y w).prodMk (ContinuousMap.id Y)) <| by
+    obtain ⟨z, z', h⟩ := exists_pair_ne Y
+    exact ⟨z, z', fun h' ↦ h (congrArg Prod.snd h')⟩
+
+@[simp]
+theorem prodMkRight_apply (w : M) (y : Y) : prodMkRight w y = (w, y) :=
+  (rfl)
+
+/-- The vertical slice `y ↦ (w, y)` depends continuously on `w`. -/
+@[fun_prop]
+theorem continuous_prodMkRight : Continuous (prodMkRight : M → NonconstantMap Y (M × Y)) :=
+  isEmbedding_toContinuousMap.continuous_iff.2 <|
+    (ContinuousMap.curry ⟨fun p : M × Y ↦ p, continuous_id⟩).continuous
+
+end ProdMkRight
+
 end NonconstantMap
 
 end Maps
@@ -282,6 +319,17 @@ theorem forget_surjective : Surjective (forget : MarkedUnparametrizedMap G Y X �
   obtain ⟨z, -, -⟩ := u.exists_apply_ne
   exact ⟨Quotient.mk _ (u, z), rfl⟩
 
+/-- **Representatives of one class are reparametrizations of each other.** If `(v, w)` and
+`(u, z)` represent the same one-marked unparametrized map, then `u = v ∘ (g • ·)` for some
+`g ∈ G`. -/
+theorem exists_coe_eq_comp_smul_of_mk_eq_mk {u v : NonconstantMap Y X} {z w : Y}
+    (h : (Quotient.mk _ (v, w) : MarkedUnparametrizedMap G Y X) = Quotient.mk _ (u, z)) :
+    ∃ g : G, ⇑u = v ∘ (g • ·) := by
+  obtain ⟨g, hg⟩ : (v, w) ∈ MulAction.orbit G (u, z) := Quotient.exact h
+  have hgu : g • u = v := congrArg Prod.fst hg
+  refine ⟨g, funext fun y ↦ ?_⟩
+  rw [comp_apply, ← hgu, NonconstantMap.smul_apply_smul]
+
 section HorizontalLeaf
 
 variable [Nontrivial Y] {M : Type*} [TopologicalSpace M]
@@ -334,6 +382,19 @@ theorem mk_mem_range_horizontalLeaf_iff (u : NonconstantMap Y (Y × M)) (z : Y) 
     rw [Prod.smul_fst, NonconstantMap.smul_apply, hu, smul_inv_smul,
       NonconstantMap.prodMkLeft_apply]
 
+/-- **Two horizontal leaves are the same unparametrized map exactly when they lie on the same
+slice.** Forgetting the marked points, the horizontal leaves through `p` and `q` agree exactly
+when `p.2 = q.2`. -/
+@[simp]
+theorem forget_horizontalLeaf_eq_forget_horizontalLeaf_iff {p q : Y × M} :
+    forget (horizontalLeaf G p) = forget (horizontalLeaf G q) ↔ p.2 = q.2 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [horizontalLeaf_def, horizontalLeaf_def, forget_mk,
+    forget_mk, h]⟩
+  -- Some `g` reparametrizes the slice through `q.2` into the slice through `p.2`.
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
+  obtain ⟨y⟩ := ‹Nontrivial Y›.to_nonempty
+  simpa using (congrArg Prod.snd (DFunLike.congr_fun hg y)).symm
+
 variable [LocallyCompactPair Y (Y × M)]
 
 variable (G Y M) in
@@ -362,6 +423,100 @@ theorem coe_rangeHorizontalLeafHomeomorph_symm_apply (p : Y × M) :
   (rfl)
 
 end HorizontalLeaf
+
+section VerticalLeaf
+
+variable [Nontrivial Y] {M : Type*} [TopologicalSpace M]
+
+variable (G) in
+/-- The **vertical leaf** through `p = (t, w)`: the class `[y ↦ (t, y), w]` of the vertical
+slice `{t} × Y` of `M × Y`, marked at `w`. -/
+def verticalLeaf (p : M × Y) : MarkedUnparametrizedMap G Y (M × Y) :=
+  Quotient.mk _ (NonconstantMap.prodMkRight p.1, p.2)
+
+/-- The vertical leaf through `p` is the class of the vertical slice through `p.1`, marked at
+`p.2`. -/
+theorem verticalLeaf_def (p : M × Y) :
+    verticalLeaf G p = Quotient.mk _ (NonconstantMap.prodMkRight p.1, p.2) :=
+  (rfl)
+
+/-- The vertical leaf through `p` evaluates to `p` at its marked point. -/
+@[simp]
+theorem eval_verticalLeaf (p : M × Y) : eval (verticalLeaf G p) = p :=
+  (rfl)
+
+theorem leftInverse_eval_verticalLeaf :
+    LeftInverse (eval : MarkedUnparametrizedMap G Y (M × Y) → M × Y) (verticalLeaf G) :=
+  eval_verticalLeaf
+
+theorem verticalLeaf_injective : Injective (verticalLeaf G : M × Y → _) :=
+  leftInverse_eval_verticalLeaf.injective
+
+@[fun_prop]
+theorem continuous_verticalLeaf : Continuous (verticalLeaf G : M × Y → _) :=
+  continuous_quotient_mk'.comp
+    ((NonconstantMap.continuous_prodMkRight.comp continuous_fst).prodMk continuous_snd)
+
+/-- **The classes of vertical leaves.** The class of a marked map `(u, z)` is a vertical leaf
+exactly when `u` is a reparametrized vertical slice `y ↦ (t, g • y)`. -/
+theorem mk_mem_range_verticalLeaf_iff (u : NonconstantMap Y (M × Y)) (z : Y) :
+    (Quotient.mk _ (u, z) : MarkedUnparametrizedMap G Y (M × Y)) ∈ Set.range (verticalLeaf G) ↔
+      ∃ (t : M) (g : G), ∀ y, u y = (t, g • y) := by
+  constructor
+  · rintro ⟨p, hp⟩
+    -- Some `g` carries `(u, z)` to the vertical slice `(y ↦ (p.1, y), p.2)`.
+    obtain ⟨g, hg⟩ : (NonconstantMap.prodMkRight p.1, p.2) ∈ MulAction.orbit G (u, z) :=
+      Quotient.exact hp
+    refine ⟨p.1, g, fun y ↦ ?_⟩
+    have := DFunLike.congr_fun (congrArg Prod.fst hg) (g • y)
+    rwa [Prod.smul_fst, NonconstantMap.smul_apply, inv_smul_smul,
+      NonconstantMap.prodMkRight_apply] at this
+  · rintro ⟨t, g, hu⟩
+    refine ⟨(t, g • z), Quotient.sound ⟨g, Prod.ext (NonconstantMap.ext fun y ↦ ?_) rfl⟩⟩
+    rw [Prod.smul_fst, NonconstantMap.smul_apply, hu, smul_inv_smul,
+      NonconstantMap.prodMkRight_apply]
+
+/-- **Two vertical leaves are the same unparametrized map exactly when they lie on the same
+slice.** Forgetting the marked points, the vertical leaves through `p` and `q` agree exactly when
+`p.1 = q.1`. -/
+@[simp]
+theorem forget_verticalLeaf_eq_forget_verticalLeaf_iff {p q : M × Y} :
+    forget (verticalLeaf G p) = forget (verticalLeaf G q) ↔ p.1 = q.1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [verticalLeaf_def, verticalLeaf_def, forget_mk,
+    forget_mk, h]⟩
+  -- Some `g` reparametrizes the slice through `q.1` into the slice through `p.1`.
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
+  obtain ⟨y⟩ := ‹Nontrivial Y›.to_nonempty
+  simpa using (congrArg Prod.fst (DFunLike.congr_fun hg y)).symm
+
+variable [LocallyCompactPair Y (M × Y)]
+
+variable (G Y M) in
+/-- **Evaluation identifies the vertical leaves with `M × Y`.** The evaluation map restricts to a
+homeomorphism from the vertical leaves onto `M × Y`, inverse to `verticalLeaf`: through every
+point of `M × Y` passes exactly one marked vertical leaf. -/
+def rangeVerticalLeafHomeomorph : Set.range (verticalLeaf G : M × Y → _) ≃ₜ M × Y where
+  toFun x := eval x.val
+  invFun p := ⟨verticalLeaf G p, p, rfl⟩
+  left_inv := by
+    rintro ⟨_, p, rfl⟩
+    rfl
+  right_inv := eval_verticalLeaf
+  continuous_toFun := continuous_eval.comp continuous_subtypeVal
+  continuous_invFun := continuous_verticalLeaf.subtype_mk _
+
+@[simp]
+theorem rangeVerticalLeafHomeomorph_apply (x : Set.range (verticalLeaf G : M × Y → _)) :
+    rangeVerticalLeafHomeomorph G Y M x = eval x.val :=
+  (rfl)
+
+@[simp]
+theorem coe_rangeVerticalLeafHomeomorph_symm_apply (p : M × Y) :
+    ((rangeVerticalLeafHomeomorph G Y M).symm p : MarkedUnparametrizedMap G Y (M × Y)) =
+      verticalLeaf G p :=
+  (rfl)
+
+end VerticalLeaf
 
 end MarkedUnparametrizedMap
 

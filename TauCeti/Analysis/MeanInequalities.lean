@@ -41,7 +41,8 @@ such as the Hilbert–Schmidt energy of an operator. Hölder's inequality holds 
 same way, extending `ENNReal.inner_le_Lp_mul_Lq` and `NNReal.inner_le_Lp_mul_Lq_tsum`. The `ℓᵖ`
 norm of such a family is antitone in the exponent, which gives the inclusions between Schatten
 classes of operators; over a finite set the comparison reverses at the cost of a power of the
-number of terms. A double sum of `a j * b k` over the band `|j - k| < L` is bounded by
+number of terms (`Real.Lp_le_card_rpow_mul_Lq_of_nonneg`). A double sum of `a j * b k` over the
+band `|j - k| < L` is bounded by
 `2 L` times the `ℓ²` norms of `a` and `b`, the form of Cauchy–Schwarz used to pair almost
 orthogonal Littlewood–Paley blocks.
 
@@ -86,10 +87,18 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
+  exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
+* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound `d ≤ a / r + r b`
+  for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation inequalities.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
+* `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
+  `a b ≤ ε a ^ p + (p ε) ^ (1 - q) / q * b ^ q` for conjugate exponents `p` and `q`.
 * `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: two-point weighted AM-GM in `ℝ≥0∞` with
   the real weights `1 - θ` and `θ`.
+* `ENNReal.geom_mean_eq_arith_mean2_weighted_ofReal_iff`: its equality case, `a = b`, for
+  `0 < θ < 1` and finite `a` and `b`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
@@ -330,6 +339,36 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
 
+/-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
+exponent `q = p / (p - 1)`, in the form `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. -/
+theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (hx : 0 ≤ x) :
+    p * x ^ (p - 1) ≤ (p - 1) * x ^ p + 1 := by
+  have h := young_inequality_of_nonneg zero_le_one (rpow_nonneg hx (p - 1))
+    (HolderConjugate.conjExponent hp)
+  rw [one_rpow, one_mul, ← rpow_mul hx, conjExponent,
+    mul_div_cancel₀ _ (sub_pos.2 hp).ne'] at h
+  calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
+    _ = (p - 1) * x ^ p + 1 := by field_simp; ring
+
+/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: a bound `d ≤ a / r + r b` for
+every `r > 0` gives `d ^ 2 ≤ 4 a b`. -/
+theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hd0 : 0 ≤ d) (h : ∀ r > 0, d ≤ a / r + r * b) : d ^ 2 ≤ 4 * a * b := by
+  by_contra! hlt
+  have hd : 0 < d := hd0.lt_of_ne fun h0 ↦ by subst h0; nlinarith [mul_nonneg ha hb]
+  rcases hb.eq_or_lt with rfl | hb'
+  · have h1 := h (2 * (a + 1) / d) (by positivity)
+    rw [mul_zero, add_zero, div_div_eq_mul_div] at h1
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  · have h1 := h (d / (2 * b)) (by positivity)
+    have h2 : a / (d / (2 * b)) + d / (2 * b) * b = 2 * a * b / d + d / 2 := by
+      field_simp
+    rw [h2] at h1
+    have h3 : d / 2 ≤ 2 * a * b / d := by linarith
+    rw [le_div_iff₀ hd] at h3
+    nlinarith
+
 /-- **Young's inequality for absorbing a square.** For `-1 ≤ θ < 1`, `x, y ≥ 0`, `ν > 0` and
 `q = 2 / (1 - θ)`, `x y ^ (1 + θ) ≤ ν y ^ 2 + ν ^ (1 - q) x ^ q`. This is Young's inequality with
 the conjugate exponents `2 / (1 + θ)` and `q`, with the weight `ν` on the square. -/
@@ -356,6 +395,29 @@ theorem mul_rpow_one_add_le_mul_sq_add {θ x y ν : ℝ} (hθ : -1 ≤ θ) (hθ1
   · exact mul_le_of_le_one_left (by positivity) (by linarith)
   · exact mul_le_of_le_one_left (by positivity) (by linarith)
 
+/-- **Young's inequality with a parameter.** For conjugate exponents `p` and `q`, every `ε > 0`
+and `a, b ≥ 0`, `a b ≤ ε a ^ p + (p ε) ^ (1 - q) / q * b ^ q`. At `ε = 1 / p` this is Young's
+inequality `Real.young_inequality_of_nonneg`. -/
+theorem mul_le_mul_rpow_add_div_mul_rpow {a b p q ε : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hpq : p.HolderConjugate q) (hε : 0 < ε) :
+    a * b ≤ ε * a ^ p + (p * ε) ^ (1 - q) / q * b ^ q := by
+  have hpε : 0 < p * ε := mul_pos hpq.pos hε
+  set c := (p * ε) ^ p⁻¹
+  have hc : 0 < c := by positivity
+  calc a * b = (c * a) * (b / c) := by field_simp
+    _ ≤ (c * a) ^ p / p + (b / c) ^ q / q :=
+        young_inequality_of_nonneg (by positivity) (by positivity) hpq
+    _ = _ := by
+        -- `(c a) ^ p = p ε a ^ p` and `c ^ q = (p ε) ^ (q / p) = (p ε) ^ (q - 1)`.
+        have hca : (c * a) ^ p = p * ε * a ^ p := by
+          rw [mul_rpow hc.le ha, ← rpow_mul hpε.le, inv_mul_cancel₀ hpq.ne_zero, rpow_one]
+        have hcq : c ^ q = (p * ε) ^ (q - 1) := by
+          rw [← rpow_mul hpε.le, inv_mul_eq_div, hpq.symm.div_conj_eq_sub_one]
+        have hcb : (b / c) ^ q = (p * ε) ^ (1 - q) * b ^ q := by
+          rw [div_rpow hb hc.le, hcq, ← neg_sub, rpow_neg hpε.le, div_inv_eq_mul, mul_comm]
+        rw [hca, hcb]
+        field_simp [hpq.ne_zero, hpq.symm.ne_zero]
+
 end Real
 
 namespace ENNReal
@@ -369,6 +431,27 @@ theorem geom_mean_le_arith_mean2_weighted_ofReal {θ : ℝ} (hθ₀ : 0 ≤ θ) 
   have h := geom_mean_le_arith_mean2_weighted (1 - θ).toNNReal θ.toNNReal a b <| by
     rw [← Real.toNNReal_add (sub_nonneg.2 hθ₁) hθ₀, sub_add_cancel, Real.toNNReal_one]
   rwa [Real.coe_toNNReal _ (sub_nonneg.2 hθ₁), Real.coe_toNNReal _ hθ₀] at h
+
+/-- The equality case of `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: for `0 < θ < 1` and
+finite `a` and `b`, `a ^ (1 - θ) * b ^ θ = ofReal (1 - θ) * a + ofReal θ * b` exactly when
+`a = b`. -/
+theorem geom_mean_eq_arith_mean2_weighted_ofReal_iff {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1)
+    {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
+    a ^ (1 - θ) * b ^ θ = ENNReal.ofReal (1 - θ) * a + ENNReal.ofReal θ * b ↔ a = b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have h' := congrArg ENNReal.toReal h
+    simp only [toReal_add (mul_ne_top ofReal_ne_top ha) (mul_ne_top ofReal_ne_top hb),
+      toReal_mul, ← toReal_rpow, toReal_ofReal (sub_pos.2 hθ₁).le,
+      toReal_ofReal hθ₀.le] at h'
+    exact (toReal_eq_toReal_iff' ha hb).mp
+      ((Real.geom_mean_eq_arith_mean2_weighted_iff_of_pos (sub_pos.2 hθ₁) hθ₀ toReal_nonneg
+        toReal_nonneg (sub_add_cancel _ _)).mp h')
+  · rintro rfl
+    rw [← add_mul, ← ENNReal.ofReal_add (sub_pos.2 hθ₁).le hθ₀.le, sub_add_cancel,
+      ENNReal.ofReal_one, one_mul]
+    rcases eq_or_ne a 0 with rfl | ha0
+    · rw [zero_rpow_of_pos (sub_pos.2 hθ₁), zero_mul]
+    · rw [← rpow_add _ _ ha0 ha, sub_add_cancel, rpow_one]
 
 /-- **Minkowski's inequality** for unconditional sums in `ℝ≥0∞`: for `1 ≤ p`,
 `(∑' i, (f i + g i) ^ p) ^ (1 / p) ≤ (∑' i, f i ^ p) ^ (1 / p) + (∑' i, g i ^ p) ^ (1 / p)`.
@@ -511,6 +594,32 @@ theorem Lq_le_Lp_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ} (hf : �
   rw [← hofReal hq, ← hofReal hp] at h
   exact (ENNReal.ofReal_le_ofReal_iff (rpow_nonneg (Finset.sum_nonneg fun i hi ↦
     rpow_nonneg (hf i hi) p) _)).1 h
+
+/-- For `0 < p ≤ q`, the finite `ℓᵖ` expression of a nonnegative family is at most
+`#s ^ (1 / p - 1 / q)` times its `ℓ^q` expression, by weighted Hölder. -/
+theorem Lp_le_card_rpow_mul_Lq_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+    (hf : ∀ i ∈ s, 0 ≤ f i) {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
+    (∑ i ∈ s, f i ^ p) ^ (1 / p) ≤ (s.card : ℝ) ^ (1 / p - 1 / q) *
+      (∑ i ∈ s, f i ^ q) ^ (1 / q) := by
+  have hq : 0 < q := hp.trans_le hpq
+  have hratio : 1 ≤ q / p := (one_le_div hp).2 hpq
+  have hpower (i : s) : (f i ^ p) ^ (q / p) = f i ^ q := by
+    rw [← rpow_mul (hf i i.property), ← mul_div_assoc, mul_div_cancel_left₀ _ hp.ne']
+  have hsum : ∑ i ∈ s, f i ^ p ≤
+      (s.card : ℝ) ^ (1 - p / q) * (∑ i ∈ s, f i ^ q) ^ (p / q) := by
+    rw [← Finset.sum_coe_sort s, ← Finset.sum_coe_sort s, ← Fintype.card_coe]
+    simpa only [one_mul, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, hpower,
+      inv_div] using
+      inner_le_weight_mul_Lp_of_nonneg Finset.univ hratio (fun _ : s ↦ 1)
+        (fun i ↦ f i ^ p) (fun _ ↦ zero_le_one) (fun i ↦ rpow_nonneg (hf i i.property) _)
+  have hnonneg (r : ℝ) : 0 ≤ ∑ i ∈ s, f i ^ r :=
+    Finset.sum_nonneg fun i hi ↦ rpow_nonneg (hf i hi) _
+  have he₁ : (1 - p / q) * (1 / p) = 1 / p - 1 / q := by field_simp
+  have he₂ : (p / q) * (1 / p) = 1 / q := by field_simp
+  have hcard : 0 ≤ (s.card : ℝ) := Nat.cast_nonneg _
+  refine (rpow_le_rpow (hnonneg _) hsum (one_div_nonneg.2 hp.le)).trans_eq ?_
+  rw [mul_rpow (rpow_nonneg hcard _) (rpow_nonneg (hnonneg _) _),
+    ← rpow_mul hcard, ← rpow_mul (hnonneg _), he₁, he₂]
 
 /-- The `ℓᵖ` expression of a finite nonnegative family dominated termwise by `c` times another is
 at most `c` times the other's: if `0 ≤ f i ≤ c * g i`, then

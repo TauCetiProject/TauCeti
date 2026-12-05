@@ -133,6 +133,22 @@ theorem telescope_apply_compLeft (f : R) (g : M →ₗ[R] N) (x : ℕ → M) (n 
     Function.comp_apply] using
     (congrFun (DFunLike.congr_fun (compLeft_comp_telescope f g) x) n).symm
 
+/-- The inverse of the telescope map commutes with postcomposition by a linear map. -/
+theorem telescope_symm_compLeft {f : R} (hM : Function.Bijective (telescope M f))
+    (hN : Function.Bijective (telescope N f)) (u : M →ₗ[R] N) (s : ℕ → M) :
+    (LinearEquiv.ofBijective (telescope N f) hN).symm (fun j ↦ u (s j)) =
+      fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j) := by
+  apply (LinearEquiv.ofBijective (telescope N f) hN).injective
+  rw [LinearEquiv.apply_symm_apply]
+  funext j
+  -- `change` unfolds the application of `LinearEquiv.ofBijective (telescope N f)` to the
+  -- telescope map itself; no rewrite lemma states this definitional equality.
+  change u (s j) = telescope N f
+    (fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j)) j
+  rw [telescope_apply_compLeft]
+  congr 1
+  exact (congrFun ((LinearEquiv.ofBijective (telescope M f) hM).apply_symm_apply s) j).symm
+
 /-- The telescope map of `f` is bijective on `M` if and only if it is bijective on a module
 linearly equivalent to `M`. -/
 theorem bijective_telescope_iff_of_linearEquiv (e : M ≃ₗ[R] N) (f : R) :
@@ -354,6 +370,25 @@ theorem eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f
     exact ⟨0, (LinearMap.range _).zero_mem, f • y, Set.smul_mem_smul_set hy, zero_add _⟩
   rw [LinearMap.range_zero] at h
   exact (Submodule.eq_bot_iff K).2 fun x hx ↦ h hx
+
+/-- An `R`-linear map into a derived `I`-complete module annihilates every `f`-divisible submodule
+(`f ∈ I`). -/
+theorem map_eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    {E : Type*} [AddCommGroup E] [Module R E] (ω : E →ₗ[R] M)
+    {K : Submodule R E} (hK : K ≤ f • K) : K.map ω = ⊥ := by
+  refine hM.eq_bot_of_le_pointwise_smul hf ?_
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists x f K).mp (hK hx)
+  exact (Submodule.mem_smul_pointwise_iff_exists _ f _).mpr
+    ⟨ω y, ⟨y, hy, rfl⟩, (map_smul ω f y).symm⟩
+
+/-- Elementwise form of `TauCeti.IsDerivedComplete.map_eq_bot_of_le_pointwise_smul`: an `R`-linear
+map into a derived `I`-complete module vanishes on every element of an `f`-divisible submodule. -/
+theorem apply_eq_zero_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    {E : Type*} [AddCommGroup E] [Module R E] (ω : E →ₗ[R] M)
+    {K : Submodule R E} (hK : K ≤ f • K) {x : E} (hx : x ∈ K) : ω x = 0 :=
+  (Submodule.eq_bot_iff _).mp (hM.map_eq_bot_of_le_pointwise_smul hf ω hK) _
+    (Submodule.mem_map_of_mem hx)
 
 /-- **Derived Nakayama for a finitely generated ideal.** If `M` is derived `I`-complete
 and `I • M = M`, then `M` is zero (cf. Stacks, Tag 0G1U). -/

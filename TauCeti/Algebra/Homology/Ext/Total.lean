@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.DirectSum.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Total Ext groups and the Yoneda product
@@ -19,6 +21,9 @@ of homogeneous classes extends biadditively to a product
 diagram order: `comp x y` is `x` followed by `y`. It is associative and unital, and a morphism
 `f : X ⟶ Y` gives the class `TotalExt.mk₀ f` of degree zero, so that pull-back and push-forward
 become products with classes of degree zero and degrees need no tracking.
+
+When `X` is projective, higher Ext groups vanish and `TotalExt.mk₀` is an additive isomorphism
+`(X ⟶ Y) ≃+ TotalExt X Y` (`CategoryTheory.Abelian.TotalExt.addEquivOfProjective`).
 
 An exact functor `G` acts on total Ext groups (`CategoryTheory.Abelian.TotalExt.map`) compatibly
 with products (`CategoryTheory.Abelian.TotalExt.map_comp`), with composition of functors, and with
@@ -122,6 +127,41 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | zero => simp
   | add x x' hx hx' => simp_all
   | of a x => simp
+
+/-! ### Projective source -/
+
+/-- When `X` is projective, `TotalExt X Y` is concentrated in degree zero and is canonically
+isomorphic to `X ⟶ Y` via `TotalExt.mk₀`. -/
+noncomputable def addEquivOfProjective [Projective X] : (X ⟶ Y) ≃+ TotalExt.{w} X Y where
+  toFun := mk₀
+  invFun x := Ext.addEquiv₀ (x 0)
+  left_inv f := by simp [mk₀]
+  right_inv x := by
+    ext n
+    cases n with
+    | zero => simp [mk₀]
+    | succ n =>
+      rw [of_eq_of_ne 0 (n + 1) _ (Nat.succ_ne_zero n)]
+      exact (Ext.eq_zero_of_projective (x (n + 1))).symm
+  map_add' f g := by simp [mk₀, Ext.mk₀_add]
+
+/-- `TotalExt.addEquivOfProjective` sends a morphism `f` to `TotalExt.mk₀ f`. -/
+@[simp]
+lemma addEquivOfProjective_apply [Projective X] (f : X ⟶ Y) :
+    addEquivOfProjective f = mk₀ f := by
+  rfl
+
+/-- The inverse of `TotalExt.addEquivOfProjective` evaluates the degree-zero component via
+`Ext.addEquiv₀`. -/
+lemma addEquivOfProjective_symm_apply [Projective X] (x : TotalExt.{w} X Y) :
+    addEquivOfProjective.symm x = Ext.addEquiv₀ (x 0) := by
+  rfl
+
+/-- The inverse of `TotalExt.addEquivOfProjective` sends `TotalExt.mk₀ f` back to `f`. -/
+@[simp]
+lemma addEquivOfProjective_symm_mk₀ [Projective X] (f : X ⟶ Y) :
+    addEquivOfProjective.symm (mk₀ f) = f :=
+  addEquivOfProjective.symm_apply_apply f
 
 /-! ### Exact functors -/
 

@@ -55,6 +55,10 @@ over arbitrary `X`-schemes are not treated here.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianChartMap_comp`: the comparison morphisms compose.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianι_fromSpec`: over an affine open `U`,
   the relative Grassmannian is `G(k, Γ(E, U))` over `Spec Γ(X, U)`.
+* `AlgebraicGeometry.Scheme.Modules.iSup_opensRange_grassmannianι_eq_top`: the parts over the
+  affine opens cover the relative Grassmannian.
+* `AlgebraicGeometry.Scheme.Modules.grassmannian_hom_ext`: morphisms out of the relative
+  Grassmannian are determined by their restrictions to the parts over the affine opens.
 * `AlgebraicGeometry.Scheme.Modules.isIso_grassmannianι_top`: over an affine scheme `X`, the part
   over `⊤` is the whole relative Grassmannian.
 
@@ -308,6 +312,18 @@ theorem grassmannianCocone_ι_app (U : X.directedAffineCover.I₀) :
   change grassmannianι E k U = 𝟙 _ ≫ grassmannianι E k U ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
 
+variable {E k} in
+/-- Two morphisms out of the relative Grassmannian agree as soon as they agree on the parts over
+all affine opens. -/
+theorem grassmannian_hom_ext {Y : Scheme.{u}} {f g : grassmannian E k ⟶ Y}
+    (h : ∀ U : X.affineOpens, grassmannianι E k U ≫ f = grassmannianι E k U ≫ g) :
+    f = g := by
+  have := (isColimitGrassmannianCocone E k).hom_ext
+    (f := eqToHom (grassmannianCocone_pt E k) ≫ f)
+    (f' := eqToHom (grassmannianCocone_pt E k) ≫ g)
+    fun U ↦ by simp [grassmannianCocone_ι_app, h U]
+  rwa [cancel_epi] at this
+
 /-- **The relative Grassmannian over an affine open.** For an affine open `U` of `X`, the part of
 the relative Grassmannian over `U` is `G(k, Γ(E, U))`: the square formed by the inclusion of
 `U ≅ Spec Γ(X, U)` and the structure morphisms is a pullback square. -/
@@ -321,6 +337,11 @@ open `U` is an open immersion, as the base change of the open immersion `U ⟶ X
 instance (U : X.affineOpens) : IsOpenImmersion (grassmannianι E k U) :=
   MorphismProperty.of_isPullback (P := @IsOpenImmersion) (isPullback_grassmannianι E k U)
     inferInstance
+
+/-- The parts of the relative Grassmannian over the affine opens cover it. -/
+theorem iSup_opensRange_grassmannianι_eq_top :
+    ⨆ U : X.affineOpens, (grassmannianι E k U).opensRange = ⊤ :=
+  (grassmannianGluingData E k).cover.iSup_opensRange
 
 /-- **The relative Grassmannian over an affine open**, with base `Spec Γ(X, U)`: the square formed
 by `Spec Γ(X, U) ⟶ X` and the structure morphisms is a pullback square. -/

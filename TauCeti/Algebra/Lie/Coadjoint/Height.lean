@@ -68,7 +68,7 @@ zero (`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`), and it 
 the planes when `p` is regular, `α_i(p) ≠ 0` for every `i`
 (`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`). This is the linear
 algebra of the symplectic cross-section of a Hamiltonian action, in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Basic`.
 
 The decomposition of `so(3)` into a line and its orthogonal plane is worked out in
 `TauCeti.Algebra.Lie.Orthogonal.CrossProduct.RootPlane`. The descent of the Hessian to the
