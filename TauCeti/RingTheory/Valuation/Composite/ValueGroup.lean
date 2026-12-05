@@ -90,7 +90,7 @@ variable {A : ValuationSubring K} (U : ValuationSubring (ResidueField A))
 /-- Two elements of `A` with the same nonzero residue have quotient in the composite. -/
 private theorem div_mem_comapResidue {a b : A} (hb : residue A b ≠ 0)
     (h : residue A a = residue A b) : (a : K) / b ∈ A.comapResidue U := by
-  have hbu : IsUnit b := notMem_maximalIdeal.mp (mt (residue_eq_zero_iff b).mpr hb)
+  have hbu : IsUnit b := (residue_ne_zero_iff_isUnit b).mp hb
   have hb' : (b : K)⁻¹ ∈ A := A.mem_of_valuation_le_one _ (by
     rw [map_inv₀, (valuation_eq_one_iff A b).mp hbu, inv_one])
   have hab : (a : K) / b ∈ A := div_eq_mul_inv (a : K) b ▸ A.mul_mem _ _ a.property hb'
@@ -227,8 +227,8 @@ theorem mem_convexKerMapOfLE_comapResidue_iff {γ : (A.comapResidue U).ValueGrou
     obtain ⟨x, hx⟩ := (A.comapResidue U).valuation_surjective γ
     rw [← hx, mapOfLE_valuation_apply] at hγ
     have hxA : x ∈ A := A.mem_of_valuation_le_one x hγ.le
-    have hres : residue A ⟨x, hxA⟩ ≠ 0 := fun h0 ↦
-      (residue_eq_zero_iff _).mp h0 |> notMem_maximalIdeal.mpr ((valuation_eq_one_iff A _).mpr hγ)
+    have hres : residue A ⟨x, hxA⟩ ≠ 0 :=
+      (residue_ne_zero_iff_isUnit _).mpr ((valuation_eq_one_iff A _).mpr hγ)
     refine ⟨Units.mk0 (U.valuation (residue A ⟨x, hxA⟩)) (by simpa using hres), ?_⟩
     simp [comapResidueValuation_residue U hres, hx]
   · rintro ⟨δ, hδ⟩
@@ -236,7 +236,7 @@ theorem mem_convexKerMapOfLE_comapResidue_iff {γ : (A.comapResidue U).ValueGrou
     obtain ⟨y, hy⟩ := U.valuation_surjective δ
     have hy0 : y ≠ 0 := fun h0 ↦ δ.ne_zero (by rw [← hy, h0, map_zero])
     obtain ⟨a, rfl⟩ := residue_surjective y
-    have hau : IsUnit a := notMem_maximalIdeal.mp (mt (residue_eq_zero_iff a).mpr hy0)
+    have hau : IsUnit a := (residue_ne_zero_iff_isUnit a).mp hy0
     rw [← hy, valueGroupToComapResidue_valuation, comapResidueValuation_residue U hy0,
       mapOfLE_valuation_apply]
     exact (valuation_eq_one_iff A a).mp hau
