@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Euclidean neighbourhood retracts
@@ -25,6 +26,9 @@ neighbourhood retracts and spaces homeomorphic to them
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_homeomorph`). These follow from the constructions
 `TauCeti.NeighborhoodRetraction.refl`, `TauCeti.NeighborhoodRetraction.restrict`,
 `TauCeti.NeighborhoodRetraction.transHomeomorph` and `Homeomorph.transNeighborhoodRetraction`.
+Empty spaces are Euclidean neighbourhood retracts
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isEmpty`), and every Euclidean neighbourhood retract
+is Hausdorff (`TauCeti.IsEuclideanNeighborhoodRetract.t2Space`), since it embeds in `ℝⁿ`.
 
 ## Main definitions
 
@@ -282,6 +286,16 @@ theorem of_homeomorph [h : IsEuclideanNeighborhoodRetract X] (e : X ≃ₜ Y) :
     IsEuclideanNeighborhoodRetract Y :=
   have ⟨_, ⟨ρ⟩⟩ := h.exists_neighborhoodRetraction
   (e.symm.transNeighborhoodRetraction ρ).isEuclideanNeighborhoodRetract
+
+/-- An empty space is a Euclidean neighbourhood retract: it is homeomorphic to the empty open
+subset of `ℝ`. -/
+instance of_isEmpty [IsEmpty X] : IsEuclideanNeighborhoodRetract X :=
+  of_homeomorph (Homeomorph.empty (X := (⊥ : Opens ℝ)))
+
+/-- A Euclidean neighbourhood retract is Hausdorff, since it embeds in some `ℝⁿ`. -/
+instance (priority := 100) t2Space [h : IsEuclideanNeighborhoodRetract X] : T2Space X :=
+  have ⟨_, ⟨ρ⟩⟩ := h.exists_neighborhoodRetraction
+  ρ.isEmbedding_incl.t2Space
 
 end IsEuclideanNeighborhoodRetract
 
