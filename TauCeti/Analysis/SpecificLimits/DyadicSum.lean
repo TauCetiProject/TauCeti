@@ -46,6 +46,11 @@ exponents `s + δ` and `N (1 - δ)`, so the series sums to at most
 `E D^δ C^(1 - δ) d^δ r^(-(s + δ))` when `0 < s + δ < N (1 - δ)`. This is how increments of a
 kernel at distance `d`, cut into dyadic pieces, are bounded by `d^δ`.
 
+If `2^{s tₖ} aₖ ≤ M` and `‖gₖ‖ ≤ C 2^{(s - 1) tₖ} aₖ` with exponents `tₖ ≥ k`, the terms
+`gₖ` are at most `C M 2^{-k}`, so in a complete group `∑ₖ gₖ` converges with norm at most
+`2 C M`. This is how the blocks of a Besov element of regularity `s` are summed after the
+Bessel potential `J^{s-1}`, which gains a factor `2^{-tₖ}` over the weights `2^{s tₖ}`.
+
 For `Q ≥ 1`, at most `2Q + 1` dyadic scales `2^k` are comparable to a given `2^j` up to the factor
 `Q`, that is, satisfy `2^j ≤ Q 2^k` and `2^k ≤ Q 2^j`, and for these `2^{σ (j - k)} ≤ Q ^ |σ|`.
 These count and weigh the Littlewood–Paley pieces met by a translated piece.
@@ -85,6 +90,8 @@ dyadic series.
 * `TauCeti.exists_norm_le_of_hasSum_of_le_of_le`: a series whose terms are bounded by
   `D (2^j)^(s + 1) d` and by `C (2^j)^s (1 + 2^j r)^(-N)` sums to at most
   `E D^δ C^(1 - δ) d^δ r^(-(s + δ))`.
+* `TauCeti.exists_hasSum_and_norm_le_of_two_rpow_mul_le`: if `2^{s tₖ} aₖ ≤ M` and
+  `‖gₖ‖ ≤ C 2^{(s - 1) tₖ} aₖ` with `tₖ ≥ k`, then `∑ₖ gₖ` converges with norm at most `2 C M`.
 * `TauCeti.card_filter_two_pow_le_mul_two_pow_le`: for `Q ≥ 1`, at most `2Q + 1` indices `k` have
   `2^j ≤ Q 2^k` and `2^k ≤ Q 2^j`, and for these `2^{σ (j - k)} ≤ Q ^ |σ|`
   (`TauCeti.two_rpow_mul_sub_le_rpow_abs`).
@@ -92,6 +99,8 @@ dyadic series.
 * `TauCeti.summable_two_rpow_neg_mul_abs`: `m ↦ 2^{-r|m|}` is summable over `ℤ` for `r > 0`.
 * `TauCeti.tsum_two_rpow_neg_mul_abs_ne_top`, `TauCeti.tsum_two_rpow_neg_mul_abs_sub_le`: the
   two-sided series `∑_{m ∈ ℤ} 2^{-ε |m|}` is finite and bounds its shifts by `σ`-separated points.
+* `TauCeti.tsum_two_rpow_neg_mul_abs_natCast_sub_le`: the weights `2^{-c |k - j|}` of the natural
+  numbers `j` sum to at most `∑_{m ∈ ℤ} 2^{-c |m|}`, for every `k`.
 * `TauCeti.ofReal_zpow_add_rpow`: the weight `(b^{j+k})^s` is the product of `(b^j)^s` and
   `(b^k)^s`.
 * `TauCeti.sum_ofReal_two_zpow_add_rpow_mul`: shifting the dyadic weight `2^{lσ}` of a term by
@@ -378,6 +387,34 @@ theorem exists_norm_le_of_hasSum_of_le_of_le {s δ : ℝ} {N : ℕ} (hsδ : 0 < 
     _ ≤ c * (E * r ^ (-(s + δ))) := mul_le_mul_of_nonneg_left hle (by positivity)
     _ = E * D ^ δ * C ^ (1 - δ) * d ^ δ * r ^ (-(s + δ)) := by ring
 
+/-- **Summing blocks with a dyadic gain.** In a complete seminormed group, let `C ≥ 0` and let
+the exponents satisfy `tₖ ≥ k`. If `2^{s tₖ} aₖ ≤ M` and `‖gₖ‖ ≤ C 2^{(s - 1) tₖ} aₖ` for all
+`k`, then each `‖gₖ‖` is at most `C M 2^{-k}`, so `∑ₖ gₖ` converges to some `w` with
+`‖w‖ ≤ 2 C M`. This sums the Littlewood–Paley blocks of a Besov element of regularity `s` after
+the Bessel potential `J^{s-1}`, which gains a factor `2^{-tₖ}` over the weights `2^{s tₖ}`. -/
+theorem exists_hasSum_and_norm_le_of_two_rpow_mul_le {X : Type*} [SeminormedAddCommGroup X]
+    [CompleteSpace X] {g : ℕ → X} {a t : ℕ → ℝ} {s C M : ℝ} (hC : 0 ≤ C)
+    (ht : ∀ k : ℕ, (k : ℝ) ≤ t k) (ha : ∀ k, 2 ^ (s * t k) * a k ≤ M)
+    (hg : ∀ k, ‖g k‖ ≤ C * 2 ^ ((s - 1) * t k) * a k) :
+    ∃ w, HasSum g w ∧ ‖w‖ ≤ 2 * C * M := by
+  have hterm (k : ℕ) : ‖g k‖ ≤ C * M * (1 / 2) ^ k := by
+    have h1 : ‖g k‖ ≤ C * M * 2 ^ (-t k) :=
+      calc ‖g k‖ ≤ C * 2 ^ ((s - 1) * t k) * a k := hg k
+        _ = C * (2 ^ (-t k) * 2 ^ (s * t k)) * a k := by
+          rw [← Real.rpow_add two_pos]
+          ring_nf
+        _ = C * 2 ^ (-t k) * (2 ^ (s * t k) * a k) := by ring
+        _ ≤ C * 2 ^ (-t k) * M := mul_le_mul_of_nonneg_left (ha k) (by positivity)
+        _ = C * M * 2 ^ (-t k) := by ring
+    have hCM : 0 ≤ C * M := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans h1) (by positivity)
+    have hpow : (2 : ℝ) ^ (-t k) ≤ (1 / 2) ^ k := by
+      rw [one_div, inv_pow, ← Real.rpow_natCast, ← Real.rpow_neg zero_le_two]
+      exact Real.rpow_le_rpow_of_exponent_le one_le_two (neg_le_neg (ht k))
+    exact h1.trans (mul_le_mul_of_nonneg_left hpow hCM)
+  have hgeom := hasSum_geometric_two.mul_left (C * M)
+  obtain ⟨w, hw⟩ := hgeom.summable.of_norm_bounded hterm
+  exact ⟨w, hw, (hw.norm_le_of_bounded hgeom hterm).trans_eq (by ring)⟩
+
 /-- **Counting comparable dyadic scales.** If `Q ≥ 1`, at most `2Q + 1` indices `k` satisfy both
 `2^j ≤ Q 2^k` and `2^k ≤ Q 2^j`. -/
 theorem card_filter_two_pow_le_mul_two_pow_le (s : Finset ℕ) (j : ℕ) {Q : ℝ} (hQ : 1 ≤ Q) :
@@ -472,6 +509,17 @@ theorem tsum_two_rpow_neg_mul_abs_ne_top {ε : ℝ} (hε : 0 < ε) :
   rw [tsum_congr hterm, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity)
     (summable_two_rpow_neg_mul_abs hε)]
   exact ENNReal.ofReal_ne_top
+
+/-- The weights `j ↦ 2^{-c|k - j|}` over `ℕ` sum to at most the bilateral geometric series
+`∑_{m ∈ ℤ} 2^{-c|m|}`, for every `k`: the map `j ↦ j - k` embeds `ℕ` into `ℤ`. -/
+theorem tsum_two_rpow_neg_mul_abs_natCast_sub_le (c : ℝ) (k : ℕ) :
+    ∑' j : ℕ, (2 : ℝ≥0∞) ^ (-(c * |(k : ℝ) - j|)) ≤
+      ∑' m : ℤ, (2 : ℝ≥0∞) ^ (-(c * |(m : ℝ)|)) := by
+  have hinj : Function.Injective fun j : ℕ ↦ (j : ℤ) - k := fun i j h ↦ by simpa using h
+  refine (tsum_congr fun j : ℕ ↦ ?_).trans_le (tsum_comp_le_tsum_of_injective hinj
+    fun m : ℤ ↦ (2 : ℝ≥0∞) ^ (-(c * |(m : ℝ)|)))
+  push_cast
+  rw [abs_sub_comm]
 
 /-- For `σ ≥ 1` and `ε > 0`, `∑_{j ∈ ℤ} 2^{-ε |x - σ j|}` is bounded uniformly in `x`: the points
 `σ j` are `1`-separated, so the sum is at most `2^ε ∑_{m ∈ ℤ} 2^{-ε |m|}`. -/

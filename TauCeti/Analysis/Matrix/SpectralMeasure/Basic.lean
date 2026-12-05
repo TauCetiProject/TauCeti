@@ -11,10 +11,11 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-public import TauCeti.Analysis.Matrix.Resolvent.Basic
+public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.MeasureTheory.Measure.Dirac
 
 import Mathlib.LinearAlgebra.Matrix.Trace
 
@@ -368,24 +369,8 @@ algebraic multiplicity. -/
 theorem eigenvalueMeasure_apply (A : Matrix n n ℂ) {s : Set ℂ} [DecidablePred (· ∈ s)] :
     (A.eigenvalueMeasure : Measure ℂ) s =
       ((Fintype.card n : ℕ) : ℝ≥0∞)⁻¹ * Multiset.card (A.charpoly.roots.filter (· ∈ s)) := by
-  classical
-  let x : A.charpoly.roots → ℂ := fun z ↦ z
-  -- The eigenvalue measure is carried by the finite set of roots, so `s` may be replaced by its
-  -- measurable trace on that set, where the empirical count formula applies.
-  let T : Finset ℂ := Finset.univ.image x
-  have hT : (T : Set ℂ) =ᵐ[(empiricalFiniteMeasure x : Measure ℂ)] Set.univ :=
-    Filter.eventuallyEqSet_univ.2 (ae_mem_image_empiricalFiniteMeasure x)
-  have hcount : (Finset.univ.filter fun i ↦ x i ∈ s ∩ T) = Finset.univ.filter fun i ↦ x i ∈ s :=
-    Finset.filter_congr fun i _ ↦ and_iff_left (Finset.mem_image_of_mem x (Finset.mem_univ i))
-  rw [eigenvalueMeasure_def, ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    toFiniteMeasure_empiricalMeasureOfFintype,
-    ← measure_congr (inter_ae_eq_left_of_ae_eq_univ hT),
-    empiricalFiniteMeasure_apply_eq_card_filter (T.finite_toSet.inter_of_right s).measurableSet,
-    hcount, Finset.card_def, Finset.filter_val, Multiset.card_coe,
-    IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim]
-  conv_rhs => rw [← Multiset.map_univ_coe A.charpoly.roots, Multiset.filter_map,
-    Multiset.card_map]
-  rfl
+  rw [eigenvalueMeasure_toMeasure, _root_.smul_apply, smul_eq_mul,
+    Multiset.measure_apply_sum_map_dirac]
 
 /-- Integrating against the eigenvalue measure is averaging over the characteristic roots,
 counted with algebraic multiplicity. -/
@@ -464,9 +449,9 @@ theorem gram_spectralMeasure_moments_mul_card_eq {p q : Type*} [Fintype p] [Deci
 of a complex Hermitian matrix is the normalized trace of its resolvent `(A - z • 1)⁻¹`. -/
 theorem resolventTransform_spectralMeasure (A : Matrix n n ℂ) (hA : A.IsHermitian) {z : ℂ}
     (hz : z ∉ spectrum ℂ A) :
-    resolventTransform (A.spectralMeasure hA : Measure ℝ) z =
-      ((Fintype.card n : ℕ) : ℂ)⁻¹ * (A - z • 1)⁻¹.trace := by
-  rw [resolventTransform_apply, integral_spectralMeasure, hA.trace_inv_sub_smul_one hz,
+    resolventTransform (A.spectralMeasure hA : Measure ℝ) z = A.normalizedResolventTrace z := by
+  rw [normalizedResolventTrace_def, resolventTransform_apply, integral_spectralMeasure,
+    hA.trace_inv_sub_smul_one hz,
     Complex.real_smul]
   simp [resolvent, Ring.inverse_eq_inv']
 

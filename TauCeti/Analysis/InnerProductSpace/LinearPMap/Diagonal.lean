@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
@@ -33,7 +34,11 @@ addition adds them on the common domain (`HilbertBasis.diagonalPMap_add_diagonal
 kernel is the closed span of the basis vectors `b i` with `c i = 0`
 (`HilbertBasis.ker_diagonalPMap`), and its `finrank` is the number `Nat.card {i | c i = 0}` of
 these indices, which is `0` when infinitely many coefficients vanish
-(`HilbertBasis.finrank_ker_diagonalPMap`).
+(`HilbertBasis.finrank_ker_diagonalPMap`). A bounded operator which only connects basis vectors
+`b j` to basis vectors `b i` with `c i = d j` maps the graph of `b.diagonalPMap d` into that of
+`b.diagonalPMap c` (`HilbertBasis.map_mem_graph_diagonalPMap`). Two diagonal operators `A` and `B`
+with real coefficients satisfy `⟪A u, B v⟫ = ⟪B u, A v⟫` on their common domain
+(`HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`).
 
 Diagonal operators are the functional calculus of operators with a Hilbert basis of eigenvectors.
 If a closed symmetric operator `A`, for instance a self-adjoint one, has a Hilbert basis `b` of
@@ -80,6 +85,9 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
 * `HilbertBasis.diagonalPMap_apply_mem_diagonalPMap_domain_iff`,
   `HilbertBasis.diagonalPMap_apply_diagonalPMap_apply`,
   `HilbertBasis.diagonalPMap_add_diagonalPMap_le`: composition and sum of diagonal operators.
+* `HilbertBasis.map_mem_graph_diagonalPMap`: bounded operators intertwining two diagonal operators.
+* `HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`: `⟪A u, B v⟫ = ⟪B u, A v⟫` for two
+  diagonal operators `A` and `B` with real coefficients.
 * `LinearPMap.IsFormalAdjoint.le_diagonalPMap`, `LinearPMap.IsClosed.diagonalPMap_le` and
   `LinearPMap.IsFormalAdjoint.eq_diagonalPMap`: a symmetric operator with a Hilbert basis of
   eigenvectors is contained in, a closed one contains, and a closed symmetric one, in particular a
@@ -308,6 +316,42 @@ theorem diagonalPMap_add_diagonalPMap_le :
     rw [LinearPMap.add_apply, inner_add_right, inner_diagonalPMap_apply, inner_diagonalPMap_apply,
       Pi.add_apply, add_mul]
 
+variable {c d} in
+/-- **Bounded operators intertwining diagonal operators.** If a bounded operator `K` only connects a
+basis vector `b j` to basis vectors `b i` with `c i = d j`, that is `⟪b i, K (b j)⟫ = 0` unless
+`c i = d j`, then `K` maps the graph of `b.diagonalPMap d` into the graph of `b.diagonalPMap c`:
+`K` maps the domain of `b.diagonalPMap d` into that of `b.diagonalPMap c`, and
+`b.diagonalPMap c (K x) = K (b.diagonalPMap d x)`. -/
+theorem map_mem_graph_diagonalPMap (K : E →L[𝕜] E)
+    (hK : ∀ i j, ⟪b i, K (b j)⟫_𝕜 ≠ 0 → c i = d j) {x y : E}
+    (hxy : (x, y) ∈ (b.diagonalPMap d).graph) : (K x, K y) ∈ (b.diagonalPMap c).graph := by
+  rw [mem_graph_diagonalPMap_iff] at hxy ⊢
+  intro i
+  have hy := b.hasSum_inner_mul_inner_apply K (b i) y
+  simp only [hxy] at hy
+  refine hy.unique ((b.hasSum_inner_mul_inner_apply K (b i) x).mul_left (c i) |>.congr_fun
+    fun j ↦ ?_)
+  by_cases h : ⟪b i, K (b j)⟫_𝕜 = 0
+  · simp [h]
+  · rw [hK i j h]
+    ring
+
+/-- Pairing the images of two vectors under two diagonal operators with real coefficients in
+opposite orders gives the same result: `⟪A u, B v⟫ = ⟪B u, A v⟫` for `A = b.diagonalPMap e` and
+`B = b.diagonalPMap e'`. -/
+theorem inner_eq_inner_of_mem_graph_diagonalPMap (e e' : ι → ℝ) {u v a β a' β' : E}
+    (ha : (u, a) ∈ (b.diagonalPMap fun i ↦ (e i : 𝕜)).graph)
+    (hβ : (u, β) ∈ (b.diagonalPMap fun i ↦ (e' i : 𝕜)).graph)
+    (ha' : (v, a') ∈ (b.diagonalPMap fun i ↦ (e i : 𝕜)).graph)
+    (hβ' : (v, β') ∈ (b.diagonalPMap fun i ↦ (e' i : 𝕜)).graph) :
+    ⟪a, β'⟫_𝕜 = ⟪β, a'⟫_𝕜 := by
+  rw [mem_graph_diagonalPMap_iff] at ha hβ ha' hβ'
+  rw [← b.tsum_inner_mul_inner a β', ← b.tsum_inner_mul_inner β a']
+  refine tsum_congr fun i ↦ ?_
+  rw [← inner_conj_symm, ha, ← inner_conj_symm β, hβ, hβ', ha']
+  simp only [map_mul, RCLike.conj_ofReal]
+  ring
+
 /-- A diagonal operator is closed: its graph is cut out by the closed conditions
 `⟪b i, y⟫ = c i * ⟪b i, x⟫` (`HilbertBasis.mem_graph_diagonalPMap_iff`). -/
 theorem isClosed_diagonalPMap : (b.diagonalPMap c).IsClosed := by
@@ -356,8 +400,6 @@ theorem finrank_ker_diagonalPMap :
     Module.finrank 𝕜 (b.diagonalPMap c).ker = Nat.card {i | c i = 0} := by
   rcases finite_or_infinite {i | c i = 0} with hZ | hZ
   · have : Fintype {i | c i = 0} := Fintype.ofFinite _
-    have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' {i | c i = 0})) :=
-      FiniteDimensional.span_of_finite 𝕜 ((Set.toFinite _).image b)
     rw [ker_diagonalPMap,
       (Submodule.span 𝕜 _).isClosed_of_finiteDimensional.submodule_topologicalClosure_eq,
       Set.image_eq_range, Nat.card_eq_fintype_card]

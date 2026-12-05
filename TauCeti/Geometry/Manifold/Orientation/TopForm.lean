@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+public import TauCeti.Geometry.Manifold.Density.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 
@@ -44,6 +45,8 @@ between nowhere-vanishing top forms and orientations; it holds at boundary and c
   `TauCeti.Manifold.Orientation.isOrientationReversingAt_ofTopForm_of_mpullback_eq_smul`: a map
   pulling one such top form back at `x` to a positive (negative) multiple of the other preserves
   (reverses) their orientations at `x`.
+* `TauCeti.RoughForm.toDensity_ofTopForm_apply`: the density of a nowhere-vanishing top form for
+  the orientation it determines is its absolute value.
 
 ## References
 
@@ -127,7 +130,7 @@ theorem topFormOrientationAt_eq_of_apply_eq_smul [IsManifold I 1 M]
     (hk : Module.finrank ℝ E = k) {φ φ' : RoughForm I M ℝ k} {x : M} {c : ℝ} (hc : 0 < c)
     (h : φ' x = c • φ x) :
     topFormOrientationAt (I := I) hk φ' x = topFormOrientationAt (I := I) hk φ x := by
-  simp only [topFormOrientationAt, h, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [topFormOrientationAt, h, smul_apply, smul_eq_mul,
     mul_pos_iff_of_pos_left hc]
 
 /-- Read in a trivialization of the tangent bundle, the orientation selected by a top form is the
@@ -245,7 +248,7 @@ theorem ofTopForm_eq_neg_of_eq_smul [IsManifold I 1 M] (hk : Module.finrank ℝ 
   let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hk
   have h₁ := orientation_eq_ite_orientationAt_ofTopForm hk hφ h0 b
   have h₂ := orientation_eq_ite_orientationAt_ofTopForm hk hφ' h0' b
-  rw [h, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h₂
+  rw [h, smul_apply, smul_eq_mul] at h₂
   rw [orientationAt_neg]
   rcases lt_or_gt_of_ne (((φ x).map_basis_ne_zero_iff b).mpr (h0 x)) with hb | hb
   · rw [ite_eq_right hb.not_gt] at h₁
@@ -285,7 +288,7 @@ private theorem exists_equiv_of_mpullback_eq_smul (hk : Module.finrank ℝ E = k
           φ' (f x) (b.map e.toLinearEquiv) = c * φ x b := by
   have hval (v : Fin k → TangentSpace I x) :
       φ' (f x) (fun i ↦ mfderiv I I' f x (v i)) = c * φ x v := by
-    simpa only [mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+    simpa only [mpullback_apply, smul_apply, smul_eq_mul] using
       DFunLike.congr_fun hf v
   let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hk
   -- The derivative carries `b` to a family on which `φ'` does not vanish, hence to a basis.
@@ -366,5 +369,24 @@ theorem isOrientationReversingAt_ofTopForm_of_mpullback_eq_smul [IsManifold I 1 
   exact (isOrientationReversingAt_iff_of_coe_eq _ _ f x e he).mpr (h.trans (ite_eq_right hc.not_gt))
 
 end Manifold.Orientation
+
+namespace RoughForm
+
+/-- **The density of a top form for the orientation it determines** is the absolute value of the
+form. -/
+@[simp]
+theorem toDensity_ofTopForm_apply [IsManifold I 1 M] (hk : Module.finrank ℝ E = k)
+    {φ : RoughForm I M ℝ k} (hφ : IsSmoothForm I 0 φ) (h0 : ∀ x, φ x ≠ 0) (x : M)
+    (v : Fin k → TangentSpace I x) :
+    φ.toDensity (Manifold.Orientation.ofTopForm hk φ hφ h0) x v = |φ x v| := by
+  have := (Manifold.Orientation.ofTopForm hk φ hφ h0).fact_finrank_tangentSpace x
+  set b : Module.Basis (Fin k) ℝ (TangentSpace I x) := Module.finBasisOfFinrankEq ℝ E hk
+  refine φ.toDensity_apply_eq_abs (b := b) ?_ v
+  have hb := Manifold.Orientation.orientation_eq_ite_orientationAt_ofTopForm hk hφ h0 b
+  split_ifs at hb with h
+  · exact (φ.toDensity_apply_of_orientation_eq hb).symm ▸ h.le
+  · exact (φ.toDensity_apply_of_orientation_eq_neg hb).symm ▸ neg_nonneg.2 (not_lt.1 h)
+
+end RoughForm
 
 end TauCeti

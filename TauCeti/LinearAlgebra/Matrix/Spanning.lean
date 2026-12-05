@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
@@ -22,6 +23,8 @@ everything. This file records three general consequences of spanning, and a crit
 over a local ring.
 
 * A matrix commuting with a spanning family commutes with every matrix unit, so it is scalar.
+  If the mixed powers of two matrices span, a power of one of them is scalar exactly when it
+  commutes with the other.
 * Spanning survives every ring homomorphism `f : R →+* S`: the entrywise images span `M_n(S)`,
   because the image of `M_n(R)` contains the matrix units.
 * Let `f : O →+* L` be injective, with `O` a Bézout domain. If `a ∈ GL_n(L)` conjugates a
@@ -47,6 +50,8 @@ the maximal ideal `𝔪` (`Matrix.mem_ideal_smul_top_iff`).
 
 * `Matrix.mem_range_scalar_of_commute_of_span_eq_top`: a matrix commuting with a spanning family
   is scalar.
+* `Matrix.pow_mem_range_scalar_iff_of_mul_eq_mul_pow`: under the conjugation relation
+  `A * B = B * A ^ q`, a power `B ^ k` is scalar exactly when `A ^ (q ^ k) = A`.
 * `Matrix.span_range_map_eq_top`: the image of a spanning family under a ring homomorphism spans.
 * `Matrix.GeneralLinearGroup.inv_mul_map_mul_mem_range_of_span_eq_top`: if `a` conjugates a
   spanning family into `M_n(O)`, it conjugates every matrix over `O` into `M_n(O)`.
@@ -94,6 +99,24 @@ theorem mem_range_scalar_of_commute_of_span_eq_top [Fintype n] [DecidableEq n] [
     M ∈ Set.range (scalar n) :=
   mem_range_scalar_of_commute_single fun _ _ _ ↦
     Commute.span_left (Set.forall_mem_range.mpr h) _ (hv ▸ mem_top)
+
+/-- If `A * B = B * A ^ q`, `B` is invertible, and the mixed powers `B ^ a * A ^ b` span the
+matrix algebra, then `B ^ k` is scalar exactly when the iterated power `A ^ (q ^ k)` equals `A`. -/
+theorem pow_mem_range_scalar_iff_of_mul_eq_mul_pow [Fintype n] [DecidableEq n] [CommSemiring R]
+    (B : Matrix n n R) {A : Matrix n n R} {q : ℕ} (hAB : A * B = B * A ^ q) (hB : IsUnit B)
+    (hspan : span R (Set.range fun p : ℕ × ℕ ↦ B ^ p.1 * A ^ p.2) = ⊤) (k : ℕ) :
+    B ^ k ∈ Set.range (scalar n) ↔ A ^ q ^ k = A := by
+  have hpow := SemiconjBy.pow_left_pow_pow (M := Matrix n n R) hAB.symm k
+  constructor
+  · rintro ⟨c, hc⟩
+    have hcomm : Commute (B ^ k) A := hc ▸ scalar_commute c (Commute.all c) A
+    exact (hB.pow k).mul_left_cancel (hpow.eq.trans hcomm.eq.symm)
+  · intro hperiod
+    rw [hperiod] at hpow
+    have hcomm : Commute A (B ^ k) := Commute.symm hpow
+    refine mem_range_scalar_of_commute_of_span_eq_top hspan ?_
+    rintro ⟨a, b⟩
+    exact (Commute.pow_pow_self B a k).mul_left (hcomm.pow_left b)
 
 /-- **Spanning survives a change of rings.** If the `v i` span `M_n(R)` and `f : R →+* S` is a
 ring homomorphism, the matrices `(v i).map f` span `M_n(S)`: the `S`-span of their range contains

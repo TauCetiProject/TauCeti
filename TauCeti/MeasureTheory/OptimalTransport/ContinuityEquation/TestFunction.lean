@@ -231,7 +231,8 @@ theorem integral_deriv_mul_integral_eq_neg (h : IsContinuityEquation μ v a b) {
       fderiv ℝ φ (t, x) (1, w) = η t * fderiv ℝ u (t, x) (1, w) + u (t, x) * deriv η t := by
     simp [(hφd (t, x)).fderiv]
   have hφC (q : ℝ × E) : ‖fderiv ℝ φ q‖ ≤ A * M' + M * A' :=
-    norm_fderiv_mul_fst_le (hηd q.1) (hud q) (hA q.1) (hA' q.1) (huM q) (hDu q)
+    norm_fderiv_mul_fst_le (hηd q.1) (hud q) (hA q.1)
+      ((norm_deriv_eq_norm_fderiv (f := η)).symm.trans_le (hA' q.1)) (huM q) (hDu q)
   have hφs : tsupport φ ⊆ Ioo a b ×ˢ univ :=
     tsupport_mul_subset_left.trans <| (tsupport_comp_subset_preimage η continuous_fst).trans
       fun q hq ↦ ⟨hηs hq, mem_univ _⟩

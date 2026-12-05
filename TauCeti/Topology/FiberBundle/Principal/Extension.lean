@@ -350,7 +350,7 @@ noncomputable def homeomorphOfEquivariant : TotalSpace H (Extend P ρ hρ) ≃�
       (hφc.comp continuous_fst) continuous_snd).congr fun ⟨⟨b, p⟩, h⟩ ↦
         congrArg (TotalSpace.mk b) (equivOfEquivariant_mk ρ hρ φ hφ p h).symm
   continuous_invFun := by
-    have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+    have := nonempty_fiber_of_nonempty G P
     refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
     set b₀ := q₀.proj; set eP := trivializationAt G P b₀
     have hσq : ContinuousAt (fun q : TotalSpace H Q ↦ TotalSpace.mk' G q.proj (eP.symm q.proj 1))

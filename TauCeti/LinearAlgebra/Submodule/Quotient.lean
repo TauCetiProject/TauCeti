@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Quotients of submodules
@@ -31,6 +33,8 @@ the case `φ = p.subtype`.
 
 Two surjective linear maps with the same kernel identify their codomains, by the first
 isomorphism theorem; `LinearMap.equivOfSurjectiveOfKerEq` packages this equivalence.
+Descending a surjective linear map along another surjection preserves surjectivity
+(`LinearMap.liftOfSurjective_surjective`).
 
 For linear maps `f : M₁ → M₂` and `g : M₂ → M₃` with `g ∘ f = 0`, the homology of
 `M₁ → M₂ → M₃` can be described either as `ker g` modulo the image of `f`, or as the image of
@@ -53,6 +57,10 @@ If an `R`-submodule `P` of an `S`-module `M` equals the scalar restriction `Q.re
 of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
 `Submodule.Quotient.restrictScalarsEquiv` gives a canonical `R`-linear equivalence
 `Submodule.quotEquivOfEqRestrictScalars : (M ⧸ P) ≃ₗ[R] M ⧸ Q`.
+
+For an ideal `J` of a commutative ring `R`, the image in `M ⧸ J M` of the `R`-span of a family is
+the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
+(`Submodule.map_mkQ_span_eq_restrictScalars_span`).
 -/
 
 public section
@@ -191,11 +199,34 @@ end RestrictScalars
 
 end Submodule
 
+namespace Submodule
+
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
+
+/-- If the classes of a family `v` in `M` are the family `w` in `M ⧸ J M`, then the image in
+`M ⧸ J M` of the `R`-span of `v` is the `R ⧸ J`-span of `w`. -/
+theorem map_mkQ_span_eq_restrictScalars_span {v : ι → M} {w : ι → M ⧸ J • (⊤ : Submodule R M)}
+    (h : ∀ i, Quotient.mk (v i) = w i) :
+    (span R (Set.range v)).map (J • (⊤ : Submodule R M)).mkQ =
+      (span (R ⧸ J) (Set.range w)).restrictScalars R := by
+  rw [map_span, ← Set.range_comp, show (J • ⊤ : Submodule R M).mkQ ∘ v = w from funext h,
+    restrictScalars_span R (R ⧸ J) Ideal.Quotient.mk_surjective]
+
+end Submodule
+
 namespace LinearMap
 
 variable {R M N N' : Type*} [Ring R] [AddCommGroup M] [AddCommGroup N] [AddCommGroup N']
   [Module R M] [Module R N] [Module R N'] (g : M →ₗ[R] N) (h : M →ₗ[R] N')
   (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h)
+
+/-- Descending a surjective linear map along a surjection preserves surjectivity. -/
+theorem liftOfSurjective_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f)
+    (g : M →ₗ[R] N') (hfg : ker f ≤ ker g) (hg : Function.Surjective g) :
+    Function.Surjective (f.liftOfSurjective hf ⟨g, hfg⟩) := by
+  intro y
+  obtain ⟨x, rfl⟩ := hg y
+  exact ⟨f x, equivOfSurjective_apply hf hfg⟩
 
 /-- Two surjective linear maps with the same kernel identify their codomains, by the first
 isomorphism theorem. -/

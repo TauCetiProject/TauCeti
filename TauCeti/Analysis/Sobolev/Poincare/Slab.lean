@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
@@ -223,52 +224,16 @@ section Slab
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {n : ℕ} {u : EuclideanSpace ℝ (Fin (n + 1)) → F} {i : Fin (n + 1)} {a b : ℝ}
 
-/-- The parametrization of `ℝ^{n+1}` that isolates the `i`-th coordinate: the point with `i`-th
-coordinate `t` and remaining coordinates `y`. -/
-private def slabChart (i : Fin (n + 1)) (z : ℝ × (Fin n → ℝ)) :
-    EuclideanSpace ℝ (Fin (n + 1)) :=
-  WithLp.toLp 2 (i.insertNth z.1 z.2)
-
-@[simp]
-private theorem slabChart_apply_same (z : ℝ × (Fin n → ℝ)) : slabChart i z i = z.1 := by
-  simp [slabChart]
-
-/-- Read along its first argument, `slabChart` is the straight line through the point with `i`-th
-coordinate `0` and remaining coordinates `y`, in the direction of the `i`-th basis vector. -/
-private theorem slabChart_eq_add_smul_single (y : Fin n → ℝ) (t : ℝ) :
-    slabChart i (t, y) =
-      WithLp.toLp 2 (i.insertNth (0 : ℝ) y) + t • EuclideanSpace.single i (1 : ℝ) := by
-  have hpi : i.insertNth t y = i.insertNth (0 : ℝ) y + t • Pi.single i (1 : ℝ) := by
-    funext j
-    refine Fin.succAboveCases i ?_ ?_ j <;> simp
-  simp [slabChart, hpi]
-
-/-- Isolating one coordinate turns the Lebesgue measure of `ℝ^{n+1}` into a product measure. -/
-private theorem measurePreserving_slabChart :
-    MeasurePreserving (slabChart i) (volume.prod volume) volume := by
-  have h1 : MeasurePreserving (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) i).symm
-      ((volume : Measure ℝ).prod (volume : Measure (Fin n → ℝ)))
-      (volume : Measure (Fin (n + 1) → ℝ)) := by
-    simpa [volume_pi] using
-      (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => (volume : Measure ℝ)) i).symm
-  exact (PiLp.volume_preserving_toLp (Fin (n + 1))).comp h1
-
-/-- Fubini's theorem in the coordinates supplied by `slabChart`. -/
-private theorem lintegral_eq_lintegral_slabChart {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ≥0∞}
-    (hw : Measurable w) : ∫⁻ x, w x = ∫⁻ y, ∫⁻ t, w (slabChart i (t, y)) := by
-  rw [← (measurePreserving_slabChart (i := i)).lintegral_comp hw]
-  exact lintegral_prod_symm (fun z => w (slabChart i z))
-    (hw.comp (measurePreserving_slabChart (i := i)).measurable).aemeasurable
-
-/-- Along the line `t ↦ slabChart i (t, y)`, the function `u` has derivative the directional
-derivative of `u` in the `i`-th coordinate direction. Only differentiability at the single point
-of the line is needed. -/
-private theorem hasDerivAt_comp_slabChart (y : Fin n → ℝ) {t : ℝ}
-    (hu : DifferentiableAt ℝ u (slabChart i (t, y))) :
-    HasDerivAt (fun s => u (slabChart i (s, y)))
-      (fderiv ℝ u (slabChart i (t, y)) (EuclideanSpace.single i 1)) t := by
-  have hl : HasDerivAt (fun s : ℝ => slabChart i (s, y)) (EuclideanSpace.single i 1) t := by
-    simp only [slabChart_eq_add_smul_single]
+/-- Along the line `t ↦ (euclideanSpaceEquivProd i).symm (t, y)`, the function `u` has derivative
+the directional derivative of `u` in the `i`-th coordinate direction. Only differentiability at
+the single point of the line is needed. -/
+private theorem hasDerivAt_comp_euclideanSpaceEquivProd_symm (y : Fin n → ℝ) {t : ℝ}
+    (hu : DifferentiableAt ℝ u ((euclideanSpaceEquivProd i).symm (t, y))) :
+    HasDerivAt (fun s => u ((euclideanSpaceEquivProd i).symm (s, y)))
+      (fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y)) (EuclideanSpace.single i 1)) t := by
+  have hl : HasDerivAt (fun s : ℝ => (euclideanSpaceEquivProd i).symm (s, y))
+      (EuclideanSpace.single i 1) t := by
+    simp only [euclideanSpaceEquivProd_symm_eq_add_smul_single]
     have hid : HasDerivAt (fun s : ℝ => s) 1 t := hasDerivAt_id t
     simpa using _root_.HasDerivAt.const_add (WithLp.toLp 2 (i.insertNth (0 : ℝ) y))
       (_root_.HasDerivAt.smul_const hid (EuclideanSpace.single i (1 : ℝ)))
@@ -278,19 +243,22 @@ private theorem hasDerivAt_comp_slabChart (y : Fin n → ℝ) {t : ℝ}
 along the line is at most `(b - a) ^ r` times that of the full derivative. Everything is asked of
 the restricted line only: differentiability of `u` along it, continuity of the *directional*
 derivative along it, and the support of the restriction. -/
-private theorem lintegral_enorm_rpow_comp_slabChart_le {y : Fin n → ℝ}
-    (hu : ∀ t : ℝ, DifferentiableAt ℝ u (slabChart i (t, y)))
-    (hfc : Continuous fun t : ℝ => fderiv ℝ u (slabChart i (t, y)) (EuclideanSpace.single i 1))
-    (hsupp : Function.support (fun t : ℝ => u (slabChart i (t, y))) ⊆ Icc a b)
+private theorem lintegral_enorm_rpow_comp_euclideanSpaceEquivProd_symm_le {y : Fin n → ℝ}
+    (hu : ∀ t : ℝ, DifferentiableAt ℝ u ((euclideanSpaceEquivProd i).symm (t, y)))
+    (hfc : Continuous fun t : ℝ =>
+      fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y)) (EuclideanSpace.single i 1))
+    (hsupp : Function.support (fun t : ℝ => u ((euclideanSpaceEquivProd i).symm (t, y))) ⊆ Icc a b)
     {r : ℝ} (hr : 1 ≤ r) :
-    ∫⁻ t, ‖u (slabChart i (t, y))‖ₑ ^ r
-      ≤ ENNReal.ofReal ((b - a) ^ r) * ∫⁻ t, ‖fderiv ℝ u (slabChart i (t, y))‖ₑ ^ r := by
+    ∫⁻ t, ‖u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r
+      ≤ ENNReal.ofReal ((b - a) ^ r) *
+        ∫⁻ t, ‖fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r := by
   refine le_trans (lintegral_enorm_rpow_le_of_support_subset_Icc
-    (fun t => hasDerivAt_comp_slabChart y (hu t)) hfc hsupp hr) ?_
+    (fun t => hasDerivAt_comp_euclideanSpaceEquivProd_symm y (hu t)) hfc hsupp hr) ?_
   gcongr with t
   rw [← ofReal_norm, ← ofReal_norm]
   refine ENNReal.ofReal_le_ofReal ?_
-  simpa using (fderiv ℝ u (slabChart i (t, y))).le_opNorm (EuclideanSpace.single i 1)
+  simpa using
+    (fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))).le_opNorm (EuclideanSpace.single i 1)
 
 /-- The essential supremum estimate on a slab follows from the pointwise line estimate.
 Continuity of the derivative makes its essential bound valid on every line. -/
@@ -308,17 +276,20 @@ private theorem eLpNorm_top_le_eLpNorm_top_fderiv_of_support_subset_slab
   rw [eLpNorm_exponent_top hu.continuous.aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x => ?_)
   let y := i.removeNth (WithLp.ofLp x)
-  have hchart : slabChart i (x i, y) = x := by simp [slabChart, y]
+  have hchart : (euclideanSpaceEquivProd i).symm (x i, y) = x := by simp [y]
   rw [← hchart]
   refine enorm_le_mul_of_support_subset_Icc
-    (fun t => hasDerivAt_comp_slabChart y (hu.differentiable one_ne_zero).differentiableAt)
-    (((hfc.comp (by simp only [slabChart_eq_add_smul_single]; fun_prop)).clm_apply
+    (fun t => hasDerivAt_comp_euclideanSpaceEquivProd_symm y
+      (hu.differentiable one_ne_zero).differentiableAt)
+    (((hfc.comp (by
+        simp only [euclideanSpaceEquivProd_symm_eq_add_smul_single]; fun_prop)).clm_apply
       continuous_const))
     (fun t ht => by simpa using hsupp _ (Function.mem_support.2 ht)) (.of_forall fun t => ?_) _
-  refine le_trans ?_ (hbound (slabChart i (t, y)))
+  refine le_trans ?_ (hbound ((euclideanSpaceEquivProd i).symm (t, y)))
   rw [← ofReal_norm, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (by
-    simpa using (fderiv ℝ u (slabChart i (t, y))).le_opNorm (EuclideanSpace.single i 1))
+    simpa using
+      (fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))).le_opNorm (EuclideanSpace.single i 1))
 
 /-- **The Poincaré inequality on a slab.** A `C¹` function on `ℝ^{n+1}` that vanishes outside
 the slab `{x | x i ∈ Set.Icc a b}` satisfies `‖u‖_p ≤ (b - a) ‖Du‖_p` for every `1 ≤ p ≤ ∞`.
@@ -351,22 +322,26 @@ theorem eLpNorm_le_eLpNorm_fderiv_of_support_subset_slab (hu : ContDiff ℝ 1 u)
     (ENNReal.continuous_rpow_const.comp hu.continuous.eNorm).measurable
   have hmf : Measurable fun x : EuclideanSpace ℝ (Fin (n + 1)) => ‖fderiv ℝ u x‖ₑ ^ r :=
     (ENNReal.continuous_rpow_const.comp hfc.eNorm).measurable
-  have hline : ∀ y : Fin n → ℝ, ∫⁻ t, ‖u (slabChart i (t, y))‖ₑ ^ r
-      ≤ ENNReal.ofReal ((b - a) ^ r) * ∫⁻ t, ‖fderiv ℝ u (slabChart i (t, y))‖ₑ ^ r := fun y =>
-    lintegral_enorm_rpow_comp_slabChart_le
+  have hline : ∀ y : Fin n → ℝ, ∫⁻ t, ‖u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r
+      ≤ ENNReal.ofReal ((b - a) ^ r) *
+        ∫⁻ t, ‖fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r :=
+    fun y => lintegral_enorm_rpow_comp_euclideanSpaceEquivProd_symm_le
       (fun _ => (hu.differentiable one_ne_zero).differentiableAt)
-      (((hfc.comp (by simp only [slabChart_eq_add_smul_single]; fun_prop)).clm_apply
+      (((hfc.comp (by
+          simp only [euclideanSpaceEquivProd_symm_eq_add_smul_single]; fun_prop)).clm_apply
         continuous_const))
       (fun t ht => by simpa using hsupp _ (Function.mem_support.2 ht)) hr
   calc ∫⁻ x, ‖u x‖ₑ ^ r
-      = ∫⁻ y, ∫⁻ t, ‖u (slabChart i (t, y))‖ₑ ^ r := lintegral_eq_lintegral_slabChart hmu
-    _ ≤ ∫⁻ y, ENNReal.ofReal ((b - a) ^ r) * ∫⁻ t, ‖fderiv ℝ u (slabChart i (t, y))‖ₑ ^ r :=
+      = ∫⁻ y, ∫⁻ t, ‖u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r :=
+        lintegral_eq_lintegral_euclideanSpaceEquivProd_symm i hmu
+    _ ≤ ∫⁻ y, ENNReal.ofReal ((b - a) ^ r) *
+          ∫⁻ t, ‖fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r :=
         lintegral_mono hline
     _ = ENNReal.ofReal ((b - a) ^ r) *
-          ∫⁻ y, ∫⁻ t, ‖fderiv ℝ u (slabChart i (t, y))‖ₑ ^ r :=
+          ∫⁻ y, ∫⁻ t, ‖fderiv ℝ u ((euclideanSpaceEquivProd i).symm (t, y))‖ₑ ^ r :=
         lintegral_const_mul' _ _ (by finiteness)
     _ = ENNReal.ofReal ((b - a) ^ r) * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ r := by
-        rw [lintegral_eq_lintegral_slabChart hmf]
+        rw [lintegral_eq_lintegral_euclideanSpaceEquivProd_symm i hmf]
 
 /-- **The Poincaré inequality on a ball.** A `C¹` function on `ℝ^{n+1}` supported in a ball of
 radius `R` satisfies `‖u‖_p ≤ 2R ‖Du‖_p` for every `1 ≤ p ≤ ∞`.

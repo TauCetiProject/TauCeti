@@ -23,9 +23,13 @@ order is.
 This is the compactness behind fixed-point arguments on sets of matrices such as
 `{S | α • 1 ≤ S ≤ β • 1}`, which are also convex.
 
+Reindexing rows and columns along one equivalence preserves and reflects the Loewner order.
+
 ## Main statements
 
 * `Matrix.instCompactIccSpace`: the Loewner order on `Matrix n n 𝕜` has compact closed intervals.
+* `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
+  equivalence `e`.
 -/
 
 public section
@@ -62,5 +66,15 @@ instance instCompactIccSpace : CompactIccSpace (Matrix n n 𝕜) where
     have h₂ := (le_algebraMap_iff_spectrum_le (ha := hy.isSelfAdjoint)).1 hyr t ht
     rw [Real.norm_eq_abs, abs_of_nonneg h₁]
     exact h₂.trans (le_max_left _ _)
+
+omit [Finite n] in
+/-- Reindexing rows and columns along one equivalence preserves and reflects the Loewner order. -/
+@[simp]
+theorem submatrix_le_submatrix_iff {m : Type*} (e : m ≃ n) {A B : Matrix n n 𝕜} :
+    A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B := by
+  have h : (B - A).submatrix e e = B.submatrix e e - A.submatrix e e := by
+    rw [submatrix_sub, Pi.sub_apply, Pi.sub_apply]
+  rw [le_iff, le_iff, ← h]
+  exact posSemidef_submatrix_equiv e
 
 end Matrix

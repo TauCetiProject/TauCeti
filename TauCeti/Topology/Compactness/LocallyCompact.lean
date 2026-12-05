@@ -10,6 +10,7 @@ public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Sets.Opens
+public import TauCeti.Topology.Constructions.SumProd
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
@@ -21,11 +22,26 @@ import Mathlib.Topology.Separation.Hausdorff
 A space in which every point has a locally compact neighbourhood is locally compact
 (`TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds`).
 
+On an open subset of a locally compact space, functions eventually bounded above on every compact
+subset are eventually bounded above near each point
+(`TauCeti.forall_exists_mem_nhds_eventually_forall_le_of_isCompact`). Along an open map `g`, bounds
+on compact sets of the products `J x * Gᵢ (g x)` with a continuous positive weight `J` give such
+local bounds on the `Gᵢ` near the image
+(`TauCeti.forall_mem_image_exists_mem_nhds_eventually_forall_le_of_isCompact_mul`).
+
 Along an open map out of a weakly locally compact space, every compact subset of the range lies in
 the image of a compact set (`IsOpenMap.exists_isCompact_subset_image`); if the map is continuous,
 every closed compact subset of the range is exactly such an image
 (`IsOpenMap.exists_isCompact_image_eq`). This is how a compactness statement about a quotient, such
 as a group modulo a kernel, is pulled back to the group.
+
+If a family `g i` converges jointly to `a₀` near `z` along a filter `l` and the target is locally
+compact, then each neighbourhood of `a₀` contains a compact neighbourhood `B` of `a₀` and there is
+an open neighbourhood of `z` that `g i` maps into `B` for all `i` eventually along `l`
+(`Filter.Tendsto.exists_isCompact_eventually_mapsTo`). For a second family `f i` converging
+jointly to `q` near `a₀`, there is one open neighbourhood `O` of `z` and compact neighbourhoods
+`B` of `a₀` and `C` of `q` such that, for all `i` eventually along `l`, `g i` maps `O` into `B`
+and `f i ∘ g i` maps `O` into `C` (`Filter.Tendsto.exists_isCompact_eventually_mapsTo_comp`).
 
 A continuous injection out of a weakly locally compact space into a Hausdorff space is a
 topological embedding on an open neighbourhood of any compact set
@@ -43,7 +59,7 @@ this holds for the sublevels of `q` just above `0` when `q ≤ 0` only on `Z` an
 
 public section
 
-open Set Topology
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -58,6 +74,46 @@ theorem locallyCompactSpace_of_forall_exists_mem_nhds {X : Type*} [TopologicalSp
   obtain ⟨K, hKx, hKW, hKc⟩ := local_compact_nhds hW
   exact ⟨(↑) '' K, Filter.image_mem_map hKx, image_subset_iff.mpr hKW,
     hKc.image continuous_subtypeVal⟩
+
+/-- **Local bounds from bounds on compact sets.** On an open subset `O` of a locally compact
+space, if functions `gᵢ` are eventually bounded above on every compact subset of `O` along `l`,
+then they are eventually bounded above on a neighbourhood of every point of `O`. -/
+theorem forall_exists_mem_nhds_eventually_forall_le_of_isCompact {X ι β : Type*}
+    [TopologicalSpace X] [LocallyCompactSpace X] [Preorder β] {O : Set X} (hO : IsOpen O)
+    {l : Filter ι} {g : ι → X → β}
+    (hbd : ∀ K, IsCompact K → K ⊆ O → ∃ A, ∀ᶠ i in l, ∀ y ∈ K, g i y ≤ A) :
+    ∀ y ∈ O, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ i in l, ∀ x ∈ N, g i x ≤ A := fun y hy ↦ by
+  obtain ⟨N, hN, hNO, hNc⟩ := local_compact_nhds (hO.mem_nhds hy)
+  exact ⟨N, hN, hbd N hNc hNO⟩
+
+/-- **Local bounds on the image of an open map, through a positive weight.** Let `g` be an open
+map out of a locally compact space, `O` an open set and `J` a weight, continuous and positive on
+`O`. If the products `J x * Gᵢ (g x)` are eventually bounded above on every compact subset of `O`
+along `l`, then the functions `Gᵢ` are eventually bounded above on a neighbourhood of every point
+of `g(O)`: on a compact set `J` is bounded below by a positive constant. -/
+theorem forall_mem_image_exists_mem_nhds_eventually_forall_le_of_isCompact_mul {X Y ι 𝕜 : Type*}
+    [TopologicalSpace X] [LocallyCompactSpace X] [TopologicalSpace Y] [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ClosedIicTopology 𝕜] {O : Set X} (hO : IsOpen O)
+    {g : X → Y} (hg : IsOpenMap g) {J : X → 𝕜} (hJ : ContinuousOn J O) (hJ₀ : ∀ x ∈ O, 0 < J x)
+    {l : Filter ι} {G : ι → Y → 𝕜}
+    (hbd : ∀ K, IsCompact K → K ⊆ O → ∃ A, ∀ᶠ i in l, ∀ x ∈ K, J x * G i (g x) ≤ A) :
+    ∀ y ∈ g '' O, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ i in l, ∀ x ∈ N, G i x ≤ A := by
+  -- On a compact set the weight is bounded below by its minimum, which is positive.
+  have hbd' (K : Set X) (hK : IsCompact K) (hKO : K ⊆ O) :
+      ∃ A, ∀ᶠ i in l, ∀ x ∈ K, G i (g x) ≤ A := by
+    rcases K.eq_empty_or_nonempty with rfl | hne
+    · exact ⟨0, .of_forall fun _ _ h ↦ h.elim⟩
+    obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne (hJ.mono hKO)
+    have hc := hJ₀ x₀ (hKO hx₀)
+    obtain ⟨A, hA⟩ := hbd K hK hKO
+    refine ⟨max A 0 / J x₀, hA.mono fun i hi y hy ↦ ?_⟩
+    rcases lt_or_ge (G i (g y)) 0 with h0 | h0
+    · exact h0.le.trans (div_nonneg (le_max_right _ _) hc.le)
+    · rw [le_div_iff₀ hc, mul_comm]
+      exact (mul_le_mul_of_nonneg_right (hmin hy) h0).trans ((hi y hy).trans (le_max_left _ _))
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨N, hN, A, hA⟩ := forall_exists_mem_nhds_eventually_forall_le_of_isCompact hO hbd' x hx
+  exact ⟨g '' N, hg.image_mem_nhds hN, A, hA.mono fun i hi ↦ forall_mem_image.2 hi⟩
 
 /-- Let `q` be a continuous function which is above `a` off a compact set `Z`, and suppose every
 point `x` lies in a preconnected set meeting `Z` on which `q ≤ q x`. Then for every open
@@ -150,3 +206,42 @@ theorem Continuous.exists_opens_isEmbedding_restrict {X Y : Type*} [TopologicalS
 instance Subtype.instLocallyCompactSpaceNe {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
     [T1Space X] {x₀ : X} : LocallyCompactSpace {x : X // x ≠ x₀} :=
   isClosed_singleton.isOpen_compl.locallyCompactSpace
+
+section Tendsto
+
+variable {κ Z A F : Type*} [TopologicalSpace Z] [TopologicalSpace A] [TopologicalSpace F]
+  {l : Filter κ} {z : Z} {a₀ : A} {q : F}
+
+/-- If `g i : Z → A` converges jointly to `a₀` at `z` along `l` and `A` is locally compact, then
+inside any neighbourhood `S` of `a₀` there is a compact neighbourhood `B` of `a₀` and an open
+neighbourhood `O` of `z` that `g i` maps into `B`, for all `i` eventually along `l`. -/
+theorem Filter.Tendsto.exists_isCompact_eventually_mapsTo [LocallyCompactSpace A]
+    {g : κ → Z → A} (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) (𝓝 a₀)) {S : Set A}
+    (hS : S ∈ 𝓝 a₀) :
+    ∃ (O : Set Z) (B : Set A), IsOpen O ∧ z ∈ O ∧ IsCompact B ∧ B ∈ 𝓝 a₀ ∧ B ⊆ S ∧
+      ∀ᶠ i in l, MapsTo (g i) O B := by
+  obtain ⟨B, ⟨hBn, hB⟩, hBS⟩ := (compact_basis_nhds a₀).mem_iff.1 hS
+  obtain ⟨O, hOo, hzO, hO⟩ := hg.exists_isOpen_eventually_mapsTo hBn
+  exact ⟨O, B, hOo, hzO, hB, hBn, hBS, hO⟩
+
+/-- Let `g i : Z → A` converge jointly to `a₀` at `z` and `f i : A → F` converge jointly to `q`
+at `a₀`, along the filter `l` on the indices. Then there are an open `O ∋ z` and compact
+neighbourhoods `B ⊆ S` of `a₀` and `C ⊆ T` of `q` such that, for all `i` eventually along `l`,
+`g i` maps `O` into `B` and `f i ∘ g i` maps `O` into `C`. -/
+theorem Filter.Tendsto.exists_isCompact_eventually_mapsTo_comp [LocallyCompactSpace A]
+    [LocallyCompactSpace F]
+    {g : κ → Z → A} {f : κ → A → F}
+    (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) (𝓝 a₀))
+    (hf : Tendsto (fun x : κ × A ↦ f x.1 x.2) (l ×ˢ 𝓝 a₀) (𝓝 q))
+    {S : Set A} (hS : S ∈ 𝓝 a₀) {T : Set F} (hT : T ∈ 𝓝 q) :
+    ∃ (O : Set Z) (B : Set A) (C : Set F), IsOpen O ∧ z ∈ O ∧
+      IsCompact B ∧ B ∈ 𝓝 a₀ ∧ B ⊆ S ∧ IsCompact C ∧ C ∈ 𝓝 q ∧ C ⊆ T ∧
+      ∀ᶠ i in l, MapsTo (g i) O B ∧ MapsTo (f i ∘ g i) O C := by
+  obtain ⟨D, C, hDo, hqD, hC, hCn, hCT, hD⟩ := hf.exists_isCompact_eventually_mapsTo hT
+  obtain ⟨O, B, hOo, hzO, hB, hBn, hBS, hO⟩ :=
+    hg.exists_isCompact_eventually_mapsTo (inter_mem hS (hDo.mem_nhds hqD))
+  refine ⟨O, B, C, hOo, hzO, hB, hBn, hBS.trans inter_subset_left, hC, hCn, hCT, ?_⟩
+  filter_upwards [hO, hD] with i hiO hiD
+  exact ⟨hiO, hiD.comp (hiO.mono_right (hBS.trans inter_subset_right))⟩
+
+end Tendsto

@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Normed.Group.BallSphere
 public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -68,6 +69,9 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 
 * `ContinuousLinearMap.norm_completion`: `‖f.completion‖ = ‖f‖`.
 * `ContinuousLinearMap.norm_fromCompletion`: `‖f.fromCompletion‖ = ‖f‖`.
+* `ContinuousLinearMap.kerToCompletion`: the linear isometry induced by completion coercion
+  on `ker f`; it is injective when the source is separated, and has dense range when `f` has
+  uniformly bounded lifts on its range.
 * `ContinuousLinearMap.norm_toComplL_comp` and `ContinuousLinearMap.eNorm_toComplL_comp`:
   composing with the embedding of the codomain into its completion preserves the operator norm.
 * `ContinuousLinearMap.ball_subset_image_completion_ball` and
@@ -524,3 +528,69 @@ variable {𝕜 E}
   (completionSeparationQuotientₗᵢ 𝕜 E).symm.injective <| by simp
 
 end UniformSpace.Completion
+
+namespace ContinuousLinearMap
+
+variable {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂}
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜₂ F] [CompleteSpace F]
+
+/-- The canonical linear isometry from the kernel of a semilinear map into the kernel of its
+extension to the completion. -/
+noncomputable def kerToCompletion (f : E →SL[σ] F) :
+    f.ker →ₗᵢ[𝕜] f.fromCompletion.ker := by
+  exact ((Completion.toComplₗᵢ : E →ₗᵢ[𝕜] Completion E).comp f.ker.subtypeₗᵢ).codRestrict
+    f.fromCompletion.ker (fun x ↦ by
+      simpa only [LinearIsometry.coe_comp, Function.comp_apply, Completion.coe_toComplₗᵢ,
+        Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, LinearMap.mem_ker,
+        ContinuousLinearMap.coe_coe, fromCompletion_apply_coe] using x.property)
+
+/-- The kernel linear isometry is induced by completion coercion on underlying vectors. -/
+@[simp]
+theorem coe_kerToCompletion (f : E →SL[σ] F) (x : f.ker) :
+    (f.kerToCompletion x : Completion E) = (x : E) := by
+  simp only [kerToCompletion, LinearIsometry.coe_codRestrict_apply, LinearIsometry.coe_comp,
+    Function.comp_apply, Completion.coe_toComplₗᵢ, Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply]
+
+/-- Uniformly bounded lifts on the range imply that the original kernel is dense in the
+kernel of the extension to the completion. This also holds over trivially normed fields,
+where a continuous semilinear map need not be Lipschitz. -/
+theorem denseRange_kerToCompletion (f : E →SL[σ] F)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) :
+    DenseRange f.kerToCompletion := by
+  obtain ⟨C, hC⟩ := h
+  intro x
+  rw [Metric.mem_closure_iff]
+  intro ε hε
+  have hε' : 0 < ε / (2 * (|C| + 1)) := by positivity
+  obtain ⟨δ, hδ, hd⟩ := Metric.continuousAt_iff.mp
+    f.fromCompletion.continuous.continuousAt _ hε'
+  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt (x : Completion E)
+    (lt_min hδ (half_pos hε))
+  have hx : f.fromCompletion x = 0 := LinearMap.mem_ker.mp x.property
+  have hfy : ‖f y‖ < ε / (2 * (|C| + 1)) := by
+    have hyδ : dist (y : Completion E) x < δ := by
+      simpa only [dist_comm] using lt_of_lt_of_le hy (min_le_left _ _)
+    have hfy' := hd hyδ
+    rw [fromCompletion_apply_coe, hx, dist_zero_right] at hfy'
+    exact hfy'
+  obtain ⟨z, hz, hzn⟩ := hC (f y) ⟨y, rfl⟩
+  have hzε : ‖z‖ < ε / 2 := by
+    have hmul := (lt_div_iff₀ (by positivity : 0 < 2 * (|C| + 1))).mp hfy
+    have hzn' := hzn.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg (f y)))
+    nlinarith [norm_nonneg (f y)]
+  refine ⟨f.kerToCompletion ⟨y - z, by simp [hz]⟩, ⟨_, rfl⟩, ?_⟩
+  rw [Subtype.dist_eq, coe_kerToCompletion, dist_eq_norm, Completion.coe_sub]
+  calc
+    ‖(x : Completion E) - ((y : Completion E) - z)‖ =
+        ‖((x : Completion E) - y) + z‖ := by
+          congr 1
+          abel
+    _ ≤ ‖(x : Completion E) - y‖ + ‖(z : Completion E)‖ := norm_add_le _ _
+    _ < ε := by
+      rw [Completion.norm_coe]
+      have hyε : ‖(x : Completion E) - y‖ < ε / 2 := by
+        simpa only [dist_eq_norm] using lt_of_lt_of_le hy (min_le_right _ _)
+      linarith
+
+end ContinuousLinearMap

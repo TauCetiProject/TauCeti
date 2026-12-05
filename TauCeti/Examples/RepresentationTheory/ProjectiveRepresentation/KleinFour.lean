@@ -102,7 +102,7 @@ noncomputable def ρ (g : Q) : (Fin 2 → k) ≃ₗ[k] (Fin 2 → k) :=
 /-- `ρ g` acts by the matrix `M g`. -/
 theorem ρ_apply (g : Q) (x : Fin 2 → k) : ρ k g x = M k g *ᵥ x := by
   ext i
-  rw [ρ, toLin'OfInv_apply, toLin'_apply]
+  rw [ρ, toLin'OfInv_apply]
 
 /-- **`ρ` is a projective representation of `C₂ × C₂` with factor set `α`.** -/
 theorem isProjectiveRep_ρ : IsProjectiveRep (ρ k) (α k) :=

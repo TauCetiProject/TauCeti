@@ -48,6 +48,8 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
   `IsCompact.exists_integrableOn_Ioi_norm_cpow_mul_log_pow_mul_exp_neg_mul_le`:
   `(0, ∞)` integrability, weighted series-norm summability, and compact real majorant for
   `t^s (log t)^k e^{-wt}`-type integrands.
+* `Complex.continuous_indicator_Ioi_cpow_mul_exp_neg_mul`: continuity on `ℝ` of the one-sided
+  Gamma kernel `t ↦ 1_{(0, ∞)}(t) t^{s-1} e^{-at}` for `1 < Re s`.
 * `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos`: the Gamma integral with complex rate.
 * `Complex.differentiableOn_integral_cpow_mul_exp_neg_mul_Ioi`: holomorphy in the rate on the
   right half-plane.
@@ -150,6 +152,23 @@ theorem integrableOn_cpow_mul_exp_neg_mul_Ioi {s w : ℂ} (hs : 0 < s.re) (hw : 
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * exp (-(w * t))) (Ioi 0) := by
   have hs' : -1 < (s - 1).re := by simp; linarith
   simpa using integrableOn_cpow_mul_log_pow_mul_exp_neg_mul_Ioi hs' hw 0
+
+/-- For `Re s > 1` and any `a : ℂ`, the one-sided Gamma kernel
+`t ↦ 1_{(0, ∞)}(t) t^{s-1} e^{-at}` is continuous on `ℝ`. -/
+theorem continuous_indicator_Ioi_cpow_mul_exp_neg_mul {s a : ℂ} (hs : 1 < s.re) :
+    Continuous
+      ((Ioi (0 : ℝ)).indicator fun t : ℝ ↦ (t : ℂ) ^ (s - 1) * exp (-(a * t))) := by
+  have hsub : 0 < (s - 1).re := by rw [sub_re, one_re]; linarith
+  have hsub_ne : s - 1 ≠ 0 := fun h ↦ by rw [h] at hsub; simp at hsub
+  have heq : ((Ioi (0 : ℝ)).indicator fun t : ℝ ↦ (t : ℂ) ^ (s - 1) * exp (-(a * t))) =
+      fun t : ℝ ↦ ((max t 0 : ℝ) : ℂ) ^ (s - 1) * exp (-(a * t)) := by
+    ext t
+    by_cases ht : t ∈ Ioi (0 : ℝ)
+    · simp [indicator_of_mem ht, max_eq_left (mem_Ioi.mp ht).le]
+    · simp [indicator_of_notMem ht, max_eq_right (not_lt.mp ht), zero_cpow hsub_ne]
+  rw [heq]
+  exact ((continuous_ofReal_cpow_const hsub).comp (continuous_id.max continuous_const)).mul
+    (by fun_prop)
 
 /-- If `∑' n, ‖a n‖` converges and the rates `w n` satisfy `0 < b ≤ (w n).re` for all `n`, then
 for `0 < s.re` the sequence of `(0, ∞)` `L¹`-norms

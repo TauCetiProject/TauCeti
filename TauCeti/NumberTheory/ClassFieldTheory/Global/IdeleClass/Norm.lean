@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbsoluteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Level
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Norm
 import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.GroundNorm

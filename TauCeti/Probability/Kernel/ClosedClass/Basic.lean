@@ -120,12 +120,10 @@ theorem map_subtype_pow (κ : Kernel S S) (hs : MeasurableSet s)
     (hclosed : κ.IsClosedSet s) (n : ℕ) :
     ((κ.subtype hs) ^ n).map Subtype.val =
       (κ ^ n).comap Subtype.val measurable_subtypeVal := by
-  let e : Kernel s S := deterministic Subtype.val measurable_subtypeVal
-  have hstep : e ∘ₖ κ.subtype hs = κ ∘ₖ e := by
-    simpa [e, deterministic_comp_eq_map, comp_deterministic_eq_comap] using
-      map_subtype κ hs hclosed
-  simpa [e, deterministic_comp_eq_map, comp_deterministic_eq_comap] using
-    comp_pow_eq_pow_comp_of_comp_eq hstep n
+  ext1 x
+  rw [map_apply _ measurable_subtypeVal, comap_apply]
+  refine map_pow_apply_of_map_apply measurable_subtypeVal (fun y => ?_) n x
+  rw [← map_apply _ measurable_subtypeVal, map_subtype κ hs hclosed, comap_apply]
 
 /-- All finite-time transition probabilities within a closed set are preserved by
 restriction, including time zero. -/
@@ -193,6 +191,15 @@ theorem isIrreducible_subtype_iff (hs : MeasurableSet s)
   simp only [isIrreducible_count_iff_forall_communicates,
     communicates_subtype_iff hs hclosed]
   exact ⟨fun h x hx y hy => h ⟨x, hx⟩ ⟨y, hy⟩, fun h x y => h x x.property y y.property⟩
+
+/-- Restriction to a measurable closed communicating class is irreducible for counting measure,
+with no countability or singleton-measurability assumption on the ambient space. -/
+theorem IsClosedSet.isIrreducible_subtype_communicatingClass {x : S}
+    (hclosed : κ.IsClosedSet (κ.communicatingClass x))
+    (hs : MeasurableSet (κ.communicatingClass x)) :
+    IsIrreducible Measure.count (κ.subtype hs) :=
+  (isIrreducible_subtype_iff hs hclosed).mpr fun a ha b hb =>
+    ((mem_communicatingClass_iff x a).mp ha).symm.trans ((mem_communicatingClass_iff x b).mp hb)
 
 /-- A communicating class is closed exactly when every state reachable from its
 representative can reach the representative again. No Markov assumption is needed. -/

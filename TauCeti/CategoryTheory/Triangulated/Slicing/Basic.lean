@@ -1,0 +1,235 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
+public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
+public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic.Ring
+
+/-!
+# Harder–Narasimhan filtrations and slicings
+
+Let `C` be a pretriangulated category and `P : ℝ → ObjectProperty C` a family of properties of
+objects, indexed by real phases. A *Harder–Narasimhan filtration* of `E : C` with respect to `P`
+is a chain `0 = E₀ → E₁ → ⋯ → Eₙ ≅ E` whose steps extend to distinguished triangles
+`Eᵢ₋₁ → Eᵢ → Aᵢ → Eᵢ₋₁⟦1⟧` with nonzero factors `Aᵢ ∈ P(φᵢ)` and strictly decreasing phases
+`φ₁ > ⋯ > φₙ`. A *slicing* of `C` (Bridgeland, *Stability conditions on triangulated
+categories*, Definition 3.3) is such a family, with each `P φ` closed under isomorphisms and
+containing the zero objects, satisfying `X⟦1⟧ ∈ P (φ + 1) ↔ X ∈ P φ`, with no nonzero morphisms from
+an object of `P φ₁` to an object of `P φ₂` when `φ₁ > φ₂`, and such that every object has a
+Harder–Narasimhan filtration.
+
+Slicings are the phase data of Bridgeland stability conditions: the slices `P φ` are the
+semistable objects of phase `φ`.
+
+## Main definitions
+
+* `TauCeti.HNFiltration P E`: Harder–Narasimhan filtrations of `E` with respect to `P`.
+* `TauCeti.HNFiltration.ofIso`, `TauCeti.HNFiltration.shift`: transport of filtrations along
+  isomorphisms and along shifts by integers, the latter adding the integer to every phase.
+* `TauCeti.HNFiltration.ofIsZero`, `TauCeti.HNFiltration.single`: the filtration of a zero
+  object with no factors, and the filtration of a nonzero object of `P φ` with one factor.
+* `TauCeti.Slicing C`: slicings of `C`.
+
+## Main results
+
+* `TauCeti.HNFiltration.exists_n_eq_zero_iff`: an object has a Harder–Narasimhan filtration with
+  no factors exactly when it is zero.
+* `TauCeti.Slicing.ext`: a slicing is determined by its slices.
+* `TauCeti.Slicing.shift_int_iff`: `P (φ + n) (X⟦n⟧) ↔ P φ X` for every integer `n`, and its
+  form `TauCeti.Slicing.shift_P` as an equality of properties of objects.
+
+## References
+
+* Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
+  Definition 3.3.
+* Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
+  Math. Ann. 375 (2019), Definition 2.1.
+-/
+
+@[expose] public section
+
+namespace TauCeti
+
+open CategoryTheory Limits Pretriangulated ZeroObject
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
+
+/-- A Harder–Narasimhan filtration of `E` with respect to a family `P : ℝ → ObjectProperty C`
+of phase slices: a chain `0 = E₀ → E₁ → ⋯ → Eₙ ≅ E` in which each map `Eᵢ → Eᵢ₊₁` extends to a
+distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` whose third vertex `Aᵢ` is nonzero and lies in
+`P (phase i)`, with strictly decreasing phases (Bridgeland, Definition 3.3(c); Bayer,
+Definition 2.1(3)). The zero object has the filtration with `n = 0`
+(`TauCeti.HNFiltration.ofIsZero`). -/
+structure HNFiltration (P : ℝ → ObjectProperty C) (E : C) where
+  /-- The number of factors. -/
+  n : ℕ
+  /-- The filtration steps `E₀, …, Eₙ`. -/
+  obj : Fin (n + 1) → C
+  isZero_obj_zero : IsZero (obj 0)
+  /-- The last step is isomorphic to `E`. -/
+  isoTop : obj (Fin.last n) ≅ E
+  /-- The maps `Eᵢ → Eᵢ₊₁`. -/
+  mor : ∀ i : Fin n, obj i.castSucc ⟶ obj i.succ
+  /-- The factors `Aᵢ`, the third vertices of the triangles. -/
+  factor : Fin n → C
+  /-- The phase of the `i`-th factor. -/
+  phase : Fin n → ℝ
+  phase_strictAnti : StrictAnti phase
+  exists_distTriang : ∀ i : Fin n, ∃ (g : obj i.succ ⟶ factor i)
+    (h : factor i ⟶ (obj i.castSucc)⟦(1 : ℤ)⟧), Triangle.mk (mor i) g h ∈ distTriang C
+  not_isZero_factor : ∀ i : Fin n, ¬ IsZero (factor i)
+  mem_factor : ∀ i : Fin n, P (phase i) (factor i)
+
+namespace HNFiltration
+
+variable {P : ℝ → ObjectProperty C} {E E' : C}
+
+/-- Transport of a Harder–Narasimhan filtration along an isomorphism `E ≅ E'`: the steps,
+factors and phases are unchanged. -/
+@[simps]
+def ofIso (F : HNFiltration P E) (e : E ≅ E') : HNFiltration P E' where
+  __ := F
+  isoTop := F.isoTop ≪≫ e
+
+/-- The Harder–Narasimhan filtration of a zero object, with no factors. -/
+@[simps n obj isoTop]
+def ofIsZero (hE : IsZero E) : HNFiltration P E where
+  n := 0
+  obj _ := E
+  isZero_obj_zero := hE
+  isoTop := Iso.refl E
+  mor i := i.elim0
+  factor i := i.elim0
+  phase i := i.elim0
+  phase_strictAnti i := i.elim0
+  exists_distTriang i := i.elim0
+  not_isZero_factor i := i.elim0
+  mem_factor i := i.elim0
+
+/-- An object with a Harder–Narasimhan filtration without factors is zero. -/
+lemma isZero_of_n_eq_zero (F : HNFiltration P E) (hF : F.n = 0) : IsZero E := by
+  have h : Fin.last F.n = 0 := Fin.ext (by simp [hF])
+  have h' : IsZero (F.obj (Fin.last F.n)) := by
+    rw [h]
+    exact F.isZero_obj_zero
+  exact h'.of_iso F.isoTop.symm
+
+/-- An object has a Harder–Narasimhan filtration without factors exactly when it is zero. -/
+lemma exists_n_eq_zero_iff : (∃ F : HNFiltration P E, F.n = 0) ↔ IsZero E :=
+  ⟨fun ⟨F, hF⟩ ↦ F.isZero_of_n_eq_zero hF, fun hE ↦ ⟨ofIsZero hE, rfl⟩⟩
+
+/-- The Harder–Narasimhan filtration `0 → A` of a nonzero object `A` of `P φ`, with the single
+factor `A` of phase `φ`. -/
+@[simps]
+noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : HNFiltration P A where
+  n := 1
+  obj := ![0, A]
+  isZero_obj_zero := isZero_zero C
+  isoTop := Iso.refl A
+  mor _ := 0
+  factor _ := A
+  phase _ := φ
+  phase_strictAnti := Subsingleton.strictAnti _
+  exists_distTriang i := by
+    obtain rfl := Subsingleton.elim i 0
+    -- The vertices `![0, A] (Fin.castSucc 0)` and `![0, A] (Fin.succ 0)` are `0` and `A`.
+    simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Matrix.cons_val_zero,
+      Matrix.cons_val_one]
+    exact ⟨𝟙 A, 0, contractible_distinguished₁ A⟩
+  not_isZero_factor _ := hA'
+  mem_factor _ := hA
+
+/-- Transport of a Harder–Narasimhan filtration of `E` to one of `E⟦a⟧` for an integer `a`,
+when `P φ X` implies `P (φ + a) (X⟦a⟧)`: the steps and factors are shifted by `a`, the phases
+are increased by `a`, and the maps are shifted by `a` and multiplied by the sign `(-1) ^ a` of
+Mathlib's shift of triangles (`CategoryTheory.Pretriangulated.Triangle.shiftFunctor`). -/
+@[simps]
+def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) :
+    HNFiltration P (E⟦a⟧) where
+  n := F.n
+  obj i := (F.obj i)⟦a⟧
+  isZero_obj_zero := (shiftFunctor C a).map_isZero F.isZero_obj_zero
+  isoTop := (shiftFunctor C a).mapIso F.isoTop
+  mor i := a.negOnePow • (F.mor i)⟦a⟧'
+  factor i := (F.factor i)⟦a⟧
+  phase i := F.phase i + a
+  phase_strictAnti _ _ hij := add_lt_add_left (F.phase_strictAnti hij) _
+  exists_distTriang i := by
+    obtain ⟨g, h, hT⟩ := F.exists_distTriang i
+    have hT' := Triangle.shift_distinguished _ hT a
+    rw [Triangle.shiftFunctor_eq, Triangle.shiftFunctor_obj] at hT'
+    exact ⟨a.negOnePow • g⟦a⟧', a.negOnePow • h⟦a⟧' ≫ (shiftFunctorComm C 1 a).hom.app _, hT'⟩
+  not_isZero_factor i h :=
+    F.not_isZero_factor i (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C a) _ h)
+  mem_factor i := hP _ _ (F.mem_factor i)
+
+end HNFiltration
+
+variable (C) in
+/-- A slicing of `C` (Bridgeland, Definition 3.3): a family `P` of isomorphism-closed phase
+slices containing the zero objects, with `X⟦1⟧ ∈ P (φ + 1) ↔ X ∈ P φ`, no nonzero maps from an
+object of a higher phase to an object of a lower phase, and a Harder–Narasimhan filtration of
+every object. -/
+@[ext]
+structure Slicing where
+  /-- The semistable objects of phase `φ`, together with the zero objects. -/
+  P : ℝ → ObjectProperty C
+  isClosedUnderIsomorphisms (φ : ℝ) : (P φ).IsClosedUnderIsomorphisms
+  containsZero (φ : ℝ) : (P φ).ContainsZero
+  shift_iff (φ : ℝ) (X : C) : P (φ + 1) (X⟦(1 : ℤ)⟧) ↔ P φ X
+  hom_eq_zero ⦃φ₁ φ₂ : ℝ⦄ (h : φ₂ < φ₁) ⦃A B : C⦄ (hA : P φ₁ A) (hB : P φ₂ B) (f : A ⟶ B) : f = 0
+  nonempty_hnFiltration (E : C) : Nonempty (HNFiltration P E)
+
+attribute [simp] Slicing.shift_iff
+
+namespace Slicing
+
+variable (s : Slicing C)
+
+instance (φ : ℝ) : (s.P φ).IsClosedUnderIsomorphisms := s.isClosedUnderIsomorphisms φ
+
+instance (φ : ℝ) : (s.P φ).ContainsZero := s.containsZero φ
+
+/-- An object lying in two slices of different phases is zero. -/
+lemma isZero_of_lt {φ₁ φ₂ : ℝ} (h : φ₂ < φ₁) {X : C} (h₁ : s.P φ₁ X) (h₂ : s.P φ₂ X) :
+    IsZero X :=
+  (IsZero.iff_id_eq_zero X).2 (s.hom_eq_zero h h₁ h₂ _)
+
+/-- The shift axiom for every integer, as an equality of properties of objects: an object `X`
+satisfies `X⟦n⟧ ∈ P φ` exactly when `X ∈ P (φ - n)`. -/
+@[simp]
+lemma shift_P (φ : ℝ) (n : ℤ) : (s.P φ).shift n = s.P (φ - n) := by
+  have h₁ (ψ : ℝ) : (s.P ψ).shift (1 : ℤ) = s.P (ψ - 1) := by
+    ext X
+    rw [ObjectProperty.prop_shift_iff, ← s.shift_iff (ψ - 1), sub_add_cancel]
+  induction n using Int.induction_on generalizing φ with
+  | zero => simp
+  | succ n ih =>
+    rw [← ObjectProperty.shift_shift _ (n : ℤ) 1 _ rfl, h₁, ih]
+    congr 1
+    push_cast
+    ring
+  | pred n ih =>
+    -- write `φ` as `ψ - 1`, so that `s.P φ = (s.P ψ).shift 1` by `h₁`
+    obtain ⟨ψ, rfl⟩ : ∃ ψ, φ = ψ - 1 := ⟨φ + 1, by ring⟩
+    rw [← h₁ ψ, ObjectProperty.shift_shift _ (-(n : ℤ) - 1) 1 (-n) (by omega), ih]
+    congr 1
+    push_cast
+    ring
+
+/-- The shift axiom for every integer: `X⟦n⟧ ∈ P (φ + n) ↔ X ∈ P φ`. -/
+@[simp]
+lemma shift_int_iff (φ : ℝ) (n : ℤ) (X : C) : s.P (φ + n) (X⟦n⟧) ↔ s.P φ X := by
+  rw [← (s.P (φ + n)).prop_shift_iff, shift_P, add_sub_cancel_right]
+
+end Slicing
+
+end TauCeti
