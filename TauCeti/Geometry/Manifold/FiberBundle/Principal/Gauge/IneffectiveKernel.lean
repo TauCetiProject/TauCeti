@@ -38,7 +38,7 @@ particular, the values of a gauge function in the ineffective kernel lie in `C_G
 Over a preconnected base, an element of the ineffective kernel is determined by its value at any
 single point of the total space
 (`TauCeti.PrincipalBundle.eq_of_mem_gaugeIneffectiveKernel_of_apply_eq`), so evaluation at a point
-is an injective homomorphism from the ineffective kernel to `C_G(G⁰)`. Two extreme cases:
+is injective on the ineffective kernel. Two extreme cases:
 
 * for a discrete group `G`, every gauge function is locally constant, so the ineffective kernel is
   the whole gauge group (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top`);
@@ -95,20 +95,6 @@ variable {B G : Type*} [Group G] {P : B → Type*} [TopologicalSpace (TotalSpace
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
   [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
-/-- Pullback along the gauge transformations of `u` and of `u⁻¹` cancel. -/
-private theorem mpullback_gaugeMap_coe_inv_mpullback {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {k : ℕ} (u : gaugeGroup G P IB IG)
-    (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
-    SmoothForm.mpullback (gaugeMap ((u⁻¹ : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G))
-        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property))
-        (SmoothForm.mpullback (gaugeMap u)
-          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ) = φ := by
-  refine (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup u⁻¹.property)
-    φ).symm.trans ?_
-  rw [SmoothForm.mpullback_congr _ contMDiff_id
-      (by rw [Subgroup.coe_inv, mul_inv_cancel, gaugeMap_one]),
-    SmoothForm.mpullback_id, LinearMap.id_apply]
-
 variable (G P IB IG) in
 /-- The **ineffective kernel** of the gauge action on connections: the gauge functions `u` with
 `Φ_u^* A = A` for every connection form `A`. -/
@@ -116,15 +102,13 @@ def gaugeIneffectiveKernel : Subgroup (gaugeGroup G P IB IG) where
   carrier := {u | ∀ A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsConnectionForm A →
     SmoothForm.mpullback (gaugeMap u)
       (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A}
-  one_mem' {A} _ := by
-    rw [SmoothForm.mpullback_congr _ contMDiff_id (by rw [OneMemClass.coe_one, gaugeMap_one]),
-      SmoothForm.mpullback_id, LinearMap.id_apply]
+  one_mem' {A} _ := mpullback_gaugeMap_one A
   mul_mem' {u v} hu hv A hA :=
     (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup v.property) A).trans
       (by rw [hu A hA, hv A hA])
   inv_mem' {u} hu A hA := by
     conv_lhs => rw [← hu A hA]
-    exact mpullback_gaugeMap_coe_inv_mpullback u A
+    exact mpullback_gaugeMap_inv_mpullback_gaugeMap u A
 
 /-- A gauge function lies in the ineffective kernel exactly when it fixes every connection form. -/
 theorem mem_gaugeIneffectiveKernel_iff {u : gaugeGroup G P IB IG} :
@@ -142,7 +126,7 @@ instance gaugeIneffectiveKernel_normal : (gaugeIneffectiveKernel G P IB IG).Norm
     (mpullback_gaugeMap_mul (v * u).property (contMDiff_of_mem_gaugeGroup v⁻¹.property) A).trans <|
       (congrArg _ ((mpullback_gaugeMap_mul v.property (contMDiff_of_mem_gaugeGroup u.property)
         A).trans (hu _ (hA.mpullback_gaugeMap v.property)))).trans
-      (mpullback_gaugeMap_coe_inv_mpullback v A)
+      (mpullback_gaugeMap_inv_mpullback_gaugeMap v A)
 
 /-- **A locally constant gauge function lies in the ineffective kernel.** -/
 theorem mem_gaugeIneffectiveKernel_of_isLocallyConstant [FiniteDimensional ℝ EG]
@@ -258,42 +242,14 @@ theorem mem_gaugeIneffectiveKernel_iff_exists_mem_center [Nontrivial EB] [Finite
   · exact ⟨c, congrFun hc x ▸ hcen x, hc⟩
 
 /-- **Elements of the ineffective kernel are determined by one value**, over a preconnected
-Hausdorff σ-compact finite-dimensional base of positive dimension. The set where two of them agree
-is open and closed, and it is a union of fibres, because their values on a fibre are conjugate to
-their values at one point; its image in the base is therefore open and closed. -/
+Hausdorff σ-compact finite-dimensional base of positive dimension: they are locally constant
+(`TauCeti.PrincipalBundle.eq_of_isLocallyConstant_of_apply_eq`). -/
 theorem eq_of_mem_gaugeIneffectiveKernel_of_apply_eq [Nontrivial EB] [FiniteDimensional ℝ EG]
     [PreconnectedSpace B] {u v : gaugeGroup G P IB IG} (hu : u ∈ gaugeIneffectiveKernel G P IB IG)
     (hv : v ∈ gaugeIneffectiveKernel G P IB IG) {x₀ : ManifoldTotalSpace G P}
-    (h : (u : ManifoldTotalSpace G P → G) x₀ = (v : ManifoldTotalSpace G P → G) x₀) : u = v := by
-  set w : gaugeGroup G P IB IG := u⁻¹ * v
-  have hw : IsLocallyConstant (w : ManifoldTotalSpace G P → G) :=
-    mem_gaugeIneffectiveKernel_iff_isLocallyConstant.mp (mul_mem (inv_mem hu) hv)
-  -- The set `S` where `w = 1` is a union of fibres.
-  set S := {x : ManifoldTotalSpace G P | (w : ManifoldTotalSpace G P → G) x = 1}
-  have hS : ∀ x y, proj G P x = proj G P y → x ∈ S → y ∈ S := by
-    intro x y hxy hx
-    obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
-    simp only [S, Set.mem_ofPred_eq, apply_op_smul_of_mem_gaugeGroup w.property] at hx ⊢
-    rw [hx, mul_one, inv_mul_cancel]
-  -- Its image in the preconnected base is open and closed, and contains `π(x₀)`.
-  have hπ : IsOpenMap (proj G P) :=
-    (FiberBundle.isOpenMap_proj G P).comp (ManifoldTotalSpace.homeomorph G P).symm.isOpenMap
-  have hcompl : (proj G P '' S)ᶜ = proj G P '' Sᶜ := by
-    ext b
-    obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-    exact ⟨fun hb ↦ ⟨x, fun hx ↦ hb ⟨x, hx, rfl⟩, rfl⟩,
-      fun ⟨y, hy, hyx⟩ ⟨x', hx', hx'x⟩ ↦ hy (hS x' y (hx'x.trans hyx.symm) hx')⟩
-  have hclopen : IsClopen (proj G P '' S) :=
-    ⟨⟨by rw [hcompl]; exact hπ _ (hw {1}ᶜ)⟩, hπ _ (hw {1})⟩
-  have hx₀ : x₀ ∈ S := by
-    simp only [S, w, Set.mem_ofPred_eq, Subgroup.coe_mul, Subgroup.coe_inv, Pi.mul_apply,
-      Pi.inv_apply, h, inv_mul_cancel]
-  have huniv := hclopen.eq_univ ⟨_, x₀, hx₀, rfl⟩
-  -- So `w = 1` everywhere.
-  have hw1 : w = 1 := Subtype.ext <| funext fun x ↦ by
-    obtain ⟨y, hy, hyx⟩ := huniv.symm ▸ Set.mem_univ (proj G P x)
-    exact hS y x hyx hy
-  exact inv_mul_eq_one.mp hw1
+    (h : (u : ManifoldTotalSpace G P → G) x₀ = (v : ManifoldTotalSpace G P → G) x₀) : u = v :=
+  eq_of_isLocallyConstant_of_apply_eq (mem_gaugeIneffectiveKernel_iff_isLocallyConstant.mp hu)
+    (mem_gaugeIneffectiveKernel_iff_isLocallyConstant.mp hv) h
 
 end PositiveDimension
 
