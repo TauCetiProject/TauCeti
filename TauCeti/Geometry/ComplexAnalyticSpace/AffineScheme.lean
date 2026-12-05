@@ -87,6 +87,24 @@ theorem toComplexAnalyticSpace_left (I : Ideal 𝒫) :
   (congrArg Over.left (toComplexAnalyticSpace_obj.{u} I)).trans
     (closedAnalyticSubspace.toOver_left _)
 
+/-- The canonical identification of the affine analytic space with its lifted local model. -/
+def toComplexAnalyticSpaceLeftIso (I : Ideal 𝒫) :
+    (toComplexAnalyticSpace.{u} I).obj.left ≅
+      (closedAnalyticSubspace.toOver.{u} I.toHolomorphic).left :=
+  eqToIso (congrArg Over.left (toComplexAnalyticSpace_obj.{u} I))
+
+/-- The forward map of the local-model identification is transport along the object equality. -/
+@[simp]
+theorem toComplexAnalyticSpaceLeftIso_hom (I : Ideal 𝒫) :
+    (toComplexAnalyticSpaceLeftIso.{u} I).hom = eqToHom (toComplexAnalyticSpace_left.{u} I) :=
+  (rfl)
+
+/-- The inverse map of the local-model identification transports back to the affine space. -/
+@[simp]
+theorem toComplexAnalyticSpaceLeftIso_inv (I : Ideal 𝒫) :
+    (toComplexAnalyticSpaceLeftIso.{u} I).inv = eqToHom (toComplexAnalyticSpace_left.{u} I).symm :=
+  (rfl)
+
 /-- Polynomial classes as sections of the universe lift of the closed analytic subspace. -/
 private def polynomialQuotientToLiftedSections (I : Ideal 𝒫) :
     CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶
@@ -148,7 +166,7 @@ def toComplexAnalyticSpaceHomeomorph (I : Ideal 𝒫) :
     (toComplexAnalyticSpace.{u} I).obj.left ≃ₜ ULift.{u} (closedAnalyticSubspace.zeroLocus
       (toHolomorphic I)) :=
   TopCat.homeoOfIso (LocallyRingedSpace.forgetToTop.mapIso
-    (eqToIso (toComplexAnalyticSpace_left.{u} I)))
+    (toComplexAnalyticSpaceLeftIso.{u} I))
 
 /-- The zero-locus homeomorphism acts by the canonical transport on the carrier.
 Use this equation explicitly when working with the transport. -/

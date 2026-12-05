@@ -359,6 +359,16 @@ theorem stalkEquiv_stalkMap_ι (z : zeroLocus J)
     stalkEquiv J z (((ι J).stalkMap z).hom s) = Ideal.Quotient.mk _ s :=
   stalkEquiv_stalkMap_mk J _ (fun _ ↦ rfl) z s
 
+/-- A closed analytic subspace includes into its ambient locally ringed space by a monomorphism. -/
+instance mono_ι : Mono (ι J) := by
+  apply LocallyRingedSpace.forgetToSheafedSpace.mono_of_mono_map
+  apply SheafedSpace.mono_of_base_injective_of_stalk_epi _ Subtype.val_injective
+  intro z
+  apply ConcreteCategory.epi_of_surjective
+  intro t
+  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (stalkEquiv J z t)
+  exact ⟨s, (stalkEquiv J z).injective ((stalkEquiv_stalkMap_ι J z s).trans hs)⟩
+
 end Inclusion
 
 /-- For the zero ideal, the stalk maps of the inclusion are bijective. -/

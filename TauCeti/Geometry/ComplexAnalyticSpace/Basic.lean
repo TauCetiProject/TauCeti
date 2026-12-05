@@ -276,6 +276,31 @@ theorem inclusion_left (h : J ≤ K) :
       (map contMDiff_id (map_precompTop_id_le h)) :=
   mapOver_left _ _
 
+/-- Containment of a defining ideal in itself induces the identity on the local model. -/
+@[simp]
+theorem inclusion_refl : inclusion.{u} (le_rfl : J ≤ J) = 𝟙 _ := by
+  have hm : map contMDiff_id (map_precompTop_id_le (le_rfl : J ≤ J)) = 𝟙 _ := by
+    apply (cancel_mono (ι J)).mp
+    simp [map_comp_ι]
+  apply Over.OverMorphism.ext
+  rw [inclusion_left, Over.id_left]
+  exact (congrArg (LocallyRingedSpace.uliftMap.{u}) hm).trans LocallyRingedSpace.uliftMap_id
+
+/-- The composite of two local-model inclusions is the inclusion for transitive containment. -/
+@[simp, reassoc (attr := simp)]
+theorem inclusion_comp {L : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+    (hJK : J ≤ K) (hKL : K ≤ L) :
+    inclusion.{u} hKL ≫ inclusion.{u} hJK = inclusion.{u} (hJK.trans hKL) := by
+  have hm : map contMDiff_id (map_precompTop_id_le hKL) ≫
+      map contMDiff_id (map_precompTop_id_le hJK) =
+      map contMDiff_id (map_precompTop_id_le (hJK.trans hKL)) := by
+    apply (cancel_mono (ι J)).mp
+    simp [Category.assoc, map_comp_ι]
+  apply Over.OverMorphism.ext
+  simp only [Over.comp_left, inclusion_left]
+  exact (LocallyRingedSpace.uliftMap_comp.{u} _ _).symm.trans
+      (congrArg (LocallyRingedSpace.uliftMap.{u}) hm)
+
 /-- The inclusion of local models acts by subset inclusion on the zero loci. -/
 @[simp↓]
 theorem inclusion_base (h : J ≤ K) (z : zeroLocus K) :
