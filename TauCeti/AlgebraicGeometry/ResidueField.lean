@@ -410,6 +410,20 @@ theorem Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective {S T : Scheme.{u}} 
   rw [show Spec.map (CommRingCat.ofHom (algebraMap Ω _)) = e ≫ Limits.pullback.fst x g from
     Spec.map_preimage _, Category.assoc, Category.assoc, Limits.pullback.condition]
 
+/-- A scheme morphism is surjective if each geometric point of its target lifts. -/
+theorem Scheme.Hom.surjective_of_geometricPoint_lifts {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (liftPoint : ∀ (K : Type u) [Field K] [IsAlgClosed K] (p : Spec (.of K) ⟶ Y),
+      ∃ q : Spec (.of K) ⟶ X, q ≫ f = p) :
+    Surjective f := by
+  constructor
+  intro y
+  let p := Y.fromSpecAlgebraicClosure y
+  obtain ⟨q, hq⟩ := liftPoint (AlgebraicClosure (Y.residueField y)) p
+  let z : Spec (.of (AlgebraicClosure (Y.residueField y))) := IsLocalRing.closedPoint _
+  refine ⟨q z, ?_⟩
+  rw [← Scheme.Hom.comp_apply, hq]
+  exact Y.fromSpecAlgebraicClosure_apply y z
+
 /-- Two ring maps out of the residue field `κ(x)` agree once their spectra agree after
 composition with the canonical morphism `Spec κ(x) ⟶ X`. -/
 theorem Scheme.eq_of_SpecMap_comp_fromSpecResidueField {X : Scheme.{u}} {x : X}
