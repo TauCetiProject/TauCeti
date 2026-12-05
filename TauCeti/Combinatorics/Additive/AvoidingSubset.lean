@@ -8,8 +8,7 @@ module
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 
 import Mathlib.Basic.Rel.Cover
-import Mathlib.Data.Set.Finite.Powerset
-import Mathlib.Order.Preorder.Finite
+import TauCeti.Basic.Rel.Separated
 
 /-!
 # Large subsets whose quotients avoid a symmetric set
@@ -63,9 +62,8 @@ theorem exists_subset_pairwise_div_notMem_card_le (A L : Finset G)
     rw [mem_insert, div_eq_one]
     exact h.imp Eq.symm fun h ↦ by simpa using hL _ h⟩
   -- A maximal `U`-separated subset of `A` is a `U`-cover of `A`.
-  obtain ⟨N, hN⟩ := (A.finite_toSet.finite_subsets.subset
-    (t := {N : Set G | N ⊆ A ∧ U.IsSeparated N}) fun _ h ↦ h.1).exists_maximal
-    ⟨∅, Set.empty_subset _, SetRel.IsSeparated.empty⟩
+  obtain ⟨N, -, hN⟩ := SetRel.IsSeparated.empty.exists_le_maximal (R := U)
+    (Set.empty_subset (A : Set G))
   have hcov := SetRel.IsCover.of_maximal_isSeparated hN
   set J := (A.finite_toSet.subset hN.1.1).toFinset
   have hJ : (J : Set G) = N := Set.Finite.coe_toFinset _
