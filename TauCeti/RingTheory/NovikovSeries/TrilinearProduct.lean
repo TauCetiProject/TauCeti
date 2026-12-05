@@ -111,8 +111,9 @@ product well defined. No basis enters the definition, so the product does not de
 * `TauCeti.NovikovSeries.trilinearProduct_smul_left`,
   `TauCeti.NovikovSeries.trilinearProduct_smul_right`: bilinearity over the Novikov ring.
 * `TauCeti.NovikovSeries.map_trilinearProduct`: the product is natural in the exponents.
-* `TauCeti.NovikovSeries.trilinearProduct_map_map_of_support_subset`: the product of series
-  pushed forward along an injective homomorphism containing the support of `Ω`.
+* `TauCeti.NovikovSeries.trilinearProduct_map_map_of_support_subset`: if the support of `Ω` lies
+  in the range of an injective `φ`, the product of the pushforwards of two series along `φ` is the
+  pushforward of their product for the restriction `comap φ Ω`.
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_neg_one_pow_smul`: graded commutativity.
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_right`,
   `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_left`: the unit.

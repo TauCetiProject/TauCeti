@@ -584,6 +584,13 @@ def mapLinearEquiv (e : V ≃ₗ[R] W) : NovikovSeries V H N ≃ₗ[R] NovikovSe
   map_add' := map_add _
   map_smul' c v := by ext h; simp
 
+/-- `mapLinearEquiv e` is the pushforward along `e` and the identity of exponents. -/
+theorem mapLinearEquiv_apply (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) :
+    mapLinearEquiv e v =
+      map e.toAddEquiv.toAddMonoidHom (AddMonoidHom.id H) exists_period_rescale_id v := by
+  ext h
+  simp [mapLinearEquiv]
+
 /-- The coefficients of `mapLinearEquiv e v` are the images under `e` of those of `v`. -/
 @[simp]
 theorem coeff_mapLinearEquiv (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) (h : H) :
@@ -610,8 +617,8 @@ theorem map_mapLinearEquiv {H' : Type*} [AddZeroClass H'] {N' : H' →+ ℝ} (e 
     (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (v : NovikovSeries V H N) :
     map (AddMonoidHom.id W) φ hφ (mapLinearEquiv e v) =
       mapLinearEquiv e (map (AddMonoidHom.id V) φ hφ v) := by
-  simp only [mapLinearEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, map_map,
-    AddMonoidHom.id_comp, AddMonoidHom.comp_id]
+  rw [mapLinearEquiv_apply, mapLinearEquiv_apply, map_map, map_map]
+  simp only [AddMonoidHom.id_comp, AddMonoidHom.comp_id]
 
 variable {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 
