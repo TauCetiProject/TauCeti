@@ -19,7 +19,9 @@ The relative form `exists_specialOrthogonal_map_eq_of_nondegenerate_restrict` wo
 regular subspace `U` of dimension at least two, possibly of a degenerate ambient space: the
 transformation is a product of two reflections in vectors of `U`, so it moreover fixes the
 orthogonal complement of `U` pointwise. This is how an anisotropic vector of a middle space is
-moved while a surrounding isotropic flag stays fixed.
+moved while a surrounding isotropic flag stays fixed. Regularity of `U` is used only to find an
+anisotropic vector of `U` orthogonal to the target; `exists_specialOrthogonal_map_eq_of_isOrtho`
+takes such a vector as a hypothesis instead.
 -/
 
 public section
@@ -36,6 +38,33 @@ universe u v
 variable {K : Type u} {V : Type v} [Field K] [NeZero (2 : K)]
   [AddCommGroup V] [Module K V]
 
+/-- A special orthogonal transformation carries a vector `x` of a subspace `U` to any vector `y` of
+`U` with the same nonzero norm, provided `U` contains an anisotropic vector `z` orthogonal to `y`.
+It is a product of two reflections in vectors of `U`, so it fixes the orthogonal complement of `U`
+pointwise. Neither the ambient form nor `U` need be nondegenerate or finite-dimensional. -/
+theorem exists_specialOrthogonal_map_eq_of_isOrtho (Q : QuadraticForm K V) {U : Submodule K V}
+    {x y z : V} (hx : x ∈ U) (hy : y ∈ U) (hz : z ∈ U) (hzy : Q.IsOrtho z y) (hz0 : Q z ≠ 0)
+    (hxy : Q x = Q y) (hy0 : Q y ≠ 0) :
+    ∃ g : specialOrthogonalGroup Q, (g : V ≃ₗ[K] V) x = y ∧
+      ∀ v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin U, (g : V ≃ₗ[K] V) v = v := by
+  -- Both reflections used below are in vectors of `U`, so they fix `U`'s orthogonal complement.
+  have hfix {u : V} (hu : u ∈ U) [Invertible (Q u)] {v : V}
+      (hv : v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin U) : reflection Q u v = v :=
+    reflection_apply_of_polar_eq_zero Q u (hv u hu)
+  rcases isUnit_sub_or_add_of_map_eq Q x y hxy hy0 with hsub | hadd
+  · let _ : Invertible (Q (x - y)) := hsub.invertible
+    let _ : Invertible (Q z) := (isUnit_iff_ne_zero.mpr hz0).invertible
+    refine ⟨reflectionPairSpecialOrthogonal Q z (x - y), ?_, fun v hv ↦ ?_⟩
+    · rw [reflectionPairSpecialOrthogonal_apply, reflection_sub_apply_eq_of_map_eq Q x y hxy]
+      exact reflection_apply_of_isOrtho Q z hzy
+    · rw [reflectionPairSpecialOrthogonal_apply, hfix (U.sub_mem hx hy) hv, hfix hz hv]
+  · let _ : Invertible (Q (x + y)) := hadd.invertible
+    let _ : Invertible (Q y) := (isUnit_iff_ne_zero.mpr hy0).invertible
+    refine ⟨reflectionPairSpecialOrthogonal Q y (x + y), ?_, fun v hv ↦ ?_⟩
+    · rw [reflectionPairSpecialOrthogonal_apply, reflection_add_apply_eq_neg_of_map_eq Q x y hxy]
+      simp
+    · rw [reflectionPairSpecialOrthogonal_apply, hfix (U.add_mem hx hy) hv, hfix hy hv]
+
 /-- Inside a regular subspace `U` of dimension at least two, a special orthogonal transformation
 carries any vector of `U` to any other of the same nonzero norm while fixing the orthogonal
 complement of `U` pointwise. The ambient form need not be nondegenerate, and the ambient space need
@@ -45,40 +74,10 @@ theorem exists_specialOrthogonal_map_eq_of_nondegenerate_restrict (Q : Quadratic
     (hx : x ∈ U) (hy : y ∈ U) (hxy : Q x = Q y) (hy0 : Q y ≠ 0) :
     ∃ g : specialOrthogonalGroup Q, (g : V ≃ₗ[K] V) x = y ∧
       ∀ v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin U, (g : V ≃ₗ[K] V) v = v := by
-  -- Both reflections used below are in vectors of `U`, so they fix `U`'s orthogonal complement.
-  have hfix {u : V} (hu : u ∈ U) [Invertible (Q u)] {v : V}
-      (hv : v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin U) : reflection Q u v = v :=
-    reflection_apply_of_polar_eq_zero Q u (hv u hu)
-  -- A pair of reflections has determinant one: by `reflectionPairSpecialOrthogonal` when `V` is
-  -- finite-dimensional, and by Mathlib's convention that `det = 1` otherwise.
-  have hpair (u w : V) [Invertible (Q u)] [Invertible (Q w)] : ∃ g : specialOrthogonalGroup Q,
-      ∀ v, (g : V ≃ₗ[K] V) v = reflection Q u (reflection Q w v) := by
-    by_cases hV : FiniteDimensional K V
-    · exact ⟨reflectionPairSpecialOrthogonal Q u w,
-        fun v ↦ reflectionPairSpecialOrthogonal_apply Q u w v⟩
-    · refine ⟨⟨(reflectionOrthogonal Q u : V ≃ₗ[K] V) * reflectionOrthogonal Q w,
-        mem_specialOrthogonalGroup_iff.mpr ⟨(orthogonalGroup Q).mul_mem
-          (reflectionOrthogonal Q u).property (reflectionOrthogonal Q w).property,
-          Units.ext <| (LinearEquiv.coe_det _).trans
-            (LinearMap.det_eq_one_of_not_module_finite hV _)⟩⟩, fun v ↦ ?_⟩
-      simp only [mul_apply_eq_comp, coe_reflectionOrthogonal]
-  rcases isUnit_sub_or_add_of_map_eq Q x y hxy hy0 with hsub | hadd
-  · let _ : Invertible (Q (x - y)) := hsub.invertible
-    obtain ⟨z, hzy, hzQ⟩ :=
-      exists_orthogonal_anisotropic (Q.restrict U) hU hrank (y := ⟨y, hy⟩) hy0
-    let _ : Invertible (Q z) := (isUnit_iff_ne_zero.mpr hzQ).invertible
-    obtain ⟨g, hg⟩ := hpair z (x - y)
-    refine ⟨g, ?_, fun v hv ↦ ?_⟩
-    · rw [hg, reflection_sub_apply_eq_of_map_eq Q x y hxy]
-      exact reflection_apply_of_isOrtho Q z (by simpa [isOrtho_def] using hzy)
-    · rw [hg, hfix (U.sub_mem hx hy) hv, hfix z.property hv]
-  · let _ : Invertible (Q (x + y)) := hadd.invertible
-    let _ : Invertible (Q y) := (isUnit_iff_ne_zero.mpr hy0).invertible
-    obtain ⟨g, hg⟩ := hpair y (x + y)
-    refine ⟨g, ?_, fun v hv ↦ ?_⟩
-    · rw [hg, reflection_add_apply_eq_neg_of_map_eq Q x y hxy]
-      simp
-    · rw [hg, hfix (U.add_mem hx hy) hv, hfix hy hv]
+  obtain ⟨z, hzy, hzQ⟩ :=
+    exists_orthogonal_anisotropic (Q.restrict U) hU hrank (y := ⟨y, hy⟩) hy0
+  exact exists_specialOrthogonal_map_eq_of_isOrtho Q hx hy z.property
+    (by simpa [isOrtho_def] using hzy) hzQ hxy hy0
 
 /-- A nondegenerate special orthogonal group acts transitively on every nonzero quadratic level
 set when the quadratic space has dimension at least two. -/

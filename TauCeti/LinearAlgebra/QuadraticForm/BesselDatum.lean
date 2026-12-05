@@ -473,34 +473,34 @@ theorem exists_specialOrthogonal_apply_w_eq (hQ : Q.Nondegenerate)
     fun i ↦ hg _ (D.mem_orthogonal_middleSpace (.inr ⟨i, rfl⟩)), hgw⟩
 
 /-- **Normal form of the anisotropic vector** (Jiang–Zhang, Lemma 2.4). Let `x, y` be a hyperbolic
-pair in the middle space of a Bessel datum in a regular space, normalized by `B x y = 1`, and let
-`κ = Q w`. Then a special orthogonal transformation fixing every `eᵢ` and `e₋ᵢ` carries `w` to
-`y_κ = x + (κ / 2) y`, the vector of the hyperbolic plane `⟨x, y⟩` with `Q y_κ = κ`. No square
-root of `κ` is needed. When `ℓ` equals the Witt index the middle space is anisotropic, so it
-contains no such pair. -/
-theorem exists_specialOrthogonal_apply_w_eq_add_smul [FiniteDimensional K V]
-    (hQ : Q.Nondegenerate) {x y : V}
+pair in the middle space of a Bessel datum, normalized by `B x y = 1`, and let `κ = Q w`. Then a
+special orthogonal transformation fixing every `eᵢ` and `e₋ᵢ` carries `w` to `y_κ = x + (κ / 2) y`,
+the vector of the hyperbolic plane `⟨x, y⟩` with `Q y_κ = κ`. No square root of `κ` is needed, and
+the ambient space need be neither regular nor finite-dimensional. When `ℓ` equals the Witt index
+of a regular space the middle space is anisotropic, so it contains no such pair. -/
+theorem exists_specialOrthogonal_apply_w_eq_add_smul {x y : V}
     (hx : x ∈ D.middleSpace) (hy : y ∈ D.middleSpace) (hQx : Q x = 0) (hQy : Q y = 0)
     (hxy : associated Q x y = 1) :
     ∃ g : QuadraticMap.specialOrthogonalGroup Q, (∀ i, (g : V ≃ₗ[K] V) (D.e i) = D.e i) ∧
       (∀ i, (g : V ≃ₗ[K] V) (D.f i) = D.f i) ∧
         (g : V ≃ₗ[K] V) D.w = x + (Q D.w / 2) • y := by
-  refine D.exists_specialOrthogonal_apply_w_eq hQ ?_
-    (D.middleSpace.add_mem hx (D.middleSpace.smul_mem _ hy)) ?_
-  · -- The hyperbolic pair `x, y / 2` (now with `polar Q x (y / 2) = 1`) is linearly independent.
-    have hli : LinearIndependent K ![x, (⅟2 : K) • y] :=
-      QuadraticForm.linearIndependent_pair_of_polar_eq_one hQx
-        (by rw [QuadraticMap.map_smul, hQy, smul_zero])
-        (by simp [polar_eq_two_nsmul_associated, hxy])
-    have hle : Submodule.span K (Set.range ![x, (⅟2 : K) • y]) ≤ D.middleSpace :=
-      Submodule.span_le.mpr (by simp [Set.insert_subset_iff, hx, D.middleSpace.smul_mem _ hy])
-    have h2 := Submodule.finrank_mono hle
-    rw [finrank_span_eq_card hli, Fintype.card_fin] at h2
-    have := D.finrank_middleSpace
-    omega
-  · simp only [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_eq_two_nsmul_associated,
+  have hQ' : Q (x + (Q D.w / 2) • y) = Q D.w := by
+    simp only [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_eq_two_nsmul_associated,
       map_smul, smul_eq_mul, hQx, hQy, hxy]
     simpa using mul_div_cancel₀ (Q D.w) (two_ne_zero' K)
+  -- `x - (κ / 2) y` is orthogonal to `y_κ` and has value `-κ`, so the reflection pair applies.
+  obtain ⟨g, hgw, hg⟩ := QuadraticMap.exists_specialOrthogonal_map_eq_of_isOrtho Q
+    D.w_mem_middleSpace (D.middleSpace.add_mem hx (D.middleSpace.smul_mem _ hy))
+    (z := x - (Q D.w / 2) • y) (D.middleSpace.sub_mem hx (D.middleSpace.smul_mem _ hy))
+    (associated_isOrtho.mp (by
+      simp [associated_eq_self_apply, associated_isSymm (S := K) Q y x, hQx, hQy, hxy]))
+    (by
+      simp only [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add Q, QuadraticMap.map_smul,
+        polar_eq_two_nsmul_associated, map_smul, smul_eq_mul, hQx, hQy, hxy]
+      simpa [mul_div_cancel₀ (Q D.w) (two_ne_zero' K)] using D.apply_w_ne_zero)
+    hQ'.symm (by rw [hQ']; exact D.apply_w_ne_zero)
+  exact ⟨g, fun i ↦ hg _ (D.mem_orthogonal_middleSpace (.inl ⟨i, rfl⟩)),
+    fun i ↦ hg _ (D.mem_orthogonal_middleSpace (.inr ⟨i, rfl⟩)), hgw⟩
 
 end NormalForm
 
