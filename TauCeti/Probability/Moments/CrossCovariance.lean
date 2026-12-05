@@ -38,7 +38,7 @@ vector with itself is the covariance matrix of its law, hence positive semidefin
   cross-covariance of a square-integrable random vector with itself is the covariance matrix of its
   law, hence positive semidefinite.
 * `Matrix.memLp_toEuclideanLin` and `Matrix.integral_toEuclideanLin`: applying a matrix to a
-  square-integrable random vector.
+  random vector preserves `L^q` membership and commutes with the mean.
 -/
 
 public section
@@ -46,7 +46,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Matrix
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace ENNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {m n p : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
@@ -55,10 +55,9 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 namespace Matrix
 
 omit [Fintype m] [DecidableEq m] in
-/-- Applying a matrix to a square-integrable random vector gives a square-integrable random
-vector. -/
-theorem memLp_toEuclideanLin [Fintype p] (L : Matrix p n ℝ) (hV : MemLp V 2 P) :
-    MemLp (fun ω ↦ L.toEuclideanLin (V ω)) 2 P :=
+/-- Applying a matrix to a random vector in `L^q` gives a random vector in `L^q`. -/
+theorem memLp_toEuclideanLin [Fintype p] {q : ℝ≥0∞} (L : Matrix p n ℝ) (hV : MemLp V q P) :
+    MemLp (fun ω ↦ L.toEuclideanLin (V ω)) q P :=
   (LinearMap.toContinuousLinearMap L.toEuclideanLin).comp_memLp' hV
 
 omit [Fintype m] [DecidableEq m] in
