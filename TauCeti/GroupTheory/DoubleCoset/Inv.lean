@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Algebra.Star.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
