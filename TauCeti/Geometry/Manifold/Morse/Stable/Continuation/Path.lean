@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.CellPath
-public import TauCeti.Geometry.Manifold.Morse.Stable.ContinuationSpace
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 
 /-!
 # The Moore paths of continuation configurations

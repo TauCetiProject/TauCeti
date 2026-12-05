@@ -320,7 +320,8 @@ theorem symm_morseLevelPath_morseBrokenTrajectorySpaceNegHomeomorph
   rw [morseLevelPoint_morseBrokenTrajectorySpaceNegHomeomorph hX hf hdense]
   rcases le_total t ((-f) y - (-f) x).toNNReal with ht | ht
   · rw [NNReal.coe_sub ht, hL, Pi.neg_apply]
-    ring_nf
+    congr 1
+    ring
   · have ht' := NNReal.coe_le_coe.2 ht
     rw [hL] at ht'
     rw [tsub_eq_zero_of_le ht, NNReal.coe_zero, sub_zero, Pi.neg_apply, neg_neg,

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
-public import TauCeti.Geometry.Manifold.Morse.DG.CellEvaluation
-public import TauCeti.Geometry.Manifold.Morse.Stable.ContinuationPath
+public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Path
 
 /-!
 # The continuation cocycle of a change of Morse data
