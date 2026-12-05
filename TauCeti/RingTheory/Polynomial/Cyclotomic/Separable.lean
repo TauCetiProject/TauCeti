@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 public import TauCeti.RingTheory.Etale.AdjoinRoot
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Cyclotomic polynomials over a ring in which `n` is invertible
@@ -33,9 +34,8 @@ The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(
 `1 + ε` is a primitive first root of unity modulo the only prime ideal, but is not a root of
 `Φ_1 = X - 1`.
 
-A root of `Φ_n` is carried to a root of `Φ_n` by any ring homomorphism
-(`Polynomial.IsRoot.map_cyclotomic`). If moreover `R` is nontrivial and `n` is a unit in `R`, a
-root of `Φ_n` is already a primitive `n`th root of unity in `R` itself
+If `R` is nontrivial and `n` is a unit in `R`, a root of `Φ_n` is already a primitive
+`n`th root of unity in `R` itself
 (`Polynomial.isPrimitiveRoot_of_isRoot_cyclotomic`).
 
 Finally, `R[X]/(Φ_n)` is finite and free over `R`, of rank `φ(n)` when `R` is nontrivial
@@ -48,11 +48,6 @@ public section
 open Finset
 
 namespace Polynomial
-
-/-- A ring homomorphism `f` carries a root of the cyclotomic polynomial `Φ_n` to a root of `Φ_n`. -/
-theorem IsRoot.map_cyclotomic {R S : Type*} [Ring R] [Ring S] {n : ℕ} {ζ : R} (f : R →+* S)
-    (h : (cyclotomic n R).IsRoot ζ) : (cyclotomic n S).IsRoot (f ζ) := by
-  rw [IsRoot, ← Polynomial.map_cyclotomic n f, eval_map_apply, h.eq_zero, map_zero]
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 

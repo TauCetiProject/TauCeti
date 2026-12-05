@@ -35,8 +35,8 @@ every residue field of `S`, and gives a coordinate on `μ_n`: the map `k ↦ ζ 
 sheaf `ℤ/n` to `μ_n` is an isomorphism (`AlgebraicGeometry.Scheme.constantSheafIsoMuEtale`). The
 map is locally injective, because distinct powers `ζ ^ i ≠ ζ ^ j`, `0 ≤ i, j < n`, differ at every
 point. It is locally surjective, because in the local ring at a point every `n`-th root of unity is
-a power of `ζ` (`TauCeti.exists_pow_eq_of_isRoot_cyclotomic`), and an equality of germs holds on an
-open neighbourhood.
+a power of `ζ` (`IsPrimitiveRoot.eq_pow_of_pow_eq_one_of_isLocalRing`), and an equality of germs
+holds on an open neighbourhood.
 
 Étale locally such a root always exists. Over an affine open `Spec R` of `S`, the algebra
 `R[X]/(Φ_n)` is free of rank `φ(n)` and étale (`Polynomial.etale_adjoinRoot_cyclotomic`), so its
@@ -189,9 +189,11 @@ private lemma exists_opens_appTop_eq_pow {X : Scheme.{u}} (hn : IsUnit (n : Γ(X
     {z t : Γ(X, ⊤)} (hz : (cyclotomic n Γ(X, ⊤)).IsRoot z) (ht : t ^ n = 1) (x : X) :
     ∃ V : X.Opens, x ∈ V ∧ ∃ i : ℕ, V.ι.appTop t = V.ι.appTop z ^ i := by
   let g := (X.presheaf.germ ⊤ x (by simp)).hom
-  obtain ⟨i, -, h⟩ := TauCeti.exists_pow_eq_of_isRoot_cyclotomic
-    (by simpa only [map_natCast] using hn.map g)
-    (hz.map_cyclotomic g) (u := g t) (by rw [← map_pow, ht, map_one])
+  have hn' : IsUnit (n : X.presheaf.stalk x) := by
+    simpa only [map_natCast] using hn.map g
+  obtain ⟨i, -, h⟩ := IsPrimitiveRoot.eq_pow_of_pow_eq_one_of_isLocalRing hn'
+    (isPrimitiveRoot_of_isRoot_cyclotomic hn' (hz.map_cyclotomic g)) (u := g t)
+    (by rw [← map_pow, ht, map_one])
   obtain ⟨W, hx, j, k, hW⟩ := X.presheaf.germ_eq x (by simp) (by simp) t (z ^ i)
     (by rw [map_pow]; exact h.symm)
   obtain rfl : j = k := Subsingleton.elim _ _

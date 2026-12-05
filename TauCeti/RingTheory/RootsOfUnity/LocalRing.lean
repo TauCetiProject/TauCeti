@@ -7,11 +7,9 @@ module
 
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.FieldTheory.Separable
 import Mathlib.GroupTheory.OrderOfElement
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # Roots of unity in a local ring and its residue field
@@ -28,8 +26,8 @@ residue field. This map is injective when the order is invertible in the ring.
   `IsPrimitiveRoot.le_natCard_residueField`: the same statement for elements of the ring, its
   consequence that reduction preserves primitive roots of unity of invertible order, and the
   resulting cardinality lower bound `n ≤ Nat.card (ResidueField R)`.
-* `TauCeti.exists_pow_eq_of_isRoot_cyclotomic`: when the order `n` is invertible, every `n`-th
-  root of unity is a power of any root of the cyclotomic polynomial `Φ_n`.
+* `IsPrimitiveRoot.eq_pow_of_pow_eq_one_of_isLocalRing`: when the order `n` is invertible, every
+  `n`-th root of unity is a power of any primitive `n`-th root of unity.
 * `TauCeti.aeval_minpoly_eq_zero_of_aeval_residue_eq_zero`: a root of unity of invertible order
   whose residue is a root of the minimal polynomial of an integral root of unity is itself a root
   of that minimal polynomial.
@@ -146,22 +144,15 @@ theorem le_natCard_residueField [Finite (ResidueField R)] {n : ℕ} {ζ : R}
     (hζ : IsPrimitiveRoot ζ n) (hn : IsUnit (n : R)) : n ≤ Nat.card (ResidueField R) :=
   (hζ.map_residue hn).eq_orderOf.le.trans orderOf_le_card
 
-end IsPrimitiveRoot
-
-namespace TauCeti
-
-variable {R : Type*} [CommRing R] [IsLocalRing R]
-
-/-- **Roots of unity are powers of a cyclotomic root.** In a local ring in which `n` is
-invertible, every `n`-th root of unity is a power `ζ ^ i`, with `i < n`, of any root `ζ` of the
-cyclotomic polynomial `Φ_n`. -/
-theorem exists_pow_eq_of_isRoot_cyclotomic {n : ℕ} (hn : IsUnit (n : R)) {ζ u : R}
-    (hζ : (cyclotomic n R).IsRoot ζ) (hu : u ^ n = 1) : ∃ i < n, ζ ^ i = u := by
+/-- **Roots of unity are powers of a primitive root.** In a local ring in which `n` is
+invertible, every `n`-th root of unity is a power `ζ ^ i`, with `i < n`, of any primitive
+`n`-th root of unity `ζ`. -/
+theorem eq_pow_of_pow_eq_one_of_isLocalRing {n : ℕ} (hn : IsUnit (n : R)) {ζ u : R}
+    (hζ : IsPrimitiveRoot ζ n) (hu : u ^ n = 1) : ∃ i < n, ζ ^ i = u := by
   have : NeZero n := .of_neZero_natCast R (h := ⟨hn.ne_zero⟩)
-  have hζp := isPrimitiveRoot_of_isRoot_cyclotomic hn hζ
-  obtain ⟨i, hi, h⟩ := (hζp.map_residue hn).eq_pow_of_pow_eq_one (ξ := residue R u)
+  obtain ⟨i, hi, h⟩ := (hζ.map_residue hn).eq_pow_of_pow_eq_one (ξ := residue R u)
     (by rw [← map_pow, hu, map_one])
-  refine ⟨i, hi, eq_of_residue_eq_of_pow_eq_one hn ?_ hu (by rw [map_pow, h])⟩
-  rw [← pow_mul, mul_comm, pow_mul, hζp.pow_eq_one, one_pow]
+  refine ⟨i, hi, TauCeti.eq_of_residue_eq_of_pow_eq_one hn ?_ hu (by rw [map_pow, h])⟩
+  rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
 
-end TauCeti
+end IsPrimitiveRoot

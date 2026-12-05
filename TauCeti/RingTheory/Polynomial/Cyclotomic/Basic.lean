@@ -15,6 +15,8 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 /-!
 # Basic identities for cyclotomic polynomials
 
+`Polynomial.IsRoot.map_cyclotomic` carries roots of `Φ_n` along ring homomorphisms.
+
 `Polynomial.cyclotomic_five` gives the fifth cyclotomic polynomial as the finite geometric
 sum `X⁴ + X³ + X² + X + 1` over any ring.
 
@@ -52,6 +54,11 @@ of `Φ_p(X + 1)` at `p`, and it computes the Newton polygon of `Φ_p(X + 1)` ove
 public section
 
 namespace Polynomial
+
+/-- A ring homomorphism `f` carries a root of the cyclotomic polynomial `Φ_n` to a root of `Φ_n`. -/
+theorem IsRoot.map_cyclotomic {R S : Type*} [Ring R] [Ring S] {n : ℕ} {ζ : R} (f : R →+* S)
+    (h : (cyclotomic n R).IsRoot ζ) : (cyclotomic n S).IsRoot (f ζ) := by
+  rw [IsRoot, ← Polynomial.map_cyclotomic n f, eval_map_apply, h.eq_zero, map_zero]
 
 /-- The fifth cyclotomic polynomial is `X ^ 4 + X ^ 3 + X ^ 2 + X + 1`. -/
 @[simp]
