@@ -168,7 +168,9 @@ theorem comap_blowupToBase_le_exceptional_pow_iff [IsRegularLocalRing (X.preshea
   refine ⟨natCast_le_stalkOrder_of_comap_blowupToBase_le_pow hp₀
     (X.stalkIdeal_ker_fromSpecResidueField p), fun h ↦ ?_⟩
   rw [← comap_pow]
-  exact comap_mono _ ((J.natCast_le_stalkOrder_iff_le_pow_ker_fromSpecResidueField hp n).mp h)
+  refine comap_mono _ ?_
+  rwa [ker_fromSpecResidueField_eq_vanishingIdeal, le_vanishingIdeal_closure_singleton_pow_iff hp,
+    ← natCast_le_stalkOrder_iff]
 
 /-- On the blowup of a closed point `p`, the total transform of an ideal sheaf `J` is the
 residual ideal times the power of the exceptional divisor given by the order of `J` at `p`.
@@ -181,8 +183,10 @@ theorem comap_blowupToBase_eq_colon_mul_exceptional_pow (hp : IsClosed ({p} : Se
   apply eq_colon_mul _ _
     (TauCeti.isEffectiveCartier_pow (isEffectiveCartier_comap_blowupToBase _) _).locallyPrincipal
   rw [← comap_pow]
-  exact comap_mono _ ((J.natCast_le_stalkOrder_iff_le_pow_ker_fromSpecResidueField hp _).mp
-    (ENat.natCast_toNat_le_self _))
+  refine comap_mono _ ?_
+  rw [ker_fromSpecResidueField_eq_vanishingIdeal, le_vanishingIdeal_closure_singleton_pow_iff hp,
+    ← natCast_le_stalkOrder_iff]
+  exact ENat.natCast_toNat_le_self _
 
 /-- On the blowup of a closed point `p` whose local ring is regular of positive dimension, if an
 ideal sheaf `J` has finite order at `p`, then after removing the exceptional power of that order

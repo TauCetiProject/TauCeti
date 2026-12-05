@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.Group.Pi.Lemmas
@@ -60,6 +61,9 @@ invertible matrix is multiplication by an invertible matrix, hence surjective.
   skew-hermitian `S`.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `Matrix.dotProduct_self_nonneg`: over an ordered ring `v ⬝ᵥ v` is nonnegative.
+* `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: over an ordered ring, two
+  vectors of squared length two with integral dot product, neither equal nor opposite, have dot
+  product `-1`, `0` or `1`.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed
   coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are `2 |ι|` of them and
@@ -74,6 +78,8 @@ invertible matrix is multiplication by an invertible matrix, hence surjective.
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.surjective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
   invertible matrix is surjective.
+* `Matrix.sum_mulVec_dotProduct`: `(∑ⱼ Aⱼ wⱼ) ⬝ᵥ u = ∑ⱼ wⱼ ⬝ᵥ Aⱼᵀ u` for a family of rectangular
+  matrices `Aⱼ`.
 -/
 
 public section
@@ -213,6 +219,27 @@ theorem Matrix.dotProduct_self_mulVec_le_of_abs_le {m n R : Type*} [Fintype m] [
     _ = Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       ring
+
+/-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
+have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`
+for the standard dot product over an ordered ring, where `(v ∓ w) ⬝ᵥ (v ∓ w) = 4 ∓ 2 (v ⬝ᵥ w)` is
+positive, so the integer `v ⬝ᵥ w` lies strictly between `-2` and `2`. -/
+theorem Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two {I R : Type*} [Fintype I]
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {v w : I → R} (hv : v ⬝ᵥ v = 2)
+    (hw : w ⬝ᵥ w = 2) (hvw : ∃ z : ℤ, v ⬝ᵥ w = z) (hne : v ≠ w) (hneg : v ≠ -w) :
+    v ⬝ᵥ w ∈ ({-1, 0, 1} : Set R) := by
+  obtain ⟨z, hz⟩ := hvw
+  have hsub : 0 < (v - w) ⬝ᵥ (v - w) := (dotProduct_self_nonneg _).lt_of_ne'
+    (dotProduct_self_eq_zero.not.mpr (sub_ne_zero.mpr hne))
+  have hadd : 0 < (v + w) ⬝ᵥ (v + w) := (dotProduct_self_nonneg _).lt_of_ne'
+    (dotProduct_self_eq_zero.not.mpr fun h ↦ hneg (eq_neg_of_add_eq_zero_left h))
+  rw [sub_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_comm w v, hv, hw, hz] at hsub
+  rw [add_dotProduct, dotProduct_add, dotProduct_add, dotProduct_comm w v, hv, hw, hz] at hadd
+  have hlt : z < 2 := by exact_mod_cast (by linarith : (z : R) < 2)
+  have hgt : -2 < z := by exact_mod_cast (by linarith : (-2 : R) < z)
+  rw [hz]
+  obtain rfl | rfl | rfl : z = -1 ∨ z = 0 ∨ z = 1 := by omega
+  all_goals simp
 
 namespace TauCeti
 
@@ -410,3 +437,11 @@ theorem Matrix.surjective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] 
     simpa [mulVec_mulVec, nonsing_inv_mul _ hMJ, nonsing_inv_mul_cancel_left _ _ hMJ] using
       congrArg ((Mᴴ * J)⁻¹ *ᵥ ·) h
   intro ζ; exact ⟨M⁻¹ *ᵥ ζ, by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
+
+/-- Pairing a sum `∑ⱼ Aⱼ wⱼ` of images under a family of rectangular matrices `Aⱼ` with a vector
+`u` gives the sum of the pairings `wⱼ ⬝ᵥ Aⱼᵀ u`. -/
+theorem Matrix.sum_mulVec_dotProduct {ι n R : Type*} [Fintype ι] [Fintype n] {m : ι → Type*}
+    [∀ j, Fintype (m j)] [CommSemiring R] (A : ∀ j, Matrix n (m j) R) (w : ∀ j, m j → R)
+    (u : n → R) : (∑ j, A j *ᵥ w j) ⬝ᵥ u = ∑ j, w j ⬝ᵥ ((A j)ᵀ *ᵥ u) := by
+  rw [sum_dotProduct]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [dotProduct_comm, dotProduct_transpose_mulVec]

@@ -18,12 +18,11 @@ import TauCeti.AlgebraicGeometry.ResidueField
 
 The scheme-theoretic image of a residue-field point is its reduced closure. For a closed point
 this gives the ideal of a reduced point, and its pullback along a closed subscheme containing
-the point is the corresponding residue-field ideal on that subscheme. At a closed point, the
-order of an ideal sheaf is at least `n` exactly when the ideal lies in the `n`th power of the
-point ideal.
+the point is the corresponding residue-field ideal on that subscheme. For a closed point,
+containment in a power of its ideal can be checked at its stalk
+(`IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`).
 
 Adapted from [QPainleve, IdealSheaf/ResidueField](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean)
-and [QPainleve, IdealSheaf/PointOrder](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/PointOrder.lean)
 (Apache-2.0).
 -/
 
@@ -75,20 +74,28 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
     IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_of_specializes hp specializes_rfl,
     TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
 
-/-- At a closed point `p`, an ideal sheaf has order at least `n` exactly when it is contained in
-the `n`th power of the ideal of the reduced point. -/
-theorem IdealSheafData.natCast_le_stalkOrder_iff_le_pow_ker_fromSpecResidueField
-    (J : X.IdealSheafData) {p : X} (hp : IsClosed ({p} : Set X)) (n : ℕ) :
-    (n : ℕ∞) ≤ J.stalkOrder p ↔ J ≤ (X.fromSpecResidueField p).ker ^ n := by
-  rw [IdealSheafData.natCast_le_stalkOrder_iff, IdealSheafData.le_iff_forall_stalkIdeal_le]
-  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
-  · rw [IdealSheafData.stalkIdeal_pow]
-    by_cases hx : x = p
-    · subst hx
-      rwa [stalkIdeal_ker_fromSpecResidueField]
-    · rw [(X.fromSpecResidueField p).ker.stalkIdeal_eq_top_of_notMem_support (by
-        rwa [← SetLike.mem_coe, support_ker_fromSpecResidueField_of_isClosed hp]), Ideal.top_pow]
-      exact le_top
-  · simpa only [IdealSheafData.stalkIdeal_pow, stalkIdeal_ker_fromSpecResidueField] using h p
+namespace IdealSheafData
+
+/-- For a closed point `x`, an ideal sheaf lies in the `r`th power of the ideal sheaf of `x`
+exactly when its stalk ideal at `x` lies in the `r`th power of the maximal ideal of `𝒪_{X,x}`. -/
+theorem le_vanishingIdeal_closure_singleton_pow_iff {x : X} (hx : IsClosed ({x} : Set X))
+    {I : X.IdealSheafData} {r : ℕ} :
+    I ≤ vanishingIdeal ⟨closure {x}, isClosed_closure⟩ ^ r ↔
+      I.stalkIdeal x ≤ IsLocalRing.maximalIdeal (X.presheaf.stalk x) ^ r := by
+  rw [le_iff_forall_stalkIdeal_le]
+  refine ⟨fun h ↦ ?_, fun h y ↦ ?_⟩
+  · simpa only [stalkIdeal_pow, ← ker_fromSpecResidueField_eq_vanishingIdeal,
+      stalkIdeal_ker_fromSpecResidueField] using h x
+  rw [stalkIdeal_pow]
+  by_cases hy : y = x
+  · subst hy
+    rwa [← ker_fromSpecResidueField_eq_vanishingIdeal, stalkIdeal_ker_fromSpecResidueField]
+  -- Away from the closed point `x`, the ideal sheaf of `x` is the unit ideal.
+  have hy' : y ∉ (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).support := by
+    rwa [← SetLike.mem_coe, coe_support_vanishingIdeal, Closeds.coe_mk, hx.closure_eq]
+  rw [stalkIdeal_eq_top_of_notMem_support _ hy', Ideal.top_pow]
+  exact le_top
+
+end IdealSheafData
 
 end AlgebraicGeometry.Scheme
