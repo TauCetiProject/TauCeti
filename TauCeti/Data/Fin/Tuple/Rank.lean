@@ -22,7 +22,7 @@ at most `x i`, `rank x i = #{j | x j ≤ x i}`. For an entry `x i` that occurs o
 tied positions: the ranks of `(0.3, 0.3)` are `(2, 2)`. The absolute rank `absRank x i` is the
 rank of `|x i|` among the absolute values of the entries. The strict rank
 `strictRank x i = #{j | x j < x i}` counts the entries strictly below `x i`; for an entry that
-occurs only once it is `rank x i - 1`.
+occurs only once in a tuple in a partial order it is `rank x i - 1`.
 
 For entries in a linear order, ranks only see the relative order of the entries, so they are
 invariant under strictly increasing maps. In any preorder they are equivariant under relabelling
@@ -82,8 +82,8 @@ section Preorder
 variable [Preorder α] [DecidableLT α]
 
 /-- The **strict rank** of the entry `x i` of a finite tuple: the number `#{j | x j < x i}` of
-entries strictly below `x i`. Tied entries all get the least of their zero-based positions in the
-sorted tuple. -/
+entries strictly below `x i`. For entries in a linear order, tied entries all get the least of
+their zero-based positions in the sorted tuple. -/
 def strictRank (x : ι → α) (i : ι) : ℕ :=
   #{j | x j < x i}
 
