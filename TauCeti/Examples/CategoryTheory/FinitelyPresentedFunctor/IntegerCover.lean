@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Int
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SMul
 import TauCeti.CategoryTheory.FinitelyPresentedFunctor.ProjectiveCover
 
 /-!
@@ -16,7 +16,7 @@ cokernel `F` of `(-, 2) : (-, ℤ) ⟶ (-, ℤ)` has no projective cover by a re
 as `ℤ/2ℤ` has no projective cover over `ℤ`. The category `proj ℤ` is not Krull-Schmidt, so the
 existence theorem `TauCeti.IsKrullSchmidt.exists_isRepresentableProjectiveCover` does not apply.
 The proof uses the radical criterion `TauCeti.isRepresentableProjectiveCover_iff` and
-`TauCeti.subsingleton_obj_of_isIso_zsmul`.
+`TauCeti.subsingleton_obj_of_isIso_of_forall_eq_smul`.
 -/
 
 open CategoryTheory CategoryTheory.Limits Opposite
@@ -56,7 +56,11 @@ example (P : (finiteProjectiveModules.{0} ℤ).FullSubcategory)
     rw [Preadditive.comp_neg, Category.comp_id, sub_neg_eq_add] at this
     rwa [show (3 : ℤ) • 𝟙 P = 𝟙 P + (2 : ℤ) • 𝟙 P by
       rw [show (3 : ℤ) = 1 + 2 by norm_num, add_smul, one_smul]]
-  have hsub := subsingleton_obj_of_isIso_zsmul P (by norm_num [Int.isUnit_iff]) h3
+  -- `(3 : ℤ) • 𝟙 P` acts on elements by `3 • x` for the additive group, which `simp` writes as
+  -- `nsmul`; `Nat.cast_smul_eq_nsmul` identifies it with the module action.
+  have hsub := subsingleton_obj_of_isIso_of_forall_eq_smul P (r := (3 : ℤ))
+    (by norm_num [Int.isUnit_iff]) ((3 : ℤ) • 𝟙 P) fun x ↦ by
+      simpa using (Nat.cast_smul_eq_nsmul ℤ 3 x).symm
   have hP : IsZero P := (IsZero.iff_id_eq_zero P).2 (by ext x; exact Subsingleton.elim _ _)
   -- Then the cokernel is zero, so `(-, 2)` is an epimorphism, and `2 • 𝟙 ℤ` has a section `g`.
   have hF := IsZero.of_epi p (Functor.map_isZero preadditiveYoneda hP)
@@ -70,7 +74,8 @@ example (P : (finiteProjectiveModules.{0} ℤ).FullSubcategory)
   have h2 : IsIso ((2 : ℤ) • 𝟙 Z) :=
     ⟨g, by rw [Preadditive.zsmul_comp, Category.id_comp, hg],
       by rw [Preadditive.comp_zsmul, Category.comp_id, hg]⟩
-  have := subsingleton_obj_of_isIso_zsmul Z (by norm_num [Int.isUnit_iff]) h2
+  have := subsingleton_obj_of_isIso_of_forall_eq_smul Z (r := (2 : ℤ))
+    (by norm_num [Int.isUnit_iff]) ((2 : ℤ) • 𝟙 Z) fun x ↦ by simp
   exact absurd (Subsingleton.elim (0 : ℤ) 1) (by decide)
 
 end TauCeti
