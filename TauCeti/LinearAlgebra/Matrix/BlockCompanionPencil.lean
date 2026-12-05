@@ -208,17 +208,23 @@ theorem det_blockCompanionPencil_submatrix_succ [CommRing R] {d : ℕ} (D : ℕ 
   · have hne : i.val.2 ≠ k.val.2 := fun he ↦ hik (Subtype.ext (Prod.ext h he))
     simp [B, blockCompanionPencil_apply, h, hne, hik]
 
+/-- The lower right principal block of the block companion pencil, on the block rows and
+columns `1, …, d`, is a unit over every commutative ring. -/
+theorem isUnit_blockCompanionPencil_submatrix_succ [CommRing R] {d : ℕ}
+    (D : ℕ → Matrix n n R) (z : R) :
+    IsUnit ((blockCompanionPencil d D z).submatrix (fun i : Fin d × n ↦ (i.1.succ, i.2))
+      (fun i : Fin d × n ↦ (i.1.succ, i.2))) := by
+  rw [isUnit_iff_isUnit_det, det_blockCompanionPencil_submatrix_succ]
+  exact isUnit_one
+
 /-- **Determinant of the block companion pencil.** Over every commutative ring,
 `det L(z) = det P(z)`, with no condition on the leading coefficient `D_{d+1}`. -/
 theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n R) (z : R) :
     (blockCompanionPencil d D z).det = (matrixPolyEval d D z).det := by
   let e : n ⊕ (Fin d × n) ≃ Fin (d + 1) × n :=
-    { toFun := Sum.elim (fun a ↦ (0, a)) (fun i ↦ (i.1.succ, i.2))
-      invFun := fun i ↦ Fin.cases (.inl i.2) (fun k ↦ .inr (k, i.2)) i.1
-      left_inv := by rintro (a | ⟨i, a⟩) <;> simp
-      right_inv := by
-        rintro ⟨i, a⟩
-        induction i using Fin.cases <;> simp }
+    ((Equiv.prodCongrLeft fun _ ↦ finSuccEquiv d).trans optionProdEquiv).symm
+  have he₀ (a : n) : e (.inl a) = (0, a) := by simp [e]
+  have he₁ (i : Fin d × n) : e (.inr i) = (i.1.succ, i.2) := by simp [e, Prod.map]
   let M := blockCompanionPencil d D z
   let S := M.submatrix e e
   let delta (a : n) : n → R := Pi.single a 1
@@ -229,10 +235,10 @@ theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n 
       T i (.inl a) = z ^ ((e i).1 : ℕ) * delta a (e i).2 := by
     cases i with
     | inl b =>
-      simp only [T, e, Equiv.coe_fn_mk, Sum.elim_inl, fromBlocks_apply₁₁, Fin.val_zero,
+      simp only [T, he₀, fromBlocks_apply₁₁, Fin.val_zero,
         pow_zero, one_mul, delta, Pi.single_apply, Matrix.one_apply, eq_comm]
     | inr b =>
-      simp only [T, e, Equiv.coe_fn_mk, Sum.elim_inr, fromBlocks_apply₂₁, L, Matrix.of_apply]
+      simp only [T, he₁, fromBlocks_apply₂₁, L, Matrix.of_apply]
   have hSTcol (i : n ⊕ (Fin d × n)) (a : n) :
       (S * T) i (.inl a) = (M *ᵥ fun j ↦ z ^ (j.1 : ℕ) * delta a j.2) (e i) := by
     rw [Matrix.mul_apply, Matrix.mulVec, dotProduct, ← e.sum_comp]
@@ -241,7 +247,7 @@ theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n 
     ext a b
     dsimp only [Matrix.toBlocks₁₁, Matrix.of_apply]
     rw [hSTcol]
-    dsimp only [M, e, Equiv.coe_fn_mk, Sum.elim_inl]
+    simp only [M, he₀]
     rw [blockCompanionPencil_mulVec_zero]
     dsimp only [delta]
     rw [Matrix.mulVec_single_one, Matrix.col_apply]
@@ -250,13 +256,15 @@ theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n 
     rcases p with ⟨i, a⟩
     dsimp only [Matrix.toBlocks₂₁, Matrix.of_apply, Matrix.zero_apply]
     rw [hSTcol]
-    dsimp only [M, e, Equiv.coe_fn_mk, Sum.elim_inr]
+    simp only [M, he₁]
     rw [blockCompanionPencil_mulVec_succ, Fin.val_succ, Fin.val_castSucc, pow_succ]
     ring
   have h₂₂ : (S * T).toBlocks₂₂ = S.toBlocks₂₂ := by
     conv_lhs => rw [← Matrix.fromBlocks_toBlocks S]
     simp [T, Matrix.fromBlocks_multiply]
-  have hS : S.toBlocks₂₂.det = 1 := det_blockCompanionPencil_submatrix_succ D z
+  have hS : S.toBlocks₂₂.det = 1 := by
+    simpa only [S, M, Matrix.toBlocks₂₂, Matrix.submatrix, Matrix.of_apply, he₁]
+      using det_blockCompanionPencil_submatrix_succ (d := d) D z
   rw [← Matrix.det_submatrix_equiv_self e M, ← mul_one S.det, ← hT, ← Matrix.det_mul,
     ← Matrix.fromBlocks_toBlocks (S * T), h₁₁, h₂₁, h₂₂, Matrix.det_fromBlocks_zero₂₁,
     hS, mul_one]
@@ -350,10 +358,8 @@ theorem vecMul_blockCompanionPencil_eq_zero [CommRing R] (d : ℕ) (D : ℕ → 
     have hq := congrFun h (q.1.succ, q.2)
     rw [vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_succ] at hq
     simpa [B, y', vecMul, dotProduct, Fintype.sum_prod_type, congrFun h0] using hq
-  have hu : IsUnit B := (isUnit_iff_isUnit_det B).mpr <| by
-    rw [det_blockCompanionPencil_submatrix_succ]
-    exact isUnit_one
-  have hy'0 : y' = 0 := vecMul_injective_of_isUnit hu (hy'.trans (zero_vecMul B).symm)
+  have hy'0 : y' = 0 := vecMul_injective_of_isUnit
+    (isUnit_blockCompanionPencil_submatrix_succ D lam) (hy'.trans (zero_vecMul B).symm)
   funext ⟨i, a⟩
   induction i using Fin.cases with
   | zero => exact congrFun h0 a
