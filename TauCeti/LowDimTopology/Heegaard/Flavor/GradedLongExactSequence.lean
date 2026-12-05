@@ -192,9 +192,11 @@ theorem isHomogeneous_plusToHat (h : H.IsMaslovGrading χ gr) :
       (fun _ _ hx => by
         simpa only [plusXSMul_apply, sub_eq_add_neg] using X_smul_mem_plusGrading_piece hx)
       (LinearMap.isHomogeneous_def.2 fun _ _ hx => h.isHomogeneous_plusDifferential.map_mem hx)
-      (by norm_num) (restrictScalars_plusDifferential_comp_self_eq_zero hd)
+      (by norm_num)
+      (restrictScalars_comp_self_eq_zero_of_apply_mk infinityDifferential_mapRange_toLaurent
+        plusDifferential_mk hd)
       (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective plusXSMul_surjective
-      exact_hatToPlus_plusXSMul plusXSMul_comp_plusDifferential hzq (LinearMap.mem_ker.mp hz)
+      exact_hatToPlus_plusXSMul (plusXSMul_comp _) hzq (LinearMap.mem_ker.mp hz)
   rw [plusToHat_homologyπ hfin hd hba hz hda]
   exact h.mem_hatHomologyGrading_piece_iff.mpr ⟨⟨a, hda⟩, ha, rfl⟩
 
