@@ -23,10 +23,10 @@ cutoffs and estimates in Taubes's gluing analysis come instead with *classical* 
 `‖y - x‖_{k,1} = ∑_{i ≤ k} ‖Dⁱ (y - x)‖₂`
 
 of the `L²` norms of the classical derivatives through order `k`, the semiclassical Sobolev norm
-at scale one (`TauCeti.semiclassicalSobolevNorm`). A `Cᵏ` field `y` whose difference from a
-continuous field `x` of `A_m^k` has square-integrable derivatives through order `k` is a continuous
-field of `A_m^k` (`TauCeti.Vortex.SobolevFieldSpace.ofContDiffSub`), and the classical norm of
-`y - x` bounds the distance of the real coordinates
+at scale one (`TauCeti.semiclassicalSobolevNorm`). A field `y` whose difference `y - x` from a
+continuous field `x` of `A_m^k` is `Cᵏ` with square-integrable derivatives through order `k` is a
+continuous field of `A_m^k` (`TauCeti.Vortex.SobolevFieldSpace.ofContDiffSub`), and the classical
+norm of `y - x` bounds the distance of the real coordinates
 (`TauCeti.Vortex.SobolevFieldSpace.norm_realSubRef_sub_le`). This file proves the converse, so that
 the two agree up to constants depending only on `k`.
 
