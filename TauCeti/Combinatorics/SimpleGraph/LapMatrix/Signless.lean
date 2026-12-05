@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
@@ -17,6 +18,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite
 
 /-!
 # The signless Laplacian of a graph
@@ -67,6 +69,11 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   ordered ring with trivial star.
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
   `Q u = 0` if and only if `u_x + u_y = 0` for every edge `xy`.
+* `SimpleGraph.exists_ne_zero_forall_adj_add_eq_zero_iff`: over a nontrivial linearly ordered
+  additive group, a nonzero function whose values add to zero along every edge exists exactly
+  when some connected component is bipartite; hence
+  `SimpleGraph.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff`: `Q` has a nonzero null
+  vector exactly when some connected component is bipartite.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose`: `U Uᵀ = Q`.
 * `SimpleGraph.signlessLapMatrix_eq_sum_edgeSignlessLapMatrix`: the signless Laplacian
   over an additive commutative monoid with one is the sum of its edge contributions.
@@ -75,6 +82,11 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
+
+The bipartite-component results are adapted from `ASGT/GraphSpectra/SpectralTheory.lean`
+(`eq_zero_of_reachable_of_forall_adj_add_eq_zero` and
+`ConnectedComponent.isBipartite_of_exists_ne_zero_of_forall_adj_add_eq_zero`) of the project
+`lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
 
 ## References
 
@@ -304,6 +316,77 @@ theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R
   · ext i
     rw [signlessLapMatrix_mulVec_apply, Pi.zero_apply]
     exact sum_eq_zero fun j hj ↦ h ((mem_neighborFinset _ _ _).1 hj)
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+variable {G} in
+/-- A function whose values add to zero along every edge vanishes throughout the connected
+component of each of its zeros. -/
+theorem Reachable.eq_zero_of_forall_adj_add_eq_zero {R : Type*} [AddZeroClass R] {u : V → R}
+    {x y : V} (h : G.Reachable x y) (hu : ∀ ⦃a b⦄, G.Adj a b → u a + u b = 0) (hx : u x = 0) :
+    u y = 0 := by
+  obtain ⟨p⟩ := h
+  induction p with
+  | nil => exact hx
+  | cons hadj _ ih => exact ih (by simpa [hx] using hu hadj)
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+variable {G} in
+/-- If a function with values in a linearly ordered additive monoid adds to zero
+along every edge and does not vanish at some vertex of a connected component, then that
+component is bipartite: the sign of the function is a proper `2`-colouring of it. -/
+theorem ConnectedComponent.isBipartite_induce_supp_of_forall_adj_add_eq_zero {R : Type*}
+    [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R] (c : G.ConnectedComponent)
+    {u : V → R} (hu : ∀ ⦃a b⦄, G.Adj a b → u a + u b = 0) {x : V} (hx : x ∈ c.supp)
+    (hux : u x ≠ 0) : (G.induce c.supp).IsBipartite := by
+  have hne (y : c.supp) : u y ≠ 0 := fun hy ↦ hux <|
+    (ConnectedComponent.eq.mp (y.property.trans hx.symm)).eq_zero_of_forall_adj_add_eq_zero hu hy
+  refine ⟨Coloring.mk (fun y ↦ if 0 < u y then 0 else 1) fun {a b} hab ↦ ?_⟩
+  have hab' : u a + u b = 0 := hu (induce_adj.mp hab)
+  -- Two values of the same strict sign cannot add to zero.
+  rcases (hne a).lt_or_gt with ha | ha
+  · have hb : 0 < u (b : V) := (hne b).lt_or_gt.resolve_left fun hb ↦
+      ((add_le_of_nonpos_left ha.le).trans_lt hb).ne hab'
+    simp [ha.not_gt, hb]
+  · have hb : ¬0 < u (b : V) := fun hb ↦
+      (hb.trans_le (le_add_of_nonneg_left ha.le)).ne' hab'
+    simp [ha, hb]
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- **Bipartite components and sign-alternating functions.** Over a nontrivial linearly ordered
+additive group, a graph carries a nonzero function whose values add to zero along every edge
+exactly when some connected component of the graph is bipartite. -/
+theorem exists_ne_zero_forall_adj_add_eq_zero_iff {R : Type*} [AddCommGroup R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [Nontrivial R] :
+    (∃ u : V → R, u ≠ 0 ∧ ∀ ⦃a b⦄, G.Adj a b → u a + u b = 0) ↔
+      ∃ c : G.ConnectedComponent, (G.induce c.supp).IsBipartite := by
+  refine ⟨fun ⟨u, hu0, hu⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := Function.ne_iff.mp hu0
+    exact ⟨G.connectedComponentMk x,
+      (G.connectedComponentMk x).isBipartite_induce_supp_of_forall_adj_add_eq_zero hu rfl hx⟩
+  · obtain ⟨r, hr⟩ := exists_ne (0 : R)
+    obtain ⟨ε, hε, hε1⟩ := hc.exists_sign (R := ℤ)
+    obtain ⟨x, hx⟩ := c.nonempty_supp
+    classical
+    refine ⟨fun v ↦ if h : v ∈ c.supp then ε ⟨v, h⟩ • r else 0, Function.ne_iff.mpr ⟨x, ?_⟩,
+      fun a b hab ↦ ?_⟩
+    · rcases hε1 ⟨x, hx⟩ with h | h <;> simp [hx, h, hr]
+    · by_cases ha : a ∈ c.supp
+      · have hb : b ∈ c.supp := (c.mem_supp_congr_adj hab).mp ha
+        simp only [ha, hb, dite_true, ← add_smul,
+          hε (induce_adj.mpr hab : (G.induce c.supp).Adj ⟨a, ha⟩ ⟨b, hb⟩), neg_add_cancel,
+          zero_smul]
+      · have hb : b ∉ c.supp := fun hb ↦ ha ((c.mem_supp_congr_adj hab).mpr hb)
+        simp [ha, hb]
+
+/-- **The kernel of the signless Laplacian and bipartite components.** Over a linearly and
+strictly ordered ring, the signless Laplacian `Q` has a nonzero null vector exactly when some
+connected component of the graph is bipartite. -/
+theorem exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] :
+    (∃ u : V → R, u ≠ 0 ∧ G.signlessLapMatrix R *ᵥ u = 0) ↔
+      ∃ c : G.ConnectedComponent, (G.induce c.supp).IsBipartite := by
+  simp only [signlessLapMatrix_mulVec_eq_zero_iff]
+  exact G.exists_ne_zero_forall_adj_add_eq_zero_iff
 
 /-- The unsigned incidence matrix `U` satisfies `U Uᵀ = Q`. -/
 @[simp]
