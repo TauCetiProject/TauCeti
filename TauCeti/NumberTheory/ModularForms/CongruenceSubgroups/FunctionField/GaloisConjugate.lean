@@ -73,6 +73,11 @@ again invariant under `Γ₁(N)`, and conjugation commutes with every diamond op
 * Goro Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Princeton
   University Press, 1971, §§6.1–6.2, for the action of `Aut(ℂ)` on modular functions of level
   `N` through their Fourier coefficients, which this file extends to forms of weight `k`.
+
+The construction of the conjugates on `Γ(N)`, with their translate laws and supporting results,
+is that of David Roe's (roed-math) Tau Ceti contribution
+[#46675](https://github.com/TauCetiProject/TauCeti/pull/46675); the transfer to `Γ₁(N)` and the
+diamond operators is new here.
 -/
 
 public noncomputable section
@@ -425,11 +430,9 @@ private theorem orderTop_laurentQExpansion_slash_nonneg [ModularFormClass F (Gam
 /-- The cusp functions at period `N` of the translates of a modular form on `Γ(N)` are analytic at
 `0`. -/
 private theorem analyticAt_cuspFunction_slash [ModularFormClass F (Gamma N) k] (f : F)
-    (γ : SL(2, ℤ)) : AnalyticAt ℂ (cuspFunction N (⇑f ∣[k] γ)) 0 :=
-  UpperHalfPlane.analyticAt_cuspFunction_zero (Nat.cast_pos.2 (NeZero.pos N))
-    ((ModularFormClass.isWeakForm f).slash_of_normal γ).periodic_level
-    ((ModularFormClass.isWeakForm f).slash_of_normal γ).mdifferentiable
-    (ModularFormClass.bdd_at_infty_slash f γ)
+    (γ : SL(2, ℤ)) : AnalyticAt ℂ (cuspFunction N (⇑f ∣[k] γ)) 0 := by
+  simpa only [CongruenceSubgroup.strictLevel_Gamma] using
+    ModularFormClass.analyticAt_cuspFunction_slash (Γ := Gamma N) f γ
 
 /-- **Conjugates of modular forms, with their translates.** The conjugate of a modular form of
 level `N` is a modular form, and the expansion of its translate by `γ` at period `12 N` is the
@@ -678,24 +681,6 @@ namespace CuspForm
 open TauCeti Matrix.SpecialLinearGroup
 
 variable {N : ℕ} {k : ℤ}
-
-/-- The partner of `γ ∈ Γ₀(N)` under conjugation by `diag(1, d)` modulo `N`: an element of
-`Γ₀(N)` with the same lower right entry modulo `N`. -/
-private theorem exists_mem_Gamma0_mul_diagonal_eq (d : (ZMod N)ˣ) (γ : Gamma0 N) :
-    ∃ γ' : Gamma0 N, Gamma0Map N γ' = Gamma0Map N γ ∧
-      (((γ' : SL(2, ℤ)) : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) *
-          Matrix.diagonal ![1, (d : ZMod N)] =
-        Matrix.diagonal ![1, (d : ZMod N)] * ((γ : SL(2, ℤ)) : SL(2, ZMod N)) := by
-  obtain ⟨γ', -, h⟩ := exists_map_mul_diagonal_eq (dvd_refl N) d γ
-  -- the lower row of `γ' diag(1, d) = diag(1, d) γ` reads `(γ'₁₀, γ'₁₁ d) = (d γ₁₀, d γ₁₁)`
-  have hij (i j : Fin 2) := congrFun (congrFun h i) j
-  simp only [Matrix.mul_diagonal, Matrix.diagonal_mul] at hij
-  have h₁₀ : ((γ' 1 0 : ℤ) : ZMod N) = d * ((γ : SL(2, ℤ)) 1 0 : ℤ) := by simpa using hij 1 0
-  have h₁₁ : ((γ' 1 1 : ℤ) : ZMod N) * d = d * ((γ : SL(2, ℤ)) 1 1 : ℤ) := by
-    simpa using hij 1 1
-  rw [mul_comm, Units.mul_right_inj] at h₁₁
-  refine ⟨⟨γ', Gamma0_mem.2 ?_⟩, h₁₁, h⟩
-  rw [h₁₀, Gamma0_mem.1 γ.property, mul_zero]
 
 variable [NeZero N]
 

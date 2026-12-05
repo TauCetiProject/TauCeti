@@ -43,6 +43,9 @@ transformation under `SL(2, ℤ)` exactly by this rule.
 
 * Goro Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Princeton
   University Press, 1971, §6.1, for the twisted action of `σ` through `diag(1, d)`.
+
+This file and its proof are taken from David Roe's (roed-math) Tau Ceti contribution
+[#46675](https://github.com/TauCetiProject/TauCeti/pull/46675).
 -/
 
 public section

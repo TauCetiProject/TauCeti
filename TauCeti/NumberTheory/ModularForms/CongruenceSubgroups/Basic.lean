@@ -138,6 +138,8 @@ infrastructure independent of the diamond operators.
   coprime level** — for coprime `d` and `d'`, `Γ(d')` still surjects onto `SL₂(ℤ/dℤ)`.
 * `CongruenceSubgroup.exists_map_mul_diagonal_eq`: integral partners for conjugation by
   `diag(1, d)` modulo `M`, preserving `Γ(N)` for every divisor `N` of `M`.
+* `CongruenceSubgroup.exists_mem_Gamma0_mul_diagonal_eq`: the partner of `γ ∈ Γ₀(N)` for
+  conjugation by `diag(1, d)` modulo `N` lies in `Γ₀(N)` and has the same lower right entry.
 * `CongruenceSubgroup.gamma0Twist`: an explicit `Γ₀(N)` element whose lower-right entry is any
   natural number coprime to `N`.
 * `CongruenceSubgroup.gamma0TwistOfUnit` and
@@ -1182,6 +1184,25 @@ theorem exists_map_mul_diagonal_eq {M : ℕ} (hNM : N ∣ M) (d : (ZMod M)ˣ) (�
       rw [hγ', Matrix.SpecialLinearGroup.map_conjDiagonal,
         Matrix.SpecialLinearGroup.map_intCast_coe]
     _ = 1 := by rw [Gamma_mem'.1 hγ, map_one]
+
+/-- The partner of `γ ∈ Γ₀(N)` under conjugation by `diag(1, d)` modulo `N`: an element `γ'` of
+`Γ₀(N)` with `γ' diag(1, d) = diag(1, d) γ` modulo `N` and the same lower right entry modulo
+`N`. -/
+theorem exists_mem_Gamma0_mul_diagonal_eq (d : (ZMod N)ˣ) (γ : Gamma0 N) :
+    ∃ γ' : Gamma0 N, Gamma0Map N γ' = Gamma0Map N γ ∧
+      (((γ' : SL(2, ℤ)) : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) *
+          Matrix.diagonal ![1, (d : ZMod N)] =
+        Matrix.diagonal ![1, (d : ZMod N)] * ((γ : SL(2, ℤ)) : SL(2, ZMod N)) := by
+  obtain ⟨γ', -, h⟩ := exists_map_mul_diagonal_eq (dvd_refl N) d γ
+  -- the lower row of `γ' diag(1, d) = diag(1, d) γ` reads `(γ'₁₀, γ'₁₁ d) = (d γ₁₀, d γ₁₁)`
+  have hij (i j : Fin 2) := congrFun (congrFun h i) j
+  simp only [Matrix.mul_diagonal, Matrix.diagonal_mul] at hij
+  have h₁₀ : ((γ' 1 0 : ℤ) : ZMod N) = d * ((γ : SL(2, ℤ)) 1 0 : ℤ) := by simpa using hij 1 0
+  have h₁₁ : ((γ' 1 1 : ℤ) : ZMod N) * d = d * ((γ : SL(2, ℤ)) 1 1 : ℤ) := by
+    simpa using hij 1 1
+  rw [mul_comm, Units.mul_right_inj] at h₁₁
+  refine ⟨⟨γ', Gamma0_mem.2 ?_⟩, h₁₁, h⟩
+  rw [h₁₀, Gamma0_mem.1 γ.property, mul_zero]
 
 /-! ### Entry congruences in `Γ₀` -/
 
