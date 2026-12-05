@@ -35,8 +35,6 @@ product, the kernel of `(g ≫ π)^* M~ ⟶ g^* Q_f` over `V` is therefore the c
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.Hom.appLEₐ`: the pullback of functions `Γ(Y, U) → Γ(Y', V)` along a
-  morphism over `Spec R`, as a map of `R`-algebras.
 * `Module.Grassmannian.pullbackClassifiedQuotientπ g hπ f hf`: the pullback along `g` of the
   projection `π^* M~ ⟶ Q_f`, as a morphism `π'^* M~ ⟶ g^* Q_f` for `π' = g ≫ π`.
 * `Module.Grassmannian.classifiedQuotientPullbackIso g hπ f hf hf' h`: for `g ≫ f = f'`, the
@@ -52,6 +50,11 @@ product, the kernel of `(g ≫ π)^* M~ ⟶ g^* Q_f` over `V` is therefore the c
 * `Module.Grassmannian.classifiedQuotientπ_classifiedQuotientPullbackIso_hom`: the isomorphism
   carries the classified projection of `g ≫ f` to the pullback of the classified projection of
   `f`.
+
+## References
+
+* [The Stacks Project, Tag 089R](https://stacks.math.columbia.edu/tag/089R), for the Grassmannian
+  functor and the pullback of its universal quotient.
 -/
 
 public section
@@ -61,62 +64,6 @@ noncomputable section
 universe u
 
 open CategoryTheory Limits Opposite AlgebraicGeometry TensorProduct
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-variable {R : Type u} [CommRing R] {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R)}
-  {π' : Y ⟶ Spec (.of R)} (g : Y ⟶ X)
-
-/-- For `g : Y ⟶ X` over `Spec R`, the pullback of functions `g.appLE U V h : Γ(X, U) → Γ(Y, V)`
-as a map of the `R`-algebras induced by the structure morphisms. -/
-def appLEₐ (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U) :
-    letI := π.sectionsAlgebra U
-    letI := π'.sectionsAlgebra V
-    Γ(X, U) →ₐ[R] Γ(Y, V) :=
-  letI := π.sectionsAlgebra U
-  letI := π'.sectionsAlgebra V
-  { toRingHom := (g.appLE U V h).hom
-    commutes' r := by
-      subst hπ
-      change (g.appLE U V h).hom (algebraMap R Γ(X, U) r) = algebraMap R Γ(Y, V) r
-      rw [algebraMap_sections, algebraMap_sections]
-      exact congr(($(Scheme.Hom.appLE_comp_appLE g π ⊤ U V (fun _ _ ↦ trivial) h)).hom
-        ((Scheme.ΓSpecIso (.of R)).inv.hom r)) }
-
-/-- The ring homomorphism underlying `appLEₐ` is `appLE`. -/
-theorem appLEₐ_toRingHom (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U) :
-    letI := π.sectionsAlgebra U
-    letI := π'.sectionsAlgebra V
-    (Scheme.Hom.appLEₐ g hπ h).toRingHom = (g.appLE U V h).hom :=
-  (rfl)
-
-end AlgebraicGeometry.Scheme.Hom
-
-namespace AlgebraicGeometry.Scheme.Modules
-
-/-- For a morphism of schemes `g : Y ⟶ X`, sections of an `𝒪_Y`-module over `W` agree if their
-restrictions agree on every affine open `V ≤ W` contained in the inverse image of an affine open of
-`X`. -/
-theorem sections_ext_of_le_preimage {X Y : Scheme.{u}} (g : Y ⟶ X) {N : Y.Modules} {W : Y.Opens}
-    {s t : Γ(N, W)}
-    (hst : ∀ (V : Y.Opens), IsAffineOpen V → ∀ (U : X.Opens), IsAffineOpen U → V ≤ g ⁻¹ᵁ U →
-      ∀ hVW : V ≤ W, N.presheaf.map (homOfLE hVW).op s = N.presheaf.map (homOfLE hVW).op t) :
-    s = t :=
-  TopCat.Sheaf.eq_of_locally_eq' (⟨N.presheaf, N.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat Y)
-    (fun V : {V : Y.Opens //
-      IsAffineOpen V ∧ (∃ U : X.Opens, IsAffineOpen U ∧ V ≤ g ⁻¹ᵁ U) ∧ V ≤ W} ↦ V.val) W
-    (fun V ↦ homOfLE V.property.2.2)
-    (fun x hx ↦ by
-      obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-        X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g x)) isOpen_univ
-      obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVW⟩ :=
-        Y.isBasis_affineOpens.exists_subset_of_mem_open
-          (TopologicalSpace.Opens.mem_inf.2 ⟨hx, hxU⟩) (W ⊓ g ⁻¹ᵁ U).is_open'
-      exact TopologicalSpace.Opens.mem_iSup.2
-        ⟨⟨V, hV, ⟨U, hU, hVW.trans inf_le_right⟩, hVW.trans inf_le_left⟩, hxV⟩)
-    s t fun ⟨V, hV, ⟨U, hU, hVU⟩, hVW⟩ ↦ hst V hV U hU hVU hVW
-
-end AlgebraicGeometry.Scheme.Modules
 
 namespace Module.Grassmannian
 
@@ -185,8 +132,10 @@ theorem ker_pullbackClassifiedQuotientπ (h : g ≫ f = f') {U : Y.Opens} (hU : 
   let := π.sectionsAlgebra U
   let := π'.sectionsAlgebra V
   algebraize [(Scheme.Hom.appLEₐ g hπ hVU).toRingHom]
+  have hA (x : Γ(Y, U)) : algebraMap Γ(Y, U) Γ(Y', V) x = g.appLE U V hVU x :=
+    Scheme.Hom.appLEₐ_apply g hπ hVU x
   have hφ : IsScalarTower.toAlgHom R Γ(Y, U) Γ(Y', V) = Scheme.Hom.appLEₐ g hπ hVU :=
-    AlgHom.ext fun _ ↦ rfl
+    AlgHom.ext fun x ↦ by rw [IsScalarTower.toAlgHom_apply, hA, Scheme.Hom.appLEₐ_apply]
   rw [sectionsPoint_comp g hπ f hf hf' h hU hV hVU, ← hφ, map_toAlgHom_toSubmodule]
   -- `Γ(g^* Q, V)` is the base change of `Γ(Q, U)` along `Γ(Y, U) → Γ(Y', V)`
   let P := (Scheme.Modules.pullback g).obj (classifiedQuotient f hf)
@@ -195,11 +144,13 @@ theorem ker_pullbackClassifiedQuotientπ (h : g ≫ f = f') {U : Y.Opens} (hU : 
   let ψ : Γ(classifiedQuotient f hf, U) →ₗ[Γ(Y, U)] Γ(P, V) :=
     { toFun := g.pullbackSectionsLE (classifiedQuotient f hf) U V hVU
       map_add' := map_add _
-      map_smul' := fun r s ↦
-        (g.pullbackSectionsLE (classifiedQuotient f hf) U V hVU).map_smulₛₗ r s }
+      -- `r` acts on `Γ(P, V)` as `algebraMap _ _ r`, by definition of `Module.compHom`
+      map_smul' r s :=
+        ((g.pullbackSectionsLE _ U V hVU).map_smulₛₗ r s).trans congr($((hA r).symm) • _) }
+  have hψ_apply (s : Γ(classifiedQuotient f hf, U)) : ψ s = g.pullbackSectionsLE _ U V hVU s :=
+    rfl
   have hψ : IsBaseChange Γ(Y', V) ψ :=
-    g.isBaseChange_pullbackSectionsLE (classifiedQuotient f hf) hU hV hVU (fun _ ↦ rfl) ψ
-      (fun _ ↦ rfl)
+    g.isBaseChange_pullbackSectionsLE (classifiedQuotient f hf) hU hV hVU hA ψ hψ_apply
   let e := (LinearEquiv.baseChange Γ(Y, U) Γ(Y', V) _ _
     (sectionsClassifiedQuotientEquiv f hf ⟨U, hU⟩).symm).trans hψ.equiv
   have hQ (m : M) : (sectionsClassifiedQuotientEquiv f hf ⟨U, hU⟩).symm
@@ -214,16 +165,16 @@ theorem ker_pullbackClassifiedQuotientπ (h : g ≫ f = f') {U : Y.Opens} (hU : 
       (pullbackClassifiedQuotientπ g hπ f hf).app V (π'.pullbackTildeSectionsEquiv M hV x) =
         e (baseChangeMkQ Γ(Y', V) (sectionsPoint f hf hU).toSubmodule x) := by
     induction x using TensorProduct.inductionOn with
-    | add x y hx hy =>
-      rw [map_add, map_add, map_add, map_add, hx, hy]
+    | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
     | tmul b m =>
       rw [Scheme.Hom.pullbackTildeSectionsEquiv_tmul, Scheme.Modules.Hom.app_smul,
         baseChangeMkQ_tmul]
       simp only [e, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul, hQ,
         IsBaseChange.equiv_tmul]
-      rw [pullbackClassifiedQuotientπ_app_pullbackTildeSections g hπ f hf hVU]
-      rfl
+      rw [pullbackClassifiedQuotientπ_app_pullbackTildeSections g hπ f hf hVU, hψ_apply]
   ext x
+  -- `LinearMap.comp_apply` cannot rewrite here: the composite is type-correct only after unfolding
+  -- `(sectionsFunctor V).obj N` to `Γ(N, V)`, so unfold it and the kernel memberships by hand
   change (pullbackClassifiedQuotientπ g hπ f hf).app V (π'.pullbackTildeSectionsEquiv M hV x) = 0 ↔
     baseChangeMkQ Γ(Y', V) (sectionsPoint f hf hU).toSubmodule x = 0
   rw [key, LinearEquiv.map_eq_zero_iff]
@@ -275,15 +226,9 @@ theorem classifiedQuotientπ_classifiedQuotientPullbackHom (h : g ≫ f = f') :
 
 instance isIso_classifiedQuotientPullbackHom (h : g ≫ f = f') :
     IsIso (classifiedQuotientPullbackHom g hπ f hf hf' h) := by
-  let ι := {p : Y.affineOpens × Y'.affineOpens // (p.2 : Y'.Opens) ≤ g ⁻¹ᵁ p.1}
-  refine Scheme.Modules.Hom.isIso_of_bijective_app _ (U := fun i : ι ↦ i.val.2.val)
-    (fun i ↦ i.val.2.property) ?_ fun ⟨⟨U, V⟩, hVU⟩ ↦ ?_
-  · refine eq_top_iff.2 fun x _ ↦ ?_
-    obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-      Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g x)) isOpen_univ
-    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-      Y'.isBasis_affineOpens.exists_subset_of_mem_open hxU (g ⁻¹ᵁ U).is_open'
-    exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨⟨⟨U, hU⟩, ⟨V, hV⟩⟩, hVU⟩, hxV⟩
+  refine Scheme.Modules.Hom.isIso_of_bijective_app _
+    (U := fun V : {V : Y'.affineOpens // ∃ U : Y.affineOpens, V.val ≤ g ⁻¹ᵁ U.val} ↦ V.val.val)
+    (fun V ↦ V.val.property) g.iSup_affineOpens_le_preimage_eq_top fun ⟨V, U, hVU⟩ ↦ ?_
   have hcomp := congr($(classifiedQuotientπ_classifiedQuotientPullbackHom g hπ f hf hf' h).app V)
   rw [Scheme.Modules.Hom.comp_app] at hcomp
   refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun b ↦ ?_⟩
@@ -295,8 +240,7 @@ instance isIso_classifiedQuotientPullbackHom (h : g ≫ f = f') :
     obtain ⟨c, hc⟩ := (range_sectionsFunctor_map_classifiedKernelι f' hf' V).ge
       ((pullbackClassifiedQuotientπ_app_eq_zero_iff g hπ f hf hf' h U.property V.property hVU
         s).1 hs)
-    have hc' : (classifiedKernelι f' hf').app V c = s := hc
-    rw [← hc']
+    rw [← (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc]
     exact classifiedQuotientπ_app_classifiedKernelι_app f' hf' V c
   · obtain ⟨s, rfl⟩ :=
       (pullbackClassifiedQuotientπ g hπ f hf).app_surjective_of_epi_of_isAffineOpen V V.property b
@@ -324,5 +268,14 @@ of `G(k, M)`. -/
 def classifiedQuotientIsoPullbackSchemeUniversalQuotient :
     classifiedQuotient f hf ≅ (Scheme.Modules.pullback f).obj (schemeUniversalQuotient R M k) :=
   classifiedQuotientPullbackIso f hf (𝟙 _) (Category.id_comp _) hf (Category.comp_id f)
+
+/-- Under the isomorphism with the pullback of the universal quotient, the classified projection of
+`f` is the pullback along `f` of the universal projection. -/
+@[reassoc (attr := simp)]
+theorem classifiedQuotientπ_classifiedQuotientIsoPullbackSchemeUniversalQuotient_hom :
+    classifiedQuotientπ f hf ≫ (classifiedQuotientIsoPullbackSchemeUniversalQuotient f hf).hom =
+      pullbackClassifiedQuotientπ f hf (𝟙 _) (Category.id_comp _) :=
+  classifiedQuotientπ_classifiedQuotientPullbackIso_hom f hf (𝟙 _) (Category.id_comp _) hf
+    (Category.comp_id f)
 
 end Module.Grassmannian
