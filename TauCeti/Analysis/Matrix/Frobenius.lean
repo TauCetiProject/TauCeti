@@ -613,14 +613,13 @@ theorem frobenius_norm_conjTranspose_mul_diagonal_mul_self_le {K : Type*} [Decid
     [SeminormedRing K] [StarAddMonoid K] [NormedStarGroup K]
     (δ : m → ℤˣ) (C : Matrix m n K) :
     ‖Cᴴ * Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ ^ 2 := by
-  have h_diag : ‖Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ = ‖C‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
-      frobenius_norm_sq_eq_sum_norm_sq]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rcases Int.units_eq_one_or (δ i) with h | h <;> simp [h]
+  have h_diag : ‖Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ :=
+    frobenius_norm_le_of_norm_le fun i j ↦ by
+      rcases Int.units_eq_one_or (δ i) with h | h <;> simp [h]
   rw [Matrix.mul_assoc]
-  exact (frobenius_norm_mul_le Cᴴ (Matrix.diagonal (fun i ↦ (δ i : K)) * C)).trans_eq <| by
-    rw [frobenius_norm_conjTranspose, h_diag, sq]
+  exact (frobenius_norm_mul_le _ _).trans <| by
+    rw [frobenius_norm_conjTranspose, sq]
+    gcongr
 
 /-- Left multiplication by a star projection does not increase the Frobenius norm. -/
 theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
