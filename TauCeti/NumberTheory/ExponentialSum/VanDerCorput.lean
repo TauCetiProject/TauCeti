@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.NumberTheory.ExponentialSum.Interval
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # The finite van der Corput inequality
@@ -69,36 +70,6 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- In the double sum `∑_{j, k < H} A (k - j)` of a sequence with `A (-h) = conj (A h)`, each lag
-`h ≥ 1` occurs `H - h` times together with its conjugate. -/
-private theorem sum_range_sum_range_sub_eq {A : ℤ → 𝕜} (hA : ∀ h, A (-h) = conj (A h)) (H : ℕ) :
-    ∑ j ∈ range H, ∑ k ∈ range H, A ((k : ℤ) - j) =
-      H * A 0 + 2 * (re (∑ h ∈ Ico 1 H, ((H : 𝕜) - h) * A h) : 𝕜) := by
-  induction H with
-  | zero => simp
-  | succ H ih =>
-    -- The new row and the new column contribute `A 0` and the conjugate pair `z + conj z`.
-    have hrow : ∑ j ∈ range H, A ((H : ℤ) - j) = ∑ h ∈ Ico 1 (H + 1), A h := by
-      refine sum_nbij' (fun j ↦ H - j) (fun h ↦ H - h) ?_ ?_ ?_ ?_ ?_ <;>
-        intro j hj <;> simp only [mem_range, mem_Ico] at hj ⊢ <;>
-        first | omega | rw [Nat.cast_sub hj.le]
-    have hcol : ∑ k ∈ range H, A ((k : ℤ) - H) = conj (∑ h ∈ Ico 1 (H + 1), A h) := by
-      rw [← hrow, map_sum]
-      exact sum_congr rfl fun k _ ↦ by rw [← hA, neg_sub]
-    have hweight : ∑ h ∈ Ico 1 (H + 1), ((H : 𝕜) - h) * A h =
-        ∑ h ∈ Ico 1 H, ((H : 𝕜) - h) * A h := by
-      refine (sum_subset (Ico_subset_Ico_right H.le_succ) fun h hh hh' ↦ ?_).symm
-      simp only [mem_Ico] at hh hh'
-      rw [show h = H by omega, sub_self, zero_mul]
-    have hsplit : ∑ h ∈ Ico 1 (H + 1), (((H + 1 : ℕ) : 𝕜) - h) * A h =
-        ∑ h ∈ Ico 1 H, ((H : 𝕜) - h) * A h + ∑ h ∈ Ico 1 (H + 1), A h := by
-      rw [← hweight, ← sum_add_distrib]
-      exact sum_congr rfl fun h _ ↦ by push_cast; ring
-    simp only [sum_range_succ, sum_add_distrib, hrow, hcol, sub_self, ih, hsplit, map_add,
-      algebraMap_eq_ofReal]
-    push_cast
-    linear_combination add_conj (∑ h ∈ Ico 1 (H + 1), A h)
-
 /-- For `n` in the interval `M < n ≤ M + N` and `j < H`, the integer `n + j` lies in the interval
 `M < m ≤ M + N + H - 1` of window positions. -/
 private theorem add_mem_Ioc_of_mem_Ioc {M n : ℤ} {N H j : ℕ} (hn : n ∈ Ioc M (M + N))
@@ -127,16 +98,6 @@ private theorem sum_ite_mul_conj_ite_eq (b : ℤ → 𝕜) (M : ℤ) (N : ℕ) {
         split_ifs <;> first | rfl | (exfalso; omega) | simp
     _ = _ := by simp [sum_ite_eq', hmem]
 
-/-- The window sum `∑_{m - H < n ≤ m} b n` of the zero extension of `b` off `M < n ≤ M + N`,
-written as a sum over the `H` shifts `m - j`, `j < H`. -/
-private theorem sum_inter_Ioc_eq_sum_range (b : ℤ → 𝕜) (M : ℤ) (N H : ℕ) (m : ℤ) :
-    ∑ n ∈ Ioc M (M + N) ∩ Ioc (m - H) m, b n =
-      ∑ j ∈ range H, if m - j ∈ Ioc M (M + N) then b (m - j) else 0 := by
-  rw [inter_comm, ← sum_ite_mem (Ioc (m - H) m) (Ioc M (M + N)) b]
-  symm
-  refine sum_nbij' (fun j : ℕ ↦ m - j) (fun x ↦ (m - x).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
-    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
-
 /-- Each shift by `j < H` of the zero extension of `b` off `M < n ≤ M + N` has the same sum over
 the window positions as `b`. -/
 private theorem sum_ite_sub_mem_Ioc_eq (b : ℤ → 𝕜) (M : ℤ) (N : ℕ) {H j : ℕ} (hj : j < H) :
@@ -163,7 +124,7 @@ theorem sum_norm_sq_sum_Ioc_inter_Ioc_eq (b : ℤ → 𝕜) (M : ℤ) (N H : ℕ
   -- The correlation of `b` at an integer lag `d`.
   set A : ℤ → 𝕜 := fun d ↦ ∑ n ∈ I, ∑ n' ∈ I, if n = n' + d then b n * conj (b n') else 0
   have hwin (m : ℤ) : ∑ n ∈ I ∩ Ioc (m - H) m, b n = ∑ j ∈ range H, c (m - j) :=
-    sum_inter_Ioc_eq_sum_range b M N H m
+    sum_inter_Ioc_eq_sum_range I b m H
   have hA (d : ℤ) : A (-d) = conj (A d) := by
     simp only [A, map_sum, apply_ite (starRingEnd 𝕜), map_mul, conj_conj, map_zero]
     rw [sum_comm]
@@ -192,11 +153,19 @@ theorem sum_norm_sq_sum_Ioc_inter_Ioc_eq (b : ℤ → 𝕜) (M : ℤ) (N H : ℕ
     refine sum_congr rfl fun j hj ↦ ?_
     rw [sum_comm]
     exact sum_congr rfl fun k _ ↦ hcorr j k (mem_range.mp hj)
-  rw [sum_range_sum_range_sub_eq hA, hA0] at key
+  -- Each lag `h ≥ 1` occurs together with its conjugate, giving twice the real part.
+  have hfold : ∑ h ∈ Ico 1 H, (H - h) • (A h + A (-h)) =
+      2 * (re (∑ h ∈ Ico 1 H, ((H : 𝕜) - h) * A h) : 𝕜) := by
+    rw [← add_conj, map_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun h hh ↦ ?_
+    rw [hA, nsmul_eq_mul, Nat.cast_sub (mem_Ico.mp hh).2.le, map_mul, map_sub, map_natCast,
+      map_natCast]
+    ring
+  rw [sum_range_sum_range_int_sub_eq, hA0, hfold] at key
   simp_rw [hAh] at key
   refine ofReal_injective (key.trans ?_)
   push_cast
-  rfl
+  rw [nsmul_eq_mul]
 
 /-- The second factor of the finite van der Corput inequality is nonnegative: it is the sum of the
 squared window sums (`TauCeti.sum_norm_sq_sum_Ioc_inter_Ioc_eq`). -/
@@ -221,7 +190,7 @@ theorem sq_mul_norm_sum_Ioc_sq_le (b : ℤ → 𝕜) (M : ℤ) (N H : ℕ) :
   -- `H ∑ b n` is the sum of the window sums over the `N + H - 1` window positions.
   have hsum : (H : 𝕜) * ∑ n ∈ Ioc M (M + N), b n =
       ∑ m ∈ J, ∑ n ∈ Ioc M (M + N) ∩ Ioc (m - H) m, b n := by
-    simp_rw [sum_inter_Ioc_eq_sum_range b M N H]
+    simp_rw [sum_inter_Ioc_eq_sum_range (Ioc M (M + N)) b _ H]
     rw [sum_comm]
     trans ∑ _j ∈ range H, ∑ n ∈ Ioc M (M + N), b n
     · simp
@@ -252,7 +221,7 @@ private theorem re_sum_Ico_mul_le (H : ℕ) (z : ℕ → 𝕜) :
     re (∑ h ∈ Ico 1 H, ((H : 𝕜) - h) * z h) ≤ ∑ h ∈ Ico 1 H, ((H : ℝ) - h) * ‖z h‖ := by
   refine (re_le_norm _).trans ((norm_sum_le _ _).trans (sum_le_sum fun h hh ↦ ?_))
   have hhH : (h : ℝ) ≤ H := by exact_mod_cast (mem_Ico.mp hh).2.le
-  rw [norm_mul, show (H : 𝕜) - h = ((H - h : ℝ) : 𝕜) by push_cast; rfl, norm_ofReal,
+  rw [norm_mul, show (H : 𝕜) - h = ((H - h : ℝ) : 𝕜) by push_cast; ring, norm_ofReal,
     abs_of_nonneg (sub_nonneg.mpr hhH)]
 
 /-- **The finite van der Corput inequality with absolute values.** For `b n` on the integers
@@ -345,9 +314,7 @@ private theorem sum_Ioc_expTwoPiI_mul_conj_eq (f : ℝ → ℝ) (a : ℤ) (N r :
     ∑ n ∈ Ioc a (a + N - r), expTwoPiI (f ((n + r : ℤ) : ℝ)) * conj (expTwoPiI (f n)) =
       intervalExpSum (fun x ↦ f (x + r) - f x) (a + 1) (a + N - r) := by
   have hfloor : ⌊(a : ℝ) + N - r⌋ = a + N - r := by
-    rw [← Int.floor_intCast (R := ℝ) (a + N - r)]
-    push_cast
-    ring_nf
+    exact_mod_cast Int.floor_intCast (R := ℝ) (a + N - r)
   rw [intervalExpSum_intCast_add_one, hfloor]
   refine sum_congr rfl fun n _ ↦ ?_
   rw [conj_expTwoPiI, ← expTwoPiI_add, ← sub_eq_add_neg, Int.cast_add, Int.cast_natCast]
