@@ -341,7 +341,7 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
     simp [χ.map_nonunit ha']
 
 /-- A nontrivial character sums to zero over a finite unit group. -/
-theorem sum_apply_units_eq_zero {F K : Type*} [CommMonoid F] [Fintype Fˣ]
+theorem sum_apply_units_eq_zero_of_ne_one {F K : Type*} [CommMonoid F] [Fintype Fˣ]
     [CommRing K] [IsDomain K] {χ : MulChar F K} (hχ : χ ≠ 1) :
     ∑ t : Fˣ, χ (t : F) = 0 := by
   obtain ⟨b, hb⟩ := ne_one_iff.mp hχ

@@ -45,7 +45,7 @@ private theorem sum_twist_unit_fiber {F K : Type*} [CommGroupWithZero F] [Fintyp
 
 /-- For nonzero `d` and nontrivial `χ` with `χ ^ d = 1`, the `χ`-weighted number of
 solutions to `y^d = t⁻¹a` over all unit twists is `#Fˣ * χ a`. -/
-theorem sum_mul_natCard_pow_eq_inv_mul {F K : Type*} [CommGroupWithZero F] [Fintype F]
+theorem sum_mul_natCard_twist_eq_natCard_units_mul {F K : Type*} [CommGroupWithZero F] [Fintype F]
     [DecidableEq F] [CommRing K] [IsDomain K] {d : ℕ} (hd : d ≠ 0) {χ : MulChar F K} (hχ : χ ≠ 1)
     (hdχ : χ ^ d = 1) (a : F) :
     ∑ t : Fˣ, χ (t : F) * (Nat.card {y : F // y ^ d = (t : F)⁻¹ * a} : K) =
@@ -56,16 +56,17 @@ theorem sum_mul_natCard_pow_eq_inv_mul {F K : Type*} [CommGroupWithZero F] [Fint
     have hzero : Nat.card {y : F // y ^ d = 0} = 1 := by
       rw [Nat.card_eq_one_iff_exists]
       exact ⟨⟨0, zero_pow hd⟩, fun y ↦ Subtype.ext ((pow_eq_zero_iff hd).mp y.property)⟩
-    simp only [mul_zero, hzero, Nat.cast_one, mul_one, χ.map_zero, sum_apply_units_eq_zero hχ]
+    simp only [mul_zero, hzero, Nat.cast_one, mul_one, χ.map_zero,
+      sum_apply_units_eq_zero_of_ne_one hχ]
   lift a to Fˣ using IsUnit.mk0 _ ha
   simpa only [← Units.val_inv_eq_inv_val, ← Units.val_mul, Units.natCard_pow_eq_val hd] using
     sum_twist_unit_fiber χ hdχ a
 
 /-- For nonzero `d` and nontrivial `χ` with `χ ^ d = 1`, the `χ`-weighted sum of the
 centered point counts of `y^d = t⁻¹ f(x)` is `#Fˣ` times the sum of `χ (f x)`. -/
-theorem sum_mul_natCard_pow_eq_inv_mul_sub {α F K : Type*} [Fintype α] [CommGroupWithZero F]
-    [Fintype F] [DecidableEq F] [CommRing K] [IsDomain K] {d : ℕ} (hd : d ≠ 0) {χ : MulChar F K}
-    (hχ : χ ≠ 1) (hdχ : χ ^ d = 1) (f : α → F) :
+theorem sum_mul_natCard_twist_sub_eq_natCard_units_mul_sum {α F K : Type*} [Fintype α]
+    [CommGroupWithZero F] [Fintype F] [DecidableEq F] [CommRing K] [IsDomain K] {d : ℕ}
+    (hd : d ≠ 0) {χ : MulChar F K} (hχ : χ ≠ 1) (hdχ : χ ^ d = 1) (f : α → F) :
     ∑ t : Fˣ, χ (t : F) *
         ((Nat.card {p : α × F // p.2 ^ d = (t : F)⁻¹ * f p.1} : K) - Nat.card α) =
       (Nat.card Fˣ : K) * ∑ x, χ (f x) := by
@@ -74,10 +75,10 @@ theorem sum_mul_natCard_pow_eq_inv_mul_sub {α F K : Type*} [Fintype α] [CommGr
       Nat.card {p : α × F // p.2 ^ d = (t : F)⁻¹ * f p.1} =
         ∑ x : α, Nat.card {y : F // y ^ d = (t : F)⁻¹ * f x} := by
     simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter, Fintype.sum_prod_type]
-  simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, sum_apply_units_eq_zero hχ, zero_mul, sub_zero,
-    hfib, Nat.cast_sum, mul_sum]
+  simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, sum_apply_units_eq_zero_of_ne_one hχ, zero_mul,
+    sub_zero, hfib, Nat.cast_sum, mul_sum]
   rw [sum_comm]
-  simp_rw [sum_mul_natCard_pow_eq_inv_mul hd hχ hdχ]
+  simp_rw [sum_mul_natCard_twist_eq_natCard_units_mul hd hχ hdχ]
 
 /-- A common bound on the discrepancies of the unit twists bounds the character sum itself. -/
 theorem norm_sum_le_of_abs_natCard_pow_eq_sub_le {α F K : Type*} [Fintype α] [CommGroupWithZero F]
@@ -91,7 +92,7 @@ theorem norm_sum_le_of_abs_natCard_pow_eq_sub_le {α F K : Type*} [Fintype α] [
   let D (t : Fˣ) : ℝ := (Nat.card {p : α × F // p.2 ^ d = (t : F)⁻¹ * f p.1} : ℝ) - Nat.card α
   have heq : ∑ t : Fˣ, χ (t : F) * (D t : K) = (Nat.card Fˣ : K) * ∑ x, χ (f x) := by
     simpa only [D, RCLike.ofReal_sub, RCLike.ofReal_natCast] using
-      sum_mul_natCard_pow_eq_inv_mul_sub hd hχ hdχ f
+      sum_mul_natCard_twist_sub_eq_natCard_units_mul_sum hd hχ hdχ f
   have bound : (Nat.card Fˣ : ℝ) * ‖∑ x, χ (f x)‖ ≤ (Nat.card Fˣ : ℝ) * B := calc
     _ = ‖∑ t : Fˣ, χ (t : F) * (D t : K)‖ := by rw [heq, norm_mul]; simp
     _ ≤ ∑ t : Fˣ, ‖χ (t : F) * (D t : K)‖ := norm_sum_le ..
