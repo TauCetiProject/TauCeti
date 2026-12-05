@@ -339,8 +339,9 @@ lemma arbitraryBaseSerreCohomologySpectralSequenceMapOver_comp {E'' : _root_.Top
 arbitrary base induced by a map over `B`**: the morphism of spectral objects of the filtrations of
 `ΓB ×_B E'` and `ΓB ×_B E` by the preimages of the skeleta of `ΓB`, induced by pulling back
 cochains along the map `ΓB ×_B E ⟶ ΓB ×_B E'`. It is built from the same morphism of filtered
-cochain complexes as `TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver`, and on
-the abutments it is the map `Hⁿ(f)`
+cochain complexes as `TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver`
+(`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f_comp_pageXIso_hom`),
+and on the abutments it is the map `Hⁿ(f)`
 (`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality`). -/
 abbrev arbitraryBaseSerreCohomologySpectralObjectMapOver (hf : f ≫ p' = p) :
     p'.arbitraryBaseSerreCohomologySpectralObject R k M ⟶
@@ -352,11 +353,34 @@ abbrev arbitraryBaseSerreCohomologySpectralObjectMapOver (hf : f ≫ p' = p) :
         (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x)
     (monotone_preimageSkeleton _) (monotone_preimageSkeleton _)
 
+/-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
+pages with the pages of the spectral sequences of the spectral objects, the morphism of
+cohomological Serre spectral sequences over an arbitrary base induced by a map over `B` is, on page
+`r` at `(p, q)`, the morphism of spectral sequences of
+`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralObjectMapOver` on page `r + 1` at
+`(2p + q + 1, -p - 1)`. -/
+@[reassoc]
+lemma arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f_comp_pageXIso_hom
+    (hf : f ≫ p' = p) (r r' : ℤ) (hr : 1 ≤ r) (hr' : r + 1 = r') (s t a b : ℤ)
+    (ha : a = 2 * s + t + 1) (hb : b = -s - 1) :
+    ((arbitraryBaseSerreCohomologySpectralSequenceMapOver R k M hf).hom r hr).f (s, t) ≫
+        (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one (ModuleCat.of R R) k M
+            (monotone_preimageSkeleton _)) r r' hr hr' s t a b ha hb).hom =
+      (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one (ModuleCat.of R R) k M
+            (monotone_preimageSkeleton _)) r r' hr hr' s t a b ha hb).hom ≫
+        ((Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+          (arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf)).hom r' (by lia)).f
+          (a, b) :=
+  filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom ..
+
 /-- **The morphism of cohomological Serre spectral sequences over an arbitrary base on the
 abutment.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`. Under the
 identifications `TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso` of the abutments in
 degree `n` with `Hⁿ(E'; M)` and `Hⁿ(E; M)`, the morphism of spectral objects induced by `f` is the
-map `Hⁿ(f)`. -/
+map `Hⁿ(f)`. This is the cohomological counterpart of
+`TauCeti.TopCat.arbitraryBaseSerreAbutmentIso_hom_naturality`, and is proved in the same way. -/
 @[reassoc]
 theorem arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality (hp : serreFibrations p)
     (hp' : serreFibrations p') (hf : f ≫ p' = p) (n : ℕ) :
@@ -365,20 +389,21 @@ theorem arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality (hp : serreFibrat
         (arbitraryBaseSerreCohomologyAbutmentIso hp R k M n).hom =
       (arbitraryBaseSerreCohomologyAbutmentIso hp' R k M n).hom ≫
         _root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M) f n := by
-  -- Each abutment isomorphism is the abutment isomorphism of the filtration of the pullback,
-  -- natural in the map of pullbacks by `e`, followed by the inverse of the map induced by the
-  -- projection of the pullback to the total space.
+  -- The abutment isomorphisms of the filtrations of the pullbacks are natural in the map of
+  -- pullbacks.
   have e := filteredSpaceCohomologyAbutmentIso_hom_naturality (ModuleCat.of R R) k M
     (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
     (mapsTo_preimageSkeleton (f' := _root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p') _
       fun x ↦ ConcreteCategory.congr_hom
         (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x)
     (monotone_preimageSkeleton (C := univ) _) (monotone_preimageSkeleton (C := univ) _) n
-  rw [arbitraryBaseSerreCohomologyAbutmentIso, arbitraryBaseSerreCohomologyAbutmentIso,
-    serreCohomologySpectralObjectPullbackAbutmentIso,
-    serreCohomologySpectralObjectPullbackAbutmentIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    Iso.symm_hom, asIso_inv, asIso_inv, ← Category.assoc, e, Category.assoc, Category.assoc,
-    cancel_epi]
+  -- Each abutment isomorphism is the abutment isomorphism of the filtration of the pullback,
+  -- followed by the inverse of the map induced by the projection of the pullback to the total
+  -- space.
+  simp only [arbitraryBaseSerreCohomologyAbutmentIso,
+    serreCohomologySpectralObjectPullbackAbutmentIso, Iso.trans_hom, Iso.symm_hom, asIso_inv,
+    Category.assoc]
+  rw [reassoc_of% e, cancel_epi]
   -- The map of pullbacks followed by the projection to `E'` is the projection to `E` followed by
   -- `f`, so the two composites agree in cohomology.
   rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp,

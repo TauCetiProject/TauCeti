@@ -943,8 +943,9 @@ spaces.** A continuous map `g : Y ⟶ Y'` carrying each `X q` into `X' q` pulls 
 `Y'` vanishing on `X' (p - 1)` to cochains of `Y` vanishing on `X (p - 1)`, and so induces a
 morphism from the spectral object of the filtration of `Y'` to that of the filtration of `Y`, built
 from the same morphism of filtered cochain complexes as
-`TauCeti.filteredSpaceCohomologySpectralSequenceMap`. On the abutments it is the map `Hⁿ(g)`
-(`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`). -/
+`TauCeti.filteredSpaceCohomologySpectralSequenceMap`
+(`TauCeti.filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom`). On the abutments
+it is the map `Hⁿ(g)` (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`). -/
 abbrev filteredSpaceCohomologySpectralObjectMap :
     filteredSpaceCohomologySpectralObject R k M hX' ⟶
       filteredSpaceCohomologySpectralObject R k M hX :=
@@ -952,11 +953,30 @@ abbrev filteredSpaceCohomologySpectralObjectMap :
     (extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
     fun t ↦ factors_singularCochainFiltration R k M g hg (-t - 1))
 
+/-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
+pages with the pages of the spectral sequences of the spectral objects, the morphism
+`TauCeti.filteredSpaceCohomologySpectralSequenceMap` is, on page `r` at `(p, q)`, the morphism of
+spectral sequences of `TauCeti.filteredSpaceCohomologySpectralObjectMap` on page `r + 1` at
+`(2p + q + 1, -p - 1)`. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom (r r' : ℤ) (hr : 1 ≤ r)
+    (hr' : r + 1 = r') (p q a b : ℤ) (ha : a = 2 * p + q + 1) (hb : b = -p - 1) :
+    ((filteredSpaceCohomologySpectralSequenceMap R k M g hg hX hX').hom r hr).f (p, q) ≫
+        (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one R k M hX) r r' hr hr' p q a b ha hb).hom =
+      (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one R k M hX') r r' hr hr' p q a b ha hb).hom ≫
+        ((Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+          (filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX')).hom r' (by lia)).f
+          (a, b) :=
+  CochainComplex.decreasingFiltrationSpectralSequencePageXIso_hom_naturality ..
+
 /-- **The morphism of spectral objects of a map of filtered spaces on the abutment.** Let
 `g : Y ⟶ Y'` carry each `X q` into `X' q`. Under the identifications
 `TauCeti.filteredSpaceCohomologyAbutmentIso` of the abutments in degree `n` with `Hⁿ(Y')` and
 `Hⁿ(Y)`, the morphism of spectral objects induced by `g` is the map `Hⁿ(g)` in singular
-cohomology. -/
+cohomology. This is the cohomological counterpart of
+`TauCeti.chainFiltrationAbutmentIso_hom_naturality`, and is proved in the same way. -/
 @[reassoc]
 theorem filteredSpaceCohomologyAbutmentIso_hom_naturality (n : ℕ) :
     ((filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX').hom n).app
