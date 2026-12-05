@@ -31,7 +31,8 @@ that this symbol is a classical symbol of order `m` as soon as every summand has
 composition expansion and the parametrix construction apply to them. The construction
 `ofDifferentialSymbol` claims only the local symbol estimates and needs no bound on the
 coefficients uniform in the position; coefficients bounded with all their derivatives give
-estimates uniform in the position, and uniform ellipticity, as stated below.
+estimates uniform in the position, and if in addition the top-order part has an inverse at unit
+frequencies bounded uniformly in the position, the symbol is uniformly elliptic, as stated below.
 
 The summands have homogeneous degrees, so each is a classical symbol with a single homogeneous
 term (`TauCeti.ClassicalSymbol.ofContDiffHomogeneous`), and the operator is their sum after the
