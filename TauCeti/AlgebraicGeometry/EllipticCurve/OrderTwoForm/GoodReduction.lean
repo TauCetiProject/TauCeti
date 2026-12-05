@@ -9,10 +9,8 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.Doubling
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import Mathlib.RingTheory.Valuation.Integers
-import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Topology.Algebra.Valued.NormedValued
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Non-archimedean good reduction of the quartic doubling forms
@@ -45,17 +43,10 @@ section Valuation
 
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
 
-private theorem residue_eq_zero_iff_lt_one {a : v.integer} :
-    residue v.integer a = 0 ↔ v a < 1 := by
-  rw [residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff,
-    Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.integer.integers v),
-    a.property.lt_iff_ne]
-  exact Iff.rfl
-
 private theorem map_residue_eq_zero_iff {u : v.integer × v.integer} :
     Prod.map (residue v.integer) (residue v.integer) u = 0 ↔ max (v u.1) (v u.2) < 1 := by
   simp only [Prod.ext_iff, Prod.map_fst, Prod.map_snd, Prod.fst_zero, Prod.snd_zero,
-    residue_eq_zero_iff_lt_one, max_lt_iff]
+    Valuation.integer.residue_eq_zero_iff_valuation_lt_one, max_lt_iff]
 
 private theorem exists_eq_map_subtype {w : K × K} (hw : max (v w.1) (v w.2) ≤ 1) :
     ∃ u : v.integer × v.integer, w = Prod.map v.integer.subtype v.integer.subtype u :=
@@ -76,7 +67,7 @@ private theorem valuation_le_one_of_disc_eq_one {c : K} (hdisc : v (c ^ 4 - 64) 
     calc v c ^ 4 = v ((c ^ 4 - 64) + 64) := by rw [← map_pow, sub_add_cancel]
       _ ≤ max (v (c ^ 4 - 64)) (v (64 : K)) := v.map_add _ _
       _ ≤ 1 := max_le hdisc.le (ofNat_mem v.integer 64)
-  exact le_of_not_gt fun hgt ↦ (one_lt_pow₀ hgt (by decide : 4 ≠ 0)).not_ge hpow
+  exact (pow_le_one_iff (by decide : 4 ≠ 0)).mp hpow
 
 private theorem max_valuation_orderTwoFormDoubling_eq_one {c : K} (hdisc : v (c ^ 4 - 64) = 1)
     {w : K × K} (hw : max (v w.1) (v w.2) = 1) :
@@ -85,7 +76,7 @@ private theorem max_valuation_orderTwoFormDoubling_eq_one {c : K} (hdisc : v (c 
   have hres : residue v.integer c ^ 4 - 64 ≠ 0 := by
     have hval : v ((c ^ 4 - 64 : v.integer) : K) = 1 := by exact_mod_cast hdisc
     simpa only [map_sub, map_pow, map_ofNat] using
-      mt (residue_eq_zero_iff_lt_one v).mp hval.not_lt
+      mt (Valuation.integer.residue_eq_zero_iff_valuation_lt_one v).mp hval.not_lt
   obtain ⟨u, rfl⟩ := exists_eq_map_subtype v hw.le
   rw [max_valuation_map_subtype_eq_one_iff] at hw
   rw [← Subring.subtype_apply c, ← map_orderTwoFormDoubling,
@@ -107,16 +98,14 @@ theorem max_valuation_orderTwoFormDoubling {c : K} (hdisc : v (c ^ 4 - 64) = 1) 
       · exact v.zero_iff.mp (le_antisymm ((le_max_right _ _).trans ha.le) zero_le)
     simp [h0]
   · have hva : v a ≠ 0 := mt v.zero_iff.mp ha_ne
-    have hmono (x : Γ₀) : Monotone (x * ·) := fun _ _ h ↦ mul_le_mul_right h x
     have hunit : max (v (a⁻¹ • w).1) (v (a⁻¹ • w).2) = 1 := by
       simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, map_mul, map_inv₀,
-        ← (hmono (v a)⁻¹).map_max, ha, inv_mul_cancel₀ hva]
+        ← mul_max, ha, inv_mul_cancel₀ hva]
     have hsmul : orderTwoFormDoubling c w = a ^ 4 • orderTwoFormDoubling c (a⁻¹ • w) := by
       rw [← orderTwoFormDoubling_smul, smul_inv_smul₀ ha_ne]
     rw [hsmul]
     simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, map_mul, map_pow,
-      ← (hmono (v a ^ 4)).map_max, max_valuation_orderTwoFormDoubling_eq_one v hdisc hunit,
-      mul_one, ha]
+      ← mul_max, max_valuation_orderTwoFormDoubling_eq_one v hdisc hunit, mul_one, ha]
 
 end Valuation
 

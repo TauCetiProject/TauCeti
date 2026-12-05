@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Hom.InjSurj
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Integers
+public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.GroupTheory.ArchimedeanDensely
 
 /-!
@@ -223,5 +225,20 @@ theorem eventually_map_mul_pow_le_one {m : Type*} [Finite m] [Preorder m] {R Γ�
   rw [Valuation.mem_integer_iff, map_mul, map_pow, map_mul, mul_pow] at hk
   rw [map_mul, map_mul, map_pow, map_pow, mul_right_comm]
   exact hk
+
+/-- An element of `v.integer` lies in the maximal ideal iff its valuation is strictly less than
+`1`. -/
+theorem integer.mem_maximalIdeal_iff_valuation_lt_one {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a : v.integer} :
+    a ∈ IsLocalRing.maximalIdeal v.integer ↔ v a < 1 := by
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    Valuation.Integer.not_isUnit_iff_valuation_lt_one]
+
+/-- An element of `v.integer` vanishes in the residue field iff its valuation is strictly less
+than `1`. -/
+theorem integer.residue_eq_zero_iff_valuation_lt_one {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a : v.integer} :
+    IsLocalRing.residue v.integer a = 0 ↔ v a < 1 := by
+  rw [IsLocalRing.residue_eq_zero_iff, integer.mem_maximalIdeal_iff_valuation_lt_one]
 
 end Valuation
