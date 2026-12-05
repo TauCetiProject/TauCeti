@@ -178,6 +178,11 @@ theorem cocycleEquiv_symm_apply (σ : DualNumberLift ρ) (g : G) :
     (cocycleEquiv ρ).symm σ g = σ.cocycleFun g :=
   (rfl)
 
+@[simp]
+theorem cocycleFun_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
+    (ofCocycle ρ X).cocycleFun = X :=
+  funext fun g ↦ congr_arg (· g) ((cocycleEquiv ρ).symm_apply_apply X)
+
 /-- Conjugating a lift by `1 + εY` subtracts the coboundary of `Y` from its cocycle. -/
 theorem cocycleFun_smul_firstOrderMatrix (σ : DualNumberLift ρ) (Y : Matrix n n A) :
     ((⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel Y⟩ :
@@ -293,9 +298,15 @@ of `X`. -/
 noncomputable def equivH1 : DualNumberDeformation ρ ≃ H1 (Rep.of (adRepresentation ρ)) :=
   Equiv.ofBijective _ (toH1_bijective ρ)
 
+@[simp]
 theorem equivH1_mk (σ : DualNumberLift ρ) :
     equivH1 ρ (Quotient.mk'' σ) = H1π _ ((cocycleEquiv ρ).symm σ) :=
   (rfl)
+
+@[simp]
+theorem equivH1_symm_H1π (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
+    (equivH1 ρ).symm (H1π _ X) = Quotient.mk'' (ofCocycle ρ X) :=
+  (equivH1 ρ).symm_apply_eq.2 (by rw [equivH1_mk, ← cocycleEquiv_apply, Equiv.symm_apply_apply])
 
 variable {ρ} in
 /-- The restriction of first-order deformations along a group homomorphism `f : G' →* G`. -/
