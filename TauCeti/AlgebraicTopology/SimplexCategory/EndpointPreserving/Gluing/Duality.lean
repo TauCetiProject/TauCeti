@@ -58,6 +58,20 @@ private theorem topPreserving_conj_eqToHom_val {X X' Y Y' : TopPreserving}
   subst hX hY
   simp
 
+private theorem len_botPreservingToTopPreservingOp_obj (X : BotPreserving) :
+    (botPreservingToTopPreservingOp.obj X).unop.obj.len = X.obj.len := by
+  rw [botPreservingToTopPreservingOp_obj, unop_op]
+
+private theorem val_cast_le_botPreservingToTopPreservingOp_len {Y : BotPreserving} {n m : ℕ}
+    (j : Fin n) (h : n = m) :
+    (j.cast h).val ≤ (botPreservingToTopPreservingOp.obj Y).unop.obj.len ↔ j.val ≤ Y.obj.len := by
+  rw [Fin.val_cast, len_botPreservingToTopPreservingOp_obj]
+
+private theorem botPreservingToTopPreservingOp_len_le_val_cast {Y : BotPreserving} {n m : ℕ}
+    (j : Fin n) (h : n = m) :
+    (botPreservingToTopPreservingOp.obj Y).unop.obj.len ≤ (j.cast h).val ↔ Y.obj.len ≤ j.val := by
+  rw [Fin.val_cast, len_botPreservingToTopPreservingOp_obj]
+
 private theorem botPreserving_ordinalSum_conj_eqToHom_val {X Y : BotPreserving}
     {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
     (j : Fin ((BotPreserving.ordinalSum.obj (Y, B)).obj.len + 1)) :
@@ -71,7 +85,7 @@ private theorem botPreserving_ordinalSum_conj_eqToHom_val {X Y : BotPreserving}
         (Y := ((botPreservingToTopPreservingOp.obj X).unop, cut.obj (op A)))
         ((botPreservingToTopPreservingOp.map f).unop, cut.map g.op)).hom.toOrderHom
         (j.cast (by simp only [BotPreserving.len_ordinalSum_obj, EndpointGluing.topInterval_obj,
-          len_mk, botPreservingToTopPreservingOp_obj, unop_op, cut_obj]))).val := by
+          len_mk, len_botPreservingToTopPreservingOp_obj, cut_obj]))).val := by
   -- Passing `j` to `topPreserving_conj_eqToHom_val` uses the definitional equality
   -- `(botPreservingToTopPreservingOp.obj Z).unop.obj.len = Z.obj.len`.
   refine (topPreserving_conj_eqToHom_val _ _ _ j).trans ?_
@@ -93,30 +107,21 @@ private theorem galoisConnection_ordinalSum_topInterval_of_gt
         (j.cast hjcast)).val := by
   rw [BotPreserving.ordinalSum_map_toOrderHom_val_of_lt _ _ _ hlti,
     topInterval_map_toOrderHom_val_of_ge (botPreservingToTopPreservingOp.map f).unop
-      (cut.map g.op) _ (by simpa only [Fin.val_cast, botPreservingToTopPreservingOp_obj,
-        unop_op] using hltj.le)]
-  simp only [botPreservingToTopPreservingOp_obj, unop_op]
-  have hilt : i.val < X.obj.len + A.card + 1 :=
-    lt_of_lt_of_eq i.isLt (congrArg (· + 1) (BotPreserving.len_ordinalSum_obj X A))
-  have hjlt : j.val < Y.obj.len + B.card + 1 :=
-    lt_of_lt_of_eq j.isLt (congrArg (· + 1) (BotPreserving.len_ordinalSum_obj Y B))
-  have hcut := castSucc_lt_cutOrderHom_iff (toOrderHom g)
-    ⟨i.val - (X.obj.len + 1), by omega⟩ ⟨j.val - Y.obj.len, by omega⟩
+      (cut.map g.op) _ ((botPreservingToTopPreservingOp_len_le_val_cast j _).2 hltj.le)]
+  simp only [len_botPreservingToTopPreservingOp_obj, Fin.val_cast,
+    cut_map_hom_toOrderHom, Quiver.Hom.unop_op]
+  have hilt := BotPreserving.val_lt_of_ordinalSum_obj i
+  have hjlt := BotPreserving.val_lt_of_ordinalSum_obj j
+  let i₁ : Fin A.card := ⟨i.val - (X.obj.len + 1), by omega⟩
+  let j₁ : Fin (B.card + 1) := ⟨j.val - Y.obj.len, by omega⟩
+  have hcut := castSucc_lt_cutOrderHom_iff (toOrderHom g) i₁ j₁
   simp only [Fin.lt_def, Fin.val_castSucc] at hcut
-  have hcut_eq : ∀ (x : Fin ((cut.obj (op B)).obj.len + 1)), x.val = j.val - Y.obj.len →
-      ((cut.map g.op).hom.toOrderHom x).val =
-        (cutOrderHom (toOrderHom g) ⟨j.val - Y.obj.len, by omega⟩).val := by
-    intro x hx
-    have h1 := congrArg (fun (k : Fin (B.card + 1) →o Fin (A.card + 1)) ↦
-      (k ⟨j.val - Y.obj.len, by omega⟩).val) (cut_map_hom_toOrderHom g.op)
-    simp only [Quiver.Hom.unop_op] at h1
-    exact (congrArg (fun y ↦ ((cut.map g.op).hom.toOrderHom y).val)
-      (Fin.ext hx)).trans h1
-  have hto_eq : ∀ (x : Fin A.card), x.val = i.val - (X.obj.len + 1) →
-      (toOrderHom g x).val = (toOrderHom g ⟨i.val - (X.obj.len + 1), by omega⟩).val :=
-    fun x hx ↦ congrArg (fun y ↦ (toOrderHom g y).val) (Fin.ext hx)
-  rw [hcut_eq _ (congrArg (· - Y.obj.len) (Fin.val_cast _ _)), hto_eq _ rfl]
-  omega
+  have h1 : Y.obj.len + 1 + (toOrderHom g i₁).val ≤ j.val ↔ (toOrderHom g i₁).val < j₁.val := by
+    dsimp only [j₁]; omega
+  have h2 : i₁.val < (cutOrderHom (toOrderHom g) j₁).val ↔
+      i.val ≤ X.obj.len + (cutOrderHom (toOrderHom g) j₁).val := by
+    dsimp only [i₁]; omega
+  exact h1.trans (hcut.symm.trans h2)
 
 private theorem galoisConnection_ordinalSum_topInterval
     {X Y : BotPreserving} {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B) :
@@ -136,8 +141,7 @@ private theorem galoisConnection_ordinalSum_topInterval
   by_cases hi : i.val ≤ X.obj.len <;> by_cases hj : j.val ≤ Y.obj.len
   · rw [BotPreserving.ordinalSum_map_toOrderHom_val_of_le _ _ _ hi,
       topInterval_map_toOrderHom_val_of_le (botPreservingToTopPreservingOp.map f).unop
-        (cut.map g.op) _ (by simpa only [Fin.val_cast, botPreservingToTopPreservingOp_obj,
-          unop_op] using hj)]
+        (cut.map g.op) _ ((val_cast_le_botPreservingToTopPreservingOp_len j _).2 hj)]
     simp only [Fin.val_cast]
     rw [botPreservingToTopPreservingOp_map_toOrderHom]
     have h := (OrderHom.le_rightAdjoint_iff f.hom.toOrderHom
@@ -148,19 +152,16 @@ private theorem galoisConnection_ordinalSum_topInterval
   · have hlt : Y.obj.len < j.val := Nat.lt_of_not_le hj
     rw [BotPreserving.ordinalSum_map_toOrderHom_val_of_le _ _ _ hi,
       topInterval_map_toOrderHom_val_of_ge (botPreservingToTopPreservingOp.map f).unop
-        (cut.map g.op) _ (by simpa only [Fin.val_cast, botPreservingToTopPreservingOp_obj,
-          unop_op] using hlt.le)]
-    simp only [botPreservingToTopPreservingOp_obj, unop_op]
+        (cut.map g.op) _ ((botPreservingToTopPreservingOp_len_le_val_cast j _).2 hlt.le)]
+    rw [len_botPreservingToTopPreservingOp_obj]
     have hf := (f.hom.toOrderHom ⟨i.val, by omega⟩).isLt
     omega
   · have hlt : X.obj.len < i.val := Nat.lt_of_not_le hi
     rw [BotPreserving.ordinalSum_map_toOrderHom_val_of_lt _ _ _ hlt,
       topInterval_map_toOrderHom_val_of_le (botPreservingToTopPreservingOp.map f).unop
-        (cut.map g.op) _ (by simpa only [Fin.val_cast, botPreservingToTopPreservingOp_obj,
-          unop_op] using hj)]
+        (cut.map g.op) _ ((val_cast_le_botPreservingToTopPreservingOp_len j _).2 hj)]
     simp only [Fin.val_cast, botPreservingToTopPreservingOp_map_toOrderHom]
-    have hlen : (botPreservingToTopPreservingOp.obj X).unop.obj.len = X.obj.len := by
-      simp only [botPreservingToTopPreservingOp_obj, unop_op]
+    have hlen := len_botPreservingToTopPreservingOp_obj X
     omega
   · exact galoisConnection_ordinalSum_topInterval_of_gt f g
       (Nat.lt_of_not_le hi) (Nat.lt_of_not_le hj) _

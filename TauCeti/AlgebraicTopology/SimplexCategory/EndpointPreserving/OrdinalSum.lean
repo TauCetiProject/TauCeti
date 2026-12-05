@@ -133,6 +133,13 @@ lemma len_ordinalSum_obj (X : BotPreserving) (A : AugmentedSimplexCategory) :
     (ordinalSum.obj (X, A)).obj.len = X.obj.len + A.card :=
   len_ordinalSumRightObj X.obj A
 
+/-- A vertex index in a bottom-preserving right ordinal sum is strictly less than
+`X.obj.len + A.card + 1`. -/
+lemma val_lt_of_ordinalSum_obj {X : BotPreserving} {A : AugmentedSimplexCategory}
+    (i : Fin ((ordinalSum.obj (X, A)).obj.len + 1)) :
+    i.val < X.obj.len + A.card + 1 :=
+  val_lt_of_ordinalSumRightObj i
+
 @[simp]
 lemma ordinalSum_map_hom {X Y : BotPreserving} {A B : AugmentedSimplexCategory}
     (p : (X, A) ⟶ (Y, B)) :
@@ -155,10 +162,7 @@ lemma ordinalSum_map_toOrderHom_val_of_lt {X Y : BotPreserving}
     (i : Fin ((ordinalSum.obj (X, A)).obj.len + 1)) (hi : X.obj.len < i.val) :
     ((ordinalSum.map (X := (X, A)) (Y := (Y, B)) (f ×ₘ g)).hom.toOrderHom i).val =
       Y.obj.len + 1 + (_root_.AugmentedSimplexCategory.toOrderHom g
-        ⟨i.val - (X.obj.len + 1), by
-          have hilt : i.val < X.obj.len + A.card + 1 :=
-            lt_of_lt_of_eq i.isLt (congrArg (· + 1) (len_ordinalSum_obj X A))
-          omega⟩).val := by
+        ⟨i.val - (X.obj.len + 1), by have := val_lt_of_ordinalSum_obj i; omega⟩).val := by
   rw [ordinalSum_map_hom]
   exact ordinalSumRight_map_toOrderHom_val_of_lt f.hom g i hi
 

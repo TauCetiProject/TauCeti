@@ -246,6 +246,12 @@ lemma ordinalSumRight_map_toOrderHom_val_of_le {X Y : SimplexCategory}
       rw [hi₀] at h
       exact h.trans (Fin.val_cast _ _)
 
+/-- A vertex index in a right ordinal sum is strictly less than `X.len + A.card + 1`. -/
+lemma val_lt_of_ordinalSumRightObj {X : SimplexCategory} {A : AugmentedSimplexCategory}
+    (i : Fin ((ordinalSumRightObj X A).len + 1)) :
+    i.val < X.len + A.card + 1 :=
+  lt_of_lt_of_eq i.isLt (congrArg (· + 1) (len_ordinalSumRightObj X A))
+
 /-- On vertices strictly after the left summand block, `ordinalSumRight.map` evaluates
 the shifted augmented-ordinal map. -/
 lemma ordinalSumRight_map_toOrderHom_val_of_lt {X Y : SimplexCategory}
@@ -253,12 +259,8 @@ lemma ordinalSumRight_map_toOrderHom_val_of_lt {X Y : SimplexCategory}
     (i : Fin ((ordinalSumRightObj X A).len + 1)) (hi : X.len < i.val) :
     ((ordinalSumRight.map (f ×ₘ g)).toOrderHom i).val =
       Y.len + 1 + (_root_.AugmentedSimplexCategory.toOrderHom g
-        ⟨i.val - (X.len + 1), by
-          have hilt : i.val < X.len + A.card + 1 :=
-            lt_of_lt_of_eq i.isLt (congrArg (· + 1) (len_ordinalSumRightObj X A))
-          omega⟩).val := by
-  have hilt : i.val < X.len + A.card + 1 :=
-    lt_of_lt_of_eq i.isLt (congrArg (· + 1) (len_ordinalSumRightObj X A))
+        ⟨i.val - (X.len + 1), by have := val_lt_of_ordinalSumRightObj i; omega⟩).val := by
+  have hilt := val_lt_of_ordinalSumRightObj i
   cases A with
   | star =>
     simp only [card_star] at hilt
