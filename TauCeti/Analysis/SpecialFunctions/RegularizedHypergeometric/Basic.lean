@@ -15,10 +15,12 @@ import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
@@ -83,7 +85,10 @@ with no condition on the lower parameters.
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
-  convergence when `a.card = b.card + 1`.
+  convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
+  combines both cases on the unit disk.
+* `Complex.regularizedHGFun_singleton_zero` — the binomial series
+  `₁F₀(a; ; z) = (1 - z)^{-a}` on the unit disk.
 * `Complex.hasSum_regularizedGaussHGFun`, `Complex.summable_norm_regularizedGaussHGFun` —
   the power series of `regularizedGaussHGFun a b c` converges to it (and absolutely) on the open
   unit disk `‖z‖ < 1`.
@@ -153,8 +158,14 @@ with no condition on the lower parameters.
   hypergeometric series, for all parameters;
   `Complex.add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one` is
   its Gauss case `(n + 1)(c + n) 𝐅ₙ₊₁ = (a + n)(b + n) 𝐅ₙ`.
+* `Complex.regularizedHGFunCoeff_shift_bottom`, `Complex.regularizedHGFunCoeff_succ_shift_top`,
+  `Complex.hasSum_regularizedHGFunCoeff_shift_bottom`,
+  `Complex.hasSum_regularizedHGFunCoeff_shift_top` — the two shift relations of the regularized
+  hypergeometric series, raising a lower and an upper parameter, for the coefficients (all
+  parameters) and for the sums (wherever the series on the right converge).
 * `Complex.coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul` — the shift of DLMF 15.5.15 for
-  the coefficients of the series, which holds for every `z`.
+  the coefficients of the series, which holds for every `z`; the Gauss case of
+  `Complex.regularizedHGFunCoeff_shift_bottom`.
 * `Complex.analyticAt_uncurry_regularizedGaussHGFun`, `AnalyticAt.regularizedGaussHGFun`,
   `DifferentiableAt.regularizedGaussHGFun`, `DifferentiableWithinAt.regularizedGaussHGFun`,
   `DifferentiableOn.regularizedGaussHGFun`, `Differentiable.regularizedGaussHGFun` — joint
@@ -207,11 +218,17 @@ theorem add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one (a b : Multis
     rw [hP, regularizedHGFunCoeff_eq_zero_right a b n 0 (by simpa using hk)]
     ring
 
+/-- `regularizedHGFun a b z` is the sum `∑' n, regularizedHGFunCoeff a b n * z ^ n` of the
+regularized hypergeometric series, which is `0` where the series does not converge. -/
+theorem regularizedHGFun_eq_tsum (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun a b z = ∑' n, regularizedHGFunCoeff a b n * z ^ n := by
+  simp [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, mul_comm]
+
 /-- If `0` is an upper parameter, all positive-degree terms of the regularized hypergeometric
 series vanish, so `regularizedHGFun a b z = (b.map Gamma).prod⁻¹`. -/
 theorem regularizedHGFun_of_zero_mem {a b : Multiset ℂ} (h : (0 : ℂ) ∈ a) (z : ℂ) :
     regularizedHGFun a b z = (b.map Gamma).prod⁻¹ := by
-  rw [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, tsum_eq_single 0]
+  rw [regularizedHGFun_eq_tsum, tsum_eq_single 0]
   · simp [regularizedHGFunCoeff]
   · intro n hn
     simp [regularizedHGFunCoeff_eq_zero_left a b n 0 (by simpa using h) (Nat.pos_of_ne_zero hn)]
@@ -221,20 +238,20 @@ private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
 
 /-- Inside the convergence ball of `regularizedHGFunSeries a b`, the regularized hypergeometric
-series converges to `regularizedHGFun a b z`. -/
-theorem hasSum_regularizedHGFun_of_mem_eball {a b : Multiset ℂ} {z : ℂ}
-    (hz : z ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius) :
-    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) := by
-  simpa [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_apply_eq,
-    mul_comm] using (regularizedHGFunSeries a b).hasSum hz
-
-/-- Inside the convergence ball of `regularizedHGFunSeries a b`, the regularized hypergeometric
 series converges absolutely. -/
 theorem summable_norm_regularizedHGFun_of_mem_eball {a b : Multiset ℂ} {z : ℂ}
     (hz : z ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius) :
     Summable fun n => ‖regularizedHGFunCoeff a b n * z ^ n‖ := by
   simpa [regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using
     (regularizedHGFunSeries a b).summable_norm_apply hz
+
+/-- Inside the convergence ball of `regularizedHGFunSeries a b`, the regularized hypergeometric
+series converges to `regularizedHGFun a b z`. -/
+theorem hasSum_regularizedHGFun_of_mem_eball {a b : Multiset ℂ} {z : ℂ}
+    (hz : z ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius) :
+    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) := by
+  rw [regularizedHGFun_eq_tsum]
+  exact (summable_norm_regularizedHGFun_of_mem_eball hz).of_norm.hasSum
 
 /-- When there are at most as many upper as lower parameters, the regularized hypergeometric
 series converges to `regularizedHGFun a b z` at every `z`. -/
@@ -269,6 +286,104 @@ theorem summable_norm_regularizedHGFun_of_card_eq_add_one {a b : Multiset ℂ}
   summable_norm_regularizedHGFun_of_mem_eball <|
     Metric.eball_subset_eball (radius_regularizedHGFunSeries_ge_one h) <| by
       rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
+
+/-- When there is at most one more upper than lower parameter, the regularized hypergeometric
+series converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
+theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) := by
+  rcases h.lt_or_eq with h | h
+  · exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h) z
+  · exact hasSum_regularizedHGFun_of_card_eq_add_one h hz
+
+/-- The shift relation raising a lower parameter, for the coefficients of the regularized
+hypergeometric series and all parameters: the `n`-th coefficient of `𝐅(a₁, 𝐚; b₀, 𝐛; ·)` is
+`b₀ − a₁` times that of `𝐅(a₁, 𝐚; b₀ + 1, 𝐛; ·)` plus `a₁` times that of
+`𝐅(a₁ + 1, 𝐚; b₀ + 1, 𝐛; ·)`. -/
+theorem regularizedHGFunCoeff_shift_bottom (a₁ b₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a₁ ::ₘ a) (b₀ ::ₘ b) n =
+      (b₀ - a₁) * regularizedHGFunCoeff (a₁ ::ₘ a) ((b₀ + 1) ::ₘ b) n +
+        a₁ * regularizedHGFunCoeff ((a₁ + 1) ::ₘ a) ((b₀ + 1) ::ₘ b) n := by
+  have hap := ascPochhammer_eval_succ n a₁
+  have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (b₀ + n)
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons, div_eq_mul_inv,
+    mul_inv]
+  rw [add_right_comm b₀ 1 (n : ℂ), hΓ]
+  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * (n ! : ℂ)⁻¹ *
+    (Gamma (b₀ + n + 1))⁻¹ * (b.map (fun x => Gamma (x + n))).prod⁻¹ * (-hap)
+
+/-- The shift relation raising an upper parameter, for the coefficients of the regularized
+hypergeometric series and all parameters: the `(n + 1)`-st coefficient of `𝐅(a₀, 𝐚; b₀, 𝐛; ·)`
+is that of `𝐅(a₀ + 1, 𝐚; b₀, 𝐛; ·)` minus `a.prod` times the `n`-th coefficient of
+`𝐅(a₀ + 1, 𝐚 + 1; b₀ + 1, 𝐛 + 1; ·)`. The coefficients of index `0` agree, since they do not
+depend on the upper parameters. -/
+theorem regularizedHGFunCoeff_succ_shift_top (a₀ b₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) (n + 1) =
+      regularizedHGFunCoeff ((a₀ + 1) ::ₘ a) (b₀ ::ₘ b) (n + 1) -
+        a.prod * regularizedHGFunCoeff ((a₀ + 1) ::ₘ a.map (· + 1)) ((b₀ + 1) ::ₘ b.map (· + 1))
+          n := by
+  -- `(x)ₙ₊₁ = x (x + 1)ₙ` for every upper parameter, and the lower Gamma factors only re-index.
+  have hsucc (x : ℂ) : (ascPochhammer ℂ (n + 1)).eval x = x * (ascPochhammer ℂ n).eval (x + 1) := by
+    simp [ascPochhammer_succ_left]
+  have hA : (a.map (ascPochhammer ℂ (n + 1)).eval).prod =
+      a.prod * (a.map fun x => (ascPochhammer ℂ n).eval (x + 1)).prod := by
+    rw [Multiset.map_congr rfl fun x _ => hsucc x, Multiset.prod_map_mul, Multiset.map_id']
+  have hB : (b.map fun x => Gamma (x + ((n + 1 : ℕ) : ℂ))).prod =
+      ((b.map (· + 1)).map fun x => Gamma (x + n)).prod := by
+    rw [Multiset.map_map]
+    exact congrArg Multiset.prod <| Multiset.map_congr rfl fun x _ => by
+      simp only [Function.comp_apply]; congr 1; push_cast; ring
+  have hΓ : Gamma (b₀ + ((n + 1 : ℕ) : ℂ)) = Gamma (b₀ + 1 + n) := by
+    congr 1; push_cast; ring
+  have h₀ := hsucc a₀
+  have h₁ := ascPochhammer_succ_eval n (a₀ + 1)
+  have hn : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons, Multiset.map_map,
+    Function.comp_def]
+  rw [hA, hB, hΓ, h₀, h₁, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one]
+  simp only [Multiset.map_map, Function.comp_def]
+  field_simp
+  ring
+
+/-- The shift relation raising a lower parameter, for sums of the regularized hypergeometric
+series: wherever the two series on the right converge, so does the one on the left, to
+`(b₀ − a₁) s₁ + a₁ s₂`. -/
+theorem hasSum_regularizedHGFunCoeff_shift_bottom {a₁ b₀ : ℂ} {a b : Multiset ℂ} {z s₁ s₂ : ℂ}
+    (h₁ : HasSum (fun n => regularizedHGFunCoeff (a₁ ::ₘ a) ((b₀ + 1) ::ₘ b) n * z ^ n) s₁)
+    (h₂ : HasSum (fun n => regularizedHGFunCoeff ((a₁ + 1) ::ₘ a) ((b₀ + 1) ::ₘ b) n * z ^ n) s₂) :
+    HasSum (fun n => regularizedHGFunCoeff (a₁ ::ₘ a) (b₀ ::ₘ b) n * z ^ n)
+      ((b₀ - a₁) * s₁ + a₁ * s₂) := by
+  convert (h₁.mul_left (b₀ - a₁)).add (h₂.mul_left a₁) using 1
+  ext n
+  rw [regularizedHGFunCoeff_shift_bottom]
+  ring
+
+/-- The shift relation raising an upper parameter, for sums of the regularized hypergeometric
+series: wherever the two series on the right converge, so does the one on the left, to
+`s₁ − z a.prod s₂`. -/
+theorem hasSum_regularizedHGFunCoeff_shift_top {a₀ b₀ : ℂ} {a b : Multiset ℂ} {z s₁ s₂ : ℂ}
+    (h₁ : HasSum (fun n => regularizedHGFunCoeff ((a₀ + 1) ::ₘ a) (b₀ ::ₘ b) n * z ^ n) s₁)
+    (h₂ : HasSum (fun n => regularizedHGFunCoeff ((a₀ + 1) ::ₘ a.map (· + 1))
+      ((b₀ + 1) ::ₘ b.map (· + 1)) n * z ^ n) s₂) :
+    HasSum (fun n => regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n * z ^ n)
+      (s₁ - z * a.prod * s₂) := by
+  rw [← hasSum_nat_add_iff' 1]
+  have h₁' := (hasSum_nat_add_iff' 1).2 h₁
+  convert h₁'.sub (h₂.mul_left (z * a.prod)) using 1
+  · ext n
+    rw [regularizedHGFunCoeff_succ_shift_top, pow_succ]
+    ring
+  · simp [regularizedHGFunCoeff, sub_right_comm]
+
+/-- The binomial series: on the open unit disk, `₁F₀(a; ; z) = (1 - z)^{-a}`, the principal
+power. -/
+theorem regularizedHGFun_singleton_zero (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    regularizedHGFun {a} 0 z = (1 - z) ^ (-a) := by
+  rw [cpow_neg, inv_eq_one_div]
+  refine (hasSum_regularizedHGFun_of_card_eq_add_one (by simp) hz).unique ?_
+  convert TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a) hz using 2
+  simp [regularizedHGFunCoeff, TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
+    div_eq_inv_mul]
 
 /-- On the open unit disk `‖z‖ < 1`, the regularized Gauss hypergeometric power series converges
 to `regularizedGaussHGFun a b c z`. -/
@@ -934,58 +1049,28 @@ theorem coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul (a b c : ℂ) (n : 
     (regularizedGaussHGFunSeries a b c).coeff n =
       (c - a) * (regularizedGaussHGFunSeries a b (c + 1)).coeff n +
         a * (regularizedGaussHGFunSeries (a + 1) b (c + 1)).coeff n := by
-  have hap : a * (ascPochhammer ℂ n).eval (a + 1) = (a + n) * (ascPochhammer ℂ n).eval a := by
-    rw [ascPochhammer_eval_succ, mul_comm]
-  have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (c + n)
-  simp only [coeff_regularizedGaussHGFunSeries, div_eq_mul_inv, mul_inv]
-  rw [add_right_comm c 1 (n : ℂ), hΓ]
-  linear_combination
-    (ascPochhammer ℂ n).eval b * (n ! : ℂ)⁻¹ * (Gamma (c + n + 1))⁻¹ * (-hap)
+  simpa only [← regularizedHGFunCoeff_pair_singleton, Multiset.insert_eq_cons,
+    Multiset.cons_zero] using regularizedHGFunCoeff_shift_bottom a c {b} 0 n
 
-private theorem coeff_regularizedGaussHGFunSeries_b_shift (a b c : ℂ) (k : ℕ) :
-    (regularizedGaussHGFunSeries a b c).coeff (k + 1) =
-      (regularizedGaussHGFunSeries a (b + 1) c).coeff (k + 1) -
-        a * (regularizedGaussHGFunSeries (a + 1) (b + 1) (c + 1)).coeff k := by
-  have hb₁ := (ascPochhammer_succ_eval k b).trans (ascPochhammer_eval_succ k b).symm
-  have ha₁ := (ascPochhammer_succ_eval k a).trans (ascPochhammer_eval_succ k a).symm
-  have hb₂ := ascPochhammer_succ_eval k (b + 1)
-  have hn : (k : ℂ) + 1 ≠ 0 := mod_cast Nat.succ_ne_zero k
-  have hc : c + ((k : ℂ) + 1) = c + 1 + k := by ring
-  rw [coeff_regularizedGaussHGFunSeries, coeff_regularizedGaussHGFunSeries,
-    coeff_regularizedGaussHGFunSeries, hb₁, ha₁, hb₂, Nat.factorial_succ, Nat.cast_mul,
-    Nat.cast_add, Nat.cast_one, hc]
-  field_simp
-  ring
+/-- The Gauss case of `Complex.hasSum_regularizedHGFunCoeff_shift_bottom`, shifting `c` and `a`. -/
+private theorem hasSum_coeff_regularizedGaussHGFunSeries_shift_bottom {a b c z s₁ s₂ : ℂ}
+    (h₁ : HasSum (fun n => (regularizedGaussHGFunSeries a b (c + 1)).coeff n * z ^ n) s₁)
+    (h₂ : HasSum (fun n => (regularizedGaussHGFunSeries (a + 1) b (c + 1)).coeff n * z ^ n) s₂) :
+    HasSum (fun n => (regularizedGaussHGFunSeries a b c).coeff n * z ^ n)
+      ((c - a) * s₁ + a * s₂) := by
+  simp only [← regularizedHGFunCoeff_pair_singleton, Multiset.insert_eq_cons] at h₁ h₂ ⊢
+  exact hasSum_regularizedHGFunCoeff_shift_bottom (b := 0) h₁ h₂
 
-private theorem regularizedGaussHGFun_eq_sub_mul_add_mul_of_summable {a b c z : ℂ}
-    (hs₁ : Summable fun k : ℕ => (regularizedGaussHGFunSeries a b (c + 1)).coeff k * z ^ k)
-    (hs₂ : Summable fun k : ℕ => (regularizedGaussHGFunSeries (a + 1) b (c + 1)).coeff k * z ^ k) :
-    regularizedGaussHGFun a b c z =
-      (c - a) * regularizedGaussHGFun a b (c + 1) z +
-        a * regularizedGaussHGFun (a + 1) b (c + 1) z := by
-  simp_rw [regularizedGaussHGFun_eq_tsum_coeff_mul_pow, ← tsum_mul_left,
-    ← (hs₁.mul_left (c - a)).tsum_add (hs₂.mul_left a)]
-  refine tsum_congr fun k => ?_
-  rw [coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul]
-  ring
-
-private theorem regularizedGaussHGFun_eq_sub_mul_mul_of_summable {a b c z : ℂ}
-    (hs₀ : Summable fun k : ℕ => (regularizedGaussHGFunSeries a b c).coeff k * z ^ k)
-    (hs₁ : Summable fun k : ℕ => (regularizedGaussHGFunSeries a (b + 1) c).coeff k * z ^ k)
-    (hs₂ : Summable fun k : ℕ =>
-      (regularizedGaussHGFunSeries (a + 1) (b + 1) (c + 1)).coeff k * z ^ k) :
-    regularizedGaussHGFun a b c z =
-      regularizedGaussHGFun a (b + 1) c z -
-        a * z * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) z := by
-  rw [eq_sub_iff_add_eq]
-  simp_rw [regularizedGaussHGFun_eq_tsum_coeff_mul_pow]
-  rw [← tsum_mul_left, hs₀.tsum_eq_zero_add, hs₁.tsum_eq_zero_add, add_assoc,
-    ← ((summable_nat_add_iff 1).2 hs₀).tsum_add (hs₂.mul_left (a * z))]
-  simp only [coeff_regularizedGaussHGFunSeries_zero, pow_zero, mul_one]
-  congr 1
-  refine tsum_congr fun k => ?_
-  rw [coeff_regularizedGaussHGFunSeries_b_shift, pow_succ]
-  ring
+/-- The Gauss case of `Complex.hasSum_regularizedHGFunCoeff_shift_top`, shifting `b`. -/
+private theorem hasSum_coeff_regularizedGaussHGFunSeries_shift_top {a b c z s₁ s₂ : ℂ}
+    (h₁ : HasSum (fun n => (regularizedGaussHGFunSeries a (b + 1) c).coeff n * z ^ n) s₁)
+    (h₂ : HasSum (fun n =>
+      (regularizedGaussHGFunSeries (a + 1) (b + 1) (c + 1)).coeff n * z ^ n) s₂) :
+    HasSum (fun n => (regularizedGaussHGFunSeries a b c).coeff n * z ^ n) (s₁ - a * z * s₂) := by
+  rw [regularizedGaussHGFunSeries_symm] at h₁ h₂ ⊢
+  simp only [← regularizedHGFunCoeff_pair_singleton, Multiset.insert_eq_cons] at h₁ h₂ ⊢
+  simpa only [Multiset.prod_singleton, Multiset.cons_zero, mul_comm z a] using
+    hasSum_regularizedHGFunCoeff_shift_top (a := {a}) (b := 0) h₁ h₂
 
 /-- Recurrence relating `regularizedGaussHGFun (-(n + 1 : ℕ)) b c z` to lower-parameter values at
 `c + 1`, valid at all complex parameters including nonpositive integer values of `c`. -/
@@ -994,10 +1079,11 @@ theorem regularizedGaussHGFun_neg_natCast_succ_eq_sub (b c z : ℂ) (n : ℕ) :
       (c + n + 1) * regularizedGaussHGFun (-((n + 1 : ℕ) : ℂ)) b (c + 1) z -
         (n + 1) * regularizedGaussHGFun (-n) b (c + 1) z := by
   have hshift : -((n + 1 : ℕ) : ℂ) + 1 = -(n : ℂ) := by push_cast; ring
-  have hs₂ := (hasSum_regularizedGaussHGFun_neg_natCast b (c + 1) z n).summable
+  have hs₂ := hasSum_regularizedGaussHGFun_neg_natCast b (c + 1) z n
   rw [← hshift] at hs₂
-  have h := regularizedGaussHGFun_eq_sub_mul_add_mul_of_summable
-    (hasSum_regularizedGaussHGFun_neg_natCast b (c + 1) z (n + 1)).summable hs₂
+  have h := (hasSum_regularizedGaussHGFun_neg_natCast b c z (n + 1)).unique <|
+    hasSum_coeff_regularizedGaussHGFunSeries_shift_bottom
+      (hasSum_regularizedGaussHGFun_neg_natCast b (c + 1) z (n + 1)) hs₂
   rw [hshift] at h
   push_cast at h ⊢
   linear_combination h
@@ -1009,11 +1095,11 @@ theorem regularizedGaussHGFun_neg_natCast_succ_eq_add (b c z : ℂ) (n : ℕ) :
       regularizedGaussHGFun (-((n + 1 : ℕ) : ℂ)) (b + 1) c z +
         (n + 1) * z * regularizedGaussHGFun (-n) (b + 1) (c + 1) z := by
   have hshift : -((n + 1 : ℕ) : ℂ) + 1 = -(n : ℂ) := by push_cast; ring
-  have hs₂ := (hasSum_regularizedGaussHGFun_neg_natCast (b + 1) (c + 1) z n).summable
+  have hs₂ := hasSum_regularizedGaussHGFun_neg_natCast (b + 1) (c + 1) z n
   rw [← hshift] at hs₂
-  have h := regularizedGaussHGFun_eq_sub_mul_mul_of_summable
-    (hasSum_regularizedGaussHGFun_neg_natCast b c z (n + 1)).summable
-    (hasSum_regularizedGaussHGFun_neg_natCast (b + 1) c z (n + 1)).summable hs₂
+  have h := (hasSum_regularizedGaussHGFun_neg_natCast b c z (n + 1)).unique <|
+    hasSum_coeff_regularizedGaussHGFunSeries_shift_top
+      (hasSum_regularizedGaussHGFun_neg_natCast (b + 1) c z (n + 1)) hs₂
   rw [hshift] at h
   push_cast at h ⊢
   linear_combination h
@@ -1153,9 +1239,10 @@ theorem regularizedGaussHGFun_eq_sub_mul_add_mul (a b c : ℂ) {z : ℂ} (hz : �
     regularizedGaussHGFun a b c z =
       (c - a) * regularizedGaussHGFun a b (c + 1) z +
         a * regularizedGaussHGFun (a + 1) b (c + 1) z :=
-  regularizedGaussHGFun_eq_sub_mul_add_mul_of_summable
-    (summable_coeff_regularizedGaussHGFunSeries_mul_pow a b (c + 1) hz)
-    (summable_coeff_regularizedGaussHGFunSeries_mul_pow (a + 1) b (c + 1) hz)
+  (hasSum_regularizedGaussHGFun a b c hz).unique <|
+    hasSum_coeff_regularizedGaussHGFunSeries_shift_bottom
+      (hasSum_regularizedGaussHGFun a b (c + 1) hz)
+      (hasSum_regularizedGaussHGFun (a + 1) b (c + 1) hz)
 
 /-- Regularized Gauss contiguous shift in `b` on the open unit disk (DLMF 15.5.16_5):
 `𝐅(a, b; c; z) = 𝐅(a, b + 1; c; z) - a z 𝐅(a + 1, b + 1; c + 1; z)`. -/
@@ -1164,10 +1251,9 @@ theorem regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul (a b c : ℂ)
     regularizedGaussHGFun a b c z =
       regularizedGaussHGFun a (b + 1) c z -
         a * z * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) z :=
-  regularizedGaussHGFun_eq_sub_mul_mul_of_summable
-    (summable_coeff_regularizedGaussHGFunSeries_mul_pow a b c hz)
-    (summable_coeff_regularizedGaussHGFunSeries_mul_pow a (b + 1) c hz)
-    (summable_coeff_regularizedGaussHGFunSeries_mul_pow (a + 1) (b + 1) (c + 1) hz)
+  (hasSum_regularizedGaussHGFun a b c hz).unique <|
+    hasSum_coeff_regularizedGaussHGFunSeries_shift_top (hasSum_regularizedGaussHGFun a (b + 1) c hz)
+      (hasSum_regularizedGaussHGFun (a + 1) (b + 1) (c + 1) hz)
 
 /-- Regularized differential-contiguous relation lowering `c` on the open unit disk (DLMF 15.5.4):
 `z * deriv (𝐅(a, b; c + 1)) z + c * 𝐅(a, b; c + 1; z) = 𝐅(a, b; c; z)`. -/
