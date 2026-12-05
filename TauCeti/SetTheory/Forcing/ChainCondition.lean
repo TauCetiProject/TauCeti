@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Order
 public import Mathlib.Order.PFilter
 public import TauCeti.Data.Set.Countable
 public import TauCeti.Order.Cofinal
@@ -134,17 +135,10 @@ end Set
 theorem DirectedOn.isCentered [Preorder P] {A : Set P} (h : DirectedOn (· ≥ ·) A) :
     A.IsCentered := by
   classical
-  suffices ∀ s : Finset P, s.Nonempty → (s : Set P) ⊆ A → ∃ p ∈ A, ∀ q ∈ s, p ≤ q from
-    fun s hs hsA ↦ (this s hs hsA).imp fun _ hp ↦ hp.2
-  intro s hs
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton a => exact fun hA ↦ ⟨a, hA (by simp), by simp⟩
-  | cons a s _ _ ih =>
-    intro hsA
-    rw [Finset.coe_cons, insert_subset_iff] at hsA
-    obtain ⟨p, hpA, hp⟩ := ih hsA.2
-    obtain ⟨r, hrA, hra, hrp⟩ := h a hsA.1 p hpA
-    exact ⟨r, hrA, by simpa [hra] using fun q hq ↦ hrp.trans (hp q hq)⟩
+  rintro s ⟨p, hp⟩ hsA
+  have : Nonempty A := ⟨⟨p, hsA hp⟩⟩
+  obtain ⟨z, hz⟩ := (directedOn_iff_directed.1 h).finset_le (s.subtype (· ∈ A))
+  exact ⟨z, fun q hq ↦ hz ⟨q, hsA hq⟩ (Finset.mem_subtype.2 hq)⟩
 
 /-- A filter of conditions is centered. -/
 theorem Order.PFilter.isCentered [Preorder P] (G : Order.PFilter P) : (G : Set P).IsCentered :=
