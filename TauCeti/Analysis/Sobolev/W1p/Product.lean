@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.W1p.Exponent
-import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Gradient
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Products of bounded functions in `W^{1,p}(Ω)`
@@ -42,9 +43,10 @@ with unspecified constants: at `s = 1`, in the norm of `W^{1,2}`, which is equiv
 
 ## The argument
 
-The Leibniz rule is `TauCeti.HasWeakFDerivOn.bilin_of_memLp`, which needs the factors and their
-derivatives only in Hölder-dual exponents on compact subsets of `Ω`: the gradients lie in `L^r`
-there for `r = min p 2 > 1`, and the bounded values in every finite exponent. For the estimate,
+The Leibniz rule is `TauCeti.HasWeakFDerivOn.mul_innerSL_of_memLp`, the gradient form of
+`TauCeti.HasWeakFDerivOn.bilin_of_memLp`, which needs the factors and their derivatives only in
+Hölder-dual exponents on compact subsets of `Ω`: the gradients lie in `L^r` there for
+`r = min p 2 > 1`, and the bounded values in every finite exponent. For the estimate,
 pointwise
 
 `(u v, u ∇v + v ∇u) = u (v, ∇v) + v (0, ∇u)`,
@@ -59,10 +61,10 @@ Hölder's inequality with exponents `∞` and `p` integrates this bound.
 
 public section
 
-namespace TauCeti
-
 open MeasureTheory TopologicalSpace
 open scoped ENNReal InnerProductSpace
+
+namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -115,26 +117,17 @@ theorem W1p.hasWeakFDerivOn_mul_of_ae_bound (hp : 1 < p) (u v : W1p mu Omega p) 
   -- The local integrability that the weak Leibniz rule needs.
   have hloc : ∀ (f : W1p mu Omega p) {M : ℝ}, (∀ᵐ x ∂mu.restrict Omega, ‖W1p.value f x‖ ≤ M) →
       (∀ K, IsCompact K → K ⊆ Omega → MemLp (W1p.value f) s (mu.restrict K)) ∧
-      ∀ K, IsCompact K → K ⊆ Omega →
-        MemLp (fun x ↦ innerSL ℝ (W1p.gradient f x)) r (mu.restrict K) := by
+      ∀ K, IsCompact K → K ⊆ Omega → MemLp (W1p.gradient f) r (mu.restrict K) := by
     intro f M hf
     refine ⟨fun K hK hKΩ ↦ ?_, fun K hK hKΩ ↦ ?_⟩ <;>
       have : IsFiniteMeasure (mu.restrict K) := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
     · exact MemLp.of_bound ((Lp.aestronglyMeasurable _).mono_measure
         (Measure.restrict_mono hKΩ le_rfl)) M (ae_restrict_of_ae_restrict_of_subset hKΩ hf)
-    · exact ((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient f))).mono_measure
-        (Measure.restrict_mono hKΩ le_rfl) |>.mono_exponent (min_le_left _ _)
+    · exact ((Lp.memLp (W1p.gradient f)).restrict_of_subset hKΩ).mono_exponent (min_le_left _ _)
   obtain ⟨hup, hDup⟩ := hloc u hu
   obtain ⟨hvq, hDvq⟩ := hloc v hv
-  have hweak := (W1p.hasWeakFDerivOn u).bilin_of_memLp (ContinuousLinearMap.mul ℝ ℝ) hs hr hs hr
-    hss ((add_comm _ _).trans hsr).le hsr.le (W1p.hasWeakFDerivOn v) hup hDup hvq hDvq
-  simp only [ContinuousLinearMap.mul_apply'] at hweak
-  refine hweak.congr_ae_deriv (Filter.Eventually.of_forall fun x ↦ ?_)
-  ext y
-  simp only [ContinuousLinearMap.precompR_apply, ContinuousLinearMap.compL_apply, add_apply,
-    ContinuousLinearMap.precompL_apply, coe_innerSL_apply, ContinuousLinearMap.mul_apply',
-    ContinuousLinearMap.comp_apply, map_add, map_smul, smul_apply, smul_eq_mul]
-  ring
+  exact (W1p.hasWeakFDerivOn u).mul_innerSL_of_memLp hs hr hs hr hss ((add_comm _ _).trans hsr).le
+    hsr.le (W1p.hasWeakFDerivOn v) hup hDup hvq hDvq
 
 omit [FiniteDimensional ℝ E] in
 /-- If the jet of `w` is pointwise at most `|u|` times the jet of `v` plus `|v|` times the jet of
@@ -147,13 +140,12 @@ private theorem W1p.norm_le_of_ae_norm_le {u v w : W1p mu Omega p} {R S : ℝ}
         ‖W1p.value v x‖ * ‖(u : Sobolev1JetLp mu Omega p) x‖) :
     ‖w‖ ≤ R * ‖v‖ + ‖u‖ * S := by
   rcases eq_or_ne (mu.restrict (Omega : Set E)) 0 with h0 | h0
-  · -- On a null set every norm vanishes.
+  · -- Over the zero measure the jet space `Lᵖ` is the zero space, so every norm vanishes.
+    have : Subsingleton (Sobolev1JetLp mu Omega p) := by
+      rw [Sobolev1JetLp, h0]
+      infer_instance
     have hnull : ∀ f : W1p mu Omega p, ‖f‖ = 0 := fun f ↦ by
-      have h := Lp.norm_le_add_of_ae_norm_le le_rfl le_rfl
-        (f := (f : Sobolev1JetLp mu Omega p)) (g := (f : Sobolev1JetLp mu Omega p))
-        (h := (f : Sobolev1JetLp mu Omega p)) (by rw [ae_eq_bot.2 h0]; exact Filter.eventually_bot)
-      simp only [zero_mul, add_zero] at h
-      exact le_antisymm h (norm_nonneg _)
+      rw [← Submodule.norm_coe, Subsingleton.elim (f : Sobolev1JetLp mu Omega p) 0, norm_zero]
     simp [hnull]
   · have := ae_neBot.2 h0
     have hle : ∀ᵐ x ∂mu.restrict Omega, ‖(w : Sobolev1JetLp mu Omega p) x‖ ≤
