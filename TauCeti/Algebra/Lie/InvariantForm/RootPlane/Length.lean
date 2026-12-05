@@ -47,7 +47,8 @@ of the first formula is the dimension of the orbit through `μ`
 an element of the Weyl group of `P^∨`, twice the counts are `dim O_μ - 2 ℓ(w)` for `X` in the open
 dominant chamber and `2 ℓ(w)` for `X` in the open antidominant chamber. Reading them as Morse
 indices on the orbit manifold also needs the comparison of this Weyl group, acting on `t`, with
-the geometric Weyl group `N(T) / T`, which is not made here.
+the geometric Weyl group `N(T) / T`, which is made in
+`TauCeti.Geometry.Symplectic.Coadjoint.Height.Length`.
 
 These are the counts over positive roots of
 `TauCeti.ncard_setOf_isPos_and_mul_coroot'_smul_pos_add_length_of_mem_openDominantChamber` and
