@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.LittlewoodOfford.Concentration
 public import TauCeti.Probability.LittlewoodOfford.ControlledSecondMoment
 import Mathlib.Probability.Moments.Variance
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
+import TauCeti.Probability.Independence.Symmetrization
 import TauCeti.Probability.Moments.SubGaussian.AntiConcentration
 
 /-!
@@ -41,11 +43,12 @@ need not have a finite fourth moment, the argument here truncates after symmetri
   `r` projects to an interval of length `2 r` for the real walk `∑ᵢ Re(θ vᵢ xᵢ)`.
 * If that walk lies in an interval of length `2 r` with probability `p`, then the difference
   `F = ∑ᵢ Re(θ vᵢ (xᵢ - xᵢ'))` of two independent copies has `|F| ≤ 2 r` with probability at
-  least `p²`.
+  least `p²` (`ProbabilityTheory.measure_preimage_closedBall_sq_le_prod`).
 * Swapping `xᵢ` and `xᵢ'` exactly when one of them leaves the disc `|x| ≤ κ` preserves the law of
-  the pairs and fixes the truncated summands `aᵢ`, which vanish unless both `xᵢ` and `xᵢ'` lie in
-  that disc. It flips the sign of every other summand of `F`, so `F` and its image average to
-  `A = ∑ᵢ aᵢ`. Hence `A` is concentrated whenever `F` is.
+  the pairs (`MeasureTheory.MeasurePreserving.piecewise`) and fixes the truncated summands `aᵢ`,
+  which vanish unless both `xᵢ` and `xᵢ'` lie in that disc. It flips the sign of every other
+  summand of `F`, so `F` and its image average to `A = ∑ᵢ aᵢ`. Hence `A` is concentrated
+  whenever `F` is.
 * The `aᵢ` are independent, centred and bounded by `2 κ |vᵢ|`, so `A` is sub-Gaussian by
   Hoeffding's lemma, while controlled second moment gives `E A² ≥ ‖v‖² / (2 κ⁴)`. The fourth
   moment anti-concentration bound for sub-Gaussian variables then finishes the proof.
@@ -111,10 +114,11 @@ private theorem abs_indicator_re_mul_sub_le (hκ : 0 ≤ κ) (u : ℂ) (p : ℂ 
 /-- **Second moment of the truncated summand.** Controlled second moment makes the truncated
 summand carry second moment at least `Re(u)² / κ⁴`. -/
 private theorem re_sq_div_le_integral_indicator_re_mul_sub_sq
-    (h : HasControlledSecondMoment ν κ) [IsProbabilityMeasure ν] (u : ℂ) :
+    (h : HasControlledSecondMoment ν κ) (u : ℂ) :
     u.re ^ 2 / κ ^ 4 ≤ ∫ p, (closedBall (0 : ℂ) κ ×ˢ closedBall (0 : ℂ) κ).indicator
       (fun p : ℂ × ℂ ↦ (u * (p.1 - p.2)).re) p ^ 2 ∂(ν.prod ν) := by
   have hκ := h.pos
+  have := h.isFiniteMeasure
   set B := closedBall (0 : ℂ) κ
   set f : ℂ × ℂ → ℝ := fun p ↦ (u * (p.1 - p.2)).re ^ 2
   have hf : Continuous f := by fun_prop
@@ -150,30 +154,29 @@ private theorem re_sq_div_le_integral_indicator_re_mul_sub_sq
 /-- **Symmetrization.** If the real walk `∑ᵢ Re(uᵢ xᵢ)` lies in an interval of length `2 r` with
 probability `p`, then the difference `∑ᵢ Re(uᵢ (xᵢ - xᵢ'))` of two independent copies is at most
 `2 r` in size with probability at least `p²`. -/
-private theorem measureReal_abs_sum_re_mul_sub_le_sq_le (ν : Measure ℂ) [IsProbabilityMeasure ν]
+private theorem measureReal_abs_sum_re_mul_sub_le_sq_le (ν : Measure ℂ) [IsFiniteMeasure ν]
     (u : ι → ℂ) (a r : ℝ) :
     (Measure.pi fun _ : ι ↦ ν).real {y | |∑ i, (u i * y i).re - a| ≤ r} ^ 2 ≤
       (Measure.pi fun _ : ι ↦ ν.prod ν).real
         {ω | |∑ i, (u i * ((ω i).1 - (ω i).2)).re| ≤ 2 * r} := by
   set P := Measure.pi fun _ : ι ↦ ν
-  set E := {y : ι → ℂ | |∑ i, (u i * y i).re - a| ≤ r}
-  have hE : MeasurableSet E := measurableSet_le (by fun_prop) measurable_const
+  set g : (ι → ℂ) → ℝ := fun y ↦ ∑ i, (u i * y i).re
+  set S := {p : (ι → ℂ) × (ι → ℂ) | dist (g p.1) (g p.2) ≤ 2 * r}
+  have hS : MeasurableSet S := measurableSet_le (by fun_prop) measurable_const
+  have hE : {y | |∑ i, (u i * y i).re - a| ≤ r} = g ⁻¹' closedBall a r := by
+    ext y
+    rw [mem_ofPred_eq, mem_preimage, mem_closedBall, Real.dist_eq]
+  -- The pairs of coordinates `ω i` form two independent samples of `P`.
   have hpres := measurePreserving_arrowProdEquivProdArrow ℂ ℂ ι (fun _ ↦ ν) (fun _ ↦ ν)
-  calc P.real E ^ 2 = (P.prod P).real (E ×ˢ E) := by
-        rw [measureReal_def, measureReal_def, Measure.prod_prod, ENNReal.toReal_mul, sq]
-    _ = (Measure.pi fun _ : ι ↦ ν.prod ν).real
-          (MeasurableEquiv.arrowProdEquivProdArrow ℂ ℂ ι ⁻¹' (E ×ˢ E)) :=
-        (hpres.measureReal_preimage (hE.prod hE).nullMeasurableSet).symm
-    _ ≤ _ := by
-        refine measureReal_mono fun ω ⟨h₁, h₂⟩ ↦ ?_
-        simp only [E, mem_ofPred_eq, MeasurableEquiv.arrowProdEquivProdArrow,
-          Equiv.arrowProdEquivProdArrow, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk] at h₁ h₂
-        have hsplit : ∑ i, (u i * ((ω i).1 - (ω i).2)).re =
-            (∑ i, (u i * (ω i).1).re - a) - (∑ i, (u i * (ω i).2).re - a) := by
-          simp only [mul_sub, sub_re, Finset.sum_sub_distrib]
-          ring
-        rw [mem_ofPred_eq, hsplit]
-        exact (abs_sub _ _).trans (by linarith)
+  have hpre : MeasurableEquiv.arrowProdEquivProdArrow ℂ ℂ ι ⁻¹' S =
+      {ω | |∑ i, (u i * ((ω i).1 - (ω i).2)).re| ≤ 2 * r} := by
+    ext ω
+    simp only [S, g, mem_preimage, mem_ofPred_eq, MeasurableEquiv.arrowProdEquivProdArrow,
+      Equiv.arrowProdEquivProdArrow, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk, Real.dist_eq,
+      mul_sub, sub_re, Finset.sum_sub_distrib]
+  rw [hE, measureReal_def, ← ENNReal.toReal_pow, ← hpre,
+    hpres.measureReal_preimage hS.nullMeasurableSet]
+  exact ENNReal.toReal_mono (measure_ne_top _ _) (measure_preimage_closedBall_sq_le_prod g a r)
 
 /-- **Swapping outside the disc.** Exchanging `xᵢ` and `xᵢ'` exactly when one of them leaves the
 disc `|x| ≤ κ` preserves the law of the pairs, fixes the truncated summands and flips the sign of
@@ -192,17 +195,9 @@ private theorem measureReal_abs_sum_re_mul_sub_le_le_one_add (ν : Measure ℂ)
   set F : (ι → ℂ × ℂ) → ℝ := fun ω ↦ ∑ i, (u i * ((ω i).1 - (ω i).2)).re
   set Φ : (ι → ℂ × ℂ) → ι → ℂ × ℂ := fun ω i ↦ G.piecewise id Prod.swap (ω i)
   -- The swap outside `G` preserves `ν.prod ν`, because `G` is invariant under the swap.
-  have hφ : MeasurePreserving (G.piecewise id Prod.swap) (ν.prod ν) (ν.prod ν) := by
-    have hm : Measurable (G.piecewise id Prod.swap) := measurable_id.piecewise hG measurable_swap
-    refine ⟨hm, Measure.ext fun s hs ↦ ?_⟩
-    have hdiff : Prod.swap ⁻¹' s \ G = Prod.swap ⁻¹' (s \ G) := by
-      rw [preimage_sdiff, preimage_swap_prod]
-    have hdisj : Disjoint (id ⁻¹' s ∩ G) (Prod.swap ⁻¹' s \ G) :=
-      disjoint_left.2 fun _ hx hx' ↦ hx'.2 hx.2
-    rw [Measure.map_apply hm hs, piecewise_preimage, Set.ite,
-      measure_union hdisj ((measurable_swap hs).diff hG), hdiff,
-      (Measure.measurePreserving_swap (μ := ν) (ν := ν)).measure_preimage
-        (hs.diff hG).nullMeasurableSet, preimage_id, measure_inter_add_sdiff s hG]
+  have hφ : MeasurePreserving (G.piecewise id Prod.swap) (ν.prod ν) (ν.prod ν) :=
+    (MeasurePreserving.id _).piecewise Measure.measurePreserving_swap hG preimage_id
+      (preimage_swap_prod _ _)
   have hΦ : MeasurePreserving Φ Q Q := measurePreserving_pi _ _ fun _ ↦ hφ
   have hF : Measurable F := by fun_prop
   have hS : MeasurableSet {ω | |F ω| ≤ t} :=

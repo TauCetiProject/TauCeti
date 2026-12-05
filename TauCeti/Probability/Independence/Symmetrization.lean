@@ -24,6 +24,10 @@ the `Xᵢ` be integrable and centred, and let `Φ (∑ Xᵢ)` and `Φ (∑ (Xᵢ
 The inequality is Jensen's inequality for the conditional expectation over `X'`; the equality
 holds because swapping `Xᵢ` and `X'ᵢ` preserves the joint law and negates `Xᵢ - X'ᵢ`.
 
+The same comparison holds for concentration: if `f` lies in a closed ball of radius `r` with
+probability `p`, then `f x` and `f y` are within distance `2 r` of each other with probability at
+least `p²` for two independent samples `x` and `y`, by the triangle inequality.
+
 ## Main results
 
 * `ConvexOn.integral_comp_sum_le_integral_comp_sum_sub`: the desymmetrization inequality, which
@@ -34,6 +38,8 @@ holds because swapping `Xᵢ` and `X'ᵢ` preserves the joint law and negates `X
   of the differences and almost surely equal to `±1`.
 * `ProbabilityTheory.IndepFun.integral_comp_sum_mul_sub_eq`: the resulting equality of
   expectations.
+* `ProbabilityTheory.measure_preimage_closedBall_sq_le_prod`: weak symmetrization for
+  concentration, `P(f(x) ∈ B(a, r))² ≤ P(dist (f x) (f y) ≤ 2 r)` for independent samples `x`, `y`.
 * `ConvexOn.symmetrization_inequality`: the full chain
   `E Φ(∑ Xᵢ) ≤ E Φ(∑ (Xᵢ - X'ᵢ)) = E Φ(∑ εᵢ (Xᵢ - X'ᵢ))`, and
   `ConvexOn.symmetrization_inequality_of_map_eq_rademacherMeasure` for Rademacher signs.
@@ -157,6 +163,18 @@ theorem IndepFun.integral_comp_sum_mul_sub_eq [Fintype ι] {ε : ι → Ω → �
         rw [hindep.map_fun_mul_sub_eq_of_identDistrib hind hid hX hX' hε hsign]
     _ = ∫ ω, Φ (∑ i, (X i ω - X' i ω)) ∂μ :=
         integral_map hD.aemeasurable hG.aestronglyMeasurable
+
+omit [IsProbabilityMeasure μ] in
+/-- **Weak symmetrization.** If `f` takes values in the closed ball of radius `r` about `a` with
+probability `p`, then for two independent samples `x` and `y` the values `f x` and `f y` lie at
+distance at most `2 r` with probability at least `p²`. -/
+theorem measure_preimage_closedBall_sq_le_prod {E : Type*} [PseudoMetricSpace E] [SFinite μ]
+    (f : Ω → E) (a : E) (r : ℝ) :
+    μ (f ⁻¹' Metric.closedBall a r) ^ 2 ≤ μ.prod μ {p | dist (f p.1) (f p.2) ≤ 2 * r} := by
+  rw [sq, ← Measure.prod_prod]
+  refine measure_mono fun p ⟨h₁, h₂⟩ ↦ ?_
+  rw [mem_preimage, Metric.mem_closedBall] at h₁ h₂
+  exact (dist_triangle_right _ _ a).trans (by linarith)
 
 end ProbabilityTheory
 
