@@ -77,8 +77,8 @@ theorem xNorm_mul_le_sum_of_mem_symmetricGAP (ν : Measure ℂ) [IsFiniteMeasure
 /-- The volume bound of the dual progression in real form. If `S` lies in a closed unit disc and
 `P vol(S) ≤ 10ⁿ vol(S_ρ)` for the closed `ρ`-thickening `S_ρ` with `ρ = (10 K)⁻¹` and `K ≥ 1`,
 then `P vol(S) ≤ 10ⁿ · 4 π`, since `S_ρ` lies in the concentric disc of radius `2`. -/
-private theorem mul_measureReal_le_of_ofReal_mul_volume_le {P K : ℝ} (hP : 0 ≤ P) (hK : 1 ≤ K)
-    {n : ℕ} {ξ₀ : ℂ} {S : Set ℂ} (hS : S ⊆ closedBall ξ₀ 1)
+private theorem mul_measureReal_le_of_ofReal_mul_volume_le {P K : ℝ} (hK : 1 ≤ K) {n : ℕ}
+    {ξ₀ : ℂ} {S : Set ℂ} (hS : S ⊆ closedBall ξ₀ 1)
     (h : ENNReal.ofReal P * volume S ≤ 10 ^ n * volume (cthickening (10 * K * 1)⁻¹ S)) :
     P * volume.real S ≤ 10 ^ n * (4 * Real.pi) := by
   have hthick : cthickening (10 * K * 1)⁻¹ S ⊆ closedBall ξ₀ 2 := by
@@ -93,8 +93,8 @@ private theorem mul_measureReal_le_of_ofReal_mul_volume_le {P K : ℝ} (hP : 0 �
     simp [Complex.volume_closedBall]
     ring
   have h5 : ((10 : ℝ≥0∞) ^ n).toReal = 10 ^ n := by simp
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hP, ENNReal.toReal_mul, h4, h5] at h3
-  exact h3
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal', ENNReal.toReal_mul, h4, h5] at h3
+  exact (mul_le_mul_of_nonneg_right (le_max_left _ _) measureReal_nonneg).trans h3
 
 /-- The final absorption step of the level-set estimate: from `V Q ≤ X · 4 π · c`,
 `X^{a + 2} ≤ K^d` and the crude bound `K^d c² ≤ 324² K^{2 r + 1} Q²` with `Q > 0`, deduce
@@ -147,7 +147,7 @@ theorem HasControlledSecondMoment.measureReal_pow_mul_card_pow_le
     (fun i ↦ (hw i).2) fun ξ hξ i ↦ ⟨hxQ ξ hξ _ (hwQ i).1, hxQ ξ hξ _ (hwQ i).2⟩
   set P := ∏ i, K * (1 + K * |(w' i / w i).im|)
   have hvolR : P * volume.real S ≤ 10 ^ (4 * d) * (4 * Real.pi) :=
-    mul_measureReal_le_of_ofReal_mul_volume_le (prod_nonneg fun i _ ↦ by positivity) hK1 hS₀ hvol
+    mul_measureReal_le_of_ofReal_mul_volume_le hK1 hS₀ hvol
   have hcard' : (#Q : ℝ) ≤ C ^ d * P * cB := by
     refine hcard.trans_eq ?_
     simp only [P, C, r, Q, cB, mul_assoc, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
