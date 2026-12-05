@@ -327,7 +327,7 @@ theorem isNewtonNondegenerate_single_iff {m : K →₀ ℤ} {r : R} (hr : r ≠ 
     refine h {latticePoint m} ?_ (Set.singleton_nonempty _)
       (by simpa [eq_comm (a := (0 : K → ℝ))] using hm0) ⟨1, fun i ↦ ?_⟩
     · rw [newtonPolytope_single hr]
-      exact isExposed_segment_singleton_right (ContinuousLinearMap.proj j)
+      exact (ContinuousLinearMap.proj j).isExposed_segment_singleton_right
         (by simp only [map_zero, ContinuousLinearMap.proj_apply, latticePoint_apply]
             exact_mod_cast hj.symm)
     · simp [facePolynomial_single, hmj i]

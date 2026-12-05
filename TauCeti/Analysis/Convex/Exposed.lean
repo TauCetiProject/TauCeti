@@ -24,7 +24,7 @@ A nonempty exposed subset of a set containing the origin, which does not itself 
 origin, is the level set of an exposing functional at a positive level
 (`IsExposed.eq_setOf_apply_eq_of_zero_notMem`); this is how the faces of a polytope containing the
 origin are tested away from it. An endpoint of a segment is exposed once a continuous functional
-separates the two endpoints (`TauCeti.isExposed_segment_singleton_right`).
+separates the two endpoints (`ContinuousLinearMap.isExposed_segment_singleton_right`).
 
 Adapted from `Mei/Analysis/Convex/Exposed.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -182,7 +182,7 @@ end ContinuousAffineEquiv
 
 end IsExposed
 
-namespace TauCeti
+namespace ContinuousLinearMap
 
 section Segment
 
@@ -212,4 +212,4 @@ theorem isExposed_segment_singleton_right {x y : E} (l : StrongDual 𝕜 E) (h :
 
 end Segment
 
-end TauCeti
+end ContinuousLinearMap
