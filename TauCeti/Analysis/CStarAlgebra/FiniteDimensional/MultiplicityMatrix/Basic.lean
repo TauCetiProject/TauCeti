@@ -135,17 +135,11 @@ theorem multiplicityMatrix_zero :
   ext j i
   simp [multiplicityMatrix_apply]
 
-private theorem isIdempotentElem_map_apply
-    (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
-    {x : ∀ i, CStarMatrix (n i) (n i) ℂ} (hx : IsIdempotentElem x) (j : κ) :
-    IsIdempotentElem (φ x j) := by
-  rw [IsIdempotentElem, ← Pi.mul_apply, ← map_mul, hx.eq]
-
 private theorem isIdempotentElem_ofMatrix_symm_map
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     {x : ∀ i, CStarMatrix (n i) (n i) ℂ} (hx : IsIdempotentElem x) (j : κ) :
     IsIdempotentElem (CStarMatrix.ofMatrix.symm (φ x j)) := by
-  rw [IsIdempotentElem, ← CStarMatrix.ofMatrix_symm_mul, (isIdempotentElem_map_apply φ hx j).eq]
+  rw [IsIdempotentElem, ← CStarMatrix.ofMatrix_symm_mul, ← Pi.mul_apply, ← map_mul, hx.eq]
 
 private theorem trace_map_single_eq_of_index [DecidableEq ι]
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
@@ -292,7 +286,10 @@ private theorem map_eq_zero_of_trace_eq_zero
     (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
     {x : ∀ i, CStarMatrix (n i) (n i) ℂ} (j : κ) (hx : IsIdempotentElem x)
     (htr : Matrix.trace (CStarMatrix.ofMatrix.symm (φ x j)) = 0) : φ x j = 0 :=
-  CStarMatrix.eq_zero_of_isIdempotentElem_of_trace_eq_zero (isIdempotentElem_map_apply φ hx j) htr
+  CStarMatrix.ofMatrix.symm.injective <| by
+    rw [CStarMatrix.ofMatrix_symm_zero]
+    exact (Matrix.IsIdempotentElem.trace_eq_zero_iff
+      (isIdempotentElem_ofMatrix_symm_map φ hx j)).mp htr
 
 /-- **Unitality criterion**: `φ` preserves the unit (`φ 1 = 1`) if and only if equality holds in
 the block-size inequality at every target block `j`. -/
@@ -304,11 +301,14 @@ theorem map_one_eq_one_iff_sum_multiplicityMatrix_eq [Fintype ι]
   · rw [sum_multiplicityMatrix_mul_card_eq_rank_map_one φ j, h]
     rw [Pi.one_apply, CStarMatrix.ofMatrix_symm_one, Matrix.rank_one]
   · rw [Pi.one_apply]
-    have hP : IsIdempotentElem (φ 1 j) := isIdempotentElem_map_apply φ .one j
-    have hzero := CStarMatrix.eq_zero_of_isIdempotentElem_of_trace_eq_zero hP.one_sub <| by
-      rw [CStarMatrix.ofMatrix_symm_sub, CStarMatrix.ofMatrix_symm_one, Matrix.trace_sub,
-        Matrix.trace_one, trace_map_one_eq_sum φ j, ← Nat.cast_sum, h j, sub_self]
-    exact (sub_eq_zero.mp hzero).symm
+    have hzero : 1 - CStarMatrix.ofMatrix.symm (φ 1 j) = 0 :=
+      (Matrix.IsIdempotentElem.trace_eq_zero_iff
+        (isIdempotentElem_ofMatrix_symm_map φ .one j).one_sub).mp <| by
+        rw [Matrix.trace_sub, Matrix.trace_one, trace_map_one_eq_sum φ j, ← Nat.cast_sum, h j,
+          sub_self]
+    exact CStarMatrix.ofMatrix.symm.injective <| by
+      rw [CStarMatrix.ofMatrix_symm_one]
+      exact (sub_eq_zero.mp hzero).symm
 
 /-- Row `j` of `φ.multiplicityMatrix` vanishes if and only if the `j`-th target component of `φ`
 is identically zero. -/

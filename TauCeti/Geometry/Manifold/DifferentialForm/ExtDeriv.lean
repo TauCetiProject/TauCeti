@@ -123,7 +123,7 @@ theorem inChartAt_fun_smul (f : M → ℝ) (φ : RoughForm I M F k) (α : M) (y 
     inChartAt (I := I) (fun x ↦ f x • φ x) α y =
       f ((extChartAt I α).symm y) • φ.inChartAt α y := by
   ext v
-  simp only [inChartAt_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [inChartAt_apply, smul_apply]
 
 /-- At the centre of its own chart, the coordinate expression of a form is its value there. -/
 theorem inChartAt_extChartAt_self [IsManifold I 1 M] (φ : RoughForm I M F k) (x : M) :
@@ -423,7 +423,7 @@ theorem mextDeriv_ofFunction_comp_of_hasDerivAt {f : M → ℝ} {g : ℝ → ℝ
   have hcomp := mvfderiv_comp_apply_of_differentiableAt hg.differentiableAt hf (v 0)
   simp only [Function.comp_def] at hcomp
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    ContinuousAlternatingMap.smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
+    smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
     hg.hasFDerivAt.fderiv]
   -- The derivative of a real function acts on a real number by multiplication.
   exact (ContinuousLinearMap.toSpanSingleton_apply _ _ _).trans (mul_comm _ _)
@@ -456,6 +456,14 @@ theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M →
   funext x
   ext v
   simp [mextDeriv_ofFunction]
+
+/-- The exterior derivative of a function which is constant near a point vanishes there. -/
+theorem mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const {g : M → F} {x : M}
+    {r : F} (h : g =ᶠ[𝓝 x] fun _ ↦ r) :
+    mextDeriv (RoughForm.ofFunction I g) x = 0 := by
+  have heq : g =ᶠ[𝓝 x] fun y ↦ (0 : M → F) y + r := by simpa using h
+  rw [mextDeriv_ofFunction_eq_of_eventuallyEq_add_const heq, mextDeriv_ofFunction_zero,
+    Pi.zero_apply]
 
 /-- The `0`-form of a differentiable function is closed exactly when the function is locally
 constant. The manifold may have boundary or corners. -/

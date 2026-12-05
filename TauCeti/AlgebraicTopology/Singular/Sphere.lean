@@ -23,7 +23,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The homology of spheres
@@ -244,7 +244,7 @@ lemma reducedSingularHomologySphereIsoOfFinrankEq_hom [FiniteDimensional ℝ E] 
     (hEF : finrank ℝ E = finrank ℝ F) (k : ℕ) :
     (reducedSingularHomologySphereIsoOfFinrankEq R hEF k).hom =
       (reducedSingularHomologyFunctor R k).map
-        (TopCat.ofHom (sphereHomeomorphOfFinrankEq hEF : C(sphere (0 : E) 1, sphere (0 : F) 1))) :=
+        (TopCat.ofHom (sphereHomeomorphOfFinrankEq hEF).toContinuousMap) :=
   (rfl)
 
 end Normed

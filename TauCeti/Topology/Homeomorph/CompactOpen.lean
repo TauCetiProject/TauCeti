@@ -51,31 +51,32 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
 /-- The **compact-open topology on homeomorphisms** `X ≃ₜ Y`: the topology induced by
 `f ↦ (f, f⁻¹)` into `C(X, Y) × C(Y, X)`, each factor with the compact-open topology. -/
 instance instTopologicalSpaceHomeomorph : TopologicalSpace (X ≃ₜ Y) :=
-  .induced (fun f ↦ ((f : C(X, Y)), (f.symm : C(Y, X)))) inferInstance
+  .induced (fun f ↦ (f.toContinuousMap, f.symm.toContinuousMap)) inferInstance
 
 /-- The topology on `X ≃ₜ Y` is induced by `f ↦ (f, f⁻¹)`. -/
 theorem isInducing_homeomorph_toContinuousMap_prod :
-    Topology.IsInducing fun f : X ≃ₜ Y ↦ ((f : C(X, Y)), (f.symm : C(Y, X))) :=
+    Topology.IsInducing fun f : X ≃ₜ Y ↦ (f.toContinuousMap, f.symm.toContinuousMap) :=
   ⟨rfl⟩
 
 /-- A map into `X ≃ₜ Y` is continuous exactly when it and its pointwise inverse are continuous
 into `C(X, Y)` and `C(Y, X)`. -/
 theorem continuous_homeomorph_iff {g : Z → X ≃ₜ Y} :
     Continuous g ↔
-      Continuous (fun z ↦ (g z : C(X, Y))) ∧ Continuous (fun z ↦ ((g z).symm : C(Y, X))) := by
+      Continuous (fun z ↦ (g z).toContinuousMap) ∧
+        Continuous (fun z ↦ (g z).symm.toContinuousMap) := by
   rw [isInducing_homeomorph_toContinuousMap_prod.continuous_iff, continuous_prodMk]
   rfl
 
 /-- The inclusion `X ≃ₜ Y → C(X, Y)` is continuous. -/
 @[fun_prop]
 theorem continuous_homeomorph_toContinuousMap :
-    Continuous fun f : X ≃ₜ Y ↦ (f : C(X, Y)) :=
+    Continuous fun f : X ≃ₜ Y ↦ f.toContinuousMap :=
   (continuous_homeomorph_iff.1 continuous_id).1
 
 /-- Inversion followed by the inclusion `Y ≃ₜ X → C(Y, X)` is continuous. -/
 @[fun_prop]
 theorem continuous_homeomorph_symm_toContinuousMap :
-    Continuous fun f : X ≃ₜ Y ↦ (f.symm : C(Y, X)) :=
+    Continuous fun f : X ≃ₜ Y ↦ f.symm.toContinuousMap :=
   (continuous_homeomorph_iff.1 continuous_id).2
 
 /-- Inversion `X ≃ₜ Y → Y ≃ₜ X` is continuous. -/

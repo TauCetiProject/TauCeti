@@ -61,6 +61,8 @@ the finite set `𝔽_p`.
   coefficient norms.
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.map_familyEval`: evaluation commutes with continuous
   linear maps.
+* `TauCeti.MvPowerSeries.IsRestrictedFamily.familyEval_mapLinearMap`: evaluation simplifies
+  through the induced coefficientwise map `IsRestrictedFamily.mapLinearMap`.
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.familyEval_convSMul`: evaluation takes the action of
   restricted scalar series by convolution to multiplication by their values.
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.eq_zero_of_familyEval_eq_zero`: a restricted family
@@ -165,6 +167,19 @@ theorem IsRestrictedFamily.map_familyEval [NormedAddCommGroup F] [NormedSpace K 
   rw [familyEval_def (a := φ ∘ a)]
   refine (HasSum.tsum_eq ?_).symm
   simpa only [Function.comp_def, map_smul] using (ha.hasSum_familyEval hx).map φ φ.continuous
+
+/-- On the closed polydisc, evaluating the restricted family `mapLinearMap φ hφ a`
+agrees with applying the bounded linear map `φ` to the value of `a`.
+The simp rule fires before `coe_mapLinearMap` rewrites the coefficient family. -/
+@[simp↓]
+theorem IsRestrictedFamily.familyEval_mapLinearMap [NormedAddCommGroup F] [NormedSpace K F]
+    (φ : E →ₗ[K] F) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
+    (a : IsRestrictedFamily.addSubgroup E c) {x : σ → K} (hx : ∀ i, ‖x i‖ ≤ c i) :
+    familyEval x (mapLinearMap φ hφ a : (σ →₀ ℕ) → F) =
+      φ (familyEval x (a : (σ →₀ ℕ) → E)) := by
+  have ha : IsRestrictedFamily c (a : (σ →₀ ℕ) → E) := mem_addSubgroup.mp a.property
+  simpa only [coe_mapLinearMap, Function.comp_def, LinearMap.mkContinuous_apply] using
+    (ha.map_familyEval (φ.mkContinuous C hφ) hx).symm
 
 /-- On the closed polydisc, evaluation turns the convolution action of a restricted scalar series
 `f` into multiplication by the value of `f`: `(f • a)(x) = f(x) • a(x)`. -/

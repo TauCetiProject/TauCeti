@@ -140,7 +140,8 @@ def normalizedValuationWithZero : K →*₀ ℤᵐ⁰ :=
 of `valuation K` along `valueGroupWithZeroIsoInt K`. -/
 theorem discreteNormalization_valuation_eq_map :
     (valuation K).discreteNormalization =
-      (valuation K).map (valueGroupWithZeroIsoInt K : ValueGroupWithZero K →*₀o ℤᵐ⁰) := by
+      (valuation K).map
+        (.ofClass (valueGroupWithZeroIsoInt K) : ValueGroupWithZero K →*₀o ℤᵐ⁰) := by
   refine Valuation.eq_of_isEquiv_of_surjective (valuation K).discreteNormalization_surjective ?_ ?_
   · intro z
     obtain ⟨x, hx⟩ := ValuativeRel.valuation_surjective ((valueGroupWithZeroIsoInt K).symm z)
@@ -229,7 +230,7 @@ theorem toAdd_normalizedValuation_eq_ord (x : Kˣ) :
     (normalizedValuation K x).toAdd =
       Valuation.ord (valuation K).discreteNormalization (x : K) := by
   rw [toAdd_normalizedValuation_eq_neg_log, discreteNormalization_valuation_eq_map,
-    Valuation.ord_def, Valuation.map_apply, OrderMonoidWithZeroHom.coe_toOrderMonoidWithZeroHom]
+    Valuation.ord_def, Valuation.map_apply, OrderMonoidWithZeroHom.coe_ofClass]
 
 /-- On `Kˣ`, `(valuation K).intAddVal` agrees with `(normalizedValuation K x).toAdd`. -/
 @[simp]

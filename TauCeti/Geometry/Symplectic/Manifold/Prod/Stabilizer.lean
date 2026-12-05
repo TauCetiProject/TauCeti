@@ -38,9 +38,8 @@ diffeomorphisms preserving the product form `pr₁*σ + pr₂*τ` (`TauCeti.Smoo
 
 * `TauCeti.SmoothTwoForm.prodCongr_mem_diffeomorphStabilizer_prod_iff`: a product of
   diffeomorphisms preserves the product form exactly when each factor preserves its form.
-* `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`,
-  `TauCeti.SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self`: the factor swap exchanges
-  the two factors of a product form, and preserves the product of a form with itself.
+* `TauCeti.SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self`: the factor swap
+  preserves the product of a form with itself.
 * `HomologicalOrientation.homologicallyTrivialStabilizer_lt_diffeomorphStabilizer_prod_self`: the
   diffeomorphisms preserving `pr₁*σ + pr₂*σ` and acting trivially on `Hₙ(M × M; ℤ)` form a proper
   subgroup of the stabilizer.
@@ -81,16 +80,6 @@ theorem prodCongr_mem_diffeomorphStabilizer_prod_iff [Nonempty M] [Nonempty N]
   rw [SmoothForm.mem_diffeomorphStabilizer, h, prod_inj, SmoothForm.mem_diffeomorphStabilizer,
     SmoothForm.mem_diffeomorphStabilizer]
 
-/-- **Exchanging the factors of a product form.** The swap `M × N → N × M` pulls the product form
-`pr₁*τ + pr₂*σ` on `N × M` back to the product form `pr₁*σ + pr₂*τ` on `M × N`. -/
-theorem mpullback_prodComm_prod (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
-    SmoothForm.mpullback (Diffeomorph.prodComm I J M N ∞)
-        (Diffeomorph.prodComm I J M N ∞).contMDiff (prod τ σ) =
-      prod σ τ := by
-  simp only [prod_def, map_add, ← LinearMap.comp_apply, ← SmoothForm.mpullback_comp,
-    Diffeomorph.coe_prodComm, Function.comp_def, Prod.fst_swap, Prod.snd_swap]
-  exact add_comm _ _
-
 /-- **The factor swap preserves the square of a form.** On `M × M`, the swap `(x, y) ↦ (y, x)`
 preserves the product form `pr₁*σ + pr₂*σ`. -/
 theorem prodComm_mem_diffeomorphStabilizer_prod_self (σ : SmoothTwoForm I M) :
@@ -116,7 +105,7 @@ theorem homologicallyTrivialStabilizer_lt_diffeomorphStabilizer_prod_self
     (σ : SmoothTwoForm 𝓘(ℝ, E) M) :
     (σ.prod σ).homologicallyTrivialStabilizer (ModuleCat.of ℤ (ULift.{0} ℤ)) n <
       SmoothForm.diffeomorphStabilizer (σ.prod σ) :=
-  IsConcreteLE.lt_iff_le_and_exists.2
+  lt_iff_le_and_exists_mem_notMem.2
     ⟨SmoothForm.homologicallyTrivialStabilizer_le_diffeomorphStabilizer, _,
       SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self σ,
       o.prodComm_notMem_homologicallyTrivialStabilizer hn hn0 _⟩

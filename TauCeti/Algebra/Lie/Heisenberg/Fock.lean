@@ -423,7 +423,7 @@ private def fockAction : HeisenbergAlgebra B hB →ₗ[R] Module.End R (Heisenbe
 private theorem fockAction_mode (n : ℤ) (h : H) :
     fockAction B hB (mode B hB n h) = HeisenbergFockSpace.modeOperator B n h := by
   simp only [fockAction, LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap,
-    ofTwoCocycle.proj_apply, LinearEquiv.coe_coe, coe_ofProdLinearEquiv_symm, mode_apply,
+    ofTwoCocycle.proj_apply, LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv_symm, mode_apply,
     Equiv.symm_apply_apply, toFinsupp_single_tmul, Finsupp.lsum_single, LinearMap.snd_apply,
     map_zero, add_zero]
 

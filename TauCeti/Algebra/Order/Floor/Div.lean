@@ -23,6 +23,8 @@ ceiling division after subtracting a residue smaller than the divisor, and Hermi
 * `ENat.natCast_le_nsmul_add_iff_ceilDiv_le` rewrites an affine inequality in `ℕ∞`
   using natural-number ceiling division.
 * `Nat.le_ceilDiv_iff_mul_lt` characterizes the lower bounds of a ceiling division.
+* `Nat.div_lt_ceilDiv_iff` characterizes when the floor quotient is strictly below the ceiling
+  quotient.
 * `Nat.ceilDiv_eq_iff`: characterization of `a ⌈/⌉ b = c` for `0 < b`.
 * `Nat.ceilDiv_mul_sub_lt`: `(a ⌈/⌉ b) * b - a < b` for `0 < b`.
 * `Nat.ceilDiv_mul_sub_of_lt` evaluates a ceiling division after subtracting a residue
@@ -57,6 +59,13 @@ namespace Nat
 theorem le_ceilDiv_iff_mul_lt {a b c : ℕ} (hb : 0 < b) : c ≤ a ⌈/⌉ b ↔ c * b < a + b := by
   rw [Nat.ceilDiv_eq_add_pred_div, Nat.le_div_iff_mul_le hb]
   omega
+
+/-- The floor quotient is below the ceiling quotient exactly when the divisor is positive
+and does not divide the numerator. -/
+theorem div_lt_ceilDiv_iff {n j : ℕ} : j / n < j ⌈/⌉ n ↔ 0 < n ∧ ¬n ∣ j := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  rw [← not_le, ceilDiv_le_iff_le_mul hn, Nat.mul_comm n, Nat.dvd_iff_le_div_mul, and_iff_right hn]
 
 /-- For `0 < b`, ceiling division `a ⌈/⌉ b = c` holds iff `a ≤ c * b` and `c * b < a + b`. -/
 theorem ceilDiv_eq_iff {a b c : ℕ} (hb : 0 < b) :

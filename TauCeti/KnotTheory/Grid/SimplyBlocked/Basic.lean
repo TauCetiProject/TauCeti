@@ -571,7 +571,7 @@ theorem simplyBlockedSpecialization_relabelColumnsRenameEquiv (κ : Equiv.Perm (
     simplyBlockedSpecialization R (κ i) (GridChain.relabelColumnsRenameEquiv R κ c) =
       GridChain.simplyBlockedRelabelColumnsEquiv R κ i (simplyBlockedSpecialization R i c) := by
   ext y : 1
-  rw [simplyBlockedSpecialization_apply, ← LinearEquiv.coe_coe,
+  rw [simplyBlockedSpecialization_apply, ← LinearEquiv.coe_toLinearMap,
     GridChain.relabelColumnsRenameEquiv_apply, GridChain.simplyBlockedRelabelColumnsEquiv_apply,
     simplyBlockedSpecialization_apply, ← simplyBlockedRingHom_apply, ← simplyBlockedRingHom_apply,
     simplyBlockedRingHom_rename]
