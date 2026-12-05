@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict
-public import TauCeti.Topology.ImplicitAtlas.Trace
+public import TauCeti.Topology.ImplicitAtlas.Trace.Basic
 
 /-!
 # The traces of a restricted implicit atlas
