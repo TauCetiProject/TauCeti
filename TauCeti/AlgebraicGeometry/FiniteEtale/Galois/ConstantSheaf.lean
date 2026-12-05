@@ -26,7 +26,7 @@ themselves when `M` is commutative (`TauCeti.FiniteEtaleScheme.constantNonabelia
 
 The map `M → stalk` sends `m` to the germ of the constant function `m`; this germ does not depend
 on the point of the Galois site at which it is taken, since constant functions restrict to constant
-functions (`TauCeti.FiniteEtaleScheme.constantStalkHom_apply_eq`). Hence `Gal(Ω/K)`, which acts on
+functions (`TauCeti.FiniteEtaleScheme.grpGerm_constantSection`). Hence `Gal(Ω/K)`, which acts on
 germs by moving the point, fixes it. The map is surjective because a locally constant function is
 constant on the members of an étale cover, whose pullback to the Galois site covers it, as the
 restriction functor is cocontinuous. It is injective because the finite étale scheme attached to a
@@ -109,11 +109,12 @@ noncomputable def constantStalkHom :
     (basePoint K Ω).val).comp (constantSection K Ω M (basePoint K Ω).obj)
 
 /-- The germ of a constant function does not depend on the point at which it is taken. -/
-theorem constantStalkHom_apply_eq (T : ContAction FintypeCat.{u} Gal(Ω/K))
+@[simp]
+theorem grpGerm_constantSection (T : ContAction FintypeCat.{u} Gal(Ω/K))
     (t : (ContAction.fiberFunctor Gal(Ω/K)).obj T) (m : M) :
-    constantStalkHom K Ω M m =
-      (ContAction.point Gal(Ω/K)).grpGerm (constantGaloisSheaf K Ω M).obj T t
-        (constantSection K Ω M T m) := by
+    (ContAction.point Gal(Ω/K)).grpGerm (constantGaloisSheaf K Ω M).obj T t
+        (constantSection K Ω M T m) =
+      constantStalkHom K Ω M m := by
   have := (ContAction.point Gal(Ω/K)).isCofiltered
   obtain ⟨W, f, f', -⟩ := IsCofilteredOrEmpty.cone_objs (basePoint K Ω)
     ((ContAction.fiberFunctor Gal(Ω/K)).elementsMk T t)
@@ -124,7 +125,7 @@ theorem constantStalkHom_apply_eq (T : ContAction FintypeCat.{u} Gal(Ω/K))
   rw [map_constantSection] at h₁ h₂
   rw [f.map_val] at h₁
   rw [f'.map_val] at h₂
-  exact h₁.symm.trans h₂
+  exact h₂.symm.trans h₁
 
 /-- Every element of the stalk of the constant sheaf of groups is the germ of a constant
 function. -/
@@ -147,7 +148,7 @@ theorem constantStalkHom_surjective : Function.Surjective (constantStalkHom K Ω
       LocallyConstant.const _ m := by
     rw [hz] at hm
     simpa using hm.symm
-  rw [constantStalkHom_apply_eq K Ω M T' t', ← GrothendieckTopology.Point.grpGerm_map,
+  rw [← grpGerm_constantSection K Ω M T' t', ← GrothendieckTopology.Point.grpGerm_map,
     constantSection_apply, constantGaloisSheaf_obj_map_apply, hm']
 
 /-- The germ of a constant function determines the constant. -/
@@ -181,12 +182,13 @@ theorem constantStalkMulEquiv_symm_apply (m : M) :
   (constantStalkMulEquiv K Ω M).symm_apply_apply m
 
 /-- **`Gal(Ω/K)` acts trivially on the stalk of the constant sheaf of groups.** -/
+@[simp]
 theorem smul_constantStalk (g : Gal(Ω/K))
     (x : (ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj) : g • x = x := by
   -- `Gal(Ω/K)` acts on germs by moving the point, and constant germs do not depend on the point.
   obtain ⟨m, rfl⟩ := constantStalkHom_surjective K Ω M x
   rw [constantStalkHom, MonoidHom.comp_apply, ContAction.smul_grpGerm,
-    ← constantStalkHom_apply_eq, ← constantStalkHom_apply_eq]
+    grpGerm_constantSection, grpGerm_constantSection]
 
 /-- The discrete topology on the stalk of `constantGaloisSheaf K Ω M`, the topology for which
 `nonabelianH1EquivGalois` classifies its torsors by continuous Galois cohomology. -/

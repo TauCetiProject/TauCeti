@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.Instances.ZMod
+public import TauCeti.Algebra.Module.ZMod.Dual
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.ConstantSheaf
 public import TauCeti.FieldTheory.Galois.Complex
 
@@ -29,15 +30,6 @@ open CategoryTheory AlgebraicGeometry TauCeti.FiniteEtaleScheme
 
 namespace TauCeti.Examples.RealZModTwoTorsor
 
-/-- There are exactly two group homomorphisms from `ℤ/2` to itself. -/
-private theorem natCard_addMonoidHom_zmod_two : Nat.card (ZMod 2 →+ ZMod 2) = 2 := by
-  -- `ZMod.lift 2` identifies these with the homomorphisms `ℤ →+ ZMod 2` that kill `2`, and in
-  -- characteristic `2` every homomorphism kills `2 = 1 + 1`.
-  have h (f : ℤ →+ ZMod 2) : f (2 : ℕ) = 0 := by
-    rw [Nat.cast_ofNat, show (2 : ℤ) = 1 + 1 by norm_num, map_add, CharTwo.add_self_eq_zero]
-  rw [← Nat.card_congr (ZMod.lift 2), Nat.card_congr (Equiv.subtypeUnivEquiv h),
-    ← Nat.card_congr (zmultiplesHom (ZMod 2)), Nat.card_zmod]
-
 /-- **Two classes of étale `ℤ/2`-torsors over `ℝ`.** The constant étale sheaf of groups `ℤ/2` on
 `Spec ℝ` has exactly two isomorphism classes of torsors. -/
 theorem natCard_nonabelianH1 :
@@ -57,6 +49,6 @@ theorem natCard_nonabelianH1 :
       right_inv _ := rfl }
   rw [Nat.card_congr
     (c.trans (e.monoidHomCongrLeftEquiv.trans AddMonoidHom.toMultiplicative.symm))]
-  exact natCard_addMonoidHom_zmod_two
+  rw [natCard_addMonoidHom_zmod (ZModModule.char_nsmul_eq_zero 2), Nat.card_zmod]
 
 end TauCeti.Examples.RealZModTwoTorsor
