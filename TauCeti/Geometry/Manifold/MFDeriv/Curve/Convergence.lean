@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Convergence of the loops of converging cylinders in the tangent bundle
@@ -55,10 +54,7 @@ theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly {e : M �
         Manifold.curveVelocity I (fun τ ↦ u p.1 (s₀, τ)) p.2⟩ : TangentBundle I M))
       (atTop ×ˢ 𝓝 t₀) (𝓝 ⟨g (s₀, t₀), Manifold.curveVelocity I (fun τ ↦ g (s₀, τ)) t₀⟩) := by
   set α := g (s₀, t₀)
-  set T := trivializationAt E (TangentSpace I) α
   have hz : g (s₀, t₀) ∈ (extChartAt I α).source := mem_extChartAt_source α
-  have hT {x : M} (hx : x ∈ (extChartAt I α).source) : x ∈ T.baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
   have hw : Tendsto (fun p : ℕ × ℝ ↦ (s₀, p.2)) (atTop ×ˢ 𝓝 t₀) (𝓝 (s₀, t₀)) :=
     tendsto_const_nhds.prodMk_nhds (tendsto_snd.mono_left (le_of_eq rfl))
   have hmap : Tendsto (fun p : ℕ × ℝ ↦ (p.1, (s₀, p.2))) (atTop ×ˢ 𝓝 t₀)
@@ -70,19 +66,6 @@ theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly {e : M �
     rw [(he.isClosedEmbedding he_inj).isInducing.tendsto_nhds_iff]
     exact (((he.comp hg.continuous).tendsto _).comp hw).congr_uniformity
       ((tendstoLocallyUniformly_iff_forall_tendsto.1 hconv (s₀, t₀)).comp hmap)
-  -- In the tangent coordinates of the chart at `α`, `mfderiv` is the coordinate derivative, and the
-  -- velocity of a loop is the derivative of the cylinder along `(0, 1)`.
-  have hcoord {P : ℝ × ℝ → M} {w : ℝ × ℝ} (hP : ContinuousAt P w)
-      (hPw : P w ∈ (extChartAt I α).source) :
-      T.continuousLinearMapAt ℝ (P w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I P w (0, 1)) =
-        fderiv ℝ (extChartAt I α ∘ P) w (0, 1) := by
-    rw [← hP.symmL_fderiv_extChartAt_comp_apply hPw,
-      Bundle.Trivialization.continuousLinearMapAt_symmL _ (hT hPw)]
-  have hcv {P : ℝ × ℝ → M} {s t : ℝ} (hP : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I P (s, t)) :
-      Manifold.curveVelocity I (fun τ ↦ P (s, τ)) t = mfderiv 𝓘(ℝ, ℝ × ℝ) I P (s, t) (0, 1) :=
-    Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ P (a, b)) hP
-  refine (T.tendsto_mk_nhds_mk_iff ℝ (hT hz)).2 ⟨hpt, ?_⟩
-  rw [hcv ((hg _).mdifferentiableAt one_ne_zero), hcoord hg.continuous.continuousAt hz]
   -- The coordinate derivatives converge locally uniformly near `(s₀, t₀)`, to a continuous limit.
   have hS : g ⁻¹' (extChartAt I α).source ∈ 𝓝 (s₀, t₀) :=
     hg.continuous.continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds' hz)
@@ -94,13 +77,17 @@ theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly {e : M �
   have hfd : Tendsto (fun p : ℕ × ℝ ↦ fderiv ℝ (extChartAt I α ∘ u p.1) (s₀, p.2))
       (atTop ×ˢ 𝓝 t₀) (𝓝 (fderiv ℝ (extChartAt I α ∘ g) (s₀, t₀))) :=
     (hdc.tendsto.comp hw).congr_uniformity (h2.comp hmap)
-  have hsrc : ∀ᶠ p in atTop ×ˢ 𝓝 t₀, u p.1 (s₀, p.2) ∈ (extChartAt I α).source :=
-    hpt (extChartAt_source_mem_nhds' hz)
-  refine ((ContinuousLinearMap.apply ℝ E ((0 : ℝ), (1 : ℝ))).continuous.tendsto _ |>.comp
-    hfd).congr' ?_
-  filter_upwards [hsrc] with p hp
-  rw [hcv (hu p.1 _),
-    hcoord (hu p.1).continuous.continuousAt hp]
-  rfl
+  -- The velocity of a loop is the derivative of the cylinder along `(0, 1)`, whose convergence in
+  -- the tangent bundle follows from that of the coordinate derivatives.
+  have hcv {P : ℝ × ℝ → M} {s t : ℝ} (hP : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I P (s, t)) :
+      Manifold.curveVelocity I (fun τ ↦ P (s, τ)) t = mfderiv 𝓘(ℝ, ℝ × ℝ) I P (s, t) (0, 1) :=
+    Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ P (a, b)) hP
+  rw [hcv ((hg _).mdifferentiableAt one_ne_zero)]
+  refine (tendsto_tangentBundle_mfderiv_of_tendsto_fderiv_extChartAt_comp (Q := fun p ↦ u p.1)
+    (z := fun p ↦ (s₀, p.2)) hg.continuous.continuousAt hz
+    (Eventually.of_forall fun p ↦ (hu p.1).continuous.continuousAt) hpt (0, 1)
+    (((ContinuousLinearMap.apply ℝ E ((0 : ℝ), (1 : ℝ))).continuous.tendsto _).comp hfd)).congr
+    fun p ↦ ?_
+  rw [hcv (hu p.1 _)]
 
 end TauCeti
