@@ -65,10 +65,7 @@ theorem isCentral_of_isNormal_of_isReduced
       (le_top.trans ht.ge))
   have hpM : S.map e.toMonoidHom ≠ ⊤ := fun ht ↦
     hpS (Subgroup.map_injective e.injective (ht.trans (Subgroup.map_equiv_top e).symm))
-  obtain ⟨a, ha⟩ := ({0, 1, -1} : Finset K).exists_notMem
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-  have hperfect := GLSymplecticFin.commutator_eq_top (m := m) ha.1
-    (fun h ↦ (sq_eq_one_iff.mp h).elim ha.2.1 ha.2.2)
+  have hperfect := GLSymplecticFin.commutator_eq_top_of_infinite (m := m) (K := K)
   have hcenter := GLSymplecticFin.le_center_of_normal_of_ne_top hperfect _ hpM
   apply (CommHopfAlgCat.centerDefiningIdeal_le_iff H I).mp
   apply HopfIdeal.le_of_quotientPointsSubgroup_le (K := K)

@@ -34,6 +34,8 @@ subgroup of a product is trivial when both projection images are trivial, by ide
 Hopf ideal with the augmentation ideal.
 
 Affine group schemes of finite type remain finite type under products.
+
+The binary tensor product has the coproduct universal property in the coordinate category.
 -/
 
 public section
@@ -293,6 +295,48 @@ theorem mapValue_pointsMulEquiv_symm_apply (H K : FiniteTypeCommHopfAlgCat.{u, v
       (pointsMulEquiv B H K).symm
         (AlgHom.mapValue (H := H) φ p.1, AlgHom.mapValue (H := K) φ p.2) :=
   AffineGroup.Product.mapValue_pointsMulEquiv_symm_apply (R := R) (H₁ := H) (H₂ := K) φ p
+
+section Coproduct
+
+variable {H K L : FiniteTypeCommHopfAlgCat.{u, v} R}
+
+/-- The morphism out of the tensor product determined by a morphism on each factor. -/
+noncomputable def tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) : tensorProduct H K ⟶ L :=
+  ObjectProperty.homMk (_root_.CommHopfAlgCat.tensorProductDesc f.hom g.hom)
+
+/-- The underlying bialgebra map of the induced morphism multiplies the images of both factors. -/
+theorem toBialgHom_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
+    toBialgHom (tensorProductDesc f g) =
+      (Bialgebra.mulBialgHom R L).comp
+        (Bialgebra.TensorProduct.map (toBialgHom f) (toBialgHom g)) :=
+  _root_.CommHopfAlgCat.tensorProductDesc_hom f.hom g.hom
+
+/-- The morphism induced by a pair of maps sends a pure tensor to the product of its images. -/
+@[simp↓] theorem tensorProductDesc_apply_tmul (f : H ⟶ L) (g : K ⟶ L) (x : H) (y : K) :
+    toBialgHom (tensorProductDesc f g) (x ⊗ₜ[R] y) = toBialgHom f x * toBialgHom g y :=
+  _root_.CommHopfAlgCat.tensorProductDesc_apply_tmul f.hom g.hom x y
+
+/-- Restricting the induced morphism to the left tensor factor recovers its left input. -/
+@[simp] theorem includeLeft_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
+    includeLeft H K ≫ tensorProductDesc f g = f := by
+  apply (finiteTypeCommHopfAlgProperty R).ι.map_injective
+  exact _root_.CommHopfAlgCat.includeLeft_tensorProductDesc f.hom g.hom
+
+/-- Restricting the induced morphism to the right tensor factor recovers its right input. -/
+@[simp] theorem includeRight_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :
+    includeRight H K ≫ tensorProductDesc f g = g := by
+  apply (finiteTypeCommHopfAlgProperty R).ι.map_injective
+  exact _root_.CommHopfAlgCat.includeRight_tensorProductDesc f.hom g.hom
+
+/-- A morphism out of the tensor product is determined by its restrictions to the factors. -/
+@[ext] theorem tensorProduct_hom_ext {f g : tensorProduct H K ⟶ L}
+    (hl : includeLeft H K ≫ f = includeLeft H K ≫ g)
+    (hr : includeRight H K ≫ f = includeRight H K ≫ g) : f = g := by
+  apply (finiteTypeCommHopfAlgProperty R).ι.map_injective
+  exact _root_.CommHopfAlgCat.tensorProduct_hom_ext (congrArg (fun h ↦ h.hom) hl)
+    (congrArg (fun h ↦ h.hom) hr)
+
+end Coproduct
 
 end FiniteTypeCommHopfAlgCat
 
