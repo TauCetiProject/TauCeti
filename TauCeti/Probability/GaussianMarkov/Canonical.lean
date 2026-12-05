@@ -9,8 +9,6 @@ public import TauCeti.Probability.Distributions.Gaussian.Canonical
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Coordinate
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
 
-import TauCeti.Data.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -43,22 +41,6 @@ namespace TauCeti.Probability
 
 variable {ι ι' : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
 
-/-- The regression mean of `N(Q⁻¹ b, Q⁻¹)` given the second block `y`, written in the canonical
-parameters: `v_ι - (Q_{ιι})⁻¹ Q_{ιι'} (y - v_{ι'}) = (Q_{ιι})⁻¹ (b_ι - Q_{ιι'} y)` for
-`v = Q⁻¹ b`. -/
-private theorem inv_mulVec_comp_inl_sub (b : ι ⊕ ι' → ℝ) {Q : Matrix (ι ⊕ ι') (ι ⊕ ι') ℝ}
-    (hQ : Q.PosDef) (y : ι' → ℝ) :
-    (Q⁻¹ *ᵥ b) ∘ Sum.inl - ((Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂) *ᵥ (y - (Q⁻¹ *ᵥ b) ∘ Sum.inr) =
-      (Q.toBlocks₁₁)⁻¹ *ᵥ (b ∘ Sum.inl - Q.toBlocks₁₂ *ᵥ y) := by
-  -- the `ι`-block of `b = Q (Q⁻¹ b)`
-  have hb : b ∘ Sum.inl = Q.toBlocks₁₁ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inl) +
-      Q.toBlocks₁₂ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inr) := by
-    rw [← Matrix.mulVec_comp_inl, Matrix.mulVec_nonsing_inv_mulVec hQ.det_pos.ne'.isUnit]
-  rw [hb]
-  simp only [Matrix.mulVec_sub, Matrix.mulVec_add,
-    Matrix.nonsing_inv_mulVec_mulVec hQ.isUnit_det_toBlocks₁₁, ← Matrix.mulVec_mulVec]
-  abel
-
 /-- **Conditioning in canonical form.** For `x ~ N_C(b, Q)` on the split index set `ι ⊕ ι'` with
 `Q` positive definite, the conditional law of the `ι`-block given the `ι'`-block `y` is
 `N_C(b_ι - Q_{ιι'} y, Q_{ιι})`, almost everywhere for the law of the `ι'`-block. Either block may
@@ -73,7 +55,7 @@ theorem condDistrib_gaussianCanonical (b : ι ⊕ ι' → ℝ) {Q : Matrix (ι �
   refine hy.trans ?_
   rw [EuclideanSpace.gaussianCondMean_inv _ hQ, Matrix.gaussianCondCov_inv hQ]
   congr 1
-  rw [← inv_mulVec_comp_inl_sub b hQ y]
+  rw [← Matrix.inv_mulVec_comp_inl_sub hQ.det_pos.ne'.isUnit hQ.isUnit_det_toBlocks₁₁ b y]
   ext i
   simp [Matrix.toLpLin_apply, Function.comp_def]
 

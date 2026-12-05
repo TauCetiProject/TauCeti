@@ -8,7 +8,9 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Schur complements and rank-one inverse updates
@@ -33,8 +35,10 @@ Mathlib's block-inverse formula `Matrix.invOf_fromBlocks₂₂_eq` is restated w
 `IsUnit` hypotheses. For a block matrix `S` on `m ⊕ n` with `S` and its bottom-right block
 invertible, it reads off the first block row of `S⁻¹`: the inverse of its
 top-left block is the Schur complement `S₁₁ - S₁₂ S₂₂⁻¹ S₂₁`, and the regression coefficient
-`S₁₂ S₂₂⁻¹` is `-(P₁₁⁻¹ P₁₂)` for the blocks of `P = S⁻¹`. The diagonal blocks of a
-positive-definite matrix, being positive definite, are invertible.
+`S₁₂ S₂₂⁻¹` is `-(P₁₁⁻¹ P₁₂)` for the blocks of `P = S⁻¹`. When instead `S` and its top-left
+block are invertible, the first block row of `S (S⁻¹ b) = b` expresses the first block of
+`S⁻¹ b` through `S₁₁⁻¹`. The diagonal blocks of a positive-definite matrix, being positive
+definite, are invertible.
 
 Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the same
 `det (1 - ·)`. The same holds for every positive power, because
@@ -55,6 +59,8 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
   complement `A - B D⁻¹ C` is invertible, and the block-inverse formula through it.
 * `Matrix.inv_toBlocks₁₁_nonsing_inv` and `Matrix.toBlocks₁₂_mul_inv_toBlocks₂₂`: the Schur
   complement and the regression coefficient of `S` from the blocks of `S⁻¹`.
+* `Matrix.inv_mulVec_comp_inl_sub`: for `v = S⁻¹ b`, solving the first block row of `S v = b`
+  for `v₁` with `v₂` replaced by `y`.
 * `Matrix.PosDef.isUnit_det_toBlocks₁₁` and `Matrix.PosDef.isUnit_det_toBlocks₂₂`: the diagonal
   blocks of a positive-definite matrix are invertible.
 * `Matrix.isUnit_add_vecMulVec_iff`: a rank-one update is invertible exactly when its
@@ -316,6 +322,21 @@ theorem toBlocks₁₂_mul_inv_toBlocks₂₂ (hS : IsUnit S.det) (h₂₂ : IsU
   rw [nonsing_inv_nonsing_inv _ (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂), Matrix.mul_neg,
     neg_neg, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _
       (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂)]
+
+/-- **The first block of a block linear system.** If `S` and its top-left block are invertible,
+then for `v = S⁻¹ b` and any `y`, `v₁ - S₁₁⁻¹ S₁₂ (y - v₂) = S₁₁⁻¹ (b₁ - S₁₂ y)`: the first block
+row `S₁₁ v₁ + S₁₂ v₂ = b₁` of `S v = b`, solved for `v₁` after replacing `v₂` by `y`. -/
+theorem inv_mulVec_comp_inl_sub (hS : IsUnit S.det) (h₁₁ : IsUnit S.toBlocks₁₁.det)
+    (b : m ⊕ n → α) (y : n → α) :
+    (S⁻¹ *ᵥ b) ∘ Sum.inl - (S.toBlocks₁₁⁻¹ * S.toBlocks₁₂) *ᵥ (y - (S⁻¹ *ᵥ b) ∘ Sum.inr) =
+      S.toBlocks₁₁⁻¹ *ᵥ (b ∘ Sum.inl - S.toBlocks₁₂ *ᵥ y) := by
+  -- the first block of `b = S (S⁻¹ b)`
+  have hb : b ∘ Sum.inl = S.toBlocks₁₁ *ᵥ ((S⁻¹ *ᵥ b) ∘ Sum.inl) +
+      S.toBlocks₁₂ *ᵥ ((S⁻¹ *ᵥ b) ∘ Sum.inr) := by
+    rw [← mulVec_comp_inl, mulVec_nonsing_inv_mulVec hS]
+  rw [hb]
+  simp only [mulVec_sub, mulVec_add, nonsing_inv_mulVec_mulVec h₁₁, ← mulVec_mulVec]
+  abel
 
 end BlockInverse
 
