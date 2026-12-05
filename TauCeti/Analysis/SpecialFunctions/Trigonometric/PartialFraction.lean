@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanhSeries
 
@@ -56,6 +57,8 @@ integer complement. Differentiating the cotangent expansion gives the squared co
   the paired expansion of `π / sin (π z)`, locally uniformly on `ℂ \ ℤ` and pointwise.
 * `TauCeti.hasSumLocallyUniformlyOn_pi_sq_div_sin_sq`, `TauCeti.pi_sq_div_sin_sq_eq_tsum`:
   the integer-indexed expansion of `π² / sin² (π z)`, locally uniformly on `ℂ \ ℤ` and pointwise.
+* `TauCeti.hasSum_one_div_sub_sq_add_one_div_add_sq`: the squared cosecant expansion with
+  the zero pole removed and the remaining poles paired.
 
 ## References
 
@@ -176,28 +179,22 @@ private theorem hasSum_alternating_cotTerm {z : ℂ} (hz : z ∈ integerCompleme
   have hOdd' : HasSum (fun k : ℕ ↦ (-1) ^ (2 * k + 1) * cotTerm z (2 * k))
       (-(π * cot (π * z) - π / 2 * cot (π * (z / 2)))) := by
     refine hOdd.congr_fun fun k ↦ ?_
-    rw [Odd.neg_one_pow (show Odd (2 * k + 1) from ⟨k, rfl⟩), neg_one_mul]
+    have hk : Odd (2 * k + 1) := ⟨k, rfl⟩
+    rw [hk.neg_one_pow, neg_one_mul]
   have hEven' : HasSum (fun k : ℕ ↦ (-1) ^ (2 * k + 1 + 1) * cotTerm z (2 * k + 1))
       ((π * cot (π * (z / 2)) - 1 / (z / 2)) / 2) := by
     refine hEven.congr_fun fun k ↦ ?_
+    have hk : Even (2 * k + 1 + 1) := ⟨k + 1, by omega⟩
     rw [cotTerm_div_two, mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℂ) ≠ 0),
-      Even.neg_one_pow (show Even (2 * k + 1 + 1) from ⟨k + 1, by omega⟩), one_mul]
+      hk.neg_one_pow, one_mul]
   have h := hOdd'.even_add_odd (f := fun n ↦ (-1) ^ (n + 1) * cotTerm z n) hEven'
   suffices hh : (π / sin (π * z) - 1 / z : ℂ) =
       -(π * cot (π * z) - π / 2 * cot (π * (z / 2))) +
         (π * cot (π * (z / 2)) - 1 / (z / 2)) / 2 by rw [hh]; exact h
   set w : ℂ := π * (z / 2)
   have hdouble : (π : ℂ) * z = 2 * w := by dsimp [w]; ring
-  have hsin := sin_pi_mul_ne_zero hz
-  rw [hdouble, sin_two_mul] at hsin
-  have hs := (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp hsin).1).2
-  have hc := (mul_ne_zero_iff.mp hsin).2
-  have htrig : 1 / sin (2 * w) = cot w - cot (2 * w) := by
-    rw [cot_eq_cos_div_sin, cot_eq_cos_div_sin, sin_two_mul, cos_two_mul]
-    field_simp [hs, hc]
-    ring
   have hpole : (1 / (z / 2)) / 2 = 1 / z := by field_simp [integerComplement.ne_zero hz]
-  rw [hdouble, div_eq_mul_one_div, htrig]
+  rw [hdouble, div_eq_mul_one_div, one_div_sin_two_mul]
   linear_combination hpole
 
 /-- The nonzero poles of the cosecant pair with alternating signs, locally uniformly off `ℤ`. -/
@@ -258,23 +255,28 @@ theorem tsum_one_div_sub_intCast_sq_eq_add_tsum (z : ℂ) :
   simpa only [f, Int.cast_zero, Int.cast_natCast, Int.cast_neg, Int.cast_add, Int.cast_one,
     Nat.cast_add, Nat.cast_one, sub_zero, sub_neg_eq_add] using heq
 
-private theorem hasSum_inv_sub_add_sq {z : ℂ} (hz : z ∈ integerComplement) :
+/-- The squared cosecant expansion at a noninteger, with the zero pole removed and the
+remaining poles paired at opposite integers. -/
+theorem hasSum_one_div_sub_sq_add_one_div_add_sq {z : ℂ} (hz : z ∈ integerComplement) :
     HasSum (fun n : ℕ ↦ 1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)
       (π ^ 2 / sin (π * z) ^ 2 - 1 / z ^ 2) := by
   have hTerm (n : ℕ) {w : ℂ} (hw : w ∈ integerComplement) :
       HasDerivAt (fun u ↦ cotTerm u n)
-        (-(1 / (w - (n + 1)) ^ 2 + 1 / (w + (n + 1)) ^ 2)) w :=
-    hasDerivAt_cotTerm n
-      (sub_ne_zero.mpr fun h ↦ hw ⟨(n : ℤ) + 1, by simpa using h.symm⟩)
-      (fun h ↦ hw ⟨-((n : ℤ) + 1), by simpa using (eq_neg_of_add_eq_zero_left h).symm⟩)
+        (-(1 / (w - (n + 1)) ^ 2 + 1 / (w + (n + 1)) ^ 2)) w := by
+    refine hasDerivAt_cotTerm n ?_ ?_
+    · simpa only [Int.cast_neg, Int.cast_add, Int.cast_natCast, Int.cast_one, sub_eq_add_neg] using
+        integerComplement_add_ne_zero hw (-((n : ℤ) + 1))
+    · simpa only [Int.cast_add, Int.cast_natCast, Int.cast_one] using
+        integerComplement_add_ne_zero hw ((n : ℤ) + 1)
   have hOpen : IsOpen integerComplement := isOpen_compl_range_intCast
   have hDiff := hasSumLocallyUniformlyOn_cotTerm.deriv hOpen fun n z hz ↦
     (hTerm n hz).differentiableAt.differentiableWithinAt
   have h := (hDiff.hasSum hz).neg
-  rw [show (π ^ 2 / sin (π * z) ^ 2 - 1 / z ^ 2 : ℂ) =
-      -deriv (fun w : ℂ ↦ π * cot (π * w) - 1 / w) z by
+  have hDeriv : (π ^ 2 / sin (π * z) ^ 2 - 1 / z ^ 2 : ℂ) =
+      -deriv (fun w : ℂ ↦ π * cot (π * w) - 1 / w) z := by
     rw [(pi_mul_cot_sub_inv_hasDerivAt hz).deriv]
-    ring]
+    ring
+  rw [hDeriv]
   refine h.congr_fun fun n ↦ ?_
   rw [(hTerm n hz).deriv, neg_neg]
 
@@ -285,7 +287,8 @@ theorem hasSumLocallyUniformlyOn_pi_sq_div_sin_sq :
   refine hasSumLocallyUniformly_one_div_sub_intCast_sq.hasSumLocallyUniformlyOn.congr_right ?_
   intro z hz
   dsimp only
-  rw [tsum_one_div_sub_intCast_sq_eq_add_tsum, (hasSum_inv_sub_add_sq hz).tsum_eq]
+  rw [tsum_one_div_sub_intCast_sq_eq_add_tsum,
+    (hasSum_one_div_sub_sq_add_one_div_add_sq hz).tsum_eq]
   ring
 
 /-- The integer-indexed partial-fraction expansion of `π² / sin² (π z)`. -/
