@@ -51,6 +51,7 @@ theorem integrableOn_eval_mul_exp_neg_mul_Ioi (p : ℝ[X]) (a : ℝ) {c : ℝ} (
     (isBigO_refl (fun x ↦ exp (-(c / 2) * x)) atTop)
   refine (h.congr_left fun x ↦ ?_).trans (by simp only [one_mul]; exact isBigO_refl _ _)
   rw [mul_assoc, ← exp_add]
-  ring_nf
+  congr 2
+  ring
 
 end Polynomial

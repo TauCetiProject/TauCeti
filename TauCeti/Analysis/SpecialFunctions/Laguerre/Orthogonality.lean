@@ -220,6 +220,9 @@ theorem integral_id_mul_laguerre_mul_laguerre_laguerreMeasure (hα : -1 < α) (n
   rw [hΓ, Nat.factorial_succ]
   push_cast
   field_simp
-  ring_nf
+  -- `field_simp` leaves the two Gamma arguments in different but equal forms
+  have harg : (n : ℝ) + 1 + α + 1 = n + (α + 1) + 1 := by ring
+  rw [harg]
+  ring
 
 end Polynomial

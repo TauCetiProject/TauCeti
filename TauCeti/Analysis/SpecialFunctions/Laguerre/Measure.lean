@@ -127,7 +127,8 @@ theorem integral_smul_laguerreMeasure (f : ℝ → E) :
   rw [integral_laguerreMeasure, integral_laguerreMeasure]
   refine setIntegral_congr_fun measurableSet_Ioi fun x hx => ?_
   rw [smul_smul, rpow_add_one (mem_Ioi.1 hx).ne']
-  ring_nf
+  congr 1
+  ring
 
 /-! ### Moments -/
 

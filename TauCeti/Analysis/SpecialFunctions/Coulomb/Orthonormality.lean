@@ -61,8 +61,11 @@ private theorem exists_hydrogenRadial_eq_eval_mul_exp (n ℓ : ℕ) :
       √(((n - ℓ - 1)! : ℝ) / ((n + ℓ)! : ℝ))) * (C 2 * X) ^ (ℓ + 1) *
     (laguerre (2 * (ℓ : ℝ) + 1) (n - ℓ - 1)).comp (C (2 / (n : ℝ)) * X)
   have hQ (r : ℝ) : hydrogenRadial n ℓ r = Q.eval r * exp (-(n : ℝ)⁻¹ * r) := by
-    simp only [hydrogenRadial_def, Q, eval_mul, eval_C, eval_pow, eval_X, eval_comp]
-    ring_nf
+    -- bring the arguments of the exponential and of the Laguerre polynomial to the forms in `Q`
+    have he : -r / (n : ℝ) = -(n : ℝ)⁻¹ * r := by ring
+    have hl : 2 * r / (n : ℝ) = 2 / n * r := by ring
+    simp only [hydrogenRadial_def, Q, eval_mul, eval_C, eval_pow, eval_X, eval_comp, he, hl]
+    ring
   refine ⟨Q, derivative Q - C (n : ℝ)⁻¹ * Q, fun r => ⟨hQ r, ?_⟩⟩
   rw [funext hQ]
   convert (Q.hasDerivAt r).mul ((hasDerivAt_id' r).const_mul (-(n : ℝ)⁻¹)).exp using 1
@@ -142,6 +145,40 @@ private theorem integral_hydrogenRadial_mul_of_ne {ℓ m n : ℕ} (hm : ℓ < m)
     linarith
   exact_mod_cast (pow_left_inj₀ hm0.le hn0.le two_ne_zero).1 hsq
 
+/-- The scaling identity behind the normalisation: with `n = N + ℓ + 1`, the square of
+`φ_{n,ℓ}` at `n x / 2` is `N! / ((N + 2ℓ + 1)! n²)` times `x^{2ℓ+2} e^{-x} (L_N^{(2ℓ+1)}(x))²`. -/
+private theorem hydrogenRadial_mul_self_mul_div_two (N ℓ : ℕ) (x : ℝ) :
+    hydrogenRadial (N + ℓ + 1) ℓ ((N + ℓ + 1 : ℕ) * x / 2) *
+        hydrogenRadial (N + ℓ + 1) ℓ ((N + ℓ + 1 : ℕ) * x / 2) =
+      (N ! : ℝ) / (N + 2 * ℓ + 1)! / ((N + ℓ + 1 : ℕ) : ℝ) ^ 2 *
+        (x ^ (2 * ℓ + 2) * exp (-x) *
+          ((laguerre (2 * (ℓ : ℝ) + 1) N).eval x * (laguerre (2 * (ℓ : ℝ) + 1) N).eval x)) := by
+  have hN : N + ℓ + 1 - ℓ - 1 = N ∧ N + ℓ + 1 + ℓ = N + 2 * ℓ + 1 := by omega
+  simp only [hydrogenRadial_def, hN.1, hN.2]
+  set n : ℝ := ((N + ℓ + 1 : ℕ) : ℝ)
+  set F : ℝ := ((N + 2 * ℓ + 1)! : ℝ)
+  set L : ℝ[X] := laguerre (2 * (ℓ : ℝ) + 1) N
+  have hn0 : n ≠ 0 := by positivity
+  have hF : F ≠ 0 := by positivity
+  -- the argument of the Laguerre polynomial is `x`, and the exponential factor squares to `e^{-x}`
+  have harg : 2 * (n * x / 2) / n = x := by field_simp
+  have hexp : exp (-(n * x / 2) / n) ^ 2 = exp (-x) := by
+    rw [← exp_natCast_mul]
+    congr 1
+    field_simp
+    ring
+  have hs : √((N ! : ℝ) / F) ^ 2 * F = N ! := by
+    rw [sq_sqrt (by positivity)]
+    field_simp
+  have hsg : ((-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1))) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  rw [harg]
+  generalize exp (-(n * x / 2) / n) = E at hexp ⊢
+  field_simp
+  linear_combination (√((N ! : ℝ) / F) ^ 2 * F * n ^ 2 * (n * x) ^ (2 * ℓ + 2) * E ^ 2 *
+      L.eval x ^ 2) * hsg +
+    (n ^ 2 * (n * x) ^ (2 * ℓ + 2) * L.eval x ^ 2) * (E ^ 2 * hs + N ! * hexp)
+
 /-- **Normalisation**: `∫₀^∞ φ_{n,ℓ}² dr = 1` for `ℓ < n`, by the substitution `x = 2r/n` and
 the first moment of `(Lₖ^{(2ℓ+1)})²`. -/
 private theorem integral_hydrogenRadial_mul_self {ℓ n : ℕ} (hn : ℓ < n) :
@@ -155,28 +192,9 @@ private theorem integral_hydrogenRadial_mul_self {ℓ n : ℕ} (hn : ℓ < n) :
   have hpt (r : ℝ) : hydrogenRadial (N + ℓ + 1) ℓ r * hydrogenRadial (N + ℓ + 1) ℓ r =
       q / n' ^ 2 * g (2 / n' * r) := by
     obtain ⟨x, rfl⟩ : ∃ x, r = n' * x / 2 := ⟨2 / n' * r, by field_simp⟩
-    have hN : N + ℓ + 1 - ℓ - 1 = N ∧ N + ℓ + 1 + ℓ = N + 2 * ℓ + 1 := by omega
-    -- the arguments of the Laguerre polynomial, of the power and of the exponential
-    have h1 : 2 * (n' * x / 2) / n' = x := by field_simp
-    have h2 : 2 / n' * (n' * x / 2) = x := by field_simp
-    have h3 : 2 * (n' * x / 2) = n' * x := by ring
-    have h4 : -(n' * x / 2) / n' = -x / 2 := by field_simp
-    have hexp : exp (-x) = exp (-x / 2) ^ 2 := by rw [sq, ← exp_add]; ring_nf
-    rw [hydrogenRadial_def, hN.1, hN.2, ← hn', ← hq, h1, h2, h3, h4]
-    simp only [g]
-    rw [hexp]
-    have hA : (-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1)) / n' ^ (ℓ + 2) * √q * (n' * x) ^ (ℓ + 1) =
-        (-1) ^ (ℓ + 1 + (N + ℓ + 1)) * √q * x ^ (ℓ + 1) / n' := by
-      rw [mul_pow]
-      field_simp
-      ring
-    have hs : √q * √q = q := Real.mul_self_sqrt (by positivity)
-    have hsg : ((-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1))) ^ 2 = 1 := by
-      rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-    rw [hA]
-    linear_combination x ^ (2 * ℓ + 2) * exp (-x / 2) ^ 2 *
-      (laguerre (2 * (ℓ : ℝ) + 1) N).eval x ^ 2 / n' ^ 2 *
-      (((-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1))) ^ 2 * hs + q * hsg)
+    have hx : 2 / n' * (n' * x / 2) = x := by field_simp
+    rw [hx]
+    exact hydrogenRadial_mul_self_mul_div_two N ℓ x
   have hg : ∫ x in Ioi (0 : ℝ), g x = 2 * n' * (N + 2 * ℓ + 1)! / N ! := by
     have h := Polynomial.integral_id_mul_laguerre_mul_laguerre_laguerreMeasure
       (α := 2 * ℓ + 1) (by linarith [ℓ.cast_nonneg (α := ℝ)]) N
