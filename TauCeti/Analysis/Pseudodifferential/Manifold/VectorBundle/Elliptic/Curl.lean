@@ -28,9 +28,9 @@ theory are developed, and records that it is not elliptic there.
   `σ_geom(curl)(ξ) = ⋆(ξ ∧ ·)`, which kills the one-form `ξ`
   (`TauCeti.not_isSectionEllipticAt_curlSection`).
 
-By contrast `curl_ℂ ∘ curl_ℂ + d_ℂ ∘ d*_ℂ` is the complexified Hodge Laplacian of one-forms
-(`TauCeti.hodgeLaplacianSection_eq_curlSection_comp_curlSection_add_comp`), which is of Laplace
-type, hence elliptic.
+By contrast, for the real operators on the sections of `T*M`, `curl ∘ curl + d ∘ d*` is the
+Hodge Laplacian of one-forms
+(`TauCeti.curlSection_comp_curlSection_add_mextDerivSection_comp_codifferentialSection`).
 
 ## References
 

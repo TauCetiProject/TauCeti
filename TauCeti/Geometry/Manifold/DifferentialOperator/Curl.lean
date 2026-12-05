@@ -41,9 +41,9 @@ interior point (`TauCeti.not_isSectionEllipticAt_curlSection`).
 
 The curl is nevertheless a square root of part of the Hodge Laplacian. On sections,
 `curl ∘ curl = d* ∘ d` (`TauCeti.curlSection_comp_curlSection`), so the Hodge Laplacian of one-forms
-splits as `Δ = curl ∘ curl + d ∘ d*`
-(`TauCeti.hodgeLaplacianSection_eq_curlSection_comp_curlSection_add_comp`). On symbols this is the
-identity `ξ × (ξ × α) = ⟪ξ, α⟫ ξ - ‖ξ‖² α` of the cross product:
+splits as `curl ∘ curl + d ∘ d* = Δ`
+(`TauCeti.curlSection_comp_curlSection_add_mextDerivSection_comp_codifferentialSection`). On
+symbols this is the identity `ξ × (ξ × α) = ⟪ξ, α⟫ ξ - ‖ξ‖² α` of the cross product:
 
 `σ_geom(curl)(ξ)² α = α(ξ♯) ξ - ‖ξ‖² α`,
 
@@ -71,8 +71,8 @@ direction of `ξ`.
   curl is not elliptic.
 * `TauCeti.curlSection_comp_curlSection`, `TauCeti.curlSection_curlSection`: `curl ∘ curl = d* ∘ d`
   on sections.
-* `TauCeti.hodgeLaplacianSection_eq_curlSection_comp_curlSection_add_comp`: the Hodge Laplacian of
-  one-forms is `Δ = curl ∘ curl + d ∘ d*`.
+* `TauCeti.curlSection_comp_curlSection_add_mextDerivSection_comp_codifferentialSection`: the
+  Hodge Laplacian of one-forms is `curl ∘ curl + d ∘ d* = Δ`.
 * `TauCeti.sectionPrincipalSymbol_curlSection_sectionPrincipalSymbol_curlSection_apply`: the
   square of the symbol is `α ↦ α(ξ♯) ξ - ‖ξ‖² α`.
 * `TauCeti.ker_sectionPrincipalSymbol_curlSection`: at a nonzero covector `ξ` the kernel of the
@@ -246,12 +246,12 @@ theorem curlSection_curlSection
       codifferentialSection o (k := 1) (l := 1) rfl (mextDerivSection I M 1 s) :=
   LinearMap.congr_fun (curlSection_comp_curlSection o) s
 
-/-- **The Hodge Laplacian of one-forms through the curl**: `Δ = curl ∘ curl + d ∘ d*` on the smooth
-sections of `T*M`, the form version of `-∇²X = ∇ × ∇ × X - ∇(∇ · X)`. -/
-theorem hodgeLaplacianSection_eq_curlSection_comp_curlSection_add_comp :
-    hodgeLaplacianSection o (k := 1) (l := 2) rfl =
-      curlSection o ∘ₗ curlSection o +
-        mextDerivSection I M 0 ∘ₗ codifferentialSection o (k := 0) (l := 2) rfl := by
+/-- **The Hodge Laplacian of one-forms through the curl**: `curl ∘ curl + d ∘ d* = Δ` on the smooth
+sections of `T*M`, the form version of `∇ × ∇ × X - ∇(∇ · X) = -∇²X`. -/
+theorem curlSection_comp_curlSection_add_mextDerivSection_comp_codifferentialSection :
+    curlSection o ∘ₗ curlSection o +
+        mextDerivSection I M 0 ∘ₗ codifferentialSection o (k := 0) (l := 2) rfl =
+      hodgeLaplacianSection o (k := 1) (l := 2) rfl := by
   refine LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective ?_
   simp [← SmoothForm.curl_curl_add_mextDerivₗ_codifferential]
 
