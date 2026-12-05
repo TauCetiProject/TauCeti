@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Faithful
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Bottom-preserving ordinal maps from mixed walking-adjunction cells
@@ -18,7 +20,8 @@ maps. The path `(fg)ⁿf` gives `[n]`, and this is a bijection on objects.
 The functor `botOrdinal` supplies the cells-to-ordinals direction of the mixed
 hom-category comparison. Appending `f` to a positive endopath corresponds to
 adjoining a bottom vertex; appending `g` to a mixed path forgets bottom
-preservation. The corresponding cell formulas describe these two whiskerings. Adjunction
+preservation. The corresponding cell formulas describe these two whiskerings, and whiskering
+the counit by a mixed path gives the counit of the bottom-vertex adjunction. Adjunction
 transposition agrees with transposition of the interpreted ordinal maps.
 
 ## References
@@ -146,6 +149,23 @@ theorem plusOrdinal_map_whiskerRight_g {p q : plus ⟶ minus} (α : p ⟶ q) :
   exact ordinalInterpretation.map₂_whiskerRight_app_heq α g forgetBot
     (congrArg Cat.Hom.toFunctor ordinalInterpretation_map_g) .star
 
+/-- Appending the comonad `g ≫ f` forgets bottom preservation and adjoins a new bottom
+vertex. -/
+theorem botOrdinal_obj_comp_g_comp_f (q : plus ⟶ minus) :
+    botOrdinal.obj (q ≫ g ≫ f) = adjoinBot.obj (forgetBot.obj (botOrdinal.obj q)) := by
+  rw [← Category.assoc, botOrdinal_obj_comp_f, plusOrdinal_obj_comp_g]
+
+/-- Whiskering the counit by a mixed path is the counit of the bottom-vertex adjunction at its
+ordinal. -/
+theorem botOrdinal_map_whiskerLeft_counit_eq_counit_app (q : plus ⟶ minus) :
+    botOrdinal.map (q ◁ counit) = eqToHom (botOrdinal_obj_comp_g_comp_f q) ≫
+      adjoinBotAdjunction.counit.app (botOrdinal.obj q) ≫
+        eqToHom (congrArg botOrdinal.obj (Category.comp_id q)).symm := by
+  apply eq_of_heq
+  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  rw [botOrdinal_map, ← ordinalInterpretation_map₂_counit_app]
+  exact ordinalInterpretation.map₂_whiskerLeft_app_heq q counit .star
+
 /-- Interpreting an adjunction transpose is transposition across the adjunction
 adjoining a bottom vertex. The transports identify the interpreted free and
 forgetful boundaries. -/
@@ -201,5 +221,51 @@ theorem botOrdinal_map_whiskerLeft_counit :
   -- The target path evaluates to the one-vertex ordinal.
   change (_ : Fin 1) = _
   exact Subsingleton.elim _ _
+
+private theorem botOrdinal_map_whiskerRight_heq
+    {a : WalkingAdjunction} {p q : plus ⟶ a} (α : p ⟶ q)
+    {r : a ⟶ minus} {r' : a ⟶ plus} (hr : r ≫ g = r')
+    {X Y : BotPreserving} {β : X ⟶ Y}
+    (hX : botOrdinal.obj (p ≫ r) = X) (hY : botOrdinal.obj (q ≫ r) = Y)
+    (hplus : plusOrdinal.map (α ▷ r') ≍ forgetBot.map β) :
+    botOrdinal.map (α ▷ r) ≍ β := by
+  refine (conj_eqToHom_iff_heq _ _ hX hY).mp ?_
+  apply forgetBot.map_injective
+  simp only [Functor.map_comp, eqToHom_map]
+  apply eq_of_heq
+  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  have hg := heq_of_eq (plusOrdinal_map_whiskerRight_g (α ▷ r))
+  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at hg
+  have hassoc : (α ▷ r) ▷ g ≍ α ▷ r' := by
+    rw [Bicategory.whiskerRight_comp_symm]
+    simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv,
+      eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+    exact congr_arg_heq (fun s ↦ α ▷ s) hr
+  have hmap := plusOrdinal.map_heq (by rw [Strict.assoc, hr]) (by rw [Strict.assoc, hr]) hassoc
+  exact hg.symm.trans (hmap.trans hplus)
+
+/-- Any doubly whiskered generating unit into `plus ⟶ minus` acts under `botOrdinal`
+as the corresponding bottom-preserving coface map. -/
+theorem botOrdinal_map_unit_whiskered (a b : ℕ) :
+    botOrdinal.map (((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
+      BotPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
+  refine botOrdinal_map_whiskerRight_heq _ (fg_loopPow_comp_f_comp_g b) ?_ ?_ ?_
+  · rw [Strict.comp_id, fg_loopPow_comp_fg_loopPow_comp_f, botOrdinal_obj_loopPow_comp_f]
+  · rw [loopPow_comp_self, fg_loopPow_comp_fg_loopPow_comp_f, botOrdinal_obj_loopPow_comp_f]
+    congr 1; omega
+  · refine (plusOrdinal_map_unit_whiskered (n := a) (m := b + 1) (k := a + b) (by omega)).trans ?_
+    exact heq_of_eq (by rw [forgetBot_map_δ, Fin.succ_mk])
+
+/-- Any doubly whiskered generating counit into `plus ⟶ minus` acts under `botOrdinal`
+as the corresponding bottom-preserving codegeneracy map. -/
+theorem botOrdinal_map_counit_whiskered (a b : ℕ) :
+    botOrdinal.map ((((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b) ≍
+      BotPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
+  refine botOrdinal_map_whiskerRight_heq _ (gf_loopPow_comp_g b) ?_ ?_ ?_
+  · rw [fg_loopPow_comp_f_comp_gf, fg_loopPow_comp_f_comp_gf_loopPow, botOrdinal_obj_loopPow_comp_f]
+    congr 1; omega
+  · rw [Strict.comp_id, fg_loopPow_comp_f_comp_gf_loopPow, botOrdinal_obj_loopPow_comp_f]
+  · refine (plusOrdinal_map_counit_whiskered a b).trans ?_
+    exact heq_of_eq (forgetBot_map_σ ⟨b, by omega⟩).symm
 
 end TauCeti.WalkingAdjunction

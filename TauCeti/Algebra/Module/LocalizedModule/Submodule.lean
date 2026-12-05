@@ -32,6 +32,8 @@ This file proves the following facts about submodules and localized modules:
   localization of `R` at `S`, every finitely generated `R`-submodule of the `F`-span of an
   `R`-submodule `M` is carried into `M` by a single element of `S`. This is the uniform version of
   Mathlib's `multiple_mem_span_of_mem_localization_span`.
+* `Submodule.span_inf_restrictScalars_of_isLocalization`: over a localization `F` of `R`, taking
+  `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
@@ -101,6 +103,18 @@ theorem FG.exists_smul_mem_of_le_span {N : Submodule R E} (hN : N.FG)
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := mem_sup.1 hv
     rw [smul_add, mul_smul, mul_comm, mul_smul]
     exact add_mem (smul_mem _ r₂ (h₁ v₁ hv₁)) (smul_mem _ r₁ (h₂ v₂ hv₂))
+
+variable (M) in
+/-- **Spans and intersections with a submodule.** If `F` is the localization of `R` at `S`, the
+`F`-span of the intersection of an `R`-submodule `M` with an `F`-submodule `P` is the intersection
+of the `F`-span of `M` with `P`. -/
+theorem span_inf_restrictScalars_of_isLocalization (S : Submonoid R) [IsLocalization S F]
+    (P : Submodule F E) :
+    span F ((M ⊓ P.restrictScalars R : Submodule R E) : Set E) = span F (M : Set E) ⊓ P := by
+  have := isLocalizedModule_id S E F
+  have h (N : Submodule R E) : span F (N : Set E) = N.localized' F S LinearMap.id := by
+    simp [localized'_eq_span]
+  rw [h, localized'_inf, ← h, ← h, coe_restrictScalars, span_eq]
 
 variable (M) in
 /-- If `F` is the localization of `R` at `S`, the inclusion of an `R`-submodule spanning the

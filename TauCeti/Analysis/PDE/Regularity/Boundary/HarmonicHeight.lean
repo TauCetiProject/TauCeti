@@ -13,7 +13,6 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 import TauCeti.Analysis.PDE.Regularity.Boundary.ScalarBootstrap
 import TauCeti.Analysis.PDE.Regularity.Classical
-import TauCeti.Analysis.PDE.Regularity.Interior.Basic
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.Wkp.SmoothClosure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable

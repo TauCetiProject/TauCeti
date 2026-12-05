@@ -32,7 +32,8 @@ homomorphism `K₀(A) → K₀(B)` through the unitization `Unitization.starMap 
 
 ## Main statements
 
-* `TauCeti.UnitizationKZero.map_id` and `TauCeti.UnitizationKZero.map_comp`: functoriality.
+* `TauCeti.UnitizationKZero.map_id`, `TauCeti.UnitizationKZero.map_comp` and
+  `TauCeti.UnitizationKZero.map_map`: functoriality.
 * `TauCeti.UnitizationKZero.map_zero`: the zero homomorphism induces zero on `K₀`, and so
   `TauCeti.UnitizationKZero.map_comp_map_eq_zero`: star homomorphisms composing to zero induce
   homomorphisms composing to zero.
@@ -233,6 +234,12 @@ theorem map_comp (ψ : B →⋆ₙₐ[R] C) (φ : A →⋆ₙₐ[R] B) :
     NonUnitalStarRingHom.ext fun _ ↦ rfl
   rw [coe_map, AddMonoidHom.comp_apply, coe_map, coe_map, Unitization.starMap_comp, h,
     ProjectionKZero.map_comp, AddMonoidHom.comp_apply]
+
+/-- Applying the homomorphisms induced by `φ` and then by `ψ` on `K₀` is applying the homomorphism
+induced by their composite. -/
+theorem map_map (ψ : B →⋆ₙₐ[R] C) (φ : A →⋆ₙₐ[R] B) (x : UnitizationKZero R A) :
+    map ψ (map φ x) = map (ψ.comp φ) x := by
+  rw [map_comp, AddMonoidHom.comp_apply]
 
 /-- **Zero maps.** The zero homomorphism `A → B` induces the zero homomorphism on `K₀`: its
 unitization is the augmentation `A⁺ → R` followed by the scalar inclusion `R → B⁺`. -/

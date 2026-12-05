@@ -71,6 +71,12 @@ theorem diracScatteringRho_def (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
     diracScatteringRho q t z = diracScatteringB q t z / diracScatteringA q t z :=
   (rfl)
 
+/-- For `t ≥ 0` and `Im z ≥ 0`, `ρ(t, z) a(t, z) = b(t, z)`. -/
+theorem diracScatteringRho_mul_diracScatteringA {q : ℝ → ℂ} {t : ℝ} {z : ℂ}
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    diracScatteringRho q t z * diracScatteringA q t z = diracScatteringB q t z := by
+  rw [diracScatteringRho_def, div_mul_cancel₀ _ (diracScatteringA_ne_zero_of_im_nonneg hq ht hz)]
+
 /-- The initial Riccati variable vanishes. -/
 @[simp] theorem diracScatteringRiccati_zero (q : ℝ → ℂ) (z : ℂ) :
     diracScatteringRiccati q 0 z = 0 := by simp [diracScatteringRiccati_def]
@@ -97,6 +103,19 @@ theorem continuousOn_diracScatteringRho {T : ℝ} (hq : IntegrableOn q (Icc 0 T)
   exact (differentiable_diracScatteringB hq').continuous.continuousOn.div
     (differentiable_diracScatteringA hq').continuous.continuousOn
     (fun _ hz ↦ diracScatteringA_ne_zero_of_im_nonneg hq hT hz)
+
+/-- On the real axis, `|a(T, x)|² (1 - |ρ(T, x)|²) = 1`: the form of
+`TauCeti.norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq` in terms of the reflection
+coefficient `ρ = b / a`. -/
+theorem norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (x : ℝ) :
+    ‖diracScatteringA q T x‖ ^ 2 * (1 - ‖diracScatteringRho q T x‖ ^ 2) = 1 := by
+  have h := norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq hT x
+  have hn : ‖diracScatteringA q T x‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (diracScatteringA_ne_zero_of_im_nonneg hq hT (by simp))
+  simp only [diracScatteringRho_def, norm_div, div_pow]
+  field_simp
+  linarith
 
 private def phase (z : ℂ) (s : ℝ) : ℂ := exp (2 * I * (s * z))
 private def forwardBeta (q : ℝ → ℂ) (z : ℂ) (s : ℝ) : ℂ :=

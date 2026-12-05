@@ -26,7 +26,9 @@ Euclidean domains.
 * `Module.Basis.euclideanEquivL`: the coordinates in a finite basis, as a continuous linear
   equivalence with Euclidean space.
 * `Module.Basis.fderiv_comp_euclideanEquivL_symm_single`: derivatives in Euclidean coordinates
-  along standard basis vectors are directional derivatives along the given basis.
+  along standard basis vectors are directional derivatives along the given basis; so are
+  derivatives in the coordinates `Module.Basis.equivFunL` with values in `ι → 𝕜`, over any
+  complete nontrivially normed field (`Module.Basis.fderiv_comp_equivFunL_symm_single`).
 * `Module.Basis.measurePreserving_euclideanEquivL` and
   `Module.Basis.measurePreserving_euclideanEquivL_symm`: transport between the Haar measure
   of a real basis and Lebesgue measure.
@@ -135,5 +137,25 @@ theorem map_euclideanEquivL_symm_volume :
   b.measurePreserving_euclideanEquivL_symm.map_eq
 
 end Measure
+
+end Module.Basis
+
+namespace Module.Basis
+
+variable {ι 𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Finite ι]
+  [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  (b : Basis ι 𝕜 E)
+
+/-- The derivative of a function read in the coordinates `ι → 𝕜` of a finite basis, along a
+standard basis vector, is the derivative of the function along the corresponding vector of the
+basis. -/
+theorem fderiv_comp_equivFunL_symm_single (f : E → F) (x : ι → 𝕜) (i : ι) :
+    fderiv 𝕜 (fun y ↦ f (b.equivFunL.symm y)) x (Pi.single i 1) =
+      fderiv 𝕜 f (b.equivFunL.symm x) (b i) := by
+  let := Fintype.ofFinite ι
+  have hi : b.equivFunL.symm (Pi.single i 1) = b i :=
+    b.equivFunL.symm_apply_eq.mpr <| by ext j; simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
+  rw [← Function.comp_def f b.equivFunL.symm, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hi]
 
 end Module.Basis
