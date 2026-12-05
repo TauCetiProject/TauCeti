@@ -15,18 +15,21 @@ public import TauCeti.Combinatorics.PolygonalComplex.SplitFace.Merge.Link
 Two faces `g₁ = x₀ ⋯ xₐ₋₁ d` and `g₂ = d⁻¹ y₀ ⋯ y_b₋₁` of a polygonal complex that can be merged
 along `d` (`PolygonalComplex.IsMergeable`) form the polygon `x₀ ⋯ xₐ₋₁ y₀ ⋯ y_b₋₁`, of which `d` is
 a diagonal. When `g₂` has at least two sides, the *flip* replaces `d` by the diagonal `e` whose
-ends are one corner further along the polygon: the two faces become `x₁ ⋯ xₐ₋₁ y₀ e` and
-`e⁻¹ y₁ ⋯ y_b₋₁ x₀`. For two triangles `x₀ x₁ d` and `d⁻¹ y₀ y₁` these are the triangles
-`x₁ y₀ e` and `e⁻¹ y₁ x₀`: the flip exchanges the two diagonals of a quadrilateral, the
-two-triangle diagonal flip of a triangulated surface.
+ends are one corner further along the polygon. When `g₁` also has at least two sides, the two
+faces become `x₁ ⋯ xₐ₋₁ y₀ e` and `e⁻¹ y₁ ⋯ y_b₋₁ x₀`. For two triangles `x₀ x₁ d` and
+`d⁻¹ y₀ y₁` these are the triangles `x₁ y₀ e` and `e⁻¹ y₁ x₀`: the flip exchanges the two
+diagonals of a quadrilateral, the two-triangle diagonal flip of a triangulated surface. In the
+degenerate case `g₁ = d`, where `d` is a loop, the two faces become `e` and
+`e⁻¹ y₁ ⋯ y_b₋₁ y₀`.
 
 The flip is built from the moves already available: merge the two faces
 (`PolygonalComplex.mergeFaces`), move the starting point of the merged face forward by one side
 (`PolygonalComplex.rotateFaces`), and split it again at the corner where `y₀` ends
 (`PolygonalComplex.splitFace`). Each of the three steps keeps the vertices, the Euler
-characteristic, orientability and the surface links, so the flip does too. The two new faces have
-as many sides as `g₁` and `g₂` respectively, and the other faces are unchanged, so a complex all
-of whose faces are triangles stays one.
+characteristic, orientability and the surface links, so the flip does too; for orientability
+`simp` proves this from the lemmas of the three steps, so no separate lemma is stated. The two new
+faces have as many sides as `g₁` and `g₂` respectively, and the other faces are unchanged, so a
+complex all of whose faces are triangles stays one.
 
 A flip need not preserve `PolygonalComplex.IsTriangulated`: when the two vertices opposite `d` are
 already joined by an edge, the new diagonal is parallel to it.
@@ -35,10 +38,21 @@ already joined by an edge, the new diagonal is parallel to it.
 
 * `TauCeti.PolygonalComplex.flipFaces`: the complex obtained by flipping the common side of two
   mergeable faces.
+* `TauCeti.PolygonalComplex.flipFacesCornerOrigin`: the side occurrence of the original complex,
+  or the new dart, at a position along a face of the flipped complex.
 * `TauCeti.SurfaceModel.flipFaces`: the same for surface models.
 
 ## Main results
 
+* `TauCeti.PolygonalComplex.outgoing_flipFaces`: a side of the flipped complex is attached along
+  the dart given by `flipFacesCornerOrigin`. The lemmas `flipFacesCornerOrigin_inr_true_of_lt`,
+  `flipFacesCornerOrigin_inr_true_of_eq`, `flipFacesCornerOrigin_inr_true_of_not_lt`,
+  `flipFacesCornerOrigin_inr_false_of_eq_zero`, `flipFacesCornerOrigin_inr_false_of_lt`,
+  `flipFacesCornerOrigin_inr_false_of_eq` and
+  `flipFacesCornerOrigin_inr_false_of_eq_of_sides_eq_one` evaluate it at every position of the
+  two new faces.
+* `TauCeti.PolygonalComplex.src_flipFaces_inr_true`,
+  `TauCeti.PolygonalComplex.tgt_flipFaces_inr_true`: the ends of the new edge.
 * `TauCeti.PolygonalComplex.sides_flipFaces`: the faces of the flipped complex correspond to
   those of the original under `TauCeti.PolygonalComplex.splitFaceMergeFacesFaceEquiv`, with the
   same numbers of sides.
@@ -46,7 +60,6 @@ already joined by an edge, the new diagonal is parallel to it.
   of the flipped complex.
 * `TauCeti.PolygonalComplex.eulerChar_flipFaces`: the Euler characteristic is unchanged, with no
   finiteness assumption.
-* `TauCeti.PolygonalComplex.isOrientable_flipFaces_iff`: orientability is unchanged.
 * `TauCeti.PolygonalComplex.HasSurfaceLink.flipFaces`: a surface link stays a surface link.
 
 ## References
@@ -68,19 +81,178 @@ variable {C : PolygonalComplex.{u, v, w}} {g₁ g₂ : C.Face} (h : C.IsMergeabl
   (h₂ : 1 < C.sides g₂)
 
 /-- The complex obtained from the mergeable faces `g₁ = x₀ ⋯ xₐ₋₁ d` and `g₂ = d⁻¹ y₀ ⋯ y_b₋₁` by
-flipping their common side `d`: the two faces are replaced by `x₁ ⋯ xₐ₋₁ y₀ e` (the face
-`.inr true`) and `e⁻¹ y₁ ⋯ y_b₋₁ x₀` (the face `.inr false`), where `e` is a new edge. It is the
-merged complex, with the starting point of the merged face moved forward by one side, split at
-the corner where `y₀` ends. It is reducible, so that its one-skeleton and faces are seen to be
-those of this composite. -/
+flipping their common side `d`. It is the merged complex, with the starting point of the merged
+face moved forward by one side, split at the corner where `y₀` ends along a new edge `e`. When
+`g₁` has at least two sides, the two faces are replaced by `x₁ ⋯ xₐ₋₁ y₀ e` (the face
+`.inr true`) and `e⁻¹ y₁ ⋯ y_b₋₁ x₀` (the face `.inr false`); when `g₁ = d`, by `e` and
+`e⁻¹ y₁ ⋯ y_b₋₁ y₀`. It is reducible, so that its one-skeleton and faces are seen to be those of
+this composite. -/
 abbrev flipFaces : PolygonalComplex.{u, v, w} :=
   ((C.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).splitFace none
     ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩
 
+/-! ### Side occurrences -/
+
+/-- The side occurrence of `C`, or the new dart, at a position along a face of the flipped
+complex: `Sum.inl c` for the side occurrence `c` of `C`, and `Sum.inr b` for the new dart
+(`b = true`) or its reverse. -/
+def flipFacesCornerOrigin (c : (C.flipFaces h h₂).Corner) : C.Corner ⊕ Bool :=
+  Sum.map (fun c' : (C.mergeFaces h).Corner => C.mergeFacesCornerOrigin g₁ g₂
+      ⟨c'.1, (finRotate _ ^ (c'.1.elim 1 fun _ => 0)) c'.2⟩) id
+    (((C.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).splitFaceCornerOrigin none
+      ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩ c)
+
+/-- A side of the flipped complex is attached along the dart of the side occurrence of `C` at its
+position, or along the new dart. -/
+theorem outgoing_flipFaces (c : (C.flipFaces h h₂).Corner) :
+    Sum.map Subtype.val id ((C.flipFaces h h₂).outgoing c) =
+      Sum.map C.outgoing id (flipFacesCornerOrigin h h₂ c) := by
+  rw [outgoing_splitFace, flipFacesCornerOrigin, Sum.map_map, Sum.map_map]
+  refine congrFun (congrArg₂ Sum.map (funext fun c' => ?_) rfl) _
+  simp only [Function.comp_apply, outgoing_rotateFaces, coe_outgoing_mergeFaces]
+
+/-- A position of the rotated merged face is the next position of the merged face. -/
+private theorem flipFacesCornerOrigin_of_eq_inl {c : (C.flipFaces h h₂).Corner}
+    {i : Fin (C.mergeFacesSides g₁ g₂ none)}
+    (hc : ((C.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).splitFaceCornerOrigin none
+      ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩ c = .inl ⟨none, i⟩) :
+    flipFacesCornerOrigin h h₂ c =
+      .inl (C.mergeFacesCornerOrigin g₁ g₂ ⟨none, finRotate _ i⟩) := by
+  rw [flipFacesCornerOrigin, hc]
+  simp
+
+/-- The sides `x₁ ⋯ xₐ₋₁` of the face `.inr true` of the flipped complex are those of `g₁` one
+position further. -/
+theorem flipFacesCornerOrigin_inr_true_of_lt {k : Fin (C.sides g₁ - 1 + 1)}
+    (hk : (k : ℕ) + 1 < C.sides g₁ - 1) :
+    flipFacesCornerOrigin h h₂ ⟨.inr true, k⟩ = .inl ⟨g₁, ⟨k + 1, by omega⟩⟩ := by
+  have := sides_sub_one_lt_mergeFacesSides (g₁ := g₁) h₂
+  rw [flipFacesCornerOrigin_of_eq_inl h h₂
+    (splitFaceCornerOrigin_inr_true_of_lt (by dsimp only; omega)),
+    mergeFacesCornerOrigin_none_of_lt
+      (by rw [Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)]; exact hk)]
+  refine congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext ?_)))
+  exact Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)
+
+/-- The side `y₀` of the face `.inr true` of the flipped complex is the second side of `g₂`. -/
+theorem flipFacesCornerOrigin_inr_true_of_eq {k : Fin (C.sides g₁ - 1 + 1)}
+    (hk : (k : ℕ) + 1 = C.sides g₁ - 1) :
+    flipFacesCornerOrigin h h₂ ⟨.inr true, k⟩ = .inl ⟨g₂, ⟨1, h₂⟩⟩ := by
+  have := sides_sub_one_lt_mergeFacesSides (g₁ := g₁) h₂
+  rw [flipFacesCornerOrigin_of_eq_inl h h₂
+    (splitFaceCornerOrigin_inr_true_of_lt (by dsimp only; omega)),
+    mergeFacesCornerOrigin_none_of_not_lt
+      (by rw [Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)]; dsimp only; omega)]
+  refine congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext ?_)))
+  dsimp only
+  rw [Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)]
+  dsimp only
+  omega
+
+/-- The last side of the face `.inr true` of the flipped complex is the new dart. -/
+theorem flipFacesCornerOrigin_inr_true_of_not_lt {k : Fin (C.sides g₁ - 1 + 1)}
+    (hk : ¬(k : ℕ) < C.sides g₁ - 1) :
+    flipFacesCornerOrigin h h₂ ⟨.inr true, k⟩ = .inr true := by
+  rw [flipFacesCornerOrigin, splitFaceCornerOrigin_inr_true_of_not_lt hk]
+  rfl
+
+/-- The first side of the face `.inr false` of the flipped complex is the reverse of the new
+dart. -/
+theorem flipFacesCornerOrigin_inr_false_of_eq_zero
+    {k : Fin (C.sides g₁ + C.sides g₂ - 2 - (C.sides g₁ - 1) + 1)} (hk : (k : ℕ) = 0) :
+    flipFacesCornerOrigin h h₂ ⟨.inr false, k⟩ = .inr false := by
+  rw [flipFacesCornerOrigin, splitFaceCornerOrigin_inr_false_of_eq_zero hk]
+  rfl
+
+/-- The sides `y₁ ⋯ y_b₋₁` of the face `.inr false` of the flipped complex are those of `g₂` one
+position further. -/
+theorem flipFacesCornerOrigin_inr_false_of_lt
+    {k : Fin (C.sides g₁ + C.sides g₂ - 2 - (C.sides g₁ - 1) + 1)} (hk₀ : (k : ℕ) ≠ 0)
+    (hk : (k : ℕ) + 1 < C.sides g₂) :
+    flipFacesCornerOrigin h h₂ ⟨.inr false, k⟩ = .inl ⟨g₂, ⟨k + 1, hk⟩⟩ := by
+  have := C.sides_pos g₁
+  have hr : ∀ i : Fin (C.mergeFacesSides g₁ g₂ none), (i : ℕ) = C.sides g₁ - 1 + k - 1 →
+      (finRotate _ i : ℕ) = C.sides g₁ - 1 + k := fun i hi => by
+    rw [Fin.coe_finRotate_of_add_one_lt (by rw [hi]; dsimp only [mergeFacesSides]; omega), hi]
+    omega
+  rw [flipFacesCornerOrigin_of_eq_inl h h₂ (splitFaceCornerOrigin_inr_false_of_ne_zero hk₀),
+    mergeFacesCornerOrigin_none_of_not_lt (by rw [hr _ rfl]; omega)]
+  refine congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext ?_)))
+  dsimp only
+  rw [hr _ rfl]
+  omega
+
+/-- When `g₁` has at least two sides, the last side of the face `.inr false` of the flipped
+complex is the first side `x₀` of `g₁`. -/
+theorem flipFacesCornerOrigin_inr_false_of_eq
+    {k : Fin (C.sides g₁ + C.sides g₂ - 2 - (C.sides g₁ - 1) + 1)}
+    (hk : (k : ℕ) + 1 = C.sides g₂) (h₁ : 1 < C.sides g₁) :
+    flipFacesCornerOrigin h h₂ ⟨.inr false, k⟩ = .inl ⟨g₁, ⟨0, C.sides_pos g₁⟩⟩ := by
+  have hr : ∀ i : Fin (C.mergeFacesSides g₁ g₂ none), (i : ℕ) = C.sides g₁ - 1 + k - 1 →
+      (finRotate _ i : ℕ) = 0 := fun i hi => by
+    rw [Fin.coe_finRotate_eq_ite, ite_eq_left (by rw [hi]; dsimp only [mergeFacesSides]; omega)]
+  rw [flipFacesCornerOrigin_of_eq_inl h h₂
+    (splitFaceCornerOrigin_inr_false_of_ne_zero (by omega)),
+    mergeFacesCornerOrigin_none_of_lt (by rw [hr _ rfl]; omega)]
+  exact congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext (hr _ rfl))))
+
+/-- When `g₁ = d` has one side, the last side of the face `.inr false` of the flipped complex is
+the side `y₀` of `g₂`. -/
+theorem flipFacesCornerOrigin_inr_false_of_eq_of_sides_eq_one
+    {k : Fin (C.sides g₁ + C.sides g₂ - 2 - (C.sides g₁ - 1) + 1)}
+    (hk : (k : ℕ) + 1 = C.sides g₂) (h₁ : C.sides g₁ = 1) :
+    flipFacesCornerOrigin h h₂ ⟨.inr false, k⟩ = .inl ⟨g₂, ⟨1, h₂⟩⟩ := by
+  have hr : ∀ i : Fin (C.mergeFacesSides g₁ g₂ none), (i : ℕ) = C.sides g₁ - 1 + k - 1 →
+      (finRotate _ i : ℕ) = 0 := fun i hi => by
+    rw [Fin.coe_finRotate_eq_ite, ite_eq_left (by rw [hi]; dsimp only [mergeFacesSides]; omega)]
+  rw [flipFacesCornerOrigin_of_eq_inl h h₂
+    (splitFaceCornerOrigin_inr_false_of_ne_zero (by omega)),
+    mergeFacesCornerOrigin_none_of_not_lt (by rw [hr _ rfl]; omega)]
+  refine congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext ?_)))
+  dsimp only
+  rw [hr _ rfl]
+  omega
+
+/-- The sides of a face of the flipped complex other than the two new ones are those of the
+corresponding face of `C`. -/
+theorem flipFacesCornerOrigin_inl (g : {g : C.Face // g ≠ g₁ ∧ g ≠ g₂}) (k : Fin (C.sides g.val)) :
+    flipFacesCornerOrigin h h₂ ⟨.inl ⟨some g, Option.some_ne_none g⟩, k⟩ = .inl ⟨g.val, k⟩ := by
+  rw [flipFacesCornerOrigin, splitFaceCornerOrigin_inl]
+  simp
+
+/-! ### The new edge -/
+
+/-- The new dart of the flipped complex starts where the second side `y₀` of `g₂` ends. -/
+theorem src_flipFaces_inr_true :
+    (C.flipFaces h h₂).graph.src (.inr true) = C.graph.tgt (C.side g₂ ⟨1, h₂⟩) := by
+  have := C.sides_pos g₁
+  change (C.mergeFaces h).graph.src ((C.mergeFaces h).side none
+    (finRotate _ ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩)) = _
+  rw [← (C.mergeFaces h).tgt_side]
+  change C.graph.tgt ((C.mergeFaces h).side none
+    ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩).val = _
+  rw [← outgoing_def _ ⟨_, _⟩,
+    coe_outgoing_mergeFaces, mergeFacesCornerOrigin_none_of_not_lt (by dsimp only; omega),
+    outgoing_def]
+  refine congrArg (fun i => C.graph.tgt (C.side g₂ i)) (Fin.ext ?_)
+  dsimp only
+  omega
+
+/-- When `g₁` has at least two sides, the new dart of the flipped complex ends where the first
+side `x₀` of `g₁` ends. -/
+theorem tgt_flipFaces_inr_true (h₁ : 1 < C.sides g₁) :
+    (C.flipFaces h h₂).graph.tgt (.inr true) = C.graph.tgt (C.side g₁ ⟨0, C.sides_pos g₁⟩) := by
+  change (C.mergeFaces h).graph.src ((C.mergeFaces h).side none
+    (finRotate _ ⟨0, (C.mergeFaces h).sides_pos none⟩)) = _
+  rw [← (C.mergeFaces h).tgt_side]
+  change C.graph.tgt ((C.mergeFaces h).side none ⟨0, (C.mergeFaces h).sides_pos none⟩).val = _
+  rw [← outgoing_def _ ⟨_, _⟩,
+    coe_outgoing_mergeFaces, mergeFacesCornerOrigin_none_of_lt (by dsimp only; omega),
+    outgoing_def]
+
 /-- A face of the flipped complex has as many sides as the face of `C` it corresponds to under
 `splitFaceMergeFacesFaceEquiv`, which sends `.inr true` to `g₁`, `.inr false` to `g₂` and every
-other face to itself: the two new faces `x₁ ⋯ xₐ₋₁ y₀ e` and `e⁻¹ y₁ ⋯ y_b₋₁ x₀` have as many sides
-as `g₁` and `g₂`. -/
+other face to itself. -/
 theorem sides_flipFaces (f : (C.flipFaces h h₂).Face) :
     (C.flipFaces h h₂).sides f = C.sides (C.splitFaceMergeFacesFaceEquiv h h₂ f) := by
   refine Eq.trans ?_ (C.sides_splitFaceMergeFacesFaceEquiv h h₂ f).symm
@@ -97,19 +269,11 @@ theorem sides_flipFaces_eq {n : ℕ} (hn : ∀ f, C.sides f = n) (f : (C.flipFac
 complex has the same vertices, and its edges and faces correspond bijectively to those of `C`. No
 finiteness is needed. -/
 @[simp] theorem eulerChar_flipFaces : (C.flipFaces h h₂).eulerChar = C.eulerChar := by
-  classical
   have hE : Nat.card (C.flipFaces h h₂).graph.GeomEdge = Nat.card C.graph.GeomEdge :=
-    Nat.card_congr <| (SerreGraph.addEdgeGeomEdgeEquiv ..).trans <|
-      ((C.graph.deleteEdgeGeomEdgeEquiv _).sumCongr (Equiv.refl Unit)).trans <|
-        (Equiv.optionEquivSumPUnit _).symm.trans (Equiv.optionSubtypeNe _)
+    SerreGraph.card_addEdge_deleteEdge_geomEdge ..
   have hF : Nat.card (C.flipFaces h h₂).Face = Nat.card C.Face :=
     Nat.card_congr (C.splitFaceMergeFacesFaceEquiv h h₂)
   rw [eulerChar_def, eulerChar_def, hE, hF]
-
-/-- Flipping the common side of two faces does not change orientability. This is not a `simp`
-lemma: `simp` already proves it from the lemmas for the three moves composing the flip. -/
-theorem isOrientable_flipFaces_iff : (C.flipFaces h h₂).IsOrientable ↔ C.IsOrientable := by
-  rw [isOrientable_splitFace_iff, isOrientable_rotateFaces_iff, isOrientable_mergeFaces_iff]
 
 /-- Flipping the common side of two faces keeps the surface links. -/
 theorem HasSurfaceLink.flipFaces {v : C.graph.V} (hv : C.HasSurfaceLink v) :
@@ -135,11 +299,6 @@ abbrev flipFaces : SurfaceModel.{u, v, w} :=
 characteristic. -/
 theorem eulerChar_flipFaces : (S.flipFaces h h₂).eulerChar = S.eulerChar :=
   S.toPolygonalComplex.eulerChar_flipFaces h h₂
-
-/-- Flipping the common side of two faces of a surface model does not change its
-orientability. -/
-theorem isOrientable_flipFaces_iff : (S.flipFaces h h₂).IsOrientable ↔ S.IsOrientable :=
-  S.toPolygonalComplex.isOrientable_flipFaces_iff h h₂
 
 end SurfaceModel
 
