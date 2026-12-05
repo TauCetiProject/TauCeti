@@ -10,6 +10,7 @@ import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 import TauCeti.AlgebraicTopology.Singular.Lipschitz.Volume.Checks
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.MeasureTheory.Measure.Hausdorff
+import TauCeti.Topology.EMetricSpace.Lipschitz.TruncatedDistance
 
 /-!
 # The filling volume of a pair of points
@@ -35,7 +36,8 @@ the values of `f ∘ σₖ` at the two vertices, so the connected simplex has a 
 Lebesgue measure on `ℝ`, and using that the `1`-Lipschitz map `f` does not increase the volume
 of a simplex counted with multiplicity (`LipschitzWith.lintegral_toENNReal_encard_fiber_comp_le`)
 gives `f y₁ - f y₀ ≤ mass β` (`LipschitzWith.ofReal_sub_le_lipschitzSingularChainMass`). The
-function `f y = min (edist y y₀) R`, for real `R`, then gives `edist y₀ y₁ ≤ mass β`.
+function `f y = min (edist y₀ y) R`, for real `R` (`TauCeti.lipschitzWith_toReal_min_edist`),
+then gives `edist y₀ y₁ ≤ mass β`.
 
 This is the check `FV₁(⟨y₁⟩ - ⟨y₀⟩) = |y₁ - y₀|` of Leuzinger and Young's filling volume,
 with the projection onto the line through `y₀` and `y₁` replaced by the distance from `y₀`, so
@@ -127,6 +129,7 @@ private theorem zeroChainEval_d (g : Y → ℤ) (b : (lipschitzSingularChainComp
   have h : F₁ = F₂ := by
     refine SSet.chainComplex_linearMap_ext L fun σ v ↦ ?_
     obtain ⟨a⟩ := v
+    -- Read the bundled boundary morphism in `F₁` as a function on the generator.
     change zeroChainEval g ((lipschitzSingularChainComplex Y).d 1 0
       (L.ιChainComplex (R := R) σ (ULift.up a))) = F₂ _
     rw [ιChainComplex_d_one_apply, map_sub, zeroChainEval_ι, zeroChainEval_ι]
@@ -192,33 +195,17 @@ private theorem one_le_sum_encard_preimage {f : Y → ℝ} (hf : Continuous f) {
     simp [crossing, ht.2, not_lt.2 ht.1]
   rw [h₁, Finsupp.sum] at h
   have hnat : 1 ≤ ∑ σ ∈ a.support, (a σ).natAbs * (D σ).natAbs := by
-    calc 1 = (∑ σ ∈ a.support, a σ * D σ).natAbs := by rw [← h]; rfl
+    calc 1 = (1 : ℤ).natAbs := Int.natAbs_one.symm
+      _ = (∑ σ ∈ a.support, a σ * D σ).natAbs := by rw [h]
       _ ≤ ∑ σ ∈ a.support, (a σ * D σ).natAbs := Int.natAbs_sum_le _ _
       _ = _ := by simp only [Int.natAbs_mul]
   calc (1 : ℝ≥0∞) ≤ ((∑ σ ∈ a.support, (a σ).natAbs * (D σ).natAbs : ℕ) : ℝ≥0∞) := by
         exact_mod_cast hnat
-    _ = ∑ σ ∈ a.support, ((a σ).natAbs : ℝ≥0∞) * ((D σ).natAbs : ℝ≥0∞) := by push_cast; rfl
+    _ = ∑ σ ∈ a.support, ((a σ).natAbs : ℝ≥0∞) * ((D σ).natAbs : ℝ≥0∞) := by
+        simp only [Nat.cast_sum, Nat.cast_mul]
     _ ≤ _ := Finset.sum_le_sum fun σ _ ↦ by
         gcongr
         exact natAbs_crossing_sub_le_encard hf σ.val t
-
-/-- The distance from `y₀`, truncated at a finite height `r`, is a `1`-Lipschitz real
-function. -/
-private theorem lipschitzWith_toReal_min_edist (y₀ : Y) (r : ℝ≥0) :
-    LipschitzWith 1 fun y ↦ (min (edist y y₀) (r : ℝ≥0∞)).toReal := by
-  have hle (x y : Y) : ENNReal.ofReal ((min (edist x y₀) (r : ℝ≥0∞)).toReal -
-      (min (edist y y₀) (r : ℝ≥0∞)).toReal) ≤ edist x y := by
-    rw [ENNReal.ofReal_sub _ ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal (min_lt_of_right_lt ENNReal.coe_lt_top).ne,
-      ENNReal.ofReal_toReal (min_lt_of_right_lt ENNReal.coe_lt_top).ne, tsub_le_iff_right]
-    rcases le_total (edist y y₀) r with h | h
-    · rw [min_eq_left h]
-      exact (min_le_left _ _).trans (edist_triangle x y y₀)
-    · rw [min_eq_right h]
-      exact (min_le_right _ _).trans le_add_self
-  refine LipschitzWith.of_edist_le fun x y ↦ ?_
-  rw [edist_dist, Real.dist_eq, abs_eq_max_neg, ENNReal.ofReal_max, neg_sub]
-  exact max_le (hle x y) ((hle y x).trans_eq (edist_comm y x))
 
 end Crossing
 
@@ -272,8 +259,8 @@ theorem edist_le_lipschitzSingularChainMass {y₀ y₁ : Y}
     edist y₀ y₁ ≤ lipschitzSingularChainMass b := by
   refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
   have h := (lipschitzWith_toReal_min_edist y₀ r).ofReal_sub_le_lipschitzSingularChainMass hb
-  rwa [edist_self, min_eq_left zero_le, ENNReal.toReal_zero, sub_zero, edist_comm,
-    min_eq_right hr.le, ENNReal.coe_toReal, ENNReal.ofReal_coe_nnreal] at h
+  rwa [edist_self, min_eq_left zero_le, ENNReal.toReal_zero, sub_zero, min_eq_right hr.le,
+    ENNReal.coe_toReal, ENNReal.ofReal_coe_nnreal] at h
 
 /-- **The filling volume of a pair of points is at least their distance**:
 `edist y₀ y₁ ≤ FV₁(⟨y₁⟩ - ⟨y₀⟩)`. -/
@@ -357,6 +344,7 @@ theorem lipschitzSingularChainComplex_d_lipschitzSegmentChain (y₀ y₁ : E) :
       L.δ i (lipschitzSegmentSimplex y₀ y₁) = lipschitzPointSimplex y := by
     apply Subtype.ext
     rw [lipschitzPointSimplex_val]
+    -- Faces in the Lipschitz subcomplex are the faces in the singular simplicial set.
     change (toSSet.obj (of E)).δ i (lipschitzSegmentSimplex y₀ y₁).val = _
     rw [← Equiv.symm_apply_apply ((of E).toSSetObjEquiv (.op ⦋1⦌))
       (lipschitzSegmentSimplex y₀ y₁).val]
