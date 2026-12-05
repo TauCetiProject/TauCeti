@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.VectorField
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Instances.Matrix
@@ -29,7 +27,8 @@ Let `J` be a Hermitian involution, the Gram matrix of a Hermitian form, and let
 on `U(J)`:
 
 * `TauCeti.smoothUnitaryFunctions.continuous`: a smooth function on `U(J)` is continuous.
-* `TauCeti.hasDerivAt_curve` and `TauCeti.hasDerivAt_rightDeriv_expU`: the chain rule for
+* `TauCeti.hasDerivAt_rightDeriv_of_hasDerivAt` and
+  `TauCeti.hasDerivAt_rightDeriv_expU`: the chain rule for
   smooth functions on `U(J)` along a curve whose logarithmic derivative is a matrix `X`,
   and along the one-parameter subgroups `t ↦ g * expU (t • Y)`.
 * `TauCeti.rightDeriv_apply_eq_of_hasFDerivAt` and `TauCeti.rightDeriv_comp_clm`: right
@@ -93,7 +92,7 @@ theorem smoothUnitaryFunctions.continuous (f : smoothUnitaryFunctions J V) :
 /-- If a curve `γ` in `U(J)` has matrix derivative `(γ t) * X` at `t`, then `X` lies in
 the unitary Lie algebra `𝔲(J)`: differentiating `γ(s)ᴴ * J * γ(s) = J` at `t` gives
 `Xᴴ * J + J * X = 0`. -/
-theorem mem_unitaryLie_of_hasDerivAt {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ}
+theorem mem_unitaryLieAlgebraOf_of_hasDerivAt {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ}
     {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
     X ∈ unitaryLieAlgebraOf J := by
@@ -129,12 +128,13 @@ theorem mem_unitaryLie_of_hasDerivAt {γ : ℝ → Matrix.unitaryGroupOf J} {t :
 /-- Chain rule along a curve `γ` in `U(J)`: if the matrix of `γ` satisfies
 `γ'(t) = γ(t) X`, then, for a smooth function `f` on the group, the derivative of
 `f ∘ γ` at `t` is the right derivative of `f` along `X` at `γ t`. -/
-theorem hasDerivAt_curve (hJ : Jᴴ = J) (hJJ : J * J = 1) (f : smoothUnitaryFunctions J V)
+theorem hasDerivAt_rightDeriv_of_hasDerivAt (hJ : Jᴴ = J) (hJJ : J * J = 1)
+    (f : smoothUnitaryFunctions J V)
     {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
     HasDerivAt (fun s : ℝ ↦ f.val (γ s)) ((rightDeriv hJ hJJ X f).val (γ t)) t := by
   obtain ⟨F, rfl⟩ := smoothMatrixFunctions.restrictUnitary.surjective_rangeRestrict f
-  have hX : X ∈ unitaryLieAlgebraOf J := mem_unitaryLie_of_hasDerivAt hγ
+  have hX : X ∈ unitaryLieAlgebraOf J := mem_unitaryLieAlgebraOf_of_hasDerivAt hγ
   have h_re : ((unitaryLiePart hJ hJJ X : unitaryLieAlgebraOf J) : Matrix n n ℂ) = X :=
     coe_unitaryLiePart_of_mem hJ hJJ hX
   have h_im : ((unitaryLiePart hJ hJJ (-Complex.I • X) : unitaryLieAlgebraOf J) :
@@ -167,7 +167,7 @@ theorem hasDerivAt_rightDeriv_expU (hJ : Jᴴ = J) (hJJ : J * J = 1)
     HasDerivAt (fun s : ℝ ↦ f.val (g * expU (s • Y)))
       ((rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val
         (g * expU (t • Y))) t :=
-  hasDerivAt_curve hJ hJJ f (hasDerivAt_const_mul_expU_smul_const Y g t)
+  hasDerivAt_rightDeriv_of_hasDerivAt hJ hJJ f (hasDerivAt_const_mul_expU_smul_const Y g t)
 
 /-- If a smooth function `f` on `U(J)` is the restriction of a function `F` on matrices
 with complex derivative `D` at `g`, then the right derivative of `f` along a complex
@@ -280,7 +280,6 @@ theorem rightDeriv_mem_bumps (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matrix n n �
 
 /-- The action of `𝔤𝔩_n(ℂ)` on bump functions by right derivatives, as a bare Lie
 homomorphism: the restriction of `rightDeriv hJ hJJ` to the bump submodule. -/
-@[expose]
 noncomputable def bumpDeriv (hJ : Jᴴ = J) (hJJ : J * J = 1) :
     Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (bumps J) where
   toFun X :=
@@ -320,7 +319,7 @@ derivative `rightDeriv X β` of the underlying smooth function. -/
 @[simp]
 theorem bumpDeriv_apply (hJ : Jᴴ = J) (hJJ : J * J = 1) (Z : Matrix n n ℂ)
     (β : bumps J) : (bumpDeriv hJ hJJ Z β).val = rightDeriv hJ hJJ Z β.val :=
-  rfl
+  (rfl)
 
 /-! ### Smearing a continuous function by a bump function -/
 
@@ -379,7 +378,7 @@ controlling the curve `γ`, there is a function `bound` with `bound · * C`
 integrable such that the difference of `y ↦ α (y⁻¹ * γ s) • F y` between `s` and
 `t` is at most `bound y * C * ‖s - t‖` whenever `s` is `C`-Lipschitz-close to `t`
 and `γ s ∈ N`. -/
-theorem exists_integrable_lip_bound
+private theorem exists_integrable_lip_bound
     [MeasurableSpace (Matrix.unitaryGroupOf J)]
     [BorelSpace (Matrix.unitaryGroupOf J)] (μ : Measure (Matrix.unitaryGroupOf J))
     [IsFiniteMeasureOnCompacts μ]
@@ -436,7 +435,6 @@ theorem integrable_bump_inv_smul (F : Matrix.unitaryGroupOf J → E)
 
 /-- Convolution with the continuous function `F`: the linear map that sends a bump
 function `α` to the function `g ↦ ∫ y, α y⁻¹ • F (g * y) ∂μ`. -/
-@[expose]
 noncomputable def smear (F : Matrix.unitaryGroupOf J → E)
     (hF : Continuous F) :
     bumps J →ₗ[ℂ] Matrix.unitaryGroupOf J → E where
@@ -454,7 +452,7 @@ theorem smear_apply (F : Matrix.unitaryGroupOf J → E)
     (hF : Continuous F) (α : bumps J)
     (g : Matrix.unitaryGroupOf J) :
     smear μ F hF α g = ∫ y : Matrix.unitaryGroupOf J, α.val.val y⁻¹ • F (g * y) ∂μ :=
-  rfl
+  (rfl)
 
 /-- By left invariance of the measure, the convolution `smear μ F` of a bump function
 `β` at `g` is `∫ y, β (y⁻¹ * g) • F y ∂μ`, in which the variable `g` sits in `β`. -/
@@ -470,7 +468,7 @@ theorem smear_apply_eq_integral_inv_mul [μ.IsMulLeftInvariant]
 function `α`, the convolution `smear μ F α` along `γ` has at `t` the derivative
 `smear μ F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
 theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
-    [μ.IsMulLeftInvariant] [MeasurableMul (Matrix.unitaryGroupOf J)]
+    [μ.IsMulLeftInvariant]
     (F : Matrix.unitaryGroupOf J → E) (α : bumps J) (hF : Continuous F)
     {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
@@ -488,7 +486,7 @@ theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
   have h_diff (y : Matrix.unitaryGroupOf J) : HasDerivAt
       (fun s : ℝ ↦ α.val.val (y⁻¹ * γ s) • F y)
       ((rightDeriv hJ hJJ X α.val).val (y⁻¹ * γ t) • F y) t :=
-    (hasDerivAt_curve hJ hJJ α.val (by
+    (hasDerivAt_rightDeriv_of_hasDerivAt hJ hJJ α.val (by
       have h : HasDerivAt (fun s : ℝ ↦ (y⁻¹.val.val) * (γ s).val.val)
           ((y⁻¹.val.val) * ((γ t).val.val * X)) t := hγ.const_mul (y⁻¹.val.val)
       simpa only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul,
