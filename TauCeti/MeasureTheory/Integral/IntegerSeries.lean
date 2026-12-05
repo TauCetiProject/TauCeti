@@ -14,6 +14,11 @@ import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 
 A series of integrable integer weights with summable masses has a measurable integer
 representative and converges to it almost everywhere.
+
+Adapted from Riccardo Brasca's integer-series theorem in
+[ColdingMinicozziTheory][source].
+
+[source]: https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/4f5e339e4671d3e42f371a465b8ecc0b03c22abe/ForTauCeti/Analysis/Distribution/Rectifiable/TopDegreeSeries.lean
 -/
 
 public section
