@@ -18,8 +18,9 @@ parts of a partition, and `YoungDiagram.toPartition`, which reads the row length
 diagram back as a partition; these are inverse to each other (`YoungDiagram.equivPartition`).
 
 This file adds the individual row and column lengths of `YoungDiagram.ofPartition` (column `j`
-has one cell for each part larger than `j`, and the first row is the largest part), row- and
-column-length bounds for the special shapes `Nat.Partition.ones`, `Nat.Partition.indiscrete` and
+has one cell for each part larger than `j`, the first row is the largest part, the rows listed
+in order are the parts, and the rows below the last part are empty), row- and column-length
+bounds for the special shapes `Nat.Partition.ones`, `Nat.Partition.indiscrete` and
 `Nat.Partition.singletonSecondRow`, the parts of `YoungDiagram.toPartition`, the injectivity of
 `YoungDiagram.ofPartition`, and the **shape partition** `TauCeti.shapePartition` of a Young
 diagram, a partition of `μ.card` itself rather than of a number equal to it.
@@ -55,6 +56,20 @@ normal form through `YoungDiagram.colLen_ofPartition` and `Nat.Partition.filter_
 theorem colLen_zero_ofPartition {n : ℕ} (ν : n.Partition) :
     (ofPartition ν).colLen 0 = ν.parts.card := by
   rw [← length_rowLens, rowLens_ofPartition_eq_sort_parts, Multiset.length_sort]
+
+/-- A row of the Young diagram of a partition below its last part is empty. -/
+theorem rowLen_ofPartition_eq_zero {n : ℕ} {ν : n.Partition} {i : ℕ} (hi : ν.parts.card ≤ i) :
+    (ofPartition ν).rowLen i = 0 := by
+  rw [rowLen_ofPartition, List.getD_eq_default _ _ (by simpa using hi)]
+
+/-- The row lengths of the Young diagram of a partition, listed over its rows, are its parts. -/
+theorem map_univ_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
+    (Finset.univ : Finset (Fin ν.parts.card)).val.map
+        (fun i : Fin ν.parts.card => (ofPartition ν).rowLen i) = ν.parts := by
+  conv_rhs => rw [← Multiset.sort_eq ν.parts (· ≥ ·), ← rowLens_ofPartition_eq_sort_parts,
+    rowLens, colLen_zero_ofPartition]
+  rw [Fin.univ_val_map, List.ofFn_eq_map, ← List.map_coe_finRange_eq_range, List.map_map,
+    Function.comp_def]
 
 /-- **The columns of the Young diagram of a partition**: column `j` has one cell for each part
 larger than `j`. -/
