@@ -83,8 +83,8 @@ this gives a bijection between the `σ`-invariant characters of `A` and the char
 
 ## References
 
-* T. Feng, *Smith theory and geometric Hecke algebras*, Math. Ann. (2024), Definition 5.14,
-  Lemma 5.15 and display (5.20).
+* T. Feng, *Smith theory and cyclic base change functoriality*, Forum Math. Pi **12** (2024),
+  e1, Definition 5.14, Lemma 5.15 and display (5.20).
 * D. Treumann and A. Venkatesh, *Functoriality, Smith theory, and the Brauer homomorphism*,
   Ann. of Math. (2016), §3.4, display (3.4.1).
 -/
@@ -560,6 +560,24 @@ theorem tateCharacterAlgExtension_toRingHom {R : Type*} [CommRing R] [Algebra R 
     (σ.tateCharacterAlgExtension hσ hS hNorm hTransfer χ hχ : A →+* κ) =
       σ.tateCharacterExtension (S := S.toSubring) hσ hNorm hTransfer χ.toRingHom hχ :=
   (rfl)
+
+theorem tateCharacterAlgExtension_apply {R : Type*} [CommRing R] [Algebra R A] [Algebra R κ]
+    {S : Subalgebra R A} {hS : S.toSubring ≤ (σ : A →+* A).eqLocus (RingHom.id A)}
+    {hNorm : ∀ a, σ.cyclicNorm p a ∈ S} {hTransfer : ∀ a, σ.cyclicTransfer p a ∈ S}
+    {χ : S →ₐ[R] κ} {hχ : ∀ a, χ ⟨σ.cyclicTransfer p a, hTransfer a⟩ = 0} (a : A) :
+    σ.tateCharacterAlgExtension hσ hS hNorm hTransfer χ hχ a =
+      (frobeniusEquiv κ p).symm (χ ⟨σ.cyclicNorm p a, hNorm a⟩) :=
+  (rfl)
+
+/-- The `R`-algebra extension of a Tate character on `S` extends it. -/
+@[simp]
+theorem tateCharacterAlgExtension_apply_coe {R : Type*} [CommRing R] [Algebra R A]
+    [Algebra R κ] {S : Subalgebra R A} {hS : S.toSubring ≤ (σ : A →+* A).eqLocus (RingHom.id A)}
+    {hNorm : ∀ a, σ.cyclicNorm p a ∈ S} {hTransfer : ∀ a, σ.cyclicTransfer p a ∈ S}
+    {χ : S →ₐ[R] κ} {hχ : ∀ a, χ ⟨σ.cyclicTransfer p a, hTransfer a⟩ = 0} (s : S) :
+    σ.tateCharacterAlgExtension hσ hS hNorm hTransfer χ hχ s = χ s :=
+  tateCharacterExtension_apply_coe (S := S.toSubring) (hσ := hσ) (hTransfer := hTransfer)
+    (hχ := hχ) hS s
 
 end Extension
 
