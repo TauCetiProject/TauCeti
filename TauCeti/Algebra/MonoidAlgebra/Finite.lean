@@ -196,7 +196,7 @@ theorem moduleFinite_mapRingHom_monoidAlgebra {R S G : Type*} [Semiring R] [Semi
       have hstep : MonoidAlgebra.single g (r • b)
           = ((MonoidAlgebra.single (1 : G) r : MonoidAlgebra R G)) •
             (MonoidAlgebra.single g b) := by
-        change MonoidAlgebra.single g (f r * b) = _
+        rw [RingHom.toModule_smul]
         simp [RingHom.toModule_smul, MonoidAlgebra.mapRingHom_single,
           MonoidAlgebra.single_mul_single]
       rw [hstep]

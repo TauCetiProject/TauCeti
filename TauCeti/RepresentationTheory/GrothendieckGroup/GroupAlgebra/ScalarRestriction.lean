@@ -108,37 +108,6 @@ private theorem equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
 
 end Equiv
 
-omit [FiniteDimensional k K] [Finite G] in
-/-- The composite basis isomorphism `K ⊗[k] V ≃ₗ[k] (Fin n → V)` — Mathlib's
-`TensorProduct.equivFinsuppOfBasisLeft` followed by `Finsupp.linearEquivFunOnFinite` —
-intertwines the scalar-extension action with the diagonal action, for a
-finite-dimensional representation `V`. This packages
-`equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom` for the single use in
-the class computation below. -/
-private theorem equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep
-    {n : ℕ} (b : Module.Basis (Fin n) k K) (V : FDRep k G) (a : k[G])
-    (x : K ⊗[k] Representation.asModule V.ρ) :
-    (TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
-      Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))
-      ((Representation.baseChange K
-        (V.ρ : Representation k G (Representation.asModule V.ρ))).asAlgebraHom
-        (MonoidAlgebra.mapRingHom G (algebraMap k K) a) x) =
-      a • ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
-        Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n)) x) := by
-  -- The `k[G]`-action on `Representation.asModule V.ρ` is definitionally
-  -- `V.ρ.asAlgebraHom`, so the compatibility hypothesis `hact` of the intertwining
-  -- lemma holds by `rfl` at this use.
-  have h := equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
-      (V := Representation.asModule V.ρ) K b
-      (V.ρ : Representation k G (Representation.asModule V.ρ)) (fun a w ↦ rfl) a x
-  have h2 := congrArg
-    (⇑(Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))) h
-  refine (LinearEquiv.trans_apply _).trans (h2.trans ?_)
-  rw [LinearEquiv.trans_apply]
-  funext i
-  simp only [Finsupp.linearEquivFunOnFinite_apply, Finsupp.smul_apply, Pi.smul_apply]
-  rfl
-
 /-- The class of the scalar extension of a representation, restricted back to `k[G]`, is
 `[K : k]` times the original class. -/
 private theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_fdRepK0RingEquiv_of
@@ -158,8 +127,12 @@ private theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_fdRepK0Ri
       = n • ExactK0.of (FGModuleCat.of k[G] (Representation.asModule V.ρ)) := by simp
   rw [← hsum, ← ExactK0.of_biproduct]
   -- The isomorphism is assembled on the carrier of the restricted module, which is
-  -- definitionally `K ⊗[k] Representation.asModule V.ρ`; `restrictScalarsIsoOfAddEquiv`
-  -- packages the composite basis isomorphism as a `k[G]`-linear equivalence on it.
+  -- definitionally `K ⊗[k] Representation.asModule V.ρ`: `restrictScalarsIsoOfAddEquiv`
+  -- packages the basis isomorphism as a `k[G]`-linear equivalence on it, and
+  -- `Finsupp.linearEquivFunOnFinite` over `k[G]` turns coordinates into functions.
+  -- The `k[G]`-action on `Representation.asModule V.ρ` is definitionally
+  -- `V.ρ.asAlgebraHom`, so the compatibility hypothesis `hact` of the intertwining
+  -- lemma holds by `rfl` at its use in `h1`.
   have h1 : ((RingHom.finiteModulesRestrictScalars
         (MonoidAlgebra.mapRingHom G (algebraMap k K))
         (moduleFinite_mapRingHom_groupAlgebra (K := K) :
@@ -177,9 +150,12 @@ private theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_fdRepK0Ri
           (FGModuleCat.of K[G] (Representation.asModule
             (FDRep.of (Representation.baseChange K V.ρ)).ρ))) ≪≫
         (MonoidAlgebra.mapRingHom G (algebraMap k K)).restrictScalarsIsoOfAddEquiv
-          ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
-            Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))).toAddEquiv
-          (fun a x ↦ equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep K b V a x))
+          (TensorProduct.equivFinsuppOfBasisLeft b).toAddEquiv
+          (fun a x ↦ equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
+            (V := Representation.asModule V.ρ) K b
+            (V.ρ : Representation k G (Representation.asModule V.ρ)) (fun a w ↦ rfl) a x) ≪≫
+        (Finsupp.linearEquivFunOnFinite k[G] (Representation.asModule V.ρ)
+          (Fin n)).toModuleIso)
   have h2 : FGModuleCat.of k[G] (Fin n → Representation.asModule V.ρ) ≅
       ⨁ fun _ : Fin n ↦ FGModuleCat.of k[G] (Representation.asModule V.ρ) :=
     ObjectProperty.isoMk _
