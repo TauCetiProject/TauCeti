@@ -279,14 +279,14 @@ theorem isGreatest_iff_eq_of_mem {a : EReal} {x : ℝ} (hx : x ∈ F.numbers) :
     IsGreatest {z ∈ F.extendedNumbers | z ≤ (x : EReal)} a ↔ a = x := by
   have hmem : IsGreatest {z ∈ F.extendedNumbers | z ≤ (x : EReal)} (x : EReal) :=
     ⟨⟨(F.coe_mem_extendedNumbers_iff).2 hx, le_rfl⟩, fun _ hz ↦ hz.2⟩
-  exact ⟨fun ha ↦ ha.unique hmem, fun ha ↦ ha ▸ hmem⟩
+  exact hmem.isGreatest_iff_eq.trans eq_comm
 
 /-- The rounding up of a number of the format is the number itself. -/
 theorem isLeast_iff_eq_of_mem {a : EReal} {x : ℝ} (hx : x ∈ F.numbers) :
     IsLeast {z ∈ F.extendedNumbers | (x : EReal) ≤ z} a ↔ a = x := by
   have hmem : IsLeast {z ∈ F.extendedNumbers | (x : EReal) ≤ z} (x : EReal) :=
     ⟨⟨(F.coe_mem_extendedNumbers_iff).2 hx, le_rfl⟩, fun _ hz ↦ hz.2⟩
-  exact ⟨fun ha ↦ ha.unique hmem, fun ha ↦ ha ▸ hmem⟩
+  exact hmem.isLeast_iff_eq.trans eq_comm
 
 namespace IsRounding
 
