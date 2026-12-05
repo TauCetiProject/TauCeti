@@ -80,11 +80,12 @@ curvature currents near a curve are approximately positive for the dilated struc
 converges to the normal linearization `J_N` at rate `O(a)`
 (`TauCeti.exists_forall_norm_normalDilation_sub_normalLinearization_le_of_isOpen`). Neither `J_a`
 nor `J_N` is in general orthogonal for the fixed rescaled metric. These estimates need a
-two-vector `Ω ∈ ⋀² V` taming `J_N`. What is available so far is a taming *bilinear form* `b` for
-`J_N`, not necessarily antisymmetric
-(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`). Its antisymmetrisation still
-tames `J_N` with half the constant, since `b(J v, v) ≤ -c₀ ‖J v‖²`, but the step from `b` to a
-two-vector `Ω` remains to be supplied. A two-vector `Ω` taming `J_N` also tames `J_a` once `a` is
+two-vector `Ω ∈ ⋀² V` taming `J_N`. The normal linearization `J_N` is tamed by a *bilinear form*
+`b`, not necessarily antisymmetric
+(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`). Its antisymmetrisation
+`(b(u, w) - b(w, u)) / 2` still tames `J_N` with half the constant, since
+`b(J v, v) ≤ -c₀ ‖J v‖²`, and through the inner product an antisymmetric bilinear form on `V` is
+the pairing with a two-vector `Ω ∈ ⋀² V`. A two-vector `Ω` taming `J_N` also tames `J_a` once `a` is
 small, since `Ω(v, J_a v) ≥ Ω(v, J_N v) - ‖Ω‖ ‖v‖ ‖J_a v - J_N v‖`. With `J = J_a` and `J' = J_N`,
 these estimates then bound the cone defect for `J_N` by `1 + O(a)` times the cone defect for `J_a`
 plus `O(a)` times the mass. The cone defect for `J_N` and the pairing with a taming form of `J_N`
