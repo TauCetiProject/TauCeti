@@ -21,6 +21,7 @@ import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Imprimitive
 import TauCeti.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
 import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
 import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
@@ -458,25 +459,6 @@ theorem L_mul_prod_mul_LFunction_mul_LFunction_eq (f : Newform N k) (g : Newform
 
 /-! ### Cancelling the newform L-functions -/
 
-/-- A finite product of quadratic Euler factors with exponents differentiable in `z` is
-differentiable. -/
-private theorem differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow (Q : ℕ) (k : ℤ)
-    (a c : ℕ → ℂ) {e₁ e₂ : ℂ → ℂ} (he₁ : Differentiable ℂ e₁) (he₂ : Differentiable ℂ e₂)
-    (s : ℂ) : DifferentiableAt ℂ (fun z ↦ ∏ p ∈ Q.primeFactors,
-      (1 - a p * (p : ℂ) ^ e₁ z + c p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ e₂ z)) s :=
-  DifferentiableAt.fun_finsetProd fun p hp ↦ by
-    have : NeZero (p : ℂ) := ⟨Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero⟩
-    fun_prop
-
-/-- A finite product of linear Euler factors with an exponent differentiable in `z` is
-differentiable. -/
-private theorem differentiableAt_prod_one_sub_mul_cpow (Q : ℕ) (c : ℕ → ℂ) {e : ℂ → ℂ}
-    (he : Differentiable ℂ e) (s : ℂ) :
-    DifferentiableAt ℂ (fun z ↦ ∏ p ∈ Q.primeFactors, (1 - c p * (p : ℂ) ^ e z)) s :=
-  DifferentiableAt.fun_finsetProd fun p hp ↦ by
-    have : NeZero (p : ℂ) := ⟨Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero⟩
-    fun_prop
-
 /-- The arguments of the Dirichlet L-functions in the identities below avoid `1` on the
 half-plane `Re s > k / 2 + 1`, and those of the functional equations lie to the left of `0`. -/
 private theorem ne_one_of_lt_re {k : ℤ} {s : ℂ} (hs : (k : ℝ) / 2 + 1 < s.re) :
@@ -603,8 +585,9 @@ theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq
     all_goals
       refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
       refine ((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-        (differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop) (by fun_prop)
-          s)).mul (differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
+        (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
+          (by fun_prop) s)).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
             (by fun_prop) s)).mul
         ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
           ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
@@ -837,15 +820,16 @@ theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFu
     all_goals
       refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
       refine ((((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-        (differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop) (by fun_prop)
-          s)).mul (differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
+        (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
+          (by fun_prop) s)).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
             (by fun_prop) s)).mul
         (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-          (differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s)).mul
-            (differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s))).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s)).mul
+            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s))).mul
         (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-          (differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s)).mul
-            (differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s))).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s)).mul
+            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s))).mul
         ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
           ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
             ((differentiableAt_LFunction _ _ (.inl h₃)).comp s (by fun_prop))).mul
