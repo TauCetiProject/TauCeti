@@ -565,35 +565,34 @@ theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq
     ModularForm.qExpansion_coeff_eq_zero_of_weight_nonpos hk f.toCuspForm one_ne_zero
   -- both sides are continuous in `s`, and they agree off the isolated zeros of `L(g, k - s)`
   obtain ⟨h₁, h₂, h₃, h₄, -⟩ := ne_one_of_lt_re hs
-  suffices H : ∀ F₁ F₂ : ℂ → ℂ, ContinuousAt F₁ s → ContinuousAt F₂ s →
-      (∃ᶠ z in 𝓝[≠] s, F₁ z = F₂ z) → F₁ s = F₂ s by
-    apply H
-    rotate_left 2
-    · refine Filter.Eventually.frequently ?_
-      obtain ⟨x, hx⟩ := Function.ne_iff.mp (g.L_ne_zero hk)
-      have hreflect : AnalyticOnNhd ℂ
-          (fun z : ℂ ↦ ModularForm.L hk g.toCuspForm ((k : ℂ) - z)) Set.univ := fun z _ ↦
-        ((CuspForm.differentiable_L hk g.toCuspForm).comp
-          (differentiable_const _ |>.sub differentiable_id)).analyticAt z
-      filter_upwards [hreflect.eventually_ne_zero_nhdsNE_of_preconnected isPreconnected_univ
-          (x := (k : ℂ) - x) (Set.mem_univ _) (by simpa using hx) (Set.mem_univ s),
-        nhdsWithin_le_nhds ((Complex.continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds hs)]
-        with z hgz hz
-      exact frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq_of_L_ne_zero
-        f g hN hM h hk hz hgz
-    all_goals
-      refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
-      refine ((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-        (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
+  apply tendsto_nhds_unique_of_frequently_eq (l := 𝓝[≠] s)
+  case hfg =>
+    refine Filter.Eventually.frequently ?_
+    obtain ⟨x, hx⟩ := Function.ne_iff.mp (g.L_ne_zero hk)
+    have hreflect : AnalyticOnNhd ℂ
+        (fun z : ℂ ↦ ModularForm.L hk g.toCuspForm ((k : ℂ) - z)) Set.univ := fun z _ ↦
+      ((CuspForm.differentiable_L hk g.toCuspForm).comp
+        (differentiable_const _ |>.sub differentiable_id)).analyticAt z
+    filter_upwards [hreflect.eventually_ne_zero_nhdsNE_of_preconnected isPreconnected_univ
+        (x := (k : ℂ) - x) (Set.mem_univ _) (by simpa using hx) (Set.mem_univ s),
+      nhdsWithin_le_nhds ((Complex.continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds hs)]
+      with z hgz hz
+    exact frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq_of_L_ne_zero
+      f g hN hM h hk hz hgz
+  all_goals
+    refine ContinuousAt.tendsto ?_ |>.mono_left nhdsWithin_le_nhds
+    refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
+    refine ((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
+      (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q.primeFactors
+        (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ _ (by fun_prop)
+        (by fun_prop))).mul
+        (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q.primeFactors
+          (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ _ (by fun_prop)
           (by fun_prop))).mul
-          (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
-            (by fun_prop))).mul
-        ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
-          ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
-            ((differentiableAt_LFunction _ _ (.inl h₃)).comp s (by fun_prop))).mul
-              ((differentiableAt_LFunction _ _ (.inl h₄)).comp s (by fun_prop))
-  exact fun F₁ F₂ hF₁ hF₂ ↦ tendsto_nhds_unique_of_frequently_eq
-    (hF₁.tendsto.mono_left nhdsWithin_le_nhds) (hF₂.tendsto.mono_left nhdsWithin_le_nhds)
+      ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
+        ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
+          ((differentiableAt_LFunction _ _ (.inl h₃)).comp s (by fun_prop))).mul
+            ((differentiableAt_LFunction _ _ (.inl h₄)).comp s (by fun_prop))
 
 omit [NeZero Q] in
 /-- The nebentypes of two newforms of the same weight have the same parity, so the
@@ -790,42 +789,45 @@ theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFu
   -- both sides are continuous in `s`, and they agree off the isolated zeros of the archimedean
   -- factors
   obtain ⟨-, -, h₃, h₄, h₁, h₂, -⟩ := ne_one_of_lt_re hs
-  suffices H : ∀ F₁ F₂ : ℂ → ℂ, ContinuousAt F₁ s → ContinuousAt F₂ s →
-      (∃ᶠ z in 𝓝[≠] s, F₁ z = F₂ z) → F₁ s = F₂ s by
-    apply H
-    rotate_left 2
-    · refine Filter.Eventually.frequently ?_
-      have hk₀ : (k : ℂ) - 2 * ((k : ℂ) / 2) + 1 = 1 := by ring
-      filter_upwards [(changeLevel hN f.dirichletLift).eventually_gammaFactor_comp_ne_zero
-          (e := fun z ↦ (k : ℂ) - 2 * z + 1) (by fun_prop) (z₀ := (k : ℂ) / 2)
-          (gammaFactor_ne_zero_of_re_pos _ (by rw [hk₀, Complex.one_re]; exact one_pos)) s,
-        (changeLevel hM g.dirichletLift ^ 2).eventually_gammaFactor_comp_ne_zero
-          (e := fun z ↦ 2 * ((k : ℂ) - 2 * z + 1)) (by fun_prop) (z₀ := (k : ℂ) / 2)
-          (gammaFactor_ne_zero_of_re_pos _ (by rw [hk₀, mul_one, Complex.re_ofNat]; exact two_pos))
-          s,
-        nhdsWithin_le_nhds ((Complex.continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds hs)]
-        with z hγ₁ hγ₂ hz
-      exact
-        frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq_of_ne_zero
-        f g hN hM h hz hγ₁ hγ₂
-    all_goals
-      refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
-      refine ((((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-        (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
+  apply tendsto_nhds_unique_of_frequently_eq (l := 𝓝[≠] s)
+  case hfg =>
+    refine Filter.Eventually.frequently ?_
+    have hk₀ : (k : ℂ) - 2 * ((k : ℂ) / 2) + 1 = 1 := by ring
+    filter_upwards [(changeLevel hN f.dirichletLift).eventually_gammaFactor_comp_ne_zero
+        (e := fun z ↦ (k : ℂ) - 2 * z + 1) (by fun_prop) (z₀ := (k : ℂ) / 2)
+        (gammaFactor_ne_zero_of_re_pos _ (by rw [hk₀, Complex.one_re]; exact one_pos)) s,
+      (changeLevel hM g.dirichletLift ^ 2).eventually_gammaFactor_comp_ne_zero
+        (e := fun z ↦ 2 * ((k : ℂ) - 2 * z + 1)) (by fun_prop) (z₀ := (k : ℂ) / 2)
+        (gammaFactor_ne_zero_of_re_pos _ (by rw [hk₀, mul_one, Complex.re_ofNat]; exact two_pos))
+        s,
+      nhdsWithin_le_nhds ((Complex.continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds hs)]
+      with z hγ₁ hγ₂ hz
+    exact
+      frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq_of_ne_zero
+      f g hN hM h hz hγ₁ hγ₂
+  all_goals
+    refine ContinuousAt.tendsto ?_ |>.mono_left nhdsWithin_le_nhds
+    refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
+    refine ((((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
+      (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q.primeFactors
+        (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ _ (by fun_prop)
+        (by fun_prop))).mul
+        (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q.primeFactors
+          (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ _ (by fun_prop)
           (by fun_prop))).mul
-          (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
-            (by fun_prop))).mul
-        (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop))).mul
-            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop)))).mul
-        (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop))).mul
-            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop)))).mul
-        ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
-          ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
-            ((differentiableAt_LFunction _ _ (.inl h₃)).comp s (by fun_prop))).mul
-              ((differentiableAt_LFunction _ _ (.inl h₄)).comp s (by fun_prop))
-  exact fun F₁ F₂ hF₁ hF₂ ↦ tendsto_nhds_unique_of_frequently_eq
-    (hF₁.tendsto.mono_left nhdsWithin_le_nhds) (hF₂.tendsto.mono_left nhdsWithin_le_nhds)
+      (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
+        (Complex.differentiableAt_prod_one_sub_mul_cpow Q.primeFactors
+          (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ (by fun_prop))).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow Q.primeFactors
+            (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ (by fun_prop)))).mul
+      (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
+        (Complex.differentiableAt_prod_one_sub_mul_cpow Q.primeFactors
+          (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ (by fun_prop))).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow Q.primeFactors
+            (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ (by fun_prop)))).mul
+      ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
+        ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
+          ((differentiableAt_LFunction _ _ (.inl h₃)).comp s (by fun_prop))).mul
+            ((differentiableAt_LFunction _ _ (.inl h₄)).comp s (by fun_prop))
 
 end HeckeRing.GL2.Newform
