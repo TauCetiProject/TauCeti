@@ -485,17 +485,24 @@ private lemma coordMap_monomial (m : Option ι →₀ ℕ) (r : R) :
 /-! The monomials killed by the relations are exactly the non-normal ones. -/
 
 omit [Fintype ι] [NeZero s] in
-private lemma not_isNormalExp_add_single_none_succ (m : Option ι →₀ ℕ) :
-    ¬ IsNormalExp s (m + Finsupp.single none (s + 1)) := fun h => by
-  have := h.1
-  simp at this
+private lemma not_isNormalExp_of_lt_none {m : Option ι →₀ ℕ} (h : s < m none) :
+    ¬ IsNormalExp s m := fun hm => (hm.1.trans_lt h).false
+
+omit [Fintype ι] [NeZero s] in
+private lemma not_isNormalExp_of_two_le_some {m : Option ι →₀ ℕ} {i : ι} (h : 2 ≤ m (some i)) :
+    ¬ IsNormalExp s m := fun hm => by
+  have := hm.2.1 i
   omega
 
 omit [Fintype ι] [NeZero s] in
+private lemma not_isNormalExp_add_single_none_succ (m : Option ι →₀ ℕ) :
+    ¬ IsNormalExp s (m + Finsupp.single none (s + 1)) :=
+  not_isNormalExp_of_lt_none (by simp; omega)
+
+omit [Fintype ι] [NeZero s] in
 private lemma not_isNormalExp_add_single_some_two (m : Option ι →₀ ℕ) (i : ι) :
-    ¬ IsNormalExp s (m + Finsupp.single (some i) 2) := fun h => by
-  have := h.2.1 i
-  simp at this
+    ¬ IsNormalExp s (m + Finsupp.single (some i) 2) :=
+  not_isNormalExp_of_two_le_some (i := i) (by simp)
 
 omit [Fintype ι] [NeZero s] in
 private lemma not_isNormalExp_of_ne_zero {m : Option ι →₀ ℕ} {i : ι} (hn : m none ≠ 0)
@@ -539,12 +546,12 @@ private lemma coordOf_top_relation [Nonempty ι] (m : Option ι →₀ ℕ) (r :
   rw [coordOf_of_not_isNormalExp R a, coordOf_of_not_isNormalExp R a, smul_zero, smul_zero,
     sub_zero]
   · rcases o with _ | j
-    · exact fun h => by have := h.1; simp at this; omega
+    · exact not_isNormalExp_of_lt_none (by simp; omega)
     · exact not_isNormalExp_of_ne_zero (i := j) (by simp; omega) (by simpa using ho)
   · rcases o with _ | j
     · exact not_isNormalExp_of_ne_zero (i := i) (by simpa [epsExp_none] using ho)
         (by simp [epsExp_some])
-    · exact fun h => by have := h.2.1 j; simp [epsExp_some] at this; omega
+    · exact not_isNormalExp_of_two_le_some (i := j) (by simp [epsExp_some]; omega)
 
 /-- The coordinate map vanishes on every multiple of a defining relation. -/
 private lemma coordMap_mul_relation [Nonempty ι] (q : MvPolynomial (Option ι) R)
