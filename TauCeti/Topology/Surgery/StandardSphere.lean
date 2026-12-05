@@ -42,6 +42,8 @@ For `k = 0` this is the classical fact that surgery on a pair of antipodal point
 
 ## Main results
 
+* `TauCeti.isClosedEmbedding_standardFramedSphere`: the standard framing is a closed embedding
+  of the full closed tube.
 * `TauCeti.sphereExterior_standardFramedSphere`: the exterior of the standard framed sphere is the
   piece `‖x.fst‖ ≤ ‖x.snd‖` of the unit sphere.
 
@@ -120,10 +122,16 @@ theorem coe_standardFramedSphere_apply (p : sphere (0 : E) 1 × closedBall (0 : 
         (√(1 + ‖(p.2 : F)‖ ^ 2))⁻¹ • (p.2 : F)) :=
   coe_sphereProdSndLeHomeomorph_symm_apply p
 
-/-- The standard framed sphere is an embedding of `Sᵏ × D^q`. -/
-theorem isEmbedding_standardFramedSphere :
-    IsEmbedding (standardFramedSphere (E := E) (F := F)) :=
-  IsEmbedding.subtypeVal.comp (sphereProdSndLeHomeomorph E F).symm.isEmbedding
+/-- The standard framed sphere is a closed embedding of `Sᵏ × D^q`. -/
+theorem isClosedEmbedding_standardFramedSphere :
+    IsClosedEmbedding (standardFramedSphere (E := E) (F := F)) := by
+  have hcap : IsClosed {x : sphere (0 : WithLp 2 (E × F)) 1 |
+      ‖(x : WithLp 2 (E × F)).snd‖ ≤ ‖(x : WithLp 2 (E × F)).fst‖} :=
+    isClosed_le (by fun_prop) (by fun_prop)
+  -- Unfold the framing as the closed-piece inclusion after the inverse homeomorphism.
+  change IsClosedEmbedding (Subtype.val ∘ (sphereProdSndLeHomeomorph E F).symm)
+  exact hcap.isClosedEmbedding_subtypeVal.comp
+    (sphereProdSndLeHomeomorph E F).symm.isClosedEmbedding
 
 /-- The image of the open tube `Sᵏ × int D^q` under the standard framed sphere is the set where
 `‖x.snd‖ < ‖x.fst‖`. -/
@@ -172,7 +180,7 @@ sphere with `D^(k+1) × S^(q-1)` is the boundary inclusion. -/
 private theorem standardSphereExteriorHomeomorph_sphereExteriorBoundaryInclusion
     (q : sphere (0 : E) 1 × sphere (0 : F) 1) :
     standardSphereExteriorHomeomorph
-        (sphereExteriorBoundaryInclusion isEmbedding_standardFramedSphere.injective q) =
+        (sphereExteriorBoundaryInclusion isClosedEmbedding_standardFramedSphere.injective q) =
       ballSphereBoundaryInclusion q := by
   -- The boundary point is `(x, y) / √2`, and dividing by the norm `1 / √2` of its second
   -- component recovers `(x, y)`.
@@ -189,7 +197,7 @@ unit sphere of `WithLp 2 (E × F)`, gives `S^(k+1) × S^(q-1)`, the product of t
 `WithLp 2 (E × ℝ)` and of `F`. The exterior `‖x.fst‖ ≤ ‖x.snd‖` goes to the upper hemisphere times
 `S^(q-1)` and the glued-in `D^(k+1) × S^(q-1)` to the lower hemisphere times `S^(q-1)`. -/
 def standardSphereSurgery :
-    SphereSurgery (isEmbedding_standardFramedSphere (E := E) (F := F)).injective
+    SphereSurgery (isClosedEmbedding_standardFramedSphere (E := E) (F := F)).injective
       (sphere (0 : WithLp 2 (E × ℝ)) 1 × sphere (0 : F) 1) where
   exteriorEmbedding := capProd (c := 1) (one_pow 2) ∘ standardSphereExteriorHomeomorph
   isClosedEmbedding_exteriorEmbedding :=
