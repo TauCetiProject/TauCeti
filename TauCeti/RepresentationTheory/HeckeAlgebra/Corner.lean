@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Idempotents
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
@@ -71,6 +70,7 @@ theorem toHeckeAlgebra_apply (μ : TauCeti.HaarMeasureWithValues A G)
 
 omit [T2Space G] in
 /-- At volume one, the normalized indicator takes the value `1` on `U` and `0` elsewhere. -/
+@[simp]
 theorem normalizedIndicatorOne_apply (μ : TauCeti.HaarMeasureWithValues A G)
     (hμ : μ (U.toCompactOpens hU) = 1) (x : G) :
     (normalizedIndicatorOne U hU μ hμ).toCompactlySupported.val x =
@@ -152,60 +152,28 @@ theorem mem_corner_toHeckeAlgebra (μ : TauCeti.HaarMeasureWithValues A G)
         rw [toHeckeAlgebra_apply, toHeckeAlgebra_apply]
         exact f.isHeckeFunction.mul_right x hg⟩
 
-omit [T2Space G] [ContinuousConstSMul G G] in
-/-- The Hecke function of a bi-invariant test function: a test function invariant under
-translation by `U` on both sides is a Hecke function at level `U`, since its support meets
-only finitely many cosets of `U`. -/
-noncomputable def ofBiInvariant (F : LocallyConstant.compactlySupported A G A)
-    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
-    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x) :
-    (U : Subgroup G).HeckeFunctionAlgebra A :=
-  ⟨fun x ↦ (F : LocallyConstant G A) x, by
-    rw [Subgroup.isHeckeFunction_iff]
-    refine ⟨?_, fun g k hk ↦ ⟨hL k hk g, hR k hk g⟩⟩
-    refine ((LocallyConstant.mem_compactlySupported.1 F.property).isCompact.image
-      QuotientGroup.continuous_mk).finite_of_discrete.subset ?_
-    rintro q hq
-    exact ⟨q.out, subset_tsupport _ (by simpa using hq), Quotient.out_eq q⟩⟩
-
-omit [T2Space G] [ContinuousConstSMul G G] in
-/-- The Hecke function of a bi-invariant test function takes the values of that test function. -/
-@[simp]
-theorem ofBiInvariant_apply (F : LocallyConstant.compactlySupported A G A)
-    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
-    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x)
-    (x : G) : ofBiInvariant U F hL hR x = (F : LocallyConstant G A) x := by
-  simp only [ofBiInvariant, coe_mk]
-
-omit [T2Space G] [ContinuousConstSMul G G] in
-/-- The test function of the Hecke function of a bi-invariant test function is that test
-function. -/
-theorem toCompactlySupported_ofBiInvariant (F : LocallyConstant.compactlySupported A G A)
-    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
-    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x) :
-    toCompactlySupported U hU (ofBiInvariant U F hL hR) = F := by
-  ext x
-  rw [toCompactlySupported_apply, ofBiInvariant_apply]
-
-omit [T2Space G] [ContinuousConstSMul G G] in
-/-- **The range of `toCompactlySupported` is the bi-invariant test functions.** A test function
-is the test function of a Hecke function at the compact open level `U` if and only if it is
-invariant under translation by `U` on both sides. -/
-theorem mem_range_toCompactlySupported_iff (F : LocallyConstant.compactlySupported A G A) :
-    F ∈ Set.range (fun f : (U : Subgroup G).HeckeFunctionAlgebra A ↦
-        toCompactlySupported U hU f) ↔
-      (∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x) ∧
-        ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x := by
+/-- **The range of `toHeckeAlgebra` is the corner cut out by the normalized indicator.**
+For a compact open subgroup `U` whose volume `μ(U)` is a unit, an element of the Hecke
+algebra `H(G, A)` is a Hecke function at the compact open level `U` if and only if it lies
+in the corner `e_U H(G, A) e_U` cut out by the normalized indicator of `U`. -/
+theorem mem_range_toHeckeAlgebra_iff_of_isUnit (μ : TauCeti.HaarMeasureWithValues A G)
+    (h : IsUnit (μ (U.toCompactOpens hU))) (F : TauCeti.HeckeAlgebra μ) :
+    F ∈ Set.range (toHeckeAlgebra U hU μ) ↔
+      F ∈ Subsemigroup.corner (TauCeti.HeckeAlgebra.normalizedIndicator μ U hU h) := by
   constructor
   · rintro ⟨f, rfl⟩
-    exact ⟨fun g hg x ↦ by
-        rw [toCompactlySupported_apply, toCompactlySupported_apply]
-        exact f.isHeckeFunction.mul_left x hg,
-      fun g hg x ↦ by
-        rw [toCompactlySupported_apply, toCompactlySupported_apply]
-        exact f.isHeckeFunction.mul_right x hg⟩
-  · rintro ⟨hL, hR⟩
-    exact ⟨ofBiInvariant U F hL hR, toCompactlySupported_ofBiInvariant U hU F hL hR⟩
+    exact (TauCeti.HeckeAlgebra.mem_corner_normalizedIndicator_iff h _).2
+      ⟨fun g hg x ↦ by
+          rw [toHeckeAlgebra_apply, toHeckeAlgebra_apply]
+          exact f.isHeckeFunction.mul_left x hg,
+        fun g hg x ↦ by
+          rw [toHeckeAlgebra_apply, toHeckeAlgebra_apply]
+          exact f.isHeckeFunction.mul_right x hg⟩
+  · intro hF
+    have hF' := (TauCeti.HeckeAlgebra.mem_corner_normalizedIndicator_iff h F).1 hF
+    obtain ⟨f, hf⟩ := (mem_range_toCompactlySupported_iff U hU
+      F.toCompactlySupported).2 hF'
+    exact ⟨f, TauCeti.HeckeAlgebra.toCompactlySupported_injective μ hf⟩
 
 /-- **The range of `toHeckeAlgebra` is the corner.** An element of the Hecke algebra `H(G, A)`
 is a Hecke function at the compact open level `U` if and only if it lies in the corner
@@ -214,14 +182,10 @@ theorem mem_range_toHeckeAlgebra_iff (μ : TauCeti.HaarMeasureWithValues A G)
     (hμ : μ (U.toCompactOpens hU) = 1) (F : TauCeti.HeckeAlgebra μ) :
     F ∈ Set.range (toHeckeAlgebra U hU μ) ↔
       F ∈ Subsemigroup.corner (normalizedIndicatorOne U hU μ hμ) := by
-  constructor
-  · rintro ⟨f, rfl⟩
-    exact mem_corner_toHeckeAlgebra U hU μ hμ f
-  · intro hF
-    have hF' := (mem_corner_normalizedIndicatorOne_iff U hU μ hμ F).1 hF
-    obtain ⟨f, hf⟩ := (mem_range_toCompactlySupported_iff U hU
-      F.toCompactlySupported).2 hF'
-    exact ⟨f, TauCeti.HeckeAlgebra.toCompactlySupported_injective μ hf⟩
+  have h : IsUnit (μ (U.toCompactOpens hU)) := by
+    rw [hμ]
+    exact isUnit_one
+  exact mem_range_toHeckeAlgebra_iff_of_isUnit U hU μ h F
 
 /-- **Hecke functions are the corner of the Hecke algebra.** For a compact open subgroup `U`
 with `μ(U) = 1`, the Hecke function algebra `𝓗(G, U; A)` is isomorphic, as an `A`-algebra, to
