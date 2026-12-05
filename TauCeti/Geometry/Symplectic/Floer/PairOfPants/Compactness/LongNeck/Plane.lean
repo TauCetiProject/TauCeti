@@ -517,6 +517,7 @@ private theorem negativePlane_data_of_le_neg_two (h₀ : ω.Compatible J₀)
         (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt =
         (Jq z.2).almostComplexStructureAt := by
   obtain ⟨s, t⟩ := z
+  dsimp only at hz
   have hKt : PSSPlane.negative.endComponent Hq Complex.I (s, t) =
       fun x ↦ Real.smoothTransition (-s - 1) * Hq t x := by
     simp [PSSPlane.endComponent_I hHq]
@@ -527,7 +528,7 @@ private theorem negativePlane_data_of_le_neg_two (h₀ : ω.Compatible J₀)
   refine ⟨funext fun x ↦ by simp, ?_, by rw [hJend]⟩
   rw [hKt]
   funext x
-  rw [Real.smoothTransition.one_of_one_le (by linarith [show s ≤ -2 from hz]), one_mul]
+  rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- The data of the negative PSS plane in the end coordinates `z = (s, t)` of the end at `∞`, for a
@@ -1121,7 +1122,8 @@ theorem exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         p.2 ((J q p.1).toEndomorphism p.2)))
     (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    (hHqs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
     (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
     (hnd : ∀ x ∈ periodicSolutions
@@ -1195,7 +1197,7 @@ theorem exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison
             ∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (x t)) := by
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparison_plane hω h₀ hJ q
-      hJp (hJs.of_le (by norm_num)) hH (fun r ↦ (hHs r).of_le (by norm_num)) hB he he_inj
+      hJp (hJs.of_le (by norm_num)) hH hHs hB he he_inj
   refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, hbdd, hv, hvper, hloc, hpt, hder, hvfl, hint, hm,
     hmass, hE⟩ := hconv hR hR2 hu hfl hA harea
@@ -1206,6 +1208,6 @@ theorem exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison
     (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
     (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
       contMDiff_snd)) (periodic_positiveEndHamiltonian (hH q))
-    (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) he he_inj hde hnd hv hvper hvfl hint
+    (contMDiff_uncurry_positiveEndHamiltonian hHqs) he he_inj hde hnd hv hvper hvfl hint
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
