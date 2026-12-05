@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.Compact
+import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
@@ -29,12 +30,10 @@ rescaled curves form the next level of the tree and that the levels are stable.
 
 This file constructs the scales and centres of a soft rescaling, for densities on a proper metric
 space whose spheres are null, as are the spheres of an additive Haar measure on a nontrivial
-finite-dimensional normed space (`MeasureTheory.Measure.addHaar_sphere`).
+finite-dimensional normed space (`MeasureTheory.Measure.addHaar_sphere`). It relies on the joint
+continuity of the energy `∫_{B_r(x) ∩ s} g` of a ball in its radius and centre
+(`TauCeti.continuous_setIntegral_ball_inter`).
 
-* **Energy of moving balls** (`TauCeti.continuous_setIntegral_ball_inter`). For `g` integrable on
-  `s`, the energy `∫_{B_r(x) ∩ s} g` is jointly continuous in the radius `r` and the centre `x`:
-  off the sphere `S_r(x)`, which is null, the indicator of `B_r(x)` is locally constant in
-  `(r, x)`.
 * **The first radius capturing a given energy**
   (`TauCeti.exists_setIntegral_ball_inter_eq_and_forall_lt`). If some ball of radius `η` centred
   in a compact set `K` carries energy at least `a > 0`, there is a least radius `ε ∈ (0, η]` at
@@ -71,33 +70,6 @@ section MovingBalls
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X}
-
-/-- **Energy of moving balls.** If the spheres of `X` are `μ`-null, as the spheres of an additive
-Haar measure on a nontrivial finite-dimensional normed space are
-(`MeasureTheory.Measure.addHaar_sphere`), and `g` is integrable on `s`, then the integral
-`∫_{B_r(x) ∩ s} g` is a jointly continuous function of the radius `r` and the centre `x`. -/
-theorem continuous_setIntegral_ball_inter {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (hμ : ∀ x r, μ (sphere x r) = 0) {g : X → G} {s : Set X} (hg : IntegrableOn g s μ) :
-    Continuous fun p : ℝ × X ↦ ∫ y in ball p.2 p.1 ∩ s, g y ∂μ := by
-  have heq : (fun p : ℝ × X ↦ ∫ y in ball p.2 p.1 ∩ s, g y ∂μ) =
-      fun p ↦ ∫ y in s, (ball p.2 p.1).indicator g y ∂μ := by
-    funext p
-    rw [setIntegral_indicator measurableSet_ball, inter_comm]
-  rw [heq, continuous_iff_continuousAt]
-  rintro ⟨r, x⟩
-  refine continuousAt_of_dominated (bound := fun y ↦ ‖g y‖)
-    (.of_forall fun _ ↦ hg.aestronglyMeasurable.indicator measurableSet_ball)
-    (.of_forall fun _ ↦ .of_forall fun _ ↦ norm_indicator_le_norm_self _ _) hg.norm ?_
-  -- Off the null sphere `S_r(x)` the indicator of `B_r(x)` is locally constant in `(r, x)`.
-  refine ae_restrict_of_ae ((measure_eq_zero_iff_ae_notMem.1 (hμ x r)).mono fun y hy ↦ ?_)
-  have hdist : Continuous fun p : ℝ × X ↦ dist y p.2 := continuous_const.dist continuous_snd
-  rcases lt_or_gt_of_ne (fun h ↦ hy (mem_sphere.2 h) : dist y x ≠ r) with h | h
-  · refine ContinuousAt.congr (f := fun _ ↦ g y) continuousAt_const ?_
-    filter_upwards [hdist.continuousAt.eventually_lt continuous_fst.continuousAt h] with p hp
-    exact (indicator_of_mem (mem_ball.2 hp) g).symm
-  · refine ContinuousAt.congr (f := fun _ ↦ (0 : G)) continuousAt_const ?_
-    filter_upwards [continuous_fst.continuousAt.eventually_lt hdist.continuousAt h] with p hp
-    exact (indicator_of_notMem (fun h' ↦ (mem_ball.1 h').not_gt hp) g).symm
 
 /-- **The first radius capturing a given energy.** Let the spheres of `X` be `μ`-null, `g` be
 integrable on `s`, `K` be compact and `a > 0`. If some ball `B_η(x₀)` centred in `K` carries energy
@@ -157,7 +129,7 @@ variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X
 /-- Balls of radii tending to zero that carry energy `a` in `B_δ(z)` have centres tending to `z`
 when the limit carries less than `a` on the punctured ball: a ball away from `z` lies in some
 `B_δ(z) \ B_ρ(z)`, whose energy tends to that of the limit there. -/
-private theorem tendsto_centre_of_setIntegral_ball_inter_eq {e : ℕ → X → ℝ} {f : X → ℝ} {z : X}
+private theorem tendsto_center_of_setIntegral_ball_inter_eq {e : ℕ → X → ℝ} {f : X → ℝ} {z : X}
     {δ m a : ℝ} (hδ : 0 < δ) (he : ∀ n, IntegrableOn (e n) (ball z δ) μ)
     (he0 : ∀ n, ∀ y ∈ ball z δ, 0 ≤ e n y)
     (hpunct : Tendsto (fun r ↦ ∫ y in ball z r \ {z}, f y ∂μ) (𝓝[>] 0) (𝓝 0))
@@ -277,7 +249,7 @@ theorem exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball [Pro
       hb.trans (hε n).1, fun b hb ↦ ?_⟩, .of_forall fun n ↦ (hε n).1⟩
     filter_upwards [hεle (b / 2) (half_pos hb)] with n hn
     linarith
-  refine ⟨ε, c, hεtends, tendsto_centre_of_setIntegral_ball_inter_eq hδ he he0 hpunct hmδ hm hfa
+  refine ⟨ε, c, hεtends, tendsto_center_of_setIntegral_ball_inter_eq hδ he he0 hpunct hmδ hm hfa
     hεle (hP.mono fun n hn ↦ (hc n hn).2.1), ?_, hP.mono fun n hn ↦ ⟨(hc n hn).1,
     (hc n hn).2.1, (hc n hn).2.2.1⟩⟩
   -- The energy outside `B_{ε n}(c n)` is the energy of `B_δ(z)` minus `a`.
