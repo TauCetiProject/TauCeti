@@ -258,8 +258,11 @@ theorem locallyNilpotentExp_add_of_commute {g : Module.End R M} (hfg : Commute f
     apply_mem_ker_pow_inf_ker_pow_of_commute (Commute.refl F) hFG.symm
   have hVG : ∀ v ∈ V, G v ∈ V := fun _ ↦
     apply_mem_ker_pow_inf_ker_pow_of_commute hFG (Commute.refl G)
+  have hsum : (f + g).toAddMonoidHom.toRatLinearMap = F + G := LinearMap.ext fun v ↦ by
+    simp [F, G]
   have hVFG : ∀ v ∈ V, (f + g).toAddMonoidHom.toRatLinearMap v ∈ V := fun v hv ↦ by
-    simpa [F, G] using V.add_mem (hVF v hv) (hVG v hv)
+    rw [hsum]
+    exact V.add_mem (hVF v hv) (hVG v hv)
   have hres : (f + g).toAddMonoidHom.toRatLinearMap.restrict hVFG =
       F.restrict hVF + G.restrict hVG := by
     ext v
@@ -267,11 +270,13 @@ theorem locallyNilpotentExp_add_of_commute {g : Module.End R M} (hfg : Commute f
   have hFk : F.restrict hVF ^ k = 0 := restrict_pow_eq_zero_of_le_ker hVF inf_le_left
   have hGm : G.restrict hVG ^ m = 0 := restrict_pow_eq_zero_of_le_ker hVG inf_le_right
   have hc := LinearMap.restrict_commute hFG hVF hVG
-  obtain ⟨n, hn⟩ := hres ▸ hc.isNilpotent_add ⟨k, hFk⟩ ⟨m, hGm⟩
+  have hn := ker_pow_inf_ker_pow_le_ker_add_pow_of_commute hFG k m
+  rw [← hsum] at hn
   have hx : x ∈ V :=
     Submodule.mem_inf.2 ⟨(mem_ker_toRatLinearMap_pow_iff f).2 hk,
       (mem_ker_toRatLinearMap_pow_iff g).2 hm⟩
-  rw [locallyNilpotentExp_apply_eq_exp_restrict (f + g) _ hVFG hn ⟨x, hx⟩, hres,
+  rw [locallyNilpotentExp_apply_eq_exp_restrict (f + g) _ hVFG
+    (restrict_pow_eq_zero_of_le_ker hVFG hn) ⟨x, hx⟩, hres,
     IsNilpotent.exp_add_of_commute hc ⟨k, hFk⟩ ⟨m, hGm⟩, _root_.mul_apply_eq_comp,
     ← locallyNilpotentExp_apply_eq_exp_restrict f hf hVF hFk,
     ← locallyNilpotentExp_apply_eq_exp_restrict g hg hVG hGm]
@@ -300,7 +305,7 @@ theorem map_exp {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N] [Modu
 
 section Lsmul
 
-variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
+variable {F K X : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K] [AddCommGroup X]
   [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
 
 include ht in

@@ -175,7 +175,8 @@ theorem ext_of_mem_kirillovFunctions {φ ψ : ℚ_[p]ˣ → X} (hφ : φ ∈ σ.
     (hψ : ψ ∈ σ.kirillovFunctions)
     (h : ∀ j : ℤ, φ (padicPrimeUnit p ^ j) = ψ (padicPrimeUnit p ^ j)) :
     φ = ψ := by
-  rw [← kirillovExtension_eq hφ.1, ← kirillovExtension_eq hψ.1, funext h]
+  rw [← kirillovExtension_eq (mem_kirillovFunctions_iff.1 hφ).1,
+    ← kirillovExtension_eq (mem_kirillovFunctions_iff.1 hψ).1, funext h]
 
 /-- The support of the equivariant extension of `f` consists of the shells `p^j ℤ_pˣ` with
 `f j ≠ 0`. -/
@@ -190,9 +191,10 @@ theorem support_kirillovExtension (f : ℤ → X) :
 theorem kirillovExtension_mem_kirillovFunctions_iff (f : ℤ → X) :
     σ.kirillovExtension f ∈ σ.kirillovFunctions ↔ BddBelow (support f) := by
   have hp : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
-  refine ⟨fun h ↦ ?_, fun ⟨N, hN⟩ ↦ ⟨kirillovExtension_padicIntUnitsInclusion_mul f, ?_⟩⟩
+  refine ⟨fun h ↦ ?_, fun ⟨N, hN⟩ ↦
+    mem_kirillovFunctions_iff.2 ⟨kirillovExtension_padicIntUnitsInclusion_mul f, ?_⟩⟩
   · -- The values `‖p ^ j‖ = p ^ (-j)` on the support are bounded, so `j` is bounded below.
-    obtain ⟨R, hR⟩ := h.2.isBounded.exists_norm_le
+    obtain ⟨R, hR⟩ := (mem_kirillovFunctions_iff.1 h).2.isBounded.exists_norm_le
     obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt R hp
     refine ⟨-n, fun j hj ↦ le_of_not_gt fun hjn ↦ ?_⟩
     have hmem : ((padicPrimeUnit p ^ j : ℚ_[p]ˣ) : ℚ_[p]) ∈
@@ -213,10 +215,12 @@ theorem kirillovExtension_mem_kirillovFunctions_iff (f : ℤ → X) :
 support. -/
 theorem kirillovExtension_mem_compactKirillovFunctions_iff (f : ℤ → X) :
     σ.kirillovExtension f ∈ σ.compactKirillovFunctions ↔ (support f).Finite := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ⟨kirillovExtension_padicIntUnitsInclusion_mul f, ?_⟩⟩
+  refine ⟨fun h ↦ ?_, fun h ↦
+    mem_compactKirillovFunctions_iff.2 ⟨kirillovExtension_padicIntUnitsInclusion_mul f, ?_⟩⟩
   · -- The valuation is continuous with discrete values, so it takes finitely many values on the
     -- compact support.
-    refine ((h.2.isCompact.image Padic.continuous_valuation_units).finite_of_discrete).subset
+    refine (((mem_compactKirillovFunctions_iff.1 h).2.isCompact.image
+      Padic.continuous_valuation_units).finite_of_discrete).subset
       fun j hj ↦ ⟨padicPrimeUnit p ^ j, subset_tsupport _ (by simpa using hj), by simp⟩
   · -- The support lies in the finite union of the compact shells `p^j ℤ_pˣ`, `f j ≠ 0`.
     refine HasCompactSupport.intro (K := ⋃ j ∈ support f,
@@ -233,8 +237,9 @@ theorem mem_kirillovFunctions_iff_bddBelow {φ : ℚ_[p]ˣ → X} :
     φ ∈ σ.kirillovFunctions ↔
       (∀ (a : ℤ_[p]ˣ) (x : ℚ_[p]ˣ), φ (padicIntUnitsInclusion p a * x) = σ a (φ x)) ∧
         BddBelow (support fun j : ℤ ↦ φ (padicPrimeUnit p ^ j)) := by
-  refine ⟨fun h ↦ ⟨h.1, ?_⟩, fun ⟨hφ, h⟩ ↦ ?_⟩
-  · rw [← kirillovExtension_mem_kirillovFunctions_iff (σ := σ), kirillovExtension_eq h.1]
+  refine ⟨fun h ↦ ⟨(mem_kirillovFunctions_iff.1 h).1, ?_⟩, fun ⟨hφ, h⟩ ↦ ?_⟩
+  · rw [← kirillovExtension_mem_kirillovFunctions_iff (σ := σ),
+      kirillovExtension_eq (mem_kirillovFunctions_iff.1 h).1]
     exact h
   · rwa [← kirillovExtension_mem_kirillovFunctions_iff (σ := σ), kirillovExtension_eq hφ] at h
 
@@ -244,9 +249,9 @@ theorem mem_compactKirillovFunctions_iff_finite {φ : ℚ_[p]ˣ → X} :
     φ ∈ σ.compactKirillovFunctions ↔
       (∀ (a : ℤ_[p]ˣ) (x : ℚ_[p]ˣ), φ (padicIntUnitsInclusion p a * x) = σ a (φ x)) ∧
         (support fun j : ℤ ↦ φ (padicPrimeUnit p ^ j)).Finite := by
-  refine ⟨fun h ↦ ⟨h.1, ?_⟩, fun ⟨hφ, h⟩ ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨(mem_compactKirillovFunctions_iff.1 h).1, ?_⟩, fun ⟨hφ, h⟩ ↦ ?_⟩
   · rw [← kirillovExtension_mem_compactKirillovFunctions_iff (σ := σ),
-      kirillovExtension_eq h.1]
+      kirillovExtension_eq (mem_compactKirillovFunctions_iff.1 h).1]
     exact h
   · rwa [← kirillovExtension_mem_compactKirillovFunctions_iff (σ := σ),
       kirillovExtension_eq hφ] at h
@@ -290,7 +295,7 @@ def compactKirillovFunctionsEquiv : σ.compactKirillovFunctions ≃ₗ[L] (ℤ �
       (Finsupp.fun_support_eq f ▸ f.support.finite_toSet)⟩
   left_inv φ := Subtype.ext <| by
     simpa [Finsupp.ofSupportFinite_coe] using
-      kirillovExtension_eq φ.property.1
+      kirillovExtension_eq (mem_compactKirillovFunctions_iff.1 φ.property).1
   right_inv f := by
     ext j
     simp [Finsupp.ofSupportFinite_coe]
@@ -366,6 +371,7 @@ include h in
 /-- **`LP(ℚ_pˣ, X)^Γ` is `P`-stable.** -/
 theorem kirillovAction_apply_mem_kirillovFunctions (g : AffineGroup ℚ_[p]) {φ : ℚ_[p]ˣ → X}
     (hφ : φ ∈ σ.kirillovFunctions) : kirillovAction τ g φ ∈ σ.kirillovFunctions := by
+  rw [mem_kirillovFunctions_iff] at hφ ⊢
   refine ⟨kirillovAction_apply_padicIntUnitsInclusion_mul σ h g hφ.1, ?_⟩
   refine (hφ.2.image (continuous_const.mul continuous_id
     (f := fun _ : ℚ_[p] ↦ ((g.right⁻¹ : ℚ_[p]ˣ) : ℚ_[p])))).closure_of_subset ?_
@@ -377,8 +383,9 @@ include h in
 /-- **`LP_c(ℚ_pˣ, X)^Γ` is `P`-stable.** -/
 theorem kirillovAction_apply_mem_compactKirillovFunctions (g : AffineGroup ℚ_[p])
     {φ : ℚ_[p]ˣ → X} (hφ : φ ∈ σ.compactKirillovFunctions) :
-    kirillovAction τ g φ ∈ σ.compactKirillovFunctions :=
-  ⟨kirillovAction_apply_padicIntUnitsInclusion_mul σ h g hφ.1,
+    kirillovAction τ g φ ∈ σ.compactKirillovFunctions := by
+  rw [mem_compactKirillovFunctions_iff] at hφ ⊢
+  exact ⟨kirillovAction_apply_padicIntUnitsInclusion_mul σ h g hφ.1,
     (hφ.2.comp_homeomorph (Homeomorph.mulLeft g.right)).mono
       (support_kirillovAction_apply_subset g φ)⟩
 
@@ -405,8 +412,10 @@ theorem toSubmodule_compactKirillovSubrep :
 
 /-- **`LP_c(ℚ_pˣ, X)^Γ ⊆ LP(ℚ_pˣ, X)^Γ` is an inclusion of `P`-representations.** -/
 theorem compactKirillovSubrep_le_kirillovSubrep :
-    σ.compactKirillovSubrep h ≤ σ.kirillovSubrep h :=
-  compactKirillovFunctions_le_kirillovFunctions σ
+    σ.compactKirillovSubrep h ≤ σ.kirillovSubrep h := by
+  rw [← Subrepresentation.toSubmodule_le_toSubmodule, toSubmodule_compactKirillovSubrep,
+    toSubmodule_kirillovSubrep]
+  exact compactKirillovFunctions_le_kirillovFunctions σ
 
 /-! ### Functoriality in the coefficients -/
 
@@ -419,15 +428,17 @@ variable {σ' : Representation L ℤ_[p]ˣ X'} {f : X →ₗ[L] X'}
 include hfσ in
 /-- A `Γ`-equivariant map of coefficients maps `LP(ℚ_pˣ, X)^Γ` into `LP(ℚ_pˣ, X')^Γ`. -/
 theorem comp_mem_kirillovFunctions {φ : ℚ_[p]ˣ → X} (hφ : φ ∈ σ.kirillovFunctions) :
-    f ∘ φ ∈ σ'.kirillovFunctions :=
-  ⟨fun a x ↦ by simp [hφ.1 a x, hfσ], hφ.2.closure_of_subset <|
+    f ∘ φ ∈ σ'.kirillovFunctions := by
+  rw [mem_kirillovFunctions_iff] at hφ ⊢
+  exact ⟨fun a x ↦ by simp [hφ.1 a x, hfσ], hφ.2.closure_of_subset <|
     (Set.image_mono (support_comp_subset (map_zero f) φ)).trans subset_closure⟩
 
 include hfσ in
 /-- A `Γ`-equivariant map of coefficients maps `LP_c(ℚ_pˣ, X)^Γ` into `LP_c(ℚ_pˣ, X')^Γ`. -/
 theorem comp_mem_compactKirillovFunctions {φ : ℚ_[p]ˣ → X}
-    (hφ : φ ∈ σ.compactKirillovFunctions) : f ∘ φ ∈ σ'.compactKirillovFunctions :=
-  ⟨fun a x ↦ by simp [hφ.1 a x, hfσ], hφ.2.comp_left (map_zero f)⟩
+    (hφ : φ ∈ σ.compactKirillovFunctions) : f ∘ φ ∈ σ'.compactKirillovFunctions := by
+  rw [mem_compactKirillovFunctions_iff] at hφ ⊢
+  exact ⟨fun a x ↦ by simp [hφ.1 a x, hfσ], hφ.2.comp_left (map_zero f)⟩
 
 variable (h' : ∀ (a : ℤ_[p]ˣ) (y : ℚ_[p]) (v : X'),
     σ' a (τ' (ofAdd y) v) = τ' (ofAdd (((a : ℤ_[p]) : ℚ_[p]) * y)) (σ' a v))
@@ -479,7 +490,7 @@ namespace AddChar
 
 open Algebra (exists_pow_lsmul_smul_apply_eq_zero lsmul_smul_pow_apply_eq_zero)
 
-variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
+variable {F K X : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K] [AddCommGroup X]
   [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
 
 variable (ε : AddChar F K) (t) in
