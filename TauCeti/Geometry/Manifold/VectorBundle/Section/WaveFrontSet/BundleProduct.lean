@@ -204,7 +204,7 @@ omit [LindelofSpace M] [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Sp
 /-- **Expansion in a pair of cut-off frames.** The frames `eᵢ ⊗ fⱼ` and the dual frames
 `εⁱ ⊗ φʲ` of a pair of cutoffs `ψ`, `ψ'` reproduce a vector of `V ⊗ W` up to the factor
 `ψ² ψ'²`. -/
-private theorem sum_sum_bundleTensorCovector_smul_tmul (d : FrameCutoff I F V × FrameCutoff I F' W)
+theorem sum_sum_bundleTensorCovector_smul_tmul (d : FrameCutoff I F V × FrameCutoff I F' W)
     (x : M) (u : V x ⊗[ℝ] W x) :
     ∑ i, ∑ j, bundleTensorCovector (d.1.dualFrame i) (d.2.dualFrame j) x u •
         (d.1.frame i x ⊗ₜ[ℝ] d.2.frame j x) =
