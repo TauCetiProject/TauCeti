@@ -20,23 +20,20 @@ Let `J` be complex conjugation `f ↦ conj f` on `L²(μ)`, the conjugate-linear
 
 ## Main declarations
 
-* `TauCeti.l2Transpose`: the transpose `Aᵀ = J A† J`.
-* `TauCeti.inner_star_l2Transpose`, `TauCeti.integral_l2Transpose_mul`: the bilinear pairing
-  identity `∫ (Aᵀ f) g dν = ∫ f (A g) dμ`, and `TauCeti.l2Transpose_eq_iff` characterizing `Aᵀ`
-  by it.
-* `TauCeti.l2Transposeₗᵢ`: `A ↦ Aᵀ` as a linear isometric equivalence, so
-  `‖Aᵀ‖ = ‖A‖` (`TauCeti.norm_l2Transpose`) and `(Aᵀ)ᵀ = A`
-  (`TauCeti.l2Transpose_l2Transpose`).
-* `TauCeti.l2Transpose_comp`, `TauCeti.l2Transpose_id`, `TauCeti.l2Transpose_adjoint`:
-  `(A B)ᵀ = Bᵀ Aᵀ`, `1ᵀ = 1` and `(A†)ᵀ = (Aᵀ)†`.
-* `TauCeti.l2Transpose_multiplicationOperator`: a multiplication operator is its own transpose,
-  `D_fᵀ = D_f`, while its adjoint is `D_{conj f}`.
-* `TauCeti.swapKernel`, `TauCeti.l2Transpose_integralOperatorL2`: the transpose of the integral
-  operator of `K ∈ L²(μ ⊗ ν)` is the integral operator of the flipped kernel
-  `(y, x) ↦ K (x, y)`. On the way, conjugating an integral operator by `J` conjugates its kernel
-  (`TauCeti.star_integralOperatorL2_star`).
-
-These are the operator statements of SchattenClassesAndSchurMultipliers §2.3.
+* `ContinuousLinearMap.l2Transpose`: the transpose `Aᵀ = J A† J`.
+* `ContinuousLinearMap.inner_star_l2Transpose`, `ContinuousLinearMap.integral_l2Transpose_mul`:
+  the bilinear pairing identity `∫ (Aᵀ f) g dν = ∫ f (A g) dμ`, and
+  `ContinuousLinearMap.l2Transpose_eq_iff` characterizing `Aᵀ` by it.
+* `ContinuousLinearMap.l2Transposeₗᵢ`: `A ↦ Aᵀ` as a linear isometric equivalence, so
+  `‖Aᵀ‖ = ‖A‖` (`ContinuousLinearMap.norm_l2Transpose`) and `(Aᵀ)ᵀ = A`
+  (`ContinuousLinearMap.l2Transpose_l2Transpose`).
+* `ContinuousLinearMap.l2Transpose_comp`, `ContinuousLinearMap.l2Transpose_id`,
+  `ContinuousLinearMap.l2Transpose_adjoint`: `(A B)ᵀ = Bᵀ Aᵀ`, `1ᵀ = 1` and `(A†)ᵀ = (Aᵀ)†`.
+* `MeasureTheory.Lp.l2Transpose_multiplicationOperator`: a multiplication operator is its own
+  transpose, `D_fᵀ = D_f`, while its adjoint is `D_{conj f}`.
+* `TauCeti.l2Transpose_integralOperatorL2`: the transpose of the integral operator of
+  `K ∈ L²(μ ⊗ ν)` is the integral operator of the flipped kernel `TauCeti.swapKernel K`,
+  `(y, x) ↦ K (x, y)`.
 -/
 
 public section
@@ -46,16 +43,16 @@ noncomputable section
 open Filter MeasureTheory MeasureTheory.Lp
 open scoped ENNReal InnerProductSpace ComplexConjugate
 
-namespace TauCeti
-
 variable {α β γ 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {mγ : MeasurableSpace γ} {μ : Measure α} {ν : Measure β} {ρ : Measure γ}
+
+namespace ContinuousLinearMap
 
 /-! ### The transpose -/
 
 /-- **The transpose** `Aᵀ = J A† J` of a bounded operator `A : L²(ν) → L²(μ)`, where `J` is
 pointwise complex conjugation. It is the adjoint of `A` for the bilinear pairing `∫ f g`
-(`TauCeti.integral_l2Transpose_mul`). -/
+(`ContinuousLinearMap.integral_l2Transpose_mul`). -/
 def l2Transpose (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 ν :=
   (starL 𝕜 : Lp 𝕜 2 ν ≃L⋆[𝕜] Lp 𝕜 2 ν).toContinuousLinearMap.comp
     ((ContinuousLinearMap.adjoint A).comp
@@ -72,17 +69,10 @@ theorem inner_star_l2Transpose (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (f : L
     ⟪star (l2Transpose A f), g⟫_𝕜 = ⟪star f, A g⟫_𝕜 := by
   rw [l2Transpose_apply, star_star, ContinuousLinearMap.adjoint_inner_left]
 
-/-- `⟪J f, g⟫ = ∫ f g`: the inner product against a conjugate is the bilinear pairing. -/
-theorem inner_star_eq_integral_mul (f g : Lp 𝕜 2 μ) : ⟪star f, g⟫_𝕜 = ∫ x, f x * g x ∂μ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_star f] with x hx
-  rw [hx, Pi.star_apply, RCLike.inner_apply, RCLike.star_def, RCLike.conj_conj, mul_comm]
-
 /-- **The bilinear pairing identity** `∫ (Aᵀ f) g dν = ∫ f (A g) dμ`. -/
 theorem integral_l2Transpose_mul (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (f : Lp 𝕜 2 μ)
     (g : Lp 𝕜 2 ν) : ∫ y, l2Transpose A f y * g y ∂ν = ∫ x, f x * A g x ∂μ := by
-  rw [← inner_star_eq_integral_mul, ← inner_star_eq_integral_mul, inner_star_l2Transpose]
+  rw [← Lp.inner_star_eq_integral_mul, ← Lp.inner_star_eq_integral_mul, inner_star_l2Transpose]
 
 /-- The transpose is characterized by the bilinear pairing identity. -/
 theorem l2Transpose_eq_iff {A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {B : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 ν} :
@@ -92,7 +82,7 @@ theorem l2Transpose_eq_iff {A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {B : Lp �
   rw [inner_star_l2Transpose, h]
 
 /-- The transpose as a linear map. Its algebra and norm lemmas are proved through
-`TauCeti.l2Transposeₗᵢ`. -/
+`ContinuousLinearMap.l2Transposeₗᵢ`. -/
 private def l2Transposeₗ : (Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) →ₗ[𝕜] (Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 ν) where
   toFun := l2Transpose
   map_add' A B := ContinuousLinearMap.ext fun f ↦ by
@@ -123,6 +113,9 @@ def l2Transposeₗᵢ : (Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) ≃ₗᵢ[𝕜] (
   left_inv := l2Transpose_l2Transpose
   right_inv := l2Transpose_l2Transpose
   norm_map' A := by
+    -- The goal applies the coercion of the structure being built, whose `toFun` is
+    -- `l2Transpose` by definition of `l2Transposeₗ`. No rewrite lemma matches this anonymous
+    -- structure (`LinearEquiv.coe_mk` fails), so restate it by definitional unfolding.
     change ‖l2Transpose A‖ = ‖A‖
     refine le_antisymm (norm_l2Transpose_le A) ?_
     simpa only [l2Transpose_l2Transpose] using norm_l2Transpose_le (l2Transpose A)
@@ -142,6 +135,18 @@ theorem l2Transpose_add (A B : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
     l2Transpose (A + B) = l2Transpose A + l2Transpose B :=
   map_add l2Transposeₗᵢ A B
 
+/-- The transpose commutes with negation. -/
+@[simp]
+theorem l2Transpose_neg (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
+    l2Transpose (-A) = -l2Transpose A :=
+  map_neg l2Transposeₗᵢ A
+
+/-- The transpose commutes with subtraction. -/
+@[simp]
+theorem l2Transpose_sub (A B : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
+    l2Transpose (A - B) = l2Transpose A - l2Transpose B :=
+  map_sub l2Transposeₗᵢ A B
+
 /-- The transpose is linear, not conjugate linear: `(c • A)ᵀ = c • Aᵀ`. -/
 @[simp]
 theorem l2Transpose_smul (c : 𝕜) (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
@@ -154,6 +159,7 @@ theorem l2Transpose_zero : l2Transpose (0 : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ
   map_zero l2Transposeₗᵢ
 
 /-- The transpose reverses composition: `(A B)ᵀ = Bᵀ Aᵀ`. -/
+@[simp]
 theorem l2Transpose_comp (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (B : Lp 𝕜 2 ρ →L[𝕜] Lp 𝕜 2 ν) :
     l2Transpose (A.comp B) = (l2Transpose B).comp (l2Transpose A) :=
   ContinuousLinearMap.ext fun f ↦ by
@@ -182,66 +188,36 @@ theorem l2Transpose_adjoint (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
   ContinuousLinearMap.ext fun g ↦ by
     rw [adjoint_l2Transpose_apply, l2Transpose_apply, ContinuousLinearMap.adjoint_adjoint]
 
+end ContinuousLinearMap
+
 /-! ### Multiplication operators -/
 
-/-- Conjugation of a product: `J (a f) = (star a) (J f)` for `a ∈ L∞`. -/
-theorem star_multiplicationOperator (a : Lp 𝕜 ∞ μ) (f : Lp 𝕜 2 μ) :
-    star (multiplicationOperator a f) = multiplicationOperator (star a) (star f) := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_star (multiplicationOperator a f), multiplicationOperator_ae a f,
-    multiplicationOperator_ae (star a) (star f), coeFn_star a, coeFn_star f]
-    with x h₁ h₂ h₃ h₄ h₅
-  rw [h₁, Pi.star_apply, h₂, h₃, h₄, h₅, Pi.star_apply, Pi.star_apply, smul_eq_mul, smul_eq_mul,
-    star_mul', RCLike.star_def]
+namespace MeasureTheory.Lp
 
 /-- **A multiplication operator is its own transpose**, `D_aᵀ = D_a`, while its adjoint is
 `D_{star a}` (`MeasureTheory.Lp.adjoint_multiplicationOperator`). -/
 @[simp]
 theorem l2Transpose_multiplicationOperator (a : Lp 𝕜 ∞ μ) :
-    l2Transpose (multiplicationOperator (E := 𝕜) (p := 2) a) = multiplicationOperator a :=
+    (multiplicationOperator (E := 𝕜) (p := 2) a).l2Transpose = multiplicationOperator a :=
   ContinuousLinearMap.ext fun f ↦ by
-    rw [l2Transpose_apply, adjoint_multiplicationOperator, star_multiplicationOperator,
-      star_star, star_star]
+    rw [ContinuousLinearMap.l2Transpose_apply, adjoint_multiplicationOperator,
+      star_multiplicationOperator, star_star, star_star]
+
+end MeasureTheory.Lp
 
 /-! ### Integral operators -/
 
-section Kernel
+namespace TauCeti
 
-variable [SFinite ν]
-
-/-- **Conjugating an integral operator by `J`** conjugates its kernel:
-`J T_K J = T_{conj K}`. -/
-theorem star_integralOperatorL2_star (K : Lp 𝕜 2 (μ.prod ν)) (f : Lp 𝕜 2 ν) :
-    star (integralOperatorL2 μ ν K (star f)) = integralOperatorL2 μ ν (star K) f := by
-  refine (integralOperatorL2_eq_iff.2 ?_).symm
-  have hK := Measure.ae_ae_of_ae_prod (coeFn_star K)
-  filter_upwards [coeFn_star (integralOperatorL2 μ ν K (star f)),
-    coeFn_integralOperatorL2 K (star f), hK] with x h₁ h₂ h₃
-  rw [h₁, Pi.star_apply, h₂, RCLike.star_def, ← integral_conj]
-  refine integral_congr_ae ?_
-  filter_upwards [h₃, coeFn_star f] with y hy hf
-  rw [hy, hf, Pi.star_apply, Pi.star_apply, map_mul, RCLike.star_def, RCLike.conj_conj]
-
-variable [SFinite μ]
-
-/-- The flipped kernel `(y, x) ↦ K (x, y)` of `K ∈ L²(μ ⊗ ν)`, an element of `L²(ν ⊗ μ)`. -/
-def swapKernel (K : Lp 𝕜 2 (μ.prod ν)) : Lp 𝕜 2 (ν.prod μ) :=
-  Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K
-
-/-- The flipped kernel computes `p ↦ K p.swap` almost everywhere. -/
-theorem coeFn_swapKernel (K : Lp 𝕜 2 (μ.prod ν)) :
-    swapKernel K =ᵐ[ν.prod μ] fun p ↦ K p.swap :=
-  coeFn_compMeasurePreserving K Measure.measurePreserving_swap
+variable [SFinite μ] [SFinite ν]
 
 /-- **The kernel of the transpose.** The transpose of the integral operator of
 `K ∈ L²(μ ⊗ ν)` is the integral operator of the flipped kernel `(y, x) ↦ K (x, y)`. -/
 @[simp]
 theorem l2Transpose_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν)) :
-    l2Transpose (integralOperatorL2 μ ν K) = integralOperatorL2 ν μ (swapKernel K) := by
+    (integralOperatorL2 μ ν K).l2Transpose = integralOperatorL2 ν μ (swapKernel K) := by
   refine ContinuousLinearMap.ext fun f ↦ ?_
-  rw [l2Transpose_apply, adjoint_integralOperatorL2, star_integralOperatorL2_star,
-    adjointKernel_eq_star_compMeasurePreserving, star_star, swapKernel]
-
-end Kernel
+  rw [ContinuousLinearMap.l2Transpose_apply, adjoint_integralOperatorL2,
+    star_integralOperatorL2_star, star_adjointKernel]
 
 end TauCeti
