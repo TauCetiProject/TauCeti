@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 
 /-!
 # Polynomial cases of the regularized Kummer function
