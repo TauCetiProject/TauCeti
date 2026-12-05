@@ -64,6 +64,10 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
+* `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
+  source order inserts exactly the inversion between their preimages.
+* `Equiv.Perm.sum_inversions_inv`: inversion reindexes a weighted inversion sum by exchanging
+  the images in each source pair.
 * `Equiv.Perm.eq_one_of_monotone`: a monotone permutation of a finite linear order is the identity.
 * `exists_covBy_inversion_of_not_monotone`: a non-monotone map on a finite linear order has an
   adjacent inversion `i ⋖ j` with `f j < f i`.
@@ -394,3 +398,48 @@ theorem neg_one_pow_card_univ_inversions_comp_rev {R : Type*} [Monoid R] [HasDis
 end Tuple
 
 end Finset
+
+namespace Equiv.Perm
+
+open _root_.Finset
+
+variable {α : Type*} [LinearOrder α] [Fintype α]
+
+/-- Swapping adjacent values that occur in increasing order adds exactly the inversion
+between their preimages. All other inversions, as pairs of source positions, are unchanged. -/
+theorem inversions_swap_mul_of_lt (σ : Perm α) {i j : α} (hij : i ⋖ j)
+    (h : σ⁻¹ i < σ⁻¹ j) :
+    univ.inversions (swap i j * σ) = insert (σ⁻¹ i, σ⁻¹ j) (univ.inversions σ) := by
+  ext ⟨a, b⟩
+  simp only [mem_inversions, mem_univ, true_and, mem_insert, Prod.mk.injEq,
+    mul_apply, swap_apply_def]
+  have hi : ∀ x, σ x = i ↔ x = σ⁻¹ i := fun x => σ.eq_symm_apply.symm
+  have hj : ∀ x, σ x = j ↔ x = σ⁻¹ j := fun x => σ.eq_symm_apply.symm
+  have hn (x : α) : ¬(i < x ∧ x < j) := fun hx => hij.2 hx.1 hx.2
+  have hne := hij.lt
+  split_ifs <;> grind
+
+/-- Inverting a permutation exchanges the two images in each inversion. This reindexes
+weighted inversion sums without any symmetry assumption on the weights. -/
+theorem sum_inversions_inv {G : Type*} [AddCommMonoid G] (σ : Perm α) (f : α → α → G) :
+    ∑ p ∈ univ.inversions (σ⁻¹ : Perm α), f p.1 p.2 =
+      ∑ p ∈ univ.inversions σ, f (σ p.2) (σ p.1) := by
+  classical
+  symm
+  apply sum_bij (fun p _ => (σ p.2, σ p.1))
+  · intro p hp
+    simpa only [mem_inversions, mem_univ, true_and, Equiv.Perm.inv_def,
+      Equiv.symm_apply_apply] using
+      And.symm (mem_inversions.mp hp).2.2
+  · intro p _ q _ hpq
+    have hp := Prod.mk.inj hpq
+    exact Prod.ext (σ.injective hp.2) (σ.injective hp.1)
+  · intro p hp
+    refine ⟨(σ⁻¹ p.2, σ⁻¹ p.1), ?_, by simp⟩
+    simpa only [mem_inversions, mem_univ, true_and, Equiv.Perm.inv_def,
+      Equiv.apply_symm_apply] using
+      And.symm (mem_inversions.mp hp).2.2
+  · intro p _
+    rfl
+
+end Equiv.Perm

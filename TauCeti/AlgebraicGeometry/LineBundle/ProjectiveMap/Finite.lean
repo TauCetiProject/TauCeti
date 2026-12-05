@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
@@ -21,6 +22,10 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 Let `X` be proper over a ring `R` and `L` an ample line bundle on `X`. Some positive power
 `L^{⊗d}` has finitely many global sections whose nonvanishing loci are affine and cover `X`. The
 resulting morphism to projective space is finite and pulls `𝒪(1)` back to `L^{⊗d}`.
+
+Its properness holds for every family of sections of a line bundle on a proper scheme: a
+morphism to projective space over `Spec R` from a scheme proper over `Spec R` is proper
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.isProper_projectiveMap_appTop`).
 
 This construction is adapted from the QPainleve project
 (https://github.com/q-painleve-lean/QPainleve, Apache-2.0), files
@@ -47,6 +52,19 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {X : Scheme.{u}} {R : Type u} [CommRing R]
 
+/-- **Projective maps from proper schemes are proper.** If `X` is proper over `Spec R` via `f`,
+the morphism to projective space defined by sections of `L`, with the coefficient map induced by
+`f`, is proper. -/
+theorem isProper_projectiveMap_appTop (L : InvertibleSheaf X) {I : Type u}
+    (s : I → Γ(L.obj, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
+    (f : X ⟶ Spec (.of R)) [IsProper f] :
+    IsProper (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover) := by
+  have : IsProper (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover ≫
+      Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R)) := by
+    rw [L.projectiveMap_appTop_toSpecCoeff]
+    infer_instance
+  exact IsProper.of_comp _ (Proj.toSpecCoeff _)
+
 /-- **A power of an ample line bundle is pulled back from projective space along a finite
 morphism.** If `L` is ample on a scheme `X` proper over `Spec R`, then for some `d > 0` there are
 a finite type `ι` and a finite morphism `g : X ⟶ Proj (Sym_R (ι →₀ R))` over `Spec R`, to the
@@ -65,22 +83,13 @@ theorem exists_isFinite_pullback_twistingSheaf_of_isAmple (L : InvertibleSheaf X
   obtain ⟨d, hd, ht⟩ := L.exists_common_power_nonvanishing_cover hL
   choose t hxt hta using ht
   -- A finite subfamily of the sections `t x` still has nonvanishing loci covering `X`.
-  obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subcover
-    (fun x : X ↦ ((TauCeti.tensorPow L.obj d).nonvanishingLocus (t x) : Set X))
-    (fun x : X ↦ ((TauCeti.tensorPow L.obj d).nonvanishingLocus (t x)).isOpen)
-    (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxt x⟩)
+  obtain ⟨T, hcover⟩ := (L.objTensorPow d).obj.exists_finset_iSup_nonvanishingLocus_eq_top t hxt
   let s (x : T) : Γ((L.objTensorPow d).obj, ⊤) := t x
-  have hcover : (⨆ x : T, (L.objTensorPow d).obj.nonvanishingLocus (s x)) = ⊤ := by
-    refine top_unique fun x _ ↦ ?_
-    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hT (Set.mem_univ x))
-    exact Opens.mem_iSup.mpr ⟨⟨y, hy⟩, hxy⟩
   -- The coefficient map `R → Γ(X, ⊤)` of the structure morphism `f`.
   let c : R →+* Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom
-  have hc : X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c) = f := by
-    simp [c, Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc]
   let p := (L.objTensorPow d).projectiveMap s c hcover
   have hp : p ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule T R) = f :=
-    ((L.objTensorPow d).projectiveMap_toSpecCoeff s c hcover).trans hc
+    (L.objTensorPow d).projectiveMap_appTop_toSpecCoeff s hcover f
   -- The coordinate opens cover projective space and pull back to the affine loci `X_{s x}`.
   have : IsAffineHom p := by
     refine isAffineHom_of_forall_exists_isAffineOpen p fun y ↦ ?_
@@ -88,8 +97,7 @@ theorem exists_isFinite_pullback_twistingSheaf_of_isAmple (L : InvertibleSheaf X
     refine ⟨_, hx, Proj.isAffineOpen_basicOpen_X R x, ?_⟩
     rw [(L.objTensorPow d).projectiveMap_preimage_basicOpen s c hcover x]
     exact hta x
-  have : IsProper (p ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule T R)) := hp ▸ ‹_›
-  have : IsProper p := IsProper.of_comp p (Proj.toSpecCoeff _)
+  have : IsProper p := (L.objTensorPow d).isProper_projectiveMap_appTop s hcover f
   have : IsFinite p := IsFinite.iff_isProper_and_isAffineHom.mpr ⟨inferInstance, inferInstance⟩
   -- Compose with the closed embedding of polynomial projective space into `ℙ(R^{(T)})`.
   let j := Proj.polynomialProjectiveEmbedding R T
