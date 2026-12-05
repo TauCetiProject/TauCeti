@@ -18,9 +18,11 @@ valuation at a torsion point `x ∈ L.torsionPoints` is `thetaSize L v D.form f 
 
 This file proves the multiplicativity of `torsionValue` under addition and `ℕ`-scaling of
 Appell–Humbert data (`torsionValue_add_mul`, `torsionValue_nsmul_pow`) and its Heisenberg
-transformation law under twisted translation (`torsionValue_twistedTranslate`). Combined with
-`thetaSize_eq_valuation_torsionValue`, the invariance of valuations of torsion values under twisted
-translation by a torsion point is `TauCeti.AppellHumbertData.thetaSize_twistedTranslate`.
+transformation law under twisted translation (`torsionValue_twistedTranslate`), and its pull-back
+along a complex linear endomorphism pulling one form back to the other (`torsionValue_comp`).
+Combined with `thetaSize_eq_valuation_torsionValue`, the invariance of valuations of torsion values
+under twisted translation by a torsion point is
+`TauCeti.AppellHumbertData.thetaSize_twistedTranslate`.
 
 ## Provenance
 
@@ -74,6 +76,15 @@ theorem torsionValue_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ) 
       exp (-(π * I * D.riemannForm u v)) * D.torsionValue f (u + v) := by
   rw [torsionValue_def, torsionValue_def, twistedTranslate_twistedTranslate, Pi.smul_apply,
     smul_eq_mul]
+
+/-- Torsion values pull back along a continuous complex linear endomorphism `g`: if `g` pulls the
+form of `D'` back to the form of `D` (`ContinuousLinearMap.pullbackForm`), then the torsion value of
+`f ∘ g` at `u` for `D` is the torsion value of `f` at `g u` for `D'`. -/
+theorem torsionValue_comp {D D' : AppellHumbertData L} {g : V →L[ℂ] V}
+    (hg : D'.form.pullbackForm g = D.form) (f : V → ℂ) (u : V) :
+    D.torsionValue (f ∘ g) u = D'.torsionValue f (g u) := by
+  rw [torsionValue_eq, torsionValue_eq, ← hg, ContinuousLinearMap.pullbackForm_apply,
+    Function.comp_apply]
 
 /-- The size `thetaSize L v D.form f` at a torsion point `x` is the valuation of the torsion value
 `D.torsionValue f x`. -/
