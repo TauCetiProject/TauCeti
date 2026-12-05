@@ -74,11 +74,25 @@ private def deepOrder (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N)
 private theorem deepOrder_eq_pow (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N) :
     T.deepOrder r x = T.P ^ T.deepOrderExponent r x := rfl
 
+/-- The cost of a variable in the deep-form estimate: zero for shallow variables,
+`1 / P` for deep variables in rows below `2 r`, and `1 / P ^ (2 r)` for the remaining
+deep variables. -/
+noncomputable def deepVariableWeight (T : FrobeniusCycle W R N) (r : ℕ)
+    (x : Fin k × ZMod N) : ℝ :=
+  if T.IsDeep r x then
+    if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹
+  else 0
+
+/-- The explicit formula for the cost of a variable in the deep-form estimate. -/
+theorem deepVariableWeight_def (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N) :
+    T.deepVariableWeight r x = if T.IsDeep r x then
+      if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹
+    else 0 := (rfl)
+
 private theorem nsmul_inv_deepOrder (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N)
     (e : ℕ) : (if T.IsDeep r x then e else 0) • ((T.deepOrder r x : ℕ) : ℝ)⁻¹ =
-      e • if T.IsDeep r x then if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹
-        else (T.P : ℝ)⁻¹ else 0 := by
-  unfold deepOrder deepOrderExponent
+      e • T.deepVariableWeight r x := by
+  unfold deepOrder deepOrderExponent deepVariableWeight
   split_ifs <;> simp
 
 /-- The product of the orders is the number `q ^ (r (m + 1))` of families of `r (m + 1)`
@@ -532,8 +546,7 @@ end Points
 
 private theorem exists_le_weight_of_mem_deepForms_of_isDomain [IsDomain K] [CharP K T.p] {n r τ : ℕ}
     {F : Exponent N k n → K} (hk : 2 * r ≤ k) (hF : F ∈ T.deepForms k n r τ) (hF_ne : F ≠ 0) :
-    ∃ β : Exponent N k n, F β ≠ 0 ∧ (τ : ℝ) ≤ Finsupp.weight (fun x ↦ if T.IsDeep r x then
-      if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ else 0) β.val := by
+    ∃ β : Exponent N k n, F β ≠ 0 ∧ (τ : ℝ) ≤ Finsupp.weight (T.deepVariableWeight r) β.val := by
   obtain ⟨m, rfl⟩ : ∃ m, k = 2 * r + m := ⟨k - 2 * r, by omega⟩
   have := T.neZero
   have := T.finite_residueField
@@ -569,8 +582,7 @@ depth below `τ` has a monomial of cost at least `τ`. Shallow variables cost `0
 in rows `b < 2 r` cost `1 / P`, and deep variables in rows `b ≥ 2 r` cost `1 / P ^ (2 r)`. -/
 theorem exists_le_weight_of_mem_deepForms [IsReduced K] [CharP K T.p] {n r τ : ℕ}
     {F : Exponent N k n → K} (hk : 2 * r ≤ k) (hF : F ∈ T.deepForms k n r τ) (hF_ne : F ≠ 0) :
-    ∃ β : Exponent N k n, F β ≠ 0 ∧ (τ : ℝ) ≤ Finsupp.weight (fun x ↦ if T.IsDeep r x then
-      if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ else 0) β.val := by
+    ∃ β : Exponent N k n, F β ≠ 0 ∧ (τ : ℝ) ≤ Finsupp.weight (T.deepVariableWeight r) β.val := by
   classical
   obtain ⟨β, hβ⟩ : ∃ β, F β ≠ 0 := by
     by_contra! h
@@ -590,6 +602,9 @@ theorem exists_le_weight_of_mem_deepForms [IsReduced K] [CharP K T.p] {n r τ : 
     rw [T.map_letterRep, ← RingHom.map_mulVec, T.mem_deepForms_iff.mp hF g γ hγ, map_zero]
   have hFq_ne : q ∘ F ≠ 0 := fun h ↦ hbI (Ideal.Quotient.eq_zero_iff_mem.mp (congrFun h β))
   obtain ⟨γ, hγ, hcost⟩ := (T.map q).exists_le_weight_of_mem_deepForms_of_isDomain hk hFq hFq_ne
-  exact ⟨γ, fun h ↦ hγ (by simp [h]), by simpa only [map_isDeep, map_P] using hcost⟩
+  have hw : (T.map q).deepVariableWeight (k := k) r = T.deepVariableWeight r := by
+    funext x
+    simp only [deepVariableWeight, map_isDeep, map_P]
+  exact ⟨γ, fun h ↦ hγ (by simp [h]), by simpa only [hw] using hcost⟩
 
 end TauCeti.FrobeniusCycle
