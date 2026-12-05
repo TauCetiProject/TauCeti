@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -196,12 +197,8 @@ theorem W1p.exists_value_gradient_ae_eq_mul_and_norm_le_of_ae_bound (hp : 1 < p)
     rw [norm_smul, norm_smul]
     exact add_le_add (mul_le_mul_of_nonneg_right hux (norm_nonneg _))
       (mul_le_mul_of_nonneg_right hvx (norm_nonneg _))
-  obtain ⟨w, hwv, hwg⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hval
-    ((innerSL ℝ).comp_memLp' hgrad) (W1p.hasWeakFDerivOn_mul_of_ae_bound hp u v hu hv)
-  have hwg' : W1p.gradient w =ᵐ[mu.restrict Omega] g := hwg.mono fun x hx ↦ by
-    rw [hx, LinearIsometryEquiv.symm_apply_eq]
-    ext
-    simp
+  obtain ⟨w, hwv, hwg'⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL hval hgrad
+    (W1p.hasWeakFDerivOn_mul_of_ae_bound hp u v hu hv)
   refine ⟨w, hwv, hwg', W1p.norm_le_of_ae_norm_le hu hv ?_⟩
   -- Pointwise, `(u v, u ∇v + v ∇u) = u (v, ∇v) + v (0, ∇u)`.
   filter_upwards [W1p.coe_ae_eq_toLp_value_gradient w, W1p.coe_ae_eq_toLp_value_gradient u,

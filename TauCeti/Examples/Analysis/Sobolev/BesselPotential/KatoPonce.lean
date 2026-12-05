@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 public import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Checks for the product and commutator estimates at integer orders
@@ -91,27 +92,6 @@ example {f g : E → ℝ} {x : E} (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt �
   rw [hf.laplacian_fun_mul hg]
   ring
 
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- An `Lᵖ` bound from the pointwise bound `‖c‖ ≤ M ‖u‖ + L ‖v‖` almost everywhere. -/
-private theorem eLpNorm_le_of_ae_norm_le {G H₁ H₂ : Type*} [NormedAddCommGroup G]
-    [NormedAddCommGroup H₁] [NormedAddCommGroup H₂] {μ : Measure E} {c : E → G} {u : E → H₁}
-    {v : E → H₂} {M L : ℝ} (hM : 0 ≤ M) (hL : 0 ≤ L) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hc : AEStronglyMeasurable c μ) (hu : AEStronglyMeasurable u μ)
-    (hv : AEStronglyMeasurable v μ) (h : ∀ᵐ x ∂μ, ‖c x‖ ≤ M * ‖u x‖ + L * ‖v x‖) :
-    eLpNorm c p μ ≤ ENNReal.ofReal M * eLpNorm u p μ + ENNReal.ofReal L * eLpNorm v p μ := by
-  calc eLpNorm c p μ ≤ eLpNorm (fun x ↦ M * ‖u x‖ + L * ‖v x‖) p μ := eLpNorm_mono_ae_real hc h
-    _ ≤ eLpNorm (fun x ↦ M * ‖u x‖) p μ + eLpNorm (fun x ↦ L * ‖v x‖) p μ :=
-        eLpNorm_add_le (f := fun x ↦ M * ‖u x‖) (g := fun x ↦ L * ‖v x‖) hp
-    _ = ENNReal.ofReal M * eLpNorm u p μ + ENNReal.ofReal L * eLpNorm v p μ := by
-      have e₁ : (fun x ↦ M * ‖u x‖) = M • fun x ↦ ‖u x‖ := by
-        ext
-        rw [Pi.smul_apply, smul_eq_mul]
-      have e₂ : (fun x ↦ L * ‖v x‖) = L • fun x ↦ ‖v x‖ := by
-        ext
-        rw [Pi.smul_apply, smul_eq_mul]
-      rw [e₁, e₂, eLpNorm_const_smul, eLpNorm_const_smul, eLpNorm_norm _ hu, eLpNorm_norm _ hv,
-        Real.eNorm_of_nonneg hM, Real.eNorm_of_nonneg hL]
-
 /-- **The commutator of the Laplacian with a multiplication.** Let `f : E → ℝ` and `g : E → F`
 be of class `C²`, with `‖∇f‖ ≤ K` and `‖g‖ ≤ M` everywhere. For every measure `μ` and `1 ≤ p`,
 the commutator `Δ (f g) - f Δg = (Δf) g + 2 ∂_{∇f} g` satisfies
@@ -141,9 +121,12 @@ theorem eLpNorm_laplacian_smul_sub_smul_laplacian_le {f : E → ℝ} {g : E → 
         (mul_le_mul_of_nonneg_left (hfK x) (norm_nonneg _))
       rw [norm_smul, Real.norm_two]
       linarith
-  exact eLpNorm_le_of_ae_norm_le hM (by positivity) hp ((hf.smul hg).continuous_laplacian.sub
-    (hf.continuous.smul hg.continuous_laplacian)).aestronglyMeasurable hΔf hDg
-    (Filter.Eventually.of_forall hpt)
+  exact eLpNorm_le_mul_add_mul_of_ae_norm_le
+    (f := fun x ↦ Δ (fun y ↦ f y • g y) x - f x • Δ g x) (A := M.toNNReal)
+    (B := (2 * K).toNNReal) hp ((hf.smul hg).continuous_laplacian.sub
+      (hf.continuous.smul hg.continuous_laplacian)).aestronglyMeasurable hΔf hDg
+    (Filter.Eventually.of_forall fun x ↦ by
+      simpa [Real.coe_toNNReal _ hM, Real.coe_toNNReal _ (by positivity : 0 ≤ 2 * K)] using hpt x)
 
 /-! ### `s = 2` on `H²`: the commutator in the weak sense -/
 
@@ -251,9 +234,13 @@ example (f g : Wkp (volume : Measure E) ⊤ 2 2) {K M : ℝ}
     simpa only [hμ] using Lp.aestronglyMeasurable (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 f))
   have hb : AEStronglyMeasurable (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 g)) volume := by
     simpa only [hμ] using Lp.aestronglyMeasurable (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 g))
-  refine eLpNorm_le_of_ae_norm_le hM (by positivity) one_le_two ((hg.mul hT).add
-    ((ha.inner hb).const_mul 2)) hT hb ?_
+  refine eLpNorm_le_mul_add_mul_of_ae_norm_le (f := fun x ↦ Wkp.value 2 g x *
+    LinearMap.trace ℝ E (Wkp.iteratedGradient 1 f x) + 2 * ⟪Wkp.iteratedGradient 0
+      (Wkp.lowerOrder 1 f) x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 g) x⟫_ℝ)
+    (A := M.toNNReal) (B := (2 * K).toNNReal) one_le_two
+    ((hg.mul hT).add ((ha.inner hb).const_mul 2)) hT hb ?_
   filter_upwards [hfK, hgM] with x hx₁ hx₂
+  rw [Real.coe_toNNReal _ hM, Real.coe_toNNReal _ (by positivity)]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · rw [norm_mul]
     exact mul_le_mul_of_nonneg_right hx₂ (norm_nonneg _)
