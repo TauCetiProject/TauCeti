@@ -48,6 +48,14 @@ noncomputable def diagonalRotationBlockMatrix (ε : ι → ℝ) (θ : κ → ℝ
 
 variable (ε : ι → ℝ) (θ : κ → ℝ)
 
+/-- The block form of `diagonalRotationBlockMatrix ε θ`: the diagonal matrix of the `ε j` and the
+block diagonal matrix of the rotation blocks `planeRotation (θ k)`. -/
+theorem diagonalRotationBlockMatrix_def :
+    diagonalRotationBlockMatrix ε θ =
+      fromBlocks (diagonal ε) 0 0
+        (blockDiagonal fun k ↦ (planeRotation (θ k) : Matrix (Fin 2) (Fin 2) ℝ)) := by
+  rw [diagonalRotationBlockMatrix]
+
 @[simp]
 theorem diagonalRotationBlockMatrix_apply_inl_inl (i j : ι) :
     diagonalRotationBlockMatrix ε θ (.inl i) (.inl j) = diagonal ε i j := by
