@@ -231,6 +231,8 @@ theorem epi_completionFunctor_map {M N : FinitelyPresentedSheaf X} (φ : M ⟶ N
     Epi ((completionFunctor X I).map φ) :=
   (CoherentFormalModule.epi_iff_forall_epi_app _).2 fun n ↦ by
     have := (Modules.pullbackPushforwardAdjunction (toScheme X I n)).isLeftAdjoint
+    -- The binder's instance is in `SheafOfModules`; restate it in `X.Modules`, whose
+    -- definitional unfolding instance search does not perform for pullback's `map_epi`.
     have : Epi (C := X.Modules) φ.hom := ‹_›
     rw [completionFunctor_map_app]
     exact (Modules.pullback _).map_epi _

@@ -72,6 +72,8 @@ theorem mono_completionFunctor_map (I : (Spec (CommRingCat.of R)).IdealSheafData
   refine (CoherentFormalModule.pullback (specIso J).inv).mono_of_mono_map
     (CoherentFormalModule.mono_of_injective_limMap J _ ?_)
   have := Scheme.Modules.finitePresentation_moduleSpecΓ N.obj
+  -- The binder's instance is in `SheafOfModules`; restate it in `Scheme.Modules`, whose
+  -- definitional unfolding instance search does not perform for `moduleSpecΓFunctor.map_mono`.
   have : Mono (C := (Spec (CommRingCat.of R)).Modules) φ.hom := ‹_›
   have hφ : Function.Injective (moduleSpecΓFunctor.map φ.hom).hom :=
     (ModuleCat.mono_iff_injective _).1 (moduleSpecΓFunctor.map_mono _)
@@ -89,6 +91,8 @@ theorem shortExact_completionFunctor (I : (Spec (CommRingCat.of R)).IdealSheafDa
     {S : ShortComplex (FinitelyPresentedSheaf (Spec (CommRingCat.of R)))}
     (hS : (S.map (ObjectProperty.ι _)).ShortExact) :
     (S.map (completionFunctor _ I)).ShortExact := by
+  -- Unfolding `ShortComplex.map` and `ObjectProperty.ι` identifies the mapped arrows with
+  -- `S.f.hom` and `S.g.hom`, so these instances apply to the underlying module morphisms.
   have : Mono S.f.hom := hS.mono_f
   have : Epi S.g.hom := hS.epi_g
   exact ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel _
