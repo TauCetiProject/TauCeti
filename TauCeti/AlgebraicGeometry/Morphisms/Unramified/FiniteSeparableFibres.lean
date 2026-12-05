@@ -9,8 +9,6 @@ public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
 import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
-import Mathlib.RingTheory.Unramified.Field
-import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
@@ -34,90 +32,82 @@ public section
 
 noncomputable section
 
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open CategoryTheory CategoryTheory.Limits Opposite
 
 universe u
 
-namespace TauCeti
+namespace AlgebraicGeometry
 
 variable {k : Type u} [Field k] {X : Scheme.{u}}
 
 /-- A disjoint union of spectra of finite separable field extensions, with its given map
     to `Spec k`. The index type is allowed to be infinite. -/
-abbrev IsCoproductOfFiniteSeparableSpectra (f : X ⟶ Spec (.of k)) : Prop :=
+def IsCoproductOfFiniteSeparableSpectra (f : X ⟶ Spec (.of k)) : Prop :=
   ∃ (I : Type u) (K : I → Type u) (_ : ∀ i, Field (K i)) (_ : ∀ i, Algebra k (K i))
     (_ : ∀ i, Module.Finite k (K i)) (_ : ∀ i, Algebra.IsSeparable k (K i))
     (e : (∐ fun i ↦ Spec (.of (K i))) ≅ X),
-    e.hom ≫ f = Sigma.desc (fun i ↦ Spec.map (CommRingCat.ofHom (algebraMap k (K i))))
+    e.hom ≫ f = Sigma.desc (fun i ↦ Spec.algebraMap k (K i))
 
-private theorem isField_sections_singleton_of_formallyUnramified (f : X ⟶ Spec (.of k))
-    [LocallyOfFiniteType f] [FormallyUnramified f] [DiscreteTopology X] (x : X) :
-    IsField Γ(X, (⟨{x}, isOpen_discrete _⟩ : X.Opens)) := by
-  let U : X.Opens := ⟨{x}, isOpen_discrete _⟩
-  have hU : IsAffineOpen U := IsAffineOpen.of_subsingleton Set.subsingleton_singleton
-  have hr : Set.range hU.fromSpec = ({x} : Set X) := by simp [U, hU.range_fromSpec]
-  obtain ⟨y, -⟩ : x ∈ Set.range hU.fromSpec := by simp [hr]
-  let : Nontrivial Γ(X, U) := y.nontrivial
-  have hs : Subsingleton (PrimeSpectrum Γ(X, U)) := by
-    constructor
-    intro a b
-    have ha : hU.fromSpec a = x := by
-      simpa only [hr, Set.mem_singleton_iff] using
-        (show hU.fromSpec a ∈ Set.range hU.fromSpec from ⟨a, rfl⟩)
-    have hb : hU.fromSpec b = x := by
-      simpa only [hr, Set.mem_singleton_iff] using
-        (show hU.fromSpec b ∈ Set.range hU.fromSpec from ⟨b, rfl⟩)
-    exact hU.fromSpec.isOpenEmbedding.injective (ha.trans hb.symm)
-  let φ := Spec.preimage (hU.fromSpec ≫ f)
-  have hcomp : Spec.map φ = hU.fromSpec ≫ f := Spec.map_preimage _
-  have hft : LocallyOfFiniteType (Spec.map φ) := by
-    rw [hcomp]
-    infer_instance
-  have hfu : FormallyUnramified (Spec.map φ) := by
-    rw [hcomp]
-    exact MorphismProperty.comp_mem @FormallyUnramified _ _ inferInstance inferInstance
-  have hfinite := (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp hft
-  have hφ := (HasRingHomProperty.Spec_iff (P := @FormallyUnramified)).mp hfu
-  algebraize [φ.hom]
-  let : IsReduced Γ(X, U) := Algebra.FormallyUnramified.isReduced_of_field k _
-  exact PrimeSpectrum.subsingleton_iff_isField_of_isReduced.mp hs
+/-- The data exhibiting a morphism to `Spec k` as a coproduct of finite separable spectra. -/
+theorem isCoproductOfFiniteSeparableSpectra_def (f : X ⟶ Spec (.of k)) :
+    IsCoproductOfFiniteSeparableSpectra f ↔
+      ∃ (I : Type u) (K : I → Type u) (_ : ∀ i, Field (K i)) (_ : ∀ i, Algebra k (K i))
+        (_ : ∀ i, Module.Finite k (K i)) (_ : ∀ i, Algebra.IsSeparable k (K i))
+        (e : (∐ fun i ↦ Spec (.of (K i))) ≅ X),
+        e.hom ≫ f = Sigma.desc (fun i ↦ Spec.algebraMap k (K i)) :=
+  Iff.rfl
 
-private theorem finite_separable_of_spec_map {K : Type u} [Field K] (φ : k →+* K)
-    [LocallyOfFiniteType (Spec.map (CommRingCat.ofHom φ))]
-    [FormallyUnramified (Spec.map (CommRingCat.ofHom φ))] :
-    letI : Algebra k K := φ.toAlgebra
-    Module.Finite k K ∧ Algebra.IsSeparable k K := by
-  have hfinite := (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)
-    (φ := CommRingCat.ofHom φ)).mp inferInstance
-  have hφ := (HasRingHomProperty.Spec_iff (P := @FormallyUnramified)
-    (φ := CommRingCat.ofHom φ)).mp inferInstance
-  simp only [CommRingCat.hom_ofHom] at hfinite hφ
-  algebraize [φ]
-  exact ⟨Algebra.FormallyUnramified.finite_of_free k K, Algebra.FormallyUnramified.isSeparable k K⟩
+namespace IsCoproductOfFiniteSeparableSpectra
+
+/-- A coproduct presentation by spectra of finite separable extensions gives the predicate
+when the isomorphism respects the maps to the base field. -/
+theorem mk {f : X ⟶ Spec (.of k)} {I : Type u} (K : I → Type u)
+    [hK : ∀ i, Field (K i)] [hAlg : ∀ i, Algebra k (K i)] [hFin : ∀ i, Module.Finite k (K i)]
+    [hSep : ∀ i, Algebra.IsSeparable k (K i)] (e : (∐ fun i ↦ Spec (.of (K i))) ≅ X)
+    (he : e.hom ≫ f = Sigma.desc (fun i ↦ Spec.algebraMap k (K i))) :
+    IsCoproductOfFiniteSeparableSpectra f :=
+  (isCoproductOfFiniteSeparableSpectra_def f).mpr ⟨I, K, hK, hAlg, hFin, hSep, e, he⟩
+
+/-- The predicate is preserved by precomposition with an isomorphism. -/
+theorem of_iso {X' : Scheme.{u}} {f : X ⟶ Spec (.of k)}
+    (hf : IsCoproductOfFiniteSeparableSpectra f) (e : X' ≅ X) :
+    IsCoproductOfFiniteSeparableSpectra (e.hom ≫ f) := by
+  obtain ⟨I, K, hK, hAlg, hFin, hSep, i, hi⟩ := (isCoproductOfFiniteSeparableSpectra_def f).mp hf
+  exact mk K (i ≪≫ e.symm) (by simpa using hi)
+
+/-- A coproduct of spectra of finite separable field extensions is formally unramified
+over the base field. -/
+theorem formallyUnramified {f : X ⟶ Spec (.of k)}
+    (hf : IsCoproductOfFiniteSeparableSpectra f) : FormallyUnramified f := by
+  obtain ⟨I, K, hK, hAlg, hFin, hSep, e, he⟩ := (isCoproductOfFiniteSeparableSpectra_def f).mp hf
+  apply (MorphismProperty.cancel_left_of_respectsIso (P := @FormallyUnramified.{u}) e.hom f).mp
+  rw [he]
+  have : IsZariskiLocalAtSource @FormallyUnramified.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := @FormallyUnramified.{u})
+      (Q := @RingHom.FormallyUnramified)
+  exact IsZariskiLocalAtSource.sigmaDesc fun i ↦
+    ((Spec.locallyOfFiniteType_and_formallyUnramified_algebraMap_iff k (K i)).mpr
+      ⟨hFin i, hSep i⟩).2
+
+end IsCoproductOfFiniteSeparableSpectra
 
 /-- Over a field, formal unramifiedness and local finite type give a coproduct decomposition
     by spectra of finite separable field extensions. -/
-theorem isCoproductOfFiniteSeparableSpectra_of_formallyUnramified (f : X ⟶ Spec (.of k))
+theorem Scheme.Hom.isCoproductOfFiniteSeparableSpectra_of_formallyUnramified (f : X ⟶ Spec (.of k))
     [LocallyOfFiniteType f] [FormallyUnramified f] : IsCoproductOfFiniteSeparableSpectra f := by
-  let : IsLocallyArtinian X := IsLocallyArtinian.of_locallyQuasiFinite f
+  have : IsLocallyArtinian X := IsLocallyArtinian.of_locallyQuasiFinite f
   let U (x : X) : X.Opens := ⟨{x}, isOpen_discrete _⟩
   have hU (x : X) : IsAffineOpen (U x) := IsAffineOpen.of_subsingleton Set.subsingleton_singleton
   let K (x : X) : Type u := Γ(X, U x)
   let g (x : X) : Spec (.of (K x)) ⟶ X := (hU x).fromSpec
   let φ (x : X) : CommRingCat.of k ⟶ CommRingCat.of (K x) := Spec.preimage (g x ≫ f)
   have hφ (x : X) : Spec.map (φ x) = g x ≫ f := Spec.map_preimage _
-  let hField (x : X) : Field (K x) := (isField_sections_singleton_of_formallyUnramified f x).toField
+  choose hField hFS using fun x : X ↦
+    f.exists_isField_sections_singleton_of_formallyUnramified (hU x) (x := x) rfl
+  let (x : X) : Field (K x) := (hField x).toField
   let hAlg (x : X) : Algebra k (K x) := (φ x).hom.toAlgebra
-  have hFS (x : X) : Module.Finite k (K x) ∧ Algebra.IsSeparable k (K x) := by
-    have hmap : Spec.map (CommRingCat.ofHom (φ x).hom) = g x ≫ f := by simpa using hφ x
-    let (x : X) : IsOpenImmersion (g x) := (hU x).isOpenImmersion_fromSpec
-    let : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (φ x).hom)) := by
-      rw [hmap]
-      infer_instance
-    let : FormallyUnramified (Spec.map (CommRingCat.ofHom (φ x).hom)) := by
-      rw [hmap]
-      exact MorphismProperty.comp_mem @FormallyUnramified _ _ inferInstance inferInstance
-    exact finite_separable_of_spec_map (φ x).hom
+  have (x : X) : Module.Finite k (K x) := (hFS x).1
+  have (x : X) : Algebra.IsSeparable k (K x) := (hFS x).2
   have (x : X) : IsOpenImmersion (g x) := (hU x).isOpenImmersion_fromSpec
   have hRange (x : X) : (g x).opensRange = U x := (hU x).opensRange_fromSpec
   have hcov : ⨆ x, (g x).opensRange = ⊤ := by
@@ -128,53 +118,50 @@ theorem isCoproductOfFiniteSeparableSpectra_of_formallyUnramified (f : X ⟶ Spe
     intro i j hij
     rw [hRange i, hRange j]
     simp [U, disjoint_iff, hij]
-  let : IsIso (Sigma.desc g) :=
+  have : IsIso (Sigma.desc g) :=
     (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk X g)).mp
       (nonempty_isColimit_cofanMk_of g hcov hdisj)
-  refine ⟨X, K, hField, hAlg, fun x ↦ (hFS x).1, fun x ↦ (hFS x).2, asIso (Sigma.desc g), ?_⟩
-  change Sigma.desc g ≫ f = Sigma.desc _
+  refine IsCoproductOfFiniteSeparableSpectra.mk K (asIso (Sigma.desc g)) ?_
+  rw [asIso_hom]
   apply Sigma.hom_ext
   intro x
   rw [← Category.assoc, Sigma.ι_comp_desc, Sigma.ι_comp_desc]
-  simpa [hAlg, RingHom.algebraMap_toAlgebra] using (hφ x).symm
+  simpa [Spec.algebraMap, hAlg, RingHom.algebraMap_toAlgebra] using (hφ x).symm
 
-/-- A coproduct of spectra of finite separable field extensions is formally unramified
-    over the base field. -/
-theorem IsCoproductOfFiniteSeparableSpectra.formallyUnramified {f : X ⟶ Spec (.of k)}
-    (hf : IsCoproductOfFiniteSeparableSpectra f) : FormallyUnramified f := by
-  obtain ⟨I, K, hK, hAlg, _, hSep, e, he⟩ := hf
-  let (i : I) : Field (K i) := hK i
-  let (i : I) : Algebra k (K i) := hAlg i
-  let (i : I) : Algebra.IsSeparable k (K i) := hSep i
-  apply (MorphismProperty.cancel_left_of_respectsIso (P := @FormallyUnramified.{u}) e.hom f).mp
-  rw [he]
-  have : IsZariskiLocalAtSource @FormallyUnramified.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (P := @FormallyUnramified.{u})
-      (Q := @RingHom.FormallyUnramified)
-  exact IsZariskiLocalAtSource.sigmaDesc fun i ↦
-    (HasRingHomProperty.Spec_iff (P := @FormallyUnramified)).mpr
-      (RingHom.formallyUnramified_algebraMap.mpr
-        (Algebra.FormallyUnramified.of_isSeparable k (K i)))
+/-- The spectrum map of a finite separable field extension satisfies the coproduct criterion. -/
+theorem IsCoproductOfFiniteSeparableSpectra.spec_algebraMap (K : Type u) [Field K] [Algebra k K]
+    [Module.Finite k K] [Algebra.IsSeparable k K] :
+    IsCoproductOfFiniteSeparableSpectra (Spec.algebraMap k K) := by
+  have h := (Spec.locallyOfFiniteType_and_formallyUnramified_algebraMap_iff k K).mpr
+    ⟨inferInstance, inferInstance⟩
+  have := h.1
+  have := h.2
+  exact Scheme.Hom.isCoproductOfFiniteSeparableSpectra_of_formallyUnramified _
 
 /-- Over a base field, formal unramifiedness of a locally finite-type morphism is equivalent to
     being a disjoint union of spectra of finite separable field extensions. -/
-theorem formallyUnramified_iff_isCoproductOfFiniteSeparableSpectra (f : X ⟶ Spec (.of k))
+theorem Scheme.Hom.formallyUnramified_iff_isCoproductOfFiniteSeparableSpectra (f : X ⟶ Spec (.of k))
     [LocallyOfFiniteType f] : FormallyUnramified f ↔ IsCoproductOfFiniteSeparableSpectra f :=
-  ⟨fun _ ↦ isCoproductOfFiniteSeparableSpectra_of_formallyUnramified f,
+  ⟨fun _ ↦ f.isCoproductOfFiniteSeparableSpectra_of_formallyUnramified,
     IsCoproductOfFiniteSeparableSpectra.formallyUnramified⟩
+
+namespace Scheme.Hom
 
 /-- A locally finite-type morphism is formally unramified exactly when every residue-field fibre
     is a disjoint union of spectra of finite separable extensions of that residue field. -/
-theorem formallyUnramified_iff_fiber_isCoproductOfFiniteSeparableSpectra {Y : Scheme.{u}}
+theorem formallyUnramified_iff_forall_isCoproductOfFiniteSeparableSpectra_fiberToSpecResidueField
+    {Y : Scheme.{u}}
     (f : X ⟶ Y) [LocallyOfFiniteType f] :
     FormallyUnramified f ↔
       ∀ y : Y, IsCoproductOfFiniteSeparableSpectra (f.fiberToSpecResidueField y) := by
   rw [FormallyUnramified.iff_formallyUnramified_fiberToSpecResidueField f]
   refine forall_congr' fun y ↦ ?_
-  have hfinite : LocallyOfFiniteType (f.fiberToSpecResidueField y) := by
-    change LocallyOfFiniteType (pullback.snd f (Y.fromSpecResidueField y))
-    infer_instance
-  exact @formallyUnramified_iff_isCoproductOfFiniteSeparableSpectra _ _ _
-    (f.fiberToSpecResidueField y) hfinite
+  have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
+    MorphismProperty.of_isPullback (P := @LocallyOfFiniteType.{u})
+      (.of_hasPullback f (Y.fromSpecResidueField y)) ‹_›
+  exact (f.fiberToSpecResidueField y).formallyUnramified_iff_isCoproductOfFiniteSeparableSpectra
+    (k := Y.residueField y)
 
-end TauCeti
+end Scheme.Hom
+
+end AlgebraicGeometry
