@@ -183,12 +183,14 @@ theorem toL2Form_mem_domain_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)
 
 /-- On an oriented boundaryless Riemannian manifold, the Hodge Laplacian on `L²` forms of the class
 of a compactly supported smooth `(k + 1)`-form `α` is the class of `Δα = d*dα + dd*α`. -/
+@[simp]
 theorem hodgeLaplacian_toL2Form (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + 1 + l = m)
-    {l' : ℕ} (hkl' : k + 1 + l' = m) (α : compactlySupportedForms I M (k + 1))
+    (α : compactlySupportedForms I M (k + 1))
     (h : toL2Form I M (k + 1) α ∈ (hodgeLaplacian o hkl).domain) :
     hodgeLaplacian o hkl ⟨toL2Form I M (k + 1) α, h⟩ =
-      toL2Form I M (k + 1) (compactlySupportedForms.hodgeLaplacian o hkl' α) :=
-  ((LinearPMap.image_iff h).2 (toL2Form_mem_graph_hodgeLaplacian o hkl hkl' α)).symm
+      toL2Form I M (k + 1)
+        (compactlySupportedForms.hodgeLaplacian o (by omega : k + 1 + (l + 1) = m) α) :=
+  ((LinearPMap.image_iff h).2 (toL2Form_mem_graph_hodgeLaplacian o hkl _ α)).symm
 
 end L2Form
 
