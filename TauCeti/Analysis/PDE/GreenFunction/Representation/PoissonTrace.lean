@@ -128,6 +128,21 @@ private theorem forall_notMem_ball_sub_eq_zero {g₁ g₂ : EuclideanSpace ℝ (
     ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, (g₁ - g₂) y = 0 :=
   fun y hy ↦ by simp [hs₁ y hy, hs₂ y hy]
 
+/-- **The Newtonian potential is bounded on `L¹(B)`.** There is a finite `C` with
+`‖Φ ⋆ g‖_{L¹(B)} ≤ C ‖g‖_{L¹(B)}` for every a.e.-strongly measurable `g` vanishing off `B`. -/
+private theorem exists_eLpNorm_newtonianKernel_convolution_le :
+    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, AEStronglyMeasurable g →
+      (∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g y = 0) →
+      eLpNorm (newtonianKernel (n + 1) ⋆ g) 1 (volume.restrict (ball 0 1)) ≤
+        C * eLpNorm g 1 (volume.restrict (ball 0 1)) :=
+  ⟨‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ₑ *
+      eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator (newtonianKernel (n + 1)))
+        1 volume,
+    ENNReal.mul_ne_top eNorm_ne_top (memLp_one_iff_integrable.2
+      (integrable_indicator_ball_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top,
+    fun hg hgs ↦ eLpNorm_convolution_restrict_ball_le _ (by norm_num)
+      (locallyIntegrable_newtonianKernel (n + 1)).aestronglyMeasurable hg hgs le_rfl⟩
+
 /-- **The Newtonian potential is bounded from `L¹(B)` to `W^{1,1}(B)`.** There is a finite `C` such
 that every `v ∈ W^{1,1}(B)` whose value is the Newtonian potential `Φ ⋆ g` of an integrable `g`
 vanishing off `B` has `‖v‖ ≤ C ‖g‖_{L¹(B)}`. -/
@@ -139,22 +154,15 @@ private theorem exists_enorm_le_of_value_ae_eq_newtonianKernel_convolution
         W1p.value v =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))]
           newtonianKernel (n + 1) ⋆ g →
         ‖v‖ₑ ≤ C * eLpNorm g 1 (volume.restrict (ball 0 1)) := by
-  have hΦi := locallyIntegrable_newtonianKernel (n + 1)
-  have hΦ'i := locallyIntegrable_fderiv_newtonianKernel (n + 1)
-  refine ⟨‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ₑ *
-      eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator (newtonianKernel (n + 1)))
-        1 volume +
+  obtain ⟨C₀, hC₀, hC₀le⟩ := exists_eLpNorm_newtonianKernel_convolution_le (n := n)
+  refine ⟨C₀ +
     ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) →L[ℝ]
         EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).flip‖ₑ *
       eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-        fun y ↦ fderiv ℝ (newtonianKernel (n + 1)) y) 1 volume, ?_,
+        fun y ↦ fderiv ℝ (newtonianKernel (n + 1)) y) 1 volume,
+    ENNReal.add_ne_top.2 ⟨hC₀, ENNReal.mul_ne_top eNorm_ne_top (memLp_one_iff_integrable.2
+      (integrable_indicator_ball_fderiv_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top⟩,
     fun {g} hg hgs v hv ↦ ?_⟩
-  · refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top eNorm_ne_top ?_,
-      ENNReal.mul_ne_top eNorm_ne_top ?_⟩
-    · exact (memLp_one_iff_integrable.2
-        (integrable_indicator_ball_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top
-    · exact (memLp_one_iff_integrable.2
-        (integrable_indicator_ball_fderiv_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top
   have hgc : HasCompactSupport g := hasCompactSupport_of_forall_notMem_ball hgs
   -- The weak gradient of `v` is the potential of `g` for the derivative of the kernel.
   obtain ⟨v₀, hv₀, hv₀'⟩ := exists_w1p_value_gradient_ae_eq_newtonianKernel_convolution
@@ -162,12 +170,11 @@ private theorem exists_enorm_le_of_value_ae_eq_newtonianKernel_convolution
   obtain rfl : v = v₀ := W1p.ext_value (Lp.ext (hv.trans hv₀.symm))
   refine (W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv₀ hv₀').trans ?_
   rw [hΩ, add_mul]
-  exact add_le_add
-    (eLpNorm_convolution_restrict_ball_le _ (by norm_num) hΦi.aestronglyMeasurable
-      hg.aestronglyMeasurable hgs le_rfl)
+  exact add_le_add (hC₀le hg.aestronglyMeasurable hgs)
     (eLpNorm_convolution_restrict_ball_le (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ]
       (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).flip
-      (by norm_num) hΦ'i.aestronglyMeasurable hg.aestronglyMeasurable hgs le_rfl)
+      (by norm_num) (locallyIntegrable_fderiv_newtonianKernel (n + 1)).aestronglyMeasurable
+      hg.aestronglyMeasurable hgs le_rfl)
 
 /-- **Poisson integrals of traces.** If `uₖ → u` in `W^{1,1}(B)`, then the Poisson integrals of
 their traces converge at every point. -/
@@ -289,12 +296,7 @@ private theorem tendsto_eLpNorm_setIntegral_ballGreenKernel_mul_sub_convolution
           ((∫ y in ball 0 1, ballGreenKernel (n + 1) x y * h₀ y) -
             (newtonianKernel (n + 1) ⋆ h₀) x)) 1 (volume.restrict (ball 0 1))) atTop (𝓝 0) := by
   obtain ⟨CG, hCG, hGle⟩ := exists_eLpNorm_setIntegral_ballGreenKernel_mul_le (n := n)
-  have hΦi := locallyIntegrable_newtonianKernel (n + 1)
-  set C₁ := ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ₑ *
-    eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator (newtonianKernel (n + 1)))
-      1 volume
-  have hC₁ : C₁ ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top (memLp_one_iff_integrable.2
-    (integrable_indicator_ball_newtonianKernel (n + 1) 0 2)).eLpNorm_ne_top
+  obtain ⟨C₁, hC₁, hΦle⟩ := exists_eLpNorm_newtonianKernel_convolution_le (n := n)
   have hIntB {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hg : Integrable g) :
       ∀ᵐ x ∂volume.restrict (ball 0 1),
         Integrable (fun y ↦ ballGreenKernel (n + 1) x y * g y) (volume.restrict (ball 0 1)) :=
@@ -317,8 +319,7 @@ private theorem tendsto_eLpNorm_setIntegral_ballGreenKernel_mul_sub_convolution
     ring
   rw [eLpNorm_congr_ae hsub, add_mul]
   exact (eLpNorm_sub_le le_rfl).trans (add_le_add (hGle _ ((hi k).sub hi₀).1.restrict)
-    (eLpNorm_convolution_restrict_ball_le _ (by norm_num) hΦi.aestronglyMeasurable
-      ((hi k).sub hi₀).1 (forall_notMem_ball_sub_eq_zero (hs k) hs₀) le_rfl))
+    (hΦle ((hi k).sub hi₀).1 (forall_notMem_ball_sub_eq_zero (hs k) hs₀)))
 
 /-- **The Green potential through the Poisson integral of the trace.** Let the open set `Ω` be the
 unit ball `B` of `ℝⁿ⁺¹`, and let `T : W^{1,1}(B) → L¹(∂B)` be its trace

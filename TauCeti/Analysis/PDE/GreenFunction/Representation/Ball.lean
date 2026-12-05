@@ -168,7 +168,8 @@ theorem setLIntegral_enorm_ballGreenKernel_le {y z : EuclideanSpace ℝ (Fin (n 
             (newtonianKernel (n + 1)) t‖ₑ)]
 
 /-- **The Green operator of the unit ball is bounded on `L¹`.** There is a finite `C` with
-`‖x ↦ ∫_B G(x, y) g(y) dy‖_{L¹(B)} ≤ C ‖g‖_{L¹(B)}` for every `g`. -/
+`‖x ↦ ∫_B G(x, y) g(y) dy‖_{L¹(B)} ≤ C ‖g‖_{L¹(B)}` for every `g` that is a.e.-strongly measurable
+on `B`. -/
 theorem exists_eLpNorm_setIntegral_ballGreenKernel_mul_le :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
       AEStronglyMeasurable g (volume.restrict (ball 0 1)) →

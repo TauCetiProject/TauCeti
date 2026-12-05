@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.PDE.Regularity.Hessian.Poisson
 import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Potentials of a fundamental solution of the Laplacian lie in `W^{2,p}_loc`
@@ -89,8 +90,8 @@ theorem exists_w1p_value_gradient_ae_eq_convolution {K : E → ℝ} {K' : E → 
       W1p.gradient u =ᵐ[volume.restrict U]
         fun x ↦ (toDual ℝ E).symm ((K' ⋆[(ContinuousLinearMap.lsmul ℝ ℝ).flip, volume] f) x) := by
   -- `f` is integrable, being `Lᵖ` on the compact set carrying it.
-  have hfi : Integrable f := (integrableOn_iff_integrable_of_support_subset (subset_tsupport f)).1
-    ((hf.locallyIntegrable Fact.out).integrableOn_isCompact hfc.isCompact)
+  have hfi : Integrable f := hf.integrable_of_ae_notMem_eq_zero Fact.out
+    hfc.isCompact.measure_lt_top.ne (ae_of_all _ fun _ ↦ image_eq_zero_of_notMem_tsupport)
   exact W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
     (hfc.memLp_convolution_right_of_isBounded _ hK hf Fact.out hU)
     (hfc.memLp_convolution_right_of_isBounded _ hK' hf Fact.out hU)
@@ -120,8 +121,8 @@ theorem exists_wkp_two_value_ae_eq_convolution {K : E → ℝ} {K' : E → E →
   have hUΩ : closure (U : Set E) ⊆ Ω :=
     (closure_minimal hR isClosed_closedBall).trans (closedBall_subset_ball (by linarith))
   -- `f` is integrable, being `Lᵖ` on the compact set carrying it.
-  have hfi : Integrable f := (integrableOn_iff_integrable_of_support_subset (subset_tsupport f)).1
-    ((hf.locallyIntegrable hp.le).integrableOn_isCompact hfc.isCompact)
+  have hfi : Integrable f := hf.integrable_of_ae_notMem_eq_zero hp.le
+    hfc.isCompact.measure_lt_top.ne (ae_of_all _ fun _ ↦ image_eq_zero_of_notMem_tsupport)
   -- The potential lies in `W^{1,p}(Ω)`.
   obtain ⟨u, hu, -⟩ := exists_w1p_value_gradient_ae_eq_convolution hK hK' hibp hf hfc
     (U := Ω) isBounded_ball
