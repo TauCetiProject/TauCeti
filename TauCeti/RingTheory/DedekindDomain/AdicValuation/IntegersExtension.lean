@@ -39,10 +39,9 @@ extends to `𝔪_w ^ e(w ∣ v)`, divisibility by a uniformizer of `𝒪_v` and 
 
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_injective`: the map on
   completed integer rings is injective.
-* `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_surjective_of_surjective`
-  and `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_bijective_of_surjective`:
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_surjective_of_surjective`:
   if `adicCompletionExtension` is surjective, then `adicCompletionIntegersExtension` is
-  surjective and hence bijective.
+  surjective.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_algebraMap` and
   `IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap`: the completed
   integer and field maps extend the global maps `R → B` and `K → L`.
@@ -116,14 +115,6 @@ theorem adicCompletionIntegersExtension_surjective_of_surjective
       (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne').mp hpow
   exact ⟨⟨x, hx_mem⟩, Subtype.ext ((coe_adicCompletionIntegersExtension K L v w
     ⟨x, hx_mem⟩).trans hx)⟩
-
-/-- If the canonical map `K_v → L_w` on completions is surjective, then its restriction
-`𝒪_v → 𝒪_w` to the completed integer rings is bijective. -/
-theorem adicCompletionIntegersExtension_bijective_of_surjective
-    (h : Function.Surjective (adicCompletionExtension K L v w)) :
-    Function.Bijective (adicCompletionIntegersExtension K L v w) :=
-  ⟨adicCompletionIntegersExtension_injective K L v w,
-    adicCompletionIntegersExtension_surjective_of_surjective K L v w h⟩
 
 /-- The map `𝒪_v → 𝒪_w` on completed integer rings extends the global map `R → B`. -/
 @[simp]

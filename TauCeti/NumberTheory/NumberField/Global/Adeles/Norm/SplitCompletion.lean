@@ -26,7 +26,7 @@ identity automorphism contributes `y` and every nontrivial automorphism moves `u
 place where the adele equals `1`, so the `u`-component is `y`
 (`TauCeti.GlobalNumberFields.finiteAdeleExtension_finiteAdeleNorm_ofAdicCompletion_apply`).
 
-The local completion bijectivity, local degree `1`, and local-integer bijectivity consequences at
+The local completion bijectivity, local degree `1`, and local-integer surjectivity consequences at
 a place with trivial decomposition group live in
 `TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup`.
 
@@ -77,14 +77,9 @@ theorem finiteAdeleExtension_finiteAdeleNorm_ofAdicCompletion_apply
     let e := equivOfRingEquiv (RingOfIntegers.mapRingEquiv g.toRingEquiv)
     let v := e.symm u
     have hv : e v = u := e.apply_symm_apply u
-    have he_eq : RingOfIntegers.mapRingEquiv g.toRingEquiv =
-        MulSemiringAction.toRingEquiv (L ≃ₐ[K] L) (𝓞 L) g := by
-      ext x
-      exact (NumberField.algebraMap_smul_eq_apply g x).symm
-    have heu : e u = g • u := by
-      simp only [e, he_eq, equivOfRingEquiv_toRingEquiv]
     have hgu_ne : e u ≠ u := by
-      rw [heu]
+      dsimp only [e]
+      rw [equivOfRingEquiv_mapRingEquiv_toRingEquiv]
       intro hfix
       have hmem : g ∈ MulAction.stabilizer (L ≃ₐ[K] L) u.asIdeal := by
         rw [← stabilizer_eq_stabilizer_asIdeal]
