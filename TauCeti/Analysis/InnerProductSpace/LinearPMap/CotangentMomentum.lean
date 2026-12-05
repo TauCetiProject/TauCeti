@@ -11,7 +11,9 @@ import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.Prod
+import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -183,9 +185,7 @@ private theorem integral_conj_lineDerivOp_mul (φ : 𝓓(T₊, ℂ)) {W W' : ℝ
       (fun z hz ↦ by simp [apply_eq_zero_of_notMem φ hz]) (φ.integrable_bilin_of_memLp B hW'm))
     (integrable_of_integrable_prod_restrict_Ioi
       (fun z hz ↦ by simp [apply_eq_zero_of_notMem φ hz]) (φ.integrable_bilin_of_memLp B hWm))
-    (fun z _ ↦ by
-      rw [TestFunction.lineDerivOp_apply]
-      exact (φ.contDiff.differentiable (by simp) z).lineDifferentiableAt.hasLineDerivAt) hW
+    (fun z _ ↦ φ.hasLineDerivAt_lineDerivOp e₁ z) hW
   simp only [hB] at key
   rw [integral_prod_restrict_Ioi_eq fun z hz ↦ by simp [hφ' z hz],
     integral_prod_restrict_Ioi_eq fun z hz ↦ by simp [apply_eq_zero_of_notMem φ hz], key,
@@ -274,8 +274,7 @@ theorem dense_domain_cotangentHalfLineMomentum :
           set φ : 𝓓(T₊, ℂ) :=
             TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM ⟨g, hg, hgc, hgs⟩
           have hφ (z : ℝ × ℝ) : φ z = g z := by
-            rw [TestFunction.postcompCLM_apply, Function.comp_apply, ofRealCLM_apply,
-              TestFunction.coe_mk]
+            rw [TestFunction.postcompCLM_ofRealCLM_apply, TestFunction.coe_mk]
           have h := (Submodule.mem_orthogonal _ _).mp hu (ιT φ)
             (ambientToLp_mem_domain_cotangentHalfLineMomentum φ)
           rw [inner_ambientToLp_left, integral_prod_restrict_Ioi_eq fun z hz ↦ by
@@ -294,9 +293,7 @@ theorem isFormalAdjoint_cotangentHalfLineMomentum :
   simp only [LinearMap.comp_apply, inner_ambientToLp_ambientToLp,
     cotangentMomentumTest_apply_apply, map_mul, conj_I, conj_ofReal]
   have hparts := integral_conj_lineDerivOp_mul φ (W := ψ) (W' := fun z ↦ ∂_{e₁} ψ z)
-    (fun z _ ↦ by
-      rw [TestFunction.lineDerivOp_apply]
-      exact (ψ.contDiff.differentiable (by simp) z).lineDifferentiableAt.hasLineDerivAt)
+    (fun z _ ↦ ψ.hasLineDerivAt_lineDerivOp e₁ z)
     (ψ.continuous.memLp_of_hasCompactSupport ψ.hasCompactSupport)
     ((∂_{e₁} ψ).continuous.memLp_of_hasCompactSupport (∂_{e₁} ψ).hasCompactSupport)
   calc ∫ z, -I * ℏ * conj (∂_{e₁} φ z) * ψ z ∂μT
@@ -308,6 +305,11 @@ theorem isFormalAdjoint_cotangentHalfLineMomentum :
 
 /-! ### The deficiency spaces -/
 
+/-- `(0, ∞) × ℝ` contains the product of the open sets `(0, ∞)` and `ℝ`. -/
+private theorem Ioi_prod_univ_subset :
+    ((Ω₊ : Opens ℝ) : Set ℝ) ×ˢ ((⊤ : Opens ℝ) : Set ℝ) ⊆ (T₊ : Set (ℝ × ℝ)) :=
+  fun _ h ↦ ⟨h.1, mem_univ _⟩
+
 /-- If `P† u = c ℏ i u`, then `u` is a distributional solution of `∂u/∂q = c u` on
 `(0, ∞) × ℝ`, tested against the products `ψ(p) h(q)` with `h = g' + c g`. -/
 private theorem integral_mul_smul_eq_zero (hℏ : ℏ ≠ 0) {c : ℝ} {u : L²T}
@@ -315,20 +317,17 @@ private theorem integral_mul_smul_eq_zero (hℏ : ℏ ≠ 0) {c : ℝ} {u : L²T
     (hAu : (cotangentHalfLineMomentum ℏ)† ⟨u, hu⟩ = ((c : ℂ) * ℏ * I) • u) (g : 𝓓(Ω₊, ℝ))
     (ψ : 𝓓((⊤ : Opens ℝ), ℝ)) :
     ∫ z, (ψ z.2 * (deriv g z.1 + c * g z.1)) • u z ∂μT = 0 := by
-  have hV : ((Ω₊ : Opens ℝ) : Set ℝ) ×ˢ ((⊤ : Opens ℝ) : Set ℝ) ⊆ (T₊ : Set (ℝ × ℝ)) :=
-    fun _ h ↦ ⟨h.1, mem_univ _⟩
   set φ : 𝓓(T₊, ℂ) :=
-    TestFunction.prodSMulCLM ψ hV (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM g)
+    TestFunction.prodSMulCLM ψ Ioi_prod_univ_subset (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM g)
   have hφ (z : ℝ × ℝ) : φ z = ψ z.2 * g z.1 := by
-    rw [TestFunction.prodSMulCLM_apply, TestFunction.postcompCLM_apply, Function.comp_apply,
-      ofRealCLM_apply, real_smul]
+    rw [TestFunction.prodSMulCLM_apply, TestFunction.postcompCLM_ofRealCLM_apply, real_smul]
   have hφ' (z : ℝ × ℝ) : ∂_{e₁} φ z = ψ z.2 * deriv g z.1 := by
     rw [TestFunction.lineDerivOp_prodSMulCLM, LineDeriv.lineDerivOp_left_zero]
     simp only [add_apply, TestFunction.prodSMulCLM_apply,
       zero_apply, zero_smul, add_zero, TestFunction.lineDerivOp_one_apply_eq_deriv]
     have hd := (g.contDiff.differentiable (by simp) z.1).hasDerivAt.ofReal_comp
     have hcoe : (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM g : ℝ → ℂ) = fun x ↦ (g x : ℂ) :=
-      funext fun x ↦ by rw [TestFunction.postcompCLM_apply, Function.comp_apply, ofRealCLM_apply]
+      funext (TestFunction.postcompCLM_ofRealCLM_apply g)
     rw [hcoe, hd.deriv, real_smul]
   have hsymm : ⟪ιT (cotangentMomentumTest ℏ φ), u⟫_ℂ = ⟪ιT φ, ((c : ℂ) * ℏ * I) • u⟫_ℂ := by
     rw [← cotangentHalfLineMomentum_ambientToLp, ← hAu]
@@ -360,8 +359,6 @@ private theorem integral_smul_curry_eq_zero (hℏ : ℏ ≠ 0) {c : ℝ} {u : L�
   set h : 𝓓(Ω₊, ℝ) := ∂_{(1 : ℝ)} g + c • g
   have hh (x : ℝ) : h x = deriv g x + c * g x := by
     simp [h]
-  have hV : ((Ω₊ : Opens ℝ) : Set ℝ) ×ˢ ((⊤ : Opens ℝ) : Set ℝ) ⊆ (T₊ : Set (ℝ × ℝ)) :=
-    fun _ h ↦ ⟨h.1, mem_univ _⟩
   simp_rw [← hh]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi (0 : ℝ)) fun x hx ↦ by
     simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hx (h.tsupport_subset h')]]
@@ -382,7 +379,7 @@ private theorem integral_smul_curry_eq_zero (hℏ : ℏ ≠ 0) {c : ℝ} {u : L�
   rw [integral_congr_ae hslice]
   have hint : Integrable (fun z : ℝ × ℝ ↦ (ψ z.2 * h z.1) • u z) μT := by
     simpa only [TestFunction.prodSMulCLM_apply, smul_eq_mul] using
-      (TestFunction.prodSMulCLM ψ hV h).integrable_smul_of_memLp (Lp.memLp u)
+      (TestFunction.prodSMulCLM ψ Ioi_prod_univ_subset h).integrable_smul_of_memLp (Lp.memLp u)
   rw [← integral_prod _ hint]
   simpa only [hh] using integral_mul_smul_eq_zero hℏ hu hAu g ψ
 
@@ -530,27 +527,15 @@ theorem not_finiteDimensional_ker_subScalar_neg_I_adjoint_cotangentHalfLineMomen
     ¬ FiniteDimensional ℂ ((cotangentHalfLineMomentum ℏ)†.subScalar (-I)).ker := by
   intro hfin
   set e := halfLineMomentumDeficiencyVector hℏ
-  -- `g ↦ e^{-q/ℏ} g(p)` is injective: its slices are `e^{-q/ℏ} g`.
-  have hinj (v : Lp ℂ 2 (volume : Measure ℝ)) (hv : Lp.prodMul e v = 0) : v = 0 := by
-    have hA : curryT (Lp.prodMul e v) = 0 := by rw [hv, map_zero]
-    have hae : ∀ᵐ x ∂volume.restrict (Ioi (0 : ℝ)), (Real.exp (-x / ℏ) : ℂ) • v = 0 := by
-      filter_upwards [Lp.curryₗᵢ_prodMul_ae_eq (p := 2) ENNReal.ofNat_ne_top e v,
-        coeFn_halfLineMomentumDeficiencyVector hℏ,
-        Lp.coeFn_zero (Lp ℂ 2 (volume : Measure ℝ)) 2 (volume.restrict (Ioi (0 : ℝ)))]
-        with x h₁ h₂ h₃
-      rw [hA, h₃, h₂] at h₁
-      exact h₁.symm
-    have : (ae (volume.restrict (Ioi (0 : ℝ)))).NeBot :=
-      ae_restrict_neBot.2 (by simp [Real.volume_Ioi])
-    obtain ⟨x, hx⟩ := hae.exists
-    exact (smul_eq_zero.mp hx).resolve_left (ofReal_ne_zero.2 (Real.exp_pos _).ne')
   let T : Lp ℂ 2 (volume : Measure ℝ) →ₗ[ℂ] ((cotangentHalfLineMomentum ℏ)†.subScalar (-I)).ker :=
     LinearMap.codRestrict _ ((Lp.prodMulL ℂ e : Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] L²T) :
       Lp ℂ 2 (volume : Measure ℝ) →ₗ[ℂ] L²T) fun v ↦ by
         rw [ker_subScalar_neg_I_adjoint_cotangentHalfLineMomentum_eq_range hℏ]
         exact LinearMap.mem_range_self _ v
+  -- `g ↦ e^{-q/ℏ} g(p)` is injective, since `e^{-q/ℏ} ≠ 0`.
   have hT : Function.Injective T := (injective_iff_map_eq_zero T).2 fun v hv ↦
-    hinj v (by simpa [T] using congrArg Subtype.val hv)
+    (Lp.prodMul_eq_zero_iff.mp (by simpa [T] using congrArg Subtype.val hv)).resolve_left
+      (halfLineMomentumDeficiencyVector_ne_zero hℏ)
   refine L2.not_finiteDimensional_of_pairwise_disjoint (𝕜 := ℂ) (μ := (volume : Measure ℝ))
     (A := fun k : ℕ ↦ Ioo (k : ℝ) (k + 1)) (fun _ ↦ measurableSet_Ioo)
     (fun _ ↦ by simp [Real.volume_Ioo]) (fun _ ↦ by simp [Real.volume_Ioo]) ?_
