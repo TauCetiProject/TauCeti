@@ -93,16 +93,11 @@ theorem restrictNeOneHom_self (e : c.ProdRing) (he : IsIdempotentElem e)
     eq_zero_of_mul_eq_self_left i.property (congrFun he.eq i.val)
 
 /-- The restriction map is surjective: a family on the cells of the
-restriction extends by `0` to the whole product. -/
+restriction extends to the whole product. -/
 theorem restrictNeOneHom_surjective (e : c.ProdRing)
     (he_ne : e ≠ 1) :
-    Function.Surjective (c.restrictNeOneHom e he_ne) := by
-  classical
-  intro y
-  refine ⟨fun i ↦ if hi : e i ≠ 1 then y (⟨i, hi⟩ : c.restrictNeOneIndex e) else 0,
-    funext fun j ↦ ?_⟩
-  rw [restrictNeOneHom_apply]
-  exact dite_eq_left j.property
+    Function.Surjective (c.restrictNeOneHom e he_ne) :=
+  Subtype.surjective_restrict (β := c.Cell) (fun i ↦ e i ≠ 1)
 
 /-- The kernel of the restriction map by an element `e ≠ 1` is contained in the
 ideal `(e)`: an element vanishing at every cell where `e` is not `1` is a
@@ -128,18 +123,18 @@ theorem ker_restrictNeOneHom (e : c.ProdRing) (he : IsIdempotentElem e)
       (RingHom.mem_ker.mpr (c.restrictNeOneHom_self e he he_ne)))
 
 /-- The universal property of the restriction map: every `R`-algebra map from
-the ring of `c` to the ring of a `p`-adic test `d'` that kills `e` factors
+the ring of `c` to a commutative `R`-algebra that kills `e` factors
 through the restriction map uniquely. -/
 theorem exists_unique_comp_restrictNeOneHom (e : c.ProdRing) (he_ne : e ≠ 1)
-    {d' : PadicTest p R} (g : c.ProdRing →ₐ[R] d'.ProdRing) (hg : g e = 0) :
-    ∃! g₀ : (c.restrictNeOne e he_ne).ProdRing →ₐ[R] d'.ProdRing,
+    {A : Type*} [CommRing A] [Algebra R A] (g : c.ProdRing →ₐ[R] A) (hg : g e = 0) :
+    ∃! g₀ : (c.restrictNeOne e he_ne).ProdRing →ₐ[R] A,
       g₀.comp (c.restrictNeOneHom e he_ne) = g := by
   have hker : RingHom.ker (c.restrictNeOneHom e he_ne).toRingHom ≤
       RingHom.ker g.toRingHom :=
     (c.ker_restrictNeOneHom_le e he_ne).trans
       ((span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr hg))
   obtain ⟨g₀, h_fac⟩ :
-      ∃ g₀ : (c.restrictNeOne e he_ne).ProdRing →ₐ[R] d'.ProdRing,
+      ∃ g₀ : (c.restrictNeOne e he_ne).ProdRing →ₐ[R] A,
         g₀.comp (c.restrictNeOneHom e he_ne) = g :=
     ⟨_, AlgHom.liftOfSurjective_comp _ (c.restrictNeOneHom_surjective e he_ne) g hker⟩
   exact ⟨g₀, h_fac, fun g' hg' ↦
