@@ -103,6 +103,8 @@ and the fact that they are chain maps.
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_X_smul_mapRange_constantCoeff` and
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_hatToPlus_X_smul`: the three short exact
   sequences, for any coefficients and matrix.
+* `TauCeti.HeegaardRegionSystem.exact_homologyMap_mapRange_homologyMap_mkQ`: exactness at the
+  homology of `CF^∞` of the maps induced by the first sequence, for any coefficients and matrix.
 
 ## References
 
@@ -529,6 +531,29 @@ theorem plusXSMul_comp : H.plusXSMul ∘ₛₗ dp.restrictScalars R = dp ∘ₛ�
   LinearMap.ext fun y => by
     rw [LinearMap.comp_apply, LinearMap.comp_apply, plusXSMul_apply, plusXSMul_apply,
       LinearMap.restrictScalars_apply, map_smul]
+
+/-- **Exactness at `H(di)`.** Under the hypotheses of
+`TauCeti.HeegaardRegionSystem.isShortExactDifferential_mapRange_toLaurent_mkQ`, the maps induced on
+homology by the inclusion `CF⁻ → CF^∞` and the quotient map `CF^∞ → CF⁺` are exact: a class of
+`H(di)` vanishes in `H(dp)` exactly when it comes from `H(dm)`. -/
+theorem exact_homologyMap_mapRange_homologyMap_mkQ
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c))
+    (hdp : ∀ c, dp (Submodule.Quotient.mk c) = Submodule.Quotient.mk (di c))
+    (h : dm ∘ₗ dm = 0) :
+    Function.Exact
+      (LinearMap.homologyMap _ h
+        (restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent hdi h)
+        (mapRange_linearMap_comp hdi))
+      (LinearMap.homologyMap (H.minusLattice R).mkQ
+        (restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent hdi h)
+        (comp_self_eq_zero_of_apply_mk hdi hdp h) (mkQ_comp hdp)) := by
+  -- The additive maps underlying `di` and its restriction of scalars agree.
+  have hd : (di.restrictScalars R[X]).toAddMonoidHom = di.toAddMonoidHom :=
+    AddMonoidHom.ext fun c => by simp
+  refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
+  rw [Finsupp.mapRange.linearMap_toAddMonoidHom, algebraLinearMap_toAddMonoidHom, hd]
+  exact isShortExactDifferential_mapRange_toLaurent_mkQ hdi hdp h
 
 end Generic
 

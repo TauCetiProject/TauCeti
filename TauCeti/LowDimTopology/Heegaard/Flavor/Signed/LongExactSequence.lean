@@ -460,16 +460,9 @@ section MinusPlus
 /-- **Exactness at `HF^∞`.** A class of the integral `HF^∞` vanishes in `HF⁺` exactly when it comes
 from `HF⁻`. -/
 theorem exact_signedMinusToInfinity_signedInfinityToPlus :
-    Function.Exact (H.signedMinusToInfinity h) (H.signedInfinityToPlus h) := by
-  -- The additive maps underlying the signed infinity differential and its restriction of scalars
-  -- agree.
-  have hd : ((H.signedInfinityDifferential ε χ).restrictScalars ℤ[X]).toAddMonoidHom =
-      (H.signedInfinityDifferential ε χ).toAddMonoidHom :=
-    AddMonoidHom.ext fun c => by simp
-  refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
-  rw [Finsupp.mapRange.linearMap_toAddMonoidHom, algebraLinearMap_toAddMonoidHom, hd]
-  exact isShortExactDifferential_mapRange_toLaurent_mkQ
-    signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk h
+    Function.Exact (H.signedMinusToInfinity h) (H.signedInfinityToPlus h) :=
+  exact_homologyMap_mapRange_homologyMap_mkQ signedInfinityDifferential_mapRange_toLaurent
+    signedPlusDifferential_mk h
 
 variable (H) in
 /-- The connecting map `HF⁺ → HF⁻` of `0 → CF⁻ → CF^∞ → CF⁺ → 0` over `ℤ`: the class of the image

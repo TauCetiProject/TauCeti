@@ -270,14 +270,8 @@ variable (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
 /-- **Exactness at `HF^∞`.** A class of `HF^∞` vanishes in `HF⁺` exactly when it comes from
 `HF⁻`. -/
 theorem exact_minusToInfinity_infinityToPlus :
-    Function.Exact (H.minusToInfinity h) (H.infinityToPlus h) := by
-  -- The additive maps underlying the infinity differential and its restriction of scalars agree.
-  have hd : ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]).toAddMonoidHom =
-      (H.infinityDifferential χ).toAddMonoidHom :=
-    AddMonoidHom.ext fun c => by simp
-  refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
-  rw [Finsupp.mapRange.linearMap_toAddMonoidHom, algebraLinearMap_toAddMonoidHom, hd]
-  exact isShortExactDifferential_mapRange_toLaurent_mkQ infinityDifferential_mapRange_toLaurent
+    Function.Exact (H.minusToInfinity h) (H.infinityToPlus h) :=
+  exact_homologyMap_mapRange_homologyMap_mkQ infinityDifferential_mapRange_toLaurent
     plusDifferential_mk h
 
 /-- **The image of `HF^∞` in `HF⁺` is `U`-power torsion.** Every class of `HF⁺` coming from
