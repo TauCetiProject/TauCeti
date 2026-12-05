@@ -25,7 +25,13 @@ The coefficient semiring need only be commutative; no norm or topology is requir
 `MvPowerSeries σ A` forms a scalar tower with power-series multiplication, `MvPowerSeries.X_ne_zero`
 records that every coordinate variable `X s` is nonzero over a nontrivial semiring,
 `MvPowerSeries.coeff_X_add_X_pow` is the binomial formula for the coefficients of `(X + Y) ^ n` in
-`R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring), and
+`R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring),
+`MvPowerSeries.coeff_single_add_single_eq_zero` reads off the vanishing of the coefficients of a
+two-variable series supported in a box `[0, N) × [0, N)`,
+`MvPowerSeries.coeff_single_add_single_X_left`, `coeff_single_add_single_X_right` and
+`coeff_single_add_single_X_mul_X` read off the coefficients of `X i`, `X j` and `X i * X j` at
+`X_i^a X_j^b` for distinct `i ≠ j`, `MvPowerSeries.apply_le_one_of_coeff_X_ne_zero` bounds the
+exponents in the support of `X i` by `1`, and
 `MvPowerSeries.mem_support` bridges `Function.support` with `MvPowerSeries.coeff`, while
 `support_zero`, `support_add`, `support_smul_subset`, `support_neg`, and `support_sub` relate the
 support to the additive operations and scalar multiplication, for any additive coefficients and
@@ -102,6 +108,66 @@ theorem coeff_X_add_X_pow (d : Fin 2 →₀ ℕ) (n : ℕ) :
     simpa [← MvPolynomial.coeff_coe] using MvPolynomial.coeff_add_pow (R := ℕ) d n
   simpa only [← coeff_map, map_pow, map_add, map_X, Nat.coe_castRingHom, apply_ite,
     Nat.cast_zero] using congrArg (Nat.castRingHom R) hnat
+
+/-- If the coefficients of a two-variable power series vanish outside the box `[0, N) × [0, N)`,
+then its coefficient at `X₀^i X₁^j` vanishes once `i` or `j` reaches `N`. -/
+theorem coeff_single_add_single_eq_zero {f : MvPowerSeries (Fin 2) R} {N : ℕ}
+    (hf : ∀ ν, coeff ν f ≠ 0 → ν 0 < N ∧ ν 1 < N) {i j : ℕ} (h : N ≤ i ∨ N ≤ j) :
+    coeff (Finsupp.single 0 i + Finsupp.single 1 j) f = 0 := by
+  by_contra hne
+  have := hf _ hne
+  simp at this
+  omega
+
+section CoeffX
+
+variable {σ : Type*} {i j : σ}
+
+/-- For distinct variables `i ≠ j`, the coefficient of `X i` at `X_i^a X_j^b` is `1` exactly when
+`a = 1` and `b = 0`. -/
+theorem coeff_single_add_single_X_left (hij : i ≠ j) (a b : ℕ) :
+    coeff (Finsupp.single i a + Finsupp.single j b) (X i : MvPowerSeries σ R) =
+      if a = 1 ∧ b = 0 then 1 else 0 := by
+  classical
+  rw [coeff_X]
+  refine if_congr ⟨fun h ↦ ?_, fun ⟨ha, hb⟩ ↦ by simp [ha, hb]⟩ rfl rfl
+  have hi := congr($h i)
+  have hj := congr($h j)
+  simp [hij, hij.symm] at hi hj
+  omega
+
+/-- For distinct variables `i ≠ j`, the coefficient of `X j` at `X_i^a X_j^b` is `1` exactly when
+`a = 0` and `b = 1`. -/
+theorem coeff_single_add_single_X_right (hij : i ≠ j) (a b : ℕ) :
+    coeff (Finsupp.single i a + Finsupp.single j b) (X j : MvPowerSeries σ R) =
+      if a = 0 ∧ b = 1 then 1 else 0 := by
+  rw [add_comm, coeff_single_add_single_X_left hij.symm]
+  exact if_congr and_comm rfl rfl
+
+/-- For distinct variables `i ≠ j`, the coefficient of `X i * X j` at `X_i^a X_j^b` is `1` exactly
+when `a = b = 1`. -/
+theorem coeff_single_add_single_X_mul_X (hij : i ≠ j) (a b : ℕ) :
+    coeff (Finsupp.single i a + Finsupp.single j b) (X i * X j : MvPowerSeries σ R) =
+      if a = 1 ∧ b = 1 then 1 else 0 := by
+  classical
+  rw [X_def, X_def, monomial_mul_monomial, coeff_monomial, one_mul]
+  refine if_congr ⟨fun h ↦ ?_, fun ⟨ha, hb⟩ ↦ by simp [ha, hb]⟩ rfl rfl
+  have hi := congr($h i)
+  have hj := congr($h j)
+  simp [hij, hij.symm] at hi hj
+  omega
+
+/-- Every exponent at which `X i` has a nonzero coefficient is at most `1` in each variable. -/
+theorem apply_le_one_of_coeff_X_ne_zero {μ : σ →₀ ℕ} (hμ : coeff μ (X i : MvPowerSeries σ R) ≠ 0)
+    (k : σ) : μ k ≤ 1 := by
+  classical
+  rw [coeff_X] at hμ
+  split_ifs at hμ with h
+  · rw [h, Finsupp.single_apply]
+    split_ifs <;> omega
+  · exact absurd rfl hμ
+
+end CoeffX
 
 /-- An exponent `α` belongs to `f.support` if and only if `coeff α f ≠ 0`. -/
 theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :

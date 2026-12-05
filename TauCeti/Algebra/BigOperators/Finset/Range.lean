@@ -54,6 +54,9 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   triangle `k ≤ s ≤ n`, writing the outer index as `s = k + j`.
 * `sum_range_add_antidiagonal_of_support`: a sum over antidiagonals below `k + l` equals
   the rectangle `range k × range l` when the summand vanishes outside that rectangle.
+* `sum_range_sum_range_sum_range_sum_range_eq_sum_range_two_mul`: a fourfold sum over
+  `range N` of a family vanishing outside the box and below a shift `s` in the middle coordinates,
+  regrouped by the shifted antidiagonals `m = i + (k - s)`, `n = (J - s) + l`.
 * `sum_range_pow_mul_mul_sum_range_pow_mul_of_pow_eq_zero`: the product of two sums truncated
   at a vanishing power `eᵏ = 0` is the truncation of their Cauchy product.
 * `sum_sum_range_eq_of_eq_zero_right`: enlarging both ranges of a double sum that vanishes outside
@@ -94,6 +97,9 @@ as those of noncrossing partitions, into sums over `Finset.range`.
 * `Finset.prod_range_eq_prod_mul_prod_sub`, `Finset.sum_range_eq_sum_add_sum_sub`: split a
   product or sum over `range n` at `k ≤ n` into a prefix over `range k` and a shifted tail over
   `range (n - k)`.
+* `Finset.prod_range_eq_prod_range_add_of_eq_one`,
+  `Finset.sum_range_eq_sum_range_add_of_eq_zero`: shift the index of a product or sum over
+  `range n` by `s`, when the factors or terms outside `[s, n)` are trivial.
 * `Finset.four_dvd_sum_range_two_mul_add_one`: a sum over `range (2 * k + 1)` of even terms,
   symmetric under `i ↦ 2 * k - i` and vanishing at the middle index `k`, is divisible by `4`.
 * `Finset.prod_card_filter_lt_card_filter_gt`, `Finset.sum_card_filter_lt_card_filter_gt`: reindex
@@ -246,6 +252,17 @@ theorem prod_range_eq_prod_mul_prod_sub {M : Type*} [CommMonoid M] (f : ℕ → 
   have h := prod_range_add f k (n - k)
   rwa [Nat.add_sub_of_le hk] at h
 
+/-- Shifting the index of a product over `range n` by `s`, when the factors below `s` and from `n`
+on are `1`. -/
+@[to_additive /-- Shifting the index of a sum over `range n` by `s`, when the terms below `s` and
+from `n` on vanish. -/]
+theorem prod_range_eq_prod_range_add_of_eq_one {M : Type*} [CommMonoid M] {f : ℕ → M} {n : ℕ}
+    (s : ℕ) (hf : ∀ k, k < s ∨ n ≤ k → f k = 1) :
+    ∏ k ∈ range n, f k = ∏ k ∈ range n, f (k + s) := by
+  rw [prod_subset (range_subset_range.2 (Nat.le_add_left n s))
+      fun k _ hk ↦ hf k (.inr (by simpa using hk)), prod_range_add,
+    prod_eq_one fun k hk ↦ hf k (.inl (mem_range.1 hk)), one_mul]
+  simp only [add_comm s]
 
 /-- A sum over `range (2 * k + 1)` of a family that is symmetric under `i ↦ 2 * k - i`, vanishes
 at the middle index `k` and takes even values on `0, …, 2 * k`, is divisible by `4`: it is twice
@@ -498,6 +515,42 @@ theorem sum_range_add_antidiagonal_of_support
     sum_eq_zero fun j _ ↦ hf i j (.inl (by simpa using hi))]
   exact sum_congr rfl fun i _ ↦ (sum_subset (range_subset_range.2 (Nat.le_add_left l k))
     fun j _ hj ↦ hf i j (.inr (by simpa using hj))).symm
+
+/-- **Reindexing a quadruple sum by shifted antidiagonals.** Fix `s`. The map
+`(m, n, i, j) ↦ (i, j + s, m - i + s, n - j)` sends the tuples with `i ≤ m` and `j ≤ n`
+injectively to the tuples `(i, J, k, l)` with `J, k ≥ s`, with inverse `m = i + (k - s)`,
+`n = (J - s) + l`. Every such tuple with all four coordinates below `N` is hit by one with
+`m, n < 2 * N`. If `F` vanishes when a coordinate reaches `N` or when `J < s` or `k < s`, then the
+tuples missed on either side contribute zero, so the fourfold sum of `F` over `range N` is the sum
+over `m, n < 2 * N`, `i ≤ m`, `j ≤ n` of `F i (j + s) (m - i + s) (n - j)`. -/
+theorem sum_range_sum_range_sum_range_sum_range_eq_sum_range_two_mul {M : Type*} [AddCommMonoid M]
+    {N : ℕ} (s : ℕ) {F : ℕ → ℕ → ℕ → ℕ → M}
+    (hF : ∀ i J k l, N ≤ i ∨ N ≤ J ∨ N ≤ k ∨ N ≤ l ∨ J < s ∨ k < s → F i J k l = 0) :
+    ∑ i ∈ range N, ∑ J ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N, F i J k l =
+      ∑ m ∈ range (2 * N), ∑ n ∈ range (2 * N), ∑ i ∈ range (m + 1), ∑ j ∈ range (n + 1),
+        F i (j + s) (m - i + s) (n - j) := by
+  calc ∑ i ∈ range N, ∑ J ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N, F i J k l
+      = ∑ i ∈ range N, ∑ j ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N, F i (j + s) (k + s) l :=
+        sum_congr rfl fun i _ ↦ (sum_range_eq_sum_range_add_of_eq_zero s fun J hJ ↦
+          sum_eq_zero fun k _ ↦ sum_eq_zero fun l _ ↦ hF _ _ _ _ (by omega)).trans <|
+            sum_congr rfl fun j _ ↦ sum_range_eq_sum_range_add_of_eq_zero s fun k hk ↦
+              sum_eq_zero fun l _ ↦ hF _ _ _ _ (by omega)
+    _ = ∑ i ∈ range N, ∑ k ∈ range N, ∑ j ∈ range N, ∑ l ∈ range N, F i (j + s) (k + s) l :=
+        sum_congr rfl fun _ _ ↦ sum_comm
+    _ = ∑ m ∈ range (2 * N), ∑ i ∈ range (m + 1), ∑ j ∈ range N, ∑ l ∈ range N,
+          F i (j + s) (m - i + s) l :=
+        (sum_range_add_antidiagonal_of_support N N
+          (fun q ↦ ∑ j ∈ range N, ∑ l ∈ range N, F q.1 (j + s) (q.2 + s) l)
+          fun i k hik ↦ sum_eq_zero fun j _ ↦ sum_eq_zero fun l _ ↦
+            hF _ _ _ _ (by omega)).symm.trans
+          (by rw [two_mul]; simp_rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk])
+    _ = ∑ m ∈ range (2 * N), ∑ i ∈ range (m + 1), ∑ n ∈ range (2 * N), ∑ j ∈ range (n + 1),
+          F i (j + s) (m - i + s) (n - j) :=
+        sum_congr rfl fun m _ ↦ sum_congr rfl fun i _ ↦
+          (sum_range_add_antidiagonal_of_support N N (fun q ↦ F i (q.1 + s) (m - i + s) q.2)
+            fun j l hjl ↦ hF _ _ _ _ (by omega)).symm.trans
+            (by rw [two_mul]; simp_rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk])
+    _ = _ := sum_congr rfl fun _ _ ↦ sum_comm
 
 /-- Multiplying two sums `∑_{i < k} eⁱ uᵢ` and `∑_{j < k} eʲ vⱼ` truncated at a power `eᵏ = 0`
 gives the truncation of their Cauchy product, since the terms of total degree at least `k`
