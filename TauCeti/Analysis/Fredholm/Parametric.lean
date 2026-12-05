@@ -724,6 +724,13 @@ theorem finiteDimensional_ker_coprod [FiniteDimensional 𝕜 D₁.ker]
     (LinearMap.quotKerEquivRange (parameterProj D₁ D₂).toLinearMap).symm.finiteDimensional
   exact Module.Finite.of_submodule_quotient (parameterProj D₁ D₂).ker
 
+/-- The kernel of `D₁` is finite dimensional as soon as that of a stabilization `D₁.coprod D₂` is,
+since `ContinuousLinearMap.kerCoprodHom` embeds the first into the second. -/
+theorem finiteDimensional_ker_of_finiteDimensional_ker_coprod
+    [FiniteDimensional 𝕜 (D₁.coprod D₂).ker] : FiniteDimensional 𝕜 D₁.ker :=
+  Module.Finite.of_injective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
+    (kerCoprodHom_injective D₁ D₂)
+
 /-- The cokernel of the parameter projection is finite dimensional as soon as that of `D₁` is;
 surjectivity of the total linearization is not needed. -/
 theorem finiteDimensional_quotient_range_parameterProj
@@ -800,6 +807,14 @@ theorem index_eq_finrank_ker_coprod_sub_of_surjective [FiniteDimensional 𝕜 D�
   have hi := index_coprod D₁ D₂
   rw [index_of_surjective _ h] at hi
   omega
+
+/-- **The kernel of a surjective stabilization.** If adjoining finitely many domain variables makes
+`D₁` surjective, the kernel of the extension has dimension the index of `D₁` plus the number of
+variables, provided the kernel of `D₁` is finite dimensional. -/
+theorem finrank_ker_coprod_eq_index_add_of_surjective [FiniteDimensional 𝕜 D₁.ker]
+    [FiniteDimensional 𝕜 Λ] (h : Function.Surjective (D₁.coprod D₂)) :
+    (finrank 𝕜 (D₁.coprod D₂).ker : ℤ) = D₁.index + finrank 𝕜 Λ := by
+  rw [index_eq_finrank_ker_coprod_sub_of_surjective D₁ D₂ h, sub_add_cancel]
 
 end Dimension
 

@@ -148,7 +148,7 @@ theorem homologyToLim_limComplexSubsequenceIso (j : ι) :
   apply Subtype.ext
   funext n
   simp only [LinearMap.comp_apply, coe_homologyToLim_apply,
-    LinearEquiv.coe_coe, ModuleTower.coe_limSubsequenceEquiv_apply]
+    LinearEquiv.coe_toLinearMap, ModuleTower.coe_limSubsequenceEquiv_apply]
   rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.homologyMap_comp,
     limComplexSubsequenceIso_hom_comp_π]
 

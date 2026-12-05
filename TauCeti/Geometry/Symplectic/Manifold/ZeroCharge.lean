@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Order
+public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Disc
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
@@ -13,8 +14,13 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 import TauCeti.Analysis.Complex.UnitDisc.Basic
-import TauCeti.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Complex.CauchyRiemann.NearlyHolomorphic
+import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 import TauCeti.Analysis.Complex.Conformal.LocalIndex
+import TauCeti.Analysis.Complex.UnitDisc.Retraction
+import TauCeti.Topology.Circle.FreeLoop
+import TauCeti.Topology.Circle.Normalize
+import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 
 /-!
 # The zero charges of discs and the zero set of a pseudoholomorphic function
@@ -45,20 +51,49 @@ When `σ⁻¹(Z)` is compact, the zero charge obeys the laws of a positive cohom
   (`ContinuousMap.zeroCharge_eq_of_homotopy`);
 * **degree**: it multiplies by the degree of a proper reparametrization `θ : 𝔻 → 𝔻`
   (`ContinuousMap.zeroCharge_comp`);
-* **additivity**: it is the sum of the zero charges of finitely many disjoint round subdiscs
-  containing `σ⁻¹(Z)` (`ContinuousMap.zeroCharge_eq_sum`).
+* **additivity**: it is the sum of the zero charges of finitely many disjoint subdiscs containing
+  `σ⁻¹(Z)`, parametrized by orientation-preserving open embeddings `𝔻 → 𝔻`
+  (`ContinuousMap.zeroCharge_eq_sum_of_isOpenEmbedding`), in particular of round subdiscs
+  (`ContinuousMap.zeroCharge_eq_sum`).
 
 These are the local degree's naturality under proper maps, invariance under homotopies with
-compact fibre, and additivity over disjoint open sets. For additivity, the subdisc maps
-`z ↦ c + r z` with `r > 0` preserve the canonical orientation of `ℂ`, being holomorphic
+compact fibre, and additivity over disjoint open sets. The zero charge is moreover the relative
+Euler degree of `f ∘ σ`: the Kronecker pairing of its zero class `(f ∘ σ)^* γ ∈ H²(𝔻, 𝔻 ∖ A; ℤ)`
+(`ContinuousMap.zeroClass`), the relative Euler class of `f ∘ σ` read as a section of the trivial
+line, with the fundamental class `[𝔻]_A` of the disc along `A = σ⁻¹(Z)`
+(`ContinuousMap.zeroCharge_eq_kronecker_zeroClass`). For additivity, an embedding `e : 𝔻 → 𝔻`
+is a homeomorphism onto its open image, and it preserves the orientation when `e`, read in `ℂ`,
+pulls the canonical orientation of `ℂ` back to its restriction to `𝔻`. The round subdisc maps
+`z ↦ c + r z` with `r > 0` do, being holomorphic
 (`TauCeti.comap_coe_comp_subdisc_complexHomologicalOrientation`).
+
+The zero charge is additive under products: if the zeros of `f ∘ σ` and of `g ∘ σ` form compact
+sets, the zero charge for `f * g` is the sum of those for `f` and for `g`
+(`ContinuousMap.zeroCharge_mul`). Along a circle in `𝔻` enclosing all these zeros, the direction
+of `(f * g) ∘ σ` is the product of the directions of `f ∘ σ` and of `g ∘ σ`, and degrees of circle
+maps add under products (`ContinuousMap.circleDegree_mul`). Hence the zero charge for `f ^ n` is
+`n` times that for `f` (`ContinuousMap.zeroCharge_pow`, with no compactness hypothesis), and that
+for a finite product is the sum over the factors (`ContinuousMap.zeroCharge_prod`).
 
 If `f ∘ σ` extends to a function `φ` holomorphic on the unit disc, a compact `σ⁻¹(Z)` is finite
 (`TauCeti.finite_preimage_preimage_zero`). The zero charge is then the sum of the orders of
 vanishing of `φ` at the points of `σ⁻¹(Z)`
 (`ContinuousMap.zeroCharge_eq_sum_analyticOrderNatAt`), which are the local intersection
 multiplicities of the disc with `Z`, and it is positive as soon as `σ` meets `Z`
-(`ContinuousMap.zeroCharge_pos`).
+(`ContinuousMap.zeroCharge_pos`). For instance, if `f ∘ σ` is `z ↦ ∏_{a ∈ S} (c + r z - a)` with
+`r > 0`, the zero charge is the number of points of the multiset `S`, counted with multiplicity,
+in the open disc of centre `c` and radius `r`
+(`ContinuousMap.zeroCharge_eq_card_filter_norm_sub_lt`).
+
+The same positivity holds when `f ∘ σ` only extends to a `C¹` function `b` satisfying a
+Cauchy–Riemann inequality `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖` with `M` locally bounded
+(`ContinuousMap.zeroCharge_pos_of_norm_le`). By the similarity principle
+(`TauCeti.exists_eventually_eq_mul_of_norm_le`) such a `b` is, near each of its zeros, a
+continuous nonvanishing function times a holomorphic one, so its zeros are isolated unless it
+vanishes identically, and each has positive local index. This is the case of the normal
+coordinate of a pseudoholomorphic disc in coordinates adapted to another, immersed,
+pseudoholomorphic disc, for an almost complex structure that need not be integrable
+(`TauCeti.zeroCharge_pos_of_cauchyRiemann`).
 
 Now let `Y` carry an almost complex structure `J` and let `f` be `J`-holomorphic. If `σ` is the
 restriction of a map `u` that is `J`-holomorphic on the unit disc, then `f ∘ u` is holomorphic
@@ -66,6 +101,13 @@ restriction of a map `u` that is `J`-holomorphic on the unit disc, then `f ∘ u
 cohomology assignment to the zero set of `f` (`TauCeti.PositiveCohomologyAssignment.zeroSet`),
 whose integer of a holomorphic disc is the sum of the orders of vanishing of `f` along it. No
 hypothesis that `σ` is nonconstant is needed.
+
+By the product law, the sum of the assignments of the zero sets of `J`-holomorphic `f` and `g`
+gives a disc its zero charge for `f * g`
+(`TauCeti.PositiveCohomologyAssignment.charge_add_zeroSet`). For `J`-holomorphic `f i` and
+positive integers `m i`, the weighted sum `∑ i, m i • A_i` of the assignments `A_i` of the zero
+sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`
+(`TauCeti.PositiveCohomologyAssignment.charge_sum_smul_zeroSet`).
 
 ## Main definitions
 
@@ -75,24 +117,41 @@ hypothesis that `σ` is nonconstant is needed.
 
 ## Main results
 
+* `ContinuousMap.zeroCharge_eq_kronecker_zeroClass`: the zero charge is the relative Euler degree,
+  the pairing of the zero class with the fundamental class of the disc along the zeros.
 * `ContinuousMap.zeroCharge_comp`, `ContinuousMap.zeroCharge_eq_of_homotopy`,
-  `ContinuousMap.zeroCharge_eq_sum`: the degree, homotopy and additivity laws.
+  `ContinuousMap.zeroCharge_eq_sum_of_isOpenEmbedding`: the degree, homotopy and additivity laws;
+  `ContinuousMap.zeroCharge_eq_sum` is additivity over round subdiscs.
 * `ContinuousMap.zeroCharge_congr`: discs agreeing near the zeros of both have the same zero
   charge.
 * `ContinuousMap.zeroCharge_mul_left`: gauge invariance under nonvanishing multipliers.
+* `ContinuousMap.zeroCharge_one`: the constant function `1` has zero charge `0`.
+* `ContinuousMap.zeroCharge_mul`, `ContinuousMap.zeroCharge_pow`, `ContinuousMap.zeroCharge_prod`:
+  zero charges add under products of functions.
+* `TauCeti.PositiveCohomologyAssignment.charge_add_zeroSet`,
+  `TauCeti.PositiveCohomologyAssignment.charge_sum_smul_zeroSet`: the sum of the assignments of the
+  zero sets of the factors of `∏ i, f i ^ m i`, weighted by the `m i`, is its zero charge.
 * `ContinuousMap.zeroCharge_eq_degree_toBasedLoop`: the zero charge is the winding number along a
   circle enclosing the zeros.
 * `TauCeti.finite_preimage_preimage_zero`: if `f ∘ σ` extends holomorphically, a compact
   `σ⁻¹(Z)` is finite.
 * `ContinuousMap.zeroCharge_eq_sum_analyticOrderNatAt`: if `f ∘ σ` extends holomorphically, the
   zero charge is the sum of the orders of vanishing.
+* `ContinuousMap.zeroCharge_eq_card_filter_norm_sub_lt`: the zero charge of a product of affine
+  factors `c + r z - a` counts the points `a` in the open disc of centre `c` and radius `r`.
 * `ContinuousMap.zeroCharge_pos`: it is positive on such discs meeting `Z`.
+* `TauCeti.finite_preimage_preimage_zero_of_norm_le`: if `f ∘ σ` extends to a function satisfying
+  a Cauchy–Riemann inequality, a compact `σ⁻¹(Z)` is finite.
+* `ContinuousMap.zeroCharge_pos_of_norm_le`: it is positive on discs meeting `Z` along which
+  `f` satisfies a Cauchy–Riemann inequality.
 
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918, Section 6.
 * A. Dold, *Lectures on Algebraic Topology*, Springer, 1972, Chapter VIII, §4.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  AMS Colloquium Publications 52, 2012, Section 2.3 (the similarity principle).
 -/
 
 public section
@@ -128,6 +187,21 @@ theorem zeroCharge_eq_localDegree (o : HomologicalOrientation ℂ ℂ 2) (f : C(
       Complex.finrank_real_complex (f.comp σ) 0 :=
   (HomologicalOrientation.localDegree_comap_self_eq _ Complex.finrank_real_complex o _ _ _).symm
 
+/-- **The zero charge is the relative Euler degree.** When the zero set `A = σ⁻¹(f⁻¹(0))` is
+compact, the zero charge of `σ` is the Kronecker pairing of the zero class of `f ∘ σ`
+(`ContinuousMap.zeroClass`), the relative Euler class in `H²(𝔻, 𝔻 ∖ A; ℤ)` of `f ∘ σ` read as a
+section of the trivial complex line, with the fundamental class `[𝔻]_A` of the disc along `A`. -/
+theorem zeroCharge_eq_kronecker_zeroClass {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) :
+    zeroCharge f σ =
+      (((TopPair.ofSubset (((f.comp σ) ⁻¹' {0})ᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
+        ((f.comp σ).zeroClass fun _ hz ↦ hz)).hom
+        (((complexHomologicalOrientation ℂ).comap
+          Complex.UnitDisc.isOpenEmbedding_coe).fundamentalClassOn
+          Complex.finrank_real_complex h)).down :=
+  ((f.comp σ).kronecker_zeroClass_fundamentalClassOn _ _ _
+    complexHomologicalOrientation_complex_zero h).symm
+
 /-- The zero charge vanishes when the zero set of `f ∘ σ` is not compact. -/
 @[simp]
 theorem zeroCharge_of_not_isCompact {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
@@ -160,6 +234,40 @@ theorem zeroCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {f : C(Y, ℂ)} 
   exact O.localDegree_comp O _ Complex.finrank_real_complex Complex.finrank_real_complex
     Complex.finrank_real_complex h hθ
 
+/-- **Additivity over embedded subdiscs.** Let `eᵢ : 𝔻 → 𝔻` be finitely many open embeddings that
+preserve the orientation, in the sense that `eᵢ` read in `ℂ` pulls the canonical orientation of `ℂ`
+back to its restriction to `𝔻`, with pairwise disjoint images containing the compact preimage
+`σ⁻¹(f⁻¹(0))`. Then the zero charge of `σ` is the sum of the zero charges of its restrictions
+`σ ∘ eᵢ`. The family may be empty. -/
+theorem zeroCharge_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) (e : ι → C(𝔻, 𝔻)) (he : ∀ i, IsOpenEmbedding (e i))
+    (ho : ∀ i, (complexHomologicalOrientation ℂ).comap
+      (Complex.UnitDisc.isOpenEmbedding_coe.comp (he i)) =
+        (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe)
+    (hdisj : Pairwise fun i j ↦ Disjoint (range (e i)) (range (e j)))
+    (hcov : ∀ z, f (σ z) = 0 → ∃ i, z ∈ range (e i)) :
+    zeroCharge f σ = ∑ i, zeroCharge f (σ.comp (e i)) := by
+  set o := complexHomologicalOrientation ℂ
+  set O := o.comap Complex.UnitDisc.isOpenEmbedding_coe
+  -- The images of the embeddings, as open subsets of `𝔻`.
+  let U (i : ι) : TopologicalSpace.Opens 𝔻 := ⟨range (e i), (he i).isOpen_range⟩
+  rw [zeroCharge, O.localDegree_eq_sum o _ Complex.finrank_real_complex (f.comp σ) h (U := U)
+    (fun i j hij ↦ (hdisj hij).mono inter_subset_right inter_subset_right)
+    fun z hz ↦ mem_iUnion.2 (hcov z hz)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- The embedding `e i`, read as a map onto its image `U i`.
+  let e' : C(𝔻, U i) := ⟨fun z ↦ ⟨e i z, mem_range_self z⟩, (e i).continuous.subtype_mk _⟩
+  have he' : IsOpenEmbedding e' :=
+    (IsOpenEmbedding.of_comp_iff _ (U i).isOpenEmbedding').1 (he i)
+  have hsurj : Function.Surjective e' := fun ⟨_, z, hz⟩ ↦ ⟨z, Subtype.ext hz⟩
+  have hO : (O.comap (U i).isOpenEmbedding').comap he' = O := by
+    rw [HomologicalOrientation.comap_comap, HomologicalOrientation.comap_comap]
+    exact ho i
+  rw [← O.comap (U i).isOpenEmbedding' |>.localDegree_comap o _ Complex.finrank_real_complex he' _
+    fun z _ ↦ hsurj z, hO, zeroCharge]
+  -- `Subtype.val ∘ e'` is `e i` by the construction of `e'`.
+  congr 1
+
 /-- **Additivity.** If finitely many disjoint round discs `B(cᵢ, rᵢ) ⊆ 𝔻` contain the compact
 preimage `σ⁻¹(f⁻¹(0))`, the zero charge of `σ` is the sum of the zero charges of its restrictions
 `σ ∘ sᵢ` to them, where `sᵢ = TauCeti.Complex.UnitDisc.subdisc cᵢ rᵢ`. The family may be empty. -/
@@ -167,36 +275,11 @@ theorem zeroCharge_eq_sum {ι : Type} [Fintype ι] {f : C(Y, ℂ)} {σ : C(𝔻,
     (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) (c : ι → ℂ) (r : ι → ℝ) (hc : ∀ i, ‖c i‖ + r i ≤ 1)
     (hr : ∀ i, 0 < r i) (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j)))
     (hcov : ∀ z, f (σ z) = 0 → ∃ i, (z : ℂ) ∈ ball (c i) (r i)) :
-    zeroCharge f σ = ∑ i, zeroCharge f (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) := by
-  set o := complexHomologicalOrientation ℂ
-  set O := o.comap Complex.UnitDisc.isOpenEmbedding_coe
-  -- The subdiscs, as open subsets of `𝔻`.
-  let U (i : ι) : TopologicalSpace.Opens 𝔻 :=
-    ⟨((↑) : 𝔻 → ℂ) ⁻¹' ball (c i) (r i), isOpen_ball.preimage Complex.UnitDisc.continuous_coe⟩
-  have hU : Pairwise fun i j ↦ Disjoint (U i : Set 𝔻) (U j) := fun i j hij ↦
-    (hdisj hij).preimage _
-  rw [zeroCharge, O.localDegree_eq_sum o _ Complex.finrank_real_complex (f.comp σ) h (U := U)
-    (fun i j hij ↦ (hU hij).mono inter_subset_right inter_subset_right)
-    fun z hz ↦ mem_iUnion.2 (hcov z hz)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- The subdisc map, read as a map onto the open subset `U i`.
-  set s := subdisc (c i) (r i) (hc i) (hr i)
-  let e : C(𝔻, U i) := ⟨fun z ↦ ⟨s z, mem_range_subdisc.1 ⟨z, rfl⟩⟩,
-    (s.continuous.subtype_mk _)⟩
-  -- `Subtype.val ∘ e` is `s` by the construction of `e`.
-  have he : IsOpenEmbedding e := (IsOpenEmbedding.of_comp_iff _
-    (Complex.UnitDisc.isOpenEmbedding_coe.comp (U i).isOpenEmbedding')).1
-    isOpenEmbedding_coe_comp_subdisc
-  have hsurj : Function.Surjective e := fun w ↦ by
-    obtain ⟨z, hz⟩ := (mem_range_subdisc (hc := hc i) (hr := hr i)).2 w.property
-    exact ⟨z, Subtype.ext hz⟩
-  have hO : (O.comap (U i).isOpenEmbedding').comap he = O := by
-    rw [HomologicalOrientation.comap_comap, HomologicalOrientation.comap_comap]
-    exact comap_coe_comp_subdisc_complexHomologicalOrientation
-  rw [← O.comap (U i).isOpenEmbedding' |>.localDegree_comap o _ Complex.finrank_real_complex he _
-    fun z _ ↦ hsurj z, hO, zeroCharge]
-  -- `Subtype.val ∘ e` is `s` by the construction of `e`.
-  congr 1
+    zeroCharge f σ = ∑ i, zeroCharge f (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) :=
+  zeroCharge_eq_sum_of_isOpenEmbedding h _ (fun _ ↦ isOpenEmbedding_subdisc)
+    (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
+    (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij)) fun z hz ↦
+      (hcov z hz).imp fun _ ↦ mem_range_subdisc.2
 
 /-- **The zero charge only depends on the disc near its zeros.** If two discs `σ` and `σ'` agree
 on an open set `W ⊆ 𝔻` containing the zeros of both `f ∘ σ` and `f ∘ σ'`, they have the same
@@ -287,6 +370,96 @@ theorem zeroCharge_eq_degree_toBasedLoop {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {z₀
   · exact hzero (e' w) hw
   · exact hu ζ (mem_ball_zero_iff.1 hζ)
 
+/-! ### Products -/
+
+/-- The constant function `1` has zero charge `0` along every disc. -/
+@[simp]
+theorem zeroCharge_one (σ : C(𝔻, Y)) : zeroCharge 1 σ = 0 :=
+  zeroCharge_eq_zero_of_forall_ne_zero fun _ ↦ one_ne_zero
+
+/-- The zero charge of `σ` is the degree of the direction of `f ∘ σ` along the circle of radius
+`r < 1` about `0`, when every zero of `f ∘ σ` has norm less than `r`. -/
+private theorem zeroCharge_eq_circleDegree {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {r : ℝ} (hr : 0 < r)
+    (hr₁ : r < 1) (hzero : ∀ z : 𝔻, f (σ z) = 0 → ‖(z : ℂ)‖ < r)
+    (hne : ∀ ζ : Circle, f (σ (radialRetractionToUnitDisc r hr.le hr₁ (r * ζ))) ≠ 0) :
+    zeroCharge f σ = (normalizeToCircle ⟨fun ζ : Circle ↦
+      f (σ (radialRetractionToUnitDisc r hr.le hr₁ (r * ζ))), by fun_prop⟩ hne).circleDegree := by
+  rw [← Circle.degree_toBasedLoop]
+  refine zeroCharge_eq_degree_toBasedLoop hr (closedBall_subset_ball hr₁)
+    (fun z hz ↦ mem_ball_zero_iff.2 (hzero z hz)) fun ζ hζ ↦ ?_
+  -- On the circle of radius `r`, the radial retraction is the identity.
+  have hmk : Complex.UnitDisc.mk _ hζ = radialRetractionToUnitDisc r hr.le hr₁ (r * ζ) := by
+    rw [← Complex.UnitDisc.coe_inj, Complex.UnitDisc.coe_mk,
+      coe_radialRetractionToUnitDisc_apply_of_norm_le (by simp [abs_of_pos hr]), zero_add]
+  rw [coe_normalizeToCircle_apply, ContinuousMap.coe_mk, hmk]
+
+/-- **Multiplicativity.** If the zeros of `f ∘ σ` and of `g ∘ σ` form compact subsets of the disc,
+the zero charge of `σ` for `f * g` is the sum of its zero charges for `f` and for `g`. -/
+theorem zeroCharge_mul {f g : C(Y, ℂ)} {σ : C(𝔻, Y)} (hf : IsCompact (σ ⁻¹' (f ⁻¹' {0})))
+    (hg : IsCompact (σ ⁻¹' (g ⁻¹' {0}))) :
+    zeroCharge (f * g) σ = zeroCharge f σ + zeroCharge g σ := by
+  obtain ⟨ρ₀, r, hρ₀, hρ₀r, hr₁, hK⟩ :=
+    Complex.UnitDisc.exists_forall_norm_lt_of_isCompact (hf.union hg)
+  have hr : 0 < r := hρ₀.trans_lt hρ₀r
+  set R := radialRetractionToUnitDisc r hr.le hr₁
+  -- The zeros of `f ∘ σ` and of `g ∘ σ` lie inside the circle of radius `r`, and `R` maps that
+  -- circle to itself.
+  have hlt {z : 𝔻} (hz : f (σ z) = 0 ∨ g (σ z) = 0) : ‖(z : ℂ)‖ < r := (hK z hz).trans hρ₀r
+  have hnorm (ζ : Circle) : ‖(R (r * ζ) : ℂ)‖ = r := by
+    rw [norm_coe_radialRetractionToUnitDisc_apply]
+    simp [abs_of_pos hr]
+  have hfne (ζ : Circle) : f (σ (R (r * ζ))) ≠ 0 := fun h ↦ (hlt (.inl h)).ne (hnorm ζ)
+  have hgne (ζ : Circle) : g (σ (R (r * ζ))) ≠ 0 := fun h ↦ (hlt (.inr h)).ne (hnorm ζ)
+  rw [zeroCharge_eq_circleDegree hr hr₁ (fun z hz ↦ hlt (by simpa using hz))
+      (fun ζ ↦ by simpa using mul_ne_zero (hfne ζ) (hgne ζ)),
+    zeroCharge_eq_circleDegree hr hr₁ (fun z hz ↦ hlt (.inl hz)) hfne,
+    zeroCharge_eq_circleDegree hr hr₁ (fun z hz ↦ hlt (.inr hz)) hgne, ← circleDegree_mul]
+  congr 1
+  ext ζ
+  simp [mul_div_mul_comm]
+
+/-- The zeros of `f ^ n ∘ σ` form a compact set when those of `f ∘ σ` do. -/
+private theorem isCompact_preimage_preimage_pow_zero {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (hf : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) (n : ℕ) : IsCompact (σ ⁻¹' ((f ^ n) ⁻¹' {0})) :=
+  hf.of_isClosed_subset ((isClosed_singleton.preimage (f ^ n).continuous).preimage σ.continuous)
+    fun z hz ↦ eq_zero_of_pow_eq_zero (by simpa using hz)
+
+/-- The zero charge of `σ` for `f ^ n` is `n` times its zero charge for `f`. If the zeros of
+`f ∘ σ` do not form a compact set, neither do those of `f ^ n ∘ σ` for `n ≠ 0`, and both zero
+charges vanish. -/
+@[simp]
+theorem zeroCharge_pow (f : C(Y, ℂ)) (σ : C(𝔻, Y)) (n : ℕ) :
+    zeroCharge (f ^ n) σ = n * zeroCharge f σ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    by_cases hf : IsCompact (σ ⁻¹' (f ⁻¹' {0}))
+    · rw [pow_succ, zeroCharge_mul (isCompact_preimage_preimage_pow_zero hf n) hf, ih]
+      push_cast
+      ring
+    · have hfib : σ ⁻¹' ((f ^ (n + 1)) ⁻¹' {0}) = σ ⁻¹' (f ⁻¹' {0}) := by
+        ext z
+        simp
+      rw [zeroCharge_of_not_isCompact hf, zeroCharge_of_not_isCompact (hfib ▸ hf), mul_zero]
+
+/-- The zero charge of `σ` for a finite product `∏ i ∈ s, f i` is the sum of its zero charges for
+the factors, when the zeros of each `f i ∘ σ` form a compact subset of the disc. -/
+theorem zeroCharge_prod {ι : Type*} (s : Finset ι) {f : ι → C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (hf : ∀ i ∈ s, IsCompact (σ ⁻¹' (f i ⁻¹' {0}))) :
+    zeroCharge (∏ i ∈ s, f i) σ = ∑ i ∈ s, zeroCharge (f i) σ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, IsCompact (σ ⁻¹' (f j ⁻¹' {0})) := fun j hj ↦ hf j (by simp [hj])
+    -- The zeros of the product along `σ` are those of its factors.
+    have hprod : IsCompact (σ ⁻¹' (⇑(∏ j ∈ s, f j) ⁻¹' {0})) :=
+      (s.isCompact_biUnion hs).of_isClosed_subset
+        ((isClosed_singleton.preimage (∏ j ∈ s, f j).continuous).preimage σ.continuous)
+        fun z hz ↦ by simpa [Finset.prod_eq_zero_iff] using hz
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, zeroCharge_mul (hf i (by simp)) hprod,
+      ih hs]
+
 end ContinuousMap
 
 /-! ### Discs along which `f` is holomorphic -/
@@ -303,19 +476,65 @@ private theorem exists_mem_ball_ne_zero {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
     simpa [hφ z] using hzero z (mem_ball_zero_iff.2 z.norm_lt_one)
   exact noncompact_univ 𝔻 (huniv ▸ h)
 
+/-- If `f ∘ σ` extends to a `C¹` function `b` on the unit disc satisfying the Cauchy–Riemann
+inequality `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖` and `σ⁻¹(f⁻¹(0))` is compact, the zeros of `b` do not accumulate
+at any point of the disc: otherwise `b` would vanish on it. -/
+private theorem eventually_ne_zero_of_norm_le {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) {b : ℂ → ℂ} (hb : ∀ z : 𝔻, b z = f (σ z))
+    (hbC : ContDiffOn ℝ 1 b (ball 0 1)) {M : ℂ → ℝ}
+    (hM : ∀ z ∈ ball (0 : ℂ) 1, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K)
+    (hle : ∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ b z 1 + Complex.I • fderiv ℝ b z Complex.I‖ ≤
+      M z * ‖b z‖) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
+    ∀ᶠ w in 𝓝[≠] z, b w ≠ 0 := by
+  obtain ⟨w₀, hw₀, hbw₀⟩ := exists_mem_ball_ne_zero h hb
+  by_contra hfreq
+  have h0 := eqOn_zero_of_frequently_eq_zero_of_norm_add_I_smul_le isOpen_ball
+    (convex_ball _ _).isPreconnected hbC hM hle hz (by simpa using hfreq)
+  exact hbw₀ (h0 hw₀)
+
+/-- **Finiteness for nearly holomorphic discs.** If `f ∘ σ` extends to a `C¹` function `b` on the
+unit disc satisfying the Cauchy–Riemann inequality `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖`, for a function `M`
+bounded above near every point of the disc, a compact preimage `σ⁻¹(f⁻¹(0))` is finite: by the
+similarity principle the zeros of `b` are isolated. For `M = 0` this is
+`TauCeti.finite_preimage_preimage_zero`. -/
+theorem finite_preimage_preimage_zero_of_norm_le {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) {b : ℂ → ℂ} (hb : ∀ z : 𝔻, b z = f (σ z))
+    (hbC : ContDiffOn ℝ 1 b (ball 0 1)) {M : ℂ → ℝ}
+    (hM : ∀ z ∈ ball (0 : ℂ) 1, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K)
+    (hle : ∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ b z 1 + Complex.I • fderiv ℝ b z Complex.I‖ ≤
+      M z * ‖b z‖) :
+    (σ ⁻¹' (f ⁻¹' {0})).Finite := by
+  -- The image of the preimage in `ℂ` is compact and discrete, so finite.
+  have himg : IsDiscrete (((↑) : 𝔻 → ℂ) '' (σ ⁻¹' (f ⁻¹' {0}))) := by
+    refine isDiscrete_iff_nhdsNE.2 fun _ ⟨z, _, hzx⟩ ↦ inf_principal_eq_bot.2 ?_
+    subst hzx
+    filter_upwards [eventually_ne_zero_of_norm_le h hb hbC hM hle
+      (mem_ball_zero_iff.2 z.norm_lt_one)] with w hw ⟨w', hw', hww'⟩
+    subst hww'
+    exact hw (by simpa [hb w'] using hw')
+  exact ((h.image Complex.UnitDisc.continuous_coe).finite himg).of_finite_image
+    Complex.UnitDisc.coe_injective.injOn
+
+/-- A function holomorphic on the unit disc is of class `C¹` there and satisfies the
+Cauchy–Riemann equation `∂ₛφ + i ∂ₜφ = 0`, the Cauchy–Riemann inequality with `M = 0`. -/
+private theorem contDiffOn_and_norm_add_I_smul_le_zero {φ : ℂ → ℂ}
+    (hφd : DifferentiableOn ℂ φ (ball 0 1)) :
+    ContDiffOn ℝ 1 φ (ball 0 1) ∧ ∀ z ∈ ball (0 : ℂ) 1,
+      ‖fderiv ℝ φ z 1 + Complex.I • fderiv ℝ φ z Complex.I‖ ≤ (0 : ℂ → ℝ) z * ‖φ z‖ := by
+  refine ⟨(hφd.contDiffOn isOpen_ball).restrict_scalars ℝ, fun z hz ↦ ?_⟩
+  rw [(hφd.differentiableAt (isOpen_ball.mem_nhds hz)).fderiv_restrictScalars ℝ]
+  simp [← mul_assoc]
+
 /-- **Finiteness.** If `f ∘ σ` extends to a function `φ` holomorphic on the unit disc, a compact
-preimage `σ⁻¹(f⁻¹(0))` is finite: the zeros of `φ` are isolated. -/
+preimage `σ⁻¹(f⁻¹(0))` is finite: the zeros of `φ` are isolated. This is the case `M = 0` of
+`TauCeti.finite_preimage_preimage_zero_of_norm_le`. -/
 theorem finite_preimage_preimage_zero {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
     (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) {φ : ℂ → ℂ} (hφ : ∀ z : 𝔻, φ z = f (σ z))
     (hφd : DifferentiableOn ℂ φ (ball 0 1)) :
-    (σ ⁻¹' (f ⁻¹' {0})).Finite := by
-  obtain ⟨w, hw, hφw⟩ := exists_mem_ball_ne_zero h hφ
-  have hfin := (hφd.analyticOnNhd isOpen_ball).finite_setOf_mem_and_eq_zero_of_isCompact
-    (convex_ball _ _).isPreconnected hw hφw (h.image Complex.UnitDisc.continuous_coe)
-    (image_subset_iff.2 fun z _ ↦ mem_ball_zero_iff.2 z.norm_lt_one)
-  refine (hfin.preimage Complex.UnitDisc.coe_injective.injOn).subset fun z hz ↦
-    ⟨mem_image_of_mem _ hz, ?_⟩
-  simpa [hφ z] using hz
+    (σ ⁻¹' (f ⁻¹' {0})).Finite :=
+  finite_preimage_preimage_zero_of_norm_le h hφ (contDiffOn_and_norm_add_I_smul_le_zero hφd).1
+    (fun _ _ ↦ ⟨0, Eventually.of_forall fun _ ↦ le_rfl⟩)
+    (contDiffOn_and_norm_add_I_smul_le_zero hφd).2
 
 /-- The local index of `f ∘ σ` at a zero `z` is the order of vanishing at `z` of a holomorphic
 extension `φ` of `f ∘ σ`. -/
@@ -356,25 +575,162 @@ theorem zeroCharge_eq_sum_analyticOrderNatAt {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {
   exact Finset.sum_congr rfl fun z hz ↦
     TauCeti.localIndex_eq_analyticOrderNatAt hφ hφd ((hs z).2 hz)
 
+/-- If `f ∘ σ` is `z ↦ ∏_{a ∈ S} (c + r z - a)` with `r ≠ 0`, the zeros of `f ∘ σ` form a finite,
+hence compact, subset of the disc. -/
+theorem isCompact_preimage_preimage_zero_of_eq_multisetProd {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {c : ℂ}
+    {r : ℝ} (hr : r ≠ 0) {S : Multiset ℂ}
+    (hf : ∀ z : 𝔻, f (σ z) = (S.map fun a ↦ c + r * (z : ℂ) - a).prod) :
+    IsCompact (σ ⁻¹' (f ⁻¹' {0})) := by
+  refine Set.Finite.isCompact (((S.map fun a ↦ (a - c) / r).toFinset.finite_toSet.preimage
+    Complex.UnitDisc.coe_injective.injOn).subset fun z hz ↦ ?_)
+  obtain ⟨a, ha, hz⟩ : ∃ a ∈ S, c + r * (z : ℂ) - a = 0 := by
+    simpa [hf, Multiset.prod_eq_zero_iff] using hz
+  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr
+  simp only [mem_preimage, Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_map]
+  exact ⟨a, ha, by field_simp; linear_combination -hz⟩
+
+/-- **The zero charge of an affine disc.** If `f ∘ σ` is `z ↦ c + r z - a` with `r > 0`, the zero
+charge of `σ` is `1` when `a` lies in the open disc of centre `c` and radius `r`, and `0`
+otherwise. -/
+theorem zeroCharge_eq_ite_norm_sub_lt {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {c a : ℂ} {r : ℝ} (hr : 0 < r)
+    (hf : ∀ z : 𝔻, f (σ z) = c + r * (z : ℂ) - a) :
+    zeroCharge f σ = if ‖a - c‖ < r then 1 else 0 := by
+  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
+  split_ifs with ha
+  · -- The only zero is `z₀ = (a - c) / r`, a simple zero of the affine function.
+    have hz₀ : ‖(a - c) / r‖ < 1 := by
+      rwa [norm_div, Complex.norm_real, Real.norm_of_nonneg hr.le, div_lt_one hr]
+    set z₀ : 𝔻 := Complex.UnitDisc.mk _ hz₀
+    have hs (z : 𝔻) : f (σ z) = 0 ↔ z ∈ ({z₀} : Finset 𝔻) := by
+      rw [hf, Finset.mem_singleton, ← Complex.UnitDisc.coe_inj, Complex.UnitDisc.coe_mk]
+      constructor <;> intro h
+      · field_simp
+        linear_combination h
+      · rw [h]
+        field_simp
+        ring
+    rw [zeroCharge_eq_sum_analyticOrderNatAt (φ := fun w ↦ c + r * w - a)
+      (fun z ↦ (hf z).symm) (by fun_prop) _ hs, Finset.sum_singleton]
+    have h1 : analyticOrderAt (fun w : ℂ ↦ c + r * w - a) z₀ = 1 := by
+      refine AnalyticAt.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (by fun_prop) ?_ ?_
+      · rw [Complex.UnitDisc.coe_mk]
+        field_simp
+        ring
+      · have hd : HasDerivAt (fun w : ℂ ↦ c + r * w - a) r (z₀ : ℂ) := by
+          simpa using ((hasDerivAt_id (z₀ : ℂ)).const_mul (r : ℂ)).const_add c |>.sub_const a
+        rwa [hd.deriv]
+    simp [analyticOrderNatAt, h1]
+  · refine zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦ ha ?_
+    rw [hf] at hz
+    have hac : a - c = r * (z : ℂ) := by linear_combination -hz
+    rw [hac, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le]
+    exact mul_lt_of_lt_one_right hr z.norm_lt_one
+
+/-- **The zero charge counts roots in a disc.** If `f ∘ σ` is `z ↦ ∏_{a ∈ S} (c + r z - a)` with
+`r > 0`, the zero charge of `σ` is the number of points of `S`, counted with multiplicity, in the
+open disc of centre `c` and radius `r`. -/
+theorem zeroCharge_eq_card_filter_norm_sub_lt {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {c : ℂ} {r : ℝ}
+    (hr : 0 < r) {S : Multiset ℂ}
+    (hf : ∀ z : 𝔻, f (σ z) = (S.map fun a ↦ c + r * (z : ℂ) - a).prod) :
+    zeroCharge f σ = Multiset.card (S.filter fun a ↦ ‖a - c‖ < r) := by
+  -- Read the disc in `ℂ`: it is the disc `f ∘ σ` for the identity parametrization of `𝔻`.
+  suffices H : ∀ g : C(𝔻, ℂ), (∀ z : 𝔻, g z = (S.map fun a ↦ c + r * (z : ℂ) - a).prod) →
+      zeroCharge g (.id 𝔻) = Multiset.card (S.filter fun a ↦ ‖a - c‖ < r) by
+    rw [← id_zeroCharge_comp, ← H (f.comp σ) hf, ← id_zeroCharge_comp (f.comp σ), comp_id]
+  clear hf
+  induction S using Multiset.induction_on with
+  | empty =>
+    intro g hg
+    rw [show g = 1 from ext fun z ↦ by simp [hg]]
+    simp
+  | cons a S ih =>
+    intro g hg
+    let g₁ : C(𝔻, ℂ) := ⟨fun z ↦ c + r * (z : ℂ) - a, by fun_prop⟩
+    let g₂ : C(𝔻, ℂ) := ⟨fun z ↦ (S.map fun a ↦ c + r * (z : ℂ) - a).prod,
+      continuous_multiset_prod _ fun _ _ ↦ by fun_prop⟩
+    rw [show g = g₁ * g₂ from ext fun z ↦ by simp [hg, g₁, g₂],
+      zeroCharge_mul (isCompact_preimage_preimage_zero_of_eq_multisetProd hr.ne' (c := c) (S := {a})
+        fun z ↦ by simp [g₁]) (isCompact_preimage_preimage_zero_of_eq_multisetProd hr.ne'
+        fun _ ↦ rfl), zeroCharge_eq_ite_norm_sub_lt hr fun _ ↦ rfl, ih g₂ fun _ ↦ rfl,
+      Multiset.filter_cons]
+    split_ifs <;> simp [add_comm]
+
+end ContinuousMap
+
+/-! ### Discs along which `f` satisfies a Cauchy–Riemann inequality -/
+
+namespace ContinuousMap
+
+variable {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {b : ℂ → ℂ} {M : ℂ → ℝ}
+
+/-- At a zero `z` of `f ∘ σ`, if `f ∘ σ` extends near `z` to `b = v * s` with `v` continuous and
+nonzero at `z` and `s` analytic at `z`, and the zeros of `b` do not accumulate at `z`, the local
+index of `f ∘ σ` at `z` is positive. -/
+private theorem localIndex_pos_of_eventually_eq_mul (hb : ∀ z : 𝔻, b z = f (σ z)) {z : 𝔻}
+    (hz : f (σ z) = 0) (hiso : ∀ᶠ w in 𝓝[≠] (z : ℂ), b w ≠ 0) {v s : ℂ → ℂ}
+    (hv : ContinuousAt v z) (hv₀ : v z ≠ 0) (hs : AnalyticAt ℂ s z)
+    (hbvs : ∀ᶠ w in 𝓝 (z : ℂ), b w = v w * s w) :
+    0 < ((complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe).localIndex
+      (complexHomologicalOrientation ℂ) (f.comp σ) z := by
+  have hs₀ : s z = 0 := by
+    have h := hbvs.self_of_nhds
+    rw [hb z, hz] at h
+    exact (mul_eq_zero.1 h.symm).resolve_left hv₀
+  have key := HomologicalOrientation.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul
+    (complexHomologicalOrientation ℂ) Complex.UnitDisc.isOpenEmbedding_coe IsOpenEmbedding.id
+    (f := f.comp σ) (φ := b) (x := z) (Eventually.of_forall fun w ↦ hb w) hv hv₀ hs hs₀ hbvs
+  rw [HomologicalOrientation.comap_id] at key
+  rw [key, Nat.cast_pos]
+  -- The order of `s` at `z` is positive since `s z = 0`, and finite since otherwise `s`, hence
+  -- `b`, would vanish near `z`, whose zeros do not accumulate there.
+  refine ENat.toNat_pos (hs.analyticOrderAt_ne_zero.2 hs₀) fun htop ↦ ?_
+  obtain ⟨w, hw, hbw⟩ := ((eventually_nhdsWithin_of_eventually_nhds
+    ((analyticOrderAt_eq_top.1 htop).and hbvs)).and hiso).exists
+  exact hbw (by rw [hw.2, hw.1, mul_zero])
+
+/-- **Positivity of the zero charge for nearly holomorphic discs.** Suppose `f ∘ σ` extends to a
+function `b` of class `C¹` on the unit disc satisfying the Cauchy–Riemann inequality
+`‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖`, for a function `M` bounded above near every point of the disc. If
+`σ⁻¹(f⁻¹(0))` is compact and nonempty, the zero charge of `σ` is positive.
+
+By the similarity principle, `b` is near each of its zeros a continuous nonvanishing function
+times a holomorphic one, and its zeros are isolated unless it vanishes identically, which
+compactness excludes; so each zero has positive local index. For `M = 0` this is
+`ContinuousMap.zeroCharge_pos`. The inequality holds for the normal component of a
+pseudoholomorphic disc in coordinates adapted to another, immersed, one, and this theorem is then
+the positivity of their intersections. -/
+theorem zeroCharge_pos_of_norm_le (h : IsCompact (σ ⁻¹' (f ⁻¹' {0})))
+    (hb : ∀ z : 𝔻, b z = f (σ z)) (hbC : ContDiffOn ℝ 1 b (ball 0 1))
+    (hM : ∀ z ∈ ball (0 : ℂ) 1, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K)
+    (hle : ∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ b z 1 + Complex.I • fderiv ℝ b z Complex.I‖ ≤
+      M z * ‖b z‖)
+    (hZ : ∃ z, f (σ z) = 0) : 0 < f.zeroCharge σ := by
+  have hfin := TauCeti.finite_preimage_preimage_zero_of_norm_le h hb hbC hM hle
+  have hfib : (f.comp σ) ⁻¹' {0} = σ ⁻¹' (f ⁻¹' {0}) := by
+    rw [ContinuousMap.coe_comp, Set.preimage_comp]
+  rw [ContinuousMap.zeroCharge, HomologicalOrientation.localDegree_eq_sum_localIndex _ _ _
+    Complex.finrank_real_complex _ (hfib ▸ hfin)]
+  obtain ⟨z₀, hz₀⟩ := hZ
+  refine Finset.sum_pos (fun z hz ↦ ?_) ⟨z₀, by simpa using hz₀⟩
+  have hz' : f (σ z) = 0 := by simpa using hz
+  -- Near `z`, `b` is a nonvanishing continuous function times a holomorphic one.
+  obtain ⟨v, s', hv, hv₀, hs', hbvs⟩ := exists_eventually_eq_mul_of_norm_le isOpen_ball hbC hM hle
+    (mem_ball_zero_iff.2 z.norm_lt_one)
+  exact localIndex_pos_of_eventually_eq_mul hb hz'
+    (TauCeti.eventually_ne_zero_of_norm_le h hb hbC hM hle (mem_ball_zero_iff.2 z.norm_lt_one))
+    hv hv₀ hs' hbvs
+
 /-- **Positivity.** If `f ∘ σ` extends to a function `φ` holomorphic on the unit disc, with
 `σ⁻¹(f⁻¹(0))` compact and nonempty, the zero charge of `σ` is positive: by the identity theorem, `φ`
-vanishes to finite, positive order at each zero. -/
-theorem zeroCharge_pos {f : C(Y, ℂ)} {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' (f ⁻¹' {0})))
-    {φ : ℂ → ℂ} (hφ : ∀ z : 𝔻, φ z = f (σ z)) (hφd : DifferentiableOn ℂ φ (ball 0 1))
+vanishes to finite, positive order at each zero. This is the case `M = 0` of
+`ContinuousMap.zeroCharge_pos_of_norm_le`. -/
+theorem zeroCharge_pos (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) {φ : ℂ → ℂ}
+    (hφ : ∀ z : 𝔻, φ z = f (σ z)) (hφd : DifferentiableOn ℂ φ (ball 0 1))
     (hZ : ∃ z, f (σ z) = 0) :
-    0 < zeroCharge f σ := by
-  have hfin := TauCeti.finite_preimage_preimage_zero h hφ hφd
-  rw [zeroCharge_eq_sum_analyticOrderNatAt hφ hφd hfin.toFinset fun z ↦ by simp]
-  obtain ⟨z, hz⟩ := hZ
-  refine Finset.sum_pos (fun x hx ↦ ?_) ⟨z, hfin.mem_toFinset.2 hz⟩
-  have hx0 : φ x = 0 := (hφ x).trans (hfin.mem_toFinset.1 hx)
-  have hx := mem_ball_zero_iff.2 x.norm_lt_one
-  have han := hφd.analyticOnNhd isOpen_ball
-  obtain ⟨w, hw, hφw⟩ := TauCeti.exists_mem_ball_ne_zero h hφ
-  -- The order at `x` is finite since it is zero at `w`, where `φ` does not vanish.
-  exact Nat.cast_pos.2 (ENat.toNat_pos ((han x hx).analyticOrderAt_ne_zero.2 hx0)
-    (han.analyticOrderAt_ne_top_of_isPreconnected (convex_ball _ _).isPreconnected hw hx
-      (by simp [(han w hw).analyticOrderAt_eq_zero.2 hφw])))
+    0 < zeroCharge f σ :=
+  zeroCharge_pos_of_norm_le h hφ (TauCeti.contDiffOn_and_norm_add_I_smul_le_zero hφd).1
+    (fun _ _ ↦ ⟨0, Eventually.of_forall fun _ ↦ le_rfl⟩)
+    (TauCeti.contDiffOn_and_norm_add_I_smul_le_zero hφd).2 hZ
 
 end ContinuousMap
 
@@ -402,8 +758,10 @@ def PositiveCohomologyAssignment.zeroSet
   charge_eq_of_homotopy F hF _ _ := f.zeroCharge_eq_of_homotopy F hF
   charge_comp o _ h _ hθ _ := ContinuousMap.zeroCharge_comp o h hθ
   charge_eq_sum _ h c r hc hr hdisj hcov _ := ContinuousMap.zeroCharge_eq_sum h c r hc hr hdisj hcov
-  charge_pos _ h _ hu hhol _ hZ := ContinuousMap.zeroCharge_pos h (fun z ↦ congrArg f (hu z))
-    ((hf.isPseudoholomorphicOn univ).differentiableOn_comp hhol (mapsTo_univ _ _)) hZ
+  charge_pos _ h _ hu hhol _ hZ := by
+    rw [← SmoothAlmostComplexStructure.ofComplexManifold_self_eq_constSmooth] at hf hhol
+    exact ContinuousMap.zeroCharge_pos h (fun z ↦ congrArg f (hu z))
+      ((hf.isPseudoholomorphicOn univ).differentiableOn_comp hhol (mapsTo_univ _ _)) hZ
 
 /-- The integer of a disc for the zero set of a `J`-holomorphic function is its zero charge. -/
 @[simp]
@@ -412,6 +770,37 @@ theorem PositiveCohomologyAssignment.charge_zeroSet
     (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) :
     (PositiveCohomologyAssignment.zeroSet hf).charge σ h = f.zeroCharge σ :=
   (rfl)
+
+/-- **The zero set of a product.** For `J`-holomorphic `f` and `g`, the sum of the assignments of
+the zero sets of `f` and of `g` gives a disc its zero charge for `f * g`. -/
+theorem PositiveCohomologyAssignment.charge_add_zeroSet {g : C(Y, ℂ)}
+    (hf : IsPseudoholomorphic J (AlmostComplexStructure.ofComplexModule ℂ).constSmooth f)
+    (hg : IsPseudoholomorphic J (AlmostComplexStructure.ofComplexModule ℂ).constSmooth g)
+    (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' (f ⁻¹' {0} ∪ g ⁻¹' {0}))) :
+    ((zeroSet hf).add (zeroSet hg) (isClosed_singleton.preimage f.continuous)
+      (isClosed_singleton.preimage g.continuous)).charge σ h = (f * g).zeroCharge σ := by
+  rw [charge_add, charge_zeroSet, charge_zeroSet, ContinuousMap.zeroCharge_mul
+    (h.preimage_of_isClosed_subset σ.continuous (isClosed_singleton.preimage f.continuous)
+      subset_union_left)
+    (h.preimage_of_isClosed_subset σ.continuous (isClosed_singleton.preimage g.continuous)
+      subset_union_right)]
+
+/-- **The zero set of a product of powers.** For finitely many `J`-holomorphic functions `f i` and
+positive integers `m i`, the sum of the multiples `m i • A_i` of the assignments `A_i` of the zero
+sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`. -/
+theorem PositiveCohomologyAssignment.charge_sum_smul_zeroSet {ι : Type*} [Fintype ι]
+    {f : ι → C(Y, ℂ)}
+    (hf : ∀ i, IsPseudoholomorphic J (AlmostComplexStructure.ofComplexModule ℂ).constSmooth (f i))
+    (m : ι → ℕ+) (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' ⋃ i, f i ⁻¹' {0})) :
+    (sum (fun i ↦ m i • zeroSet (hf i))
+      fun i ↦ isClosed_singleton.preimage (f i).continuous).charge σ h =
+      (∏ i, f i ^ (m i : ℕ)).zeroCharge σ := by
+  rw [charge_sum, ContinuousMap.zeroCharge_prod _ fun i _ ↦
+    ContinuousMap.isCompact_preimage_preimage_pow_zero
+      (h.preimage_of_isClosed_subset σ.continuous
+        (isClosed_singleton.preimage (f i).continuous) (subset_iUnion (fun i ↦ f i ⁻¹' {0}) i)) _]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [charge_smul, charge_zeroSet, ContinuousMap.zeroCharge_pow]
 
 end Pseudoholomorphic
 

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.FormalGroup.ZSMul
+import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 
 /-!
@@ -43,6 +45,7 @@ coefficient), and neither is additivity in `a`; both are part of the definition.
   additive; consequently `[0] = 0` (`TauCeti.FormalModule.act_zero`), `[-a]` is the formal inverse
   of `[a]` (`TauCeti.FormalModule.act_neg`), and the integers act by integer multiplication
   (`TauCeti.FormalModule.act_intCast`).
+* `TauCeti.FormalModule.exists_act_sub_act_eq_mul`: `[a] - [b]` is `[a - b]` times a unit.
 
 ## References
 
@@ -147,6 +150,11 @@ end Points
 
 /-! ### Series identities -/
 
+/-- `[a b] = [a] ∘ [b]` as power series: `[a b](X) = [a]([b](X))`. -/
+theorem act_mul_toPowerSeries (a b : A) :
+    (ρ.act (a * b)).toPowerSeries = (ρ.act a).toPowerSeries.subst (ρ.act b).toPowerSeries := by
+  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries]
+
 /-- `[0] = 0`. -/
 @[simp]
 theorem act_zero : (ρ.act 0).toPowerSeries = 0 := by
@@ -172,10 +180,48 @@ theorem act_intCast (n : ℤ) : (ρ.act n).toPowerSeries = F.zsmulSeries n := by
 theorem act_natCast (n : ℕ) : (ρ.act n).toPowerSeries = F.nsmulSeries n := by
   simpa using ρ.act_intCast n
 
+/-- `[a] - [b]` is `[a - b]` times a unit: since `F(x, y) - y` is `x` times a unit and
+`[a] = F([a - b], [b])`. -/
+theorem exists_act_sub_act_eq_mul (a b : A) :
+    ∃ u : PowerSeries R, IsUnit u ∧
+      (ρ.act a).toPowerSeries - (ρ.act b).toPowerSeries = (ρ.act (a - b)).toPowerSeries * u := by
+  obtain ⟨u, hu, h⟩ := F.exists_subst_sub_eq_mul (ρ.act (a - b)).zero_constantCoeff
+    (ρ.act b).zero_constantCoeff
+  refine ⟨u, MvPowerSeries.isUnit_iff_constantCoeff.mpr (by simp [hu]), ?_⟩
+  rw [← h, ← ρ.act_add, sub_add_cancel]
+
 /-- `[-1]` is the formal inverse. -/
 @[simp]
 theorem act_neg_one : (ρ.act (-1)).toPowerSeries = F.addInvX := by
   simpa using ρ.act_intCast (-1)
+
+/-- If `a` divides `b`, the action series of `b` has order at least that of `a`. -/
+theorem order_act_le_of_dvd {a b : A} (h : a ∣ b) :
+    (ρ.act a).toPowerSeries.order ≤ (ρ.act b).toPowerSeries.order := by
+  obtain ⟨c, rfl⟩ := h
+  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries]
+  exact PowerSeries.le_order_subst_left' (ρ.act c).zero_constantCoeff
+
+/-- Associated scalars act by series of the same order. -/
+theorem order_act_eq_of_associated {a b : A} (h : Associated a b) :
+    (ρ.act a).toPowerSeries.order = (ρ.act b).toPowerSeries.order :=
+  le_antisymm (ρ.order_act_le_of_dvd h.dvd) (ρ.order_act_le_of_dvd h.symm.dvd)
+
+/-- Over a ring without zero divisors, the orders of scalar actions multiply under composition. -/
+@[simp]
+theorem order_act_mul [NoZeroDivisors R] (a b : A) :
+    (ρ.act (a * b)).toPowerSeries.order =
+      (ρ.act a).toPowerSeries.order * (ρ.act b).toPowerSeries.order := by
+  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries, PowerSeries.order_subst
+    (ρ.act b).zero_constantCoeff, mul_comm]
+
+/-- The order of the action of a scalar power is the corresponding power of the order. -/
+@[simp]
+theorem order_act_pow [IsDomain R] (a : A) (n : ℕ) :
+    (ρ.act (a ^ n)).toPowerSeries.order = (ρ.act a).toPowerSeries.order ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, ρ.order_act_mul, ih, pow_succ]
 
 /-! ### Homomorphisms -/
 
@@ -226,6 +272,27 @@ theorem comp_assoc {K : FormalGroup R} {ρ''' : FormalModule A K} (h : Hom ρ'' 
   simp [FormalGroupHom.comp_assoc]
 
 end Hom
+
+/-- The scalar action as an endomorphism of the formal module. -/
+def actHom (a : A) : Hom ρ ρ where
+  toFormalGroupHom := ρ.act a
+  comp_act := ρ.act_comp_act_comm a
+
+/-- The underlying formal-group homomorphism of the scalar endomorphism is the scalar action. -/
+@[simp]
+theorem actHom_toFormalGroupHom (a : A) :
+    (ρ.actHom a).toFormalGroupHom = ρ.act a := (rfl)
+
+/-- The scalar one acts by the identity endomorphism. -/
+@[simp]
+theorem actHom_one : ρ.actHom 1 = Hom.id ρ := by
+  ext : 1
+  simp
+
+/-- The endomorphism of a product of scalars is the composite of their endomorphisms. -/
+theorem actHom_mul (a b : A) : ρ.actHom (a * b) = (ρ.actHom a).comp (ρ.actHom b) := by
+  ext : 1
+  simp only [actHom_toFormalGroupHom, Hom.comp_toFormalGroupHom, ρ.act_mul]
 
 /-! ### Restriction of scalars -/
 
@@ -301,6 +368,28 @@ theorem map_map (φ : R →ₐ[A] S) (ψ : S →ₐ[A] T) :
 
 end Map
 
+/-- The special fibre of a formal module is its base change to the residue field. -/
+def specialFiber [IsLocalRing R] :
+    FormalModule A (F.map (IsLocalRing.residue R)) :=
+  ρ.map (IsScalarTower.toAlgHom A R (IsLocalRing.ResidueField R))
+
+/-- The scalar action on the special fibre is the reduction of the original action. -/
+@[simp]
+theorem specialFiber_act [IsLocalRing R] (a : A) :
+    ρ.specialFiber.act a = (ρ.act a).map (IsLocalRing.residue R) := by
+  ext : 1
+  simp only [specialFiber, map_act, FormalGroupHom.map_toPowerSeries, IsScalarTower.coe_toAlgHom,
+    IsLocalRing.ResidueField.algebraMap_eq]
+
+/-- Taking the special fibre commutes with restriction of scalars. -/
+@[simp]
+theorem specialFiber_restrictScalars (A : Type*) [CommRing A] {A' : Type*} [CommRing A']
+    [Algebra A A'] [Algebra A R] [Algebra A' R] [IsScalarTower A A' R]
+    [IsLocalRing R] (ρ : FormalModule A' F) :
+    (ρ.restrictScalars A).specialFiber = ρ.specialFiber.restrictScalars A := by
+  ext a : 1
+  simp only [specialFiber_act, restrictScalars_act]
+
 /-! ### Transport along isomorphisms -/
 
 section Conj
@@ -337,6 +426,14 @@ def conj : FormalModule A G where
 @[simp]
 theorem conj_act (a : A) : (ρ.conj e).act a = e.toHom.comp ((ρ.act a).comp e.invHom) := (rfl)
 
+/-- Taking the special fibre commutes with transport along a formal-group isomorphism. -/
+@[simp]
+theorem specialFiber_conj [IsLocalRing R] :
+    (ρ.conj e).specialFiber = ρ.specialFiber.conj (e.map (IsLocalRing.residue R)) := by
+  ext a : 1
+  simp only [specialFiber_act, conj_act, FormalGroupHom.map_comp, FormalGroupIso.map_toHom,
+    FormalGroupIso.map_invHom]
+
 /-- The isomorphism `e` intertwines `ρ` and `ρ.conj e`. -/
 theorem comp_act_conj (a : A) : e.toHom.comp (ρ.act a) = ((ρ.conj e).act a).comp e.toHom := by
   rw [conj_act, FormalGroupHom.comp_assoc, FormalGroupHom.comp_assoc,
@@ -368,6 +465,25 @@ def conjInvHom : Hom (ρ.conj e) ρ where
 
 @[simp]
 theorem conjInvHom_toFormalGroupHom : (ρ.conjInvHom e).toFormalGroupHom = e.invHom := (rfl)
+
+/-- The inverse of an isomorphism intertwining two scalar actions also intertwines them. -/
+theorem comp_act_symm {τ : FormalModule A G}
+    (he : ∀ a, e.toHom.comp (ρ.act a) = (τ.act a).comp e.toHom) :
+    ∀ a, e.symm.toHom.comp (τ.act a) = (ρ.act a).comp e.symm.toHom := by
+  have hτ := (ρ.eq_conj_iff e τ).mpr he
+  subst τ
+  simpa only [FormalGroupIso.symm_toHom, conjInvHom_toFormalGroupHom] using
+    (ρ.conjInvHom e).comp_act
+
+/-- Composing isomorphisms that intertwine scalar actions preserves intertwining. -/
+theorem comp_act_trans {H : FormalGroup R} {τ : FormalModule A G} {υ : FormalModule A H}
+    (g : FormalGroupIso G H)
+    (he : ∀ a, e.toHom.comp (ρ.act a) = (τ.act a).comp e.toHom)
+    (hg : ∀ a, g.toHom.comp (τ.act a) = (υ.act a).comp g.toHom) :
+    ∀ a, (e.trans g).toHom.comp (ρ.act a) = (υ.act a).comp (e.trans g).toHom := by
+  let f : ρ.Hom τ := ⟨e.toHom, he⟩
+  let k : τ.Hom υ := ⟨g.toHom, hg⟩
+  simpa only [FormalGroupIso.trans_toHom, Hom.comp_toFormalGroupHom] using (k.comp f).comp_act
 
 /-- Transport along the identity isomorphism does nothing. -/
 @[simp]

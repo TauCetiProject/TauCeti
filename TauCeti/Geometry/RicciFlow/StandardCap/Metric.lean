@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Cone.Immersion
 public import TauCeti.Geometry.RicciFlow.StandardCap.PuncturedMetric
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSqrt
-import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Coercive
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
@@ -46,7 +45,6 @@ For `V = ℝ³` these are `3 / 2` and `1`.
 
 ## Main definitions
 
-* `TauCeti.standardCapPolar`: polar coordinates `(r, u) ↦ r u` from `(0, ∞) × Sⁿ` to `V`.
 * `TauCeti.IsStandardCapProfile.metric`: the standard cap metric on `V`, a smooth Riemannian
   metric also at the tip.
 
@@ -57,7 +55,7 @@ For `V = ℝ³` these are `3 / 2` and `1`.
 * `TauCeti.IsStandardCapProfile.metric_inner_smul_self`,
   `TauCeti.IsStandardCapProfile.sq_inner_le_sq_norm_mul_metric_inner`: the radial direction has
   unit length, and the radial component of a tangent vector is at most its length.
-* `TauCeti.IsStandardCapProfile.pullback_metric_standardCapPolar`: in polar coordinates the
+* `TauCeti.IsStandardCapProfile.pullback_metric_coneParametrization`: in polar coordinates the
   standard cap metric is the punctured standard cap metric `dr² + f(r)² g_(Sⁿ)`.
 * `TauCeti.IsStandardCapProfile.scalarCurvature_metric_nonneg`: the standard cap has nonnegative
   scalar curvature.
@@ -75,124 +73,13 @@ For `V = ℝ³` these are `3 / 2` and `1`.
 public noncomputable section
 
 open Bundle Set Real Filter Topology
+open TauCeti.Manifold.Cone (radiusDomain coe_radiusDomain_pos parametrization
+  parametrization_def contMDiff_parametrization)
 open scoped ContDiff Manifold InnerProductSpace
 
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-! ### Polar coordinates on `(0, ∞) × Sⁿ` -/
-
-section Polar
-
-open Metric (sphere)
-open TauCeti.Manifold
-
-variable (V) in
-/-- Polar coordinates `(r, u) ↦ r u` from `(0, ∞) × Sⁿ` to `V`, the coordinates in which the
-standard cap metric is `dr² + f(r)² g_(Sⁿ)`. -/
-def standardCapPolar (p : standardCapRadialDomain × sphere (0 : V) 1) : V :=
-  (p.1 : ℝ) • (p.2 : V)
-
-@[simp]
-theorem standardCapPolar_apply (p : standardCapRadialDomain × sphere (0 : V) 1) :
-    standardCapPolar V p = (p.1 : ℝ) • (p.2 : V) :=
-  (rfl)
-
-theorem standardCapPolar_def :
-    standardCapPolar V =
-      fun q : standardCapRadialDomain × sphere (0 : V) 1 ↦ (q.1 : ℝ) • (q.2 : V) :=
-  (rfl)
-
-/-- The point `r u` in polar coordinates has norm `r`. -/
-theorem norm_standardCapPolar (p : standardCapRadialDomain × sphere (0 : V) 1) :
-    ‖standardCapPolar V p‖ = p.1 := by
-  rw [standardCapPolar_apply, norm_smul, norm_eq_of_mem_sphere p.2, mul_one,
-    Real.norm_of_nonneg p.1.property.le]
-
-/-- Polar coordinates `(r, u) ↦ r u` on `(0, ∞) × Sⁿ` cover every point of `V` except the
-origin: `x ≠ 0` is `r u` for `r = ‖x‖` and `u = x / ‖x‖`. -/
-theorem range_standardCapPolar : range (standardCapPolar V) = {0}ᶜ := by
-  ext x
-  refine ⟨?_, fun hx ↦ ?_⟩
-  · rintro ⟨p, rfl⟩
-    exact norm_ne_zero_iff.1 ((norm_standardCapPolar p).trans_ne p.1.property.ne')
-  have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
-  refine ⟨(⟨‖x‖, hr⟩, ⟨‖x‖⁻¹ • x, ?_⟩), ?_⟩
-  · rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hr.ne']
-  · simp [smul_smul, mul_inv_cancel₀ hr.ne']
-
-variable {n : ℕ} [Fact (Module.finrank ℝ V = n + 1)]
-
-/-- The differential of polar coordinates `(r, u) ↦ r u` on `(0, ∞) × Sⁿ`: a tangent vector
-`(ρ, ξ)` at `(r, u)` is sent to `r ξ + ρ u`, where `ξ` is read in `V`. -/
-theorem mvfderiv_standardCapPolar_apply (p : standardCapRadialDomain × sphere (0 : V) 1)
-    (v : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :
-    mvfderiv (𝓘(ℝ).prod (𝓡 n)) (standardCapPolar V) p v =
-      (p.1 : ℝ) • mvfderiv (𝓡 n) ((↑) : sphere (0 : V) 1 → V) p.2 (tangentSpaceProdEquiv p v).2 +
-        NormedSpace.fromTangentSpace (p.1 : ℝ)
-          (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) • (p.2 : V) := by
-  have hι := (contMDiff_coe_sphere (E := V) (n := n) (m := 1) p.2).mdifferentiableAt one_ne_zero
-  have h₁ : mvfderiv (𝓘(ℝ).prod (𝓡 n))
-      (fun q : standardCapRadialDomain × sphere (0 : V) 1 ↦ (q.2 : V)) p v =
-      mvfderiv (𝓡 n) ((↑) : sphere (0 : V) 1 → V) p.2 (tangentSpaceProdEquiv p v).2 := by
-    rw [tangentSpaceProdEquiv_apply]
-    exact mvfderiv_comp_snd_apply _ p v
-  have h₂ : mvfderiv (𝓘(ℝ).prod (𝓡 n))
-      (fun q : standardCapRadialDomain × sphere (0 : V) 1 ↦ (q.1 : ℝ)) p v =
-      NormedSpace.fromTangentSpace (p.1 : ℝ)
-        (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) := by
-    rw [tangentSpaceProdEquiv_apply, tangentSpaceOpenEquiv_apply]
-    exact (mvfderiv_comp_fst_apply _ p v).trans (mvfderiv_subtype_val_apply p.1 v.1)
-  have hd₁ : MDifferentiableAt (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, V)
-      (fun q : standardCapRadialDomain × sphere (0 : V) 1 ↦ (q.2 : V)) p :=
-    hι.comp p mdifferentiableAt_snd
-  have hd₂ : MDifferentiableAt (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ)
-      (fun q : standardCapRadialDomain × sphere (0 : V) 1 ↦ (q.1 : ℝ)) p :=
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).comp p mdifferentiableAt_fst
-  rw [standardCapPolar_def, mvfderiv_fun_smul hd₂ hd₁]
-  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, h₁, h₂]
-
-/-- Polar coordinates `(r, u) ↦ r u` on `(0, ∞) × Sⁿ` are smooth. -/
-theorem contMDiff_standardCapPolar {m : ℕ∞ω} :
-    ContMDiff (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, V) m (standardCapPolar V) :=
-  (contMDiff_subtypeVal.comp contMDiff_fst).smul (contMDiff_coe_sphere.comp contMDiff_snd)
-
-/-- Polar coordinates `(r, u) ↦ r u` on `(0, ∞) × Sⁿ` have injective differentials: the image
-`r ξ + ρ u` of `(ρ, ξ)` has radial component `ρ` and tangential component `r ξ`. -/
-theorem injective_mfderiv_standardCapPolar (p : standardCapRadialDomain × sphere (0 : V) 1) :
-    Function.Injective (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, V)
-      (standardCapPolar V) p) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  have hv' := congrArg (NormedSpace.fromTangentSpace _) hv
-  rw [NormedSpace.fromTangentSpace_apply, ← mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_standardCapPolar_apply, map_zero] at hv'
-  -- The radial component vanishes, since `ξ` is orthogonal to `u`.
-  have hρ : NormedSpace.fromTangentSpace (p.1 : ℝ)
-      (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) = 0 := by
-    have h := congrArg (fun z : V ↦ ⟪(p.2 : V), z⟫_ℝ) hv'
-    simp only [inner_add_right, real_inner_smul_right, inner_coe_mvfderiv_subtypeVal_sphere,
-      real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, inner_zero_right] at h
-    linarith
-  rw [hρ, zero_smul, add_zero, smul_eq_zero_iff_right p.1.property.ne'] at hv'
-  have hξ : (tangentSpaceProdEquiv p v).2 = 0 :=
-    (injective_mvfderiv_subtypeVal_sphere p.2).eq_iff' (map_zero _) |>.1 hv'
-  have h₁ : (tangentSpaceProdEquiv p v).1 = 0 :=
-    (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1).injective
-      ((NormedSpace.fromTangentSpace _).injective (by rw [hρ, map_zero, map_zero]))
-  exact (tangentSpaceProdEquiv p).injective (by rw [map_zero]; exact Prod.ext h₁ hξ)
-
-/-- Polar coordinates `(r, u) ↦ r u` on `(0, ∞) × Sⁿ` have invertible differentials. -/
-theorem isInvertible_mfderiv_standardCapPolar (p : standardCapRadialDomain × sphere (0 : V) 1) :
-    (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, V)
-      (standardCapPolar V) p).IsInvertible := by
-  have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ n
-  -- The model spaces `ℝ × ℝⁿ` and `V` have the same dimension `n + 1`.
-  refine (isInvertible_mfderiv_iff_injective ?_).2 (injective_mfderiv_standardCapPolar p)
-  rw [Module.finrank_prod, finrank_euclideanSpace_fin, Module.finrank_self,
-    Fact.out (p := Module.finrank ℝ V = n + 1), add_comm]
-
-end Polar
 
 namespace IsStandardCapProfile
 
@@ -333,8 +220,8 @@ variable (V) in
 `(f(‖x‖) / ‖x‖)² ⟪v, w⟫ + ((1 - (f(‖x‖) / ‖x‖)²) / ‖x‖²) ⟪x, v⟫ ⟪x, w⟫`,
 the Euclidean metric at the tip `x = 0`. The radial direction has unit length and the sphere of
 radius `r` about the tip is scaled by `f(r) / r`, so in polar coordinates this is
-`dr² + f(r)² g_(Sⁿ)` (`TauCeti.IsStandardCapProfile.metric_inner_mfderiv_standardCapPolar`). Near
-the tip, where `f(r) = 2 sin (r / 2)`, its coefficients `(f(‖x‖) / ‖x‖)²` and
+`dr² + f(r)² g_(Sⁿ)` (`TauCeti.IsStandardCapProfile.metric_inner_mfderiv_coneParametrization`).
+Near the tip, where `f(r) = 2 sin (r / 2)`, its coefficients `(f(‖x‖) / ‖x‖)²` and
 `(1 - (f(‖x‖) / ‖x‖)²) / ‖x‖²` are analytic functions of `‖x‖²`, so it is smooth across the
 tip. -/
 def metric : ContMDiffRiemannianMetric 𝓘(ℝ, V) ∞ V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
@@ -416,17 +303,25 @@ variable {n : ℕ} [Fact (Module.finrank ℝ V = n + 1)]
 /-- **The standard cap metric in polar coordinates** is `dr² + f(r)² g_(Sⁿ)`: polar coordinates
 `(r, u) ↦ r u` on `(0, ∞) × Sⁿ` pull the standard cap metric back to the punctured standard cap
 metric `TauCeti.IsStandardCapProfile.puncturedMetric`. -/
-theorem metric_inner_mfderiv_standardCapPolar (p : standardCapRadialDomain × sphere (0 : V) 1)
+theorem metric_inner_mfderiv_coneParametrization (p : radiusDomain × sphere (0 : V) 1)
     (v w : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :
-    (hf.metric V).inner (standardCapPolar V p)
+    (hf.metric V).inner (parametrization ((↑) : sphere (0 : V) 1 → V) p)
         (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, V)
-          (standardCapPolar V) p v)
+          (parametrization ((↑) : sphere (0 : V) 1 → V)) p v)
         (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, V)
-          (standardCapPolar V) p w) =
+          (parametrization ((↑) : sphere (0 : V) 1 → V)) p w) =
       (hf.puncturedMetric V).inner p v w := by
-  have hr : 0 < (p.1 : ℝ) := p.1.property
-  have hnorm := norm_standardCapPolar p
-  have hx : standardCapPolar V p ≠ 0 := norm_ne_zero_iff.1 (hnorm.trans_ne hr.ne')
+  have hr := coe_radiusDomain_pos p.1
+  have hnorm := Manifold.Cone.norm_parametrization_coe_sphere p
+  have hx : parametrization ((↑) : sphere (0 : V) 1 → V) p ≠ 0 :=
+    norm_ne_zero_iff.1 (hnorm.trans_ne hr.ne')
+  have hι := (contMDiff_coe_sphere (E := V) (n := n) (m := 1) p.2).mdifferentiableAt one_ne_zero
+  have hradial (a : TangentSpace 𝓘(ℝ) p.1) :
+      mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 a =
+        NormedSpace.fromTangentSpace (p.1 : ℝ) (tangentSpaceOpenEquiv p.1 a) := by
+    rw [mvfderiv_subtype_val_apply, tangentSpaceOpenEquiv_apply]
+    -- The model-space tangent equivalence acts as the identity on the radial coordinate.
+    rfl
   have hu : ⟪(p.2 : V), (p.2 : V)⟫_ℝ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere p.2, one_pow]
   have hξ (v : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) : ⟪(p.2 : V),
@@ -439,24 +334,25 @@ theorem metric_inner_mfderiv_standardCapPolar (p : standardCapRadialDomain × sp
     exact hξ v
   rw [hf.metric_inner_of_ne_zero hx, hnorm, NormedSpace.fromTangentSpace_apply,
     NormedSpace.fromTangentSpace_apply, ← mvfderiv_apply_eq_mfderiv_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_standardCapPolar_apply,
-    mvfderiv_standardCapPolar_apply, puncturedMetric_inner,
+    ← mvfderiv_apply_eq_mfderiv_apply, Cone.mvfderiv_parametrization_apply hι,
+    Cone.mvfderiv_parametrization_apply hι, puncturedMetric_inner,
     ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner,
     ContMDiffRiemannianMetric.ofLE_inner, ContMDiffRiemannianMetric.ofLE_inner,
     sphereRoundMetric_inner]
-  simp only [standardCapPolar_apply, inner_add_left, inner_add_right, real_inner_smul_left,
+  simp only [parametrization_def, hradial, inner_add_left, inner_add_right, real_inner_smul_left,
     real_inner_smul_right, hu, hξ, hξ', riemannianMetricVectorSpace_inner, Real.inner_apply]
   field_simp
   ring
 
 /-- **The punctured standard cap is the standard cap in polar coordinates**: pulling the standard
 cap metric back along `(r, u) ↦ r u` gives the punctured standard cap metric. -/
-theorem pullback_metric_standardCapPolar :
-    (hf.metric V).pullback (standardCapPolar V) contMDiff_standardCapPolar
-        injective_mfderiv_standardCapPolar =
+theorem pullback_metric_coneParametrization :
+    (hf.metric V).pullback (parametrization ((↑) : sphere (0 : V) 1 → V))
+        (contMDiff_parametrization contMDiff_coe_sphere)
+        Cone.mfderiv_parametrization_coe_sphere_injective =
       hf.puncturedMetric (n := n) V := by
   ext p v w
-  rw [ContMDiffRiemannianMetric.pullback_inner, hf.metric_inner_mfderiv_standardCapPolar]
+  rw [ContMDiffRiemannianMetric.pullback_inner, hf.metric_inner_mfderiv_coneParametrization]
 
 end Polar
 
@@ -478,22 +374,27 @@ private theorem exists_fact_finrank_eq_succ [Nontrivial V] :
 
 /-- The scalar curvature of the standard cap at `r u`, for `r > 0` and `u` in the unit sphere,
 is the scalar curvature of the punctured standard cap at `(r, u)`. -/
-theorem scalarCurvature_metric_standardCapPolar {n : ℕ} [Fact (finrank ℝ V = n + 1)]
-    (p : standardCapRadialDomain × sphere (0 : V) 1) :
-    (hf.metric V).scalarCurvature (standardCapPolar V p) =
+theorem scalarCurvature_metric_coneParametrization {n : ℕ} [Fact (finrank ℝ V = n + 1)]
+    (p : radiusDomain × sphere (0 : V) 1) :
+    (hf.metric V).scalarCurvature (parametrization ((↑) : sphere (0 : V) 1 → V) p) =
       (hf.puncturedMetric (n := n) V).scalarCurvature p := by
-  rw [← hf.pullback_metric_standardCapPolar,
-    ContMDiffRiemannianMetric.scalarCurvature_pullback_of_isInvertible _ contMDiff_standardCapPolar
-      isInvertible_mfderiv_standardCapPolar]
+  rw [← hf.pullback_metric_coneParametrization,
+    ContMDiffRiemannianMetric.scalarCurvature_pullback_of_isInvertible _
+      (contMDiff_parametrization contMDiff_coe_sphere)
+      Manifold.Cone.isInvertible_mfderiv_parametrization_coe_sphere]
 
 /-- Away from the tip, the scalar curvature of the standard cap at `x` is the scalar curvature of
 the punctured standard cap at a point of `(0, ∞) × Sⁿ` of radius `‖x‖`. -/
 theorem exists_scalarCurvature_metric_eq_puncturedMetric {n : ℕ} [Fact (finrank ℝ V = n + 1)]
     {x : V} (hx : x ≠ 0) :
-    ∃ p : standardCapRadialDomain × sphere (0 : V) 1, (p.1 : ℝ) = ‖x‖ ∧
+    ∃ p : radiusDomain × sphere (0 : V) 1, (p.1 : ℝ) = ‖x‖ ∧
       (hf.metric V).scalarCurvature x = (hf.puncturedMetric (n := n) V).scalarCurvature p := by
-  obtain ⟨p, rfl⟩ : x ∈ range (standardCapPolar V) := by rwa [range_standardCapPolar]
-  exact ⟨p, (norm_standardCapPolar p).symm, hf.scalarCurvature_metric_standardCapPolar p⟩
+  have hx' : x ∈ range (parametrization ((↑) : sphere (0 : V) 1 → V)) := by
+    rw [Manifold.Cone.range_parametrization_coe_sphere]
+    exact mem_compl_singleton_iff.mpr hx
+  obtain ⟨p, rfl⟩ := hx'
+  exact ⟨p, (Manifold.Cone.norm_parametrization_coe_sphere p).symm,
+    hf.scalarCurvature_metric_coneParametrization p⟩
 
 /-- **The standard cap has nonnegative scalar curvature**, also at its tip. -/
 theorem scalarCurvature_metric_nonneg (x : V) : 0 ≤ (hf.metric V).scalarCurvature x := by

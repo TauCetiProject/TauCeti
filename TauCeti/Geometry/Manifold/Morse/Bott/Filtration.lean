@@ -15,6 +15,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
+import TauCeti.Algebra.Homology.Embedding.Restriction.Sequence
+import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # The critical-value filtration of the Bott complex
@@ -42,7 +45,13 @@ studies its spectral sequence, for any such data.
   components with value in `s` escapes `s`, which gives the Bott complex
   `TauCeti.BottChainData.complexOn` of the components with value in `s`. For `a ≤ b` the
   sublevel `Iic a`, the sublevel `Iic b` and the band `Ioc a b` give the short exact sequence
-  `0 → C(Iic a) → C(Iic b) → C(Ioc a b) → 0` (`TauCeti.BottChainData.bandSequence_shortExact`).
+  `0 → C(Iic a) → C(Iic b) → C(Ioc a b) → 0` (`TauCeti.BottChainData.bandSequence_shortExact`),
+  and two adjacent bands give the short exact sequence
+  `0 → C(Ioc a b) → C(Ioc a c) → C(Ioc b c) → 0`
+  (`TauCeti.BottChainData.adjacentBandSequence_shortExact`). The connecting map of the sequence of
+  a lower part `p` and its complement `r` sends the class of a cycle `x` of `r` to the class of the
+  part on `p` of its Bott differential, the correspondences `F_CD (x C)` from `r` to `p`
+  (`TauCeti.BottChainData.chainComplexOnShortComplex_δ_homologyπ`).
 * **The critical-value spectral sequence.** For a monotone sequence `a : ℤ → ℝ` of cut values,
   the complexes of the sublevels `Iic (a q)` form an increasing filtration of the Bott complex
   (`TauCeti.BottChainData.filtration`), regraded as a cochain complex along `n ↦ -n`. On the
@@ -83,18 +92,31 @@ manifold by sublevel sets, are not attempted here.
   `TauCeti.BottChainData.chainComplexOnRestriction`: inclusions of lower parts and restrictions
   to upper parts.
 * `TauCeti.BottChainData.chainComplexOnShortComplex_shortExact`,
-  `TauCeti.BottChainData.bandSequence_shortExact`: the short exact sequences of a lower part and
-  its complement, and of two sublevels and the band between them.
+  `TauCeti.BottChainData.bandSequence_shortExact`,
+  `TauCeti.BottChainData.adjacentBandSequence_shortExact`: the short exact sequences of a lower
+  part and its complement, of two sublevels and the band between them, and of two adjacent bands.
+* `TauCeti.BottChainData.chainComplexOnShortComplex_δ_homologyπ`: the connecting map of a lower
+  part and its complement sends the class of a cycle of the complement to the class of its
+  correspondences to the lower part.
 * `TauCeti.BottChainData.filtration`, `TauCeti.BottChainData.spectralSequence`: the
   critical-value filtration of the Bott complex and its spectral sequence.
 * `TauCeti.BottChainData.spectralSequenceFirstPageXIso`,
   `TauCeti.BottChainData.spectralSequenceFirstPageXIsoBiproduct`: its first page.
+* `TauCeti.BottChainData.isZero_spectralSequence_page_two_X_of_forall_eq_zero`: its first page
+  vanishes in the total degrees in which the Bott complex vanishes.
 * `TauCeti.BottChainData.filtrationAbutmentIso`,
   `TauCeti.BottChainData.spectralSequencePageXIsoGraded`: its convergence to the homology of the
   Bott complex.
 * `TauCeti.BottChainData.componentChains`,
   `TauCeti.BottChainData.componentComplexHomologyIso`: the chain complex of a single component
   and the homology of the Bott complex of that component.
+* `TauCeti.BottChainData.isZero_chainComplexOn_X`: the Bott complex of a set of components vanishes
+  in a total degree in which its components have no nonzero chains.
+* `TauCeti.BottChainData.restrictTotalDegreeEquiv`: the chains of a single component in a given
+  total degree are its chains of the shifted degree.
+
+Their versions for chains graded by coordinates are in
+`TauCeti.Geometry.Manifold.Morse.Bott.Filtration.Coordinate`.
 
 ## References
 
@@ -207,21 +229,17 @@ def restrict (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ
 variable (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0)
 
 @[simp]
-theorem restrict_rank : (B.restrict p hp).rank = B.rank :=
-  (rfl)
+theorem restrict_rank : (B.restrict p hp).rank = B.rank := (rfl)
 
 @[simp]
-theorem restrict_dim : (B.restrict p hp).dim = B.dim :=
-  (rfl)
+theorem restrict_dim : (B.restrict p hp).dim = B.dim := (rfl)
 
 @[simp]
-theorem restrict_boundary : (B.restrict p hp).boundary = B.boundary :=
-  (rfl)
+theorem restrict_boundary : (B.restrict p hp).boundary = B.boundary := (rfl)
 
 @[simp]
 theorem restrict_pushforward (C D : ι) :
-    (B.restrict p hp).pushforward C D = if p C ∧ p D then B.pushforward C D else 0 :=
-  (rfl)
+    (B.restrict p hp).pushforward C D = if p C ∧ p D then B.pushforward C D else 0 := (rfl)
 
 /-- The signed correspondences of the Bott data of `p` are those of `B` between components of `p`,
 and zero otherwise. -/
@@ -350,8 +368,7 @@ noncomputable def chainComplexOn : ChainComplex (ModuleCat R) ℤ :=
 components of `p` of total degree `k`. -/
 theorem chainComplexOn_X (k : ℤ) :
     (B.chainComplexOn p hp hboundary hpushforward).X k =
-      ModuleCat.of R ((B.restrict p hp).totalDegree (restrictGrading p S) k) :=
-  (rfl)
+      ModuleCat.of R ((B.restrict p hp).totalDegree (restrictGrading p S) k) := (rfl)
 
 /-- A chain of total degree `k` on the components of `p` vanishes on the components outside
 `p`. -/
@@ -359,6 +376,24 @@ theorem apply_eq_zero_of_mem_restrict_totalDegree {k : ℤ} {x : ∀ C, M C}
     (hx : x ∈ (B.restrict p hp).totalDegree (restrictGrading p S) k) {C : ι} (hC : ¬p C) :
     x C = 0 :=
   eq_zero_of_mem_restrictGrading S ((mem_totalDegree_iff _ _).1 hx C) hC
+
+/-- A chain of total degree `k` on the components of `p` vanishes when every component `C` of `p`
+has no nonzero chains of degree `k - λ_C`. -/
+theorem eq_zero_of_mem_restrict_totalDegree {k : ℤ} {x : ∀ C, M C}
+    (hx : x ∈ (B.restrict p hp).totalDegree (restrictGrading p S) k)
+    (h : ∀ C, p C → S C (k - B.rank C) = ⊥) : x = 0 := by
+  refine funext fun C ↦ ?_
+  by_cases hC : p C
+  · have hxC := (mem_totalDegree_iff _ _).1 hx C
+    rw [restrictGrading_of_pos _ hC, restrict_rank, h C hC] at hxC
+    exact (Submodule.mem_bot R).1 hxC
+  · exact B.apply_eq_zero_of_mem_restrict_totalDegree p hp hx hC
+
+/-- **The Bott complex of `p` vanishes off the degrees of its chains.** It is zero in total degree
+`k` when every component `C` of `p` has no nonzero chains of degree `k - λ_C`. -/
+theorem isZero_chainComplexOn_X {k : ℤ} (h : ∀ C, p C → S C (k - B.rank C) = ⊥) :
+    IsZero ((B.chainComplexOn p hp hboundary hpushforward).X k) :=
+  ModuleCat.isZero_of_forall_mem_eq_zero fun _ hx ↦ B.eq_zero_of_mem_restrict_totalDegree p hp hx h
 
 /-- The differential of the Bott complex of `p` is the Bott differential of `p`. -/
 @[simp]
@@ -433,8 +468,7 @@ theorem chainComplexOnInclusion_f_apply (hpq : ∀ C, p C → q C)
     (hlow : ∀ C D, p C → q D → ¬p D → B.pushforward C D = 0) (k : ℤ)
     (x : (B.restrict p hp).totalDegree (restrictGrading p S) k) :
     ((B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow).f k).hom x =
-      Submodule.inclusion (B.restrict_totalDegree_le p hp hq hpq k) x :=
-  (rfl)
+      Submodule.inclusion (B.restrict_totalDegree_le p hp hq hpq k) x := (rfl)
 
 instance mono_chainComplexOnInclusion (hpq : ∀ C, p C → q C)
     (hlow : ∀ C D, p C → q D → ¬p D → B.pushforward C D = 0) :
@@ -475,8 +509,7 @@ theorem chainComplexOnRestriction_f_apply_coe (hpq : ∀ C, p C → q C)
     (x : (B.restrict q hq).totalDegree (restrictGrading q S) k) :
     (((B.chainComplexOnRestriction p hp hboundary hpushforward hq hpq hup).f k).hom x :
         (B.restrict p hp).totalDegree (restrictGrading p S) k).val =
-      restrictProj R p x.val :=
-  (rfl)
+      restrictProj R p x.val := (rfl)
 
 /-- A chain on the components of `p ⊆ q` is the projection of itself, seen as a chain on the
 components of `q`. -/
@@ -520,13 +553,20 @@ noncomputable def chainComplexOnι (hlow : ∀ C D, p C → ¬p D → B.pushforw
 theorem chainComplexOnι_f_apply (hlow : ∀ C D, p C → ¬p D → B.pushforward C D = 0) (k : ℤ)
     (x : (B.restrict p hp).totalDegree (restrictGrading p S) k) :
     ((B.chainComplexOnι p hp hboundary hpushforward hlow).f k).hom x =
-      Submodule.inclusion (B.restrict_totalDegree_le_totalDegree p hp k) x :=
-  (rfl)
+      Submodule.inclusion (B.restrict_totalDegree_le_totalDegree p hp k) x := (rfl)
 
 instance mono_chainComplexOnι (hlow : ∀ C D, p C → ¬p D → B.pushforward C D = 0) :
     Mono (B.chainComplexOnι p hp hboundary hpushforward hlow) :=
   mono_of_mono_f _ fun k ↦ (ModuleCat.mono_iff_injective _).2
     (Submodule.inclusion_injective (B.restrict_totalDegree_le_totalDegree p hp k))
+
+/-- If every component is in `p`, the inclusion of the Bott complex of `p` is an isomorphism. -/
+theorem isIso_chainComplexOnι_of_forall (hall : ∀ C, p C) :
+    IsIso (B.chainComplexOnι p hp hboundary hpushforward fun _ D _ hD ↦ absurd (hall D) hD) := by
+  have hS (k : ℤ) : (B.restrict p hp).totalDegree (restrictGrading p S) k = B.totalDegree S k :=
+    Submodule.ext fun _ ↦ by simp [mem_totalDegree_iff, restrictGrading_of_pos S (hall _)]
+  exact @Hom.isIso_of_components _ _ _ _ _ _ _ _ fun k ↦ (ConcreteCategory.isIso_iff_bijective _).2
+    ⟨Submodule.inclusion_injective (hS k).le, fun x ↦ ⟨⟨x.val, (hS k).ge x.property⟩, rfl⟩⟩
 
 /-- The inclusions of a lower part of a lower set and of the lower set into the Bott complex
 compose to the inclusion of the lower part. -/
@@ -558,10 +598,10 @@ theorem pushforward_eq_zero_of_compl (C D : ι) (hC : q C) (hD : r D) (hC' : ¬r
 /-- **The sequence of a lower part and its complement.** If `q` is the disjoint union of a lower
 part `p` and its complement `r`, the short complex `C(p) → C(q) → C(r)` of the inclusion of the
 Bott complex of `p` into that of `q` and the restriction of the latter to `r`. -/
--- The body is exposed so that the maps of the sequence compute to the inclusion and the
--- restriction, which `chainComplexOnShortComplex_shortExact` unfolds.
-@[expose]
-noncomputable def chainComplexOnShortComplex : ShortComplex (ChainComplex (ModuleCat R) ℤ) :=
+-- This is an abbreviation so that the terms of the sequence reduce to the Bott complexes of `p`,
+-- `q` and `r`, which the band sequences are composed with, and its maps compute to the inclusion
+-- and the restriction, which `chainComplexOnShortComplex_shortExact` unfolds.
+noncomputable abbrev chainComplexOnShortComplex : ShortComplex (ChainComplex (ModuleCat R) ℤ) :=
   ShortComplex.mk (B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow)
     (B.chainComplexOnRestriction r hr hboundary hpushforward hq hrq
       (B.pushforward_eq_zero_of_compl p hrq hpr hlow)) <| by
@@ -579,16 +619,14 @@ noncomputable def chainComplexOnShortComplex : ShortComplex (ChainComplex (Modul
 @[simp]
 theorem chainComplexOnShortComplex_f :
     (B.chainComplexOnShortComplex p hp hboundary hpushforward hq hr hpq hrq hpr hlow).f =
-      B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow :=
-  (rfl)
+      B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow := (rfl)
 
 /-- The second map of the sequence of a lower part and its complement is the restriction. -/
 @[simp]
 theorem chainComplexOnShortComplex_g :
     (B.chainComplexOnShortComplex p hp hboundary hpushforward hq hr hpq hrq hpr hlow).g =
       B.chainComplexOnRestriction r hr hboundary hpushforward hq hrq
-        (B.pushforward_eq_zero_of_compl p hrq hpr hlow) :=
-  (rfl)
+        (B.pushforward_eq_zero_of_compl p hrq hpr hlow) := (rfl)
 
 /-- **The sequence of a lower part and its complement is short exact**: the chains on the
 components of `q` whose projection to `r` vanishes are the chains on the components of `p`. -/
@@ -625,6 +663,89 @@ theorem chainComplexOnShortComplex_shortExact :
     · simp [restrictGrading_of_neg S hC, hx' C hC]
   · rintro ⟨y, rfl⟩
     exact ShortComplex.moduleCat_zero_apply _ y
+
+include hpq hrq hpr in
+/-- **The Bott differential of a cycle of the complement.** Let `q` be the disjoint union of a
+lower part `p` and its complement `r`, and let `x` be a chain on the components of `r` whose Bott
+differential in `r` vanishes. Then the Bott differential of `x` in `q` is the part on `p` of its
+Bott differential: the correspondences from the components of `r` to those of `p`. -/
+theorem restrict_differential_eq_restrictProj_differential {x : ∀ C, M C}
+    (hx : ∀ C, ¬r C → x C = 0) (hdx : (B.restrict r hr).differential x = 0) :
+    (B.restrict q hq).differential x = restrictProj R p (B.differential x) := by
+  funext D
+  rw [restrict_differential_apply, restrictProj_apply]
+  by_cases hD : p D
+  · -- On a component of `p` the chain vanishes, and only the correspondences out of `r` remain.
+    have hxD : x D = 0 := hx D fun h ↦ (hpr D (hpq D hD)).1 h hD
+    simp only [hD, ite_true]
+    rw [differential_apply, hxD, map_zero, smul_zero, zero_add, zero_add]
+    refine Finset.sum_congr rfl fun C _ ↦ ?_
+    by_cases hC : r C
+    · simp [hrq C hC, hpq D hD]
+    · simp [hx C hC]
+  · simp only [hD, ite_false]
+    by_cases hqD : q D
+    · -- On a component of `r` this is the Bott differential in `r`, which vanishes.
+      have hrD : r D := (hpr D hqD).2 hD
+      refine Eq.trans ?_ (congrFun hdx D)
+      rw [restrict_differential_apply]
+      congr 1
+      refine Finset.sum_congr rfl fun C _ ↦ ?_
+      by_cases hC : r C
+      · simp [hC, hrD, hrq C hC, hqD]
+      · simp [hx C hC]
+    · simp [hx D fun h ↦ hqD (hrq D h), hqD]
+
+omit [DecidablePred q] in
+include hq hpq hrq hpr hlow in
+/-- The part on the lower part `p` of the Bott differential of a cycle of the complement `r` is a
+cycle of `p`. -/
+theorem restrict_differential_restrictProj_differential_eq_zero {x : ∀ C, M C}
+    (hx : ∀ C, ¬r C → x C = 0) (hdx : (B.restrict r hr).differential x = 0) :
+    (B.restrict p hp).differential (restrictProj R p (B.differential x)) = 0 := by
+  classical
+  rw [← B.restrict_differential_eq_of_lower p hp hq hpq hlow fun C hC ↦ by simp [hC],
+    ← B.restrict_differential_eq_restrictProj_differential p hq hr hpq hrq hpr hx hdx]
+  exact (B.restrict q hq).differential_differential x
+
+/-- **The connecting map of a lower part and its complement.** Let `q` be the disjoint union of a
+lower part `p` and its complement `r`. The connecting map `H_(k+1)(C(r)) → H_k(C(p))` of the short
+exact sequence `C(p) → C(q) → C(r)` sends the class of a cycle `x` of `r` to the class of the part
+on `p` of its Bott differential, that is of the chain `∑_C F_CD (x C)` on the components `D` of
+`p`, summed over the components `C` of `r`. The cycle `z'` of `p` is given with this chain as
+underlying chain. -/
+theorem chainComplexOnShortComplex_δ_homologyπ (k : ℤ)
+    (z : (B.chainComplexOn r hr hboundary hpushforward).cycles (k + 1))
+    (z' : (B.chainComplexOn p hp hboundary hpushforward).cycles k)
+    (hz' : (((B.chainComplexOn p hp hboundary hpushforward).iCycles k).hom z' :
+        (B.restrict p hp).totalDegree (restrictGrading p S) k).val =
+      restrictProj R p (B.differential
+        (((B.chainComplexOn r hr hboundary hpushforward).iCycles (k + 1)).hom z :
+          (B.restrict r hr).totalDegree (restrictGrading r S) (k + 1)).val)) :
+    ((B.chainComplexOnShortComplex_shortExact p hp hboundary hpushforward hq hr hpq hrq hpr
+        hlow).δ (k + 1) k (by simp)).hom
+        (((B.chainComplexOn r hr hboundary hpushforward).homologyπ (k + 1)).hom z) =
+      ((B.chainComplexOn p hp hboundary hpushforward).homologyπ k).hom z' := by
+  -- the underlying cycle of `z`, a chain on the components of `r`
+  set x : (B.restrict r hr).totalDegree (restrictGrading r S) (k + 1) :=
+    ((B.chainComplexOn r hr hboundary hpushforward).iCycles (k + 1)).hom z
+  have hxr : ∀ C, ¬r C → x.val C = 0 := fun C hC ↦
+    B.apply_eq_zero_of_mem_restrict_totalDegree _ _ x.property hC
+  have hdx : (B.restrict r hr).differential x.val = 0 := by
+    rw [← chainComplexOn_d_apply]
+    exact congrArg Subtype.val (HomologicalComplex.moduleCat_d_iCycles_apply _ _ _ z)
+  -- the lift of `x` to the chains of `q`
+  refine (B.chainComplexOnShortComplex_shortExact p hp hboundary hpushforward hq hr hpq hrq hpr
+    hlow).moduleCat_δ_homologyπ (k + 1) k (by simp) z
+      (Submodule.inclusion (B.restrict_totalDegree_le r hr hq hrq (k + 1)) x)
+      (Subtype.ext ?_) z' (Subtype.ext ?_)
+  · -- `x` is its own projection to `r`
+    exact B.restrictProj_eq_self r hr x.property
+  · -- the differential of the lift is the part on `p` of the Bott differential of `x`
+    refine hz'.trans ?_
+    rw [← B.restrict_differential_eq_restrictProj_differential p hq hr hpq hrq hpr hxr hdx]
+    exact (chainComplexOn_d_apply B q hq hboundary hpushforward k
+      (Submodule.inclusion (B.restrict_totalDegree_le r hr hq hrq (k + 1)) x)).symm
 
 end ShortComplex
 
@@ -718,8 +839,7 @@ noncomputable def filtrationι (b : ℝ) :
 theorem filtrationι_def (b : ℝ) :
     B.filtrationι v hv hboundary hpushforward b =
       restrictionMap (B.chainComplexOnι _ _ hboundary hpushforward
-        fun _ _ hC hD ↦ B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD) _ :=
-  (rfl)
+        fun _ _ hC hD ↦ B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD) _ := (rfl)
 
 instance mono_filtrationι (b : ℝ) : Mono (B.filtrationι v hv hboundary hpushforward b) :=
   mono_of_mono_f _ fun k ↦ (ModuleCat.mono_iff_injective _).2
@@ -757,6 +877,79 @@ theorem restrictionMap_sublevelInclusion_comp_filtrationι {b c : ℝ} (hbc : b 
       B.filtrationι v hv hboundary hpushforward b := by
   rw [filtrationι, filtrationι, ← restrictionMap_comp, chainComplexOnInclusion_comp_chainComplexOnι]
 
+section AdjacentBands
+
+variable {b₀ b₁ b₂ : ℝ} (h₀₁ : b₀ ≤ b₁) (h₁₂ : b₁ ≤ b₂)
+
+/-- **The sequence of two adjacent bands.** For `b₀ ≤ b₁ ≤ b₂`, the short complex
+`C(Ioc b₀ b₁) → C(Ioc b₀ b₂) → C(Ioc b₁ b₂)` including the Bott complex of the components with
+value in the lower band into that of the components with value in the union of the two bands, and
+restricting the latter to the components with value in the upper band. -/
+noncomputable abbrev adjacentBandSequence :
+    ShortComplex (ChainComplex (ModuleCat R) ℤ) :=
+  B.chainComplexOnShortComplex (fun C ↦ v C ∈ Ioc b₀ b₁)
+    (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _) hboundary hpushforward
+    (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Ioc b₀ b₂))
+    (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Ioc b₁ b₂))
+    (fun _ hC ↦ ⟨hC.1, hC.2.trans h₁₂⟩) (fun _ hC ↦ ⟨h₀₁.trans_lt hC.1, hC.2⟩)
+    (fun _ hC ↦ ⟨fun h h' ↦ not_le.2 h.1 h'.2, fun h ↦ ⟨not_le.1 fun h' ↦ h ⟨hC.1, h'⟩, hC.2⟩⟩)
+    (fun C D hC hD hD' ↦ hv C D (hC.2.trans (not_le.1 fun h ↦ hD' ⟨hD.1, h⟩).le))
+
+/-- **The sequence of two adjacent bands is short exact.** -/
+theorem adjacentBandSequence_shortExact :
+    (B.adjacentBandSequence v hv hboundary hpushforward h₀₁ h₁₂).ShortExact :=
+  B.chainComplexOnShortComplex_shortExact ..
+
+/-- Restricting the chains with value at most `b₁` to the band `Ioc b₀ b₁` and including them into
+the union `Ioc b₀ b₂` of two adjacent bands is restricting them to the union. -/
+theorem bandSequence_g_comp_adjacentBandSequence_f :
+    (B.bandSequence v hv hboundary hpushforward h₀₁).g ≫
+        (B.adjacentBandSequence v hv hboundary hpushforward h₀₁ h₁₂).f =
+      B.sublevelInclusion v hv hboundary hpushforward h₁₂ ≫
+        (B.bandSequence v hv hboundary hpushforward (h₀₁.trans h₁₂)).g := by
+  ext k x : 3
+  refine Subtype.ext (funext fun C ↦ ?_)
+  -- The terms of the complexes are the total-degree pieces only after unfolding
+  -- `chainComplexOn`, so `change` states the goal on the chains: both maps project onto a band.
+  change restrictProj R (fun C ↦ v C ∈ Ioc b₀ b₁) x.val C =
+    restrictProj R (fun C ↦ v C ∈ Ioc b₀ b₂) x.val C
+  by_cases hC : v C ≤ b₁
+  · simp [hC, hC.trans h₁₂]
+  · simp [hC, B.apply_eq_zero_of_mem_restrict_totalDegree _ _ x.property hC]
+
+/-- Restricting the chains with value at most `b₂` to the union `Ioc b₀ b₂` of two adjacent bands,
+and then to the upper band `Ioc b₁ b₂`, is restricting them to the upper band. -/
+theorem bandSequence_g_comp_adjacentBandSequence_g :
+    (B.bandSequence v hv hboundary hpushforward (h₀₁.trans h₁₂)).g ≫
+        (B.adjacentBandSequence v hv hboundary hpushforward h₀₁ h₁₂).g =
+      (B.bandSequence v hv hboundary hpushforward h₁₂).g := by
+  ext k x : 3
+  refine Subtype.ext (funext fun C ↦ ?_)
+  -- As above, `change` states the goal on the chains.
+  change restrictProj R (fun C ↦ v C ∈ Ioc b₁ b₂)
+      (restrictProj R (fun C ↦ v C ∈ Ioc b₀ b₂) x.val) C =
+    restrictProj R (fun C ↦ v C ∈ Ioc b₁ b₂) x.val C
+  by_cases hC : v C ∈ Ioc b₁ b₂
+  · simp only [restrictProj_apply, hC, ite_true,
+      show v C ∈ Ioc b₀ b₂ from ⟨h₀₁.trans_lt hC.1, hC.2⟩]
+  · simp only [restrictProj_apply, hC, ite_false]
+
+/-- Restricting the chains with value at most `b₀` to the union `Ioc b₀ b₂` of two bands above
+`b₀` gives zero. -/
+theorem sublevelInclusion_comp_bandSequence_g_eq_zero :
+    B.sublevelInclusion v hv hboundary hpushforward h₀₁ ≫
+        B.sublevelInclusion v hv hboundary hpushforward h₁₂ ≫
+          (B.bandSequence v hv hboundary hpushforward (h₀₁.trans h₁₂)).g = 0 := by
+  ext k x : 3
+  refine Subtype.ext (funext fun C ↦ ?_)
+  -- As above, `change` states the goal on the chains.
+  change restrictProj R (fun C ↦ v C ∈ Ioc b₀ b₂) x.val C = 0
+  by_cases hC : v C ≤ b₀
+  · simp [hC]
+  · simp [B.apply_eq_zero_of_mem_restrict_totalDegree _ _ x.property hC]
+
+end AdjacentBands
+
 variable {a : ℤ → ℝ}
 
 /-- The critical-value filtration grows with the cut values. -/
@@ -792,59 +985,87 @@ theorem filtration_eq_bot {q : ℤ} (hq : ∀ C, a q < v C) :
 /-- Above all critical values, the critical-value filtration is everything. -/
 theorem filtration_eq_top {q : ℤ} (hq : ∀ C, v C ≤ a q) :
     B.filtration v hv hboundary hpushforward a q = ⊤ := by
-  have hS : ∀ k, (B.restrict (fun C ↦ v C ∈ Iic (a q))
-      (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a q)))).totalDegree
-        (restrictGrading (fun C ↦ v C ∈ Iic (a q)) S) k = B.totalDegree S k := fun k ↦ by
-    ext x
-    simp only [mem_totalDegree_iff, restrict_rank]
-    exact forall_congr' fun C ↦ by
-      rw [restrictGrading_of_pos (p := fun C ↦ v C ∈ Iic (a q)) S (mem_Iic.2 (hq C))]
-  have : ∀ k, IsIso ((B.filtrationι v hv hboundary hpushforward (a q)).f k) := fun k ↦
-    (ConcreteCategory.isIso_iff_bijective _).2 ⟨Submodule.inclusion_injective (hS _).le,
-      fun x ↦ ⟨⟨x.val, (hS _).ge x.property⟩, rfl⟩⟩
-  have := Hom.isIso_of_components (B.filtrationι v hv hboundary hpushforward (a q))
-  exact Subobject.mk_eq_top_of_isIso _
+  have := B.isIso_chainComplexOnι_of_forall _
+    (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a q))) hboundary hpushforward
+    fun C ↦ mem_Iic.2 (hq C)
+  exact Subobject.mk_eq_top_of_isIso -- `filtrationι_def`: `filtrationι` is this image of the iso
+    (f := (ComplexShape.embeddingUpIntDownInt.restrictionFunctor (ModuleCat R)).map _)
+
+/-- **Two stages with the same components agree.** If no critical component has value in
+`Ioc (a i) (a j)`, the stages `a i ≤ a j` of the critical-value filtration are equal. -/
+theorem filtration_eq_of_forall_notMem_Ioc {i j : ℤ} (hij : a i ≤ a j)
+    (h : ∀ C, v C ∉ Ioc (a i) (a j)) :
+    B.filtration v hv hboundary hpushforward a i = B.filtration v hv hboundary hpushforward a j :=
+  le_antisymm (B.filtration_mono v hv hboundary hpushforward hij) <| by
+    rw [filtration_eq_mk, filtration_eq_mk]
+    refine Subobject.mk_le_mk_of_comm (restrictionMap (B.chainComplexOnInclusion _
+      (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a j))) hboundary
+      hpushforward (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a i)))
+      (fun C hC ↦ not_lt.1 fun h' ↦ h C ⟨h', hC⟩)
+      (fun _ _ _ hD hD' ↦ absurd (le_trans (mem_Iic.1 hD) hij) hD'))
+      ComplexShape.embeddingUpIntDownInt) ?_
+    rw [filtrationι_def, filtrationι_def, ← restrictionMap_comp,
+      chainComplexOnInclusion_comp_chainComplexOnι]
 
 variable (ha : Monotone a)
 
-/-- The sublevel–band sequence of `a q ≤ a (q + 1)`, regraded as cochain complexes along
-`n ↦ -n`, is short exact. -/
-theorem bandSequence_map_shortExact (q : ℤ) :
-    ((B.bandSequence v hv hboundary hpushforward (ha (Int.le_add_one le_rfl : q ≤ q + 1))).map
-      (ComplexShape.embeddingUpIntDownInt.restrictionFunctor (ModuleCat R))).ShortExact :=
-  shortExact_of_degreewise_shortExact _ fun k ↦ (shortExact_iff_degreewise_shortExact _).1
-    (B.bandSequence_shortExact v hv hboundary hpushforward (ha (Int.le_add_one le_rfl))) (-k)
+/-- The stage `m` of the critical-value filtration, as an object of the functor of the filtration,
+is the regraded Bott complex of the components with value at most `a m`. -/
+noncomputable abbrev stageIso (m : ℤ) :=
+  CochainComplex.filtrationFunctorObjIsoOfEqMk _
+    (B.monotone_filtration v hv hboundary hpushforward ha)
+    (B.filtrationι v hv hboundary hpushforward (a m))
+    (B.filtration_eq_mk v hv hboundary hpushforward a m)
 
-/-- **The graded pieces of the critical-value filtration are the band complexes.** The quotient of
-the stage `a (q + 1)` of the filtration by the stage `a q`, as the cokernel of a transition map of
-the functor `CochainComplex.filtrationFunctor` of the filtration, is the regraded Bott complex of
-the components with value in `Ioc (a q) (a (q + 1))`. The isomorphism is induced by restricting
-chains to the band. -/
-noncomputable def filtrationCokernelIso (q : ℤ) :
+/-- Under `TauCeti.BottChainData.stageIso`, the transition maps of the functor of the filtration are
+the inclusions of sublevel complexes. -/
+@[reassoc]
+theorem filtrationFunctor_map_comp_stageIso_hom {i j : ℤ} (hij : i ≤ j) :
+    (CochainComplex.filtrationFunctor _ (B.monotone_filtration v hv hboundary hpushforward ha)).map
+        (eIntHomOfLE hij) ≫ (B.stageIso v hv hboundary hpushforward ha j).hom =
+      (B.stageIso v hv hboundary hpushforward ha i).hom ≫
+        restrictionMap (B.sublevelInclusion v hv hboundary hpushforward (ha hij))
+          ComplexShape.embeddingUpIntDownInt :=
+  CochainComplex.filtrationFunctor_map_comp_objIsoOfEqMk_hom _ _ _
+    (B.filtration_eq_mk v hv hboundary hpushforward a) hij _
+    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward _)
+
+/-- If no critical component has value in `Ioc (a i) (a j)`, the transition map from the stage
+`a i` to the stage `a j` of the functor of the filtration is an isomorphism. -/
+theorem isIso_filtrationFunctor_map {i j : ℤ} (hij : i ≤ j) (h : ∀ C, v C ∉ Ioc (a i) (a j)) :
+    IsIso ((CochainComplex.filtrationFunctor _
+      (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) :=
+  CochainComplex.isIso_filtrationFunctor_map_of_eq _ _ (eIntHomOfLE hij) (by
+    rw [CochainComplex.filtrationEInt_coe, CochainComplex.filtrationEInt_coe]
+    exact B.filtration_eq_of_forall_notMem_Ioc v hv hboundary hpushforward (ha hij) h)
+
+/-- **The quotient of two stages of the critical-value filtration is a band complex.** For `i ≤ j`,
+the quotient of the stage `a j` of the filtration by the stage `a i`, as the cokernel of a
+transition map of the functor `CochainComplex.filtrationFunctor` of the filtration, is the
+regraded Bott complex of the components with value in `Ioc (a i) (a j)`. The isomorphism is
+induced by restricting chains to the band. For `j = i + 1` these are the graded pieces of the
+filtration. -/
+noncomputable def filtrationCokernelIsoOfLE {i j : ℤ} (hij : i ≤ j) :
     cokernel ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q = q) rfl))) ≅
-      (B.complexOn v hv hboundary hpushforward (Ioc (a q) (a (q + 1)))).restriction
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) ≅
+      (B.complexOn v hv hboundary hpushforward (Ioc (a i) (a j))).restriction
         ComplexShape.embeddingUpIntDownInt :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _
     (fun q ↦ B.filtrationι v hv hboundary hpushforward (a q))
-    (B.filtration_eq_mk v hv hboundary hpushforward a) q _
-    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward
-      (ha (Int.le_add_one le_rfl))) _ _
-    (B.bandSequence_map_shortExact v hv hboundary hpushforward ha q).gIsCokernel
+    (B.filtration_eq_mk v hv hboundary hpushforward a) hij _
+    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward (ha hij)) _ _
+    ((B.bandSequence_shortExact v hv hboundary hpushforward (ha hij)).restriction
+      ComplexShape.embeddingUpIntDownInt).gIsCokernel
 
-/-- The identification of the graded piece of the critical-value filtration with the band complex
-restricts chains to the band: under the identification of the stage `a (q + 1)` with the sublevel
-chains, the cokernel projection is the restriction to the band `Ioc (a q) (a (q + 1))`. -/
+/-- The identification of the quotient of two stages with the band complex restricts chains to the
+band: under the identification of the stage `a j` with the sublevel chains, the cokernel projection
+is the restriction to the band `Ioc (a i) (a j)`. -/
 @[reassoc (attr := simp)]
-theorem π_filtrationCokernelIso_hom (q : ℤ) :
-    cokernel.π _ ≫ (B.filtrationCokernelIso v hv hboundary hpushforward ha q).hom =
-      (CochainComplex.filtrationFunctorObjIsoOfEqMk _
-          (B.monotone_filtration v hv hboundary hpushforward ha)
-          (B.filtrationι v hv hboundary hpushforward (a (q + 1)))
-          (B.filtration_eq_mk v hv hboundary hpushforward a (q + 1))).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward
-          (ha (Int.le_add_one le_rfl : q ≤ q + 1))).g ComplexShape.embeddingUpIntDownInt :=
+theorem π_filtrationCokernelIsoOfLE_hom {i j : ℤ} (hij : i ≤ j) :
+    cokernel.π _ ≫ (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom =
+      (B.stageIso v hv hboundary hpushforward ha j).hom ≫
+        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha hij)).g
+          ComplexShape.embeddingUpIntDownInt :=
   CochainComplex.π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom _ _ _ _ _ _ _ _ _ _
 
 /-- **The critical-value spectral sequence of the Bott complex.** For monotone cut values
@@ -863,10 +1084,38 @@ noncomputable def spectralSequenceFirstPageXIso (pq : ℤ × ℤ) (n : ℤ) (hn 
     ((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq ≅
       (B.complexOn v hv hboundary hpushforward (Ioc (a pq.2) (a (pq.2 + 1)))).homology n :=
   CochainComplex.spectralSequenceFirstPageXIsoCokernel _ pq pq.2 (pq.2 + 1) rfl rfl _ rfl ≪≫
-    (homologyFunctor _ _ _).mapIso (B.filtrationCokernelIso v hv hboundary hpushforward ha pq.2) ≪≫
+    (homologyFunctor _ _ _).mapIso (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha
+      (Int.le_add_one le_rfl : pq.2 ≤ pq.2 + 1)) ≪≫
     HomologicalComplex.restrictionHomologyIso _ _ (pq.1 + pq.2 - 1) (pq.1 + pq.2)
       (pq.1 + pq.2 + 1) (by simp) (by simp) (i' := n + 1) (k' := n - 1) (by simp; omega)
       (by simp; omega) (by simp; omega) (by simp) (by simp)
+
+/-- The identification of the first page of the critical-value spectral sequence with the homology
+of a band is that of the first page of a filtered complex with the homology of its graded piece
+(`CochainComplex.spectralSequenceFirstPageXIsoCokernel`), followed by the identification of the
+graded piece with the band complex (`TauCeti.BottChainData.filtrationCokernelIsoOfLE`) and the
+regrading along `n ↦ -n`. -/
+theorem spectralSequenceFirstPageXIso_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n) :
+    B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn =
+      CochainComplex.spectralSequenceFirstPageXIsoCokernel _ pq pq.2 (pq.2 + 1) rfl rfl _ rfl ≪≫
+        (homologyFunctor _ _ _).mapIso
+          (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha
+            (Int.le_add_one le_rfl : pq.2 ≤ pq.2 + 1)) ≪≫
+        HomologicalComplex.restrictionHomologyIso _ _ (pq.1 + pq.2 - 1) (pq.1 + pq.2)
+          (pq.1 + pq.2 + 1) (by simp) (by simp) (i' := n + 1) (k' := n - 1) (by simp; omega)
+          (by simp; omega) (by simp; omega) (by simp) (by simp) :=
+  (rfl)
+
+/-- **The first page vanishes where the Bott complex does.** If the only chain of total degree `n`
+is zero, then on the first page of the critical-value spectral sequence the object at every
+`(p, q)` with `p + q = -n` vanishes, since the band complexes are subcomplexes of the Bott complex.
+-/
+theorem isZero_spectralSequence_page_two_X_of_forall_eq_zero (pq : ℤ × ℤ) (n : ℤ)
+    (hn : pq.1 + pq.2 = -n) (h : ∀ x ∈ B.totalDegree S n, x = 0) :
+    IsZero (((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq) :=
+  (ShortComplex.isZero_homology_of_isZero_X₂ _ (ModuleCat.isZero_of_forall_mem_eq_zero
+    fun _ hx ↦ h _ (B.restrict_totalDegree_le_totalDegree _ _ n hx))).of_iso
+    (B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn)
 
 /-- **The abutment of the critical-value spectral sequence** in degree `-n` is the homology in
 total degree `n` of the Bott complex. -/
@@ -877,6 +1126,17 @@ noncomputable def filtrationAbutmentIso (n : ℤ) :
   CochainComplex.filtrationAbutmentIso _ _ _ ≪≫
     HomologicalComplex.restrictionHomologyIso _ _ (-n - 1) (-n) (-n + 1) (by simp) (by simp)
       (i' := n + 1) (k' := n - 1) (by simp; omega) (by simp) (by simp; omega) (by simp) (by simp)
+
+/-- The identification of the abutment with the homology of the Bott complex is that of the
+abutment of a filtered complex with its cohomology (`CochainComplex.filtrationAbutmentIso`),
+followed by the regrading along `n ↦ -n`. -/
+theorem filtrationAbutmentIso_def (n : ℤ) :
+    B.filtrationAbutmentIso v hv hboundary hpushforward ha n =
+      CochainComplex.filtrationAbutmentIso _ _ _ ≪≫
+        HomologicalComplex.restrictionHomologyIso _ _ (-n - 1) (-n) (-n + 1) (by simp) (by simp)
+          (i' := n + 1) (k' := n - 1) (by simp; omega) (by simp) (by simp; omega) (by simp)
+          (by simp) :=
+  (rfl)
 
 /-- **Strong convergence of the critical-value spectral sequence.** If `a q₀` lies below and
 `a q₁` above all critical values, then on every page `r ≥ 2` with `q - r + 2 ≤ q₀` and
@@ -924,8 +1184,7 @@ noncomputable def componentChains (C : ι) : ChainComplex (ModuleCat R) ℤ :=
 /-- The term of the chain complex of `C` in degree `j` consists of the chains of degree `j` on
 `C`. -/
 theorem componentChains_X (C : ι) (j : ℤ) :
-    (B.componentChains hboundary C).X j = ModuleCat.of R (S C j) :=
-  (rfl)
+    (B.componentChains hboundary C).X j = ModuleCat.of R (S C j) := (rfl)
 
 /-- The differential of the chain complex of `C` is the boundary of `C`. -/
 theorem componentChains_d_apply (C : ι) {i k : ℤ} (hik : i = k + 1) (x : S C i) :
@@ -986,6 +1245,46 @@ theorem componentTotalDegreeEquiv_apply_coe (B : BottChainData R ι M) (C : ι) 
     (h : m - B.rank C = j) (x : B.totalDegree (restrictGrading (· = C) S) m) :
     (B.componentTotalDegreeEquiv C u h x : M C) = u • x.val C :=
   (rfl)
+
+section SingleComponent
+
+variable (p : ι → Prop) [DecidablePred p]
+
+/-- **The chains of a single component.** If `p` holds exactly at the component `C`, the chains of
+total degree `n` on the components of `p` are, by evaluation at `C`, the chains of degree
+`j = n - λ_C` on `C` (`TauCeti.BottChainData.componentTotalDegreeEquiv`). -/
+noncomputable def restrictTotalDegreeEquiv
+    (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {C : ι}
+    (hC : ∀ D, p D ↔ D = C) {n j : ℤ} (hn : n - B.rank C = j) :
+    (B.restrict p hp).totalDegree (restrictGrading p S) n ≃ₗ[R] S C j :=
+  LinearEquiv.ofEq _ _ (by
+      ext x
+      simp only [mem_totalDegree_iff, restrict_rank]
+      refine forall_congr' fun D ↦ ?_
+      by_cases hD : D = C
+      · rw [restrictGrading_of_pos _ ((hC D).2 hD), restrictGrading_of_pos (p := (· = C)) _ hD]
+      · rw [restrictGrading_of_neg _ (mt (hC D).1 hD),
+          restrictGrading_of_neg (p := (· = C)) _ hD]) ≪≫ₗ
+    B.componentTotalDegreeEquiv C 1 hn
+
+@[simp]
+theorem restrictTotalDegreeEquiv_apply_coe
+    (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {C : ι}
+    (hC : ∀ D, p D ↔ D = C) {n j : ℤ} (hn : n - B.rank C = j)
+    (x : (B.restrict p hp).totalDegree (restrictGrading p S) n) :
+    (B.restrictTotalDegreeEquiv p hp hC hn x : M C) = x.val C := by
+  simp [restrictTotalDegreeEquiv]
+
+@[simp]
+theorem restrictTotalDegreeEquiv_symm_apply_coe
+    (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {C : ι}
+    (hC : ∀ D, p D ↔ D = C) {n j : ℤ} (hn : n - B.rank C = j) (y : S C j) :
+    ((B.restrictTotalDegreeEquiv p hp hC hn).symm y).val = Pi.single C (y : M C) := by
+  -- The inverse of the evaluation at `C` is `Pi.single C ((1 : ℤˣ) • ·)` by definition.
+  change Pi.single C ((1 : ℤˣ) • (y : M C)) = _
+  rw [one_smul]
+
+end SingleComponent
 
 /-- The short complex of the Bott complex of a single component `C` in total degree `n` is that of
 the chain complex of `C` in degree `n - λ_C`, lifted to the universe of the Bott complex:
@@ -1176,6 +1475,21 @@ noncomputable def spectralSequenceFirstPageXIsoBiproduct [DecidableEq ι] (pq : 
   B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn ≪≫
     B.homologyComplexOnIsoBiproduct v hv hboundary hpushforward _ hband n ≪≫
     biproduct.mapIso fun C ↦ B.componentComplexHomologyIso v hv hboundary hpushforward C.val n
+
+/-- The identification of the first page with a direct sum of homologies of components is the
+identification with the homology of the band
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIso`) followed by the splitting of the band into
+its components (`TauCeti.BottChainData.homologyComplexOnIsoBiproduct`). -/
+theorem spectralSequenceFirstPageXIsoBiproduct_def [DecidableEq ι] (pq : ℤ × ℤ) (n : ℤ)
+    (hn : pq.1 + pq.2 = -n)
+    (hband : ∀ C D, v C ∈ Ioc (a pq.2) (a (pq.2 + 1)) → v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) →
+      v C = v D) :
+    B.spectralSequenceFirstPageXIsoBiproduct v hv hboundary hpushforward ha pq n hn hband =
+      B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn ≪≫
+        B.homologyComplexOnIsoBiproduct v hv hboundary hpushforward _ hband n ≪≫
+        biproduct.mapIso fun C ↦
+          B.componentComplexHomologyIso v hv hboundary hpushforward C.val n :=
+  (rfl)
 
 end Value
 

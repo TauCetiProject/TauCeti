@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 
 /-!
@@ -27,6 +31,14 @@ factors. The Bochner integral is rescaled by the same factor, for all factors
 (`TauCeti.integral_comp_mul_pi`), by the linear change of variables
 `MeasureTheory.Measure.integral_comp_linearMap` for the diagonal matrix.
 
+For `ε > 0` the dilation `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of a kernel `k`, where `d` is the dimension
+of `E`, has the same integral as `k`. Substituting `y = ε • z` turns the average of a function `g`
+against `k_ε` into the average of `z ↦ g (ε • z)` against `k`. When `g` is bounded and continuous
+at `0`, these averages converge to `(∫ k) • g 0` as `ε → 0⁺` by dominated convergence, with no sign,
+normalization or support condition on the real or complex kernel `k`. Applied to the translates of
+an `Lᵖ` function, this gives the approximate-identity property of dilated kernels in
+`TauCeti.MeasureTheory.Function.Lp.Convolution`.
+
 On the plane `ℝ × ℝ`, the Bochner case `MeasureTheory.Measure.setIntegral_comp_smul` of a set
 integral is restated with its Jacobian computed: substituting `z = c • z'` contributes the factor
 `c * c`.
@@ -44,6 +56,18 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
+* `TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul`: for `ε > 0` the dilation `k_ε` has the
+  same integral as `k`.
+* `TauCeti.integral_comp_inv_smul_smul`: the average of a function against the dilation
+  `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of a kernel is the average of its rescaling `g (ε • ·)` against `k`.
+* `MeasureTheory.Integrable.inv_pow_finrank_smul_comp_inv_smul`: the dilation `k_ε` of an
+  integrable function is integrable for every real `ε`.
+* `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0` the dilation `k_ε` has
+  the same `L¹` norm as `k`, and `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le`
+  bounds its `L¹` norm by that of `k` for every real `ε`.
+* `TauCeti.tendsto_integral_comp_inv_smul_smul`: for an integrable real or complex kernel `k` and
+  a bounded function `g` continuous at `0`, the averages of `g` against `k_ε` converge to
+  `(∫ k) • g 0` as `ε → 0⁺`.
 * `MeasureTheory.Measure.setIntegral_prod_eq_mul_smul_setIntegral_comp_smul`:
   `∫ z in s, f z = (c * c) • ∫ z in c⁻¹ • s, f (c • z)` on the plane `ℝ × ℝ`.
 -/
@@ -108,7 +132,7 @@ private theorem mul_pi_eq_toLin'_diagonal {ι : Type*} [Fintype ι] [DecidableEq
 /-- The determinant of multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is `∏ᵢ cᵢ`. -/
 private theorem det_toLin'_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι → ℝ) :
     LinearMap.det (Matrix.toLin' (Matrix.diagonal c)) = ∏ i, c i := by
-  rw [LinearMap.det_toLin', Matrix.det_diagonal]
+  rw [Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.det_diagonal]
 
 /-- **Rescaling the coordinates of `ℝ^ι`.** The image of an additive Haar measure under the
 map multiplying the `i`-th coordinate by `cᵢ ≠ 0` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`. -/
@@ -139,6 +163,19 @@ namespace TauCeti
 
 open MeasureTheory
 
+/-- Dilation of the argument of a real function by a positive factor `L⁻¹`
+rescales its squared derivative integral by the same factor. -/
+theorem integral_deriv_sq_comp_div (φ : ℝ → ℝ) {L : ℝ} (hLp : 0 < L) :
+    (∫ x, deriv (fun y ↦ φ (y / L)) x ^ 2) = (∫ x, deriv φ x ^ 2) / L := by
+  have hp (x : ℝ) :
+      deriv (fun y ↦ φ (y / L)) x ^ 2 = L⁻¹ ^ 2 * deriv φ (x / L) ^ 2 := by
+    simp only [div_eq_inv_mul, deriv_comp_mul_left, smul_eq_mul, mul_pow]
+  simp_rw [hp]
+  rw [integral_const_mul, Measure.integral_comp_div (fun y ↦ deriv φ y ^ 2) L,
+    abs_of_pos hLp, smul_eq_mul]
+  field_simp
+
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E]
 
@@ -161,5 +198,109 @@ theorem integral_comp_mul_pi {ι G : Type*} [Fintype ι] [NormedAddCommGroup G] 
   -- The coordinatewise dilation is the linear map of the diagonal matrix of the `cᵢ`.
   have h := Measure.integral_comp_linearMap μ F (Matrix.toLin' (Matrix.diagonal c))
   rwa [← Measure.mul_pi_eq_toLin'_diagonal, Measure.det_toLin'_diagonal] at h
+
+
+section Dilation
+
+open Filter Module
+open scoped Topology
+
+variable [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
+  [IsScalarTower ℝ 𝕜 V]
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- **Dilations preserve integrals.** For `ε > 0`, the dilation `y ↦ ε⁻ᵈ • g (ε⁻¹ • y)` of a
+function `g` has the same integral as `g`. -/
+theorem integral_inv_pow_finrank_smul_comp_inv_smul {ε : ℝ} (hε : 0 < ε) (g : E → V) :
+    ∫ y, (ε ^ finrank ℝ E)⁻¹ • g (ε⁻¹ • y) ∂μ = ∫ y, g y ∂μ := by
+  rw [integral_smul, Measure.integral_comp_inv_smul_of_nonneg μ g hε.le,
+    inv_smul_smul₀ (pow_ne_zero _ hε.ne')]
+
+/-- **Rescaling an average against a dilated kernel.** For `ε > 0`, the average of `g` against
+the dilation `ε⁻ᵈ k(ε⁻¹ • y)` of a kernel `k` is the average of `z ↦ g (ε • z)` against `k`. -/
+theorem integral_comp_inv_smul_smul {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (g : E → V) :
+    ∫ y, ((ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) • g y ∂μ = ∫ z, k z • g (ε • z) ∂μ := by
+  set G : E → V := fun z ↦ k z • g (ε • z)
+  have h (y : E) :
+      ((ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) • g y = (ε ^ finrank ℝ E)⁻¹ • G (ε⁻¹ • y) := by
+    simp only [G, smul_assoc, smul_inv_smul₀ hε.ne']
+  simp_rw [h]
+  exact integral_inv_pow_finrank_smul_comp_inv_smul hε G
+
+omit [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- On a zero-dimensional space every dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of `k` is `k` itself. -/
+private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero
+    (hd : finrank ℝ E = 0) (k : E → V) (ε : ℝ) (y : E) :
+    (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y) = k y := by
+  have : Subsingleton E := Module.finrank_zero_iff.1 hd
+  simp only [hd, pow_zero, inv_one, one_smul, Subsingleton.elim (ε⁻¹ • y) y]
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- **Dilations of an integrable function are integrable**, at every real scale `ε`. For
+`ε ≠ 0` this is Mathlib's `MeasureTheory.Integrable.comp_smul`. For `ε = 0` the dilation
+`y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` is, by the conventions `0⁻¹ = 0` and `0 ^ d = 0`, the zero function in
+positive dimension and `k` itself on a zero-dimensional space. So the `L¹` classes of the
+dilations of `k` form a family indexed by all of `ℝ`. -/
+theorem _root_.MeasureTheory.Integrable.inv_pow_finrank_smul_comp_inv_smul {k : E → V}
+    (hk : Integrable k μ) (ε : ℝ) :
+    Integrable (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+  · exact hk.congr (ae_of_all _ fun y ↦
+      (inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd k ε y).symm)
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp [zero_pow hd]
+  · exact (hk.comp_smul (inv_ne_zero hε)).smul _
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- For `ε ≠ 0`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has the same `L¹` norm
+`∫ ‖k‖` as `k`. -/
+theorem integral_norm_inv_pow_finrank_smul_comp_inv_smul (k : E → V) {ε : ℝ} (hε : ε ≠ 0) :
+    ∫ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ∂μ = ∫ y, ‖k y‖ ∂μ := by
+  simp_rw [norm_smul, norm_inv, Real.norm_eq_abs]
+  rw [integral_const_mul, Measure.integral_comp_inv_smul μ (fun y ↦ ‖k y‖) ε, smul_eq_mul,
+    inv_mul_cancel_left₀ (abs_ne_zero.2 (pow_ne_zero _ hε))]
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+/-- At every real scale `ε`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has `L¹`
+norm at most `∫ ‖k‖`: with equality for `ε ≠ 0`, while for `ε = 0` the dilation is `0` in
+positive dimension and `k` itself on a zero-dimensional space. -/
+theorem integral_norm_inv_pow_finrank_smul_comp_inv_smul_le (k : E → V) (ε : ℝ) :
+    ∫ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ∂μ ≤ ∫ y, ‖k y‖ ∂μ := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+  · simp only [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd, le_refl]
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simpa [zero_pow hd] using integral_nonneg fun y ↦ norm_nonneg (k y)
+  · exact (integral_norm_inv_pow_finrank_smul_comp_inv_smul k hε).le
+
+/-- **Dilations of an integrable kernel concentrate at the origin.** Let `k` be an integrable
+real or complex kernel and let `g` be an almost everywhere strongly measurable, essentially
+bounded function with values in a Banach space, continuous at `0`. Then the averages of `g`
+against the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` converge to `(∫ k) • g 0` as `ε → 0⁺`. -/
+theorem tendsto_integral_comp_inv_smul_smul [CompleteSpace V] {k : E → 𝕜} (hk : Integrable k μ)
+    {g : E → V} (hg : AEStronglyMeasurable g μ) {C : ℝ} (hgC : ∀ᵐ y ∂μ, ‖g y‖ ≤ C)
+    (hg₀ : ContinuousAt g 0) :
+    Tendsto (fun ε : ℝ ↦ ∫ y, ((ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) • g y ∂μ)
+      (𝓝[>] 0) (𝓝 ((∫ y, k y ∂μ) • g 0)) := by
+  rw [← integral_smul_const]
+  refine Tendsto.congr' (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦
+    (integral_comp_inv_smul_smul hε k g).symm) ?_
+  -- Dominated convergence: `z ↦ g (ε • z)` is bounded by `C` and tends to `g 0` as `ε → 0`.
+  have hqmp {ε : ℝ} (hε : 0 < ε) := Measure.quasiMeasurePreserving_smul μ hε.ne'
+  refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖k z‖ * C)
+    (eventually_nhdsWithin_of_forall fun ε hε ↦
+      hk.aestronglyMeasurable.smul (hg.comp_quasiMeasurePreserving (hqmp hε)))
+    (eventually_nhdsWithin_of_forall fun ε hε ↦ by
+      filter_upwards [(hqmp hε).ae hgC] with z hz
+      rw [norm_smul]
+      exact mul_le_mul_of_nonneg_left hz (norm_nonneg _))
+    (hk.norm.mul_const _) (ae_of_all _ fun z ↦ ?_)
+  have hz : Tendsto (fun ε : ℝ ↦ ε • z) (𝓝[>] 0) (𝓝 0) := by
+    have h : Tendsto (fun ε : ℝ ↦ ε • z) (𝓝 0) (𝓝 ((0 : ℝ) • z)) := tendsto_id.smul_const z
+    rw [zero_smul] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  exact (hg₀.tendsto.comp hz).const_smul (k z)
+
+end Dilation
 
 end TauCeti

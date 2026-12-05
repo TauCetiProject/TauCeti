@@ -16,7 +16,6 @@ import TauCeti.Analysis.ODE.EnergyEstimate.Index
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Complex.Module.Exp
 import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
 
 /-!
@@ -53,8 +52,8 @@ the Fredholm equivalence and the equality of indices are proved in a unitary tri
   `‖dX(γ(s))‖` stays at most `max a π < 2π`, so the gap estimate on the nonzero modes
   (`mul_sq_norm_le_mul_sq_norm_floerSobolevOperator_of_sliceAverageL_eq_zero`) holds uniformly.
   At `τ = 1` the operator is `∂s + i ∂t - π`, the stationary cylinder operator over the orbit `0`
-  of `Q`, whose return map `exp (-π i) = -1` has no eigenvalue `1`; it is an
-  isomorphism `W^{1,2} ≃ L²` (`TauCeti.Floer.bijective_stationarySobolevOperator_ofComplexModule`)
+  of `Q`, whose return map `exp (-π i) = -1` has no eigenvalue `1`; it is an isomorphism
+  `W^{1,2} ≃ L²` (`TauCeti.Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule`)
   that commutes with the slice average, so it maps the nonzero modes onto the nonzero modes.
 * **The range and the cokernel.** Hence the range of `D` is the zero mode of the range of `M` plus
   the nonzero modes (`TauCeti.SymplecticForm.range_floerSobolevOperator_eq_map_sup_ker`), `D` is
@@ -266,7 +265,8 @@ private theorem norm_fderiv_hamiltonianVectorField_segment_le (hg : ∀ v w, ω 
   refine (ω.norm_fderiv_hamiltonianVectorField_const_mul_add_const_mul_le hHs
     (contDiff_const.mul (contDiff_norm_sq ℝ)) _ _ _).trans ?_
   have hQ : ‖fderiv ℝ (ω.hamiltonianVectorField fun y : V ↦ π / 2 * ‖y‖ ^ 2) (γ s)‖ ≤ π :=
-    norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg pi_pos.le (γ s)
+    (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg π (γ s)).trans_eq
+      (abs_of_pos pi_pos)
   rw [abs_of_nonneg (sub_nonneg.2 hτ.2), abs_of_nonneg hτ.1]
   nlinarith [le_max_left a π, le_max_right a π, hτ.1, hτ.2,
     mul_le_mul_of_nonneg_left (haγ s) (sub_nonneg.2 hτ.2), mul_le_mul_of_nonneg_left hQ hτ.1]
@@ -293,7 +293,8 @@ private theorem ker_sliceAverageLp_le_range_floerSobolevOperator_of_bijective
   have hQ₂ : ContDiff ℝ 2 Q := contDiff_const.mul (contDiff_norm_sq ℝ)
   have hQ₂' : ContDiff ℝ 2 (Function.uncurry fun (_ : ℝ) ↦ Q) := hQ₂.comp contDiff_snd
   have hQγ (s : ℝ) : ‖fderiv ℝ (ω.hamiltonianVectorField Q) (γ s)‖ ≤ π :=
-    norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg pi_pos.le (γ s)
+    (norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg π (γ s)).trans_eq
+      (abs_of_pos pi_pos)
   set b := max a π
   have hb : b < 2 * π := max_lt ha (by linarith [pi_pos])
   -- The nonzero modes of `W^{1,2}`, as `L²` jets, and of `L²`. Every operator of the segment, the
@@ -368,28 +369,8 @@ private theorem bijective_floerSobolevOperator_quadratic (hω : ∀ v w, ω v w 
     funext z
     rw [floerJetCoeff_const_eq, hX, ContinuousLinearMap.fderiv]
     ext v <;> simp [Floer.stationaryJetCoeff_apply, B, Jc, sub_eq_add_neg]
-  have hS : ∀ (t : AddCircle (1 : ℝ)) (v w : F),
-      (inner ℂ ((ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t v) w).im +
-        (inner ℂ v ((ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t w)).im = 0 := by
-    intro t v w
-    simp [B, Jc, AlmostComplexStructure.ofComplexModule_apply, inner_smul_left, inner_smul_right,
-      ← Complex.coe_smul]
-  have hdet : LinearMap.det ((1 - dysonSeriesLeft
-      (fun t : ℝ ↦ (ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t) 1 :
-        F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0 := by
-    have h2 : (1 - dysonSeriesLeft
-        (fun t : ℝ ↦ (ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t) 1 :
-          F →L[ℝ] F) = (2 : ℝ) • ContinuousLinearMap.id ℝ F := by
-      have hconst : (fun t : ℝ ↦ (ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t) =
-          fun _ ↦ B := rfl
-      rw [hconst, dysonSeriesLeft_const, one_smul,
-        AlmostComplexStructure.exp_neg_pi_smul_ofComplexModule]
-      ext v
-      simp [two_smul]
-    rw [h2, toLinearMap_smul, coe_id, LinearMap.det_smul, LinearMap.det_id, mul_one]
-    exact pow_ne_zero _ two_ne_zero
   rw [floerSobolevOperator_def, hcoeff, ← Floer.stationarySobolevOperator_def]
-  exact Floer.bijective_stationarySobolevOperator_ofComplexModule contDiff_const hS hdet
+  exact Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule
 
 /-- **The nonzero modes lie in the range of the linearized operator.** Let `F` be a
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, let `H_s`

@@ -54,7 +54,10 @@ taken; an open set on which all three are at most `R` already lies in `S_R`
 `R q` gives the truncation at these heights (`TauCeti.ThricePuncturedSphere.truncationAt`), also
 compact (`TauCeti.ThricePuncturedSphere.isCompact_truncationAt`); with a smaller height on one end
 it is `S_R` cut short along a circle of that end
-(`TauCeti.ThricePuncturedSphere.truncation_inter_eq_truncationAt`). In the real coordinates
+(`TauCeti.ThricePuncturedSphere.truncation_inter_eq_truncationAt`). For `R ≥ 0`, `S_R` is
+`S₀ = {1/2 ≤ ‖w‖, 1/2 ≤ ‖w - 1‖, ‖w‖ ≤ 2}` (`TauCeti.ThricePuncturedSphere.mem_truncation_zero_iff`)
+together with the annuli of the three ends between the heights `0` and `R`
+(`TauCeti.ThricePuncturedSphere.truncation_eq_union`). In the real coordinates
 `ℝ × ℝ ≃ ℂ` the longitudinal coordinates are measurable
 (`Puncture.measurable_re_endCoord`), and so are the truncation and its parts `±s ≤ c` on an end
 (`TauCeti.ThricePuncturedSphere.measurableSet_preimage_truncation`,
@@ -63,8 +66,10 @@ increase with `R` and exhaust `S` (`TauCeti.ThricePuncturedSphere.truncation_mon
 `TauCeti.ThricePuncturedSphere.iUnion_truncation`), so integrals over `S` are their limits as
 `R → ∞`. Every compact subset of `S` already lies in the interior of one truncation
 (`TauCeti.ThricePuncturedSphere.exists_subset_interior_truncation`), so the interiors of the
-truncations form an exhaustion of `S` by open sets with compact closures, on which local statements
-about maps on `S` can be assembled.
+truncations at heights tending to infinity eventually contain it
+(`TauCeti.ThricePuncturedSphere.eventually_subset_interior_truncation`). They form an exhaustion
+of `S` by open sets with compact closures, on which local statements about maps on `S` can be
+assembled.
 
 Moving the end at `0` by `w ↦ (w - c) / a` gives an input end with center `c` and scale `a`.
 For a family of such ends with separated discs, a point of one disc lies off the support discs of
@@ -226,6 +231,13 @@ theorem endCenter_eq_zero_or_eq_one (q : Puncture) : q.endCenter = 0 ∨ q.endCe
 theorem ne_endCenter {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) (q : Puncture) : w ≠ q.endCenter := by
   rcases q.endCenter_eq_zero_or_eq_one with h | h <;> rw [h]
   exacts [hw.1, hw.2]
+
+/-- A point at distance less than `1` from the center of a finite end, other than the center, lies
+in the thrice-punctured sphere: it is neither `0` nor `1`. -/
+theorem ne_zero_and_ne_one_of_norm_sub_endCenter_lt {q : Puncture} (hq : q ≠ inf) {w : ℂ}
+    (hc : w ≠ q.endCenter) (h : ‖w - q.endCenter‖ < 1) : w ≠ 0 ∧ w ≠ 1 := by
+  refine ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩ <;> [rw [h0] at hc h; rw [h1] at hc h] <;>
+    cases q <;> simp_all
 
 /-- Every end lift is a scaled exponential about its center. -/
 theorem cylindricalEndLift_eq (q : Puncture) (z : ℂ) :
@@ -439,14 +451,20 @@ theorem exp_neg_two_pi_div_two_le_norm_sub_endCenter {q r : Puncture} (hq : q �
   linarith [one_sub_norm_sub_endCenter_le hq hr hrq w,
     Real.exp_le_one_iff.2 (by linarith [Real.pi_pos] : -(2 * π) ≤ 0)]
 
-/-- **The part `s > 0` of a positive end lies in the disc `‖w‖ ≤ 2 exp (2π)`.** -/
-theorem norm_le_two_mul_exp_of_re_endCoord_pos {q : Puncture} (hq : q ≠ inf) {w : ℂ}
-    (h : 0 < (q.endCoord w).re) : ‖w‖ ≤ 2 * Real.exp (2 * π) := by
+/-- **The part `s > 0` of a positive end lies in the disc `‖w‖ < 3/2`.** -/
+theorem norm_lt_three_halves_of_re_endCoord_pos {q : Puncture} (hq : q ≠ inf) {w : ℂ}
+    (h : 0 < (q.endCoord w).re) : ‖w‖ < 3 / 2 := by
   have hlt : ‖w - q.endCenter‖ < 1 / 2 :=
     not_le.1 fun h' => (not_le.2 h) (re_endCoord_nonpos_of_le_norm_sub_endCenter hq h')
   have h₁ := norm_add_le (w - q.endCenter) q.endCenter
   rw [sub_add_cancel] at h₁
-  linarith [norm_endCenter_le_one q, Real.one_le_exp (by positivity : 0 ≤ 2 * π)]
+  linarith [norm_endCenter_le_one q]
+
+/-- **The part `s > 0` of a positive end lies in the disc `‖w‖ ≤ 2 exp (2π)`.** -/
+theorem norm_le_two_mul_exp_of_re_endCoord_pos {q : Puncture} (hq : q ≠ inf) {w : ℂ}
+    (h : 0 < (q.endCoord w).re) : ‖w‖ ≤ 2 * Real.exp (2 * π) := by
+  linarith [norm_lt_three_halves_of_re_endCoord_pos hq h,
+    Real.one_le_exp (by positivity : 0 ≤ 2 * π)]
 
 /-- Off the disc `‖w‖ < exp (-2π) / 2`, the longitudinal coordinate of the end at `0` is at most
 `1`. -/
@@ -667,14 +685,60 @@ theorem exists_mem_neighborhood_cylindricalEndLift (q : Puncture) {z : ℂ}
     rw [coe_negativeEnd_apply_mk]
     simp [Complex.re_add_im]
 
+/-- **The end lift slightly beyond height `0`.** The end lift of `q` stays in the thrice-punctured
+sphere on the half-plane `2π (±Re z) > -log 2`, which contains the circle at height `0` of the end:
+on the input ends it stays within distance `exp (-2π Re z) / 2 < 1` of the centre `0` or `1` of the
+end, and on the output end at distance `2 exp (-2π Re z) > 1` from `0`, so it never meets the other
+puncture. -/
+theorem cylindricalEndLift_ne_zero_and_ne_one_of_neg_log_two_lt (q : Puncture) {z : ℂ}
+    (hz : -Real.log 2 < 2 * π * (q.endSign * z.re)) :
+    q.cylindricalEndLift z ≠ 0 ∧ q.cylindricalEndLift z ≠ 1 := by
+  have he : Complex.exp (-(2 * (π : ℂ)) * z) ≠ 0 := Complex.exp_ne_zero _
+  have hn : ‖Complex.exp (-(2 * (π : ℂ)) * z)‖ = Real.exp (-(2 * π * z.re)) := by
+    rw [Complex.norm_exp, re_neg_two_pi_mul, neg_mul]
+  -- The bound on the input ends, where `±Re z = Re z`, and on the output end, where it is `-Re z`.
+  have hlt (h : -Real.log 2 < 2 * π * z.re) : ‖Complex.exp (-(2 * (π : ℂ)) * z)‖ < 2 := by
+    rw [hn]
+    exact (Real.exp_lt_exp.2 (by linarith)).trans_eq (Real.exp_log two_pos)
+  have hgt (h : -Real.log 2 < 2 * π * -z.re) : 2⁻¹ < ‖Complex.exp (-(2 * (π : ℂ)) * z)‖ := by
+    have h2 : Real.exp (-Real.log 2) = 2⁻¹ := by rw [Real.exp_neg, Real.exp_log two_pos]
+    rw [hn, ← h2]
+    exact Real.exp_lt_exp.2 (by linarith)
+  cases q with
+  | zero =>
+    simp only [endSign_zero, one_mul] at hz
+    have h₂ := hlt hz
+    rw [cylindricalEndLift_zero]
+    refine ⟨div_ne_zero he two_ne_zero, fun h ↦ ?_⟩
+    rw [div_eq_one_iff_eq two_ne_zero] at h
+    rw [h] at h₂
+    norm_num at h₂
+  | one =>
+    simp only [endSign_one, one_mul] at hz
+    have h₂ := hlt hz
+    rw [cylindricalEndLift_one]
+    refine ⟨fun h ↦ ?_, fun h ↦ he ?_⟩
+    · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq two_ne_zero] at h
+      rw [h] at h₂
+      norm_num at h₂
+    · rw [sub_eq_self, div_eq_zero_iff] at h
+      exact h.resolve_right two_ne_zero
+  | inf =>
+    simp only [endSign_inf, neg_one_mul] at hz
+    have h₂ := hgt hz
+    rw [cylindricalEndLift_inf]
+    refine ⟨mul_ne_zero two_ne_zero he, fun h ↦ ?_⟩
+    have h' := congrArg norm h
+    rw [norm_mul, norm_one, Complex.norm_ofNat] at h'
+    linarith
+
 /-- A point of an end with positive signed longitudinal coordinate lies in the thrice-punctured
 sphere: it is neither `0` nor `1`. -/
 theorem cylindricalEndLift_ne_zero_and_ne_one (q : Puncture) {z : ℂ}
     (hz : 0 < q.endSign * z.re) :
-    q.cylindricalEndLift z ≠ 0 ∧ q.cylindricalEndLift z ≠ 1 := by
-  obtain ⟨p, -, hp⟩ := q.exists_mem_neighborhood_cylindricalEndLift hz
-  rw [← hp]
-  exact p.property
+    q.cylindricalEndLift z ≠ 0 ∧ q.cylindricalEndLift z ≠ 1 :=
+  q.cylindricalEndLift_ne_zero_and_ne_one_of_neg_log_two_lt (by
+    nlinarith [Real.log_pos one_lt_two, Real.pi_pos])
 
 /-- A point with positive signed longitudinal coordinate on an end lies in the thrice-punctured
 sphere: it is neither `0` nor `1`. -/
@@ -855,6 +919,41 @@ theorem truncation_eq (R : ℝ) :
         Metric.closedBall 0 (2 * Real.exp (2 * π * R)) := by
   rw [← truncationAt_const, truncationAt_eq]
 
+/-- **Membership in the truncation `S₀`.** A point lies in `S₀` exactly when it is at distance at
+least `1/2` from both inputs `0` and `1` and at distance at most `2` from `0`. -/
+theorem mem_truncation_zero_iff {w : ℂ} :
+    w ∈ truncation 0 ↔ 1 / 2 ≤ ‖w‖ ∧ 1 / 2 ≤ ‖w - 1‖ ∧ ‖w‖ ≤ 2 := by
+  rw [truncation_eq]
+  simp [and_assoc]
+
+/-- For `R ≥ 0`, the truncation `S_R` is the truncation `S₀` together with the annuli of the three
+ends between the heights `0` and `R`. -/
+theorem truncation_eq_union {R : ℝ} (hR : 0 ≤ R) :
+    truncation R = ((truncation 0 ∪ {w | 2 ≤ ‖w‖ ∧ ‖w‖ ≤ 2 * Real.exp (2 * π * R)}) ∪
+      {w | Real.exp (-(2 * π * R)) / 2 ≤ ‖w‖ ∧ ‖w‖ ≤ 1 / 2}) ∪
+        {w | Real.exp (-(2 * π * R)) / 2 ≤ ‖w - 1‖ ∧ ‖w - 1‖ ≤ 1 / 2} := by
+  have he : Real.exp (-(2 * π * R)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
+  have he' : 1 ≤ Real.exp (2 * π * R) := Real.one_le_exp_iff.2 (by nlinarith [Real.pi_pos])
+  ext w
+  have h₁ : ‖w‖ - 1 ≤ ‖w - 1‖ := by simpa using norm_sub_norm_le w 1
+  have h₂ : 1 - ‖w‖ ≤ ‖w - 1‖ := by simpa [norm_sub_rev] using norm_sub_norm_le (1 : ℂ) w
+  simp only [truncation_eq, mul_zero, neg_zero, Real.exp_zero, mul_one, mem_union, mem_inter_iff,
+    mem_ofPred_eq, Metric.mem_closedBall, dist_zero_right]
+  constructor
+  · rintro ⟨⟨ha, hb⟩, hc⟩
+    by_cases h₃ : 2 < ‖w‖
+    · exact .inl (.inl (.inr ⟨h₃.le, hc⟩))
+    by_cases h₄ : ‖w‖ < 1 / 2
+    · exact .inl (.inr ⟨ha, h₄.le⟩)
+    by_cases h₅ : ‖w - 1‖ < 1 / 2
+    · exact .inr ⟨hb, h₅.le⟩
+    exact .inl (.inl (.inl ⟨⟨by linarith, by linarith⟩, by linarith⟩))
+  · rintro (((⟨⟨ha, hb⟩, hc⟩ | ⟨ha, hb⟩) | ⟨ha, hb⟩) | ⟨ha, hb⟩)
+    · exact ⟨⟨by linarith, by linarith⟩, by linarith⟩
+    · exact ⟨⟨by linarith, by linarith⟩, hb⟩
+    · exact ⟨⟨ha, by linarith⟩, by linarith⟩
+    · exact ⟨⟨by linarith, ha⟩, by linarith⟩
+
 /-- The points of the disc `‖w‖ ≤ 2 exp (2πR)` outside the truncation `S_R` lie in the open disc
 `‖w‖ < 2 exp (2π)`: for `R ≥ 0` they are within `exp (-2πR) / 2 ≤ 1 / 2` of `0` or `1`, and for
 `R < 0` the disc is already smaller. -/
@@ -996,6 +1095,15 @@ theorem exists_subset_interior_truncation {C : Set ℂ} (hC : IsCompact C)
   obtain ⟨n, hn⟩ := hC.elim_directed_cover _ (fun _ => isOpen_interior) hcover
     (Monotone.directed_le fun _ _ h => interior_mono (truncation_mono (Nat.cast_le.2 h)))
   exact ⟨n, hn⟩
+
+/-- As the heights `T i` tend to infinity, the interiors of the truncations `S_{T i}` eventually
+contain every compact subset of the thrice-punctured sphere `S`. -/
+theorem eventually_subset_interior_truncation {ι : Type*} {l : Filter ι} {T : ι → ℝ}
+    (hT : Filter.Tendsto T l Filter.atTop) {C : Set ℂ} (hC : IsCompact C)
+    (hCS : C ⊆ {w : ℂ | w ≠ 0 ∧ w ≠ 1}) : ∀ᶠ i in l, C ⊆ interior (truncation (T i)) := by
+  obtain ⟨R, hR⟩ := exists_subset_interior_truncation hC hCS
+  filter_upwards [hT.eventually_ge_atTop R] with i hi
+  exact hR.trans (interior_mono (truncation_mono hi))
 
 /-! ### Moving input ends
 

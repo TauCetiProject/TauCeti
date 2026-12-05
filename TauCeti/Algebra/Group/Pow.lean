@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.ModEq
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.Algebra.Ring.Nat
@@ -24,6 +25,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_eq_pow_of_pow_succ_eq_pow`: if `a ^ (n + 1) = a ^ n` then `a ^ k = a ^ n` for all
   `k ≥ n`.
 * `TauCeti.pow_pow_eq_self_of_pow_sq_eq_self`: if `a ^ (q ^ 2) = a` then `(a ^ q) ^ q = a`.
+* `TauCeti.pow_pow_eq_self`: if `a ^ q = a`, then `a ^ q ^ k = a` for every `k : ℕ`.
+* `TauCeti.pow_eq_self_of_pow_sub_one_eq_one`: if `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`.
 * `TauCeti.pow_eq_one_or_pow_eq_self_of_sq_eq_one`: if `x ^ 2 = 1`, every power of `x` is `1`
   or `x`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
@@ -37,6 +40,10 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
   power `(n + 1) / 2` inverts squaring on elements killed by `n`.
 * `TauCeti.directed_dvd_pow`: the powers of an element form a directed family for divisibility.
+* `Function.Surjective.surjective_pow`: a surjective multiplicative map preserves surjectivity of
+  the `n`-th power map.
+* `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
+  if and only if `x ^ (q ^ k - 1) = 1`.
 -/
 
 public section
@@ -68,6 +75,16 @@ theorem pow_eq_pow_of_pow_succ_eq_pow {n : ℕ} (h : a ^ (n + 1) = a ^ n) {k : �
 elements is fixed by applying the `q`-power map twice. -/
 theorem pow_pow_eq_self_of_pow_sq_eq_self (ha : a ^ q ^ 2 = a) : (a ^ q) ^ q = a := by
   rw [← pow_mul, ← sq q, ha]
+
+/-- If `a ^ q = a`, then `a ^ q ^ k = a` for every `k : ℕ`. -/
+theorem pow_pow_eq_self (ha : a ^ q = a) (k : ℕ) : a ^ q ^ k = a := by
+  have h := Function.IsFixedPt.iterate (f := (· ^ q)) ha k
+  rwa [pow_iterate, Function.IsFixedPt] at h
+
+/-- If `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`. -/
+theorem pow_eq_self_of_pow_sub_one_eq_one {n : ℕ} (hn : n ≠ 0) (ha : a ^ (n - 1) = 1) :
+    a ^ n = a := by
+  rw [← pow_sub_one_mul hn, ha, one_mul]
 
 /-- If `x ^ 2 = 1`, every power of `x` is `1` or `x`: the power is determined by the parity of
 the exponent. This is the monoid form, for natural exponents, of the group statement
@@ -159,3 +176,26 @@ theorem eq_one_of_pow_pow_eq_one {p k : ℕ} {m : M}
     exact hk
 
 end TauCeti
+
+/-- A surjective multiplicative map preserves surjectivity of the `n`-th power map. For instance,
+if every element of a ring is an `n`-th power, then so is every element of each of its quotients;
+no ideal or characteristic hypothesis is needed. -/
+theorem Function.Surjective.surjective_pow {F M N : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] {f : F} (hf : Function.Surjective f) {n : ℕ}
+    (h : Function.Surjective fun x : M ↦ x ^ n) : Function.Surjective fun y : N ↦ y ^ n := by
+  intro y
+  obtain ⟨x, rfl⟩ := hf y
+  obtain ⟨z, rfl⟩ := h x
+  exact ⟨f z, (map_pow f z n).symm⟩
+
+/-- A unit `x` in a monoid is periodic of period `k` under `y ↦ y ^ q` (`0 < q`) if and only if
+`x ^ (q ^ k - 1) = 1`. -/
+theorem IsUnit.isPeriodicPt_pow_iff {M : Type*} [Monoid M] {x : M} (hx : IsUnit x)
+    {q : ℕ} (hq : 0 < q) (k : ℕ) :
+    Function.IsPeriodicPt (· ^ q) k x ↔ x ^ (q ^ k - 1) = 1 := by
+  simp only [Function.IsPeriodicPt, Function.IsFixedPt, pow_iterate]
+  conv_lhs =>
+    rw [← Nat.sub_add_cancel (Nat.one_le_pow k q hq), pow_succ]
+    rhs
+    rw [← one_mul x]
+  exact hx.mul_left_inj

@@ -31,6 +31,9 @@ normalized resolvent `(1 - r p)⁻¹` (`TauCeti.WeakParameterSymbol.normalizedRe
   (`TauCeti.WeakParameterSymbol.coefficient_sharpTerm`).
 * `TauCeti.WeakParameterSymbol.toSymbol_sharpTerm`: at a parameter `r ∈ R` it is the term
   `TauCeti.Symbol.sharpTerm` of the composition expansion of the values `b(r)` and `a(r)`.
+* `TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol`: the remainders of the
+  composition expansions of the values of a weakly parameter-dependent symbol with a fixed symbol
+  of compact spatial support are bounded uniformly in the parameter.
 * `TauCeti.WeakParameterSymbol.iteratedDerivSymbol_sharpTerm`: **Leibniz's rule.** Its `j`-th
   parameter derivative is the sum of the terms `(j choose i) sharpTerm (∂_r^i b) (∂_r^(j - i) a) k`
   of the composition expansions of the parameter derivatives, each of order
@@ -126,6 +129,18 @@ theorem toSymbol_sharpTerm (b : WeakParameterSymbol n R W U d m')
           (Symbol.spatialDeriv j (a.toSymbol hr)) k).coefficient p := by
       rw [← coefficient_toSymbol _ hr, ih, toSymbol_frequencyDeriv, toSymbol_spatialDeriv]
     simp [sharpTerm_succ, Symbol.coefficient_sharpTerm_succ, h]
+
+/-- **Uniform bounds for the composition remainder.** For a weakly parameter-dependent symbol `c`
+and a symbol `b` with compact spatial support, the remainders
+`R_N(c(r), b) = c(r) # b - ∑_{k < N} sharpTerm c(r) b k` of the composition expansions of the
+values of `c` with `b`, symbols of order `m + ν - N`, have every seminorm bounded uniformly in the
+parameter `r ∈ R`. -/
+theorem bddAbove_seminorm_sharpRemainder_toSymbol (c : WeakParameterSymbol n R W U d m)
+    {ν : ℝ} {b : Symbol n V W ν} (hb : b.HasCompactSpatialSupport) (N : ℕ)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    BddAbove (Set.range fun r : R ↦
+      Symbol.seminorm K α β ((c.toSymbol r.property).sharpRemainder b hb N)) :=
+  Symbol.bddAbove_seminorm_sharpRemainder c.bddAbove_seminorm_toSymbol hb N K α β
 
 /-- **Closed form of the composition terms.** At a parameter `r ∈ R`, `sharpTerm b a k` is
 `((-i)ᵏ / k!) ∑_{|w| = k} ∂_ξ^w b ∘ ∂_x^w a`, the sum over the words `w` of length `k` in the

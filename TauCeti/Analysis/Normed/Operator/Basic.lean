@@ -45,8 +45,9 @@ A left inverse `S` of `T` modulo an error term gives the estimate
 `T` with `‖T‖ ≤ M`, `‖a v + b T v‖² ≤ (1 + M²) (a² + b²) ‖v‖²`
 (`ContinuousLinearMap.norm_smul_add_smul_apply_sq_le`), and over `ℝ` or `ℂ` an endomorphism `B`
 with `‖B‖ ≤ 1` satisfies `‖v • B f + conj v • f‖ ≤ 2 ‖v‖ ‖f‖`
-(`ContinuousLinearMap.norm_smul_apply_add_conj_smul_le`). The difference of two
-compositions obeys the three-term estimate
+(`ContinuousLinearMap.norm_smul_apply_add_conj_smul_le`). A real operator `L` satisfies
+`‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖` (`ContinuousLinearMap.norm_apply_inv_norm_smul_le`). The difference of
+two compositions obeys the three-term estimate
 `‖A' ∘ B' - A ∘ B‖ ≤ ‖A' - A‖ ‖B' - B‖ + ‖A' - A‖ ‖B‖ + ‖A‖ ‖B' - B‖`
 (`ContinuousLinearMap.enorm_comp_sub_comp_le` in extended norms,
 `ContinuousLinearMap.norm_comp_sub_comp_le` in operator norms). The conjugates `G ∘ K ∘ M` and
@@ -95,10 +96,13 @@ both operators and both vectors (`ContinuousLinearMap.norm_smul_apply_add_smul_a
 
 Over `ℝ` or `ℂ`, two-sided norm bounds `1 - δ < ‖T v‖ < 1 + δ` on a `δ`-net of the unit sphere
 extend to bounds `(1 - 3 δ) ‖v‖ ≤ ‖T v‖ ≤ (1 + 3 δ) ‖v‖` on the whole space
-(`ContinuousLinearMap.norm_apply_bounds_of_net`). Over a normed `ℝ`-algebra, an operator sending
+(`ContinuousLinearMap.norm_apply_bounds_of_net`). Over a normed `ℝ`-algebra the operator norm is
+homogeneous for integer multiples (`ContinuousLinearMap.normSMulClass_int`), and an operator sending
 the ball `ball 0 r`, `r > 0`, into `ball 0 s` has operator norm at most `s / r`
 (`ContinuousLinearMap.opNorm_le_of_mapsTo_ball`), so at most one when it maps `ball 0 r` into
-itself (`ContinuousLinearMap.opNorm_le_one_of_mapsTo_ball`).
+itself (`ContinuousLinearMap.opNorm_le_one_of_mapsTo_ball`). Conversely, a continuous semilinear
+map of operator norm at most `κ` maps `ball y (r / κ)` into `ball (L y) r`
+(`ContinuousLinearMap.mapsTo_ball_div_of_opNorm_le`).
 
 If `J * J = -1` for a continuous linear operator `J` on a normed space over any nontrivially
 normed field, then the block-diagonal operator `diag(J, J)` on `V × V` also squares to `-1`
@@ -278,6 +282,14 @@ theorem norm_smul_apply_add_conj_smul_le {𝕜 E : Type*} [RCLike 𝕜] [Seminor
         rw [norm_smul, norm_smul, RCLike.norm_conj]
     _ ≤ 2 * ‖v‖ * ‖f‖ := by nlinarith [norm_nonneg v]
 
+/-- A real operator applied to the normalized vector `‖x‖⁻¹ • x` has norm at most its operator
+norm. -/
+theorem norm_apply_inv_norm_smul_le {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F) (x : E) :
+    ‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖ :=
+  (L.le_opNorm _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (TauCeti.norm_inv_norm_smul_le_one x))
+
 section SemilinearFamily
 
 variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
@@ -417,6 +429,14 @@ theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[�
     (opNorm_comp_comp_le _ _ _))
 
 section Inverse
+
+/-- An injective continuous linear map into a normed space separates points in its
+seminormed domain, so the existing seminorm is a norm. -/
+abbrev normedAddCommGroupOfInjective {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : E →L[𝕜] F) (hf : Function.Injective f) :
+    NormedAddCommGroup E :=
+  NormedAddCommGroup.ofSeparation fun x hx ↦ hf <|
+    (norm_eq_zero.mp (norm_image_of_norm_eq_zero f f.continuous (x := x) hx)).trans f.map_zero.symm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
@@ -614,7 +634,37 @@ theorem norm_apply_bounds_of_net (T : V →L[𝕜] F) {t : Set V} {δ : ℝ}
 
 end Net
 
+section IntSMul
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The operator norm is homogeneous for integer multiples, `‖n • L‖ = ‖n‖ * ‖L‖`, when the scalar
+field is a normed `ℝ`-algebra: the operators then form a real normed space. -/
+instance normSMulClass_int : NormSMulClass ℤ (E →L[𝕜] F) :=
+  let _ : NormedSpace ℝ (E →L[𝕜] F) := NormedSpace.restrictScalars ℝ 𝕜 (E →L[𝕜] F)
+  ⟨fun n L ↦ by simpa only [Int.norm_cast_real] using norm_zsmul ℝ n L⟩
+
+end IntSMul
+
 section MapsToBall
+
+section
+
+variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+  {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+
+/-- A continuous semilinear map `L` with `‖L‖ ≤ κ` maps the ball `ball y (r / κ)` into
+`ball (L y) r`. -/
+theorem mapsTo_ball_div_of_opNorm_le (L : E →SL[σ₁₂] F) {κ : NNReal} (hL : ‖L‖ ≤ κ) (y : E)
+    (r : ℝ) : Set.MapsTo L (Metric.ball y (r / κ)) (Metric.ball (L y) r) := fun x hx => by
+  rcases eq_or_ne κ 0 with rfl | hκ
+  · simp at hx
+  have h := (L.lipschitzWith.weaken (by exact_mod_cast hL)).mapsTo_ball hκ y (r / κ) hx
+  rwa [mul_div_cancel₀ r (NNReal.coe_ne_zero.2 hκ)] at h
+
+end
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]

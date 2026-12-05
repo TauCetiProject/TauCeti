@@ -45,13 +45,14 @@ public section
 
 namespace ContinuousMap
 
-variable {X : Type*} [TopologicalSpace X] [Mul X] [ContinuousMul X] [LocallyCompactSpace X]
-  {Z : Type*} [TopologicalSpace Z]
+variable {X : Type*} [TopologicalSpace X] [Mul X] [ContinuousMul X]
+  {Z : Type*} [TopologicalSpace Z] [LocallyCompactPair X Z]
 
 /-- The family `x ↦ (y ↦ Ψ y (y * x))` attached to a two-variable continuous map `Ψ`: the
 uncurried `Ψ` precomposed with the coordinate swap `(x, y) ↦ (y, x)` followed by the shear
-`(a, b) ↦ (a, a * b)` of `Homeomorph.shearMulRight`, curried again. Local compactness makes
-evaluation continuous, which is what makes the family jointly continuous. -/
+`(a, b) ↦ (a, a * b)` of `Homeomorph.shearMulRight`, curried again. Local compactness of the pair
+`(X, Z)`, for instance local compactness of `X`, makes evaluation `C(X, Z) × X → Z` continuous,
+which is what makes the family jointly continuous. -/
 noncomputable def compSwapShearMulRight (Ψ : C(X, C(X, Z))) : C(X, C(X, Z)) :=
   curry ⟨fun p : X × X => Ψ p.2 (p.2 * p.1),
     continuous_eval.comp ((Ψ.continuous.comp continuous_snd).prodMk

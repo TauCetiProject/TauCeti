@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Analysis.Normed.Operator.NormedSpace
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Operator norms of maps into and out of a product
@@ -16,10 +17,14 @@ operator norm at most `‖f‖ + ‖g‖` (`ContinuousLinearMap.opNorm_coprod_le
 `‖g‖` (`ContinuousLinearMap.opNorm_le_opNorm_coprod_left`,
 `ContinuousLinearMap.opNorm_le_opNorm_coprod_right`). The upper bound bounds solution
 operators assembled from separate operators for each component of the data, for instance the
-forcing and the initial datum of an evolution equation. A continuous linear map out of `𝕜 × 𝕜`
-is determined by its values on the coordinate vectors
-(`ContinuousLinearMap.apply_mk_eq_smul_add_smul`), and has operator norm at most
-`‖f (1, 0)‖ + ‖f (0, 1)‖`
+forcing and the initial datum of an evolution equation. Changing the first component from `f'`
+to `f` moves the map by at most `‖f - f'‖` (`ContinuousLinearMap.opNorm_coprod_sub_coprod_le`), as
+when a stabilized operator `(x, σ) ↦ T x + B σ` is perturbed through `T`. A continuous linear map
+out of `𝕜 × 𝕜` is determined by its values on the coordinate vectors
+(`ContinuousLinearMap.apply_mk_eq_smul_add_smul`), so it vanishes once it vanishes on them
+(`ContinuousLinearMap.eq_zero_of_apply_one_zero_of_apply_zero_one`); a vector `(a, b)` is in the
+kernel of a functional `f` exactly when `a f(1, 0) + b f(0, 1) = 0`
+(`ContinuousLinearMap.mk_mem_ker_iff`). It has operator norm at most `‖f (1, 0)‖ + ‖f (0, 1)‖`
 (`ContinuousLinearMap.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one`). The map
 `(x, y) ↦ (x, c • y)` on a product with `‖c‖ ≤ 1` is a contraction
 (`ContinuousLinearMap.norm_inl_comp_fst_add_smul_inr_comp_snd_le`). For an
@@ -31,7 +36,9 @@ The map `x ↦ (x, f x)` into a product, the derivative of a graph map, has oper
 `max 1 ‖f‖` (`ContinuousLinearMap.opNorm_id_prod_le`). Padding a map with the zero second
 component does not change its norm (`ContinuousLinearMap.opNorm_prod_zero`), and projecting a map
 into a product to its first component does not increase it
-(`ContinuousLinearMap.opNorm_fst_comp_le`).
+(`ContinuousLinearMap.opNorm_fst_comp_le`). A map into a triple product `F × G × H` has operator
+norm at most `C` once each of its three components is bounded by `C` times the norm of the argument
+(`ContinuousLinearMap.opNorm_le_bound_of_components`).
 -/
 
 public section
@@ -48,6 +55,13 @@ theorem opNorm_coprod_le (f : E →L[𝕜] G) (g : F →L[𝕜] G) : ‖f.coprod
   exact (opNorm_add_le _ _).trans (add_le_add
     ((f.opNorm_comp_le _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le _ _ _)))
     ((g.opNorm_comp_le _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_snd_le _ _ _))))
+
+/-- Two coproducts with the same second component are within the operator norm of the difference
+of their first components. -/
+theorem opNorm_coprod_sub_coprod_le (f f' : E →L[𝕜] G) (g : F →L[𝕜] G) :
+    ‖f.coprod g - f'.coprod g‖ ≤ ‖f - f'‖ := by
+  rw [← coprod_sub, sub_self, coprod_zero_right]
+  exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le _ _ _))
 
 /-- The operator norm of `f` is at most that of `(x, y) ↦ f x + g y`, its restriction to the
 first factor. -/
@@ -67,6 +81,19 @@ theorem apply_mk_eq_smul_add_smul (f : 𝕜 × 𝕜 →L[𝕜] G) (a b : 𝕜) :
     f (a, b) = a • f (1, 0) + b • f (0, 1) := by
   rw [← map_smul, ← map_smul, ← map_add]
   simp
+
+/-- A continuous linear map out of `𝕜 × 𝕜` vanishing on the coordinate vectors `(1, 0)` and
+`(0, 1)` is zero. -/
+theorem eq_zero_of_apply_one_zero_of_apply_zero_one {f : 𝕜 × 𝕜 →L[𝕜] G} (h₁ : f (1, 0) = 0)
+    (h₂ : f (0, 1) = 0) : f = 0 :=
+  ext fun ⟨a, b⟩ ↦ by
+    rw [f.apply_mk_eq_smul_add_smul, h₁, h₂, smul_zero, smul_zero, add_zero, zero_apply]
+
+/-- A vector `(a, b)` lies in the kernel of a continuous linear functional `f` on `𝕜 × 𝕜` exactly
+when `a f(1, 0) + b f(0, 1) = 0`. -/
+theorem mk_mem_ker_iff {f : 𝕜 × 𝕜 →L[𝕜] 𝕜} {a b : 𝕜} :
+    (a, b) ∈ LinearMap.ker (f : 𝕜 × 𝕜 →ₗ[𝕜] 𝕜) ↔ a * f (1, 0) + b * f (0, 1) = 0 := by
+  rw [LinearMap.mem_ker, coe_coe, f.apply_mk_eq_smul_add_smul, smul_eq_mul, smul_eq_mul]
 
 /-- A continuous linear map out of `𝕜 × 𝕜` has operator norm at most the sum of the norms of its
 values on the coordinate vectors. -/
@@ -91,6 +118,13 @@ theorem opNorm_prod_zero (f : E →L[𝕜] F) : ‖f.prod (0 : E →L[𝕜] G)�
 /-- The first component of a map into a product has operator norm at most that of the map. -/
 theorem opNorm_fst_comp_le (f : E →L[𝕜] F × G) : ‖(fst 𝕜 F G).comp f‖ ≤ ‖f‖ :=
   (opNorm_comp_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_fst_le 𝕜 F G))
+
+/-- A continuous linear map into a triple product `F × G × H` has operator norm at most `C ≥ 0`
+once each of its three components at `x` has norm at most `C ‖x‖`. -/
+theorem opNorm_le_bound_of_components {H : Type*} [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (T : E →L[𝕜] F × G × H) {C : ℝ} (hC : 0 ≤ C) (h₁ : ∀ x, ‖(T x).1‖ ≤ C * ‖x‖)
+    (h₂ : ∀ x, ‖(T x).2.1‖ ≤ C * ‖x‖) (h₃ : ∀ x, ‖(T x).2.2‖ ≤ C * ‖x‖) : ‖T‖ ≤ C :=
+  T.opNorm_le_bound hC fun x ↦ norm_prod_le_iff.2 ⟨h₁ x, norm_prod_le_iff.2 ⟨h₂ x, h₃ x⟩⟩
 
 /-- The map `(x, y) ↦ (x, c • y)` on a product has operator norm at most `1` when `‖c‖ ≤ 1`. -/
 theorem norm_inl_comp_fst_add_smul_inr_comp_snd_le {c : 𝕜} (hc : ‖c‖ ≤ 1) :

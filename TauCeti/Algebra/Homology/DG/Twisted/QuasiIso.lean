@@ -49,6 +49,8 @@ property for the middle map of a morphism of short exact sequences
   entries invertible up to homotopy, induces quasi-isomorphisms of twisted complexes.
 * `TauCeti.ContinuationCocycle.quasiIso_continuationHom_of_nonpos`: over a nonpositively graded
   algebra, it suffices that the cocycle vanishes between distinct generators of equal index.
+* `TauCeti.ContinuationCocycle.quasiIso_continuationHom_iff_of_eq`: being a quasi-isomorphism
+  transfers between continuation maps of cocycles with equal entries and equal twisting cocycles.
 
 ## References
 
@@ -82,12 +84,6 @@ section Subsingleton
 variable {P : Type uP} [Fintype P] [DecidableEq P] [Subsingleton P] {ind : P → ℤ}
   {m₁ m₂ : TwistingCocycle 𝒜 d P ind}
 
-omit [GradedAlgebra 𝒜] [DecidableEq P] in
-/-- On at most one generator a twisting cocycle vanishes, by one-sidedness. -/
-private theorem m_eq_zero_of_subsingleton (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
-    m.m x y = 0 :=
-  m.one_sided x y (congrArg ind (Subsingleton.elim x y)).le
-
 /-- On at most one generator, the continuation cocycle `m₂ → m₁` whose entry at `x` is a cycle
 `μ x` of degree `0`. -/
 private def ofSubsingleton (μ : P → A) (hμ : ∀ x, μ x ∈ 𝒜 0) (hdμ : ∀ x, d (μ x) = 0) :
@@ -97,7 +93,7 @@ private def ofSubsingleton (μ : P → A) (hμ : ∀ x, μ x ∈ 𝒜 0) (hdμ :
     obtain rfl := Subsingleton.elim x y
     simpa using hμ x
   continuation x y := by
-    simp [hdμ, m_eq_zero_of_subsingleton]
+    simp [hdμ, TwistingCocycle.m_eq_zero_of_subsingleton]
 
 /-- On at most one generator, a continuation cocycle whose entries are invertible up to homotopy
 makes its two ends homologous: the inverse is `ofSubsingleton μ`, and the homotopies between the
@@ -116,7 +112,7 @@ private def homologousOfSubsingleton (ν : ContinuationCocycle m₁ m₂) (μ : 
       parametrized := fun x y ↦ by
         obtain rfl := Subsingleton.elim x y
         simp [comp_ν, Matrix.mul_apply, Fintype.sum_subsingleton _ x, ofSubsingleton, hdk,
-          m_eq_zero_of_subsingleton] }
+          TwistingCocycle.m_eq_zero_of_subsingleton] }
   homQ :=
     { h := fun x _ ↦ k' x
       mem_graded := fun x y ↦ by
@@ -125,7 +121,7 @@ private def homologousOfSubsingleton (ν : ContinuationCocycle m₁ m₂) (μ : 
       parametrized := fun x y ↦ by
         obtain rfl := Subsingleton.elim x y
         simp [comp_ν, Matrix.mul_apply, Fintype.sum_subsingleton _ x, ofSubsingleton, hdk',
-          m_eq_zero_of_subsingleton] }
+          TwistingCocycle.m_eq_zero_of_subsingleton] }
 
 omit [DecidableEq P] in
 /-- On at most one generator, a continuation cocycle whose entries are invertible up to homotopy
@@ -224,6 +220,17 @@ theorem quasiIso_continuationHom_of_nonpos (ν : ContinuationCocycle m₁ m₂)
     (hM : IsDGRightModule h ℳ dM) : QuasiIso (ν.continuationHom hM) :=
   ν.quasiIso_continuationHom (fun x y hxy hne ↦ hxy.lt_or_eq.elim
     (fun hlt ↦ ν.ν_eq_zero_of_lt_of_nonpos h𝒜 hlt) (fun heq ↦ hν x y heq hne)) hunit hM
+
+/-- Whether the continuation map of a continuation cocycle is a quasi-isomorphism depends only on
+the entries of the cocycle and on its two twisting cocycles, which may be given by equal but not
+definitionally equal expressions. -/
+theorem quasiIso_continuationHom_iff_of_eq {Q : Type uP} [Fintype Q] {indQ : Q → ℤ}
+    {mQ mQ' : TwistingCocycle 𝒜 d Q indQ} {m₁' : TwistingCocycle 𝒜 d P ind} (h₁ : m₁ = m₁')
+    (hQ : mQ = mQ') (ν : ContinuationCocycle m₁ mQ) (ν' : ContinuationCocycle m₁' mQ')
+    (hν : ∀ x y, ν.ν x y = ν'.ν x y) (hM : IsDGRightModule h ℳ dM) :
+    QuasiIso (ν.continuationHom hM) ↔ QuasiIso (ν'.continuationHom hM) := by
+  subst h₁ hQ
+  rw [ContinuationCocycle.ext hν]
 
 end ContinuationCocycle
 

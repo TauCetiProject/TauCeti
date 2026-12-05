@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import TauCeti.Basic.Real.Sign
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -25,6 +26,11 @@ continuity of `g`. This file records three examples showing what this does and d
   `|S(t) g (x) - g(x)| ≤ M₁ √t` with `M₁ = ∫ ‖y‖ K_1(y) dy`
   (`TauCeti.abs_heatCauchyPotential_min_norm_one_sub_le`). Here `S(t) g` is the Cauchy potential
   `TauCeti.heatCauchyPotential g t`, which is `K_t ⋆ g` for `t > 0` and `g` for `t = 0`.
+  The supremum of the second derivatives `‖D²S(t) g‖` is at most `C t^(-1/2)` for all `t > 0`
+  (`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`). If `E` is
+  nontrivial, it is also at least `c t^(-1/2)` for small `t`
+  (`TauCeti.exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`), so it is of order
+  exactly `t^(-1/2)`; on the trivial space it vanishes.
 * **A bounded datum that is not uniformly continuous.** For `e ≠ 0` and the sign
   `f(x) = sign ⟪e, x⟫` of a linear form, `‖S(t) f - f‖_∞ = 1` for every `t > 0`
   (`TauCeti.eLpNorm_heatKernel_convolution_sign_inner_sub`). So the heat flow is not strongly
@@ -39,6 +45,14 @@ continuity of `g`. This file records three examples showing what this does and d
   `ξ = k • e`, `k → ∞`, for any `e ≠ 0`
   (`TauCeti.tendsto_eLpNorm_heatKernel_convolution_sin_inner_smul_sub`). So a common modulus of
   continuity cannot be dropped from a uniform rate of attainment for a family of data.
+
+## The argument for the second derivatives
+
+The upper bound is the heat-kernel derivative bound for a Lipschitz datum
+(`TauCeti.exists_norm_iteratedFDeriv_heatCauchyPotential_le`). For the lower bound, `S(t) g` is
+within `M₁ √t` of `g`, so its second difference `u(h) + u(-h) - 2 u(0)` at `‖h‖ = a √t` is at
+least `2 a √t - 4 M₁ √t`, while it is at most `sup ‖D²u‖ ‖h‖²`
+(`ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`).
 
 ## The argument for the sign
 
@@ -82,6 +96,85 @@ theorem abs_heatCauchyPotential_min_norm_one_sub_le {t : ℝ} (ht : 0 ≤ t) (x 
   have h := norm_heatCauchyPotential_sub_le hlip.holderWith hlip.continuous ht x
   rw [Real.sqrt_eq_rpow]
   simpa using h
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The datum `min ‖x‖ 1` is bounded by `1`. -/
+theorem norm_min_norm_one_le (y : E) : ‖min ‖y‖ 1‖ ≤ 1 := by
+  rw [Real.norm_of_nonneg (le_min (norm_nonneg y) zero_le_one)]
+  exact min_le_right _ _
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The datum `min ‖x‖ 1` is `1`-Lipschitz. -/
+theorem holderWith_min_norm_one : HolderWith 1 1 fun y : E ↦ min ‖y‖ 1 :=
+  (lipschitzWith_one_norm.min_const 1).holderWith
+
+/-- **The second derivatives of the heat flow of `min ‖x‖ 1` are `O(t^(-1/2))`.** -/
+theorem exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le :
+    ∃ C ≥ 0, ∀ {t : ℝ}, 0 < t → ∀ x : E,
+      ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ ≤
+        C * t ^ (-(1 / 2 : ℝ)) := by
+  obtain ⟨C, hC, h⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := ℝ) 1
+    two_ne_zero
+  refine ⟨C, hC, fun {t} ht x => ?_⟩
+  have := h (ae_of_all _ norm_min_norm_one_le) holderWith_min_norm_one ht x
+  norm_num at this ⊢
+  linarith
+
+/-- **The rate `t^(-1/2)` is attained.** For the heat flow `u(t)` of `min ‖x‖ 1` on a nontrivial
+space, `sup ‖D²u(t)‖ ≥ c t^(-1/2)` for all small `t > 0`. Together with
+`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`, the supremum of the
+second derivatives is of order exactly `t^(-1/2)`. -/
+theorem exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one [Nontrivial E] :
+    ∃ c > 0, ∃ t₀ > 0, ∀ {t : ℝ}, 0 < t → t ≤ t₀ → ∃ x : E,
+      c * t ^ (-(1 / 2 : ℝ)) ≤
+        ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ := by
+  -- With `A = ∫ ‖y‖ K_1(y) dy`, the heat flow is within `A √t` of the datum.
+  set A : ℝ := (heatKernelMoment E 1 : ℝ)
+  set a : ℝ := 2 * A + 1
+  have ha : 0 < a := by positivity
+  refine ⟨1 / a ^ 2, by positivity, 1 / a ^ 2, by positivity, fun {t} ht ht₀ => ?_⟩
+  by_contra! hlt
+  set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t
+  have hu : ContDiff ℝ 2 u :=
+    (contDiff_heatCauchyPotential (ae_of_all _ norm_min_norm_one_le) ht).of_le
+      (WithTop.coe_le_coe.2 le_top)
+  set N : ℝ := 1 / a ^ 2 * t ^ (-(1 / 2 : ℝ))
+  -- Test the second difference at `0` along `h = r e`, `‖e‖ = 1`, `r = a √t ≤ 1`.
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  set r : ℝ := a * √t
+  have hr : 0 ≤ r := by positivity
+  have hr₁ : r ≤ 1 := by
+    have : √t ≤ 1 / a := by
+      rw [show 1 / a = √(1 / a ^ 2) by rw [Real.sqrt_div' _ (sq_nonneg a), Real.sqrt_one,
+        Real.sqrt_sq ha.le]]
+      exact Real.sqrt_le_sqrt ht₀
+    calc r ≤ a * (1 / a) := by simp only [r]; gcongr
+      _ = 1 := by field_simp
+  have hnorm : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
+  have hnorm' : ‖-(r • e)‖ = r := by rw [norm_neg, hnorm]
+  -- If `‖D²u‖ ≤ N = t^(-1/2) / a²`, the second difference is at most `N r² = √t`.
+  have hT := hu.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le (fun y ↦ (hlt y).le) 0
+    (r • e)
+  rw [zero_add, zero_sub, hnorm] at hT
+  have hNr : N * r ^ 2 = √t := by
+    have ht' : t ^ (-(1 / 2 : ℝ)) * t = √t := by
+      rw [Real.rpow_neg ht.le, ← Real.sqrt_eq_rpow]
+      nth_rewrite 2 [← Real.mul_self_sqrt ht.le]
+      field_simp
+    calc N * r ^ 2 = t ^ (-(1 / 2 : ℝ)) * √t ^ 2 := by simp only [N, r]; field_simp
+      _ = √t := by rw [Real.sq_sqrt ht.le, ht']
+  -- But the datum makes it at least `2 a √t - 4 A √t = 2 √t`.
+  have happ := abs_heatCauchyPotential_min_norm_one_sub_le (E := E) ht.le
+  have h₁ := abs_le.1 (happ (r • e))
+  have h₂ := abs_le.1 (happ (-(r • e)))
+  have h₀ := abs_le.1 (happ 0)
+  rw [hnorm, min_eq_left hr₁] at h₁
+  rw [hnorm', min_eq_left hr₁] at h₂
+  rw [norm_zero, min_eq_left zero_le_one] at h₀
+  have hs : 0 < √t := Real.sqrt_pos.2 ht
+  have hra : r = 2 * A * √t + √t := by simp only [r, a]; ring
+  linarith [h₁.1, h₂.1, h₀.2, (abs_le.1 hT).2, hra]
+
 
 /-! ### The sign of a linear form -/
 

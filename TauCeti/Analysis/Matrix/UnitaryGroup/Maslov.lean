@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.Topology.Algebra.Star.Unitary
+public import Mathlib.Topology.Subpath
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.Basic.Real.Sign
@@ -54,8 +56,9 @@ The index has the formal properties of the Robbin–Salamon Maslov index for pat
   (`Matrix.UnitaryGroup.maslovIndex_eq_of_souriau_eq`);
 * it is invariant under homotopies fixing the endpoints
   (`Matrix.UnitaryGroup.maslovIndex_eq_of_homotopic`);
-* it is additive under catenation (`Matrix.UnitaryGroup.maslovIndex_trans`) and changes sign under
-  reversal (`Matrix.UnitaryGroup.maslovIndex_symm`);
+* it is additive under catenation (`Matrix.UnitaryGroup.maslovIndex_trans`) and subdivision
+  (`Matrix.UnitaryGroup.maslovIndex_subpath_eq_add`), and changes sign under reversal
+  (`Matrix.UnitaryGroup.maslovIndex_symm`);
 * it is additive under direct sums (`Matrix.UnitaryGroup.maslovIndex_sum`), also when they are
   read in the regrouped coordinates of symplectic direct sums
   (`Matrix.UnitaryGroup.maslovIndex_eq_add_of_coe_eq_symplecticSum`);
@@ -63,6 +66,8 @@ The index has the formal properties of the Robbin–Salamon Maslov index for pat
   (`Matrix.UnitaryGroup.maslovIndex_map_map_star`), which reflects the Lagrangians by the
   anti-symplectic involution `z ↦ conj z` fixing `ℝⁿ`: conjugation inverts `det (W t)` and
   negates `s(W t)` (`Matrix.spectralAngleSum_map_star`);
+* it changes sign when the frames are inverted (`Matrix.UnitaryGroup.maslovIndex_inv`): the
+  Souriau map of `U⁻¹ = conj Uᵀ` is the complex conjugate of `Uᵀ U = U⁻¹ (U Uᵀ) U`;
 * on a path whose Lagrangians close up, it is the degree of the loop `t ↦ det (U t) ^ 2`, the
   Maslov index of the loop of Lagrangians (`Matrix.UnitaryGroup.maslovIndex_eq_degree`), and on a
   loop of frames it is twice the degree of `t ↦ det (U t)`
@@ -82,7 +87,9 @@ of graphs is `∑ j, (sign (a_j 1) - sign (a_j 0)) / 2`, half the change of the 
 
 The index is natural under the real orthogonal group, which preserves `ℝⁿ`: moving a path of
 frames by a fixed real orthogonal matrix does not change it
-(`Matrix.UnitaryGroup.maslovIndex_map_mul_left`). The localization axiom for nondiagonal `A` is
+(`Matrix.UnitaryGroup.maslovIndex_map_mul_left`), nor does moving it pointwise by real orthogonal
+matrices `O t` (`Matrix.UnitaryGroup.maslovIndex_eq_of_apply_eq_mul`), with no continuity assumption
+on `O`. The localization axiom for nondiagonal `A` is
 deduced from the diagonal case in `TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Localization`.
 For paths of graphs, the comparison with the definition of the index by crossing forms is in
 `TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Crossing`.
@@ -114,6 +121,8 @@ computes the parity of the Conley–Zehnder index.
 * `Matrix.spectralAngleSum`: the sum of `arg (-λ) / (2π)` over the eigenvalues `λ ≠ 1`.
 * `Matrix.UnitaryGroup.souriau`: the Souriau map `U ↦ U Uᵀ`.
 * `Matrix.UnitaryGroup.maslovIndex`: the Maslov index of a path of Lagrangian frames.
+* `Matrix.UnitaryGroup.maslovIndex_subpath_eq_add`: the index of a subpath is additive under
+  subdivision.
 * `Matrix.det_eq_neg_one_pow_mul_exp_spectralAngleSum`: the determinant of a unitary matrix through
   its spectral angle sum.
 * `Matrix.continuousAt_spectralAngleSum`: the spectral angle sum is continuous where the
@@ -122,6 +131,8 @@ computes the parity of the Conley–Zehnder index.
 * `Matrix.UnitaryGroup.exp_maslovIndex_mul_det_mul_exp_spectralAngleSum`: the index modulo `2`
   from the endpoint frames.
 * `Matrix.UnitaryGroup.maslovIndex_map_map_star`: complex conjugation negates the index.
+* `Matrix.UnitaryGroup.maslovIndex_eq_of_coe_eq_submatrix`: reindexing the frames along an
+  equivalence of the index types does not change the index.
 * `Matrix.UnitaryGroup.maslovIndex_eq_of_homotopy_of_rootMultiplicity_eq`: the homotopy axiom,
   with endpoints along which the eigenvalue `1` of the Souriau map keeps its multiplicity.
 
@@ -177,16 +188,21 @@ theorem spectralAngleSum_fromBlocks_zero₂₁ (A : Matrix n n ℂ) (B : Matrix 
     roots_mul (mul_ne_zero (charpoly_monic A).ne_zero (charpoly_monic D).ne_zero),
     Multiset.map_add, Multiset.sum_add, spectralAngleSum, spectralAngleSum]
 
+/-- The spectral angle sum is invariant under reindexing along an equivalence of the index
+types. -/
+@[simp]
+theorem spectralAngleSum_submatrix (A : Matrix n n ℂ) (e : m ≃ n) :
+    spectralAngleSum (A.submatrix e e) = spectralAngleSum A := by
+  rw [spectralAngleSum, show A.submatrix e e = reindex e.symm e.symm A by
+    rw [reindex_apply, Equiv.symm_symm], charpoly_reindex, ← spectralAngleSum]
+
 /-- The spectral angle sum is additive under symplectic direct sums, which are block-diagonal sums
 read in regrouped coordinates. -/
 @[simp]
 theorem spectralAngleSum_symplecticSum (A : Matrix (n ⊕ n) (n ⊕ n) ℂ)
     (B : Matrix (m ⊕ m) (m ⊕ m) ℂ) :
     spectralAngleSum (symplecticSum A B) = spectralAngleSum A + spectralAngleSum B := by
-  have h : symplecticSum A B = reindex (Equiv.sumSumSumComm n m n m).symm
-      (Equiv.sumSumSumComm n m n m).symm (fromBlocks A 0 0 B) := by
-    rw [symplecticSum_def, reindex_apply, Equiv.symm_symm]
-  rw [h, spectralAngleSum, charpoly_reindex, ← spectralAngleSum, spectralAngleSum_fromBlocks_zero₂₁]
+  rw [symplecticSum_def, spectralAngleSum_submatrix, spectralAngleSum_fromBlocks_zero₂₁]
 
 /-- The spectral angle sum is invariant under conjugation by an invertible matrix `P` with
 inverse `Q`. -/
@@ -344,6 +360,11 @@ theorem coe_souriau (U : unitaryGroup n α) :
     (souriau U : Matrix n n α) = (U : Matrix n n α) * (U : Matrix n n α)ᵀ :=
   (rfl)
 
+/-- The Souriau map `U Uᵀ` is a symmetric matrix. -/
+theorem transpose_coe_souriau (U : unitaryGroup n α) :
+    (souriau U : Matrix n n α)ᵀ = souriau U := by
+  rw [coe_souriau, transpose_mul, transpose_transpose]
+
 /-- The Souriau map is continuous. -/
 theorem continuous_souriau [TopologicalSpace α] [IsTopologicalRing α] :
     Continuous (souriau : unitaryGroup n α → unitaryGroup n α) :=
@@ -362,11 +383,10 @@ theorem souriau_mul_of_mul_transpose_eq_one (U O : unitaryGroup n α)
 subspace `U ℝⁿ = V ℝⁿ` differ by a real orthogonal matrix, so they have the same Souriau map. -/
 theorem souriau_eq_of_realImage_eq {U V : unitaryGroup n ℂ}
     (h : (U : Matrix n n ℂ).realImage = (V : Matrix n n ℂ).realImage) : souriau U = souriau V := by
-  have hgram (W : unitaryGroup n ℂ) : ((W : Matrix n n ℂ)ᴴ * W).map Complex.re = 1 := by
-    rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem W.property,
-      Matrix.map_one _ Complex.zero_re Complex.one_re]
   obtain ⟨O, hO, hVO⟩ := exists_mem_orthogonalGroup_eq_mul_map_ofReal
-    (M := Unitary.toUnits U) (M' := Unitary.toUnits V) h (hgram U) (hgram V)
+    (M := Unitary.toUnits U) (M' := Unitary.toUnits V) h
+    (map_re_conjTranspose_mul_self_of_mem_unitaryGroup U.property)
+    (map_re_conjTranspose_mul_self_of_mem_unitaryGroup V.property)
   have hOu := map_ofReal_mem_unitaryGroup hO
   rw [show V = U * ⟨_, hOu⟩ from Subtype.ext hVO,
     souriau_mul_of_mul_transpose_eq_one U _ (map_ofReal_mul_transpose_map_ofReal_eq_one hO)]
@@ -375,6 +395,15 @@ theorem souriau_eq_of_realImage_eq {U V : unitaryGroup n ℂ}
 theorem coe_souriau_mul_left (O U : unitaryGroup n α) :
     (souriau (O * U) : Matrix n n α) = (O : Matrix n n α) * souriau U * (O : Matrix n n α)ᵀ := by
   simp [Matrix.mul_assoc, transpose_mul]
+
+/-- Frames `U` and `V` with the same Souriau map differ by a matrix `V⁻¹ U` with
+`(V⁻¹ U) (V⁻¹ U)ᵀ = 1`, that is, a real orthogonal matrix. -/
+theorem inv_mul_mul_transpose_eq_one_of_souriau_eq {U V : unitaryGroup n α}
+    (h : souriau U = souriau V) :
+    ((V⁻¹ * U : unitaryGroup n α) : Matrix n n α) *
+      ((V⁻¹ * U : unitaryGroup n α) : Matrix n n α)ᵀ = 1 := by
+  rw [← coe_souriau, coe_souriau_mul_left, h, ← coe_souriau_mul_left, inv_mul_cancel]
+  simp
 
 /-- The Souriau map of the complex conjugate frame is the complex conjugate of the Souriau map. -/
 @[simp]
@@ -506,6 +535,12 @@ theorem maslovIndex_trans {U V W : unitaryGroup n ℂ} (γ₁ : Path U V) (γ₂
       simp only [detSouriauPath, ← Path.map_trans], Circle.angleChange_trans]
   ring
 
+/-- **Subdivision.** The Maslov index of the subpath of `γ` from `p` to `r` is the sum of the
+indices of its subpaths from `p` to `q` and from `q` to `r`. -/
+theorem maslovIndex_subpath_eq_add {U V : unitaryGroup n ℂ} (γ : Path U V) (p q r : I) :
+    maslovIndex (γ.subpath p r) = maslovIndex (γ.subpath p q) + maslovIndex (γ.subpath q r) := by
+  rw [← maslovIndex_trans, maslovIndex_eq_of_homotopic ⟨Path.Homotopy.subpathTransSubpath γ p q r⟩]
+
 /-- Reversing a path negates its Maslov index. -/
 @[simp]
 theorem maslovIndex_symm {U V : unitaryGroup n ℂ} (γ : Path U V) :
@@ -551,23 +586,53 @@ theorem maslovIndex_eq_add_of_coe_eq_symplecticSum {U V : unitaryGroup (n ⊕ n)
     spectralAngleSum_symplecticSum, spectralAngleSum_symplecticSum]
   ring
 
+/-- **Naturality under reindexing.** A path of frames that is pointwise the reindexing of a path
+of frames along an equivalence `e : m ≃ n` of the index types has the same Maslov index: reindexing
+conjugates the Souriau maps by a permutation, which preserves their determinants and spectra. -/
+theorem maslovIndex_eq_of_coe_eq_submatrix {U V : unitaryGroup n ℂ} {U' V' : unitaryGroup m ℂ}
+    (γ : Path U V) (γ' : Path U' V') (e : m ≃ n)
+    (h : ∀ t, (γ' t : Matrix m m ℂ) = (γ t : Matrix n n ℂ).submatrix e e) :
+    maslovIndex γ' = maslovIndex γ := by
+  have hs (t : I) :
+      (souriau (γ' t) : Matrix m m ℂ) = (souriau (γ t) : Matrix n n ℂ).submatrix e e := by
+    rw [coe_souriau, h t, transpose_submatrix, submatrix_mul_equiv, coe_souriau]
+  have hpath : Circle.angleChange (detSouriauPath γ') = Circle.angleChange (detSouriauPath γ) :=
+    Circle.angleChange_congr _ _ fun t => Circle.ext (by simp [h t, det_submatrix_equiv_self])
+  have h₀ := hs 0
+  have h₁ := hs 1
+  simp only [Path.source, Path.target] at h₀ h₁
+  rw [maslovIndex, hpath, maslovIndex, h₀, h₁, spectralAngleSum_submatrix,
+    spectralAngleSum_submatrix]
+
+/-- **Naturality under paths of real orthogonal matrices.** Moving a path of frames pointwise by
+unitary matrices `O t` with `O t (O t)ᵀ = 1`, that is, real orthogonal matrices, which preserve
+`ℝⁿ`, does not change its Maslov index. No continuity of `O` is assumed: it follows from that of
+the two paths of frames. -/
+theorem maslovIndex_eq_of_apply_eq_mul {U V U' V' : unitaryGroup n ℂ} (γ : Path U V)
+    (γ' : Path U' V') (O : I → unitaryGroup n ℂ)
+    (hO : ∀ t, (O t : Matrix n n ℂ) * (O t : Matrix n n ℂ)ᵀ = 1) (h : ∀ t, γ' t = O t * γ t) :
+    maslovIndex γ' = maslovIndex γ := by
+  have hdet (t : I) : detCircle (souriau (γ' t)) = detCircle (souriau (γ t)) := by
+    refine Circle.ext ?_
+    rw [coe_detCircle, coe_detCircle, h t, coe_souriau_mul_left, det_mul, det_mul, mul_right_comm,
+      ← det_mul, hO, det_one, one_mul]
+  have hs (t : I) : spectralAngleSum (souriau (γ' t) : Matrix n n ℂ) =
+      spectralAngleSum (souriau (γ t) : Matrix n n ℂ) := by
+    rw [h t, coe_souriau_mul_left, spectralAngleSum_conj (hO t) (mul_eq_one_comm.1 (hO t))]
+  have h₀ := hs 0
+  have h₁ := hs 1
+  simp only [Path.source, Path.target] at h₀ h₁
+  rw [maslovIndex_def, maslovIndex_def, Circle.angleChange_congr (detSouriauPath γ')
+    (detSouriauPath γ) fun t ↦ by simp only [detSouriauPath_apply, hdet], h₀, h₁]
+
 /-- **Naturality under the real orthogonal group.** Moving a path of frames by a fixed unitary
 matrix `O` with `O Oᵀ = 1`, that is, a real orthogonal matrix, which preserves `ℝⁿ`, does not
 change its Maslov index: the Souriau maps are conjugated by `O`, which preserves their
 determinants and spectra. -/
 theorem maslovIndex_map_mul_left {U V : unitaryGroup n ℂ} (O : unitaryGroup n ℂ)
     (hO : (O : Matrix n n ℂ) * (O : Matrix n n ℂ)ᵀ = 1) (γ : Path U V) :
-    maslovIndex (γ.map (continuous_const_mul O)) = maslovIndex γ := by
-  have hO' : (O : Matrix n n ℂ)ᵀ * O = 1 := mul_eq_one_comm.1 hO
-  have hdet (W : unitaryGroup n ℂ) : detCircle (souriau (O * W)) = detCircle (souriau W) := by
-    refine Circle.ext ?_
-    rw [coe_detCircle, coe_detCircle, coe_souriau_mul_left, det_mul, det_mul, mul_right_comm,
-      ← det_mul, hO, det_one, one_mul]
-  have hs (W : unitaryGroup n ℂ) : spectralAngleSum (souriau (O * W) : Matrix n n ℂ) =
-      spectralAngleSum (souriau W : Matrix n n ℂ) := by
-    rw [coe_souriau_mul_left, spectralAngleSum_conj hO hO']
-  rw [maslovIndex, maslovIndex, Circle.angleChange_congr (detSouriauPath (γ.map _))
-    (detSouriauPath γ) fun t => by simp [hdet], hs, hs]
+    maslovIndex (γ.map (continuous_const_mul O)) = maslovIndex γ :=
+  maslovIndex_eq_of_apply_eq_mul γ _ (fun _ ↦ O) (fun _ ↦ hO) fun _ ↦ by simp
 
 /-- **Complex conjugation negates the Maslov index.** Conjugating a path of frames reflects the path
 of Lagrangians `γ t ℝⁿ` by the anti-symplectic involution `z ↦ conj z` of `ℂⁿ`, which fixes `ℝⁿ`.
@@ -581,6 +646,36 @@ theorem maslovIndex_map_map_star {U V : unitaryGroup n ℂ} (γ : Path U V) :
     rw [souriau_map_star, map_star_coe, spectralAngleSum_map_star (souriau W).property]
   rw [maslovIndex, maslovIndex, Circle.angleChange_congr (detSouriauPath (γ.map _))
     (detSouriauPath γ).inv fun t => by simp, Circle.angleChange_inv, hs, hs]
+  ring
+
+/-- The Souriau map of the inverse frame has the opposite spectral angle sum: it is the complex
+conjugate of `Wᵀ W = W⁻¹ (W Wᵀ) W`, which has the eigenvalues of `W Wᵀ`. -/
+private theorem spectralAngleSum_souriau_inv (W : unitaryGroup n ℂ) :
+    spectralAngleSum (souriau W⁻¹ : Matrix n n ℂ) =
+      -spectralAngleSum (souriau W : Matrix n n ℂ) := by
+  have hinv : W⁻¹ = map_star (UnitaryGroup.transpose W) := by
+    ext i j
+    simp [Matrix.star_apply]
+  have hstar : (W : Matrix n n ℂ)ᴴ * W = 1 := by
+    rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem W.property]
+  have hstar' : (W : Matrix n n ℂ) * (W : Matrix n n ℂ)ᴴ = 1 := by
+    rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem W.property]
+  have hconj : (souriau (UnitaryGroup.transpose W) : Matrix n n ℂ) =
+      (W : Matrix n n ℂ)ᴴ * souriau W * W := by
+    rw [coe_souriau, coe_souriau, transpose_coe, transpose_transpose, Matrix.mul_assoc,
+      Matrix.mul_assoc, ← Matrix.mul_assoc _ (W : Matrix n n ℂ), hstar, Matrix.one_mul]
+  rw [hinv, souriau_map_star, map_star_coe,
+    spectralAngleSum_map_star (souriau _).property, hconj, spectralAngleSum_conj hstar hstar']
+
+/-- **Inverting the frames negates the Maslov index.** The unitary, hence symplectic, matrix
+`(γ t)⁻¹` carries the pair `(ℝⁿ, γ t ℝⁿ)` to the pair `((γ t)⁻¹ ℝⁿ, ℝⁿ)`: inverting the frames
+exchanges the roles of the moving Lagrangian and of the fixed Lagrangian `ℝⁿ`. -/
+@[simp]
+theorem maslovIndex_inv {U V : unitaryGroup n ℂ} (γ : Path U V) :
+    maslovIndex γ.inv = -maslovIndex γ := by
+  rw [maslovIndex_def, maslovIndex_def, Circle.angleChange_congr (detSouriauPath γ.inv)
+      (detSouriauPath γ).inv fun t ↦ by simp [detCircle_souriau],
+    Circle.angleChange_inv, spectralAngleSum_souriau_inv, spectralAngleSum_souriau_inv]
   ring
 
 /-- **The loop case.** If the path of Lagrangians closes up, that is, the frames at the endpoints

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
-import Mathlib.Algebra.Order.Chebyshev
+public import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
@@ -43,6 +43,17 @@ operator norm is `‖g₁ + J p‖ / 2`
 Hilbert–Schmidt norm `|∂bar L|² = ∑ᵢ |∂bar L (bᵢ)|² = 2 ‖∂bar L‖²` of
 `TauCeti.AlmostComplexStructure.sum_norm_sq_complexAntilinearPart` this is Taubes's factor `√2`.
 
+**The symbol as a `(0,1)`-covector.** The vector `g₁ + J p` is the one whose `(0,1)`-dual
+`v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` (`TauCeti.AlmostComplexStructure.zeroOneFlat`) is `2 ∂bar L`. So for
+every `v` with `v♭ = 2 ∂bar L`, `∑ᵢ L(bᵢ) c(bᵢ) u₀ = c(v) u₀`
+(`TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`). This is a pointwise
+statement on the model space. It is the model of reading the Dirac symbol on `α u₀` as `2 ∂bar_a α`
+through the identification `W⁻ = Λ^(0,1)`, `c(v) u₀ ↦ v♭`, of
+`TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorZeroOneEquiv`; the corresponding
+statements on the fibres of the canonical `Spinᶜ` structure are in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor`
+(`TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul`).
+
 **The Dirac equation.** If `∑ᵢ c(bᵢ) (L(bᵢ) u₀ + wᵢ) = 0`, then
 `2 ‖∂bar L‖ ‖u₀‖ = ‖∑ᵢ c(bᵢ) wᵢ‖`
 (`TauCeti.SeibergWitten.two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero`). For the
@@ -64,6 +75,8 @@ negative part of the slice measures of the cutoff current.
 
 * `TauCeti.SeibergWitten.norm_sum_smul_ι_apply_of_cliffordProjection_apply_eq_self`:
   `‖∑ᵢ L(bᵢ) c(bᵢ) u₀‖ = 2 ‖∂bar L‖ ‖u₀‖`.
+* `TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`:
+  `∑ᵢ L(bᵢ) c(bᵢ) u₀ = c(v) u₀` when `v♭ = 2 ∂bar L`.
 * `TauCeti.SeibergWitten.two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero`: the
   Dirac equation determines `‖∂bar L‖`.
 * `TauCeti.SeibergWitten.norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero` and
@@ -143,6 +156,23 @@ theorem two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero
   rw [← norm_sum_smul_ι_apply_of_cliffordProjection_apply_eq_self hQ hJ b h₁ h₂ hρ hψ hD,
     eq_neg_of_add_eq_zero_left hdirac, norm_neg]
 
+omit h₁ h₂ in
+include hQ hJ in
+/-- **On the canonical eigenspace the Dirac symbol is Clifford multiplication by the vector dual to
+`2 ∂bar L`.** If `P_α ψ = ψ` and `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫` is twice the complex-antilinear part of
+a real-linear `L : V → ℂ`, `v♭ w = L w + i L (J w)`, then in every orthonormal basis
+`∑ᵢ L(bᵢ) c(bᵢ) ψ = c(v) ψ`. -/
+theorem sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq {ψ : positiveHalfSpinors o ρ}
+    (hψ : cliffordProjection o ρ J.kahlerForm ψ = ψ) (L : V →L[ℝ] ℂ) {v : V}
+    (hv : ∀ w, J.zeroOneFlat v w = L w + Complex.I * L (J w)) :
+    ∑ i, L (b i) • ρ (ι Q (b i)) ψ = ρ (ι Q v) ψ :=
+  -- Clifford multiplication on `ψ` is complex linear for `J`.
+  AlmostComplexStructure.sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq hJ b
+    { toFun w := ρ (ι Q w) ψ
+      map_add' w w' := by simp
+      map_smul' r w := by simp }
+    (ι_apply_apply_of_cliffordProjection_apply_eq_self hQ hJ hψ) L hv
+
 end Orthogonal
 
 /-! ### The bound on `∂bar_a α` in a unitary frame -/
@@ -192,15 +222,9 @@ theorem norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero
       Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4), show (4 : ℝ) = 2 ^ 2 by norm_num,
       Real.sqrt_sq two_pos.le]
   -- Each `c(eₖ)` is an isometry, and Cauchy–Schwarz bounds `∑ₖ ‖yₖ‖` by `2 |∇β|`.
-  have hy : ‖∑ k, ρ (ι Q (e k)) (y k)‖ ≤ 2 * √(∑ k, ‖y k‖ ^ 2) := by
-    refine (norm_sum_le _ _).trans ?_
-    simp only [norm_map_ι_apply hQ hρ, e.orthonormal.1, one_mul]
-    have hcs : (∑ k, ‖y k‖) ^ 2 ≤ 4 * ∑ k, ‖y k‖ ^ 2 := by
-      simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k ↦ ‖y k‖)
-    calc ∑ k, ‖y k‖ ≤ √(4 * ∑ k, ‖y k‖ ^ 2) := Real.le_sqrt_of_sq_le hcs
-      _ = 2 * √(∑ k, ‖y k‖ ^ 2) := by
-        rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
-          Real.sqrt_sq two_pos.le]
+  have hy := norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e y
+  rw [Fintype.card_fin, Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
+    Real.sqrt_sq two_pos.le] at hy
   have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e hg₁ hp hρ
     hu₀ hD hdirac
   simp only [map_add, map_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hu₀₁, mul_one] at heq

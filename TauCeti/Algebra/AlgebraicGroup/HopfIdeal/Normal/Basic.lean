@@ -39,6 +39,7 @@ cut out by `J`, namely its normal closure.
 * `TauCeti.HopfIdeal.IsNormal.map`: normality is preserved by the image of a Hopf ideal.
 * `TauCeti.HopfIdeal.IsNormal.comapOfSurjective_of_bijective`: normality is preserved by
   pullback along a bijective bialgebra morphism.
+* `TauCeti.CommHopfAlgCat.NormalHopfIdeal`: the normal Hopf ideals, ordered by inclusion.
 * `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_normal`: a normal Hopf ideal cuts out a normal
   subgroup on points over every commutative value algebra.
 
@@ -185,6 +186,10 @@ namespace CommHopfAlgCat
 
 variable {R : Type u} [CommRing R]
 
+/-- The normal Hopf ideals of a commutative Hopf algebra, ordered by inclusion. -/
+abbrev NormalHopfIdeal (H : _root_.CommHopfAlgCat.{v} R) : Type v :=
+  {I : HopfIdeal R H // I.IsNormal}
+
 /-- A normal Hopf ideal cuts out a normal subgroup of points over every commutative
 `R`-algebra. -/
 theorem quotientPointsSubgroup_normal (H : _root_.CommHopfAlgCat.{v} R)
@@ -275,7 +280,7 @@ theorem IsNormal.comapOfSurjective_of_bijective {I : HopfIdeal R K} (hI : I.IsNo
   intro A
   let e := BialgEquiv.ofBijective f ⟨hinj, hsurj⟩
   let E := BialgEquiv.mapDomainMulEquiv (A := A) e
-  have he : (e : H →ₐc[R] K) = f := by
+  have he : e.toBialgHom = f := by
     ext x
     exact congrFun (BialgEquiv.coe_ofBijective f ⟨hinj, hsurj⟩) x
   have hmem (x) : E x ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
