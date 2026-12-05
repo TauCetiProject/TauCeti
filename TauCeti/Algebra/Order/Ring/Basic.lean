@@ -21,11 +21,18 @@ In an ordered semiring, for `s, t ≥ 0` and `i + j ≤ M`, the product `(1 + s)
 at most `(1 + s + t) ^ M`. This combines polynomial weights in two variables into one, as in
 decay estimates in `1 + ‖ξ‖ + ‖m‖`.
 
+For a monotone weight `w`, a value `g ∈ [0, 1]` minus the indicator value of `a ≤ t` has the sign
+of `w a - w t`. Integrated against a measure, this compares a `[0, 1]`-valued function with a
+half-line indicator through a monotone density, as in the Neyman–Pearson lemma and the Gaussian
+shift inequality.
+
 ## Main results
 
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
+* `TauCeti.sub_ite_mul_sub_nonneg_of_monotone`: `0 ≤ (g - [a ≤ t]) (w a - w t)` for
+  `g ∈ [0, 1]` and a monotone `w`.
 -/
 
 public section
@@ -52,5 +59,17 @@ theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder 
     _ = (1 + s + t) ^ (i + j) := (pow_add _ _ _).symm
     _ ≤ (1 + s + t) ^ M :=
         pow_le_pow_right₀ ((le_add_of_nonneg_right ht).trans' (le_add_of_nonneg_right hs)) h
+
+/-- For a monotone weight `w` and `g ∈ [0, 1]`, the difference of `g` from the indicator value of
+`a ≤ t` has the sign of `w a - w t`: where `a ≤ t` both factors are nonpositive, and elsewhere
+both are nonnegative. -/
+theorem sub_ite_mul_sub_nonneg_of_monotone {α β : Type*} [LinearOrder α] [Ring β]
+    [PartialOrder β] [IsOrderedRing β] {w : α → β} (hw : Monotone w) {g : β} (hg0 : 0 ≤ g)
+    (hg1 : g ≤ 1) (a t : α) :
+    0 ≤ (g - if a ≤ t then 1 else 0) * (w a - w t) := by
+  split_ifs with hat
+  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 hg1) (sub_nonpos.2 (hw hat))
+  · rw [sub_zero]
+    exact mul_nonneg hg0 (sub_nonneg.2 (hw (le_of_not_ge hat)))
 
 end TauCeti
