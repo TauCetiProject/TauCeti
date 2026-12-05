@@ -179,8 +179,7 @@ theorem IsLocallyRegular.exists_span_pair_eq_ideal [IsLocallyNoetherian Y] {I : 
   have hU := U.property
   have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian U
   have hspan : Ideal.span {a, b} = I.ideal U := by
-    rw [hIU, Ideal.ofList_cons, Ideal.ofList_cons, Ideal.ofList_nil, sup_bot_eq,
-      ← Ideal.span_insert]
+    simpa [Ideal.span_insert] using hIU.symm
   have hP (f : Γ(Y, U)) (hf : f ∈ I.ideal U) : f ∈ (hU.primeIdealOf ⟨y, hyU⟩).asIdeal := by
     have h := (I.mem_support_iff_of_mem hyU).mp hy
     rw [Scheme.mem_zeroLocus_iff] at h

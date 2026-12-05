@@ -42,10 +42,12 @@ theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map
   let e := adjoinRootEquivAffineBlowup S h
   have ha : a ∈ (span {a, b} : Ideal A) := subset_span (by simp)
   dsimp only
-  have hd : derivative (C a * X - C b) = C a := by
-    rw [derivative_sub, derivative_C_mul, derivative_X, mul_one, derivative_C, sub_zero]
-  rw [TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv e 0,
-    TauCeti.fittingIdeal_kaehlerDifferential_adjoinRoot, map_algebraMap_affineBlowup (S := S) ha,
-    map_span, Set.image_singleton, hd, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq, e.commutes]
+  have hd : derivative (C a * X - C b) = C a := by simp
+  have hFitting : TauCeti.fittingIdeal (AdjoinRoot (C a * X - C b))
+      Ω[AdjoinRoot (C a * X - C b)⁄A] 0 = span {AdjoinRoot.mk (C a * X - C b) (C a)} := by
+    rw [TauCeti.fittingIdeal_kaehlerDifferential_adjoinRoot, hd]
+  rw [TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv e 0, hFitting,
+    map_algebraMap_affineBlowup (S := S) ha]
+  simp [map_span, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq, e.commutes]
 
 end Ideal
