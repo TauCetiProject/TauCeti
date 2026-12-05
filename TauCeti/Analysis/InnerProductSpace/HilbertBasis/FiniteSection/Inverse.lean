@@ -81,7 +81,6 @@ theorem finiteInverseExtension_def :
 variable (T b n) in
 /-- The extended inverse solves the finite system for the restricted coordinates and includes
 the solution. -/
-@[simp]
 theorem finiteInverseExtension_apply (y : H) :
     T.finiteInverseExtension b n y =
       b.finiteInclusion n (Ring.inverse (T.finiteSection b n) (b.coordinateCutoff n y)) := by
@@ -93,6 +92,13 @@ theorem finiteInverseExtension_apply (y : H) :
 theorem finiteInverseExtension_of_not_isUnit (h : ¬IsUnit (T.finiteSection b n)) :
     T.finiteInverseExtension b n = 0 := by
   rw [finiteInverseExtension, Ring.inverse_non_unit _ h, map_zero]
+
+variable (T b n) in
+/-- Compressing the extended inverse recovers the inverse finite section. -/
+@[simp]
+theorem finiteSection_finiteInverseExtension :
+    (T.finiteInverseExtension b n).finiteSection b n = Ring.inverse (T.finiteSection b n) :=
+  b.finiteSection_cornerEmbedding n _
 
 variable (T b n) in
 /-- Extension by zero does not change the norm of the inverse finite section. -/
@@ -166,7 +172,7 @@ theorem norm_finiteInverseExtension_apply_sub_le {M : ℝ} (hu : IsUnit (T.finit
     (le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
       ((norm_finiteInverseExtension_eq T b n).trans_le hn) (norm_nonneg _))
   have hexact : ‖B (T x) - x‖ ≤ (1 + M * ‖T‖) * ‖x - b.finiteProjection n x‖ := by
-    simpa [B] using norm_finiteSection_solution_sub_le hu hn x
+    simpa [B, finiteInverseExtension_apply] using norm_finiteSection_solution_sub_le hu hn x
   rw [hsplit]
   linarith [norm_add_le (B (b.finiteProjection n (y - T x))) (B (T x) - x)]
 
