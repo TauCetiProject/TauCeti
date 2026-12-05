@@ -76,12 +76,19 @@ theorem PosDef.wgm_eq_rpow_mul_rpow (hA : A.PosDef) (hB : B.PosSemidef)
     toEuclideanLin_rpow_apply_of_apply_eq_smul hXnonneg hxe,
     toEuclideanLin_rpow_apply_of_apply_eq_smul hA.posSemidef.nonneg (heA i),
     toEuclideanLin_rpow_apply_of_apply_eq_smul hB.nonneg (heB i), smul_smul, ← RCLike.ofReal_mul]
-  -- Combine the two inverse square roots and the two square roots in the scalar coefficient.
-  have hinv : a i ^ (-(1 / 2) + -(1 / 2) : ℝ) = (a i)⁻¹ := by norm_num [Real.rpow_neg_one]
-  have hroot : a i ^ (1 / 2 + 1 / 2 : ℝ) = a i := by norm_num
-  rw [mul_right_comm (a i ^ _ : ℝ) (b i), ← Real.rpow_add ha, hinv,
-    ← mul_assoc, mul_right_comm, ← Real.rpow_add ha, hroot,
-    Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow t ha, mul_comm (a i ^ (1 - t))]
+  have hcoef : a i ^ (1 / 2 : ℝ) *
+      ((a i ^ (-(1 / 2) : ℝ) * b i * a i ^ (-(1 / 2) : ℝ)) ^ t * a i ^ (1 / 2 : ℝ)) =
+      b i ^ t * a i ^ (1 - t) := by
+    have hinv : a i ^ (-(1 / 2) : ℝ) * a i ^ (-(1 / 2) : ℝ) = (a i)⁻¹ := by
+      norm_num [← Real.rpow_add ha, Real.rpow_neg_one]
+    have hroot : a i ^ (1 / 2 : ℝ) * a i ^ (1 / 2 : ℝ) = a i := by
+      norm_num [← Real.rpow_add ha]
+    calc
+      _ = (a i ^ (1 / 2 : ℝ) * a i ^ (1 / 2 : ℝ)) *
+          ((a i ^ (-(1 / 2) : ℝ) * a i ^ (-(1 / 2) : ℝ) * b i) ^ t) := by ac_rfl
+      _ = _ := by
+        rw [hroot, hinv, Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow t ha, mul_comm]
+  rw [hcoef]
 
 /-- The determinant of the weighted geometric mean is the weighted geometric product of the
 determinants. The power is the real power of a nonnegative real number. -/
