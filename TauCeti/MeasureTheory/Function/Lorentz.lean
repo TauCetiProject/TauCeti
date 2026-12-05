@@ -52,6 +52,7 @@ at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t
   `t ^ p μ {‖f‖ > t}` uniform in the height `t > 0` bounds `‖f‖_{p, ∞} ^ p`.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
+* `MeasureTheory.MemLp.memLorentz_top`: the embedding `Lᵖ ⊆ L^{p, ∞}`.
 * `TauCeti.rpow_mul_decreasingRearrangement_le_eLpNorm`,
   `MeasureTheory.MemLp.decreasingRearrangement_lt_top`,
   `MeasureTheory.MemLp.tendsto_decreasingRearrangement_atTop_nhds_zero`: size of the decreasing
@@ -554,6 +555,13 @@ theorem MemLorentz.mono_exponent (hp0 : p ≠ 0) (hptop : p ≠ ∞) {q₀ q₁ 
     MemLorentz f p q₁ μ :=
   (eLorentzNorm_le_of_exponent_le hp0 hptop hq₀ hq).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+
+/-- **`Lᵖ` embeds into weak `Lᵖ`.** For `0 < p < ∞` (`p ≠ 0`, `p ≠ ∞`), a function in `Lᵖ(μ)`
+lies in `L^{p, ∞}(μ)`. -/
+theorem _root_.MeasureTheory.MemLp.memLorentz_top {ε' : Type*} [TopologicalSpace ε']
+    [ContinuousENorm ε'] {f : α → ε'} (hf : MemLp f p μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    MemLorentz f p ∞ μ :=
+  (memLorentz_self.2 hf).mono_exponent hp0 hptop hp0 le_top
 
 end Defs
 
