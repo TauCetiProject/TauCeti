@@ -71,8 +71,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_trajectorySpaceOrientation_eq_iff_mvfderiv_pos`: near a point where the derivative
   of `g` is positive along the orientation, the positive vectors of the space of trajectories are
   those on which the derivative of `g` is positive.
-* `IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`: functions increasing along the same
-  tangent vector order a one-dimensional level slice alike near its base point.
+* `IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`: on a one-dimensional level slice, if
+  `κ` orders the slice as `G` does near its base point and `ε G`, `ε = ± 1`, increases along a
+  tangent vector along which `g'` increases, then `ε κ` orders the slice as `g'` does.
 * `IsMorseSmale.exists_isOrientingCoordinates`: the orientations of the one-dimensional spaces of
   trajectories orient their level slices by local coordinates, increasing along the orientation.
 

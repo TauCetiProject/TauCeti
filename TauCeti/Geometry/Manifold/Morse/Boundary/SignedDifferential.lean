@@ -402,15 +402,13 @@ private theorem ncard_setOf_notMem_and_eq_ncard_sep
   have hB : Subtype.val '' {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
       (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂} =
       (fun c : criticalPoints 𝓘(ℝ, E) f × M × M ↦
-        (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2)) '' hX.morseBrokenTrajectorySet p r ∪
-        (Empty.elim : Empty → M × M) '' ∅ := by
-    rw [image_empty, union_empty, hX.image_levelPoint_morseBrokenTrajectorySet p r hr₂ h₁p hgap,
+        (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2)) '' hX.morseBrokenTrajectorySet p r := by
+    rw [hX.image_levelPoint_morseBrokenTrajectorySet p r hr₂ h₁p hgap,
       ← h.closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap]
     ext m
     simp [and_comm]
-  simpa using ncard_sep_eq_add Subtype.val_injective (h.finite_morseBrokenTrajectorySet hf p r)
-    finite_empty (hX.injOn_levelPoint_morseBrokenTrajectorySet p r c₁ c₂) (injOn_empty _)
-    (by simp) hB (Pt := fun _ ↦ False) hiff fun _ _ _ hc ↦ hc.elim
+  exact ncard_sep_eq Subtype.val_injective (hX.injOn_levelPoint_morseBrokenTrajectorySet p r c₁ c₂)
+    hB hiff
 
 /-- **The oriented count on two levels.** The broken index-two trajectories of sign `-1`, recorded
 by pairs where the orientation of the compactified space points out, are as many as those of
