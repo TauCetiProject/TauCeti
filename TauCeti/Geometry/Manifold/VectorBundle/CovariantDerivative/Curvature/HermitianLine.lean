@@ -206,8 +206,9 @@ theorem curvatureTensor_eq_mextDeriv_smul (hL : cov.IsHermitianLine J)
       (eventually_of_mem (hU.mem_nhds hy) hu₁) v
     have h₂ := cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u
       (by rw [hL.norm_apply, hu₁ y hy]) v
-    rw [(J y).eq_inner_smul_add_inner_smul (hL.finrank_fiber y)
-      (hL.inner_apply_left y) (hL.apply_apply y) (hu₁ y hy) (cov.unitSectionConnection J u u y v),
+    rw [(orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left y) (hL.apply_apply y)
+      (hu₁ y hy)).eq_inner_smul_add_inner_smul (hL.finrank_fiber y)
+      (cov.unitSectionConnection J u u y v),
       real_inner_comm, h₁, real_inner_comm, h₂]
     simp
   -- So is `J u`, since `J` is parallel.
@@ -229,8 +230,8 @@ theorem curvatureTensor_eq_mextDeriv_smul (hL : cov.IsHermitianLine J)
     (fun v ↦ hL.apply_comm (hJu.mdifferentiableAt (by simp)) v) a b] at hR'Ju
   simp only [Submodule.coe_neg, mextDeriv_neg, Pi.neg_apply, neg_apply, neg_smul,
     ← sub_eq_add_neg, sub_eq_zero] at hR'u hR'Ju
-  rw [(J x).eq_inner_smul_add_inner_smul (hL.finrank_fiber x)
-    (hL.inner_apply_left x) (hL.apply_apply x) (hu₁ x hx) w]
+  rw [(orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
+    (hu₁ x hx)).eq_inner_smul_add_inner_smul (hL.finrank_fiber x) w]
   simp only [map_add, map_smul, hR'u, hR'Ju]
   module
 
