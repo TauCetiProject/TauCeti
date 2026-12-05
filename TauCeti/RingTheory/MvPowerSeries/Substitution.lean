@@ -100,6 +100,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   pair of polynomials.
 * `MvPowerSeries.coeff_subst_mem_span` : the coefficients of `f(a)` lie in the ideal generated
   by the coefficients of `f`.
+* `MvPowerSeries.coeff_subst_mem` : if `f` and `a` have coefficients in a subring, so does
+  `f(a)`.
 * `MvPowerSeries.coeff_subst_sub_subst` : the coefficients of `H(a) - H(b)` are those of `H`
   paired with the coefficients of the differences `aᵈ - bᵈ` of monomials.
 * `MvPowerSeries.subst_eq_subst_of_coeff_mem` : if the coefficients of `f` annihilate an ideal `J`,
@@ -616,6 +618,23 @@ theorem coeff_subst_mem_span {f : MvPowerSeries σ O} {a : σ → MvPowerSeries 
   have : map (Ideal.Quotient.mk (Ideal.span (Set.range fun d ↦ coeff d f))) f = 0 :=
     ext fun d ↦ by simp
   rw [this, ← coe_substAlgHom (ha.map _), map_zero, map_zero]
+
+/-- If `f` and the substitutable family `a` have coefficients in a subring `A`, then so does
+`f (a)`: it is the image of the substitution computed over `A`. -/
+theorem coeff_subst_mem {S : Type*} [CommRing S] {A : Subring S} {a : σ → MvPowerSeries τ S}
+    (ha : HasSubst a) (ha' : ∀ s d, coeff d (a s) ∈ A) {f : MvPowerSeries σ S}
+    (hf : ∀ d, coeff d f ∈ A) (e : τ →₀ ℕ) : coeff e (f.subst a) ∈ A := by
+  set aA : σ → MvPowerSeries τ A := fun s ↦ (a s).toSubring A (ha' s)
+  have hmap (s : σ) : map A.subtype (aA s) = a s := map_toSubring _ A (ha' s)
+  have haA : HasSubst aA := by
+    refine ⟨fun s ↦ ?_, fun d ↦ ?_⟩
+    · rw [← IsNilpotent.map_iff A.subtype_injective, ← constantCoeff_map, hmap]
+      exact ha.const_coeff s
+    · convert ha.coeff_zero d using 3 with s
+      rw [← hmap s, coeff_map]
+      exact (map_ne_zero_iff _ A.subtype_injective).symm
+  rw [← map_toSubring f A hf, ← funext hmap, ← map_subst haA, coeff_map]
+  exact Subtype.mem _
 
 /-- The coefficients of `H(a) - H(b)` are the sums of the coefficients of `H` times those of the
 differences `aᵈ - bᵈ` of monomials. -/

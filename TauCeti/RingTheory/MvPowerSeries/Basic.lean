@@ -32,7 +32,9 @@ support to the additive operations and scalar multiplication, for any additive c
 any scalar semiring;
 `MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
-multiplication by a scalar power series preserves membership of coefficients in a submodule.
+multiplication by a scalar power series preserves membership of coefficients in a submodule, and
+`MvPowerSeries.coeff_mul_mem` and `MvPowerSeries.coeff_pow_mem` that products and powers of series
+with coefficients in a subsemiring have coefficients in it.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
 characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
@@ -152,5 +154,25 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+/-- If two power series have coefficients in a subsemiring `A`, so does their product. -/
+theorem coeff_mul_mem {σ R S : Type*} [Semiring R] [SetLike S R] [SubsemiringClass S R] {A : S}
+    {f g : MvPowerSeries σ R} (hf : ∀ d, coeff d f ∈ A) (hg : ∀ d, coeff d g ∈ A)
+    (d : σ →₀ ℕ) : coeff d (f * g) ∈ A := by
+  classical
+  rw [coeff_mul]
+  exact sum_mem fun x _ ↦ mul_mem (hf x.1) (hg x.2)
+
+/-- If a power series has coefficients in a subsemiring `A`, so do its powers. -/
+theorem coeff_pow_mem {σ R S : Type*} [Semiring R] [SetLike S R] [SubsemiringClass S R] {A : S}
+    {f : MvPowerSeries σ R} (hf : ∀ d, coeff d f ∈ A) (n : ℕ) (d : σ →₀ ℕ) :
+    coeff d (f ^ n) ∈ A := by
+  classical
+  induction n generalizing d with
+  | zero =>
+    rw [pow_zero, coeff_one]
+    split_ifs
+    exacts [one_mem A, zero_mem A]
+  | succ n ih => rw [pow_succ]; exact coeff_mul_mem ih hf d
 
 end MvPowerSeries

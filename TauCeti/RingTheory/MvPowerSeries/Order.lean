@@ -610,6 +610,29 @@ theorem coeff_mul_eq_coeff_mul_constantCoeff_of_le_order {σ R : Type*} [Semirin
   have hdeg : i.degree + j.degree = m.degree := by rw [← map_add, hij]
   rw [coeff_of_lt_order (he.trans_lt' (by exact_mod_cast (by omega : i.degree < n))), zero_mul]
 
+/-- Below degree `n + 1`, perturbing a series `f` with constant coefficient `1` by a series `e` of
+order at least `n ≠ 0` changes the `k`-th power of `f` by `k e`. -/
+theorem coeff_add_pow_eq_of_le_order {σ R : Type*} [CommRing R] {f e : MvPowerSeries σ R}
+    (hf : constantCoeff f = 1) {n : ℕ} (hn : n ≠ 0) (he : n ≤ e.order) (k : ℕ)
+    {m : σ →₀ ℕ} (hm : m.degree ≤ n) :
+    coeff m ((f + e) ^ k) = coeff m (f ^ k) + k * coeff m e := by
+  have he₀ : constantCoeff e = 0 := constantCoeff_eq_zero_of_le_order (by exact_mod_cast hn) he
+  suffices h : (n : ℕ∞) ≤ ((f + e) ^ k - f ^ k).order ∧
+      coeff m ((f + e) ^ k - f ^ k) = k * coeff m e by
+    rw [← h.2, map_sub, add_sub_cancel]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    -- `(f + e) ^ (k + 1) - f ^ (k + 1) = ((f + e) ^ k - f ^ k) (f + e) + e f ^ k`
+    rw [show (f + e) ^ (k + 1) - f ^ (k + 1) = ((f + e) ^ k - f ^ k) * (f + e) + e * f ^ k by
+      ring]
+    refine ⟨le_order_add (ih.1.trans (le_self_add.trans le_order_mul))
+      (he.trans (le_self_add.trans le_order_mul)), ?_⟩
+    rw [map_add, coeff_mul_eq_coeff_mul_constantCoeff_of_le_order ih.1 _ hm,
+      coeff_mul_eq_coeff_mul_constantCoeff_of_le_order he _ hm, ih.2]
+    simp only [map_add, map_pow, hf, he₀, add_zero, one_pow, mul_one, Nat.cast_add, Nat.cast_one]
+    ring
+
 section Perturbation
 
 variable {σ τ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
