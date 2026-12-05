@@ -36,6 +36,8 @@ inverse of `V`, a frame in the sense of displays.
 * `WittVector.coeff_frobenius_congr` gives the coordinate dependence needed for truncation.
 * `WittVector.map_frobenius` : `φ` is natural, `W(f) (φ x) = φ (W(f) x)` for every ring
   homomorphism `f`.
+* `WittVector.map_iterate_verschiebung` : `W(f) (Vⁿ x) = Vⁿ (W(f) x)` for every ring
+  homomorphism `f`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
   `WittVector.map_frobeniusEquiv`, `WittVector.map_frobeniusEquiv_symm` : for perfect rings of
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
@@ -103,6 +105,12 @@ theorem map_frobenius (f : R →+* S) (x : WittVector p R) :
   simp only [map_coeff, coeff_frobenius, MvPolynomial.aeval_def, MvPolynomial.eval₂_comp_left]
   congr 1
   exact RingHom.ext_int _ _
+
+/-- `W(f)` commutes with every iterate of the Verschiebung: `W(f) (Vⁿ x) = Vⁿ (W(f) x)`. -/
+@[simp]
+theorem map_iterate_verschiebung (f : R →+* S) (x : WittVector p R) (n : ℕ) :
+    map f (verschiebung^[n] x) = verschiebung^[n] (map f x) :=
+  Function.Semiconj.iterate_right (map_verschiebung f) n x
 
 section Perfect
 
