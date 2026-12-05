@@ -83,12 +83,12 @@ theorem wignerSmallD_def (d i k : ℕ) (β : ℝ) :
   (rfl)
 
 /-- `d^j_{m'm}` vanishes when the row index exceeds `d`. -/
-theorem wignerSmallD_of_lt_left {d i : ℕ} (h : d < i) (k : ℕ) (β : ℝ) :
+theorem wignerSmallD_eq_zero_of_lt_left {d i : ℕ} (h : d < i) (k : ℕ) (β : ℝ) :
     wignerSmallD d i k β = 0 := by
   simp [wignerSmallD_def, Nat.not_le.2 h]
 
 /-- `d^j_{m'm}` vanishes when the column index exceeds `d`. -/
-theorem wignerSmallD_of_lt_right {d k : ℕ} (h : d < k) (i : ℕ) (β : ℝ) :
+theorem wignerSmallD_eq_zero_of_lt_right {d k : ℕ} (h : d < k) (i : ℕ) (β : ℝ) :
     wignerSmallD d i k β = 0 := by
   simp [wignerSmallD_def, Nat.not_le.2 h]
 
@@ -96,6 +96,13 @@ theorem wignerSmallD_of_lt_right {d k : ℕ} (h : d < k) (i : ℕ) (β : ℝ) :
 @[simp]
 theorem wignerSmallD_zero_zero_zero (β : ℝ) : wignerSmallD 0 0 0 β = 1 := by
   simp [wignerSmallD_def]
+
+/-- Outside the binomial support, the coefficient, and hence the whole summand, vanishes. -/
+private theorem wignerSmallD_coeff_eq_zero {d i k s : ℕ}
+    (h : ¬ (d - i - s ≤ k ∧ s ≤ d - k)) :
+    k.choose (d - i - s) * (d - k).choose s = 0 := by
+  rcases not_and_or.mp h with h | h <;>
+    simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h)]
 
 /-- The coefficients of `entrySum` in the binomial form of `wignerSmallD`:
 `√(i!(d-i)!k!(d-k)!)/(s!(s+i+k-d)!(d-k-s)!(d-i-s)!) = √(i!(d-i)!/(k!(d-k)!)) C(k, d-i-s) C(d-k, s)`
@@ -118,6 +125,7 @@ private theorem entrySum_coeff_eq {d i k s : ℕ}
   rw [hv]
 
 /-- **The middle Euler factor**: `D^j_{m'm}(eulerMiddle β) = d^j_{m'm}(β)`. -/
+@[simp]
 theorem matrixElement_eulerMiddle (d : ℕ) (i k : Fin (d + 1)) (β : ℝ) :
     matrixElement d i k (eulerMiddle β) = wignerSmallD d i k β := by
   have hi : (i : ℕ) ≤ d := Nat.le_of_lt_succ i.isLt
@@ -146,12 +154,11 @@ theorem matrixElement_eulerMiddle (d : ℕ) (i k : Fin (d + 1)) (β : ℝ) :
     rw [pow_add, pow_add, neg_pow]
     ring
   · rw [ite_eq_right h]
-    rcases Nat.lt_or_ge (d - k) s with hs' | hs'
-    · simp [Nat.choose_eq_zero_of_lt hs']
-    simp [Nat.choose_eq_zero_of_lt (by omega : (k : ℕ) < d - i - s)]
+    simp [wignerSmallD_coeff_eq_zero (by omega : ¬ (d - i - s ≤ k ∧ s ≤ d - k))]
 
 /-- **Matrix elements in Euler angles** (Edmonds (4.1.12)):
 `D^j_{m'm}(euler α β γ) = e^{im'α} d^j_{m'm}(β) e^{imγ}` for all real angles. -/
+@[simp]
 theorem matrixElement_euler (d : ℕ) (i k : Fin (d + 1)) (α β γ : ℝ) :
     matrixElement d i k (euler α β γ) =
       exp (I * (magneticWeight d i * α)) * wignerSmallD d i k β *
@@ -173,9 +180,9 @@ theorem wignerSmallD_add (d i k : ℕ) (β β' : ℝ) :
     wignerSmallD d i k (β + β') =
       ∑ μ ∈ range (d + 1), wignerSmallD d i μ β * wignerSmallD d μ k β' := by
   rcases Nat.lt_or_ge d i with hi | hi
-  · simp [wignerSmallD_of_lt_left hi]
+  · simp [wignerSmallD_eq_zero_of_lt_left hi]
   rcases Nat.lt_or_ge d k with hk | hk
-  · simp [wignerSmallD_of_lt_right hk]
+  · simp [wignerSmallD_eq_zero_of_lt_right hk]
   apply ofReal_injective
   have h := matrixElement_eulerMiddle d ⟨i, Nat.lt_succ_of_le hi⟩ ⟨k, Nat.lt_succ_of_le hk⟩
     (β + β')
@@ -196,9 +203,10 @@ theorem wignerSmallD_neg_eq_neg_one_pow_mul (d i k : ℕ) (β : ℝ) :
     congr 1
     rw [mul_sum]
     refine sum_congr rfl fun s hs ↦ ?_
-    rcases Nat.lt_or_ge (d - k) s with hs' | hs'
-    · simp [Nat.choose_eq_zero_of_lt hs']
-    -- the exponent of the sine has the parity of `i + k`
+    by_cases hsupport : d - i - s ≤ k ∧ s ≤ d - k
+    swap
+    · simp [wignerSmallD_coeff_eq_zero hsupport]
+    -- On the binomial support the sine exponent is not truncated, so it has parity `i + k`.
     have hpar : (2 * d - i - k - 2 * s) % 2 = (i + k) % 2 := by
       rw [mem_range] at hs
       omega
@@ -212,9 +220,9 @@ theorem wignerSmallD_neg_eq_neg_one_pow_mul (d i k : ℕ) (β : ℝ) :
 theorem wignerSmallD_neg (d i k : ℕ) (β : ℝ) :
     wignerSmallD d i k (-β) = wignerSmallD d k i β := by
   rcases Nat.lt_or_ge d i with hi | hi
-  · simp [wignerSmallD_of_lt_left hi, wignerSmallD_of_lt_right hi]
+  · simp [wignerSmallD_eq_zero_of_lt_left hi, wignerSmallD_eq_zero_of_lt_right hi]
   rcases Nat.lt_or_ge d k with hk | hk
-  · simp [wignerSmallD_of_lt_left hk, wignerSmallD_of_lt_right hk]
+  · simp [wignerSmallD_eq_zero_of_lt_left hk, wignerSmallD_eq_zero_of_lt_right hk]
   apply ofReal_injective
   rw [← matrixElement_eulerMiddle d ⟨i, Nat.lt_succ_of_le hi⟩ ⟨k, Nat.lt_succ_of_le hk⟩,
     ← matrixElement_eulerMiddle d ⟨k, Nat.lt_succ_of_le hk⟩ ⟨i, Nat.lt_succ_of_le hi⟩,
@@ -229,25 +237,14 @@ theorem wignerSmallD_swap (d i k : ℕ) (β : ℝ) :
 theorem wignerSmallD_zero (d i k : ℕ) (hi : i ≤ d) :
     wignerSmallD d i k 0 = if i = k then 1 else 0 := by
   rcases Nat.lt_or_ge d k with hk | hk
-  · rw [wignerSmallD_of_lt_right hk, ite_eq_right (by omega)]
-  rw [wignerSmallD_def, ite_eq_left ⟨hi, hk⟩]
-  simp only [zero_div, Real.cos_zero, Real.sin_zero, one_pow, mul_one]
-  split_ifs with heq
-  · subst k
-    rw [sum_eq_single (d - i)]
-    · rw [Nat.sub_self, show 2 * d - i - i - 2 * (d - i) = 0 by omega]
-      simp [div_self (by positivity : (i ! : ℝ) * (d - i)! ≠ 0)]
-    · intro s hs hne
-      simp [zero_pow (by have := mem_range.mp hs; omega : 2 * d - i - i - 2 * s ≠ 0)]
-    · simp
-  · rw [sum_eq_zero, mul_zero]
-    intro s hs
-    have hsd := mem_range.mp hs
-    rcases Nat.lt_or_ge (d - k) s with hs' | hs'
-    · simp [Nat.choose_eq_zero_of_lt hs']
-    simp [zero_pow (by omega : 2 * d - i - k - 2 * s ≠ 0)]
+  · rw [wignerSmallD_eq_zero_of_lt_right hk, ite_eq_right (by omega)]
+  apply ofReal_injective
+  rw [← matrixElement_eulerMiddle d ⟨i, Nat.lt_succ_of_le hi⟩ ⟨k, Nat.lt_succ_of_le hk⟩,
+    eulerMiddle_zero, matrixElement_one]
+  split_ifs <;> simp_all [Fin.ext_iff]
 
 /-- `d_{m'm}(π) = (-1)^{j+m} δ_{m',-m}` (Edmonds (4.2.1)). -/
+@[simp]
 theorem wignerSmallD_pi (d i k : ℕ) :
     wignerSmallD d i k π = if i + k = d then (-1) ^ k else 0 := by
   by_cases hik : i ≤ d ∧ k ≤ d
@@ -265,9 +262,9 @@ theorem wignerSmallD_pi (d i k : ℕ) :
     · simp
   · rw [sum_eq_zero, mul_zero]
     intro s hs
-    rcases Nat.lt_or_ge k (d - i - s) with ht | ht
-    · simp [Nat.choose_eq_zero_of_lt ht]
-    simp [zero_pow (by have := mem_range.mp hs; omega : 2 * s + i + k - d ≠ 0)]
+    by_cases hsupport : d - i - s ≤ k ∧ s ≤ d - k
+    · simp [zero_pow (by have := mem_range.mp hs; omega : 2 * s + i + k - d ≠ 0)]
+    · simp [wignerSmallD_coeff_eq_zero hsupport]
 
 /-- `d_{m'm}(π + β) = (-1)^{j-m'} d_{-m',m}(β)` (Edmonds (4.2.3)). -/
 theorem wignerSmallD_pi_add (d i k : ℕ) (hi : i ≤ d) (β : ℝ) :
@@ -292,7 +289,8 @@ theorem wignerSmallD_reflect (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) (β : �
     wignerSmallD d i k β = (-1) ^ (i + k) * wignerSmallD d (d - i) (d - k) β := by
   -- `π + β = β + π`, read through `wignerSmallD_pi_add` at the row `d - i`
   have h := wignerSmallD_pi_add d (d - i) k (Nat.sub_le d i) β
-  rw [add_comm, wignerSmallD_add_pi d (d - i) k hk, Nat.sub_sub_self hi] at h
-  rw [pow_add, mul_assoc, h, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  rw [add_comm π β, wignerSmallD_add_pi d (d - i) k hk, Nat.sub_sub_self hi] at h
+  rw [pow_add, mul_assoc, h, ← mul_assoc, ← mul_pow]
+  norm_num
 
 end TauCeti.SU2
