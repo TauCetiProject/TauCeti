@@ -67,6 +67,7 @@ theorem joinedLine_pos (s : I) (x : X.carrier) :
     joinedLine f h K (s, x) = h (line f (s, x)) := by
   rw [joinedLine_of_nonneg f h K s.property.1, projIcc_val]
 
+@[simp]
 theorem joinedLine_basepoint (r : ℝ) : joinedLine f h K (r, X.basepoint) = Z.basepoint := by
   simp only [joinedLine, ContinuousMap.coe_mk, Hom.map_basepoint_apply, line_basepoint]
   split_ifs
@@ -115,6 +116,7 @@ theorem extensionTrack_incl (y : Y.carrier) (t : I) :
     extensionTrack f h K (incl f y) t = K (t, y) := by
   rw [extensionTrack, desc_incl, ← Hom.coe_toContinuousMap (targetTrack f h K), targetTrack_apply]
 
+@[simp]
 theorem extensionTrack_line (p : I × X.carrier) (t : I) :
     extensionTrack f h K (line f p) t = joinedLine f h K ((p.1 : ℝ) - t * (1 - p.1), p.2) := by
   rw [extensionTrack, desc_line]

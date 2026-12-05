@@ -72,6 +72,7 @@ theorem inclConeCollapse_line (p : I × Y.carrier) :
   simp
 
 /-- On `C_f`, collapsing the cone on `Y` is the collapse `C_f → ΣX`. -/
+@[simp]
 theorem inclConeCollapse_comp_incl : (inclConeCollapse f).comp (incl (incl f)) = collapse f :=
   DFunLike.ext _ _ fun z ↦ (Hom.comp_apply _ _ z).trans (inclConeCollapse_incl f z)
 
@@ -127,9 +128,18 @@ def suspensionToInclCone : Hom (reducedSuspension.obj X) (reducedMappingCone (in
       · obtain ⟨x, s⟩ := p
         obtain rfl : x = X.basepoint := h
         exact joinedLine_basepoint _ _ _ _
-      · simpa [h] using joinedLine_neg f (incl (incl f)) (coneLineHomotopy f) 1 p.1
-      · simpa [h, one_add_one_eq_two.symm] using
-          joinedLine_pos f (incl (incl f)) (coneLineHomotopy f) 1 p.1
+      · obtain ⟨x, s⟩ := p
+        obtain rfl : s = 0 := h
+        -- Unfold the composite with the reparametrization at the point `(x, 0)`.
+        change meridianLine f (2 * ((0 : I) : ℝ) - 1, x) = _
+        rw [Icc.coe_zero, mul_zero, zero_sub, ← Icc.coe_one, joinedLine_neg,
+          coneLineHomotopy_apply, line_one]
+      · obtain ⟨x, s⟩ := p
+        obtain rfl : s = 1 := h
+        -- Unfold the composite with the reparametrization at the point `(x, 1)`.
+        change meridianLine f (2 * ((1 : I) : ℝ) - 1, x) = _
+        rw [show 2 * ((1 : I) : ℝ) - 1 = ((1 : I) : ℝ) by norm_num, joinedLine_pos, line_one,
+          Hom.map_basepoint_apply]
   map_basepoint := ReducedSuspension.lift_basepoint _ _ _
 
 private lemma suspensionToInclCone_mk (p : X.carrier × I) :
@@ -200,6 +210,10 @@ private abbrev mappingConeTrack :
     Hom (reducedMappingCone f) (trackSpace (reducedMappingCone (incl f))) :=
   extensionTrack f (incl (incl f)) (coneLineHomotopy f)
 
+private lemma mappingConeTrack_incl (y : Y.carrier) (t : I) :
+    mappingConeTrack f (incl f y) t = line (incl f) (t, y) := by
+  rw [extensionTrack_incl, coneLineHomotopy_apply]
+
 /- The cone line of `Y` through `y` is pushed up towards its apex. -/
 private def inclConeTrackLine :
     ((mappingConeTrack f).toContinuousMap.comp (incl f).toContinuousMap).HomotopyRel
@@ -209,14 +223,20 @@ private def inclConeTrackLine :
       (projIcc 0 1 zero_le_one (q.1.1 + q.2 * (1 - q.1.1)), q.1.2), by fun_prop⟩).curry
   map_zero_left y := ContinuousMap.ext fun t ↦ by
     rw [ContinuousMap.comp_apply, Hom.coe_toContinuousMap, Hom.coe_toContinuousMap,
-      extensionTrack_incl, coneLineHomotopy_apply]
+      mappingConeTrack_incl]
     simp
   map_one_left y := ContinuousMap.ext fun t ↦ by simp
   prop' s y hy := ContinuousMap.ext fun t ↦ by
     obtain rfl := mem_singleton_iff.1 hy
     rw [ContinuousMap.comp_apply, Hom.coe_toContinuousMap, Hom.coe_toContinuousMap,
-      extensionTrack_incl, coneLineHomotopy_apply]
+      mappingConeTrack_incl]
     simp
+
+private lemma inclConeTrackLine_apply (p : I × Y.carrier) (t : I) :
+    inclConeTrackLine f p t =
+      line (incl f) (projIcc 0 1 zero_le_one (p.1 + t * (1 - p.1)), p.2) :=
+  -- By definition: the homotopy is the curried cone line of `Y` after the reparametrization.
+  (rfl)
 
 private def inclConeTrack :
     Hom (reducedMappingCone (incl f)) (trackSpace (reducedMappingCone (incl f))) :=
@@ -229,8 +249,7 @@ private lemma inclConeTrack_incl (z : (reducedMappingCone f).carrier) (t : I) :
 private lemma inclConeTrack_line (p : I × Y.carrier) (t : I) :
     inclConeTrack f (line (incl f) p) t =
       line (incl f) (projIcc 0 1 zero_le_one (p.1 + t * (1 - p.1)), p.2) := by
-  rw [inclConeTrack, desc_line]
-  rfl
+  rw [inclConeTrack, desc_line, inclConeTrackLine_apply]
 
 /-- **The other composite is homotopic to the identity of `C_i`.** The inverse `ΣX → C_i` after
 collapsing the cone on `Y` is pointed homotopic to the identity of `C_i`. -/
