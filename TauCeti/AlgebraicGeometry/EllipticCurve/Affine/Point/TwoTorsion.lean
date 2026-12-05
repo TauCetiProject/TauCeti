@@ -504,7 +504,8 @@ theorem rationalTwo_def : W.RationalTwo ↔ ∃ P : W.toAffine.Point, P ≠ 0 �
 /-- **A rational point of order two exists exactly when `E(F)[2]` is nontrivial.** -/
 theorem rationalTwo_iff_torsionBy_two_ne_bot :
     W.RationalTwo ↔ AddSubgroup.torsionBy W.toAffine.Point 2 ≠ ⊥ := by
-  simp [rationalTwo_def, AddSubgroup.ne_bot_iff_exists_ne_zero, two_nsmul, two_zsmul, and_comm]
+  simp only [rationalTwo_def, ne_eq, AddSubgroup.eq_bot_iff_forall, not_forall, exists_prop,
+    Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, two_zsmul, two_nsmul, and_comm]
 
 variable {W} in
 /-- **A rational point of order two lies over a root of the two-division cubic**, in every
