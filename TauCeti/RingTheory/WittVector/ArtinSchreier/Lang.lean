@@ -32,8 +32,6 @@ with the Weil-pair action.
 
 ## Main results
 
-* `TauCeti.WittVector.frobeniusAlgHom` and `TauCeti.WittVector.frobeniusSubId`: the Witt
-  Frobenius `φ` as a `ℤ_[p]`-algebra endomorphism of `W(k)` and `φ - id` as a `ℤ_[p]`-linear map.
 * `TauCeti.WittVector.frobeniusTensor`: the Frobenius `ℤ_[p]`-algebra endomorphism `φ ⊗ id` on
   `W(k) ⊗[ℤ_[p]] T`, with iterate lemma `frobeniusTensor_pow_tmul`.
 * `TauCeti.WittVector.mapTensor`: the base-changed map `W(f) ⊗ id` on `W(k) ⊗[ℤ_[p]] T` induced by
@@ -80,28 +78,6 @@ open _root_.WittVector
 variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p]
 
 local notation "𝕎" => _root_.WittVector p
-
-/-- The Witt Frobenius as a `ℤ_[p]`-algebra endomorphism of `W(k)`. -/
-def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) :
-    𝕎 k →ₐ[ℤ_[p]] 𝕎 k where
-  toRingHom := _root_.WittVector.frobenius
-  commutes' z := by simp [hAlg]
-
-@[simp]
-theorem frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) (w : 𝕎 k) :
-    frobeniusAlgHom hAlg w = _root_.WittVector.frobenius w := by rfl
-
-/-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
-def frobeniusSubId [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) :
-    𝕎 k →ₗ[ℤ_[p]] 𝕎 k :=
-  (frobeniusAlgHom hAlg).toLinearMap - LinearMap.id
-
-@[simp]
-theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) (w : 𝕎 k) :
-    frobeniusSubId hAlg w = _root_.WittVector.frobenius w - w := by
-  rfl
 
 /-- The Witt Frobenius extended to a `ℤ_[p]`-algebra endomorphism `φ ⊗ id` of `W(k) ⊗[ℤ_[p]] T`. -/
 def frobeniusTensor [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
