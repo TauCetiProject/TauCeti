@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.DirichletCharacter.Even
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
@@ -331,15 +333,10 @@ theorem adjoin_add_inv_eq_fixedField (hζ : IsPrimitiveRoot ζ n) :
     exact hσ ⟨_, mem_adjoin_simple_self ℚ _⟩
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne n)
   have hσζ0 : σ ζ ≠ 0 := (map_ne_zero σ).2 hζ0
-  -- `w = σ ζ` satisfies `w + w⁻¹ = ζ + ζ⁻¹`, so `(w - ζ) * (w * ζ - 1) = 0`.
-  have hprod : (σ ζ - ζ) * (σ ζ * ζ - 1) = σ ζ * ζ * ((σ ζ + (σ ζ)⁻¹) - (ζ + ζ⁻¹)) := by
-    field_simp
-    ring
-  rw [hs, sub_self, mul_zero] at hprod
-  rcases mul_eq_zero.1 hprod with h | h
-  · rw [hext (σ₂ := 1) (sub_eq_zero.1 h)]
+  rcases (TauCeti.add_inv_eq_add_inv_iff hζ0 hσζ0).1 hs with h | h
+  · rw [hext (σ₂ := 1) h]
     exact Subgroup.one_mem _
-  · rw [hext (σ₂ := τ) ((eq_inv_of_mul_eq_one_left (sub_eq_zero.1 h)).trans hτζ.symm)]
+  · rw [hext (σ₂ := τ) (h.trans hτζ.symm)]
     exact Subgroup.mem_zpowers τ
 
 end IsPrimitiveRoot

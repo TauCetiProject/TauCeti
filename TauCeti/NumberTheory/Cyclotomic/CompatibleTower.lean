@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Adjoin
 public import TauCeti.RingTheory.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.RootsOfUnity.TateModule.Complex
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 
 /-!
 # Compatible cyclotomic towers
@@ -306,14 +307,10 @@ theorem monotone_adjoin_add_inv_two_pow :
     Monotone (fun n : ℕ ↦ K⟮T.root (2 ^ (n + 2)) + (T.root (2 ^ (n + 2)))⁻¹⟯) := by
   refine monotone_nat_of_le_succ fun n ↦ adjoin_simple_le_iff.mpr ?_
   let z := T.root (2 ^ (n + 1 + 2))
-  have hz : z ≠ 0 := (T.isPrimitiveRoot_root _).ne_zero (NeZero.ne _)
   have hz2 : z ^ 2 = T.root (2 ^ (n + 2)) := by
     simpa only [z, ← pow_succ] using T.root_mul_pow (2 ^ (n + 2)) 2
-  have heq : z ^ 2 + (z ^ 2)⁻¹ = (z + z⁻¹) ^ 2 - 2 := by
-    field_simp
-    ring
-  rw [← hz2, heq]
-  exact sub_mem (pow_mem (mem_adjoin_simple_self K (z + z⁻¹)) _) (ofNat_mem _ _)
+  rw [← hz2]
+  exact TauCeti.IntermediateField.pow_add_inv_pow_mem_adjoin_add_inv K z 2
 
 end Field
 
