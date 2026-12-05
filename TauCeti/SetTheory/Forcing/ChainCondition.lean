@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.PFilter
 public import TauCeti.Data.Set.Countable
+public import TauCeti.Order.Cofinal
 
 /-!
 # Linked and centered sets, the Knaster property and the countable chain condition
@@ -263,10 +264,7 @@ theorem IsKnaster.exists_not_countable_subset (h : IsKnaster P) {ι : Type*} {s 
     ∃ t ⊆ s, ¬t.Countable ∧ ∀ i ∈ t, ∀ j ∈ t, ∃ r, r ≤ g i ∧ r ≤ g j := by
   by_cases hg : (g '' s).Countable
   · -- Only countably many conditions occur, so one of them occurs uncountably often.
-    obtain ⟨p, hp⟩ : ∃ p, ¬(s ∩ g ⁻¹' {p}).Countable := by
-      by_contra! H
-      exact hs ((hg.biUnion fun p _ ↦ H p).mono fun i hi ↦
-        mem_biUnion (mem_image_of_mem g hi) (⟨hi, rfl⟩ : i ∈ s ∩ g ⁻¹' {g i}))
+    obtain ⟨p, hp⟩ := exists_not_countable_inter_preimage_singleton_of_countable_image hs hg
     refine ⟨s ∩ g ⁻¹' {p}, inter_subset_left, hp, fun i hi j hj ↦ ⟨p, ?_, ?_⟩⟩
     · exact (mem_singleton_iff.1 hi.2).ge
     · exact (mem_singleton_iff.1 hj.2).ge
@@ -299,6 +297,15 @@ range. -/
 section Transfer
 
 variable {f : P → Q}
+
+omit [Preorder P] in
+/-- If the sets `A n` cover `P` and `f` has dense range, then the upward closures of the images
+`f '' A n` cover `Q`. -/
+private theorem exists_mem_le_of_isCoinitial_range {A : ℕ → Set P}
+    (hd : IsCoinitial (range f)) (hcov : ∀ p, ∃ n, p ∈ A n) (q : Q) : ∃ n, ∃ p ∈ A n, f p ≤ q :=
+  let ⟨p, hp⟩ := exists_range_iff.1 (hd q)
+  let ⟨n, hn⟩ := hcov p
+  ⟨n, p, hn, hp⟩
 
 /-- The countable chain condition passes along a monotone map with dense range. -/
 theorem IsCCC.of_isCoinitial_range (h : IsCCC P) (hf : Monotone f)
@@ -335,13 +342,11 @@ of a linked set form a linked set. -/
 theorem IsSigmaLinked.of_isCoinitial_range (h : IsSigmaLinked P) (hf : Monotone f)
     (hd : IsCoinitial (range f)) : IsSigmaLinked Q := by
   obtain ⟨A, hA, hcov⟩ := h
-  refine ⟨fun n ↦ {q | ∃ p ∈ A n, f p ≤ q}, fun n ↦ ?_, fun q ↦ ?_⟩
-  · rintro _ ⟨p, hp, hpq⟩ _ ⟨p', hp', hpq'⟩
-    obtain ⟨r, hrp, hrp'⟩ := hA n p hp p' hp'
-    exact ⟨f r, (hf hrp).trans hpq, (hf hrp').trans hpq'⟩
-  · obtain ⟨p, hp⟩ := exists_range_iff.1 (hd q)
-    obtain ⟨n, hn⟩ := hcov p
-    exact ⟨n, p, hn, hp⟩
+  refine ⟨fun n ↦ {q | ∃ p ∈ A n, f p ≤ q}, fun n ↦ ?_,
+    exists_mem_le_of_isCoinitial_range hd hcov⟩
+  rintro _ ⟨p, hp, hpq⟩ _ ⟨p', hp', hpq'⟩
+  obtain ⟨r, hrp, hrp'⟩ := hA n p hp p' hp'
+  exact ⟨f r, (hf hrp).trans hpq, (hf hrp').trans hpq'⟩
 
 /-- σ-linkedness passes back along a map reflecting compatibility: the preimage of a linked set
 is linked. -/
@@ -356,17 +361,15 @@ theorem IsSigmaCentered.of_isCoinitial_range (h : IsSigmaCentered P) (hf : Monot
     (hd : IsCoinitial (range f)) : IsSigmaCentered Q := by
   classical
   obtain ⟨A, hA, hcov⟩ := h
-  refine ⟨fun n ↦ {q | ∃ p ∈ A n, f p ≤ q}, fun n s hs hsA ↦ ?_, fun q ↦ ?_⟩
-  · -- Strengthen each member of `s` to the image of a member of `A n`, and use that `A n` is
-    -- centered.
-    have : Nonempty P := let ⟨_, hq⟩ := hs; let ⟨p, _⟩ := hsA hq; ⟨p⟩
-    choose! g hgA hg using fun q (hq : q ∈ s) ↦ hsA hq
-    obtain ⟨r, hr⟩ := hA n (s.image g) (hs.image g) (by
-      rw [Finset.coe_image]; exact image_subset_iff.2 fun q hq ↦ hgA q hq)
-    exact ⟨f r, fun q hq ↦ (hf (hr _ (Finset.mem_image_of_mem g hq))).trans (hg q hq)⟩
-  · obtain ⟨p, hp⟩ := exists_range_iff.1 (hd q)
-    obtain ⟨n, hn⟩ := hcov p
-    exact ⟨n, p, hn, hp⟩
+  refine ⟨fun n ↦ {q | ∃ p ∈ A n, f p ≤ q}, fun n s hs hsA ↦ ?_,
+    exists_mem_le_of_isCoinitial_range hd hcov⟩
+  -- Strengthen each member of `s` to the image of a member of `A n`, and use that `A n` is
+  -- centered.
+  have : Nonempty P := let ⟨_, hq⟩ := hs; let ⟨p, _⟩ := hsA hq; ⟨p⟩
+  choose! g hgA hg using fun q (hq : q ∈ s) ↦ hsA hq
+  obtain ⟨r, hr⟩ := hA n (s.image g) (hs.image g) (by
+    rw [Finset.coe_image]; exact image_subset_iff.2 fun q hq ↦ hgA q hq)
+  exact ⟨f r, fun q hq ↦ (hf (hr _ (Finset.mem_image_of_mem g hq))).trans (hg q hq)⟩
 
 /-- σ-centeredness passes back along a monotone map with dense range which reflects
 compatibility: the preimage of a centered set is centered. -/
@@ -430,23 +433,20 @@ private theorem reflect_compatible (e : P ≃o Q) (p q : P) (h : ∃ r, r ≤ e 
   let ⟨r, hrp, hrq⟩ := h
   ⟨e.symm r, e.symm_apply_le.2 hrp, e.symm_apply_le.2 hrq⟩
 
-private theorem isCoinitial_range (e : P ≃o Q) : IsCoinitial (range e) :=
-  fun q ↦ ⟨q, ⟨e.symm q, e.apply_symm_apply q⟩, le_rfl⟩
-
 /-- The countable chain condition is invariant under order isomorphisms. -/
 theorem isCCC_iff (e : P ≃o Q) : IsCCC P ↔ IsCCC Q :=
-  isCCC_iff_of_isCoinitial_range e.monotone e.reflect_compatible e.isCoinitial_range
+  isCCC_iff_of_isCoinitial_range e.monotone e.reflect_compatible (e.range_eq ▸ .univ)
 
 /-- The Knaster property is invariant under order isomorphisms. -/
 theorem isKnaster_iff (e : P ≃o Q) : IsKnaster P ↔ IsKnaster Q :=
-  isKnaster_iff_of_isCoinitial_range e.monotone e.reflect_compatible e.isCoinitial_range
+  isKnaster_iff_of_isCoinitial_range e.monotone e.reflect_compatible (e.range_eq ▸ .univ)
 
 /-- σ-linkedness is invariant under order isomorphisms. -/
 theorem isSigmaLinked_iff (e : P ≃o Q) : IsSigmaLinked P ↔ IsSigmaLinked Q :=
-  isSigmaLinked_iff_of_isCoinitial_range e.monotone e.reflect_compatible e.isCoinitial_range
+  isSigmaLinked_iff_of_isCoinitial_range e.monotone e.reflect_compatible (e.range_eq ▸ .univ)
 
 /-- σ-centeredness is invariant under order isomorphisms. -/
 theorem isSigmaCentered_iff (e : P ≃o Q) : IsSigmaCentered P ↔ IsSigmaCentered Q :=
-  isSigmaCentered_iff_of_isCoinitial_range e.monotone e.reflect_compatible e.isCoinitial_range
+  isSigmaCentered_iff_of_isCoinitial_range e.monotone e.reflect_compatible (e.range_eq ▸ .univ)
 
 end OrderIso
