@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ComplexLineCone
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -103,16 +104,6 @@ noncomputable section
 
 open MeasureTheory Metric Module exteriorPower
 open scoped RealInnerProductSpace
-
-/-- **The distance to a set containing `0` is integrable** along an integrable field `ξ`, since it
-is at most `‖ξ‖`. -/
-theorem MeasureTheory.Integrable.infDist_of_zero_mem {F X : Type*} [NormedAddCommGroup F]
-    [MeasurableSpace X] {μ : Measure X} {ξ : X → F} {s : Set F} (hs : (0 : F) ∈ s)
-    (hξ : Integrable ξ μ) : Integrable (fun x ↦ infDist (ξ x) s) μ :=
-  hξ.mono ((continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
-    (ae_of_all _ fun x ↦ by
-      rw [Real.norm_of_nonneg infDist_nonneg]
-      exact infDist_le_norm_of_zero_mem hs (ξ x))
 
 namespace TauCeti.AlmostComplexStructure
 
