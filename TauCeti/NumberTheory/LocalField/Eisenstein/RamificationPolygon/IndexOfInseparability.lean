@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Discriminant.Height
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Basic
 public import TauCeti.RingTheory.Polynomial.Eisenstein.IndexOfInseparability
 import TauCeti.Analysis.Convex.Sequence.Vertex
+import TauCeti.Data.ENat.Map
 import TauCeti.Data.Nat.Choose.Factorization
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 
@@ -29,24 +30,24 @@ exponents `h` with the regularized terms of `i_j` gives the **polygon relation**
 
 so the points `(p^j, i_j)` lie on or above the ramification polygon and meet it wherever the
 polygon touches the coefficient `ρ_{p^j}`, in particular at all of its vertices among the powers
-of `p`. At `j = 0` the abscissa `1` is the left endpoint of the polygon, so `i_0` is its height
-there: `i_0 = d(L/K) - n + 1`, the height of `L/K`.
+of `p`. At `j = 0` the abscissa `1` is the left endpoint of the polygon, so for separable `L/K`,
+`i_0` is its height there: `i_0 = d(L/K) - n + 1`, the height of `L/K`.
 
 ## Main results
 
-* `TauCeti.map_indexOfInseparability_le_valuation_coeff_ramificationPolynomial`:
-  `i_j ≤ v_L(ρ_{p^j})`.
+* `i_j ≤ v_L(ρ_{p^j})`:
+  `TauCeti.map_indexOfInseparability_le_normalizedRealAddVal_valuation_coeff_ramificationPolynomial`
 * `TauCeti.newtonPolygon_ramificationPolynomial_pow_le_map_indexOfInseparability`:
   `N(p^j) ≤ i_j`.
 * `TauCeti.newtonPolygon_ramificationPolynomial_pow_eq_map_indexOfInseparability`: equality where
   the polygon touches `ρ_{p^j}`, and its specializations to the endpoints of a finite face.
-* `TauCeti.indexOfInseparability_zero_eq_height`: `i_0 = H(L/K)`.
+* `TauCeti.indexOfInseparability_zero_eq_height`: `i_0 = H(L/K)` for separable `L/K`.
 
 ## References
 
 * V. Heiermann, *De nouveaux invariants numériques pour les extensions totalement ramifiées de
-  corps locaux*, J. Number Theory 59 (1996), 159–202, Definition 3.13, Lemma 3.16 and
-  Proposition 3.17.
+  corps locaux*, J. Number Theory 59 (1996), 159–202, Definition 3.13 and Lemma 3.16 (the
+  indices), and Theorem 7.1 (the polygon relation).
 * C. Greve and S. Pauli, *Ramification polygons, splitting fields, and Galois groups of Eisenstein
   polynomials*, Int. J. Number Theory 8 (2012), 1401–1424, §4.
 -/
@@ -64,23 +65,38 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
 
-/-- The cast `ℕ∞ → WithTop ℝ` is strictly monotone. -/
-private theorem strictMono_map_natCast : StrictMono (ENat.map ((↑) : ℕ → ℝ)) :=
-  ENat.strictMono_map_iff.mpr Nat.strictMono_cast
+variable (K) in
+/-- For the residue characteristic `p` of `K`, the exponent of `p` in the factorization of `n` is
+`v_p(n)`. -/
+private theorem factorization_ringChar_eq_padicValNat (n : ℕ) :
+    n.factorization (ringChar 𝓀[K]) = padicValNat (ringChar 𝓀[K]) n := by
+  rw [Nat.factorization_def _ (CharP.char_is_prime 𝓀[K] _), Nat.padicValNat_def]
 
-/-- The cast `ℕ∞ → WithTop ℝ` is additive. -/
-private theorem map_natCast_add (a b : ℕ∞) :
-    ENat.map ((↑) : ℕ → ℝ) (a + b) = ENat.map ((↑) : ℕ → ℝ) a + ENat.map ((↑) : ℕ → ℝ) b :=
-  ENat.map_add (Nat.castAddMonoidHom ℝ) a b
+variable (K) in
+/-- For `0 < n` and `j ≤ v_p(n)`, with `p` the residue characteristic of `K`, `p ^ j ≤ n`. -/
+private theorem ringChar_pow_le_of_le_padicValNat {j n : ℕ} (hn : 0 < n)
+    (hj : j ≤ padicValNat (ringChar 𝓀[K]) n) : ringChar 𝓀[K] ^ j ≤ n :=
+  Nat.le_of_dvd hn ((pow_dvd_pow _ (hj.trans_eq (factorization_ringChar_eq_padicValNat K n).symm))
+    |>.trans (Nat.ordProj_dvd n _))
 
-/-- The cast `ℕ∞ → WithTop ℝ` on a natural number. -/
-private theorem map_natCast_natCast (n : ℕ) :
-    ENat.map ((↑) : ℕ → ℝ) (n : ℕ∞) = (n : WithTop ℝ) := by
-  rw [ENat.map_natCast, WithTop.coe_natCast]
+/-- An Eisenstein generator of `L` has positive degree, the ramification index of `L/K`. -/
+private theorem natDegree_pos_of_adjoin_eq_top {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 𝓂[K])
+    {α : L} (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α)
+    (hgen : K⟮α⟯ = ⊤) : 0 < φ.natDegree := by
+  obtain ⟨-, -, -, -, -, he⟩ :=
+    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+  exact he ▸ ramificationIndex_pos (K := K) (L := L)
 
-/-- The cast `ℕ∞ → WithTop ℝ` takes nonnegative values. -/
-private theorem map_natCast_nonneg (a : ℕ∞) : 0 ≤ ENat.map ((↑) : ℕ → ℝ) a := by
-  simp
+omit [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
+  [ValuativeExtension K L] in
+/-- Adding the degree back to a term of `i_j^π`: `n v_K(φ_h) + h - n + n = n v_K(φ_h) + h` for
+`h < n`, since `φ_h` lies in the maximal ideal. -/
+private theorem natDegree_mul_addVal_coeff_add_tsub_add_cancel {φ : 𝒪[K][X]}
+    (hφ : φ.IsEisensteinAt 𝓂[K]) {h : ℕ} (hhn : h < φ.natDegree) :
+    (φ.natDegree : ℕ∞) * addVal 𝒪[K] (φ.coeff h) + h - φ.natDegree + φ.natDegree =
+      φ.natDegree * addVal 𝒪[K] (φ.coeff h) + h :=
+  tsub_add_cancel_of_le
+    (le_add_right (le_mul_of_one_le_right zero_le (hφ.one_le_addVal_coeff hhn)))
 
 /-- The coefficient valuation formula of the ramification polynomial with integer data:
 `v_L(ρ_i) + n = min_{i ≤ h ≤ n} (n v_K(C(h, i) φ_h) + h)` for `1 ≤ i`, read in `ℕ∞`. -/
@@ -94,11 +110,9 @@ private theorem normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map {φ : 
       ENat.map ((↑) : ℕ → ℝ) ((Finset.Icc i φ.natDegree).inf fun h ↦
         φ.natDegree * addVal 𝒪[K] ((h.choose i : 𝒪[K]) * φ.coeff h) + h) := by
   rw [normalizedRealAddVal_valuation_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen hi,
-    Finset.apply_inf_eq_inf_comp_of_linearOrder _ strictMono_map_natCast.monotone rfl]
-  obtain ⟨-, -, -, -, -, he⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    Finset.apply_inf_eq_inf_comp_of_linearOrder _ (ENat.strictMono_map_cast (α := ℝ)).monotone rfl]
   have hn : (φ.natDegree : ℕ∞) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (he ▸ (ramificationIndex_pos (K := K) (L := L)).ne')
+    Nat.cast_ne_zero.mpr (natDegree_pos_of_adjoin_eq_top hφ hroot hgen).ne'
   refine Finset.inf_congr rfl fun h _ ↦ ?_
   rw [Function.comp_apply, normalizedRealAddVal_valuation_coe_integer]
   cases addVal 𝒪[K] ((h.choose i : 𝒪[K]) * φ.coeff h) using ENat.recTopCoe with
@@ -125,7 +139,7 @@ private theorem normalizedRealAddVal_valuation_coeff_pow_add_natDegree_le {φ : 
   have hle : p ^ b ≤ h := Nat.le_of_dvd (Nat.pos_of_ne_zero hh0) hdvd
   rw [normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map hφ hroot hgen
     (Nat.one_le_pow b p hp.pos)]
-  refine strictMono_map_natCast.monotone ((Finset.inf_le (Finset.mem_Icc.mpr ⟨hle, hhn⟩)).trans
+  refine ENat.strictMono_map_cast.monotone ((Finset.inf_le (Finset.mem_Icc.mpr ⟨hle, hhn⟩)).trans
     (le_of_eq ?_))
   rw [addVal_mul, addVal_natCast_eq_factorization_nsmul (Nat.choose_pos hle).ne',
     Nat.factorization_choose_pow_of_le_factorization hp hh0 hb]
@@ -140,19 +154,14 @@ private theorem normalizedRealAddVal_valuation_coeff_pow_le_map {φ : 𝒪[K][X]
         ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff (ringChar 𝓀[K] ^ j)) ≤
       ENat.map ((↑) : ℕ → ℝ) ((padicValNat (ringChar 𝓀[K]) φ.natDegree - j : ℕ) *
         (φ.natDegree * addVal 𝒪[K] (ringChar 𝓀[K] : 𝒪[K]))) := by
-  set p := ringChar 𝓀[K]
-  have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
-  obtain ⟨-, -, -, -, -, he⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  have hn : φ.natDegree ≠ 0 := he ▸ (ramificationIndex_pos (K := K) (L := L)).ne'
-  have hfac : φ.natDegree.factorization p = padicValNat p φ.natDegree :=
-    (Nat.factorization_def _ hp).trans Nat.padicValNat_def.symm
+  have hn := (natDegree_pos_of_adjoin_eq_top hφ hroot hgen).ne'
+  have hfac := factorization_ringChar_eq_padicValNat K φ.natDegree
   have h := normalizedRealAddVal_valuation_coeff_pow_add_natDegree_le hφ hroot hgen hn le_rfl
-    (hfac.symm ▸ hj)
+    (hj.trans_eq hfac.symm)
   rw [coeff_natDegree, addVal_eq_zero_iff.mpr hφ.isUnit_leadingCoeff, add_zero, hfac] at h
   refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top φ.natDegree)).mp
     (h.trans_eq ?_)
-  rw [map_natCast_add, map_natCast_natCast, nsmul_eq_mul, mul_left_comm]
+  rw [ENat.map_cast_add, ENat.map_cast_natCast, nsmul_eq_mul, mul_left_comm]
 
 omit [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
   [ValuativeExtension K L] in
@@ -168,17 +177,15 @@ private theorem indexOfInseparability_add_natDegree_le_natDegree {φ : 𝒪[K][X
   set p := ringChar 𝓀[K]
   have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
   set n := φ.natDegree
-  have hph : p ^ j ≤ n := (Nat.pow_le_pow_right hp.pos hj).trans
-    (Nat.le_of_dvd hn (Nat.padicValNat_def (p := p) ▸ pow_multiplicity_dvd p n))
-  have hfac : n.factorization p = padicValNat p n :=
-    (Nat.factorization_def _ hp).trans Nat.padicValNat_def.symm
+  have hph : p ^ j ≤ n := ringChar_pow_le_of_le_padicValNat K hn hj
+  have hfac : n.factorization p = padicValNat p n := factorization_ringChar_eq_padicValNat K n
   have hi : indexOfInseparability φ j ≤
       (padicValNat p n - j : ℕ) * (n * addVal 𝒪[K] (p : 𝒪[K])) := by
     simpa [h0] using
       indexOfInseparability_le (φ := φ) hj le_rfl
   rw [addVal_mul, addVal_natCast_eq_factorization_nsmul (Nat.choose_pos hph).ne',
-    Nat.factorization_choose_pow_of_le_factorization hp hn.ne' (hfac ▸ hj), coeff_natDegree,
-    addVal_eq_zero_iff.mpr hφ.isUnit_leadingCoeff, add_zero, hfac, nsmul_eq_mul,
+    Nat.factorization_choose_pow_of_le_factorization hp hn.ne' (hj.trans_eq hfac.symm),
+    coeff_natDegree, addVal_eq_zero_iff.mpr hφ.isUnit_leadingCoeff, add_zero, hfac, nsmul_eq_mul,
     mul_left_comm]
   exact add_le_add hi le_rfl
 
@@ -200,8 +207,7 @@ private theorem indexOfInseparability_add_natDegree_le_of_lt {φ : 𝒪[K][X]}
   set a := h.factorization p
   set ν := padicValNat p n
   set j' := max j (min a ν) with hj'
-  have hfac : n.factorization p = ν :=
-    (Nat.factorization_def _ hp).trans Nat.padicValNat_def.symm
+  have hfac : n.factorization p = ν := factorization_ringChar_eq_padicValNat K n
   have hadm : ¬ (p ^ (j' + 1) ∣ h ∧ p ^ (j' + 1) ∣ n) := by
     rintro ⟨h₁, h₂⟩
     rcases le_total a ν with haν | hνa
@@ -212,10 +218,9 @@ private theorem indexOfInseparability_add_natDegree_le_of_lt {φ : 𝒪[K][X]}
   have hi := (indexOfInseparability_le (φ := φ) (le_max_left j (min a ν))
     (max_le hj (min_le_right a ν))).trans
     (add_le_add (indexOfInseparabilityAt_le hhn hadm) le_rfl)
-  have hv := hφ.one_le_addVal_coeff hhn
   have hT : (n : ℕ∞) * addVal 𝒪[K] (φ.coeff h) + h - n + n =
       n * addVal 𝒪[K] (φ.coeff h) + h :=
-    tsub_add_cancel_of_le (le_add_right (le_mul_of_one_le_right zero_le hv))
+    natDegree_mul_addVal_coeff_add_tsub_add_cancel hφ hhn
   have hC : ((j' - j : ℕ) : ℕ∞) * addVal 𝒪[K] (p : 𝒪[K]) ≤
       addVal 𝒪[K] ((h.choose (p ^ j) : ℕ) : 𝒪[K]) := by
     rcases le_or_gt j a with hja | haj
@@ -242,19 +247,17 @@ include hφ hroot hgen
 
 /-- **Indices of inseparability bound the coefficients of the ramification polynomial**:
 for `j ≤ v_p(n)`, `i_j ≤ v_L(ρ_{p^j})`. -/
-theorem map_indexOfInseparability_le_valuation_coeff_ramificationPolynomial
+theorem map_indexOfInseparability_le_normalizedRealAddVal_valuation_coeff_ramificationPolynomial
     {j : ℕ} (hj : j ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree) :
     ENat.map ((↑) : ℕ → ℝ) (indexOfInseparability φ j) ≤
       (valuation L).normalizedRealAddVal
         ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff (ringChar 𝓀[K] ^ j)) := by
-  obtain ⟨-, -, -, -, -, he⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  have hn : 0 < φ.natDegree := he ▸ ramificationIndex_pos (K := K) (L := L)
+  have hn := natDegree_pos_of_adjoin_eq_top hφ hroot hgen
   refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top φ.natDegree)).mp ?_
   rw [normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map hφ hroot hgen
-    (Nat.one_le_pow j _ (CharP.char_is_prime 𝓀[K] _).pos), ← map_natCast_natCast,
-    ← map_natCast_add]
-  refine strictMono_map_natCast.monotone (Finset.le_inf fun h hh ↦ ?_)
+    (Nat.one_le_pow j _ (CharP.char_is_prime 𝓀[K] _).pos), ← ENat.map_cast_natCast,
+    ← ENat.map_cast_add]
+  refine ENat.strictMono_map_cast.monotone (Finset.le_inf fun h hh ↦ ?_)
   obtain ⟨hph, hhn⟩ := Finset.mem_Icc.mp hh
   rcases eq_or_lt_of_le hhn with rfl | hhn
   · exact indexOfInseparability_add_natDegree_le_natDegree hφ hn hj
@@ -278,9 +281,7 @@ private theorem newtonPolygon_ramificationPolynomial_pow_le_of_dvd {j j' h : ℕ
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   set n := φ.natDegree
   set ρ := ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α
-  have hpj : p ^ j ≤ n := (Nat.pow_le_pow_right hp.pos hj).trans
-    (Nat.le_of_dvd ((Nat.zero_le h).trans_lt hhn)
-      (Nat.padicValNat_def (p := p) ▸ pow_multiplicity_dvd p n))
+  have hpj : p ^ j ≤ n := ringChar_pow_le_of_le_padicValNat K ((Nat.zero_le h).trans_lt hhn) hj
   have hNle := ρ.newtonPolygon_le (valuation L).normalizedRealAddVal
   have hh0 : h ≠ 0 := by
     rintro rfl
@@ -291,16 +292,15 @@ private theorem newtonPolygon_ramificationPolynomial_pow_le_of_dvd {j j' h : ℕ
     exact hadm ⟨(pow_dvd_pow p (by omega)).trans (Nat.ordProj_dvd h p), hdvd⟩
   have hb := normalizedRealAddVal_valuation_coeff_pow_add_natDegree_le hφ hroot hgen hh0 hhn.le
     (min_le_left a j)
-  have hv := hφ.one_le_addVal_coeff hhn
   have hcoeff : (valuation L).normalizedRealAddVal (ρ.coeff (p ^ min a j)) ≤
       ENat.map ((↑) : ℕ → ℝ) (n * addVal 𝒪[K] (φ.coeff h) + h - n) +
         ENat.map ((↑) : ℕ → ℝ) ((j' - j : ℕ) * (n * addVal 𝒪[K] (p : 𝒪[K]))) := by
     refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top n)).mp (hb.trans ?_)
-    rw [← map_natCast_natCast n, ← map_natCast_add, ← map_natCast_add]
-    refine strictMono_map_natCast.monotone ?_
+    rw [← ENat.map_cast_natCast n, ← ENat.map_cast_add, ← ENat.map_cast_add]
+    refine ENat.strictMono_map_cast.monotone ?_
     have hT : (n : ℕ∞) * addVal 𝒪[K] (φ.coeff h) + h - n + n =
         n * addVal 𝒪[K] (φ.coeff h) + h :=
-      tsub_add_cancel_of_le (le_add_right (le_mul_of_one_le_right zero_le hv))
+      natDegree_mul_addVal_coeff_add_tsub_add_cancel hφ hhn
     calc _ = n * addVal 𝒪[K] (φ.coeff h) + h +
             ((a - min a j : ℕ) : ℕ∞) * (n * addVal 𝒪[K] (p : 𝒪[K])) := by
           rw [nsmul_eq_mul]
@@ -317,7 +317,7 @@ private theorem newtonPolygon_ramificationPolynomial_pow_le_of_dvd {j j' h : ℕ
     refine ((ρ.isConvexSeq_newtonPolygon _).le_max (Nat.pow_le_pow_right hp.pos haj) hpj).trans
       (max_le ((hNle _).trans hcoeff) ?_)
     exact (newtonPolygon_ramificationPolynomial_natDegree hφ.isUnit_leadingCoeff hα0).trans_le
-      (add_nonneg (map_natCast_nonneg _) (map_natCast_nonneg _))
+      (add_nonneg (ENat.map_nonneg Nat.cast_nonneg _) (ENat.map_nonneg Nat.cast_nonneg _))
 
 /-- **The polygon relation**: for `j ≤ v_p(n)` the ramification polygon `N` satisfies
 `N(p^j) ≤ i_j`, so the points `(p^j, i_j)` lie on or above it. -/
@@ -329,18 +329,18 @@ theorem newtonPolygon_ramificationPolynomial_pow_le_map_indexOfInseparability
   by_cases htop : indexOfInseparability φ j = ⊤
   · simp [htop]
   obtain ⟨j', h, hjj', hj'ν, hhn, hadm, heq⟩ := exists_indexOfInseparability_eq htop
-  rw [heq, map_natCast_add]
+  rw [heq, ENat.map_cast_add]
   by_cases hdvd : ringChar 𝓀[K] ^ (j' + 1) ∣ φ.natDegree
   · exact newtonPolygon_ramificationPolynomial_pow_le_of_dvd hφ hroot hgen hj hjj' hhn hadm hdvd
   · -- `p ^ (j' + 1) ∤ n` forces `j' = ν`: use the leading exponent
     have hj'eq : j' = padicValNat (ringChar 𝓀[K]) φ.natDegree := le_antisymm hj'ν (by
       by_contra hlt
-      exact hdvd ((pow_dvd_pow _ (by omega)).trans
-        (Nat.padicValNat_def (p := ringChar 𝓀[K]) ▸ pow_multiplicity_dvd _ _)))
+      rw [← factorization_ringChar_eq_padicValNat K] at hlt
+      exact hdvd ((pow_dvd_pow _ (by omega)).trans (Nat.ordProj_dvd _ _)))
     subst hj'eq
     exact ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon_le _ _).trans
       ((normalizedRealAddVal_valuation_coeff_pow_le_map hφ hroot hgen hj).trans
-        (le_add_of_nonneg_left (map_natCast_nonneg _)))
+        (le_add_of_nonneg_left (ENat.map_nonneg Nat.cast_nonneg _)))
 
 /-- **Equality at the contact points**: where the ramification polygon touches the coefficient
 `ρ_{p^j}`, it passes through `(p^j, i_j)`. -/
@@ -355,7 +355,7 @@ theorem newtonPolygon_ramificationPolynomial_pow_eq_map_indexOfInseparability
       ENat.map ((↑) : ℕ → ℝ) (indexOfInseparability φ j) :=
   le_antisymm
     (newtonPolygon_ramificationPolynomial_pow_le_map_indexOfInseparability hφ hroot hgen hj)
-    (hN ▸ map_indexOfInseparability_le_valuation_coeff_ramificationPolynomial
+    (hN ▸ map_indexOfInseparability_le_normalizedRealAddVal_valuation_coeff_ramificationPolynomial
       hφ hroot hgen hj)
 
 /-- **The vertices of the polygon at powers of `p`**: if `p^j` is the left endpoint of a finite face
@@ -390,8 +390,9 @@ theorem indexOfInseparability_zero_eq_height [Algebra.IsSeparable K L] :
     indexOfInseparability φ 0 = height K L := by
   obtain ⟨-, -, -, -, -, he⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  have hle := map_indexOfInseparability_le_valuation_coeff_ramificationPolynomial
-    hφ hroot hgen (Nat.zero_le _)
+  have hle :=
+    map_indexOfInseparability_le_normalizedRealAddVal_valuation_coeff_ramificationPolynomial
+      hφ hroot hgen (Nat.zero_le _)
   have hge := newtonPolygon_ramificationPolynomial_pow_le_map_indexOfInseparability hφ hroot hgen
     (Nat.zero_le (padicValNat (ringChar 𝓀[K]) φ.natDegree))
   rw [pow_zero, normalizedRealAddVal_valuation_coeff_one_ramificationPolynomial hφ hroot hgen]
@@ -405,6 +406,6 @@ theorem indexOfInseparability_zero_eq_height [Algebra.IsSeparable K L] :
     rw [sub_eq_iff_eq_add]
     exact_mod_cast this.symm
   rw [hH] at hle hge
-  exact strictMono_map_natCast.injective (le_antisymm hle hge)
+  exact ENat.strictMono_map_cast.injective (le_antisymm hle hge)
 
 end TauCeti

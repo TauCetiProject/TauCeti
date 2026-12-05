@@ -34,9 +34,10 @@ and the indices of inseparability are their regularizations
 
 where `e_L = n v(p)` is the valuation of `p` in `L` (infinite in equal characteristic). The
 condition `\bar v_p(h) ≤ j` is written `¬ (p ^ (j + 1) ∣ h ∧ p ^ (j + 1) ∣ n)`, which also covers
-`h = 0`. In the local-field setting the indices `i_0 ≥ i_1 ≥ ⋯ ≥ i_ν = 0` start at the wild
-exponent `i_0 = d(L/K) - n + 1` and bound the ramification polygon of `φ` from above at the
-powers of `p`, with equality at its vertices.
+`h = 0`. In the local-field setting the indices satisfy `i_0 ≥ i_1 ≥ ⋯ ≥ i_ν = 0`; for separable
+`L/K` the first index `i_0 = d(L/K) - n + 1` is the height `H(L/K)`. The indices bound the
+ramification polygon of `φ` from above at the powers `p^j`, `j ≤ ν`, with equality at its vertices
+among these powers.
 
 ## Main definitions
 
@@ -93,6 +94,12 @@ def indexOfInseparability (φ : R[X]) (j : ℕ) : ℕ∞ :=
       (j' - j : ℕ) * (φ.natDegree * addVal R (ringChar (ResidueField R) : R))
 
 variable {φ : R[X]} {j : ℕ}
+
+/-- For the residue characteristic `p` and `n ≠ 0`, `p ^ k ∣ n` exactly when `k ≤ v_p(n)`. -/
+private theorem ringChar_pow_dvd_iff_le_padicValNat {k n : ℕ} (hn : n ≠ 0) :
+    ringChar (ResidueField R) ^ k ∣ n ↔ k ≤ padicValNat (ringChar (ResidueField R)) n := by
+  rw [Nat.padicValNat_def]
+  exact Nat.pow_dvd_iff_le_multiplicity CharP.ringChar_ne_one hn
 
 /-- Unfolding `TauCeti.indexOfInseparabilityAt`. -/
 theorem indexOfInseparabilityAt_def (φ : R[X]) (j : ℕ) :
@@ -209,15 +216,8 @@ include hφ
 `i_ν^π = 0` for `ν = v_p(n)`, from the term `n v(φ_0) - n = 0` of the constant coefficient. -/
 theorem indexOfInseparabilityAt_padicValNat (hn : 0 < φ.natDegree) :
     indexOfInseparabilityAt φ (padicValNat (ringChar (ResidueField R)) φ.natDegree) = 0 := by
-  set p := ringChar (ResidueField R)
-  refine le_antisymm ?_ zero_le
-  have hndvd : ¬ p ^ (padicValNat p φ.natDegree + 1) ∣ φ.natDegree := by
-    rcases CharP.char_is_prime_or_zero (ResidueField R) p with hp | hp
-    · have : Fact p.Prime := ⟨hp⟩
-      rw [Nat.padicValNat_def]
-      exact pow_succ_multiplicity_not_dvd hn.ne'
-    · simpa [hp] using hn.ne'
-  refine (indexOfInseparabilityAt_le hn fun h ↦ hndvd h.2).trans_eq ?_
+  refine le_antisymm ((indexOfInseparabilityAt_le hn fun h ↦ ?_).trans_eq ?_) zero_le
+  · exact absurd ((ringChar_pow_dvd_iff_le_padicValNat hn.ne').mp h.2) (by omega)
   rw [addVal_uniformizer (hφ.irreducible_coeff_zero hn), mul_one, Nat.cast_zero, add_zero,
     tsub_self]
 
@@ -239,8 +239,7 @@ theorem one_le_indexOfInseparability
   rcases eq_or_lt_of_le hjj' with rfl | hlt
   · rw [Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]
     refine le_indexOfInseparabilityAt_iff.mpr fun h hh hadm ↦ ?_
-    have hpn : p ^ (j + 1) ∣ φ.natDegree :=
-      (pow_dvd_pow p hj).trans (Nat.padicValNat_def (p := p) ▸ pow_multiplicity_dvd p _)
+    have hpn : p ^ (j + 1) ∣ φ.natDegree := (ringChar_pow_dvd_iff_le_padicValNat hn).mpr hj
     have h0 : h ≠ 0 := by
       rintro rfl
       exact hadm ⟨dvd_zero _, hpn⟩
@@ -282,30 +281,19 @@ theorem indexOfInseparability_X_pow_sub_C {π : R} (hπ : Irreducible π) {n : �
         (n * addVal R (ringChar (ResidueField R) : R)) := by
   set p := ringChar (ResidueField R)
   have hdeg : (X ^ n - C π).natDegree = n := natDegree_X_pow_sub_C π
-  have hcoeff0 : (X ^ n - C π).coeff 0 = -π := by simp [coeff_X_pow, hn.ne]
   refine le_antisymm ?_ (le_indexOfInseparability_iff.mpr fun j' hjj' hj' ↦ ?_)
-  · refine (indexOfInseparability_le hj (by rw [hdeg])).trans (le_of_eq ?_)
-    rw [hdeg]
-    have hndvd : ¬ p ^ (padicValNat p n + 1) ∣ n := by
-      rcases CharP.char_is_prime_or_zero (ResidueField R) p with hp | hp
-      · have : Fact p.Prime := ⟨hp⟩
-        rw [Nat.padicValNat_def]
-        exact pow_succ_multiplicity_not_dvd hn.ne'
-      · simpa [hp] using hn.ne'
-    have hat : indexOfInseparabilityAt (X ^ n - C π) (padicValNat p n) = 0 := by
-      refine le_antisymm ((indexOfInseparabilityAt_le (h := 0) (by rw [hdeg]; exact hn)
-        fun h ↦ hndvd (by have := h.2; rwa [hdeg] at this)).trans_eq ?_) zero_le
-      rw [hcoeff0, AddValuation.map_neg, addVal_uniformizer hπ, hdeg, mul_one, Nat.cast_zero,
-        add_zero, tsub_self]
-    rw [hat, zero_add]
+  · have hat := indexOfInseparabilityAt_padicValNat
+      (isEisensteinAt_X_pow_sub_C_of_irreducible hπ hn) (hn.trans_eq hdeg.symm)
+    rw [hdeg] at hat
+    refine (indexOfInseparability_le hj (by rw [hdeg])).trans (le_of_eq ?_)
+    rw [hdeg, hat, zero_add]
   · rw [hdeg] at hj' ⊢
     rcases eq_or_lt_of_le hj' with rfl | hlt
     · exact le_add_left le_rfl
     · have hat : indexOfInseparabilityAt (X ^ n - C π) j' = ⊤ := by
         refine top_le_iff.mp (le_indexOfInseparabilityAt_iff.mpr fun h hh hadm ↦ ?_)
         rw [hdeg] at hh hadm ⊢
-        have hpn : p ^ (j' + 1) ∣ n :=
-          (pow_dvd_pow p hlt).trans (Nat.padicValNat_def (p := p) ▸ pow_multiplicity_dvd p n)
+        have hpn : p ^ (j' + 1) ∣ n := (ringChar_pow_dvd_iff_le_padicValNat hn.ne').mpr hlt
         have h0 : h ≠ 0 := by
           rintro rfl
           exact hadm ⟨dvd_zero _, hpn⟩
