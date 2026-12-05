@@ -78,14 +78,10 @@ theorem frobeniusLift_dp (n : ℕ) :
 
 /-- Frobenius sends the base-compatible divided-power ideal into `pD`. -/
 theorem map_frobeniusLift_pdIdeal_le_span_natCast :
-    (pdIdeal p A ξ).map (frobeniusLift p A ξ φ hφ) ≤ Ideal.span {(p : D)} := by
-  rw [pdIdeal_eq_sup, Ideal.map_sup, sup_le_iff, Ideal.map_le_iff_le_comap, xiIdeal_le_iff]
-  constructor
-  · intro n hn
-    rw [Ideal.mem_comap, frobeniusLift_dp]
-    exact (isSubDPIdeal_span_singleton_natCast p A ξ).dpow_mem n hn
-      (algebraMap_frobeniusLift_mem_span_natCast p A ξ φ hφ)
-  · simp
+    (pdIdeal p A ξ).map (frobeniusLift p A ξ φ hφ) ≤ Ideal.span {(p : D)} :=
+  (φ).map_mapPeriodPDEnvelopeOfMem_pdIdeal_le
+    (isSubDPIdeal_span_singleton_natCast p A ξ) (Ideal.mem_span_singleton_self _)
+    (algebraMap_frobeniusLift_mem_span_natCast p A ξ φ hφ)
 
 /-- Frobenius on the algebraic envelope preserves its base-compatible divided powers. -/
 theorem isDPMorphism_frobeniusLift :
@@ -114,35 +110,9 @@ local notation "W" => _root_.WittVector p S
 local notation "D" => periodPDEnvelope p W ξ
 local notation "φ" => (_root_.WittVector.frobenius : W →+* W)
 
-/-- The image of the Witt Frobenius of the principal generator is divisible by `p`
-in its divided-power envelope, including when `p = 2`. -/
-theorem algebraMap_frobenius_mem_span_natCast :
-    algebraMap W D (φ ξ) ∈ Ideal.span {(p : D)} :=
-  algebraMap_frobeniusLift_mem_span_natCast p W ξ φ
-    (_root_.WittVector.isFrobeniusLift_frobenius p S)
-
 /-- Witt Frobenius on the principal Fontaine divided-power envelope. -/
-def wittFrobenius : D →+* D :=
+abbrev wittFrobenius : D →+* D :=
   frobeniusLift p W ξ φ (_root_.WittVector.isFrobeniusLift_frobenius p S)
-
-/-- The envelope Frobenius extends Witt Frobenius. -/
-@[simp]
-theorem wittFrobenius_algebraMap (a : W) :
-    wittFrobenius p S ξ (algebraMap W D a) = algebraMap W D (φ a) :=
-  frobeniusLift_algebraMap p W ξ φ (_root_.WittVector.isFrobeniusLift_frobenius p S) a
-
-/-- Frobenius sends the explicit generators to the divided powers of `φ(ξ)`. -/
-@[simp]
-theorem wittFrobenius_dp (n : ℕ) :
-    wittFrobenius p S ξ (dp p W ξ n) =
-      (dividedPowers p W ξ).dpow n (algebraMap W D (φ ξ)) :=
-  frobeniusLift_dp p W ξ φ (_root_.WittVector.isFrobeniusLift_frobenius p S) n
-
-/-- Frobenius sends the base-compatible divided-power ideal into `pD`. -/
-theorem map_wittFrobenius_pdIdeal_le_span_natCast :
-    (pdIdeal p W ξ).map (wittFrobenius p S ξ) ≤ Ideal.span {(p : D)} :=
-  map_frobeniusLift_pdIdeal_le_span_natCast p W ξ φ
-    (_root_.WittVector.isFrobeniusLift_frobenius p S)
 
 /-- Frobenius on the algebraic envelope preserves its base-compatible divided powers. -/
 theorem isDPMorphism_wittFrobenius :
@@ -172,13 +142,9 @@ theorem map_frobeniusLift_pdIdeal_le_span_natCast (p : ℕ) [Fact p.Prime]
     (hφ : DeltaRing.IsFrobeniusLift p φ) :
     (pdIdeal p A ξ).map (periodPDEnvelope.frobeniusLift p A ξ φ hφ).mapPeriodPDEnvelopeCompletion ≤
       Ideal.span {(p : periodPDEnvelopeCompletion p A ξ)} := by
-  rw [pdIdeal_def, Ideal.map_map, Ideal.map_le_iff_le_comap]
-  intro x hx
-  simp only [Ideal.mem_comap, RingHom.comp_apply, RingHom.mapPeriodPDEnvelopeCompletion_of]
   simpa only [Ideal.map_span_natCast] using
-    Ideal.mem_map_of_mem (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ))
-      (periodPDEnvelope.map_frobeniusLift_pdIdeal_le_span_natCast p A ξ φ hφ
-        (Ideal.mem_map_of_mem _ hx))
+    (periodPDEnvelope.frobeniusLift p A ξ φ hφ).map_mapPeriodPDEnvelopeCompletion_pdIdeal_le
+      (periodPDEnvelope.map_frobeniusLift_pdIdeal_le_span_natCast p A ξ φ hφ)
 
 variable (p : ℕ) [Fact p.Prime] (S : Type*) [CommRing S] [CharP S p] [PerfectRing S p]
   [Algebra ℤ_[p] (_root_.WittVector p S)] (ξ : _root_.WittVector p S)
@@ -205,7 +171,7 @@ theorem wittFrobenius_algebraMap (a : W) :
     wittFrobenius p S ξ (algebraMap W Dhat a) =
       algebraMap W Dhat (_root_.WittVector.frobenius a) := by
   rw [IsScalarTower.algebraMap_apply W D Dhat, wittFrobenius_of,
-    periodPDEnvelope.wittFrobenius_algebraMap, ← IsScalarTower.algebraMap_apply W D Dhat]
+    periodPDEnvelope.frobeniusLift_algebraMap, ← IsScalarTower.algebraMap_apply W D Dhat]
 
 /-- Frobenius on the completed envelope is continuous for its `p`-adic topology. -/
 theorem continuous_wittFrobenius : Continuous (wittFrobenius p S ξ) :=
