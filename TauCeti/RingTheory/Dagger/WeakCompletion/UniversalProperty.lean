@@ -32,21 +32,24 @@ generated, by the Monsky–Washnitzer presentation `S† ≅ O⟨X⟩† ⧸ (I 
 into a weakly complete finitely generated `B` extends uniquely to `S†`: evaluate the generators
 of `S` by integral analytic substitution, which kills `I` and hence `I · O⟨X⟩†`; uniqueness is
 `π`-adic separatedness of `B` together with the density of `S` in `S†` modulo every `πⁿ`
-(`TauCeti.Dagger.weakCompletion.algHom_ext`). Thus `S ↦ S†` is left adjoint to the inclusion of
-weakly complete finitely generated algebras, and the functorial map `S† → T†` is the extension of
-`S → T → T†`.
+(`TauCeti.Dagger.weakCompletion.algHom_ext`). Thus restriction along `S → S†` is a bijection
+`Hom_O(S†, B) ≃ Hom_O(S, B)` for every finitely generated `S` and every weakly complete finitely
+generated `B`, and the functorial map `S† → T†` is the extension of `S → T → T†`.
 
 ## Main definitions
 
 * `TauCeti.Dagger.IsWeaklyCompleteFG K B`: `B ≃ₐ[K°] K°⟨Y₁, …, Y_m⟩† ⧸ J` for some `m` and `J`.
 * `TauCeti.Dagger.weakCompletion.lift`: the extension `S† → B` of `φ : S → B`, and
-  `TauCeti.Dagger.weakCompletion.liftEquiv`: the natural bijection
+  `TauCeti.Dagger.weakCompletion.liftEquiv`: the bijection
   `Hom_O(S, B) ≃ Hom_O(S†, B)`.
 
 ## Main results
 
-* `TauCeti.Dagger.isWeaklyCompleteFG_unitClosedBall`: `K°` itself is weakly complete finitely
-  generated (zero variables).
+* `TauCeti.Dagger.isWeaklyCompleteFG_intWashnitzerAlgebra_quotient`: the model algebras
+  `K°⟨Y⟩† ⧸ J` are weakly complete finitely generated, and so is `K°` itself
+  (`TauCeti.Dagger.isWeaklyCompleteFG_unitClosedBall`, zero variables).
+* `TauCeti.Dagger.IsWeaklyCompleteFG.of_surjective`, `TauCeti.Dagger.IsWeaklyCompleteFG.quotient`:
+  quotients of weakly complete finitely generated algebras are weakly complete finitely generated.
 * `TauCeti.Dagger.IsWeaklyCompleteFG.isHausdorff`: weakly complete finitely generated algebras
   are `π`-adically separated.
 * `TauCeti.Dagger.IsWeaklyCompleteFG.existsUnique_algHom_comp_ofMvPolynomial_eq`: polynomial
@@ -81,20 +84,25 @@ def IsWeaklyCompleteFG (B : Type*) [CommRing B] [Algebra (Subring.unitClosedBall
   ∃ (m : ℕ) (J : Ideal (intWashnitzerAlgebra (Fin m) K)),
     Nonempty (B ≃ₐ[Subring.unitClosedBall K] intWashnitzerAlgebra (Fin m) K ⧸ J)
 
+/-- The model quotients `K°⟨Y₁, …, Y_m⟩† ⧸ J` are weakly complete finitely generated. -/
+theorem isWeaklyCompleteFG_intWashnitzerAlgebra_quotient {m : ℕ}
+    (J : Ideal (intWashnitzerAlgebra (Fin m) K)) :
+    IsWeaklyCompleteFG K (intWashnitzerAlgebra (Fin m) K ⧸ J) :=
+  ⟨m, J, ⟨AlgEquiv.refl⟩⟩
+
+variable (K) in
+/-- The integral Monsky–Washnitzer algebra `K°⟨Y₁, …, Y_m⟩†` is weakly complete finitely
+generated. -/
+theorem isWeaklyCompleteFG_intWashnitzerAlgebra (m : ℕ) :
+    IsWeaklyCompleteFG K (intWashnitzerAlgebra (Fin m) K) :=
+  ⟨m, ⊥, ⟨(AlgEquiv.quotientBot O _).symm⟩⟩
+
 variable (K) in
 /-- The unit ball `K°` itself is weakly complete finitely generated: it is `K°⟨⟩†`, the integral
 Monsky–Washnitzer algebra in zero variables. -/
-theorem isWeaklyCompleteFG_unitClosedBall : IsWeaklyCompleteFG K O := by
-  have hbij : Function.Bijective (Algebra.ofId O (intWashnitzerAlgebra (Fin 0) K)) := by
-    refine ⟨fun a b h ↦ Subtype.ext ?_, fun f ↦
-      ⟨⟨MvPowerSeries.constantCoeff (f : MvPowerSeries (Fin 0) K),
-        Subring.mem_unitClosedBall.2 (intWashnitzerAlgebra.norm_constantCoeff_le_one f)⟩,
-      Subtype.ext (MvPowerSeries.ext fun t ↦ ?_)⟩⟩
-    · simpa using congrArg (fun f : intWashnitzerAlgebra (Fin 0) K ↦
-        MvPowerSeries.constantCoeff (f : MvPowerSeries (Fin 0) K)) h
-    · rw [Subsingleton.elim t 0, Algebra.ofId_apply, intWashnitzerAlgebra.coe_algebraMap,
-        MvPowerSeries.coeff_zero_C, MvPowerSeries.coeff_zero_eq_constantCoeff_apply]
-  exact ⟨0, ⊥, ⟨(AlgEquiv.ofBijective _ hbij).trans (AlgEquiv.quotientBot O _).symm⟩⟩
+theorem isWeaklyCompleteFG_unitClosedBall : IsWeaklyCompleteFG K O :=
+  ⟨0, ⊥, ⟨(intWashnitzerAlgebra.isEmptyAlgEquiv (Fin 0) K).symm.trans
+    (AlgEquiv.quotientBot O _).symm⟩⟩
 
 namespace IsWeaklyCompleteFG
 
@@ -105,6 +113,20 @@ variable {B C : Type*} [CommRing B] [Algebra (Subring.unitClosedBall K) B] [Comm
 theorem of_algEquiv (hB : IsWeaklyCompleteFG K B) (e : B ≃ₐ[O] C) : IsWeaklyCompleteFG K C := by
   obtain ⟨m, J, ⟨e'⟩⟩ := hB
   exact ⟨m, J, ⟨e.symm.trans e'⟩⟩
+
+/-- A `K°`-algebra quotient of a weakly complete finitely generated algebra is weakly complete
+finitely generated. -/
+theorem of_surjective (hB : IsWeaklyCompleteFG K B) (f : B →ₐ[O] C)
+    (hf : Function.Surjective f) : IsWeaklyCompleteFG K C := by
+  obtain ⟨m, J, ⟨e⟩⟩ := hB
+  have hg : Function.Surjective (f.comp (e.symm.toAlgHom.comp (Ideal.Quotient.mkₐ O J))) :=
+    hf.comp (e.symm.surjective.comp (Ideal.Quotient.mkₐ_surjective O J))
+  exact ⟨m, _, ⟨(Ideal.quotientKerAlgEquivOfSurjective hg).symm⟩⟩
+
+/-- The quotient `B ⧸ I` of a weakly complete finitely generated algebra is weakly complete
+finitely generated. -/
+theorem quotient (hB : IsWeaklyCompleteFG K B) (I : Ideal B) : IsWeaklyCompleteFG K (B ⧸ I) :=
+  hB.of_surjective (Ideal.Quotient.mkₐ O I) (Ideal.Quotient.mkₐ_surjective O I)
 
 /-- In a weakly complete finitely generated algebra, every `π ∈ K°` with `‖π‖ < 1` lies in the
 Jacobson radical. -/
@@ -174,6 +196,15 @@ variable {S T B : Type*} [CommRing S] [Algebra (Subring.unitClosedBall K) S]
   [Algebra (Subring.unitClosedBall K) T] [Algebra.FiniteType (Subring.unitClosedBall K) T]
   [CommRing B] [Algebra (Subring.unitClosedBall K) B]
 
+variable (K S) in
+/-- A finitely generated `K°`-algebra has a generating family indexed by some `Fin n`. -/
+private theorem exists_fin_adjoin_range_eq_top :
+    ∃ (n : ℕ) (x : Fin n → S), Algebra.adjoin O (Set.range x) = ⊤ := by
+  obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1 ‹Algebra.FiniteType O S›
+  refine ⟨n, f ∘ X, ?_⟩
+  rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top, ← aeval_unique f]
+  exact hf
+
 variable [CompleteSpace K] {π : Subring.unitClosedBall K}
 
 /-- **The weak completion is weakly complete.** For nonzero `π ∈ K°` with `‖π‖ < 1`, the weak
@@ -181,10 +212,7 @@ completion `S†` of a finitely generated `K°`-algebra is weakly complete finit
 a quotient of `K°⟨X₁, …, X_n⟩†`. No noetherian hypothesis on `K°` is needed. -/
 theorem isWeaklyCompleteFG (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1) :
     IsWeaklyCompleteFG K (weakCompletion π S) := by
-  obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1 ‹Algebra.FiniteType O S›
-  have hx : Algebra.adjoin O (Set.range (f ∘ X)) = ⊤ := by
-    rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top, ← aeval_unique f]
-    exact hf
+  obtain ⟨n, x, hx⟩ := exists_fin_adjoin_range_eq_top K S
   exact ⟨n, _, ⟨(Ideal.quotientKerAlgEquivOfSurjective
     (evalIntWashnitzerAlgebra_surjective hπ hπ1 _ hx)).symm⟩⟩
 
@@ -195,11 +223,7 @@ generators of `S` in `B` by integral analytic substitution, which kills `I`. -/
 private theorem exists_algHom_comp_of_eq (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1)
     (hB : IsWeaklyCompleteFG K B) (φ : S →ₐ[O] B) :
     ∃ ψ : weakCompletion π S →ₐ[O] B, ψ.comp (of π S) = φ := by
-  obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1 ‹Algebra.FiniteType O S›
-  have hx : Algebra.adjoin O (Set.range (f ∘ X)) = ⊤ := by
-    rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top, ← aeval_unique f]
-    exact hf
-  set x : Fin n → S := f ∘ X
+  obtain ⟨n, x, hx⟩ := exists_fin_adjoin_range_eq_top K S
   obtain ⟨Φ, hΦ⟩ := hB.exists_algHom_comp_ofMvPolynomial_eq (fun i ↦ φ (x i))
   have hΦp (p : MvPolynomial (Fin n) O) :
       Φ (intWashnitzerAlgebra.ofMvPolynomial (Fin n) K p) = φ (aeval x p) := by
@@ -254,7 +278,7 @@ theorem existsUnique_lift (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1) (hB : IsW
     (φ : S →ₐ[O] B) : ∃! ψ : weakCompletion π S →ₐ[O] B, ψ.comp (of π S) = φ :=
   ⟨lift hπ hπ1 hB φ, lift_comp_of hπ hπ1 hB φ, fun _ h ↦ lift_unique hπ hπ1 hB h⟩
 
-/-- **Weak completion as a left adjoint.** Restriction along `S → S†` is a bijection
+/-- **Extension along `S → S†` is a bijection.** Restriction along `S → S†` is a bijection
 `Hom_O(S†, B) ≃ Hom_O(S, B)` for every weakly complete finitely generated algebra `B`; this is
 its inverse. -/
 noncomputable def liftEquiv (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1) (hB : IsWeaklyCompleteFG K B) :

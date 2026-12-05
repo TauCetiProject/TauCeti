@@ -19,10 +19,9 @@ series (`TauCeti.Dagger.washnitzerAlgebra.analyticSubst`) contracts the Gauss no
 
 Conversely, over a normed field `K`, `K°`-algebra homomorphisms out of `K°⟨X⟩†` are determined by
 the images of the variables as soon as the target is separated for the adic topology of a nonzero
-`ϖ ∈ K°`, since every integral overconvergent series is a polynomial modulo every power of `ϖ`.
-Together, the two statements give the universal property of `K°⟨X⟩†` among quotients of integral
-Monsky–Washnitzer algebras, from which the universal property of weak completions follows
-(van der Put, §2).
+`ϖ ∈ K°` (`TauCeti.Dagger.intWashnitzerAlgebra.algHom_ext`). Together, the two statements
+give the universal property of `K°⟨X⟩†` among quotients of integral Monsky–Washnitzer algebras,
+from which the universal property of weak completions follows (van der Put, §2).
 
 ## Main definitions
 
@@ -33,8 +32,6 @@ Monsky–Washnitzer algebras, from which the universal property of weak completi
 
 * `TauCeti.Dagger.intWashnitzerAlgebra.analyticSubst_comp_ofMvPolynomial`: on polynomials the
   substitution is polynomial evaluation at `g`.
-* `TauCeti.Dagger.intWashnitzerAlgebra.algHom_ext`: homomorphisms out of `K°⟨X⟩†` into a
-  `ϖ`-adically separated `K°`-algebra agree if they agree on the variables.
 
 ## References
 
@@ -98,35 +95,5 @@ theorem analyticSubst_ofMvPolynomial (p : MvPolynomial (Fin k) (Subring.unitClos
   DFunLike.congr_fun (analyticSubst_comp_ofMvPolynomial g) p
 
 end AnalyticSubst
-
-section Ext
-
-variable {σ K B : Type*} [NormedField K] [IsUltrametricDist K] [CommRing B]
-  [Algebra (Subring.unitClosedBall K) B]
-
-/-- **Homomorphisms out of `K°⟨X⟩†` are determined by the variables.** Two `K°`-algebra
-homomorphisms from `K°⟨X⟩†` into a `K°`-algebra `B` that is separated for the `ϖ`-adic topology
-of some nonzero `ϖ ∈ K°` agree as soon as they agree on the variables. -/
-theorem algHom_ext {ϖ : Subring.unitClosedBall K} (hϖ : ϖ ≠ 0)
-    [IsHausdorff (Ideal.span {algebraMap (Subring.unitClosedBall K) B ϖ}) B]
-    {φ ψ : intWashnitzerAlgebra σ K →ₐ[Subring.unitClosedBall K] B}
-    (h : ∀ i, φ (ofMvPolynomial σ K (MvPolynomial.X i)) =
-      ψ (ofMvPolynomial σ K (MvPolynomial.X i))) :
-    φ = ψ := by
-  have hpoly : φ.comp (ofMvPolynomial σ K) = ψ.comp (ofMvPolynomial σ K) :=
-    MvPolynomial.algHom_ext h
-  ext f
-  apply (IsHausdorff.eq_iff_smodEq
-    (I := Ideal.span {algebraMap (Subring.unitClosedBall K) B ϖ})).mpr
-  intro n
-  obtain ⟨p, f', rfl⟩ := exists_ofMvPolynomial_add_algebraMap_mul_eq (pow_ne_zero n hϖ) f
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton]
-  refine ⟨φ f' - ψ f', ?_⟩
-  have hp : φ (ofMvPolynomial σ K p) = ψ (ofMvPolynomial σ K p) := DFunLike.congr_fun hpoly p
-  rw [map_add, map_add, hp, map_mul, map_mul, AlgHom.commutes, AlgHom.commutes, map_pow]
-  ring
-
-end Ext
 
 end TauCeti.Dagger.intWashnitzerAlgebra
