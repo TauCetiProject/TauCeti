@@ -72,6 +72,5 @@ example (q : I) (hq : (q : ℝ) = 1 / 2) :
 example : cpLower (1 / 2) 2 1 = 1 - 1 / √2 := by
   have hb : ((2 : ℕ) : ℝ) - 1 + 1 = 2 := by norm_num
   rw [cpLower_eq_quantile_betaMeasure (by norm_num) le_rfl (by norm_num), Nat.cast_one, hb,
-    quantile_betaMeasure_one_left two_pos (by norm_num),
-    show (1 - 1 / 2 : ℝ) = 2⁻¹ by norm_num, Real.inv_rpow zero_le_two, Real.sqrt_eq_rpow,
-    one_div 2, one_div]
+    quantile_betaMeasure_one_left two_pos (by norm_num)]
+  norm_num [Real.sqrt_eq_rpow, Real.div_rpow]

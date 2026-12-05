@@ -58,9 +58,8 @@ underlying probability of a hit.
   smoothing*, ICML 2019, arXiv:1902.02918, Appendix.
 * A prior formalization of binomial tails, the Clopper–Pearson bound and its coverage is in
   lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
-  `LeanMlir/Proofs/Certificates/Smoothing/CP.lean`, BSD-3 licensed). Its author contributed the
-  Tau Ceti roadmap whose definitions of `tail` and `cpLower` and upper-set coverage argument are
-  followed here.
+  `LeanMlir/Proofs/Certificates/Smoothing/CP.lean`, BSD-3 licensed). The definitions of `tail`
+  and `cpLower` and the upper-set coverage argument follow this formalization.
 -/
 
 public section
@@ -123,6 +122,16 @@ def cpLowerUnitInterval (α : ℝ) (N k : ℕ) : I :=
 theorem coe_cpLowerUnitInterval (α : ℝ) (N k : ℕ) :
     (cpLowerUnitInterval α N k : ℝ) = cpLower α N k := (rfl)
 
+/-- A point of the unit interval lies below `cpLowerUnitInterval α N k` exactly when, as a real
+number, it lies below `cpLower α N k`. -/
+theorem le_cpLowerUnitInterval_iff : q ≤ cpLowerUnitInterval α N k ↔ (q : ℝ) ≤ cpLower α N k :=
+  Subtype.coe_le_coe.symm
+
+/-- A point of the unit interval lies above `cpLowerUnitInterval α N k` exactly when, as a real
+number, it lies above `cpLower α N k`. -/
+theorem cpLowerUnitInterval_le_iff : cpLowerUnitInterval α N k ≤ q ↔ cpLower α N k ≤ (q : ℝ) :=
+  Subtype.coe_le_coe.symm
+
 /-- A single evaluation of the tail certifies a lower bound for the Clopper–Pearson bound. -/
 theorem le_cpLower_of_tail_le (h : tail N k q ≤ α) : (q : ℝ) ≤ cpLower α N k :=
   le_csSup (bddAbove_image_tail_le α N k) ⟨q, h, rfl⟩
@@ -155,9 +164,8 @@ theorem tail_cpLower_le (h : tail N k 0 ≤ α) : tail N k (cpLowerUnitInterval 
 /-- When the tail at success probability zero is at most `α`, the success probabilities below
 the Clopper–Pearson bound are exactly those whose tail is at most `α`. -/
 theorem le_cpLower_iff (h : tail N k 0 ≤ α) : (q : ℝ) ≤ cpLower α N k ↔ tail N k q ≤ α :=
-  ⟨fun hq => (monotone_binomial_tail N k (Subtype.coe_le_coe.1
-    (hq.trans_eq (coe_cpLowerUnitInterval α N k).symm))).trans (tail_cpLower_le h),
-    le_cpLower_of_tail_le⟩
+  ⟨fun hq => (monotone_binomial_tail N k (le_cpLowerUnitInterval_iff.2 hq)).trans
+    (tail_cpLower_le h), le_cpLower_of_tail_le⟩
 
 /-- The Clopper–Pearson bound is monotone in the number of successes. -/
 theorem monotone_cpLower (α : ℝ) (N : ℕ) : Monotone (cpLower α N) := fun _ _ h =>
@@ -201,8 +209,8 @@ theorem tail_cpLower (hk : 1 ≤ k) (hkN : k ≤ N) (hα₀ : 0 ≤ α) (hα₁ 
     simp only [tail_def, binomial_tail_prob_zero N hk, binomial_tail_prob_one hkN]
     exact ⟨hα₀, hα₁⟩
   obtain ⟨r, hr⟩ := intermediate_value_univ 0 1 (continuous_binomial_tail N k) hα
-  have hrc : r ≤ cpLowerUnitInterval α N k := Subtype.coe_le_coe.1
-    ((le_cpLower_of_tail_le hr.le).trans_eq (coe_cpLowerUnitInterval α N k).symm)
+  have hrc : r ≤ cpLowerUnitInterval α N k :=
+    le_cpLowerUnitInterval_iff.2 (le_cpLower_of_tail_le hr.le)
   exact hr.symm.trans_le (monotone_binomial_tail N k hrc)
 
 /-- With no more than `N` successes and level `α < 1`, the bound is below `1`. -/
@@ -271,9 +279,8 @@ theorem cpLower_eq_quantile_betaMeasure (hα : α ∈ Ioo 0 1) (hk : 1 ≤ k) (h
     rw [tail_def, binomial_tail_eq_regularizedIncompleteBeta]
     exact regularizedIncompleteBeta_inverse ha hb hα.1 hα.2
   refine le_antisymm ?_ (le_cpLower_of_tail_le hxα.le)
-  refine (coe_cpLowerUnitInterval α N k).symm.trans_le (Subtype.coe_le_coe.2
-    (((strictMono_binomial_tail hk hkN).le_iff_le (a := cpLowerUnitInterval α N k)
-      (b := ⟨x, hx.1.le, hx.2.le⟩)).1 ?_))
+  refine (cpLowerUnitInterval_le_iff (q := ⟨x, hx.1.le, hx.2.le⟩)).1
+    ((strictMono_binomial_tail hk hkN).le_iff_le.1 ?_)
   exact ((tail_cpLower hk hkN hα.1.le hα.2.le).trans hxα.symm).le
 
 /-- **All successes.** After `N ≥ 1` successes in `N` trials the bound is `α ^ (1 / N)`. -/
