@@ -69,7 +69,8 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 /-- The carrier of a finite-dimensional representation over `K` is an `O`-module by
 restriction of scalars along `algebraMap O K`. This is the module structure with respect to
 which stable `O`-lattices in the representation are taken. -/
-instance (priority := 100) (V : FDRep K G) : Module O V := Module.compHom V (algebraMap O K)
+instance (priority := 100) instModuleFDRep (V : FDRep K G) : Module O V :=
+  Module.compHom V (algebraMap O K)
 
 /-- Restriction of scalars along `algebraMap O K` is compatible with the `K`-action on the
 carrier of a finite-dimensional representation. -/
