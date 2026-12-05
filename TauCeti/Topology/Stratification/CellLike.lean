@@ -24,6 +24,9 @@ A *stratification* of a topological space `X` by a poset `S` (Pardon, Definition
 and more generally the preimages of all lower sets, are closed as well
 (`TauCeti.IsStratification.isClosed_preimage`), so a stratification by a finite poset is a
 continuous map to `S` with the upper set topology (`TauCeti.isStratification_iff_continuous`).
+In such a stratification, if the closed stratum `X^≤s` of an `s ≥ σ x` is not a neighbourhood of
+`x`, then `x` lies strictly below a stratum not below `s`
+(`TauCeti.IsStratification.exists_lt_of_preimage_Iic_notMem_nhds`).
 Stratifications pull back along continuous maps (`TauCeti.IsStratification.comp`).
 
 A stratification with a dimension function `dim : S → ℤ` is *cell-like* (Pardon, Definition 6.1.2)
@@ -120,6 +123,20 @@ closed. -/
 theorem IsStratification.isClosed_preimage_Iio [Finite S] {σ : X → S} (hσ : IsStratification σ)
     (s : S) : IsClosed (σ ⁻¹' Iio s) :=
   hσ.isClosed_preimage (IsLowerSet.Iio s)
+
+/-- In a stratification by a finite poset, let `σ x ≤ s`. If the closed stratum `X^≤s` is not a
+neighbourhood of `x`, then `x` lies strictly below a stratum `r` that is not below `s`: the points
+off `X^≤s` lie in the finitely many closed strata `X^≤r` with `r ≰ s`, whose union is closed. -/
+theorem IsStratification.exists_lt_of_preimage_Iic_notMem_nhds [Finite S] {σ : X → S}
+    (hσ : IsStratification σ) {x : X} {s : S} (hxs : σ x ≤ s) (h : σ ⁻¹' Iic s ∉ 𝓝 x) :
+    ∃ r, σ x < r ∧ ¬r ≤ s := by
+  have hC := hσ.isClosed_preimage (lowerClosure {r : S | ¬r ≤ s}).lower
+  obtain ⟨r, hrs, hxr⟩ : ∃ r ∈ {r : S | ¬r ≤ s}, σ x ≤ r := by
+    refine mem_lowerClosure.1 (by_contra fun hx ↦ h ?_)
+    refine Filter.mem_of_superset (hC.isOpen_compl.mem_nhds hx) fun y hy ↦ ?_
+    by_contra hys
+    exact hy (subset_lowerClosure (s := {r : S | ¬r ≤ s}) hys)
+  exact ⟨r, lt_of_le_not_ge hxr fun hrx ↦ hrs (hrx.trans hxs), hrs⟩
 
 /-- For a finite poset, a stratification is exactly a continuous map to `S` with the upper set
 topology (`Topology.WithUpperSet`), whose closed sets are the lower sets. -/

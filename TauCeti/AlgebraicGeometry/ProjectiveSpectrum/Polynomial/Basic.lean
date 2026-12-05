@@ -149,6 +149,11 @@ noncomputable abbrev polynomialAffineOpenCover :
 
 variable {σ}
 
+/-- Each standard coordinate open of polynomial projective space is affine. -/
+theorem isAffineOpen_basicOpen_X {ι : Type*} (i : ι) :
+    IsAffineOpen (basicOpen (homogeneousSubmodule ι R) (X i)) :=
+  isAffineOpen_basicOpen _ _ (X_mem_homogeneousSubmodule i) one_pos
+
 /-- Two coordinate charts representing the same projective morphism have normalized
 coordinates differing by one unit on the source scheme. -/
 theorem awayXRatio_rescaling {Z : Scheme.{u}} (i k : σ)

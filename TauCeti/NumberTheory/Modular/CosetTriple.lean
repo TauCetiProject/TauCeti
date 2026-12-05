@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Triangle.Group
 public import TauCeti.Combinatorics.PermutationTriple.Examples
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 public import TauCeti.GroupTheory.TriangleGroup.CosetTriple
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 

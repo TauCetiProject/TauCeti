@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.NovikovSeries.BaseChange
 public import TauCeti.RingTheory.NovikovSeries.Multiplication
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
@@ -25,6 +26,14 @@ Along the multiplication of `R` it is the product of Novikov series
 Cauchy product `TauCeti.NovikovSeries.cauchyProduct` of Novikov series with coefficients in `V`
 and `W`, the shape of the quantum and Gromov–Witten products on `V ⊗̂ Λ`.
 
+The convolution is also bilinear over the Novikov ring `Λ = NovikovSeries R H N`, acting on series
+with coefficients in a module by `TauCeti.NovikovSeries.module`: a scalar `c ∈ Λ` in the first
+series comes out by associativity of convolution
+(`TauCeti.NovikovSeries.convolutionₗ_smul_left`), and over a commutative exponent monoid a scalar
+in the second series comes out too, after exchanging it with the first series
+(`TauCeti.NovikovSeries.convolutionₗ_smul_right`, through
+`TauCeti.NovikovSeries.convolution_flip`).
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.convolutionₗ`: the convolution of Novikov series along a bilinear map,
@@ -37,6 +46,8 @@ and `W`, the shape of the quantum and Gromov–Witten products on `V ⊗̂ Λ`.
 * `TauCeti.NovikovSeries.convolutionₗ_single_single`: convolving monomials adds their exponents.
 * `TauCeti.NovikovSeries.convolutionₗ_mul`: convolution along the multiplication of `R` is the
   product of Novikov series.
+* `TauCeti.NovikovSeries.convolutionₗ_smul_left`, `TauCeti.NovikovSeries.convolutionₗ_smul_right`:
+  the convolution is bilinear for the action of the Novikov ring.
 -/
 
 public section
@@ -142,6 +153,42 @@ theorem convolutionₗ_mul (a b : NovikovSeries R H N) :
     ext x y
     simp
   rw [convolutionₗ_apply, mul_eq_convolution, hβ]
+
+end NovikovSeries
+
+namespace NovikovSeries
+
+section NovikovScalars
+
+variable {R H : Type*} [CommSemiring R] {V W U : Type*} [AddCommMonoid V] [Module R V]
+  [AddCommMonoid W] [Module R W] [AddCommMonoid U] [Module R U] (β : V →ₗ[R] W →ₗ[R] U)
+
+/-- **Novikov scalars in the first series.** Convolution along a bilinear map commutes with the
+action of the Novikov ring on the first series. -/
+theorem convolutionₗ_smul_left [AddMonoid H] {N : H →+ ℝ} (c : NovikovSeries R H N)
+    (v : NovikovSeries V H N) (w : NovikovSeries W H N) :
+    letI := module R V N
+    letI := module R U N
+    convolutionₗ β (c • v) w = c • convolutionₗ β v w := by
+  rw [convolutionₗ_apply, convolutionₗ_apply, smul_eq_convolution, smul_eq_convolution]
+  exact convolution_assoc _ _ _ _ (fun r x y => by simp) c v w
+
+/-- **Novikov scalars in the second series.** Over a commutative exponent monoid, convolution
+along a bilinear map commutes with the action of the Novikov ring on the second series. -/
+theorem convolutionₗ_smul_right [AddCommMonoid H] {N : H →+ ℝ} (c : NovikovSeries R H N)
+    (v : NovikovSeries V H N) (w : NovikovSeries W H N) :
+    letI := module R W N
+    letI := module R U N
+    convolutionₗ β v (c • w) = c • convolutionₗ β v w := by
+  let := module R V N
+  -- move `c` from `w` to `v`, where it acts through the flipped scalar multiplication
+  have hvc : convolution (smulAddHom R V).flip v c = c • v := by
+    rw [smul_eq_convolution]
+    exact convolution_flip _ c v
+  rw [← convolutionₗ_smul_left, ← hvc, convolutionₗ_apply, convolutionₗ_apply, smul_eq_convolution]
+  exact (convolution_assoc _ _ _ _ (fun x r y => by simp) v c w).symm
+
+end NovikovScalars
 
 end NovikovSeries
 

@@ -15,11 +15,10 @@ override that location. Main publishes only after a non-exact restore: an exact 
 and already contains this pin's snapshot. Before publishing, main runs `lake exe cache clean` so
 the snapshot contains only files needed by the current pin; if pruning fails, it skips publication
 instead of saving an unpruned snapshot. PR and merge-group jobs in `pr-build.yml` may restore this
-trusted snapshot but never publish one. `pages.yml` and
-`pr-profile.yml` are intentionally outside this initial rollout: `ci.yml` is included as the sole
-publisher and `pr-build.yml` as the highest-volume consumer. `pr-profile.yml` has comparable
-per-PR fetch volume but remains outside as a rollout control. Both excluded workflows continue
-fetching into Mathlib's default cache directory.
+trusted snapshot but never publish one. `pr-profile.yml` is intentionally outside this initial
+rollout: `ci.yml` is included as the sole publisher and `pr-build.yml` as the highest-volume
+consumer. `pr-profile.yml` has comparable per-PR fetch volume but remains outside as a rollout
+control, and continues fetching into Mathlib's default cache directory.
 
 Keys have the shape
 `mathlib-ltar-v1-<os>-<arch>-<lean-toolchain hash>-<lake-manifest hash>`. An exact match reuses the
@@ -39,7 +38,7 @@ incompatible, bump `mathlib-ltar-v1` in both copies of `restore-mathlib-ltars/ac
 
 Downloads go to the cache tool's default read endpoint. The escape hatch is a repository
 variable. Every workflow that runs `lake exe cache get` (`ci.yml`, `pr-build.yml`,
-`pr-profile.yml`, `pages.yml`, and TauCetiTools' `nightly-verify.yml`, which
+`pr-profile.yml`, and TauCetiTools' `nightly-verify.yml`, which
 `nightly-verify-schedule.yml` calls) exports
 `MATHLIB_CACHE_DEBUG_USE_LEGACY` from `vars.MATHLIB_CACHE_DEBUG_USE_LEGACY`. An operator
 sets the variable to `1` to send reads back to the legacy storage endpoint, and clears it

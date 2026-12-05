@@ -52,9 +52,13 @@ and is not proved here; neither is the remaining bigon case of a domain made of 
 
 * `TauCeti.HeegaardRegionSystem.IsNice`: every region containing no basepoint is a bigon or a
   square.
+* `TauCeti.HeegaardRegionSystem.IsNiceAwayFrom`: every region other than a given one containing
+  no basepoint is a bigon or a square.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.isNice_iff_isNiceAwayFrom`: a diagram is nice exactly when it is
+  nice away from a region that contains a basepoint or is a bigon or a square.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_nonneg`: in a nice diagram, a nonnegative
   domain avoiding the basepoints has nonnegative Euler measure.
 * `TauCeti.HeegaardRegionSystem.IsNice.hammingDist_le_two_mul_maslovIndex`: in a nice diagram,
@@ -124,6 +128,35 @@ variable {χ : Region → ℤ}
 theorem isNice_iff : H.IsNice χ ↔
     ∀ r, (∀ z, H.basepoint z ≠ r) → χ r = 1 ∧ (H.cornerCount r = 2 ∨ H.cornerCount r = 4) :=
   Iff.rfl
+
+variable (H) in
+/-- A pointed Heegaard diagram, with region Euler characteristics `χ`, is *nice away from* the
+region `r₀` when every region other than `r₀` containing no basepoint is a bigon or a square.
+When the finger of a nice isotopy is pushed across one `β`-arc after another, the intermediate
+diagrams are nice away from the region the tip of the finger has just entered, which has gained two
+corners; a diagram nice away from a region is nice exactly when that region contains a basepoint or
+is a bigon or a square (`TauCeti.HeegaardRegionSystem.isNice_iff_isNiceAwayFrom`). -/
+def IsNiceAwayFrom (χ : Region → ℤ) (r₀ : Region) : Prop :=
+  ∀ r, r ≠ r₀ → (∀ z, H.basepoint z ≠ r) → χ r = 1 ∧ (H.cornerCount r = 2 ∨ H.cornerCount r = 4)
+
+/-- Unfolding `TauCeti.HeegaardRegionSystem.IsNiceAwayFrom`. -/
+theorem isNiceAwayFrom_iff {r₀ : Region} : H.IsNiceAwayFrom χ r₀ ↔
+    ∀ r, r ≠ r₀ → (∀ z, H.basepoint z ≠ r) →
+      χ r = 1 ∧ (H.cornerCount r = 2 ∨ H.cornerCount r = 4) :=
+  Iff.rfl
+
+/-- A nice diagram is nice away from every region. -/
+theorem IsNice.isNiceAwayFrom (h : H.IsNice χ) (r₀ : Region) : H.IsNiceAwayFrom χ r₀ :=
+  fun r _ hr => h r hr
+
+/-- A diagram is nice exactly when it is nice away from a region `r₀` and `r₀` contains a
+basepoint or is a bigon or a square. -/
+theorem isNice_iff_isNiceAwayFrom (r₀ : Region) : H.IsNice χ ↔ H.IsNiceAwayFrom χ r₀ ∧
+    ((∀ z, H.basepoint z ≠ r₀) → χ r₀ = 1 ∧ (H.cornerCount r₀ = 2 ∨ H.cornerCount r₀ = 4)) := by
+  refine ⟨fun h => ⟨h.isNiceAwayFrom r₀, h r₀⟩, fun ⟨h, h₀⟩ r hr => ?_⟩
+  obtain rfl | hne := eq_or_ne r r₀
+  · exact h₀ hr
+  · exact h r hne hr
 
 variable [Fintype Region]
 

@@ -86,6 +86,10 @@ local data on the preimage cover.
   `AlgebraicGeometry.Scheme.Modules.pullback_δ`;
 * `AlgebraicGeometry.Scheme.Modules.isIso_pullback_δ`: pullback preserves tensor products of
   arbitrary module sheaves;
+* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom`: the canonical projection morphism
+  `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`, natural in both factors, whose adjoint transpose is the tensor
+  comparison of pullback followed by the counit
+  (`AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom`);
 * `AlgebraicGeometry.Scheme.Modules.pullbackBraided`: pullback is strong symmetric monoidal on
   all module sheaves, with unit comparison computed by
   `AlgebraicGeometry.Scheme.Modules.pullback_ε`;
@@ -132,6 +136,9 @@ local data on the preimage cover.
 
 * The Stacks Project, *Sheaves of Modules*, sections *Quasi-coherent modules*, *Modules of finite
   type*, *Modules of finite presentation* and *Locally free sheaves*.
+* The canonical projection morphism is adapted from
+  [QPainleve's projection formula](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/VectorBundle/ProjectionFormula.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -689,6 +696,62 @@ instance : IsIso (Functor.OplaxMonoidal.η (pullback f)) := by
 @[simp]
 lemma pullback_ε : Functor.LaxMonoidal.ε (pullback f) = (pullbackObjUnitIso f).inv :=
   SheafOfModules.pullback_ε f.toRingCatSheafHom
+
+/-- The canonical projection morphism `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`: the adjunction unit
+`M ⟶ f_* f^* M` tensored with `f_* N`, followed by the tensor comparison of `f_*`. -/
+def _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom (M : Y.Modules) (N : X.Modules) :
+    M ⊗ (pushforward f).obj N ⟶ (pushforward f).obj ((pullback f).obj M ⊗ N) :=
+  (pullbackPushforwardAdjunction f).unit.app M ▷ (pushforward f).obj N ≫
+    Functor.LaxMonoidal.μ (pushforward f) ((pullback f).obj M) N
+
+/-- The canonical projection morphism is the adjunction unit followed by the tensor comparison of
+direct image. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_def (M : Y.Modules)
+    (N : X.Modules) :
+    f.tensorPushforwardHom M N =
+      (pullbackPushforwardAdjunction f).unit.app M ▷ (pushforward f).obj N ≫
+        Functor.LaxMonoidal.μ (pushforward f) ((pullback f).obj M) N := (rfl)
+
+/-- The transpose of the projection morphism is the pullback tensor comparison followed
+by the counit on the second factor. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom (M : Y.Modules)
+    (N : X.Modules) :
+    ((pullbackPushforwardAdjunction f).homEquiv _ _).symm (f.tensorPushforwardHom M N) =
+      Functor.OplaxMonoidal.δ (pullback f) M ((pushforward f).obj N) ≫
+        (pullback f).obj M ◁ (pullbackPushforwardAdjunction f).counit.app N := by
+  let adj := pullbackPushforwardAdjunction f
+  apply (adj.homEquiv _ _).injective
+  rw [Equiv.apply_symm_apply]
+  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 ((pullback f).obj M))
+    (adj.counit.app N) (𝟙 ((pullback f).obj M ⊗ N))
+  dsimp only [Functor.id_obj] at h
+  have hc : adj.homEquiv ((pushforward f).obj N) N (adj.counit.app N) = 𝟙 _ := by
+    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
+  rw [(pushforward f).map_id, Category.comp_id] at h
+  simpa only [Scheme.Hom.tensorPushforwardHom_def, id_tensorHom, Category.comp_id,
+    adj.homEquiv_id, hc, tensorHom_id] using h.symm
+
+/-- The projection morphism is natural in the factor on the target scheme. -/
+@[reassoc]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_naturality_left
+    {M M' : Y.Modules} (a : M ⟶ M') (N : X.Modules) :
+    a ▷ (pushforward f).obj N ≫ f.tensorPushforwardHom M' N =
+      f.tensorPushforwardHom M N ≫ (pushforward f).map ((pullback f).map a ▷ N) := by
+  rw [Scheme.Hom.tensorPushforwardHom_def, Scheme.Hom.tensorPushforwardHom_def, Category.assoc,
+    ← comp_whiskerRight_assoc, ← (pullbackPushforwardAdjunction f).unit_naturality a,
+    comp_whiskerRight_assoc, Functor.LaxMonoidal.μ_natural_left]
+
+/-- The projection morphism is natural in the factor on the source scheme. -/
+@[reassoc]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_naturality_right
+    (M : Y.Modules) {N N' : X.Modules} (b : N ⟶ N') :
+    M ◁ (pushforward f).map b ≫ f.tensorPushforwardHom M N' =
+      f.tensorPushforwardHom M N ≫ (pushforward f).map ((pullback f).obj M ◁ b) := by
+  rw [Scheme.Hom.tensorPushforwardHom_def, Scheme.Hom.tensorPushforwardHom_def, Category.assoc,
+    whisker_exchange_assoc]
+  dsimp only [Functor.comp_obj]
+  rw [Functor.LaxMonoidal.μ_natural_right]
 
 variable {Z : Scheme.{u}} (g : Y ⟶ Z)
 

@@ -103,4 +103,60 @@ theorem plusSimplex_map_adjoinBotAdjunction_toMonad_μ_app (X : AugmentedSimplex
     erw [plusSimplex_map_σ, CategoryTheory.Comonad.resolutionDegeneracy_zero_app]
     exact heq_of_eq (plusComonad_δ_app_eq_counit _)
 
+/-- Realization intertwines the bottom-vertex monad and the postcomposition
+monad. The comparison consists of the equalities of their free path boundaries. -/
+def plusSimplexMonadComparison :
+    (adjoinBotAdjunction.toMonad : AugmentedSimplexCategory ⥤ AugmentedSimplexCategory) ⋙
+      plusSimplex ≅ plusSimplex ⋙
+        ((adjunction.postcomp plus).toMonad : (plus ⟶ plus) ⥤ (plus ⟶ plus)) :=
+  eqToIso adjoinBot_forgetBot_comp_plusSimplex
+
+/-- The comparison at an ordinal identifies its realized extension with the
+realized path followed by `f,g`. -/
+@[simp]
+theorem plusSimplexMonadComparison_hom_app (X : AugmentedSimplexCategory) :
+    plusSimplexMonadComparison.hom.app X = eqToHom (plusSimplex_obj_adjoinBot X) := by
+  exact eqToHom_app adjoinBot_forgetBot_comp_plusSimplex X
+
+/-- The inverse comparison removes the same free path boundary transport. -/
+@[simp]
+theorem plusSimplexMonadComparison_inv_app (X : AugmentedSimplexCategory) :
+    plusSimplexMonadComparison.inv.app X = eqToHom (plusSimplex_obj_adjoinBot X).symm := by
+  exact eqToHom_app adjoinBot_forgetBot_comp_plusSimplex.symm X
+
+/-- The comparison respects insertion of the bottom vertex. -/
+theorem plusSimplexMonadComparison_unit (X : AugmentedSimplexCategory) :
+    plusSimplex.map (adjoinBotAdjunction.toMonad.η.app X) ≫
+      plusSimplexMonadComparison.hom.app X =
+        (adjunction.postcomp plus).toMonad.η.app (plusSimplex.obj X) := by
+  rw [plusSimplexMonadComparison_hom_app]
+  exact (comp_eqToHom_iff (plusSimplex_obj_adjoinBot X) _ _).2
+    (plusSimplex_map_adjoinBotAdjunction_unit_app X)
+
+/-- The comparison respects collapse of two successive bottom vertices. -/
+theorem plusSimplexMonadComparison_mul (X : AugmentedSimplexCategory) :
+    plusSimplex.map (adjoinBotAdjunction.toMonad.μ.app X) ≫
+      plusSimplexMonadComparison.hom.app X =
+        plusSimplexMonadComparison.hom.app (adjoinBotAdjunction.toMonad.obj X) ≫
+          (adjunction.postcomp plus).toMonad.map (plusSimplexMonadComparison.hom.app X) ≫
+            (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj X) := by
+  simp only [plusSimplexMonadComparison_hom_app]
+  -- The comparison components use concrete path boundaries: erw unfolds
+  -- adjoinBotAdjunction.toMonad.obj to (adjoinBot ⋙ forgetBot).obj and the
+  -- postcomposition monad's object map to p ↦ (p ≫ f) ≫ g.
+  erw [eqToHom_map]
+  apply (comp_eqToHom_iff (plusSimplex_obj_adjoinBot X) _ _).2
+  -- Normalize the two monad endofunctors to their free path boundaries; otherwise
+  -- rewriting cannot identify the dependent composite transports.
+  change plusSimplex.map (adjoinBotAdjunction.toMonad.μ.app X) =
+    (eqToHom (plusSimplex_obj_adjoinBot ((adjoinBot ⋙ forgetBot).obj X)) ≫
+      eqToHom (congrArg (fun p : plus ⟶ plus ↦ (p ≫ f) ≫ g)
+        (plusSimplex_obj_adjoinBot X)) ≫
+      (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj X)) ≫
+        eqToHom (plusSimplex_obj_adjoinBot X).symm
+  -- erw reduces the source of the postcomposition monad multiplication from
+  -- its iterated object map to (((p ≫ f) ≫ g) ≫ f) ≫ g before composing transports.
+  erw [eqToHom_trans_assoc, Category.assoc]
+  exact plusSimplex_map_adjoinBotAdjunction_toMonad_μ_app X
+
 end TauCeti.WalkingAdjunction

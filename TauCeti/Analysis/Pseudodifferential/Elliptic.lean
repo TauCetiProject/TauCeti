@@ -95,7 +95,7 @@ theorem isElliptic_of_subsingleton [Subsingleton E] (a : HomogeneousSymbol X E V
 variable (X E V) in
 /-- The identity symbol is elliptic. -/
 theorem isElliptic_id : (id X E V).IsElliptic :=
-  fun _ _ hξ ↦ by simpa [hξ] using ContinuousLinearMap.isInvertible_equiv (f := .refl ℂ V)
+  fun _ _ hξ ↦ by simp [hξ]
 
 /-- The composition of elliptic symbols is elliptic. -/
 theorem IsElliptic.comp {b : HomogeneousSymbol X E W U m'} {a : HomogeneousSymbol X E V W m}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.TwoColumns
 public import TauCeti.Examples.Algebra.Homology.SpectralSequence.ZModFourComparison
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
 
 /-!
 # Check: two columns do not determine the abutment
@@ -23,7 +24,9 @@ columns `p = 0, 1`. Rebasing the strong convergences
 short exact sequence `0 ⟶ F^1 H^n ⟶ H^n ⟶ H^n / F^1 H^n ⟶ 0` has both ends
 `ℤ/2 = E_2^{1,n-1} = E_2^{0,n}` (`nonempty_isos_twoColumns`), but the middle terms `ℤ/4` and
 `ℤ/2 ⊕ ℤ/2` are not isomorphic (`TauCeti.Examples.ZModFourFiltration.not_nonempty_iso`): the
-page `2` determines the abutment only up to extension.
+page `2` determines the abutment only up to extension. In particular the two-column short exact
+sequence for `ℤ/4` does not split (`not_nonempty_splitting_zmodFour`): a splitting would make
+`ℤ/4` the biproduct of its ends `ℤ/2`, which is `ℤ/2 ⊕ ℤ/2`.
 -/
 
 @[expose] public section
@@ -98,5 +101,19 @@ theorem nonempty_isos_twoColumns (n : ℤ) :
   rw [sub_zero] at e₃ e₃'
   exact ⟨⟨e₁ ≪≫ eqToIso (page_two_X_one n)⟩, ⟨e₃ ≪≫ eqToIso (page_two_X_zero n)⟩,
     ⟨e₁' ≪≫ eqToIso (page_two_X_one n)⟩, ⟨e₃' ≪≫ eqToIso (page_two_X_zero n)⟩⟩
+
+/-- **Two columns, no splitting.** The two-column short exact sequence
+`0 ⟶ F^1 H^n ⟶ H^n ⟶ H^n / F^1 H^n ⟶ 0` for the abutment `ℤ/4` of `twoPointE₂ n`
+(`zmodFourConvergence n`) does not split: a splitting would give `ℤ/4 ≅ ℤ/2 ⊞ ℤ/2`, and the
+biproduct `ℤ/2 ⊞ ℤ/2` of `ℤ`-modules is `ℤ/2 ⊕ ℤ/2`, which is not `ℤ/4`. -/
+theorem not_nonempty_splitting_zmodFour :
+    ¬ Nonempty (ShortComplex.cokernelSequence (zmodFourFiltration.stepι (op 1))).Splitting := by
+  rintro ⟨s⟩
+  -- The ends are `ℤ/2` by the two-column isomorphisms, in any total degree.
+  obtain ⟨⟨e₁⟩, ⟨e₃⟩, -⟩ := nonempty_isos_twoColumns 0
+  -- The composite ends in `ModuleCat.of ℤ (ZMod 2 × ZMod 2)`, which is the underlying object
+  -- `kleinFiltration.X` of the `ofSubmodules` filtration by definition.
+  exact not_nonempty_iso ⟨s.isoBinaryBiproduct ≪≫ biprod.mapIso e₁ e₃ ≪≫
+    ModuleCat.biprodIsoProd _ _⟩
 
 end TauCeti.Examples.TwoColumns

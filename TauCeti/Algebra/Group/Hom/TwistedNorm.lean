@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
 -- `SubmonoidClass`, for `MonoidHom.twistedNorm_mem`.
 public import Mathlib.Algebra.Group.Submonoid.Defs
+import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Algebra.Group.Hom.Defs
 import Mathlib.Data.Finset.Range
 
@@ -36,6 +38,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `∏ i ∈ Finset.range p, τ^[i] δ`.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
   commutative semiring, `twistedNorm (σ : R →* R) p x` equals `∏ i ∈ Finset.range p, (σ ^ i) x`.
+* `MonoidHom.associated_iterate_mul_prod`: iterated multiplicative telescoping for `Associated`
+  under an endomorphism of a commutative monoid.
 -/
 
 public section
@@ -132,5 +136,26 @@ theorem twistedNorm_ringHom_eq_prod_pow {R : Type*} [CommSemiring R] (σ : R →
   rw [twistedNorm_eq_prod_iterate]
   refine prod_congr rfl fun i _ ↦ ?_
   simp [RingHom.coe_pow]
+
+/-- Iterated multiplicative telescoping: if an endomorphism `φ` of a commutative monoid sends
+`τ` to `μ` and `μ` is associated to `τ * e`, then `φ^[a] μ` is associated to
+`τ * ∏ b ∈ Finset.range (a + 1), φ^[b] e` for every `a : ℕ`. -/
+theorem associated_iterate_mul_prod {R : Type*} [CommMonoid R] (φ : R →* R) {μ τ e : R}
+    (hφτ : φ τ = μ) (hassoc : Associated μ (τ * e)) (a : ℕ) :
+    Associated (φ^[a] μ) (τ * ∏ b ∈ Finset.range (a + 1), φ^[b] e) := by
+  let ψ : Associates R →* Associates R := Associates.map φ
+  have hmk : ∀ k (r : R), ψ^[k] (Associates.mk r) = Associates.mk (φ^[k] r) := fun k r ↦
+    (Function.Semiconj.iterate_right (fun x ↦ Associates.map_mk φ x) k r).symm
+  have hτ : ψ (Associates.mk τ) = Associates.mk τ * Associates.mk e := by
+    rw [Associates.map_mk, hφτ, Associates.mk_mul_mk]
+    exact Associates.mk_eq_mk_iff_associated.mpr hassoc
+  have hsc : Function.Semiconj (Associates.mk τ * ·) (fun y ↦ Associates.mk e * ψ y) ψ :=
+    fun y ↦ by simp only [map_mul, hτ]; ac_rfl
+  have hiter := hsc.iterate_right (a + 1) 1
+  rw [mul_one, ψ.iterate_mul_map_eq_twistedNorm_mul, ψ.twistedNorm_eq_prod_iterate,
+    iterate_map_one, mul_one, hmk, Function.iterate_succ_apply, hφτ] at hiter
+  simp_rw [hmk, Associates.finsetProd_mk] at hiter
+  rw [Associates.mk_mul_mk] at hiter
+  exact Associates.mk_eq_mk_iff_associated.mp hiter.symm
 
 end MonoidHom

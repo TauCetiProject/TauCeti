@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
@@ -22,7 +23,8 @@ Adjoining the centre to a finite-index subgroup keeps the index finite, since it
 the subgroup.
 
 Because the order of a subgroup divides the order of the group -- with the index as cofactor --
-invertibility of the order of a finite group in a semiring passes to every subgroup.
+invertibility of the order of a finite group in a semiring passes to every subgroup, and then
+`|G|⁻¹ * [G : S] = |S|⁻¹`.
 
 If `Γ` normalises `N`, then `Γ` has the same relative index in `Γ ⊔ N` as in `N`. If `H`
 normalises `N`, the orders of `N ⊔ H` and `N ∩ H` multiply to those of `N` and `H`.
@@ -654,3 +656,15 @@ theorem isUnit_natCard_subgroup {k : Type*} {G : Type*} [Semiring k] [Group G]
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).1
 
 end TauCeti
+
+namespace Subgroup
+
+/-- If the order of a finite group is invertible in `k`, then `|G|⁻¹ * [G : S] = |S|⁻¹`: averaging
+over `G` a quantity that is counted once per coset of `S` is averaging over `S`. -/
+theorem inv_natCard_mul_index {k : Type*} {G : Type*} [DivisionSemiring k] [Group G]
+    (S : Subgroup G) (hG : IsUnit (Nat.card G : k)) :
+    (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
+  rw [← mul_inv_cancel_right₀ (TauCeti.isUnit_natCard_subgroup S hG).ne_zero (S.index : k),
+    ← Nat.cast_mul, S.index_mul_card, ← mul_assoc, inv_mul_cancel₀ hG.ne_zero, one_mul]
+
+end Subgroup

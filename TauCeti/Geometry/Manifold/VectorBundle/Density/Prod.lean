@@ -39,7 +39,8 @@ the product (`TauCeti.DensityBundle.externalTensorEquiv`). This identification i
 isomorphism of line bundles. In the preferred frames at a point `p₀`, induced on `|Λ|_M ⊠ |Λ|_N` by
 those of `|Λ|_M` at `p₀.1` and of `|Λ|_N` at `p₀.2`, it is multiplication by the constant
 `TauCeti.DensityBundle.prodFrameConstant E E'`, a nonzero number depending only on the model
-spaces (`TauCeti.DensityBundle.externalTensorEquiv_inFrame`). So it and its inverse are smooth maps
+spaces (`TauCeti.DensityBundle.externalTensorEquiv_inFrame`; on a pure tensor `a ⊗ b`,
+`TauCeti.DensityBundle.externalTensorEquiv_tmul_inFrame`). So it and its inverse are smooth maps
 of total spaces (`TauCeti.DensityBundle.contMDiff_externalTensorEquiv`,
 `TauCeti.DensityBundle.contMDiff_externalTensorEquiv_symm`). This is what carries kernels on
 `M × N` of operators between densities on `M` and `N` to distributions on `M × N`
@@ -324,6 +325,24 @@ theorem externalTensorEquiv_inFrame {p₀ p : M × N}
     -- `p` and `(p.1, p.2)` agree by eta for pairs.
     exact prod_apply_trivializationAt_symm hp μ ν
   | add u v hu hv => simp only [map_add, hu, hv, mul_add]
+
+/-- **The product of two densities in the preferred frames.** Near `p₀`, the preferred frame of
+`|Λ|_{M × N}` at `p₀` reads the product of `a ∈ |Λ|_M p.1` and `b ∈ |Λ|_N p.2` as `c` times the
+product of the readings of `a` and `b` in the preferred frames at `p₀.1` and `p₀.2`, for the
+constant `c = TauCeti.DensityBundle.prodFrameConstant E E'`. -/
+theorem externalTensorEquiv_tmul_inFrame {p₀ p : M × N}
+    (hp : p ∈ (chartAt (ModelProd H H') p₀).source) (a : DensityBundle I M p.1)
+    (b : DensityBundle J N p.2) :
+    (trivializationAt ℝ (DensityBundle (I.prod J) (M × N)) p₀
+        ⟨p, externalTensorEquiv p (a ⊗ₜ[ℝ] b)⟩).2 =
+      prodFrameConstant E E' * ((trivializationAt ℝ (DensityBundle I M) p₀.1 ⟨p.1, a⟩).2 *
+        (trivializationAt ℝ (DensityBundle J N) p₀.2 ⟨p.2, b⟩).2) := by
+  have hp' : p ∈ (trivializationAt ℝ (DensityBundle I M) p₀.1).baseSet ×ˢ
+      (trivializationAt ℝ (DensityBundle J N) p₀.2).baseSet := by
+    rw [baseSet_trivializationAt, baseSet_trivializationAt]
+    exact hp
+  rw [externalTensorEquiv_inFrame hp, ExternalTensor.trivializationAt_eq,
+    Trivialization.externalTensor_apply_mk_tmul hp', ProjectiveTensor.lid_tmul, smul_eq_mul]
 
 /-- **The inverse identification in the preferred frames.** Near `p₀`, in the preferred frames at
 `p₀`, the inverse of `TauCeti.DensityBundle.externalTensorEquiv` is `a ↦ c⁻¹ a (1 ⊗ 1)` for the

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -43,7 +43,9 @@ Cartier divisors whose inverse image is again effective Cartier
   under the unit of the pullback–pushforward adjunction by `pullbackSheafHom_app_unit_app`;
 * `Scheme.IdealSheafData.epi_pullbackSheafHom`: the comparison is an epimorphism;
 * `Scheme.IdealSheafData.isIso_pullbackSheafHom_of_flat`: along a flat morphism the comparison is
-  an isomorphism.
+  an isomorphism;
+* `Scheme.IdealSheafData.pullbackCompComapSheafIso`: pullback along a composite can be computed
+  by pulling back the inverse-image ideal sheaf when the comparison is an isomorphism.
 
 ## References
 
@@ -212,6 +214,16 @@ instance isIso_pullbackSheafHom_of_flat [Flat g] : IsIso (I.pullbackSheafHom g) 
     exact @mono_comp _ _ _ _ _ _ h₁ _ h₂
   have : Mono (I.pullbackSheafHom g) := mono_of_mono _ (I.comap g).sheafι
   exact isIso_of_mono_of_epi _
+
+/-- If the comparison from the module pullback of `I` along `g` to its inverse-image ideal
+`J` is an isomorphism, then the pullback of `I` along `f ≫ g` is isomorphic to the
+pullback of `J` along `f`. -/
+def pullbackCompComapSheafIso {Z : Scheme.{u}} (f : Z ⟶ X)
+    [IsIso (I.pullbackSheafHom g)] {J : X.IdealSheafData} (h : I.comap g = J) :
+    (Scheme.Modules.pullback (f ≫ g)).obj I.sheaf ≅ (Scheme.Modules.pullback f).obj J.sheaf :=
+  ((Scheme.Modules.pullbackComp f g).app I.sheaf).symm ≪≫
+    (Scheme.Modules.pullback f).mapIso
+      (asIso (I.pullbackSheafHom g) ≪≫ eqToIso (congrArg sheaf h))
 
 end
 
