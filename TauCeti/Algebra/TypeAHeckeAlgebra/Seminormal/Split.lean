@@ -35,6 +35,8 @@ size `standardCount`.
   joint spectral projectors. The proof uses `Subalgebra.eq_top_of_separatesPoints`.
 * `seminormalPathIdempotent` projects onto a single tableau coordinate. These idempotents are
   orthogonal and sum to one by `CompleteOrthogonalIdempotents.map`.
+* `seminormalCentralIdempotent` projects onto a whole shape block; these central idempotents
+  are orthogonal and sum to one.
 * `nonempty_algEquiv_pi_matrix_of_prod_ne_zero` gives existence with `Fin`-indexed blocks.
 
 ## References
@@ -470,6 +472,88 @@ theorem seminormalPathIdempotent_mul_additiveJucysMurphy
   rw [← seminormalDiagonal_additiveContent hn i, seminormalPathIdempotent, ← map_mul, mul_comm,
     map_mul, seminormalDiagonal_additiveContent, ← seminormalPathIdempotent,
     additiveJucysMurphy_mul_seminormalPathIdempotent]
+
+/-- The central idempotent projecting onto the seminormal matrix block of shape `μ`. -/
+noncomputable def seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) : TypeAHeckeAlgebra K q n :=
+  (seminormalPiEquiv hn).symm (Pi.single μ 1)
+
+/-- In split coordinates the central shape idempotent is the unit of its single block. -/
+@[simp]
+theorem seminormalPiEquiv_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    seminormalPiEquiv hn (seminormalCentralIdempotent hn μ) = Pi.single μ 1 := by
+  exact (seminormalPiEquiv hn).apply_symm_apply _
+
+/-- Shape idempotents are central in the full Hecke algebra. -/
+theorem seminormalCentralIdempotent_mem_center
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    seminormalCentralIdempotent hn μ ∈ Subalgebra.center K (TypeAHeckeAlgebra K q n) := by
+  classical
+  apply Subalgebra.mem_center_iff.mpr
+  intro x
+  apply (seminormalPiEquiv hn).injective
+  funext ν
+  simp only [map_mul, Pi.mul_apply, seminormalPiEquiv_seminormalCentralIdempotent]
+  by_cases h : ν = μ
+  · subst ν
+    simp
+  · simp [h]
+
+/-- Central shape idempotents are complete and orthogonal. -/
+theorem completeOrthogonalIdempotents_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    CompleteOrthogonalIdempotents (seminormalCentralIdempotent hn) := by
+  classical
+  exact (CompleteOrthogonalIdempotents.single (fun μ : n.Partition =>
+    Matrix (StandardYoungTableau (YoungDiagram.ofPartition μ))
+      (StandardYoungTableau (YoungDiagram.ofPartition μ)) K)).map
+        (seminormalPiEquiv hn).symm.toRingHom
+
+open Classical in
+/-- Distinct central shape idempotents are orthogonal. -/
+@[simp]
+theorem seminormalCentralIdempotent_mul
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ ν : n.Partition) :
+    seminormalCentralIdempotent hn μ * seminormalCentralIdempotent hn ν =
+      if μ = ν then seminormalCentralIdempotent hn μ else 0 :=
+  (completeOrthogonalIdempotents_seminormalCentralIdempotent hn).toOrthogonalIdempotents.mul_eq μ ν
+
+/-- The central shape idempotents resolve the identity. -/
+@[simp]
+theorem sum_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    ∑ μ, seminormalCentralIdempotent hn μ = 1 :=
+  (completeOrthogonalIdempotents_seminormalCentralIdempotent hn).complete
+
+open Classical in
+/-- A central shape idempotent acts as the identity on that shape and as zero on other shapes.
+The cast permits a Young diagram whose cardinality is given separately. -/
+@[simp↓]
+theorem seminormalRep_cast_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (ν : YoungDiagram) (h : n = ν.card)
+    (hν : ∀ d : ℕ, 0 < d → d < ν.card → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    seminormalRep q ν hν
+        (AlgEquiv.cast (R := K) (A := TypeAHeckeAlgebra K q) h
+          (seminormalCentralIdempotent hn μ)) =
+      if ν = YoungDiagram.ofPartition μ then 1 else 0 := by
+  classical
+  obtain ⟨p, hp⟩ : ∃ p : n.Partition, YoungDiagram.ofPartition p = ν :=
+    ⟨ν.toPartition h.symm, YoungDiagram.ofPartition_toPartition h.symm⟩
+  subst ν
+  apply (LinearMap.toMatrixAlgEquiv' : Module.End K _ ≃ₐ[K] Matrix _ _ K).injective
+  rw [← seminormalPiEquiv_apply hn _ p, seminormalPiEquiv_seminormalCentralIdempotent]
+  by_cases hp : p = μ
+  · subst p
+    simp
+  · have hd := mt (fun h => YoungDiagram.ofPartition_injective h) hp
+    simp [hp, hd]
+
 
 /-- **The split decomposition of the type-A Hecke algebra.** A nonzero quantum factorial gives
 an isomorphism to the product, over partitions of `n`, of full matrix algebras whose sizes are
