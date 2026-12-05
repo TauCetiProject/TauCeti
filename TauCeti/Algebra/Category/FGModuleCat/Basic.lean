@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -246,8 +247,7 @@ instance : (ModuleCat.isFG.{v} R).IsClosedUnderFiniteProducts :=
 instance : (ModuleCat.isFG.{v} R).IsStableUnderRetracts where
   of_retract {M N} h hN := by
     have : Module.Finite R N := (ModuleCat.isFG_iff N).mp hN
-    refine (ModuleCat.isFG_iff M).mpr (Module.Finite.of_surjective h.r.hom fun x ↦ ⟨h.i.hom x, ?_⟩)
-    simp [← ModuleCat.comp_apply]
+    exact (ModuleCat.isFG_iff M).mpr h.moduleFinite
 
 variable {R} in
 /-- **Testing on a cyclic submodule**: a morphism out of `X` composes to zero with the inclusion of
