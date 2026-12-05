@@ -44,7 +44,7 @@ semilinear `B_dR⁺`-representations of a `p`-adic Galois group are defined.
 
 ## Main results
 
-* `BDeRhamPlus.map_algebraMap`: on the image of `A_inf(R)`, `BDeRhamPlus.map p f` is `W(f♭)`.
+* `BDeRhamPlus.map_toBDeRhamPlus`: on the image of `A_inf(R)`, `BDeRhamPlus.map p f` is `W(f♭)`.
 * `BDeRhamPlus.map_id`, `BDeRhamPlus.map_comp`: functoriality; likewise
   `BDeRhamPlus.mapEquiv_refl`, `BDeRhamPlus.mapEquiv_trans`, `BDeRham.mapEquiv_refl` and
   `BDeRham.mapEquiv_trans` for the induced isomorphisms.
@@ -114,6 +114,9 @@ private theorem ker_le_comap_ainfMap (f : R →+* S) :
   rw [RingHom.mem_ker] at hx
   rw [hx, map_zero]
 
+-- Not `RingHom.toIntAlgHom`: that is a homomorphism for `Ring.toIntAlgebra`, which is not
+-- defeq at instance transparency to the `ℤ`-algebra `OreLocalization.instAlgebra` of
+-- `Localization.Away` that `AdicCompletion.mapₐ` elaborates with.
 /-- `ainfMap p f` as a `ℤ`-algebra homomorphism, for the functoriality of adic completions. -/
 private noncomputable def ainfAlgHom (f : R →+* S) :
     Localization.Away (p : WittVector p (PreTilt R p)) →ₐ[ℤ]
@@ -142,40 +145,28 @@ private theorem ainfMap_comp (g : S →+* T) (f : R →+* S)
   simp only [ainfMap, invertPMap, PreTilt.map_comp, WittVector.map_comp]
   exact (IsLocalization.map_map _ _ x).symm
 
-variable (R) in
-/-- The first truncation `B_dR⁺(R) → A_inf(R)[1/p] ⧸ ker θ`. -/
-private noncomputable def evalOne :
-    BDeRhamPlus R p →+* Localization.Away (p : WittVector p (PreTilt R p)) ⧸
-      RingHom.ker (fontaineThetaInvertP R p) :=
-  (AdicCompletion.evalOneₐ _).toRingHom
-
 -- `AdicCompletion.evalOneₐ_of` restated across the synonym `BDeRhamPlus R p` of the adic
 -- completion: `rw` with it fails at instance transparency, which does not unfold `BDeRhamPlus`.
 private theorem evalOne_algebraMap (y : Localization.Away (p : WittVector p (PreTilt R p))) :
-    evalOne p R (algebraMap _ (BDeRhamPlus R p) y) = Ideal.Quotient.mk _ y :=
+    AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p))
+      (algebraMap _ (BDeRhamPlus R p) y) = Ideal.Quotient.mk _ y :=
   AdicCompletion.evalOneₐ_of _ y
 
 /-- Every element of `B_dR⁺(R)` is congruent modulo `ker θ` to an element of `A_inf(R)[1/p]`, namely
 to any representative of its first truncation. -/
 private theorem sub_algebraMap_mem_ker {x : BDeRhamPlus R p}
     {y : Localization.Away (p : WittVector p (PreTilt R p))}
-    (hy : Ideal.Quotient.mk _ y = evalOne p R x) :
+    (hy : Ideal.Quotient.mk _ y =
+      AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x) :
     x - algebraMap _ (BDeRhamPlus R p) y ∈ RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p) := by
-  rw [TauCeti.ker_fontaineThetaBDeRhamPlus]
-  exact (RingHom.mem_ker (f := evalOne p R)).mpr (by rw [map_sub, evalOne_algebraMap, hy, sub_self])
+  rw [RingHom.mem_ker, map_sub, sub_eq_zero, TauCeti.fontaineThetaBDeRhamPlus_apply,
+    TauCeti.fontaineThetaBDeRhamPlus_apply, evalOne_algebraMap, hy]
 
 private theorem evalOne_map (f : R →+* S) (x : BDeRhamPlus R p) :
-    evalOne p S (map p f x) =
-      Ideal.quotientMap _ (ainfMap p f) (ker_le_comap_ainfMap p f) (evalOne p R x) :=
+    AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP S p)) (map p f x) =
+      Ideal.quotientMap _ (ainfMap p f) (ker_le_comap_ainfMap p f)
+        (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x) :=
   AdicCompletion.evalOneₐ_mapₐ (ainfAlgHom p f) (ker_le_comap_ainfMap p f) x
-
--- `TauCeti.fontaineThetaBDeRhamPlus_apply` restated through `evalOne`, so that it can be
--- combined by `rw` with `evalOne_map`: `rw` does not unfold `evalOne` to `AdicCompletion.evalOneₐ`.
-/-- `θ` on `B_dR⁺(R)` factors through the first truncation. -/
-private theorem fontaineThetaBDeRhamPlus_eq_kerLift (x : BDeRhamPlus R p) :
-    TauCeti.fontaineThetaBDeRhamPlus R p x =
-      (fontaineThetaInvertP R p).kerLift (evalOne p R x) :=
-  TauCeti.fontaineThetaBDeRhamPlus_apply R p x
 
 /-- On the image of `A_inf(R)[1/p]`, the map of de Rham period rings is `ainfMap p f`. -/
 private theorem map_algebraMap_localization (f : R →+* S)
@@ -186,12 +177,11 @@ private theorem map_algebraMap_localization (f : R →+* S)
 /-- On the image of `A_inf(R) = W(R♭)`, the map of de Rham period rings is the map of Witt vectors
 of the tilts induced by `f`. -/
 @[simp]
-theorem map_algebraMap (f : R →+* S) (w : WittVector p (PreTilt R p)) :
-    map p f (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p)
-      (algebraMap _ _ w)) =
-      algebraMap (Localization.Away (p : WittVector p (PreTilt S p))) (BDeRhamPlus S p)
-        (algebraMap _ _ (WittVector.map (p := p) (PreTilt.map p f) w)) :=
-  (map_algebraMap_localization p f _).trans (congrArg _ (invertPMap_algebraMap p _ w))
+theorem map_toBDeRhamPlus (f : R →+* S) (w : WittVector p (PreTilt R p)) :
+    map p f (TauCeti.toBDeRhamPlus R p w) =
+      TauCeti.toBDeRhamPlus S p (WittVector.map (p := p) (PreTilt.map p f) w) := by
+  rw [TauCeti.toBDeRhamPlus_apply, TauCeti.toBDeRhamPlus_apply]
+  exact (map_algebraMap_localization p f _).trans (congrArg _ (invertPMap_algebraMap p _ w))
 
 /-- The identity of `R` induces the identity of `B_dR⁺(R)`. -/
 @[simp]
@@ -223,9 +213,10 @@ theorem _root_.TauCeti.fontaineThetaBDeRhamPlus_map (f : R →+* S)
     (hF : ∀ r, F (algebraMap R _ r) = algebraMap S _ (f r)) (x : BDeRhamPlus R p) :
     TauCeti.fontaineThetaBDeRhamPlus S p (map p f x) =
       F (TauCeti.fontaineThetaBDeRhamPlus R p x) := by
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalOne p R x)
-  rw [fontaineThetaBDeRhamPlus_eq_kerLift, fontaineThetaBDeRhamPlus_eq_kerLift, evalOne_map, ← hy,
-    Ideal.quotientMap_mk, RingHom.kerLift_mk, RingHom.kerLift_mk]
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
+    (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x)
+  rw [TauCeti.fontaineThetaBDeRhamPlus_apply, TauCeti.fontaineThetaBDeRhamPlus_apply, evalOne_map,
+    ← hy, Ideal.quotientMap_mk, RingHom.kerLift_mk, RingHom.kerLift_mk]
   exact fontaineThetaInvertP_ainfMap p f F hF y
 
 /-- The isomorphism of de Rham period rings `B_dR⁺(R) ≃+* B_dR⁺(S)` induced by `e : R ≃+* S`. -/
@@ -292,15 +283,15 @@ private theorem ringHom_ext_of_ker_le {A : Type*} [CommRing A] {ψ₁ ψ₂ : BD
     (h₁ : RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p) ≤ RingHom.ker ψ₁)
     (h₂ : RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p) ≤ RingHom.ker ψ₂)
     (h : ∀ w : WittVector p (PreTilt R p),
-      ψ₁ (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) _ (algebraMap _ _ w)) =
-      ψ₂ (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) _ (algebraMap _ _ w))) :
+      ψ₁ (TauCeti.toBDeRhamPlus R p w) = ψ₂ (TauCeti.toBDeRhamPlus R p w)) :
     ψ₁ = ψ₂ := by
   have hloc : ψ₁.comp (algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
       (BDeRhamPlus R p)) = ψ₂.comp (algebraMap _ _) :=
     IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p))) <|
-      RingHom.ext fun w ↦ h w
+      RingHom.ext fun w ↦ by simpa only [RingHom.comp_apply, TauCeti.toBDeRhamPlus_apply] using h w
   refine RingHom.ext fun x ↦ ?_
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalOne p R x)
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
+    (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x)
   have hk₁ := h₁ (sub_algebraMap_mem_ker p hy)
   have hk₂ := h₂ (sub_algebraMap_mem_ker p hy)
   rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hk₁ hk₂
@@ -313,16 +304,6 @@ variable {C C' : Type*} [Field C] [CharZero C] [Field C'] [CharZero C']
   {O : ValuationSubring C} {O' : ValuationSubring C'}
   [Fact ¬IsUnit (p : O)] [IsAdicComplete (span {(p : O)}) O]
   [Fact ¬IsUnit (p : O')] [IsAdicComplete (span {(p : O')}) O']
-
--- `TauCeti.bDeRhamPlusResidue_of` restated with `toBDeRhamPlus` unfolded to the composite of
--- algebra maps, the form in which `map_algebraMap` states its result.
-omit [IsAdicComplete (span {(p : O')}) O'] [Fact ¬IsUnit (p : O')] in
-private theorem residue_algebraMap (w : WittVector p (PreTilt O p)) :
-    TauCeti.bDeRhamPlusResidue p C O
-        (algebraMap (Localization.Away (p : WittVector p (PreTilt O p))) _ (algebraMap _ _ w)) =
-      (WittVector.fontaineTheta O p w : C) := by
-  rw [← TauCeti.toBDeRhamPlus_apply]
-  exact TauCeti.bDeRhamPlusResidue_of p C O w
 
 /-- **Naturality of the residue map.** If `f : O →+* O'` is the restriction of `φ : C →+* C'` to
 valuation subrings, then `B_dR⁺(O) → C` and `B_dR⁺(O') → C'` intertwine `map p f` and `φ`. -/
@@ -338,8 +319,9 @@ theorem _root_.TauCeti.bDeRhamPlusResidue_map (φ : C →+* C') (f : O →+* O')
   · rw [← TauCeti.ker_bDeRhamPlusResidue] at hk
     rw [RingHom.mem_ker] at hk ⊢
     rw [RingHom.comp_apply, hk, map_zero]
-  · rw [RingHom.comp_apply, RingHom.comp_apply, map_algebraMap, residue_algebraMap,
-      residue_algebraMap, WittVector.theta_natural, hf]
+  · rw [RingHom.comp_apply, RingHom.comp_apply, map_toBDeRhamPlus, TauCeti.bDeRhamPlusResidue_of,
+      TauCeti.bDeRhamPlusResidue_of, ValuationSubring.algebraMap_apply,
+      ValuationSubring.algebraMap_apply, WittVector.theta_natural, hf]
 
 /-- **The residue map is Galois-equivariant.** If a monoid `G` acts on `C` and on the valuation
 subring `O` compatibly, then `B_dR⁺(O) → C` is `G`-equivariant. -/
