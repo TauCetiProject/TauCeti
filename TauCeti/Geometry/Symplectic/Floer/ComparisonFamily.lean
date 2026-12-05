@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cutoff
 public import TauCeti.Geometry.Symplectic.Floer.Neck
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The cutoff and neck-stretching family of Hamiltonian perturbations
