@@ -29,10 +29,6 @@ real part of every spectral value below by the coercivity constant.
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
 
-For a bounded operator `K` between Hilbert spaces and `α > 0`, the shifted Gram operator
-`α I + K* K` has form `re ⟪α x + K* K x, x⟫ = α ‖x‖² + ‖K x‖²`.
-This is the operator inverted in Tikhonov regularization.
-
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
 general bound `ContinuousLinearMap.abs_re_inner_map_self_le_opNorm`. Two consequences
@@ -186,22 +182,6 @@ theorem coercive_conj_of_lyapunov [CompleteSpace E]
     _ = (δ / (1 + ‖R‖ ^ 2) * ‖R‖ ^ 2) * ‖y‖ ^ 2 := by ring
     _ ≤ δ * ‖y‖ ^ 2 := mul_le_mul_of_nonneg_right hcoef (sq_nonneg ‖y‖)
     _ ≤ RCLike.re ⟪B y, y⟫_𝕜 := (lowerFormBoundOn_iff B ⊤ δ).mp hBcoer y Submodule.mem_top
-
-section ShiftedGram
-
-/-! ### The shifted Gram operator `α I + K* K` -/
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace E]
-  [CompleteSpace F]
-
-/-- The real part of the form of `α I + K* K`: `re ⟪α x + K* K x, w⟫ = α re ⟪x, w⟫ + re ⟪K x, K w⟫`
-for real `α`. -/
-theorem re_inner_smul_add_adjoint_apply (K : E →L[𝕜] F) (α : ℝ) (x w : E) :
-    RCLike.re ⟪(α : 𝕜) • x + adjoint K (K x), w⟫_𝕜 =
-      α * RCLike.re ⟪x, w⟫_𝕜 + RCLike.re ⟪K x, K w⟫_𝕜 := by
-  simp [inner_add_left, inner_smul_left, adjoint_inner_left]
-
-end ShiftedGram
 
 section Real
 

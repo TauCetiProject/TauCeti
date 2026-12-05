@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InverseProblems.SingularSystem
 import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
@@ -31,6 +30,8 @@ Tikhonov operator filters the coefficients: `R_α y = ∑ σᵢ / (α + σᵢ²)
 * `TauCeti.tikhonov_spec`: the normal equation and the variational characterization of `R_α y`.
 * `TauCeti.norm_tikhonov_le`: `‖R_α‖ ≤ ‖K‖ / α` and `‖R_α‖ ≤ 1 / (2 √α)`.
 * `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system.
+* `ContinuousLinearMap.norm_sub_sq_add_mul_norm_sq_eq`: the Tikhonov functional around a
+  solution of the normal equation `α x + K* K x = K* y`.
 
 ## References
 
@@ -53,6 +54,47 @@ open scoped InnerProductSpace
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [CompleteSpace X]
   [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [CompleteSpace Y]
+
+namespace ContinuousLinearMap
+
+variable (K : X →L[𝕜] Y)
+
+/-- The real part of the form of `α I + K* K`: `re ⟪α x + K* K x, w⟫ = α re ⟪x, w⟫ + re ⟪K x, K w⟫`
+for real `α`. -/
+theorem re_inner_smul_add_adjoint_apply (α : ℝ) (x w : X) :
+    RCLike.re ⟪(α : 𝕜) • x + adjoint K (K x), w⟫_𝕜 =
+      α * RCLike.re ⟪x, w⟫_𝕜 + RCLike.re ⟪K x, K w⟫_𝕜 := by
+  simp [inner_add_left, inner_smul_left, adjoint_inner_left]
+
+/-- **The Tikhonov functional around a solution of the normal equation.** If
+`α x + K* K x = K* y`, then for every `v` the functional `‖K v - y‖² + α ‖v‖²` exceeds its value at
+`x` by `‖K (v - x)‖² + α ‖v - x‖²`. -/
+theorem norm_sub_sq_add_mul_norm_sq_eq {α : ℝ} {x : X} {y : Y}
+    (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) (v : X) :
+    ‖K v - y‖ ^ 2 + α * ‖v‖ ^ 2 =
+      (‖K x - y‖ ^ 2 + α * ‖x‖ ^ 2) + (‖K (v - x)‖ ^ 2 + α * ‖v - x‖ ^ 2) := by
+  have hcross : RCLike.re ⟪K x - y, K (v - x)⟫_𝕜 + α * RCLike.re ⟪x, v - x⟫_𝕜 = 0 := by
+    have := K.re_inner_smul_add_adjoint_apply α x (v - x)
+    rw [h, adjoint_inner_left] at this
+    rw [inner_sub_left, map_sub]
+    linarith
+  have hn := norm_add_sq (𝕜 := 𝕜) x (v - x)
+  have hKn := norm_add_sq (𝕜 := 𝕜) (K x - y) (K (v - x))
+  have hKv : K x - y + K (v - x) = K v - y := by rw [map_sub]; abel
+  rw [add_sub_cancel] at hn
+  rw [hKv] at hKn
+  rw [hn, hKn]
+  linear_combination 2 * hcross
+
+/-- Testing the normal equation `α x + K* K x = K* y` against `x` gives
+`α ‖x‖² + ‖K x‖² = re ⟪y, K x⟫`. -/
+theorem mul_norm_sq_add_norm_sq_eq_re_inner {α : ℝ} {x : X} {y : Y}
+    (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) :
+    α * ‖x‖ ^ 2 + ‖K x‖ ^ 2 = RCLike.re ⟪y, K x⟫_𝕜 := by
+  have := K.re_inner_smul_add_adjoint_apply α x x
+  rwa [h, adjoint_inner_left, inner_self_eq_norm_sq, inner_self_eq_norm_sq, eq_comm] at this
+
+end ContinuousLinearMap
 
 namespace TauCeti
 
@@ -91,43 +133,29 @@ theorem eq_tikhonov_of_smul_add_adjoint_apply_eq {α : ℝ} (hα : 0 < α) {x : 
   simp only [mul_apply_eq_comp, add_apply, smul_apply, one_apply_eq_self, comp_apply, h] at h'
   rw [tikhonov_def, comp_apply, h']
 
-/-- For `α > 0`, the Tikhonov solution is orthogonal to the kernel of `K`. -/
-theorem tikhonov_apply_mem_orthogonal_ker {α : ℝ} (hα : 0 < α) (y : Y) :
+/-- The Tikhonov solution is orthogonal to the kernel of `K`, for every real `α` (when
+`α I + K* K` is not invertible, `R_α = 0`). -/
+theorem tikhonov_apply_mem_orthogonal_ker (α : ℝ) (y : Y) :
     tikhonov K α y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-  have hx := smul_tikhonov_add_adjoint_apply K hα y
-  have hα' : (α : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hα.ne'
-  have hxe : tikhonov K α y = (α : 𝕜)⁻¹ • adjoint K (y - K (tikhonov K α y)) := by
-    rw [map_sub, ← hx, add_sub_cancel_right, smul_smul, inv_mul_cancel₀ hα', one_smul]
-  rw [hxe]
-  exact Submodule.smul_mem _ _ (K.adjoint_apply_mem_orthogonal_ker _)
-
-/-- **The Tikhonov functional around a solution of the normal equation.** If
-`α x + K* K x = K* y`, then for every `v` the functional `‖K v - y‖² + α ‖v‖²` exceeds its value at
-`x` by `‖K (v - x)‖² + α ‖v - x‖²`. -/
-theorem norm_sub_sq_add_mul_norm_sq_eq {α : ℝ} {x : X} {y : Y}
-    (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) (v : X) :
-    ‖K v - y‖ ^ 2 + α * ‖v‖ ^ 2 =
-      (‖K x - y‖ ^ 2 + α * ‖x‖ ^ 2) + (‖K (v - x)‖ ^ 2 + α * ‖v - x‖ ^ 2) := by
-  have hcross : RCLike.re ⟪K x - y, K (v - x)⟫_𝕜 + α * RCLike.re ⟪x, v - x⟫_𝕜 = 0 := by
-    have := K.re_inner_smul_add_adjoint_apply α x (v - x)
-    rw [h, adjoint_inner_left] at this
-    rw [inner_sub_left, map_sub]
-    linarith
-  have hn := norm_add_sq (𝕜 := 𝕜) x (v - x)
-  have hKn := norm_add_sq (𝕜 := 𝕜) (K x - y) (K (v - x))
-  have hKv : K x - y + K (v - x) = K v - y := by rw [map_sub]; abel
-  rw [add_sub_cancel] at hn
-  rw [hKv] at hKn
-  rw [hn, hKn]
-  linear_combination 2 * hcross
-
-/-- Testing the normal equation `α x + K* K x = K* y` against `x` gives
-`α ‖x‖² + ‖K x‖² = re ⟪y, K x⟫`. -/
-theorem mul_norm_sq_add_norm_sq_eq_re_inner {α : ℝ} {x : X} {y : Y}
-    (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) :
-    α * ‖x‖ ^ 2 + ‖K x‖ ^ 2 = RCLike.re ⟪y, K x⟫_𝕜 := by
-  have := K.re_inner_smul_add_adjoint_apply α x x
-  rwa [h, adjoint_inner_left, inner_self_eq_norm_sq, inner_self_eq_norm_sq, eq_comm] at this
+  by_cases hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)
+  swap
+  · simp [tikhonov_def, Ring.inverse_non_unit _ hA]
+  have hx := congrArg (· (adjoint K y)) (Ring.mul_inverse_cancel _ hA)
+  have hR := fun z : X ↦ congrArg (· z) (Ring.inverse_mul_cancel _ hA)
+  simp only [mul_apply_eq_comp, add_apply, smul_apply, one_apply_eq_self, comp_apply] at hx hR
+  rw [tikhonov_def, comp_apply, Submodule.mem_orthogonal]
+  intro z hz
+  have hKz : K z = 0 := hz
+  -- Testing the normal equation against `z ∈ ker K` gives `α ⟪z, R_α y⟫ = 0`.
+  have hin := congrArg (⟪z, ·⟫_𝕜) hx
+  simp only [inner_add_right, inner_smul_right, adjoint_inner_right, hKz, inner_zero_left,
+    add_zero, mul_eq_zero] at hin
+  rcases hin with h0 | h0
+  · -- For `α = 0`, invertibility of `K* K` forces `z = 0`.
+    have hz0 := hR z
+    simp only [h0, hKz, zero_smul, map_zero, zero_add] at hz0
+    simp [← hz0]
+  · exact h0
 
 /-- **The variational characterization of Tikhonov regularization.** For `α > 0`, the operator
 `α I + K* K` is invertible, `R_α y` solves the regularized normal equation `α x + K* K x = K* y`
@@ -142,7 +170,7 @@ theorem tikhonov_spec {α : ℝ} (hα : 0 < α) (y : Y) :
   refine ⟨K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα,
     smul_tikhonov_add_adjoint_apply K hα y,
     fun x hx ↦ eq_tikhonov_of_smul_add_adjoint_apply_eq K hα hx, fun x hx ↦ ?_⟩
-  rw [norm_sub_sq_add_mul_norm_sq_eq K (smul_tikhonov_add_adjoint_apply K hα y) x]
+  rw [K.norm_sub_sq_add_mul_norm_sq_eq (smul_tikhonov_add_adjoint_apply K hα y) x]
   have : 0 < ‖x - tikhonov K α y‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
   have : 0 < α * ‖x - tikhonov K α y‖ ^ 2 := by positivity
   linarith [sq_nonneg ‖K (x - tikhonov K α y)‖]
@@ -154,7 +182,7 @@ theorem norm_tikhonov_le {α : ℝ} (hα : 0 < α) :
   -- Both bounds come from `α ‖x‖² + ‖K x‖² = re ⟪y, K x⟫ ≤ ‖y‖ ‖K x‖` for `x = R_α y`.
   have key (y : Y) : α * ‖tikhonov K α y‖ ^ 2 + ‖K (tikhonov K α y)‖ ^ 2 ≤
       ‖y‖ * ‖K (tikhonov K α y)‖ :=
-    (mul_norm_sq_add_norm_sq_eq_re_inner K (smul_tikhonov_add_adjoint_apply K hα y)).le.trans
+    (K.mul_norm_sq_add_norm_sq_eq_re_inner (smul_tikhonov_add_adjoint_apply K hα y)).le.trans
       ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
   constructor
   · refine opNorm_le_bound _ (div_nonneg (norm_nonneg K) hα.le) fun y ↦ ?_
@@ -180,7 +208,7 @@ theorem IsSingularSystem.hasSum_tikhonov {ι : Type*} {K : X →L[𝕜] Y} {σ :
     {g : ι → Y} (h : IsSingularSystem K σ e g) {α : ℝ} (hα : 0 < α) (y : Y) :
     HasSum (fun i ↦ (((σ i / (α + σ i ^ 2) : ℝ) : 𝕜) * ⟪g i, y⟫_𝕜) • e i) (tikhonov K α y) := by
   have hx := smul_tikhonov_add_adjoint_apply K hα y
-  refine (h.hasSum_inner_smul (tikhonov_apply_mem_orthogonal_ker K hα y)).congr_fun fun i ↦ ?_
+  refine (h.hasSum_inner_smul (tikhonov_apply_mem_orthogonal_ker K α y)).congr_fun fun i ↦ ?_
   -- The coefficients satisfy `(α + σᵢ²) ⟪eᵢ, x⟫ = σᵢ ⟪gᵢ, y⟫`.
   have hi := congrArg (⟪e i, ·⟫_𝕜) hx
   simp only [inner_add_right, inner_smul_right, h.inner_e_adjoint_apply, h.inner_g_apply] at hi
