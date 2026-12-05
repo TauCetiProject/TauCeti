@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Relative σ-integrability and relative conditional expectations
@@ -47,6 +52,29 @@ On a piece where both `f` and `g` are integrable, `g` is identified with the con
 expectation `TauCeti.condExpL1Proj` on `L¹(μ)`, which exists for an arbitrary measure; the
 global statements follow by summing over a common disjoint `m`-measurable cover.
 
+Relative conditional expectations commute with restriction to `m`-measurable sets
+(`TauCeti.IsRelativeCondExp.indicator`), are linear on σ-integrable functions
+(`TauCeti.IsRelativeCondExp.add`, `TauCeti.IsRelativeCondExp.smul`), and may be tested on the
+`m`-measurable subsets of the pieces of a single cover
+(`TauCeti.isRelativeCondExp_iff_forall_subset_setIntegral_eq`).
+
+If `μ.trim hm` is σ-finite, they exist for every σ-integrable `f`
+(`TauCeti.SigmaIntegrable.exists_isRelativeCondExp`): on each set `A n` of a disjoint `m`-measurable
+cover on which `f` is integrable, take Mathlib's conditional expectation of `(A n).indicator f`
+and paste the restrictions to `A n` (`TauCeti.isRelativeCondExp_tsum_indicator_condExp`). Any two
+such pastings agree almost everywhere by uniqueness. On every `m`-measurable set `s` on which `f`
+is integrable, `s.indicator g` is Mathlib's `μ[s.indicator f | m]`
+(`TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`). Every function in `Lᵖ(μ)`, `1 ≤ p ≤ ∞`, is
+σ-integrable (`MeasureTheory.MemLp.sigmaIntegrable`), and the relative conditional expectation
+contracts the `Lᵖ` seminorm (`TauCeti.IsRelativeCondExp.eLpNorm_le`), also on an infinite ambient
+measure.
+
+Without σ-finiteness a relative conditional expectation need not exist. For the σ-algebra of a
+countable partition into the fibres of a map `cell`, σ-integrability means integrability on each
+fibre (`TauCeti.sigmaIntegrable_comap_iff`). For such `f` a relative conditional expectation
+exists exactly when `f` has integral zero on every fibre of infinite measure, and it is then the
+average of `f` over each fibre (`TauCeti.isRelativeCondExp_comap_iff`).
+
 ## Main definitions
 
 * `TauCeti.SigmaIntegrable m f μ`: `f` is integrable on each set of a countable `m`-measurable
@@ -63,6 +91,12 @@ global statements follow by summing over a common disjoint `m`-measurable cover.
 * `TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`, `TauCeti.IsRelativeCondExp.integrableOn`:
   inheritance of integrability.
 * `TauCeti.IsRelativeCondExp.ae_eq`: uniqueness.
+* `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`: existence when `μ.trim hm` is σ-finite.
+* `TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`: agreement with Mathlib's conditional
+  expectation on sets where `f` is integrable.
+* `TauCeti.IsRelativeCondExp.add`, `TauCeti.IsRelativeCondExp.smul`: linearity.
+* `TauCeti.IsRelativeCondExp.eLpNorm_le`: `Lᵖ` contraction.
+* `TauCeti.isRelativeCondExp_comap_iff`: countable partitions.
 
 ## References
 
@@ -200,6 +234,18 @@ theorem _root_.MeasureTheory.AEFinStronglyMeasurable.sigmaIntegrable
     (hf : AEFinStronglyMeasurable f μ) : SigmaIntegrable m0 f μ :=
   sigmaIntegrable_of_aefinStronglyMeasurable_trim le_rfl (by rwa [trim_eq_self])
 
+/-- If the trimmed measure `μ.trim hm` is σ-finite, then every function in `Lᵖ(μ)` with
+`1 ≤ p ≤ ∞` is σ-integrable with respect to `m`: it is integrable on each of the spanning sets of
+`μ.trim hm`, which have finite measure. -/
+theorem _root_.MeasureTheory.MemLp.sigmaIntegrable (hm : m ≤ m0) [SigmaFinite (μ.trim hm)]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : MemLp f p μ) : SigmaIntegrable m f μ := by
+  refine ⟨spanningSets (μ.trim hm), measurableSet_spanningSets _, iUnion_spanningSets _,
+    fun n ↦ ?_⟩
+  have : IsFiniteMeasure (μ.restrict (spanningSets (μ.trim hm) n)) := by
+    rw [isFiniteMeasure_restrict, ← trim_measurableSet_eq hm (measurableSet_spanningSets _ n)]
+    exact (measure_spanningSets_lt_top _ n).ne
+  exact (hf.restrict _).integrable hp
+
 end SigmaIntegrable
 
 section IsRelativeCondExp
@@ -265,6 +311,71 @@ theorem congr_right (h : IsRelativeCondExp hm μ f g) (hgg' : g =ᵐ[μ] g') :
     rw [← h.setIntegral_eq hs hfs (hg's.congr_fun_ae (ae_restrict_of_ae hgg'.symm)),
       integral_congr_ae (ae_restrict_of_ae hgg')]⟩
 
+/-- Restricting to an `m`-measurable set commutes with relative conditional expectations: if `g`
+is a relative conditional expectation of `f`, then `s.indicator g` is one of `s.indicator f`. -/
+theorem indicator (h : IsRelativeCondExp hm μ f g) {s : Set α} (hs : MeasurableSet[m] s) :
+    IsRelativeCondExp hm μ (s.indicator f) (s.indicator g) := by
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  refine ⟨⟨s.indicator g₀, hg₀.indicator hs, hgg₀.mono fun x hx ↦ by simp only [Set.indicator, hx]⟩,
+    fun t ht hft hgt ↦ ?_⟩
+  rw [integrableOn_indicator_iff (hm s hs).nullMeasurableSet, inter_comm] at hft hgt
+  rw [setIntegral_indicator (hm s hs), setIntegral_indicator (hm s hs)]
+  exact h.setIntegral_eq (ht.inter hs) hft hgt
+
+/-- The negative of a relative conditional expectation of `f` is one of `-f`. -/
+theorem neg (h : IsRelativeCondExp hm μ f g) : IsRelativeCondExp hm μ (-f) (-g) := by
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  refine ⟨⟨-g₀, hg₀.neg, hgg₀.neg⟩, fun s hs hfs hgs ↦ ?_⟩
+  simp only [Pi.neg_apply, integral_neg,
+    h.setIntegral_eq hs (by simpa using hfs.neg) (by simpa using hgs.neg)]
+
+/-- A scalar multiple of a relative conditional expectation of `f` is one of the same multiple
+of `f`. -/
+theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (h : IsRelativeCondExp hm μ f g) :
+    IsRelativeCondExp hm μ (c • f) (c • g) := by
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  refine ⟨⟨c • g₀, hg₀.const_smul c, hgg₀.const_smul c⟩, fun s hs hfs hgs ↦ ?_⟩
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  rw [IntegrableOn, integrable_smul_iff hc] at hfs hgs
+  simp only [Pi.smul_apply, integral_smul, h.setIntegral_eq hs hfs hgs]
+
+end IsRelativeCondExp
+
+/-- The zero function is its own relative conditional expectation. -/
+@[simp]
+theorem isRelativeCondExp_zero : IsRelativeCondExp hm μ (0 : α → E) 0 :=
+  ⟨⟨0, finStronglyMeasurable_zero, .rfl⟩, fun _ _ _ _ ↦ rfl⟩
+
+/-- **Testing on a cover.** Let `g` be `μ`-a.e. equal to a function that is finitely strongly
+measurable for `μ.trim hm`, and let `A n` be `m`-measurable sets covering the space on each of
+which `f` and `g` are integrable. Then `g` is a relative conditional expectation of `f` if and only
+if `∫_s g = ∫_s f` for every `m`-measurable subset `s` of some `A n`. -/
+theorem isRelativeCondExp_iff_forall_subset_setIntegral_eq
+    (hg : ∃ g₀ : α → E, FinStronglyMeasurable g₀ (μ.trim hm) ∧ g =ᵐ[μ] g₀)
+    {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n)) (hAU : ⋃ n, A n = univ)
+    (hfA : ∀ n, IntegrableOn f (A n) μ) (hgA : ∀ n, IntegrableOn g (A n) μ) :
+    IsRelativeCondExp hm μ f g ↔ ∀ n ⦃s : Set α⦄, MeasurableSet[m] s → s ⊆ A n →
+      ∫ x in s, g x ∂μ = ∫ x in s, f x ∂μ := by
+  refine ⟨fun h n s hs hsA ↦ h.setIntegral_eq hs ((hfA n).mono_set hsA) ((hgA n).mono_set hsA),
+    fun H ↦ ⟨hg, fun s hs hfs hgs ↦ ?_⟩⟩
+  -- Split `s` along the disjointed cover; each piece lies in some `A n`.
+  have hD : ∀ n, MeasurableSet[m] (disjointed A n) := MeasurableSet.disjointed hA
+  have hsD : s = ⋃ n, s ∩ disjointed A n := by
+    rw [← inter_iUnion, iUnion_disjointed, hAU, inter_univ]
+  have hsplit (u : α → E) (hu : IntegrableOn u s μ) :
+      ∫ x in s, u x ∂μ = ∑' n, ∫ x in s ∩ disjointed A n, u x ∂μ := by
+    conv_lhs => rw [hsD]
+    exact integral_iUnion (fun n ↦ hm _ (hs.inter (hD n)))
+      ((disjoint_disjointed A).mono fun _ _ hij ↦ hij.mono inter_subset_right inter_subset_right)
+      (hsD ▸ hu)
+  rw [hsplit g hgs, hsplit f hfs]
+  exact tsum_congr fun n ↦
+    H n (hs.inter (hD n)) (inter_subset_right.trans (disjointed_subset A n))
+
+namespace IsRelativeCondExp
+
 variable [CompleteSpace E]
 
 /-- On an `m`-measurable set `s` on which `f` and `g` are both integrable, the restriction of `g`
@@ -277,7 +388,7 @@ private theorem toL1_indicator_eq_condExpL1Proj (h : IsRelativeCondExp hm μ f g
   have hgm : AEStronglyMeasurable[m] (s.indicator g) μ :=
     ⟨s.indicator (h.aestronglyMeasurable.mk g),
       h.aestronglyMeasurable.stronglyMeasurable_mk.indicator hs,
-      h.aestronglyMeasurable.ae_eq_mk.mono fun x hx ↦ by simp only [indicator, hx]⟩
+      h.aestronglyMeasurable.ae_eq_mk.mono fun x hx ↦ by simp only [Set.indicator, hx]⟩
   refine (condExpL1Proj_eq_iff.2 ⟨hgm.congr (Integrable.coeFn_toL1 _).symm,
     fun t ht _ ↦ ?_⟩).symm
   rw [integral_congr_ae (ae_restrict_of_ae (Integrable.coeFn_toL1 _)),
@@ -358,7 +469,246 @@ theorem ae_eq_condExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f 
     (hf : Integrable f μ) : g =ᵐ[μ] μ[f | m] :=
   h.ae_eq hf.isRelativeCondExp_condExp hf.sigmaIntegrable
 
+/-- On an `m`-measurable set `s` on which `f` is integrable, the restriction of a relative
+conditional expectation of `f` to `s` is Mathlib's conditional expectation of the restriction of
+`f` to `s`. -/
+theorem indicator_ae_eq_condExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f g)
+    {s : Set α} (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ) :
+    s.indicator g =ᵐ[μ] μ[s.indicator f | m] :=
+  (h.indicator hs).ae_eq_condExp (hfs.integrable_indicator (hm s hs))
+
+/-- **Additivity.** For `f` and `f'` σ-integrable with respect to `m`, the sum of relative
+conditional expectations of `f` and `f'` is a relative conditional expectation of `f + f'`. The
+sets on which `f + f'` is integrable need not make `f` or `f'` integrable. -/
+theorem add (h : IsRelativeCondExp hm μ f g) (h' : IsRelativeCondExp hm μ f' g')
+    (hf : SigmaIntegrable m f μ) (hf' : SigmaIntegrable m f' μ) :
+    IsRelativeCondExp hm μ (f + f') (g + g') := by
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  obtain ⟨g₀', hg₀', hgg₀'⟩ := h'.exists_finStronglyMeasurable_trim_ae_eq
+  obtain ⟨C, hC, -, hCU, hfC⟩ := hf.exists_pairwise_disjoint_integrableOn hf'
+  have hgC n := h.integrableOn (hC n) (hfC n).1
+  have hg'C n := h'.integrableOn (hC n) (hfC n).2
+  refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq
+    ⟨g₀ + g₀', hg₀.add hg₀', hgg₀.add hgg₀'⟩ hC hCU (fun n ↦ (hfC n).1.add (hfC n).2)
+    fun n ↦ (hgC n).add (hg'C n)).2 fun n s hs hsC ↦ ?_
+  simp only [Pi.add_apply]
+  rw [integral_add ((hgC n).mono_set hsC) ((hg'C n).mono_set hsC),
+    integral_add ((hfC n).1.mono_set hsC) ((hfC n).2.mono_set hsC),
+    h.setIntegral_eq_of_integrableOn hs ((hfC n).1.mono_set hsC),
+    h'.setIntegral_eq_of_integrableOn hs ((hfC n).2.mono_set hsC)]
+
+/-- For `f` and `f'` σ-integrable with respect to `m`, the difference of relative conditional
+expectations of `f` and `f'` is a relative conditional expectation of `f - f'`. -/
+theorem sub (h : IsRelativeCondExp hm μ f g) (h' : IsRelativeCondExp hm μ f' g')
+    (hf : SigmaIntegrable m f μ) (hf' : SigmaIntegrable m f' μ) :
+    IsRelativeCondExp hm μ (f - f') (g - g') := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg hf hf'.neg
+
+/-- **`Lᵖ` contraction.** If the trimmed measure is σ-finite and `1 ≤ p ≤ ∞`, a relative
+conditional expectation of `f` has `Lᵖ` seminorm at most that of `f`. The ambient measure may be
+infinite, and `f` need not be integrable. -/
+theorem eLpNorm_le [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (h : IsRelativeCondExp hm μ f g) : eLpNorm g p μ ≤ eLpNorm f p μ := by
+  rcases eq_top_or_lt_top (eLpNorm f p μ) with hfp | hfp
+  · simp [hfp]
+  obtain ⟨A, hA, hAU, hfA⟩ := MemLp.sigmaIntegrable hm hp (memLp_iff.2 hfp)
+  -- On each piece of a disjoint cover on which `f` is integrable, `g` is Mathlib's conditional
+  -- expectation of the restriction of `f`, which contracts `Lᵖ`.
+  have hD : ∀ n, MeasurableSet[m] (disjointed A n) := MeasurableSet.disjointed hA
+  have hpiece (n : ℕ) : eLpNorm g p (μ.restrict (disjointed A n)) ≤
+      1 * eLpNorm f p (μ.restrict (disjointed A n)) := by
+    rw [one_mul, ← eLpNorm_indicator_eq_eLpNorm_restrict (hm _ (hD n)).nullMeasurableSet,
+      ← eLpNorm_indicator_eq_eLpNorm_restrict (hm _ (hD n)).nullMeasurableSet,
+      eLpNorm_congr_ae (h.indicator_ae_eq_condExp (hD n)
+        ((hfA n).mono_set (disjointed_subset A n)))]
+    exact eLpNorm_condExp_le_eLpNorm _ hp
+  have hsum : Measure.sum (fun n ↦ μ.restrict (disjointed A n)) = μ := by
+    rw [← Measure.restrict_iUnion (disjoint_disjointed A) fun n ↦ hm _ (hD n),
+      iUnion_disjointed, hAU, Measure.restrict_univ]
+  simpa only [hsum, one_mul] using eLpNorm_sum_measure_le_mul_of_forall_le _ hpiece
+
+/-- If the trimmed measure is σ-finite and `1 ≤ p ≤ ∞`, a relative conditional expectation of a
+function in `Lᵖ` is in `Lᵖ`. -/
+theorem memLp [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p) (h : IsRelativeCondExp hm μ f g)
+    (hf : MemLp f p μ) : MemLp g p μ :=
+  memLp_iff.2 ((h.eLpNorm_le hp).trans_lt (memLp_iff.1 hf))
+
 end IsRelativeCondExp
+
+/-- **Existence by gluing.** Let `A n` be pairwise disjoint `m`-measurable sets covering the space,
+on each of which `f` is integrable, and let `μ.trim hm` be σ-finite. Pasting together the
+restrictions to `A n` of Mathlib's conditional expectations of `(A n).indicator f` gives a relative
+conditional expectation of `f`. -/
+theorem isRelativeCondExp_tsum_indicator_condExp [CompleteSpace E] (hm : m ≤ m0)
+    [SigmaFinite (μ.trim hm)]
+    {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n)) (hAd : Pairwise (Disjoint on A))
+    (hAU : ⋃ n, A n = univ) (hfA : ∀ n, IntegrableOn f (A n) μ) :
+    IsRelativeCondExp hm μ f fun x ↦ ∑' n, (A n).indicator (μ[(A n).indicator f | m]) x := by
+  set G : α → E := fun x ↦ ∑' n, (A n).indicator (μ[(A n).indicator f | m]) x
+  have hGA (n : ℕ) : EqOn G (μ[(A n).indicator f | m]) (A n) := fun _ hx ↦
+    hAd.tsum_indicator_apply_of_mem _ hx
+  -- `G` is the pointwise limit of the strongly `m`-measurable partial sums.
+  have hGm : StronglyMeasurable[m] G :=
+    stronglyMeasurable_of_tendsto (f := fun N x ↦
+        ∑ n ∈ Finset.range N, (A n).indicator (μ[(A n).indicator f | m]) x) atTop
+      (fun N ↦ Finset.stronglyMeasurable_fun_sum _ fun n _ ↦
+        stronglyMeasurable_condExp.indicator (hA n))
+      (tendsto_pi_nhds.2 fun x ↦ (hAd.hasSum_indicator_apply _ x).tendsto_sum_nat)
+  have hGint (n : ℕ) : IntegrableOn G (A n) μ :=
+    integrable_condExp.integrableOn.congr_fun (hGA n).symm (hm _ (hA n))
+  refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq
+    ⟨G, hGm.finStronglyMeasurable _, .rfl⟩ hA hAU hfA hGint).2 fun n s hs hsA ↦ ?_
+  rw [setIntegral_congr_fun (hm _ hs) ((hGA n).mono hsA),
+    setIntegral_condExp hm ((hfA n).integrable_indicator (hm _ (hA n))) hs]
+  exact setIntegral_congr_fun (hm _ hs) fun x hx ↦ indicator_of_mem (hsA hx) f
+
+/-- **Existence of relative conditional expectations.** If the trimmed measure `μ.trim hm` is
+σ-finite, then every function that is σ-integrable with respect to `m` has a relative conditional
+expectation. -/
+theorem SigmaIntegrable.exists_isRelativeCondExp [CompleteSpace E] (hm : m ≤ m0)
+    [SigmaFinite (μ.trim hm)] (hf : SigmaIntegrable m f μ) : ∃ g, IsRelativeCondExp hm μ f g := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨_, isRelativeCondExp_tsum_indicator_condExp hm (MeasurableSet.disjointed hA)
+    (disjoint_disjointed A) (by rw [iUnion_disjointed, hAU])
+    fun n ↦ (hfA n).mono_set (disjointed_subset A n)⟩
+
+section Partition
+
+variable [CompleteSpace E] {ι : Type*} [Countable ι] {cell : α → ι}
+
+omit [NormedSpace ℝ E] [CompleteSpace E] [Countable ι] in
+/-- For the σ-algebra of a countable partition into the fibres of `cell`, a function that is
+finitely strongly measurable for the trimmed measure vanishes almost everywhere on every fibre of
+infinite measure: such a fibre is an atom of the σ-algebra. -/
+private theorem ae_eq_zero_restrict_fiber_of_measure_eq_top
+    (hm : MeasurableSpace.comap cell ⊤ ≤ m0) {g₀ : α → E}
+    (hg₀ : FinStronglyMeasurable g₀ (μ.trim hm)) {i : ι} (hi : μ (cell ⁻¹' {i}) = ∞) :
+    g₀ =ᵐ[μ.restrict (cell ⁻¹' {i})] 0 := by
+  have hA : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) := ⟨{i}, trivial, rfl⟩
+  have h0 : g₀ =ᵐ[(μ.trim hm).restrict (cell ⁻¹' {i})] 0 := by
+    let := MeasurableSpace.comap cell ⊤
+    refine hg₀.aefinStronglyMeasurable.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hA
+      fun t ht htm ↦ ?_
+    obtain ⟨S, -, rfl⟩ := id htm
+    by_cases hiS : i ∈ S
+    · -- The measurable set `t` contains the whole fibre.
+      refine Or.inr ?_
+      rw [trim_measurableSet_eq hm htm, subset_antisymm ht fun x hx ↦ by simp_all]
+      exact hi
+    · refine Or.inl (measure_mono_null (fun x hx ↦ ?_) (measure_empty (μ := μ.trim hm)))
+      exact hiS ((mem_singleton_iff.1 (ht hx)) ▸ hx)
+  rw [restrict_trim hm μ hA] at h0
+  exact ae_eq_of_ae_eq_trim h0
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- For the σ-algebra of a countable partition into the fibres of `cell`, a function is σ-integrable
+exactly when it is integrable on each fibre. -/
+theorem sigmaIntegrable_comap_iff :
+    SigmaIntegrable (MeasurableSpace.comap cell ⊤) f μ ↔ ∀ i, IntegrableOn f (cell ⁻¹' {i}) μ := by
+  refine ⟨fun ⟨A, hA, hAU, hfA⟩ i ↦ ?_, fun hf ↦ ?_⟩
+  · -- A cover set meeting a fibre is a union of fibres, so it contains the whole fibre.
+    rcases (cell ⁻¹' {i}).eq_empty_or_nonempty with he | ⟨x, hx⟩
+    · simp [he]
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (hAU ▸ mem_univ x)
+    obtain ⟨S, -, hS⟩ := hA n
+    refine (hfA n).mono_set fun y hy ↦ ?_
+    rw [← hS] at hn ⊢
+    rwa [mem_preimage, (mem_singleton_iff.1 hy).trans (mem_singleton_iff.1 hx).symm]
+  · -- Enumerate the fibres through an injection `ι → ℕ`.
+    obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
+    refine ⟨fun n ↦ cell ⁻¹' (e ⁻¹' {n}), fun n ↦ ⟨_, trivial, rfl⟩,
+      eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨e (cell x), rfl⟩, fun n ↦ ?_⟩
+    rcases (subsingleton_singleton (a := n)).preimage he |>.eq_empty_or_singleton with h | ⟨i, h⟩
+    · simp [h]
+    · simpa only [h] using hf i
+
+omit [CompleteSpace E] in
+/-- The average of `f` over the fibre of each point is finitely strongly measurable for the
+trimmed measure on the σ-algebra of the fibres of `cell`: it is constant on each fibre and
+vanishes on the fibres of infinite measure. -/
+private theorem finStronglyMeasurable_setAverage_fiber (hm : MeasurableSpace.comap cell ⊤ ≤ m0) :
+    FinStronglyMeasurable (fun x ↦ ⨍ y in cell ⁻¹' {cell x}, f y ∂μ) (μ.trim hm) := by
+  set F : ι → E := fun i ↦ ⨍ y in cell ⁻¹' {i}, f y ∂μ
+  have hA (i : ι) : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) :=
+    ⟨{i}, trivial, rfl⟩
+  have hFm : StronglyMeasurable[MeasurableSpace.comap cell ⊤] fun x ↦ F (cell x) :=
+    letI : MeasurableSpace ι := ⊤
+    haveI : DiscreteMeasurableSpace ι := ⟨fun _ ↦ trivial⟩
+    (StronglyMeasurable.of_discrete (f := F)).comp_measurable (comap_measurable cell)
+  -- The trimmed measure is σ-finite on the union `T` of the fibres of finite measure.
+  set T := cell ⁻¹' {i | μ (cell ⁻¹' {i}) ≠ ∞}
+  have hσ : SigmaFinite ((μ.trim hm).restrict T) := by
+    refine Measure.sigmaFinite_of_countable (countable_range fun i ↦ cell ⁻¹' {i}) ?_
+      (by rw [sUnion_range]; ext; simp)
+    rintro _ ⟨i, rfl⟩
+    rw [Measure.restrict_apply (hA i)]
+    by_cases hi : μ (cell ⁻¹' {i}) = ∞
+    · rw [show cell ⁻¹' {i} ∩ T = ∅ from eq_empty_of_forall_notMem fun x ⟨hxi, hxT⟩ ↦
+        hxT ((mem_singleton_iff.1 hxi).symm ▸ hi)]
+      simp
+    · exact (measure_mono inter_subset_left).trans_lt
+        ((trim_measurableSet_eq hm (hA i)).trans_lt (lt_top_iff_ne_top.2 hi))
+  exact hFm.finStronglyMeasurable_of_set_sigmaFinite ⟨_, trivial, rfl⟩
+    (fun x hx ↦ by simp_all [T, F, setAverage_eq, measureReal_def]) hσ
+
+/-- The average of `f` over the fibre of each point is a relative conditional expectation of `f`
+for the σ-algebra of the fibres of `cell`, if `f` has integral zero on every fibre of infinite
+measure. -/
+private theorem isRelativeCondExp_setAverage_fiber (hm : MeasurableSpace.comap cell ⊤ ≤ m0)
+    (hzero : ∀ i, μ (cell ⁻¹' {i}) = ∞ → ∫ x in cell ⁻¹' {i}, f x ∂μ = 0) :
+    IsRelativeCondExp hm μ f fun x ↦ ⨍ y in cell ⁻¹' {cell x}, f y ∂μ := by
+  set F : ι → E := fun i ↦ ⨍ y in cell ⁻¹' {i}, f y ∂μ
+  have hA (i : ι) : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) :=
+    ⟨{i}, trivial, rfl⟩
+  have hAU : ⋃ i, cell ⁻¹' {i} = univ := by ext; simp
+  have hF (i : ι) (hi : μ (cell ⁻¹' {i}) = ∞) : F i = 0 := by
+    simp [F, setAverage_eq, measureReal_def, hi]
+  refine ⟨⟨_, finStronglyMeasurable_setAverage_fiber hm, .rfl⟩, fun s hs hfs hFs ↦ ?_⟩
+  obtain ⟨S, -, rfl⟩ := id hs
+  -- Split the integrals over `cell ⁻¹' S` along the fibres.
+  have hsplit (u : α → E) (hu : IntegrableOn u (cell ⁻¹' S) μ) :
+      ∫ x in cell ⁻¹' S, u x ∂μ = ∑' i, ∫ x in cell ⁻¹' S ∩ cell ⁻¹' {i}, u x ∂μ := by
+    have hSU : cell ⁻¹' S = ⋃ i, cell ⁻¹' S ∩ cell ⁻¹' {i} := by
+      rw [← inter_iUnion, hAU, inter_univ]
+    conv_lhs => rw [hSU]
+    exact integral_iUnion (fun i ↦ hm _ (hs.inter (hA i)))
+      (fun i j hij ↦ ((disjoint_singleton.2 hij).preimage cell).mono inter_subset_right
+        inter_subset_right) (hSU ▸ hu)
+  rw [hsplit _ hFs, hsplit f hfs]
+  refine tsum_congr fun i ↦ ?_
+  by_cases hiS : i ∈ S
+  · rw [inter_eq_right.2 fun x hx ↦ by simp_all, setIntegral_congr_fun (hm _ (hA i))
+      (fun x hx ↦ by simp_all : EqOn (fun x ↦ F (cell x)) (fun _ ↦ F i) _), setIntegral_const]
+    -- The average over a fibre, times its measure, is the integral over it.
+    rcases eq_or_ne (μ (cell ⁻¹' {i})) ∞ with hi | hi
+    · rw [hF i hi, smul_zero, hzero i hi]
+    · exact measure_smul_setAverage f hi
+  · have hsub : cell ⁻¹' S ∩ cell ⁻¹' {i} = ∅ :=
+      eq_empty_of_forall_notMem fun x ⟨hxS, hxi⟩ ↦ hiS (mem_singleton_iff.1 hxi ▸ hxS)
+    simp [hsub]
+
+/-- **Relative conditional expectations for a countable partition.** Let the sub-σ-algebra be
+generated by the countable partition of the space into the fibres of `cell`, and let `f` be
+integrable on each fibre. Then `f` has a relative conditional expectation `g` exactly when `f` has
+integral zero on every fibre of infinite measure, and then `g` is almost everywhere the average of
+`f` over the fibre of each point. This average is zero on the fibres of infinite measure. -/
+theorem isRelativeCondExp_comap_iff (hm : MeasurableSpace.comap cell ⊤ ≤ m0)
+    (hf : ∀ i, IntegrableOn f (cell ⁻¹' {i}) μ) :
+    IsRelativeCondExp hm μ f g ↔
+      (∀ i, μ (cell ⁻¹' {i}) = ∞ → ∫ x in cell ⁻¹' {i}, f x ∂μ = 0) ∧
+        g =ᵐ[μ] fun x ↦ ⨍ y in cell ⁻¹' {cell x}, f y ∂μ := by
+  refine ⟨fun h ↦ ?_, fun ⟨hzero, hgF⟩ ↦
+    (isRelativeCondExp_setAverage_fiber hm hzero).congr_right hgF.symm⟩
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  -- On a fibre of infinite measure `g` vanishes, so the integral of `f` over it is zero.
+  have hzero (i : ι) (hi : μ (cell ⁻¹' {i}) = ∞) : ∫ x in cell ⁻¹' {i}, f x ∂μ = 0 := by
+    rw [← h.setIntegral_eq_of_integrableOn ⟨{i}, trivial, rfl⟩ (hf i),
+      integral_congr_ae ((hgg₀.filter_mono ae_restrict_le).trans
+        (ae_eq_zero_restrict_fiber_of_measure_eq_top hm hg₀ hi)), Pi.zero_def, integral_zero]
+  exact ⟨hzero, h.ae_eq (isRelativeCondExp_setAverage_fiber hm hzero)
+    (sigmaIntegrable_comap_iff.2 hf)⟩
+
+end Partition
 
 end IsRelativeCondExp
 

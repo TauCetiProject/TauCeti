@@ -23,6 +23,9 @@ Almost everywhere finite strong measurability implies almost everywhere strong m
 (`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable`), and the converse holds for a
 σ-finite measure (`MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable`).
 
+Finite strong measurability is preserved by restricting a function to a measurable set and
+extending it by zero (`MeasureTheory.FinStronglyMeasurable.indicator`).
+
 Both notions pass to smaller measures (`MeasureTheory.FinStronglyMeasurable.mono_measure`,
 `MeasureTheory.AEFinStronglyMeasurable.mono_measure`), in particular to restrictions: the same
 approximating simple functions work, and their supports keep finite measure.
@@ -57,6 +60,18 @@ theorem MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable {α β : Type
     {_ : MeasurableSpace α} {μ : Measure α} [SigmaFinite μ] [TopologicalSpace β] [Zero β]
     {f : α → β} (hf : AEStronglyMeasurable f μ) : AEFinStronglyMeasurable f μ :=
   ⟨hf.mk f, hf.stronglyMeasurable_mk.finStronglyMeasurable μ, hf.ae_eq_mk⟩
+
+/-- The restriction of a finitely strongly measurable function to a measurable set, extended by
+zero, is finitely strongly measurable. -/
+theorem MeasureTheory.FinStronglyMeasurable.indicator {α β : Type*} {_ : MeasurableSpace α}
+    {μ : Measure α} [TopologicalSpace β] [Zero β] {f : α → β} (hf : FinStronglyMeasurable f μ)
+    {s : Set α} (hs : MeasurableSet s) : FinStronglyMeasurable (s.indicator f) μ := by
+  refine ⟨fun n ↦ (hf.approx n).restrict s, fun n ↦ ?_, fun x ↦ ?_⟩
+  · rw [SimpleFunc.coe_restrict _ hs, support_indicator]
+    exact (measure_mono inter_subset_right).trans_lt (hf.fin_support_approx n)
+  · by_cases hx : x ∈ s
+    · simpa [SimpleFunc.restrict_apply _ hs, hx] using hf.tendsto_approx x
+    · simp [SimpleFunc.restrict_apply _ hs, hx, tendsto_const_nhds]
 
 namespace TauCeti
 
