@@ -65,13 +65,8 @@ theorem IsPerfectSet.card_mul_sum_valency [Fintype X] {rel : X → X → Fin (d 
     (#Y : ℝ) * ∑ i ∈ I, valency rel i = Fintype.card X := by
   -- The `I`-sphere about every point has `∑_(i ∈ I) v_i` points.
   have hsphere (y : X) : (#{x | rel y x ∈ I} : ℝ) = ∑ i ∈ I, valency rel i := by
-    rw [card_eq_sum_card_fiberwise (s := {x | rel y x ∈ I}) (f := rel y) (t := I)
-      fun x hx ↦ (mem_filter.1 hx).2,
-      Nat.cast_sum]
-    refine sum_congr rfl fun i hi ↦ ?_
-    rw [h.valency_eq_card i y, filter_filter]
-    congr 2
-    exact filter_congr fun x _ ↦ ⟨And.right, fun hx ↦ ⟨hx ▸ hi, hx⟩⟩
+    rw [← sum_card_fiberwise_eq_card_filter, Nat.cast_sum]
+    exact sum_congr rfl fun i _ ↦ (h.valency_eq_card i y).symm
   rw [← card_univ, ← sum_card_filter_eq_card_of_existsUnique (s := Y) (t := univ)
       (r := fun y x ↦ rel y x ∈ I) fun x _ ↦ hY x, Nat.cast_sum,
     sum_congr rfl fun y _ ↦ hsphere y, sum_const, nsmul_eq_mul]

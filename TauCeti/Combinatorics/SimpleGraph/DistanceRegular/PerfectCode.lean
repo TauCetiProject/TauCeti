@@ -65,15 +65,12 @@ theorem IsDistanceRegular.card_mul_sum_sphereCount [Fintype V] [DecidableRel G.A
     #C * ∑ i ∈ range (e + 1), G.sphereCount i = Fintype.card V := by
   -- The ball of radius `e` about every vertex has `∑_(i ≤ e) k_i` vertices.
   have hball (c : V) : #{x | G.edist c x ≤ e} = ∑ i ∈ range (e + 1), G.sphereCount i := by
-    have hdist (x : V) : G.edist c x ≤ e ↔ G.dist c x < e + 1 := by
-      rw [← (hG.connected.preconnected c x).coe_dist_eq_edist, Nat.cast_le, Nat.lt_succ_iff]
+    have hdist (x : V) : G.edist c x ≤ e ↔ G.dist c x ∈ range (e + 1) := by
+      rw [mem_range, ← (hG.connected.preconnected c x).coe_dist_eq_edist, Nat.cast_le,
+        Nat.lt_succ_iff]
     simp_rw [hdist]
-    rw [card_eq_sum_card_fiberwise (s := {x | G.dist c x < e + 1}) (f := G.dist c)
-      (t := range (e + 1))
-      fun x hx ↦ mem_range.2 (mem_filter.1 hx).2]
-    refine sum_congr rfl fun i hi ↦ ?_
-    rw [← hG.card_dist_eq_sphereCount c, filter_filter]
-    exact congrArg card <| filter_congr fun x _ ↦ ⟨And.right, fun hx ↦ ⟨hx ▸ mem_range.1 hi, hx⟩⟩
+    rw [← sum_card_fiberwise_eq_card_filter]
+    exact sum_congr rfl fun i _ ↦ hG.card_dist_eq_sphereCount c i
   rw [← card_univ, ← sum_card_filter_eq_card_of_existsUnique (s := C) (t := univ)
       (r := fun c x ↦ G.edist c x ≤ e) fun x _ ↦ hC x,
     sum_congr rfl fun c _ ↦ hball c, sum_const, smul_eq_mul]
