@@ -72,7 +72,7 @@ theorem of_forall_infDist_sub_le {s : Set V} (P : Submodule ℝ V) [FiniteDimens
     {θ : ℝ} (hθ : θ < 1)
     (hs : ∀ x ∈ s, ∀ y ∈ s, infDist (y - x) (P : Set V) ≤ θ * ‖y - x‖) :
     CountablyRectifiable (finrank ℝ P) s := by
-  have hanti := P.antilipschitzWith_orthogonalProjectionOnto_of_normalChord_le hθ
+  have hanti := P.antilipschitzWith_orthogonalProjectionOnto_of_normalChord_le_mul_dist hθ
     (A := s) fun x hx y hy ↦ by
       simpa only [Pᗮ.norm_starProjection_eq_infDist, Submodule.orthogonal_orthogonal,
         dist_eq_norm] using hs y hy x hx
