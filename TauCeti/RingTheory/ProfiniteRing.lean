@@ -155,13 +155,10 @@ theorem finite_quotient [IsProfiniteRing R] {M : ℕ} (hM : M ≠ 0) :
 `ℤ`-adically profinite, since `R ⧸ p R` is infinite. -/
 theorem not_isProfiniteRing_of_infinite_of_charP [Infinite R] (p : ℕ) [NeZero p] [CharP R p] :
     ¬ IsProfiniteRing R := by
-  intro h
-  have : Finite (R ⧸ Ideal.span {(p : R)}) := finite_quotient (NeZero.ne p)
-  have hinj : Function.Injective (Ideal.Quotient.mk (Ideal.span {(p : R)})) := fun a b hab ↦ by
-    have hmem : a - b ∈ Ideal.span {(p : R)} := Ideal.Quotient.eq.mp hab
-    rw [CharP.cast_eq_zero R p, Ideal.span_singleton_zero, Ideal.mem_bot] at hmem
-    exact sub_eq_zero.mp hmem
-  have := Finite.of_injective _ hinj
+  intro _
+  have h := finite_quotient (R := R) (NeZero.ne p)
+  rw [CharP.cast_eq_zero R p, Ideal.span_singleton_zero] at h
+  have := Finite.of_equiv _ (RingEquiv.quotientBot R).toEquiv
   exact not_finite R
 
 /-- The **ultralimit** of a sequence in a profinite ring: the unique `L` such that, for every
