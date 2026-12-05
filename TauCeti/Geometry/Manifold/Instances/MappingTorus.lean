@@ -753,6 +753,12 @@ theorem homotopic_fiberInclusion_comp :
      map_zero_left := fun y ↦ by simp
      map_one_left := fun y ↦ by simpa using mk_add_one φ 0 y }⟩
 
+/-- Every point is a fixed point of the seam `φ⁻¹` of the mapping torus of the identity of `M`. -/
+theorem isFixedPt_refl_symm (x : M) :
+    Function.IsFixedPt (Diffeomorph.refl I M ∞).toHomeomorph.symm x := by
+  rw [Diffeomorph.coe_toHomeomorph_symm, Diffeomorph.symm_refl, Diffeomorph.coe_refl]
+  exact Function.isFixedPt_id x
+
 end SmoothMappingTorus
 
 /-! ### Differentials of the quotient map and the projection -/
