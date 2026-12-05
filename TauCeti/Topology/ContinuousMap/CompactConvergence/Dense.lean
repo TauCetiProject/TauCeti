@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.UniformSpace.CompactConvergence
 public import Mathlib.Topology.TietzeExtension
+import Mathlib.Topology.Algebra.UniformConvergence
 
 /-!
 # Density on compact sets
@@ -32,7 +33,7 @@ the family is one, and inherits every invariance of the family under continuous 
 
 public section
 
-open scoped Topology
+open scoped Topology UniformConvergence
 
 namespace TauCeti
 
@@ -75,38 +76,6 @@ theorem closureOnCompacts_mono {S T : Set (X → Y)} (hST : S ⊆ T) :
   let ⟨g, hg, hfg⟩ := hf hK hε
   ⟨g, hST hg, hfg⟩
 
-/-- The closure on compact sets is idempotent. -/
-@[simp]
-theorem closureOnCompacts_closureOnCompacts (S : Set (X → Y)) :
-    closureOnCompacts (closureOnCompacts S) = closureOnCompacts S := by
-  refine (subset_closureOnCompacts _).antisymm' fun f hf K hK ε hε => ?_
-  obtain ⟨g, hg, hfg⟩ := hf hK (half_pos hε)
-  obtain ⟨h, hh, hgh⟩ := hg hK (half_pos hε)
-  refine ⟨h, hh, fun x hx => (dist_triangle _ (g x) _).trans_lt ?_⟩
-  simpa [add_halves] using add_lt_add (hfg x hx) (hgh x hx)
-
-/-- The closure on compact sets contains every limit, uniform on each compact set, of functions
-eventually in it. -/
-theorem mem_closureOnCompacts_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
-    {S : Set (X → Y)} {F : ι → X → Y} {f : X → Y}
-    (hF : ∀ᶠ i in l, F i ∈ closureOnCompacts S)
-    (hFf : ∀ K, IsCompact K → TendstoUniformlyOn F f l K) :
-    f ∈ closureOnCompacts S := by
-  rw [← closureOnCompacts_closureOnCompacts]
-  intro K hK ε hε
-  obtain ⟨i, hi, hiK⟩ :=
-    (hF.and (Metric.tendstoUniformlyOn_iff.mp (hFf K hK) ε hε)).exists
-  exact ⟨F i, hi, hiK⟩
-
-/-- Functions approximated by `S` stay approximated by `T` after precomposition with a continuous
-map `e`, if precomposition with `e` maps `S` into `T`. -/
-theorem comp_mem_closureOnCompacts {X' : Type*} [TopologicalSpace X'] {S : Set (X → Y)}
-    {T : Set (X' → Y)} {e : X' → X} (he : Continuous e) (hST : Set.MapsTo (· ∘ e) S T)
-    {f : X → Y} (hf : f ∈ closureOnCompacts S) : f ∘ e ∈ closureOnCompacts T := by
-  intro K hK ε hε
-  obtain ⟨g, hg, hfg⟩ := hf (hK.image he) hε
-  exact ⟨g ∘ e, hST hg, fun x hx => hfg (e x) (Set.mem_image_of_mem e hx)⟩
-
 /-- The closure on compact sets is the closure for the topology of uniform convergence on
 compact sets. -/
 theorem mem_closureOnCompacts_iff_mem_closure {S : Set (X → Y)} {f : X → Y} :
@@ -119,6 +88,39 @@ theorem mem_closureOnCompacts_iff_mem_closure {S : Set (X → Y)} {f : X → Y} 
     Metric.uniformity_basis_dist)]
   simp only [Set.mem_ofPred_eq, Set.exists_mem_image, Prod.forall, and_imp]
   simp [mem_closureOnCompacts_iff, UniformOnFun.gen, dist_comm, forall_comm (α := ℝ)]
+
+/-- The closure on compact sets is idempotent. -/
+@[simp]
+theorem closureOnCompacts_closureOnCompacts (S : Set (X → Y)) :
+    closureOnCompacts (closureOnCompacts S) = closureOnCompacts S := by
+  have himage : UniformOnFun.ofFun {K | IsCompact K} '' closureOnCompacts S =
+      closure (UniformOnFun.ofFun {K | IsCompact K} '' S) := by
+    change id '' closureOnCompacts S = _
+    rw [Set.image_id]
+    exact Set.ext fun _ => mem_closureOnCompacts_iff_mem_closure
+  ext f
+  simp only [mem_closureOnCompacts_iff_mem_closure, himage, closure_closure]
+
+/-- The closure on compact sets contains every limit, uniform on each compact set, of functions
+eventually in it. -/
+theorem mem_closureOnCompacts_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
+    {S : Set (X → Y)} {F : ι → X → Y} {f : X → Y}
+    (hF : ∀ᶠ i in l, F i ∈ closureOnCompacts S)
+    (hFf : ∀ K, IsCompact K → TendstoUniformlyOn F f l K) :
+    f ∈ closureOnCompacts S := by
+  rw [mem_closureOnCompacts_iff_mem_closure]
+  exact isClosed_closure.mem_of_tendsto
+    (UniformOnFun.tendsto_iff_tendstoUniformlyOn.mpr hFf)
+    (hF.mono fun _ hi => mem_closureOnCompacts_iff_mem_closure.mp hi)
+
+/-- Functions approximated by `S` stay approximated by `T` after precomposition with a continuous
+map `e`, if precomposition with `e` maps `S` into `T`. -/
+theorem comp_mem_closureOnCompacts {X' : Type*} [TopologicalSpace X'] {S : Set (X → Y)}
+    {T : Set (X' → Y)} {e : X' → X} (he : Continuous e) (hST : Set.MapsTo (· ∘ e) S T)
+    {f : X → Y} (hf : f ∈ closureOnCompacts S) : f ∘ e ∈ closureOnCompacts T := by
+  intro K hK ε hε
+  obtain ⟨g, hg, hfg⟩ := hf (hK.image he) hε
+  exact ⟨g ∘ e, hST hg, fun x hx => hfg (e x) (Set.mem_image_of_mem e hx)⟩
 
 /-- A dense family can be replaced by any family approximating its members uniformly on compact
 sets. -/
@@ -164,30 +166,27 @@ variable {𝕜 X Y : Type*} [NormedField 𝕜] [TopologicalSpace X] [SeminormedA
 
 /-- The functions approximated by a submodule `p` uniformly on every compact set, as a
 submodule. -/
-def closureOnCompacts (p : Submodule 𝕜 (X → Y)) : Submodule 𝕜 (X → Y) where
-  carrier := TauCeti.closureOnCompacts (p : Set (X → Y))
-  zero_mem' := TauCeti.subset_closureOnCompacts _ p.zero_mem
-  add_mem' := by
-    intro f g hf hg K hK ε hε
-    obtain ⟨f', hf', hff'⟩ := hf hK (half_pos hε)
-    obtain ⟨g', hg', hgg'⟩ := hg hK (half_pos hε)
-    refine ⟨f' + g', p.add_mem hf' hg', fun x hx => (dist_add_add_le _ _ _ _).trans_lt ?_⟩
-    simpa [add_halves] using add_lt_add (hff' x hx) (hgg' x hx)
-  smul_mem' := by
-    intro c f hf K hK ε hε
-    have hc : 0 < ‖c‖ + 1 := by positivity
-    obtain ⟨g, hg, hfg⟩ := hf hK (div_pos hε hc)
-    refine ⟨c • g, p.smul_mem c hg, fun x hx => ?_⟩
-    rw [Pi.smul_apply, Pi.smul_apply, dist_smul₀]
-    calc ‖c‖ * dist (f x) (g x) ≤ ‖c‖ * (ε / (‖c‖ + 1)) := by gcongr; exact (hfg x hx).le
-      _ < ε := by
-        rw [mul_div_assoc', div_lt_iff₀ hc]
-        nlinarith
+def closureOnCompacts (p : Submodule 𝕜 (X → Y)) : Submodule 𝕜 (X → Y) := by
+  let q : Submodule 𝕜 (X →ᵤ[{K | IsCompact K}] Y) := p
+  let qClosure : Submodule 𝕜 (X → Y) := q.topologicalClosure
+  refine qClosure.copy (TauCeti.closureOnCompacts (p : Set (X → Y))) ?_
+  ext f
+  change f ∈ TauCeti.closureOnCompacts (p : Set (X → Y)) ↔
+    UniformOnFun.ofFun {K | IsCompact K} f ∈ (q.topologicalClosure : Set _)
+  rw [topologicalClosure_coe, TauCeti.mem_closureOnCompacts_iff_mem_closure]
+  rw [show UniformOnFun.ofFun {K | IsCompact K} '' (p : Set (X → Y)) = (q : Set _) from
+    Set.image_id _]
 
 /-- The carrier of `p.closureOnCompacts` is the closure on compact sets of `p`. -/
 @[simp]
 theorem coe_closureOnCompacts (p : Submodule 𝕜 (X → Y)) :
     (p.closureOnCompacts : Set (X → Y)) = TauCeti.closureOnCompacts (p : Set (X → Y)) := (rfl)
+
+/-- Membership in the submodule closure is membership in the closure on compact sets of its
+carrier. -/
+@[simp]
+theorem mem_closureOnCompacts {p : Submodule 𝕜 (X → Y)} {f : X → Y} :
+    f ∈ p.closureOnCompacts ↔ f ∈ TauCeti.closureOnCompacts (p : Set (X → Y)) := (Iff.rfl)
 
 /-- A submodule is contained in its closure on compact sets. -/
 theorem le_closureOnCompacts (p : Submodule 𝕜 (X → Y)) : p ≤ p.closureOnCompacts :=
