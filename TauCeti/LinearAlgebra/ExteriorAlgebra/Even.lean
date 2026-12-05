@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -55,10 +56,8 @@ theorem even_le_center :
 /-- The exterior powers of even degree lie in the even part of the exterior algebra. -/
 theorem exteriorPower_le_even {k : ℕ} (hk : Even k) :
     ⋀[R]^k M ≤ Subalgebra.toSubmodule (CliffordAlgebra.even (0 : QuadraticForm R M)) := by
-  rw [CliffordAlgebra.even_toSubmodule]
-  exact le_iSup (fun j : {k : ℕ // (k : ZMod 2) = 0} ↦
-    LinearMap.range (CliffordAlgebra.ι (0 : QuadraticForm R M)) ^ (j : ℕ))
-    ⟨k, (ZMod.natCast_eq_zero_iff_even).2 hk⟩
+  rw [CliffordAlgebra.even_toSubmodule, ← (ZMod.natCast_eq_zero_iff_even).2 hk]
+  exact CliffordAlgebra.ι_range_pow_le_evenOdd (Q := 0) k
 
 /-- The even part of an exterior algebra is a commutative ring, since it is central
 (`TauCeti.ExteriorAlgebra.even_le_center`). -/
