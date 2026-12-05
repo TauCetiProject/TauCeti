@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
+public import TauCeti.RingTheory.DeltaRing.Log.MonoidFrobenius
 public import TauCeti.RingTheory.DeltaRing.PowerSeries
 public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
@@ -17,7 +18,8 @@ public import TauCeti.RingTheory.WittVector.Units
 For a perfect ring `k` of characteristic `p`, the Breuil–Kisin ring `𝔖 = W(k)⟦u⟧` carries the
 `δ`-structure whose Frobenius applies the Witt vector Frobenius to the coefficients and sends `u`
 to `u ^ p` (`TauCeti.instDeltaRingPowerSeriesWittVector`, an instance of
-`TauCeti.DeltaRing.powerSeries`).
+`TauCeti.DeltaRing.powerSeries`). The prelog chart `ℕ → 𝔖`, `n ↦ u ^ n`, has a rank-one
+`δ_log`-structure and intertwines multiplication by `p` on `ℕ` with the ring Frobenius.
 
 For a perfect field `k`, every Eisenstein polynomial `E ∈ W(k)[u]` at `(p)` of positive degree is
 distinguished in `W(k)⟦u⟧` (`TauCeti.isDistinguished_coe_of_isEisensteinAt`): `W(k)` is a
@@ -31,11 +33,18 @@ condition `p ∈ I + φ(I) A` on the ideal `I = (E)` of the Breuil–Kisin prism
 ## Main definitions
 
 * `TauCeti.instDeltaRingPowerSeriesWittVector`: the `δ`-structure on `W(k)⟦u⟧`.
+* `TauCeti.BreuilKisin.prelogChart`: the power chart `n ↦ u ^ n`.
+* `TauCeti.BreuilKisin.deltaLogStructure`: the `δ_log`-structure with `δ_log = 0` on this chart.
 
 ## Main results
 
 * `TauCeti.frobenius_powerSeries_wittVector`, `TauCeti.frobenius_X_powerSeries_wittVector`: its
   Frobenius `∑ aₙ uⁿ ↦ ∑ σ(aₙ) u ^ (p n)` and `φ(u) = u ^ p`.
+* `TauCeti.BreuilKisin.deltaLogStructure_deltaLog_apply` computes the logarithmic delta as zero;
+  `TauCeti.BreuilKisin.isRankOne_deltaLogStructure` shows that the structure is rank one.
+* `TauCeti.BreuilKisin.prelogChart_comp_powMonoidHom` applies
+  `TauCeti.DeltaLogStructure.IsRankOne.comp_powMonoidHom` to show that the chart intertwines
+  the `p`-th power map (multiplication by `p` on `ℕ`) with the ring Frobenius.
 * `TauCeti.isDistinguished_powerSeries_wittVector_iff`: a power series over `W(k)` is
   distinguished exactly when its constant coefficient is.
 * `TauCeti.isDistinguished_coe_of_isEisensteinAt`: Eisenstein polynomials are distinguished.
@@ -45,6 +54,8 @@ condition `p ∈ I + φ(I) A` on the ideal `I = (E)` of the Breuil–Kisin prism
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
   Example 2.20 (4).
+* T. Koshikawa, *Logarithmic prismatic cohomology I*, arXiv:2007.14037v3 (2022),
+  §2, Remark 2.3.
 -/
 
 public section
@@ -100,6 +111,49 @@ theorem isDistinguished_powerSeries_wittVector_iff (f : (WittVector p k)⟦X⟧)
   isDistinguished_powerSeries_iff WittVector.isRegular_natCast f
 
 end PerfectRing
+
+namespace BreuilKisin
+
+/-- The prelog chart of `W(k)⟦u⟧` sends `n` to `u ^ n`. -/
+def prelogChart (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k] :
+    Multiplicative ℕ →* (WittVector p k)⟦X⟧ :=
+  powersHom _ PowerSeries.X
+
+/-- Evaluating the chart at `n` gives the corresponding power of `u`. -/
+@[simp]
+theorem prelogChart_apply (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k]
+    (n : Multiplicative ℕ) : prelogChart p k n = PowerSeries.X ^ n.toAdd :=
+  powersHom_apply _ _
+
+/-- For a perfect ring `k` of characteristic `p`, the Breuil–Kisin chart has the
+`δ_log`-structure with `δ_log = 0` because `δ` vanishes on all powers of `u`. -/
+def deltaLogStructure (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k] [CharP k p]
+    [PerfectRing k p] : DeltaLogStructure p (prelogChart p k) :=
+  DeltaLogStructure.ofDeltaEqZero fun n => by
+    simpa only [prelogChart_apply] using delta_pow_eq_zero delta_X_powerSeries_wittVector n.toAdd
+
+/-- The logarithmic delta of every element of the Breuil–Kisin chart is zero. -/
+@[simp]
+theorem deltaLogStructure_deltaLog_apply (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k]
+    [CharP k p] [PerfectRing k p] (n : Multiplicative ℕ) :
+    (deltaLogStructure p k).deltaLog n = 0 :=
+  DeltaLogStructure.deltaLog_ofDeltaEqZero _ n
+
+/-- The Breuil–Kisin `δ_log`-structure is rank one. -/
+theorem isRankOne_deltaLogStructure (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k]
+    [CharP k p] [PerfectRing k p] : (deltaLogStructure p k).IsRankOne :=
+  DeltaLogStructure.isRankOne_ofDeltaEqZero _
+
+/-- The Breuil–Kisin chart intertwines the `p`-th power map of the monoid with Frobenius on
+`W(k)⟦u⟧` for perfect `k` of characteristic `p` (Koshikawa, *Logarithmic prismatic
+cohomology I*, Remark 2.3). -/
+theorem prelogChart_comp_powMonoidHom (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k]
+    [CharP k p] [PerfectRing k p] :
+    (prelogChart p k).comp (powMonoidHom p) =
+      (frobenius p (WittVector p k)⟦X⟧ : _ →* _).comp (prelogChart p k) :=
+  (isRankOne_deltaLogStructure p k).comp_powMonoidHom
+
+end BreuilKisin
 
 section PerfectField
 

@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.RCLike.Extend
 
-import TauCeti.Geometry.Symplectic.Complex.Module.Basic
-
 /-!
 # Real and complex inner product compatibility and real-span isotropy
 
@@ -174,12 +172,12 @@ theorem re_extendRCLike_innerₗ (v w : E) :
     (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w).re = ⟪v, w⟫_ℝ := by
   rw [← RCLike.re_to_complex, Module.Dual.re_extendRCLike_apply, innerₗ_apply_apply]
 
-/-- If multiplication by `i` preserves a real inner product, then `⟪i v, w⟫ = -⟪v, i w⟫`: the case
-`J = i` of `TauCeti.AlmostComplexStructure.bilinForm_apply_left_eq_neg_apply_right`. -/
+omit [IsScalarTower ℝ ℂ E] in
+/-- If multiplication by `i` preserves a real inner product, then `⟪i v, w⟫ = -⟪v, i w⟫`. -/
 theorem real_inner_I_smul_left (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ)
     (v w : E) : ⟪Complex.I • v, w⟫_ℝ = -⟪v, Complex.I • w⟫_ℝ := by
-  simpa using (AlmostComplexStructure.ofComplexModule E).bilinForm_apply_left_eq_neg_apply_right
-    (g := innerₗ E) (by simpa using hE) v w
+  have h := hE (Complex.I • v) w
+  rwa [smul_smul, Complex.I_mul_I, neg_smul, one_smul, inner_neg_left, eq_comm] at h
 
 /-- If multiplication by `i` preserves a real inner product, then the complex-linear extension
 `⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is conjugate-linear in `v`. -/

@@ -50,10 +50,6 @@ variable {K : Type u} [Field K] [Invertible (2 : K)]
 
 attribute [local instance] TopRep.distribMulAction
 
-local instance : ContinuousSMul (AbsoluteGaloisGroup K)
-    (trivialF2 (AbsoluteGaloisGroup K)).V :=
-  (isSmoothDiscrete_trivialF2 (AbsoluteGaloisGroup K)).continuousSMul
-
 /-- The `μ₂ ≃ 𝔽₂` dictionary carries the pairing of a primitive second root of unity to
 multiplication in `𝔽₂`. -/
 theorem kummerCoeffEquiv_kummerCoeffPairing {ζ : K} (hζ : IsPrimitiveRoot ζ 2)

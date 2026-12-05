@@ -134,6 +134,22 @@ theorem stalkIdeal_mul (I J : X.IdealSheafData) (x : X) :
     (I * J).stalkIdeal x = I.stalkIdeal x * J.stalkIdeal x := by
   simp [stalkIdeal, Ideal.map_mul]
 
+/-- Taking stalk ideals preserves arbitrary sums. -/
+@[simp]
+theorem stalkIdeal_iSup {ι : Sort*} (I : ι → X.IdealSheafData) (x : X) :
+    (⨆ i, I i).stalkIdeal x = ⨆ i, (I i).stalkIdeal x := by
+  rw [← iSup_plift_down I, ← iSup_plift_down (fun i ↦ (I i).stalkIdeal x)]
+  simp only [stalkIdeal, ideal_iSup, iSup_apply, Ideal.map_iSup]
+
+/-- Taking stalk ideals preserves finite products. -/
+@[simp]
+theorem stalkIdeal_prod {ι : Type*} (s : Finset ι) (I : ι → X.IdealSheafData) (x : X) :
+    (∏ i ∈ s, I i).stalkIdeal x = ∏ i ∈ s, (I i).stalkIdeal x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => simp [Finset.prod_insert ha, ih]
+
 /-- Taking stalk ideals preserves powers. -/
 @[simp]
 theorem stalkIdeal_pow (I : X.IdealSheafData) (n : ℕ) (x : X) :
@@ -227,6 +243,14 @@ theorem ker_stalkMap_of_isClosedImmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
     Scheme.Hom.ker_apply]
   exact congrArg (fun g ↦ (RingHom.ker (f.app U).hom).map g)
     (Y.presheaf.stalk_open_algebraMap ⟨_, hxU⟩)
+
+/-- A closed immersion induces a bijection on local rings at a point precisely when the
+stalk of its kernel ideal sheaf is zero there. -/
+theorem stalkMap_bijective_iff_stalkIdeal_ker_eq_bot {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsClosedImmersion f] (x : X) :
+    Function.Bijective (f.stalkMap x).hom ↔ f.ker.stalkIdeal (f x) = ⊥ := by
+  rw [← ker_stalkMap_of_isClosedImmersion, ← RingHom.injective_iff_ker_eq_bot]
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.stalkMap_surjective x⟩⟩
 
 /-- A closed immersion identifies the length of a source stalk with the length of the
 ambient local ring modulo the stalk of its kernel ideal sheaf. -/
@@ -353,6 +377,11 @@ theorem mem_support_iff_stalkIdeal_ne_top (I : X.IdealSheafData) (x : X) :
     x ∈ I.support ↔ I.stalkIdeal x ≠ ⊤ := by
   rw [← I.one_le_stalkOrder_iff x, Order.one_le_iff_ne_zero, stalkOrder]
   exact not_congr (Ideal.localOrder_eq_zero_iff _)
+
+/-- Away from the support of an ideal sheaf, its stalk ideal is the unit ideal. -/
+theorem stalkIdeal_eq_top_of_notMem_support (I : X.IdealSheafData) {x : X} (hx : x ∉ I.support) :
+    I.stalkIdeal x = ⊤ :=
+  not_ne_iff.mp (mt (I.mem_support_iff_stalkIdeal_ne_top x).mpr hx)
 
 /-- Stalk order zero means that the point is outside the support. -/
 @[simp]

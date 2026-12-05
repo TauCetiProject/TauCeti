@@ -29,8 +29,18 @@ representation:
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
 * `groupCohomology.IsMulCocycle₁.pow`: pointwise powers of multiplicative `1`-cocycles are
   multiplicative `1`-cocycles.
-* `groupCohomology.IsCocycle₁.add` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
-  are closed under addition, and `1`-coboundaries are `1`-cocycles, for a distributive action.
+* `groupCohomology.IsCocycle₁.add`, `groupCohomology.IsCocycle₁.neg`,
+  `groupCohomology.IsCocycle₁.sub` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
+  are closed under addition, negation and subtraction, and `1`-coboundaries are `1`-cocycles, for
+  a distributive action.
+* `groupCohomology.IsCocycle₁.comp_mulHom`: precomposing a `1`-cocycle with a multiplicative
+  homomorphism compatible with the actions gives a `1`-cocycle.
+* `groupCohomology.IsCoboundary₁.apply_eq_of_forall_smul_eq`: a `1`-coboundary takes the same
+  value at two elements acting alike.
+* `groupCohomology.IsCocycle₁.apply_inv_eq_neg_of_smul_eq_self`,
+  `groupCohomology.IsCocycle₁.apply_inv_eq_neg_of_apply_eq` and
+  `groupCohomology.IsCocycle₁.apply_inv_eq_of_apply_eq_neg`: inverse evaluation formulas at an
+  element `g'` with `c g' = ± c g`.
 * `groupCohomology.zeroLocus`: the zero locus `{g | f g = 0}` is a subgroup of `G`, for any group
   action (not necessarily distributive) admitting the cocycle. As a set it is `f ⁻¹' {0}`
   (`groupCohomology.coe_zeroLocus`). `GroupCohomology/Cocycle/Topology.lean` shows it is closed
@@ -128,6 +138,16 @@ theorem IsCocycle₁.add {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M
   simp only [Pi.add_apply, hf g h, hf' g h, smul_add]
   abel
 
+/-- The negation of a `1`-cocycle is a `1`-cocycle. -/
+theorem IsCocycle₁.neg {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f : G → M}
+    (hf : IsCocycle₁ f) : IsCocycle₁ (-f) := fun g h => by
+  simp only [Pi.neg_apply, hf g h, smul_neg, neg_add]
+
+/-- The difference of two `1`-cocycles is a `1`-cocycle. -/
+theorem IsCocycle₁.sub {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f f' : G → M}
+    (hf : IsCocycle₁ f) (hf' : IsCocycle₁ f') : IsCocycle₁ (f - f') := by
+  simpa only [sub_eq_add_neg] using hf.add hf'.neg
+
 /-- A `1`-coboundary `g ↦ g • x - x` is a `1`-cocycle. -/
 theorem IsCoboundary₁.isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M]
     [DistribMulAction G M] {f : G → M} (hf : IsCoboundary₁ f) : IsCocycle₁ f := by
@@ -135,6 +155,57 @@ theorem IsCoboundary₁.isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M]
   intro g h
   rw [← hx, ← hx, ← hx, smul_sub, mul_smul]
   abel
+
+/-!
+The following precomposition, coboundary and evaluation identities are adapted from
+`src/New/Congruences/FirstOrder/TateTwistCocycles.lean` and
+`src/New/Congruences/FirstOrder/EvenClasses.lean` of https://github.com/lsernau/grh-lean
+(commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized to arbitrary `IsCocycle₁` and `IsCoboundary₁`.
+-/
+
+/-- Precomposing a `1`-cocycle with a multiplicative homomorphism `σ : H →ₙ* G` compatible with the
+scalar multiplications yields a `1`-cocycle. -/
+theorem IsCocycle₁.comp_mulHom {H G M : Type*} [Mul H] [Mul G] [AddCommGroup M]
+    [SMul H M] [SMul G M] {c : G → M} (hc : IsCocycle₁ c) (σ : H →ₙ* G)
+    (hσ : ∀ (h : H) (x : M), σ h • x = h • x) :
+    IsCocycle₁ (c ∘ σ) := fun g h ↦ by
+  simp only [Function.comp_apply, map_mul, hc (σ g) (σ h), hσ]
+
+/-- A `1`-coboundary takes the same value at two elements `g'` and `g` that act alike on `M`. -/
+theorem IsCoboundary₁.apply_eq_of_forall_smul_eq {G M : Type*} [AddCommGroup M] [SMul G M]
+    {c : G → M} (hc : IsCoboundary₁ c) {g g' : G}
+    (h : ∀ x : M, g' • x = g • x) :
+    c g' = c g := by
+  obtain ⟨x, hx⟩ := hc
+  rw [← hx g', ← hx g, h x]
+
+/-- If `g` fixes `c g`, then a `1`-cocycle `c` satisfies `c g⁻¹ = -c g`. This is the variant of
+`map_inv_of_isCocycle₁` for the case where `g` fixes `c g`, with no `g •` on the left. -/
+theorem IsCocycle₁.apply_inv_eq_neg_of_smul_eq_self {G M : Type*} [Group G] [AddCommGroup M]
+    [MulAction G M] {c : G → M} (hc : IsCocycle₁ c) {g : G} (hg : g • c g = c g) :
+    c g⁻¹ = -c g := by
+  have hinv : g⁻¹ • c g = c g := by
+    simpa [inv_smul_smul] using congrArg (g⁻¹ • ·) hg.symm
+  have h := map_inv_of_isCocycle₁ hc g⁻¹
+  rw [inv_inv, hinv] at h
+  exact neg_eq_iff_eq_neg.1 h.symm
+
+/-- For a `1`-cocycle `c` with `c g' = c g`, if `g'` fixes `c g`, then `c g'⁻¹ = -c g`. -/
+theorem IsCocycle₁.apply_inv_eq_neg_of_apply_eq {G M : Type*} [Group G] [AddCommGroup M]
+    [MulAction G M] {c : G → M} (hc : IsCocycle₁ c) {g g' : G}
+    (heq : c g' = c g) (hfix : g' • c g = c g) :
+    c g'⁻¹ = -c g := by
+  rw [hc.apply_inv_eq_neg_of_smul_eq_self (by rw [heq, hfix]), heq]
+
+/-- For a `1`-cocycle `c` with `c g' = -c g`, if `g'` fixes `c g`, then `c g'⁻¹ = c g`. -/
+theorem IsCocycle₁.apply_inv_eq_of_apply_eq_neg {G M : Type*} [Group G] [AddCommGroup M]
+    [MulAction G M] {c : G → M} (hc : IsCocycle₁ c) {g g' : G}
+    (hneg : c g' = -c g) (hfix : g' • c g = c g) :
+    c g'⁻¹ = c g := by
+  have h := map_inv_of_isCocycle₁ hc g'
+  rw [hneg, neg_neg, ← hfix] at h
+  exact MulAction.injective g' h
 
 variable {G M : Type*} [Group G] [AddCommGroup M] [MulAction G M]
 
