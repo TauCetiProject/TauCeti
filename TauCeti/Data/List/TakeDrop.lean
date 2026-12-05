@@ -30,6 +30,10 @@ If a predicate `p` holds of an entry whenever it holds of a later one (for insta
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
 those failing `p` (`List.drop_countP_eq_filter`).
+
+Removing the zero entries of a list of natural numbers keeps every partial sum: each sum of a
+prefix of `l` is the sum of a prefix of `l.filter (· != 0)`
+(`List.exists_sum_take_filter_ne_zero_eq`).
 -/
 
 public section
@@ -117,5 +121,20 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   conv_rhs => rw [← hl, take_countP_eq_filter h, filter_append, filter_filter]
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
+
+/-- Every partial sum of a list of natural numbers is a partial sum of the list with its zero
+entries removed. -/
+theorem exists_sum_take_filter_ne_zero_eq (l : List ℕ) (m : ℕ) :
+    ∃ m', ((l.filter (· != 0)).take m').sum = (l.take m).sum := by
+  induction l generalizing m with
+  | nil => exact ⟨0, by simp⟩
+  | cons a l ih =>
+    cases m with
+    | zero => exact ⟨0, by simp⟩
+    | succ m =>
+      obtain ⟨m', hm'⟩ := ih m
+      by_cases ha : a = 0
+      · exact ⟨m', by simp [ha, hm']⟩
+      · exact ⟨m' + 1, by simp [ha, hm']⟩
 
 end List

@@ -22,7 +22,8 @@ exactly of the permutations preserving those blocks.  We identify it with the pr
 symmetric groups on the individual blocks and compute its cardinality and index.  Counting the
 labels lying in the first `k` blocks recovers the partial sums of the decreasing parts
 (`TauCeti.card_filter_youngBlock_lt`), which is the form in which the parts enter the dominance
-order.
+order; since `youngBlock` is monotone, those labels are exactly the ones below that partial sum
+(`TauCeti.youngBlock_lt_iff`).
 
 The Young subgroups of the shapes that have a name are computed here as well: the coarsest shape
 `(n)` gives the whole symmetric group, the finest shape `(1ⁿ)` the trivial subgroup, and the shape
@@ -175,6 +176,30 @@ theorem card_filter_youngBlock_lt {n : ℕ} (μ : n.Partition) (k : ℕ) :
   ext x
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
   exact fun h => h ▸ Finset.mem_range.mp hi
+
+/-- A label lies in one of the first `k` blocks of `μ` exactly when it precedes the sum of the
+first `k` parts. -/
+theorem youngBlock_lt_iff {n : ℕ} (μ : n.Partition) (x : Fin n) (k : ℕ) :
+    (youngBlock μ x : ℕ) < k ↔ (x : ℕ) < ((μ.parts.sort (· ≥ ·)).take k).sum := by
+  classical
+  -- The labels in the first `k` blocks form an initial segment, by monotonicity.
+  rw [← card_filter_youngBlock_lt]
+  constructor
+  · intro h
+    have hsub : Finset.Iic x ⊆ Finset.univ.filter fun y : Fin n => (youngBlock μ y : ℕ) < k :=
+      fun y hy => Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        lt_of_le_of_lt (youngBlock_mono μ (Finset.mem_Iic.mp hy)) h⟩
+    have := Finset.card_le_card hsub
+    rw [Fin.card_Iic] at this
+    omega
+  · intro h
+    by_contra hk
+    have hsub : (Finset.univ.filter fun y : Fin n => (youngBlock μ y : ℕ) < k) ⊆ Finset.Iio x :=
+      fun y hy => Finset.mem_Iio.mpr <| lt_of_not_ge fun hxy =>
+        hk ((Fin.le_def.mp (youngBlock_mono μ hxy)).trans_lt (Finset.mem_filter.mp hy).2)
+    have := Finset.card_le_card hsub
+    rw [Fin.card_Iio] at this
+    omega
 
 /-- The Young subgroup associated to `μ`, acting independently on the consecutive blocks whose
 sizes are the decreasing parts of `μ`. -/
