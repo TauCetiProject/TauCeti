@@ -218,6 +218,25 @@ theorem add_seminormalDiag_mul_seminormalDiag_neg {d : ℤ} (hd : additiveConten
   linear_combination Q * (additiveContent Q d + Q ^ d) * h₂ - Q ^ d * h₃ -
     (additiveContent Q d + Q ^ d) * h₄
 
+/-- The off-diagonal coefficient at an axial distance `d` with `1 < |d| < n` is nonzero when
+`Q ≠ 0` and the `Q`-integers `[d]_Q`, `0 < d ≤ n`, are nonzero: it is `1` for `d < -1`, and
+`Q [d + 1]_Q [d - 1]_Q / [d]_Q ^ 2` for `1 < d`. -/
+theorem seminormalOffDiag_ne_zero (hQ : Q ≠ 0) {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) {d : ℤ} (hd : 1 < |d|)
+    (hdn : |d| < n) : seminormalOffDiag Q d ≠ 0 := by
+  obtain ⟨e, rfl | rfl⟩ := Int.eq_nat_or_neg d
+  · rw [Nat.abs_cast] at hd hdn
+    have hce : additiveContent Q e ≠ 0 := hn e (by omega) (by omega)
+    have h₁ := hn (e + 1) (by omega) (by omega)
+    have h₂ := hn (e - 1) (by omega) (by omega)
+    push_cast at h₁
+    rw [Nat.cast_sub (by omega), Nat.cast_one] at h₂
+    rw [seminormalOffDiag_of_one_lt (by omega), add_seminormalDiag_mul_seminormalDiag_neg hce]
+    exact div_ne_zero (mul_ne_zero (mul_ne_zero hQ h₁) h₂) (pow_ne_zero 2 hce)
+  · rw [abs_neg, Nat.abs_cast] at hd
+    rw [seminormalOffDiag_of_lt_neg_one (by omega)]
+    exact one_ne_zero
+
 /-- The product of the off-diagonal coefficients at opposite axial distances is
 `Q + seminormalDiag Q d * seminormalDiag Q (-d)`, the value forced by the determinant `-Q` of
 `g` on a two-dimensional block. At `d = ±1` both sides vanish. -/
