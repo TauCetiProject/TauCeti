@@ -183,16 +183,6 @@ theorem pseudodifferentialKernel_smul (c : ℂ) (hP : P ∈ classicalPseudodiffe
 
 /-! ### Transposes and formal adjoints -/
 
-/-- On the tensor product `φ ⊗ ψ` of real tests, the kernel of `P` is `∫ φ (P ψ) dμ`, with `φ`
-and `ψ` read as complex smooth functions. -/
-private theorem pseudodifferentialKernel_tensor_eq_integral_mul
-    (hP : P ∈ classicalPseudodifferentialOperators m)
-    (φ ψ : BundleTest 𝓘(ℝ, CoordinateSpace n) ℝ (Bundle.Trivial M ℝ)) :
-    pseudodifferentialKernel μ hP (φ.tensor ψ) =
-      ∫ x, ContMDiffMap.ofReal (contMDiffMapEquiv _ M ℝ φ) x *
-        P (ContMDiffMap.ofReal (contMDiffMapEquiv _ M ℝ ψ)) x ∂μ := by
-  simp [pseudodifferentialKernel_tensor, Complex.real_smul]
-
 /-- **The kernel of the transpose swaps the two variables.** On a compact manifold with a finite
 measure `μ`, the operator `Q` is a transpose of `P` for `μ`, `∫ (P u) v dμ = ∫ u (Q v) dμ` for all
 complex smooth functions `u` and `v`, exactly when the Schwartz kernel of `Q` is that of `P`
@@ -209,12 +199,11 @@ theorem pseudodifferentialKernel_eq_comp_swapCLM_iff
   refine ⟨fun h a b ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
   · have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
       ((contMDiffMapEquiv _ M ℝ).symm b))
-    simp only [ContinuousLinearMap.comp_apply, swapCLM_tensor,
-      pseudodifferentialKernel_tensor_eq_integral_mul, LinearEquiv.apply_symm_apply] at this
-    simpa only [mul_comm (P _ _)] using this.symm
-  · rw [pseudodifferentialKernel_tensor_eq_integral_mul,
-      pseudodifferentialKernel_tensor_eq_integral_mul, ← h]
-    simp only [mul_comm (P _ _)]
+    simp only [ContinuousLinearMap.comp_apply, swapCLM_tensor, pseudodifferentialKernel_tensor,
+      LinearEquiv.apply_symm_apply, contMDiffMapEquiv_symm_apply, Complex.real_smul] at this
+    simpa [mul_comm (P _ _)] using this.symm
+  · simpa [pseudodifferentialKernel_tensor, Complex.real_smul, mul_comm (P _ _)] using
+      (h (contMDiffMapEquiv _ M ℝ ψ) (contMDiffMapEquiv _ M ℝ φ)).symm
 
 /-- **The kernel of the formal adjoint is the conjugate of the swapped kernel.** On a compact
 manifold with a finite measure `μ`, the operator `Q` is a formal adjoint of `P` for `μ`,
@@ -236,22 +225,25 @@ theorem pseudodifferentialKernel_eq_conj_comp_swapCLM_iff
           ∫ x, ContMDiffMap.intrinsicConj P u x * v x ∂μ = ∫ x, u x * Q v x ∂μ := by
     rw [← ContMDiffMap.conj.toEquiv.forall_congr_right]
     simp [RCLike.inner_apply, ContMDiffMap.conj_apply, mul_comm]
-  have hK (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
-      conj (∫ x, ContMDiffMap.ofReal b x * P (ContMDiffMap.ofReal a) x ∂μ) =
-        ∫ x, ContMDiffMap.intrinsicConj P (ContMDiffMap.ofReal a) x *
-          ContMDiffMap.ofReal b x ∂μ := by
-    simp [← integral_conj, ContMDiffMap.conj_ofReal, ContMDiffMap.conj_apply, mul_comm]
+  have hK (φ ψ : BundleTest 𝓘(ℝ, CoordinateSpace n) ℝ (Bundle.Trivial M ℝ)) :
+      conj (pseudodifferentialKernel μ hP (φ.tensor ψ)) =
+        ∫ x, ContMDiffMap.intrinsicConj P (ContMDiffMap.ofReal (contMDiffMapEquiv _ M ℝ ψ)) x *
+          φ x ∂μ := by
+    rw [pseudodifferentialKernel_tensor, ← integral_conj]
+    congr 1 with x
+    simp only [Complex.real_smul, map_mul, Complex.conj_ofReal, ContMDiffMap.intrinsicConj_apply,
+      ContMDiffMap.conj_ofReal, ContMDiffMap.conj_apply, RCLike.star_def]
+    exact mul_comm _ _
   rw [hPQ, ContMDiffMap.forall_integral_apply_mul_eq_iff_forall_ofReal]
   refine ⟨fun h a b ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
   · have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
       ((contMDiffMapEquiv _ M ℝ).symm b))
     simp only [ContinuousLinearMap.comp_apply, swapCLM_tensor, ContinuousLinearEquiv.coe_coe,
-      Complex.conjCLE_apply, pseudodifferentialKernel_tensor_eq_integral_mul,
-      LinearEquiv.apply_symm_apply, hK] at this
-    exact this.symm
-  · rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
-      pseudodifferentialKernel_tensor_eq_integral_mul,
-      pseudodifferentialKernel_tensor_eq_integral_mul, hK, h]
+      Complex.conjCLE_apply, hK] at this
+    simpa [pseudodifferentialKernel_tensor, Complex.real_smul] using this.symm
+  · rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, hK]
+    simpa [pseudodifferentialKernel_tensor, Complex.real_smul] using
+      (h (contMDiffMapEquiv _ M ℝ ψ) (contMDiffMapEquiv _ M ℝ φ)).symm
 
 /-! ### Smooth kernels -/
 
