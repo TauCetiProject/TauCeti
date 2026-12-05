@@ -46,7 +46,8 @@ automorphisms of `K_{f(L/K)} / K` that extend to `L`.
 * `IntermediateField.inertiaDegree_eq_finrank_iff`: a finite `L` has `f(L/K) = [L : K]` exactly
   when it is `K_{[L : K]}`; `IntermediateField.inertiaDegree_unramifiedExtension`: `f(K_f/K) = f`.
 * `TauCeti.setOf_finrank_eq_of_prime`: for a prime `p`, the subextensions of degree `p` are
-  `K_p` and the members of `σ_K(p)`.
+  `K_p` and the members of `σ_K(p)`; `TauCeti.tsum_finrank_eq_of_prime` splits a sum over them
+  accordingly.
 * `IntermediateField.natCard_algEquiv_eq_mul`: decomposition of `Nat.card (L ≃ₐ[K] L)` along
   `K_{f(L/K)} ≤ L`.
 * `IntermediateField.natCard_algEquiv_eq_mul_inertiaDegree_of_normal`: for normal `L / K`,
@@ -69,6 +70,7 @@ public section
 noncomputable section
 
 open ValuativeRel TauCeti
+open scoped ENNReal
 
 namespace IntermediateField
 
@@ -411,5 +413,19 @@ theorem setOf_finrank_eq_of_prime {p : ℕ} (hp : p.Prime) :
   · rintro (rfl | ⟨hL, -⟩)
     · exact finrank_unramifiedExtension hp.ne_zero
     · exact hL
+
+/-- **Sums over the subextensions of prime degree.** For a prime `p`, a sum over the subextensions
+of `SeparableClosure K` of degree `p` is the term of the unramified extension `K_p` plus the sum
+over `σ_K(p)`. -/
+theorem tsum_finrank_eq_of_prime {p : ℕ} (hp : p.Prime)
+    (f : IntermediateField K (SeparableClosure K) → ℝ≥0∞) :
+    ∑' L : {L : IntermediateField K (SeparableClosure K) // Module.finrank K L = p}, f L =
+      f (unramifiedExtension K (SeparableClosure K) p) +
+        ∑' L : totallyRamifiedOfDegree K p, f L := by
+  -- Read the subtype as the coercion of a set, so that the set can be rewritten.
+  change ∑' L : ({L | Module.finrank K L = p} : Set (IntermediateField K (SeparableClosure K))),
+    f L = _
+  rw [setOf_finrank_eq_of_prime hp,
+    tsum_insert (unramifiedExtension_notMem_totallyRamifiedOfDegree hp.one_lt)]
 
 end TauCeti
