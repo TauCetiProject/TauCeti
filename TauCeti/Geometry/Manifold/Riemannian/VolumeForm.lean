@@ -229,6 +229,16 @@ theorem riemannianVolumeForm_apply_pos
   rw [riemannianVolumeForm_apply]
   exact _root_.Orientation.volumeForm_apply_pos_iff.2 hc
 
+/-- A tangent basis on which the Riemannian volume form is positive is positively oriented. -/
+theorem orientation_eq_of_riemannianVolumeForm_pos
+    (o : Manifold.Orientation I M (Fin m)) (x : M)
+    (b : Module.Basis (Fin m) ℝ (TangentSpace I x))
+    (h : 0 < riemannianVolumeForm o x b) :
+    b.orientation = o.orientationAt x := by
+  let := o.fact_finrank_tangentSpace x
+  rw [riemannianVolumeForm_apply] at h
+  exact _root_.Orientation.volumeForm_apply_pos_iff.1 h
+
 /-- **Pointwise comass inequality** on positively oriented tangent bases: in every degree `m : ℕ`,
 if `|ω(v)| ≤ 1` on every orthonormal `m`-frame `v` of `T_x M`, then `|ω(c)| ≤ dvol_g(c)` on every
 positively oriented basis `c` of `T_x M`. -/

@@ -23,17 +23,16 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 # The degree of a vector field around a nondegenerate zero of a surface
 
 Let `X` be a vector field on an oriented Riemannian surface `M` with a nondegenerate zero `p`, and
-let `(t₀, t₁)` be a frame which is continuous at `p`, and orthonormal and positively oriented at
-`p`. Read through an orientation-preserving parametrization `g` of a
-neighbourhood of `p` with `g 0 = p`, the directions of `X` in this frame give, on every small
-circle about `0`, the loop
+let `(t₀, t₁)` be a frame which is continuous at `p` and positively oriented at `p`.
+Read through an orientation-preserving parametrization `g` with `g 0 = p`, consider any
+continuous circle-valued loop on a sufficiently small circle about `0` satisfying the formula
 
-`ζ ↦ ⟪t₀, X / ‖X‖⟫ + ⟪t₁, X / ‖X‖⟫ i` at `g (r ζ)`,
+`ζ ↦ ⟪t₀, X / ‖X‖⟫ + ⟪t₁, X / ‖X‖⟫ i` at `g (r ζ)`.
 
-and every such loop has degree `TauCeti.zeroSign I X p`, the sign of the determinant of the
+Every such loop has degree `TauCeti.zeroSign I X p`, the sign of the determinant of the
 derivative of `X` at `p` (`TauCeti.eventually_degree_toBasedLoop_eq_zeroSign`). So the index of a
 nondegenerate zero, defined by the sign of the Jacobian, is the winding number of the field around
-the zero, measured in any positively oriented orthonormal frame.
+the zero, measured by any such loop in a positively oriented frame.
 
 The proof reads the frame coefficients `c = ⟪t₀, X⟫ + ⟪t₁, X⟫ i` of `X` along `g` as a map of the
 plane vanishing at `0`. In the chart `φ` at `p` they are `A y (U (φ y))`, where `U` is the
@@ -56,7 +55,7 @@ the index `TauCeti.zeroSign I X p` that the Poincaré–Hopf theorem sums
 
 * `TauCeti.eventually_degree_toBasedLoop_eq_zeroSign`: around a nondegenerate zero `p` of a
   vector field on an oriented Riemannian surface, the loops of directions of the field in a
-  positively oriented orthonormal frame, along small circles of an oriented parametrization, have
+  positively oriented frame, whenever these continuous circle-valued loops exist, have
   degree `zeroSign I X p`.
 
 ## References
@@ -80,30 +79,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-/-! ### Linear algebra of a frame at a point -/
-
-/-- The isometry `ℂ ≃ V` of an orthonormal basis `b` of a plane reads a vector `v` back as
-`⟪b 0, v⟫ + ⟪b 1, v⟫ i`. -/
-private theorem isometryOfOrthonormal_symm_apply_eq_inner {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] (b : OrthonormalBasis (Fin 2) ℝ V) (v : V) :
-    (Complex.isometryOfOrthonormal b).symm v =
-      (inner ℝ (b 0) v : ℂ) + inner ℝ (b 1) v * Complex.I := by
-  simp [Complex.isometryOfOrthonormal_symm_apply, OrthonormalBasis.repr_apply_apply]
-
-/-- A frame whose volume at `y` is positive is, as a basis, positively oriented at `y`. -/
-private theorem orientation_eq_of_riemannianVolumeForm_pos (o : Manifold.Orientation I M (Fin 2))
-    {t : Fin 2 → (x : M) → TangentSpace I x} {y : M}
-    (b : OrthonormalBasis (Fin 2) ℝ (TangentSpace I y)) (hb : ⇑b = fun i ↦ t i y)
-    (hor : 0 < riemannianVolumeForm o y ![t 0 y, t 1 y]) :
-    b.toBasis.orientation = o.orientationAt y := by
-  by_contra hne
-  have h := riemannianVolumeForm_apply_orthonormal_of_opposite o y b hne
-  have hbv : (⇑b : Fin 2 → TangentSpace I y) = ![t 0 y, t 1 y] := by
-    funext i
-    fin_cases i <;> simp [hb]
-  rw [hbv] at h
-  linarith
 
 /-! ### Frame coefficients near a point -/
 
@@ -239,13 +214,13 @@ private theorem eq_frameCoeff_div_norm {y : M} {v : TangentSpace I y} {z : ℂ} 
 
 /-! ### The degree around a nondegenerate zero -/
 
-/-- **The sign of the derivative of the frame coefficients.** Let the frame `t` be orthonormal and
+/-- **The sign of the derivative of the frame coefficients.** Let the frame `t` be
 positively oriented at `p`, and let `D : ℝ² ≃ T_p M` preserve orientation. If `Dh = D ∘ e` for the
 identification `e` of `ℂ` with `ℝ²` by `Complex.orthonormalBasisOneI`, then for every
 endomorphism `K` of the model space, `frameCoeff t p p ∘ K ∘ Dh` has determinant of the sign of
 `det K`. -/
 private theorem sign_det_frameCoeff_comp (o : Manifold.Orientation I M (Fin 2))
-    (hto : Orthonormal ℝ fun i ↦ t i p) (hor : 0 < riemannianVolumeForm o p ![t 0 p, t 1 p])
+    (hor : 0 < riemannianVolumeForm o p ![t 0 p, t 1 p])
     (D : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] TangentSpace I p)
     (hD : Orientation.map (Fin 2) D.toLinearEquiv
       (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation = o.orientationAt p)
@@ -253,72 +228,75 @@ private theorem sign_det_frameCoeff_comp (o : Manifold.Orientation I M (Fin 2))
     (hDh : ∀ w, Dh w = D (Complex.orthonormalBasisOneI.repr w)) :
     SignType.sign ((frameCoeff t p p).comp (K.comp Dh)).det =
       SignType.sign (LinearMap.det (K : E →ₗ[ℝ] E)) := by
-  set e := Complex.orthonormalBasisOneI.repr
-  set A := frameCoeff t p p
-  -- At `p` the frame is a positively oriented orthonormal basis `b`, and `A` is its complex
-  -- coordinate `C`.
-  set b : OrthonormalBasis (Fin 2) ℝ (TangentSpace I p) :=
-    (basisOfOrthonormalOfCardEqFinrank hto (o.finrank_tangentSpace_eq p).symm).toOrthonormalBasis
-      (by rwa [coe_basisOfOrthonormalOfCardEqFinrank])
-  have hb : ⇑b = fun i ↦ t i p := by simp [b]
-  rw [← orientation_eq_of_riemannianVolumeForm_pos o b hb hor] at hD
-  set C := (Complex.isometryOfOrthonormal b).symm
-  have hA (v : E) : A v = C v := by
-    rw [frameCoeff_self_apply]
-    refine Eq.trans ?_ (isometryOfOrthonormal_symm_apply_eq_inner b v).symm
-    rw [hb]
-  have hAbij : Function.Bijective A := by
-    rw [show (⇑A : E → ℂ) = fun v ↦ C v from funext hA]
-    exact C.bijective
-  set Ap : E ≃ₗ[ℝ] ℂ := LinearEquiv.ofBijective (A : E →ₗ[ℝ] ℂ) hAbij
-  -- `A ∘ K ∘ Dh` is `A K A⁻¹` composed with `A ∘ Dh = C ∘ D ∘ e`.
-  have hL : ((A.comp (K.comp Dh) : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
-      ((Ap : E →ₗ[ℝ] ℂ) ∘ₗ (K : E →ₗ[ℝ] E) ∘ₗ (Ap.symm : ℂ →ₗ[ℝ] E)) ∘ₗ
-        ((A : E →ₗ[ℝ] ℂ) ∘ₗ (Dh : ℂ →ₗ[ℝ] E)) := by
-    refine LinearMap.ext fun w ↦ ?_
-    have h : Ap.symm (A (Dh w)) = Dh w := Ap.symm_apply_apply (Dh w)
-    simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap, h,
-      ContinuousLinearMap.comp_apply, Ap, LinearEquiv.ofBijective_apply]
-  set N : ℂ ≃ₗ[ℝ] ℂ := e.toLinearEquiv.trans (D.toLinearEquiv.trans C.toLinearEquiv)
-  have hN : (A : E →ₗ[ℝ] ℂ) ∘ₗ (Dh : ℂ →ₗ[ℝ] E) = N := by
-    refine LinearMap.ext fun w ↦ ?_
-    simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hDh]
-    exact hA _
-  -- `N` preserves the orientation of `ℂ`: `e`, `D` and `C` carry it to the standard orientation
-  -- of `ℝ²`, to that of `b`, and back.
-  have he : Orientation.map (Fin 2) e.toLinearEquiv Complex.orientation =
-      (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation := by
-    rw [Complex.orientation, ← Module.Basis.orientation_map]
-    congr 1
-    ext i : 1
-    fin_cases i
-    · simpa [e] using Complex.orthonormalBasisOneI.repr_self 0
-    · simpa [e] using Complex.orthonormalBasisOneI.repr_self 1
+  classical
+  let := o.fact_finrank_tangentSpace p
+  let B : ℂ ≃ₗ[ℝ] E := Complex.orthonormalBasisOneI.repr.toLinearEquiv.trans D.toLinearEquiv
+  let N := (frameCoeff t p p : E →ₗ[ℝ] ℂ) ∘ₗ (B : ℂ →ₗ[ℝ] E)
+  let b := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.map D.toLinearEquiv
+  have hb : b.orientation = o.orientationAt p := by
+    simpa [b, Module.Basis.orientation_map] using hD
+  have hvol : 0 < (o.orientationAt p).areaForm (D (Complex.orthonormalBasisOneI.repr 1))
+      (D (Complex.orthonormalBasisOneI.repr Complex.I)) := by
+    have he : ![D (Complex.orthonormalBasisOneI.repr 1),
+        D (Complex.orthonormalBasisOneI.repr Complex.I)] = b := by
+      ext i : 1
+      fin_cases i
+      · simpa [b, EuclideanSpace.basisFun_apply] using
+          congrArg D (Complex.orthonormalBasisOneI.repr_self 0)
+      · simpa [b, EuclideanSpace.basisFun_apply] using
+          congrArg D (Complex.orthonormalBasisOneI.repr_self 1)
+    rw [Orientation.areaForm_to_volumeForm, he]
+    exact Orientation.volumeForm_apply_pos_iff.2 hb
   have hNpos : 0 < LinearMap.det (N : ℂ →ₗ[ℝ] ℂ) := by
-    refine (Complex.orientation.map_eq_iff_det_pos N (by simp)).1 ?_
-    rw [Orientation.map_trans, Orientation.map_trans, he, hD,
-      Complex.map_isometryOfOrthonormal_symm_orientation]
-  rw [ContinuousLinearMap.det, hL, LinearMap.det_comp, LinearMap.det_conj, hN, sign_mul,
-    sign_pos hNpos, mul_one]
+    have h := (o.orientationAt p).areaForm_mul_areaForm (t 0 p) (t 1 p)
+      (D (Complex.orthonormalBasisOneI.repr 1))
+      (D (Complex.orthonormalBasisOneI.repr Complex.I))
+    have htpos : 0 < (o.orientationAt p).areaForm (t 0 p) (t 1 p) := by
+      simpa [Orientation.areaForm_to_volumeForm, riemannianVolumeForm_apply] using hor
+    have hdet : LinearMap.det (N : ℂ →ₗ[ℝ] ℂ) =
+        (o.orientationAt p).areaForm (t 0 p) (t 1 p) *
+          (o.orientationAt p).areaForm (D (Complex.orthonormalBasisOneI.repr 1))
+            (D (Complex.orthonormalBasisOneI.repr Complex.I)) := by
+      rw [h, ← LinearMap.det_toMatrix Complex.basisOneI]
+      simp only [Matrix.det_fin_two, LinearMap.toMatrix_apply]
+      simp [Complex.coe_basisOneI_repr, Complex.coe_basisOneI, N, B,
+        frameCoeff_self_apply]
+      -- B uses the tangent-space instances; evaluation agrees definitionally with D ∘ repr.
+      rfl
+    rw [hdet]
+    exact mul_pos htpos hvol
+  have hL : (((frameCoeff t p p).comp (K.comp Dh)) : ℂ →ₗ[ℝ] ℂ) =
+      N ∘ₗ ((B.symm : E →ₗ[ℝ] ℂ) ∘ₗ (K : E →ₗ[ℝ] E) ∘ₗ (B : ℂ →ₗ[ℝ] E)) := by
+    ext w
+    -- Expose evaluation of N = A ∘ B through the linear-map coercions to cancel B ∘ B⁻¹.
+    change (frameCoeff t p p) (K (Dh w)) =
+      (frameCoeff t p p) (B (B.symm (K (B w))))
+    rw [B.apply_symm_apply, hDh]
+    rfl
+  have hconj := LinearMap.det_conj (K : E →ₗ[ℝ] E) B.symm
+  simp only [LinearEquiv.symm_symm] at hconj
+  rw [ContinuousLinearMap.det, hL, LinearMap.det_comp,
+    hconj, sign_mul, sign_pos hNpos, one_mul]
 
 /-- **The degree of a vector field around a nondegenerate zero is its index.** Let `o` orient a
 surface `M` with a continuous Riemannian metric, and let `X` be a vector field with a
 nondegenerate zero `p`, `zeroDet I X p ≠ 0`. Let `(t₀, t₁)` be a frame continuous at `p`, and
-orthonormal and positively oriented at `p`, and let `g : ℝ² → M` preserve orientation at `0` with
+positively oriented at `p`, and let `g : ℝ² → M` preserve orientation at `0` with
 `g 0 = p`. Then for every small `r > 0`, every loop `d` of directions of `X` in the frame `t` along
 the circle of radius `r`,
 
 `d ζ = ⟪t₀, X / ‖X‖⟫ + ⟪t₁, X / ‖X‖⟫ i` at `g (r ζ)`,
 
 where `ℂ` is identified with `ℝ²` by `Complex.orthonormalBasisOneI`, has degree
-`zeroSign I X p`. Such loops exist for small `r` when `X` and `t` are continuous near `p` and `t`
-is orthonormal there, since a nondegenerate zero is isolated
+`zeroSign I X p`. This conclusion is conditional on the existence of `d`. Such loops exist
+for small `r` when `g` is continuous on a neighborhood of `0`, `X` and `t` are continuous near
+`p`, and `t` is orthonormal there, since a nondegenerate zero is isolated
 (`TauCeti.eventually_ne_zero_of_zeroDet_ne_zero`). -/
 theorem eventually_degree_toBasedLoop_eq_zeroSign [I.Boundaryless]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (o : Manifold.Orientation I M (Fin 2)) {X : (x : M) → TangentSpace I x} (hXp : X p = 0)
     (hdet : zeroDet I X p ≠ 0) (ht : ∀ i, ContinuousAt (fun x ↦ (t i x : TangentBundle I M)) p)
-    (hto : Orthonormal ℝ fun i ↦ t i p) (hor : 0 < riemannianVolumeForm o p ![t 0 p, t 1 p])
+    (hor : 0 < riemannianVolumeForm o p ![t 0 p, t 1 p])
     {g : EuclideanSpace ℝ (Fin 2) → M}
     (hg₀ : g 0 = p) (hg : Manifold.Orientation.IsOrientationPreservingAt
       (Manifold.Orientation.euclideanSpace 2) o g 0) :
@@ -365,7 +343,7 @@ theorem eventually_degree_toBasedLoop_eq_zeroSign [I.Boundaryless]
     -- instances of `TangentSpace I (g 0)`, which is the model space `E` by definition.
     rfl
   have hsign : SignType.sign L.det = SignType.sign (zeroDet I X (g 0)) := by
-    rw [sign_det_frameCoeff_comp o hto hor D hDo _ hDh,
+    rw [sign_det_frameCoeff_comp o hor D hDo _ hDh,
       zeroDet_eq_det_vectorFieldChartDerivative, vectorFieldChartDerivative_def]
   have hL₀ : L.det ≠ 0 := by
     rwa [← sign_ne_zero, hsign, sign_ne_zero]
