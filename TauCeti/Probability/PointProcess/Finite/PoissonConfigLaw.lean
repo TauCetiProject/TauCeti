@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
+public import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -71,10 +71,20 @@ theorem toConfig_def [DecidableEq S] {n : ℕ} (x : Fin n → S) :
   simp [toConfig]
 
 /-- A point belongs to the configuration exactly when it occurs in the tuple. -/
-@[simp] theorem mem_toConfig {n : ℕ} (x : Fin n → S) (a : S) :
+@[simp, grind =] theorem mem_toConfig {n : ℕ} (x : Fin n → S) (a : S) :
     a ∈ toConfig x ↔ ∃ i, x i = a := by
   classical
   simp [toConfig_def]
+
+/-- The configuration of an empty tuple is empty. -/
+@[simp] theorem toConfig_eq_empty (x : Fin 0 → S) : toConfig x = ∅ := by
+  classical
+  simp [toConfig_def]
+
+/-- A tuple has empty configuration exactly when it has no entries. -/
+@[simp] theorem toConfig_eq_empty_iff {n : ℕ} (x : Fin n → S) : toConfig x = ∅ ↔ n = 0 := by
+  classical
+  rw [toConfig_def, Finset.image_eq_empty, ← Finset.card_eq_zero, card_univ, Fintype.card_fin]
 
 /-- The points of `toConfig x` are the entries of `x`. -/
 @[simp] theorem coe_toConfig {n : ℕ} (x : Fin n → S) : (toConfig x : Set S) = Set.range x := by
@@ -114,7 +124,7 @@ theorem measurableSet_configMeasurableSpace_iff {s : Set (Finset S)} :
   simp only [MeasurableSpace.measurableSet_iInf, MeasurableSpace.map_def]
 
 /-- Every `toConfig` is measurable. -/
-theorem measurable_toConfig (n : ℕ) : Measurable (toConfig (S := S) (n := n)) :=
+@[fun_prop] theorem measurable_toConfig (n : ℕ) : Measurable (toConfig (S := S) (n := n)) :=
   fun _ hs => measurableSet_configMeasurableSpace_iff.1 hs n
 
 /-- The universal property of the final σ-algebra: a function of configurations is measurable
@@ -141,7 +151,7 @@ theorem instMeasurableSpace_le_configMeasurableSpace [MeasurableSingletonClass S
 
 /-- For a measurable diagonal, the number of points of a configuration is measurable: on tuples it
 depends only on which entries coincide. -/
-theorem measurable_card [MeasurableEq S] : Measurable (Finset.card : Finset S → ℕ) := by
+@[fun_prop] theorem measurable_card [MeasurableEq S] : Measurable (Finset.card : Finset S → ℕ) := by
   classical
   refine (measurable_iff_measurable_comp_toConfig _).2 fun n => ?_
   -- The entries `x i` and `x i'` agree exactly when the rows `i` and `i'` of the pattern agree.
@@ -174,6 +184,61 @@ theorem poissonConfigLaw_def (μ : Measure S) (W : Set S) :
     poissonConfigLaw μ W = Measure.sum fun n : ℕ => ((ENNReal.expNeg (μ W) : ℝ≥0∞) /
       n.factorial) • (Measure.pi fun _ : Fin n => μ.restrict W).map toConfig :=
   (rfl)
+
+/-- The mass of a measurable set is the Poisson sum of its tuple preimages. -/
+theorem poissonConfigLaw_apply (μ : Measure S) (W : Set S) {s : Set (Finset S)}
+    (hs : MeasurableSet s) :
+    poissonConfigLaw μ W s = ∑' n : ℕ, ((ENNReal.expNeg (μ W) : ℝ≥0∞) / n.factorial) *
+      (Measure.pi fun _ : Fin n => μ.restrict W) (toConfig ⁻¹' s) := by
+  simp only [poissonConfigLaw_def, Measure.sum_apply _ hs, smul_apply,
+    Measure.map_apply (measurable_toConfig _) hs, smul_eq_mul]
+
+/-- An infinite-mass window gives the zero configuration measure. -/
+theorem poissonConfigLaw_eq_zero_of_measure_eq_top (μ : Measure S) {W : Set S}
+    (hW : μ W = ∞) : poissonConfigLaw μ W = 0 := by
+  simp [poissonConfigLaw_def, hW]
+
+/-- A zero-mass window gives the point mass at the empty configuration. -/
+theorem poissonConfigLaw_of_measure_eq_zero (μ : Measure S) {W : Set S}
+    (hW : μ W = 0) : poissonConfigLaw μ W = Measure.dirac ∅ := by
+  ext s hs
+  rw [poissonConfigLaw_apply μ W hs, tsum_eq_single 0]
+  · simp only [hW, ENNReal.expNeg_zero, ENNReal.coe_one, Nat.factorial_zero, Nat.cast_one,
+      div_one, one_mul]
+    rw [← Measure.map_apply (measurable_toConfig 0) hs, Measure.pi_of_empty,
+      Measure.map_dirac' (measurable_toConfig 0), toConfig_eq_empty]
+  · intro n hn
+    have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 (by simp [hW])
+    have hpi : (Measure.pi fun _ : Fin n => μ.restrict W) = 0 := by
+      apply Measure.measure_univ_eq_zero.mp
+      simp [Measure.pi_univ, hW, hn]
+    simp [hpi]
+
+/-- Zero intensity gives the empty configuration almost surely. -/
+@[simp] theorem poissonConfigLaw_zero (W : Set S) :
+    poissonConfigLaw (0 : Measure S) W = Measure.dirac ∅ :=
+  poissonConfigLaw_of_measure_eq_zero _ (by simp)
+
+/-- The empty window gives the empty configuration almost surely. -/
+@[simp] theorem poissonConfigLaw_empty (μ : Measure S) :
+    poissonConfigLaw μ ∅ = Measure.dirac ∅ :=
+  poissonConfigLaw_of_measure_eq_zero _ (by simp)
+
+/-- The mass of the empty configuration is the negative exponential of the window mass. -/
+theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
+    poissonConfigLaw μ W {∅} = ENNReal.expNeg (μ W) := by
+  have hs : MeasurableSet[configMeasurableSpace] ({∅} : Set (Finset S)) := by
+    apply measurableSet_configMeasurableSpace_iff.mpr
+    intro n
+    simp only [Set.preimage, Set.mem_singleton_iff, toConfig_eq_empty_iff]
+    by_cases hn : n = 0 <;> simp [hn]
+  rw [poissonConfigLaw_apply μ W hs, tsum_eq_single 0]
+  · simp [Set.preimage]
+  · intro n hn
+    have hempty : toConfig (S := S) (n := n) ⁻¹' ({∅} : Set (Finset S)) = ∅ := by
+      ext x
+      simp [hn]
+    simp [hempty]
 
 /-- **Poisson sums.** The integral of a measurable `f ≥ 0` against the Poisson law is
 `∑ₙ e^{-μ(W)} / n! ∫ f(toConfig x) d(μ|W)ⁿ(x)`. -/

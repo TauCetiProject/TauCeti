@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Negative exponential on the extended nonnegative reals
@@ -18,8 +17,6 @@ into multiplication, also for infinite sums and products. The value at infinity 
 Laplace functionals of measures without assuming that every test integral is finite.
 
 The construction uses Mathlib's `EReal.exp`, including its continuity at minus infinity.
-The Poisson series `∑ₙ e^{-r} (c r)ⁿ / n! = e^{(c - 1) r}` is
-`ENNReal.tsum_coe_expNeg_mul_pow_div_factorial`.
 -/
 
 public section
@@ -127,28 +124,5 @@ theorem coe_expNeg_toENNReal_neg_log {x : ℝ≥0∞} (hx : x ≤ 1) :
 including at `∞` (`log 0 = ⊥ = -(∞ : EReal)`). -/
 @[simp] theorem log_coe_expNeg (x : ℝ≥0∞) : log (expNeg x : ℝ≥0∞) = -(x : EReal) := by
   rw [coe_expNeg, EReal.log_exp]
-
-/-- **The Poisson series.** For `r c : ℝ≥0`, `∑ₙ e^{-r} (c r)ⁿ / n! = e^{(c - 1) r}`; at `c = 1`
-the Poisson weights `e^{-r} rⁿ / n!` sum to `1`. -/
-theorem tsum_coe_expNeg_mul_pow_div_factorial (r c : ℝ≥0) :
-    ∑' n : ℕ, (expNeg r : ℝ≥0∞) * ((c : ℝ≥0∞) * r) ^ n / n.factorial =
-      ENNReal.ofReal (Real.exp ((c - 1) * r)) := by
-  have hR : HasSum (fun n : ℕ => Real.exp (-r) * (((c : ℝ) * r) ^ n / n.factorial))
-      (Real.exp ((c - 1) * r)) := by
-    have := (NormedSpace.expSeries_div_hasSum_exp ((c : ℝ) * r)).mul_left (Real.exp (-r))
-    rwa [← Real.exp_eq_exp_ℝ, ← Real.exp_add, show -(r : ℝ) + c * r = (c - 1) * r by ring]
-      at this
-  have hN : HasSum (fun n : ℕ => expNeg r * ((c * r) ^ n / n.factorial))
-      (Real.toNNReal (Real.exp ((c - 1) * r))) := by
-    rw [← NNReal.hasSum_coe, Real.coe_toNNReal _ (Real.exp_pos _).le]
-    convert hR using 2 with n
-    rw [expNeg_coe]
-    push_cast [Real.coe_toNNReal _ (Real.exp_pos _).le]
-    norm_cast
-  rw [ENNReal.ofReal, ← hN.tsum_eq, ENNReal.coe_tsum hN.summable]
-  congr 1 with n
-  rw [ENNReal.coe_mul, ENNReal.coe_div (by positivity)]
-  push_cast
-  simp only [div_eq_mul_inv, mul_assoc]
 
 end ENNReal
