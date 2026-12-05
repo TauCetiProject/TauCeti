@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Disk.LinearIsometry
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Topology.Order.Sublevel
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Characteristic and attaching maps of Morse cells
@@ -179,6 +180,14 @@ theorem closedBall_inter_subset_target_of_le {ε₀ ε₁ : ℝ} (hε : ε₀ �
     (hball : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target) :
     closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
   (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hball
+
+/-- If the target of `ψ` contains the closed ball of radius `√(2ε)`, then it contains the closed
+negative-coordinate disc of radius `√ε`. -/
+theorem closedBall_inter_subset_target_of_closedBall_two_mul
+    (hball : closedBall 0 √(2 * ε) ⊆ ψ.target) :
+    closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
+  (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))).trans
+    hball
 
 variable (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
 include hball
