@@ -130,6 +130,18 @@ theorem integral_integral_update_pi {E : Type*} [NormedAddCommGroup E] [NormedSp
     ∫ x, ∫ y, h (Function.update x i y) ∂μ i ∂Measure.pi μ = ∫ x, h x ∂Measure.pi μ :=
   (measurePreserving_update_prod_pi μ i).integral_integral_comp hh
 
+/-- A predicate holding almost everywhere under a product of σ-finite measures also holds
+almost everywhere along almost every section that varies one coordinate. -/
+theorem ae_ae_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
+    {p : (∀ i, α i) → Prop} (hp : ∀ᵐ x ∂Measure.pi μ, p x) :
+    ∀ᵐ x ∂Measure.pi μ, ∀ᵐ y ∂μ i, p (update x i y) := by
+  have hupdate : QuasiMeasurePreserving (fun q : (∀ j, α j) × α i ↦ update q.1 i q.2)
+      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) := by
+    refine ⟨measurable_update'.aemeasurable, ?_⟩
+    rw [map_update_prod_pi]
+    exact Measure.smul_absolutelyContinuous
+  exact ae_ae_of_ae_prod (hupdate.ae hp)
+
 /-- The pullback `(y, a) ↦ T (update y i a)` of an integrable function `T` along the refresh of a
 finite coordinate is integrable: the refresh pushes `Measure.pi P ⊗ P i` forward to a finite
 multiple of `Measure.pi P` (`TauCeti.map_update_prod_pi`). -/
@@ -141,6 +153,19 @@ theorem integrable_comp_update_prod (P : ∀ i, Measure (α i)) [∀ i, SigmaFin
   refine Integrable.comp_measurable ?_ measurable_update'
   rw [map_update_prod_pi]
   exact hT.smul_measure (measure_ne_top _ _)
+
+/-- An integrable function on a product of σ-finite measures has integrable sections along
+a finite factor, for almost every assignment under the full product measure. -/
+theorem ae_integrable_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
+    [IsFiniteMeasure (μ i)] {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
+    {f : (∀ i, α i) → E} (hf : Integrable f (Measure.pi μ)) :
+    ∀ᵐ x ∂Measure.pi μ, Integrable (fun y ↦ f (update x i y)) (μ i) := by
+  have h := integrable_comp_update_prod μ i hf
+  have hfin : ∫⁻ x, ∫⁻ y, ‖f (update x i y)‖ₑ ∂μ i ∂Measure.pi μ ≠ ∞ := by
+    rw [← lintegral_prod _ h.1.eNorm]
+    exact h.2.ne
+  filter_upwards [h.1.prodMk_left, ae_lt_top' h.1.eNorm.lintegral_prod_right' hfin] with x hx hnorm
+  exact ⟨hx, hnorm⟩
 
 /-- For an integrable function `T` on a product of σ-finite measures whose `i`-th factor is
 finite, almost every section `y ↦ T (update y i a)` is integrable. -/

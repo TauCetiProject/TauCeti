@@ -74,6 +74,15 @@ theorem entropy_const_of_isProbabilityMeasure {α : Type*} [MeasurableSpace α]
     entropy μ (fun _ ↦ c) = 0 := by
   simp [entropy_const, probReal_univ]
 
+/-- Every function on a subsingleton probability space has zero entropy. -/
+@[simp]
+theorem entropy_eq_zero_of_subsingleton {α : Type*} [MeasurableSpace α] [Subsingleton α]
+    (μ : Measure α) [IsProbabilityMeasure μ] (g : α → ℝ) :
+    entropy μ g = 0 := by
+  obtain ⟨a⟩ := nonempty_of_isProbabilityMeasure μ
+  have hg : g = fun _ ↦ g a := funext fun x ↦ congrArg g (Subsingleton.elim x a)
+  rw [hg, entropy_const_of_isProbabilityMeasure]
+
 @[simp]
 theorem entropy_dirac {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (a : α) (g : α → ℝ) : entropy (dirac a) g = 0 := by
@@ -116,17 +125,14 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_l
     [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {f : Ω → ℝ}
     (hf : AEStronglyMeasurable f P)
     (hlog : Integrable (fun x ↦ f x * Real.log (f x)) P) : Integrable f P := by
-  refine ((integrable_const (Real.exp 1)).add hlog.norm).mono' hf ?_
+  refine ((integrable_const (1 : ℝ)).add hlog.norm).mono' hf ?_
   filter_upwards with x
-  simp only [Pi.add_apply]
-  by_cases hx : ‖f x‖ ≤ Real.exp 1
-  · exact hx.trans (le_add_of_nonneg_right (norm_nonneg _))
-  have hlog_ge : 1 ≤ Real.log (f x) := by
-    rw [← Real.log_abs, ← Real.norm_eq_abs, ← Real.log_exp 1]
-    exact Real.log_le_log (Real.exp_pos _) (le_of_not_ge hx)
-  rw [norm_mul, Real.norm_of_nonneg (zero_le_one.trans hlog_ge)]
-  exact (le_mul_of_one_le_right (norm_nonneg _) hlog_ge).trans
-    (le_add_of_nonneg_left (Real.exp_pos _).le)
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  have hbound := Real.self_sub_one_le_mul_log (abs_nonneg (f x))
+  rw [Real.log_abs] at hbound
+  rw [abs_mul]
+  linarith only [hbound,
+    mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
 
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/

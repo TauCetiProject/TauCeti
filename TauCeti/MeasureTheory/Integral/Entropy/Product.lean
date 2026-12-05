@@ -41,9 +41,9 @@ theorem entropy_prod_swap {α β : Type*} [MeasurableSpace α] [MeasurableSpace 
   rw [entropy_map hswap]
   simp [Function.comp_def]
 
-/-- Integrating first-coordinate section entropies subtracts the marginal
-`x log x` integral from the joint `x log x` integral. -/
-private theorem integral_entropy_prod_left {α β : Type*}
+/-- The mean entropy of sections in the second coordinate is the joint `x log x` integral
+minus that of the first marginal, provided both transforms are integrable. -/
+theorem integral_entropy_prod_left {α β : Type*}
     [MeasurableSpace α] [MeasurableSpace β] (μ : Measure α) (ν : Measure β)
     [SFinite μ] [SFinite ν] (g : α × β → ℝ)
     (hlog : Integrable (fun p ↦ g p * Real.log (g p)) (μ.prod ν))
