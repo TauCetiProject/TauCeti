@@ -142,8 +142,7 @@ theorem pullbackQuotientOrientation_id (hf : IsLocalDiffeomorph I I n (id : M â†
     induction a using Submodule.Quotient.induction_on with
     | H u =>
       rw [IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk, mfderiv_id,
-        ContinuousLinearMap.id_apply]
-      rfl
+        ContinuousLinearMap.id_apply, LinearEquiv.refl_apply]
   simp [pullbackQuotientOrientation_apply, he]
 
 /-- **Pulling back along a composite.** Pulling fibre orientations of quotient lines back along

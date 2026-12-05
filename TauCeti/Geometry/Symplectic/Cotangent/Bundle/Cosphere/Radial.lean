@@ -373,9 +373,6 @@ variable (h : M ≃ₘ⟮I, J⟯ N) {k k' : ℕ} {D : Π z : cosphereBundle I M,
   (hk : k + 1 = finrank ℝ (Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ))
   (hDs' : IsContMDiffDistribution 𝓘(ℝ, Fin (finrank ℝ (F × (F →L[ℝ] ℝ)) - 1) → ℝ) ∞ k' D')
   (hk' : k' + 1 = finrank ℝ (Fin (finrank ℝ (F × (F →L[ℝ] ℝ)) - 1) → ℝ))
-  (hD : ∀ z, (D' (h.cosphereRadial z)).comap
-    (mfderiv 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)
-      𝓘(ℝ, Fin (finrank ℝ (F × (F →L[ℝ] ℝ)) - 1) → ℝ) h.cosphereRadial z).toLinearMap = D z)
 
 /-- **The radial identification preserves the coorientation of the contact line of `λ|S*`.**
 Let `D` and `D'` be the contact structures of `λ|S*M` and `λ|S*N`, so that `D = ρ_h^* D'`
@@ -391,14 +388,18 @@ theorem pullbackQuotientOrientation_cosphereRadial_liouvilleForm
       isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm J N)).val z ≠ 0 ∧
       RoughForm.ker (SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm J N)).val z = D' z) :
-    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation (by simp) hD
+    -- `D = ρ_h^* D'`: both are the contact structures of `λ|S*`
+    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation (by simp) (fun z ↦ by
+        rw [← (hα z).2, ← (hβ _).2, ← SmoothForm.kerDistribution_eq_ker,
+          ← SmoothForm.kerDistribution_eq_ker]
+        exact comap_mfderiv_cosphereRadial_kerDistribution h z)
         ((SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
           isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm J N)).quotientOrientation
             hDs' hk' hβ) =
       (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm I M)).quotientOrientation
           hDs hk hα :=
-  (preservesCoorientation_iff_pullbackQuotientOrientation_eq hDs hk hDs' hk' hD hα hβ).1
+  (preservesCoorientation_iff_pullbackQuotientOrientation_eq hDs hk hDs' hk' _ hα hβ).1
     (preservesCoorientation_cosphereRadial_liouvilleForm h)
 
 /-- **The radial identification preserves the coorientation of the contact line of `-λ|S*`**:
@@ -413,14 +414,19 @@ theorem pullbackQuotientOrientation_cosphereRadial_neg_liouvilleForm
       isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm J N)).val z ≠ 0 ∧
       RoughForm.ker (SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm J N)).val z = D' z) :
-    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation (by simp) hD
+    -- `D = ρ_h^* D'`: both are the contact structures of `λ|S*`, which are those of `-λ|S*`
+    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation (by simp) (fun z ↦ by
+        rw [← (hα z).2, ← (hβ _).2, ← SmoothForm.kerDistribution_eq_ker,
+          ← SmoothForm.kerDistribution_eq_ker, map_neg, map_neg, SmoothForm.kerDistribution_neg,
+          SmoothForm.kerDistribution_neg]
+        exact comap_mfderiv_cosphereRadial_kerDistribution h z)
         ((SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
           isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm J N)).quotientOrientation
             hDs' hk' hβ) =
       (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).quotientOrientation
           hDs hk hα :=
-  (preservesCoorientation_iff_pullbackQuotientOrientation_eq hDs hk hDs' hk' hD hα hβ).1
+  (preservesCoorientation_iff_pullbackQuotientOrientation_eq hDs hk hDs' hk' _ hα hβ).1
     (preservesCoorientation_cosphereRadial_neg_liouvilleForm h)
 
 end ContactLine
