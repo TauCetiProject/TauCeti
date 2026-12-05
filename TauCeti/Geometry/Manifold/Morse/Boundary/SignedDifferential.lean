@@ -187,9 +187,7 @@ private theorem exists_leavingCoordinate {G : M → M → ℝ}
     (ℓ.toLinearMap ∘ₗ (𝔬.chart c.1).negativeCoord).continuous_of_finiteDimensional.continuousAt.comp
       ((hX.contMDiffAt_toChart_comp_flow hy).continuousAt)
   have hsrc : ∀ᶠ v in 𝓝 x, hX.flow a v.1 ∈ (𝔬.chart c.1).toChart.source :=
-    (continuous_fst.tendsto _).eventually
-      ((hX.flow.continuous continuous_const continuous_id).continuousAt.preimage_mem_nhds
-        ((𝔬.chart c.1).toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes _).1 ha).1))
+    (continuous_fst.tendsto _).eventually (eventually_flow_mem_source_of_mem_linearForwardTimes ha)
   refine ⟨fun y ↦ ℓ.toLinearMap ((𝔬.chart c.1).negativeCoord ((𝔬.chart c.1).toChart
     (hX.flow a y))), ?_, ?_⟩
   · -- The leaving coordinate vanishes at `x.1`, which lies on the stable manifold of `c.1`.
@@ -401,26 +399,18 @@ private theorem ncard_setOf_notMem_and_eq_ncard_sep
     {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
         (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂ ∧ Pr x}.ncard =
       {c ∈ hX.morseBrokenTrajectorySet p r | Ps c}.ncard := by
-  have hdiff := h.closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap
-  have himage := hX.image_levelPoint_morseBrokenTrajectorySet p r hr₂ h₁p hgap
-  rw [← ((hX.injOn_levelPoint_morseBrokenTrajectorySet p r c₁ c₂).mono
-      (sep_subset _ _)).ncard_image, ← ncard_image_of_injective _ Subtype.val_injective]
-  congr 1
-  ext m
-  constructor
-  · rintro ⟨x, ⟨hxB, hxP⟩, rfl⟩
-    have hxR : (x : M × M) ∈ (fun c : criticalPoints 𝓘(ℝ, E) f × M × M ↦
-        (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2)) '' hX.morseBrokenTrajectorySet p r := by
-      rw [himage, ← hdiff]
-      exact ⟨x.property, hxB⟩
-    obtain ⟨c, hc, hcx⟩ := hxR
-    exact ⟨c, ⟨hc, (hiff x hxB c hc hcx.symm).1 hxP⟩, hcx⟩
-  · rintro ⟨c, ⟨hc, hcP⟩, rfl⟩
-    have hRc : (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2) ∈
-        closure (hX.morseTrajectoryPairs p r c₁ c₂) \ hX.morseTrajectoryPairs p r c₁ c₂ := by
-      rw [hdiff, ← himage]
-      exact mem_image_of_mem _ hc
-    exact ⟨⟨_, hRc.1⟩, ⟨hRc.2, (hiff ⟨_, hRc.1⟩ hRc.2 c hc rfl).2 hcP⟩, rfl⟩
+  have hB : Subtype.val '' {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
+      (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂} =
+      (fun c : criticalPoints 𝓘(ℝ, E) f × M × M ↦
+        (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2)) '' hX.morseBrokenTrajectorySet p r ∪
+        (Empty.elim : Empty → M × M) '' ∅ := by
+    rw [image_empty, union_empty, hX.image_levelPoint_morseBrokenTrajectorySet p r hr₂ h₁p hgap,
+      ← h.closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap]
+    ext m
+    simp [and_comm]
+  simpa using ncard_sep_eq_add Subtype.val_injective (h.finite_morseBrokenTrajectorySet hf p r)
+    finite_empty (hX.injOn_levelPoint_morseBrokenTrajectorySet p r c₁ c₂) (injOn_empty _)
+    (by simp) hB (Pt := fun _ ↦ False) hiff fun _ _ _ hc ↦ hc.elim
 
 /-- **The oriented count on two levels.** The broken index-two trajectories of sign `-1`, recorded
 by pairs where the orientation of the compactified space points out, are as many as those of

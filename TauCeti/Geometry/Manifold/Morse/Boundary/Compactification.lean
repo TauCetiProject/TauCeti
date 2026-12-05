@@ -276,14 +276,10 @@ theorem image_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ
     refine ⟨x, hx, Prod.ext ?_ ?_⟩ <;> dsimp only
     · rw [← ht₁, hX.levelPoint_flow (ne_of_manifoldMorseIndex_eq_add_one hpq) hy
           ⟨0, by rwa [Flow.map_zero_apply]⟩,
-        hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hpq) hy (t := 0)
-          (by rwa [Flow.map_zero_apply]),
-        Flow.map_zero_apply]
+        hX.levelPoint_eq_self (ne_of_manifoldMorseIndex_eq_add_one hpq) hy hyc]
     · rw [← ht₂, hX.levelPoint_flow (ne_of_manifoldMorseIndex_eq_add_one hqr) hz
           ⟨0, by rwa [Flow.map_zero_apply]⟩,
-        hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hqr) hz (t := 0)
-          (by rwa [Flow.map_zero_apply]),
-        Flow.map_zero_apply]
+        hX.levelPoint_eq_self (ne_of_manifoldMorseIndex_eq_add_one hqr) hz hzc]
 
 /-- **The broken trajectory pairs count the broken trajectories.** Recording a broken index-two
 trajectory by its points on the levels `c₁` and `c₂`, rather than by the points of its two

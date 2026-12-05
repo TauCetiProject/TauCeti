@@ -199,9 +199,7 @@ theorem eventually_exists_basis_orientation_eq_and_mul_mvfderiv_pos :
     exists_tendsto_atTop_tendsto_flow_of_tendsto_morseTrajectoryPairs h₂₁ hx₁.2 hx₂.2 hqr' hw hwP
   -- The orbits of the first points lie in the chart of `q` at time `a`.
   have hsrc : ∀ᶠ w in l, hX.flow a w.1 ∈ φq.toChart.source :=
-    hw₁.eventually ((hX.flow.continuous continuous_const continuous_id).continuousAt
-      |>.preimage_mem_nhds
-        (φq.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φq).1 ha).1))
+    hw₁.eventually (eventually_flow_mem_source_of_mem_linearForwardTimes ha)
   refine eventually_exists_basis_orientation_eq_and_pos hCL hG hGk _
     (fun w v ↦ ε * mvfderiv 𝓘(ℝ, E) (fun y ↦ ℓ (φq.negativeCoord (φq.toChart (hX.flow a y)))) w.1
       (hX.unstableFrame φp w.1 v)) fun e₀ {v} hv ↦ ?_
@@ -260,9 +258,8 @@ theorem eventually_eventually_mul_lt_iff_and_of_mvfderiv_pos {g : M → M → �
   -- The orbits of the first points lie in the chart of `q` at time `a`.
   have hsrc : ∀ᶠ w in 𝓝[hX.morseTrajectoryPairs p r c₁ c₂] x,
       hX.flow a w.1 ∈ φq.toChart.source :=
-    (((continuous_fst.tendsto x).mono_left nhdsWithin_le_nhds).eventually
-      ((hX.flow.continuous continuous_const continuous_id).continuousAt.preimage_mem_nhds
-        (φq.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φq).1 ha).1)))
+    ((continuous_fst.tendsto x).mono_left nhdsWithin_le_nhds).eventually
+      (eventually_flow_mem_source_of_mem_linearForwardTimes ha)
   filter_upwards [eventually_exists_basis_orientation_eq_and_mul_mvfderiv_pos hφp hφq hφr hMS hf
     hpq hqr h₂₁ hx₁ hx₂ ha hb ℓ hℓ op oq or, self_mem_nhdsWithin, hsrc] with w hA hwP hwa
   obtain ⟨hwS, hwc, -⟩ := hX.mem_morseTrajectoryPairs.1 hwP
