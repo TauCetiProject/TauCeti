@@ -7,8 +7,8 @@ module
 
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.MaximalInequality
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
-import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNRealGeometric
 import TauCeti.InformationTheory.CondExpPartitionEntropy.CountableLabel
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.Measure.Real
@@ -179,14 +179,12 @@ theorem lintegral_iSup_condInformation_le [IsFiniteMeasure μ] [Fintype ι] {a :
     (ha : ∀ i, MeasurableSet (a ⁻¹' {i})) (ℱ : Filtration ℕ mX) :
     ∫⁻ x, ⨆ n, condInformation μ (ℱ n) a x ∂μ ≤
       Fintype.card ι * (1 - ENNReal.ofReal (exp (-1)))⁻¹ * μ univ := by
-  have hexp (m : ℕ) : ENNReal.ofReal (exp (-(m : ℝ))) = ENNReal.ofReal (exp (-1)) ^ m := by
-    rw [← ENNReal.ofReal_pow (exp_pos _).le, ← exp_natCast_mul, mul_neg_one]
   calc ∫⁻ x, ⨆ n, condInformation μ (ℱ n) a x ∂μ
         ≤ ∑' m : ℕ, μ {x | (m : ℝ≥0∞) < ⨆ n, condInformation μ (ℱ n) a x} :=
           lintegral_le_tsum_measure_natCast_lt μ _
     _ ≤ ∑' m : ℕ, Fintype.card ι * ENNReal.ofReal (exp (-1)) ^ m * μ univ := by
         refine tsum_le_tsum fun m ↦ ?_
-        rw [← hexp m, ← ENNReal.ofReal_natCast]
+        rw [← ENNReal.ofReal_exp_neg_natCast m, ← ENNReal.ofReal_natCast]
         exact measure_lt_iSup_condInformation_le ha ℱ (Nat.cast_nonneg m)
     _ = Fintype.card ι * (1 - ENNReal.ofReal (exp (-1)))⁻¹ * μ univ := by
         simp_rw [mul_comm _ (μ univ), ← mul_assoc, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
@@ -198,12 +196,7 @@ theorem lintegral_iSup_condInformation_lt_top [IsFiniteMeasure μ] [Finite ι] {
     ∫⁻ x, ⨆ n, condInformation μ (ℱ n) a x ∂μ < ∞ := by
   have := Fintype.ofFinite ι
   refine (lintegral_iSup_condInformation_le ha ℱ).trans_lt ?_
-  have h₁ : ENNReal.ofReal (exp (-1)) < 1 := by
-    rw [← ENNReal.ofReal_one]
-    exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (exp_pos _).le).2
-      (exp_lt_one_iff.2 (by norm_num))
-  refine ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) ?_)
-    (measure_lt_top μ univ)
-  exact ENNReal.inv_lt_top.2 (tsub_pos_of_lt h₁)
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.natCast_lt_top _)
+    ENNReal.inv_one_sub_ofReal_exp_neg_one_lt_top) (measure_lt_top μ univ)
 
 end TauCeti

@@ -144,9 +144,10 @@ theorem ae_tendsto_neg_log_measureReal_div_informationRate [Finite ι] [Measurab
   have hsup : (⨆ n, ℱ n) = ⨆ n, futureMeasurableSpace T a n := iSup_congr hℱ
   have hg (n : ℕ) : AEStronglyMeasurable (fun x ↦ (condInformation μ (ℱ n) a x).toReal) μ :=
     (measurable_condInformation (ℱ.le n) ha').ennreal_toReal.aestronglyMeasurable
+  have hS := (lintegral_iSup_condInformation_lt_top ha' ℱ (μ := μ)).ne
   have hgG (n : ℕ) : ∀ᵐ x ∂μ, ‖(condInformation μ (ℱ n) a x).toReal‖ ≤
       (⨆ n, condInformation μ (ℱ n) a x).toReal :=
-    (ae_norm_toReal_condInformation_le_iSup ℱ ha').mono fun _ hx ↦ hx n
+    (ae_norm_toReal_condInformation_le_iSup ℱ ha' hS).mono fun _ hx ↦ hx n
   have htel : ∀ᵐ x ∂μ, ∀ n, atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
       {iteratedPartitionLabel T a n x})) = ∑ k ∈ Finset.range n,
         condInformation μ (futureMeasurableSpace T a (n - 1 - k)) a (T^[k] x) :=
@@ -155,7 +156,7 @@ theorem ae_tendsto_neg_log_measureReal_div_informationRate [Finite ι] [Measurab
       μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≠ 0 :=
     ae_all_iff.2 fun n ↦ ae_measureReal_preimage_ne_zero
   filter_upwards [hT.ae_tendsto_inv_smul_sum_comp_iterate_condExp hg
-      (integrable_toReal_iSup_condInformation ℱ ha') hgG
+      (integrable_toReal_iSup_condInformation ℱ ha' hS) hgG
       (ae_tendsto_toReal_condInformation_iSup ℱ ha'), htel, hpos]
     with x hx htel hpos
   rw [hsup] at hx
