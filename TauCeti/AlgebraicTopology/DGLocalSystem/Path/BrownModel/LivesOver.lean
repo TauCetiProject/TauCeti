@@ -115,7 +115,7 @@ theorem livesOverFundamentalClass_endpoint_iff_notMem_range_of_brownModel {n : �
         LinearMap.range (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) := by
   have hBC : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) ⊆ C :=
     (skeletonLT_mono le_top).trans skeletonLT_top.subset
-  have hn (x : Σ k, cell C k) : x.1 ≤ n := le_of_skeletonLT_eq_univ hB x.2
+  have hn (x : Σ k, cell C k) : x.1 ≤ n := le_of_subset_skeletonLT (hB ▸ subset_univ _) x.2
   have hpC : range (endpoint p) ⊆ C := (hB ▸ subset_univ _).trans hBC
   refine (TopCat.livesOverFundamentalClass_iff_singularHomologyπ_ne_zero
     (p := TopCat.ofHom (endpoint p)) (j := j)
@@ -176,6 +176,14 @@ variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b :
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
   {p : C(E, B)}
 
+/-- If `C` lies in its `n`-skeleton, every generator of Brown's model, a cell of `C` of index its
+dimension, has index at most `(n - 1) + 1`: the bound under which the top column of the index
+spectral sequence sits at `n - 1`. -/
+theorem brownModel_ind_le_of_subset_skeletonLT {n : ℕ}
+    (hCn : C ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B)) (x : Σ k, cell C k) :
+    (x.1 : ℤ) ≤ (n : ℤ) - 1 + 1 :=
+  (Nat.cast_le.2 (le_of_subset_skeletonLT hCn x.2)).trans (Int.sub_add_cancel _ 1).ge
+
 /-- On Brown's model of a CW complex whose `n`-skeleton is everything and which has a single
 `n`-cell `j`, a cycle of the twisted complex vanishes on the top column of the limit page of the
 index spectral sequence exactly when its component at `j` is a boundary of the chains on the
@@ -191,8 +199,7 @@ private theorem brownModel_indexToTopColumnEInfty_eq_zero_iff {n : ℕ}
     ((brownModel H R τ hC).cocycle.indexToTopColumnEInfty
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ ↦ brownModel_cocycle_m_eq_zero τ hC)
-        (fun x ↦ (Nat.cast_le.2 (le_of_skeletonLT_eq_univ hB x.2)).trans
-          (Int.sub_add_cancel _ 1).ge) i).hom
+        (brownModel_ind_le_of_subset_skeletonLT (hB ▸ subset_univ _)) i).hom
         ((((brownModel H R τ hC).cocycle.coefficientCochainComplex _).homologyπ i).hom
           (((brownModel H R τ hC).cocycle.coefficientCochainComplex _).moduleCatCyclesMk u
             (i + 1) (by simp) hu)) = 0 ↔
@@ -240,15 +247,11 @@ theorem livesOverFundamentalClass_endpoint_iff_indexToTopColumnEInfty_ne_zero_of
       ((brownModel H R τ hC).cocycle.indexToTopColumnEInfty
           (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
           (fun _ _ ↦ brownModel_cocycle_m_eq_zero τ hC)
-          (fun x ↦ (Nat.cast_le.2 (le_of_skeletonLT_eq_univ hB x.2)).trans
-            (Int.sub_add_cancel _ 1).ge) (-k)).hom
+          (brownModel_ind_le_of_subset_skeletonLT (hB ▸ subset_univ _)) (-k)).hom
           ((((brownModel H R τ hC).cocycle.coefficientCochainComplex _).homologyπ (-k)).hom
             (((brownModel H R τ hC).cocycle.coefficientCochainComplex _).moduleCatCyclesMk u
               (-k + 1) (by simp) hu)) ≠ 0 := by
-  have hu' : (brownModel H R τ hC).cocycle.coefficientDifferential
-      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-      ((brownModel H R τ hC).cocycle.coefficientCochainComplexXEquiv _ (-k) u) = 0 := by
-    rw [← coefficientCochainComplexXEquiv_d, hu, map_zero, ZeroMemClass.coe_zero]
+  have hu' := ((brownModel H R τ hC).cocycle.coefficientCochainComplex_d_eq_zero_iff _ rfl u).1 hu
   rw [livesOverFundamentalClass_endpoint_iff_notMem_range_of_brownModel τ hC hB j hu' z hz,
     ne_eq, brownModel_indexToTopColumnEInfty_eq_zero_iff τ hC hB j u hu]
 
@@ -287,15 +290,11 @@ theorem livesOverFundamentalClass_iff_indexToTopColumnEInfty_ne_zero_of_brownMod
       ((brownModel H R τ hC).cocycle.indexToTopColumnEInfty
           (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
           (fun _ _ ↦ brownModel_cocycle_m_eq_zero τ hC)
-          (fun x ↦ (Nat.cast_le.2 (le_of_skeletonLT_eq_univ hB x.2)).trans
-            (Int.sub_add_cancel _ 1).ge) (-k)).hom
+          (brownModel_ind_le_of_subset_skeletonLT (hB ▸ subset_univ _)) (-k)).hom
           ((((brownModel H R τ hC).cocycle.coefficientCochainComplex _).homologyπ (-k)).hom
             (((brownModel H R τ hC).cocycle.coefficientCochainComplex _).moduleCatCyclesMk u
               (-k + 1) (by simp) hu)) ≠ 0 := by
-  have hu' : (brownModel H R τ hC).cocycle.coefficientDifferential
-      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-      ((brownModel H R τ hC).cocycle.coefficientCochainComplexXEquiv _ (-k) u) = 0 := by
-    rw [← coefficientCochainComplexXEquiv_d, hu, map_zero, ZeroMemClass.coe_zero]
+  have hu' := ((brownModel H R τ hC).cocycle.coefficientCochainComplex_d_eq_zero_iff _ rfl u).1 hu
   rw [livesOverFundamentalClass_iff_notMem_range_of_brownModel τ hC hp hB j hu' z hz hα,
     ne_eq, brownModel_indexToTopColumnEInfty_eq_zero_iff τ hC hB j u hu]
 

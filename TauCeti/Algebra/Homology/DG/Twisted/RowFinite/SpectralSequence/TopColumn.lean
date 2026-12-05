@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence
-public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Splitting
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.HomologySequence
@@ -48,8 +47,6 @@ fundamental class of the base (their Proposition 2.6); see
 
 ## Main definitions
 
-* `TauCeti.rowFiniteIndexGradedPieceEval`: evaluation of a finite-support family on the
-  generators of index `p` at one of them, a cochain map to `TauCeti.shiftedModuleComplex`.
 * `TauCeti.RowFiniteTwistingCocycle.topIndexRestriction`: restriction to the generators of top
   index, a cochain map from the twisted complex.
 * `TauCeti.RowFiniteTwistingCocycle.indexToTopColumnEInfty`: the projection of the cohomology of
@@ -93,92 +90,6 @@ variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
   {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
   {ind : P → ℤ} {dA : A →ₗ[R] A} {hA : IsDGAlgebra 𝒜 dA} {dM : M →ₗ[R] M}
-
-/-! ### Evaluation of a graded piece at a generator -/
-
-section GradedPieceEval
-
-variable (hM : IsDGRightModule hA ℳ dM) {p : ℤ}
-
-/-- The evaluation at a generator `x` of index `p`, from the degree-`n` term of the complex of
-finite-support families on the generators of index `p` to `ℳ (n + p)`. -/
-noncomputable def rowFiniteIndexGradedPieceEvalX (x : {x // ind x = p}) (n : ℤ) :
-    (rowFiniteIndexGradedPieceComplex ind hM p).X n →ₗ[R]
-      (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n :=
-  (shiftedModuleComplexXEquiv hM p n).symm.toLinearMap ∘ₗ
-    ((Finsupp.lapply x ∘ₗ
-        (rowFiniteTotalGrading ℳ (fun x : {x // ind x = p} ↦ ind x) n).subtype).codRestrict
-        (ℳ (n + p)) fun f ↦ by
-      have hf := (mem_rowFiniteTotalGrading_iff ℳ _).1 f.property x
-      rwa [x.property] at hf) ∘ₗ
-    (rowFiniteIndexGradedPieceComplexXEquiv hM p n).toLinearMap
-
-/-- `rowFiniteIndexGradedPieceEvalX` evaluates the underlying family at `x`. -/
-@[simp]
-theorem shiftedModuleComplexXEquiv_rowFiniteIndexGradedPieceEvalX (x : {x // ind x = p}) (n : ℤ)
-    (f : (rowFiniteIndexGradedPieceComplex ind hM p).X n) :
-    (shiftedModuleComplexXEquiv hM p n (rowFiniteIndexGradedPieceEvalX hM x n f) : M) =
-      (rowFiniteIndexGradedPieceComplexXEquiv hM p n f : {x // ind x = p} →₀ M) x := by
-  simp only [rowFiniteIndexGradedPieceEvalX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    Function.comp_apply, LinearEquiv.apply_symm_apply]
-  -- The remaining equation holds by unfolding the corestriction of the codomain.
-  rfl
-
-/-- **The evaluation at a generator** `x` of index `p`, as a morphism of complexes from the
-complex of finite-support families on the generators of index `p` to `shiftedModuleComplex hM p`.
--/
-noncomputable def rowFiniteIndexGradedPieceEval (x : {x // ind x = p}) :
-    rowFiniteIndexGradedPieceComplex ind hM p ⟶ shiftedModuleComplex.{uR, uA, uM, uP} hM p where
-  f n := ModuleCat.ofHom (rowFiniteIndexGradedPieceEvalX hM x n)
-  comm' i j hij := by
-    obtain rfl : i + 1 = j := hij
-    refine ModuleCat.hom_ext (LinearMap.ext fun f ↦
-      (shiftedModuleComplexXEquiv hM p (i + 1)).injective (Subtype.ext ?_))
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply]
-    rw [shiftedModuleComplexXEquiv_d, shiftedModuleComplexXEquiv_rowFiniteIndexGradedPieceEvalX,
-      shiftedModuleComplexXEquiv_rowFiniteIndexGradedPieceEvalX,
-      rowFiniteIndexGradedPieceComplexXEquiv_d, Finsupp.mapRange.linearMap_apply,
-      Finsupp.mapRange_apply]
-
-/-- `rowFiniteIndexGradedPieceEval` evaluates the underlying family at `x`. -/
-@[simp]
-theorem shiftedModuleComplexXEquiv_rowFiniteIndexGradedPieceEval_f (x : {x // ind x = p})
-    (n : ℤ) (f : (rowFiniteIndexGradedPieceComplex ind hM p).X n) :
-    (shiftedModuleComplexXEquiv hM p n (((rowFiniteIndexGradedPieceEval hM x).f n).hom f) : M) =
-      (rowFiniteIndexGradedPieceComplexXEquiv hM p n f : {x // ind x = p} →₀ M) x :=
-  shiftedModuleComplexXEquiv_rowFiniteIndexGradedPieceEvalX hM x n f
-
-/-- At the only generator of index `p`, the evaluation is an isomorphism of complexes: a family on
-a single generator is its value there. -/
-theorem isIso_rowFiniteIndexGradedPieceEval (x : {x // ind x = p})
-    (hx : ∀ y : {x // ind x = p}, y = x) : IsIso (rowFiniteIndexGradedPieceEval hM x) := by
-  suffices ∀ n, IsIso ((rowFiniteIndexGradedPieceEval hM x).f n) from Hom.isIso_of_components _
-  refine fun n ↦ (ConcreteCategory.isIso_iff_bijective _).2 ⟨fun f g hfg ↦ ?_, fun α ↦ ?_⟩
-  · have h := congrArg (fun z ↦ (shiftedModuleComplexXEquiv hM p n z : M)) hfg
-    simp only [shiftedModuleComplexXEquiv_rowFiniteIndexGradedPieceEval_f] at h
-    refine (rowFiniteIndexGradedPieceComplexXEquiv hM p n).injective (Subtype.ext ?_)
-    ext y
-    rw [hx y]
-    exact h
-  · -- The family with value `α` at `x`, the only generator of index `p`.
-    have hmem : Finsupp.single x (shiftedModuleComplexXEquiv hM p n α : M) ∈
-        rowFiniteTotalGrading ℳ (fun x : {x // ind x = p} ↦ ind x) n :=
-      (mem_rowFiniteTotalGrading_iff ℳ _).2 fun y ↦ by
-        rw [hx y, Finsupp.single_eq_same, x.property]
-        exact (shiftedModuleComplexXEquiv hM p n α).property
-    refine ⟨(rowFiniteIndexGradedPieceComplexXEquiv hM p n).symm ⟨_, hmem⟩,
-      (shiftedModuleComplexXEquiv hM p n).injective (Subtype.ext ?_)⟩
-    simp
-
-/-- When `x` is the only generator of index `p`, the evaluation at `x` is injective on the
-cohomology of the complex of families on the generators of index `p`. -/
-theorem injective_homologyMap_rowFiniteIndexGradedPieceEval (x : {x // ind x = p})
-    (hx : ∀ y : {x // ind x = p}, y = x) (n : ℤ) :
-    Function.Injective (homologyMap (rowFiniteIndexGradedPieceEval hM x) n).hom := by
-  have := isIso_rowFiniteIndexGradedPieceEval hM x hx
-  exact (asIso (homologyMap (rowFiniteIndexGradedPieceEval hM x) n)).toLinearEquiv.injective
-
-end GradedPieceEval
 
 namespace RowFiniteTwistingCocycle
 
@@ -314,7 +225,7 @@ the twisted complex `ℳ ⊗ ⟨P⟩` to the complex of `ℳ` reindexed so that 
 restriction to the generators of top index followed by the evaluation at `x`. -/
 noncomputable def topComponent (x : {x // ind x = q + 1}) :
     m.coefficientCochainComplex hM ⟶ shiftedModuleComplex.{uR, uA, uM, uP} hM (q + 1) :=
-  m.topIndexRestriction hM hm hq ≫ rowFiniteIndexGradedPieceEval hM x
+  m.topIndexRestriction hM hm hq ≫ rowFiniteIndexGradedPieceEval hM ind x
 
 /-- In each degree, `topComponent` evaluates a vector at the generator. -/
 @[simp]
@@ -337,7 +248,7 @@ theorem dM_coefficientCochainComplexXEquiv_apply_eq_zero (x : {x // ind x = q + 
     x.property
   · rw [rowFiniteIndexFiltration_eq_top ind hq]
     exact Submodule.mem_top
-  · rw [← coefficientCochainComplexXEquiv_d, hf, map_zero, ZeroMemClass.coe_zero]
+  · exact (m.coefficientCochainComplex_d_eq_zero_iff hM rfl f).1 hf
 
 /-- **The kernel of the component at the only generator of top index.** If `x` is the only
 generator of index `q + 1`, a cohomology class of the twisted complex has zero component at `x` in
@@ -350,7 +261,7 @@ theorem homologyMap_topComponent_eq_zero_iff (x : {x // ind x = q + 1})
       α ∈ LinearMap.range (homologyMap (m.indexCochainComplexι hM hm q) k).hom := by
   rw [← m.homologyMap_topIndexRestriction_eq_zero_iff hM hm hq, topComponent, homologyMap_comp,
     ModuleCat.hom_comp, LinearMap.comp_apply,
-    map_eq_zero_iff _ (injective_homologyMap_rowFiniteIndexGradedPieceEval hM x hx k)]
+    map_eq_zero_iff _ (injective_homologyMap_rowFiniteIndexGradedPieceEval hM ind x hx k)]
 
 /-- **The component at a generator of top index in cohomology**, `Hᵏ(ℳ ⊗ ⟨P⟩) → H^{k + q + 1}(ℳ)`:
 the class of a cycle `f` goes to the class in `H(ℳ)` of its component `f x`
