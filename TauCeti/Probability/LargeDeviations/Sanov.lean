@@ -200,9 +200,11 @@ private theorem empiricalLaw_lt_measure_le (μ : Measure E) [IsProbabilityMeasur
   have hexp : Integrable (fun x ↦ Real.exp (T.indicator (fun _ ↦ s / d) x)) μ :=
     hind ▸ (integrable_const 1).add ((integrable_const _).indicator hT)
   have hmgf : ∫ x, Real.exp (T.indicator (fun _ ↦ s / d) x) ∂μ ≤ Real.exp 1 := by
-    rw [hind, integral_add (integrable_const 1) ((integrable_const _).indicator hT),
-      integral_indicator_const _ hT, integral_const, probReal_univ, smul_eq_mul, smul_eq_mul,
-      one_mul, measureReal_def, measure_toMeasurable, ← measureReal_def]
+    have hTB : μ.real T = μ.real B := by
+      simp only [T, measureReal_def, measure_toMeasurable]
+    rw [hind, integral_add (integrable_const (1 : ℝ)) ((integrable_const _).indicator hT)]
+    simp only [integral_indicator_const _ hT, integral_const, probReal_univ, smul_eq_mul, one_mul,
+      hTB]
     calc 1 + μ.real B * (Real.exp (s / d) - 1) ≤ 1 + Real.exp (-(s / d)) * Real.exp (s / d) := by
           nlinarith [Real.exp_pos (s / d), measureReal_nonneg (μ := μ) (s := B)]
       _ = 2 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]; norm_num
@@ -227,8 +229,7 @@ private theorem empiricalLaw_lt_measure_le (μ : Measure E) [IsProbabilityMeasur
 /-- The inverse speed `(n + 1)⁻¹`, computed in `ℝ≥0`, has real value `(n + 1)⁻¹`. -/
 private theorem coe_inv_natCast_add_one (n : ℕ) :
     ((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) = ((n : ℝ) + 1)⁻¹ := by
-  push_cast
-  rfl
+  simp only [NNReal.coe_inv, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
 
 /-- The inverse speed `(n + 1)⁻¹` tends to `0`. -/
 private theorem tendsto_natCast_add_one_inv :
@@ -308,11 +309,11 @@ theorem isExponentiallyTight_empiricalLaw_of_isTightMeasureSet (μ : Measure E)
   -- `exp (-(n + 1) a) = exp (-a / ε n)` at the inverse speed `ε n = (n + 1)⁻¹`.
   have hle (n : ℕ) : empiricalLaw μ n Kᶜ ≤
       2 * (ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) * 1) := by
-    rw [mul_one]
-    refine (hKn n).trans_eq ?_
-    congr 3
-    rw [coe_inv_natCast_add_one, div_inv_eq_mul]
-    ring
+    have hexp : -(((n : ℝ) + 1) * a) = -a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) := by
+      rw [coe_inv_natCast_add_one, div_inv_eq_mul]
+      ring
+    rw [mul_one, ← hexp]
+    exact hKn n
   calc limsup (fun n : ℕ ↦ (((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) : EReal) *
         ENNReal.log (empiricalLaw μ n Kᶜ)) atTop
       ≤ limsup (fun n : ℕ ↦ (((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) : EReal) *
@@ -437,12 +438,15 @@ private theorem lintegral_exp_integral_empiricalLaw (μ : Measure E) [IsFiniteMe
     rw [coe_inv_natCast_add_one, div_inv_eq_mul, mul_comm, Fintype.card_fin, Nat.cast_succ]
   rw [empiricalLaw_def, lintegral_map hm measurable_empiricalMeasureOfFintype]
   simp_rw [hsum]
+  -- The real identity `(∫ exp f dμ) ^ (n + 1) = exp (log (∫ exp f dμ) / ε)`.
+  have hpow : (∫ x, Real.exp (f x) ∂μ) ^ Fintype.card (Fin (n + 1)) =
+      Real.exp (Real.log (∫ x, Real.exp (f x) ∂μ) / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0)) := by
+    rw [coe_inv_natCast_add_one, div_inv_eq_mul, Fintype.card_fin, ← Real.rpow_natCast,
+      Real.rpow_def_of_pos (integral_exp_pos hexp), Nat.cast_succ]
   rw [← ofReal_integral_eq_lintegral_ofReal
     (integrable_exp_card_mul_integral_empiricalMeasureOfFintype hf hexp)
     (ae_of_all _ fun x ↦ (Real.exp_pos _).le),
-    integral_exp_card_mul_integral_empiricalMeasureOfFintype hf, Fintype.card_fin,
-    coe_inv_natCast_add_one, div_inv_eq_mul, Real.exp_mul, Real.exp_log (integral_exp_pos hexp),
-    ← Nat.cast_succ, Real.rpow_natCast]
+    integral_exp_card_mul_integral_empiricalMeasureOfFintype hf, hpow]
 
 /-- The Donsker–Varadhan formula gives `klDiv ν μ` as a supremum in `EReal` over bounded
 continuous functions `f` of `∫ f dν - log ∫ exp f dμ`. -/
