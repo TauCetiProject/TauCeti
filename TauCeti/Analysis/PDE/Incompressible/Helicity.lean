@@ -203,14 +203,8 @@ private theorem integral_inner_fderiv_apply_add_gradient_eq_zero {U ω : ℝ³ �
     (hA2 : MemLp (fun x ↦ fderiv ℝ U x (U x) + ∇ q x) 2 volume) :
     ∫ x, ⟪fderiv ℝ U x (U x) + ∇ q x, ω x⟫_ℝ = 0 := by
   -- `ω × U` is continuous and square integrable.
-  let T : ℝ³ →L[ℝ] ℝ³ →L[ℝ] ℝ³ := LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ euclideanCrossProduct)
-  have hT (a v : ℝ³) : T a v = euclideanCrossProduct a v := by
-    simp only [T, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap]
-  have hcross : Continuous fun x ↦ euclideanCrossProduct (ω x) (U x) := by
-    simp_rw [← hT]
-    exact T.continuous₂.comp ((continuous_of_vorticity_eq hU1 hω).prodMk hU1.continuous)
+  have hcross : Continuous fun x ↦ euclideanCrossProduct (ω x) (U x) :=
+    (continuous_of_vorticity_eq hU1 hω).euclideanCrossProduct hU1.continuous
   -- `G = A - ω × U` is the gradient of `q + ‖U‖² / 2`.
   set G : ℝ³ → ℝ³ := fun x ↦ fderiv ℝ U x (U x) + ∇ q x - euclideanCrossProduct (ω x) (U x)
   have hG2 : MemLp G 2 volume := hA2.sub (hω2.of_le_mul hcross.aestronglyMeasurable
@@ -254,17 +248,17 @@ private theorem inner_reLp_curlLp_eq_zero (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 
   have hA (x : ℝ³) : fderiv ℝ U x (U x) + ∇ q x =
       -complexificationReCLM ℝ³ (toZeroAtInfty hs₁ w' x) := by
     rw [hw', complexificationReCLM_complexificationOfRealₗᵢ, neg_neg]
+  have hAc : Continuous fun x ↦ fderiv ℝ U x (U x) + ∇ q x := by
+    simp_rw [hA]
+    exact ((complexificationReCLM ℝ³).continuous.comp (toZeroAtInfty hs₁ w').continuous).neg
   have hA2 : MemLp (fun x ↦ fderiv ℝ U x (U x) + ∇ q x) 2 volume :=
     (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₁ hw').neg.congr_norm
-      (by simp_rw [hA]; exact ((complexificationReCLM ℝ³).continuous.comp
-        (toZeroAtInfty hs₁ w').continuous).neg.aestronglyMeasurable) (.of_forall fun _ ↦ by simp)
+      hAc.aestronglyMeasurable (.of_forall fun _ ↦ by simp)
   have hUM (x : ℝ³) : ‖U x‖ ≤ ‖toZeroAtInfty hs₀ w‖ := by
     simpa [hw] using ZeroAtInftyContinuousMap.norm_coe_le_norm (toZeroAtInfty hs₀ w) x
   have h := integral_inner_fderiv_apply_add_gradient_eq_zero (q := q)
     (contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw)
-    hUM hω ((Lp.memLp _).ae_eq (curlLp_ae_eq hs hw hω)) hq
-    (by simp_rw [hA]; exact ((complexificationReCLM ℝ³).continuous.comp
-      (toZeroAtInfty hs₁ w').continuous).neg) hA2
+    hUM hω ((Lp.memLp _).ae_eq (curlLp_ae_eq hs hw hω)) hq hAc hA2
   rw [inner_reLp_curlLp_eq_integral hs hs₁ hw' hw hω]
   simp only [inner_neg_left, integral_neg, h, neg_zero]
 

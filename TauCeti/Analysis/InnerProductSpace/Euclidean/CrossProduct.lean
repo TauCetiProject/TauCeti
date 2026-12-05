@@ -41,6 +41,8 @@ inner product space `ℝ³`, as the Lie algebra of its orthogonal group does
 
 * `EuclideanSpace.volumeForm_basisFun_orientation_three`: the volume form is the triple product.
 * `TauCeti.euclideanCrossProduct`: the infinitesimal rotation `v ↦ u ⨯₃ v`, linear in `u`.
+* `TauCeti.euclideanCrossProductCLM` and `Continuous.euclideanCrossProduct`: the cross product is
+  a continuous bilinear map.
 * `TauCeti.inner_self_euclideanCrossProduct`, `TauCeti.inner_euclideanCrossProduct_self` and
   `TauCeti.norm_euclideanCrossProduct_le`: `u ⨯₃ v` is orthogonal to `u` and to `v`, and
   `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`.
@@ -89,6 +91,27 @@ noncomputable def euclideanCrossProduct :
 theorem euclideanCrossProduct_apply (u v : EuclideanSpace ℝ (Fin 3)) :
     euclideanCrossProduct u v = toLp 2 (ofLp u ⨯₃ ofLp v) :=
   (rfl)
+
+/-- The cross product of `ℝ³` as a continuous bilinear map. -/
+noncomputable def euclideanCrossProductCLM :
+    EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
+  LinearMap.toContinuousLinearMap
+    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ euclideanCrossProduct)
+
+/-- The continuous bilinear cross product sends `u, v` to `u ⨯₃ v`. -/
+@[simp]
+theorem euclideanCrossProductCLM_apply (u v : EuclideanSpace ℝ (Fin 3)) :
+    euclideanCrossProductCLM u v = euclideanCrossProduct u v := by
+  simp only [euclideanCrossProductCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+
+/-- The cross product of continuous maps into `ℝ³` is continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.euclideanCrossProduct {X : Type*} [TopologicalSpace X]
+    {f g : X → EuclideanSpace ℝ (Fin 3)} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ euclideanCrossProduct (f x) (g x) := by
+  simp_rw [← euclideanCrossProductCLM_apply]
+  exact euclideanCrossProductCLM.continuous₂.comp (hf.prodMk hg)
 
 /-- The axis `u` is orthogonal to the rotated vector `u ⨯₃ v`. -/
 theorem inner_self_euclideanCrossProduct (u v : EuclideanSpace ℝ (Fin 3)) :
