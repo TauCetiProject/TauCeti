@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.IdelicSubtorus
 public import TauCeti.NumberTheory.NumberField.CMField.Subtorus
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
-public import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 
 /-!
@@ -40,16 +39,7 @@ open scoped TensorProduct AdeleExtension
 
 namespace TauCeti.GlobalNumberFields
 
-variable {E : Type*} [Field E] [NumberField E]
-
-/-- The base change of adeles `E ⊗_ℚ 𝔸_ℚ ≃ 𝔸_E` sends `1 ⊗ r` to the extension of `r`. -/
-theorem adeleBaseChangeAlgEquiv_ofCommRight_one_tmul (r : AdeleRing (𝓞 ℚ) ℚ) :
-    (adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E)
-        ((1 : E) ⊗ₜ[ℚ] r) =
-      adeleExtension (𝓞 ℚ) ℚ (𝓞 E) E r := by
-  simp
-
-variable [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- The base change of adeles `E ⊗_ℚ 𝔸_ℚ ≃ 𝔸_E` carries `ι_E ⊗ id` to the action of complex
 conjugation `ι_E` on `𝔸_E`. -/
@@ -59,9 +49,8 @@ theorem adeleBaseChangeAlgEquiv_ofCommRight_complexConjBaseChange
         (complexConjBaseChange E (AdeleRing (𝓞 ℚ) ℚ) y) =
       adeleGaloisAction ℚ E ((IsCMField.complexConj E).restrictScalars ℚ)
         ((adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E) y) := by
-  induction y using TensorProduct.inductionOn with
-  | tmul x r => simp [adeleGaloisAction_adeleExtension, adeleGaloisAction_algebraMap]
-  | add y z hy hz => simp only [map_add, hy, hz]
+  rw [complexConjBaseChange_def]
+  exact adeleBaseChangeAlgEquiv_ofCommRight_map ℚ E _ y
 
 /-- **The idelic points of the CM subtorus are its `𝔸_ℚ`-points.** A unit `x` of `E ⊗_ℚ 𝔸_ℚ`
 lies in `cmSubtorusUnits E 𝔸_ℚ` iff its image under the base change of adeles
