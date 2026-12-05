@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Associativity
 public import TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 
 /-!
