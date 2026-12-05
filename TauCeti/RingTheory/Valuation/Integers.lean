@@ -38,6 +38,11 @@ integers of the pulled-back valuation `v.comap σ`. A bound `v (f y) ≤ γ` on 
 `σ`-semilinear map `f` on a set persists on the span of that set over this ring, by the ultrametric
 inequality.
 
+For a valuation `v` on a field, an element of `v.integer` reduces to `0` in the residue field
+exactly when its valuation is strictly less than `1`; consequently a pair of elements of
+`v.integer` has maximum valuation `1` exactly when its reduction is nonzero. An element `c` with
+`v (c ^ n - a) ≤ 1` for some integral `a` and `n ≠ 0` is itself integral.
+
 ## Main results
 
 * `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
@@ -60,6 +65,12 @@ inequality.
   upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation `≤ 1`.
 * `Valuation.map_le_one_of_map_pow_sub_le_one`: if `v (c ^ n - a) ≤ 1` and `v a ≤ 1` with
   `n ≠ 0`, then `v c ≤ 1`.
+* `Valuation.integer.residue_eq_zero_iff_valuation_lt_one`: for a valuation on a field, an element
+  of `v.integer` reduces to `0` in the residue field iff its valuation is `< 1`.
+* `Valuation.integer.prodMap_residue_eq_zero_iff`,
+  `Valuation.integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero`: a pair in
+  `v.integer × v.integer` reduces to `0` iff the maximum of its valuations is `< 1`, and so has
+  maximum valuation `1` iff its reduction is nonzero.
 
 ## Provenance
 
@@ -236,24 +247,17 @@ theorem map_le_one_of_map_pow_sub_le_one {R : Type*} [Ring R] {v : Valuation R �
   rw [← pow_le_one_iff hn, ← map_pow, ← sub_add_cancel (c ^ n) a]
   exact (v.map_add _ _).trans (max_le h ha)
 
-/-- An element of `v.integer` lies in the maximal ideal iff its valuation is strictly less than
-`1`. -/
-theorem integer.mem_maximalIdeal_iff_valuation_lt_one {K Γ₀ : Type*} [Field K]
-    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a : v.integer} :
-    a ∈ IsLocalRing.maximalIdeal v.integer ↔ v a < 1 := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    Valuation.Integer.not_isUnit_iff_valuation_lt_one]
-
 /-- An element of `v.integer` vanishes in the residue field iff its valuation is strictly less
 than `1`. -/
 theorem integer.residue_eq_zero_iff_valuation_lt_one {K Γ₀ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a : v.integer} :
     IsLocalRing.residue v.integer a = 0 ↔ v a < 1 := by
-  rw [IsLocalRing.residue_eq_zero_iff, integer.mem_maximalIdeal_iff_valuation_lt_one]
+  rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    Integer.not_isUnit_iff_valuation_lt_one]
 
 /-- A pair in `v.integer × v.integer` reduces to `0` in the residue field iff the maximum of the
 valuations of its entries is strictly less than `1`. -/
-theorem integer.map_residue_eq_zero_iff {K Γ₀ : Type*} [Field K]
+theorem integer.prodMap_residue_eq_zero_iff {K Γ₀ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {u : v.integer × v.integer} :
     Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u = 0 ↔
       max (v u.1) (v u.2) < 1 := by
@@ -262,10 +266,11 @@ theorem integer.map_residue_eq_zero_iff {K Γ₀ : Type*} [Field K]
 
 /-- A pair in `v.integer × v.integer` has maximum valuation `1` iff its reduction in the residue
 field is nonzero. -/
-theorem integer.max_valuation_eq_one_iff_map_residue_ne_zero {K Γ₀ : Type*} [Field K]
+theorem integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero {K Γ₀ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {u : v.integer × v.integer} :
     max (v (u.1 : K)) (v (u.2 : K)) = 1 ↔
       Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u ≠ 0 := by
-  rw [Ne, integer.map_residue_eq_zero_iff, (max_le u.1.property u.2.property).lt_iff_ne, not_not]
+  rw [Ne, integer.prodMap_residue_eq_zero_iff, (max_le u.1.property u.2.property).lt_iff_ne,
+    not_not]
 
 end Valuation
