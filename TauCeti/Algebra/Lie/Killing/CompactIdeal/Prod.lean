@@ -55,7 +55,8 @@ private theorem le_comap_of_section (P : Prop → Prop) {X : LieIdeal K (L × L'
     (I : LieIdeal K M) (hI : IsAtom I) (h : P (∀ x ∈ I, x ≠ 0 → killingForm K M x x < 0)) :
     I ≤ X.comap s := by
   have hmem (x : M) (hx : x ∈ I) : s x ∈ I.comap f ⊓ g.ker :=
-    ⟨LieIdeal.mem_comap.mpr ((hfs x).symm ▸ hx), LieHom.mem_ker.mpr (hgs x)⟩
+    (LieSubmodule.mem_inf ..).mpr
+      ⟨LieIdeal.mem_comap.mpr ((hfs x).symm ▸ hx), LieHom.mem_ker.mpr (hgs x)⟩
   have hatom := LieIdeal.isAtom_comap_inf_ker (fun x ↦ ⟨s x, hfs x, hgs x⟩)
     (fun p h₁ h₂ ↦ by rw [← hsf p h₂, h₁, map_zero]) hI
   have hiff : (∀ p ∈ I.comap f ⊓ g.ker, p ≠ 0 → killingForm K (L × L') p p < 0) ↔
@@ -63,9 +64,10 @@ private theorem le_comap_of_section (P : Prop → Prop) {X : LieIdeal K (L × L'
     refine ⟨fun h' y hy hy₀ ↦ ?_, fun h' p hp hp₀ ↦ ?_⟩
     · rw [← hκ]
       exact h' (s y) (hmem y hy) fun h0 ↦ hy₀ (by rw [← hfs y, h0, map_zero])
-    · have hp' := hsf p (LieHom.mem_ker.mp hp.2)
+    · obtain ⟨hpI, hpg⟩ := (LieSubmodule.mem_inf ..).mp hp
+      have hp' := hsf p (LieHom.mem_ker.mp hpg)
       rw [← hp', hκ]
-      exact h' _ hp.1 fun h0 ↦ hp₀ (by rw [← hp', h0, map_zero])
+      exact h' _ (LieIdeal.mem_comap.mp hpI) fun h0 ↦ hp₀ (by rw [← hp', h0, map_zero])
   exact fun x hx ↦ hX _ hatom (propext hiff ▸ h) (hmem x hx)
 
 variable [FiniteDimensional K L] [FiniteDimensional K L']
@@ -106,27 +108,16 @@ private theorem compactIdeal_prod_aux :
     LieIdeal.comap_fst_inf_comap_snd_le_iff.mpr
       ⟨noncompactIdeal_le_iff.mpr (le_comap_inl Not fun _ ↦ le_noncompactIdeal_of_isAtom),
         noncompactIdeal_le_iff.mpr (le_comap_inr Not fun _ ↦ le_noncompactIdeal_of_isAtom)⟩
-  -- Every pair splits into compact and noncompact parts componentwise.
-  have hAB : (compactIdeal K L).comap (LieHom.fst K L L') ⊓
-      (compactIdeal K L').comap (LieHom.snd K L L') ⊔
-      (noncompactIdeal K L).comap (LieHom.fst K L L') ⊓
-      (noncompactIdeal K L').comap (LieHom.snd K L L') = ⊤ := by
-    refine eq_top_iff.mpr fun p _ ↦ ?_
-    obtain ⟨c, hc, n, hn, hcn⟩ := (LieSubmodule.mem_sup ..).mp
-      ((isCompl_compactIdeal_noncompactIdeal (K := K) (L := L)).sup_eq_top ▸
-        LieSubmodule.mem_top p.1)
-    obtain ⟨c', hc', n', hn', hcn'⟩ := (LieSubmodule.mem_sup ..).mp
-      ((isCompl_compactIdeal_noncompactIdeal (K := K) (L := L')).sup_eq_top ▸
-        LieSubmodule.mem_top p.2)
-    exact (LieSubmodule.mem_sup ..).mpr
-      ⟨(c, c'), ⟨hc, hc'⟩, (n, n'), ⟨hn, hn'⟩, Prod.ext hcn hcn'⟩
-  -- In a modular lattice, `A ≤ X`, `B ≤ Y`, `A ⊔ B = ⊤` and `X ⊓ Y = ⊥` force `A = X`.
-  have key {A B X Y : LieIdeal K (L × L')} (hA : A ≤ X) (hB : B ≤ Y) (hAB : A ⊔ B = ⊤)
-      (hXY : Disjoint X Y) : X = A :=
-    (eq_of_le_of_inf_le_of_le_sup hA ((hXY.mono_right hB).eq_bot ▸ bot_le)
-      (hAB ▸ le_top)).symm
+  have hAB : Codisjoint ((compactIdeal K L).comap (LieHom.fst K L L') ⊓
+      (compactIdeal K L').comap (LieHom.snd K L L'))
+      ((noncompactIdeal K L).comap (LieHom.fst K L L') ⊓
+      (noncompactIdeal K L').comap (LieHom.snd K L L')) :=
+    codisjoint_iff.mpr (LieIdeal.comap_fst_inf_comap_snd_sup_eq_top
+      (isCompl_compactIdeal_noncompactIdeal (K := K) (L := L)).sup_eq_top
+      (isCompl_compactIdeal_noncompactIdeal (K := K) (L := L')).sup_eq_top)
   have hXY := (isCompl_compactIdeal_noncompactIdeal (K := K) (L := L × L')).disjoint
-  exact ⟨key hA hB hAB hXY, key hB hA (by rwa [sup_comm] at hAB) hXY.symm⟩
+  exact ⟨((le_iff_eq_of_codisjoint_of_disjoint hAB (hXY.symm.mono_left hB)).mp hA).symm,
+    ((le_iff_eq_of_codisjoint_of_disjoint hAB.symm (hXY.mono_left hA)).mp hB).symm⟩
 
 /-- **The compact ideal of a product is the product of the compact ideals**, for
 finite-dimensional Lie algebras with nondegenerate Killing form over an ordered field. -/
