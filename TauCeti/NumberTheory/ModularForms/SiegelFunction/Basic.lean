@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 public import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 /-!
@@ -527,16 +528,11 @@ theorem siegelFunction_half_zero_pow_four {τ : ℂ} (hτ : 0 < τ.im) :
 theorem siegelFunction_half_half_pow_four {τ : ℂ} (hτ : 0 < τ.im) :
     siegelFunction ![1 / 2, 1 / 2] τ ^ 4 =
       -(cexp (-(π * I * τ / 3)) * (∏' n : ℕ, (1 - (-𝕢 2 τ) ^ (2 * n + 1))) ^ 8) := by
-  have h₄ : cexp (-(π * I / 4)) ^ 4 = -1 := by
-    rw [← Complex.exp_natCast_mul, ← exp_neg_pi_mul_I]
-    congr 1
-    push_cast
-    ring
   have hodd : ∏' n : ℕ, (1 + 𝕢 2 τ ^ (2 * n + 1)) = ∏' n : ℕ, (1 - (-𝕢 2 τ) ^ (2 * n + 1)) :=
     tprod_congr fun n ↦ (sub_neg_pow_odd 1 _ n).symm
   rw [siegelFunction_half_half hτ, Periodic.exp_pi_mul_I_mul_eq_qParam_two, hodd, mul_pow, mul_pow,
     neg_pow,
-    exp_neg_pi_I_mul_div_twelve_pow_four, h₄, ← pow_mul]
+    exp_neg_pi_I_mul_div_twelve_pow_four, exp_neg_pi_mul_I_div_four_pow_four, ← pow_mul]
   norm_num
 
 /-- `g₀⁴ g₁⁴ g₂⁴ = -16`, the fourth power of `g₀ g₁ g₂ = 2 ζ₈`. -/

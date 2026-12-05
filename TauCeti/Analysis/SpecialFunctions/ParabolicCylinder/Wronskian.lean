@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.WeberEquation
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.ODE.Wronskian
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
 # Wronskian, uniqueness and rotations for Weber's equation
@@ -163,16 +164,9 @@ theorem weber_ode_comp_exp_pi_mul_I_div_four
     (hode : ∀ z, deriv^[2] f z = (z ^ 2 / 4 + -(I * a)) * f z) (z : ℂ) :
     deriv^[2] (fun u => f (exp (π * I / 4) * u)) z =
       (a - z ^ 2 / 4) * f (exp (π * I / 4) * z) := by
-  have hc : exp (π * I / 4) ^ 2 = I := by
-    rw [← exp_natCast_mul, show ((2 : ℕ) : ℂ) * (π * I / 4) = π / 2 * I by push_cast; ring,
-      exp_pi_div_two_mul_I]
-  have h4 : exp (π * I / 4) ^ 4 = -1 := by
-    calc
-      exp (π * I / 4) ^ 4 = (exp (π * I / 4) ^ 2) ^ 2 := by ring
-      _ = -1 := by rw [hc, I_sq]
-  rw [weber_ode_comp_mul_left hode _ z, h4, hc]
-  ring_nf
-  simp
+  rw [weber_ode_comp_mul_left hode _ z, exp_pi_mul_I_div_four_pow_four,
+    exp_pi_mul_I_div_four_sq]
+  linear_combination -a * f (exp (π * I / 4) * z) * I_sq
 
 /-- **Weber's equation and its oscillatory form**: if `f` solves Weber's equation (DLMF 12.2.2)
 with parameter `i a`, then `z ↦ f(e^{−i π/4} z)` solves `w'' = (a − z²/4) w`, the equation
@@ -181,15 +175,8 @@ theorem weber_ode_comp_exp_neg_pi_mul_I_div_four
     (hode : ∀ z, deriv^[2] f z = (z ^ 2 / 4 + I * a) * f z) (z : ℂ) :
     deriv^[2] (fun u => f (exp (-(π * I / 4)) * u)) z =
       (a - z ^ 2 / 4) * f (exp (-(π * I / 4)) * z) := by
-  have hc : exp (-(π * I / 4)) ^ 2 = -I := by
-    rw [← exp_natCast_mul, show ((2 : ℕ) : ℂ) * -(π * I / 4) = -(π / 2 * I) by push_cast; ring,
-      exp_neg, exp_pi_div_two_mul_I, inv_I]
-  have h4 : exp (-(π * I / 4)) ^ 4 = -1 := by
-    calc
-      exp (-(π * I / 4)) ^ 4 = (exp (-(π * I / 4)) ^ 2) ^ 2 := by ring
-      _ = -1 := by rw [hc, neg_sq, I_sq]
-  rw [weber_ode_comp_mul_left hode _ z, h4, hc]
-  ring_nf
-  simp
+  rw [weber_ode_comp_mul_left hode _ z, exp_neg_pi_mul_I_div_four_pow_four,
+    exp_neg_pi_mul_I_div_four_sq]
+  linear_combination -a * f (exp (-(π * I / 4)) * z) * I_sq
 
 end TauCeti
