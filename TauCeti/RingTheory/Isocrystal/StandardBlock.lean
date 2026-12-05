@@ -112,6 +112,27 @@ theorem standardBlockFrobenius_single_last {n : ℕ} (c : L) :
   · simp
   · simp [Fin.castSucc_ne_last, Fin.succ_ne_zero]
 
+/-- The standard basis vectors of `D(s, r)` are the iterates of the Frobenius on `e_0`:
+`Φ^i e_0 = e_i` for `i < r`. -/
+@[simp]
+theorem standardBlockFrobenius_iterate_single_zero [NeZero r] (i : Fin r) :
+    (standardBlockFrobenius σ π s r)^[i] (Pi.single 0 1) = Pi.single i 1 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
+  induction i using Fin.induction with
+  | zero => rfl
+  | succ i ih =>
+    rw [Fin.val_succ, iterate_succ_apply', ← Fin.val_castSucc, ih,
+      standardBlockFrobenius_single_castSucc, map_one]
+
+/-- The `r`-th iterate of the Frobenius of `D(s, r)` sends `e_0` to `π ^ s • e_0`. -/
+@[simp]
+theorem standardBlockFrobenius_iterate_rank_single_zero [NeZero r] :
+    (standardBlockFrobenius σ π s r)^[r] (Pi.single 0 1) = Pi.single 0 (π ^ s) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
+  have h := standardBlockFrobenius_iterate_single_zero (σ := σ) (π := π) (s := s) (Fin.last n)
+  rw [Fin.val_last] at h
+  rw [iterate_succ_apply', h, standardBlockFrobenius_single_last, map_one, mul_one]
+
 /-- For `π ≠ 0` the Frobenius of `D(s, r)` is bijective, so `D(s, r)` is an isocrystal. -/
 theorem standardBlockFrobenius_bijective (hπ : π ≠ 0) :
     Bijective (standardBlockFrobenius σ π s r) := by
