@@ -77,6 +77,8 @@ particular for a homeomorphism of a nonempty compact metric space without isolat
   hence a dense set.
 * `Homeomorph.isGδ_setOf_dense_range_iterate_and_symm`: on any second-countable space, such points
   form a `G_δ` set.
+* `TauCeti.not_isTopologicallyTransitive_id`: the identity of a Hausdorff space with two points is
+  not topologically transitive.
 -/
 
 public section
@@ -352,3 +354,21 @@ theorem isTopologicallyTransitive_zpowers_iff_exists_dense_range_iterate_and_sym
     fun ⟨_, hx, _⟩ ↦ isTopologicallyTransitive_zpowers_of_dense_range_iterate T hx⟩
 
 end Homeomorph
+
+namespace TauCeti
+
+open MulAction
+
+/-- The identity of a Hausdorff space with two distinct points is not topologically transitive:
+disjoint nonempty open sets never meet under its iterates. -/
+theorem not_isTopologicallyTransitive_id {X : Type*} [TopologicalSpace X] [T2Space X]
+    [Nontrivial X] : ¬ IsTopologicallyTransitive (IterateMulAct (id : X → X)) X := by
+  intro h
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne X
+  obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation hxy
+  obtain ⟨⟨n⟩, hn⟩ := h.exists_smul_inter hU ⟨x, hxU⟩ hV ⟨y, hyV⟩
+  rw [← image_smul] at hn
+  simp only [IterateMulAct.mk_smul, Function.iterate_id, image_id] at hn
+  exact hUV.inter_eq ▸ hn |>.ne_empty rfl
+
+end TauCeti

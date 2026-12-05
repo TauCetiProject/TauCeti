@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Flow.TopologicalMixing
 public import TauCeti.Topology.Instances.AddCircle.Flow
-public import TauCeti.Examples.Dynamics.Flow.Transitive
 
 /-!
 # Checks: the flow on a periodic orbit is transitive and not mixing
