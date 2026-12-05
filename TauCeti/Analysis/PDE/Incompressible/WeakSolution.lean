@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convective.Form
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
+public import TauCeti.Analysis.PDE.Incompressible.Tensor
+public import TauCeti.Data.ENNReal.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
@@ -95,6 +97,11 @@ solutions.
 * `TauCeti.IsNavierStokesWeakSolution.hasWeakLineDerivOn_gelfandDual`: for `d ∈ {2, 3, 4}`, the
   time derivative `ν Δu - B(u, u) + ℙf` in `(H¹_σ)*`, which lies in `L^{4/d}(a, b; (H¹_σ)*)`
   (`IsNavierStokesWeakSolution.memLp_neg_smul_gradientForm_sub_convectiveFormL_add_gelfandDual`).
+* `TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_eq_divergenceL`: for `d ∈ {2, 3, 4}`, the
+  convective term is a divergence, `B(u, v) = ℙ div (v ⊗ u)` as functionals on `H¹_σ(E)`.
+* `TauCeti.IsNavierStokesWeakSolution.isLinearStokesSolution`: for `d ∈ {2, 3, 4}`, a weak
+  solution solves the linear Stokes system (`TauCeti.IsLinearStokesSolution`) with the matrix force
+  `-(u ⊗ u)`.
 * `TauCeti.IsNavierStokesWeakSolution.memLp_eight_div_finrank`,
   `TauCeti.IsNavierStokesWeakSolution.memLp_four_of_finrank_eq_two`: for `d ∈ {2, 3, 4}`, by
   Ladyzhenskaya's inequality a weak solution lies in `L^{8/d}(a, b; L⁴)`, so in `L⁴(a, b; L⁴)` in
@@ -520,6 +527,26 @@ variable {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
   {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {U : ℝ → Lp E 4 (volume : Measure E)}
 
+/-- **The convective term is a divergence.** In dimension `d ∈ {2, 3, 4}`, the convective term
+`B(u, v) = ℙ (u · ∇) v` on `H¹_σ(E)` is the functional `div (v ⊗ u)`, that is
+`w ↦ -∫ ⟪v ⊗ u, ∇w⟫`, where `(v ⊗ u)(x) h = ⟪u(x), h⟫ v(x)` is formed in `L⁴`. -/
+theorem SolenoidalW1p.convectiveFormL_apply_apply_eq_divergenceL (hd : finrank ℝ E ∈ Icc 2 4)
+    (u v : SolenoidalW1p E 2 (volume : Measure E)) :
+    convectiveFormL hd u v = divergenceL volume
+      (tensorLpL 2 (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v))
+        (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume u))) := by
+  ext w
+  rw [convectiveFormL_apply_apply_eq_neg, convectiveFormL_apply_apply_apply,
+    divergenceL_apply_apply]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_tensorLpL (p := 2) (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v))
+      (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume u)),
+    WeakDerivStep.coeFn_toLpFourL hd (subtypeₗᵢ E 2 volume v),
+    WeakDerivStep.coeFn_toLpFourL hd (subtypeₗᵢ E 2 volume u)] with x h₁ h₂ h₃
+  rw [h₁, hilbertSchmidtInner_rankOne_left, h₂, h₃, real_inner_comm]
+  simp [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL]
+
 namespace IsNavierStokesWeakSolution
 
 /-- **The convective term of a weak solution is integrable in time**: in dimension
@@ -635,6 +662,29 @@ theorem hasWeakLineDerivOn_gelfandDual (hd : finrank ℝ E ∈ Icc 2 4)
       (.of_forall fun t ↦ deriv_eq_apply hd (f t) (u t) hv)
     rw [apply_apply, gelfandDual_apply, Submodule.coe_inner, hv.toLpL_eq,
       TestFunction.inner_ambientToLp]
+
+/-- **Weak solutions solve the linear Stokes system.** In dimension `d ∈ {2, 3, 4}`, let
+`f ∈ L¹(a, b; L²)`. A weak solution `u` of the Navier–Stokes equations on `(a, b)` is a weak
+solution of the linear Stokes system `∂ₜu - νΔu + ∇p = f + div F` with the matrix force
+`F = -(U ⊗ U)`, for any `L⁴` path `U` that agrees with `u` almost everywhere in space at almost
+every time, such as its image under `TauCeti.WeakDerivStep.toLpFourL`. -/
+theorem isLinearStokesSolution (hd : finrank ℝ E ∈ Icc 2 4)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hf : IntegrableOn f (Ioo a b))
+    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
+    IsLinearStokesSolution ν f (fun t ↦ -tensorLpL 2 (U t) (U t)) a b u where
+  memLp := h.memLp
+  hasWeakLineDerivOn v := by
+    refine (((h.hasWeakLineDerivOn_gelfandDual hd hf).clm_comp (apply ℝ ℝ v)).congr_ae
+      (.of_forall fun t ↦ ?_)).congr_ae_deriv ?_
+    · simp only [apply_apply, gelfandDual_apply, Submodule.coe_inner]
+    filter_upwards [huU] with t ht
+    have ht : U t = WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume (u t)) :=
+      Lp.ext (ht.symm.trans (coeFn_toLpL_ae_eq_toLpFourL hd (u t)))
+    simp only [apply_apply, add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul,
+      gelfandDual_toLpL_solenoidalProjection_apply, map_neg, ht,
+      convectiveFormL_apply_apply_eq_divergenceL hd]
+    ring
 
 /-- **The time derivative of a weak solution is integrable**: in dimension `d ∈ {2, 3, 4}`, if
 `f ∈ L^{4/d}(a, b; L²)`, for instance if `f ∈ L²(a, b; L²)`, then the time derivative

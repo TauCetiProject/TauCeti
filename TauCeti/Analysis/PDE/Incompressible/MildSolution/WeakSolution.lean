@@ -35,12 +35,6 @@ every `t`. The embedding `TauCeti.WeakDerivStep.toLpFourL` of `H¹(E; E)` into `
 
 ## Main results
 
-* `TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_eq_divergenceL`: in dimension
-  `d ∈ {2, 3, 4}`, the convective term is a divergence, `B(u, v) = ℙ div (v ⊗ u)` as functionals
-  on `H¹_σ(E)`.
-* `TauCeti.IsNavierStokesWeakSolution.isLinearStokesSolution`: in dimension `d ∈ {2, 3, 4}`, a
-  weak solution of the Navier–Stokes equations solves the linear Stokes system with the matrix
-  force `-(u ⊗ u)`.
 * `TauCeti.IsNavierStokesWeakSolution.isNavierStokesMildSolutionAE_of_finrank_eq_two`: in the
   plane a weak solution with no force is a mild solution at almost every time.
 * `TauCeti.IsNavierStokesWeakSolution.ae_eq_of_isNavierStokesMildSolutionAE_of_finrank_eq_two`:
@@ -49,10 +43,13 @@ every `t`. The embedding `TauCeti.WeakDerivStep.toLpFourL` of `H¹(E; E)` into `
 ## The argument
 
 Since `div u = 0`, the convective term `B(u, u) = ℙ (u · ∇) u` is the functional
-`v ↦ -∫ ⟪u ⊗ u, ∇v⟫` on `H¹_σ(E)`, which is `div (u ⊗ u)`. So the Gelfand-triple equation
-`∂ₜu = νΔu - B(u, u)` of a weak solution says that `u` solves the linear Stokes system with the
-matrix force `F = -(u ⊗ u)`. In the plane `F ∈ L²(0, T; L²)` by Ladyzhenskaya's inequality, so
-Duhamel's formula for the linear Stokes system with a divergence force
+`v ↦ -∫ ⟪u ⊗ u, ∇v⟫` on `H¹_σ(E)`, which is `div (u ⊗ u)`
+(`TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_eq_divergenceL`). So the Gelfand-triple
+equation `∂ₜu = νΔu - B(u, u)` of a weak solution says that `u` solves the linear Stokes system
+with the matrix force `F = -(u ⊗ u)`
+(`TauCeti.IsNavierStokesWeakSolution.isLinearStokesSolution`). In the plane
+`F ∈ L²(0, T; L²)` by Ladyzhenskaya's inequality, so Duhamel's formula for the linear Stokes
+system with a divergence force
 (`TauCeti.IsLinearStokesSolution.coe_eq_stokesSemigroup_add_setIntegral_oseenConvolutionL`) gives
 the integral equation in `L²` at every time at which its Duhamel integral converges in `L²`. The
 operator `e^{τΔ} ℙ div` has norm of order `τ^{-1/2}` from `L²` to `L²` and `τ^{-3/4}` from `L²` to
@@ -84,58 +81,11 @@ open scoped ENNReal NNReal InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-namespace SolenoidalW1p
-
-/-- **The convective term is a divergence.** In dimension `d ∈ {2, 3, 4}`, the convective term
-`B(u, v) = ℙ (u · ∇) v` on `H¹_σ(E)` is the functional `div (v ⊗ u)`, that is
-`w ↦ -∫ ⟪v ⊗ u, ∇w⟫`, where `(v ⊗ u)(x) h = ⟪u(x), h⟫ v(x)` is formed in `L⁴`. -/
-theorem convectiveFormL_apply_apply_eq_divergenceL (hd : finrank ℝ E ∈ Icc 2 4)
-    (u v : SolenoidalW1p E 2 (volume : Measure E)) :
-    convectiveFormL hd u v = divergenceL volume
-      (tensorLpL 2 (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v))
-        (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume u))) := by
-  ext w
-  rw [convectiveFormL_apply_apply_eq_neg, convectiveFormL_apply_apply_apply,
-    divergenceL_apply_apply]
-  congr 1
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_tensorLpL (p := 2) (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v))
-      (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume u)),
-    WeakDerivStep.coeFn_toLpFourL hd (subtypeₗᵢ E 2 volume v),
-    WeakDerivStep.coeFn_toLpFourL hd (subtypeₗᵢ E 2 volume u)] with x h₁ h₂ h₃
-  rw [h₁, hilbertSchmidtInner_rankOne_left, h₂, h₃, real_inner_comm]
-  simp [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL]
-
-end SolenoidalW1p
-
 namespace IsNavierStokesWeakSolution
 
 variable {ν a b T : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
   {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {U : ℝ → Lp E 4 (volume : Measure E)}
-
-/-- **Weak solutions solve the linear Stokes system.** In dimension `d ∈ {2, 3, 4}`, let
-`f ∈ L¹(a, b; L²)`. A weak solution `u` of the Navier–Stokes equations on `(a, b)` is a weak
-solution of the linear Stokes system `∂ₜu - νΔu + ∇p = f + div F` with the matrix force
-`F = -(U ⊗ U)`, for any `L⁴` path `U` that agrees with `u` almost everywhere in space at almost
-every time, such as its image under `TauCeti.WeakDerivStep.toLpFourL`. -/
-theorem isLinearStokesSolution (hd : finrank ℝ E ∈ Icc 2 4)
-    (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hf : IntegrableOn f (Ioo a b))
-    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
-    IsLinearStokesSolution ν f (fun t ↦ -tensorLpL 2 (U t) (U t)) a b u where
-  memLp := h.memLp
-  hasWeakLineDerivOn v := by
-    refine (((h.hasWeakLineDerivOn_gelfandDual hd hf).clm_comp (apply ℝ ℝ v)).congr_ae
-      (.of_forall fun t ↦ ?_)).congr_ae_deriv ?_
-    · simp only [apply_apply, gelfandDual_apply, Submodule.coe_inner]
-    filter_upwards [huU] with t ht
-    have ht : U t = WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume (u t)) :=
-      Lp.ext (ht.symm.trans (coeFn_toLpL_ae_eq_toLpFourL hd (u t)))
-    simp only [apply_apply, add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul,
-      gelfandDual_toLpL_solenoidalProjection_apply, map_neg, ht,
-      convectiveFormL_apply_apply_eq_divergenceL hd]
-    ring
 
 /-- In the plane, the operator `e^{ντΔ} ℙ div` from `L²` to `L^q`, `2 ≤ q ≤ 4`, applied to tensor
 products of `L⁴` fields, is bounded by a multiple of `τ^{-3/4}` for `0 < τ < T`. Its norm is of
