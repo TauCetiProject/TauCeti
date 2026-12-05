@@ -29,9 +29,8 @@ makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear c
 ## Main results
 
 * `CategoryTheory.Idempotents.Karoubi.smul_f`: the underlying morphism of a scalar multiple.
-* `CategoryTheory.Idempotents.Karoubi.inclusionLinearMap` and
-  `CategoryTheory.Idempotents.Karoubi.projectionLinearMap`: the injective inclusion of morphisms
-  of `Karoubi C` into underlying morphisms, and the surjective projection back.
+* `CategoryTheory.Idempotents.Karoubi.projectionLinearMap`: the surjective projection
+  `g ↦ P.p ≫ g ≫ Q.p` of underlying morphisms onto morphisms of `Karoubi C`.
 * The instance `Module.Finite R (P ⟶ Q)` in `Karoubi C` when the Hom modules of `C` are finite.
 * The instance `CategoryTheory.Linear R (Karoubi C)`.
 * The instance `(toKaroubi C).Linear R`.
@@ -65,22 +64,6 @@ morphisms by `Karoubi.Hom.f`. -/
 instance instModuleHom {P Q : Karoubi C} : Module R (P ⟶ Q) :=
   Function.Injective.module R (inclusionHom P Q) (fun _ _ h ↦ hom_ext _ _ h) fun _ _ ↦ rfl
 
-/-- The inclusion `f ↦ f.f` of the morphisms of `Karoubi C` into the underlying morphisms, as an
-`R`-linear map. -/
-def inclusionLinearMap (P Q : Karoubi C) : (P ⟶ Q) →ₗ[R] (P.X ⟶ Q.X) where
-  toFun f := f.f
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem inclusionLinearMap_apply {P Q : Karoubi C} (f : P ⟶ Q) :
-    inclusionLinearMap (R := R) P Q f = f.f :=
-  (rfl)
-
-theorem inclusionLinearMap_injective (P Q : Karoubi C) :
-    Function.Injective (inclusionLinearMap (R := R) P Q) :=
-  fun _ _ h ↦ hom_ext _ _ h
-
 /-- The `R`-linear projection `g ↦ P.p ≫ g ≫ Q.p` of the underlying morphisms onto the morphisms
 of `Karoubi C`. It is surjective, since every `f : P ⟶ Q` satisfies `f.f = P.p ≫ f.f ≫ Q.p`. -/
 def projectionLinearMap (P Q : Karoubi C) : (P.X ⟶ Q.X) →ₗ[R] (P ⟶ Q) where
@@ -98,12 +81,6 @@ theorem projectionLinearMap_apply_f {P Q : Karoubi C} (g : P.X ⟶ Q.X) :
 theorem projectionLinearMap_f {P Q : Karoubi C} (f : P ⟶ Q) :
     projectionLinearMap (R := R) P Q f.f = f :=
   hom_ext _ _ (by simp only [projectionLinearMap_apply_f, f.comm])
-
-/-- The projection is a left inverse of the inclusion. -/
-@[simp]
-theorem projectionLinearMap_comp_inclusionLinearMap (P Q : Karoubi C) :
-    projectionLinearMap (R := R) P Q ∘ₗ inclusionLinearMap (R := R) P Q = LinearMap.id :=
-  LinearMap.ext (projectionLinearMap_f (R := R))
 
 theorem projectionLinearMap_surjective (P Q : Karoubi C) :
     Function.Surjective (projectionLinearMap (R := R) P Q) :=

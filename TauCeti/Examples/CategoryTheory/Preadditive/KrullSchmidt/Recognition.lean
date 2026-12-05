@@ -56,10 +56,10 @@ zero, so none of them is local. -/
 example {C : Type*} [Category* C] [Preadditive C] {X : C} (hX : IsZero X) {n : ℕ}
     {f : Fin n → End X} (hf : CompleteOrthogonalIdempotents f)
     (hl : ∀ i, IsLocalRing (hf.idem i).Corner) : n = 0 := by
-  have : Subsingleton (End X) := ⟨fun a b ↦ End.ext (hX.eq_of_src _ _)⟩
   refine Nat.eq_zero_of_not_pos fun h ↦ ?_
-  have : Nontrivial (Subsemigroup.corner (f ⟨0, h⟩)) := (hl ⟨0, h⟩).toNontrivial
-  exact not_subsingleton (Subsemigroup.corner (f ⟨0, h⟩)) inferInstance
+  have := (hl ⟨0, h⟩).toNontrivial
+  exact not_subsingleton (hf.idem ⟨0, h⟩).Corner
+    ⟨fun a b ↦ Subtype.ext (End.ext (hX.eq_of_src _ _))⟩
 
 section ZModPrimeSq
 
@@ -78,10 +78,8 @@ example : ∃ hf : CompleteOrthogonalIdempotents (![End.of (biprod.fst ≫ bipro
   let hf : CompleteOrthogonalIdempotents (![End.of (biprod.fst ≫ biprod.inl),
       End.of (biprod.snd ≫ biprod.inr)] : Fin 2 →
         End (residueFG (ZMod (p ^ 2)) ⊞ FGModuleCat.of (ZMod (p ^ 2)) (ZMod (p ^ 2)))) :=
-    ⟨⟨fun i ↦ by fin_cases i <;> exact End.ext (by simp),
-      fun i j hij ↦ by fin_cases i <;> fin_cases j <;> first
-        | exact absurd rfl hij | exact End.ext (by simp)⟩,
-      End.ext (by simp [Fin.sum_univ_two])⟩
+    CompleteOrthogonalIdempotents.pair_iff'ₛ.2
+      ⟨End.ext (by simp), End.ext (by simp), End.ext (by simp)⟩
   refine ⟨hf, fun i ↦ ?_⟩
   fin_cases i
   · exact (IsIdempotentElem.endRingEquivCorner (hf.idem 0) biprod.inl biprod.fst (by simp)
@@ -98,9 +96,26 @@ example : IsKrullSchmidt (FGModuleCat.{0} (ZMod (p ^ 2))) :=
 
 end ZModPrimeSq
 
-section KTimesK
+namespace KTimesK
 
 variable (k : Type u) [Field k]
+
+/-- `(1, 0)` is idempotent in `k × k`. -/
+theorem isIdempotentElem_one_zero : IsIdempotentElem ((1, 0) : k × k) := by
+  simp [IsIdempotentElem]
+
+/-- `(1, 0)` is a primitive idempotent of `k × k`: the only idempotents below it are `0` and
+itself, since `k` has only the idempotents `0` and `1`. -/
+theorem isPrimitiveIdempotent_one_zero : IsPrimitiveIdempotent ((1, 0) : k × k) :=
+  isPrimitiveIdempotent_of_eq_zero_or_eq (isIdempotentElem_one_zero k) (by simp [Prod.ext_iff])
+    fun ⟨x₁, x₂⟩ hx h1 _ ↦ by
+      obtain rfl : x₂ = 0 := by simpa using (Prod.ext_iff.1 h1).2.symm
+      rcases IsIdempotentElem.iff_eq_zero_or_one.1 (Prod.ext_iff.1 hx.eq).1 with rfl | rfl <;>
+        simp
+
+/-- `(0, 1)` is a primitive idempotent of `k × k`, by swapping the factors. -/
+theorem isPrimitiveIdempotent_zero_one : IsPrimitiveIdempotent ((0, 1) : k × k) := by
+  simpa using (isPrimitiveIdempotent_one_zero k).map (RingEquiv.prodComm (R := k) (S := k))
 
 /-- In the one-object category with endomorphism ring `k × k`, the identity is the sum of the
 idempotents `(1, 0)` and `(0, 1)`, and their corners are local. -/
@@ -110,41 +125,14 @@ example : ∃ hf : CompleteOrthogonalIdempotents (![End.of ((1, 0) : k × k),
   let φ := SingleObj.toEndRingEquiv (k × k)
   have : IsArtinianRing (End (SingleObj.star (k × k))) := φ.isArtinianRing
   have hφ (x : k × k) : End.of x = φ x := (SingleObj.toEndRingEquiv_apply _ x).symm
-  have h01 (a : k) (ha : a * a = a) : a = 0 ∨ a = 1 := IsIdempotentElem.iff_eq_zero_or_one.1 ha
-  -- The only idempotents below `(1, 0)` are `0` and `(1, 0)`, and similarly for `(0, 1)`.
-  have key (e : k × k) (he : e = (1, 0) ∨ e = (0, 1)) :
-      IsPrimitiveIdempotent (End.of (X := SingleObj.star (k × k)) e) := by
-    rw [hφ]
-    refine isPrimitiveIdempotent_of_eq_zero_or_eq ((?_ : IsIdempotentElem e).map φ) ?_
-      fun f hf h1 _ ↦ ?_
-    · rcases he with rfl | rfl <;> simp [IsIdempotentElem]
-    · rw [map_ne_zero_iff φ φ.injective]
-      rcases he with rfl | rfl <;> simp [Prod.ext_iff]
-    · obtain ⟨x, rfl⟩ := φ.surjective f
-      have hx : x * x = x := φ.injective (by rw [map_mul]; exact hf)
-      rw [← map_mul, φ.injective.eq_iff] at h1
-      rw [map_eq_zero_iff φ φ.injective, φ.injective.eq_iff]
-      obtain ⟨x₁, x₂⟩ := x
-      rcases he with rfl | rfl
-      · obtain rfl : x₂ = 0 := by simpa using (Prod.ext_iff.1 h1).2.symm
-        rcases h01 x₁ (Prod.ext_iff.1 hx).1 with rfl | rfl <;> simp
-      · obtain rfl : x₁ = 0 := by simpa using (Prod.ext_iff.1 h1).1.symm
-        rcases h01 x₂ (Prod.ext_iff.1 hx).2 with rfl | rfl <;> simp
   let hf : CompleteOrthogonalIdempotents (![End.of ((1, 0) : k × k),
       End.of ((0, 1) : k × k)] : Fin 2 → End (SingleObj.star (k × k))) :=
-    ⟨⟨fun i ↦ by fin_cases i <;> simp [hφ, IsIdempotentElem, ← map_mul],
-      fun i j hij ↦ by fin_cases i <;> fin_cases j <;> first
-        | exact absurd rfl hij | simp [hφ, ← map_mul]⟩,
-      by
-        rw [Fin.sum_univ_two]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, hφ]
-        rw [← map_add, ← map_one φ]
-        congr 1
-        ext <;> simp⟩
+    CompleteOrthogonalIdempotents.pair_iff'ₛ.2 ⟨by simp [hφ, ← map_mul], by simp [hφ, ← map_mul],
+      by rw [hφ, hφ, ← map_add, ← map_one φ]; congr 1; ext <;> simp⟩
   refine ⟨hf, fun i ↦ ?_⟩
   fin_cases i
-  · exact (key _ (.inl rfl)).isLocalRing_corner
-  · exact (key _ (.inr rfl)).isLocalRing_corner
+  · exact (hφ _ ▸ (isPrimitiveIdempotent_one_zero k).map φ).isLocalRing_corner
+  · exact (hφ _ ▸ (isPrimitiveIdempotent_zero_one k).map φ).isLocalRing_corner
 
 /-- **The idempotent `(1, 0)` does not split in the one-object category on `k × k`**: a splitting
 `i ≫ p = 𝟙`, `p ≫ i = (1, 0)` would make `(1, 0)` invertible, since `k × k` is commutative. So
@@ -153,7 +141,7 @@ example : ¬ IsIdempotentComplete (SingleObj (k × k)) := by
   intro h
   obtain ⟨_, i, e, hie, hei⟩ := h.idempotents_split (SingleObj.star _) ((1, 0) : k × k) (by
     rw [SingleObj.comp_as_mul]
-    exact Prod.ext (mul_one 1) (mul_zero 0))
+    exact (isIdempotentElem_one_zero k).eq)
   rw [SingleObj.comp_as_mul, SingleObj.id_as_one] at hie
   rw [SingleObj.comp_as_mul] at hei
   -- The morphisms `i` and `e` are elements of the commutative ring `k × k`, so they commute.
@@ -169,7 +157,7 @@ example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split (E.obj (SingleObj.star _))
     (E.map ((1, 0) : k × k)) (by
       rw [← E.map_comp, SingleObj.comp_as_mul]
-      exact congrArg E.map (Prod.ext (mul_one 1) (mul_zero 0)))
+      exact congrArg E.map (isIdempotentElem_one_zero k).eq)
   -- The trace of `i ≫ p = 𝟙 Y` is `(n, n)`, and that of `p ≫ i = (1, 0)` is `(1, 0)`.
   -- Morphisms of `SingleObj (k × k)` are elements of `k × k`, composed by reversed multiplication.
   have htr : ∑ a, (i ≫ p) a a = ∑ b, (p ≫ i) b b := by

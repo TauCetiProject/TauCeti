@@ -105,22 +105,29 @@ instance (S : Type u) [CommRing S] : (isFreeFiniteModule S).IsMonoidal where
       ⟨Module.Free.tensor, ObjectProperty.prop_tensor (P₁ := ModuleCat.isFG S)
         (P₂ := ModuleCat.isFG S) (Q := ModuleCat.isFG S) (X₁ := M) (X₂ := N) hMfin hNfin⟩
 
-/-- **The finitely generated free modules over a product of two nonzero commutative rings are not
-idempotent complete.** The idempotent `(1, 0)` of `R × S` would split through a free module killed
+/-- **The finitely generated free modules over a product of two nonzero rings are not idempotent
+complete.** The idempotent `(1, 0)` of `R × S` would split through a free module killed
 by `(0, 1)`, which is zero since a nonzero free module is faithful. -/
-theorem not_isIdempotentComplete_isFreeFiniteModule_prod (R S : Type u) [CommRing R]
-    [CommRing S] [Nontrivial R] [Nontrivial S] :
+theorem not_isIdempotentComplete_isFreeFiniteModule_prod (R S : Type u) [Ring R]
+    [Ring S] [Nontrivial R] [Nontrivial S] :
     ¬ IsIdempotentComplete (isFreeFiniteModule.{u} (R × S)).FullSubcategory := by
   intro h
   let X : (isFreeFiniteModule.{u} (R × S)).FullSubcategory :=
     ⟨ModuleCat.of (R × S) (R × S), isFreeFiniteModule_iff.mpr ⟨inferInstance, inferInstance⟩⟩
-  let e : X ⟶ X :=
-    ObjectProperty.homMk (ModuleCat.ofHom (((1, 0) : R × S) • LinearMap.id))
+  -- `(1, 0)` is central, so multiplication by it is `R × S`-linear.
+  have hc (a : R × S) : ((1, 0) : R × S) * a = a * (1, 0) := by ext <;> simp
+  let c : (R × S) →ₗ[R × S] (R × S) :=
+    { toFun x := ((1, 0) : R × S) * x
+      map_add' := mul_add _
+      map_smul' a x := by
+        rw [smul_eq_mul, smul_eq_mul, RingHom.id_apply, ← mul_assoc, ← mul_assoc, hc] }
+  let e : X ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom c)
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split X e (by
-    ext <;> simp [e, ObjectProperty.FullSubcategory.comp_hom])
-  have hi (y : Y.obj) : p.hom.hom (i.hom.hom y) = y := congrArg (fun f ↦ f.hom.hom y) hip
+    ext <;> simp [e, c, ObjectProperty.FullSubcategory.comp_hom])
+  have hi (y : Y.obj) : p.hom.hom (i.hom.hom y) = y := by
+    simpa using congrArg (fun f ↦ f.hom.hom y) hip
   have hpi' (x : R × S) : i.hom.hom (p.hom.hom x) = ((1, 0) : R × S) • x := by
-    simpa [e] using congrArg (fun f ↦ f.hom.hom x) hpi
+    simpa [e, c] using congrArg (fun f ↦ f.hom.hom x) hpi
   -- `Y` is killed by `(0, 1)`, so it is zero.
   have hY : Subsingleton Y.obj := by
     by_contra hns
