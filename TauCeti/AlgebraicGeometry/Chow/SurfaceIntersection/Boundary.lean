@@ -38,11 +38,13 @@ When `Y` meets each of its components trivially, `Y · Dᵢ = 0`, that is when `
 negative semidefinite on `R_∂`: the vector of multiplicities `(mᵢ)` is a positive vector in the
 kernel of the intersection matrix, whose off-diagonal entries are nonnegative. This is Zariski's
 lemma for the components of `Y`. When the support of `Y` is moreover connected, as for the
-anticanonical boundary of an Okamoto–Painlevé pair, the multiplicity vector spans the kernel, so
-that the radical `R_∂ ∩ R_∂^⊥` of the intersection form on `R_∂` is cyclic, spanned by the class
-`δ / g` for `g` the greatest common divisor of the multiplicities, and by `δ` when they are
-coprime. On a projective surface the classes of the components moreover form a basis of `R_∂`, so
-that the radical has rank one when `Y` is nonzero.
+anticanonical boundary of an Okamoto–Painlevé pair, the kernel consists of the integer vectors
+proportional to the multiplicity vector, that is of the multiples of the primitive vector
+`(mᵢ / g)` for `g` the greatest common divisor of the multiplicities. Hence the radical
+`R_∂ ∩ R_∂^⊥` of the intersection form on `R_∂` is cyclic, spanned by the class
+`δ / g = Σᵢ (mᵢ / g) Dᵢ`, and by `δ` when the multiplicities are coprime. On a projective surface
+the classes of the components moreover form a basis of `R_∂`, so that the radical has rank one
+when `Y` is nonzero.
 
 ## Main declarations
 
