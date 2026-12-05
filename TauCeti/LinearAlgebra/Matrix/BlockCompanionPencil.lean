@@ -25,6 +25,7 @@ and `I` in block column `i`. It is linear in `z`, and with `b(z) = (1, z, …, z
 
 * `TauCeti.matrixPolyEval`: the value `∑_{j ≤ d + 1} zʲ Dⱼ` of a matrix polynomial.
 * `TauCeti.blockCompanionPencil`: the block companion pencil of `ℓ = d + 1` block rows.
+* `TauCeti.kerBlockCompanionPencilEquiv`: the kernel isomorphism `v ↦ b(λ) ⊗ v`.
 
 ## Main results
 
@@ -34,7 +35,7 @@ and `I` in block column `i`. It is linear in `z`, and with `b(z) = (1, z, …, z
 * `TauCeti.blockCompanionPencil_mulVec_eq_zero_iff`: the kernel of `L(λ)` consists of the
   vectors `b(λ) ⊗ v` with `P(λ) v = 0`.
 * `TauCeti.finrank_ker_blockCompanionPencil`: the kernels of `L(λ)` and `P(λ)` have the same
-  rank.
+  `Module.finrank`.
 * `TauCeti.vecMul_blockCompanionPencil_eq_zero`: a nonzero left null vector of `L(λ)` has a
   nonzero first block, which is a left null vector of `P(λ)`.
 
@@ -221,7 +222,7 @@ theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n 
   let M := blockCompanionPencil d D z
   let S := M.submatrix e e
   let delta (a : n) : n → R := Pi.single a 1
-  let L : Matrix (Fin d × n) n R := fun i a ↦ z ^ (i.1.succ : ℕ) * delta a i.2
+  let L : Matrix (Fin d × n) n R := Matrix.of fun i a ↦ z ^ (i.1.succ : ℕ) * delta a i.2
   let T : Matrix (n ⊕ (Fin d × n)) (n ⊕ (Fin d × n)) R := fromBlocks 1 0 L 1
   have hT : T.det = 1 := by simp [T]
   have hcol (i : n ⊕ (Fin d × n)) (a : n) :
@@ -230,7 +231,8 @@ theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n 
     | inl b =>
       simp only [T, e, Equiv.coe_fn_mk, Sum.elim_inl, fromBlocks_apply₁₁, Fin.val_zero,
         pow_zero, one_mul, delta, Pi.single_apply, Matrix.one_apply, eq_comm]
-    | inr b => rfl
+    | inr b =>
+      simp only [T, e, Equiv.coe_fn_mk, Sum.elim_inr, fromBlocks_apply₂₁, L, Matrix.of_apply]
   have hSTcol (i : n ⊕ (Fin d × n)) (a : n) :
       (S * T) i (.inl a) = (M *ᵥ fun j ↦ z ^ (j.1 : ℕ) * delta a j.2) (e i) := by
     rw [Matrix.mul_apply, Matrix.mulVec, dotProduct, ← e.sum_comp]
@@ -284,12 +286,12 @@ theorem blockCompanionPencil_mulVec_eq_zero_iff [CommRing R] (d : ℕ) (D : ℕ 
     ext p
     simp
 
-/-- **Equal geometric multiplicities.** The kernels of `L(λ)` and `P(λ)` have the same rank,
-since `v ↦ b(λ) ⊗ v` maps the kernel of `P(λ)` isomorphically onto the kernel of `L(λ)`. -/
-theorem finrank_ker_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n R)
-    (lam : R) :
-    Module.finrank R (LinearMap.ker (blockCompanionPencil d D lam).mulVecLin) =
-      Module.finrank R (LinearMap.ker (matrixPolyEval d D lam).mulVecLin) := by
+/-- **The kernels of `P(λ)` and `L(λ)` are isomorphic.** The map `v ↦ b(λ) ⊗ v`, with
+`b(λ) = (1, λ, …, λ^d)`, is a linear isomorphism from the kernel of `P(λ)` onto the kernel of
+`L(λ)`, over every commutative ring. -/
+def kerBlockCompanionPencilEquiv [CommRing R] (d : ℕ) (D : ℕ → Matrix n n R) (lam : R) :
+    LinearMap.ker (matrixPolyEval d D lam).mulVecLin ≃ₗ[R]
+      LinearMap.ker (blockCompanionPencil d D lam).mulVecLin :=
   let f : (n → R) →ₗ[R] (Fin (d + 1) × n → R) :=
     { toFun v p := lam ^ (p.1 : ℕ) * v p.2
       map_add' v w := by ext p; simp [mul_add]
@@ -301,14 +303,29 @@ theorem finrank_ker_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Mat
         Submodule.coe_subtype]
       exact (blockCompanionPencil_mulVec_eq_zero_iff d D lam _).mpr
         ⟨v, LinearMap.mem_ker.mp v.property, rfl⟩
-  have hg : Function.Bijective g := by
+  LinearEquiv.ofBijective g <| by
     refine ⟨fun v w hvw ↦ Subtype.ext (funext fun a ↦ ?_), fun x ↦ ?_⟩
     · simpa [g, f] using congrFun (congrArg Subtype.val hvw) (0, a)
     · obtain ⟨v, hv, hx⟩ :=
         (blockCompanionPencil_mulVec_eq_zero_iff d D lam x).mp
           (LinearMap.mem_ker.mp x.property)
       exact ⟨⟨v, LinearMap.mem_ker.mpr hv⟩, Subtype.ext hx.symm⟩
-  exact (LinearEquiv.ofBijective g hg).finrank_eq.symm
+
+/-- The isomorphism `kerBlockCompanionPencilEquiv` sends `v` to `b(λ) ⊗ v`. -/
+@[simp]
+theorem coe_kerBlockCompanionPencilEquiv_apply [CommRing R] (d : ℕ) (D : ℕ → Matrix n n R)
+    (lam : R) (v : LinearMap.ker (matrixPolyEval d D lam).mulVecLin) :
+    (kerBlockCompanionPencilEquiv d D lam v : Fin (d + 1) × n → R) =
+      fun p => lam ^ (p.1 : ℕ) * (v : n → R) p.2 :=
+  (rfl)
+
+/-- **Equal geometric multiplicities.** The kernels of `L(λ)` and `P(λ)` have the same
+`Module.finrank`, by `kerBlockCompanionPencilEquiv`. -/
+theorem finrank_ker_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n R)
+    (lam : R) :
+    Module.finrank R (LinearMap.ker (blockCompanionPencil d D lam).mulVecLin) =
+      Module.finrank R (LinearMap.ker (matrixPolyEval d D lam).mulVecLin) :=
+  (kerBlockCompanionPencilEquiv d D lam).finrank_eq.symm
 
 /-- **Left null vectors.** A nonzero left null vector `y` of `L(λ)` has a nonzero first block
 `y₀`, and `y₀` is a left null vector of `P(λ)`, over every commutative ring. -/
@@ -333,12 +350,10 @@ theorem vecMul_blockCompanionPencil_eq_zero [CommRing R] (d : ℕ) (D : ℕ → 
     have hq := congrFun h (q.1.succ, q.2)
     rw [vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_succ] at hq
     simpa [B, y', vecMul, dotProduct, Fintype.sum_prod_type, congrFun h0] using hq
-  have hu : IsUnit B.det := by
+  have hu : IsUnit B := (isUnit_iff_isUnit_det B).mpr <| by
     rw [det_blockCompanionPencil_submatrix_succ]
     exact isUnit_one
-  have hy'0 : y' = 0 := by
-    calc y' = y' ᵥ* (B * B⁻¹) := by rw [mul_nonsing_inv _ hu, vecMul_one]
-      _ = 0 := by rw [← vecMul_vecMul, hy', zero_vecMul]
+  have hy'0 : y' = 0 := vecMul_injective_of_isUnit hu (hy'.trans (zero_vecMul B).symm)
   funext ⟨i, a⟩
   induction i using Fin.cases with
   | zero => exact congrFun h0 a
