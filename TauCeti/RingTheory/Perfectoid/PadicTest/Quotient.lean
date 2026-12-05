@@ -14,9 +14,9 @@ Let `c` be a `p`-adic test over a commutative ring `R` (see
 `TauCeti.RingTheory.Perfectoid.PadicTest.Basic`), with ring `S = ∏ i, Cell i`.
 
 This file constructs the quotient of a test by an idempotent. (That `p` is a
-non-zero-divisor on `S` is `TauCeti.PadicTest.isLeftRegular_p`, proved in
-`TauCeti.RingTheory.Perfectoid.PadicTest.Basic`, and that `S` is a test ring is
-`TauCeti.PadicTest.isTestRing_prodRing`.)
+non-zero-divisor on `S` is `TauCeti.PadicTest.natCast_mem_nonZeroDivisors_prodRing`,
+proved in `TauCeti.RingTheory.Perfectoid.PadicTest.Tilt`, and that `S` is a test
+ring is `TauCeti.PadicTest.isTestRing_prodRing`.)
 * For an idempotent `e ≠ 1` of `S` there is a map of
   `p`-adic tests `c ⟶ d` that is the quotient by the ideal `(e)` and is universal
   among maps of tests killing `e` (`TauCeti.PadicTest.exists_quotient`).

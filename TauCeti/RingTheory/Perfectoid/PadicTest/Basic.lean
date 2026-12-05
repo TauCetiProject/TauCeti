@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import Mathlib.Algebra.Regular.Pi
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
@@ -182,12 +181,6 @@ theorem hom_ext {d : PadicTest p R} {f g : c ⟶ d}
 each cell is a test ring. -/
 instance (priority := 100) isTestRing_prodRing : IsTestRing c.ProdRing :=
   @IsTestRing.pi _ _ _ fun _ ↦ IsCell.isTestRing (q := p)
-
-/-- Multiplication by `p` is injective on the ring of a `p`-adic test: each cell
-is a domain in which `p ≠ 0`. -/
-theorem isLeftRegular_p : IsLeftRegular (p : c.ProdRing) :=
-  Pi.isLeftRegular_iff.mpr fun i ↦
-    (IsRegular.of_ne_zero (IsCell.p_ne_zero (p := p) (V := c.Cell i))).left
 
 /-- The functor from `p`-adic tests to commutative `R`-algebras sending a test to its product
 ring `S` with its structure map. -/
