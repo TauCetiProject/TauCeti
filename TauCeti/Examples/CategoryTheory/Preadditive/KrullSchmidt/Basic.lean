@@ -16,7 +16,7 @@ public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.Data.ZMod.Nilpotent
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.SqrtNegFive.Projective
 public import TauCeti.RingTheory.KrullSchmidt.Ideal
-public import TauCeti.RingTheory.Ideal.IsPrincipal
+public import TauCeti.RingTheory.DedekindDomain.LocallyFree.Basic
 
 /-!
 # Tests: Krull-Schmidt categories on `ℤ/p²ℤ`, `ℤ` and `ℤ[√-5]`
@@ -124,10 +124,9 @@ example : IsIndecomposableModule A primeAboveTwo ∧ Module.Projective A primeAb
     ¬ Module.Free A primeAboveTwo ∧ IsIndecomposableModule A A ∧
     Nonempty ((primeAboveTwo × primeAboveTwo) ≃ₗ[A] A × A) := by
   have hind := Ideal.isIndecomposableModule_of_ne_bot primeAboveTwo.ne_bot
-  refine ⟨hind, inferInstance, fun _ ↦ ?_, isIndecomposableModule_self_of_isDomain A,
+  exact ⟨hind, inferInstance, LocallyFree.not_free_of_not_isPrincipal primeAboveTwo.not_isPrincipal,
+    isIndecomposableModule_self_of_isDomain A,
     ⟨primeAboveTwo.prodEquiv.symm.trans (LinearEquiv.finTwoArrow A A)⟩⟩
-  obtain ⟨e⟩ := hind.nonempty_linearEquiv_of_free
-  exact primeAboveTwo.not_isPrincipal (Ideal.isPrincipal_of_linearEquiv e)
 
 end SqrtNegFive
 
