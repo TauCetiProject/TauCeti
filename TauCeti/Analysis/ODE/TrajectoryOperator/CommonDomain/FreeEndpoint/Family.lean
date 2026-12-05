@@ -113,7 +113,6 @@ theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p
   have hnear : ∀ᶠ x in 𝓝[S] x₀, x ∈ S ∧ ∀ i, ‖u x i‖ ≤ B :=
     eventually_mem_nhdsWithin.and (eventually_all.2 fun i ↦
       ((hu i).norm.eventually_lt_const (lt_add_one _)).mono fun x hx ↦ hx.le.trans (hB i))
-  have hB0 : 0 ≤ B := Finset.sum_nonneg fun i _ ↦ by positivity
   refine tendsto_eLpNorm_sub_of_ae_tendsto (C := NNReal.mk (2 * B) (by positivity)) hp
     (eventually_mem_nhdsWithin.mono fun x hx ↦ (continuous_finsetSum _ fun i _ ↦
       continuous_endTail hw (hχ i) (hA x hx) _).aestronglyMeasurable) hg
