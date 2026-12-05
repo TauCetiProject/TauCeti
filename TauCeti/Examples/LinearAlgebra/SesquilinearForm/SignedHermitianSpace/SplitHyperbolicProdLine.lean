@@ -14,7 +14,8 @@ import TauCeti.Algebra.Ring.Prod
 Over the split algebra `E = F × F` of a field `F`, with the involution `σ (a, b) = (b, a)`, every
 hermitian space of rank three is isometric to `H ⊥ ⟨1⟩`, a hyperbolic plane plus the line
 `⟨1⟩ = E` with form `σ x * y` (`TauCeti.SignedHermitianSpace.equivalent_hyperbolic_prod_split`).
-That such a space has Witt index `1` is checked in
+That such a space has Witt index `⌊3 / 2⌋ = 1` follows from the general
+`TauCeti.SignedHermitianSpace.wittIndex_split`; the example `⟨1, 1, 1⟩` over `ℚ × ℚ` is checked in
 `TauCeti/Examples/LinearAlgebra/SesquilinearForm/WittDecomposition.lean`.
 -/
 
@@ -22,7 +23,7 @@ public section
 
 open Module TauCeti SignedHermitianSpace
 
-namespace TauCeti.Examples.SplitWittIndex
+namespace TauCeti.Examples.SplitHyperbolicProdLine
 
 variable {F : Type*} [Field F]
 
@@ -60,6 +61,6 @@ theorem equivalent_hyperbolicProdLine (H : SignedHermitianSpace (F × F) V swapH
   simp only [Nat.reduceDiv] at h
   exact h
 
-end TauCeti.Examples.SplitWittIndex
+end TauCeti.Examples.SplitHyperbolicProdLine
 
 end
