@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.OmegaLimit
-public import Mathlib.Topology.MetricSpace.Basic
 public import TauCeti.Topology.MapClusterPt
+import Mathlib.Algebra.Order.Group.OrderIso
+import Mathlib.Order.Filter.AtTopBot.Map
 import TauCeti.Dynamics.OmegaLimit
 
 /-!
@@ -67,8 +68,9 @@ which the flow acts by surjections.
   carried into every open neighbourhood of the maximal invariant subset of `P`.
 * `Flow.omegaLimit_subset_of_subset_omegaLimit`: the limit set of a subset of `ω f ϕ s` along any
   filter lies in `ω f ϕ s` if `f` is translation invariant.
-* `Flow.alphaLimit_subset_omegaLimit_of_mem_omegaLimit`: for a real flow, the α-limit set of any
-  point in the ω-limit set of `x` lies in the ω-limit set of `x`.
+* `Flow.omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit`: if the time group has a
+  left-translation-invariant preorder, the α-limit set of any point in the ω-limit set of `x`
+  lies in the ω-limit set of `x`.
 
 ## References
 
@@ -183,12 +185,14 @@ theorem omegaLimit_subset_of_subset_omegaLimit {g : Filter τ} (hf : ∀ t, Tend
   exact TauCeti.omegaLimit_subset_of_isClosed_absorbing (isClosed_omegaLimit f ϕ s)
     (Eventually.of_forall fun t ↦ (hInv t).mono_left hA)
 
-/-- If `y` is in the ω-limit set of `x` for a real flow `ϕ`, then the α-limit set of `y`
-is contained in the ω-limit set of `x`. -/
-theorem alphaLimit_subset_omegaLimit_of_mem_omegaLimit {ϕ : Flow ℝ α} {x y : α}
+/-- For a flow `ϕ` whose time group has a left-translation-invariant preorder, if `y` is in the
+ω-limit set of `x`, then the α-limit set of `y` is contained in the ω-limit set of `x`. -/
+theorem omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit {T : Type*}
+    [TopologicalSpace T] [AddGroup T] [Preorder T] [AddLeftMono T]
+    {ϕ : Flow T α} {x y : α}
     (hy : y ∈ ω atTop ϕ {x}) : ω atBot ϕ {y} ⊆ ω atTop ϕ {x} := by
   have hA : {y} ⊆ ω atTop ϕ {x} := singleton_subset_iff.mpr hy
   exact omegaLimit_subset_of_subset_omegaLimit
-    (fun t ↦ tendsto_atTop_add_const_left _ t tendsto_id) hA
+    (fun t ↦ (OrderIso.addLeft t).tendsto_atTop) hA
 
 end Flow
