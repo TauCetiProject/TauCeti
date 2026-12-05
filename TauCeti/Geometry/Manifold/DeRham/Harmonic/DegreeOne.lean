@@ -70,8 +70,8 @@ theorem exists_sub_mextDerivₗ_mem_harmonicForms (o : Manifold.Orientation I M 
   -- `φ - df` is coclosed by the choice of `f`, and closed since `φ` is.
   obtain ⟨f, hf⟩ := SmoothForm.exists_codifferential_sub_mextDerivₗ_eq_zero_of_compactSpace o hl' φ
   refine ⟨f, (mem_harmonicForms_add_one_iff o hl' _).2 ⟨?_, hf⟩⟩
-  rw [map_sub, (mem_closedForms_iff_mextDerivₗ_eq_zero I φ).1 hφ, ← LinearMap.comp_apply,
-    mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply, sub_zero]
+  exact (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1
+    (sub_mem hφ (exactForms_le_closedForms I 1 (by rw [exactForms_succ]; exact ⟨f, rfl⟩)))
 
 /-- **The Hodge theorem in degree one**: on a compact oriented manifold without boundary with a
 smooth Riemannian metric, every de Rham class of degree one has exactly one harmonic
