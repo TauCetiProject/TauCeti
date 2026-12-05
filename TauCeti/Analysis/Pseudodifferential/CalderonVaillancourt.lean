@@ -740,7 +740,7 @@ theorem exists_forall_eLpNorm_quantizeSchwartzValue_le :
     exact eLpNorm_congr_ae (hT u).symm
   have hu : ‖u.toLp 2‖ₑ = eLpNorm u 2 volume := by
     rw [Lp.eNorm_def]
-    exact eLpNorm_congr_ae (u.coeFn_toLp 2 volume)
+    exact eLpNorm_congr_ae (u.coeFn_toLp two_ne_zero volume)
   rw [hTu, ← hu]
   have hTe : ‖T‖ₑ ≤ ENNReal.ofReal (K * C) := by
     rw [← ofReal_norm T]
