@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.RepresentationTheory.Rep.Res
+import TauCeti.RepresentationTheory.Rep.TensorShortExact
 
 /-!
 # Underlying module complexes of representations
@@ -14,6 +16,10 @@ public import Mathlib.RepresentationTheory.Rep.Res
 An element of a monoid acts degreewise on the underlying module complex of a complex of
 representations. The differentials are intertwining maps, so these actions are chain maps.
 For a noncommutative monoid they need not be morphisms of representations.
+
+A complex of representations is exact in a degree exactly when the linear maps underlying its
+differentials into and out of that degree form an exact pair
+(`HomologicalComplex.rep_exactAt_iff_function_exact`).
 
 Restriction of a representation changes only its action. The isomorphism
 `HomologicalComplex.repResForget₂Iso` identifies the underlying module complexes before
@@ -68,6 +74,13 @@ theorem repTranslation_naturality {D : HomologicalComplex (Rep.{w} k G) c}
         D.repTranslation g := by
   ext n : 1
   exact ModuleCat.hom_ext ((φ.f n).hom.isIntertwining' g)
+
+/-- A complex of representations is exact in degree `j` if and only if the linear maps underlying
+its differentials into and out of `j` form an exact pair. -/
+theorem rep_exactAt_iff_function_exact (i j l : ι) (hi : c.prev j = i) (hl : c.next j = l) :
+    C.ExactAt j ↔ Function.Exact (C.d i j).hom (C.d j l).hom := by
+  rw [C.exactAt_iff' i j l hi hl, Rep.exact_iff_function_exact]
+  simp only [shortComplexFunctor'_obj_f, shortComplexFunctor'_obj_g]
 
 section Restriction
 
