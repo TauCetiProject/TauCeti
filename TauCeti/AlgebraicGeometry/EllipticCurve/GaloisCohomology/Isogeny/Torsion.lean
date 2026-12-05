@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Map
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 
 /-!
@@ -42,6 +43,8 @@ of `φ`, of `[m]` and of `φ̂`, and so the Selmer groups `Sel_φ`, `Sel_m` and 
 ## Main results
 
 * `TauCeti.Isogeny.degree_nsmul_kerCoeff_eq_zero`: `E₁(Kˢ)[φ]` is killed by `deg φ`.
+* `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero`: so is `H¹(L, E₂[φ̂])` for
+  every extension `L` of `K`.
 * `TauCeti.Isogeny.range_explicitCoeff1_kerCoeffToTorsionCoeff`: exactness of
   `H¹(G_K, E₁[φ]) → H¹(G_K, E₁[deg φ]) → H¹(G_K, E₂[φ̂])`.
 * `TauCeti.Isogeny.explicitCoeff1_kerCoeffToTorsionCoeff_eq_zero_iff`: a class of
@@ -98,6 +101,14 @@ theorem degree_nsmul_kerCoeff_eq_zero (P : (ofIsogeny φ).KerCoeff) : φ.degree 
   have h := congrArg Subtype.val (AddSubgroup.torsionBy.nsmul (φ.kerCoeffToTorsionCoeff P))
   rw [AddSubgroup.coe_nsmul, coe_kerCoeffToTorsionCoeff, ZeroMemClass.coe_zero] at h
   exact Subtype.ext (by rw [AddSubgroup.coe_nsmul, h, ZeroMemClass.coe_zero])
+
+/-- For every extension `L` of `K`, `H¹(L, E₂[φ̂])` is killed by `deg φ`, since the kernel of
+the dual of the base change of `φ` to `L` is. -/
+theorem degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero {L : Type*} [Field L] [Algebra K L]
+    (y : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L).dual).KerCoeff) :
+    φ.degree • y = 0 :=
+  nsmul_H1_eq_zero (fun Q ↦ by simpa only [degree_dual, degree_baseChange] using
+    degree_nsmul_kerCoeff_eq_zero (φ.baseChange L).dual Q) y
 
 /-- `E₁(Kˢ)[φ]` is finite: it lies in the finite group `E₁(Kˢ)[deg φ]`. Unlike
 `TauCeti.Isogeny.Hom.finite_kerCoeff`, which covers every nonzero morphism, this needs no input

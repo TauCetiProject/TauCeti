@@ -12,7 +12,7 @@ import TauCeti.Algebra.Group.Subgroup.Ker
 /-!
 # Sums of pairings over a restricted product
 
-Let `e i : M i →+ N i →+ P` be biadditive pairings into a common additive commutative group `P`,
+Let `e i : M i →+ N i →+ P` be biadditive pairings into a common additive commutative monoid `P`,
 and let `A i ≤ M i` and `B i ≤ N i` be subgroups that are orthogonal under `e i` for all but
 finitely many `i`. For `x` in the restricted product `Πʳ i, [M i, A i]` and `y` in
 `Πʳ i, [N i, B i]`, only finitely many of the terms `e i (x i) (y i)` are nonzero, and their sum
@@ -49,7 +49,7 @@ open scoped RestrictedProduct
 namespace AddMonoidHom
 
 variable {ι : Type*} {M N : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, AddCommGroup (N i)]
-  {P : Type*} [AddCommGroup P] (e : ∀ i, M i →+ N i →+ P)
+  {P : Type*} [AddCommMonoid P] (e : ∀ i, M i →+ N i →+ P)
   {A : ∀ i, AddSubgroup (M i)} {B : ∀ i, AddSubgroup (N i)}
   (h : ∀ᶠ i in cofinite, ∀ x ∈ A i, ∀ y ∈ B i, e i x y = 0)
 
@@ -68,15 +68,22 @@ private theorem finite_support_apply_apply (x : Πʳ i, [M i, (A i : Set (M i))]
 the subgroups `A i` and `B i` are orthogonal at all but finitely many indices. -/
 noncomputable def restrictedProductPairing :
     Πʳ i, [M i, (A i : Set (M i))] →+ Πʳ i, [N i, (B i : Set (N i))] →+ P :=
-  AddMonoidHom.mk' (fun x ↦ AddMonoidHom.mk' (fun y ↦ ∑ᶠ i, e i (x i) (y i)) fun y y' ↦ by
-      simp only [RestrictedProduct.add_apply, map_add]
-      exact finsum_add_distrib (finite_support_apply_apply e h x y)
-        (finite_support_apply_apply e h x y'))
-    fun x x' ↦ by
+  { toFun x :=
+      { toFun y := ∑ᶠ i, e i (x i) (y i)
+        map_zero' := by simp only [RestrictedProduct.zero_apply, map_zero, finsum_zero]
+        map_add' y y' := by
+          simp only [RestrictedProduct.add_apply, map_add]
+          exact finsum_add_distrib (finite_support_apply_apply e h x y)
+            (finite_support_apply_apply e h x y') }
+    map_zero' := by
       ext y
-      simp only [RestrictedProduct.add_apply, map_add, AddMonoidHom.add_apply, mk'_apply]
+      simp only [RestrictedProduct.zero_apply, map_zero, zero_apply, finsum_zero, coe_mk,
+        ZeroHom.coe_mk]
+    map_add' x x' := by
+      ext y
+      simp only [RestrictedProduct.add_apply, map_add, add_apply, coe_mk, ZeroHom.coe_mk]
       exact finsum_add_distrib (finite_support_apply_apply e h x y)
-        (finite_support_apply_apply e h x' y)
+        (finite_support_apply_apply e h x' y) }
 
 /-- The restricted pairing is the finitely supported sum of the local pairings. -/
 theorem restrictedProductPairing_apply (x : Πʳ i, [M i, (A i : Set (M i))])

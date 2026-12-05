@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairi
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 public import TauCeti.Topology.Algebra.RestrictedProduct.Pairing
 import TauCeti.Algebra.Module.ZMod.Dual
-import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Finiteness
+import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Finiteness.Place
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Annihilator
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Orthogonality
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Reciprocity
@@ -64,7 +64,6 @@ All in the namespace `TauCeti.Isogeny`:
 
 All in the namespace `TauCeti.Isogeny`:
 
-* `finite_H1_kerCoeff_placeCompletion`: `H¹(K_v, E[ψ])` is finite at every place `v`.
 * `localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype`: exact local
   annihilation at every place, finite or infinite.
 * `sum_placeTateKerWeilPairing_eq_zero`: global reciprocity, summed over a finite set of places
@@ -157,25 +156,6 @@ theorem placeTateKerWeilPairing_bijective (v : GlobalNumberFields.Place K) :
   rw [h]
   exact e.addMonoidHomCongrRight.bijective.comp (basePairing_bijective φ v)
 
-/-- **Finiteness of local cohomology at every place**: at a place `v` of `K`, finite or infinite,
-`H¹` of the kernel of an isogeny over the completion `K_v` is finite. -/
-instance finite_H1_kerCoeff_placeCompletion (v : GlobalNumberFields.Place K)
-    {E₁ E₂ : WeierstrassCurve v.Completion} [E₁.IsElliptic] [E₂.IsElliptic]
-    (ψ : Isogeny E₁.toAffine E₂.toAffine) :
-    Finite (H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny ψ).KerCoeff) := by
-  cases v with
-  | inl v => exact finite_H1_kerCoeff_adicCompletion v ψ
-  | inr w => exact finite_H1_kerCoeff_completion ψ
-
-omit [NumberField K] in
-/-- For every extension `L` of `K`, `H¹(L, E₂[φ̂])` is killed by `deg φ`, since the kernel of
-the dual of the base change of `φ` to `L` is. -/
-theorem degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero {L : Type} [Field L] [Algebra K L]
-    (y : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L).dual).KerCoeff) :
-    φ.degree • y = 0 :=
-  nsmul_H1_eq_zero (fun Q ↦ by simpa only [degree_dual, degree_baseChange] using
-    degree_nsmul_kerCoeff_eq_zero (φ.baseChange L).dual Q) y
-
 /-- The local pairing at `v` is also nondegenerate on the right: a class of `H¹(K_v, E₂[φ̂])`
 pairing to zero with all of `H¹(K_v, E₁[φ])` is zero. -/
 theorem placeTateKerWeilPairing_flip_injective (v : GlobalNumberFields.Place K) :
@@ -245,11 +225,10 @@ theorem sum_placeTateKerWeilPairing_eq_zero
     {d : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff}
     (hd : ∀ v ∉ S, φ.dualKerRes (τ v) d ∈ (φ.baseChange v.Completion).dual.localKummerCondition) :
     ∑ v ∈ S, φ.placeTateKerWeilPairing v (φ.kerRes (τ v) c) (φ.dualKerRes (τ v) d) = 0 := by
-  apply ZMod.toRatAddCircle_injective φ.degree
-  rw [map_sum, map_zero, Finset.sum_sum_eq_sum_toLeft_add_sum_toRight]
+  rw [Finset.sum_sum_eq_sum_toLeft_add_sum_toRight]
   simp only [placeTateKerWeilPairing_inl, placeTateKerWeilPairing_inr, AddMonoidHom.compr₂_apply,
-    AddMonoidHom.coe_ofClass, ZMod.toRatAddCircle_ringEquivCongr]
-  refine φ.sum_toRatAddCircle_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPairing_eq_zero c d
+    AddMonoidHom.coe_ofClass]
+  refine φ.sum_ringEquivCongr_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPairing_eq_zero c d
     (fun v ↦ τ (.inl v)) (fun w ↦ τ (.inr w)) S (fun v hv ↦ ?_) (fun v hv ↦ ?_) (fun w hw ↦ ?_)
     (fun w hw ↦ ?_)
   · rw [pointRes_kerCoeffIncl]
