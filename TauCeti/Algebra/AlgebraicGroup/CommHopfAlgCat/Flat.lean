@@ -66,19 +66,19 @@ theorem flat_localization_kernel_iff (f : H ⟶ K) (g : WithConv (K →ₐ[k] k)
     ((algebraMap K (Localization.AtPrime
       (RingHom.ker (_root_.Bialgebra.counitAlgHom k K).toRingHom))).comp
       f.hom.toAlgHom.toRingHom).Flat := by
-  let eH := HopfAlgebra.rightTranslationAlgEquiv (BialgHom.mapDomain f.hom g)
-  let eK := HopfAlgebra.rightTranslationAlgEquiv g
+  let eH := HopfAlgebra.rightTranslationAlgAut (BialgHom.mapDomain f.hom g)
+  let eK := HopfAlgebra.rightTranslationAlgAut g
   let p := RingHom.ker (_root_.Bialgebra.counitAlgHom k K).toRingHom
   have hp : p.comap eK.toRingEquiv = RingHom.ker g.ofConv.toRingHom := by
     dsimp only [p]
     rw [← Ideal.comap_coe, RingHom.comap_ker]
     exact congrArg (fun h : K →ₐ[k] k ↦ RingHom.ker h.toRingHom)
-      (by simpa only [← HopfAlgebra.rightTranslationAlgEquiv_toAlgHom]
+      (by simpa only [← HopfAlgebra.rightTranslationAlgAut_toAlgHom]
         using HopfAlgebra.counitAlgHom_comp_rightTranslationAlgHom g)
   have hcomm : eK.toRingEquiv.toRingHom.comp f.hom.toAlgHom.toRingHom =
       f.hom.toAlgHom.toRingHom.comp eH.toRingEquiv.toRingHom := by
     exact congrArg (fun h : H →ₐ[k] K ↦ h.toRingHom) (by
-      simpa only [← HopfAlgebra.rightTranslationAlgEquiv_toAlgHom]
+      simpa only [← HopfAlgebra.rightTranslationAlgAut_toAlgHom]
         using (f.hom.comp_rightTranslationAlgHom g).symm)
   have hM : (RingHom.ker g.ofConv.toRingHom).primeCompl.map eK.toRingEquiv = p.primeCompl := by
     simpa only [hp] using eK.toRingEquiv.map_primeCompl_comap_eq p
