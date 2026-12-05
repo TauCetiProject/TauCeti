@@ -20,8 +20,8 @@ exactly Boolean equality `⊤`.
 The quotient is still Boolean-valued. Only equality value `⊤` is collapsed: two separated names
 can have any Boolean equality value, and the value of a formula is an element of `B`, not a
 proposition. The Boolean value of a formula of set theory over a set `S` of separated names,
-`TauCeti.Forcing.SeparatedBName.truth`, is given by the same recursion as for names, and it is the
-descent of `TauCeti.Forcing.BName.truth`: for a set `D` of names whose classes are exactly `S`,
+`TauCeti.Forcing.SeparatedBName.truth`, is the descent of `TauCeti.Forcing.BName.truth`, from
+which it inherits its recursive equations: for a set `D` of names whose classes are exactly `S`,
 the value of a formula at the classes of an assignment in `D` is its value at that assignment
 (`TauCeti.Forcing.SeparatedBName.truth_restrict`). This quotient is distinct from the quotient by
 membership of the equality value in an ultrafilter, which is an ordinary two-valued structure.
@@ -216,25 +216,89 @@ theorem exists_eqVal_eq (b : B) : ∃ a c : SeparatedBName.{v, w} B, eqVal a c =
 
 variable (S : Set (SeparatedBName.{v, w} B)) {α β : Type*} {n : ℕ}
 
+/-- A name whose separated name is the given member of `S`. -/
+private noncomputable def out (a : S) : mk ⁻¹' S :=
+  ⟨Quotient.out a.val, (congrArg (· ∈ S) (Quotient.out_eq a.val)).mpr a.property⟩
+
+private theorem mk_out (a : S) : mk (out S a).val = a.val :=
+  Quotient.out_eq a.val
+
 /-- The Boolean value of a bounded formula of set theory over separated names, with its free
 variables assigned separated names by `v` and its bound variables by `xs`, the quantifiers ranging
-over the set `S`. Logical equality is Boolean equality, membership is Boolean membership,
-implication is Heyting implication and `∀` is the infimum over `S`, as for
-`TauCeti.Forcing.BName.truth`, of which it is the descent
-(`TauCeti.Forcing.SeparatedBName.truth_restrict`). -/
-def truth : ∀ {n : ℕ}, Language.set.BoundedFormula α n → (α → S) → (Fin n → S) → B
-  | _, falsum, _, _ => ⊥
-  | _, equal t₁ t₂, v, xs => eqVal (Sum.elim v xs t₁.toVar).val (Sum.elim v xs t₂.toVar).val
-  | _, rel .mem ts, v, xs =>
-      memVal (Sum.elim v xs (ts 0).toVar).val (Sum.elim v xs (ts 1).toVar).val
-  | _, imp φ ψ, v, xs => truth φ v xs ⇨ truth ψ v xs
-  | _, all φ, v, xs => ⨅ d : S, truth φ v (Fin.snoc xs d)
+over the set `S`. It is the value `TauCeti.Forcing.BName.truth` over the names whose separated
+names lie in `S`, at names representing the assignment; it does not depend on the representatives
+or on the set of names chosen (`TauCeti.Forcing.SeparatedBName.truth_restrict`). Logical equality
+is Boolean equality, membership is Boolean membership, implication is Heyting implication and `∀`
+is the infimum over `S`. -/
+noncomputable def truth {n : ℕ} (φ : Language.set.BoundedFormula α n) (v : α → S)
+    (xs : Fin n → S) : B :=
+  BName.truth (mk ⁻¹' S) φ (out S ∘ v) (out S ∘ xs)
 
 variable {S} {v : α → S} {xs : Fin n → S}
 
+/-- The Boolean values of a formula over two sets of names with the same separated names agree at
+assignments with the same separated names. -/
+private theorem truth_eq_truth_of_mk_eq {D D' : Set (BName.{v, w} B)} (hD : MapsTo mk D S)
+    (hS : SurjOn mk D S) (hD' : MapsTo mk D' S) (hS' : SurjOn mk D' S)
+    (φ : Language.set.BoundedFormula α n) {v : α → D} {v' : α → D'} {xs : Fin n → D}
+    {xs' : Fin n → D'} (hv : ∀ a, mk (v a).val = mk (v' a).val)
+    (hxs : ∀ i, mk (xs i).val = mk (xs' i).val) :
+    BName.truth D φ v xs = BName.truth D' φ v' xs' := by
+  have hsum {m : ℕ} {ys : Fin m → D} {ys' : Fin m → D'}
+      (hys : ∀ i, mk (ys i).val = mk (ys' i).val) (x : α ⊕ Fin m) :
+      BName.eqVal (Sum.elim v ys x).val (Sum.elim v' ys' x).val = ⊤ := by
+    cases x with
+    | inl a => exact mk_eq_mk.1 (hv a)
+    | inr i => exact mk_eq_mk.1 (hys i)
+  induction φ with
+  | falsum => simp only [BName.truth_falsum]
+  | equal =>
+    rw [BName.truth_equal, BName.truth_equal]
+    exact BName.eqVal_eq_of_eqVal_eq_top (hsum hxs _) (hsum hxs _)
+  | @rel _ l R _ =>
+    obtain rfl : l = 2 := by cases R; rfl
+    rw [BName.truth_rel, BName.truth_rel]
+    exact BName.memVal_eq_of_eqVal_eq_top (hsum hxs _) (hsum hxs _)
+  | imp _ _ ih₁ ih₂ => rw [BName.truth_imp, BName.truth_imp, ih₁ hxs, ih₂ hxs]
+  | all φ ih =>
+    have hsnoc {d : D} {d' : D'} (h : mk d.val = mk d'.val) (i : Fin (_ + 1)) :
+        mk (Fin.snoc (α := fun _ ↦ D) xs d i).val =
+          mk (Fin.snoc (α := fun _ ↦ D') xs' d' i).val := by
+      induction i using Fin.lastCases with
+      | last => simpa only [Fin.snoc_last] using h
+      | cast i => simpa only [Fin.snoc_castSucc] using hxs i
+    rw [BName.truth_all, BName.truth_all]
+    refine le_antisymm (le_iInf fun d' ↦ ?_) (le_iInf fun d ↦ ?_)
+    · obtain ⟨d, hd, h⟩ := hS (hD' d'.property)
+      exact (iInf_le _ ⟨d, hd⟩).trans_eq (ih (hsnoc h))
+    · obtain ⟨d', hd', h⟩ := hS' (hD d.property)
+      exact (iInf_le _ ⟨d', hd'⟩).trans_eq (ih (hsnoc h.symm)).symm
+
+/-- **Descent of the Boolean values of formulas.** Let `D` be a set of names whose separated names
+are exactly the members of `S`. Then the Boolean value over `S` of a formula at the separated names
+of an assignment in `D` is the Boolean value over `D` at that assignment. In particular this holds
+for `S` the image of `D`, and for `D` the preimage of `S`. -/
+theorem truth_restrict {D : Set (BName.{v, w} B)} (hD : MapsTo mk D S) (hS : SurjOn mk D S)
+    (φ : Language.set.BoundedFormula α n) (v : α → D) (xs : Fin n → D) :
+    truth S φ (hD.restrict mk D S ∘ v) (hD.restrict mk D S ∘ xs) = BName.truth D φ v xs :=
+  truth_eq_truth_of_mk_eq (mapsTo_preimage mk S) mk_surjective.surjOn_preimage hD hS φ
+    (fun _ ↦ mk_out S _) fun _ ↦ mk_out S _
+
+/-- Every assignment of separated names in `S` is the assignment of the separated names of an
+assignment of names whose separated names lie in `S`. -/
+private theorem exists_restrict_comp_eq {γ : Type*} (v : γ → S) :
+    ∃ v₀ : γ → mk ⁻¹' S, (mapsTo_preimage mk S).restrict mk (mk ⁻¹' S) S ∘ v₀ = v :=
+  ((mapsTo_preimage mk S).restrict_surjective_iff.2 mk_surjective.surjOn_preimage).comp_left v
+
+private theorem mk_sumElim_out (v : α → S) (xs : Fin n → S) (x : α ⊕ Fin n) :
+    mk (Sum.elim (out S ∘ v) (out S ∘ xs) x).val = (Sum.elim v xs x).val := by
+  cases x <;> exact mk_out S _
+
+/-! ### Recursive equations -/
+
 @[simp]
-theorem truth_falsum : truth S (falsum : Language.set.BoundedFormula α n) v xs = ⊥ := by
-  rw [truth]
+theorem truth_falsum : truth S (falsum : Language.set.BoundedFormula α n) v xs = ⊥ :=
+  BName.truth_falsum
 
 @[simp]
 theorem truth_bot : truth S (⊥ : Language.set.BoundedFormula α n) v xs = ⊥ :=
@@ -245,7 +309,7 @@ theorem truth_bot : truth S (⊥ : Language.set.BoundedFormula α n) v xs = ⊥ 
 theorem truth_equal (t₁ t₂ : Language.set.Term (α ⊕ Fin n)) :
     truth S (equal t₁ t₂) v xs =
       eqVal (Sum.elim v xs t₁.toVar).val (Sum.elim v xs t₂.toVar).val := by
-  rw [truth]
+  rw [truth, BName.truth_equal, ← eqVal_mk_mk, mk_sumElim_out, mk_sumElim_out]
 
 @[simp]
 theorem truth_bdEqual (t₁ t₂ : Language.set.Term (α ⊕ Fin n)) :
@@ -258,8 +322,7 @@ theorem truth_bdEqual (t₁ t₂ : Language.set.Term (α ⊕ Fin n)) :
 theorem truth_rel (R : Language.set.Relations 2) (ts : Fin 2 → Language.set.Term (α ⊕ Fin n)) :
     truth S (rel R ts) v xs =
       memVal (Sum.elim v xs (ts 0).toVar).val (Sum.elim v xs (ts 1).toVar).val := by
-  cases R
-  rw [truth]
+  rw [truth, BName.truth_rel, ← memVal_mk_mk, mk_sumElim_out, mk_sumElim_out]
 
 @[simp]
 theorem truth_mem_boundedFormula₂ (t₁ t₂ : Language.set.Term (α ⊕ Fin n)) :
@@ -269,14 +332,20 @@ theorem truth_mem_boundedFormula₂ (t₁ t₂ : Language.set.Term (α ⊕ Fin n
 
 @[simp]
 theorem truth_imp (φ ψ : Language.set.BoundedFormula α n) :
-    truth S (φ.imp ψ) v xs = truth S φ v xs ⇨ truth S ψ v xs := by
-  rw [truth]
+    truth S (φ.imp ψ) v xs = truth S φ v xs ⇨ truth S ψ v xs :=
+  BName.truth_imp φ ψ
 
 /-- The universal quantifier is interpreted by the infimum over the domain `S`. -/
 @[simp]
 theorem truth_all (φ : Language.set.BoundedFormula α (n + 1)) :
     truth S φ.all v xs = ⨅ d : S, truth S φ v (Fin.snoc xs d) := by
-  rw [truth]
+  obtain ⟨v₀, rfl⟩ := exists_restrict_comp_eq v
+  obtain ⟨xs₀, rfl⟩ := exists_restrict_comp_eq xs
+  have hS := mk_surjective.surjOn_preimage (t := S)
+  rw [truth_restrict _ hS, BName.truth_all]
+  simp only [← truth_restrict (mapsTo_preimage mk S) hS, Fin.comp_snoc]
+  exact ((mapsTo_preimage mk S).restrict_surjective_iff.2 hS).iInf_comp
+    fun d ↦ truth S φ _ (Fin.snoc _ d)
 
 @[simp]
 theorem truth_not (φ : Language.set.BoundedFormula α n) :
@@ -287,37 +356,7 @@ theorem truth_not (φ : Language.set.BoundedFormula α n) :
 theorem truth_top : truth S (⊤ : Language.set.BoundedFormula α n) v xs = ⊤ := by
   simp [top_def]
 
-/-! ### Descent from names -/
-
-/-- **Descent of the Boolean values of formulas.** Let `D` be a set of names whose separated names
-are exactly the members of `S`. Then the Boolean value over `S` of a formula at the separated names
-of an assignment in `D` is the Boolean value over `D` at that assignment. In particular this holds
-for `S` the image of `D`, and for `D` the preimage of `S`. -/
-theorem truth_restrict {D : Set (BName.{v, w} B)} (hD : MapsTo mk D S) (hS : SurjOn mk D S)
-    (φ : Language.set.BoundedFormula α n) (v : α → D) (xs : Fin n → D) :
-    truth S φ (hD.restrict mk D S ∘ v) (hD.restrict mk D S ∘ xs) = BName.truth D φ v xs := by
-  have hsum {m : ℕ} (ys : Fin m → D) (x : α ⊕ Fin m) :
-      (Sum.elim (hD.restrict mk D S ∘ v) (hD.restrict mk D S ∘ ys) x).val =
-        mk (Sum.elim v ys x).val := by
-    cases x <;> simp [MapsTo.val_restrict_apply]
-  induction φ with
-  | falsum => simp
-  | equal => simp [hsum]
-  | @rel _ l R _ =>
-    obtain rfl : l = 2 := by cases R; rfl
-    simp [hsum]
-  | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  | all φ ih =>
-    rw [truth_all, BName.truth_all]
-    simp only [← ih, Fin.comp_snoc]
-    exact (((hD.restrict_surjective_iff).2 hS).iInf_comp
-      fun d ↦ truth S φ (hD.restrict mk D S ∘ v) (Fin.snoc (hD.restrict mk D S ∘ xs) d)).symm
-
-/-- Every assignment of separated names in `S` is the assignment of the separated names of an
-assignment of names whose separated names lie in `S`. -/
-private theorem exists_restrict_comp_eq {γ : Type*} (v : γ → S) :
-    ∃ v₀ : γ → mk ⁻¹' S, (mapsTo_preimage mk S).restrict mk (mk ⁻¹' S) S ∘ v₀ = v :=
-  ((mapsTo_preimage mk S).restrict_surjective_iff.2 mk_surjective.surjOn_preimage).comp_left v
+/-! ### Extensionality -/
 
 /-- The Boolean value of a formula over separated names is extensional: if `b` lies below the
 Boolean equality of the separated names assigned to each variable by two assignments, then together
