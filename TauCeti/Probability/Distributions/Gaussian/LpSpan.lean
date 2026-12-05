@@ -44,6 +44,9 @@ functions.
 
 * `TauCeti.Probability.eLpNorm_id_gaussianReal` and
   `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar`: the `Lᵖ` norms of the laws.
+* `TauCeti.Probability.eLpNorm_id_gaussianReal_lt_top` and
+  `TauCeti.Probability.toReal_eLpNorm_id_gaussianReal_pos`: the real Gaussian constant is finite
+  and, for nonzero variance, positive.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_gaussianReal` and
   `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_properComplexGaussianScalar`: the `Lᵖ` norm of a
   linear combination of random variables.
@@ -88,6 +91,20 @@ theorem eLpNorm_id_gaussianReal (v : ℝ≥0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
   rw [hmom, mul_div_assoc,
     Real.mul_rpow (by positivity) hΓ, ← Real.rpow_mul (by positivity),
     div_mul_eq_mul_div, mul_inv_cancel₀ hp'.ne', ← Real.sqrt_eq_rpow]
+
+/-- The `Lᵖ` norm of a real Gaussian is finite, for `p < ∞`. -/
+theorem eLpNorm_id_gaussianReal_lt_top (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    eLpNorm id p (gaussianReal m v) < ∞ :=
+  (memLp_id_gaussianReal' p hp).eLpNorm_lt_top
+
+/-- The `Lᵖ` norm of a centered real Gaussian of variance `v ≠ 0` is positive, for
+`0 < p < ∞`. -/
+theorem toReal_eLpNorm_id_gaussianReal_pos {v : ℝ≥0} (hv : v ≠ 0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
+    (hp : p ≠ ∞) : 0 < (eLpNorm id p (gaussianReal 0 v)).toReal := by
+  rw [eLpNorm_id_gaussianReal v hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
+  have : 0 < Real.Gamma ((p.toReal + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
+  have : (0 : ℝ) < v := by positivity
+  positivity
 
 /-- The `Lᵖ` norm of a standard proper complex Gaussian, for `0 < p < ∞`, is
 `Γ (1 + p / 2) ^ (1 / p)`. -/
@@ -187,11 +204,7 @@ theorem exists_linearIsometry_lpTwo_gaussianReal [Fact (1 ≤ p)] [DecidableEq �
       (∀ i, J (lp.single 2 i 1) = (eLpNorm id p (gaussianReal 0 v)).toReal⁻¹ • g i) ∧
         Set.range J = closure (Submodule.span ℝ (Set.range g)) := by
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hc : 0 < (eLpNorm id p (gaussianReal 0 v)).toReal := by
-    rw [eLpNorm_id_gaussianReal v hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
-    have : 0 < Real.Gamma ((p.toReal + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
-    have : (0 : ℝ) < v := by positivity
-    positivity
+  have hc := toReal_eLpNorm_id_gaussianReal_pos hv hp₀ hp
   -- Over `ℝ`, `‖a i‖ ^ 2 = a i ^ 2`, and `RCLike.ofReal` is the identity, so the unit-vector
   -- clause of the general statement is the stated one.
   exact exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℝ) g hc fun s a ↦ by

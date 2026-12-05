@@ -82,6 +82,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open TauCeti.Probability (eLpNorm_id_gaussianReal_lt_top toReal_eLpNorm_id_gaussianReal_pos)
 open scoped ENNReal NNReal
 
 namespace TauCeti.Complexification
@@ -128,27 +129,16 @@ private theorem eLpNorm_snd_smul (y : X) (p : ℝ≥0∞) :
   exact congrArg (· * ‖y‖ₑ)
     (eLpNorm_comp_measurePreserving aestronglyMeasurable_id measurePreserving_snd)
 
-private theorem eLpNorm_id_gaussianReal_lt_top (hp : p ≠ ⊤) :
-    eLpNorm id p (gaussianReal 0 1) < ⊤ :=
-  (memLp_id_gaussianReal' p hp).eLpNorm_lt_top
-
 private theorem eLpNorm_gaussianPair_lt_top (hp : p ≠ ⊤) (x y : X) :
     eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) < ⊤ := by
   have hx : MemLp (fun a : ℝ × ℝ ↦ a.1 • x) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
     rw [memLp_iff, eLpNorm_fst_smul]
-    exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top hp) eNorm_lt_top
+    exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top 0 1 hp) eNorm_lt_top
   have hy : MemLp (fun a : ℝ × ℝ ↦ a.2 • y) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
     rw [memLp_iff, eLpNorm_snd_smul]
-    exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top hp) eNorm_lt_top
+    exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top 0 1 hp) eNorm_lt_top
   exact eLpNorm_add_lt_top hx hy
-
-/-- The Gaussian constant `cₚ = ‖γ₁‖_{Lᵖ}` is positive for `0 < p < ∞`. -/
-private theorem toReal_eLpNorm_id_gaussianReal_pos (hp₀ : p ≠ 0) (hp : p ≠ ⊤) :
-    0 < (eLpNorm id p (gaussianReal 0 1)).toReal := by
-  rw [TauCeti.Probability.eLpNorm_id_gaussianReal 1 hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
-  have := Real.Gamma_pos_of_pos (by positivity : 0 < (p.toReal + 1) / 2)
-  positivity
 
 /-- Multiplication by `c = ‖c‖ e^{iθ}` replaces the Gaussian pair by `‖c‖` times its rotation by
 `θ`, which has the same law up to the factor `‖c‖`. -/
@@ -234,7 +224,7 @@ theorem gaussianPairNorm_ofReal (hp₀ : p ≠ 0) (hp : p ≠ ⊤) (x : X) :
     gaussianPairNorm p (ofReal x) = ‖x‖ := by
   simp only [gaussianPairNorm_def, ofReal_re, ofReal_im, smul_zero, add_zero, eLpNorm_fst_smul,
     ENNReal.toReal_mul, toReal_eNorm]
-  rw [mul_div_cancel_left₀ _ (toReal_eLpNorm_id_gaussianReal_pos hp₀ hp).ne']
+  rw [mul_div_cancel_left₀ _ (toReal_eLpNorm_id_gaussianReal_pos one_ne_zero hp₀ hp).ne']
 
 /-- The triangle inequality for the Gaussian norm, by Minkowski's inequality in `Lᵖ`. -/
 theorem gaussianPairNorm_add_le (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z w : Complexification X) :
@@ -251,26 +241,29 @@ theorem gaussianPairNorm_add_le (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z w : Complex
   rw [hfun]
   exact eLpNorm_add_le hp
 
+/-- For `1 ≤ p < ∞`, the Gaussian norm dominates the norm of the real part. -/
 theorem norm_re_le_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z : Complexification X) :
     ‖z.re‖ ≤ gaussianPairNorm p z := by
-  have hc := toReal_eLpNorm_id_gaussianReal_pos (zero_lt_one.trans_le hp).ne' hfin
+  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero (zero_lt_one.trans_le hp).ne' hfin
   rw [gaussianPairNorm_def, le_div_iff₀ hc]
   have h := ENNReal.toReal_mono (eLpNorm_gaussianPair_lt_top hfin z.re z.im).ne
     (eLpNorm_fst_smul_le hp z.re z.im)
   rwa [eLpNorm_fst_smul, ENNReal.toReal_mul, toReal_eNorm, mul_comm] at h
 
+/-- For `1 ≤ p < ∞`, the Gaussian norm dominates the norm of the imaginary part. -/
 theorem norm_im_le_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z : Complexification X) :
     ‖z.im‖ ≤ gaussianPairNorm p z := by
   have h := norm_re_le_gaussianPairNorm hp hfin (Complex.I • z)
   rwa [gaussianPairNorm_smul, Complex.norm_I, one_mul, smul_re, Complex.I_re, Complex.I_im,
     zero_smul, one_smul, zero_sub, norm_neg] at h
 
+/-- For `1 ≤ p < ∞`, the Gaussian norm of `x + i y` is at most `‖x‖ + ‖y‖`. -/
 theorem gaussianPairNorm_le_norm_re_add_norm_im (hp : 1 ≤ p) (hfin : p ≠ ⊤)
     (z : Complexification X) :
     gaussianPairNorm p z ≤ ‖z.re‖ + ‖z.im‖ := by
-  have hc := toReal_eLpNorm_id_gaussianReal_pos (zero_lt_one.trans_le hp).ne' hfin
+  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero (zero_lt_one.trans_le hp).ne' hfin
   rw [gaussianPairNorm_def, div_le_iff₀ hc]
-  have hlt := (eLpNorm_id_gaussianReal_lt_top hfin).ne
+  have hlt := (eLpNorm_id_gaussianReal_lt_top 0 1 hfin).ne
   have h : eLpNorm (fun a : ℝ × ℝ ↦ a.1 • z.re + a.2 • z.im) p
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) ≤
       eLpNorm id p (gaussianReal 0 1) * ‖z.re‖ₑ + eLpNorm id p (gaussianReal 0 1) * ‖z.im‖ₑ := by
@@ -315,6 +308,8 @@ theorem completeSpace_gaussianPairAddGroupNorm [CompleteSpace X] (hp : 1 ≤ p) 
     @CompleteSpace (Complexification X)
       (gaussianPairAddGroupNorm (X := X) hp hfin).toNormedAddCommGroup.toUniformSpace := by
   let _ := (gaussianPairAddGroupNorm (X := X) hp hfin).toNormedAddCommGroup
+  -- The norm of `AddGroupNorm.toNormedAddCommGroup` is the underlying function by definition;
+  -- Mathlib states no lemma for this, so `rfl` unfolds the instance.
   have hnorm (z : Complexification X) : ‖z‖ = gaussianPairNorm p z := rfl
   have hlip := AddMonoidHomClass.lipschitz_of_bound (equivProdLm X) 1 fun z ↦ by
     rw [one_mul, hnorm, equivProdLm_apply, Prod.norm_def]
@@ -347,14 +342,6 @@ theorem continuous_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) :
   have := le_max_right (dist q.1 q'.1) (dist q.2 q'.2)
   rw [Real.dist_eq, abs_sub_le_iff, NNReal.coe_ofNat, Prod.dist_eq]
   constructor <;> linarith
-
-/-- The Gaussian norm of `x + i 0` is `‖x‖`. -/
-private theorem gaussianPairNorm_mk_zero (hp₀ : p ≠ 0) (hp : p ≠ ⊤) (x : X) :
-    gaussianPairNorm p (⟨x, 0⟩ : Complexification X) = ‖x‖ := by
-  rw [← gaussianPairNorm_ofReal hp₀ hp x]
-  congr 1
-  ext <;> simp
-
 end Norm
 
 /-! ### Mixed norms and the complexification of operators
@@ -377,13 +364,13 @@ private theorem rpow_mul_eNorm_gaussianPairNorm_rpow (hp₀ : p ≠ 0) (hp : p �
         ‖gaussianPairNorm p (⟨x, y⟩ : Complexification X)‖ₑ ^ p.toReal =
       eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
         ((gaussianReal 0 1).prod (gaussianReal 0 1)) ^ p.toReal := by
-  have hc := toReal_eLpNorm_id_gaussianReal_pos hp₀ hp
+  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero hp₀ hp
   have hcne : eLpNorm id p (gaussianReal 0 1) ≠ 0 := fun h ↦ by simp [h] at hc
   rw [← ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
     Real.eNorm_of_nonneg (gaussianPairNorm_nonneg p _), gaussianPairNorm_def,
     ENNReal.ofReal_div_of_pos hc, ENNReal.ofReal_toReal (eLpNorm_gaussianPair_lt_top hp x y).ne,
-    ENNReal.ofReal_toReal (eLpNorm_id_gaussianReal_lt_top hp).ne,
-    ENNReal.mul_div_cancel hcne (eLpNorm_id_gaussianReal_lt_top hp).ne]
+    ENNReal.ofReal_toReal (eLpNorm_id_gaussianReal_lt_top 0 1 hp).ne,
+    ENNReal.mul_div_cancel hcne (eLpNorm_id_gaussianReal_lt_top 0 1 hp).ne]
 
 /-- **Mixed norms of Gaussian combinations.** For a.e. strongly measurable `f, g : S → X`, the
 average over the Gaussian pair `(a₁, a₂)` of `‖a₁ f + a₂ g‖_{Lᵖ(μ)} ^ p` is `cₚ ^ p` times the
@@ -409,7 +396,7 @@ theorem lintegral_eLpNorm_gaussianPair_rpow [SFinite μ] (hp : 1 ≤ p) (hfin : 
     exact ((hfst.smul hf.comp_fst).add (hsnd.smul hg.comp_fst)).eNorm.pow_const _
   rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hfin hN,
     ← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-      (eLpNorm_id_gaussianReal_lt_top hfin).ne)]
+      (eLpNorm_id_gaussianReal_lt_top 0 1 hfin).ne)]
   simp_rw [rpow_mul_eNorm_gaussianPairNorm_rpow hp₀ hfin, ← lintegral_rpow_enorm_eq_eLpNorm_rpow
     hp₀ hfin (aestronglyMeasurable_gaussianPair _ _)]
   rw [lintegral_lintegral_swap hprod]
@@ -429,27 +416,41 @@ variable {X Y S R : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAdd
   [NormedSpace ℝ Y] [MeasurableSpace S] [MeasurableSpace R] {μ : Measure S} {ν : Measure R}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- The `Lᵖ` seminorm of the pointwise combination `s ↦ a • u s + b • v s` is the norm of
+`a • u + b • v` in `Lᵖ`. -/
+private theorem eLpNorm_smul_add_smul_coeFn {E W : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace W] {m : Measure W} (a b : ℝ) (u v : Lp E p m) :
+    eLpNorm (fun s ↦ a • u s + b • v s) p m = ‖a • u + b • v‖ₑ := by
+  rw [Lp.eNorm_def]
+  exact eLpNorm_congr_ae (Lp.coeFn_add_ae_eq_of_ae_eq (Lp.coeFn_smul _ _) (Lp.coeFn_smul _ _)).symm
+
+/-- An element of a submodule of `Lᵖ` has the same extended norm as its coercion. -/
+private theorem eNorm_coe_submodule {M : Submodule ℝ (Lp X p μ)} (f : M) :
+    ‖(f : Lp X p μ)‖ₑ = ‖f‖ₑ := by
+  rw [← ofReal_norm, Submodule.norm_coe, ofReal_norm]
+
+/-- The Gaussian fibre norms of `u + i 0` have `Lᵖ` norm `‖u‖ₑ`. -/
+private theorem eLpNorm_gaussianPairNorm_mk_zero {E W : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace W] {m : Measure W} (hp : p ≠ ⊤) (u : Lp E p m) :
+    eLpNorm (fun s ↦ gaussianPairNorm p (⟨u s, (0 : Lp E p m) s⟩ : Complexification E)) p m =
+      ‖u‖ₑ := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [Lp.eNorm_def, ← eLpNorm_norm (u : W → E) (Lp.aestronglyMeasurable _)]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_zero E p m] with s hs
+  rw [hs, Pi.zero_apply, ← gaussianPairNorm_ofReal hp₀ hp (u s)]
+  congr 1
+  ext <;> simp
+
 /-- In `Lᵖ`, the combination `a₁ T f + a₂ T g` is `T (a₁ f + a₂ g)`, so its norm is at most
 `‖T‖ ‖a₁ f + a₂ g‖`. -/
 private theorem eLpNorm_smul_add_smul_apply_le {M : Submodule ℝ (Lp X p μ)}
     (T : M →L[ℝ] Lp Y p ν) (f g : M) (a : ℝ × ℝ) :
     eLpNorm (fun t ↦ a.1 • T f t + a.2 • T g t) p ν ≤
       ‖T‖ₑ * eLpNorm (fun s ↦ a.1 • (f : Lp X p μ) s + a.2 • (g : Lp X p μ) s) p μ := by
-  have hT : eLpNorm (fun t ↦ a.1 • T f t + a.2 • T g t) p ν = ‖T (a.1 • f + a.2 • g)‖ₑ := by
-    rw [map_add, map_smul, map_smul, Lp.eNorm_def]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_add (a.1 • T f) (a.2 • T g), Lp.coeFn_smul a.1 (T f),
-      Lp.coeFn_smul a.2 (T g)] with t h₁ h₂ h₃
-    rw [h₁, Pi.add_apply, h₂, h₃, Pi.smul_apply, Pi.smul_apply]
-  have hx : ‖a.1 • f + a.2 • g‖ₑ =
-      eLpNorm (fun s ↦ a.1 • (f : Lp X p μ) s + a.2 • (g : Lp X p μ) s) p μ := by
-    rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, Submodule.coe_add, Submodule.coe_smul,
-      Submodule.coe_smul, Lp.eNorm_def]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_add (a.1 • (f : Lp X p μ)) (a.2 • (g : Lp X p μ)),
-      Lp.coeFn_smul a.1 (f : Lp X p μ), Lp.coeFn_smul a.2 (g : Lp X p μ)] with s h₁ h₂ h₃
-    rw [h₁, Pi.add_apply, h₂, h₃, Pi.smul_apply, Pi.smul_apply]
-  rw [hT, ← hx]
+  rw [eLpNorm_smul_add_smul_coeFn, eLpNorm_smul_add_smul_coeFn, ← map_smul, ← map_smul,
+    ← map_add, ← Submodule.coe_smul, ← Submodule.coe_smul, ← Submodule.coe_add,
+    eNorm_coe_submodule]
   exact T.le_opENorm _
 
 /-- **Complexification of a bounded real operator on Bochner spaces.** Let `T` be a bounded real
@@ -463,7 +464,7 @@ theorem eLpNorm_gaussianPairNorm_le [SFinite μ] [SFinite ν] (hp : p ≠ ⊤)
         gaussianPairNorm p (⟨(f : Lp X p μ) s, (g : Lp X p μ) s⟩ : Complexification X)) p μ := by
   have hp₁ : 1 ≤ p := Fact.out
   have hP : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp₁).ne' hp
-  have hc := toReal_eLpNorm_id_gaussianReal_pos (zero_lt_one.trans_le hp₁).ne' hp
+  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero (zero_lt_one.trans_le hp₁).ne' hp
   set c := eLpNorm id p (gaussianReal 0 1) ^ p.toReal
   have hc₀ : c ≠ 0 := by
     refine (ENNReal.rpow_pos ?_ ?_).ne'
@@ -495,25 +496,11 @@ theorem isLeast_opNNNorm_gaussianPairNorm [SFinite μ] [SFinite ν] (hp : p ≠ 
           gaussianPairNorm p (⟨(f : Lp X p μ) s, (g : Lp X p μ) s⟩ : Complexification X)) p μ}
       ‖T‖₊ := by
   refine ⟨fun f g ↦ T.eLpNorm_gaussianPairNorm_le hp f g, fun C hC ↦ ?_⟩
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   refine T.opNNNorm_le_bound C fun f ↦ ?_
   have h := hC f 0
   rw [map_zero] at h
-  have hY : eLpNorm (fun t ↦ gaussianPairNorm p (⟨T f t, (0 : Lp Y p ν) t⟩ : Complexification Y))
-      p ν = ‖T f‖ₑ := by
-    rw [Lp.eNorm_def, ← eLpNorm_norm (T f : R → Y) (Lp.aestronglyMeasurable _)]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_zero Y p ν] with t ht
-    rw [ht, Pi.zero_apply, gaussianPairNorm_mk_zero hp₀ hp]
-  have hX : eLpNorm (fun s ↦
-      gaussianPairNorm p (⟨(f : Lp X p μ) s, ((0 : M) : Lp X p μ) s⟩ : Complexification X)) p μ =
-        ‖f‖ₑ := by
-    rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, Lp.eNorm_def,
-      ← eLpNorm_norm ((f : Lp X p μ) : S → X) (Lp.aestronglyMeasurable _)]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_zero X p μ] with s hs
-    rw [Submodule.coe_zero, hs, Pi.zero_apply, gaussianPairNorm_mk_zero hp₀ hp]
-  rw [hY, hX, eNorm_eq_nnNorm, eNorm_eq_nnNorm] at h
+  rw [Submodule.coe_zero, eLpNorm_gaussianPairNorm_mk_zero hp, eLpNorm_gaussianPairNorm_mk_zero hp,
+    eNorm_coe_submodule, eNorm_eq_nnNorm, eNorm_eq_nnNorm] at h
   exact_mod_cast h
 
 end ContinuousLinearMap
