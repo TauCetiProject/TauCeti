@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Flow
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel
-import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 
 /-!
 # Covering multiplicity and homology divisibility of closed suspension orbits
@@ -32,7 +32,8 @@ for some class `c`.
   the same image for every multiple of `m`, so their image does not record the multiplicity.
 * **Divisors of the class divide the period.** If `[γ] = k • c`, then `k` divides `d`, since the
   projection of `Y_φ` to the base circle sends `[γ]` to `d` times the circuit class of `ℝ / ℤ`
-  (`TauCeti.SmoothMappingTorus.dvd_of_zsmul_eq_closedOrbitHomologyClass`).
+  (`TauCeti.SmoothMappingTorus.singularHomologyMap_proj_closedOrbitHomologyClass`,
+  `TauCeti.SmoothMappingTorus.dvd_of_zsmul_eq_closedOrbitHomologyClass`).
 
 So the multiplicity divides the class, and every divisor of the class divides the period. For a
 linear map `φ(x) = A • x` of the torus `ι → ℝ / pℤ`, with `det (1 - Aᵈ) ≠ 0`, the class of `γ` is
@@ -44,14 +45,14 @@ fibre
 divisible by `k` exactly when `k` divides both `d` and the torsion label
 (`TauCeti.SmoothMappingTorus.exists_zsmul_eq_closedOrbitHomologyClass_iff`). When
 `det (1 - A) = ±1`, the torsion group `ℤⁱ ⧸ (1 - A) ℤⁱ` is trivial, `[γ] = d • [γ₀]`
-(`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_nsmul_of_natAbs_det_eq_one`), and `[γ]`
+(`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_nsmul_of_isUnit_det`), and `[γ]`
 is divisible by exactly the divisors of its period
-(`TauCeti.SmoothMappingTorus.exists_zsmul_eq_closedOrbitHomologyClass_iff_of_natAbs_det_eq_one`),
+(`TauCeti.SmoothMappingTorus.exists_zsmul_eq_closedOrbitHomologyClass_iff_of_isUnit_det`),
 whatever its multiplicity.
 
 **The cat map.** For Arnold's cat map `A = !![2, 1; 1, 1]`, `det (1 - A) = -1`, the square of the
 cat map has five fixed points and the cat map only one, so the cat map has a point of least period
-two (`TauCeti.SmoothMappingTorus.exists_minimalPeriod_eq_two_of_coe_eq_catMapUnit_smul`). Its
+two (`TauCeti.exists_minimalPeriod_catMapUnit_smul_eq_two`). Its
 closed orbit is primitive, of multiplicity one, and its class is `2 • [γ₀]`
 (`TauCeti.SmoothMappingTorus.`
 `exists_isPrimitive_and_closedOrbitHomologyClass_eq_two_nsmul_of_coe_eq_catMapUnit_smul`).
@@ -69,7 +70,7 @@ orbit may lie in a divisible class.
 * `TauCeti.SmoothMappingTorus.exists_zsmul_eq_closedOrbitHomologyClass_iff`: for a linear torus
   map, the divisors of the class of a closed orbit are the common divisors of its period and its
   torsion label.
-* `TauCeti.SmoothMappingTorus.exists_zsmul_eq_closedOrbitHomologyClass_iff_of_natAbs_det_eq_one`:
+* `TauCeti.SmoothMappingTorus.exists_zsmul_eq_closedOrbitHomologyClass_iff_of_isUnit_det`:
   when `det (1 - A) = ±1`, they are the divisors of its period.
 * `TauCeti.SmoothMappingTorus.`
   `exists_isPrimitive_and_closedOrbitHomologyClass_eq_two_nsmul_of_coe_eq_catMapUnit_smul`:
@@ -125,24 +126,12 @@ closed orbit through a point of period `d` is `k • c` for some class `c`, then
 theorem dvd_of_zsmul_eq_closedOrbitHomologyClass (h : IsPeriodicPt φ d x) {k : ℤ}
     {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
     (hc : k • c = closedOrbitHomologyClass h) : k ∣ d := by
-  have hd : (d : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ) := ⟨d, by simp⟩
-  let π : C(SmoothMappingTorus φ, UnitAddCircle) := ⟨proj φ, continuous_proj φ⟩
-  -- The base projection of the closed orbit winds `d` times around the base circle.
-  have hcomp : π.comp ⟨closedOrbit φ h, continuous_closedOrbit h⟩ =
-      ⟨AddCircle.coverMap hd, AddCircle.continuous_coverMap hd⟩ := by
-    ext θ
-    induction θ using QuotientAddGroup.induction_on with
-    | H t => simp [π, closedOrbit_coe, proj_mk]
-  have hπ : ContinuousMap.singularHomologyMap ℤ 1 π (closedOrbitHomologyClass h) =
-      (d : ℤ) • AddCircle.fundamentalClass 1 := by
-    rw [closedOrbitHomologyClass_def, ← ContinuousMap.singularHomologyMap_comp, hcomp,
-      AddCircle.singularHomologyMap_coverMap_fundamentalClass hd d (by simp)]
-  refine ⟨AddCircle.firstHomologyAddEquiv 1 (ContinuousMap.singularHomologyMap ℤ 1 π c), ?_⟩
-  have := congrArg (AddCircle.firstHomologyAddEquiv 1) hπ
-  rw [← hc, map_zsmul, map_zsmul, map_zsmul, AddCircle.firstHomologyAddEquiv_fundamentalClass,
-    smul_eq_mul, smul_eq_mul, mul_one] at this
-  exact this.symm
-
+  -- The base projection sends `[γ]` to `d` times the circuit class of the base circle.
+  have hπ := congrArg (AddCircle.firstHomologyAddEquiv 1)
+    (singularHomologyMap_proj_closedOrbitHomologyClass h)
+  refine ⟨AddCircle.firstHomologyAddEquiv 1
+    (ContinuousMap.singularHomologyMap ℤ 1 ⟨proj φ, continuous_proj φ⟩ c), ?_⟩
+  simpa [← hc, AddCircle.firstHomologyAddEquiv_fundamentalClass] using hπ.symm
 
 end General
 
@@ -185,7 +174,7 @@ theorem exists_zsmul_eq_closedOrbitHomologyClass_iff (hφ : ⇑φ = fun y ↦ A 
   rw [closedOrbitHomologyClass_eq_torsionPeriodClassHom hφ hd hx,
     exists_zsmul_eq_torsionPeriodClassHom_iff]
 
-variable (hφ : ⇑φ = fun y ↦ A • y) (hdet : (1 - (A : Matrix ι ι ℤ)).det.natAbs = 1)
+variable (hφ : ⇑φ = fun y ↦ A • y) (hdet : IsUnit (1 - (A : Matrix ι ι ℤ)).det)
 include hdet
 
 include hφ in
@@ -193,13 +182,13 @@ include hφ in
 Arnold's cat map, the class of the closed orbit through a point of period `d` is `d • [γ₀]`, where
 `[γ₀]` is the class of the closed orbit of period `1` through `0`: the torsion group
 `ℤⁱ ⧸ (1 - A) ℤⁱ` is trivial, so a class of `H₁(Y_φ; ℤ)` is determined by its time period. -/
-theorem closedOrbitHomologyClass_eq_nsmul_of_natAbs_det_eq_one {x : ι → AddCircle p}
+theorem closedOrbitHomologyClass_eq_nsmul_of_isUnit_det {x : ι → AddCircle p}
     (hx : IsPeriodicPt φ d x) :
     closedOrbitHomologyClass hx =
       d • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) := by
   have : Subsingleton ((ι → ℤ) ⧸
       (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
-    Matrix.subsingleton_quotient_range_mulVecLin_of_natAbs_det_eq_one hdet
+    Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det hdet
   -- Write the class as `n • [γ₀] - j c`; then `c = 0`, and `n = d` is its time period.
   obtain ⟨⟨c, n⟩, hcn⟩ := torsionPeriodClassHom_surjective hφ (closedOrbitHomologyClass hx)
   have hn : (d : ℤ) = n := by
@@ -212,11 +201,11 @@ include hφ in
 /-- **Divisibility of closed orbits when `det (1 - A) = ±1`.** For `φ(x) = A • x` with
 `det (1 - A) = ±1`, the class of the closed orbit through a point of period `d` is divisible by `k`
 exactly when `k` divides `d`, whatever the multiplicity of the closed orbit. -/
-theorem exists_zsmul_eq_closedOrbitHomologyClass_iff_of_natAbs_det_eq_one {x : ι → AddCircle p}
+theorem exists_zsmul_eq_closedOrbitHomologyClass_iff_of_isUnit_det {x : ι → AddCircle p}
     (hx : IsPeriodicPt φ d x) (k : ℤ) :
     (∃ h, k • h = closedOrbitHomologyClass hx) ↔ k ∣ d := by
   have hγ : closedOrbitHomologyClass hx = torsionPeriodClassHom φ hφ (0, d) := by
-    rw [closedOrbitHomologyClass_eq_nsmul_of_natAbs_det_eq_one hφ hdet hx,
+    rw [closedOrbitHomologyClass_eq_nsmul_of_isUnit_det hφ hdet hx,
       torsionPeriodClassHom_apply, map_zero, sub_zero, natCast_zsmul]
   rw [hγ, exists_zsmul_eq_torsionPeriodClassHom_iff, and_iff_right ⟨0, smul_zero k⟩]
 
@@ -230,41 +219,6 @@ variable {p : ℝ} [Fact (0 < p)]
   {φ : (Fin 2 → AddCircle p) ≃ₘ⟮ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ),
     ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)⟯ (Fin 2 → AddCircle p)}
 
-/-- **The cat map has a point of least period two.** The square of the cat map `x ↦ P • x` of the
-torus `Fin 2 → AddCircle p`, `P = !![2, 1; 1, 1]`, has `|2 - tr P²| = 5` fixed points, while the
-cat map has only `|2 - tr P| = 1`, so some fixed point of the square has least period two. -/
-theorem exists_minimalPeriod_eq_two_of_coe_eq_catMapUnit_smul
-    (hφ : ⇑φ = fun y ↦ catMapUnit • y) : ∃ x, minimalPeriod φ x = 2 := by
-  have hp : p ≠ 0 := (Fact.out : 0 < p).ne'
-  have h₁ := nat_card_fixedPoints_iterate_catMapUnit_smul p hp 1
-  have h₂ := nat_card_fixedPoints_iterate_catMapUnit_smul p hp 2
-  rw [show (2 - (catMap ^ 1).trace).natAbs = 1 by
-    simp [catMap_def, Matrix.trace_fin_two]] at h₁
-  rw [show (2 - (catMap ^ 2).trace).natAbs = 5 by
-    simp [catMap_def, Matrix.trace_fin_two, sq]] at h₂
-  rw [← hφ] at h₁ h₂
-  by_contra hne
-  simp only [not_exists] at hne
-  -- Every fixed point of `φ²` has least period `1` or `2`, so it is a fixed point of `φ`.
-  have hsub : fixedPoints (⇑φ)^[2] ⊆ fixedPoints (⇑φ)^[1] := by
-    intro y hy
-    have hy : IsPeriodicPt φ 2 y := hy
-    have hdvd := hy.minimalPeriod_dvd
-    have hpos := hy.minimalPeriod_pos two_pos
-    have hle := Nat.le_of_dvd two_pos hdvd
-    have h1 : minimalPeriod φ y = 1 := by
-      have := hne y
-      omega
-    rw [← h1]
-    exact isPeriodicPt_minimalPeriod φ y
-  have hfin : (fixedPoints (⇑φ)^[1]).Finite :=
-    have : Finite (fixedPoints (⇑φ)^[1]) :=
-      Nat.finite_of_card_ne_zero (by rw [h₁]; exact one_ne_zero)
-    Set.toFinite _
-  have := Nat.card_mono hfin hsub
-  rw [h₁, h₂] at this
-  omega
-
 /-- **A primitive closed orbit in a divisible class.** For the cat map `φ(x) = P • x` of the torus
 `Fin 2 → AddCircle p`, `P = !![2, 1; 1, 1]`, there is a point `x` of period two whose closed orbit
 is primitive, of multiplicity one, and whose class in `H₁(Y_φ; ℤ)` is `2 • [γ₀]`, where `[γ₀]` is
@@ -276,12 +230,13 @@ theorem exists_isPrimitive_and_closedOrbitHomologyClass_eq_two_nsmul_of_coe_eq_c
       (flowClosedOrbit φ hx two_pos).IsPrimitive ∧
         closedOrbitHomologyClass hx =
           2 • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) := by
-  obtain ⟨x, hx⟩ := exists_minimalPeriod_eq_two_of_coe_eq_catMapUnit_smul hφ
+  obtain ⟨x, hx⟩ := exists_minimalPeriod_catMapUnit_smul_eq_two p (Fact.out : 0 < p).ne'
+  rw [← hφ] at hx
   have hper := isPeriodicPt_minimalPeriod φ x
   rw [hx] at hper
   refine ⟨x, hper, (isPrimitive_flowClosedOrbit_iff hper two_pos).2 hx, ?_⟩
-  exact closedOrbitHomologyClass_eq_nsmul_of_natAbs_det_eq_one hφ
-    (by rw [coe_catMapUnit, det_one_sub_catMap]; rfl) hper
+  exact closedOrbitHomologyClass_eq_nsmul_of_isUnit_det hφ
+    (by rw [coe_catMapUnit, det_one_sub_catMap]; exact isUnit_one.neg) hper
 
 end CatMap
 

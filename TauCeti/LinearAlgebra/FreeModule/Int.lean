@@ -51,8 +51,6 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
   infinite.
 * `Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero`: the cokernel of a square integer matrix
   of nonzero determinant is finite.
-* `Matrix.subsingleton_quotient_range_mulVecLin_of_natAbs_det_eq_one`: the cokernel of a square
-  integer matrix of determinant `±1` is trivial.
 * `Module.Basis.card_quotient_span_range_nsmul`: rescaling the vectors of a finite integral basis
   by natural numbers `m k`, the quotient by the span of the `m k • b k` has `Nat.card` equal to
   `∏ k, m k`.
@@ -161,13 +159,6 @@ theorem Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero {ι : Type*} [Fint
   Nat.finite_of_card_ne_zero (by
     rw [A.natCard_quotient_range_mulVecLin_eq_natAbs_det]
     exact Int.natAbs_ne_zero.2 hA)
-
-/-- The cokernel `ℤ^ι ⧸ A ℤ^ι` of a square integer matrix with `det A = ±1` is trivial: it has
-`|det A| = 1` element. -/
-theorem Matrix.subsingleton_quotient_range_mulVecLin_of_natAbs_det_eq_one {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.det.natAbs = 1) :
-    Subsingleton ((ι → ℤ) ⧸ LinearMap.range A.mulVecLin) :=
-  (Nat.card_eq_one_iff_unique.1 (A.natCard_quotient_range_mulVecLin_eq_natAbs_det.trans hA)).1
 
 /-! ### Rescaled bases -/
 
