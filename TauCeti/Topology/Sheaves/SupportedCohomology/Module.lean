@@ -548,14 +548,14 @@ lemma supportedModuleHPresheafMap_app_supportedModuleHPresheafMap_app {T : Close
 lemma supportedModuleHPresheafMap_refl (Z : Closeds X) (n : ℕ) :
     F.supportedModuleHPresheafMap (le_refl Z) n = 𝟙 _ := by
   ext W x
-  exact F.supportedModuleHPresheafMap_refl_app_apply Z n (op W) x
+  exact F.supportedModuleHPresheafMap_refl_app_apply Z n W x
 
 @[reassoc (attr := simp)]
 lemma supportedModuleHPresheafMap_comp {T : Closeds X} (hZS : Z ≤ S) (hST : S ≤ T) (n : ℕ) :
     F.supportedModuleHPresheafMap hZS n ≫ F.supportedModuleHPresheafMap hST n =
       F.supportedModuleHPresheafMap (hZS.trans hST) n := by
   ext W x
-  exact F.supportedModuleHPresheafMap_app_supportedModuleHPresheafMap_app hZS hST n (op W) x
+  exact F.supportedModuleHPresheafMap_app_supportedModuleHPresheafMap_app hZS hST n W x
 
 /-- Under `supportedModuleHZeroEquiv`, enlarging the support in degree zero is the inclusion of
 `Γ_Z(W, F)` in `Γ_S(W, F)`. -/
@@ -771,7 +771,7 @@ lemma supportedModuleHPresheaf_hom_ext {S : Closeds X}
     (h : ∀ (W : (Opens X)ᵒᵖ) (x : F.supportedModuleH S W.unop m), φ.app W x = ψ.app W x) :
     φ = ψ := by
   ext W x
-  exact h (op W) x
+  exact h W x
 
 /-- Evaluating a sum of morphisms of supported cohomology presheaves on a class adds their
 values. -/

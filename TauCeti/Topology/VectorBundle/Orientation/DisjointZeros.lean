@@ -194,7 +194,5 @@ theorem eulerClass_eq_add_of_disjoint {Z₁ Z₂ : Set B} (hZ₁ : IsClosed Z₁
     o₃.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero hF₃ hs₃ hs₃₀, hsplit, map_add,
     TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply,
     TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply]
-  -- The two sides differ only in reading subsets of `B` as subsets of `TopCat.of B`.
-  rfl
 
 end TauCeti.VectorBundleOrientation

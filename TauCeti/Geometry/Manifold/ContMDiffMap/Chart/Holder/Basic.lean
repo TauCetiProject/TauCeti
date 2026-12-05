@@ -636,7 +636,7 @@ instance instCompleteSpace : CompleteSpace (A.CkHolderSpace k α F) := by
         le_rfl).restrict (A.piece i)) := by
     refine ContMDiffMap.holderWith_restrict_chartIteratedFDeriv_of_tendsto (l := atTop)
       (u := fun m ↦ v n - v m) (fun z hz ↦ ?_) (.of_forall fun m ↦ ?_) ?_
-    · simp only [ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+    · simp only [ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
       exact tendsto_const_nhds.sub (hpt i z hz)
     · rw [← map_sub]
       exact memChartHolder (u n - u m) i

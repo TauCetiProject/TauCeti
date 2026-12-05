@@ -74,7 +74,7 @@ variable {C : Type u} [Category.{v} C] {X : TopCat.{w}} [HasLimitsOfSize.{w, w} 
 /-- The diagram of the values of a K-presheaf `F` on the compact subsets of an open set `U`,
 indexed by these compact sets ordered by reverse inclusion. -/
 abbrev compactsInsideDiagram (F : KPresheaf C X) (U : Opens X) : (↥U.compactsInside)ᵒᵖ ⥤ C :=
-  (Set.mono_coe U.compactsInside).functor.op ⋙ F
+  (Set.subtypeVal_monotone U.compactsInside).functor.op ⋙ F
 
 /-- The presheaf of a K-presheaf `F`: its value on an open set `U` is the limit of the values of `F`
 on the compact subsets of `U`, and its restriction maps forget the components on the compact sets
@@ -145,9 +145,9 @@ theorem toPresheaf_hom_ext (F : KPresheaf C X) {U : Opens X} {Z : C}
 a section to the section whose components are the images of its components. -/
 noncomputable def toPresheafMap {F G : KPresheaf C X} (φ : F ⟶ G) :
     F.toPresheaf ⟶ G.toPresheaf where
-  app U := limMap (Functor.whiskerLeft (Set.mono_coe U.unop.compactsInside).functor.op φ)
+  app U := limMap (Functor.whiskerLeft (Set.subtypeVal_monotone U.unop.compactsInside).functor.op φ)
   naturality U _ i := (limit.map_pre
-    (Functor.whiskerLeft (Set.mono_coe U.unop.compactsInside).functor.op φ)
+    (Functor.whiskerLeft (Set.subtypeVal_monotone U.unop.compactsInside).functor.op φ)
     (Opens.baseChangeCompactsInside_mono i.unop).functor.op).symm
 
 /-- `toPresheafMap φ` sends a section to the section whose components are the images under `φ`. -/
@@ -164,13 +164,13 @@ noncomputable def toPresheafFunctor : KPresheaf C X ⥤ Presheaf C X where
   obj F := F.toPresheaf
   map φ := toPresheafMap φ
   map_id F := by
-    ext U K hK
+    ext ⟨U⟩ K hK
     -- `(𝟙 F.toPresheaf).app U` is `𝟙 _` by definition of the functor category; the category
     -- instance on `Presheaf C X` has no `simp` lemma unfolding it.
     exact (toPresheafMap_app_kRestrict (𝟙 F) U K hK).trans
       ((Category.comp_id _).trans (Category.id_comp _).symm)
   map_comp φ ψ := by
-    ext U K hK
+    ext ⟨U⟩ K hK
     simp
 
 section Functor

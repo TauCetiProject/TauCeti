@@ -799,15 +799,15 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
   refine ⟨R, ∑ i, C i * (2 ^ R * A i), Finset.sum_nonneg fun i _ ↦ by
     have := hC0 i; have := hA0 i; positivity, fun φ hφ B hB η hη ↦ ?_⟩
   -- Since `χ = 1` on the support of `φ`, `φ` is the sum of the pieces `χᵢ φ`.
-  have hφsum : φ = ∑ i, TestFunction.smulLeftCLM (χs i).contDiff φ := by
+  have hφsum : φ = ∑ i, TestFunction.smulLeftCLM' (χs i).contDiff φ := by
     ext y
-    simp only [sum_apply, TestFunction.smulLeftCLM_apply, ← Finset.sum_smul]
+    simp only [sum_apply, TestFunction.smulLeftCLM'_apply, ← Finset.sum_smul]
     by_cases hy : y ∈ tsupport φ
     · rw [← sum_apply, hsum, hχ1.self_of_nhdsSet y (hφ hy), one_smul]
     · simp [image_eq_zero_of_notMem_tsupport hy]
   calc (1 + ‖η‖) ^ N * ‖T.localFourier φ η‖
       ≤ ∑ i, (1 + ‖η‖) ^ N *
-          ‖T.localFourier (TestFunction.smulLeftCLM (χs i).contDiff φ) η‖ := by
+          ‖T.localFourier (TestFunction.smulLeftCLM' (χs i).contDiff φ) η‖ := by
         conv_lhs => rw [hφsum, localFourier_sum_cutoff]
         rw [← Finset.mul_sum]
         gcongr
@@ -943,7 +943,7 @@ theorem isMicrolocallySmoothAt_smulLeftCLM_iff {T : 𝓓'(Ω, ℂ)} {x ξ : E} (
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1 h
   refine isMicrolocallySmoothAt_iff.2
-    ⟨TestFunction.smulLeftCLM hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
+    ⟨TestFunction.smulLeftCLM' hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
   simpa using hdecay
 
 /-- **Smooth multiplication** (Hörmander I, §8.1). The wave front set of a smooth multiple

@@ -66,9 +66,9 @@ zero, averaged over the first step. -/
 theorem markovChainLaw_dirac_hittingAfter_one_lt (hA : MeasurableSet A) (hB : MeasurableSet B)
     (x : α) :
     markovChainLaw (Measure.dirac x) κ
-        {ω | hittingAfter (fun n ω => ω n) A 1 ω < hittingAfter (fun n ω => ω n) B 1 ω} =
+        {ω | Function.hittingAfter ω A 1 < Function.hittingAfter ω B 1} =
       ∫⁻ y, markovChainLaw (Measure.dirac y) κ
-        {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} ∂κ x := by
+        {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0} ∂κ x := by
   have h := markovChainLaw_dirac_preimage_shift_iterate κ 1
     (measurableSet_hittingAfter_coord_lt hA hB 0 0) x
   rw [Function.iterate_one, pow_one] at h
@@ -87,27 +87,27 @@ same probability over the first step: the hitting probability is harmonic for th
 theorem markovChainLaw_dirac_hittingAfter_lt_of_notMem (hA : MeasurableSet A)
     (hB : MeasurableSet B) (hxA : x ∉ A) (hxB : x ∉ B) :
     markovChainLaw (Measure.dirac x) κ
-        {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} =
+        {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0} =
       ∫⁻ y, markovChainLaw (Measure.dirac y) κ
-        {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} ∂κ x := by
+        {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0} ∂κ x := by
   rw [← markovChainLaw_dirac_hittingAfter_one_lt hA hB x]
   refine measure_congr (Filter.Eventually.set_eq ?_)
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
-  rw [hittingAfter_succ_of_notMem (by rwa [hω]),
-    hittingAfter_succ_of_notMem (by rwa [hω])]
+  rw [hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → α) ↦ ω n) (by rwa [hω]),
+    hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → α) ↦ ω n) (by rwa [hω])]
 
 /-- Started in `A` outside `B`, the chain enters `A` strictly before `B` with probability one: it
 enters `A` at time zero and `B` only later, if at all. -/
 theorem markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (hxA : x ∈ A)
     (hxB : x ∉ B) :
     markovChainLaw (Measure.dirac x) κ
-        {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} = 1 := by
+        {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0} = 1 := by
   rw [← measure_univ (μ := markovChainLaw (Measure.dirac x) κ)]
   refine measure_congr (Filter.Eventually.set_eq ?_)
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
-  refine iff_of_true ((hittingAfter_le_of_mem le_rfl (show ω 0 ∈ A by rwa [hω])).trans_lt
+  refine iff_of_true ((Function.hittingAfter_le_of_mem le_rfl (show ω 0 ∈ A by rwa [hω])).trans_lt
     (lt_of_not_ge fun h => ?_)) (Set.mem_univ ω)
-  obtain ⟨j, hj, hjB⟩ := hittingAfter_le_iff.1 h
+  obtain ⟨j, hj, hjB⟩ := Function.hittingAfter_le_iff.1 h
   obtain rfl : j = 0 := by simpa using hj
   exact hxB (hω ▸ hjB)
 
@@ -115,10 +115,10 @@ theorem markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (hxA : x �
 zero. -/
 theorem markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem (hxB : x ∈ B) :
     markovChainLaw (Measure.dirac x) κ
-        {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} = 0 := by
+        {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0} = 0 := by
   rw [measure_eq_zero_iff_ae_notMem]
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
   rw [not_lt]
-  exact (hittingAfter_le_of_mem le_rfl (by rwa [hω])).trans zero_le
+  exact (Function.hittingAfter_le_of_mem le_rfl (by rwa [hω])).trans zero_le
 
 end TauCeti.Probability

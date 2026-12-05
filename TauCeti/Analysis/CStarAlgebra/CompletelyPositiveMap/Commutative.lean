@@ -123,7 +123,7 @@ private theorem exists_sum_smul_approx {n : ℕ} (M : CStarMatrix (Fin n) (Fin n
   · rw [← map_le_map_iff (gelfandStarTransform A), map_zero, ContinuousMap.le_def]
     intro y
     simp only [g, StarAlgEquiv.apply_symm_apply, ContinuousMap.realToRCLike_apply,
-      ContinuousMap.zero_apply]
+      zero_apply]
     exact Complex.zero_le_real.mpr (ρ.nonneg k y)
   have hsum (y : characterSpace ℂ A) : ∑ k, (ρ k y : ℂ) = 1 := by
     have h := ρ.sum_eq_one (Set.mem_univ y)
@@ -132,8 +132,8 @@ private theorem exists_sum_smul_approx {n : ℕ} (M : CStarMatrix (Fin n) (Fin n
   rw [← (gelfandTransform_isometry A).norm_map_of_map_zero (map_zero _),
     ContinuousMap.norm_le _ hε.le]
   intro y
-  simp only [map_sub, map_sum, map_smul, ContinuousMap.sub_apply, ContinuousMap.coe_sum,
-    Finset.sum_apply, ContinuousMap.smul_apply, gelfandTransform_apply_apply, hg, smul_eq_mul]
+  simp only [map_sub, map_sum, map_smul, sub_apply, FunLike.coe_sum,
+    Finset.sum_apply, smul_apply, gelfandTransform_apply_apply, hg, smul_eq_mul]
   calc ‖y (M i j) - ∑ k : t, (k : characterSpace ℂ A) (M i j) * ρ k y‖
       = ‖∑ k, (ρ k y : ℂ) * (y (M i j) - (k : characterSpace ℂ A) (M i j))‖ := by
         rw [Finset.sum_congr rfl fun k _ => mul_sub (ρ k y : ℂ) _ _, Finset.sum_sub_distrib,

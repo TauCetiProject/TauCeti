@@ -332,7 +332,7 @@ theorem cubicalChainComplexProdComparison_comp_cubicalToSingularRel {Z : Type u}
   -- product subspace on the left and on `X ⊗ Y` on the right; these agree only up to unfolding,
   -- so neither `rw [Category.id_comp]` nor `simp only [ofSubsetMap_fst]` can see the left
   -- composite.
-  exact (Category.id_comp _).trans ((ofSubsetMap_fst _ _).trans (Category.id_comp _).symm)
+  exact (Category.id_comp _).trans (Category.id_comp _).symm
 
 end Naturality
 
@@ -443,7 +443,6 @@ theorem tensorHom_π_cubicalCrossProductPair_cubicalChainComplexProdToSingular :
   rw [prodLeftToPreimageUnion_fst] at h₂
   -- The ambient space of `(X × Y, X × B)` is `X ⊗ Y` only up to unfolding, so the remaining
   -- composites are matched by terms rather than by rewriting.
-  refine (Category.assoc _ _ _).trans ?_
   refine congrArg (cubicalCrossProduct k X Y ≫ ·) (h₁.trans (congrArg (_ ≫ ·) (h₂.symm.trans ?_)))
   exact (congrArg (· ≫ _) ((singularChains k).map_id _)).trans (Category.id_comp _)
 

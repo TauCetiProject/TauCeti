@@ -867,7 +867,8 @@ theorem exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv_lowerOrd
   -- The bound makes `u ∈ L^s(B(x₀, R/2))`, so `u^s` is integrable there.
   have hint : IntegrableOn (fun x => W1p.value u x ^ s) (Metric.ball x₀ (R / 2)) mu := by
     have hmem : MemLp (W1p.value u) (ENNReal.ofReal s) (mu.restrict (Metric.ball x₀ (R / 2))) :=
-      hbound.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfin.lt_top)
+      (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hs).ne').2
+        (hbound.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfin.lt_top))
     refine (hmem.integrable_norm_rpow (ENNReal.ofReal_pos.2 hs).ne' ENNReal.ofReal_ne_top).congr ?_
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hhalf hεu] with x hx
     rw [ENNReal.toReal_ofReal hs.le, Real.norm_of_nonneg (hε.le.trans hx)]

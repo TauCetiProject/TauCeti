@@ -327,14 +327,14 @@ instance : AddCommGroup (CoordinateHom Z W) :=
           A i' j' ⟨x, hi', hj'⟩ (Z.coordChange i i' x v)}
       zero_mem' := by
         intro i i' j j' x hi hi' hj hj' v
-        simp only [Pi.zero_apply, ContinuousMap.zero_apply, zero_apply, map_zero]
+        simp only [Pi.zero_apply, zero_apply, zero_apply, map_zero]
       add_mem' := by
         intro a b ha hb i i' j j' x hi hi' hj hj' v
-        simp only [Pi.add_apply, ContinuousMap.add_apply, add_apply, map_add]
+        simp only [Pi.add_apply, add_apply, add_apply, map_add]
         rw [ha i i' j j' x hi hi' hj hj', hb i i' j j' x hi hi' hj hj']
       neg_mem' := by
         intro a ha i i' j j' x hi hi' hj hj' v
-        simp only [Pi.neg_apply, ContinuousMap.neg_apply, neg_apply, map_neg]
+        simp only [Pi.neg_apply, neg_apply, neg_apply, map_neg]
         rw [ha i i' j j' x hi hi' hj hj'] }
   let e : CoordinateHom Z W ≃ S :=
     { toFun a := ⟨a.operator, a.compatible⟩

@@ -59,7 +59,7 @@ example : ∀ᵐ ω ∂markovChainLaw (Measure.dirac 0) (cycleKernel 3),
 example (j : ℕ) :
     HasLaw (returnGap (fun k (ω : ℕ → Fin 3) => ω k) 0 j) (Measure.dirac 3)
         (markovChainLaw (Measure.dirac 0) (cycleKernel 3)) ∧
-      HasLaw (hittingAfter (fun k (ω : ℕ → Fin 3) => ω k) {0} 1) (Measure.dirac 3)
+      HasLaw (fun ω : ℕ → Fin 3 ↦ Function.hittingAfter ω {0} 1) (Measure.dirac 3)
         (markovChainLaw (Measure.dirac 0) (cycleKernel 3)) := by
   refine ⟨hasLaw_returnGap_cycleKernel 3 0 0 j, ?_⟩
   simpa using hasLaw_hittingAfter_one_cycleKernel 3 0 0

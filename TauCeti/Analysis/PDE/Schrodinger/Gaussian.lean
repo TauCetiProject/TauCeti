@@ -189,7 +189,7 @@ theorem coeFn_schrodingerPropagator_toLp_gaussian {c : ℝ} (hc : 0 < c) (t : �
   have h := SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul _
     (memLp_phaseSymbol (E := E) laplacianSymbol t).coeFn_toLp hfourier
   rw [schrodingerPropagator_def, phasePropagator_def, ← h]
-  filter_upwards [(𝓕⁻ (a • SchwartzMap.gaussian hb : 𝓢(E, ℂ))).coeFn_toLp 2] with x hx
+  filter_upwards [(𝓕⁻ (a • SchwartzMap.gaussian hb : 𝓢(E, ℂ))).coeFn_toLp two_ne_zero] with x hx
   rw [hx, FourierTransform.fourierInv_smul, smul_apply,
     SchwartzMap.fourierInv_gaussian, smul_eq_mul, ← mul_assoc]
   have hw : w.arg ≠ π := (mem_slitPlane_iff_arg.1 (mem_slitPlane_iff.2 (Or.inl (by simp [w])))).1
@@ -367,10 +367,10 @@ theorem four_mul_pi_rpow_le_of_eLpNorm_schrodingerPropagator_le {A : ℝ}
   set n : ℝ := (finrank ℝ E : ℝ)
   set g : 𝓢(E, ℂ) := SchwartzMap.gaussian (b := π) (by simpa using pi_pos)
   have hg : Integrable (g.toLp 2 (μ := volume)) volume :=
-    (g.integrable (μ := volume)).congr (g.coeFn_toLp 2 volume).symm
+    (g.integrable (μ := volume)).congr (g.coeFn_toLp two_ne_zero volume).symm
   -- `g_π` has unit mass.
   have hg1 : eLpNorm (g.toLp 2 (μ := volume)) 1 volume = 1 := by
-    rw [eLpNorm_congr_ae (g.coeFn_toLp 2 volume),
+    rw [eLpNorm_congr_ae (g.coeFn_toLp two_ne_zero volume),
       SchwartzMap.eLpNorm_gaussian _ one_ne_zero ENNReal.one_ne_top]
     simp [pi_ne_zero]
   -- For `u > 0`, testing at `t = u⁻¹` gives `(u² + 16π²)^(-n/4) ≤ A`.
@@ -431,7 +431,7 @@ private theorem memLp_mul_one_add_rpow_iff {c : ℝ} (hc : 0 < c) (a : ℝ) {q :
     mul_ne_zero (eNorm_ne_zero.2 hc.ne') (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have hiff := memLp_rpow_neg_one_add_norm_sq_iff (V := ℝ) volume a hq0 hq
   rw [Module.finrank_self, Nat.cast_one] at hiff
-  rw [hf, ← hiff, memLp_iff, memLp_iff, he]
+  rw [hf, ← hiff, memLp_iff_eLpNorm_of_ne_zero hq0, memLp_iff_eLpNorm_of_ne_zero hq0, he]
   exact ⟨fun h ↦ ENNReal.lt_top_of_mul_ne_top_right h.ne hk0,
     ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top ENNReal.ofReal_lt_top)⟩
 
@@ -515,7 +515,7 @@ private theorem eNorm_toLp_gaussian {c : ℝ} (hc : 0 < c) :
     ‖(SchwartzMap.gaussian (b := c) (by simpa using hc) : 𝓢(E, ℂ)).toLp 2 (μ := volume)‖ₑ =
       ENNReal.ofReal (c ^ (-((finrank ℝ E : ℝ) / 2) / 2)) *
         eLpNorm (profile (E := E) 0) 2 volume := by
-  rw [Lp.eNorm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume)]
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume)]
   have hfun : ⇑(SchwartzMap.gaussian (b := c) (by simpa using hc) : 𝓢(E, ℂ)) =
       fun x ↦ profile (E := E) 0 ((√c)⁻¹⁻¹ • x) := funext fun x ↦ by
     rw [profile_zero, inv_inv, SchwartzMap.gaussian_apply, SchwartzMap.gaussian_apply,
@@ -547,7 +547,7 @@ theorem two_mul_inv_add_finrank_mul_inv_eq_of_eLpNorm_schrodingerPropagator_le {
   have hΓ : Γ ≠ ∞ := by
     rw [hΓdef, show profile (E := E) 0 = (SchwartzMap.gaussian (b := 1) (by simp) : 𝓢(E, ℂ))
       from funext profile_zero]
-    exact (SchwartzMap.memLp _ 2 volume).eLpNorm_ne_top
+    exact (SchwartzMap.memLp _ 2 two_ne_zero volume).eLpNorm_ne_top
   -- The estimate for `g_c`, as powers of `c` times `Φ` and `Γ`.
   have hscale : ∀ c : ℝ, 0 < c →
       ENNReal.ofReal (c ^ (-(n / r.toReal) / 2) * c ^ (-q.toReal⁻¹)) * Φ ≤

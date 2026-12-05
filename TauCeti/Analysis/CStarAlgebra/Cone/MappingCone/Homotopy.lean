@@ -294,7 +294,7 @@ private theorem inclZeroSquare_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ
 private theorem inclZeroSquare_zero_left (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
     (x : CStarMappingCone φ₀) : (inclZeroSquare Φ x).curry 0 = 0 := by
   ext t
-  rw [ContinuousMap.curry_apply, ContinuousMap.zero_apply]
+  rw [ContinuousMap.curry_apply, zero_apply]
   simp [inclZeroSquare_apply]
 
 private theorem inclZeroSquare_one_left (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)

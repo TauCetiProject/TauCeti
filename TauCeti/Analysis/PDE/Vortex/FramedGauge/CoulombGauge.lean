@@ -333,7 +333,7 @@ variable (j) in
 private def mulR :
     H^{((j + 1 : ℕ) : ℝ) + 1}(ℂ) →L[ℝ] H^{((j + 1 : ℕ) : ℝ) + 1}(ℂ) →L[ℝ]
       H^{((j + 1 : ℕ) : ℝ) + 1}(ℂ) :=
-  (mulCLM (finrank_lt_two_mul_natCast_succ_add_one j)).bilinearRestrictScalars ℝ
+  (mulCLM (finrank_lt_two_mul_natCast_succ_add_one j)).bilinearRestrictScalars ℝ ℝ
 
 private theorem mulR_apply (a b : H^{((j + 1 : ℕ) : ℝ) + 1}(ℂ)) :
     mulR j a b = mulCLM (finrank_lt_two_mul_natCast_succ_add_one j) a b :=

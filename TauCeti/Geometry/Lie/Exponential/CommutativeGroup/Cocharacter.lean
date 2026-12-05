@@ -195,7 +195,7 @@ theorem lieCoweight_injective :
 /-- The trivial cocharacter has coweight zero. -/
 @[simp]
 theorem lieCoweight_one : lieCoweight (I := I) (1 : Circle →ₜ* G) = 0 :=
-  (eq_lieCoweight fun t ↦ by rw [smul_zero, lieExp_zero, one_toFun]).symm
+  (eq_lieCoweight fun t ↦ by rw [smul_zero, lieExp_zero, _root_.one_apply]).symm
 
 /-- The coweight of the pointwise inverse of a cocharacter is the negative of its coweight. -/
 theorem lieCoweight_eq_neg_of_apply_eq_inv {ψ φ : Circle →ₜ* G} (h : ∀ z, φ z = (ψ z)⁻¹) :
@@ -280,7 +280,7 @@ def periodLatticeEquivCocharacter : periodLattice I G ≃+ Additive (Circle →�
   right_inv ψ := Additive.toMul.injective (circleLift_unique _ _ fun t ↦ by
     rw [oneParameterSubgroup_apply, apply_circleExp_eq_lieExp_lieCoweight (I := I)]).symm
   map_add' X Y := Additive.toMul.injective <| ext_circleExp fun t ↦ by
-    simp only [toMul_add, toMul_ofMul, ContinuousMonoidHom.mul_apply,
+    simp only [toMul_add, toMul_ofMul, mul_apply,
       periodLatticeCocharacter_circleExp, AddSubgroup.coe_add, smul_add, lieExp_add]
 
 /-- The cocharacter of an element `X` of the period lattice sends `Circle.exp t` to `exp (t X)`. -/

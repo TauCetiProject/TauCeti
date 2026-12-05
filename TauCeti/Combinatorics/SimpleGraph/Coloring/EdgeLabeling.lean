@@ -119,7 +119,7 @@ theorem card_isClique_labelGraph_mul_pow [Fintype V] [DecidableEq V] [Fintype K]
       mem_filter, mem_univ, true_and, Subtype.forall]
     refine ⟨fun h e he hs ↦ ?_, fun h x hx y hy hxy ↦ ⟨hxy, h _ _ (mk_mem_sym2_iff.2 ⟨hx, hy⟩)⟩⟩
     induction e using Sym2.inductionOn with
-    | hf x y =>
+    | mk x y =>
       obtain ⟨_, hk⟩ := h (mk_mem_sym2_iff.1 hs).1 (mk_mem_sym2_iff.1 hs).2 (by simpa using he)
       exact hk
   -- `EdgeLabeling` is a `def` for `G.edgeSet → K`, and Mathlib's `Fintype` instance on it is the

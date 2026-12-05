@@ -67,7 +67,7 @@ otherwise. -/
 @[simp]
 theorem integral_mFourier (n : d → ℤ) : ∫ x, mFourier n x = if n = 0 then 1 else 0 := by
   have h := (orthonormal_iff_ite.mp orthonormal_mFourier) 0 n
-  simp only [ContinuousMap.inner_toLp, mFourier_zero, ContinuousMap.one_apply, map_one,
+  simp only [ContinuousMap.inner_toLp, mFourier_zero, one_apply, map_one,
     mul_one, eq_comm (a := (0 : d → ℤ))] at h
   rw [volume_eq_pi_haarAddCircle, ← h]
   -- Mathlib states `orthonormal_mFourier` for its file-local normalization
@@ -125,11 +125,11 @@ private theorem tendsto_inv_smul_intervalIntegral_of_mem_span {ν : d → ℝ}
       ring
   | zero => simp
   | add g h _ _ hg hh =>
-    simp only [ContinuousMap.add_apply, intervalIntegral.integral_add (hint g _) (hint h _),
+    simp only [add_apply, intervalIntegral.integral_add (hint g _) (hint h _),
       integral_add (hgi g) (hgi h), smul_add]
     exact hg.add hh
   | smul c g _ hg =>
-    simp only [ContinuousMap.smul_apply, intervalIntegral.integral_smul, integral_smul]
+    simp only [smul_apply, intervalIntegral.integral_smul, integral_smul]
     exact (hg.const_smul c).congr fun T ↦ smul_comm c T⁻¹ _
 
 /-- **Weyl's equidistribution theorem for linear flows.** If the velocity `ν` is nonresonant, that
@@ -175,10 +175,10 @@ theorem tendsto_inv_smul_intervalIntegral {ν : d → ℝ}
   rw [dist_eq_norm] at hfg h3 ⊢
   have e1 : (T⁻¹ • ∫ t in 0..T, (f - g) (γ t)) =
       (T⁻¹ • ∫ t in 0..T, f (γ t)) - T⁻¹ • ∫ t in 0..T, g (γ t) := by
-    simp only [ContinuousMap.sub_apply, intervalIntegral.integral_sub (hint f T) (hint g T),
+    simp only [sub_apply, intervalIntegral.integral_sub (hint f T) (hint g T),
       smul_sub]
   have e2 : ∫ x, (f - g) x = (∫ x, f x) - ∫ x, g x := by
-    simp only [ContinuousMap.sub_apply, integral_sub (hgi f) (hgi g)]
+    simp only [sub_apply, integral_sub (hgi f) (hgi g)]
   calc ‖(T⁻¹ • ∫ t in 0..T, f (γ t)) - ∫ x, f x‖
       = ‖(T⁻¹ • ∫ t in 0..T, (f - g) (γ t)) + ((T⁻¹ • ∫ t in 0..T, g (γ t)) - ∫ x, g x) -
           ∫ x, (f - g) x‖ := by

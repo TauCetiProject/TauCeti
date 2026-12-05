@@ -269,7 +269,7 @@ instance subsingleton_continuousCohomology_discreteCoind_bot (n : ℕ) :
   -- the contraction of the resolution of `A` by evaluation at the single point `1`
   have hΦ' := TopRep.d_sum_apply_add_sum_d_apply 𝒯 (fun _ : Unit => 1) (n + 1)
     (evalLevel R G A (n + 2) (Subtype.val ((homogeneousCochains 𝒞).iCycles (n + 1) z)))
-  simp only [Fintype.sum_unique, Fintype.card_unique, one_smul, hΦ, ContinuousMap.zero_apply,
+  simp only [Fintype.sum_unique, Fintype.card_unique, one_smul, hΦ, zero_apply,
     add_zero] at hΦ'
   -- spread that value back over `G`: an invariant cochain of degree `n`
   refine ⟨⟨coindLevel R G A (n + 1) (ContinuousMap.const G

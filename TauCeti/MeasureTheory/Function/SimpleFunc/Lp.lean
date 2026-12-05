@@ -19,7 +19,7 @@ value is the class of `x ↦ a (f x) • f x` (`MeasureTheory.Lp.coeFn_sum_smul_
 is how an analytic family built from the fibres of a simple function, as in the complex
 interpolation of the Lebesgue couple, is evaluated pointwise.
 
-For `0 < p < ∞`, every function in `Lᵖ` is the limit in `Lᵖ` of a sequence of simple functions
+For `p < ∞`, every function in `Lᵖ` is the limit in `Lᵖ` of a sequence of simple functions
 lying in every `Lʳ` (`MeasureTheory.MemLp.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub`): a
 simple function in `Lᵖ` has level sets of finite measure. So data in `Lᵖ` can be approximated by
 data in `L² ∩ Lᵖ`, to which Hilbert space methods apply, on a measure space of infinite measure.
@@ -57,16 +57,16 @@ variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} {p : ℝ≥
   [NormedAddCommGroup E]
 
 open scoped Topology in
-/-- **Approximation by simple functions in every exponent.** For `0 < p < ∞`, a function `f ∈ Lᵖ`
+/-- **Approximation by simple functions in every exponent.** For `p < ∞`, a function `f ∈ Lᵖ`
 is the limit in `Lᵖ` of simple functions `sₖ` that lie in `Lʳ` for every exponent `r`. -/
 theorem exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub {f : α → E} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp_top : p ≠ ∞) :
+    (hp_top : p ≠ ∞) :
     ∃ s : ℕ → SimpleFunc α E, (∀ k r, MemLp (s k) r μ) ∧
       Tendsto (fun k => eLpNorm (⇑(s k) - f) p μ) atTop (𝓝 0) := by
   choose s hs hsp using fun k : ℕ => hf.exists_simpleFunc_eLpNorm_sub_lt hp_top
     (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top (k + 1)))
   refine ⟨s, fun k r => SimpleFunc.memLp_of_finite_measure_preimage r
-    ((SimpleFunc.memLp_iff hp0 hp_top).1 (hsp k)), ?_⟩
+    ((SimpleFunc.memLp_iff hp_top).1 (hsp k)), ?_⟩
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)) (fun _ => zero_le)
     fun k => ?_

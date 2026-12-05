@@ -270,7 +270,7 @@ theorem W1p.memLp_value_of_subcritical_gain_of_convex [Nontrivial E] {p : ℝ≥
     exact hzero _
   let m : ℝ := ⨍ x in Omega, W1p.value w x ∂mu
   have hmem : MemLp (fun x ↦ W1p.value w x - m) q ν := by
-    apply memLp_iff.2
+    apply memLp_iff_eLpNorm_of_isFiniteMeasure.2
     refine (W1p.eLpNorm_value_sub_setAverage_le_mul_measure_rpow_of_convex hp hc hb
       subset_rfl h0 hpq rfl hδ w).trans_lt ?_
     apply ENNReal.mul_lt_top

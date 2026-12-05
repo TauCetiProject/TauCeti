@@ -290,7 +290,7 @@ instance hasGroupoid_smulGroupoid_quotient (Γ : Type*) [Group Γ] [MulAction Γ
     HasGroupoid (MulAction.orbitRel.Quotient Γ X) (smulGroupoid Γ X) :=
   (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ) (E := X)).isCoveringMap
     |>.isLocalHomeomorph |>.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse
-      Quotient.mk_surjective.hasRightInverse.choose_spec fun z w h ↦ by
+      Quotient.out_eq fun z w h ↦ by
         obtain ⟨γ, hγ⟩ := Quotient.exact h.symm
         exact ⟨γ, hγ, Eventually.of_forall fun y ↦ Quotient.sound ⟨γ, rfl⟩⟩
 

@@ -410,7 +410,7 @@ theorem covariantDerivative_const_smul {𝕜 : Type*} [NontriviallyNormedField �
     have h := e.coe_linearMapAt_of_mem (R := 𝕜) hy
     rw [← congrFun h, ← congrFun h, map_smul]
   have hu : MDifferentiableAt IB 𝓘(ℝ, F) (fun y ↦ (e ⟨y, σ y⟩).2) x :=
-    (mdifferentiableAt_section IB σ).1 hσ
+    (mdifferentiableAt_section_iff IB σ).1 hσ
   have hcu : MDifferentiableAt IB 𝓘(ℝ, F) (fun y ↦ c • (e ⟨y, σ y⟩).2) x :=
     ((c • ContinuousLinearMap.id 𝕜 F).restrictScalars ℝ).mdifferentiableAt.comp x hu
   rw [covariantDerivative_apply_eq_symmL A hcu hcoord,
@@ -537,9 +537,9 @@ theorem covariantDerivative_bilinearMap
   have hx₁ : x ∈ e₁.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   have hx₂ : x ∈ e₂.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   have hu₁ : MDifferentiableAt IB 𝓘(ℝ, F₁) (fun y ↦ (e₁ ⟨y, σ y⟩).2) x :=
-    (mdifferentiableAt_section IB σ).1 hσ
+    (mdifferentiableAt_section_iff IB σ).1 hσ
   have hu₂ : MDifferentiableAt IB 𝓘(ℝ, F₂) (fun y ↦ (e₂ ⟨y, τ y⟩).2) x :=
-    (mdifferentiableAt_section IB τ).1 hτ
+    (mdifferentiableAt_section_iff IB τ).1 hτ
   -- In the preferred charts the section `β(σ, τ)` has coordinate `β (u₁ y) (u₂ y)`.
   have hβu₁ : MDifferentiableAt IB 𝓘(ℝ, F₂ →L[ℝ] F₃) (fun y ↦ β (e₁ ⟨y, σ y⟩).2) x :=
     β.mdifferentiableAt.comp x hu₁

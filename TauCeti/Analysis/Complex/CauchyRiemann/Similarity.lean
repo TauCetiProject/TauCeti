@@ -161,7 +161,7 @@ private theorem cauchySource_sub {c : ℂ} {r : ℝ} (D : ℂ → E →L[ℂ] E)
     cauchySource D (Ψ - Ψ') = cauchySource D Ψ - cauchySource D Ψ' := by
   ext1 z
   by_cases hz : z ∈ closedBall c r
-  · simp only [Pi.sub_apply, cauchySource_of_mem D _ hz, ContinuousMap.sub_apply,
+  · simp only [Pi.sub_apply, cauchySource_of_mem D _ hz, sub_apply,
       ContinuousLinearMap.sub_comp, smul_sub]
   · simp [cauchySource_of_notMem D _ hz]
 

@@ -405,7 +405,7 @@ private theorem exists_frame_of_linearIndependent {α γ : V}
     have h₂ := congrArg (fun T => T ⟨![α, γ] k, Submodule.subset_span (Set.mem_range_self k)⟩) hL
     simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, Submodule.subtypeL_apply] at h₂
     rw [← h₂, h₁]
-    simp [φ, Finsupp.single_eq_pi_single]
+    simp [φ, Finsupp.coe_single]
   refine ⟨⟨α, γ, (ContinuousLinearMap.proj 0).comp L, (ContinuousLinearMap.proj 1).comp L,
     ?_, ?_, ?_, ?_⟩, rfl, rfl⟩ <;>
   simp [show L α = Pi.single 0 1 from hL' 0, show L γ = Pi.single 1 1 from hL' 1]

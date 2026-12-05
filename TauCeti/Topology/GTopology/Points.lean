@@ -96,7 +96,7 @@ instance (U : B) (Φ : GrothendieckTopology.Point.{v} G.grothendieckTopology) :
 /-- The forgetful functor from admissible neighbourhoods of a point to admissible opens. -/
 @[simps!]
 abbrev nhdsInclusion (x : X) : {U : B // x ∈ ι U} ⥤ B :=
-  (Subtype.mono_coe _).functor
+  (Subtype.val_monotone _).functor
 
 section Fibers
 

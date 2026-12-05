@@ -110,13 +110,13 @@ theorem adjoint_exponentialSymbol {χ : 𝓢(CoordinateSpace n, ℂ)}
     (v : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     Symbol.quantizeTestFunctionCLM
       (Symbol.hasNearDiagonalKernel_adjointKernelCutoff hχ hχR (exponentialSymbol n)) v =
-      TestFunction.smulLeftCLM (Real.contDiff_exp.comp (contDiff_norm_sq ℝ)) v := by
+      TestFunction.smulLeftCLM' (Real.contDiff_exp.comp (contDiff_norm_sq ℝ)) v := by
   apply TestFunction.eq_of_forall_integral_inner_eq (𝕜 := ℂ) (μ := volume)
   intro u
   rw [← Symbol.integral_inner_quantizeTestFunctionCLM_adjointKernelCutoff hχ hχR]
   apply integral_congr_ae
   filter_upwards [] with x
-  rw [quantize_exponentialSymbol hχ₀ hχR, TestFunction.smulLeftCLM_apply]
+  rw [quantize_exponentialSymbol hχ₀ hχR, TestFunction.smulLeftCLM'_apply]
   simp only [Function.comp_apply, RCLike.real_smul_eq_coe_smul (K := ℂ),
     inner_smul_left, inner_smul_right,
     RCLike.conj_ofReal]
@@ -679,14 +679,14 @@ private theorem adjoint_coordinateDerivSymbol (k : ℕ)
     (v : 𝓓((⊤ : Opens (CoordinateSpace 1)), ℂ)) :
     Symbol.adjointTestFunctionCLM (nearDiagonal_coordinateDerivSymbol k zero_lt_one) v =
       (-1 : ℂ) ^ (k + 1) •
-        (∂_{(EuclideanSpace.single (0 : Fin 1) (1 : ℝ))})^[k + 1] (TestFunction.smulLeftCLM
+        (∂_{(EuclideanSpace.single (0 : Fin 1) (1 : ℝ))})^[k + 1] (TestFunction.smulLeftCLM'
           (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff v) := by
   apply TestFunction.eq_of_forall_integral_inner_eq (𝕜 := ℂ) (μ := volume)
   intro u
   rw [← Symbol.integral_inner_quantizeTestFunctionCLM]
   let us := TestFunction.toSchwartzMapCLM ℂ u
   let vs := TestFunction.toSchwartzMapCLM ℂ
-    (TestFunction.smulLeftCLM (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff v)
+    (TestFunction.smulLeftCLM' (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff v)
   have huv : (∫ x, inner ℂ (((∂_{(EuclideanSpace.single (0 : Fin 1) (1 : ℝ))})^[k + 1] us) x)
     (vs x)) =
       (-1 : ℂ) ^ (k + 1) * ∫ x, inner ℂ (us x) (((∂_{(EuclideanSpace.single (0 : Fin 1) (1 :
@@ -704,7 +704,7 @@ private theorem adjoint_coordinateDerivSymbol (k : ℕ)
         intro y
         rw [HasCompactSupport.toSchwartzMap_toFun, TestFunction.toSchwartzMapCLM_apply]
       rw [hu]
-      simp only [vs, TestFunction.toSchwartzMapCLM_apply, TestFunction.smulLeftCLM_apply]
+      simp only [vs, TestFunction.toSchwartzMapCLM_apply, TestFunction.smulLeftCLM'_apply]
       simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_left,
         inner_smul_right, RCLike.conj_ofReal]
     _ = _ := huv
@@ -715,7 +715,7 @@ private theorem adjoint_coordinateDerivSymbol (k : ℕ)
       rw [← (Function.Semiconj.iterate_right
         (TestFunction.toSchwartzMapCLM_lineDerivOp (𝕜 := ℂ)
           (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))) (k + 1))
-        (TestFunction.smulLeftCLM
+        (TestFunction.smulLeftCLM'
           (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff v)]
       simp only [us, TestFunction.toSchwartzMapCLM_apply, smul_apply, inner_smul_right]
 
@@ -723,20 +723,20 @@ private theorem adjoint_coordinateDerivSymbol (k : ℕ)
 private theorem iterate_coordinate_smul (k : ℕ)
     (v : 𝓓((⊤ : Opens (CoordinateSpace 1)), ℂ)) :
     (∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)})^[k + 1]
-        (TestFunction.smulLeftCLM (innerSL ℝ
+        (TestFunction.smulLeftCLM' (innerSL ℝ
           (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff v) =
-      TestFunction.smulLeftCLM (innerSL ℝ
+      TestFunction.smulLeftCLM' (innerSL ℝ
           (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff
         ((∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)})^[k + 1] v) +
       (k + 1 : ℝ) • (∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)})^[k] v := by
   have he (u : 𝓓((⊤ : Opens (CoordinateSpace 1)), ℂ)) :
-      TestFunction.toSchwartzMapCLM ℂ (TestFunction.smulLeftCLM
+      TestFunction.toSchwartzMapCLM ℂ (TestFunction.smulLeftCLM'
         (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff u) =
       SchwartzMap.smulLeftCLM ℂ
         (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ)))
         (TestFunction.toSchwartzMapCLM ℂ u) := by
     ext x
-    simp only [TestFunction.toSchwartzMapCLM_apply, TestFunction.smulLeftCLM_apply,
+    simp only [TestFunction.toSchwartzMapCLM_apply, TestFunction.smulLeftCLM'_apply,
       SchwartzMap.smulLeftCLM_apply_apply
         (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).hasTemperateGrowth]
   have hT (j : ℕ) (u : 𝓓((⊤ : Opens (CoordinateSpace 1)), ℂ)) :=
@@ -764,7 +764,7 @@ theorem explicitAdjoint_coordinateDerivSymbol (k : ℕ) {χ : 𝓢(CoordinateSpa
     Symbol.quantizeTestFunctionCLM
       (Symbol.hasNearDiagonalKernel_adjointKernelCutoff hχ hχR (coordinateDerivSymbol k)) v =
       (-1 : ℂ) ^ (k + 1) •
-        (TestFunction.smulLeftCLM
+        (TestFunction.smulLeftCLM'
             (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff
               ((∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)})^[k + 1] v) +
           (k + 1 : ℝ) • (∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)})^[k] v) := by
@@ -800,7 +800,7 @@ theorem fourthOrder_explicitAdjoint
       (Symbol.hasNearDiagonalKernel_adjointKernelCutoff (compact_convolutionKernel)
         convolutionKernel_support_subset_ball_four
         (coordinateDerivSymbol 3)) v =
-      TestFunction.smulLeftCLM
+      TestFunction.smulLeftCLM'
           (innerSL ℝ (EuclideanSpace.single (0 : Fin 1) (1 : ℝ))).contDiff
             ((∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)})^[4] v) +
         (4 : ℝ) • (∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)})^[3] v := by

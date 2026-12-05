@@ -105,7 +105,7 @@ theorem continuous_rescale_const_chartCk (k : ℕ∞)
     funext p
     apply ContinuousMap.ext
     intro z
-    rw [ContinuousMap.smul_apply]
+    rw [smul_apply]
     exact (chartMetricDerivative_apply _ x m z).trans
       ((iteratedFDeriv_chartMetric_rescale_const (g p) (hc p) x m z.property).trans
         (congrArg (fun d : E [×m]→L[ℝ] (E →L[ℝ] E →L[ℝ] ℝ) ↦ c p • d)

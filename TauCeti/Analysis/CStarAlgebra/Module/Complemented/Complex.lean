@@ -45,6 +45,7 @@ namespace TauCeti.CStarSubmodule
 section ComplexComparison
 
 open ComplexOrder
+open scoped WithCStarModule
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
@@ -98,6 +99,7 @@ end TauCeti.CStarSubmodule
 namespace Submodule
 
 open ComplexOrder TauCeti.CStarSubmodule
+open scoped WithCStarModule
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 

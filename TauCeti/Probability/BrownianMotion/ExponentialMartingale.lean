@@ -195,7 +195,8 @@ theorem memLp_exponentialMartingale (hB : IsPreBrownianReal B P) (θ : ℝ) (t :
     (hp : p ≠ ∞) : MemLp (exponentialMartingale θ B t) p P := by
   have hm := (hB.integrable_exponentialMartingale θ t).aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  · have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    exact memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
   refine (integrable_norm_rpow_iff hm hp0 hp).1 ?_
   simp_rw [Real.norm_eq_abs, abs_of_pos (exponentialMartingale_pos θ B t _),
     rpow_exponentialMartingale]

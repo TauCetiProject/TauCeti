@@ -127,8 +127,8 @@ theorem exists_eLpNormWkp_succ_bilin_le [CompleteSpace H] (hp : 2 < p) (hq : 1 <
     have hfloc : MemWkpLoc p Ω 1 f := (memWkpLoc_of_eLpNormWkp_ne_top hf).of_le (by omega)
     have hLeib := hDf.bilin_of_finrank_lt B (by simpa using hp) hq hqp
       ((hfloc.memLpLoc_of_holderTriple hp le_rfl).mono_exponent le_top)
-      (memLp_of_eLpNormWkp_ne_top hDfk).memLpLoc hDg (memLp_of_eLpNormWkp_ne_top hg).memLpLoc
-      (memLp_of_eLpNormWkp_ne_top hDgk).memLpLoc
+      (memLp_of_eLpNormWkp_ne_top hp0 hDfk).memLpLoc hDg
+      (memLp_of_eLpNormWkp_ne_top hq0 hg).memLpLoc (memLp_of_eLpNormWkp_ne_top hq0 hDgk).memLpLoc
     exact eLpNormWkp_succ_bilin_le_of_hasWeakFDerivOn B hq1
       (hLeib.mono fun z hz => hUΩ' (interior_subset hz))
       (eLpNorm_le_eLpNormWkp.trans ((hC₀ B f g).trans (by gcongr)))

@@ -201,7 +201,7 @@ theorem isSupersingular_of_ofIsogeny_frobeniusIsogeny_mem_range_intCast
       mul_one] at hdeg
     have := Fintype.ofFinite F
     have hq : (((m.natAbs ^ 2 : ℕ) : ℤ) : F) = 0 := by
-      rw [Int.cast_natCast, ← hdeg, Nat.card_eq_fintype_card, FiniteField.cast_card_eq_zero]
+      rw [Int.cast_natCast, ← hdeg, Nat.card_eq_fintype_card, Nat.cast_card_eq_zero]
     rwa [Nat.cast_pow, Int.natAbs_sq, Int.cast_pow, pow_eq_zero_iff two_ne_zero] at hq
   -- so `π̂^*ω = m • ω = 0` and `π̂` is not separable
   rw [← not_isOrdinary, isOrdinary_iff_isSeparable_dualFrobeniusIsogeny,

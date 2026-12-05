@@ -42,8 +42,8 @@ variable {𝔽 : ℕ → MeasurableSpace Ω}
 /-- Helper: hitting respects pointwise equality on `[n, m]`. -/
 private lemma hitting_congr {Ω β ι : Type*} [Preorder ι] [InfSet ι] {u v : ι → Ω → β}
     {s : Set β} {n m : ι} {ω : Ω} (h : ∀ k, n ≤ k → k ≤ m → u k ω = v k ω) :
-    hittingBtwn u s n m ω = hittingBtwn v s n m ω := by
-  simp only [hittingBtwn]
+    Function.hittingBtwn (u · ω) s n m = Function.hittingBtwn (v · ω) s n m := by
+  simp only [Function.hittingBtwn]
   by_cases hex : ∃ j ∈ Set.Icc n m, u j ω ∈ s
   · have hex' : ∃ j ∈ Set.Icc n m, v j ω ∈ s := by
       obtain ⟨j, hj, hj_mem⟩ := hex
@@ -53,7 +53,7 @@ private lemma hitting_congr {Ω β ι : Type*} [Preorder ι] [InfSet ι] {u v : 
     simp only [ite_eq_left hex, ite_eq_left hex']
     congr 1
     ext k
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
+    simp only [Set.mem_inter_iff, Set.mem_preimage]
     constructor
     · intro ⟨hk_Icc, hk_mem⟩
       refine ⟨hk_Icc, ?_⟩
@@ -103,23 +103,23 @@ already forces equal hitting times. A hit at the free top index `N + 1` yields t
 `N + 1`, exactly as the no-hit default does, so the value at `N + 1` never matters. -/
 private lemma hittingBtwn_succ_congr {Ω β : Type*} {u v : ℕ → Ω → β} {s : Set β} {n N : ℕ}
     {ω : Ω} (h : ∀ k, n ≤ k → k ≤ N → u k ω = v k ω) :
-    hittingBtwn u s n (N + 1) ω = hittingBtwn v s n (N + 1) ω := by
+    Function.hittingBtwn (u · ω) s n (N + 1) = Function.hittingBtwn (v · ω) s n (N + 1) := by
   by_cases hex : ∃ j ∈ Set.Icc n N, u j ω ∈ s
   · have hexv : ∃ j ∈ Set.Icc n N, v j ω ∈ s := by
       obtain ⟨j, hj, hjs⟩ := hex
       exact ⟨j, hj, h j hj.1 hj.2 ▸ hjs⟩
-    rw [← hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hex,
-        ← hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hexv]
+    rw [← Function.hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hex,
+        ← Function.hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hexv]
     exact hitting_congr h
   · have hexv : ¬ ∃ j ∈ Set.Icc n N, v j ω ∈ s := by
       rintro ⟨j, hj, hjs⟩
       exact hex ⟨j, hj, (h j hj.1 hj.2).symm ▸ hjs⟩
     have key : ∀ {w : ℕ → Ω → β}, (¬ ∃ j ∈ Set.Icc n N, w j ω ∈ s) →
-        hittingBtwn w s n (N + 1) ω = N + 1 := by
+        Function.hittingBtwn (w · ω) s n (N + 1) = N + 1 := by
       intro w hw
-      refine le_antisymm (hittingBtwn_le ω) ?_
+      refine le_antisymm (Function.hittingBtwn_le _ _ _ _) ?_
       by_contra hlt
-      rw [not_le, hittingBtwn_lt_iff (N + 1) le_rfl] at hlt
+      rw [not_le, Function.hittingBtwn_lt_iff (t := N + 1) le_rfl] at hlt
       obtain ⟨j, hj, hjs⟩ := hlt
       rw [Set.mem_Ico] at hj
       exact hw ⟨j, Set.mem_Icc.mpr ⟨hj.1, Nat.lt_succ_iff.mp hj.2⟩, hjs⟩

@@ -116,8 +116,8 @@ theorem isJHolomorphicAt_prodMk_right_skewProd_iff {J₁ : V × W → AlmostComp
       IsComplexLinearMap (J y) ((J₁ (z, g y)).skewProd (J₂ (z, g y)) (A (z, g y)))
           ((0 : U →L[ℝ] V).prod g' : U →ₗ[ℝ] V × W) ↔
         IsComplexLinearMap (J y) (J₂ (z, g y)) (g' : U →ₗ[ℝ] W) := by
-    rw [isComplexLinearMap_skewProd_iff, ContinuousLinearMap.coe_prod, LinearMap.fst_prod,
-      LinearMap.snd_prod, ContinuousLinearMap.toLinearMap_zero, LinearMap.comp_zero, sub_zero]
+    rw [isComplexLinearMap_skewProd_iff, ContinuousLinearMap.coe_prod, LinearMap.fst_comp_prod,
+      LinearMap.snd_comp_prod, ContinuousLinearMap.toLinearMap_zero, LinearMap.comp_zero, sub_zero]
     exact and_iff_right (isComplexLinearMap_zero _ _)
   rw [isJHolomorphicAt_iff, isJHolomorphicAt_iff]
   constructor

@@ -106,13 +106,13 @@ private noncomputable def zeroExtendClopenLinearMap (s : Clopens X) :
   map_add' f g := by
     ext x
     by_cases hx : x ∈ s
-    · simp only [zeroExtendClopenFn_apply_mem s _ hx, ContinuousMap.add_apply]
-    · simp only [zeroExtendClopenFn_apply_not_mem s _ hx, ContinuousMap.add_apply, add_zero]
+    · simp only [zeroExtendClopenFn_apply_mem s _ hx, add_apply]
+    · simp only [zeroExtendClopenFn_apply_not_mem s _ hx, add_apply, add_zero]
   map_smul' c f := by
     ext x
     by_cases hx : x ∈ s
-    · simp only [zeroExtendClopenFn_apply_mem s _ hx, ContinuousMap.smul_apply, RingHom.id_apply]
-    · simp only [zeroExtendClopenFn_apply_not_mem s _ hx, ContinuousMap.smul_apply, smul_zero]
+    · simp only [zeroExtendClopenFn_apply_mem s _ hx, smul_apply, RingHom.id_apply]
+    · simp only [zeroExtendClopenFn_apply_not_mem s _ hx, smul_apply, smul_zero]
 
 end LinearMap
 

@@ -55,7 +55,7 @@ theorem norm_sum_mul_le_sqrt_card_mul_of_isStarProjection
     simp
   · intro i hi
     calc ‖P i * T i‖ ≤ ‖P i‖ * ‖T i‖ := norm_mul_le _ _
-      _ ≤ 1 * ‖T i‖ := mul_le_mul_of_nonneg_right ((hP i hi).norm_le _) (norm_nonneg _)
+      _ ≤ 1 * ‖T i‖ := mul_le_mul_of_nonneg_right (hP i hi).norm_le (norm_nonneg _)
       _ ≤ C := by simpa using hbound i hi
 
 /-- **The Powers projection estimate.** A family of operators whose compressions to the
@@ -80,7 +80,7 @@ theorem norm_sum_le_two_mul_sqrt_card_mul_of_compression_eq_zero
     intro i hi
     calc ‖star (T i) * (1 - P i)‖ ≤ ‖star (T i)‖ * ‖1 - P i‖ := norm_mul_le _ _
       _ ≤ ‖star (T i)‖ * 1 :=
-        mul_le_mul_of_nonneg_left ((hP i hi).one_sub.norm_le _) (norm_nonneg _)
+        mul_le_mul_of_nonneg_left (hP i hi).one_sub.norm_le (norm_nonneg _)
       _ ≤ C := by rw [mul_one, norm_star (T i)]; exact hbound i hi
   have hdecomp : ∑ i ∈ s, T i =
       (∑ i ∈ s, P i * T i) + ∑ i ∈ s, (1 - P i) * T i * P i := by

@@ -267,7 +267,7 @@ theorem convexJoin_facet_stdSimplex_single [Semifield R] [LinearOrder R] [IsStri
   · -- `w` lies on the segment from its restriction away from `i` to the vertex.
     rw [← w.convexCombPair_restrict_restrict_compl {i} ⟨i, rfl, hwi⟩ hs]
     have hv : ⇑(w.restrict {i} ⟨i, rfl, hwi⟩).weights ∈ ({Pi.single i 1} : Set (ι → R)) := by
-      simp [Finsupp.single_eq_pi_single]
+      simp [Finsupp.coe_single]
     have hf : ⇑(w.restrict {i}ᶜ hs).weights ∈
         {y ∈ range fun s : StdSimplex R ι => ⇑s.weights | y i = 0} :=
       ⟨mem_range_self _, Finsupp.notMem_support_iff.mp (by simp)⟩
@@ -281,7 +281,7 @@ theorem convexJoin_facet_stdSimplex_single [Semifield R] [LinearOrder R] [IsStri
         {y ∈ range fun s : StdSimplex R ι => ⇑s.weights | y i = 0} :=
       ⟨StdSimplex.pi_single_mem_range_toFun_comp_weights j, by simp [hj.symm]⟩
     rw [StdSimplex.eq_single_of_forall_ne_weights_eq_zero hs, StdSimplex.weights_single,
-      Finsupp.single_eq_pi_single]
+      Finsupp.coe_single]
     exact subset_convexJoin_right ⟨_, hj'⟩ (mem_singleton _)
 
 end TauCeti

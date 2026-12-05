@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential

@@ -90,7 +90,7 @@ theorem vanishingAt_ne_top (X : Type*) [TopologicalSpace X] (x₀ : X) :
     vanishingAt X x₀ ≠ ⊤ := by
   intro h
   have h1 : (1 : C(X, ℂ)) ∈ vanishingAt X x₀ := h ▸ mem_top 1
-  rw [mem_vanishingAt, ContinuousMap.one_apply] at h1
+  rw [mem_vanishingAt, one_apply] at h1
   exact one_ne_zero h1
 
 /-- If `X` is compact Hausdorff and `{x₀}ᶜ` is dense (i.e. `x₀` is not isolated), then the closed
@@ -115,9 +115,9 @@ theorem orthogonal_vanishingAt {X : Type*} [TopologicalSpace X] [CompactSpace X]
     rw [CStarModule.unop_inner_mulOpposite] at hprod
     have hfy : f y = 1 := by simp [f, hφ1 rfl]
     have hmul : (star f * g) y = g y := by
-      rw [ContinuousMap.mul_apply, ContinuousMap.star_apply, hfy, star_one, one_mul]
+      rw [mul_apply, ContinuousMap.star_apply, hfy, star_one, one_mul]
     have hval := congrArg (fun h : C(X, ℂ) ↦ h y) hprod
-    rw [hmul, ContinuousMap.zero_apply] at hval
+    rw [hmul, zero_apply] at hval
     exact hval
   exact ContinuousMap.ext fun x ↦ hzero.closure g.continuous continuous_const (hx₀ x)
 

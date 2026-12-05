@@ -408,7 +408,7 @@ theorem thomPairSignFiberMap_comp_twistedHomologyMap_thomPairMapOfFiberwise (b :
       TopPair.twistedHomologyCoefficientMap_id, Category.id_comp, Iso.inv_hom_id_assoc]
   rw [thomPairSignFiberMap_def, thomPairSignFiberMap_def, reassoc_of% hc]
   simp only [Category.assoc]
-  rw [cancel_epi, TopPair.twistedHomologyMap_naturality_assoc]
+  rw [cancel_epi, TopPair.twistedHomologyMap_naturality_assoc (f := A)]
   exact twistedHomologyCoefficientMap_comp_twistedHomologyMap_fiberThomPairMap R hι hφ b o n
 
 /-- **Fibrewise isomorphisms carry fibre classes to fibre classes.** The map of Thom pairs `Φ` of

@@ -262,11 +262,10 @@ private theorem exists_openSubgroup_isSigmaCompact_ae_eq_zero_pair
     {h : G → 𝕜} (hh : Integrable h μ) {f : G → E} (hf : MemLp f p μ) :
     ∃ H : OpenSubgroup G, IsSigmaCompact (H : Set G) ∧
       h =ᵐ[μ.restrict (H : Set G)ᶜ] 0 ∧ f =ᵐ[μ.restrict (H : Set G)ᶜ] 0 := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   let F : Bool → G → ℝ := fun b => if b then (fun x => ‖h x‖) else (fun x => ‖f x‖)
   have hF (b : Bool) : AEFinStronglyMeasurable (F b) μ := by
     cases b
-    · exact hf.norm.aefinStronglyMeasurable hp₀ hp
+    · exact hf.norm.aefinStronglyMeasurable hp
     · exact hh.norm.aefinStronglyMeasurable
   obtain ⟨H, hH, hFH⟩ := exists_openSubgroup_isSigmaCompact_forall_ae_eq_zero hF
   refine ⟨H, hH, ?_, ?_⟩

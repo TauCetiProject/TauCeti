@@ -86,7 +86,7 @@ theorem exists_partitionOfUnity_norm_sum_smul_sub_le {𝕜 ι : Type*} [RCLike �
   refine ⟨s, ρ, fun i ↦ (ContinuousMap.norm_le _ hδ.le).2 fun x ↦ ?_⟩
   have hx := (norm_le_pi_norm (∑ᶠ k, ρ k x • ContinuousMap.pi f k - ContinuousMap.pi f x) i).trans
     ((dist_eq_norm _ _).symm.trans_le (hρ x))
-  simpa only [ContinuousMap.sub_apply, ContinuousMap.coe_sum, ContinuousMap.coe_smul,
+  simpa only [sub_apply, FunLike.coe_sum, FunLike.coe_smul,
     ContinuousMap.coe_mk, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, ContinuousMap.pi_eval,
     finsum_eq_sum_of_fintype, Pi.sub_apply, RCLike.real_smul_eq_coe_mul, mul_comm] using hx
 
@@ -101,7 +101,7 @@ function `∑ k, c k * ρ k` has uniform norm at most one. -/
 theorem norm_sum_smul_le_one (ρ : PartitionOfUnity κ X) {c : κ → 𝕜} (hc : ∀ k, ‖c k‖ ≤ 1) :
     ‖∑ k, c k • (⟨fun x ↦ (ρ k x : 𝕜), by fun_prop⟩ : C(X, 𝕜))‖ ≤ 1 := by
   refine (ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ ?_
-  simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+  simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
     ContinuousMap.coe_mk, smul_eq_mul]
   calc ‖∑ k, c k * (ρ k x : 𝕜)‖ ≤ ∑ k, ‖c k * (ρ k x : 𝕜)‖ := norm_sum_le _ _
     _ ≤ ∑ k, ρ k x := Finset.sum_le_sum fun k _ ↦ by

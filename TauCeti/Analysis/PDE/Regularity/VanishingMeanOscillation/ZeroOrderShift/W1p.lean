@@ -699,9 +699,8 @@ private theorem exists_forall_integral_eq_of_memLp_two (hp_top : p ≠ ⊤)
     {G : E → E} {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) :
     ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
   -- Simple functions in `L² ∩ Lᵖ` approximating the data in `Lᵖ`.
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
-  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
+  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
+  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
   set Gk : ℕ → E → E := fun k => sG k
   set fk : ℕ → E → ℝ := fun k => sf k
   have hGk (k : ℕ) : MemLp (Gk k) p volume := hsG k p

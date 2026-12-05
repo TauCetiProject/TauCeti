@@ -309,7 +309,7 @@ private theorem isSheaf_principalPartsPresheaf (D : SchemeWeilDivisor X) :
   refine ⟨(principalPartsPresheafSectionsEquiv D (iSup U)).symm (DFinsupp.ofSupportFinite g hfin),
     fun i ↦ (principalPartsPresheafSectionsEquiv D (U i)).injective (DFinsupp.ext fun y ↦ ?_),
     fun s hs ↦ (principalPartsPresheafSectionsEquiv D (iSup U)).injective (DFinsupp.ext fun x ↦ ?_)⟩
-  · refine (principalPartsPresheafSectionsEquiv_map_apply D (Opens.leSupr U i) _ y).trans ?_
+  · refine (principalPartsPresheafSectionsEquiv_map_apply D (Opens.leISup U i) _ y).trans ?_
     simpa only [AddEquiv.apply_symm_apply, DFinsupp.ofSupportFinite_apply] using hg ⟨y.val,
         _⟩ y.property
   · simp only [AddEquiv.apply_symm_apply, DFinsupp.ofSupportFinite_apply, hg x (hj x), ← hs (j x),

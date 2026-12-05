@@ -186,8 +186,7 @@ theorem IsUniform.exists_norm_iteratedFDeriv_le {a : Symbol n V W m} (ha : a.IsU
       (Real.rpow_le_one_of_one_le_of_nonpos ?_ (by linarith)))
     nlinarith [sq_nonneg ‖ξ‖]
   set S : ℕ → ℝ := fun p ↦ ∑ r : Fin p → Fin n, (B (List.ofFn r) [] + B [] (List.ofFn r))
-  have hS0 : ∀ p, 0 ≤ S p :=
-    fun p ↦ Finset.sum_nonneg fun r _ ↦ add_nonneg (hB0 _ _) (hB0 _ _)
+  have hS0 : ∀ p, 0 ≤ S p := fun p ↦ Finset.sum_nonneg fun r _ ↦ add_nonneg (hB0 _ _) (hB0 _ _)
   refine ⟨∑ p ∈ Finset.range (N + 1), S p, fun p hp x ξ ↦ ?_⟩
   have hle : S p ≤ ∑ p ∈ Finset.range (N + 1), S p :=
     Finset.single_le_sum (fun q _ ↦ hS0 q) (Finset.mem_range.2 (Nat.lt_succ_of_le hp))

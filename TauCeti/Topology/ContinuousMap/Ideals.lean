@@ -196,7 +196,7 @@ instance instIsMaximalIdealOfSetComplSingleton {X R : Type*} [TopologicalSpace X
     [DivisionRing R] [TopologicalSpace R] [IsTopologicalSemiring R] (x : X) :
     (idealOfSet R ({x}ᶜ : Set X)).IsMaximal := by
   have := IsTopologicalSemiring.toIsTopologicalRing (R := R) inferInstance
-  let ev : C(X, R) →+* R := (Pi.evalRingHom (fun _ ↦ R) x).comp coeFnRingHom
+  let ev : C(X, R) →+* R := (Pi.evalRingHom (fun _ ↦ R) x).comp (FunLike.coeRingHom C(X, R))
   have hker : RingHom.ker ev = idealOfSet R ({x}ᶜ : Set X) := by
     ext f
     simp [ev]

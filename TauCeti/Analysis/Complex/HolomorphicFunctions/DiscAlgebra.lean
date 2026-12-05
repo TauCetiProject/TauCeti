@@ -238,13 +238,13 @@ theorem extend_mul (f g : discAlgebra c R) : extend (f * g) = extend f * extend 
 @[simp]
 theorem extend_pow (f : discAlgebra c R) (n : ℕ) {z : ℂ} (hz : z ∈ closedBall c R) :
     extend (f ^ n) z = extend f z ^ n := by
-  rw [extend_apply _ ⟨z, hz⟩, extend_apply f ⟨z, hz⟩, Subalgebra.coe_pow, ContinuousMap.pow_apply]
+  rw [extend_apply _ ⟨z, hz⟩, extend_apply f ⟨z, hz⟩, Subalgebra.coe_pow, pow_apply]
 
 /-- On `closedBall c R`, the zero extension of `1` is `1`. -/
 @[simp]
 theorem extend_one {z : ℂ} (hz : z ∈ closedBall c R) :
     extend (1 : discAlgebra c R) z = 1 := by
-  rw [extend_apply _ ⟨z, hz⟩, Subalgebra.coe_one, ContinuousMap.one_apply]
+  rw [extend_apply _ ⟨z, hz⟩, Subalgebra.coe_one, one_apply]
 
 /-- On `closedBall c R`, the zero extension of `algebraMap ℂ (discAlgebra c R) a` is `a`. -/
 @[simp]
@@ -323,8 +323,8 @@ private theorem coord_sub_algebraMap_mul_dslopeFun_add {a : ℂ} (ha : a ∈ bal
   rw [smul_eq_mul, extend_apply f z] at h
   simp only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_sub,
     Algebra.algebraMap_eq_smul_one, Subalgebra.coe_smul, Subalgebra.coe_one,
-    ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.sub_apply,
-    ContinuousMap.smul_apply, ContinuousMap.one_apply, smul_eq_mul, mul_one,
+    add_apply, mul_apply, sub_apply,
+    smul_apply, one_apply, smul_eq_mul, mul_one,
     coord_apply, dslopeFun_apply]
   linear_combination h
 

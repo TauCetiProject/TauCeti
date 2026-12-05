@@ -187,10 +187,10 @@ theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable
   let L : C(X, 𝕜) →ₗ[𝕜] E :=
     { toFun := fun φ ↦ ∫ x, φ x • f x ∂μ
       map_add' := fun φ ψ ↦ by
-        simp only [ContinuousMap.add_apply, add_smul]
+        simp only [add_apply, add_smul]
         exact integral_add (hint φ) (hint ψ)
       map_smul' := fun c φ ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
         exact MeasureTheory.integral_smul c _ }
   let Lc := L.mkContinuous (∫ x, ‖f x‖ ∂μ) fun φ ↦ by
     refine (norm_integral_le_of_norm_le (hf.norm.const_mul ‖φ‖) (ae_of_all _ fun x ↦ ?_)).trans_eq

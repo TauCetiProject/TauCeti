@@ -194,14 +194,14 @@ cutoff `g φ` has support in that of `φ`. -/
 def smulLeft {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i : WaveFrontSeminormIndex Ω Γ) :
     WaveFrontSeminormIndex Ω Γ :=
   { i with
-    cutoff := TestFunction.smulLeftCLM hg i.cutoff
+    cutoff := TestFunction.smulLeftCLM' hg i.cutoff
     disjoint := i.disjoint.mono_left
       (prod_mono ((TestFunction.tsupport_smulLeftCLM_subset hg _).trans inter_subset_right)
         subset_rfl) }
 
 @[simp]
 theorem smulLeft_cutoff {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i : WaveFrontSeminormIndex Ω Γ) :
-    (i.smulLeft hg).cutoff = TestFunction.smulLeftCLM hg i.cutoff :=
+    (i.smulLeft hg).cutoff = TestFunction.smulLeftCLM' hg i.cutoff :=
   (rfl)
 
 @[simp]

@@ -116,7 +116,8 @@ theorem dense_integrableRepSubmodule {E : Type*} [NormedAddCommGroup E] [NormedS
     rw [hb]
     by_cases hbA : b ∈ A
     · simp only [indicator_of_mem hbA, SchwartzMap.toLpCLM_apply]
-      exact (φ.coeFn_toLp r μ).trans (φ.coeFn_toLp s μ).symm
+      exact (φ.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' μ).trans
+        (φ.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ s)).ne' μ).symm
     · simp only [indicator_of_notMem hbA]
       exact (Lp.coeFn_zero F r μ).trans (Lp.coeFn_zero F s μ).symm
   | add _ _ _ hf hg =>

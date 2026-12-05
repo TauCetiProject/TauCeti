@@ -234,7 +234,7 @@ theorem not_isNullRecurrent_deterministic {f : S → S} (hf : Measurable f) (x :
   have hlt : (deterministic f hf).meanReturnTime x ≤ (k : ℝ≥0∞) := by
     rw [meanReturnTime_def, markovChainLaw_dirac_deterministic, hdirac]
     exact (lintegral_dirac_le w' _).trans
-      (ENat.toENNReal_mono (hittingAfter_le_of_mem hk (by simp [w'])))
+      (ENat.toENNReal_mono (Function.hittingAfter_le_of_mem hk (by simp [w'])))
   exact (hlt.trans_lt (ENNReal.natCast_lt_top k)).ne hmean
 
 /-- Under `const S (Measure.dirac a)`, no state is null recurrent on any measurable space. -/

@@ -254,15 +254,20 @@ theorem MemLp.restrict_of_subset_iUnion {ι : Type*} [Finite ι] {f : α → ε}
   refine MemLp.mono_measure (Measure.restrict_mono_set μ hs) ?_
   -- For `1 ≤ p` this is subadditivity of `eLpNorm`; below `1`, that of `∫⁻ ‖f‖ₑ ^ p`.
   rcases le_or_gt 1 p with hp | hp
-  · exact memLp_iff.2 ((eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl).trans_lt
-      (ENNReal.sum_lt_top.2 fun i _ => (hf i).eLpNorm_lt_top))
+  · exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+      ((eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl).trans_lt
+        (ENNReal.sum_lt_top.2 fun i _ => (hf i).eLpNorm_lt_top))
   have hm : AEStronglyMeasurable f (μ.restrict (⋃ i, t i)) :=
     aestronglyMeasurable_iUnion_iff.2 fun i => (hf i).aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  · refine memLp_zero_iff.2 ⟨hm, ?_⟩
+    calc _ ≤ Measure.sum (fun i => μ.restrict (t i)) _ := 
+        Measure.le_iff'.1 Measure.restrict_iUnion_le _
+      _ = ∑ i, μ.restrict (t i) _ := by rw [Measure.sum_apply_of_countable, tsum_fintype]
+      _ < ∞ := ENNReal.sum_lt_top.2 fun i _ => (memLp_zero_iff.1 (hf i)).2
   have hint := fun {ν : Measure α} (hν : AEStronglyMeasurable f ν) =>
     eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp.ne_top hν
-  refine (hint hm).2 ((lintegral_iUnion_le t _).trans_lt ?_)
+  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((hint hm).2 ((lintegral_iUnion_le t _).trans_lt ?_))
   rw [tsum_fintype]
   exact ENNReal.sum_lt_top.2 fun i _ =>
     (hint (hf i).aestronglyMeasurable).1 (hf i).eLpNorm_lt_top

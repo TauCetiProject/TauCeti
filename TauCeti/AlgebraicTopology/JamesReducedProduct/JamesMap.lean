@@ -261,7 +261,7 @@ private theorem homotopic_of_letter_eq_meridianOfLength {Y : Type*} [Topological
   have hH : ∀ (t : I) (χ : JamesReducedProduct X x₀ →* MooreLoopSpace (ReducedSuspension Y y₀)
       basepoint), (∀ x, χ (letter x) = meridianOfLength (f x) (v (x, t))) →
       ∀ w, lift G hG w t = χ w := fun t χ hχ w ↦ by
-    have h : ((Pi.evalMonoidHom _ t).comp ContinuousMap.coeFnMonoidHom).comp
+    have h : ((Pi.evalMonoidHom _ t).comp (FunLike.coeMonoidHom _ _ _)).comp
         (lift G hG).toMonoidHom = χ :=
       monoidHom_ext fun x _ ↦ by simp [G, hχ x]
     exact DFunLike.congr_fun h w
@@ -270,7 +270,7 @@ private theorem homotopic_of_letter_eq_meridianOfLength {Y : Type*} [Topological
               (((lift G hG).continuous.comp continuous_snd).prodMk continuous_fst)
             map_zero_left := fun w ↦ hH 0 φ.toMonoidHom (fun x ↦ by simp [v, hφ x]) w
             map_one_left := fun w ↦ hH 1 ψ.toMonoidHom (fun x ↦ by simp [v, hψ x]) w
-            prop' := fun t ↦ ⟨{ ((Pi.evalMonoidHom _ t).comp ContinuousMap.coeFnMonoidHom).comp
+            prop' := fun t ↦ ⟨{ ((Pi.evalMonoidHom _ t).comp (FunLike.coeMonoidHom _ _ _)).comp
                 (lift G hG).toMonoidHom with
               continuous_toFun := (continuous_eval_const t).comp
                 (lift G hG).continuous }, rfl⟩ }⟩

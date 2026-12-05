@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.MellinTransform.Sawtooth
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # The continuation of `ζ` by the first-order Euler–Maclaurin formula

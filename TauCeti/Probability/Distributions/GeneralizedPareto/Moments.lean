@@ -78,8 +78,8 @@ theorem memLp_id_generalizedParetoMeasure_iff (hs : 0 < s) (p : ℝ≥0) :
   by_cases hp : p = 0
   · subst p
     simp only [ENNReal.coe_zero, NNReal.coe_zero, zero_mul, zero_lt_one, iff_true,
-      memLp_zero_iff_aestronglyMeasurable]
-    fun_prop
+      memLp_zero_iff]
+    exact ⟨by fun_prop, measure_lt_top _ _⟩
   rw [← integrable_norm_rpow_iff (by fun_prop) (by exact_mod_cast hp) (by simp)]
   simp only [Function.comp_apply, id_eq, Real.norm_eq_abs, abs_of_pos (exp_pos _),
     ENNReal.coe_toReal, ← exp_mul]

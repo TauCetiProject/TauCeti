@@ -109,7 +109,7 @@ private theorem hasDerivAt_sectionCoord_floerOperator_coefficient_difference
   -- Establish only continuity of the correction; none of its coefficient fields is differentiated.
   have hVt := (hu.contMDiffAt_prod_snd_slice.contMDiffAt_curveVelocity_snd_slice
     (f := fun r t ↦ u r (z.1, t)) (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
-  have hγ := ((mdifferentiableAt_totalSpace _ _).1 hVt).1
+  have hγ := ((mdifferentiableAt_totalSpace_iff _ _).1 hVt).1
   have hΔt := hVt.sub_sectionAlong (hXt.comp 0 hγ)
   have hYγ : ContinuousAt (fun r ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (γ r) (Y z (γ r))) 0 :=
@@ -172,7 +172,7 @@ theorem mdifferentiableAt_floerOperator_add_smul_coefficients
       (ω.floerOperator (fun w x ↦ J w x + r • Y w x)
         (fun w ↦ Ks w + r • δKs w) (fun w ↦ Kt w + r • δKt w) (u r) z)) 0 := by
   have hF₀ := ω.mdifferentiableAt_floerOperator J Ks Kt hu hJ hXs hXt
-  have hγ := ((mdifferentiableAt_totalSpace _ _).1 hF₀).1
+  have hγ := ((mdifferentiableAt_totalSpace_iff _ _).1 hF₀).1
   have hbase := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (u 0 z)
   apply (differentiableAt_sectionCoord_iff _ _ hγ hbase).1
   have hF := differentiableAt_sectionCoord _ _ hF₀ hbase

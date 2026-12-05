@@ -427,7 +427,9 @@ theorem HasRNPWith.exists_bochnerDualMap_eq [SigmaFinite μ] (h : HasRNPWith (St
       bochnerDualMap 𝕜 X μ p q g = Φ ∧ ‖g‖ ≤ ‖Φ‖ := by
   obtain ⟨G, hGm, hG⟩ := h.exists_aestronglyMeasurable_density hp Φ
   have hle := eLpNorm_le_of_forall_ae_eq (q := q) hGm hG
-  have hGq : MemLp G q μ := hle.trans_lt eNorm_lt_top
+  have hGq : MemLp G q μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
+      (hle.trans_lt eNorm_lt_top)
   have hΦG (A : Set S) (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
       Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ := by
     obtain ⟨G', -, hGG', hΦG'⟩ := hG A hA hμA

@@ -142,6 +142,7 @@ lemma twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ (n
 
 /-- The map `Hₙ₊₁(Xⁿ⁺¹; L) ⟶ Hₙ₊₁(Xⁿ⁺¹, Xⁿ; L)`, after the coefficient identification, followed by
 the connecting morphism of the pair `(Xⁿ⁺¹, Xⁿ)` is zero. -/
+@[reassoc]
 private lemma twistedHomologyπ_comp_coefficientMap_comp_twistedHomologyδ (n : ℕ) :
     ((skeletonPair C (n + 1)).twistedHomologyπ
         ((skeletonPair C (n + 1 + 1)).subspaceSystem (skeletonSystem C L (n + 1 + 1 + 1))) (n + 1) ≫
@@ -164,8 +165,8 @@ lemma twistedCellularDifferential_comp_twistedCellularDifferential (n : ℕ) :
     twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ]
   simp only [Category.assoc]
   -- As above, the middle composite is only matched up to unfolding the pair constructors.
-  erw [← Category.assoc _ ((skeletonPair C (n + 1)).twistedHomologyδ _ (n + 1) n rfl),
-    twistedHomologyπ_comp_coefficientMap_comp_twistedHomologyδ C L n, zero_comp, comp_zero]
+  erw [twistedHomologyπ_comp_coefficientMap_comp_twistedHomologyδ_assoc C L n, zero_comp,
+    comp_zero]
 
 /-- The cellular chain complex of a relative CW complex `C` with coefficients in a local system `L`
 on `C`. -/

@@ -175,7 +175,7 @@ theorem memLp_exp_mul (hE : Module.finrank ℝ E = 2) (w : SobolevH1 I M) (t : �
   have hm : AEStronglyMeasurable (fun x ↦ Real.exp (t * toLp w x)) (riemannianVolume I M) :=
     by fun_prop
   by_cases hp0 : p = 0
-  · exact hp0 ▸ memLp_zero_iff_aestronglyMeasurable.mpr hm
+  · exact hp0 ▸ memLp_zero_iff.mpr ⟨hm, measure_lt_top _ _⟩
   apply (integrable_norm_rpow_iff hm hp0 hp).mp
   simpa only [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_mul, mul_assoc,
     mul_comm _ p.toReal] using integrable_exp_mul hE w (p.toReal * t)

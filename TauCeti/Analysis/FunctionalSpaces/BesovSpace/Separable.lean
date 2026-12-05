@@ -125,7 +125,8 @@ private theorem exists_schwartzMap_rpow_mul_norm_toLp_eq_one [Nontrivial E] [Non
         φ.inhomogeneousLittlewoodPaley k ξ = if k = j + 1 then 1 else 0 := by
   choose g hg0 hg using exists_schwartzMap_ne_zero_inhomogeneousLittlewoodPaley_eq_ite (F := F) hφ
   have hgn (j : ℕ) : 0 < ‖(g j).toLp p‖ := by
-    refine norm_pos_iff.2 fun h ↦ hg0 j (SchwartzMap.injective_toLp p volume ?_)
+    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    refine norm_pos_iff.2 fun h ↦ hg0 j (SchwartzMap.injective_toLp hp0 volume ?_)
     simpa using h
   refine ⟨fun j ↦ (((2 : ℝ) ^ (s * (j + 1 : ℕ)))⁻¹ / ‖(g j).toLp p‖ : ℝ) • g j, fun j ↦ ?_,
     fun j k ξ hξ ↦ hg j k ξ fun h ↦ hξ (by simp [h])⟩

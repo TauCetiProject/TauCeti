@@ -312,7 +312,8 @@ theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add_of_wkp
   have hgf : eLpNorm (fun x ↦ (f x)⁻) n (volume.restrict (ball c R)) +
       ENNReal.ofReal (ε / B) ≠ ⊤ := ENNReal.add_ne_top.2 ⟨hf.eLpNorm_ne_top, ENNReal.ofReal_ne_top⟩
   have hcl := H ha hLam hw2.continuous.continuousOn hw2.contDiffOn hwg
-    (hg.trans_lt hgf.lt_top) x hx
+    ((memLp_iff_eLpNorm_of_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)).2
+      (hg.trans_lt hgf.lt_top)) x hx
   -- `w⁺ ≤ ū⁺` on the ball, and the right-hand side of `w` is within `ε / B` of `f⁻` in `Lⁿ`.
   have hwp : (eLpNorm (fun y ↦ (w y)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal ≤
       (eLpNorm (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal := by
@@ -388,7 +389,8 @@ private theorem exists_holderOnWith_of_closedBall_subset [Fact (1 ≤ (Fintype.c
     have h2 := hM z hz
     linarith [abs_sub_abs_le_abs_sub (v z) (ū z)]
   have hHv := (H hr ha hLam (contDiff_infty.1 hv 2).contDiffOn hvM hvg
-    (hgF.trans_lt ENNReal.ofReal_lt_top)).dist_le hx hy
+    ((memLp_iff_eLpNorm_of_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)).2
+      (hgF.trans_lt ENNReal.ofReal_lt_top))).dist_le hx hy
   rw [Real.coe_toNNReal _ (by positivity)] at hHv
   have hxy : ∀ z ∈ ball x₀ r, dist (ū z) (v z) ≤ η := fun z hz ↦ by
     rw [dist_comm]

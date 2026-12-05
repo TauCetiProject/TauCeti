@@ -133,7 +133,7 @@ variable {E : Type*} [TopologicalSpace E]
 theorem vanDerPutTerm_add [AddZeroClass E] [ContinuousAdd E] (a b : E) (n : ℕ) :
     vanDerPutTerm (p := p) (a + b) n = vanDerPutTerm a n + vanDerPutTerm b n := by
   ext x
-  simp only [vanDerPutTerm_apply, ContinuousMap.add_apply]
+  simp only [vanDerPutTerm_apply, add_apply]
   split_ifs <;> simp
 
 /-- The van der Put term commutes with negation of its value. -/
@@ -141,7 +141,7 @@ theorem vanDerPutTerm_add [AddZeroClass E] [ContinuousAdd E] (a b : E) (n : ℕ)
 theorem vanDerPutTerm_neg [NegZeroClass E] [ContinuousNeg E] (a : E) (n : ℕ) :
     vanDerPutTerm (p := p) (-a) n = -vanDerPutTerm a n := by
   ext x
-  simp only [vanDerPutTerm_apply, ContinuousMap.neg_apply]
+  simp only [vanDerPutTerm_apply, neg_apply]
   split_ifs <;> simp
 
 /-- The van der Put term commutes with scalar multiplication of its value. -/
@@ -150,7 +150,7 @@ theorem vanDerPutTerm_smul {S : Type*} [Zero E] [SMulZeroClass S E] [ContinuousC
     (c : S) (a : E) (n : ℕ) :
     vanDerPutTerm (p := p) (c • a) n = c • vanDerPutTerm a n := by
   ext x
-  simp only [vanDerPutTerm_apply, ContinuousMap.smul_apply]
+  simp only [vanDerPutTerm_apply, smul_apply]
   split_ifs <;> simp
 
 end TermAlgebra
@@ -352,7 +352,7 @@ theorem hasSum_vanDerPut (f : C(ℤ_[p], E)) :
   convert (CompactSpace.uniformContinuous_of_continuous f.continuous).comp_tendstoUniformly hid
     using 1
   · ext k x
-    simp only [Function.comp_apply, ContinuousMap.coe_sum, Finset.sum_apply,
+    simp only [Function.comp_apply, FunLike.coe_sum, Finset.sum_apply,
       sum_vanDerPutTerm_vanDerPutCoeff_apply]
   · rfl
 
@@ -377,13 +377,13 @@ theorem hasSum_vanDerPutSeries (ha : Tendsto a atTop (𝓝 0)) :
 /-- A convergent van der Put series is evaluated pointwise. -/
 theorem vanDerPutSeries_apply (ha : Tendsto a atTop (𝓝 0)) (x : ℤ_[p]) :
     vanDerPutSeries a x = ∑' n, vanDerPutTerm (a n) n x :=
-  (ContinuousMap.hasSum_apply (hasSum_vanDerPutSeries ha) x).tsum_eq.symm
+  (hasSum_apply (hasSum_vanDerPutSeries ha) x).tsum_eq.symm
 
 /-- The van der Put coefficients of a convergent van der Put series are its coefficients. -/
 theorem vanDerPutCoeff_vanDerPutSeries (ha : Tendsto a atTop (𝓝 0)) (n : ℕ) :
     vanDerPutCoeff (vanDerPutSeries (p := p) a) n = a n := by
   have h (x : ℤ_[p]) : HasSum (fun m ↦ vanDerPutTerm (a m) m x) (vanDerPutSeries a x) :=
-    ContinuousMap.hasSum_apply (hasSum_vanDerPutSeries ha) x
+    hasSum_apply (hasSum_vanDerPutSeries ha) x
   have hsum : HasSum (fun m ↦ vanDerPutCoeff (vanDerPutTerm (p := p) (a m) m) n)
       (vanDerPutCoeff (vanDerPutSeries (p := p) a) n) := by
     unfold vanDerPutCoeff

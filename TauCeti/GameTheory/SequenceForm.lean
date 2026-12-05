@@ -352,7 +352,7 @@ theorem isGreatest_linear_bestResponse [∀ j, Nonempty (A j)]
   obtain ⟨x, hx⟩ := exists_isSequenceForm hρ fun j ↦ Pi.single (a j) (1 : ℝ)
   refine ⟨⟨x, hx.mem_sequenceFormPolytope hρ fun j ↦ ⟨StdSimplex.single (a j), ?_⟩,
     hx.sum_mul_eq_of_isBestResponseValue hW ha⟩, ?_⟩
-  · simp [Finsupp.single_eq_pi_single]
+  · simp [Finsupp.coe_single]
   · rintro _ ⟨y, hy, rfl⟩
     exact sum_mul_le_of_isBestResponseValue hW hy
 
