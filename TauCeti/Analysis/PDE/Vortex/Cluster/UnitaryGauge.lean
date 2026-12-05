@@ -271,9 +271,8 @@ private theorem sq_add_sq_gaugeTransform_sub_mulField_eq {h : ℂ → ℂ} {u : 
     push_cast
     ring
   have hsec := congrArg (fun a ↦ ‖a‖ ^ 2) hdiff
-  rw [← sectionValue_sub, sq_norm_sectionValue, norm_mul, mul_pow, Complex.norm_real,
-    Real.norm_eq_abs, sq_abs, norm_mul, mul_pow] at hsec
-  simpa only [Pi.sub_apply, PiLp.sub_apply] using hsec
+  simpa only [← sectionValue_sub, sq_norm_sectionValue, norm_mul, mul_pow, Complex.norm_real,
+    Real.norm_eq_abs, sq_abs, Pi.sub_apply, PiLp.sub_apply] using hsec
 
 /-- The pointwise bound behind the `L²` comparison: where `|h|² ≥ 1 / 2`, the squared distance of
 `u · x` from the product field is at most `4 ‖∇ |h|²‖² / |h|² + (1 - |h|²)² |α_{y₁}|² |α_{y₂}|²`. -/

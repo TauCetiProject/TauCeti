@@ -841,13 +841,18 @@ private theorem mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul
     (hy₀ : sectionValue y z ≠ 0) :
     g z * (x z 0 - y z 0) = -fderiv ℝ g z I ∧ g z * (x z 1 - y z 1) = fderiv ℝ g z 1 := by
   have hg' : DifferentiableAt ℝ (fun w ↦ (g w : ℂ)) z := ofRealCLM.differentiableAt.comp z hg
-  have hD := congrArg (fun L ↦ L 1) hα.conjWirtingerDeriv_eq
-  rw [conjWirtingerDeriv_fun_mul hg' (differentiableAt_sectionValue hyp hyq), add_apply,
-    smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
-    conjWirtingerDeriv_apply_one_section_eq_mul hxp hxq hx.1 hx.2,
+  -- The Leibniz rule for `\bar∂` on `α_x = g α_y`, evaluated on `1`.
+  have hD : conjWirtingerDeriv (sectionValue x) z 1 =
+      (g z : ℂ) * conjWirtingerDeriv (sectionValue y) z 1 +
+        sectionValue y z * conjWirtingerDeriv (fun w ↦ (g w : ℂ)) z 1 := by
+    simp only [hα.conjWirtingerDeriv_eq,
+      conjWirtingerDeriv_fun_mul hg' (differentiableAt_sectionValue hyp hyq), add_apply,
+      smul_apply, smul_eq_mul]
+  -- The holomorphicity rows give `\bar∂α = c α` for `x` and `y`; `\bar∂ g` is a line derivative.
+  simp only [conjWirtingerDeriv_apply_one_section_eq_mul hxp hxq hx.1 hx.2,
     conjWirtingerDeriv_apply_one_section_eq_mul hyp hyq hy.1 hy.2,
     conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv hg, hg.lineDeriv_eq_fderiv,
-    hg.lineDeriv_eq_fderiv, hα.eq_of_nhds, smul_eq_mul, mul_one] at hD
+    hα.eq_of_nhds, smul_eq_mul, mul_one] at hD
   -- Dividing by `α_y(z) ≠ 0` leaves `g (c_x - c_y) = \bar∂ g`, with `c = (b₂ - i b₁) / 2`.
   have hc : ((x z 1 : ℂ) - I * x z 0) / 2 * g z =
       g z * (((y z 1 : ℂ) - I * y z 0) / 2) +
@@ -855,7 +860,10 @@ private theorem mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul
     mul_right_cancel₀ hy₀ (by linear_combination hD)
   have hre := congrArg Complex.re hc
   have him := congrArg Complex.im hc
-  simp at hre him
+  simp only [Fin.isValue, mul_re, div_ofNat_re, sub_re, ofReal_re, I_re, zero_mul, I_im, ofReal_im,
+    mul_zero, sub_self, sub_zero, div_ofNat_im, sub_im, mul_im, one_mul, zero_add, zero_sub, add_re,
+    inv_re, re_ofNat, normSq_ofNat, div_self_mul_self', add_zero, inv_im, im_ofNat, neg_zero,
+    zero_div, add_im] at hre him
   constructor <;> linarith
 
 /-- **The connections of two holomorphic fields whose sections differ by a real factor.** Let `x`
