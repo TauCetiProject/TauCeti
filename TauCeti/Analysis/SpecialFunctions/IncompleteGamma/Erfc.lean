@@ -5,25 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
+public import TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
 /-!
-# The upper incomplete Gamma function at one half
+# Incomplete Gamma special values at one half
 
 For real `x ≥ 0`, the upper incomplete Gamma function at shape `1/2` satisfies
 `Γ(1/2, x) = √π · erfc(√x)`. For complex `z` with `Re z > 0`, it satisfies
 `Γ(1/2, z²) = √π · erfc(z)` (DLMF 8.4.6). These identities relate the complementary
 error function to the upper incomplete Gamma family.
+
+This file also proves `Complex.regularizedGamma_one_half_sq` (`P(½, z²) = erf z` for `Re z > 0`),
+`Complex.tricomiIncompleteGamma_one_half_neg_sq` (the Dawson form of `γ*(½, -z²)`, DLMF 8.4.3),
+and `Complex.regularizedGammaQ_natCast_add_one_half_sq` (DLMF 8.4.14).
+
+The latter special values are adapted from `DLMF/IncompleteGamma/SpecialValues.lean`
+(`tricomiIncompleteGamma_half_negative_square`, `regularizedIncompleteGammaQ_half_nat`) of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF).
 -/
 
 public section
 
-open Filter Set
+open Filter Set Finset
+open scoped Real
 
 namespace Complex
 
@@ -69,5 +79,49 @@ theorem upperIncompleteGamma_half_sq_eq_erfc {z : ℂ} (hz : 0 < z.re) :
   intro x hx
   simpa only [ofReal_pow, ofReal_mul, Real.sqrt_sq hx.le, TauCeti.Complex.erfc_ofReal]
     using upperIncompleteGamma_half_ofReal_eq_erfc (sq_nonneg x)
+
+/-- On the right half-plane, `P(½, z²) = erf z`, since `(z²)^{1/2} = z` there. -/
+theorem regularizedGamma_one_half_sq {z : ℂ} (hz : 0 < z.re) :
+    regularizedGamma (1 / 2) (z ^ 2) = TauCeti.Complex.erf z := by
+  rw [regularizedGamma_def, one_div, sq_cpow_two_inv hz, ← one_div,
+    TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma]
+
+/-- **DLMF 8.4.3**: `γ*(½, -z²) = 2 e^{z²} F(z)/(z√π)` for `z ≠ 0`, with Dawson's integral
+`F = TauCeti.dawson`. -/
+theorem tricomiIncompleteGamma_one_half_neg_sq {z : ℂ} (hz : z ≠ 0) :
+    tricomiIncompleteGamma (1 / 2) (-z ^ 2) =
+      2 * cexp (z ^ 2) / (z * Real.sqrt π) * TauCeti.dawson z := by
+  have h := TauCeti.Complex.erf_I_mul z
+  rw [TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma, mul_pow, I_sq, neg_one_mul] at h
+  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  apply mul_left_cancel₀ (mul_ne_zero I_ne_zero hz)
+  rw [h]
+  field_simp
+
+/-- **DLMF 8.4.14**: for `n : ℕ` and `Re z > 0`,
+`Q(n + ½, z²) = erfc z + e^{-z²}/√π ∑_{k<n} z^{2k+1}/(½)_{k+1}`, with the rising factorial
+`(½)_{k+1} = (ascPochhammer ℂ (k + 1)).eval ½`. -/
+theorem regularizedGammaQ_natCast_add_one_half_sq (n : ℕ) {z : ℂ} (hz : 0 < z.re) :
+    regularizedGammaQ (n + 1 / 2) (z ^ 2) = TauCeti.Complex.erfc z +
+      cexp (-z ^ 2) / Real.sqrt π *
+        ∑ k ∈ range n, z ^ (2 * k + 1) / (ascPochhammer ℂ (k + 1)).eval (1 / 2) := by
+  have hz0 : z ^ 2 ≠ 0 := pow_ne_zero 2 fun h => by simp [h] at hz
+  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  rw [add_comm (n : ℂ), regularizedGammaQ_add_natCast _ hz0, regularizedGammaQ_def,
+    regularizedGamma_one_half_sq hz, one_div, sq_cpow_two_inv hz, ← one_div,
+    TauCeti.Complex.erfc_def, mul_sum, mul_sum]
+  congr 1
+  refine sum_congr rfl fun k _ => ?_
+  -- `Γ(½ + k + 1) = (½)_{k+1} Γ(½) = (½)_{k+1} √π`
+  have hG := Gamma_add_natCast_eq_ascPochhammer_eval_mul
+    (fun m => ne_neg_natCast_of_re_pos (by norm_num : 0 < (1 / 2 : ℂ).re) m) (k + 1)
+  rw [Gamma_one_half_eq_sqrt] at hG
+  have hp : (ascPochhammer ℂ (k + 1)).eval (1 / 2) ≠ 0 :=
+    left_ne_zero_of_mul (hG ▸ Gamma_ne_zero_of_re_pos
+      (by simpa using (by positivity : (0 : ℝ) < 2⁻¹ + (k + 1))))
+  rw [show (1 / 2 : ℂ) + k + 1 = 1 / 2 + ((k + 1 : ℕ) : ℂ) by push_cast; ring, hG, ← pow_mul,
+    pow_succ]
+  field_simp
+  ring
 
 end Complex

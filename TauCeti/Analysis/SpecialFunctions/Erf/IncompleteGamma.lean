@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Dawson
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 import TauCeti.Analysis.Complex.RealIdentity
-import TauCeti.Analysis.SpecialFunctions.Erf.Series
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
 /-!
 # The complex error function as an incomplete Gamma function
@@ -26,7 +22,7 @@ half-plane where `(z²)^{1/2} = z`, the lower incomplete Gamma form `erf z = γ(
 
 * `TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma`: `erf z = z γ*(½, z²)` (DLMF 7.11.1).
 * `TauCeti.Complex.erf_eq_lowerIncompleteGamma`: `erf z = γ(½, z²)/√π` for `Re z > 0`
-  (DLMF 7.11.1, 8.4.1), with `Complex.regularizedGamma_one_half_sq`: `P(½, z²) = erf z`.
+  (DLMF 7.11.1, 8.4.1).
 * `TauCeti.Complex.hasSum_erf`: the Maclaurin series (DLMF 7.6.1).
 * `TauCeti.Complex.hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves`,
   `TauCeti.Complex.hasSum_exp_sq_mul_erf`: the series of `e^{z²} erf z` with positive
@@ -37,16 +33,14 @@ half-plane where `(z²)^{1/2} = z`, the lower incomplete Gamma form `erf z = γ(
 * `TauCeti.Complex.erf_eq_mul_regularizedHGFun`,
   `TauCeti.Complex.erf_eq_mul_exp_mul_regularizedHGFun`: the Kummer forms
   `erf z = z 𝐌(½, 3/2, -z²) = z e^{-z²} 𝐌(1, 3/2, z²)` (DLMF 7.11.4, with `M = Γ(b) 𝐌`).
-* `TauCeti.Complex.erf_I_mul`: `erf(iz) = (2i/√π) e^{z²} F(z)` with Dawson's integral `F`.
-* `Complex.tricomiIncompleteGamma_one_half_neg_sq`: `γ*(½, -z²) = 2 e^{z²} F(z)/(z√π)` for
-  `z ≠ 0` (DLMF 8.4.3).
-* `Complex.regularizedGammaQ_natCast_add_one_half_sq`:
-  `Q(n + ½, z²) = erfc z + e^{-z²}/√π ∑_{k<n} z^{2k+1}/(½)_{k+1}` for `Re z > 0` (DLMF 8.4.14).
+
+The Dawson identity `TauCeti.Complex.erf_I_mul` is in
+`TauCeti.Analysis.SpecialFunctions.Erf.Complex`. The incomplete Gamma special values at one half
+are in `TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc`.
 
 The proofs are adapted from `DLMF/ErrorFunctions/Series.lean` (`hasSum_erf_complex`,
 `hasSum_erf_scaled`, `hasSum_faddeevaW`), `DLMF/ErrorFunctions/Relations.lean` and
-`DLMF/IncompleteGamma/SpecialValues.lean` (`lowerIncompleteGamma_half_square`,
-`tricomiIncompleteGamma_half_negative_square`, `regularizedIncompleteGammaQ_half_nat`) of the
+`DLMF/IncompleteGamma/SpecialValues.lean` (`lowerIncompleteGamma_half_square`) of the
 project [lean-DLMF](https://github.com/bjbraams/lean-DLMF).
 
 ## References
@@ -59,8 +53,51 @@ public section
 
 noncomputable section
 
-open Complex Finset
+open Complex
 open scoped Nat Real
+
+namespace TauCeti.Real
+
+/-- On the entire real line, `erf x = x γ*(1 / 2, x²)` in `ℂ` (DLMF 7.11.3), where `γ*` is
+`Complex.tricomiIncompleteGamma`. Unlike `TauCeti.Real.erf_eq_regularizedGamma_half_sq`, no sign
+condition on `x` is required because `x ↦ x γ*(1 / 2, x²)` is odd. -/
+theorem ofReal_erf_eq_mul_tricomiIncompleteGamma (x : ℝ) :
+    (erf x : ℂ) = x * Complex.tricomiIncompleteGamma (1 / 2) ((x : ℂ) ^ 2) := by
+  let f : ℝ → ℂ := fun y => (erf y : ℂ) - y * Complex.tricomiIncompleteGamma (1 / 2) ((y : ℂ) ^ 2)
+  have hf_deriv : ∀ y : ℝ, HasDerivAt f 0 y := fun y => by
+    have herf : HasDerivAt (fun t : ℝ => (erf t : ℂ)) ((2 / √π * rexp (-y ^ 2) : ℝ) : ℂ) y :=
+      (hasDerivAt_erf y).ofReal_comp
+    have hsq : HasDerivAt (fun t : ℝ => ((t : ℂ) ^ 2)) (2 * (y : ℂ)) y := by
+      simpa using ((hasDerivAt_pow 2 (y : ℂ)).comp_ofReal)
+    have htric : HasDerivAt (fun t : ℝ => Complex.tricomiIncompleteGamma (1 / 2) ((t : ℂ) ^ 2))
+        ((-(1 / 2 : ℂ) * Complex.tricomiIncompleteGamma (1 / 2 + 1) ((y : ℂ) ^ 2)) *
+          (2 * (y : ℂ))) y :=
+      (Complex.hasDerivAt_tricomiIncompleteGamma (1 / 2) ((y : ℂ) ^ 2)).comp y hsq
+    have hmul : HasDerivAt (fun t : ℝ => (t : ℂ) *
+        Complex.tricomiIncompleteGamma (1 / 2) ((t : ℂ) ^ 2))
+        ((1 : ℂ) * Complex.tricomiIncompleteGamma (1 / 2) ((y : ℂ) ^ 2) +
+          (y : ℂ) * ((-(1 / 2 : ℂ) * Complex.tricomiIncompleteGamma (1 / 2 + 1) ((y : ℂ) ^ 2)) *
+            (2 * (y : ℂ)))) y :=
+      Complex.ofRealCLM.hasDerivAt.mul htric
+    have hrec := Complex.tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one
+      (1 / 2) ((y : ℂ) ^ 2)
+    have hΓ : Complex.Gamma (1 / 2 + 1) = ((√π / 2 : ℝ) : ℂ) := by
+      rw [Complex.Gamma_add_one _ (by norm_num), Complex.Gamma_one_half_eq_sqrt]
+      push_cast
+      ring
+    have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
+    convert herf.sub hmul using 1
+    rw [hrec, hΓ]
+    push_cast
+    field_simp
+    ring
+  have hconst : f x = f 0 :=
+    is_const_of_deriv_eq_zero (fun y => (hf_deriv y).differentiableAt)
+      (fun y => (hf_deriv y).deriv) x 0
+  have hf0 : f 0 = 0 := by simp [f]
+  exact sub_eq_zero.mp (hconst.trans hf0)
+
+end TauCeti.Real
 
 namespace TauCeti.Complex
 
@@ -130,21 +167,6 @@ theorem hasSum_pow_div_Gamma_div_two_add_one (z : ℂ) :
   rw [erfc_def, erf_neg, sub_neg_eq_add, mul_add, mul_one]
   exact heven.even_add_odd hodd
 
-/-- **The error function on the imaginary axis through Dawson's integral**:
-`erf(iz) = (2i/√π) e^{z²} F(z)` for every complex `z`, with `F = TauCeti.dawson`. -/
-theorem erf_I_mul (z : ℂ) :
-    erf (I * z) = 2 * I / (Real.sqrt π : ℂ) * cexp (z ^ 2) * dawson z := by
-  have hint (s : ℝ) : I * z * cexp (-((s : ℂ) * (I * z)) ^ 2) =
-      I * (z * cexp (((s : ℂ) * z) ^ 2)) := by
-    rw [show -((s : ℂ) * (I * z)) ^ 2 = ((s : ℂ) * z) ^ 2 by
-      linear_combination (-(s : ℂ) ^ 2 * z ^ 2) * I_sq]
-    ring
-  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  rw [erf_def, intervalIntegral.integral_congr fun s _ => hint s,
-    intervalIntegral.integral_const_mul, dawson_def]
-  linear_combination 2 * I / (Real.sqrt π : ℂ) *
-    (∫ s in (0 : ℝ)..1, z * cexp (((s : ℂ) * z) ^ 2)) * hexp.symm
-
 /-- **The Kummer form of the error function** (DLMF 7.11.4):
 `erf z = z e^{-z²} 𝐌(1, 3/2, z²)` with Mathlib's regularized Kummer function `𝐌`, that is,
 `erf z = (2z/√π) e^{-z²} M(1, 3/2, z²)` for every complex `z`. -/
@@ -175,54 +197,6 @@ theorem hasSum_faddeeva (z : ℂ) :
 
 end TauCeti
 
-namespace Complex
-
-/-- On the right half-plane, `P(½, z²) = erf z`, since `(z²)^{1/2} = z` there. -/
-theorem regularizedGamma_one_half_sq {z : ℂ} (hz : 0 < z.re) :
-    regularizedGamma (1 / 2) (z ^ 2) = TauCeti.Complex.erf z := by
-  rw [regularizedGamma_def, one_div, sq_cpow_two_inv hz, ← one_div,
-    TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma]
-
-/-- **DLMF 8.4.3**: `γ*(½, -z²) = 2 e^{z²} F(z)/(z√π)` for `z ≠ 0`, with Dawson's integral
-`F = TauCeti.dawson`. -/
-theorem tricomiIncompleteGamma_one_half_neg_sq {z : ℂ} (hz : z ≠ 0) :
-    tricomiIncompleteGamma (1 / 2) (-z ^ 2) =
-      2 * cexp (z ^ 2) / (z * Real.sqrt π) * TauCeti.dawson z := by
-  have h := TauCeti.Complex.erf_I_mul z
-  rw [TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma, mul_pow, I_sq, neg_one_mul] at h
-  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  apply mul_left_cancel₀ (mul_ne_zero I_ne_zero hz)
-  rw [h]
-  field_simp
-
-/-- **DLMF 8.4.14**: for `n : ℕ` and `Re z > 0`,
-`Q(n + ½, z²) = erfc z + e^{-z²}/√π ∑_{k<n} z^{2k+1}/(½)_{k+1}`, with the rising factorial
-`(½)_{k+1} = (ascPochhammer ℂ (k + 1)).eval ½`. -/
-theorem regularizedGammaQ_natCast_add_one_half_sq (n : ℕ) {z : ℂ} (hz : 0 < z.re) :
-    regularizedGammaQ (n + 1 / 2) (z ^ 2) = TauCeti.Complex.erfc z +
-      cexp (-z ^ 2) / Real.sqrt π *
-        ∑ k ∈ range n, z ^ (2 * k + 1) / (ascPochhammer ℂ (k + 1)).eval (1 / 2) := by
-  have hz0 : z ^ 2 ≠ 0 := pow_ne_zero 2 fun h => by simp [h] at hz
-  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  rw [add_comm (n : ℂ), regularizedGammaQ_add_natCast _ hz0, regularizedGammaQ_def,
-    regularizedGamma_one_half_sq hz, one_div, sq_cpow_two_inv hz, ← one_div,
-    TauCeti.Complex.erfc_def, mul_sum, mul_sum]
-  congr 1
-  refine sum_congr rfl fun k _ => ?_
-  -- `Γ(½ + k + 1) = (½)_{k+1} Γ(½) = (½)_{k+1} √π`
-  have hG := Gamma_add_natCast_eq_ascPochhammer_eval_mul
-    (fun m => ne_neg_natCast_of_re_pos (by norm_num : 0 < (1 / 2 : ℂ).re) m) (k + 1)
-  rw [Gamma_one_half_eq_sqrt] at hG
-  have hp : (ascPochhammer ℂ (k + 1)).eval (1 / 2) ≠ 0 :=
-    left_ne_zero_of_mul (hG ▸ Gamma_ne_zero_of_re_pos
-      (by simpa using (by positivity : (0 : ℝ) < 2⁻¹ + (k + 1))))
-  rw [show (1 / 2 : ℂ) + k + 1 = 1 / 2 + ((k + 1 : ℕ) : ℂ) by push_cast; ring, hG, ← pow_mul,
-    pow_succ]
-  field_simp
-  ring
-
-end Complex
-
 namespace TauCeti.Complex
 
 /-- **The error function as the lower incomplete Gamma function** (DLMF 7.11.1, 8.4.1): in the
@@ -230,8 +204,8 @@ right half-plane, where `(z²)^{1/2} = z`, `erf z = γ(½, z²)/√π`. -/
 theorem erf_eq_lowerIncompleteGamma {z : ℂ} (hz : 0 < z.re) :
     erf z = lowerIncompleteGamma (1 / 2) (z ^ 2) / (Real.sqrt π : ℂ) := by
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  rw [lowerIncompleteGamma_def, Complex.regularizedGamma_one_half_sq hz,
-    Complex.Gamma_one_half_eq_sqrt]
+  rw [lowerIncompleteGamma_def, regularizedGamma_def, one_div, sq_cpow_two_inv hz,
+    ← one_div, ← erf_eq_mul_tricomiIncompleteGamma, Complex.Gamma_one_half_eq_sqrt]
   field_simp
 
 end TauCeti.Complex
