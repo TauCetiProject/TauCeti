@@ -19,9 +19,7 @@ the Hecke algebra.
 The function `F = e_G * f` satisfies `e_G * F = F`, as `e_G` is idempotent, so it is left
 `G`-invariant (`TauCeti.HeckeAlgebra.normalizedIndicator_mul_eq_iff`), hence constant, `F = c e_G`.
 Integrating, `c = c ∫ e_G = ∫ F = (∫ e_G)(∫ f) = ∫ f`
-(`TauCeti.HeckeAlgebra.integral_mul`).
-
-This is the third Check of `SmoothRepresentationsOfLocalGroups` SR.1.1 *hecke-idempotent*.
+(`TauCeti.HeckeAlgebra.integral_mul`, `TauCeti.HeckeAlgebra.integral_normalizedIndicator`).
 -/
 
 public section
@@ -36,13 +34,6 @@ variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopolo
   [T2Space G] {μ : HaarMeasureWithValues A G} {hG : IsCompact ((⊤ : OpenSubgroup G) : Set G)}
   (h : IsUnit (μ ((⊤ : OpenSubgroup G).toCompactOpens hG)))
 
-/-- The normalised idempotent `e_G` of a compact group has integral `1`. -/
-theorem integral_normalizedIndicator_top :
-    μ.integral (normalizedIndicator μ ⊤ hG h).toCompactlySupported = 1 := by
-  rw [normalizedIndicator_eq_smul, toCompactlySupported_smul, map_smul,
-    CompactOpensAddContent.integral_compactOpenIndicator, smul_eq_mul, smul_eq_mul, mul_one]
-  exact Units.inv_mul_of_eq h.unit_spec
-
 /-- A function on a compact group fixed by `e_G` is constant: it is `F(1) μ(G) e_G`. -/
 theorem eq_smul_normalizedIndicator_top {F : HeckeAlgebra μ}
     (hF : normalizedIndicator μ ⊤ hG h * F = F) :
@@ -51,10 +42,7 @@ theorem eq_smul_normalizedIndicator_top {F : HeckeAlgebra μ}
   ext x
   have hx := (normalizedIndicator_mul_eq_iff h F).1 hF x trivial 1
   rw [mul_one] at hx
-  rw [hx, toCompactlySupported_smul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
-    normalizedIndicator_apply, Set.indicator_of_mem (by simp), smul_eq_mul]
-  -- `h.unit` is `μ(G)` as a unit
-  exact (Units.mul_inv_cancel_right _ h.unit).symm
+  simp [hx, mul_assoc]
 
 /-- **`e_G * f = (∫ f) e_G`** for the normalised idempotent `e_G` of a compact group. -/
 theorem normalizedIndicator_top_mul (f : HeckeAlgebra μ) :
@@ -66,10 +54,8 @@ theorem normalizedIndicator_top_mul (f : HeckeAlgebra μ) :
   have hc := eq_smul_normalizedIndicator_top h hF
   -- integrate both sides of `e * f = c • e`
   have hint := integral_mul e f
-  rw [integral_normalizedIndicator_top, one_mul] at hint
-  conv_lhs at hint => rw [hc, toCompactlySupported_smul, map_smul,
-    integral_normalizedIndicator_top, smul_eq_mul, mul_one]
-  rw [← hint]
-  exact hc
+  rw [hc] at hint
+  refine hc.trans (congrArg (· • e) ?_)
+  simpa [e] using hint
 
 end TauCeti.Examples.CompactHeckeIdempotent
