@@ -167,8 +167,9 @@ theorem indexExtend_apply_of_ne (f : {x : P // ind x = p} → M) {x : P} (hx : i
 @[simp]
 theorem funLeft_indexExtend (f : {x : P // ind x = p} → M) :
     LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) (indexExtend R M ind p f) =
-      f :=
-  Function.ExtendByZero.funLeft_linearMap R Subtype.val_injective f
+      f := by
+  rw [indexExtend]
+  exact Function.ExtendByZero.funLeft_linearMap R Subtype.val_injective f
 
 /-- A sum over all generators of terms that vanish where the family vanishes only sees the
 generators of index `p` when the family is extended by zero from them. -/

@@ -442,8 +442,9 @@ private theorem descExt_apply (b : E) (g : {i // ⟪b, w i⟫ < 0} → ℂ) :
 
 omit [Fintype ι] in
 private theorem descRestr_descExt (b : E) (g : {i // ⟪b, w i⟫ < 0} → ℂ) :
-    descRestr W w b (descExt W w b g) = g :=
-  Function.ExtendByZero.funLeft_linearMap ℝ Subtype.val_injective g
+    descRestr W w b (descExt W w b g) = g := by
+  simp only [descRestr, descExt, LinearMap.comp_apply, LinearMap.snd_apply, LinearMap.inr_apply]
+  exact Function.ExtendByZero.funLeft_linearMap ℝ Subtype.val_injective g
 
 omit [Fintype ι] in
 private theorem mem_ker_descRestr {b : E} {v : W × (ι → ℂ)} :
