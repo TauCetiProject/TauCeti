@@ -308,11 +308,9 @@ def veroneseSectionsGradedInv :
       (A.veronese d).gradedSectionsGrading U where
   __ := (A.veroneseSectionsEquiv d U (NeZero.ne d)).symm.toRingHom
   map_mem {k x} hx := by
-    obtain ⟨y, hy, hxy⟩ := Submodule.mem_map.mp
-      ((A.map_veroneseSectionsEquiv_gradedSectionsGrading d U (NeZero.ne d) k).symm ▸ hx)
-    have h : A.veroneseSectionsEquiv d U (NeZero.ne d) y = x := hxy
-    rw [← h]
-    exact ((A.veroneseSectionsEquiv d U (NeZero.ne d)).symm_apply_apply y).symm ▸ hy
+    rw [← A.map_veroneseSectionsEquiv_gradedSectionsGrading d U (NeZero.ne d) k] at hx
+    obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
+    simpa using hy
 
 /-- The graded inverse acts by the inverse Veronese sections equivalence. -/
 @[simp]
@@ -323,7 +321,7 @@ lemma coe_veroneseSectionsGradedInv_apply
   (rfl)
 
 /-- The graded inverse is a right inverse to the graded Veronese sections homomorphism. -/
-theorem veroneseSectionsGraded_rightInverse :
+theorem veroneseSectionsGradedHom_rightInverse :
     Function.RightInverse (A.veroneseSectionsGradedInv d U)
       (A.veroneseSectionsGradedHom d U) := by
   intro x
@@ -332,7 +330,7 @@ theorem veroneseSectionsGraded_rightInverse :
   exact congrArg Subtype.val ((A.veroneseSectionsEquiv d U (NeZero.ne d)).apply_symm_apply x)
 
 /-- The graded inverse is a left inverse to the graded Veronese sections homomorphism. -/
-theorem veroneseSectionsGraded_leftInverse :
+theorem veroneseSectionsGradedHom_leftInverse :
     Function.LeftInverse (A.veroneseSectionsGradedInv d U)
       (A.veroneseSectionsGradedHom d U) := by
   intro x

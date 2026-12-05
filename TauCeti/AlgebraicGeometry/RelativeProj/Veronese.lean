@@ -48,8 +48,8 @@ of `A`, then apply the Veronese isomorphism of projective spectra. -/
 def relativeProjVeroneseChartIso (U : X.Opens) :
     Proj ((A.veronese d).gradedSectionsGrading U) ≅ Proj (A.gradedSectionsGrading U) :=
   (Proj.mapIso (A.veroneseSectionsGradedHom d U) (A.veroneseSectionsGradedInv d U)
-    (A.veroneseSectionsGraded_rightInverse d U)
-    (A.veroneseSectionsGraded_leftInverse d U)).symm ≪≫
+    (A.veroneseSectionsGradedHom_rightInverse d U)
+    (A.veroneseSectionsGradedHom_leftInverse d U)).symm ≪≫
       Proj.veroneseIso (A.gradedSectionsGrading U) d
 
 /-- The chart comparison is the morphism induced by the inverse graded Veronese sections
@@ -59,7 +59,7 @@ theorem relativeProjVeroneseChartIso_hom (U : X.Opens) :
     (A.relativeProjVeroneseChartIso d U).hom =
       Proj.map (A.veroneseSectionsGradedInv d U)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (A.veroneseSectionsGraded_leftInverse d U).surjective) ≫
+          (A.veroneseSectionsGradedHom_leftInverse d U).surjective) ≫
         (Proj.veroneseIso (A.gradedSectionsGrading U) d).hom := by
   simp only [relativeProjVeroneseChartIso, Iso.trans_hom, Iso.symm_hom, Proj.mapIso_inv]
 
@@ -71,7 +71,7 @@ theorem relativeProjVeroneseChartIso_inv (U : X.Opens) :
       (Proj.veroneseIso (A.gradedSectionsGrading U) d).inv ≫
         Proj.map (A.veroneseSectionsGradedHom d U)
           (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-            (A.veroneseSectionsGraded_rightInverse d U).surjective) := by
+            (A.veroneseSectionsGradedHom_rightInverse d U).surjective) := by
   simp only [relativeProjVeroneseChartIso, Iso.trans_inv, Iso.symm_inv, Proj.mapIso_hom]
 
 /-- The inverse chart comparison sends a standard open of the graded sections of `A^{(d)}`
@@ -138,7 +138,7 @@ theorem relativeProjVeroneseChartIso_inv_naturality
   refine ((Category.assoc _ _ _).symm.trans ((congrArg
     (· ≫ Proj.map (A.veroneseSectionsGradedHom d V.toOpens)
       (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-        (veroneseSectionsGraded_rightInverse A d V.toOpens).surjective)) h).trans
+        (veroneseSectionsGradedHom_rightInverse A d V.toOpens).surjective)) h).trans
           (Category.assoc _ _ _))).trans ?_
   apply congrArg (_ ≫ ·)
   exact (Proj.map_comp _ _ _ _).symm.trans ((Proj.map_congr
@@ -194,6 +194,10 @@ theorem relativeProjVeroneseIso_hom_relativeProjToBase :
     (A.relativeProjVeroneseIso d).hom ≫ A.relativeProjToBase =
       (A.veronese d).relativeProjToBase := by
   refine (A.veronese d).relativeProjCover.hom_ext _ _ fun (U : X.AffineZariskiSite) ↦ ?_
+  -- As in chart naturality, the cover and chart maps use definitionally equal gradings
+  -- indexed by `(toOpensFunctor X).obj U` and `U.toOpens`. Even with `Category.assoc`,
+  -- `simp` leaves `(chart.hom ≫ cover.f U) ≫ relativeProjToBase` unreduced. Composing
+  -- the typed equalities avoids matching these grading instances during rewriting.
   exact (A.relativeProjCover_f_relativeProjVeroneseIso_hom_assoc d U _).trans
     ((congrArg (_ ≫ ·) (A.relativeProjCover_f_relativeProjToBase U)).trans
       ((A.relativeProjVeroneseChartIso_hom_toSpecCoeff_assoc d U.toOpens _).trans
