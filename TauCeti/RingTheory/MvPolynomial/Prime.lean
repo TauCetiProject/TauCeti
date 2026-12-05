@@ -36,6 +36,18 @@ written in its roots. Over any commutative ring, differences of distinct variabl
 
 public section
 
+/-- Renaming variables by an equivalence preserves regular polynomials. -/
+theorem IsRegular.rename_equiv {σ τ R : Type*} [CommSemiring R]
+    {p : MvPolynomial σ R} (hp : IsRegular p) (e : σ ≃ τ) :
+    IsRegular (MvPolynomial.rename e p) := by
+  suffices h : IsLeftRegular (MvPolynomial.rename e p) from
+    ⟨h, h.right_of_commute (Commute.all _)⟩
+  intro a b hab
+  apply MvPolynomial.rename_injective e.symm e.symm.injective
+  apply hp.left
+  simpa only [map_mul, MvPolynomial.rename_rename, Equiv.symm_comp_self,
+    MvPolynomial.rename_id_apply] using congrArg (MvPolynomial.rename e.symm) hab
+
 namespace MvPolynomial
 
 variable {σ R : Type*} [CommRing R] [DecidableEq σ]

@@ -122,12 +122,6 @@ private theorem reducedWord_expansion (ω : List (Fin (n - 1)))
     obtain ⟨D, a, hD, ha, hzero, hlead⟩ := ih hω'
     let s := transposition r
     let b := fun v => rename s D * a v - D * rename s (a (s * v))
-    have hreg (p : MvPolynomial (Fin n) R) (hp : IsRegular p) :
-        IsRegular (rename s p) := by
-      apply isRegular_iff_mem_nonZeroDivisors.mpr
-      rw [← MulEquivClass.map_nonZeroDivisors (renameEquiv R s)]
-      exact Submonoid.mem_map_of_mem _ (isRegular_iff_mem_nonZeroDivisors.mp hp)
-    have hsD := hreg D hD
     have hlen : (permCoxeterSystem n).length ((permCoxeterSystem n).wordProd (r :: ω)) =
         ω.length + 1 := by simpa using hω.eq
     have hprod : (permCoxeterSystem n).wordProd (r :: ω) =
@@ -142,7 +136,7 @@ private theorem reducedWord_expansion (ω : List (Fin (n - 1)))
         rw [← hprod, hlen, hω'.eq] at this
         omega
     refine ⟨D * rename s D * (X (strand r) - X (strandSucc r)), b,
-      (hD.mul hsD).mul (isRegular_X_sub_X (strand_ne_strandSucc r)), ?_, ?_, ?_⟩
+      (hD.mul (hD.rename_equiv s)).mul (isRegular_X_sub_X (strand_ne_strandSucc r)), ?_, ?_, ?_⟩
     · intro f
       simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, demazureSymmetric_apply]
         using expansion_step r D a _ ha f
@@ -152,7 +146,7 @@ private theorem reducedWord_expansion (ω : List (Fin (n - 1)))
     · rw [hprod]
       simp only [b, htop, mul_zero, zero_sub, hs]
       simpa only [neg_one_mul] using
-        (IsUnit.isRegular isUnit_neg_one).mul (hD.mul (hreg _ hlead))
+        (IsUnit.isRegular isUnit_neg_one).mul (hD.mul (hlead.rename_equiv s))
 
 /- After clearing a regular denominator, each permutation divided difference is triangular
 in variable permutations ordered by Coxeter length, with a regular diagonal coefficient. -/

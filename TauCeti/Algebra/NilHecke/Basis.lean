@@ -49,20 +49,6 @@ theorem polynomialRepresentation_dPerm (w : Equiv.Perm (Fin n)) :
   simp only [Function.comp_apply, polynomialRepresentation_d]
   congr 1 <;> apply Fin.ext <;> simp
 
-/-- Dot evaluation makes the nilHecke algebra a left module over the polynomial ring. -/
-instance polynomialModule : Module (MvPolynomial (Fin n) R) (NilHeckeAlgebra R n) :=
-  Module.compHom (NilHeckeAlgebra R n) (polynomialMap R n).toRingHom
-
-/-- Polynomial scalars act by left multiplication by their dot evaluations. -/
-theorem polynomial_smul_def (p : MvPolynomial (Fin n) R) (a : NilHeckeAlgebra R n) :
-    p • a = polynomialMap R n p * a := (rfl)
-
-/-- The dot-polynomial action extends the original coefficient-ring action. -/
-instance polynomial_isScalarTower :
-    IsScalarTower R (MvPolynomial (Fin n) R) (NilHeckeAlgebra R n) :=
-  IsScalarTower.of_algebraMap_smul fun r a => by
-    simp [polynomial_smul_def, Algebra.smul_def]
-
 private def polynomialActionLinear : NilHeckeAlgebra R n →ₗ[MvPolynomial (Fin n) R]
     (MvPolynomial (Fin n) R → MvPolynomial (Fin n) R) where
   toFun a := polynomialRepresentation R n a
@@ -71,13 +57,17 @@ private def polynomialActionLinear : NilHeckeAlgebra R n →ₗ[MvPolynomial (Fi
     funext f
     simp [polynomial_smul_def, map_mul, mul_apply_eq_comp]
 
-/-- Reduced crossing products are independent over the dot-polynomial ring. -/
-theorem linearIndependent_dPerm :
-    LinearIndependent (MvPolynomial (Fin n) R) (dPerm (R := R) (n := n)) := by
-  apply LinearIndependent.of_comp polynomialActionLinear
+private theorem linearIndependent_polynomialActionLinear_dPerm :
+    LinearIndependent (MvPolynomial (Fin n) R)
+      (polynomialActionLinear ∘ dPerm (R := R) (n := n)) := by
   simpa only [Function.comp_def, polynomialActionLinear, LinearMap.coe_mk,
     AddHom.coe_mk, polynomialRepresentation_dPerm] using
     (linearIndependent_demazurePerm (R := R) (n := n))
+
+/-- Reduced crossing products are independent over the dot-polynomial ring. -/
+theorem linearIndependent_dPerm :
+    LinearIndependent (MvPolynomial (Fin n) R) (dPerm (R := R) (n := n)) :=
+  LinearIndependent.of_comp polynomialActionLinear linearIndependent_polynomialActionLinear_dPerm
 
 /-- Dot-polynomial multiples of reduced crossing products span the presented algebra. -/
 theorem span_range_dPerm_polynomial :
@@ -136,9 +126,8 @@ instance : Module.Finite (MvPolynomial (Fin n) R) (NilHeckeAlgebra R n) :=
 theorem polynomialRepresentation_injective : Function.Injective (polynomialRepresentation R n) := by
   have hli : LinearIndependent (MvPolynomial (Fin n) R)
       (polynomialActionLinear ∘ polynomialBasis (R := R) (n := n)) := by
-    simpa only [Function.comp_def, polynomialBasis_apply, polynomialActionLinear,
-      LinearMap.coe_mk, AddHom.coe_mk, polynomialRepresentation_dPerm] using
-      (linearIndependent_demazurePerm (R := R) (n := n))
+    simpa only [Function.comp_def, polynomialBasis_apply] using
+      (linearIndependent_polynomialActionLinear_dPerm (R := R) (n := n))
   have hinj := LinearMap.injective_of_linearIndependent polynomialBasis.span_eq hli
   intro a b hab
   exact hinj (by funext f; exact congrArg (fun T => T f) hab)
