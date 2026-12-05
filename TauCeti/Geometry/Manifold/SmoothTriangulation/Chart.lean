@@ -102,10 +102,7 @@ theorem exists_hasFDerivWithinAt_extChartAt {g : StandardSimplex σ → M}
         (fun a => w.val a) ∧
       ∀ v : σ → ℝ, ∑ a, v a = 0 → D v = 0 → v = 0 := by
   obtain ⟨G, hGg, -, hG'⟩ := isSimplexImmersion_iff.mp h
-  obtain ⟨t₀, ht₀⟩ : (fun a : σ => w.val a) ∈
-      range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights := by
-    rw [← Finset.range_standardSimplex_coordinates]
-    exact mem_range_self w
+  obtain ⟨t₀, ht₀⟩ := Finset.standardSimplex_coordinates_mem_range_weights w
   replace ht₀ : ⇑t₀.weights = fun a : σ => w.val a := ht₀
   obtain ⟨G', hG't, hinj⟩ := hG' t₀
   have hsrc : G t₀.weights ∈ (extChartAt I x).source := by rwa [ht₀, hGg]

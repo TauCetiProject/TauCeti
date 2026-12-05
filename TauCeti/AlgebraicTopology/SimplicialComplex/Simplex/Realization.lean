@@ -139,17 +139,26 @@ theorem range_standardSimplex_coordinates (σ : Finset α) :
     obtain ⟨x, hx⟩ := (standardSimplexCoordinatesHomeomorph σ).surjective ⟨u, hu⟩
     exact ⟨x, congrArg Subtype.val hx⟩
 
+/-- The finite coordinate vector of a point of a closed coordinate simplex is a weight vector of
+Mathlib's standard simplex on its vertex set. -/
+theorem standardSimplex_coordinates_mem_range_weights (x : StandardSimplex σ) :
+    (fun a : σ => x.val a) ∈ Set.range (fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights) :=
+  range_standardSimplex_coordinates σ ▸ mem_range_self x
+
+/-- The finite coordinate vector of a point of a closed coordinate simplex depends continuously on
+the point. -/
+theorem continuous_standardSimplex_coordinates (σ : Finset α) :
+    Continuous fun x : StandardSimplex σ => fun a : σ => x.val a :=
+  continuous_pi fun a => (continuous_apply a.val).comp continuous_induced_dom
+
 /-- A map on a closed coordinate simplex is continuous if, in the finite coordinates of its
 vertex set, it is the restriction of a map continuous on Mathlib's standard simplex. -/
 theorem continuous_of_continuousOn_coordinates {X : Type*} [TopologicalSpace X]
     {F : (σ → ℝ) → X} {g : StandardSimplex σ → X} (hFg : ∀ x, F (fun a => x.val a) = g x)
     (hF : ContinuousOn F (Set.range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights)) :
-    Continuous g := by
-  have hcoord : Continuous fun x : StandardSimplex σ => fun a : σ => x.val a :=
-    continuous_pi fun a => (continuous_apply a.val).comp continuous_induced_dom
-  refine (hF.comp_continuous hcoord fun x => ?_).congr hFg
-  rw [← range_standardSimplex_coordinates]
-  exact mem_range_self x
+    Continuous g :=
+  (hF.comp_continuous (continuous_standardSimplex_coordinates σ)
+    standardSimplex_coordinates_mem_range_weights).congr hFg
 
 /-- The inverse finite-simplex comparison extends the finite coordinate vector by zero. -/
 @[simp]

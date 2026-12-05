@@ -11,7 +11,6 @@ import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Convex.SecantEstimate
-import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 
 /-!
@@ -62,63 +61,6 @@ variable {ι : Type*}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
   {K : AbstractSimplicialComplex ι}
 
-/-- Let `D` be injective on the directions of the simplex on `ρ`, the vectors with coordinate sum
-zero, and let `l` be a value which is not the `i`-th coordinate of a direction `a` with `D a = u`.
-For all small `ε > 0`, no direction `a` with `‖D a - u‖ ≤ ε * ‖a‖ + ε` has `i`-th coordinate
-`l`. -/
-private theorem eventually_forall_apply_ne {ρ : Finset ι} {D : (ρ → ℝ) →L[ℝ] E}
-    (hD : ∀ v : ρ → ℝ, ∑ a, v a = 0 → D v = 0 → v = 0) {u : E} (i : ρ) {l : ℝ}
-    (hl : ∀ a : ρ → ℝ, ∑ j, a j = 0 → D a = u → a i ≠ l) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ a : ρ → ℝ, ∑ j, a j = 0 → ‖D a - u‖ ≤ ε * ‖a‖ + ε → a i ≠ l := by
-  obtain ⟨c, hc, hcD⟩ := D.exists_pos_mul_sum_abs_le_norm hD
-  set R := 2 * (‖u‖ + 1) / c
-  have hR : 0 < R + 1 := by positivity
-  -- On the bounded part of the hyperplane `a i = l` of directions, `‖D a - u‖` is bounded below.
-  have hK : IsCompact ({a : ρ → ℝ | ∑ j, a j = 0 ∧ a i = l} ∩ closedBall 0 R) :=
-    (isCompact_closedBall 0 R).inter_left
-      ((isClosed_eq (continuous_finsetSum _ fun j _ => continuous_apply j) continuous_const).inter
-        (isClosed_eq (continuous_apply i) continuous_const))
-  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le' (f := fun a => ‖D a - u‖)
-    (D.continuous.sub continuous_const).norm.continuousOn (a := 0) fun a ha =>
-      norm_pos_iff.2 (sub_ne_zero.2 fun h => hl a ha.1.1 h ha.1.2)
-  filter_upwards [Ioo_mem_nhdsGT (half_pos hc), Ioo_mem_nhdsGT one_pos,
-    Ioo_mem_nhdsGT (div_pos hm hR)] with ε hεc hε1 hεm a ha haε hai
-  have hεm' : ε * (R + 1) < m := (lt_div_iff₀ hR).mp hεm.2
-  -- Directions whose derivative is close to `u` are bounded.
-  have hnorm : ‖a‖ ≤ ∑ j, |a j| := by simpa using Pi.norm_pow_le_sum_norm_pow a one_ne_zero
-  have hca : c * ‖a‖ ≤ ‖D a‖ := (mul_le_mul_of_nonneg_left hnorm hc.le).trans (hcD a ha)
-  have hDa : ‖D a‖ ≤ ‖u‖ + (ε * ‖a‖ + ε) :=
-    calc ‖D a‖ = ‖u + (D a - u)‖ := by rw [add_sub_cancel]
-      _ ≤ ‖u‖ + ‖D a - u‖ := norm_add_le _ _
-      _ ≤ ‖u‖ + (ε * ‖a‖ + ε) := by gcongr
-  have haR : ‖a‖ ≤ R := by
-    rw [le_div_iff₀ hc]
-    nlinarith [mul_le_mul_of_nonneg_right hεc.2.le (norm_nonneg a), hε1.2]
-  have hm' := hmK a ⟨⟨ha, hai⟩, mem_closedBall_zero_iff.2 haR⟩
-  nlinarith [mul_le_mul_of_nonneg_left haR hεc.1.le]
-
-/-- Rescaling a first-order estimate. Let `w` and `w₀` be points of the simplex on `ρ`, and suppose
-that `F w - F w₀` is within `ε * t` of `t • u` and within `ε * ‖w - w₀‖` of `D (w - w₀)`. Then the
-direction `(w - w₀) / t` has derivative within `ε (‖(w - w₀) / t‖ + 1)` of `u`. -/
-private theorem sum_smul_sub_eq_zero_and_norm_sub_le {ρ : Finset ι} {F : (ρ → ℝ) → E}
-    {D : (ρ → ℝ) →L[ℝ] E} {w w₀ : ρ → ℝ} (hw : ∑ a, w a = 1) (hw₀ : ∑ a, w₀ a = 1) {u : E}
-    {t ε : ℝ} (ht : 0 < t) (hF : ‖F w - F w₀ - D (w - w₀)‖ ≤ ε * ‖w - w₀‖)
-    (hFt : ‖F w - F w₀ - t • u‖ ≤ ε * t) :
-    ∑ a, (t⁻¹ • (w - w₀)) a = 0 ∧ ‖D (t⁻¹ • (w - w₀)) - u‖ ≤ ε * ‖t⁻¹ • (w - w₀)‖ + ε := by
-  refine ⟨by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, ← Finset.mul_sum,
-    Finset.sum_sub_distrib, hw, hw₀, sub_self, mul_zero], ?_⟩
-  have hDv : ‖D (w - w₀) - t • u‖ ≤ ε * ‖w - w₀‖ + ε * t :=
-    calc ‖D (w - w₀) - t • u‖ = ‖(F w - F w₀ - t • u) - (F w - F w₀ - D (w - w₀))‖ := by
-          congr 1; abel
-      _ ≤ ‖F w - F w₀ - t • u‖ + ‖F w - F w₀ - D (w - w₀)‖ := norm_sub_le _ _
-      _ ≤ ε * ‖w - w₀‖ + ε * t := by linarith
-  have hscale : D (t⁻¹ • (w - w₀)) - u = t⁻¹ • (D (w - w₀) - t • u) := by
-    rw [map_smul, smul_sub, smul_smul, inv_mul_cancel₀ ht.ne', one_smul]
-  rw [hscale, norm_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le)]
-  calc t⁻¹ * ‖D (w - w₀) - t • u‖ ≤ t⁻¹ * (ε * ‖w - w₀‖ + ε * t) :=
-        mul_le_mul_of_nonneg_left hDv (inv_nonneg.2 ht.le)
-    _ = ε * (t⁻¹ * ‖w - w₀‖) + ε := by field_simp
-
 /-- Near a point `b` of `|K|` lying in finitely many closed simplices, every point lies in the open
 star of `b`, and on every closed simplex `ρ` containing `b` a map `F ρ` with a derivative `D ρ`
 within the simplex at `b` differs from its first-order approximation at `b` by at most `ε` times
@@ -147,13 +89,9 @@ private theorem eventually_nhds_norm_sub_sub_le {b : Realization K}
     have hind : IsInducing (faceInclusion K ρ) :=
       ((continuous_faceInclusion K ρ).isClosedEmbedding fun w w' hww' => Subtype.ext <| by
         simpa only [faceInclusion_val] using congrArg Subtype.val hww').isInducing
-    have hcoords : Continuous fun w : StandardSimplex ρ.val => fun a : ρ.val => w.val a :=
-      continuous_pi fun a => (continuous_apply a.val).comp continuous_induced_dom
-    have hS (w : StandardSimplex ρ.val) :
-        (fun a : ρ.val => w.val a) ∈ range fun t : Convexity.StdSimplex ℝ ρ.val => ⇑t.weights := by
-      rw [← Finset.range_standardSimplex_coordinates]
-      exact mem_range_self w
-    have h := (tendsto_nhdsWithin_iff.2 ⟨hcoords.tendsto bρ, Eventually.of_forall hS⟩).eventually
+    have h := (tendsto_nhdsWithin_iff.2
+      ⟨(Finset.continuous_standardSimplex_coordinates ρ.val).tendsto bρ,
+        Eventually.of_forall Finset.standardSimplex_coordinates_mem_range_weights⟩).eventually
       ((hFD ρ hρ).isLittleO.bound hε)
     rw [hind.nhds_eq_comap, faceInclusion_mk_val, eventually_comap] at h
     exact h.mono fun z hz _ w hw => hz w hw
@@ -287,7 +225,7 @@ private theorem exists_mem_Ioo_ne_zero_exists_pos {b : Realization K}
         ‖D ρ hρ' a - u‖ ≤ ε * ‖a‖ + ε → a ⟨i, hi⟩ ≠ l := by
     intro ρ hρ
     by_cases hi : i ∈ ρ.val
-    · exact (eventually_forall_apply_ne (hinj ρ hρ) ⟨i, hi⟩ fun a ha hDa hai =>
+    · exact ((D ρ hρ).eventually_forall_apply_ne (hinj ρ hρ) ⟨i, hi⟩ fun a ha hDa hai =>
         hlB (Or.inr (mem_iUnion₂.2 ⟨ρ, hρ, a, ha, hDa, hi, hai⟩))).mono fun _ h _ _ => h
     · exact Eventually.of_forall fun _ _ h => absurd h hi
   obtain ⟨ε, hεgood, hε⟩ :=
@@ -334,10 +272,11 @@ private theorem false_of_hasDerivWithinAt_of_lt (κ : Realization K ≃ₜ M) (x
   by_cases hiρ : i ∈ ρ.val
   · have hFb := hF ρ hρ bρ
     rw [faceInclusion_mk_val] at hFb
-    obtain ⟨ha, haε⟩ := sum_smul_sub_eq_zero_and_norm_sub_le
-      (Finset.sum_standardSimplex_eq_one w) (Finset.sum_standardSimplex_eq_one bρ) ht
-      (hest ρ hρ w hw) (by rwa [hF ρ hρ w, hw, hFb])
-    refine hεgood ρ hρ hiρ _ ha haε ?_
+    have ha : ∑ a, (t⁻¹ • ((fun a : ρ.val => w.val a) - fun a : ρ.val => bρ.val a)) a = 0 := by
+      simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, ← Finset.mul_sum,
+        Finset.sum_sub_distrib, Finset.sum_standardSimplex_eq_one, sub_self, mul_zero]
+    refine hεgood ρ hρ hiρ _ ha ((D ρ hρ).norm_apply_inv_smul_sub_le ht (hest ρ hρ w hw)
+      (by rwa [hF ρ hρ w, hw, hFb])) ?_
     have hwi : w.val i = z.val i := by rw [← hw, faceInclusion_val]
     simp only [bρ, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, hwi, hzi]
     field_simp
