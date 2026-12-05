@@ -63,6 +63,8 @@ bounds.
   real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function.
 * `MeasureTheory.MemLp.eLpNorm_two_eq_ofReal_sqrt_integral`: the `L²` seminorm of a
   square-integrable function is the square root of the integral of its squared norm.
+* `MeasureTheory.MemLp.eLpNorm_two_le_ofReal_mul_sqrt`: `∫ ‖g‖² ≤ M² c` with `0 ≤ M` bounds
+  the `L²` seminorm of `g` by `M √c`.
 * `MeasureTheory.tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub`: L² convergence implies
   convergence of the integral of the squared norm.
 * `MeasureTheory.integral_norm_sq_le_three_mul`: `∫ ‖f₁ + f₂ + f₃‖² ≤ 3 (∫ ‖f₁‖² + ∫ ‖f₂‖² +
@@ -546,6 +548,15 @@ theorem MemLp.eLpNorm_two_eq_ofReal_sqrt_integral {alpha F : Type*} [MeasurableS
   rw [hf.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
   simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.sqrt_eq_rpow, one_div]
 
+/-- If `∫ ‖g‖² ≤ M² c` with `0 ≤ M`, then the `L²` seminorm of a square-integrable `g` is at most
+`M √c`. -/
+theorem MemLp.eLpNorm_two_le_ofReal_mul_sqrt {alpha F : Type*} [MeasurableSpace alpha]
+    {m : Measure alpha} [NormedAddCommGroup F] {g : alpha → F} (hg : MemLp g 2 m) {M c : ℝ}
+    (hM : 0 ≤ M) (hle : ∫ x, ‖g x‖ ^ 2 ∂m ≤ M ^ 2 * c) :
+    eLpNorm g 2 m ≤ ENNReal.ofReal (M * √c) := by
+  rw [hg.eLpNorm_two_eq_ofReal_sqrt_integral, ← Real.sqrt_sq hM, ← Real.sqrt_mul (sq_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt hle)
+
 /-- The squared `L²` norm of the class of a square-integrable function is the integral of its
 squared pointwise norm. -/
 theorem MemLp.norm_toLp_sq {alpha F : Type*} [MeasurableSpace alpha] {m : Measure alpha}
@@ -926,9 +937,7 @@ theorem eLpNorm_smul_const {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Comple
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   by_cases hf : AEStronglyMeasurable f μ
-  · rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
-      (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
-      eLpNorm_const_smul, eLpNorm_norm f hf, eNorm_norm, mul_comm]
+  · exact hf.eLpNorm_smul_const x p
   · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
       (mt (aestronglyMeasurable_smul_const_iff hx).1 hf), ENNReal.top_mul (eNorm_ne_zero.2 hx)]
 

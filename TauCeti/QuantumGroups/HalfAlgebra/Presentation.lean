@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre
 
+import Mathlib.Algebra.Polynomial.Basis
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.Star.Free
 
@@ -45,6 +46,8 @@ radical `J` of Lusztig's form, `I_S ≤ J`, and `T / I_S` maps onto the half qua
   of `I_S` under the scalings, word reversal and the skew derivatives.
 * `TauCeti.halfSerreIdeal_le_halfIdeal`: `I_S ≤ J`.
 * `TauCeti.halfSerreIdeal_eq_bot`: `I_S = 0` in rank at most one.
+* `TauCeti.linearIndependent_halfSerreGenerator_pow`: the powers of a simple generator are
+  linearly independent in `T / I_S`.
 * `TauCeti.halfSerreToHalf_surjective`, `TauCeti.halfSerreToHalf_halfSerreMk_eq_zero_iff`: the map
   `T / I_S → f` is surjective, with kernel the image of `J`.
 
@@ -292,6 +295,27 @@ theorem halfSerreLift_generator {A : Type*} [Semiring A] [Algebra K A] (x : I �
     (hx : ∀ i j, i ≠ j → serreSum D q x i j = 0) (i : I) :
     halfSerreLift D q x hx (halfSerreGenerator D q i) = x i := by
   rw [← halfSerreMk_ι, halfSerreLift_halfSerreMk, lift_ι_apply]
+
+/-- The powers `θᵢⁿ` of a simple generator are linearly independent in `T / I_S`, for every `q`. -/
+theorem linearIndependent_halfSerreGenerator_pow (i : I) :
+    LinearIndependent K fun n : ℕ => halfSerreGenerator D q i ^ n := by
+  classical
+  -- `θᵢ ↦ X`, `θⱼ ↦ 0` for `j ≠ i` kills each `Sⱼₗ`: every term contains `θⱼ` or `θₗ`, `j ≠ l`.
+  let φ : HalfSerre D q →ₐ[K] Polynomial K :=
+    halfSerreLift D q (fun j => if j = i then Polynomial.X else 0) fun j l hjl => by
+      rw [serreSum_def]
+      refine Finset.sum_eq_zero fun r _ => ?_
+      by_cases hl : l = i
+      · have hj : ¬j = i := hl ▸ hjl
+        have hm := D.serreLength_ne_zero hjl
+        rcases Nat.eq_zero_or_pos r with rfl | hr
+        · simp [hj, quantumDividedPower_zero_elem _ hm]
+        · simp [hj, quantumDividedPower_zero_elem _ hr.ne']
+      · simp [hl]
+  refine LinearIndependent.of_comp φ.toLinearMap ?_
+  convert (Polynomial.basisMonomials K).linearIndependent using 1
+  ext n : 1
+  simp [φ, Polynomial.X_pow_eq_monomial]
 
 /-- The augmentation `T / I_S → K`, `θᵢ ↦ 0`: the quantum Serre elements have no constant term. -/
 def halfSerreAugmentation : HalfSerre D q →ₐ[K] K :=

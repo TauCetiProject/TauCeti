@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.Topology

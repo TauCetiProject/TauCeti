@@ -40,6 +40,8 @@ reduction results in `TauCeti.RingTheory.AdicCompletion.Regular.Reduction` consu
   completion represents all its lower coordinates.
 * `IsHausdorff.iInf_pow_smul_top_eq_bot_of_span_singleton`: in an `(r)`-adically Hausdorff
   module, `⋂ₙ rⁿ M = 0`.
+* `IsAdicComplete.span_algebraMap_iff`: an `S`-module `M` over an `R`-algebra `S` is
+  `(algebraMap R S r)`-adically complete if and only if it is `(r)`-adically complete over `R`.
 * `AdicCompletion.ker_of`, `AdicCompletion.ker_of_span_singleton`: the kernel of `M → M̂` is
   `⋂ₙ Iⁿ M`.
 * `AdicCompletion.range_of_sup_smul_top_eq_top`: for finitely generated `I`, the image of `M` and
@@ -143,6 +145,13 @@ open Pointwise
 theorem IsHausdorff.iInf_pow_smul_top_eq_bot_of_span_singleton {r : R}
     (h : IsHausdorff (Ideal.span {r}) M) : ⨅ n : ℕ, (r ^ n • ⊤ : Submodule R M) = ⊥ := by
   simpa only [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul] using h.iInf_pow_smul
+
+/-- An `S`-module `M` over an `R`-algebra `S` is `(algebraMap R S r)`-adically complete if and only
+if it is `(r)`-adically complete as an `R`-module. -/
+theorem IsAdicComplete.span_algebraMap_iff {S : Type*} [CommRing S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] (r : R) :
+    IsAdicComplete (Ideal.span {algebraMap R S r}) M ↔ IsAdicComplete (Ideal.span {r}) M := by
+  simpa [Ideal.map_span] using IsAdicComplete.map_algebraMap_iff (Ideal.span {r}) (S := S) M
 
 namespace AdicCompletion
 

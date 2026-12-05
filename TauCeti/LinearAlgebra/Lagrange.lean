@@ -20,8 +20,8 @@ Mathlib's `Lagrange.coeff_eq_sum` is the residue-sum identity for `F / p` with `
 This file records the shifted identity over a field for `F / ((X - C c) * p)`, its
 partial-fraction form for a further nodal polynomial `q` with nodes disjoint from those of `p`, and
 the coefficient identity with the residues of `q F / (p q)`.
-Over a domain `p'` does not vanish at a node distinct from the others, and over any commutative
-ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. Over any commutative ring it
+Over a domain `p'` and `p_i = nodal (s.erase i) x` do not vanish at a node `x i` distinct from the
+others, and over any commutative ring `p(c) = (c - x i) p_i(c)`. Over any commutative ring it
 writes `(-1) ^ #s p(c)` and the signed values `±p'(x i)` at nodes `x : Fin M → K` as products of
 differences whose factors are nonnegative for ordered nodes. In a strictly ordered
 commutative ring it records the signs of `p` above and below all the nodes and the alternating
@@ -50,6 +50,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
+  `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
 * `Lagrange.eval_derivative_derivative_nodal`: at a node distinct from the others,
   `p''(x i) = 2 p'(x i) ∑ j ∈ s.erase i, (x i - x j)⁻¹`.
 * `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
@@ -129,13 +131,24 @@ theorem eval_nodal_eq_mul_eval_nodal_erase [DecidableEq ι] {i : ι} (hi : i ∈
     (nodal s v).eval c = (c - v i) * (nodal (s.erase i) v).eval c := by
   rw [nodal_eq_mul_nodal_erase hi, eval_mul, eval_sub, eval_X, eval_C]
 
+/-- The nodal polynomial of the other nodes does not vanish at a node `v i` that differs from the
+other nodes. -/
+theorem eval_nodal_erase_ne_zero [Nontrivial R] [NoZeroDivisors R] [DecidableEq ι] {i : ι}
+    (hv : ∀ j ∈ s, j ≠ i → v i ≠ v j) : (nodal (s.erase i) v).eval (v i) ≠ 0 :=
+  eval_nodal_not_at_node fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
+
 /-- The derivative of the nodal polynomial does not vanish at a node `v i` that differs from the
 other nodes. -/
 theorem eval_derivative_nodal_ne_zero [Nontrivial R] [NoZeroDivisors R] {i : ι} (hi : i ∈ s)
     (hv : ∀ j ∈ s, j ≠ i → v i ≠ v j) : (derivative (nodal s v)).eval (v i) ≠ 0 := by
   classical
   rw [eval_nodal_derivative_eval_node_eq hi]
-  exact eval_nodal_not_at_node fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
+  exact eval_nodal_erase_ne_zero hv
+
+/-- Removing one node lowers the degree of the nodal polynomial by one. -/
+theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
+    (nodal (s.erase i) v).natDegree = #s - 1 := by
+  rw [natDegree_nodal, card_erase_of_mem hi]
 
 end Ring
 
