@@ -200,13 +200,6 @@ variable {A₁ A₂ B₁ B₂ : Type*} [AddCommMonoid A₁] [Module R A₁] [Add
   [AddCommMonoid B₁] [Module R B₁] [AddCommMonoid B₂] [Module R B₂]
   {P₁ : A₁ →ₗ[R] B₁ →ₗ[R] R} {P₂ : A₂ →ₗ[R] B₂ →ₗ[R] R} {j₁ : A₁ →ₗ[R] B₁} {j₂ : A₂ →ₗ[R] B₂}
 
-/-- The form `P x (j y)` of the orthogonal sum `P₁ x₁ y₁ + P₂ x₂ y₂` of two pairings, with
-`j = j₁ × j₂`, is the product of the forms `P₁ x₁ (j₁ y₁)` and `P₂ x₂ (j₂ y₂)`. -/
-theorem compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap :
-    (P₁.compl₁₂ (fst R A₁ A₂) (fst R B₁ B₂) + P₂.compl₁₂ (snd R A₁ A₂) (snd R B₁ B₂)).compl₂
-      (j₁.prodMap j₂) = BilinForm.prod (P₁.compl₂ j₁) (P₂.compl₂ j₂) := by
-  ext x y <;> simp
-
 /-- **Additivity under orthogonal sums.** For the orthogonal sum of two pairings and classes
 `c₁`, `c₂` in the ranges of `j₁` and `j₂`, `(c₁, c₂)² = c₁² + c₂²`. -/
 theorem relativeSquare_compl₁₂_fst_add_compl₁₂_snd (h₁ : (P₁.compl₂ j₁).IsSymm)
