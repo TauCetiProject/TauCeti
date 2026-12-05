@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
 import Mathlib.RingTheory.LocalProperties.Submodule
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
 /-!
 # Affine descriptions of pullback ideal sheaves
