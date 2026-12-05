@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # The ring of integers of a single adic completion
@@ -659,6 +660,17 @@ theorem charP_residueField_adicCompletionIntegers (p : ℕ) [Fact p.Prime]
     rw [← Ideal.mem_comap, ← Ideal.under_def, under_maximalIdeal_adicCompletionIntegers]
     exact hp
   simpa using (IsLocalRing.residue_eq_zero_iff _).2 this
+
+/-- A natural number not divisible by the residue characteristic is a unit of the ring of
+integers of the completion at `v`: the residue characteristic of `𝒪_v` is `p`, and a natural
+number is a unit of a local ring exactly when the residue characteristic does not divide it
+(`IsLocalRing.isUnit_natCast_iff_not_dvd`). -/
+theorem isUnit_natCast_adicCompletionIntegers (p : ℕ) [Fact p.Prime]
+    (hp : (p : R) ∈ v.asIdeal) {n : ℕ} (hn : ¬ p ∣ n) :
+    IsUnit ((n : ℕ) : v.adicCompletionIntegers K) := by
+  have hchar := v.charP_residueField_adicCompletionIntegers (K := K) p hp
+  exact IsLocalRing.isUnit_natCast_iff_not_dvd.2 (by
+    rwa [ringChar.eq (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) p])
 
 /-- Two elements of `R` have the same reduction in the residue field of the completion at `v`
 exactly when their difference lies in `v`. -/
