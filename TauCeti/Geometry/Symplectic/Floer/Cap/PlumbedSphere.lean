@@ -260,10 +260,10 @@ theorem continuousOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
 
 /-- **The receiving half along the end `q` converges to the neck loop**: beyond the middle circle
 its loops are the neck loop. -/
-theorem tendsto_plumbedReceivingMap_endChart_self (hq : q ≠ inf) (hL : 2 < L) (t : I) :
+theorem tendsto_plumbedReceivingMap_endChart_self (hq : q ≠ inf) (hL : 0 < L) (t : I) :
     Tendsto (plumbedReceivingMap q L u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ))
-      (𝓝 (plumbedNeckLoop hu hq (by linarith) t)) := by
-  refine (((continuous_apply_endChart_half hu hq (by linarith)).tendsto (t : ℝ)).comp
+      (𝓝 (plumbedNeckLoop hu hq hL t)) := by
+  refine (((continuous_apply_endChart_half hu hq hL).tendsto (t : ℝ)).comp
     tendsto_snd).congr' ?_
   filter_upwards [(eventually_ge_atTop (L / 2)).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_of_le (u := u) hz]
@@ -280,16 +280,11 @@ theorem tendsto_plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L)
   filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_eq_of_le (u := u)]
   rw [equivRealProdCLM_symm_endChart]
-  have hcr := norm_endCenter_sub_endCenter hq hr hrq
-  have hd : ‖r.cylindricalEndLift (Complex.equivRealProdCLM.symm z) - r.endCenter‖ =
-      r.endRadius (Complex.equivRealProdCLM.symm z).re :=
-    norm_cylindricalEndLift_sub_endCenter_eq_endRadius r _
+  have hd := norm_cylindricalEndLift_sub_endCenter_eq_endRadius r (Complex.equivRealProdCLM.symm z)
   have h₁ := endRadius_le_half hr (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
   have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
-  have := norm_sub_le_norm_sub_add_norm_sub q.endCenter
-    (r.cylindricalEndLift (Complex.equivRealProdCLM.symm z)) r.endCenter
-  rw [norm_sub_rev q.endCenter, norm_sub_rev q.endCenter] at this
-  rw [norm_sub_rev] at hcr
+  have := one_sub_norm_sub_endCenter_le hr hq hrq.symm
+    (r.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
   linarith
 
 omit hu in
@@ -303,14 +298,9 @@ theorem tendsto_plumbedReceivingMap_endChart_inf (hL : 2 < L) {y : X}
   filter_upwards [(eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_eq_of_le (u := u)]
   rw [equivRealProdCLM_symm_endChart]
-  have hd : ‖inf.cylindricalEndLift (Complex.equivRealProdCLM.symm z)‖ =
-      2 * Real.exp (-(2 * π * (Complex.equivRealProdCLM.symm z).re)) := by
-    have h := norm_cylindricalEndLift_sub_endCenter inf (Complex.equivRealProdCLM.symm z)
-    rwa [endCenter_inf, sub_zero, endScale_inf, (by norm_num : ‖(2 : ℂ)‖ = 2)] at h
-  have h₁ : 1 ≤ Real.exp (-(2 * π * (Complex.equivRealProdCLM.symm z).re)) :=
-    Real.one_le_exp (by
-      have : (Complex.equivRealProdCLM.symm z).re ≤ 0 := by simpa using hz
-      nlinarith [Real.pi_pos])
+  have hd := two_mul_exp_le_norm_cylindricalEndLift_inf (R := 0)
+    (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
+  rw [mul_zero, Real.exp_zero, mul_one] at hd
   -- The circle `s_q = L/2 - 1` has radius at most `‖b_q‖`, and `‖b_q‖ + ‖c_q‖ ≤ 2`.
   have h₂ : q.endRadius (L / 2 - 1) ≤ ‖q.endScale‖ :=
     ((q.endRadius_le_endRadius_iff (y := 0)).2 (by linarith)).trans_eq q.endRadius_zero
@@ -344,10 +334,10 @@ theorem tendsto_plumbedInsertedMap_endChart (hq : q ≠ inf) (hL : 2 < L) {p : P
 
 /-- **The inserted half along its output end converges to the neck loop**: beyond the middle circle
 its loops are the neck loop. -/
-theorem tendsto_plumbedInsertedMap_endChart_inf (hq : q ≠ inf) (hL : 2 < L) (t : I) :
+theorem tendsto_plumbedInsertedMap_endChart_inf (hq : q ≠ inf) (hL : 0 < L) (t : I) :
     Tendsto (plumbedInsertedMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ))
-      (𝓝 (plumbedNeckLoop hu hq (by linarith) t)) := by
-  refine (((continuous_apply_endChart_half hu hq (by linarith)).tendsto (t : ℝ)).comp
+      (𝓝 (plumbedNeckLoop hu hq hL t)) := by
+  refine (((continuous_apply_endChart_half hu hq hL).tendsto (t : ℝ)).comp
     tendsto_snd).congr' ?_
   filter_upwards [(eventually_le_atBot (-(L / 2))).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedInsertedMap_endChart_of_le (u := u) hz]

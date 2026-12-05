@@ -5,20 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Clamp
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing
-public import TauCeti.Analysis.InnerProductSpace.Radial.Clamp
 
 /-!
 # Radial clamps about the center of an end of the plumbed sphere
 
 A radial clamp `TauCeti.radialClamp c_q a b` about the center `c_q` of an end `q` of the
-thrice-punctured sphere moves points along the rays from `c_q`, which are the lines of constant
-angle of the end. So on the side of the circle of radius `a` where it is constant along its rays it
-sends the end lift at `z` to the end lift at the point of the same angle on the circle of radius
-`a`: for `a` the radius of the circle `s_q = h`, to the end lift at `h + i Im z`
+thrice-punctured sphere moves points along the lines of constant angle of the end
 (`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_cylindricalEndLift`).
 
-For a finite end `q`, the circles `s_q = h` with `h ≥ L - 1` enclose the extra puncture `ψ(1)` of
+For a finite end `q`, the circles `s_q = h` with `h ≤ L - 1` enclose the extra puncture `ψ(1)` of
 the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, `ψ` the plumbing map
 (`TauCeti.ThricePuncturedSphere.Puncture.plumbingMap`). A radial clamp about `c_q` which pushes
 the disc inside such a circle onto it, and is the identity outside a circle of radius less than
@@ -37,27 +34,6 @@ open Set Real
 namespace TauCeti.ThricePuncturedSphere.Puncture
 
 variable {q : Puncture} {L : ℝ}
-
-/-- **A radial clamp onto the circle `s_q = h` of an end.** A radial clamp about the center of an
-end `q` to the radius of the circle `s_q = h` moves each point of the end lying on the side of that
-circle where the clamp is constant along its ray onto the circle: the end lift at `z` goes to the
-end lift at `h + i Im z`. -/
-theorem radialClamp_cylindricalEndLift {h b : ℝ} {z : ℂ}
-    (hz : (q.endRadius z.re - q.endRadius h) / (b - q.endRadius h) ≤ 0) :
-    radialClamp q.endCenter (q.endRadius h) b (q.cylindricalEndLift z) =
-      q.cylindricalEndLift (h + z.im * Complex.I) := by
-  have hr : q.endRadius h / q.endRadius z.re = Real.exp (2 * π * (z.re - h)) := by
-    rw [div_eq_iff (q.endRadius_pos _).ne', endRadius_def, endRadius_def, mul_left_comm,
-      ← Real.exp_add]
-    ring_nf
-  rw [radialClamp_def, radialRescale_apply, norm_cylindricalEndLift_sub_endCenter_eq_endRadius,
-    smoothLowerTruncation_of_div_nonpos hz, hr]
-  simp only [cylindricalEndLift_eq, add_sub_cancel_left, Complex.real_smul, Complex.ofReal_exp,
-    mul_left_comm _ q.endScale, ← Complex.exp_add]
-  -- The exponents agree, since `z = Re z + i Im z`.
-  congr 3
-  push_cast
-  linear_combination 2 * (π : ℂ) * Complex.re_add_im z
 
 /-- **A radial clamp onto a circle about a finite end keeps the receiving pair of pants in the
 plumbed sphere.** Let `q` be a finite end and `a < b < 1/2` radii with `a` at least the radius of
