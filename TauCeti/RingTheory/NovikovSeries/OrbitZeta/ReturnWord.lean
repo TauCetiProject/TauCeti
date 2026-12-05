@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.FixedPoint
 
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Order.Group.Finite
 
 /-!
 # The orbit zeta function of closed words in signed letters
@@ -111,14 +112,6 @@ private theorem single_wordEquivPeriodicPair (β : J → ℤ) (c : ℤ) {n : ℕ
   push_cast
   ring
 
-/-- A positive lower bound for the periods of the letters. -/
-private theorem exists_pos_le_period [Finite J] (hA : ∀ j, 0 < N (A j)) :
-    ∃ a > (0 : ℝ), ∀ j, a ≤ N (A j) := by
-  rcases isEmpty_or_nonempty J with hJ | hJ
-  · exact ⟨1, one_pos, isEmptyElim⟩
-  obtain ⟨j₀, hj₀⟩ := Finite.exists_min fun j ↦ N (A j)
-  exact ⟨N (A j₀), hA j₀, hj₀⟩
-
 /-- A word of length `n + 1` has period at least `(n + 1) a` when every letter has period at least
 `a`. -/
 private theorem le_period_pairExponent {a : ℝ} (ha : ∀ j, a ≤ N (A j)) (q : PeriodicPair J) :
@@ -129,7 +122,8 @@ private theorem le_period_pairExponent {a : ℝ} (ha : ∀ j, a ≤ N (A j)) (q 
 /-- Only finitely many periodic pairs have an exponent of period below a given bound. -/
 private theorem finite_setOf_period_pairExponent_lt [Finite J] (hA : ∀ j, 0 < N (A j)) (C : ℝ) :
     {q : PeriodicPair J | N (pairExponent A q) < C}.Finite := by
-  obtain ⟨a, ha, haA⟩ := exists_pos_le_period hA
+  obtain ⟨a, ha, haA⟩ := exists_pos_forall_add_le_of_forall_lt hA
+  simp only [zero_add] at haA
   refine (finite_setOf_periodicPair_fst_lt ⌈C / a⌉₊).subset fun q hq ↦ Nat.lt_ceil.2 ?_
   rw [lt_div_iff₀ ha]
   exact (le_period_pairExponent haA q).trans_lt hq
@@ -230,7 +224,8 @@ theorem orbitLog_shift_eq_neg_zsmul_log_one_sub (hx : ∀ i, x i ∈ periodicPts
   let e : ι → PeriodicPair J := fun i ↦ ⟨(d i, x i), hd i, isPeriodicPt_minimalPeriod _ _⟩
   have he : Injective e := fun i i' h ↦
     injective_of_existsUnique_iterate hx hrep (congrArg (fun q ↦ q.val.2) h)
-  obtain ⟨a, ha, haA⟩ := exists_pos_le_period hA
+  obtain ⟨a, ha, haA⟩ := exists_pos_forall_add_le_of_forall_lt hA
+  simp only [zero_add] at haA
   have hpos (i : ι) : 0 < N (∑ m ∈ range (d i), A (x i m)) :=
     (mul_pos (by exact_mod_cast hd i) ha).trans_le (le_period_pairExponent haA (e i))
   have hfin : Tendsto (fun i ↦ N (∑ m ∈ range (d i), A (x i m))) cofinite atTop :=
