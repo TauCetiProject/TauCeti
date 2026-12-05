@@ -11,11 +11,10 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.Topology.ConnectedComponents
 
+import TauCeti.Topology.NoetherianSpace.Decomposition
+
 /-!
 # Irreducible components of spaces homogeneous on closed points
-
-A Noetherian space has finitely many irreducible components; we record this as an instance on
-the type of components.
 
 Let `X` be a Noetherian Jacobson space with a family of homeomorphisms transitive on closed
 points. Its irreducible components are pairwise disjoint and clopen, and any two components
@@ -42,11 +41,6 @@ open Set Topology TopologicalSpace
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
-
-/-- A Noetherian space has finitely many irreducible components. -/
-instance _root_.TopologicalSpace.NoetherianSpace.finite_irreducibleComponents_subtype
-    [NoetherianSpace X] : Finite (irreducibleComponents X) :=
-  NoetherianSpace.finite_irreducibleComponents.to_subtype
 
 /-- An irreducible component meeting an open subset supported on another component equals
 that component. -/

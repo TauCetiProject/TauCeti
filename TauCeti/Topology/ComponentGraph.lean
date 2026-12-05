@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Topology.Connected.Clopen
 public import TauCeti.Topology.Irreducible
-public import TauCeti.Topology.NoetherianSpace.IrreducibleComponents
+public import TauCeti.Topology.NoetherianSpace.Decomposition
 public import TauCeti.Topology.Sober
 
 
@@ -20,7 +20,8 @@ The *component graph* `TauCeti.componentGraph X` of a topological space `X` is t
 whose vertices are the irreducible components of `X`, two distinct components being adjacent
 when they meet. For a Noetherian space, for instance the underlying space of a Noetherian scheme,
 it is a finite graph. It records how the components of a reducible curve, such as a fibre of a
-fibred surface, are glued together, and it is connected exactly when the space is.
+fibred surface, are glued together. When there are finitely many components, the graph is
+connected exactly when the space is.
 
 A map `f : X → Y` such that the closure of the image of every irreducible component of `X` is an
 irreducible component of `Y` induces a map `irreducibleComponentsMap f hf` on vertices, compatible
@@ -45,7 +46,7 @@ bijective vertex map is an isomorphism of component graphs (`componentGraphIsoOf
 * `TauCeti.irreducibleComponentsMap`: the vertex map induced by a map sending components onto
   components by closure of image, with `TauCeti.irreducibleComponentsMap_id` and
   `TauCeti.irreducibleComponentsMap_comp`.
-* `TauCeti.componentGraph_adj_irreducibleComponentsMap`: adjacent components go to adjacent or
+* `TauCeti.irreducibleComponentsMap_eq_or_componentGraph_adj`: adjacent components go to adjacent or
   equal components.
 * `TauCeti.componentGraphIsoOfBijOn`: for a surjective generalizing map, a bijection on
   components by closure of image is an isomorphism of component graphs.
@@ -82,42 +83,20 @@ theorem componentGraph_adj {Z W : irreducibleComponents X} :
 disjoint, for instance when the space is irreducible. -/
 theorem componentGraph_eq_bot_iff :
     componentGraph X = ⊥ ↔ (irreducibleComponents X).PairwiseDisjoint id := by
-  rw [← SimpleGraph.edgeSet_eq_empty, Set.eq_empty_iff_forall_notMem]
-  refine ⟨fun h Z hZ W hW hZW ↦ ?_, fun h e he ↦ ?_⟩
-  · rw [Function.onFun, id, id, Set.disjoint_iff_inter_eq_empty, ← Set.not_nonempty_iff_eq_empty]
-    exact fun hne ↦ h s(⟨Z, hZ⟩, ⟨W, hW⟩) ⟨fun he ↦ hZW (congrArg Subtype.val he), hne⟩
-  · induction e using Sym2.ind with
-    | _ Z W =>
-      obtain ⟨hZW, hne⟩ := he
-      exact (h Z.property W.property (fun he ↦ hZW (Subtype.ext he))).ne_of_mem hne.some_mem.1
-        hne.some_mem.2 rfl
+  rw [SimpleGraph.eq_bot_iff_forall_not_adj, Set.pairwiseDisjoint_iff]
+  refine ⟨fun h Z hZ W hW hne ↦ ?_, fun h Z W hadj ↦ ?_⟩
+  · by_contra hZW
+    exact h ⟨Z, hZ⟩ ⟨W, hW⟩ ⟨fun he ↦ hZW (congrArg Subtype.val he), hne⟩
+  · exact hadj.1 (Subtype.ext (h Z.property W.property hadj.2))
 
 /-- If the component graph is connected, then so is the space. -/
 theorem connectedSpace_of_componentGraph_connected (h : (componentGraph X).Connected) :
     ConnectedSpace X := by
-  have : Nonempty X := nonempty_irreducibleComponents_iff.mp h.nonempty
-  refine connectedSpace_iff_clopen.mpr ⟨inferInstance, fun s hs ↦ ?_⟩
-  refine or_iff_not_imp_left.mpr fun hne ↦ ?_
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty'.mpr hne
-  let Z₀ : irreducibleComponents X :=
-    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
-  -- Each irreducible component is connected, so it lies in `s` as soon as it meets `s`.
-  have hsub (Z : irreducibleComponents X) (hZ : ((Z : Set X) ∩ s).Nonempty) : (Z : Set X) ⊆ s :=
-    Z.property.1.isPreirreducible.isPreconnected.subset_isClopen hs hZ
-  have hZ₀ : (Z₀ : Set X) ⊆ s := hsub Z₀ ⟨x, mem_irreducibleComponent, hx⟩
-  -- Every component reachable from `Z₀` lies in `s`, since adjacent components meet.
-  have hreach (W : irreducibleComponents X) (hW : (componentGraph X).Reachable Z₀ W) :
-      (W : Set X) ⊆ s := by
-    replace hW := (SimpleGraph.reachable_iff_reflTransGen _ _).mp hW
-    induction hW with
-    | refl => exact hZ₀
-    | tail _ hadj ih =>
-      obtain ⟨z, hzZ, hzW⟩ := hadj.2
-      exact hsub _ ⟨z, hzW, ih hzZ⟩
-  refine Set.eq_univ_of_forall fun y ↦ ?_
-  let Z : irreducibleComponents X :=
-    ⟨irreducibleComponent y, irreducibleComponent_mem_irreducibleComponents y⟩
-  exact hreach Z (h.preconnected Z₀ Z) mem_irreducibleComponent
+  have : Nonempty (irreducibleComponents X) := h.nonempty
+  rw [connectedSpace_iff_univ, ← sUnion_irreducibleComponents, sUnion_eq_iUnion]
+  refine IsConnected.iUnion_of_reflTransGen (fun Z ↦ Z.property.1.isConnected) fun Z W ↦ ?_
+  exact Relation.ReflTransGen.mono (fun _ _ hadj ↦ (componentGraph_adj.mp hadj).2) Z W
+    ((SimpleGraph.reachable_iff_reflTransGen Z W).mp (h.preconnected Z W))
 
 /-- With finitely many irreducible components, a connected space has a connected component
 graph. -/
@@ -132,11 +111,9 @@ theorem componentGraph_connected [Finite (irreducibleComponents X)] [ConnectedSp
     S.toFinite.isClosed_biUnion fun Z _ ↦ isClosed_of_mem_irreducibleComponents _ Z.property
   have hcover : U ∪ V = univ := by
     refine Set.eq_univ_of_forall fun x ↦ ?_
-    let Z : irreducibleComponents X :=
-      ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
-    by_cases hZ : Z ∈ R
-    · exact Or.inl (Set.mem_biUnion hZ mem_irreducibleComponent)
-    · exact Or.inr (Set.mem_biUnion hZ mem_irreducibleComponent)
+    by_cases hZ : irreducibleComponentOf x ∈ R
+    · exact Or.inl (Set.mem_biUnion hZ (mem_irreducibleComponentOf x))
+    · exact Or.inr (Set.mem_biUnion hZ (mem_irreducibleComponentOf x))
   -- A point on a reachable component and on another component makes the latter reachable.
   have hdisj : U ∩ V = ∅ := by
     refine Set.eq_empty_iff_forall_notMem.mpr fun x ⟨hU, hV⟩ ↦ ?_
@@ -213,7 +190,7 @@ theorem irreducibleComponentsMap_comp {f : X → Y} {g : Y → Z} (hg : Continuo
       coe_irreducibleComponentsMap, closure_image_closure hg, image_comp]
 
 /-- Adjacent irreducible components are sent to equal or adjacent components. -/
-theorem componentGraph_adj_irreducibleComponentsMap {f : X → Y}
+theorem irreducibleComponentsMap_eq_or_componentGraph_adj {f : X → Y}
     (hf : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y))
     {C D : irreducibleComponents X} (h : (componentGraph X).Adj C D) :
     irreducibleComponentsMap f hf C = irreducibleComponentsMap f hf D ∨
@@ -229,7 +206,7 @@ theorem componentGraph_adj_irreducibleComponentsMap_of_injective {f : X → Y}
     (hinj : Function.Injective (irreducibleComponentsMap f hf))
     {C D : irreducibleComponents X} (h : (componentGraph X).Adj C D) :
     (componentGraph Y).Adj (irreducibleComponentsMap f hf C) (irreducibleComponentsMap f hf D) :=
-  (componentGraph_adj_irreducibleComponentsMap hf h).resolve_left (hinj.ne h.1)
+  (irreducibleComponentsMap_eq_or_componentGraph_adj hf h).resolve_left (hinj.ne h.1)
 
 /-- For a surjective generalizing map into a quasi-sober space, if closure of image is a
 bijection on irreducible components, then two components are adjacent exactly when their images
