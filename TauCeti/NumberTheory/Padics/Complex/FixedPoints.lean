@@ -50,6 +50,8 @@ conjugates are close to them, hence by elements of `L`.
   `G_K` in `ℂ_p` are `K`.
 * `PadicComplex.mem_range_coe_iff_eventually_smul_eq`: an element of `ℂ_p` lies in
   `PadicAlgCl p` exactly when it is fixed by all `σ` near `1`.
+* `PadicComplex.eventually_smul_comm`: every algebraic scalar `a : PadicAlgCl p` eventually
+  commutes with the Galois action on `ℂ_p` near `1`.
 
 ## References
 
@@ -111,5 +113,12 @@ theorem mem_range_coe_iff_eventually_smul_eq {x : ℂ_[p]} :
       exact hE ((E.mem_fixingSubgroup_iff _).2 fun a ha ↦ σ.commutes ⟨a, ha⟩)
     obtain ⟨a, rfl⟩ := (fixedPoints_algEquiv_eq_range E).subset hxE
     exact ⟨a, rfl⟩
+
+/-- Every algebraic scalar `a : PadicAlgCl p` eventually commutes with the Galois action on `ℂ_p`
+near `1`. -/
+theorem eventually_smul_comm (a : PadicAlgCl p) (c : ℂ_[p]) :
+    ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), σ • (a • c) = a • (σ • c) := by
+  filter_upwards [mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩] with σ ha
+  simp only [Algebra.smul_def, algEquiv_smul_mul, ← coe_eq, ha]
 
 end PadicComplex

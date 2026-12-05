@@ -48,21 +48,21 @@ variable {R A₁ A₂ A₁' A₂' : Type*} [CommSemiring R] [Semiring A₁] [Sem
 bialgebra homomorphisms `A₁ →ₐc[R] A₂` is equivalent to the type of bialgebra homomorphisms
 `A₁' →ₐc[R] A₂'`. -/
 def arrowCongr (e₁ : A₁ ≃ₐc[R] A₁') (e₂ : A₂ ≃ₐc[R] A₂') : (A₁ →ₐc[R] A₂) ≃ (A₁' →ₐc[R] A₂') where
-  toFun f := (e₂ : A₂ →ₐc[R] A₂').comp (f.comp (e₁.symm : A₁' →ₐc[R] A₁))
-  invFun f := (e₂.symm : A₂' →ₐc[R] A₂).comp (f.comp (e₁ : A₁ →ₐc[R] A₁'))
+  toFun f := e₂.toBialgHom.comp (f.comp e₁.symm.toBialgHom)
+  invFun f := e₂.symm.toBialgHom.comp (f.comp e₁.toBialgHom)
   left_inv f := by ext; simp
   right_inv f := by ext; simp
 
 /-- `BialgEquiv.arrowCongr e₁ e₂` sends `f` to `e₂ ∘ f ∘ e₁⁻¹`. -/
 @[simp]
 theorem arrowCongr_apply (e₁ : A₁ ≃ₐc[R] A₁') (e₂ : A₂ ≃ₐc[R] A₂') (f : A₁ →ₐc[R] A₂) :
-    arrowCongr e₁ e₂ f = (e₂ : A₂ →ₐc[R] A₂').comp (f.comp (e₁.symm : A₁' →ₐc[R] A₁)) :=
+    arrowCongr e₁ e₂ f = e₂.toBialgHom.comp (f.comp e₁.symm.toBialgHom) :=
   (rfl)
 
 /-- The inverse of `BialgEquiv.arrowCongr e₁ e₂` sends `f` to `e₂⁻¹ ∘ f ∘ e₁`. -/
 @[simp]
 theorem arrowCongr_symm_apply (e₁ : A₁ ≃ₐc[R] A₁') (e₂ : A₂ ≃ₐc[R] A₂') (f : A₁' →ₐc[R] A₂') :
-    (arrowCongr e₁ e₂).symm f = (e₂.symm : A₂' →ₐc[R] A₂).comp (f.comp (e₁ : A₁ →ₐc[R] A₁')) :=
+    (arrowCongr e₁ e₂).symm f = e₂.symm.toBialgHom.comp (f.comp e₁.toBialgHom) :=
   (rfl)
 
 end BialgEquiv

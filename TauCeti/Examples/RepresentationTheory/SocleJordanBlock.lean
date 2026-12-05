@@ -40,7 +40,7 @@ noncomputable def jordanBlock (hp : p ≠ 2) :
     Representation (ZMod p) (Multiplicative (ZMod p)) (Fin 3 → ZMod p) where
   toFun a := Matrix.toLin' !![1, a.toAdd, a.toAdd * (a.toAdd - 1) / 2; 0, 1, a.toAdd; 0, 0, 1]
   map_one' := by
-    rw [Module.End.one_eq_id, ← Matrix.toLin'_one]
+    rw [Module.End.one_eq_id, ← Matrix.mulVecLin_one, ← Matrix.toLin'_apply']
     congr 1
     ext i j
     fin_cases i <;> fin_cases j <;> simp
@@ -53,7 +53,8 @@ noncomputable def jordanBlock (hp : p ≠ 2) :
         (x + y) * (x + y - 1) / 2 = y * (y - 1) / 2 + x * y + x * (x - 1) / 2 := by
       field_simp
       ring
-    rw [Module.End.mul_eq_comp, ← Matrix.toLin'_mul]
+    rw [Module.End.mul_eq_comp, Matrix.toLin'_apply', Matrix.toLin'_apply', Matrix.toLin'_apply',
+      ← Matrix.mulVecLin_mul]
     congr 1
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three, key] <;> ring

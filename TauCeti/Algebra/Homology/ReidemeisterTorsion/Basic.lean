@@ -358,7 +358,7 @@ private theorem semilinearMap_mem_range_d
     {x : C.X j} (hx : x ∈ LinearMap.range (C.d i j).hom) :
     (c j).semilinearMap φ (e j) x ∈ LinearMap.range (D.d i j).hom := by
   obtain ⟨y, rfl⟩ := hx
-  exact ⟨_, Basis.semilinearMap_comp_apply_of_toMatrix_eq hd y⟩
+  exact ⟨_, LinearMap.toMatrix_eq_map_toMatrix_iff.1 hd y⟩
 
 /-- Let the matrix of the differential `D.d i j` in the bases `e` be the image under a
 homomorphism of fields `φ` of the matrix of `C.d i j` in the bases `c`. The images of a basis `b`
@@ -988,7 +988,7 @@ theorem map_reidemeisterTorsion : φ (C.reidemeisterTorsion c) = D.reidemeisterT
   have hcomm (j : ℤ) (x : C.X (j + 1)) :
       (D.d (j + 1) j).hom ((c (j + 1)).semilinearMap φ (e (j + 1)) x) =
         (c j).semilinearMap φ (e j) ((C.d (j + 1) j).hom x) :=
-    Basis.semilinearMap_comp_apply_of_toMatrix_eq (hd j) x
+    LinearMap.toMatrix_eq_map_toMatrix_iff.1 (hd j) x
   -- The images of the chosen boundary bases of `C` form boundary bases of `D`, and the images of
   -- the chosen lifts are lifts of them.
   let b (j : ℤ) := boundaryBasisSemilinearMap φ (hd j) (chosenBoundaryBasis C c (j + 1) j)

@@ -93,7 +93,7 @@ theorem isClosed_image_symmetricCongruenceLinearMap_setOf_posSemidef_rank_le
   obtain ⟨f, hf⟩ := M.toLin'.exists_comp_comp_eq_self
   let N := LinearMap.toMatrix' f
   have hMNM : M * N * M = M := Matrix.toLin'.injective (by
-    simpa [Matrix.toLin'_mul, LinearMap.comp_assoc, N] using hf)
+    simpa [Matrix.mulVecLin_mul, LinearMap.comp_assoc, N] using hf)
   rw [image_symmetricCongruenceLinearMap_setOf_posSemidef_rank_le M N hMNM]
   simpa only [← Set.ofPred_and, id_eq, and_assoc] using
     (isClosed_setOf_posSemidef_rank_le r).inter

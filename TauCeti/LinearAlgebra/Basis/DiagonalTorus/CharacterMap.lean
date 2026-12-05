@@ -114,7 +114,7 @@ theorem torusPointMap_funCongrLeft [Fintype ι] [DecidableEq κ] (σ : ι ≃ κ
   funext i
   have hsingle : (LinearMap.funLeft ℤ ℤ σ) (Pi.single i 1) = Pi.single (σ.symm i) 1 :=
     Pi.single_comp_equiv σ i 1
-  rw [torusPointMap_apply, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+  rw [torusPointMap_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
     hsingle, torusCharacter_single, zpow_one]
 
 /-- **Characters pull back along `torusPointMap φ` by `φ`.** The value of a character `χ` at the

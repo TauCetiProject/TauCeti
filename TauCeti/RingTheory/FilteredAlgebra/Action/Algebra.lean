@@ -17,7 +17,7 @@ of its completed group on the completed algebra. The action is a homomorphism to
 automorphisms, characterized by its projections. Every induced filtration ideal is invariant,
 and a group element vanishing at an order acts trivially at that order.
 
-The construction upgrades `AlgFiltration.completedAction` using `AlgEquiv.ofRingEquiv`. It needs no
+The construction upgrades `AlgFiltration.completedAction` using `AlgEquiv.ofCommutes`. It needs no
 surjectivity of the group transitions, separatedness of the original algebra, or assumption
 that the actions arise from exponentials.
 
@@ -55,8 +55,8 @@ private theorem ringRepresentation_compatible {k l : ℕ} (h : k ≤ l)
 
 /-- Extend compatible quotient-algebra actions to algebra automorphisms of the completion. -/
 def completedAlgebraAction : completedGroup G →* (F.completion ≃ₐ[R] F.completion) where
-  toFun g := AlgEquiv.ofRingEquiv
-    (f := F.completedAction (fun k => (MulSemiringAction.toRingAut _ _).comp (ρ k))
+  toFun g := AlgEquiv.ofCommutes
+    (e := F.completedAction (fun k => (MulSemiringAction.toRingAut _ _).comp (ρ k))
         (F.ringRepresentation_compatible ρ hρ) g) (fun r => by
       apply F.completion_ext
       intro k
@@ -80,7 +80,7 @@ theorem projection_completedAlgebraAction (g : completedGroup G) (x : F.completi
       ρ k (CompletedGroup.projection k g) (F.projection k x) := by
   -- The scalar upgrade retains the ring action’s underlying function.
   simpa only [completedAlgebraAction, MonoidHom.coe_mk, OneHom.coe_mk,
-    AlgEquiv.ofRingEquiv_apply, MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
+    AlgEquiv.ofCommutes_apply, MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
     MulSemiringAction.toRingEquiv_apply_apply, AlgEquiv.smul_def] using
       F.projection_completedAction (fun k => (MulSemiringAction.toRingAut _ _).comp (ρ k))
         (F.ringRepresentation_compatible ρ hρ) g x k

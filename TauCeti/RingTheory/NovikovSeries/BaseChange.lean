@@ -316,7 +316,8 @@ theorem ofTensorProduct_eq_basis_equiv (b : Module.Basis ι R V) :
         (Equiv.refl ι)).toLinearMap := by
   let := module R V N
   refine (Algebra.TensorProduct.basis (NovikovSeries R H N) b).ext fun i => ?_
-  rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply, Equiv.refl_apply, ofTensorProduct_basis]
+  rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Equiv.refl_apply,
+      ofTensorProduct_basis]
 
 /-- **The canonical map from the tensor product is bijective for a module with a finite basis.** -/
 theorem ofTensorProduct_bijective_of_basis (b : Module.Basis ι R V) :

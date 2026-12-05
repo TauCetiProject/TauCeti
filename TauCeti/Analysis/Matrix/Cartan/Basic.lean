@@ -151,7 +151,7 @@ theorem val_unitaryCartanHomeomorph_apply
 @[simp]
 theorem val_unitaryCartanHomeomorph_symm_apply_fst (g : GL n 𝕜) :
     ((((unitaryCartanHomeomorph n 𝕜).symm g).1 : GL n 𝕜) : Matrix n n 𝕜) = g.polarUnitary := by
-  simp [unitaryCartanHomeomorph, ContinuousMulEquiv.toHomeomorph_eq_coe,
+  simp [unitaryCartanHomeomorph, ContinuousMulEquiv.symm_toHomeomorph,
     TauCeti.unitarySubgroupUnitsContinuousMulEquiv_symm_apply]
 
 /-- The Hermitian coordinate of `g` in the Cartan decomposition is the logarithm of `√(gᴴ g)`. -/

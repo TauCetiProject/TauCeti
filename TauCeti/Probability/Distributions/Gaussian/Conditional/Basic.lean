@@ -279,7 +279,7 @@ private theorem gaussianSndMatrix_mulVec (x : EuclideanSpace ℝ (ι ⊕ κ)) :
   ext i
   have happly : ((gaussianSndMatrix (ι := ι) (κ := κ)).toEuclideanLin x).ofLp =
       Matrix.mulVec (gaussianSndMatrix (ι := ι) (κ := κ)) x.ofLp := by
-    simpa only [Matrix.toLin'_apply] using
+    simpa only [Matrix.mulVecLin_apply] using
       Matrix.ofLp_toLpLin (p := 2) (q := 2) (gaussianSndMatrix (ι := ι) (κ := κ)) x
   -- Compare coordinates through the underlying unweighted function representation.
   change ((gaussianSndMatrix (ι := ι) (κ := κ)).toEuclideanLin x).ofLp i = _
@@ -295,12 +295,12 @@ private theorem gaussianResidualMatrix_mulVec (S : Matrix (ι ⊕ κ) (ι ⊕ κ
   ext i
   have hleft : ((gaussianResidualMatrix S).toEuclideanLin x).ofLp =
       Matrix.mulVec (gaussianResidualMatrix S) x.ofLp := by
-    simpa only [Matrix.toLin'_apply] using
+    simpa only [Matrix.mulVecLin_apply] using
       Matrix.ofLp_toLpLin (p := 2) (q := 2) (gaussianResidualMatrix S) x
   have hright : ((gaussianRegressionMatrix S).toEuclideanLin
       (EuclideanSpace.sumEquivProd x).2).ofLp =
       Matrix.mulVec (gaussianRegressionMatrix S) ((EuclideanSpace.sumEquivProd x).2).ofLp := by
-    simpa only [Matrix.toLin'_apply] using
+    simpa only [Matrix.mulVecLin_apply] using
       Matrix.ofLp_toLpLin (p := 2) (q := 2) (gaussianRegressionMatrix S)
         (EuclideanSpace.sumEquivProd x).2
   -- Compare coordinates through the underlying unweighted function representation.

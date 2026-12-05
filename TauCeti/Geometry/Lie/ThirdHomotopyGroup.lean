@@ -92,7 +92,7 @@ theorem exists_contMDiffMonoidMorphism_realSpinThree_not_nullhomotopic
     ∃ φ : ContMDiffMonoidMorphism 𝓘(ℝ, realSpinLieModel 3) I ∞
         (spinGroup (realCliffordForm 3 0)) G,
       Function.Injective (lieMap φ) ∧
-        ¬(φ : C(spinGroup (realCliffordForm 3 0), G)).Nullhomotopic := by
+        ¬(ContinuousMap.ofClass φ).Nullhomotopic := by
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
   have : SecondCountableTopology (spinGroup (realCliffordForm 3 0)) :=
@@ -126,10 +126,10 @@ theorem nontrivial_homotopyGroup_three (hG : ¬IsLieAbelian (LeftInvariantDeriva
       realSpinThreeHomeomorphQuaternionSphere.symm
   let t := Homeomorph.mulLeft (g * (φ (h (sphereNorthPole 3)))⁻¹)
   let r : C(sphere (0 : EuclideanSpace ℝ (Fin (3 + 1))) 1, G) :=
-    (t : C(G, G)).comp ((φ : C(spinGroup (realCliffordForm 3 0), G)).comp h)
+    t.toContinuousMap.comp ((ContinuousMap.ofClass φ).comp h.toContinuousMap)
   have hr : r (sphereNorthPole 3) = g := by simp [r, t]
-  have hrφ : (φ : C(spinGroup (realCliffordForm 3 0), G)) =
-      (t.symm : C(G, G)).comp (r.comp h.symm) := by
+  have hrφ : (ContinuousMap.ofClass φ) =
+      t.symm.toContinuousMap.comp (r.comp h.symm.toContinuousMap) := by
     ext s
     simp [r]
   refine hr ▸ HomotopyGroup.nontrivial_of_not_nullhomotopic r fun hn ↦ hφ ?_

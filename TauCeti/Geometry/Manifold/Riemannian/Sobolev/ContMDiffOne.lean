@@ -91,7 +91,7 @@ private theorem abs_pairingSmooth_shift_le (u : C(M, ℝ))
   let gv : C(M, ℝ) := ⟨fun x ↦ ‖mgradient I v x‖, continuous_norm_mgradient hv⟩
   let A := ‖ContinuousMap.toLp 2 ν ℝ u‖
   let B := ‖ContinuousMap.toLp 2 ν ℝ gu‖
-  let C := ‖ContinuousMap.toLp 2 ν ℝ (v : C(M, ℝ))‖
+  let C := ‖ContinuousMap.toLp 2 ν ℝ (ContinuousMap.ofClass v)‖
   let D := ‖ContinuousMap.toLp 2 ν ℝ gv‖
   have habs : |∫ x, ⟪mgradient I u x, mgradient I v x⟫_ℝ ∂ν| ≤ B * D := by
     refine abs_integral_le_integral_abs.trans ((integral_mono ?_ ?_ ?_).trans
@@ -101,12 +101,13 @@ private theorem abs_pairingSmooth_shift_le (u : C(M, ℝ))
     · exact fun _ ↦ abs_real_inner_le_norm _ _
   rw [gradPair_add_pairing u hu]
   refine (abs_add_le _ _).trans
-    ((add_le_add (u.abs_integral_mul_le_norm_toLp_two ν v) habs).trans ?_)
+    ((add_le_add (u.abs_integral_mul_le_norm_toLp_two ν (ContinuousMap.ofClass v)) habs).trans
+      ?_)
   have hABC : A ^ 2 + B ^ 2 = (∫ x, u x ^ 2 ∂ν) + ∫ x, ‖mgradient I u x‖ ^ 2 ∂ν := by
     simp only [A, B, ContinuousMap.norm_toLp_two_sq, gu, ContinuousMap.coe_mk]
   have hCD : ‖ofSmooth v‖ ^ 2 = C ^ 2 + D ^ 2 := by
     simp only [C, D, ContinuousMap.norm_toLp_two_sq, norm_ofSmooth_sq, gv,
-      ContinuousMap.coe_mk]
+      ContinuousMap.coe_mk, ContinuousMap.coe_ofClass]
   rw [← hABC]
   apply (sq_le_sq₀ (by positivity) (by positivity)).mp
   rw [mul_pow, Real.sq_sqrt (by positivity), hCD]

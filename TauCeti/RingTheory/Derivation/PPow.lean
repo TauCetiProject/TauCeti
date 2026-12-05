@@ -73,6 +73,8 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 
 * `Derivation.iterate_leibniz`: in exponential characteristic `p`, the `p`-th iterate of a
   derivation satisfies the Leibniz rule.
+* `Derivation.iterate_leibniz_of_natCast_eq_zero`: the same when a prime `p` vanishes in `A`,
+  which need not have characteristic `p` (it may be the zero ring).
 * `Derivation.pPow`: the `p`-th power of a derivation, as a derivation.
 * `Derivation.pPow_one`: in exponential characteristic `1`, `D.pPow 1 = D`.
 * `Derivation.pPow_const_smul`: `(c • D)^[p] = c ^ p • D^[p]` for `c : R`.
@@ -145,6 +147,17 @@ theorem iterate_leibniz (p : ℕ) [hp : ExpChar A p] (D : Derivation R A A) (a b
       (Nat.Prime.dvd_choose_self hp hi hi')]
   · simp
   · simp
+
+/-- **The Leibniz rule for the `p`-th iterate when a prime `p` vanishes.** If `p` is prime and
+`(p : A) = 0`, the `p`-th iterate of a derivation `D` of `A` satisfies
+`D^[p] (a * b) = a * D^[p] b + b * D^[p] a`. Unlike in `iterate_leibniz`, `A` need not have
+characteristic `p`: it may be the zero ring. -/
+theorem iterate_leibniz_of_natCast_eq_zero (p : ℕ) [hp : Fact p.Prime] (hA : (p : A) = 0)
+    (D : Derivation R A A) (a b : A) : D^[p] (a * b) = a * D^[p] b + b * D^[p] a := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact Subsingleton.elim _ _
+  have : CharP A p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hA
+  exact iterate_leibniz p D a b
 
 variable (p : ℕ) [ExpChar A p]
 

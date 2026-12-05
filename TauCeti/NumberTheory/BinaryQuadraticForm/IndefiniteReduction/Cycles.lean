@@ -469,7 +469,7 @@ noncomputable def cycleToProperClass :
 
 /-- Distinct cycles of `reductionPerm D` give distinct proper equivalence classes. -/
 theorem cycleToProperClass_injective : Function.Injective (cycleToProperClass D) := by
-  refine fun c₁ c₂ ↦ Quotient.inductionOn₂' c₁ c₂ fun f g h ↦ ?_
+  refine fun c₁ c₂ ↦ Quotient.inductionOn₂ c₁ c₂ fun f g h ↦ ?_
   rw [cycleToProperClass_mk, cycleToProperClass_mk] at h
   obtain ⟨γ, hγ⟩ := Quotient.exact' h
   exact Quotient.sound' ((sameCycle_reductionPerm_of_smul_eq (D := D)
@@ -479,7 +479,7 @@ theorem cycleToProperClass_injective : Function.Injective (cycleToProperClass D)
 `reductionPerm D`. -/
 theorem cycleToProperClass_surjective (hpos : 0 < D) :
     Function.Surjective (cycleToProperClass D) := by
-  refine Quotient.ind' fun f ↦ ?_
+  refine Quotient.ind fun f ↦ ?_
   have hfD : f.val.discrim = D := mem_formsOfDiscrim.mp f.property
   obtain ⟨γ, hγ⟩ := exists_smul_mem_gaussReducedForms f.val (by rwa [hfD])
     (not_isSquare_of_discrim_eq hfD)
@@ -613,7 +613,7 @@ class in `primitiveForms D`. -/
 `primitiveForms D`. -/
 theorem primitiveCycleToProperClass_injective :
     Function.Injective (primitiveCycleToProperClass D) := by
-  refine fun c₁ c₂ ↦ Quotient.inductionOn₂' c₁ c₂ fun f g h ↦ ?_
+  refine fun c₁ c₂ ↦ Quotient.inductionOn₂ c₁ c₂ fun f g h ↦ ?_
   rw [primitiveCycleToProperClass_mk, primitiveCycleToProperClass_mk] at h
   obtain ⟨γ, hγ⟩ := Quotient.exact' h
   exact Quotient.sound' ((sameCycle_primitiveReductionPerm_iff.mpr
@@ -623,7 +623,7 @@ theorem primitiveCycleToProperClass_injective :
 a cycle of `primitiveReductionPerm D`. -/
 theorem primitiveCycleToProperClass_surjective (hpos : 0 < D) :
     Function.Surjective (primitiveCycleToProperClass D) := by
-  refine Quotient.ind' fun f ↦ ?_
+  refine Quotient.ind fun f ↦ ?_
   obtain ⟨hfD, hfp⟩ := (mem_primitiveForms D f.val).mp f.property
   obtain ⟨γ, hγ⟩ := exists_smul_mem_primitiveGaussReducedForms (by rwa [hfD])
     (not_isSquare_of_discrim_eq hfD) hfp

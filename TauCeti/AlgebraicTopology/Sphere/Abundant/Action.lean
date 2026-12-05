@@ -342,7 +342,7 @@ private theorem exists_forall_apply_eq_zsmul {V : Type} [NormedAddCommGroup V] [
     ext ⟨r⟩
     have hr : (ULift.up r : ULift.{0} ℤ) = r • ULift.up 1 := ULift.ext (by simp)
     simp only [R, c₁, hr, map_zsmul, ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, ULift.moduleEquiv_apply, LinearMap.toSpanSingleton_apply_one]
+      LinearEquiv.coe_toLinearMap, ULift.moduleEquiv_apply, LinearMap.toSpanSingleton_apply_one]
   have := ConcreteCategory.congr_hom key (fib.hom c)
   rw [ConcreteCategory.comp_apply, Iso.hom_inv_id_apply] at this
   rw [this, ConcreteCategory.comp_apply]

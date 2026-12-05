@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.CategoryTheory.Core
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
@@ -94,6 +95,18 @@ def IsEquivalence (e : Edge x₀ x₁) : Prop := Nonempty e.InvStruct
 
 lemma InvStruct.isEquivalence {e : Edge x₀ x₁} (I : e.InvStruct) : e.IsEquivalence := ⟨I⟩
 
+/-- An edge of a subcomplex is an equivalence if an inverse structure for its image has both
+inverse triangles in the subcomplex. -/
+lemma isEquivalence_of_invStruct_map_ι {A : X.Subcomplex} {a b : (A : SSet) _⦋0⦌}
+    (e : Edge a b) (I : (e.map A.ι).InvStruct)
+    (hη : I.homInvId.simplex ∈ A.obj _) (hε : I.invHomId.simplex ∈ A.obj _) :
+    e.IsEquivalence := by
+  have hmem : (e.map A.ι).edge ∈ A.obj _ := by
+    rw [Edge.map_edge]
+    exact e.edge.property
+  exact ((I.toSubcomplex A hmem hη hε).ofEq
+    (toSubcomplex_map_ι_edge A e hmem)).isEquivalence
+
 /-- A choice of inverse structure for an equivalence. -/
 noncomputable def IsEquivalence.invStruct {e : Edge x₀ x₁} (h : e.IsEquivalence) :
     e.InvStruct :=
@@ -112,6 +125,13 @@ lemma isEquivalence_iff_of_edge_eq {y₀ y₁ : X _⦋0⦌} {e : Edge x₀ x₁}
     (h : e.edge = e'.edge) : e.IsEquivalence ↔ e'.IsEquivalence :=
   ⟨fun he ↦ (he.invStruct.ofEq h).isEquivalence,
     fun he ↦ (he.invStruct.ofEq h.symm).isEquivalence⟩
+
+/-- Reconstructing an edge from its underlying `1`-simplex does not change whether it is an
+equivalence. -/
+@[simp]
+lemma isEquivalence_mk'_edge_iff (e : Edge x₀ x₁) :
+    (mk' e.edge).IsEquivalence ↔ e.IsEquivalence :=
+  isEquivalence_iff_of_edge_eq (mk'_edge e.edge)
 
 /-- Transporting an edge along equalities of its endpoints does not change whether it is an
 equivalence. -/
@@ -342,6 +362,11 @@ lemma range_le_core_iff (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.core ↔ ∀ y : Y _⦋1⦌, (mk' (f.app _ y)).IsEquivalence := by
   rw [le_core_iff]
   exact ⟨fun h y ↦ h _ ⟨y, rfl⟩, by rintro h _ ⟨y, rfl⟩; exact h y⟩
+
+/-- A map out of `Δ[1]` factors through the core exactly when its edge is an equivalence. -/
+lemma range_le_core_iff_isEquivalence_yonedaEquiv (f : Δ[1] ⟶ X) :
+    Subcomplex.range f ≤ X.core ↔ (mk' (yonedaEquiv f)).IsEquivalence := by
+  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, ← edge_mem_core_iff, mk'_edge]
 
 /-- Maps of simplicial sets send cores into cores. -/
 lemma image_core_le (f : X ⟶ Y) : X.core.image f ≤ Y.core := by
@@ -619,18 +644,11 @@ lemma core.isEquivalence {x₀ x₁ : (X.core : SSet) _⦋0⦌} (e : Edge x₀ x
     (edge_mem_core_iff (e.map X.core.ι)).1 e.edge.property
   let I := he.invStruct
   have hinv_eq : I.inv.IsEquivalence := I.invStructInv.isEquivalence
-  have hinv : I.inv.edge ∈ X.core.obj (op ⦋1⦌) := (edge_mem_core_iff I.inv).2 hinv_eq
-  let g : Edge x₁ x₀ := Edge.mk ⟨I.inv.edge, hinv⟩ (Subtype.ext I.inv.src_eq)
-    (Subtype.ext I.inv.tgt_eq)
   have h₁ : I.homInvId.simplex ∈ X.core.obj (op ⦋2⦌) :=
     I.homInvId.simplex_mem_core he hinv_eq (isEquivalence_id _)
   have h₂ : I.invHomId.simplex ∈ X.core.obj (op ⦋2⦌) :=
     I.invHomId.simplex_mem_core hinv_eq he (isEquivalence_id _)
-  exact ⟨{ inv := g
-           homInvId := CompStruct.mk ⟨I.homInvId.simplex, h₁⟩ (Subtype.ext I.homInvId.d₂)
-             (Subtype.ext I.homInvId.d₀) (Subtype.ext I.homInvId.d₁)
-           invHomId := CompStruct.mk ⟨I.invHomId.simplex, h₂⟩ (Subtype.ext I.invHomId.d₂)
-             (Subtype.ext I.invHomId.d₀) (Subtype.ext I.invHomId.d₁) }⟩
+  exact e.isEquivalence_of_invStruct_map_ι I h₁ h₂
 
 /-- Taking the core of a simplicial set is idempotent: every edge of `X.core` is already an
 equivalence in `X.core`. -/

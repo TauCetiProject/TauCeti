@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -51,6 +52,7 @@ In the namespace `TauCeti.IsLocalRiemannianIsometry`:
   tensor paired with the metric, and of sectional curvature.
 * `ricciTensor_mfderiv` and `scalarCurvature_map`: preservation of the Ricci tensor and of the
   scalar curvature.
+* `riemannCurvatureNorm_map`: preservation of the full curvature norm.
 
 These apply to a Riemannian isometry `Φ`, which is a local Riemannian isometry
 (`Φ.isLocalRiemannianIsometry`). In the namespace `TauCeti.RiemannianIsometry`,
@@ -215,6 +217,17 @@ theorem scalarCurvature_map (hf : IsLocalRiemannianIsometry I J f) (x : M) :
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
   rw [scalarCurvature_eq_sum _ x b, scalarCurvature_eq_sum _ (f x) (b.map e)]
   simp only [OrthonormalBasis.map_apply, he, hf.ricciTensor_mfderiv]
+
+/-- A local Riemannian isometry preserves the full Riemann curvature norm. -/
+theorem riemannCurvatureNorm_map (hf : IsLocalRiemannianIsometry I J f) (x : M) :
+    (leviCivitaConnection J N).riemannCurvatureNorm (f x) =
+      (leviCivitaConnection I M).riemannCurvatureNorm x := by
+  apply (sq_eq_sq₀ (riemannCurvatureNorm_nonneg _ _) (riemannCurvatureNorm_nonneg _ _)).1
+  obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [riemannCurvatureNorm_sq_eq_sum _ (f x) (b.map e), riemannCurvatureNorm_sq_eq_sum _ x b]
+  simp only [OrthonormalBasis.map_apply, he, riemannCurvatureTensor_apply,
+    hf.inner_curvatureTensor_mfderiv]
 
 end IsLocalRiemannianIsometry
 

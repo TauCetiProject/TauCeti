@@ -135,7 +135,8 @@ noncomputable def tprodEquivRationalWeylRep (l : DominantWeight n) :
     ((detPowerRep k n l.detShift).tprod (weylRepOfShape k n l.detShiftShape)).Equiv
       (rationalWeylRep k n l) :=
   .mk (_root_.TensorProduct.lid k _) fun g => LinearMap.ext fun x => by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, detPowerRep_def, rationalWeylRep_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, detPowerRep_def,
+        rationalWeylRep_apply]
     exact Representation.lid_ofLinearCharacter_tprod_apply _ _ g x
 
 @[simp]

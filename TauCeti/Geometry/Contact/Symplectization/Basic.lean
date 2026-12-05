@@ -129,7 +129,7 @@ theorem symplectization_apply (α : SmoothForm I M ℝ 1) (p : ℝ × M)
     (v : TangentSpace (𝓘(ℝ).prod I) p) :
     α.symplectization.val p ![v] =
       Real.exp p.1 * α.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] := by
-  simp only [coe_symplectization, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [coe_symplectization, _root_.smul_apply, smul_eq_mul,
     mpullback_snd_apply, Matrix.vec_single_eq_const]
 
 /-- The slice `x ↦ (c, x)` of the symplectization at height `c` pulls the symplectization form
@@ -365,10 +365,10 @@ theorem mpullback_symplectization_apply_of_snd_eq {F : M → M'}
     exact congrArg (fun G ↦ TauCeti.mpullback (𝓘(ℝ).prod I) I' G α'.val) (funext hcover)
   have h := congrArg (fun φ ↦ φ p ![v]) hcomp
   rw [← coe_mpullback Prod.snd contMDiff_snd, mpullback_snd_apply, hα p.2] at h
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [_root_.smul_apply, smul_eq_mul,
     Matrix.vec_single_eq_const] at h
   simp only [coe_mpullback, TauCeti.mpullback_apply, coe_symplectization,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h ⊢
+    _root_.smul_apply, smul_eq_mul] at h ⊢
   simp only [Matrix.vec_single_eq_const] at h ⊢
   rw [h]
   ring
@@ -438,7 +438,7 @@ theorem eq_symplectizationLift_of_mpullback_symplectization_eq {F : M → M'}
     have hp := congrArg (fun θ : SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1 ↦ θ.val p ![u]) h
     have hF' := congrArg (fun A ↦ A ![v]) (hα p.2)
     simp only [mpullback_apply, Matrix.cons_val_fin_one, ← Matrix.vec_single_eq_const,
-      symplectization_apply, hsnd, hu, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hp hF'
+      symplectization_apply, hsnd, hu, _root_.smul_apply, smul_eq_mul] at hp hF'
     rw [hF', ← mul_assoc] at hp
     exact mul_right_cancel₀ hv hp
   have hf (x : M) : 0 < f x :=

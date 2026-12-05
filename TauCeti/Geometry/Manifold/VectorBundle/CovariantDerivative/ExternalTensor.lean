@@ -24,7 +24,9 @@ product of the pullbacks of `V` and `W` along the two projections, so the pullba
 
 (`CovariantDerivative.externalTensor_tmul_apply`): the first factor is differentiated only along
 `M` and the second only along `N` (`CovariantDerivative.externalTensor_tmul_apply_mk_zero`,
-`CovariantDerivative.externalTensor_tmul_apply_zero_mk`). Smooth connections give a smooth
+`CovariantDerivative.externalTensor_tmul_apply_zero_mk`), and this Leibniz rule characterizes it
+among the connections on `V ⊠ W` (`CovariantDerivative.eq_externalTensor`), by comparison on the
+local frame `eᵢ ⊗ fⱼ` induced by local frames of `V` and `W`. Smooth connections give a smooth
 external tensor product connection
 (`CovariantDerivative.instContMDiffCovariantDerivativeExternalTensor`), since the pullback of a
 smooth connection along a smooth map is smooth
@@ -44,7 +46,7 @@ operators, whose rough Laplacian is the sum of the rough Laplacians of the facto
 public section
 
 open Bundle TauCeti
-open scoped Manifold ContDiff TensorProduct
+open scoped Manifold ContDiff TensorProduct Topology
 
 noncomputable section
 
@@ -137,6 +139,84 @@ theorem externalTensor_tmul_apply_zero_mk {s : Π x : M, V x} {t : Π y : N, W y
   rw [cov₁.externalTensor_tmul_apply cov₂ hs ht
       ((0, v) : TangentSpace I p.1 × TangentSpace J p.2), map_zero, ExternalTensor.zero_tmul,
     zero_add]
+
+/-- At a section that is not differentiable at `p`, the external tensor product connection
+vanishes. -/
+@[simp] theorem externalTensor_eq_zero_of_not_mdifferentiableAt
+    {σ : Π q : M × N, ExternalTensor 𝕜 V W q} {p : M × N}
+    (hσ : ¬ MDifferentiableAt (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q (σ q)) p) :
+    cov₁.externalTensor cov₂ σ p = 0 := by
+  rw [externalTensor_def]
+  exact tensorProduct_eq_zero_of_not_mdifferentiableAt _ _ hσ
+
+/-- **The Leibniz rule characterizes the external tensor product connection** at a point. If a
+connection on `V ⊠ W` differentiates the sections `(x, y) ↦ s x ⊗ t y`, with `s` and `t`
+differentiable at `p.1` and `p.2`, by `∇_v (s ⊗ t) = ∇¹_{v.1} s ⊗ t + s ⊗ ∇²_{v.2} t`, then it
+agrees at `p` with `∇¹ ⊠ ∇²` on every section differentiable at `p`. -/
+theorem eq_externalTensor_apply
+    {cov : CovariantDerivative (I.prod J) (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W)}
+    {p : M × N}
+    (h : ∀ (s : Π x : M, V x) (t : Π y : N, W y), MDiffAt (T% s) p.1 → MDiffAt (T% t) p.2 →
+      ∀ v : TangentSpace (I.prod J) p,
+        cov (fun q ↦ (s q.1 ⊗ₜ[𝕜] t q.2 : ExternalTensor 𝕜 V W q)) p v =
+          (cov₁ s p.1 v.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) +
+            (s p.1 ⊗ₜ[𝕜] cov₂ t p.2 v.2 : ExternalTensor 𝕜 V W p))
+    {σ : Π q : M × N, ExternalTensor 𝕜 V W q}
+    (hσ : MDifferentiableAt (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q (σ q)) p) :
+    cov σ p = cov₁.externalTensor cov₂ σ p := by
+  -- Compare the two on the frame `eᵢ ⊗ fⱼ` induced by the trivializations of `V` and `W` at `p`.
+  set e := trivializationAt F V p.1
+  set e' := trivializationAt G W p.2
+  set b₁ := Module.finBasis 𝕜 F
+  set b₂ := Module.finBasis 𝕜 G
+  have hp : p ∈ e.baseSet ×ˢ e'.baseSet :=
+    ⟨mem_baseSet_trivializationAt F V p.1, mem_baseSet_trivializationAt G W p.2⟩
+  have hp' : p ∈ (e.externalTensor 𝕜 e').baseSet := by
+    rwa [Trivialization.baseSet_externalTensor]
+  refine TauCeti.Manifold.covariantDerivative_eq_of_localFrame_eq (ProjectiveTensor.basis b₁ b₂)
+    (e := e.externalTensor 𝕜 e') cov.isCovariantDerivativeOn
+    (cov₁.externalTensor cov₂).isCovariantDerivativeOn hp' (fun k ↦ ?_) hσ
+  have hs : MDiffAt (T% (e.localFrame b₁ k.1)) p.1 :=
+    (contMDiffAt_localFrame_of_mem (n := 1) e b₁ k.1 hp.1).mdifferentiableAt one_ne_zero
+  have ht : MDiffAt (T% (e'.localFrame b₂ k.2)) p.2 :=
+    (contMDiffAt_localFrame_of_mem (n := 1) e' b₂ k.2 hp.2).mdifferentiableAt one_ne_zero
+  have hk := (contMDiffAt_localFrame_of_mem (n := 1) (I := I.prod J) _
+    (ProjectiveTensor.basis b₁ b₂) k hp').mdifferentiableAt one_ne_zero
+  -- Near `p` the frame vector `eᵢ ⊗ fⱼ` is the pure tensor of the frame sections, on which both
+  -- connections follow the Leibniz rule.
+  have heq : ∀ᶠ q in 𝓝 p,
+      (e.externalTensor 𝕜 e').localFrame (ProjectiveTensor.basis b₁ b₂) k q =
+        (e.localFrame b₁ k.1 q.1 ⊗ₜ[𝕜] e'.localFrame b₂ k.2 q.2 : ExternalTensor 𝕜 V W q) := by
+    filter_upwards [(e.open_baseSet.prod e'.open_baseSet).mem_nhds hp] with q hq
+    exact e.localFrame_externalTensor e' b₁ b₂ hq k
+  rw [cov.isCovariantDerivativeOn.congr_of_eventuallyEq_of_mem hk heq,
+    (cov₁.externalTensor cov₂).isCovariantDerivativeOn.congr_of_eventuallyEq_of_mem hk heq]
+  ext v
+  exact (h _ _ hs ht v).trans (cov₁.externalTensor_tmul_apply cov₂ hs ht v).symm
+
+/-- **The Leibniz rule characterizes the external tensor product connection.** A connection on
+`V ⊠ W` that differentiates the sections `(x, y) ↦ s x ⊗ t y` of differentiable `s` and `t` by
+`∇_v (s ⊗ t) = ∇¹_{v.1} s ⊗ t + s ⊗ ∇²_{v.2} t` and vanishes on sections that are not differentiable
+at the base point is `∇¹ ⊠ ∇²`. -/
+theorem eq_externalTensor
+    {cov : CovariantDerivative (I.prod J) (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W)}
+    (h : ∀ (p : M × N) (s : Π x : M, V x) (t : Π y : N, W y), MDiffAt (T% s) p.1 →
+      MDiffAt (T% t) p.2 → ∀ v : TangentSpace (I.prod J) p,
+        cov (fun q ↦ (s q.1 ⊗ₜ[𝕜] t q.2 : ExternalTensor 𝕜 V W q)) p v =
+          (cov₁ s p.1 v.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) +
+            (s p.1 ⊗ₜ[𝕜] cov₂ t p.2 v.2 : ExternalTensor 𝕜 V W p))
+    (h₀ : ∀ (σ : Π q : M × N, ExternalTensor 𝕜 V W q) (p : M × N),
+      ¬ MDifferentiableAt (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
+        (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q (σ q)) p →
+        cov σ p = 0) :
+    cov = cov₁.externalTensor cov₂ := by
+  ext σ p : 3
+  by_cases hσ : MDifferentiableAt (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
+    (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q (σ q)) p
+  · exact cov₁.eq_externalTensor_apply cov₂ (h p) hσ
+  · rw [h₀ σ p hσ, cov₁.externalTensor_eq_zero_of_not_mdifferentiableAt cov₂ hσ]
 
 end CovariantDerivative
 

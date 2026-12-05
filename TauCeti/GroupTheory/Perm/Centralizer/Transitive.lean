@@ -10,6 +10,7 @@ public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.GroupTheory.Perm.Centralizer.Orbit
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.GroupTheory.Perm.Subgroup
 
 /-!
 # The centralizer of a transitive group action
@@ -21,9 +22,13 @@ of `n` acting by `g • a ↦ (g * n⁻¹) • a`. So `C` is trivial exactly whe
 normalizer, and when `G_a` is finite the orbit of `a` under `C` is the set of fixed points of
 `G_a`.
 
+If a second group `N` acts transitively on `Ω` and its action commutes with that of `G`, then
+`C` is the image of `N`.
+
 When `G` is regular, that is, transitive and free, `C` is regular and isomorphic to `G`, and the
-centralizer of `C` is the image of `G`. For `G` acting on itself by left multiplication, `C` is the
-group of right multiplications.
+centralizer of `C` is the image of `G`. A group `N` with a transitive faithful action commuting
+with that of `G` is therefore isomorphic to `G`. For `G` acting on itself by left multiplication,
+`C` is the group of right multiplications.
 
 A subgroup `H` of `Equiv.Perm Ω` is the image of its own action
 (`Subgroup.range_coe_mulActionToPermHom`), so for `G = H` these are statements about the
@@ -35,6 +40,9 @@ centralizer of a transitive permutation group.
   `N_G(G_a) / G_a` onto the centralizer of the image of a transitive action of `G`.
 * `TauCeti.MulAction.regularMulEquivCentralizer`: the isomorphism from `G` onto the centralizer of
   the image of a regular action of `G`, in the coordinates given by the base point `a`.
+* `TauCeti.MulAction.regularMulEquivOfSMulCommClass`: the isomorphism from `G` acting regularly
+  onto a group acting transitively and faithfully on the same set, when the two actions commute,
+  given by the base point `a`.
 
 ## Main results
 
@@ -49,8 +57,14 @@ centralizer of a transitive permutation group.
 * `TauCeti.MulAction.regularMulEquivCentralizer_apply_smul_smul`,
   `TauCeti.MulAction.regularMulEquivCentralizer_apply_smul`: for a regular action, the element `h`
   goes to the permutation sending `k • a` to `(k * h⁻¹) • a`, and `a` to `h⁻¹ • a`.
+* `TauCeti.MulAction.centralizer_range_toPermHom_eq_range_of_smulCommClass`: if two transitive
+  actions commute, the centralizer of the image of one is the image of the other.
 * `TauCeti.MulAction.centralizer_centralizer_range_toPermHom`: the image of a regular action is the
   centralizer of its centralizer.
+* `TauCeti.MulAction.regularMulEquivOfSMulCommClass_apply_smul`,
+  `TauCeti.MulAction.regularMulEquivOfSMulCommClass_symm_apply_smul`: that isomorphism sends `g`
+  to the element moving `a` to `g⁻¹ • a`, and its inverse sends `n` to the element moving `a` to
+  `n⁻¹ • a`.
 * `TauCeti.MulAction.centralizer_range_toPermHom_self`,
   `TauCeti.MulAction.mem_centralizer_range_toPermHom_self_iff`: the centralizer of the left
   multiplications of a group is the group of right multiplications.
@@ -166,6 +180,23 @@ theorem centralizer_range_toPermHom_eq_bot_iff_normalizer_stabilizer_eq_self (a 
 
 end Pretransitive
 
+section Commuting
+
+variable (N : Type*) [Group N] [MulAction N Ω] [SMulCommClass G N Ω]
+
+/-- If the actions of two groups `G` and `N` on `Ω` commute and both are transitive, then the
+centralizer of the image of `G` in the permutations is the image of `N`. -/
+theorem centralizer_range_toPermHom_eq_range_of_smulCommClass [IsPretransitive G Ω]
+    [IsPretransitive N Ω] :
+    Subgroup.centralizer (Set.range (toPermHom G Ω)) = (toPermHom N Ω).range := by
+  have := (isPretransitive_range_toPermHom_iff N Ω).mpr inferInstance
+  have : IsCancelSMul (Subgroup.centralizer (Set.range (toPermHom G Ω))) Ω :=
+    isCancelSMul_of_smulCommClass_of_isPretransitive G
+  exact (eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul (X := Ω)
+    (range_toPermHom_le_centralizer_range_toPermHom_iff.mpr inferInstance)).symm
+
+end Commuting
+
 section Regular
 
 variable [IsPretransitive G Ω] [IsCancelSMul G Ω]
@@ -219,10 +250,56 @@ theorem centralizer_centralizer_range_toPermHom :
         (Subgroup.centralizer (Set.range (toPermHom G Ω)) : Set (Equiv.Perm Ω)) =
       (toPermHom G Ω).range := by
   have := isPretransitive_centralizer_range_toPermHom_of_isCancelSMul (Ω := Ω) G
-  have := (isPretransitive_range_toPermHom_iff G Ω).mpr inferInstance
-  refine (eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul (X := Ω)
-    (Subgroup.le_centralizer_iff.mp ?_)).symm
-  rw [MonoidHom.coe_range]
+  rw [← centralizer_range_toPermHom_eq_range_of_smulCommClass
+    (Subgroup.centralizer (Set.range (toPermHom G Ω))) G, Subgroup.range_coe_mulActionToPermHom]
+
+section Commuting
+
+variable (N : Type*) [Group N] [MulAction N Ω] [SMulCommClass G N Ω] [IsPretransitive N Ω]
+  [FaithfulSMul N Ω]
+
+/-- Let `G` act regularly on `Ω`, and let `N` act transitively and faithfully on `Ω` (hence
+regularly) so that the two actions commute. For a base point `a`, this is the isomorphism from `G`
+onto `N` sending `g` to the element `n` with `n • a = g⁻¹ • a`; see
+`regularMulEquivOfSMulCommClass_apply_smul`. It is `regularMulEquivCentralizer G a` followed by
+the identification of the centralizer of the image of `G` with `N`; see
+`toPerm_regularMulEquivOfSMulCommClass`. -/
+noncomputable def regularMulEquivOfSMulCommClass (a : Ω) : G ≃* N :=
+  (regularMulEquivCentralizer G a).trans <|
+    (MulEquiv.subgroupCongr (centralizer_range_toPermHom_eq_range_of_smulCommClass G N)).trans
+      (MonoidHom.ofInjective (f := toPermHom N Ω) toPerm_injective).symm
+
+/-- For a regular action of `G` commuting with a transitive faithful action of `N`, the image of
+`g` under `regularMulEquivOfSMulCommClass` acts as the permutation that
+`regularMulEquivCentralizer` attaches to `g`. -/
+theorem toPerm_regularMulEquivOfSMulCommClass (a : Ω) (g : G) :
+    toPerm (regularMulEquivOfSMulCommClass G N a g) =
+      (regularMulEquivCentralizer G a g : Equiv.Perm Ω) :=
+  -- This exposes the definition of `regularMulEquivOfSMulCommClass` as a composite ending in the
+  -- inverse of `MonoidHom.ofInjective (toPermHom N Ω)`; the `MulEquiv.subgroupCongr` in the middle
+  -- does not change the underlying permutation.
+  MonoidHom.apply_ofInjective_symm (f := toPermHom N Ω) toPerm_injective _
+
+/-- For a regular action of `G` commuting with a transitive faithful action of `N`, the
+isomorphism `regularMulEquivOfSMulCommClass` sends `g` to an element that moves the base point `a`
+to `g⁻¹ • a`. Since `N` acts freely, this value determines the element. -/
+@[simp]
+theorem regularMulEquivOfSMulCommClass_apply_smul (a : Ω) (g : G) :
+    regularMulEquivOfSMulCommClass G N a g • a = g⁻¹ • a := by
+  rw [← toPerm_apply, toPerm_regularMulEquivOfSMulCommClass, ← Equiv.Perm.smul_def,
+    ← Subgroup.smul_def, regularMulEquivCentralizer_apply_smul]
+
+/-- For a regular action of `G` commuting with a transitive faithful action of `N`, the inverse
+of `regularMulEquivOfSMulCommClass` sends `n` to the element that moves the base point `a` to
+`n⁻¹ • a`. -/
+@[simp]
+theorem regularMulEquivOfSMulCommClass_symm_apply_smul (a : Ω) (n : N) :
+    (regularMulEquivOfSMulCommClass G N a).symm n • a = n⁻¹ • a := by
+  obtain ⟨g, rfl⟩ := (regularMulEquivOfSMulCommClass G N a).surjective n
+  rw [MulEquiv.symm_apply_apply, eq_inv_smul_iff, ← smul_comm,
+    regularMulEquivOfSMulCommClass_apply_smul, smul_inv_smul]
+
+end Commuting
 
 end Regular
 

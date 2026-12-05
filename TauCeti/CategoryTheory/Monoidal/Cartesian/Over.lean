@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Products and base-change factorizations in a slice category
@@ -46,6 +47,14 @@ namespace CategoryTheory.Over
 variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
 
 open scoped Obj
+
+/-- A morphism to a base-changed object that factors through a section remains constant
+along the source after projecting to the original object. -/
+theorem comp_pullback_fst_of_toUnit_comp_eq {S' : C} (e : S' ⟶ S) {Y : Over S} {Z : Over S'}
+    (g : Z ⟶ (Over.pullback e).obj Y)
+    (c : 𝟙_ (Over S') ⟶ (Over.pullback e).obj Y) (hc : toUnit Z ≫ c = g) :
+    g.left ≫ pullback.fst Y.hom e = Z.hom ≫ c.left ≫ pullback.fst Y.hom e := by
+  rw [← hc, Over.comp_left, Over.toUnit_left, Category.assoc]
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
@@ -152,6 +161,13 @@ theorem inv_left_comp_of_mul_left_comp [GrpObj G] [GrpObj G']
   simpa [Hom.inv_def] using congr($(eq_inv_of_mul_eq_one_right (h.symm.trans h1)).left)
 
 end MulLeftComp
+
+/-- The base change of a section projects to the original section after the base map. -/
+@[reassoc]
+theorem baseChange_section_left_fst {S' : C} (f : S' ⟶ S) {G : Over S} (g : 𝟙_ (Over S) ⟶ G) :
+    (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map g).left ≫
+      pullback.fst G.hom f = f ≫ g.left := by
+  simp
 
 /-- If the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
 projection in `Over R`, then the restriction of `f.left` to the pullback of

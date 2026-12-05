@@ -20,7 +20,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
 import TauCeti.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.FiberwiseLinear
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -665,7 +665,7 @@ theorem hasLocalContMDiffSubbundleFrames_of_contMDiff_totalSpace_range {r : ℕ}
   -- Read through `e₂`, the frame stays a basis of `V` near `x₀`.
   let L := fun x ↦ e₂.linearMapAt 𝕜' x
   have hL {x : B} (hx : x ∈ e₂.baseSet) : Function.Injective (L x) := by
-    simp only [L, e₂.linearMapAt_def_of_mem hx, LinearEquiv.coe_coe]
+    simp only [L, e₂.linearMapAt_def_of_mem hx, LinearEquiv.coe_toLinearMap]
     exact (e₂.linearEquivAt 𝕜' x hx).injective
   let T : B → Fin r → F₂ := fun x k ↦ L x (Y k x)
   have hT : ContinuousOn T (e₁.baseSet ∩ e₂.baseSet) := by

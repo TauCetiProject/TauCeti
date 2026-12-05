@@ -74,7 +74,7 @@ private theorem range_lTensor_carrierInDual_subtype :
           L.LocalCarrier p ≃ₗ[ℤ_[p]] ℤ_[p] ⊗[ℤ] L.carrierInDual).toLinearMap := by
     ext x
     simp only [AlgebraTensorModule.curry_apply, curry_apply, LinearMap.coe_restrictScalars,
-      localCarrierToDual_tmul, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+      localCarrierToDual_tmul, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.baseChange_tmul, AlgebraTensorModule.lTensor_tmul]
     -- Mathlib has no `submoduleOfEquivOfLe_symm_apply` lemma: the inverse is the identity on
     -- ambient vectors by definition.

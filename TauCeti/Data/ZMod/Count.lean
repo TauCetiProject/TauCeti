@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Int.CardIntervalMod
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.GroupTheory.Index
@@ -64,8 +65,12 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   none modulo any multiple of `m`.
 * `ZMod.card_filter_not_self_dvd_val`: the residues whose representative the modulus does not
   divide, the base case of such a count.
+* `ZMod.card_filter_dvd_val_and_ne_zero`: the nonzero residues whose representative `k` divides.
 * `ZMod.card_filter_not_isUnit_prime_pow`: modulo a positive prime power `p ^ k`, exactly
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
+* `ZMod.card_filter_range_natCast_add_one_eq`: the number of `k < n` with `k + 1 ≡ a (mod d)`.
+* `ZMod.card_filter_val_sub_one_lt`, `ZMod.card_filter_not_val_sub_one_lt`: for `r ≤ d`, exactly
+  `r` residues `a` modulo `d` have `(a - 1).val < r`, and `d - r` do not.
 -/
 
 public section
@@ -210,6 +215,15 @@ theorem card_filter_not_self_dvd_val [NeZero m] : #{z : ZMod m | ¬m ∣ z.val} 
   simp only [← natCast_eq_zero_iff, natCast_zmod_val]
   rw [filter_ne', card_erase_of_mem (mem_univ 0), card_univ, ZMod.card]
 
+/-- **Counting the nonzero residues with representative divisible by `k`.** Modulo `m > 0`, these
+are the residues of the multiples `k, 2k, …` below `m`, so there are `(m - 1) / k` of them. -/
+theorem card_filter_dvd_val_and_ne_zero [NeZero m] (k : ℕ) :
+    #{z : ZMod m | k ∣ z.val ∧ z ≠ 0} = (m - 1) / k := by
+  rw [← Nat.card_multiples', Nat.succ_eq_add_one, Nat.sub_add_cancel NeZero.one_le]
+  refine card_nbij' val (↑) (fun z hz ↦ ?_) (fun i hi ↦ ?_) (fun z _ ↦ natCast_zmod_val z)
+    fun i hi ↦ val_natCast_of_lt ?_ <;>
+    simp_all [val_lt, Nat.mod_eq_of_lt, ← val_eq_zero]
+
 /-- **Counting the nonunits modulo a prime power.** Modulo a positive power `p ^ k` of a prime,
 the nonunits are the residues reducing to zero modulo `p`, so there are `p ^ (k - 1)` of them. -/
 theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 0) :
@@ -303,5 +317,39 @@ theorem natCard_aeval_eq_zero_eq_zero_of_dvd (hmn : m ∣ n) {P : Polynomial ℤ
   refine Nat.card_eq_zero.mpr (.inl ⟨fun ⟨x, hx⟩ ↦ hP (castHom hmn (ZMod m) x) ?_⟩)
   have h := Polynomial.aeval_algHom_apply (castHom hmn (ZMod m)).toIntAlgHom x P
   rwa [hx, map_zero] at h
+
+section ShiftedRepresentative
+
+variable {d : ℕ} [NeZero d]
+
+/-- Among `0, …, n - 1`, the number of `k` with `k + 1 ≡ a (mod d)` is `⌊n / d⌋`, plus one when the
+shifted representative `(a - 1).val` is below `n % d`. -/
+theorem card_filter_range_natCast_add_one_eq (n : ℕ) (a : ZMod d) :
+    #{k ∈ range n | ((k + 1 : ℕ) : ZMod d) = a} =
+      n / d + if (a - 1).val < n % d then 1 else 0 := by
+  have h : {k ∈ range n | ((k + 1 : ℕ) : ZMod d) = a} =
+      {k ∈ range n | k ≡ (a - 1).val [MOD d]} := by
+    refine filter_congr fun k _ => ?_
+    rw [← natCast_eq_natCast_iff, natCast_zmod_val, Nat.cast_succ, eq_sub_iff_add_eq]
+  rw [h, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card n (NeZero.pos d),
+    Nat.mod_eq_of_lt (val_lt _)]
+
+/-- For `r ≤ d`, exactly `r` residues `a` modulo `d` have `(a - 1).val < r`. -/
+theorem card_filter_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :
+    #{a : ZMod d | (a - 1).val < r} = r := by
+  -- `a ↦ a - 1` permutes the residues, and the representatives are `0, …, d - 1`.
+  rw [card_filter, ← Equiv.sum_comp (Equiv.addRight (1 : ZMod d))]
+  simp only [Equiv.coe_addRight, add_sub_cancel_right]
+  rw [sum_val_eq_sum_range (fun i => if i < r then 1 else 0), ← card_filter,
+    range_eq_Ico, Ico_filter_lt_of_le_right hr, Nat.card_Ico, Nat.sub_zero]
+
+/-- For `r ≤ d`, exactly `d - r` residues `a` modulo `d` have `r ≤ (a - 1).val`. -/
+theorem card_filter_not_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :
+    #{a : ZMod d | ¬(a - 1).val < r} = d - r := by
+  have h := card_filter_add_card_filter_not (s := univ) fun a : ZMod d => (a - 1).val < r
+  rw [card_filter_val_sub_one_lt hr, card_univ, ZMod.card] at h
+  omega
+
+end ShiftedRepresentative
 
 end ZMod

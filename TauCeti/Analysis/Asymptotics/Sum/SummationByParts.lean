@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.Field.GeomSum
 import TauCeti.Analysis.Asymptotics.Sum.Rpow
+import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
 /-!
@@ -189,8 +190,7 @@ theorem isBigO_sum_Ico_rpow_smul_pow_sub_sub {𝕜 : Type*} [NormedDivisionRing 
   rw [Nat.cast_one, Real.one_rpow, one_smul, pow_one] at hid
   have hcomm : Commute z (z - 1)⁻¹ :=
     ((Commute.refl z).sub_right (Commute.one_right z)).inv_right₀
-  have : SMulCommClass ℝ 𝕜 𝕜 :=
-    ⟨fun r a b ↦ (map_real_smul (AddMonoidHom.mulLeft a) (continuous_const_mul a) r b).symm⟩
+  have := NonUnitalNonAssocRing.smulCommClass_real 𝕜
   have hlin : (z / (z - 1)) * (α • ∑ j ∈ Ico 1 n, (j : ℝ) ^ (α - 1) • z ^ j) =
       ∑ j ∈ Ico 1 n, (α * (j : ℝ) ^ (α - 1)) • (z ^ (j + 1) / (z - 1)) := by
     rw [smul_sum, mul_sum]

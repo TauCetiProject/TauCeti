@@ -22,7 +22,9 @@ bump parameters `TauCeti.ballBump` (`rIn = ρ / 4`, `rOut = ρ / 2`) together wi
 witness `TauCeti.exists_contDiffBump_tsupport_subset_ball`. Multiplying the identity by such a bump
 gives a smooth map into the ball that is the identity near its centre; composing with it turns a map
 defined only on a ball into a globally defined map with the same germ at the centre. Conversely, the
-rescaled bump `φ (R⁻¹ ·)` of a bump `φ` centred at `0` vanishes off the ball of radius `R φ.rOut`.
+rescaled bump `φ (R⁻¹ ·)` of a bump `φ` centred at `0` vanishes off the ball of radius `R φ.rOut`;
+the complementary cutoff `1 - φ (R⁻¹ • (· - x₀))` is supported off the open ball of radius
+`R φ.rIn` about `x₀`, and bounds on the derivatives of `φ` also bound those of `1 - φ`.
 
 ## Main definitions
 
@@ -43,6 +45,10 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
   with a `C¹` function of bounded derivative.
 * `ContDiffBump.apply_inv_smul_eq_zero_of_le_norm`, `ContDiffBump.ofReal_apply_inv_smul_eq_zero`:
   the rescaled bump `φ (R⁻¹ ·)`, `R > 0`, vanishes off the ball of radius `R φ.rOut`.
+* `ContDiffBump.tsupport_one_sub_comp_inv_smul_sub_subset_compl_ball`: the support of the
+  complementary cutoff `1 - φ (R⁻¹ • (· - x₀))`.
+* `ContDiffBump.norm_iteratedFDeriv_one_sub_le`: bounds on the derivatives of `φ` also bound those
+  of `1 - φ`.
 * `ContDiffBump.apply_center`: a bump function is `1` at its centre.
 * `ContDiffBump.dilate`: the dilation of a bump function centred at `0` by a factor `c > 0`, with
   `ContDiffBump.dilate_apply`: its value at `ξ` is `φ (c⁻¹ • ξ)`.
@@ -188,6 +194,28 @@ theorem ofReal_apply_inv_smul_eq_zero {R : ℝ} (hR : 0 < R) :
     ∀ ξ ∈ (Metric.closedBall (0 : E) (R * φ.rOut))ᶜ, (φ (R⁻¹ • ξ) : ℂ) = 0 := fun ξ hξ ↦ by
   rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] at hξ
   rw [φ.apply_inv_smul_eq_zero_of_le_norm hR hξ.le, Complex.ofReal_zero]
+
+/-- For `R > 0`, the complementary cutoff `1 - φ (R⁻¹ • (· - x₀))` is supported off the open ball
+of radius `R φ.rIn` about `x₀`. -/
+theorem tsupport_one_sub_comp_inv_smul_sub_subset_compl_ball {R : ℝ} (hR : 0 < R) (x₀ : E) :
+    tsupport (fun y ↦ 1 - φ (R⁻¹ • (y - x₀))) ⊆ (Metric.ball x₀ (R * φ.rIn))ᶜ :=
+  closure_minimal (fun _ hy hyb ↦ hy <| sub_eq_zero.2 (φ.one_of_mem_closedBall
+    ((TauCeti.inv_smul_sub_mem_closedBall_zero_iff hR).2 (Metric.ball_subset_closedBall hyb))).symm)
+    Metric.isOpen_ball.isClosed_compl
+
+/-- A bound `B` on the derivatives of `φ` through order `k` also bounds those of `1 - φ`. -/
+theorem norm_iteratedFDeriv_one_sub_le {k : ℕ} {B : ℝ}
+    (hB : ∀ i ≤ k, ∀ z, ‖iteratedFDeriv ℝ i φ z‖ ≤ B) {i : ℕ} (hi : i ≤ k) (z : E) :
+    ‖iteratedFDeriv ℝ i (fun z ↦ 1 - φ z) z‖ ≤ B := by
+  rcases eq_or_ne i 0 with rfl | hi0
+  · -- `|1 - φ z| ≤ 1 = |φ 0| ≤ B`.
+    have h0 : ‖iteratedFDeriv ℝ 0 φ 0‖ = 1 := by simp [φ.apply_center]
+    rw [norm_iteratedFDeriv_zero, Real.norm_of_nonneg (sub_nonneg.2 φ.le_one)]
+    linarith [φ.nonneg (x := z), h0 ▸ hB 0 hi 0]
+  · have hsub : (fun z ↦ 1 - φ z) = (fun _ : E ↦ (1 : ℝ)) - ⇑φ := (Pi.sub_def _ _).symm
+    rw [hsub, iteratedFDeriv_sub_apply contDiffAt_const φ.contDiffAt,
+      iteratedFDeriv_const_of_ne hi0, Pi.zero_apply, zero_sub, norm_neg]
+    exact hB i hi z
 
 end Rescale
 

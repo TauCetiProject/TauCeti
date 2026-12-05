@@ -408,7 +408,8 @@ noncomputable def shuffleCosetEquiv
           (-1 : R) ^ S.length • shuffleRep k ρ (Tw q (permCoxeterSystem (k + l)) S.toPerm)
             (Pi.single ShuffleMask.initial (g S)) M := by
       simp only [N, LinearMap.sub_apply, Pi.sub_apply, one_apply_eq_self, mul_apply_eq_comp,
-        shuffleCosetMap_apply, Finset.sum_apply, D, LinearEquiv.coe_coe, shuffleSignEquiv_apply,
+        shuffleCosetMap_apply, Finset.sum_apply, D, LinearEquiv.coe_toLinearMap,
+            shuffleSignEquiv_apply,
         Pi.single_smul, map_smul, Pi.smul_apply]
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ M),
         shuffleRep_Tw_toPerm_single_initial_apply_self, neg_one_pow_smul_neg_one_pow_smul,

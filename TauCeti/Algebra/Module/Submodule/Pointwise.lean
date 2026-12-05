@@ -332,7 +332,7 @@ theorem mem_stabilizer_units_iff {R : Type*} [Ring R] {L : Submodule ℤ R} {u :
     u ∈ MulAction.stabilizer Rˣ L ↔
       (∀ l ∈ L, (u : R) * l ∈ L) ∧ ∀ l ∈ L, ((u⁻¹ : Rˣ) : R) * l ∈ L := by
   have hle {v : Rˣ} : v • L ≤ L ↔ ∀ l ∈ L, (v : R) * l ∈ L := by
-    simp [IsConcreteLE.le_iff, mem_smul_pointwise_iff_exists, Units.smul_def]
+    simp [IsMemLE.le_iff_mem_imp_mem, mem_smul_pointwise_iff_exists, Units.smul_def]
   rw [MulAction.mem_stabilizer_iff, ← hle, ← hle]
   refine ⟨fun h ↦ ⟨h.le, ?_⟩, fun ⟨h, h'⟩ ↦ h.antisymm fun l hl ↦ ?_⟩
   · calc u⁻¹ • L = u⁻¹ • u • L := by rw [h]

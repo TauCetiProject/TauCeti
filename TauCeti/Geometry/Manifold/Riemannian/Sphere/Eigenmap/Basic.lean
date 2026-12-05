@@ -181,7 +181,7 @@ def act (e : Eₘ ≃ₗᵢ[ℝ] Eₘ) : harmonicsL2 m d →ₗ[ℝ] harmonicsL2
 @[simp]
 theorem toContinuousMap_act (e : Eₘ ≃ₗᵢ[ℝ] Eₘ) (w : harmonicsL2 m d) (x : Sₘ) :
     toContinuousMap m d (act m d e w) x = toContinuousMap m d w (e • x) := by
-  simp only [toContinuousMap, act, LinearMap.coe_comp, comp_apply, LinearEquiv.coe_coe,
+  simp only [toContinuousMap, act, LinearMap.coe_comp, comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, Submodule.coe_subtype]
   exact congrArg (toContinuousMap m d w) (e.unitSphereIsometryEquiv_apply_eq_smul x)
 

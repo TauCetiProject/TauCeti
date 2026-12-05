@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+public import TauCeti.Algebra.Module.Generator
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -26,7 +27,7 @@ finite module `M`. A map out of a finite free module with image in `I F`, for an
 compute depths.
 
 Over any ring `R`, a finitely generated projective module `P` is a retract of a finite power of
-`R`, so `Ext M P j` vanishes as soon as `Ext M R j` does.
+any generator `G`, so `Ext M P j` vanishes as soon as `Ext M G j` does.
 
 A module with zero dual has vanishing `Ext` into a projective-injective module in every
 degree. This gives dimension shifting along a projective-injective embedding even in degree zero.
@@ -35,8 +36,11 @@ degree. This gives dimension shifting along a projective-injective embedding eve
 
 * `ModuleCat.subsingleton_ext_of_projective_of_injective`: `Ext T I i` vanishes when `T` has zero
   dual and `I` is projective-injective.
-* `ModuleCat.subsingleton_ext_cokernel_iff`: for such `T` and a monomorphism `f : M ⟶ I`,
-  vanishing of `Ext T (cokernel f) i` is equivalent to vanishing of `Ext T M (i + 1)`.
+* `ModuleCat.subsingleton_ext_iff_of_shortExact`: dimension shifting for such `T` along a short
+  exact sequence `0 → X → I → Z → 0` with `I` projective-injective: vanishing of `Ext T Z i` is
+  equivalent to vanishing of `Ext T X (i + 1)`, for every `i` including zero.
+* `ModuleCat.subsingleton_ext_cokernel_iff`: its case of the cokernel sequence of a monomorphism
+  `f : M ⟶ I`.
 * `CategoryTheory.Abelian.Ext.smul_eq_zero_of_mem_annihilator_left` and
   `CategoryTheory.Abelian.Ext.smul_eq_zero_of_mem_annihilator_right`: elements of the annihilator
   of either argument act by zero on `Ext N M n`.
@@ -44,7 +48,8 @@ degree. This gives dimension shifting along a projective-injective embedding eve
   the annihilators of `N` and `M` are comaximal.
 * `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_range_le_smul_top`: if `I` annihilates `N`, a map
   `K ⟶ F` from a finite free module with image in `I • ⊤` induces zero on `Ext N - n`.
-* `TauCeti.subsingleton_ext_of_subsingleton_ext_regular`: if `Ext M R j` vanishes, then so does
+* `TauCeti.subsingleton_ext_of_subsingleton_ext_generator`: if `Ext M G j` vanishes for a
+  generator `G`, then so does
   `Ext M P j` for every finitely generated projective module `P`.
 -/
 
@@ -75,22 +80,28 @@ theorem subsingleton_ext_of_projective_of_injective {T I : ModuleCat.{v} A}
     refine (Module.forall_dual_apply_eq_zero_iff A (f.hom x)).mp fun φ ↦ ?_
     simpa using LinearMap.congr_fun (hT.elim (φ ∘ₗ f.hom) 0) x
 
-/-- If `T` has zero regular-module dual and `f : M ⟶ I` is a monomorphism into a
-projective-injective module, then vanishing of `Ext T (cokernel f) i` is equivalent to
-vanishing of `Ext T M (i + 1)` for every `i`, including zero. -/
-theorem subsingleton_ext_cokernel_iff {T M I : ModuleCat.{v} A} (f : M ⟶ I)
-    [Mono f] [Projective I] [Injective I] (hT : Subsingleton (T →ₗ[A] A)) (i : ℕ) :
-    Subsingleton (Ext T (cokernel f) i) ↔ Subsingleton (Ext T M (i + 1)) := by
-  -- Use the explicit short complex to keep its middle object reducibly equal to `I`.
-  let S := ShortComplex.mk f (cokernel.π f) (cokernel.condition f)
-  have h : S.ShortExact := TauCeti.cokernelSequence_shortExact f
-  have : Injective S.X₂ := ‹Injective I›
-  refine ⟨fun h₀ ↦ TauCeti.subsingleton_ext_succ_of_comp_extClass_eq_zero h T i
+/-- If `T` has zero regular-module dual and `0 → X → I → Z → 0` is short exact with `I`
+projective-injective, then vanishing of `Ext T Z i` is equivalent to vanishing of `Ext T X (i + 1)`
+for every `i`, including zero: all Ext groups from `T` into `I` vanish, so the connecting map
+`Extⁱ(T, Z) → Extⁱ⁺¹(T, X)` is bijective. -/
+theorem subsingleton_ext_iff_of_shortExact {S : ShortComplex (ModuleCat.{v} A)} (hS : S.ShortExact)
+    [Projective S.X₂] [Injective S.X₂] {T : ModuleCat.{v} A} (hT : Subsingleton (T →ₗ[A] A))
+    (i : ℕ) : Subsingleton (Ext T S.X₃ i) ↔ Subsingleton (Ext T S.X₁ (i + 1)) := by
+  refine ⟨fun h₀ ↦ TauCeti.subsingleton_ext_succ_of_comp_extClass_eq_zero hS T i
     (fun x ↦ by rw [h₀.elim x 0, Ext.zero_comp]), fun h₁ ↦ ?_⟩
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₃ T h x rfl (h₁.elim _ _)
-  have hmid := subsingleton_ext_of_projective_of_injective (I := I) hT i
-  rw [hmid.elim y 0, Ext.zero_comp]
+  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₃ T hS x rfl (h₁.elim _ _)
+  rw [(subsingleton_ext_of_projective_of_injective (I := S.X₂) hT i).elim y 0, Ext.zero_comp]
+
+/-- If `T` has zero regular-module dual and `f : M ⟶ I` is a monomorphism into a
+projective-injective module, then vanishing of `Ext T (cokernel f) i` is equivalent to
+vanishing of `Ext T M (i + 1)` for every `i`, including zero. This is
+`ModuleCat.subsingleton_ext_iff_of_shortExact` for the cokernel sequence of `f`. -/
+theorem subsingleton_ext_cokernel_iff {T M I : ModuleCat.{v} A} (f : M ⟶ I)
+    [Mono f] [Projective I] [Injective I] (hT : Subsingleton (T →ₗ[A] A)) (i : ℕ) :
+    Subsingleton (Ext T (cokernel f) i) ↔ Subsingleton (Ext T M (i + 1)) :=
+  subsingleton_ext_iff_of_shortExact (S := ShortComplex.mk f (cokernel.π f) (cokernel.condition f))
+    (TauCeti.cokernelSequence_shortExact f) hT i
 
 end ModuleCat
 
@@ -156,17 +167,17 @@ namespace TauCeti
 
 open CategoryTheory.Abelian CategoryTheory.Limits
 
-variable {R : Type u} [Ring R]
+variable {R : Type u} [Ring R] [Small.{v} R]
 
-/-- If `Ext^j(M, R)` vanishes, so does `Ext^j(M, P)` for a finitely generated
-projective module `P`. -/
-theorem subsingleton_ext_of_subsingleton_ext_regular {M P : ModuleCat.{u} R} {j : ℕ}
-    [Module.Finite R P] [Projective P] (h : Subsingleton (Ext M (ModuleCat.of R R) j)) :
+/-- If `Ext^j(M, G)` vanishes for a generator `G`, so does `Ext^j(M, P)` for a finitely
+generated projective module `P`. -/
+theorem subsingleton_ext_of_subsingleton_ext_generator {M G P : ModuleCat.{v} R} {j : ℕ}
+    [Module.IsGenerator R G] [Module.Finite R P] [Projective P] (h : Subsingleton (Ext M G j)) :
     Subsingleton (Ext M P j) := by
-  obtain ⟨k, ⟨r⟩⟩ := ModuleCat.exists_retract_pi_of_projective P
+  obtain ⟨k, ⟨r⟩⟩ := ModuleCat.exists_retract_pi_of_isGenerator_of_projective G P
   let F := extFunctorObj M j
-  let e := ModuleCat.biproductIsoPi (fun _ : Fin k ↦ ModuleCat.of R R)
-  have hsum : Subsingleton (Ext M (⨁ fun _ : Fin k ↦ ModuleCat.of R R) j) :=
+  let e := ModuleCat.biproductIsoPi (fun _ : Fin k ↦ G)
+  have hsum : Subsingleton (Ext M (⨁ fun _ : Fin k ↦ G) j) :=
     (Ext.addEquivBiproduct M (biproduct.isBilimit _) j).toEquiv.subsingleton
   have hfree := (AddCommGrpCat.isZero_iff_subsingleton.mpr hsum).of_iso (F.mapIso e.symm)
   exact AddCommGrpCat.isZero_iff_subsingleton.mp (IsZero.of_mono (r.map F).i hfree)

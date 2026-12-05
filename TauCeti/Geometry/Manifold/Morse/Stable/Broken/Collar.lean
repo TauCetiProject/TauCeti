@@ -165,8 +165,7 @@ private theorem morseBrokenTrajectorySpace_eq_closure_of_add_two [Countable ι]
       closure (hX.morseTrajectoryRecords p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c)) := by
   have hpr := ne_of_manifoldMorseIndex_eq_add_two hind
   rw [h.closure_morseTrajectoryRecords hf hpr (c := (c ⁻¹' Ioo (f r) (f p)).domRestrict c)
-    (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints.2 (mvfderiv_eq_zero_iff.2 hy')⟩ hy.symm)
-    fun i ↦ i.property]
+    (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i.val) fun i ↦ i.property]
   ext w
   exact ⟨fun hw ↦ (mem_morseBrokenTrajectorySpace.1 hw).2,
     fun hw ↦ mem_morseBrokenTrajectorySpace.2 ⟨hpr, hw⟩⟩
@@ -230,8 +229,8 @@ private theorem morseTrajectoryPairs_subset_range_readings
   have hw₁ : (w : c ⁻¹' Ioo (f r) (f p) → M) j₁ = y.1 := by
     rw [← hΦ, Homeomorph.apply_symm_apply]
   have hwB := hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-    (mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 p.property))
-    (mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 r.property)) hpr _ w.property
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr _ w.property
   refine ⟨⟨w, mem_morseBrokenTrajectorySpace.2 ⟨hpr, hwB⟩⟩, Prod.ext hw₁ ?_⟩
   -- Its point on the level `c j₂` lies on the orbit of `y.1`, as `y.2` does.
   obtain ⟨t', ht'⟩ := hX.exists_flow_eq_of_apply_mem_unstableSet_inter_stableSet hwB

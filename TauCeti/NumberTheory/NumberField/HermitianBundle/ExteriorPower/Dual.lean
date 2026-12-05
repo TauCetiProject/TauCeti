@@ -88,7 +88,7 @@ def isometryEquivExteriorPowerDual (n : ℕ) :
     IsometryEquiv (h.dual.exteriorPower n) (h.exteriorPower n).dual where
   toLinearEquiv := exteriorPower.pairingDualEquiv (𝓞 K) E n
   form_tmul σ := form_tmul_map_eq_of_ιMulti _ σ fun φ ψ ↦ by
-    rw [LinearEquiv.coe_coe, dual_form_apply, exteriorPower_dualVector_one_tmul,
+    rw [LinearEquiv.coe_toLinearMap, dual_form_apply, exteriorPower_dualVector_one_tmul,
       exteriorPower_dualVector_one_tmul, exteriorPower_form_exteriorPowerEquiv_symm_ιMulti,
       exteriorPower_form_tmul_ιMulti, ← Matrix.det_transpose]
     congr 1

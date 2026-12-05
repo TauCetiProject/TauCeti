@@ -6,17 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Eigenvectors of matrices, the spectrum and conjugation
 
 Mathlib identifies the spectrum of a square matrix with that of the endomorphism `Matrix.toLin'`
-it defines (`Matrix.spectrum_toLin'`), and the spectrum of an endomorphism of a finite-dimensional
-vector space with its eigenvalues (`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
+it defines (`Matrix.spectrum_mulVecLin`), and the spectrum of an endomorphism of a
+finite-dimensional vector space with its eigenvalues
+(`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
 the composite in matrix language: a scalar lies in the spectrum of a matrix over a field exactly
-when the matrix has a nonzero eigenvector for it, and the eigenspace at `μ` is trivial when
+when the matrix has a nonzero eigenvector for it. Over a domain, the roots of the characteristic
+polynomial are exactly the scalars with a nonzero eigenvector, and exactly those with a nonzero
+left eigenvector. The eigenspace at `μ` is trivial when
 `A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
 the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
 dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
@@ -26,6 +31,10 @@ the kernel of its matrix minus `μ • 1`.
 
 * `Matrix.mem_spectrum_iff_exists_mulVec_eq_smul`: `μ ∈ spectrum K A` if and only if
   `A *ᵥ v = μ • v` for some nonzero vector `v`.
+* `Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul`,
+  `Matrix.isRoot_charpoly_iff_exists_vecMul_eq_smul`: over a domain, `μ` is a root of the
+  characteristic polynomial of `A` if and only if `A *ᵥ v = μ • v`, respectively
+  `v ᵥ* A = μ • v`, for some nonzero vector `v`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
   at `μ` is zero-dimensional.
 * `Matrix.finrank_genEigenspace_toLin'_conj`: the generalized eigenspaces of `P X P⁻¹` and of `X`
@@ -51,17 +60,37 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 nonzero eigenvector for `μ`. -/
 theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
     μ ∈ spectrum K A ↔ ∃ v : n → K, v ≠ 0 ∧ A *ᵥ v = μ • v := by
-  rw [← spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum,
+  rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
     Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
-  simp only [Module.End.mem_eigenspace_iff, toLin'_apply, and_comm]
+  simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply, and_comm]
 
 /-- If `A - μ • 1` is invertible, the eigenspace of the square matrix `A` at `μ` is trivial. -/
 theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUnit (A - μ • 1)) :
     Module.finrank K (Module.End.eigenspace (toLin' A) μ) = 0 := by
   refine Submodule.finrank_eq_zero.2 ((Submodule.eq_bot_iff _).2 fun v hv ↦ ?_)
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hv
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hv
   refine mulVec_injective_iff_isUnit.2 h ?_
   rw [sub_mulVec, hv, smul_mulVec, one_mulVec, sub_self, mulVec_zero]
+
+section IsDomain
+
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- Over a domain, `μ` is a root of the characteristic polynomial of `A` exactly when `A` has a
+nonzero eigenvector for `μ`. -/
+theorem isRoot_charpoly_iff_exists_mulVec_eq_smul {A : Matrix n n R} {μ : R} :
+    A.charpoly.IsRoot μ ↔ ∃ v ≠ 0, A *ᵥ v = μ • v := by
+  rw [Polynomial.IsRoot.def, eval_charpoly, ← exists_mulVec_eq_zero_iff]
+  simp [sub_mulVec, sub_eq_zero, eq_comm]
+
+/-- Over a domain, `μ` is a root of the characteristic polynomial of `A` exactly when `A` has a
+nonzero left eigenvector for `μ`. -/
+theorem isRoot_charpoly_iff_exists_vecMul_eq_smul {A : Matrix n n R} {μ : R} :
+    A.charpoly.IsRoot μ ↔ ∃ v ≠ 0, v ᵥ* A = μ • v := by
+  rw [← charpoly_transpose, isRoot_charpoly_iff_exists_mulVec_eq_smul]
+  simp only [mulVec_transpose]
+
+end IsDomain
 
 section Conj
 
@@ -96,7 +125,8 @@ theorem finrank_eigenspace_toLin'_toMatrix (b : Module.Basis n R M) (f : Module.
       Module.finrank R (Module.End.eigenspace f μ) := by
   rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := b.equivFun)
     (g := Matrix.toLin' (LinearMap.toMatrix b b f)) (fun x ↦ by
-      rw [Matrix.toLin'_apply, Module.Basis.equivFun_apply, Module.Basis.equivFun_apply,
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Module.Basis.equivFun_apply,
+          Module.Basis.equivFun_apply,
         LinearMap.toMatrix_mulVec_repr]) μ,
     Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
 

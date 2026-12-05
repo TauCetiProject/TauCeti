@@ -63,7 +63,7 @@ private def tensorCoordinates : BalancedTensorProduct k A M N →ₗ[k] (ι →�
   lift ((tensorCoordinatesBilinear (k := k) (A := A)).comp
     (b.repr.restrictScalars k).toLinearMap) (by
     intro a m n
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
       map_smul]
     induction b.repr m using Finsupp.induction_linear with
     | zero => simp

@@ -31,6 +31,8 @@ The Grothendieck construction of a pseudofunctor with groupoid fibers is fibred 
 * `CategoryTheory.Functor.IsFiberedInGroupoids.of_isGroupoid_fiber`: a fibered category whose
   fibers are groupoids is fibred in groupoids.
 * `CategoryTheory.Functor.isFiberedInGroupoids_iff`: the two descriptions agree.
+* `CategoryTheory.Functor.isFiberedInGroupoids_iff_isIso`: equivalently, `p` is fibered and every
+  morphism lying over an identity is an isomorphism.
 * `CategoryTheory.Functor.IsFiberedInGroupoids.reflectsIsomorphisms`: the projection of a category
   fibred in groupoids reflects isomorphisms.
 
@@ -108,5 +110,18 @@ category whose fibers are groupoids (Stacks, Lemma 4.35.2 (003V)). -/
 lemma Functor.isFiberedInGroupoids_iff (p : 𝒳 ⥤ 𝒮) :
     p.IsFiberedInGroupoids ↔ p.IsFibered ∧ ∀ S, IsGroupoid (Fiber p S) :=
   ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ .of_isGroupoid_fiber p⟩
+
+/-- A functor makes its source a category fibred in groupoids exactly when it is a fibered
+category in which every vertical morphism, that is every morphism lying over an identity, is an
+isomorphism. -/
+lemma Functor.isFiberedInGroupoids_iff_isIso (p : 𝒳 ⥤ 𝒮) :
+    p.IsFiberedInGroupoids ↔
+      p.IsFibered ∧ ∀ {S : 𝒮} {a b : 𝒳} (φ : a ⟶ b), p.IsHomLift (𝟙 S) φ → IsIso φ := by
+  refine ⟨fun _ ↦ ⟨inferInstance, fun {S _ _} φ _ ↦
+    IsStronglyCartesian.isIso_of_base_isIso p (𝟙 S) φ⟩, fun ⟨_, h⟩ ↦ ?_⟩
+  have (S : 𝒮) : IsGroupoid (Fiber p S) :=
+    ⟨fun ψ ↦ have := h (S := S) (Fiber.fiberInclusion.map ψ) inferInstance
+      isIso_of_reflects_iso ψ Fiber.fiberInclusion⟩
+  exact .of_isGroupoid_fiber p
 
 end CategoryTheory

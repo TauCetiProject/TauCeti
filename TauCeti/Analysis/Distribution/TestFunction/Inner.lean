@@ -72,7 +72,7 @@ integrable. -/
 theorem integrable_inner_fderiv {w : E → V} (hw : LocallyIntegrableOn w Ω μ) (φ : 𝓓(Ω, V))
     (v : E) : Integrable (fun x => ⟪fderiv ℝ (φ : E → V) x v, w x⟫_ℝ) μ := by
   have h := (lineDerivCLM ℝ v φ : 𝓓(Ω, V)).integrable_inner hw
-  simp only [coe_lineDerivCLM, lineDeriv_eq_fderiv] at h
+  simp only [coe_lineDerivCLM _ le_top, lineDeriv_eq_fderiv _ le_top] at h
   exact h
 
 end TestFunction

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 
 /-!
 # Morphisms of ungraded `A∞` right modules

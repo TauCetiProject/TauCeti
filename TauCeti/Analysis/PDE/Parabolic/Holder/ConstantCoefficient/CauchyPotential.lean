@@ -46,11 +46,11 @@ private def transportedCauchyL (hT : 0 < T)
   (compSpatialL α ℝ hT e.symm.toContinuousLinearMap).comp
     ((heatCauchyPotentialL hT le_rfl).comp (CkHolderSpace.compLinearL e.toContinuousLinearMap))
 
-private theorem spatialTrace_transportedCauchyL (hT : 0 < T)
+private theorem spatialTraceL_transportedCauchyL (hT : 0 < T)
     (e : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι) (g) :
-    (transportedCauchyL (α := α) hT e g).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = g := by
-  simp only [transportedCauchyL, ContinuousLinearMap.comp_apply, spatialTrace_compSpatialL,
-    spatialTrace_heatCauchyPotentialL_left]
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (transportedCauchyL (α := α) hT e g) = g := by
+  simp only [transportedCauchyL, ContinuousLinearMap.comp_apply, spatialTraceL_compSpatialL,
+    spatialTraceL_heatCauchyPotentialL_left]
   ext x
   simp
 
@@ -107,7 +107,7 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const [DecidableEq �
           ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
         ‖L‖ ≤ C ∧ ∀ g u,
           (euclideanParabolicOperatorL hα (fun i j ↦ HolderSpace.const (A i j)) 0 0 u = 0 ∧
-            u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = g) ↔ u = L g := by
+            spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u = g) ↔ u = L g := by
   let K := max 1 (max (Real.sqrt Lam) (Real.sqrt lam)⁻¹)
   let D := K ^ 2 * K ^ (α : ℝ)
   let H := (1 + Module.finrank ℝ (EuclideanSpace ℝ ι)) *
@@ -119,7 +119,7 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const [DecidableEq �
       (hab := hT) hα hlam hA hA'
   refine ⟨transportedCauchyL hT e, norm_transportedCauchyL_le hT e hK hen hein,
     fun g u ↦ ⟨fun hu ↦ ?_, fun hu ↦ hu ▸
-      ⟨operator_transportedCauchyL hT hα e A he g, spatialTrace_transportedCauchyL hT e g⟩⟩⟩
+      ⟨operator_transportedCauchyL hT hα e A he g, spatialTraceL_transportedCauchyL hT e g⟩⟩⟩
   have hP := operator_transportedCauchyL hT hα e A he g
   refine eq_of_euclideanParabolicOperatorL_eq hα
     (a := fun i j ↦ HolderSpace.const (A i j)) (b := 0) (c := 0)
@@ -130,7 +130,7 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const [DecidableEq �
     rw [hmatrix]
     exact (mul_nonneg hlam.le (sq_nonneg ‖ξ‖)).trans (hA ξ)
   · have hx := congrArg (fun f : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ ↦ f x)
-      (hu.2.trans (spatialTrace_transportedCauchyL hT e g).symm)
-    simpa only [spatialTrace_apply] using hx
+      (hu.2.trans (spatialTraceL_transportedCauchyL hT e g).symm)
+    simpa only [spatialTraceL_apply] using hx
 
 end TauCeti.ParabolicC2HolderSpace

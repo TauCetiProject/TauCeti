@@ -101,7 +101,7 @@ theorem extToCohomology_naturality {N' : ModuleCat.{u} R} (g : N ⟶ N')
     extToCohomology φ N' (e.comp (Ext.mk₀ g) (add_zero 1)) =
       HomologicalComplex.homologyMap ((koszulComplex φ).linearYonedaObjMap R g) 1
         (extToCohomology φ N e) := by
-  simp only [extToCohomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [extToCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     extLinearEquivOfIso_apply, Iso.refl_hom, Ext.comp_mk₀_id]
   rw [← Ext.comp_assoc _ _ _ (zero_add 1) (add_zero 1) (by omega)]
   exact ChainComplex.extToHomology_coefficient_naturality g 1 0 _

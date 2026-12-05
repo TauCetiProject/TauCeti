@@ -179,7 +179,7 @@ theorem locallyConvexIsotypicProjector_comp_of_not_equiv (σ : ContRepresentatio
   locallyConvexIsotypicProjector_comp_eq_of_model π hπ σ hσ τ hτ _ fun _ ρ hρ T _ x ↦ by
     rw [isotypicProjector_apply_of_mem_isotypicComponent_of_not_equiv ρ hρ σ hσ hσirr τ hτirr hne _
       (isotypicProjector_apply_mem_isotypicComponent ρ hρ τ hτ hτirr x), map_zero,
-      ContIntertwiningMap.zero_apply]
+      zero_apply]
 
 /-- Pointwise orthogonality: `e_σ (e_τ v) = 0` for inequivalent irreducibles `σ` and `τ`. -/
 theorem locallyConvexIsotypicProjector_apply_apply_of_not_equiv (σ : ContRepresentation k G W)
@@ -190,7 +190,7 @@ theorem locallyConvexIsotypicProjector_apply_apply_of_not_equiv (σ : ContRepres
     locallyConvexIsotypicProjector π hπ σ hσ (locallyConvexIsotypicProjector π hπ τ hτ v) = 0 := by
   rw [← ContIntertwiningMap.comp_apply,
     locallyConvexIsotypicProjector_comp_of_not_equiv π hπ σ hσ hσirr τ hτ hτirr hne,
-    ContIntertwiningMap.zero_apply]
+    zero_apply]
 
 end Projector
 

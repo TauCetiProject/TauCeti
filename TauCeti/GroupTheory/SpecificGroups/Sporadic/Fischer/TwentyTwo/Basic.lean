@@ -73,11 +73,10 @@ array costs one reduction for every position passed.
 
 The bodies are exposed so that importing modules can compute with the two permutations. -/
 
-/-- The first generator of the permutation model of the Fischer group `Fi₂₂`, a permutation of
-order `13` of the `3510` points. Entry `i` of the first table is the image of the point `i`, and
-entry `i` of the second table is its preimage. -/
-@[expose] def Fi22.a : Equiv.Perm (Fin 3510) :=
-  let t : ℕ := Nat.ofDigits (2 ^ 360)
+/-- The table of images of `Fi22.a`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] def Fi22.aTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x5492a189855048c19bcbea4997c6da1545883dcc622f90a55936a6cca2fe64ed9693a25d0bb070768981748310,
      0x752a7ebd05a70918466714142b82315d5397a466a11b8605a3481f5c699360b2c728e69e4f12d5241ada40d340,
      0xb8a1f80f82824c0c433f022a1efc73a1b991d8f4349603de05283d6bf2b613aaa5b495e2d22195b8e58e2d3105,
@@ -195,7 +194,11 @@ entry `i` of the second table is its preimage. -/
      0x78485f6643158b9d9405ebbf34a487bab96b26cc7f2e80e6000311d54330b9bc3b227a477eba8b7991da78f59c,
      0x203a4bd26b7ebd81dd5110e44df719a221c5cacd7007e6a7a100ffc7203b4a108f4c3b3c884da2524cd766f402,
      0x787aa8607d0dbbb999ac2c1885d01cd7fcd3ad6567b551297c36e182ca2cc5c40a49f7b5b945604c26ae93e087]
-  let u : ℕ := Nat.ofDigits (2 ^ 360)
+
+/-- The table of preimages of `Fi22.a`: its field `i` of width `12` is the preimage of
+the point `i`. -/
+@[expose] def Fi22.aInvTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x7e5dac4508c296caf275d3573e2b109580bd43283d147beec33d3294f20647b5ea19d90709689a42e0b8676d69,
      0xd845d74cd8cb4a512ca8da090de5939af3fdcfd0f614039f94345a73e2077f25343f71225ae578244b8b423925,
      0xa5950ea4d0cf7915cd7df0491e56b8882705831272a4b7139a823a65b8d10b4d5bb9843f65733796e91bcf99dd,
@@ -313,18 +316,22 @@ entry `i` of the second table is its preimage. -/
      0xa344d45168407a214e94a57fc81d8a32e2089575b92868d2b630ffc7e18fb2d8f160f4ff6b52927ce092353814,
      0x8fe008b5cd74bbfd231365ee04d8b740476e41bb7799bbbea39af9a676cf3152a00fa990dab496ade6086b34b5,
      0xcfc1527a936621967955387b83f4d0b337999edaf5462a197fc8e090cd7e6ed497376cf618e548c1134521acc3]
-  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 t i)
-  let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 u i)
+
+/-- The first generator of the permutation model of the Fischer group `Fi₂₂`, a permutation of
+order `13` of the `3510` points, with the images of the table `Fi22.aTable` and the preimages
+of the table `Fi22.aInvTable`. -/
+@[expose] def Fi22.a : Equiv.Perm (Fin 3510) :=
+  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 Fi22.aTable i)
+  let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 Fi22.aInvTable i)
   { toFun := f
     invFun := g
     left_inv := by decide +kernel
     right_inv := by decide +kernel }
 
-/-- The second generator of the permutation model of the Fischer group `Fi₂₂`, a permutation of
-order `13` of the `3510` points. Entry `i` of the first table is the image of the point `i`, and
-entry `i` of the second table is its preimage. -/
-@[expose] def Fi22.b : Equiv.Perm (Fin 3510) :=
-  let t : ℕ := Nat.ofDigits (2 ^ 360)
+/-- The table of images of `Fi22.b`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] def Fi22.bTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x163684beada9a54a2748144eaf81316097479064dabc8ae0356cf52d5d72a1dc1539269ec225a6158544592a2a,
      0xbbc3ad7625a00ed6ecc8f3dd4fc1cd9909fbaf1260cd537f4280538a0b249f0c8d20215467994552e742498770,
      0xb9c734c2f876320d06a5a87eacc0b75684163495353f3d30650c4f7b246213607119e0e06ae2c128857cd90374,
@@ -442,7 +449,11 @@ entry `i` of the second table is its preimage. -/
      0x14f9e78c754d27163cc03a1495bc6529f534bfcc357855389f4274a5689662b28a91e5d394725418c879021bbd,
      0x42b13b77895a81193b397d899103a7209c8cb59bf85016f75140a02f11a578abaad3e15d7689f61f95552e3670,
      0x55f196d9c2987338e9d62296a999f92576b33f69edce57ad88f5270a258816a99181edb59dc5baba81ab3a01e5]
-  let u : ℕ := Nat.ofDigits (2 ^ 360)
+
+/-- The table of preimages of `Fi22.b`: its field `i` of width `12` is the preimage of
+the point `i`. -/
+@[expose] def Fi22.bInvTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x9ef1e7c74ab598631e92a839632a3360f89492579290baf735e091a306f719caf2b5d7633346708a49936fa3de,
      0x41cd1d944247a844c588cc3031838e6bd8ce36208e5eeae9d5a6b6c7e12215c823c6d84756db83d5d17c61dbf9,
      0x76b4322dbb2dcd47f202acd274c8a70e51256a334ca21b868327f59062b6b9f6066e19a68b09cd590c3240824c,
@@ -560,8 +571,13 @@ entry `i` of the second table is its preimage. -/
      0x5a45acce973b9751527f800ab536c205e79db67baa69f53192d9df2b168a42f7b21f6daf082c16c0ba0463f0f8,
      0x4599176bc13e260c36ab203d7210c80bdba29e2298d90b2f7f02d192e09bce752773aaba48641e529a49b8ba9f,
      0xd9e48d9b4b77b38c88552d4e51636a8f7d3a01a633b4964e40350bd544f469cbe19ee0c715edb3ad21d2518728]
-  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 t i)
-  let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 u i)
+
+/-- The second generator of the permutation model of the Fischer group `Fi₂₂`, a permutation of
+order `13` of the `3510` points, with the images of the table `Fi22.bTable` and the preimages
+of the table `Fi22.bInvTable`. -/
+@[expose] def Fi22.b : Equiv.Perm (Fin 3510) :=
+  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 Fi22.bTable i)
+  let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 Fi22.bInvTable i)
   { toFun := f
     invFun := g
     left_inv := by decide +kernel

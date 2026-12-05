@@ -66,7 +66,7 @@ theorem mem_centralizerPointsSubgroup_iff_apply_eq_zero
   rw [hcomp, GeneralLinear.centralizerHopfIdeal_weightTorus_le_ker_iff_apply_eq_zero] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff,
     coe_coordinatePointsEquiv]
-  simpa only [IsConcreteLE.le_iff, RingHom.mem_ker, HopfIdeal.mem_toIdeal,
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal,
     BialgHom.mapDomain_apply] using h.symm
 
 end TauCeti.F4ShortRoot.PrimeField

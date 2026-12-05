@@ -18,7 +18,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 
 /-!
 # Changes of coordinates for pseudodifferential operators
@@ -245,19 +245,6 @@ section Limit
 variable {m : ℝ}
 
 omit [CompleteSpace V] [CompleteSpace W] in
-/-- The input-position slices `y ↦ c(x, y, ξ) (u y)` of an amplitude, applied to a Schwartz
-function, are smooth. -/
-private theorem contDiff_coefficient_slice_apply (c : Amplitude n V W m)
-    (x ξ : CoordinateSpace n) (u : 𝓢(CoordinateSpace n, V)) :
-    ContDiff ℝ ∞ fun y ↦ c.coefficient (x, y, ξ) (u y) := by
-  have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
-    ℝ).isBoundedBilinearMap.contDiff.comp
-      ((c.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
-        fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
-  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.id_apply] using h
-
-omit [CompleteSpace V] [CompleteSpace W] in
 /-- The derivatives of `y ↦ r(y) • c(x, y, ξ) (u y)` are bounded by `B ⟨ξ⟩ ^ m` on the input
 support of `c`, if the derivatives of `r` are bounded there. -/
 private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
@@ -270,45 +257,14 @@ private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
         B * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   choose D hD0 hD using fun l : ℕ ↦ hc.exists_norm_iteratedFDeriv_slice_le
     (isCompact_singleton (x := x)) l
-  set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
-    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
-  set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
-  set G : ℕ → ℝ := fun j ↦ ‖P‖ * ∑ l ∈ Finset.range (j + 1), (j.choose l : ℝ) * D l * S (j - l)
+  choose G _ hG using fun j ↦
+    Amplitude.exists_norm_iteratedFDeriv_slice_apply_le (W := W) (m := m) u j hD0
   refine ⟨∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * R i * G (k - i),
     fun i₀ y hy ξ ↦ ?_⟩
-  have hcs : ContDiff ℝ ∞ fun y ↦ c.coefficient (x, y, ξ) :=
-    c.contDiff_coefficient.comp (by fun_prop)
-  have hP : (fun y ↦ c.coefficient (x, y, ξ) (u y)) =
-      fun y ↦ P (c.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
-    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.id_apply]
-  have hg := contDiff_coefficient_slice_apply c x ξ u
+  have hg := c.contDiff_coefficient_slice_apply x ξ u
   -- The derivatives of `y ↦ c(x, y, ξ) (u y)`.
   have hgj : ∀ j, ‖iteratedFDeriv ℝ j (fun y ↦ c.coefficient (x, y, ξ) (u y)) y‖ ≤
-      G j * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-    intro j
-    have h := P.norm_iteratedFDeriv_le_of_bilinear hcs u.smooth' y (n := j) (by simp)
-    rw [hP]
-    refine h.trans ?_
-    have hterm : ∀ l ∈ Finset.range (j + 1), (j.choose l : ℝ) *
-        ‖iteratedFDeriv ℝ l (fun y ↦ c.coefficient (x, y, ξ)) y‖ *
-          ‖iteratedFDeriv ℝ (j - l) u y‖ ≤
-        (j.choose l : ℝ) * D l * S (j - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-      intro l _
-      have h1 := hD l x rfl y ξ
-      have h2 := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ u (j - l) y
-      have h3 : 0 ≤ D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := mul_nonneg (hD0 l) (by positivity)
-      calc (j.choose l : ℝ) * ‖iteratedFDeriv ℝ l (fun y ↦ c.coefficient (x, y, ξ)) y‖ *
-            ‖iteratedFDeriv ℝ (j - l) u y‖
-          ≤ (j.choose l : ℝ) * (D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) * S (j - l) := by gcongr
-        _ = _ := by ring
-    calc ‖P‖ * ∑ l ∈ Finset.range (j + 1), (j.choose l : ℝ) *
-          ‖iteratedFDeriv ℝ l (fun y ↦ c.coefficient (x, y, ξ)) y‖ *
-            ‖iteratedFDeriv ℝ (j - l) u y‖
-        ≤ ‖P‖ * ∑ l ∈ Finset.range (j + 1),
-            (j.choose l : ℝ) * D l * S (j - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) P.opNorm_nonneg
-      _ = G j * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by simp only [G, Finset.sum_mul, mul_assoc]
+      G j * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := fun j ↦ hG j c x y ξ fun l _ ↦ hD l x rfl y ξ
   refine (norm_iteratedFDeriv_smul_le (hr i₀) hg y (n := k) (by simp)).trans ?_
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum fun i hi ↦ ?_
@@ -339,7 +295,6 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
     Tendsto (fun t ↦ quantizeAmplitudeValue (fun p ↦ r t p.2.1 p.2.2 • c.coefficient p) u x)
       atTop (𝓝 (quantizeAmplitudeValue c.coefficient u x)) := by
   choose R hR using hrb
-  set N : ℕ := ⌈|m|⌉₊ + n + 1
   -- The family of cutoffs, indexed by `t ≥ 1` and the frequency.
   have hρ : ∀ i : {t : ℝ // 1 ≤ t} × CoordinateSpace n, ContDiff ℝ ∞ (fun y ↦ r i.1 y i.2) :=
     fun i ↦ hr i.1 i.2
@@ -347,9 +302,6 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
       ‖iteratedFDeriv ℝ j (fun y ↦ r i.1 y i.2) y‖ ≤ R j :=
     fun _ j _ i y hy ↦ hR j i.1 i.1.property y hy i.2
   choose B hB using fun p ↦ exists_norm_iteratedFDeriv_smul_apply_le hc x u hρ p (hρR p)
-  set B' := ∑ p ∈ Finset.range (N + 1), max (B p) 0
-  have hB' : 0 ≤ B' := Finset.sum_nonneg fun p _ ↦ le_max_right _ _
-  set C := 2 ^ N * B' * volume.real L * (2 * π) ^ |m|
   -- The input slices at the frequency `ξ = 2π ζ`, and their Fourier transforms.
   obtain ⟨g, hg⟩ : ∃ g : ℝ → CoordinateSpace n → CoordinateSpace n → W,
       g = fun t ζ y ↦ r t y ((2 * π) • ζ) • c.coefficient (x, y, (2 * π) • ζ) (u y) := ⟨_, rfl⟩
@@ -361,25 +313,13 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
     closure_minimal (Function.support_subset_iff'.2 (hgL t ζ)) hL.isClosed
   have hgs : ∀ t ζ, ContDiff ℝ ∞ (g t ζ) := fun t ζ ↦ by
     rw [hg]
-    exact (hr t _).smul (contDiff_coefficient_slice_apply c x _ u)
-  -- The derivatives of the slices up to order `N` are bounded by `B' ⟨2π ζ⟩ ^ m`.
-  have hgB : ∀ t, 1 ≤ t → ∀ ζ, ∀ p ≤ N, ∀ y, ‖iteratedFDeriv ℝ p (g t ζ) y‖ ≤
-      B' * (1 + ‖(2 * π) • ζ‖ ^ 2) ^ (m / 2) := by
-    intro t ht ζ p hp y
-    by_cases hy : y ∈ L
-    · have hb := hB p (⟨t, ht⟩, (2 * π) • ζ) y hy ((2 * π) • ζ)
-      simp only at hb
-      rw [hg]
-      refine hb.trans (mul_le_mul_of_nonneg_right ((le_max_left _ 0).trans ?_) (by positivity))
-      exact Finset.single_le_sum (f := fun p ↦ max (B p) 0) (fun _ _ ↦ le_max_right _ _)
-        (Finset.mem_range.2 (Nat.lt_succ_of_le hp))
-    · rw [image_eq_zero_of_notMem_tsupport fun h ↦
-        hy (hgT t ζ (tsupport_iteratedFDeriv_subset p h)), norm_zero]
-      exact mul_nonneg hB' (by positivity)
-  have hN : (finrank ℝ (CoordinateSpace n) : ℝ) < (N : ℝ) - |m| := by
-    simp only [finrank_euclideanSpace, Fintype.card_fin, N]
-    push_cast
-    linarith [Nat.le_ceil |m|]
+    exact (hr t _).smul (c.contDiff_coefficient_slice_apply x _ u)
+  -- The Fourier transforms of the slices decay like `⟨ζ⟩ ^ (-s)` with `s > n`, uniformly in
+  -- `t ≥ 1`.
+  obtain ⟨C, s, hs, hC⟩ := exists_norm_fourier_le_of_tsupport_subset
+    (f := fun (t : {t : ℝ // 1 ≤ t}) ζ ↦ g t ζ) (fun t ζ ↦ hgs t ζ) hL.measure_lt_top.ne
+    (fun t ζ ↦ hgT t ζ) fun p ↦ ⟨B p, fun t ζ y hy ↦ by
+      simpa only [hg] using hB p (t, (2 * π) • ζ) y hy ((2 * π) • ζ)⟩
   -- The integrands converge pointwise.
   have hg₀c : ∀ ζ, Continuous (g₀ ζ) := by
     intro ζ
@@ -422,7 +362,7 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
     rw [quantizeAmplitudeValue_def, hg₀]
   simp only [key, key₀]
   refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_
-    ((integrable_rpow_neg_one_add_norm_sq hN).const_mul C) (.of_forall hlim)
+    ((integrable_rpow_neg_one_add_norm_sq hs).const_mul C) (.of_forall hlim)
   · refine .of_forall fun t ↦ ?_
     have hgc : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦ g t q.2 q.1 := by
       have h1 : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦
@@ -444,8 +384,7 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
   · filter_upwards [eventually_ge_atTop 1] with t ht
     refine .of_forall fun ζ ↦ ?_
     rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul]
-    exact norm_fourier_le_of_tsupport_subset ((hgs t ζ).of_le (by exact_mod_cast le_top))
-      hL.measure_lt_top.ne (hgT t ζ) ζ (hgB t ht ζ)
+    exact hC ⟨t, ht⟩ ζ
 
 end Limit
 

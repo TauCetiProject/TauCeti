@@ -81,10 +81,10 @@ theorem exists_codifferential_sub_mextDerivₗ_eq_zero_of_isCompact_connectedCom
     exact hf ⟨U x, ⟨x, rfl⟩⟩
   ext v
   rw [Subsingleton.elim v 0]
-  simp only [Submodule.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero]
+  simp only [Submodule.coe_zero, Pi.zero_apply, FunLike.coe_zero]
   have h := congrArg (β := ℝ) (fun b : SmoothForm I (U x) ℝ 0 ↦ b.val y 0) hpullδ
   simp only [coe_mpullback_subtype_val_apply, Submodule.coe_zero, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero] at h ⊢
+    FunLike.coe_zero] at h ⊢
   exact h
 
 /-- Every smooth one-form on a positive-dimensional compact boundaryless oriented Riemannian

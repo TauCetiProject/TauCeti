@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Quadratic.Lie.Characterization
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.RepresentationTheory.Spin.Exceptional.Six.HalfSpinDual
+import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # The half-spin Lie modules of `so₆`: the isomorphism `D₃ ≅ A₃`
@@ -431,7 +432,7 @@ theorem nonempty_lieModuleEquiv_dual_typeDSpinPlus_typeDSpinMinus_of_card_eq_thr
   have hφ : ⁅x, φ⁆ = (-P.typeDSpinPlusLieRep b hline x).dualMap φ := by
     ext s
     simp [LieRingModule.compLieHom_apply]
-  simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe, hφ, hT,
+  simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap, hφ, hT,
     LieRingModule.compLieHom_apply, Module.End.lie_apply]
 
 /-- **The odd half-spin module of `so₆` is the dual of the even one, in matrix form.** For an even

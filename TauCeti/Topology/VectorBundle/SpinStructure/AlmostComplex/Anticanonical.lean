@@ -245,7 +245,8 @@ private theorem unitaryFrameDetLinearMap_mk {x : X} (p : (unitaryFrameLift hJ hJ
     unitaryFrameDetLinearMap (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc x (AssociatedBundle.mk _ p w) =
       SpinCStructure.LiftDeterminantModel.toComplex w • unitaryFrameWedge (G := G) h₀ h₂ hJc p := by
   refine AssociatedBundle.descendLinearMap_mk (fun q g w ↦ ?_) p w
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv,
     LinearMap.toSpanSingleton_apply]
   rw [toComplex_smul_unitarySpinCLiftContinuousMonoidHom, mul_comm, mul_smul,
     ← unitaryFrameWedge_smul]

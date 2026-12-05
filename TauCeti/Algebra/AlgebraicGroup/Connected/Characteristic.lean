@@ -48,8 +48,8 @@ theorem apply_mem_identityComponentHopfIdeal_iff {H K : Type v} [CommRing H]
   let E : H ≃+* K := e.toAlgEquiv.toRingEquiv
   have hpt : PrimeSpectrum.comap (E.symm : K →+* H) (Bialgebra.augmentationPoint k H) =
       Bialgebra.augmentationPoint k K :=
-    (AlgHom.comap_kernelPoint (Bialgebra.counitAlgHom k H) (e.symm : K →ₐc[k] H).toAlgHom).trans
-      (congrArg AlgHom.kernelPoint (BialgHom.counitAlgHom_comp (e.symm : K →ₐc[k] H)))
+    (AlgHom.comap_kernelPoint (Bialgebra.counitAlgHom k H) e.symm.toBialgHom.toAlgHom).trans
+      (congrArg AlgHom.kernelPoint (BialgHom.counitAlgHom_comp e.symm.toBialgHom))
   rw [mem_identityComponentHopfIdeal, mem_identityComponentHopfIdeal, ← hpt]
   exact PrimeSpectrum.apply_mem_connectedComponentIdeal_iff E _
 

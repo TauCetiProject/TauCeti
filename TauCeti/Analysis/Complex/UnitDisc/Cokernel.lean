@@ -267,8 +267,8 @@ private theorem circleIntegral_neg_I_mul_mul {T : ℂ → ℂ} (hT : ContinuousO
     {m i : ℕ}
     (hi : i ≤ m) (b : ℂ) :
     (∮ z in C(0, 1), -I * (b * z ^ i + conj b * z ^ (m - i)) * T z) =
-      2 * π * (b * fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) (-1 - i) +
-        conj b * fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ))
+      2 * π * (b * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) (-1 - i) +
+        conj b * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ))
           (-(m : ℤ) - 2 - (-1 - i))) := by
   have hci (j : ℕ) (β : ℂ) : CircleIntegrable (fun z ↦ β * (z ^ j * T z)) 0 1 :=
     (continuousOn_const.mul ((continuous_pow j).continuousOn.mul hT)).circleIntegrable zero_le_one
@@ -312,12 +312,12 @@ theorem fourierCoeffOn_eq_zero_of_forall_integral_ball_re_mul_conjWirtingerDeriv
     (H : ∀ v : ℂ → ℂ, (closedBall (0 : ℂ) 1).domRestrict v ∈ unitDiscAdjointKernel k →
       ∫ z in ball (0 : ℂ) 1, (v z * conjWirtingerDeriv T z 1).re = 0)
     (n : ℤ) (hkn : k < n) (hn : n < 0) :
-    fourierCoeffOn Real.two_pi_pos
+    AddCircle.fourierCoeffOn Real.two_pi_pos
       (fun θ ↦ circleMap 0 1 θ ^ k * conj (T (circleMap 0 1 θ)) - T (circleMap 0 1 θ)) n = 0 := by
   have hTc : ContinuousOn T (sphere (0 : ℂ) 1) := fun z hz ↦
     (hT z (sphere_subset_closedBall hz)).continuousAt.continuousWithinAt
   rw [fourierCoeffOn_circleMap_zpow_mul_conj_sub hTc]
-  set a : ℤ → ℂ := fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ))
+  set a : ℤ → ℂ := AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ))
   -- Write `k = -m - 2` and `n = -1 - i` with `i ≤ m`.
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = -(m : ℤ) - 2 := ⟨(-k - 2).toNat, by omega⟩
   obtain ⟨i, rfl⟩ : ∃ i : ℕ, n = -1 - i := ⟨(-1 - n).toNat, by omega⟩

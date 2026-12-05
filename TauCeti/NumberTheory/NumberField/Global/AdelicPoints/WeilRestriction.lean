@@ -327,8 +327,7 @@ theorem adelicPointsContinuousMulEquiv_mapDomain_compBialgEquiv
     (x : AdelicPoints (𝓞 F) F (WeilRestriction F L H)) :
     adelicPointsContinuousMulEquiv E L H
         (adelicPointsContinuousMulEquiv F E (WeilRestriction E L H)
-          (BialgHom.mapDomain (compBialgEquiv F E L H :
-            WeilRestriction F E (WeilRestriction E L H) →ₐc[F] WeilRestriction F L H) x)) =
+          (BialgHom.mapDomain (compBialgEquiv F E L H).toBialgHom x)) =
       adelicPointsContinuousMulEquiv F L H x :=
   pointsContinuousMulEquivOfBaseChange_mapDomain_compBialgEquiv
     (adeleBaseChangeEquiv F E) (adeleBaseChangeEquiv_one_tmul F E)
@@ -343,8 +342,7 @@ theorem finiteAdelicPointsContinuousMulEquiv_mapDomain_compBialgEquiv
     (x : AdelicPoints.FiniteAdelicPoints (𝓞 F) F (WeilRestriction F L H)) :
     finiteAdelicPointsContinuousMulEquiv E L H
         (finiteAdelicPointsContinuousMulEquiv F E (WeilRestriction E L H)
-          (BialgHom.mapDomain (compBialgEquiv F E L H :
-            WeilRestriction F E (WeilRestriction E L H) →ₐc[F] WeilRestriction F L H) x)) =
+          (BialgHom.mapDomain (compBialgEquiv F E L H).toBialgHom x)) =
       finiteAdelicPointsContinuousMulEquiv F L H x :=
   pointsContinuousMulEquivOfBaseChange_mapDomain_compBialgEquiv
     (finiteAdeleBaseChangeEquiv F E) (finiteAdeleBaseChangeEquiv_one_tmul F E)
@@ -359,8 +357,7 @@ theorem infinitePointsContinuousMulEquiv_mapDomain_compBialgEquiv
     (x : AdelicPoints.InfinitePoints F (WeilRestriction F L H)) :
     infinitePointsContinuousMulEquiv E L H
         (infinitePointsContinuousMulEquiv F E (WeilRestriction E L H)
-          (BialgHom.mapDomain (compBialgEquiv F E L H :
-            WeilRestriction F E (WeilRestriction E L H) →ₐc[F] WeilRestriction F L H) x)) =
+          (BialgHom.mapDomain (compBialgEquiv F E L H).toBialgHom x)) =
       infinitePointsContinuousMulEquiv F L H x :=
   pointsContinuousMulEquivOfBaseChange_mapDomain_compBialgEquiv
     (infiniteAdeleBaseChangeEquiv F E) (infiniteAdeleBaseChangeEquiv_one_tmul F E)

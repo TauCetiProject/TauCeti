@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.Analysis.Complex.UpperHalfPlane.FixedDetMatrices
+public import TauCeti.LinearAlgebra.Matrix.PrimitiveRepsCard
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.MatrixModule
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
@@ -109,6 +110,11 @@ theorem monic_cyclicIsogenyPolynomial (f : ℍ → ℂ) (τ : ℍ) :
 theorem natDegree_cyclicIsogenyPolynomial (f : ℍ → ℂ) (τ : ℍ) :
     (cyclicIsogenyPolynomial n f τ).natDegree = (primitiveReps (n : ℤ)).card :=
   natDegree_finsetProd_X_sub_C_eq_card _ _
+
+/-- The cyclic-isogeny polynomial at level `n` has degree equal to Dedekind's ψ of `n`. -/
+theorem natDegree_cyclicIsogenyPolynomial_eq_dedekindPsi (f : ℍ → ℂ) (τ : ℍ) :
+    ((cyclicIsogenyPolynomial n f τ).natDegree : ℤ) = ArithmeticFunction.dedekindPsi n := by
+  rw [natDegree_cyclicIsogenyPolynomial, card_primitiveReps, Int.natAbs_natCast]
 
 /-- The roots of the polynomial over the cyclic `n`-isogenies, with multiplicity, are the values
 `f(A τ)` at the representatives `A`. -/

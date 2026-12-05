@@ -73,7 +73,8 @@ private theorem rid_lTensor_counitPiece_comul {R A : Type*} [CommSemiring R] [Ad
   have hle : (G.tensorProduct G).piece (p + d) ≤ LinearMap.eqLocus g₁ g₂ :=
     G.tensorProduct_piece_le G fun q u hu v hv => by
       rw [LinearMap.mem_eqLocus]
-      simp only [g₁, g₂, proj, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+      simp only [g₁, g₂, proj, LinearMap.comp_apply, LinearMap.lTensor_tmul,
+          LinearEquiv.coe_toLinearMap,
         _root_.TensorProduct.rid_tmul, DirectSum.decomposeLinearEquiv_apply,
         ← DirectSum.apply_eq_component, Submodule.coe_subtype]
       by_cases hqp : q = p
@@ -82,7 +83,7 @@ private theorem rid_lTensor_counitPiece_comul {R A : Type*} [CommSemiring R] [Ad
       · rw [hε₀_zero hv (by omega), zero_smul,
           DirectSum.decompose_of_mem_ne G.piece ((G.piece q).smul_mem (ε v) hu) hqp]
   refine (LinearMap.mem_eqLocus.mp (hle hΔa)).trans ?_
-  simp only [g₂, proj, LinearMap.comp_apply, LinearEquiv.coe_coe, ε,
+  simp only [g₂, proj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ε,
     Coalgebra.lTensor_counit_comul, _root_.TensorProduct.rid_tmul, one_smul,
     DirectSum.decomposeLinearEquiv_apply, ← DirectSum.apply_eq_component, Submodule.coe_subtype]
   exact DirectSum.decompose_of_mem_same G.piece ha

@@ -23,6 +23,7 @@ exactly one point `γ(s₁)` with `s < s₁ < s + ℓ`. This file defines the ex
   `r = ‖γ(s₁) − γ(s)‖ > 0`;
 * `TauCeti.ConvexTable.eq_exitParam`: uniqueness, every `t ∈ (s, s + ℓ)` with `γ(t)` on the ray
   is `s₁`;
+* `TauCeti.ConvexTable.exitParam_shift`: the effect of `ConvexTable.shift` on the exit parameter;
 * `TauCeti.ConvexTable.setOf_mem_range_ray_eq`: the open ray meets the image of `γ` exactly at
   `γ(s₁)`;
 * `TauCeti.ConvexTable.openSegment_exitParam_subset_interior_region`: the open chord between
@@ -133,6 +134,26 @@ theorem eq_exitParam {s δ t r : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) (ht : t ∈ I
   rw [toStrictConvexBilliardTable_outgoingDir_cos T ⟨hδ.1.le, hδ.2.le⟩,
     coe_toStrictConvexBilliardTable, h, add_sub_cancel_left, map_smul,
     Orientation.areaForm_apply_self, smul_zero]
+
+/-- Shifting the table by `c` shifts the starting parameter by `c` and subtracts `c` from
+the exit parameter, for every angle `δ`. -/
+theorem exitParam_shift (c s δ : ℝ) : (T.shift c).exitParam s δ = T.exitParam (s + c) δ - c := by
+  rcases eq_or_lt_of_le (Real.neg_one_le_cos δ) with h | h
+  · simp only [exitParam_def, ← h, StrictConvexBilliardTable.closedNextParam_neg_one,
+      toStrictConvexBilliardTable_period, add_right_comm s c ℓ, add_sub_cancel_right]
+  rcases eq_or_lt_of_le (Real.cos_le_one δ) with h' | h'
+  · simp only [exitParam_def, h', StrictConvexBilliardTable.closedNextParam_one,
+      add_sub_cancel_right]
+  let θ := Real.arccos (Real.cos δ)
+  have hθ : θ ∈ Ioo 0 Real.pi := ⟨Real.arccos_pos.mpr h', Real.arccos_lt_pi.mpr h⟩
+  have hexit : (T.shift c).exitParam s θ = T.exitParam (s + c) θ - c := by
+    have ht : T.exitParam (s + c) θ ∈ Ioo (s + c) (s + c + ℓ) :=
+      T.exitParam_mem_Ioo hθ
+    refine ((T.shift c).eq_exitParam (r := ‖T (T.exitParam (s + c) θ) - T (s + c)‖) hθ
+      ⟨by linarith [ht.1], by linarith [ht.2]⟩ ?_).symm
+    simpa only [shift_apply, deriv_shift, sub_add_cancel] using
+      (eq_add_of_sub_eq' (T.apply_exitParam_sub_eq_norm_smul (s := s + c) hθ))
+  simpa only [θ, exitParam_def, Real.cos_arccos h.le h'.le] using hexit
 
 /-- **The ray meets the curve exactly once.** For `0 < δ < π`, the open ray
 `{γ(s) + r exp(iδ) τ(s) : r > 0}` meets the image of `γ` exactly at the exit point `γ(s₁)`. -/

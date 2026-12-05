@@ -100,7 +100,7 @@ private theorem scalarRightHom_bijective_of_compactSpace [CompactSpace X] :
   have heq (t : N ⊗[R] compactlySupported R X R) :
       (scalarRightHom R S N X t : LocallyConstant X N) =
         TauCeti.locallyConstantScalarRightHom R S N X (e.lTensor N t) := by
-    simp [coe_scalarRightHom_eq_locallyConstantScalarRightHom, e, ← LinearEquiv.coe_coe]
+    simp [coe_scalarRightHom_eq_locallyConstantScalarRightHom, e, ← LinearEquiv.coe_toLinearMap]
   refine ⟨fun t₁ t₂ h ↦ hcomp.1 ?_, fun g ↦ ?_⟩
   · simp only [comp_apply, ← heq, h]
   · obtain ⟨t, ht⟩ := hcomp.2 (g : LocallyConstant X N)

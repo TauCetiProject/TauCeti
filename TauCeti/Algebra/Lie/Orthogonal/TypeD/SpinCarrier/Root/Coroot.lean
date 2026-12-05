@@ -73,7 +73,7 @@ theorem corootCocharacter_def (i : Fin n) :
         (Finsupp.applyAddHom i).toMultiplicative :=
   (rfl)
 
-/-- These cocharacters are the Bourbaki-numbered simple coroots of the named simply connected
+/-- These cocharacters are the numbered simple coroots of the named simply connected
 type-D root datum, rather than the coroots of an adjoint or half-spin form. -/
 theorem corootCocharacter_eq_cocharacter_coroot_simpleIndex (i : Fin n) :
     corootCocharacter n hn i =

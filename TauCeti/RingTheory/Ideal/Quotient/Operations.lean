@@ -43,6 +43,19 @@ element of `S` is congruent modulo `J` to an image under `f`
 (`Ideal.exists_sub_mem_of_surjective_quotient_mk_comp`); this applies whenever an induced map
 `R ⧸ I → S ⧸ J` is surjective.
 
+For an algebra `Q` over a commutative semiring `B`, the map `B → Q` is surjective as soon as some
+elements `r ∈ B` with `B[1/r] → Q[1/r]` surjective, together with the kernel of `B → Q`, generate
+the unit ideal of `B` (`TauCeti.Algebra.surjective_algebraMap_of_span_sup_ker_eq_top`). For the
+range of `B → Q`, this weakens the hypothesis `Ideal.span t = ⊤` of Mathlib's
+`Submodule.mem_of_span_eq_top_of_smul_pow_mem`. For `Q = A ⧸ 𝔞`, with `𝔞` a two-sided ideal of a
+`B`-algebra `A`, the kernel is the contraction of `𝔞`
+(`Ideal.surjective_algebraMap_quotient_of_span_sup_comap_eq_top`). The local surjectivity passes
+from a `B`-algebra `A` to every `B`-algebra onto which `A` surjects, such as `A ⧸ 𝔞`
+(`AlgHom.exists_pow_smul_mem_range_algebraMap_of_surjective`). For a quasi-finite algebra `A` and
+its module-finite subalgebra `B` from Zariski's main theorem, that theorem supplies only the local
+surjectivity on finitely many basic opens `D(r)`. That these opens, together with the contraction
+of `𝔞`, generate the unit ideal of `B` has to be checked separately.
+
 An action of a monoid by ring automorphisms preserving a two-sided ideal `I` descends to an action
 on the quotient by `I` (`MonoidHom.quotientRingAut`), assembled from Mathlib's
 `Ideal.quotientEquiv`.
@@ -64,6 +77,50 @@ Left scalar multiplication on a residue class is multiplication of representativ
 -/
 
 public section
+
+/-- Let `Q` be an algebra over a commutative semiring `B` and `t` a set of elements of `B`. If for
+each `r ∈ t` every element of `Q` is carried into the image of `B` by some power of `r`, and `t`
+together with the kernel of `B → Q` generates the unit ideal of `B`, then `B → Q` is surjective.
+The hypotheses say that `B[1/r] → Q[1/r]` is surjective for every `r ∈ t` and that the basic opens
+`D(r)` of `Spec B` cover the zero locus of the kernel. For the range of `B → Q`, this weakens the
+hypothesis `Ideal.span t = ⊤` of Mathlib's `Submodule.mem_of_span_eq_top_of_smul_pow_mem` to
+`Ideal.span t ⊔ RingHom.ker (algebraMap B Q) = ⊤`. -/
+theorem TauCeti.Algebra.surjective_algebraMap_of_span_sup_ker_eq_top {B Q : Type*}
+    [CommSemiring B] [Semiring Q] [Algebra B Q] {t : Set B}
+    (ht : Ideal.span t ⊔ RingHom.ker (algebraMap B Q) = ⊤)
+    (hQ : ∀ r ∈ t, ∀ y : Q, ∃ m : ℕ, r ^ m • y ∈ Set.range (algebraMap B Q)) :
+    Function.Surjective (algebraMap B Q) := by
+  have hrange : (LinearMap.range (Algebra.linearMap B Q) : Set Q) =
+      Set.range (algebraMap B Q) := by
+    rw [LinearMap.coe_range, Algebra.coe_linearMap]
+  intro y
+  rw [← Set.mem_range, ← hrange, SetLike.mem_coe]
+  -- Powers of the elements of `t` and of the kernel carry `y` into the range, so
+  -- `Submodule.mem_of_span_eq_top_of_smul_pow_mem` applies to the set `t ∪ ker`.
+  refine Submodule.mem_of_span_eq_top_of_smul_pow_mem _ (t ∪ RingHom.ker (algebraMap B Q))
+    (by rw [Ideal.span_union, Ideal.span_eq, ht]) y ?_
+  intro r
+  rcases r.property with hr | hr
+  · obtain ⟨m, hm⟩ := hQ r hr y
+    exact ⟨m, by rwa [← SetLike.mem_coe, hrange]⟩
+  -- An element of the kernel kills `Q`.
+  · refine ⟨1, ?_⟩
+    rw [pow_one, Algebra.smul_def, RingHom.mem_ker.mp hr, zero_mul]
+    exact zero_mem _
+
+/-- Let `f : A → Q` be a surjective map of algebras over a commutative semiring `B`, and let
+`r ∈ B`. If some power of `r` carries each element of `A` into the image of `B`, then some power of
+`r` carries each element of `Q` into the image of `B`. With `f` the quotient map `A → A ⧸ 𝔞`, this
+turns power clearing in `A`, such as Zariski's main theorem supplies, into the hypothesis of
+`Ideal.surjective_algebraMap_quotient_of_span_sup_comap_eq_top`. -/
+theorem AlgHom.exists_pow_smul_mem_range_algebraMap_of_surjective {B A Q : Type*}
+    [CommSemiring B] [Semiring A] [Semiring Q] [Algebra B A] [Algebra B Q] (f : A →ₐ[B] Q)
+    (hf : Function.Surjective f) {r : B}
+    (hr : ∀ x : A, ∃ m : ℕ, r ^ m • x ∈ Set.range (algebraMap B A)) (y : Q) :
+    ∃ m : ℕ, r ^ m • y ∈ Set.range (algebraMap B Q) := by
+  obtain ⟨x, rfl⟩ := hf y
+  obtain ⟨m, b, hb⟩ := hr x
+  exact ⟨m, b, by rw [← map_smul, ← hb, f.commutes]⟩
 
 namespace Ideal
 
@@ -154,6 +211,21 @@ theorem exists_sub_mem_of_surjective_quotient_mk_comp {A S : Type*} [Ring S] {J 
     ∃ a, s - f a ∈ J := by
   obtain ⟨a, ha⟩ := hf (Quotient.mk J s)
   exact ⟨a, Quotient.eq.mp ha.symm⟩
+
+/-- Let `A` be a `B`-algebra and `𝔞` a two-sided ideal of `A`. If for each `r ∈ t` every element of
+`A ⧸ 𝔞` is carried into the image of `B` by some power of `r`, and `t` together with the contraction
+of `𝔞` generates the unit ideal of `B`, then `B → A ⧸ 𝔞` is surjective. The hypotheses say that
+`B[1/r] → (A ⧸ 𝔞)[1/r]` is surjective for every `r ∈ t` and that the basic opens `D(r)` of `Spec B`
+cover the zero locus of the contraction of `𝔞`. This is
+`TauCeti.Algebra.surjective_algebraMap_of_span_sup_ker_eq_top` for the `B`-algebra `A ⧸ 𝔞`, whose
+structure map has the contraction of `𝔞` as its kernel. -/
+theorem surjective_algebraMap_quotient_of_span_sup_comap_eq_top {B A : Type*} [CommSemiring B]
+    [Ring A] [Algebra B A] (𝔞 : Ideal A) [𝔞.IsTwoSided] {t : Set B}
+    (ht : span t ⊔ 𝔞.comap (algebraMap B A) = ⊤)
+    (hA : ∀ r ∈ t, ∀ y : A ⧸ 𝔞, ∃ m : ℕ, r ^ m • y ∈ Set.range (algebraMap B (A ⧸ 𝔞))) :
+    Function.Surjective (algebraMap B (A ⧸ 𝔞)) :=
+  TauCeti.Algebra.surjective_algebraMap_of_span_sup_ker_eq_top
+    (by rwa [← Quotient.mk_comp_algebraMap, ← RingHom.comap_ker, mk_ker]) hA
 
 /-- If `I ≤ J` are ideals with `I` finitely generated, then `J.spanFinrank` is at most the sum
 of the `spanFinrank`s of its image in `R ⧸ I` and `I`. For finitely generated `J`, this bounds

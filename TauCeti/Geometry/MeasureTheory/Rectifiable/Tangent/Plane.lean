@@ -105,7 +105,7 @@ theorem range_le_of_densityZeroOutsideCones (hf : HasFDerivWithinAt f A s x₀)
     (hdens : Tendsto (fun r => volume (s ∩ cb x₀ r) / volume (cb (0 : U) r)) 𝓝₊ (𝓝 1))
     (hQ : DensityZeroOutsideCones (finrank ℝ U) E (f x₀) Q) :
     LinearMap.range A.toLinearMap ≤ Q := by
-  by_contra hnot; obtain ⟨_, ⟨v, rfl⟩, hvQ⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+  by_contra hnot; obtain ⟨_, ⟨v, rfl⟩, hvQ⟩ := not_le_iff_exists_mem_notMem.mp hnot
   have hv0 : v ≠ 0 := fun h => hvQ (by simp [h])
   let u : U := ‖v‖⁻¹ • v; have hu : ‖u‖ = 1 := norm_smul_inv_norm hv0
   have hAu : A u ∉ Q := fun h => hvQ <| by
@@ -181,7 +181,7 @@ theorem not_densityZeroOutsideCones_of_not_le {x : V} {L P : Submodule ℝ V}
   -- Apply `HasFDerivWithinAt.range_le_of_densityZeroOutsideCones` to the parametrization
   -- `t ↦ x + t v` of the line through `x` in the direction of a vector `v ∈ L \ P`.
   intro h
-  obtain ⟨v, hvL, hvP⟩ := IsConcreteLE.not_le_iff_exists.mp hLP
+  obtain ⟨v, hvL, hvP⟩ := not_le_iff_exists_mem_notMem.mp hLP
   have hv0 : v ≠ 0 := fun hv ↦ hvP (hv ▸ P.zero_mem)
   let A : ℝ →L[ℝ] V := ContinuousLinearMap.toSpanSingleton ℝ v
   have hf : HasFDerivWithinAt (fun t : ℝ ↦ x + A t) A univ 0 :=

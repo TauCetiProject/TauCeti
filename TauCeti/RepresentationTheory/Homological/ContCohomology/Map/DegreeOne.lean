@@ -171,7 +171,7 @@ theorem continuousCohomologyMap1Equiv_apply (φ : H ≃ₜ* G) (e : M ≃+ N)
     (he : ∀ (h : H) (m : M), e (φ h • m) = h • e m)
     (x : continuousCohomology 1 (ofDiscreteModule ℤ G M)) :
     continuousCohomologyMap1Equiv G M H N φ e he x =
-      continuousCohomologyMap1 G M H N φ e.toAddMonoidHom he x := by
+      continuousCohomologyMap1 G M H N φ.toContinuousMonoidHom e.toAddMonoidHom he x := by
   simp [continuousCohomologyMap1Equiv, continuousCohomologyMap1]
 
 /-- The inverse equivalence is pullback along the inverse compatible pair. -/
@@ -180,7 +180,7 @@ theorem continuousCohomologyMap1Equiv_symm_apply (φ : H ≃ₜ* G) (e : M ≃+ 
     (he : ∀ (h : H) (m : M), e (φ h • m) = h • e m)
     (x : continuousCohomology 1 (ofDiscreteModule ℤ H N)) :
     (continuousCohomologyMap1Equiv G M H N φ e he).symm x =
-      continuousCohomologyMap1 H N G M φ.symm e.symm.toAddMonoidHom
+      continuousCohomologyMap1 H N G M φ.symm.toContinuousMonoidHom e.symm.toAddMonoidHom
         (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse e φ φ.symm φ.apply_symm_apply
           he) x := by
   simp [continuousCohomologyMap1Equiv, continuousCohomologyMap1]

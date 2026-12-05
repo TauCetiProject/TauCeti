@@ -331,7 +331,7 @@ theorem linearIndependent_completionEmbedding_mul_pow (u : ι → P'.integers)
   classical
   let _ := P.completionExtensionAlgebra P' hP
   -- A finite subfamily of products uses only finitely many of the `u i`.
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro S
   let I := S.image Prod.fst
   have hI := linearIndependent_completionEmbedding_mul_pow_of_finite P P' hP (fun i : I ↦ u i)

@@ -115,6 +115,19 @@ theorem row_strict (t : RowStandardTableau μ) {i j₁ j₂ : ℕ} (h : j₁ < j
     t ⟨(i, j₁), μ.up_left_mem le_rfl h.le hcell⟩ < t ⟨(i, j₂), hcell⟩ :=
   t.row_strict' h hcell
 
+/-- Of two labels in the same row of a row-standard tableau, the one in the earlier column
+is the smaller (allowing equality). -/
+theorem le_of_colIndex_le (t : RowStandardTableau μ) {a b : Fin μ.card}
+    (hrow : YoungTableau.rowIndex t.toTableau a = YoungTableau.rowIndex t.toTableau b)
+    (hcol : YoungTableau.colIndex t.toTableau a ≤ YoungTableau.colIndex t.toTableau b) : a ≤ b := by
+  obtain ⟨⟨⟨i, j⟩, hc⟩, rfl⟩ := t.toTableau.surjective a
+  obtain ⟨⟨⟨i', j'⟩, hd⟩, rfl⟩ := t.toTableau.surjective b
+  simp only [YoungTableau.rowIndex_apply, YoungTableau.colIndex_apply] at hrow hcol
+  subst i'
+  rcases hcol.eq_or_lt with rfl | h
+  · exact le_rfl
+  · exact (t.row_strict h hd).le
+
 /-- Row-standard tableaux of a fixed shape form a finite type. -/
 noncomputable instance instFintype (μ : YoungDiagram) : Fintype (RowStandardTableau μ) :=
   FunLike.fintype (RowStandardTableau μ)
@@ -147,6 +160,46 @@ theorem rowIndex_eq_iff {t u : RowStandardTableau μ} :
     YoungTableau.rowIndex t.toTableau = YoungTableau.rowIndex u.toTableau ↔ t = u :=
   rowIndex_injective.eq_iff
 
+/-- If the column indices of a tableau are monotone in the labels, and each row of a
+row-standard tableau meets each of its columns at most once, the two column assignments agree.
+This identifies the columns of a collision-free row-standard matching of equal shapes. -/
+theorem colIndex_eq_of_monotone_of_injective (s : RowStandardTableau μ) (t : YoungTableau μ)
+    (ht : Monotone (YoungTableau.colIndex t))
+    (hinj : Function.Injective fun k =>
+      (YoungTableau.rowIndex s.toTableau k, YoungTableau.colIndex t k)) :
+    YoungTableau.colIndex t = YoungTableau.colIndex s.toTableau := by
+  open YoungTableau in
+  have hbound (k : Fin μ.card) : colIndex t k < μ.rowLen (rowIndex s.toTableau k) := by
+    let u := relabelPerm t s.toTableau
+    have hu (x : Fin μ.card) : colIndex s.toTableau (u x) = colIndex t x := by
+      simp only [u, relabelPerm_apply, colIndex_def, Equiv.symm_apply_apply]
+    simpa only [hu] using colIndex_lt_rowLen_of_injective s.toTableau u
+      (fun a b h => hinj (by simpa only [hu] using h)) k
+  open YoungTableau in
+  have hrow (i : ℕ) : ∀ j : Fin (μ.rowLen i),
+      colIndex t (s ⟨(i, j), YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt⟩) = j := by
+    let f (j : Fin (μ.rowLen i)) : Fin (μ.rowLen i) :=
+      ⟨colIndex t (s ⟨(i, j), YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt⟩), by
+        simpa only [← toTableau_apply, rowIndex_apply] using
+          hbound (s ⟨(i, j), YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt⟩)⟩
+    have hf : StrictMono f := by
+      intro a b hab
+      have hle := ht (s.row_strict (Fin.lt_def.mp hab)
+        (YoungDiagram.mem_iff_lt_rowLen.mpr b.isLt)).le
+      apply Fin.mk_lt_mk.mpr
+      refine lt_of_le_of_ne hle ?_
+      intro he
+      have heq := hinj (Prod.ext (by simp only [← toTableau_apply, rowIndex_apply]) he)
+      have heq' := congrArg (fun k => colIndex s.toTableau k) heq
+      simp only [← toTableau_apply, colIndex_apply] at heq'
+      exact (ne_of_lt hab) (Fin.ext heq')
+    intro j
+    exact congrArg Fin.val (congrFun hf.eq_id j)
+  funext k
+  obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := s.surjective k
+  simpa only [← toTableau_apply, YoungTableau.colIndex_apply] using
+    hrow i ⟨j, YoungDiagram.mem_iff_lt_rowLen.mp hij⟩
+
 end RowStandardTableau
 
 namespace StandardYoungTableau
@@ -177,6 +230,45 @@ theorem toRowStandard_injective : Function.Injective (toRowStandard (μ := μ)) 
 end StandardYoungTableau
 
 namespace RowStandardTableau
+
+variable {μ : YoungDiagram}
+
+/-- A row-standard tableau is standard exactly when its adjacent column entries increase. -/
+theorem exists_standard_toRowStandard_iff (t : RowStandardTableau μ) :
+    (∃ T : StandardYoungTableau μ, T.toRowStandard = t) ↔
+      ∀ (i j : ℕ) (hc : (i + 1, j) ∈ μ),
+        t ⟨(i, j), μ.up_left_mem (by omega) le_rfl hc⟩ < t ⟨(i + 1, j), hc⟩ := by
+  constructor
+  · rintro ⟨T, rfl⟩ i j hc
+    simpa only [StandardYoungTableau.toRowStandard_apply] using
+      T.col_strict (Nat.lt_succ_self i) hc
+  · intro hadj
+    refine ⟨⟨t.toTableau, t.row_strict', ?_⟩, ?_⟩
+    · intro i₁ i₂ j h hc
+      -- All the cells through row `i₂` exist, so adjacent comparisons give a strictly
+      -- increasing function on `Fin (i₂ + 1)`.
+      let f : Fin (i₂ + 1) → Fin μ.card := fun r =>
+        t ⟨(r, j), μ.up_left_mem (by omega) le_rfl hc⟩
+      have hf : StrictMono f := Fin.strictMono_iff_lt_succ.mpr fun r =>
+        hadj r j (μ.up_left_mem (by omega) le_rfl hc)
+      exact hf (a := ⟨i₁, by omega⟩) (b := ⟨i₂, by omega⟩) h
+    · apply rowIndex_injective
+      dsimp only
+      rw [StandardYoungTableau.toRowStandard_toTableau]
+
+/-- Every nonstandard row-standard tableau has an inversion in two adjacent rows of a column. -/
+theorem exists_adjacent_col_inversion (t : RowStandardTableau μ)
+    (h : ¬ ∃ T : StandardYoungTableau μ, T.toRowStandard = t) :
+    ∃ (i j : ℕ) (hc : (i + 1, j) ∈ μ),
+      t ⟨(i + 1, j), hc⟩ < t ⟨(i, j), μ.up_left_mem (by omega) le_rfl hc⟩ := by
+  rw [exists_standard_toRowStandard_iff] at h
+  push Not at h
+  obtain ⟨i, j, hc, hle⟩ := h
+  refine ⟨i, j, hc, lt_of_le_of_ne hle ?_⟩
+  intro he
+  have hc' := congrArg (fun c : ↥μ.cells => c.val.1) (t.injective he)
+  simp only at hc'
+  omega
 
 /-- The row-superstandard tableau of shape `μ`, viewed as a row-standard tableau. -/
 noncomputable def rowSuperstandard (μ : YoungDiagram) : RowStandardTableau μ :=

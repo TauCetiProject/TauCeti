@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.CompactOpen
 public import TauCeti.Topology.LocallyConstant.Basic
@@ -15,15 +16,20 @@ import TauCeti.Topology.ContinuousMap.LocallyConstant
 /-!
 # Locally constant functions on topological groups
 
-A homomorphism from a group with separately continuous multiplication whose kernel is open is
-locally constant, even when its codomain is only a `MulOneClass`
+The kernel of a homomorphism from a group with separately continuous multiplication is open
+exactly when the homomorphism is `1` near `1` (`MonoidHom.isOpen_ker_iff_eventually_eq_one`,
+with its additive form). Such a homomorphism whose kernel is open is locally constant, even when
+its codomain is only a `MulOneClass`
 (`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open kernels are preserved
 by taking integer multiples of additive homomorphisms into an additive commutative group. On a
 compact group a homomorphism with open kernel has finite range
-(`MonoidHom.finite_range_of_isOpen_ker`). Conversely, a continuous homomorphism to a `T₁` space
-with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a compact group
-the kernel is open exactly when the range is finite (`MonoidHom.isOpen_ker_iff_finite_range`).
-These three criteria also have additive forms.
+(`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a commutative monoid it has
+finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). Conversely, a continuous homomorphism to a
+`T₁` space with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a
+compact group the kernel is open exactly when the range is finite
+(`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms. The pointwise
+inverse of a locally constant homomorphism to a commutative group is locally constant
+(`IsLocallyConstant.monoidHom_inv`).
 
 A locally constant function `f : G → A` on a topological group is constant near each point, but
 the neighbourhood on which it is constant depends on the point. On a *compact* group the
@@ -58,6 +64,14 @@ The uniformity statement itself needs only a compact *set* `K ⊆ G` and continu
 chosen point; no associativity, identity or inverse is needed.
 
 `IsLocallyConstant.exists_isOpen_forall_mul_right_eq` specializes to a compact space.
+
+## Provenance
+
+`MonoidHom.isOfFinOrder_of_isOpen_ker` (and its additive form
+`AddMonoidHom.isOfFinAddOrder_of_isOpen_ker`) is adapted from
+`New.QZChar.isOfFinAddOrder_of_compactSpace` in `src/Lib/General/Groups/ProfiniteCharacters.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
 -/
 
 public section
@@ -65,6 +79,13 @@ public section
 namespace MonoidHom
 
 variable {G A : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- The kernel of a homomorphism is open exactly when the homomorphism is `1` near `1`. -/
+@[to_additive /-- The kernel of an additive homomorphism is open exactly when the homomorphism is
+`0` near `0`. -/]
+theorem isOpen_ker_iff_eventually_eq_one [MulOneClass A] (χ : G →* A) :
+    IsOpen (χ.ker : Set G) ↔ ∀ᶠ g in nhds (1 : G), χ g = 1 :=
+  ⟨fun h ↦ h.mem_nhds χ.ker.one_mem, χ.ker.isOpen_of_mem_nhds⟩
 
 /-- A homomorphism with open kernel is locally constant. -/
 @[to_additive /-- An additive homomorphism with open kernel is locally constant. -/]
@@ -83,6 +104,18 @@ range. -/]
 theorem finite_range_of_isOpen_ker [CompactSpace G] [MulOneClass A] (χ : G →* A)
     (hχ : IsOpen (χ.ker : Set G)) : (Set.range χ).Finite :=
   (χ.isLocallyConstant_of_isOpen_ker hχ).range_finite
+
+/-- A homomorphism with open kernel from a compact group into a commutative monoid has finite
+order. -/
+@[to_additive /-- An additive homomorphism with open kernel from a compact additive group into an
+additive commutative monoid has finite additive order. -/]
+theorem isOfFinOrder_of_isOpen_ker [CompactSpace G] [CommMonoid A] (χ : G →* A)
+    (hχ : IsOpen (χ.ker : Set G)) : IsOfFinOrder χ := by
+  have : Finite (G ⧸ χ.ker) := Subgroup.quotient_finite_of_isOpen χ.ker hχ
+  refine isOfFinOrder_iff_pow_eq_one.2
+    ⟨χ.ker.index, Nat.pos_of_ne_zero Subgroup.index_ne_zero_of_finite, ?_⟩
+  ext g
+  simpa [MonoidHom.mem_ker] using χ.ker.pow_index_mem g
 
 omit [SeparatelyContinuousMul G] in
 /-- A continuous homomorphism to a `T₁` space with finite range has open kernel. -/
@@ -118,6 +151,12 @@ theorem isOpen_ker_zsmul [AddCommGroup A] (χ : G →+ A)
   AddSubgroup.isOpen_mono (fun x hx ↦ by simp_all) hχ
 
 end AddMonoidHom
+
+/-- The inverse of a locally constant homomorphism to a commutative group is locally constant. -/
+theorem IsLocallyConstant.monoidHom_inv {G M : Type*} [Monoid G] [TopologicalSpace G]
+    [CommGroup M] {μ : G →* M} (hμ : IsLocallyConstant μ) : IsLocallyConstant ⇑(μ⁻¹) := by
+  rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext μ.inv_apply]
+  exact hμ.inv
 
 namespace IsLocallyConstant
 

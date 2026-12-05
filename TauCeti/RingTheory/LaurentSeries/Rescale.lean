@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.LaurentSeries.Ramified
 
 For a unit `a` of a commutative semiring `R`, the substitution `f (X) ↦ f (a X)` is an
 `R`-algebra automorphism of `R⸨X⸩`. It multiplies the coefficient of `Xⁿ` by the unit `a ^ n`,
-for every integer `n`, and extends `PowerSeries.rescale` on power series.
+for every integer `n`, and extends `PowerSeries.rescale` on power series. When nonzero
+coefficients can be cancelled and `a` has infinite order, a fixed series vanishes outside degree
+zero.
 
 The construction is the twist `HahnSeries.twistEquiv` by the character `n ↦ a ^ n`.
 This makes rescaling available without a fraction field or a field of coefficients.
@@ -29,6 +31,8 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
 ## Main results
 
 * `TauCeti.LaurentSeries.coeff_rescale`: rescaling multiplies coefficients by powers of `a`.
+* `TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C`: under multiplicative cancellation,
+  the fixed series for an infinite-order unit are exactly the constants.
 * `TauCeti.LaurentSeries.rescale_single`: rescaling a monomial.
 * `TauCeti.LaurentSeries.orderTop_rescale` and `TauCeti.LaurentSeries.leadingCoeff_rescale`:
   rescaling preserves the order and multiplies the leading coefficient by `a` to the power of the
@@ -52,14 +56,7 @@ variable {R : Type*} [CommSemiring R]
 automorphism. It multiplies the coefficient of `Xⁿ` by `a ^ n`, and the automorphisms for `a`
 and `b` compose to the one for `a * b`. -/
 noncomputable def rescale : Rˣ →* (R⸨X⸩ ≃ₐ[R] R⸨X⸩) where
-  toFun a := .ofRingEquiv
-    (f := @AlgEquiv.toRingEquiv _ _ _ _ _ _
-      (HahnSeries.instAlgebra (Γ := ℤ)) (HahnSeries.instAlgebra (Γ := ℤ))
-      (twistEquiv (zpowersHom Rˣ a))) fun r ↦ by
-    -- Laurent series inherit their algebra structure from power series; Hahn twists use
-    -- the coefficientwise algebra structure. Both send scalars to the same constant series.
-    ext n
-    simp +contextual [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq, coeff_single]
+  toFun a := twistEquiv (zpowersHom Rˣ a)
   map_one' := AlgEquiv.ext fun f ↦ by
     ext n
     simp
@@ -92,6 +89,26 @@ theorem rescale_coe (a : Rˣ) (f : R⟦X⟧) :
   · simp
   · rw [PowerSeries.coeff_rescale, ← Units.val_pow_eq_pow_val,
       ← zpow_natCast, Int.natAbs_of_nonneg (not_lt.mp hn)]
+
+/-- When nonzero coefficients can be cancelled, the Laurent series fixed by an
+infinite-order rescaling are exactly the constants. -/
+theorem rescale_eq_self_iff_mem_range_C {A : Type*} [CommSemiring A] [IsCancelMulZero A]
+    {q : Aˣ} (hq : ¬ IsOfFinOrder q) (f : A⸨X⸩) :
+    rescale q f = f ↔ f ∈ Set.range HahnSeries.C := by
+  constructor
+  · intro hf
+    refine ⟨f.coeff 0, HahnSeries.ext (funext fun n ↦ ?_)⟩
+    rw [HahnSeries.C_apply]
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    rw [coeff_single_of_ne hn]
+    by_contra! h
+    have hc := congrArg (fun g : A⸨X⸩ ↦ g.coeff n) hf
+    simp only [coeff_rescale] at hc
+    have hpow : q ^ n = 1 := Units.ext ((mul_eq_right₀ (Ne.symm h)).mp hc)
+    exact hn (injective_zpow_iff_not_isOfFinOrder.mpr hq (hpow.trans (zpow_zero q).symm))
+  · rintro ⟨a, rfl⟩
+    simp [HahnSeries.C_apply]
 
 /-- Rescaling by a unit does not change which coefficients vanish. -/
 @[simp]

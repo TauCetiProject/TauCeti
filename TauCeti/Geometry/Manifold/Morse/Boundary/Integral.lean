@@ -243,6 +243,17 @@ theorem signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
     hX.signedMorseBoundaryCoeff 𝔬 p q = 0 :=
   dite_eq_right hpq
 
+/-- Along a boundary coefficient `∂(p, q)`, which vanishes unless `ind p = ind q + 1`, the sign
+`(-1) ^ (k * ind p)` is `(-1) ^ (k * ind q) * (-1) ^ k`. -/
+theorem neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff (k : ℕ)
+    (p q : criticalPoints 𝓘(ℝ, E) f) :
+    (-1 : ℤ) ^ (k * manifoldMorseIndex 𝓘(ℝ, E) f p) * hX.signedMorseBoundaryCoeff 𝔬 p q =
+      (-1) ^ (k * manifoldMorseIndex 𝓘(ℝ, E) f q) * (-1) ^ k *
+        hX.signedMorseBoundaryCoeff 𝔬 p q := by
+  by_cases h : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
+  · rw [h, mul_add, mul_one, pow_add]
+  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one h, mul_zero, mul_zero]
+
 /-- **The integral boundary lowers the index by one**: a nonzero boundary coefficient joins
 critical points whose indices differ by one. -/
 theorem morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero
@@ -377,7 +388,7 @@ theorem signedMorseBoundary_comp_signEquiv :
         fun p : criticalPoints 𝓘(ℝ, E) f ↦ (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p).toLinearMap ∘ₗ
           hX.signedMorseBoundary 𝔬 hf R) := by
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply,
     Finsupp.signEquiv_single, Finsupp.coe_neg, Pi.neg_apply, Finsupp.signEquiv_apply,
     signedMorseBoundary_single_apply]
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1

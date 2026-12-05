@@ -73,7 +73,7 @@ theorem mem_centralizerPointsSubgroup_iff_isDiag (A : CommAlgCat.{v} R)
   rw [hp] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff,
     coe_baseChangePointsMulEquiv_apply]
-  simpa only [IsConcreteLE.le_iff, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
 
 /-- The points comparison carries the schematic torus centralizer onto precisely the
 existing subgroup of diagonal spin-carrier points, over every value algebra. -/

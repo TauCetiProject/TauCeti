@@ -47,8 +47,11 @@ spectral measure of `T` on its real spectrum, pushed forward to `ℝ` along the 
 
 The spectral projections commute with `U`, and so does every bounded Borel function of `P_A`.
 Hence these operators intertwine `A` with itself: they preserve the domain of `A`, commute with `A`
-on it, and commute with every resolvent of `A`. Moreover `P_A` lives on the spectrum of `A`: the
-spectral projection of a Borel set of resolvent points vanishes.
+on it, and commute with every resolvent of `A`. Conversely, the bounded operators intertwining `A`
+with itself are exactly those commuting with every spectral projection: such an operator commutes
+with `U`, hence with its spectral projections, and an operator commuting with the spectral
+projections commutes with the resolvent at `i`, a spectral integral. Moreover `P_A` lives on the
+spectrum of `A`: the spectral projection of a Borel set of resolvent points vanishes.
 
 Finally, spectral support controls the quadratic form of `A`. Every `x ∈ dom A` is `v - U v`,
 and then `re ⟪A x, x⟫ = ∫ κ(w) ‖1 - w‖² dμ_v(w)` and `‖x‖² = ∫ ‖1 - w‖² dμ_v(w)` for the
@@ -90,6 +93,8 @@ a resolvent point of the part of `A` in the spectral subspace, with resolvent of
   `A` and commute with `A` on it.
 * `IsSelfAdjoint.commute_spectralPVM_integral_resolvent`,
   `IsSelfAdjoint.commute_spectralPVM_proj_resolvent`: they commute with the resolvents.
+* `IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj`: a bounded operator intertwines
+  `A` with itself exactly when it commutes with every spectral projection of `A`.
 * `IsSelfAdjoint.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet`: the spectral projection of
   a Borel set of resolvent points vanishes.
 * `IsSelfAdjoint.mul_norm_sq_le_re_inner_of_mem_range_spectralPVM_proj`,
@@ -336,6 +341,24 @@ theorem _root_.IsSelfAdjoint.commute_spectralPVM_proj_resolvent (hA : IsSelfAdjo
     Commute ((A.spectralPVM hA).proj B hB) (A.resolvent z) := by
   simpa using
     hA.commute_spectralPVM_integral_resolvent (BoundedBorelFunction.indicator B hB 1) hz
+
+/-- **Spectral commutant.** A bounded operator `X` intertwines a self-adjoint partial linear map
+`A` with itself, preserving its domain and commuting with it there, exactly when `X` commutes
+with every spectral projection of `A`. -/
+theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
+    (hA : IsSelfAdjoint A) (X : H →L[ℂ] H) :
+    A.Intertwines A X ↔ ∀ B hB, Commute ((A.spectralPVM hA).proj B hB) X := by
+  have := hA.isStarNormal_cayley
+  have hI : I ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero (by simp)
+  refine ⟨fun h B hB ↦ ?_, fun h ↦ ?_⟩
+  · rw [hA.spectralPVM_eq_map, ProjValMeasure.map_proj]
+    refine ((A.cayley.forall_commute_spectralPVM_proj_iff X).2 ((commute_iff_eq _ _).2 ?_) _ _).symm
+    rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
+    exact h.comp_cayley_eq hA.neg_I_mem_resolventSet hA.neg_I_mem_resolventSet
+  · rw [intertwines_iff_comp_resolvent_eq hI hI, ← hA.integral_spectralPVM_resolventSymbol
+      (by simp : I.im ≠ 0), ← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def,
+      ← commute_iff_eq]
+    exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
 
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real
 resolvent points of a self-adjoint partial linear map vanishes. -/

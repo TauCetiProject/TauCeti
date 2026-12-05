@@ -92,7 +92,7 @@ theorem nonempty_componentNormSet_iff [Finite G]
       simpa [MonoidHom.domRestrictHom_apply] using DFunLike.congr_fun hψ₀ h
     have hψ₀'' (h : H) : ψ₀ h = χ h := DFunLike.congr_fun hψ₀' h
     by_cases hI : I ≤ ψ₀.ker
-    · obtain ⟨g, hgI, hgker⟩ := IsConcreteLE.not_le_iff_exists.mp hle
+    · obtain ⟨g, hgI, hgker⟩ := not_le_iff_exists_mem_notMem.mp hle
       have hgH : g ∉ H := fun hgH ↦ hgker ⟨⟨g, hgH⟩, by
         rw [SetLike.mem_coe, MonoidHom.mem_ker, ← hψ₀'' ⟨g, hgH⟩]
         exact MonoidHom.mem_ker.mp (hI hgI), rfl⟩

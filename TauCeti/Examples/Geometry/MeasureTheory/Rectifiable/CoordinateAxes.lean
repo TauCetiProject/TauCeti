@@ -129,7 +129,7 @@ private theorem not_hasApproxTangentSpace_zero_of_not_le (h₁ : finrank ℝ L�
   have : IsLocallyFiniteMeasure (μHE[1].restrict (L₁ : Set V)) := h₁ ▸ inferInstance
   have : IsLocallyFiniteMeasure (μHE[1].restrict (L₂ : Set V)) := h₂ ▸ inferInstance
   have := isLocallyFiniteMeasure_of_le (restrict_union_le (μ := μHE[1]) (L₁ : Set V) L₂)
-  obtain ⟨v, hvL, hvT⟩ := IsConcreteLE.not_le_iff_exists.mp hLT
+  obtain ⟨v, hvL, hvT⟩ := not_le_iff_exists_mem_notMem.mp hLT
   have hv0 : v ≠ 0 := fun hv ↦ hvT (hv ▸ T.zero_mem)
   have hdT := Submodule.infDist_pos_of_notMem hvT
   have hd₂ := Submodule.infDist_pos_of_notMem

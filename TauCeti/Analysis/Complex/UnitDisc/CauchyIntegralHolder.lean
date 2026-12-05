@@ -370,15 +370,16 @@ theorem fourierCoeffOn_circleMap_eq_of_eqOn_two_pi_I_inv_smul_circleIntegral_sub
     (hG : ContinuousOn G (closedBall 0 1))
     (hGF : EqOn G (fun z ↦ (2 * π * I)⁻¹ • ∮ w in C(0, 1), (w - z)⁻¹ • φ w) (ball 0 1))
     (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ ↦ G (circleMap 0 1 θ)) n =
-      if 0 ≤ n then fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n else 0 := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ G (circleMap 0 1 θ)) n =
+      if 0 ≤ n then AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n else 0
+          := by
   have hGd : DiffContOnCl ℂ G (ball 0 1) :=
     ⟨(differentiableOn_two_pi_I_inv_smul_circleIntegral_sub_inv_smul hφ).congr hGF, by
       rwa [closure_ball (0 : ℂ) one_ne_zero]⟩
   split_ifs with hn
   · lift n to ℕ using hn
     refine hGd.fourierCoeffOn_circleMap_eq_of_hasSum
-      (a := fun n : ℕ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n)
+      (a := fun n : ℕ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n)
       (fun z hz ↦ ?_) n
     rw [hGF hz]
     exact hasSum_pow_smul_fourierCoeffOn_two_pi_I_inv_smul_circleIntegral_sub_inv_smul hφ hz

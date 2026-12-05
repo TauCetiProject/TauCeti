@@ -78,6 +78,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjAct_smul` and `Matrix.rank_neg`: conjugation by an invertible matrix and
   negation preserve the rank.
 * `Matrix.rank_add_le`: over a field, the rank of a sum is at most the sum of the ranks.
+* `Matrix.rank_vecMulVec_eq_one_of_isUnit`: a rank-one product `vecMulVec w v` with a unit entry
+  has rank exactly one.
 * `Matrix.IsIdempotentElem.rank_one_sub_add_rank`, `Matrix.IsIdempotentElem.rank_add` and
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
@@ -124,7 +126,7 @@ theorem ker_mulVecLin_row_replacement_lt {K p q : Type*} [CommRing K] [IsDomain 
       δ *ᵥ v - Function.update (0 : p → K) i ((δ *ᵥ v) i) +
         Function.update (0 : p → K) i (c * (β *ᵥ v) i) := by
     simp [Matrix.add_mulVec, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, single_mulVec]
-  refine IsConcreteLE.lt_iff_le_and_exists.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
+  refine lt_iff_le_and_exists_mem_notMem.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
   · simp only [LinearMap.mem_ker, mulVecLin_apply, hmulVec] at hv ⊢
     -- Off `i` the new matrix agrees with `δ`, and at `i` it reads `c (β v)ᵢ`.
     have hoff (m : p) (hm : m ≠ i) : (δ *ᵥ v) m = 0 := by
@@ -193,6 +195,15 @@ theorem rank_sub_le_one_of_row_eq {R m n : Type*} [CommRing R] [StrongRankCondit
       simp [vecMulVec_apply, hk, heq]
   rw [hsub]
   exact rank_vecMulVec_le _ _
+
+/-- A rank-one product `vecMulVec w v` with a unit entry has rank exactly one. -/
+theorem rank_vecMulVec_eq_one_of_isUnit {R m n : Type*} [CommRing R] [StrongRankCondition R]
+    [Finite n] {w : m → R} {v : n → R} {i : m} {j : n} (h : IsUnit (vecMulVec w v i j)) :
+    (vecMulVec w v).rank = 1 := by
+  refine le_antisymm (rank_vecMulVec_le w v) ?_
+  have hsub := rank_submatrix_le (vecMulVec w v) (fun _ : Unit ↦ i) fun _ : Unit ↦ j
+  rwa [rank_of_isUnit _ ((isUnit_iff_isUnit_det _).2 (by simpa [det_unique] using h)),
+    Fintype.card_unit] at hsub
 
 section LinearIndependent
 
@@ -331,6 +342,15 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   have h := A.mulVecLin.finrank_range_add_finrank_ker
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
+
+/-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
+vector lies in its kernel. -/
+theorem rank_lt_card_iff_exists_mulVec_eq_zero {K m ι : Type*} [Field K] [Fintype ι]
+    (A : Matrix m ι K) : A.rank < Fintype.card ι ↔ ∃ v ≠ 0, A *ᵥ v = 0 := by
+  rw [← Nat.sub_pos_iff_lt, ← finrank_ker_mulVecLin, Nat.pos_iff_ne_zero, ne_eq,
+    Submodule.finrank_eq_zero, ← ne_eq, Submodule.ne_bot_iff]
+  simp only [LinearMap.mem_ker, mulVecLin_apply]
+  exact ⟨fun ⟨v, hv, h0⟩ => ⟨v, h0, hv⟩, fun ⟨v, h0, hv⟩ => ⟨v, hv, h0⟩⟩
 
 /-- The kernel of a matrix over a field with independent rows has dimension equal to its
 number of columns minus its number of rows. -/
@@ -778,7 +798,7 @@ theorem exists_eq_mul_fin_rank (A : Matrix m n K) :
     ext v i
     simp [l, r, LinearMap.comp_apply]
   refine ⟨LinearMap.toMatrix' l, LinearMap.toMatrix' r, ?_⟩
-  rw [← LinearMap.toMatrix'_comp, h, ← toLin'_apply', LinearMap.toMatrix'_toLin']
+  rw [← LinearMap.toMatrix'_comp, h, Matrix.toMatrix'_mulVecLin]
 
 /-- A rank bound gives a factorization through `Fin r`, padding an exact-rank factorization
 with zero columns and rows when necessary. -/

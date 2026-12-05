@@ -69,7 +69,7 @@ theorem LinearIndependent.map_of_ker_le {R L ι X : Type*} [CommRing R] [Field L
     (hv : LinearIndependent k fun i x ↦ f (v i x)) :
     LinearIndependent L fun i x ↦ f' (v i x) := by
   classical
-  rw [linearIndependent_iff_finset_linearIndependent] at hv ⊢
+  rw [linearIndependent_iff_linearIndepOn_finset] at hv ⊢
   intro s
   -- The independent reductions have a square evaluation matrix with nonzero determinant, the
   -- image under `f` of a determinant over `R`; that one is then not killed by `f'` either.

@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Integral changes of coordinates on standard real tori
@@ -81,7 +81,7 @@ theorem realCoordChange_apply (b : Basis ι ℤ Λ) (c : Basis κ ℤ Λ) (x : �
     realCoordChange b c x = (c.toMatrix b).map (Int.castRingHom ℝ) *ᵥ x := by
   classical
   ext j
-  rw [realCoordChange, Matrix.toLin'OfInv_apply, Matrix.toLin'_apply]
+  rw [realCoordChange, Matrix.toLin'OfInv_apply]
 
 /-- The real coordinate change sends the coordinates of `l : Λ` in `b` to its coordinates in
 `c`. -/

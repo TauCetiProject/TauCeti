@@ -215,7 +215,7 @@ theorem finrank_quotient_fixedSubmodule_weylGroupRootRep_eq_one_iff (b : P.Base)
     obtain ⟨i, hi⟩ : ∃ i, H ≤ LinearMap.ker (P.coroot' i) := by
       by_contra! hnot
       obtain ⟨x, hxH, hxreg⟩ := Module.Dual.exists_forall_mem_ne_zero_of_forall_exists H P.coroot'
-        fun i ↦ IsConcreteLE.not_le_iff_exists.mp (hnot i)
+        fun i ↦ not_le_iff_exists_mem_notMem.mp (hnot i)
       exact hw1 (P.eq_one_of_isRegularWeight_of_smul_eq b
         ((P.isRegularWeight_iff x).mpr hxreg) (LinearMap.mem_fixedSubmodule_iff.mp hxH))
     let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 

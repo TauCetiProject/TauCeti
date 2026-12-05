@@ -23,6 +23,9 @@ permutation matrices over a possibly noncommutative star semiring are unitary. A
 `Matrix.mem_unitary_iff_conjTranspose` characterizes `unitary (Matrix n n R)` via the conjugate
 transpose over any star semiring, and `Matrix.conjTranspose_mul_mul_mem_unitary` transfers
 unitarity along a possibly rectangular matrix whose conjugate transpose is a two-sided inverse.
+`Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
+`Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
+`a * v * v = v`, and `star v = v`.
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
 unitary matrices.
 
@@ -37,12 +40,19 @@ matrix with the same columns as `A` away from `j`
 (`Matrix.UnitaryGroup.toSpecialUnitaryAt_mulVec_single`).
 
 `Matrix.star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup` says that a unitary matrix preserves
-the Hermitian dot product `star x ⬝ᵥ y`.
+the Hermitian dot product `star x ⬝ᵥ y`. A matrix `Q` with `Qᴴ (c • 1) Q = c • 1` for a nonzero
+scalar `c` is unitary (`Matrix.mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul`).
 
 For a diagonal with distinct entries, two unitary frames give the same conjugate exactly
 when their relative frame is diagonal. This is the sign ambiguity for orthogonal frames
 and the phase ambiguity for complex unitary frames in Anderson, Guionnet and Zeitouni,
 *An Introduction to Random Matrices* (2010), §4.1.
+
+`Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` is adapted from
+`New.star_smul_sub_one_mul_one_add_smul_eq_neg` in
+`src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -89,6 +99,19 @@ theorem conjTranspose_mul_mul_mem_unitary
     simp only [conjTranspose_mul, conjTranspose_conjTranspose,
       ← Matrix.mul_assoc Pᴴ Xᴴ P, hcancel, hX.1, hX.2, Matrix.mul_one, hP]
 
+/-- For a matrix `γ` with `γᴴ * γ = 1` over a commutative star ring `R`, and scalars `a, v : R`
+with `a * v * v = v` and `star v = v`, the rescaled difference `B = v • (γ - 1)` satisfies
+`Bᴴ * (1 + a • B) = -B`. -/
+theorem conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg {R n : Type*} [CommRing R] [StarRing R]
+    [Fintype n] [DecidableEq n] {a v : R} (hav : a * v * v = v) (hv_star : star v = v)
+    {γ : Matrix n n R} (hγ : γᴴ * γ = 1) :
+    (v • (γ - 1))ᴴ * (1 + a • (v • (γ - 1))) = -(v • (γ - 1)) := by
+  have hvav : v * (a * v) = v := by rw [← mul_assoc, mul_comm v a, hav]
+  -- Expand `(v • (γᴴ - 1)) * (1 + (a * v) • (γ - 1))` using `γᴴ * γ = 1` and `v * (a * v) = v`.
+  simp only [conjTranspose_smul, conjTranspose_sub, conjTranspose_one, hv_star, smul_smul,
+    mul_add, mul_one, sub_mul, mul_sub, one_mul, smul_mul_smul_comm, hγ, hvav]
+  module
+
 /-- Applying a star-preserving ring homomorphism entrywise preserves unitary matrices. -/
 theorem map_mem_unitary {R S n : Type*} [Semiring R] [StarRing R] [Semiring S] [StarRing S]
     [Fintype n] [DecidableEq n] (f : R →+* S) (hf : ∀ x, f (star x) = star (f x))
@@ -111,6 +134,15 @@ theorem star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup {n α : Type*} [Fintyp
     (x y : n → α) : star (A *ᵥ x) ⬝ᵥ (A *ᵥ y) = star x ⬝ᵥ y := by
   rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, ← star_eq_conjTranspose,
     (mem_unitaryGroup_iff' (A := A)).mp hA, vecMul_one]
+
+/-- A matrix preserving the form `c • 1` for a nonzero scalar `c`, that is with
+`Qᴴ (c • 1) Q = c • 1`, is unitary. -/
+theorem mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul {n R : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [StarRing R] [NoZeroDivisors R] {Q : Matrix n n R} {c : R}
+    (hc : c ≠ 0) (h : Qᴴ * (c • 1) * Q = c • 1) : Q ∈ unitaryGroup n R := by
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+  rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul] at h
+  exact smul_right_injective _ hc h
 
 /-- Unitary conjugation preserves the characteristic polynomial. -/
 theorem charpoly_unitary_conj {n R : Type*} [Fintype n] [DecidableEq n]

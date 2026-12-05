@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 public import TauCeti.Probability.Moments.HansonWright
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.StarProjection
 import TauCeti.Probability.Independence.Integration
@@ -41,6 +43,9 @@ These estimates supply distance bounds in invertibility arguments for random mat
 * `ProbabilityTheory.iIndepFun.measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun_complex`:
   the lower-tail bound for the distance under a lower bound on codimension, for complex
   coordinates.
+* `ProbabilityTheory.measureReal_pi_infDist_sub_const_lt_le`: the same lower tail for a vector
+  with i.i.d. complex coordinates whose deviations from their mean are bounded and have second
+  moment at least `σ ^ 2`, at the scale `σ √d` for `d` at most the codimension.
 
 ## References
 
@@ -662,3 +667,67 @@ theorem measureReal_infDist_lt_one_sub_mul_sqrt_finrank_orthogonal_le_complex
 end Complex
 
 end ProbabilityTheory.iIndepFun
+
+namespace ProbabilityTheory
+
+open Metric Module Set
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Distance concentration for bounded i.i.d. coordinates.** Let `ν` be a law on `ℂ` with mean
+`m`, whose deviations from `m` are bounded by `b` and have second moment at least `σ ^ 2`. For a
+vector with i.i.d. coordinates of law `ν`, the distance from the centred vector to a subspace `U`
+falls below `(1 - ε) σ √d`, for any `d` at most the codimension of `U`, with probability at most
+`2 exp (-c min (ε² d / K²) (ε d / K))`, where `K = (b / σ) ^ 2` and `c = 1 / 150528`. -/
+theorem measureReal_pi_infDist_sub_const_lt_le {ν : Measure ℂ} [IsProbabilityMeasure ν]
+    {b σ : ℝ≥0} (hb : ∀ᵐ w ∂ν, ‖w - ∫ v, v ∂ν‖ ≤ b)
+    (hvar : (σ : ℝ) ^ 2 ≤ ∫ w, ‖w - ∫ v, v ∂ν‖ ^ 2 ∂ν)
+    (U : Submodule ℂ (EuclideanSpace ℂ ι)) {d : ℕ} (hd : d ≤ finrank ℂ Uᗮ) (ε : ℝ) :
+    (Measure.pi fun _ : ι ↦ ν).real
+        {x | infDist (WithLp.toLp 2 fun i ↦ x i - ∫ v, v ∂ν) (U : Set _) < (1 - ε) * σ * √d} ≤
+      2 * Real.exp (-(1 / 150528) *
+        min (ε ^ 2 * d / (((b : ℝ) / σ) ^ 2) ^ 2) (ε * d / ((b : ℝ) / σ) ^ 2)) := by
+  set m := ∫ v, v ∂ν
+  rcases eq_zero_or_pos σ with rfl | hσ
+  · -- For `σ = 0` the event is empty.
+    refine (measureReal_mono (s₂ := ∅) fun x hx ↦ ?_).trans
+      (by simp only [measureReal_empty]; positivity)
+    exact lt_irrefl 0 (infDist_nonneg.trans_lt (hx.trans_eq (by simp)))
+  have hσ' : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
+  let P := Measure.pi fun _ : ι ↦ ν
+  let Z (i : ι) (x : ι → ℂ) : ℂ := (σ : ℝ)⁻¹ • (x i - m)
+  have hindep : iIndepFun Z P :=
+    iIndepFun_pi (X := fun _ w ↦ (σ : ℝ)⁻¹ • (w - m)) fun _ ↦ by fun_prop
+  have hint : Integrable (fun w : ℂ ↦ w) ν := by
+    refine (Integrable.of_bound (C := b) (by fun_prop) hb).add (integrable_const m) |>.congr ?_
+    exact .of_forall fun w ↦ by simp
+  have hZ (i : ι) (u : ℂ) :
+      HasSubgaussianMGF (fun x ↦ (star u * Z i x).re) (‖u‖₊ ^ 2 * (b / σ) ^ 2) P := by
+    refine hasSubgaussianMGF_re_star_mul_of_norm_le (by fun_prop) ?_ ?_ u
+    · filter_upwards [(Measure.quasiMeasurePreserving_eval (fun _ : ι ↦ ν) i).ae hb] with x hx
+      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hσ'.le), NNReal.coe_div,
+        inv_mul_eq_div]
+      exact div_le_div_of_nonneg_right hx hσ'.le
+    · rw [integral_comp_eval (μ := fun _ : ι ↦ ν) (i := i)
+        (f := fun w : ℂ ↦ (σ : ℝ)⁻¹ • (w - m)) (by fun_prop), integral_smul,
+        integral_sub hint (integrable_const m)]
+      simp [m]
+  have hvar' (i : ι) : 1 ≤ ∫ x, ‖Z i x‖ ^ 2 ∂P := by
+    rw [integral_comp_eval (μ := fun _ : ι ↦ ν) (i := i)
+      (f := fun w : ℂ ↦ ‖(σ : ℝ)⁻¹ • (w - m)‖ ^ 2) (by fun_prop)]
+    simp only [norm_smul, mul_pow, integral_const_mul, Real.norm_of_nonneg
+      (inv_nonneg.2 hσ'.le), inv_pow]
+    rwa [le_inv_mul_iff₀ (by positivity), mul_one]
+  have h := hindep.measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun_complex hZ hvar'
+    (fun _ ↦ U) aemeasurable_const (indepFun_const_left _ _) (.of_forall fun _ ↦ hd) ε
+  refine (measureReal_mono fun x hx ↦ ?_).trans (h.trans_eq (by norm_cast))
+  have hscale : infDist (WithLp.toLp 2 fun i ↦ Z i x) (U : Set _) =
+      (σ : ℝ)⁻¹ * infDist (WithLp.toLp 2 fun i ↦ x i - m) (U : Set _) := by
+    rw [← infDist_smul_of_smul_mem (fun t _ ξ hξ ↦ U.smul_of_tower_mem t hξ)
+      (inv_pos.2 hσ'), ← WithLp.toLp_smul]
+    simp only [Z, Pi.smul_def]
+  simp only [mem_ofPred_eq] at hx ⊢
+  rw [hscale, inv_mul_lt_iff₀ hσ']
+  linarith
+
+end ProbabilityTheory

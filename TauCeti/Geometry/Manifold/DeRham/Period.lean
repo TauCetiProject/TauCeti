@@ -163,8 +163,8 @@ theorem PrimitiveSpace.value_monodromy (hφ : IsSmoothForm I 1 φ) (hclosed : me
   have hp := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
   induction γ with | mk γ =>
   have he : γ 0 = PrimitiveSpace.proj φ e := γ.source.trans e.property.symm
-  rw [pathClassIntegral_mk_eq_sub hφ hclosed (hp.liftPath γ e he).continuous
-    (fun t ↦ congrFun (hp.liftPath_lifts γ e he) t), hp.liftPath_zero,
+  rw [pathClassIntegral_mk_eq_sub hφ hclosed (hp.liftPath γ.toContinuousMap e he).continuous
+    (fun t ↦ congrFun (hp.liftPath_lifts γ.toContinuousMap e he) t), hp.liftPath_zero,
     ← hp.coe_monodromy_mk γ e]
   abel
 

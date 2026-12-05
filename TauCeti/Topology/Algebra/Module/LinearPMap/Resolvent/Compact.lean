@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
+import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 
 /-!
 # Partial linear maps with compact resolvent
@@ -48,6 +50,11 @@ finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `l
   finite-dimensional kernel.
 * `LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top`: a bounded linear operator
   defined on the entire space has compact resolvent only in finite dimensions.
+* `LinearPMap.HasCompactResolvent.countable_spectrum`: on a Banach space, an operator with compact
+  resolvent has countable spectrum. A point `w` of the spectrum of `A` is `z - μ⁻¹` for the point
+  `μ = (z - w)⁻¹` of the spectrum of the compact operator `R(z)`
+  (`TauCeti.LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
+  (`IsCompactOperator.countable_spectrum`).
 
 ## References
 
@@ -216,5 +223,26 @@ theorem finiteDimensional_of_hasCompactResolvent_toPMap_top {T : X →L[𝕜] X}
     (hid ▸ hcomp.clm_comp (z • ContinuousLinearMap.id 𝕜 X - T))
 
 end FiniteDimensional
+
+section Spectrum
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+
+/-- **The spectrum of an operator with compact resolvent is countable**, on a Banach space over a
+nontrivially normed field. -/
+theorem HasCompactResolvent.countable_spectrum (h : A.HasCompactResolvent) :
+    A.spectrum.Countable := by
+  obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
+  refine (hc.countable_spectrum.image fun μ ↦ z - μ⁻¹).mono fun w hw ↦ ?_
+  rw [mem_spectrum_iff] at hw
+  have hwz : z - w ≠ 0 := fun h0 ↦ hw (sub_eq_zero.1 h0 ▸ hz)
+  refine ⟨(z - w)⁻¹, ?_, by simp only [inv_inv, sub_sub_cancel]⟩
+  by_contra hμ
+  refine hw ?_
+  rw [← sub_sub_cancel z w, ← inv_inv (z - w)]
+  exact (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hz (inv_ne_zero hwz)).1 hμ
+
+end Spectrum
 
 end LinearPMap

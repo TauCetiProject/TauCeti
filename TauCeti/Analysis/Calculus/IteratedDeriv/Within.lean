@@ -20,7 +20,8 @@ At a point `x` with `s ∈ 𝓝 x`, the `k`-th iterated derivative within `s` of
 within `s`. This upgrades
 Mathlib's `ContDiffWithinAt.differentiableWithinAt_iteratedDerivWithin` to a `HasDerivAt`
 statement with an explicit derivative. For a function smooth on an open set `s`, iterated
-derivatives within a smaller uniquely differentiable set agree with those within `s`.
+derivatives within a smaller uniquely differentiable set agree with those within `s`, and the same
+holds for a function smooth on any uniquely differentiable set.
 
 For a `NormedAlgebra 𝕜 𝕜'` and a `C^n` function `f : 𝕜' → E` on a set `s` with unique
 `𝕜'`-derivatives (possibly with boundary, such as a closed vertical strip in `ℂ`), this file also
@@ -35,12 +36,19 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 * `ContDiffOn.iteratedDerivWithin_eq_of_isOpen`: for a function smooth on an open set `s`, the
   iterated derivatives within any uniquely differentiable set `t` agree with those within `s` on
   `s ∩ t`.
+* `ContDiffOn.iteratedDerivWithin_eq_of_subset`: for a function smooth on a uniquely
+  differentiable set `t`, the iterated derivatives within a uniquely differentiable subset `s ⊆ t`
+  agree with those within `t` on `s`.
 * `ContDiffOn.hasDerivWithinAt_pow_smul_iteratedDerivWithin_add_smul`: one-step `𝕜`-derivative of
   `t ↦ d ^ k • iteratedDerivWithin k f s (z₀ + t • d)` along a line inside `s`.
 * `ContDiffOn.iteratedDerivWithin_comp_add_smul` and `ContDiffOn.iteratedDeriv_comp_add_smul`:
   `k`-th `𝕜`-iterated derivative of `t ↦ f (z₀ + t • d)` along a line inside `s`.
 * `ContDiffOn.map_pow_smul_iteratedDerivWithin_eq_zero`: vanishing of a continuous `𝕜`-linear map
   on `f` along a line propagates to all `d ^ k • iteratedDerivWithin k f s` (`k ≤ n`).
+* `Filter.EventuallyEq.iteratedDerivWithin_eq_zero`: the iterated derivatives within any set of a
+  function vanishing near `x` vanish at `x`; `TauCeti.iteratedDerivWithin_eq_zero_of_lt` and
+  `TauCeti.derivWithin_eq_zero_of_lt` specialise it to real functions vanishing to the right of
+  some `M`.
 
 For the plain fundamental-theorem identity on a compact interval use Mathlib's
 `intervalIntegral.integral_derivWithin_Icc_of_contDiffOn_Icc` together with
@@ -99,6 +107,22 @@ theorem ContDiffOn.iteratedDerivWithin_eq_of_isOpen (hg : ContDiffOn 𝕜 n g s)
     iteratedDerivWithin_of_isOpen hs hxs]
 
 end Interior
+
+section Subset
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {g : 𝕜 → E} {s t : Set 𝕜} {x : 𝕜} {n : ℕ∞ω} {k : ℕ}
+
+/-- If `g` is `C^n` on a uniquely differentiable set `t` and `k ≤ n`, then at a point `x` of a
+uniquely differentiable subset `s ⊆ t` the `k`-th iterated derivatives within `s` and within `t`
+agree. This is the one-variable form of Mathlib's `iteratedFDerivWithin_subset`. -/
+theorem ContDiffOn.iteratedDerivWithin_eq_of_subset (hg : ContDiffOn 𝕜 n g t) (hk : k ≤ n)
+    (hst : s ⊆ t) (hs : UniqueDiffOn 𝕜 s) (ht : UniqueDiffOn 𝕜 t) (hx : x ∈ s) :
+    iteratedDerivWithin k g s x = iteratedDerivWithin k g t x := by
+  simp only [iteratedDerivWithin_eq_iteratedFDerivWithin]
+  rw [iteratedFDerivWithin_subset hst hs ht (hg.of_le hk) hx]
+
+end Subset
 
 section NormedAlgebra
 
@@ -184,3 +208,36 @@ theorem ContDiffOn.map_pow_smul_iteratedDerivWithin_eq_zero {f : 𝕜' → E} {s
       iteratedDerivWithin_fun_const_zero]
 
 end NormedAlgebra
+
+section EventuallyZero
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {g : 𝕜 → E} {x : 𝕜}
+
+/-- Every iterated derivative, within any set, of a function vanishing near `x` vanishes at
+`x`. -/
+theorem Filter.EventuallyEq.iteratedDerivWithin_eq_zero (h : g =ᶠ[𝓝 x] 0) (n : ℕ) (s : Set 𝕜) :
+    iteratedDerivWithin n g s x = 0 := by
+  rw [Filter.EventuallyEq.iteratedDerivWithin_eq (nhdsWithin_le_nhds h) h.self_of_nhds,
+    iteratedDerivWithin_const_zero]
+
+end EventuallyZero
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℝ → E} {M w : ℝ}
+
+/-- An iterated derivative within any set of a function vanishing to the right of `M` vanishes
+to the right of `M`. -/
+theorem iteratedDerivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (n : ℕ) (s : Set ℝ)
+    (hw : M < w) : iteratedDerivWithin n g s w = 0 :=
+  Filter.EventuallyEq.iteratedDerivWithin_eq_zero
+    ((eventually_gt_nhds hw).mono fun x hx ↦ hgM x hx) n s
+
+/-- The derivative within any set of a function vanishing to the right of `M` vanishes to the
+right of `M`. -/
+theorem derivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (s : Set ℝ) (hw : M < w) :
+    derivWithin g s w = 0 := by
+  simpa using iteratedDerivWithin_eq_zero_of_lt hgM 1 s hw
+
+end TauCeti

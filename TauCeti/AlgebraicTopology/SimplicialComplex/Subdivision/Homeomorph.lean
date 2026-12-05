@@ -37,6 +37,9 @@ The construction follows Rourke--Sanderson, *Introduction to Piecewise-Linear To
   inclusion (`AbstractSimplicialComplex.orderedBarycentricSubdivision`). It sends the vertex
   standing for a face to the barycenter of that face and is affine on each simplex
   (`AbstractSimplicialComplex.orderedBarycentricSubdivisionRealizationHomeomorph_apply`).
+* `AbstractSimplicialComplex.orderedBarycentricSubdivisionRelabel`: the simplicial isomorphism
+  from the ordered barycentric subdivision to the barycentric subdivision, sending a vertex to the
+  face of `K` it stands for.
 -/
 
 public section
@@ -236,7 +239,7 @@ variable {α : Type*} [LinearOrder α] (K : AbstractSimplicialComplex α)
 
 /-- The ordered barycentric subdivision has the same faces as the barycentric subdivision: the
 simplicial isomorphism sending a vertex to the face of `K` it stands for. -/
-private def orderedBarycentricSubdivisionRelabel :
+def orderedBarycentricSubdivisionRelabel :
     PreAbstractSimplicialComplex.SimplicialMap
       (orderedBarycentricSubdivision K).toPreAbstractSimplicialComplex
       (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
@@ -250,7 +253,9 @@ private def orderedBarycentricSubdivisionRelabel :
     rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
     simpa only [subdivisionFace_def] using hs.2 p hp q hq
 
-private theorem orderedBarycentricSubdivisionRelabel_apply
+/-- The relabelling simplicial isomorphism sends a vertex to the face of `K` it stands for. -/
+@[simp]
+theorem orderedBarycentricSubdivisionRelabel_apply
     (p : LinearExtension (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)) :
     orderedBarycentricSubdivisionRelabel K p = ofSubdivisionVertex K p :=
   (rfl)

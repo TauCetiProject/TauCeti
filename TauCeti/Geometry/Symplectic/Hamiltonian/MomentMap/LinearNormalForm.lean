@@ -568,7 +568,7 @@ private theorem toLinearMapMonoidHom_comp_symplecticSliceRepresentation_mk
       (hσ.symplecticSliceRepresentation hσG) k (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk u' := by
   simp only [MonoidHom.comp_apply, LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply,
-    LinearEquiv.coe_coe, symplecticSliceRepresentation_mk]
+    LinearEquiv.coe_toLinearMap, symplecticSliceRepresentation_mk]
   exact congrArg Submodule.Quotient.mk (Subtype.ext h.symm)
 
 variable (hσ : σ.IsNondegenerate)

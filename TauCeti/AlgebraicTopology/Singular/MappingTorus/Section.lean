@@ -84,7 +84,7 @@ theorem singularHomologyMap_comp_wangδ_of_section (s : C(K × UnitAddCircle, Ma
     (hs : ∀ k θ, proj φ (s (k, θ)) = θ) (g : C(K, F)) (hg : ∀ k, mk φ (g k) 0 = s (k, 0))
     (n : ℕ) :
     ((singularHomologyFunctor A (n + 1)).obj R).map (TopCat.ofHom (s.comp
-        (reflHomeomorph (F := K) : C(MappingTorus (Homeomorph.refl K), K × UnitAddCircle)))) ≫
+        (reflHomeomorph (F := K)).toContinuousMap)) ≫
         wangδ φ R n =
       wangδ (Homeomorph.refl K) R n ≫
         ((singularHomologyFunctor A n).obj R).map (TopCat.ofHom g) := by
@@ -109,7 +109,7 @@ the torus class of `K × S¹`. -/
 theorem singularHomologyMap_sectionFamily_comp_wangδ (ℓ : C(K, SeamedPath φ)) (g : C(K, F))
     (hg : ∀ k, (ℓ k).val 0 = g k) (n : ℕ) :
     ((singularHomologyFunctor A (n + 1)).obj R).map (TopCat.ofHom ((sectionFamily φ ℓ).comp
-        (reflHomeomorph (F := K) : C(MappingTorus (Homeomorph.refl K), K × UnitAddCircle)))) ≫
+        (reflHomeomorph (F := K)).toContinuousMap)) ≫
         wangδ φ R n =
       wangδ (Homeomorph.refl K) R n ≫
         ((singularHomologyFunctor A n).obj R).map (TopCat.ofHom g) :=

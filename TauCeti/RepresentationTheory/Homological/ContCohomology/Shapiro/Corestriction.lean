@@ -50,7 +50,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [(V.subgroupOf U).FiniteIndex]
 
 local notation "κ" =>
-  (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+  (ContinuousMulEquiv.toContinuousMonoidHom (Subgroup.subgroupOfContinuousMulEquivOfLe hVU))
 local notation "hκ" =>
   (fun v : V.subgroupOf U =>
     Eq.trans (Eq.symm (Subgroup.subgroupOfEquivOfLe_apply_coe hVU v))

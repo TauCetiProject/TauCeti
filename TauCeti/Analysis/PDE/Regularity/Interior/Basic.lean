@@ -101,9 +101,10 @@ to `3 r / 2` has `N ≲ 1 / r` and `L ≲ 1 / r²`
 * `TauCeti.PDE.exists_value_ae_eq_localizedForcing`: for coefficients of class `Cᵏ⁺¹`, a smooth
   compactly supported cutoff, `f ∈ W^{k,2}(Ω)` and `u ∈ W^{k+1,2}(Ω)`, the localized forcing lies
   in `W^{k,2}(Ω)`.
-* `TauCeti.PDE.norm_divMatrixGradient_le`, `TauCeti.PDE.norm_localizedForcing_le` and
-  `TauCeti.PDE.eLpNorm_localizedForcing_le`: quantitative bounds for `div(a ∇ψ)` and the
-  localized forcing.
+* `TauCeti.PDE.norm_divMatrixGradient_le`, `TauCeti.PDE.norm_localizedForcing_le`,
+  `TauCeti.PDE.eLpNorm_localizedForcing_le` and
+  `TauCeti.PDE.norm_le_of_ae_eq_indicator_localizedForcing`: quantitative bounds for
+  `div(a ∇ψ)` and the localized forcing.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_eqOn_one`: the
   interior `H²` estimate on the set where a given cutoff equals one.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_ball`: **the
@@ -112,7 +113,9 @@ to `3 r / 2` has `N ≲ 1 / r` and `L ≲ 1 / r²`
   estimate as a bound on the norm of `u` in `W^{2,2}(B(x₀, r))`.
 * `TauCeti.PDE.divMatrixGradient_eq_sum_fderiv_fderiv_apply`: the classical Hessian contraction.
 * `TauCeti.PDE.contDiff_divMatrixGradient`: `div(a ∇ψ)` is `Cᵏ` when `a` is `Cᵏ⁺¹` and `ψ` is
-  `Cᵏ⁺²`.
+  `Cᵏ⁺²`, with the version `TauCeti.PDE.contDiffOn_divMatrixGradient` on an open set, and
+  `TauCeti.PDE.contDiffOn_divMatrixGradient_of_conormal` when only the conormal components are
+  known to be `Cᵏ⁺¹`.
 * `TauCeti.PDE.integral_matrixBilinearForm_gradient_eq_neg_integral_divMatrixGradient`:
   integration by parts for continuously differentiable conormal components.
 
@@ -182,24 +185,47 @@ theorem exists_lipschitzWith_matrixBilinearForm_gradient
     (fun _ hx => image_eq_zero_of_notMem_tsupport hx)
   exact ⟨_, holderWith_one.1 hmain⟩
 
+/-- On an open set where the conormal components `⟨eᵢ, a ∇ψ⟩` are differentiable,
+`div(a ∇ψ)` is the sum of their Fréchet derivatives in the coordinate directions. -/
+theorem divMatrixGradient_eqOn_sum_fderiv {s : Set (EuclideanSpace ℝ ι)} (hs : IsOpen s)
+    {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hq : ∀ i, DifferentiableOn ℝ
+      (fun y => matrixBilinearForm (a y) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ y)) s) :
+    Set.EqOn (divMatrixGradient a ψ) (fun x => ∑ i, fderiv ℝ (fun y => matrixBilinearForm (a y)
+        (EuclideanSpace.basisFun ι ℝ i) (∇ ψ y)) x (EuclideanSpace.basisFun ι ℝ i)) s :=
+  fun x hx => by
+    rw [divMatrixGradient_def]
+    exact Finset.sum_congr rfl fun i _ =>
+      ((hq i).differentiableAt (hs.mem_nhds hx)).lineDeriv_eq_fderiv
+
+/-- **`div(a ∇ψ)` is `Cᵏ` where the conormal components are `Cᵏ⁺¹`.** On an open set `s`, if
+each conormal component `⟨eᵢ, a ∇ψ⟩` is `Cᵏ⁺¹` on `s`, then `div(a ∇ψ)` is `Cᵏ` on `s`. -/
+theorem contDiffOn_divMatrixGradient_of_conormal {k : WithTop ℕ∞}
+    {s : Set (EuclideanSpace ℝ ι)} (hs : IsOpen s) {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hq : ∀ i, ContDiffOn ℝ (k + 1)
+      (fun y => matrixBilinearForm (a y) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ y)) s) :
+    ContDiffOn ℝ k (divMatrixGradient a ψ) s :=
+  (ContDiffOn.sum fun i _ => ((hq i).fderiv_of_isOpen hs le_rfl).clm_apply contDiffOn_const).congr
+    (divMatrixGradient_eqOn_sum_fderiv hs fun i => (hq i).differentiableOn (by simp))
+
+/-- **`div(a ∇ψ)` is `Cᵏ` on an open set for `Cᵏ⁺¹` coefficients.** If the entries of `a` are
+`Cᵏ⁺¹` on an open set `s` and `ψ` is `Cᵏ⁺²` on `s`, then `div(a ∇ψ)` is `Cᵏ` on `s`. -/
+theorem contDiffOn_divMatrixGradient {k : WithTop ℕ∞} {s : Set (EuclideanSpace ℝ ι)}
+    (hs : IsOpen s) (ha : ∀ i j, ContDiffOn ℝ (k + 1) (fun x => a x i j) s)
+    {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiffOn ℝ (k + 2) ψ s) :
+    ContDiffOn ℝ k (divMatrixGradient a ψ) s :=
+  contDiffOn_divMatrixGradient_of_conormal hs fun _ =>
+    contDiffOn_matrixBilinearForm_apply ha contDiffOn_const
+      (hψ.gradient_of_isOpen hs (by rw [add_assoc, one_add_one_eq_two]))
+
 /-- **`div(a ∇ψ)` is `Cᵏ` for `Cᵏ⁺¹` coefficients.** If the entries of `a` are `Cᵏ⁺¹` and `ψ` is
 `Cᵏ⁺²`, then `div(a ∇ψ)` is `Cᵏ`. -/
 theorem contDiff_divMatrixGradient {k : WithTop ℕ∞}
     (ha : ∀ i j, ContDiff ℝ (k + 1) fun x => a x i j) {ψ : EuclideanSpace ℝ ι → ℝ}
     (hψ : ContDiff ℝ (k + 2) ψ) :
-    ContDiff ℝ k (divMatrixGradient a ψ) := by
-  set b := EuclideanSpace.basisFun ι ℝ
-  have hφ : ∀ i, ContDiff ℝ (k + 1) fun y => matrixBilinearForm (a y) (b i) (∇ ψ y) := fun i =>
-    contDiff_matrixBilinearForm_apply ha contDiff_const
-      (hψ.gradient_right (by rw [add_assoc, one_add_one_eq_two]))
-  have h : divMatrixGradient a ψ =
-      fun x => ∑ i, fderiv ℝ (fun y => matrixBilinearForm (a y) (b i) (∇ ψ y)) x (b i) := by
-    funext x
-    rw [divMatrixGradient_def]
-    exact Finset.sum_congr rfl fun i _ =>
-      ((hφ i).differentiable (by simp)).differentiableAt.lineDeriv_eq_fderiv
-  rw [h]
-  exact ContDiff.sum fun i _ => ((hφ i).fderiv_right le_rfl).clm_apply contDiff_const
+    ContDiff ℝ k (divMatrixGradient a ψ) :=
+  contDiffOn_univ.1 (contDiffOn_divMatrixGradient isOpen_univ (fun i j => (ha i j).contDiffOn)
+    hψ.contDiffOn)
 
 section ClassicalOperator
 
@@ -214,8 +240,7 @@ theorem divMatrixGradient_eq_sum_fderiv_fderiv_apply
         (EuclideanSpace.basisFun ι ℝ j) := by
   have hgder : ContDiffOn ℝ 1 (fderiv ℝ g) Omega :=
     hg.fderiv_of_isOpen Omega.isOpen (by norm_num)
-  have hd := (hgder.differentiableOn one_ne_zero).differentiableAt
-    (Omega.isOpen.mem_nhds hx)
+  have hd := (hgder.differentiableOn one_ne_zero).differentiableAt (Omega.isOpen.mem_nhds hx)
   rw [divMatrixGradient_eq_sum_fderiv_fderiv_apply_add_sum_fderiv_mul
     (a := fun _ ↦ A) (fun _ _ ↦ differentiableAt_const _) hd]
   simp [fderiv_clm_apply hd (differentiableAt_const _)]
@@ -223,19 +248,9 @@ theorem divMatrixGradient_eq_sum_fderiv_fderiv_apply
 /-- The constant-coefficient operator applied to a `C²` function is continuous inside the
 domain. -/
 theorem continuousOn_divMatrixGradient (hg : ContDiffOn ℝ 2 g Omega) :
-    ContinuousOn (divMatrixGradient (fun _ => A) g) Omega := by
-  have hgrad : ContDiffOn ℝ 1 (∇ g) Omega :=
-    (toDual ℝ (EuclideanSpace ℝ ι)).symm.contDiff.comp_contDiffOn
-      (hg.fderiv_of_isOpen Omega.isOpen (by norm_num))
-  rw [funext (divMatrixGradient_def (fun _ ↦ A) g)]
-  refine continuousOn_finsetSum _ fun i _ => ?_
-  have hi : ContDiffOn ℝ 1
-      (fun y => matrixBilinearForm A (EuclideanSpace.basisFun ι ℝ i) (∇ g y)) Omega :=
-    (matrixBilinearForm A _).contDiff.comp_contDiffOn hgrad
-  exact ((hi.continuousOn_fderiv_of_isOpen Omega.isOpen le_rfl).clm_apply
-    (continuousOn_const (c := EuclideanSpace.basisFun ι ℝ i))).congr fun x hx =>
-      ((hi.differentiableOn one_ne_zero).differentiableAt
-        (Omega.isOpen.mem_nhds hx)).lineDeriv_eq_fderiv
+    ContinuousOn (divMatrixGradient (fun _ => A) g) Omega :=
+  (contDiffOn_divMatrixGradient (a := fun _ => A) (k := 0) Omega.isOpen
+    (fun _ _ => contDiffOn_const) (by simpa using hg)).continuousOn
 
 /-- `div(A ∇ψ)` is continuous for smooth `ψ`. -/
 theorem continuous_divMatrixGradient {ψ : EuclideanSpace ℝ ι → ℝ}
@@ -277,22 +292,18 @@ theorem integral_matrixBilinearForm_gradient_eq_neg_integral_divMatrixGradient
       have hφd : ∀ v, lineDeriv ℝ (φ : EuclideanSpace ℝ ι → ℝ) x v =
           fderiv ℝ (φ : EuclideanSpace ℝ ι → ℝ) x v := fun v =>
         (φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv
-      simpa only [hφd, ← inner_gradient_left] using
-        (sum_inner_mul_matrixBilinearForm (A := a x)
+      simpa only [hφd, ← inner_gradient_left] using (sum_inner_mul_matrixBilinearForm (A := a x)
           (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ g x)).symm
     _ = -∫ x, φ x * divMatrixGradient a g x ∂mu := by
       simp_rw [← smul_eq_mul, (hqweak _).integral_lineDeriv_smul_eq_neg_integral_smul φ]
-      rw [Finset.sum_neg_distrib, ← integral_finsetSum _
-        (fun i _ ↦ φ.integrable_smul (hqd i))]
+      rw [Finset.sum_neg_distrib, ← integral_finsetSum _ (fun i _ ↦ φ.integrable_smul (hqd i))]
       simp only [Finset.mul_sum, divMatrixGradient_def, b, q, smul_eq_mul]
 
 /-- Every constant-matrix conormal component of a `C²` function is `C¹` on the open domain. -/
 theorem _root_.ContDiffOn.matrixBilinearForm_gradient
     {g : EuclideanSpace ℝ ι → ℝ} (hg : ContDiffOn ℝ 2 g Omega) (η : EuclideanSpace ℝ ι) :
     ContDiffOn ℝ 1 (fun y ↦ matrixBilinearForm A η (∇ g y)) Omega := by
-  have hg₁ : ContDiffOn ℝ 1 (∇ g) Omega :=
-    (toDual ℝ (EuclideanSpace ℝ ι)).symm.contDiff.comp_contDiffOn
-      (hg.fderiv_of_isOpen Omega.isOpen (by norm_num))
+  have hg₁ : ContDiffOn ℝ 1 (∇ g) Omega := hg.gradient_of_isOpen Omega.isOpen (by norm_num)
   exact (matrixBilinearForm A η).contDiff.comp_contDiffOn hg₁
 
 end ClassicalOperator
@@ -511,8 +522,7 @@ theorem memLp_localizedForcing
     (Lp.memLp (W1p.gradient u)).of_le_mul (c := D)
       (aestronglyMeasurable_matrixBilinearForm_apply hK.continuous.aestronglyMeasurable
         (Lp.aestronglyMeasurable _) hgψ.aestronglyMeasurable)
-      (Filter.Eventually.of_forall fun x =>
-        ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans <| by
+      (Filter.Eventually.of_forall fun x => ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans <| by
           calc _ = (‖matrixBilinearForm (a x)‖ * ‖∇ ψ x‖) * ‖W1p.gradient u x‖ := by ring
             _ ≤ _ := mul_le_mul_of_nonneg_right (hM' x) (norm_nonneg _))
   have h3 : MemLp (fun x => matrixBilinearForm (a x) (∇ ψ x) (W1p.gradient u x)) 2
@@ -520,8 +530,7 @@ theorem memLp_localizedForcing
     (Lp.memLp (W1p.gradient u)).of_le_mul (c := D)
       (aestronglyMeasurable_matrixBilinearForm_apply hK.continuous.aestronglyMeasurable
         hgψ.aestronglyMeasurable (Lp.aestronglyMeasurable _))
-      (Filter.Eventually.of_forall fun x =>
-        ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans <|
+      (Filter.Eventually.of_forall fun x => ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans <|
           mul_le_mul_of_nonneg_right (hM' x) (norm_nonneg _))
   have h4 : MemLp (fun x => W1p.value u x * divMatrixGradient a ψ x) 2 (mu.restrict Omega) :=
     (Lp.memLp (W1p.value u)).of_le_mul (c := C)
@@ -638,8 +647,7 @@ theorem eLpNorm_localizedForcing_le {M N P D : ℝ} (hM : ∀ x, ‖matrixBiline
     (((hψ.continuous.aestronglyMeasurable.mul (Lp.aestronglyMeasurable f)).sub
       (aestronglyMeasurable_matrixBilinearForm_apply hBm (Lp.aestronglyMeasurable _) hgψ)).sub
       (aestronglyMeasurable_matrixBilinearForm_apply hBm hgψ (Lp.aestronglyMeasurable _))).sub
-      ((Lp.aestronglyMeasurable _).mul
-        (measurable_divMatrixGradient ha hψ).aestronglyMeasurable)
+      ((Lp.aestronglyMeasurable _).mul (measurable_divMatrixGradient ha hψ).aestronglyMeasurable)
   set F₁ : EuclideanSpace ℝ ι → ℝ := fun x => P * ‖f x‖
   set F₂ : EuclideanSpace ℝ ι → ℝ := fun x => 2 * (M * N) * ‖W1p.gradient u x‖
   set F₃ : EuclideanSpace ℝ ι → ℝ := fun x => D * ‖W1p.value u x‖
@@ -668,6 +676,29 @@ theorem eLpNorm_localizedForcing_le {M N P D : ℝ} (hM : ∀ x, ‖matrixBiline
         rw [ENNReal.ofReal_add (by positivity) (by positivity),
           ENNReal.ofReal_add (by positivity) (by positivity)]
         exact add_le_add (add_le_add h₁ h₂) h₃
+
+/-- **The `L²` norm of the zero extension of the localized forcing term.** If `Ω ⊆ H` and
+`g ∈ L²(H)` agrees almost everywhere with the extension by zero of the localized forcing term of
+`eLpNorm_localizedForcing_le`, then `‖g‖ ≤ P ‖f‖ + 2 M N ‖∇u‖ + D ‖u‖` under the same bounds. -/
+theorem norm_le_of_ae_eq_indicator_localizedForcing {M N P D : ℝ} (hΩH : Omega ≤ H)
+    (hM : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ M)
+    (ha : Continuous fun x => matrixBilinearForm (a x)) {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hP : ∀ x, |ψ x| ≤ P) (hN : ∀ x, ‖∇ ψ x‖ ≤ N)
+    (hD : ∀ x, ‖divMatrixGradient a ψ x‖ ≤ D) {f : Lp ℝ 2 (mu.restrict Omega)}
+    {u : W1p mu Omega 2} {g : Lp ℝ 2 (mu.restrict H)}
+    (hg : ∀ᵐ x ∂mu.restrict H, g x = (Omega : Set (EuclideanSpace ℝ ι)).indicator
+      (localizedForcing a ψ f u) x) :
+    ‖g‖ ≤ P * ‖f‖ + 2 * (M * N) * ‖W1p.gradient u‖ + D * ‖W1p.value u‖ := by
+  have hP0 : 0 ≤ P := (abs_nonneg _).trans (hP 0)
+  have hMN : 0 ≤ 2 * (M * N) := mul_nonneg zero_le_two (mul_nonneg
+    ((norm_nonneg (matrixBilinearForm (a 0))).trans (hM 0)) ((norm_nonneg _).trans (hN 0)))
+  have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
+  rw [Lp.norm_def, eLpNorm_congr_ae hg, eLpNorm_indicator_eq_eLpNorm_restrict
+    Omega.isOpen.measurableSet.nullMeasurableSet,
+    Measure.restrict_restrict Omega.isOpen.measurableSet,
+    inter_eq_left.mpr (SetLike.coe_subset_coe.mpr hΩH)]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity)
+    (eLpNorm_localizedForcing_le hM ha hψ hP hN hD f u)
 
 /-- **The weak equation tested against `ψ φ`.** For a weak solution `u` of `-div(a ∇u) = f` in
 `Ω ⊆ H`, a smooth compactly supported `ψ` with `tsupport ψ ∩ H ⊆ Ω`, and a test function `φ` on
@@ -1188,13 +1219,9 @@ theorem UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_eqOn_o
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul hM hK hu hψ hψc hts
   obtain ⟨G, hGle, hG⟩ := ha.exists_norm_le_hasWeakLineDerivOn_gradient_of_lipschitzWith hK huψ y w
   have hgle : ‖g‖ ≤ 1 * ‖f‖ + 2 * (Lam * N) * ‖W1p.gradient u‖ +
-      Fintype.card ι * (K * N + Lam * L) * ‖W1p.value u‖ := by
-    rw [Lp.norm_def, eLpNorm_congr_ae (ae_restrict_of_ae hg), Opens.coe_top, Measure.restrict_univ,
-      eLpNorm_indicator_eq_eLpNorm_restrict Omega.isOpen.measurableSet.nullMeasurableSet]
-    have hD0 := (norm_nonneg _).trans (hD 0)
-    have hLN : 0 ≤ Lam * N := _root_.mul_nonneg ha.upper_nonneg hN0
-    exact ENNReal.toReal_le_of_le_ofReal (by positivity)
-      (eLpNorm_localizedForcing_le hM hK.continuous hψ hP hN hD f u)
+      Fintype.card ι * (K * N + Lam * L) * ‖W1p.value u‖ :=
+    norm_le_of_ae_eq_indicator_localizedForcing le_top hM hK.continuous hψ hP hN hD
+      (ae_restrict_of_ae hg)
   have hgradle : ‖W1p.gradient (uψ : W1p mu ⊤ 2)‖ ≤ ‖W1p.gradient u‖ + N * ‖W1p.value u‖ := by
     rw [Lp.norm_def, eLpNorm_congr_ae (ae_restrict_of_ae hgrad), Opens.coe_top,
       Measure.restrict_univ,

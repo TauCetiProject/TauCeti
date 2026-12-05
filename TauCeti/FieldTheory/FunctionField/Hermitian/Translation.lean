@@ -218,7 +218,8 @@ include h hq
 substitution `x ↦ x + a`. -/
 private theorem eval₂_minpoly {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    (minpoly K⟮x⟯ y).eval₂ (h.transcendental_x.algHomAdjoin (h.transcendental_x.add_algebraMap a))
+    (minpoly K⟮x⟯ y).eval₂ (h.transcendental_x.algHomAdjoin
+        ((transcendental_add_algebraMap_iff a).2 h.transcendental_x))
       (y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b) = 0 := by
   simpa [h.minpoly_adjoin_x hq, sub_eq_zero, eval₂_pow] using h.pow_add_self_eq ha hb
 
@@ -233,7 +234,8 @@ private noncomputable def translationAlgHom {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
 private theorem translationAlgHom_algebraMap {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) (z : K⟮x⟯) :
     h.translationAlgHom hq ha hb (algebraMap K⟮x⟯ F z) =
-      h.transcendental_x.algHomAdjoin (h.transcendental_x.add_algebraMap a) z := by
+      h.transcendental_x.algHomAdjoin
+        ((transcendental_add_algebraMap_iff a).2 h.transcendental_x) z := by
   rw [← (h.adjoinRootEquiv).commutes z]
   simp [translationAlgHom, AdjoinRoot.algebraMap_eq]
 

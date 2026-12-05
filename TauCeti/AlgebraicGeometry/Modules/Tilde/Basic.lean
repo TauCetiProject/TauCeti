@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import Mathlib.RingTheory.Localization.Free
 
 /-!
 # Exactness and base change of the sheaf associated with a module

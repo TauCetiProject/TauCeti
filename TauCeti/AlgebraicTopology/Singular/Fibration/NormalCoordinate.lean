@@ -98,13 +98,13 @@ def normalCoordinateComplPairIso :
 
 lemma normalCoordinateComplPairIso_hom :
     (normalCoordinateComplPairIso hZ).hom =
-      TopPair.ofSubsetMap (_root_.TopCat.ofHom (Homeomorph.refl (p ⁻¹' W)))
+      TopPair.ofSubsetMap (_root_.TopCat.ofHom (Homeomorph.refl (p ⁻¹' W)).toContinuousMap)
         fun z hz ↦ (normalCoordinateProj_eq_zero_iff (p := p) hZ z).not.2 hz :=
   TopPair.ofSubsetIso_hom _ _
 
 lemma normalCoordinateComplPairIso_inv :
     (normalCoordinateComplPairIso hZ).inv =
-      TopPair.ofSubsetMap (_root_.TopCat.ofHom (Homeomorph.refl (p ⁻¹' W)))
+      TopPair.ofSubsetMap (_root_.TopCat.ofHom (Homeomorph.refl (p ⁻¹' W)).toContinuousMap)
         fun z hz ↦ (normalCoordinateProj_eq_zero_iff (p := p) hZ z).not.1 hz :=
   TopPair.ofSubsetIso_inv _ _
 

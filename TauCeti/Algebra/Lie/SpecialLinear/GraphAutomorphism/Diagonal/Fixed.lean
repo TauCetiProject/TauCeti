@@ -37,7 +37,7 @@ theorem mem_typeASpecialLinearFixedDiagonal_iff (X : sl (Fin (r + 1)) A) :
       X.val.IsDiag ∧ typeASpecialLinearGraphAutomorphism r A X = X := by
   simp only [typeASpecialLinearFixedDiagonal, Submodule.mem_inf,
     mem_specialLinearDiagonal_iff, LinearMap.mem_fixedSubmodule_iff,
-    LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 /-- Simple-coroot coordinates identify the fixed diagonal submodule with fixed reversal tuples. -/
 noncomputable def typeASpecialLinearFixedDiagonalEquiv :
@@ -49,7 +49,7 @@ noncomputable def typeASpecialLinearFixedDiagonalEquiv :
     funext i
     have h := (typeASpecialLinearGraphAutomorphism_eq_self_iff_coroot r A
       ⟨X.val, X.property.1⟩).mp X.property.2 i
-    simpa only [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
       LinearMap.funLeft_apply, Function.comp_apply, Fin.revPerm_apply] using h⟩
   invFun c := ⟨((specialLinearCorootEquiv r A).symm c.val).val, by
     constructor
@@ -58,7 +58,7 @@ noncomputable def typeASpecialLinearFixedDiagonalEquiv :
       apply (typeASpecialLinearGraphAutomorphism_eq_self_iff_coroot r A _).mpr
       intro i
       have h := congrFun (LinearMap.mem_fixedSubmodule_iff.mp c.property) i
-      simpa only [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+      simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
         LinearMap.funLeft_apply, Function.comp_apply, Fin.revPerm_apply,
         LinearEquiv.apply_symm_apply] using h⟩
   left_inv X := by

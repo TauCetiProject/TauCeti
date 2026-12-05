@@ -20,13 +20,22 @@ map on the second factor induce a monotone map on the glued ordinal. This define
 The two inclusions cover the glued ordinal and agree at the gluing vertex. The
 map of `EndpointGluing.functor` is characterized by its restrictions to these inclusions.
 Singleton ordinals are allowed on either side, including when both factors and
-the glued ordinal have just one vertex.
+the glued ordinal have just one vertex. Restricting the first map to preserve
+both endpoints gives `intervalBot : EndpointPreserving × BotPreserving ⥤ BotPreserving`;
+restricting the second gives `topInterval : TopPreserving × EndpointPreserving ⥤ TopPreserving`.
+These are the gluing operations for composition with a negative endomorphism
+in the two mixed hom-categories. The singleton interval acts as the identity.
 
-In the finite-ordinal models of the walking adjunction, the first factor models
-a path from minus to plus, and the second a path from plus to minus. Reversing
+For `EndpointGluing.functor` in the finite-ordinal models of the walking adjunction,
+the first factor models a path from minus to plus, and the second a path from
+plus to minus. Reversing
 these two factors gives the ordinal operation for composing the mixed paths
 from plus through minus back to plus: the resulting ordinal has `n + m + 1`
 vertices, corresponding to that many repetitions of the left-right loop.
+The same reversal of factor order applies to `intervalBot` for paths from plus
+through minus to minus, and to `topInterval` for paths from minus through minus
+to plus. Identifying these ordinal operations with pasting of walking-adjunction
+cells is separate from constructing the functors here.
 
 ## References
 
@@ -171,5 +180,173 @@ theorem eq_map_iff {X X' : TopPreserving} {Y Y' : BotPreserving}
     exact ⟨gluingInl_map f g, gluingInr_map f g⟩
   · rintro ⟨hl, hr⟩
     exact gluing_hom_ext (hl.trans (gluingInl_map f g).symm) (hr.trans (gluingInr_map f g).symm)
+
+/-- The glued map preserves the bottom exactly when its first factor does. -/
+@[simp]
+theorem preservesBot_map_iff {X X' : TopPreserving} {Y Y' : BotPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y') :
+    preservesBot (map f g) ↔ preservesBot f.hom := by
+  have h := congrArg (fun k ↦ (k.toOrderHom 0).val) (gluingInl_map f g)
+  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+    gluingInl_apply, Fin.val_mk] at h
+  have hi : (⟨(0 : Fin (X.obj.len + 1)).val, by omega⟩ :
+      Fin (X.obj.len + Y.obj.len + 1)) = 0 := Fin.ext rfl
+  rw [hi] at h
+  simp only [preservesBot_iff, Fin.ext_iff, Fin.val_zero]
+  omega
+
+/-- The glued map preserves the top exactly when its second factor does. -/
+@[simp]
+theorem preservesTop_map_iff {X X' : TopPreserving} {Y Y' : BotPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y') :
+    preservesTop (map f g) ↔ preservesTop g.hom := by
+  have h := congrArg (fun k ↦ (k.toOrderHom (Fin.last Y.obj.len)).val)
+    (gluingInr_map f g)
+  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+    gluingInr_apply, Fin.val_mk, Fin.val_last] at h
+  have hi : (⟨X.obj.len + (Fin.last Y.obj.len).val, by omega⟩ :
+      Fin (X.obj.len + Y.obj.len + 1)) = Fin.last (X.obj.len + Y.obj.len) := Fin.ext rfl
+  -- Default-transparency rewriting identifies the wide-category endpoint wrappers.
+  erw [hi] at h
+  simp only [preservesTop_iff, Fin.ext_iff, Fin.val_last]
+  omega
+
+/-- Glue an interval to the left of a bottom-preserving ordinal. Both endpoints
+of the interval are preserved, so the glued map still preserves the bottom.
+The object map computes to give literal vertex types in the restriction laws. -/
+@[expose]
+def intervalBot : EndpointPreserving × BotPreserving ⥤ BotPreserving where
+  obj X := BotPreserving.mk (X.1.obj.len + X.2.obj.len)
+  map fg := ⟨map (X := ⟨_⟩) (X' := ⟨_⟩)
+    ⟨fg.1.hom, ((preservesEndpoints_iff _).1 fg.1.property).2⟩ fg.2,
+    (preservesBot_map_iff _ _).2 ((preservesEndpoints_iff _).1 fg.1.property).1⟩
+  map_id X := WideSubcategory.hom_ext _ (by exact map_id ⟨X.1.obj⟩ X.2)
+  map_comp {X Y Z} fg hk := by
+    apply WideSubcategory.hom_ext
+    exact map_comp
+      (X := ⟨X.1.obj⟩) (X' := ⟨Y.1.obj⟩) (X'' := ⟨Z.1.obj⟩)
+      ⟨fg.1.hom, ((preservesEndpoints_iff _).1 fg.1.property).2⟩
+      ⟨hk.1.hom, ((preservesEndpoints_iff _).1 hk.1.property).2⟩ fg.2 hk.2
+
+/-- Glue an interval to the right of a top-preserving ordinal. Both endpoints
+of the interval are preserved, so the glued map still preserves the top.
+The object map computes to give literal vertex types in the restriction laws. -/
+@[expose]
+def topInterval : TopPreserving × EndpointPreserving ⥤ TopPreserving where
+  obj X := TopPreserving.mk (X.1.obj.len + X.2.obj.len)
+  map fg := ⟨map fg.1 (Y := ⟨_⟩) (Y' := ⟨_⟩)
+    ⟨fg.2.hom, ((preservesEndpoints_iff _).1 fg.2.property).1⟩,
+    (preservesTop_map_iff _ _).2 ((preservesEndpoints_iff _).1 fg.2.property).2⟩
+  map_id X := WideSubcategory.hom_ext _ (by exact map_id X.1 ⟨X.2.obj⟩)
+  map_comp {X Y Z} fg hk := by
+    apply WideSubcategory.hom_ext
+    exact map_comp (Y := ⟨X.2.obj⟩) (Y' := ⟨Y.2.obj⟩) (Y'' := ⟨Z.2.obj⟩) fg.1 hk.1
+      ⟨fg.2.hom, ((preservesEndpoints_iff _).1 fg.2.property).1⟩
+      ⟨hk.2.hom, ((preservesEndpoints_iff _).1 hk.2.property).1⟩
+
+/-- Gluing adds the dimensions, identifying one endpoint. -/
+@[simp]
+theorem intervalBot_obj (X : EndpointPreserving) (Y : BotPreserving) :
+    intervalBot.obj (X, Y) = BotPreserving.mk (X.obj.len + Y.obj.len) := (rfl)
+
+/-- Gluing adds the dimensions, identifying one endpoint. -/
+@[simp]
+theorem topInterval_obj (X : TopPreserving) (Y : EndpointPreserving) :
+    topInterval.obj (X, Y) = TopPreserving.mk (X.obj.len + Y.obj.len) := (rfl)
+
+/-- The bottom-preserving gluing has the same underlying map as endpoint gluing. -/
+@[simp]
+theorem intervalBot_map_hom {X X' : EndpointPreserving} {Y Y' : BotPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y') :
+    (intervalBot.map (X := (X, Y)) (Y := (X', Y')) (f, g)).hom =
+      map (X := ⟨X.obj⟩) (X' := ⟨X'.obj⟩)
+        ⟨f.hom, ((preservesEndpoints_iff _).1 f.property).2⟩ g := (rfl)
+
+/-- The top-preserving gluing has the same underlying map as endpoint gluing. -/
+@[simp]
+theorem topInterval_map_hom {X X' : TopPreserving} {Y Y' : EndpointPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y') :
+    (topInterval.map (X := (X, Y)) (Y := (X', Y')) (f, g)).hom =
+      map f (Y := ⟨Y.obj⟩) (Y' := ⟨Y'.obj⟩)
+        ⟨g.hom, ((preservesEndpoints_iff _).1 g.property).1⟩ := (rfl)
+
+/-- A bottom-preserving map is the glued map exactly when its restrictions
+are the given interval and bottom-preserving maps. -/
+theorem eq_intervalBot_map_iff {X X' : EndpointPreserving} {Y Y' : BotPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y')
+    (h : intervalBot.obj (X, Y) ⟶ intervalBot.obj (X', Y')) :
+    h = intervalBot.map (f, g) ↔
+      gluingInl X.obj Y.obj ≫ h.hom = f.hom ≫ gluingInl X'.obj Y'.obj ∧
+        gluingInr X.obj Y.obj ≫ h.hom = g.hom ≫ gluingInr X'.obj Y'.obj := by
+  constructor
+  · rintro rfl
+    rw [intervalBot_map_hom]
+    exact ⟨gluingInl_map _ _, gluingInr_map _ _⟩
+  · intro hh
+    apply WideSubcategory.hom_ext
+    rw [intervalBot_map_hom]
+    exact (eq_map_iff (X := ⟨X.obj⟩) (X' := ⟨X'.obj⟩)
+      ⟨f.hom, ((preservesEndpoints_iff _).1 f.property).2⟩ g h.hom).2 hh
+
+/-- A top-preserving map is the glued map exactly when its restrictions
+are the given top-preserving and interval maps. -/
+theorem eq_topInterval_map_iff {X X' : TopPreserving} {Y Y' : EndpointPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y')
+    (h : topInterval.obj (X, Y) ⟶ topInterval.obj (X', Y')) :
+    h = topInterval.map (f, g) ↔
+      gluingInl X.obj Y.obj ≫ h.hom = f.hom ≫ gluingInl X'.obj Y'.obj ∧
+        gluingInr X.obj Y.obj ≫ h.hom = g.hom ≫ gluingInr X'.obj Y'.obj := by
+  constructor
+  · rintro rfl
+    rw [topInterval_map_hom]
+    exact ⟨gluingInl_map _ _, gluingInr_map _ _⟩
+  · intro hh
+    apply WideSubcategory.hom_ext
+    rw [topInterval_map_hom]
+    exact (eq_map_iff f (Y := ⟨Y.obj⟩) (Y' := ⟨Y'.obj⟩)
+      ⟨g.hom, ((preservesEndpoints_iff _).1 g.property).1⟩ h.hom).2 hh
+
+/-- The singleton interval is a left unit on bottom-preserving ordinal objects. -/
+theorem intervalBot_obj_zero (Y : BotPreserving) :
+    intervalBot.obj (EndpointPreserving.mk 0, Y) = Y := by
+  apply WideSubcategory.ext
+  simp only [intervalBot_obj, BotPreserving.mk, Nat.zero_add, mk_len]
+
+/-- The singleton interval is a right unit on top-preserving ordinal objects. -/
+theorem topInterval_obj_zero (X : TopPreserving) :
+    topInterval.obj (X, EndpointPreserving.mk 0) = X := by
+  apply WideSubcategory.ext
+  simp only [topInterval_obj, TopPreserving.mk, Nat.add_zero, mk_len]
+
+/-- Gluing the singleton interval on the left fixes every bottom-preserving
+map, as an equality of functors. -/
+theorem intervalBot_zero :
+    ((Functor.const BotPreserving).obj (EndpointPreserving.mk 0)).prod'
+      (𝟭 BotPreserving) ⋙ intervalBot = 𝟭 BotPreserving := by
+  refine CategoryTheory.Functor.ext intervalBot_obj_zero fun X Y f ↦ ?_
+  apply (wideSubcategoryInclusion preservesBot).map_injective
+  -- Transport through the inclusion before reducing its map to the underlying morphism.
+  simp only [Functor.map_comp, eqToHom_map]
+  simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map,
+    wideSubcategoryInclusion.map, intervalBot_map_hom]
+  have h := gluingInr_map (𝟙 (TopPreserving.mk 0)) f
+  simp only [gluingInr_mk_zero_left, eqToHom_comp_iff] at h
+  exact h
+
+/-- Gluing the singleton interval on the right fixes every top-preserving
+map, as an equality of functors. -/
+theorem topInterval_zero :
+    (𝟭 TopPreserving).prod'
+      ((Functor.const TopPreserving).obj (EndpointPreserving.mk 0)) ⋙ topInterval =
+        𝟭 TopPreserving := by
+  refine CategoryTheory.Functor.ext topInterval_obj_zero fun X Y f ↦ ?_
+  apply (wideSubcategoryInclusion preservesTop).map_injective
+  -- Transport through the inclusion before reducing its map to the underlying morphism.
+  simp only [Functor.map_comp, eqToHom_map]
+  simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map,
+    wideSubcategoryInclusion.map, topInterval_map_hom]
+  have h := gluingInl_map f (𝟙 (BotPreserving.mk 0))
+  simp only [gluingInl_mk_zero_right, eqToHom_comp_iff] at h
+  exact h
 
 end TauCeti.SimplexCategory.EndpointGluing

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Lemma
 public import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
 
 /-!
@@ -113,7 +114,7 @@ include hf in
 every critical point of `f'` to `y₀`, then `θ ∘ σ` sends every critical point of `f` to `y₀`. -/
 theorem comp_apply_eq_of_comp {Y : Type*} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f', θ x = y₀) (x : criticalPoints 𝓘(ℝ, E) f) :
-    θ.comp (σ : C(M, M')) x = y₀ := by
+    θ.comp σ.toHomeomorph.toContinuousMap x = y₀ := by
   subst hf
   exact hθ (criticalPointsEquivOfComp rfl x)
 
@@ -251,8 +252,8 @@ theorem coord_mfderiv_pullback (hσX : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) 
         fun i ↦ -((φ.pullback hf).weight i *
           (φ.pullback hf).coord ((φ.pullback hf).toChart y) i) := by
   intro y hy
-  rw [coe_pullback_toChart, σ.mfderiv_comp_diffeomorph (by simp), ContinuousLinearMap.comp_apply,
-    hσX]
+  rw [coe_pullback_toChart, (σ.isLocalDiffeomorph y).mfderiv_comp (by simp),
+    ContinuousLinearMap.comp_apply, hσX]
   exact hφ (σ y) hy
 
 end MorseChart

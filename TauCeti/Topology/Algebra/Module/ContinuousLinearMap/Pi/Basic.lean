@@ -11,9 +11,10 @@ public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
-# Bounded-convergence continuity and inversion on finite coordinate spaces
+# Bounded-convergence continuity, surjectivity and inversion on finite coordinate spaces
 
 On a finite coordinate space `ι → 𝕜` over a nontrivially normed field `𝕜`, neither
 bounded-convergence continuity nor continuous inversion of linear equivalences requires
@@ -24,6 +25,9 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
   `TauCeti.continuousAt_pi_clm_iff_apply_single_one`,
   `TauCeti.continuousOn_pi_clm_iff_apply_single_one`, and
   `TauCeti.continuous_pi_clm_iff_apply_single_one`;
+* `LinearIndependent.continuousLinearMap_pi_surjective` shows that finitely many linearly
+  independent continuous linear functionals `ℓ i` assemble into a surjective map
+  `ContinuousLinearMap.pi ℓ` onto the coordinate space;
 * `ContinuousLinearMap.isInvertible_of_bijective_pi` equips any bijective continuous linear map
   `M →L[R] (κ → R)` from a topological `R`-module `M` into a finite coordinate space `κ → R`
   with a continuous inverse;
@@ -127,6 +131,24 @@ end TauCeti
 
 end EvalBasis
 
+section Surjective
+
+/-- Finitely many linearly independent continuous linear functionals assemble into a surjective
+continuous linear map `ContinuousLinearMap.pi ℓ : M →L[K] ι → K`: their values can be prescribed
+independently. This is the continuous form of `LinearIndependent.pi_surjective`. -/
+theorem LinearIndependent.continuousLinearMap_pi_surjective {K M ι : Type*} [Field K]
+    [TopologicalSpace K] [IsTopologicalRing K] [AddCommGroup M] [Module K M]
+    [TopologicalSpace M] [Finite ι] {ℓ : ι → M →L[K] K} (hℓ : LinearIndependent K ℓ) :
+    Function.Surjective (ContinuousLinearMap.pi ℓ) := by
+  have hℓ' : LinearIndependent K fun i ↦ (ℓ i : M →ₗ[K] K) :=
+    LinearIndependent.map' (v := ℓ) hℓ (ContinuousLinearMap.coeLM K)
+      (LinearMap.ker_eq_bot.mpr ContinuousLinearMap.coe_injective)
+  intro w
+  obtain ⟨u, hu⟩ := hℓ'.pi_surjective w
+  exact ⟨u, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hu⟩
+
+end Surjective
+
 section Inverse
 
 /-- Any bijective continuous linear map from a topological `R`-module `M` (with continuous addition
@@ -169,7 +191,7 @@ private theorem eventually_isInvertible_pi_clm_within {𝕜 ι κ Y : Type*}
   have hev_det : ∀ᶠ y in 𝓝[s] y₀, (M y).det ≠ 0 :=
     (continuous_id.matrix_det.continuousAt.comp_continuousWithinAt hM).eventually_ne hdet₀
   have hSM (y : Y) (v : κ → 𝕜) : S y v = (M y).mulVec v :=
-    DFunLike.congr_fun (Matrix.toLin'_toMatrix' (S y).toLinearMap).symm v
+    DFunLike.congr_fun (LinearMap.mulVecLin_toMatrix' (S y).toLinearMap).symm v
   refine hev_det.mono fun y hy ↦ (T y).isInvertible_of_bijective_pi ?_
   have hleft : Function.LeftInverse (fun v ↦ (M y)⁻¹.mulVec v) (S y) := fun v ↦ by
     simp [hSM y, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul (M y) hy.isUnit]

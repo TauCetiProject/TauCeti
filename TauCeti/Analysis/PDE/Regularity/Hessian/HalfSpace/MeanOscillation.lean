@@ -16,6 +16,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.Analysis.Sobolev.W1p.TangentialDerivative
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
@@ -436,33 +437,14 @@ private theorem ae_norm_iteratedGradient_sub_setAverage_sq_le
   have hT : Integrable (fun x => Wkp.iteratedGradient 1 u x) (volume.restrict t) :=
     ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
       (Measure.restrict_mono htΩ le_rfl)).integrable one_le_two
-  -- Averages commute with continuous linear functionals of the Hessian.
-  have havg : ∀ L : (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) →L[ℝ] ℝ,
-      L (⨍ y in t, Wkp.iteratedGradient 1 u y) =
-        ⨍ y in t, L (Wkp.iteratedGradient 1 u y) := fun L => by
-    rw [setAverage_eq, setAverage_eq, map_smul, L.integral_comp_comm hT]
   have hsym := ae_restrict_of_ae_restrict_of_subset htΩ (ae_all_iff.2 fun j =>
     Wkp.inner_iteratedGradient_one_apply_ae_eq u w (τ j))
-  -- The average of the Hessian is symmetric between `w` and each `τⱼ`.
-  have hMsym : ∀ j, ⟪(⨍ y in t, Wkp.iteratedGradient 1 u y) w, τ j⟫_ℝ =
-      ⟪(⨍ y in t, Wkp.iteratedGradient 1 u y) (τ j), w⟫_ℝ := fun j => by
-    set M := ⨍ y in t, Wkp.iteratedGradient 1 u y
-    have h1 := havg ((innerSL ℝ (τ j)).comp
-      (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin (n + 1))) w))
-    have h2 := havg ((innerSL ℝ w).comp
-      (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin (n + 1))) (τ j)))
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
-      innerSL_apply_apply] at h1 h2
-    rw [← real_inner_comm (M w) (τ j), ← real_inner_comm (M (τ j)) w, h1, h2]
-    exact average_congr (hsym.mono fun y hy => by
-      beta_reduce
-      rw [real_inner_comm (Wkp.iteratedGradient 1 u y w) (τ j)]
-      exact (hy j).trans (real_inner_comm _ _))
   filter_upwards [hsym] with x hx
   have key := norm_sq_le_sum_norm_apply_sq_add_contraction_sq hlam hΛ hw hAw hτ
     (Wkp.iteratedGradient 1 u x - ⨍ y in t, Wkp.iteratedGradient 1 u y) fun j => by
-      rw [sub_apply, sub_apply, inner_sub_left, inner_sub_left, hx j, hMsym j]
-  rw [map_sub, havg] at key
+      rw [sub_apply, sub_apply, inner_sub_left, inner_sub_left, hx j,
+        Wkp.inner_setAverage_iteratedGradient_one_apply_comm u htΩ w (τ j)]
+  rw [map_sub, ← (Matrix.contraction A).average_comp_comm hT] at key
   simpa only [sub_apply, ContinuousLinearMap.average_apply hT, Nat.cast_add, Nat.cast_one]
     using key
 

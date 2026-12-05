@@ -150,14 +150,16 @@ theorem complZeroPairCross_singularCohomologyMap_complZeroPairIso_hom (u : T ⟶
     _ ?hZ₂ p q n h g₁ g₂).symm
   case hZ₂ => exact fun x hx ↦ hZ x hx
   have h₁ : TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁)) ≫
-      TopCat.ofHom ((f₁ : V₁ →L[𝕜] W₁) : C(V₁, W₁)) =
-      TopCat.ofHom (((f₁.prodCongr f₂ : (V₁ × V₂) ≃L[𝕜] (W₁ × W₂)) : (V₁ × V₂) →L[𝕜] (W₁ × W₂)) :
-        C(V₁ × V₂, W₁ × W₂)) ≫ TopCat.ofHom (ContinuousMap.fst : C(W₁ × W₂, W₁)) :=
+      TopCat.ofHom (ContinuousMap.ofClass (f₁ : V₁ →L[𝕜] W₁)) =
+      TopCat.ofHom (ContinuousMap.ofClass
+        ((f₁.prodCongr f₂ : (V₁ × V₂) ≃L[𝕜] (W₁ × W₂)) : (V₁ × V₂) →L[𝕜] (W₁ × W₂))) ≫
+        TopCat.ofHom (ContinuousMap.fst : C(W₁ × W₂, W₁)) :=
     TopCat.ext fun _ ↦ rfl
   have h₂ : TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂)) ≫
-      TopCat.ofHom ((f₂ : V₂ →L[𝕜] W₂) : C(V₂, W₂)) =
-      TopCat.ofHom (((f₁.prodCongr f₂ : (V₁ × V₂) ≃L[𝕜] (W₁ × W₂)) : (V₁ × V₂) →L[𝕜] (W₁ × W₂)) :
-        C(V₁ × V₂, W₁ × W₂)) ≫ TopCat.ofHom (ContinuousMap.snd : C(W₁ × W₂, W₂)) :=
+      TopCat.ofHom (ContinuousMap.ofClass (f₂ : V₂ →L[𝕜] W₂)) =
+      TopCat.ofHom (ContinuousMap.ofClass
+        ((f₁.prodCongr f₂ : (V₁ × V₂) ≃L[𝕜] (W₁ × W₂)) : (V₁ × V₂) →L[𝕜] (W₁ × W₂))) ≫
+        TopCat.ofHom (ContinuousMap.snd : C(W₁ × W₂, W₂)) :=
     TopCat.ext fun _ ↦ rfl
   simp only [h₁, h₂]
 

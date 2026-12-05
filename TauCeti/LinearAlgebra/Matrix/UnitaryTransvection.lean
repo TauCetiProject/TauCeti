@@ -125,7 +125,7 @@ theorem unitaryTransvection_mulVec_of_dotProduct_eq_zero (a : R) {x : n → R}
 theorem toLin'_unitaryTransvection (a : R) :
     toLin' (Q.unitaryTransvection σ v a) = LinearMap.transvection (a • toBilin' Q (σ ∘ v)) v := by
   refine LinearMap.ext fun x ↦ ?_
-  rw [toLin'_apply, unitaryTransvection_mulVec, LinearMap.transvection.apply,
+  rw [toLin'_apply', mulVecLin_apply, unitaryTransvection_mulVec, LinearMap.transvection.apply,
     LinearMap.smul_apply, toBilin'_apply', smul_eq_mul]
 
 /-- **The product of two transvections or quasi-reflections along the same vector**:
@@ -141,7 +141,8 @@ theorem unitaryTransvection_mul_unitaryTransvection_eq (a b : R) :
   have hc : a + b + b * toBilin' Q (σ ∘ v) v * a = a + b + a * b * ((σ ∘ v) ⬝ᵥ (Q *ᵥ v)) := by
     rw [toBilin'_apply']
     ring
-  simp only [toLin'_mul, toLin'_unitaryTransvection, h]
+  rw [toLin'_apply', mulVecLin_mul, ← toLin'_apply', ← toLin'_apply']
+  simp only [toLin'_unitaryTransvection, h]
   rw [LinearMap.transvection.comp_smul_smul, hc]
 
 /-- **The parameter of a transvection along an isotropic vector is additive.** If `B(v, v) = 0`,

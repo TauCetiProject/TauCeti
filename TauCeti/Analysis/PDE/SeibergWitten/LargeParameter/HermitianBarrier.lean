@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.DifferentialForm.HodgeLaplacian
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.MinimumPrinciple
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatLimit
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ClosedForm
 
 /-!
-# A barrier for the Hermitian part of the curvature of flat limits
+# The Laplacian of the Hermitian part of the curvature, and a barrier for flat limits
 
 Let `V = ℂ_base × ℂ_normal` be flat four-space with a constant orthogonal complex structure `J`
 and Kähler form `ω`, and let `(b, α u₀)` solve the flat large-parameter Seiberg–Witten equations
@@ -57,13 +60,35 @@ The identity combines three facts.
 
 The model is the leading order of Taubes's equations near a point at large `r`: the spinor has no
 component `β` off the canonical line, `J` is constant, and there is no background curvature or
-forcing. On a symplectic four-manifold these contribute further terms to the differential
-inequality, which this file does not treat. At the zeros of `α` the coefficient `(r / 2) |α|²`
+forcing. At the zeros of `α` the coefficient `(r / 2) |α|²`
 vanishes, so the identity gives no strict inequality there, and a minimum principle needing a
 positive potential gives nothing. The weak minimum principle for a nonnegative potential (the
 theorem `min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul` in the
 namespace `TauCeti.AlmostComplexStructure`), proved with an exponential barrier, covers them, so the
 lower bound holds over every compact set, zeros of `α` included.
+
+**Actual solutions.** In a flat chart with constant `J`, let the real curvature `F = -db` satisfy
+the curvature equation `F + ⋆F = (r / 4) ω - q(Ψ) - η` for a field `Ψ` of positive spinors, such
+as `√r (α u₀ + β)` with `β` off the canonical line, and a forcing `η`. Then `F` need not be
+`J`-invariant, and the identity above is replaced by the following. A closed two-form in dimension
+four has `ΔF = -d δ (F + ⋆F)`
+(`Orientation.laplacian_eq_neg_extDeriv_codifferential_of_add_formHodgeStar_eq`), and the constant
+`(r / 4) ω` has no codifferential, so
+
+`Δ (B(v, v)) = (d δ (q(Ψ) + η))(v, J v)`
+
+(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential`). In an
+orthonormal basis `(eᵢ)`, with the second derivative of `q(Ψ)` written through the covariant
+derivative (`TauCeti.SeibergWitten.fderiv_fderiv_quadraticTwoForm_comp_apply`), this reads
+
+`Δ (B(v, v)) = ∑ᵢ (⟪T(J v, eᵢ), eᵢ ∧ v⟫ - ⟪T(v, eᵢ), eᵢ ∧ J v⟫)`,
+
+`T(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ) + D²η(u, w)`
+
+(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_sum`). Simplifying the right side by
+the Dirac and Weitzenböck equations into a differential inequality at the eigenvectors of the least
+eigenvalue of `B`, and the terms from a nonconstant `J` and a background connection on a manifold,
+are not treated here.
 
 ## Main results
 
@@ -73,6 +98,9 @@ lower bound holds over every compact set, zeros of `α` included.
   Hermitian part of the curvature of a flat limit.
 * `TauCeti.SeibergWitten.min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq`: the
   resulting lower bound over every compact set, zeros of `α` included.
+* `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential`,
+  `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_sum`: the Laplacian of the
+  Hermitian part of the curvature of an actual solution in a flat chart.
 
 ## References
 
@@ -205,7 +233,7 @@ theorem laplacian_hermitianForm_apply_self_eq (hr : 0 ≤ r) {x : V} (hb : ContD
   have hB (y : V) : J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v =
       -extDeriv b y ![v, J v] := by
     rw [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti,
-      ContinuousAlternatingMap.neg_apply]
+      _root_.neg_apply]
   have hneg := congrFun (laplacian_neg (f := fun y ↦ extDeriv b y ![v, J v])) x
   simp only [Pi.neg_def] at hneg
   simp only [hB, hneg]
@@ -271,6 +299,120 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 
     (eventually_of_mem hyU hF) v]
   have : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
   linarith
+
+/-! ### Actual solutions -/
+
+/-- **The Laplacian of the Hermitian part of the curvature, from the curvature equation.** Let `b`
+be of class `C³` at `x`, and let the real curvature `F = -db` satisfy Taubes's curvature equation
+`F + ⋆F = (r / 4) ω - q(Ψ) - η` near `x`, for any field of spinors `Ψ` and forcing `η`. Then the
+Hermitian part `B` of `F` satisfies, for every vector `v`,
+
+`Δ (B(v, v)) = (d δ (q(Ψ) + η))(v, J v)`
+
+at `x`, where `δ` is the codifferential of the forms representing `q(Ψ) + η`. -/
+theorem laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) {x : V} (hb : ContDiffAt ℝ 3 b x)
+    {Ψ : V → positiveHalfSpinors o ρ} {η : V → ⋀[ℝ]^2 V}
+    (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) - η y)
+    (v : V) :
+    Δ (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) x =
+      extDeriv (o.codifferential hkl' fun y ↦
+        alternatingFormEquiv V 2 ((quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) + η y)) x
+        ![v, J v] := by
+  set G : V → V [⋀^Fin 2]→L[ℝ] ℝ := fun y ↦
+    alternatingFormEquiv V 2 ((quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) + η y)
+  set c : V [⋀^Fin 2]→L[ℝ] ℝ := alternatingFormEquiv V 2 ((r / 4) • J.kahlerForm)
+  have hF₂ : ContDiffAt ℝ 2 (fun y ↦ -extDeriv b y) x :=
+    (contDiffAt_extDeriv hb (by norm_num)).neg
+  -- The curvature `F = -db` is closed, and the curvature equation prescribes `F + ⋆F`.
+  have hdF : ∀ᶠ y in 𝓝 x, extDeriv (fun z ↦ -extDeriv b z) y = 0 :=
+    (hb.eventually (by simp)).mono fun y hy ↦ by
+      rw [show (fun z ↦ -extDeriv b z) = (-1 : ℝ) • extDeriv b by funext z; simp, extDeriv_smul,
+        extDeriv_extDeriv_apply hy (by simp [show (2 : WithTop ℕ∞) ≤ 3 by norm_num]), smul_zero]
+  have hΦ : ∀ᶠ y in 𝓝 x, -extDeriv b y + o.formHodgeStar hkl (-extDeriv b y) =
+      c + ((-1 : ℝ) • G) y := by
+    filter_upwards [hF] with y hy
+    apply (alternatingFormEquiv V 2).symm.injective
+    rw [map_add, Orientation.alternatingFormEquiv_symm_formHodgeStar, hy]
+    simp only [c, G, Pi.smul_apply, map_add, map_smul, LinearEquiv.symm_apply_apply]
+    module
+  have hB : (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) =
+      ContinuousAlternatingMap.apply ℝ V ℝ ![v, J v] ∘ fun y ↦ -extDeriv b y := by
+    funext y
+    rw [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti,
+      Function.comp_apply, ContinuousAlternatingMap.apply_apply]
+  rw [hB, hF₂.laplacian_CLM_comp_left, Function.comp_apply,
+    o.laplacian_eq_neg_extDeriv_codifferential_of_add_formHodgeStar_eq (k := 1) hkl (by omega)
+      hF₂ hdF hΦ, Orientation.codifferential_const_add, Orientation.codifferential_const_smul,
+    extDeriv_smul]
+  simp
+
+/-- **The Laplacian of the Hermitian part of the curvature, in covariant form.** Let `b` be of class
+`C³` at `x`, let the field of positive spinors `Ψ` and the forcing `η` be of class `C²` at `x`, and
+let the real curvature `F = -db` satisfy Taubes's curvature equation `F + ⋆F = (r / 4) ω - q(Ψ) - η`
+near `x`. Then the Hermitian part `B` of `F` satisfies, for every orthonormal basis `(eᵢ)` and every
+vector `v`,
+
+`Δ (B(v, v)) = ∑ᵢ (⟪T(J v, eᵢ), eᵢ ∧ v⟫ - ⟪T(v, eᵢ), eᵢ ∧ J v⟫)`
+
+at `x`, where `T(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ) + D²η(u, w)` is the second derivative
+of `q(Ψ) + η`, written through the covariant derivative `∇ = d + i b`. -/
+theorem laplacian_hermitianForm_apply_self_eq_sum (hkl' : 1 + 1 + 2 = finrank ℝ V) {x : V}
+    (hb : ContDiffAt ℝ 3 b x) {Ψ : V → positiveHalfSpinors o ρ} (hΨ : ContDiffAt ℝ 2 Ψ x)
+    {η : V → ⋀[ℝ]^2 V} (hη : ContDiffAt ℝ 2 η x)
+    (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) - η y)
+    {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ V) (v : V) :
+    Δ (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) x =
+      ∑ i, (⟪quadraticTwoFormPolarL o ρ hkl (covariantDeriv b Ψ x (J v))
+            (covariantDeriv b Ψ x (e i)) + quadraticTwoFormPolarL o ρ hkl (Ψ x)
+            (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y (e i)) x (J v)) +
+            fderiv ℝ (fderiv ℝ η) x (J v) (e i), exteriorPower.ιMulti ℝ 2 ![e i, v]⟫ -
+        ⟪quadraticTwoFormPolarL o ρ hkl (covariantDeriv b Ψ x v) (covariantDeriv b Ψ x (e i)) +
+            quadraticTwoFormPolarL o ρ hkl (Ψ x)
+              (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y (e i)) x v) +
+            fderiv ℝ (fderiv ℝ η) x v (e i), exteriorPower.ιMulti ℝ 2 ![e i, J v]⟫) := by
+  set A : ⋀[ℝ]^2 V →L[ℝ] V [⋀^Fin 2]→L[ℝ] ℝ :=
+    (alternatingFormEquiv V 2).toContinuousLinearEquiv.toContinuousLinearMap
+  set G : V → V [⋀^Fin 2]→L[ℝ] ℝ := fun y ↦
+    alternatingFormEquiv V 2 ((quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) + η y)
+  have hq : ContDiffAt ℝ 2 (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x :=
+    contDiffAt_quadraticTwoForm_comp hkl hΨ
+  have hH : ContDiffAt ℝ 2 ((fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) + η) x :=
+    hq.add hη
+  have hG₂ : DifferentiableAt ℝ (fderiv ℝ G) x :=
+    ((A.contDiff.contDiffAt.comp x hH).fderiv_right (m := 1)
+      (by norm_num)).differentiableAt (by norm_num)
+  -- The second derivative of `G`, through the covariant derivative.
+  have hT (u w : V) : fderiv ℝ (fderiv ℝ G) x u w = alternatingFormEquiv V 2
+      (quadraticTwoFormPolarL o ρ hkl (covariantDeriv b Ψ x u) (covariantDeriv b Ψ x w) +
+        quadraticTwoFormPolarL o ρ hkl (Ψ x)
+          (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x u) +
+        fderiv ℝ (fderiv ℝ η) x u w) := by
+    have h := A.fderiv_fderiv_comp_apply hH u w
+    rw [fderiv_fderiv_add hq hη, _root_.add_apply, _root_.add_apply,
+      fderiv_fderiv_quadraticTwoForm_comp_apply o hkl hΨ (hb.differentiableAt (by norm_num))] at h
+    simpa only [A, G, Pi.add_apply, ContinuousLinearEquiv.coe_coe,
+      LinearEquiv.coe_toContinuousLinearEquiv'] using h
+  have hδ : o.codifferential hkl' G =
+      fun y ↦ ∑ i,
+        (-ContinuousAlternatingMap.curryLeftFlipL (n := 1) (e i)) (fderiv ℝ G y (e i)) := by
+    funext y
+    rw [o.codifferential_eq_neg_sum_curryLeft e hkl' G y]
+    simp [ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
+  have hcons (a w : V) : Matrix.vecCons a (fun _ : Fin 1 ↦ w) = ![a, w] := by
+    rw [← Matrix.vec_single_eq_const]
+  rw [laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential hkl hkl' hb hF v,
+    extDeriv_apply_pair, hδ, fderiv_sum_comp_fderiv_apply _ _ hG₂,
+    fderiv_sum_comp_fderiv_apply _ _ hG₂]
+  simp only [_root_.sum_apply, _root_.neg_apply,
+    ContinuousAlternatingMap.curryLeftFlipL_apply_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply, hT, alternatingFormEquiv_apply]
+  simp only [hcons, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
+  ring
 
 end FourDimensional
 

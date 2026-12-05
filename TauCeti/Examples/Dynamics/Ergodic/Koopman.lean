@@ -55,24 +55,27 @@ section Circle
 /-- **The modes are eigenvectors.** For the translation flow on `AddCircle 1`,
 `U_t e_n = exp(2πint) e_n`, where `e_n(x) = exp(2πinx)`. -/
 theorem koopmanGroup_fourierLp (n : ℤ) (t : ℝ) :
-    koopmanGroup (AddCircle.haarAddCircle (T := 1)) ℂ 2 ENNReal.ofNat_ne_top t (fourierLp 2 n) =
-      exp (2 * π * I * n * t) • fourierLp 2 n := by
+    koopmanGroup (AddCircle.haarAddCircle (T := 1)) ℂ 2 ENNReal.ofNat_ne_top t
+        (AddCircle.fourierLp 2 n) =
+      exp (2 * π * I * n * t) • AddCircle.fourierLp 2 n := by
   rw [koopmanGroup_apply]
   refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_compMeasurePreserving (fourierLp 2 n)
+  filter_upwards [Lp.coeFn_compMeasurePreserving (AddCircle.fourierLp 2 n)
       (measurePreserving_vadd t (AddCircle.haarAddCircle (T := 1))),
     (measurePreserving_vadd t (AddCircle.haarAddCircle (T := 1))).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_fourierLp 2 n),
-    Lp.coeFn_smul (exp (2 * π * I * n * t)) (fourierLp 2 n), coeFn_fourierLp 2 n]
+      (AddCircle.coeFn_fourierLp 2 n),
+    Lp.coeFn_smul (exp (2 * π * I * n * t)) (AddCircle.fourierLp 2 n),
+    AddCircle.coeFn_fourierLp 2 n]
     with x h1 h2 h3 h4
   rw [h1, h2, h3, Pi.smul_apply, h4, Function.comp_apply, smul_eq_mul]
-  rw [show exp (2 * π * I * n * t) = fourier n (t : AddCircle (1 : ℝ)) by
-    rw [fourier_coe_apply, ofReal_one, div_one]]
+  rw [show exp (2 * π * I * n * t) = AddCircle.fourier n (t : AddCircle (1 : ℝ)) by
+    rw [AddCircle.fourier_coe_apply, ofReal_one, div_one]]
   rw [AddCircle.vadd_eq_add, TauCeti.fourier_apply_add]
 
 /-- The orbit `t ↦ U_t e_n` is continuous. -/
 example (n : ℤ) : Continuous fun t : ℝ =>
-    koopmanGroup (AddCircle.haarAddCircle (T := 1)) ℂ 2 ENNReal.ofNat_ne_top t (fourierLp 2 n) := by
+    koopmanGroup (AddCircle.haarAddCircle (T := 1)) ℂ 2 ENNReal.ofNat_ne_top t
+      (AddCircle.fourierLp 2 n) := by
   simp_rw [koopmanGroup_fourierLp]
   fun_prop
 

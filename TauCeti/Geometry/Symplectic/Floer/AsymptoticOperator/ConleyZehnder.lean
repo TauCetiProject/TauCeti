@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.Crossing
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Crossing
 
+import TauCeti.Algebra.Order.Group.Pointwise.Interval
 import TauCeti.Geometry.Symplectic.ConleyZehnder.Homotopy
 
 /-!
@@ -42,7 +43,9 @@ The proof has two steps.
   segment `δ(s)` from `δ₀` to `δ₁` form a square of linear symplectic maps, all starting at the
   identity, so the index of `Ψ_{δ₁}` is that of `Ψ_{δ₀}` plus the index of the path
   `s ↦ Ψ_{δ(s)}(1)` of return maps
-  (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_add_of_forall_eq_one`).
+  (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_add_of_forall_eq_one`). This holds for any
+  jointly continuous family of infinitesimally symplectic fields along a segment of parameters
+  (`TauCeti.Floer.exists_conleyZehnderIndex_sub_conleyZehnderIndex_eq`).
 * **The crossings of the return maps.** The crossing form of the return maps at a fixed vector `v`
   of `Ψ_δ(1)` is `ω(∂_δ Ψ_δ(1) v, v) = ∫₀¹ ω(ζ, J ζ) > 0` with `ζ r = Ψ_δ(r) v`
   (`TauCeti.Floer.apply_deriv_dysonSeriesLeft_sub_smul_apply_neg`), so every crossing is regular
@@ -147,21 +150,54 @@ theorem conleyZehnderIndex_eq_neg_finrank_of_eq_dysonSeriesLeft_sub_smul (hSc : 
         (hpos s).anisotropic.radical_eq_bot]
   simp only [comp_apply, hsig]
   -- Reindex the interior crossings by the weight `δ = c s`.
-  have hbij : BijOn c (Ioo 0 1) (Ioo δ₀ δ₁) := by
-    have hd : 0 < δ₁ - δ₀ := sub_pos.2 hδ
-    refine ⟨fun s hs ↦ ⟨?_, ?_⟩, fun s _ s' _ h ↦ ?_,
-      fun δ hδ' ↦ ⟨(δ - δ₀) / (δ₁ - δ₀), ⟨?_, ?_⟩, ?_⟩⟩
-    · nlinarith [hs.1]
-    · nlinarith [hs.2]
-    · exact mul_right_cancel₀ hd.ne' (add_left_cancel h)
-    · exact div_pos (sub_pos.2 hδ'.1) hd
-    · exact (div_lt_one hd).2 (by linarith [hδ'.2])
-    · simp [hc, div_mul_cancel₀ _ hd.ne']
-  rw [finsum_mem_eq_of_bijOn c hbij fun s _ ↦ rfl, show c 0 = δ₀ by simp [hc],
+  rw [finsum_mem_eq_of_bijOn c (bijOn_add_mul_sub_Ioo hδ) fun s _ ↦ rfl, show c 0 = δ₀ by simp [hc],
     show c 1 = δ₁ by simp [hc]]
   simp only [k]
   push_cast
   ring
+
+/-- **The square of propagators along a segment of parameters.** Let `p ε r` be a jointly
+continuous family of linear maps of `(V, ω)`, infinitesimally symplectic for the parameters
+`ε ∈ [δ₀, δ₁]`, and let `Ψ₀`, `Ψ₁` be the propagators `dysonSeriesLeft (p δ₀)` and
+`dysonSeriesLeft (p δ₁)` on `[0, 1]`, paths of linear symplectic maps from the identity. Then the
+return maps `s ↦ dysonSeriesLeft (p (δ₀ + s (δ₁ - δ₀))) 1`, `s ∈ [0, 1]`, form a path `R` of
+linear symplectic maps from the end of `Ψ₀` to the end of `Ψ₁`, and `CZ(Ψ₁) - CZ(Ψ₀) = CZ(R)`. -/
+theorem exists_conleyZehnderIndex_sub_conleyZehnderIndex_eq {p : ℝ → ℝ → V →L[ℝ] V}
+    (hp : Continuous (uncurry p)) {δ₀ δ₁ : ℝ} (hδ : δ₀ ≤ δ₁)
+    (hskew : ∀ ε ∈ Icc δ₀ δ₁, ∀ r u w, ω (p ε r u) w + ω u (p ε r w) = 0)
+    {B₀ B₁ : V →L[ℝ] V} (Ψ₀ : Path 1 B₀) (Ψ₁ : Path 1 B₁)
+    (hΨ₀ : ∀ t u v, ω (Ψ₀ t u) (Ψ₀ t v) = ω u v) (hΨ₁ : ∀ t u v, ω (Ψ₁ t u) (Ψ₁ t v) = ω u v)
+    (h₀ : ∀ t : I, Ψ₀ t = dysonSeriesLeft (p δ₀) t)
+    (h₁ : ∀ t : I, Ψ₁ t = dysonSeriesLeft (p δ₁) t) :
+    ∃ (R : Path B₀ B₁) (hR : ∀ s u v, ω (R s u) (R s v) = ω u v),
+      (∀ s : I, R s = dysonSeriesLeft (p (δ₀ + s * (δ₁ - δ₀))) 1) ∧
+        ω.conleyZehnderIndex Ψ₁ hΨ₁ - ω.conleyZehnderIndex Ψ₀ hΨ₀ = ω.conleyZehnderIndex R hR := by
+  have hmem (s : I) : δ₀ + s * (δ₁ - δ₀) ∈ Icc δ₀ δ₁ :=
+    ⟨by nlinarith [unitInterval.nonneg s], by nlinarith [unitInterval.le_one s]⟩
+  -- The square of propagators along the segment of parameters from `δ₀` to `δ₁`.
+  let G : C(I × I, V →L[ℝ] V) :=
+    ⟨fun q ↦ dysonSeriesLeft (p (δ₀ + q.1 * (δ₁ - δ₀))) q.2,
+      (continuous_parametric_dysonSeriesLeft hp).comp
+        ((continuous_const.add ((continuous_subtypeVal.comp continuous_fst).mul
+          continuous_const)).prodMk (continuous_subtypeVal.comp continuous_snd))⟩
+  have hG (q : I × I) (u v : V) : ω (G q u) (G q v) = ω u v := by
+    have hB (u w : V) : ω.toBilinForm.toContinuousBilinearMap u w = ω u w :=
+      LinearMap.toContinuousBilinearMap_apply _ _ _
+    simp only [G, ContinuousMap.coe_mk]
+    simpa only [hB] using apply_dysonSeriesLeft_apply_dysonSeriesLeft
+      (M := p (δ₀ + q.1 * (δ₁ - δ₀))) (hp.comp (continuous_const.prodMk continuous_id))
+      ω.toBilinForm.toContinuousBilinearMap
+      (by simpa only [hB] using hskew _ (hmem q.1)) q.2 u v
+  -- Its edge at time `1`, the path of return maps.
+  let R : Path B₀ B₁ :=
+    { toFun := fun s ↦ G (s, 1)
+      continuous_toFun := G.continuous.comp (continuous_id.prodMk continuous_const)
+      source' := by simpa [G] using (h₀ 1).symm
+      target' := by simpa [G] using (h₁ 1).symm }
+  refine ⟨R, fun s ↦ hG (s, 1), fun s ↦ rfl, ?_⟩
+  rw [ω.conleyZehnderIndex_eq_add_of_forall_eq_one Ψ₀ Ψ₁ R G hG (fun t ↦ by simp [G, h₀])
+      (fun t ↦ by simp [G, h₁]) (fun s ↦ rfl) fun s ↦ dysonSeriesLeft_zero _,
+    add_sub_cancel_left]
 
 /-- **The weight-crossing law for the Conley–Zehnder index.** For continuous families `S` and `J`,
 with `S r` infinitesimally symplectic and `J r` compatible with `ω`, let `Ψ_δ` be the propagator of
@@ -190,25 +226,13 @@ theorem conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finrank (hSc : Continuo
               V →L[ℝ] V) : V →ₗ[ℝ] V) 1) : ℤ)) : ℤ) : ℝ)) := by
   set Jc : ℝ → V →L[ℝ] V := fun r ↦ LinearMap.toContinuousLinearMap (J r).toLinearMap
   have hJc' : Continuous Jc := AlmostComplexStructure.continuous_iff.1 hJc
-  -- The square of propagators along the segment of weights from `δ₀` to `δ₁`.
-  let F : C(I × I, V →L[ℝ] V) :=
-    ⟨fun p ↦ dysonSeriesLeft (fun r ↦ S r - (δ₀ + p.1 * (δ₁ - δ₀)) • Jc r) p.2,
-      (continuous_parametric_dysonSeriesLeft (p := fun ε r ↦ S r - ε • Jc r)
-        ((hSc.comp continuous_snd).sub (continuous_fst.smul (hJc'.comp continuous_snd)))).comp
-        ((continuous_const.add ((continuous_subtypeVal.comp continuous_fst).mul
-          continuous_const)).prodMk (continuous_subtypeVal.comp continuous_snd))⟩
-  have hF (p : I × I) (u v : V) : ω (F p u) (F p v) = ω u v :=
-    apply_dysonSeriesLeft_sub_smul_apply hSc hJc (fun r ↦ (hJ r).invariant) hskew _ _ u v
-  -- Its edge at time `1`, the path of return maps.
-  let R : Path B₀ B₁ :=
-    { toFun := fun s ↦ F (s, 1)
-      continuous_toFun := F.continuous.comp (continuous_id.prodMk continuous_const)
-      source' := by simpa [F] using (h₀ 1).symm
-      target' := by simpa [F] using (h₁ 1).symm }
-  rw [ω.conleyZehnderIndex_eq_add_of_forall_eq_one Ψ₀ Ψ₁ R F hF (fun t ↦ by simp [F, Jc, h₀])
-      (fun t ↦ by simp [F, Jc, h₁]) (fun s ↦ rfl) fun s ↦ dysonSeriesLeft_zero _,
-    add_sub_cancel_left]
-  exact conleyZehnderIndex_eq_neg_finrank_of_eq_dysonSeriesLeft_sub_smul hSc hJc hJ hskew hδ R _
-    fun s ↦ rfl
+  obtain ⟨R, hR, hRf, h⟩ := exists_conleyZehnderIndex_sub_conleyZehnderIndex_eq
+    (p := fun ε r ↦ S r - ε • Jc r)
+    ((hSc.comp continuous_snd).sub (continuous_fst.smul (hJc'.comp continuous_snd))) hδ.le
+    (fun ε _ r ↦ sub_smul_apply_add_apply_eq_zero (hJ r).invariant (hskew r) ε) Ψ₀ Ψ₁ hΨ₀ hΨ₁
+    h₀ h₁
+  rw [h]
+  exact conleyZehnderIndex_eq_neg_finrank_of_eq_dysonSeriesLeft_sub_smul hSc hJc hJ hskew hδ R hR
+    hRf
 
 end TauCeti.Floer

@@ -40,6 +40,8 @@ graded algebras are formed in this category with this shift.
 
 ## Main results
 
+* `TauCeti.GradedModuleCat.algebraModule_smul_eq_baseModule_smul`: the algebra and base
+  scalar actions agree when the algebra is the base ring itself.
 * `TauCeti.GradedModuleCat.shift_functor_obj`: the shift autoequivalence sends `M` to `M{1}`.
 * `TauCeti.GradedModuleCat.mem_shiftObj_piece_iff` and
   `TauCeti.GradedModuleCat.mem_shift_inverse_obj_piece_iff`: `(M{n})ₚ = M_{p-n}` and
@@ -78,6 +80,15 @@ variable {𝒜}
 
 instance : CoeSort (GradedModuleCat.{v} 𝒜) (Type v) :=
   ⟨GradedModuleCat.carrier⟩
+
+/-- When the coefficient algebra is the base ring itself, its action on a graded
+module agrees with the carried base-ring action. -/
+theorem algebraModule_smul_eq_baseModule_smul {ℬ : ℤ → Submodule k k}
+    (M : GradedModuleCat.{v} ℬ) (r : k) (x : M) :
+    M.isModule.smul r x = M.isModuleBase.smul r x :=
+  @IsScalarTower.algebraMap_smul k k M _ _ (Algebra.id k)
+    M.isModule.toDistribMulAction.toMulAction M.isModuleBase.toDistribMulAction.toSMul
+    M.isScalarTower r x
 
 /-- The regular graded module of a graded algebra, with its given homogeneous pieces. -/
 noncomputable abbrev regular [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] :

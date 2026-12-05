@@ -328,7 +328,7 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
   have hcomp : Comodule.endOfPoint M g.ofConv ∘ₗ e =
       e ∘ₗ Comodule.basePointsRepresentation M g := by
     ext m
-    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.lid_symm_apply]
+    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_symm_apply]
     rw [Comodule.endOfPoint_tmul, one_smul,
       Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
   have hker : (∀ h ∈ W.stabilizerHopfIdeal H, g.ofConv h = 0) ↔

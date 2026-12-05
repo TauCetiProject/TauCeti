@@ -54,7 +54,7 @@ def unfoldFunctor : HomologicalComplex C (ComplexShape.up (ZMod n)) ⥤ CochainC
     (fun i ↦ K.d (i : ZMod n) ((i + 1 : ℤ) : ZMod n))
     (fun i ↦ K.d_comp_d _ _ _)
   map f := CochainComplex.ofHom (fun i ↦ f.f (i : ZMod n)) (fun i ↦ by
-    simpa only [CochainComplex.of_d] using f.comm (i : ZMod n) ((i + 1 : ℤ) : ZMod n))
+    simpa only [CochainComplex.of_d] using (f.comm (i : ZMod n) ((i + 1 : ℤ) : ZMod n)).symm)
 
 /-- Unfolding reads the term at the residue of the integer degree. -/
 @[simp]

@@ -90,20 +90,20 @@ theorem singularHomologyAction_apply (φ : X ≃ₜ X)
     (x : ((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).obj (TopCat.of X)) :
     singularHomologyAction R m φ x =
       (((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).map
-        (TopCat.ofHom (φ : C(X, X)))).hom x :=
+        (TopCat.ofHom φ.toContinuousMap)).hom x :=
   (rfl)
 
 variable {R m} in
 /-- **Homeomorphisms homotopic to the identity act trivially on singular homology.** -/
 theorem singularHomologyAction_eq_one_of_homotopic {φ : X ≃ₜ X}
-    (h : (ContinuousMap.id X).Homotopic (φ : C(X, X))) : singularHomologyAction R m φ = 1 := by
+    (h : (ContinuousMap.id X).Homotopic φ.toContinuousMap) : singularHomologyAction R m φ = 1 := by
   ext x
   have hmap := TopCat.Homotopy.congr_homologyMap_singularChainComplexFunctor
-    (f := 𝟙 (TopCat.of X)) (g := TopCat.ofHom (φ : C(X, X))) h.some R m
+    (f := 𝟙 (TopCat.of X)) (g := TopCat.ofHom φ.toContinuousMap) h.some R m
   rw [singularHomologyAction_apply, FunLike.coe_one_eq_id, id_eq]
   -- The map induced on singular homology is the homology map of the induced chain map.
   change (HomologicalComplex.homologyMap
-    (((singularChainComplexFunctor (ModuleCat.{u} k)).obj R).map (TopCat.ofHom (φ : C(X, X))))
+    (((singularChainComplexFunctor (ModuleCat.{u} k)).obj R).map (TopCat.ofHom φ.toContinuousMap))
       m).hom x = x
   rw [← hmap, CategoryTheory.Functor.map_id, HomologicalComplex.homologyMap_id, ModuleCat.hom_id]
   rfl
@@ -123,7 +123,7 @@ theorem singularHomologyAction_prodComm_ne_one [Nonempty X] (hm : m ≠ 0)
   let i₁ : C(X, X × X) := ⟨fun x ↦ (x, x₀), by fun_prop⟩
   let i₂ : C(X, X × X) := ⟨fun x ↦ (x₀, x), by fun_prop⟩
   let p₁ : C(X × X, X) := ContinuousMap.fst
-  have hswap : TopCat.ofHom i₁ ≫ TopCat.ofHom (Homeomorph.prodComm X X : C(X × X, X × X)) =
+  have hswap : TopCat.ofHom i₁ ≫ TopCat.ofHom (Homeomorph.prodComm X X).toContinuousMap =
       TopCat.ofHom i₂ := rfl
   have hp₁ : TopCat.ofHom i₁ ≫ TopCat.ofHom p₁ = 𝟙 (TopCat.of X) := rfl
   have hp₂ : TopCat.ofHom i₂ ≫ TopCat.ofHom p₁ = TopCat.ofHom (ContinuousMap.const X x₀) := rfl

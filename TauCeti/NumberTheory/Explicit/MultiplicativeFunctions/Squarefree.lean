@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
@@ -15,11 +16,14 @@ import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 
 /-!
-# The squarefree count through the Mertens function
+# The squarefree count and its remainder
 
 The squarefree count `Q(x) = ∑_{n ≤ x} μ(n)²` (`TauCeti.squarefreeCount`) is the sum of the
 square of the Möbius function over `Finset.Icc 1 ⌊x⌋₊`, so it vanishes for `x < 1`, like the
 Mertens function `M(x) = TauCeti.moebiusSum x`.
+The remainder `TauCeti.squarefreeRemainder` subtracts the main term `6 * x / Real.pi ^ 2`
+from `TauCeti.squarefreeCount`; the count's floor identity gives the corresponding correction
+for the remainder.
 
 Both identities below come from `μ² = ζ * μ_□`, that is `μ(n)² = ∑_{d² ∣ n} μ(d)`
 (`ArithmeticFunction.coe_zeta_mul_dilateSq_moebius_apply`). Summed over `n ≤ x`, this is a sum
@@ -41,6 +45,8 @@ The squarefree count and its expression through `M` are adapted from `Q-def` and
 * `TauCeti.squarefreeCount_one`: `Q(1) = 1`.
 * `TauCeti.squarefreeCount_eq_sum_moebius_mul_natFloor`: `Q(x) = ∑_{d ≤ √x} μ(d) ⌊x / d²⌋`.
 * `TauCeti.squarefreeCount_eq_sum_moebiusSum`: `Q(x) = ∑_{k ≤ x} M(√(x / k))`.
+* `TauCeti.squarefreeRemainder`: the remainder `R(x) = Q(x) - 6x/π²`.
+* `TauCeti.squarefreeRemainder_natFloor`: `R(x) = R(⌊x⌋₊) - 6(x - ⌊x⌋₊)/π²`.
 
 [PNT-mobius-lemma]: https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/471f10c8164d59ed782680c5cd5d884e632e43c9/PrimeNumberTheoremAnd/IEANTN/MobiusLemma.lean#L30-L243
 -/
@@ -132,5 +138,30 @@ theorem squarefreeCount_eq_sum_moebiusSum (x : ℝ) :
   rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply_ne
     (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hk).1), Nat.cast_one, Int.cast_one, one_mul,
     moebiusSum_def, Nat.floor_sqrt_div_natCast]
+
+/-- The squarefree remainder `R(x)` is the count `Q(x)` minus `6 * x / Real.pi ^ 2`. -/
+noncomputable def squarefreeRemainder (x : ℝ) : ℝ :=
+  squarefreeCount x - 6 * x / Real.pi ^ 2
+
+/-- The squarefree remainder `R(x)` is the count `Q(x)` minus `6 * x / Real.pi ^ 2`. -/
+theorem squarefreeRemainder_def (x : ℝ) :
+    squarefreeRemainder x = squarefreeCount x - 6 * x / Real.pi ^ 2 := by
+  rw [squarefreeRemainder]
+
+/-- For `x < 1`, the count is empty, so `R(x)` is the negative of the main term. -/
+theorem squarefreeRemainder_of_lt_one (hx : x < 1) :
+    squarefreeRemainder x = -(6 * x / Real.pi ^ 2) := by
+  rw [squarefreeRemainder, squarefreeCount_of_lt_one hx, zero_sub]
+
+/-- At a natural number `N`, `R(N)` is the sum of `μ²` over `Finset.Icc 1 N` minus the main term. -/
+@[simp] theorem squarefreeRemainder_natCast (N : ℕ) :
+    squarefreeRemainder N = (∑ n ∈ Icc 1 N, (μ n : ℝ) ^ 2) - 6 * N / Real.pi ^ 2 := by
+  rw [squarefreeRemainder, squarefreeCount_natCast]
+
+/-- The change from `R(⌊x⌋₊)` to `R(x)` comes entirely from the change in the main term. -/
+theorem squarefreeRemainder_natFloor (x : ℝ) :
+    squarefreeRemainder x = squarefreeRemainder ⌊x⌋₊ - 6 * (x - ⌊x⌋₊) / Real.pi ^ 2 := by
+  rw [squarefreeRemainder, squarefreeRemainder, squarefreeCount_natFloor]
+  ring
 
 end TauCeti

@@ -157,8 +157,8 @@ theorem isUnramifiedInCodimOne_of_isOpenImmersion [IsOpenImmersion f]
   let := (X.presheaf.stalkSpecializes h ≫ X.residue _ ≫
     (f ≫ U.ι).residueFieldMap y).hom.toAlgebra
   have : IsFractionRing (X.presheaf.stalk ξ) (Y.residueField y) :=
-    IsLocalization.isLocalization_of_algEquiv _ (AlgEquiv.ofRingEquiv
-      (f := (asIso ((f ≫ U.ι).residueFieldMap y)).commRingCatIsoToRingEquiv) fun _ ↦ rfl)
+    IsLocalization.isLocalization_of_algEquiv _ (AlgEquiv.ofCommutes
+      (e := (asIso ((f ≫ U.ι).residueFieldMap y)).commRingCatIsoToRingEquiv) fun _ ↦ rfl)
   exact TauCeti.Algebra.isUnramifiedWRT_of_isFractionRing _ _
 
 variable {X' : Scheme.{u}} (g : X' ⟶ X)

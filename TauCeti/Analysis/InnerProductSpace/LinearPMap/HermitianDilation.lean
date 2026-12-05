@@ -108,7 +108,7 @@ theorem hermitianDilation_apply_eq_swap (u : (T.withLpProdMap 2 T†).domain) :
         ⟨u, mem_hermitianDilation_domain.mpr (mem_withLpProdMap_domain.mp u.property)⟩ =
       WithLp.toLp 2 ((T.withLpProdMap 2 T† u).snd, (T.withLpProdMap 2 T† u).fst) := by
   -- `compPMap` evaluates by `g (f u)`, and the swap `withLpProdComm` exchanges the components.
-  simp only [hermitianDilation, LinearMap.compPMap_apply, LinearEquiv.coe_coe,
+  simp only [hermitianDilation, LinearMap.compPMap_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, LinearIsometryEquiv.withLpProdComm_apply]
   -- What is left is `⟨↑u, _⟩ = u`: `compPMap` keeps the domain, so this is subtype eta.
   rfl

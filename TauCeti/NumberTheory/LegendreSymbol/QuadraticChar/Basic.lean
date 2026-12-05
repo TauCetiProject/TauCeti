@@ -29,6 +29,8 @@ character also sums to zero against any dilation or translation, since it is non
   `χ(-1) (q - 1)` at `c = 0` and `-χ(-1)` otherwise.
 * `TauCeti.sum_quadraticChar_add_mul_add`: the autocorrelation `∑ᵤ χ(u + b) χ(u + c)` is `q - 1`
   for `b = c` and `-1` otherwise.
+* `TauCeti.sum_sq_quadraticChar_mul_quadraticChar_add`: `∑ᵤ (χ(u) χ(u + c))² = q - 2` for
+  `c ≠ 0`.
 * `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
 * `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
   other than `2` is not the trivial character.
@@ -106,6 +108,24 @@ theorem sum_quadraticChar_add_mul_add (hF : ringChar F ≠ 2) (b c : F) :
     _ = _ := by
         rw [← mul_sum, h, ← mul_assoc, hη, one_mul]
         simp only [sub_eq_zero]
+
+/-- **Counting the `s ∉ {0, -c}`**: `∑ₛ (χ(s) χ(s + c))² = q - 2` for `c ≠ 0`, in every
+characteristic, since `(χ(s) χ(s + c))²` is `0` at `s = 0` and `s = -c` and `1` elsewhere. -/
+theorem sum_sq_quadraticChar_mul_quadraticChar_add {c : F} (hc : c ≠ 0) :
+    ∑ s : F, (quadraticChar F s * quadraticChar F (s + c)) ^ 2 = Fintype.card F - 2 := by
+  have h (s : F) : (quadraticChar F s * quadraticChar F (s + c)) ^ 2 =
+      1 - (if s = 0 then 1 else 0) - (if s = -c then 1 else 0) := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simp [hc]
+    rcases eq_or_ne s (-c) with rfl | hs'
+    · simp [hc]
+    rw [mul_pow, quadraticChar_sq_one hs,
+      quadraticChar_sq_one (by rwa [ne_eq, add_eq_zero_iff_eq_neg])]
+    simp [hs, hs']
+  simp only [h, sum_sub_distrib, sum_ite_eq', mem_univ, sum_const, card_univ, nsmul_eq_mul,
+    mul_one]
+  simp only [ite_true]
+  ring
 
 /-- `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0` in a finite field of odd characteristic. -/
 theorem sum_quadraticChar_sub_sq (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) :

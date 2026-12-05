@@ -72,8 +72,8 @@ single-time `TT*` argument applies.
   estimate `‖∫ Pⱼ* W₊(-s) F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L^{q'}_t L^{r'}_x}`.
 * `TauCeti.exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le`: the
   homogeneous estimate, in weak form.
-* `ContDiffBump.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le_of_memLp`:
-  the dispersive estimate for the Littlewood–Paley blocks from `Lᵖ` to `L^q`.
+* `exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le_of_two_le` (in
+  `ContDiffBump`): the dispersive estimate for the Littlewood–Paley blocks from `Lᵖ` to `L^q`.
 * `ContDiffBump.exists_lintegral_lintegral_enorm_inner_halfWavePropagator_sub_littlewoodPaley_le`,
   `exists_enorm_integral_setIntegral_Iio_inner_halfWavePropagator_sub_littlewoodPaley_le`,
   `ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le` and
@@ -231,24 +231,15 @@ private theorem eLpNorm_apply_le_of_eLpNorm_top_le (hq : 2 < q) (hr : 2 ≤ r)
         c ^ (2 * ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - 1 / q))) *
         ‖τ‖ₑ ^ (-(2 / q : ℝ)) * eLpNorm g r' volume := by
   have hτ' : 0 < |τ| := abs_pos.2 hτ
-  by_cases hg : MemLp g r' volume
-  · refine (T.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm h₀
-      (h₁.trans_eq (Real.coe_toNNReal _ hB₁.le).symm) hr g hg).trans ?_
-    gcongr ?_ * _
-    rw [← ofReal_norm, Real.norm_eq_abs, ENNReal.ofReal_rpow_of_pos hτ',
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_coe_nnreal]
-    refine ENNReal.ofReal_le_ofReal ?_
-    push_cast
-    rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ hB₁.le]
-    exact rpow_mul_rpow_le hq hqr hc hC₁.le hB₁.le hτ'
-  · -- Outside `L^{r'}` the right-hand side is infinite.
-    have hpos : ENNReal.ofReal (C₁ ^ (1 - 2 * (r⁻¹).toReal) * B₁ ^ (2 * (r⁻¹).toReal) *
-        c ^ (2 * ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - 1 / q))) *
-        ‖τ‖ₑ ^ (-(2 / q : ℝ)) ≠ 0 :=
-      mul_ne_zero (ENNReal.ofReal_pos.2 (by positivity)).ne'
-        (ENNReal.rpow_pos (eNorm_pos.2 hτ) eNorm_ne_top).ne'
-    rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top hpos]
-    exact le_top
+  refine (T.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (p := r') h₀
+    (h₁.trans_eq (Real.coe_toNNReal _ hB₁.le).symm) hr g).trans ?_
+  gcongr ?_ * _
+  rw [← ofReal_norm, Real.norm_eq_abs, ENNReal.ofReal_rpow_of_pos hτ',
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_coe_nnreal]
+  refine ENNReal.ofReal_le_ofReal ?_
+  push_cast
+  rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ hB₁.le]
+  exact rpow_mul_rpow_le hq hqr hc hC₁.le hB₁.le hτ'
 
 /-- The frequency-localized half-wave propagators `W₊(τ) Pⱼ` decay from `L^{r'}` to `L^r` like
 `A 2^{2jγ} |τ| ^ (-2 / q)` along a wave-admissible pair, with `A` independent of `j`. -/
@@ -483,23 +474,23 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `L^q`.** Let `E` have dimension `n`, let `ψⱼ` be the Littlewood–Paley cutoffs built from `φ`, and
 let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`. There is `C > 0` such that for every
 `j ∈ ℤ`, every time `t`, all conjugate exponents `p` and `q` with `2 ≤ q ≤ ∞` and every
-`f ∈ L² ∩ Lᵖ`,
+`f ∈ L²`,
 
 `‖W₊(t) Pⱼ f‖_q ≤ (C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2))^(1 - 2/q) ‖f‖_p`.
 
 This interpolates, by the Riesz–Thorin theorem, between the dispersive estimate from `L¹` to
 `L^∞` and the bound `‖W₊(t) Pⱼ‖ ≤ 1` on `L²`. -/
-theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le_of_memLp :
+theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le_of_two_le :
     ∃ C, 0 < C ∧ ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
       m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) → ∀ (t : ℝ) {p q : ℝ≥0∞}
-      [p.HolderConjugate q], 2 ≤ q → ∀ f : Lp ℂ 2 (volume : Measure E), MemLp f p volume →
+      [p.HolderConjugate q], 2 ≤ q → ∀ f : Lp ℂ 2 (volume : Measure E),
       eLpNorm (halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m f)) q volume ≤
         ENNReal.ofReal ((C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
           (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) ^ (1 - 2 * (q⁻¹).toReal)) *
           eLpNorm f p volume := by
   obtain ⟨C, -, hC⟩ :=
     φ.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le (F := ℂ)
-  refine ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _), fun j m hm t p q _ hq f hf ↦ ?_⟩
+  refine ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _), fun j m hm t p q _ hq f ↦ ?_⟩
   set B := max C 1 * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
     (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)
   have hB : 0 ≤ B := by positivity
@@ -515,7 +506,7 @@ theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_l
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _)
       (by positivity)) (by positivity)
   have h := ((halfWavePropagator ℂ t).comp
-    (Lp.fourierMultiplierCLM ℂ m)).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm h₀ hT hq f hf
+    (Lp.fourierMultiplierCLM ℂ m)).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (p := p) h₀ hT hq f
   rwa [NNReal.one_rpow, mul_one, ← Real.toNNReal_rpow_of_nonneg hB, ENNReal.ofNNReal_toNNReal,
     ContinuousLinearMap.comp_apply] at h
 
@@ -686,7 +677,7 @@ private theorem exists_eLpNorm_halfWavePropagator_comp_adjoint_self_le (hr : 2 �
         A * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (2 * ((Module.finrank ℝ E : ℝ) / 2 -
           Module.finrank ℝ E * (r⁻¹).toReal))) * eLpNorm g r' volume := by
   obtain ⟨C, hC0, hC⟩ :=
-    φ.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le_of_memLp
+    φ.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le_of_two_le
   set K := eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume
   set θ := 1 - 2 * (r⁻¹).toReal
   refine ⟨(C ^ θ).toNNReal * K.toNNReal, fun j m hm t g ↦ ?_⟩
@@ -703,14 +694,9 @@ private theorem exists_eLpNorm_halfWavePropagator_comp_adjoint_self_le (hr : 2 �
     congr 2
     simp only [θ]
     ring
-  have hD : 0 < D := by positivity
   -- The dispersive estimate at time `0`, then the uniform `Lᵖ` bound on `Pⱼ`.
-  calc _ ≤ ENNReal.ofReal D * eLpNorm (Lp.fourierMultiplierCLM ℂ m g) r' volume := by
-        by_cases hPg : MemLp (Lp.fourierMultiplierCLM ℂ m g) r' volume
-        · exact (hC j m hm 0 hr _ hPg).trans_eq (by rw [hDe])
-        · rw [top_unique (not_lt.1 (memLp_iff.not.1 hPg)),
-            ENNReal.mul_top (ENNReal.ofReal_pos.2 hD).ne']
-          exact le_top
+  calc _ ≤ ENNReal.ofReal D * eLpNorm (Lp.fourierMultiplierCLM ℂ m g) r' volume :=
+        (hC j m hm 0 (p := r') hr _).trans_eq (by rw [hDe])
     _ ≤ ENNReal.ofReal D * (K * eLpNorm g r' volume) := by
         gcongr
         exact φ.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le hm g

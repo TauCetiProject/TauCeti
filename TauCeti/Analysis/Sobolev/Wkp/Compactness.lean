@@ -123,7 +123,8 @@ theorem isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
   intro k
   induction k with
   | zero =>
-      have heq : lowerOrderL (mu := mu) (Omega := Omega) (p := p) 0 = W1p.valueL := by
+      have heq : lowerOrderL (mu := mu) (Omega := Omega) (p := p) 0 =
+          W1p.valueL (mu := mu) (Omega := Omega) (p := p) := by
         apply ContinuousLinearMap.ext
         intro u
         rw [lowerOrderL_apply 0 u, lowerOrder_zero u]

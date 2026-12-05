@@ -57,7 +57,7 @@ theorem isCharacterMap_graphAutPoints (A : Type*) [CommRing A] :
   rw [MulEquiv.coe_toMonoidHom, graphAutPoints_weightTorusPoints]
   congr 1
   funext i
-  rw [torusPointMap_apply, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply]
+  rw [torusPointMap_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply]
   have h := torusCharacter_mulEquivArrowCongr (graphPermD n (by omega)) s (Pi.single i 1)
   simp only [MulEquiv.arrowCongr_apply, MulEquiv.refl_apply, torusCharacter_single,
     zpow_one] at h

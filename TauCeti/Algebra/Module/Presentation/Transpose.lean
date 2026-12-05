@@ -301,6 +301,7 @@ classes of the coordinate projections in `PresentationTranspose σ (Matrix.toLin
 @[simp]
 theorem quadraticPresentation_gen_apply (σ : S ≃+* R) (P : QuadraticPresentation R M)
     (v : Fin (quadraticPresentation σ P).size → S) :
+    dsimp% only [Matrix.toLin'_apply']
     (quadraticPresentation σ P).gen v =
       ∑ i : Fin P.size, v ((finCongr (quadraticPresentation_size σ P)).symm i) •
         (Submodule.Quotient.mk (ContragredientDual.ofDual (LinearMap.proj i)) :
@@ -315,10 +316,13 @@ theorem quadraticPresentation_gen_apply (σ : S ≃+* R) (P : QuadraticPresentat
     -- `(quadraticPresentation σ P).size` is definitionally `P.size`, so `finCongr` acts trivially.
     exact congrArg _ (funext fun i ↦ congrArg v (Fin.ext
       (finCongr_symm_apply_coe (quadraticPresentation_size σ P) i).symm))
+  -- Restate the goal with the generator map's type as `hgen` has it.
+  change (quadraticPresentation σ P).gen v = _
   rw [hgen, Module.Basis.equivFun_symm_apply, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_smul, Module.Basis.contragredientDual_apply, Submodule.mkQ_apply, hcoord,
     Function.comp_apply]
+  rfl
 
 /-- **Fitting ideal of a transposed quadratic presentation** (Dasgupta–Kakde, Lemma 6.1): for a
 quadratic presentation `P` of an `R`-module `M`,

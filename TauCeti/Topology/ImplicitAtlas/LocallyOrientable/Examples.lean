@@ -69,40 +69,41 @@ by `x ↦ ±x`, the element `u` of `Γ_α = ℤˣ` acts on the local orientation
 (`TauCeti.singularHomologyMap_continuousLinearMap_compl_zero`). -/
 theorem localHomologyMap_pointAct_unitsIntAction (hσ : ∀ u, unitsIntAction u 0 = 0)
     (g : (α : ({()} : Finset Unit)) → ℤˣ) {x : PointThickening ℝ 0 {()}} (hx : (x : ℝ) = 0)
-    (h : ⇑(pointAct unitsIntAction hσ {()} g :
-      C(PointThickening ℝ 0 {()}, PointThickening ℝ 0 {()})) ⁻¹' {x} ⊆ {x}) (k : ℕ) :
+    (h : ⇑(pointAct unitsIntAction hσ {()} g).toContinuousMap ⁻¹' {x} ⊆ {x}) (k : ℕ) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (pointAct unitsIntAction hσ {()} g : C(PointThickening ℝ 0 {()}, PointThickening ℝ 0 {()}))
+        (pointAct unitsIntAction hσ {()} g).toContinuousMap
         h k = ((g ⟨(), Finset.mem_singleton_self ()⟩ : ℤˣ) : ℤ) • 𝟙 _ := by
   set u := g ⟨(), Finset.mem_singleton_self ()⟩
   let φ := pointThickeningHomeomorph (y₀ := (0 : ℝ)) (Finset.singleton_nonempty ())
-  let φc : C(PointThickening ℝ 0 {()}, ℝ) := φ
-  let ψc : C(ℝ, PointThickening ℝ 0 {()}) := φ.symm
+  let φc : C(PointThickening ℝ 0 {()}, ℝ) := φ.toContinuousMap
+  let ψc : C(ℝ, PointThickening ℝ 0 {()}) := φ.symm.toContinuousMap
   let f : ℝ →L[ℝ] ℝ := ((u : ℤ) : ℝ) • ContinuousLinearMap.id ℝ ℝ
   have hu : ((u : ℤ) : ℝ) ≠ 0 := by simp
   -- The action of `u` is the multiplication `f` by `u`, read through `X_α ≃ₜ ℝ`.
-  have hact : (pointAct unitsIntAction hσ {()} g :
-      C(PointThickening ℝ 0 {()}, PointThickening ℝ 0 {()})) = ψc.comp ((f : C(ℝ, ℝ)).comp φc) := by
+  have hact : (pointAct unitsIntAction hσ {()} g).toContinuousMap =
+      ψc.comp ((ContinuousMap.ofClass f).comp φc) := by
     ext y
     simp [φc, ψc, φ, f, u, pointComponent_of_mem (Finset.mem_singleton_self ())]
   have hφ : ⇑φc ⁻¹' {0} ⊆ {x} := fun y hy ↦
     Subtype.ext ((show (y : ℝ) = 0 by simpa [φc, φ] using hy).trans hx.symm)
-  have hf : ⇑(f : C(ℝ, ℝ)) ⁻¹' {0} ⊆ {0} := fun y hy ↦ by
+  have hf : ⇑(ContinuousMap.ofClass f) ⁻¹' {0} ⊆ {0} := fun y hy ↦ by
     simpa [f, hu] using hy
   have hψ : ⇑ψc ⁻¹' {x} ⊆ {0} := fun y hy ↦ by
     simpa [ψc, φ, hx] using congrArg Subtype.val hy
-  have hmid : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f : C(ℝ, ℝ)) hf k =
+  have hmid : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass f) hf k =
       ((u : ℤ) : ℤ) • 𝟙 _ := by
     have hdet : f.det = (u : ℤ) := by
       simp [f, ContinuousLinearMap.det]
-    rw [localHomologyMap_def, singularHomologyMap_continuousLinearMap_compl_zero, hdet]
+    rw [localHomologyMap_def]
+    erw [singularHomologyMap_continuousLinearMap_compl_zero]
+    rw [hdet]
     rcases Int.units_eq_one_or u with hu' | hu' <;> simp [hu']
   have hid : ψc.comp φc = ContinuousMap.id (PointThickening ℝ 0 {()}) := by
     ext
     simp [φc, ψc, φ]
   refine (localHomologyMap_congr _ hact h k).trans ?_
   calc _ = localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φc hφ k ≫
-        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f : C(ℝ, ℝ)) hf k ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass f) hf k ≫
           localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ψc hψ k := by
         rw [localHomologyMap_comp, localHomologyMap_comp]
         exact localHomologyMap_congr _ (ContinuousMap.comp_assoc _ _ _).symm _ k

@@ -23,6 +23,8 @@ import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.NumberTheory.Padics.Module
+import TauCeti.NumberTheory.Padics.NormedAlgebra
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -67,6 +69,10 @@ lengths and polynomial valuations to be compared compatibly across directed incl
   `eventually_exists_toInteger_eq`, `eventually_exists_isPrimitiveRoot`: directed-limit lifting
   into sufficiently large coefficient rings.
 * `TauCeti.PadicAlgCl.CoeffRing.toInteger_dvd_iff`: `O.toInteger` reflects divisibility.
+* `TauCeti.PadicAlgCl.CoeffRing.isUnit_natCast_of_not_dvd`: any natural number not divisible by `p`
+  is a unit in every coefficient ring.
+* `TauCeti.PadicAlgCl.CoeffRing.addVal_p_le_finrank`: if a coefficient ring `O` is contained in a
+  finite intermediate extension `K / ℚ_[p]`, then `addVal O.val (p : O.val) ≤ finrank ℚ_[p] K`.
 * `TauCeti.PadicAlgCl.CoeffRing.normLength_addVal`, `normLength_addVal_natCast`,
   `normLength_addVal_p`, `normLength_addVal_eval₂`: compatibility of `normLength` with
   `AddValuation.ofNorm (p : ℝ)` and multivariate polynomial evaluation across inclusions `O ≤ O'`.
@@ -76,7 +82,8 @@ lengths and polynomial valuations to be compared compatibly across directed incl
 Adapted from `lsernau/grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`), files
 `grh/src/Lib/General/NumberTheory/CoefficientRings.lean`,
-`grh/src/Lib/General/NumberTheory/CoefficientInclusion.lean`, and
+`grh/src/Lib/General/NumberTheory/CoefficientInclusion.lean`,
+`grh/src/Lib/General/NumberTheory/LargeResidueField.lean` (`New.Selmer.addVal_ell_le_finrank`), and
 `grh/src/Lib/General/NumberTheory/PadicLimitsValuation.lean`, with subsequent edits from
 `leanprover-community/riemann-hypothesis` (commits `47fcde57c4`, `dba5aded4b`, `481b12ae76`,
 `05482aea96`, `c062f892f6`, `8fb11c2f6e`), unified onto `TauCeti`'s `AddValuation.ofNorm`,
@@ -224,6 +231,11 @@ theorem norm_lt_one_of_not_isUnit {O : CoeffRing p} {x : O.val} (hx : ¬IsUnit x
     ‖(x : PadicAlgCl p)‖ < 1 :=
   lt_of_le_of_ne (norm_le_one x) fun h ↦ hx (isUnit_iff_norm_eq_one.2 h)
 
+/-- Any natural number `m` not divisible by `p` is a unit in every coefficient ring `O`. -/
+theorem isUnit_natCast_of_not_dvd (O : CoeffRing p) {m : ℕ} (hm : ¬ p ∣ m) :
+    IsUnit (m : O.val) := by
+  simpa using (PadicInt.isUnit_natCast_iff.mpr hm).map (algebraMap ℤ_[p] O.val)
+
 /-- Every coefficient ring is a discrete valuation ring. -/
 instance instIsDiscreteValuationRing (O : CoeffRing p) : IsDiscreteValuationRing O.val :=
   haveI : IsNoetherianRing O.val := .of_finite ℤ_[p] O.val
@@ -231,6 +243,29 @@ instance instIsDiscreteValuationRing (O : CoeffRing p) : IsDiscreteValuationRing
   haveI : ValuationRing O.val := ValuationRing.iff_dvd_total.2 ⟨htotal⟩
   { not_a_field' :=
       Ideal.ne_bot_of_liesOver_of_ne_bot (IsDiscreteValuationRing.not_a_field ℤ_[p]) _ }
+
+/-- If a coefficient ring `O` is contained in a finite extension `K` of `ℚ_[p]` inside
+`PadicAlgCl p`, then its ramification index `addVal O.val p` is at most `[K : ℚ_[p]]`. -/
+theorem addVal_p_le_finrank (O : CoeffRing p) (K : IntermediateField ℚ_[p] (PadicAlgCl p))
+    [FiniteDimensional ℚ_[p] K] (hK : ∀ x ∈ O.val, x ∈ K) :
+    IsDiscreteValuationRing.addVal O.val (p : O.val) ≤ Module.finrank ℚ_[p] K := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O.val
+  let d : ℕ := (minpoly ℚ_[p] (ϖ : PadicAlgCl p)).natDegree
+  have hnorm : ‖(ϖ : PadicAlgCl p)‖ < 1 := norm_lt_one_of_not_isUnit hϖ.not_isUnit
+  have hdvd : (p : O.val) ∣ ϖ ^ d := by
+    rw [dvd_iff_norm_le]
+    push_cast
+    rw [norm_pow, TauCeti.norm_natCast_p]
+    exact TauCeti.norm_pow_natDegree_minpoly_le (Algebra.IsAlgebraic.isAlgebraic _) hnorm
+  have hdeg : d ≤ Module.finrank ℚ_[p] K := by
+    simpa only [d, K.minpoly_eq] using
+      minpoly.natDegree_le (A := ℚ_[p]) (⟨(ϖ : PadicAlgCl p), hK _ ϖ.property⟩ : K)
+  calc
+    IsDiscreteValuationRing.addVal O.val (p : O.val)
+        ≤ IsDiscreteValuationRing.addVal O.val (ϖ ^ d) :=
+      IsDiscreteValuationRing.addVal_le_iff_dvd.mpr hdvd
+    _ = d := hϖ.addVal_pow d
+    _ ≤ Module.finrank ℚ_[p] K := Nat.cast_le.mpr hdeg
 
 /-- Every coefficient ring is compact, being a finite module over the compact ring `ℤ_p`. -/
 instance instCompactSpace (O : CoeffRing p) : CompactSpace O.val :=

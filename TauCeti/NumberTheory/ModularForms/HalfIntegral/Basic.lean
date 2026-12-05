@@ -321,9 +321,9 @@ theorem restrict_thetaPow (h : Γ' ≤ Γ) : restrict h (thetaPow k) = thetaPow 
 
 /-- `θ^{2k+1}` is not the zero form, since `θ` has no zero on `ℍ`. -/
 theorem thetaPow_ne_zero (k : ℕ) : (thetaPow k : HalfIntegralForm k Γ) ≠ 0 := fun h ↦ by
-  have h := congr($h I)
+  have h := congr($h UpperHalfPlane.I)
   rw [thetaPow_apply, zero_apply] at h
-  exact pow_ne_zero _ (jacobiTheta_two_mul_ne_zero I) h
+  exact pow_ne_zero _ (jacobiTheta_two_mul_ne_zero UpperHalfPlane.I) h
 
 /-- Every space of forms of half-integral weight contains the nonzero form `θ^{2k+1}`. -/
 instance : Nontrivial (HalfIntegralForm k Γ) :=

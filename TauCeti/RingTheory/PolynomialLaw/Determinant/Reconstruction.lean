@@ -11,6 +11,7 @@ import Mathlib.Algebra.MonoidAlgebra.Support
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Nilpotent.Span
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import TauCeti.RingTheory.PolynomialLaw.Determinant.Newton
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -19,7 +20,9 @@ import TauCeti.RingTheory.TensorProduct.Maps
 Two determinants of the same degree agree as polynomial laws if their characteristic
 polynomials agree on a set spanning the algebra as a module. In particular the polynomials
 at the individual monoid elements determine a determinant on a monoid algebra, including
-its mixed coefficients in positive characteristic.
+its mixed coefficients in positive characteristic. By the integral Newton identities
+(`TauCeti.Determinant.mul_charCoeff_eq_sum_trace_pow`), `TauCeti.Determinant.injective_trace`
+recovers a determinant from its trace when multiplication by the degree factorial is injective.
 
 At a nilpotent scalar `t`, the elements `1 + t • x` are products of elementary factors
 from the spanning set. Applying this in every truncated polynomial ring gives equality
@@ -53,15 +56,15 @@ theorem toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top
     {S : Type*} [CommSemiring S] [Algebra A S] {t : S} (ht : IsNilpotent t) (x : S ⊗[A] R) :
     D.toLaw.toFun S (1 + t • x) = E.toLaw.toFun S (1 + t • x) := by
   let : CommRing S := (algebraMap A S).commSemiringToCommRing
-  let F (L : Determinant A R d) : S ⊗[A] R →* S ⊗[A] A :=
-    ⟨⟨L.toLaw.toFun S, L.isMultiplicative.toFun_one S⟩, L.isMultiplicative.toFun_mul⟩
   have hs' : Submodule.span S (TensorProduct.mk A S R 1 '' s) = ⊤ := by
     rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
+  rw [← D.coe_toFunMonoidHom S, ← E.coe_toFunMonoidHom S]
   refine MonoidHom.mem_eqLocusM.mp
-    (((F D).eqLocusM (F E)).one_add_smul_mem_of_isNilpotent_of_span_eq_top ht hs' ?_ x)
+    (Submonoid.one_add_smul_mem_of_isNilpotent_of_span_eq_top
+      ((D.toFunMonoidHom S).eqLocusM (E.toFunMonoidHom S)) ht hs' ?_ x)
   rintro _ ⟨b, hb, rfl⟩ c
   refine MonoidHom.mem_eqLocusM.mpr ?_
-  dsimp only [F, MonoidHom.coe_mk, OneHom.coe_mk, TensorProduct.mk_apply]
+  simp only [coe_toFunMonoidHom, TensorProduct.mk_apply]
   rw [smul_tmul', smul_eq_mul, mul_one, Algebra.TensorProduct.one_def, add_comm (1 ⊗ₜ[A] (1 : R)),
     D.toFun_tmul_add_tmul_one, E.toFun_tmul_add_tmul_one]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -125,5 +128,15 @@ theorem eq_of_charpoly_eq {G : Type*} [Monoid G] (D E : Determinant A (MonoidAlg
     exact Set.image_subset_range _ _
   · rintro _ ⟨g, rfl⟩
     exact h g
+
+/-- Degree-`d` determinants are determined by their trace if multiplication by `d!` in `A`
+is injective, in particular if `d!` is a unit. See Chenevier, Proposition 1.27. -/
+theorem injective_trace (hd : IsRegular (d.factorial : A)) :
+    Function.Injective (trace : Determinant A R d → R →ₗ[A] A) := by
+  intro D E htrace
+  apply D.eq_of_charpoly_eq_of_span_eq_top E (s := Set.univ) Submodule.span_univ
+  intro x _
+  exact (D.charpoly_eq_iff_charCoeff_eq E).mpr
+    (D.charCoeff_eq_of_trace_eq hd htrace x)
 
 end TauCeti.Determinant

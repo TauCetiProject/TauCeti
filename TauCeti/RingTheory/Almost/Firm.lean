@@ -147,7 +147,7 @@ theorem _root_.LinearEquiv.isFirm_iff {M : Type*} [AddCommGroup M] [Module V M]
       (e.toLinearMap ∘ₗ S.tildeAct M) ∘ₗ (e.lTensor S.tilde).symm.toLinearMap :=
     TensorProduct.ext' fun t y ↦ by simp
   rw [isFirm_iff_bijective, isFirm_iff_bijective, h, LinearMap.coe_comp, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     Function.Bijective.of_comp_iff _ (LinearEquiv.bijective _),
     Function.Bijective.of_comp_iff' e.bijective]
 
@@ -174,7 +174,7 @@ theorem isFirm_tilde_tensor : S.IsFirm (S.tilde ⊗[V] M) := by
     induction u using TensorProduct.inductionOn with
     | add u u' hu hu' => rw [tmul_add, map_add, map_add, hu, hu']
     | tmul s x => simp [smul_tmul']
-  rw [isFirm_iff_bijective, h, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [isFirm_iff_bijective, h, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   -- `LinearEquiv.ofBijective` and `LinearEquiv.rTensor` have the expected underlying maps.
   exact ((LinearEquiv.ofBijective _ S.isFirm_tilde).rTensor M).bijective.comp
     (LinearEquiv.bijective _)
@@ -212,7 +212,7 @@ theorem linearMap_eq_zero_of_ideal_smul (hM : Function.Surjective (S.tildeAct M)
 
 /-- For the classical setup `(V, V)` every module is firm. -/
 theorem isFirm_classical : (classical V).IsFirm M := by
-  rw [isFirm_iff_bijective, tildeAct, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [isFirm_iff_bijective, tildeAct, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (TensorProduct.lid V M).bijective.comp
     ((LinearEquiv.ofBijective _ classical_tildeMul_bijective).rTensor M).bijective
 

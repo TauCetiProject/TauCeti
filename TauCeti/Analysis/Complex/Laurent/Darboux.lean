@@ -99,18 +99,17 @@ circle. -/
 theorem zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn (f : ℂ → E) (c : ℂ) {R : ℝ} (hR : R ≠ 0)
     (n : ℤ) :
     R ^ n • circleLaurentCoeff f c R n =
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c R θ)) n := by
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c R θ)) n := by
   -- On the circle, `(z - c) ^ (-n)` is `R ^ (-n)` times the Fourier character of degree `-n`.
   have hpt (θ : ℝ) : circleMap 0 R θ ^ (-n) =
-      ((R ^ (-n) : ℝ) : ℂ) * fourier (-n) (θ : AddCircle (2 * π - 0)) := by
-    rw [circleMap_zero_zpow, circleMap_zero, fourier_coe_apply]
+      ((R ^ (-n) : ℝ) : ℂ) * AddCircle.fourier (-n) (θ : AddCircle (2 * π - 0)) := by
+    rw [circleMap_zero_zpow, circleMap_zero, AddCircle.fourier_coe_apply]
     push_cast [sub_zero]
     congr 2
     field_simp
-  have hRc : (R : ℂ) ≠ 0 := ofReal_ne_zero.2 hR
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   rw [circleLaurentCoeff_def, circleIntegral_sub_zpow_sub_one_smul f c hR (-n),
-    fourierCoeffOn_eq_integral]
+    AddCircle.fourierCoeffOn_eq_integral]
   simp_rw [hpt, mul_smul, intervalIntegral.integral_smul, smul_smul, ← Complex.coe_smul, smul_smul]
   -- What remains is the scalar identity `R ^ n (2πi)⁻¹ i R ^ (-n) = (2π)⁻¹`.
   congr 1
@@ -159,7 +158,7 @@ theorem circleLaurentCoeff_eq_of_isBigO_rpow {f : ℂ → E} {c : ℂ} {ρ r : �
   have hr : 0 < r := hρ.trans hρr
   -- On each circle of radius `t ∈ (ρ, r)` the scaled coefficient is the one extracted at `ρ`.
   have heq : ∀ t ∈ Ioo ρ r, t ^ n • circleLaurentCoeff f c ρ n =
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c t θ)) n := fun t ht ↦ by
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap c t θ)) n := fun t ht ↦ by
     rw [← zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn f c (hρ.trans ht.1).ne',
       circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable hρ ht.1.le hs
         (hc.mono fun z hz ↦ ⟨⟨closedBall_subset_closedBall ht.2.le hz.1, hz.2⟩, fun hzS ↦ ?_⟩)

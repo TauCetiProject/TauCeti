@@ -298,7 +298,7 @@ private theorem map_boundariesInKer_unblockedCyclesEquivOfIntertwining :
       (G'.unblockedDifferential R).boundariesInKer := by
   have hrange := e.map_range_of_intertwine _ _ he
   ext z
-  simp only [Submodule.mem_map, LinearMap.mem_boundariesInKer, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_boundariesInKer, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨w, hw, rfl⟩
     rw [coe_unblockedCyclesEquivOfIntertwining_apply, ← hrange]

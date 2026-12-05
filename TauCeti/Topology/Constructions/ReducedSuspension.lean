@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Separation.CompletelyRegular
 public import Mathlib.Topology.Subpath
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.Quotient
@@ -45,6 +46,8 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
   to the meridian through `x` (`TauCeti.JamesReducedProduct.toPath_jamesMap_letter`).
 * Every point `[x, s]` lies on the meridian through `x`, so the reduced suspension of any pointed
   space is path connected.
+* The reduced suspension of a completely regular `T₁` space is Hausdorff
+  (`TauCeti.ReducedSuspension.instT2Space`); this covers metric spaces and Hausdorff CW complexes.
 
 ## References
 
@@ -104,6 +107,13 @@ theorem map_fst_mem_reducedSuspensionLocus {Y : Type v} {y₀ : Y} {f : X → Y}
   · exact Or.inl ((congrArg f h).trans hf)
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr h)
+
+/-- The collapsed locus `X × ∂I ∪ {x₀} × I` of the cylinder is closed. -/
+theorem isClosed_reducedSuspensionLocus [T1Space X] : IsClosed (reducedSuspensionLocus X x₀) := by
+  simp only [reducedSuspensionLocus, Set.ofPred_or]
+  exact (isClosed_singleton.preimage continuous_fst).union
+    ((isClosed_eq continuous_snd continuous_const).union
+      (isClosed_eq continuous_snd continuous_const))
 
 namespace ReducedSuspension
 
@@ -230,6 +240,47 @@ theorem lift_basepoint (f : C(X × I, Y)) (y : Y)
   rw [← mk_basepoint (x₀ := x₀) 0, lift_mk, hf _ (Or.inl rfl)]
 
 end Lift
+
+/-! ### Separation -/
+
+section Separation
+
+variable [T35Space X]
+
+/-- A point `[p]` of the reduced suspension of a completely regular `T₁` space, with `p` off the
+collapsed locus, is separated from every other point `[q]` by a continuous real function: the
+descent of a function on the cylinder equal to `1` at `p` and vanishing on the locus and at `q`. -/
+private theorem exists_continuousMap_ne {p q : X × I} (hp : p ∉ reducedSuspensionLocus X x₀)
+    (hpq : (mk p : ReducedSuspension X x₀) ≠ mk q) :
+    ∃ f : C(ReducedSuspension X x₀, ℝ), f (mk p) ≠ f (mk q) := by
+  have hK : IsClosed (reducedSuspensionLocus X x₀ ∪ {q}) :=
+    isClosed_reducedSuspensionLocus.union isClosed_singleton
+  have hpK : p ∉ reducedSuspensionLocus X x₀ ∪ {q} := by
+    rintro (h | rfl)
+    exacts [hp h, hpq rfl]
+  obtain ⟨g, hg, hgp, hgK⟩ := CompletelyRegularSpace.completely_regular p _ hK hpK
+  let φ : C(X × I, ℝ) := ⟨fun z ↦ 1 - (g z : ℝ), by fun_prop⟩
+  have hφ (z) (hz : z ∈ reducedSuspensionLocus X x₀ ∪ {q}) : φ z = 0 := by
+    simp [φ, hgK hz]
+  refine ⟨lift φ 0 fun z hz ↦ hφ z (.inl hz), ?_⟩
+  rw [lift_mk, lift_mk, hφ q (.inr rfl)]
+  simp [φ, hgp]
+
+/-- The reduced suspension of a completely regular `T₁` space, for instance of a metric space or of
+a Hausdorff CW complex, is Hausdorff. -/
+instance instT2Space : T2Space (ReducedSuspension X x₀) where
+  t2 a b hab := by
+    obtain ⟨p, rfl⟩ := mk_surjective a
+    obtain ⟨q, rfl⟩ := mk_surjective b
+    by_cases hp : p ∈ reducedSuspensionLocus X x₀
+    · -- Not both points lie in the collapsed locus, which is sent to the basepoint.
+      have hq : q ∉ reducedSuspensionLocus X x₀ := fun hq ↦ hab (mk_eq_mk_iff.2 (.inr ⟨hp, hq⟩))
+      obtain ⟨f, hf⟩ := exists_continuousMap_ne hq (Ne.symm hab)
+      exact separated_by_continuous f.continuous (Ne.symm hf)
+    · obtain ⟨f, hf⟩ := exists_continuousMap_ne hp hab
+      exact separated_by_continuous f.continuous hf
+
+end Separation
 
 /-! ### Functoriality -/
 

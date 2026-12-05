@@ -91,7 +91,7 @@ theorem realCoordChange_periodBasis_equivFun {ι κ : Type*} [Fintype ι] [Finty
   have h : (b.realCoordChange c).toLinearMap ∘ₗ (periodBasis P b hinj y).equivFun.toLinearMap =
       (periodBasis P c hinj y).equivFun.toLinearMap := by
     refine (periodBasis P b hinj y).ext fun i ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, periodBasis_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, periodBasis_apply,
       periodBasis_equivFun_period, Basis.realCoordChange_intCast]
   exact LinearMap.congr_fun h v
 
@@ -120,7 +120,8 @@ theorem torusFamilyHomeomorphProd_eq_prodMap_quotientEquiv
   let _ := periodAddAction P
   induction z using Quotient.inductionOn with | h p => ?_
   rw [torusFamilyHomeomorphProd_mk, torusFamilyHomeomorphProd_mk, Prod.map_apply, id_eq,
-    Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+    Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.restrictScalars_apply,
     realCoordChange_periodBasis_equivFun]
 
 /-- **The transition between two topological trivializations.** For two `ℤ`-bases `b` and `c` of

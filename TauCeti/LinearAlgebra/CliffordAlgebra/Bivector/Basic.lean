@@ -225,7 +225,7 @@ private theorem equivExterior_comp_bivectorExterior :
   intro x
   have hx : x = ![x 0, x 1] := (FinVec.etaExpand_eq x).symm
   rw [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-    LinearMap.compAlternatingMap_apply, LinearEquiv.coe_coe]
+    LinearMap.compAlternatingMap_apply, LinearEquiv.coe_toLinearMap]
   rw [hx, bivectorExterior_apply_ιMulti, equivExterior_bivector]
   simp
 

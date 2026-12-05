@@ -40,6 +40,13 @@ induces a bijection on `Hₖ(Sᵏ; ℤ)`
 (`TauCeti.IsFramedTube.bijective_singularHomologyMap_pontryaginThomSphereMap_comp_sphere`), as in
 the proof of Lemma 7.6 of Barraud–Damian–Humilière–Oancea.
 
+Near an isolated point `s` of the core, the collapse is read on `ℝᵏ` through the framing
+`v ↦ τ (s, v)` (`TauCeti.IsFramedTube.framing`), along which it is the chart `ℝᵏ → Sᵏ` of the
+complement of the basepoint (`TauCeti.IsFramedTube.pontryaginThomSphereMap_comp_framing`). By the
+chain rule, its local index at `f s` is the sign of this chart times the sign of the framing, both
+read against one orientation of `ℝᵏ`
+(`TauCeti.IsFramedTube.localIndex_pontryaginThomSphereMap_eq_localIndex_mul_localIndex`).
+
 A framed point of a compact oriented `k`-manifold `M` is the case `σ = id` with a core of a single
 point: the collapse `M → Sᵏ` is the inverse of the chart `v ↦ τ (x, v)` near the point, so it has
 degree `±1` (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_one_or_eq_neg_one`).
@@ -48,6 +55,9 @@ degree `±1` (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_one_or_eq_
 
 * `TauCeti.IsFramedTube.pontryaginThomSphereMap_eq_iff`: the core is the fibre of the collapse
   over the image of the origin.
+* `TauCeti.IsFramedTube.localIndex_pontryaginThomSphereMap_eq_localIndex_mul_localIndex`: the
+  local index of the collapse at an isolated point of the core is the sign of the chart of the
+  sphere times the sign of the framing.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_comp_eq_sum_localIndex`: the degree of
   `c ∘ σ` is the sum of the local indices over the points where `σ` meets the core.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_comp_eq_one_or_eq_neg_one`: a map meeting
@@ -88,6 +98,49 @@ theorem pontryaginThomSphereMap_eq_iff (h : IsFramedTube f τ)
       ↔ m ∈ range f := by
   rw [← h.pontryaginThomCollapse_eq_zero_iff, coe_pontryaginThomSphereMap, Function.comp_apply,
     (onePointHomeomorphSphere k s₀).injective.eq_iff]
+
+section Sign
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [ChartedSpace E Q] (oV : HomologicalOrientation (Fin k → ℝ) (Fin k → ℝ) k)
+  (o : HomologicalOrientation Q E k)
+  (o' : HomologicalOrientation (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
+    (EuclideanSpace ℝ (Fin k)) k)
+  (hE : finrank ℝ E = k)
+
+omit [CompactSpace S] in
+include hE in
+/-- **The sign of a framing.** The framing `v ↦ τ (s, v)` at an isolated point `s` of the core of
+a framed tube in an oriented `k`-manifold is an open embedding of `ℝᵏ`, so its local index at the
+origin, read against an orientation `oV` of `ℝᵏ`, is `1` or `-1`. -/
+theorem localIndex_framing_eq_one_or_eq_neg_one (h : IsFramedTube f τ) {s : S}
+    (hs : IsOpen ({s} : Set S)) :
+    oV.localIndex o (h.framing s) 0 = 1 ∨ oV.localIndex o (h.framing s) 0 = -1 :=
+  oV.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn o hE
+    (h.isOpenEmbedding_framing hs).isLocalHomeomorph.isLocalHomeomorphOn (mem_univ 0)
+
+include hE in
+/-- **The local index of the collapse at a framed point is the sign of the chart times the sign of
+its framing.** Let `τ : S × ℝᵏ → Q` be a framed tube in an oriented `k`-manifold around a core
+`f : S → Q`, and let `s` be an isolated point of `S`. Fix an orientation `oV` of `ℝᵏ`. The local
+index of the collapse `Q → Sᵏ` at `f s` is the product of two signs: that of the chart `ℝᵏ → Sᵏ` of
+the complement of the basepoint, comparing `oV` with the orientation of the sphere, and that of the
+framing `v ↦ τ (s, v)` at the origin, comparing `oV` with the orientation of `Q`. The product does
+not depend on `oV`. So the local index is `1` exactly when the framing at `f s` and the chart of the
+sphere induce the same orientation on `ℝᵏ`. -/
+theorem localIndex_pontryaginThomSphereMap_eq_localIndex_mul_localIndex (h : IsFramedTube f τ)
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) {s : S} (hs : IsOpen ({s} : Set S)) :
+    o.localIndex o' (pontryaginThomSphereMap h.isOpenEmbedding s₀) (f s) =
+      oV.localIndex o' (onePointSphereChart k s₀) 0 * oV.localIndex o (h.framing s) 0 := by
+  -- Along the framing, the collapse is the chart `ℝᵏ → Sᵏ`; the chain rule splits its index.
+  have hchain := oV.localIndex_comp_of_isOpenEmbedding o o' finrank_euclideanSpace_fin
+    (g := pontryaginThomSphereMap h.isOpenEmbedding s₀) (h.isOpenEmbedding_framing hs) 0
+  rw [h.pontryaginThomSphereMap_comp_framing, h.framing_zero] at hchain
+  -- The framing has local index `±1`, whose square is `1`.
+  rw [hchain, mul_assoc]
+  rcases h.localIndex_framing_eq_one_or_eq_neg_one oV o hE hs with h₁ | h₁ <;> simp [h₁]
+
+end Sign
 
 variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]

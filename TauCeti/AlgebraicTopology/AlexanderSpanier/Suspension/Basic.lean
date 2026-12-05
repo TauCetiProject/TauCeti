@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Relative
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Homotopy
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The suspension isomorphism of a cylinder in Alexander–Spanier cohomology

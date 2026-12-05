@@ -236,7 +236,7 @@ theorem integral_image_curl_eq_boundary_sum_curveIntegral {ι : Type*} [Fintype 
       (fun z ↦ curl P Q z • manifoldAreaForm z) =
       (fun x ↦ curl P Q (f x) • mpullback (𝓡∂ (1 + 1)) 𝓘(ℝ, ℂ) f manifoldAreaForm x) := by
     ext x v
-    simp only [mpullback_apply, ContinuousAlternatingMap.smul_apply]
+    simp only [mpullback_apply, smul_apply]
   have hi : IntegrableTopForm (mpullback (𝓡∂ (1 + 1)) 𝓘(ℝ, ℂ) f
       (fun z ↦ curl P Q z • manifoldAreaForm z)) := he.symm ▸ hr.1
   obtain ⟨l, rfl⟩ := o.exists_lift

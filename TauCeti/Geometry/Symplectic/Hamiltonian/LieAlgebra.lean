@@ -202,7 +202,7 @@ theorem mem_hamiltonianLieIdeal_iff_interiorClass_eq_zero (hσ : σ.IsClosed)
     {X : σ.symplecticLieSubalgebra hσ} :
     X ∈ σ.hamiltonianLieIdeal hσ ↔ σ.interiorClass (σ.symplecticLieSubalgebraEquiv hσ X) = 0 := by
   rw [hamiltonianLieIdeal, LieSubmodule.mem_mk_iff', Submodule.mem_comap, LinearMap.mem_ker,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- A symplectic vector field lies in the Lie ideal of Hamiltonian vector fields exactly when it is
 the Hamiltonian vector field of a smooth function. -/

@@ -52,19 +52,19 @@ theorem quotientMapOfLELeft_apply_mk {H H' : Subgroup G} (h : H ≤ H')
 @[simp]
 theorem quotientMapOfLELeft_refl (H K : Subgroup G) :
     quotientMapOfLELeft (le_refl H) K = id :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Double-coset quotient maps compose along inclusions of left subgroups. -/
 theorem quotientMapOfLELeft_trans {H H' H'' : Subgroup G} (h : H ≤ H') (h' : H' ≤ H'')
     (K : Subgroup G) :
     quotientMapOfLELeft (h.trans h') K =
       quotientMapOfLELeft h' K ∘ quotientMapOfLELeft h K :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Enlarging the left subgroup gives a surjection on double-coset quotients. -/
 theorem quotientMapOfLELeft_surjective {H H' : Subgroup G} (h : H ≤ H') (K : Subgroup G) :
     Function.Surjective (quotientMapOfLELeft h K) :=
-  fun q ↦ q.inductionOn' fun g ↦ ⟨mk H K g, rfl⟩
+  fun q ↦ q.inductionOn fun g ↦ ⟨mk H K g, rfl⟩
 
 /-- The map `H \ G / K → H \ G / K'` induced by an inclusion `K ≤ K'`. -/
 def quotientMapOfLERight (H : Subgroup G) {K K' : Subgroup G} (h : K ≤ K') :
@@ -84,19 +84,19 @@ theorem quotientMapOfLERight_apply_mk (H : Subgroup G) {K K' : Subgroup G} (h : 
 @[simp]
 theorem quotientMapOfLERight_refl (H K : Subgroup G) :
     quotientMapOfLERight H (le_refl K) = id :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Double-coset quotient maps compose along inclusions of right subgroups. -/
 theorem quotientMapOfLERight_trans {K K' K'' : Subgroup G} (H : Subgroup G)
     (h : K ≤ K') (h' : K' ≤ K'') :
     quotientMapOfLERight H (h.trans h') =
       quotientMapOfLERight H h' ∘ quotientMapOfLERight H h :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Enlarging the right subgroup gives a surjection on double-coset quotients. -/
 theorem quotientMapOfLERight_surjective (H : Subgroup G) {K K' : Subgroup G} (h : K ≤ K') :
     Function.Surjective (quotientMapOfLERight H h) :=
-  fun q ↦ q.inductionOn' fun g ↦ ⟨mk H K g, rfl⟩
+  fun q ↦ q.inductionOn fun g ↦ ⟨mk H K g, rfl⟩
 
 /-- Right translation by `g` identifies quotients by `K` and by the conjugate `g⁻¹Kg`. -/
 def quotientConjRight (H K : Subgroup G) (g : G) :

@@ -229,8 +229,8 @@ theorem continuousAt_stableCharacteristicExponent_zero {α : ℝ} (hα : 0 < α)
     have hcont : ContinuousAt (fun u : ℝ ↦
         (-|u| : ℂ) - (((2 * β / π) * (u * log |u|) : ℝ) : ℂ) * Complex.I) 0 :=
       by
-        simpa only [ContinuousAt, Pi.mul_apply, Pi.neg_apply, Complex.ofReal_neg] using
-          continuous_abs.continuousAt.neg.ofReal.sub (((hc.mul hmul).ofReal).mul hI)
+        exact continuous_abs.continuousAt.ofReal.fun_neg.fun_sub
+          (((hc.fun_mul hmul).ofReal).fun_mul hI)
     apply hcont.congr_of_eventuallyEq
     apply Filter.Eventually.of_forall
     intro u

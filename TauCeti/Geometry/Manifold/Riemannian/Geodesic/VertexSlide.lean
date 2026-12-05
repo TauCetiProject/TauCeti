@@ -135,7 +135,7 @@ which the closed broken geodesic through `q` passes through the `j`-th vertex of
 def slideTimes {n k : ℕ} {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, δ i < r) (s : unitInterval)
     (q : cyclicDistanceCut (X := M) δ) (j : Fin (n + k + 1)) : ℝ≥0 :=
   unitInterval.toNNReal (unitInterval.symm s) *
-      Fin.partialSum (fun i ↦ nndist (q.val i) (q.val (i + 1))) (Fin.castSucc ⟨j - k, by omega⟩) +
+      Fin.partialSum (fun i ↦ nnDist (q.val i) (q.val (i + 1))) (Fin.castSucc ⟨j - k, by omega⟩) +
     unitInterval.toNNReal s * ((cyclicDistanceCutBrokenGeodesic hr hδ q).length *
       ((j : ℕ) / (n + k + 1 : ℕ) : ℝ≥0))
 
@@ -143,7 +143,7 @@ def slideTimes {n k : ℕ} {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, δ i < r) (s
 theorem slideTimes_def {n k : ℕ} {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, δ i < r) (s : unitInterval)
     (q : cyclicDistanceCut (X := M) δ) (j : Fin (n + k + 1)) :
     slideTimes hr hδ s q j = unitInterval.toNNReal (unitInterval.symm s) *
-        Fin.partialSum (fun i ↦ nndist (q.val i) (q.val (i + 1)))
+        Fin.partialSum (fun i ↦ nnDist (q.val i) (q.val (i + 1)))
           (Fin.castSucc ⟨j - k, by omega⟩) +
       unitInterval.toNNReal s * ((cyclicDistanceCutBrokenGeodesic hr hδ q).length *
         ((j : ℕ) / (n + k + 1 : ℕ) : ℝ≥0)) :=
@@ -154,7 +154,7 @@ theorem slideTimes_def {n k : ℕ} {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, δ i
 theorem slideTimes_zero {n k : ℕ} {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, δ i < r)
     (q : cyclicDistanceCut (X := M) δ) (j : Fin (n + k + 1)) :
     slideTimes hr hδ 0 q j =
-      Fin.partialSum (fun i ↦ nndist (q.val i) (q.val (i + 1)))
+      Fin.partialSum (fun i ↦ nnDist (q.val i) (q.val (i + 1)))
         (Fin.castSucc ⟨j - k, by omega⟩) := by
   simp [slideTimes]
 
@@ -173,8 +173,8 @@ private theorem continuous_slideTimes {n k : ℕ} {δ : Fin (n + 1) → ℝ} (h�
       slideTimes hr hδ x.1 x.2 j := by
   -- The vertex times are partial sums of continuous functions of the tuple.
   have hpartial : Continuous fun q : cyclicDistanceCut (X := M) δ ↦
-      Fin.partialSum (fun l ↦ nndist (q.val l) (q.val (l + 1))) (Fin.castSucc ⟨j - k, by omega⟩) :=
-    Continuous.finPartialSum (fun _ ↦ ((continuous_apply _).comp continuous_subtypeVal).nndist
+      Fin.partialSum (fun l ↦ nnDist (q.val l) (q.val (l + 1))) (Fin.castSucc ⟨j - k, by omega⟩) :=
+    Continuous.finPartialSum (fun _ ↦ ((continuous_apply _).comp continuous_subtypeVal).nnDist
       ((continuous_apply _).comp continuous_subtypeVal)) _
   refine ((unitInterval.toNNReal_continuous.comp (unitInterval.continuous_symm.comp
     continuous_fst)).mul (hpartial.comp continuous_snd)).add
@@ -194,7 +194,7 @@ private theorem slide_mem_cyclicDistanceCut {n k : ℕ} {δ : Fin (n + 1) → �
       cyclicDistanceCut δ' := by
   have hL := length_cyclicDistanceCutBrokenGeodesic_le hr hδ q
   have hvertex : (fun j : Fin (n + k + 1) ↦
-      Fin.partialSum (fun i ↦ nndist (q.val i) (q.val (i + 1)))
+      Fin.partialSum (fun i ↦ nnDist (q.val i) (q.val (i + 1)))
         (Fin.castSucc ⟨j - k, by omega⟩)) ∈
         cyclicDistanceCutTimes (cyclicDistanceCutBrokenGeodesic hr hδ q).length δ' := by
     rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop_eq_partialSum]

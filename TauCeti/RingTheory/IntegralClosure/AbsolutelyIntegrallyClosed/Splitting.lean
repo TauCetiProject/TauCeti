@@ -239,6 +239,15 @@ theorem quotientFunctor_map (J : Ideal D) (γ : D →+* K)
         (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) :=
   (rfl)
 
+/-- The morphism induced by `quotientFunctor J γ` on an inclusion `h : U ≤ V` sends the coset of
+`x` to the coset of `Subring.inclusion h x`. -/
+theorem quotientFunctor_map_mk (J : Ideal D) {U V : absolutelyIntegrallyClosedSubrings γ}
+    (h : U ≤ V) (x : U.val) :
+    ((quotientFunctor J γ).map (homOfLE h)) (Ideal.Quotient.mk (extendedIdeal J U) x) =
+      Ideal.Quotient.mk (extendedIdeal J V) (Subring.inclusion h x) := by
+  rw [quotientFunctor_map]
+  exact (CommRingCat.ofHom_apply _ _).trans Ideal.quotientMap_mk
+
 /-- Every prime `p` of `B / J B` lifts to `Spec (B' / J B')` for every
 `B' ∈ absolutelyIntegrallyClosedSubrings γ` with `B ≤ B' ≤ V`, for a suitable valuation subring
 `V` of `K` containing `B`. -/

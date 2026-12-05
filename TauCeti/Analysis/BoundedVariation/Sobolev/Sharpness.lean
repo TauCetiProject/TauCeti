@@ -48,9 +48,6 @@ theorem mul_eLpNorm_smul_indicator_ball_eq_totalVariationOn
   · simp only [ball_eq_empty.2 (not_lt.1 hr), indicator_empty, ← Pi.zero_def, smul_zero,
       eLpNorm_zero, totalVariationOn_zero, mul_zero]
   have hn : finrank ℝ E ≠ 0 := by exact_mod_cast hp.pos.ne'
-  have hp0 : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast hp.symm.pos.ne'
-  have hpower : 1 / (p : ℝ) = 1 - (finrank ℝ E : ℝ)⁻¹ := by
-    simpa only [one_div, NNReal.coe_natCast] using hp.coe.one_sub_inv.symm
   have hball : ENNReal.ofReal (finrank ℝ E * volume.real (ball (0 : E) 1) ^
       (finrank ℝ E : ℝ)⁻¹ * volume.real (ball c r) ^ (1 - (finrank ℝ E : ℝ)⁻¹)) =
       perimeter volume ⊤ (ball c r) := by
@@ -59,15 +56,8 @@ theorem mul_eLpNorm_smul_indicator_ball_eq_totalVariationOn
     rw [← ENNReal.ofReal_pow (by positivity),
       ← finrank_pow_mul_volume_ball_mul_volume_pow_eq_ofReal measure_ball_lt_top.ne hn,
       perimeter_ball_pow hn hr]
-  rw [ENNReal.ofReal_mul (mul_nonneg (Nat.cast_nonneg _) (Real.rpow_nonneg
-    measureReal_nonneg _)), ← ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg
-      (by rw [← hpower]; positivity), ofReal_measureReal measure_ball_lt_top.ne,
-    ← hpower, perimeter_def] at hball
-  simp only [Pi.one_def] at hball ⊢
-  rw [eLpNorm_const_smul, totalVariationOn_smul, eLpNorm_indicator_const
-    measurableSet_ball.nullMeasurableSet hp0 ENNReal.coe_ne_top]
-  simp only [eNorm_one, one_mul, ENNReal.coe_toReal]
-  rw [mul_left_comm, hball]
+  exact (mul_eLpNorm_smul_indicator_eq_totalVariationOn_iff hp a
+    measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne).2 (Or.inr hball)
 
 private theorem exists_smooth_ball_approximation
     (hp : 1 ≤ (p : ℝ≥0∞)) (c : E) (r : ℝ) :

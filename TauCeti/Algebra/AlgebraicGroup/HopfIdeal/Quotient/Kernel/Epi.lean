@@ -61,14 +61,15 @@ theorem epi_ofHom_of_kernelHopfIdeal_eq_augmentation (f : H ⟶ K)
   have hinj := mapPointsFunctor_app_injective_of_kernelHopfIdeal_eq_augmentation f hker
   refine ⟨fun {A} g h hgh ↦ ?_⟩
   let : Algebra R A := (g.hom.comp (algebraMap R K)).toAlgebra
-  let g' : K →ₐ[R] A := ⟨g.hom, fun _ ↦ rfl⟩
-  let h' : K →ₐ[R] A := ⟨h.hom, fun r ↦ by
+  let g' : K →ₐ[R] A := { toRingHom := g.hom, commutes' := fun _ ↦ rfl }
+  have hcomm (r : R) : h.hom (algebraMap R K r) = algebraMap R A r := by
     have he := RingHom.congr_fun (congrArg CommRingCat.Hom.hom hgh)
       (algebraMap R H r)
     -- The chosen algebra structure on `A` is restriction along `g`.
     change h.hom (algebraMap R K r) = g.hom (algebraMap R K r)
     rw [← f.hom.toAlgHom.commutes r]
-    exact he.symm⟩
+    exact he.symm
+  let h' : K →ₐ[R] A := { toRingHom := h.hom, commutes' := hcomm }
   have he : (CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R A) (toConv g') =
       (CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R A) (toConv h') := by
     apply WithConv.ofConv_injective

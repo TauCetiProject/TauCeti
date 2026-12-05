@@ -93,7 +93,7 @@ private theorem toMatrix_expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n �
     toMatrix π (expectationₗ π hπ x) =
       (LinearMap.range (toMatrix π).toLinearMap).starProjection (ofMatrix.symm x) := by
   simp only [expectationₗ, Submodule.starProjection_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe, ofMatrixₗ_symm_apply]
+    LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe, ofMatrixₗ_symm_apply]
   -- `ofInjective_symm_apply` is stated for the linear map `(toMatrix π).toLinearMap`, whose
   -- application is `toMatrix π` itself.
   exact LinearEquiv.ofInjective_symm_apply (f := (toMatrix π).toLinearMap)

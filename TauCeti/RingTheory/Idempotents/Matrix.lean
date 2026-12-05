@@ -119,7 +119,7 @@ theorem completeOrthogonalIdempotents_single_one :
 entry: `Matrix.cornerSingleOneEquiv` as an isomorphism of `R`-algebras. -/
 def cornerSingleOneAlgEquiv (R : Type*) [CommSemiring R] [Algebra R α] (i : n) :
     (isIdempotentElem_single_one (α := α) i).Corner ≃ₐ[R] α :=
-  AlgEquiv.ofRingEquiv (f := cornerSingleOneEquiv i) fun r ↦ by
+  AlgEquiv.ofCommutes (e := cornerSingleOneEquiv i) fun r ↦ by
     rw [cornerSingleOneEquiv_apply, IsIdempotentElem.Corner.val_algebraMap, Matrix.smul_apply,
       single_apply_same, Algebra.smul_def, mul_one]
 

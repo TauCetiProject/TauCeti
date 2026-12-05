@@ -470,7 +470,7 @@ theorem IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective_of
     obtain rfl : r = u := by simpa using hr
     have h1 : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (T ^ 0) r r = 1 := by
       rw [pow_zero, Module.End.one_eq_id]
-      exact LinearMap.rangeClosureExtension_id_self
+      exact sectionChartSobolevExtension_id_self
     rw [h1]
     exact Function.bijective_id
   | succ k ih =>

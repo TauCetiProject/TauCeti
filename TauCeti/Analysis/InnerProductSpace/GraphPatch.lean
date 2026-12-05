@@ -32,7 +32,9 @@ which is how a domain with `C^k` boundary is described near a boundary point. In
 * if `γ` is continuous on `U`, the closure of `Ω` is the closed region `{z | γ z ≤ ⟪z, ν⟫}`
   (`TauCeti.inter_closure_eq_inter_setOf_le_inner`), and the frontier of `Ω` is the graph
   `{z | ⟪z, ν⟫ = γ z}` (`TauCeti.inter_frontier_eq_inter_setOf_inner_eq`); `Ω` need not be open,
-  since the patch makes `U ∩ Ω` open;
+  since the patch makes `U ∩ Ω` open. So a frontier point `x ∈ U` satisfies `γ x = ⟪x, ν⟫`
+  (`TauCeti.apply_eq_inner_of_mem_frontier`), while a point `y ∈ U` lies in `Ω` exactly when
+  `γ y < ⟪y, ν⟫` (`TauCeti.mem_iff_lt_inner_of_inter_eq`, with no hypothesis on `γ`);
 * if `‖ν‖ = 1` and `γ` is `G`-Lipschitz, every segment from a point `x` on or above the graph to a
   point `x + ε ν + e` with `(1 + G) ‖e‖ ≤ ε` that stays in `U` lies in the closure of `Ω`
   (`TauCeti.segment_add_smul_add_subset_closure`): the graph rises by at most `G t ‖e‖` along
@@ -62,7 +64,10 @@ to reach a point of the boundary from inside the domain.
 
 A set `Ω` has *`C¹` graph boundary* (`Set.HasC1GraphBoundary`) if it has such a patch, on a ball
 and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. Such a
-set has Lipschitz graph boundary (`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). These
+set has Lipschitz graph boundary (`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). If it is
+bounded in a proper space, finitely many charts cover its compact frontier, so the derivatives of
+the height functions admit one common bound
+(`Set.HasC1GraphBoundary.exists_forall_mem_frontier_norm_fderiv_le`). These
 are the domains of global `W^{1,p}` regularity in
 `TauCeti/Analysis/PDE/Regularity/Boundary/GraphGradientLp.lean`.
 
@@ -145,6 +150,21 @@ theorem inter_frontier_eq_inter_setOf_inner_eq (hU : IsOpen U) (hν : ν ≠ 0)
     refine ⟨hy, ((hcl y).2 ⟨hy, heq.ge⟩).2, fun hyΩ => ?_⟩
     -- A point of `U ∩ Ω` lies strictly above the graph.
     exact (((Set.ext_iff.1 hΩ y).1 ⟨hy, interior_subset hyΩ⟩).2 : γ y < ⟪y, ν⟫_ℝ).ne heq.symm
+
+/-- Inside a graph patch `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}` on an open set `U`, with `γ` continuous
+on `U` and invariant along `ν ≠ 0`, a frontier point `x ∈ U` of `Ω` lies on the graph of `γ`. -/
+theorem apply_eq_inner_of_mem_frontier (hU : IsOpen U) (hν : ν ≠ 0)
+    (hγ : ContinuousOn γ U) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z)
+    (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {x : E} (hxU : x ∈ U) (hx : x ∈ frontier Ω) :
+    γ x = ⟪x, ν⟫_ℝ :=
+  ((Set.ext_iff.1 (inter_frontier_eq_inter_setOf_inner_eq hU hν hγ hγν hΩ) x).1
+    ⟨hxU, hx⟩).2.symm
+
+/-- Inside a graph patch `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}`, a point `y ∈ U` lies in `Ω` exactly
+when it lies strictly above the graph of `γ`. -/
+theorem mem_iff_lt_inner_of_inter_eq (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {y : E}
+    (hy : y ∈ U) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ := by
+  simpa [hy] using Set.ext_iff.1 hΩ y
 
 /-- **A ball above a point of a Lipschitz graph patch.** Let `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}`
 with `‖ν‖ = 1` and `γ` `G`-Lipschitz and invariant along `ν`. If `z` lies on or above the graph and
@@ -432,6 +452,31 @@ boundary. -/
 theorem HasC11GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC11GraphBoundary) :
     Ω.HasLipschitzGraphBoundary :=
   h.hasC1GraphBoundary.hasLipschitzGraphBoundary
+
+open Metric in
+/-- **One derivative bound for all boundary charts.** On a bounded set with `C¹` graph boundary in
+a proper space, the height functions of the boundary charts can be chosen with one common bound `K`
+on their derivatives: finitely many charts cover the compact frontier, and a chart at `y` on
+`B(y, r)` is a chart at every frontier point of `B(y, r / 2)`, on the ball of radius `r / 2`. -/
+theorem HasC1GraphBoundary.exists_forall_mem_frontier_norm_fderiv_le [ProperSpace E] {Ω : Set E}
+    (hbdry : Ω.HasC1GraphBoundary) (hΩ : Bornology.IsBounded Ω) :
+    ∃ K : ℝ≥0, ∀ x ∈ frontier Ω, ∃ (ν : E) (γ : E → ℝ) (r : ℝ), ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧
+      (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧ (∀ z, ‖fderiv ℝ γ z‖ ≤ K) ∧ 0 < r ∧
+      ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} := by
+  have hcpt : IsCompact (frontier Ω) :=
+    hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
+  choose ν γ G r hν hγ hγν hG hr hpatch using hasC1GraphBoundary_iff.1 hbdry
+  obtain ⟨t, ht⟩ := hcpt.elim_nhds_subcover' (fun x hx => ball x (r x hx / 2))
+    fun x hx => ball_mem_nhds x (half_pos (hr x hx))
+  refine ⟨t.sup fun y => G y y.property, fun x hx => ?_⟩
+  obtain ⟨⟨y, hy⟩, hyt, hxy⟩ := mem_iUnion₂.1 (ht hx)
+  have hsub : ball x (r y hy / 2) ⊆ ball y (r y hy) := fun z hz => by
+    rw [mem_ball] at hz hxy ⊢
+    linarith [dist_triangle z x y]
+  refine ⟨ν y hy, γ y hy, r y hy / 2, hν y hy, hγ y hy, hγν y hy,
+    fun z => (hG y hy z).trans (Finset.le_sup (f := fun y : frontier Ω => G y y.property) hyt),
+    half_pos (hr y hy), ?_⟩
+  rw [← inter_eq_left.2 hsub, inter_assoc, hpatch y hy, ← inter_assoc]
 
 end Set
 

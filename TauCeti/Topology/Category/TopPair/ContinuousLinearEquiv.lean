@@ -65,22 +65,23 @@ theorem complZeroPairIso_inv_fst_apply (f : E ≃L[R] F) (y : F) :
 `f` as a continuous linear map. -/
 theorem complZeroPairIso_hom (f : E ≃L[R] F) :
     f.complZeroPairIso.hom =
-      TopPair.ofSubsetMap (TopCat.ofHom ((f : E →L[R] F) : C(E, F))) f.mapsTo_compl_zero :=
+      TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass (f : E →L[R] F)))
+        f.mapsTo_compl_zero :=
   TopPair.hom_ext_of_fst _ (by
     ext x
     exact (f.complZeroPairIso_hom_fst_apply x).trans (TopPair.ofSubsetMap_fst_apply
-      (TopCat.ofHom ((f : E →L[R] F) : C(E, F))) f.mapsTo_compl_zero x).symm)
+      (TopCat.ofHom (ContinuousMap.ofClass (f : E →L[R] F))) f.mapsTo_compl_zero x).symm)
 
 /-- The inverse map of pairs underlying `ContinuousLinearEquiv.complZeroPairIso f` is the map
 induced by `f.symm` as a continuous linear map. -/
 theorem complZeroPairIso_inv (f : E ≃L[R] F) :
     f.complZeroPairIso.inv =
-      TopPair.ofSubsetMap (TopCat.ofHom ((f.symm : F →L[R] E) : C(F, E)))
+      TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass (f.symm : F →L[R] E)))
         f.symm.mapsTo_compl_zero :=
   TopPair.hom_ext_of_fst _ (by
     ext y
     exact (f.complZeroPairIso_inv_fst_apply y).trans (TopPair.ofSubsetMap_fst_apply
-      (TopCat.ofHom ((f.symm : F →L[R] E) : C(F, E))) f.symm.mapsTo_compl_zero y).symm)
+      (TopCat.ofHom (ContinuousMap.ofClass (f.symm : F →L[R] E))) f.symm.mapsTo_compl_zero y).symm)
 
 /-- The pair isomorphism of the identity is the identity. -/
 @[simp]

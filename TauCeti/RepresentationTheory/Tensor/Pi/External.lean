@@ -88,7 +88,8 @@ noncomputable def Equiv.piExternalTensor {W : ι → Type*} [∀ i, AddCommMonoi
     (piExternalTensor ρ).Equiv (piExternalTensor σ) :=
   .mk (PiTensorProduct.congr fun i ↦ (e i).toLinearEquiv) fun g ↦
     PiTensorProduct.ext <| MultilinearMap.ext fun v ↦ by
-      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap,
         piExternalTensor_apply_tprod, PiTensorProduct.congr_tprod]
       exact congrArg (PiTensorProduct.tprod R)
         (funext fun i ↦ IntertwiningMap.isIntertwining (ρ i) (σ i)
@@ -147,7 +148,7 @@ theorem isIrreducible_piExternalTensor [IsAlgClosed k]
   choose v hv using fun i ↦ exists_ne (0 : V i)
   have : Nontrivial (⨂[k] i, V i) := nontrivial_of_ne _ _ (PiTensorProduct.tprod_ne_zero hv)
   refine isIrreducible_of_asAlgebraHom_surjective _ ?_
-  rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
+  refine (asAlgebraHom_surjective_iff_span_range_eq_top _).mpr ?_
   -- The operators `⨂ᵢ ρᵢ(gᵢ)` span, as each `ρᵢ` is absolutely irreducible.
   have hρ' : (piExternalTensor ρ : (∀ i, G i) → _) =
       fun g ↦ PiTensorProduct.map fun i ↦ ρ i (g i) :=

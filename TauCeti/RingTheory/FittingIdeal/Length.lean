@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.Length
 public import TauCeti.RingTheory.FittingIdeal.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.FittingIdeal.Span
+import TauCeti.RingTheory.FittingIdeal.ValuationRing
 import TauCeti.RingTheory.Length
 
 /-!
@@ -34,6 +35,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
   length at most `n`, then `ϖ ^ n` multiplies the minors of `N ⊔ span R P` into those of `N`.
 * `Submodule.exists_mem_minorsIdeal_addVal_eq_length`: some maximal minor `F` of `N ⊆ R^ι` has
   `v(π F)` equal to the colength of `π(N)`.
+* `TauCeti.fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq`: a finite `O`-module of length `n`
+  has `Fitt₀ = 𝔪 ^ n`.
 
 ## References
 
@@ -74,7 +77,7 @@ theorem pow_mul_mem_minorsIdeal_of_length_map_mkQ_le {ϖ : O} (hϖ : Irreducible
     · rw [sup_eq_left.2 (span_le.2 fun x hx ↦ by simpa using hPN hx)] at hd
       exact Ideal.mul_mem_left _ _ hd
     -- A nonzero class of the image of `P` killed by `ϖ`, lifted to `u ∈ P`.
-    obtain ⟨u₀, hu₀P, hu₀N⟩ := IsConcreteLE.not_le_iff_exists.1 hPN
+    obtain ⟨u₀, hu₀P, hu₀N⟩ := not_le_iff_exists_mem_notMem.1 hPN
     have htors : Module.IsTorsion O (P.map (N.restrictScalars O).mkQ) :=
       isTorsion_of_length_ne_top (ne_top_of_le_ne_top (by simp) hP)
     obtain ⟨m, hy0, hϖy⟩ := TauCeti.exists_pow_smul_ne_zero_and_smul_eq_zero
@@ -135,3 +138,38 @@ theorem exists_mem_minorsIdeal_addVal_eq_length {ι : Type*} [Fintype ι] (π : 
     simpa using congr_fun (hnB i) j
 
 end Submodule
+
+namespace TauCeti
+
+variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+
+/-- **The zeroth Fitting ideal of a module of finite length.** Over a discrete valuation ring with
+maximal ideal `𝔪`, a finite module `Y` of length `n` has `Fitt₀(Y) = 𝔪 ^ n`. -/
+theorem fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq {Y : Type*} [AddCommGroup Y]
+    [Module O Y] [Module.Finite O Y] {n : ℕ} (h : length O Y = n) :
+    fittingIdeal O Y 0 = IsLocalRing.maximalIdeal O ^ n := by
+  induction n generalizing Y with
+  | zero =>
+    have : Subsingleton Y := length_eq_zero_iff.mp (by exact_mod_cast h)
+    rw [pow_zero, Ideal.one_eq_top, fittingIdeal_zero_eq_top_iff]
+    infer_instance
+  | succ n ih =>
+    -- A maximal proper submodule `N` of `Y ≠ 0` has simple quotient `Y ⧸ N ≃ O ⧸ 𝔪`.
+    have : Nontrivial Y := by
+      rw [← not_subsingleton_iff_nontrivial, ← length_eq_zero_iff (R := O), h]
+      exact_mod_cast n.succ_ne_zero
+    obtain ⟨N, hN, -⟩ := (eq_top_or_exists_le_coatom (⊥ : Submodule O Y)).resolve_left bot_ne_top
+    have hsimple : IsSimpleModule O (Y ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
+    obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp hsimple
+    rw [IsLocalRing.eq_maximalIdeal hI] at e
+    have hexact := LinearMap.exact_subtype_mkQ N
+    have hlen : length O N = n := by
+      have hadd := length_eq_add_of_exact N.subtype N.mkQ N.injective_subtype N.mkQ_surjective
+        hexact
+      rw [h, length_eq_one_iff.mpr hsimple] at hadd
+      exact WithTop.add_right_cancel ENat.one_ne_top (by exact_mod_cast hadd.symm)
+    have : Module.FinitePresentation O (Y ⧸ N) := Module.finitePresentation_of_finite O _
+    rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation N.injective_subtype N.mkQ_surjective
+      hexact, ih hlen, fittingIdeal_congr e, fittingIdeal_quotient_zero, pow_succ]
+
+end TauCeti

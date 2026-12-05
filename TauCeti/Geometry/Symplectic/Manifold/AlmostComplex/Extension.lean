@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Symplectic.Cayley.Bundle.Smooth
 
 /-!
 # Extending compatible almost complex structures from a closed region

@@ -196,7 +196,7 @@ theorem coactComponent_coactComponent (phi psi : C →ₗ[R] R) (m : M) :
   have hpair := congr($(_root_.LinearMap.tensorComponent_comp_tensorComponent
     (R := R) (M := M) phi psi)
       ((coact (R := R) (C := C) (M := M)).rTensor C (coact m)))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hpair
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hpair
   rw [coactComponent_apply, coactComponent_apply, hcoact, hpair, coassoc_apply,
     coactComponent_apply]
   simpa only [LinearMap.id_apply, LinearMap.lTensor_def, LinearMap.comp_assoc] using

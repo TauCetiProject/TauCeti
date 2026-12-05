@@ -31,6 +31,9 @@ the explicit cochain description of cohomology uses. This file identifies the tw
   between `Rep.ofDistribMulAction ℤ (G ⧸ H) (FixedPoints.addSubgroup H M)` and
   `(Rep.ofDistribMulAction ℤ G M).quotientToInvariants H`. It does not move an element of `M`
   (`TauCeti.ofDistribMulActionFixedPointsIso_hom_hom_apply_coe`).
+* `TauCeti.fixedPointsAddEquivQuotientToInvariants`: the same identification as an additive
+  equivalence, which intertwines the actions of `G ⧸ H`
+  (`TauCeti.fixedPointsAddEquivQuotientToInvariants_smul`).
 -/
 
 public section
@@ -72,5 +75,41 @@ theorem ofDistribMulActionFixedPointsIso_inv_hom_apply_coe
     (m : Representation.invariants ((Rep.ofDistribMulAction ℤ G M).ρ.comp H.subtype)) :
     ((ofDistribMulActionFixedPointsIso M H).inv.hom m).val = m.val :=
   (rfl)
+
+/-- **`M ^ H` is the carrier of `A.quotientToInvariants H`**: `ofDistribMulActionFixedPointsIso` as
+an additive equivalence between `FixedPoints.addSubgroup H M` and the invariant submodule of the
+restriction of `A = Rep.ofDistribMulAction ℤ G M` to `H`. -/
+noncomputable def fixedPointsAddEquivQuotientToInvariants :
+    FixedPoints.addSubgroup H M ≃+ (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H :=
+  (Representation.equivOfIso (ofDistribMulActionFixedPointsIso M H)).toLinearEquiv.toAddEquiv
+
+/-- `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying elements. -/
+@[simp]
+theorem fixedPointsAddEquivQuotientToInvariants_apply_coe (m : FixedPoints.addSubgroup H M) :
+    (fixedPointsAddEquivQuotientToInvariants M H m).val = m.val :=
+  -- `Representation.equivOfIso i` applies as `i.hom.hom` by definition; Mathlib states no
+  -- `apply` lemma for it.
+  ofDistribMulActionFixedPointsIso_hom_hom_apply_coe M H m
+
+/-- The inverse of `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying
+elements. -/
+@[simp]
+theorem fixedPointsAddEquivQuotientToInvariants_symm_apply_coe
+    (m : (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H) :
+    ((fixedPointsAddEquivQuotientToInvariants M H).symm m).val = m.val :=
+  -- The inverse of `Representation.equivOfIso i` applies as `i.inv.hom` by definition; Mathlib
+  -- states no `symm_apply` lemma for it.
+  ofDistribMulActionFixedPointsIso_inv_hom_apply_coe M H m
+
+/-- `fixedPointsAddEquivQuotientToInvariants` intertwines the actions of `G ⧸ H`. -/
+theorem fixedPointsAddEquivQuotientToInvariants_smul (q : G ⧸ H)
+    (m : FixedPoints.addSubgroup H M) :
+    fixedPointsAddEquivQuotientToInvariants M H (q • m) =
+      ((Rep.ofDistribMulAction ℤ G M).quotientToInvariants H).ρ q
+        (fixedPointsAddEquivQuotientToInvariants M H m) :=
+  -- `Representation.equivOfIso i` applies as `i.hom.hom` by definition, so this is the
+  -- intertwining property of that map.
+  Representation.IntertwiningMap.isIntertwining _ _
+    (ofDistribMulActionFixedPointsIso M H).hom.hom q m
 
 end TauCeti

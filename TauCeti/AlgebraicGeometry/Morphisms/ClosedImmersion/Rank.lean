@@ -54,7 +54,7 @@ private theorem isIso_of_finrank_comp_eq_spec {R A B : CommRingCat.{u}} (i : Spe
   have hψflat : ψ.hom.Flat := (Flat.SpecMap_iff (f := ψ)).mp inferInstance
   let := ψ.hom.toAlgebra
   let := (ψ ≫ φ).hom.toAlgebra
-  let F : A →ₐ[R] B := ⟨φ.hom, fun _ ↦ rfl⟩
+  let F : A →ₐ[R] B := { toRingHom := φ.hom, commutes' := fun _ ↦ rfl }
   have : Module.Finite R A := hψfin
   have : Module.Flat R A := hψflat
   have : Module.Finite R B := hfin

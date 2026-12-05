@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
@@ -27,6 +28,8 @@ character sums `TauCeti.subgroupCharSum`.
 
 * `MonoidHom.charEval`: evaluation `O[G] →ₐ[O] O` at a character, the `O[G]`-point
   `TauCeti.DiagonalizableGroup.point` of the diagonalizable group with values in `O`.
+* `Module.Basis.addMonoidAlgebraLift b t`: for a `ℤ`-basis `b` of an additive group `Y` and units
+  `t_j`, the character `O[Y] → O` of the additive group algebra sending `e_(b_j)` to `t_j`.
 
 ## Main results
 
@@ -163,3 +166,29 @@ theorem charEval_subgroupCharSum_one_eq_zero (ψ : G →* Oˣ) (H : Subgroup G) 
 end MonoidHom
 
 end Domain
+
+section Basis
+
+namespace Module.Basis
+
+variable {R : Type*} [CommSemiring R] {Y : Type*} [AddCommGroup Y] {κ : Type*}
+
+/-- The algebra map `R[Y] → R` sending `e_(b_j)` to the unit `t_j`, for a `ℤ`-basis `b` of `Y`:
+it sends `e_y` to the value at `y` of the extension `b.constr ℤ t` of `t` along `b`. -/
+noncomputable def addMonoidAlgebraLift (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) :
+    AddMonoidAlgebra R Y →ₐ[R] R :=
+  AddMonoidAlgebra.lift R R Y <| (Units.coeHom R).comp
+    (AddMonoidHom.toMultiplicativeLeft (b.constr ℤ fun j => Additive.ofMul (t j)).toAddMonoidHom)
+
+@[simp] theorem addMonoidAlgebraLift_single (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (y : Y) :
+    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single y 1) =
+      ((Additive.toMul (b.constr ℤ (fun j => Additive.ofMul (t j)) y) : Rˣ) : R) := by
+  simp [addMonoidAlgebraLift]
+
+theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
+    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single (b j) 1) = t j := by
+  rw [addMonoidAlgebraLift_single, Module.Basis.constr_basis, toMul_ofMul]
+
+end Module.Basis
+
+end Basis

@@ -220,7 +220,7 @@ theorem quotientEquiv_mk (Q : Submodule S N) (e : Module.Dual A P₁ ≃ₛₗ[�
   -- form locally so that the public quotient application lemmas can apply.
   with_unfolding_all
     change Submodule.Quotient.equiv _ Q e he (Submodule.Quotient.mk φ) = _
-    rw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    rw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Inverse quotient transport applies the inverse equivalence to a quotient representative. -/
 @[simp]
@@ -525,7 +525,7 @@ theorem linearEquiv_trans {q₁ : Q₁ →ₗ[A] Q₀}
           ext x
           have h₀ := LinearMap.congr_fun he x
           have h₁ := LinearMap.congr_fun hf (e₁ x)
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h₀ h₁ ⊢
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h₀ h₁ ⊢
           rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, h₀, h₁]) := by
   apply LinearEquiv.ext
   intro x
@@ -547,7 +547,7 @@ theorem linearEquiv_symm {q₁ : Q₁ →ₗ[A] Q₀} (e₀ : P₀ ≃ₗ[A] Q�
         (by
           ext x
           have h := LinearMap.congr_fun hsquare (e₁.symm x)
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             LinearEquiv.apply_symm_apply] at h ⊢
           rw [← h, LinearEquiv.symm_apply_apply]) := by
   apply LinearEquiv.ext

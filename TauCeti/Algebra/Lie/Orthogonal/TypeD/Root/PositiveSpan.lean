@@ -78,8 +78,8 @@ theorem differenceRootGenerator_mem_positiveSimpleRootMatrixLieSpan
   by_cases hadj : (i : ℕ) + 1 = (j : ℕ)
   · have hi : (i : ℕ) + 1 < n := hadj.trans_lt j.isLt
     have hnext : chainNext n i hi = j := Fin.ext (by simp [hadj])
-    rw [← hnext, differenceRootGenerator_chain_eq_rootGenerator n hn i hi]
-    exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn i
+    rw [← hnext, differenceRootGenerator_chain_eq_rootGenerator (K := K) n hn i hi]
+    exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn i.rev
   · have hi : (i : ℕ) + 1 < n := by omega
     let k := chainNext n i hi
     have hsucc : (i : ℕ) + 1 < (j : ℕ) := by omega
@@ -87,8 +87,8 @@ theorem differenceRootGenerator_mem_positiveSimpleRootMatrixLieSpan
       simpa [k, Fin.lt_def] using hsucc
     have hi_mem : differenceRootGenerator (K := K) i k ∈
         positiveSimpleRootMatrixLieSpan n hn := by
-      rw [differenceRootGenerator_chain_eq_rootGenerator n hn i hi]
-      exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn i
+      rw [differenceRootGenerator_chain_eq_rootGenerator (K := K) n hn i hi]
+      exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn i.rev
     have hj_mem : differenceRootGenerator (K := K) k j ∈
         positiveSimpleRootMatrixLieSpan n hn :=
       differenceRootGenerator_mem_positiveSimpleRootMatrixLieSpan n hn k j hkj
@@ -103,8 +103,8 @@ private theorem sumRootGenerator_last_mem_positiveSimpleRootMatrixLieSpan
       positiveSimpleRootMatrixLieSpan n hn := by
   by_cases hil : i = forkLeft n hn
   · subst i
-    rw [sumRootGenerator_fork_eq_rootGenerator n hn]
-    exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn (forkRight n hn)
+    rw [sumRootGenerator_fork_eq_rootGenerator (K := K) n hn]
+    exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn _
   · have hilt : i < forkLeft n hn := by
       rw [Fin.lt_def] at hi ⊢
       rw [forkRight_val] at hi
@@ -119,8 +119,8 @@ private theorem sumRootGenerator_last_mem_positiveSimpleRootMatrixLieSpan
       (K := K) n hn i (forkLeft n hn) hilt
     have hfork : sumRootGenerator (K := K) (forkLeft n hn) (forkRight n hn) ∈
         positiveSimpleRootMatrixLieSpan n hn := by
-      rw [sumRootGenerator_fork_eq_rootGenerator n hn]
-      exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn (forkRight n hn)
+      rw [sumRootGenerator_fork_eq_rootGenerator (K := K) n hn]
+      exact rootGenerator_inl_mem_positiveSimpleRootMatrixLieSpan n hn _
     rw [← lie_differenceRootGenerator_sumRootGenerator i (forkLeft n hn) (forkRight n hn)
       (forkLeft_ne_forkRight n hn)]
     exact LieSubalgebra.lie_mem _ hdiff hfork

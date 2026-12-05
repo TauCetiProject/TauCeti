@@ -99,11 +99,12 @@ instance (k : Type u) [Field k] :
       CategoryTheory.ObjectProperty (CommHopfAlgCat.{v} k)).IsClosedUnderIsomorphisms where
   of_iso {H K} e hH M _ _ _ _ _ := by
     let e' : H ≃ₐc[k] K := CommHopfAlgCat.ofIso e
-    let _ : Comodule k H M := Corestrict (e'.symm : K →ₗc[k] H)
+    let _ : Comodule k H M := Corestrict e'.symm.toBialgHom.toCoalgHom
     obtain ⟨v, hv, hvc⟩ := hasNonzeroFixedVector_iff.mp (hH M)
     refine hasNonzeroFixedVector_iff.mpr ⟨v, hv, ?_⟩
-    have hid : (e' : H →ₗc[k] K).comp (e'.symm : K →ₗc[k] H) = CoalgHom.id k K := by ext; simp
-    have h := congrArg (TensorProduct.map LinearMap.id (e' : H →ₗc[k] K).toLinearMap) hvc
+    have hid : e'.toBialgHom.toCoalgHom.comp e'.symm.toBialgHom.toCoalgHom = CoalgHom.id k K := by
+      ext; simp
+    have h := congrArg (TensorProduct.map LinearMap.id e'.toBialgHom.toCoalgHom.toLinearMap) hvc
     rw [← LinearMap.congr_fun (corestrictCoact_id (R := k) (M := M)) v, ← hid,
       corestrictCoact_comp]
     simpa using h

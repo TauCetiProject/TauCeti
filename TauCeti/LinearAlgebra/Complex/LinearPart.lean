@@ -40,13 +40,11 @@ a field `𝕜`. The hypothesis `[NeZero (2 : 𝕜)]` is assumed only where `½ +
 
 * `TauCeti.IsComplexLinear J J' F`: the commutation condition `F ∘ J = J' ∘ F`.
 * `TauCeti.IsComplexAntilinear J J' F`: the anticommutation condition `F ∘ J = -(J' ∘ F)`.
-* `TauCeti.complexLinearPart J J' F`: the complex-linear part `½ (F - J' ∘ F ∘ J)` (the `∂`
-  operator).
-* `TauCeti.complexAntilinearPart J J' F`: the complex-antilinear part `½ (F + J' ∘ F ∘ J)`
-  (the `∂̄` operator).
-* `TauCeti.complexLinearPartLinearMap J J'` /
-  `TauCeti.complexAntilinearPartLinearMap J J'`: the corresponding linear operators on
-  `V →ₗ[𝕜] W` (these become genuine projections only under `J ∘ J = -1` and `J' ∘ J' = -1`).
+* `TauCeti.complexLinearPart J J'`: the complex-linear part `F ↦ ½ (F - J' ∘ F ∘ J)` (the `∂`
+  operator), as a linear operator on `V →ₗ[𝕜] W`.
+* `TauCeti.complexAntilinearPart J J'`: the complex-antilinear part `F ↦ ½ (F + J' ∘ F ∘ J)`
+  (the `∂̄` operator), as a linear operator on `V →ₗ[𝕜] W`. These become genuine projections
+  only under `J ∘ J = -1` and `J' ∘ J' = -1`.
 * `TauCeti.complexLinearMaps J J'` / `TauCeti.complexAntilinearMaps J J'`: the submodules of
   complex-linear and complex-antilinear maps.
 
@@ -108,8 +106,8 @@ theorem isComplexLinear_of_apply {F : V →ₗ[R] W} (h : ∀ v, F (J v) = J' (F
 theorem IsComplexLinear.symm {e : V ≃ₗ[R] W} (h : IsComplexLinear J J' (e : V →ₗ[R] W)) :
     IsComplexLinear J' J (e.symm : W →ₗ[R] V) :=
   isComplexLinear_of_apply fun w => by
-    rw [LinearEquiv.coe_coe, e.symm_apply_eq, ← LinearEquiv.coe_coe, h.apply,
-      LinearEquiv.coe_coe, e.apply_symm_apply]
+    rw [LinearEquiv.coe_toLinearMap, e.symm_apply_eq, ← LinearEquiv.coe_toLinearMap, h.apply,
+      LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
 
 /-- The identity map is complex linear. -/
 theorem isComplexLinear_id : IsComplexLinear J J (LinearMap.id) := by
@@ -280,8 +278,9 @@ theorem IsComplexAntilinear.symm {e : V ≃ₗ[R] W}
     (h : IsComplexAntilinear J J' (e : V →ₗ[R] W)) :
     IsComplexAntilinear J' J (e.symm : W →ₗ[R] V) :=
   isComplexAntilinear_of_apply fun w => by
-    rw [LinearEquiv.coe_coe, e.symm_apply_eq, map_neg, ← LinearEquiv.coe_coe, h.apply,
-      LinearEquiv.coe_coe, e.apply_symm_apply, _root_.neg_neg]
+    rw [LinearEquiv.coe_toLinearMap, e.symm_apply_eq, map_neg, ← LinearEquiv.coe_toLinearMap,
+        h.apply,
+      LinearEquiv.coe_toLinearMap, e.apply_symm_apply, _root_.neg_neg]
 
 /-- Complex-linearity is unchanged after negating both source and target endomorphisms. -/
 theorem IsComplexLinear.neg_neg {F : V →ₗ[R] W} (h : IsComplexLinear J J' F) :
@@ -348,47 +347,17 @@ variable {𝕜 V W : Type*} [Field 𝕜]
   [AddCommMonoid V] [Module 𝕜 V]
   [AddCommGroup W] [Module 𝕜 W]
 
-/-- The complex-linear-part operator `F ↦ ∂F` as a linear map on `V →ₗ[𝕜] W`. -/
-noncomputable def complexLinearPartLinearMap (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
+/-- The complex-linear part `∂F = ½ (F - J' ∘ F ∘ J)` of a linear map, as a linear operator on
+`V →ₗ[𝕜] W`. -/
+noncomputable def complexLinearPart (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
     (V →ₗ[𝕜] W) →ₗ[𝕜] (V →ₗ[𝕜] W) :=
   (2⁻¹ : 𝕜) • (LinearMap.id - LinearMap.compRight 𝕜 J' ∘ₗ LinearMap.lcomp 𝕜 W J)
 
-/-- The complex-antilinear-part operator `F ↦ ∂̄F` as a linear map on `V →ₗ[𝕜] W`. -/
-noncomputable def complexAntilinearPartLinearMap (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
+/-- The complex-antilinear part `∂̄F = ½ (F + J' ∘ F ∘ J)` of a linear map, as a linear operator
+on `V →ₗ[𝕜] W`. -/
+noncomputable def complexAntilinearPart (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
     (V →ₗ[𝕜] W) →ₗ[𝕜] (V →ₗ[𝕜] W) :=
   (2⁻¹ : 𝕜) • (LinearMap.id + LinearMap.compRight 𝕜 J' ∘ₗ LinearMap.lcomp 𝕜 W J)
-
-/-- The complex-linear part `∂F = ½ (F - J' ∘ F ∘ J)` of a linear map. -/
-noncomputable def complexLinearPart (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F : V →ₗ[𝕜] W) :
-    V →ₗ[𝕜] W :=
-  complexLinearPartLinearMap J J' F
-
-/-- The complex-antilinear part `∂̄F = ½ (F + J' ∘ F ∘ J)` of a linear map. -/
-noncomputable def complexAntilinearPart (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W)
-    (F : V →ₗ[𝕜] W) : V →ₗ[𝕜] W :=
-  complexAntilinearPartLinearMap J J' F
-
-/-- The complex-linear-part operator, as a function, is `complexLinearPart J J'`. -/
-@[simp]
-theorem coe_complexLinearPartLinearMap (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
-    ⇑(complexLinearPartLinearMap J J') = complexLinearPart J J' :=
-  (rfl)
-
-/-- The complex-antilinear-part operator, as a function, is `complexAntilinearPart J J'`. -/
-@[simp]
-theorem coe_complexAntilinearPartLinearMap (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
-    ⇑(complexAntilinearPartLinearMap J J') = complexAntilinearPart J J' :=
-  (rfl)
-
-/-- The complex-linear-part operator sends `F` to its complex-linear part. -/
-theorem complexLinearPartLinearMap_apply (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F : V →ₗ[𝕜] W) :
-    complexLinearPartLinearMap J J' F = complexLinearPart J J' F :=
-  (rfl)
-
-/-- The complex-antilinear-part operator sends `F` to its complex-antilinear part. -/
-theorem complexAntilinearPartLinearMap_apply (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F : V →ₗ[𝕜] W) :
-    complexAntilinearPartLinearMap J J' F = complexAntilinearPart J J' F :=
-  (rfl)
 
 /-- The defining formula for the complex-linear part as a linear-map equality. -/
 theorem complexLinearPart_def (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F : V →ₗ[𝕜] W) :
@@ -424,73 +393,10 @@ theorem complexLinearPart_add_complexAntilinearPart [NeZero (2 : 𝕜)] (J : V �
 
 /-- The complex-linear-part and complex-antilinear-part operators add to the identity. -/
 @[simp]
-theorem complexLinearPartLinearMap_add_complexAntilinearPartLinearMap [NeZero (2 : 𝕜)]
+theorem complexLinearPart_add_complexAntilinearPart_eq_id [NeZero (2 : 𝕜)]
     (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
-    complexLinearPartLinearMap J J' + complexAntilinearPartLinearMap J J' = LinearMap.id :=
+    complexLinearPart J J' + complexAntilinearPart J J' = LinearMap.id :=
   LinearMap.ext (complexLinearPart_add_complexAntilinearPart J J')
-
-/-- The complex-linear part is additive in `F`. -/
-@[simp]
-theorem complexLinearPart_add (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F G : V →ₗ[𝕜] W) :
-    complexLinearPart J J' (F + G)
-      = complexLinearPart J J' F + complexLinearPart J J' G :=
-  map_add (complexLinearPartLinearMap J J') F G
-
-/-- The complex-antilinear part is additive in `F`. -/
-@[simp]
-theorem complexAntilinearPart_add (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F G : V →ₗ[𝕜] W) :
-    complexAntilinearPart J J' (F + G)
-      = complexAntilinearPart J J' F + complexAntilinearPart J J' G :=
-  map_add (complexAntilinearPartLinearMap J J') F G
-
-/-- The complex-linear part commutes with scalar multiplication in `F`. -/
-@[simp]
-theorem complexLinearPart_smul (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (c : 𝕜) (F : V →ₗ[𝕜] W) :
-    complexLinearPart J J' (c • F) = c • complexLinearPart J J' F :=
-  map_smul (complexLinearPartLinearMap J J') c F
-
-/-- The complex-antilinear part commutes with scalar multiplication in `F`. -/
-@[simp]
-theorem complexAntilinearPart_smul (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (c : 𝕜) (F : V →ₗ[𝕜] W) :
-    complexAntilinearPart J J' (c • F) = c • complexAntilinearPart J J' F :=
-  map_smul (complexAntilinearPartLinearMap J J') c F
-
-/-- The complex-linear part of the zero map is zero. -/
-@[simp]
-theorem complexLinearPart_zero (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
-    complexLinearPart J J' (0 : V →ₗ[𝕜] W) = 0 :=
-  map_zero (complexLinearPartLinearMap J J')
-
-/-- The complex-antilinear part of the zero map is zero. -/
-@[simp]
-theorem complexAntilinearPart_zero (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) :
-    complexAntilinearPart J J' (0 : V →ₗ[𝕜] W) = 0 :=
-  map_zero (complexAntilinearPartLinearMap J J')
-
-/-- The complex-linear part commutes with negation in `F`. -/
-@[simp]
-theorem complexLinearPart_neg (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F : V →ₗ[𝕜] W) :
-    complexLinearPart J J' (-F) = -complexLinearPart J J' F :=
-  map_neg (complexLinearPartLinearMap J J') F
-
-/-- The complex-antilinear part commutes with negation in `F`. -/
-@[simp]
-theorem complexAntilinearPart_neg (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F : V →ₗ[𝕜] W) :
-    complexAntilinearPart J J' (-F) = -complexAntilinearPart J J' F :=
-  map_neg (complexAntilinearPartLinearMap J J') F
-
-/-- The complex-linear part commutes with subtraction in `F`. -/
-@[simp]
-theorem complexLinearPart_sub (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F G : V →ₗ[𝕜] W) :
-    complexLinearPart J J' (F - G) = complexLinearPart J J' F - complexLinearPart J J' G :=
-  map_sub (complexLinearPartLinearMap J J') F G
-
-/-- The complex-antilinear part commutes with subtraction in `F`. -/
-@[simp]
-theorem complexAntilinearPart_sub (J : V →ₗ[𝕜] V) (J' : W →ₗ[𝕜] W) (F G : V →ₗ[𝕜] W) :
-    complexAntilinearPart J J' (F - G)
-      = complexAntilinearPart J J' F - complexAntilinearPart J J' G :=
-  map_sub (complexAntilinearPartLinearMap J J') F G
 
 /-- For an additive endomorphism `K` with `K² = -1`, such as an almost complex structure, the
 equation `a + K b = 0` is equivalent to `b = K a`. -/
@@ -572,9 +478,9 @@ theorem complexLinearPart_eq_and_complexAntilinearPart_eq_of_eq_add [NeZero (2 :
     (hA : IsComplexLinear J J' A) (hB : IsComplexAntilinear J J' B) (hF : F = A + B) :
     complexLinearPart J J' F = A ∧ complexAntilinearPart J J' F = B := by
   refine ⟨?_, ?_⟩
-  · rw [hF, complexLinearPart_add, hA.complexLinearPart_eq hJ',
+  · rw [hF, map_add, hA.complexLinearPart_eq hJ',
       hB.complexLinearPart_eq_zero hJ', add_zero]
-  · rw [hF, complexAntilinearPart_add, hA.complexAntilinearPart_eq_zero hJ',
+  · rw [hF, map_add, hA.complexAntilinearPart_eq_zero hJ',
       hB.complexAntilinearPart_eq hJ', zero_add]
 
 section Source

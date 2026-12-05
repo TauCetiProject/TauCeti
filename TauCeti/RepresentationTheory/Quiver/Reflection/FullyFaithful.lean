@@ -112,7 +112,7 @@ theorem reflectionFunctor_map_injective (hi : IsSink i)
       α.app j) h
     simp only at h1
     rw [reflectionFunctor_map_app_of_ne η hi hj, reflectionFunctor_map_app_of_ne η' hi hj] at h1
-    exact eq_of_eqToHom_conjugate _ _ h1
+    exact (eqToHom_conjugate_inj _ _).mp h1
   refine NatTrans.ext (funext fun j ↦ ?_)
   rcases eq_or_ne j i with rfl | hj
   · refine ModuleCat.hom_ext (LinearMap.ext fun y ↦ ?_)
@@ -191,9 +191,9 @@ private theorem homKer_coe_apply (f : LinearMap.ker (incomingSum M i))
     (homKer θ f).val e = homAway θ (hi.ne_of_hom e.2) (f.val e) := by
   have hnat := θ.naturality (reflectArrow i e.2).toPath
   rw [functorObj_map_reflectArrow M hi e.2, functorObj_map_reflectArrow N hi e.2] at hnat
-  have hstrip := eqToHom_conjugate_vertical_square_of_horizontal_square (reflectObj_self M hi)
+  have hstrip := (eqToHom_conjugate_vertical_square_iff_horizontal_square (reflectObj_self M hi)
     (reflectObj_of_ne M hi (hi.ne_of_hom e.2)) (reflectObj_of_ne N hi (hi.ne_of_hom e.2))
-    (reflectObj_self N hi) _ _ (θ.app e.1) (θ.app i) hnat
+    (reflectObj_self N hi) _ _ (θ.app e.1) (θ.app i)).mpr hnat
   exact (congrArg (fun g : ModuleCat.of k (LinearMap.ker (incomingSum M i)) ⟶ N.obj e.1 ↦ g f)
     hstrip).symm
 
@@ -295,9 +295,9 @@ private theorem homPreimageApp_naturality (hs : Function.Surjective (incomingSum
     have hnat := θ.naturality (reflectArrowOfNeOfNe ha hb e).toPath
     rw [functorObj_map_reflectArrowOfNeOfNe M hi ha hb e,
       functorObj_map_reflectArrowOfNeOfNe N hi ha hb e] at hnat
-    exact eqToHom_conjugate_vertical_square_of_horizontal_square (reflectObj_of_ne M hi ha)
+    exact (eqToHom_conjugate_vertical_square_iff_horizontal_square (reflectObj_of_ne M hi ha)
       (reflectObj_of_ne M hi hb)
-      (reflectObj_of_ne N hi hb) (reflectObj_of_ne N hi ha) _ _ (θ.app b) (θ.app a) hnat
+      (reflectObj_of_ne N hi hb) (reflectObj_of_ne N hi ha) _ _ (θ.app b) (θ.app a)).mpr hnat
 
 /-- **The preimage of `θ` under reflection.** -/
 private noncomputable def homPreimage (hs : Function.Surjective (incomingSum M i)) : M ⟶ N :=
@@ -313,7 +313,7 @@ private theorem reflectionFunctor_map_homPreimage (hs : Function.Surjective (inc
   refine NatTrans.ext (funext fun j ↦ ?_)
   by_cases hj : j = i
   · subst j
-    refine eq_of_eqToHom_conjugate (reflectObj_self M hi).symm (reflectObj_self N hi) ?_
+    refine (eqToHom_conjugate_inj (reflectObj_self M hi).symm (reflectObj_self N hi)).mp ?_
     refine ModuleCat.hom_ext (LinearMap.ext fun f ↦ Subtype.ext (funext fun e ↦ ?_))
     rw [reflectionFunctor_map_app_self_apply (homPreimage θ hs) hi f e,
       homPreimage_app, homPreimageApp_of_ne θ hs (hi.ne_of_hom e.2)]

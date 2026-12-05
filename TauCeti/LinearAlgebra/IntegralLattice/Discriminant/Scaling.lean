@@ -191,7 +191,7 @@ theorem discriminantGroupScaleEquiv_discriminantGroupEquiv_smul (e : Isometry L 
         (hL.coe_dualCarrierScaleEquivCarrier_apply hn x),
       QuotSMulTop.map_apply_mk]
     refine IsUnimodular.discriminantGroupScaleEquiv_mk_eq_mk_of_coe_eq _ hn ?_
-    rw [LinearEquiv.coe_coe, coe_carrierEquiv_apply, coe_dualCarrierEquiv_apply, smul_apply,
+    rw [LinearEquiv.coe_toLinearMap, coe_carrierEquiv_apply, coe_dualCarrierEquiv_apply, smul_apply,
       hL.coe_dualCarrierScaleEquivCarrier_apply hn, map_smul]
 
 /-- **Self-isometries act on rescaled discriminant groups by reduction.** For a unimodular

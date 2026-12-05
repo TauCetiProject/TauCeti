@@ -48,6 +48,9 @@ prime divisors of any level is bounded by the endpoint prime series, uniformly i
   `2 log 4`.
 * `ArithmeticFunction.vonMangoldt.div_mul_log_prime_pow`: at any prime power `p ^ k`,
   `Λ(p ^ k) / (p ^ k * log (p ^ k)) = (p⁻¹) ^ k / k`.
+* `ArithmeticFunction.vonMangoldt.div_log_prime_pow` and
+  `ArithmeticFunction.vonMangoldt.div_log_le_one`: `Λ(p ^ k) / log (p ^ k) = 1 / k`, so
+  `0 ≤ Λ(n) / log n ≤ 1`.
 -/
 
 public section
@@ -282,5 +285,25 @@ theorem div_mul_log_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
   have hlog : Real.log (p : ℝ) ≠ 0 := (Real.log_pos (mod_cast hp.one_lt)).ne'
   rw [vonMangoldt_apply_pow hk, vonMangoldt_apply_prime hp, Nat.cast_pow, Real.log_pow, inv_pow]
   field_simp
+
+/-- At any prime power `p ^ k`, `Λ(p ^ k) / log (p ^ k) = 1 / k` (for `k = 0` both sides vanish,
+the right side by division by zero): the weight of `p ^ k` in Riemann's prime count. -/
+theorem div_log_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    vonMangoldt (p ^ k) / Real.log ((p ^ k : ℕ) : ℝ) = 1 / (k : ℝ) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  have hlog : Real.log (p : ℝ) ≠ 0 := (Real.log_pos (mod_cast hp.one_lt)).ne'
+  rw [vonMangoldt_apply_pow hk, vonMangoldt_apply_prime hp, Nat.cast_pow, Real.log_pow]
+  field_simp
+
+theorem div_log_nonneg (n : ℕ) : 0 ≤ vonMangoldt n / Real.log n :=
+  div_nonneg vonMangoldt_nonneg (Real.log_natCast_nonneg n)
+
+/-- `Λ(n) / log n ≤ 1` for every `n`. -/
+theorem div_log_le_one (n : ℕ) : vonMangoldt n / Real.log n ≤ 1 := by
+  rcases (Real.log_natCast_nonneg n).eq_or_lt with h | h
+  · rw [← h, div_zero]
+    exact zero_le_one
+  · exact (div_le_one h).mpr vonMangoldt_le_log
 
 end ArithmeticFunction.vonMangoldt

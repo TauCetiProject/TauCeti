@@ -173,7 +173,7 @@ noncomputable def valueGroupMap :
       untiltFraction_algebraMap, Units.coe_map]
   map_zero' := congrArg Quotient.mk'' (map_zero (untiltFraction V p K L))
   map_one' := congrArg Quotient.mk'' (map_one (untiltFraction V p K L))
-  map_mul' a b := Quotient.inductionOn₂' a b fun z w ↦
+  map_mul' a b := Quotient.inductionOn₂ a b fun z w ↦
     congrArg Quotient.mk'' (map_mul (untiltFraction V p K L) z w)
 
 /-- The sharp map on value groups sends the value of `z ∈ Frac(V♭)` to the value of its image in

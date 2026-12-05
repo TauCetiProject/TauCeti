@@ -238,7 +238,7 @@ theorem exists_isOpen_branchProduct_eq_pow
         ∀ w ∈ χ.source, branchProduct V φ (mk I u w) =
           χ w ^ coincidentBranchMultiplicity I u z := by
   obtain ⟨W₀, hW₀, hcount⟩ :=
-    exists_mem_nhds_forall_eventually_ncard_inter_preimage_mk_eq hu hJu hne z
+    exists_mem_nhds_forall_eventually_ncard_inter_preimage_singleton_mk_eq hu hJu hne z
   obtain ⟨U, hUsub, hUo, hzU, his⟩ :=
     exists_isOpen_forall_mem_closure_apply_eq_imp_eq (hu.of_le one_le_two) hJu hne
       (inter_mem hW (inter_mem hW₀ (φ.open_source.mem_nhds hzφ)))
@@ -250,13 +250,7 @@ theorem exists_isOpen_branchProduct_eq_pow
     exact φ.injOn hy hzφ (hy0.trans hφ0.symm)
   obtain ⟨V, hVU, hVo, hzV, hf, hzero⟩ :=
     exists_isOpen_branchProduct hu hJu hne hφhol hφ0 hφzero (hUo.mem_nhds hzU)
-  have hcnt : ∀ᶠ w in 𝓝 z, w ∉ criticalValuePreimage I u →
-      (V ∩ mk I u ⁻¹' {mk I u w}).ncard = coincidentBranchMultiplicity I u z := by
-    filter_upwards [continuous_mk.continuousAt.tendsto.eventually
-      (hcount V (hVo.mem_nhds hzV) (fun y hy ↦ (hUsub (hVU hy)).2.1))] with w hw hwB
-    have hwB' : w ∉ mk I u ⁻¹' (mk I u '' criticalValuePreimage I u) := by
-      rwa [preimage_image_mk_criticalValuePreimage hu.continuous]
-    exact hw hwB'
+  have hcnt := hcount V (hVo.mem_nhds hzV) (fun y hy ↦ (hUsub (hVU hy)).2.1)
   have hzero' := Filter.Eventually.of_forall (f := 𝓝 z) fun w ↦ hzero (mk I u w)
   obtain ⟨hm, hchart⟩ := localMultiplicity_branchProduct_comp_mk_and_exists_chart hu hJu hne
     (fun y hy h ↦ his y (closure_mono hVU hy) (apply_eq_of_mk_eq hu.continuous h))

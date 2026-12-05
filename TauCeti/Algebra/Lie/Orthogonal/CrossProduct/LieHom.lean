@@ -62,7 +62,7 @@ def soThreeLieHom (a : Fin 3 → L) (h₀ : ⁅a 0, a 1⁆ = a 2) (h₁ : ⁅a 1
       have h₁' : ⁅a 2, a 1⁆ = -a 0 := by rw [← lie_skew, h₁]
       have h₂' : ⁅a 0, a 2⁆ = -a 1 := by rw [← lie_skew, h₂]
       simp only [LinearMap.toFun_eq_coe, lie_soThreeEquiv, LinearMap.coe_comp,
-        LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.symm_apply_apply,
+        LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.symm_apply_apply,
         Fintype.linearCombination_apply, Fin.sum_univ_three,
         cross_apply, lie_add, add_lie, smul_lie, lie_smul, lie_self, h₀, h₁, h₂, h₀', h₁', h₂',
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,

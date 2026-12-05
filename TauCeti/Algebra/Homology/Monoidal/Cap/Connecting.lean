@@ -96,7 +96,7 @@ private lemma capCycles_homologyπ_δ (p q n : ℕ) (h : p + q = n)
   -- `(-1)^p c₁ ⌢ f^*φ₀`
   have hδ := hS'.δ_eq (q + 1) q (by simp)
     ((c₃ ≫ capCycles k D₃ a₃ p (q + 1) (n + 1) (by omega) φ) ≫ S'.X₃.iCycles (q + 1))
-    (by simp [capChain_comp_d_of_cycles _ _ p q n h])
+    (by simp [-capChain_apply, capChain_comp_d_of_cycles _ _ p q n h])
     (x₂ ≫ capChain k D₂ a₂ p (q + 1) (n + 1) (by omega) φ₀)
     (by rw [Category.assoc, hnat₂, reassoc_of% h₂]; simp [φ₀])
     (((-1 : ℤ) ^ p) • (c₁ ≫ S.X₁.iCycles n ≫ capChain k D₁ a₁ p q n h (f.f p ≫ φ₀)))
@@ -106,7 +106,11 @@ private lemma capCycles_homologyπ_δ (p q n : ℕ) (h : p + q = n)
   · simp [← cancel_mono (S'.X₃.iCycles (q + 1))]
   · rw [← Preadditive.zsmul_comp]
     congr 1
-    simp [← cancel_mono (S'.X₁.iCycles q), φ₀, iCycles_cyclesMap_linearYonedaFunctor_map_apply]
+    simp only [Int.reduceNeg, ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      capChain_apply, ← cancel_mono (S'.X₁.iCycles q), Linear.smul_comp, Category.assoc,
+      capCycles_i, liftCycles_i, φ₀]
+    -- `simp` no longer rewrites the cycle inclusion through the functor-object alias.
+    erw [iCycles_cyclesMap_linearYonedaFunctor_map_apply]
 
 include hD₁ ha₁ hD₂ ha₂ in
 /-- **The cap product commutes with connecting morphisms**, up to the sign `(-1)^p`. Let

@@ -245,8 +245,8 @@ theorem explicitMap2_explicitInfl2_eq_zero (x : L.H F 2) :
     (L.top.toSubgroup.subgroupOf L.ground.toSubgroup) M
     (ContinuousMonoidHom.subgroupSubtype _) (AddMonoidHom.id _) continuous_id
     (ContinuousMonoidHom.id_subgroupSubtype_smul _ _) L.top.toSubgroup M
-    ((Subgroup.subgroupOfContinuousMulEquivOfLe
-      (OpenSubgroup.toSubgroup_le.2 L.top_le_ground)).symm : _ →ₜ* _)
+    (Subgroup.subgroupOfContinuousMulEquivOfLe
+      (OpenSubgroup.toSubgroup_le.2 L.top_le_ground)).symm.toContinuousMonoidHom
     (AddMonoidHom.id _) continuous_id fun _ _ => rfl
   rw [← explicitRes2_eq_explicitMap2] at h1
   refine (DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_) _).trans

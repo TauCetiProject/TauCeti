@@ -72,7 +72,8 @@ theorem equiv_isUnitSMul_apply (F : k → k) (hF : ∀ i, IsUnit (algebraMap k K
     b.equiv (b.isUnitSMul hF) (Equiv.refl ι) x = b.scale ν F x := by
   have h : (b.equiv (b.isUnitSMul hF) (Equiv.refl ι) : L →ₗ[K] L) = b.scale ν F :=
     b.ext fun i ↦ by
-      rw [LinearEquiv.coe_coe, equiv_apply, Equiv.refl_apply, isUnitSMul_apply, scale_apply_basis]
+      rw [LinearEquiv.coe_toLinearMap, equiv_apply, Equiv.refl_apply, isUnitSMul_apply,
+        scale_apply_basis]
   exact LinearMap.congr_fun h x
 
 end Module.Basis

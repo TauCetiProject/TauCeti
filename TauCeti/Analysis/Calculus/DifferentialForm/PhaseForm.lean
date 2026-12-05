@@ -108,7 +108,7 @@ theorem extDeriv_phaseForm (hα : ContDiffAt ℝ 2 α x) (h : α x ≠ 0) :
     ofSubsingletonLIE_apply, ofSubsingleton_apply_apply, ContinuousLinearMap.compL_apply,
     imCLM_apply, smul_eq_mul, hsymm.eq (v 0) (v 1)]
   -- The `α⁻¹ d²α` terms cancel by the symmetry of `d²α`, and so do the `-α⁻² dα ⊗ dα` terms.
-  rw [← sub_im, coe_zero, Pi.zero_apply]
+  rw [← sub_im, FunLike.coe_zero, Pi.zero_apply]
   convert zero_im using 2
   ring
 
@@ -127,7 +127,7 @@ theorem phaseForm_mul (hu : DifferentiableAt ℝ u x) (hα : DifferentiableAt �
     (hu₀ : u x ≠ 0) (hα₀ : α x ≠ 0) :
     phaseForm (u * α) x = phaseForm u x + phaseForm α x := by
   ext v
-  simp only [phaseForm_apply, Pi.mul_apply, ContinuousAlternatingMap.add_apply,
+  simp only [phaseForm_apply, Pi.mul_apply, add_apply,
     fderiv_mul hu hα, _root_.add_apply, _root_.smul_apply, smul_eq_mul, ← add_im]
   congr 1
   field_simp

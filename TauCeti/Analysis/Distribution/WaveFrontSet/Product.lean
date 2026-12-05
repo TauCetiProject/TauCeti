@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convolution.ConeDecay
 import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.OppositeCones
 
@@ -134,8 +135,9 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
 * `Distribution.cutoffProduct_comm`, `Distribution.product_comm`: commutativity.
 * `Distribution.dsupport_product_subset`: the support lies in `supp S ∩ supp T`.
 * `Distribution.product_apply_of_apply_eq_integral_right`,
-  `Distribution.product_apply_of_apply_eq_integral_left`: the product with a smooth function is
-  multiplication by that function.
+  `Distribution.product_apply_of_apply_eq_integral_left`, `Distribution.ofFun_product`,
+  `Distribution.product_ofFun`: the product with a smooth function is multiplication by that
+  function.
 * `Distribution.waveFrontSet_product_subset`: Hörmander's pointwise bound for the wave front set
   of the product.
 * `Distribution.singularSupport_product_subset`: the singular support of `S T` lies in the union
@@ -928,7 +930,7 @@ theorem cutoffProduct_apply_eq_integral {φ : 𝓓(Ω, ℂ)} (h : NoOppositeCove
   rw [cutoffProduct_apply]
   refine (h.integral_localFourier_mul_localFourier_neg_eq ?_
     (toSchwartzMapCLM ℂ (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) (fun x ↦ ?_) (fun x ↦ ?_)).symm
-  · refine (tsupport_comp_subset ofReal_zero _).trans
+  · refine (tsupport_postcompCLM_subset _ ψ).trans
       (hψχ.trans fun x hx ↦ subset_tsupport _ ?_)
     simp [hφχ x hx]
   · by_cases hx : x ∈ tsupport χ
@@ -1146,11 +1148,11 @@ theorem dsupport_product_subset (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
   -- support of `S`, where `S (χ e_η) = 0`.
   have hS : IsVanishingOn (S.product T h) (dsupport S)ᶜ :=
     isVanishingOn_product h isClosed_dsupport.isOpen_compl fun φ hφ U hU hφU ψ hψ ↦ by
-      obtain ⟨χ, -, hχψ, hχ⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-        ((hU.inter isClosed_dsupport.isOpen_compl).inter Ω.isOpen)
+      obtain ⟨χ, -, hχψ, hχ⟩ := exists_cutoff_tsupport_subset (n := ⊤)
+        ψ.hasCompactSupport.isCompact ((hU.inter isClosed_dsupport.isOpen_compl).inter Ω.isOpen)
         (subset_inter hψ ψ.tsupport_subset) inter_subset_right
       have hdis : Disjoint (tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) (dsupport S) :=
-        disjoint_compl_left.mono_left ((tsupport_comp_subset ofReal_zero _).trans
+        disjoint_compl_left.mono_left ((tsupport_postcompCLM_subset _ _).trans
           (hχ.trans (inter_subset_left.trans inter_subset_right)))
       rw [cutoffProduct_apply_eq_integral hφ (fun x hx ↦ hφU (hχ hx).1.1) fun x hx ↦
         hχψ.self_of_nhdsSet x hx]
@@ -1201,6 +1203,27 @@ theorem product_apply_of_apply_eq_integral_left (h : ∀ x, NoOppositeCovectorsO
   by_cases hx : x ∈ tsupport ψ
   · simp [hχ, hφ1.self_of_nhdsSet x hx]
   · simp [hχ, image_eq_zero_of_notMem_tsupport hx]
+
+/-- **The product with a smooth function, on the left, in closed form.** The product of the
+function `g`, real and smooth on `Ω`, with a distribution `T` is the multiple `g T` of `T`. -/
+theorem ofFun_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
+    (h : ∀ x, NoOppositeCovectorsOn (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) T {x}) :
+    (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤).product T h = smulLeftCLMOfContDiffOn hg T := by
+  have hgc : ContDiffOn ℝ ∞ (fun y ↦ (g y : ℂ)) Ω := ofRealCLM.contDiff.comp_contDiffOn hg
+  ext ψ
+  rw [product_apply_of_apply_eq_integral_left h Ω.isOpen hgc
+      (fun χ _ ↦ ofFun_apply (hgc.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet))
+      ψ.tsupport_subset (χ := postcompCLM (𝕜 := ℝ) ofRealCLM
+        (TestFunction.smulLeftCLMOfContDiffOn hg ψ))
+        fun x ↦ by simp [TestFunction.smulLeftCLMOfContDiffOn_apply, mul_comm],
+    complexPairing_postcompCLM_ofRealCLM, smulLeftCLMOfContDiffOn_apply]
+
+/-- **The product with a smooth function, on the right, in closed form.** The product of a
+distribution `T` with the function `g`, real and smooth on `Ω`, is the multiple `g T` of `T`. -/
+theorem product_ofFun {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
+    (h : ∀ x, NoOppositeCovectorsOn T (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) {x}) :
+    T.product (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) h = smulLeftCLMOfContDiffOn hg T := by
+  rw [← product_comm h, ofFun_product hg]
 
 /-! ### The wave front set of the product -/
 
@@ -1326,7 +1349,7 @@ theorem mapCLM_conj_product (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
   obtain ⟨χ, U, hU, hxU, hχU, hχW⟩ := exists_eqOn_one_tsupport_subset (𝕜 := ℝ) (n := ⊤) hW hx
   set φ : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) ofRealCLM χ
   have hφ : NoOppositeCovectorsOn S T (tsupport φ) :=
-    hWc.mono ((tsupport_comp_subset ofReal_zero _).trans hχW)
+    hWc.mono ((tsupport_postcompCLM_subset _ χ).trans hχW)
   have hφU : EqOn φ 1 U := fun y hy ↦ by simp [φ, hχU hy]
   refine ⟨φ, hφ.mapCLM_conj, U, hU, hxU, hφU, fun ψ hψ ↦ ?_⟩
   have hφc : postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap φ = φ := by

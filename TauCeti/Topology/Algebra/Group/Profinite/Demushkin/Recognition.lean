@@ -152,7 +152,7 @@ theorem natCard_H2_sq_le_natCard_H2_ker (χ : G →ₜ* Multiplicative (ZMod p))
     erw [explicitMap2Equiv_apply]
     rw [explicitMap2_explicitCup11 (μ' := AddMonoidHom.mul) (hμ' := continuous_mul)
       (hequiv' := smul_mul_smul_of_smul_eq_self htriv)
-      (φ := (ContinuousMulEquiv.refl G : G →ₜ* G)) (fM := AddMonoidHom.id (ZMod p))
+      (φ := (ContinuousMulEquiv.refl G).toContinuousMonoidHom) (fM := AddMonoidHom.id (ZMod p))
       (fN := AddEquiv.ulift.toAddMonoidHom) (fP := AddEquiv.ulift.toAddMonoidHom)
       (hcM := continuous_id) (hcN := continuous_of_discreteTopology)
       (hcP := continuous_of_discreteTopology) (hfM := fun _ _ ↦ rfl) (hfN := fun _ _ ↦ rfl)

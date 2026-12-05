@@ -122,7 +122,7 @@ theorem continuous_lieSmoothVectorsAction {X : ι → LeftInvariantDerivation I 
     (Seminorm.IsBounded.of_real fun k ↦
       ⟨{k}, ‖L‖ * (1 + ∑ j, ∑ i, |c j i|) ^ k, fun v ↦ ?_⟩)
   simp only [Finset.sup_singleton, seminormFamily_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply]
+    LinearEquiv.coe_toLinearMap, linearEquiv_apply, linearEquiv_symm_apply]
   refine (wordSeminorm_lieSmoothVectorsAction_le X k g
     (fun u ↦ by simpa only [L, ContinuousLinearMap.coe_restrictScalars'] using L.le_opNorm u)
     _).trans ?_

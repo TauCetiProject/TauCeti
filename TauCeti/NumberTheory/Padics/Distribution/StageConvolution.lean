@@ -32,6 +32,8 @@ limit, the distribution space, or measure convolution.
   `(compLeft φ _).comp (comulCurried K)`.
 * `TauCeti.LocallyAnalyticDistribution.opNorm_convolveFunRightStage_le`: operator norm bound
   `‖convolveFunRightStage φ‖ ≤ ‖φ‖`.
+* `TauCeti.LocallyAnalyticDistribution.continuous_convolveFunRightStage`: `convolveFunRightStage`
+  is continuous in the functional.
 * `TauCeti.LocallyAnalyticDistribution.eval_convolveFunRightStage`: evaluation gives
   `φ (AnalyticStage.translate K x c)`.
 * `TauCeti.LocallyAnalyticDistribution.eval_convolveFunRightStage_zero`,
@@ -101,6 +103,15 @@ theorem norm_convolveFunRightStage_apply_le {h : ℕ} (φ : AnalyticStage p h K 
 theorem opNorm_convolveFunRightStage_le {h : ℕ} (φ : AnalyticStage p h K →L[K] K) :
     ‖convolveFunRightStage φ‖ ≤ ‖φ‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg φ) (norm_convolveFunRightStage_apply_le φ)
+
+/-- Stage-level right convolution depends continuously on the functional: it is a linear map
+bounded by `‖convolveFunRightStage φ‖ ≤ ‖φ‖`. -/
+@[fun_prop]
+theorem continuous_convolveFunRightStage {h : ℕ} :
+    Continuous (convolveFunRightStage (p := p) (K := K) (h := h)) :=
+  AddMonoidHomClass.continuous_of_bound (convolveFunRightStage (p := p) (K := K) (h := h)) 1
+    fun φ ↦ by
+      simpa only [one_mul] using opNorm_convolveFunRightStage_le φ
 
 /-- Evaluating `convolveFunRightStage φ c` at `x` applies `φ` to the translate of `c` by `x`. -/
 @[simp]

@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Khintchine.Matrix.Gauge
 
 import TauCeti.Analysis.CStarAlgebra.Khintchine.Dual
+import TauCeti.Analysis.CStarAlgebra.Khintchine.Matrix.SquareFunction
 import TauCeti.Analysis.CStarAlgebra.Matrix.LinearMap
 import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Duality
-import TauCeti.Analysis.CStarAlgebra.RademacherSum
 import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 
 /-!
@@ -28,8 +28,8 @@ prove this by combining:
 2. Column/row trace-pairing duality from `TauCeti.Analysis.CStarAlgebra.Matrix.Schatten` lifted to
    `rowColumnSumGauge 1`.
 3. `Seminorm.exists_dual_apply_eq_and_norm_le`, `CStarMatrix.existsUnique_sum_trace_mul_eq`, and
-   `TauCeti.exists_rademacherCoeff_eq_and_norm_le` for `(√3)⁻¹`, plus sign-cube Bessel duality
-   (`TauCeti.norm_rowSquare_rademacherCoeff_le`) for `1`.
+   `TauCeti.exists_rademacherCoeff_eq_and_norm_le` for `(√3)⁻¹`, while the upper constant `1` is
+   the case `p = 1` of `TauCeti.randomSumGauge_le_rowColumnSumGauge`.
 
 ## Main declarations
 
@@ -38,8 +38,6 @@ prove this by combining:
 * `TauCeti.isGreatest_rowColumnSumGauge_one`, `TauCeti.rowColumnSumGauge_one_eq_sSup`,
   `TauCeti.sum_trace_rademacherCoeff_mul`, `TauCeti.isGreatest_randomSumGauge_one`,
   `TauCeti.randomSumGauge_one_eq_sSup`
-* `TauCeti.randomSumGauge_one_le_matrixLpGauge_columnSquare`,
-  `TauCeti.randomSumGauge_one_le_matrixLpGauge_rowSquare`
 * `TauCeti.matrix_khintchine_one`
 
 ## References
@@ -200,30 +198,6 @@ theorem randomSumGauge_one_eq_sSup (a : ι → CStarMatrix m m ℂ) :
         r = ‖∑ k, Matrix.trace (CStarMatrix.ofMatrix.symm (rademacherCoeff ℝ Φ k * a k))‖} :=
   (isGreatest_randomSumGauge_one a).csSup_eq.symm
 
-/-- Column upper bound at `p = 1`: `randomSumGauge 1 b ≤ matrixLpGauge 1 (columnSquare b)`. -/
-theorem randomSumGauge_one_le_matrixLpGauge_columnSquare (b : ι → CStarMatrix m m ℂ) :
-    randomSumGauge 1 b ≤ matrixLpGauge 1 (columnSquare b) := by
-  obtain ⟨Φ, hΦ_norm, hexp⟩ :=
-    exists_norm_le_one_and_sum_trace_rademacherCoeff_mul_eq_randomSumGauge_one b
-  rw [← Real.norm_of_nonneg (randomSumGauge_nonneg 1 b), ← Complex.norm_real, ← hexp]
-  exact (norm_sum_trace_mul_le_norm_rowSquare_mul_matrixLpGauge_one_columnSquare
-    (rademacherCoeff ℝ Φ) b).trans <|
-    mul_le_of_le_one_left (matrixLpGauge_nonneg 1 _) (norm_rowSquare_rademacherCoeff_le hΦ_norm)
-
-/-- Row upper bound at `p = 1`: `randomSumGauge 1 c ≤ matrixLpGauge 1 (rowSquare c)`. -/
-theorem randomSumGauge_one_le_matrixLpGauge_rowSquare (c : ι → CStarMatrix m m ℂ) :
-    randomSumGauge 1 c ≤ matrixLpGauge 1 (rowSquare c) := by
-  rw [← randomSumGauge_star 1 c, rowSquare_eq_columnSquare_star]
-  exact randomSumGauge_one_le_matrixLpGauge_columnSquare (fun k => star (c k))
-
-/-- Upper bound in the `p = 1` noncommutative Khintchine inequality:
-`randomSumGauge 1 a ≤ rowColumnSumGauge 1 a`. -/
-theorem randomSumGauge_one_le_rowColumnSumGauge (a : ι → CStarMatrix m m ℂ) :
-    randomSumGauge 1 a ≤ rowColumnSumGauge 1 a :=
-  le_rowColumnSumGauge fun b c h => h ▸ (randomSumGauge_add_le le_rfl b c).trans
-    (add_le_add (randomSumGauge_one_le_matrixLpGauge_columnSquare b)
-      (randomSumGauge_one_le_matrixLpGauge_rowSquare c))
-
 /-- Lower bound in the `p = 1` noncommutative Khintchine inequality:
 `(Real.sqrt 3)⁻¹ * rowColumnSumGauge 1 a ≤ randomSumGauge 1 a`. -/
 theorem inv_sqrt_three_mul_rowColumnSumGauge_le_randomSumGauge_one (a : ι → CStarMatrix m m ℂ) :
@@ -248,7 +222,7 @@ theorem matrix_khintchine_one (a : ι → CStarMatrix m m ℂ) :
     (Real.sqrt 3)⁻¹ * rowColumnSumGauge 1 a ≤ randomSumGauge 1 a ∧
       randomSumGauge 1 a ≤ rowColumnSumGauge 1 a :=
   ⟨inv_sqrt_three_mul_rowColumnSumGauge_le_randomSumGauge_one a,
-    randomSumGauge_one_le_rowColumnSumGauge a⟩
+    randomSumGauge_le_rowColumnSumGauge le_rfl one_le_two a⟩
 
 end KhintchineOne
 

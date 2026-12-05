@@ -139,6 +139,20 @@ theorem isPullback_pullback_map (g : T ⟶ S) :
   .of_right (by rw [w, F.w]; exact (IsPullback.of_hasPullback _ g).flip)
     (F.pullback_map_fst g) (IsPullback.of_hasPullback q g).flip
 
+/-- **A map whose base change along a surjection is constant is constant.** -/
+theorem subsingleton_range_map_of_pullback (g : T ⟶ S) [Surjective g]
+    (h : (Set.range (F.pullback g).map).Subsingleton) : (Set.range F.map).Subsingleton := by
+  have key (c : (F.pullback g).curve.total) :
+      F.map (Limits.pullback.fst F.curve.toBase g c) =
+        Limits.pullback.fst q g ((F.pullback g).map c) := by
+    have := congr($(F.pullback_map_fst g) c)
+    simp only [Scheme.Hom.comp_apply] at this
+    exact this.symm
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+  obtain ⟨a, rfl⟩ := (Limits.pullback.fst F.curve.toBase g).surjective a
+  obtain ⟨b, rfl⟩ := (Limits.pullback.fst F.curve.toBase g).surjective b
+  exact (key a).trans ((congrArg _ (h ⟨a, rfl⟩ ⟨b, rfl⟩)).trans (key b).symm)
+
 /-- The base-changed evaluations lie over the original evaluations. -/
 @[reassoc (attr := simp)]
 theorem pullback_ev_fst (g : T ⟶ S) (i : Fin n) :
@@ -238,6 +252,16 @@ theorem pullback_const (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ
   · rw [Limits.pullback.lift_snd]
     exact ((Category.assoc (P.pullback g).toBase _ _).trans
       (by rw [Limits.pullback.lift_snd, Category.comp_id]; exact P.pullback_toBase g)).symm
+
+/-- The map of the base change of a constant map is constant through the base change of the
+section. -/
+theorem pullback_const_map (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S)
+    (g : T ⟶ S) :
+    ((const P σ hσ).pullback g).map =
+      ((const P σ hσ).pullback g).curve.toBase ≫
+        Limits.pullback.lift (g ≫ σ) (𝟙 T) (by simp [hσ]) := by
+  rw [pullback_const]
+  exact const_map _ _ _
 
 /-- The base change of a postcomposed map is the postcomposition of the base change with the base
 change `V ×_S T ⟶ W ×_S T` of the morphism of targets. -/

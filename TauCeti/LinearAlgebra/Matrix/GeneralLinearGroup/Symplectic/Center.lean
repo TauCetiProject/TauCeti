@@ -43,7 +43,8 @@ theorem mem_range_scalar_of_commute_symplectic
   classical
   by_cases hm : m = 0
   · subst m
-    exact ⟨0, by ext i; exact Fin.elim0 i⟩
+    have : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
+    exact ⟨0, Subsingleton.elim _ _⟩
   let z : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
   -- Commutation with a long-root transvection isolates one column and compares its
   -- diagonal entry with the entry at the paired coordinate.
@@ -114,10 +115,9 @@ theorem mem_center_iff (g : GLSymplecticFin m R) :
     g ∈ Subgroup.center (GLSymplecticFin m R) ↔
       ∃ c : R, (g.val : Matrix _ _ R) = Matrix.scalar (Fin (m + m)) c ∧ c ^ 2 = 1 := by
   rcases eq_or_ne m 0 with rfl | hm
-  · have h (A B : Matrix (Fin (0 + 0)) (Fin (0 + 0)) R) : A = B := by
-      ext i
-      exact Fin.elim0 i
-    exact iff_of_true (mem_center_of_val_eq_scalar (c := 1) (h _ _)) ⟨1, h _ _, one_pow 2⟩
+  · have : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
+    exact iff_of_true (mem_center_of_val_eq_scalar (c := 1) (Subsingleton.elim _ _))
+      ⟨1, Subsingleton.elim _ _, one_pow 2⟩
   constructor
   · intro hg
     obtain ⟨c, hc⟩ := Matrix.mem_range_scalar_of_commute_symplectic
@@ -127,7 +127,7 @@ theorem mem_center_iff (g : GLSymplecticFin m R) :
           (x.val : Matrix (Fin (m + m)) (Fin (m + m)) R)) he.symm)
     refine ⟨c, hc.symm, ?_⟩
     have : Nonempty (Fin (m + m)) := ⟨⟨0, by omega⟩⟩
-    apply Matrix.sq_eq_one_of_smul_one_mul_mul_transpose_eq (isUnit_JFin m R)
+    apply (Matrix.smul_one_mul_mul_transpose_eq_self_iff (isUnit_JFin m R).isRegular.left).1
     simpa only [← hc, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal] using
       GLSymplecticFin.mem_iff.mp g.property
   · rintro ⟨c, hc, -⟩

@@ -188,7 +188,7 @@ noncomputable def cubicAlgEquiv : c.cubicForm.CubicAlgebra ≃ₐ[R] A :=
         (c.apply_two_mul_apply_two_cubicForm hc₀ hc)).toLinearMap =
         ((basis c.cubicForm).equiv c (Equiv.refl _)).toLinearMap :=
       (basis c.cubicForm).ext fun i ↦ by
-        rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+        rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
         fin_cases i <;> simp [hc₀]
     rw [← AlgHom.coe_toLinearMap, h]
     exact LinearEquiv.bijective _

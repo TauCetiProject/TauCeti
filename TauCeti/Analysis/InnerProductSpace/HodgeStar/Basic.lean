@@ -226,7 +226,8 @@ theorem hodgeStar_hodgeStar {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l +
     rw [← abs_mul_abs_self, o.abs_volumeForm_apply_of_orthonormal, one_mul]
   have hsign := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) (powersetCard.sign_mul_sign_compl hcard s)
   push_cast at hsign
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply, LinearMap.id_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply,
+      LinearMap.id_apply]
   rw [hodgeStar_orthonormalBasis, map_smul, map_zsmul_unit, hodgeStar_orthonormalBasis, hs]
   simp only [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, smul_smul]
   congr 1
@@ -274,7 +275,8 @@ theorem trace_hodgeStar {k : ℕ} (hk : 0 < k) (hkk : k + k = finrank ℝ V) :
     have := powersetCard.mem_iff.1 s.property
     simp_all
   -- The diagonal entry is the `e_I` coordinate of `⋆ e_I = ±e_{Iᶜ}`, which vanishes.
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_coe, hodgeStar_orthonormalBasis]
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap,
+      hodgeStar_orthonormalBasis]
   simp only [map_smul, map_zsmul_unit, Basis.repr_self]
   simp [hne]
 

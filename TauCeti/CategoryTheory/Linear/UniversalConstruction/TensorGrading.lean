@@ -124,7 +124,7 @@ def gradedTensorIsoOfIdEqSum
       ∑ i ∈ s, Submodule.Quotient.mk (a i) ⊗ₜ[R]
         stateMap (𝟙_ C) ev (b i ▷ Y ≫ (λ_ Y).hom) z := by
   simpa only [gradedTensorIsoOfIdEqSum, GradedModuleCat.isoMk_inv_hom,
-    LinearEquiv.coe_coe] using tensorEquivOfIdEqSum_symm_apply ev hmul s a b h Y z
+    LinearEquiv.coe_toLinearMap] using tensorEquivOfIdEqSum_symm_apply ev hmul s a b h Y z
 
 end Tensor
 

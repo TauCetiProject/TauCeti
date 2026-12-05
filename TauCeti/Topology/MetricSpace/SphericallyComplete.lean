@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.Order.MonotoneConvergence
-public import Mathlib.Topology.MetricSpace.Cauchy
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 
@@ -33,8 +31,8 @@ is complete but not spherically complete.
 
 ## Main results
 
-* `Isometry.sphericallyCompleteSpace`: spherical completeness transfers backward along a
-  surjective isometry.
+* `Isometry.sphericallyCompleteSpace_iff`: spherical completeness is invariant under surjective
+  isometries.
 * `TauCeti.SphericallyCompleteSpace.completeSpace`: every spherically complete pseudometric space
   is complete.
 * `TauCeti.sphericallyCompleteSpace_iff_nonempty_sInter_isChain_closedBall`: an ultrapseudometric
@@ -187,55 +185,47 @@ theorem sphericallyCompleteSpace_of_dist_eq_zpow {X : Type*} [PseudoMetricSpace 
       exact (hj.trans_le (zpow_le_zpow_right₀ hb.le hjk)).trans
         (hklo.trans ((ciInf_le hbounded n).trans (hsle n)))
 
-/-- Spherical completeness pulls back along a surjective isometry. -/
-theorem _root_.Isometry.sphericallyCompleteSpace {α β : Type*} [PseudoMetricSpace α]
-    [PseudoMetricSpace β] [SphericallyCompleteSpace β] {f : α → β}
-    (hf : Isometry f) (hsurj : Function.Surjective f) : SphericallyCompleteSpace α where
-  nonempty_iInter_closedBall {c r} hr hanti := by
-    have hanti' : Antitone fun n ↦ closedBall (f (c n)) (r n) := by
-      intro m n hmn y hy
-      obtain ⟨x, rfl⟩ := hsurj y
-      rw [mem_closedBall, hf.dist_eq] at hy ⊢
-      exact hanti hmn hy
-    obtain ⟨y, hy⟩ := SphericallyCompleteSpace.nonempty_iInter_closedBall hr hanti'
-    obtain ⟨x, rfl⟩ := hsurj y
-    exact ⟨x, Set.mem_iInter.2 fun n ↦ by
-      have hn := Set.mem_iInter.1 hy n
-      rwa [mem_closedBall, hf.dist_eq] at hn⟩
+/-- Spherical completeness is invariant under surjective isometries: the closed balls of `α` are
+exactly the preimages of the closed balls of `β`. -/
+theorem _root_.Isometry.sphericallyCompleteSpace_iff {α β : Type*} [PseudoMetricSpace α]
+    [PseudoMetricSpace β] {f : α → β} (hf : Isometry f) (hsurj : Function.Surjective f) :
+    SphericallyCompleteSpace α ↔ SphericallyCompleteSpace β := by
+  refine ⟨fun _ ↦ ⟨fun {c r} hr hanti ↦ ?_⟩, fun _ ↦ ⟨fun {c r} hr hanti ↦ ?_⟩⟩
+  · choose a ha using fun n ↦ hsurj (c n)
+    have hpre (n : ℕ) : f ⁻¹' closedBall (c n) (r n) = closedBall (a n) (r n) := by
+      rw [← ha n, hf.preimage_closedBall]
+    obtain ⟨x, hx⟩ := SphericallyCompleteSpace.nonempty_iInter_closedBall (c := a) hr
+      fun m n hmn ↦ by simpa only [← hpre] using Set.preimage_mono (f := f) (hanti hmn)
+    refine Set.nonempty_of_nonempty_preimage (f := f) ⟨x, ?_⟩
+    simpa only [Set.preimage_iInter, hpre] using hx
+  · have hpre (n : ℕ) : f ⁻¹' closedBall (f (c n)) (r n) = closedBall (c n) (r n) :=
+      hf.preimage_closedBall _ _
+    have hanti' : Antitone fun n ↦ closedBall (f (c n)) (r n) := fun m n hmn ↦ by
+      simpa only [← hsurj.preimage_subset_preimage_iff, hpre] using hanti hmn
+    have hne := (SphericallyCompleteSpace.nonempty_iInter_closedBall hr hanti').preimage hsurj
+    simpa only [Set.preimage_iInter, hpre] using hne
 
 /-- Every spherically complete pseudometric space is complete. Not an instance to avoid adding a
 `SphericallyCompleteSpace` branch to every `CompleteSpace` typeclass search. -/
 theorem SphericallyCompleteSpace.completeSpace (α : Type*) [PseudoMetricSpace α]
     [SphericallyCompleteSpace α] : CompleteSpace α := by
-  refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
-  have hstep (n : ℕ) : ∃ N, ∀ k ≥ N, ∀ l ≥ N, dist (u k) (u l) < (1 / 2 : ℝ) ^ (n + 1) :=
-    Metric.cauchySeq_iff.1 hu _ (by positivity)
-  choose N hN using hstep
-  let φ : ℕ → ℕ := Nat.rec (N 0) fun n prev ↦ max (prev + 1) (N (n + 1))
-  have hφ_mono : StrictMono φ :=
-    strictMono_nat_of_lt_succ fun n ↦ Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
-  have hφ_ge (n : ℕ) : N n ≤ φ n := by
-    cases n with
-    | zero => exact le_rfl
-    | succ n => exact le_max_right _ _
-  have hanti : Antitone fun n ↦ closedBall (u (φ n)) ((1 / 2 : ℝ) ^ n) := by
+  refine Metric.complete_of_convergent_controlled_sequences (fun n ↦ (1 / 2 : ℝ) ^ (n + 1))
+    (fun _ ↦ by positivity) fun u hu ↦ ?_
+  -- Consecutive terms are `2⁻¹ ^ (n + 1)`-close, so the balls of radius `2⁻¹ ^ n` decrease.
+  have hanti : Antitone fun n ↦ closedBall (u n) ((1 / 2 : ℝ) ^ n) := by
     refine antitone_nat_of_succ_le fun n x hx ↦ ?_
-    have hdist : dist (u (φ (n + 1))) (u (φ n)) ≤ (1 / 2 : ℝ) ^ (n + 1) :=
-      (hN n (φ (n + 1)) ((hφ_ge n).trans (hφ_mono n.lt_succ_self).le) (φ n) (hφ_ge n)).le
+    have hdist : dist (u (n + 1)) (u n) ≤ (1 / 2 : ℝ) ^ (n + 1) :=
+      (hu n (n + 1) n n.le_succ le_rfl).le
     have hsum : (1 / 2 : ℝ) ^ (n + 1) + (1 / 2 : ℝ) ^ (n + 1) = (1 / 2 : ℝ) ^ n := by
       rw [pow_succ]
       ring
-    exact (dist_triangle x (u (φ (n + 1))) (u (φ n))).trans
-      ((add_le_add hx hdist).trans hsum.le)
+    exact (dist_triangle x (u (n + 1)) (u n)).trans ((add_le_add hx hdist).trans hsum.le)
   obtain ⟨x, hx⟩ :=
     SphericallyCompleteSpace.nonempty_iInter_closedBall (fun _ ↦ by positivity) hanti
-  refine ⟨x, tendsto_nhds_of_cauchySeq_of_subseq hu hφ_mono.tendsto_atTop ?_⟩
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  have hhalf : (1 / 2 : ℝ) < 1 := by norm_num
-  obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one hε hhalf
+  refine ⟨x, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
+  obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
   refine ⟨M, fun n hn ↦ ?_⟩
-  have hxn : dist (u (φ n)) x ≤ (1 / 2 : ℝ) ^ n := by
+  have hxn : dist (u n) x ≤ (1 / 2 : ℝ) ^ n := by
     simpa [dist_comm] using Set.mem_iInter.1 hx n
   exact hxn.trans_lt ((pow_le_pow_of_le_one (by positivity) (by norm_num) hn).trans_lt hM)
 

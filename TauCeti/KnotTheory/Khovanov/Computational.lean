@@ -188,7 +188,7 @@ The body is exposed so its term carriers elaborate as coefficient vectors in imp
     apply LinearMap.ext
     intro x
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     rw [← ModuleCat.comp_apply, (D.khovanovComplex hD R j).d_comp_d]
     simp
 

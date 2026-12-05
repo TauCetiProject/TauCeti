@@ -66,11 +66,10 @@ domain trapped in a slab. The resulting bound
 
 holds outright (`TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare`),
 and it *is* coercivity once its constant is positive, for which
-`TauCeti.PDE.energyFormH1_poincare_constant_pos`
-supplies the sufficient smallness condition `βP < λ` relating the drift to the ellipticity and
-the domain; with no drift there is no smallness condition at all. The
-condition is what this estimate needs, not a proof that coercivity fails without it; when
-coercivity is genuinely unavailable, the Fredholm alternative
+`TauCeti.PDE.energyFormH1_poincare_constant_pos` supplies the sufficient smallness condition
+`βP < λ` relating the drift to the ellipticity and the domain; with no drift there is no
+smallness condition at all. The condition is what this estimate needs, not a proof that
+coercivity fails without it; when coercivity is genuinely unavailable, the Fredholm alternative
 (`TauCeti/Analysis/PDE/FredholmAlternative.lean`) takes the place of Lax--Milgram.
 
 Boundedness is the other half of the pair the energy method needs, and it comes from the
@@ -110,7 +109,8 @@ estimates do not see the boundary.
 * `TauCeti.PDE.energyFormH1_const_right`: with no drift and no mass term, the form vanishes on a
   constant right argument.
 * `TauCeti.PDE.energyFormH1_comm_of_isSymm_ae`: symmetry of the drift-free energy form under an
-  almost everywhere symmetric principal coefficient.
+  almost everywhere symmetric principal coefficient, and
+  `TauCeti.PDE.energyFormH1_zero_drift_transpose_apply`: with no drift, `aᵀ(u, v) = a(v, u)`.
 * `TauCeti.PDE.energyFormH1L` and `TauCeti.PDE.energyFormH1L0`: the energy form bundled as a
   continuous bilinear map on `H¹(Ω)` and on `H¹₀(Ω)`, built from
   `TauCeti.PDE.energyFormLpVariable`, and
@@ -138,8 +138,9 @@ estimates do not see the boundary.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self`: Gårding's inequality on `H¹(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm`: the equivalent form with an
   `H¹` norm and a negative `L²` term.
-* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`: the same form
-  with no sign condition on the mass coefficient, only a bound `‖c‖ ≤ γ`.
+* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`, in
+  `TauCeti/Analysis/PDE/EnergyForm/InverseCoercive.lean`: the same form with no sign condition on
+  the mass coefficient, only a bound `‖c‖ ≤ γ`.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_of_mass_lower_bound`: the bound
   retaining an arbitrary mass floor `δ` with the half split.
 * `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`:
@@ -156,9 +157,10 @@ estimates do not see the boundary.
   lower bound `λ‖∇u‖²_{L²} ≤ a(u, u)` when the drift vanishes, and
   `TauCeti.PDE.UniformlyEllipticOn.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift`: the
   corresponding `H¹`-norm lower bound for any function satisfying a Poincaré inequality.
-* `TauCeti.PDE.mul_norm_gradient_sq_le_energyFormH1_self`: the same bound `λ‖∇u‖²_{L²} ≤ a(u, u)`
-  for a drift vanishing almost everywhere, from almost-everywhere bounds `λ‖ξ‖² ≤ ξ ⬝ a ξ` and
-  `0 ≤ c` alone; the uniformly elliptic version is derived from it.
+* `TauCeti.PDE.mul_norm_gradient_sq_le_energyFormH1_self`: `λ‖∇u‖² ≤ a(u, u)` if `b = 0` a.e., and
+  `TauCeti.PDE.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`: the Gårding bound
+  `(λ - ε)‖∇u‖² + (δ - β²/(4ε))‖u‖² ≤ a(u, u)`, `ε > 0`, from a.e. bounds `λ‖ξ‖² ≤ ξ ⬝ a ξ`,
+  `‖b‖ ≤ β`, `δ ≤ c` (`0 ≤ c` in the first); the uniformly elliptic versions follow.
 * `TauCeti.PDE.abs_energyFormH1_sub_energyFormH1_le`: `|B(u, v) - B'(u, v)| ≤ (Λ + β + γ) ‖u‖ ‖v‖`
   when the coefficient differences are bounded by `Λ, β, γ`.
 * `TauCeti.PDE.norm_energyFormH1L_le_of_bounds`: the bundled form's operator-norm bound, stated
@@ -259,6 +261,24 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)}
   {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
   {lam Lam beta gamma P : ℝ}
 
+/-- Measurable coefficients bounded almost everywhere on `Ω` define an essentially bounded field
+of pointwise energy forms. Only the displayed upper bound on the principal part is needed;
+ellipticity is not. -/
+theorem memLp_energyIntegrand_of_ae_bounds
+    (hLam : 0 ≤ Lam) (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (ha_bound : ∀ᵐ x ∂mu.restrict Omega,
+      ∀ eta xi : EuclideanSpace ℝ ι,
+        |dotProduct eta (Matrix.mulVec (a x) xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) := by
+  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) (b x) (c x))
+    (aestronglyMeasurable_energyIntegrand ha hb hc) (Lam + beta + gamma) ?_
+  filter_upwards [ha_bound, hb_bound, hc_bound] with x hax hbx hcx
+  exact opNorm_energyIntegrand_le_of_bounds hLam hax hbx hcx
+
 /-- Bounded measurable coefficients define an essentially bounded field of pointwise energy
 forms. Only the displayed upper bound on the principal part is needed; ellipticity is not. -/
 theorem memLp_energyIntegrand_of_bounds
@@ -270,11 +290,9 @@ theorem memLp_energyIntegrand_of_bounds
         |dotProduct eta (Matrix.mulVec (a x) xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) :
-    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) := by
-  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) (b x) (c x))
-    (aestronglyMeasurable_energyIntegrand ha hb hc) (Lam + beta + gamma) ?_
-  exact (ae_mem_restrict (mu := mu) (Omega := Omega)).mono fun x hx =>
-    opNorm_energyIntegrand_le_of_bounds hLam (ha_bound x hx) (hb_bound x hx) (hc_bound x hx)
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+  memLp_energyIntegrand_of_ae_bounds hLam ha hb hc (ae_mem_restrict.mono ha_bound)
+    (ae_mem_restrict.mono hb_bound) (ae_mem_restrict.mono hc_bound)
 
 /-- An essentially bounded field of pointwise energy forms has an essentially bounded principal
 part: almost everywhere on `Ω`, `|ηᵀ a(x) ξ| ≤ K ‖η‖ ‖ξ‖` for some `K ≥ 0`, whatever the drift
@@ -432,8 +450,7 @@ theorem jetLpL_apply_ae (u : W1p mu Omega 2) : jetLpL u =ᵐ[mu.restrict Omega] 
         (EuclideanSpace ℝ ι)).toContinuousLinearMap.compLpL 2 (mu.restrict Omega))
         (u : Sobolev1JetLp mu Omega 2) := (rfl)
   rw [hcomp, hjet]
-  simpa only [WithLp.prodContinuousLinearEquiv_apply] using
-    Prod.ext hvalue.symm hgradient.symm
+  simpa only [WithLp.prodContinuousLinearEquiv_apply] using Prod.ext hvalue.symm hgradient.symm
 
 /-- The squared gradient component of the Sobolev jet field is integrable. -/
 theorem integrable_norm_jetField_snd_sq (u : W1p mu Omega 2) :
@@ -495,8 +512,7 @@ theorem integral_norm_jetField_mul_le (u v : W1p mu Omega 2) :
     have hv : MemLp (jetField v) (ENNReal.ofReal (2 : ℝ)) (mu.restrict Omega) := by
       simpa using memLp_jetField v
     simpa only [Real.rpow_two, ← Real.sqrt_eq_rpow] using
-      (integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two
-        hu hv)
+      (integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two hu hv)
   refine hholder.trans (mul_le_mul ?_ ?_ (Real.sqrt_nonneg _) (norm_nonneg u))
   · exact Real.sqrt_le_iff.mpr ⟨norm_nonneg u, integral_norm_jetField_sq_le u⟩
   · exact Real.sqrt_le_iff.mpr ⟨norm_nonneg v, integral_norm_jetField_sq_le v⟩
@@ -771,6 +787,12 @@ theorem energyFormH1_comm_of_isSymm_ae
     energyFormH1 a 0 c u v = energyFormH1 a 0 c v u :=
   energyFormIntegral_zero_drift_comm_of_isSymm_ae ha
 
+/-- **The energy form of the transposed field.** With no drift, `aᵀ(u, v) = a(v, u)` on `H¹(Ω)`
+for any `c`: `z` solves `-∂ⱼ(aⁱʲ ∂ᵢz) + c z = g` weakly iff `a(v, z) = ∫_Ω g v` for all `v`. -/
+theorem energyFormH1_zero_drift_transpose_apply (u v : W1p mu Omega 2) :
+    energyFormH1 (fun x => (a x)ᵀ) 0 c u v = energyFormH1 a 0 c v u :=
+  energyFormIntegral_zero_drift_transpose_apply
+
 /-- The coefficient in
 `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare` is positive under the
 smallness condition `βP < λ` relating the drift bound, the Poincaré constant and the ellipticity;
@@ -837,8 +859,7 @@ theorem integrable_energyIntegrand_jetField
     (u v : W1p mu Omega 2) :
     Integrable (fun x => energyIntegrand (a x) (b x) (c x) (jetField u x) (jetField v x))
       (mu.restrict Omega) := by
-  refine (hcoeff.integrable_bilinear_apply (Lp.memLp (jetLpL u))
-    (Lp.memLp (jetLpL v))).congr ?_
+  refine (hcoeff.integrable_bilinear_apply (Lp.memLp (jetLpL u)) (Lp.memLp (jetLpL v))).congr ?_
   filter_upwards [jetLpL_apply_ae u, jetLpL_apply_ae v] with x hu hv
   rw [hu, hv]
 
@@ -864,6 +885,24 @@ theorem mul_norm_gradient_sq_le_energyFormH1_self
   rw [energyFormH1_congr_ae .rfl hb .rfl, ← integral_norm_jetField_snd_sq_eq_norm_gradient_sq u,
     ← integral_const_mul, energyFormH1_def]
   exact key.trans_eq (energyFormIntegral_def _ _ _ _ _ _)
+
+/-- **Gårding's inequality** with a Young parameter `ε > 0`, from an essentially bounded energy
+density and the bounds `λ‖ξ‖² ≤ ξ ⬝ a ξ`, `‖b‖ ≤ β` and `δ ≤ c` almost everywhere on `Ω`. -/
+theorem garding_energyFormH1_self_of_mass_lower_bound_with_parameter {delta eps : ℝ}
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_lower : ∀ᵐ x ∂mu.restrict Omega, delta ≤ c x) (heps : 0 < eps) (u : W1p mu Omega 2) :
+    (lam - eps) * ‖W1p.gradient u‖ ^ 2 +
+        (delta - beta ^ 2 / (4 * eps)) * ‖W1p.value u‖ ^ 2 ≤ energyFormH1 a b c u u := by
+  have hgrad := integrable_norm_jetField_snd_sq u
+  have hval := integrable_jetField_fst_sq u
+  have key := garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds_with_parameter
+    (mu.restrict Omega) a b c (jetField u) (mu := delta) heps ha hb_bound hc_lower
+    ((hgrad.const_mul _).add (hval.const_mul _)) (integrable_energyIntegrand_jetField hcoeff u u)
+  rwa [integral_add (hgrad.const_mul _) (hval.const_mul _), integral_const_mul, integral_const_mul,
+    integral_norm_jetField_snd_sq_eq_norm_gradient_sq, integral_jetField_fst_sq_eq_norm_value_sq,
+    energyFormIntegral_def, ← energyFormH1_def] at key
 
 /-- Adding an essentially bounded function `c'` to the mass coefficient adds the weighted `L²`
 pairing `∫_Ω c' u v` to the Sobolev energy form. No boundary or coercivity assumption is needed. -/
@@ -1119,8 +1158,7 @@ theorem norm_energyFormH1L_le_of_bounds
 def energyFormH1L0
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega)) :
     W1p0 mu Omega 2 →L[ℝ] W1p0 mu Omega 2 →L[ℝ] ℝ :=
-  (energyFormH1L hcoeff).bilinearComp
-    (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
+  (energyFormH1L hcoeff).bilinearComp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
     (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
 
 /-- The bundled `H¹₀` energy form evaluates to `energyFormH1` on the underlying Sobolev
@@ -1152,15 +1190,6 @@ namespace UniformlyEllipticOn
 
 variable [DecidableEq ι]
 
-/-- Uniform ellipticity does not depend on the decidable equality chosen for the coordinate
-index: it is a subsingleton, so this transports the ambient hypothesis to the classical choice
-fixed by the pointwise and integrated energy-form files. -/
-private theorem withClassicalDecEq
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) :
-    @UniformlyEllipticOn (EuclideanSpace ℝ ι) ι _ (Classical.decEq ι)
-      (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam := by
-  rwa [Subsingleton.elim (Classical.decEq ι) ‹DecidableEq ι›]
-
 /-- The energy density of two Sobolev functions is integrable on `Ω`, for uniformly elliptic
 principal coefficients with bounded measurable lower-order terms. Both jets are `L²`, so the
 product of their norms, which dominates the density, is integrable by Cauchy--Schwarz. -/
@@ -1174,8 +1203,7 @@ theorem integrable_energyIntegrand_jetField
     (u v : W1p mu Omega 2) :
     Integrable (fun x => energyIntegrand (a x) (b x) (c x) (jetField u x) (jetField v x))
       (mu.restrict Omega) :=
-  PDE.integrable_energyIntegrand_jetField
-    (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
+  PDE.integrable_energyIntegrand_jetField (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
       (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound) u v
 
 omit [mu.IsAddHaarMeasure] in
@@ -1284,22 +1312,13 @@ theorem garding_energyFormH1_self_of_mass_lower_bound_with_parameter {delta eps 
     (hc_lower : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), delta ≤ c x)
     (heps : 0 < eps) (u : W1p mu Omega 2) :
     (lam - eps) * ‖W1p.gradient u‖ ^ 2 +
-        (delta - beta ^ 2 / (4 * eps)) * ‖W1p.value u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  have hmem : ∀ᵐ x ∂mu.restrict (Omega : Set (EuclideanSpace ℝ ι)),
-      x ∈ (Omega : Set (EuclideanSpace ℝ ι)) := ae_restrict_mem Omega.isOpen.measurableSet
-  have hgrad := integrable_norm_jetField_snd_sq u
-  have hval := integrable_jetField_fst_sq u
-  have hlower := (hgrad.const_mul (lam - eps)).add
-    (hval.const_mul (delta - beta ^ 2 / (4 * eps)))
-  have key :=
-    h.withClassicalDecEq.garding_energyFormIntegral_self_of_mass_lower_bound_with_parameter_on
-      (μ := mu.restrict Omega) (b := b) (c := c) (U := jetField u) hmem
-      (hmem.mono hb_bound) (hmem.mono hc_lower) heps hlower
-      (integrable_energyIntegrand_jetField h ha hb hc hb_bound hc_bound u u)
-  refine le_trans (le_of_eq ?_) key
-  rw [integral_add (hgrad.const_mul _) (hval.const_mul _), integral_const_mul, integral_const_mul,
-    integral_norm_jetField_snd_sq_eq_norm_gradient_sq,
-    integral_jetField_fst_sq_eq_norm_value_sq]
+        (delta - beta ^ 2 / (4 * eps)) * ‖W1p.value u‖ ^ 2 ≤ energyFormH1 a b c u u :=
+  PDE.garding_energyFormH1_self_of_mass_lower_bound_with_parameter
+    (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
+      (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound)
+    (ae_mem_restrict.mono fun _x hx ξ => by
+      simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx ξ)
+    (ae_mem_restrict.mono hb_bound) (ae_mem_restrict.mono hc_lower) heps u
 
 /-- Gårding's inequality with a lower bound `δ` for the mass coefficient. The gradient
 coefficient is `λ/2` and the value coefficient is `δ - β²/(2λ)`. The estimate holds for
@@ -1358,25 +1377,6 @@ theorem garding_energyFormH1_self_norm
   rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
   convert garding_energyFormH1_self h ha hb hc hb_bound hc_bound hc_nonneg u using 1
   ring
-
-/-- **Gårding's inequality in `H¹`-norm form, without a sign condition on `c`.** For a mass
-coefficient bounded by `γ`, of either sign,
-
-`(λ/2)‖u‖²_{H¹} - (λ/2 + γ + β²/2λ)‖u‖²_{L²} ≤ a(u,u)`. -/
-theorem garding_energyFormH1_self_norm_of_norm_le
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) (u : W1p mu Omega 2) :
-    lam / 2 * ‖u‖ ^ 2 - (lam / 2 + gamma + beta ^ 2 / (2 * lam)) * ‖W1p.value u‖ ^ 2
-      ≤ energyFormH1 a b c u u := by
-  have key := h.garding_energyFormH1_self_of_mass_lower_bound (delta := -gamma) ha hb hc
-    hb_bound hc_bound
-    (fun x hx => neg_le_of_abs_le ((Real.norm_eq_abs _).symm.trans_le (hc_bound x hx))) u
-  rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
-  linarith
 
 /-- A lower bound in the full Sobolev norm with constant `min (λ - ε) (δ - β²/(4ε))`.
 Positive coefficients give coercivity on all of `H¹(Ω)`, independently of the domain. -/

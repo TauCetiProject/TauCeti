@@ -131,7 +131,8 @@ private theorem ideleToClassLevel_eq_zero_iff {a : IdeleGroup (𝓞 E) E} :
   exact ⟨_, rfl⟩
 
 private theorem ker_ideleToClassLevel :
-    (AddMonoidHom.toMultiplicativeRight (ideleToClassLevel hU)).ker =
+    (AddMonoidHom.toMultiplicativeRight (ideleToClassLevel hU) :
+      IdeleGroup (𝓞 E) E →* Multiplicative ((globalFormation K).level U)).ker =
       IdeleGroup.principalSubgroup (𝓞 E) E := by
   ext a
   exact MonoidHom.mem_ker.trans (ofAdd_eq_one.trans (ideleToClassLevel_eq_zero_iff hU))

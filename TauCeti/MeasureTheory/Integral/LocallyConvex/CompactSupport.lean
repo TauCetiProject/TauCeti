@@ -207,9 +207,11 @@ on a fixed compact carrier. -/
     {𝕜 F : Type*} [Semiring 𝕜] [Module 𝕜 E] [AddCommGroup F] [Module ℝ F] [Module 𝕜 F]
     [LinearMap.CompatibleSMul E F ℝ 𝕜] [UniformSpace F] [T2Space F]
     (L : E →L[𝕜] F) (f : C(X, E)) {K : Set X} (hK : IsCompact K) :
-    ((L : C(E, F)).comp f).compactSetIntegral μ K hK = L (f.compactSetIntegral μ K hK) := by
+    ((ContinuousMap.ofClass L).comp f).compactSetIntegral μ K hK =
+      L (f.compactSetIntegral μ K hK) := by
   let : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have h : ((L : C(E, F)).comp f).restrict K = (L : C(E, F)).comp (f.restrict K) := by
+  have h : ((ContinuousMap.ofClass L).comp f).restrict K =
+      (ContinuousMap.ofClass L).comp (f.restrict K) := by
     ext; simp
   simp only [compactSetIntegral_def, h, L.compactIntegral_comp_comm]
 
@@ -255,9 +257,9 @@ with compact-support integration. -/
     [LinearMap.CompatibleSMul E F ℝ 𝕜] [UniformSpace F] [IsUniformAddGroup F]
     [ContinuousSMul ℝ F] [T2Space F] [LocallyConvexSpace ℝ F] [CompleteSpace F]
     (L : E →L[𝕜] F) (f : C(X, E)) (hf : HasCompactSupport f) :
-    ((L : C(E, F)).comp f).compactSupportIntegral μ (hf.comp_left (map_zero L)) =
+    ((ContinuousMap.ofClass L).comp f).compactSupportIntegral μ (hf.comp_left (map_zero L)) =
       L (f.compactSupportIntegral μ hf) := by
-  have hs : tsupport ((L : C(E, F)).comp f) ⊆ tsupport f :=
+  have hs : tsupport ((ContinuousMap.ofClass L).comp f) ⊆ tsupport f :=
     tsupport_comp_subset (f := (f : X → E)) (g := L) (map_zero L)
   rw [← compactSetIntegral_eq_compactSupportIntegral μ _ hf.isCompact
     (isClosed_tsupport _).measurableSet hs, compactSupportIntegral_def,

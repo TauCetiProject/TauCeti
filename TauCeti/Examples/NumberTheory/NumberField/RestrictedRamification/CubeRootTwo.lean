@@ -79,9 +79,15 @@ theorem not_isUnramifiedIn_three_of_pow_three_eq_two {L : Type*} [Field L] [Numb
   have hle : (Ideal.span {(3 : ℤ)}).map (algebraMap ℤ (𝓞 L)) ≤ P ^ 2 := by
     rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, map_ofNat, h3]
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hz1 2)
-  have hne := (Ideal.ramificationIdx'_ne_one_iff (hle.trans (Ideal.pow_le_self two_ne_zero))).2 hle
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx _ _ (by simp)] at hne
-  exact hne (hun.ramificationIdx_eq_one hPl)
+  have h0 : (Ideal.span {(3 : ℤ)}).map (algebraMap ℤ (𝓞 L)) ≠ ⊥ := by
+    rw [Ideal.map_span, Set.image_singleton, map_ofNat, ne_eq, Ideal.span_singleton_eq_bot]
+    exact_mod_cast (three_ne_zero : (3 : L) ≠ 0)
+  have h1 := hun.ramificationIdx_eq_one hPl
+  rw [Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity _ P h0] at h1
+  have hfin : FiniteMultiplicity P ((Ideal.span {(3 : ℤ)}).map (algebraMap ℤ (𝓞 L))) := by
+    exact .of_prime_left (Ideal.prime_of_isPrime (ne_bot_of_le_ne_bot h0 (hle.trans
+      (Ideal.pow_le_self two_ne_zero))) hP.isPrime) h0
+  exact hfin.not_pow_dvd_of_multiplicity_lt (m := 2) (by omega) (Ideal.dvd_iff_le.2 hle)
 
 /-- **The prime `3` cannot be omitted**: a root of `X³ - 2` does not lie in `ℚ_S` for `S` the
 places above `2`, since `3` ramifies in `ℚ(x)`. -/

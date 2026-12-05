@@ -212,7 +212,7 @@ on `x`. -/
 @[simp]
 theorem indecProjRepHom_app_basis (i : Q) (M : QuiverRep k Q)
     (x : M.obj ((Paths.of Q).obj i)) (j : Q) (p : Quiver.Path i j) :
-    (indecProjRepHom i M x).app ((Paths.of Q).obj j) (indecProjRepBasis k i j p) = M.map p x := by
+    (indecProjRepHom i M x).app j (indecProjRepBasis k i j p) = M.map p x := by
   have h : (indecProjRepHom i M x).app ((Paths.of Q).obj j)
       (indecProjRepBasis k i j p) = (1 : k) • M.map p x :=
     Finsupp.linearCombination_single k 1 p
@@ -225,17 +225,14 @@ theorem indecProjRepHom_app_basis (i : Q) (M : QuiverRep k Q)
 /-- The morphism attached to `x : Mᵢ` sends the basis vector of the trivial path back to `x`. -/
 theorem indecProjRepHom_app_nil (i : Q) (M : QuiverRep k Q) (x : M.obj ((Paths.of Q).obj i)) :
     (indecProjRepHom i M x).app ((Paths.of Q).obj i)
-      (indecProjRepBasis k i i Quiver.Path.nil) = x := by
-  simp
-  -- The residual goal is the object identification described above.
-  rfl
+      (indecProjRepBasis k i i Quiver.Path.nil) = x :=
+  (indecProjRepHom_app_basis i M x i .nil).trans (by simp)
 
 /-- A morphism out of `Pᵢ` is determined by the image of the basis vector of the trivial path
 at `i`. -/
 @[simp]
 theorem indecProjRepHom_app_nil_self {i : Q} {M : QuiverRep k Q} (f : indecProjRep k Q i ⟶ M) :
-    indecProjRepHom i M
-      (f.app ((Paths.of Q).obj i) (indecProjRepBasis k i i Quiver.Path.nil)) = f := by
+    indecProjRepHom i M (f.app i (indecProjRepBasis k i i Quiver.Path.nil)) = f := by
   refine NatTrans.ext (funext fun j ↦ ?_)
   change Q at j
   refine ModuleCat.hom_ext ((indecProjRepBasis k i j).ext fun p ↦ ?_)
@@ -249,14 +246,13 @@ theorem indecProjRepHom_app_nil_self {i : Q} {M : QuiverRep k Q} (f : indecProjR
       (f.app ((Paths.of Q).obj i) (indecProjRepBasis k i i Quiver.Path.nil))).app
         ((Paths.of Q).obj j) (indecProjRepBasis k i j p) =
     f.app ((Paths.of Q).obj j) (indecProjRepBasis k i j p)
-  rw [indecProjRepHom_app_basis]
-  exact h.symm
+  exact (indecProjRepHom_app_basis i M _ j p).trans h.symm
 
 /-- **`Pᵢ` represents evaluation at `i`.** A morphism out of `Pᵢ` is determined by, and can be
 prescribed by, the image of the basis vector of the trivial path at `i`; the bijection is
 `k`-linear. -/
 noncomputable def indecProjRepHomEquiv (i : Q) (M : QuiverRep k Q) :
-    (indecProjRep k Q i ⟶ M) ≃ₗ[k] M.obj ((Paths.of Q).obj i) where
+    (indecProjRep k Q i ⟶ M) ≃ₗ[k] M.obj i where
   toFun f := f.app ((Paths.of Q).obj i) (indecProjRepBasis k i i Quiver.Path.nil)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl

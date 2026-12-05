@@ -373,7 +373,7 @@ private theorem fourierIntegral_fourierIntegral_compLeft [CompleteSpace E] (A : 
       (BilinForm.flip (referenceForm V ∘ₗ (A : V →ₗ[ℝ] V))) G x =
       VectorFourier.fourierIntegral 𝐞 (referenceMeasure V) (referenceForm V).flip G (A x) := by
     rw [flip_eq_linearMap_flip, VectorFourier.fourierIntegral_flip_comp,
-      ← flip_eq_linearMap_flip, LinearEquiv.coe_coe]
+      ← flip_eq_linearMap_flip, LinearEquiv.coe_toLinearMap]
   have h1 : (s : ℂ) * (((s : ℝ)⁻¹ : ℝ) : ℂ) = 1 := by
     rw [← Complex.ofReal_mul, mul_inv_cancel₀ hs', Complex.ofReal_one]
   rw [VectorFourier.fourierIntegral_smul_measure, VectorFourier.fourierIntegral_const_smul,

@@ -111,7 +111,7 @@ theorem coeff_coefficientComparison (a : NovikovSeries R S ω) (γ : Γ) :
 
 /-- **Over a trivial target class group the comparison is the total count.** The comparison
 sends `∑_A N_A q^A` to `∑_A N_A`, a finite sum by
-`TauCeti.NovikovSeries.finite_support_of_bddAbove_image`, since every class has zero area:
+`TauCeti.NovikovSeries.finite_support_iff_bddAbove_image`, since every class has zero area:
 `ω A = Ω (q A) = 0`. -/
 theorem coeff_zero_coefficientComparison_of_subsingleton [Subsingleton Γ]
     (a : NovikovSeries R S ω) :

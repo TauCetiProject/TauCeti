@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.ScalarCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Volume
+import TauCeti.Analysis.Normed.Module.Ball.Opens
 import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Decay
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
@@ -87,21 +88,23 @@ theorem scalarCurvature_eq_coordinateScalarCurvature (h : IsAsymptoticallyEuclid
     (CovariantDerivative.leviCivitaConnection I M).scalarCurvature (φ x) =
       coordinateScalarCurvature (pullbackMetricCoeff I φ) x := by
   -- The end, restricted to the exterior `U` of its ball, is smooth with invertible differential.
-  let U : Opens (EuclideanSpace ℝ (Fin n)) := ⟨(closedBall 0 R)ᶜ, isClosed_closedBall.isOpen_compl⟩
+  let U := normExterior (EuclideanSpace ℝ (Fin n)) R
+  have hU : (U : Set (EuclideanSpace ℝ (Fin n))) = (closedBall 0 R)ᶜ := coe_normExterior _ R
+  have hxU : x ∈ U := SetLike.mem_coe.mp (hU.symm ▸ hx)
   let f : U → M := φ ∘ Subtype.val
   have hf : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (∞ + 1) f :=
-    h.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property
+    h.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun y ↦ hU ▸ y.property
   have hdf (y : U) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I f y =
       mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ y :=
     ContinuousLinearMap.ext fun v ↦ Manifold.mfderiv_comp_subtype_val_apply v
   have hinv (y : U) : (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I f y).IsInvertible := by
     rw [hdf]
-    exact h.isInvertible_mfderiv y y.property
+    exact h.isInvertible_mfderiv y (hU ▸ y.property)
   -- Pull the metric of `M` back to `U`; its scalar curvature at `x` is that of `M` at `φ x`.
   let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E)
     (V := fun y : M ↦ TangentSpace I y)
   let gU := g.pullback f hf fun y ↦ (hinv y).injective
-  let x' : U := ⟨x, hx⟩
+  let x' : U := ⟨x, hxU⟩
   have hM : (CovariantDerivative.leviCivitaConnection I M).scalarCurvature (φ x) =
       gU.scalarCurvature x' := by
     rw [g.scalarCurvature_pullback_of_isInvertible hf hinv x']
@@ -113,7 +116,7 @@ theorem scalarCurvature_eq_coordinateScalarCurvature (h : IsAsymptoticallyEuclid
     fun z i j ↦ gU.toNondegenerateMetric.chartMetric x' z (b i) (b j)
   have hb (k : Fin n) : b k = EuclideanSpace.single k 1 := by simp [b]
   have hG : G =ᶠ[𝓝 x] pullbackMetricCoeff I φ := by
-    filter_upwards [U.isOpen.mem_nhds hx] with z hz
+    filter_upwards [U.isOpen.mem_nhds hxU] with z hz
     ext i j
     rw [pullbackMetricCoeff_apply, ← hdf ⟨z, hz⟩]
     simp only [G, ContMDiffRiemannianMetric.chartMetric_opens_model_space _ _ hz, gU, g, b,

@@ -62,9 +62,9 @@ theorem matrixAdjointRep_apply (g : SpecialLinearGroup (Fin n) K)
       (g : Matrix (Fin n) (Fin n) K) * X * (g⁻¹ : SpecialLinearGroup (Fin n) K) := by
   apply (Matrix.toLin' : Matrix (Fin n) (Fin n) K ≃ₗ[K]
     Module.End K (Fin n → K)).injective
-  rw [Matrix.toLin'_mul, Matrix.toLin'_mul]
+  rw [Matrix.toLin'_apply', Matrix.toLin'_apply', Matrix.mulVecLin_mul, Matrix.mulVecLin_mul]
   simp [matrixAdjointRep, LinearEquiv.conjAlgEquiv_apply, Representation.linHom_apply,
-    stdSLRep_apply, ← Matrix.toLin'_apply', LinearMap.comp_assoc]
+    stdSLRep_apply, Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix', LinearMap.comp_assoc]
 
 /-- Conjugation preserves the trace-zero submodule. -/
 def tracelessSubrep : Subrepresentation (matrixAdjointRep K n) where

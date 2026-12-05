@@ -114,7 +114,7 @@ theorem map_prod_bot_top_eq_of_stdSymplecticForm
   refine ⟨?_, fun hy ↦ ⟨U.symm y,
     fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm hU hUL (by simpa using hy), by simp⟩⟩
   rintro ⟨x, hx, rfl⟩
-  rw [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     fst_apply_eq_fst_apply_inl hUL, hx]
   simpa using hUL 0
 

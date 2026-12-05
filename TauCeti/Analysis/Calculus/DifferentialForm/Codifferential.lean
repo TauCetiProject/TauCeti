@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
+import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 
 /-!
@@ -48,7 +49,11 @@ Riemannian manifold, `TauCeti.SmoothForm.codifferential`; it acts on the same ma
 
 * `Orientation.formHodgeStar_codifferential`: `⋆δω = (-1) ^ (k + 1) d⋆ω`.
 * `Orientation.codifferential_neg_orientation`: `δ` does not depend on the orientation.
-* `Orientation.codifferential_add`, `Orientation.codifferential_const_smul`: linearity.
+* `Orientation.codifferential_add`, `Orientation.codifferential_const_smul`: linearity;
+  `Orientation.codifferential_const_add`: constant forms have no codifferential.
+* `Filter.EventuallyEq.codifferential_eq`: `δω` at `x` depends only on `ω` near `x`.
+* `Orientation.codifferential_formHodgeStar`, `Orientation.codifferential_formHodgeStar_eq_zero`:
+  `δ⋆ω = ±⋆dω`, so the Hodge dual of a closed form is coclosed.
 * `Orientation.codifferential_codifferential_apply`, `Orientation.codifferential_codifferential`:
   `δ δ ω = 0` for forms of class `C²`.
 * `Orientation.integral_alternatingFormInner_extDeriv_eq_codifferential`:
@@ -67,6 +72,7 @@ public section
 noncomputable section
 
 open Module MeasureTheory TauCeti
+open scoped Topology
 
 namespace Orientation
 
@@ -142,6 +148,50 @@ theorem codifferential_const_smul (hkl : k + 1 + l = finrank ℝ V) (c : ℝ)
   rw [codifferential_apply _ hkl hlk, Pi.smul_apply, codifferential_apply _ hkl hlk, h,
     extDeriv_smul, map_smul, smul_comm]
 
+/-- The codifferential of the zero form vanishes. -/
+@[simp]
+theorem codifferential_zero (hkl : k + 1 + l = finrank ℝ V) : o.codifferential hkl 0 = 0 := by
+  simpa using o.codifferential_const_smul hkl 0 0
+
+/-- Adding a constant form does not change the codifferential. -/
+@[simp]
+theorem codifferential_const_add (hkl : k + 1 + l = finrank ℝ V)
+    (c : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) (ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    o.codifferential hkl (fun y ↦ c + ω y) = o.codifferential hkl ω := by
+  ext1 x
+  have hlk : l + 1 + k = finrank ℝ V := by omega
+  simp only [codifferential_apply _ hkl hlk, map_add, ContinuousAlternatingMap.extDeriv_const_add]
+
+/-- The codifferential at `x` only depends on the form near `x`. -/
+theorem _root_.Filter.EventuallyEq.codifferential_eq (hkl : k + 1 + l = finrank ℝ V)
+    {ω₁ ω₂ : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ} {x : V} (h : ω₁ =ᶠ[𝓝 x] ω₂) :
+    o.codifferential hkl ω₁ x = o.codifferential hkl ω₂ x := by
+  have hlk : l + 1 + k = finrank ℝ V := by omega
+  have hstar : (fun y ↦ o.formHodgeStar hkl (ω₁ y)) =ᶠ[𝓝 x] fun y ↦ o.formHodgeStar hkl (ω₂ y) :=
+    h.mono fun y hy ↦ by simp only [hy]
+  rw [codifferential_apply _ hkl hlk, codifferential_apply _ hkl hlk, hstar.extDeriv_eq]
+
+/-- **The codifferential of a Hodge dual** is the dual of the exterior derivative:
+`δ⋆ω = (-1) ^ (n (k + 2) + 1 + l (k + 1)) ⋆dω` for an `l`-form `ω` whose dual has degree
+`k + 1`, since `⋆⋆ω = (-1) ^ (l (k + 1)) ω`. -/
+theorem codifferential_formHodgeStar (hkl : k + 1 + l = finrank ℝ V)
+    (hlk : l + (k + 1) = finrank ℝ V) (hlk' : l + 1 + k = finrank ℝ V)
+    (ω : V → V [⋀^Fin l]→L[ℝ] ℝ) (x : V) :
+    o.codifferential hkl (fun y ↦ o.formHodgeStar hlk (ω y)) x =
+      (-1 : ℝ) ^ (n * (k + 2) + 1 + l * (k + 1)) • o.formHodgeStar hlk' (extDeriv ω x) := by
+  have h : (fun y ↦ o.formHodgeStar hkl (o.formHodgeStar hlk (ω y))) =
+      (-1 : ℝ) ^ (l * (k + 1)) • ω := by
+    funext y
+    rw [formHodgeStar_formHodgeStar, Pi.smul_apply]
+  rw [codifferential_apply _ hkl hlk', h, extDeriv_smul, map_smul, smul_smul, ← pow_add]
+
+/-- **The Hodge dual of a closed form is coclosed**: if `dω = 0` at `x`, then `δ⋆ω = 0` at `x`. -/
+theorem codifferential_formHodgeStar_eq_zero (hkl : k + 1 + l = finrank ℝ V)
+    (hlk : l + (k + 1) = finrank ℝ V) {ω : V → V [⋀^Fin l]→L[ℝ] ℝ} {x : V}
+    (hω : extDeriv ω x = 0) :
+    o.codifferential hkl (fun y ↦ o.formHodgeStar hlk (ω y)) x = 0 := by
+  rw [o.codifferential_formHodgeStar hkl hlk (by omega), hω, map_zero, smul_zero]
+
 /-- **The codifferential squares to zero** at every point near which the form is of class `C²`:
 `δ δ ω = 0`, since `⋆⋆` is a sign and `d d = 0`. -/
 theorem codifferential_codifferential_apply {l' : ℕ} (hkl : k + 1 + l = finrank ℝ V)
@@ -206,7 +256,7 @@ theorem integral_alternatingFormInner_extDeriv_eq_codifferential
     have h := o.wedge_formHodgeStar_apply hkl' (φ x) (o.codifferential hkl ψ x)
       (⇑b.toBasis ∘ Fin.cast (by omega))
     rw [hvol, mul_one, o.formHodgeStar_codifferential hkl hkl',
-      ContinuousAlternatingMap.wedge_smul_right, ContinuousAlternatingMap.smul_apply,
+      ContinuousAlternatingMap.wedge_smul_right, smul_apply,
       smul_eq_mul] at h
     simp [← h, ← mul_assoc, ← pow_add]
   simp_rw [hleft, hright, integral_const_mul] at hparts

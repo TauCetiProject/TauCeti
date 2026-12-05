@@ -101,16 +101,16 @@ noncomputable def toCochainComplex :
   EnrichedFunctor.ofDGMap (fun X ↦ X.obj⟦X.shift⟧)
     (fun {X Y} n ↦ (shiftCochainEquiv R X Y n).toLinearMap)
     (fun {X Y} n f ↦ by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, dgDifferential_linearHomComplex]
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, dgDifferential_linearHomComplex]
       exact δ_shiftCochainEquiv R f)
     (fun X ↦ by
-      rw [LinearEquiv.coe_coe, dgId_linearHomComplex]
+      rw [LinearEquiv.coe_toLinearMap, dgId_linearHomComplex]
       refine Cochain.ext _ _ fun i j hij ↦ ?_
       obtain rfl : j = i := by omega
       rw [shiftCochainEquiv_v, dgHomEquiv_dgId, xIsoOfEq_hom_v, dgId_linearHomComplex]
       simp)
     (fun {X Y Z p q n} f g h ↦ by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.coe_coe]
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
       refine Cochain.ext _ _ fun i j hij ↦ ?_
       rw [shiftCochainEquiv_v, dgHomEquiv_dgComp]
       refine (congrArg _ (Cochain.units_smul_v _ _ _ _ _)).trans ?_

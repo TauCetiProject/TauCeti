@@ -62,7 +62,7 @@ theorem circleFlow_isUnitary : circleFlow.IsUnitary :=
 /-- The mode `e_n(x) = exp(2πinx)` in complex `L²` of the normalised Haar measure on
 `AddCircle 1`. -/
 abbrev mode (n : ℤ) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
-  fourierLp 2 n
+  AddCircle.fourierLp 2 n
 
 /-- The modes are eigenvectors: `U_t e_n = exp(2πint) e_n`. -/
 theorem circleFlow_mode (n : ℤ) (t : ℝ) :
@@ -154,7 +154,7 @@ theorem twistedAverage_fourierLp_natCast_eq_zero {n m : ℤ} (h : m ≠ n) (N : 
 theorem inner_mode_circleFlow_mode (n : ℤ) (t : ℝ) :
     ⟪mode n, circleFlow t (mode n)⟫_ℂ = exp (2 * π * I * n * t) := by
   rw [circleFlow_mode, inner_smul_right, inner_self_eq_norm_sq_to_K,
-    (orthonormal_fourier (T := 1)).1 n]
+    (AddCircle.orthonormal_fourier (T := 1)).1 n]
   simp
 
 /-- **The spectral measure of a mode** is `δ_{2πn}`:
@@ -210,7 +210,7 @@ example :
         (mode 1)‖ ^ 2 = (Measure.dirac (2 * π * (1 : ℤ) : ℝ)).real {2 * π * (1 : ℤ)} := by
   refine ⟨?_, circleFlow_isUnitary.norm_starProjection_eigenspace_sq_eq_measureReal_singleton _ _
     (inner_koopmanGroup_fourierLp_eq_charFun 1)⟩
-  rw [starProjection_fourierLp_self, (orthonormal_fourier (T := 1)).1 1, one_pow]
+  rw [starProjection_fourierLp_self, (AddCircle.orthonormal_fourier (T := 1)).1 1, one_pow]
 
 /-- The correlation of `e₁` at time `1/4` is `i`: `⟪e₁, U_{1/4} e₁⟫ = i`. -/
 example : ⟪mode 1, circleFlow (1 / 4) (mode 1)⟫_ℂ = I := by

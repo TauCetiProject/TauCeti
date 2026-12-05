@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 
 /-!
 # The `Multiplicative ℤ`-valued adic valuation of a unit
@@ -32,6 +33,10 @@ embeddings of Dedekind domains and their fraction fields.
 * `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero_map`: consequently divisibility
   of the valuation by `n` transports along such an embedding. Only the *existence* of the exponent
   matters for that, which is why the exponent is left existentially quantified above.
+* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_ringEquivOfRingEquiv`,
+  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_equivOfRingEquiv`: the valuation of a unit
+  transports along a ring isomorphism `e` of Dedekind domains and the induced isomorphism of
+  fraction fields.
 
 ## Implementation notes
 
@@ -122,6 +127,35 @@ theorem dvd_toAdd_valuationOfNeZero_map (φ : L →+* N) (ψ : B →+* C)
   simpa only [he u, toAdd_pow, nsmul_eq_mul] using h.mul_left _
 
 end Transport
+
+section RingEquivTransport
+
+variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
+  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
+  [IsFractionRing R' K']
+
+/-- **The nonzero adic valuation transports along a ring isomorphism.** With
+`σ = IsFractionRing.ringEquivOfRingEquiv e` and `w` the image of `v` under `e`, the
+multiplicative `w`-adic valuation `valuationOfNeZero` of the unit `σ u` agrees with
+`v.valuationOfNeZero u`. -/
+theorem valuationOfNeZero_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R}
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (u : Kˣ) :
+    w.valuationOfNeZero
+        (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv u) =
+      v.valuationOfNeZero u := by
+  apply WithZero.coe_injective
+  rw [valuationOfNeZero_eq, valuationOfNeZero_eq, Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe,
+    RingEquiv.coe_toMulEquiv]
+  exact valuation_ringEquivOfRingEquiv e hvw (u : K)
+
+/-- **The nonzero adic valuation transports to the transported prime `equivOfRingEquiv e v`.** -/
+theorem valuationOfNeZero_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) (u : Kˣ) :
+    (equivOfRingEquiv e v).valuationOfNeZero
+        (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv u) =
+      v.valuationOfNeZero u :=
+  valuationOfNeZero_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v) u
+
+end RingEquivTransport
 
 end IsDedekindDomain.HeightOneSpectrum
 

@@ -326,7 +326,7 @@ private theorem mpullback_frameCover_liouvilleForm (ha : ContMDiff I 𝓘(ℝ, �
         mextDerivₗ (𝓘(ℝ, ι → ℝ).prod I) 0 (SmoothForm.ofFunction (pairing p ha)) := by
   refine SmoothBundleForm.ext fun x v ↦ ?_
   obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, by ext i; fin_cases i; rfl⟩
-  rw [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
     mpullback_frameCover_liouvilleForm_apply p hαa,
     mpullback_actionAngleCover_comp_liouvilleForm_apply p ha,
     mextDerivₗ_pairing_apply p ha, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]

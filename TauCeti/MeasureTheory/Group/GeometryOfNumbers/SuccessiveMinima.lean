@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Star
+import TauCeti.Basic.NNReal.Pointwise
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
@@ -33,6 +34,8 @@ Minkowski's second theorem.
 
 ## Main results
 
+* `MeasureTheory.successiveMin_smul`: dilating the set by a positive scalar divides each
+  successive minimum by that scalar; for the zero scalar both sides are zero.
 * `MeasureTheory.successiveMin_of_finrank_le`, `MeasureTheory.successiveMin_of_setFinrank_le` and
   `MeasureTheory.successiveMin_of_finrank_int_le`: the minima vanish at indices beyond the
   dimension of `E` (when `E` is finite-dimensional), beyond the real rank of `L` (when `span ℝ L`
@@ -74,6 +77,10 @@ The definition, its name and the statements of the lemmas follow the successive-
 proposal for Mathlib by Kevin H. Wilson, `Mathlib/MeasureTheory/Group/GeometryOfNumbers.lean` at
 <https://github.com/khwilson/mathlib4/blob/8423d1c878e50d8504a230ffd9b6ec76ce6a08eb/Mathlib/MeasureTheory/Group/GeometryOfNumbers.lean>
 (Apache 2.0, by Alex J. Best, Yaël Dillies and Kevin H. Wilson).
+
+`MeasureTheory.successiveMin_smul` extends the scaling law in J.-H. Evertse,
+*Diophantine approximation, Chapter 2: Geometry of numbers*, lecture notes, Leiden University,
+2023, §2.3, Lemma 2.8: <https://pub.math.leidenuniv.nl/~evertsejh/dio19-2.pdf>.
 -/
 
 public section
@@ -107,6 +114,27 @@ theorem successiveMin_le_of_lt_setFinrank {r : ℝ≥0} (hr : i < Set.finrank �
     successiveMin L s i ≤ r := by
   rw [successiveMin_def]
   exact csInf_le' hr
+
+/-- Dilating `s` by `c : ℝ≥0` divides its successive minima by `c`. For `c = 0`, both sides
+are zero. This is the arbitrary-set version of the scaling law in Evertse (2023), §2.3,
+Lemma 2.8. -/
+theorem successiveMin_smul {c : ℝ≥0} : successiveMin L (c • s) i = successiveMin L s i / c := by
+  rcases eq_zero_or_pos c with rfl | hc
+  · have hspan (r : ℝ≥0) : span ℝ (r • ((0 : ℝ≥0) • s) ∩ L) = ⊥ := by
+      apply le_antisymm ?_ bot_le
+      rw [smul_smul, mul_zero, ← span_zero (R := ℝ)]
+      exact span_mono (Set.inter_subset_left.trans (Set.zero_smul_set_subset s))
+    have hzero (r : ℝ≥0) : Set.finrank ℝ (r • ((0 : ℝ≥0) • s) ∩ L) = 0 := by
+      rw [Set.finrank, hspan, finrank_bot]
+    simp only [successiveMin_def, hzero, Nat.not_lt_zero, Set.ofPred_false, NNReal.sInf_empty,
+      div_zero]
+  · have hset : {r : ℝ≥0 | i < Set.finrank ℝ (r • (c • s) ∩ L)} =
+        c⁻¹ • {r : ℝ≥0 | i < Set.finrank ℝ (r • s ∩ L)} := by
+      ext r
+      simp only [Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hc.ne'), inv_inv,
+        Set.mem_ofPred_eq, smul_eq_mul, smul_smul, mul_comm r c]
+    simp only [successiveMin_def]
+    rw [hset, NNReal.sInf_smul, smul_eq_mul, div_eq_inv_mul]
 
 /-- The successive minima vanish at every index at least the dimension of a finite-dimensional
 ambient space. -/

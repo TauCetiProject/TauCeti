@@ -153,7 +153,7 @@ theorem addHaar_eq_smul_of_basis (b b' : Basis ι ℝ E) :
     b'.addHaar = Measure.map e.toContinuousLinearEquiv b.addHaar := by
       rw [b.map_addHaar, LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, hmap]
     _ = _ := by
-      simpa only [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_coe, hdet] using
+      simpa only [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_toLinearMap, hdet] using
         Measure.map_linearMap_addHaar_eq_smul_addHaar b.addHaar e.isUnit_det'.ne_zero
 
 /-- **Densities that scale like a change of basis give the same weighted Haar measure.** If the

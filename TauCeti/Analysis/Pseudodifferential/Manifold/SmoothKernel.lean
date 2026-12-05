@@ -99,9 +99,8 @@ private theorem tsupport_chartKernel_subset {e e' : OpenPartialHomeomorph M (Coo
     tsupport (fun p : CoordinateSpace n × CoordinateSpace n ↦
       ((φ p.1 * (ψ p.2 * ρ p.2) : ℝ) : ℂ) * K (e.symm p.1, e'.symm p.2)) ⊆
       tsupport φ ×ˢ tsupport ψ :=
-  tsupport_subset_of_forall_notMem_eq_zero (fun p hp ↦ by
-    rcases not_and_or.1 hp with hp | hp <;> simp [image_eq_zero_of_notMem_tsupport hp])
-    ((isClosed_tsupport φ).prod (isClosed_tsupport ψ))
+  ((isClosed_tsupport φ).prod (isClosed_tsupport ψ)).tsupport_subset_iff.2 fun p hp ↦ by
+    rcases not_and_or.1 hp with hp | hp <;> simp [image_eq_zero_of_notMem_tsupport hp]
 
 omit [T2Space M] [MeasurableSpace M] in
 /-- A smooth kernel `K` on `M × M`, read in two charts `e`, `e'` of the maximal atlas and

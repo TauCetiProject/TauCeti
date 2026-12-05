@@ -132,7 +132,7 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   have hker : (∀ x ∈ parabolicDefiningHopfIdeal l, g.ofConv x = 0) ↔
       (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv := by
-    simp only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 

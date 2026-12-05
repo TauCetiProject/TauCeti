@@ -89,18 +89,19 @@ private noncomputable def convTensorBasis {ι : Type*} [Finite ι] (b : Module.B
 /-- Post-composition with the shear automorphism `a ⊗ b ↦ (a ⊗ 1) Δ b` of `H ⊗[R] H`, as an
 automorphism of the convolution algebra of `H → H ⊗[R] H` over that of `H → H`. -/
 private noncomputable def convTensorShear :
-    WithConv (H →ₗ[R] H ⊗[R] H) ≃ₐ[WithConv (H →ₗ[R] H)] WithConv (H →ₗ[R] H ⊗[R] H) where
-  toFun := (HopfAlgebra.tensorShearMulRight (R := R) (H := H) :
-    H ⊗[R] H →ₐ[R] H ⊗[R] H).convPostcomp (C := H)
-  invFun :=
-    (HopfAlgebra.tensorShearMulRight (R := R) (H := H)).symm.toAlgHom.convPostcomp (C := H)
-  left_inv φ := by ext; simp
-  right_inv φ := by ext; simp
-  map_mul' := map_mul _
-  map_add' := map_add _
-  commutes' f := by
-    ext c
-    simp [algebraMap_convTensor, Algebra.TensorProduct.algebraMap_apply]
+    WithConv (H →ₗ[R] H ⊗[R] H) ≃ₐ[WithConv (H →ₗ[R] H)] WithConv (H →ₗ[R] H ⊗[R] H) :=
+  .ofCommutes
+    { toFun := (HopfAlgebra.tensorShearMulRight (R := R) (H := H) :
+        H ⊗[R] H →ₐ[R] H ⊗[R] H).convPostcomp (C := H)
+      invFun :=
+        (HopfAlgebra.tensorShearMulRight (R := R) (H := H)).symm.toAlgHom.convPostcomp (C := H)
+      left_inv φ := by ext; simp
+      right_inv φ := by ext; simp
+      map_mul' := map_mul _
+      map_add' := map_add _ }
+    fun f ↦ by
+      ext c
+      simp [algebraMap_convTensor, Algebra.TensorProduct.algebraMap_apply]
 
 /-- The shear sends the right tensor inclusion to the comultiplication, which is the convolution
 product of the two tensor inclusions. -/
@@ -120,7 +121,8 @@ private theorem convTensorShear_includeRight :
     ext a
     simp [Algebra.TensorProduct.algebraMap_apply]
   apply ofConv_injective
-  simpa only [convTensorShear, algebraMap_convTensor, AlgEquiv.coe_mk, Equiv.coe_fn_mk,
+  simpa only [convTensorShear, algebraMap_convTensor, AlgEquiv.ofCommutes_apply, RingEquiv.coe_mk,
+    Equiv.coe_fn_mk,
     _root_.LinearMap.convMul_def, ofConv_toConv,
     _root_.AlgHom.convPostcomp_apply_ofConv, hτ, hι] using
     congrArg ofConv (Coalgebra.comul_eq_convMul_includeLeft_includeRight (R := R) (C := H))

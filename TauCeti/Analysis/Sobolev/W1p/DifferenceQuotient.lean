@@ -188,7 +188,7 @@ theorem W1p.eLpNorm_value_comp_add_sub_le_of_top (hp : p ≠ ∞) (w : W1p mu �
       (((nu.translateLp p h).toLinearIsometry.toContinuousLinearMap -
         ContinuousLinearMap.id ℝ _).comp W1p.valueL)
   set B : W1p mu ⊤ p →L[ℝ] Lp ℝ p (nu.restrict T) :=
-    (LpToLpRestrictCLM E ℝ ℝ nu p T).comp (((innerSL ℝ h).compLpL p nu).comp W1p.gradientL)
+    (LpToLpRestrictCLM E ℝ ℝ nu p T).comp (W1p.directionalGradientL h)
   have hA : ∀ v : W1p mu ⊤ p, ‖A v‖ₑ =
       eLpNorm (fun x ↦ W1p.value v (x + h) - W1p.value v x) p (mu.restrict K) := fun v ↦ by
     rw [Lp.eNorm_def]
@@ -206,10 +206,10 @@ theorem W1p.eLpNorm_value_comp_add_sub_le_of_top (hp : p ≠ ∞) (w : W1p mu �
       eLpNorm (fun x ↦ ⟪h, W1p.gradient v x⟫_ℝ) p (mu.restrict T) := fun v ↦ by
     rw [Lp.eNorm_def]
     refine (eLpNorm_congr_ae ?_).trans (by rw [htop])
-    filter_upwards [LpToLpRestrictCLM_coeFn ℝ T ((innerSL ℝ h).compLpL p nu (W1p.gradientL v)),
-      ae_restrict_of_ae ((innerSL ℝ h).coeFn_compLpL (W1p.gradientL v))] with x h1 h2
+    filter_upwards [LpToLpRestrictCLM_coeFn ℝ T (W1p.directionalGradientL h v),
+      ae_restrict_of_ae (W1p.coeFn_directionalGradientL h v)] with x h1 h2
     simp only [B, ContinuousLinearMap.comp_apply]
-    rw [h1, h2, innerSL_apply_apply, W1p.gradientL_apply]
+    rw [h1, h2]
   have hclosed : IsClosed {v : W1p mu ⊤ p |
       eLpNorm (fun x ↦ W1p.value v (x + h) - W1p.value v x) p (mu.restrict K)
         ≤ eLpNorm (fun x ↦ ⟪h, W1p.gradient v x⟫_ℝ) p (mu.restrict T)} := by

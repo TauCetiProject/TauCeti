@@ -10,9 +10,11 @@ public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
--- Private: the degree-one section API, the derivative of the squared norm, and the square-zero
--- property of the exterior derivative are used only inside proofs.
+-- Private: the degree-one section API, the derivative of the squared norm, the square-zero
+-- property of the exterior derivative and the values of constant smooth maps are used only inside
+-- proofs.
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
@@ -69,8 +71,9 @@ in `TauCeti.Geometry.Manifold.DeRham.LogDeriv`.
 * `ContMDiffMap.circleLogDeriv u`: the real logarithmic derivative `-i dlog u` of a smooth
   circle-valued map, a closed real `1`-form (`ContMDiffMap.mextDeriv_circleLogDeriv`) with
   `dlog u = i circleLogDeriv u`; it turns products into sums, its kernel on a connected manifold is
-  the constants, and `circleLogDeriv (exp (i f)) = df` for the map `ContMDiffMap.circleExp f`
-  (`ContMDiffMap.circleLogDeriv_circleExp`).
+  the constants, `circleLogDeriv (exp (i f)) = df` for the map `ContMDiffMap.circleExp f`
+  (`ContMDiffMap.circleLogDeriv_circleExp`), and it vanishes on constant maps
+  (`ContMDiffMap.circleLogDeriv_const`).
 
 ## References
 
@@ -108,7 +111,7 @@ theorem mlogDeriv_def (u : M → ℂ) (x : M) :
 @[simp]
 theorem mlogDeriv_apply (u : M → ℂ) (x : M) (v : Fin 1 → TangentSpace I x) :
     mlogDeriv I u x v = (u x)⁻¹ * mvfderiv I u x (v 0) := by
-  simp only [mlogDeriv, ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction,
+  simp only [mlogDeriv, _root_.smul_apply, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, smul_eq_mul]
 
 /-- Near `x`, if `u = c exp g` with `c ≠ 0` and `g` differentiable at `x`, then `dlog u = dg`
@@ -177,7 +180,7 @@ theorem mlogDeriv_mul {u v : M → ℂ} {x : M} (hu : MDifferentiableAt I 𝓘(�
     -- The sum of scalar multiples of linear maps is evaluated pointwise; the evaluation lemmas do
     -- not fire because the maps are typed into the tangent space of `ℂ`, which is `ℂ` itself.
     rfl
-  rw [ContinuousAlternatingMap.add_apply, mlogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply, hd,
+  rw [_root_.add_apply, mlogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply, hd,
     Pi.mul_apply]
   field_simp
   ring
@@ -460,7 +463,7 @@ theorem _root_.ContMDiffMap.circleLogDeriv_mul (u v : C^∞⟮I, M; 𝓡 1, Circ
     (u * v).circleLogDeriv = u.circleLogDeriv + v.circleLogDeriv := by
   apply Subtype.ext
   ext x w
-  simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
     ContMDiffMap.circleLogDeriv_apply, u.mlogDeriv_coe_mul v, Complex.add_im]
 
 @[simp]
@@ -492,10 +495,10 @@ theorem _root_.ContMDiffMap.circleLogDeriv_eq_zero_iff [PreconnectedSpace M]
   refine ⟨fun h ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_,
     fun h ↦ Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_⟩
   · rw [u.mlogDeriv_coe_apply_eq_circleLogDeriv_mul_I, h]
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero,
       Complex.ofReal_zero, zero_mul]
   · rw [u.circleLogDeriv_apply, h]
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero,
       Complex.zero_im]
 
 /-- **The real logarithmic derivative of `exp (i f)` is `df`.** -/
@@ -516,6 +519,14 @@ theorem _root_.ContMDiffMap.circleLogDeriv_circleExp (f : C^∞⟮I, M; ℝ⟯) 
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, L.mvfderiv_comp_apply hf, hL]
   simp only [mextDerivₗ_apply, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply]
+
+/-- A constant circle-valued map has vanishing real logarithmic derivative. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDeriv_const (z : Circle) :
+    (ContMDiffMap.const z : C^∞⟮I, M; 𝓡 1, Circle⟯).circleLogDeriv = 0 := by
+  apply Subtype.ext
+  ext x v
+  simp [ContMDiffMap.circleLogDeriv_apply]
 
 end Circle
 

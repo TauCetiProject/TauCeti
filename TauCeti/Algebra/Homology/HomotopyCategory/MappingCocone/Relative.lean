@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
+public import TauCeti.LinearAlgebra.Prod.MappingFiber
 
 /-!
 # Relative coordinates on the shifted mapping cone
@@ -121,10 +122,9 @@ lemma d_relativeCoordinates_symm_eq_zero_iff (p q : ℤ) (hpq : p + -1 = q)
     (x : K.X p × L.X q) :
     (mappingCocone f).d p (p + 1) ((relativeCoordinates f p q hpq).symm x) = 0 ↔
       K.d p (p + 1) x.1 = 0 ∧ f.f p x.1 = L.d q p x.2 := by
-  rw [d_relativeCoordinates_symm]
-  rw [← (relativeCoordinates f (p + 1) p (by omega)).symm.map_zero,
-    (relativeCoordinates f (p + 1) p (by omega)).symm.injective.eq_iff]
-  exact Prod.mk_eq_zero.trans (and_congr_right fun _ ↦ sub_eq_zero)
+  rw [d_relativeCoordinates_symm, LinearEquiv.map_eq_zero_iff,
+    ← LinearMap.mappingCoconeD_apply (K.d p (p + 1)).hom (L.d q p).hom (f.f p).hom x,
+    LinearMap.mappingCoconeD_eq_zero_iff]
 
 /-- Relative coboundaries are precisely the pairs `(d c, f c - d e)`. -/
 lemma relativeCoordinates_symm_mem_range_d_iff (p q r : ℤ)

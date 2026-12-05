@@ -227,10 +227,10 @@ theorem tateCor_zero_H0π (T : LayerRestriction small big) (F : Formation G)
     Quotient.map' (QuotientGroup.mk (s := big.relativeTop)) fun a b ↦ (hrel a b).2
   have he : Function.Bijective e := by
     refine ⟨fun p q hpq ↦ ?_, fun p ↦ ?_⟩
-    · induction p using Quotient.inductionOn' with | h a => ?_
-      induction q using Quotient.inductionOn' with | h b => ?_
+    · induction p using Quotient.inductionOn with | h a => ?_
+      induction q using Quotient.inductionOn with | h b => ?_
       exact Quotient.sound' ((hrel a b).1 (Quotient.exact' hpq))
-    · induction p using Quotient.inductionOn' with | h γ => ?_
+    · induction p using Quotient.inductionOn with | h γ => ?_
       induction γ using QuotientGroup.induction_on with | H u => ?_
       exact ⟨Quotient.mk'' u, rfl⟩
   rw [← finsum_comp_equiv (Equiv.ofBijective e he)]

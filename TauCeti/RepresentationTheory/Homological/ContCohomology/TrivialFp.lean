@@ -406,8 +406,8 @@ theorem cohomFpMap_comp (φ : H →ₜ* G) (ψ : K →ₜ* H) (n : ℕ) :
 with the inverse induced by the inverse group isomorphism. -/
 noncomputable def cohomFpLinearEquiv (e : G ≃ₜ* H) (n : ℕ) :
     cohomFp p G n ≃ₗ[ZMod p] cohomFp p H n := by
-  let f : H →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom e.symm
-  let g : G →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e
+  let f : H →ₜ* G := ContinuousMonoidHom.ofClass e.symm
+  let g : G →ₜ* H := ContinuousMonoidHom.ofClass e
   have hfg : f.comp g = ContinuousMonoidHom.id G := by
     ext x
     exact e.symm_apply_apply x
@@ -425,7 +425,7 @@ noncomputable def cohomFpLinearEquiv (e : G ≃ₜ* H) (n : ℕ) :
 @[simp]
 theorem cohomFpLinearEquiv_apply (e : G ≃ₜ* H) (n : ℕ) (x : cohomFp p G n) :
     cohomFpLinearEquiv p e n x =
-      cohomFpMap p (ContinuousMonoidHom.toContinuousMonoidHom e.symm) n x :=
+      cohomFpMap p (ContinuousMonoidHom.ofClass e.symm) n x :=
   (rfl)
 
 /-- The inverse cohomology equivalence acts by the map induced by the forward group
@@ -433,7 +433,7 @@ isomorphism. -/
 @[simp]
 theorem cohomFpLinearEquiv_symm_apply (e : G ≃ₜ* H) (n : ℕ) (x : cohomFp p H n) :
     (cohomFpLinearEquiv p e n).symm x =
-      cohomFpMap p (ContinuousMonoidHom.toContinuousMonoidHom e) n x :=
+      cohomFpMap p (ContinuousMonoidHom.ofClass e) n x :=
   (rfl)
 
 end Hom

@@ -441,7 +441,7 @@ private theorem weightRatio_fin_two_proj_lt_single_one {K Ω : Type*} [Field K]
   · have hdimU : finrank K U = 1 := by
       have := Nat.pos_of_ne_zero fun h ↦ hUbot (Submodule.finrank_eq_zero.mp h)
       have := finrank_lt hU; simp only [Module.finrank_fin_fun] at this; omega
-    obtain ⟨x, hxU, hxE⟩ := IsConcreteLE.not_le_iff_exists.mp fun hle ↦
+    obtain ⟨x, hxU, hxE⟩ := not_le_iff_exists_mem_notMem.mp fun hle ↦
       hne (Submodule.eq_of_le_of_finrank_eq hle (hdimU.trans hdimE.symm))
     have hx0 : x 0 ≠ 0 := fun h0 ↦ hxE <| Submodule.mem_span_singleton.mpr
       ⟨x 1, funext fun i ↦ by fin_cases i <;> simp [h0]⟩

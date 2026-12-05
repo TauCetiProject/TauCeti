@@ -68,7 +68,7 @@ theorem inCoordinates_eq {x₀ x : B₁} {y₀ y : B₂} (hx : x ∈ (trivializa
     inCoordinates F₁ E₁ F₂ E₂ x₀ x y₀ y u =
       ⟨_root_.TensorProduct.map ((trivializationAt F₁ E₁ x₀).linearEquivAt 𝕜 x hx).toLinearMap
         ((trivializationAt F₂ E₂ y₀).linearEquivAt 𝕜 y hy).toLinearMap u⟩ := by
-  simp only [inCoordinates, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [inCoordinates, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.ProjectiveTensor.linearEquiv_symm_apply,
     Trivialization.linearMapAt_def_of_mem _ hx, Trivialization.linearMapAt_def_of_mem _ hy]
 
@@ -289,6 +289,16 @@ instance Bundle.TensorProduct.memTrivializationAtlas :
   out := ⟨_, ⟨e₁, e₂, inferInstance, inferInstance, rfl⟩, rfl⟩
 
 variable {𝕜 e₁ e₂}
+
+/-- Every trivialization in the atlas of the tensor-product bundle is the tensor product
+`Bundle.Trivialization.tensorProduct` of two atlas trivializations. -/
+theorem Bundle.TensorProduct.exists_eq_tensorProduct_of_memTrivializationAtlas
+    {e : Trivialization PF₁F₂ (π PF₁F₂ TE₁E₂)} (he : MemTrivializationAtlas e) :
+    ∃ (e₁ : Trivialization F₁ (π F₁ E₁)) (e₂ : Trivialization F₂ (π F₂ E₂))
+      (_ : MemTrivializationAtlas e₁) (_ : MemTrivializationAtlas e₂),
+        e = e₁.tensorProduct 𝕜 e₂ := by
+  obtain ⟨_, ⟨e₁, e₂, h₁, h₂, rfl⟩, rfl⟩ := he.out
+  exact ⟨e₁, e₂, h₁, h₂, rfl⟩
 
 @[simp] theorem Bundle.Trivialization.baseSet_tensorProduct :
     (e₁.tensorProduct 𝕜 e₂).baseSet = e₁.baseSet ∩ e₂.baseSet := (rfl)

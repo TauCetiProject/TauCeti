@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus
 public import TauCeti.Geometry.Manifold.Instances.Sphere
@@ -29,11 +30,15 @@ close up after one turn.
 * `TauCeti.conjCircleDiffeomorph`: complex conjugation of the unit circle.
 * `TauCeti.KleinBottle`: the Klein bottle, the mapping torus of `TauCeti.conjCircleDiffeomorph`.
 * `TauCeti.KleinBottle.mk`: the class `[t, z]` of a point of the cylinder.
+* `TauCeti.KleinBottle.mkAngle`: the point `[t, e^{iθ}]`, in angular coordinates.
 
 ## Main results
 
 * `TauCeti.mfderiv_conjCircleDiffeomorph_one`: conjugation acts by `-1` on the tangent line of the
   circle at its fixed point `1`.
+* `TauCeti.KleinBottle.mkAngle_add_one`: the seam `[t + 1, θ] = [t, -θ]`.
+* `TauCeti.KleinBottle.mkAngle_eq_mkAngle_iff_of_mem_Ioo`: a point `[t, θ]` with `0 < θ < π` has a
+  unique angle in `(0, π)` and a unique class `[t] ∈ ℝ / 2ℤ`.
 
 ## References
 
@@ -70,6 +75,15 @@ theorem conjCircleDiffeomorph_one : conjCircleDiffeomorph 1 = 1 :=
 @[simp]
 theorem conjCircleDiffeomorph_neg_one : conjCircleDiffeomorph (-1) = -1 :=
   Subtype.ext (by simp [Metric.unitSphere.coe_one])
+
+/-- Complex conjugation inverts a point of the circle group, read on the unit sphere of `ℂ`; in
+particular it sends `e^{iθ}` to `e^{-iθ}` (`Circle.exp_neg`). -/
+@[simp]
+theorem conjCircleDiffeomorph_homeomorphSphere (z : Circle) :
+    conjCircleDiffeomorph (Circle.homeomorphSphere z) = Circle.homeomorphSphere z⁻¹ :=
+  Subtype.ext (by
+    rw [coe_conjCircleDiffeomorph, coe_conjSphere, Circle.coe_homeomorphSphere_apply,
+      Circle.coe_homeomorphSphere_apply, Circle.coe_inv_eq_conj])
 
 /-- **Complex conjugation reverses the tangent line of the circle at its fixed point `1`**: its
 differential there is `-1`. Read in `ℂ`, the tangent line at `1` is the imaginary axis, which
@@ -108,6 +122,102 @@ namespace KleinBottle
 /-- The class `[t, z]` in the Klein bottle of a point `(t, z)` of the cylinder `ℝ × S¹`. -/
 abbrev mk (t : ℝ) (z : sphere (0 : ℂ) 1) : KleinBottle :=
   SmoothMappingTorus.mk _ t z
+
+/-! ### Angular coordinates -/
+
+section Angle
+
+open Real Set Function
+
+/-- The point `[t, e^{iθ}]` of the Klein bottle. -/
+def mkAngle (t θ : ℝ) : KleinBottle :=
+  mk t (Circle.homeomorphSphere (Circle.exp θ))
+
+theorem mkAngle_def (t θ : ℝ) : mkAngle t θ = mk t (Circle.homeomorphSphere (Circle.exp θ)) :=
+  (rfl)
+
+/-- The projection of `[t, e^{iθ}]` to the base circle `ℝ / ℤ` is `t`. -/
+@[simp]
+theorem proj_mkAngle (t θ : ℝ) :
+    SmoothMappingTorus.proj conjCircleDiffeomorph (mkAngle t θ) = t :=
+  SmoothMappingTorus.proj_mk _ t _
+
+/-- **The seam of the Klein bottle**: `[t + 1, θ] = [t, -θ]`. -/
+theorem mkAngle_add_one (t θ : ℝ) : mkAngle (t + 1) θ = mkAngle t (-θ) := by
+  rw [mkAngle_def, mkAngle_def, mk, mk, SmoothMappingTorus.mk_add_one,
+    conjCircleDiffeomorph_homeomorphSphere, Circle.exp_neg]
+
+/-- The seam read backwards: `[t - 1, -θ] = [t, θ]`. -/
+theorem mkAngle_sub_one_neg (t θ : ℝ) : mkAngle (t - 1) (-θ) = mkAngle t θ := by
+  rw [← mkAngle_add_one, sub_add_cancel]
+
+/-- Going twice around the base returns to the same point: `[t + 2, θ] = [t, θ]`. -/
+theorem periodic_mkAngle (θ : ℝ) : Periodic (fun t ↦ mkAngle t θ) 2 := fun t ↦ by
+  beta_reduce
+  rw [show t + 2 = t + 1 + 1 by ring, mkAngle_add_one, mkAngle_add_one, neg_neg]
+
+/-- The angle is defined modulo `2π`. -/
+theorem mkAngle_add_two_pi (t θ : ℝ) : mkAngle t (θ + 2 * π) = mkAngle t θ := by
+  rw [mkAngle, mkAngle, Circle.periodic_exp θ]
+
+/-- The map `(θ, t) ↦ [t, e^{iθ}]` from the cover `ℝ × ℝ` is continuous. -/
+theorem continuous_mkAngle : Continuous fun x : ℝ × ℝ ↦ mkAngle x.2 x.1 :=
+  (SmoothMappingTorus.continuous_uncurry_mk conjCircleDiffeomorph).comp
+    (continuous_snd.prodMk
+      (Circle.homeomorphSphere.continuous.comp (Circle.exp.continuous.comp continuous_fst)))
+
+/-- Every point of the Klein bottle is `[t, e^{iθ}]` for some `t` and some `0 ≤ θ ≤ π`: an angle
+in `(-π, 0)` is moved across the seam. -/
+theorem exists_mkAngle_eq (x : KleinBottle) : ∃ t, ∃ θ ∈ Icc 0 π, mkAngle t θ = x := by
+  obtain ⟨⟨t, z⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective conjCircleDiffeomorph x
+  set θ := Complex.arg (Circle.homeomorphSphere.symm z : ℂ)
+  have hz : mkAngle t θ = mk t z := by
+    rw [mkAngle, Circle.exp_arg, Homeomorph.apply_symm_apply]
+  rcases le_or_gt 0 θ with hθ | hθ
+  · exact ⟨t, θ, ⟨hθ, Complex.arg_le_pi _⟩, hz⟩
+  · have hπ := Complex.neg_pi_lt_arg (Circle.homeomorphSphere.symm z : ℂ)
+    refine ⟨t - 1, -θ, ⟨by linarith, by linarith⟩, ?_⟩
+    rw [mkAngle_sub_one_neg, hz, uncurry_apply_pair]
+
+/-- **The representatives of a point off the circles `θ = 0` and `θ = π`.** Two points `[s, θ]`
+and `[s', θ']` with angles in `(0, π)` agree exactly when `θ = θ'` and `s - s'` is an even
+integer, that is, `s` and `s'` agree in `ℝ / 2ℤ`: moving `s` by an odd integer crosses the seam,
+which reflects the angle into `(-π, 0)`. -/
+theorem mkAngle_eq_mkAngle_iff_of_mem_Ioo {s s' θ θ' : ℝ} (hθ : θ ∈ Ioo 0 π)
+    (hθ' : θ' ∈ Ioo 0 π) :
+    mkAngle s θ = mkAngle s' θ' ↔ θ = θ' ∧ (s : AddCircle (2 : ℝ)) = s' := by
+  constructor
+  · intro heq
+    have hproj := congrArg (SmoothMappingTorus.proj conjCircleDiffeomorph) heq
+    simp only [proj_mkAngle] at hproj
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hproj)
+    rw [zsmul_eq_mul, mul_one] at hk
+    obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
+    · have hs : s = s' + m * 2 := by push_cast at hk; linarith
+      have hper : mkAngle (s' + m * 2) θ = mkAngle s' θ := (periodic_mkAngle θ).int_mul m s'
+      rw [hs, hper] at heq
+      have hcos := congrArg (fun x ↦ ((x : sphere (0 : ℂ) 1) : ℂ).re)
+        (SmoothMappingTorus.mk_injective conjCircleDiffeomorph s' heq)
+      simp only [Circle.coe_homeomorphSphere_exp_re] at hcos
+      refine ⟨injOn_cos (Ioo_subset_Icc_self hθ) (Ioo_subset_Icc_self hθ') hcos,
+        QuotientAddGroup.eq_iff_sub_mem.2
+          (AddSubgroup.mem_zmultiples_iff.2 ⟨m, by rw [zsmul_eq_mul, hs]; ring⟩)⟩
+    · exfalso
+      have hs : s = s' + 1 + m * 2 := by push_cast at hk; linarith
+      have hper : mkAngle (s' + 1 + m * 2) θ = mkAngle (s' + 1) θ :=
+        (periodic_mkAngle θ).int_mul m _
+      rw [hs, hper, mkAngle_add_one] at heq
+      have hsin := congrArg (fun x ↦ ((x : sphere (0 : ℂ) 1) : ℂ).im)
+        (SmoothMappingTorus.mk_injective conjCircleDiffeomorph s' heq)
+      simp only [Circle.coe_homeomorphSphere_exp_im, sin_neg] at hsin
+      linarith [sin_pos_of_mem_Ioo hθ, sin_pos_of_mem_Ioo hθ']
+  · rintro ⟨rfl, hs⟩
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hs)
+    rw [zsmul_eq_mul] at hk
+    have hper : mkAngle (s' + k * 2) θ = mkAngle s' θ := (periodic_mkAngle θ).int_mul k s'
+    rw [← hper, show s = s' + k * 2 by linarith]
+
+end Angle
 
 end KleinBottle
 

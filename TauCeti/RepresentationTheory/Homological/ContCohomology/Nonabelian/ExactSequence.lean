@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
 
 /-!
 # The exact sequence of continuous nonabelian first cohomology
@@ -264,29 +264,18 @@ to a fixed point of `A`. -/
 theorem connecting_eq_one_iff {c : FixedPoints.subgroup G A''} :
     hE.connecting c = 1 ↔ ∃ a ∈ FixedPoints.subgroup G A, p a = c := by
   obtain ⟨b, hb⟩ := hE.surjective c
-  have hmem : ∀ g : G, (1 : Cocycle G A).twist b g ∈ Set.range i := fun g ↦
+  have hmem : ∀ g : G, b⁻¹ * g • b ∈ Set.range i := fun g ↦
     (hE.mulExact _).mp <| by simp [hE.map_smul_right, hb, c.property g]
-  set f := ((1 : Cocycle G A).twist b).liftOfMemRange i hE.isEmbedding hE.compatible_left hmem
-  have hf : ∀ g, i (f g) = b⁻¹ * g • b := fun g ↦ by simp [f]
-  rw [hE.connecting_eq_mk hb hf, mk_eq_one_iff]
+  rw [hE.connecting_eq_mk hb (Cocycle.apply_connecting hE.compatible_left hE.isEmbedding hmem),
+    mk_connecting_eq_one_iff]
   constructor
-  · -- If `f g = a⁻¹ * g • a`, then `b * a⁻¹` is a fixed point of `A` lifting `c`.
+  · -- If `b * i a` is fixed, it is a fixed point of `A` lifting `c`.
     rintro ⟨a, ha⟩
-    refine ⟨b * (i a)⁻¹, fun g ↦ ?_, by simp [hb, hE.mulExact.apply_apply_eq_one]⟩
-    have h := congrArg i (ha g)
-    simp only [hf, _root_.map_mul, _root_.map_inv, hE.map_smul_left] at h
-    have hgb : g • b = b * ((i a)⁻¹ * g • i a) := by
-      rw [← h]
-      group
-    rw [smul_mul', smul_inv', hgb]
-    group
-  · -- A fixed lift `a` differs from `b` by an element of `A'`, which bounds `f`.
+    exact ⟨b * i a, ha, by simp [hb, hE.mulExact.apply_apply_eq_one]⟩
+  · -- A fixed lift `a` differs from `b` by an element of `A'`.
     rintro ⟨a, ha, hac⟩
-    obtain ⟨x, hx⟩ := (hE.mulExact (a⁻¹ * b)).mp (by simp [hac, hb])
-    refine ⟨x, fun g ↦ hE.isEmbedding.injective ?_⟩
-    simp only [hf, _root_.map_mul, _root_.map_inv, hE.map_smul_left, hx, smul_mul', smul_inv',
-      ha g]
-    group
+    obtain ⟨x, hx⟩ := (hE.mulExact (b⁻¹ * a)).mp (by simp [hac, hb])
+    exact ⟨x, by rwa [hx, mul_inv_cancel_left]⟩
 
 /-- **The fibres of the connecting map** are the orbits of `Aᴳ`, acting on `A''ᴳ` by left
 multiplication through `p`. -/

@@ -174,7 +174,7 @@ private def skeletonToMappingCone :
     skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1) ⟶
       skeletonObj (sphereMappingCone f) (n + 1 + 1) :=
   TopCat.ofHom ((Homeomorph.setCongr (coe_skeletonLT_sphere h)).trans
-    (sphereMappingConeSkeletonHomeomorph h f) : C(_, _))
+    (sphereMappingConeSkeletonHomeomorph h f)).toContinuousMap
 
 private lemma coe_skeletonToMappingCone_apply
     (p : letI := sphereCWComplex h; skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1)) :

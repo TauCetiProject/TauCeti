@@ -158,7 +158,7 @@ theorem tangentMatrix_conjugateTangent (g : points (ZMod 3))
         tangentMatrix x *
         (((g⁻¹ : points (ZMod 3)) : Matrix.GeneralLinearGroup (Fin 7) (ZMod 3)) :
           Matrix (Fin 7) (Fin 7) (ZMod 3)) := by
-  simp only [conjugateTangent, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [conjugateTangent, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Derivation.adRepresentation_apply]
   rw [tangentMatrix_apply, LinearEquiv.apply_symm_apply,
     HopfIdeal.quotientLieHom_adDerivation, GeneralLinear.tangentMatrix_adDerivation,
