@@ -99,7 +99,9 @@ private theorem eigenvalueSubgroup_le_congruenceUnits {B : Type*} [CommRing B] {
   -- The image of `h ∈ GLₙ(A)` acts on `Kⁿ` as the matrix of `h` mapped to `K`.
   have hlin (h : GL n A) : (toLin (map (algebraMap A K) h) : Module.End K (n → K)) =
       ((h : Matrix n n A).map (algebraMap A K)).mulVecLin := by
-    simp [coe_toLin, Matrix.GeneralLinearGroup.map]
+    rw [coe_toLin]
+    exact congrArg Matrix.mulVecLin
+      (Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j h)
   -- `μ` and `μ⁻¹` are eigenvalues of `g` and `g⁻¹`, hence integral over `A`.
   have hint : ∀ {h : GL n A} {ν : Kˣ},
       Module.End.HasEigenvalue (toLin (map (algebraMap A K) h) : Module.End K (n → K)) ν →
