@@ -71,17 +71,19 @@ lemma rel (r : ℤ) : (ComplexShape.up' (⟨r, 1 - r⟩ : ℤ × ℤ)).Rel (0, 1
   simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq]
   constructor <;> ring
 
-lemma ne_of_ne_zero {r : ℤ} (hr : r ≠ 0) : ((0, 1) : ℤ × ℤ) ≠ (r, 2 - r) :=
-  fun h ↦ hr (congrArg Prod.fst h).symm
+/-- The two positions of page `r` are distinct for every `r`. -/
+lemma zero_one_ne (r : ℤ) : ((0, 1) : ℤ × ℤ) ≠ (r, 2 - r) := by
+  simp only [ne_eq, Prod.mk.injEq, not_and]
+  lia
 
 /-- Page `r`: `two r : obj r ⟶ obj r` from `(0, 1)` to `(r, 2 - r)`, and `0` elsewhere. -/
 noncomputable abbrev page (r : ℤ) :
     HomologicalComplex (ModuleCat.{0} ℚ) (ComplexShape.up' (⟨r, 1 - r⟩ : ℤ × ℤ)) :=
   HomologicalComplex.double (two r) (rel r)
 
-/-- Every page `r ≠ 0` is exact everywhere: its only differential is an isomorphism. -/
-lemma isZero_page_homology {r : ℤ} (hr : r ≠ 0) (pq : ℤ × ℤ) : IsZero ((page r).homology pq) := by
-  have hne := ne_of_ne_zero hr
+/-- Every page is exact everywhere: its only differential is an isomorphism. -/
+lemma isZero_page_homology (r : ℤ) (pq : ℤ × ℤ) : IsZero ((page r).homology pq) := by
+  have hne := zero_one_ne r
   refine HomologicalComplex.ExactAt.isZero_homology ?_
   by_cases h₀ : pq = (0, 1)
   · subst h₀
@@ -102,35 +104,28 @@ lemma isZero_page_homology {r : ℤ} (hr : r ≠ 0) (pq : ℤ × ℤ) : IsZero (
   · exact ShortComplex.exact_of_isZero_X₂ _
       (HomologicalComplex.isZero_double_X (two r) (rel r) _ h₀ h₁)
 
+/-- Every object of page `r ≠ 2` is zero. -/
+lemma isZero_page_X {r : ℤ} (hr : r ≠ 2) (pq : ℤ × ℤ) : IsZero ((page r).X pq) := by
+  by_cases h₀ : pq = (0, 1)
+  · subst h₀
+    exact (isZero_obj hr).of_iso (HomologicalComplex.doubleXIso₀ _ _)
+  by_cases h₁ : pq = (r, 2 - r)
+  · subst h₁
+    exact (isZero_obj hr).of_iso (HomologicalComplex.doubleXIso₁ _ _ (zero_one_ne r))
+  · exact HomologicalComplex.isZero_double_X (two r) (rel r) _ h₀ h₁
+
 /-- The `E₂` cohomological spectral sequence with `E_2^{0,1} = E_2^{2,0} = ℚ`, `d_2 = ×2`, every
 other object of page `2` zero, and every later page zero. -/
 noncomputable def timesTwo : E₂CohomologicalSpectralSequence (ModuleCat.{0} ℚ) where
   page r _ := page r
-  iso r r' pq hrr' hr :=
-    IsZero.iso (isZero_page_homology (by lia) pq) <| by
-      by_cases h₀ : pq = (0, 1)
-      · subst h₀
-        exact (isZero_obj (r := r') (by lia)).of_iso (HomologicalComplex.doubleXIso₀ _ _)
-      by_cases h₁ : pq = (r', 2 - r')
-      · subst h₁
-        exact (isZero_obj (r := r') (by lia)).of_iso (HomologicalComplex.doubleXIso₁ _ _
-          (ne_of_ne_zero (by lia)))
-      · exact HomologicalComplex.isZero_double_X (two r') (rel r') _ h₀ h₁
+  iso r r' pq hrr' hr := IsZero.iso (isZero_page_homology r pq) (isZero_page_X (by lia) pq)
 
 lemma timesTwo_page (r : ℤ) (hr : 2 ≤ r) : timesTwo.page r hr = page r := rfl
 
 /-- Every object of every page from `3` on is zero. -/
 lemma isZero_timesTwo_page_X {r : ℤ} (hr : 3 ≤ r) (pq : ℤ × ℤ) :
-    IsZero ((timesTwo.page r (by lia)).X pq) := by
-  rw [timesTwo_page]
-  by_cases h₀ : pq = (0, 1)
-  · subst h₀
-    exact (isZero_obj (r := r) (by lia)).of_iso (HomologicalComplex.doubleXIso₀ _ _)
-  by_cases h₁ : pq = (r, 2 - r)
-  · subst h₁
-    exact (isZero_obj (r := r) (by lia)).of_iso (HomologicalComplex.doubleXIso₁ _ _
-      (ne_of_ne_zero (by lia)))
-  · exact HomologicalComplex.isZero_double_X (two r) (rel r) _ h₀ h₁
+    IsZero ((timesTwo.page r (by lia)).X pq) :=
+  isZero_page_X (by lia) pq
 
 /-- The position `(2, 0)` is `(r, 2 - r)` for `r = 2`. -/
 lemma two_zero_eq : ((2, 0) : ℤ × ℤ) = (2, 2 - 2) := rfl
@@ -146,7 +141,7 @@ lemma finrank_timesTwo_page_two_X : finrank ℚ ((timesTwo.page 2 le_rfl).X (0, 
 /-- `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is nonzero. -/
 lemma page_two_d_ne_zero : (timesTwo.page 2 le_rfl).d (0, 1) (2, 0) ≠ 0 := by
   intro h
-  rw [timesTwo_page, two_zero_eq, HomologicalComplex.double_d _ _ (ne_of_ne_zero two_ne_zero)] at h
+  rw [timesTwo_page, two_zero_eq, HomologicalComplex.double_d _ _ (zero_one_ne 2)] at h
   rw [Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero] at h
   have : Mono (0 : obj 2 ⟶ obj 2) := h ▸ inferInstance
   have := ModuleCat.subsingleton_of_isZero (IsZero.of_mono_zero (obj 2) (obj 2))
@@ -164,6 +159,10 @@ lemma not_stabilisesAt_zero_one : ¬ timesTwo.StabilisesAt (0, 1) 2 := by
 noncomputable abbrev zeroFiltration : FilteredObject (ModuleCat.{0} ℚ) ℤᵒᵖ :=
   ofAntitone (fun _ : ℤ ↦ (⊤ : Submodule ℚ (Fin 0 → ℚ))) antitone_const
 
+instance instSubsingletonSubobjectZeroFiltrationX :
+    Subsingleton (Subobject zeroFiltration.X) :=
+  Subobject.subsingleton_of_isZero (ModuleCat.isZero_of_subsingleton _)
+
 /-- `timesTwo` converges in every degree to the abutment `0`. -/
 noncomputable def timesTwoConvergence :
     timesTwo.Convergence (BidegreeAssignment.cohomological 2) Set.univ fun _ ↦ zeroFiltration where
@@ -171,14 +170,8 @@ noncomputable def timesTwoConvergence :
   comparison pq _ := IsZero.iso (isZero_limitPage_of_isZero_page_X _ pq 3 (by lia)
     (isZero_timesTwo_page_X le_rfl pq)) (isZero_gr_ofAntitone_const _ _)
   isZero_gr _ _ s _ := isZero_gr_ofAntitone_const _ s
-  isExhaustive _ _ := by
-    have : Subsingleton (Subobject zeroFiltration.X) :=
-      Subobject.subsingleton_of_isZero (ModuleCat.isZero_of_subsingleton _)
-    exact isExhaustive_of_step_eq_top _ (i := Opposite.op 0) (Subsingleton.elim _ _)
-  isSeparated _ _ := by
-    have : Subsingleton (Subobject zeroFiltration.X) :=
-      Subobject.subsingleton_of_isZero (ModuleCat.isZero_of_subsingleton _)
-    exact isSeparated_of_step_eq_bot _ (i := Opposite.op 0) (Subsingleton.elim _ _)
+  isExhaustive _ _ := isExhaustive_of_step_eq_top _ (i := Opposite.op 0) (Subsingleton.elim _ _)
+  isSeparated _ _ := isSeparated_of_step_eq_bot _ (i := Opposite.op 0) (Subsingleton.elim _ _)
 
 lemma isZero_timesTwo_page_two_X_of_ne {pq : ℤ × ℤ} (h₀ : pq ≠ (0, 1)) (h₁ : pq ≠ (2, 0)) :
     IsZero ((timesTwo.page 2 le_rfl).X pq) :=
