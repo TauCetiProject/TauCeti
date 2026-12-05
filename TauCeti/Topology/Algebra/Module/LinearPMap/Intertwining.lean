@@ -14,7 +14,8 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 A continuous linear map `X` intertwines partial operators `A` and `B` when it sends
 the domain of `A` into that of `B` and satisfies `X (A x) = B (X x)` there.
 Equivalently, applying `X` to both coordinates sends the graph of `A` into the graph
-of `B`. The relation composes and specializes to the usual bounded-operator equation.
+of `B`. The relation composes and is preserved by zero maps, addition, scalar
+multiplication and finite sums. It specializes to the usual bounded-operator equation.
 
 Keeping domain transport in the relation is essential for passing intertwining identities
 through inverses of unbounded operators. The resolvent characterization is developed in
@@ -90,13 +91,8 @@ theorem Intertwines.smul [SMulCommClass 𝕜 𝕜 F] [ContinuousConstSMul 𝕜 F
 theorem intertwines_sum [ContinuousAdd F] {ι : Type*} (s : Finset ι)
     (X : ι → E →L[𝕜] F) (hX : ∀ i ∈ s, A.Intertwines B (X i)) :
     A.Intertwines B (∑ i ∈ s, X i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (hX i (Finset.mem_insert_self i s)).add
-      (ih fun j hj => hX j (Finset.mem_insert_of_mem hj))
+  exact Finset.sum_induction X (A.Intertwines B)
+    (fun _ _ hY hZ => hY.add hZ) (intertwines_zero A B) hX
 
 end LinearPMap
 
