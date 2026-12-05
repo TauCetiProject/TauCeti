@@ -486,7 +486,8 @@ theorem rectangleTrans_apply_eq_ite {u₁ u₂ : ℝ × ℝ → M} (h : ∀ t, u
     rw [Path.coe_transReparam_of_le hs, id, ite_eq_left (by linarith),
       rectangleTrans_eq_left h (by simp only; linarith)]
     simp only [Function.comp_apply, Prod.map_apply, id_eq]
-    ring_nf
+    congr 2
+    ring
   · rw [Path.coe_transReparam_of_lt hs, id, rectangleTrans_eq_right h (by simp only; linarith)]
     simp only [Function.comp_apply, Prod.map_apply, id_eq]
     split_ifs with hc
@@ -494,7 +495,8 @@ theorem rectangleTrans_apply_eq_ite {u₁ u₂ : ℝ × ℝ → M} (h : ∀ t, u
       have hz : Real.smoothTransition (3 * (s : ℝ) - 2) = 0 := by linarith
       rw [hz, ← h]
       norm_num
-    · ring_nf
+    · congr 2
+      ring
 
 /-- The concatenation of two `C^n` maps sharing an edge is `C^n`. -/
 theorem contMDiff_rectangleTrans {n : ℕ∞} {u₁ u₂ : ℝ × ℝ → M}

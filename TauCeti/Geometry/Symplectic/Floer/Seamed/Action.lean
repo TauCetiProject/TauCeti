@@ -337,8 +337,7 @@ of seamed paths, reparametrized by `Path.transReparam id id`, at the speeds of
 private theorem seamedPath_rectangleTrans (hu : IsSmoothReferenceCylinder I ψ γ γ' u)
     (hw : IsSmoothReferenceCylinder I ψ γ' γ₀ w) :
     (hu.rectangleTrans hw).seamedPath = (hu.seamedPath.trans hw.seamedPath).reparam
-      (Path.transReparam id id)
-      (Path.continuous_transReparam continuous_id continuous_id (fun _ h ↦ h) fun _ h ↦ h)
+      (Path.transReparam id id) Path.continuous_transReparam_id_id
       (Path.transReparam_zero le_rfl) (Path.transReparam_one le_rfl) := by
   refine Path.ext <| funext fun s ↦ Subtype.ext <| ContinuousMap.ext fun t ↦ ?_
   rw [seamedPath_apply, rectangleTrans_apply_eq_ite (apply_one_eq_apply_zero hu hw),
@@ -457,7 +456,7 @@ private def loopParamI (s : unitInterval) : unitInterval :=
   Path.transReparam id id (collaredSmoothTransitionUnit s)
 
 private theorem continuous_loopParamI : Continuous loopParamI :=
-  (Path.continuous_transReparam continuous_id continuous_id (fun _ h ↦ h) fun _ h ↦ h).comp
+  Path.continuous_transReparam_id_id.comp
     (continuous_collaredSmoothTransitionUnit.comp continuous_subtypeVal)
 
 private theorem loopParamI_zero : loopParamI 0 = 0 := by
