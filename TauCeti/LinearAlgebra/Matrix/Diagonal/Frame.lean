@@ -21,13 +21,16 @@ This file develops the matrix algebra for diagonal-power factorizations
 of period matrices from Hodge frames:
 
 - **Inversion and entry bounds** (`inv_mul_eq_mul_diagonal_neg_zpow`,
-  `mem_span_zpow_of_mul_eq_mul_diagonal_zpow`, `inv_mem_span_zpow_of_mul_eq_mul_diagonal_zpow`):
+  `zpow_eq_algebraMap_pow_toNat_mul_zpow`,
+  `apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`,
+  `inv_apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`):
   inverting `M * Y = W * diag (t ^ k i)` gives `M⁻¹ * W = Y * diag (t ^ (-k i))`; when `P` has
   entries in `R`, `Q ∈ GL_ι(R)`, `t : Kˣ` lies in the image of `R`, and `s ≤ k i` for all `i`,
   every entry of `B` lies in `R ∙ (t ^ s : K)`, and dually `k i ≤ b` places every entry of `M⁻¹`
   in `R ∙ (t ^ (-b) : K)`.
 - **Coordinatewise conjugation through a diagonal frame**
-  (`mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal`, `dvd_mulVec_of_mul_eq_mul_diagonal`): if
+  (`mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal`,
+  `dvd_mulVec_apply_of_mul_eq_mul_diagonal`): if
   `U : Matrix ι ι R` satisfies `U.map fRK * Y = W.map fRK * diag d` (`W ∈ GL_ι(R)`, `Y ∈ GL_ι(K)`,
   `fRK : R →+* K` injective) and `v v' : ι → R` satisfy that each coordinate
   `(Y⁻¹ *ᵥ (fRK ∘ v')) l` equals `fRK (s l) * (Y⁻¹ *ᵥ (fRK ∘ v)) l`, then
@@ -59,12 +62,19 @@ theorem inv_mul_eq_mul_diagonal_neg_zpow
     M⁻¹.val * W = Y * Matrix.diagonal fun i ↦ ((t ^ (-k i) : Kˣ) : K) := by
   have hdiag : (Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) *
       (Matrix.diagonal fun i ↦ ((t ^ (-k i) : Kˣ) : K)) = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    have h1 : (fun i ↦ ((t ^ k i : Kˣ) : K) * ((t ^ (-k i) : Kˣ) : K)) = fun _ ↦ (1 : K) :=
-      funext fun i ↦ by rw [← Units.val_mul, ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one]
-    rw [h1, Matrix.diagonal_one]
+    simp [Matrix.diagonal_mul_diagonal, ← Units.val_mul]
   have h1 := congrArg (fun X ↦ M⁻¹.val * X * Matrix.diagonal fun i ↦ ((t ^ (-k i) : Kˣ) : K)) hM
   simpa [Matrix.mul_assoc, hdiag] using h1.symm
+
+/-- If `t : Kˣ` is the image of `t₀ : R` under `algebraMap R K` and `s ≤ k`, then `(t ^ k : K)`
+factors as `algebraMap R K (t₀ ^ (k - s).toNat) * (t ^ s : K)`. -/
+theorem zpow_eq_algebraMap_pow_toNat_mul_zpow
+    {R K : Type*} [CommSemiring R] [Semiring K] [Algebra R K]
+    {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t) {s k : ℤ} (h : s ≤ k) :
+    ((t ^ k : Kˣ) : K) = algebraMap R K (t₀ ^ (k - s).toNat) * ((t ^ s : Kˣ) : K) := by
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr h)
+  have hk : k = (n : ℤ) + s := eq_add_of_sub_eq hn
+  simp [hk, ht, ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, zpow_add]
 
 section DiagonalZPow
 
@@ -73,7 +83,7 @@ variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [CommSe
 
 /-- If `B * Q = P * diag (t ^ k i)` over `K` with `P` over `R`, `Q ∈ GL_ι(R)`, `t : Kˣ` in the
 image of `R`, and `s ≤ k i` for all `i`, then every entry of `B` lies in `R ∙ (t ^ s : K)`. -/
-theorem mem_span_zpow_of_mul_eq_mul_diagonal_zpow
+theorem apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
     {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t)
     {B : Matrix ι ι K} {P : Matrix ι ι R} (Q : GeneralLinearGroup ι R) {k : ι → ℤ} {s : ℤ}
     (hk : ∀ i, s ≤ k i)
@@ -87,24 +97,21 @@ theorem mem_span_zpow_of_mul_eq_mul_diagonal_zpow
     ⟨∑ m : ι, P i m * Q⁻¹.val m l * t₀ ^ (k m - s).toNat, ?_⟩
   rw [hB', Algebra.smul_def, map_sum, Finset.sum_mul, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  have hpow : ((t ^ k m : Kˣ) : K) =
-      algebraMap R K (t₀ ^ (k m - s).toNat) * ((t ^ s : Kˣ) : K) := by
-    rw [map_pow, ht, ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← zpow_add,
-      Int.toNat_of_nonneg (sub_nonneg.mpr (hk m)), sub_add_cancel]
-  simp only [Matrix.mul_diagonal, Matrix.map_apply, hpow, map_mul]
+  simp only [Matrix.mul_diagonal, Matrix.map_apply,
+    zpow_eq_algebraMap_pow_toNat_mul_zpow ht (hk m), map_mul]
   ring
 
 /-- If `M * Y = W * diag (t ^ k i)` with `M ∈ GL_ι(K)`, `W ∈ GL_ι(R)`, `Y` over `R`, `t : Kˣ` in
 the image of `R`, and `k i ≤ b` for all `i`, then every entry of `M⁻¹` lies in
 `R ∙ (t ^ (-b) : K)`. -/
-theorem inv_mem_span_zpow_of_mul_eq_mul_diagonal_zpow
+theorem inv_apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
     {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t)
     {M : GeneralLinearGroup ι K} {W : GeneralLinearGroup ι R} {Y : Matrix ι ι R}
     {k : ι → ℤ} {b : ℤ} (hk : ∀ i, k i ≤ b)
     (hM : M.val * Y.map (algebraMap R K) =
       W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (i l : ι) :
     M⁻¹.val i l ∈ Submodule.span R {((t ^ (-b) : Kˣ) : K)} :=
-  mem_span_zpow_of_mul_eq_mul_diagonal_zpow ht W (fun j ↦ neg_le_neg (hk j))
+  apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow ht W (fun j ↦ neg_le_neg (hk j))
     (inv_mul_eq_mul_diagonal_neg_zpow hM) i l
 
 end DiagonalZPow
@@ -157,7 +164,7 @@ theorem mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal
 
 /-- Under the hypotheses of `mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal`, any common
 divisor `e : R` of the entries of `U *ᵥ v` also divides every entry of `U *ᵥ v'`. -/
-theorem dvd_mulVec_of_mul_eq_mul_diagonal
+theorem dvd_mulVec_apply_of_mul_eq_mul_diagonal
     {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [CommSemiring K]
     {fRK : R →+* K} (hfRK : Function.Injective fRK)
     {U : Matrix ι ι R} {W : GeneralLinearGroup ι R} {Y : GeneralLinearGroup ι K} {d : ι → K}
