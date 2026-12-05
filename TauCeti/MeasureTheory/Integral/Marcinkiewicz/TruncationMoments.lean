@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 public import TauCeti.Analysis.SpecialFunctions.Beta.LIntegral
 public import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 public import TauCeti.MeasureTheory.Function.Lorentz
+import TauCeti.Basic.ENNReal.Real
 
 /-!
 # Moments of the two parts of a truncation
@@ -25,7 +26,9 @@ moments of the two parts with the coefficients
 * **Weak-type input.** If `μ {g > t} ≤ t ^ (-p) W` at every height `t`, then
   `∫ (g - l)₊ ^ s dμ ≤ a(s, p) l ^ (s - p) W` and `∫ min(g, l) ^ r dμ ≤ b(r, p) l ^ (r - p) W`.
   For Banach-valued `f`, Chebyshev's inequality for the weak `Lᵖ` gauge
-  `TauCeti.eLorentzNorm f p ∞ μ` supplies this hypothesis with `W = ‖f‖_{p, ∞} ^ p`.
+  `TauCeti.eLorentzNorm f p ∞ μ`
+  (`TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`) supplies this hypothesis
+  with `W = ‖f‖_{p, ∞} ^ p`.
 * **Strong-type input.** Integrating the two moments in the height against `p t ^ (p - s - 1)`
   and `p t ^ (p - r - 1)` recovers `a(s, p) ∫ g ^ p dμ` and `b(r, p) ∫ g ^ p dμ` exactly, on an
   arbitrary measure space.
@@ -83,17 +86,6 @@ private theorem gamma_mul_gamma_div_gamma_pos (hs : 0 < s) (hsp : s < p) :
   div_pos (mul_pos (Real.Gamma_pos_of_pos (by linarith)) (Real.Gamma_pos_of_pos (by linarith)))
     (Real.Gamma_pos_of_pos (hs.trans hsp))
 
-/-- A statement about every `y ∈ [0, ∞]` follows from the cases `y = ∞`, `y = 0` and
-`y = ENNReal.ofReal b` with `b > 0`. Both height integrals below are computed along this split. -/
-private theorem ennreal_cases_top_zero_ofReal {P : ℝ≥0∞ → Prop} (top : P ∞) (zero : P 0)
-    (ofReal : ∀ b : ℝ, 0 < b → P (ENNReal.ofReal b)) (y : ℝ≥0∞) : P y := by
-  rcases eq_or_ne y ∞ with rfl | hy
-  · exact top
-  rw [← ENNReal.ofReal_toReal hy]
-  rcases ENNReal.toReal_nonneg.eq_or_lt with h | h
-  · rwa [← h, ENNReal.ofReal_zero]
-  · exact ofReal _ h
-
 /-- **The height integral of the part above the truncation.** For `0 < s < p` and every
 `y ∈ [0, ∞]`,
 
@@ -105,7 +97,7 @@ theorem lintegral_ofReal_mul_tsub_rpow (hs : 0 < s) (hsp : s < p) (y : ℝ≥0�
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p) * y ^ p := by
   have hp : 0 < p := hs.trans hsp
   have hC := gamma_mul_gamma_div_gamma_pos hs hsp
-  induction y using ennreal_cases_top_zero_ofReal with
+  induction y using ENNReal.cases_top_zero_ofReal with
   | top =>
     have htop : ∀ t ∈ Ioi (0 : ℝ),
         ENNReal.ofReal (p * t ^ (p - s - 1)) * (∞ - ENNReal.ofReal t) ^ s = ∞ := fun t ht => by
@@ -167,7 +159,7 @@ theorem lintegral_ofReal_mul_min_rpow (hp : 0 < p) (hpr : p < r) (y : ℝ≥0∞
         ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 1)) := fun t (ht : 0 < t) => by
     rw [ENNReal.ofReal_rpow_of_nonneg ht.le hr.le, ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_mul hp.le, mul_assoc, ← Real.rpow_add ht, show p - r - 1 + r = p - 1 by ring]
-  induction y using ennreal_cases_top_zero_ofReal with
+  induction y using ENNReal.cases_top_zero_ofReal with
   | top =>
     rw [setLIntegral_congr_fun measurableSet_Ioi fun t ht => by
         rw [min_eq_right le_top, hbelow t ht], lintegral_const_mul _ (by fun_prop),
@@ -195,7 +187,7 @@ theorem lintegral_ofReal_mul_min_rpow (hp : 0 < p) (hpr : p < r) (y : ℝ≥0∞
         rw [min_eq_left (ENNReal.ofReal_le_ofReal ht.le), ENNReal.ofReal_rpow_of_nonneg hb.le hr.le,
           ← ENNReal.ofReal_mul (by have := hb.trans ht; positivity),
           ← ENNReal.ofReal_mul (by positivity)]
-        ring_nf
+        exact congrArg ENNReal.ofReal (by ring)
       rw [setLIntegral_congr_fun measurableSet_Ioi hpt, lintegral_const_mul _ (by fun_prop),
         lintegral_ofReal_rpow_Ioi_of_lt (by linarith) hb, sub_add_cancel, neg_div, ← div_neg,
         neg_sub]
@@ -249,8 +241,7 @@ theorem lintegral_tsub_rpow_le_of_measure_lt_le (hs : 0 < s) (hsp : s < p) (hl :
         rw [lintegral_mul_const _ (by fun_prop), lintegral_ofReal_add_rpow_neg_mul_rpow hs hsp hl,
           ← mul_assoc, ← ENNReal.ofReal_mul hs.le]
         congr 2
-        rw [beta, add_sub_cancel, Real.Gamma_add_one hs.ne']
-        ring
+        rw [← mul_assoc, mul_beta_sub p hs.ne']
 
 /-- **The moment of the part below a truncation, for weak-type input.** If the superlevel sets
 of `g` below the height `l ≥ 0` decay like `μ {g > t} ≤ t ^ (-p) W`, then for `p < r` with
@@ -275,8 +266,8 @@ theorem lintegral_min_rpow_le_of_measure_lt_le (hr : 0 < r) (hpr : p < r) (hl : 
             gcongr
             exact (measure_mono hsub).trans (h t ht htl)
         _ = _ := by
-            rw [mul_right_comm, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add ht]
-            ring_nf
+            rw [mul_right_comm, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add ht,
+              show -p + (r - 1) = r - p - 1 by ring]
     · rw [indicator_of_notMem (not_lt.2 htl)]
       have hempty : {x | ENNReal.ofReal t < min (g x) (ENNReal.ofReal l)} = ∅ :=
         eq_empty_of_forall_notMem fun x hx =>
@@ -343,20 +334,6 @@ section RadialRetraction
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-omit [NormedSpace ℝ E] in
-/-- Chebyshev's inequality for weak `Lᵖ` at a real height `t > 0`:
-`μ {‖f‖ > t} ≤ t ^ (-p) ‖f‖_{p, ∞} ^ p`. -/
-private theorem measure_ofReal_lt_enorm_le (hp : 0 < p) {t : ℝ} (ht : 0 < t) (f : α → E) :
-    μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ≤
-      ENNReal.ofReal (t ^ (-p)) * eLorentzNorm f (ENNReal.ofReal p) ∞ μ ^ p := by
-  have h := measure_gt_le_eLorentzNorm_top_div_rpow (μ := μ) (f := f)
-    (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top (ENNReal.ofReal_pos.2 ht).ne'
-    ENNReal.ofReal_ne_top
-  rwa [ENNReal.toReal_ofReal hp.le, div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp.le,
-    mul_comm, ← ENNReal.ofReal_inv_of_pos ht,
-    ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ht.le) hp.le, Real.inv_rpow ht.le,
-    ← Real.rpow_neg ht.le] at h
-
 /-- **The remainder of the radial retraction of a weak `Lᵖ` function.** For `0 < s < p` and a
 radius `l > 0`, the part of `f` that the radial retraction `R_l` removes satisfies
 
@@ -368,7 +345,7 @@ theorem lintegral_enorm_sub_radialRetraction_rpow_le (hs : 0 < s) (hsp : s < p) 
         eLorentzNorm f (ENNReal.ofReal p) ∞ μ ^ p := by
   simp_rw [enorm_sub_radialRetraction hl.le]
   exact lintegral_tsub_rpow_le_of_measure_lt_le hs hsp hl fun t ht =>
-    measure_ofReal_lt_enorm_le (hs.trans hsp) (hl.trans ht) f
+    measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top (hs.trans hsp) (hl.trans ht)
 
 /-- **The radial retraction of a weak `Lᵖ` function.** For `0 < p < r` and a radius `l ≥ 0`,
 the radial retraction `R_l f` satisfies
@@ -380,7 +357,7 @@ theorem lintegral_enorm_radialRetraction_rpow_le (hp : 0 < p) (hpr : p < r) (hl 
       ENNReal.ofReal (r / (r - p) * l ^ (r - p)) * eLorentzNorm f (ENNReal.ofReal p) ∞ μ ^ p := by
   simp_rw [enorm_radialRetraction hl]
   exact lintegral_min_rpow_le_of_measure_lt_le (hp.trans hpr) hpr hl fun t ht _ =>
-    measure_ofReal_lt_enorm_le hp ht f
+    measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top hp ht
 
 /-- **The layer cake identity for the remainder of the radial retraction.** For `0 < s < p` and
 an a.e. strongly measurable `f`,
