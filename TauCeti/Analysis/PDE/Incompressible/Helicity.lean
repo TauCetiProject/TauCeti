@@ -154,8 +154,7 @@ private theorem inner_complexifyL2_crossSingle_left (j : Fin 3) (z z' : ℂ³) :
       rw [neg_apply, inner_neg_left, crossSingle_apply, crossSingle_apply,
         inner_euclideanCrossProduct_left, neg_neg]).symm
   rw [← ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_complexifyL2, hadj,
-    ← neg_one_smul ℝ (crossSingle j), ContinuousLinearMap.complexifyL2_smul,
-    _root_.smul_apply, neg_one_smul, inner_neg_right]
+    ContinuousLinearMap.complexifyL2_neg, neg_apply, inner_neg_right]
 
 /-- **The curl of a complexified field.** If `v ∈ H^{r+1}(ℝ³; ℂ³)` is the complexification of a
 `C¹` field `U` whose vorticity tensor is the cross product with `ω`, then `∑ⱼ eⱼ × ∂ⱼ v` is,
