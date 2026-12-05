@@ -388,10 +388,7 @@ private theorem integral_truncationCutoff_mul_eq_sum (ω : SymplecticForm V)
         ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (s, t))) := by
   rw [integral_truncationCutoff_mul_eq ω hK hu T,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ boundaryForm_eq_zero ω hT hz,
-    integral_iUnion_fintype (fun q ↦ measurable_image_of_fderivWithin (measurableSet_endStrip q)
-      (fun ζ _ ↦ (hasFDerivAt_endChart q ζ).differentiableAt.hasFDerivAt.hasFDerivWithinAt)
-      (injOn_endChart q))
-      pairwise_disjoint_image_endChart
+    integral_iUnion_fintype measurableSet_image_endChart_endStrip pairwise_disjoint_image_endChart
       fun q ↦ (integrable_boundaryForm ω hK hu T).integrableOn]
   simp only [fun q ↦ (integral_image_endChart_boundaryForm ω hK hKH hH hHc hu hT hT₀ q).1,
     Finset.sum_neg_distrib, neg_neg]

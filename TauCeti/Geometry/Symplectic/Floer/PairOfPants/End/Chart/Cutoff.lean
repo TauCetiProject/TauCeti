@@ -361,12 +361,9 @@ theorem tendsto_integral_truncationCutoff_mul {f : ℝ × ℝ → ℝ} (hf : Int
 /-- The integral of an integrable function against a cutoff is bounded in norm by its `L¹` norm. -/
 theorem norm_integral_truncationCutoff_mul_le {f : ℝ × ℝ → ℝ} (hf : Integrable f) (T : ℝ) :
     ‖∫ z, truncationCutoff T z * f z‖ ≤ ∫ z, ‖f z‖ :=
-  (norm_integral_le_integral_norm _).trans <|
-    integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _) hf.norm <|
-      Eventually.of_forall fun z ↦ by
-        dsimp only
-        rw [norm_mul, Real.norm_of_nonneg (truncationCutoff_mem_Icc T z).1]
-        exact mul_le_of_le_one_left (norm_nonneg _) (truncationCutoff_mem_Icc T z).2
+  norm_integral_le_of_norm_le hf.norm <| Eventually.of_forall fun z ↦ by
+    rw [norm_mul, Real.norm_of_nonneg (truncationCutoff_mem_Icc T z).1]
+    exact mul_le_of_le_one_left (norm_nonneg _) (truncationCutoff_mem_Icc T z).2
 
 /-- Monotone convergence of the truncated integrals at heights `n + c` of an almost-everywhere
 nonnegative function `e`, assuming each truncated product

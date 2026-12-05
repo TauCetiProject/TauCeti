@@ -18,6 +18,8 @@ This file records the facts used to move integral estimates from the half-cylind
 
 ## Main results
 
+* `TauCeti.Floer.measurableSet_image_endChart_endStrip`: the end chart maps its fundamental
+  half-strip to a measurable subset of the plane.
 * `TauCeti.Floer.integral_image_endChart_eq_of_aeEq`: change of variables and angular integration
   on a single end strip, with almost-everywhere hypotheses.
 
@@ -83,6 +85,12 @@ theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
   · refine (hN (s, t) ?_).eq_of_nhds
     have : max N R + 1 ≤ s := not_lt.1 fun h' ↦ hs ⟨h, h'⟩
     linarith [le_max_left N R]
+
+/-- The image of the fundamental half-strip of an end under its chart is measurable. -/
+theorem measurableSet_image_endChart_endStrip (q : Puncture) :
+    MeasurableSet (endChart q '' endStrip q) :=
+  measurable_image_of_fderivWithin (measurableSet_endStrip q)
+    (fun ζ _ ↦ (hasFDerivAt_endChart q ζ).hasFDerivWithinAt) (injOn_endChart q)
 
 /-- Integrate over the image of an end strip by pulling back the density and integrating first
 in the angular coordinate. The Jacobian-weighted pullback agrees with `F` almost everywhere on

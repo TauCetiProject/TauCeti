@@ -87,23 +87,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 section Parts
 
 omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- The components of a datum which is `C¹` on `S × M`, read in real coordinates, are `C¹`
-jointly in the domain point of `S` and the target point. -/
-private theorem contMDiffOn_perturbation
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x)) (v : ℂ) :
-    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) := by
-  rintro ⟨z, x⟩ ⟨hz, -⟩
-  have hφ : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ, ℂ).prod I) 1
-      (fun p : (ℝ × ℝ) × M ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x) :=
-    (Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _ contMDiffAt_fst).prodMk
-      contMDiffAt_snd
-  exact (((hK ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp (z, x) hφ).clm_apply
-    contMDiffAt_const).contMDiffWithinAt
-
-omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- A datum which is `C¹` on `S × M`, evaluated along a map which is `C¹` on `S`, is `C¹` on
 `S`. -/
 private theorem contDiffOn_perturbation_comp
@@ -112,8 +95,9 @@ private theorem contDiffOn_perturbation_comp
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (v : ℂ) :
     ContDiffOn ℝ 1 (fun z ↦ K (Complex.equivRealProdCLM.symm z) (u z) v)
       thricePuncturedSphereReal :=
-  contMDiffOn_iff_contDiffOn.mp ((contMDiffOn_perturbation hK v).comp
-    (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩)
+  contMDiffOn_iff_contDiffOn.mp <|
+    (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).comp
+      (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩
 
 /-- On `S`, the energy density plus the curvature is the symplectic area density plus the
 exterior derivative `∂_s(K_t(u)) - ∂_t(K_s(u))` of the one-form `K(u)`. -/
@@ -135,9 +119,10 @@ private theorem IsNondegenerate.floerEnergyDensity_add_hamiltonianCurvature_eq
             stdComplexLineReal -
           fderiv ℝ (fun w ↦ K (Complex.equivRealProdCLM.symm w) (u w) 1) z stdComplexLineImag) := by
   have hzS : (z, u z) ∈ thricePuncturedSphereReal ×ˢ (univ : Set M) := ⟨hz, mem_univ _⟩
-  have hKz (v : ℂ) := ((contMDiffOn_perturbation hK v).contMDiffAt
-    ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds hzS)).mdifferentiableAt
-      one_ne_zero
+  have hKz (v : ℂ) :=
+    ((contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).contMDiffAt
+      ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds hzS)).mdifferentiableAt
+        one_ne_zero
   rw [hω.floerEnergyDensity_eq ((hu.contMDiffAt
     (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt one_ne_zero) (hKz 1)
     (hKz Complex.I)]
@@ -364,10 +349,7 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
     simp [boundaryForm, fderiv_truncationCutoff_eq_zero (by linarith : 1 / 2 ≤ T) hz]
   rw [(hω.integral_truncationCutoff_mul_floerEnergyDensity_eq hK hu hR T).2,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
-    integral_iUnion_fintype (fun q ↦ measurable_image_of_fderivWithin (measurableSet_endStrip q)
-      (fun ζ _ ↦ (hasFDerivAt_endChart q ζ).differentiableAt.hasFDerivAt.hasFDerivWithinAt)
-      (injOn_endChart q))
-      pairwise_disjoint_image_endChart
+    integral_iUnion_fintype measurableSet_image_endChart_endStrip pairwise_disjoint_image_endChart
       fun q ↦ (integrable_boundaryForm hK hu T).integrableOn]
   simp only [fun q ↦ (integral_image_endChart_boundaryForm hK hKH hH hu hT hT₀ q).1,
     Finset.sum_neg_distrib]
@@ -590,12 +572,10 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_le_of_eq_smul_endAngularFor
       ‖q.endSign * ∫ s, deriv smoothTransition (q.endSign * s - (n + max 2 T₀)) *
           ∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t)))‖ ≤ C q := by
     rw [norm_mul, Real.norm_eq_abs q.endSign, abs_endSign, one_mul]
-    refine (norm_integral_le_integral_norm _).trans <|
-      (integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _)
-        (((smoothTransition.integrable_deriv.comp_sub_right (n + max 2 T₀)).comp_mul_left'
-          q.endSign_ne_zero).mul_const (C q)) <| Eventually.of_forall fun s ↦ ?_).trans_eq ?_
-    · dsimp only
-      by_cases hs : q.endSign * s - (n + max 2 T₀) ≤ 0
+    refine (norm_integral_le_of_norm_le
+      (((smoothTransition.integrable_deriv.comp_sub_right (n + max 2 T₀)).comp_mul_left'
+        q.endSign_ne_zero).mul_const (C q)) (Eventually.of_forall fun s ↦ ?_)).trans_eq ?_
+    · by_cases hs : q.endSign * s - (n + max 2 T₀) ≤ 0
       · simp [smoothTransition.deriv_of_nonpos hs]
       · rw [norm_mul, Real.norm_of_nonneg smoothTransition.monotone.deriv_nonneg]
         exact mul_le_mul_of_nonneg_left
