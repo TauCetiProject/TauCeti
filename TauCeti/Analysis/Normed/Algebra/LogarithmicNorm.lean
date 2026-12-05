@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
-public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.RCLike.NormSMul
 
 /-!
@@ -104,25 +102,22 @@ theorem le_logNorm_iff {w : ℝ} :
   rw [logNorm, le_ciInf_iff (bddBelow_range_div a)]
   exact ⟨fun h τ hτ => h ⟨τ, hτ⟩, fun h τ => h τ τ.property⟩
 
-/-- The difference quotient `τ ↦ (‖1 + τ a‖ - 1) / τ` is monotone on `τ > 0`: for `0 < σ ≤ τ`,
-`1 + σ a` is a convex combination of `1` and `1 + τ a`. -/
+/-- The difference quotient `τ ↦ (‖1 + τ a‖ - 1) / τ` is monotone on `τ > 0`: it is the slope of
+the secant from `0` of the convex function `τ ↦ ‖1 + τ a‖`. -/
 theorem monotoneOn_norm_one_add_smul_sub_one_div :
     MonotoneOn (fun τ : ℝ => (‖1 + (τ : 𝕜) • a‖ - 1) / τ) (Ioi 0) := by
+  let _ : NormedSpace ℝ A := .restrictScalars ℝ 𝕜 A
+  have _ : IsScalarTower ℝ 𝕜 A := .restrictScalars ℝ 𝕜 A
+  -- `τ ↦ ‖1 + τ a‖` is the norm composed with the affine line through `1` and `1 + a`.
+  have hf : ConvexOn ℝ univ fun τ : ℝ => ‖1 + (τ : 𝕜) • a‖ := by
+    have h := convexOn_univ_norm.comp_affineMap (AffineMap.lineMap (k := ℝ) (1 : A) (1 + a))
+    rw [preimage_univ] at h
+    convert h using 1
+    ext τ
+    rw [Function.comp_apply, AffineMap.lineMap_apply, vsub_eq_sub, add_sub_cancel_left, vadd_eq_add,
+      add_comm, RCLike.real_smul_eq_coe_smul (K := 𝕜)]
   intro σ (hσ : 0 < σ) τ (hτ : 0 < τ) hστ
-  have hid : (τ : 𝕜) • (1 + (σ : 𝕜) • a) = ((τ - σ : ℝ) : 𝕜) • 1 + (σ : 𝕜) • (1 + (τ : 𝕜) • a) := by
-    push_cast
-    module
-  have hle : τ * ‖1 + (σ : 𝕜) • a‖ ≤ (τ - σ) + σ * ‖1 + (τ : 𝕜) • a‖ := by
-    calc τ * ‖1 + (σ : 𝕜) • a‖ = ‖(τ : 𝕜) • (1 + (σ : 𝕜) • a)‖ := by
-          rw [RCLike.norm_ofReal_smul_of_nonneg hτ.le]
-      _ ≤ ‖((τ - σ : ℝ) : 𝕜) • (1 : A)‖ + ‖(σ : 𝕜) • (1 + (τ : 𝕜) • a)‖ := by
-          rw [hid]; exact norm_add_le _ _
-      _ = (τ - σ) + σ * ‖1 + (τ : 𝕜) • a‖ := by
-          rw [RCLike.norm_ofReal_smul_of_nonneg (sub_nonneg.2 hστ),
-            RCLike.norm_ofReal_smul_of_nonneg hσ.le, norm_one, mul_one]
-  simp only
-  rw [div_le_div_iff₀ hσ hτ]
-  nlinarith
+  simpa using hf.secant_mono (mem_univ 0) (mem_univ σ) (mem_univ τ) hσ.ne' hτ.ne' hστ
 
 /-- The difference quotient `(‖1 + τ a‖ - 1) / τ` tends to the logarithmic norm as `τ ↓ 0`. -/
 theorem tendsto_logNorm :
