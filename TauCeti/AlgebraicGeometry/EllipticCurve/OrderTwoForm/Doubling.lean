@@ -86,12 +86,6 @@ theorem orderTwoFormDoubling_snd (c : R) (w : R × R) :
 theorem orderTwoFormDoubling_zero (c : R) : orderTwoFormDoubling c 0 = 0 := by
   ext <;> simp
 
-/-- Every iterate of `orderTwoFormDoubling` vanishes at `0`. -/
-@[simp]
-theorem iterate_orderTwoFormDoubling_zero (c : R) (j : ℕ) :
-    (orderTwoFormDoubling c)^[j] 0 = 0 :=
-  Function.iterate_fixed (orderTwoFormDoubling_zero c) j
-
 /-- `orderTwoFormDoubling` depends on `c` only through `c²`. -/
 @[simp]
 theorem orderTwoFormDoubling_neg_left (c : R) (w : R × R) :
@@ -180,12 +174,14 @@ theorem orderTwoFormDoubling_swap (c : R) (w : R × R) :
 
 /-- Over a commutative ring without zero divisors with `c⁴ - 64 ≠ 0`, `orderTwoFormDoubling c w = 0`
 if and only if `w = 0`. -/
+@[simp]
 theorem orderTwoFormDoubling_eq_zero_iff [NoZeroDivisors R] {c : R} (hc : c ^ 4 - 64 ≠ 0)
     {w : R × R} : orderTwoFormDoubling c w = 0 ↔ w = 0 :=
   ⟨eq_zero_of_orderTwoFormDoubling_eq_zero hc, fun h ↦ h ▸ orderTwoFormDoubling_zero c⟩
 
 /-- Over a commutative ring without zero divisors with `c⁴ - 64 ≠ 0`, an iterate of
 `orderTwoFormDoubling c` vanishes at `w` if and only if `w = 0`. -/
+@[simp]
 theorem iterate_orderTwoFormDoubling_eq_zero_iff [NoZeroDivisors R] {c : R} (hc : c ^ 4 - 64 ≠ 0)
     {w : R × R} (j : ℕ) : (orderTwoFormDoubling c)^[j] w = 0 ↔ w = 0 := by
   induction j with
