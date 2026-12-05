@@ -26,7 +26,8 @@ For a finite field `k`, the elements `F : TauCeti.HallAlgebra k` whose restricti
 
 ## Main results
 
-* `TauCeti.HallAlgebra.mem_virtualCharSubring_iff`,
+* `TauCeti.HallAlgebra.toClassFunction_rankPart_mul_rankPart_mem_virtualCharacters`,
+  `TauCeti.HallAlgebra.mem_virtualCharSubring_iff`,
   `TauCeti.HallAlgebra.toClassFunction_mem_virtualCharacters`,
   `TauCeti.HallAlgebra.rankPart_mem_virtualCharSubring`,
   `TauCeti.HallAlgebra.pointwiseMul_mem_virtualCharSubring`,
@@ -64,6 +65,41 @@ private theorem toClassFunction_mem_virtualCharacters_of_fin {F : HallAlgebra k}
 
 variable [Finite k]
 
+/-- If `F` and `H` restrict to virtual characters on `GL (Fin d) k` for every `d`, then
+`rankPart r F * rankPart (m - r) H` restricts to a virtual character on `GL (Fin m) k`. -/
+theorem toClassFunction_rankPart_mul_rankPart_mem_virtualCharacters {F H : HallAlgebra k}
+    (hF : ∀ d : ℕ, (F.toClassFunction (Fin d)).val ∈ virtualCharacters ℂ (GL (Fin d) k))
+    (hH : ∀ d : ℕ, (H.toClassFunction (Fin d)).val ∈ virtualCharacters ℂ (GL (Fin d) k))
+    (r m : ℕ) :
+    ((rankPart r F * rankPart (m - r) H).toClassFunction (Fin m)).val ∈
+      virtualCharacters ℂ (GL (Fin m) k) := by
+  by_cases hrm : r ≤ m
+  · classical
+    let _ := Fintype.ofFinite k
+    let b : Fin m → Fin 2 := fun i ↦ if i.val < r then 0 else 1
+    have hcard0 : Fintype.card {i : Fin m // b i = 0} = r := by
+      simp [b, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+    have hcard1 : Fintype.card {i : Fin m // b i = 1} = m - r := by
+      have hpred : ∀ i : Fin m, (b i = 1) ↔ ¬ b i = 0 := fun i ↦ by
+        dsimp only [b]; split_ifs <;> simp
+      simp [hpred, Fintype.card_subtype_compl, hcard0]
+    have hind := toClassFunction_prod_rankPart_eq_indClassFun b ![F, H]
+      (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
+    simp only [Fin.prod_univ_two, hcard0, hcard1, Matrix.cons_val_zero, Matrix.cons_val_one] at hind
+    rw [hind]
+    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k b) ?_
+    exact mul_mem_virtualCharacters
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 0)
+        (toClassFunction_mem_virtualCharacters_of_fin hF _))
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 1)
+        (toClassFunction_mem_virtualCharacters_of_fin hH _))
+  · convert (virtualCharacters ℂ (GL (Fin m) k)).zero_mem using 1
+    funext g
+    rw [toClassFunction_apply]
+    exact mul_apply_eq_zero_of_dim_lt (m := r) (n := 0)
+      (fun c hc ↦ by simp [rankPart_apply, hc.ne])
+      (fun _ h ↦ absurd h (Nat.not_lt_zero _)) _ (by rw [dim_ofEnd, Module.finrank_fin_fun]; omega)
+
 variable (k) in
 /-- The subring of `HallAlgebra k` of elements restricting to virtual characters on `GL (Fin m) k`
 for every `m : ℕ`. -/
@@ -85,8 +121,6 @@ noncomputable def virtualCharSubring : Subring (HallAlgebra k) where
     · convert (virtualCharacters ℂ (GL (Fin m) k)).zero_mem using 1
       funext g; simp [toClassFunction_apply, one_apply, hm]
   mul_mem' {F H} hF hH m := by
-    classical
-    let _ := Fintype.ofFinite k
     have hfun : ((F * H).toClassFunction (Fin m)).val = ∑ r ∈ Finset.range (m + 1),
         ((rankPart r F * rankPart (m - r) H).toClassFunction (Fin m)).val := by
       funext g
@@ -94,27 +128,8 @@ noncomputable def virtualCharSubring : Subring (HallAlgebra k) where
         toClassFunction_apply, finset_sum_apply, Finset.sum_apply]
       exact Finset.sum_congr rfl fun r _ ↦ (toClassFunction_apply _ g).symm
     rw [hfun]
-    refine AddSubgroup.sum_mem _ fun r hr ↦ ?_
-    have hrm : r ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-    let b : Fin m → Fin 2 := fun i ↦ if i.val < r then 0 else 1
-    have hcard0 : Fintype.card {i : Fin m // b i = 0} = r := by
-      simp only [b, ite_eq_left_iff, Fin.one_eq_zero_iff, Nat.reduceEqDiff, imp_false, not_not,
-        Fintype.card_subtype, Fin.card_filter_val_lt, Nat.min_eq_right hrm]
-    have hcard1 : Fintype.card {i : Fin m // b i = 1} = m - r := by
-      have hpred : ∀ i : Fin m, (b i = 1) ↔ ¬ b i = 0 := fun i ↦ by
-        dsimp only [b]; split_ifs <;> simp
-      simp only [hpred, Fintype.card_subtype_compl, Fintype.card_fin, hcard0]
-    have hind := toClassFunction_prod_rankPart_eq_indClassFun b
-      (fun a : Fin 2 ↦ if a = 0 then F else H) (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
-    simp only [Fin.prod_univ_two, ↓reduceIte, Fin.one_eq_zero_iff, Nat.reduceEqDiff,
-      hcard0, hcard1] at hind
-    rw [hind]
-    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k b) ?_
-    exact mul_mem_virtualCharacters
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 0)
-        (toClassFunction_mem_virtualCharacters_of_fin hF _))
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 1)
-        (toClassFunction_mem_virtualCharacters_of_fin hH _))
+    exact AddSubgroup.sum_mem _ fun r _ ↦
+      toClassFunction_rankPart_mul_rankPart_mem_virtualCharacters hF hH r m
 
 /-- Membership criterion for `virtualCharSubring k`. -/
 theorem mem_virtualCharSubring_iff {F : HallAlgebra k} :

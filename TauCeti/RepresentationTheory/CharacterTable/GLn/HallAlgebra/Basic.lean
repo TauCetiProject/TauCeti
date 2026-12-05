@@ -554,13 +554,16 @@ theorem one_sub_constOne_pow_apply_eq_zero (m : ℕ) (c : SimilarityClass k) (hc
     refine mul_apply_eq_zero_of_dim_lt ih (fun c hc ↦ ?_) c hc
     simp [one_apply, show c.dim = 0 by omega]
 
-/-- The constant function `𝟙` is invertible for the induction product. -/
-theorem isUnit_constOne : IsUnit (constOne : HallAlgebra k) := by
+/-- `𝟙` multiplies the truncated geometric series `c ↦ ∑ i ≤ c.dim, (1 - 𝟙)^i c` to `1`. -/
+theorem constOne_mul_moebiusSeries :
+    let μ : HallAlgebra k :=
+      fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c
+    (constOne : HallAlgebra k) * μ = 1 := by
   -- The geometric series in `E = 1 - 𝟙` is finite at each class, since `E ^ i` vanishes on the
   -- classes of size less than `i`; its sum inverts `𝟙 = 1 - E`.
+  intro μ
   let E : HallAlgebra k := 1 - constOne
-  let μ : HallAlgebra k := fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), (E ^ i) c
-  refine IsUnit.of_mul_eq_one μ (ext fun c ↦ ?_)
+  refine ext fun c ↦ ?_
   have h_trunc : ((constOne : HallAlgebra k) * μ) c =
       ((constOne : HallAlgebra k) * ∑ i ∈ Finset.range (c.dim + 1), E ^ i) c := by
     refine mul_apply_congr_right _ c fun c' hc' ↦ ?_
@@ -570,6 +573,10 @@ theorem isUnit_constOne : IsUnit (constOne : HallAlgebra k) := by
   have h_one : (constOne : HallAlgebra k) = 1 - E := by simp [E]
   rw [h_trunc, h_one, mul_neg_geom_sum, sub_apply,
     one_sub_constOne_pow_apply_eq_zero _ c (by omega), sub_zero]
+
+/-- The constant function `𝟙` is invertible for the induction product. -/
+theorem isUnit_constOne : IsUnit (constOne : HallAlgebra k) :=
+  IsUnit.of_mul_eq_one _ constOne_mul_moebiusSeries
 
 /-- The inverse `μ = 𝟙⁻¹` of the constant function `𝟙` for the induction product. -/
 noncomputable def moebius : HallAlgebra k :=
@@ -588,20 +595,13 @@ theorem moebius_mul_constOne : (moebius : HallAlgebra k) * constOne = 1 :=
 /-- Finite geometric-series formula for `moebius = constOne⁻¹` at a similarity class `c`. -/
 theorem moebius_apply_eq_sum (c : SimilarityClass k) :
     moebius c = ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c := by
-  let E : HallAlgebra k := 1 - constOne
-  let S : HallAlgebra k := ∑ i ∈ Finset.range (c.dim + 1), E ^ i
-  have hS : S = moebius - moebius * E ^ (c.dim + 1) := by
-    have h1 : (constOne : HallAlgebra k) = 1 - E := by simp [E]
-    calc S = moebius * (constOne * S) := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
-      _ = moebius * (1 - E ^ (c.dim + 1)) := by rw [h1, mul_neg_geom_sum]
-      _ = moebius - moebius * E ^ (c.dim + 1) := by rw [mul_sub, mul_one]
-  have hzero : ((moebius : HallAlgebra k) * E ^ (c.dim + 1)) c = 0 :=
-    mul_apply_eq_zero_of_dim_lt (m := 0) (n := c.dim + 1) (fun _ h ↦ absurd h (Nat.not_lt_zero _))
-      (fun c' hc' ↦ one_sub_constOne_pow_apply_eq_zero (c.dim + 1) c' hc') c (by omega)
-  have hval := congrArg (fun X : HallAlgebra k ↦ X c) hS
-  dsimp only [S] at hval
-  rw [finset_sum_apply, sub_apply, hzero, sub_zero] at hval
-  exact hval.symm
+  let μ : HallAlgebra k :=
+    fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c
+  have h : (moebius : HallAlgebra k) = μ := by
+    calc (moebius : HallAlgebra k) = moebius * (constOne * μ) := by
+          rw [constOne_mul_moebiusSeries, mul_one]
+      _ = μ := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
+  exact congrArg (· c) h
 
 open scoped Classical in
 /-- For a `g`-invariant subspace `W`, the values of `μ` at the restrictions of `g` to the
