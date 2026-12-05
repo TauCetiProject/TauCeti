@@ -44,7 +44,8 @@ The Hoffman–Singleton graph is given by Robertson's construction [BH, §9.1.7 
 The strong regularity of each graph is checked by evaluating its degrees and its counts of common
 neighbours over all pairs of vertices; on the `50` vertices of the Hoffman–Singleton graph this
 evaluation runs in the kernel (`decide +kernel`). The definition `hoffmanSingletonGraph` is
-exposed so that its adjacency relation can be evaluated.
+exposed because the exported body of its `DecidableRel` instance, which reuses Mathlib's
+instance for `SimpleGraph.fromRel`, must unfold it.
 
 ## References
 
@@ -72,7 +73,7 @@ with `(false, i, j) ∼ (false, i, j + 1)`, five pentagrams `(true, i, ·)` with
 
 /-- Adjacency in the Hoffman–Singleton graph is decidable. -/
 instance : DecidableRel hoffmanSingletonGraph.Adj :=
-  fun x y ↦ inferInstanceAs (Decidable (x ≠ y ∧ (_ ∨ _)))
+  inferInstanceAs (DecidableRel (SimpleGraph.fromRel _).Adj)
 
 /-- Two vertices of the pentagons are adjacent when they are consecutive in the same pentagon. -/
 @[simp]
