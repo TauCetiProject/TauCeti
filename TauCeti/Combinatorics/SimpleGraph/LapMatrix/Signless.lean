@@ -455,7 +455,7 @@ the number of edges. -/
 @[simp]
 theorem sum_map_sq_signlessLapSpectrum :
     (G.signlessLapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
-  have h := G.trace_sq_degMatrix_add_smul_adjMatrix 1
+  have h := G.trace_sq_degMatrix_add_smul_adjMatrix ℝ 1
   rw [one_smul, ← signlessLapMatrix_def, one_pow, one_mul] at h
   rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, Multiset.map_map,
     signlessLapEigenvalues_def, ← h]

@@ -157,7 +157,7 @@ number of edges. -/
 @[simp]
 theorem sum_map_sq_lapSpectrum :
     (G.lapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
-  have h := G.trace_sq_degMatrix_add_smul_adjMatrix (-1)
+  have h := G.trace_sq_degMatrix_add_smul_adjMatrix ℝ (-1)
   rw [neg_one_smul, ← sub_eq_add_neg, ← lapMatrix, neg_one_sq, one_mul] at h
   rw [lapSpectrum_eq_map_lapEigenvalues, Multiset.map_map, lapEigenvalues_def, ← h]
   exact ((G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans

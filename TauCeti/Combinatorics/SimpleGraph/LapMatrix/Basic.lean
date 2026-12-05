@@ -125,18 +125,20 @@ theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]
 
 /-- The trace of `(D + bA)²`, for the degree matrix `D` and the adjacency matrix `A`, is
 `∑ᵥ dᵥ² + 2b²m`, where `m` is the number of edges. -/
-theorem trace_sq_degMatrix_add_smul_adjMatrix (G : SimpleGraph V) [DecidableRel G.Adj] (b : ℝ) :
-    ((G.degMatrix ℝ + b • G.adjMatrix ℝ) ^ 2).trace =
-      ∑ v, (G.degree v : ℝ) ^ 2 + b ^ 2 * (2 * #G.edgeFinset) := by
-  have hd : (G.degMatrix ℝ * G.degMatrix ℝ).trace = ∑ v, (G.degree v : ℝ) ^ 2 := by
+theorem trace_sq_degMatrix_add_smul_adjMatrix (R : Type*) [CommSemiring R]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (b : R) :
+    ((G.degMatrix R + b • G.adjMatrix R) ^ 2).trace =
+      ∑ v, (G.degree v : R) ^ 2 + b ^ 2 * (2 * #G.edgeFinset) := by
+  have hd : (G.degMatrix R * G.degMatrix R).trace = ∑ v, (G.degree v : R) ^ 2 := by
     simp [degMatrix, diagonal_mul_diagonal, trace_diagonal, sq]
-  have hda : (G.degMatrix ℝ * G.adjMatrix ℝ).trace = 0 := by
+  have hda : (G.degMatrix R * G.adjMatrix R).trace = 0 := by
     simp only [degMatrix, Matrix.trace, diag_apply, diagonal_mul]
     simp
-  have had : (G.adjMatrix ℝ * G.degMatrix ℝ).trace = 0 := (trace_mul_comm _ _).trans hda
-  have ha : (G.adjMatrix ℝ * G.adjMatrix ℝ).trace = 2 * #G.edgeFinset := by
+  have had : (G.adjMatrix R * G.degMatrix R).trace = 0 := (trace_mul_comm _ _).trans hda
+  have ha : (G.adjMatrix R * G.adjMatrix R).trace = 2 * #G.edgeFinset := by
     simp only [Matrix.trace, diag_apply, adjMatrix_mul_self_apply_self]
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
+    simpa only [Nat.cast_sum, Nat.cast_mul, Nat.cast_ofNat] using
+      congrArg (fun n : ℕ => (n : R)) G.sum_degrees_eq_twice_card_edges
   simp only [sq, add_mul, mul_add, mul_smul_comm, smul_mul_assoc, trace_add,
     trace_smul, hd, hda, had, ha, smul_eq_mul]
   ring
