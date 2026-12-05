@@ -20,6 +20,11 @@ of common eigenvectors (`Representation.exists_basis_forall_apply_eq_smul`), bec
 irreducible subrepresentations are lines
 (`Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative`).
 
+An irreducible representation with a nonzero common eigenvector is a line, since the line through
+it is a nonzero subrepresentation. It suffices that the vector is an eigenvector of a set of
+generators: the elements of a monoid having a given vector as an eigenvector form a submonoid, and
+in a group the inverse of an element having it as an eigenvector has it as one too.
+
 ## Main definitions
 
 * `Representation.lineSubrepresentation`: the line through a common eigenvector, as a
@@ -29,6 +34,9 @@ irreducible subrepresentations are lines
 
 * `Representation.IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul`: an irreducible
   representation with a nonzero common eigenvector is one-dimensional.
+* `Representation.IsIrreducible.finrank_eq_one_of_mclosure_eq_top`,
+  `Representation.IsIrreducible.finrank_eq_one_of_closure_eq_top`: it suffices that the vector is
+  an eigenvector of a set of generators of the monoid, or of the group.
 * `Representation.isSemisimpleRepresentation_of_span_eq_top`: a representation spanned by common
   eigenvectors is semisimple.
 * `Representation.span_setOf_forall_apply_eq_smul_eq_top`: a finite-dimensional semisimple
@@ -92,6 +100,46 @@ theorem IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul {ρ : Repres
     (eq_bot_or_eq_top _).resolve_left (isAtom_lineSubrepresentation ρ hv hv0).1
   refine (finrank_eq_one_iff_of_ne_zero v hv0).2 ?_
   rw [← toSubmodule_lineSubrepresentation ρ v hv, hline, Subrepresentation.toSubmodule_top]
+
+omit ρ in
+/-- **An irreducible representation in which the generators have a common eigenvector is a
+line.** If a nonzero vector `v` is an eigenvector of `ρ s` for every `s` in a set generating the
+monoid `G`, it is an eigenvector of every `ρ g`, since the elements having `v` as an eigenvector
+form a submonoid (`Representation.IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul`). -/
+theorem IsIrreducible.finrank_eq_one_of_mclosure_eq_top {ρ : Representation k G V}
+    (h : ρ.IsIrreducible) {S : Set G} (hS : Submonoid.closure S = ⊤) {v : V} (hv0 : v ≠ 0)
+    (hv : ∀ s ∈ S, ∃ c : k, ρ s v = c • v) : finrank k V = 1 := by
+  let M : Submonoid G :=
+    { carrier := {g | ∃ c : k, ρ g v = c • v}
+      mul_mem' := by
+        rintro g g' ⟨c, hc⟩ ⟨c', hc'⟩
+        exact ⟨c' * c, by rw [map_mul, mul_apply_eq_comp, hc', map_smul, hc, smul_smul]⟩
+      one_mem' := ⟨1, by rw [map_one, one_apply_eq_self, one_smul]⟩ }
+  exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv0 fun g ↦
+    (Submonoid.closure_le (S := M)).2 hv (hS ▸ Submonoid.mem_top g)
+
+open scoped Pointwise in
+/-- **An irreducible representation in which the group generators have a common eigenvector is a
+line.** If a nonzero vector `v` is an eigenvector of `ρ s` for every `s` in a set `S` generating
+the group `H`, it is one of `ρ s⁻¹ = (ρ s)⁻¹` too, and `S ∪ S⁻¹` generates `H` as a monoid
+(`Representation.IsIrreducible.finrank_eq_one_of_mclosure_eq_top`). -/
+theorem IsIrreducible.finrank_eq_one_of_closure_eq_top {H : Type*} [Group H]
+    {ρ : Representation k H V} (h : ρ.IsIrreducible) {S : Set H} (hS : Subgroup.closure S = ⊤)
+    {v : V} (hv0 : v ≠ 0) (hv : ∀ s ∈ S, ∃ c : k, ρ s v = c • v) : finrank k V = 1 := by
+  refine h.finrank_eq_one_of_mclosure_eq_top (S := S ∪ S⁻¹) ?_ hv0 ?_
+  · rw [← Subgroup.closure_toSubmonoid, hS, Subgroup.top_toSubmonoid]
+  rintro s (hs | hs)
+  · exact hv s hs
+  -- `v` is an eigenvector of `ρ s⁻¹`, hence of its inverse `ρ s`
+  obtain ⟨c, hc⟩ := hv s⁻¹ hs
+  have h1 : c • ρ s v = v := by
+    rw [← map_smul, ← hc, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one,
+      one_apply_eq_self]
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    rw [zero_smul] at h1
+    exact hv0 h1.symm
+  exact ⟨c⁻¹, (eq_inv_smul_iff₀ hc0).2 h1⟩
 
 /-- **A representation spanned by common eigenvectors is semisimple**: it is the sum of the lines
 through them, which are irreducible subrepresentations. -/

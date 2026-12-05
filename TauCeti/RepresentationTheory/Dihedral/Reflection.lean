@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.LinearAlgebra.Trace
-public import TauCeti.RepresentationTheory.Irreducible.ScalarGenerators
+public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.FixedSubmodule
@@ -66,12 +66,14 @@ theorem finrank_eq_one_of_sr_eq_smul_one (h : ρ.IsIrreducible) {a : ZMod n} {c 
   -- `sr (a + 1)` is an involution commuting with the image, hence `±1` by Schur's lemma
   have hpm := h.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one
     (fun g ↦ LinearMap.ext (hint.isIntertwining g)) (by rw [← map_mul, sr_mul_self, map_one])
-  refine h.finrank_eq_one_of_closure_eq_top hS ?_
+  have := h.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  refine h.finrank_eq_one_of_closure_eq_top hS hv ?_
   rintro s (rfl | rfl)
-  · exact ⟨c, hc⟩
+  · exact ⟨c, by rw [hc, LinearMap.smul_apply, one_apply_eq_self]⟩
   · rcases hpm with h1 | h1
-    · exact ⟨1, by rw [h1, one_smul]⟩
-    · exact ⟨-1, by rw [h1, neg_one_smul]⟩
+    · exact ⟨1, by rw [h1, one_apply_eq_self, one_smul]⟩
+    · exact ⟨-1, by rw [h1, LinearMap.neg_apply, one_apply_eq_self, neg_one_smul]⟩
 
 /-- **In a two-dimensional irreducible representation of a dihedral group, the eigenspaces of a
 reflection are lines.** For `μ * μ = 1`, the `μ`-eigenspace of `sr a` is neither `⊥`, since then
