@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.GroupTheory.Perm.Cycle.PossibleTypes
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Multiset.Replicate
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -839,17 +840,10 @@ theorem cycleType_eq_replicate_of_forall_minimalPeriod_eq {σ : Equiv.Perm α} {
     refine h x (mem_support.mpr fun hx => ?_)
     rw [Function.minimalPeriod_eq_one_iff_isFixedPt.mpr hx] at h2
     omega
-  refine Multiset.eq_replicate.mpr ⟨?_, hmem⟩
-  have hsum := sum_cycleType σ
-  rw [Multiset.eq_replicate_card.mpr hmem, Multiset.sum_replicate, smul_eq_mul] at hsum
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · -- Cycle lengths are at least two, so no part equals `0`.
-    rw [Nat.div_zero, Multiset.card_eq_zero, Multiset.eq_zero_iff_forall_notMem]
-    intro n hn
-    have := two_le_of_mem_cycleType hn
-    rw [hmem n hn] at this
+  rw [← sum_cycleType]
+  exact Multiset.eq_replicate_sum_div_of_forall_eq hmem fun h0 => by
+    have := two_le_of_mem_cycleType h0
     omega
-  · rw [← hsum, Nat.mul_div_cancel _ hk]
 
 end OrbitSizes
 

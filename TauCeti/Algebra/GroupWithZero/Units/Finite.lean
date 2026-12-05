@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
-import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Powers in a finite group with zero
@@ -25,6 +25,8 @@ equation such as `Nat.card K = q ^ 2` is rewritten.
 ## Main results
 
 * `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`.
+* `TauCeti.orderOf_units_dvd_card_sub_one`: the order of a unit of a finite group with zero
+  divides `Fintype.card G₀ - 1`.
 -/
 
 public section
@@ -43,5 +45,14 @@ theorem pow_natCard {G₀ : Type*} [GroupWithZero G₀] [Finite G₀] (a : G₀)
   have h := congrArg Units.val (pow_card_eq_one' (x := Units.mk0 a ha))
   rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one] at h
   rw [Nat.card_eq_card_units_add_one, pow_succ, h, one_mul]
+
+/-- In a finite group with zero `G₀`, for instance a finite division ring, the order of a unit
+divides `Fintype.card G₀ - 1`, the number of units. This generalizes Mathlib's
+`ZMod.orderOf_units_dvd_card_sub_one`. -/
+theorem orderOf_units_dvd_card_sub_one {G₀ : Type*} [GroupWithZero G₀] [Fintype G₀]
+    (u : G₀ˣ) : orderOf u ∣ Fintype.card G₀ - 1 := by
+  classical
+  rw [← Fintype.card_units]
+  exact orderOf_dvd_card
 
 end TauCeti

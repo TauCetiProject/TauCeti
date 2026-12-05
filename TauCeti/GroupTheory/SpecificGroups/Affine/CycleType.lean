@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.Perm.Partition
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import Mathlib.GroupTheory.GroupAction.Period
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # Cycle types of affine permutations
@@ -34,9 +34,6 @@ determines the cycle type. This is how the monodromy of a degree-`q` cover with 
 
 ## Main results
 
-* `TauCeti.AffineGroup.smul_sub_smul`: `g • x - g • y = a (x - y)`.
-* `TauCeti.AffineGroup.smul_eq_self_iff` and `TauCeti.AffineGroup.existsUnique_smul_eq_self`:
-  an element with nontrivial linear part has exactly one fixed point.
 * `TauCeti.AffineGroup.period_eq_orderOf_right`: if `g` fixes `c`, every point other than `c` has
   period `orderOf a`.
 * `TauCeti.AffineGroup.cycleType_toPerm_of_right_ne_one` and
@@ -49,8 +46,8 @@ determines the cycle type. This is how the monodromy of a degree-`q` cover with 
 * `TauCeti.AffineGroup.right_eq_one_iff_of_fullCycleType_eq` and
   `TauCeti.AffineGroup.orderOf_right_eq_of_fullCycleType_eq`: the full cycle type determines
   whether `a = 1`, and otherwise the order of `a`.
-* `TauCeti.AffineGroup.fullCycleType_toPerm_eq_of_card_eq`: over a division ring of prime
-  cardinality, two elements with the same number of cycles have the same full cycle type.
+* `TauCeti.AffineGroup.fullCycleType_toPerm_eq_of_card_fullCycleType_eq`: over a division ring
+  of prime cardinality, two elements with the same number of cycles have the same full cycle type.
 
 ## References
 
@@ -67,11 +64,6 @@ open Equiv.Perm MulAction
 section Ring
 
 variable {F : Type*} [Ring F]
-
-/-- An affine map multiplies differences by its linear part: `g • x - g • y = a (x - y)`. -/
-theorem smul_sub_smul (g : AffineGroup F) (x y : F) :
-    g • x - g • y = (g.right : F) * (x - y) := by
-  rw [smul_def, smul_def, mul_sub, add_sub_add_left_eq_sub]
 
 /-- A nonidentity translation `g` over a ring of prime cardinality acts as a single
 cycle of length `Fintype.card F`. See Lawrence–Venkatesh, §8.3, p. 42. -/
@@ -118,18 +110,6 @@ section DivisionRing
 
 variable {F : Type*} [DivisionRing F]
 
-/-- An affine map with nontrivial linear part `a` fixes exactly the point `(1 - a)⁻¹ b`. -/
-theorem smul_eq_self_iff {g : AffineGroup F} (hg : g.right ≠ 1) {x : F} :
-    g • x = x ↔ x = (1 - (g.right : F))⁻¹ * g.left.toAdd := by
-  have h1 : 1 - (g.right : F) ≠ 0 :=
-    sub_ne_zero.mpr fun h => hg (Units.ext h.symm)
-  rw [smul_def, eq_inv_mul_iff_mul_eq₀ h1, sub_mul, one_mul, sub_eq_iff_eq_add, eq_comm]
-
-/-- An affine map with nontrivial linear part has exactly one fixed point. -/
-theorem existsUnique_smul_eq_self {g : AffineGroup F} (hg : g.right ≠ 1) :
-    ∃! x : F, g • x = x :=
-  ⟨_, (smul_eq_self_iff hg).mpr rfl, fun _ hx => (smul_eq_self_iff hg).mp hx⟩
-
 /-- If an affine map `g` fixes a point `c`, then every other point has period the order of the
 linear part of `g`: `g ^ n • x - c = a ^ n (x - c)`. -/
 theorem period_eq_orderOf_right {g : AffineGroup F} {c x : F} (hc : g • c = c) (hxc : x ≠ c) :
@@ -151,22 +131,7 @@ theorem period_eq_orderOf_right {g : AffineGroup F} {c x : F} (hc : g • c = c)
   · rw [orderOf_dvd_iff_pow_eq_one, ← key]
     exact pow_period_smul g x
 
-variable [Fintype F]
-
-/-- The order of a unit of a finite division ring divides `|Fˣ| = |F| - 1`. -/
-private theorem orderOf_dvd_card_sub_one (a : Fˣ) : orderOf a ∣ Fintype.card F - 1 := by
-  classical
-  rw [← Fintype.card_units]
-  exact orderOf_dvd_card
-
-/-- For a unit `a` of a finite division ring, the number `(|F| - 1) / orderOf a` of cycles of
-length `orderOf a` of the dilation by `a` is positive. -/
-private theorem one_le_card_sub_one_div_orderOf (a : Fˣ) :
-    1 ≤ (Fintype.card F - 1) / orderOf a :=
-  (Nat.one_le_div_iff (orderOf_pos a)).mpr
-    (Nat.le_of_dvd (Nat.sub_pos_of_lt Fintype.one_lt_card) (orderOf_dvd_card_sub_one a))
-
-variable [DecidableEq F]
+variable [Fintype F] [DecidableEq F]
 
 /-- The permutation induced by an affine map with nontrivial linear part `a` moves every point
 but one. -/
@@ -240,8 +205,8 @@ theorem orderOf_right_eq_of_fullCycleType_eq {g g' : AffineGroup F} (hg : g.righ
     Multiset.cons_inj_right] at h
   have hmem : orderOf g.right ∈
       Multiset.replicate ((Fintype.card F - 1) / orderOf g.right) (orderOf g.right) :=
-    Multiset.mem_replicate.mpr
-      ⟨Nat.one_le_iff_ne_zero.mp (one_le_card_sub_one_div_orderOf g.right), rfl⟩
+    Multiset.mem_replicate.mpr ⟨(Nat.div_pos (Nat.le_of_dvd (Nat.sub_pos_of_lt
+      Fintype.one_lt_card) (orderOf_units_dvd_card_sub_one g.right)) (orderOf_pos _)).ne', rfl⟩
   rw [h] at hmem
   exact Multiset.eq_of_mem_replicate hmem
 
@@ -275,7 +240,9 @@ private theorem fullCycleType_toPerm_eq_fullCycleTypeOfCard (hp : (Fintype.card 
       simp only [fullCycleType_translation g hp hr hl, Multiset.card_singleton,
         fullCycleTypeOfCard, hq1, ↓reduceIte]
   · -- An element whose linear part has order `r ≥ 2` has `1 + m` cycles, `1 ≤ m < q - 1`.
-    have h1 := one_le_card_sub_one_div_orderOf g.right
+    have hdvd := orderOf_units_dvd_card_sub_one g.right
+    have h1 : 1 ≤ (Fintype.card F - 1) / orderOf g.right :=
+      Nat.div_pos (Nat.le_of_dvd (by omega) hdvd) (orderOf_pos _)
     have h2 : 2 ≤ orderOf g.right := by
       have := orderOf_pos g.right
       have : orderOf g.right ≠ 1 := by rwa [Ne, orderOf_eq_one_iff]
@@ -286,14 +253,15 @@ private theorem fullCycleType_toPerm_eq_fullCycleTypeOfCard (hp : (Fintype.card 
     have hk1 : (Fintype.card F - 1) / orderOf g.right + 1 ≠ 1 := by omega
     simp only [fullCycleType_toPerm_of_right_ne_one hr, Multiset.card_cons,
       Multiset.card_replicate, fullCycleTypeOfCard, hk, hk1, ↓reduceIte, Nat.add_sub_cancel,
-      Nat.div_div_self (orderOf_dvd_card_sub_one g.right) (by omega : Fintype.card F - 1 ≠ 0)]
+      Nat.div_div_self hdvd (by omega : Fintype.card F - 1 ≠ 0)]
 
 /-- **The number of cycles determines the cycle type in prime degree.** Over a division ring of
 prime cardinality `q`, the identity has `q` cycles, a nonidentity translation has one cycle, and
 an element whose linear part has order `r > 1` has `1 + (q - 1) / r` cycles, strictly between
 these. So two affine maps with the same number of cycles have the same full cycle type.
 See Lawrence–Venkatesh, §8.3, Lemma 8.3. -/
-theorem fullCycleType_toPerm_eq_of_card_eq (hp : (Fintype.card F).Prime) {g g' : AffineGroup F}
+theorem fullCycleType_toPerm_eq_of_card_fullCycleType_eq (hp : (Fintype.card F).Prime)
+    {g g' : AffineGroup F}
     (h : Multiset.card (MulAction.toPerm g : Equiv.Perm F).fullCycleType =
       Multiset.card (MulAction.toPerm g' : Equiv.Perm F).fullCycleType) :
     (MulAction.toPerm g : Equiv.Perm F).fullCycleType =
@@ -322,7 +290,7 @@ example : (MulAction.toPerm (⟨Multiplicative.ofAdd 1, two₅⟩ : AffineGroup 
     Equiv.Perm (ZMod 5)).fullCycleType = {1, 4} := by
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   refine (fullCycleType_toPerm_of_right_ne_one (show two₅ ≠ 1 by decide)).trans ?_
-  rw [orderOf_two₅]
+  rw [orderOf_two₅, ZMod.card]
   rfl
 
 /-- `x ↦ 4x` on `𝔽₅` has full cycle type `(1, 2, 2)`. -/
@@ -330,7 +298,7 @@ example : (MulAction.toPerm (⟨Multiplicative.ofAdd 0, four₅⟩ : AffineGroup
     Equiv.Perm (ZMod 5)).fullCycleType = {1, 2, 2} := by
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   refine (fullCycleType_toPerm_of_right_ne_one (show four₅ ≠ 1 by decide)).trans ?_
-  rw [orderOf_four₅]
+  rw [orderOf_four₅, ZMod.card]
   rfl
 
 /-- `x ↦ x + 1` on `𝔽₅` is a `5`-cycle. -/
