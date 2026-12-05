@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.SplittingField.IsSplittingField
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 
@@ -185,12 +186,8 @@ private theorem restrictNormalHom_eq_one {ζ a : AlgebraicClosure ℚ} (hζ : Is
     intro y hy
     obtain ⟨i, -, rfl⟩ :=
       exists_eq_pow_mul_of_pow_three_eq_two hζ (mem_rootSet_X_pow_three_sub_two.mp hy) ha
-    rintro ⟨ρ, hρ⟩
-    obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hρ
-    have hs : τ ∈ MulAction.stabilizer Γ (ζ ^ i * a) := by
-      rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_mul, map_pow, hτa, hτζ]
-    exact (MulAction.stabilizer Γ (ζ ^ i * a)).zpow_mem hs n
-  exact hle hx ⟨τ, Subgroup.mem_zpowers _⟩
+    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_zpowers_iff, map_mul, map_pow, hτa, hτζ]
+  exact (IntermediateField.mem_fixedField_zpowers_iff τ x).mp (hle hx)
 
 /-- The data of the proof: a cube root `a` of `2` that is `≡ 3 mod Q` and fixed by `D_Q`, a
 primitive cube root of unity `ζ`, and an element `σ₀ ∈ D_Q` with `σ₀ ζ = ζ²`. -/
