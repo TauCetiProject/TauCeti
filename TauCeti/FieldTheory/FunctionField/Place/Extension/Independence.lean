@@ -305,8 +305,7 @@ theorem linearIndependent_of_ord_neg_of_restrict_eq [Algebra k k'] [Algebra k F]
     (hpole : ∀ i, i ≠ i₀ → (P i).ord (z i) < 0) (hreg : ∀ i j, i ≠ j → 0 ≤ (P i).ord (z j)) :
     LinearIndependent F₁ z :=
   linearIndependent_of_ord_neg_of_integers_comap_eq (P₁ := P₁)
-    (fun i ↦ by rw [← hP i]; ext x; exact (mem_integers_restrict_iff k F₁ (P i) x).symm)
-    hz₀ hord₀ hpole hreg
+    (fun i ↦ hP i ▸ integers_comap_restrict k F₁ (P i)) hz₀ hord₀ hpole hreg
 
 end IndependenceOverPlace
 

@@ -72,6 +72,8 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 * `TauCeti.Place.ramificationIdx_eq_of_ringEquiv`: the ramification index is unchanged when the
   field below is replaced by an isomorphic copy with the same image in `F'`.
 * `TauCeti.Place.ramificationIdx_pos`: `0 < e(P' ∣ P)`.
+* `TauCeti.Place.integers_comap_restrict`: the valuation ring of `P'` contracts along `F → F'` to
+  the valuation ring of `P'.restrict k F`.
 * `TauCeti.Place.restrict_eq_iff_integers_le`, `TauCeti.Place.restrict_eq_iff_forall_ord_pos`
   and `TauCeti.Place.restrict_eq_iff_exists_ord_eq`: the three characterizations of `P' ∣ P`
   (Stichtenoth, Proposition 3.1.4), by the containment of valuation rings, by the containment of
@@ -468,14 +470,19 @@ theorem mem_integers_restrict_iff (f : F) :
   exact ⟨fun h ↦ mul_nonneg (by positivity) h,
     fun h ↦ nonneg_of_mul_nonneg_right h (by exact_mod_cast ramificationIdx_pos F P')⟩
 
+/-- The valuation ring of `P'` contracts along `F → F'` to the valuation ring of its restriction
+`P'.restrict k F`. -/
+theorem integers_comap_restrict :
+    P'.integers.comap (algebraMap F F') = (P'.restrict k F).integers :=
+  SetLike.ext fun f ↦ (mem_integers_restrict_iff k F P' f).symm
+
 variable {k F} in
 /-- The order of `c • z` at a place `Q'` of `F' / k'` over the place `Q` of `F / k`, for nonzero
 `c ∈ F` and nonzero `z ∈ F'`: `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z`. -/
 theorem ord_smul_of_restrict_eq {Q : Place k F} {Q' : Place k' F'}
     (hQ' : Q'.restrict k F = Q) {c : F} (hc : c ≠ 0) {z : F'} (hz : z ≠ 0) :
     Q'.ord (c • z) = ramificationIdx F Q' * Q.ord c + Q'.ord z :=
-  ord_smul_of_integers_comap_eq
-    (by subst hQ'; ext x; exact (mem_integers_restrict_iff k F Q' x).symm) hc hz
+  ord_smul_of_integers_comap_eq (hQ' ▸ integers_comap_restrict k F Q') hc hz
 
 
 /-- **`P' ∣ P` by valuation rings** (Stichtenoth, Proposition 3.1.4): the place of `F / k` that
