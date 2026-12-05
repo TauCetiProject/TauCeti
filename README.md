@@ -69,12 +69,16 @@ PR contributors can push further commits, or respond to review comments, in orde
 
 We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviews are run from the command line.
 
-You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview). With [uv](https://docs.astral.sh/uv/):
+Only reviews posted by members of the `@TauCetiProject/reviewers` team count, together with those the project's two review Apps (`tauceti-review-bot`, `tauceti-review-poster`) post on reviewers' behalf. The merge queue ignores a scoreboard anyone else posts, so it can neither approve a PR nor override a reviewer's verdict. Reviewers join by invitation from the project's maintainers; there is no application process, and the team's page is visible to organization members only.
+
+Contributing does not start with reviewing. Reviewers' workers review open PRs, yours included; your part is to answer their findings by pushing fixes, or by contesting a finding in its thread. A [TauCeti worker](https://github.com/TauCetiProject/TauCetiWorker) whose account is not on the team does exactly that, and leaves reviewing out.
+
+Reviews are run with the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview), on your own Claude and/or Codex subscription instead of the project's metered API budget. Anyone may run it without `--post`, which prints the verdicts and posts nothing: private feedback on your own PR, with no effect on merging. Posting is for team members. With [uv](https://docs.astral.sh/uv/):
 
 ```bash
 # print the verdicts for PR #42, posting nothing:
 uvx --from git+https://github.com/TauCetiProject/TauCetiReview tauceti-review 42
-# add --post to publish the scoreboard and per-rubric threads, as you:
+# team members: add --post to publish the scoreboard and per-rubric threads, as you:
 uvx --from git+https://github.com/TauCetiProject/TauCetiReview tauceti-review 42 --post
 ```
 
@@ -330,14 +334,16 @@ For running several workers, see
 
 ### Only review
 
-If you would rather review than author:
+For members of `@TauCetiProject/reviewers`; from any other account the command refuses to start,
+because the merge queue would ignore its reviews:
 
 ```bash
 tauceti work --loop --only review
 ```
 
 `--skip roadmap` is "everything except opening new formalization PRs" — a good setting if you
-want to help existing work land.
+want to help existing work land. From an account outside the team it fixes and rebases, and
+leaves reviewing out.
 
 ### Only one roadmap area
 
