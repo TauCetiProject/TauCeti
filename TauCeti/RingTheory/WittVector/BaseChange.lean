@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.CharP.Frobenius.TensorProduct
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
@@ -34,6 +35,9 @@ induces a bijection on `(p)`-adic completions.
 
 ## Main definitions and results
 
+* `TauCeti.WittVector.frobenius_surjective`, `TauCeti.WittVector.coeff_zero_eq_zero_iff_p_dvd`:
+  over a characteristic-`p` ring with surjective Frobenius, the Witt-vector Frobenius is surjective
+  and `x.coeff 0 = 0` holds if and only if `p ∣ x`.
 * `TauCeti.WittVector.smul_coeff_zero_of_algebraMap_eq_coeff_zero`: compatibility of the zeroth Witt
   coordinate with scalar multiplication in a tower `W₀ → W(R) → R`.
 * `TauCeti.WittVector.constantCoeffLinearMap`, `TauCeti.WittVector.constantCoeffLinearMap_apply`:
@@ -74,6 +78,30 @@ namespace TauCeti.WittVector
 
 open _root_.WittVector
 
+/-- If Frobenius on a characteristic-`p` ring `A` is surjective, then the Witt-vector Frobenius
+`WittVector.frobenius : W(A) →+* W(A)` is surjective. -/
+theorem frobenius_surjective (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) :
+    Function.Surjective (frobenius : WittVector p A →+* WittVector p A) := fun x ↦
+  ⟨WittVector.mk p fun n ↦ (hfrob (x.coeff n)).choose,
+    WittVector.ext fun n ↦ by
+      rw [coeff_frobenius_charP]
+      exact (hfrob (x.coeff n)).choose_spec⟩
+
+/-- Over a characteristic-`p` ring `A` with surjective Frobenius, a Witt vector `x : W(A)` has
+zeroth coordinate `0` if and only if `p ∣ x`. -/
+theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) (x : WittVector p A) :
+    x.coeff 0 = 0 ↔ (p : WittVector p A) ∣ x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
+  · obtain ⟨y, hy⟩ := frobenius_surjective p hfrob (x.shift 1)
+    refine ⟨y, ?_⟩
+    rw [mul_comm (p : WittVector p A), ← verschiebung_frobenius, hy]
+    simpa using eq_iterate_verschiebung (x := x) (n := 1) (by simp [hx])
+  · subst hy
+    rw [mul_comm (p : WittVector p A)]
+    exact mul_charP_coeff_zero y
+
 /-- If `algebraMap (WittVector p R) R` is the zeroth Witt coordinate in a scalar tower
 `W₀ → W(R) → R`, then the zeroth Witt coordinate commutes with `W₀`-scalar multiplication. -/
 theorem smul_coeff_zero_of_algebraMap_eq_coeff_zero (p : ℕ) [Fact p.Prime]
@@ -109,29 +137,15 @@ theorem lTensor_constantCoeff_surjective (M : Type*) [AddCommGroup M] [Module R 
 variable [CharP A p] (hfrob : Function.Surjective (frobenius A p))
 
 include hfrob in
-private theorem constantCoeffLinearMap_exact :
-    Function.Exact ((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A)
-      (constantCoeffLinearMap p h) := fun x ↦ by
-  rw [constantCoeffLinearMap_apply]
-  refine ⟨fun hx ↦ ?_, ?_⟩
-  · refine ⟨WittVector.mk p fun n ↦ (hfrob ((x.shift 1).coeff n)).choose, ?_⟩
-    have hF : WittVector.frobenius
-        (WittVector.mk p fun n ↦ (hfrob ((x.shift 1).coeff n)).choose) = x.shift 1 :=
-      WittVector.ext fun n ↦ by
-        rw [coeff_frobenius_charP]
-        exact (hfrob ((x.shift 1).coeff n)).choose_spec
-    rw [LinearMap.smul_apply, LinearMap.id_apply, Nat.cast_smul_eq_nsmul, nsmul_eq_mul,
-      mul_comm, ← verschiebung_frobenius, hF]
-    simpa using (eq_iterate_verschiebung (n := 1) (by simp [hx])).symm
-  · rintro ⟨c, rfl⟩
-    simp [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, mul_comm, mul_charP_coeff_zero]
-
-include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius,
 `ker (id_M ⊗ constantCoeff) = p • (M ⊗[R] W(A))`. -/
 theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     Function.Exact (fun x : M ⊗[R] WittVector p A ↦ p • x)
       ((constantCoeffLinearMap p h).lTensor M) := by
+  have hexact : Function.Exact ((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A)
+      (constantCoeffLinearMap p h) := fun x ↦ by
+    simpa [dvd_iff_exists_eq_mul_right, eq_comm, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using
+      coeff_zero_eq_zero_iff_p_dvd p hfrob x
   have heq : ⇑(LinearMap.lTensor M ((p : R) • (LinearMap.id : WittVector p A →ₗ[R] _))) =
       fun z : M ⊗[R] WittVector p A ↦ p • z := by
     rw [LinearMap.lTensor_smul, LinearMap.lTensor_id]
@@ -139,8 +153,7 @@ theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     simp [Nat.cast_smul_eq_nsmul]
   intro x
   simpa only [heq] using
-    lTensor_exact M (constantCoeffLinearMap_exact p h hfrob)
-      (fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩) x
+    lTensor_exact M hexact (fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩) x
 
 include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius and `B` killed by `p`,
@@ -204,8 +217,9 @@ theorem tensorModPEquiv_symm_tmul (s : S) (r : R) (b : B) :
     (tensorModPEquiv p hfrobR hW₀ hR').symm (s ⊗ₜ[WittVector p R] (r ⊗ₜ[k] b)) =
       (teichmuller p r • s) ⊗ₜ[W₀] b := by
   apply (tensorModPEquiv p hfrobR hW₀ hR').injective
-  rw [LinearEquiv.apply_symm_apply, tensorModPEquiv_tmul, TensorProduct.smul_tmul,
-    TensorProduct.smul_tmul', Algebra.smul_def, hR', teichmuller_coeff_zero, mul_one]
+  simp only [LinearEquiv.apply_symm_apply, tensorModPEquiv_tmul]
+  rw [TensorProduct.smul_tmul]
+  simp [Algebra.smul_def, hR']
 
 end TensorModP
 
@@ -288,8 +302,8 @@ theorem surjective_and_exact_comp_tensorBaseChange {Y : Type*} [AddCommGroup Y]
     rw [Function.comp_apply, Subsingleton.elim (q _) 0]
     exact iff_of_true rfl <| (hsrc_exact x).mp
       ((tensorModPEquiv p hfrobR hW₀ hR').injective (Subsingleton.elim _ _))
-  · have : CharP (R ⊗[k] B) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
-      rw [← map_natCast (algebraMap R (R ⊗[k] B)), CharP.cast_eq_zero, map_zero]
+  · have : CharP (R ⊗[k] B) p :=
+      TauCeti.charP_of_ringHom_of_prime (algebraMap R (R ⊗[k] B)) p
     have hfrobRB : Function.Surjective (frobenius (R ⊗[k] B) p) :=
       TauCeti.frobenius_surjective_tensorProduct hfrobR hfrobB
     have hker (x : S ⊗[WittVector p R] WittVector p (R ⊗[k] B)) :

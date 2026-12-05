@@ -52,9 +52,7 @@ theorem frobenius_surjective_tensorProduct {k R B : Type*} [CommSemiring k] [Com
     (fun r b ↦ by
       obtain ⟨r', hr'⟩ := hfrobR r
       obtain ⟨b', hb'⟩ := hfrobB b
-      exact ⟨r' ⊗ₜ[k] b', by
-        rw [frobenius_def, Algebra.TensorProduct.tmul_pow, ← frobenius_def, ← frobenius_def,
-          hr', hb']⟩)
+      exact ⟨r' ⊗ₜ[k] b', by simp [← hr', ← hb', frobenius_def, Algebra.TensorProduct.tmul_pow]⟩)
     (fun _ _ ⟨x', hx'⟩ ⟨y', hy'⟩ ↦ ⟨x' + y', by rw [map_add, hx', hy']⟩)
 
 end TauCeti
