@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Equiv
 import Mathlib.Data.Int.Cast.Lemmas
@@ -40,6 +41,14 @@ along field and completion isomorphisms.
 
 ## Main results
 
+* `AddHomClass.map_mul_add_mul_of_map_mul_self`: for products distributive on both sides in
+  source and target, preserving the squares of `x`, `y`, and `x + y` suffices to preserve their
+  anticommutator when target addition is associative and cancellative.
+* `AddHomClass.map_mul_of_map_mul_self`: for commutative products distributive on both sides in
+  source and target, a square-preserving additive map preserves multiplication when target
+  addition is a cancellative commutative monoid and doubling is injective. In particular, a
+  real-linear map between real Jordan algebras preserves the Jordan product if it preserves
+  squares.
 * `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` is `1` or `-1`.
 * `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` is a square
   root of `D`.
@@ -77,6 +86,47 @@ expressed via `MulHom.unitize`.
 -/
 
 public section
+
+namespace AddHomClass
+
+/-- An additive map preserves the anticommutator of `x` and `y` if it preserves the squares
+of `x`, `y`, and `x + y`, multiplication is distributive on both sides in the source and target,
+and the target has associative, cancellative addition.
+
+This generalizes the polarization argument of `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`. -/
+theorem map_mul_add_mul_of_map_mul_self {F A B : Type*}
+    [Add A] [Mul A] [LeftDistribClass A] [RightDistribClass A]
+    [AddSemigroup B] [IsCancelAdd B] [Mul B] [LeftDistribClass B] [RightDistribClass B]
+    [FunLike F A B] [AddHomClass F A B] (f : F) {x y : A}
+    (hx : f (x * x) = f x * f x) (hy : f (y * y) = f y * f y)
+    (hxy : f ((x + y) * (x + y)) = f (x + y) * f (x + y)) :
+    f (x * y + y * x) = f x * f y + f y * f x := by
+  rw [map_add]
+  apply add_left_cancel (a := f x * f x)
+  apply add_right_cancel (b := f y * f y)
+  simp only [map_add, add_mul] at hxy
+  simpa only [mul_add, map_add, hx, hy, add_assoc] using hxy
+
+/-- A square-preserving additive map between commutative products, each distributive on both
+sides, preserves multiplication if codomain addition is a cancellative commutative monoid and
+doubling is injective.
+This uses the polarization argument of `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`
+in the form of `AddHomClass.map_mul_add_mul_of_map_mul_self`. -/
+theorem map_mul_of_map_mul_self {F A B : Type*}
+    [Add A] [CommMagma A] [LeftDistribClass A]
+    [AddCommMonoid B] [IsLeftCancelAdd B] [CommMagma B] [LeftDistribClass B]
+    [FunLike F A B] [AddHomClass F A B] (f : F) (h2 : IsSMulRegular B (2 : ℕ))
+    (hf : ∀ x, f (x * x) = f x * f x) (x y : A) : f (x * y) = f x * f y := by
+  have : RightDistribClass A :=
+    ⟨fun a b c => by rw [mul_comm (a + b), mul_add, mul_comm c a, mul_comm c b]⟩
+  have : RightDistribClass B :=
+    ⟨fun a b c => by rw [mul_comm (a + b), mul_add, mul_comm c a, mul_comm c b]⟩
+  have := AddCommMagma.IsLeftCancelAdd.toIsCancelAdd B
+  have h : f (x * y + y * x) = f x * f y + f y * f x :=
+    map_mul_add_mul_of_map_mul_self f (hf x) (hf y) (hf (x + y))
+  exact h2 (by simpa only [map_add, mul_comm y x, mul_comm (f y) (f x), two_nsmul] using h)
+
+end AddHomClass
 
 namespace TauCeti
 
@@ -288,6 +338,13 @@ theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring 
     [NonAssocSemiring T] (g : S →+* T) (f : R →+* S) :
     (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
   MonoidHom.ext fun _ ↦ by simp [RingHom.toMonoidHom_eq_coe]
+
+/-- The composite of two ring homomorphisms intertwining endomorphisms also intertwines them. -/
+theorem comp_intertwines {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [NonAssocSemiring T] {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
+    {f : R →+* S} {g : S →+* T} (hf : f.comp σ = τ.comp f) (hg : g.comp τ = υ.comp g) :
+    (g.comp f).comp σ = υ.comp (g.comp f) := by
+  rw [comp_assoc, hf, ← comp_assoc f τ g, hg, comp_assoc]
 
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,

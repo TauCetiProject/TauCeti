@@ -40,6 +40,8 @@ field fixed by a Frobenius lift, as a finite extension of `ℚ_[p]`.
   normed field has rank one.
 * `RingHom.isDiscreteValuationRing_integer_of_norm_map_eq`: a nontrivially normed field embedded
   isometrically into a discretely valued field is discretely valued.
+* `Irreducible.norm_le_mul_of_norm_lt`: in a field with discrete valuation ring and uniformizer
+  `ϖ`, a norm strictly below `‖y‖` is at most `‖ϖ‖ * ‖y‖`.
 * `Valued.integer.pow_eq_self_of_norm_pow_sub_lt_one`,
   `Valued.integer.finite_residueField_of_norm_pow_sub_lt_one` and
   `Valued.integer.natCard_residueField_le_of_norm_pow_sub_lt_one`: the residue field consists of
@@ -104,6 +106,15 @@ theorem _root_.Irreducible.norm_le_of_norm_lt_one [IsDiscreteValuationRing 𝒪[
   have hmem : (⟨x, mem_iff.2 hx.le⟩ : 𝒪[K]) ∈ (𝓂[K] : Set 𝒪[K]) := mem_maximalIdeal_iff.2 hx
   rw [hϖ.maximalIdeal_eq_closedBall, mem_closedBall_zero_iff] at hmem
   simpa using hmem
+
+/-- If the valuation ring of a nonarchimedean field is a discrete valuation ring with uniformizer
+`ϖ`, two different norms differ at least by the factor `‖ϖ‖`: if `‖x‖ < ‖y‖` then
+`‖x‖ ≤ ‖ϖ‖ * ‖y‖`. -/
+theorem _root_.Irreducible.norm_le_mul_of_norm_lt [IsDiscreteValuationRing 𝒪[K]] {ϖ : 𝒪[K]}
+    (hϖ : Irreducible ϖ) {x y : K} (h : ‖x‖ < ‖y‖) : ‖x‖ ≤ ‖ϖ‖ * ‖y‖ := by
+  have hy : 0 < ‖y‖ := (norm_nonneg x).trans_lt h
+  have := hϖ.norm_le_of_norm_lt_one (x := x / y) (by rwa [norm_div, div_lt_one hy])
+  rwa [norm_div, div_le_iff₀ hy] at this
 
 end Discrete
 

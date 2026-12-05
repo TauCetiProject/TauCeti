@@ -61,6 +61,20 @@ inversion. That the trace is a *complete* conjugacy invariant is proved in
 * `TauCeti.SU2.torus`: the maximal torus of `SU(2)`, the range of `torusHom`.
 * `TauCeti.SU2.torusContinuousMulEquiv`: the isomorphism of topological groups `Circle ≃ₜ* T`.
 * `TauCeti.SU2.torusExp`: the torus element `diag (e^{iθ}, e^{-iθ})`.
+* `TauCeti.SU2.ofPair a b h`: the element `[[a, b], [-conj b, conj a]]` for `|a|² + |b|² = 1`.
+
+## Elements from their top row
+
+The lower row of an element of `SU(2)` is `(-conj b, conj a)` for its top row `(a, b)`
+(`TauCeti.SU2.coe_eq_fin_two_topRow`), so an element is determined by its top row
+(`TauCeti.SU2.eq_of_topRow_eq`), the top row satisfies `|a|² + |b|² = 1`
+(`TauCeti.SU2.normSq_apply_zero_zero_add_normSq_apply_zero_one`,
+`TauCeti.SU2.norm_apply_zero_zero_sq_add_norm_apply_zero_one_sq`), and every element is
+`ofPair` of its top row (`TauCeti.SU2.ofPair_topRow`).
+
+The top-row API and `ofPair` are adapted from lean-SFVK
+(<https://github.com/bjbraams/lean-SFVK>), `SFVK/SU2/Basic/Coordinates.lean` and
+`SFVK/SU2/Coordinates.lean`.
 -/
 
 public section
@@ -251,6 +265,13 @@ theorem torusHom_injective : Function.Injective torusHom := fun z w h => by
   have h00 := congrArg (fun g : SU2 => (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
   exact Circle.ext (by simpa using h00)
 
+/-- The central element `-1 = torusHom (-1)` of `SU(2)` has order two. -/
+theorem orderOf_torusHom_neg_one : orderOf (torusHom (-1)) = 2 := by
+  rw [orderOf_injective torusHom torusHom_injective,
+    ← orderOf_injective Circle.coeHom Subtype.coe_injective]
+  -- `Circle.coeHom (-1)` is `-1 : ℂ` by definition.
+  exact orderOf_neg_one.trans (by simp)
+
 /-- The maximal torus of `SU(2)` *is* the circle group, as a topological group. -/
 noncomputable def torusContinuousMulEquiv : Circle ≃ₜ* torus where
   __ := MonoidHom.ofInjective torusHom_injective
@@ -404,6 +425,12 @@ theorem coe_torusExp (θ : ℝ) :
   ext i
   fin_cases i <;> simp [← Complex.exp_neg]
 
+/-- `torusExp π = diag(e^{iπ}, e^{-iπ})` is the matrix `-1`. -/
+theorem coe_torusExp_pi : (torusExp Real.pi : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
+  rw [coe_torusExp]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Complex.exp_neg, Complex.exp_pi_mul_I]
+
 /-- The trace of the torus element `diag (e^{iθ}, e^{-iθ})` is `2 cos θ`. This is not a `simp`
 lemma: `TauCeti.SU2.coe_torusExp` already rewrites the underlying matrix to a diagonal one, so its
 left-hand side is not in simp-normal form. -/
@@ -442,6 +469,82 @@ theorem mem_torus_iff_exists_torusExp {g : SU2} : g ∈ torus ↔ ∃ θ : ℝ, 
     exact ⟨θ, rfl⟩
   · rintro ⟨θ, rfl⟩
     exact torusExp_mem_torus θ
+
+/-! ### Elements from their top row -/
+
+section TopRow
+
+open Complex
+open scoped ComplexConjugate
+
+/-- The element `[[a, b], [-conj b, conj a]]` of `SU(2)` defined by a pair with
+`|a|² + |b|² = 1`. -/
+def ofPair (a b : ℂ) (h : normSq a + normSq b = 1) : SU2 :=
+  ⟨!![a, b; -conj b, conj a], by
+    have hdet : (!![a, b; -conj b, conj a] : Matrix (Fin 2) (Fin 2) ℂ).det = 1 := by
+      rw [Matrix.det_fin_two_of, mul_neg, sub_neg_eq_add, mul_conj, mul_conj, ← ofReal_add, h,
+        ofReal_one]
+    -- The conjugate transpose is the adjugate, so unitarity follows from the determinant.
+    have hstar : star (!![a, b; -conj b, conj a] : Matrix (Fin 2) (Fin 2) ℂ) =
+        (!![a, b; -conj b, conj a] : Matrix (Fin 2) (Fin 2) ℂ).adjugate := by
+      rw [Matrix.adjugate_fin_two_of]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    refine Matrix.mem_specialUnitaryGroup_iff.mpr ⟨Matrix.mem_unitaryGroup_iff.mpr ?_, hdet⟩
+    rw [hstar, Matrix.mul_adjugate, hdet, one_smul]⟩
+
+/-- The entries of `ofPair a b h`. -/
+@[simp]
+theorem coe_ofPair (a b : ℂ) (h : normSq a + normSq b = 1) :
+    (ofPair a b h : Matrix (Fin 2) (Fin 2) ℂ) = !![a, b; -conj b, conj a] :=
+  (rfl)
+
+/-- The pair `(1, 0)` gives the identity. -/
+@[simp]
+theorem ofPair_one_zero : ofPair 1 0 (by simp) = 1 := by
+  apply Subtype.ext
+  rw [coe_ofPair, map_one, map_zero, neg_zero, OneMemClass.coe_one, Matrix.one_fin_two]
+
+/-- The lower row of an element of `SU(2)` is determined by its top row. -/
+theorem coe_eq_fin_two_topRow (g : SU2) :
+    (g : Matrix (Fin 2) (Fin 2) ℂ) =
+      !![(g : Matrix (Fin 2) (Fin 2) ℂ) 0 0, (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1;
+        -conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1), conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0)] := by
+  obtain ⟨ha, hb⟩ := Matrix.specialUnitaryGroup.apply_one_one_and_apply_one_zero g
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [ha, hb]
+
+/-- **Top-row extensionality.** An element of `SU(2)` is determined by its top row. -/
+theorem eq_of_topRow_eq {g h : SU2}
+    (ha : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 0)
+    (hb : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 1) : g = h := by
+  apply Subtype.ext
+  rw [coe_eq_fin_two_topRow g, coe_eq_fin_two_topRow h, ha, hb]
+
+/-- **Top-row normalization.** The two top entries of an element of `SU(2)` satisfy
+`|a|² + |b|² = 1`. -/
+theorem normSq_apply_zero_zero_add_normSq_apply_zero_one (g : SU2) :
+    normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) + normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) =
+      1 := by
+  have hd := (Matrix.mem_specialUnitaryGroup_iff.mp g.property).2
+  conv_lhs at hd => rw [coe_eq_fin_two_topRow g]
+  rw [Matrix.det_fin_two_of, mul_neg, sub_neg_eq_add, mul_conj, mul_conj] at hd
+  exact_mod_cast hd
+
+/-- The two top entries of an element of `SU(2)` have squared norms summing to one. -/
+theorem norm_apply_zero_zero_sq_add_norm_apply_zero_one_sq (g : SU2) :
+    ‖(g : Matrix (Fin 2) (Fin 2) ℂ) 0 0‖ ^ 2 + ‖(g : Matrix (Fin 2) (Fin 2) ℂ) 0 1‖ ^ 2 = 1 := by
+  rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq]
+  exact normSq_apply_zero_zero_add_normSq_apply_zero_one g
+
+/-- **Reconstruction from the top row.** Every element of `SU(2)` is `ofPair` of its top row. -/
+@[simp]
+theorem ofPair_topRow (g : SU2) :
+    ofPair ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1)
+      (normSq_apply_zero_zero_add_normSq_apply_zero_one g) = g :=
+  eq_of_topRow_eq (by simp) (by simp)
+
+end TopRow
 
 end SU2
 

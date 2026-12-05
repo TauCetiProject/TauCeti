@@ -264,6 +264,13 @@ theorem coordinateBialgHom_toAlgHom (f : G →* H) :
   unfold coordinateMap
   rfl
 
+/-- The bialgebra morphism `coordinateBialgHom` acts on elements as its underlying algebra
+homomorphism `coordinateMap`. -/
+@[simp]
+theorem coordinateBialgHom_apply (f : G →* H) (a : coordinateRing R H) :
+    coordinateBialgHom R G H f a = coordinateMap R G H f a :=
+  (rfl)
+
 /-- Under `functionAlgEquiv`, the coordinate map is precomposition by the group homomorphism. -/
 theorem functionAlgEquiv_coordinateMap_apply (f : G →* H) (a : coordinateRing R H) (g : G) :
     functionAlgEquiv R G (coordinateMap R G H f a) g = functionAlgEquiv R H a (f g) := by

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
@@ -37,6 +38,8 @@ orthogonal basis. Over `ℤ_[2]` these are the odd unimodular forms, and the inv
   has a characteristic vector.
 * `LinearMap.BilinForm.Equivalent.forall_two_dvd_apply_self_iff`: isometric forms are even
   together.
+* `LinearMap.BilinForm.isCharacteristic_of_isOfFinAddOrder_sub_two_smul`: for an even form with
+  torsion-free values, a vector congruent to twice a vector modulo torsion is characteristic.
 * `LinearMap.BilinForm.IsCharacteristic.isCharacteristic_iff_exists_eq_add_two_smul`: the
   characteristic vectors form a single coset of twice the module.
 * `LinearMap.BilinForm.IsCharacteristic.eight_dvd_apply_self_sub_apply_self`: characteristic
@@ -113,6 +116,16 @@ theorem isCharacteristic_add_two_smul_iff (v : M) :
     B.IsCharacteristic (w + (2 : R) • v) ↔ B.IsCharacteristic w := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.add_two_smul v⟩
   simpa [smul_neg, add_assoc] using h.add_two_smul (-v)
+
+/-- **On an even form, twice a vector modulo torsion is characteristic.** If `2` divides every
+`B x x` and the values of `B` are additively torsion free, then a vector `w` that agrees with
+`2 • y` up to an element of finite additive order is characteristic. -/
+theorem isCharacteristic_of_isOfFinAddOrder_sub_two_smul [IsAddTorsionFree R]
+    (heven : ∀ x, (2 : R) ∣ B x x) {y : M} (h : IsOfFinAddOrder (w - (2 : R) • y)) :
+    B.IsCharacteristic w := by
+  intro x
+  rw [B.apply_eq_apply_of_isOfFinAddOrder_sub_left h]
+  simpa using (isCharacteristic_zero_iff.2 heven).add_two_smul y x
 
 /-- Negation preserves and reflects the characteristic condition. -/
 @[simp]

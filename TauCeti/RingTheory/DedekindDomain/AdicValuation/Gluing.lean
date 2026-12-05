@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Gluing submodules from prescribed completions
@@ -122,9 +123,7 @@ theorem eventually_one_tmul_mem_baseChange {N : Submodule R V} (hN : span K (N :
   -- `x` has a nonzero multiple `a • x ∈ N`, and `a` is a unit of `𝒪_v` for all but the finitely
   -- many `v` containing it.
   obtain ⟨a, ha, hax⟩ := IsLattice.exists_ne_zero_smul_mem K N hN x
-  refine Filter.eventually_cofinite.2 <|
-    (Ideal.finite_factors (I := Ideal.span {a}) (by simpa using ha)).subset fun v hv ↦ ?_
-  rw [Set.mem_ofPred_eq, Ideal.dvd_span_singleton]
+  refine Filter.eventually_cofinite.2 <| (finite_setOf_mem_asIdeal ha).subset fun v hv ↦ ?_
   by_contra h
   exact hv (N.one_tmul_mem_baseChange_of_smul_mem
     ((v.isUnit_algebraMap_adicCompletionIntegers_iff _).2 h) hax)

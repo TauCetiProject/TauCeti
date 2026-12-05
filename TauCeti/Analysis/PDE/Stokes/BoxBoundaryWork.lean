@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Stokes.LocalIdentities
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -20,8 +21,11 @@ and subtracts the pairing with the same coordinate traction on the back face, wh
 normal is `-eᵢ`.
 
 The box work identity integrates the local stress identity by Mathlib's divergence theorem.
-The comparison velocity can be any `C¹` field. For two incompressible solutions with the same
-viscosity this gives Lorentz reciprocity with body forces. The velocities and pressures have
+The comparison velocity can be any `C¹` field. For a single incompressible solution,
+`boxBoundaryWork_dissipation` identifies total work with the integrated strain contraction, and
+`boxBoundaryWork_dissipation_nonneg` gives its sign for nonnegative viscosity.
+For two incompressible solutions with the same viscosity, the box work identity gives Lorentz
+reciprocity with body forces. The velocities and pressures have
 the required regularity at every point of the closed box, and the equations hold in its interior.
 The results allow degenerate boxes. A constant pressure shift changes boundary work by a
 multiple of the total comparison flux.
@@ -257,6 +261,44 @@ theorem boxBoundaryWork_eq_setIntegral_of_stressDivergence_eq_zero {a b : Fin (n
       p x * (velocityGradient v x).trace := by
   simpa using boxBoundaryWork_add_setIntegral_dotProduct hab μ hu hp hv
     (f := 0) (fun x hx ↦ by simpa using hm x hx)
+
+/-- For ordered box endpoints `a ≤ b`, a velocity that is `C²` at every point of the closed box,
+a pressure that is `C¹` at every point of the closed box, and an incompressible Stokes solution
+satisfying the Stokes equations only in the open box, boundary work plus body-force work equals
+`2 * μ` times the integral of the symmetric velocity gradient contracted with itself. The identity
+holds for any real viscosity. -/
+theorem boxBoundaryWork_dissipation {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) {μ : ℝ}
+    {u f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    {p : (Fin (n + 1) → ℝ) → ℝ}
+    (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 2 u x)
+    (hp : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 p x)
+    (hsol : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), IsStokesSolutionAt μ u p f x) :
+    boxBoundaryWork a b μ u p u + (∫ x in Icc a b, u x ⬝ᵥ f x) =
+      2 * μ * ∫ x in Icc a b, ((coefficientSymmetricPart (velocityGradient u x))ᵀ *
+        coefficientSymmetricPart (velocityGradient u x)).trace := by
+  have hu₁ : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 u x :=
+    fun x hx ↦ (hu x hx).of_le (by norm_num)
+  rw [boxBoundaryWork_add_setIntegral_dotProduct hab μ hu hp hu₁
+    (fun x hx ↦ (hsol x hx).stressDivergence_add_eq_zero), ← integral_const_mul]
+  apply integral_congr_ae
+  refine ae_restrict_Icc_mem_pi_Ioo.mono fun x hx ↦ ?_
+  simp only [(hsol x hx).trace_velocityGradient_eq_zero, mul_zero, sub_zero]
+
+/-- For ordered box endpoints `a ≤ b`, a velocity that is `C²` at every point of the closed box,
+a pressure that is `C¹` at every point of the closed box, and an incompressible Stokes solution
+satisfying the Stokes equations only in the open box, the sum of boundary work and body-force work
+against the solution velocity is nonnegative when the viscosity is nonnegative. -/
+theorem boxBoundaryWork_dissipation_nonneg {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    {μ : ℝ} (hμ : 0 ≤ μ)
+    {u f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    {p : (Fin (n + 1) → ℝ) → ℝ}
+    (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 2 u x)
+    (hp : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 p x)
+    (hsol : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), IsStokesSolutionAt μ u p f x) :
+    0 ≤ boxBoundaryWork a b μ u p u + (∫ x in Icc a b, u x ⬝ᵥ f x) := by
+  rw [boxBoundaryWork_dissipation hab hu hp hsol]
+  exact mul_nonneg (mul_nonneg zero_le_two hμ)
+    (integral_nonneg fun _ ↦ Matrix.trace_transpose_mul_self_nonneg _)
 
 /-- **Lorentz reciprocity on a box.** The total traction and body-force work of two
 incompressible solutions is symmetric. Both solutions have the same real viscosity. -/

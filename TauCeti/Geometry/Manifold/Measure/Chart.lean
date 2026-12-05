@@ -45,6 +45,8 @@ the target are integrable.
 * `TauCeti.integral_eq_setIntegral_smul_extChartAt_symm`: the integral of a function supported in
   a chart source is the integral over the chart target of the function read in the chart, weighted
   by the chart density.
+* `TauCeti.setIntegral_map_comap_withDensity_extChartAt`: integrals against a weighted coordinate
+  measure carried to a chart source are weighted coordinate integrals.
 * `TauCeti.measure_image_extChartAt_inter_source_pos`: the chart image of the part of an open set
   in the chart source has positive measure when that part is nonempty, even at boundary or corner
   points.
@@ -261,6 +263,43 @@ theorem integral_eq_setIntegral_smul_extChartAt_symm {G : Type*} [NormedAddCommG
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hF0, setIntegral_congr_fun hsrc hFF,
     ← integral_map hae hFe, hw, MeasureTheory.integral_withDensity_ofReal
       (hwc.aemeasurable htgt) (ae_restrict_of_forall_mem htgt hw0)]
+
+/-- **Integration in coordinates** against a weighted coordinate measure carried to a chart source:
+pull `ν.withDensity ρ` back along the preferred chart at `x` and push it to `M`. Over a measurable
+set `s`, the integral of `g` against this measure is the coordinate integral, over the image of
+the part of `s` in the chart source, of `g` read in the chart weighted by `ρ`. No measurability or
+integrability of `g` is needed. -/
+theorem setIntegral_map_comap_withDensity_extChartAt {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (x : M) (ν : Measure E) {ρ : E → ℝ≥0∞} {s : Set M} (hs : MeasurableSet s)
+    (hρ : AEMeasurable ρ (ν.restrict (extChartAt I x '' (s ∩ (extChartAt I x).source))))
+    (hρ_top : ∀ᵐ y ∂ν.restrict (extChartAt I x '' (s ∩ (extChartAt I x).source)), ρ y < ∞)
+    (g : M → F) :
+    ∫ z in s, g z ∂((ν.withDensity ρ).comap
+        ((extChartAt I x).source.domRestrict (extChartAt I x))).map Subtype.val =
+      ∫ y in extChartAt I x '' (s ∩ (extChartAt I x).source),
+        (ρ y).toReal • g ((extChartAt I x).symm y) ∂ν := by
+  set e := extChartAt I x
+  -- `measurableEmbedding_extChartAt_restrict` is stated for the Borel σ-algebra of `E`.
+  have hR : MeasurableEmbedding (e.source.domRestrict e) := by
+    obtain rfl : ‹MeasurableSpace E› = borel E := BorelSpace.measurable_eq
+    exact measurableEmbedding_extChartAt_restrict x
+  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
+    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source x).measurableSet
+  have himage : e.source.domRestrict e '' (Subtype.val ⁻¹' s) = e '' (s ∩ e.source) :=
+    image_domRestrict _ _ _
+  have hA : MeasurableSet (e '' (s ∩ e.source)) := by
+    rw [← himage]
+    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
+  -- Read `g` on the chart source through the coordinate map `e`.
+  have hg (μ : Measure e.source) : ∫ z, g z ∂μ =
+      ∫ z, (fun y ↦ g (e.symm y)) (e.source.domRestrict e z) ∂μ :=
+    integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
+      simp only [Set.domRestrict_apply, e.left_inv z.property])
+  rw [hval.restrict_map, hval.integral_map, hR.restrict_comap, himage, hg]
+  refine (hR.integral_map (fun y ↦ g (e.symm y))).symm.trans ?_
+  rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range,
+    inter_eq_right.2 (himage ▸ image_subset_range _ _),
+    setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hρ hρ_top _ hA]
 
 end ExtChart
 
