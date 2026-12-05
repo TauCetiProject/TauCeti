@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Topology.Irreducible
-public import TauCeti.Topology.NoetherianSpace.IrreducibleComponents
 public import TauCeti.Topology.Sober
 
 /-!
@@ -19,7 +18,8 @@ whose vertices are the irreducible components of `X`, two distinct components be
 when they meet. For a scheme it is the component dual graph: for two lines meeting in a point it
 is a single edge, for two disjoint lines it has two vertices and no edge, and an irreducible
 scheme has one vertex. It forgets the multiplicity and the number of intersection points, and
-has no loops. When `X` is Noetherian, for instance a Noetherian scheme, the graph is finite.
+has no loops. When `X` is Noetherian, for instance a Noetherian scheme, the graph is finite
+(`TopologicalSpace.NoetherianSpace.instFiniteIrreducibleComponents`).
 
 A map `f : X → Y` that sends the closure of the image of every irreducible component of `X` to
 an irreducible component of `Y` induces a map of vertices `TauCeti.componentMap`, compatible with
@@ -108,6 +108,13 @@ def componentMap (f : X → Y)
     (hf : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
     irreducibleComponents X → irreducibleComponents Y :=
   hf.restrict
+
+/-- The map on irreducible components is the restriction `Set.MapsTo.restrict` of
+`C ↦ closure (f '' C)`. -/
+theorem componentMap_eq_restrict (f : X → Y)
+    (hf : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
+    componentMap f hf = hf.restrict :=
+  (rfl)
 
 @[simp]
 theorem coe_componentMap (f : X → Y)
@@ -267,11 +274,12 @@ noncomputable def GeneralizingMap.componentGraphIso [QuasiSober Y] {f : X → Y}
     (h : BijOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
     TauCeti.componentGraph X ≃g TauCeti.componentGraph Y where
   toEquiv := Equiv.ofBijective (TauCeti.componentMap f h.mapsTo)
-    (show Bijective (TauCeti.componentMap f h.mapsTo) from h.bijective)
+    (TauCeti.componentMap_eq_restrict f h.mapsTo ▸ h.bijective)
   map_rel_iff' {C D} := by
     rw [Equiv.ofBijective_apply, Equiv.ofBijective_apply]
     refine ⟨fun hCD ↦ ⟨fun hEq ↦ hCD.1 (congrArg _ hEq), ?_⟩,
-      (TauCeti.componentGraphHom f h.mapsTo h.bijective.injective).map_adj⟩
+      (TauCeti.componentGraphHom f h.mapsTo
+        (TauCeti.componentMap_eq_restrict f h.mapsTo ▸ h.bijective.injective)).map_adj⟩
     -- The preimage of the component `closure (f '' E)` is `E`.
     have hpre : ∀ E : irreducibleComponents X, f ⁻¹' closure (f '' E) = E :=
       fun E ↦ (hf.invOn_preimage_closure_image_irreducibleComponents h).1 E.property
