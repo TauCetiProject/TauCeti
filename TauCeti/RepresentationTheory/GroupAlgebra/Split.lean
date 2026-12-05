@@ -31,7 +31,9 @@ The converse recovers scalar Schur from any split presentation, so the two
 conditions are equivalent when the group order is invertible. Without that hypothesis,
 scalar Schur still gives a one-dimensional endomorphism space for every simple module of the group
 algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`), and of any quotient algebra of it
-(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`).
+(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`). In particular it still presents
+`k[G] / rad k[G]` as a product of full matrix algebras over `k`
+(`TauCeti.nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur`).
 
 ## References
 

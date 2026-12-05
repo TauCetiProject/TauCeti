@@ -31,7 +31,9 @@ has exactly that many and contains every simple module up to isomorphism.
 
 * `TauCeti.exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses_of_scalarSchur`: over a
   splitting field of characteristic `p`, `k[G] / rad k[G]` is a product of as many matrix
-  algebras over `k` as `G` has `p`-regular classes.
+  algebras over `k` as `G` has `p`-regular classes;
+  `TauCeti.exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses` is the algebraically
+  closed case.
 * `TauCeti.exists_simpleSubmodule_fin_card_pRegularConjClasses_of_scalarSchur`: over a splitting
   field of characteristic `p`, simple `k[G]`-modules indexed by `Fin` of the number of
   `p`-regular classes, pairwise non-isomorphic, such that every simple `k[G]`-module is
@@ -74,6 +76,16 @@ theorem exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses_of_scalarSchu
     rw [← card_eq_card_pRegularConjClasses_of_algEquiv_pi_matrix p k e, Fintype.card_fin]
   subst hm
   exact ⟨d, fun _ ↦ inferInstance, ⟨e⟩⟩
+
+include hp in
+/-- Over an algebraically closed field `k` of characteristic `p`, `k[G] / rad k[G]` is a product
+of as many matrix algebras over `k` as the finite group `G` has `p`-regular conjugacy classes. -/
+theorem exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses [IsAlgClosed k] :
+    ∃ d : Fin (Nat.card (pRegularConjClasses p G)) → ℕ, (∀ i, NeZero (d i)) ∧
+      Nonempty ((MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) ≃ₐ[k]
+        Π i, Matrix (Fin (d i)) (Fin (d i)) k) :=
+  exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses_of_scalarSchur p k
+    fun V _ ↦ finrank_endomorphism_simple_eq_one k V
 
 include hp in
 /-- **The simple modules of a group algebra over a splitting field** (Webb, Theorem 9.3.6): if
