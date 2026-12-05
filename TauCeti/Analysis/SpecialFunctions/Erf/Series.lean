@@ -80,9 +80,9 @@ theorem hasSum_erf (x : ℝ) :
     HasSum (fun n : ℕ => 2 / √π * ((-1) ^ n * x ^ (2 * n + 1) / (n ! * (2 * n + 1))))
       (erf x) := by
   apply Complex.hasSum_ofReal.mp
-  simpa only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_neg,
-    Complex.ofReal_one, Complex.ofReal_natCast, Complex.ofReal_add, Complex.ofReal_ofNat,
-    TauCeti.Complex.erf_ofReal, mul_div_assoc, mul_assoc] using TauCeti.Complex.hasSum_erf (x : ℂ)
+  push_cast
+  simpa only [TauCeti.Complex.erf_ofReal, mul_div_assoc, mul_assoc] using
+    TauCeti.Complex.hasSum_erf (x : ℂ)
 
 /-- The error function as a Maclaurin `tsum` (DLMF 7.6.1):
 `erf x = (2 / √π) ∑_{n ≥ 0} (-1)^n x^{2n + 1} / (n! (2n + 1))`. -/
@@ -153,9 +153,8 @@ theorem hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves (x : ℝ) :
     HasSum (fun n : ℕ => x ^ (2 * n + 1) / Real.Gamma ((n : ℝ) + 3 / 2))
       (rexp (x ^ 2) * erf x) := by
   apply Complex.hasSum_ofReal.mp
-  simpa only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
-    Complex.ofReal_natCast, Complex.ofReal_add, Complex.ofReal_ofNat, Complex.ofReal_exp,
-    ← Complex.Gamma_ofReal, TauCeti.Complex.erf_ofReal] using
+  push_cast [← Complex.Gamma_ofReal]
+  simpa only [TauCeti.Complex.erf_ofReal] using
     TauCeti.Complex.hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves (x : ℂ)
 
 /-- The double-factorial series for `exp(x²) erf(x)` (DLMF 7.6.2):
@@ -164,9 +163,8 @@ theorem hasSum_exp_sq_mul_erf (x : ℝ) :
     HasSum (fun n : ℕ => 2 / √π * (2 ^ n * x ^ (2 * n + 1) / (2 * n + 1)‼))
       (rexp (x ^ 2) * erf x) := by
   apply Complex.hasSum_ofReal.mp
-  simpa only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
-    Complex.ofReal_natCast, Complex.ofReal_ofNat, Complex.ofReal_exp,
-    TauCeti.Complex.erf_ofReal] using TauCeti.Complex.hasSum_exp_sq_mul_erf (x : ℂ)
+  push_cast
+  simpa only [TauCeti.Complex.erf_ofReal] using TauCeti.Complex.hasSum_exp_sq_mul_erf (x : ℂ)
 
 /-- DLMF 7.6.2: `erf x = (2 / √π) exp(-x²) ∑_{n ≥ 0} 2^n x^{2n + 1} / (2n + 1)‼` for all
 `x : ℝ`. -/
@@ -188,10 +186,9 @@ theorem hasSum_pow_div_Gamma_div_two_add_one (x : ℝ) :
     HasSum (fun m : ℕ => x ^ m / Real.Gamma ((m : ℝ) / 2 + 1))
       (rexp (x ^ 2) * (1 + erf x)) := by
   apply Complex.hasSum_ofReal.mp
-  simpa only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
-    Complex.ofReal_natCast, Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_ofNat,
-    Complex.ofReal_exp, ← Complex.Gamma_ofReal, TauCeti.Complex.erfc_def,
-    TauCeti.Complex.erf_neg, TauCeti.Complex.erf_ofReal, sub_neg_eq_add, Complex.ofReal_neg] using
+  push_cast [← Complex.Gamma_ofReal]
+  simpa only [TauCeti.Complex.erfc_def, TauCeti.Complex.erf_neg,
+    TauCeti.Complex.erf_ofReal, sub_neg_eq_add] using
     TauCeti.Complex.hasSum_pow_div_Gamma_div_two_add_one (x : ℂ)
 
 /-- Closed form for the `tsum` of the half-Gamma series (DLMF 7.6.3):

@@ -176,14 +176,15 @@ theorem erf_I_mul_ofReal (y : ℝ) :
       2 / (Real.sqrt π : ℂ) * I * ((y * ∫ s in (0 : ℝ)..1, Real.exp ((s * y) ^ 2) : ℝ) : ℂ) := by
   have hexp : cexp ((y : ℂ) ^ 2) * cexp (-((y : ℂ) ^ 2)) = 1 := by
     rw [← exp_add, add_neg_cancel, exp_zero]
-  rw [erf_I_mul, dawson_eq, ← mul_assoc, ← mul_assoc,
-    mul_assoc (2 * I / (Real.sqrt π : ℂ)), hexp, mul_one]
+  rw [erf_I_mul, dawson_eq]
   have hint (s : ℝ) : cexp (((s : ℂ) * y) ^ 2) = (Real.exp ((s * y) ^ 2) : ℂ) := by
-    rw [Complex.ofReal_exp, Complex.ofReal_pow, Complex.ofReal_mul]
+    push_cast
+    rfl
   simp_rw [hint]
   rw [intervalIntegral.integral_ofReal]
   push_cast
-  ring
+  linear_combination 2 * I / (Real.sqrt π : ℂ) *
+    ((y : ℂ) * ((∫ s in (0 : ℝ)..1, Real.exp ((s * y) ^ 2)) : ℝ)) * hexp
 
 /-- `erf(conj z) = conj (erf z)`. -/
 theorem erf_conj (z : ℂ) : erf (conj z) = conj (erf z) := by

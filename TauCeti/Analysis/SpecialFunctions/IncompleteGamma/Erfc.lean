@@ -83,8 +83,9 @@ theorem upperIncompleteGamma_half_sq_eq_erfc {z : ℂ} (hz : 0 < z.re) :
 /-- On the right half-plane, `P(½, z²) = erf z`, since `(z²)^{1/2} = z` there. -/
 theorem regularizedGamma_one_half_sq {z : ℂ} (hz : 0 < z.re) :
     regularizedGamma (1 / 2) (z ^ 2) = TauCeti.Complex.erf z := by
-  rw [regularizedGamma_def, one_div, sq_cpow_two_inv hz, ← one_div,
-    TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma]
+  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  simpa only [lowerIncompleteGamma_def, Gamma_one_half_eq_sqrt,
+    mul_div_cancel_left₀ _ hπ] using (TauCeti.Complex.erf_eq_lowerIncompleteGamma hz).symm
 
 /-- **DLMF 8.4.3**: `γ*(½, -z²) = 2 e^{z²} F(z)/(z√π)` for `z ≠ 0`, with Dawson's integral
 `F = TauCeti.dawson`. -/
