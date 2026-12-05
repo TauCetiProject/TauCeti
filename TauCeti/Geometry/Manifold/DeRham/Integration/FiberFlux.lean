@@ -131,21 +131,6 @@ variable [IsManifold I ∞ M]
 
 variable [I.Boundaryless]
 
-/-- The derivative of the inverse of the product chart `(extChartAt I x₀).symm × id` of `M × ℂ` is
-that of the inverse chart of `M` on the base and the identity on the fibre. -/
-private theorem mfderiv_extChartAt_prod_symm_apply (x₀ : M) (w₀ : ℂ) {y : E × ℂ}
-    (hy : y.1 ∈ (extChartAt I x₀).target) (v : E × ℂ) :
-    mfderiv 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ)) (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).symm y v =
-      (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm y.1 v.1, v.2) := by
-  have hz : y ∈ (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).target := by
-    rw [extChartAt_prod_target]
-    exact ⟨hy, by simp⟩
-  rw [mfderiv_extChartAt_symm_prod_apply hz, extChartAt_model_space_eq_id,
-    PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id]
-  -- The fibre factor is the identity of `TangentSpace 𝓘(ℝ, ℂ) y.2`, which is `ℂ` only up to
-  -- unfolding, so `ContinuousLinearMap.id_apply` does not match syntactically; it holds by `rfl`.
-  rfl
-
 /-- Over a point of the chart at `x₀`, the flux of a two-form `T` on `M × ℂ` is the flux of `T` read
 in the product chart `(extChartAt I x₀).symm × id`, a slice moment of a form on `E × ℂ`. -/
 private theorem fiberFlux_extChartAt_symm (T : RoughForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2) (x₀ : M)
@@ -153,14 +138,15 @@ private theorem fiberFlux_extChartAt_symm (T : RoughForm (I.prod 𝓘(ℝ, ℂ))
     RoughForm.fiberFlux T ((extChartAt I x₀).symm a) =
       sliceMoment (mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ))
         (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, 0)).symm T) (fun _ ↦ (1 : ℝ)) a := by
-  erw [sliceMoment_def, RoughForm.fiberFlux_def]
-  refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
-  beta_reduce
-  rw [smul_eq_mul, mul_one]
+  -- The pulled-back form is a function into alternating maps on tangent spaces of `E × ℂ`, which
+  -- are `E × ℂ` only up to unfolding, so `sliceMoment_def` is applied as a term, not by `rw`.
+  rw [RoughForm.fiberFlux_def]
+  refine (integral_congr_ae (ae_of_all _ fun w ↦ ?_)).trans (sliceMoment_def _ _ _).symm
+  simp only [smul_eq_mul, mul_one]
   -- The fibre frame of `E × ℂ` consists of tangent vectors only up to unfolding, so the evaluation
   -- lemma is applied with `erw`.
-  erw [mpullback_apply_pair, mfderiv_extChartAt_prod_symm_apply x₀ 0 (y := (a, w)) ha,
-    mfderiv_extChartAt_prod_symm_apply x₀ 0 (y := (a, w)) ha,
+  erw [mpullback_apply_pair, mfderiv_extChartAt_symm_prod_model_space_apply x₀ 0 (z := (a, w)) ha,
+    mfderiv_extChartAt_symm_prod_model_space_apply x₀ 0 (z := (a, w)) ha,
     (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm a).map_zero, extChartAt_prod_symm_apply]
   -- The inverse chart of `ℂ` is the identity, and the frame vectors are tangent vectors of
   -- `M × ℂ` only up to unfolding, so both sides agree by `rfl`.
@@ -177,7 +163,7 @@ private theorem mpullback_extChartAt_prod_symm_wedge_apply
         ((b.prod Complex.basisOneI).reindex finSumFinEquiv) =
       T ((extChartAt I x₀).symm y.1, y.2) ![((0 : E), (1 : ℂ)), (0, Complex.I)] *
         mpullback 𝓘(ℝ, E) I (extChartAt I x₀).symm θ y.1 b := by
-  have hD := mfderiv_extChartAt_prod_symm_apply (I := I) x₀ w₀ hy
+  have hD := mfderiv_extChartAt_symm_prod_model_space_apply (I := I) x₀ w₀ hy
   -- The pullback of `π^*θ` is the pullback of `θ` composed with the projection to `E`.
   have hθ : mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ)) (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).symm
       (mpullback (I.prod 𝓘(ℝ, ℂ)) I Prod.fst θ) y =
@@ -292,8 +278,7 @@ theorem integralTopForm_wedge_mpullback_fst_of_tsupport_subset_chart
   -- The product chart has target `target × ℂ`, with the product Haar measure.
   have htarget : (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).target =
       (extChartAt I x₀).target ×ˢ univ := by
-    rw [extChartAt_prod, extChartAt_model_space_eq_id, PartialEquiv.prod_target,
-      PartialEquiv.refl_target]
+    rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
   have hmeas : B.addHaar = b.addHaar.prod (volume : Measure ℂ) := by
     simp only [B, Module.Basis.addHaar_reindex, Module.Basis.prod_addHaar,
       Complex.addHaar_basisOneI]
@@ -329,17 +314,14 @@ theorem SmoothForm.IsClosed.fiberFlux_eq_fiberFlux [PreconnectedSpace M]
   refine ((IsLocallyConstant.iff_eventually_eq _).2 fun x₀ ↦ ?_).apply_eq_of_preconnectedSpace x y
   have hP : (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).target =
       (extChartAt I x₀).target ×ˢ univ := by
-    rw [extChartAt_prod, extChartAt_model_space_eq_id, PartialEquiv.prod_target,
-      PartialEquiv.refl_target]
+    rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
   -- Over the fibre point `w`, the form read in the product chart vanishes with `T`.
   have hSK (a : E) (w : ℂ) (hw : w ∉ K) : TauCeti.mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ))
       (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).symm T.val (a, w) = 0 := by
     have h0 : T.val ((extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).symm (a, w)) = 0 := by
       rw [extChartAt_prod_symm_apply, extChartAt_model_space_eq_id]
       exact hTK _ _ hw
-    ext v
-    erw [TauCeti.mpullback_apply, h0]
-    rfl
+    exact mpullback_apply_eq_zero h0
   set e := extChartAt I x₀
   set P := extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))
   set S : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ :=

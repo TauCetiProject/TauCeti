@@ -53,15 +53,15 @@ polynomial whose roots locate the branches of the limiting curve
 Suppose that `T` vanishes on `E × (ℂ \ K)` for a compact set `K`. Then:
 
 * if `T` and `g` are `Cⁿ`, so is `sliceMoment T g` (`TauCeti.contDiff_sliceMoment`);
-* if `T` and `g` are `C¹` and `T` is closed along the fibre over `z`, the derivative of the slice
-  moment is the fibre integral of `dg ∧ T`, with no boundary term:
+* if `T` and `g` are `C¹` and `T` is closed at every point of the fibre over `z`, the derivative
+  of the slice moment is the fibre integral of `dg ∧ T`, with no boundary term:
 
   `D (sliceMoment T g)(z) v = ∫_ℂ (T(z, w)(v, ∂_x) ∂_y g(w) - T(z, w)(v, ∂_y) ∂_x g(w)) dx dy`
 
   (`TauCeti.fderiv_sliceMoment_apply`). Here `v` is a base direction, lifted horizontally to
-  `(v, 0)`. It suffices that `T` is `C¹` and vanishes outside `U × K` over an open set `U` of base
-  points containing `z` (`TauCeti.fderiv_sliceMoment_apply_of_contDiffOn`), as for a form on a
-  manifold read in a chart. For `g = wᵏ` this is `dM_k = π_*(k w^(k-1) dw ∧ T)`
+  `(v, 0)`. It suffices that `T` is `C¹` over `U × ℂ` and vanishes over `U × (ℂ \ K)` for an open
+  set `U` of base points containing `z` (`TauCeti.fderiv_sliceMoment_apply_of_contDiffOn`), as for
+  a form on a manifold read in a chart. For `g = wᵏ` this is `dM_k = π_*(k w^(k-1) dw ∧ T)`
   (`TauCeti.fderiv_sliceMoment_pow_apply`).
 
 For any two-form `T`, any weight `g` and `a ≠ 0`, pulling `T` back by the fibre dilation
@@ -311,9 +311,9 @@ private theorem hasFDerivAt_sliceMoment (hK : IsCompact K) {U : Set E} (hU : IsO
 
 /-- **The derivative of a slice moment.** Let `T` be a two-form on `E × ℂ` which is `C¹` over
 `U × ℂ` for an open set `U` of base points and vanishes over `U × (ℂ \ K)` for a compact set `K`,
-and let `g` be `C¹`. At a point `z` of `U` over which `T` is closed along the fibre, the derivative
-of the slice moment `∫ g dμ_z` in the direction of a base vector `v` is the fibre integral of
-`dg ∧ T` evaluated on `(v, 0)`:
+and let `g` be `C¹`. At a point `z` of `U` such that `T` is closed at every point of the fibre over
+`z`, the derivative of the slice moment `∫ g dμ_z` in the direction of a base vector `v` is the
+fibre integral of `dg ∧ T` evaluated on `(v, 0)`:
 
 `D (sliceMoment T g)(z) v = ∫ (T(z, w)(v, ∂_x) ∂_y g(w) - T(z, w)(v, ∂_y) ∂_x g(w)) dw`.
 
