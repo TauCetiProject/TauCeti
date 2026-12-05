@@ -50,6 +50,12 @@ open scoped Polynomial PowerSeries
 
 namespace Polynomial.IsDistinguishedAt
 
+/-- A root of a polynomial distinguished at an ideal is integral, since such a polynomial is
+monic. -/
+theorem isIntegral {A S : Type*} [CommRing A] [Ring S] [Algebra A S] {g : A[X]} {I : Ideal A}
+    (H : g.IsDistinguishedAt I) {t : S} (ht : aeval t g = 0) : IsIntegral A t :=
+  ⟨g, H.monic, by rwa [← aeval_def]⟩
+
 variable {A S : Type*} [CommRing A] [IsDomain A] [IsIntegrallyClosed A] [CommRing S] [IsDomain S]
   [Algebra A S] [Module.IsTorsionFree A S] {g : A[X]} {I : Ideal A}
 
@@ -60,7 +66,7 @@ instance, if `ζ` is a primitive `p ^ n`-th root of unity in a field containing 
 `I`. -/
 theorem isDistinguishedAt_minpoly (H : g.IsDistinguishedAt I) (hI : I.IsRadical) {t : S}
     (ht : aeval t g = 0) : (minpoly A t).IsDistinguishedAt I :=
-  have hint : IsIntegral A t := ⟨g, H.monic, by rwa [← aeval_def]⟩
+  have hint : IsIntegral A t := H.isIntegral ht
   H.of_dvd hI (minpoly.monic hint) (minpoly.isIntegrallyClosed_dvd hint ht)
 
 /-- **The kernel of evaluation at a root of a distinguished polynomial.** Let `A` be an
@@ -70,7 +76,7 @@ minimal polynomial of `φ X` over `A`. -/
 theorem ker_eq_span_minpoly [IsAdicComplete I A] (H : g.IsDistinguishedAt I) {φ : A⟦X⟧ →ₐ[A] S}
     (hφ : aeval (φ PowerSeries.X) g = 0) :
     RingHom.ker φ = Ideal.span {(minpoly A (φ PowerSeries.X) : A⟦X⟧)} := by
-  have hint : IsIntegral A (φ PowerSeries.X) := ⟨g, H.monic, by rwa [← aeval_def]⟩
+  have hint : IsIntegral A (φ PowerSeries.X) := H.isIntegral hφ
   have hdvd {r : A[X]} (hr : aeval (φ PowerSeries.X) r = 0) :
       (minpoly A (φ PowerSeries.X) : A⟦X⟧) ∣ r := by
     obtain ⟨c, rfl⟩ := minpoly.isIntegrallyClosed_dvd hint hr
@@ -104,7 +110,7 @@ height one. -/
 theorem height_ker_eq_one (H : g.IsDistinguishedAt (maximalIdeal O)) {φ : O⟦X⟧ →ₐ[O] L}
     (hφ : aeval (φ PowerSeries.X) g = 0) : (RingHom.ker φ).height = 1 := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  have hint : IsIntegral O (φ PowerSeries.X) := ⟨g, H.monic, by rwa [← aeval_def]⟩
+  have hint : IsIntegral O (φ PowerSeries.X) := H.isIntegral hφ
   have := RingHom.ker_isPrime φ
   exact (height_eq_one_iff_of_isDiscreteValuationRing hϖ _).mpr <| .inr
     ⟨_, H.isDistinguishedAt_minpoly (maximalIdeal.isMaximal O).isPrime.isRadical hφ,

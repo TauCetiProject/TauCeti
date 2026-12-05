@@ -77,7 +77,7 @@ theorem emultiplicity_minpoly_eq_charDivisor_apply [Module.IsTorsionFree O L]
     (H : g.IsDistinguishedAt (maximalIdeal O)) (hφ : aeval (φ PowerSeries.X) g = 0)
     (h𝔭 : 𝔭.asIdeal = RingHom.ker φ) {f : O⟦X⟧} (hf : charIdeal O⟦X⟧ M = Ideal.span {f}) :
     emultiplicity (minpoly O (φ PowerSeries.X) : O⟦X⟧) f = charDivisor O⟦X⟧ M 𝔭 := by
-  have hint : IsIntegral O (φ PowerSeries.X) := ⟨g, H.monic, by rwa [← aeval_def]⟩
+  have hint : IsIntegral O (φ PowerSeries.X) := H.isIntegral hφ
   have hm := H.isDistinguishedAt_minpoly (maximalIdeal.isMaximal O).isPrime.isRadical hφ
   exact emultiplicity_eq_charDivisor_apply hf
     (hm.prime_coe_iff.mpr (minpoly.prime_of_isIntegrallyClosed hint))
@@ -102,7 +102,7 @@ theorem charDivisor_apply_eq_rootMultiplicity (H : g.IsDistinguishedAt (maximalI
   have : Module.IsTorsionFree O L := Module.isTorsionFree_iff_algebraMap_injective.mpr <| by
     rw [IsScalarTower.algebraMap_eq O K L]
     exact (algebraMap K L).injective.comp (IsFractionRing.injective O K)
-  have hint : IsIntegral O α := ⟨g, H.monic, by rwa [← aeval_def]⟩
+  have hint : IsIntegral O α := H.isIntegral hφ
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
   -- The distinguished generator of a prime of the support vanishes at `α` only for `𝔮 = 𝔭`, and
   -- then simply.
@@ -117,9 +117,7 @@ theorem charDivisor_apply_eq_rootMultiplicity (H : g.IsDistinguishedAt (maximalI
         ← IsScalarTower.algebraMap_eq] at h1
     refine rootMultiplicity_eq_zero fun hα0 ↦ ?_
     rw [IsRoot, eval_map_algebraMap] at hα0
-    have h1 : 𝔮.asIdeal.height = 1 := by
-      by_contra hne
-      exact Finsupp.mem_support_iff.mp h𝔮 (charDivisor_apply_of_height_ne_one hne)
+    have h1 := height_eq_one_of_mem_support_charDivisor h𝔮
     by_cases hv : 𝔮.asIdeal = Ideal.span {PowerSeries.C ϖ}
     · -- The vertical prime has distinguished generator `1`, which has no root.
       rw [PrimeSpectrum.distinguishedGenerator_eq_one_of_asIdeal_eq_span_C hv, map_one] at hα0
@@ -142,10 +140,8 @@ theorem charDivisor_apply_eq_rootMultiplicity (H : g.IsDistinguishedAt (maximalI
   rw [roots_prod _ _ hne, Multiset.count_bind, ← Finset.sum_eq_multiset_sum]
   rw [Finset.sum_congr rfl fun 𝔮 h𝔮 ↦ by
     rw [Polynomial.map_pow, roots_pow, Multiset.count_nsmul, count_roots, hroot 𝔮 h𝔮]]
-  simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finsupp.mem_support_iff]
-  split_ifs with h
-  · rfl
-  · simp [not_not.mp h]
+  simp only [mul_ite, mul_one, mul_zero]
+  exact (Finsupp.sum_ite_self_eq' (charDivisor O⟦X⟧ M) 𝔭).symm
 
 /-- **The prime of a finite character.** Let `ζ ∈ L` be a `p ^ n`-th root of unity, with `p` in
 the maximal ideal of `O` and `K` of characteristic zero, and let `φ : O⟦X⟧ → L` send `X` to
@@ -160,7 +156,7 @@ theorem charDivisor_apply_eq_rootMultiplicity_sub_one [CharZero K] {p n : ℕ} (
     charDivisor O⟦X⟧ M 𝔭 = ((charPoly O M).map (algebraMap O L)).rootMultiplicity (ζ - 1) := by
   have H := TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one (R := O) hp hpO n
   have hroot : aeval (φ PowerSeries.X) ((1 + X) ^ p ^ n - 1 : O[X]) = 0 := by simp [hφ, hζ]
-  have hint : IsIntegral O (φ PowerSeries.X) := ⟨_, H.monic, by rwa [← aeval_def]⟩
+  have hint : IsIntegral O (φ PowerSeries.X) := H.isIntegral hroot
   rw [← hφ]
   exact charDivisor_apply_eq_rootMultiplicity H hroot
     (minpoly.irreducible (hint.tower_top (A := K))).separable h𝔭 hM
