@@ -45,10 +45,12 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `isModHom_iff_exists_subset_eq_fppfHomogeneousQuotientSchemeMap`: the equivariant morphisms
   `X_J ⟶ X_K` are the projections for `J ⊆ K`.
-* `exists_isModHom_iff_subset`: an equivariant morphism `X_J ⟶ X_K` exists exactly when `J ⊆ K`.
-* `isModHom_iff_eq_id`: the identity is the only equivariant endomorphism of `X_J`.
-* `exists_iso_isModHom_iff_eq`: `X_J` and `X_K` are equivariantly isomorphic exactly when
-  `J = K`.
+* `exists_isModHom_iff_subset_of_standardWeight`: an equivariant morphism `X_J ⟶ X_K` exists
+  exactly when `J ⊆ K`.
+* `isModHom_iff_eq_id_of_standardWeight`: the identity is the only equivariant endomorphism of
+  `X_J`.
+* `exists_iso_isModHom_iff_eq_of_standardWeight`: `X_J` and `X_K` are equivariantly isomorphic
+  exactly when `J = K`.
 
 ## References
 
@@ -109,7 +111,7 @@ include eJ eK in
 /-- **Existence of equivariant morphisms between partial flag varieties.** There is a
 `GLₙ₊₁`-equivariant morphism `GLₙ₊₁/P_J ⟶ GLₙ₊₁/P_K` of representing schemes exactly when
 `J ⊆ K`. -/
-theorem exists_isModHom_iff_subset :
+theorem exists_isModHom_iff_subset_of_standardWeight :
     (∃ f : X ⟶ Y, IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
         (Spec (CommRingCat.of k))) f) ↔ J ⊆ K := by
   rw [← weightParabolicDefiningHopfIdeal_standardWeight_le_iff k J K]
@@ -121,7 +123,7 @@ theorem exists_isModHom_iff_subset :
 include eJ in
 /-- **Equivariant endomorphisms of a partial flag variety are trivial.** The identity is the only
 `GLₙ₊₁`-equivariant endomorphism of a scheme representing `GLₙ₊₁/P_J`. -/
-theorem isModHom_iff_eq_id {f : X ⟶ X} :
+theorem isModHom_iff_eq_id_of_standardWeight {f : X ⟶ X} :
     IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
       (Spec (CommRingCat.of k))) f ↔ f = 𝟙 X :=
   (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)).isModHom_iff_eq_id
@@ -131,7 +133,7 @@ theorem isModHom_iff_eq_id {f : X ⟶ X} :
 include eJ eK in
 /-- **Equivariant isomorphisms between partial flag varieties.** Schemes representing
 `GLₙ₊₁/P_J` and `GLₙ₊₁/P_K` are `GLₙ₊₁`-equivariantly isomorphic exactly when `J = K`. -/
-theorem exists_iso_isModHom_iff_eq :
+theorem exists_iso_isModHom_iff_eq_of_standardWeight :
     (∃ e : X ≅ Y, IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
         (Spec (CommRingCat.of k))) e.hom) ↔ J = K := by
   rw [(UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)).exists_iso_isModHom_iff_eq
