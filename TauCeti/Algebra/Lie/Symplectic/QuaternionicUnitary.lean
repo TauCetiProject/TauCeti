@@ -221,7 +221,8 @@ omit [Fintype p] [Fintype q] in
 theorem quaternionicUnitaryGram_eq_diagonal :
     quaternionicUnitaryGram p q = diagonal quaternionicUnitaryWeight := by
   rw [quaternionicUnitaryGram_def, indefiniteDiagonal, fromBlocks_diagonal]
-  rfl
+  refine congrArg diagonal (funext fun α ↦ ?_)
+  rcases α with (_ | _) | (_ | _) <;> simp
 
 /-- **Membership in `𝔰𝔭(p, q)`, entrywise**: the blocks `B` and `C` of `X = [[A, B], [C, D]]` are
 symmetric, `D = -Aᵀ`, and `conj X_(α, β) k_α = -k_β X_(β, α)` for the diagonal `k` of the Gram

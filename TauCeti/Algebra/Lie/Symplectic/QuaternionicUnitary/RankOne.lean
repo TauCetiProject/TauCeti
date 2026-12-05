@@ -137,16 +137,25 @@ noncomputable def rankOneSpRestrictedRoot : Dual ℝ (rankOneSpCartan r) :=
 @[simp]
 theorem rankOneSpRestrictedRoot_rankOneSpCartanElement :
     rankOneSpRestrictedRoot r rankOneSpCartanElement = 1 :=
+  -- `rankOneSpCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
   LinearEquiv.coord_self _ _ _ _
 
 /-- Every element of `𝔞` is `λ(x) H`. -/
 theorem eq_rankOneSpRestrictedRoot_smul (x : rankOneSpCartan r) :
     x = rankOneSpRestrictedRoot r x • rankOneSpCartanElement :=
+  -- `rankOneSpCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
   Subtype.ext (LinearEquiv.coord_apply_smul _ _ _ rankOneSpElement_ne_zero x).symm
+
+/-- A functional on `𝔞` is `μ(H) λ`. -/
+theorem eq_apply_smul_rankOneSpRestrictedRoot (μ : Dual ℝ (rankOneSpCartan r)) :
+    μ = μ rankOneSpCartanElement • rankOneSpRestrictedRoot r :=
+  -- `rankOneSpCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
+  Dual.eq_apply_smul_coord rankOneSpElement_ne_zero μ
 
 /-- A functional on `𝔞` is `c λ` exactly when `μ(H) = c`. -/
 theorem eq_smul_rankOneSpRestrictedRoot_iff (μ : Dual ℝ (rankOneSpCartan r)) (c : ℝ) :
     μ = c • rankOneSpRestrictedRoot r ↔ μ rankOneSpCartanElement = c :=
+  -- `rankOneSpCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
   Dual.eq_smul_coord_iff rankOneSpElement_ne_zero μ c
 
 /-- Membership in `𝔤_μ` is the single eigenvector equation `[H, X] = μ(H) X`. -/
@@ -763,48 +772,24 @@ theorem eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : 
   have e2 := eigen_inl_inl_inr_inr_some hX
   have hjj1 := eigen_inl_inr_some_inl_inr_some hX hd
   have hjj2 := eigen_inl_inr_some_inr_inr_some hX hd
+  -- Each entry outside the first row, written through the first row.
+  have u6' : X.val (.inr (.inl ())) (.inl (.inl ())) =
+      -conj (X.val (.inl (.inl ())) (.inr (.inl ()))) := by rw [u6, neg_neg]
+  have c1 (i : r) : X.val (.inl (.inr (some i))) (.inr (.inl ())) =
+      X.val (.inl (.inl ())) (.inr (.inr (some i))) := hS2 (.inr (some i)) (.inl ())
+  have c2 (i : r) : X.val (.inl (.inr (some i))) (.inr (.inr none)) =
+      X.val (.inl (.inr none)) (.inr (.inr (some i))) := hS2 (.inr (some i)) (.inr none)
+  have c3 (j : r) : X.val (.inr (.inl ())) (.inl (.inr (some j))) =
+      X.val (.inr (.inr (some j))) (.inl (.inl ())) := hS1 (.inl ()) (.inr (some j))
+  have c4 (j : r) : X.val (.inr (.inr none)) (.inl (.inr (some j))) =
+      X.val (.inr (.inr (some j))) (.inl (.inr none)) := hS1 (.inr none) (.inr (some j))
   refine Subtype.ext (Matrix.ext fun α β ↦ ?_)
   rw [AddMemClass.coe_add, Matrix.add_apply, coe_rankOneSpRootMap, coe_rankOneSpDoubleRootMap]
   rcases α with (⟨⟨⟩⟩ | (_ | i)) | (⟨⟨⟩⟩ | (_ | i)) <;>
     rcases β with (⟨⟨⟩⟩ | (_ | j)) | (⟨⟨⟩⟩ | (_ | j)) <;>
-    simp only [rankOneSpRootMatrix, rankOneSpDoubleRootMatrix, add_zero, zero_add, ← ha]
-  · exact hb  -- (0, 0')
-  · exact hm  -- (0, n + 0')
-  · rw [he, hb, neg_neg]  -- (0', 0)
-  · exact hf  -- (0', 0')
-  · exact e1 j  -- (0', j)
-  · rw [← s1, hm]  -- (0', n + 0)
-  · exact hn  -- (0', n + 0')
-  · exact e2 j  -- (0', n + j)
-  · exact (u2 i).symm  -- (i, 0)
-  · rw [← u3 i, e1 i]  -- (i, 0')
-    simp
-  · exact hjj1 i j  -- (i, j)
-  · exact hS2 (.inr (some i)) (.inl ())  -- (i, n + 0)
-  · rw [hS2 (.inr (some i)) (.inr none), e2 i]  -- (i, n + 0')
-  · exact hjj2 i j  -- (i, n + j)
-  · rw [u6, neg_neg]  -- (n + 0, 0)
-  · rw [← u7, ← s1, hm, map_mul, Complex.conj_ofReal]  -- (n + 0, 0')
-  · rw [hS1 (.inl ()) (.inr (some j)), ← u4 j]  -- (n + 0, j)
-  · exact hS3 (.inl ()) (.inl ())  -- (n + 0, n + 0)
-  · rw [hS3 (.inl ()) (.inr none), he, neg_neg, hb]  -- (n + 0, n + 0')
-  · rw [hS3 (.inl ()) (.inr (some j)), ← u2 j]  -- (n + 0, n + j)
-  · rw [← u8, hm, map_mul, Complex.conj_ofReal]  -- (n + 0', 0)
-  · rw [← u9, hn]  -- (n + 0', 0')
-  · rw [hS1 (.inr none) (.inr (some j)), ← u5 j, e2 j]  -- (n + 0', j)
-    simp
-  · rw [hS3 (.inr none) (.inl ()), hb, neg_neg]  -- (n + 0', n + 0)
-  · rw [hS3 (.inr none) (.inr none), hf, neg_neg]  -- (n + 0', n + 0')
-  · rw [hS3 (.inr none) (.inr (some j)), ← u3 j, e1 j]  -- (n + 0', n + j)
-    simp
-  · exact (u4 i).symm  -- (n + i, 0)
-  · rw [← u5 i, e2 i]  -- (n + i, 0')
-    simp
-  · rw [← u10 j i, hjj2 j i]  -- (n + i, j)
-    simp
-  · exact hS3 (.inr (some i)) (.inl ())  -- (n + i, n + 0)
-  · rw [hS3 (.inr (some i)) (.inr none), e1 i]  -- (n + i, n + 0')
-  · rw [hS3 (.inr (some i)) (.inr (some j)), hjj1 j i, neg_zero]  -- (n + i, n + j)
+    simp [rankOneSpRootMatrix, rankOneSpDoubleRootMatrix, ← ha, hf, he, hb, hm, hn, e1, e2,
+      hjj1, hjj2, ← s1, ← u2, ← u3, ← u4, ← u5, u6', ← u7, ← u8, ← u9, ← u10, c1, c2, c3, c4,
+      hS3, map_ofNat]
 
 /-- The first row of an eigenvector of `ad H` with eigenvalue `d` has `(1 - d²) X_(0, j) = 0` on
 the columns `j : r` of both copies. -/
@@ -1026,7 +1011,7 @@ private theorem mem_rankOneSpCartan_of_lie_eq_zero
       ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r)) ℂ)ᴴ = X) : X ∈ rankOneSpCartan r := by
   have herm (α β) : star (X.val β α) = X.val α β := by simpa using congrFun (congrFun hXp α) β
   have hz := apply_eq_zero_of_conjTranspose_eq hXp
-  obtain ⟨-, -, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
+  obtain ⟨-, hS2, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
   have s1 := apply_inl_inl_inr_inr_none_of_mem_rankOneSp X
   have hX0 : ⁅rankOneSpElement r, X⁆ = (0 : ℝ) • X := hX.trans (zero_smul ℝ X).symm
   have b1 := eigen_inl_inl_inl_inl hX0
@@ -1048,26 +1033,19 @@ private theorem mem_rankOneSpCartan_of_lie_eq_zero
   have hre : ((X.val (.inl (.inl ())) (.inl (.inr none))).re : ℂ) =
       X.val (.inl (.inl ())) (.inl (.inr none)) :=
     Complex.conj_eq_iff_re.mp (by simpa [he] using herm (.inl (.inr none)) (.inl (.inl ())))
+  -- The entries not settled by `hz` and the eigenvector equation, written through the first row.
+  have hm' : X.val (.inl (.inr none)) (.inr (.inl ())) = 0 := by rw [← s1, hm]
+  have hl (a b) : X.val (.inr a) (.inl b) = star (X.val (.inl b) (.inr a)) := (herm _ _).symm
+  have hi (i : r) : X.val (.inl (.inr (some i))) (.inl (.inl ())) = 0 := by
+    rw [← herm, e1 i, star_zero]
+  have hc (i : r) : X.val (.inl (.inr (some i))) (.inr (.inl ())) = 0 := by
+    rw [hS2 (.inr (some i)) (.inl ()), e2 i]
   refine mem_span_singleton.mpr ⟨(X.val (.inl (.inl ())) (.inl (.inr none))).re, ?_⟩
   refine Subtype.ext (Matrix.ext fun α β ↦ ?_)
   rw [SetLike.val_smul, Matrix.smul_apply, Complex.real_smul, coe_rankOneSpElement, hre]
   rcases α with (⟨⟨⟩⟩ | (_ | i)) | (⟨⟨⟩⟩ | (_ | i)) <;>
     rcases β with (⟨⟨⟩⟩ | (_ | j)) | (⟨⟨⟩⟩ | (_ | j)) <;>
-    simp only [Matrix.sub_apply, Matrix.add_apply, Sum.inl.injEq, reduceCtorEq, and_false,
-      not_false_eq_true, single_apply_of_ne, and_true, add_zero, and_self, sub_self, mul_zero,
-      quaternionicUnitaryWeight_inl_inl, hz, single_apply_same, sub_zero, mul_one, Sum.inr.injEq,
-      e1, quaternionicUnitaryWeight_inr_inl, hm, e2, zero_add, he,
-      quaternionicUnitaryWeight_inl_inr, quaternionicUnitaryWeight_inr_inr, e3, zero_sub, mul_neg,
-      e4]
-  · rw [← s1, hm]  -- (0', n + 0)
-  · rw [← herm, e1 i, star_zero]  -- (i, 0)
-  · rw [← herm, e3 i, star_zero]  -- (i, n + 0)
-  · rw [← herm, ← s1, hm, star_zero]  -- (n + 0, 0')
-  · rw [hS3 (.inl ()) (.inr none), he]  -- (n + 0, n + 0')
-  · rw [← herm, hm, star_zero]  -- (n + 0', 0)
-  · rw [hS3 (.inr none) (.inl ())]  -- (n + 0', n + 0)
-  · rw [← herm, e2 i, star_zero]  -- (n + i, 0)
-  · rw [← herm, e4 i, star_zero]  -- (n + i, n + 0)
+    simp [hz, e1, e2, e3, e4, hm, hm', he, hi, hc, hl, hS3]
 
 /-- **`𝔞 = ℝH` is a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_rankOneSpCartan :
