@@ -28,16 +28,23 @@ vanishes exactly when `q` lifts (`TauCeti.detLiftObstruction_eq_zero_iff`), and 
 multiplication by a unique homomorphism `G →* μ_D`
 (`TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`).
 In rank one `PGL` is trivial and the obstruction vanishes
-(`TauCeti.detLiftObstruction_eq_zero_of_card_eq_one`).
+(`TauCeti.detLiftObstruction_eq_zero_of_card_eq_one`); moreover `μ_D = D`
+(`TauCeti.detSubgroupKernel_eq_of_card_eq_one`), the determinant identifies `G_D` with `D`
+(`TauCeti.detSubgroupEquivOfUnique`), and so the lifts of `q` are the homomorphisms `G →* D`
+(`TauCeti.liftsEquivOfUnique`).
 
 ## Main definitions
 
 * `TauCeti.detLiftObstruction ι D q`: the class `o_D(q)`.
+* `TauCeti.detSubgroupEquivOfUnique ι D`: in rank one, `G_D ≃* D` by the determinant.
+* `TauCeti.liftsEquivOfUnique ι D q`: in rank one, the lifts of `q` are the homomorphisms
+  `G →* D`.
 
 ## Main results
 
 * `TauCeti.detLiftObstruction_eq_zero_iff`: **`o_D(q)` vanishes exactly when `q` lifts to `G_D`.**
 * `TauCeti.detLiftObstruction_eq_zero_of_card_eq_one`: in rank one `o_D(q)` vanishes.
+* `TauCeti.detSubgroupKernel_eq_of_card_eq_one`: in rank one `μ_D = D`.
 
 ## References
 
@@ -87,5 +94,62 @@ theorem detLiftObstruction_eq_zero_of_card_eq_one (h : Fintype.card ι = 1) :
     ⟨1, MonoidHom.ext fun _ => Subsingleton.elim _ _⟩
 
 end Obstruction
+
+/-! ### Rank one
+
+The `r = 1` Check of the roadmap: `PGL₁` is trivial, `μ_D = D`, `o_D = 0`
+(`TauCeti.detLiftObstruction_eq_zero_of_card_eq_one`) and the lifts are the homomorphisms
+`G →* D`. -/
+
+section RankOne
+
+variable (ι : Type*) [Fintype ι] {R : Type*} [CommRing R] (D : Subgroup Rˣ)
+
+/-- **In rank one `μ_D = D`.** -/
+theorem detSubgroupKernel_eq_of_card_eq_one (h : Fintype.card ι = 1) :
+    detSubgroupKernel ι D = D := by
+  ext ζ
+  rw [mem_detSubgroupKernel, h, pow_one]
+
+variable [DecidableEq ι] [Unique ι]
+
+/-- **In rank one the determinant identifies `G_D` with `D`**: every invertible `1 × 1` matrix is
+the scalar matrix of its determinant. -/
+def detSubgroupEquivOfUnique : detSubgroup ι D ≃* D where
+  toFun A := ⟨GeneralLinearGroup.det (A : GL ι R), (mem_detSubgroup ι D).1 A.property⟩
+  invFun d := ⟨GeneralLinearGroup.scalar ι (d : Rˣ), by
+    rw [mem_detSubgroup, GeneralLinearGroup.det_scalar, Fintype.card_unique, pow_one]
+    exact d.property⟩
+  left_inv A := Subtype.ext (GeneralLinearGroup.eq_scalar_det (A : GL ι R)).symm
+  right_inv d := Subtype.ext (by
+    change GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (d : Rˣ)) = d
+    rw [GeneralLinearGroup.det_scalar, Fintype.card_unique, pow_one])
+  map_mul' A B := Subtype.ext (map_mul _ _ _)
+
+@[simp]
+theorem coe_detSubgroupEquivOfUnique_apply (A : detSubgroup ι D) :
+    (detSubgroupEquivOfUnique ι D A : Rˣ) = GeneralLinearGroup.det (A : GL ι R) :=
+  (rfl)
+
+@[simp]
+theorem coe_detSubgroupEquivOfUnique_symm_apply (d : D) :
+    ((detSubgroupEquivOfUnique ι D).symm d : GL ι R) = GeneralLinearGroup.scalar ι (d : Rˣ) :=
+  (rfl)
+
+/-- **In rank one the lifts of `q` are the homomorphisms `G →* D`.** Since `PGL₁` is trivial,
+every homomorphism `G →* G_D` lifts `q`, and the determinant identifies these with the
+homomorphisms `G →* D`. -/
+def liftsEquivOfUnique {G : Type*} [Group G] (q : G →* PGL(ι, R)) :
+    {ρ : G →* detSubgroup ι D // (detSubgroupToPGL ι D).comp ρ = q} ≃ (G →* D) :=
+  (Equiv.subtypeUnivEquiv fun _ => MonoidHom.ext fun _ => Subsingleton.elim _ _).trans
+    (MulEquiv.monoidHomCongrRightEquiv (detSubgroupEquivOfUnique ι D))
+
+@[simp]
+theorem coe_liftsEquivOfUnique_apply {G : Type*} [Group G] (q : G →* PGL(ι, R))
+    (ρ : {ρ : G →* detSubgroup ι D // (detSubgroupToPGL ι D).comp ρ = q}) (g : G) :
+    (liftsEquivOfUnique ι D q ρ g : Rˣ) = GeneralLinearGroup.det (ρ.val g : GL ι R) :=
+  (rfl)
+
+end RankOne
 
 end TauCeti
