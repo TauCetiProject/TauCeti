@@ -19,7 +19,7 @@ import TauCeti.Combinatorics.Enumerative.RandomColoring
 import TauCeti.Combinatorics.Hypergraph.Polyad.Perm
 import TauCeti.Combinatorics.Hypergraph.Triadic.Coarsening
 import TauCeti.Data.Fintype.EmbeddingFiber
-import TauCeti.LinearAlgebra.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.Stochastic.Transport
 
 /-!
 # Coupled triple recoloring and strong top-regular approximation
@@ -426,7 +426,7 @@ private theorem exists_coupled_recoloring [Fintype κ]
           ∑ c, (H.relativeDensity c (Q₀.coarsen hV f) : ℝ) := by
         exact_mod_cast (H.sum_relativeDensity hQ₀_ne).trans (H.sum_relativeDensity hP₀_ne).symm
       obtain ⟨M, hMmem, hMpush, hMdiag⟩ := Matrix.exists_mem_rowStochastic_vecMul_eq hsum
-        (fun c ↦ mod_cast H.relativeDensity_nonneg c _)
+        (fun c _ ↦ mod_cast H.relativeDensity_nonneg c _)
       obtain ⟨ha, hub⟩ := testIdx_union_bound (κ := κ) hβ hN₀ Q₀ hQ₀
       have hφ (c₀ : κ) : ∃ φ₀ : Set.powersetCard V 3 → κ, ∀ (idx : TestIdx Q₀) c,
           |(#{s ∈ L Q₀ c₀ idx | φ₀ s = c} : ℝ) - M c₀ c * #(L Q₀ c₀ idx)| <

@@ -10,8 +10,9 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.Option
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Combinatorics.Enumerative.RandomColoring
-import TauCeti.Probability.Kernel.Matrix.Coupling
+import TauCeti.LinearAlgebra.Matrix.Stochastic.Transport
 
 /-!
 # Coupled recolorings with small discrepancy and few edits
@@ -24,12 +25,13 @@ counts `p c * #(T i)` within a prescribed discrepancy bound on every test set
 of `Ω` even when the empirical distribution `q` of `x₀` on `Ω` is already close to `p`.
 
 To preserve agreement with `x₀` while adjusting densities to `p` and retaining quasi-randomness on
-test sets, we couple `q` to `p` through a maximal-coupling Markov transition kernel
-`M : κ → κ → ℝ` (`TauCeti.exists_transition_coupling`): each color `a` keeps itself with mass
-`min (q a) (p a)` and redistributes its excess `max (q a - p a) 0` across colors proportionally to
-their deficits `max (p c - q c) 0`. Applying `TauCeti.exists_forall_abs_card_filter_sub_mul_card_lt`
-on each color fiber `Ω_a` of `x₀` with distribution `M a` to the restricted test sets `T i ∩ Ω_a`
-together with `Ω_a` itself yields a deterministic coloring `x` agreeing with `x₀` outside `Ω`
+test sets, we couple `q` to `p` through a row-stochastic transition matrix `M`
+(`Matrix.exists_mem_rowStochastic_vecMul_eq`) that pushes `q` forward to `p` and moves exactly the
+mass `max (q a - p a) 0` off each color `a`, so that its total off-diagonal mass is half the `ℓ¹`
+distance between `q` and `p` (`Finset.two_nsmul_sum_max_eq_sum_abs`).
+Applying `TauCeti.exists_forall_abs_card_filter_sub_mul_card_lt` on each color fiber `Ω_a` of `x₀`
+with distribution `M a` to the restricted test sets `T i ∩ Ω_a` together with `Ω_a` itself yields
+a deterministic coloring `x` agreeing with `x₀` outside `Ω`
 (`TauCeti.exists_recoloring_abs_card_filter_sub_mul_card_lt`) that simultaneously:
 
 * edits strictly fewer than `(∑ c, |#{e ∈ Ω | x₀ e = c} - p c * #Ω|) / 2 + card κ * a` points of
@@ -93,15 +95,22 @@ theorem exists_recoloring_abs_card_filter_sub_mul_card_lt {ι κ : Type*}
     simp only [hΩz, Nat.cast_zero, div_zero, exp_zero, mul_one] at h
     nlinarith [Nat.cast_nonneg (α := ℝ) (Fintype.card I)]
   have hN : (0 : ℝ) < #Ω := Nat.cast_pos.2 hΩpos
-  -- Empirical law `q` of `x₀` on `Ω` and its maximal-coupling transition kernel `M` to `p`.
+  -- Empirical law `q` of `x₀` on `Ω`, and a row-stochastic `M` transporting `q` to `p`.
   let q : κ → ℝ := fun c ↦ (#{e ∈ Ω | x₀ e = c} : ℝ) / #Ω
   have hqΩ (c : κ) : q c * #Ω = #{e ∈ Ω | x₀ e = c} := div_mul_cancel₀ _ hN.ne'
-  have hq0 (c : κ) : 0 ≤ q c := div_nonneg (Nat.cast_nonneg _) hN.le
   have hq1 : ∑ c, q c = 1 := by
     dsimp only [q]
     rw [← sum_div, ← Nat.cast_sum,
       ← card_eq_sum_card_fiberwise (f := x₀) (t := univ) fun _ _ ↦ mem_univ _, div_self hN.ne']
-  obtain ⟨M, hM0, hM1, hMmarg, -, hMtv⟩ := exists_transition_coupling hq0 hq1 hp hp1
+  obtain ⟨M, hM, hqM, hMdiag⟩ :=
+    Matrix.exists_mem_rowStochastic_vecMul_eq (hq1.trans hp1.symm) fun c _ ↦ hp c
+  obtain ⟨hM0, hM1⟩ := Matrix.mem_rowStochastic_iff_sum.1 hM
+  have hMmarg (d : κ) : ∑ c, q c * M c d = p d := congrFun hqM d
+  -- Its total off-diagonal mass is half the `ℓ¹` distance between `q` and `p`.
+  have hMtv : 2 * ∑ c, q c * (1 - M c c) = ∑ c, |q c - p c| := by
+    simp_rw [hMdiag, two_mul, ← two_nsmul]
+    exact two_nsmul_sum_max_eq_sum_abs univ (fun c ↦ q c - p c)
+      (by rw [sum_sub_distrib, hq1, hp1, sub_self])
   -- On each color fiber `c`, draw a low-discrepancy coloring `f c` from `M c`, testing both the
   -- full fiber in `Ω` (`Option.none`) and its trace on each `T i` (`Option.some i`).
   let T' (c : κ) : Option I → Finset ι := fun
@@ -142,7 +151,8 @@ theorem exists_recoloring_abs_card_filter_sub_mul_card_lt {ι κ : Type*}
         congr_arg card (by ext; simp [and_right_comm]))
     have htvΩ : (∑ c, q c * (1 - M c c) * #Ω) =
         (∑ c, |(#{e ∈ Ω | x₀ e = c} : ℝ) - p c * #Ω|) / 2 := by
-      rw [← sum_mul, hMtv, one_div_mul_eq_div, div_mul_eq_mul_div, sum_mul]
+      rw [← sum_mul, eq_div_of_mul_eq two_ne_zero ((mul_comm _ _).trans hMtv),
+        div_mul_eq_mul_div, sum_mul]
       congr 1
       refine sum_congr rfl fun c _ ↦ ?_
       calc |q c - p c| * (#Ω : ℝ)
