@@ -11,16 +11,18 @@ public import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.WittVector.Defs
 
 /-!
-# Base change of Witt vectors along tensor products of perfect rings
+# Base change of Witt vectors along tensor products of rings with surjective Frobenius
 
-Let `p` be a prime, `k` a commutative ring, and `R`, `B` perfect `k`-algebras of characteristic `p`
-whose tensor product `R ⊗[k] B` is perfect (for instance whenever `k` is also perfect of
-characteristic `p`). Given a commutative ring `W₀` mapping onto `k` (such as
+Let `p` be a prime, `k` a commutative ring, and `R`, `B` be `k`-algebras of characteristic `p`
+with surjective Frobenius (in particular, perfect rings of characteristic `p`; the tensor product
+`R ⊗[k] B` then automatically has surjective Frobenius as well, without needing reducedness).
+Given a commutative ring `W₀` mapping onto `k` (such as
 `W₀ = ℤ_[p]` for `k = ZMod p`, or `W₀ = W(k)`) and a `W(R)`-algebra `S` in a scalar tower
 `W₀ → W(R) → S`, the map `B → R ⊗[k] B` induces an `S`-algebra homomorphism
 `TauCeti.WittVector.tensorBaseChange : S ⊗[W₀] W(B) →ₐ[S] S ⊗[W(R)] W(R ⊗[k] B)`.
@@ -103,16 +105,29 @@ theorem lTensor_constantCoeff_surjective (M : Type*) [AddCommGroup M] [Module R 
     Function.Surjective ((constantCoeffLinearMap p h).lTensor M) :=
   LinearMap.lTensor_surjective M fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩
 
-variable [CharP A p] [PerfectRing A p]
+variable [CharP A p] (hfrob : Function.Surjective (frobenius A p))
 
+include hfrob in
 private theorem constantCoeffLinearMap_exact :
     Function.Exact ((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A)
       (constantCoeffLinearMap p h) := fun x ↦ by
-  rw [constantCoeffLinearMap_apply, ← mem_span_p_iff_coeff_zero_eq_zero, Ideal.mem_span_singleton]
-  exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, by simp [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, hc]⟩,
-    fun ⟨c, hc⟩ ↦ ⟨c, by simp [← hc, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]⟩⟩
+  rw [constantCoeffLinearMap_apply]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · refine ⟨WittVector.mk p fun n ↦ (hfrob ((x.shift 1).coeff n)).choose, ?_⟩
+    have hF : WittVector.frobenius
+        (WittVector.mk p fun n ↦ (hfrob ((x.shift 1).coeff n)).choose) = x.shift 1 :=
+      WittVector.ext fun n ↦ by
+        rw [coeff_frobenius_charP]
+        exact (hfrob ((x.shift 1).coeff n)).choose_spec
+    rw [LinearMap.smul_apply, LinearMap.id_apply, Nat.cast_smul_eq_nsmul, nsmul_eq_mul,
+      mul_comm, ← verschiebung_frobenius, hF]
+    simpa using (eq_iterate_verschiebung (n := 1) (by simp [hx])).symm
+  · rintro ⟨c, rfl⟩
+    simp [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, mul_comm, mul_charP_coeff_zero]
 
-/-- For perfect `A` of characteristic `p`, `ker (id_M ⊗ constantCoeff) = p • (M ⊗[R] W(A))`. -/
+include hfrob in
+/-- For `A` of characteristic `p` with surjective Frobenius,
+`ker (id_M ⊗ constantCoeff) = p • (M ⊗[R] W(A))`. -/
 theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     Function.Exact (fun x : M ⊗[R] WittVector p A ↦ p • x)
       ((constantCoeffLinearMap p h).lTensor M) := by
@@ -123,21 +138,20 @@ theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     simp [Nat.cast_smul_eq_nsmul]
   intro x
   simpa only [heq] using
-    lTensor_exact M (constantCoeffLinearMap_exact p h)
+    lTensor_exact M (constantCoeffLinearMap_exact p h hfrob)
       (fun a ↦ ⟨teichmuller p a, teichmuller_coeff_zero p a⟩) x
 
-/-- For perfect `A` of characteristic `p` and `B` killed by `p`, `constantCoeff ⊗ id_B` is
-bijective. -/
+include hfrob in
+/-- For `A` of characteristic `p` with surjective Frobenius and `B` killed by `p`,
+`constantCoeff ⊗ id_B` is bijective. -/
 theorem rTensor_constantCoeff_bijective (B : Type*) [AddCommGroup B] [Module R B]
     (hpB : ∀ b : B, p • b = 0) :
     Function.Bijective ((constantCoeffLinearMap p h).rTensor B) := by
-  have hp0 (z : B ⊗[R] WittVector p A) : p • z = 0 :=
-    z.inductionOn (fun _ _ ↦ by rw [TensorProduct.smul_tmul', hpB, TensorProduct.zero_tmul])
-      fun _ _ h₁ h₂ ↦ by rw [smul_add, h₁, h₂, add_zero]
   have hbij : Function.Bijective ((constantCoeffLinearMap p h).lTensor B) :=
     ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ by
-      obtain ⟨y, rfl⟩ := (lTensor_constantCoeff_exact p h B z).mp hz
-      exact hp0 y,
+      obtain ⟨y, rfl⟩ := (lTensor_constantCoeff_exact p h hfrob B z).mp hz
+      exact TauCeti.isTorsionBy_tensorProduct_left (R := R) (N := WittVector p A) (S := ℕ)
+        (fun {x} ↦ hpB x) (x := y),
      lTensor_constantCoeff_surjective p h B⟩
   rwa [← LinearMap.lTensor_bij_iff_rTensor_bij]
 
@@ -151,16 +165,17 @@ variable (p : ℕ) [Fact p.Prime] {W₀ k R B S : Type*} [CommRing W₀] [CommRi
   [Algebra (WittVector p R) R] [IsScalarTower W₀ (WittVector p R) R] [Algebra W₀ S]
   [Algebra (WittVector p R) S] [IsScalarTower W₀ (WittVector p R) S]
 
-variable [CharP R p] [PerfectRing R p] [CharP B p]
+variable [CharP R p] [CharP B p]
+  (hfrobR : Function.Surjective (frobenius R p))
   (hW₀ : Function.Surjective (algebraMap W₀ k))
   (hR' : ∀ x : WittVector p R, algebraMap (WittVector p R) R x = x.coeff 0)
 
-include hR' in
+include hfrobR hR' in
 private theorem rTensor_algebraLinearMap_bijective :
     Function.Bijective (TensorProduct.AlgebraTensorModule.rTensor (R := W₀)
       (A := WittVector p R) B (Algebra.linearMap (WittVector p R) R)) := by
   have hR := smul_coeff_zero_of_algebraMap_eq_coeff_zero (W₀ := W₀) p hR'
-  have h1 := rTensor_constantCoeff_bijective (R := W₀) p hR B fun b ↦ by
+  have h1 := rTensor_constantCoeff_bijective (R := W₀) p hR hfrobR B fun b ↦ by
     rw [← Nat.cast_smul_eq_nsmul B, CharP.cast_eq_zero, zero_smul]
   have hf_eq : constantCoeffLinearMap p hR =
       (Algebra.linearMap (WittVector p R) R).restrictScalars W₀ := (LinearMap.ext hR').symm
@@ -173,21 +188,21 @@ def tensorModPEquiv : S ⊗[W₀] B ≃ₗ[S] S ⊗[WittVector p R] (R ⊗[k] B)
     TensorProduct.CompatibleSMul.of_algebraMap_surjective R B hW₀
   (TensorProduct.AlgebraTensorModule.cancelBaseChange W₀ (WittVector p R) S S B).symm ≪≫ₗ
     TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl S S)
-      ((LinearEquiv.ofBijective _ (rTensor_algebraLinearMap_bijective p hR')) ≪≫ₗ
+      ((LinearEquiv.ofBijective _ (rTensor_algebraLinearMap_bijective p hfrobR hR')) ≪≫ₗ
         TensorProduct.equivOfCompatibleSMul k W₀ (WittVector p R) R B)
 
 @[simp]
 theorem tensorModPEquiv_tmul (s : S) (b : B) :
-    tensorModPEquiv p hW₀ hR' (s ⊗ₜ[W₀] b) = s ⊗ₜ[WittVector p R] (1 ⊗ₜ[k] b) := by
+    tensorModPEquiv p hfrobR hW₀ hR' (s ⊗ₜ[W₀] b) = s ⊗ₜ[WittVector p R] (1 ⊗ₜ[k] b) := by
   have : TensorProduct.CompatibleSMul W₀ k R B :=
     TensorProduct.CompatibleSMul.of_algebraMap_surjective R B hW₀
   simp [tensorModPEquiv]
 
 @[simp]
 theorem tensorModPEquiv_symm_tmul (s : S) (r : R) (b : B) :
-    (tensorModPEquiv p hW₀ hR').symm (s ⊗ₜ[WittVector p R] (r ⊗ₜ[k] b)) =
+    (tensorModPEquiv p hfrobR hW₀ hR').symm (s ⊗ₜ[WittVector p R] (r ⊗ₜ[k] b)) =
       (teichmuller p r • s) ⊗ₜ[W₀] b := by
-  apply (tensorModPEquiv p hW₀ hR').injective
+  apply (tensorModPEquiv p hfrobR hW₀ hR').injective
   rw [LinearEquiv.apply_symm_apply, tensorModPEquiv_tmul, TensorProduct.smul_tmul,
     TensorProduct.smul_tmul', Algebra.smul_def, hR', teichmuller_coeff_zero, mul_one]
 
@@ -231,7 +246,8 @@ theorem tensorBaseChange_tmul (s : S) (w : WittVector p B) :
 
 variable [Algebra W₀ k] [Algebra W₀ R] [Algebra W₀ B] [IsScalarTower W₀ k R] [IsScalarTower W₀ k B]
   [Algebra (WittVector p R) R] [IsScalarTower W₀ (WittVector p R) R]
-  [CharP R p] [PerfectRing R p] [CharP B p]
+  [CharP R p] [CharP B p]
+  (hfrobR : Function.Surjective (frobenius R p))
   (hW₀ : Function.Surjective (algebraMap W₀ k))
   (hR' : ∀ x : WittVector p R, algebraMap (WittVector p R) R x = x.coeff 0)
   (hB : ∀ (w : W₀) (x : WittVector p B), (w • x).coeff 0 = w • x.coeff 0)
@@ -240,13 +256,13 @@ variable [Algebra W₀ k] [Algebra W₀ R] [Algebra W₀ B] [IsScalarTower W₀ 
 /-- Compatibility of `tensorBaseChange` with the zeroth Witt coordinate and `tensorModPEquiv`. -/
 theorem baseChange_constantCoeff_comp_tensorBaseChange :
     (constantCoeffLinearMap p hRB).baseChange S ∘ₗ (tensorBaseChange p hW).toLinearMap =
-      (tensorModPEquiv p hW₀ hR').toLinearMap ∘ₗ
+      (tensorModPEquiv p hfrobR hW₀ hR').toLinearMap ∘ₗ
         (constantCoeffLinearMap p hB).baseChange S :=
   TensorProduct.AlgebraTensorModule.ext fun _ _ ↦ by simp [map_coeff]
 
-variable [PerfectRing B p] [PerfectRing (R ⊗[k] B) p]
+variable (hfrobB : Function.Surjective (frobenius B p))
 
-include hW₀ hR' hB hRB in
+include hfrobR hW₀ hR' hB hRB hfrobB in
 /-- **Reduction modulo `p` of Witt base change.** Any surjective additive homomorphism
 `q : S ⊗[W(R)] W(R ⊗[k] B) →+ Y` with kernel `p • _` stays surjective with kernel `p • _` after
 precomposition with `tensorBaseChange`. -/
@@ -256,37 +272,46 @@ theorem surjective_and_exact_comp_tensorBaseChange {Y : Type*} [AddCommGroup Y]
     Function.Surjective (q ∘ tensorBaseChange p hW) ∧
       Function.Exact (fun x ↦ p • x) (q ∘ tensorBaseChange p hW) := by
   have hsrc_surj := lTensor_constantCoeff_surjective (R := W₀) p hB S
-  have hsrc_exact := lTensor_constantCoeff_exact (R := W₀) p hB S
+  have hsrc_exact := lTensor_constantCoeff_exact (R := W₀) p hB hfrobB S
   have hsq (x : S ⊗[W₀] WittVector p B) :
       ((constantCoeffLinearMap p hRB).lTensor S) (tensorBaseChange p hW x) =
-        tensorModPEquiv p hW₀ hR' (((constantCoeffLinearMap p hB).lTensor S) x) := by
+        tensorModPEquiv p hfrobR hW₀ hR' (((constantCoeffLinearMap p hB).lTensor S) x) := by
     simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.baseChange_eq_lTensor] using
       LinearMap.congr_fun
-        (baseChange_constantCoeff_comp_tensorBaseChange (S := S) p hW hW₀ hR' hB hRB) x
+        (baseChange_constantCoeff_comp_tensorBaseChange (S := S) p hW hfrobR hW₀ hR' hB hRB) x
   rcases subsingleton_or_nontrivial (R ⊗[k] B) with _ | _
   · have : Subsingleton (WittVector p (R ⊗[k] B)) := inferInstance
     have : Subsingleton Y := hq_surj.subsingleton
     refine ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun x ↦ ?_⟩
     rw [Function.comp_apply, Subsingleton.elim (q _) 0]
     exact iff_of_true rfl <| (hsrc_exact x).mp
-      ((tensorModPEquiv p hW₀ hR').injective (Subsingleton.elim _ _))
+      ((tensorModPEquiv p hfrobR hW₀ hR').injective (Subsingleton.elim _ _))
   · have : CharP (R ⊗[k] B) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
       rw [← map_natCast (algebraMap R (R ⊗[k] B)), CharP.cast_eq_zero, map_zero]
+    have hfrobRB : Function.Surjective (frobenius (R ⊗[k] B) p) := fun x ↦
+      x.inductionOn
+        (fun r b ↦ by
+          obtain ⟨r', hr'⟩ := hfrobR r
+          obtain ⟨b', hb'⟩ := hfrobB b
+          exact ⟨r' ⊗ₜ[k] b', by
+            rw [frobenius_def, Algebra.TensorProduct.tmul_pow, ← frobenius_def, ← frobenius_def,
+              hr', hb']⟩)
+        (fun _ _ ⟨x', hx'⟩ ⟨y', hy'⟩ ↦ ⟨x' + y', by rw [map_add, hx', hy']⟩)
     have hker (x : S ⊗[WittVector p R] WittVector p (R ⊗[k] B)) :
         q x = 0 ↔ ((constantCoeffLinearMap p hRB).lTensor S) x = 0 :=
-      (hq_exact x).trans (lTensor_constantCoeff_exact (R := WittVector p R) p hRB S x).symm
+      (hq_exact x).trans (lTensor_constantCoeff_exact (R := WittVector p R) p hRB hfrobRB S x).symm
     refine ⟨fun y ↦ ?_, fun x ↦ by
       rw [Function.comp_apply, hker, hsq, LinearEquiv.map_eq_zero_iff]; exact hsrc_exact x⟩
     obtain ⟨z, rfl⟩ := hq_surj y
-    obtain ⟨w, hw⟩ := hsrc_surj ((tensorModPEquiv p hW₀ hR').symm
+    obtain ⟨w, hw⟩ := hsrc_surj ((tensorModPEquiv p hfrobR hW₀ hR').symm
       (((constantCoeffLinearMap p hRB).lTensor S) z))
     refine ⟨w, ?_⟩
     have hdiff : q (tensorBaseChange p hW w - z) = 0 := by
       rw [hker, map_sub, sub_eq_zero, hsq, hw, LinearEquiv.apply_symm_apply]
     simpa [map_sub, sub_eq_zero] using hdiff
 
-include hW₀ hR' hB hRB in
+include hfrobR hW₀ hR' hB hRB hfrobB in
 /-- **Bijectivity on `(p)`-adic completions.** When `S ⊗[W(R)] W(R ⊗[k] B)` is `p`-torsion-free,
 `tensorBaseChange` induces a bijection of `(p)`-adic completions. -/
 theorem bijective_adicCompletion_map_tensorBaseChange
@@ -299,8 +324,8 @@ theorem bijective_adicCompletion_map_tensorBaseChange
       (((p : S) • (⊤ : Submodule S
         (S ⊗[WittVector p R] WittVector p (R ⊗[k] B)))).mkQ).toAddMonoidHom := fun x ↦ by
     simp [Submodule.mem_smul_pointwise_iff_exists, Nat.cast_smul_eq_nsmul]
-  obtain ⟨hsurj, hexact⟩ := surjective_and_exact_comp_tensorBaseChange p hW hW₀ hR' hB hRB
-    (Submodule.mkQ_surjective _) hmkQ_exact
+  obtain ⟨hsurj, hexact⟩ := surjective_and_exact_comp_tensorBaseChange p hW hfrobR hW₀ hR' hB hRB
+    hfrobB (Submodule.mkQ_surjective _) hmkQ_exact
   refine hregS.bijective_adicCompletion_map
     ⟨QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr fun x hx ↦ by
       obtain ⟨y, hy⟩ := (hexact x).mp ((Submodule.Quotient.mk_eq_zero _).mpr hx)
