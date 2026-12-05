@@ -130,8 +130,9 @@ section Eval
 
 variable (f : C^∞⟮I, X; J, Y⟯)
 
-omit [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] [LindelofSpace Y]
-  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
+omit [I.Boundaryless] [LindelofSpace X] [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y]
+  [IsManifold J ∞ Y] [LindelofSpace Y] [∀ y, IsTopologicalAddGroup (V y)]
+  [∀ y, ContinuousSMul ℝ (V y)] in
 /-- Contracting a scalar dual-density test with `f^* ε` evaluates `ε` at the image point. -/
 private theorem precompCLM_dual_comp_apply {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
     (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
@@ -211,8 +212,9 @@ private def localPullback (d : FrameCutoff F V J) :
         (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))) T).pullback f
       (waveFrontSet_mapCLM_cond f h _))
 
-omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] [LindelofSpace Y] in
+omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace X] [MeasurableSpace E']
+  [BorelSpace E'] [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y]
+  [LindelofSpace Y] in
 /-- Contracting a scalar dual-density test with `f^* ε` and then spreading it along `f^* s` is
 multiplying it by the function `ε (s) ∘ f`. -/
 private theorem precompCLM_toSpanSingletonSection_precompCLM {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
@@ -312,8 +314,8 @@ private theorem localPullback_precompCLM (d : FrameCutoff F V J) {ε : ∀ y, V 
         · simp [hx]
         · simp [hφ x hx]
 
-omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless]
-  [LindelofSpace Y] in
+omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace X] [MeasurableSpace E']
+  [BorelSpace E'] [J.Boundaryless] [LindelofSpace Y] in
 /-- **Expansion in a cut-off frame.** Where the cutoff of a cut-off frame is `1` along `f`, a
 dual-density test of `f*V` is the sum over the frame of its contractions with the pulled-back
 frame, spread back along the pulled-back dual frame. -/
