@@ -61,6 +61,31 @@ lemma ofFinsupp_nonneg (m : X →₀ ℕ) : 0 ≤ (ofFinsupp m : WeilDivisor X) 
   intro x
   simp
 
+/-- Nonnegative Weil divisors are equivalent to finitely supported natural multiplicities. -/
+def nonnegEquivFinsupp : {D : WeilDivisor X // 0 ≤ D} ≃ (X →₀ ℕ) where
+  toFun D := D.val.mapRange Int.toNat (by simp)
+  invFun m := ⟨ofFinsupp m, ofFinsupp_nonneg m⟩
+  left_inv D := by
+    apply Subtype.ext
+    ext x
+    simp only [← coeff_eq_apply, coeff_ofFinsupp, Finsupp.mapRange_apply]
+    exact Int.toNat_of_nonneg ((nonneg_iff D.val).mp D.property x)
+  right_inv m := by
+    ext x
+    simp only [Finsupp.mapRange_apply, ← coeff_eq_apply, coeff_ofFinsupp, Int.toNat_natCast]
+
+/-- The natural multiplicity is the nonnegative integer coefficient. -/
+@[simp]
+lemma nonnegEquivFinsupp_apply (D : {D : WeilDivisor X // 0 ≤ D}) (x : X) :
+    nonnegEquivFinsupp D x = (coeff D.val x).toNat := by
+  simp only [nonnegEquivFinsupp, Equiv.coe_fn_mk, Finsupp.mapRange_apply, coeff_eq_apply]
+
+/-- The inverse constructs the divisor with the given multiplicities. -/
+@[simp]
+lemma nonnegEquivFinsupp_symm_apply (m : X →₀ ℕ) :
+    (nonnegEquivFinsupp.symm m).val = ofFinsupp m := by
+  rfl
+
 /-- The support of a divisor from finitely supported natural multiplicities is the support of
 those multiplicities. -/
 @[simp]

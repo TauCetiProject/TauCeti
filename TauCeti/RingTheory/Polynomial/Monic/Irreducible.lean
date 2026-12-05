@@ -190,6 +190,9 @@ namespace TauCeti.Polynomial
 
 open _root_.Polynomial
 
+/-- Monic irreducible polynomials over a semiring. -/
+abbrev MonicIrreducible (R : Type*) [Semiring R] := {q : R[X] // q.Monic ∧ Irreducible q}
+
 variable (R : Type*) [Semiring R]
 
 /-- Over a finite semiring, some finite set of monic irreducible polynomials contains every monic
