@@ -140,9 +140,13 @@ theorem isHaarSpace_iff_det_ne_zero (V : Submodule ℝ C(K, ℝ)) {N : ℕ}
   have hM {M : Matrix (Fin N) (Fin N) ℝ} : Function.Bijective M.mulVec ↔ IsUnit M :=
     ⟨fun h ↦ Matrix.mulVec_injective_iff_isUnit.1 h.1,
       fun h ↦ ⟨Matrix.mulVec_injective_iff_isUnit.2 h, Matrix.mulVec_surjective_iff_isUnit.2 h⟩⟩
-  rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det, ← hM, ← Matrix.coe_mulVecLin,
-    ← collocationMap_comp_symm_equivFun b x, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    Function.Bijective.of_comp_iff _ b.equivFun.symm.bijective]
+  have e : Function.Bijective (collocationMap V x) ↔
+      Function.Bijective (Matrix.of fun i j ↦ ((b j : V) : C(K, ℝ)) (x i)).mulVec := by
+    rw [← Function.Bijective.of_comp_iff _ b.equivFun.symm.bijective]
+    simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Matrix.coe_mulVecLin] using
+      (congrArg (fun f : (Fin N → ℝ) →ₗ[ℝ] (Fin N → ℝ) ↦ Function.Bijective f)
+        (collocationMap_comp_symm_equivFun b x)).to_iff
+  rw [e, hM, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
 
 end HaarSpace
 
@@ -160,6 +164,7 @@ theorem polyRestrict_def (s : Set ℝ) (N : ℕ) :
 
 /-- The elements of `TauCeti.polyRestrict s N` are the restrictions to `s` of the polynomials of
 degree less than `N`. -/
+@[simp]
 theorem mem_polyRestrict {s : Set ℝ} {N : ℕ} {f : C(s, ℝ)} :
     f ∈ polyRestrict s N ↔ ∃ p ∈ degreeLT ℝ N, p.toContinuousMapOn s = f :=
   Submodule.mem_map
@@ -172,21 +177,15 @@ theorem isHaarSpace_polyRestrict_self (s : Set ℝ) (N : ℕ) :
   have hinj : Set.InjOn (fun i ↦ (x i : ℝ)) (Finset.univ : Finset (Fin N)) :=
     (Subtype.val_injective.comp hx).injOn
   set P := Lagrange.interpolate Finset.univ (fun i ↦ (x i : ℝ)) y
-  have hdeg : P.degree < N := by
-    have := Lagrange.degree_interpolate_lt y hinj
-    rwa [Finset.card_univ, Fintype.card_fin] at this
-  have heval (i : Fin N) : P.eval (x i : ℝ) = y i :=
-    Lagrange.eval_interpolate_at_node y hinj (Finset.mem_univ i)
+  obtain ⟨hdeg, heval⟩ := (Lagrange.eq_interpolate_iff y (f := P) hinj).2 rfl
+  rw [Finset.card_univ, Fintype.card_fin] at hdeg
   refine ⟨⟨_, mem_polyRestrict.2 ⟨P, mem_degreeLT.2 hdeg, rfl⟩⟩, fun i ↦ ?_, ?_⟩
-  · simpa using heval i
+  · simpa using heval i (Finset.mem_univ i)
   · rintro ⟨_, hw⟩ hwy
     obtain ⟨q, hq, rfl⟩ := mem_polyRestrict.1 hw
-    refine Subtype.ext (congrArg (·.toContinuousMapOn s)
-      (eq_of_degree_sub_lt_of_eval_index_eq _ hinj ?_ fun i _ ↦ ?_))
-    · rw [Finset.card_univ, Fintype.card_fin]
-      exact (degree_sub_le _ _).trans_lt (max_lt (mem_degreeLT.1 hq) hdeg)
-    · rw [heval]
-      simpa using hwy i
+    exact Subtype.ext (congrArg (·.toContinuousMapOn s)
+      ((Lagrange.eq_interpolate_iff y hinj).1
+        ⟨by simpa using mem_degreeLT.1 hq, fun i _ ↦ by simpa using hwy i⟩))
 
 /-- On a set `s ⊆ ℝ` with at least `N` points (or infinite), the restrictions to `s` of the
 polynomials of degree less than `N` form a Haar space of dimension `N`. -/
