@@ -328,9 +328,8 @@ theorem Matrix.exists_mem_orthogonalGroup_transpose_mul_mul_eq_reindex_diagonalR
   -- `A` acts isometrically on `EuclideanSpace ℝ n`, since `Aᵀ A = 1`.
   have hinner (x y : EuclideanSpace ℝ n) :
       ⟪toEuclideanLin A x, toEuclideanLin A y⟫_ℝ = ⟪x, y⟫_ℝ := by
-    rw [← LinearMap.adjoint_inner_left, ← toEuclideanLin_conjTranspose_eq_adjoint,
-      ← LinearMap.comp_apply, ← toLpLin_mul (q := 2), conjTranspose_eq_transpose_of_trivial,
-      (mem_orthogonalGroup_iff' _ _).1 hA, toLpLin_one, LinearMap.id_apply]
+    simp [← LinearMap.adjoint_inner_left, ← toEuclideanLin_conjTranspose_eq_adjoint,
+      ← LinearMap.comp_apply, ← toLpLin_mul_same, (mem_orthogonalGroup_iff' _ _).1 hA]
   set U := LinearMap.isometryOfInner (toEuclideanLin A) hinner
   obtain ⟨s, r, b, ε, θ, hε, hθ, hb⟩ :=
     U.exists_orthonormalBasis_toMatrix_eq_diagonalRotationBlockMatrix
@@ -345,8 +344,9 @@ theorem Matrix.exists_mem_orthogonalGroup_transpose_mul_mul_eq_reindex_diagonalR
   have hPt : (c.toBasis.toMatrix b'.toBasis)ᵀ = b'.toBasis.toMatrix c.toBasis :=
     left_inv_eq_right_inv ((mem_orthogonalGroup_iff' _ _).1
       (c.toMatrix_orthonormalBasis_mem_unitary b')) (c.toBasis.toMatrix_mul_toMatrix_flip _)
-  have hA' : LinearMap.toMatrix c.toBasis c.toBasis U.toLinearMap = A :=
-    LinearMap.toMatrix_toLin _ _ A
+  have hA' : LinearMap.toMatrix c.toBasis c.toBasis U.toLinearMap = A := by
+    rw [LinearMap.isometryOfInner_toLinearMap, toEuclideanLin_eq_toLin_orthonormal,
+      LinearMap.toMatrix_toLin]
   rw [hPt, ← hA', basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix, ← hb]
   ext i j
   simp [b', LinearMap.toMatrix_apply]
