@@ -21,9 +21,10 @@ endomorphism `a - 1` is either zero or bijective, so `T ∈ Irr_z` exactly when 
 bijective on `T`.
 
 Now fix exhaustive families `(P i)` and `(S i)` of pairwise nonisomorphic indecomposable
-projective and simple modules over `R`, with covering maps `π j : P j → S j` that are projective
-covers, as in `TauCeti.cartanMatrix`. The central element `a - 1` acts on each `P j` by an
-endomorphism of the indecomposable module `P j`, so by Fitting's lemma it is nilpotent or
+projective and simple modules over `R`, with surjective covering maps
+`π j : P j → S j` (for instance projective covers), as in `TauCeti.cartanMatrix`.
+The central element `a - 1` acts on each `P j` by an endomorphism of the
+indecomposable module `P j`, so by Fitting's lemma it is nilpotent or
 bijective there. The covering map detects which: it is bijective when `S j ∈ Irr_z`, and
 nilpotent otherwise. A bijective (respectively nilpotent) scalar action stays nonzero
 (respectively zero) on every composition factor, so every composition factor of `P j` lies in
@@ -86,6 +87,15 @@ theorem sub_one_mem_center (ha : a ∈ Set.center R) : a - 1 ∈ Set.center R :=
   exact ⟨fun g ↦ (ha.comm g).sub_left (Commute.one_left g), fun b c ↦ (mul_assoc _ _ _).symm,
     fun b c ↦ mul_assoc _ _ _⟩
 
+/-- `Irr_z` membership is the existence of a vector on which `a` does not act as the
+identity. -/
+theorem isIrrZ_iff_exists : IsIrrZ a T ↔ ∃ x : T, a • x ≠ x := Iff.rfl
+
+/-- A module lies outside `Irr_z` exactly when `a` acts on it as the identity. -/
+@[simp]
+theorem not_isIrrZ_iff : ¬ IsIrrZ a T ↔ ∀ x : T, a • x = x := by
+  simp [IsIrrZ]
+
 /-- Membership in `Irr_z` depends only on the isomorphism class of the module. -/
 theorem IsIrrZ.congr (e : T ≃ₗ[R] T') : IsIrrZ a T ↔ IsIrrZ a T' :=
   ⟨fun ⟨x, hx⟩ ↦ ⟨e x, fun h ↦ hx (e.injective (by rw [map_smul, h]))⟩,
@@ -93,37 +103,13 @@ theorem IsIrrZ.congr (e : T ≃ₗ[R] T') : IsIrrZ a T ↔ IsIrrZ a T' :=
       have h2 := congrArg e h
       rwa [map_smul, LinearEquiv.apply_symm_apply] at h2)⟩⟩
 
-/-- On a simple module, the endomorphism given by a central scalar is zero or bijective:
-its kernel is a submodule, hence `⊥` or `⊤`, and its range is a submodule of a simple module. -/
-theorem smulLeft_sub_one_eq_zero_or_bijective (ha : a ∈ Set.center R) [IsSimpleModule R T] :
-    Module.End.smulLeft (M := T) (a - 1) (sub_one_mem_center ha) = 0 ∨
-      Function.Bijective (Module.End.smulLeft (M := T) (a - 1) (sub_one_mem_center ha)) := by
-  classical
-  set f := Module.End.smulLeft (M := T) (a - 1) (sub_one_mem_center ha) with hf
-  by_cases hker : LinearMap.ker f = ⊤
-  · left
-    ext x
-    have hx : x ∈ LinearMap.ker f := hker.symm ▸ Submodule.mem_top
-    simpa [hf] using LinearMap.mem_ker.mp hx
-  · right
-    have hkerbot : LinearMap.ker f = ⊥ := by
-      rcases eq_bot_or_eq_top (LinearMap.ker f) with h | h
-      · exact h
-      · exact absurd h hker
-    refine ⟨LinearMap.ker_eq_bot.mp hkerbot, ?_⟩
-    rw [← LinearMap.range_eq_top]
-    rcases eq_bot_or_eq_top (LinearMap.range f) with h | h
-    · exfalso
-      have hf0 : f = 0 := LinearMap.range_eq_bot.mp h
-      exact hker (by simp [hf0])
-    · exact h
-
 /-- **Membership in `Irr_z` is bijectivity of `a - 1` on a simple module.** -/
 theorem isIrrZ_iff_bijective_smulLeft_sub_one (ha : a ∈ Set.center R) [IsSimpleModule R T] :
     IsIrrZ a T ↔
       Function.Bijective (Module.End.smulLeft (M := T) (a - 1) (sub_one_mem_center ha)) := by
   have : Nontrivial T := IsSimpleModule.nontrivial R _
-  rcases smulLeft_sub_one_eq_zero_or_bijective (T := T) ha with h | h
+  rcases (LinearMap.bijective_or_eq_zero (Module.End.smulLeft (M := T) (a - 1)
+    (sub_one_mem_center ha))).symm with h | h
   · constructor
     · rintro ⟨x, hx⟩
       have h0 : (a - 1) • x ≠ 0 := by
@@ -147,12 +133,12 @@ theorem isIrrZ_iff_bijective_smulLeft_sub_one (ha : a ∈ Set.center R) [IsSimpl
 
 /-- Outside `Irr_z`, a central element acts on a simple module as the identity, so `a - 1`
 acts as zero. -/
-theorem smulLeft_sub_one_eq_zero_of_not_isIrrZ (ha : a ∈ Set.center R) [IsSimpleModule R T]
+theorem smulLeft_sub_one_eq_zero_of_not_isIrrZ (ha : a ∈ Set.center R)
     (hT : ¬ IsIrrZ a T) :
     Module.End.smulLeft (M := T) (a - 1) (sub_one_mem_center ha) = 0 := by
-  rcases smulLeft_sub_one_eq_zero_or_bijective (T := T) ha with h | h
-  · exact h
-  · exact absurd ((isIrrZ_iff_bijective_smulLeft_sub_one ha).mpr h) hT
+  ext x
+  simp only [Module.End.smulLeft_apply, LinearMap.zero_apply, sub_smul, one_smul,
+    not_isIrrZ_iff.mp hT x, sub_self]
 
 /-! ### Scalar actions on subquotients -/
 
@@ -161,13 +147,10 @@ variable {M : Type v} [AddCommGroup M] [Module R M]
 /-- Powers of a scalar endomorphism are scalar multiplications by the powers. -/
 theorem smulLeft_pow_apply (c : R) (hc : c ∈ Set.center R) (n : ℕ) (x : M) :
     ((Module.End.smulLeft c hc) ^ n) x = (c ^ n) • x := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    have e1 : ((Module.End.smulLeft c hc) ^ (n + 1)) x = (c ^ n * c) • x := by
-      rw [pow_succ, mul_apply_eq_comp, ih, Module.End.smulLeft_apply]
-      exact smul_smul (c ^ n) c x
-    rw [e1, pow_succ]
+  have hfun : ⇑(Module.End.smulLeft c hc) = ((c • ·) : M → M) :=
+    funext fun x ↦ Module.End.smulLeft_apply c hc x
+  rw [pow_apply_eq_iterate, hfun]
+  exact smul_iterate_apply c n x
 
 /-- A nilpotent scalar action kills every simple subquotient: the induced scalar on the
 subquotient is nilpotent there, and a nilpotent endomorphism of a simple module is zero. -/
@@ -205,14 +188,8 @@ theorem not_isIrrZ_of_isNilpotent_smulLeft_subquotient (ha : a ∈ Set.center R)
   · subst hn0
     exact hx (by simpa using hψn)
   · have hbijpow : Function.Bijective ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (N ⧸ P)) ^ n) := by
-      have hfun : ⇑((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-          Module.End R (N ⧸ P)) ^ n) =
-            (⇑(Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-              Module.End R (N ⧸ P)))^[n] :=
-        funext fun y ↦ pow_apply_eq_iterate _ n y
-      rw [hfun]
-      exact hbij.iterate n
+        Module.End R (N ⧸ P)) ^ n) :=
+      Module.End.iterate_bijective hbij n
     exact hx (hbijpow.1 (by rw [hψn]; simp))
 
 /-- A bijective scalar action stays nonzero on every simple subquotient of an Artinian module:
@@ -239,7 +216,7 @@ variable (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
 variable (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[R] S j))
 variable (hSexhaustive : IsExhaustiveSimpleFamily S)
 variable (π : ∀ j, (P j).obj →ₗ[R] (S j).obj)
-variable (hπ : ∀ j, IsProjectiveCover (π j))
+variable (hπ : ∀ j, Function.Surjective (π j))
 variable (a) (ha : a ∈ Set.center R)
 
 omit hS [IsArtinianRing R] in
@@ -259,19 +236,9 @@ theorem projectiveCover_comp_smulLeft_sub_one_pow (j : I) (n : ℕ) (x : (P j).o
     ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
         Module.End R (S j).obj) ^ n) ((π j) x) =
       (π j) (((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (P j).obj) ^ n) x) := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    have hcomp : ∀ y : (P j).obj, (π j)
-        ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-          Module.End R (P j).obj) y) =
-        (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-          Module.End R (S j).obj) ((π j) y) := by
-      intro y
-      have h := LinearMap.congr_fun (projectiveCover_comp_smulLeft_sub_one a P S π ha j) y
-      simpa only [LinearMap.comp_apply] using h
-    rw [pow_succ, mul_apply_eq_comp, ← hcomp, ih, pow_succ, mul_apply_eq_comp]
+        Module.End R (P j).obj) ^ n) x) :=
+  LinearMap.congr_fun (Module.End.commute_pow_left_of_commute
+    (projectiveCover_comp_smulLeft_sub_one a P S π ha j).symm n) x
 
 include hind hπ in
 /-- **The action of `a - 1` on a projective cover of a simple module in `Irr_z` is bijective.**
@@ -292,17 +259,11 @@ theorem bijective_smulLeft_sub_one_of_isIrrZ (j : I) (hj : IsIrrZ a (S j).obj) :
         Module.End R (S j).obj) :=
       (isIrrZ_iff_bijective_smulLeft_sub_one ha).mp hj
     have hTbij : Function.Bijective ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (S j).obj) ^ n) := by
-      have hfun : ⇑((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-          Module.End R (S j).obj) ^ n) =
-            (⇑(Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-              Module.End R (S j).obj))^[n] :=
-        funext fun y ↦ pow_apply_eq_iterate _ n y
-      rw [hfun]
-      exact hT.iterate n
+        Module.End R (S j).obj) ^ n) :=
+      Module.End.iterate_bijective hT n
     have : Nontrivial (S j).obj := IsSimpleModule.nontrivial R _
     obtain ⟨y, hy⟩ : ∃ y : (S j).obj, y ≠ 0 := exists_ne (0 : (S j).obj)
-    obtain ⟨x, hx⟩ := (hπ j).surjective y
+    obtain ⟨x, hx⟩ := (hπ j) y
     have h0 : ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
         Module.End R (S j).obj) ^ n) y = 0 := by
       rw [← hx, projectiveCover_comp_smulLeft_sub_one_pow a P S π ha j n x, hn]
@@ -337,7 +298,7 @@ theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ (j : I) (hj : ¬ IsIrrZ a (S 
       simpa using h
     have : Nontrivial (S j).obj := IsSimpleModule.nontrivial R _
     obtain ⟨y, hy⟩ : ∃ y : (S j).obj, y ≠ 0 := exists_ne (0 : (S j).obj)
-    obtain ⟨x, hx⟩ := (hπ j).surjective y
+    obtain ⟨x, hx⟩ := (hπ j) y
     obtain ⟨x', hx'⟩ := hbij.2 x
     exact hy (by rw [← hx, ← hx']; exact hcomp0 x')
 
@@ -408,12 +369,26 @@ noncomputable def cartanZBlock :
   (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).toBlock
     (fun j ↦ IsIrrZ a (S j).obj) (fun j ↦ IsIrrZ a (S j).obj)
 
+omit [DecidableEq I] in
+@[simp]
+theorem cartanZBlock_apply (i j : {j // IsIrrZ a (S j).obj}) :
+    cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j =
+      cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j.val :=
+  Matrix.toBlock_apply _ _ _ _ _
+
 /-- **The complementary block of the Cartan matrix**: the diagonal block of
 `TauCeti.cartanMatrix` at the indices outside `Irr_z`. -/
 noncomputable def cartanOneBlock :
     Matrix {j // ¬ IsIrrZ a (S j).obj} {j // ¬ IsIrrZ a (S j).obj} ℤ :=
   (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).toBlock
     (fun j ↦ ¬ IsIrrZ a (S j).obj) (fun j ↦ ¬ IsIrrZ a (S j).obj)
+
+omit [DecidableEq I] in
+@[simp]
+theorem cartanOneBlock_apply (i j : {j // ¬ IsIrrZ a (S j).obj}) :
+    cartanOneBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j =
+      cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j.val :=
+  Matrix.toBlock_apply _ _ _ _ _
 
 include π hπ ha in
 open Classical in
