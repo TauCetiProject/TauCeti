@@ -13,6 +13,7 @@ import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Span.Primitive
 
 /-!
 # Negative semidefiniteness from a positive null vector
@@ -165,13 +166,12 @@ theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
   · intro h
     rcases isEmpty_or_nonempty C with hC | ⟨⟨i₀⟩⟩
     · simp [dotProduct]
-    have hx : m i₀ • x = x i₀ • m := funext fun j ↦ by
-      simpa [mul_comm] using h j i₀
     have hscale : (m i₀ • x) ⬝ᵥ A *ᵥ (m i₀ • x) = m i₀ ^ 2 * (x ⬝ᵥ A *ᵥ x) := by
       simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
       ring
     have h₀ : (m i₀ • x) ⬝ᵥ A *ᵥ (m i₀ • x) = 0 := by
-      rw [hx, mulVec_smul, hAm, smul_zero, dotProduct_zero]
+      rw [TauCeti.smul_eq_smul_of_forall_mul_eq_mul h, mulVec_smul, hAm, smul_zero,
+        dotProduct_zero]
     rw [hscale] at h₀
     exact (mul_eq_zero.mp h₀).resolve_left (pow_ne_zero 2 (hm i₀).ne')
 
@@ -187,10 +187,8 @@ theorem mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
     hmA x).mp (by rw [hx, dotProduct_zero]), fun h ↦ ?_⟩
   rcases isEmpty_or_nonempty C with hC | ⟨⟨i₀⟩⟩
   · exact Subsingleton.elim _ _
-  have hx : m i₀ • x = x i₀ • m := funext fun j ↦ by
-    simpa [mul_comm] using h j i₀
   have h₀ : m i₀ • (A *ᵥ x) = 0 := by
-    rw [← mulVec_smul, hx, mulVec_smul, hAm, smul_zero]
+    rw [← mulVec_smul, TauCeti.smul_eq_smul_of_forall_mul_eq_mul h, mulVec_smul, hAm, smul_zero]
   exact (smul_eq_zero.mp h₀).resolve_left (hm i₀).ne'
 
 end OrderedCommRing
