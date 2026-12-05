@@ -290,10 +290,10 @@ everywhere: if `c < ‖σ x‖` for every `x`, no covector `c • z + σ` with `
 theorem snd_centeredCodiscMap_ne_zero (hσc' : ∀ x, c < ‖σ x‖) (z : codiscBundle I M) :
     (centeredCodiscMap hσ hc hσc z : CotangentBundle I M).snd ≠ 0 := by
   intro h
+  rw [coe_centeredCodiscMap_apply, ← VectorBundle.affineHomeomorph_apply c hc.ne' σ hσ] at h
   have hle : ‖σ z.val.proj‖ ≤ c := by
     have hz := norm_snd_affineHomeomorph_sub hσ hc z.val
-    rw [show (VectorBundle.affineHomeomorph c hc.ne' σ hσ z.val).snd = 0 from h, zero_sub,
-      VectorBundle.affineHomeomorph_apply] at hz
+    rw [h, zero_sub, VectorBundle.affineHomeomorph_apply] at hz
     exact ((norm_neg (E := TangentSpace I z.val.proj →L[ℝ] ℝ) _).symm.trans hz).trans_le
       (mul_le_of_le_one_right hc.le (mem_codiscBundle.1 z.property))
   exact (hle.trans_lt (hσc' z.val.proj)).false
