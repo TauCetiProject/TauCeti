@@ -60,7 +60,7 @@ expansion, is the pullback of `a` described above, since `M(x, x) = (Dκ(x)*)⁻
 actually used cuts `M = (Φ⁻¹)*` off away from the diagonal, but near the diagonal it is the
 Kuranishi amplitude `TauCeti.kuranishiCoefficient κ ψ a`, which involves no choices; so the terms
 of the expansion depend only on `a`, `κ` and `ψ`
-(`TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm`).
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq`).
 
 The oscillatory integrals do not converge absolutely, so the substitution is carried out for the
 regularized symbols `ρ(η / t) a(z, η)` with a compactly supported `ρ` equal to `1` at `0`, for
@@ -889,7 +889,8 @@ Near every point of the diagonal, `c` is the Kuranishi amplitude
 `u ↦ Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is the quantization of a symbol of order `m`. When `W` is complete,
 the full asymptotic expansion of `b` is `b ∼ ∑ₖ c.leftTerm k`
 (`TauCeti.Amplitude.isAsymptoticSum_leftSymbol`), whose terms are computed from the Kuranishi
-amplitude alone (`TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm`);
+amplitude alone
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq`);
 otherwise both quantizations are `0`. -/
 theorem Symbol.exists_amplitude_quantizeSchwartzValue_comp_eq (a : Symbol n V W m)
     {K : Set (CoordinateSpace n)} (hK : IsCompact K)

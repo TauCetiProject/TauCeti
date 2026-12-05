@@ -28,8 +28,8 @@ where `c` is the Kuranishi amplitude
 `k` (`TauCeti.kuranishiTerm`). That is: each `Tₖ(a)` is a symbol of order `m - k` and `b` is their
 asymptotic sum in the sense of `TauCeti.Symbol.IsAsymptoticSum`, so for every `N`,
 `b - ∑_{k < N} Tₖ(a)` is a symbol of order `m - N`
-(`TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm`). The leading
-term is the pullback of `a` by the cotangent map of `κ`,
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq`).
+The leading term is the pullback of `a` by the cotangent map of `κ`,
 `T₀(a)(x, ξ) = ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)` (`TauCeti.kuranishiTerm_zero`).
 
 This is the coordinate transformation law of full symbols (Hörmander, Theorem 18.1.17). The
@@ -48,8 +48,9 @@ expansion are those of the Kuranishi amplitude, whatever the choices.
 
 ## Main results
 
-* `TauCeti.Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm`: the transported
-  operator is `Op(b)` with `b ∼ ∑ₖ Tₖ(a)`, the `Tₖ(a)` being symbols of order `m - k`.
+* `TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq`:
+  the transported operator is `Op(b)` with `b ∼ ∑ₖ Tₖ(a)`, the `Tₖ(a)` being symbols of order
+  `m - k`.
 * `TauCeti.kuranishiTerm_zero`: the leading term is `ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)`.
 
 ## References
@@ -123,7 +124,7 @@ computed from the Kuranishi amplitude of `a` alone, and
 `T₀(a)(x, ξ) = ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)` (`TauCeti.kuranishiTerm_zero`). In particular `b` is
 determined by `a`, `κ` and `ψ` modulo smoothing symbols
 (`TauCeti.Symbol.IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub`). -/
-theorem Symbol.exists_quantizeSchwartzValue_comp_eq_sum_kuranishiTerm {m : ℝ}
+theorem Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq {m : ℝ}
     (a : Symbol n V W m) {K : Set (CoordinateSpace n)} (hK : IsCompact K)
     (haK : ∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0)
     (κ : CoordinateSpace n ≃ₜ CoordinateSpace n) (hκ : ContDiff ℝ ∞ κ)
