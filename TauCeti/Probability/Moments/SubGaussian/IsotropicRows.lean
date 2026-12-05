@@ -13,7 +13,6 @@ public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.Probability.Independence.Matrix
-import TauCeti.Probability.Moments.SampleMean
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.Net
 
@@ -29,9 +28,8 @@ coordinates within a row and identical distribution of the rows are not required
 
 A matrix whose entries are independent, sub-Gaussian with variance proxy `K²` and of second
 moment `1` has such rows, with proxy `K²`
-(`ProbabilityTheory.iIndepFun.measureReal_gram_sub_smul_one_gt_le_of_entries`). The proxy and
-the second moment of a row's linear forms are
-`ProbabilityTheory.iIndepFun.hasSubgaussianMGF_matrix_dotProduct` and
+(`ProbabilityTheory.iIndepFun.measureReal_gram_sub_smul_one_gt_le_of_entries`), using the
+row lemmas `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_matrix_dotProduct` and
 `ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq`.
 
 The matrix norms in this file are Euclidean operator norms. Singular values include zero
@@ -300,37 +298,6 @@ theorem measureReal_exists_abs_singularValues_sub_sqrt_gt_le
     (s := √(Fintype.card n) + t) (by positivity)
   exact (measureReal_mono hbad (measure_ne_top _ _)).trans
     (hindep.measureReal_gram_sub_smul_one_gt_le hsub hiso ht)
-
-omit [Fintype m] [DecidableEq n] [IsProbabilityMeasure P] in
-/-- If the entries of a random matrix are independent and those of row `i` have variance proxy
-`c`, then every unit linear form of row `i` has variance proxy `c`. -/
-theorem hasSubgaussianMGF_matrix_dotProduct
-    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P) (i : m)
-    (hsub : ∀ j, HasSubgaussianMGF (fun ω ↦ A ω i j) c P)
-    {x : EuclideanSpace ℝ n} (hx : ‖x‖ = 1) :
-    HasSubgaussianMGF (fun ω ↦ A ω i ⬝ᵥ x) c P := by
-  have hproxy : ∑ j, ‖x j‖₊ ^ 2 * c = c := by
-    apply NNReal.coe_injective
-    simp only [NNReal.coe_sum, NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm, Real.norm_eq_abs,
-      sq_abs, ← Finset.sum_mul, ← EuclideanSpace.real_norm_sq_eq, hx, one_pow, one_mul]
-  simpa only [hproxy] using
-    (hindep.precomp (g := fun j : n ↦ (i, j)) fun _ _ h ↦ congrArg Prod.snd h)
-      |>.hasSubgaussianMGF_dotProduct hsub x
-
-omit [Fintype m] [DecidableEq n] [IsProbabilityMeasure P] in
-/-- If the entries of a random matrix are independent and those of row `i` are centered and
-square-integrable, then the second moment of a linear form `A_i ⬝ᵥ x` of row `i` is
-`∑ j, x j ^ 2 * E[A_ij²]`. -/
-theorem integral_matrix_dotProduct_sq
-    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P) (i : m)
-    (hL2 : ∀ j, MemLp (fun ω ↦ A ω i j) 2 P) (hmean : ∀ j, ∫ ω, A ω i j ∂P = 0)
-    (x : n → ℝ) :
-    ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = ∑ j, x j ^ 2 * ∫ ω, A ω i j ^ 2 ∂P := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  simp only [dotProduct, mul_comm (A _ _ _) (x _)]
-  exact TauCeti.integral_sq_sum_mul_of_pairwise_indepFun hL2 hmean
-    (fun _ _ hjk ↦ (hindep.precomp (g := fun j : n ↦ (i, j))
-      fun _ _ h ↦ congrArg Prod.snd h).indepFun hjk) x
 
 omit [IsProbabilityMeasure P] in
 /-- Concentration of the unnormalized Gram matrix of a matrix whose entries are independent,
