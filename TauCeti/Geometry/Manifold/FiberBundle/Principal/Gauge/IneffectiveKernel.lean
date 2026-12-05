@@ -136,6 +136,7 @@ theorem mem_gaugeIneffectiveKernel_of_isLocallyConstant [FiniteDimensional ℝ E
 
 /-- **The ineffective kernel of a discrete structure group is the whole gauge group**: every
 smooth map into a discrete group is locally constant. -/
+@[simp]
 theorem gaugeIneffectiveKernel_eq_top [FiniteDimensional ℝ EG] [DiscreteTopology G] :
     gaugeIneffectiveKernel G P IB IG = ⊤ :=
   eq_top_iff.mpr fun u _ ↦ mem_gaugeIneffectiveKernel_of_isLocallyConstant

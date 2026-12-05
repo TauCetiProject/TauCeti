@@ -711,37 +711,18 @@ section Stabilizer
 variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
   [ContMDiffFiberBundle ∞ G P IB IG]
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- **A locally constant function on the total space that is constant on the fibres is constant**,
-over a preconnected base. It is the pullback of a function on the base, whose level sets are the
-images of its level sets on the total space, hence open because the projection is an open map. -/
-theorem apply_eq_of_isLocallyConstant_of_proj_eq [PreconnectedSpace B] {α : Type*}
-    {f : ManifoldTotalSpace G P → α} (hf : IsLocallyConstant f)
-    (hfib : ∀ x y, ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y → f x = f y)
-    (x y : ManifoldTotalSpace G P) : f x = f y := by
-  have hsurj := ManifoldTotalSpace.proj_surjective G P
-  have hπ : IsOpenMap (ManifoldTotalSpace.proj G P) :=
-    (FiberBundle.isOpenMap_proj G P).comp (ManifoldTotalSpace.homeomorph G P).symm.isOpenMap
-  set g := f ∘ surjInv hsurj
-  have hfg : f = g ∘ ManifoldTotalSpace.proj G P :=
-    funext fun x ↦ hfib _ _ (surjInv_eq hsurj _).symm
-  have hg : IsLocallyConstant g := fun s ↦ by
-    rw [← hsurj.image_preimage (g ⁻¹' s), ← Set.preimage_comp, ← hfg]
-    exact hπ _ (hf s)
-  rw [hfg, comp_apply, comp_apply, hg.apply_eq_of_preconnectedSpace]
-
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **A locally constant gauge function with central values over a preconnected base is
 constant.** Central values make it constant along the fibres, `u(x · g) = g⁻¹ u(x) g = u(x)`
-(`TauCeti.PrincipalBundle.apply_eq_of_isLocallyConstant_of_proj_eq`). For a commutative group every
-gauge function has central values. -/
+(`TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`). For a commutative group
+every gauge function has central values. -/
 theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [PreconnectedSpace B]
     {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (hlc : IsLocallyConstant u)
     (hZ : ∀ x, u x ∈ Subgroup.center G) : ∃ c : G, u = fun _ ↦ c := by
   rcases isEmpty_or_nonempty (ManifoldTotalSpace G P) with hP | ⟨⟨x₀⟩⟩
   · exact ⟨1, funext isEmptyElim⟩
-  refine ⟨u x₀, funext fun x ↦ apply_eq_of_isLocallyConstant_of_proj_eq hlc ?_ x x₀⟩
+  refine ⟨u x₀, funext fun x ↦
+    ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq hlc ?_ x x₀⟩
   -- Two points of a fibre differ by the right action, which does not change `u`.
   intro x y hxy
   obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
@@ -752,13 +733,14 @@ omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **Locally constant gauge functions are determined by one value**, over a preconnected base.
 Two gauge functions agree at `x · g` exactly when they agree at `x`, since their values there are
 conjugate by `g` to their values at `x`
-(`TauCeti.PrincipalBundle.apply_eq_of_isLocallyConstant_of_proj_eq`). -/
+(`TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`). -/
 theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B] {u v : gaugeGroup G P IB IG}
     (hu : IsLocallyConstant (u : ManifoldTotalSpace G P → G))
     (hv : IsLocallyConstant (v : ManifoldTotalSpace G P → G)) {x₀ : ManifoldTotalSpace G P}
     (h : (u : ManifoldTotalSpace G P → G) x₀ = (v : ManifoldTotalSpace G P → G) x₀) : u = v := by
   refine Subtype.ext <| funext fun x ↦
-    (apply_eq_of_isLocallyConstant_of_proj_eq (hu.comp₂ hv (· = ·)) (fun x y hxy ↦ ?_) x x₀).mpr h
+    (ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq (hu.comp₂ hv (· = ·))
+      (fun x y hxy ↦ ?_) x x₀).mpr h
   obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
   simp only [apply_op_smul_of_mem_gaugeGroup u.property, apply_op_smul_of_mem_gaugeGroup v.property,
     mul_left_inj, mul_right_inj]
