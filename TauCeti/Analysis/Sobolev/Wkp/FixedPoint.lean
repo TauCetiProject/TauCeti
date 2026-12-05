@@ -132,6 +132,19 @@ private theorem exists_contractingWith_lineMap {K C t s : ℝ} (hC : 0 ≤ C)
     rw [map_sub, hLv, sub_self, norm_zero, mul_zero] at h
     exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
+/-- **Every point of the segment is onto.** If `‖u‖ ≤ C ‖lineMap T₀ T₁ t u‖` on `M` for every
+`t ∈ [0, 1]` and `T₀` maps `M` onto `L^q`, then so does every `lineMap T₀ T₁ t`, `t ∈ [0, 1]`, by
+the method of continuity on the segment from `T₀` to `lineMap T₀ T₁ t`. -/
+private theorem exists_mem_lineMap_apply_eq [CompleteSpace M] {C t : ℝ}
+    (hnorm : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u ∈ M, ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
+    (hsurj : ∀ g, ∃ u ∈ M, T₀ u = g) (ht : t ∈ Icc (0 : ℝ) 1) (g : Lp ℝ q ν) :
+    ∃ u ∈ M, AffineMap.lineMap T₀ T₁ t u = g :=
+  (ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap M
+    (fun τ hτ => ⟨C, fun u hu => by
+      rw [AffineMap.lineMap_lineMap_right]
+      exact hnorm _ ⟨mul_nonneg hτ.1 ht.1, (mul_le_of_le_one_left ht.1 hτ.2).trans ht.2⟩ u
+        hu⟩) hsurj g).exists
+
 /-- **One step along the segment.** Let `Lₜ = lineMap T₀ T₁ t` and `L'ₜ = lineMap T₀' T₁' t` map
 `M` and `M'` onto `L^q` and `L^{q'}`, be bounded below there by `C⁻¹`, and have agreeing
 solutions, and let `C K |t - s| ≤ 1 / 2`. If the segments agree on functions with equal values,
@@ -191,34 +204,20 @@ theorem value_ae_eq_of_lineMap_ae_eq [CompleteSpace M] [CompleteSpace M'] {C : �
     {v : Wkp mu Omega p k} {w : Wkp mu Omega r k} (hv : v ∈ M) (hw : w ∈ M')
     (h : ⇑(T₁ v) =ᵐ[ν] ⇑(T₁' w)) :
     (value k v : E → ℝ) =ᵐ[mu.restrict Omega] value k w := by
-  -- Every point of the segments maps `M` and `M'` onto `L^q` and `L^{q'}`.
-  have hS : ∀ t ∈ Icc (0 : ℝ) 1, ∀ g, ∃ u ∈ M, AffineMap.lineMap T₀ T₁ t u = g := fun t ht g =>
-    (ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap M
-      (fun τ hτ => ⟨C, fun u hu => by
-        rw [AffineMap.lineMap_lineMap_right]
-        exact hnorm _ ⟨mul_nonneg hτ.1 ht.1, (mul_le_of_le_one_left ht.1 hτ.2).trans ht.2⟩ u
-          hu⟩) hsurj g).exists
-  have hS' : ∀ t ∈ Icc (0 : ℝ) 1, ∀ g, ∃ u ∈ M', AffineMap.lineMap T₀' T₁' t u = g :=
-    fun t ht g => (ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap M'
-      (fun τ hτ => ⟨C, fun u hu => by
-        rw [AffineMap.lineMap_lineMap_right]
-        exact hnorm' _ ⟨mul_nonneg hτ.1 ht.1, (mul_le_of_le_one_left ht.1 hτ.2).trans ht.2⟩ u
-          hu⟩) hsurj' g).exists
   -- The ends of both segments differ by at most `K = max ‖T₁ - T₀‖ ‖T₁' - T₀'‖` in operator norm.
   set K := max ‖T₁ - T₀‖ ‖T₁' - T₀'‖
   have hTK : ∀ z, ‖T₁ z - T₀ z‖ ≤ K * ‖z‖ := fun z => by
-    rw [← sub_apply]
-    exact ((T₁ - T₀).le_opNorm z).trans (by gcongr; exact le_max_left _ _)
+    simpa only [sub_apply] using (T₁ - T₀).le_of_opNorm_le (le_max_left _ _) z
   have hT'K : ∀ z, ‖T₁' z - T₀' z‖ ≤ K * ‖z‖ := fun z => by
-    rw [← sub_apply]
-    exact ((T₁' - T₀').le_opNorm z).trans (by gcongr; exact le_max_right _ _)
+    simpa only [sub_apply] using (T₁' - T₀').le_of_opNorm_le (le_max_right _ _) z
   -- `P t`: solutions in `M` and `M'` of `Lₜ v = L'ₜ w` agree. It passes from `t` to nearby `s`.
   let P : ℝ → Prop := fun t => ∀ v ∈ M, ∀ w ∈ M',
     ⇑(AffineMap.lineMap T₀ T₁ t v) =ᵐ[ν] ⇑(AffineMap.lineMap T₀' T₁' t w) →
       (value k v : E → ℝ) =ᵐ[mu.restrict Omega] value k w
   have hstep : ∀ t ∈ Icc (0 : ℝ) 1, ∀ s, C * (K * |t - s|) ≤ 1 / 2 → P t → P s :=
     fun t ht s hst hP _ hv _ hw h => value_ae_eq_of_lineMap_ae_eq_of_le hC hTT' hTK hT'K
-      (hnorm t ht) (hnorm' t ht) (hS t ht) (hS' t ht) hst hP hv hw h
+      (hnorm t ht) (hnorm' t ht) (exists_mem_lineMap_apply_eq hnorm hsurj ht)
+      (exists_mem_lineMap_apply_eq hnorm' hsurj' ht) hst hP hv hw h
   have hP : P 0 ↔ P 1 := isPreconnected_Icc.induction₂ (fun s t => P s ↔ P t)
     (fun t ht => by
       have hlim : Tendsto (fun s => C * (K * |t - s|)) (𝓝[Icc 0 1] t) (𝓝 0) := by

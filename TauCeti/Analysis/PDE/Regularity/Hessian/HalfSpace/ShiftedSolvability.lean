@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.Resolvent
-public import TauCeti.Analysis.PDE.Regularity.Hessian.ShiftedSolvability
+public import TauCeti.Analysis.PDE.Regularity.Hessian.ShiftedSegment
 public import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
 import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Sobolev
+import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
 
@@ -62,7 +63,8 @@ it. The argument is repeated on the half-space instead, with the half-space esti
   `t`. The operators `Lₜ u = ∑ᵢⱼ (aₜ)ᵢⱼ ∂ᵢ∂ⱼu - μ u` differ by
   `Lₜ u - Lₛ u = (t - s) ∑ᵢⱼ (aᵢⱼ - δᵢⱼ) ∂ᵢ∂ⱼu`, which is at most `K |t - s| ‖D²u‖`, and the
   estimate controls `‖D²u‖` with no factor of `μ`, so one threshold serves the whole segment
-  (`TauCeti.exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc`).
+  (`TauCeti.PDE.exists_forall_norm_le_mul_norm_lineMap_of_forall_mem_Icc`, shared with the whole
+  space).
 * **The method of continuity.** At `t = 0` the operator is `Δ - μ`, which maps
   `W^{2,p}(H) ∩ W^{1,p}_0(H)` onto `Lᵖ(H)`
   (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_inner_lt`), so
@@ -130,51 +132,23 @@ private theorem exists_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
       ∀ {H : Opens E} {ν : E} {c₀ : ℝ}, ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
       ∀ u : Wkp (volume : Measure E) H p 2, firstOrder 1 u ∈ w1p0Submodule volume H p →
         ‖u‖ ≤ C * ‖AffineMap.lineMap (T₀ μ H) (T₁ μ H) t u‖ := by
-  have ha : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  choose T₀ hT₀ using fun (μ : ℝ) (H : Opens E) =>
-    exists_continuousLinearMap_contraction_sub_mul (p := p) (Omega := H) μ
-      aestronglyMeasurable_const
-      (uniformlyEllipticOn_const_one_one univ)
-  choose T₁ hT₁ using fun (μ : ℝ) (H : Opens E) =>
-    exists_continuousLinearMap_contraction_sub_mul (p := p) (Omega := H) μ ha hell
-  set K : ℝ := ((n + 1 : ℕ) : ℝ) ^ 2 * (Lam + 1)
-  have hK : 0 ≤ K := by
-    have := hell.upper_nonneg
-    positivity
   obtain ⟨C, hC⟩ :=
     exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt
       (n := n) hp hp_top (min lam 1) (max Lam 1)
-  -- The functions on half-spaces vanishing on the boundary, indexed by their half-space.
-  obtain ⟨lam₀, hest⟩ := exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc
-    (ι := Σ H : Opens E, {u : Wkp (volume : Measure E) H p 2 //
-      (∃ ν : E, ∃ c₀ : ℝ, ν ≠ 0 ∧ ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) ∧
-        firstOrder 1 u ∈ w1p0Submodule volume H p})
-    (X := fun μ i => μ * ‖value 2 i.snd.val‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 i.snd.val)‖ +
-      ‖iteratedGradient 1 i.snd.val‖) (D := fun i => ‖iteratedGradient 1 i.snd.val‖)
-    (F := fun t μ i => ‖AffineMap.lineMap (T₀ μ i.fst) (T₁ μ i.fst) t i.snd.val‖) C.coe_nonneg hK
-    (fun i => norm_nonneg _)
-    (fun μ hμ i => le_add_of_nonneg_left (add_nonneg (by positivity) (by positivity)))
-    (fun s t μ i => by
-      -- `‖Lₜ u‖ ≤ ‖Lₛ u‖ + ‖Lₜ u - Lₛ u‖` and `Lₜ u - Lₛ u = (t - s) (T₁ u - T₀ u)`.
-      refine (norm_le_norm_add_norm_sub' _
-        (AffineMap.lineMap (T₀ μ i.fst) (T₁ μ i.fst) s i.snd.val)).trans (add_le_add_right ?_ _)
-      rw [ContinuousLinearMap.lineMap_apply_sub_lineMap_apply, norm_smul, Real.norm_eq_abs,
-        mul_comm K, mul_assoc]
-      exact mul_le_mul_of_nonneg_left
-        (norm_sub_le_mul_norm_iteratedGradient hell (hT₀ μ i.fst) (hT₁ μ i.fst) _)
-        (abs_nonneg _))
-    fun t ht => by
-      obtain ⟨lam₁, -, h⟩ := hC (memVMO_smul_add_one_sub_smul_one hvmo t)
-        (uniformlyEllipticOn_smul_add_one_sub_smul_one hell ht)
-      refine ⟨lam₁, fun μ hμ i => ?_⟩
-      obtain ⟨H, u, ⟨ν, c₀, hν, hH⟩, hu⟩ := i
-      exact h μ hμ hν hH u hu _
-        (ae_sum_mul_inner_sub_mul_eq_lineMap_apply (hT₀ μ H) (hT₁ μ H) t u)
-  refine ⟨T₀, T₁, 2 * C, max lam₀ 1, by positivity, le_max_right _ _, hT₀, hT₁,
-    fun μ hμ t ht H ν c₀ hν hH u hu => ?_⟩
-  exact (Wkp.norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
-    (hest t ht μ ((le_max_left _ _).trans hμ) ⟨H, u, ⟨ν, c₀, hν, hH⟩, hu⟩)
+  -- The admissible functions are those on half-spaces vanishing on the boundary.
+  obtain ⟨T₀, T₁, lam₀, hlam₀, hT₀, hT₁, hnorm⟩ :=
+    exists_forall_norm_le_mul_norm_lineMap_of_forall_mem_Icc (p := p) C.coe_nonneg
+      (aestronglyMeasurable_toEuclideanCLM_iff.1
+        hvmo.memBMO.locallyIntegrable.aestronglyMeasurable)
+      (ae_of_all _ fun x => (norm_matrixBilinearForm_eq_norm_toEuclideanCLM (a x)).symm.trans_le
+        (hell.opNorm_matrixBilinearForm_le (mem_univ x)))
+      (fun H u => (∃ ν : E, ∃ c₀ : ℝ, ν ≠ 0 ∧ ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) ∧
+        firstOrder 1 u ∈ w1p0Submodule volume H p) fun t ht => by
+        obtain ⟨lam₁, -, h⟩ := hC (memVMO_smul_add_one_sub_smul_one hvmo t)
+          (uniformlyEllipticOn_smul_add_one_sub_smul_one hell ht)
+        exact ⟨lam₁, fun μ hμ H u f ⟨⟨ν, c₀, hν, hH⟩, hu⟩ heq => h μ hμ hν hH u hu f heq⟩
+  exact ⟨T₀, T₁, 2 * C, lam₀, by positivity, hlam₀, hT₀, hT₁,
+    fun μ hμ t ht H ν c₀ hν hH u hu => hnorm μ hμ t ht H u ⟨⟨ν, c₀, hν, hH⟩, hu⟩⟩
 
 /-! ### Solvability -/
 
