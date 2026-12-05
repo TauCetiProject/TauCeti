@@ -104,9 +104,8 @@ theorem isArithFrobAt_autCongr (e : L ≃ₐ[K] L') {Q : Ideal (𝓞 L)} {σ : L
       (Q.comap (NumberField.RingOfIntegers.mapAlgEquiv e).symm) := by
   have h := RingEquiv.isArithFrobAt_algAutCongr (RingEquiv.refl K) (e : L ≃+* L')
     (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) hσ
-  rw [RingEquiv.algAutCongr_refl_toRingEquiv] at h
-  -- `mapAlgEquiv e` and `mapRingEquiv e` both restrict `e` to the rings of integers.
-  exact h
+  rwa [RingEquiv.algAutCongr_refl_toRingEquiv,
+    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv] at h
 
 end AlgEquiv
 

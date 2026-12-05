@@ -36,6 +36,8 @@ recorded once here rather than reconstructed at each use site.
   into the top ring of integers gives the action of the original automorphism.
 * `NumberField.RingOfIntegers.unitsMulDistribMulAction`: `Gal(F/K)` acts on the units
   `(𝓞 F)ˣ`.
+* `NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv`: `mapAlgEquiv e` has underlying ring
+  isomorphism `mapRingEquiv e`.
 * `RingEquiv.mapRingEquiv_symm_algAutCongr_smul`: restriction to rings of integers intertwines
   the conjugation `RingEquiv.algAutCongr eK eL` of automorphisms along a commuting square of field
   isomorphisms `(eK, eL)`.
@@ -91,6 +93,14 @@ there is no such clash. -/
 instance RingOfIntegers.unitsMulDistribMulAction : MulDistribMulAction (F ≃ₐ[K] F) (𝓞 F)ˣ :=
   Units.mulDistribMulActionRight
 
+/-- **Restricting an algebra equivalence to rings of integers forgets to restricting the
+underlying ring isomorphism.** Mathlib builds `RingOfIntegers.mapAlgEquiv e` and
+`RingOfIntegers.mapRingEquiv e` separately; both restrict `e` to `𝓞 K`. -/
+theorem RingOfIntegers.toRingEquiv_mapAlgEquiv {k L : Type*} [Field k] [Field L] [Algebra k K]
+    [Algebra k L] (e : K ≃ₐ[k] L) :
+    (RingOfIntegers.mapAlgEquiv e).toRingEquiv = RingOfIntegers.mapRingEquiv (e : K ≃+* L) :=
+  RingEquiv.ext fun _ ↦ rfl
+
 end NumberField
 
 namespace RingEquiv
@@ -126,9 +136,8 @@ theorem mapAlgEquiv_symm_autCongr_smul (e : K ≃ₐ[R] L) (σ : K ≃ₐ[R] K)
       σ • (NumberField.RingOfIntegers.mapAlgEquiv e).symm x := by
   have h := RingEquiv.mapRingEquiv_symm_algAutCongr_smul (RingEquiv.refl R) (e : K ≃+* L)
     (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) σ x
-  rw [RingEquiv.algAutCongr_refl_toRingEquiv] at h
-  -- `mapAlgEquiv e` and `mapRingEquiv e` both restrict `e` to the rings of integers.
-  exact h
+  rwa [RingEquiv.algAutCongr_refl_toRingEquiv,
+    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv] at h
 
 end AlgEquiv
 
