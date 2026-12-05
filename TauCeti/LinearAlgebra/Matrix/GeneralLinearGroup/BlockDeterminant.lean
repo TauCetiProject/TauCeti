@@ -43,30 +43,7 @@ open Matrix.GeneralLinearGroup
 
 section Semiring
 
-variable (K E : Type*) [CommRing K] [Semiring E] (a b : ℕ)
-
-/-- Pull back a pair of additive characters along the two block determinants. -/
-def blockDetCharacters :
-    ((Additive Kˣ →+ E) × (Additive Kˣ →+ E)) →ₗ[E]
-      (Additive (GL (Fin a) K × GL (Fin b) K) →+ E) where
-  toFun χ :=
-    (χ.1.comp ((det : GL (Fin a) K →* Kˣ).comp (MonoidHom.fst _ _)).toAdditive) +
-    (χ.2.comp ((det : GL (Fin b) K →* Kˣ).comp (MonoidHom.snd _ _)).toAdditive)
-  map_add' χ ψ := by
-    ext x
-    exact add_add_add_comm _ _ _ _
-  map_smul' c χ := by
-    apply AddMonoidHom.ext
-    intro x
-    exact (smul_add c (χ.1 (Additive.ofMul (det x.toMul.1)))
-      (χ.2 (Additive.ofMul (det x.toMul.2)))).symm
-
-/-- The block determinant character evaluated on a pair of invertible matrices. -/
-@[simp] theorem blockDetCharacters_apply (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E))
-    (g : GL (Fin a) K) (h : GL (Fin b) K) :
-    blockDetCharacters K E a b χ (Additive.ofMul (g, h)) =
-      χ.1 (Additive.ofMul (det g)) + χ.2 (Additive.ofMul (det h)) :=
-  (rfl)
+variable (K E : Type*) [Semiring K] [Semiring E] (a b : ℕ)
 
 /-- Restrict an additive character of a two-block Levi to its two scalar factors. -/
 def blockScalarRestriction :
@@ -90,6 +67,35 @@ def blockScalarRestriction :
     (χ : Additive (GL (Fin a) K × GL (Fin b) K) →+ E) (x : Kˣ) :
     (blockScalarRestriction K E a b χ).2 (Additive.ofMul x) =
       χ (Additive.ofMul (1, scalar (Fin b) x)) :=
+  (rfl)
+
+end Semiring
+
+section CommRing
+
+variable (K E : Type*) [CommRing K] [Semiring E] (a b : ℕ)
+
+/-- Pull back a pair of additive characters along the two block determinants. -/
+def blockDetCharacters :
+    ((Additive Kˣ →+ E) × (Additive Kˣ →+ E)) →ₗ[E]
+      (Additive (GL (Fin a) K × GL (Fin b) K) →+ E) where
+  toFun χ :=
+    (χ.1.comp ((det : GL (Fin a) K →* Kˣ).comp (MonoidHom.fst _ _)).toAdditive) +
+    (χ.2.comp ((det : GL (Fin b) K →* Kˣ).comp (MonoidHom.snd _ _)).toAdditive)
+  map_add' χ ψ := by
+    ext x
+    exact add_add_add_comm _ _ _ _
+  map_smul' c χ := by
+    apply AddMonoidHom.ext
+    intro x
+    exact (smul_add c (χ.1 (Additive.ofMul (det x.toMul.1)))
+      (χ.2 (Additive.ofMul (det x.toMul.2)))).symm
+
+/-- The block determinant character evaluated on a pair of invertible matrices. -/
+@[simp] theorem blockDetCharacters_apply (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E))
+    (g : GL (Fin a) K) (h : GL (Fin b) K) :
+    blockDetCharacters K E a b χ (Additive.ofMul (g, h)) =
+      χ.1 (Additive.ofMul (det g)) + χ.2 (Additive.ofMul (det h)) :=
   (rfl)
 
 /-- Restriction of block determinant characters multiplies the parameters by the block sizes. -/
@@ -125,7 +131,7 @@ theorem blockDetCharacters_injective [NeZero a] [NeZero b] :
     have hx := congrArg (fun f => f (Additive.ofMul (1, g))) h
     simpa [hg] using hx
 
-end Semiring
+end CommRing
 
 section DivisionRing
 
