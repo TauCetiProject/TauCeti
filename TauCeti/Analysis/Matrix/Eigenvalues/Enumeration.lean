@@ -91,13 +91,6 @@ theorem isEigenvalueEnumeration_of_isEmpty [IsEmpty n] (A : Matrix n n R) (α : 
     A.IsEigenvalueEnumeration α := by
   simp [isEigenvalueEnumeration_iff_map_univ, charpoly_isEmpty]
 
-/-- Permuting an enumeration of the eigenvalues gives an enumeration. -/
-@[simp]
-theorem isEigenvalueEnumeration_comp_perm_iff {A : Matrix n n R} {α : n → R}
-    (σ : Equiv.Perm n) :
-    A.IsEigenvalueEnumeration (α ∘ σ) ↔ A.IsEigenvalueEnumeration α :=
-  isRootEnumeration_comp_equiv_iff σ
-
 /-- Relabelling the rows and columns of a matrix along `e` relabels its eigenvalue
 enumerations. -/
 theorem isEigenvalueEnumeration_reindex_iff (e : n ≃ m) {A : Matrix n n R} {α : m → R} :
@@ -109,9 +102,8 @@ theorem isEigenvalueEnumeration_reindex_iff (e : n ≃ m) {A : Matrix n n R} {α
 splits. -/
 theorem IsEigenvalueEnumeration.splits {A : Matrix n n R} {α : n → R}
     (h : A.IsEigenvalueEnumeration α) : A.charpoly.Splits := by
-  rw [splits_iff_card_roots, ← (isEigenvalueEnumeration_iff_map_univ A α).1 h,
-    charpoly_natDegree_eq_dim]
-  simp
+  simpa only [Algebra.algebraMap_self, Polynomial.map_id] using
+    Polynomial.IsRootEnumeration.splits h (by simp [charpoly_natDegree_eq_dim])
 
 /-- A square matrix has an enumeration of its eigenvalues if and only if its characteristic
 polynomial splits. -/
@@ -149,16 +141,15 @@ variable [Field K]
 eigenvalues. -/
 theorem exists_isEigenvalueEnumeration [IsAlgClosed K] (A : Matrix n n K) :
     ∃ α, A.IsEigenvalueEnumeration α :=
-  (exists_isEigenvalueEnumeration_iff_splits A).2 (IsAlgClosed.splits _)
+  A.charpoly_monic.exists_isRootEnumeration A.charpoly_natDegree_eq_dim
 
 /-- Over a field, the values of an enumeration of the eigenvalues of `A` form the spectrum
 of `A`. -/
 theorem IsEigenvalueEnumeration.range_eq_spectrum {A : Matrix n n K} {α : n → K}
     (h : A.IsEigenvalueEnumeration α) : Set.range α = spectrum K A := by
   ext z
-  rw [mem_spectrum_iff_isRoot_charpoly, ← mem_roots A.charpoly_monic.ne_zero,
-    ← (isEigenvalueEnumeration_iff_map_univ A α).1 h]
-  simp
+  rw [Polynomial.IsRootEnumeration.range_eq_rootSet h, mem_rootSet_of_ne A.charpoly_monic.ne_zero,
+    coe_aeval_eq_eval, mem_spectrum_iff_isRoot_charpoly, IsRoot.def]
 
 end Field
 
