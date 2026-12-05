@@ -48,7 +48,7 @@ no `γ > β`.
 The odd power `|x| ^ p x` has derivative `(p + 1) |x| ^ p` for `p ≥ 0`
 (`TauCeti.hasDerivAt_abs_rpow_mul_self`). In particular `x ↦ x |x|` is `C^1` with `2`-Lipschitz
 derivative `2 |x|` (`TauCeti.contDiff_mul_abs`, `TauCeti.holderWith_iteratedFDeriv_one_mul_abs`),
-and it is not `C^2` at the origin (`TauCeti.not_contDiffAt_two_mul_abs_zero`).
+and it is not `C^2` at the origin (`TauCeti.not_contDiffAt_mul_abs_zero`).
 -/
 
 public section
@@ -197,7 +197,7 @@ theorem not_contDiffAt_abs_rpow {k : ℕ} {p : ℝ} (hkp : (k : ℝ) < p)
 
 /-- The function `x ↦ x |x|` is not `C^2` at the origin: its derivative `2 |x|` is not
 differentiable there. -/
-theorem not_contDiffAt_two_mul_abs_zero : ¬ ContDiffAt ℝ 2 (fun x : ℝ ↦ x * |x|) 0 := by
+theorem not_contDiffAt_mul_abs_zero : ¬ ContDiffAt ℝ 2 (fun x : ℝ ↦ x * |x|) 0 := by
   intro hF
   rw [show (2 : WithTop ℕ∞) = ((1 : ℕ) : WithTop ℕ∞) + 1 by norm_num] at hF
   obtain ⟨f', ⟨u, hu, hf'⟩, hc⟩ := contDiffAt_succ_iff_hasFDerivAt.1 hF

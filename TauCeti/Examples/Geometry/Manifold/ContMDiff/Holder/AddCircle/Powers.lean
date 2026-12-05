@@ -39,7 +39,7 @@ The functions are `AddCircle.liftIco` of the power multiplied by a bump equal to
 `[-p/8, p/8]` and supported in `(-p/4, p/4)`, so `AddCircle.contMDiffHolder_liftIco` gives their
 Hölder class. All negative statements precompose with the quotient map `ℝ → AddCircle p`. The
 `x |x|` one then reduces to `x |x|` not being `C^2` at `0`
-(`TauCeti.not_contDiffAt_two_mul_abs_zero`); the `|x|^(k + β)` and composition ones use
+(`TauCeti.not_contDiffAt_mul_abs_zero`); the `|x|^(k + β)` and composition ones use
 `TauCeti.not_holderOnWith_iteratedFDeriv_abs_rpow`.
 -/
 
@@ -152,7 +152,7 @@ theorem not_contMDiffAt_mulAbs_zero : ¬ ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 2 (mulA
   rw [← AddCircle.coe_zero] at h
   have hcomp : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 2 (mulAbs p ∘ ((↑) : ℝ → AddCircle p)) 0 :=
     h.comp 0 (AddCircle.contMDiff_coe p 2 0)
-  exact not_contDiffAt_two_mul_abs_zero <|
+  exact not_contDiffAt_mul_abs_zero <|
     (contMDiffAt_iff_contDiffAt.1 hcomp).congr_of_eventuallyEq mulAbs_comp_coe_eventuallyEq.symm
 
 /-! ### `|x|^(k + β)` -/
