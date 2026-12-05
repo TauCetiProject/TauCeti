@@ -275,6 +275,20 @@ theorem cotangent_trans (g : V ≃L[ℝ] W) (h : W ≃L[ℝ] X) :
 theorem cotangent_symm (g : V ≃L[ℝ] W) : g.cotangent.symm = g.symm.cotangent :=
   (rfl)
 
+/-- **The linear cotangent lift of a dilation.** The linear cotangent lift of the dilation
+`x ↦ u x` by a unit `u` of `ℝ` is `(q, p) ↦ (u q, u⁻¹ p)`: covectors are rescaled by the inverse
+factor, so that the pairing `p(v)` of a covector with a vector is preserved. -/
+@[simp]
+theorem cotangent_smulLeft (u : ℝˣ) (x : V × StrongDual ℝ V) :
+    (smulLeft u : V ≃L[ℝ] V).cotangent x = (u • x.1, u⁻¹ • x.2) := by
+  refine Prod.ext ((cotangent_apply_fst _ x).trans (smulLeft_apply_apply u x.1))
+    (ContinuousLinearMap.ext fun w ↦ ?_)
+  have hs : (smulLeft u : V ≃L[ℝ] V).symm w = u⁻¹ • w := by
+    rw [symm_apply_eq, smulLeft_apply_apply, smul_inv_smul]
+  rw [cotangent_apply_snd_apply, hs, Units.smul_def]
+  -- The action of the unit `u⁻¹` on covectors is that of the real number `↑u⁻¹`.
+  exact _root_.map_smul x.2 ((u⁻¹ : ℝˣ) : ℝ) w
+
 /-- The cotangent lift of a continuous linear equivalence preserves the canonical symplectic
 forms. -/
 theorem strongDualCotangentSymplecticForm_cotangent (g : V ≃L[ℝ] W) (x y : V × StrongDual ℝ V) :
