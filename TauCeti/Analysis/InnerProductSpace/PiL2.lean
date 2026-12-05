@@ -69,6 +69,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.norm_sq_fin_two`: the squared norm on `ℝ²` is `x₀² + x₁²`.
 * `EuclideanSpace.sq_add_sq_add_sq_of_mem_sphere`: the coordinates of a point of the unit sphere
   of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`.
+* `EuclideanSpace.apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere`: a point of the unit
+  sphere of `ℝ³` lies on the first coordinate axis exactly when its first coordinate is `±1`.
 * `EuclideanSpace.sum_mul_dist_basisFun_le_sqrt`: a point of the standard simplex is, on average
   over the vertices weighted by its coordinates, at distance at most `√(1 - ‖x‖ ^ 2)` from them.
 * `EuclideanSpace.abs_sub_sum_mul_basisFun_le_sqrt`: consequently a `K`-Lipschitz function at a
@@ -269,6 +271,19 @@ theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
     x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = 1 := by
   have h : ‖x‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 hx, one_pow]
   rwa [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three] at h
+
+/-- A point of the unit sphere of `ℝ³` lies on the first coordinate axis, `x₁ = x₂ = 0`, exactly
+when its first coordinate is `±1`. -/
+theorem apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere
+    {x : EuclideanSpace ℝ (Fin 3)} (hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+    x 1 = 0 ∧ x 2 = 0 ↔ |x 0| = 1 := by
+  have h := sq_add_sq_add_sq_of_mem_sphere hx
+  rw [← pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero, sq_abs]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    simpa [h₁, h₂] using h
+  · intro h₀
+    exact ⟨by nlinarith, by nlinarith⟩
 
 /-- For a vector `x` whose coordinates sum to one, the `x`-weighted mean squared distance from
 `x` to the standard basis vectors is `1 - ‖x‖ ^ 2`. -/

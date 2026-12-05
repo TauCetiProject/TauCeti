@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # The rotating two-sphere as a symplectic toric manifold
@@ -111,13 +112,14 @@ scoped instance instSMul : SMul Circle S² where
 
 /-- The circle element `z` acts on the sphere as the rotation `axisRotate z` about the first axis.
 -/
+@[simp]
 theorem coe_smul (z : Circle) (x : S²) : ((z • x : S²) : ℝ³) = axisRotate z x :=
   (rfl)
 
 /-- The rotations about the first axis form an action of the circle on the sphere. -/
 scoped instance instMulAction : MulAction Circle S² where
-  one_smul x := Subtype.ext <| by simp [coe_smul]
-  mul_smul z z' x := Subtype.ext <| by simp [coe_smul, axisRotate_mul]
+  one_smul x := Subtype.ext <| by simp
+  mul_smul z z' x := Subtype.ext <| by simp [axisRotate_mul]
 
 /-- The rotation `(z, x) ↦ z • x` of the sphere is jointly smooth. -/
 scoped instance instContMDiffSMul : ContMDiffSMul (𝓡 1) (𝓡 2) ∞ Circle S² where
@@ -130,35 +132,16 @@ scoped instance instContMDiffSMul : ContMDiffSMul (𝓡 1) (𝓡 2) ∞ Circle S
     exact (p.1 • p.2).property
 
 /-- The rotations preserve the height `x₀`. -/
-@[simp]
 theorem coe_smul_apply_zero (z : Circle) (x : S²) : ((z • x : S²) : ℝ³) 0 = (x : ℝ³) 0 := by
   rw [coe_smul, axisRotate_apply_zero]
 
 /-! ### Poles, fixed points and stabilizers -/
 
-/-- The coordinates of a point of the unit sphere satisfy `x₀² + x₁² + x₂² = 1`. -/
-private theorem sq_add_sq_add_sq (x : S²) :
-    (x : ℝ³) 0 ^ 2 + (x : ℝ³) 1 ^ 2 + (x : ℝ³) 2 ^ 2 = 1 := by
-  have h := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property
-  simp only [dotProduct, Fin.sum_univ_three] at h
-  simpa [sq] using h
-
-/-- A point of the sphere lies on the axis, `x₁ = x₂ = 0`, exactly when its height is `±1`. -/
-private theorem apply_one_eq_zero_and_apply_two_eq_zero_iff {x : S²} :
-    (x : ℝ³) 1 = 0 ∧ (x : ℝ³) 2 = 0 ↔ |(x : ℝ³) 0| = 1 := by
-  have hx := sq_add_sq_add_sq x
-  rw [← pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero, sq_abs]
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    simpa [h₁, h₂] using hx
-  · intro h₀
-    exact ⟨by nlinarith, by nlinarith⟩
-
 /-- **A rotation fixes a point exactly when it is the identity or the point is a pole**, a point of
 height `±1`. -/
 theorem smul_eq_self_iff {z : Circle} {x : S²} : z • x = x ↔ z = 1 ∨ |(x : ℝ³) 0| = 1 := by
-  rw [← apply_one_eq_zero_and_apply_two_eq_zero_iff, ← Subtype.coe_inj, coe_smul,
-    axisRotate_eq_self_iff]
+  rw [← EuclideanSpace.apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere x.property,
+    ← Subtype.coe_inj, coe_smul, axisRotate_eq_self_iff]
   by_cases hx : (x : ℝ³) 1 = 0 ∧ (x : ℝ³) 2 = 0
   · simp [hx, Complex.ext_iff]
   · have hz : (⟨(x : ℝ³) 1, (x : ℝ³) 2⟩ : ℂ) ≠ 0 := fun h ↦
@@ -176,7 +159,8 @@ its height lies strictly between `-1` and `1`. -/
 theorem stabilizer_eq_bot_iff {x : S²} : MulAction.stabilizer Circle x = ⊥ ↔ |(x : ℝ³) 0| < 1 := by
   have hle : |(x : ℝ³) 0| ≤ 1 := by
     rw [← sq_le_one_iff_abs_le_one]
-    nlinarith [sq_add_sq_add_sq x, sq_nonneg ((x : ℝ³) 1), sq_nonneg ((x : ℝ³) 2)]
+    nlinarith [EuclideanSpace.sq_add_sq_add_sq_of_mem_sphere x.property, sq_nonneg ((x : ℝ³) 1),
+      sq_nonneg ((x : ℝ³) 2)]
   rw [lt_iff_le_and_ne, and_iff_right hle, Subgroup.eq_bot_iff_forall]
   refine ⟨fun h hx ↦ ?_, fun hx z hz ↦ (smul_eq_self_iff.1 hz).resolve_right hx⟩
   obtain ⟨z, hz⟩ := exists_ne (1 : Circle)
@@ -205,7 +189,7 @@ private theorem mvfderiv_coe_mfderiv_smul (z : Circle) (x : S²) (v : TangentSpa
     (ContMDiffSMul.contMDiff_const_smul (I := 𝓡 1) (n := ∞) z).mdifferentiable (by simp)
   have hcomp : ι ∘ (fun y : S² ↦ z • y) = axisRotateCLM z ∘ ι := by
     funext y
-    simp [coe_smul]
+    simp
   rw [← mvfderiv_comp_apply_of_eq x (hι _) (hrot x) rfl, hcomp,
     ContinuousLinearMap.mvfderiv_comp_apply _ (hι x), coe_axisRotateCLM]
 
@@ -249,7 +233,7 @@ theorem mvfderiv_coe_fundamentalVectorField (ξ : GroupLieAlgebra (𝓡 1) Circl
   have hcomp : ι ∘ (fun z : Circle ↦ z • x) =
       (fun w : ℂ ↦ axisRotate w x) ∘ fun z : Circle ↦ (z : ℂ) := by
     funext z
-    simp [coe_smul]
+    simp
   rw [fundamentalVectorField_apply, ← mvfderiv_comp_apply_of_eq 1 (hι _) (horbit 1) (one_smul _ x),
     hcomp, mvfderiv_comp_apply_of_differentiableAt (hderiv _).differentiableAt hcoe,
     (hderiv _).fderiv]
@@ -273,8 +257,8 @@ theorem momentMap_def : momentMap x = (x : ℝ³) 0 • ℓ :=
 
 /-- The value of the height moment map on `ξ` is `x₀ Im (ι_* ξ)`. -/
 theorem momentMap_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
-    momentMap x ξ = (x : ℝ³) 0 * (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).im :=
-  (rfl)
+    momentMap x ξ = (x : ℝ³) 0 * (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).im := by
+  simp [momentMap_def]
 
 /-- **The moment map along the generator of the rotations** `t ↦ exp (t i)` is the height `x₀`. -/
 @[simp]
@@ -332,11 +316,6 @@ theorem hamiltonianTorusData_momentMap : sphereAreaForm.HamiltonianTorusData mom
 
 /-! ### The sphere as a symplectic toric manifold -/
 
-/-- The sphere is connected. -/
-local instance : PreconnectedSpace S² :=
-  Subtype.preconnectedSpace (isConnected_sphere
-    (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_num) 0 zero_le_one).isPreconnected
-
 /-- The dimension of the sphere is twice that of the circle. -/
 private theorem finrank_eq_two_mul_finrank :
     finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 * finrank ℝ (EuclideanSpace ℝ (Fin 1)) := by
@@ -384,8 +363,7 @@ theorem range_momentMap : range momentMap = segment ℝ (-ℓ) ℓ := by
       mpullback_smul_sphereAreaForm, image_momentMap_fixedPoints, convexHull_pair, segment_symm]
 
 /-- **The vertices of the moment polytope are the images of the poles**: the extreme points of the
-moment polytope of the rotating sphere are its two endpoints `±ℓ`, which the moment map hits only
-at the poles. -/
+moment polytope of the rotating sphere are its two endpoints `±ℓ`. -/
 theorem extremePoints_convexHull_range_momentMap :
     (convexHull ℝ (range momentMap)).extremePoints ℝ = {ℓ, -ℓ} := by
   rw [← (isMomentMap_momentMap.bijOn_fixedPoints_extremePoints_convexHull_range

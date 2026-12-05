@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.Geometry.Manifold.Instances.Sphere
-import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -55,20 +54,14 @@ theorem re_mvfderiv_coe_circle (ξ : GroupLieAlgebra (𝓡 1) Circle) :
   obtain ⟨s, rfl⟩ : ∃ s : ℝ,
       (mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0 : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) s = ξ :=
     surjective_mfderiv_circleExp 0 ξ
-  have hcoe : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) 1 :=
-    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
-  have hcomp := mvfderiv_comp_apply_of_eq (g := fun z : Circle ↦ (z : ℂ))
-    (f := Circle.exp) 0 hcoe
-    ((contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero) Circle.exp_zero s
-  -- As in `mvfderiv_coe_mfderiv_circleExp`, the composite is read off by transitivity, the
-  -- coercion `Circle → ℂ` being `Subtype.val` through the definition `Circle`.
-  have h : mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1
-      (mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0 s) = s * Complex.I := by
-    refine hcomp.symm.trans ((mvfderiv_eq_fderiv_apply
-      (fun t : ℝ ↦ ((Circle.exp t : Circle) : ℂ)) 0 s).trans ?_)
-    rw [(hasDerivAt_coe_circleExp 0).hasFDerivAt.fderiv, ContinuousLinearMap.toSpanSingleton_apply]
-    simp [mul_comm]
-  rw [h]
+  have hs : mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0 s =
+      s • mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) :=
+    (congrArg (mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp 0) (mul_one s).symm).trans (map_smul _ s _)
+  -- The coercion `Circle → ℂ` blocks rewriting inside the goal, so the linearity of `ι_*` is
+  -- applied by transitivity (see `mvfderiv_coe_mfderiv_circleExp`).
+  refine congrArg Complex.re ((congrArg (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1) hs).trans
+    (((mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).map_smul s _).trans
+      (congrArg (s • ·) mvfderiv_coe_mfderiv_circleExp))) |>.trans ?_
   simp
 
 /-- **The fundamental vector fields of the circle action.** An element `ξ` of the Lie algebra of
