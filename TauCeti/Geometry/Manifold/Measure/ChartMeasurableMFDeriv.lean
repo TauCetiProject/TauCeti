@@ -33,9 +33,6 @@ strongly measurable on that set for the measure `volume` on the model.
   (`ContMDiff.isChartMeasurableMFDeriv_mfderiv`): its coefficients are the derivatives of the
   coordinate expressions `ψ ∘ u ∘ φ⁻¹`, continuous on the open set where they are read.
 
-This is the measurability notion for differentials of maps of SobolevMapsBetweenManifolds §3.2,
-there called `IsChartMeasurableMFDeriv`; it is stated for models with corners `I`, `J`.
-
 ## References
 
 * A. Convent, J. Van Schaftingen, *Intrinsic colocal weak derivatives and Sobolev spaces between
@@ -60,27 +57,39 @@ variable (I J) in
 /-- The set on which the coefficients of a family along `u` in the preferred charts at `x₀` and
 `y₀` are read: the points of the target of the chart at `x₀` that `u` maps into the source of the
 chart at `y₀`. -/
-@[expose] noncomputable def chartMFDerivDomain (x₀ : M) (y₀ : N) (u : M → N) : Set E :=
+noncomputable def chartPreimageDomain (x₀ : M) (y₀ : N) (u : M → N) : Set E :=
   (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' (u ⁻¹' (extChartAt J y₀).source)
+
+/-- Membership in `TauCeti.chartPreimageDomain`. -/
+@[simp] theorem mem_chartPreimageDomain {x₀ : M} {y₀ : N} {y : E} :
+    y ∈ chartPreimageDomain I J x₀ y₀ u ↔
+      y ∈ (extChartAt I x₀).target ∧ u ((extChartAt I x₀).symm y) ∈ (extChartAt J y₀).source :=
+  Iff.rfl
+
+/-- For a boundaryless source model and a continuous map `u`, the set on which the coefficients
+are read is open. -/
+theorem isOpen_chartPreimageDomain [I.Boundaryless] (hu : Continuous u) (x₀ : M) (y₀ : N) :
+    IsOpen (chartPreimageDomain I J x₀ y₀ u) :=
+  isOpen_extChartAt_target_inter_preimage (hu.isOpen_preimage _ (isOpen_extChartAt_source y₀)) x₀
 
 variable [MeasureSpace E]
 
 variable (I J) in
-/-- A family `Du x : T_xM →L[ℝ] T_{u x}N` along `u` is *chart measurable* when, for every source
-chart at `x₀` and target chart at `y₀`, its coefficients are almost everywhere strongly measurable,
-for the measure `volume` on the model, on the set of points of the source chart target that `u`
-maps into the target chart source. -/
+/-- A family `Du x : T_xM →L[ℝ] T_{u x}N` along `u` is *chart measurable* when, in the preferred
+charts `chartAt H x₀` and `chartAt H' y₀`, for every `x₀ : M` and `y₀ : N`, its coefficients are
+almost everywhere strongly measurable, for the measure `volume` on the model, on the set of points
+of the source chart target that `u` maps into the target chart source. -/
 def IsChartMeasurableMFDeriv (u : M → N)
     (Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x)) : Prop :=
   ∀ (x₀ : M) (y₀ : N),
     AEStronglyMeasurable (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u Du)
-      (volume.restrict (chartMFDerivDomain I J x₀ y₀ u))
+      (volume.restrict (chartPreimageDomain I J x₀ y₀ u))
 
 /-- Unfolding characterization of `IsChartMeasurableMFDeriv`. -/
 theorem isChartMeasurableMFDeriv_iff :
     IsChartMeasurableMFDeriv I J u Du ↔ ∀ (x₀ : M) (y₀ : N),
       AEStronglyMeasurable (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u Du)
-        (volume.restrict (chartMFDerivDomain I J x₀ y₀ u)) :=
+        (volume.restrict (chartPreimageDomain I J x₀ y₀ u)) :=
   Iff.rfl
 
 /-- For maps between normed spaces seen as manifolds over themselves, a family along `u` is chart
@@ -93,9 +102,11 @@ theorem isChartMeasurableMFDeriv_modelWithCornersSelf_iff {u : E → E'}
       chartTangentHom 𝓘(ℝ, E) 𝓘(ℝ, E') (chartAt E x₀) (chartAt E' y₀) u Du = Du := by
     ext y v
     simp only [chartAt_self_eq, chartTangentHom_refl]
+    -- `NormedSpace.fromTangentSpace` is Mathlib's identification of `TangentSpace 𝓘(ℝ, E) x` with
+    -- `E`, which is the identity by definition (Mathlib states no `_apply` lemma for it).
     rfl
-  have hdom (x₀ : E) (y₀ : E') : chartMFDerivDomain 𝓘(ℝ, E) 𝓘(ℝ, E') x₀ y₀ u = univ := by
-    simp [chartMFDerivDomain]
+  have hdom (x₀ : E) (y₀ : E') : chartPreimageDomain 𝓘(ℝ, E) 𝓘(ℝ, E') x₀ y₀ u = univ := by
+    ext; simp
   simp only [isChartMeasurableMFDeriv_iff, hcoeff, hdom, Measure.restrict_univ, forall_const]
 
 /-! ### Almost-everywhere changes and `C¹` maps -/
@@ -125,22 +136,20 @@ theorem _root_.ContMDiff.isChartMeasurableMFDeriv_mfderiv [I.Boundaryless] [IsMa
   fun x₀ y₀ ↦ by
   set φ := extChartAt I x₀
   set ψ := extChartAt J y₀
-  have hΩ : IsOpen (chartMFDerivDomain I J x₀ y₀ u) :=
-    isOpen_extChartAt_target_inter_preimage
-      (hu.continuous.isOpen_preimage _ (isOpen_extChartAt_source y₀)) x₀
+  have hΩ : IsOpen (chartPreimageDomain I J x₀ y₀ u) :=
+    isOpen_chartPreimageDomain hu.continuous x₀ y₀
   -- The coordinate expression is `C¹` on the open set where the coefficients are read.
-  have hC1 : ContDiffOn ℝ 1 (ψ ∘ u ∘ φ.symm) (chartMFDerivDomain I J x₀ y₀ u) :=
+  have hC1 : ContDiffOn ℝ 1 (ψ ∘ u ∘ φ.symm) (chartPreimageDomain I J x₀ y₀ u) :=
     (contMDiff_iff.1 hu).2 x₀ y₀
   -- Its derivative is the coefficient map, by the chain rule.
-  have hcoeff : ∀ y ∈ chartMFDerivDomain I J x₀ y₀ u, fderiv ℝ (ψ ∘ u ∘ φ.symm) y =
+  have hcoeff : ∀ y ∈ chartPreimageDomain I J x₀ y₀ u, fderiv ℝ (ψ ∘ u ∘ φ.symm) y =
       chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u (fun x ↦ mfderiv I J u x) y := by
     intro y hy
+    rw [mem_chartPreimageDomain, extChartAt_source] at hy
     have hz : y ∈ interior (extChartAt I x₀).target := by
       rw [(isOpen_extChartAt_target (I := I) x₀).interior_eq]; exact hy.1
-    have hy' : u ((extChartAt I x₀).symm y) ∈ (chartAt H' y₀).source := by
-      simpa only [mem_preimage, extChartAt_source] using hy.2
     exact (chartTangentHom_mfderiv (IsManifold.chart_mem_maximalAtlas x₀)
-      (IsManifold.chart_mem_maximalAtlas y₀) hz hy' (hu.mdifferentiableAt one_ne_zero)).symm
+      (IsManifold.chart_mem_maximalAtlas y₀) hz hy.2 (hu.mdifferentiableAt one_ne_zero)).symm
   refine ((hC1.continuousOn_fderiv_of_isOpen hΩ le_rfl).aestronglyMeasurable
     hΩ.measurableSet).congr ?_
   exact ae_restrict_of_forall_mem hΩ.measurableSet hcoeff
