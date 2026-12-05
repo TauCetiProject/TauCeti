@@ -11,7 +11,6 @@ import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.CharP.Two
 import TauCeti.NumberTheory.AddCharacter.Binary
-import TauCeti.NumberTheory.AddCharacter.LiftTrace
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
