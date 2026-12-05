@@ -60,7 +60,9 @@ degree `≥ m`: its homology is bounded below, and the truncations increase to `
   `TauCeti.DGAlgAugmentation.laurentPolynomialHomologyIso_inv_apply`: the class of a cycle of degree
   `p` goes to its coefficient of `T ^ p`, and `r` comes from the class of `r T ^ p`.
 * `TauCeti.DGAlgAugmentation.truncLE_laurentPolynomial_d_eq_zero`: the truncation `τ^{≤ k}` has
-  zero differential, and its terms are flat.
+  zero differential.
+* An unnamed instance makes every term of the truncation `τ^{≤ k}` a flat `R`-module, so that
+  `CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat` applies to it.
 * `TauCeti.DGAlgAugmentation.isIso_homologyMap_toCochainMap_ιTruncLE_laurentPolynomial` and
   `TauCeti.DGAlgAugmentation.isZero_truncLE_laurentPolynomial_homology`: its cohomology is that of
   `⊕_k R[k]` in degrees `p ≤ k`, through the inclusion, and vanishes above `k`.
