@@ -429,7 +429,8 @@ theorem toAbutmentOfFirstQuadrant_eq_fiveTermToAbutmentOne (h₁ : 1 ∈ I) :
     fiveTermToAbutmentOne_def, pageTwoIsoStepOne_def,
     WeakConvergence.grIsoPageXOfFirstQuadrant_def, WeakConvergence.grIsoPageXOfStabilisesAt_def,
     limitPageIsoStepOfFirstQuadrant_def]
-  -- Both sides are the same composite of isomorphisms, bracketed differently.
+  -- Both sides are the same composite of isomorphisms, bracketed differently. Its objects agree
+  -- only after unfolding the bidegree assignment, so `simp` and `rw` cannot rebracket it.
   exact (Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ _) ((Category.assoc _ _ _).symm.trans (Category.assoc _ _ _).symm))
 
@@ -446,7 +447,8 @@ theorem toAbutmentOfFirstQuadrant_eq_fiveTermToAbutmentTwo (h₂ : 2 ∈ I) :
     fiveTermToAbutmentTwo_def, pageThreeIsoStepTwo_def,
     WeakConvergence.grIsoPageXOfFirstQuadrant_def, WeakConvergence.grIsoPageXOfStabilisesAt_def,
     limitPageIsoStepOfFirstQuadrant_def]
-  -- Both sides are the same composite of isomorphisms, bracketed differently.
+  -- Both sides are the same composite of isomorphisms, bracketed differently. Its objects agree
+  -- only after unfolding the bidegree assignment, so `simp` and `rw` cannot rebracket it.
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ _) ((Category.assoc _ _ _).symm.trans (Category.assoc _ _ _).symm))))
 
@@ -463,7 +465,8 @@ theorem fromAbutmentOfFirstQuadrant_eq_fiveTermFromAbutmentOne (h₁ : 1 ∈ I) 
     fiveTermFromAbutmentOne_def, cokernelStepOneIsoPageThree_def,
     WeakConvergence.grIsoPageXOfFirstQuadrant_def, WeakConvergence.grIsoPageXOfStabilisesAt_def,
     cokernelStepOneIsoLimitPageOfFirstQuadrant_def]
-  -- Both sides are the same composite of isomorphisms, bracketed differently.
+  -- Both sides are the same composite of isomorphisms, bracketed differently. Its objects agree
+  -- only after unfolding the bidegree assignment, so `simp` and `rw` cannot rebracket it.
   exact congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _)
     ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _)))))
 
