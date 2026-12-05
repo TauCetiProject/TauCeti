@@ -116,7 +116,7 @@ theorem IsMorse.exists_relCWComplex_isIso_singularHomologyMap_sublevelPair
             (ContinuousMap.inclusion hC) fun _ hx ↦ hx) R n) := by
   obtain ⟨ε, hε, hεδ, C, _, _, hC, hcell, -, r, -, ⟨G⟩⟩ :=
     hf.exists_relCWComplex_sublevel_deformation hδ hcompact
-  exact ⟨ε, hε, hεδ, C, inferInstance, inferInstance, hC, hcell, fun R n ↦
+  exact ⟨ε, hε, hεδ, C, inferInstance, inferInstance, hC, fun m ↦ ⟨(hcell m).choose⟩, fun R n ↦
     TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
       (X := TopCat.of M) base_subset_complex hC r G R n⟩
 
@@ -147,7 +147,7 @@ theorem IsMorse.exists_singularHomology_sublevelPair_iso_sigma
   have hiso := TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
     (X := TopCat.of M) base_subset_complex hC r G R n
   exact ⟨(@asIso _ _ _ _ _ hiso).symm ≪≫ e ≪≫
-    Sigma.whiskerEquiv (hcell n).some fun _ ↦ Iso.refl R⟩
+    Sigma.whiskerEquiv (hcell n).choose fun _ ↦ Iso.refl R⟩
 
 /-- **The Morse numbers of a critical level.** Let `f` be a Morse function and `c` a value with a
 compact band `f⁻¹[c - δ, c + δ]`. For some `0 < ε ≤ δ`, the relative singular homology
@@ -176,7 +176,7 @@ theorem IsMorse.exists_finrank_singularHomology_sublevelPair_eq
   have hiso := TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
     (X := TopCat.of M) base_subset_complex hC r G V n
   refine ⟨Module.Finite.equiv (@asIso _ _ _ _ _ hiso).toLinearEquiv, ?_⟩
-  rw [← (@asIso _ _ _ _ _ hiso).toLinearEquiv.finrank_eq, ← Nat.card_congr (hcell n).some]
+  rw [← (@asIso _ _ _ _ _ hiso).toLinearEquiv.finrank_eq, ← Nat.card_congr (hcell n).choose]
   exact h
 
 /-- **Vanishing above the indices across a critical level.** Let `f` be a Morse function whose
