@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Hecke.Charpoly
 public import Mathlib.RingTheory.Etale.Basic
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Unramified.Field
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding

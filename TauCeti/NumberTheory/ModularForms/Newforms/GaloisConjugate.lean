@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 public import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
-import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.HeckeSlash.GaloisConjugate
 
 /-!
 # Galois conjugates of newforms
@@ -37,10 +37,6 @@ of `f`.
 
 ## Main results
 
-* `TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map`: the conjugate of a form of nebentypus
-  `χ` has nebentypus `σ ∘ χ`.
-* `HeckeRing.GL2.heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map`: `Tₚ f = c • f` if and only if
-  `Tₚ g = σ(c) • g`, at every prime `p`.
 * `HeckeRing.GL2.Newform.exists_χ_eq_and_qExpansion_eq_map`: the conjugate of a newform is a
   newform of the same level with nebentypus `σ ∘ χ`.
 
@@ -56,53 +52,9 @@ open scoped MatrixGroups
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-namespace TauCeti
-
-/-- **The conjugate of a form of nebentypus `χ` has nebentypus `σ ∘ χ`.** For `f ∈ S_k(N, χ)` and
-an automorphism `σ` of `ℂ`, some `g ∈ S_k(N, σ ∘ χ)` has the `q`-expansion of `f` with `σ`
-applied to every coefficient. -/
-theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map {χ : (ZMod N)ˣ →* ℂˣ}
-    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) (σ : ℂ ≃+* ℂ) :
-    ∃ g ∈ cuspFormCharSpace k ((Units.map σ.toMonoidHom).comp χ),
-      qExpansion 1 g = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f) := by
-  obtain ⟨g, hg⟩ := CuspForm.exists_qExpansion_diamondOpCusp_eq_map f σ
-  have hg₁ : qExpansion 1 g = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f) := by
-    simpa only [diamondOpCusp_one, LinearMap.id_apply] using hg 1
-  refine ⟨g, (mem_cuspFormCharSpace_iff k _ g).mpr fun d ↦ ?_, hg₁⟩
-  have h1 := one_mem_strictPeriods_Gamma1_map N
-  refine CuspForm.qExpansion_injective one_pos h1 ?_
-  simp only [diamondOpCuspHom_apply, hg d, diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hf,
-    FunLike.coe_smul, ModularForm.qExpansion_smul one_pos h1, hg₁]
-  ext n
-  simp
-
-end TauCeti
-
 namespace HeckeRing.GL2
 
 open TauCeti
-
-/-- **Hecke eigenvectors are carried to Hecke eigenvectors by conjugation.** Let `f ∈ S_k(N, χ)`
-and let `g` be a cusp form on `Γ₁(N)` whose `q`-expansion is that of `f` with an automorphism `σ`
-of `ℂ` applied to every coefficient. At every prime `p`, dividing the level or not,
-`Tₚ g = σ(c) • g` if and only if `Tₚ f = c • f`. -/
-theorem heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map {χ : (ZMod N)ˣ →* ℂˣ}
-    {f g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) {σ : ℂ ≃+* ℂ}
-    (hfg : qExpansion 1 g = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f)) {p : ℕ}
-    (hp : p.Prime) (c : ℂ) :
-    heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) g = σ c • g ↔
-      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f = c • f := by
-  -- `g` is the conjugate of `f`, so it has nebentypus `σ ∘ χ`
-  have hg : g ∈ cuspFormCharSpace k ((Units.map σ.toMonoidHom).comp χ) := by
-    obtain ⟨g', hg'χ, hg'⟩ := exists_mem_cuspFormCharSpace_qExpansion_eq_map hf σ
-    rwa [CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N)
-      (hfg.trans hg'.symm)]
-  rw [heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom hp hg,
-    heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom hp hf]
-  refine forall_congr' fun m ↦ Iff.trans ?_ σ.injective.eq_iff
-  simp only [hfg, PowerSeries.coeff_map, RingHom.coe_coe, map_sub, map_mul, apply_ite σ,
-    map_zero, map_zpow₀, map_natCast, MulChar.ofUnitHom_units_map_comp χ σ.toRingHom,
-    MulChar.ringHomComp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 namespace Newform
 
@@ -157,7 +109,8 @@ theorem exists_χ_eq_and_qExpansion_eq_map (f : Newform N k) (σ : ℂ ≃+* ℂ
   rw [ZMod.unitsMap_self, MonoidHom.comp_id] at hhχ
   have hGh := h.eq_qExpansion_coeff_one_smul_of_forall_prime_heckeTCuspNat_eq_smul (hhχ ▸ hGχ)
     fun p hp hpN ↦ by rw [hh p hp hpN, hGeig p hp hpN]
-  rw [show (qExpansion 1 G).coeff 1 = 1 by simp [hG], one_smul] at hGh
+  have hG₁ : (qExpansion 1 G).coeff 1 = 1 := by simp [hG]
+  rw [hG₁, one_smul] at hGh
   exact ⟨h, hhχ, by rw [← hGh, hG]⟩
 
 end Newform
