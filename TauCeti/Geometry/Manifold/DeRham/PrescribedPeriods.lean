@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Cover
 public import TauCeti.Geometry.Manifold.DeRham.LogDeriv
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
 
 /-!
@@ -50,7 +51,8 @@ is the change of `F` along the lift of the loop, from the constant-path point to
 * `TauCeti.deRhamCohomology.periodEquiv`, `TauCeti.deRhamCohomology.homologyPeriodEquiv`: the
   periods identify `H¹_dR(M)` with `Hom(π₁(M, x), ℝ)` and with `Hom(H₁(M; ℤ), ℝ)`.
 * `TauCeti.circlePeriodHom_surjective`: every integral homomorphism of `H₁(M; ℤ)` is the period
-  homomorphism of a smooth circle-valued map.
+  homomorphism of a smooth circle-valued map, which can be chosen with value `1` at a given point
+  (`TauCeti.exists_circlePeriodHom_eq_and_apply_eq_one`).
 
 ## References
 
@@ -220,6 +222,15 @@ theorem circlePeriodHom_surjective : Function.Surjective (circlePeriodHom I M) :
     AddMonoidHom.coe_ofClass, smul_apply, Complex.ofRealCLM_apply, Complex.ofReal_intCast,
     smul_eq_mul, L]
   ring
+
+/-- **Based maps with prescribed periods.** On a path-connected σ-compact manifold, every
+homomorphism `p : H₁(M; ℤ) → ℤ` is the period homomorphism of a smooth circle-valued map with
+value `1` at a given point. -/
+theorem exists_circlePeriodHom_eq_and_apply_eq_one (x₀ : M)
+    (p : Multiplicative (((singularChains ℤ).obj (.of M)).homology 1 →+ ℤ)) :
+    ∃ u : C^∞⟮I, M; 𝓡 1, Circle⟯, circlePeriodHom I M u = p ∧ u x₀ = 1 := by
+  obtain ⟨u, hu⟩ := circlePeriodHom_surjective (I := I) p
+  exact ⟨u * ContMDiffMap.const (u x₀)⁻¹, by simp [hu], by simp⟩
 
 end Homology
 

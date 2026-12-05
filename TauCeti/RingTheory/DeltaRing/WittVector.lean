@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.WittVector.Primitive.Basic
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 public import TauCeti.RingTheory.WittVector.Units
 
+import TauCeti.RingTheory.WittVector.AdicLift
+
 /-!
 # The `δ`-structure on `W(k)` for a perfect ring `k`
 
@@ -28,6 +30,14 @@ As the first Witt coordinate is the `p`-th power of the first Teichmüller coord
 distinguished exactly when the coefficient `a₁` of its Teichmüller expansion `x = ∑ᵢ [aᵢ] pⁱ` is
 a unit (Bhatt and Scholze, Lemma 2.33).
 
+This `δ`-structure is the only one. Ring homomorphisms out of `W(k)` into a `p`-adically separated
+ring are determined modulo `p` (`TauCeti.WittVector.eq_of_mk_comp_eq`), and every Frobenius lift
+agrees modulo `p` with the Witt vector Frobenius; so every Frobenius lift of `W(k)` is the Witt
+vector Frobenius, and a `δ`-structure on `W(k)`, which `p`-torsion-freeness makes determined by
+its Frobenius lift, is the one above. Likewise every ring homomorphism from `W(k)` to a
+`p`-torsion-free, `p`-adically separated `δ`-ring intertwines the Frobenius lifts, hence is a
+`δ`-map.
+
 ## Main declarations
 
 * `TauCeti.instDeltaRingWittVector`: the `δ`-structure on `W(k)` with Frobenius lift the Witt
@@ -40,11 +50,18 @@ a unit (Bhatt and Scholze, Lemma 2.33).
   distinguished Witt vectors agree.
 * `TauCeti.DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one`: `x` is distinguished
   exactly when its first Teichmüller coordinate `a₁` is a unit.
+* `TauCeti.WittVector.eq_frobenius_of_isFrobeniusLift`, `TauCeti.frobenius_wittVector_eq`: every
+  Frobenius lift of `W(k)`, in particular the Frobenius of every `δ`-structure, is the Witt vector
+  Frobenius.
+* `TauCeti.instUniqueDeltaRingWittVector`: `W(k)` has exactly one `δ`-structure.
+* `TauCeti.isDeltaMap_of_wittVector`, `TauCeti.isDeltaMap_wittVector`: every ring homomorphism
+  from `W(k)` to a `p`-torsion-free, `p`-adically separated `δ`-ring, for instance `W(k')` with
+  `k'` perfect, is a `δ`-map.
 
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  Example 3.3, Lemma 2.33.
+  Example 3.3, Definition 2.26, Remark 2.27, Corollary 2.31 and Lemma 2.33.
 * B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Remark 3.11.
 -/
 
@@ -100,5 +117,46 @@ theorem DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one (x : WittVecto
     IsDistinguished p x ↔ IsUnit (x.teichmullerCoeff 1) := by
   rw [isDistinguished_iff_isDistinguished_wittVector, WittVector.isDistinguished_iff,
     ← WittVector.teichmullerCoeff_pow, pow_one, isUnit_pow_iff (Fact.out : p.Prime).ne_zero]
+
+/-- **Every Frobenius lift of `W(k)` is the Witt vector Frobenius**, for a perfect ring `k` of
+characteristic `p`. -/
+theorem WittVector.eq_frobenius_of_isFrobeniusLift {φ : WittVector p k →+* WittVector p k}
+    (hφ : IsFrobeniusLift p φ) : φ = WittVector.frobenius :=
+  WittVector.eq_of_mk_comp_eq (Ideal.mem_span_singleton_self _) <| RingHom.ext fun x ↦
+    Ideal.Quotient.eq.2 <| Ideal.mem_span_singleton.2 <| by
+      simpa using
+        dvd_sub (hφ.dvd_sub_pow x) ((WittVector.isFrobeniusLift_frobenius p k).dvd_sub_pow x)
+
+/-- The Frobenius lift of any `δ`-structure on `W(k)` is the Witt vector Frobenius. -/
+theorem frobenius_wittVector_eq (d : DeltaRing p (WittVector p k)) :
+    @frobenius p _ _ _ d = WittVector.frobenius :=
+  WittVector.eq_frobenius_of_isFrobeniusLift (@isFrobeniusLift_frobenius p _ _ _ d)
+
+/-- **`W(k)` has exactly one `δ`-structure** for a perfect ring `k` of characteristic `p`
+(Bhatt and Scholze, Corollary 2.31). -/
+instance instUniqueDeltaRingWittVector : Unique (DeltaRing p (WittVector p k)) where
+  default := instDeltaRingWittVector
+  uniq d := ext_of_frobenius WittVector.isRegular_natCast fun x ↦ by
+    rw [frobenius_wittVector_eq d, ← frobenius_wittVector (p := p)]
+
+/-- **Every ring homomorphism out of `W(k)` is a `δ`-map**, into a `δ`-ring `B` in which `p` is a
+nonzerodivisor and which is `p`-adically separated. -/
+theorem isDeltaMap_of_wittVector {B : Type*} [CommRing B] [DeltaRing p B]
+    [IsHausdorff (Ideal.span {(p : B)}) B] (hB : IsRegular (p : B))
+    (f : WittVector p k →+* B) : IsDeltaMap p f := by
+  refine (isDeltaMap_iff_comp_frobenius hB f).2 <|
+    WittVector.eq_of_mk_comp_eq (Ideal.mem_span_singleton_self _) <| RingHom.ext fun x ↦
+      Ideal.Quotient.eq.2 <| Ideal.mem_span_singleton.2 ?_
+  -- both sides are congruent to `f x ^ p` modulo `p`
+  have h₁ := map_dvd f (natCast_dvd_frobenius_sub_pow (p := p) x)
+  have h₂ := natCast_dvd_frobenius_sub_pow (p := p) (f x)
+  rw [map_natCast, map_sub, map_pow] at h₁
+  simpa using dvd_sub h₁ h₂
+
+/-- **Every ring homomorphism `W(k) → W(k')` is a `δ`-map**, for perfect rings `k`, `k'` of
+characteristic `p`. -/
+theorem isDeltaMap_wittVector {k' : Type*} [CommRing k'] [CharP k' p] [PerfectRing k' p]
+    (f : WittVector p k →+* WittVector p k') : IsDeltaMap p f :=
+  isDeltaMap_of_wittVector WittVector.isRegular_natCast f
 
 end TauCeti

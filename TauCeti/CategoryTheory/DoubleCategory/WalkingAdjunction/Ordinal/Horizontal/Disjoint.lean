@@ -326,8 +326,22 @@ theorem cut_minusOrdinal_map_whiskerRight {p q : minus ⟶ plus} (α : p ⟶ q)
     simp [r', plusOrdinal_obj_loopPow, card_ofCard]
   have h1 := heq_of_eq (congrArg (fun k ↦ (plusOrdinal.op ⋙ cut).map k.op)
     (dualCell_whiskerRight α r))
-  have h2 := heq_of_eq (congrArg (fun k ↦ cut.map k.op)
-    (plusOrdinal_map_whiskerRight_g_comp (dualCell α) r'))
+  have hobj (s : plus ⟶ minus) :
+      plusOrdinal.obj (s ≫ (g ≫ r')) =
+        plusOrdinal.obj r' ⊗ forgetBot.obj (botOrdinal.obj s) := by
+    rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
+    erw [Cat.Hom.comp_obj, ordinalInterpretation_map_g_comp_eq]
+    rfl
+  have h2_eq {s t : plus ⟶ minus} (γ : s ⟶ t) :
+      plusOrdinal.map (γ ▷ (g ≫ r')) =
+        eqToHom (hobj s) ≫ (plusOrdinal.obj r' ◁ forgetBot.map (botOrdinal.map γ)) ≫
+          eqToHom (hobj t).symm := by
+    apply eq_of_heq
+    simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+    rw [plusOrdinal_map]
+    exact ordinalInterpretation.map₂_whiskerRight_app_heq γ (g ≫ r')
+      (forgetBot ⋙ tensorLeft (plusOrdinal.obj r')) (ordinalInterpretation_map_g_comp_eq r') .star
+  have h2 := heq_of_eq (congrArg (fun k ↦ cut.map k.op) (h2_eq (dualCell α)))
   erw [op_comp, op_comp, eqToHom_op, eqToHom_op, Functor.map_comp, Functor.map_comp,
     eqToHom_map, eqToHom_map] at h1
   simp only [op_comp, eqToHom_op, Functor.map_comp, eqToHom_map,

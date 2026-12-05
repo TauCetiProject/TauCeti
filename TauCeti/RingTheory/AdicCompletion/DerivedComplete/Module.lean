@@ -133,6 +133,22 @@ theorem telescope_apply_compLeft (f : R) (g : M →ₗ[R] N) (x : ℕ → M) (n 
     Function.comp_apply] using
     (congrFun (DFunLike.congr_fun (compLeft_comp_telescope f g) x) n).symm
 
+/-- The inverse of the telescope map commutes with postcomposition by a linear map. -/
+theorem telescope_symm_compLeft {f : R} (hM : Function.Bijective (telescope M f))
+    (hN : Function.Bijective (telescope N f)) (u : M →ₗ[R] N) (s : ℕ → M) :
+    (LinearEquiv.ofBijective (telescope N f) hN).symm (fun j ↦ u (s j)) =
+      fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j) := by
+  apply (LinearEquiv.ofBijective (telescope N f) hN).injective
+  rw [LinearEquiv.apply_symm_apply]
+  funext j
+  -- `change` unfolds the application of `LinearEquiv.ofBijective (telescope N f)` to the
+  -- telescope map itself; no rewrite lemma states this definitional equality.
+  change u (s j) = telescope N f
+    (fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j)) j
+  rw [telescope_apply_compLeft]
+  congr 1
+  exact (congrFun ((LinearEquiv.ofBijective (telescope M f) hM).apply_symm_apply s) j).symm
+
 /-- The telescope map of `f` is bijective on `M` if and only if it is bijective on a module
 linearly equivalent to `M`. -/
 theorem bijective_telescope_iff_of_linearEquiv (e : M ≃ₗ[R] N) (f : R) :

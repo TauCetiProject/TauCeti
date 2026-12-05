@@ -343,6 +343,15 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
 
+/-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
+vector lies in its kernel. -/
+theorem rank_lt_card_iff_exists_mulVec_eq_zero {K m ι : Type*} [Field K] [Fintype ι]
+    (A : Matrix m ι K) : A.rank < Fintype.card ι ↔ ∃ v ≠ 0, A *ᵥ v = 0 := by
+  rw [← Nat.sub_pos_iff_lt, ← finrank_ker_mulVecLin, Nat.pos_iff_ne_zero, ne_eq,
+    Submodule.finrank_eq_zero, ← ne_eq, Submodule.ne_bot_iff]
+  simp only [LinearMap.mem_ker, mulVecLin_apply]
+  exact ⟨fun ⟨v, hv, h0⟩ => ⟨v, h0, hv⟩, fun ⟨v, h0, hv⟩ => ⟨v, hv, h0⟩⟩
+
 /-- The kernel of a matrix over a field with independent rows has dimension equal to its
 number of columns minus its number of rows. -/
 theorem finrank_ker_mulVecLin_of_linearIndependent_rows {K m ι : Type*} [Field K]
