@@ -125,8 +125,8 @@ theorem ae_actionComponentKernel_eq_dirac_of_forall_smul_eq (h : ∀ (c : M) (x 
 /-- **Ergodic measures are their own components.** For an ergodic invariant probability, almost
 every component law is `μ`. -/
 theorem _root_.ErgodicSMul.ae_actionComponentKernel_eq {μ : Measure X} [IsProbabilityMeasure μ]
-    [SMulInvariantMeasure M X μ] (hμ : ErgodicSMul M X μ) :
-    ∀ᵐ x ∂μ, actionComponentKernel M μ x = μ := by
+    (hμ : ErgodicSMul M X μ) : ∀ᵐ x ∂μ, actionComponentKernel M μ x = μ := by
+  have := hμ.toSMulInvariantMeasure
   have htriv (s : Set X) (hs : MeasurableSet[aeSMulInvariants M μ] s) : μ s = 0 ∨ μ s = 1 := by
     rcases eventuallyEmptyOrUniv_iff.1 (ergodicSMul_iff_aeSMulInvariants.1 hμ s hs) with h | h
     · exact .inr ((prob_compl_eq_zero_iff (measurableSet_aeSMulInvariants.1 hs).1).1
