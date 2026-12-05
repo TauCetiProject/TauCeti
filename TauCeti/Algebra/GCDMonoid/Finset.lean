@@ -25,7 +25,7 @@ usually established, for instance by `Finset.gcd_div_eq_one`.
 
 * `Finset.gcd_eq_one_iff_exists_sum_natCast_mul_eq_one`: `s.gcd f = 1` in `ℕ` if and only if
   `∑ i ∈ s, f i * c i = 1` for some `c : ι → ℤ`.
-* `Finset.gcd_natCast`: the gcd in `ℤ` of natural numbers is their gcd in `ℕ`.
+* `Finset.natCast_gcd`: the gcd in `ℕ` of natural numbers, cast to `ℤ`, is their gcd in `ℤ`.
 -/
 
 public section
@@ -47,12 +47,13 @@ theorem gcd_eq_one_iff_exists_sum_natCast_mul_eq_one {ι : Type*} {s : Finset ι
     rw [Nat.cast_one, ← hc]
     exact Finset.dvd_sum fun i hi => (Int.natCast_dvd_natCast.2 (Finset.gcd_dvd hi)).mul_right _
 
-/-- The greatest common divisor in `ℤ` of natural numbers `f i`, `i ∈ s`, is their greatest common
-divisor in `ℕ`. -/
-theorem gcd_natCast {ι : Type*} {s : Finset ι} {f : ι → ℕ} :
-    s.gcd (fun i ↦ (f i : ℤ)) = ((s.gcd f : ℕ) : ℤ) :=
-  Int.dvd_antisymm Int.finsetGcd_nonneg (Int.natCast_nonneg _)
-    (Int.dvd_natCast.2 <| Finset.dvd_gcd fun _ hi ↦ Int.dvd_natCast.1 (Finset.gcd_dvd hi))
+/-- The greatest common divisor in `ℕ` of natural numbers `f i`, `i ∈ s`, cast to `ℤ`, is their
+greatest common divisor in `ℤ`. -/
+@[simp, norm_cast]
+theorem natCast_gcd {ι : Type*} {s : Finset ι} {f : ι → ℕ} :
+    ((s.gcd f : ℕ) : ℤ) = s.gcd (fun i ↦ (f i : ℤ)) :=
+  Int.dvd_antisymm (Int.natCast_nonneg _) Int.finsetGcd_nonneg
     (Finset.dvd_gcd fun _ hi ↦ Int.natCast_dvd_natCast.2 (Finset.gcd_dvd hi))
+    (Int.dvd_natCast.2 <| Finset.dvd_gcd fun _ hi ↦ Int.dvd_natCast.1 (Finset.gcd_dvd hi))
 
 end Finset

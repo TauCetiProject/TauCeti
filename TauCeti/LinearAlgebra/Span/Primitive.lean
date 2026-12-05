@@ -78,7 +78,7 @@ theorem forall_natCast_mul_eq_iff_mem_span_div_gcd {ι : Type*} [Fintype ι]
       v ∈ Submodule.span ℤ {fun i ↦ ((m i / Finset.univ.gcd m : ℕ) : ℤ)} := by
   obtain ⟨i₀, hi₀⟩ := hm
   rw [forall_mul_eq_iff_mem_span_div_gcd (fun i ↦ (m i : ℤ)) ⟨i₀, Int.natCast_ne_zero.mpr hi₀⟩,
-    Finset.gcd_natCast]
+    ← Finset.natCast_gcd]
   simp only [Int.natCast_div]
 
 end TauCeti
