@@ -53,6 +53,8 @@ automorphisms of `K_{f(L/K)} / K` that extend to `L`.
   `K_{f(L/K)} ≤ L`.
 * `IntermediateField.natCard_algEquiv_eq_mul_inertiaDegree_of_normal`: for normal `L / K`,
   `#Aut_K(L) = #Aut_{K_{f(L/K)}}(L) · f(L / K)`.
+* `IntermediateField.natCard_algEquiv_extendScalars_eq_finrank_div_of_normal`: for normal `L / K`,
+  `#Aut_{K_{f(L/K)}}(L) = [L : K] / f(L / K)`.
 * `IntermediateField.natCard_algEquiv_eq_of_isTotallyRamified`: for totally ramified `L / K`,
   `#Aut_K(L) = #Aut_{K_1}(L)`.
 * `IntermediateField.ncard_isomorphic_restrictScalars_mul_natCard_eq_inertiaDegree`: the number
@@ -356,6 +358,19 @@ theorem natCard_algEquiv_eq_mul_inertiaDegree_of_normal
         L.inertiaDegree := by
   rw [natCard_algEquiv_eq_mul_of_normal L.unramifiedExtension_inertiaDegree_le,
     natCard_algEquiv_unramifiedExtension L.inertiaDegree_pos.ne']
+
+/-- When `L` is finite and normal over `K`, it has `[L : K] / f(L / K)` automorphisms over its
+unramified part `U = unramifiedExtension K (SeparableClosure K) L.inertiaDegree`. -/
+theorem natCard_algEquiv_extendScalars_eq_finrank_div_of_normal
+    (L : IntermediateField K (SeparableClosure K)) [Module.Finite K L] [Normal K L] :
+    Nat.card (extendScalars L.unramifiedExtension_inertiaDegree_le ≃ₐ[
+          unramifiedExtension K (SeparableClosure K) L.inertiaDegree]
+          extendScalars L.unramifiedExtension_inertiaDegree_le) =
+      Module.finrank K L / L.inertiaDegree := by
+  have := Algebra.isSeparable_tower_bot_of_isSeparable K L (SeparableClosure K)
+  have : IsGalois K L := ⟨⟩
+  rw [← IsGalois.card_aut_eq_finrank, L.natCard_algEquiv_eq_mul_inertiaDegree_of_normal,
+    Nat.mul_div_cancel _ L.inertiaDegree_pos]
 
 /-- When `L` is finite and totally ramified over `K`, `Nat.card (L ≃ₐ[K] L)` equals the
 cardinality of the `U`-automorphism group of

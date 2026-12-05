@@ -20,8 +20,8 @@ nonarchimedean local field `K` by its unramified part `L ⊓ K^{ur} = K_{f(L/K)}
 
 * The finiteness of `L` is needed: `K^{ur}` is its own unramified part, but it is infinite over
   `K`, so its totalized residue degree is `0` and `K_0 = K ≠ K^{ur}`.
-* `K` is its own unramified part `K_1`, and so is the totally ramified `ℚ_2(i)`
-  (`IntermediateField.inf_maximalUnramifiedExtension_eq_bot_iff`), while `K_f` is its own
+* `K` is its own unramified part `K_1`, the totally ramified `ℚ_2(i)` has unramified part `K`
+  (`IntermediateField.inf_maximalUnramifiedExtension_eq_bot_iff`), and `K_f` is its own
   unramified part.
 * For the unramified `L = K_f`, the count reads `f = 1 · f`, and `K_f` is the only subextension in
   its isomorphism class, giving the orbit count `1 · f = f`.
@@ -83,8 +83,8 @@ example : Nat.card ((⊥ : IntermediateField K (SeparableClosure K)) ≃ₐ[K]
   rw [IsGalois.card_aut_eq_finrank, IntermediateField.finrank_bot, inertiaDegree_bot]
   exact ⟨rfl, rfl⟩
 
-/-- The automorphism count for the unramified `L = K_f`: `f = 1 · f`, since `K_f` has no
-automorphism over its own unramified part. -/
+/-- The automorphism count for the unramified `L = K_f`: `f = 1 · f`, since `K_f` has only the
+identity automorphism over its own unramified part. -/
 example {f : ℕ} (hf : f ≠ 0) :
     Nat.card (extendScalars
         (unramifiedExtension K (SeparableClosure K) f).unramifiedExtension_inertiaDegree_le ≃ₐ[
@@ -93,11 +93,8 @@ example {f : ℕ} (hf : f ≠ 0) :
         extendScalars
           (unramifiedExtension K (SeparableClosure K) f).unramifiedExtension_inertiaDegree_le) =
       1 := by
-  have h := natCard_algEquiv_eq_mul_inertiaDegree_of_normal
-    (unramifiedExtension K (SeparableClosure K) f)
-  rw [natCard_algEquiv_unramifiedExtension hf] at h
-  exact Nat.eq_of_mul_eq_mul_right (IntermediateField.inertiaDegree_pos _)
-    (h.symm.trans (by rw [one_mul, inertiaDegree_unramifiedExtension hf]))
+  rw [natCard_algEquiv_extendScalars_eq_finrank_div_of_normal, finrank_unramifiedExtension hf,
+    inertiaDegree_unramifiedExtension hf, Nat.div_self (Nat.pos_of_ne_zero hf)]
 
 /-- The orbit count for the unramified `L = K_f`: `K_f` is alone in its isomorphism class, so the
 count reads `1 · f = f`. -/
@@ -182,7 +179,7 @@ theorem inertiaDegree_unramifiedExtension_two_sup_adjoin_padicTwo {x : Separable
         (unramifiedExtension_le_maximalUnramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 4))
     omega
   have := Nat.le_of_dvd four_pos hdvd
-  interval_cases L.inertiaDegree <;> simp_all
+  interval_cases L.inertiaDegree <;> omega
 
 /-- `ℚ_2(ζ_12) = ℚ_4(i)` is normal over `ℚ_2`, as the compositum of two quadratic extensions. -/
 private theorem normal_unramifiedExtension_two_sup_adjoin_padicTwo {x : SeparableClosure ℚ_[2]}
@@ -193,8 +190,8 @@ private theorem normal_unramifiedExtension_two_sup_adjoin_padicTwo {x : Separabl
     ⟨(mem_totallyRamifiedOfDegree_iff.1 (adjoin_mem_totallyRamifiedOfDegree_two_padicTwo hx)).1⟩
   infer_instance
 
-/-- **The orbit count for `ℚ_2(ζ_12)`**: it is normal over `ℚ_2`, so it is alone in its
-isomorphism class and has `4` automorphisms, `1 · 4 = 4`. -/
+/-- **The automorphism count for `ℚ_2(ζ_12)`**: `#Aut_{ℚ_2}(ℚ_4(i)) = 4`. The proof uses that it
+is normal over `ℚ_2`, so it is alone in its isomorphism class. -/
 theorem natCard_algEquiv_unramifiedExtension_two_sup_adjoin_padicTwo
     {x : SeparableClosure ℚ_[2]} (hx : x ^ 2 = -1) :
     Nat.card ((unramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2 ⊔ ℚ_[2]⟮x⟯ :
@@ -222,10 +219,9 @@ theorem natCard_algEquiv_extendScalars_unramifiedExtension_two_sup_adjoin_padicT
   set L : IntermediateField ℚ_[2] (SeparableClosure ℚ_[2]) :=
     unramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2 ⊔ ℚ_[2]⟮x⟯
   have : Normal ℚ_[2] L := normal_unramifiedExtension_two_sup_adjoin_padicTwo hx
-  have h := L.natCard_algEquiv_eq_mul_inertiaDegree_of_normal
-  rw [natCard_algEquiv_unramifiedExtension_two_sup_adjoin_padicTwo hx] at h
-  exact Nat.eq_of_mul_eq_mul_right (IntermediateField.inertiaDegree_pos _)
-    (h.symm.trans (by rw [inertiaDegree_unramifiedExtension_two_sup_adjoin_padicTwo hx]))
+  rw [L.natCard_algEquiv_extendScalars_eq_finrank_div_of_normal,
+    finrank_unramifiedExtension_two_sup_adjoin_padicTwo hx,
+    inertiaDegree_unramifiedExtension_two_sup_adjoin_padicTwo hx]
 
 /-- **The class of `ℚ_2(ζ_12)` over `ℚ_4` is fixed**: both automorphisms of `ℚ_4` extend to
 `ℚ_4(i)`, so the automorphism count reads `4 = 2 · 2`. -/
