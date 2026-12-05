@@ -30,8 +30,9 @@ over `ℂ_p` has points of type (4).
 Because `PadicAlgCl p` and `ℂ_[p]` are algebraically closed nontrivially normed fields, their
 positive norms are dense in `(0, ∞)`, making both fields densely normed. The file also compares the
 valuation with the norm, records `‖p‖ = p⁻¹ < 1` (also `‖p‖ < 1` in `PadicAlgCl p`) and the
-residue characteristic, and provides the integral coefficient inclusion and topological
-nilpotence of `ζ - 1` for `p`-th roots of unity.
+residue characteristic, provides the integral coefficient inclusion and topological
+nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integers of
+`PadicAlgCl p` as a valuation subring.
 
 ## Main results
 
@@ -54,6 +55,9 @@ nilpotence of `ζ - 1` for `p`-th roots of unity.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
 * `PadicComplex.denselyNormedField`, `PadicAlgCl.denselyNormedField`: `ℂ_[p]` and `PadicAlgCl p`
   are densely normed fields.
+* `PadicAlgCl.integerValuationSubring`: the ring of integers of `PadicAlgCl p` as a valuation
+  subring, characterised by `PadicAlgCl.mem_integerValuationSubring` (norm at most `1`) and
+  `PadicAlgCl.mem_nonunits_integerValuationSubring` (nonunits: norm less than `1`).
 
 ## References
 
@@ -213,5 +217,36 @@ example :
     (inferInstance : NontriviallyNormedField (PadicAlgCl p)) =
       PadicAlgCl.nontriviallyNormedField p := by
   with_reducible_and_instances rfl
+
+/-- The ring of integers of `PadicAlgCl p`, as a valuation subring: the elements of norm at
+most `1` for the `p`-adic valuation. -/
+noncomputable def integerValuationSubring : ValuationSubring (PadicAlgCl p) :=
+  Valued.v.valuationSubring
+
+variable {p}
+
+/-- An element of `PadicAlgCl p` lies in its ring of integers exactly when its norm is at
+most `1`. -/
+@[simp]
+theorem mem_integerValuationSubring {x : PadicAlgCl p} :
+    x ∈ integerValuationSubring p ↔ ‖x‖ ≤ 1 := by
+  rw [integerValuationSubring, Valuation.mem_valuationSubring_iff, ← Valuation.mem_integer_iff]
+  exact Valued.integer.mem_iff
+
+/-- An element of `PadicAlgCl p` is a nonunit of its ring of integers exactly when its norm
+is less than `1`. -/
+@[simp]
+theorem mem_nonunits_integerValuationSubring {x : PadicAlgCl p} :
+    x ∈ (integerValuationSubring p).nonunits ↔ ‖x‖ < 1 := by
+  rw [integerValuationSubring, ValuationSubring.mem_nonunits_iff,
+    ← (Valuation.isEquiv_valuation_valuationSubring Valued.v).lt_one_iff_lt_one,
+    PadicAlgCl.valuation_def, ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
+
+/-- The ring of integers of `PadicAlgCl p` is the ring of integers of its valued-field
+valuation. -/
+theorem integers_integerValuationSubring :
+    Valuation.Integers (Valued.v : Valuation (PadicAlgCl p) _)
+      (integerValuationSubring p).toSubring :=
+  Valuation.integer.integers _
 
 end PadicAlgCl
