@@ -36,6 +36,7 @@ lies in the positions of its signs.
 
 * `TauCeti.DyadicJordanProfile.exists_isCompartment_of_mem_typeI`: every constituent of type I
   lies in a compartment.
+* `TauCeti.DyadicJordanProfile.IsCompartment.eq_of_le_of_le`: and that compartment is unique.
 * `TauCeti.TwoAdicSymbol.eqvGen_move_iff_of_sign_eq`: symbols with the same signs are related by
   moves if and only if they have the same ranks, types and compartment oddities.
 * `LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_compartmentOddity_eq`: the corresponding
@@ -103,6 +104,22 @@ theorem exists_isCompartment_of_mem_typeI {i : ℕ} (hi : i ∈ P.typeI) :
       rcases eq_or_lt_of_le (Finset.mem_Icc.mp hk).1 with hk' | hk'
       · rwa [← hk']
       · exact Nat.find_spec hc k (Finset.mem_Icc.mpr ⟨by omega, (Finset.mem_Icc.mp hk).2⟩)
+
+/-- The compartment containing a scale is unique: two compartments sharing a scale coincide. -/
+theorem IsCompartment.eq_of_le_of_le {P : DyadicJordanProfile} {c d c' d' i : ℕ}
+    (h : P.IsCompartment c d) (h' : P.IsCompartment c' d') (hci : c ≤ i) (hid : i ≤ d)
+    (hc'i : c' ≤ i) (hid' : i ≤ d') : c = c' ∧ d = d' := by
+  obtain ⟨-, hmem, hc, hd⟩ := h
+  obtain ⟨-, hmem', hc', hd'⟩ := h'
+  refine ⟨le_antisymm ?_ ?_, le_antisymm ?_ ?_⟩
+  · by_contra hlt
+    exact hc.resolve_left (by omega) (hmem' (c - 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩))
+  · by_contra hlt
+    exact hc'.resolve_left (by omega) (hmem (c' - 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩))
+  · by_contra hlt
+    exact hd' (hmem (d' + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩))
+  · by_contra hlt
+    exact hd (hmem' (d + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩))
 
 end DyadicJordanProfile
 
