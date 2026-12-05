@@ -27,6 +27,7 @@ order in the ring of integers.
 
 ## Main results
 
+* `Subalgebra.index_eq_card`: the index is the cardinality of `𝓞_E / Λ`.
 * `Subalgebra.nsmul_index_mem`: `[𝓞_E : Λ] • x ∈ Λ` for every `x ∈ 𝓞_E`.
 * `Subalgebra.index_dvd_index_of_le`: a larger subalgebra has an index dividing that of a smaller
   one.
@@ -52,6 +53,13 @@ noncomputable def index (Λ : Subalgebra ℤ E) : ℕ :=
 theorem index_def (Λ : Subalgebra ℤ E) :
     index Λ = (Subalgebra.toSubmodule Λ).toAddSubgroup.relIndex
       (Subalgebra.toSubmodule (integralClosure ℤ E)).toAddSubgroup :=
+  (rfl)
+
+/-- The index of `Λ` is the cardinality of the quotient of `𝓞_E` by the elements lying in `Λ`,
+that is, of `𝓞_E / Λ` when `Λ ≤ 𝓞_E`. -/
+theorem index_eq_card (Λ : Subalgebra ℤ E) :
+    index Λ = Nat.card (integralClosure ℤ E ⧸
+      (Subalgebra.toSubmodule Λ).comap (integralClosure ℤ E).val.toLinearMap) :=
   (rfl)
 
 /-- The index multiplies the integral closure into `Λ`: `[𝓞_E : Λ] • x ∈ Λ` for `x ∈ 𝓞_E`. -/

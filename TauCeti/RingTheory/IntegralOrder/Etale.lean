@@ -8,23 +8,23 @@ module
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.IntegralOrder.Index
 public import TauCeti.RingTheory.IntegralOrder.Maximal
+public import TauCeti.RingTheory.Japanese
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.RingTheory.Ideal.Quotient.Index
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
-import TauCeti.RingTheory.Japanese
 
 /-!
 # Orders in étale algebras
 
-Let `R` be an integrally closed noetherian domain with fraction field `F`, and let `E` be an étale
-`F`-algebra, that is, a finite product of finite separable field extensions of `F`. The integral
-closure `𝓞_E` of `R` in `E` is a finite `R`-module (`TauCeti.Ring.finite_integralClosure_of_etale`)
-spanning `E` over `F`, so it is an `R`-order, and since every element of an order is integral,
-`𝓞_E` is the unique maximal order: it contains every order. A subalgebra lying between an order
-`Λ` and `𝓞_E` is finitely generated, hence an order, so the overorders of `Λ` are exactly the
-interval `[Λ, 𝓞_E]` of subalgebras.
+Let `R` be a noetherian N-1 domain (`TauCeti.Ring.IsN1`), for instance an integrally closed
+noetherian domain, with fraction field `F`, and let `E` be an étale `F`-algebra, that is, a finite
+product of finite separable field extensions of `F`. The integral closure `𝓞_E` of `R` in `E` is a
+finite `R`-module (`TauCeti.Ring.finite_integralClosure_of_etale`) spanning `E` over `F`, so it is
+an `R`-order, and since every element of an order is integral, `𝓞_E` is the unique maximal order: it
+contains every order. A subalgebra lying between an order `Λ` and `𝓞_E` is finitely generated, hence
+an order, so the overorders of `Λ` are exactly the interval `[Λ, 𝓞_E]` of subalgebras.
 
 Over `R = ℤ`, an order `Λ` and `𝓞_E` are full `ℤ`-lattices in `E`, so `𝓞_E / Λ` is finite: the
 index `n = [𝓞_E : Λ]` (`Subalgebra.index`) is nonzero. Each overorder of `Λ` lies between
@@ -64,10 +64,11 @@ section Etale
 
 variable {R F E : Type*} [CommRing R] [Field F] [CommRing E] [Algebra R F] [IsFractionRing R F]
   [Algebra F E] [Algebra R E] [IsScalarTower R F E] [Algebra.Etale F E]
-  [IsIntegrallyClosed R] [IsNoetherianRing R]
+  [TauCeti.Ring.IsN1 R] [IsNoetherianRing R]
 
-/-- **The maximal order of an étale algebra.** The integral closure of an integrally closed
-noetherian domain `R` in an étale algebra over its fraction field is an `R`-order. -/
+/-- **The maximal order of an étale algebra.** The integral closure of a noetherian N-1 domain
+`R`, for instance an integrally closed one, in an étale algebra over its fraction field is an
+`R`-order. -/
 theorem integralClosure_isOrder_of_etale : IsOrder F (integralClosure R E) := by
   have : FiniteDimensional F E := Algebra.FormallyUnramified.finite_of_free F E
   exact isOrder_iff.2

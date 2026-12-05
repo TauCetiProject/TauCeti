@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Discriminant
 public import TauCeti.RingTheory.IntegralOrder.Etale
-import TauCeti.RingTheory.Etale.Discriminant
+import TauCeti.RingTheory.Etale.Field
 
 /-!
 # Number-field orders as orders of an étale algebra
@@ -85,7 +85,7 @@ theorem index_toSubalgebra (O : NumberFieldOrder K) :
 orders. -/
 theorem finite_setOf_toSubalgebra_le (O : NumberFieldOrder K) :
     {O' : NumberFieldOrder K | O.toSubalgebra ≤ O'.toSubalgebra}.Finite := by
-  have := (Algebra.etale_iff_traceForm_nondegenerate ℚ K).2 (traceForm_nondegenerate ℚ K)
+  have := Algebra.Etale.of_isSeparable ℚ K
   refine (O.isOrder.finite_setOf_overorder.preimage fun O₁ _ O₂ _ h => ext h).subset ?_
   exact fun O' hO' => ⟨hO', O'.isOrder⟩
 
