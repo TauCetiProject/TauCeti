@@ -311,30 +311,24 @@ theorem principalMinorProd_eq_one_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_
   rw [principalMinorProd_def]
   refine prod_eq_one fun t _ ↦ ?_
   set s : Finset ι := univ.filter fun a ↦ t ≤ w a
+  have hs : ∀ i, w i = 0 → (i ∈ s ↔ t ≤ 0) := fun i hi ↦ by simp [s, hi]
+  clear_value s
   by_cases ht : t ≤ 0
   · rw [ite_eq_left ht, div_eq_one_iff_eq hx_det]
     have hdet := Matrix.twoBlockTriangular_det x (· ∈ s) fun i hi j hj ↦ by
-      have hwi : w i ≠ 0 := by
-        simp only [s, mem_filter, mem_univ, true_and, not_le] at hi
-        omega
       have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
-      simp [hx i j hwi, hij]
+      simp [hx i j fun h0 ↦ hi ((hs i h0).2 ht), hij]
     have h22 : x.toBlock (· ∉ s) (· ∉ s) = 1 := by
       ext ⟨i, hi⟩ ⟨j, hj⟩
-      have hwi : w i ≠ 0 := by
-        simp only [s, mem_filter, mem_univ, true_and, not_le] at hi
-        omega
-      simp [toBlock, hx i j hwi, Matrix.one_apply, Subtype.ext_iff]
+      simp [hx i j fun h0 ↦ hi ((hs i h0).2 ht), Matrix.one_apply, Subtype.ext_iff]
     rw [h22, det_one, mul_one] at hdet
-    rw [principalMinor_def, hdet]
-    convert rfl
+    rw [principalMinor_def, hdet, toBlock_def]
+    -- the two sides differ only in the `Fintype` instance on `s`
+    exact congr(@det _ _ $(Subsingleton.elim _ _) _ _ _)
   · rw [ite_eq_right ht, div_one]
     have h1 : x.submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) = 1 := by
       ext ⟨i, hi⟩ ⟨j, hj⟩
-      have hwi : w i ≠ 0 := by
-        simp only [s, mem_filter, mem_univ, true_and] at hi
-        omega
-      simp [hx i j hwi, Matrix.one_apply, Subtype.ext_iff]
+      simp [hx i j fun h0 ↦ ht ((hs i h0).1 hi), Matrix.one_apply, Subtype.ext_iff]
     rw [principalMinor_def, h1, det_one]
 
 /-- Left multiplication by an invertible matrix `x` that is block triangular for `w` and agrees
