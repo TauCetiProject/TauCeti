@@ -121,23 +121,18 @@ theorem smul_twistedTranslate_translatedTheta (ht : t ∉ L.lattice) (h2t : 2 * 
     ← two_mul]
   simpa using h
 
-/-- At a half-period `t ∉ Λ`, `‖(T_u σ) (z)‖ = ‖(T_t σ) (0)‖ * ‖(T_(u + t) θ) (z)‖` for all
-`u, z : ℂ`. -/
-theorem norm_twistedTranslate_reducedSigma (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice)
-    (u z : ℂ) :
-    ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma z‖ =
-      ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0‖ *
-        ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate (u + t) (L.translatedTheta t) z‖ := by
+/-- At a half-period `t ∉ Λ`,
+`T_u σ = -((T_t σ) (0) * exp (-π i E (u, t))) • T_(u + t) θ` for all `u : ℂ`. -/
+theorem twistedTranslate_reducedSigma (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) (u : ℂ) :
+    (ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma =
+      -((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 *
+          exp (-(Real.pi * I * (ZLattice.sigmaSignData L.lattice).riemannForm u t))) •
+        (ZLattice.sigmaSignData L.lattice).twistedTranslate (u + t) (L.translatedTheta t) := by
   have h := congrArg ((ZLattice.sigmaSignData L.lattice).twistedTranslate u)
     (L.smul_twistedTranslate_translatedTheta ht h2t)
-  rw [map_neg, map_smul, AppellHumbertData.twistedTranslate_twistedTranslate] at h
-  have hexp : ‖exp (-(↑Real.pi * I *
-      ↑((ZLattice.sigmaSignData L.lattice).riemannForm u t)))‖ = 1 := by
-    rw [show -(↑Real.pi * I * ↑((ZLattice.sigmaSignData L.lattice).riemannForm u t)) =
-      ↑(-(Real.pi * (ZLattice.sigmaSignData L.lattice).riemannForm u t)) * I by push_cast; ring]
-    exact Complex.norm_exp_ofReal_mul_I _
-  have hz := congrArg (fun f ↦ ‖f z‖) h.symm
-  simpa only [Pi.neg_apply, Pi.smul_apply, smul_eq_mul, norm_neg, norm_mul, hexp, one_mul] using hz
+  rw [map_neg, map_smul, AppellHumbertData.twistedTranslate_twistedTranslate, smul_smul] at h
+  rw [← neg_neg ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma), ← h,
+    neg_smul]
 
 /-! ### The squares of `θ` and `σ` -/
 
