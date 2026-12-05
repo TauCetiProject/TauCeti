@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
-public import TauCeti.Topology.CWComplex.Classical.RealProjective
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Basic
 
 /-!
 # The Euler characteristic of real projective space
