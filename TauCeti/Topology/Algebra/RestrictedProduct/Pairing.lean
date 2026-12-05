@@ -56,7 +56,7 @@ variable {ι : Type*} {M N : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, A
 include h in
 /-- For `x` and `y` in the two restricted products, only finitely many of the local pairings
 `e i (x i) (y i)` are nonzero. -/
-theorem finite_support_apply_apply (x : Πʳ i, [M i, (A i : Set (M i))])
+private theorem finite_support_apply_apply (x : Πʳ i, [M i, (A i : Set (M i))])
     (y : Πʳ i, [N i, (B i : Set (N i))]) :
     (Function.support fun i ↦ e i (x i) (y i)).Finite := by
   refine (eventually_cofinite.mp ?_).subset fun i hi ↦ hi
