@@ -361,9 +361,7 @@ theorem fiberCohomologyTransport_refl (b : B) :
   rw [fiberCohomologyTransport_eq_pullbackFiberCohomologyTransport]
   exact pullbackFiberCohomologyTransport_eq_id hp R k M n
     (TopCat.pathEquiv.symm (Path.refl b)).hom (b := b)
-    ⟨⟨fun t ↦ TopCat.I.homeomorph.symm t, by fun_prop⟩,
-      TopCat.I.homeomorph.symm_apply_eq.2 TopCat.I.homeomorph_zero.symm,
-      TopCat.I.homeomorph.symm_apply_eq.2 TopCat.I.homeomorph_one.symm⟩
+    (TopCat.pathEquiv ⟨𝟙 _, rfl, rfl⟩)
     (fun _ ↦ by rw [TopCat.pathEquiv_symm_hom_apply, Path.refl_apply]) (by simp) (by simp)
 
 /-- **Transport is invariant under homotopy of paths** relative to their end points. -/
@@ -373,28 +371,27 @@ theorem fiberCohomologyTransport_congr {γ γ' : Path b₀ b₁} (h : γ.Homotop
   -- Transport over the square on which `F` is defined: transport along `γ` and `γ'` is transport
   -- along its left and right edges, and transport along its bottom and top edges, on which `F` is
   -- constant, is the identity.
-  let g : TopCat.of (ULift.{u} (I × I)) ⟶ B :=
-    TopCat.ofHom (F.toContinuousMap.comp ⟨ULift.down, continuous_uliftDown⟩)
-  let φ (s : I) : TopCat.I.{u} ⟶ TopCat.of (ULift.{u} (I × I)) :=
-    TopCat.ofHom ⟨fun t ↦ ULift.up (s, TopCat.I.homeomorph t), by fun_prop⟩
-  let edge (t : I) : Path (ULift.up ((0 : I), t)) (ULift.up ((1 : I), t)) :=
-    ⟨⟨fun s ↦ ULift.up (s, t), by fun_prop⟩, rfl, rfl⟩
-  have hl : fiberCohomologyTransport hp R k M n γ = pullbackFiberCohomologyTransport hp R k M n g
-      (t₀ := ULift.up (0, 0)) (t₁ := ULift.up (0, 1)) (F.source 0) (F.target 0) :=
-    pullbackFiberCohomologyTransport_comp_left hp R k M n g _ (φ 0)
-      (by ext t; simp [g, φ]) (by simp [φ]) (by simp [φ]) _ _ _ _
-  have hr : fiberCohomologyTransport hp R k M n γ' = pullbackFiberCohomologyTransport hp R k M n g
-      (t₀ := ULift.up (1, 0)) (t₁ := ULift.up (1, 1)) (F.source 1) (F.target 1) :=
-    pullbackFiberCohomologyTransport_comp_left hp R k M n g _ (φ 1)
-      (by ext t; simp [g, φ]) (by simp [φ]) (by simp [φ]) _ _ _ _
-  have hb := pullbackFiberCohomologyTransport_eq_id hp R k M n g (edge 0) (fun s ↦ F.source s)
-    (F.source 0) (F.source 1)
-  have ht := pullbackFiberCohomologyTransport_eq_id hp R k M n g (edge 1) (fun s ↦ F.target s)
-    (F.target 0) (F.target 1)
-  rw [hl, hr, ← Category.comp_id (pullbackFiberCohomologyTransport hp R k M n g _ (F.target 0)),
+  have hl : fiberCohomologyTransport hp R k M n γ =
+      pullbackFiberCohomologyTransport hp R k M n F.squareHom (F.squareHom_apply_source 0)
+        (F.squareHom_apply_target 0) :=
+    pullbackFiberCohomologyTransport_comp_left hp R k M n F.squareHom _ (TopCat.squareVertical 0)
+      (by simp) (TopCat.squareVertical_apply_zero 0) (TopCat.squareVertical_apply_one 0) _ _ _ _
+  have hr : fiberCohomologyTransport hp R k M n γ' =
+      pullbackFiberCohomologyTransport hp R k M n F.squareHom (F.squareHom_apply_source 1)
+        (F.squareHom_apply_target 1) :=
+    pullbackFiberCohomologyTransport_comp_left hp R k M n F.squareHom _ (TopCat.squareVertical 1)
+      (by simp) (TopCat.squareVertical_apply_zero 1) (TopCat.squareVertical_apply_one 1) _ _ _ _
+  have hb := pullbackFiberCohomologyTransport_eq_id hp R k M n F.squareHom
+    (TopCat.squareHorizontal 0) (fun s ↦ by simpa using F.squareHom_apply_source s)
+    (F.squareHom_apply_source 0) (F.squareHom_apply_source 1)
+  have ht := pullbackFiberCohomologyTransport_eq_id hp R k M n F.squareHom
+    (TopCat.squareHorizontal 1) (fun s ↦ by simpa using F.squareHom_apply_target s)
+    (F.squareHom_apply_target 0) (F.squareHom_apply_target 1)
+  rw [hl, hr, ← Category.comp_id
+      (pullbackFiberCohomologyTransport hp R k M n F.squareHom _ (F.squareHom_apply_target 0)),
     ← ht, pullbackFiberCohomologyTransport_comp_pullbackFiberCohomologyTransport,
-    ← pullbackFiberCohomologyTransport_comp_pullbackFiberCohomologyTransport hp R k M n g _
-      (F.source 1), hb, Category.id_comp]
+    ← pullbackFiberCohomologyTransport_comp_pullbackFiberCohomologyTransport hp R k M n
+      F.squareHom _ (F.squareHom_apply_source 1), hb, Category.id_comp]
 
 /-- **Transport along a concatenation is the composite of the transports.** -/
 @[simp]

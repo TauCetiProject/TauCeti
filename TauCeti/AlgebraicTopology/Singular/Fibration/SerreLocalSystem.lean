@@ -358,9 +358,7 @@ theorem fiberHomologyTransport_refl (b : B) :
     fiberHomologyTransport hp M n (Path.refl b) = 𝟙 _ := by
   rw [fiberHomologyTransport_eq_pullbackFiberTransport]
   exact pullbackFiberTransport_eq_id hp M n (TopCat.pathEquiv.symm (Path.refl b)).hom (b := b)
-    ⟨⟨fun t ↦ TopCat.I.homeomorph.symm t, by fun_prop⟩,
-      TopCat.I.homeomorph.symm_apply_eq.2 TopCat.I.homeomorph_zero.symm,
-      TopCat.I.homeomorph.symm_apply_eq.2 TopCat.I.homeomorph_one.symm⟩
+    (TopCat.pathEquiv ⟨𝟙 _, rfl, rfl⟩)
     (fun _ ↦ by rw [TopCat.pathEquiv_symm_hom_apply, Path.refl_apply]) (by simp) (by simp)
 
 /-- **Transport is invariant under homotopy of paths** relative to their end points. -/
@@ -371,28 +369,27 @@ theorem fiberHomologyTransport_congr {γ γ' : Path b₀ b₁}
   -- Transport over the square on which `F` is defined: transport along `γ` and `γ'` is transport
   -- along its left and right edges, and transport along its bottom and top edges, on which `F` is
   -- constant, is the identity.
-  let g : TopCat.of (ULift.{u} (I × I)) ⟶ B :=
-    TopCat.ofHom (F.toContinuousMap.comp ⟨ULift.down, continuous_uliftDown⟩)
-  let φ (s : I) : TopCat.I.{u} ⟶ TopCat.of (ULift.{u} (I × I)) :=
-    TopCat.ofHom ⟨fun t ↦ ULift.up (s, TopCat.I.homeomorph t), by fun_prop⟩
-  let edge (t : I) : Path (ULift.up ((0 : I), t)) (ULift.up ((1 : I), t)) :=
-    ⟨⟨fun s ↦ ULift.up (s, t), by fun_prop⟩, rfl, rfl⟩
-  have hl : fiberHomologyTransport hp M n γ = pullbackFiberTransport hp M n g
-      (k₀ := ULift.up (0, 0)) (k₁ := ULift.up (0, 1)) (F.source 0) (F.target 0) :=
-    pullbackFiberTransport_comp_left hp M n g _ (φ 0)
-      (by ext t; simp [g, φ]) (by simp [φ]) (by simp [φ]) _ _ _ _
-  have hr : fiberHomologyTransport hp M n γ' = pullbackFiberTransport hp M n g
-      (k₀ := ULift.up (1, 0)) (k₁ := ULift.up (1, 1)) (F.source 1) (F.target 1) :=
-    pullbackFiberTransport_comp_left hp M n g _ (φ 1)
-      (by ext t; simp [g, φ]) (by simp [φ]) (by simp [φ]) _ _ _ _
-  have hb := pullbackFiberTransport_eq_id hp M n g (edge 0) (fun s ↦ F.source s) (F.source 0)
-    (F.source 1)
-  have ht := pullbackFiberTransport_eq_id hp M n g (edge 1) (fun s ↦ F.target s) (F.target 0)
-    (F.target 1)
-  rw [hl, hr, ← Category.comp_id (pullbackFiberTransport hp M n g _ (F.target 0)), ← ht,
-    pullbackFiberTransport_comp_pullbackFiberTransport,
-    ← pullbackFiberTransport_comp_pullbackFiberTransport hp M n g _ (F.source 1), hb,
-    Category.id_comp]
+  have hl : fiberHomologyTransport hp M n γ =
+      pullbackFiberTransport hp M n F.squareHom (F.squareHom_apply_source 0)
+        (F.squareHom_apply_target 0) :=
+    pullbackFiberTransport_comp_left hp M n F.squareHom _ (TopCat.squareVertical 0)
+      (by simp) (TopCat.squareVertical_apply_zero 0) (TopCat.squareVertical_apply_one 0) _ _ _ _
+  have hr : fiberHomologyTransport hp M n γ' =
+      pullbackFiberTransport hp M n F.squareHom (F.squareHom_apply_source 1)
+        (F.squareHom_apply_target 1) :=
+    pullbackFiberTransport_comp_left hp M n F.squareHom _ (TopCat.squareVertical 1)
+      (by simp) (TopCat.squareVertical_apply_zero 1) (TopCat.squareVertical_apply_one 1) _ _ _ _
+  have hb := pullbackFiberTransport_eq_id hp M n F.squareHom
+    (TopCat.squareHorizontal 0) (fun s ↦ by simpa using F.squareHom_apply_source s)
+    (F.squareHom_apply_source 0) (F.squareHom_apply_source 1)
+  have ht := pullbackFiberTransport_eq_id hp M n F.squareHom
+    (TopCat.squareHorizontal 1) (fun s ↦ by simpa using F.squareHom_apply_target s)
+    (F.squareHom_apply_target 0) (F.squareHom_apply_target 1)
+  rw [hl, hr, ← Category.comp_id
+      (pullbackFiberTransport hp M n F.squareHom _ (F.squareHom_apply_target 0)),
+    ← ht, pullbackFiberTransport_comp_pullbackFiberTransport,
+    ← pullbackFiberTransport_comp_pullbackFiberTransport hp M n F.squareHom _
+      (F.squareHom_apply_source 1), hb, Category.id_comp]
 
 /-- **Transport along a concatenation is the composite of the transports.** -/
 @[simp]
