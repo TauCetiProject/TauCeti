@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 
@@ -29,16 +30,23 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
   `ExteriorAlgebra.semilinearMap_map`,
   `ExteriorAlgebra.semilinearMap_map_smul`,
   `ExteriorAlgebra.semilinearMap_involute`,
-  `ExteriorAlgebra.algebraMapInv_semilinearMap`: semilinear functoriality of
+  `ExteriorAlgebra.algebraMapInv_semilinearMap`,
+  `ExteriorAlgebra.semilinearMap_surjective`: semilinear functoriality of
   `ExteriorAlgebra` and its compatibility with `ExteriorAlgebra.map`, identity, composition,
-  grade involution, and `algebraMapInv`.
+  grade involution, `algebraMapInv`, and surjectivity.
+* `ExteriorAlgebra.semilinearMap_ιMulti`, `ExteriorAlgebra.semilinearMap_mem_exteriorPower`,
+  `ExteriorAlgebra.semilinearMapExteriorPower`,
+  `ExteriorAlgebra.coe_semilinearMapExteriorPower`,
+  `ExteriorAlgebra.semilinearMapExteriorPower_ιMulti`: action of `semilinearMap f` on
+  `ιMulti` and the `d`-th exterior power `⋀[R]^d M`.
 
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
 Copyright 2026 Anthropic, PBC), files `src/Lib/Cohomology/Hodge/Site.lean`
 (`New.Variety.exteriorRingHom_ext`, `New.Variety.exteriorMap`, `New.Variety.exteriorMap_iota`,
-`New.Variety.exteriorMap_smul`) and `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
+`New.Variety.exteriorMap_smul`, `New.Variety.exteriorMap_iotaMulti`) and
+`src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
 (`New.Variety.algebraMapInv_exteriorMap`).
 -/
 
@@ -135,6 +143,62 @@ theorem algebraMapInv_semilinearMap (f : M →ₛₗ[a] M') (x : ExteriorAlgebra
       a.comp (ExteriorAlgebra.algebraMapInv (R := R) (M := M)).toRingHom :=
     ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp [ExteriorAlgebra.algebraMapInv_ι])
   exact DFunLike.congr_fun h x
+
+/-- If `a` and `f` are surjective, then `semilinearMap f` is surjective. -/
+theorem semilinearMap_surjective (f : M →ₛₗ[a] M') (ha : Function.Surjective a)
+    (hf : Function.Surjective f) : Function.Surjective (semilinearMap f) := by
+  intro y
+  induction y using ExteriorAlgebra.induction with
+  | algebraMap r' =>
+    obtain ⟨r, rfl⟩ := ha r'
+    exact ⟨algebraMap R _ r, semilinearMap_algebraMap f r⟩
+  | ι m' =>
+    obtain ⟨m, rfl⟩ := hf m'
+    exact ⟨ExteriorAlgebra.ι R m, semilinearMap_ι f m⟩
+  | mul x y hx hy =>
+    obtain ⟨x', rfl⟩ := hx
+    obtain ⟨y', rfl⟩ := hy
+    exact ⟨x' * y', map_mul (semilinearMap f) x' y'⟩
+  | add x y hx hy =>
+    obtain ⟨x', rfl⟩ := hx
+    obtain ⟨y', rfl⟩ := hy
+    exact ⟨x' + y', map_add (semilinearMap f) x' y'⟩
+
+/-- `semilinearMap f` sends the `d`-fold wedge `ιMulti R d v` to `ιMulti R' d (f ∘ v)`. -/
+@[simp]
+theorem semilinearMap_ιMulti (f : M →ₛₗ[a] M') {d : ℕ} (v : Fin d → M) :
+    semilinearMap f (ιMulti R d v) = ιMulti R' d (f ∘ v) := by
+  simp [ιMulti_apply, map_list_prod, Function.comp_def]
+
+/-- `semilinearMap f` maps the `d`-th exterior power `⋀[R]^d M` into `⋀[R']^d M'`. -/
+theorem semilinearMap_mem_exteriorPower (f : M →ₛₗ[a] M') {d : ℕ} {x : ExteriorAlgebra R M}
+    (hx : x ∈ ⋀[R]^d M) : semilinearMap f x ∈ ⋀[R']^d M' := by
+  rw [← exteriorPower.ιMulti_span_fixedDegree] at hx ⊢
+  refine Submodule.span_induction ?_ (by simp)
+    (fun _ _ _ _ hu hv ↦ by rw [map_add]; exact add_mem hu hv)
+    (fun r _ _ hu ↦ by rw [semilinearMap_smul]; exact Submodule.smul_mem _ (a r) hu) hx
+  rintro _ ⟨v, rfl⟩
+  rw [semilinearMap_ιMulti]
+  exact Submodule.subset_span ⟨f ∘ v, rfl⟩
+
+/-- The `a`-semilinear map `(⋀[R]^d M) →ₛₗ[a] (⋀[R']^d M')` induced by `f : M →ₛₗ[a] M'`. -/
+noncomputable def semilinearMapExteriorPower (f : M →ₛₗ[a] M') (d : ℕ) :
+    (⋀[R]^d M) →ₛₗ[a] (⋀[R']^d M') where
+  toFun x := ⟨semilinearMap f x.val, semilinearMap_mem_exteriorPower f x.property⟩
+  map_add' x y := Subtype.ext (map_add (semilinearMap f) x.val y.val)
+  map_smul' r x := Subtype.ext (semilinearMap_smul f r x.val)
+
+/-- Evaluating `semilinearMapExteriorPower f d` commutes with coercion to `ExteriorAlgebra`. -/
+@[simp]
+theorem coe_semilinearMapExteriorPower (f : M →ₛₗ[a] M') (d : ℕ) (x : ⋀[R]^d M) :
+    (semilinearMapExteriorPower f d x : ExteriorAlgebra R' M') = semilinearMap f x.val := by rfl
+
+/-- `semilinearMapExteriorPower f d` sends `exteriorPower.ιMulti R d v` to
+`exteriorPower.ιMulti R' d (f ∘ v)`. -/
+@[simp]
+theorem semilinearMapExteriorPower_ιMulti (f : M →ₛₗ[a] M') (d : ℕ) (v : Fin d → M) :
+    semilinearMapExteriorPower f d (exteriorPower.ιMulti R d v) =
+      exteriorPower.ιMulti R' d (f ∘ v) := by exact Subtype.ext (semilinearMap_ιMulti f v)
 
 end Semilinear
 
