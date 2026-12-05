@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import Mathlib.FieldTheory.KrullTopology
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Decomposition and inertia groups of `G_ℚ` acting on `√-1`
@@ -42,75 +43,60 @@ variable {ι : AlgebraicClosure ℚ} (hι : ι ^ 2 = -1) {v : HeightOneSpectrum 
 include hι in
 /-- A square root of `-1` is integral. -/
 theorem isIntegral : IsIntegral (𝓞 ℚ) ι :=
-  IsIntegral.of_pow (n := 4) (by norm_num) (by
-    rw [pow_mul' ι 2 2, hι]
-    norm_num
-    exact isIntegral_one)
+  IsIntegral.of_pow four_pos
+    ((TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one hι).pow_eq_one ▸ isIntegral_one)
+
+include hι in
+/-- `ι` lies in the integral closure `O` of `𝓞 ℚ` in `ℚ^alg`. -/
+private theorem exists_coe_eq :
+    ∃ x : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ), (x : AlgebraicClosure ℚ) = ι :=
+  ⟨⟨ι, isIntegral hι⟩, rfl⟩
+
+include hQv in
+/-- Above a prime `p ≠ 2`, no power of `2` lies in `Q`. -/
+private theorem natCast_two_pow_notMem (hp : Ideal.absNorm v.asIdeal ≠ 2) (k : ℕ) :
+    ((2 ^ k : ℕ) : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) ∉ Q := by
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd_of_liesOver v Q]
+  intro hdvd
+  have hpr := Rat.HeightOneSpectrum.prime_absNorm_asIdeal v
+  exact hp ((Nat.prime_dvd_prime_iff_eq hpr Nat.prime_two).mp (hpr.dvd_of_dvd_pow hdvd))
 
 include hι hQv in
 /-- **Inertia fixes `√-1` above an odd prime.** -/
 theorem apply_eq_of_mem_inertiaGroup (hp : Ideal.absNorm v.asIdeal ≠ 2)
     {σ : Field.absoluteGaloisGroup ℚ} (hσ : σ ∈ inertiaGroup ℚ Q) :
     DFunLike.coe (F := Γ) σ ι = ι := by
-  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
   have h2 : (DFunLike.coe (F := Γ) σ ι) ^ 2 = ι ^ 2 := by
     have (τ : Γ) : τ ι ^ 2 = ι ^ 2 := by rw [← map_pow, hι, map_neg, map_one]
     exact this σ
-  refine (sq_eq_sq_iff_eq_or_eq_neg.mp h2).resolve_right fun hneg ↦ hp ?_
+  refine (sq_eq_sq_iff_eq_or_eq_neg.mp h2).resolve_right fun hneg ↦ ?_
   -- `σ ι - ι = -2 ι ∈ Q`, and `(-2 ι) ι = 2`, so `2 ∈ Q`.
-  obtain ⟨x, hx⟩ : ∃ x : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ), (x : AlgebraicClosure ℚ) = ι :=
-    ⟨⟨ι, isIntegral hι⟩, rfl⟩
-  have key : (σ • x - x) * x = ((2 : ℕ) : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) := by
+  obtain ⟨x, hx⟩ := exists_coe_eq hι
+  have key : (σ • x - x) * x = ((2 ^ 1 : ℕ) : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) := by
     apply Subtype.ext
-    rw [Subalgebra.coe_mul, AddSubgroupClass.coe_sub, coe_smul_integralClosure, hx, hneg,
-      SubringClass.coe_natCast]
-    push_cast
+    simp [coe_smul_integralClosure, hx, hneg, -Nat.cast_ofNat]
     linear_combination (-2 : AlgebraicClosure ℚ) * hι
-  have h2Q := key ▸ Q.mul_mem_right x (Ideal.mem_inertia.mp hσ x)
-  have hdvd := (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd_of_liesOver v Q).mp h2Q
-  exact (Nat.prime_dvd_prime_iff_eq (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v)
-    Nat.prime_two).mp hdvd
+  exact natCast_two_pow_notMem hQv hp 1 (key ▸ Q.mul_mem_right x (Ideal.mem_inertia.mp hσ x))
 
 include hι hQv in
 /-- **Frobenius on `√-1`**: above an odd prime `p`, an arithmetic Frobenius sends `ι` to `ι ^ p`. -/
 theorem apply_eq_pow_of_isArithFrobAtIntegralPrime (hp : Ideal.absNorm v.asIdeal ≠ 2)
     {σ : Field.absoluteGaloisGroup ℚ} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     DFunLike.coe (F := Γ) σ ι = ι ^ Ideal.absNorm v.asIdeal := by
-  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
-  obtain ⟨x, hxι⟩ : ∃ x : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ),
-      (x : AlgebraicClosure ℚ) = ι :=
-    ⟨⟨ι, isIntegral hι⟩, rfl⟩
+  obtain ⟨x, hxι⟩ := exists_coe_eq hι
   have hx : x ^ 4 = 1 :=
-    Subtype.ext (by simp [hxι, pow_mul' ι 2 2, hι])
-  have h4 : ((4 : ℕ) : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) ∉ Q := by
-    rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd_of_liesOver v Q,
-      show (4 : ℕ) = 2 ^ 2 by norm_num]
-    intro hdvd
-    have hpr := Rat.HeightOneSpectrum.prime_absNorm_asIdeal v
-    exact hp ((Nat.prime_dvd_prime_iff_eq hpr Nat.prime_two).mp (hpr.dvd_of_dvd_pow hdvd))
-  have hσx := congrArg Subtype.val
-    ((isArithFrobAtIntegralPrime_iff.mp hσ).apply_of_pow_eq_one hx h4)
-  simpa [hxι, hQv, Ideal.absNorm_apply, Submodule.cardQuot_apply] using hσx
+    Subtype.ext (by simp [hxι, (TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one hι).pow_eq_one])
+  have hσx := congrArg Subtype.val ((isArithFrobAtIntegralPrime_iff.mp hσ).apply_of_pow_eq_one hx
+    (natCast_two_pow_notMem hQv hp 2))
+  rw [hQv, ← Ideal.absNorm_eq_natCard] at hσx
+  simpa [hxι] using hσx
 
 include hι in
 /-- `ι ^ p = ι` exactly when `p ≡ 1 mod 4`. -/
 theorem pow_eq_self_iff (p : ℕ) : ι ^ p = ι ↔ p % 4 = 1 := by
-  have h4 : ι ^ 4 = 1 := by rw [pow_mul' ι 2 2, hι]; norm_num
-  have h1 : ι ≠ 1 := by rintro rfl; norm_num at hι
-  have hm1 : ι ≠ -1 := by rintro rfl; norm_num at hι
-  have hne : -ι ≠ ι := by
-    intro h
-    have : ι = 0 := by linear_combination (-1 / 2 : AlgebraicClosure ℚ) * h
-    rw [this] at hι
-    norm_num at hι
-  rw [pow_eq_pow_mod p h4]
-  rcases (by omega : p % 4 = 0 ∨ p % 4 = 1 ∨ p % 4 = 2 ∨ p % 4 = 3) with h | h | h | h
-  · simpa [h] using h1.symm
-  · simp [h]
-  · rw [h, hι]
-    simpa [h] using hm1.symm
-  · rw [h, pow_succ, hι]
-    simpa [h] using hne
+  have h := TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one hι
+  simpa [← h.eq_orderOf] using (h.isOfFinOrder four_ne_zero).pow_inj_mod (n := p) (m := 1)
 
 include hι hQv in
 /-- **The decomposition group fixes `√-1` exactly above the primes `p ≡ 1 mod 4`**, for `p` odd. -/
@@ -127,14 +113,8 @@ theorem forall_mem_decompositionGroup_apply_eq_iff [Q.IsPrime]
   let H : Subgroup (Field.absoluteGaloisGroup ℚ) := MulAction.stabilizer Γ ι
   have hmem (τ : Field.absoluteGaloisGroup ℚ) : τ ∈ H ↔ DFunLike.coe (F := Γ) τ ι = ι :=
     MulAction.mem_stabilizer_iff (G := Γ)
-  have hFix : (IntermediateField.adjoin ℚ {ι}).fixingSubgroup ≤ H := fun τ hτ ↦
-    (hmem τ).mpr ((IntermediateField.mem_fixingSubgroup_iff _ τ).mp hτ ι
-      (IntermediateField.mem_adjoin_simple_self ℚ ι))
-  have : FiniteDimensional ℚ (IntermediateField.adjoin ℚ {ι}) :=
-    IntermediateField.adjoin.finiteDimensional (isIntegral hι).tower_top
   have hHc : IsClosed (H : Set (Field.absoluteGaloisGroup ℚ)) :=
-    Subgroup.isClosed_of_isOpen _ (Subgroup.isOpen_mono hFix
-      (IntermediateField.fixingSubgroup_isOpen _))
+    Subgroup.isClosed_of_isOpen _ (stabilizer_isOpen_of_isIntegral ι)
   have hD : decompositionGroup ℚ Q ≤ H := by
     rw [← topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup hσ₀]
     refine sup_le (Subgroup.topologicalClosure_minimal _
