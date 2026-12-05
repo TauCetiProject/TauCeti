@@ -287,10 +287,11 @@ theorem smulDetBaseChange_eq_map_symm_of_map_smul {V' : Type*} [AddCommGroup V']
   let b' := b.mapₛₗ eE
   -- The matrix of `x ∈ k` on `V'` in `b'` is that on `V` in `b`, with `σ⁻¹` applied.
   refine (map_smulDetBaseChange_of_map_smulMatrixEntry _ b b' (fun x i j ↦ ?_) a).symm
-  rw [smulMatrixEntry_apply, smulMatrixEntry_apply, LinearMap.toMatrix_apply,
-    LinearMap.toMatrix_apply, Module.Basis.mapₛₗ_apply]
-  simp only [Algebra.lsmul_coe]
-  rw [← hk, Module.Basis.mapₛₗ_repr, LinearEquiv.symm_apply_apply]
-  rfl
+  -- `b'_j = e⁻¹ (b_j)` and `e⁻¹` commutes with `x`, so the coordinates of `x • b'_j` in `b'` are
+  -- `σ⁻¹` of those of `x • b_j` in `b`. The `mapₛₗ` lemmas go through `rw`, as `simp` does not
+  -- fire them here; `simp [τ]` then identifies `σ⁻¹` with `τ⁻¹`.
+  simp only [smulMatrixEntry_apply, LinearMap.toMatrix_apply, Algebra.lsmul_coe]
+  rw [Module.Basis.mapₛₗ_apply, ← hk, Module.Basis.mapₛₗ_repr, LinearEquiv.symm_apply_apply]
+  simp [τ]
 
 end TauCeti
