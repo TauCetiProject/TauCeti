@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and the QPainleve contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
@@ -31,7 +31,8 @@ product of the ideal sheaf of `F` and the base ideal of the moving part
 (`baseIdeal_eq_mul_baseIdeal_movingPart`). For a nonempty system, the base locus of the moving
 part contains no prime divisor (`notMem_support_baseIdeal_movingPart`), so on a scheme of
 dimension at most two it is a finite set of closed points (`finite_support_baseIdeal_movingPart`).
-These are the base points that are blown up to resolve a linear system on a surface.
+The blowup that resolves the rational map of a linear system is taken along the
+scheme-theoretic base ideal of its moving part.
 
 The systems here are sets of divisors, such as the complete linear systems
 `TauCeti.AlgebraicGeometry.WeilDivisor.OrderSystem.completeLinearSystem`. The base ideal of a

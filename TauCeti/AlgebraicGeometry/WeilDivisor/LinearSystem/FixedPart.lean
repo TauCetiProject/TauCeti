@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and the QPainleve contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
@@ -16,9 +16,10 @@ greatest lower bound of its members (`isGLB_fixedPart`). Its coefficient at each
 least coefficient of a member there (`isLeast_coeff_fixedPart`).
 
 The **moving part** `movingPart S hS` is the system obtained by subtracting the fixed part from
-every member. It has no fixed part (`fixedPart_movingPart`), and if `S` is nonempty then every
-point is absent from some member of the moving part. Adding the fixed part back recovers `S`
-(`image_add_fixedPart_movingPart`).
+every member. It has no fixed part (`fixedPart_movingPart`). If `S` is nonempty, then for every
+coefficient index there is a member of the moving part whose coefficient at that index is zero.
+For Weil divisors on a scheme these indices are codimension-one points. Adding the fixed part
+back recovers `S` (`image_add_fixedPart_movingPart`).
 
 For a complete linear system `|D|` of an order system, removing the fixed part `F` leaves the
 complete linear system `|D - F|` (`OrderSystem.movingPart_completeLinearSystem`). Thus
@@ -118,7 +119,8 @@ theorem fixedPart_singleton {D : WeilDivisor X} (hS : ∀ E ∈ ({D} : Set (Weil
     fixedPart {D} hS = D :=
   (isGLB_fixedPart (Set.singleton_nonempty D) hS).unique isGLB_singleton
 
-/-- A nonempty system has no fixed part exactly when every point is absent from some member. -/
+/-- A nonempty system has no fixed part exactly when, for each coefficient index, some member
+has coefficient zero at that index. -/
 theorem fixedPart_eq_zero_iff (hne : S.Nonempty) (hS : ∀ D ∈ S, 0 ≤ D) :
     fixedPart S hS = 0 ↔ ∀ x, ∃ D ∈ S, coeff D x = 0 := by
   refine ⟨fun h x ↦ ?_, fun h ↦ le_antisymm (fun x ↦ ?_) (fixedPart_nonneg hS)⟩
@@ -166,7 +168,8 @@ theorem fixedPart_movingPart (hS : ∀ D ∈ S, 0 ≤ D) :
   obtain ⟨D, hD, h⟩ := exists_coeff_eq_coeff_fixedPart hne hS x
   exact ⟨D - fixedPart S hS, ⟨D, hD, rfl⟩, by rw [coeff_sub, h, sub_self]⟩
 
-/-- Every point is absent from some member of the moving part of a nonempty system. -/
+/-- For each coefficient index, some member of the moving part of a nonempty system has
+coefficient zero at that index. -/
 theorem exists_mem_movingPart_coeff_eq_zero (hne : S.Nonempty) (hS : ∀ D ∈ S, 0 ≤ D) (x : X) :
     ∃ E ∈ movingPart S hS, coeff E x = 0 :=
   (fixedPart_eq_zero_iff ((movingPart_nonempty_iff hS).mpr hne) _).mp (fixedPart_movingPart hS) x
