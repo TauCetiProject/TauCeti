@@ -31,7 +31,9 @@ nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
 measure is Lipschitz, hence continuous, in the integrand for the sup norm on `C(X, E)`
 (`MeasureTheory.Measure.lipschitzWith_integral_continuousMap`,
 `TauCeti.continuous_integral_continuousMap`). This is what lets an identity between integrals
-pass from a dense subset of `C(X, E)` to all of it.
+pass from a dense subset of `C(X, E)` to all of it. Consequently, integrating a jointly continuous
+function of a parameter and of `x ∈ X` gives a continuous function of the parameter
+(`TauCeti.continuous_parametric_integral_of_compactSpace`).
 
 For `𝕜 = ℝ` or `ℂ`, integration against a finite measure is a positive linear functional on
 `C(X, 𝕜)` (`ContinuousMap.integralPositiveLinearMap`), the compact-space, `𝕜`-valued counterpart of
@@ -170,6 +172,15 @@ measure is a continuous function of the integrand for the topology of uniform co
 theorem TauCeti.continuous_integral_continuousMap {μ : Measure X} [IsFiniteMeasure μ] :
     Continuous fun f : C(X, E) ↦ ∫ x, f x ∂μ :=
   μ.lipschitzWith_integral_continuousMap.continuous
+
+/-- Integrating a jointly continuous function `f y x` in `x` against a finite measure on a compact
+space gives a continuous function of the parameter `y`: `y ↦ f y` is continuous for the sup norm,
+and so is integration. -/
+theorem TauCeti.continuous_parametric_integral_of_compactSpace {Y : Type*} [TopologicalSpace Y]
+    (μ : Measure X) [IsFiniteMeasure μ] {f : Y → X → E} (hf : Continuous (Function.uncurry f)) :
+    Continuous fun y ↦ ∫ x, f y x ∂μ :=
+  ((continuous_integral_continuousMap (μ := μ)).comp
+    (ContinuousMap.curry ⟨_, hf⟩).continuous).congr fun y ↦ by simp
 
 end LipschitzIntegral
 
