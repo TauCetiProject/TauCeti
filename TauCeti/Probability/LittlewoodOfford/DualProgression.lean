@@ -11,6 +11,7 @@ public import TauCeti.Probability.LittlewoodOfford.XNorm
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.MeasureTheory.Group.Measure
+import TauCeti.Analysis.Normed.Group.Lacunary
 import TauCeti.Data.Pi.Interval
 
 /-!
@@ -29,7 +30,7 @@ whenever `K ≥ 2 κ` and `4 κ² K² s ≤ 1`, where `S + B(0, ρ)` is the clos
 The proof follows Tao and Vu. The *dual progression* has generators
 `ζᵢ = (K² wᵢ)⁻¹` and `ζ'ᵢ = i (K Kᵢ wᵢ)⁻¹` with dimensions `K / 100` and `Kᵢ / 100`. Since the
 `wᵢ` are lacunary, the last generator pair with a nonzero coefficient dominates any nonzero
-element `u` of the difference progression, and `Re(u wⱼ)` or `Re(u w'ⱼ)` is at least
+element `u` of the difference progression, and `|Re(u wⱼ)|` or `|Re(u w'ⱼ)|` is at least
 `9 / (10 K²)` for that index `j`, while `‖u wⱼ‖ ≤ (10 K)⁻¹`. Near the origin the real part is
 controlled by the x-norm, so `u` is never a difference of two frequencies of the level set. Hence
 the translates of the level set by the elements of the dual progression are pairwise disjoint,
@@ -65,6 +66,10 @@ integer coefficients `n` and `m`: `n (K² w)⁻¹ + m i (K Kᵢ w)⁻¹` with `K
 private noncomputable def dualTerm (K : ℝ) (w w' : ℂ) (n m : ℤ) : ℂ :=
   n * ((K : ℂ) ^ 2 * w)⁻¹ + m * (I * ((K * (1 + K * |(w' / w).im|) : ℝ) * w)⁻¹)
 
+/-- The term of a generator pair with zero coefficients vanishes. -/
+private theorem dualTerm_zero_zero (K : ℝ) (w w' : ℂ) : dualTerm K w w' 0 0 = 0 := by
+  simp [dualTerm]
+
 /-- The element of the dual progression with coefficient vectors `n` and `m`. -/
 private noncomputable def dualPoint {d : ℕ} (K : ℝ) (w w' : Fin d → ℂ) (n m : Fin d → ℤ) : ℂ :=
   ∑ i, dualTerm K (w i) (w' i) (n i) (m i)
@@ -99,33 +104,6 @@ private theorem norm_dualTerm_mul_self_le {K β : ℝ} (hK : 0 < K) {w : ℂ} (h
       ≤ β * K / K ^ 2 + β * (1 + K * |(w' / w).im|) / (K * (1 + K * |(w' / w).im|)) := by
         gcongr
     _ = 2 * β / K := by field_simp; ring
-
-/-- Bound on the norm of a sum of terms controlled by the reciprocals of a lacunary sequence:
-if `K a_{i+1} ≤ aᵢ`, `K b ≤ a_{d-1}` and `‖tᵢ‖ ≤ c / aᵢ`, then `(K - 1) ‖∑ᵢ tᵢ‖ ≤ c / b`. -/
-private theorem sub_one_mul_norm_sum_le {K c : ℝ} (hK : 1 ≤ K) (hc : 0 ≤ c) :
-    ∀ {d : ℕ} (a : Fin d → ℝ) (b : ℝ) (t : Fin d → ℂ), 0 < b → (∀ i, 0 < a i) →
-      (∀ i j : Fin d, (j : ℕ) = i + 1 → K * a j ≤ a i) →
-      (∀ i : Fin d, (i : ℕ) + 1 = d → K * b ≤ a i) →
-      (∀ i, ‖t i‖ ≤ c / a i) → (K - 1) * ‖∑ i, t i‖ ≤ c / b
-  | 0, _, b, _, hb, _, _, _, _ => by simpa using div_nonneg hc hb.le
-  | d + 1, a, b, t, hb, ha, hlac, hlast, ht => by
-    have ih := sub_one_mul_norm_sum_le hK hc (fun i : Fin d ↦ a i.castSucc) (a (Fin.last d))
-      (fun i ↦ t i.castSucc) (ha _) (fun _ ↦ ha _)
-      (fun i j hij ↦ hlac _ _ (by simpa using hij))
-      (fun i hi ↦ hlac _ _ (by simpa using hi.symm)) (fun i ↦ ht _)
-    have hal := ha (Fin.last d)
-    have hb' : K * b ≤ a (Fin.last d) := hlast (Fin.last d) (by simp)
-    rw [Fin.sum_univ_castSucc]
-    calc (K - 1) * ‖∑ i : Fin d, t i.castSucc + t (Fin.last d)‖
-        ≤ (K - 1) * ‖∑ i : Fin d, t i.castSucc‖ + (K - 1) * ‖t (Fin.last d)‖ := by
-          rw [← mul_add]
-          exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (by linarith)
-      _ ≤ c / a (Fin.last d) + (K - 1) * (c / a (Fin.last d)) :=
-          add_le_add ih (mul_le_mul_of_nonneg_left (ht _) (by linarith))
-      _ = K * c / a (Fin.last d) := by ring
-      _ ≤ c / b := by
-          rw [div_le_div_iff₀ hal hb]
-          nlinarith
 
 /-- The leading term of a nonzero coefficient pair with `|m| ≤ Kᵢ / 50` has real part at least
 `49 / (50 K²)` against `w` (when `n ≠ 0`) or against `w'` (when `n = 0`). -/
@@ -227,13 +205,13 @@ private theorem exists_le_abs_re_dualPoint_mul {K : ℝ} (hK : 2 ≤ K) :
         (w' := fun i ↦ w' i.castSucc) (fun i j hij ↦ hlac _ _ (by simpa using hij))
         (fun _ ↦ hw _) (fun _ ↦ hw' _) (fun _ ↦ hn _) (fun _ ↦ hm _)
         (hnm.imp (hcast hnl) (hcast hml))
-      exact ⟨j.castSucc, by simpa [hsplit, dualTerm, hnl, hml] using hj⟩
+      exact ⟨j.castSucc, by simpa [hsplit, hnl, hml, dualTerm_zero_zero] using hj⟩
     · -- The last generator pair is the leading one: the earlier pairs contribute at most
       -- `2 / (25 K²)` after multiplication by its primary vector.
       have hW : 0 < ‖w (Fin.last d)‖ := norm_pos_iff.2 (hw _)
       have htail : (K - 1) * ‖u₀‖ ≤ 2 * (1 / 50) / K / ‖w (Fin.last d)‖ :=
-        sub_one_mul_norm_sum_le (by linarith) (by positivity) (fun i : Fin d ↦ ‖w i.castSucc‖)
-          _ _ hW (fun _ ↦ norm_pos_iff.2 (hw _)) (fun i j hij ↦ hlac _ _ (by simpa using hij))
+        sub_one_mul_norm_sum_le_of_lacunary (by positivity) (fun i : Fin d ↦ ‖w i.castSucc‖) _ _
+          hW (fun i j hij ↦ hlac _ _ (by simpa using hij))
           (fun i hi ↦ hlac _ _ (by simpa using hi.symm)) fun i ↦ by
             rw [le_div_iff₀ (norm_pos_iff.2 (hw _)), ← norm_mul]
             exact norm_dualTerm_mul_self_le hK0 (hw _) (hn _) (hm _)
@@ -287,8 +265,8 @@ private theorem norm_dualPoint_le {K r : ℝ} (hK : 2 ≤ K) (hr : 0 < r) {d : �
   have hK0 : 0 < K := by linarith
   have hw0 (i : Fin d) : 0 < ‖w i‖ := hr.trans_le (hw i)
   have h1 : (K - 1) * ‖dualPoint K w w' n m‖ ≤ 2 * (1 / 100) / K / (r / K) :=
-    sub_one_mul_norm_sum_le (by linarith) (by positivity) (fun i ↦ ‖w i‖) (r / K) _
-      (by positivity) hw0 hlac (fun i _ ↦ by rw [mul_div_cancel₀ _ hK0.ne']; exact hw i)
+    sub_one_mul_norm_sum_le_of_lacunary (by positivity) (fun i ↦ ‖w i‖) (r / K) _
+      (by positivity) hlac (fun i _ ↦ by rw [mul_div_cancel₀ _ hK0.ne']; exact hw i)
       fun i ↦ by
         rw [le_div_iff₀ (hw0 i), ← norm_mul]
         exact norm_dualTerm_mul_self_le hK0 (norm_pos_iff.1 (hw0 i)) (hn i) (hm i)
@@ -363,8 +341,7 @@ theorem HasControlledSecondMoment.ofReal_prod_mul_volume_le (h : HasControlledSe
   -- The closure `T` of `S` satisfies the same x-norm bounds, and is measurable.
   set T := closure S
   have hT (ξ : ℂ) (hξ : ξ ∈ T) (i : Fin d) : xNorm ν (ξ * w i) ≤ s ∧ xNorm ν (ξ * w' i) ≤ s := by
-    have hcont (v : ℂ) : Continuous fun ξ : ℂ ↦ xNorm ν (ξ * v) :=
-      (continuous_xNorm ν).comp (continuous_id.mul continuous_const)
+    have hcont (v : ℂ) : Continuous fun ξ : ℂ ↦ xNorm ν (ξ * v) := by fun_prop
     exact closure_minimal (fun ξ hξ ↦ hS ξ hξ i)
       ((isClosed_le (hcont _) continuous_const).inter (isClosed_le (hcont _) continuous_const)) hξ
   -- Translates of `T` by distinct points of the dual progression are disjoint.

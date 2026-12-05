@@ -126,6 +126,7 @@ private theorem integrable_norm_coe_re_mul_sub_sq [IsFiniteMeasure ν] (w : ℂ)
       exact norm_coe_re_mul_sub_sq_le w p)
 
 /-- For a finite measure the x-norm depends continuously on the complex number. -/
+@[fun_prop]
 theorem continuous_xNorm (ν : Measure ℂ) [IsFiniteMeasure ν] : Continuous (xNorm ν) := by
   -- Dominated convergence with the constant bound `1 / 4` on the integrand.
   have h : Continuous fun w : ℂ ↦ ∫ p, ‖((w * (p.1 - p.2)).re : UnitAddCircle)‖ ^ 2 ∂(ν.prod ν) :=
