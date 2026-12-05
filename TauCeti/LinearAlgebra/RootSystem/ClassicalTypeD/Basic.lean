@@ -793,9 +793,7 @@ private lemma typeDAmbientReflection_apply (u : TypeDRoot n) (v : Fin n → ℤ)
 /-- Reflection of a type `Dₙ` root `v` in the root `u`. -/
 def typeDRootReflection (u v : TypeDRoot n) : TypeDRoot n :=
   ⟨typeDAmbientReflection u v.val, by
-    simpa [typeDAmbientReflection_apply, v.property] using
-      reflect_vecMul_dotProduct_self Matrix.isSymm_one (u := u.val)
-          (by simpa using u.property) v.val⟩
+    rw [typeDAmbientReflection_apply, reflect_dotProduct_self u.property, v.property]⟩
 
 /-- Reflection in a root acts by the classical formula on coordinates. -/
 @[simp] lemma typeDRootReflection_val (u v : TypeDRoot n) :

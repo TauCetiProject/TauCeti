@@ -159,13 +159,11 @@ theorem exists_dotProduct_eq_intCast_of_mem_rootsD (hv : v ∈ rootsD n) (hw : w
 /-- **`Dₙ` is closed under the reflection `v ↦ v - (v ⬝ᵥ r) • r` in each of its vectors.** -/
 theorem sub_smul_mem_rootsD (hv : v ∈ rootsD n) (hr : r ∈ rootsD n) :
     v - (v ⬝ᵥ r) • r ∈ rootsD n := by
-  obtain ⟨c, hc⟩ := exists_dotProduct_eq_intCast_of_mem_rootsD hv hr
-  refine mem_rootsD_iff.mpr ⟨fun i ↦ ?_, ?_⟩
-  · obtain ⟨a, ha⟩ := (mem_rootsD_iff.mp hv).1 i
-    obtain ⟨b, hb⟩ := (mem_rootsD_iff.mp hr).1 i
-    exact ⟨a - c * b, by simp [ha, hb, hc]⟩
-  · exact (reflect_dotProduct_self (dotProduct_self_of_mem_rootsD hr) v).trans
-      (dotProduct_self_of_mem_rootsD hv)
+  rw [rootsD_eq_range] at hv hr ⊢
+  obtain ⟨x, rfl⟩ := hv
+  obtain ⟨y, rfl⟩ := hr
+  exact ⟨DynkinType.typeDRootReflection y x, funext fun i ↦ by
+    simp [DynkinType.typeDRootReflection_val, intCast_dotProduct]⟩
 
 /-- Two vectors of `Dₙ` that are neither equal nor opposite have dot product `-1`, `0` or `1`. -/
 theorem dotProduct_mem_neg_one_zero_one_of_mem_rootsD (hv : v ∈ rootsD n) (hw : w ∈ rootsD n)
