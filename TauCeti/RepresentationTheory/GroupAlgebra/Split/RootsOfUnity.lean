@@ -23,8 +23,7 @@ satisfies `ρ g ^ m = 1`, so it is diagonalizable over `k`, and the operators co
 endomorphisms (`FDRep.finrank_end_eq_one_of_finrank_eq_one`), so `k` splits `G` in the scalar-Schur
 form of `TauCeti.finrank_end_eq_one_of_scalarSchur`
 (`TauCeti.scalarSchur_of_hasEnoughRootsOfUnity`). The field need not be finite or algebraically
-closed; for instance `𝔽₄(T)` splits the cyclic group of order `3` (ModularCharactersAndBlocks
-§2.3).
+closed; for instance `𝔽₄(T)` splits the cyclic group of order `3`.
 
 ## Main results
 
@@ -50,10 +49,7 @@ theorem IsIrreducible.finrank_eq_one_of_pow_eq_one [CommGroup G] [FiniteDimensio
     {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m] (hm : ∀ g : G, g ^ m = 1)
     {ρ : Representation k G V} (h : ρ.IsIrreducible) : finrank k V = 1 := by
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
-  refine h.finrank_eq_one_of_pairwise_commute
-    (fun g g' _ ↦ by
-      change ρ g * ρ g' = ρ g' * ρ g
-      rw [← map_mul, ← map_mul, mul_comm]) fun g ↦ ?_
+  refine h.finrank_eq_one_of_pairwise_commute (fun g g' _ ↦ (Commute.all g g').map ρ) fun g ↦ ?_
   refine eq_top_iff.2 ((Module.End.iSup_eigenspace_eq_top_of_pow_eq_one hζ
     (by rw [← map_pow, hm, map_one])).symm.le.trans
     (iSup_mono fun μ ↦ Module.End.eigenspace_le_maxGenEigenspace))
