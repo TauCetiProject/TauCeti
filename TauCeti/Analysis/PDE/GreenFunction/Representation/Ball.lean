@@ -85,9 +85,8 @@ potential is `(3 - ‖x‖²) / 6` and the correction is `1 / 3`.
   `TauCeti.integral_ballGreenKernel_mul_eq_zero_of_norm_eq_one`,
   `TauCeti.laplacian_integral_ballGreenKernel_mul`: the Green potential of data of class `C²`
   supported in the ball is the classical solution of the Dirichlet problem.
-* `TauCeti.integrable_ballGreenKernel_mul`,
-  `TauCeti.exists_eLpNorm_setIntegral_ballGreenKernel_mul_le`: the Green operator on `L¹(B)`, and
-  its boundedness there.
+* `TauCeti.integrable_ballGreenKernel_mul`: the Green operator on `L¹(B)`; it is bounded there by
+  `MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_integral_ballGreenKernel_mul`: the
   representation for data of class `C²` supported in the ball.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_ballGreenKernel_mul`: the
@@ -123,13 +122,9 @@ theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) →
     (hg : IntegrableOn g (ball 0 1)) :
     Integrable (Function.uncurry fun x y => ballGreenKernel (n + 1) x y * g y)
       ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
-  obtain ⟨z, hz⟩ : ∃ z : EuclideanSpace ℝ (Fin (n + 1)), ‖z‖ = 2 :=
-    ⟨EuclideanSpace.single 0 2, by simp⟩
-  refine (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
-    measurableSet_ball isBounded_ball (C := |newtonianKernel (n + 1) z|)
-    (measurable_ballGreenKernel _).aestronglyMeasurable (fun x hx y hy hxy => ?_) hg
-  rw [newtonianKernel_sub_comm _ x y]
-  exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm hz
+  obtain ⟨C, hC⟩ := exists_abs_ballGreenKernel_le (n + 1)
+  exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
+    measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
 
 /-- **The columns of the Green kernel are bounded in `L¹(B)` uniformly in `y ∈ B`.** For
 `y ∈ B` and `‖z‖ = 2`, the `L¹(B)` norm of `G(·, y)` is at most
@@ -166,23 +161,6 @@ theorem setLIntegral_enorm_ballGreenKernel_le {y z : EuclideanSpace ℝ (Fin (n 
         rw [lintegral_sub_left_eq_self
           (fun t ↦ ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
             (newtonianKernel (n + 1)) t‖ₑ)]
-
-/-- **The Green operator of the unit ball is bounded on `L¹`.** There is a finite `C` with
-`‖x ↦ ∫_B G(x, y) g(y) dy‖_{L¹(B)} ≤ C ‖g‖_{L¹(B)}` for every `g` that is a.e.-strongly measurable
-on `B`. -/
-theorem exists_eLpNorm_setIntegral_ballGreenKernel_mul_le :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
-      AEStronglyMeasurable g (volume.restrict (ball 0 1)) →
-      eLpNorm (fun x ↦ ∫ y in ball 0 1, ballGreenKernel (n + 1) x y * g y) 1
-          (volume.restrict (ball 0 1)) ≤
-        C * eLpNorm g 1 (volume.restrict (ball 0 1)) := by
-  obtain ⟨z, hz⟩ : ∃ z : EuclideanSpace ℝ (Fin (n + 1)), ‖z‖ = 2 :=
-    ⟨EuclideanSpace.single 0 2, by simp⟩
-  refine (locallyIntegrable_newtonianKernel (n + 1)).exists_eLpNorm_setIntegral_mul_le_of_abs_le
-    measurableSet_ball isBounded_ball (C := |newtonianKernel (n + 1) z|)
-    (measurable_ballGreenKernel _).aestronglyMeasurable fun x hx y hy hxy => ?_
-  rw [newtonianKernel_sub_comm _ x y]
-  exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm hz
 
 end Integrals
 

@@ -84,14 +84,16 @@ section LinearIsometryEquiv
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (e : E ≃ₗᵢ[ℝ] ℂ)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The derivative of the kernel `G ∘ e` is the derivative of `G` read in the coordinates `e`. -/
-private theorem fderiv_planarNewtonianKernel_comp_apply (x v : E) :
-    fderiv ℝ (planarNewtonianKernel ∘ e) x v = fderiv ℝ planarNewtonianKernel (e x) (e v) := by
-  rw [show fderiv ℝ (planarNewtonianKernel ∘ e) x =
-      (fderiv ℝ planarNewtonianKernel (e x)).comp (e.toContinuousLinearEquiv : E →L[ℝ] ℂ) from
-    e.toContinuousLinearEquiv.comp_right_fderiv]
-  rfl
+/-- The derivative of `g ∘ i` for a linear isometry `i` is the derivative of `g` read in the
+coordinates `i`. -/
+private theorem fderiv_comp_linearIsometryEquiv_apply {X F H : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup H]
+    [NormedSpace ℝ H] (i : X ≃ₗᵢ[ℝ] F) (g : F → H) (x v : X) :
+    fderiv ℝ (g ∘ i) x v = fderiv ℝ g (i x) (i v) := by
+  have h := i.toContinuousLinearEquiv.comp_right_fderiv (f := g) (x := x)
+  rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at h
+  rw [h, ContinuousLinearMap.comp_apply]
+  simp
 
 /-- The derivative of the planar Newtonian kernel in the coordinates of a linear isometry
 `e : E ≃ ℂ` is locally integrable. -/
@@ -102,7 +104,7 @@ theorem locallyIntegrable_fderiv_planarNewtonianKernel_comp :
   refine ((locallyIntegrable_map_homeomorph e.toHomeomorph).1 h).mono
     (measurable_fderiv ℝ _).aestronglyMeasurable (Filter.Eventually.of_forall fun x ↦ ?_)
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-  rw [fderiv_planarNewtonianKernel_comp_apply, ← e.norm_map v]
+  rw [fderiv_comp_linearIsometryEquiv_apply, ← e.norm_map v]
   exact (fderiv ℝ planarNewtonianKernel (e x)).le_opNorm (e v)
 
 /-- **Integration by parts against the planar Newtonian kernel in isometric coordinates.** For a
@@ -117,12 +119,9 @@ theorem integral_fderiv_mul_planarNewtonianKernel_comp_sub {g : E → ℝ} (hg :
     (hg.comp e.symm.contDiff) (hc.comp_homeomorph e.symm.toHomeomorph) (e v) (e t)
   rw [← integral_comp e, ← integral_comp e] at h
   have hd (x : E) : fderiv ℝ (g ∘ e.symm) (e x) (e v) = fderiv ℝ g x v := by
-    rw [show fderiv ℝ (g ∘ e.symm) (e x) =
-        (fderiv ℝ g (e.symm (e x))).comp (e.symm.toContinuousLinearEquiv : ℂ →L[ℝ] E) from
-      e.symm.toContinuousLinearEquiv.comp_right_fderiv]
-    simp
+    rw [fderiv_comp_linearIsometryEquiv_apply, e.symm_apply_apply, e.symm_apply_apply]
   simp only [hd, Function.comp_apply, e.symm_apply_apply, ← map_sub] at h
-  simp only [Function.comp_apply, fderiv_planarNewtonianKernel_comp_apply]
+  simp only [Function.comp_apply, fderiv_comp_linearIsometryEquiv_apply]
   simpa only [mul_comm] using h
 
 /-- **The planar Newtonian potential of `Lᵖ` data in isometric coordinates lies in `W^{1,p}_loc`.**

@@ -14,7 +14,6 @@ import TauCeti.Analysis.Convolution.CompactSupport
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DistributionalLaplacian
-import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Sobolev
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Potential
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Sobolev
@@ -63,7 +62,8 @@ kernel `G(x, y) = TauCeti.planarGreenKernel (e x) (e y)` of the disk.
   `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_planarGreenKernel_mul`), hence
   `u = Φ ⋆ f - P[T(Φ ⋆ f)]` almost everywhere in `B`
   (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_sub_ballPoissonIntegral`, and for the disk
-  `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_planarNewtonianKernel_comp_convolution_sub`).
+  its counterpart in the same namespace,
+  `value_ae_eq_planarNewtonianKernel_comp_convolution_sub_ballPoissonIntegral`).
   So the Green representation holds in every positive dimension.
 
 ## The argument for integrable data
@@ -73,9 +73,10 @@ The argument is the same for both kernels, and is carried out once for a locally
 Test functions `φₖ` on `B` converge to `f` in `L¹(B)`
 (`TestFunction.exists_seq_tendsto_eLpNorm_sub`), and the identity holds for each `φₖ` at every
 point. On `B` the potential only sees the kernel on the ball of radius `2`, so by Young's
-inequality (`MeasureTheory.eLpNorm_convolution_restrict_ball_le`) `φ ↦ K ⋆ φ` and `φ ↦ DK ⋆ φ` are
-bounded from `L¹(B)` to `L¹(B)`, and the Green operator is bounded on `L¹(B)`
-(`MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`). So
+inequality (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_convolution_restrict_ball_le`)
+`φ ↦ K ⋆ φ` and `φ ↦ DK ⋆ φ` are bounded from `L¹(B)` to `L¹(B)`, and the Green operator is
+bounded on `L¹(B)` (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`).
+So
 `K ⋆ φₖ → K ⋆ f` in `W^{1,1}(B)`, their traces converge in `L¹(S)`, and the Poisson integrals
 converge at every point of `B` (`TauCeti.tendsto_ballPoissonIntegral_of_tendsto_lintegral`). The
 other two terms converge in `L¹(B)`, hence almost everywhere along a subsequence. Surface measure
@@ -178,27 +179,6 @@ private theorem forall_notMem_ball_sub_eq_zero {g₁ g₂ : EuclideanSpace ℝ (
     ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, (g₁ - g₂) y = 0 :=
   fun y hy ↦ by simp [hs₁ y hy, hs₂ y hy]
 
-/-- A locally integrable function, cut off to the ball of radius `2`, is integrable. -/
-private theorem integrable_indicator_ball_two {V : Type*} [NormedAddCommGroup V]
-    {k : EuclideanSpace ℝ (Fin (n + 1)) → V} (hk : LocallyIntegrable k) :
-    Integrable ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator k) :=
-  ((hk.integrableOn_isCompact (isCompact_closedBall 0 2)).mono_set
-    ball_subset_closedBall).integrable_indicator measurableSet_ball
-
-/-- **The potential of a locally integrable kernel is bounded on `L¹(B)`.** There is a finite `C`
-with `‖K ⋆ g‖_{L¹(B)} ≤ C ‖g‖_{L¹(B)}` for every a.e.-strongly measurable `g` vanishing off `B`. -/
-private theorem exists_eLpNorm_convolution_le (hK : LocallyIntegrable K) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, AEStronglyMeasurable g →
-      (∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g y = 0) →
-      eLpNorm (K ⋆ g) 1 (volume.restrict (ball 0 1)) ≤
-        C * eLpNorm g 1 (volume.restrict (ball 0 1)) :=
-  ⟨‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ₑ *
-      eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator K) 1 volume,
-    ENNReal.mul_ne_top eNorm_ne_top
-      (memLp_one_iff_integrable.2 (integrable_indicator_ball_two hK)).eLpNorm_ne_top,
-    fun hg hgs ↦ eLpNorm_convolution_restrict_ball_le _ (by norm_num) hK.aestronglyMeasurable hg
-      hgs le_rfl⟩
-
 /-- **The potential of a weakly differentiable kernel is bounded from `L¹(B)` to `W^{1,1}(B)`.**
 Let `K` be locally integrable with locally integrable weak derivative `K'`. There is a finite `C`
 such that every `v ∈ W^{1,1}(B)` whose value is the potential `K ⋆ g` of an integrable `g` vanishing
@@ -213,14 +193,12 @@ private theorem exists_enorm_le_of_value_ae_eq_convolution (hK : LocallyIntegrab
       ∀ v : W1p volume Omega 1,
         W1p.value v =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))] K ⋆ g →
         ‖v‖ₑ ≤ C * eLpNorm g 1 (volume.restrict (ball 0 1)) := by
-  obtain ⟨C₀, hC₀, hC₀le⟩ := exists_eLpNorm_convolution_le hK
-  refine ⟨C₀ +
-    ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) →L[ℝ]
-        EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).flip‖ₑ *
-      eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator K') 1 volume,
-    ENNReal.add_ne_top.2 ⟨hC₀, ENNReal.mul_ne_top eNorm_ne_top
-      (memLp_one_iff_integrable.2 (integrable_indicator_ball_two hK')).eLpNorm_ne_top⟩,
-    fun {g} hg hgs v hv ↦ ?_⟩
+  obtain ⟨C₀, hC₀, hC₀le⟩ := hK.exists_eLpNorm_convolution_restrict_ball_le
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) 1 1 le_rfl
+  obtain ⟨C₁, hC₁, hC₁le⟩ := hK'.exists_eLpNorm_convolution_restrict_ball_le
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) →L[ℝ]
+      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).flip 1 1 le_rfl
+  refine ⟨C₀ + C₁, ENNReal.add_ne_top.2 ⟨hC₀, hC₁⟩, fun {g} hg hgs v hv ↦ ?_⟩
   have hgc : HasCompactSupport g := hasCompactSupport_of_forall_notMem_ball hgs
   -- The weak gradient of `v` is the potential of `g` for the derivative of the kernel.
   obtain ⟨v₀, hv₀, hv₀'⟩ := exists_w1p_value_gradient_ae_eq_convolution hK hK' hibp
@@ -228,10 +206,7 @@ private theorem exists_enorm_le_of_value_ae_eq_convolution (hK : LocallyIntegrab
   obtain rfl : v = v₀ := W1p.ext_value (Lp.ext (hv.trans hv₀.symm))
   refine (W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv₀ hv₀').trans ?_
   rw [hΩ, add_mul]
-  exact add_le_add (hC₀le hg.aestronglyMeasurable hgs)
-    (eLpNorm_convolution_restrict_ball_le (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ]
-      (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).flip
-      (by norm_num) hK'.aestronglyMeasurable hg.aestronglyMeasurable hgs le_rfl)
+  exact add_le_add (hC₀le hg.aestronglyMeasurable hgs) (hC₁le hg.aestronglyMeasurable hgs)
 
 /-- **Poisson integrals of traces.** If `uₖ → u` in `W^{1,1}(B)`, then the Poisson integrals of
 their traces converge at every point. -/
@@ -302,20 +277,6 @@ private theorem setIntegral_mul_sub_eq_neg_ballPoissonIntegral
     hrep φ hφ hφB x hx, hP]
   ring
 
-/-- The potential of a locally integrable kernel is additive almost everywhere on integrable
-functions vanishing off the unit ball. -/
-private theorem ae_convolution_sub (hK : LocallyIntegrable K)
-    {g₁ g₂ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hg₁ : Integrable g₁) (hs₁ : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g₁ y = 0)
-    (hg₂ : Integrable g₂) (hs₂ : ∀ y ∉ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, g₂ y = 0) :
-    ∀ᵐ x, (K ⋆ (g₁ - g₂)) x = (K ⋆ g₁) x - (K ⋆ g₂) x := by
-  filter_upwards [(hasCompactSupport_of_forall_notMem_ball hs₁).ae_convolutionExistsAt_right
-      (ContinuousLinearMap.lsmul ℝ ℝ) hK hg₁,
-    (hasCompactSupport_of_forall_notMem_ball hs₂).ae_convolutionExistsAt_right
-      (ContinuousLinearMap.lsmul ℝ ℝ) hK hg₂]
-    with x h₁ h₂
-  exact h₁.distrib_sub h₂
-
 /-- **Potentials converge in `W^{1,1}(B)`.** Let `K` be locally integrable with locally integrable
 weak derivative `K'`. If `hₖ → h` in `L¹(B)`, all of them integrable and vanishing off `B`, then the
 elements of `W^{1,1}(B)` with values `K ⋆ hₖ` converge to the element with value `K ⋆ h`. -/
@@ -342,7 +303,9 @@ private theorem tendsto_of_value_ae_eq_convolution (hK : LocallyIntegrable K)
   rw [eDist_eq_eNorm_sub]
   refine hCle ((hi k).sub hi₀) (forall_notMem_ball_sub_eq_zero (hs k) hs₀) _ ?_
   filter_upwards [W1p.value_sub_ae (u k) u₀, hu k, hu₀,
-    ae_restrict_of_ae (ae_convolution_sub hK (hi k) (hs k) hi₀ hs₀)]
+    ae_restrict_of_ae ((hasCompactSupport_of_forall_notMem_ball (hs k)).ae_convolution_sub_right
+      (ContinuousLinearMap.lsmul ℝ ℝ) (hasCompactSupport_of_forall_notMem_ball hs₀) hK (hi k)
+      hi₀)]
     with x h₁ h₂ h₃ h₄
   rw [h₁, Pi.sub_apply, h₂, h₃, h₄]
 
@@ -367,7 +330,8 @@ private theorem tendsto_eLpNorm_setIntegral_mul_sub_convolution (hK : LocallyInt
       atTop (𝓝 0) := by
   obtain ⟨CG, hCG, hGle⟩ :=
     hK.exists_eLpNorm_setIntegral_mul_le_of_abs_le measurableSet_ball isBounded_ball hGm hG
-  obtain ⟨C₁, hC₁, hΦle⟩ := exists_eLpNorm_convolution_le hK
+  obtain ⟨C₁, hC₁, hΦle⟩ := hK.exists_eLpNorm_convolution_restrict_ball_le
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) 1 1 le_rfl
   have hIntB {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hg : Integrable g) :
       ∀ᵐ x ∂volume.restrict (ball 0 1),
         Integrable (fun y ↦ G x y * g y) (volume.restrict (ball 0 1)) :=
@@ -382,7 +346,9 @@ private theorem tendsto_eLpNorm_setIntegral_mul_sub_convolution (hK : LocallyInt
         ((∫ y in ball 0 1, G x y * h₀ y) - (K ⋆ h₀) x)) =ᵐ[volume.restrict (ball 0 1)]
       (fun x ↦ ∫ y in ball 0 1, G x y * (h k - h₀) y) - (K ⋆ (h k - h₀)) := by
     filter_upwards [hIntB (hi k), hIntB hi₀,
-      ae_restrict_of_ae (ae_convolution_sub hK (hi k) (hs k) hi₀ hs₀)] with x h₁ h₂ h₃
+      ae_restrict_of_ae ((hasCompactSupport_of_forall_notMem_ball (hs k)).ae_convolution_sub_right
+        (ContinuousLinearMap.lsmul ℝ ℝ) (hasCompactSupport_of_forall_notMem_ball hs₀) hK (hi k)
+        hi₀)] with x h₁ h₂ h₃
     rw [Pi.sub_apply, h₃]
     simp only [Pi.sub_apply, mul_sub, integral_sub h₁ h₂]
     ring
@@ -485,18 +451,14 @@ theorem ae_setIntegral_ballGreenKernel_mul_eq_sub_ballPoissonIntegral
         (newtonianKernel (n + 1) ⋆ (ball 0 1).indicator f) x -
           ballPoissonIntegral (fun y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
             W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb w y) x := by
-  obtain ⟨z, hz⟩ : ∃ z : EuclideanSpace ℝ (Fin (n + 1)), ‖z‖ = 2 :=
-    ⟨EuclideanSpace.single 0 2, by simp⟩
-  refine ae_setIntegral_mul_eq_sub_ballPoissonIntegral hΩ hL hb
+  obtain ⟨C, hC⟩ := exists_abs_ballGreenKernel_le (n + 1)
+  exact ae_setIntegral_mul_eq_sub_ballPoissonIntegral hΩ hL hb
     (locallyIntegrable_newtonianKernel (n + 1)) (locallyIntegrable_fderiv_newtonianKernel (n + 1))
     (fun _ hg hgc v t ↦ integral_fderiv_mul_newtonianKernel_sub (hg.of_le (by simp)) hgc v t)
-    (measurable_ballGreenKernel (n + 1)).aestronglyMeasurable (C := |newtonianKernel (n + 1) z|)
-    (fun x hx y hy hxy ↦ ?_)
+    (measurable_ballGreenKernel (n + 1)).aestronglyMeasurable hC
     (fun φ hφ hφB x hx ↦
       integral_ballGreenKernel_mul_eq_sub_ballPoissonIntegral (by omega) hφ hφB hx)
     hf hw
-  rw [newtonianKernel_sub_comm _ x y]
-  exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm hz
 
 /-- **The Green potential of the disk through the Poisson integral of the trace.** Let the open set
 `Ω` be the unit disk `B` of `ℝ²`, identified with the unit disk of `ℂ` by a linear isometry
@@ -524,20 +486,14 @@ theorem ae_setIntegral_planarGreenKernel_mul_eq_sub_ballPoissonIntegral
         ((planarNewtonianKernel ∘ e) ⋆ (ball 0 1).indicator f) x -
           ballPoissonIntegral (fun y : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
             W1p.frontierTraceOfIsLipschitzDomain ENNReal.one_ne_top hL hb w y) x := by
-  refine ae_setIntegral_mul_eq_sub_ballPoissonIntegral (n := 1) hΩ hL hb
+  exact ae_setIntegral_mul_eq_sub_ballPoissonIntegral (n := 1) hΩ hL hb
     (locallyIntegrable_planarNewtonianKernel_comp e)
     (locallyIntegrable_fderiv_planarNewtonianKernel_comp e)
     (fun _ hg hgc v t ↦
       integral_fderiv_mul_planarNewtonianKernel_comp_sub e (hg.of_le (by simp)) hgc v t)
-    (G := fun x y ↦ planarGreenKernel (e x) (e y))
-    (measurable_planarGreenKernel.comp
-      (e.continuous.measurable.prodMap e.continuous.measurable)).aestronglyMeasurable
-    (C := |planarNewtonianKernel 2|) (fun x hx y hy hxy ↦ ?_)
+    (measurable_planarGreenKernel_comp e).aestronglyMeasurable (abs_planarGreenKernel_comp_le e)
     (fun φ hφ hφB x hx ↦ integral_planarGreenKernel_mul_eq_sub_ballPoissonIntegral e hφ hφB hx)
     hf hw
-  have h := abs_planarGreenKernel_le (by simpa using hx) (by simpa using hy)
-    (e.injective.ne hxy.symm)
-  rwa [planarNewtonianKernel_sub_comm, ← map_sub] at h
 
 end Integrable
 
@@ -578,6 +534,8 @@ theorem IsWeakSolutionDirichlet.value_ae_eq_sub_ballPoissonIntegral (hn : n ≠ 
     (ae_restrict_of_ae_restrict_of_subset hΩ.le
       (ae_setIntegral_ballGreenKernel_mul_eq_sub_ballPoissonIntegral hΩ hL hb hf hw))
 
+namespace IsWeakSolutionDirichlet
+
 /-- **The weak solution on the disk through the Poisson integral of the trace.** Let the open set
 `Ω` be the unit disk `B` of `ℝ²`, identified with the unit disk of `ℂ` by a linear isometry
 `e : ℝ² ≃ ℂ`, and let `T : W^{1,1}(B) → L¹(∂B)` be its trace. For `f ∈ L²(B)`, let
@@ -586,7 +544,7 @@ logarithmic kernel `Φ(z) = -(2π)⁻¹ log ‖z‖`. The weak solution `u ∈ H
 `u = 0` on `∂B`, is
 
 `u = (Φ ∘ e) ⋆ f - P[T w]` almost everywhere in `B`. -/
-theorem IsWeakSolutionDirichlet.value_ae_eq_planarNewtonianKernel_comp_convolution_sub
+theorem value_ae_eq_planarNewtonianKernel_comp_convolution_sub_ballPoissonIntegral
     (e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ) {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
     (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin 2))) = ball 0 1)
     (hL : (Omega : Set (EuclideanSpace ℝ (Fin 2))).IsLipschitzDomain (EuclideanSpace ℝ (Fin 1)))
@@ -609,6 +567,8 @@ theorem IsWeakSolutionDirichlet.value_ae_eq_planarNewtonianKernel_comp_convoluti
   exact (hu.value_ae_eq_setIntegral_planarGreenKernel_mul e hΩ).trans
     (ae_restrict_of_ae_restrict_of_subset hΩ.le
       (ae_setIntegral_planarGreenKernel_mul_eq_sub_ballPoissonIntegral e hΩ hL hb hf hw))
+
+end IsWeakSolutionDirichlet
 
 end PDE
 
