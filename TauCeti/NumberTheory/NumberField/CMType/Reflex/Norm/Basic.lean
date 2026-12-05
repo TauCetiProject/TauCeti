@@ -137,6 +137,29 @@ theorem reflexNorm_eq_smulDet_compHom (Φ : CMType E) (hk : Φ.reflexField ≤ k
 
 end FormallyUnramified
 
+section FiniteEmbeddings
+
+variable {E : Type*} [CommRing E] [Finite (E →+* ℂ)]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
+/-- **The base change of a representation with the type trace.** If `V` is a finite-dimensional
+representation of `E` over the reflex field `E*` with the type trace, then so is `k ⊗_{E*} V`
+over a subfield `k ⊆ ℂ` containing `E*`. -/
+theorem trace_baseChangeModule_eq_typeTrace (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) {V : Type*} [AddCommGroup V] [Module Φ.reflexField V] [Module E V]
+    [SMulCommClass E Φ.reflexField V] [FiniteDimensional Φ.reflexField V]
+    (hV : ∀ c : E, (LinearMap.trace Φ.reflexField V
+      (DistribSMul.toLinearMap Φ.reflexField V c) : ℂ) = Φ.typeTrace c) (c : E) :
+    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+    (LinearMap.trace k (k ⊗[Φ.reflexField] V)
+      (DistribSMul.toLinearMap k (k ⊗[Φ.reflexField] V) c) : ℂ) = Φ.typeTrace c := by
+  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+  rw [toLinearMap_baseChangeModule, LinearMap.trace_baseChange, ← hV,
+    RingHom.algebraMap_toAlgebra]
+  exact IntermediateField.coe_inclusion hk _
+
+end FiniteEmbeddings
+
 section Field
 
 variable {E : Type*} [Field E] [NumberField E]
@@ -222,23 +245,6 @@ theorem reflexNorm_apply_of_coe_eq_singleton {Φ : CMType E} {φ : E →+* ℂ}
     rw [hψ, smul_eq_mul, show ψ c = a from Subtype.ext ((hψφ c).trans ha.symm)]
   rw [reflexNorm_eq_smulDet Φ le_rfl Φ.reflexField htrace, smulDet_eq_pow_of_smul_eq hsmul, hdim,
     pow_one]
-
-attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
-/-- **The base change of a representation with the type trace.** If `V` is a finite-dimensional
-representation of `E` over the reflex field `E*` with the type trace, then so is `k ⊗_{E*} V`
-over a subfield `k ⊆ ℂ` containing `E*`. -/
-theorem trace_baseChangeModule_eq_typeTrace (Φ : CMType E) {k : IntermediateField ℚ ℂ}
-    (hk : Φ.reflexField ≤ k) {V : Type*} [AddCommGroup V] [Module Φ.reflexField V] [Module E V]
-    [SMulCommClass E Φ.reflexField V] [FiniteDimensional Φ.reflexField V]
-    (hV : ∀ c : E, (LinearMap.trace Φ.reflexField V
-      (DistribSMul.toLinearMap Φ.reflexField V c) : ℂ) = Φ.typeTrace c) (c : E) :
-    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
-    (LinearMap.trace k (k ⊗[Φ.reflexField] V)
-      (DistribSMul.toLinearMap k (k ⊗[Φ.reflexField] V) c) : ℂ) = Φ.typeTrace c := by
-  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
-  rw [toLinearMap_baseChangeModule, LinearMap.trace_baseChange, ← hV,
-    RingHom.algebraMap_toAlgebra]
-  exact IntermediateField.coe_inclusion hk _
 
 attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
 /-- **The reflex norm through the norm to the reflex field.** For a subfield `k ⊆ ℂ` containing

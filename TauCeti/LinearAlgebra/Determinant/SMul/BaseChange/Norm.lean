@@ -67,7 +67,9 @@ attribute [local instance] smulCommClass_baseChangeModule isScalarTower_baseChan
 /-- **The determinant after base change through a relative norm.** For `k` free of finite rank
 over `C`, `V` free of finite rank over `E` and `a ∈ k ⊗_F R`, the determinant over `E ⊗_F R` of
 `a` acting on `(E ⊗_F R) ⊗_E (k ⊗_C V)` is that of `Nm_{k ⊗_F R / C ⊗_F R}(a)` acting on
-`(E ⊗_F R) ⊗_E V`. On `R = F` this is `TauCeti.smulDet_baseChange`. -/
+`(E ⊗_F R) ⊗_E V`. On `R = F = ℤ` at `a ⊗ 1`, together with
+`TauCeti.norm_baseChangeTensorAlgebra_tmul_one`, this gives the finite-rank case of
+`TauCeti.smulDet_baseChange`. -/
 theorem smulDetBaseChange_baseChange [Module.Free C k] [Module.Finite C k] [Module.Free E V]
     [Module.Finite E V] (a : k ⊗[F] R) :
     smulDetBaseChange F E k (k ⊗[C] V) R a =

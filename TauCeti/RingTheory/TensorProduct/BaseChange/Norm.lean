@@ -36,6 +36,7 @@ attribute [local instance] baseChangeTensorAlgebra isScalarTower_baseChangeTenso
 
 /-- For `k` free over `C` and `a ∈ k`, the norm of `a ⊗ 1` from `k ⊗_F R` to `C ⊗_F R` is
 `Nm_{k/C}(a) ⊗ 1`. If `k` has infinite rank over `C`, both sides are `1`. -/
+@[simp]
 theorem norm_baseChangeTensorAlgebra_tmul_one [Module.Free C k] (a : k) :
     Algebra.norm (C ⊗[F] R) (a ⊗ₜ[F] (1 : R)) = Algebra.norm C a ⊗ₜ 1 := by
   have := isPushout_baseChangeTensorAlgebra (F := F) (C := C) (k := k) (R := R)
