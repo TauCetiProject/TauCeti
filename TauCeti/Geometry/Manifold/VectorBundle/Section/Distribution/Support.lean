@@ -125,6 +125,18 @@ theorem dsupport_subset_dsupport (h : ∀ U, IsOpen U → IsVanishingOn T U → 
     dsupport T' ⊆ dsupport T :=
   compl_subset_compl.2 <| sUnion_subset_sUnion fun U hU ↦ ⟨hU.1, h U hU.1 hU.2⟩
 
+/-- Precomposing a map on bundle tests with a map `L` from the tests of another bundle over the same
+base, which does not enlarge supports, does not enlarge the support: `supp (T ∘ L) ⊆ supp T`. -/
+theorem dsupport_comp_subset_dsupport {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] (T : BundleTest I F V → W)
+    {L : BundleTest I F' V' → BundleTest I F V}
+    (hL : ∀ s, closure {x | L s x ≠ 0} ⊆ closure {x | s x ≠ 0}) :
+    dsupport (T ∘ L) ⊆ dsupport T :=
+  compl_subset_compl.2 <| sUnion_subset_sUnion fun _ hU ↦
+    ⟨hU.1, fun s hs ↦ hU.2 (L s) ((hL s).trans hs)⟩
+
 /-- If two maps on bundle tests agree on the tests supported in an open set `U`, their supports
 agree over `U`. -/
 theorem dsupport_inter_eq_of_forall_tsupport_subset (hU : IsOpen U)
