@@ -95,6 +95,12 @@ reduced spaces.
   So reducing by `N` and then by `G ⧸ N` gives the direct reduction at `0` as a symplectic
   manifold.
 
+The first-stage level and reduced space are the type synonyms
+`IsEquivariantMomentMap.FirstStageLevel` and `IsEquivariantMomentMap.FirstStageReducedSpace`,
+indexed by the hypotheses that make them manifolds and carrying their atlases and actions as
+instances, with the inclusion `IsEquivariantMomentMap.FirstStageLevel.val` and the projection
+`IsEquivariantMomentMap.FirstStageReducedSpace.mk`.
+
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 ## References
@@ -290,6 +296,240 @@ theorem isCancelSMul_subtypeLevelMulAction (hμ : σ.IsEquivariantMomentMap μ) 
     rw [MulAction.mem_stabilizer_iff] at hn ⊢
     exact (hμ.coe_smul_subtypeLevelMulAction_subgroup hN n z).symm.trans (congrArg Subtype.val hn)
 
+/-! ### The first stage as a manifold
+
+The level `μ_N⁻¹(0)` and the orbit space `μ_N⁻¹(0) ⧸ N` are manifolds once `σ` is nondegenerate
+and `N` acts freely on the level (which makes the level regular). Their atlases depend on these
+hypotheses, so they are type synonyms indexed by them, carrying the atlases and actions as
+instances. The statements below refer to these synonyms, and the instance arguments in them are
+then short applications of the instances declared here rather than inlined instance terms. -/
+
+@[expose] section FirstStage
+
+variable [ProperSMul G M] (hμ : σ.IsEquivariantMomentMap μ)
+
+omit [N.Normal] in
+/-- **The first-stage level** `μ_N⁻¹(0)`, the level of the restricted moment map
+`μ_N = μ ∘ dι`, as a type synonym of `(hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0`
+indexed by the hypotheses that make it a manifold of dimension `n₁`: `σ` is nondegenerate and `N`
+acts freely on the level. It carries the action of `G`
+(`IsEquivariantMomentMap.subtypeLevelMulAction`) and the regular-level atlas as instances. -/
+def FirstStageLevel (_hσ : σ.IsNondegenerate) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+    ∀ (_hfree : ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
+        (I := I) N).toSubmodule) I).toLinearMap = 0 → MulAction.stabilizer N x = ⊥)
+      (_hn₁ : finrank ℝ E' - finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
+          N).toSubmodule) N) = n₁), Type _ :=
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+  haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+  haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
+    (I'' := I') (M := M)
+  fun _ _ ↦ (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0
+
+variable {hN hμ} {hσ : σ.IsNondegenerate}
+
+omit [N.Normal] in
+instance (hfree) (hn₁) : TopologicalSpace (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) := by
+  unfold FirstStageLevel
+  infer_instance
+
+omit [N.Normal] in
+instance (hfree) (hn₁) : MulAction G (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :=
+  hμ.subtypeLevelMulAction hN
+
+omit [N.Normal] in
+instance (hfree) (hn₁) :
+    ChartedSpace (Fin n₁ → ℝ) (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :=
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+  haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+  haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
+    (I'' := I') (M := M)
+  haveI : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0
+    ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
+      hfree) hn₁
+
+omit [N.Normal] in
+instance (hfree) (hn₁) :
+    IsManifold 𝓘(ℝ, Fin n₁ → ℝ) ∞ (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := I') (M := M)
+  exact (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction _ hn₁
+
+omit [N.Normal] in
+instance (hfree) (hn₁) :
+    ContMDiffSMul I 𝓘(ℝ, Fin n₁ → ℝ) ∞ G (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := I') (M := M)
+  exact hμ.contMDiffSMul_subtypeLevelMulAction hN _ hn₁
+
+omit [N.Normal] in
+instance (hfree) (hn₁) :
+    IsManifold 𝓘(ℝ, Fin n₁ → ℝ) 1 (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :=
+  .of_le (n := ∞) ENat.LEInfty.out
+
+omit [N.Normal] in
+instance (hfree) (hn₁) : ProperSMul G (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :=
+  hμ.properSMul_subtypeLevelMulAction hN
+
+omit [N.Normal] in
+instance (hfree) (hn₁) : ProperSMul N (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) := by
+  have : IsClosed (N : Set G) := hN
+  infer_instance
+
+omit [N.Normal] in
+instance (hfree) (hn₁) : IsCancelSMul N (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :=
+  hμ.isCancelSMul_subtypeLevelMulAction hN hfree
+
+omit [N.Normal] in
+instance (hfree) (hn₁) : T2Space (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  unfold FirstStageLevel
+  infer_instance
+
+instance (hfree) (hn₁) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+    ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) 𝓘(ℝ, Fin n₁ → ℝ) ∞ N
+      (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :=
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
+
+variable (hN hμ) in
+/-- **The first-stage reduced space** `μ_N⁻¹(0) ⧸ N`, the orbit space of the first-stage level
+`IsEquivariantMomentMap.FirstStageLevel` under `N`, as a type synonym carrying the atlas of the
+quotient manifold theorem (`Subgroup.orbitRelQuotientChartedSpaceOfIsClosed`) and the residual
+action of `G ⧸ N` as instances. -/
+def FirstStageReducedSpace (hσ : σ.IsNondegenerate) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+    ∀ (_hfree : ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
+        (I := I) N).toSubmodule) I).toLinearMap = 0 → MulAction.stabilizer N x = ⊥)
+      (_hn₁ : finrank ℝ E' - finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
+          N).toSubmodule) N) = n₁), Type _ :=
+  fun hfree hn₁ ↦ MulAction.orbitRel.Quotient N (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁)
+
+instance (hfree) (hn₁) : TopologicalSpace (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  inferInstanceAs (TopologicalSpace (MulAction.orbitRel.Quotient N _))
+
+instance (hfree) (hn₁) : T2Space (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  t2Space_quotient_mulAction_of_properSMul
+
+instance (hfree) (hn₁) : MulAction (G ⧸ N) (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  inferInstanceAs (MulAction (G ⧸ N) (MulAction.orbitRel.Quotient N _))
+
+instance (hfree) (hn₁) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    ChartedSpace (ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I)
+        N).toSubmodule (Fin n₁ → ℝ)) (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
+    (hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) hN
+
+instance (hfree) (hn₁) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I)
+        N).toSubmodule (Fin n₁ → ℝ)) ∞ (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
+    (M := hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) hN
+
+instance (hfree) (hn₁) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I)
+        N).toSubmodule (Fin n₁ → ℝ)) 1 (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  .of_le (n := ∞) ENat.LEInfty.out
+
+instance (hfree) (hn₁) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hN
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule
+        (Fin n₁ → ℝ)) ∞ (G ⧸ N) (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
+    (M := hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) hN
+
+omit [N.Normal] in
+/-- The inclusion `i₁ : μ_N⁻¹(0) → M` of the first-stage level. -/
+def FirstStageLevel.val {hfree} {hn₁} : hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁ → M :=
+  Subtype.val
+
+/-- The orbit projection `π₁ : μ_N⁻¹(0) → μ_N⁻¹(0) ⧸ N` of the first stage. -/
+def FirstStageReducedSpace.mk {hfree} {hn₁} :
+    hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁ →
+      hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁ :=
+  Quotient.mk _
+
+omit [N.Normal] in
+/-- **The first-stage level is an embedded submanifold** of `M`. -/
+theorem isSmoothEmbedding_firstStageLevelVal (hfree) (hn₁) :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin n₁ → ℝ) I' ∞
+      (FirstStageLevel.val : hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁ → M) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := I') (M := M)
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  exact (hμ.comp_subtype_ofIsClosed hN).isSmoothEmbedding_coe_levelSubMulAction _ hn₁
+
+/-- **The first-stage orbit projection** `π₁ : μ_N⁻¹(0) → μ_N⁻¹(0) ⧸ N` is a smooth
+submersion. -/
+theorem isSubmersion_firstStageReducedSpaceMk (hfree) (hn₁) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    Manifold.IsSubmersion 𝓘(ℝ, Fin n₁ → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace
+        (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule (Fin n₁ → ℝ)) ∞
+      (FirstStageReducedSpace.mk : hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁ →
+        hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
+    (M := hμ.FirstStageLevel hN hσ hfree hn₁) hN
+
+omit [N.Normal] in
+/-- **The tangent space of the first-stage level** is the kernel of the differential of the
+restricted moment map. -/
+theorem range_mfderiv_firstStageLevelVal (hfree) (hn₁)
+    (z : hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
+      (I'' := I') (M := M)
+    LinearMap.range (mfderiv 𝓘(ℝ, Fin n₁ → ℝ) I' FirstStageLevel.val z).toLinearMap =
+      LinearMap.ker ((hμ.comp_subtype_ofIsClosed hN).differential z.val) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := I') (M := M)
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  exact (hμ.comp_subtype_ofIsClosed hN).range_mfderiv_coe_levelSubMulAction _ hn₁ z
+
+/-- **The vertical directions of the first-stage projection** `π₁` are the orbit directions
+`𝔫 · z` of `N` acting on the level. -/
+theorem ker_mfderiv_firstStageReducedSpaceMk (hfree) (hn₁)
+    (z : hμ.FirstStageLevel (n₁ := n₁) hN hσ hfree hn₁) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+    (mfderiv 𝓘(ℝ, Fin n₁ → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup
+        (I := I) N).toSubmodule (Fin n₁ → ℝ)) FirstStageReducedSpace.mk z).ker =
+      (InfinitesimalAction.fundamental 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule)
+        N 𝓘(ℝ, Fin n₁ → ℝ) (hμ.FirstStageLevel hN hσ hfree hn₁)).orbitTangent z :=
+  Subgroup.ker_mfderiv_orbitRelQuotientMkOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ)) hN z
+
+end FirstStage
+
 /-! ### The first-stage reduced space -/
 
 omit [I'.Boundaryless] in
@@ -329,73 +569,38 @@ private theorem ker_mfderiv_quotientMk_subtypeLevel [ProperSMul G M]
     ∀ (hfree : ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
         (I := I) N).toSubmodule) I).toLinearMap = 0 → MulAction.stabilizer N x = ⊥)
       (hn₁ : finrank ℝ E' - finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
-          N).toSubmodule) N) = n₁),
-      haveI : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-      letI := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      letI := hμ.subtypeLevelMulAction hN
-      haveI := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.contMDiffSMul_subtypeLevelMulAction hN
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.properSMul_subtypeLevelMulAction hN
-      haveI : IsClosed (N : Set G) := hN
-      haveI := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-      letI := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-        ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      ∀ z : (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0,
-        (mfderiv 𝓘(ℝ, Fin n₁ → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup
-            (I := I) N).toSubmodule (Fin n₁ → ℝ)) (Quotient.mk (MulAction.orbitRel N
-                ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0))) z).ker =
-          ((lieAnnihilator ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
-              N).toSubmodule) N)
-            (0 : Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
-                N).toSubmodule) N))).toSubmodule.map
-            ((InfinitesimalAction.fundamental 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
-                N).toSubmodule) N I' M).eval z)).comap
-            (mfderiv 𝓘(ℝ, Fin n₁ → ℝ) I' (Subtype.val : (hμ.comp_subtype_ofIsClosed
-                hN).levelSubMulAction 0 → M) z).toLinearMap := by
+          N).toSubmodule) N) = n₁) (z : hμ.FirstStageLevel hN hσ hfree hn₁),
+      (mfderiv 𝓘(ℝ, Fin n₁ → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup
+          (I := I) N).toSubmodule (Fin n₁ → ℝ)) FirstStageReducedSpace.mk z).ker =
+        ((lieAnnihilator ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
+            N).toSubmodule) N)
+          (0 : Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
+              N).toSubmodule) N))).toSubmodule.map
+          ((InfinitesimalAction.fundamental 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
+              N).toSubmodule) N I' M).eval z.val)).comap
+          (mfderiv 𝓘(ℝ, Fin n₁ → ℝ) I' FirstStageLevel.val z).toLinearMap := by
   -- Install the instances of the statement.
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
   let _ := d.chartedSpace
   have := d.lieGroup
   have := d.contMDiffSMul (I'' := I') (M := M)
-  intro hfree hn₁
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have hreg := (hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-    hσ hfree
-  let _ := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg hn₁
-  let _ := hμ.subtypeLevelMulAction hN
-  have := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg hn₁
-  have := hμ.contMDiffSMul_subtypeLevelMulAction hN hreg hn₁
-  have := hμ.properSMul_subtypeLevelMulAction hN
-  have : IsClosed (N : Set G) := hN
-  have := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-  let _ := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-    ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := d.contMDiffSMul (I'' := 𝓘(ℝ, Fin n₁ → ℝ))
-    (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0)
+  intro hfree hn₁ z
   have hsmul := hμ.coe_smul_subtypeLevelMulAction_subgroup hN
-  intro z
-  have hemb := (hμ.comp_subtype_ofIsClosed hN).isSmoothEmbedding_coe_levelSubMulAction hreg hn₁
+  have hemb := isSmoothEmbedding_firstStageLevelVal (hμ := hμ) (hσ := hσ) hfree hn₁
   have hinj := hemb.isImmersion.mfderiv_injective (by simp) z
   -- The differential of the inclusion carries `ξ · z` in the level to `ξ · z` in `M`.
   have hξ (ξ : GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N) :
-      mfderiv 𝓘(ℝ, Fin n₁ → ℝ) I' (Subtype.val : (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction
-          0 → M) z
+      mfderiv 𝓘(ℝ, Fin n₁ → ℝ) I' FirstStageLevel.val z
           (fundamentalVectorField 𝓘(ℝ, Fin n₁ → ℝ) ξ z) =
-        fundamentalVectorField I' ξ (z : M) :=
+        fundamentalVectorField I' ξ z.val :=
     mfderiv_fundamentalVectorField_of_map_smul (hemb.contMDiff.mdifferentiableAt (by simp))
       ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
           N).toSubmodule)) (G := N) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
         (n := ∞) z).mdifferentiableAt (by simp))
       (fun n ↦ hsmul n z) ξ
   -- The kernel of `dπ₁` is the orbit tangent space `𝔫 · z` of `N` acting on the level.
-  rw [Subgroup.ker_mfderiv_orbitRelQuotientMkOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ)) hN z,
+  rw [ker_mfderiv_firstStageReducedSpaceMk,
     lieAnnihilator_zero, LieSubalgebra.top_toSubmodule, Submodule.map_top,
     ← InfinitesimalAction.orbitTangent_eq_range]
   ext v
@@ -419,43 +624,18 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_subtypeLevel [ProperSMul 
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
-    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
-      (I'' := I') (M := M)
     ∀ (hfree : ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
         (I := I) N).toSubmodule) I).toLinearMap = 0 → MulAction.stabilizer N x = ⊥)
       (hn₁ : finrank ℝ E' - finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
           N).toSubmodule) N) = n₁),
-      haveI : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-      letI := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-            hσ.isNondegenerate hfree) hn₁
-      letI := hμ.subtypeLevelMulAction hN
-      haveI := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-            hσ.isNondegenerate hfree) hn₁
-      haveI := hμ.contMDiffSMul_subtypeLevelMulAction hN
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-            hσ.isNondegenerate hfree) hn₁
-      haveI := hμ.properSMul_subtypeLevelMulAction hN
-      haveI : IsClosed (N : Set G) := hN
-      haveI := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-      letI := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-        ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-        (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
       ∃! η₁ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup
-          (I := I) N).toSubmodule (Fin n₁ → ℝ)) (MulAction.orbitRel.Quotient N
-              ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0)),
+          (I := I) N).toSubmodule (Fin n₁ → ℝ))
+            (hμ.FirstStageReducedSpace hN hσ.isNondegenerate hfree hn₁),
         η₁.IsSymplectic ∧
-          SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel N ((hμ.comp_subtype_ofIsClosed
-              hN).levelSubMulAction 0))) (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed
-                  (I := I)
-            (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction
-                0) hN).contMDiff η₁ =
-            SmoothForm.mpullback Subtype.val ((hμ.comp_subtype_ofIsClosed
-                hN).isSmoothEmbedding_coe_levelSubMulAction
-              ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-                  hσ.isNondegenerate hfree) hn₁).contMDiff σ := by
+          SmoothForm.mpullback FirstStageReducedSpace.mk
+              (isSubmersion_firstStageReducedSpaceMk hfree hn₁).contMDiff η₁ =
+            SmoothForm.mpullback FirstStageLevel.val
+              (isSmoothEmbedding_firstStageLevelVal hfree hn₁).contMDiff σ := by
   -- Install the instances of the statement.
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
@@ -463,31 +643,14 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_subtypeLevel [ProperSMul 
   have := d.lieGroup
   have := d.contMDiffSMul (I'' := I') (M := M)
   intro hfree hn₁
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have hreg := (hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-    hσ.isNondegenerate hfree
-  let _ := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg hn₁
-  let _ := hμ.subtypeLevelMulAction hN
-  have := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg hn₁
-  have := hμ.contMDiffSMul_subtypeLevelMulAction hN hreg hn₁
-  have := hμ.properSMul_subtypeLevelMulAction hN
-  have : IsClosed (N : Set G) := hN
-  have := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-  let _ := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-    ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := d.contMDiffSMul (I'' := 𝓘(ℝ, Fin n₁ → ℝ))
-    (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0)
   have hfib := hμ.quotientMk_eq_quotientMk_iff_subtypeLevel hN
   have hsmul := hμ.coe_smul_subtypeLevelMulAction_subgroup hN
   -- `N` acts on the level through itself, so the abstract `φ : N → N` is the identity.
   exact (hμ.comp_subtype_ofIsClosed hN).existsUnique_isSymplectic_mpullback_eq_mpullback hσ hσN
-    ((hμ.comp_subtype_ofIsClosed hN).isSmoothEmbedding_coe_levelSubMulAction hreg hn₁).contMDiff
+    (isSmoothEmbedding_firstStageLevelVal hfree hn₁).contMDiff
     (fun z ↦ (hμ.comp_subtype_ofIsClosed hN).mem_levelSubMulAction.1 z.property)
-    ((hμ.comp_subtype_ofIsClosed hN).range_mfderiv_coe_levelSubMulAction hreg hn₁)
-    (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
-      (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN)
+    (range_mfderiv_firstStageLevelVal hfree hn₁)
+    (isSubmersion_firstStageReducedSpaceMk hfree hn₁)
     Quotient.mk_surjective
     (hμ.ker_mfderiv_quotientMk_subtypeLevel hN hσ.isNondegenerate hfree hn₁)
     (fun k : N ↦ ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
@@ -555,6 +718,12 @@ theorem properSMul_quotientGroup_subtypeLevel [ProperSMul G M] (hμ : σ.IsEquiv
   have : IsClosed (N : Set G) := hN
   infer_instance
 
+/-- The residual action of `G ⧸ N` on the first-stage reduced space is proper
+(`IsEquivariantMomentMap.properSMul_quotientGroup_subtypeLevel`). -/
+instance [ProperSMul G M] {hμ : σ.IsEquivariantMomentMap μ} {hσ : σ.IsNondegenerate} (hfree)
+    (hn₁) : ProperSMul (G ⧸ N) (hμ.FirstStageReducedSpace (n₁ := n₁) hN hσ hfree hn₁) :=
+  hμ.properSMul_quotientGroup_subtypeLevel hN
+
 omit [I'.Boundaryless] in
 /-- **Stabilizers of the residual action.** An element of `G ⧸ N` fixes the class `[z]` of a point
 `z` of the first-stage level `μ_N⁻¹(0)` exactly when it is the image of an element of `G` fixing
@@ -596,51 +765,23 @@ theorem existsUnique_comp_groupLieAlgebraMap_mk'_eq_and_isEquivariantMomentMap [
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
-    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
-      (I'' := I') (M := M)
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hN
     haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hN
     ∀ (hfree : ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
         (I := I) N).toSubmodule) I).toLinearMap = 0 → MulAction.stabilizer N x = ⊥)
       (hn₁ : finrank ℝ E' - finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
-          N).toSubmodule) N) = n₁),
-      haveI : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-      letI := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      letI := hμ.subtypeLevelMulAction hN
-      haveI := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.contMDiffSMul_subtypeLevelMulAction hN
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.properSMul_subtypeLevelMulAction hN
-      haveI : IsClosed (N : Set G) := hN
-      haveI := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-      letI := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-        ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-        (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I)
-        (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      ∀ η₁ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I)
-          N).toSubmodule (Fin n₁ → ℝ)) (MulAction.orbitRel.Quotient N ((hμ.comp_subtype_ofIsClosed
-              hN).levelSubMulAction 0)),
-        SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel N ((hμ.comp_subtype_ofIsClosed
-            hN).levelSubMulAction 0))) (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := I)
-          (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction
-              0) hN).contMDiff η₁ =
-            SmoothForm.mpullback Subtype.val ((hμ.comp_subtype_ofIsClosed
-                hN).isSmoothEmbedding_coe_levelSubMulAction
-              ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-                  hσ hfree) hn₁).contMDiff σ →
-          ∃! μ₁ : (MulAction.orbitRel.Quotient N ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction
-              0)) → Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N)),
-            (∀ z, (μ₁ ((Quotient.mk (MulAction.orbitRel N ((hμ.comp_subtype_ofIsClosed
-                hN).levelSubMulAction 0))) z)).comp ((QuotientGroup.mk' N).groupLieAlgebraMap I
-                    𝓘(ℝ, Subgroup.QuotientModelSpace I
-                        N)).toLinearMap = μ z) ∧ η₁.IsEquivariantMomentMap μ₁ := by
+          N).toSubmodule) N) = n₁)
+      (η₁ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I)
+          N).toSubmodule (Fin n₁ → ℝ)) (hμ.FirstStageReducedSpace hN hσ hfree hn₁)),
+      SmoothForm.mpullback FirstStageReducedSpace.mk
+          (isSubmersion_firstStageReducedSpaceMk hfree hn₁).contMDiff η₁ =
+        SmoothForm.mpullback FirstStageLevel.val
+          (isSmoothEmbedding_firstStageLevelVal hfree hn₁).contMDiff σ →
+        ∃! μ₁ : hμ.FirstStageReducedSpace hN hσ hfree hn₁ →
+            Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N)),
+          (∀ z, (μ₁ (FirstStageReducedSpace.mk z)).comp ((QuotientGroup.mk' N).groupLieAlgebraMap I
+              𝓘(ℝ, Subgroup.QuotientModelSpace I N)).toLinearMap = μ z.val) ∧
+            η₁.IsEquivariantMomentMap μ₁ := by
   -- Install the instances of the statement.
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
@@ -649,32 +790,17 @@ theorem existsUnique_comp_groupLieAlgebraMap_mk'_eq_and_isEquivariantMomentMap [
   have := d.contMDiffSMul (I'' := I') (M := M)
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I hN
   have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hN
-  intro hfree hn₁
+  intro hfree hn₁ η₁ hη₁
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have hreg := (hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-    hσ hfree
-  let _ := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg hn₁
-  let _ := hμ.subtypeLevelMulAction hN
-  have := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg hn₁
-  have := hμ.contMDiffSMul_subtypeLevelMulAction hN hreg hn₁
-  have := hμ.properSMul_subtypeLevelMulAction hN
-  have : IsClosed (N : Set G) := hN
-  have := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-  let _ := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-    ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  intro η₁ hη₁
   exact hμ.existsUnique_comp_groupLieAlgebraMap_eq_and_isEquivariantMomentMap
     (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun _ _ ↦ rfl)
     (QuotientGroup.mk'_surjective N) (Subgroup.surjective_groupLieAlgebraMap_mk' hN)
-    (QuotientGroup.mk'_comp_subtype N) (Subgroup.ker_groupLieAlgebraMap_mk' hN _).le hreg hn₁
-    Quotient.mk_surjective (fun z z' ↦ (hμ.quotientMk_eq_quotientMk_iff_subtypeLevel hN z z').1)
+    (QuotientGroup.mk'_comp_subtype N) (Subgroup.ker_groupLieAlgebraMap_mk' hN _).le
+    ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ hfree)
+    hn₁ (π₁ := FirstStageReducedSpace.mk) Quotient.mk_surjective
+    (fun z z' ↦ (hμ.quotientMk_eq_quotientMk_iff_subtypeLevel hN z z').1)
     (hμ.quotientMk_eq_smul_quotientMk_subtypeLevel hN)
-    (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
-      (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN) hη₁
+    (isSubmersion_firstStageReducedSpaceMk hfree hn₁) hη₁
 
 /-! ### Freeness and regularity in stages -/
 
@@ -780,42 +906,19 @@ theorem forall_differential_surjective_iff_quotient_subtypeLevel [ProperSMul G M
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
-    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
-      (I'' := I') (M := M)
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hN
     haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hN
     ∀ (hfree : ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
         (I := I) N).toSubmodule) I).toLinearMap = 0 → MulAction.stabilizer N x = ⊥)
       (hn₁ : finrank ℝ E' - finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
-          N).toSubmodule) N) = n₁),
-      haveI : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-      letI := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      letI := hμ.subtypeLevelMulAction hN
-      haveI := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.contMDiffSMul_subtypeLevelMulAction hN
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.properSMul_subtypeLevelMulAction hN
-      haveI : IsClosed (N : Set G) := hN
-      haveI := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-      letI := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-        ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-        (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I)
-        (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      ∀ {η₁ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup
-          (I := I) N).toSubmodule (Fin n₁ → ℝ)) (MulAction.orbitRel.Quotient N
-              ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0))}
-        {μ₁ : MulAction.orbitRel.Quotient N ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) →
+          N).toSubmodule) N) = n₁)
+      {η₁ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup
+          (I := I) N).toSubmodule (Fin n₁ → ℝ)) (hμ.FirstStageReducedSpace hN hσ hfree hn₁)}
+      {μ₁ : hμ.FirstStageReducedSpace hN hσ hfree hn₁ →
           Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N))}
-        (h₁ : η₁.IsEquivariantMomentMap μ₁),
-        (∀ z, (μ₁ (Quotient.mk _ z)).comp ((QuotientGroup.mk' N).groupLieAlgebraMap I
-            𝓘(ℝ, Subgroup.QuotientModelSpace I N)).toLinearMap = μ z) →
+      (h₁ : η₁.IsEquivariantMomentMap μ₁),
+      (∀ z, (μ₁ (FirstStageReducedSpace.mk z)).comp ((QuotientGroup.mk' N).groupLieAlgebraMap I
+          𝓘(ℝ, Subgroup.QuotientModelSpace I N)).toLinearMap = μ z.val) →
         ((∀ x, μ x = 0 → Surjective (hμ.differential x)) ↔
           ∀ y, μ₁ y = 0 → Surjective (h₁.differential y)) := by
   -- Install the instances of the statement.
@@ -826,36 +929,23 @@ theorem forall_differential_surjective_iff_quotient_subtypeLevel [ProperSMul G M
   have := d.contMDiffSMul (I'' := I') (M := M)
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I hN
   have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hN
-  intro hfree hn₁
+  intro hfree hn₁ η₁ μ₁ h₁ hμ₁
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have hreg₁ := (hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
     hσ hfree
-  let _ := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg₁ hn₁
-  let _ := hμ.subtypeLevelMulAction hN
-  have := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg₁ hn₁
-  have := hμ.contMDiffSMul_subtypeLevelMulAction hN hreg₁ hn₁
-  have := hμ.properSMul_subtypeLevelMulAction hN
-  have : IsClosed (N : Set G) := hN
-  have := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-  let _ := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-    ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  intro η₁ μ₁ h₁ hμ₁
   -- The orbit projection `π₁` is a smooth submersion out of the first-stage level.
-  have hπ₁ := Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
+  have hπ₁ := isSubmersion_firstStageReducedSpaceMk (hμ := hμ) (hσ := hσ) hfree hn₁
   have hι : MDifferentiableAt _ I (N.subtype : N → G) 1 :=
     d.contMDiff_subtypeVal.mdifferentiableAt (by simp)
   refine ⟨fun hreg ↦ hμ.forall_differential_surjective_of_mdifferentiable_of_comp_eq_one hι
     (fun _ _ ↦ rfl) (QuotientGroup.mk'_comp_subtype N)
-    (Subgroup.surjective_groupLieAlgebraMap_mk' hN) hreg₁ hn₁ hreg h₁ Quotient.mk_surjective hμ₁
+    (Subgroup.surjective_groupLieAlgebraMap_mk' hN) hreg₁ hn₁ hreg h₁
+    (π₁ := FirstStageReducedSpace.mk) Quotient.mk_surjective hμ₁
     (hπ₁.contMDiff.mdifferentiable (by simp)),
     fun hreg₂ ↦ hμ.forall_differential_surjective_of_isSubmersion_of_ker_le_range hι
       (fun _ _ ↦ rfl) (Subgroup.surjective_groupLieAlgebraMap_mk' hN)
-      (Subgroup.ker_groupLieAlgebraMap_mk' hN _).le hreg₁ hn₁ h₁ hreg₂ hμ₁ hπ₁⟩
+      (Subgroup.ker_groupLieAlgebraMap_mk' hN _).le hreg₁ hn₁ h₁ hreg₂
+      (π₁ := FirstStageReducedSpace.mk) hμ₁ hπ₁⟩
 
 /-! ### Reduction in stages -/
 
@@ -887,8 +977,6 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
-    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul
-      (I'' := I') (M := M)
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hN
     haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hN
     ∀ (hfree : ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup
@@ -896,26 +984,6 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
       (hn₁ : finrank ℝ E' - finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I)
           N).toSubmodule) N) = n₁),
       haveI : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-      letI := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      letI := hμ.subtypeLevelMulAction hN
-      haveI := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.contMDiffSMul_subtypeLevelMulAction hN
-        ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot hσ
-            hfree) hn₁
-      haveI := hμ.properSMul_subtypeLevelMulAction hN
-      haveI : IsClosed (N : Set G) := hN
-      haveI := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-      letI := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-        ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-        (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I)
-        (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-      haveI := hμ.properSMul_quotientGroup_subtypeLevel hN
       haveI := hμ.isCancelSMul_levelSubMulAction hfreeG
       letI := hμ.levelSubMulActionChartedSpace 0
         (hμ.forall_differential_surjective_of_stabilizer_eq_bot hσ hfreeG) hn
@@ -926,13 +994,13 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
       haveI := hμ.isManifold_orbitRelQuotient
         (hμ.forall_differential_surjective_of_stabilizer_eq_bot hσ hfreeG) hn d
       ∀ {η₁ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup
-          (I := I) N).toSubmodule (Fin n₁ → ℝ)) (MulAction.orbitRel.Quotient N
-              ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0))}
-        {μ₁ : MulAction.orbitRel.Quotient N ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) →
+          (I := I) N).toSubmodule (Fin n₁ → ℝ)) (hμ.FirstStageReducedSpace hN hσ hfree hn₁)}
+        {μ₁ : hμ.FirstStageReducedSpace hN hσ hfree hn₁ →
           Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N))}
         (h₁ : η₁.IsEquivariantMomentMap μ₁)
-        (hμ₁ : ∀ z, (μ₁ (Quotient.mk _ z)).comp ((QuotientGroup.mk' N).groupLieAlgebraMap I
-            𝓘(ℝ, Subgroup.QuotientModelSpace I N)).toLinearMap = μ z)
+        (hμ₁ : ∀ z, (μ₁ (FirstStageReducedSpace.mk z)).comp
+            ((QuotientGroup.mk' N).groupLieAlgebraMap I
+              𝓘(ℝ, Subgroup.QuotientModelSpace I N)).toLinearMap = μ z.val)
         (hn₂ : finrank ℝ (ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I)
             N).toSubmodule (Fin n₁ → ℝ)) -
               finrank ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N)) = n₂)
@@ -961,14 +1029,10 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
             (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ
               𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N)).stabilizer 0)
                 (h₁.levelSubMulAction 0))},
-          SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel N ((hμ.comp_subtype_ofIsClosed
-              hN).levelSubMulAction 0))) (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed
-                (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
-                (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN).contMDiff η₁ =
-            SmoothForm.mpullback Subtype.val ((hμ.comp_subtype_ofIsClosed
-                hN).isSmoothEmbedding_coe_levelSubMulAction
-              ((hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
-                  hσ hfree) hn₁).contMDiff σ →
+          SmoothForm.mpullback FirstStageReducedSpace.mk
+              (isSubmersion_firstStageReducedSpaceMk hfree hn₁).contMDiff η₁ =
+            SmoothForm.mpullback FirstStageLevel.val
+              (isSmoothEmbedding_firstStageLevelVal hfree hn₁).contMDiff σ →
           SmoothForm.mpullback _ (h₁.isSubmersion_quotientMk_levelSubMulAction
               (h₁.forall_differential_surjective_of_stabilizer_eq_bot hη₁
                 (hμ.stabilizer_quotient_eq_bot_of_stabilizer_eq_bot hN hμ₁ hfreeG)) hn₂
@@ -988,11 +1052,10 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
               MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ
                 𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N)).stabilizer 0)
                   (h₁.levelSubMulAction 0),
-            (∀ (z : hμ.levelSubMulAction 0)
-              (z₁ : (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0)
-              (y : h₁.levelSubMulAction 0), (z₁ : M) = z →
-                (y : MulAction.orbitRel.Quotient N
-                  ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0)) = Quotient.mk _ z₁ →
+            (∀ (z : hμ.levelSubMulAction 0) (z₁ : hμ.FirstStageLevel hN hσ hfree hn₁)
+              (y : h₁.levelSubMulAction 0), z₁.val = (z : M) →
+                (y : hμ.FirstStageReducedSpace hN hσ hfree hn₁) =
+                  FirstStageReducedSpace.mk z₁ →
                 Φ (Quotient.mk (MulAction.orbitRel
                   ((Lie.coadjointRepresentation ℝ I G).stabilizer 0) (hμ.levelSubMulAction 0)) z) =
                   Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ
@@ -1011,22 +1074,10 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have hreg₁ := (hμ.comp_subtype_ofIsClosed hN).forall_differential_surjective_of_stabilizer_eq_bot
     hσ hfree
-  let _ := (hμ.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg₁ hn₁
-  let _ := hμ.subtypeLevelMulAction hN
-  have := (hμ.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg₁ hn₁
-  have := hμ.contMDiffSMul_subtypeLevelMulAction hN hreg₁ hn₁
-  have := hμ.properSMul_subtypeLevelMulAction hN
-  have := hμ.isCancelSMul_subtypeLevelMulAction hN hfree
-  let _ := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed I 𝓘(ℝ, Fin n₁ → ℝ)
-    ((hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I)
-    (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have := hμ.properSMul_quotientGroup_subtypeLevel hN
   have := hμ.isCancelSMul_levelSubMulAction hfreeG
   have hreg := hμ.forall_differential_surjective_of_stabilizer_eq_bot hσ hfreeG
   let _ := hμ.levelSubMulActionChartedSpace 0 hreg hn
+  have := hμ.isManifold_levelSubMulAction hreg hn
   let _ := hμ.orbitRelQuotientChartedSpace 0 hreg hn d
   have := hμ.isManifold_orbitRelQuotient hreg hn d
   intro η₁ μ₁ h₁ hμ₁ hn₂ d₂ hη₁
@@ -1034,6 +1085,7 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
   have hreg₂ := h₁.forall_differential_surjective_of_stabilizer_eq_bot hη₁ hfree₂
   have := h₁.isCancelSMul_levelSubMulAction hfree₂
   let _ := h₁.levelSubMulActionChartedSpace 0 hreg₂ hn₂
+  have := h₁.isManifold_levelSubMulAction hreg₂ hn₂
   let _ := h₁.orbitRelQuotientChartedSpace 0 hreg₂ hn₂ d₂
   have := h₁.isManifold_orbitRelQuotient hreg₂ hn₂ d₂
   intro η η₂ hη₁σ hη₂ hη
@@ -1044,12 +1096,12 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_quotient_subtypeLevel [Prop
   exact hμ.exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range hι (fun _ _ ↦ rfl)
     (QuotientGroup.mk'_surjective N) (Subgroup.surjective_groupLieAlgebraMap_mk' hN)
     (Subgroup.ker_groupLieAlgebraMap_mk' hN _).le hreg₁ hn₁ hn h₁ hreg₂ hn₂
+    (π₁ := FirstStageReducedSpace.mk)
     Quotient.mk_surjective (hμ.quotientMk_eq_quotientMk_iff_subtypeLevel hN)
     (hμ.quotientMk_eq_smul_quotientMk_subtypeLevel hN) hμ₁
     Quotient.mk_surjective h₁.quotientMk_eq_quotientMk_iff_levelSubMulAction
     Quotient.mk_surjective hμ.quotientMk_eq_quotientMk_iff_levelSubMulAction
-    (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := 𝓘(ℝ, Fin n₁ → ℝ))
-      (M := (hμ.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN)
+    (isSubmersion_firstStageReducedSpaceMk hfree hn₁)
     (h₁.isSubmersion_quotientMk_levelSubMulAction hreg₂ hn₂ d₂)
     (hμ.isSubmersion_quotientMk_levelSubMulAction hreg hn d) hη₁σ hη₂ hη
 
