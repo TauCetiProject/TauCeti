@@ -604,6 +604,14 @@ theorem siegelMeromorphicFunction_eq_of_subset {t : Finset ι} (hst : s ⊆ t)
   · rw [siegelMeromorphicFunction_of_not h, siegelMeromorphicFunction_of_not
       (mt (isSiegelUnitData_iff_of_subset hst hm ha).mpr h)]
 
+/-- Enlarging the support to a finite set avoiding `N ℤ²` does not change the Siegel unit. -/
+private theorem siegelMeromorphicFunction_support_eq {m : (Fin 2 → ℤ) →₀ ℤ}
+    {u : Finset (Fin 2 → ℤ)} (hu : m.support ⊆ u)
+    (ha : ∀ r ∈ u, ¬ ∀ j, (N : ℤ) ∣ id r j) :
+    siegelMeromorphicFunction N m.support id m = siegelMeromorphicFunction N u id m :=
+  siegelMeromorphicFunction_eq_of_subset hu (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr)
+    fun r hr _ ↦ ha r hr
+
 /-- **Siegel modular units under the level maps.** For `M ∣ N`, the pullback along
 `X(N) → X(M)` of the unit `∏ g_{aᵢ/M}^{mᵢ}` of level `M` is the unit of level `N` with numerators
 `(N / M) aᵢ`, since `(N / M) aᵢ / N = aᵢ / M`. -/
@@ -623,8 +631,9 @@ theorem compactifiedQuotientComap_siegelMeromorphicFunction {M : ℕ} [NeZero M]
   refine congrArg _ (Finset.prod_congr rfl fun i _ ↦ ?_)
   congr 2
   ext j
-  rw [Pi.smul_apply, smul_eq_mul, Int.cast_mul, Int.cast_natCast, Nat.cast_mul, mul_comm (M : ℝ),
-    mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hk)]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  push_cast
+  field_simp
 
 /-! ### The group of Siegel modular units of level `N` -/
 
@@ -647,14 +656,11 @@ def siegelUnitHom : Multiplicative (siegelUnitExponents N) →*
     have hm' := mem_siegelUnitExponents.mp m'.toAdd.property
     have ha := forall_mem_union_support_not_dvd hm hm'
     simp only [Units.val_mk0, Units.val_mul, toAdd_mul, AddSubgroup.coe_add]
-    rw [siegelMeromorphicFunction_eq_of_subset Finsupp.support_add
-        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) fun r hr _ ↦ ha r hr, Finsupp.coe_add,
+    rw [siegelMeromorphicFunction_support_eq Finsupp.support_add ha, Finsupp.coe_add,
       siegelMeromorphicFunction_add
         ((isSiegelUnitData_support_iff Finset.subset_union_left ha).mp hm),
-      ← siegelMeromorphicFunction_eq_of_subset Finset.subset_union_left
-        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) fun r hr _ ↦ ha r hr,
-      ← siegelMeromorphicFunction_eq_of_subset Finset.subset_union_right
-        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) fun r hr _ ↦ ha r hr]
+      ← siegelMeromorphicFunction_support_eq Finset.subset_union_left ha,
+      ← siegelMeromorphicFunction_support_eq Finset.subset_union_right ha]
 
 /-- The Siegel modular unit of the family `m` is `∏_{r ∈ supp m} g_{r/N}^{m(r)}`. -/
 @[simp]

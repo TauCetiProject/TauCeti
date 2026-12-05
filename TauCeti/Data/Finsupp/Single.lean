@@ -12,7 +12,7 @@ public import Mathlib.Data.Int.Cast.Basic
 # Single coefficients: integer casts and finite sums
 
 The integer cast commutes with evaluating a finitely supported function with one-point support:
-the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R)` in any additive group with one.
+the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R) b` in any additive group with one.
 
 A finite sum `∑ i ∈ s, Finsupp.single (a i) (m i)` collects the coefficients `m i` of equal
 points `a i`. Its support lies in the image `s.image a`
