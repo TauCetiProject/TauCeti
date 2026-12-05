@@ -118,11 +118,11 @@ lemma mk_surjective : Function.Surjective (mk R ι s a) :=
 lemma ker_mk : RingHom.ker (mk R ι s a) = Ideal.span (relations R ι s a) :=
   Ideal.mk_ker
 
-/-- The generator `π`, the image of the weight-one coordinate. -/
+/-- The generator `π` (in the application, the weight-one coordinate). -/
 def pi : CaseOneAlgebra R ι s a :=
   mk R ι s a (X none)
 
-/-- The generator `ε_i`, the image of `U_{𝔮_i} − 1`. -/
+/-- The generator `ε_i` (in the application, the image of `U_{𝔮_i} − 1`). -/
 def eps (i : ι) : CaseOneAlgebra R ι s a :=
   mk R ι s a (X (some i))
 
@@ -255,7 +255,9 @@ lemma augmentation_eps (i : ι) : augmentation R ι s a (eps R ι s a i) = 0 :=
 lemma augmentation_surjective : Function.Surjective (augmentation R ι s a) :=
   fun r => ⟨algebraMap R _ r, (augmentation R ι s a).commutes r⟩
 
-private lemma augmentation_mk (p : MvPolynomial (Option ι) R) :
+/-- The augmentation of the class of a polynomial is its constant coefficient. -/
+@[simp]
+lemma augmentation_mk (p : MvPolynomial (Option ι) R) :
     augmentation R ι s a (mk R ι s a p) = constantCoeff p := by
   have h : (fun o : Option ι => o.elim (0 : R) 0) = 0 := by
     funext o
@@ -502,26 +504,24 @@ private lemma coordOf_eq_zero_of_relation (m : Option ι →₀ ℕ) {g : Option
 omit [Fintype ι] in
 private lemma X_none_mul_X_some (i : ι) :
     X none * X (some i) = monomial (Finsupp.single none 1 + Finsupp.single (some i) 1) (1 : R) := by
-  rw [← mul_one (1 : R), ← monomial_mul_monomial]
-  rfl
+  rw [X, X, monomial_mul_monomial, mul_one]
 
 omit [Fintype ι] in
 private lemma monomial_epsExp (J : Finset ι) :
     monomial (epsExp J) (1 : R) = ∏ i ∈ J, X (some i) := by
   rw [epsExp, monomial_sum_one]
-  rfl
+  simp only [X]
 
 /-- The top relation `∏_i ε_i = (-1)^(s+1) a π^s`, multiplied by a monomial, has coordinates
 zero. -/
 private lemma coordOf_top_relation [Nonempty ι] (m : Option ι →₀ ℕ) (r : R) :
-    (r * 1) • coordOf R s a (m + epsExp Finset.univ) -
+    r • coordOf R s a (m + epsExp Finset.univ) -
       (r * ((-1) ^ (s + 1) * a)) • coordOf R s a (m + Finsupp.single none s) = 0 := by
   classical
   by_cases hm : m = 0
   · have h : Finsupp.single none s = basisExp (ι := ι) (s := s) (.inl topIndex) := by
       simp [basisExp, topIndex_add_one]
-    rw [hm, zero_add, zero_add, coordOf_epsExp_univ, h, coordOf_basisExp, Finsupp.smul_single,
-      Finsupp.smul_single, smul_eq_mul, smul_eq_mul, mul_one, mul_one, sub_self]
+    simp [hm, coordOf_epsExp_univ, h, coordOf_basisExp]
   obtain ⟨o, ho⟩ : ∃ o, m o ≠ 0 := by simpa [Finsupp.ext_iff] using hm
   obtain ⟨i⟩ := ‹Nonempty ι›
   have hs := NeZero.ne s
@@ -546,7 +546,7 @@ private lemma coordMap_mul_relation [Nonempty ι] (q : MvPolynomial (Option ι) 
         coordOf_eq_zero_of_relation R a m (Or.inl rfl), smul_zero]
     · rw [← monomial_epsExp, X_pow_eq_monomial, C_mul_monomial, mul_one, mul_sub, map_sub,
         monomial_mul_monomial, monomial_mul_monomial, coordMap_monomial, coordMap_monomial]
-      exact coordOf_top_relation R a m r
+      simpa using coordOf_top_relation R a m r
     · dsimp only
       rw [X_pow_eq_monomial, monomial_mul_monomial, coordMap_monomial,
         coordOf_eq_zero_of_relation R a m (Or.inr (Or.inl ⟨i, rfl⟩)), smul_zero]
@@ -716,8 +716,8 @@ private lemma basis_repr_mk (p : MvPolynomial (Option ι) R) :
     (span_basisFun R a)]
   exact (basis R ι s a).repr_linearCombination _
 
-/-- The leading line: for `n ≤ s` the power `π^n` does not lie in `𝔪^(n+1)`, where `𝔪` is the
-augmentation ideal, unless `n = s < r`. -/
+/-- The leading line: the power `π^n` does not lie in `𝔪^(n+1)`, where `𝔪` is the augmentation
+ideal, for `n < s`, and for `n = s` when `r ≤ s`. -/
 theorem pi_pow_notMem_pow_succ [Nontrivial R] {n : ℕ} (hn : n ≤ s)
     (h : n < s ∨ Fintype.card ι ≤ n) :
     pi R ι s a ^ n ∉ RingHom.ker (augmentation R ι s a) ^ (n + 1) := by
