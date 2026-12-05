@@ -17,6 +17,7 @@ import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 import TauCeti.Analysis.PDE.Incompressible.LogGradientEstimate
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
@@ -304,24 +305,6 @@ private theorem inner_inclusionLp_sub_eq (hs : (finrank ℝ E : ℝ) / 2 + 1 < s
     integral_neg, hpres, htrans]
   simp only [neg_zero, sub_zero, zero_sub, W, Pi.sub_apply]
 
-/-- If `W` is square integrable and `∇U` is bounded, then
-`-∫ ⟪W, (W·∇)U⟫ ≤ ‖∇U‖_∞ ∫ ‖W‖²`. -/
-private theorem neg_integral_inner_fderiv_apply_le {U W : E → E} (hW : MemLp W 2 volume)
-    (hU : MemLp (fderiv ℝ U) ∞ volume) :
-    -∫ x, ⟪W x, fderiv ℝ U x (W x)⟫_ℝ ≤ lpNorm (fderiv ℝ U) ∞ volume * ∫ x, ‖W x‖ ^ 2 := by
-  have hB : MemLp (fun x ↦ fderiv ℝ U x (W x)) 2 volume :=
-    (ContinuousLinearMap.apply ℝ E).memLp_of_bilin 2 hW hU
-  rw [← integral_neg, ← integral_const_mul]
-  refine integral_mono_ae ((memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hW hB)).congr
-      (.of_forall fun x ↦ innerSL_apply_apply (𝕜 := ℝ) (W x) _)).neg
-    ((hW.integrable_norm_pow two_ne_zero).const_mul _) ?_
-  filter_upwards [ae_le_lpNorm_exponent_top hU] with x hx
-  calc -⟪W x, fderiv ℝ U x (W x)⟫_ℝ ≤ ‖W x‖ * (lpNorm (fderiv ℝ U) ∞ volume * ‖W x‖) :=
-      (neg_le_abs _).trans <| (abs_real_inner_le_norm _ _).trans <| by
-        gcongr
-        exact ((fderiv ℝ U x).le_opNorm _).trans (by gcongr)
-    _ = lpNorm (fderiv ℝ U) ∞ volume * ‖W x‖ ^ 2 := by ring
-
 namespace IsEulerHsSolution
 
 variable {hs : (finrank ℝ E : ℝ) / 2 + 1 < s} {a b : ℝ} {u : ℝ → E → E} {p : ℝ → E → ℝ}
@@ -494,8 +477,9 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
       (hv.differentiable τ hτ), Complex.ofReal_re, ← inner_self_eq_norm_sq (𝕜 := ℂ),
       inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hs₀ (hrep τ hτ) (hrep τ hτ)]
     simp only [RCLike.re_to_complex, Complex.ofReal_re, Pi.sub_apply, real_inner_self_eq_norm_sq]
-    linarith [neg_integral_inner_fderiv_apply_le (W := fun x ↦ u τ x - v τ x)
-      ((hu.memLp_two hτ).sub (hv.memLp_two hτ)) (hv.memLp_top_fderiv hτ)]
+    linarith [neg_le_abs (∫ x, ⟪u τ x - v τ x, fderiv ℝ (v τ) x (u τ x - v τ x)⟫_ℝ),
+      abs_integral_inner_apply_le (W := fun x ↦ u τ x - v τ x)
+        ((hu.memLp_two hτ).sub (hv.memLp_two hτ)) (hv.memLp_top_fderiv hτ)]
   -- Grönwall's inequality: `‖g t‖² ≤ ‖g a‖² exp (2 ∫ₐᵗ ‖∇v‖_∞)`.
   have hK : ContinuousOn (fun τ ↦ 2 * K τ) (Icc a t) :=
     continuousOn_const.mul hv.continuousOn_lpNorm_fderiv
