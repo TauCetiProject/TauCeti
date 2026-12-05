@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 
 /-!
@@ -50,6 +51,8 @@ theorem isDomain_of_preValuationRing [PreValuationRing R] {a : R}
     (hreg : IsSMulRegular R a) (hnu : ¬ a ∣ 1) :
     IsDomain (AdicCompletion (Ideal.span {a}) R) := by
   let I : Ideal R := Ideal.span {a}
+  have hpow (m : ℕ) (r : R) : r ∈ I ^ m ↔ a ^ m ∣ r := by
+    simp [I, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
   have : Nontrivial (R ⧸ I) :=
     Ideal.Quotient.nontrivial_iff.mpr (Ideal.span_singleton_ne_top (mt isUnit_iff_dvd_one.mp hnu))
   have : Nontrivial (AdicCompletion I R) := (evalOneₐ I).toRingHom.domain_nontrivial
@@ -62,22 +65,16 @@ theorem isDomain_of_preValuationRing [PreValuationRing R] {a : R}
     obtain ⟨y₀, hy₀⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + k) y)
     obtain ⟨d, hd | hd⟩ := PreValuationRing.cond (a ^ n) x₀
     · rw [evalₐ_eq_mk_of_le (Nat.le_add_right n k) hx₀.symm, map_zero,
-        Ideal.Quotient.eq_zero_iff_mem,
-        Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+        Ideal.Quotient.eq_zero_iff_mem, hpow]
       exact ⟨d, hd.symm⟩
     · exfalso
       have hxy₀ : x₀ * y₀ ∈ I ^ (n + k) := by
         rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul, hx₀, hy₀, ← map_mul, hxy, map_zero]
-      rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hxy₀
-      obtain ⟨z, hz⟩ := hxy₀
-      have hy_eq : a ^ n * y₀ = a ^ n * (a ^ k * (z * d)) := calc
-        a ^ n * y₀ = x₀ * d * y₀ := by rw [hd]
-        _ = x₀ * y₀ * d := mul_right_comm x₀ d y₀
-        _ = a ^ (n + k) * z * d := by rw [hz]
-        _ = a ^ n * (a ^ k * (z * d)) := by rw [pow_add, mul_assoc, mul_assoc]
-      have hy_mem : y₀ ∈ I ^ k := by
-        rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-        exact ⟨z * d, (hreg.pow n) hy_eq⟩
+      obtain ⟨z, hz⟩ := (hpow (n + k) (x₀ * y₀)).mp hxy₀
+      rw [pow_add] at hz
+      have hy_eq : a ^ n * y₀ = a ^ n * (a ^ k * (z * d)) := by
+        linear_combination -y₀ * hd + d * hz
+      have hy_mem : y₀ ∈ I ^ k := (hpow k y₀).mpr ⟨z * d, (hreg.pow n) hy_eq⟩
       exact hk (by
         rw [evalₐ_eq_mk_of_le (Nat.le_add_left k n) hy₀.symm, Ideal.Quotient.eq_zero_iff_mem]
         exact hy_mem)
