@@ -119,6 +119,25 @@ theorem resₐ_toRingHom {U V : X.Opens} (h : V ≤ U) :
 
 end AlgebraicGeometry.Scheme.Hom
 
+namespace AlgebraicGeometry.IsAffineOpen
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] {U : X.Opens}
+
+/-- The canonical affine chart, regarded as a morphism of schemes over the affine base. -/
+noncomputable def fromSpecOver (hU : IsAffineOpen U) :
+    letI := (X ↘ Spec (.of R)).sectionsAlgebra U
+    Over.mk (Spec.algebraMap R Γ(X, U)) ⟶ Over.mk (X ↘ Spec (.of R)) :=
+  Over.homMk hU.fromSpec ((X ↘ Spec (.of R)).fromSpec_toSpec hU)
+
+/-- The underlying scheme morphism of the chart over the base is its open immersion. -/
+@[simp]
+theorem fromSpecOver_left (hU : IsAffineOpen U) :
+    (hU.fromSpecOver (R := R)).left = hU.fromSpec := by
+  unfold fromSpecOver
+  exact Over.homMk_left _ _
+
+end AlgebraicGeometry.IsAffineOpen
+
 namespace AlgebraicGeometry.Spec
 
 /-- The scheme morphism underlying `Spec.homEquivAlgHom.symm φ` is `Spec.map φ`. -/
@@ -273,6 +292,28 @@ theorem existsUnique_spec_map_comp_eq_of_range_subset {X : Scheme.{u}}
   · rw [← Equiv.symm_apply_eq]
     exact Subtype.ext <|
       (coe_specOverHomEquivAlgHom_symm_apply ψ).trans (IsOpenImmersion.lift_uniq f p h _ hψ)
+
+/-- A morphism from the spectrum of an `R`-algebra whose image lies in an affine open
+is represented on that open by an algebra homomorphism from its sections. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_algHom_SpecMap_comp_fromSpec_eq
+    {X : Scheme.{u}} [X.Over (Spec (.of R))] {U : X.Opens} (hU : IsAffineOpen U)
+    (x : Over.mk (Spec.algebraMap R B) ⟶ Over.mk (X ↘ Spec (.of R)))
+    (hx : Set.range x.left ⊆ (U : Set X)) :
+    letI := (X ↘ Spec (.of R)).sectionsAlgebra U
+    ∃ φ : Γ(X, U) →ₐ[R] B, Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hU.fromSpec = x.left := by
+  let := (X ↘ Spec (.of R)).sectionsAlgebra U
+  have hchart : hU.fromSpec.IsOver (Spec (.of R)) := by
+    rw [Scheme.Hom.isOver_iff, specOverSpec_over]
+    exact (X ↘ Spec (.of R)).fromSpec_toSpec hU
+  have hxOver : Scheme.Hom.IsOver (X := Spec (.of B)) (Y := X) x.left (Spec (.of R)) := by
+    refine ⟨?_⟩
+    rw [specOverSpec_over]
+    exact Over.w x
+  have hrange : Set.range x.left ⊆ Set.range hU.fromSpec := by
+    rw [← Scheme.Hom.coe_opensRange hU.fromSpec, hU.opensRange_fromSpec]
+    exact hx
+  exact (existsUnique_spec_map_comp_eq_of_range_subset (R := R) (B := B) (X := X)
+    hU.fromSpec x.left hrange).exists
 
 /-- Every morphism `Spec B ⟶ Spec A` over `Spec R` is `Spec.map` of an `R`-algebra map
 `A →ₐ[R] B`: the surjectivity half of Mathlib's `Spec.homEquivAlgHom`, in the form used to

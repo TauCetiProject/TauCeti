@@ -257,6 +257,39 @@ theorem preimage_preimage_eq_of_comp_eq {X' S S' : Scheme.{u}} {f : X ⟶ S} {f'
     f' ⁻¹ᵁ g ⁻¹ᵁ V = g' ⁻¹ᵁ f ⁻¹ᵁ V :=
   (congrArg (fun φ : X' ⟶ S ↦ φ ⁻¹ᵁ V) h).symm
 
+/-- Taking preimages along a retraction and its section recovers the original open. -/
+theorem preimage_preimage_eq_of_comp_eq_id
+    {X Y : Scheme.{u}} {i : X ⟶ Y} {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X)
+    (U : X.Opens) : i ⁻¹ᵁ (g ⁻¹ᵁ U) = U := by
+  rw [← Scheme.Hom.comp_preimage, hi, Scheme.Hom.id_preimage]
+
+/-- An open is contained in its iterated preimage along a retraction and its section. -/
+theorem le_preimage_preimage_of_comp_eq_id
+    {X Y : Scheme.{u}} {i : X ⟶ Y} {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X)
+    (U : X.Opens) : U ≤ i ⁻¹ᵁ (g ⁻¹ᵁ U) :=
+  (preimage_preimage_eq_of_comp_eq_id hi U).ge
+
+/-- Restriction of sections along a section of a scheme morphism. -/
+def sectionRestriction {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) :
+    (Opens.map g.base).op ⋙ Y.presheaf ⟶ X.presheaf where
+  app U := i.appLE (g ⁻¹ᵁ U.unop) U.unop (le_preimage_preimage_of_comp_eq_id hi U.unop)
+  naturality _ _ k :=
+    (i.map_appLE _ ((Opens.map g.base).map k.unop).op).trans (i.appLE_map _ k).symm
+
+/-- The component of restriction along a section is pullback on the corresponding open. -/
+theorem sectionRestriction_app {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X}
+    (hi : i ≫ g = 𝟙 X) (U : X.Opens) :
+    (sectionRestriction i hi).app (op U) =
+      i.appLE (g ⁻¹ᵁ U) U (le_preimage_preimage_of_comp_eq_id hi U) :=
+  (rfl)
+
+/-- Pulling back along a retraction and then restricting along its section gives the identity. -/
+theorem appLE_comp_sectionRestriction_app {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X}
+    (hi : i ≫ g = 𝟙 X) (U : X.Opens) :
+    g.appLE U (g ⁻¹ᵁ U) le_rfl ≫ (sectionRestriction i hi).app (op U) = 𝟙 Γ(X, U) := by
+  rw [sectionRestriction_app, Scheme.Hom.appLE_comp_appLE]
+  exact Scheme.Hom.appLE_eq_id_of_eq_id hi _ _
+
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, taking preimages of opens of the base
 `S` along the two sides of the square gives isomorphic functors. -/
 def preimageSquareIso {X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S}
