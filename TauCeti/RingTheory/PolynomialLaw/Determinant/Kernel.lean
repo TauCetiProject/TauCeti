@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import TauCeti.RingTheory.PolynomialLaw.Kernel
-import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.RingTheory.Nilpotent.Span
 import TauCeti.RingTheory.PolynomialLaw.Nilpotent
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -70,15 +70,6 @@ section Semiring
 variable {A : Type u} [CommRing A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
   {D : Determinant A R d} {x : R}
 
-/-- If `t` is a nilpotent scalar, then `1 + t • y` is a unit. -/
-private theorem isUnit_one_add_smul_of_isNilpotent {T B : Type*} [CommRing T] [Semiring B]
-    [Algebra T B] {t : T} (ht : IsNilpotent t) (y : B) : IsUnit (1 + t • y) := by
-  -- `B` is an algebra over the ring `T`, hence a ring.
-  let : Ring B := Algebra.semiringToRing T
-  refine IsNilpotent.isUnit_one_add ?_
-  rw [Algebra.smul_def]
-  exact (Algebra.commute_algebraMap_left t y).isNilpotent_mul_right (ht.map _)
-
 /-- Changing coefficients along `φ` commutes with left multiplication by `1 ⊗ x`. -/
 private theorem rTensor_one_tmul_mul {S T : Type*} [CommSemiring S] [Algebra A S] [CommSemiring T]
     [Algebra A T] (φ : S →ₐ[A] T) (y : S ⊗[A] R) :
@@ -98,7 +89,7 @@ private theorem toFun_add_eq_of_forall_isUnit {S : Type v} [CommSemiring S] [Alg
     (b₁ := m - 1) (a₂ := 1) (b₂ := m - 1) fun T _ _ φ t ht ↦ ?_
   · rwa [add_add_sub_cancel, add_sub_cancel, add_comm] at this
   rw [map_add, AlgHom.rTensor_toLinearMap_apply _ _ 1, _root_.map_one,
-    ← h T φ _ (isUnit_one_add_smul_of_isNilpotent ht _)]
+    ← h T φ _ (ht.isUnit_one_add_smul _)]
   congr 1
   abel
 
@@ -135,7 +126,7 @@ theorem toFun_one_add_tmul_mul_of_mem_ker (hx : x ∈ D.toLaw.ker) {S : Type v} 
   rw [rTensor_one_tmul_mul, AlgHom.rTensor_toLinearMap_apply _ _ 1, _root_.map_one, map_zero,
     smul_zero, add_zero, D.isMultiplicative.toFun_one, ← mul_smul_comm,
     ← PolynomialLaw.toFun_add_tmul_of_mem_ker hx T 1, ← toFun_one_add_tmul_mul_of_isUnit hx
-      (isUnit_one_add_smul_of_isNilpotent ht (φ.toLinearMap.rTensor R y))]
+      (ht.isUnit_one_add_smul (φ.toLinearMap.rTensor R y))]
   congr 1
   rw [mul_add, mul_one]
   abel

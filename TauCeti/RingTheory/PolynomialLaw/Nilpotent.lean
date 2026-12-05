@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PolynomialLaw.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.Polynomial.TensorProduct
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
@@ -26,8 +26,6 @@ nilpotent then `1 + t • b` is a unit.
 
 ## Main declarations
 
-* `Polynomial.rTensor_aeval_one_rTensor_C_add_X_smul`: evaluation at `X = 1` sends the line
-  `a + X • b` over `S[X]` to `a + b`.
 * `PolynomialLaw.toFun_add_eq_of_forall_isNilpotent`: if `f` on the line `a₁ + t • b₁` agrees
   with `g` on the line `a₂ + t • b₂` for every nilpotent scalar `t` of every coefficient algebra
   under `S`, then `f(a₁ + b₁) = g(a₂ + b₂)`.
@@ -36,24 +34,6 @@ nilpotent then `1 + t • b` is a unit.
 public section
 
 open TensorProduct Polynomial
-
-namespace Polynomial
-
-/-- Evaluation at `X = 1` sends the line `a + X • b` through the constants `a, b ∈ S ⊗[A] M`,
-viewed in `S[X] ⊗[A] M`, to `a + b`. -/
-theorem rTensor_aeval_one_rTensor_C_add_X_smul {A S M : Type*} [CommSemiring A] [CommSemiring S]
-    [Algebra A S] [AddCommMonoid M] [Module A M] (a b : S ⊗[A] M) :
-    ((aeval (R := S) (1 : S)).restrictScalars A).toLinearMap.rTensor M
-        ((IsScalarTower.toAlgHom A S S[X]).toLinearMap.rTensor M a +
-          (X : S[X]) • (IsScalarTower.toAlgHom A S S[X]).toLinearMap.rTensor M b) = a + b := by
-  have hc : ((aeval (R := S) (1 : S)).restrictScalars A).comp (IsScalarTower.toAlgHom A S S[X]) =
-      AlgHom.id A S := by
-    ext; simp
-  simp only [map_add, AlgHom.rTensor_toLinearMap_apply_smul, ← LinearMap.rTensor_comp_apply,
-    ← AlgHom.comp_toLinearMap, hc]
-  simp
-
-end Polynomial
 
 namespace PolynomialLaw
 

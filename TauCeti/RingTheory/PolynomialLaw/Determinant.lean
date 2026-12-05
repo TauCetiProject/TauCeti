@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Polynomial.Monic
-import TauCeti.RingTheory.PolynomialLaw.Nilpotent
+import TauCeti.RingTheory.Polynomial.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -529,10 +529,10 @@ theorem charCoeff_mul_comm (i : ℕ) (x y : R) : D.charCoeff i (x * y) = D.charC
 `D(1 + r r') = D(1 + r' r)` for any `r, r'`. This extends `Matrix.det_one_add_mul_comm`
 to determinants ([Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415)). -/
 theorem map_one_add_mul_comm (r r' : R) : D (1 + r * r') = D (1 + r' * r) := by
-  have h (x : R) : D (1 + x) = ∑ i ∈ Finset.range (d + 1), D.charCoeff i x := by
-    simpa only [one_smul, _root_.map_one, one_pow, mul_one, one_mul, add_comm (1 : R)]
-      using D.map_smul_add_algebraMap 1 1 x
-  simp only [h, D.charCoeff_mul_comm]
+  rw [apply_eq_lid_toFun, apply_eq_lid_toFun]
+  simpa only [Algebra.TensorProduct.one_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+    tmul_add] using congrArg (TensorProduct.lid A A)
+      (D.toFun_one_add_mul_comm (S := A) (1 ⊗ₜ r) (1 ⊗ₜ r'))
 
 end IsCancelAdd
 
