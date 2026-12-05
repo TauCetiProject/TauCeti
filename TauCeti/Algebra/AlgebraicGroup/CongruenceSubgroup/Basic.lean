@@ -41,6 +41,8 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_le_comap_mapDomain` and
   `congruenceSubgroup_le_comap_mapValue`: homomorphisms of groups and compatible maps of coefficient
   rings preserve congruence subgroups.
+* `TauCeti.HopfAlgebra.comap_mapValue_congruenceSubgroup`: a map of coefficient rings `ψ` pulls
+  the congruence subgroup of level `J` back to that of level `ψ⁻¹(J)`.
 * `TauCeti.HopfAlgebra.ker_mapValue_eq_congruenceSubgroup`: the kernel of the map of points induced
   by a map of coefficient rings `ψ` is the congruence subgroup of level `ker ψ`.
 
@@ -221,6 +223,15 @@ theorem congruenceSubgroup_le_comap_mapValue {R' : Type*} [CommRing R'] [Algebra
   intro h
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, ← AlgHom.commutes ψ, ← map_sub]
   exact hIJ (mem_congruenceSubgroup_iff.1 hx h)
+
+/-- A map of coefficient rings `ψ : R →ₐ[k] R'` pulls the congruence subgroup of level `J` back to
+the congruence subgroup of level `ψ⁻¹(J)`. -/
+theorem comap_mapValue_congruenceSubgroup {R' : Type*} [CommRing R'] [Algebra k R']
+    (ψ : R →ₐ[k] R') (J : Ideal R') :
+    (congruenceSubgroup k H J).comap (AlgHom.mapValue ψ) = congruenceSubgroup k H (J.comap ψ) := by
+  ext x
+  simp only [Subgroup.mem_comap, mem_congruenceSubgroup_iff, Ideal.mem_comap, map_sub,
+    AlgHom.commutes, AlgHom.mapValue_apply, AlgHom.comp_apply]
 
 /-- The kernel of the map of points induced by a map of coefficient rings `ψ : R →ₐ[k] R'` is the
 congruence subgroup of level `ker ψ`. -/
