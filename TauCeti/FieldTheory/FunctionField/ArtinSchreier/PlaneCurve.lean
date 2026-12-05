@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.FunctionField.Place.Extension.ArtinSchreier.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
@@ -41,9 +42,7 @@ theorem _root_.Polynomial.irreducible_X_pow_sub_X_sub_C_algebraMap (f : K[X]) {q
   apply irreducible_X_pow_sub_X_sub_C_of_coprime_pole (IsFunctionField.ratFunc K)
     (Place.infty K) hq
   · rw [Place.ord_infty, RatFunc.intDegree_polynomial]
-    have hd : 0 < f.natDegree := Nat.pos_of_ne_zero fun h ↦
-      hq.ne' ((Nat.coprime_zero_right q).mp (h ▸ hcop))
-    exact neg_neg_of_pos (by exact_mod_cast hd)
+    exact neg_neg_of_pos (by exact_mod_cast hcop.pos_right_of_ne_one hq.ne')
   · simpa [Place.ord_infty, Int.gcd_neg] using hcop
 
 /-- The polynomial equation `Y ^ q - Y - f(X)` is irreducible in the affine plane. -/
@@ -67,13 +66,14 @@ private theorem ord_laurent_rhs (a : K) {b : K} (hb : b ≠ 0) {d : ℕ} (hd : 0
   have hxb : (RatFunc.C b : RatFunc K) ≠ 0 := (_root_.map_ne_zero RatFunc.C).mpr hb
   have hxord : P.ord (RatFunc.X : RatFunc K) = 1 := Place.ord_adicOfIrreducible_X_self
   have hright : P.ord (RatFunc.C b * (RatFunc.X ^ d)⁻¹) = -(d : ℤ) := by
-    rw [P.ord_mul hxb (inv_ne_zero hx), RatFunc.C, P.ord_algebraMap, P.ord_inv, P.ord_pow, hxord]
+    rw [P.ord_mul hxb (inv_ne_zero hx), ← RatFunc.algebraMap_eq_C, P.ord_algebraMap,
+      P.ord_inv, P.ord_pow, hxord]
     simp
   rcases eq_or_ne a 0 with rfl | ha
   · simpa using hright
   have hxa : (RatFunc.C a : RatFunc K) ≠ 0 := (_root_.map_ne_zero RatFunc.C).mpr ha
   have hleft : P.ord (RatFunc.C a * RatFunc.X ^ d) = (d : ℤ) := by
-    rw [P.ord_mul hxa hx, RatFunc.C, P.ord_algebraMap, P.ord_pow, hxord]
+    rw [P.ord_mul hxa hx, ← RatFunc.algebraMap_eq_C, P.ord_algebraMap, P.ord_pow, hxord]
     simp
   rw [P.ord_add_eq_min_of_ord_ne (mul_ne_zero hxa hx) (mul_ne_zero hxb (inv_ne_zero hx))
     (by rw [hleft, hright]; omega), hleft, hright, min_eq_right (by omega)]
@@ -83,7 +83,7 @@ theorem irreducible_X_pow_sub_X_sub_C_laurent (a : K) {b : K} (hb : b ≠ 0) {q 
     (hq : 1 < q) (hcop : q.Coprime d) :
     Irreducible (X ^ q - X - C (RatFunc.C a * RatFunc.X ^ d +
       RatFunc.C b * (RatFunc.X ^ d)⁻¹)) := by
-  have hd : 0 < d := Nat.pos_of_ne_zero fun h ↦ hq.ne' ((Nat.coprime_zero_right q).mp (h ▸ hcop))
+  have hd := hcop.pos_right_of_ne_one hq.ne'
   apply irreducible_X_pow_sub_X_sub_C_of_coprime_pole (IsFunctionField.ratFunc K)
     (Place.adicOfIrreducible (irreducible_X (R := K))) hq
   · rw [ord_laurent_rhs a hb hd]
@@ -185,6 +185,7 @@ theorem irreducible_laurentCurvePolynomial (a : K) {b : K} (hb : b ≠ 0)
       Polynomial.map_pow, Polynomial.map_X, hpower, hnum, map_mul, mul_sub]
   rw [hm, irreducible_isUnit_mul (isUnit_C.mpr hx.isUnit)]
   exact irreducible_X_pow_sub_X_sub_C_laurent a hb hq hcop
+
 variable {L : Type*} [Field L]
 
 /-- Mapping both variables sends the coefficients to their images. -/
