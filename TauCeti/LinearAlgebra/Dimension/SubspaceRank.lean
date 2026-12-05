@@ -13,13 +13,15 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 # The rank of a set
 
 For a set `s` in a module `M` over `R`, `TauCeti.subspaceRank R s` is the supremum of the ranks
-of the submodules of `M` contained in `s`: the largest dimension of a linear subspace that `s`
-contains. It is `0` when `s` contains no submodule, that is when `0 ∉ s`. Typical sets of
-interest are closed sets invariant under multiplication by scalars, such as the union of two
-lines in the plane (rank `1`) or the set `{x² + y² ≥ z²}` in `ℝ³` (rank `2`); such sets are not
-convex in general, so their rank is not the rank of a submodule. A closed set invariant under all
-real scalars, of rank `k`, is a *cone of rank `k`* in the sense of Sánchez and of Feng, Wang and
-Wu, and the rank controls the dynamics of flows that are monotone with respect to such a set.
+of the submodules of `M` contained in `s`, that is of the dimensions of the linear subspaces that
+`s` contains. When `0 ∈ s` and this supremum is finite, it is attained by such a subspace
+(`TauCeti.exists_finrank_eq_of_subspaceRank_eq`). It is `0` when `s` contains no submodule, that
+is when `0 ∉ s`. Typical sets of interest are closed sets invariant under multiplication by
+scalars, such as the union of two lines in the plane (rank `1`) or the set `{x² + y² ≥ z²}` in
+`ℝ³` (rank `2`); such sets are not convex in general, so their rank is not the rank of a
+submodule. A closed set invariant under all real scalars, of rank `k`, is a *cone of rank `k`* in
+the sense of Sánchez and of Feng, Wang and Wu, and the rank controls the dynamics of flows that
+are monotone with respect to such a set.
 
 ## Main results
 
@@ -29,7 +31,8 @@ Wu, and the rank controls the dynamics of flows that are monotone with respect t
   `TauCeti.subspaceRank_univ` and `TauCeti.subspaceRank_singleton_zero`.
 * `TauCeti.subspaceRank_eq_zero_iff`: in a torsion-free module over a domain, a set invariant
   under all scalars has rank `0` if and only if it is contained in `{0}`.
-* `TauCeti.exists_finrank_eq_of_subspaceRank_eq`: a finite rank is attained by a submodule.
+* `TauCeti.exists_finrank_eq_of_subspaceRank_eq`: a finite rank of a set containing `0` is
+  attained by a submodule.
 * `TauCeti.subspaceRank_eq_finrank_iff`: over a division ring, in finite dimension, a set
   containing `0` has rank `finrank K M` if and only if it is the whole space.
 * `TauCeti.lift_subspaceRank_image_of_injective`: the rank is invariant under injective linear
