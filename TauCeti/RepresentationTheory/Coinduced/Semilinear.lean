@@ -143,8 +143,8 @@ theorem monoid_smul_apply (k : G) (ψ : SemilinearCoind L H D) (g : G) :
 /-- The submonoid `H` acts on the coinduced module through `G`, by right translation. -/
 @[simp]
 theorem submonoid_smul_apply (h : H) (ψ : SemilinearCoind L H D) (g : G) :
-    (h • ψ) g = ψ (g * h) :=
-  (rfl)
+    (h • ψ) g = ψ (g * h) := by
+  rw [setLike_smul_def H h ψ, monoid_smul_apply]
 
 end AddCommMonoid
 
