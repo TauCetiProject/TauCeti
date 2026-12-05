@@ -76,6 +76,7 @@ theorem charpoly_adjMatrix_of_degree_eq_zero (R : Type*) [CommRing R] {v : V}
 /-- A principal submatrix of the characteristic matrix of the adjacency matrix, on the rows and
 columns of a set `s` of vertices, is the characteristic matrix of the adjacency matrix of the graph
 induced on `s`. -/
+@[simp]
 theorem submatrix_charmatrix_adjMatrix (R : Type*) [CommRing R] (s : Set V) [Fintype s]
     [DecidableEq s] [DecidableRel (G.induce s).Adj] :
     (G.adjMatrix R).charmatrix.submatrix ((↑) : s → V) (↑) =

@@ -37,8 +37,7 @@ of the principal submatrices of `M` obtained by deleting the row and the column 
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press (1993), Additional
   result 2d, p. 11.
 
-A proof of `Matrix.derivative_charpoly` that differentiates the Leibniz expansion of the
-characteristic polynomial directly and splits off a one-by-one block is
+The Leibniz-differentiation step in the proof of `Matrix.derivative_det` is adapted from
 `ASGT.Matrix.derivative_charpoly` in `ASGT/GraphPolynomials/Characteristic.lean` of the project
 `lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
 -/

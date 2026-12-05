@@ -191,6 +191,7 @@ theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [Decidab
 
 /-- A principal submatrix of the adjacency matrix, on the rows and columns of a set `s` of
 vertices, is the adjacency matrix of the graph induced on `s`. -/
+@[simp]
 theorem submatrix_adjMatrix_induce [Zero R] [One R] (s : Set V) [DecidableRel (G.induce s).Adj] :
     (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
   (Embedding.induce s).submatrix_adjMatrix R
