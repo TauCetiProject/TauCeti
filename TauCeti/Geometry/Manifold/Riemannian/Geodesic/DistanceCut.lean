@@ -392,11 +392,9 @@ theorem isManifold_cyclicDistanceCut :
   obtain ⟨y, rfl⟩ := hy
   -- The identification `e` cancels in the change of charts, which is one of the squared cut.
   simp only [cyclicDistanceCutChartedSpace_chartAt]
-  rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_assoc,
-    ← OpenPartialHomeomorph.trans_assoc e.toOpenPartialHomeomorph.symm,
-    ← Homeomorph.symm_toOpenPartialHomeomorph, ← Homeomorph.trans_toOpenPartialHomeomorph,
-    Homeomorph.symm_trans_self, Homeomorph.refl_toOpenPartialHomeomorph,
-    OpenPartialHomeomorph.refl_trans]
+  rw [← Homeomorph.transOpenPartialHomeomorph_eq_trans,
+    ← Homeomorph.transOpenPartialHomeomorph_eq_trans,
+    Homeomorph.transOpenPartialHomeomorph_symm_trans]
   exact hT.compatible (by simp) (by simp)
 
 /-- The inclusion of the distance cut into `Mⁿ⁺¹` is smooth for its atlas of corner charts. -/
