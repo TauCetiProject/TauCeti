@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Regularity
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
