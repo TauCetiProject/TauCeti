@@ -50,28 +50,15 @@ theorem two_le_finrank_simplexTangent (h : 3 ≤ Fintype.card ι) :
 
 variable {ι}
 
-/-- Permuting the coordinates preserves the sum-zero hyperplane. -/
-private theorem piLpCongrLeft_mem_simplexTangent (τ : Equiv.Perm ι) {z : EuclideanSpace ℝ ι}
-    (hz : z ∈ simplexTangent ι) :
-    LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ τ z ∈ simplexTangent ι := by
-  rw [mem_simplexTangent, ← mem_simplexTangent.1 hz]
-  simp only [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
-  exact Equiv.sum_comp τ.symm z.ofLp
-
 /-- The permutation of coordinates `z ↦ z ∘ σ⁻¹` by a permutation `σ` of the labels, as a linear
-isometry equivalence of the simplex tangent space `simplexTangent ι`. -/
-def permSimplexTangent (σ : Equiv.Perm ι) : simplexTangent ι ≃ₗᵢ[ℝ] simplexTangent ι where
-  toFun z := ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ z,
-    piLpCongrLeft_mem_simplexTangent σ z.property⟩
-  invFun z := ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ.symm z,
-    piLpCongrLeft_mem_simplexTangent σ.symm z.property⟩
-  map_add' z w := Subtype.ext (map_add _ _ _)
-  map_smul' c z := Subtype.ext (map_smul _ _ _)
-  left_inv z := Subtype.ext <| by
-    simp only [← LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.symm_apply_apply]
-  right_inv z := Subtype.ext <| by
-    simp only [← LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.apply_symm_apply]
-  norm_map' z := (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ).norm_map (z : EuclideanSpace ℝ ι)
+isometry equivalence of the simplex tangent space `simplexTangent ι`: Mathlib's coordinate
+permutation `LinearIsometryEquiv.piLpCongrLeft` restricted to the sum-zero hyperplane, which it
+maps onto itself. -/
+def permSimplexTangent (σ : Equiv.Perm ι) : simplexTangent ι ≃ₗᵢ[ℝ] simplexTangent ι :=
+  ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ).submoduleMap (simplexTangent ι)).trans
+    (LinearIsometryEquiv.ofEq _ _ <| by
+      ext z
+      simp [Submodule.mem_map_equiv, Equiv.sum_comp])
 
 /-- As a vector of the coordinate space, the permuted vector is the image of `z` under Mathlib's
 coordinate permutation `LinearIsometryEquiv.piLpCongrLeft`. Not `@[simp]`: the coordinate form
