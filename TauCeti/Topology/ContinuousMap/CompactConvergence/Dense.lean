@@ -76,6 +76,12 @@ theorem closureOnCompacts_mono {S T : Set (X → Y)} (hST : S ⊆ T) :
   let ⟨g, hg, hfg⟩ := hf hK hε
   ⟨g, hST hg, hfg⟩
 
+/-- A family closed for uniform convergence on compact sets contains the closure of `S`
+exactly when it contains `S`. -/
+theorem closureOnCompacts_subset_iff {S T : Set (X → Y)} (hT : closureOnCompacts T = T) :
+    closureOnCompacts S ⊆ T ↔ S ⊆ T :=
+  ⟨(subset_closureOnCompacts S).trans, fun h => hT ▸ closureOnCompacts_mono h⟩
+
 /-- The closure on compact sets is the closure for the topology of uniform convergence on
 compact sets. -/
 theorem mem_closureOnCompacts_iff_mem_closure {S : Set (X → Y)} {f : X → Y} :
@@ -84,7 +90,7 @@ theorem mem_closureOnCompacts_iff_mem_closure {S : Set (X → Y)} {f : X → Y} 
         closure (UniformOnFun.ofFun {K | IsCompact K} '' S) := by
   rw [mem_closure_iff_nhds_basis (UniformOnFun.hasBasis_nhds_of_basis X Y {K : Set X | IsCompact K}
     _ ⟨∅, isCompact_empty⟩
-    (fun K hK L hL => ⟨K ∪ L, hK.union hL, Set.subset_union_left, Set.subset_union_right⟩)
+    (directedOn_of_sup_mem fun _ _ hK hL => IsCompact.union hK hL)
     Metric.uniformity_basis_dist)]
   simp only [Set.mem_ofPred_eq, Set.exists_mem_image, Prod.forall, and_imp]
   simp [mem_closureOnCompacts_iff, UniformOnFun.gen, dist_comm, forall_comm (α := ℝ)]
@@ -118,9 +124,16 @@ map `e`, if precomposition with `e` maps `S` into `T`. -/
 theorem comp_mem_closureOnCompacts {X' : Type*} [TopologicalSpace X'] {S : Set (X → Y)}
     {T : Set (X' → Y)} {e : X' → X} (he : Continuous e) (hST : Set.MapsTo (· ∘ e) S T)
     {f : X → Y} (hf : f ∈ closureOnCompacts S) : f ∘ e ∈ closureOnCompacts T := by
-  intro K hK ε hε
-  obtain ⟨g, hg, hfg⟩ := hf (hK.image he) hε
-  exact ⟨g ∘ e, hST hg, fun x hx => hfg (e x) (Set.mem_image_of_mem e hx)⟩
+  have hmap : Set.MapsTo
+      (fun g => UniformOnFun.ofFun {K | IsCompact K} (UniformOnFun.toFun {K | IsCompact K} g ∘ e))
+      (UniformOnFun.ofFun {K | IsCompact K} '' S) (UniformOnFun.ofFun {K | IsCompact K} '' T) := by
+    rintro _ ⟨g, hg, rfl⟩
+    simpa only [UniformOnFun.toFun_ofFun] using
+      Set.mem_image_of_mem (UniformOnFun.ofFun {K | IsCompact K}) (hST hg)
+  rw [mem_closureOnCompacts_iff_mem_closure] at hf ⊢
+  simpa only [UniformOnFun.toFun_ofFun] using
+    hmap.closure
+      (UniformOnFun.precomp_uniformContinuous (fun _ hK => IsCompact.image hK he)).continuous hf
 
 /-- A dense family can be replaced by any family approximating its members uniformly on compact
 sets. -/
@@ -191,5 +204,13 @@ theorem mem_closureOnCompacts {p : Submodule 𝕜 (X → Y)} {f : X → Y} :
 /-- A submodule is contained in its closure on compact sets. -/
 theorem le_closureOnCompacts (p : Submodule 𝕜 (X → Y)) : p ≤ p.closureOnCompacts :=
   TauCeti.subset_closureOnCompacts _
+
+/-- A submodule closed for uniform convergence on compact sets contains the closure of `p`
+exactly when it contains `p`. -/
+theorem closureOnCompacts_le_iff {p q : Submodule 𝕜 (X → Y)} (hq : q.closureOnCompacts = q) :
+    p.closureOnCompacts ≤ q ↔ p ≤ q := by
+  simp only [← SetLike.coe_subset_coe, coe_closureOnCompacts]
+  exact TauCeti.closureOnCompacts_subset_iff
+    (by simpa only [coe_closureOnCompacts] using congrArg SetLike.coe hq)
 
 end Submodule
