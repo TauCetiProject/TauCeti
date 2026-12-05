@@ -168,14 +168,13 @@ private theorem degreePNat_preimage_singleton (hF : IsFunctionField k F) (r : �
   ext P
   rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, ← coe_degreePNat hF, PNat.coe_inj]
 
-/-- A natural-number assignment on places, viewed as a divisor, has as degree its weighted sum over
-any finite set of places containing its support. -/
-private theorem degree_mapRange_natCast {s : Finset (Place k F)} {l : Place k F →₀ ℕ}
+/-- The divisor of a natural-number assignment on places has as degree its weighted sum over any
+finite set of places containing its support. -/
+private theorem degree_ofFinsupp_of_support_subset {s : Finset (Place k F)} {l : Place k F →₀ ℕ}
     (hl : l.support ⊆ s) :
-    Divisor.degree (l.mapRange ((↑) : ℕ → ℤ) Nat.cast_zero) =
-      ((∑ P ∈ s, P.degree * l P : ℕ) : ℤ) := by
-  rw [Divisor.degree_apply, Finsupp.sum_mapRange_index (by simp),
-    Finsupp.sum_of_support_subset l hl _ (by simp)]
+    Divisor.degree (WeilDivisor.ofFinsupp l) = ((∑ P ∈ s, P.degree * l P : ℕ) : ℤ) := by
+  rw [Divisor.degree_eq_weightedDegree, WeilDivisor.weightedDegree_ofFinsupp,
+    sum_subset hl fun P _ hP ↦ by simp [Finsupp.notMem_support_iff.mp hP]]
   push_cast
   exact sum_congr rfl fun _ _ ↦ mul_comm _ _
 
@@ -186,11 +185,11 @@ private theorem effectiveDivisorCount_eq_card_weightedFinsuppAntidiag
     (hs : ∀ P : Place k F, P.degree ≤ n → P ∈ s) :
     effectiveDivisorCount k F n = (s.weightedFinsuppAntidiag (degreePNat hF) n).card := by
   classical
-  let f : (Place k F →₀ ℕ) → Divisor k F := fun l ↦ l.mapRange ((↑) : ℕ → ℤ) Nat.cast_zero
-  have hf : Function.Injective f := fun l₁ l₂ h ↦ Finsupp.ext fun P ↦ by
-    simpa [f] using DFunLike.congr_fun h P
+  have hf : Function.Injective (WeilDivisor.ofFinsupp : (Place k F →₀ ℕ) → Divisor k F) :=
+    fun l₁ l₂ h ↦ Finsupp.ext fun P ↦ by simpa using congrArg (WeilDivisor.coeff · P) h
   have himage : {D : Divisor k F | 0 ≤ D ∧ Divisor.degree D = (n : ℤ)} =
-      f '' (s.weightedFinsuppAntidiag (degreePNat hF) n : Set (Place k F →₀ ℕ)) := by
+      WeilDivisor.ofFinsupp ''
+        (s.weightedFinsuppAntidiag (degreePNat hF) n : Set (Place k F →₀ ℕ)) := by
     ext D
     simp only [Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe,
       Finset.mem_weightedFinsuppAntidiag]
@@ -201,17 +200,17 @@ private theorem effectiveDivisorCount_eq_card_weightedFinsuppAntidiag
         have hP' : D.coeff P ≠ 0 := fun h ↦
           Finsupp.mem_support_iff.mp hP (by simp [l, ← WeilDivisor.coeff_eq_apply, h])
         exact hs P (by exact_mod_cast hdeg ▸ Divisor.degree_le_degree_of_coeff_ne_zero hD hP')
-      have hfl : f l = D := Finsupp.ext fun P ↦ by
-        have h0 : 0 ≤ D P := by
-          simpa [WeilDivisor.coeff_eq_apply] using WeilDivisor.coeff_nonneg hD P
-        simp [f, l, Int.toNat_of_nonneg h0]
+      have hfl : WeilDivisor.ofFinsupp l = D := WeilDivisor.ext fun P ↦ by
+        rw [WeilDivisor.coeff_ofFinsupp]
+        simpa [l, WeilDivisor.coeff_eq_apply] using
+          Int.toNat_of_nonneg (WeilDivisor.coeff_nonneg hD P)
       refine ⟨l, ⟨hsupp, ?_⟩, hfl⟩
-      have h := degree_mapRange_natCast (k := k) hsupp
-      rw [show l.mapRange _ _ = D from hfl, hdeg] at h
+      have h := degree_ofFinsupp_of_support_subset (k := k) hsupp
+      rw [hfl, hdeg] at h
       exact_mod_cast h.symm
     · rintro ⟨l, ⟨hsupp, hsum⟩, rfl⟩
-      refine ⟨(WeilDivisor.nonneg_iff _).mpr fun P ↦ by simp [f, WeilDivisor.coeff_eq_apply], ?_⟩
-      rw [degree_mapRange_natCast hsupp, ← hsum]
+      refine ⟨WeilDivisor.ofFinsupp_nonneg l, ?_⟩
+      rw [degree_ofFinsupp_of_support_subset hsupp, ← hsum]
       simp
   rw [effectiveDivisorCount_def, himage, Set.ncard_image_of_injective _ hf, Set.ncard_coe_finset]
 
@@ -270,10 +269,10 @@ theorem mul_effectiveDivisorCount_eq_sum (hF : IsFunctionField k F) [Finite k] (
   have h := congrArg (coeff (r + 1)) (X_mul_derivative_zetaSeries hF)
   rw [mul_comm (zetaSeries k F), coeff_succ_X_mul, coeff_derivative, coeff_mul,
     Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦ coeff i (mk _) * coeff j (zetaSeries k F),
-    sum_range_eq_add_Ico _ (Nat.succ_pos _), Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc] at h
-  simp only [coeff_zetaSeries, coeff_mk, pointCount_zero, Nat.cast_zero, zero_mul, zero_add] at h
-  rw [mul_comm]
-  exact_mod_cast h
+    sum_range_succ'] at h
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+  zify
+  simpa [add_comm 1, mul_comm] using h
 
 /-! ### Möbius inversion -/
 

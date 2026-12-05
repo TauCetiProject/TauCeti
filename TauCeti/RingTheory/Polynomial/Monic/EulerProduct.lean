@@ -154,16 +154,11 @@ private theorem neg_moebius_div_eq_neg_ncard [Finite F] (r : ℕ+) :
 private theorem natCard_monicIrreducibleDegree_fiber (r : ℕ+) :
     Nat.card (monicIrreducibleDegree (F := F) ⁻¹' {r}) =
       (Polynomial.monicIrreduciblesOfDegree F r).ncard := by
-  have himage : Subtype.val '' (monicIrreducibleDegree (F := F) ⁻¹' {r}) =
-      Polynomial.monicIrreduciblesOfDegree F r := by
-    ext g
-    refine ⟨?_, fun hg ↦ ?_⟩
-    · rintro ⟨p, hp, rfl⟩
-      exact Polynomial.mem_monicIrreduciblesOfDegree_iff.mpr
-        ⟨p.property.1, p.property.2, congrArg PNat.val (Set.mem_singleton_iff.mp hp)⟩
-    · obtain ⟨hm, hi, hd⟩ := Polynomial.mem_monicIrreduciblesOfDegree_iff.mp hg
-      exact ⟨⟨g, hm, hi⟩, Set.mem_singleton_iff.mpr (Subtype.ext hd), rfl⟩
-  rw [Nat.card_coe_set_eq, ← himage, Set.ncard_image_of_injective _ Subtype.val_injective]
+  rw [Nat.card_coe_set_eq, ← ncard_setOf_monicIrreducible_natDegree_eq]
+  congr 1
+  ext p
+  rw [Set.mem_preimage, Set.mem_singleton_iff, ← PNat.coe_inj, monicIrreducibleDegree, PNat.mk_coe,
+    Set.mem_ofPred_eq]
 
 private theorem multipliable_monicIrreducible_one_sub_X_pow [Finite F] :
     Multipliable (fun p : MonicIrreducible F ↦

@@ -59,16 +59,7 @@ theorem placeCount_ratFunc [Finite k] (d : ℕ) :
   classical
   let e := Place.ratFuncEquivMonicIrreducible k
   let S : Set {q : k[X] // q.Monic ∧ Irreducible q} := {q | q.val.natDegree = d}
-  have hfinite : S.Finite :=
-    ((Polynomial.finite_monicIrreduciblesOfDegree k d).preimage Subtype.val_injective.injOn).subset
-      fun q hq ↦ Polynomial.mem_monicIrreduciblesOfDegree_iff.mpr ⟨q.property.1, q.property.2, hq⟩
-  have hS : (Subtype.val '' S : Set k[X]) = Polynomial.monicIrreduciblesOfDegree k d := by
-    ext g
-    refine ⟨?_, fun hg ↦ ?_⟩
-    · rintro ⟨q, hq, rfl⟩
-      exact Polynomial.mem_monicIrreduciblesOfDegree_iff.mpr ⟨q.property.1, q.property.2, hq⟩
-    · obtain ⟨hm, hi, hd⟩ := Polynomial.mem_monicIrreduciblesOfDegree_iff.mp hg
-      exact ⟨⟨g, hm, hi⟩, hd, rfl⟩
+  have hfinite : S.Finite := (finite_monicIrreducible_natDegree_le k d).subset fun _ hq ↦ hq.le
   let f : {q : k[X] // q.Monic ∧ Irreducible q} → Place k (RatFunc k) := fun q ↦ e (some q)
   have hf : Function.Injective f := fun _ _ h ↦ Option.some_injective _ (e.injective h)
   -- The place at infinity has degree one, and the place of `q` has degree `deg q`.
@@ -86,8 +77,7 @@ theorem placeCount_ratFunc [Finite k] (d : ℕ) :
   have hfin : {P : Place k (RatFunc k) | P = e none ∧ d = 1}.Finite :=
     (Set.finite_singleton (e none)).subset fun _ hP ↦ hP.1
   rw [placeCount_def, hsplit, Set.ncard_union_eq hdisj (hfinite.image _) hfin,
-    Set.ncard_image_of_injective _ hf, ← Set.ncard_image_of_injective _ Subtype.val_injective,
-    hS]
+    Set.ncard_image_of_injective _ hf, ncard_setOf_monicIrreducible_natDegree_eq]
   split_ifs with hd <;> simp [hd]
 
 /-- **The weighted place count of the rational function field**: over a field with `q` elements,
