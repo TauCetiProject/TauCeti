@@ -161,8 +161,7 @@ theorem barraudCorneaContinuationCocycle_ν (T : S.Homotopy S') (x y : criticalP
   TwistingChainSystem.Homotopy.continuationCocycle_ν ..
 
 /-- **The continuation cocycle of a homotopy of chain systems does not raise the value of `f`**:
-its entry from `x` to `y` vanishes when `f x < f y`. Then `x ≠ y`, and the trajectory space from
-`x` to `y` is empty. -/
+its entry from `x` to `y` vanishes when `f x < f y`. -/
 theorem barraudCorneaContinuationCocycle_ν_eq_zero_of_lt (T : S.Homotopy S')
     {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : f x < f y) :
     (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y = 0 := by

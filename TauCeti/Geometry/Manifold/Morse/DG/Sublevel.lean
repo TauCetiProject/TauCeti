@@ -108,34 +108,44 @@ section Complexes
 variable (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R) (b : ℝ)
 
+/-- The Barraud–Cornea cocycle never leaves the critical points below `b`. -/
+theorem barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt :
+    ∀ x y, x ∈ {x : criticalPoints 𝓘(ℝ, E) f | f x < b} →
+      y ∉ {x : criticalPoints 𝓘(ℝ, E) f | f x < b} →
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).m x y = 0 :=
+  (hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_mem_setOf_lt (act := fun x ↦ f x)
+    fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le
+
+/-- The Barraud–Cornea cocycle never enters the critical points at or above `b` from outside. -/
+theorem barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le :
+    ∀ x y, x ∉ {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} →
+      y ∈ {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} →
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).m x y = 0 :=
+  (hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_notMem_setOf_le (act := fun x ↦ f x)
+    fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le
+
 /-- **The sublevel DG Morse complex** `𝓕 ⊗ ⟨Crit f ∩ {f < b}⟩`: the twisted complex of the entries
 of the Barraud–Cornea cocycle between the critical points of `f` below `b`, the subcomplex of the
 DG Morse complex they span. For a regular value `b`, its generators and trajectory spaces are the
 critical points and broken trajectories of `f` inside the compact manifold with boundary
-`{f ≤ b}`. Its body is exposed so that the continuation maps of twisted
-complexes are morphisms of sublevel complexes. -/
+`{f ≤ b}`. -/
 @[expose] def dgMorseSublevelComplex (𝓕 : DGLocalSystem Y y₀ R) :=
   TwistingCocycle.twistedCochainComplex
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
       ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero
-        ((hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_mem_setOf_lt
-          (act := fun x ↦ f x)
-          fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le)))
+        (hX.barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S b)))
     𝓕.differential 𝓕.isDGRightModule
 
 /-- **The superlevel DG Morse complex** `𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩`: the twisted complex of the entries
 of the Barraud–Cornea cocycle between the critical points of `f` at or above `b`, the quotient of
 the DG Morse complex by the sublevel complex. For a regular value `b`, its generators and
 trajectory spaces are the critical points and broken trajectories of `f` inside the compact
-manifold with boundary `{f ≥ b}`. Its body is exposed so that the
-continuation maps of twisted complexes are morphisms of superlevel complexes. -/
+manifold with boundary `{f ≥ b}`. -/
 @[expose] def dgMorseSuperlevelComplex (𝓕 : DGLocalSystem Y y₀ R) :=
   TwistingCocycle.twistedCochainComplex
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
       ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
-        ((hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_notMem_setOf_le
-          (act := fun x ↦ f x)
-          fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le)))
+        (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S b)))
     𝓕.differential 𝓕.isDGRightModule
 
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
@@ -167,6 +177,24 @@ theorem dgMorseSublevelShortComplex_X₃ (𝓕 : DGLocalSystem Y y₀ R) :
       hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕 :=
   (rfl)
 
+@[simp]
+theorem dgMorseSublevelShortComplex_f (𝓕 : DGLocalSystem Y y₀ R) :
+    (hX.dgMorseSublevelShortComplex hf hdense hθ hc S b 𝓕).f =
+      (ContinuationCocycle.ofRestrict (hX.barraudCorneaCocycle hf hdense hθ hc S)
+        (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero {x | f x < b}
+        (hX.barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S b)).continuationHom
+        𝓕.isDGRightModule :=
+  (rfl)
+
+@[simp]
+theorem dgMorseSublevelShortComplex_g (𝓕 : DGLocalSystem Y y₀ R) :
+    (hX.dgMorseSublevelShortComplex hf hdense hθ hc S b 𝓕).g =
+      (ContinuationCocycle.toRestrict (hX.barraudCorneaCocycle hf hdense hθ hc S)
+        (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero {x | b ≤ f x}
+        (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S b)).continuationHom
+        𝓕.isDGRightModule :=
+  (rfl)
+
 /-- **The sublevel, the whole and the superlevel DG Morse complexes form a short exact
 sequence** `0 → 𝓕 ⊗ ⟨Crit f ∩ {f < b}⟩ → 𝓕 ⊗ ⟨Crit f⟩ → 𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩ → 0`. -/
 theorem dgMorseSublevelShortComplex_shortExact (𝓕 : DGLocalSystem Y y₀ R) :
@@ -184,19 +212,32 @@ variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
   (T : S.Homotopy S') (b : ℝ)
 
+/-- The continuation cocycle of a homotopy of chain systems never leaves the critical points
+below `b`. -/
+theorem barraudCorneaContinuationCocycle_ν_eq_zero_of_mem_setOf_lt :
+    ∀ x y, x ∈ {x : criticalPoints 𝓘(ℝ, E) f | f x < b} →
+      y ∉ {x : criticalPoints 𝓘(ℝ, E) f | f x < b} →
+        (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y = 0 :=
+  fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T
+    (lt_of_lt_of_le hx (not_lt.1 hy))
+
+/-- The continuation cocycle of a homotopy of chain systems never enters the critical points at or
+above `b` from outside. -/
+theorem barraudCorneaContinuationCocycle_ν_eq_zero_of_notMem_setOf_le :
+    ∀ x y, x ∉ {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} →
+      y ∈ {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} →
+        (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y = 0 :=
+  fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T
+    (lt_of_lt_of_le (not_le.1 hx) hy)
+
 /-- **The sublevel continuation cocycle of a homotopy of chain systems**: the restriction of
 `barraudCorneaContinuationCocycle T` to the critical points below `b`, a continuation cocycle
 between the restrictions of the Barraud–Cornea cocycles. -/
 def barraudCorneaSublevelContinuationCocycle :=
-  (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).restrictSubcomplex
-    {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_mem_setOf_lt (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le)
-    {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S').m_eq_zero_of_mem_setOf_lt (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S' h.le)
-    fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T
-      (lt_of_lt_of_le hx (not_lt.1 hy))
+  (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).restrictSubcomplex _
+    (hX.barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S b) _
+    (hX.barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf hdense hθ hc S' b)
+    (hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_mem_setOf_lt hf hdense hθ hc T b)
 
 @[simp]
 theorem barraudCorneaSublevelContinuationCocycle_ν
@@ -209,15 +250,10 @@ theorem barraudCorneaSublevelContinuationCocycle_ν
 `barraudCorneaContinuationCocycle T` to the critical points at or above `b`, a continuation cocycle
 between the restrictions of the Barraud–Cornea cocycles. -/
 def barraudCorneaSuperlevelContinuationCocycle :=
-  (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).restrictQuotient
-    {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_notMem_setOf_le (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le)
-    {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S').m_eq_zero_of_notMem_setOf_le (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S' h.le)
-    fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T
-      (lt_of_lt_of_le (not_le.1 hx) hy)
+  (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).restrictQuotient _
+    (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S b) _
+    (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S' b)
+    (hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_notMem_setOf_le hf hdense hθ hc T b)
 
 @[simp]
 theorem barraudCorneaSuperlevelContinuationCocycle_ν
@@ -232,11 +268,8 @@ theorem barraudCorneaSublevelContinuationCocycle_refl :
     hX.barraudCorneaSublevelContinuationCocycle hf hdense hθ hc
         (TwistingChainSystem.Homotopy.refl S) b =
       .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ := by
-  refine ContinuationCocycle.ext fun x y ↦ ?_
-  rw [barraudCorneaSublevelContinuationCocycle_ν, barraudCorneaContinuationCocycle_refl,
-    ContinuationCocycle.refl_ν, ContinuationCocycle.refl_ν]
-  exact congrFun (congrFun
-    (Matrix.submatrix_one (α := loopChainAlgebra Y y₀ R) _ Subtype.val_injective) x) y
+  simp only [barraudCorneaSublevelContinuationCocycle, barraudCorneaContinuationCocycle_refl]
+  exact ContinuationCocycle.restrictSubcomplex_refl ..
 
 /-- The superlevel continuation cocycle of the zero homotopy is the Kronecker cocycle. -/
 @[simp]
@@ -244,11 +277,8 @@ theorem barraudCorneaSuperlevelContinuationCocycle_refl :
     hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc
         (TwistingChainSystem.Homotopy.refl S) b =
       .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ := by
-  refine ContinuationCocycle.ext fun x y ↦ ?_
-  rw [barraudCorneaSuperlevelContinuationCocycle_ν, barraudCorneaContinuationCocycle_refl,
-    ContinuationCocycle.refl_ν, ContinuationCocycle.refl_ν]
-  exact congrFun (congrFun
-    (Matrix.submatrix_one (α := loopChainAlgebra Y y₀ R) _ Subtype.val_injective) x) y
+  simp only [barraudCorneaSuperlevelContinuationCocycle, barraudCorneaContinuationCocycle_refl]
+  exact ContinuationCocycle.restrictQuotient_refl ..
 
 /-- The sublevel continuation cocycle of a composite of homotopies of chain systems is the product
 of their sublevel continuation cocycles. -/
@@ -262,30 +292,8 @@ theorem barraudCorneaSublevelContinuationCocycle_trans
       (hX.barraudCorneaSublevelContinuationCocycle hf hdense hθ hc T b).comp
         (loopChain_isDGAlgebra Y y₀ R)
         (hX.barraudCorneaSublevelContinuationCocycle hf hdense hθ hc T' b) := by
-  have h := ContinuationCocycle.restrictSubcomplex_comp (loopChain_isDGAlgebra Y y₀ R)
-    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T)
-    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T')
-    {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_mem_setOf_lt (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le)
-    {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S').m_eq_zero_of_mem_setOf_lt (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S' h.le)
-    {x : criticalPoints 𝓘(ℝ, E) f | f x < b}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S'').m_eq_zero_of_mem_setOf_lt (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S'' h.le)
-    (fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T
-      (lt_of_lt_of_le hx (not_lt.1 hy)))
-    (fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T'
-      (lt_of_lt_of_le hx (not_lt.1 hy)))
-    (fun x y hx hy ↦ by
-      rw [← barraudCorneaContinuationCocycle_trans]
-      exact hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc _
-        (lt_of_lt_of_le hx (not_lt.1 hy)))
-  refine ContinuationCocycle.ext fun x y ↦ ?_
-  -- The restriction of the composite, entry by entry, is the composite of the restrictions.
-  rw [barraudCorneaSublevelContinuationCocycle_ν, barraudCorneaContinuationCocycle_trans]
-  exact (ContinuationCocycle.restrictSubcomplex_ν ..).symm.trans (congrArg (·.ν x y) h)
+  simp only [barraudCorneaSublevelContinuationCocycle, barraudCorneaContinuationCocycle_trans]
+  exact ContinuationCocycle.restrictSubcomplex_comp ..
 
 /-- The superlevel continuation cocycle of a composite of homotopies of chain systems is the
 product of their superlevel continuation cocycles. -/
@@ -299,30 +307,8 @@ theorem barraudCorneaSuperlevelContinuationCocycle_trans
       (hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b).comp
         (loopChain_isDGAlgebra Y y₀ R)
         (hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T' b) := by
-  have h := ContinuationCocycle.restrictQuotient_comp (loopChain_isDGAlgebra Y y₀ R)
-    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T)
-    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T')
-    {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_notMem_setOf_le (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le)
-    {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S').m_eq_zero_of_notMem_setOf_le (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S' h.le)
-    {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x}
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S'').m_eq_zero_of_notMem_setOf_le (act := fun x ↦ f x)
-      fun _ _ h ↦ hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S'' h.le)
-    (fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T
-      (lt_of_lt_of_le (not_le.1 hx) hy))
-    (fun _ _ hx hy ↦ hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc T'
-      (lt_of_lt_of_le (not_le.1 hx) hy))
-    (fun x y hx hy ↦ by
-      rw [← barraudCorneaContinuationCocycle_trans]
-      exact hX.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt hf hdense hθ hc _
-        (lt_of_lt_of_le (not_le.1 hx) hy))
-  refine ContinuationCocycle.ext fun x y ↦ ?_
-  -- The restriction of the composite, entry by entry, is the composite of the restrictions.
-  rw [barraudCorneaSuperlevelContinuationCocycle_ν, barraudCorneaContinuationCocycle_trans]
-  exact (ContinuationCocycle.restrictQuotient_ν ..).symm.trans (congrArg (·.ν x y) h)
+  simp only [barraudCorneaSuperlevelContinuationCocycle, barraudCorneaContinuationCocycle_trans]
+  exact ContinuationCocycle.restrictQuotient_comp ..
 
 variable (hMS : hX.IsMorseSmale)
 
@@ -335,7 +321,7 @@ theorem isUnit_barraudCorneaSublevelContinuationCocycle :
     rw [barraudCorneaSublevelContinuationCocycle_ν,
       hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
         (by exact_mod_cast hxy)]
-    exact congrFun (congrFun (Matrix.submatrix_one _ Subtype.val_injective) x) y
+    simp only [Matrix.one_apply, Subtype.val_inj]
 
 include hMS in
 /-- **The superlevel continuation cocycle of a homotopy is invertible** under the Morse–Smale
@@ -346,7 +332,7 @@ theorem isUnit_barraudCorneaSuperlevelContinuationCocycle :
     rw [barraudCorneaSuperlevelContinuationCocycle_ν,
       hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
         (by exact_mod_cast hxy)]
-    exact congrFun (congrFun (Matrix.submatrix_one _ Subtype.val_injective) x) y
+    simp only [Matrix.one_apply, Subtype.val_inj]
 
 /-- **The continuation isomorphism of sublevel DG Morse complexes** induced by a homotopy `T` from
 the chain system `S` to `S'`, under the Morse–Smale condition: the continuation map of the
@@ -367,6 +353,22 @@ theorem dgMorseSublevelComplexIsoOfHomotopy_hom (𝓕 : DGLocalSystem Y y₀ R) 
         𝓕.isDGRightModule :=
   ContinuationCocycle.continuationIsoOfIsUnit_hom ..
 
+/-- The inverse of the continuation isomorphism of sublevel complexes of a homotopy is the
+continuation map of the inverse matrix of its sublevel continuation cocycle. -/
+@[simp]
+theorem dgMorseSublevelComplexIsoOfHomotopy_inv (𝓕 : DGLocalSystem Y y₀ R) :
+    (hX.dgMorseSublevelComplexIsoOfHomotopy hf hdense hθ hc T b hMS 𝓕).inv =
+      ContinuationCocycle.continuationHom
+        ((hX.barraudCorneaSublevelContinuationCocycle hf hdense hθ hc T b).inverse
+          (loopChain_isDGAlgebra Y y₀ R)
+          ↑(hX.isUnit_barraudCorneaSublevelContinuationCocycle hf hdense hθ hc T b hMS).unit⁻¹
+          (hX.isUnit_barraudCorneaSublevelContinuationCocycle hf hdense hθ hc T b
+            hMS).mul_val_inv
+          (hX.isUnit_barraudCorneaSublevelContinuationCocycle hf hdense hθ hc T b
+            hMS).val_inv_mul)
+        𝓕.isDGRightModule :=
+  ContinuationCocycle.continuationIsoOfIsUnit_inv ..
+
 /-- **The continuation isomorphism of superlevel DG Morse complexes** induced by a homotopy `T`
 from the chain system `S` to `S'`, under the Morse–Smale condition: the continuation map of the
 superlevel continuation cocycle of `T`. -/
@@ -385,6 +387,22 @@ theorem dgMorseSuperlevelComplexIsoOfHomotopy_hom (𝓕 : DGLocalSystem Y y₀ R
       (hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b).continuationHom
         𝓕.isDGRightModule :=
   ContinuationCocycle.continuationIsoOfIsUnit_hom ..
+
+/-- The inverse of the continuation isomorphism of superlevel complexes of a homotopy is the
+continuation map of the inverse matrix of its superlevel continuation cocycle. -/
+@[simp]
+theorem dgMorseSuperlevelComplexIsoOfHomotopy_inv (𝓕 : DGLocalSystem Y y₀ R) :
+    (hX.dgMorseSuperlevelComplexIsoOfHomotopy hf hdense hθ hc T b hMS 𝓕).inv =
+      ContinuationCocycle.continuationHom
+        ((hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b).inverse
+          (loopChain_isDGAlgebra Y y₀ R)
+          ↑(hX.isUnit_barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b hMS).unit⁻¹
+          (hX.isUnit_barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b
+            hMS).mul_val_inv
+          (hX.isUnit_barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b
+            hMS).val_inv_mul)
+        𝓕.isDGRightModule :=
+  ContinuationCocycle.continuationIsoOfIsUnit_inv ..
 
 /-- The continuation isomorphism of sublevel complexes of the zero homotopy is the identity. -/
 @[simp]
@@ -449,7 +467,7 @@ theorem dgMorseSuperlevelComplexIsoOfHomotopy_trans
 /-- The continuation isomorphism of sublevel complexes commutes with the inclusions into the DG
 Morse complexes and the continuation isomorphism of the DG Morse complexes. -/
 @[reassoc]
-theorem dgMorseSublevelComplexIsoOfHomotopy_hom_comp (𝓕 : DGLocalSystem Y y₀ R) :
+theorem dgMorseSublevelComplexIsoOfHomotopy_hom_comp_f (𝓕 : DGLocalSystem Y y₀ R) :
     (hX.dgMorseSublevelComplexIsoOfHomotopy hf hdense hθ hc T b hMS 𝓕).hom ≫
         (hX.dgMorseSublevelShortComplex hf hdense hθ hc S' b 𝓕).f =
       (hX.dgMorseSublevelShortComplex hf hdense hθ hc S b 𝓕).f ≫
@@ -470,9 +488,8 @@ theorem dgMorseComplexIsoOfHomotopy_hom_comp_g (𝓕 : DGLocalSystem Y y₀ R) :
 
 /-- **The continuation isomorphism of the short exact sequences of the sublevel below `b`**
 induced by a homotopy `T` from the chain system `S` to `S'`, under the Morse–Smale condition:
-the continuation isomorphisms of the sublevel, whole and superlevel DG Morse complexes. So the
-long exact sequence of the pair `(M, {f ≤ b})` in DG Morse homology does not depend on the chain
-system. -/
+the continuation isomorphisms of the sublevel, whole and superlevel DG Morse complexes, which
+commute with the inclusions and the projections. -/
 @[simps! hom_τ₁ hom_τ₂ hom_τ₃]
 def dgMorseSublevelShortComplexIsoOfHomotopy (𝓕 : DGLocalSystem Y y₀ R) :
     hX.dgMorseSublevelShortComplex hf hdense hθ hc S b 𝓕 ≅
@@ -480,7 +497,7 @@ def dgMorseSublevelShortComplexIsoOfHomotopy (𝓕 : DGLocalSystem Y y₀ R) :
   ShortComplex.isoMk (hX.dgMorseSublevelComplexIsoOfHomotopy hf hdense hθ hc T b hMS 𝓕)
     (hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T 𝓕)
     (hX.dgMorseSuperlevelComplexIsoOfHomotopy hf hdense hθ hc T b hMS 𝓕)
-    (hX.dgMorseSublevelComplexIsoOfHomotopy_hom_comp hf hdense hθ hc T b hMS 𝓕)
+    (hX.dgMorseSublevelComplexIsoOfHomotopy_hom_comp_f hf hdense hθ hc T b hMS 𝓕)
     (hX.dgMorseComplexIsoOfHomotopy_hom_comp_g hf hdense hθ hc T b hMS 𝓕)
 
 end Invariance
