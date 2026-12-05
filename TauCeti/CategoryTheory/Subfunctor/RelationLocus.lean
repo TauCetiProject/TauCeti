@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.CategoryTheory.Subfunctor.Equalizer
 public import TauCeti.Algebra.Category.Grp.Adjunctions
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Vanishing and relation loci of morphisms on free abelian functors
@@ -141,20 +141,11 @@ theorem le_relationLocus_iff (S : Subfunctor W) (s : Finset ι) (c : ι → ℤ)
   le_vanishingLocus_iff S _
 
 /-- The linear combination `∑ i ∈ s, c i • ℤ[f i]` vanishes on `ℤ[relationLocus s c f]`. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem whiskerRight_relationLocus_ι_comp (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) :
     Functor.whiskerRight (relationLocus s c f).ι AddCommGrpCat.free ≫
       ∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free = 0 :=
   whiskerRight_vanishingLocus_ι_comp _
-
-/-- The linear combination `∑ i ∈ s, c i • ℤ[f i]` vanishes on `ℤ[relationLocus s c f]`
-after postcomposition. -/
-@[simp]
-theorem whiskerRight_relationLocus_ι_comp_assoc (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y))
-    {Z : C ⥤ AddCommGrpCat.{w}} (h : Y ⋙ AddCommGrpCat.free ⟶ Z) :
-    Functor.whiskerRight (relationLocus s c f).ι AddCommGrpCat.free ≫
-      (∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free) ≫ h = 0 := by
-  rw [← Category.assoc, whiskerRight_relationLocus_ι_comp, Limits.zero_comp]
 
 @[simp]
 lemma mem_relationLocus_iff (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) {A : C} (x : W.obj A) :
