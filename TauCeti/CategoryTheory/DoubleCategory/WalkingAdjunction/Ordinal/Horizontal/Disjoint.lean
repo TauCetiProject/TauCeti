@@ -286,7 +286,7 @@ private lemma cutInclusion_map_plusOrdinal_whiskerRight_whiskerLeft
 private lemma cutInclusion_map_plusOrdinal_unit :
     cutInclusion.map (plusOrdinal.map unit).op =
       inclusion.map (SimplexCategory.σ (0 : Fin 1)) := by
-  dsimp only [cutInclusion, Functor.comp_map, wideSubcategoryInclusion, wideInducedFunctor]
+  simp only [cutInclusion, Functor.comp_map, wideSubcategoryInclusion.map]
   rw [plusOrdinal_map_unit]
   exact congrArg inclusion.map (Subsingleton.elim (α := ⦋1⦌ ⟶ ⦋0⦌) _ _)
 
@@ -373,7 +373,7 @@ private lemma cut_map_plusOrdinal_whiskerLeft_f_dualCell_unit
   have hmid := cutInclusion_map_plusOrdinal_whiskerRight_whiskerLeft l ((f ◁ counit) ▷ g) r'
   have hcounit : cutInclusion.map (plusOrdinal.map ((f ◁ counit) ▷ g)).op =
       ofCard 1 ◁ (WithInitial.starInitial.to (ofCard 1) ▷ ofCard 1) := by
-    dsimp only [cutInclusion, Functor.comp_map, wideSubcategoryInclusion, wideInducedFunctor]
+    simp only [cutInclusion, Functor.comp_map, wideSubcategoryInclusion.map]
     rw [plusOrdinal_map_counit]
     exact inclusion_map_cut_map_σ_zero
   rw [botOrdinal_map_whiskerRight_comp_f, plusOrdinal_map_whiskerLeft, plusOrdinal_map_unit]
@@ -641,10 +641,7 @@ theorem cut_minusOrdinal_map_whiskerLeft (p : minus ⟶ plus) {q r : plus ⟶ mi
         botTopOrdinalSum.map (botOrdinal.map β ×ₘ 𝟙 (topOrdinal.obj p)) ≫
           eqToHom (cut_minusOrdinal_obj_comp p r).symm := by
   -- Reduce via the faithful embedding into `AugmentedSimplexCategory`.
-  let I : EndpointPreserving ⥤ AugmentedSimplexCategory :=
-    wideSubcategoryInclusion _ ⋙ inclusion
-  have : I.Faithful := inferInstanceAs (wideSubcategoryInclusion _ ⋙ inclusion).Faithful
-  apply I.map_injective
+  apply (wideSubcategoryInclusion preservesEndpoints ⋙ inclusion).map_injective
   let p' : plus ⟶ plus := (f ≫ g).loopPow (topOrdinal.obj p).obj.len
   rw [Quiver.Hom.unop_inj (minusOrdinal_map (p ◁ β))]
   -- Dualize `p ◁ β`, factor `swapPath p = p' ≫ f`, and commute past `plusOrdinal` and `cut`.
@@ -664,21 +661,17 @@ theorem cut_minusOrdinal_map_whiskerLeft (p : minus ⟶ plus) {q r : plus ⟶ mi
   have hcard : ofCard 1 ⊗ plusOrdinal.obj p' = inclusion.obj (topOrdinal.obj p).obj :=
     card_injective (by
       simp [card_tensorObj, card_ofCard, p', plusOrdinal_obj_loopPow, Nat.add_comm])
-  have hrhs : I.map (botTopOrdinalSum.map (botOrdinal.map β ×ₘ 𝟙 (topOrdinal.obj p))) =
-      forgetBot.map (botOrdinal.map β) ▷ inclusion.obj (topOrdinal.obj p).obj := by
-    dsimp only [I]
-    rw [Functor.comp_map]
-    dsimp only [wideSubcategoryInclusion, wideInducedFunctor]
-    rw [botTopOrdinalSum_map_hom]
-    have hincl := inclusion_map_tensorHomOf (botOrdinal.map β).hom (𝟙 (topOrdinal.obj p).obj)
-    exact hincl.trans ((congrArg (_ ⊗ₘ ·) (inclusion.map_id (topOrdinal.obj p).obj)).trans
-      (MonoidalCategory.tensorHom_id _ (inclusion.obj (topOrdinal.obj p).obj)))
   apply eq_of_heq
   simp only [Functor.map_comp, eqToHom_map, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   refine h0.trans (h1.trans (h2.trans (h3.trans ((heq_of_eq hwr).trans ?_))))
   simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
   refine (congr_arg_heq (fun T ↦ forgetBot.map (botOrdinal.map β) ▷ T) hcard).trans ?_
-  exact heq_of_eq hrhs.symm
+  rw [Functor.comp_map, wideSubcategoryInclusion.map]
+  exact heq_of_eq ((inclusion_map_botTopOrdinalSum_map
+    (botOrdinal.map β ×ₘ 𝟙 (topOrdinal.obj p))).trans (by
+      simp only [WideSubcategory.id_def]
+      rw [inclusion.map_id, MonoidalCategory.tensorHom_id]
+      rfl)).symm
 
 /-! ### Horizontal composition functors -/
 

@@ -41,7 +41,7 @@ The underlying ordinal sum is Robin Carlier's monoidal structure on
 
 public section
 
-open CategoryTheory Simplicial
+open CategoryTheory MonoidalCategory Simplicial
 
 namespace TauCeti.SimplexCategory
 
@@ -102,6 +102,13 @@ lemma botTopOrdinalSum_map_hom {X Y : BotPreserving × TopPreserving} (f : X ⟶
     (botTopOrdinalSum.map f).hom = tensorHomOf f.1.hom f.2.hom :=
   (rfl)
 
+/-- Under the inclusion into `AugmentedSimplexCategory`, `botTopOrdinalSum` acts on
+morphisms as the monoidal tensor product of their included underlying morphisms. -/
+lemma inclusion_map_botTopOrdinalSum_map {X Y : BotPreserving × TopPreserving} (f : X ⟶ Y) :
+    inclusion.map (botTopOrdinalSum.map f).hom =
+      inclusion.map f.1.hom ⊗ₘ inclusion.map f.2.hom :=
+  inclusion_map_tensorHomOf f.1.hom f.2.hom
+
 /-- Restricting the disjoint sum to its first block recovers the bottom-preserving map. -/
 @[reassoc, simp]
 lemma inl_comp_botTopOrdinalSum_map {X Y : BotPreserving × TopPreserving} (f : X ⟶ Y) :
@@ -140,7 +147,7 @@ lemma eq_botTopOrdinalSum_map_iff {X Y : BotPreserving × TopPreserving}
 
 section CutForgetBot
 
-open Opposite MonoidalCategory TauCeti.AugmentedSimplexCategory
+open Opposite TauCeti.AugmentedSimplexCategory
 open scoped CategoryTheory.Prod
 
 private lemma cutOrderHom_forgetBot {X Y : BotPreserving} (f : X ⟶ Y) :
@@ -220,10 +227,7 @@ lemma cut_map_whiskerLeft_forgetBot (A : AugmentedSimplexCategory)
         (𝟙 (BotPreserving.mk A.card) ×ₘ (botPreservingToTopPreservingOp.map f).unop) ≫
       eqToHom (cut_obj_tensorObj_forgetBot A X).symm := by
   -- Reduce via the faithful embedding into `AugmentedSimplexCategory`.
-  let I : EndpointPreserving ⥤ AugmentedSimplexCategory :=
-    wideSubcategoryInclusion _ ⋙ inclusion
-  have : I.Faithful := inferInstanceAs (wideSubcategoryInclusion _ ⋙ inclusion).Faithful
-  apply I.map_injective
+  apply (wideSubcategoryInclusion preservesEndpoints ⋙ inclusion).map_injective
   -- Commute `cut` past `A ◁ _` and evaluate `cut` on `forgetBot.map f`.
   have h1 := inclusion_map_cut_map_whiskerLeft A (forgetBot.map f)
   have h2 := inclusion_map_cut_map_forgetBot f
@@ -246,14 +250,11 @@ lemma cut_map_whiskerLeft_forgetBot (A : AugmentedSimplexCategory)
   -- Identify the right-hand side with the image of `botTopOrdinalSum.map`.
   rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  dsimp only [I]
-  rw [Functor.comp_map]
-  dsimp only [wideSubcategoryInclusion, wideInducedFunctor]
-  rw [botTopOrdinalSum_map_hom]
-  have hincl :=
-    inclusion_map_tensorHomOf (𝟙 ⦋A.card⦌) (botPreservingToTopPreservingOp.map f).unop.hom
-  exact (heq_of_eq ((MonoidalCategory.id_tensorHom (inclusion.obj ⦋A.card⦌) _).symm.trans
-    (congrArg (· ⊗ₘ _) (inclusion.map_id ⦋A.card⦌).symm))).trans (heq_of_eq hincl.symm)
+  rw [Functor.comp_map, wideSubcategoryInclusion.map]
+  exact heq_of_eq ((inclusion_map_botTopOrdinalSum_map
+    (𝟙 (BotPreserving.mk A.card) ×ₘ (botPreservingToTopPreservingOp.map f).unop)).trans (by
+      simp only [WideSubcategory.id_def]
+      rw [inclusion.map_id, MonoidalCategory.id_tensorHom])).symm
 
 end CutForgetBot
 
