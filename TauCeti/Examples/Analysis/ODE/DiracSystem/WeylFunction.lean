@@ -174,26 +174,16 @@ inequality of the Weyl disc at `w = i`. -/
 theorem im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential_mulVec_I (z : ℂ) (t : ℝ) :
     z.im * ∫ s in (0 : ℝ)..t, (‖(diracFundamentalMatrix 0 s z *ᵥ ![I, 1]) 0‖ ^ 2 +
       ‖(diracFundamentalMatrix 0 s z *ᵥ ![I, 1]) 1‖ ^ 2) = 1 - Real.exp (-2 * t * z.im) := by
-  have h (s : ℝ) : ‖(diracFundamentalMatrix 0 s z *ᵥ ![I, 1]) 0‖ ^ 2 +
-      ‖(diracFundamentalMatrix 0 s z *ᵥ ![I, 1]) 1‖ ^ 2 = 2 * Real.exp (-2 * s * z.im) := by
-    have he : ‖exp (I * (s * z))‖ ^ 2 = Real.exp (-2 * s * z.im) := by
-      rw [norm_exp_I_mul_mul, ← Real.exp_natCast_mul]
-      push_cast
-      ring_nf
-    rw [diracFundamentalMatrix_zero_potential_mulVec_I]
-    simp only [cons_val_zero, cons_val_one, norm_mul, norm_I, one_mul, he]
+  rw [← im_conj_mul_diracFundamentalMatrix_mulVec (q := 0) integrableOn_zero z ![I, 1],
+    diracFundamentalMatrix_zero_potential_mulVec_I]
+  have he : conj (I * exp (I * (t * z))) * exp (I * (t * z)) =
+      -I * (‖exp (I * (t * z))‖ ^ 2 : ℝ) := by
+    rw [map_mul, conj_I, mul_assoc, Complex.conj_mul']
+    push_cast
     ring
-  simp_rw [h]
-  rw [← intervalIntegral.integral_const_mul, intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (f := fun s ↦ -Real.exp (-2 * s * z.im)) (fun s _ ↦ ?_)
-    ((by fun_prop : Continuous fun s : ℝ ↦ z.im * (2 * Real.exp (-2 * s * z.im))).intervalIntegrable
-      0 t)]
-  · simp only [mul_zero, zero_mul, Real.exp_zero]
-    ring
-  · have := ((((hasDerivAt_id s).const_mul (-2)).mul_const z.im).exp).neg
-    refine this.congr_deriv ?_
-    simp only [id, mul_one]
-    ring
+  simp only [cons_val_zero, cons_val_one, he, norm_exp_I_mul_mul]
+  simp [-ofReal_exp, ← Real.exp_natCast_mul]
+  ring_nf
 
 /-- In the free case, for `t > 0` and `Im z > 0`, the Weyl disc is the closed disc with centre
 `i coth(2t Im z)` and radius `1 / sinh(2t Im z)`. -/
@@ -236,9 +226,9 @@ theorem diracWeylDisc_zero_potential_eq_closedBall (ht : 0 < t) (hz : 0 < z.im) 
 /-- For `x > 0`, the point `i` lies at distance `coth x - 1` from `i coth x`. -/
 private theorem dist_I_I_mul_cosh_div_sinh {x : ℝ} (hx : 0 < x) :
     dist I (I * (Real.cosh x / Real.sinh x)) = Real.cosh x / Real.sinh x - 1 := by
-  rw [dist_comm, dist_eq_norm, ← mul_sub_one, norm_mul, norm_I, one_mul, ← ofReal_div,
-    ← ofReal_one, ← ofReal_sub, norm_real,
-    Real.norm_of_nonneg (sub_pos.2 (Real.one_lt_cosh_div_sinh hx)).le]
+  rw [dist_comm, dist_eq_norm, ← mul_sub_one]
+  simpa [-ofReal_cosh, -ofReal_sinh] using
+    congrArg (‖I‖ * ·) (Complex.norm_of_nonneg (sub_pos.2 (Real.one_lt_cosh_div_sinh hx)).le)
 
 /-- The free Weyl disc at `t = 1.7`, `z = 0.6 + 0.25i`, where `2t Im z = 0.85`: it is the closed
 disc with centre `i coth 0.85` and radius `1 / sinh 0.85`, the defining inequality at
