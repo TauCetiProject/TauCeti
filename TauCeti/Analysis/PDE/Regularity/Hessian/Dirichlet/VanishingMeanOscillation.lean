@@ -140,6 +140,16 @@ private theorem segment_of_forall {Omega : Opens E} {W : Set E}
     (hcκ.mono fun x hx => abs_mul_le_of_abs_le_one ((abs_of_nonneg ht.1).trans_le ht.2) hx)
     (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos ht.1 hx)
 
+/-- On a bounded open set with `C^{1,1}` graph boundary, a Lipschitz domain, the value map
+`W^{2,p}(Ω) → Lᵖ(Ω)` is compact by Rellich–Kondrachov. -/
+private theorem isCompactOperator_valueL_two_of_hasC11GraphBoundary {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary) :
+    IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
+  isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
+    (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
+      (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p)
+        (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ) 1)
+
 /-- The a priori estimate for the Dirichlet problem with VMO coefficients for `n + 1 < p`, where
 uniqueness comes from the Aleksandrov–Bakelman–Pucci maximum principle. -/
 private theorem exists_norm_le_of_memVMO_of_lt
@@ -169,10 +179,7 @@ private theorem exists_norm_le_of_memVMO_of_lt
   -- `Ω` is a Lipschitz domain, so `W^{2,p}(Ω) → Lᵖ(Ω)` is compact.
   have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
     hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
-  have hK : IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
-    isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
-      (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-        (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
+  have hK := isCompactOperator_valueL_two_of_hasC11GraphBoundary (p := p) hΩ hbdry
   -- `T` is injective on zero boundary values by uniqueness, hence bounded below there.
   obtain ⟨κ', hκ', hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator hK T
     (fun u hu0 => hD u (T u) hu0 ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u _).1 rfl))
@@ -309,24 +316,20 @@ private theorem exists_compact_estimate_of_memVMO (hp : 1 < p) (hp_top : p ≠ �
       ∀ u, ‖u‖ ≤ C * ‖T.comp (firstOrderW1p0Submodule volume Omega p 1).subtypeL u‖ + ‖K u‖ := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph hp hp_top hΩ hbdry hA
     hAΛ hW hΩW hlam hell hb hbβ hc hcκ
-  have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
-    hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
-  have hK : IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
-    isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
-      (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-        (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
   set C' := max C 0
   have hK' : IsCompactOperator (C' • Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) := by
-    rw [FunLike.coe_smul]
-    exact hK.smul C'
+    simpa only [FunLike.coe_smul] using
+      (isCompactOperator_valueL_two_of_hasC11GraphBoundary (p := p) hΩ hbdry).smul C'
   refine ⟨C', (C' • valueL 2).comp (firstOrderW1p0Submodule volume Omega p 1).subtypeL,
     hK'.comp_clm _, fun u => ?_⟩
   have h := hC u (T u) (mem_firstOrderW1p0Submodule.1 u.property)
     ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT u _).1 rfl)
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    FunLike.coe_smul, Pi.smul_apply, norm_smul, valueL_apply,
-    Real.norm_of_nonneg (le_max_right C (0 : ℝ)), ← mul_add]
-  exact h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  have hC' : 0 ≤ C' := le_max_right C 0
+  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, FunLike.coe_smul,
+    Pi.smul_apply, norm_smul, Real.norm_of_nonneg hC', ← Submodule.norm_coe u]
+  rw [valueL_apply]
+  linarith [mul_le_mul_of_nonneg_right (le_max_left C 0)
+    (add_nonneg (norm_nonneg (T u)) (norm_nonneg (value 2 (u : Wkp volume Omega p 2))))]
 
 /-- The operator `T` realizing `L` maps `X = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` onto `Lᵖ(Ω)` for every
 `1 < p < ∞`. Its range is closed by the estimate with compact error, and it contains the simple
@@ -462,9 +465,9 @@ private theorem bijective_comp_subtypeL_of_memVMO (hp : 1 < p) (hp_top : p ≠ �
     refine (injective_iff_map_eq_zero _).2 fun u hu => Subtype.ext ?_
     refine eq_zero_of_trace_iteratedGradient_ae_eq_zero_of_hasC11GraphBoundary hp hp_top hΩ hbdry
       (mem_firstOrderW1p0Submodule.1 u.property) ?_
-    have hu' : T₀ (u : Wkp volume Omega p 2) = 0 := hu
+    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hu
     filter_upwards [hT₀ u, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
-    rw [← h₁, hu']
+    rw [← h₁, hu]
     exact h₂
   exact ContinuousLinearMap.bijective_of_surjective_of_segment hF hinj₀
     (surjective_comp_subtypeL_of_memVMO hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ
@@ -507,8 +510,7 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
   have hu : e ⟨u, mem_firstOrderW1p0Submodule.2 hu0⟩ = f :=
     (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT u f).2 heq
   calc ‖u‖ = ‖e.symm f‖ := by
-        rw [← hu, e.symm_apply_apply]
-        rfl
+        rw [← hu, e.symm_apply_apply, ← Submodule.norm_coe]
     _ ≤ ‖e.symm.toContinuousLinearMap‖ * ‖f‖ := e.symm.toContinuousLinearMap.le_opNorm f
 
 /-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo,

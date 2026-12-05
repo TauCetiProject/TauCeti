@@ -379,6 +379,41 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
   obtain ⟨⟨u, hu0⟩, hu⟩ := hsurj₀ g
   exact ⟨u, mem_firstOrderW1p0Submodule.1 hu0, hu⟩
 
+/-- The Dirichlet problem for the Laplacian on an isometric copy `Ω' = g⁻¹ Ω ⊆ ℝ × ℝⁿ` of a bounded
+open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary: for `1 < p < ∞` every `f ∈ Lᵖ(Ω')` is
+`tr D²u` for exactly one `u ∈ W^{2,p}(Ω') ∩ W^{1,p}_0(Ω')`. This is
+`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq` for
+`A = I`, `b = 0`, `c = 0`. -/
+private theorem existsUnique_trace_iteratedGradient_ae_eq_of_preimage_of_hasC11GraphBoundary
+    {n : ℕ} (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC11GraphBoundary)
+    (g : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))
+    {Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))}
+    (hΩ' : (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) = g.symm ⁻¹' Omega)
+    (f : Lp ℝ p (volume.restrict (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))))) :
+    ∃! u : Wkp volume Ω' p 2, firstOrder 1 u ∈ w1p0Submodule volume Ω' p ∧
+      ∀ᵐ y ∂volume.restrict (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))),
+        LinearMap.trace ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) (iteratedGradient 1 u y) =
+          f y := by
+  have hΩb : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) := by
+    have h := g.lipschitzWith.isBounded_image hΩ
+    rwa [LinearIsometryEquiv.image_eq_preimage_symm, ← hΩ'] at h
+  refine (existsUnique_congr fun u => and_congr_right fun _ =>
+    Filter.eventually_congr (ae_of_all _ fun y => by simp)).1
+    (existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
+      hΩb (fun y hy => by
+        rw [hΩ'] at hy
+        simp only [← SetLike.mem_coe, hΩ']
+        exact exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm) (fun x hx => by
+          obtain ⟨e, γ, h₀, r₀, K, hex, hh₀, hr₀, hγ0, hγ, hK, hmem⟩ :=
+            hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hx
+          exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hK.locallyLipschitz, hmem⟩) hy)
+      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
+      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩) (b := 0) (β := 0) aestronglyMeasurable_const
+      (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
+      (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl) f)
+
 /-- **The Dirichlet problem for the Laplacian in `W^{2,p}`.** On a bounded open set `Ω ⊆ ℝ^{n+1}`
 with `C^{1,1}` graph boundary, for `1 < p < ∞` every `f ∈ Lᵖ(Ω)` is `tr D²u = Δu` for some
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. This is
@@ -399,26 +434,14 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_
   have hΩΩ' : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = g ⁻¹' Ω' := by
     ext x
     simp [Ω']
-  have hΩ' : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) := by
-    have h := g.lipschitzWith.isBounded_image hΩ
-    rwa [LinearIsometryEquiv.image_eq_preimage_symm] at h
   -- Solve `Δu' = f'` on `Ω'` by the theory for continuous coefficients, and transport back to `Ω`
   -- along `g`.
-  refine (exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage
-    g.measurePreserving hΩΩ' 0 (fun f' => ?_) f).imp fun u hu =>
+  exact (exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage
+    g.measurePreserving hΩΩ' 0 (fun f' =>
+      (existsUnique_trace_iteratedGradient_ae_eq_of_preimage_of_hasC11GraphBoundary hp hp_top hΩ
+        hbdry g rfl f').exists.imp fun _ hu =>
+          ⟨hu.1, hu.2.mono fun _ hy => by simpa using hy⟩) f).imp fun u hu =>
       ⟨hu.1, hu.2.mono fun x hx => by rwa [zero_mul, sub_zero] at hx⟩
-  obtain ⟨u', ⟨hu'0, hu'⟩, -⟩ :=
-    existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
-      hΩ' (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm)
-        (fun x hx => by
-          obtain ⟨e, γ, h₀, r₀, K, hex, hh₀, hr₀, hγ0, hγ, hK, hmem⟩ :=
-            hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hx
-          exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hK.locallyLipschitz, hmem⟩) hy)
-      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
-      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩) (b := 0) (β := 0) aestronglyMeasurable_const
-      (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
-      (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl) f'
-  exact ⟨u', hu'0, hu'.mono fun y hy => by simpa using hy⟩
 
 /-- **Uniqueness for the Laplacian in `W^{2,p}`.** On a bounded open set `Ω ⊆ ℝ^{n+1}` with
 `C^{1,1}` graph boundary, for `1 < p < ∞` the only `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with
@@ -438,26 +461,14 @@ theorem eq_zero_of_trace_iteratedGradient_ae_eq_zero_of_hasC11GraphBoundary
   set Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) :=
     ⟨g.symm ⁻¹' Omega, Omega.isOpen.preimage g.symm.continuous⟩
   have hUW : (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) = g.symm ⁻¹' Omega := rfl
-  have hΩ' : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) := by
-    have h := g.lipschitzWith.isBounded_image hΩ
-    rwa [LinearIsometryEquiv.image_eq_preimage_symm] at h
   have he := g.symm.measurePreserving
   have hr : MeasurePreserving g.symm (volume.restrict (Ω' : Set _)) (volume.restrict Omega) :=
     hUW ▸ he.restrict_preimage Omega.isOpen.measurableSet
   -- The transport `u' = u ∘ g⁻¹` to `Ω'` is a solution of the homogeneous problem there.
   set u' := compLinearIsometryEquiv he hUW 2 u
   have hu'0 := firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule he hUW hu0
-  obtain ⟨w, -, hw⟩ :=
-    existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
-      hΩ' (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm)
-        (fun x hx => by
-          obtain ⟨e, γ, h₀, r₀, K, hex, hh₀, hr₀, hγ0, hγ, hK, hmem⟩ :=
-            hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hx
-          exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hK.locallyLipschitz, hmem⟩) hy)
-      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
-      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩) (b := 0) (β := 0) aestronglyMeasurable_const
-      (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
-      (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl) 0
+  obtain ⟨w, -, hw⟩ := existsUnique_trace_iteratedGradient_ae_eq_of_preimage_of_hasC11GraphBoundary
+    hp hp_top hΩ hbdry g hUW 0
   -- Both `u'` and `0` solve it, so `u' = 0`, and hence `u = 0`.
   have h0 : firstOrder 1 (0 : Wkp volume Ω' p 2) ∈ w1p0Submodule volume Ω' p := by
     rw [← firstOrderL_apply, map_zero]
