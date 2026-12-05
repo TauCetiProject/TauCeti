@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Exchangeability.Family
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Data.Fin.Tuple.Rank
 
 /-!
 # Split conformal prediction
@@ -135,16 +136,16 @@ private theorem natCast_add_one_mul_measureReal_le_conformalThreshold (μ : Meas
     rw [← hmap]
     congr 1
     ext ω
-    simp only [A, V, Set.mem_preimage, Set.mem_ofPred_eq, σ]
-    rw [← strictRank_comp_swap (fun j ↦ S j ω) i (Fin.last n)]
+    simp only [A, V, Set.mem_preimage, Set.mem_ofPred_eq]
+    -- The tuple `fun j ↦ S (σ j) ω` is the composite `(fun j ↦ S j ω) ∘ σ`.
+    rw [show (fun j ↦ S (σ j) ω) = (fun j ↦ S j ω) ∘ σ from rfl, strictRank_comp_equiv,
+      Equiv.swap_apply_right]
   have hcount (ω : Ω) : ENNReal.ofReal (#{i | strictRank (V ω) i < k} : ℝ) =
       ∑ i, (A i).indicator (fun _ ↦ (1 : ENNReal)) ω := by
     rw [ENNReal.ofReal_natCast, natCast_card_filter]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [Set.indicator, A]
-  have hm : Measurable fun ω ↦ (#{i | strictRank (V ω) i < k} : ℝ) := by
-    simp_rw [natCast_card_filter]
-    exact Finset.measurable_sum _ fun i _ ↦ Measurable.ite (hAm i) measurable_const
-      measurable_const
+  have hm : Measurable fun ω ↦ (#{i | strictRank (V ω) i < k} : ℝ) :=
+    measurable_from_nat.comp ((measurable_card_strictRank_lt k).comp hV)
   have hA : {ω | strictRank (fun j ↦ S j ω) (Fin.last n) < k} = A (Fin.last n) := rfl
   rw [hA, integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
     hm.aestronglyMeasurable, lintegral_congr hcount,
@@ -163,17 +164,15 @@ theorem div_le_measureReal_le_conformalThreshold (μ : Measure Ω) [IsProbabilit
       conformalThreshold (fun i : Fin n ↦ S i.castSucc ω) k} := by
   rw [div_le_iff₀' (by positivity),
     natCast_add_one_mul_measureReal_le_conformalThreshold μ S hS hex k]
-  have hm : Measurable fun ω ↦ (#{i | strictRank (fun j ↦ S j ω) i < k} : ℝ) := by
-    simp_rw [natCast_card_filter]
-    exact Finset.measurable_sum _ fun i _ ↦ Measurable.ite
-      ((measurable_pi_iff.mpr hS) (measurableSet_strictRank_lt i k)) measurable_const
-      measurable_const
+  have hm : Measurable fun ω ↦ (#{i | strictRank (fun j ↦ S j ω) i < k} : ℝ) :=
+    measurable_from_nat.comp ((measurable_card_strictRank_lt k).comp (measurable_pi_iff.mpr hS))
   have hb (ω : Ω) : (#{i | strictRank (fun j ↦ S j ω) i < k} : ℝ) ∈ Set.Icc 0 ((n : ℝ) + 1) :=
     ⟨Nat.cast_nonneg _, by exact_mod_cast (card_filter_le _ _).trans (by simp)⟩
   calc (k : ℝ) = ∫ _ω, (k : ℝ) ∂μ := by simp
     _ ≤ _ := integral_mono (integrable_const _)
         (Integrable.of_mem_Icc 0 ((n : ℝ) + 1) hm.aemeasurable (ae_of_all _ hb))
-        fun ω ↦ by exact_mod_cast le_card_strictRank_lt _ hk
+        fun ω ↦ by
+          exact_mod_cast le_card_strictRank_lt _ (hk.trans_eq (Fintype.card_fin _).symm)
 
 /-- **Conformal coverage for distinct scores.** If moreover the scores are almost surely
 distinct, the coverage probability is exactly `k / (n + 1)`. -/
@@ -187,7 +186,7 @@ theorem measureReal_le_conformalThreshold_eq_div (μ : Measure Ω) [IsProbabilit
     natCast_add_one_mul_measureReal_le_conformalThreshold μ S hS hex k]
   calc _ = ∫ _ω, (k : ℝ) ∂μ := integral_congr_ae (hinj.mono fun ω hω ↦ by
           dsimp only
-          exact_mod_cast card_strictRank_lt_of_injective _ hω hk)
+          exact_mod_cast card_strictRank_lt_of_injective hω hk)
     _ = k := by simp
 
 /-- **Split conformal prediction.** For an exchangeable family of measurable scores

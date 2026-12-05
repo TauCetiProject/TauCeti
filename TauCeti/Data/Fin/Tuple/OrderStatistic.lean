@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import Mathlib.Data.Fintype.Fin
 
 /-!
 # Order statistics of finite tuples
@@ -25,7 +24,6 @@ measurable whenever the binary minimum and maximum operations are measurable.
 ## Main definitions
 
 * `TauCeti.orderStatistic` — the `k`-th order statistic of a finite tuple.
-* `TauCeti.strictRank` — the number of entries strictly below a given coordinate.
 
 ## Main results
 
@@ -35,15 +33,8 @@ measurable whenever the binary minimum and maximum operations are measurable.
   characterizations;
 * `TauCeti.orderStatistic_zero`, `TauCeti.orderStatistic_last` — the extreme order statistics
   are the minimum and the maximum;
-* `TauCeti.le_card_strictRank_lt`, `TauCeti.card_strictRank_lt_of_injective` — lower-rank
-  counts, with equality for distinct entries;
-* `TauCeti.measurable_orderStatistic`, `TauCeti.measurable_orderStatistics`,
-  `TauCeti.measurableSet_strictRank_lt` — measurability of each order statistic, of the vector
-  of order statistics, and of the strict-rank events.
-
-The strict-rank counting argument is adapted from
-`CKSD/Learning/Generalization/Conformal.lean` in the lean-CKSD project,
-https://github.com/bjbraams/lean-CKSD.
+* `TauCeti.measurable_orderStatistic`, `TauCeti.measurable_orderStatistics` — measurability of
+  each order statistic and of the vector of order statistics.
 -/
 
 public section
@@ -112,69 +103,6 @@ theorem orderStatistic_lt_iff (k : Fin n) (x : Fin n → α) (t : α) :
   rw [← hcard]
   exact (Tuple.lt_card_lt_iff_apply_lt_of_monotone (Tuple.monotone_sort x)).symm
 
-/-- The strict rank of a coordinate: the number of coordinates with a strictly smaller value. -/
-def strictRank {m : ℕ} (v : Fin m → α) (i : Fin m) : ℕ :=
-  #{j | v j < v i}
-
-/-- The strict rank counts the coordinates whose values are strictly smaller. -/
-theorem strictRank_def {m : ℕ} (v : Fin m → α) (i : Fin m) :
-    strictRank v i = #{j | v j < v i} := (rfl)
-
-/-- At least `k` coordinates have strict rank below `k`, whatever the ties. -/
-theorem le_card_strictRank_lt {m : ℕ} (v : Fin m → α) {k : ℕ} (hk : k ≤ m) :
-    k ≤ #{i | strictRank v i < k} := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · exact Nat.zero_le _
-  let r : Fin m := ⟨k - 1, by omega⟩
-  have hcount : k - 1 < #{i | v i ≤ orderStatistic r v} :=
-    (orderStatistic_le_iff r v (orderStatistic r v)).mp le_rfl
-  have hsub : ({i | v i ≤ orderStatistic r v} : Finset (Fin m)) ⊆
-      ({i | strictRank v i < k} : Finset (Fin m)) := by
-    intro i hi
-    have hi' : v i ≤ orderStatistic r v := by simpa only [mem_filter_univ] using hi
-    have hr : ¬k - 1 < #{j | v j < v i} :=
-      mt (orderStatistic_lt_iff r v (v i)).mpr (not_lt.mpr hi')
-    have hrank : strictRank v i < k := by
-      unfold strictRank
-      omega
-    simpa only [mem_filter_univ] using hrank
-  have := Finset.card_le_card hsub
-  omega
-
-/-- For distinct coordinates exactly `k` coordinates have strict rank below `k`. -/
-theorem card_strictRank_lt_of_injective {m : ℕ} (v : Fin m → α)
-    (hv : Function.Injective v) {k : ℕ} (hk : k ≤ m) : #{i | strictRank v i < k} = k := by
-  have hmono (i i' : Fin m) (h : v i < v i') : strictRank v i < strictRank v i' := by
-    refine card_lt_card ⟨fun j hj ↦ ?_, fun hsub ↦ ?_⟩
-    · simp only [mem_filter_univ] at hj ⊢
-      exact hj.trans h
-    · have hi : i ∈ ({j | v j < v i'} : Finset (Fin m)) := by simpa using h
-      have := hsub hi
-      simp at this
-  have hlt (i : Fin m) : strictRank v i < m :=
-    (Finset.card_lt_card ⟨Finset.subset_univ _,
-      fun h ↦ by simpa using h (mem_univ i)⟩).trans_eq (by simp)
-  let f : Fin m → Fin m := fun i ↦ ⟨strictRank v i, hlt i⟩
-  have hf : Function.Bijective f := Finite.injective_iff_bijective.mp fun i i' h ↦ by
-    by_contra hne
-    rcases lt_or_gt_of_ne (hv.ne hne) with hl | hl
-    · exact (hmono _ _ hl).ne (congrArg Fin.val h)
-    · exact (hmono _ _ hl).ne' (congrArg Fin.val h)
-  have e : ({i | strictRank v i < k} : Finset (Fin m)) =
-      ({r | (r : ℕ) < k} : Finset (Fin m)).map (Equiv.ofBijective f hf).symm.toEmbedding := by
-    ext i
-    simp [f]
-  rw [e, card_map, Fin.card_filter_val_lt, min_eq_right hk]
-
-/-- Swapping two coordinates transports the strict rank. -/
-theorem strictRank_comp_swap {m : ℕ} (v : Fin m → α) (i l : Fin m) :
-    strictRank (fun j ↦ v (Equiv.swap i l j)) l = strictRank v i := by
-  unfold strictRank
-  simp only [Equiv.swap_apply_right]
-  exact card_bij (fun j _ ↦ Equiv.swap i l j) (by simp)
-    (fun a _ b _ h ↦ (Equiv.swap i l).injective h)
-    (fun b hb ↦ ⟨Equiv.swap i l b, by simpa using hb, by simp⟩)
-
 /-- The least order statistic of a nonempty tuple is the minimum of its entries. -/
 @[simp]
 theorem orderStatistic_zero [NeZero n] (x : Fin n → α) :
@@ -198,24 +126,6 @@ theorem orderStatistic_last (x : Fin (n + 1) → α) :
 theorem preimage_orderStatistic_Iic (k : Fin n) (t : α) :
     orderStatistic k ⁻¹' Iic t = {x | (k : ℕ) < #{i | x i ≤ t}} := by
   ext x
-  simp
-
-/-- The events `{strict rank of coordinate i < k}` are measurable. -/
-theorem measurableSet_strictRank_lt [MeasurableSpace α] [TopologicalSpace α]
-    [OrderClosedTopology α] [SecondCountableTopology α] [OpensMeasurableSpace α] {m : ℕ}
-    (i : Fin m) (k : ℕ) :
-    MeasurableSet {v : Fin m → α | strictRank v i < k} := by
-  have hm : Measurable fun v : Fin m → α ↦ (strictRank v i : ℝ) := by
-    have e : (fun v : Fin m → α ↦ (strictRank v i : ℝ)) =
-        fun v ↦ ∑ j, if v j < v i then (1 : ℝ) else 0 := by
-      funext v
-      rw [strictRank, natCast_card_filter]
-    rw [e]
-    exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
-      (measurableSet_lt (measurable_pi_apply j) (measurable_pi_apply i)) measurable_const
-      measurable_const
-  convert hm (measurableSet_Iio (a := (k : ℝ))) using 1
-  ext v
   simp
 
 variable [MeasurableSpace α] [MeasurableInf₂ α] [MeasurableSup₂ α]
