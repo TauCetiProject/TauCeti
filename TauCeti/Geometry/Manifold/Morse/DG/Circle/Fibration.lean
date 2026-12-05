@@ -209,7 +209,7 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circ
       εe (f v) = loopChainAugmentation _ 0 R (v circleCosMinCrit) * a :=
     hX.bimoduleOf_symm_linearCombination_circleCos hdense hθ hc K Γ hind hΓ v
   have hs : D (Finsupp.single circleCosMinCrit 1) = 0 := DFunLike.coe_injective <| by
-    rw [hD, Finsupp.single_eq_pi_single,
+    rw [hD, Finsupp.coe_single,
       hX.twistedDifferential_single_circleCosMinCrit_one hdense hθ hc S hind, Finsupp.coe_zero]
   refine exists_differential_eq_and_add_eq_of_augmentation (dM := D)
     (dN := (loopChainAugmentation (AddCircle (2 * π)) 0 R).bimoduleDifferential) (f := f)
