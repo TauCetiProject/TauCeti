@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.FirstOrder.Reflection
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Modulation
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -34,12 +32,6 @@ transform `q^ = ρ(∞, ·)`:
 
 The conjugation rule `(conj q)^(-conj z) = conj q^(z)` and its consequence
 `q^(-conj z) = conj q^(z)` for potentials real almost everywhere are in RealPotential/Limit.lean.
-
-For a potential integrable on `[0, ∞)` with `L = ∫₀^∞ |q|`, the **first-order approximation**
-`|q^(z) - ∫₀^∞ q(s) e^{2izs} ds| ≤ sinh L - L + L (cosh L - 1)` holds on the closed half-plane
-(`TauCeti.norm_diracScatteringRhoLimit_sub_integral_le_of_integrable`), and at real `x` the linear
-term is Mathlib's Fourier transform `𝓕(q 1_{[0, ∞)})(-x / π)`
-(`TauCeti.integral_Ioi_mul_exp_eq_fourier_indicator` in `TauCeti.Analysis.Fourier.HalfLine`).
 
 The transformed potentials are again square-integrable on `[0, ∞)`
 (`MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`,
@@ -206,17 +198,5 @@ theorem diracScatteringBLimit_mul_comp_mul :
     diracScatteringRhoLimit_mul_comp_mul hq hc hz, diracScatteringALimit_mul_comp_mul hq hc hz]
 
 end Dilation
-
-/-! ### First-order approximation -/
-
-/-- **First-order approximation of `q^`.** For a potential integrable on `[0, ∞)` with
-`L = ∫₀^∞ |q|` and `Im z ≥ 0`, `|q^(z) - ∫₀^∞ q(s) e^{2izs} ds| ≤ sinh L - L + L (cosh L - 1)`. -/
-theorem norm_diracScatteringRhoLimit_sub_integral_le_of_integrable
-    (hq : IntegrableOn q (Ici 0)) (hz : 0 ≤ z.im) :
-    ‖diracScatteringRhoLimit q z - ∫ s in Ioi (0 : ℝ), q s * exp (2 * I * (s * z))‖ ≤
-      Real.sinh (∫ s in Ioi (0 : ℝ), ‖q s‖) - (∫ s in Ioi (0 : ℝ), ‖q s‖) +
-        (∫ s in Ioi (0 : ℝ), ‖q s‖) * (Real.cosh (∫ s in Ioi (0 : ℝ), ‖q s‖) - 1) :=
-  norm_sub_diracScattering_firstOrder_le_of_tendsto hq hz
-    (tendsto_diracScatteringRho_of_integrable hq hz)
 
 end TauCeti
