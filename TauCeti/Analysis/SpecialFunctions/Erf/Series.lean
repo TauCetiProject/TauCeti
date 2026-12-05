@@ -11,11 +11,10 @@ import Mathlib.Analysis.SpecificLimits.Normed
 /-!
 # Power series of the error function and the half-Gamma series
 
-This file expresses the real error function `TauCeti.Real.erf` on all of `ℝ` through Tricomi's
-entire incomplete Gamma function `Complex.tricomiIncompleteGamma`, derives its alternating
-Maclaurin series (DLMF 7.6.1) and positive-coefficient `exp(x²) erf(x)` series (DLMF 7.6.2), and
-restricts the complex series from `TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma` to sum
-the half-Gamma series
+This file restricts the complex series from `TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma`
+to `ℝ` and derives their real-only consequences (partial-sum bounds, tail bounds, continuity): the
+alternating Maclaurin series of the real error function `TauCeti.Real.erf` (DLMF 7.6.1), its
+positive-coefficient `exp(x²) erf(x)` series (DLMF 7.6.2), and the half-Gamma series
 `∑_{m ≥ 0} x^m / Γ(m / 2 + 1) = exp(x²) (1 + erf x)` (the real-line slice of DLMF 7.6.3, i.e. the
 Mittag-Leffler function `E_{1/2}(x) = exp(x²) erfc(-x)`).
 

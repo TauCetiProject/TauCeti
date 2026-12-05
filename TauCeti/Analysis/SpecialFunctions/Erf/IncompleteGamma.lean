@@ -20,6 +20,8 @@ half-plane where `(z²)^{1/2} = z`, the lower incomplete Gamma form `erf z = γ(
 
 ## Main statements
 
+* `TauCeti.Real.ofReal_erf_eq_mul_tricomiIncompleteGamma`: its real-line form
+  `erf x = x γ*(½, x²)` for every real `x`, with no sign condition on `x`.
 * `TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma`: `erf z = z γ*(½, z²)` (DLMF 7.11.1).
 * `TauCeti.Complex.erf_eq_lowerIncompleteGamma`: `erf z = γ(½, z²)/√π` for `Re z > 0`
   (DLMF 7.11.1, 8.4.1).
@@ -58,9 +60,10 @@ open scoped Nat Real
 
 namespace TauCeti.Real
 
-/-- On the entire real line, `erf x = x γ*(1 / 2, x²)` in `ℂ` (DLMF 7.11.3), where `γ*` is
-`Complex.tricomiIncompleteGamma`. Unlike `TauCeti.Real.erf_eq_regularizedGamma_half_sq`, no sign
-condition on `x` is required because `x ↦ x γ*(1 / 2, x²)` is odd. -/
+/-- On the entire real line, `erf x = x γ*(1 / 2, x²)` in `ℂ` (DLMF 7.11.1, real-line form),
+where `γ*` is `Complex.tricomiIncompleteGamma`. Unlike
+`TauCeti.Real.erf_eq_regularizedGamma_half_sq`, no sign condition on `x` is required because
+`x ↦ x γ*(1 / 2, x²)` is odd. -/
 theorem ofReal_erf_eq_mul_tricomiIncompleteGamma (x : ℝ) :
     (erf x : ℂ) = x * Complex.tricomiIncompleteGamma (1 / 2) ((x : ℂ) ^ 2) := by
   let f : ℝ → ℂ := fun y => (erf y : ℂ) - y * Complex.tricomiIncompleteGamma (1 / 2) ((y : ℂ) ^ 2)

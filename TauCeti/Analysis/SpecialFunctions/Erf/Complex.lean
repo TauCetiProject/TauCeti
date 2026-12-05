@@ -179,8 +179,7 @@ theorem erf_I_mul_ofReal (y : ℝ) :
   rw [erf_I_mul, dawson_eq, ← mul_assoc, ← mul_assoc,
     mul_assoc (2 * I / (Real.sqrt π : ℂ)), hexp, mul_one]
   have hint (s : ℝ) : cexp (((s : ℂ) * y) ^ 2) = (Real.exp ((s * y) ^ 2) : ℂ) := by
-    push_cast
-    rfl
+    rw [Complex.ofReal_exp, Complex.ofReal_pow, Complex.ofReal_mul]
   simp_rw [hint]
   rw [intervalIntegral.integral_ofReal]
   push_cast
