@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.MirrorStructure
 
 /-!
@@ -224,6 +225,14 @@ theorem toPhaseSpace_smul (h : G) (a : M.Unfolding × V) :
   induction u using Unfolding.induction_on with | point g x => ?_
   simp [mul_smul]
 
+/-- The map `([g, x], ξ) ↦ [x, g⁻¹ • ξ]` lies over the projection of the unfolding to `Q`. -/
+@[simp]
+theorem phaseProj_toPhaseSpace (a : M.Unfolding × V) :
+    M.phaseProj (M.toPhaseSpace a) = M.proj a.1 := by
+  obtain ⟨u, ξ⟩ := a
+  induction u using Unfolding.induction_on with | point g x => ?_
+  simp
+
 /-- The map `([g, x], ξ) ↦ [x, g⁻¹ • ξ]` induces a bijection from the orbit space of the
 diagonal action of `G` on the product of the unfolding with `V` onto the phase space. -/
 def orbitQuotientProdEquiv : orbitRel.Quotient G (M.Unfolding × V) ≃ M.PhaseSpace V where
@@ -240,8 +249,8 @@ def orbitQuotientProdEquiv : orbitRel.Quotient G (M.Unfolding × V) ≃ M.PhaseS
     simp only [Quotient.lift_mk, toPhaseSpace_point, phasePoint]
     exact Quotient.sound (orbitRel_apply.2 ⟨g⁻¹, by simp⟩)
   right_inv z := PhaseSpace.induction_on M z fun x p => by
-    change M.toPhaseSpace (M.point 1 x, p) = _
-    simp
+    simp only [phasePoint, Quotient.lift_mk]
+    rw [toPhaseSpace_point, inv_one, one_smul, phasePoint]
 
 @[simp]
 theorem orbitQuotientProdEquiv_mk (a : M.Unfolding × V) :
@@ -289,9 +298,7 @@ theorem fst_phaseSpaceEquivSigma (z : M.PhaseSpace V) :
 in the isotropy group `G_x`. -/
 theorem stabilizer_point_one_prod (x : Q) (p : V) :
     stabilizer G (M.point 1 x, p) = M.isotropy x ⊓ stabilizer G p := by
-  ext h
-  simp only [mem_stabilizer_iff, Subgroup.mem_inf, ← stabilizer_point_one, Prod.ext_iff,
-    Prod.smul_fst, Prod.smul_snd]
+  rw [MulAction.stabilizer_prod, stabilizer_point_one]
 
 end MirrorStructure
 
