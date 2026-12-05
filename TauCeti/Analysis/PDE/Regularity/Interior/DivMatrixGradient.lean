@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import TauCeti.Analysis.Calculus.Gradient
+public import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import Mathlib.Analysis.Calculus.LineDeriv.Measurable
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 
 /-!

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 public import TauCeti.Analysis.PDE.Regularity.Smooth
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
