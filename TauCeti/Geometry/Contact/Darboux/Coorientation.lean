@@ -94,20 +94,11 @@ private theorem exists_roughForm_pos_smul (hD : IsContactDistribution I ∞ D) {
       IsContactFormAt α x₀ ∧ ∃ c : M → ℝ, ∀ y ∈ U,
         0 < c y ∧ (∀ v, α y ![v] = c y * σ y v) ∧ LinearMap.ker (σ y).toLinearMap = D y := by
   have : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  -- The covector `τ α y` of a one-form `α` at `y`.
-  let τ : RoughForm I M ℝ 1 → Π y : M, TangentSpace I y →L[ℝ] ℝ := fun α y ↦
-    (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ (0 : Fin 1)).symm (α y)
-  have hτ (α : RoughForm I M ℝ 1) (y : M) (v : TangentSpace I y) : τ α y v = α y ![v] := by
-    simp only [τ]
-    rw [ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply, Matrix.vec_single_eq_const]
-  have hτker (α : RoughForm I M ℝ 1) (y : M) : LinearMap.ker (τ α y).toLinearMap = α.ker y := by
-    ext v
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hτ, RoughForm.mem_ker]
-  -- Where `α` defines `D`, the annihilator line is spanned by `τ α`.
+  -- Where `α` defines `D`, the annihilator line is spanned by `α.evalL`.
   have hline {α : RoughForm I M ℝ 1} {y : M} (hαy : α.ker y = D y) (hy : y ∈ V) :
-      ∃ c : ℝ, c • τ α y = σ y := by
+      ∃ c : ℝ, c • α.evalL y = σ y := by
     have h := hσD y hy
-    rwa [CotangentBundle.annihilatorSpace_eq_span_singleton ((hτker α y).trans hαy),
+    rwa [CotangentBundle.annihilatorSpace_eq_span_singleton ((α.ker_evalL y).trans hαy),
       Submodule.mem_span_singleton] at h
   -- A one-form `α₀` defining `D` near `x₀`; up to sign, it is a positive multiple of `σ` at `x₀`.
   obtain ⟨U₁, hU₁, hx₀U₁, α₀, hα₀, hα₀D⟩ := hD.exists_isContactFormAt (by simp) x₀
@@ -115,31 +106,32 @@ private theorem exists_roughForm_pos_smul (hD : IsContactDistribution I ∞ D) {
       ContMDiffOn I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) ∞
         (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) U₁ ∧
       (∀ y ∈ U₁, α.ker y = D y ∧ IsContactFormAt α y) ∧
-      ∃ b : ℝ, 0 < b ∧ σ x₀ = b • τ α x₀ := by
+      ∃ b : ℝ, 0 < b ∧ σ x₀ = b • α.evalL x₀ := by
     obtain ⟨b, hb⟩ := hline (hα₀D x₀ hx₀U₁).1 (mem_of_mem_nhds hV)
     rcases lt_or_gt_of_ne (show b ≠ 0 by rintro rfl; exact hσ₀ (by rw [← hb, zero_smul]))
       with hb₀ | hb₀
     · refine ⟨-α₀, fun y hy ↦ (hα₀ y hy).neg_section, fun y hy ↦ ⟨(RoughForm.ker_neg α₀ y).trans
         (hα₀D y hy).1, isContactFormAt_neg_iff.2 (hα₀D y hy).2⟩, -b, neg_pos.2 hb₀,
         ContinuousLinearMap.ext fun v ↦ ?_⟩
-      simp [← hb, hτ]
+      simp [← hb]
     · exact ⟨α₀, hα₀, hα₀D, b, hb₀, hb.symm⟩
-  -- Hence `σ` is a positive multiple of `τ α` on an open set `W ∋ x₀`.
-  have hτc : ContinuousAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y (τ α y)) x₀ :=
-    (contMDiffAt_ofSubsingleton_iff (V := Bundle.Trivial M ℝ) (n := ∞) |>.1 (by
-      simpa [τ] using (hα x₀ hx₀U₁).contMDiffAt (hU₁.mem_nhds hx₀U₁))).continuousAt
+  -- Hence `σ` is a positive multiple of `α.evalL` on an open set `W ∋ x₀`.
+  have hαc : ContinuousAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y (α.evalL y)) x₀ :=
+    (RoughForm.contMDiffAt_evalL_iff.2
+      ((hα x₀ hx₀U₁).contMDiffAt (hU₁.mem_nhds hx₀U₁))).continuousAt
   have hUV : U₁ ∩ V ∈ 𝓝 x₀ := Filter.inter_mem (hU₁.mem_nhds hx₀U₁) hV
   obtain ⟨W, hWc, hW, hx₀W⟩ := eventually_nhds_iff.1 <|
-    (eventually_exists_pos_smul_of_pos_smul hσ hτc
+    (eventually_exists_pos_smul_of_pos_smul hσ hαc
       (Filter.eventually_of_mem hUV fun y hy ↦ (hline (hαD y hy.1).1 hy.2).imp fun _ ↦ Eq.symm)
       hb hσb hσ₀).and hUV
   choose! c hc using fun y (hy : y ∈ W) ↦ (hWc y hy).1
   refine ⟨W, hW, hx₀W, fun y hy ↦ (hWc y hy).2.2, α, hα.mono fun y hy ↦ (hWc y hy).2.1,
     (hαD x₀ hx₀U₁).2, fun y ↦ (c y)⁻¹, fun y hy ↦ ⟨inv_pos.2 (hc y hy).1, fun v ↦ ?_, ?_⟩⟩
-  · rw [(hc y hy).2, smul_apply, smul_eq_mul, inv_mul_cancel_left₀ (hc y hy).1.ne', hτ]
+  · rw [(hc y hy).2, smul_apply, smul_eq_mul, inv_mul_cancel_left₀ (hc y hy).1.ne',
+      RoughForm.evalL_apply]
   · rw [(hc y hy).2, ContinuousLinearMap.toLinearMap_smul, LinearMap.ker_smul _ _ (hc y hy).1.ne',
-      hτker, (hαD y (hWc y hy).2.1).1]
+      RoughForm.ker_evalL, (hαD y (hWc y hy).2.1).1]
 
 /-- **Contact Darboux charts with a prescribed coorientation.** Let `D` be a smooth contact
 distribution, `x₀` an interior point, and `σ` a covector field which annihilates `D` on a
