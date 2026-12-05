@@ -118,10 +118,9 @@ theorem exists_sizeUpTo_rowGarnirComposition_eq {μ : YoungDiagram} {i j : ℕ}
       (([j, μ.rowLen i + 1, μ.rowLen (i + 1) - (j + 1)] ++ μ.rowLens.drop (i + 2)).take r).sum := by
     rw [hL, List.append_assoc, List.take_append, hlen, List.take_of_length_le (by omega),
       Nat.add_sub_cancel_left, List.sum_append]
-  have h₁ := List.sum_take_succ μ.rowLens i (by omega)
-  have h₂ : (μ.rowLens.take (i + 2)).sum = (μ.rowLens.take (i + 1)).sum + μ.rowLen (i + 1) := by
-    simpa only [get_rowLens] using List.sum_take_succ μ.rowLens (i + 1) hi
-  simp only [get_rowLens] at h₁
+  have h₁ := μ.sum_take_succ_rowLens i
+  have h₂ : (μ.rowLens.take (i + 2)).sum = (μ.rowLens.take (i + 1)).sum + μ.rowLen (i + 1) :=
+    μ.sum_take_succ_rowLens (i + 1)
   refine ⟨fun m hm => ?_, ?_, ?_, fun p => ?_⟩
   · obtain ⟨m', hm'⟩ := hsum m
     refine ⟨m', hm'.trans ?_⟩

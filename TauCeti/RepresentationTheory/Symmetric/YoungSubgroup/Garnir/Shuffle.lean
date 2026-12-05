@@ -20,10 +20,9 @@ the algebraic shuffle sum, with no repeated internal belt permutations.
 The inverse in the transport is essential: the algebraic sum uses representatives for right
 cosets of the row subgroup, whereas the relabeling action on tableaux uses left cosets.
 
-Conjugating a belt permutation by the Young conjugator of `t` fixes every label outside the
-belt of `t`, and the Young conjugator factors as `r₀ y⁻¹` with `y` a minimal row shuffle and
-`r₀` minimal for the belt parabolic subgroup. The second factorization is the one along which
-the Hecke Garnir relation straightens a Dipper–James vector.
+For every cell `(i, j)`, the Young conjugator of `t` factors as `r₀ y⁻¹` with `y` a minimal row
+shuffle of the row-reading Garnir belt and `r₀` minimal for the belt parabolic subgroup. This is
+the factorization along which the Hecke Garnir relation straightens a Dipper–James vector.
 
 ## References
 
@@ -35,46 +34,11 @@ the Hecke Garnir relation straightens a Dipper–James vector.
 
 public section
 
-namespace TauCeti.YoungTableau
-
-variable {μ : YoungDiagram}
-
-/-- Conjugating a permutation of the row-reading Garnir belt by the Young conjugator of `t` gives
-a permutation fixing every label outside the Garnir belt of `t`. -/
-theorem rowYoungConjugator_conj_apply_eq_self_of_notMem_rowGarnirBelt (t : YoungTableau μ)
-    {i j : ℕ} (hc : (i + 1, j) ∈ μ) {b : Equiv.Perm (Fin μ.card)}
-    (hb : b ∈ (permCoxeterSystem μ.card).parabolic (rowGarnirParabolicSet μ i j))
-    (k : Fin μ.card) (hk : k ∉ t.rowGarnirBelt i j) :
-    (rowYoungConjugator t * b * (rowYoungConjugator t)⁻¹) k = k := by
-  have hmem : k ∈ t.rowGarnirBelt i j ↔
-      (rowYoungConjugator t)⁻¹ k ∈
-        (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j := by
-    conv_lhs => rw [← relabel_rowYoungConjugator_rowSuperstandard t]
-    simp only [mem_rowGarnirBelt, rowIndex_relabel, colIndex_relabel]
-  have hfix := (mem_parabolic_rowGarnirParabolicSet_iff hc b).mp hb
-    ((rowYoungConjugator t)⁻¹ k) (fun h => hk (hmem.mpr h))
-  simp only [Equiv.Perm.mul_apply]
-  rw [hfix]
-  exact (rowYoungConjugator t).apply_symm_apply k
-
-end TauCeti.YoungTableau
-
 namespace TauCeti.RowStandardTableau
 
 open YoungTableau StandardYoungTableau
 
 variable {μ : YoungDiagram}
-
-/-- Conjugating a permutation `b` by the Young conjugator `d(t)` and letting it act on `t` is
-letting `d(t) b` act on the row superstandard tableau. -/
-theorem rowYoungConjugator_conj_smul (t : RowStandardTableau μ) (b : Equiv.Perm (Fin μ.card)) :
-    (rowYoungConjugator t.toTableau * b * (rowYoungConjugator t.toTableau)⁻¹) • t =
-      (rowYoungConjugator t.toTableau * b) • rowSuperstandard μ := by
-  calc
-    _ = (rowYoungConjugator t.toTableau * b * (rowYoungConjugator t.toTableau)⁻¹) •
-        (rowYoungConjugator t.toTableau • rowSuperstandard μ) :=
-      congrArg _ t.rowYoungConjugator_smul_rowSuperstandard.symm
-    _ = _ := by simp only [← mul_smul, inv_mul_cancel_right]
 
 /-- The Young conjugator of `t` factors through a minimal row shuffle of any row-reading Garnir
 belt: `d(t) = r₀ y⁻¹`, where `y` is a belt permutation with no left row descent and `r₀ = d(t) y`

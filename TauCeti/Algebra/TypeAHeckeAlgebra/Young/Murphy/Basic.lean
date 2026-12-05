@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.PermutationModule
 
 /-!
