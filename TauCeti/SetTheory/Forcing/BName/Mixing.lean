@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Small.Set
 public import TauCeti.Order.CompleteBooleanAlgebra
 public import TauCeti.SetTheory.Forcing.BName
 
@@ -142,8 +141,8 @@ variable [CompleteBooleanAlgebra B] [Small.{w} B]
 
 /-- **Maximum principle** over a domain of names. Let `D` be a set of names containing the
 mixtures of its members along pairwise disjoint coefficients, and let `φ` be a predicate on names
-that respects Boolean equality on `D`. If the coefficients are no larger than the child-index
-universe, some member `x` of `D` attains `φ x = ⨆ y ∈ D, φ y`. -/
+that respects Boolean equality on `D`. If `B` is `w`-small (no larger than the child-index
+universe), some member `x` of `D` attains `φ x = ⨆ y ∈ D, φ y`. -/
 theorem exists_mem_eq_biSup {D : Set (BName.{v, w} B)}
     (hD : ∀ (ι : Type w) (b : ι → B) (x : ι → BName.{v, w} B),
       Pairwise (Disjoint on b) → (∀ i, x i ∈ D) → mix b x ∈ D)
@@ -168,7 +167,7 @@ theorem exists_mem_eq_biSup {D : Set (BName.{v, w} B)}
   exact iSup_le fun i ↦ (le_inf ((le_eqVal_mix_of_pairwise_disjoint (x := fun i ↦ y (e i)) hb
     i).trans_eq (eqVal_comm _ _)) (hay (e i))).trans (hφ _ (hyD _) _ hmix)
 
-/-- **Maximum principle.** If the coefficients are no larger than the child-index universe, every
+/-- **Maximum principle.** If `B` is `w`-small (no larger than the child-index universe), every
 predicate `φ` on names that respects Boolean equality attains its supremum: some name `x` has
 `φ x = ⨆ y, φ y`. -/
 theorem exists_eq_iSup {φ : BName.{v, w} B → B} (hφ : ∀ x y, eqVal x y ⊓ φ x ≤ φ y) :

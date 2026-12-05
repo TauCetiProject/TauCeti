@@ -59,9 +59,8 @@ theorem exists_pairwiseDisjoint_isCofinalFor_sSup_eq (s : Set α) :
   obtain ⟨t, ht⟩ := zorn_subset {t : Set α | t.PairwiseDisjoint id ∧ IsCofinalFor t s}
     fun c hc hchain ↦ ⟨⋃₀ c, ⟨(pairwiseDisjoint_sUnion hchain.directedOn).2 fun u hu ↦ (hc hu).1,
       fun _ ⟨u, hu, ha⟩ ↦ (hc hu).2 ha⟩, fun _ hu ↦ subset_sUnion_of_mem hu⟩
-  refine ⟨t, ht.prop.1, ht.prop.2, le_antisymm (sSup_le fun a ha ↦ ?_) (sSup_le fun b hb ↦ ?_)⟩
-  · obtain ⟨b, hb, hab⟩ := ht.prop.2 ha
-    exact hab.trans (le_sSup hb)
+  refine ⟨t, ht.prop.1, ht.prop.2,
+    le_antisymm (sSup_le_sSup_of_isCofinalFor ht.prop.2) (sSup_le fun b hb ↦ ?_)⟩
   -- Otherwise the part of `b` outside `sSup t` is nonzero and could be added to `t`.
   by_contra hbt
   have hdisj : ∀ a ∈ t, Disjoint (b ⊓ (sSup t)ᶜ) a := fun a ha ↦
