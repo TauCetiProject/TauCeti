@@ -70,7 +70,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 variable [HasCoproductsOfShape ℕ C] (M : MixedComplex C)
 
 /-- The term `⊕_{i ≥ 0} M_{n - 2 i}` of the cyclic complex in degree `n`. -/
-noncomputable abbrev cyclicX (n : ℤ) : C :=
+private noncomputable abbrev cyclicX (n : ℤ) : C :=
   ∐ fun i : ℕ ↦ M.complex.X (n - 2 * i)
 
 /-- The component of the differential `b + u B` from the `u ^ (-i)`-column in degree `n` to degree
@@ -155,6 +155,7 @@ noncomputable def toCyclic : M.complex ⟶ M.cyclic where
       HomologicalComplex.d_comp_XIsoOfEq_hom_assoc]
 
 /-- The component of `toCyclic` in degree `n`. -/
+@[simp, reassoc]
 lemma toCyclic_f (n : ℤ) :
     M.toCyclic.f n = (M.complex.XIsoOfEq (by simp)).hom ≫ M.cyclicι n 0 :=
   (rfl)
