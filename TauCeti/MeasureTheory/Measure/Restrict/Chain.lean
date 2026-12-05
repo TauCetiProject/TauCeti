@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.OpenPos
-import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
@@ -35,8 +35,6 @@ gives one on a larger ball, with a constant controlled by the length of the chai
 * `TauCeti.ae_ae_le_pow_mul_of_forall_mem_closedBall`: in a proper real normed space, a
   comparison on every ball `B(z, ρ)` with `z ∈ closedBall x₀ r` gives one on `B(x₀, r)`, with
   constant `C ^ (2 * m + 2)` whenever `r < m ρ`.
-* `TauCeti.le_pow_mul_of_forall_mem_closedBall`: the same for a function compared at points of
-  `closedBall x₀ r` at distance at most `2 r / m`, with constant `C ^ m`.
 * `TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`: a weak Harnack
   inequality `(⨍_B v^s)^{1/s} ≤ C₁ (v(x) + K)` on every ball `B` of radius `2R/N` centred in
   `closedBall x₀ R` gives one on `B(x₀, R)`.
@@ -50,7 +48,7 @@ apart, then `B(w', ρ)` lies in `B(w, 2ρ)`, the lower bound for `v` on it bound
 below, and that mean is at most `2^{n/s}` times the mean over `B(w', 2ρ)`. So the means over two
 such balls are comparable, up to the additive term `K`, and `2N` steps join any two centres in
 `closedBall x₀ R`. Finally `B(x₀, R)` is covered by at most `(1 + 2N)ⁿ` of these balls
-(`TauCeti.exists_finset_isCover_of_subset_closedBall`), which bounds its mean by theirs.
+(`TauCeti.exists_finset_subset_closedBall_forall_dist_le`), which bounds its mean by theirs.
 -/
 
 public section
@@ -160,43 +158,6 @@ theorem ae_ae_le_pow_mul_of_forall_mem_closedBall {E : Type*} [NormedAddCommGrou
   exact (ae_restrict_of_ae_restrict_of_subset hsub hU).mono fun x hx =>
     ae_restrict_of_ae_restrict_of_subset hsub hx
 
-/-- **Chains of points in a ball.** In a real normed space, let `C ≥ 0` and `m > 0`, and suppose
-that `φ w ≤ C * φ w'` for all `w, w' ∈ closedBall x₀ r` at distance at most `2 r / m`. Then
-`φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`: the segment from `z` to `z'` is a chain of
-`m` steps of length at most `2 r / m`. -/
-theorem le_pow_mul_of_forall_mem_closedBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {φ : E → ℝ} {x₀ : E} {r : ℝ} {m : ℕ} (hC : 0 ≤ C) (hm : 0 < m)
-    (h : ∀ w ∈ closedBall x₀ r, ∀ w' ∈ closedBall x₀ r, dist w w' ≤ 2 * r / m → φ w ≤ C * φ w')
-    {z z' : E} (hz : z ∈ closedBall x₀ r) (hz' : z' ∈ closedBall x₀ r) :
-    φ z ≤ C ^ m * φ z' := by
-  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  have hmem : ∀ j : ℕ, j ≤ m → AffineMap.lineMap z z' ((j : ℝ) / m) ∈ closedBall x₀ r :=
-    fun j hj => (convex_closedBall x₀ r).lineMap_mem hz hz'
-      ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hj) hm'.le⟩
-  have hzz : dist z z' ≤ 2 * r := (dist_triangle_right z z' x₀).trans
-    (by linarith [mem_closedBall.1 hz, mem_closedBall.1 hz'])
-  -- Along the segment, `φ z ≤ C ^ j * φ (lineMap z z' (j / m))` for `j ≤ m`.
-  have key : ∀ j : ℕ, j ≤ m → φ z ≤ C ^ j * φ (AffineMap.lineMap z z' ((j : ℝ) / m)) := by
-    intro j
-    induction j with
-    | zero => intro _; simp
-    | succ j ih =>
-      intro hj
-      have hdist : dist (AffineMap.lineMap z z' ((j : ℝ) / m))
-          (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) ≤ 2 * r / m := by
-        rw [dist_lineMap_lineMap, Real.dist_eq, Nat.cast_succ,
-          show (j : ℝ) / m - (j + 1) / m = -(1 / m) by field_simp; ring, abs_neg,
-          abs_of_pos (by positivity)]
-        calc 1 / m * dist z z' ≤ 1 / m * (2 * r) := by gcongr
-          _ = 2 * r / m := by ring
-      calc φ z ≤ C ^ j * φ (AffineMap.lineMap z z' ((j : ℝ) / m)) := ih (by omega)
-        _ ≤ C ^ j * (C * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m))) :=
-            mul_le_mul_of_nonneg_left (h _ (hmem j (by omega)) _ (hmem (j + 1) hj) hdist)
-              (pow_nonneg hC j)
-        _ = C ^ (j + 1) * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) := by ring
-  have := key m le_rfl
-  rwa [div_self hm'.ne', AffineMap.lineMap_apply_one] at this
-
 section WeakHarnack
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -237,28 +198,6 @@ private theorem add_le_mul_rpow_setAverage_add_of_ae_le {v : E → ℝ} {w : E} 
     rw [← div_le_iff₀' hC₁]
     linarith
   nlinarith [mul_nonneg hC₁.le (mul_nonneg hκ hA0), mul_nonneg (mul_nonneg hC₁.le hκ) hK]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The cover in `TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`:
-for `R > 0` and `N > 0`, the ball `B(x₀, R)` is covered by the balls `B(z, 2R/N)` about at most
-`(1 + 2N)ⁿ` points `z` of `closedBall x₀ R`, in dimension `n`. -/
-private theorem exists_finset_subset_closedBall_forall_mem_ball {x₀ : E} {R : ℝ} (hR : 0 < R)
-    {N : ℕ} (hN : 0 < N) :
-    ∃ Z : Finset E, (Z : Set E) ⊆ closedBall x₀ R ∧
-      (Z.card : ℝ) ≤ (1 + 2 * N) ^ Module.finrank ℝ E ∧
-      ∀ x ∈ ball x₀ R, ∃ z ∈ Z, x ∈ ball z (2 * (R / N)) := by
-  have hρ : 0 < R / N := div_pos hR (by exact_mod_cast hN)
-  obtain ⟨Z, hZsub, hZcov, hZcard⟩ := exists_finset_isCover_of_subset_closedBall
-    (A := closedBall x₀ R) (x := x₀) (r := R.toNNReal) (ε := (R / N).toNNReal)
-    (Real.toNNReal_pos.2 hρ).ne' (closedBall_subset_closedBall (Real.le_coe_toNNReal R))
-  rw [Real.coe_toNNReal _ hR.le, Real.coe_toNNReal _ hρ.le,
-    show 2 * R / (R / N) = 2 * N by field_simp] at hZcard
-  refine ⟨Z, hZsub, hZcard, fun x hx => ?_⟩
-  obtain ⟨z, hz, hxz⟩ := hZcov (ball_subset_closedBall hx)
-  refine ⟨z, hz, mem_ball.2 (lt_of_le_of_lt ((ENNReal.ofReal_le_ofReal_iff hρ.le).1 ?_)
-    (by linarith))⟩
-  rw [← edist_dist]
-  exact hxz
 
 /-- **Weak Harnack inequalities on small balls give one on a large ball.** Let `s > 0`, `C₁ > 0`
 and `N > 0`. There is `C > 0`, depending only on `s`, `C₁`, `N` and the dimension, with the
@@ -303,8 +242,13 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall {
           linarith)) (hloc w hw).2))
       hz hz'
   -- **The cover.** At most `(1 + 2N)ⁿ` of the balls `B(z, 2ρ)` cover `B(x₀, R)`.
-  obtain ⟨Z, hZsub, hZcard, hcov⟩ :=
-    exists_finset_subset_closedBall_forall_mem_ball (x₀ := x₀) hR hN
+  obtain ⟨Z, hZsub, hZcard, hcov'⟩ :=
+    exists_finset_subset_closedBall_forall_dist_le (y := x₀) hR.le (div_pos hR hN0)
+  have h2N : 2 * R / (R / N) = 2 * N := by field_simp
+  rw [h2N] at hZcard
+  have hcov : ∀ x ∈ ball x₀ R, ∃ z ∈ Z, x ∈ ball z (2 * ρ) := fun x hx =>
+    (hcov' x (ball_subset_closedBall hx)).imp fun z ⟨hz, hxz⟩ =>
+      ⟨hz, mem_ball.2 (hxz.trans_lt (by linarith [div_pos hR hN0]))⟩
   have hcovU : ball x₀ R ⊆ ⋃ z ∈ Z, ball z (2 * ρ) := fun x hx => by
     obtain ⟨z, hz, hxz⟩ := hcov x hx
     exact Set.mem_iUnion₂.2 ⟨z, hz, hxz⟩
@@ -329,7 +273,8 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall {
           nlinarith
   refine (setAverage_rpow_rpow_inv_le_of_subset_biUnion hs hR (by positivity) (by positivity) hcovU
     (fun z hz => hv0 z (hZsub hz)) (fun z hz => (hloc z (hZsub hz)).1) hAz).trans ?_
-  rw [show 2 * ρ / R = 2 / N by rw [hρ]; field_simp, ← mul_assoc, hM]
+  have h2ρ : 2 * ρ / R = 2 / N := by rw [hρ]; field_simp
+  rw [h2ρ, ← mul_assoc, hM]
   gcongr
 
 end WeakHarnack

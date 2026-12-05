@@ -416,7 +416,7 @@ omit [DecidableEq ι] in
 private lemma ball_mul_sqrt_card_two_mul_subset [Nonempty ι] {x₀ z : EuclideanSpace ℝ ι} {R ρ : ℝ}
     (hz : z ∈ closedBall x₀ R) (hR : 0 ≤ R) (hρ : 4 * ρ ≤ R) :
     ball z (8 * √(Fintype.card ι) * (2 * ρ)) ⊆ ball x₀ (8 * √(Fintype.card ι) * R) := by
-  have h4 := one_le_mul_sqrt_card (ι := ι) (show (1 : ℝ) ≤ 4 by norm_num)
+  have h4 := one_le_mul_sqrt_card (ι := ι) (c := 4) (by norm_num)
   refine ball_subset_ball' ?_
   have hsq : 0 ≤ √(Fintype.card ι : ℝ) := Real.sqrt_nonneg _
   nlinarith [mem_closedBall.1 hz, mul_le_mul_of_nonneg_left hρ hsq,
@@ -487,7 +487,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_
   have h4 : 4 * (R / N) ≤ R := by
     rw [mul_div_assoc', div_le_iff₀ hN0]
     nlinarith
-  have h8 := one_le_mul_sqrt_card (ι := ι) (show (1 : ℝ) ≤ 8 by norm_num)
+  have h8 := one_le_mul_sqrt_card (ι := ι) (c := 8) (by norm_num)
   have hγ0 : 0 ≤ gamma :=
     (norm_nonneg _).trans (hc_bound x₀ (hball (mem_ball_self (by positivity))))
   have hr' : (1 : ℝ) < r := by exact_mod_cast hr
@@ -507,9 +507,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_
   obtain ⟨hint, hae⟩ := hsmall (x₀ := w) (R := 2 * (R / N)) h ha hb hc hb_bound hc_bound
     hc_nonneg (hf.mono_measure hres) (hF.mono_measure hres) hu
     (ae_restrict_of_ae_restrict_of_subset (hsub w hw) hu0) ((hsub w hw).trans hball)
-    ((show 2 * beta * (8 * √(Fintype.card ι) * (2 * (R / N))) =
-      2 * beta * (16 * √(Fintype.card ι : ℝ) * (R / N)) by ring) ▸
-        two_mul_mul_mul_div_le (ι := ι) h.pos hNσ hN0 hβ)
+    (by linarith [two_mul_mul_mul_div_le (ι := ι) h.pos hNσ hN0 hβ])
     ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) 2) hγ0).trans hγ)
   -- The data on the small ball are at most those on `B(x₀, 8√n R)`.
   refine ⟨hint, hae.mono fun x hx => hx.trans (mul_le_mul_of_nonneg_left (add_le_add le_rfl ?_)

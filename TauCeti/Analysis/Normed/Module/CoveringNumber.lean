@@ -52,6 +52,8 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   covering numbers of a subset of a closed ball.
 * `TauCeti.exists_finset_isCover_of_subset_closedBall`: a subset of a closed ball of radius `r`
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
+* `TauCeti.exists_finset_subset_closedBall_forall_dist_le`: the same for a closed ball with real
+  radii, stated with distances.
 * `TauCeti.exists_finset_isCover_sphere`: the unit sphere has an `η`-net consisting of at most
   `(1 + 2 / η) ^ n` of its points.
 * `TauCeti.pow_finrank_le_card_mul_pow_of_isCover_closedBall` and
@@ -290,6 +292,26 @@ theorem exists_finset_isCover_of_subset_closedBall (hε : ε ≠ 0) (hA : A ⊆ 
   exact card_le_of_isSeparated_of_subset_closedBall hε
     (by simpa using isSeparated_maximalSeparatedSet)
     (by simpa using maximalSeparatedSet_subset.trans hA)
+
+/-- For real radii `r ≥ 0` and `ε > 0`, the closed ball of radius `r` about `x` in a
+finite-dimensional real seminormed space contains at most `(1 + 2 r / ε) ^ dim E` points such that
+every point of the ball lies within distance `ε` of one of them. This is
+`TauCeti.exists_finset_isCover_of_subset_closedBall` for the ball itself, with real radii and
+distances. -/
+theorem exists_finset_subset_closedBall_forall_dist_le {y : E} {R δ : ℝ} (hR : 0 ≤ R)
+    (hδ : 0 < δ) :
+    ∃ N : Finset E, (N : Set E) ⊆ closedBall y R ∧
+      (N.card : ℝ) ≤ (1 + 2 * R / δ) ^ finrank ℝ E ∧
+      ∀ z ∈ closedBall y R, ∃ w ∈ N, dist z w ≤ δ := by
+  obtain ⟨N, hNsub, hNcov, hNcard⟩ := exists_finset_isCover_of_subset_closedBall
+    (A := closedBall y R) (x := y) (r := R.toNNReal) (ε := δ.toNNReal)
+    (Real.toNNReal_pos.2 hδ).ne' (closedBall_subset_closedBall (Real.le_coe_toNNReal R))
+  rw [Real.coe_toNNReal _ hR, Real.coe_toNNReal _ hδ.le] at hNcard
+  refine ⟨N, hNsub, hNcard, fun z hz => ?_⟩
+  obtain ⟨w, hw, hzw⟩ := hNcov hz
+  refine ⟨w, hw, (ENNReal.ofReal_le_ofReal_iff hδ.le).1 ?_⟩
+  rw [← edist_dist]
+  exact hzw
 
 /-- The unit sphere of a finite-dimensional real seminormed space `E` has an `η`-net, for `η > 0`,
 consisting of at most `(1 + 2 / η) ^ dim E` points of the sphere. -/
