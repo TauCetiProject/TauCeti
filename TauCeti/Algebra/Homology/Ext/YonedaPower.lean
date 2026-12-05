@@ -20,8 +20,8 @@ formulas for Yoneda powers `x ^ n`.
 * `CategoryTheory.Abelian.TotalExt.mk₀_pow`: powers of degree-zero endomorphism classes.
 * `CategoryTheory.Abelian.TotalExt.pow_comp_eq_comp_pow`: intertwining of Yoneda powers across
   possibly distinct objects `X, Y`.
-* `CategoryTheory.Abelian.TotalExt.comp_pow_eq_comp_pow_comp_pow`,
-  `CategoryTheory.Abelian.TotalExt.comp_pow_comp_eq_comp_pow_comp_pow`: weight-`n` commutation
+* `CategoryTheory.Abelian.TotalExt.comp_pow_eq_pow_comp_comp_pow`,
+  `CategoryTheory.Abelian.TotalExt.comp_pow_comp_eq_pow_comp_comp_pow`: weight-`n` commutation
   when `comp s y = comp (comp x s) m` and `Commute y m`, and its postcomposed form.
 * `CategoryTheory.Abelian.TotalExt.comp_map_comp_pow_eq`: intertwining of projected Yoneda powers
   under an exact functor `G : C ⥤ D`.
@@ -79,7 +79,7 @@ theorem pow_comp_eq_comp_pow {X Y : C} {x : TotalExt.{w} X X} {y : TotalExt.{w} 
 
 /-- **Weighted commutation for Yoneda powers.** If `comp s y = comp (comp x s) m` and
 `Commute y m`, then `comp s (y ^ n) = comp (comp (x ^ n) s) (m ^ n)`. -/
-theorem comp_pow_eq_comp_pow_comp_pow {X Y : C} {x : TotalExt.{w} X X} {y : TotalExt.{w} Y Y}
+theorem comp_pow_eq_pow_comp_comp_pow {X Y : C} {x : TotalExt.{w} X X} {y : TotalExt.{w} Y Y}
     {s : TotalExt.{w} X Y} {m : TotalExt.{w} Y Y}
     (hs : comp s y = comp (comp x s) m) (hm : Commute y m) (n : ℕ) :
     comp s (y ^ n) = comp (comp (x ^ n) s) (m ^ n) := by
@@ -102,7 +102,7 @@ theorem comp_pow_eq_comp_pow_comp_pow {X Y : C} {x : TotalExt.{w} X X} {y : Tota
 /-- **Weight-`n` scaling for projected Yoneda powers.** If `comp s y = comp (comp x s) m`,
 `Commute y m`, `comp s π = π'`, and `comp m π = comp π m'`, then
 `comp s (comp (y ^ n) π) = comp (comp (x ^ n) π') (m' ^ n)`. -/
-theorem comp_pow_comp_eq_comp_pow_comp_pow {X Y Z : C} {x : TotalExt.{w} X X}
+theorem comp_pow_comp_eq_pow_comp_comp_pow {X Y Z : C} {x : TotalExt.{w} X X}
     {y m : TotalExt.{w} Y Y} {s : TotalExt.{w} X Y} {π : TotalExt.{w} Y Z}
     {π' : TotalExt.{w} X Z} {m' : TotalExt.{w} Z Z}
     (hs : comp s y = comp (comp x s) m) (hm : Commute y m)
@@ -110,7 +110,7 @@ theorem comp_pow_comp_eq_comp_pow_comp_pow {X Y Z : C} {x : TotalExt.{w} X X}
     comp s (comp (y ^ n) π) = comp (comp (x ^ n) π') (m' ^ n) := by
   calc comp s (comp (y ^ n) π)
       = comp (comp s (y ^ n)) π := by simp only [comp_assoc]
-    _ = comp (comp (comp (x ^ n) s) (m ^ n)) π := by rw [comp_pow_eq_comp_pow_comp_pow hs hm n]
+    _ = comp (comp (comp (x ^ n) s) (m ^ n)) π := by rw [comp_pow_eq_pow_comp_comp_pow hs hm n]
     _ = comp (x ^ n) (comp s (comp (m ^ n) π)) := by simp only [comp_assoc]
     _ = comp (x ^ n) (comp s (comp π (m' ^ n))) := by rw [pow_comp_eq_comp_pow hmπ n]
     _ = comp (x ^ n) (comp (comp s π) (m' ^ n)) := by simp only [comp_assoc]

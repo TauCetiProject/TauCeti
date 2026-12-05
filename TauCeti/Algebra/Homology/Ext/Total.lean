@@ -130,6 +130,15 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
+/-- `GradedMonoid.mk` of a Yoneda composite `a.comp b hc` is independent of the chosen target
+degree equality `hc : i + j = c`. -/
+theorem gradedMonoid_mk_comp_eq {i j c c' : ℕ} (a : Ext.{w} X Y i) (b : Ext.{w} Y Z j)
+    (hc : i + j = c) (hc' : i + j = c') :
+    GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X Z n) c (a.comp b hc) =
+      GradedMonoid.mk c' (a.comp b hc') := by
+  subst hc hc'
+  rfl
+
 /-- The graded ring structure on `fun n : ℕ ↦ Ext.{w} X X n` under Yoneda composition, inducing
 the Yoneda `Ring` structure on `TotalExt.{w} X X` via `DirectSum.ring`. -/
 noncomputable instance gRing : DirectSum.GRing (fun n : ℕ ↦ Ext.{w} X X n) :=
@@ -137,22 +146,55 @@ noncomputable instance gRing : DirectSum.GRing (fun n : ℕ ↦ Ext.{w} X X n) :
     (fun a b ↦ Ext.bilinearComp X X X a b _ rfl) (Ext.mk₀ (𝟙 X))
     (fun {i} e ↦ by
       simp only [Ext.bilinearComp_apply_apply]
-      have h : ∀ {c c'} (hc : 0 + i = c) (hc' : 0 + i = c'),
-          GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) c ((Ext.mk₀ (𝟙 X)).comp e hc) =
-            GradedMonoid.mk c' ((Ext.mk₀ (𝟙 X)).comp e hc') := by
-        rintro _ _ rfl rfl; rfl
-      exact (h rfl (zero_add i)).trans (congrArg (GradedMonoid.mk i) (Ext.mk₀_id_comp e)))
+      exact (gradedMonoid_mk_comp_eq (Ext.mk₀ (𝟙 X)) e rfl (zero_add i)).trans
+        (congrArg (GradedMonoid.mk i) (Ext.mk₀_id_comp e)))
     (fun {i} e ↦ by
       simp only [Ext.bilinearComp_apply_apply]
       exact congrArg (GradedMonoid.mk _) (Ext.comp_mk₀_id e))
     (fun {i j k} a b c ↦ by
       simp only [Ext.bilinearComp_apply_apply]
-      have h : ∀ {n n'} (hn : i + j + k = n) (hn' : i + j + k = n'),
-          GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) n ((a.comp b rfl).comp c hn) =
-            GradedMonoid.mk n' ((a.comp b rfl).comp c hn') := by
-        rintro _ _ rfl rfl; rfl
-      exact (h rfl (add_assoc i j k)).trans
+      exact (gradedMonoid_mk_comp_eq (a.comp b rfl) c rfl (add_assoc i j k)).trans
         (congrArg (GradedMonoid.mk _) (Ext.comp_assoc a b c rfl rfl (add_assoc i j k))))
+
+/-- The graded multiplication of `TotalExt.gRing` is Yoneda composition `Ext.comp`. -/
+@[simp]
+theorem gRing_gMul {i j : ℕ} (a : Ext.{w} X X i) (b : Ext.{w} X X j) :
+    GradedMonoid.GMul.mul (A := fun n : ℕ ↦ Ext.{w} X X n) a b = a.comp b rfl :=
+  (TauCeti.DirectSum.gRingOfMul_gMul a b).trans (Ext.bilinearComp_apply_apply ..)
+
+/-- The graded multiplicative identity of `TotalExt.gRing` is `Ext.mk₀ (𝟙 X)`. -/
+@[simp]
+theorem gRing_gOne :
+    GradedMonoid.GOne.one (A := fun n : ℕ ↦ Ext.{w} X X n) = Ext.mk₀ (𝟙 X) :=
+  TauCeti.DirectSum.gRingOfMul_gOne
+
+/-- The zeroth graded power in `TotalExt.gRing` is `Ext.mk₀ (𝟙 X)` (as graded monoid elements,
+accounting for `0 • i = 0`). -/
+theorem gRing_gnpow_zero {i : ℕ} (a : Ext.{w} X X i) :
+    GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) (0 • i)
+        (GradedMonoid.GMonoid.gnpow 0 a) =
+      GradedMonoid.mk 0 (Ext.mk₀ (𝟙 X)) :=
+  (GradedMonoid.GMonoid.gnpow_zero' (GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) i a)).trans
+    (congrArg (GradedMonoid.mk 0) gRing_gOne)
+
+/-- The `(n + 1)`-st graded power in `TotalExt.gRing` is Yoneda composition of the `n`-th graded
+power with `a`. -/
+@[simp]
+theorem gRing_gnpow_succ (n : ℕ) {i : ℕ} (a : Ext.{w} X X i) :
+    GradedMonoid.GMonoid.gnpow (A := fun n : ℕ ↦ Ext.{w} X X n) (n + 1) a =
+      (GradedMonoid.GMonoid.gnpow (A := fun n : ℕ ↦ Ext.{w} X X n) n a).comp a
+        (succ_nsmul i n).symm := by
+  have h : GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) ((n + 1) • i)
+      (GradedMonoid.GMonoid.gnpow (n + 1) a) =
+      GradedMonoid.mk ((n + 1) • i)
+        ((GradedMonoid.GMonoid.gnpow (A := fun n : ℕ ↦ Ext.{w} X X n) n a).comp a
+          (succ_nsmul i n).symm) := by
+    refine (GradedMonoid.GMonoid.gnpow_succ' n
+      (GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) i a)).trans
+        ((GradedMonoid.mk_mul_mk (A := fun n : ℕ ↦ Ext.{w} X X n) _ _).trans ?_)
+    rw [gRing_gMul]
+    exact gradedMonoid_mk_comp_eq _ a rfl (succ_nsmul i n).symm
+  exact eq_of_heq (Sigma.ext_iff.mp h).right
 
 /-- Multiplication in `TotalExt.{w} X X` is Yoneda composition `TotalExt.comp`. -/
 theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by
@@ -164,12 +206,11 @@ theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by
     | zero => simp
     | add y y' hy hy' => simp [mul_add, hy, hy']
     | of b y =>
-      rw [DirectSum.of_mul_of, comp_of_of x y rfl]
-      exact congrArg (DirectSum.of _ _)
-        ((TauCeti.DirectSum.gRingOfMul_gMul x y).trans (Ext.bilinearComp_apply_apply ..))
+      rw [DirectSum.of_mul_of, gRing_gMul, comp_of_of x y rfl]
 
 /-- The multiplicative identity in `TotalExt.{w} X X` is `mk₀ (𝟙 X)`. -/
-theorem one_eq_mk₀_id : (1 : TotalExt.{w} X X) = mk₀ (𝟙 X) := by rfl
+theorem one_eq_mk₀_id : (1 : TotalExt.{w} X X) = mk₀ (𝟙 X) := by
+  rw [DirectSum.one_def, gRing_gOne]
 
 /-- The degree-zero inclusion `(End X)ᵐᵒᵖ →+* TotalExt.{w} X X` sending `op f` to `mk₀ f.asHom`.
 The opposite ring appears because `TotalExt.comp` composes in diagram order whereas multiplication
