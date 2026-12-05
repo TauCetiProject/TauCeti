@@ -152,9 +152,8 @@ def centerDerivation : Derivation R A.center A.center where
   leibniz' u v := by
     simp only [smul_eq_mul, mul_comm v]
     apply Subtype.ext
-    change A.translation (((A.field u)[[-1]]) v) =
-      ((A.field u)[[-1]]) (A.translation v) + ((A.field (A.translation u))[[-1]]) v
-    simpa only [add_comm] using A.translation_ncoeff_apply u v (-1)
+    simpa only [LinearMap.restrict_apply, coe_center_mul, Submodule.coe_add, add_comm]
+      using A.translation_ncoeff_apply u v (-1)
 
 /-- The center derivation acts by the original translation on underlying states. -/
 @[simp]
