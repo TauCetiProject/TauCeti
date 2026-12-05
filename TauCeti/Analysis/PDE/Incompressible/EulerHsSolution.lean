@@ -100,7 +100,8 @@ open scoped BesselPotentialSpace Distributions ENNReal Gradient InnerProductSpac
 open BesselPotentialSpace (contDiff_of_toZeroAtInfty_eq_complexificationOfReal
   coeFn_inclusionLp_ae_eq_complexificationOfReal
   eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
-  memLp_two_of_toZeroAtInfty_eq_complexificationOfReal)
+  inner_inclusionLp_eq_integral_inner memLp_two_of_toZeroAtInfty_eq_complexificationOfReal
+  norm_le_of_toZeroAtInfty_eq_complexificationOfReal)
 
 namespace TauCeti
 
@@ -138,14 +139,6 @@ structure IsEulerHsSolution (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) (a b : ℝ)
   differentiable : ∀ t ∈ Icc a b, Differentiable ℝ (p t)
 
 /-! ### The velocity and the pressure gradient at one time -/
-
-/-- A field `U` represented by `w ∈ Hˢ`, `s > d / 2`, is bounded by the sup norm of `w`. -/
-private theorem norm_le_of_toZeroAtInfty_eq_complexificationOfReal
-    (hs : (finrank ℝ E : ℝ) < 2 * s) {w : H^{s}(E, WithLp 2 (Complexification E))} {U : E → E}
-    (hw : ∀ x, BesselPotentialSpace.toZeroAtInfty hs w x = complexificationOfRealₗᵢ E (U x))
-    (x : E) : ‖U x‖ ≤ ‖BesselPotentialSpace.toZeroAtInfty hs w‖ := by
-  simpa [hw] using ZeroAtInftyContinuousMap.norm_coe_le_norm
-    (BesselPotentialSpace.toZeroAtInfty hs w) x
 
 /-- A field `U` represented by `w ∈ Hˢ`, `s > d / 2 + 1`, whose derivative is trace free is `C¹`
 and divergence-free. -/
@@ -237,21 +230,6 @@ private theorem contDiff_and_memLp_gradient (hs : (finrank ℝ E : ℝ) / 2 + 1 
     (hVc.neg.sub ((hU1.continuous_fderiv one_ne_zero).clm_apply hU1.continuous))
 
 /-! ### The energy identity at one time -/
-
-/-- **Real `L²` pairings.** If `f ∈ L²` is represented by a real field `V` and `v ∈ Hʳ`,
-`r > d / 2`, by a real field `U`, then the complex `L²` inner product of `f` and `v` is
-`∫ ⟪V, U⟫`. -/
-private theorem inner_inclusionLp_eq_integral_inner {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
-    {f : Lp (WithLp 2 (Complexification E)) 2 volume} {V : E → E}
-    (hf : f =ᵐ[volume] fun x ↦ complexificationOfRealₗᵢ E (V x))
-    {v : H^{r}(E, WithLp 2 (Complexification E))} {U : E → E}
-    (hv : ∀ x, BesselPotentialSpace.toZeroAtInfty hr v x = complexificationOfRealₗᵢ E (U x)) :
-    ⟪f, BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul hr) v⟫_ℂ =
-      ((∫ x, ⟪V x, U x⟫_ℝ : ℝ) : ℂ) := by
-  rw [L2.inner_def, ← integral_complex_ofReal]
-  refine integral_congr_ae ?_
-  filter_upwards [hf, coeFn_inclusionLp_ae_eq_complexificationOfReal hr hv] with x h₁ h₂
-  rw [h₁, h₂, inner_complexificationOfRealₗᵢ]
 
 /-- **The energy identity at one time.** If `u` is the real field represented by `w ∈ Hˢ`, it is
 divergence-free, and `w' ∈ H^{s-1}` represents `-((u·∇)u + ∇q)`, then `w` and `w'` are orthogonal
