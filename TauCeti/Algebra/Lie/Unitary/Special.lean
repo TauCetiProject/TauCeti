@@ -244,7 +244,7 @@ variable (ι) in
 /-- The **trace-free skew-Hermitian part** of a complex matrix, the real-linear projection
 `M ↦ S - (tr S / n) 1` of `Matrix ι ι ℂ` onto `𝔰𝔲(n)`, where `S = ½ (M - Mᴴ)` is the
 skew-Hermitian part of `M` and `n = card ι`. It fixes `𝔰𝔲(n)`
-(`TauCeti.specialUnitaryPart_apply_coe`). -/
+(`TauCeti.specialUnitaryPart_coe_specialUnitaryLieAlgebra`). -/
 def specialUnitaryPart : Matrix ι ι ℂ →ₗ[ℝ] specialUnitaryLieAlgebra ι where
   toFun M := ⟨(skewAdjointPart ℝ M : Matrix ι ι ℂ) -
       ((skewAdjointPart ℝ M : Matrix ι ι ℂ).trace / Fintype.card ι) • 1,
@@ -257,17 +257,17 @@ def specialUnitaryPart : Matrix ι ι ℂ →ₗ[ℝ] specialUnitaryLieAlgebra �
     module
 
 @[simp]
-theorem coe_specialUnitaryPart_apply (M : Matrix ι ι ℂ) :
+theorem specialUnitaryPart_apply_coe (M : Matrix ι ι ℂ) :
     (specialUnitaryPart ι M : Matrix ι ι ℂ) = (skewAdjointPart ℝ M : Matrix ι ι ℂ) -
       ((skewAdjointPart ℝ M : Matrix ι ι ℂ).trace / Fintype.card ι) • 1 :=
   (rfl)
 
 /-- The projection `TauCeti.specialUnitaryPart` fixes `𝔰𝔲(n)`. -/
 @[simp]
-theorem specialUnitaryPart_apply_coe (X : specialUnitaryLieAlgebra ι) :
+theorem specialUnitaryPart_coe_specialUnitaryLieAlgebra (X : specialUnitaryLieAlgebra ι) :
     specialUnitaryPart ι X = X := by
   refine Subtype.ext ?_
-  rw [coe_specialUnitaryPart_apply,
+  rw [specialUnitaryPart_apply_coe,
     skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra X),
     trace_coe_specialUnitaryLieAlgebra, zero_div, zero_smul, sub_zero]
 

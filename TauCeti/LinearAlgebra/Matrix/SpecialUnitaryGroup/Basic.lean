@@ -33,7 +33,8 @@ closure-lifting lemma (`Submodule.forall_mem_closure_toLin'_mem`,
   `Submodule.forall_mem_closure_toLin'_mem`
 * `Matrix.specialUnitaryCentralizer`, `Matrix.mem_specialUnitaryCentralizer_iff`, and
   `Matrix.forall_mem_closure_commute`
-* `Matrix.coe_commutatorElement`: the commutator `⁅A, B⁆` in `SU(n, α)` is the matrix `A B Aᴴ Bᴴ`.
+* `Matrix.specialUnitaryGroup.coe_commutatorElement`: the commutator `⁅A, B⁆` in `SU(n, α)` is the
+  matrix `A B Aᴴ Bᴴ`.
 * `Matrix.specialUnitaryGroup.star_mul_self` and `Matrix.specialUnitaryGroup.mul_star_self`:
   elements of `SU(n, α)` are unitary, `Aᴴ A = 1` and `A Aᴴ = 1`.
 * `Matrix.specialUnitaryGroup.instSubsingleton`: `SU(n, α)` is a subsingleton whenever `n` is a
@@ -126,6 +127,8 @@ theorem forall_mem_closure_commute (M : Matrix n n α) (S : Set (specialUnitaryG
     ∀ u ∈ Subgroup.closure S, Commute M (u : Matrix n n α) :=
   (Subgroup.closure_le (K := M.specialUnitaryCentralizer)).mpr hS
 
+namespace specialUnitaryGroup
+
 /-- A commutator in `SU(n, α)`, read as a matrix: `⁅A, B⁆ = A B Aᴴ Bᴴ`. -/
 @[simp]
 theorem coe_commutatorElement (A B : specialUnitaryGroup n α) :
@@ -133,8 +136,6 @@ theorem coe_commutatorElement (A B : specialUnitaryGroup n α) :
       A * B * star (A : Matrix n n α) * star (B : Matrix n n α) := by
   rw [commutatorElement_def, ← star_eq_inv, ← star_eq_inv]
   simp only [Submonoid.coe_mul, specialUnitaryGroup.coe_star]
-
-namespace specialUnitaryGroup
 
 /-- An element `A` of `SU(n, α)` satisfies `Aᴴ A = 1`. -/
 theorem star_mul_self (A : specialUnitaryGroup n α) :

@@ -134,7 +134,7 @@ theorem matrixCommutatorProduct_coe
     matrixCommutatorProduct r g (fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ),
       ((x j).2 : Matrix (Fin r) (Fin r) ℂ))) = commutatorProduct r g x := by
   simp [matrixCommutatorProduct_apply, commutatorProduct_apply, List.map_ofFn, Function.comp_def,
-    coe_commutatorElement]
+    specialUnitaryGroup.coe_commutatorElement]
 
 /-- The prefix products of commutators, read as matrices. -/
 private theorem coe_commutatorPrefix
@@ -144,7 +144,7 @@ private theorem coe_commutatorPrefix
         (x j).2 * star ((x j).1 : Matrix (Fin r) (Fin r) ℂ) *
           star ((x j).2 : Matrix (Fin r) (Fin r) ℂ)).prod := by
   simp [commutatorPrefix_def, List.ofFn_eq_map, List.map_take,
-    Function.comp_def, coe_commutatorElement]
+    Function.comp_def, specialUnitaryGroup.coe_commutatorElement]
 
 /-- The derivative of a single commutator `(A, B) ↦ A B Aᴴ Bᴴ`. -/
 private theorem hasFDerivAt_commutator (A B : Matrix (Fin r) (Fin r) ℂ) :
@@ -228,7 +228,7 @@ theorem fderiv_matrixCommutatorProduct_mul
   simp only [smul_apply, ContinuousLinearMap.pi_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
     MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, hDv, Submonoid.coe_mul,
-    coe_commutatorElement, ← coe_commutatorPrefix, hF_def, y]
+    specialUnitaryGroup.coe_commutatorElement, ← coe_commutatorPrefix, hF_def, y]
   rw [← Matrix.mul_assoc, ← conj_terms_mul _ _ _ _ _
     (specialUnitaryGroup.star_mul_self (commutatorPrefix x i))
     (specialUnitaryGroup.star_mul_self (x i).1) (specialUnitaryGroup.mul_star_self (x i).1)

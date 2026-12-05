@@ -49,8 +49,9 @@ space of `SU(r)^{2g}` at `x`, and this restriction is onto
 (`TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`). Its kernel, the space of
 first-order deformations of `x` inside the relation set, therefore has real dimension
 `(2g - 1)(r² - 1)`
-(`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`): the dimension of the framed
-representation variety at a point with trivial trace-free infinitesimal stabilizer.
+(`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`). This is the dimension of
+the space of first-order deformations (the Zariski tangent space) of the framed representation
+variety at a point with trivial trace-free infinitesimal stabilizer.
 
 ## Main definitions
 
