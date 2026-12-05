@@ -24,8 +24,10 @@ set, both weak hypotheses hold automatically, which gives the direct method for 
 (`QuasiconvexOn.exists_isMinOn_of_isClosed`).
 
 The reflexivity hypothesis is surjectivity of the continuous bidual inclusion, not
-algebraic reflexivity. Completeness is not needed as a separate hypothesis. The proofs
-work over any proper nontrivially normed field, and in seminormed spaces.
+algebraic reflexivity. Completeness is not needed as a separate hypothesis. The weak-topology
+results work over any proper nontrivially normed field, and in seminormed spaces; the quasiconvex
+corollary works in seminormed spaces over an `RCLike` field `𝕜` with a compatible real structure
+(`[Module ℝ V] [IsScalarTower ℝ 𝕜 V]`).
 
 ## References
 

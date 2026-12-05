@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.StrictConvexSpace
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import TauCeti.Analysis.Convex.StrictConvexSpace
-import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Variational.DirectMethod
 
 /-!
@@ -32,9 +31,9 @@ its control minimizes the reduced cost `u ↦ J(S u, u)` over the controls `u �
 
 ## Main results
 
-* `TauCeti.exists_isMinOn_lqCost`: if `U` is a real Hilbert space, `α ≥ 0`, `U_ad` and `Y_ad` are
-  convex and closed, `U_ad` is bounded when `α = 0`, and some pair is feasible, then an optimal
-  pair exists.
+* `TauCeti.exists_isMinOn_lqCost`: if `U` is a reflexive real normed space (for instance a Hilbert
+  space), `α ≥ 0`, `U_ad` and `Y_ad` are convex and closed, `U_ad` is bounded when `α = 0`, and
+  some pair is feasible, then an optimal pair exists.
 * `TauCeti.eq_of_isMinOn_lqCost`: if `α > 0`, `U` is strictly convex (for instance a Hilbert space)
   and `U_ad` and `Y_ad` are convex, there is at most one optimal pair.
 
@@ -208,18 +207,20 @@ theorem eq_of_isMinOn_lqCost (hα : 0 < α) (hYc : Convex ℝ Yad) (hUc : Convex
 
 end StrictConvex
 
-section Hilbert
+section Reflexive
 
 variable {H U Y Z : Type*} [SeminormedAddCommGroup H] [NormedSpace ℝ H]
-  [NormedAddCommGroup U] [InnerProductSpace ℝ U] [CompleteSpace U]
+  [SeminormedAddCommGroup U] [NormedSpace ℝ U]
   [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] [SeminormedAddCommGroup Z] [NormedSpace ℝ Z]
   {Q : Y →L[ℝ] H} {qd : H} {α : ℝ} {A : Y ≃L[ℝ] Z} {B : U →L[ℝ] Z} {g : Z}
   {Yad : Set Y} {Uad : Set U}
 
-/-- **Existence of an optimal pair.** For a real Hilbert space `U` of controls, `α ≥ 0`, convex
-closed admissible sets `Y_ad` and `U_ad` with `U_ad` bounded when `α = 0`, and a nonempty feasible
-set, the linear-quadratic control problem has an optimal pair. -/
-theorem exists_isMinOn_lqCost (hα : 0 ≤ α) (hYc : Convex ℝ Yad) (hYcl : IsClosed Yad)
+/-- **Existence of an optimal pair.** For a reflexive real normed space `U` of controls (for
+instance a real Hilbert space, by `TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace`),
+`α ≥ 0`, convex closed admissible sets `Y_ad` and `U_ad` with `U_ad` bounded when `α = 0`, and a
+nonempty feasible set, the linear-quadratic control problem has an optimal pair. -/
+theorem exists_isMinOn_lqCost (hU : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ U))
+    (hα : 0 ≤ α) (hYc : Convex ℝ Yad) (hYcl : IsClosed Yad)
     (hUc : Convex ℝ Uad) (hUcl : IsClosed Uad) (hUb : α = 0 → IsBounded Uad)
     (hne : (lqFeasible A B g Yad Uad).Nonempty) :
     ∃ x ∈ lqFeasible A B g Yad Uad, IsMinOn (lqCost Q qd α) (lqFeasible A B g Yad Uad) x := by
@@ -246,12 +247,11 @@ theorem exists_isMinOn_lqCost (hα : 0 ≤ α) (hYc : Convex ℝ Yad) (hYcl : Is
       rw [lqCost_def]
   obtain ⟨u, hu, hmin⟩ :=
     ((convexOn_lqCost_lqState Q qd A B g hα).subset (subset_univ K) hKc).quasiconvexOn
-      |>.exists_isMinOn_of_isClosed (𝕜 := ℝ) surjective_inclusionInDoubleDual_of_innerProductSpace
-        hcont.continuousOn.lowerSemicontinuousOn hKne hKc hKcl hb
+      |>.exists_isMinOn_of_isClosed hU hcont.continuousOn.lowerSemicontinuousOn hKne hKc hKcl hb
   have hx : (lqState A B g u, u) ∈ lqFeasible A B g Yad Uad :=
     mem_lqFeasible_iff_lqState.2 ⟨hu.1, hu.2, rfl⟩
   exact ⟨_, hx, (isMinOn_lqCost_iff hx).2 hmin⟩
 
-end Hilbert
+end Reflexive
 
 end TauCeti
