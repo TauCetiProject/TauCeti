@@ -38,7 +38,8 @@ Benamou–Brenier formula for the cost `L w = ‖w‖ ^ p`.
 The infimum is taken in `ℝ`, so the results assume `φ` and `L` bounded below, which makes it finite
 for `t ≥ 0`. At `t = 0` the formula degenerates to the infimum of `φ`; the Hopf–Lax function
 recovers `φ` as a limit `t → 0⁺` only under additional hypotheses. That limit, and times `t ≤ 0`,
-are not studied here.
+are not studied here. Lipschitz initial data, which need not be bounded below, are treated in
+`TauCeti.Analysis.PDE.HopfLax.Lipschitz`.
 
 ## Main definitions
 
@@ -51,6 +52,8 @@ are not studied here.
 * `TauCeti.hopfLax_mono`: the Hopf–Lax value is monotone in the Lagrangian and initial datum.
 * `TauCeti.hopfLax_le_add_mul` and `TauCeti.add_mul_le_hopfLax`: the bounds
   `m + t l ≤ u (t, x) ≤ φ x + t L 0` for lower bounds `m` of `φ` and `l` of `L`.
+* `ConvexOn.add_mul_inv_smul_add_smul_le`: for convex `L`, the action `s L (s⁻¹ v)` is subadditive
+  along a constant velocity.
 * `TauCeti.hopfLax_add_add_smul_le`: the subsolution inequality
   `u (t + h, x + h w) ≤ u (t, x) + h L w` for convex `L`.
 * `TauCeti.antitoneOn_hopfLax`: for convex `L` with `L 0 ≤ 0`, `u (t, x)` decreases in `t > 0`.
@@ -143,26 +146,33 @@ theorem add_mul_le_hopfLax {m l : ℝ} (hm : ∀ y, m ≤ φ y) (hl : ∀ w, l �
     (x : E) : m + t * l ≤ hopfLax L φ t x :=
   le_hopfLax fun y ↦ add_le_add (hm y) (mul_le_mul_of_nonneg_left (hl _) ht)
 
+/-- For a convex Lagrangian `L`, the action `s L (s⁻¹ v)` of crossing a displacement `v` in time `s`
+is subadditive along a constant velocity: crossing `v + h w` in time `t + h` costs at most crossing
+`v` in time `t` and then moving at velocity `w` for time `h ≥ 0`. -/
+theorem _root_.ConvexOn.add_mul_inv_smul_add_smul_le (hLc : ConvexOn ℝ univ L) (ht : 0 < t)
+    (hh : 0 ≤ h) (v w : E) :
+    (t + h) * L ((t + h)⁻¹ • (v + h • w)) ≤ t * L (t⁻¹ • v) + h * L w := by
+  have hth : 0 < t + h := add_pos_of_pos_of_nonneg ht hh
+  -- The velocity `(t + h)⁻¹ (v + h w)` is the convex combination of the velocity `t⁻¹ v`, with
+  -- weight `t / (t + h)`, and of `w`.
+  have hcomb : (t + h)⁻¹ • (v + h • w) = (t / (t + h)) • (t⁻¹ • v) + (h / (t + h)) • w := by
+    match_scalars <;> field_simp
+  have hconv := hLc.2 (mem_univ (t⁻¹ • v)) (mem_univ w) (div_nonneg ht.le hth.le)
+    (div_nonneg hh hth.le) (by rw [← add_div, div_self hth.ne'])
+  rw [← hcomb, smul_eq_mul, smul_eq_mul] at hconv
+  exact (mul_le_mul_of_nonneg_left hconv hth.le).trans_eq (by field_simp)
+
 /-- **The Hopf–Lax subsolution inequality.** For a convex Lagrangian `L`, moving from `(t, x)` at
 velocity `w` for time `h ≥ 0` raises the Hopf–Lax value by at most `h L w`:
 `u (t + h, x + h w) ≤ u (t, x) + h L w` for `t > 0`. -/
 theorem hopfLax_add_add_smul_le (hφ : BddBelow (range φ)) (hL : BddBelow (range L))
     (hLc : ConvexOn ℝ univ L) (ht : 0 < t) (hh : 0 ≤ h) (x w : E) :
     hopfLax L φ (t + h) (x + h • w) ≤ hopfLax L φ t x + h * L w := by
-  have hth : 0 < t + h := add_pos_of_pos_of_nonneg ht hh
   rw [← sub_le_iff_le_add]
   refine le_hopfLax fun y ↦ ?_
-  -- The velocity from `y` to `x + h w` over time `t + h` is the convex combination of the velocity
-  -- `t⁻¹ (x - y)` from `y` to `x` over time `t`, with weight `t / (t + h)`, and of `w`.
-  have hcomb : (t + h)⁻¹ • (x + h • w - y) =
-      (t / (t + h)) • (t⁻¹ • (x - y)) + (h / (t + h)) • w := by
-    match_scalars <;> field_simp
-  have hconv := hLc.2 (mem_univ (t⁻¹ • (x - y))) (mem_univ w) (div_nonneg ht.le hth.le)
-    (div_nonneg hh hth.le) (by rw [← add_div, div_self hth.ne'])
-  rw [← hcomb, smul_eq_mul, smul_eq_mul] at hconv
-  have hmul : (t + h) * L ((t + h)⁻¹ • (x + h • w - y)) ≤ t * L (t⁻¹ • (x - y)) + h * L w :=
-    (mul_le_mul_of_nonneg_left hconv hth.le).trans_eq (by field_simp)
-  linarith [hopfLax_le hφ hL hth.le (x + h • w) y]
+  have hconv := hLc.add_mul_inv_smul_add_smul_le ht hh (x - y) w
+  rw [sub_add_eq_add_sub] at hconv
+  linarith [hopfLax_le hφ hL (add_pos_of_pos_of_nonneg ht hh).le (x + h • w) y]
 
 /-- For a convex Lagrangian, the Hopf–Lax value grows by at most `h L 0` from time `t > 0` to time
 `t + h`. -/
