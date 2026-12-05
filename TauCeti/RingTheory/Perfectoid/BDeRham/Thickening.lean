@@ -17,9 +17,8 @@ import TauCeti.RingTheory.Etale.Lifting
 
 For a `p`-adically complete commutative ring `R` in which `p` is not a unit, we define the `n`-th
 infinitesimal Fontaine thickening `TauCeti.fontaineThickening R p n := W(R♭)[1/p] ⧸ (ker θ[1/p])^n`
-(`B_dR^+(R) / Fil^n`, and the square-zero Hodge–Tate thickening for `n = 2`), its projection to
-`R[1/p]`, its functoriality in `f : R →+* S`, and unique lifting of maps from formally étale
-algebras.
+(giving a square-zero thickening for `n = 2`), its projection to `R[1/p]`, its functoriality in
+`f : R →+* S`, and unique lifting of maps from formally étale algebras.
 
 ## Main definitions and results
 
