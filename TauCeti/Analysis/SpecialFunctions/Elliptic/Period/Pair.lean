@@ -41,7 +41,9 @@ pair `a : (ℤ/Nℤ)²` this says that its division point is a period only for `
 a period exactly when `m` and `n` are even (`PeriodPair.div_two_mem_lattice_iff`). At level two
 this also shows that `ℂ / Λ` has exactly three points of order two: given three distinct ones `t`,
 `t'`, `t - t'`, every half-period is congruent to `0`, `t`, `t'` or `t - t'`
-(`PeriodPair.mem_lattice_or_sub_mem_lattice_of_two_mul_mem`). More generally, every `N`-torsion
+(`PeriodPair.mem_lattice_or_sub_mem_lattice_of_two_mul_mem`), and every point `t` has a point
+of order two not congruent to it (`PeriodPair.exists_notMem_two_mul_mem_sub_notMem`). More
+generally, every `N`-torsion
 point is congruent to one of the `N²` points `(a ω₁ + b ω₂) / N` with `a, b : Fin N`
 (`PeriodPair.exists_fin_sub_mem_of_natCast_mul_mem`).
 
@@ -224,6 +226,21 @@ theorem mem_lattice_or_sub_mem_lattice_of_two_mul_mem {x t t' : ℂ} (hx : 2 * x
   revert A B C E F G
   simp only [imp_iff_not_or]
   decide
+
+/-- **A point of order two avoiding a given class.** For every `t ∈ ℂ` there is a point `u` of
+order two of `ℂ / Λ` (`u ∉ Λ`, `2 u ∈ Λ`) with `u - t ∉ Λ`: one of `ω₁ / 2` and `ω₂ / 2` works,
+since they are not congruent to each other. -/
+theorem exists_notMem_two_mul_mem_sub_notMem (t : ℂ) :
+    ∃ u, u ∉ L.lattice ∧ 2 * u ∈ L.lattice ∧ u - t ∉ L.lattice := by
+  by_cases h : L.ω₁ / 2 - t ∈ L.lattice
+  · refine ⟨L.ω₂ / 2, L.ω₂_div_two_notMem_lattice,
+      by simpa [mul_div_cancel₀] using L.ω₂_mem_lattice, fun h' ↦ ?_⟩
+    refine Int.not_even_one ((L.div_two_mem_lattice_iff 1 (-1)).mp ?_).1
+    convert sub_mem h h' using 1
+    push_cast
+    ring
+  · exact ⟨L.ω₁ / 2, L.ω₁_div_two_notMem_lattice,
+      by simpa [mul_div_cancel₀] using L.ω₁_mem_lattice, h⟩
 
 /-- Every `N`-torsion point `t` (`(N : ℂ) * t ∈ L.lattice`, `N ≠ 0`) is congruent modulo
 `L.lattice` to one of the `N²` representatives `(a : ℕ) * (L.ω₁ / N) + (b : ℕ) * (L.ω₂ / N)` for

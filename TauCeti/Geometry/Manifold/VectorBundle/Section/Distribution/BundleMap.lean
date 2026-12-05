@@ -252,6 +252,23 @@ theorem precompCLM_apply_eq_zero {τ : DualDensityTest I M G W} {x : M} (hτ : �
 
 end Precomp
 
+/-- Contracting a scalar dual-density test with a covector field `α` of `W` and then spreading it
+along a smooth section `s` of `W` is multiplying it by the contraction `α (s)`. -/
+theorem precompCLM_toSpanSingletonSection_precompCLM [∀ x, IsTopologicalAddGroup (W x)]
+    [∀ x, ContinuousSMul ℝ (W x)] [FiniteDimensional ℝ G] {α : ∀ x, W x →L[ℝ] Trivial M ℝ x}
+    (hα : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (G →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (α x)))
+    (s : Cₛ^∞⟮I; G, W⟯) (φ : DualDensityTest I M ℝ (Trivial M ℝ)) :
+    precompCLM (contMDiff_toSpanSingletonSection s) (precompCLM hα φ) =
+      smulLeftCLM (contractSection hα s) φ := by
+  refine ext fun x ↦ ContinuousLinearMap.ext fun r ↦ ?_
+  simp only [precompCLM_apply, smulLeftCLM_apply, toSpanSingletonSection_apply,
+    ContinuousLinearMap.comp_apply, map_smul, _root_.smul_apply, contractSection_apply]
+  -- A linear map on the real line satisfies `a • L b = b • L a`.
+  have key (L : ℝ →L[ℝ] DensityBundle I M x) (a b : ℝ) : a • L b = b • L a := by
+    rw [← map_smul, ← map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
+  exact key _ r _
+
 end BundleTest
 
 /-! ### Bundle maps acting on distributional sections -/

@@ -16,6 +16,7 @@ public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 public import Mathlib.Topology.Sets.Opens
 
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.Determinant
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
@@ -83,8 +84,11 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `TauCeti.fderiv_comp_fderiv_eq_id_of_eqOn_comp_id`, `TauCeti.det_fderiv_ne_zero_of_eqOn_comp_id`:
   `Dg(f y) ∘ Df(y) = id` for a left inverse `g` of `f` on a set within which derivatives are
   unique, so `Df(y)` has nonzero determinant.
-* `HasFDerivWithinAt.isInvertible_of_invOn`: maps between sets with unique derivatives, inverse to
-  each other and differentiable within those sets, have invertible derivatives.
+* `HasFDerivWithinAt.comp_eq_id_of_leftInvOn`: `Dg(f y) ∘ Df(y) = id` within sets, for a left
+  inverse `g` of `f` on a set within which derivatives at `y` are unique.
+* `HasFDerivWithinAt.isInvertible_of_invOn`, `HasFDerivWithinAt.eq_inverse_of_invOn`: maps between
+  sets with unique derivatives, inverse to each other and differentiable within those sets, have
+  invertible derivatives, and the derivative of the inverse is the inverse of the derivative.
 * `TauCeti.differentiableAt_of_det_fderiv_ne_zero`: in finite dimension, a map of a space to itself
   is differentiable wherever its totalized derivative has nonzero determinant.
 * `TauCeti.exists_openPartialHomeomorph_comp_affine`: an open partial homeomorphism that is `C^n`
@@ -417,6 +421,17 @@ theorem det_fderiv_ne_zero_of_eqOn_comp_id {f g : E → E} {S : Set E} {y : E}
   rw [← ContinuousLinearMap.det_comp,
     fderiv_comp_fderiv_eq_id_of_eqOn_comp_id hS hf hg hid hy, ContinuousLinearMap.det_id]
 
+/-- **Left inverses within sets.** Let `f` map `s` into `t` and `g` be a left inverse of `f` on
+`s`. If `f` has derivative `A` within `s` at `y ∈ s`, `g` has derivative `B` within `t` at `f y`,
+and derivatives within `s` at `y` are unique, then `B ∘ A = id`. This is the within-set form of
+`TauCeti.fderiv_comp_fderiv_eq_id_of_eqOn_comp_id`. -/
+theorem _root_.HasFDerivWithinAt.comp_eq_id_of_leftInvOn {f : E → F} {g : F → E}
+    {A : E →L[𝕜] F} {B : F →L[𝕜] E} {s : Set E} {t : Set F} {y : E}
+    (hA : HasFDerivWithinAt f A s y) (hB : HasFDerivWithinAt g B t (f y)) (hfs : MapsTo f s t)
+    (hinv : LeftInvOn g f s) (hs : UniqueDiffWithinAt 𝕜 s y) (hy : y ∈ s) :
+    B ∘L A = .id 𝕜 E :=
+  hs.eq (hB.comp y hA hfs) ((hasFDerivWithinAt_id y s).congr (fun _ hz ↦ hinv hz) (hinv hy))
+
 /-- **Mutually inverse maps on sets with unique derivatives.** Let `f` map `s` into `t` and `g` map
 `t` into `s`, mutually inverse there. If `f` has derivative `A` within `s` at `y ∈ s`, `g` has
 derivative `B` within `t` at `f y`, and derivatives within `s` at `y` and within `t` at `f y` are
@@ -427,13 +442,21 @@ theorem _root_.HasFDerivWithinAt.isInvertible_of_invOn {f : E → F} {g : F → 
     (hA : HasFDerivWithinAt f A s y) (hB : HasFDerivWithinAt g B t (f y)) (hfs : MapsTo f s t)
     (hgt : MapsTo g t s) (hinv : InvOn g f s t) (hs : UniqueDiffWithinAt 𝕜 s y)
     (ht : UniqueDiffWithinAt 𝕜 t (f y)) (hy : y ∈ s) : A.IsInvertible := by
-  -- Differentiate `g ∘ f = id` at `y` within `s` and `f ∘ g = id` at `f y` within `t`.
-  have h₁ : B ∘L A = .id 𝕜 E := hs.eq (hB.comp y hA hfs)
-    ((hasFDerivWithinAt_id y s).congr (fun _ hz ↦ hinv.1 hz) (hinv.1 hy))
+  -- Differentiate `f ∘ g = id` at `f y` within `t` and `g ∘ f = id` at `y` within `s`.
   have hA' : HasFDerivWithinAt f A s (g (f y)) := by rwa [hinv.1 hy]
-  have h₂ : A ∘L B = .id 𝕜 F := ht.eq (hA'.comp (f y) hB hgt)
-    ((hasFDerivWithinAt_id (f y) t).congr (fun _ hz ↦ hinv.2 hz) (hinv.2 (hfs hy)))
-  exact .of_inverse h₂ h₁
+  exact .of_inverse (hB.comp_eq_id_of_leftInvOn hA' hgt hinv.2 ht (hfs hy))
+    (hA.comp_eq_id_of_leftInvOn hB hfs hinv.1 hs hy)
+
+/-- **The derivative of an inverse within sets.** Under the hypotheses of
+`HasFDerivWithinAt.isInvertible_of_invOn`, the derivative `B` of `g` within `t` at `f y` is the
+inverse of the derivative `A` of `f` within `s` at `y`. -/
+theorem _root_.HasFDerivWithinAt.eq_inverse_of_invOn {f : E → F} {g : F → E}
+    {A : E →L[𝕜] F} {B : F →L[𝕜] E} {s : Set E} {t : Set F} {y : E}
+    (hA : HasFDerivWithinAt f A s y) (hB : HasFDerivWithinAt g B t (f y)) (hfs : MapsTo f s t)
+    (hgt : MapsTo g t s) (hinv : InvOn g f s t) (hs : UniqueDiffWithinAt 𝕜 s y)
+    (ht : UniqueDiffWithinAt 𝕜 t (f y)) (hy : y ∈ s) : B = A.inverse :=
+  (hA.isInvertible_of_invOn hB hfs hgt hinv hs ht hy).eq_inverse_of_comp_eq_id_left
+    (hA.comp_eq_id_of_leftInvOn hB hfs hinv.1 hs hy)
 
 /-- A map of a finite-dimensional space to itself is differentiable wherever the determinant of
 its totalized derivative does not vanish: where the map is not differentiable its derivative is
