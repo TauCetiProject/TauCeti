@@ -182,14 +182,17 @@ clean intersection `Ψ(1) F₀ ∩ F₁`, and let `δ > 0` be smaller than every
 weight. For every continuous slope `λ` with limits `-δ` at `-∞` and `δ` at `∞`, adjoining to the
 weighted trivial strip the free endpoint variables `ker B` through each cutoff `χ i` of a finite
 family, with any end tails `endTail w (χ i) ι C` satisfying the weighted-tail condition `hmem`,
-gives an operator of index `(card κ - 1) dim (Ψ(1) F₀ ∩ F₁)`. For the trivial strip itself, with
-`κ = Fin 2`, cutoffs at the two ends adding up to `1` and `C = fun _ ↦ B`, the index is
-`dim (Ψ(1) F₀ ∩ F₁)`, the dimension of the family of constant strips, which lie in the kernel by
-`TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`. -/
+gives an operator of index `(card κ - 1) dim (Ψ(1) F₀ ∩ F₁)`. The space `ker B` of free variables
+is finite-dimensional by
+`TauCeti.PathSobolev.finiteDimensional_ker_compLpL_comp_boundaryValueOperator`. For the trivial
+strip itself, with `κ = Fin 2`, cutoffs at the two ends adding up to `1` and `C = fun _ ↦ B`, the
+index is `dim (Ψ(1) F₀ ∩ F₁)`, the dimension of the family of constant strips, which lie in the
+kernel by `TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`. -/
 theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_ker
-    [FiniteDimensional ℝ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker]
     (hmem : ∀ i, ∀ v ∈ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker,
       MemLp (endTail w (χ i) (valueL F₀ F₁) C v) 2) :
+    haveI := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS
+      hSymm
     ContinuousLinearMap.index
       (E := ↥(WeakDerivStep volume ⊤ 2 ((valueL F₀ F₁).compLpL 2 μ₀)) ×
         Π _ : κ, ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker)
@@ -197,6 +200,7 @@ theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_ker
         (WeakDerivStep.endTailL w χ (valueL F₀ F₁) C hmem)) =
       (Fintype.card κ - 1 : ℤ) *
         finrank ℝ ↥(F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ⊓ F₁) := by
+  have := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS hSymm
   rw [index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_neg_finrank_add hJ
     hJinv hF₀ hF₁ hdim hA hS hSymm hδ hgap hlam hbot htop hAL hmem]
   -- The kernel of `B = B - 0 ι` has the dimension of `Ψ(1) F₀ ∩ F₁`.
