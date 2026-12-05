@@ -72,13 +72,9 @@ theorem basis_orientation_eq_shortExactLeft_ker_prod_iff {n c : ℕ} {C : K × U
   set g : K →ₗ[K] U := L.symm.toLinearMap ∘ₗ C ∘ₗ LinearMap.inl K K U
   set A : (K × U) ≃ₗ[K] K × W := ((LinearEquiv.refl K K).skewProd (LinearEquiv.refl K U) g).trans
     ((LinearEquiv.refl K K).prodCongr L)
-  have hL0 (w : U) : L w = C (0, w) := by simp [L, LinearEquiv.ofBijective_apply]
+  have hC (v : K × U) : L v.2 + C (v.1, 0) = C v := by simp [L, ← map_add]
   have hg (t : K) : L (g t) = C (t, 0) := by simp [g]
-  have hA (v : K × U) : A v = (v.1, C v) := by
-    rw [LinearEquiv.trans_apply, LinearEquiv.skewProd_apply, LinearEquiv.prodCongr_apply,
-      LinearEquiv.refl_apply, LinearEquiv.refl_apply, LinearEquiv.refl_apply, map_add, hL0, hg,
-      ← map_add]
-    simp
+  have hA (v : K × U) : A v = (v.1, C v) := by simp [A, hg, hC]
   have hAo : map (Fin (1 + n)) A
       (prod (Basis.singleton (Fin 1) K).orientation oU (finrank_self K) hn) =
       Units.map (Int.castRingHom K).toMonoidHom u •
