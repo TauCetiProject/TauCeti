@@ -130,7 +130,8 @@ private theorem manifoldMorseIndex_eq_two_mul_ncard
   have h := (hD.map e hBB').manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card
     hB' (fun i ↦ (e.toLinearEquiv.finrank_map_eq (V i)).trans (hF i)) rfl μ
     (e.toLinearEquiv.submoduleMap _ X) v
-  simp only [hpt, IsRootPlaneDecomposition.comp_submoduleMap_symm_apply] at h
+  simp only [hpt, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply] at h
   refine h.trans ?_
   rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
   simp_rw [mul_comm (α _ X)]
@@ -188,7 +189,8 @@ theorem IsMaximalTorus.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_add
       (lieInvariant_of_isInvariantForm_adjointRepresentation hB') hsep
       (fun i ↦ (e.toLinearEquiv.finrank_map_eq (V i)).trans (hF i))
       (e.toLinearEquiv.submoduleMap _ μ)
-  simp only [IsRootPlaneDecomposition.comp_submoduleMap_symm_apply] at hdim
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+    at hdim
   rw [← Set.toFinset_ofPred, ← Set.ncard_eq_toFinset_card'] at hdim
   -- The root-pairing length formula, at the minimal coset representative.
   have hlen := hD.ncard_setOf_mul_pos_add_length_of_mem_openDominantChamber hBs hBp hB hV hα b hμ

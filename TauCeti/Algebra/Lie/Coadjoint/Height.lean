@@ -89,8 +89,7 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.heightHessian_add_sum_add_sum`: the Hessian is diagonal in a
   root-plane decomposition.
 * `TauCeti.IsRootPlaneDecomposition.map`: a root-plane decomposition transports along a Lie
-  algebra isomorphism; `TauCeti.IsRootPlaneDecomposition.comp_submoduleMap_symm_apply` evaluates
-  the transported roots at transported points.
+  algebra isomorphism.
 * `TauCeti.IsRootPlaneDecomposition.sigNeg_toQuadraticMap_heightHessian`,
   `TauCeti.IsRootPlaneDecomposition.sigPos_toQuadraticMap_heightHessian`: the Morse index and the
   positive index.
@@ -270,16 +269,6 @@ protected theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L']
   sup_eq_top := by
     rw [← Submodule.map_iSup, ← Submodule.map_sup, hD.sup_eq_top, Submodule.map_top,
       LinearEquiv.range]
-
-omit [PartialOrder R] in
-/-- **The roots of a transported decomposition.** The roots `α_i ∘ e⁻¹` of the decomposition
-transported along `e` (`TauCeti.IsRootPlaneDecomposition.map`) take at the image `e q` of `q ∈ t`
-the value `α_i(q)`. -/
-theorem comp_submoduleMap_symm_apply {L' : Type*} [LieRing L'] [LieAlgebra R L']
-    (e : L ≃ₗ⁅R⁆ L') (i : ι) (q : t) :
-    (α i ∘ₗ (e.toLinearEquiv.submoduleMap t).symm.toLinearMap)
-      (e.toLinearEquiv.submoduleMap t q) = α i q :=
-  congrArg (α i) ((e.toLinearEquiv.submoduleMap t).symm_apply_apply q)
 
 /-- For `p, X ∈ t` and vectors `v ∈ E_i`, `w ∈ E_j` of a root-plane decomposition,
 `B(⁅v, p⁆, ⁅w, X⁆)` is `α_i(p) α_i(X) B(v, w)` when `i = j` and zero otherwise. -/
