@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
-public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Quiver Hecke algebras on one strand
@@ -65,12 +64,6 @@ private theorem relations_toPiPolynomial :
 private def toPiPolynomial : QuiverHeckeAlgebra P 1 →ₐ[k] (I → k[X]) :=
   lift _ _ _ (relations_toPiPolynomial P)
 
-/-- Sequence idempotents commute with polynomials in a dot. -/
-theorem commute_e_aeval_y {n : ℕ} (i : Fin n → I) (r : Fin n) (p : k[X]) :
-    Commute (e (P := P) i) (aeval (y r) p) :=
-  Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton k _)
-    (commute_y_e r i).symm
-
 /-- The inverse of the one-strand representation, as a linear map. -/
 private def ofPiPolynomialLinear : (I → k[X]) →ₗ[k] QuiverHeckeAlgebra P 1 :=
   ∑ c, LinearMap.mulRight k (e (fun _ => c)) ∘ₗ (aeval (y (P := P) 0)).toLinearMap ∘ₗ
@@ -96,7 +89,7 @@ private theorem aeval_mul_e_const_mul_aeval_mul_e_const (p q : k[X]) (c d : I) :
       _ = aeval (y (P := P) 0) p * (e (fun _ => c) * aeval (y 0) q) * e (fun _ => d) := by
         simp only [mul_assoc]
       _ = aeval (y (P := P) 0) p * aeval (y 0) q * (e (fun _ => c) * e (fun _ => d)) := by
-        rw [(commute_e_aeval_y P _ 0 q).eq]
+        rw [(commute_e_aeval_y (P := P) _ 0 q).eq]
         simp only [mul_assoc]
       _ = _ := by
         rw [e_const_mul_e_const, map_mul]
