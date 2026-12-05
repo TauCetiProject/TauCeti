@@ -54,6 +54,9 @@ frame, the empty one, spans it with its canonical orientation.
   same wedge.
 * `TauCeti.OrientedGrassmannian.ofStiefel_surjective`: in positive degree every oriented plane is
   spanned by an orthonormal frame.
+* `TauCeti.OrientedGrassmannian.isOpen_iff`, `TauCeti.OrientedGrassmannian.isClosed_iff` and
+  `TauCeti.OrientedGrassmannian.continuous_iff`: in every degree, open and closed sets and
+  continuous maps out of the oriented Grassmannian are detected on orthonormal frames.
 * `TauCeti.OrientedGrassmannian.isQuotientMap_ofStiefel` and the `CompactSpace` instance: the
   oriented Grassmannian is a quotient of the Stiefel manifold, compact in finite dimension.
 * `TauCeti.OrientedGrassmannian.ofStiefel_update_neg` and the `ContinuousNeg` instance: negating
@@ -372,11 +375,29 @@ instance : TopologicalSpace (OrientedGrassmannian E k) :=
 theorem continuous_ofStiefel : Continuous (ofStiefel : stiefel E k → OrientedGrassmannian E k) :=
   continuous_coinduced_rng
 
+/-- A set of oriented planes is open exactly when the orthonormal frames spanning its members form
+an open set. -/
+theorem isOpen_iff {s : Set (OrientedGrassmannian E k)} :
+    IsOpen s ↔ IsOpen (ofStiefel ⁻¹' s) :=
+  isOpen_coinduced
+
+/-- A set of oriented planes is closed exactly when the orthonormal frames spanning its members
+form a closed set. -/
+theorem isClosed_iff {s : Set (OrientedGrassmannian E k)} :
+    IsClosed s ↔ IsClosed (ofStiefel ⁻¹' s) :=
+  isClosed_coinduced
+
+/-- A map out of the oriented Grassmannian is continuous exactly when its composite with the
+oriented span of orthonormal frames is. -/
+theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : OrientedGrassmannian E k → X} :
+    Continuous f ↔ Continuous (f ∘ ofStiefel) :=
+  continuous_coinduced_dom
+
 /-- Reversing orientation is continuous, so it is an involutive homeomorphism of the oriented
 Grassmannian exchanging the two orientations of each plane. -/
 instance : ContinuousNeg (OrientedGrassmannian E k) where
   continuous_neg := by
-    refine continuous_coinduced_dom.2 ?_
+    refine continuous_iff.2 ?_
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · -- In degree zero there is at most one frame, the empty one.
       exact continuous_of_const fun v w ↦ by rw [Subsingleton.elim v w]

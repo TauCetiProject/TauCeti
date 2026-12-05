@@ -65,9 +65,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {k : ℕ}
   {φ : E [⋀^Fin k]→L[ℝ] ℝ} {p : OrientedGrassmannian E k}
 
 /-- The **equality locus** of a real alternating `k`-form `φ`: the oriented `k`-planes on which
-`φ` takes the value one on a, equivalently every, positively oriented orthonormal frame. For a
-form of comass at most one these are its equality planes, on which it restricts to the volume
-form. -/
+`φ` takes the value one on some positively oriented orthonormal frame (in positive degree,
+equivalently on every one). For a form of comass at most one these are its equality planes, on
+which it restricts to the volume form. -/
 def equalityLocus (φ : E [⋀^Fin k]→L[ℝ] ℝ) : Set (OrientedGrassmannian E k) :=
   {p | ∃ v : stiefel E k, φ v = 1 ∧ ofStiefel v = p}
 
@@ -106,8 +106,7 @@ theorem isClosed_equalityLocus (φ : E [⋀^Fin k]→L[ℝ] ℝ) : IsClosed φ.e
   have h : ofStiefel ⁻¹' φ.equalityLocus = {v : stiefel E k | φ v = 1} := by
     ext v
     simp
-  refine isClosed_coinduced.2 ?_
-  rw [h]
+  rw [OrientedGrassmannian.isClosed_iff, h]
   exact isClosed_eq (φ.cont.comp continuous_subtypeVal) continuous_const
 
 /-- The equality locus of a form on a finite-dimensional space is compact. -/
