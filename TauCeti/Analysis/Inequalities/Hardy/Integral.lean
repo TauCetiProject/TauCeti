@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
-public import TauCeti.Analysis.Inequalities.HomogeneousKernel
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -35,8 +34,6 @@ for functions valued in a finite-dimensional real normed space.
 
 ## Main results
 
-* `TauCeti.kernelConstant_hardy_rpow_weight` and `TauCeti.kernelConstant_hardy_tail_rpow_weight`:
-  the constants of the kernels `y^(ε - 1) x^(-ε) 1_{x ≤ y}` and `y^(ε - 1) x^(-ε) 1_{y ≤ x}`.
 * `TauCeti.hardy_rpow_weight_le`: Hardy's inequality with a power weight.
 * `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
 * `TauCeti.hardy_deriv_le`: Hardy's inequality for a function vanishing at `0⁺` and its derivative.
@@ -44,12 +41,12 @@ for functions valued in a finite-dimensional real normed space.
 
 ## Method
 
-Both weighted inequalities are the operator form `TauCeti.lintegral_rpow_lintegral_kernel_le` of
-the theorem on kernels homogeneous of degree `-1` (Hardy–Littlewood–Pólya, Theorem 319 (b)),
-applied to `x ↦ x^ε f(x)`, for the kernels `K(x, y) = y^(ε - 1) x^(-ε) 1_{x ≤ y}` and
-`K(x, y) = y^(ε - 1) x^(-ε) 1_{y ≤ x}`, whose constants are `∫₀¹ x^(-ε - 1/p) dx` and
-`∫₁^∞ x^(-ε - 1/p) dx`. For the inequalities with derivatives, the fundamental theorem of calculus
-for absolutely continuous functions gives `‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` and `‖G(x)‖ ≤ ∫ₓ^∞ ‖G'‖` in the limit
+Both weighted inequalities are the case `q = p` of the weighted Hardy inequalities in
+`L^q(dt / t)` (`TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le` with `θ = 1 - 1/p - ε` and
+`TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_le` with `θ = ε - 1 + 1/p`), raised to the power `p`,
+with `dt / t` rewritten as `t⁻¹ dt` on `(0, ∞)` (`TauCeti.lintegral_multHaar_eq_setLIntegral`).
+For the inequalities with derivatives, the fundamental theorem of calculus for absolutely
+continuous functions gives `‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` and `‖G(x)‖ ≤ ∫ₓ^∞ ‖G'‖` in the limit
 (`TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
 `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop`), and the weighted inequalities with
 `ε = 0` and `ε = 1` conclude.
@@ -57,7 +54,7 @@ for absolutely continuous functions gives `‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` and
 ## References
 
 * G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, Cambridge University Press, 1934,
-  Theorem 319, p. 229; Theorems 327, 328 and 330, pp. 240–246.
+  Theorems 327, 328 and 330, pp. 240–246.
 * A. A. Balinsky, W. D. Evans and R. T. Lewis, *The Analysis and Geometry of Hardy's Inequality*,
   Universitext, Springer, 2015, Theorem 1.2.1, p. 3, and Corollary 1.2.2, p. 5.
 -/
@@ -69,88 +66,30 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The kernel theorem for a power-weighted kernel `y^(ε - 1) x^(-ε)` cut off by a relation `r`
-invariant under dilations, rewritten for the function `x ↦ x^ε f(x)`. -/
-private theorem lintegral_rpow_weight_le_kernelConstant {r : ℝ → ℝ → Prop} [DecidableRel r]
-    (hr : MeasurableSet {z : ℝ × ℝ | r z.1 z.2})
-    (hrc : ∀ c x y : ℝ, 0 < c → (r (c * x) (c * y) ↔ r x y))
-    {p ε : ℝ} (hp : 1 ≤ p) {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
-    ∫⁻ y in Ioi 0, (∫⁻ x in {x | r x y} ∩ Ioi 0, f x) ^ p * ENNReal.ofReal (y ^ (p * (ε - 1))) ≤
-      kernelConstant
-          (fun x y ↦ if r x y then ENNReal.ofReal (y ^ (ε - 1) * x ^ (-ε)) else 0) p ^ p *
-        ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
-  have hp0 : 0 ≤ p := zero_le_one.trans hp
-  set K : ℝ → ℝ → ℝ≥0∞ := fun x y ↦ if r x y then ENNReal.ofReal (y ^ (ε - 1) * x ^ (-ε)) else 0
-  have hKm : Measurable (Function.uncurry K) :=
-    Measurable.ite hr ((measurable_snd.pow_const _).mul (measurable_fst.pow_const _)).ennreal_ofReal
-      measurable_const
-  have hK (c x y : ℝ) (hc : 0 < c) (hx : 0 < x) (hy : 0 < y) :
-      K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y := by
-    simp only [K, hrc c x y hc]
-    split_ifs
-    · have hc' : c ^ (ε - 1) * c ^ (-ε) = c⁻¹ := by
-        rw [← Real.rpow_add hc, show ε - 1 + -ε = -1 by ring, Real.rpow_neg_one]
-      rw [← ENNReal.ofReal_inv_of_pos hc, ← ENNReal.ofReal_mul (inv_nonneg.2 hc.le),
-        Real.mul_rpow hc.le hy.le, Real.mul_rpow hc.le hx.le, ← hc']
-      ring_nf
-    · rw [mul_zero]
-  have hmain := lintegral_rpow_lintegral_kernel_le hKm hK hp
-    (f := fun x ↦ ENNReal.ofReal (x ^ ε) * f x)
-    ((measurable_id.pow_const ε).ennreal_ofReal.aemeasurable.mul hf)
-  refine le_of_eq_of_le ?_ (hmain.trans_eq ?_)
-  · refine setLIntegral_congr_fun measurableSet_Ioi fun y (hy : 0 < y) ↦ ?_
-    have hS : MeasurableSet {x | r x y} := measurable_prodMk_right hr
-    have hin : ∫⁻ x in Ioi 0, K x y * (ENNReal.ofReal (x ^ ε) * f x) =
-        ENNReal.ofReal (y ^ (ε - 1)) * ∫⁻ x in {x | r x y} ∩ Ioi 0, f x := by
-      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← Measure.restrict_restrict hS,
-        ← lintegral_indicator hS]
-      refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-      simp only [K, indicator, mem_ofPred_eq]
-      split_ifs
-      · rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), mul_assoc,
-          ← Real.rpow_add hx, neg_add_cancel, Real.rpow_zero, mul_one]
-      · rw [zero_mul]
-    rw [hin, ENNReal.mul_rpow_of_nonneg _ _ hp0, ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0,
-      ← Real.rpow_mul hy.le, mul_comm (ε - 1), mul_comm]
-  · congr 1
-    refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hp0, ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0,
-      ← Real.rpow_mul hx.le, mul_comm]
+/-- A bound between `L^p(dt / t)` seminorms, raised to the power `p`, as a bound between
+weighted integrals over `(0, ∞)`. -/
+private theorem setLIntegral_rpow_le_of_eLpNorm_multHaar_le {p : ℝ} (hp : 0 < p)
+    {g h : ℝ → ℝ≥0∞} {c : ℝ≥0∞}
+    (H : eLpNorm g (ENNReal.ofReal p) multHaar ≤ c * eLpNorm h (ENNReal.ofReal p) multHaar)
+    (hg : AEStronglyMeasurable g multHaar) (hh : AEStronglyMeasurable h multHaar) :
+    ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * g t ^ p ≤
+      c ^ p * ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * h t ^ p := by
+  have key {u : ℝ → ℝ≥0∞} (hu : AEStronglyMeasurable u multHaar) :
+      eLpNorm u (ENNReal.ofReal p) multHaar ^ p = ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * u t ^ p := by
+    rw [← lintegral_multHaar_eq_setLIntegral]
+    simpa [ENNReal.ofReal, hp.le] using
+      eLpNorm_nnreal_pow_eq_lintegral (p := p.toNNReal) (by simpa using hp) hu
+  rw [← key hg, ← key hh, ← ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+  exact ENNReal.rpow_le_rpow H hp.le
 
-/-- The constant of a power-weighted kernel `y^(ε - 1) x^(-ε)` cut off by a relation `r`. -/
-private theorem kernelConstant_rpow_weight {r : ℝ → ℝ → Prop} [DecidableRel r]
-    (hr : MeasurableSet {x : ℝ | r x 1}) (p ε : ℝ) :
-    kernelConstant (fun x y ↦ if r x y then ENNReal.ofReal (y ^ (ε - 1) * x ^ (-ε)) else 0) p =
-      ∫⁻ x in {x | r x 1} ∩ Ioi 0, ENNReal.ofReal (x ^ (-ε - p⁻¹)) := by
-  rw [kernelConstant_def, ← Measure.restrict_restrict hr, ← lintegral_indicator hr]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-  simp only [indicator, mem_ofPred_eq, Real.one_rpow, one_mul]
-  split_ifs
-  · rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hx, sub_eq_add_neg]
-  · rw [zero_mul]
-
-/-- The weighted Hardy kernel `K(x, y) = y^(ε - 1) x^(-ε) 1_{x ≤ y}`, homogeneous of degree `-1`,
-has constant `(1 - 1/p - ε)⁻¹` when `ε < 1 - 1/p`. -/
-theorem kernelConstant_hardy_rpow_weight {p ε : ℝ} (hε : ε < 1 - p⁻¹) :
-    kernelConstant (fun x y ↦ if x ≤ y then ENNReal.ofReal (y ^ (ε - 1) * x ^ (-ε)) else 0) p =
-      ENNReal.ofReal (1 - p⁻¹ - ε)⁻¹ := by
-  rw [kernelConstant_rpow_weight measurableSet_Iic, Iic_def, Iic_inter_Ioi,
-    ← Measure.restrict_congr_set Ioo_ae_eq_Ioc,
-    lintegral_ofReal_rpow_Ioo (by linarith) zero_le_one, Real.one_rpow]
-  congr 1
-  ring
-
-/-- The weighted tail kernel `K(x, y) = y^(ε - 1) x^(-ε) 1_{y ≤ x}`, homogeneous of degree `-1`,
-has constant `(ε - 1 + 1/p)⁻¹` when `ε > 1 - 1/p`. -/
-theorem kernelConstant_hardy_tail_rpow_weight {p ε : ℝ} (hε : 1 - p⁻¹ < ε) :
-    kernelConstant (fun x y ↦ if y ≤ x then ENNReal.ofReal (y ^ (ε - 1) * x ^ (-ε)) else 0) p =
-      ENNReal.ofReal (ε - 1 + p⁻¹)⁻¹ := by
-  rw [kernelConstant_rpow_weight measurableSet_Ici, Ici_def,
-    inter_eq_left.2 (Ici_subset_Ioi.2 one_pos), ← Measure.restrict_congr_set Ioi_ae_eq_Ici,
-    lintegral_ofReal_rpow_Ioi_of_lt (by linarith) one_pos, Real.one_rpow, neg_div, ← div_neg,
-    one_div]
-  congr 2
-  ring
+/-- The weight `t⁻¹ (t^a)^p` of `dt / t` at a point `t > 0`, as the single power `t^b` with
+`b = a p - 1`. -/
+private theorem ofReal_inv_mul_rpow_ofReal_rpow_mul {t : ℝ} (ht : 0 < t) {p : ℝ} (hp : 0 ≤ p)
+    {a b : ℝ} (hab : a * p - 1 = b) (F : ℝ≥0∞) :
+    ENNReal.ofReal t⁻¹ * (ENNReal.ofReal (t ^ a) * F) ^ p = F ^ p * ENNReal.ofReal (t ^ b) := by
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hp, ENNReal.ofReal_rpow_of_nonneg (by positivity) hp,
+    ← Real.rpow_mul ht.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+    ← Real.rpow_neg_one, ← Real.rpow_add ht, mul_comm, ← hab, neg_add_eq_sub]
 
 /-- **Hardy's inequality with a power weight** (Hardy–Littlewood–Pólya, Theorem 330;
 Balinsky–Evans–Lewis, Theorem 1.2.1, (1.2.1)): for `p ≥ 1` and `ε < 1 - 1/p`,
@@ -160,14 +99,21 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
     ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) ≤
       ENNReal.ofReal ((1 - p⁻¹ - ε) ^ (-p)) *
         ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hc : 0 < 1 - p⁻¹ - ε := by linarith
-  have h := lintegral_rpow_weight_le_kernelConstant (r := (· ≤ ·))
-    (measurableSet_le measurable_fst measurable_snd) (fun c x y hc ↦ mul_le_mul_iff_right₀ hc) hp
-    (ε := ε) hf
-  rw [kernelConstant_hardy_rpow_weight hε,
-    ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) (zero_le_one.trans hp),
-    Real.inv_rpow hc.le, ← Real.rpow_neg hc.le] at h
-  simpa only [Iic_def, Iic_inter_Ioi] using h
+  have hf' : AEMeasurable f multHaar := hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi
+  have hmono : Monotone fun t ↦ ∫⁻ s in Ioc 0 t, f s :=
+    fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
+  have h := setLIntegral_rpow_le_of_eLpNorm_multHaar_le hp0
+    (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
+    ((measurable_id.pow_const _).ennreal_ofReal.mul hmono.measurable).aestronglyMeasurable
+    ((measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul hf').aestronglyMeasurable
+  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le, Real.inv_rpow hc.le,
+    ← Real.rpow_neg hc.le] at h
+  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
+    (h.trans_eq (congr_arg _ (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)))
+  · exact (ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _).symm
+  · exact ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _
 
 /-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
 Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
@@ -177,15 +123,21 @@ theorem hardy_tail_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : 1 - p⁻¹ 
     ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) ≤
       ENNReal.ofReal ((ε - 1 + p⁻¹) ^ (-p)) *
         ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hc : 0 < ε - 1 + p⁻¹ := by linarith
-  have h := lintegral_rpow_weight_le_kernelConstant (r := fun x y ↦ y ≤ x)
-    (measurableSet_le measurable_snd measurable_fst) (fun c x y hc ↦ mul_le_mul_iff_right₀ hc)
-    hp (ε := ε) hf
-  rw [kernelConstant_hardy_tail_rpow_weight hε,
-    ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) (zero_le_one.trans hp),
-    Real.inv_rpow hc.le, ← Real.rpow_neg hc.le] at h
-  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun y (hy : 0 < y) ↦ ?_) h
-  rw [Ici_def, inter_eq_left.2 (Ici_subset_Ioi.2 hy)]
+  have hf' : AEMeasurable f multHaar := hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi
+  have hanti : Antitone fun t ↦ ∫⁻ s in Ici t, f s :=
+    fun _ _ hst ↦ lintegral_mono_set (Ici_subset_Ici.2 hst)
+  have h := setLIntegral_rpow_le_of_eLpNorm_multHaar_le hp0
+    (eLpNorm_rpow_mul_setLIntegral_Ici_le hc (ENNReal.one_le_ofReal.2 hp) hf)
+    ((measurable_id.pow_const _).ennreal_ofReal.mul hanti.measurable).aestronglyMeasurable
+    ((measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul hf').aestronglyMeasurable
+  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le, Real.inv_rpow hc.le,
+    ← Real.rpow_neg hc.le] at h
+  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
+    (h.trans_eq (congr_arg _ (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)))
+  · exact (ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _).symm
+  · exact ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _
 
 section Deriv
 
