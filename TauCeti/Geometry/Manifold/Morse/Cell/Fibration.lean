@@ -69,12 +69,6 @@ variable {F H : Type*} {M : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [
 
 variable {E : _root_.TopCat.{u}} {p : E ⟶ _root_.TopCat.of M}
 
-variable (p f) in
-/-- The pair `(p⁻¹(M_b), p⁻¹(M_a))` of the parts of `E` over the sublevels `M_b = {f ≤ b}` and
-`M_a = {f ≤ a}`, for `a ≤ b`. -/
-abbrev preimageSublevelPair {a b : ℝ} (hab : a ≤ b) : TopPair.{u} :=
-  TopPair.ofInclusion (X := E) (preimage_mono (f := p) (sublevel_mono f hab))
-
 /-- **The homology of a Serre fibration across a critical level of a Morse function.** Let `f` be
 a Morse function, `c` a value with a compact band `f⁻¹[c - δ, c + δ]`, and `p : E ⟶ M` a Serre
 fibration. For some `0 < ε ≤ δ` and every degree `k`,
