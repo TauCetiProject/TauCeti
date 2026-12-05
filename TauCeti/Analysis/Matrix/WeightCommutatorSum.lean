@@ -20,9 +20,8 @@ at exactly `|w i - w j|` thresholds. Summing the squared Frobenius norms of the 
 
 ## Main results
 
-* `Matrix.frobenius_norm_sq_lie_diagonal_ite`: for a coordinate projection `P` onto `{i | p i}`,
-  `‖⁅P, X⁆‖ ^ 2 = ∑ i, ∑ j, if p i ↔ p j then 0 else ‖X i j‖ ^ 2`.
-* `Matrix.sum_Ioc_frobenius_norm_sq_lie_diagonal_le`: for `w : n → ℤ` bounded in `[a, b]`,
+* `Matrix.sum_Ioc_frobenius_norm_lie_diagonal_ite_sq_eq_sum_abs_sub_mul`: for `w : n → ℤ` bounded
+  in `[a, b]`,
   `∑ t ∈ Finset.Ioc a b, ‖⁅P_t, X⁆‖ ^ 2 = ∑ i, ∑ j, (|w i - w j| : ℝ) * ‖X i j‖ ^ 2`.
 
 ## References
@@ -42,21 +41,11 @@ open scoped Matrix.Norms.Frobenius
 
 namespace Matrix
 
-/-- The squared Frobenius norm of the commutator of `X` with the coordinate projection onto
-`{i | p i}` equals the sum of `‖X i j‖ ^ 2` over pairs `(i, j)` separated by `p`. -/
-theorem frobenius_norm_sq_lie_diagonal_ite {n R : Type*} [Fintype n] [DecidableEq n]
-    [SeminormedRing R] (p : n → Prop) [DecidablePred p] (X : Matrix n n R) :
-    ‖⁅Matrix.diagonal (fun i ↦ if p i then (1 : R) else 0), X⁆‖ ^ 2 =
-      ∑ i : n, ∑ j : n, if p i ↔ p j then 0 else ‖X i j‖ ^ 2 := by
-  rw [frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
-
 /-- For an integer weight `w : n → ℤ` with values in `[a, b]`, the squared Frobenius norms of the
 commutators `⁅P_t, X⁆` with the coordinate projections `P_t` onto `{i | t ≤ w i}` (`a < t ≤ b`)
 sum to `∑ i, ∑ j, (|w i - w j| : ℝ) * ‖X i j‖ ^ 2`. -/
-theorem sum_Ioc_frobenius_norm_sq_lie_diagonal_le {n R : Type*} [Fintype n] [DecidableEq n]
-    [SeminormedRing R] {a b : ℤ} {w : n → ℤ} (hw : ∀ i, a ≤ w i ∧ w i ≤ b)
+theorem sum_Ioc_frobenius_norm_lie_diagonal_ite_sq_eq_sum_abs_sub_mul {n R : Type*} [Fintype n]
+    [DecidableEq n] [SeminormedRing R] {a b : ℤ} {w : n → ℤ} (hw : ∀ i, a ≤ w i ∧ w i ≤ b)
     (X : Matrix n n R) :
     ∑ t ∈ Finset.Ioc a b,
         ‖⁅Matrix.diagonal (fun i ↦ if t ≤ w i then (1 : R) else 0), X⁆‖ ^ 2 =
@@ -71,7 +60,7 @@ theorem sum_Ioc_frobenius_norm_sq_lie_diagonal_le {n R : Type*} [Fintype n] [Dec
       have hj := hw j
       omega
     rw [hfilt, Int.card_Ioc, max_sub_min_eq_abs', Int.toNat_of_nonneg (abs_nonneg _)]
-  simp only [frobenius_norm_sq_lie_diagonal_ite]
+  simp only [frobenius_norm_lie_diagonal_ite_sq_eq_sum_ite]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_comm]
