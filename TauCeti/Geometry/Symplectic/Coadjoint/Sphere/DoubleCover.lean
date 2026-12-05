@@ -75,9 +75,17 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
 `coadjointOrbitSphereDiffeomorph_mk`, `coadjointOrbitSphereDiffeomorph_symm_smul` and
 `coadjointOrbitSphereDiffeomorph_smul` are deliberately not `@[simp]`. The type arguments of the
 coercion in their statements contain the coadjoint covector several times, so they have tens of
-thousands of discrimination-tree keys, and the per-module simp summary in the olean then holds a
-chain deep enough to overflow the stack of `leantar` when the build cache is packed or unpacked.
-Pass them to `simp` by name.
+thousands of discrimination-tree keys. As simp lemmas they turned the per-module simp summary in the
+olean into a chain of 27,113 cells, which made the olean more than five times larger and every
+importing module's simp set larger with it. The `leantar` bundled with Lean v4.37.0-rc1 recurses
+along such a chain and overflows its stack when the build cache is packed or unpacked; the one
+bundled with v4.37.0-rc2 runs on a thread with a 1 GiB stack, but the size cost remains. Pass them
+to `simp` by name.
+
+The same problem was fixed for F₄ in
+[Tau Ceti PR #46031](https://github.com/TauCetiProject/TauCeti/pull/46031) and
+[Tau Ceti PR #46080](https://github.com/TauCetiProject/TauCeti/pull/46080); this module's case is
+[Tau Ceti issue #53982](https://github.com/TauCetiProject/TauCeti/issues/53982).
 
 ## References
 
