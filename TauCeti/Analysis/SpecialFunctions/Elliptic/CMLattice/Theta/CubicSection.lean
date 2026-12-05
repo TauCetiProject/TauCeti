@@ -73,20 +73,7 @@ theorem cubicSection_neg_self_ne_zero (L : PeriodPair) {t : ℂ} (ht : t ∉ L.l
   have hσt : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
   have hθnt : L.translatedTheta t (-t) = 0 :=
     (L.translatedTheta_eq_zero_iff ht).mpr (by simp)
-  have hexp : HasDerivAt (fun w ↦ Complex.exp (-((ZLattice.sigmaSignData L.lattice).form t w)))
-      (Complex.exp (-((ZLattice.sigmaSignData L.lattice).form t (-t))) *
-        deriv (fun w ↦ -((ZLattice.sigmaSignData L.lattice).form t w)) (-t)) (-t) :=
-    ((((ZLattice.sigmaSignData L.lattice).form t).differentiableAt.neg).hasDerivAt).cexp
-  have hσd : HasDerivAt (fun w ↦ L.reducedSigma (w + t)) 1 (-t) :=
-    (neg_add_cancel t ▸ L.hasDerivAt_reducedSigma_zero).comp_add_const (-t) t
-  have hθd : HasDerivAt (L.translatedTheta t)
-      (Complex.exp (-((ZLattice.sigmaSignData L.lattice).form t (-t))) / L.reducedSigma t)
-      (-t) := by
-    have hmul := (hexp.mul hσd).div_const (L.reducedSigma t)
-    convert hmul using 1
-    · exact funext fun w ↦ by rw [L.translatedTheta_def, Pi.mul_apply, mul_div_assoc]
-    · simp [neg_add_cancel]
-  rw [cubicSection_def, hθnt, hθd.deriv]
+  rw [cubicSection_def, hθnt, (L.hasDerivAt_translatedTheta_neg_self t).deriv]
   simp [hσt, Complex.exp_ne_zero]
 
 namespace IsNormalizedPointed
