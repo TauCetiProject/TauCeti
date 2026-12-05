@@ -21,7 +21,10 @@ coordinates and ghost components by `f`, compatibly with truncation from `W(A)`.
 characteristic `p` the Witt-vector Frobenius of `W_n(A)` is
 `TruncatedWittVector.map n (frobenius A p)`
 (`TruncatedWittVector.map_frobenius_wittVector_truncate`), and for perfect `A` it is the
-automorphism `TruncatedWittVector.mapEquiv n (frobeniusEquiv A p)`.
+automorphism `TruncatedWittVector.mapEquiv n (frobeniusEquiv A p)`. For `A` of exponential
+characteristic `p`, a ring endomorphism of `A` raising the coordinates of a truncated Witt vector
+to their `p ^ m`-th powers acts on it as the iterated Frobenius
+(`TruncatedWittVector.map_mk_eq_map_iterateFrobenius`).
 
 For `n ≠ 0` the zeroth coordinate is a ring homomorphism `W_n(A) →+* A`. When `A` has
 characteristic `p`, the ring `W_n(A)` has characteristic `p ^ n`, and when moreover `A` is perfect,
@@ -167,6 +170,14 @@ theorem map_frobenius_wittVector_truncate [CharP A p] (n : ℕ) (x : WittVector 
     map n (frobenius A p) (WittVector.truncate n x) =
       WittVector.truncate n (WittVector.frobenius x) := by
   rw [map_wittVector_truncate, WittVector.frobenius_eq_map_frobenius]
+
+/-- A ring endomorphism raising each coordinate of a truncated Witt vector to its `p ^ m`-th power
+acts on it as the iterated Frobenius of `A`. -/
+theorem map_mk_eq_map_iterateFrobenius [ExpChar A p] {n : ℕ} (m : ℕ) (ψ : A →+* A)
+    (x : Fin n → A) (hx : ∀ j, ψ (x j) = x j ^ p ^ m) :
+    map n ψ (mk p x) = map n (iterateFrobenius A p m) (mk p x) := by
+  ext j
+  simp [coeff_mk, hx, iterateFrobenius_def]
 
 /-- The ring isomorphism of truncated Witt vectors induced by a ring isomorphism `e`, acting on
 Witt coordinates by `e`. -/
