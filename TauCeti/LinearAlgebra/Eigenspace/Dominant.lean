@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Range
 
 /-!
@@ -39,6 +40,9 @@ subdominant subspace is `0`. The two subspaces are in general not orthogonal: fo
   both subspaces are invariant under every endomorphism commuting with `T`, in particular under
   `T` itself.
 * `Module.End.disjoint_dominantSubspace_subdominantSubspace`: the two subspaces meet only in `0`.
+* `Module.End.HasEigenvalue.of_restrict_dominantSubspace` and
+  `Module.End.HasEigenvalue.of_restrict_subdominantSubspace`: eigenvalues of the restrictions
+  come from the ambient endomorphism and satisfy the corresponding modulus bound.
 * `Module.End.dominantSubspace_sup_subdominantSubspace`: together they span the sum of all
   generalized eigenspaces of `T`.
 * `Module.End.isCompl_dominantSubspace_subdominantSubspace`: over an algebraically closed field in
@@ -121,6 +125,24 @@ theorem mapsTo_subdominantSubspace_of_comm {T g : End K V} (h : Commute T g) (α
     subdominantSubspace_le_iff.2 fun μ hμ _ hx ↦
       T.maxGenEigenspace_le_subdominantSubspace hμ (mapsTo_maxGenEigenspace_of_comm h μ hx)
   exact fun _ hx ↦ this hx
+
+/-- Eigenvalues of the restriction to the dominant subspace are eigenvalues of the ambient
+endomorphism and have modulus at least the threshold. -/
+theorem HasEigenvalue.of_restrict_dominantSubspace {T : End K V} {α : ℝ} {μ : K}
+    {hU : Set.MapsTo T (T.dominantSubspace α) (T.dominantSubspace α)}
+    (h : HasEigenvalue (T.restrict hU) μ) : T.HasEigenvalue μ ∧ α ≤ ‖μ‖ := by
+  revert h hU
+  rw [dominantSubspace_eq_iSup]
+  exact fun {_} h ↦ h.of_restrict_biSup_maxGenEigenspace (s := {z | α ≤ ‖z‖})
+
+/-- Eigenvalues of the restriction to the subdominant subspace are eigenvalues of the ambient
+endomorphism and have modulus below the threshold. -/
+theorem HasEigenvalue.of_restrict_subdominantSubspace {T : End K V} {α : ℝ} {μ : K}
+    {hV : Set.MapsTo T (T.subdominantSubspace α) (T.subdominantSubspace α)}
+    (h : HasEigenvalue (T.restrict hV) μ) : T.HasEigenvalue μ ∧ ‖μ‖ < α := by
+  revert h hV
+  rw [subdominantSubspace_eq_iSup]
+  exact fun {_} h ↦ h.of_restrict_biSup_maxGenEigenspace (s := {z | ‖z‖ < α})
 
 /-- The dominant and subdominant subspaces meet only in `0`. -/
 theorem disjoint_dominantSubspace_subdominantSubspace (T : End K V) (α : ℝ) :
