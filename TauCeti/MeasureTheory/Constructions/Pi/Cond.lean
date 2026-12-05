@@ -262,7 +262,8 @@ theorem pi_le_pi_cond_add_card_mul (μ : Measure α) [IsProbabilityMeasure μ] (
   -- of at most `0` coordinates outside `S'` is the empty one.
   have h := pi_le_choose_mul_pow_add_of_forall_card_le μ hS' h0 0 (E := E') (fun _ ↦ E')
     (fun _ _ ↦ hE') (fun T hT ↦ ?_) (fun x hx _ ↦ hx) (fun _ _ ↦ le_rfl)
-  · simpa only [zero_add, Nat.choose_one_right, pow_one, add_comm] using h
+  · simp only [zero_add, Nat.choose_one_right, pow_one] at h
+    exact h.trans_eq (add_comm _ _)
   · rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hT), Finset.coe_empty, compl_empty]
     exact dependsOn_univ _
 
