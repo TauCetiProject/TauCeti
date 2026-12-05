@@ -16,6 +16,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.OfFn
+import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Data.Fin.Basic
 
@@ -585,3 +586,12 @@ theorem sum_eq_card_nsmul_add_sum_card_filter_nsmul_sub {R : Type*} [AddCommGrou
         rw [← Finset.sum_filter, Finset.sum_const]
 
 end StrictMono
+
+/-- Sum over finite tuples by fixing all entries except one. -/
+theorem Fintype.sum_fin_tuple_insertNth {J A : Type*} [Fintype J] [AddCommMonoid A]
+    {s : ℕ} (i : Fin (s + 1)) (f : (Fin (s + 1) → J) → A) :
+    (∑ w, f w) = ∑ w : Fin s → J, ∑ j : J, f (i.insertNth j w) := by
+  classical
+  rw [← Equiv.sum_comp (Fin.insertNthEquiv (fun _ ↦ J) i) f, Fintype.sum_prod_type,
+    Finset.sum_comm]
+  rfl
