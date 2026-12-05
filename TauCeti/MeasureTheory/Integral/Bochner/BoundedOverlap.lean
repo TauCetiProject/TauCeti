@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Integrals over sets of bounded overlap
@@ -24,7 +26,9 @@ at most the sum of its integrals over them
 (`MeasureTheory.setIntegral_le_sum_setIntegral_of_subset_biUnion`), without any disjointness or
 measurability, and its average is at most the sum of its averages over them weighted by the ratios
 of the measures (`MeasureTheory.setAverage_le_sum_div_mul_setAverage_of_subset_biUnion`). This is
-how local estimates on the balls of a finite cover give a global one.
+how local estimates on the balls of a finite cover give a global one. For an additive Haar measure
+and a ball covered by balls of a common radius, it bounds a power mean over the ball by the power
+means over the cover (`MeasureTheory.setAverage_rpow_rpow_inv_le_of_subset_biUnion`).
 -/
 
 public section
@@ -98,6 +102,47 @@ theorem setAverage_le_sum_div_mul_setAverage_of_subset_biUnion {α ι : Type*}
   · simp [Measure.restrict_eq_zero.2 h0]
   · have : μ.real (t i) ≠ 0 := (ENNReal.toReal_pos h0 (ht i hi)).ne'
     field_simp
+
+section Haar
+
+open Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- **Power means over a finite cover of a ball.** If a ball `B(x₀, R)` is covered by the balls
+`B(z, ρ)`, `z ∈ Z`, on which `v ≥ 0` almost everywhere, `v^s` is integrable and
+`(⨍_{B(z, ρ)} v^s)^{1/s} ≤ T`, then `(⨍_{B(x₀, R)} v^s)^{1/s} ≤ (#Z (ρ / R)ⁿ)^{1/s} T` for an
+additive Haar measure in dimension `n`. -/
+theorem setAverage_rpow_rpow_inv_le_of_subset_biUnion {v : E → ℝ} {x₀ : E} {R ρ s T : ℝ}
+    {Z : Finset E} (hs : 0 < s) (hR : 0 < R) (hρ : 0 < ρ) (hT : 0 ≤ T)
+    (hcov : ball x₀ R ⊆ ⋃ z ∈ Z, ball z ρ) (hv0 : ∀ z ∈ Z, ∀ᵐ y ∂μ.restrict (ball z ρ), 0 ≤ v y)
+    (hint : ∀ z ∈ Z, IntegrableOn (fun y => v y ^ s) (ball z ρ) μ)
+    (hle : ∀ z ∈ Z, (⨍ y in ball z ρ, v y ^ s ∂μ) ^ s⁻¹ ≤ T) :
+    (⨍ y in ball x₀ R, v y ^ s ∂μ) ^ s⁻¹ ≤
+      (Z.card * (ρ / R) ^ Module.finrank ℝ E) ^ s⁻¹ * T := by
+  have hg0 : ∀ z ∈ Z, ∀ᵐ y ∂μ.restrict (ball z ρ), 0 ≤ v y ^ s := fun z hz =>
+    (hv0 z hz).mono fun y hy => Real.rpow_nonneg hy s
+  have hU0 := (ae_restrict_biUnion_finset_iff _ _ _).2 hg0
+  have hmean : ⨍ y in ball x₀ R, v y ^ s ∂μ ≤ Z.card * (ρ / R) ^ Module.finrank ℝ E * T ^ s := by
+    refine (setAverage_le_sum_div_mul_setAverage_of_subset_biUnion hcov
+      (fun z _ => measure_ball_lt_top.ne) hint hU0).trans ?_
+    rw [mul_assoc, ← nsmul_eq_mul, ← Finset.sum_const]
+    refine Finset.sum_le_sum fun z hz => ?_
+    have hA := average_nonneg_of_ae (hg0 z hz)
+    rw [μ.addHaar_real_ball_div_addHaar_real_ball x₀ z hR hρ]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    calc ⨍ y in ball z ρ, v y ^ s ∂μ = ((⨍ y in ball z ρ, v y ^ s ∂μ) ^ s⁻¹) ^ s :=
+          (Real.rpow_inv_rpow hA hs.ne').symm
+      _ ≤ T ^ s := Real.rpow_le_rpow (Real.rpow_nonneg hA _) (hle z hz) hs.le
+  calc (⨍ y in ball x₀ R, v y ^ s ∂μ) ^ s⁻¹
+      ≤ (Z.card * (ρ / R) ^ Module.finrank ℝ E * T ^ s) ^ s⁻¹ :=
+        Real.rpow_le_rpow (average_nonneg_of_ae (ae_restrict_of_ae_restrict_of_subset hcov hU0))
+          hmean (inv_nonneg.2 hs.le)
+    _ = (Z.card * (ρ / R) ^ Module.finrank ℝ E) ^ s⁻¹ * T := by
+        rw [Real.mul_rpow (by positivity) (Real.rpow_nonneg hT s), Real.rpow_rpow_inv hT hs.ne']
+
+end Haar
 
 /-- The power-mean inequality on a finite-measure set: the `(n + 1)`-st power of the local
 `L¹` mass is bounded by the `n`-th power of the measure times the local `(n + 1)`-st moment. -/

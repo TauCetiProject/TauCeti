@@ -238,38 +238,6 @@ private theorem add_le_mul_rpow_setAverage_add_of_ae_le {v : E → ℝ} {w : E} 
     linarith
   nlinarith [mul_nonneg hC₁.le (mul_nonneg hκ hA0), mul_nonneg (mul_nonneg hC₁.le hκ) hK]
 
-/-- The mean in `TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`:
-if `B(x₀, R)` is covered by the balls `B(z, ρ)`, `z ∈ Z`, on which `v ≥ 0` almost everywhere,
-`v^s` is integrable and `(⨍_{B(z, ρ)} v^s)^{1/s} ≤ T`, then
-`(⨍_{B(x₀, R)} v^s)^{1/s} ≤ (#Z (ρ / R)ⁿ)^{1/s} T` in dimension `n`. -/
-private theorem rpow_setAverage_rpow_le_of_subset_biUnion {v : E → ℝ} {x₀ : E} {R ρ s T : ℝ}
-    {Z : Finset E} (hs : 0 < s) (hR : 0 < R) (hρ : 0 < ρ) (hT : 0 ≤ T)
-    (hcov : ball x₀ R ⊆ ⋃ z ∈ Z, ball z ρ) (hv0 : ∀ z ∈ Z, ∀ᵐ y ∂μ.restrict (ball z ρ), 0 ≤ v y)
-    (hint : ∀ z ∈ Z, IntegrableOn (fun y => v y ^ s) (ball z ρ) μ)
-    (hle : ∀ z ∈ Z, (⨍ y in ball z ρ, v y ^ s ∂μ) ^ s⁻¹ ≤ T) :
-    (⨍ y in ball x₀ R, v y ^ s ∂μ) ^ s⁻¹ ≤
-      (Z.card * (ρ / R) ^ Module.finrank ℝ E) ^ s⁻¹ * T := by
-  have hg0 : ∀ z ∈ Z, ∀ᵐ y ∂μ.restrict (ball z ρ), 0 ≤ v y ^ s := fun z hz =>
-    (hv0 z hz).mono fun y hy => Real.rpow_nonneg hy s
-  have hU0 := (ae_restrict_biUnion_finset_iff _ _ _).2 hg0
-  have hmean : ⨍ y in ball x₀ R, v y ^ s ∂μ ≤ Z.card * (ρ / R) ^ Module.finrank ℝ E * T ^ s := by
-    refine (setAverage_le_sum_div_mul_setAverage_of_subset_biUnion hcov
-      (fun z _ => measure_ball_lt_top.ne) hint hU0).trans ?_
-    rw [mul_assoc, ← nsmul_eq_mul, ← Finset.sum_const]
-    refine Finset.sum_le_sum fun z hz => ?_
-    have hA := average_nonneg_of_ae (hg0 z hz)
-    rw [μ.addHaar_real_ball_div_addHaar_real_ball x₀ z hR hρ]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    calc ⨍ y in ball z ρ, v y ^ s ∂μ = ((⨍ y in ball z ρ, v y ^ s ∂μ) ^ s⁻¹) ^ s :=
-          (Real.rpow_inv_rpow hA hs.ne').symm
-      _ ≤ T ^ s := Real.rpow_le_rpow (Real.rpow_nonneg hA _) (hle z hz) hs.le
-  calc (⨍ y in ball x₀ R, v y ^ s ∂μ) ^ s⁻¹
-      ≤ (Z.card * (ρ / R) ^ Module.finrank ℝ E * T ^ s) ^ s⁻¹ :=
-        Real.rpow_le_rpow (average_nonneg_of_ae (ae_restrict_of_ae_restrict_of_subset hcov hU0))
-          hmean (inv_nonneg.2 hs.le)
-    _ = (Z.card * (ρ / R) ^ Module.finrank ℝ E) ^ s⁻¹ * T := by
-        rw [Real.mul_rpow (by positivity) (Real.rpow_nonneg hT s), Real.rpow_rpow_inv hT hs.ne']
-
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The cover in `TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`:
 for `R > 0` and `N > 0`, the ball `B(x₀, R)` is covered by the balls `B(z, 2R/N)` about at most
@@ -359,7 +327,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall {
           rw [mul_assoc]
           gcongr
           nlinarith
-  refine (rpow_setAverage_rpow_le_of_subset_biUnion hs hR (by positivity) (by positivity) hcovU
+  refine (setAverage_rpow_rpow_inv_le_of_subset_biUnion hs hR (by positivity) (by positivity) hcovU
     (fun z hz => hv0 z (hZsub hz)) (fun z hz => (hloc z (hZsub hz)).1) hAz).trans ?_
   rw [show 2 * ρ / R = 2 / N by rw [hρ]; field_simp, ← mul_assoc, hM]
   gcongr
