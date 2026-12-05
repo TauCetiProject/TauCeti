@@ -35,14 +35,18 @@ written `p.withDensity (‖f ·‖ₑ) ≪ q`. It is weaker than `p ≪ q`. Unde
 * `TauCeti.variance_isEstimator`: for pairwise independent samples and `f w ∈ L²(q)`, the
   estimate has variance `(∫ f² w dp - (∫ f dp)²) / n`.
 
-Separately, `TauCeti.variance_mul_isWeight_defensive_le` shows that mixing the proposal with a
-positive fraction of the target bounds the variance of the weighted integrand without a support
-condition.
+`TauCeti.variance_mul_isWeight_le_of_le` bounds the variance of the weighted integrand in terms
+of an upper bound on the weight. A defensive mixture dominates the target
+(`MeasureTheory.Measure.absolutelyContinuous_defensive`) and bounds the weight by the reciprocal
+of the target fraction (`MeasureTheory.Measure.isWeight_defensive_le`), so
+`TauCeti.variance_mul_isWeight_defensive_le` needs no support condition.
 
 ## References
 
 * Art B. Owen, *Monte Carlo theory, methods and examples*, chapter 9 (Importance sampling),
-  §9.1, Theorem 9.1 and equations (9.2) and (9.4).
+  §9.1, Theorem 9.1 and equations (9.2) and (9.4); equation (9.23), p. 28 (defensive mixtures).
+* T. Hesterberg, *Weighted average importance sampling and defensive mixture distributions*,
+  Technometrics 37 (1995), 185–194.
 -/
 
 public section
@@ -249,51 +253,76 @@ theorem variance_isEstimator [SigmaFinite p] [IsProbabilityMeasure q] {P : Measu
   · simp
   · field_simp
 
+/-- If the importance weight is bounded by `c` almost everywhere for the proposal `q` and every
+`q`-null set is `|f| p`-null, the variance of the weighted integrand is at most
+`c Var_p(f) + (c - 1) (∫ f dp)²`. -/
+theorem variance_mul_isWeight_le_of_le [IsProbabilityMeasure p] [IsProbabilityMeasure q]
+    (hf : MemLp f 2 p) (hsupport : p.withDensity (‖f ·‖ₑ) ≪ q) {c : ℝ}
+    (hw : ∀ᵐ x ∂q, isWeight p q x ≤ c) :
+    Var[fun x ↦ f x * isWeight p q x; q] ≤ c * Var[f; p] + (c - 1) * (∫ x, f x ∂p) ^ 2 := by
+  have hw' : ∀ᵐ x ∂p, ‖f x‖ₑ ≠ 0 → isWeight p q x ≤ c :=
+    (ae_withDensity_iff' hf.aestronglyMeasurable.eNorm).1 (hsupport.ae_le hw)
+  have hsq_le : ∀ᵐ x ∂p, f x ^ 2 * isWeight p q x ≤ c * f x ^ 2 := by
+    filter_upwards [hw'] with x hx
+    by_cases h : f x = 0
+    · simp [h]
+    · rw [mul_comm c]
+      exact mul_le_mul_of_nonneg_left (hx (by simpa using h)) (sq_nonneg _)
+  have hbound : Integrable (fun x ↦ c * f x ^ 2) p := hf.integrable_sq.const_mul _
+  have hsq : Integrable (fun x ↦ f x ^ 2 * isWeight p q x) p :=
+    hbound.mono_nonneg ((hf.aestronglyMeasurable.pow 2).mul
+      (measurable_isWeight p q).aestronglyMeasurable)
+      (ae_of_all _ fun x ↦ mul_nonneg (sq_nonneg _) (isWeight_nonneg p q x)) hsq_le
+  have hfw : MemLp (fun x ↦ f x * isWeight p q x) 2 q := by
+    refine (memLp_two_iff_integrable_sq
+      (integrable_mul_isWeight (q := q) (hf.integrable one_le_two)).aestronglyMeasurable).2 ?_
+    refine (integrable_mul_isWeight (q := q) hsq).congr (ae_of_all _ fun x ↦ ?_)
+    ring
+  have hsecond : (∫ x, f x ^ 2 * isWeight p q x ∂p) ≤ c * (∫ x, f x ^ 2 ∂p) := by
+    simpa only [integral_const_mul] using integral_mono_ae hsq hbound hsq_le
+  rw [variance_eq_sub hfw, variance_eq_sub hf]
+  simp only [Pi.pow_apply]
+  rw [integral_mul_isWeight_sq hf.aestronglyMeasurable hsupport hfw,
+    integral_mul_isWeight_of_withDensity_absolutelyContinuous (hf.integrable one_le_two) hsupport]
+  linarith only [hsecond]
+
+/-- A defensive mixture with a positive coefficient on the target `p` dominates `p`. -/
+theorem _root_.MeasureTheory.Measure.absolutelyContinuous_defensive
+    (p q : Measure α) {a : ℝ} (ha : 0 < a) :
+    p ≪ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
+  (Measure.absolutelyContinuous_smul (ENNReal.ofReal_pos.mpr ha).ne').add_right _
+
+/-- The importance weight against a σ-finite defensive mixture is almost everywhere bounded by
+the reciprocal of the positive target coefficient `a`. -/
+theorem _root_.MeasureTheory.Measure.isWeight_defensive_le (p q : Measure α) {a : ℝ}
+    [SigmaFinite (ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q)] (ha : 0 < a) :
+    ∀ᵐ x ∂(ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q),
+      isWeight p (ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q) x ≤ a⁻¹ := by
+  let r : Measure α := ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q
+  have ha' : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.mpr ha).ne'
+  have hle : ENNReal.ofReal a • p ≤ r := Measure.le_add_right le_rfl
+  have hdom : p ≤ (ENNReal.ofReal a)⁻¹ • r := by
+    simpa only [smul_smul, ENNReal.inv_mul_cancel ha' ENNReal.ofReal_ne_top, one_smul] using
+      smul_le_smul_left (ENNReal.ofReal a)⁻¹ hle
+  filter_upwards [Measure.rnDeriv_le_of_le_smul hdom] with x hx
+  simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha.le] using
+    ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr ha') hx
+
 /-- For the defensive mixture `a p + (1 - a) q` with `0 < a ≤ 1`, the variance of the weighted
 integrand is at most `(Var_p(f) + (1 - a) (∫ f dp)²) / a`. Neither absolute continuity of `p`
-with respect to `q` nor a support condition on `f` is needed (Owen, chapter 9, equation (9.23)). -/
+with respect to `q` nor a support condition on `f` is needed (Owen, chapter 9, equation (9.23),
+after Hesterberg). -/
 theorem variance_mul_isWeight_defensive_le [IsProbabilityMeasure p] [IsProbabilityMeasure q]
     (hf : MemLp f 2 p) {a : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1) :
     Var[fun x ↦ f x * isWeight p (ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q) x;
         ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q] ≤
       (Var[f; p] + (1 - a) * (∫ x, f x ∂p) ^ 2) / a := by
-  set r : Measure α := ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q
   have hab : ENNReal.ofReal a + ENNReal.ofReal (1 - a) = 1 := by
     rw [← ENNReal.ofReal_add ha0.le (sub_nonneg.mpr ha1), add_sub_cancel, ENNReal.ofReal_one]
-  have : IsProbabilityMeasure r := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul hab p q
-  have ha : ENNReal.ofReal a ≠ 0 := by positivity
-  have hle : ENNReal.ofReal a • p ≤ r := Measure.le_add_right le_rfl
-  have hp : p ≪ r :=
-    (Measure.AbsolutelyContinuous.rfl.smul_right ha).trans (Measure.absolutelyContinuous_of_le hle)
-  have hdom : p ≤ (ENNReal.ofReal a)⁻¹ • r := by
-    simpa only [smul_smul, ENNReal.inv_mul_cancel ha ENNReal.ofReal_ne_top, one_smul] using
-      smul_le_smul_left (ENNReal.ofReal a)⁻¹ hle
-  have hsq_le : ∀ᵐ x ∂p, f x ^ 2 * isWeight p r x ≤ a⁻¹ * f x ^ 2 := by
-    filter_upwards [hp.ae_le (Measure.rnDeriv_le_of_le_smul hdom)] with x hx
-    have hw : isWeight p r x ≤ a⁻¹ := by
-      simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha0.le] using
-        ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr ha) hx
-    rw [mul_comm (a⁻¹)]
-    exact mul_le_mul_of_nonneg_left hw (sq_nonneg _)
-  have hbound : Integrable (fun x ↦ a⁻¹ * f x ^ 2) p := hf.integrable_sq.const_mul _
-  have hsq : Integrable (fun x ↦ f x ^ 2 * isWeight p r x) p :=
-    hbound.mono_nonneg ((hf.aestronglyMeasurable.pow 2).mul
-      (measurable_isWeight p r).aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ mul_nonneg (sq_nonneg _) (isWeight_nonneg p r x)) hsq_le
-  have hfw : MemLp (fun x ↦ f x * isWeight p r x) 2 r := by
-    refine (memLp_two_iff_integrable_sq
-      (integrable_mul_isWeight (q := r) (hf.integrable one_le_two)).aestronglyMeasurable).2 ?_
-    refine (integrable_mul_isWeight (q := r) hsq).congr (ae_of_all _ fun x ↦ ?_)
-    ring
-  have hsupport : p.withDensity (‖f ·‖ₑ) ≪ r :=
-    (withDensity_absolutelyContinuous _ _).trans hp
-  have hsecond : (∫ x, f x ^ 2 * isWeight p r x ∂p) ≤ (∫ x, f x ^ 2 ∂p) / a := by
-    simpa only [integral_const_mul, div_eq_inv_mul] using integral_mono_ae hsq hbound hsq_le
-  rw [variance_eq_sub hfw, variance_eq_sub hf]
-  simp only [Pi.pow_apply]
-  rw [integral_mul_isWeight_sq hf.aestronglyMeasurable hsupport hfw,
-    integral_mul_isWeight_of_withDensity_absolutelyContinuous (hf.integrable one_le_two) hsupport]
-  rw [le_div_iff₀ ha0]
-  nlinarith only [(le_div_iff₀ ha0).1 hsecond]
+  have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul hab p q
+  have hsupport : p.withDensity (‖f ·‖ₑ) ≪ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
+    (withDensity_absolutelyContinuous _ _).trans (p.absolutelyContinuous_defensive q ha0)
+  refine (variance_mul_isWeight_le_of_le hf hsupport (p.isWeight_defensive_le q ha0)).trans_eq ?_
+  field_simp
 
 end TauCeti
