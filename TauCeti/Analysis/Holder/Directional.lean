@@ -14,6 +14,12 @@ public import TauCeti.Analysis.Holder.Jet.Bounds
 A finite family of directions with a continuous linear decomposition of each vector controls
 an entire derivative field through its directional derivatives. Such a decomposition includes
 coordinates in a finite basis and does not require the directions to be independent.
+
+Adapted from `locally_holderOnWith_iteratedFDeriv_succ_of_fderiv_apply` in
+[`ForTauCeti/Analysis/Holder/LocalJets.lean`][directional-source]. This formulation replaces
+an orthonormal basis by finite linear reconstruction and an open domain by an arbitrary set.
+
+[directional-source]: https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/96305d612c48c122cb81e152fd0268a609fe8b37/ForTauCeti/Analysis/Holder/LocalJets.lean
 -/
 
 public section
@@ -47,15 +53,7 @@ theorem holderOnWith_iteratedFDeriv_succ_of_fderiv_apply
   rw [heq] at h
   refine holderOnWith_iteratedFDeriv_succ_iff.mpr (h.mono_const ?_)
   refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right ?_ zero_le
-  have hB : ‖B i‖ ≤ ‖ℓ i‖ := by
-    refine (B i).opNorm_le_bound (norm_nonneg _) fun z ↦ ?_
-    refine ((B i) z).opNorm_le_bound (mul_nonneg (norm_nonneg _) (norm_nonneg _)) fun w ↦ ?_
-    simp only [B, ContinuousLinearMap.smulRightL_apply_apply, ContinuousLinearMap.smulRight_apply,
-      norm_smul]
-    calc
-      _ ≤ (‖ℓ i‖ * ‖w‖) * ‖z‖ :=
-        mul_le_mul_of_nonneg_right ((ℓ i).le_opNorm w) (norm_nonneg z)
-      _ = _ := by ring
-  exact NNReal.coe_le_coe.mp hB
+  exact (B i).opNNNorm_le_bound _ fun z ↦
+    (ContinuousLinearMap.nnNorm_smulRight_apply (ℓ i) z).le
 
 end TauCeti
