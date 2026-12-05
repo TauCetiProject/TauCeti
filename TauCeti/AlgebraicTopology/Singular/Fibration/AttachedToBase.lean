@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.CombinedProducts
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
-public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import TauCeti.CategoryTheory.Limits.Shapes.Products
+public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 /-!
 # Serre fibrations over relative CW complexes with all cells attached along the base
@@ -33,13 +34,15 @@ exhibit `Hₖ(p⁻¹(C), p⁻¹(D))` as the coproduct of the `Hₖ(Pⱼ, ∂Pⱼ
 (`TauCeti.TopCat.isColimitCofanSingularHomologyPreimageComplexBasePair`), and
 `Hₖ(Pⱼ, ∂Pⱼ)` is `Hₖ₋dim j` of the fibre over the centre of `j`, and zero below the dimension.
 
-The proof runs up the skeleta `Xⁿ`. In the triple `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(D))`, the maps from
-the pullbacks over the `n`-cells into `(p⁻¹(Xⁿ⁺¹), p⁻¹(D))`, followed by the projection onto
-`(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ))`, give the coproduct decomposition of the first page of the Serre spectral
-sequence (`TauCeti.TopCat.isColimitCofanSingularHomologyPreimageSkeletonPair`). So they split the
-homology sequence of the triple in every degree
-(`TauCeti.TopTriple.isIso_biprod_desc_singularHomology`), and
-`Hₖ(p⁻¹(Xⁿ⁺¹), p⁻¹(D)) ≅ ⨁_{n-cells} Hₖ(Pⱼ, ∂Pⱼ) ⊞ Hₖ(p⁻¹(Xⁿ), p⁻¹(D))`
+The proof runs up the skeleta `Xⁿ⁻¹ = skeletonLT C n`, whose cells are those of dimension below
+`n`. In the triple `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹), p⁻¹(D))`, the maps from the pullbacks over the `n`-cells
+into `(p⁻¹(Xⁿ), p⁻¹(D))`, followed by the projection onto `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, give the
+coproduct decomposition of the first page of the Serre spectral sequence
+(`TauCeti.TopCat.isColimitCofanSingularHomologyPreimageSkeletonPair`). So they split the homology
+sequence of the triple in every degree (`TauCeti.TopTriple.isIso_biprod_desc_singularHomology`):
+`Hₖ(p⁻¹(Xⁿ), p⁻¹(D)) ≅ ⨁_{n-cells} Hₖ(Pⱼ, ∂Pⱼ) ⊞ Hₖ(p⁻¹(Xⁿ⁻¹), p⁻¹(D))`. Combined with the
+decomposition of `Hₖ(p⁻¹(Xⁿ⁻¹), p⁻¹(D))` over the cells of dimension below `n`, this gives that of
+`Hₖ(p⁻¹(Xⁿ), p⁻¹(D))` over the cells of dimension at most `n`
 (`TauCeti.TopCat.isColimitCofanSingularHomologyPreimageSkeletonBasePair`). This is where the
 attachment along the base enters: for a general complex the boundary of an `n`-cell only lies in
 `Xⁿ⁻¹`, and the higher differentials of the Serre spectral sequence obstruct the splitting.
@@ -219,33 +222,12 @@ include hp
 
 omit [T2Space B] in
 /-- **The pullback over an `m`-cell has no relative homology below degree `m`.** -/
-theorem isZero_singularHomology_cellDiskPullbackPair {m k : ℕ} (j : cell C m) (hk : k < m) :
-    IsZero ((cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R) k) :=
-  isZero_singularHomology_preimage_sphere (ModuleCat.of R R)
+theorem isZero_singularHomology_cellDiskPullbackPair (M : ModuleCat.{u} R) {m k : ℕ}
+    (j : cell C m) (hk : k < m) : IsZero ((cellDiskPullbackPair p C m j).singularHomology M k) :=
+  isZero_singularHomology_preimage_sphere M
     (mem_serreFibrations_pullbackFst hp (cellULiftMap C m j)) (by simpa using hk)
 
 variable (hD : ∀ m (j : cell C m), cellFrontier m j ⊆ D)
-
-omit [T2Space B] in
-variable (C) in
-/-- The cells of dimension below `n + 1` are the `n`-cells and the cells of dimension below `n`. -/
-private def cellLtSuccEquiv (n : ℕ) :
-    cell C n ⊕ {c : Σ m, cell C m // c.fst < n} ≃ {c : Σ m, cell C m // c.fst < n + 1} where
-  toFun := Sum.elim (fun j ↦ ⟨⟨n, j⟩, Nat.lt_succ_self n⟩)
-    fun c ↦ ⟨c.val, c.property.trans (Nat.lt_succ_self n)⟩
-  invFun c := if h : c.val.fst < n then .inr ⟨c.val, h⟩ else
-    .inl (cast (congrArg (cell C) (by have := c.property; lia)) c.val.snd)
-  left_inv x := by
-    rcases x with j | c
-    · simp only [Sum.elim_inl, Nat.lt_irrefl, ↓reduceDIte]
-      exact congrArg Sum.inl (cast_eq _ _)
-    · simp [c.property]
-  right_inv := by
-    rintro ⟨⟨m, j⟩, hm⟩
-    by_cases h : m < n
-    · simp [h]
-    · obtain rfl : m = n := by lia
-      simp
 
 /-- The pullbacks over the `n`-cells, mapped into `(p⁻¹(Xⁿ), p⁻¹(D))` and then projected onto
 `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, give the coproduct decomposition of the first page of the Serre spectral
@@ -307,18 +289,31 @@ def isColimitCofanSingularHomologyPreimageSkeletonBasePair (n k : ℕ) :
     have hs (k : ℕ) : IsIso (s k ≫ TopPair.singularHomologyMap
         (TopTriple.totalToOuter.app T) (ModuleCat.of R R) k) :=
       isIso_sigmaDesc_singularHomologyMap_comp_totalToOuter hp R hD n k
-    have hsplit := TopTriple.isIso_biprod_desc_singularHomology T (ModuleCat.of R R) k (s k)
-      (s (k + 1)) (hs k) (hs (k + 1))
+    -- So the homology of the total pair is the binary coproduct of that over the `n`-cells and
+    -- that of the inner pair.
+    have hbc : IsColimit (BinaryCofan.mk (s k)
+        (TopPair.singularHomologyMap (TopTriple.innerToTotal.app T) (ModuleCat.of R R) k)) :=
+      @IsColimit.ofPointIso _ _ _ _ _ _ _ (BinaryBiproduct.isColimit _ _)
+        (TopTriple.isIso_biprod_desc_singularHomology T (ModuleCat.of R R) k (s k) (s (k + 1))
+          (hs k) (hs (k + 1)))
     -- Split the cells of dimension at most `n` into the `n`-cells and those of lower dimension.
     refine (Cofan.isColimitEquivOfEquiv (cellLtSuccEquiv C n) _).symm ?_
-    exact Cofan.isColimitOfIsIsoBiprodDesc _ (coproductIsCoproduct _) (ih k)
-      (f₁ := s k) (f₂ := TopPair.singularHomologyMap (TopTriple.innerToTotal.app T)
-        (ModuleCat.of R R) k)
-      (fun j ↦ Sigma.ι_comp_desc _ _)
-      (fun c ↦ (TopPair.singularHomologyMap_comp _ _ _ _).symm.trans (congrArg
-        (TopPair.singularHomologyMap · (ModuleCat.of R R) k)
-        (cellDiskPullbackBasePairMap_comp_innerToTotal c.val.snd (hD _ _) c.property)))
-      hsplit
+    refine IsColimit.ofIsoColimit (Cofan.isColimitOfEquiv
+      (Q := fun x ↦ (cellDiskPullbackPair p C (cellLtSuccEquiv C n x).val.fst
+        (cellLtSuccEquiv C n x).val.snd).singularHomology (ModuleCat.of R R) k) _
+      (Cofan.combPairIsColimit (coproductIsCoproduct _) (ih k) hbc) (Equiv.refl _)
+      fun | .inl _ => Iso.refl _ | .inr _ => Iso.refl _) (Cofan.ext (Iso.refl _) fun x ↦ ?_)
+    -- On `Sum.inl j` and `Sum.inr c`, `cellLtSuccEquiv` reduces to the cell itself, so the two
+    -- families of summands agree definitionally and the legs are compared up to identities.
+    rcases x with j | c
+    · exact (Category.comp_id _).trans ((Category.id_comp _).trans
+        (Sigma.ι_comp_desc (fun j : cell C n ↦ (cellDiskPullbackPair p C n j).singularHomologyMap
+          (cellDiskPullbackBasePairMap p C j (hD _ _) (Nat.lt_succ_self n)) (ModuleCat.of R R) k)
+          j))
+    · exact (Category.comp_id _).trans ((Category.id_comp _).trans
+        ((TopPair.singularHomologyMap_comp _ _ _ _).symm.trans (congrArg
+          (TopPair.singularHomologyMap · (ModuleCat.of R R) k)
+          (cellDiskPullbackBasePairMap_comp_innerToTotal c.val.snd (hD _ _) c.property))))
 
 /-- **Over a finite-dimensional complex with all cells attached along the base.** The projections
 `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(C), p⁻¹(D))` from the pullbacks of `p` over all cells `j` exhibit
@@ -352,6 +347,9 @@ def isColimitCofanSingularHomologyPreimageComplexBasePair [RelCWComplex.FiniteDi
   simp only [cofan_mk_inj, Iso.refl_hom, Category.id_comp, asIso_hom, Equiv.refl_apply]
   rw [← TopPair.singularHomologyMap_comp,
     cellDiskPullbackBasePairMap_comp_preimageSkeletonBasePairToComplex]
+  -- The right side is the leg of the reindexed cofan at `c`; it is the left side once
+  -- `cofan_mk_inj` and `Equiv.subtypeUnivEquiv_apply` unfold, which `rw` cannot do inside the
+  -- cell-dependent family.
   rfl
 
 /-- The relative homology of the pullback over an `m`-cell in degree `k ≥ m` is the homology of
@@ -381,7 +379,8 @@ def preimageComplexBasePairSingularHomologyIsoSigma [RelCWComplex.FiniteDimensio
           (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map c.val.fst c.val.snd 0} : Set E)) :=
   (Cofan.isColimitOfEquiv _ (Cofan.isColimitRestrictOfIsZero _
       (isColimitCofanSingularHomologyPreimageComplexBasePair hp R hD k) {c | c.fst ≤ k}
-      fun c hc ↦ isZero_singularHomology_cellDiskPullbackPair hp R c.snd (not_le.1 hc))
+      fun c hc ↦ isZero_singularHomology_cellDiskPullbackPair hp R (ModuleCat.of R R) c.snd
+        (not_le.1 hc))
     (Equiv.refl _)
     fun c ↦ (cellDiskPullbackPairSingularHomologyIsoSub hp R c.val.snd c.property).symm
     ).coconePointUniqueUpToIso (coproductIsCoproduct _)

@@ -82,8 +82,7 @@ fibration. For some `0 < ε ≤ δ` and every degree `k`,
 
 `Hₖ(p⁻¹(M_{c+ε}), p⁻¹(M_{c-ε}); R) ≅ ⨁_{ind x ≤ k} Hₖ₋ind x(p⁻¹(x); R)`,
 
-the sum running over the critical points `x` of `f` on the level `c` of Morse index at most `k`.
-The summand of `x` is the image of the part of `E` over the cell of `x` in its Morse chart. -/
+the sum running over the critical points `x` of `f` on the level `c` of Morse index at most `k`. -/
 theorem IsMorse.exists_singularHomology_preimageSublevelPair_iso_sigma
     (hf : IsMorse I f) (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
     (hp : TopCat.serreFibrations p) (R : Type u) [Ring R] :
@@ -95,21 +94,23 @@ theorem IsMorse.exists_singularHomology_preimageSublevelPair_iso_sigma
             (k - manifoldMorseIndex I f x)).obj (ModuleCat.of R R)).obj
               (_root_.TopCat.of (p ⁻¹' {(x : M)} : Set E))) := by
   obtain ⟨ε, hε, hεδ, ψ, hψ, hψp, h⟩ := hf.exists_sublevel_union_cells_deformation hδ hcompact
+  simp only [forall_and] at hψp
+  obtain ⟨hsrc, hzero, htarget, hform⟩ := hψp
   have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
     (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
   obtain ⟨r, -, ⟨G⟩⟩ := h ε hε le_rfl
   refine ⟨ε, hε, hεδ, fun k ↦ ?_⟩
   -- The lower sublevel with the cells of the critical points attached.
   have hball (x : ↥(criticalPoints I f ∩ f ⁻¹' {c})) : closedBall 0 √ε ⊆ (ψ x).target :=
-    (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hψp x).2.2.1
+    (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (htarget x)
   let φ := fun x ↦ (ψ x).toOpenPartialHomeomorph
-  let := morseRelCWComplex hf.contMDiff.continuous φ hψ (fun x ↦ manifoldMorseIndex I f x)
-    (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball fun x ↦ (hψp x).2.2.2
-  have := finite_morseRelCWComplex hf.contMDiff.continuous φ hψ
-    (fun x ↦ manifoldMorseIndex I f x) (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball
-    fun x ↦ (hψp x).2.2.2
-  have hCε := sublevel_union_cells_subset_sublevel φ (fun _ ↦ manifoldMorseIndex_le_finrank) hε
-    hball fun x ↦ (hψp x).2.2.2
+  have hfc := hf.contMDiff.continuous
+  have hk (x : ↥(criticalPoints I f ∩ f ⁻¹' {c})) :
+      manifoldMorseIndex I f x ≤ Module.finrank ℝ F :=
+    manifoldMorseIndex_le_finrank
+  let := morseRelCWComplex hfc φ hψ (fun x ↦ manifoldMorseIndex I f x) hk hε hball hform
+  have := finite_morseRelCWComplex hfc φ hψ (fun x ↦ manifoldMorseIndex I f x) hk hε hball hform
+  have hCε := sublevel_union_cells_subset_sublevel φ hk hε hball hform
   -- The upper sublevel deforms onto `C`, so `(p⁻¹(M_{c+ε}), p⁻¹(C))` is acyclic.
   have hacyclic (m : ℕ) : IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hCε)
       ).singularHomology (ModuleCat.of R R) m) :=
@@ -120,19 +121,18 @@ theorem IsMorse.exists_singularHomology_preimageSublevelPair_iso_sigma
       (preimage_mono (f := p) hCε)) (ModuleCat.of R R) k (hacyclic k) (hacyclic (k + 1))
   -- The homology of `(p⁻¹(C), p⁻¹(M_{c-ε}))` splits over the cells, whose centres are the
   -- critical points.
-  let eC := morseRelCWComplexCellEquiv hf.contMDiff.continuous φ hψ
-    (fun x ↦ manifoldMorseIndex I f x) (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball
-    fun x ↦ (hψp x).2.2.2
+  let eC := morseRelCWComplexCellEquiv hfc φ hψ (fun x ↦ manifoldMorseIndex I f x) hk hε hball
+    hform
   have hcentre (x : ↥(criticalPoints I f ∩ f ⁻¹' {c})) :
       map (manifoldMorseIndex I f x) ((eC _).symm ⟨x, rfl⟩) 0 = (x : M) := by
     -- The cell of `x` is that of its chart `ψ x`, whose centre `(ψ x)⁻¹ 0` is `x`.
-    refine (map_morseRelCWComplex_zero hf.contMDiff.continuous φ hψ _ _ hε hball _ _ _).trans ?_
+    refine (map_morseRelCWComplex_zero hfc φ hψ _ _ hε hball _ _ _).trans ?_
     simp only [eC, Equiv.apply_symm_apply]
-    exact (congrArg (ψ x).toOpenPartialHomeomorph.symm (hψp x).2.1.symm).trans
-      ((ψ x).toOpenPartialHomeomorph.left_inv (hψp x).1)
+    exact (congrArg (ψ x).toOpenPartialHomeomorph.symm (hzero x).symm).trans
+      ((ψ x).toOpenPartialHomeomorph.left_inv (hsrc x))
   refine ⟨(@asIso _ _ _ _ _ hincl).symm ≪≫
     TopCat.preimageComplexBasePairSingularHomologyIsoSigma hp R
-      (cellFrontier_morseRelCWComplex_subset _ φ hψ _ _ hε hball _) k ≪≫
+      (cellFrontier_morseRelCWComplex_subset hfc φ hψ _ hk hε hball hform) k ≪≫
     (Sigma.whiskerEquiv (Equiv.subtypeEquiv ((Equiv.sigmaCongrRight eC).trans
         (Equiv.sigmaFiberEquiv fun x : ↥(criticalPoints I f ∩ f ⁻¹' {c}) ↦
           manifoldMorseIndex I f x)) fun c ↦ by
