@@ -25,9 +25,9 @@ from its values on elementary tensors.
   in the interior tensor seminorm, with `lift_tmul`, `lift_ofTensor`, `norm_lift_le` and the
   uniqueness statement `lift_unique`.
 * `TauCeti.InteriorTensorProduct.map_op_smul_left_eq`: a bounded bilinear map is balanced.
-* `TauCeti.InteriorTensorProduct.compTmul g`: the bilinear map `(x, y) ↦ g (x ⊗ y)` of a continuous
-  linear map `g`, bounded with constant `‖g‖` (`norm_tensorProductLift_compTmul_le`), and the
-  inverse correspondences `lift_compTmul` (`g` is recovered by `lift`) and `compTmul_lift`.
+* `TauCeti.InteriorTensorProduct.curry g`: the bilinear map `(x, y) ↦ g (x ⊗ y)` of a continuous
+  linear map `g`, bounded with constant `‖g‖` (`norm_tensorProductLift_curry_le`), and the
+  inverse correspondences `lift_curry` (`g` is recovered by `lift`) and `curry_lift`.
 
 ## References
 
@@ -96,48 +96,45 @@ theorem lift_unique (g : InteriorTensorProduct E φ →L[ℂ] G)
   ext fun x y ↦ by rw [lift_tmul, hg]
 
 /-- The extension has norm at most the bound `C`, provided `0 ≤ C`. -/
-theorem norm_lift_le (hC : 0 ≤ C) : ‖lift f C hf‖ ≤ C := by
-  refine ContinuousLinearMap.opNorm_le_bound _ hC fun z ↦ ?_
-  induction z using induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | h t => simpa using hf t
+theorem norm_lift_le (hC : 0 ≤ C) : ‖lift f C hf‖ ≤ C :=
+  (norm_liftCLM _).trans_le (LinearMap.mkContinuous_norm_le _ hC _)
 
 end Lift
 
-section CompTmul
+section Curry
 
 /-- The bilinear map `(x, y) ↦ g (x ⊗ y)` of a continuous linear map out of `E ⊗_B F`. -/
-noncomputable def compTmul (g : InteriorTensorProduct E φ →L[ℂ] G) : E →ₗ[ℂ] F →ₗ[ℂ] G :=
+noncomputable def curry (g : InteriorTensorProduct E φ →L[ℂ] G) : E →ₗ[ℂ] F →ₗ[ℂ] G :=
   (TensorProduct.mk ℂ E F).compr₂ (g.toLinearMap ∘ₗ ofTensor E φ)
 
-@[simp] theorem compTmul_apply (g : InteriorTensorProduct E φ →L[ℂ] G) (x : E) (y : F) :
-    compTmul g x y = g (tmul E φ x y) := by
-  simp [compTmul]
+@[simp] theorem curry_apply (g : InteriorTensorProduct E φ →L[ℂ] G) (x : E) (y : F) :
+    curry g x y = g (tmul E φ x y) := by
+  simp [curry]
 
-/-- `TensorProduct.lift (compTmul g)` is `g` on the algebraic tensor product. -/
-theorem tensorProductLift_compTmul_apply (g : InteriorTensorProduct E φ →L[ℂ] G)
-    (t : E ⊗[ℂ] F) : TensorProduct.lift (compTmul g) t = g (ofTensor E φ t) :=
+/-- `TensorProduct.lift (curry g)` is `g` on the algebraic tensor product. -/
+@[simp] theorem tensorProductLift_curry_apply (g : InteriorTensorProduct E φ →L[ℂ] G)
+    (t : E ⊗[ℂ] F) : TensorProduct.lift (curry g) t = g (ofTensor E φ t) :=
   LinearMap.congr_fun (TensorProduct.lift_mk_compr₂ (g.toLinearMap ∘ₗ ofTensor E φ)) t
 
 /-- The bilinear map of a continuous linear map `g` is bounded with constant `‖g‖`. -/
-theorem norm_tensorProductLift_compTmul_le (g : InteriorTensorProduct E φ →L[ℂ] G)
-    (t : E ⊗[ℂ] F) : ‖TensorProduct.lift (compTmul g) t‖ ≤ ‖g‖ * ‖ofTensor E φ t‖ := by
-  rw [tensorProductLift_compTmul_apply]
+theorem norm_tensorProductLift_curry_le (g : InteriorTensorProduct E φ →L[ℂ] G)
+    (t : E ⊗[ℂ] F) : ‖TensorProduct.lift (curry g) t‖ ≤ ‖g‖ * ‖ofTensor E φ t‖ := by
+  rw [tensorProductLift_curry_apply]
   exact g.le_opNorm _
 
 /-- Every continuous linear map out of `E ⊗_B F` is the extension of its bilinear map. -/
-@[simp] theorem lift_compTmul [CompleteSpace G] (g : InteriorTensorProduct E φ →L[ℂ] G) {C : ℝ}
-    (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift (compTmul g) t‖ ≤ C * ‖ofTensor E φ t‖) :
-    lift (compTmul g) C hf = g :=
-  lift_unique _ _ g fun _ _ ↦ (compTmul_apply g _ _).symm
+@[simp] theorem lift_curry [CompleteSpace G] (g : InteriorTensorProduct E φ →L[ℂ] G) {C : ℝ}
+    (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift (curry g) t‖ ≤ C * ‖ofTensor E φ t‖) :
+    lift (curry g) C hf = g :=
+  lift_unique _ _ g fun _ _ ↦ (curry_apply g _ _).symm
 
 /-- Every bounded bilinear map is the bilinear map of its extension. -/
-@[simp] theorem compTmul_lift [CompleteSpace G] (f : E →ₗ[ℂ] F →ₗ[ℂ] G) {C : ℝ}
+@[simp] theorem curry_lift [CompleteSpace G] (f : E →ₗ[ℂ] F →ₗ[ℂ] G) {C : ℝ}
     (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift f t‖ ≤ C * ‖ofTensor E φ t‖) :
-    compTmul (lift f C hf) = f :=
+    curry (lift f C hf) = f :=
   LinearMap.ext₂ fun x y ↦ by simp
 
-end CompTmul
+end Curry
 
 end InteriorTensorProduct
 
