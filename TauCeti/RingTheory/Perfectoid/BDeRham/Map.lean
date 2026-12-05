@@ -236,15 +236,12 @@ theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv p e).symm = mapEquiv p e.symm 
 /-- The identity of `R` induces the identity of `B_dR⁺(R)`. -/
 @[simp]
 theorem mapEquiv_refl : mapEquiv p (RingEquiv.refl R) = RingEquiv.refl (BDeRhamPlus R p) :=
-  RingEquiv.ext fun x ↦ by
-    rw [mapEquiv_apply, RingEquiv.toRingHom_refl, map_id, RingHom.id_apply, RingEquiv.refl_apply]
+  RingEquiv.ext fun x ↦ by simp
 
 /-- The isomorphism induced by a composite is the composite of the induced isomorphisms. -/
 theorem mapEquiv_trans (e : R ≃+* S) (e' : S ≃+* T) :
     mapEquiv p (e.trans e') = (mapEquiv p e).trans (mapEquiv p e') :=
-  RingEquiv.ext fun x ↦ by
-    rw [mapEquiv_apply, RingEquiv.toRingHom_trans, map_comp, RingHom.comp_apply,
-      RingEquiv.trans_apply, mapEquiv_apply, mapEquiv_apply]
+  RingEquiv.ext fun x ↦ by simp
 
 /-- `map p f` carries the kernel of Fontaine's map on `B_dR⁺(R)` into that on `B_dR⁺(S)`. -/
 theorem map_mem_ker_fontaineThetaBDeRhamPlus (f : R →+* S) {x : BDeRhamPlus R p}
@@ -421,6 +418,8 @@ theorem isUnit_algebraMap_smul (G : Type*) [Group G] [MulSemiringAction G R] (g 
     (s : bDeRhamDenominators R p) :
     IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) (g • (s : BDeRhamPlus R p))) := by
   rw [smul_def, ← TauCeti.MulSemiringAction.toRingHom_toRingEquiv]
+  -- `RingEquiv.toMonoidHom` is an abbreviation, so membership in the comap provided by
+  -- `bDeRhamDenominators_le_comap` is membership of `BDeRhamPlus.map p e s`.
   exact IsLocalization.map_units (M := bDeRhamDenominators R p) (BDeRham R p)
     ⟨_, bDeRhamDenominators_le_comap p (MulSemiringAction.toRingEquiv G R g) s.property⟩
 
