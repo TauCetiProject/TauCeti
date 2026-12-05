@@ -32,6 +32,8 @@ of a preconnected space from second-countable pieces with countably many neighbo
   `𝔠` points; in particular so does every Polish space.
 * `Pairwise.lift_mk_le_of_isOpen_disjoint_of_denseRange`: a pairwise disjoint family of nonempty
   open sets has cardinality at most that of any dense-range index type.
+* `countable_setOf_eventually_nhdsNE_of_asymm`: a countable basis bounds the number of
+  points where an asymmetric relation holds against all sufficiently close distinct points.
 
 ## References
 
@@ -44,6 +46,31 @@ of a preconnected space from second-countable pieces with countably many neighbo
 public section
 
 open Set Function Cardinal TopologicalSpace
+
+open scoped Topology
+
+namespace TauCeti
+
+/-- For an asymmetric relation `r` on a second-countable space, there are only countably many
+points `x` such that `r y x` holds for all sufficiently close `y ≠ x`. -/
+theorem countable_setOf_eventually_nhdsNE_of_asymm {α : Type*} [TopologicalSpace α]
+    [SecondCountableTopology α] (r : α → α → Prop) [Std.Asymm r] :
+    {x | ∀ᶠ y in 𝓝[≠] x, r y x}.Countable := by
+  let points (U : countableBasis α) : Set α :=
+    {x ∈ (U : Set α) | ∀ y ∈ (U : Set α), y ≠ x → r y x}
+  have hpoints (U : countableBasis α) : (points U).Subsingleton := by
+    intro x hx y hy
+    by_contra hxy
+    have hyx : y ≠ x := fun h ↦ hxy h.symm
+    exact Std.Asymm.asymm _ _ (hy.2 x hx.1 hxy) (hx.2 y hy.1 hyx)
+  refine (countable_iUnion fun U ↦ (hpoints U).countable).mono ?_
+  intro x hx
+  have hn : {y | y ≠ x → r y x} ∈ 𝓝 x :=
+    (eventually_nhdsWithin_iff.mp hx).mono fun _ hy hne ↦ hy (mem_compl_singleton_iff.mpr hne)
+  obtain ⟨U, hU, hxU, hsub⟩ := (isBasis_countableBasis α).mem_nhds_iff.mp hn
+  exact mem_iUnion.mpr ⟨⟨U, hU⟩, hxU, fun y hy ↦ hsub hy⟩
+
+end TauCeti
 
 universe u v
 

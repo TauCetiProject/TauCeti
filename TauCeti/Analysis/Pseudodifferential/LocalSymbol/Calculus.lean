@@ -13,8 +13,8 @@ import TauCeti.Algebra.GroupWithZero.Indicator
 
 For an open set `U ⊆ ℝⁿ`, the symbols of order `m` on `U × ℝⁿ` (`TauCeti.LocalSymbol`) are the
 full symbols of pseudodifferential operators read in a chart. This file equips them with the
-first operations of the symbol calculus, as `TauCeti.Analysis.Pseudodifferential.Symbol.Basic`
-does for symbols on `ℝⁿ × ℝⁿ`:
+first operations of the symbol calculus, as `TauCeti.Analysis.Pseudodifferential.Symbol.Deriv`
+and `TauCeti.Analysis.Pseudodifferential.Symbol.Comp` do for symbols on `ℝⁿ × ℝⁿ`:
 
 * `TauCeti.LocalSymbol.comp`: the pointwise composition `b(x, ξ) ∘ a(x, ξ)` of symbols of orders
   `m'` and `m` is a symbol of order `m' + m` (the matrix product, for matrix-valued symbols);

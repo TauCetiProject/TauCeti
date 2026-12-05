@@ -138,6 +138,18 @@ theorem commutator_twistedComm_right (c : K) (x F y : A) :
     φ (qCommString q a z w r) = qCommString q a (φ z) (φ w) r := by
   simp [qCommString_def]
 
+/-- Scaling `z` by `c` and `w` by `d` scales the string of length `r` by `c^r d`. -/
+@[simp]
+theorem qCommString_smul (q : K) (a : ℤ) (c d : K) (z w : A) (r : ℕ) :
+    qCommString q a (c • z) (d • w) r = (c ^ r * d) • qCommString q a z w r := by
+  rw [qCommString_def, qCommString_def, smul_sum]
+  refine sum_congr rfl fun t ht => ?_
+  have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
+  simp only [quantumDividedPower_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  rw [← Nat.sub_add_cancel ht, pow_add, Nat.add_sub_cancel]
+  ring
+
 end QCommString
 
 end TauCeti

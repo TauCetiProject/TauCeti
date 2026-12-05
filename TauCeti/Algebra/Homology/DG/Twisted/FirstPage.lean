@@ -50,6 +50,13 @@ noncomputable abbrev twistedIndexFiltrationFunctor :
     EInt ⥤ CochainComplex (ModuleCat.{max uP uM} R) ℤ :=
   CochainComplex.filtrationFunctor (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM)
 
+/-- Below all generator indices the step `p` of `twistedIndexFiltrationFunctor` is zero. -/
+theorem isZero_twistedIndexFiltrationFunctor_obj {p : ℤ} (hp : ∀ x, p < ind x) :
+    IsZero ((m.twistedIndexFiltrationFunctor dM hM).obj p) := by
+  rw [CochainComplex.filtrationFunctor_obj, CochainComplex.filtrationEInt_coe,
+    m.twistedIndexSubobject_eq_bot hM hp]
+  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
+
 /-! ### The first page of the index spectral sequence -/
 
 /-- The step `p` of `twistedIndexFiltrationFunctor` is the subcomplex `F_p`. -/

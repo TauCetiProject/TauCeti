@@ -119,7 +119,7 @@ lemma support_posPart_disjoint_negPart (D : WeilDivisor X) :
 /-- The weighted degree splits over the positive/negative part decomposition. -/
 lemma weightedDegree_posPart_sub_weightedDegree_negPart (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D⁺ - weightedDegree w D⁻ = weightedDegree w D := by
-  rw [← weightedDegree_sub, _root_.posPart_sub_negPart D]
+  rw [← map_sub, _root_.posPart_sub_negPart D]
 
 /-- The unweighted degree splits over the positive/negative part decomposition. -/
 lemma degree_posPart_sub_degree_negPart (D : WeilDivisor X) :

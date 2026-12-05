@@ -12,6 +12,7 @@ import Mathlib.Order.Interval.Set.Union
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Geometry.Manifold.Morse.Bott.NormalSubbundle
 import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 
@@ -786,26 +787,6 @@ variable (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j))
     h.contMDiff (hdim j) (g j) (hr j))
 
 include h o
-
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
-  [∀ j, (J j).Boundaryless] in
-/-- When the negative normal bundles of the pieces relative to the metrics `g j` are oriented, they
-have Thom classes with coefficients in every field `K`. -/
-private theorem exists_isThomClass_of_orientation (j : ι) :
-    letI := (i j).normalSpaceFiberBundle hn (hdim j)
-    letI := (i j).normalSpaceVectorBundle hn (hdim j)
-    ∃ (g' : ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
-      (hV : HasLocalSubbundleFrames (P j) (Fin (r j))
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn g'.toRiemannianMetric)),
-      letI := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn g'.toRiemannianMetric)
-      letI := hV.fiberBundle
-      ∃ u, IsThomClass (R := ModuleCat.of K K) (k := K) (M := ModuleCat.of K K) (Fin (r j) → ℝ)
-        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          g'.toRiemannianMetric s) u :=
-  have hN := h.isNondegenerateCriticalSubmanifold j
-  ⟨g j, _, (hN.hasNegativeNormalThomClass_iff hn h.contMDiff (hdim j) (g j) (hr j) K).1
-    (hN.hasNegativeNormalThomClass_of_orientation hn h.contMDiff (hdim j) (g j) (hr j) (o j) K)⟩
 
 open scoped Classical in
 /-- **The homology of a critical band of a Morse–Bott function with oriented negative normal

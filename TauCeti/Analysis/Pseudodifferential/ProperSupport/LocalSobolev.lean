@@ -96,7 +96,7 @@ within the sum of the two distances (`TauCeti.Symbol.HasPropagationLE.properShar
 theorem quantizeDistribution_properSharp {b : Symbol n ℂ ℂ m'}
     (ha : a.HasNearDiagonalKernel R) (hb : b.HasNearDiagonalKernel R')
     (hc : HasNearDiagonalKernel
-      (a.properSharp (hasPropagationLE_iff.2 (hasNearDiagonalKernel_iff.1 ha)) b) R'')
+      (a.properSharp ha.hasPropagationLE b) R'')
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     quantizeDistribution hc T = quantizeDistribution ha (quantizeDistribution hb T) :=
   quantizeDistribution_comp ha hb hc (fun u ↦ TestFunction.ext fun x ↦ by

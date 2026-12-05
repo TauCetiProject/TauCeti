@@ -52,8 +52,12 @@ while its regularity and involutivity are predicates on that family.
   `C^n` vector field tangent to `D` near `x`.
 * `TauCeti.isContMDiffDistribution_top` and `TauCeti.isInvolutiveDistribution_top`: the whole
   tangent bundle is a `C^n` involutive distribution.
+* `TauCeti.isContMDiffDistribution_bot`: the zero distribution is a `C^n` distribution of rank `0`.
 * `TauCeti.IsInvolutiveDistribution.isInvolutiveDistributionOn`: an involutive distribution is
   involutive on every set.
+* `TauCeti.isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn` and
+  `TauCeti.isInvolutiveDistribution_of_locally_isInvolutiveDistributionOn`: involutivity is a local
+  property.
 * `TauCeti.mlieBracket_sum_smul_mem`: if vector fields differentiable at `x` have values and
   pairwise Lie brackets at `x` in a subspace `D` of the tangent space there, then so does the Lie
   bracket of any two of their combinations with coefficients differentiable at `x`. This is the
@@ -319,6 +323,12 @@ theorem IsContMDiffDistribution.of_le (hD : IsContMDiffDistribution I n k D) (hm
   obtain ⟨U, hU, hx, X, hX⟩ := hD x
   exact ⟨U, hU, hx, X, hX.of_le hmn⟩
 
+/-- The zero distribution is a `C^n` distribution of rank `0`: the empty family is a global frame
+of it. -/
+theorem isContMDiffDistribution_bot : IsContMDiffDistribution I n 0 (fun _ : M ↦ ⊥) :=
+  IsDistributionFrameOn.isContMDiffDistribution (X := finZeroElim)
+    ⟨fun i ↦ i.elim0, fun _ ↦ linearIndependent_empty_type, fun _ ↦ by simp⟩
+
 /-- On a manifold modelled on a finite-dimensional space, the whole tangent bundle is a `C^n`
 distribution whose rank is the dimension. The local frames are those of the trivializations of the
 tangent bundle. -/
@@ -429,6 +439,25 @@ theorem isInvolutiveDistributionOn_univ :
   refine ⟨fun hD U hU V W hV hW hVD hWD ↦
     hD hU (subset_univ U) hV hW hVD hWD, fun hD ↦ ?_⟩
   exact hD.isInvolutiveDistributionOn univ
+
+/-- **Involutivity is local.** A distribution is involutive on `s` if every point of `s` has an
+open neighbourhood `u` such that it is involutive on `s ∩ u`. -/
+theorem isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn {s : Set M}
+    (h : ∀ x ∈ s, ∃ u, IsOpen u ∧ x ∈ u ∧ IsInvolutiveDistributionOn I D (s ∩ u)) :
+    IsInvolutiveDistributionOn I D s := by
+  intro U hU hUs V W hV hW hVD hWD x hx
+  obtain ⟨u, hu, hxu, hDu⟩ := h x (hUs hx)
+  exact hDu (hU.inter hu) (inter_subset_inter_left u hUs) (hV.mono inter_subset_left)
+    (hW.mono inter_subset_left) (fun y hy ↦ hVD y hy.1) (fun y hy ↦ hWD y hy.1) x ⟨hx, hxu⟩
+
+/-- **Involutivity is local.** A distribution is involutive if every point has an open
+neighbourhood on which it is involutive. -/
+theorem isInvolutiveDistribution_of_locally_isInvolutiveDistributionOn
+    (h : ∀ x, ∃ u, IsOpen u ∧ x ∈ u ∧ IsInvolutiveDistributionOn I D u) :
+    IsInvolutiveDistribution I D := by
+  rw [← isInvolutiveDistributionOn_univ]
+  exact isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn fun x _ ↦ by
+    simpa only [univ_inter] using h x
 
 /-- The whole tangent bundle is involutive. -/
 theorem isInvolutiveDistribution_top : IsInvolutiveDistribution I (fun _ : M ↦ ⊤) :=

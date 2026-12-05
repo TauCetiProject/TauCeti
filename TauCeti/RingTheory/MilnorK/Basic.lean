@@ -441,6 +441,10 @@ theorem degree_eq_span (n : ℕ) :
 theorem symbol_mem_degree (l : List Rˣ) : symbol l ∈ degree R l.length :=
   Submodule.subset_span ⟨l, rfl, rfl⟩
 
+/-- The symbol `{g₀, …, g_{n-1}}` of an `n`-tuple of units lies in degree `n`. -/
+theorem symbol_ofFn_mem_degree {n : ℕ} (g : Fin n → Rˣ) : symbol (List.ofFn g) ∈ degree R n := by
+  simpa using symbol_mem_degree (List.ofFn g)
+
 theorem ofUnit_mem_degree_one (a : Rˣ) : ofUnit a ∈ degree R 1 := by
   simpa using symbol_mem_degree [a]
 

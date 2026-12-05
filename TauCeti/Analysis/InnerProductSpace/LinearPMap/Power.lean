@@ -14,9 +14,11 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Inverse
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
 # Spectral powers of a strictly positive operator with compact resolvent
@@ -70,6 +72,9 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
 * `LinearPMap.continuous_negPow`: along a family of operators with nonnegative quadratic forms
   whose Green operators depend continuously on a parameter in operator norm, so do the negative
   powers.
+* `LinearPMap.inv_rpow_smul_negPow_le_negPow`: the Löwner–Heinz comparison. If `D(A) ⊆ D(B)` and
+  `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B` (nonnegative form,
+  `ker B = 0`), then `c^{-s} A^{-s} ≤ B^{-s}` for `0 ≤ s ≤ 1`.
 * `LinearPMap.range_negPow_eq_of_le_one`: the ranges of all `A^{-s}` follow from those of order
   `s ≤ 1` and the action of the integer powers on a scale of subspaces.
 * `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
@@ -106,6 +111,9 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   them*, Pacific J. Math. 10 (1960), 419–437.
 * A. Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*,
   Chapter 2, §2.6.
+* K. Löwner, *Über monotone Matrixfunktionen*, Math. Z. **38** (1934), 177–216, and E. Heinz,
+  *Beiträge zur Störungstheorie der Spektralzerlegung*, Math. Ann. **123** (1951), 415–438
+  (operator monotonicity of `t ↦ t ^ s` for `0 ≤ s ≤ 1`).
 -/
 
 public section
@@ -166,6 +174,18 @@ theorem negPow_add (s t : ℝ≥0) : A.negPow hA h (s + t) = A.negPow hA h s * A
   simp only [negPow_def]
   rw [← CFC.nnrpow_eq_rpow hs, ← CFC.nnrpow_eq_rpow ht, ← CFC.nnrpow_eq_rpow (add_pos hs ht),
     CFC.nnrpow_add hs ht]
+
+/-- The square root of a negative power: `A^{-s/2} (A^{-s/2} f) = A^{-s} f`. -/
+theorem negPow_half_apply_negPow_half_apply (s : ℝ≥0) (f : H) :
+    A.negPow hA h (s / 2) (A.negPow hA h (s / 2) f) = A.negPow hA h s f := by
+  rw [← mul_apply_eq_comp, ← negPow_add hpos, add_halves]
+
+/-- The quadratic form of a negative power is a square norm:
+`re ⟪A^{-s} f, f⟫ = ‖A^{-s/2} f‖²`. -/
+theorem re_inner_negPow_apply_eq_norm_sq (s : ℝ≥0) (f : H) :
+    RCLike.re ⟪A.negPow hA h s f, f⟫_ℂ = ‖A.negPow hA h (s / 2) f‖ ^ 2 := by
+  rw [← inner_self_eq_norm_sq (𝕜 := ℂ), ← negPow_half_apply_negPow_half_apply hpos s f]
+  exact congrArg RCLike.re ((isSelfAdjoint_negPow (s / 2)).isSymmetric _ _)
 
 /-- Powers of negative powers: `(A^{-s})^t = A^{-s t}`. -/
 theorem negPow_rpow (s : ℝ≥0) (t : ℝ≥0) : A.negPow hA h s ^ (t : ℝ) = A.negPow hA h (s * t) := by
@@ -325,6 +345,34 @@ theorem continuous_negPow
     fun y ↦ greenOperator_nonneg (hB y) (hBc y) (hpos y)
 
 end Continuity
+
+/-! ### Comparison of the negative powers -/
+
+section Comparison
+
+variable {hA h} {B : H →ₗ.[ℂ] H} {hB : IsSelfAdjoint B} {hBc : B.HasCompactResolvent}
+
+/-- **The Löwner–Heinz comparison of the negative powers.** Let `A` and `B` be self-adjoint
+operators with compact resolvent, `B` with nonnegative quadratic form and trivial kernel, such
+that `D(A) ⊆ D(B)` and `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)` for some `c > 0`. Then
+`c^{-s} A^{-s} ≤ B^{-s}` for `0 ≤ s ≤ 1`. For `s = 1` this is the comparison `c⁻¹ G_A ≤ G_B` of
+the Green operators (`LinearPMap.inv_smul_greenOperator_le_greenOperator`); for `s < 1` it follows
+since `t ↦ t ^ s` is operator monotone on positive operators (`CFC.rpow_le_rpow`). -/
+theorem inv_rpow_smul_negPow_le_negPow
+    (hBpos : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : H)⟫_ℂ) (hBker : B.ker = ⊥)
+    (hdom : A.domain ≤ B.domain) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ u : A.domain, RCLike.re ⟪B (Submodule.inclusion hdom u), (u : H)⟫_ℂ ≤
+      c * RCLike.re ⟪A u, (u : H)⟫_ℂ) {s : ℝ≥0} (hs : s ≤ 1) :
+    c⁻¹ ^ (s : ℝ) • A.negPow hA h s ≤ B.negPow hB hBc s := by
+  -- The form of `A` is nonnegative, since it dominates `c⁻¹` times that of `B`.
+  have hpos (u : A.domain) : 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ :=
+    nonneg_of_mul_nonneg_right ((hBpos _).trans (hle u)) hc
+  rw [negPow_def, negPow_def,
+    ← CFC.smul_rpow (inv_nonneg.2 hc.le) _ _ (greenOperator_nonneg hA h hpos)]
+  exact CFC.rpow_le_rpow ⟨s.coe_nonneg, mod_cast hs⟩
+    (inv_smul_greenOperator_le_greenOperator hA h hB hBc hBpos hBker hdom hc hle)
+
+end Comparison
 
 /-! ### Positive powers -/
 

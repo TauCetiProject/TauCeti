@@ -22,7 +22,7 @@ every ample line bundle on `X` has positive Euler-characteristic degree
 
 The argument uses only the definition of ampleness. Some positive power `L^⊗n` has a global section
 `s` whose nonvanishing locus `X_s` is affine and nonempty. Since `X` has more than one point, it is
-not affine (`AlgebraicGeometry.Scheme.Hom.subsingleton_of_isAffine_of_universallyClosed`), so `s`
+not affine (`AlgebraicGeometry.IsAffineOpen.ne_top_of_universallyClosed`), so `s`
 vanishes somewhere. A nonzero section of a line bundle has nonnegative degree, and degree zero only
 when the line bundle is trivial
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.eulerDegree_eq_zero_iff_of_ne_zero`).
@@ -33,7 +33,7 @@ Hence `n · deg L = deg L^⊗n > 0`.
 
 This is one direction of the ampleness criterion on a proper curve, for an integral curve: an ample
 line bundle has positive degree. The converse, that a line bundle of positive degree is ample, is
-not proved here.
+proved for integral projective curves in `TauCeti.AlgebraicGeometry.Curves.Degree.Criterion`.
 
 ## Main results
 
@@ -76,13 +76,7 @@ theorem IsAmple.eulerDegree_pos [Nontrivial X] {a : LineBundleClass X} (ha : a.I
     rintro rfl
     simp at hx
   -- The section `s` vanishes somewhere, since its nonvanishing locus is affine but `X` is not.
-  have hne : L.obj.nonvanishingLocus s ≠ ⊤ := fun htop ↦ by
-    rw [htop] at hs
-    -- `IsAffineOpen U` is by definition `IsAffine U`.
-    have : IsAffine (⊤ : X.Opens) := hs
-    have : IsAffine X := IsAffine.of_isIso X.topIso.inv
-    exact not_subsingleton X
-      ((X ↘ Spec (.of k)).subsingleton_of_isAffine_of_universallyClosed)
+  have hne : L.obj.nonvanishingLocus s ≠ ⊤ := hs.ne_top_of_universallyClosed (X ↘ Spec (.of k))
   -- So `L` is not trivial, and its nonzero section gives it positive degree.
   have hdeg : 0 < L.eulerDegree k := by
     refine (L.eulerDegree_nonneg_of_ne_zero k s hs₀).lt_of_ne' fun h ↦ hne ?_
