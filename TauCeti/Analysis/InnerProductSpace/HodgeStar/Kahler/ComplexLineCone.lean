@@ -256,6 +256,31 @@ theorem neg_mul_infDist_complexLineCone_le_inner {Ω : ⋀[ℝ]^2 V}
   simpa using sub_mul_infDist_le_inner ⟨0, zero_mem J.complexLineCone⟩
     (fun _ hκ ↦ inner_nonneg_of_mem_complexLineCone hΩ hκ) η
 
+/-- **A taming form controls sums of wedges against sums of complex lines**: if
+`Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0` and `‖g v‖ ≤ K ‖v‖` for every `v`, then
+`c₀ ‖∑ᵢ vᵢ ∧ g vᵢ‖ ≤ K ⟪Ω, ∑ᵢ vᵢ ∧ J vᵢ⟫`. With `g = J` this bounds the norm on the cone of
+complex lines (`TauCeti.AlmostComplexStructure.mul_norm_le_mul_inner_of_mem_complexLineCone`);
+with `g = J - J'` it bounds how far the cone moves when `J` changes
+(`TauCeti.AlmostComplexStructure.mul_infDist_complexLineCone_le_of_mem_complexLineCone`). -/
+theorem mul_norm_sum_ιMulti_le_mul_inner_sum_ιMulti {Ω : ⋀[ℝ]^2 V} {c₀ K : ℝ} {g : V → V}
+    {n : ℕ} (hc₀ : 0 ≤ c₀) (hΩ : ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω, ιMulti ℝ 2 ![v, J v]⟫)
+    (hg : ∀ v, ‖g v‖ ≤ K * ‖v‖) (v : Fin n → V) :
+    c₀ * ‖∑ i, ιMulti ℝ 2 ![v i, g (v i)]‖ ≤ K * ⟪Ω, ∑ i, ιMulti ℝ 2 ![v i, J (v i)]⟫ := by
+  -- Each line satisfies `c₀ ‖w ∧ g w‖ ≤ c₀ ‖w‖ ‖g w‖ ≤ K c₀ ‖w‖² ≤ K Ω(w, J w)`.
+  have hline (w : V) : c₀ * ‖ιMulti ℝ 2 ![w, g w]‖ ≤ K * ⟪Ω, ιMulti ℝ 2 ![w, J w]⟫ := by
+    rcases eq_or_ne w 0 with rfl | hw
+    · simp [(ιMulti ℝ 2).map_coord_zero (m := ![(0 : V), g 0]) 0 rfl]
+    have hK₀ : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hg w))
+      (norm_pos_iff.2 hw)
+    calc c₀ * ‖ιMulti ℝ 2 ![w, g w]‖ ≤ c₀ * (‖w‖ * (K * ‖w‖)) :=
+          mul_le_mul_of_nonneg_left ((norm_ιMulti_two_le _ _).trans
+            (mul_le_mul_of_nonneg_left (hg w) (norm_nonneg w))) hc₀
+      _ = K * (c₀ * ‖w‖ ^ 2) := by ring
+      _ ≤ K * ⟪Ω, ιMulti ℝ 2 ![w, J w]⟫ := mul_le_mul_of_nonneg_left (hΩ w) hK₀
+  rw [inner_sum, Finset.mul_sum]
+  exact (mul_le_mul_of_nonneg_left (norm_sum_le _ _) hc₀).trans
+    (by rw [Finset.mul_sum]; exact Finset.sum_le_sum fun i _ ↦ hline (v i))
+
 /-- **A taming form controls the norm on the cone of complex lines**: if `Ω(v, J v) ≥ c₀ ‖v‖²`
 with `c₀ ≥ 0` and `‖J v‖ ≤ K ‖v‖` for every `v`, then `c₀ ‖κ‖ ≤ K ⟪Ω, κ⟫` for every `κ` in the
 cone. For an orthogonal `J` one can take `K = 1`. -/
@@ -263,20 +288,7 @@ theorem mul_norm_le_mul_inner_of_mem_complexLineCone {Ω κ : ⋀[ℝ]^2 V} {c�
     (hc₀ : 0 ≤ c₀) (hΩ : ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω, ιMulti ℝ 2 ![v, J v]⟫)
     (hK : ∀ v, ‖J v‖ ≤ K * ‖v‖) (hκ : κ ∈ J.complexLineCone) : c₀ * ‖κ‖ ≤ K * ⟪Ω, κ⟫ := by
   obtain ⟨n, v, rfl⟩ := mem_complexLineCone_iff.1 hκ
-  -- Each line satisfies `c₀ ‖v ∧ J v‖ ≤ c₀ ‖v‖ ‖J v‖ ≤ K c₀ ‖v‖² ≤ K Ω(v, J v)`.
-  have hline (w : V) : c₀ * ‖ιMulti ℝ 2 ![w, J w]‖ ≤ K * ⟪Ω, ιMulti ℝ 2 ![w, J w]⟫ := by
-    rcases eq_or_ne w 0 with rfl | hw
-    · simp [(ιMulti ℝ 2).map_coord_zero (m := ![(0 : V), 0]) 0 rfl]
-    have hK₀ : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hK w))
-      (norm_pos_iff.2 hw)
-    calc c₀ * ‖ιMulti ℝ 2 ![w, J w]‖ ≤ c₀ * (‖w‖ * (K * ‖w‖)) :=
-          mul_le_mul_of_nonneg_left ((norm_ιMulti_two_le _ _).trans
-            (mul_le_mul_of_nonneg_left (hK w) (norm_nonneg w))) hc₀
-      _ = K * (c₀ * ‖w‖ ^ 2) := by ring
-      _ ≤ K * ⟪Ω, ιMulti ℝ 2 ![w, J w]⟫ := mul_le_mul_of_nonneg_left (hΩ w) hK₀
-  rw [inner_sum, Finset.mul_sum]
-  exact (mul_le_mul_of_nonneg_left (norm_sum_le _ _) hc₀).trans
-    (by rw [Finset.mul_sum]; exact Finset.sum_le_sum fun i _ ↦ hline (v i))
+  exact mul_norm_sum_ιMulti_le_mul_inner_sum_ιMulti hc₀ hΩ hK v
 
 /-- **Norm control by a taming form and the distance to the cone of complex lines**: if
 `Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0` and `‖J v‖ ≤ K ‖v‖` for every `v`, and `‖Ω‖ ≤ B`, then every
@@ -379,29 +391,15 @@ theorem mul_infDist_complexLineCone_le_of_mem_complexLineCone {J' : AlmostComple
   obtain ⟨n, v, rfl⟩ := mem_complexLineCone_iff.1 hκ
   have hκ' : ∑ i, ιMulti ℝ 2 ![v i, J' (v i)] ∈ J'.complexLineCone :=
     Submodule.sum_mem _ fun i _ ↦ J'.ιMulti_mem_complexLineCone (v i)
-  -- Each line moves by `‖w ∧ (J w - J' w)‖ ≤ ε ‖w‖²`, and `c₀ ‖w‖² ≤ Ω(w, J w)`.
-  have hline (w : V) : c₀ * ‖ιMulti ℝ 2 ![w, J w] - ιMulti ℝ 2 ![w, J' w]‖ ≤
-      ε * ⟪Ω, ιMulti ℝ 2 ![w, J w]⟫ := by
-    rcases eq_or_ne w 0 with rfl | hw
-    · simp [(ιMulti ℝ 2).map_coord_zero (m := ![(0 : V), 0]) 0 rfl]
-    have hε₀ : 0 ≤ ε := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hε w))
-      (norm_pos_iff.2 hw)
-    calc c₀ * ‖ιMulti ℝ 2 ![w, J w] - ιMulti ℝ 2 ![w, J' w]‖ ≤ c₀ * (‖w‖ * (ε * ‖w‖)) := by
-          rw [← ιMulti_two_sub_right]
-          refine mul_le_mul_of_nonneg_left ((norm_ιMulti_two_le _ _).trans
-            (mul_le_mul_of_nonneg_left ?_ (norm_nonneg w))) hc₀
-          rw [norm_sub_rev]
-          exact hε w
-      _ = ε * (c₀ * ‖w‖ ^ 2) := by ring
-      _ ≤ ε * ⟪Ω, ιMulti ℝ 2 ![w, J w]⟫ := mul_le_mul_of_nonneg_left (hΩ w) hε₀
+  -- Each line moves by `w ∧ (J w - J' w)`, and `‖J w - J' w‖ ≤ ε ‖w‖`.
   calc c₀ * infDist (∑ i, ιMulti ℝ 2 ![v i, J (v i)]) (J'.complexLineCone : Set (⋀[ℝ]^2 V))
-      ≤ c₀ * ‖∑ i, (ιMulti ℝ 2 ![v i, J (v i)] - ιMulti ℝ 2 ![v i, J' (v i)])‖ := by
+      ≤ c₀ * ‖∑ i, ιMulti ℝ 2 ![v i, J (v i) - J' (v i)]‖ := by
+        simp_rw [ιMulti_two_sub_right]
         rw [Finset.sum_sub_distrib, ← dist_eq_norm]
         exact mul_le_mul_of_nonneg_left (infDist_le_dist_of_mem hκ') hc₀
-    _ ≤ ∑ i, ε * ⟪Ω, ιMulti ℝ 2 ![v i, J (v i)]⟫ :=
-        (mul_le_mul_of_nonneg_left (norm_sum_le _ _) hc₀).trans
-          (by rw [Finset.mul_sum]; exact Finset.sum_le_sum fun i _ ↦ hline (v i))
-    _ = ε * ⟪Ω, ∑ i, ιMulti ℝ 2 ![v i, J (v i)]⟫ := by rw [inner_sum, Finset.mul_sum]
+    _ ≤ ε * ⟪Ω, ∑ i, ιMulti ℝ 2 ![v i, J (v i)]⟫ :=
+        mul_norm_sum_ιMulti_le_mul_inner_sum_ιMulti (g := fun w ↦ J w - J' w) hc₀ hΩ
+          (fun w ↦ norm_sub_rev (J w) (J' w) ▸ hε w) v
 
 /-- **Lipschitz dependence of the cone of complex lines on a tamed almost complex structure.** Let
 `Ω` tame `J`, `Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0`, with `‖Ω‖ ≤ B`, and let `J'` be an almost
