@@ -24,7 +24,7 @@ logarithmic derivations are all derivations.
 *Normal crossings.* Let `I = (∏ i ∈ s, x i)` be the ideal of the reduced divisor
 `∏ i ∈ s, x i = 0`, and suppose each `x i` cancels the product of the others: `x i` divides `y`
 whenever it divides `(∏ j ∈ s.erase i, x j) * y`. This holds for prime, pairwise non-associated
-`x i` (`Finset.dvd_of_dvd_prod_erase_mul_of_prime`) and for distinct variables of a polynomial ring
+`x i` (`Prime.dvd_of_dvd_finsetProd_mul`) and for distinct variables of a polynomial ring
 over any commutative ring. Then `D` is logarithmic along `I` exactly when `x i ∣ D (x i)` for every
 `i ∈ s`, so the logarithmic derivations along `I` are the intersection of those along the
 components `(x i)`. If moreover the
@@ -220,7 +220,7 @@ section NormalCrossings
 variable {ι : Type*} {s : Finset ι} {x : ι → A}
 
 /-- Let each `x i` for `i ∈ s` cancel the product of the others, as prime, pairwise
-non-associated `x i` do (`Finset.dvd_of_dvd_prod_erase_mul_of_prime`). A derivation logarithmic
+non-associated `x i` do (`Prime.dvd_of_dvd_finsetProd_mul`). A derivation logarithmic
 along the product `∏ i ∈ s, x i` satisfies `x i ∣ D (x i)` for every `i ∈ s`. -/
 theorem dvd_apply_of_mem_logarithmic_span_singleton_prod [DecidableEq ι]
     (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {D : Derivation R A A}
@@ -233,7 +233,7 @@ theorem dvd_apply_of_mem_logarithmic_span_singleton_prod [DecidableEq ι]
 
 /-- **Logarithmic derivations along a normal crossings divisor.** Let each `x i` for `i ∈ s` cancel
 the product of the others, as prime, pairwise non-associated `x i` do
-(`Finset.dvd_of_dvd_prod_erase_mul_of_prime`). A derivation `D` is logarithmic along the product
+(`Prime.dvd_of_dvd_finsetProd_mul`). A derivation `D` is logarithmic along the product
 `∏ i ∈ s, x i` exactly when `x i ∣ D (x i)` for every `i ∈ s`. -/
 theorem mem_logarithmic_span_singleton_prod_iff [DecidableEq ι]
     (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {D : Derivation R A A} :
@@ -242,7 +242,7 @@ theorem mem_logarithmic_span_singleton_prod_iff [DecidableEq ι]
     mem_logarithmic_span_singleton_prod_of_dvd⟩
 
 /-- Let each `x i` for `i ∈ s` cancel the product of the others, as prime, pairwise non-associated
-`x i` do (`Finset.dvd_of_dvd_prod_erase_mul_of_prime`). The logarithmic derivations along the
+`x i` do (`Prime.dvd_of_dvd_finsetProd_mul`). The logarithmic derivations along the
 product `∏ i ∈ s, x i` are those logarithmic along each component `x i`. -/
 theorem logarithmic_span_singleton_prod [DecidableEq ι]
     (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) :
@@ -299,12 +299,8 @@ theorem exists_extendOfIsLocalization_eq_smul_of_mem_logarithmic
         LinearMap.compDer_apply, Algebra.linearMap_apply] at h
       rw [h]
       exact Ideal.mul_mem_left _ _ (hD _ (Ideal.mem_map_of_mem _ (Ideal.subset_span g.property)))
-    obtain ⟨⟨⟨a, ha⟩, v⟩, hv⟩ := (IsLocalization.mem_map_algebraMap_iff S T).mp hg
-    rw [← map_mul, IsLocalization.eq_iff_exists S T] at hv
-    obtain ⟨c, hc⟩ := hv
-    refine ⟨c * v, ?_⟩
-    rw [Submonoid.coe_mul, mul_assoc, mul_comm (v : A), hc]
-    exact Ideal.mul_mem_left _ _ ha
+    obtain ⟨u, hu, hmem⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff S T _ _).mp hg
+    exact ⟨⟨u, hu⟩, hmem⟩
   choose u hu using hgen
   refine ⟨(∏ g, u g) * s₀, (∏ g, (u g : A)) • δ₀, mem_logarithmic_span_iff.mpr fun g hg ↦ ?_, ?_⟩
   · convert Ideal.mul_mem_right (∏ v ∈ Finset.univ.erase ⟨g, hg⟩, (u v : A)) _ (hu ⟨g, hg⟩)
@@ -397,6 +393,7 @@ theorem mul_logarithmicBasis_repr_of_mem (hs : ∀ i, KaehlerDifferential.D R A 
 
 /-- The coordinate along `∂ⱼ`, `j ∉ s`, of a logarithmic derivation `D` in
 `Derivation.logarithmicBasis` is `D (x j)`. -/
+@[simp]
 theorem logarithmicBasis_repr_of_notMem (hs : ∀ i, KaehlerDifferential.D R A (x i) = b i)
     (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors A) (D : logarithmic R (Ideal.span {∏ i ∈ s, x i}))
@@ -446,6 +443,7 @@ theorem mul_mvPolynomialLogarithmicBasis_repr_of_mem {s : Finset σ}
 
 /-- The coordinate along `∂ⱼ`, `j ∉ s`, of a logarithmic derivation `D` in
 `Derivation.mvPolynomialLogarithmicBasis` is `D (X j)`. -/
+@[simp]
 theorem mvPolynomialLogarithmicBasis_repr_of_notMem {s : Finset σ}
     (D : logarithmic R (Ideal.span {∏ i ∈ s, (X i : MvPolynomial σ R)})) {j : σ} (hj : j ∉ s) :
     (mvPolynomialLogarithmicBasis s).repr D j =
