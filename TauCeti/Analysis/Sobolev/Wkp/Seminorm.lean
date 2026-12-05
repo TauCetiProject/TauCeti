@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Seminorms on arbitrary-order Sobolev spaces
@@ -260,19 +261,16 @@ theorem diam_rpow_mul_seminorm_ofExponentLEL_le [IsFiniteMeasure (mu.restrict (O
     · have hp : 0 < p.toReal := ENNReal.toReal_pos
         (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' (ne_top_of_le_ne_top hq hpq)
       exact sub_nonneg.2 (one_div_le_one_div_of_le hp (ENNReal.toReal_mono hq hpq))
-  -- `Ω` lies in a closed ball of radius `diam Ω`, so `μ(Ω) ≤ μ(B(0, 1)) (diam Ω) ^ n`.
-  have hball : mu Omega ≤ ENNReal.ofReal (D ^ n) * mu (Metric.ball 0 1) := by
-    rcases (Omega : Set E).eq_empty_or_nonempty with he | ⟨x, hx⟩
-    · simp [he]
-    · rw [← Measure.addHaar_closedBall mu x hD]
-      exact measure_mono fun y hy => Metric.mem_closedBall.2 (Metric.dist_le_diam_of_mem hΩ hy hx)
+  -- `μ(Ω) ≤ μ(B(0, 1)) (diam Ω) ^ n`, since `Ω` lies in a closed ball of radius `diam Ω`.
+  have hball : mu Omega ≤ mu (Metric.ball 0 1) * ENNReal.ofReal D ^ n := by
+    rw [show ENNReal.ofReal D = Metric.ediam (Omega : Set E) from
+      ENNReal.ofReal_toReal hΩ.ediam_ne_top]
+    exact (measure_mono subset_closure).trans (Measure.addHaar_closure_le_mul_ediam_pow mu _)
   have hmeas : (mu Omega ^ a).toReal ≤ mu.real (Metric.ball 0 1) ^ a * D ^ ((n : ℝ) * a) := by
     refine (ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg ha
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne))
+      (ENNReal.mul_ne_top measure_ball_lt_top.ne (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)))
         (ENNReal.rpow_le_rpow hball ha)).trans_eq ?_
-    rw [← ENNReal.toReal_rpow, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-      Real.mul_rpow (by positivity) ENNReal.toReal_nonneg, Real.rpow_natCast_mul hD, mul_comm,
-      measureReal_def]
+    simp [measureReal_def, ← ENNReal.toReal_rpow, hD, Real.mul_rpow, Real.rpow_natCast_mul]
   calc D ^ ((j : ℝ) - n / p.toReal) * seminorm k j h (ofExponentLEL hpq k u)
       ≤ D ^ ((j : ℝ) - n / p.toReal) *
           (mu.real (Metric.ball 0 1) ^ a * D ^ ((n : ℝ) * a) * seminorm k j h u) :=
