@@ -43,24 +43,6 @@ section Valuation
 
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
 
-private theorem map_residue_eq_zero_iff {u : v.integer × v.integer} :
-    Prod.map (residue v.integer) (residue v.integer) u = 0 ↔ max (v u.1) (v u.2) < 1 := by
-  simp only [Prod.ext_iff, Prod.map_fst, Prod.map_snd, Prod.fst_zero, Prod.snd_zero,
-    Valuation.integer.residue_eq_zero_iff_valuation_lt_one, max_lt_iff]
-
-private theorem exists_eq_map_subtype {w : K × K} (hw : max (v w.1) (v w.2) ≤ 1) :
-    ∃ u : v.integer × v.integer, w = Prod.map v.integer.subtype v.integer.subtype u :=
-  ⟨(⟨w.1, (le_max_left _ _).trans hw⟩, ⟨w.2, (le_max_right _ _).trans hw⟩), rfl⟩
-
-private theorem max_valuation_map_subtype_eq_one_iff {u : v.integer × v.integer} :
-    max (v (Prod.map v.integer.subtype v.integer.subtype u).1)
-        (v (Prod.map v.integer.subtype v.integer.subtype u).2) = 1 ↔
-      Prod.map (residue v.integer) (residue v.integer) u ≠ 0 := by
-  have hle : max (v u.1) (v u.2) ≤ 1 := max_le u.1.property u.2.property
-  have h : max (v u.1) (v u.2) = 1 ↔ Prod.map (residue v.integer) (residue v.integer) u ≠ 0 := by
-    rw [Ne, map_residue_eq_zero_iff, hle.lt_iff_ne, not_not]
-  simpa only [Prod.map_fst, Prod.map_snd, Subring.subtype_apply] using h
-
 private theorem valuation_le_one_of_disc_eq_one {c : K} (hdisc : v (c ^ 4 - 64) = 1) :
     v c ≤ 1 := by
   have hpow : v c ^ 4 ≤ 1 := by
@@ -77,10 +59,12 @@ private theorem max_valuation_orderTwoFormDoubling_eq_one {c : K} (hdisc : v (c 
     have hval : v ((c ^ 4 - 64 : v.integer) : K) = 1 := by exact_mod_cast hdisc
     simpa only [map_sub, map_pow, map_ofNat] using
       mt (Valuation.integer.residue_eq_zero_iff_valuation_lt_one v).mp hval.not_lt
-  obtain ⟨u, rfl⟩ := exists_eq_map_subtype v hw.le
-  rw [max_valuation_map_subtype_eq_one_iff] at hw
-  rw [← Subring.subtype_apply c, ← map_orderTwoFormDoubling,
-    max_valuation_map_subtype_eq_one_iff, map_orderTwoFormDoubling]
+  let u : v.integer × v.integer :=
+    (⟨w.1, (le_max_left _ _).trans hw.le⟩, ⟨w.2, (le_max_right _ _).trans hw.le⟩)
+  have hw_eq : w = Prod.map v.integer.subtype v.integer.subtype u := rfl
+  rw [hw_eq, Valuation.integer.max_valuation_map_subtype_eq_one_iff] at hw
+  rw [hw_eq, ← Subring.subtype_apply c, ← map_orderTwoFormDoubling,
+    Valuation.integer.max_valuation_map_subtype_eq_one_iff, map_orderTwoFormDoubling]
   exact mt (eq_zero_of_orderTwoFormDoubling_eq_zero hres) hw
 
 /-- If `c⁴ - 64` is a unit for a valuation `v`, then `orderTwoFormDoubling c` raises the maximum
