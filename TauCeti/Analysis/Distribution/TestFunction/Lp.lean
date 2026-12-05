@@ -14,7 +14,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Subtype
@@ -44,6 +44,8 @@ evaluation on integrable forms (`Distribution.extendL1`).
   product with the class of a test function is the integral of the pointwise inner product.
 * `TestFunction.hasWeakFDerivOn_ambientToLp`: the class of a test function has as weak
   derivative the class of its derivative.
+* `TestFunction.compLpL_ambientToLp_fderivCLM`: the column of that class in the direction `v` is
+  the class of `∂_v φ`.
 * `TestFunction.ambientToLp_restrict_injective`: a test function on `Ω` is determined by its class
   in `Lᵖ(μ|_Ω)` when `μ` charges every nonempty open set.
 * `TestFunction.indicatorToLp`: the class in `Lᵖ(μ)` of `1_A φ`, for a measurable set `A ⊆ Ω`.
@@ -328,6 +330,19 @@ theorem coeFn_ambientToLp_fderivCLM {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{
     ambientToLp ℝ p ν (fderivCLM ℝ n k φ) =ᵐ[ν] fun x ↦ fderiv ℝ (φ : E → F) x := by
   filter_upwards [coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := ν) (fderivCLM ℝ n k φ)] with x hx
   rw [hx, fderivCLM_apply_of_le φ hk]
+
+open scoped LineDeriv in
+/-- The class in `Lᵖ(ν)` of the directional derivative `∂_v φ` of a test function is the column in
+the direction `v` of the class of its derivative. -/
+theorem compLpL_ambientToLp_fderivCLM (φ : 𝓓(Ω, F)) (v : E) :
+    (ContinuousLinearMap.apply ℝ F v).compLpL p ν (ambientToLp ℝ p ν (fderivCLM ℝ ⊤ ⊤ φ)) =
+      ambientToLp ℝ p ν (∂_{v} φ) := by
+  refine Lp.ext ?_
+  filter_upwards [(ContinuousLinearMap.apply ℝ F v).coeFn_compLpL (p := p)
+      (ambientToLp ℝ p ν (fderivCLM ℝ ⊤ ⊤ φ)),
+    coeFn_ambientToLp_fderivCLM (p := p) (ν := ν) le_top φ,
+    coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := ν) (∂_{v} φ)] with x h₁ h₂ h₃
+  rw [h₁, h₃, ContinuousLinearMap.apply_apply, h₂, lineDerivOp_apply_eq_fderiv]
 
 /-- **A test function is determined by its class in `Lᵖ(μ|_Ω)`**, for a measure `μ` charging
 every nonempty open set. -/
