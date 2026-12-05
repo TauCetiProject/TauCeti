@@ -143,6 +143,14 @@ theorem isIso_blowupToBase_of_isSplitEpi [IsSplitEpi I.blowupToBase] : IsIso I.b
   · simp only [Category.id_comp, Category.assoc, IsSplitEpi.id, Category.comp_id]
   · simpa only [Category.id_comp] using I.isEffectiveCartier_comap_blowupToBase
 
+/-- The blowup projection of an effective Cartier divisor is an isomorphism. -/
+theorem IsEffectiveCartier.isIso_blowupToBase {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
+    IsIso I.blowupToBase := by
+  have hI' : (I.comap (𝟙 X)).IsEffectiveCartier := by rwa [comap_id]
+  have : IsSplitEpi I.blowupToBase :=
+    IsSplitEpi.mk' ⟨I.blowupLift (𝟙 X) hI', I.blowupLift_blowupToBase _ hI'⟩
+  exact I.isIso_blowupToBase_of_isSplitEpi
+
 /-- **Blowing up an effective Cartier divisor changes nothing.** The blowup `Bl_I X ⟶ X` is an
 isomorphism if and only if the centre `V(I)` is an effective Cartier divisor on `X`. -/
 @[simp]
@@ -152,11 +160,7 @@ theorem isIso_blowupToBase_iff : IsIso I.blowupToBase ↔ I.IsEffectiveCartier :
     -- Pull the exceptional divisor back along the isomorphism `(Bl_I X ⟶ X)⁻¹`.
     have h := I.isEffectiveCartier_comap_blowupToBase.comap (inv I.blowupToBase)
     rwa [← comap_comp, IsIso.inv_hom_id, comap_id] at h
-  · intro hI
-    have hI' : (I.comap (𝟙 X)).IsEffectiveCartier := by rwa [comap_id]
-    have : IsSplitEpi I.blowupToBase :=
-      IsSplitEpi.mk' ⟨I.blowupLift (𝟙 X) hI', I.blowupLift_blowupToBase _ hI'⟩
-    exact I.isIso_blowupToBase_of_isSplitEpi
+  · exact IsEffectiveCartier.isIso_blowupToBase
 
 /-- A blowup morphism admits a section exactly when its centre is an effective Cartier divisor.
 See the Stacks Project, [Lemma 31.33.5 (0806)](https://stacks.math.columbia.edu/tag/0806),

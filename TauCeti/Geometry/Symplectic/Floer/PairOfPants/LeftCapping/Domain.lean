@@ -68,6 +68,11 @@ theorem mem_cappedDomain {z : ℝ × ℝ} :
 theorem isOpen_cappedDomain : IsOpen cappedDomain :=
   isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const
 
+/-- The pair of pants lies in the capped surface. -/
+theorem thricePuncturedSphereReal_subset_cappedDomain :
+    thricePuncturedSphereReal ⊆ cappedDomain :=
+  fun _ hz ↦ (mem_thricePuncturedSphereReal_iff.1 hz).2
+
 /-- The longitudinal coordinate of the end `e` of the capped surface: on the input end at `1`
 (`true`) the first positive end coordinate of the pair of pants, on the output end (`false`) the
 first positive end coordinate of the output end recentred at `c`. -/

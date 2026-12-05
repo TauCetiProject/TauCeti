@@ -26,7 +26,9 @@ energy estimates, and the following elementary facts about it:
   (`gridNormSq_fwdQuot_le`, `gridNormSq_bwdQuot_le`), and the centered one satisfies
   `‖D₀ v‖²_h ≤ (h⁻¹)² ‖v‖²_h` (`gridNormSq_ctrQuot_le`);
 * a matrix field with `|b(j) ξ| ≤ M |ξ|` multiplies the norm by at most `M`
-  (`gridNormSq_fieldMulVec_le`, `gridNorm_fieldMulVec_le`).
+  (`gridNormSq_fieldMulVec_le`, `gridNorm_fieldMulVec_le`);
+* a state vanishing outside the lattice box `|jᵢ| ≤ J` with `|v j|² ≤ M` has
+  `‖v‖²_h ≤ (h (2J + 1))ⁿ M` (`gridNormSq_le_of_abs_le`).
 
 The discrete norm `‖v‖_h = (hⁿ Σ_j v j ⬝ᵥ v j)^{1/2}` is the square root `gridNorm` of
 `gridNormSq`. For a nonnegative mesh it satisfies the Cauchy–Schwarz inequality for
@@ -73,6 +75,23 @@ theorem pow_mul_dotProduct_self_le_gridNormSq {h : ℝ} (hh : 0 ≤ h) (v : Stat
   refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hh n)
   exact Finset.single_le_sum (f := fun j ↦ v j ⬝ᵥ v j)
     (fun j _ ↦ dotProduct_self_nonneg (v j)) (Finset.mem_insert_self j _)
+
+/-- **Box bound.** For `h ≥ 0` and `J ≥ 0`, a state vanishing outside the lattice box `|jᵢ| ≤ J`
+with `|v j|² ≤ M` everywhere has discrete squared norm at most `(h (2J + 1))ⁿ M`. -/
+theorem gridNormSq_le_of_abs_le {h M : ℝ} (hh : 0 ≤ h) {J : ℤ} (hJ : 0 ≤ J) {v : State n N}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (hM : ∀ j, v j ⬝ᵥ v j ≤ M) :
+    gridNormSq h v ≤ (h * (2 * J + 1)) ^ n * M := by
+  have hcard : ((latticeBox n J).card : ℝ) = (2 * J + 1) ^ n := by
+    rw [card_latticeBox, Nat.cast_pow, ← Int.cast_natCast,
+      Int.natCast_toNat_eq_self.2 (by omega)]
+    push_cast
+    ring
+  rw [gridNormSq_eq_sum_of_subset h v fun j hj ↦ mem_latticeBox.2 (hv j hj)]
+  calc h ^ n * ∑ j ∈ latticeBox n J, v j ⬝ᵥ v j ≤ h ^ n * ((latticeBox n J).card * M) := by
+        gcongr
+        rw [← nsmul_eq_mul]
+        exact Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ hM j
+    _ = (h * (2 * J + 1)) ^ n * M := by rw [hcard, mul_pow, mul_assoc]
 
 /-- The squared norm scales by the square of a scalar. -/
 theorem gridNormSq_smul (h c : ℝ) (v : State n N) :
