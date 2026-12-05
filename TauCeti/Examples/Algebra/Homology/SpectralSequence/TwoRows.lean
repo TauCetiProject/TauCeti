@@ -16,8 +16,9 @@ an isomorphism. With `ℤ` at the four positions these are the pages of the Serr
 of the Hopf fibration `S¹ → S³ → S²`. If `E` converges in degrees `0` to `3`, the two-row exact
 sequence `E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0}`
 (`CategoryTheory.SpectralSequence.Convergence.twoRows_exact`) gives `H^1 = H^2 = 0`
-(`isZero_abutment_one`, `isZero_abutment_two`), `H^0 ≅ E_2^{0,0}` (`isIso_twoRowsToAbutment_zero`)
-and `H^3 ≅ E_2^{2,1}` (`isIso_twoRowsFromAbutment_three`). With `ℤ` at the four positions this
+(`isZero_abutment_one` needs only `d_2` monic, `isZero_abutment_two` only `d_2` epic),
+`H^0 ≅ E_2^{0,0}` (`isIso_twoRowsToAbutment_zero`) and `H^3 ≅ E_2^{2,1}`
+(`isIso_twoRowsFromAbutment_three`). With `ℤ` at the four positions this
 gives `H^0 ≅ H^3 ≅ ℤ` and `H^1 = H^2 = 0`, the cohomology of `S³`.
 
 ## Main declarations
@@ -53,9 +54,9 @@ lemma isZero_page_two_X_of_ne_zero_of_ne_one (pq : ℤ × ℤ) (h₀ : pq.2 ≠ 
 
 include V
 
-/-- **`H^1 = 0`.** If `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is an isomorphism and `E` converges in
+/-- **`H^1 = 0`.** If `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is a monomorphism and `E` converges in
 degree `1`, then `H^1 = 0`. -/
-theorem isZero_abutment_one [IsIso ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 1 ∈ I) :
+theorem isZero_abutment_one [Mono ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 1 ∈ I) :
     IsZero (H 1).X := by
   -- In `E_2^{-1,1} ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0}`, the object `E_2^{1,0}` vanishes,
   -- and `H^1 ⟶ E_2^{0,1}` is zero since `d_2` is a monomorphism.
@@ -67,9 +68,9 @@ theorem isZero_abutment_one [IsIso ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 1 �
     exact V.twoRowsFromAbutment_d hE' h' (2, 0)
   simpa using ((V.twoRows_exact hE' h').exact 1).isZero_X₂ (hz.eq_of_src _ _) h0
 
-/-- **`H^2 = 0`.** If `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is an isomorphism and `E` converges in
+/-- **`H^2 = 0`.** If `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is an epimorphism and `E` converges in
 degree `2`, then `H^2 = 0`. -/
-theorem isZero_abutment_two [IsIso ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 2 ∈ I) :
+theorem isZero_abutment_two [Epi ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 2 ∈ I) :
     IsZero (H 2).X := by
   -- In `E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2 ⟶ E_2^{1,1} ⟶ E_2^{3,0}`, the object `E_2^{1,1}` vanishes,
   -- and `E_2^{2,0} ⟶ H^2` is zero since `d_2` is an epimorphism.
