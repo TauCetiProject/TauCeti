@@ -244,7 +244,8 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
   -- The global Hölder estimate, with `f ∈ Lʳ` for some `r ≤ q` and the bounded field `F` in
   -- `L^{n + 3}`.
   obtain ⟨r, α₀, C₀, hrq, hα₀, -, -, hreg⟩ :=
-    hΩL.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam hqn
+    hΩL.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam
+      (by simpa using hqn)
   refine ⟨α₀, hα₀, fun {β} hβ hβ1 hβα hβα₀ hβq {A F Dg f G u g KF Kg K₀ K₁} hA hAx hAs hF hf
     hug hDg hDgK hgG hGL hG0 hu => ?_⟩
   have hα : 0 < α := hβ.trans_le hβα

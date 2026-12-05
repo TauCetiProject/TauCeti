@@ -139,7 +139,8 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   obtain ⟨r, γ₀, C₀, hrq, hγ₀, -, -, hDG⟩ :=
-    hLip.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam hqn
+    hLip.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam
+      (by simpa using hqn)
   obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA hAx hAs
   have hGtop : MemLp G ⊤ (volume.restrict Ω) :=
     hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure

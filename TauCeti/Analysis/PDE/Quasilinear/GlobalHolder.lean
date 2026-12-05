@@ -45,7 +45,7 @@ uniformly elliptic on `closure Ω`, and on each bounded range of `s` Hölder in 
 `s`, is a Carathéodory coefficient satisfying these hypotheses
 (`TauCeti.PDE.caratheodory_of_holderOnWith`).
 
-Two adapters feed the estimate. On `ℝⁿ⁺¹`, for `f ∈ L^q(Ω)` with `q > n + 1`, it applies with an
+Two adapters feed the estimate. On `ℝⁿ`, for `f ∈ L^q(Ω)` with `q > n`, it applies with an
 exponent `r ≤ q` (`Set.IsLipschitzDomain.exists_le_and_ae_eq_and_holderOnWith_quasilinear`). A
 weak solution tested against test functions solves the equation against all of `H¹₀(Ω)`, in the
 form the estimate uses
@@ -140,49 +140,46 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [Dec
     ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
       (hAc.mono fun _ hx => hx.continuousAt)) hf hF hug hu hgG hG hG0
 
-/-- **The global Hölder estimate for `f ∈ L^q(Ω)` with `q > n + 1`.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded
-Lipschitz domain and `n + 1 < q ≤ ∞`. Then the estimate of
+/-- **The global Hölder estimate for `f ∈ L^q(Ω)` with `q > n`.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a
+bounded Lipschitz domain and `n < q ≤ ∞`. Then the estimate of
 `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear` holds with an exponent `r ≤ q` for
-the right-hand side `f`, so that it applies to every `f ∈ L^q(Ω)`, and with the exponent `n + 3`
-for the divergence datum `F`. As there, `α ∈ (0, 1]` and `C > 0` depend only on `Ω`, `λ`, `Λ`, `n`
-and `q`. -/
-theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear {n : ℕ}
-    {mu : Measure (EuclideanSpace ℝ (Fin (n + 1)))} [mu.IsAddHaarMeasure]
-    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
-    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) (lam Lam : ℝ)
-    {q : ℝ≥0∞} (hqn : (n : ℝ≥0∞) + 1 < q) :
+the right-hand side `f`, so that it applies to every `f ∈ L^q(Ω)`, and with the exponent `n + 2`
+for the divergence datum `F`. As there, `α ∈ (0, 1]` and `C > 0` depend only on `Ω`, `λ`, `Λ`, `q`
+and the normalization of `mu`. -/
+theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [Nonempty ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (lam Lam : ℝ)
+    {q : ℝ≥0∞} (hqn : (Fintype.card ι : ℝ≥0∞) < q) :
     ∃ (r α : ℝ≥0) (C : ℝ), (r : ℝ≥0∞) ≤ q ∧ 0 < α ∧ (α : ℝ) ≤ 1 ∧ 0 < C ∧
-      ∀ {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-        {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-        {F : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-        {u g : W1p mu Omega 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {K₀ K₁ : ℝ≥0},
-        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
-          lam Lam) →
+      ∀ {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+        {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u g : W1p mu Omega 2}
+        {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
+        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam) →
         (∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Omega)) →
         (∀ᵐ x ∂mu.restrict Omega, Continuous (A x)) →
         MemLp f r (mu.restrict Omega) →
-        MemLp F ((n + 3 : ℝ≥0) : ℝ≥0∞) (mu.restrict Omega) →
+        MemLp F ((Fintype.card ι + 2 : ℝ≥0) : ℝ≥0∞) (mu.restrict Omega) →
         u - g ∈ w1p0Submodule mu Omega 2 →
         (∀ φ : W1p0 mu Omega 2,
           energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Omega 2) =
             ∫ x in Omega, f x * W1p.value (φ : W1p mu Omega 2) x ∂mu -
               ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫ ∂mu) →
         W1p.value g =ᵐ[mu.restrict Omega] G →
-        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →
-        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀) →
-        ∃ v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
+        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
+        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
+        ∃ v : EuclideanSpace ℝ ι → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
           HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
-              (eLpNorm F ((n + 3 : ℝ≥0) : ℝ≥0∞) (mu.restrict Omega)).toReal / lam + K₀ +
-                K₁)).toNNReal α v Omega := by
+              (eLpNorm F ((Fintype.card ι + 2 : ℝ≥0) : ℝ≥0∞) (mu.restrict Omega)).toReal / lam +
+                K₀ + K₁)).toNNReal α v Omega := by
   obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
-  have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
-  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  have : (0 : ℝ) ≤ n := n.cast_nonneg
+  have hnr' : (Fintype.card ι : ℝ) < r := by exact_mod_cast hnr
+  have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
   obtain ⟨α, C, hα, hα1, hC, H⟩ := hΩ.exists_ae_eq_and_holderOnWith_quasilinear (mu := mu) hb
-    (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-    (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by rw [hcard]; linarith)
-    (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+    (lam := lam) (Lam := Lam) (r := r) (q := Fintype.card ι + 2)
+    (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by linarith) (by push_cast; linarith)
+    (by push_cast; linarith)
   exact ⟨r, α, C, hrq.le, hα, hα1, hC, H⟩
 
 /-- **Existence of Hölder continuous weak solutions of quasilinear Dirichlet problems.** Let
@@ -295,7 +292,9 @@ with `G - c ∈ L²(Ω)`. If `u ∈ H¹(Ω)` solves `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼ
 functions, then it solves it against every `φ ∈ H¹₀(Ω)` with `G` replaced by `G - c`, in the form
 `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω ⟨-(G - c), ∇φ⟩` of the global Hölder estimate
 `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`: constants have zero
-divergence. -/
+divergence. This is
+`TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner` on `B = Ω`,
+for the coefficient frozen at `u`. -/
 theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : Type*}
     [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
     {Ω : Opens (EuclideanSpace ℝ ι)} {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {lam Lam : ℝ}
@@ -320,15 +319,7 @@ theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : 
         (hAc.mono fun _ hx => hx.continuousAt)) aestronglyMeasurable_const
       aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
       (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
-  have h := forall_energyFormH1_restrictL_eq_inner_add_inner le_rfl ha hu hGc hf φ
-  rw [W1p.restrictL_self] at h
-  rw [h, L2.inner_def, L2.inner_def, sub_eq_add_neg, ← integral_neg, add_comm]
-  congr 1
-  · refine integral_congr_ae ?_
-    filter_upwards [hf.coeFn_toLp] with x hx
-    rw [hx, RCLike.inner_apply, conj_trivial, mul_comm]
-  · refine integral_congr_ae ?_
-    filter_upwards [hGc.coeFn_toLp] with x hx
-    rw [hx, inner_neg_left, neg_neg]
+  simpa only [W1p.restrictL_self] using
+    forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl ha hu hGc hf φ
 
 end TauCeti.PDE

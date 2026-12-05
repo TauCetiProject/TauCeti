@@ -171,7 +171,8 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
     (hG.mono hB).memLp_top hα hBb B.isOpen.measurableSet subset_rfl
   have hfB : MemLp f q (volume.restrict B) := hf.mono_measure hrestr
   have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hB hint hu
-    (hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+    (c := 0) (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+  simp only [sub_zero] at hw
   have hK : cthickening (R / 4) (thickening (R / 2) S) ⊆
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
     hBdef ▸ (cthickening_thickening_subset (by positivity) _ _).trans

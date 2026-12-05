@@ -132,11 +132,13 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   obtain ⟨r, γ₀, C₀, hrq, hγ₀, hγ₀1, hC₀, hDG⟩ :=
-    hΩL.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam hqn
+    hΩL.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam
+      (by simpa using hqn)
   set μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))
   set d := diam (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
   obtain ⟨cf, hcf⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ) (E := ℝ) hrq
-  set BG := (μ univ ^ (((n + 3 : ℝ≥0) : ℝ≥0∞).toReal⁻¹) * ENNReal.ofReal (D * d ^ (α : ℝ))).toReal
+  set BG := (μ univ ^ (((Fintype.card (Fin (n + 1)) + 2 : ℝ≥0) : ℝ≥0∞).toReal⁻¹) *
+    ENNReal.ofReal (D * d ^ (α : ℝ))).toReal
   refine ⟨γ₀, (C₀ * (cf * D / lam + BG / lam)).toNNReal, hγ₀, by exact_mod_cast hγ₀1,
     fun {u A G f Kx L KG} hA hAx hAs hG hKG hf hfD hu => ?_⟩
   have hlam : 0 < lam := (hA 0).pos
@@ -166,7 +168,8 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
     refine le_trans ?_ (mul_le_mul_of_nonneg_left hfD cf.coe_nonneg)
     simpa using ENNReal.toReal_mono
       (ENNReal.mul_ne_top ENNReal.coe_ne_top hf.eLpNorm_ne_top) (hcf f)
-  have hFr : (eLpNorm (fun x => -(G x - c)) ((n + 3 : ℝ≥0) : ℝ≥0∞) μ).toReal ≤ BG :=
+  have hFr : (eLpNorm (fun x => -(G x - c)) ((Fintype.card (Fin (n + 1)) + 2 : ℝ≥0) : ℝ≥0∞)
+      μ).toReal ≤ BG :=
     ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity)
       (measure_ne_top μ univ)) ENNReal.ofReal_ne_top) (eLpNorm_le_of_ae_bound
         hFtop.aestronglyMeasurable (ae_restrict_of_forall_mem Ω.isOpen.measurableSet hGc))
