@@ -50,8 +50,6 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
   denominator of `f` does not vanish at `t`.
 * `TauCeti.RationalSpecialization.algebraMap_regularEval`: `regularEval t` is the residue map of
   the place `T = t`.
-* `TauCeti.RationalSpecialization.sub_C_regularEval_mem_filtration_one`: a function regular at
-  `t` differs from its value at `t` by a function vanishing at `t`.
 * `TauCeti.RationalSpecialization.coeff_specialize`,
   `TauCeti.RationalSpecialization.specialize_map_subtype`,
   `TauCeti.RationalSpecialization.specialize_add` and
@@ -197,17 +195,6 @@ theorem algebraMap_regularEval (t : K) (f : regularSubring t) :
     Place.residue_algebraMap_adicOfIrreducible_X_sub_C] at hres
   rw [regularEval_apply, RatFunc.eval_id_eq_div, map_div₀, ← hres,
     mul_div_cancel_right₀ _ ((_root_.map_ne_zero _).mpr (mem_regularSubring_iff.mp f.property))]
-
-/-- A function regular at `t` agrees with its value at `t` to first order: `f - f(t)` vanishes at
-the place `T = t`. -/
-theorem sub_C_regularEval_mem_filtration_one (t : K) (f : regularSubring t) :
-    (f : RatFunc K) - RatFunc.C (regularEval t f) ∈
-      (Place.adicOfIrreducible (irreducible_X_sub_C t)).filtration 1 := by
-  have h := (Place.adicOfIrreducible (irreducible_X_sub_C t)).residue_eq_iff_sub_mem_filtration_one
-    (y := ⟨f, mem_regularSubring_iff_mem_integers.mp f.property⟩)
-    (z := algebraMap K _ (regularEval t f))
-  rw [← algebraMap_regularEval] at h
-  simpa [RatFunc.algebraMap_eq_C] using h.mp rfl
 
 /-! ### Specialization of polynomials -/
 
