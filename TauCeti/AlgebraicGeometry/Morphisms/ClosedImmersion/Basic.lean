@@ -19,6 +19,8 @@ When the morphism is itself a closed immersion, so is the lift
 This file packages that lift in `Over S`, for use with structure maps of group schemes, and as
 the bijection `TauCeti.AlgebraicGeometry.overHomEquivOfIsClosedImmersion` between morphisms into the
 source of a closed immersion and morphisms into its target whose kernel contains its kernel.
+The closed subscheme of an ideal sheaf of a scheme over `S` is a scheme over `S`, with a closed
+immersion into it (`AlgebraicGeometry.Scheme.IdealSheafData.subschemeOverι`).
 Sections over a base with at most one point are also closed immersions.
 
 A closed immersion also preserves the height of every point for the specialization order
@@ -204,3 +206,20 @@ theorem overHomEquivOfIsClosedImmersion_symm_comp
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- The closed subscheme cut out by an ideal sheaf `I` of a scheme `X` over `S`, as a scheme over
+`S` through `X`, with its inclusion into `X`. -/
+noncomputable abbrev subschemeOverι {S : Scheme.{u}} {X : Over S} (I : X.left.IdealSheafData) :
+    Over.mk (I.subschemeι ≫ X.hom) ⟶ X :=
+  Over.homMk I.subschemeι
+
+instance {S : Scheme.{u}} {X : Over S} (I : X.left.IdealSheafData) :
+    IsClosedImmersion I.subschemeOverι.left :=
+  inferInstanceAs (IsClosedImmersion I.subschemeι)
+
+instance {S : Scheme.{u}} {X : Over S} (I : X.left.IdealSheafData) : Mono I.subschemeOverι :=
+  (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono I.subschemeι))
+
+end AlgebraicGeometry.Scheme.IdealSheafData

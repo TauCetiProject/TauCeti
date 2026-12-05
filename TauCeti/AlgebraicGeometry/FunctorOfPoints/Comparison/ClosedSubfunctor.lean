@@ -40,7 +40,9 @@ in particular in any field, but different closed subfunctors.
 * `TauCeti.CommAlgCat.subfunctorOfIdealSheaf_le_subfunctorOfIdealSheaf_iff`:
   `I ↦ subfunctorOfIdealSheaf X I` reverses and reflects the order.
 * `TauCeti.CommAlgCat.idealOfClosedSubfunctor`: the ideal sheaf cutting out a closed subfunctor,
-  glued from its ideals at points, with `subfunctorOfIdealSheaf_idealOfClosedSubfunctor`.
+  glued from its ideals at points, with the round trips
+  `subfunctorOfIdealSheaf_idealOfClosedSubfunctor` and
+  `idealOfClosedSubfunctor_subfunctorOfIdealSheaf`.
 * `TauCeti.CommAlgCat.idealSheafEquivClosedSubfunctor`: ideal sheaves of `X` are the closed
   subfunctors of its points functor, order-reversingly.
 * `TauCeti.CommAlgCat.isClosedImmersion_iff_pointsFunctor`: a morphism over `Spec R` is a closed
@@ -48,8 +50,8 @@ in particular in any field, but different closed subfunctors.
   closed subfunctor.
 * `TauCeti.CommAlgCat.closedSubfunctor_eq_preimage_subfunctorOfIdealSheaf`: on `Spec A`, the
   native affine closed subfunctor `V(I)` is the closed subfunctor of the ideal sheaf of `I`.
-* `TauCeti.CommAlgCat.mem_subfunctorOfIdealSheaf_powIdealSheaf_two_iff_one`,
-  `TauCeti.CommAlgCat.subfunctorOfIdealSheaf_powIdealSheaf_two_ne_one`: the check on `V(t²)` and
+* `TauCeti.CommAlgCat.mem_subfunctorOfIdealSheaf_idealSheafXPow_two_iff_one`,
+  `TauCeti.CommAlgCat.subfunctorOfIdealSheaf_idealSheafXPow_two_ne_one`: the check on `V(t²)` and
   `V(t)`.
 
 ## References
@@ -214,6 +216,12 @@ theorem exists_closedSubfunctor_of_isClosedImmersion {Y : Over (Spec (CommRingCa
             congrArg _ (overHomEquivOfIsClosedImmersion_apply_coe f y).symm,
     by ext A y; exact (overHomEquivOfIsClosedImmersion_apply_coe f y).symm⟩
 
+/-- The ideal sheaf cutting out the closed subfunctor of an ideal sheaf `I` is `I`. -/
+@[simp]
+theorem idealOfClosedSubfunctor_subfunctorOfIdealSheaf (I : X.left.IdealSheafData)
+    (hI : IsClosedSubfunctor (subfunctorOfIdealSheaf X I)) : idealOfClosedSubfunctor hI = I :=
+  subfunctorOfIdealSheaf_injective (subfunctorOfIdealSheaf_idealOfClosedSubfunctor _)
+
 variable (X) in
 /-- **Ideal sheaves are closed subfunctors.** The ideal sheaves `I` of an LRS-scheme `X` over
 `Spec R` correspond to the closed subfunctors of its points functor, by
@@ -224,14 +232,11 @@ noncomputable def idealSheafEquivClosedSubfunctor :
   toFun I := OrderDual.toDual
     ⟨subfunctorOfIdealSheaf X I, isClosedSubfunctor_subfunctorOfIdealSheaf I⟩
   invFun G := idealOfClosedSubfunctor (OrderDual.ofDual G).property
-  left_inv _ :=
-    subfunctorOfIdealSheaf_injective (subfunctorOfIdealSheaf_idealOfClosedSubfunctor _)
-  right_inv G := OrderDual.ofDual.injective
+  left_inv I := idealOfClosedSubfunctor_subfunctorOfIdealSheaf I _
+  right_inv _ := OrderDual.ofDual.injective
     (Subtype.ext (subfunctorOfIdealSheaf_idealOfClosedSubfunctor _))
-  map_rel_iff' := by
-    intro I J
-    rw [Equiv.coe_fn_mk, OrderDual.toDual_le_toDual, Subtype.mk_le_mk,
-      subfunctorOfIdealSheaf_le_subfunctorOfIdealSheaf_iff]
+  -- The order on the order dual of the subtype is the reversed order on subfunctors.
+  map_rel_iff' := subfunctorOfIdealSheaf_le_subfunctorOfIdealSheaf_iff
 
 @[simp]
 theorem idealSheafEquivClosedSubfunctor_apply_coe (I : X.left.IdealSheafData) :
@@ -248,19 +253,6 @@ theorem idealSheafEquivClosedSubfunctor_symm_apply
       idealOfClosedSubfunctor (OrderDual.ofDual G).property :=
   (rfl)
 
-variable (X) in
-/-- The closed subscheme cut out by an ideal sheaf `I`, as an LRS-scheme over `Spec R`, with its
-inclusion into `X`. -/
-noncomputable abbrev closedOverι (I : X.left.IdealSheafData) :
-    Over.mk (I.subschemeι ≫ X.hom) ⟶ X :=
-  Over.homMk I.subschemeι
-
-instance (I : X.left.IdealSheafData) : IsClosedImmersion (closedOverι X I).left :=
-  inferInstanceAs (IsClosedImmersion I.subschemeι)
-
-instance (I : X.left.IdealSheafData) : Mono (closedOverι X I) :=
-  (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono I.subschemeι))
-
 /-- A morphism `f : Y ⟶ X` all of whose points factor through the closed subscheme of `I` factors
 on points through it. -/
 private noncomputable def pointsLiftToClosed {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
@@ -268,18 +260,18 @@ private noncomputable def pointsLiftToClosed {Y : Over (Spec (CommRingCat.of R))
     (h : ∀ (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (y : ((pointsFunctor R).obj Y).obj A),
       I ≤ (y ≫ f).left.ker) :
     (pointsFunctor R).obj Y ⟶ (pointsFunctor R).obj (Over.mk (I.subschemeι ≫ X.hom)) where
-  app A := TypeCat.ofHom fun y ↦ (overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
+  app A := TypeCat.ofHom fun y ↦ (overHomEquivOfIsClosedImmersion I.subschemeOverι).symm
     ⟨y ≫ f, I.ker_subschemeι.le.trans (h A y)⟩
   naturality A B g := by
     ext y
-    refine (cancel_mono (closedOverι X I)).1 ?_
+    refine (cancel_mono I.subschemeOverι).1 ?_
     -- Unfold both sides to composites in `Over (Spec R)`: the values of the points functor are
     -- hom types only up to unfolding, so `pointsFunctor_obj_map_apply` does not rewrite here.
-    change (overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
-        ⟨((algSpec (CommRingCat.of R)).map g.unop ≫ y) ≫ f, _⟩ ≫ closedOverι X I =
+    change (overHomEquivOfIsClosedImmersion I.subschemeOverι).symm
+        ⟨((algSpec (CommRingCat.of R)).map g.unop ≫ y) ≫ f, _⟩ ≫ I.subschemeOverι =
       ((algSpec (CommRingCat.of R)).map g.unop ≫
-        (overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
-          ⟨y ≫ f, I.ker_subschemeι.le.trans (h A y)⟩) ≫ closedOverι X I
+        (overHomEquivOfIsClosedImmersion I.subschemeOverι).symm
+          ⟨y ≫ f, I.ker_subschemeι.le.trans (h A y)⟩) ≫ I.subschemeOverι
     rw [overHomEquivOfIsClosedImmersion_symm_comp, Category.assoc,
       overHomEquivOfIsClosedImmersion_symm_comp]
     exact Category.assoc _ _ _
@@ -287,7 +279,7 @@ private noncomputable def pointsLiftToClosed {Y : Over (Spec (CommRingCat.of R))
 private theorem pointsLiftToClosed_app_comp {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
     (I : X.left.IdealSheafData) (h) (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (y : ((pointsFunctor R).obj Y).obj A) :
-    (pointsLiftToClosed f I h).app A y ≫ closedOverι X I = y ≫ f :=
+    (pointsLiftToClosed f I h).app A y ≫ I.subschemeOverι = y ≫ f :=
   overHomEquivOfIsClosedImmersion_symm_comp _ _
 
 /-- If the points of `f : Y ⟶ X` factor bijectively through the closed subscheme of `I`, then `f`
@@ -301,7 +293,7 @@ private theorem isClosedImmersion_of_isIso_pointsLiftToClosed {Y : Over (Spec (C
     rw [Functor.FullyFaithful.map_preimage]
     infer_instance
   have : IsIso m := (fullyFaithfulPointsFunctor R).isIso_of_isIso_map m
-  have hm : m ≫ closedOverι X I = f := (fullyFaithfulPointsFunctor R).map_injective (by
+  have hm : m ≫ I.subschemeOverι = f := (fullyFaithfulPointsFunctor R).map_injective (by
     rw [Functor.map_comp, Functor.FullyFaithful.map_preimage]
     ext A y
     exact pointsLiftToClosed_app_comp f I h A y)
@@ -334,17 +326,17 @@ theorem isClosedImmersion_iff_pointsFunctor {Y : Over (Spec (CommRingCat.of R))}
     intro A
     rw [isIso_iff_bijective]
     refine ⟨fun y y' hyy ↦ ?_, fun z ↦ ?_⟩
-    · have h := congrArg (· ≫ closedOverι X I) hyy
+    · have h := congrArg (· ≫ I.subschemeOverι) hyy
       simp only [pointsLiftToClosed_app_comp] at h
       -- Fold `y ≫ f` back to `(pointsFunctor R).map f` applied to `y`: rewriting with
       -- `pointsFunctor_map_app_apply` fails, `y` being a hom only up to unfolding.
       change ((pointsFunctor R).map f).app A y = ((pointsFunctor R).map f).app A y' at h
       rw [hpt, hpt] at h
       exact (isIso_iff_bijective (e.hom.app A)).1 inferInstance |>.1 (Subtype.val_injective h)
-    · have hz : z ≫ closedOverι X I ∈ G.obj A := by
+    · have hz : z ≫ I.subschemeOverι ∈ G.obj A := by
         rw [← subfunctorOfIdealSheaf_idealOfClosedSubfunctor hG]
         exact I.ker_subschemeι.symm.le.trans (Hom.le_ker_comp _ _)
-      refine ⟨e.inv.app A ⟨z ≫ closedOverι X I, hz⟩, (cancel_mono (closedOverι X I)).1 ?_⟩
+      refine ⟨e.inv.app A ⟨z ≫ I.subschemeOverι, hz⟩, (cancel_mono I.subschemeOverι).1 ?_⟩
       rw [pointsLiftToClosed_app_comp]
       -- Fold `_ ≫ f` back to `(pointsFunctor R).map f`, as in the injectivity half.
       change ((pointsFunctor R).map f).app A _ = _
@@ -363,49 +355,49 @@ noncomputable abbrev affineLineOver : Over (Spec (CommRingCat.of R)) :=
 
 variable (R) in
 /-- The ideal sheaf of `𝔸¹` of the closed subscheme `V(tⁿ)`. -/
-noncomputable abbrev powIdealSheaf (n : ℕ) :
+noncomputable abbrev idealSheafXPow (n : ℕ) :
     (Spec (CommRingCat.of (Polynomial R))).IdealSheafData :=
   IdealSheafData.ofIdealTop ((Ideal.span {(Polynomial.X : Polynomial R) ^ n}).map
     (ΓSpecIso (CommRingCat.of (Polynomial R))).inv.hom)
 
 /-- A point of `𝔸¹`, an `R`-algebra map `φ : R[t] ⟶ A`, factors through `V(tⁿ)` iff `φ(t)ⁿ = 0`. -/
-theorem mem_subfunctorOfIdealSheaf_powIdealSheaf_iff (n : ℕ) {A : CommAlgCat.{u} R}
+theorem mem_subfunctorOfIdealSheaf_idealSheafXPow_iff (n : ℕ) {A : CommAlgCat.{u} R}
     (φ : CommAlgCat.of R (Polynomial R) ⟶ A) :
     (algSpec (CommRingCat.of R)).map φ.op ∈
-        (subfunctorOfIdealSheaf (affineLineOver R) (powIdealSheaf R n)).obj (op (op A)) ↔
+        (subfunctorOfIdealSheaf (affineLineOver R) (idealSheafXPow R n)).obj (op (op A)) ↔
       φ Polynomial.X ^ n = 0 := by
   -- Unfold membership at the point `Spec φ`; `mem_subfunctorOfIdealSheaf_iff` does not rewrite,
   -- since `(algSpec R).map φ.op` is a point of `𝔸¹` only after unfolding the points functor.
-  change powIdealSheaf R n ≤ (Spec.map (CommRingCat.ofHom φ.hom.toRingHom)).ker ↔ _
+  change idealSheafXPow R n ≤ (Spec.map (CommRingCat.ofHom φ.hom.toRingHom)).ker ↔ _
   rw [Ideal.ofIdealTop_le_ker_Spec_map_iff, Ideal.span_le, Set.singleton_subset_iff,
     SetLike.mem_coe, RingHom.mem_ker, ← map_pow]
   rfl
 
 /-- **`V(t²)` and `V(t)` have the same points with values in a reduced ring**, in particular the
 same field-valued points. -/
-theorem mem_subfunctorOfIdealSheaf_powIdealSheaf_two_iff_one {K : Type u} [CommRing K] [IsReduced K]
-    [Algebra R K]
+theorem mem_subfunctorOfIdealSheaf_idealSheafXPow_two_iff_one {K : Type u} [CommRing K]
+    [IsReduced K] [Algebra R K]
     (x : ((pointsFunctor R).obj (affineLineOver R)).obj (op (op (CommAlgCat.of R K)))) :
-    x ∈ (subfunctorOfIdealSheaf (affineLineOver R) (powIdealSheaf R 2)).obj _ ↔
-      x ∈ (subfunctorOfIdealSheaf (affineLineOver R) (powIdealSheaf R 1)).obj _ := by
+    x ∈ (subfunctorOfIdealSheaf (affineLineOver R) (idealSheafXPow R 2)).obj _ ↔
+      x ∈ (subfunctorOfIdealSheaf (affineLineOver R) (idealSheafXPow R 1)).obj _ := by
   obtain ⟨φ, rfl⟩ := (AlgebraicGeometry.algSpecHomEquivAlgHom (R := CommRingCat.of R)
     (CommAlgCat.of R (Polynomial R)) (CommAlgCat.of R K)).symm.surjective x
   rw [AlgebraicGeometry.algSpecHomEquivAlgHom_symm_apply]
-  refine (mem_subfunctorOfIdealSheaf_powIdealSheaf_iff 2 _).trans
-    (Iff.trans ?_ (mem_subfunctorOfIdealSheaf_powIdealSheaf_iff 1 _).symm)
+  refine (mem_subfunctorOfIdealSheaf_idealSheafXPow_iff 2 _).trans
+    (Iff.trans ?_ (mem_subfunctorOfIdealSheaf_idealSheafXPow_iff 1 _).symm)
   rw [pow_one]
   exact ⟨eq_zero_of_pow_eq_zero, fun h ↦ by rw [h, zero_pow two_ne_zero]⟩
 
 /-- **`V(t²)` and `V(t)` are different closed subfunctors** for `R ≠ 0`: the ideal sheaves differ,
 although their closed subsets agree. -/
-theorem subfunctorOfIdealSheaf_powIdealSheaf_two_ne_one [Nontrivial R] :
-    subfunctorOfIdealSheaf (affineLineOver R) (powIdealSheaf R 2) ≠
-      subfunctorOfIdealSheaf (affineLineOver R) (powIdealSheaf R 1) := by
+theorem subfunctorOfIdealSheaf_idealSheafXPow_two_ne_one [Nontrivial R] :
+    subfunctorOfIdealSheaf (affineLineOver R) (idealSheafXPow R 2) ≠
+      subfunctorOfIdealSheaf (affineLineOver R) (idealSheafXPow R 1) := by
   intro h
   refine closedSubfunctor_X_ne_X_sq R ?_
   rw [closedSubfunctor_eq_preimage_subfunctorOfIdealSheaf,
     closedSubfunctor_eq_preimage_subfunctorOfIdealSheaf]
-  simp only [powIdealSheaf, pow_one] at h
+  simp only [idealSheafXPow, pow_one] at h
   exact congrArg (Subfunctor.preimage · _) h.symm
 
 end Check
