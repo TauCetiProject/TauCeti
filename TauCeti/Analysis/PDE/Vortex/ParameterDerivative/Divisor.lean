@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Frame
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.UniformDerivativeDecay
+import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.IteratedDeriv
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv
@@ -220,40 +220,6 @@ private theorem contDiff_iteratedDeriv_normalizedVortex (hm : 0 < m) {σ : ℝ �
   rw [funext (iteratedDeriv_normalizedVortex_apply hm hs h hj hσ)]
   exact contDiff_continuousRepField (by linarith) _
 
-/-- **Uniform derivative bounds over a window.** Over a compact window `S` of divisors, the
-derivatives of order at most `k` of the coordinates of the normalized vortices `y_c`, `c ∈ S`, are
-bounded by one constant. -/
-private theorem exists_forall_norm_iteratedFDeriv_normalizedVortex_apply_le (hm : 0 < m)
-    {S : Set (Fin m → ℂ)} (hS : IsCompact S) (k : ℕ) :
-    ∃ B, ∀ c ∈ S, ∀ i, ∀ l ≤ k, ∀ z,
-      ‖iteratedFDeriv ℝ l (fun z ↦ normalizedVortex c z i) z‖ ≤ B := by
-  have hs : (k : ℝ) + 1 < k + 2 := by linarith
-  have h : (0 : ℝ) ≤ k + 2 := by positivity
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_iteratedFDeriv_continuousRepField_apply_le hs (h := h)
-  obtain ⟨R, hR⟩ := (hS.image (contDiff_normalizedVortexRealCoords hm h).continuous).isBounded
-    |>.exists_norm_le
-  have href (i : Fin 4) : ∃ D, ∀ l ≤ k, ∀ z,
-      ‖iteratedFDeriv ℝ l (fun z ↦ referenceField default m z i) z‖ ≤ D :=
-    exists_bound_iteratedFDeriv_of_forall_exists_bound k fun l _ ↦
-      exists_norm_iteratedFDeriv_referenceField_apply_le default m i l
-  choose D hD using href
-  refine ⟨∑ i, |D i| + C * R, fun c hc i l hl z ↦ ?_⟩
-  have hsplit : (fun z ↦ normalizedVortex c z i) =
-      (fun z ↦ referenceField default m z i) + fun z ↦ continuousRepField
-        (normalizedVortexRealCoords hm h c) z i := by
-    funext z
-    simp [normalizedVortex_eq_referenceField_add_continuousRepField hm (by linarith) h c]
-  have hl' : (l : WithTop ℕ∞) ≤ k := by exact_mod_cast hl
-  rw [hsplit, iteratedFDeriv_add_apply
-    (((contDiff_euclidean.1 (contDiff_referenceField default m) i).of_le
-      (by exact_mod_cast le_top)).contDiffAt)
-    ((contDiff_euclidean.1 (contDiff_continuousRepField (n := k) (by linarith)
-      (normalizedVortexRealCoords hm h c)) i).of_le hl').contDiffAt]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · exact (hD i l hl z).trans ((le_abs_self _).trans
-      (Finset.single_le_sum (f := fun i ↦ |D i|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)))
-  · exact (hC _ i l hl z).trans (mul_le_mul_of_nonneg_left (hR _ ⟨c, hc, rfl⟩) hC₀)
-
 /-- **The parameter derivatives along a curve of divisors as fields.** Over a compact window `S`
 of divisors, there is `A ≥ 0` such that, along every curve `σ` that is `Cⁿ` at `t₀` with
 `σ t₀ ∈ S` and `‖σ⁽ʲ⁾(t₀)‖ ≤ Nʲ` for `1 ≤ j ≤ n`, the derivatives of order at most `k` of the
@@ -438,7 +404,9 @@ theorem exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le_
               (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t)))) t₀ f) z) i : ℂ)) ∧
         ‖u‖ ≤ K * N ^ n * ‖w‖ := by
   obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
-  obtain ⟨B, hB⟩ := exists_forall_norm_iteratedFDeriv_normalizedVortex_apply_le hm hS k
+  obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
+    hS.isBounded k
+  simp only [← normalizedVortex_def] at hB
   obtain ⟨K, hK₀, hK⟩ :=
     exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le m R₀ B hc k n
   obtain ⟨A, hA₀, hA⟩ :=
@@ -479,7 +447,9 @@ theorem exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le
         ‖u‖ ≤ K * N ^ n * (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) •
           sobolevFieldValues e z) 2 volume).toReal := by
   obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
-  obtain ⟨B, hB⟩ := exists_forall_norm_iteratedFDeriv_normalizedVortex_apply_le hm hS k
+  obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
+    hS.isBounded k
+  simp only [← normalizedVortex_def] at hB
   obtain ⟨K, hK₀, hK⟩ :=
     exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le m R₀ B hc k n
   obtain ⟨A, hA₀, hA⟩ :=
@@ -523,7 +493,9 @@ theorem
                 (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t))))) t₀ g z) i : ℂ)) ∧
         ‖u‖ ≤ K * N ^ n * ‖w‖ := by
   obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
-  obtain ⟨B, hB⟩ := exists_forall_norm_iteratedFDeriv_normalizedVortex_apply_le hm hS k
+  obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
+    hS.isBounded k
+  simp only [← normalizedVortex_def] at hB
   obtain ⟨K, hK₀, hK⟩ :=
     exists_forall_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le m R₀ B hc k n
   obtain ⟨A, hA₀, hA⟩ :=
