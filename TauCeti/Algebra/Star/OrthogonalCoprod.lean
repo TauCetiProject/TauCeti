@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 
 /-!
-# Orthogonal sums of non-unital ⋆-algebra homomorphisms
+# Coproducts of orthogonal non-unital ⋆-algebra homomorphisms
 
 Two non-unital ⋆-algebra homomorphisms `φ : A → B` and `ψ : A' → B` are orthogonal when
 `φ a * ψ b = 0` for all `a, b`. Since they preserve the star, this forces `ψ b * φ a = 0` as well,
@@ -17,13 +17,13 @@ which restricts to `φ` and `ψ` on the two factors.
 
 ## Main definitions
 
-* `NonUnitalStarAlgHom.orthogonalSum φ ψ h`: the homomorphism `(a, b) ↦ φ a + ψ b` on `A × A'`.
+* `NonUnitalStarAlgHom.orthogonalCoprod φ ψ h`: the homomorphism `(a, b) ↦ φ a + ψ b` on `A × A'`.
 
 ## Main statements
 
 * `NonUnitalStarAlgHom.mul_eq_zero_swap`: orthogonality is symmetric.
-* `NonUnitalStarAlgHom.orthogonalSum_comp_inl`, `NonUnitalStarAlgHom.orthogonalSum_comp_inr`:
-  the orthogonal sum restricts to `φ` and `ψ` on the factors.
+* `NonUnitalStarAlgHom.orthogonalCoprod_comp_inl`, `NonUnitalStarAlgHom.orthogonalCoprod_comp_inr`:
+  the orthogonal coproduct restricts to `φ` and `ψ` on the factors.
 -/
 
 public section
@@ -46,7 +46,7 @@ theorem mul_eq_zero_swap {φ : A →⋆ₙₐ[R] B} {ψ : A' →⋆ₙₐ[R] B} 
 
 /-- The non-unital ⋆-algebra homomorphism `(a, b) ↦ φ a + ψ b` of `A × A'`, for `φ` and `ψ` with
 `φ a * ψ b = 0` for all `a, b`. -/
-def orthogonalSum (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B) (hφψ : ∀ a b, φ a * ψ b = 0) :
+def orthogonalCoprod (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B) (hφψ : ∀ a b, φ a * ψ b = 0) :
     A × A' →⋆ₙₐ[R] B where
   toFun p := φ p.1 + ψ p.2
   map_smul' c p := by simp [smul_add]
@@ -60,9 +60,9 @@ def orthogonalSum (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B) (hφψ 
     simp only [Prod.fst_star, Prod.snd_star, star_add, map_star]
 
 @[simp]
-theorem orthogonalSum_apply (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B) (hφψ : ∀ a b, φ a * ψ b = 0)
+theorem orthogonalCoprod_apply (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B) (hφψ : ∀ a b, φ a * ψ b = 0)
     (p : A × A') :
-    orthogonalSum φ ψ hφψ p = φ p.1 + ψ p.2 :=
+    orthogonalCoprod φ ψ hφψ p = φ p.1 + ψ p.2 :=
   (rfl)
 
 end Star
@@ -71,17 +71,17 @@ section InlInr
 
 variable [StarAddMonoid A] [StarAddMonoid A']
 
-/-- The orthogonal sum of `φ` and `ψ` restricts to `φ` on the first factor. -/
+/-- The orthogonal coproduct of `φ` and `ψ` restricts to `φ` on the first factor. -/
 @[simp]
-theorem orthogonalSum_comp_inl (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B)
-    (hφψ : ∀ a b, φ a * ψ b = 0) : (orthogonalSum φ ψ hφψ).comp (inl R A A') = φ := by
+theorem orthogonalCoprod_comp_inl (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B)
+    (hφψ : ∀ a b, φ a * ψ b = 0) : (orthogonalCoprod φ ψ hφψ).comp (inl R A A') = φ := by
   ext
   simp
 
-/-- The orthogonal sum of `φ` and `ψ` restricts to `ψ` on the second factor. -/
+/-- The orthogonal coproduct of `φ` and `ψ` restricts to `ψ` on the second factor. -/
 @[simp]
-theorem orthogonalSum_comp_inr (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B)
-    (hφψ : ∀ a b, φ a * ψ b = 0) : (orthogonalSum φ ψ hφψ).comp (inr R A A') = ψ := by
+theorem orthogonalCoprod_comp_inr (φ : A →⋆ₙₐ[R] B) (ψ : A' →⋆ₙₐ[R] B)
+    (hφψ : ∀ a b, φ a * ψ b = 0) : (orthogonalCoprod φ ψ hφψ).comp (inr R A A') = ψ := by
   ext
   simp
 

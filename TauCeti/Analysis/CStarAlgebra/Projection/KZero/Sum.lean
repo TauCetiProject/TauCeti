@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.OrthogonalSum
+public import TauCeti.Algebra.Star.OrthogonalCoprod
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Countable
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Prod
 
@@ -16,7 +16,7 @@ For star homomorphisms of C⋆-algebras `φ, ψ : A → B` with `φ(a) ψ(b) = 0
 star homomorphism `χ` satisfies `χ a = φ a + ψ a`, then `χ_* = φ_* + ψ_*` on `K₀`
 (`TauCeti.UnitizationKZero.map_eq_add_of_orthogonal`): `χ` factors as the diagonal `A → A × A`
 followed by the star homomorphism `(a, b) ↦ φ a + ψ b`
-(`NonUnitalStarAlgHom.orthogonalSum`), and `K₀(A × A) ≃ K₀(A) × K₀(A)`
+(`NonUnitalStarAlgHom.orthogonalCoprod`), and `K₀(A × A) ≃ K₀(A) × K₀(A)`
 (`TauCeti.UnitizationKZero.prodFstSndEquiv`).
 
 `K₀` is continuous for the point-norm topology on star homomorphisms: if `φₛ → ψ` pointwise along
@@ -28,7 +28,7 @@ projections over `B` is locally constant (`TauCeti.ProjectionMonoid.isLocallyCon
 
 * `TauCeti.UnitizationKZero.map_eq_add_of_orthogonal`, `map_apply_eq_add_of_orthogonal`:
   additivity of `K₀` on orthogonal sums of star homomorphisms.
-* `TauCeti.ProjectionMonoid.eventually_map_eq_of_tendsto`,
+* `TauCeti.ProjectionMonoid.eventually_map_apply_eq_of_tendsto`,
   `TauCeti.ProjectionKZero.eventually_map_apply_eq_of_tendsto`,
   `TauCeti.UnitizationKZero.eventually_map_apply_eq_of_tendsto`: point-norm limits of star
   homomorphisms eventually induce the same map on each class of `V`, of its Grothendieck group, and
@@ -58,7 +58,7 @@ variable {A B : Type*} [NonUnitalSemiring A] [StarRing A] [NonUnitalCStarAlgebra
 /-- **Point-norm continuity on `V`.** If star ring homomorphisms `φ s` into a C⋆-algebra converge
 pointwise to `ψ` along a filter, then for every element `v` of `V(A)`, eventually
 `(φ s)_* v = ψ_* v`. -/
-theorem ProjectionMonoid.eventually_map_eq_of_tendsto {φ : ι → A →⋆ₙ+* B} {ψ : A →⋆ₙ+* B}
+theorem ProjectionMonoid.eventually_map_apply_eq_of_tendsto {φ : ι → A →⋆ₙ+* B} {ψ : A →⋆ₙ+* B}
     (h : ∀ a, Tendsto (fun s ↦ φ s a) l (𝓝 (ψ a))) (v : ProjectionMonoid A) :
     ∀ᶠ s in l, map (φ s) v = map ψ v := by
   induction v using ProjectionMonoid.ind with
@@ -79,8 +79,8 @@ theorem ProjectionKZero.eventually_map_apply_eq_of_tendsto {φ : ι → A →⋆
     {ψ : A →⋆ₙ+* B} (h : ∀ a, Tendsto (fun s ↦ φ s a) l (𝓝 (ψ a))) (x : ProjectionKZero A) :
     ∀ᶠ s in l, map (φ s) x = map ψ x := by
   obtain ⟨v, w, rfl⟩ := GrothendieckAddGroup.exists_eq_sub_of x
-  filter_upwards [ProjectionMonoid.eventually_map_eq_of_tendsto h v,
-    ProjectionMonoid.eventually_map_eq_of_tendsto h w] with s hv hw
+  filter_upwards [ProjectionMonoid.eventually_map_apply_eq_of_tendsto h v,
+    ProjectionMonoid.eventually_map_apply_eq_of_tendsto h w] with s hv hw
   rw [map_sub, map_sub, map_of, map_of, map_of, map_of, hv, hw]
 
 end Tendsto
@@ -120,7 +120,7 @@ theorem map_eq_add_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a
     (hφψ : ∀ a b, φ a * ψ b = 0) : map χ = map φ + map ψ := by
   let δ : A →⋆ₙₐ[ℂ] A × A :=
     (NonUnitalStarAlgHom.id ℂ A).prod (NonUnitalStarAlgHom.id ℂ A)
-  have hχ' : χ = (NonUnitalStarAlgHom.orthogonalSum φ ψ hφψ).comp δ := by
+  have hχ' : χ = (NonUnitalStarAlgHom.orthogonalCoprod φ ψ hφψ).comp δ := by
     ext a
     simp [δ, hχ]
   refine AddMonoidHom.ext fun x ↦ ?_
