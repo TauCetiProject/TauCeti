@@ -123,9 +123,8 @@ variable {R R' R₂ L : Type*} [CommRing R] [CommRing R'] [CommRing R₂] [CommR
   (M : Type*) [AddCommGroup M] [Module R M]
 
 /-- Over an exact square `R → R'`, `R_f → L`, every `f`-power torsion element `t` of
-`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Lemma 15.92.10): the
-pair `(t, 0)` vanishes in `L ⊗[R] M`, where `f` acts invertibly, so it comes from `M`. For a
-glueing pair the overlap `L` is a localization `R'_f`. -/
+`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Lemma 15.92.10).
+For a glueing pair the overlap `L` is a localization `R'_f`. -/
 theorem ExactSquare.surjOn_torsion' (h : ExactSquare R R' R₂ L) :
     Set.SurjOn (TensorProduct.mk R R' M 1) (Submodule.torsion' R M (Submonoid.powers f))
       (Submodule.torsion' R (R' ⊗[R] M) (Submonoid.powers f)) := by
@@ -181,8 +180,8 @@ theorem GlueingPair.isGlueable_iff_bijOn (h : GlueingPair R' f) :
   rw [Submonoid.smul_def] at hs ⊢
   rw [← LinearMap.map_smul, hs, map_zero]
 
-/-- **Flat modules are glueable** (Stacks, Remark 15.92.11): tensoring the exact square of a
-glueing pair with a flat module keeps its diagonal injective. -/
+/-- For a glueing pair `(R → R', f)`, every flat `R`-module is glueable
+(Stacks, Remark 15.92.11). -/
 theorem GlueingPair.isGlueable_of_flat (h : GlueingPair R' f) [Module.Flat R M] :
     IsGlueable R' f M := by
   obtain ⟨R₂, L, _, _, _, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare
