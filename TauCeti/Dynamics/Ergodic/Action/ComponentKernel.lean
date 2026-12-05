@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import TauCeti.Probability.Kernel.Invariant
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
@@ -39,8 +38,8 @@ among probability-valued families with these conditional expectations.
   `TauCeti.ae_smulInvariantMeasure_actionComponentKernel`: for a countable measurable action
   preserving `μ`, almost every component is invariant.
 * `TauCeti.ae_eq_actionComponentKernel_of_indicator`: almost everywhere uniqueness.
-* `TauCeti.ae_actionComponentKernel_eq_of_ergodicSMul`: for an ergodic probability, almost every
-  component is `μ`.
+* `ErgodicSMul.ae_actionComponentKernel_eq`: for an ergodic probability, almost every component
+  is `μ`.
 * `TauCeti.ae_actionComponentKernel_eq_dirac_of_forall_smul_eq`: for a trivial action, almost
   every component is the Dirac mass at its point.
 
@@ -90,28 +89,15 @@ theorem measure_eq_lintegral_actionComponentKernel {s : Set X} (hs : MeasurableS
 /-- The integral of an integrable observable is the average of its component integrals. -/
 theorem integral_eq_integral_actionComponentKernel {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] {f : X → F} (hf : Integrable f μ) :
-    ∫ x, f x ∂μ = ∫ x, ∫ y, f y ∂actionComponentKernel M μ x ∂μ := by
-  rw [← integral_condExp (aeSMulInvariants_le (M := M) (μ := μ))]
-  exact integral_congr_ae (condExp_aeSMulInvariants_ae_eq_integral_actionComponentKernel hf)
+    ∫ x, f x ∂μ = ∫ x, ∫ y, f y ∂actionComponentKernel M μ x ∂μ :=
+  Probability.integral_eq_integral_condExpKernel (aeSMulInvariants_le (M := M) (μ := μ)) hf
 
 /-- **The component is tied to its point.** For every set `A` of the invariant σ-algebra,
 `μ_x(A) = 1_A(x)` for almost every `x`. -/
 theorem ae_actionComponentKernel_apply_eq_indicator {A : Set X}
     (hA : MeasurableSet[aeSMulInvariants M μ] A) :
-    ∀ᵐ x ∂μ, actionComponentKernel M μ x A = A.indicator 1 x := by
-  have hf : Measurable[aeSMulInvariants M μ] (A.indicator fun _ ↦ (1 : ℝ)) :=
-    measurable_const.indicator hA
-  filter_upwards [Probability.ae_ae_eq_condExpKernel_of_measurable
-    (aeSMulInvariants_le (M := M) (μ := μ)) hf] with x hx
-  by_cases hxA : x ∈ A
-  · rw [indicator_of_mem hxA, Pi.one_apply,
-      ← prob_compl_eq_zero_iff (measurableSet_aeSMulInvariants.1 hA).1,
-      measure_eq_zero_iff_ae_notMem]
-    filter_upwards [hx] with y hy hyA
-    simp [indicator_of_mem hxA, indicator_of_notMem (notMem_of_mem_compl hyA)] at hy
-  · rw [indicator_of_notMem hxA, measure_eq_zero_iff_ae_notMem]
-    filter_upwards [hx] with y hy hyA
-    simp [indicator_of_mem hyA, indicator_of_notMem hxA] at hy
+    ∀ᵐ x ∂μ, actionComponentKernel M μ x A = A.indicator 1 x :=
+  Probability.ae_condExpKernel_apply_eq_indicator (aeSMulInvariants_le (M := M) (μ := μ)) hA
 
 /-- **Uniqueness.** The conditional expectations of measurable indicators on the invariant
 σ-algebra determine an almost surely probability-valued family up to almost-everywhere equality
@@ -138,7 +124,7 @@ theorem ae_actionComponentKernel_eq_dirac_of_forall_smul_eq (h : ∀ (c : M) (x 
 
 /-- **Ergodic measures are their own components.** For an ergodic invariant probability, almost
 every component law is `μ`. -/
-theorem ae_actionComponentKernel_eq_of_ergodicSMul {μ : Measure X} [IsProbabilityMeasure μ]
+theorem _root_.ErgodicSMul.ae_actionComponentKernel_eq {μ : Measure X} [IsProbabilityMeasure μ]
     [SMulInvariantMeasure M X μ] (hμ : ErgodicSMul M X μ) :
     ∀ᵐ x ∂μ, actionComponentKernel M μ x = μ := by
   have htriv (s : Set X) (hs : MeasurableSet[aeSMulInvariants M μ] s) : μ s = 0 ∨ μ s = 1 := by
@@ -146,12 +132,8 @@ theorem ae_actionComponentKernel_eq_of_ergodicSMul {μ : Measure X} [IsProbabili
     · exact .inr ((prob_compl_eq_zero_iff (measurableSet_aeSMulInvariants.1 hs).1).1
         (mem_ae_iff.1 h))
     · exact .inl (measure_eq_zero_iff_ae_notMem.2 h)
-  have h := ae_eq_actionComponentKernel_of_indicator (M := M) (μ := μ) (ν := fun _ ↦ μ)
-    (.of_forall fun _ ↦ inferInstance) fun s hs ↦
-      (MeasureTheory.condExp_ae_eq_integral_of_forall_zero_or_one
-        (aeSMulInvariants_le (M := M) (μ := μ)) htriv _).trans
-        (.of_forall fun _ ↦ integral_indicator_one hs)
-  exact h.mono fun _ hx ↦ hx.symm
+  exact Probability.ae_condExpKernel_eq_of_forall_zero_or_one
+    (aeSMulInvariants_le (M := M) (μ := μ)) htriv
 
 variable [MeasurableSpace M] [MeasurableSMul M X] [SMulInvariantMeasure M X μ]
 

@@ -122,11 +122,9 @@ variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 /-- The component kernel of an ergodic probability measure is almost everywhere constant
 with that same probability measure. -/
 theorem _root_.Ergodic.ae_ergodicComponentKernel_eq_of_ergodic (hT : Ergodic T μ) :
-    ∀ᵐ x ∂μ, ergodicComponentKernel μ T x = μ := by
-  have h := ae_eq_ergodicComponentKernel_of_indicator (T := T) (ν := fun _ ↦ μ)
-    (.of_forall fun _ ↦ inferInstance) fun s hs ↦
-      (hT.toPreErgodic.condExp_invariants_ae_eq_integral (s.indicator (fun _ ↦ (1 : ℝ)))).trans
-        (.of_forall fun _ ↦ integral_indicator_one hs)
-  exact h.mono fun _ hx ↦ hx.symm
+    ∀ᵐ x ∂μ, ergodicComponentKernel μ T x = μ :=
+  ae_condExpKernel_eq_of_forall_zero_or_one (invariants_le T) fun _ hs ↦
+    hT.toPreErgodic.prob_eq_zero_or_one (measurableSet_invariants.1 hs).1.nullMeasurableSet
+      (by rw [(measurableSet_invariants.1 hs).2])
 
 end TauCeti
