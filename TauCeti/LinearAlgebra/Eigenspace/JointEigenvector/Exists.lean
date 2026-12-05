@@ -37,6 +37,10 @@ abelian base step for the fixed-line induction in the Lie--Kolchin theorem.
 * `TauCeti.exists_unitHom_submodule_finrank_eq_one_of_pairwise_commute`: the resulting
   one-dimensional submodule, together with the character through which the group acts on it.
 
+* `MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul`: a commuting monoid homomorphism
+  preserving a finite-dimensional submodule extends prescribed eigenvalues on a nonzero vector to
+  a joint eigenvector and monoid character.
+
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
@@ -45,6 +49,14 @@ abelian base step for the fixed-line induction in the Lie--Kolchin theorem.
   matrices, by the induction on an eigenspace of a non-scalar member that is used here.  The
   results below take triangularizability as a hypothesis instead, so that they also apply over a
   field that is not algebraically closed.
+
+## Provenance
+
+* `MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+  (`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`), extracting the linear-algebra core over an
+  arbitrary algebraically closed field `K` and finite-dimensional invariant submodule `S`.
 -/
 
 public section
@@ -222,3 +234,49 @@ theorem exists_unitHom_submodule_finrank_eq_one_of_pairwise_commute_of_isAlgClos
 end
 
 end TauCeti
+
+section
+
+variable {K E T ι : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E] [Monoid T]
+
+/-- Over an algebraically closed field, if a monoid homomorphism `ρ : T →* Module.End K E` has
+pairwise-commuting image and preserves a finite-dimensional submodule `S`, then any nonzero vector
+`x ∈ S` with prescribed `ρ (u i)`-eigenvalues `τ i` yields a nonzero joint eigenvector `y ∈ S`
+whose monoid character `χ : T →* K` satisfies `χ (u i) = τ i`. -/
+theorem MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul
+    (ρ : T →* Module.End K E) (hcomm : ∀ t t' : T, Commute (ρ t) (ρ t'))
+    (S : Submodule K E) [FiniteDimensional K S] (hS : ∀ t : T, Set.MapsTo (ρ t) S S)
+    (u : ι → T) (τ : ι → K) {x : E} (hxS : x ∈ S) (hx : x ≠ 0)
+    (hτ : ∀ i : ι, ρ (u i) x = τ i • x) :
+    ∃ (χ : T →* K) (y : E), y ∈ S ∧ y ≠ 0 ∧ (∀ t : T, ρ t y = χ t • y) ∧
+      ∀ i : ι, χ (u i) = τ i := by
+  let M : Submodule K E := S ⊓ ⨅ i : ι, (ρ (u i)).eigenspace (τ i)
+  have hM_fin : FiniteDimensional K M := Submodule.finiteDimensional_of_le inf_le_left
+  have hxM : x ∈ M :=
+    ⟨hxS, (Submodule.mem_iInf _).mpr fun i ↦ Module.End.mem_eigenspace_iff.mpr (hτ i)⟩
+  have hM_nontriv : Nontrivial M :=
+    ⟨⟨⟨x, hxM⟩, 0, fun h ↦ hx (congrArg Subtype.val h)⟩⟩
+  have hM_maps (t : T) : Set.MapsTo (ρ t) M M := fun v ⟨hvS, hvE⟩ ↦
+    ⟨hS t hvS, (Submodule.mem_iInf _).mpr fun i ↦
+      Module.End.mapsTo_genEigenspace_of_comm (hcomm (u i) t) (τ i) 1
+        ((Submodule.mem_iInf _).mp hvE i)⟩
+  let f : T → Module.End K M := fun t ↦ (ρ t).restrict (hM_maps t)
+  have hf_comm : Pairwise fun t t' : T ↦ Commute (f t) (f t') :=
+    fun t t' _ ↦ LinearMap.restrict_commute (hcomm t t') (hM_maps t) (hM_maps t')
+  obtain ⟨χ₀, v, hv_ne, hv_eig⟩ :=
+    TauCeti.exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed f hf_comm
+  have hv_apply (t : T) : ρ t v.val = χ₀ t • v.val :=
+    congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp (hv_eig t))
+  have hv_val_ne : v.val ≠ 0 := Submodule.coe_eq_zero.not.mpr hv_ne
+  have hv_mem (t : T) : v.val ∈ (ρ t).eigenspace (χ₀ t) :=
+    Module.End.mem_eigenspace_iff.mpr (hv_apply t)
+  let χ : T →* K :=
+    { toFun := χ₀
+      map_one' := ρ.eigenvalue_one_of_jointEigenvector χ₀ v.val hv_val_ne hv_mem
+      map_mul' := ρ.eigenvalue_mul_of_jointEigenvector χ₀ v.val hv_val_ne hv_mem }
+  refine ⟨χ, v.val, v.property.left, hv_val_ne, hv_apply, fun i ↦ ?_⟩
+  have hvi : ρ (u i) v.val = τ i • v.val :=
+    Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp v.property.right i)
+  exact smul_left_injective K hv_val_ne ((hv_apply (u i)).symm.trans hvi)
+
+end
