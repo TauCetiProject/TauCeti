@@ -9,10 +9,8 @@ import TauCeti.Algebra.Category.FGModuleCat.Ext.Comparison
 import TauCeti.Algebra.Category.FGModuleCat.Residue.Ext
 import TauCeti.Algebra.Category.FGModuleCat.Residue.Translate
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Formula
-import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.Nilpotent
-import TauCeti.RingTheory.Length
 
 /-!
 # Tests: the Auslander–Reiten translate over `ℤ/p²ℤ`
