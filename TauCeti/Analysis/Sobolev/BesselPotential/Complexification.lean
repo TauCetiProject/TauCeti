@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Real fields represented by elements of `Hˢ` with complexified values
@@ -17,6 +18,11 @@ complexification `x ↦ U x + i 0`, with values in the complex Hilbert space
 representative of an element `w` of `H^s(E, WithLp 2 (Complexification X))`, `s > dim E / 2`,
 that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexification of `U`:
 
+* `BesselPotentialSpace.eq_complexificationReCLM_comp_toZeroAtInfty`: `U` is the real part of
+  the continuous representative of `w`;
+* `BesselPotentialSpace.fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal`: for
+  `s > 1 + dim E / 2`, the derivative of `U` is the real part of the derivative of that
+  representative;
 * `BesselPotentialSpace.contDiff_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is `Cᵏ` for
   `k < s - dim E / 2`;
 * `BesselPotentialSpace.coeFn_inclusionLp_ae_eq_complexificationOfReal`: the complexification of
@@ -24,7 +30,11 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
 * `BesselPotentialSpace.eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`:
   the `L²` norm of `U` is that of `w`;
 * `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
-  integrable.
+  integrable;
+* `BesselPotentialSpace.norm_le_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is bounded by
+  the sup norm of the continuous representative of `w`;
+* `BesselPotentialSpace.inner_inclusionLp_eq_integral_inner`: the complex `L²` inner product of
+  complexified real fields is the integral of their real inner product.
 -/
 
 public section
@@ -32,7 +42,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module WithLp
-open scoped BesselPotentialSpace
+open scoped BesselPotentialSpace InnerProductSpace
 
 namespace BesselPotentialSpace
 
@@ -42,17 +52,34 @@ variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [InnerProductSpace ℝ X]
   [CompleteSpace X] {s : ℝ} {w : H^{s}(E, WithLp 2 (Complexification X))} {U : E → X}
 
+/-- A real field whose complexification is the continuous representative of an element `w` of
+`Hˢ` is the real part of that representative. -/
+theorem eq_complexificationReCLM_comp_toZeroAtInfty (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    U = complexificationReCLM X ∘ toZeroAtInfty hs w := by
+  ext1 x
+  rw [Function.comp_apply, hw, complexificationReCLM_complexificationOfRealₗᵢ]
+
 /-- A real field whose complexification is the continuous representative of an element of `Hˢ`
 is `Cᵏ` for `k < s - dim E / 2`. -/
 theorem contDiff_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
     {k : ℕ} (hk : finrank ℝ E + 2 * k < 2 * s)
     (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
     ContDiff ℝ k U := by
-  have hU : U = complexificationReCLM X ∘ toZeroAtInfty hs w := by
-    ext1 x
-    rw [Function.comp_apply, hw, complexificationReCLM_complexificationOfRealₗᵢ]
-  rw [hU]
+  rw [eq_complexificationReCLM_comp_toZeroAtInfty hs hw]
   exact_mod_cast (complexificationReCLM X).contDiff.comp (contDiff_toZeroAtInfty hk w)
+
+/-- For `s > 1 + dim E / 2`, the derivative of a real field whose complexification is the
+continuous representative of `w ∈ Hˢ` is the real part of the derivative of that
+representative. -/
+theorem fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
+    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ X (U x)) (x : E) :
+    fderiv ℝ U x = complexificationReCLM X ∘L fderiv ℝ (toZeroAtInfty (by linarith) w) x := by
+  have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith
+  rw [eq_complexificationReCLM_comp_toZeroAtInfty _ hw]
+  exact ((complexificationReCLM X).hasFDerivAt.comp x
+    ((contDiff_toZeroAtInfty hk w).differentiable one_ne_zero x).hasFDerivAt).fderiv
 
 /-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` represents
 the `L²` function of `w`. -/
@@ -85,5 +112,26 @@ theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ 
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
     eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
   exact eNorm_lt_top
+
+/-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` is bounded by
+the sup norm of that representative. -/
+theorem norm_le_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) (x : E) :
+    ‖U x‖ ≤ ‖toZeroAtInfty hs w‖ := by
+  simpa [hw] using ZeroAtInftyContinuousMap.norm_coe_le_norm (toZeroAtInfty hs w) x
+
+/-- **Real `L²` pairings.** If `f ∈ L²` is almost everywhere the complexification of a real field
+`V`, and a real field `U` is the continuous representative of `w ∈ Hˢ`, `s > dim E / 2`, then the
+complex `L²` inner product of `f` and `w` is `∫ ⟪V, U⟫`. -/
+theorem inner_inclusionLp_eq_integral_inner (hs : (finrank ℝ E : ℝ) < 2 * s)
+    {f : Lp (WithLp 2 (Complexification X)) 2 volume} {V : E → X}
+    (hf : f =ᵐ[volume] fun x ↦ complexificationOfRealₗᵢ X (V x))
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    ⟪f, inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul hs) w⟫_ℂ =
+      ((∫ x, ⟪V x, U x⟫_ℝ : ℝ) : ℂ) := by
+  rw [L2.inner_def, ← integral_complex_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [hf, coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw] with x h₁ h₂
+  rw [h₁, h₂, inner_complexificationOfRealₗᵢ]
 
 end BesselPotentialSpace

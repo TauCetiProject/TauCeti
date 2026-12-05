@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
 
 /-!

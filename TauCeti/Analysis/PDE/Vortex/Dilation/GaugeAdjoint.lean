@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.Dilation.Basic
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
 
 /-!
 # The deformation complex of the plane vortex equation at every coupling

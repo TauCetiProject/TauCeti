@@ -23,6 +23,7 @@ a complete normed `ℚ`-algebra (the setting of Mathlib's scalar-free exponentia
 * `NormedSpace.eventually_log_exp`: near zero, `log (exp x) = x`.
 * `NormedSpace.eventually_exp_log`: near one, `exp (log x) = x`.
 * `NormedSpace.range_exp_mem_nhds_one`: the range of the exponential is a neighbourhood of one.
+* `NormedSpace.exists_mem_nhds_injOn_exp`: the exponential is injective on a neighbourhood of zero.
 
 ## Implementation notes
 
@@ -163,5 +164,10 @@ theorem eventually_exp_log : ∀ᶠ x in 𝓝 (1 : A), exp (log x) = x := by
 neighbourhood of one. -/
 theorem range_exp_mem_nhds_one : Set.range (exp : A → A) ∈ 𝓝 (1 : A) :=
   (eventually_exp_log A).mono fun x hx ↦ ⟨log x, hx⟩
+
+/-- The exponential is injective on a neighbourhood of zero, on which `log` inverts it. -/
+theorem exists_mem_nhds_injOn_exp : ∃ s ∈ 𝓝 (0 : A), Set.InjOn (exp : A → A) s :=
+  ⟨_, eventually_log_exp A, fun x (hx : log (exp x) = x) y (hy : log (exp y) = y) hxy ↦ by
+    rw [← hx, hxy, hy]⟩
 
 end NormedSpace

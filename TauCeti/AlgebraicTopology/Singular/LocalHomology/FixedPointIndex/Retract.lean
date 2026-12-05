@@ -60,7 +60,9 @@ classical index, each transferred from the Euclidean one:
   `V ⊆ Y`, the composites `G ∘ F` on `U ∩ F⁻¹(V)` and `F ∘ G` on `V ∩ G⁻¹(U)` have the same
   index (`ContinuousMap.retractFixedPointIndex_comp_comm`), whether or not either composite maps
   its domain into itself. In particular the index is invariant under conjugation by a
-  homeomorphism (`ContinuousMap.retractFixedPointIndex_eq_of_homeomorph`).
+  homeomorphism (`ContinuousMap.retractFixedPointIndex_eq_of_homeomorph`), and by a homeomorphism
+  between open sets containing the fixed points, such as a chart of a manifold
+  (`ContinuousMap.retractFixedPointIndex_eq_of_openPartialHomeomorph`).
 
 ## Main definitions
 
@@ -476,5 +478,35 @@ theorem retractFixedPointIndex_eq_of_homeomorph {f : C(U, X)} {F : X → X}
   · have hY : ¬IsEuclideanNeighborhoodRetract Y := fun hY ↦ hX (hY.of_homeomorph e.symm)
     simp only [retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hX,
       retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hY]
+
+/-- **The fixed-point index is invariant under homeomorphisms of open sets.** Let `X` and `Y` be
+Euclidean neighbourhood retracts, `e` a homeomorphism from an open set `e.source ⊆ X` onto an open
+set `e.target ⊆ Y`, and `f : U → X` a continuous map of an open set `U ⊆ X`, the restriction of
+`F : X → X`, all of whose fixed points lie in `e.source`. The conjugate `e ∘ F ∘ e⁻¹` is defined on
+the open set `V = e.target ∩ e⁻¹(U ∩ F⁻¹(e.source))`, and its restriction `g` to `V` has the
+fixed-point index of `f`. For `Y` a finite-dimensional real vector space, such as the target of a
+chart of a manifold, the index of `g` is `ContinuousMap.fixedPointIndex`
+(`ContinuousMap.retractFixedPointIndex_eq_fixedPointIndex`). -/
+theorem retractFixedPointIndex_eq_of_openPartialHomeomorph [IsEuclideanNeighborhoodRetract X]
+    [IsEuclideanNeighborhoodRetract Y] {f : C(U, X)} {F : X → X} (hf : ∀ x : U, f x = F x)
+    {e : OpenPartialHomeomorph X Y} (hfix : ∀ x : U, f x = x → (x : X) ∈ e.source) {V : Opens Y}
+    (hV : (V : Set Y) = e.target ∩ e.symm ⁻¹' ((U : Set X) ∩ F ⁻¹' e.source)) {g : C(V, Y)}
+    (hg : ∀ y : V, g y = e (F (e.symm y))) :
+    g.retractFixedPointIndex = f.retractFixedPointIndex := by
+  have hF : ContinuousOn F U := continuousOn_iff_continuous_domRestrict.2 (f.continuous.congr hf)
+  -- `f` restricted to `U₁ = U ∩ F⁻¹(e.source)` is `e⁻¹ ∘ (e ∘ F)`, and `g` is `(e ∘ F) ∘ e⁻¹`.
+  obtain ⟨U₁, hU₁⟩ : ∃ W : Opens X, (W : Set X) = (U : Set X) ∩ F ⁻¹' e.source :=
+    ⟨⟨_, hF.isOpen_inter_preimage U.isOpen e.open_source⟩, rfl⟩
+  have hU₁U : U₁ ≤ U := fun x hx ↦ (hU₁.subset hx).1
+  have hU₁' : (U₁ : Set X) = (U₁ : Set X) ∩ (fun x ↦ e (F x)) ⁻¹' e.target :=
+    (inter_eq_left.2 fun x hx ↦ e.map_source (hU₁.subset hx).2).symm
+  rw [← f.retractFixedPointIndex_comp_inclusion hU₁U fun x hx ↦ hU₁.superset
+    ⟨x.property, by rw [mem_preimage, ← hf, hx]; exact hfix x hx⟩]
+  refine (retractFixedPointIndex_comp_comm (F := fun x ↦ e (F x)) (V := ⟨e.target, e.open_target⟩)
+    (e.continuousOn.comp (hF.mono hU₁U) fun x hx ↦ (hU₁.subset hx).2) e.continuousOn_symm hU₁'
+    (hV.trans (by simp [hU₁])) _ (fun x ↦ ?_) g hg).symm
+  -- The inclusion `U₁ → U` does not move points of `X`.
+  rw [comp_apply, hf]
+  exact (e.left_inv (hU₁.subset x.property).2).symm
 
 end ContinuousMap

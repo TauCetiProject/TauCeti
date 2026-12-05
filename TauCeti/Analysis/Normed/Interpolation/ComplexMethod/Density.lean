@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Group.Submodule
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
