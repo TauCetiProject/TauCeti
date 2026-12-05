@@ -260,6 +260,7 @@ theorem coe_completionFunctorSectionsLimEquiv_symm_of_apply (x : moduleSpecΓFun
 /-- `completionFunctorSectionsLimEquiv` is natural in `M`: on the `J`-adic completions of the global
 sections, the limit of the tower of global sections of the completion of `φ : M ⟶ N` is the
 completion `AdicCompletion.map J Γ(φ)` of the map of global sections of `φ`. -/
+@[simp]
 theorem completionFunctorSectionsLimEquiv_limMap
     {M N : FinitelyPresentedSheaf (Spec (CommRingCat.of R))} (φ : M ⟶ N)
     (y : ((CoherentFormalModule.sectionsTower J).obj
