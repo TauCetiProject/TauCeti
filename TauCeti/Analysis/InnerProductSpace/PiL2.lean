@@ -19,6 +19,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -1196,19 +1197,12 @@ theorem cons_apply (v : EuclideanSpace 𝕜 (Fin (n + 1))) :
 /-- `LinearIsometry.cons` sends the first coordinate vector to `t`. -/
 @[simp]
 theorem cons_single_zero : ψ.cons ht hψ (EuclideanSpace.single 0 1) = t := by
-  have h : Fin.tail (Pi.single 0 (1 : 𝕜) : Fin (n + 1) → 𝕜) = 0 := by
-    ext j
-    simp [Fin.tail]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 /-- `LinearIsometry.cons` sends the coordinate vector `eᵢ₊₁` to `ψ eᵢ`. -/
 @[simp]
 theorem cons_single_succ (i : Fin n) :
     ψ.cons ht hψ (EuclideanSpace.single i.succ 1) = ψ (EuclideanSpace.single i 1) := by
-  have h : WithLp.toLp 2 (Fin.tail (Pi.single i.succ (1 : 𝕜) : Fin (n + 1) → 𝕜)) =
-      EuclideanSpace.single i (1 : 𝕜) := by
-    ext j
-    simp [Fin.tail, Pi.single_apply, Fin.succ_inj]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 end LinearIsometry

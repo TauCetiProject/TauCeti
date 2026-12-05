@@ -53,6 +53,7 @@ Baker--Campbell--Hausdorff expansion.
 * `TauCeti.norm_exp_le_mul_exp_of_norm_pow_le`: if `‖x ^ n‖ ≤ M * r ^ n` for every `n`, then
   `‖exp x‖ ≤ M * Real.exp r`; in particular `‖exp x‖ ≤ Real.exp ‖x‖` when `‖1‖ ≤ 1`
   (`TauCeti.norm_exp_le_exp_norm`, with the scalar-multiple form `TauCeti.norm_exp_smul_le`), and
+  `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), and
   power-bounded elements satisfy `‖exp (s • b)‖ ≤ M * Real.exp ‖s‖`
   (`TauCeti.norm_exp_smul_le_mul_exp_of_norm_pow_le`).
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
@@ -244,6 +245,17 @@ theorem norm_exp_le_exp_norm [NormedAlgebra ℚ 𝔸] (h_one : ‖(1 : 𝔸)‖ 
     | zero => simpa only [pow_zero] using h_one
     | succ m => exact norm_pow_le' x m.succ_pos
   simpa only [one_mul] using norm_exp_le_mul_exp_of_norm_pow_le hpow
+
+/-- In a complete normed `ℚ`-algebra, the exponential is within `Real.exp ‖x‖ - 1` of the unit:
+`‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1`. No bound on `‖1‖` is needed, since the constant term cancels. -/
+theorem norm_exp_sub_one_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : 𝔸) :
+    ‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1 := by
+  refine (hasSum_exp_sub_one ℚ x).norm_le_of_bounded
+    (by simpa only [← Real.exp_eq_exp_ℝ] using hasSum_exp_sub_one ℝ ‖x‖) fun n ↦ ?_
+  rw [norm_smul, smul_eq_mul, ← Rat.norm_cast_real]
+  gcongr
+  · simp
+  · exact norm_pow_le' x n.succ_pos
 
 section RCLike
 
