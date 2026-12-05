@@ -123,9 +123,9 @@ theorem isElliptic_of_formallySmooth_coordinateRing
   by_contra hΔ
   obtain ⟨m, hm, hΔm⟩ := Ideal.exists_le_maximal _ (Ideal.span_singleton_ne_top hΔ)
   have hk : (W⁄(AlgebraicClosure m.ResidueField)).Δ = 0 := by
-    rw [Affine.baseChange, WeierstrassCurve.baseChange, map_Δ,
-      IsScalarTower.algebraMap_apply R m.ResidueField,
-      Ideal.algebraMap_residueField_eq_zero.mpr (hΔm (Ideal.mem_span_singleton_self _)), map_zero]
+    rw [Affine.baseChange, WeierstrassCurve.baseChange]
+    simp [IsScalarTower.algebraMap_apply R m.ResidueField (AlgebraicClosure m.ResidueField),
+      Ideal.algebraMap_residueField_eq_zero.mpr (hΔm (Ideal.mem_span_singleton_self _))]
   obtain ⟨x, y, h⟩ :=
     exists_isSingular_of_Δ_eq_zero (W⁄(AlgebraicClosure m.ResidueField)).toAffine hk
   exact not_formallySmooth_coordinateRing_of_isSingular h inferInstance
