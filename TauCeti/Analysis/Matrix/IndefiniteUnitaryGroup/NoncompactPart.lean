@@ -44,15 +44,19 @@ a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A 
   `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A - 1))) ≤
   2 * C * ‖noncompactPart ε A‖ ^ 2` whenever `a * v i ^ 2 ≤ w i` on every nonzero row `i` of
   `A - 1` and `w i ≤ C` at every nonzero entry `(i, j)` of `noncompactPart ε A`.
+* `TauCeti.frobenius_norm_noncompactPart_diagonal_mul_conjTranspose_mul_diagonal`,
+  `TauCeti.frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq`:
+  invariance of `‖noncompactPart ε ·‖` under the `J`-adjoint `A ↦ J * Aᴴ * J` and under right
+  inversion of a `J`-preserving matrix (`Aᴴ * J * A = J`, `A * B = 1`).
 
 ## References
 
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): adapted from `New.DiscreteSeries.noncompactPart`,
-  `two_mul_re_sub_one_apply`, `norm_sub_one_sq`, and `norm_sq_add_re_trace_le` in
-  `src/New/Appendix/DiscreteSeries/Localization.lean`, generalized to arbitrary sign types,
-  `RCLike` scalars, and real weights.
+  `two_mul_re_sub_one_apply`, `norm_sub_one_sq`, `norm_sq_add_re_trace_le`, and
+  `norm_noncompactPart_inv` in `src/New/Appendix/DiscreteSeries/Localization.lean`, generalized to
+  arbitrary sign types, `RCLike` / seminormed star rings, and real weights.
 -/
 
 public section
@@ -183,5 +187,34 @@ theorem mul_frobenius_norm_diagonal_mul_sub_one_sq_add_two_mul_re_trace_le {n �
     · push Not at h
       simp [h]
   linarith [h_noncompact i]
+
+/-- Over a seminormed ring `K` with `[StarAddMonoid K]` and `[NormedStarGroup K]`, the `J`-adjoint
+`J * Aᴴ * J` (for `J = diagonal (fun i ↦ (ε i : K))`) has the same noncompact-part Frobenius norm
+as `A`. -/
+theorem frobenius_norm_noncompactPart_diagonal_mul_conjTranspose_mul_diagonal
+    {n K : Type*} [Fintype n] [DecidableEq n] [SeminormedRing K]
+    [StarAddMonoid K] [NormedStarGroup K] (ε : n → ℤˣ) (A : Matrix n n K) :
+    ‖noncompactPart ε (diagonal (fun i ↦ (ε i : K)) * Aᴴ * diagonal (fun i ↦ (ε i : K)))‖ =
+      ‖noncompactPart ε A‖ := by
+  rw [noncompactPart_diagonal_mul_mul_diagonal, norm_neg, ← conjTranspose_noncompactPart,
+    Matrix.frobenius_norm_conjTranspose]
+
+/-- For a matrix `A` preserving `J = diagonal (fun i ↦ (ε i : K))` (`Aᴴ * J * A = J`) with right
+inverse `B` (`A * B = 1`), the noncompact parts of `B` and `A` have the same Frobenius norm. -/
+theorem frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq
+    {n K : Type*} [Fintype n] [DecidableEq n] [SeminormedRing K]
+    [StarAddMonoid K] [NormedStarGroup K] {ε : n → ℤˣ} {A B : Matrix n n K}
+    (hA : Aᴴ * diagonal (fun i ↦ (ε i : K)) * A = diagonal (fun i ↦ (ε i : K)))
+    (hAB : A * B = 1) :
+    ‖noncompactPart ε B‖ = ‖noncompactPart ε A‖ := by
+  let J : Matrix n n K := diagonal fun i ↦ (ε i : K)
+  have hJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
+  have hB : B = J * Aᴴ * J := by
+    calc B = (J * J) * B := by rw [hJ, Matrix.one_mul]
+      _ = J * (Aᴴ * J * A) * B := by rw [hA]
+      _ = J * Aᴴ * J * (A * B) := by simp only [Matrix.mul_assoc]
+      _ = J * Aᴴ * J := by rw [hAB, Matrix.mul_one]
+  rw [hB]
+  exact frobenius_norm_noncompactPart_diagonal_mul_conjTranspose_mul_diagonal ε A
 
 end TauCeti
