@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Polynomial
+public import TauCeti.Algebra.NilHecke.Polynomial.Basic
 public import TauCeti.GroupTheory.Perm.Coxeter
 
 import Mathlib.Tactic.NoncommRing
