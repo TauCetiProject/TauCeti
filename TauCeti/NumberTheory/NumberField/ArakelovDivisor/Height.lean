@@ -25,7 +25,8 @@ divisor
 (`TauCeti.ArakelovDivisor.ofTuple`), and with the Fubini–Study metric
 `|ℓ(x)|_v / (Σ_i |x_i|_v²)^{1/2}` it is `O(D_x^{FS})` for
 `D_x^{FS} = (𝔟⁻¹, v ↦ (mult(v) / 2) log Σ_i |x_i|_v²)`
-(`TauCeti.ArakelovDivisor.ofTupleFubiniStudy`).
+(`TauCeti.ArakelovDivisor.ofTupleFubiniStudy`). This identification with the pullback of `O(1)` is
+informal motivation and is not formalized here: the results below are about `D_x` and `D_x^{FS}`.
 
 Their Arakelov degrees are the two relative heights of the tuple: `deg^(D_x)` is Mathlib's
 logarithmic height `Height.logHeight x` and `deg^(D_x^{FS})` is the Euclidean height
@@ -67,6 +68,7 @@ the point (`Projectivization.idealClass`).
 public noncomputable section
 
 open NumberField NumberField.InfinitePlace FractionalIdeal
+open scoped nonZeroDivisors
 
 namespace TauCeti.ArakelovDivisor
 
@@ -74,8 +76,9 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
 
 /-- The **Arakelov divisor of a nonzero tuple** `x` for the sup metric:
 `D_x = (𝔟⁻¹, v ↦ mult(v) log max_i |x_i|_v)`, where `𝔟` is the fractional ideal spanned by the
-coordinates of `x`. Its line `O(D_x)` is `𝔟` with the norms `|t|_v / max_i |x_i|_v`, which is
-`[x]^* O(1)` with the sup metric under the identification `ℓ ↦ ℓ(x)`. -/
+coordinates of `x`. Its line `O(D_x)` is `𝔟` with the norms `|t|_v / max_i |x_i|_v`; informally,
+this models `[x]^* O(1)` with the sup metric under `ℓ ↦ ℓ(x)`, an identification not formalized
+here. -/
 def ofTuple (x : ι → K) (hx : x ≠ 0) : ArakelovDivisor K where
   finitePart := (Units.mk0 (spanFinset (𝓞 K) Finset.univ x) (spanFinset_univ_ne_zero hx))⁻¹
   infinitePart v := v.mult * Real.log (⨆ i, v (x i))
@@ -83,8 +86,8 @@ def ofTuple (x : ι → K) (hx : x ≠ 0) : ArakelovDivisor K where
 /-- The **Arakelov divisor of a nonzero tuple** `x` for the Fubini–Study metric:
 `D_x^{FS} = (𝔟⁻¹, v ↦ (mult(v) / 2) log Σ_i |x_i|_v²)`, where `𝔟` is the fractional ideal spanned
 by the coordinates of `x`. Its line `O(D_x^{FS})` is `𝔟` with the norms
-`|t|_v / (Σ_i |x_i|_v²)^{1/2}`, which is `[x]^* O(1)` with the Fubini–Study metric under the
-identification `ℓ ↦ ℓ(x)`. -/
+`|t|_v / (Σ_i |x_i|_v²)^{1/2}`; informally, this models `[x]^* O(1)` with the Fubini–Study
+metric under `ℓ ↦ ℓ(x)`, an identification not formalized here. -/
 def ofTupleFubiniStudy (x : ι → K) (hx : x ≠ 0) : ArakelovDivisor K where
   finitePart := (Units.mk0 (spanFinset (𝓞 K) Finset.univ x) (spanFinset_univ_ne_zero hx))⁻¹
   infinitePart v := v.mult / 2 * Real.log (∑ i, ‖v.embedding (x i)‖ ^ 2)
@@ -103,6 +106,26 @@ def ofTupleFubiniStudy (x : ι → K) (hx : x ≠ 0) : ArakelovDivisor K where
 @[simp] theorem infinitePart_ofTupleFubiniStudy (x : ι → K) (hx : x ≠ 0) (v : InfinitePlace K) :
     (ofTupleFubiniStudy x hx).infinitePart v =
       v.mult / 2 * Real.log (∑ i, ‖v.embedding (x i)‖ ^ 2) := (rfl)
+
+/-- The norm of the finite part `𝔟⁻¹` of `D_x` is the finite part `∏_{v finite} max_i |x_i|_v` of
+the height of `x`. -/
+theorem absNorm_finitePart_ofTuple (x : ι → K) (hx : x ≠ 0) :
+    (absNorm ((ofTuple x hx).finitePart : FractionalIdeal (𝓞 K)⁰ K) : ℝ) =
+      ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) := by
+  rw [finitePart_ofTuple, Units.val_inv_eq_inv_val, Units.val_mk0, map_inv₀, Rat.cast_inv,
+    inv_eq_of_mul_eq_one_right (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)]
+
+omit [Fintype ι] in
+private theorem finprod_finitePlace_iSup_ne_zero [Finite ι] {x : ι → K} (hx : x ≠ 0) :
+    ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) ≠ 0 :=
+  have := Fintype.ofFinite ι
+  right_ne_zero_of_mul_eq_one (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)
+
+omit [NumberField K] in
+private theorem sum_norm_embedding_sq_pos {x : ι → K} (hx : x ≠ 0) (v : InfinitePlace K) :
+    0 < ∑ i, ‖v.embedding (x i)‖ ^ 2 :=
+  Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) <| by
+    simpa [sq_pos_iff, norm_pos_iff] using Function.ne_iff.mp hx
 
 /-- **Rescaling a tuple subtracts a principal divisor**: `D_{c x} = D_x - (c)` for `c ∈ Kˣ`. -/
 theorem ofTuple_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) (hcx : (c : K) • x ≠ 0) :
@@ -129,55 +152,45 @@ theorem ofTupleFubiniStudy_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) (hcx : (
     simpa using congrArg finitePart (ofTuple_smul x hx c hcx)
   · ext v
     have hc : 0 < v c := pos_iff.mpr c.ne_zero
-    have hS : 0 < ∑ i, ‖v.embedding (x i)‖ ^ 2 :=
-      Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) <| by
-        simpa [sq_pos_iff, norm_pos_iff] using Function.ne_iff.mp hx
     have hsum : ∑ i, ‖v.embedding (((c : K) • x) i)‖ ^ 2 =
         v c ^ 2 * ∑ i, ‖v.embedding (x i)‖ ^ 2 := by
       simp [Finset.mul_sum, mul_pow, norm_embedding_eq]
     rw [infinitePart_ofTupleFubiniStudy, hsum,
-      Real.log_mul (pow_pos hc 2).ne' hS.ne', Real.log_pow]
+      Real.log_mul (pow_pos hc 2).ne' (sum_norm_embedding_sq_pos hx v).ne', Real.log_pow]
     simp only [infinitePart_sub, Pi.sub_apply, infinitePart_ofTupleFubiniStudy,
       infinitePart_principal, toMul_ofMul]
     ring
 
-/-- **The Arakelov degree of `x^* O(1)` with the sup metric is the height of `x`**:
+/-- **The Arakelov degree of `D_x` is the height of `x`**:
 `deg^(D_x) = Height.logHeight x`, the logarithm of Mathlib's relative multiplicative height. -/
 @[simp]
 theorem degree_ofTuple (x : ι → K) (hx : x ≠ 0) :
     degree K (ofTuple x hx) = Height.logHeight x := by
   have hpos (v : InfinitePlace K) : 0 < (⨆ i, v (x i)) ^ v.mult :=
     pow_pos (Height.iSup_apply_pos_iff.mpr hx) _
-  rw [degree_apply, finitePart_ofTuple, Units.val_inv_eq_inv_val, Units.val_mk0,
-    map_inv₀, Rat.cast_inv,
-    inv_eq_of_mul_eq_one_right (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx),
-    Height.logHeight_eq_log_mulHeight, mulHeight_eq hx,
-    Real.log_mul (Finset.prod_ne_zero_iff.mpr fun v _ ↦ (hpos v).ne')
-      (right_ne_zero_of_mul_eq_one (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)),
+  rw [degree_apply, absNorm_finitePart_ofTuple, Height.logHeight_eq_log_mulHeight,
+    mulHeight_eq hx, Real.log_mul (Finset.prod_ne_zero_iff.mpr fun v _ ↦ (hpos v).ne')
+      (finprod_finitePlace_iSup_ne_zero hx),
     Real.log_prod fun v _ ↦ (hpos v).ne']
   simp [Real.log_pow, add_comm]
 
-/-- **The Arakelov degree of `x^* O(1)` with the Fubini–Study metric is the Euclidean height of
-`x`**: `deg^(D_x^{FS}) = TauCeti.arakelovLogHeight x`. -/
+/-- **The Arakelov degree of `D_x^{FS}` is the Euclidean height of `x`**:
+`deg^(D_x^{FS}) = TauCeti.arakelovLogHeight x`. -/
 @[simp]
 theorem degree_ofTupleFubiniStudy (x : ι → K) (hx : x ≠ 0) :
     degree K (ofTupleFubiniStudy x hx) = arakelovLogHeight x := by
-  have hS (v : InfinitePlace K) : 0 < ∑ i, ‖v.embedding (x i)‖ ^ 2 :=
-    Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) <| by
-      simpa [sq_pos_iff, norm_pos_iff] using Function.ne_iff.mp hx
   have hpos (v : InfinitePlace K) :
       0 < (∑ i, ‖v.embedding (x i)‖ ^ 2) ^ ((v.mult : ℝ) / 2) :=
-    Real.rpow_pos_of_pos (hS v) _
-  -- `arakelovMulHeight_eq` sums over the `Fintype` instance `Fintype.ofFinite ι`.
-  rw [degree_apply, finitePart_ofTupleFubiniStudy, Units.val_inv_eq_inv_val, Units.val_mk0,
-    map_inv₀, Rat.cast_inv,
-    inv_eq_of_mul_eq_one_right (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx),
-    arakelovLogHeight_eq_log_arakelovMulHeight, arakelovMulHeight_eq hx,
-    Subsingleton.elim (Fintype.ofFinite ι) ‹_›,
+    Real.rpow_pos_of_pos (sum_norm_embedding_sq_pos hx v) _
+  -- The finite parts of `D_x^{FS}` and `D_x` agree, and `arakelovMulHeight_eq` sums over the
+  -- `Fintype` instance `Fintype.ofFinite ι`.
+  rw [degree_apply, finitePart_ofTupleFubiniStudy, ← finitePart_ofTuple x hx,
+    absNorm_finitePart_ofTuple, arakelovLogHeight_eq_log_arakelovMulHeight,
+    arakelovMulHeight_eq hx, Subsingleton.elim (Fintype.ofFinite ι) ‹_›,
     Real.log_mul (Finset.prod_ne_zero_iff.mpr fun v _ ↦ (hpos v).ne')
-      (right_ne_zero_of_mul_eq_one (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)),
+      (finprod_finitePlace_iSup_ne_zero hx),
     Real.log_prod fun v _ ↦ (hpos v).ne']
-  simp [Real.log_rpow (hS _), add_comm]
+  simp [Real.log_rpow (sum_norm_embedding_sq_pos hx _), add_comm]
 
 end TauCeti.ArakelovDivisor
 
@@ -190,7 +203,8 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
 
 /-- **The class of a point of projective space in the compactified Picard group**: the class of
 the Arakelov divisor `D_x` of any representative `x` of the point, which does not depend on `x`
-since `D_{c x} = D_x - (c)`. It is the class of the pullback of `O(1)` with the sup metric. -/
+since `D_{c x} = D_x - (c)`. Informally, `D_x` models the pullback of `O(1)` with the sup metric;
+that identification is not formalized here. -/
 def arakelovClass (p : ℙ K (ι → K)) : ArakelovPicardGroup K :=
   p.lift (fun x ↦ ArakelovPicardGroup.mk K (ArakelovDivisor.ofTuple x.val x.property)) <| by
     rintro ⟨x, hx⟩ ⟨y, hy⟩ t (rfl : x = t • y)
@@ -206,7 +220,7 @@ theorem arakelovClass_mk {x : ι → K} (hx : x ≠ 0) :
     (mk K x hx).arakelovClass = ArakelovPicardGroup.mk K (ArakelovDivisor.ofTuple x hx) :=
   Projectivization.lift_mk _ _ x hx
 
-/-- **The degree of the class of a point is its height**: `deg^([x]^* O(1)) = h([x])`, the
+/-- **The degree of the class of a point is its height**: `deg^([D_x]) = h([x])`, the
 logarithmic height `Projectivization.logHeight` of the point. -/
 @[simp]
 theorem degree_arakelovClass (p : ℙ K (ι → K)) :
