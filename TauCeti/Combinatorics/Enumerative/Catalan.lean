@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
@@ -116,7 +115,7 @@ theorem mul_add_one_le_centralBinom_iff {n r : ℕ} :
 
 /-- The first-order recurrence iterated `j` times, in a field: `C_(α + j) (α + 1) ⋯ (α + j + 1)`
 is `(2α choose α) · 4 ^ j · (α + 1/2) ⋯ (α + j - 1/2)`. -/
-theorem catalan_add_mul_prod_range {K : Type*} [Field K] [CharZero K] (α j : ℕ) :
+theorem catalan_add_mul_prod_range {K : Type*} [Field K] [NeZero (2 : K)] (α j : ℕ) :
     (catalan (α + j) : K) * ∏ m ∈ Finset.range (j + 1), ((α : K) + ((m : K) + 1)) =
       α.centralBinom * 4 ^ j * ∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2)) := by
   induction j with
@@ -127,14 +126,14 @@ theorem catalan_add_mul_prod_range {K : Type*} [Field K] [CharZero K] (α j : �
     push_cast
     ring
   | succ j ih =>
-    have h : ((α : K) + j + 2) * catalan (α + j + 1) =
-        2 * (2 * (α + j) + 1) * catalan (α + j) := by
-      exact_mod_cast add_two_mul_catalan_succ (α + j)
+    have h := congrArg (Nat.cast : ℕ → K) (add_two_mul_catalan_succ (α + j))
+    have h2 : (2 : K) * 2⁻¹ = 1 := mul_inv_cancel₀ two_ne_zero
     rw [Finset.prod_range_succ,
       Finset.prod_range_succ (fun m : ℕ => (α : K) + ((m : K) + 1 / 2)), ← add_assoc]
-    push_cast
+    push_cast at h ⊢
     linear_combination (∏ m ∈ Finset.range (j + 1), ((α : K) + ((m : K) + 1))) * h +
-      2 * (2 * ((α : K) + j) + 1) * ih
+      2 * (2 * ((α : K) + j) + 1) * ih -
+      2 * α.centralBinom * 4 ^ j * (∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2))) * h2
 
 end Nat
 

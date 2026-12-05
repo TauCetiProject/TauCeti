@@ -103,15 +103,16 @@ private theorem det_prod_Ico_add_mul_prod_range_add {n : ℕ} (x : Fin n → R) 
       ring
     · -- Column `0` is the reversed column `n`, where no `a`-factor is left and `d = 1`.
       simp only [submatrix_apply, Fin.revPerm_apply, Fin.rev_zero, of_apply, Fin.val_last, d, B]
-      rw [ite_eq_right (by omega), one_mul, Ico_eq_empty_of_le (show M + 1 ≤ n + 1 by omega),
-        Ico_eq_empty_of_le (show M ≤ n + 1 by omega), prod_empty, prod_empty]
+      rw [ite_eq_right (by omega), one_mul, Ico_eq_empty_of_le hM,
+        Ico_eq_empty_of_le (M.le_succ.trans hM), prod_empty, prod_empty]
     · simp only [submatrix_apply, Fin.revPerm_apply, Fin.rev_succ, Fin.rev_castSucc, of_apply,
         Fin.val_castSucc, Fin.val_succ, d, B]
       split_ifs with hj
       · rw [one_mul]
         exact prod_Ico_add_mul_prod_range_add hj (x i.rev) a b
-      · rw [Ico_eq_empty_of_le (show M + 1 ≤ (j.rev : ℕ) + 1 by omega),
-          Ico_eq_empty_of_le (show M ≤ (j.rev : ℕ) + 1 by omega)]
+      · have hjM : M ≤ (j.rev : ℕ) := not_lt.mp hj
+        rw [Ico_eq_empty_of_le (Nat.add_le_add_right hjM 1),
+          Ico_eq_empty_of_le (hjM.trans (Nat.le_succ _))]
         simp
 
 /-- **Krattenthaler's determinant lemma.** For `x : Fin n → R` and `a b : ℕ → R`, the matrix

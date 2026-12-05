@@ -61,7 +61,7 @@ private theorem prod_range_mul_catalan_add (α : ℕ) {n j : ℕ} (hj : j < n) :
     (∏ m ∈ range n, ((α : K) + ((m : K) + 1))) * catalan (α + j) =
       α.centralBinom * (4 ^ j * ((∏ m ∈ Ico (j + 1) n, ((α : K) + ((m : K) + 1))) *
         ∏ m ∈ range j, ((α : K) + ((m : K) + 1 / 2)))) := by
-  rw [← prod_range_mul_prod_Ico _ (show j + 1 ≤ n by omega)]
+  rw [← prod_range_mul_prod_Ico _ (Nat.add_one_le_iff.mpr hj)]
   linear_combination (∏ m ∈ Ico (j + 1) n, ((α : K) + ((m : K) + 1))) *
     Nat.catalan_add_mul_prod_range (K := K) α j
 
@@ -83,10 +83,10 @@ private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
     have hright : ∏ i ∈ range (n + 1), ((i + (n + 1)).factorial : K) =
         (2 * n + 1).factorial * ((∏ i ∈ range n, ((i + n + 1 : ℕ) : K)) *
           ∏ i ∈ range n, ((i + n).factorial : K)) := by
-      rw [prod_range_succ, ← prod_mul_distrib, mul_comm, show n + (n + 1) = 2 * n + 1 by ring]
+      rw [prod_range_succ, ← prod_mul_distrib, mul_comm, ← add_assoc n n 1, ← two_mul n]
       congr 1
       exact prod_congr rfl fun i _ => by
-        rw [show i + (n + 1) = i + n + 1 by ring, Nat.factorial_succ]
+        rw [← add_assoc i n 1, Nat.factorial_succ]
         push_cast
         ring
     rw [hright, ← ih, prod_range_succ, prod_range_succ, prod_range_succ]
@@ -118,7 +118,7 @@ private theorem prod_range_mul_factorial_div_factorial (α i n : ℕ) :
   have hfac (m : ℕ) : (m.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero
   have hcb : (α.centralBinom : K) * α.factorial * α.factorial = (2 * α).factorial := by
     have h := Nat.choose_mul_factorial_mul_factorial (n := 2 * α) (k := α) (by omega)
-    rw [show 2 * α - α = α by omega, ← Nat.centralBinom_eq_two_mul_choose] at h
+    rw [Nat.sub_eq_of_eq_add (two_mul α), ← Nat.centralBinom_eq_two_mul_choose] at h
     rw [← h]
     push_cast
     ring
@@ -164,7 +164,8 @@ theorem det_catalan_add {n : ℕ} (α : Fin n → ℕ) :
           (((2 * (i : ℕ)).factorial * (α i).factorial * (α i + n).factorial : ℕ) : K) := by
   have hr0 : ∏ i, ∏ m ∈ range n, ((α i : K) + ((m : K) + 1)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun i _ => prod_ne_zero_iff.mpr fun m _ => by
-      rw [show (α i : K) + ((m : K) + 1) = ((α i + m + 1 : ℕ) : K) by push_cast; ring]
+      have hcast : (α i : K) + ((m : K) + 1) = ((α i + m + 1 : ℕ) : K) := by push_cast; ring
+      rw [hcast]
       exact Nat.cast_ne_zero.mpr (by omega)
   -- The constant: `∏_{i < n} (i + n)! / (2i)!` is
   -- `4 ^ (0 + ⋯ + (n - 1)) ∏_{k < m < n} (m - k + 1/2)`.
