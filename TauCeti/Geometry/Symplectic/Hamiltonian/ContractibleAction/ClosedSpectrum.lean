@@ -38,7 +38,7 @@ has its finite spectral invariants in the spectrum
 Write `c n = A_{Ham (a n)}(γ n)` for contractible `1`-periodic orbits `γ n` of `Ham (a n)` with
 caps. A subsequence of the orbits converges in `C¹` to a contractible `1`-periodic orbit `γ₀` of
 `Ham a₀` (`TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendsto_tangentBundle`). The
-orbits are `C²` (`contMDiff_of_mem_periodicSolutions_hamiltonianVectorField` in
+orbits are `C²` (`contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField` in
 `TauCeti.SmoothTwoForm.IsNondegenerate`), so `γ₀` has a cap (`TauCeti.exists_isCap_of_tendsto`),
 the cap areas converge (`TauCeti.IsWeaklyExact.tendsto_capArea_of_isCap`), and so do the
 Hamiltonian terms `∫₀¹ Ham (a n) (t, γ n t) dt`. Hence `c₀ = A_{Ham a₀}(γ₀)`.
@@ -101,11 +101,13 @@ theorem mem_contractibleActionSpectrum_of_tendsto_of_forall_mem (h : σ.IsNondeg
   have hlim' (t : ℝ) := (hlim t).mono_left (prod_mono le_rfl (nhdsWithin_le_nhds (s := Icc 0 1)))
   have hreg' : ∀ᶠ n in atTop, ContMDiff 𝓘(ℝ, ℝ) I 2 (γ (ψ n)) ∧ Periodic (γ (ψ n)) 1 :=
     Eventually.of_forall fun n ↦
-      ⟨h.contMDiff_of_mem_periodicSolutions_hamiltonianVectorField 1 (hreg _) (hper _),
+      ⟨h.contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField 1 (hreg _)
+          (mem_periodicSolutions.1 (hper _)).1,
         periodic_of_mem_periodicSolutions (hper _)⟩
   -- The limit orbit has a cap.
   obtain ⟨v, hv⟩ := exists_isCap_of_tendsto
-    (h.contMDiff_of_mem_periodicSolutions_hamiltonianVectorField 1 (hreg a₀) hper₀)
+    (h.contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField 1 (hreg a₀)
+      (mem_periodicSolutions.1 hper₀).1)
     (periodic_of_mem_periodicSolutions hper₀) hreg' (fun t _ ↦ hlim' t)
     (Eventually.of_forall fun n ↦ (hγ _).2)
   -- The cap areas and the Hamiltonian terms converge, so the actions converge to that of `γ₀`.

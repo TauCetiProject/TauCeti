@@ -167,17 +167,19 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {H : ℝ → M → ℝ}
 
 omit [T2Space M] in
-/-- **Regularity of 1-periodic orbits.** Let `σ` be a nondegenerate two-form on a boundaryless
-manifold modelled on a finite-dimensional space. The 1-periodic orbits of a jointly `C^(n + 1)`
-time-dependent Hamiltonian are `C^(n + 1)`. -/
-theorem contMDiff_of_mem_periodicSolutions_hamiltonianVectorField (h : σ.IsNondegenerate)
+/-- **Regularity of Hamiltonian trajectories.** Let `σ` be a nondegenerate two-form on a
+boundaryless manifold modelled on a finite-dimensional space. The solutions of Hamilton's equation
+`γ' t = X_{H t} (γ t)` for a jointly `C^(n + 1)` time-dependent Hamiltonian `H`, in particular its
+periodic orbits, are `C^(n + 1)`. -/
+theorem contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField (h : σ.IsNondegenerate)
     (n : ℕ) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 1 : ℕ) (uncurry H)) {γ : ℝ → M}
-    (hγ : γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (σ.hamiltonianVectorField (H t) (γ t)))) :
     ContMDiff 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ :=
   -- The Hamiltonian vector field is jointly `C^n`, so its solutions are `C^(n + 1)`.
   contMDiff_succ_of_forall_hasMFDerivAt_timeDependent n
     (h.contMDiff_hamiltonianVectorField_uncurry (n := n) (by exact_mod_cast le_top)
-      (by exact_mod_cast hH)) (mem_periodicSolutions.1 hγ).1
+      (by exact_mod_cast hH)) hγ
 
 /-- **Nondegenerate 1-periodic orbits are isolated.** Let `σ` be a nondegenerate two-form on a
 Hausdorff boundaryless manifold modelled on a finite-dimensional space, and `H` a time-dependent
