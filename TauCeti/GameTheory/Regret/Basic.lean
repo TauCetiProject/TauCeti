@@ -142,6 +142,10 @@ theorem HasRange.mono {u : ℕ → ι → ℝ} {Δ Δ' : ℝ} (hu : HasRange u �
   obtain ⟨c, hc⟩ := hu
   exact ⟨c, fun t a ↦ ⟨(hc t a).1, (hc t a).2.trans (by linarith)⟩⟩
 
+/-- A payoff sequence that is constant across actions at each time has range `0`. -/
+theorem hasRange_const (c : ℕ → ℝ) : HasRange (fun t (_ : ι) ↦ c t) 0 :=
+  ⟨c, fun _ _ ↦ by simp⟩
+
 end Range
 
 /-! ### External regret -/
@@ -259,14 +263,19 @@ theorem swapRegret_zero (p u : ℕ → ι → ℝ) : swapRegret p u 0 = 0 := by
   have : Nonempty (ι → ι) := ⟨id⟩
   simp [swapRegret_def]
 
+/-- The regret against an action `a` is the gain of the constant swap to `a`. -/
+theorem regret_eq_sum_sum_mul (p u : ℕ → ι → ℝ) (T : ℕ) (hp : ∀ t < T, ∑ a, p t a = 1) (a : ι) :
+    regret p u T a = ∑ t ∈ range T, ∑ b, p t b * (u t a - u t b) := by
+  rw [regret_def]
+  exact sum_congr rfl fun t ht ↦
+    (sum_mul_sub_eq_sub_dotProduct (hp t (mem_range.1 ht)) _ _).symm
+
 /-- The external regret is at most the swap regret when every play has total weight `1`, for
 instance is a mixed strategy: the regret against `a` is the gain from the constant map at `a`. -/
 theorem regret_le_swapRegret {p : ℕ → ι → ℝ} (u : ℕ → ι → ℝ) {T : ℕ}
     (hp : ∀ t < T, ∑ i, p t i = 1) (a : ι) : regret p u T a ≤ swapRegret p u T := by
-  rw [regret_def]
-  exact le_of_eq_of_le
-    (sum_congr rfl fun t ht ↦ (sum_mul_sub_eq_sub_dotProduct (hp t (mem_range.1 ht)) _ _).symm)
-    (le_swapRegret p u T fun _ ↦ a)
+  rw [regret_eq_sum_sum_mul p u T hp]
+  exact le_swapRegret p u T fun _ ↦ a
 
 end SwapRegret
 
