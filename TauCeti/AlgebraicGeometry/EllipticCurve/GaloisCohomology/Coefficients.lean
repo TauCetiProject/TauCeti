@@ -425,6 +425,16 @@ theorem basePointCoeff_eq_pointCoeffEquiv_mapAlong (P : W.toAffine.Point) :
   · exact (W.basePointCoeff_some h).trans
       (congrArg W.pointCoeffEquiv (Affine.Point.mapAlong_some _ _ h).symm)
 
+open scoped Classical in
+/-- **The inclusion `E(K) → E(Kˢ)` is the base change of points along `K → Kˢ`**
+(`WeierstrassCurve.Affine.Point.baseChange`), after reading `E(K)` as the points of `W⁄K`
+(`WeierstrassCurve.Affine.Point.equivBaseChangeSelf`), in `W.PointCoeff`. -/
+theorem basePointCoeff_eq_pointCoeffEquiv_baseChange (P : W.toAffine.Point) :
+    W.basePointCoeff P = W.pointCoeffEquiv (Affine.Point.baseChange K (SeparableClosure K)
+      (Affine.Point.equivBaseChangeSelf W.toAffine P)) := by
+  rw [basePointCoeff, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+
 /-- The inclusion `E(K) → E(Kˢ)` is injective. -/
 theorem basePointCoeff_injective : Function.Injective W.basePointCoeff := by
   classical
@@ -486,7 +496,8 @@ theorem mem_H0_pointCoeff_iff {P : W.PointCoeff} :
       ∃ Q : W.toAffine.Point, W.basePointCoeff Q = P := by
   classical
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
-  simp only [FixedPoints.mem_addSubgroup, smul_pointCoeffEquiv, W.pointCoeffEquiv.injective.eq_iff,
+  simp only [FixedPoints.mem_addSubgroup, smul_pointCoeffEquiv,
+    basePointCoeff_eq_pointCoeffEquiv_baseChange, W.pointCoeffEquiv.injective.eq_iff,
     ← Affine.Point.mem_range_baseChange_iff_fixed, Set.mem_range]
   exact (Affine.Point.equivBaseChangeSelf W.toAffine).surjective.exists
 
