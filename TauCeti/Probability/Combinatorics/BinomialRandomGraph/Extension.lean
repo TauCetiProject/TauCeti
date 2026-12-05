@@ -91,7 +91,7 @@ theorem extensionError_nonneg {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (d n
     extensionError_term_nonneg hp₀ hp₁ n k r
 
 /-- `B_d(n, p)` is monotone in the budget `d` for `0 ≤ p ≤ 1`. -/
-theorem monotone_extensionError {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (n : ℕ) :
+theorem extensionError_monotone {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (n : ℕ) :
     Monotone fun d => extensionError d n p := by
   intro d d' hd
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.2 (by omega))
