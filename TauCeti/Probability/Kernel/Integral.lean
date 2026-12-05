@@ -68,8 +68,8 @@ theorem measureReal_comp_true_add_measureReal_comp_false {ψ : Kernel α Bool} [
   congr 1
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   -- `{true}ᶜ = {false}`, so `ψ x {false} = 1 - ψ x {true}`.
-  have h := measureReal_compl (μ := ψ x) (measurableSet_singleton true)
-  rw [Bool.compl_singleton, Bool.not_true, probReal_univ] at h
+  have h := probReal_compl_eq_one_sub (μ := ψ x) (measurableSet_singleton true)
+  rw [Bool.compl_singleton, Bool.not_true] at h
   simpa [measureReal_def] using h
 
 end ProbabilityTheory.Kernel

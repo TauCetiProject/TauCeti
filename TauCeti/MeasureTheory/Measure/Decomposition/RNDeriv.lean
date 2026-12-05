@@ -48,7 +48,6 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
-* `MeasureTheory.Measure.measurableSet_rnDeriv_lt_rnDeriv`: `{dμ/dκ < dν/dκ}` is measurable.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
   `f` with values in `[0, M]`.
 * `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos`: `μ ≪ ν` if and only if
@@ -135,11 +134,5 @@ theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesg
   refine (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable ?_).trans
     (withDensity_rnDeriv_le ν μ).absolutelyContinuous
   filter_upwards [h] with x hx using hx.ne'
-
-/-- The set where one Radon–Nikodym derivative with respect to `κ` is below another is
-measurable. -/
-theorem measurableSet_rnDeriv_lt_rnDeriv (μ ν κ : Measure α) :
-    MeasurableSet {x | μ.rnDeriv κ x < ν.rnDeriv κ x} :=
-  measurableSet_lt (μ.measurable_rnDeriv κ) (ν.measurable_rnDeriv κ)
 
 end MeasureTheory.Measure

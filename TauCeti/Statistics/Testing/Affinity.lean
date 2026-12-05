@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Statistics.Experiments.Tests
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.RNDeriv
 import TauCeti.Probability.Kernel.Integral
@@ -62,7 +61,8 @@ theorem one_sub_tvDist_eq_integral_min (P Q : Measure X) [IsProbabilityMeasure P
   have hmin := integral_min_rnDeriv_eq_one_sub_tvDist_div_two hP hQ
   refine ⟨hmin.symm, ?_⟩
   set A := {x | P.rnDeriv (P + Q) x < Q.rnDeriv (P + Q) x}
-  have hA : MeasurableSet A := Measure.measurableSet_rnDeriv_lt_rnDeriv P Q (P + Q)
+  have hA : MeasurableSet A :=
+    measurableSet_lt (P.measurable_rnDeriv (P + Q)) (Q.measurable_rnDeriv (P + Q))
   have hint : Integrable (fun x ↦ min (P.rnDeriv (P + Q) x).toReal (Q.rnDeriv (P + Q) x).toReal)
       (P + Q) := Measure.integrable_toReal_rnDeriv.inf Measure.integrable_toReal_rnDeriv
   have hcompl : (fun x ↦ 1 - A.indicator (1 : X → ℝ) x) = Aᶜ.indicator 1 := by
@@ -105,7 +105,7 @@ theorem iInf_test_eq_one_sub_tvDist (P Q : Measure X) [IsProbabilityMeasure P]
     ⨅ φ : {φ : X → ℝ // IsStatisticalTest φ}, (∫ x, φ.val x ∂P + ∫ x, (1 - φ.val x) ∂Q) =
       1 - tvDist P Q / 2 := by
   have htest := isStatisticalTest_indicator_one_iff.2
-    (Measure.measurableSet_rnDeriv_lt_rnDeriv P Q (P + Q))
+    (measurableSet_lt (P.measurable_rnDeriv (P + Q)) (Q.measurable_rnDeriv (P + Q)))
   have hlb (φ : {φ : X → ℝ // IsStatisticalTest φ}) :
       1 - tvDist P Q / 2 ≤ ∫ x, φ.val x ∂P + ∫ x, (1 - φ.val x) ∂Q :=
     one_sub_tvDist_div_two_le_integral_add_integral P Q φ.property
@@ -121,7 +121,8 @@ theorem iInf_kernel_test_eq_one_sub_tvDist (P Q : Measure X) [IsProbabilityMeasu
     ⨅ ψ : {ψ : Kernel X Bool // IsMarkovKernel ψ},
         ((ψ.val ∘ₘ P).real {true} + (ψ.val ∘ₘ Q).real {false}) = 1 - tvDist P Q / 2 := by
   set A := {x | P.rnDeriv (P + Q) x < Q.rnDeriv (P + Q) x}
-  have hA : MeasurableSet A := Measure.measurableSet_rnDeriv_lt_rnDeriv P Q (P + Q)
+  have hA : MeasurableSet A :=
+    measurableSet_lt (P.measurable_rnDeriv (P + Q)) (Q.measurable_rnDeriv (P + Q))
   have hlb (ψ : {ψ : Kernel X Bool // IsMarkovKernel ψ}) :
       1 - tvDist P Q / 2 ≤ (ψ.val ∘ₘ P).real {true} + (ψ.val ∘ₘ Q).real {false} := by
     have := ψ.property
