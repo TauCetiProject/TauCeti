@@ -231,8 +231,7 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_realDetLieLif
     leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap,
     leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlgebraEquiv_symm,
     ContinuousMonoidHom.coe_toContMDiffMonoidMorphism,
-    show ⇑(ofCircleContinuousMonoidHom _ hQ) = ⇑(ofCircle _ hQ) from
-      funext (ofCircleContinuousMonoidHom_apply _ hQ), realCentralLift_apply]
+    coe_ofCircleContinuousMonoidHom, realCentralLift_apply]
 
 /-- **The central lift is fixed by the adjoint action**, since the central circle commutes with
 every element of `Spinᶜ(n)`. -/
@@ -278,9 +277,7 @@ theorem fundamentalLinearMap_realCentralLift {V : Type*} [NormedAddCommGroup V]
     simp [mul_comm]
   have hLpow := L.hasFDerivAt.comp ((1 : Circle) : ℂ) hpow
   have hofCircle : MDifferentiableAt (𝓡 1) IC (ofCircle _ hQ) 1 :=
-    (Lie.contMDiff_of_continuous_monoidHom (I := 𝓡 1) (I' := IC) (ofCircle _ hQ)
-      ((map_continuous (ofCircleContinuousMonoidHom _ hQ)).congr
-        (ofCircleContinuousMonoidHom_apply _ hQ))).mdifferentiableAt (by simp)
+    (contMDiff_realOfCircle n hQ).mdifferentiableAt (by simp)
   have h := mvfderiv_comp_apply_of_differentiableAt hLpow.differentiableAt hcoe
     (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
   rw [hLpow.fderiv, mvfderiv_coe_mfderiv_circleExp_apply] at h
