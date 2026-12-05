@@ -29,24 +29,28 @@ namespace Algebra
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [FiniteDimensional K A]
 
+/-- The isomorphism of `A` with its dual given by a nondegenerate regular trace form conjugates
+right multiplication by `a` to the transpose of left multiplication by `a`. -/
+theorem regularTraceForm_toDual_conj_mulRight (hB : (regularTraceForm K A).Nondegenerate)
+    (a : A) :
+    ((regularTraceForm K A).toDual hB).conj (mulRight K a) =
+      Module.Dual.transpose (lmul K A a) := by
+  ext f y
+  obtain ⟨x, rfl⟩ := ((regularTraceForm K A).toDual hB).surjective f
+  -- The regular trace pairs right multiplication with left multiplication by associativity.
+  simp [BilinForm.toDual_def hB, LinearEquiv.conj_apply, Module.Dual.transpose_apply, mul_assoc]
+
 /-- Left multiplication on the opposite algebra has the same trace as left multiplication on the
 original algebra when the regular trace form is nondegenerate. -/
 @[simp↓]
 theorem trace_lmul_op (hB : (regularTraceForm K A).Nondegenerate) (a : A) :
     LinearMap.trace K Aᵐᵒᵖ (lmul K Aᵐᵒᵖ (op a)) = LinearMap.trace K A (lmul K A a) := by
-  let e := (regularTraceForm K A).toDual hB
-  let eop := (opLinearEquiv K : A ≃ₗ[K] Aᵐᵒᵖ).symm.trans e
-  have heop (x : Aᵐᵒᵖ) : eop x = e (unop x) := by simp [eop]
-  -- The regular trace pairs right multiplication with left multiplication by associativity.
-  have hadj (x y : A) : e (x * a) y = e x (a * y) := by
-    simp [e, BilinForm.toDual_def hB, mul_assoc]
-  have hc : eop.conj (lmul K Aᵐᵒᵖ (op a)) = Module.Dual.transpose (lmul K A a) := by
-    ext f y
-    obtain ⟨x, rfl⟩ := eop.surjective f
-    rw [LinearEquiv.conj_apply_apply, eop.symm_apply_apply]
-    simpa [heop, Module.Dual.transpose_apply, Algebra.coe_lmul_eq_mul, mul_apply', unop_mul]
-      using hadj (unop x) y
-  rw [← trace_conj' _ eop, hc, trace_transpose']
+  have h : (opLinearEquiv K : A ≃ₗ[K] Aᵐᵒᵖ).symm.conj (lmul K Aᵐᵒᵖ (op a)) = mulRight K a := by
+    ext x
+    simp [LinearEquiv.conj_apply]
+  rw [← trace_conj' _ (opLinearEquiv K : A ≃ₗ[K] Aᵐᵒᵖ).symm, h,
+    ← trace_conj' _ ((regularTraceForm K A).toDual hB), regularTraceForm_toDual_conj_mulRight,
+    trace_transpose']
 
 /-- Passing to the opposite algebra preserves the regular trace form. -/
 @[simp high]
@@ -60,15 +64,12 @@ theorem regularTraceForm_op (hB : (regularTraceForm K A).Nondegenerate) (x y : A
 nondegenerate. -/
 theorem det_mulRight (hB : (regularTraceForm K A).Nondegenerate) (a : A) :
     LinearMap.det (LinearMap.mulRight K a) = Algebra.norm K a := by
-  let e := (regularTraceForm K A).toDual hB
-  -- The regular trace pairs right multiplication with left multiplication by associativity.
-  have hc : e.conj (LinearMap.mulRight K a) = (lmul K A a).dualMap := by
-    ext f y
-    obtain ⟨x, rfl⟩ := e.surjective f
-    simp [e, BilinForm.toDual_def hB, LinearEquiv.conj_apply, mul_assoc]
   -- `e.conj f` is `e ∘ₗ f ∘ₗ e.symm` by `LinearEquiv.conj_apply`, the form of `det_conj`.
   calc LinearMap.det (LinearMap.mulRight K a)
-      = LinearMap.det (e.conj (LinearMap.mulRight K a)) := (LinearMap.det_conj _ e).symm
-    _ = Algebra.norm K a := by rw [hc, LinearMap.det_dualMap, Algebra.norm_apply]
+      = LinearMap.det (((regularTraceForm K A).toDual hB).conj (LinearMap.mulRight K a)) :=
+        (LinearMap.det_conj (LinearMap.mulRight K a) ((regularTraceForm K A).toDual hB)).symm
+    _ = Algebra.norm K a := by
+      rw [regularTraceForm_toDual_conj_mulRight, Algebra.norm_apply]
+      exact LinearMap.det_dualMap _
 
 end Algebra

@@ -58,6 +58,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
   the integral closure of `R`.
 * `TauCeti.IntegralOrder.IsOrder.colon_integralClosure_ne_bot`: if the integral closure `𝒪_E` of
   `R` is finitely generated, the conductor `(Λ : 𝒪_E)` of an order `Λ` is nonzero.
+* `Subalgebra.mem_span_range_basis_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
+  products `b i * μ` is `O * μ`.
 * `TauCeti.IntegralOrder.toSubmodule_le_dualSubmodule_regularTraceForm`: over an integrally closed
   `R`, a subalgebra of integral elements lies in its own dual for the regular trace form.
 * `TauCeti.IntegralOrder.toSubmodule_le_span_dualBasis`: such a subalgebra containing an `F`-basis
@@ -200,6 +202,18 @@ theorem isOrder_iff_isFullLattice {Λ : Subalgebra R E} :
     IsOrder F Λ ↔ (Subalgebra.toSubmodule Λ).IsFullLattice F :=
   ⟨fun h => { toIsLattice := IsLattice.of_fg F h.1, span_eq_top := h.2 },
     fun h => ⟨IsLattice.fg F _, h.span_eq_top⟩⟩
+
+/-- For a basis `b` of a subalgebra `O` and an element `μ`, the span of the products `b i * μ` is
+the set `O * μ` of products `o * μ` with `o ∈ O`. -/
+theorem _root_.Subalgebra.mem_span_range_basis_mul_iff {S A ι : Type*} [CommSemiring S]
+    [Semiring A] [Algebra S A] {O : Subalgebra S A} (b : Basis ι S O) {μ x : A} :
+    x ∈ span S (Set.range fun i => (b i : A) * μ) ↔ ∃ o : O, (o : A) * μ = x := by
+  have h : (Set.range fun i => (b i : A) * μ) =
+      (LinearMap.mulRight S μ ∘ₗ O.val.toLinearMap) '' Set.range b := by
+    rw [← Set.range_comp]
+    rfl
+  rw [h, span_image, b.span_eq, Submodule.map_top, LinearMap.mem_range]
+  rfl
 
 end Lattice
 
