@@ -159,8 +159,7 @@ open Finset in
 `∑ₖ r k ≤ 2^(M−1−i)`. -/
 theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedAddMonoid α]
     {M : ℕ} {r : Fin M → α} (i : Fin M)
-    (hr : ∀ n : Fin M, r n ≤ (if n = i then 1 else 0) +
-      ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), r k) :
+    (hr : ∀ n : Fin M, r n ≤ (if n = i then 1 else 0) + ∑ k ∈ univ.filter (· < n), r k) :
     ∑ k, r k ≤ 2 ^ (M - 1 - (i : ℕ)) := by
   let T (m : ℕ) : α := ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < m), r k
   have hT : ∀ m ≤ M, T m ≤ if m ≤ (i : ℕ) then 0 else 2 ^ (m - 1 - (i : ℕ)) := by
@@ -178,6 +177,7 @@ theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrd
           omega
         simp only [T]
         rw [hs, sum_insert (by simp [n]), add_comm]
+      -- `k < n` unfolds to `(k : ℕ) < m` for `n = ⟨m, hm⟩`, so `hr n` bounds `r n` by `T m`.
       have hn : r n ≤ (if n = i then 1 else 0) + T m := hr n
       have ih' := ih (by omega)
       rw [hsplit]

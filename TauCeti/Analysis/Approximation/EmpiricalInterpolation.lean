@@ -187,7 +187,7 @@ theorem eimInterp_apply_self_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (j :
     simp [mul_comm]
   simp only [eimInterp_def, eimCardinal_def, smul_sum, smul_smul]
   rw [sum_comm]
-  simp_rw [← sum_smul, h, ite_smul, one_smul, zero_smul, sum_ite_eq', mem_univ, ite_true]
+  simp [← sum_smul, h]
 
 /-- **Interpolation for an invertible interpolation matrix.** The interpolant matches `g` at the
 points, lies in `X_M`, and reproduces `X_M`. -/
@@ -206,6 +206,11 @@ theorem eimInterp_spec_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (g : C(X, 
 
 variable [CompactSpace X]
 
+/-- The functions of empirical interpolation data are bounded by `1` in absolute value. -/
+theorem IsEIMData.abs_apply_le_one (h : IsEIMData ρ t M) {j : ℕ} (hj : j < M) (x : X) :
+    |ρ j x| ≤ 1 :=
+  (Real.norm_eq_abs _).symm.le.trans (((ρ j).norm_coe_le_norm x).trans (h j hj).2.1)
+
 /-- The interpolation matrix is unit lower triangular with entries of modulus at most `1`,
 so its determinant is `1`. -/
 theorem eimMatrix_spec (h : IsEIMData ρ t M) :
@@ -215,10 +220,9 @@ theorem eimMatrix_spec (h : IsEIMData ρ t M) :
     (h i i.isLt).2.2 j hij j.isLt
   have hdiag : ∀ i : Fin M, eimMatrix ρ t M i i = 1 := fun i ↦ (h i i.isLt).1
   refine ⟨hlow, hdiag, fun i j ↦ ?_, ?_⟩
-  · calc |eimMatrix ρ t M i j| = ‖ρ j (t i)‖ := (Real.norm_eq_abs _).symm
-      _ ≤ ‖ρ j‖ := (ρ j).norm_coe_le_norm (t i)
-      _ ≤ 1 := (h j j.isLt).2.1
-  · exact Matrix.IsLowerTriangular.det_eq_one (fun i j hij ↦ hlow i j hij) hdiag
+  · rw [eimMatrix_apply]
+    exact h.abs_apply_le_one j.isLt (t i)
+  · exact (Matrix.isLowerTriangular_iff.2 hlow).det_eq_one hdiag
 
 /-- The interpolation matrix of empirical interpolation data is invertible. -/
 theorem IsEIMData.isUnit_det (h : IsEIMData ρ t M) : IsUnit (eimMatrix ρ t M).det := by
@@ -246,7 +250,7 @@ theorem norm_eimInterp_le (g : C(X, ℝ)) :
   refine (ContinuousMap.norm_le _ (mul_nonneg lebesgueConst_nonneg (norm_nonneg g))).2
     fun x ↦ ?_
   have hx : (∑ i : Fin M, |eimCardinal ρ t M i|) x ≤ lebesgueConst ρ t M :=
-    (Real.le_norm_self _).trans (ContinuousMap.norm_coe_le_norm _ x)
+    ContinuousMap.apply_le_norm _ x
   calc ‖eimInterp ρ t M g x‖ = |∑ i : Fin M, g (t i) * eimCardinal ρ t M i x| := by
         simp [eimInterp_def]
     _ ≤ ∑ i : Fin M, |g (t i)| * |eimCardinal ρ t M i x| := by
@@ -268,7 +272,7 @@ theorem lebesgueConst_le (h : IsEIMData ρ t M) :
   refine ⟨?_, norm_eimInterp_le⟩
   obtain ⟨hlow, hdiag, hle, -⟩ := eimMatrix_spec h
   have hcol := Matrix.sum_abs_inv_apply_le_two_pow_of_isLowerTriangular
-    (fun i j hij ↦ hlow i j hij) hdiag fun i j _ ↦ hle i j
+    (Matrix.isLowerTriangular_iff.2 hlow) hdiag fun i j _ ↦ hle i j
   have hgeom : ∑ i : Fin M, (2 : ℝ) ^ (M - 1 - (i : ℕ)) = 2 ^ M - 1 := by
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ (2 : ℝ) ^ (M - 1 - i)) M,
       sum_range_reflect (fun i ↦ (2 : ℝ) ^ i) M, geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1)]
@@ -283,9 +287,7 @@ theorem lebesgueConst_le (h : IsEIMData ρ t M) :
             abs_sum_le_sum_abs (fun j : Fin M ↦ (eimMatrix ρ t M)⁻¹ j i * ρ j x) univ
       _ ≤ ∑ j : Fin M, |(eimMatrix ρ t M)⁻¹ j i| := by
           gcongr with j
-          refine mul_le_of_le_one_right (abs_nonneg _) ?_
-          exact (Real.norm_eq_abs _).symm.le.trans
-            (((ρ j).norm_coe_le_norm x).trans (h j j.isLt).2.1)
+          exact mul_le_of_le_one_right (abs_nonneg _) (h.abs_apply_le_one j.isLt x)
       _ ≤ _ := hcol i
   calc ‖(∑ i : Fin M, |eimCardinal ρ t M i|) x‖ = ∑ i : Fin M, |eimCardinal ρ t M i x| := by
         simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.abs_apply]

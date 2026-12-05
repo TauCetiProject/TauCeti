@@ -95,6 +95,8 @@ Lie-algebra theory.
 * `Matrix.exists_isUpperUnitriangular_mul_apply` — subtracting a combination of later rows
   from each row is left multiplication by an upper-unitriangular matrix.
 * `Matrix.IsUpperUnitriangular.det_eq_one` — an upper-unitriangular matrix has determinant one.
+* `Matrix.isLowerTriangular_iff` — a matrix is lower triangular when its entries above the
+  diagonal vanish.
 * `Matrix.IsLowerTriangular.det_eq_one` — a lower-triangular matrix with diagonal one has
   determinant one.
 * `Matrix.abs_inv_apply_le_add_sum_of_isLowerTriangular`,
@@ -1004,6 +1006,11 @@ theorem exists_isUpperUnitriangular_mul_apply {R m n : Type*} [Ring R] [Fintype 
   rw [← hc i]
   simp [Matrix.mul_apply, hterm, Finset.sum_sub_distrib, Finset.sum_filter, Finset.sum_apply]
 
+/-- A matrix is lower triangular exactly when its entries above the diagonal vanish. -/
+theorem isLowerTriangular_iff {R m : Type*} [Zero R] [LT m] {B : Matrix m m R} :
+    B.IsLowerTriangular ↔ ∀ i j, i < j → B i j = 0 :=
+  Iff.rfl
+
 /-- A lower-triangular matrix whose diagonal entries are one has determinant one. -/
 theorem IsLowerTriangular.det_eq_one {R m : Type*} [CommRing R] [Fintype m] [DecidableEq m]
     [LinearOrder m] {B : Matrix m m R} (hB : B.IsLowerTriangular) (hdiag : ∀ i, B i i = 1) :
@@ -1019,20 +1026,18 @@ theorem abs_inv_apply_le_add_sum_of_isLowerTriangular {α : Type*} [CommRing α]
     [IsOrderedRing α] {M : ℕ} {B : Matrix (Fin M) (Fin M) α} (hlow : B.IsLowerTriangular)
     (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, j < i → |B i j| ≤ 1) (n i : Fin M) :
     |B⁻¹ n i| ≤ (if n = i then 1 else 0) +
-      ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), |B⁻¹ k i| := by
+      ∑ k ∈ univ.filter (· < n), |B⁻¹ k i| := by
   have hB : IsUnit B.det := by
     rw [hlow.det_eq_one hdiag]
     exact isUnit_one
-  have hzero : ∀ k ∈ univ.filter (fun k : Fin M ↦ ¬(k : ℕ) < n), k ≠ n →
-      B n k * B⁻¹ k i = 0 := fun k hk hkn ↦ by
+  have hzero : ∀ k ∈ univ.filter (¬· < n), k ≠ n → B n k * B⁻¹ k i = 0 := fun k hk hkn ↦ by
     have hlt : n < k := lt_of_le_of_ne (not_lt.1 (mem_filter.1 hk).2) (Ne.symm hkn)
-    rw [hlow hlt, zero_mul]
+    rw [isLowerTriangular_iff.1 hlow n k hlt, zero_mul]
   have h := congrFun (congrFun (mul_nonsing_inv B hB) n) i
-  rw [Matrix.mul_apply, Matrix.one_apply,
-    ← sum_filter_add_sum_filter_not univ (fun k : Fin M ↦ (k : ℕ) < n),
+  rw [Matrix.mul_apply, Matrix.one_apply, ← sum_filter_add_sum_filter_not univ (· < n),
     sum_eq_single_of_mem n (by simp) hzero, hdiag, one_mul] at h
   calc |B⁻¹ n i| ≤ |(if n = i then (1 : α) else 0)| +
-        |∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), B n k * B⁻¹ k i| := by
+        |∑ k ∈ univ.filter (· < n), B n k * B⁻¹ k i| := by
         rw [eq_sub_of_add_eq' h]
         exact abs_sub _ _
     _ ≤ _ := by
