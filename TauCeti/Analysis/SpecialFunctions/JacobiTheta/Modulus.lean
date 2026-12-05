@@ -27,6 +27,8 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 ## Main results
 
 * `TauCeti.thetaModulus_sq_add_thetaComplModulus_sq`: `k² + k′² = 1`.
+* `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
+  `0 < τ.im`.
 
 ## References
 
@@ -57,8 +59,25 @@ theorem thetaModulus_def (τ : ℂ) :
 theorem thetaComplModulus_def (τ : ℂ) :
     thetaComplModulus τ = jacobiThetaFour 0 τ ^ 2 / jacobiThetaThree 0 τ ^ 2 := (rfl)
 
+/-- The modulus `k` is `0` for `τ.im ≤ 0`. -/
+theorem thetaModulus_undef {τ : ℂ} (hτ : τ.im ≤ 0) : thetaModulus τ = 0 := by
+  simp [thetaModulus_def, jacobiThetaTwo_undef _ hτ]
+
+/-- The complementary modulus `k′` is `0` for `τ.im ≤ 0`. -/
+theorem thetaComplModulus_undef {τ : ℂ} (hτ : τ.im ≤ 0) : thetaComplModulus τ = 0 := by
+  simp [thetaComplModulus_def, jacobiThetaFour_undef _ hτ]
+
+/-- The modulus `k` does not vanish for `0 < τ.im`. -/
+theorem thetaModulus_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : thetaModulus τ ≠ 0 := by
+  simp [thetaModulus_def, jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ]
+
+/-- The complementary modulus `k′` does not vanish for `0 < τ.im`. -/
+theorem thetaComplModulus_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : thetaComplModulus τ ≠ 0 := by
+  simp [thetaComplModulus_def, jacobiThetaFour_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ]
+
 /-- `k² + k′² = 1` (DLMF 20.9.1), from Jacobi's quartic identity
 `θ₃⁴(0|τ) = θ₂⁴(0|τ) + θ₄⁴(0|τ)`. -/
+@[simp]
 theorem thetaModulus_sq_add_thetaComplModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
     thetaModulus τ ^ 2 + thetaComplModulus τ ^ 2 = 1 := by
   have h3 := jacobiThetaThree_zero_ne_zero hτ

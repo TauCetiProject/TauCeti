@@ -73,6 +73,7 @@ theorem nevilleTheta_sq_add_sq (τ u : ℂ) :
   · linear_combination -jacobiThetaFour_sq_mul_jacobiThetaFour_zero_sq ζ τ
 
 /-- `sn²(u|τ) + cn²(u|τ) = 1` where `θ_n(u|τ) ≠ 0` (DLMF 22.6.1). -/
+@[simp]
 theorem jacobiSnTau_sq_add_jacobiCnTau_sq {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiSnTau τ u ^ 2 + jacobiCnTau τ u ^ 2 = 1 := by
   have h := (nevilleTheta_sq_add_sq τ u).1
@@ -82,6 +83,7 @@ theorem jacobiSnTau_sq_add_jacobiCnTau_sq {τ u : ℂ} (hu : nevilleTheta .n τ 
 
 /-- `dn²(u|τ) + k² sn²(u|τ) = 1` where `θ_n(u|τ) ≠ 0`, with `k = thetaModulus τ`
 (DLMF 22.6.1). -/
+@[simp]
 theorem jacobiDnTau_sq_add_thetaModulus_sq_mul_jacobiSnTau_sq {τ u : ℂ}
     (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiDnTau τ u ^ 2 + thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 = 1 := by
