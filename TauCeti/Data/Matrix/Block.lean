@@ -229,9 +229,7 @@ upper-left block of `M` applied to the restriction of `v`. -/
 public theorem toBlocks₁₁_mulVec_comp_inl [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
     {v : l ⊕ o → α} (hv : v ∘ Sum.inr = 0) :
     M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) = (M *ᵥ v) ∘ Sum.inl := by
-  have hv' (j : o) : v (Sum.inr j) = 0 := congrFun hv j
-  funext i
-  simp [mulVec, dotProduct, Fintype.sum_sum_type, hv', toBlocks₁₁]
+  rw [mulVec_comp_inl, hv, mulVec_zero, add_zero]
 
 /-- For `w` vanishing on the second summand, `w ᵥ* M` restricted to the first summand is the
 restriction of `w` times the upper-left block of `M`. -/
