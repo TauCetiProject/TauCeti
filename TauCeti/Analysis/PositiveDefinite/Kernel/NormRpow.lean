@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.LinearAlgebra.Matrix.CondNegSemidef
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
+import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -23,8 +21,9 @@ For `0 ≤ α ≤ 2` and a map `f` into a real inner product space, the kernel
 constant, and for `α = 2` this is the real form of `Matrix.condNegSemidef_sq_norm_sub`. For
 `0 < α < 2` it follows from the integral representation
 
-  `∫_{u > 0} (1 - exp (-(u x)²)) u^(-1-α) du = C_α |x| ^ α`,  `C_α > 0`,
+  `∫_{u > 0} u^(-1-α) (1 - exp (-(s u)²)) du = C_α s ^ α`,  `C_α = Γ(1 - α/2) / α > 0`,
 
+for `s ≥ 0` (`TauCeti.integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow` at exponent `2`),
 which writes `‖f a - f b‖ ^ α` as an average, with positive weights, of the kernels
 `1 - exp (-u² ‖f a - f b‖²)`; each of these is conditionally negative semidefinite because the
 Gaussian kernel `exp (-u² ‖f a - f b‖²)` is positive semidefinite.
@@ -35,10 +34,6 @@ index `α / 2` is positive semidefinite.
 
 ## Main statements
 
-* `TauCeti.integrableOn_one_sub_exp_neg_mul_sq_mul_rpow`: the integrand above is integrable on
-  `(0, ∞)` for `0 < α < 2`.
-* `TauCeti.integral_one_sub_exp_neg_sq_mul_rpow_pos`: the constant `C_α` is positive.
-* `TauCeti.integral_one_sub_exp_neg_mul_sq_mul_rpow`: the integral representation of `|x| ^ α`.
 * `Matrix.condNegSemidef_norm_sub_rpow`: `‖f a - f b‖ ^ α` is conditionally negative
   semidefinite for `0 ≤ α ≤ 2`.
 
@@ -59,73 +54,6 @@ namespace TauCeti
 
 variable {α : ℝ}
 
-/-- For `0 < α < 2`, the function `u ↦ (1 - exp (-(u x)²)) u^(-1-α)` is integrable on `(0, ∞)`:
-it is at most `x² u^(1-α)` on `(0, 1]` and at most `u^(-1-α)` on `(1, ∞)`. -/
-theorem integrableOn_one_sub_exp_neg_mul_sq_mul_rpow (hα0 : 0 < α) (hα2 : α < 2) (x : ℝ) :
-    IntegrableOn (fun u : ℝ => (1 - exp (-(u * x) ^ 2)) * u ^ (-1 - α)) (Ioi 0) := by
-  have hcont : ContinuousOn (fun u : ℝ => (1 - exp (-(u * x) ^ 2)) * u ^ (-1 - α)) (Ioi 0) :=
-    fun u hu => ((by fun_prop : Continuous fun u : ℝ => 1 - exp (-(u * x) ^ 2)).continuousAt.mul
-      (continuousAt_rpow_const _ _ (Or.inl (ne_of_gt hu)))).continuousWithinAt
-  have hle (u : ℝ) : 0 ≤ 1 - exp (-(u * x) ^ 2) :=
-    sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (sq_nonneg _)))
-  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
-  refine IntegrableOn.union ?_ ?_
-  · refine ((intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < 1 - α)).1.const_mul
-      (x ^ 2)).mono' ((hcont.mono Ioc_subset_Ioi_self).aestronglyMeasurable measurableSet_Ioc)
-      ((ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun u hu => ?_))
-    have hu : 0 < u := hu.1
-    rw [norm_mul, Real.norm_of_nonneg (hle u), Real.norm_of_nonneg (rpow_nonneg hu.le _)]
-    calc (1 - exp (-(u * x) ^ 2)) * u ^ (-1 - α) ≤ (u * x) ^ 2 * u ^ (-1 - α) :=
-          mul_le_mul_of_nonneg_right (by linarith [one_sub_le_exp_neg ((u * x) ^ 2)])
-            (rpow_nonneg hu.le _)
-      _ = x ^ 2 * u ^ (1 - α) := by
-          rw [show 1 - α = (2 : ℕ) + (-1 - α) by push_cast; ring, rpow_add hu, rpow_natCast]
-          ring
-  · refine (integrableOn_Ioi_rpow_of_lt (by linarith : -1 - α < -1) one_pos).mono'
-      ((hcont.mono (Ioi_subset_Ioi zero_le_one)).aestronglyMeasurable measurableSet_Ioi)
-      ((ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun u hu => ?_))
-    have hu : (0 : ℝ) < u := zero_lt_one.trans hu
-    rw [norm_mul, Real.norm_of_nonneg (hle u), Real.norm_of_nonneg (rpow_nonneg hu.le _)]
-    exact mul_le_of_le_one_left (rpow_nonneg hu.le _) (by linarith [exp_pos (-(u * x) ^ 2)])
-
-/-- For `0 < α < 2`, the constant `C_α = ∫_{u > 0} (1 - exp (-u²)) u^(-1-α) du` is positive. -/
-theorem integral_one_sub_exp_neg_sq_mul_rpow_pos (hα0 : 0 < α) (hα2 : α < 2) :
-    0 < ∫ u in Ioi 0, (1 - exp (-u ^ 2)) * u ^ (-1 - α) := by
-  have hint := integrableOn_one_sub_exp_neg_mul_sq_mul_rpow hα0 hα2 1
-  simp only [mul_one] at hint
-  have hpos : ∀ u ∈ Ioi (0 : ℝ), 0 < (1 - exp (-u ^ 2)) * u ^ (-1 - α) := fun u hu =>
-    mul_pos (sub_pos.2 (exp_lt_one_iff.2 (neg_neg_of_pos (pow_pos hu 2)))) (rpow_pos_of_pos hu _)
-  rw [setIntegral_pos_iff_support_of_nonneg_ae
-    ((ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun u hu =>
-      (hpos u hu).le)) hint]
-  rw [inter_eq_right.2 fun u hu => (hpos u hu).ne', volume_Ioi]
-  exact ENNReal.zero_lt_top
-
-/-- **Integral representation of `|x| ^ α`.** For `α ≠ 0` and every real `x`,
-`∫_{u > 0} (1 - exp (-(u x)²)) u^(-1-α) du = C_α |x| ^ α` with
-`C_α = ∫_{u > 0} (1 - exp (-u²)) u^(-1-α) du`. For `0 < α < 2` both integrals converge
-(`integrableOn_one_sub_exp_neg_mul_sq_mul_rpow`) and `C_α > 0`
-(`integral_one_sub_exp_neg_sq_mul_rpow_pos`). -/
-theorem integral_one_sub_exp_neg_mul_sq_mul_rpow (hα : α ≠ 0) (x : ℝ) :
-    ∫ u in Ioi 0, (1 - exp (-(u * x) ^ 2)) * u ^ (-1 - α) =
-      (∫ u in Ioi 0, (1 - exp (-u ^ 2)) * u ^ (-1 - α)) * |x| ^ α := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [zero_rpow hα]
-  have hb : 0 < |x| := abs_pos.2 hx
-  have h := integral_comp_mul_left_Ioi (fun s : ℝ => (1 - exp (-s ^ 2)) * s ^ (-1 - α)) 0 hb
-  rw [mul_zero, smul_eq_mul] at h
-  have hscale : |x| ^ (1 + α) * |x| ^ (-1 - α) = 1 := by
-    rw [← rpow_add hb]
-    simp
-  calc ∫ u in Ioi 0, (1 - exp (-(u * x) ^ 2)) * u ^ (-1 - α)
-      = ∫ u in Ioi 0, |x| ^ (1 + α) * ((1 - exp (-(|x| * u) ^ 2)) * (|x| * u) ^ (-1 - α)) := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
-        rw [mul_rpow hb.le (le_of_lt hu), mul_pow, mul_pow, sq_abs, mul_comm (x ^ 2)]
-        linear_combination -(1 - exp (-(u ^ 2 * x ^ 2))) * u ^ (-1 - α) * hscale
-    _ = (∫ u in Ioi 0, (1 - exp (-u ^ 2)) * u ^ (-1 - α)) * |x| ^ α := by
-        rw [integral_const_mul, h, rpow_add hb, rpow_one]
-        field_simp
-
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- For `0 < α < 2`, the quadratic form of `‖pᵢ - pⱼ‖ ^ α` is nonpositive on coefficients summing
@@ -137,25 +65,32 @@ private theorem sum_sum_mul_norm_sub_rpow_mul_nonpos_of_lt_two (p : ι → E) {x
     ∑ i, ∑ j, x i * ‖p i - p j‖ ^ α * x j ≤ 0 := by
   have hxx : ∑ i, ∑ j, x i * x j = 0 := by
     simp [← Finset.mul_sum, hx]
-  set C := ∫ u in Ioi 0, (1 - exp (-u ^ 2)) * u ^ (-1 - α) with hC_def
-  have hC : 0 < C := integral_one_sub_exp_neg_sq_mul_rpow_pos hα0 hα2
+  set C := Real.Gamma (1 - α / 2) / α
+  have hC : 0 < C := div_pos (Real.Gamma_pos_of_pos (by linarith)) hα0
+  -- The integral representation of `s ^ α`, with integrability, for every `s ≥ 0`.
+  have hI (s : ℝ) (hs : 0 ≤ s) :
+      IntegrableOn (fun u : ℝ => u ^ (-(α + 1)) * (1 - exp (-(s * u) ^ (2 : ℝ)))) (Ioi 0) ∧
+        ∫ u in Ioi 0, u ^ (-(α + 1)) * (1 - exp (-(s * u) ^ (2 : ℝ))) = s ^ α * C := by
+    rcases hs.eq_or_lt with rfl | hs
+    · simp [zero_rpow hα0.ne']
+    have h := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs hα0 hα2
+    exact ⟨Integrable.of_integral_ne_zero (h ▸ (mul_pos (rpow_pos_of_pos hs α) hC).ne'), h⟩
   set g : ι → ι → ℝ → ℝ := fun i j u =>
-    x i * ((1 - exp (-(u * ‖p i - p j‖) ^ 2)) * u ^ (-1 - α)) * x j
+    x i * (u ^ (-(α + 1)) * (1 - exp (-(‖p i - p j‖ * u) ^ (2 : ℝ)))) * x j
   have hg (i j : ι) : IntegrableOn (g i j) (Ioi 0) :=
-    ((integrableOn_one_sub_exp_neg_mul_sq_mul_rpow hα0 hα2 _).const_mul (x i)).mul_const (x j)
+    (((hI _ (norm_nonneg _)).1).const_mul (x i)).mul_const (x j)
   have hrep (i j : ι) : x i * ‖p i - p j‖ ^ α * x j = C⁻¹ * ∫ u in Ioi 0, g i j u := by
-    simp only [g, integral_mul_const, integral_const_mul,
-      integral_one_sub_exp_neg_mul_sq_mul_rpow hα0.ne', abs_norm, ← hC_def]
+    simp only [g, integral_mul_const, integral_const_mul, (hI _ (norm_nonneg _)).2]
     field_simp
   have hpt (u : ℝ) (hu : u ∈ Ioi (0 : ℝ)) : ∑ i, ∑ j, g i j u ≤ 0 := by
     have hQ := ((posSemidef_iff_finite_sum).1
       (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u))).2 p x
     simp only [star_trivial] at hQ
-    have hsum : ∑ i, ∑ j, g i j u = u ^ (-1 - α) * ((∑ i, ∑ j, x i * x j) -
+    have hsum : ∑ i, ∑ j, g i j u = u ^ (-(α + 1)) * ((∑ i, ∑ j, x i * x j) -
         ∑ i, ∑ j, x i * exp (-(u ^ 2 * ‖p i - p j‖ ^ 2)) * x j) := by
       simp only [g, Finset.mul_sum, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-      rw [mul_pow]
+      rw [rpow_two, mul_pow, mul_comm (‖p i - p j‖ ^ 2)]
       ring
     rw [hsum, hxx, zero_sub]
     exact mul_nonpos_of_nonneg_of_nonpos (rpow_nonneg (le_of_lt hu) _) (neg_nonpos.2 hQ)
