@@ -73,8 +73,11 @@ theorem exists_isUniform_le_conj_smul_eq (hK₀ : IsCompactPAdicAnalytic p K₀.
 /-- **A uniform normal basis below a compact `p`-adic analytic level.** A compact open subgroup
 `K₀` which is a compact `p`-adic analytic group of dimension `d` contains a descending sequence of
 uniform compact open subgroups `U_r`, each normalized by `K₀`, which is a neighbourhood basis of
-the identity of `G` and satisfies `[K₀ : U_r] = [K₀ : U_0] p ^ (d r)`. The subgroups are the
-levels `U_r = U^{p^r}` of a uniform subgroup `U = U_0` normalized by `K₀`. -/
+the identity of `G` and satisfies `[K₀ : U_r] = [K₀ : U_0] p ^ (d r)`. The statement does not
+record which subgroups occur. The proof takes the levels `CompactOpenSubgroup.pLowerCentralSeries`
+of the uniform subgroup `U_0` given by `CompactOpenSubgroup.exists_isUniform_le_conj_smul_eq`;
+`CompactOpenSubgroup.toSubgroup_pLowerCentralSeries_eq_map_closedPowerSubgroup` identifies those
+levels with the power subgroups `U_0^{p^r}`. -/
 theorem exists_hasAntitoneBasis_isUniform_conj_smul_eq [Fact p.Prime]
     (hK₀ : IsCompactPAdicAnalytic p K₀.toSubgroup) :
     ∃ U : ℕ → CompactOpenSubgroup G, (𝓝 (1 : G)).HasAntitoneBasis (fun r ↦ (U r : Set G)) ∧
