@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-import TauCeti.Algebra.Regular.NatCast
-import TauCeti.LinearAlgebra.Matrix.Trace.RankOne
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
+import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
 /-!
@@ -20,8 +18,9 @@ equal adjacency spectra. The vertex types may differ, and may be empty. Equality
 Seidel characteristic polynomials first determines their common order.
 
 For a regular graph, subtracting the all-ones matrix from the Seidel matrix changes just
-one contribution to every trace of a power. Newton's identities therefore recover the
-characteristic polynomial of `-I - 2A`, and hence that of the adjacency matrix `A`.
+one factor of its characteristic polynomial. The rank-one perturbation identity recovers
+the characteristic polynomial of `-I - 2A`, and hence that of the adjacency matrix `A`
+whenever multiplication by `2` is injective in the coefficient ring.
 
 ## References
 
@@ -37,12 +36,13 @@ namespace SimpleGraph
 variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
   {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]
 
-/-- Subtracting the all-ones matrix from a regular graph's Seidel matrix replaces the
-contribution of its constant eigenvector to each trace of a power. -/
-theorem IsRegularOfDegree.trace_pow_seidelMatrix_sub_of_one {k : ℕ}
-    (hG : G.IsRegularOfDegree k) (R : Type*) [CommRing R] (j : ℕ) :
-    ((G.seidelMatrix R - of 1) ^ j).trace = (G.seidelMatrix R ^ j).trace +
-      (-1 - 2 * (k : R)) ^ j - ((Fintype.card V : R) - 1 - 2 * k) ^ j := by
+/-- Subtracting the all-ones matrix from a regular graph's Seidel matrix replaces its
+constant-eigenvector factor in the characteristic polynomial, in cross-multiplied form. -/
+theorem IsRegularOfDegree.charpoly_seidelMatrix_sub_of_one {k : ℕ}
+    (hG : G.IsRegularOfDegree k) (R : Type*) [CommRing R] :
+    (X - C ((Fintype.card V : R) - 1 - 2 * k)) *
+        (G.seidelMatrix R - of 1).charpoly =
+      (X - C (-1 - 2 * (k : R))) * (G.seidelMatrix R).charpoly := by
   have hu : G.seidelMatrix R *ᵥ (1 : V → R) =
       ((Fintype.card V : R) - 1 - 2 * k) • (1 : V → R) := by
     ext i
@@ -50,15 +50,18 @@ theorem IsRegularOfDegree.trace_pow_seidelMatrix_sub_of_one {k : ℕ}
   have hJ : vecMulVec (1 : V → R) (-1) = -(of 1 : Matrix V V R) := by
     ext i j
     simp [vecMulVec_apply]
-  have htr := trace_pow_add_vecMulVec_of_mulVec_eq_smul hu (-1) j
-  rw [hJ, ← sub_eq_add_neg] at htr
-  simpa [dotProduct, sub_eq_add_neg, add_assoc, add_left_comm, add_comm] using htr
+  have hd : (-1 : V → R) ⬝ᵥ 1 = -(Fintype.card V : R) := by
+    simp [dotProduct_one]
+  have hc : (Fintype.card V : R) - 1 - 2 * k + -(Fintype.card V : R) =
+      -1 - 2 * k := by ring
+  have hcp := charpoly_add_vecMulVec_of_mulVec_eq_smul hu (-1)
+  simpa only [hJ, ← sub_eq_add_neg, hd, hc] using hcp
 
 /-- Regular graphs of the same degree with equal Seidel characteristic polynomials have
-equal adjacency characteristic polynomials over any commutative ring without additive torsion,
+equal adjacency characteristic polynomials over any commutative ring in which `2` is regular,
 even on different vertex types. -/
 theorem charpoly_adjMatrix_eq_of_charpoly_seidelMatrix_eq
-    {R : Type*} [CommRing R] [IsAddTorsionFree R] {k : ℕ}
+    {R : Type*} [CommRing R] (h2 : IsRegular (2 : R)) {k : ℕ}
     (hG : G.IsRegularOfDegree k) (hH : H.IsRegularOfDegree k)
     (h : (G.seidelMatrix R).charpoly = (H.seidelMatrix R).charpoly) :
     (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
@@ -67,10 +70,10 @@ theorem charpoly_adjMatrix_eq_of_charpoly_seidelMatrix_eq
     simpa only [charpoly_natDegree_eq_dim] using congrArg Polynomial.natDegree h
   have hsub : (G.seidelMatrix R - of 1).charpoly =
       (H.seidelMatrix R - of 1).charpoly := by
-    apply Matrix.charpoly_eq_of_trace_pow_eq hcard
-    intro j _ _
-    rw [hG.trace_pow_seidelMatrix_sub_of_one R j, hH.trace_pow_seidelMatrix_sub_of_one R j,
-      Matrix.trace_pow_eq_of_charpoly_eq h j, hcard]
+    apply (monic_X_sub_C ((Fintype.card V : R) - 1 - 2 * k)).isRegular.left
+    dsimp only
+    rw [hG.charpoly_seidelMatrix_sub_of_one R, hcard,
+      hH.charpoly_seidelMatrix_sub_of_one R, h]
   have hsubshift := congrArg (fun p : R[X] ↦ p.comp (X + C (-1))) hsub
   rw [← charpoly_sub_scalar, ← charpoly_sub_scalar] at hsubshift
   have hscaled : ((-2 : R) • G.adjMatrix R).charpoly =
@@ -83,10 +86,8 @@ theorem charpoly_adjMatrix_eq_of_charpoly_seidelMatrix_eq
   ext i
   have hi := congrArg (fun p : R[X] ↦ p.coeff i) hcomp
   simp only [coeff_C_mul] at hi
-  have htwo : IsRegular (2 : R) :=
-    TauCeti.isRegular_natCast_of_ne_zero (by decide : 2 ≠ 0)
   have hneg : IsRegular (-2 : R) := by
-    simpa using isUnit_neg_one.isRegular.mul htwo
+    simpa using isUnit_neg_one.isRegular.mul h2
   exact (hneg.pow _).left hi
 
 /-- Regular graphs of the same degree with equal Seidel characteristic polynomials are
@@ -96,6 +97,7 @@ theorem adjSpectrum_eq_of_charpoly_seidelMatrix_eq {k : ℕ}
     (h : (G.seidelMatrix ℝ).charpoly = (H.seidelMatrix ℝ).charpoly) :
     G.adjSpectrum = H.adjSpectrum := by
   rw [G.adjSpectrum_eq_roots_charpoly, H.adjSpectrum_eq_roots_charpoly,
-    charpoly_adjMatrix_eq_of_charpoly_seidelMatrix_eq hG hH h]
+    charpoly_adjMatrix_eq_of_charpoly_seidelMatrix_eq
+      (isRegular_iff_ne_zero.mpr (by norm_num)) hG hH h]
 
 end SimpleGraph
