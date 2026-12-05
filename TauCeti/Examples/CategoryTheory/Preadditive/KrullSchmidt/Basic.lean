@@ -10,7 +10,8 @@ public import TauCeti.Algebra.Category.FGModuleCat.End
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
-public import TauCeti.Algebra.Module.PrincipalArtinian
+public import TauCeti.RingTheory.Length
+public import TauCeti.RingTheory.LocalRing.Length
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.Data.ZMod.Nilpotent
@@ -61,17 +62,12 @@ example (M : FGModuleCat.{0} R) :
   indecomposable_iff_nonempty_iso_regular_or_residueFG (ZMod.maximalIdeal_prime_pow_eq_span p 2)
     (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl) M
 
-/-- `ℤ/p²ℤ` has length `2` over itself. -/
-theorem length_zmod_prime_sq : Module.length R R = 2 := by
-  have h2 : (p : R) ^ 2 = 0 := ZMod.natCast_pow_eq_zero_of_le p le_rfl
-  rw [IsLocalRing.length_self_eq_nilpotencyClass (ZMod.maximalIdeal_prime_pow_eq_span p 2) ⟨2, h2⟩]
-  rw [nilpotencyClass_eq_succ_iff.2 ⟨h2, by
-    simpa using ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two⟩]; rfl
-
-/-- The residue field `ℤ/pℤ` has length `1`. -/
-theorem length_residueFG_zmod_prime_sq : Module.length R (residueFG R).obj = 1 :=
-  have := isSimpleModule_iff_isCoatom.2 (Ideal.isMaximal_def.1 (maximalIdeal.isMaximal R))
-  Module.length_eq_one R _
+/-- The two indecomposables `ℤ/p²ℤ` and `ℤ/pℤ` of `mod (ℤ/p²ℤ)` have lengths `2` and `1`. -/
+example : Module.length R R = 2 ∧ Module.length R (residueFG R).obj = 1 :=
+  ⟨length_self_eq_two_of_maximalIdeal_eq_span (ZMod.maximalIdeal_prime_pow_eq_span p 2)
+    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
+    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two),
+    Ideal.length_quotient_eq_one _⟩
 
 /-- The decompositions `ℤ/pℤ ⊞ ℤ/p²ℤ` and `ℤ/p²ℤ ⊞ ℤ/p²ℤ` are not isomorphic: their lengths are
 `1 + 2` and `2 + 2`. -/
@@ -79,8 +75,12 @@ example : IsEmpty (residueFG R ⊞ FGModuleCat.of R R ≅ FGModuleCat.of R R ⊞
   refine ⟨fun e ↦ ?_⟩
   have h := (FGModuleCat.isoToLinearEquiv ((FGModuleCat.biprodIsoProd _ _).symm ≪≫ e ≪≫
     FGModuleCat.biprodIsoProd _ _)).length_eq
-  rw [Module.length_prod, Module.length_prod, length_residueFG_zmod_prime_sq] at h
-  simp only [FGModuleCat.of_carrier, length_zmod_prime_sq] at h
+  have h2 : Module.length R R = 2 :=
+    length_self_eq_two_of_maximalIdeal_eq_span (ZMod.maximalIdeal_prime_pow_eq_span p 2)
+      (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
+      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
+  rw [Module.length_prod, Module.length_prod, Ideal.length_quotient_eq_one] at h
+  simp only [FGModuleCat.of_carrier, h2] at h
   norm_num at h
 
 end ZModPrimeSq
