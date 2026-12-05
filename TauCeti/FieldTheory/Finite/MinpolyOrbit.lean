@@ -150,28 +150,52 @@ section RootOfUnity
 
 omit [Fintype k]
 
-variable [Finite k] [Ring K] [Algebra k K] (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
+/-- If a unit `x` satisfies `x ^ q ^ n = x`, then `x ^ (q ^ n - 1) = 1`. -/
+theorem pow_card_pow_sub_one_eq_one_of_pow_eq_self [Finite k] [Monoid K] {x : K} (hu : IsUnit x)
+    {n : ℕ} (h : x ^ Nat.card k ^ n = x) : x ^ (Nat.card k ^ n - 1) = 1 :=
+  hu.mul_right_cancel <| by
+    rw [one_mul, ← pow_succ, Nat.sub_add_cancel (pow_pos Nat.card_pos n), h]
 
-include hP hx
+variable [Ring K] [Algebra k K]
+
+/-- A root `x` of a polynomial `p : k[X]` with nonzero constant term `p.coeff 0 ≠ 0` is a unit. -/
+theorem isUnit_of_aeval_eq_zero {p : k[X]} (hp0 : p.coeff 0 ≠ 0) {x : K} (hx : aeval x p = 0) :
+    IsUnit x := by
+  have h_split : x * aeval x p.divX + algebraMap k K (p.coeff 0) = 0 := by
+    have h := congrArg (aeval x) (X_mul_divX_add p)
+    rwa [map_add, map_mul, aeval_X, aeval_C, hx] at h
+  have h_comm : Commute x (aeval x p.divX) := by
+    simpa using (commute_X p.divX).map (aeval x)
+  exact (h_comm.isUnit_mul_iff.1
+    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hp0).map _).neg)).1
+
+variable [Finite k]
 
 /-- If moreover `P(0) ≠ 0`, the root `x` is a `(q ^ d - 1)`-th root of unity, `d = deg P`. -/
-theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 0 ≠ 0) :
+theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP : Irreducible P) {x : K}
+    (hx : aeval x P = 0) (hP0 : P.coeff 0 ≠ 0) :
     x ^ (Nat.card k ^ P.natDegree - 1) = 1 := by
   nontriviality K
   have := Fintype.ofFinite k
-  -- `x · (P / X)(x) = -P(0)` is a unit, and `x` commutes with `(P / X)(x)`, so `x` is a unit
-  -- and may be cancelled from `x ^ q ^ d = x`.
-  have h_split : x * aeval x P.divX + algebraMap k K (P.coeff 0) = 0 := by
-    have h := congrArg (aeval x) (X_mul_divX_add P)
-    rwa [map_add, map_mul, aeval_X, aeval_C, hx] at h
-  have h_comm : Commute x (aeval x P.divX) := by
-    simpa using (commute_X P.divX).map (aeval x)
-  have hu : IsUnit x := (h_comm.isUnit_mul_iff.1
-    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hP0).map _).neg)).1
-  have h_pos : 0 < Nat.card k ^ P.natDegree := pow_pos Nat.card_pos _
-  refine hu.mul_right_cancel ?_
-  rw [one_mul, ← pow_succ, Nat.sub_add_cancel h_pos, Nat.card_eq_fintype_card,
-    (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl]
+  exact pow_card_pow_sub_one_eq_one_of_pow_eq_self (k := k) (isUnit_of_aeval_eq_zero hP0 hx) <| by
+    rw [Nat.card_eq_fintype_card]; exact (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
+
+/-- An integral element `x` in a domain `k`-algebra over a finite field `k` with `q` elements
+satisfies `x ^ q ^ n = x` if and only if `(minpoly k x).natDegree ∣ n`. -/
+theorem pow_card_pow_eq_self_iff_natDegree_minpoly_dvd [IsDomain K] {x : K} (hx : IsIntegral k x)
+    {n : ℕ} : x ^ Nat.card k ^ n = x ↔ (minpoly k x).natDegree ∣ n := by
+  have := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card]
+  exact pow_card_pow_eq_self_iff (minpoly.irreducible hx) (minpoly.aeval k x)
+
+/-- A nonzero integral element `x` in a domain `k`-algebra satisfies `x ^ (q ^ n - 1) = 1` whenever
+`(minpoly k x).natDegree ∣ n`. -/
+theorem pow_card_pow_sub_one_eq_one_of_natDegree_minpoly_dvd [IsDomain K] {x : K}
+    (hx : IsIntegral k x) (hx0 : x ≠ 0) {n : ℕ} (hd : (minpoly k x).natDegree ∣ n) :
+    x ^ (Nat.card k ^ n - 1) = 1 :=
+  mul_right_cancel₀ hx0 <| by
+    rw [one_mul, ← pow_succ, Nat.sub_add_cancel (pow_pos Nat.card_pos n),
+      (pow_card_pow_eq_self_iff_natDegree_minpoly_dvd hx).mpr hd]
 
 end RootOfUnity
 

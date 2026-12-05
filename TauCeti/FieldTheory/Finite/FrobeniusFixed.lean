@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.FieldTheory.Finite.Polynomial.Basic
 
 /-!
 # The fixed points of the `q`-power map over a finite field
@@ -237,9 +238,6 @@ theorem pow_natCard_pow_eq_self_iff_natDegree_dvd (a : L) (n : ℕ) :
   · rw [pow_zero, pow_one]
   -- Every irreducible factor of the minimal polynomial divides `g = X ^ (q ^ n) - X`.
   have hq : 1 < Nat.card K ^ n := Nat.one_lt_pow hn Finite.one_lt_card
-  have hg : (X ^ Nat.card K ^ n - X : K[X]) ≠ 0 := X_pow_sub_X_ne_zero hq
-  have hfac : ∀ f : K[X], Irreducible f → f ∣ minpoly K a → f ∣ X ^ Nat.card K ^ n - X :=
-    fun f hf hdvd ↦ hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp (H f hf hdvd)
   have hdvd : minpoly K a ∣ X ^ Nat.card K ^ n - X := by
     by_cases h0 : minpoly K a = 0
     · -- Then every irreducible polynomial divides `g`, in particular an irreducible factor of
@@ -248,19 +246,12 @@ theorem pow_natCard_pow_eq_self_iff_natDegree_dvd (a : L) (n : ℕ) :
         rw [natDegree_add_C, natDegree_X_pow_sub_X hq]
         omega
       obtain ⟨f, hf, hfg⟩ := exists_irreducible_of_natDegree_pos hpos
-      have := (dvd_add_right (hfac f hf (h0 ▸ dvd_zero f))).mp hfg
-      exact (hf.not_isUnit (isUnit_of_dvd_one (by simpa using this))).elim
-    -- The minimal polynomial is radical because `L` is reduced (`minpoly.isRadical`), so it
-    -- divides `g` once each of its prime factors does.
-    classical
-    obtain ⟨m, hm⟩ := (UniqueFactorizationMonoid.exists_dvd_pow_iff_radical_dvd h0).mpr <|
-      (UniqueFactorizationMonoid.radical_dvd_iff_primeFactors_subset hg).mpr fun f hf ↦ by
-        rw [UniqueFactorizationMonoid.mem_primeFactors,
-          UniqueFactorizationMonoid.mem_normalizedFactors_iff' h0] at hf
-        rw [UniqueFactorizationMonoid.mem_primeFactors,
-          UniqueFactorizationMonoid.mem_normalizedFactors_iff' hg]
-        exact ⟨hf.1, hf.2.1, hfac f hf.1 hf.2.2⟩
-    exact minpoly.isRadical K a m _ hm
+      have hfg' : f ∣ X ^ Nat.card K ^ n - X :=
+        hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp (H f hf (h0 ▸ dvd_zero f))
+      exact (hf.not_isUnit (isUnit_of_dvd_one (by simpa using (dvd_add_right hfg').mp hfg))).elim
+    -- The minimal polynomial is radical because `L` is reduced (`minpoly.isRadical`), hence
+    -- squarefree, so it divides `g` once each of its irreducible factors has degree dividing `n`.
+    exact (dvd_X_pow_card_pow_sub_X_iff_of_squarefree ((minpoly.isRadical K a).squarefree h0)).mpr H
   have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
   rwa [map_sub, map_pow, aeval_X, sub_eq_zero] at this
 
