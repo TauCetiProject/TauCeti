@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 /-!
 # The square of a class through a relative lift
@@ -29,8 +30,9 @@ class on `∂W` lies in the range of `j` rationally, and `c²` is its rational s
 the square `c₁(𝔰)²` of the first Chern class of a spinᶜ structure enters the degree
 `(c₁(𝔰)² - 2 χ(W) - 3 σ(W)) / 4` of the Heegaard Floer cobordism maps. The form `P x (j y)` may be
 degenerate, as for cobordisms between three-manifolds with positive first Betti number. When `j`
-is an isomorphism, `c² = P (j⁻¹ c) c` (`LinearMap.relativeSquare_linearEquiv`), which for a
-nonsingular intersection matrix `Q` is the familiar `c · Q⁻¹ c`.
+is injective the lift is unique and no symmetry is needed (`LinearMap.relativeSquare_of_injective`);
+when `j` is an isomorphism, `c² = P (j⁻¹ c) c` (`LinearMap.relativeSquare_linearEquiv`), which for
+a nonsingular intersection matrix `Q` is the familiar `c · Q⁻¹ c`.
 
 The relative square is a quadratic function on the range of `j`: it is homogeneous of degree two
 (`LinearMap.relativeSquare_smul`), even (`LinearMap.relativeSquare_neg`), and its polarization is
@@ -40,10 +42,12 @@ twice a class of the range changes it by
 `(c + 2 j l)² = c² + 4 (P l c + P l (j l))`
 
 (`LinearMap.relativeSquare_add_two_smul`), the change of `c₁²` under a change of spinᶜ structure
-by a relative class `l`. It is additive under orthogonal sums of pairings
-(`LinearMap.relativeSquare_compl₁₂_fst_add_compl₁₂_snd`), as for boundary sums and blowups of
-four-manifolds, and negating the pairing, as reversing the orientation of `W` does, negates it
-(`LinearMap.neg_relativeSquare`).
+by a relative class `l`. The form `P x (j y)` of an orthogonal sum of pairings is the product
+`LinearMap.BilinForm.prod` of the two forms
+(`LinearMap.compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap`), and the relative square is additive
+under orthogonal sums (`LinearMap.relativeSquare_compl₁₂_fst_add_compl₁₂_snd`), as for boundary
+sums and blowups of four-manifolds, and negating the pairing, as reversing the orientation of `W`
+does, negates it (`LinearMap.neg_relativeSquare`).
 
 ## Main definitions
 
@@ -54,6 +58,7 @@ four-manifolds, and negating the pairing, as reversing the orientation of `W` do
 * `LinearMap.relativeSquare_eq_of_apply_eq`: `c² = P x c` for every lift `x` of `c`.
 * `LinearMap.relativeSquare_add`: the polarization identity on the range of `j`.
 * `LinearMap.relativeSquare_add_two_smul`: `(c + 2 j l)² = c² + 4 (P l c + P l (j l))`.
+* `LinearMap.relativeSquare_of_injective`: `(j x)² = P x (j x)` when `j` is injective.
 * `LinearMap.relativeSquare_linearEquiv`: `c² = P (j⁻¹ c) c` when `j` is an isomorphism.
 * `LinearMap.relativeSquare_compl₁₂_fst_add_compl₁₂_snd`: additivity under orthogonal sums.
 
@@ -149,10 +154,17 @@ theorem relativeSquare_add_two_smul (hP : (P.compl₂ j).IsSymm) {x : A} {c : B}
     relativeSquare_apply hP, relativeSquare_apply hP l, map_smul, smul_eq_mul, hsymm]
   ring
 
+/-- When `j` is injective, the lift of `j x` is `x` itself, so `(j x)² = P x (j x)` without any
+symmetry assumption. -/
+theorem relativeSquare_of_injective (hj : Function.Injective j) (x : A) :
+    P.relativeSquare j (j x) = P x (j x) := by
+  have hc : j x ∈ range j := ⟨x, rfl⟩
+  rw [relativeSquare, dite_eq_left hc, hj (Classical.choose_spec (mem_range.1 hc))]
+
 /-- When `j` is an isomorphism, `c² = P (j⁻¹ c) c` for every `c`. -/
-theorem relativeSquare_linearEquiv {e : A ≃ₗ[R] B} (hP : (P.compl₂ e.toLinearMap).IsSymm)
-    (c : B) : P.relativeSquare e.toLinearMap c = P (e.symm c) c :=
-  relativeSquare_eq_of_apply_eq hP (e.apply_symm_apply c)
+theorem relativeSquare_linearEquiv (e : A ≃ₗ[R] B) (c : B) :
+    P.relativeSquare e.toLinearMap c = P (e.symm c) c := by
+  simpa using relativeSquare_of_injective (P := P) e.injective (e.symm c)
 
 section Ring
 
@@ -186,16 +198,12 @@ variable {A₁ A₂ B₁ B₂ : Type*} [AddCommMonoid A₁] [Module R A₁] [Add
   [AddCommMonoid B₁] [Module R B₁] [AddCommMonoid B₂] [Module R B₂]
   {P₁ : A₁ →ₗ[R] B₁ →ₗ[R] R} {P₂ : A₂ →ₗ[R] B₂ →ₗ[R] R} {j₁ : A₁ →ₗ[R] B₁} {j₂ : A₂ →ₗ[R] B₂}
 
-/-- The orthogonal sum `P₁ x₁ y₁ + P₂ x₂ y₂` of two pairings, composed with `j₁ × j₂`, is
-symmetric when both summands are. -/
-theorem IsSymm.compl₂_prodMap (h₁ : (P₁.compl₂ j₁).IsSymm) (h₂ : (P₂.compl₂ j₂).IsSymm) :
-    ((P₁.compl₁₂ (fst R A₁ A₂) (fst R B₁ B₂) + P₂.compl₁₂ (snd R A₁ A₂) (snd R B₁ B₂)).compl₂
-      (j₁.prodMap j₂)).IsSymm := by
-  refine isSymm_def.2 fun x y ↦ ?_
-  have e₁ := h₁.eq x.1 y.1
-  have e₂ := h₂.eq x.2 y.2
-  simp only [compl₂_apply, RingHom.id_apply] at e₁ e₂
-  simp [e₁, e₂]
+/-- The form `P x (j y)` of the orthogonal sum `P₁ x₁ y₁ + P₂ x₂ y₂` of two pairings, with
+`j = j₁ × j₂`, is the product of the forms `P₁ x₁ (j₁ y₁)` and `P₂ x₂ (j₂ y₂)`. -/
+theorem compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap :
+    (P₁.compl₁₂ (fst R A₁ A₂) (fst R B₁ B₂) + P₂.compl₁₂ (snd R A₁ A₂) (snd R B₁ B₂)).compl₂
+      (j₁.prodMap j₂) = BilinForm.prod (P₁.compl₂ j₁) (P₂.compl₂ j₂) := by
+  ext x y <;> simp
 
 /-- **Additivity under orthogonal sums.** For the orthogonal sum of two pairings and classes
 `c₁`, `c₂` in the ranges of `j₁` and `j₂`, `(c₁, c₂)² = c₁² + c₂²`. -/
@@ -207,7 +215,11 @@ theorem relativeSquare_compl₁₂_fst_add_compl₁₂_snd (h₁ : (P₁.compl�
       P₁.relativeSquare j₁ c₁ + P₂.relativeSquare j₂ c₂ := by
   obtain ⟨x₁, rfl⟩ := hc₁
   obtain ⟨x₂, rfl⟩ := hc₂
-  rw [relativeSquare_eq_of_apply_eq (IsSymm.compl₂_prodMap h₁ h₂) (x := (x₁, x₂))
+  have h : ((P₁.compl₁₂ (fst R A₁ A₂) (fst R B₁ B₂) +
+      P₂.compl₁₂ (snd R A₁ A₂) (snd R B₁ B₂)).compl₂ (j₁.prodMap j₂)).IsSymm := by
+    rw [compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap, ← BilinForm.isSymm_iff]
+    exact BilinForm.isSymm_prod_iff.2 ⟨BilinForm.isSymm_iff.2 h₁, BilinForm.isSymm_iff.2 h₂⟩
+  rw [relativeSquare_eq_of_apply_eq h (x := (x₁, x₂))
       (prodMap_apply j₁ j₂ (x₁, x₂)),
     relativeSquare_apply h₁, relativeSquare_apply h₂]
   simp

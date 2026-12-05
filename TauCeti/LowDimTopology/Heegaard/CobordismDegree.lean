@@ -47,8 +47,9 @@ The normalizations of the degree are visible at this level.
 * **Reversing the orientation.** It negates the intersection pairing, hence `c²` and `σ`, so the
   degrees of `W` and of its reverse add up to `-χ(W)`
   (`LinearMap.cobordismDegree_neg_add_cobordismDegree`).
-* **Negative-definite cobordisms.** If the intersection form is negative definite and
-  `χ = dim A`, the degree is `(c² + dim A) / 4` (`LinearMap.cobordismDegree_of_negDef`). For a
+* **Negative-definite cobordisms.** If the intersection form is negative definite, then
+  `σ = -dim A` and the degree is `(c² - 2 χ + 3 dim A) / 4`
+  (`LinearMap.cobordismDegree_of_negDef`); for `χ = dim A` this is `(c² + dim A) / 4`. For a
   negative-definite plumbing `X` with a ball removed, a cobordism from `S³` with `χ = b₂(X)`, this
   is the familiar normalization `(K² + |V|) / 4` of the lattice correction term.
 
@@ -65,8 +66,8 @@ The normalizations of the degree are visible at this level.
   adding up to `-χ`.
 * `LinearMap.cobordismDegree_add_two_smul`: the change of the degree under a twist of the spinᶜ
   structure.
-* `LinearMap.cobordismDegree_of_negDef`: the degree `(c² + dim A) / 4` of a negative-definite
-  cobordism.
+* `LinearMap.cobordismDegree_of_negDef`: the degree `(c² - 2 χ + 3 dim A) / 4` of a
+  negative-definite cobordism.
 
 ## References
 
@@ -129,11 +130,12 @@ theorem cobordismDegree_add_two_smul (hP : (P.compl₂ j).IsSymm) {x : A} {c : B
   ring
 
 /-- **Negative-definite cobordisms.** If the intersection form `P x (j y)` is negative definite on
-the finite-dimensional space `A` and `χ = dim A`, the degree is `(c² + dim A) / 4`. -/
+the finite-dimensional space `A`, its signature is `-dim A` and the degree is
+`(c² - 2 χ + 3 dim A) / 4`; for `χ = dim A` this is `(c² + dim A) / 4`. -/
 theorem cobordismDegree_of_negDef [FiniteDimensional K A]
-    (hneg : (-BilinMap.toQuadraticMap (P.compl₂ j)).PosDef) (c : B) :
-    P.cobordismDegree j c (Module.finrank K A) =
-      (P.relativeSquare j c + Module.finrank K A) / 4 := by
+    (hneg : (-BilinMap.toQuadraticMap (P.compl₂ j)).PosDef) (c : B) (χ : ℤ) :
+    P.cobordismDegree j c χ =
+      (P.relativeSquare j c - 2 * χ + 3 * Module.finrank K A) / 4 := by
   have hpos : sigPos (BilinMap.toQuadraticMap (P.compl₂ j)) = 0 := by
     simpa using QuadraticForm.sigNeg_eq_zero_of_posDef hneg
   have hneg' : sigNeg (BilinMap.toQuadraticMap (P.compl₂ j)) = Module.finrank K A := by
@@ -148,11 +150,11 @@ cobordism does, negates both the square of `c` and the signature, so the degrees
 of its reverse add up to `-χ`. -/
 theorem cobordismDegree_neg_add_cobordismDegree (c : B) (χ : ℤ) :
     (-P).cobordismDegree j c χ + P.cobordismDegree j c χ = -χ := by
-  have hQ : BilinMap.toQuadraticMap ((-P).compl₂ j) = -BilinMap.toQuadraticMap (P.compl₂ j) := by
-    ext x
+  have hP : (-P).compl₂ j = -P.compl₂ j := by
+    ext
     simp
-  rw [cobordismDegree_def, cobordismDegree_def, neg_relativeSquare, hQ, sigPos_neg,
-    ← sigPos_neg (Q := -BilinMap.toQuadraticMap (P.compl₂ j)), neg_neg]
+  rw [cobordismDegree_def, cobordismDegree_def, neg_relativeSquare, hP,
+    BilinMap.toQuadraticMap_neg, sigPos_neg, sigNeg_neg]
   push_cast
   ring
 
@@ -161,18 +163,6 @@ section Prod
 variable {A₁ A₂ B₁ B₂ : Type*} [AddCommGroup A₁] [Module K A₁] [AddCommGroup A₂] [Module K A₂]
   [AddCommGroup B₁] [Module K B₁] [AddCommGroup B₂] [Module K B₂]
   {P₁ : A₁ →ₗ[K] B₁ →ₗ[K] K} {P₂ : A₂ →ₗ[K] B₂ →ₗ[K] K} {j₁ : A₁ →ₗ[K] B₁} {j₂ : A₂ →ₗ[K] B₂}
-
-omit [LinearOrder K] [IsStrictOrderedRing K] in
-/-- The intersection form of an orthogonal sum is the orthogonal product of the intersection
-forms. -/
-private theorem toQuadraticMap_compl₂_prodMap :
-    BilinMap.toQuadraticMap
-        ((P₁.compl₁₂ (fst K A₁ A₂) (fst K B₁ B₂) + P₂.compl₁₂ (snd K A₁ A₂) (snd K B₁ B₂)).compl₂
-          (j₁.prodMap j₂)) =
-      (BilinMap.toQuadraticMap (P₁.compl₂ j₁)).prod
-        (BilinMap.toQuadraticMap (P₂.compl₂ j₂)) := by
-  ext x
-  simp
 
 /-- **Additivity under orthogonal sums.** For finite-dimensional relative groups, classes `c₁`,
 `c₂` in the ranges of `j₁`, `j₂` and integers `χ₁`, `χ₂`, the degree of the orthogonal sum at
@@ -185,7 +175,8 @@ theorem cobordismDegree_compl₁₂_fst_add_compl₁₂_snd [FiniteDimensional K
         (j₁.prodMap j₂) (c₁, c₂) (χ₁ + χ₂) =
       P₁.cobordismDegree j₁ c₁ χ₁ + P₂.cobordismDegree j₂ c₂ χ₂ := by
   rw [cobordismDegree_def, cobordismDegree_def, cobordismDegree_def,
-    relativeSquare_compl₁₂_fst_add_compl₁₂_snd h₁ h₂ hc₁ hc₂, toQuadraticMap_compl₂_prodMap,
+    relativeSquare_compl₁₂_fst_add_compl₁₂_snd h₁ h₂ hc₁ hc₂,
+    compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap, BilinForm.toQuadraticMap_prod,
     QuadraticForm.sigPos_prod, QuadraticForm.sigNeg_prod]
   push_cast
   ring
@@ -201,17 +192,22 @@ private theorem posDef_neg_toQuadraticMap_compl₂_neg_mul :
   intro x hx
   simpa using mul_self_pos.2 hx
 
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+/-- The intersection form `-s t` of the exceptional sphere is symmetric. -/
+private theorem isSymm_compl₂_neg_mul :
+    ((-(LinearMap.mul K K)).compl₂ (LinearMap.id : K →ₗ[K] K)).IsSymm :=
+  isSymm_def.2 fun _ _ ↦ by simp [mul_comm]
+
 /-- **The exceptional sphere.** The summand `⟨-1⟩` of a blowup, with pairing `-s t`, Euler
 characteristic `1` and first Chern class `k`, has degree `(1 - k²) / 4`. -/
 theorem cobordismDegree_neg_mul_one (k : K) :
     (-(LinearMap.mul K K)).cobordismDegree LinearMap.id k 1 = (1 - k ^ 2) / 4 := by
-  have h := cobordismDegree_of_negDef (P := -(LinearMap.mul K K)) (j := LinearMap.id)
-    posDef_neg_toQuadraticMap_compl₂_neg_mul k
-  simp only [Module.finrank_self, Nat.cast_one] at h
   have hsq : (-(LinearMap.mul K K)).relativeSquare LinearMap.id k = -(k * k) := by
-    rw [relativeSquare_eq_of_apply_eq ⟨fun _ _ ↦ by simp [mul_comm]⟩ (LinearMap.id_apply k)]
-    simp
-  rw [h, hsq]
+    simpa using relativeSquare_of_injective (P := -(LinearMap.mul K K)) (j := LinearMap.id)
+      (fun _ _ h ↦ h) k
+  rw [cobordismDegree_of_negDef posDef_neg_toQuadraticMap_compl₂_neg_mul, hsq,
+    Module.finrank_self]
+  push_cast
   ring
 
 /-- **Blowing up a point.** Adding the orthogonal summand `⟨-1⟩` of the exceptional sphere, on
@@ -223,7 +219,7 @@ theorem cobordismDegree_blowup [FiniteDimensional K A] (hP : (P.compl₂ j).IsSy
         (snd K B K)).cobordismDegree (j.prodMap LinearMap.id) (c, k) (χ + 1) =
       P.cobordismDegree j c χ + (1 - k ^ 2) / 4 := by
   rw [cobordismDegree_compl₁₂_fst_add_compl₁₂_snd (χ₁ := χ) (χ₂ := 1) hP
-    ⟨fun _ _ ↦ by simp [mul_comm]⟩ hc (⟨k, rfl⟩ : k ∈ range (LinearMap.id : K →ₗ[K] K)),
+    isSymm_compl₂_neg_mul hc (⟨k, rfl⟩ : k ∈ range (LinearMap.id : K →ₗ[K] K)),
     cobordismDegree_neg_mul_one]
 
 end Blowup
