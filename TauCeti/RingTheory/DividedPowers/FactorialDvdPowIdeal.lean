@@ -133,11 +133,11 @@ theorem pow_mem_span_natCast_of_mem_factorialDvdPowIdeal {x : R}
 regular on `R` (since `n ! ∣ x ^ n` in `R`). -/
 theorem _root_.IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal {x : R}
     (hx_reg : IsSMulRegular R x) (hx_dp : x ∈ factorialDvdPowIdeal R) (n : ℕ) :
-    IsSMulRegular R (n !) := by
+    IsSMulRegular R (n ! : R) := by
   obtain ⟨c, hc⟩ := mem_factorialDvdPowIdeal.mp hx_dp n
   have hpow : IsSMulRegular R (x ^ n) := hx_reg.pow n
   rw [hc, mul_comm] at hpow
-  simpa [IsSMulRegular, ← nsmul_eq_mul] using hpow.of_mul
+  exact hpow.of_mul
 
 end Semiring
 

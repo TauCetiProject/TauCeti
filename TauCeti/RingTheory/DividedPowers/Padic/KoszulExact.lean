@@ -46,6 +46,8 @@ The argument has three parts:
 
 ## Main results
 
+* `IsSMulRegular.mul_succ_dividedPower`: the divided-power recurrence
+  `(n + 1) * y (n + 1) = x * y n` under regularity of `(n ! : E)`.
 * `IsSMulRegular.exists_dividedPower_taylor`: first-order Taylor expansion of divided powers under a
   ring endomorphism fixing `t` and scaling `v` by `1 + q` with `p ^ 3 ∣ q`.
 * `IsSMulRegular.exists_dividedPowerLine_operators`: constructs the retraction `κ` and
@@ -74,12 +76,24 @@ open scoped Nat Polynomial TensorProduct
 
 namespace TauCeti
 
+/-- **Divided-power recurrence.** If `(n ! : E)` is regular on `E` and `x ^ k = k ! * y k` for
+all `k`, then `(n + 1) * y (n + 1) = x * y n`. -/
+theorem _root_.IsSMulRegular.mul_succ_dividedPower {E : Type*} [CommSemiring E] {n : ℕ}
+    (hreg : IsSMulRegular E (n ! : E)) {x : E} {y : ℕ → E}
+    (hy : ∀ k, x ^ k = (k ! : E) * y k) :
+    ((n + 1 : ℕ) : E) * y (n + 1) = x * y n := by
+  apply hreg
+  have h₁ := hy n
+  have h₂ := hy (n + 1)
+  rw [pow_succ', h₁, Nat.factorial_succ, Nat.cast_mul] at h₂
+  simpa [mul_left_comm, mul_assoc] using h₂.symm
+
 /-- **First-order Taylor expansion for divided powers.** Let `y : ℕ → E` satisfy
-`(t - v) ^ n = n ! * y n`, where `p` is regular on `E` and lies in `factorialDvdPowIdeal E`. If a
-ring endomorphism `γ` of `E` fixes `t` and satisfies `γ v = (q + 1) * v` with `p ^ 3 ∣ q`, then
-`γ (y (n + 1)) = y (n + 1) - q * v * (y n + p * w)` for some `w : E`. -/
+`(t - v) ^ n = n ! * y n`, where `(p : E)` is regular on `E` and lies in `factorialDvdPowIdeal E`.
+If a ring endomorphism `γ` of `E` fixes `t` and satisfies `γ v = (q + 1) * v` with `p ^ 3 ∣ q`,
+then `γ (y (n + 1)) = y (n + 1) - q * v * (y n + p * w)` for some `w : E`. -/
 theorem _root_.IsSMulRegular.exists_dividedPower_taylor {E : Type*} [CommRing E] {p : ℕ}
-    (hp_reg : IsSMulRegular E p) (hp_dp : (p : E) ∈ factorialDvdPowIdeal E)
+    (hp_reg : IsSMulRegular E (p : E)) (hp_dp : (p : E) ∈ factorialDvdPowIdeal E)
     (γ : E →+* E) {t v q : E} {y : ℕ → E}
     (hy : ∀ n, (t - v) ^ n = (n ! : E) * y n)
     (hγt : γ t = t) (hγv : γ v = (q + 1) * v) (hq : (p : E) ^ 3 ∣ q) (n : ℕ) :
@@ -93,10 +107,8 @@ theorem _root_.IsSMulRegular.exists_dividedPower_taylor {E : Type*} [CommRing E]
       (map_mem_factorialDvdPowIdeal Polynomial.C (mem_factorialDvdPowIdeal.mpr fun k ↦ ⟨y k, hy k⟩))
       (Ideal.mul_mem_left _ Polynomial.X (map_mem_factorialDvdPowIdeal Polynomial.C hp_dp))
   obtain ⟨P, hP⟩ := mem_factorialDvdPowIdeal.mp h_mem_pd (n + 1)
-  have hreg : IsSMulRegular E ((n + 1)! : E) := by
-    simpa [IsSMulRegular, ← nsmul_eq_mul] using
-      IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal
-        (by simpa [IsSMulRegular, ← nsmul_eq_mul] using hp_reg) hp_dp (n + 1)
+  have hreg : IsSMulRegular E ((n + 1)! : E) :=
+    hp_reg.factorial_of_mem_factorialDvdPowIdeal hp_dp (n + 1)
   have h_eval_zero : P.eval 0 = y (n + 1) :=
     hreg (by simpa [x, hy] using (congrArg (Polynomial.eval 0) hP).symm)
   have h_deriv_zero : P.derivative.eval 0 = (p : E) * y n := by
@@ -168,7 +180,7 @@ private theorem shift_apply_basis {A B E T I : Type*} [DecidableEq I]
 private theorem _root_.IsSMulRegular.homotopy_apply_basis {A B E T I : Type*} [DecidableEq I]
     [CommRing A] [CommRing B] [CommRing E] [Algebra A B] [Algebra A E] [Algebra B E]
     [IsScalarTower A B E] [AddCommGroup T] [Module B T] {p : ℕ}
-    (hp_reg : IsSMulRegular E p) (hp_dp : (p : E) ∈ factorialDvdPowIdeal E)
+    (hp_reg : IsSMulRegular E (p : E)) (hp_dp : (p : E) ∈ factorialDvdPowIdeal E)
     {b : Module.Basis (I × ℕ) B T} {j : T →ₗ[B] E} {i₀ : I} {u : I → E} {y : ℕ → E}
     {v : E} {t : B} {q : A} {η c : I → A} {κ : E →ₗ[B] B} {S G : Module.End B E}
     (hb : ∀ a n, j (b (a, n)) = u a * y n)
@@ -182,8 +194,6 @@ private theorem _root_.IsSMulRegular.homotopy_apply_basis {A B E T I : Type*} [D
       else -η a • j (b (a, n))) (a : I) (n : ℕ) :
     (Algebra.linearMap B E ∘ₗ (q • t • κ) - q • v • (1 : Module.End B E)) (j (b (a, n))) =
       (S ∘ₗ G) (j (b (a, n))) := by
-  refine IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal
-    (by simpa [IsSMulRegular, ← nsmul_eq_mul] using hp_reg) hp_dp n ?_
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
     one_apply_eq_self, hκ, b.repr_self, Algebra.linearMap_apply, hG]
   by_cases ha : a = i₀
@@ -192,36 +202,37 @@ private theorem _root_.IsSMulRegular.homotopy_apply_basis {A B E T I : Type*} [D
       simp only [↓reduceIte, Finsupp.single_eq_same, sub_zero, LinearMap.map_smul_of_tower,
         map_smul, hS]
       simp only [hb, hu₀, (by simpa using (hy 0).symm : y 0 = 1), mul_one, Algebra.smul_def,
-        map_mul, ← IsScalarTower.algebraMap_apply, map_one, Nat.cast_zero, Nat.factorial_zero,
-        zero_add, map_neg]
+        map_mul, ← IsScalarTower.algebraMap_apply, map_one, Nat.cast_zero, zero_add, map_neg]
       linear_combination algebraMap A E q * (by simpa using hy 1 : algebraMap B E t - v = y 1)
-    · -- On `(i₀, n + 1)`: `-(n+1)! q v y_{n+1} = (n+1)! q ((n+2) y_{n+2} - t y_{n+1})`.
-      have hyn := hy (n + 1); have hys := hy (n + 2)
-      simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one] at hyn hys
+    · -- On `(i₀, n + 1)`: `-q v y_{n+1} = q ((n+2) y_{n+2} - t y_{n+1})` via divided-power
+      -- recurrence `(n+2) y_{n+2} = (t - v) y_{n+1}`.
+      have hrec :=
+        (hp_reg.factorial_of_mem_factorialDvdPowIdeal hp_dp (n + 1)).mul_succ_dividedPower hy
+      simp only [Nat.cast_add, Nat.cast_one] at hrec
       simp only [↓reduceIte, Finsupp.single_eq_of_ne (by simp : (a, 0) ≠ (a, n + 1)),
-        LinearMap.map_smul_of_tower, map_sub, map_smul, hS, nsmul_eq_mul]
+        LinearMap.map_smul_of_tower, map_sub, map_smul, hS]
       simp only [hb, hu₀, one_mul, Algebra.smul_def, mul_zero, map_zero, map_add, map_natCast,
-        map_one, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, map_neg]
-      linear_combination algebraMap A E q * (hys - (algebraMap B E t - v) * hyn)
+        map_one, Nat.cast_add, Nat.cast_one, map_neg]
+      linear_combination -algebraMap A E q * hrec
   · -- On `(a, n)` (`a ≠ i₀`): `-q v u_a y_n = (p c_a v) (-η_a) u_a y_n` since `q = p η_a c_a`.
     have hq_fac : algebraMap A E q = (p : E) * algebraMap A E (η a) * algebraMap A E (c a) := by
       simpa [map_mul, map_natCast] using congrArg (algebraMap A E) (hη a ha)
     have hne : (i₀, 0) ≠ (a, n) := fun h ↦ ha (congrArg Prod.fst h).symm
-    simp only [ha, ↓reduceIte, Finsupp.single_eq_of_ne hne, LinearMap.map_smul_of_tower, hS,
-      nsmul_eq_mul]
+    simp only [ha, ↓reduceIte, Finsupp.single_eq_of_ne hne, LinearMap.map_smul_of_tower, hS]
     simp only [Algebra.smul_def, mul_zero, map_zero, map_natCast, map_neg]
-    linear_combination -(n ! : E) * v * j (b (a, n)) * hq_fac
+    linear_combination -v * j (b (a, n)) * hq_fac
 
-/-- **Shift and homotopy operators on a divided power line.** On a `p`-adically complete `B`-algebra
-`E` with topological basis `u a * y n` (`u i₀ = 1`, `(t - v) ^ n = n ! * y n`) and an endomorphism
-`γ` scaling `v` by `q + 1` (`p ^ 3 ∣ q`) and `u a` (`a ≠ i₀`) by `η + 1` (`p * η ∣ q`), there
-exist a `B`-linear retraction `κ : E →ₗ[B] B` and `S, W, G : Module.End B E` satisfying
-`κ ∘ m = 1`, `γ ∘ S - S = q • v • (1 - p • W)`, and `m ∘ (q • t • κ) - q • v • 1 = S ∘ G`. -/
+/-- **Shift and homotopy operators on a divided power line.** On `p`-adically complete commutative
+`A`-algebras `B → E` with `(p : E)` regular on `E`, topological `B`-basis `u a * y n`
+(`u i₀ = 1`, `(t - v) ^ n = n ! * y n`), and a `B`-algebra endomorphism `γ` of `E` scaling `v` by
+`q + 1` (`p ^ 3 ∣ q`) and `u a` (`a ≠ i₀`) by `η + 1` (`p * η ∣ q`), there exist a `B`-linear
+retraction `κ : E →ₗ[B] B` and `S, W, G : Module.End B E` satisfying `κ ∘ m = 1`,
+`γ ∘ S - S = q • v • (1 - p • W)`, and `m ∘ (q • t • κ) - q • v • 1 = S ∘ G`. -/
 theorem _root_.IsSMulRegular.exists_dividedPowerLine_operators {A B E T I : Type*}
     [CommRing A] [CommRing B] [CommRing E] [Algebra A B] [Algebra A E] [Algebra B E]
     [IsScalarTower A B E] [AddCommGroup T] [Module B T] {p : ℕ}
     [IsAdicComplete (Ideal.span {(p : B)}) B] [IsAdicComplete (Ideal.span {(p : E)}) E]
-    (hp_reg : IsSMulRegular E p) {b : Module.Basis (I × ℕ) B T} {j : T →ₗ[B] E}
+    (hp_reg : IsSMulRegular E (p : E)) {b : Module.Basis (I × ℕ) B T} {j : T →ₗ[B] E}
     (hj : Function.Bijective (AdicCompletion.map (Ideal.span {(p : B)}) j))
     {i₀ : I} {u : I → E} {y : ℕ → E} {v : E} {t : B} {q : A}
     (hb : ∀ a n, j (b (a, n)) = u a * y n)
@@ -236,8 +247,7 @@ theorem _root_.IsSMulRegular.exists_dividedPowerLine_operators {A B E T I : Type
   classical
   -- Consumed by instance search in `AdicCompletion.bijective_comp_of_map_bijective`.
   have : IsAdicComplete (Ideal.span {(p : B)}) E :=
-    (IsAdicComplete.span_algebraMap_iff (S := E) (p : B)).mp
-      (by simpa [map_natCast] using ‹IsAdicComplete (Ideal.span {(p : E)}) E›)
+    (IsAdicComplete.span_natCast_iff (R := B) (S := E) (M := E) p).mp inferInstance
   have hp_dp := span_natCast_le_factorialDvdPowIdeal E p (Ideal.mem_span_singleton_self _)
   have hy₀ : y 0 = 1 := by simpa using (hy 0).symm
   choose! η hγu c hη using hγu
@@ -298,7 +308,11 @@ theorem exact_baseChange_of_dividedPowerLine_operators {A B E K : Type*}
     induction a using TensorProduct.inductionOn with
     | add _ _ hx hy => simp [hx, hy] | tmul _ _ => simp [mK]
   have hS_bij : Function.Bijective ((bcE γ.toLinearMap - LinearMap.id) ∘ₗ bcE S) := by
-    convert h_bij W using 2; rw [← hS]; ext; simp [bcE, TensorProduct.tmul_sub]
+    have hS' : (bcE γ.toLinearMap - LinearMap.id) ∘ₗ bcE S = bcE (q • v • (1 - r • W)) := by
+      simpa [bcE, LinearMap.add_comp, LinearMap.neg_comp, LinearMap.id_comp,
+        LinearMap.baseChange_comp, sub_eq_add_neg] using congrArg bcE hS
+    rw [hS']
+    exact h_bij W
   have hG' : mK ∘ₗ ((q • t • κ).restrictScalars A).baseChange K -
       bcE (q • v • (1 : Module.End B E)) = bcE S ∘ₗ bcE G := by
     simpa [bcE, mK, LinearMap.baseChange_comp, sub_eq_add_neg] using congrArg bcE hG
@@ -325,7 +339,7 @@ theorem _root_.IsSMulRegular.exact_baseChange_dividedPowerLine {A B E K T I : Ty
     [Algebra A B] [Algebra A E] [Algebra B E] [IsScalarTower A B E] [Algebra A K]
     [AddCommGroup T] [Module B T] {p : ℕ}
     [IsAdicComplete (Ideal.span {(p : B)}) B] [IsAdicComplete (Ideal.span {(p : E)}) E]
-    (hp_reg : IsSMulRegular E p) {b : Module.Basis (I × ℕ) B T} {j : T →ₗ[B] E}
+    (hp_reg : IsSMulRegular E (p : E)) {b : Module.Basis (I × ℕ) B T} {j : T →ₗ[B] E}
     (hj : Function.Bijective (AdicCompletion.map (Ideal.span {(p : B)}) j))
     {i₀ : I} {u : I → E} {y : ℕ → E} {v : E} {t : B} {q : A}
     (hb : ∀ a n, j (b (a, n)) = u a * y n)
@@ -339,8 +353,7 @@ theorem _root_.IsSMulRegular.exact_baseChange_dividedPowerLine {A B E K T I : Ty
     Function.Injective mK ∧ Function.Exact mK gK ∧ Function.Surjective gK := by
   -- Consumed by instance search in `IsDerivedComplete.of_isAdicComplete`.
   have : IsAdicComplete (Ideal.span {(p : B)}) E :=
-    (IsAdicComplete.span_algebraMap_iff (S := E) (p : B)).mp
-      (by simpa [map_natCast] using ‹IsAdicComplete (Ideal.span {(p : E)}) E›)
+    (IsAdicComplete.span_natCast_iff (R := B) (S := E) (M := E) p).mp inferInstance
   obtain ⟨κ, S, W, G, hκ, hS, hG⟩ := hp_reg.exists_dividedPowerLine_operators hj hb hy hu₀
     hq_dvd γ hγv hγu
   exact exact_baseChange_of_dividedPowerLine_operators IsDerivedComplete.of_isAdicComplete
