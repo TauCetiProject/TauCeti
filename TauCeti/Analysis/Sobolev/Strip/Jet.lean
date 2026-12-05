@@ -833,6 +833,13 @@ theorem jetLp_apply (ξ : S) :
     jetLp p S ξ = (HasLpJets.memLp_jet _ ξ.property).toLp (jet (ξ : ℝ × ℝ → V)) :=
   (rfl)
 
+variable {p} in
+/-- The `Lᵖ` jet of a section does not depend on the space of sections it is regarded in. -/
+theorem jetLp_inclusion {S' : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S'] (h : S ≤ S') (ξ : S) :
+    jetLp p S' (Submodule.inclusion h ξ) = jetLp p S ξ := by
+  rw [jetLp_apply, jetLp_apply]
+  exact MemLp.toLp_congr _ _ (Eventually.of_forall fun _ ↦ rfl)
+
 /-- The norm of the `Lᵖ` jet of an element of `S` is the `Lᵖ` norm of its jet on the strip. -/
 theorem norm_jetLp (ξ : S) :
     ‖jetLp p S ξ‖ = (eLpNorm (jet (ξ : ℝ × ℝ → V)) p stripMeasure).toReal := by
@@ -927,7 +934,8 @@ theorem jetClosure_mono {S' : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S']
     jetClosure p S ≤ jetClosure p S' :=
   jetClosure_subset_of_isClosed (isClosed_jetClosure p S') <| by
     rintro _ ⟨ξ, rfl⟩
-    exact jetLp_mem_jetClosure (S := S') ⟨ξ, h ξ.property⟩
+    rw [← jetLp_inclusion h]
+    exact jetLp_mem_jetClosure _
 
 variable (p S) in
 /-- The jet of an element of `S`, as an element of `jetClosure p S`. -/

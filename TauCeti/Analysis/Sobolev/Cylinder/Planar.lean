@@ -84,11 +84,6 @@ private def bandToStrip (a : ℝ) : ℂ ≃ᵃⁱ[ℝ] ℂ :=
 private theorem bandToStrip_apply (a : ℝ) (z : ℂ) : bandToStrip a z = -(a * I) + z :=
   (rfl)
 
-/-- The linear part of the translation `z ↦ z - a i` is the identity, and so is its inverse. -/
-private theorem linearIsometryEquiv_symm_bandToStrip_apply (a : ℝ) (v : ℂ) :
-    (bandToStrip a).linearIsometryEquiv.symm v = v :=
-  (rfl)
-
 private theorem coe_complexOpenBand_eq_preimage (a : ℝ) :
     (complexOpenBand a : Set ℂ) = bandToStrip a ⁻¹' complexOpenStrip := by
   ext z
@@ -170,8 +165,9 @@ theorem gradient_bandW1pL_ae (a : ℝ) (ℓ : V →L[ℝ] ℝ) (x : W1p V p) :
       (StripSobolev.gradient_planarW1pL_ae ℓ (toStripW1p V p (rotate V p a x))),
     ae_rotate_equivRealProdCLM_bandToStrip a x] with z h₁ h₂ h₃
   simp only [Function.comp_apply] at h₂
-  rw [bandW1pL_apply, h₁, h₂, coe_toStripW1p, ← equivRealProdCLM_apply, h₃,
-    linearIsometryEquiv_symm_bandToStrip_apply]
+  rw [bandW1pL_apply, h₁, h₂, coe_toStripW1p, ← equivRealProdCLM_apply, h₃, bandToStrip,
+    AffineIsometryEquiv.linearIsometryEquiv_constVAdd, LinearIsometryEquiv.symm_apply_eq,
+    LinearIsometryEquiv.coe_refl, id]
 
 /-- The reading on a band by `ℓ` is bounded by `3 ‖ℓ‖`, uniformly in the band. -/
 theorem norm_bandW1pL_apply_le (a : ℝ) (ℓ : V →L[ℝ] ℝ) (x : W1p V p) :
