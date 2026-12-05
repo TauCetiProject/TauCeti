@@ -112,7 +112,7 @@ theorem sphereExterior_comp_of_sphereBallBoundaryInclusion
     refine ⟨T.symm p, ?_, ?_⟩
     · exact
         (T.injective.norm_snd_lt_one_iff_of_sphereBallBoundaryInclusion hQsurj hT (T.symm p)).mp
-          (by simpa only [T.apply_symm_apply] using hp)
+          (by simpa only [mem_ofPred_eq, T.apply_symm_apply] using hp)
     · simp only [Function.comp_apply, T.apply_symm_apply]
 
 end Equiv
@@ -152,7 +152,11 @@ def reparametrize (S : SphereSurgery hφ Y)
         (sphereExteriorBoundaryInclusion (hφ.comp T.injective) q) =
           sphereExteriorBoundaryInclusion hφ (Q q) := by
       apply Subtype.ext
-      change φ (T (sphereBallBoundaryInclusion q)) = φ (sphereBallBoundaryInclusion (Q q))
+      -- Remove only the set-congruence cast so the public boundary coercion lemmas apply.
+      change (sphereExteriorBoundaryInclusion (hφ.comp T.injective) q : M) =
+        (sphereExteriorBoundaryInclusion hφ (Q q) : M)
+      rw [coe_sphereExteriorBoundaryInclusion_apply,
+        coe_sphereExteriorBoundaryInclusion_apply, Function.comp_apply]
       exact congrArg φ (hT q)
     rw [Function.comp_apply, he, S.exteriorEmbedding_sphereExteriorBoundaryInclusion,
       Function.comp_apply, hR]
@@ -190,12 +194,12 @@ theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
     (S.reparametrize T R Q hQsurj hT hR).exteriorEmbedding x =
       S.exteriorEmbedding ⟨x,
         Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
-          T Q hQsurj hT φ ▸ x.property⟩ := rfl
+          T Q hQsurj hT φ ▸ x.property⟩ := (rfl)
 
 /-- Every replacement point follows the prescribed whole-piece reparameterization. -/
 @[simp]
 theorem reparametrize_ballSphereEmbedding (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
-    (S.reparametrize T R Q hQsurj hT hR).ballSphereEmbedding p = S.ballSphereEmbedding (R p) := rfl
+    (S.reparametrize T R Q hQsurj hT hR).ballSphereEmbedding p = S.ballSphereEmbedding (R p) := (rfl)
 
 end Evaluation
 
