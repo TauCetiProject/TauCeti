@@ -200,10 +200,7 @@ theorem cohomologyMap_unitToPushforwardObjUnit_add_two_bijective
     f.subsingleton_cohomology_succ_cokernel_unitToPushforwardObjUnit hX n
   have hQ₂ : Subsingleton (Cohomology (ShortComplex.cokernelSequence φ).X₃ (n + 2)) :=
     f.subsingleton_cohomology_succ_cokernel_unitToPushforwardObjUnit hX (n + 1)
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_,
-    fun y ↦ (exact_cohomologyMap_cohomologyMap hS (n + 2) y).mp (hQ₂.elim _ _)⟩
-  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS (n + 1) (n + 2) rfl x).mp hx
-  exact (congrArg _ (hQ₁.elim z 0)).trans (map_zero _)
+  exact cohomologyMap_f_bijective hS (n + 1) (n + 2) rfl hQ₁ hQ₂
 
 end ConductorCohomology
 
