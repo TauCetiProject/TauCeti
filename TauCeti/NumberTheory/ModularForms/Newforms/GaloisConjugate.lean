@@ -7,18 +7,33 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
-import TauCeti.NumberTheory.ModularForms.DiamondOperators
+import TauCeti.NumberTheory.ModularForms.HeckeSlash.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.Conductor
 import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
 import TauCeti.NumberTheory.ModularForms.Newforms.OldGaloisConjugate
-import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Galois conjugates of newforms
 
-Every automorphism of ℂ carries the positive-index Fourier coefficients of a newform to those
-of a newform of the same level and weight. For embeddings of its coefficient field into ℂ,
+Let `σ` be an automorphism of `ℂ`, continuous or not. The conjugate of a newform `f` of level
+`N`, weight `k` and nebentypus `χ` is again a newform, of the same level and weight, with
+nebentypus `σ ∘ χ` and the `q`-expansion of `f` with `σ` applied to every coefficient
+(Diamond–Shurman, §6.5). For embeddings of its coefficient field into ℂ,
 `Newforms.Embedding.Realization` gives the unique such newform and the induced nebentypus.
+
+The conjugate `g` of `f ∈ S_k(N, χ)` lies in `S_k(N, σ ∘ χ)`
+(`TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map`), and `σ` carries `Tₚ f = aₚ(f) f`
+to `Tₚ g = σ(aₚ(f)) g` at every prime
+(`HeckeRing.GL2.heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map`).
+The conjugate is not old, since conjugating an oldform back by `σ⁻¹` gives an oldform, so it is
+new and normalized.
+
+## Main results
+
+* `HeckeRing.GL2.Newform.exists_χ_eq_and_qExpansion_eq_map`: the conjugate of a newform is a
+  newform of the same level with nebentypus `σ ∘ χ`.
+* `HeckeRing.GL2.Newform.exists_newform_qExpansion_coeff_eq_map`: the positive-index Fourier
+  coefficients of a conjugate newform.
 
 ## Provenance
 
@@ -36,6 +51,7 @@ For realization and uniqueness, see also LeanBridge's
 
 * P. Deligne and J.-P. Serre, [*Formes modulaires de poids 1*](https://doi.org/10.24033/asens.1277),
   §2.7.
+* [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §6.5.
 -/
 
 public section
@@ -47,32 +63,15 @@ namespace HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-private theorem heckeTCuspNat_eq_smul_of_qExpansion_eq_map (s : ℂ →+* ℂ) (f : Newform N k)
-    {F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hχ : F ∈ cuspFormCharSpace k ((Units.map (s : ℂ →* ℂ)).comp f.χ))
-    (hQ : qExpansion 1 F = PowerSeries.map s (qExpansion 1 f.toCuspForm)) {p : ℕ} (hp : p.Prime) :
-    heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) F = s ((qExpansion 1 f.toCuspForm).coeff p) • F := by
-  rw [heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom hp hχ]
-  intro m
-  have h : (qExpansion 1 f.toCuspForm).coeff (p * m) =
-      (qExpansion 1 f.toCuspForm).coeff p * (qExpansion 1 f.toCuspForm).coeff m -
-        if p ∣ m then (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) *
-          (qExpansion 1 f.toCuspForm).coeff (m / p) else 0 :=
-    (heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom hp
-      f.mem_charSpace _).mp (f.heckeTCuspNat_eq_qExpansion_coeff_smul hp) m
-  simp only [hQ, PowerSeries.coeff_map, h, MulChar.ofUnitHom_comp_unitsMap,
-    MulChar.ringHomComp_apply]
-  split_ifs <;> simp
-
-/-- Applying a complex automorphism to the Fourier coefficients of a newform yields a newform
-of the same level and weight. -/
-theorem exists_newform_qExpansion_coeff_eq_map (f : Newform N k) (σ : ℂ ≃+* ℂ) :
-    ∃ g : Newform N k, ∀ n : ℕ+, (qExpansion 1 g.toCuspForm).coeff n =
-      σ ((qExpansion 1 f.toCuspForm).coeff n) := by
+/-- **The Galois conjugate of a newform is a newform** (Diamond–Shurman, §6.5). For a
+newform `f` of level `N`, weight `k` and nebentypus `χ`, and an automorphism `σ` of `ℂ`, there is a
+newform `g` of the same level and weight with nebentypus `σ ∘ χ` whose `q`-expansion is that of
+`f` with `σ` applied to every coefficient. -/
+theorem exists_χ_eq_and_qExpansion_eq_map (f : Newform N k) (σ : ℂ ≃+* ℂ) :
+    ∃ g : Newform N k, g.χ = (Units.map σ.toMonoidHom).comp f.χ ∧
+      qExpansion 1 g.toCuspForm = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f.toCuspForm) := by
   have h1 := one_mem_strictPeriods_Gamma1_map N
-  obtain ⟨F, hd⟩ := f.toCuspForm.exists_qExpansion_diamondOpCusp_eq_map σ
-  have hQ := qExpansion_eq_map_of_diamondOpCusp_eq_map hd
-  have hχ := mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map (σ : ℂ →+* ℂ) f.mem_charSpace hd
+  obtain ⟨F, hχ, hQ⟩ := exists_mem_cuspFormCharSpace_qExpansion_eq_map f.mem_charSpace σ
   have hold : F ∉ cuspFormsOld N k := by
     intro hF
     obtain ⟨x, hx, hQx⟩ := exists_mem_cuspFormsOld_qExpansion_eq_map σ.symm hF
@@ -85,15 +84,22 @@ theorem exists_newform_qExpansion_coeff_eq_map (f : Newform N k) (σ : ℂ ≃+*
   let g := EigenformAwayFromLevel.ofForallPrime hχ
     (fun h ↦ hold (h ▸ Submodule.zero_mem _)) fun p hp _ ↦
       ⟨_, Subtype.ext <| (coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0
-        k _ hp ⟨F, hχ⟩).trans (heckeTCuspNat_eq_smul_of_qExpansion_eq_map σ f hχ hQ hp)⟩
+        k _ hp ⟨F, hχ⟩).trans ((heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map f.mem_charSpace hQ
+          hp _).mpr (f.heckeTCuspNat_eq_qExpansion_coeff_smul hp))⟩
   have hg : g.toCuspForm = F := EigenformAwayFromLevel.ofForallPrime_toCuspForm _ _ _
   have hnew : g.toCuspForm ∈ cuspFormsNew N k :=
     g.conductor_eq_self_iff_mem_cuspFormsNew.mp <| by
       by_contra h
       exact hold (hg ▸ g.conductor_ne_self_iff_mem_cuspFormsOld.mp h)
   have hF₁ : (qExpansion 1 g.toCuspForm).coeff 1 = 1 := by simp [hg, hQ, f.isNorm]
-  let G : Newform N k := ⟨g, hnew, hF₁⟩
-  have hGF : G.toCuspForm = F := hg
-  exact ⟨G, fun n ↦ by simp [hGF, hQ]⟩
+  exact ⟨⟨g, hnew, hF₁⟩, EigenformAwayFromLevel.ofForallPrime_χ _ _ _, hg ▸ hQ⟩
+
+/-- Applying a complex automorphism to the Fourier coefficients of a newform yields a newform
+of the same level and weight. -/
+theorem exists_newform_qExpansion_coeff_eq_map (f : Newform N k) (σ : ℂ ≃+* ℂ) :
+    ∃ g : Newform N k, ∀ n : ℕ+, (qExpansion 1 g.toCuspForm).coeff n =
+      σ ((qExpansion 1 f.toCuspForm).coeff n) := by
+  obtain ⟨g, -, hg⟩ := f.exists_χ_eq_and_qExpansion_eq_map σ
+  exact ⟨g, fun n ↦ by simp [hg]⟩
 
 end HeckeRing.GL2.Newform
