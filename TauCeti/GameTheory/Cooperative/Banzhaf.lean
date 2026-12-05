@@ -37,8 +37,7 @@ def banzhafValue (v : Finset ι → ℝ) : ι → ℝ := fun i ↦
   (∑ S ∈ (univ.erase i).powerset, (v (insert i S) - v S)) / 2 ^ (Fintype.card ι - 1)
 
 /-- The coalition formula for the Banzhaf value of player `i` in the worth function `v`. -/
-@[simp]
-theorem banzhafValue_apply (v : Finset ι → ℝ) (i : ι) :
+theorem banzhafValue_eq_sum (v : Finset ι → ℝ) (i : ι) :
     banzhafValue v i =
       (∑ S ∈ (univ.erase i).powerset, (v (insert i S) - v S)) / 2 ^ (Fintype.card ι - 1) :=
   (rfl)
@@ -48,13 +47,31 @@ theorem banzhafValue_apply (v : Finset ι → ℝ) (i : ι) :
 theorem banzhafValue_add (v w : Finset ι → ℝ) :
     banzhafValue (v + w) = banzhafValue v + banzhafValue w := by
   ext i
-  simp only [banzhafValue_apply, Pi.add_apply, add_sub_add_comm, sum_add_distrib, add_div]
+  simp only [banzhafValue_eq_sum, Pi.add_apply, add_sub_add_comm, sum_add_distrib, add_div]
 
 /-- `banzhafValue` preserves scalar multiplication of a worth function `v` by `c`. -/
 @[simp]
 theorem banzhafValue_smul (c : ℝ) (v : Finset ι → ℝ) :
     banzhafValue (c • v) = c • banzhafValue v := by
   ext i
-  simp only [banzhafValue_apply, Pi.smul_apply, smul_eq_mul, ← mul_sub, ← mul_sum, mul_div_assoc]
+  simp only [banzhafValue_eq_sum, Pi.smul_apply, smul_eq_mul, ← mul_sub, ← mul_sum, mul_div_assoc]
+
+/-- The zero worth function has zero `banzhafValue`. -/
+@[simp]
+theorem banzhafValue_zero : banzhafValue (0 : Finset ι → ℝ) = 0 := by
+  ext i
+  simp only [banzhafValue_eq_sum, Pi.zero_apply, sub_self, sum_const_zero, zero_div]
+
+/-- The Banzhaf value of the negation of `v` is the negation of its Banzhaf value. -/
+@[simp]
+theorem banzhafValue_neg (v : Finset ι → ℝ) : banzhafValue (-v) = -banzhafValue v := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [← banzhafValue_add, neg_add_cancel, banzhafValue_zero]
+
+/-- The Banzhaf value of `v - w` is the difference of the Banzhaf values of `v` and `w`. -/
+@[simp]
+theorem banzhafValue_sub (v w : Finset ι → ℝ) :
+    banzhafValue (v - w) = banzhafValue v - banzhafValue w := by
+  simp only [sub_eq_add_neg, banzhafValue_add, banzhafValue_neg]
 
 end TauCeti
