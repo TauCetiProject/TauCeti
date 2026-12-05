@@ -70,6 +70,9 @@ transitivity.
 * `Ideal.ramificationIdx_mul_inertiaDeg_eq_natCard_iff_forall_smul_eq`: a prime has `e * f = |G|`
   exactly when `G` fixes it.
 * `Ideal.card_inertia_eq_ramificationIdx`: the un-`In` form of the inertia count.
+* `Ideal.card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg`: with separable residue field
+  extensions, the number of inertia cosets in a finite Galois group is the number of primes
+  above the base prime times the residue degree.
 * `Ideal.isUnramifiedAt_pointwise_smul_iff`: unramifiedness is invariant under translation by
   an algebra automorphism.
 * `Ideal.isUnramifiedAt_of_isUnramifiedAt_of_isGaloisGroup`: unramifiedness transfers between
@@ -289,6 +292,25 @@ theorem card_inertia_eq_ramificationIdx (R : Type*) {S : Type*} [CommRing R] [Co
   have := IsGaloisGroup.finite G R S
   (card_inertia_eq_ramificationIdxIn (G := G) (P.under R) P).trans
     (ramificationIdxIn_eq_ramificationIdx (P.under R) P G)
+
+/-- With separable residue field extensions at `p`, the number of cosets of the inertia
+subgroup at `P` in the finite Galois group equals the number of primes above `p` times the
+residue degree of `P`.
+
+Adapted from the cardinality formula in Axiom Math's `frobeniusQuotientOrder` in
+*DedekindZetaZeroFree*. -/
+theorem card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (P : Ideal S) [P.IsPrime] (p : Ideal R) [p.IsPrime] [P.LiesOver p]
+    (G : Type*) [Group G] [Finite G] [MulSemiringAction G S] [IsGaloisGroup G R S]
+    [Algebra.HasSeparableResidueFieldsAt R S p] :
+    Nat.card (G ⧸ P.inertia G) = (p.primesOver S).ncard * P.inertiaDeg R := by
+  have h := Ideal.ncard_primesOver_mul_card_inertia_mul_finrank (G := G) p P
+  have hi := (P.inertia G).card_eq_card_quotient_mul_card_subgroup
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := P.inertia G))
+  calc
+    _ = Nat.card G := hi.symm
+    _ = _ := by simpa only [mul_assoc, mul_comm, mul_left_comm] using h.symm
 
 section Unramified
 
