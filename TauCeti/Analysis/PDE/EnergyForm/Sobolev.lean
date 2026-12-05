@@ -158,11 +158,9 @@ theorem jetField_ofTestFunctionₗ_ae [FiniteDimensional ℝ E] (φ : 𝓓(Omega
 
 private theorem jetField_zero_ae : jetField (0 : W1p mu Omega p) =ᵐ[mu.restrict Omega] 0 := by
   have hval : W1p.value (0 : W1p mu Omega p) = 0 := by
-    rw [← W1p.valueL_apply]
-    exact map_zero (W1p.valueL (mu := mu) (Omega := Omega) (p := p))
+    exact map_zero (W1p.value (mu := mu) (Omega := Omega) (p := p))
   have hgrad : W1p.gradient (0 : W1p mu Omega p) = 0 := by
-    rw [← W1p.gradientL_apply]
-    exact map_zero (W1p.gradientL (mu := mu) (Omega := Omega) (p := p))
+    exact map_zero (W1p.gradient (mu := mu) (Omega := Omega) (p := p))
   filter_upwards [Lp.coeFn_zero (E := ℝ) (p := p) (μ := mu.restrict Omega),
     Lp.coeFn_zero (E := E) (p := p) (μ := mu.restrict Omega)] with x hx hy
   rw [jetField_apply, hval, hgrad]
@@ -1121,13 +1119,13 @@ theorem continuous_energyFormIntegral_jetField_left {p q : ℝ≥0∞} [Fact (1 
     (mu.restrict Omega) q p (hG.toLp G)
   have hL : (fun u : W1p mu Omega p =>
       energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u) (jetField v)) =
-      fun u => L (W1p.gradientL u) := funext fun u => by
+      fun u => L (W1p.gradient u) := funext fun u => by
     rw [energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.lpPairing_eq_integral]
     refine integral_congr_ae ?_
     filter_upwards [hG.coeFn_toLp] with x hx
-    simp only [ContinuousLinearMap.id_apply, hx, W1p.gradientL_apply, jetField_apply, G]
+    simp only [ContinuousLinearMap.id_apply, hx, jetField_apply, G]
   rw [hL]
-  exact L.continuous.comp W1p.gradientL.continuous
+  exact L.continuous.comp W1p.gradient.continuous
 
 /-- **Boundedness of the energy form on `H¹(Ω)`.** For a uniformly elliptic principal coefficient
 with upper constant `Λ`, a drift bounded by `β` and a mass coefficient bounded by `γ`,
