@@ -20,7 +20,7 @@ Let `R₀` be a commutative semiring, `B` a flat `R₀`-algebra, and `T`, `S i` 
 this with `Polynomial.eval₂_eq_zero_of_jointly_injective` to reflect polynomial annihilation of
 base-changed endomorphisms:
 
-* `LinearMap.baseChange_pi_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
+* `LinearMap.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
   is injective for a finite family `f : ∀ i : κ, T →ₗ[R₀] S i`, then
   `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
 * `LinearMap.baseChange_jointly_injective_of_flat`: kernel-form corollary over a commutative ring
@@ -51,7 +51,7 @@ variable {R₀ B T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [Semiring 
 
 /-- Over a flat `R₀`-algebra `B`, base change preserves injectivity of `LinearMap.pi f` for any
 finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
-theorem LinearMap.baseChange_pi_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
+theorem LinearMap.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hf : Function.Injective (LinearMap.pi f)) :
     Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange B) := by
   classical
@@ -90,19 +90,13 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
       β Q = 0 := by
   refine Polynomial.eval₂_eq_zero_of_jointly_injective
     (fun i ↦ ((f i).baseChange B).toAddMonoidHom)
-    (fun x hx ↦ LinearMap.baseChange_pi_injective_of_flat f hinj (by
+    (fun x hx ↦ LinearMap.pi_baseChange_injective_of_flat f hinj (by
       rw [map_zero]
       exact funext hx))
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
-    have h₁ : Module.End.baseChangeHom R₀ B T (Algebra.lsmul R₀ R₀ T a) (b ⊗ₜ[R₀] t) =
-        b ⊗ₜ[R₀] (a • t) := LinearMap.baseChange_tmul (Algebra.lsmul R₀ R₀ T a) b t
-    have h₂ : Module.End.baseChangeHom R₀ B (S i) (Algebra.lsmul R₀ R₀ (S i) (φ a))
-        (b ⊗ₜ[R₀] f i t) = b ⊗ₜ[R₀] (φ a • f i t) :=
-      LinearMap.baseChange_tmul (Algebra.lsmul R₀ R₀ (S i) (φ a)) b (f i t)
-    simp only [LinearMap.toAddMonoidHom_coe, RingHom.coe_comp, Function.comp_apply,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h₁, LinearMap.baseChange_tmul, h₂, hφ]
+    simp [TensorProduct.liftAux_tmul, hφ]
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
@@ -119,7 +113,7 @@ joint injectivity of any finite family of `R₀`-linear maps `f i : T →ₗ[R�
 theorem LinearMap.baseChange_jointly_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
     {x : B ⊗[R₀] T} (hx : ∀ i : κ, (f i).baseChange B x = 0) : x = 0 :=
-  LinearMap.baseChange_pi_injective_of_flat f
+  LinearMap.pi_baseChange_injective_of_flat f
     ((injective_iff_map_eq_zero _).mpr fun t ht ↦ hinj t fun i ↦ congrFun ht i)
     (by rw [map_zero]; exact funext hx)
 
