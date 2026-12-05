@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
-import TauCeti.Geometry.Symplectic.Manifold.Orientation
 import TauCeti.Topology.Perfect
 
 /-!
@@ -25,7 +24,7 @@ weighted count of configurations of embedded curves (`TauCeti.embeddedCurveConfi
 **The sign of the area.** The parametrization `u` is smooth by elliptic regularity
 (`TauCeti.EmbeddedPseudoholomorphicCurve.contMDiff`), and the frames `(e, i e)` of `Σ` are positive
 for its complex orientation
-(`TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold_complex`).
+(`SmoothAlmostComplexStructure.orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold`).
 Periods on the image of the fundamental class of a closed oriented surface are integrals up to a
 sign `ε = ±1` which is the same for all surfaces
 (`TauCeti.exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm`), so
@@ -87,8 +86,8 @@ theorem contMDiff : ContMDiff 𝓘(ℝ, ℂ) I ∞ C.toFun :=
 
 /-- **Embedded curve classes are curve classes, up to a universal sign.** There is a sign
 `ε = ±1` such that for every embedded pseudoholomorphic curve `C`, the class `ε [C]`, read with
-integer coefficients, is a curve class of `J`: the period of every closed two-form `β` on it is
-`∫_Σ u^* β` over the parametrizing surface with its complex orientation. -/
+integer coefficients, is a curve class of `J`: the image of an integral fundamental class under a
+nonconstant `J`-holomorphic map, on which periods of closed two-forms are integrals. -/
 theorem exists_forall_isCurveClass_zsmul [T2Space X] [SigmaCompactSpace X] :
     ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ ∀ C : EmbeddedPseudoholomorphicCurve J,
       J.IsCurveClass 𝓘(ℝ, ℂ)
@@ -97,13 +96,6 @@ theorem exists_forall_isCurveClass_zsmul [T2Space X] [SigmaCompactSpace X] :
     exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm
   refine ⟨ε, hε, fun C ↦ ?_⟩
   have h : 2 * finrank ℂ ℂ = 2 := by simp
-  -- The frames `(e, i e)` are positive for the complex orientation of the parametrizing surface.
-  have ho (c : C.carrier) (b : Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) c))
-      (hb : b 1 = ofComplexManifold ℂ C.carrier c (b 0)) :
-      b.orientation = ((complexManifoldOrientation ℂ C.carrier).reindex (finCongr h)).orientationAt
-        c := by
-    rw [← orientation_ofComplexManifold_complex h]
-    exact orientation_eq_orientationAt_of_apply_one_eq _ Complex.finrank_real_complex hb
   -- An injective map out of a Riemann surface, which has two points, is not constant.
   have hnc : ∃ c c', C.toFun c ≠ C.toFun c' := by
     have := ChartedSpace.perfectSpace (H := ℂ) (X := C.carrier)
@@ -113,7 +105,9 @@ theorem exists_forall_isCurveClass_zsmul [T2Space X] [SigmaCompactSpace X] :
   have hu : C.toContinuousMap = ⟨C.toFun, C.contMDiff.continuous⟩ :=
     ContinuousMap.ext fun _ ↦ by rw [coe_toContinuousMap, ContinuousMap.coe_mk]
   rw [uliftIntHomologyIso_homologyClass, hu, complexHomologicalOrientation_def]
-  exact isCurveClass_zsmul_singularHomologyMap C.contMDiff ho
+  -- The frames `(e, i e)` are positive for the complex orientation of the parametrizing surface.
+  exact isCurveClass_zsmul_singularHomologyMap C.contMDiff
+    (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold h)
     (fun c ↦ isPseudoholomorphic_iff.1 C.isPseudoholomorphic c) hnc
     (HomologicalOrientation.isFundamentalClass_intFundamentalClass _ _) hε
     (hper Complex.finrank_real_complex _ C.contMDiff)

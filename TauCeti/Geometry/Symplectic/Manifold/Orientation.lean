@@ -235,20 +235,6 @@ theorem orientation_ofComplexManifold :
       h]
     exact (AlmostComplexStructure.orientation_ofComplexModule E _).trans (by simp)
 
-/-- **The complex orientation of a Riemann surface.** On a Riemann surface, the complex orientation
-of its almost complex structure, indexed by `Fin 2`, is its canonical orientation
-`TauCeti.complexManifoldOrientation`, reindexed from `Fin (2 * finrank ℂ ℂ)`. So the frames
-`(e, i e)` are positive for the canonical orientation. -/
-theorem orientation_ofComplexManifold_complex {N : Type*} [TopologicalSpace N] [ChartedSpace ℂ N]
-    [IsManifold 𝓘(ℂ) ∞ N] (h : 2 * finrank ℂ ℂ = 2) :
-    (ofComplexManifold ℂ N).orientation Complex.finrank_real_complex =
-      (complexManifoldOrientation ℂ N).reindex (finCongr h) := by
-  rw [← orientation_ofComplexManifold]
-  refine Manifold.Orientation.ext fun x ↦ ?_
-  rw [Manifold.Orientation.orientationAt_reindex, orientationAt_orientation,
-    orientationAt_orientation]
-  exact (AlmostComplexStructure.reindex_orientation _ _ h).symm
-
 end ComplexManifold
 
 end SmoothAlmostComplexStructure

@@ -404,14 +404,6 @@ theorem orientation_eq_of_tames {J : AlmostComplexStructure V} {ω : SymplecticF
     (hJ : ω.Tames J) (hk : finrank ℝ V = k) : J.orientation hk = ω.orientation hk :=
   J.exists_tames.choose_spec.orientation_eq hJ hk
 
-/-- Reindexing the complex orientation along `finCongr` gives the complex orientation for the
-new index type. -/
-@[simp]
-theorem reindex_orientation (J : AlmostComplexStructure V) {k' : ℕ} (hk : finrank ℝ V = k)
-    (h : k = k') :
-    Orientation.reindex ℝ V (finCongr h) (J.orientation hk) = J.orientation (hk.trans h) :=
-  J.exists_tames.choose.reindex_orientation hk h
-
 /-- **`J`-adapted bases are positive for the complex orientation.** Every `J`-adapted basis
 `(v₁, J v₁, …, vₙ, J vₙ)`, listed in this interleaved order, is positive. -/
 theorem orientation_reindex (J : AlmostComplexStructure V) {n : ℕ}
