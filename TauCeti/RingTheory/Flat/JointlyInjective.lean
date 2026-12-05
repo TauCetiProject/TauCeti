@@ -20,6 +20,8 @@ Let `R₀` be a commutative semiring, `B` a flat `R₀`-algebra, and `T`, `S i` 
 `Polynomial.eval₂_eq_zero_of_jointly_injective` to reflect polynomial annihilation of base-changed
 endomorphisms:
 
+* `Module.Flat.lTensor_pi_injective`: tensoring on the left with a flat `R₀`-module `M` preserves
+  injectivity of `LinearMap.pi f` for any finite family `f : ∀ i : κ, T →ₗ[R₀] S i`.
 * `LinearMap.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
   is injective for a finite family `f : ∀ i : κ, T →ₗ[R₀] S i`, then
   `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
@@ -43,6 +45,26 @@ public section
 
 open scoped TensorProduct
 
+section FlatLTensor
+
+variable {R₀ M T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [AddCommMonoid M] [Module R₀ M]
+  [Module.Flat R₀ M] [AddCommMonoid T] [Module R₀ T] [Finite κ]
+  [∀ i, AddCommMonoid (S i)] [∀ i, Module R₀ (S i)]
+
+/-- Tensoring on the left with a flat `R₀`-module `M` preserves injectivity of `LinearMap.pi f`
+for any finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
+theorem Module.Flat.lTensor_pi_injective (f : ∀ i : κ, T →ₗ[R₀] S i)
+    (hf : Function.Injective (LinearMap.pi f)) :
+    Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor M) := by
+  classical
+  cases nonempty_fintype κ
+  intro x y h
+  apply Module.Flat.lTensor_preserves_injective_linearMap _ hf
+  apply (TensorProduct.piRight R₀ R₀ M S).injective
+  simpa [TensorProduct.piRight_apply, TensorProduct.piRightHom_lTensor_pi, funext_iff] using h
+
+end FlatLTensor
+
 section FlatBaseChange
 
 variable {R₀ B T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [Semiring B] [Algebra R₀ B]
@@ -54,13 +76,9 @@ finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
 theorem LinearMap.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hf : Function.Injective (LinearMap.pi f)) :
     Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange B) := by
-  classical
-  cases nonempty_fintype κ
   intro x y h
-  apply Module.Flat.lTensor_preserves_injective_linearMap _ hf
-  apply (TensorProduct.piRight R₀ R₀ B S).injective
-  simpa [TensorProduct.piRight_apply, TensorProduct.piRightHom_lTensor_pi,
-    LinearMap.baseChange_eq_lTensor, funext_iff] using h
+  exact Module.Flat.lTensor_pi_injective (M := B) f hf
+    (by simpa [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor, funext_iff] using h)
 
 /-- Over a flat `R₀`-algebra `B`, if `LinearMap.pi f` is injective for a finite family
 `f i : T →ₗ[R₀] S i`, then any element of `B ⊗[R₀] T` killed by every `(f i).baseChange B` is
@@ -95,12 +113,7 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
-    have hT : Module.End.baseChangeHom R₀ B T (Algebra.lsmul R₀ R₀ T a) =
-        (Algebra.lsmul R₀ R₀ T a).baseChange B := rfl
-    have hS : Module.End.baseChangeHom R₀ B (S i) (Algebra.lsmul R₀ R₀ (S i) (φ a)) =
-        (Algebra.lsmul R₀ R₀ (S i) (φ a)).baseChange B := rfl
-    simp only [LinearMap.toAddMonoidHom_coe, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, hT, hS, LinearMap.baseChange_tmul, Algebra.lsmul_coe, hφ]
+    simp [Module.End.baseChangeHom_apply_apply, TensorProduct.liftAux_tmul, hφ]
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
