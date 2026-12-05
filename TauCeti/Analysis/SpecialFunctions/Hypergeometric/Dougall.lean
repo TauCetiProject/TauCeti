@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.Complex.Periodic.Carlson
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegerTranslates
@@ -220,11 +221,11 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
   set m : ℕ := k + N
   have hm : (m : ℝ) = k + N := by simp [m]
   have hA := norm_Gamma_mul_norm_sin_pi_mul (s := a - m) fun j => by
-    simpa [sub_eq_add_neg] using
-      Ne.symm (not_exists.mp ((add_intCast_mem_integerComplement (-(m : ℤ))).2 ha) (-(j : ℤ)))
+    simpa only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg] using
+      integerComplement_add_ne_intCast ha (-(m : ℤ)) (-(j : ℤ))
   have hB := norm_Gamma_mul_norm_sin_pi_mul (s := b - m) fun j => by
-    simpa [sub_eq_add_neg] using
-      Ne.symm (not_exists.mp ((add_intCast_mem_integerComplement (-(m : ℤ))).2 hb) (-(j : ℤ)))
+    simpa only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg] using
+      integerComplement_add_ne_intCast hb (-(m : ℤ)) (-(j : ℤ))
   have hC := (norm_Gamma_mul_norm_sin_pi_mul (s := m + (1 - c))
     (ne_neg_natCast_of_re_pos (by
       simp only [add_re, sub_re, natCast_re, one_re, hm]
@@ -432,8 +433,8 @@ theorem hasSum_dougallTerm_intCast (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
     simpa [β, Int.cast_sub, sub_eq_add_neg, add_assoc] using
       (add_intCast_mem_integerComplement (x := b) (1 - m)).2
         (by simpa [mem_integerComplement_iff, eq_comm] using hb)
-  have hαn (k : ℕ) : α ≠ -k := by simpa using Ne.symm (not_exists.mp hα (-(k : ℤ)))
-  have hβn (k : ℕ) : β ≠ -k := by simpa using Ne.symm (not_exists.mp hβ (-(k : ℤ)))
+  have hαn (k : ℕ) : α ≠ -k := by simpa using integerComplement_add_ne_intCast hα 0 (-(k : ℤ))
+  have hβn (k : ℕ) : β ≠ -k := by simpa using integerComplement_add_ne_intCast hβ 0 (-(k : ℤ))
   -- only the terms with `n + m > 0`, `n = k + 1 - m`, survive
   set g : ℕ → ℤ := fun k => k + 1 - m
   have hginj : Function.Injective g := fun i j h => by simpa [g] using h
@@ -461,10 +462,10 @@ theorem hasSum_dougallTerm_intCast (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
   -- reflection: `Γ(α) = π / sin (π α) / Γ(m - a)`, and likewise for `β`
   have rα := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - α) fun k => by
     simpa [sub_eq_iff_eq_add, eq_neg_add_iff_add_eq, add_comm] using
-      not_exists.mp hα (1 + (k : ℤ)))).2 (Gamma_mul_Gamma_one_sub α)
+      Ne.symm (integerComplement_add_ne_intCast hα 0 (1 + (k : ℤ))))).2 (Gamma_mul_Gamma_one_sub α)
   have rβ := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - β) fun k => by
     simpa [sub_eq_iff_eq_add, eq_neg_add_iff_add_eq, add_comm] using
-      not_exists.mp hβ (1 + (k : ℤ)))).2 (Gamma_mul_Gamma_one_sub β)
+      Ne.symm (integerComplement_add_ne_intCast hβ 0 (1 + (k : ℤ))))).2 (Gamma_mul_Gamma_one_sub β)
   have hsin : sin (π * α) * sin (π * β) = sin (π * a) * sin (π * b) := by
     simpa [α, β, add_sub_assoc] using sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast a b (1 - m)
   -- These typed polynomial identities rewrite the arguments of Gamma before the
