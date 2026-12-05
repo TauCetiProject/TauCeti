@@ -370,14 +370,9 @@ theorem coe_topComponentCohomology_homologyMap_twistedCochainComplexMap
     (m.topComponentCohomology dN hN hq x k
         ((homologyMap (m.twistedCochainComplexMap hM hN f) k).hom α) : hN.Cohomology) =
       f.cohomologyMap (m.topComponentCohomology dM hM hq x k α) := by
-  obtain ⟨z, rfl⟩ := (m.twistedCochainComplex dM hM).moduleCat_homologyπ_surjective k α
-  have hz := (m.twistedCochainComplex dM hM).moduleCat_d_iCycles_apply k (k + 1) z
-  -- Write the cycle `z` as the cycle of its underlying element, to evaluate both components.
-  have hzg : z = (m.twistedCochainComplex dM hM).moduleCatCyclesMk
-      ((m.twistedCochainComplex dM hM).iCycles k z) (k + 1) (by simp) hz :=
-    (m.twistedCochainComplex dM hM).moduleCat_iCycles_injective k
-      (by rw [iCycles_moduleCatCyclesMk])
-  rw [hzg, homologyMap_homologyπ_moduleCatCyclesMk, topComponentCohomology_homologyπ,
+  obtain ⟨z, hz, rfl⟩ :=
+    (m.twistedCochainComplex dM hM).exists_homologyπ_moduleCatCyclesMk_eq (k + 1) (by simp) α
+  rw [homologyMap_homologyπ_moduleCatCyclesMk, topComponentCohomology_homologyπ,
     topComponentCohomology_homologyπ, DGRightModuleHom.cohomologyMap_mk]
   congr 1
   ext
