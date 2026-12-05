@@ -133,8 +133,10 @@ theorem integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup (Q : Quad
     {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) (ε : ℝ) :
     ∫ x : ι → ℝ, (𝐞 (Q.comp U.mulVecLin x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) =
       ∫ x : ι → ℝ, (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) := by
-  have hinj : Function.Injective U.mulVecLin := by
-    simpa [Function.Injective] using (QuadraticMap.isometryEquivCompMulVecLin Q hU).injective
+  have hinj : Function.Injective U.mulVecLin :=
+    Function.LeftInverse.injective (g := Uᵀ.mulVecLin) fun x ↦ by
+      rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
+        (mem_orthogonalGroup_iff' _ _).mp hU, Matrix.one_mulVec]
   have hemb : MeasurableEmbedding U.mulVecLin :=
     (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.mpr hinj)).measurableEmbedding
   refine Eq.trans ?_ ((measurePreserving_mulVecLin_of_mem_orthogonalGroup hU).integral_comp hemb
