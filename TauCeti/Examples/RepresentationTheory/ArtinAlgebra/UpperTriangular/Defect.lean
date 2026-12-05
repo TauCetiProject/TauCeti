@@ -68,20 +68,20 @@ variable [CommRing k]
 /-- The lower right entry of an upper triangular matrix, as an algebra map. -/
 def lowerRightEntry : T₂ →ₐ[k] k where
   toFun a := entry k a 1 1
-  map_one' := by simp [entry]
+  map_one' := by simp
   map_mul' a b := by simp [entry_mul]
   map_zero' := rfl
   map_add' _ _ := rfl
-  commutes' c := by simp [entry, Matrix.algebraMap_matrix_apply]
+  commutes' c := by simp
 
 @[simp]
 theorem lowerRightEntry_apply (a : T₂) : lowerRightEntry k a = entry k a 1 1 := (rfl)
 
 theorem lowerRightEntry_diagonalUnit_one : lowerRightEntry k (diagonalUnit k 1) = 1 := by
-  simp [entry]
+  simp
 
 theorem lowerRightEntry_upperUnit : lowerRightEntry k (upperUnit k) = 0 := by
-  simp [entry, coe_upperUnit]
+  simp [entry_upperUnit]
 
 /-- The simple module `S₂`: the ring `k`, on which an upper triangular matrix acts by its lower
 right entry. -/
@@ -133,7 +133,7 @@ theorem of_eq_zero_iff (c : k) : of k c = 0 ↔ c = 0 := Iff.rfl
 
 /-- An upper triangular matrix acts on `S₂` by its lower right entry. -/
 @[simp]
-theorem smul_of_eq (a : T₂) (c : k) : a • of k c = of k (entry k a 1 1 * c) := by
+theorem smul_of' (a : T₂) (c : k) : a • of k c = of k (entry k a 1 1 * c) := by
   rw [smul_def, smul_of, lowerRightEntry_apply]
 
 /-- The value of a map out of `S₂` determines it. -/
@@ -228,7 +228,7 @@ theorem cornerSubmodule_diagonalUnit_one_diagonalUnit_zero_eq_bot :
   refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
   rw [← (mem_cornerSubmodule_iff k (isIdempotentElem_diagonalUnit k 1)
     (isIdempotentElem_diagonalUnit k 0)).1 hx]
-  refine ext_entry k ?_ ?_ ?_ <;> simp [entry_mul, entry]
+  refine ext_entry k ?_ ?_ ?_ <;> simp [entry_mul]
 
 /-- Every map from `P₂` to `S₁` is zero, since the corner `e₁₁ T₂ e₀₀` is zero. -/
 theorem hom_secondColumn_firstColumn_eq_zero (g : P₂ →ₗ[T₂] S₁) : g = 0 :=
@@ -243,8 +243,8 @@ theorem hom_secondColumn_firstColumn_eq_zero (g : P₂ →ₗ[T₂] S₁) : g = 
 def cornerDiagonalUnitZeroEquiv :
     cornerSubmodule k (diagonalUnit k 0) (diagonalUnit k 0) ≃ₗ[k] k where
   toFun x := entry k x 0 0
-  map_add' _ _ := by simp [entry]
-  map_smul' _ _ := by simp [entry]
+  map_add' _ _ := by simp
+  map_smul' _ _ := by simp
   invFun c := ⟨c • diagonalUnit k 0, Submodule.smul_mem _ c
     ((mem_cornerSubmodule_iff k (isIdempotentElem_diagonalUnit k 0)
       (isIdempotentElem_diagonalUnit k 0)).2 (by
@@ -252,8 +252,8 @@ def cornerDiagonalUnitZeroEquiv :
   left_inv x := Subtype.ext <| by
     rw [← (mem_cornerSubmodule_iff k (isIdempotentElem_diagonalUnit k 0)
       (isIdempotentElem_diagonalUnit k 0)).1 x.property]
-    refine ext_entry k ?_ ?_ ?_ <;> simp [entry_mul, entry]
-  right_inv c := by simp [entry]
+    refine ext_entry k ?_ ?_ ?_ <;> simp [entry_mul]
+  right_inv c := by simp
 
 @[simp]
 theorem cornerDiagonalUnitZeroEquiv_apply
