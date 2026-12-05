@@ -82,6 +82,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.IsAffineOpen.nonvanishingLocus`: on an affine open, `X_s` is affine;
   `AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus`: if `V` is affine and `V ≤ W`,
   then `V ∩ X_t` is affine for a section `t` over `W`;
+* `AlgebraicGeometry.Scheme.Modules.isAffineHom_nonvanishingLocus_ι`: the inclusion of the
+  nonvanishing locus of a global section is affine;
 * `AlgebraicGeometry.Scheme.Modules.isCompact_nonvanishingLocus`: the nonvanishing locus of a
   section over a quasi-compact open is quasi-compact;
 * `AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_isAffineOpen`: every point of
@@ -452,9 +454,18 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus {V W : X.Ope
   rw [← nonvanishingLocus_map (homOfLE hVW) t]
   exact hV.nonvanishingLocus _
 
+/-- The inclusion of the nonvanishing locus of a global section of an invertible sheaf is an
+affine morphism. -/
+instance isAffineHom_nonvanishingLocus_ι (s : Γ(M, ⊤)) :
+    IsAffineHom (M.nonvanishingLocus s).ι where
+  isAffine_preimage V hV := by
+    rw [Scheme.Opens.isAffineOpen_ι_preimage_iff]
+    exact hV.inf_nonvanishingLocus le_top s
+
 /-- **Nonvanishing loci are quasi-compact over quasi-compact opens.** If `U` is quasi-compact, the
 nonvanishing locus of every section of an invertible sheaf over `U` is quasi-compact: it is the
-union of its intersections with finitely many affine opens covering `U`, which are affine. -/
+union of its intersections with finitely many affine opens covering `U`, which are affine.
+The proof is adapted from Mathlib's `AlgebraicGeometry.Scheme.isCompact_basicOpen`. -/
 theorem isCompact_nonvanishingLocus {U : X.Opens} (hU : IsCompact (U : Set X)) (s : Γ(M, U)) :
     IsCompact (M.nonvanishingLocus s : Set X) := by
   refine isCompact_iff_finite_and_eq_biUnion_affineOpens.mpr ?_
