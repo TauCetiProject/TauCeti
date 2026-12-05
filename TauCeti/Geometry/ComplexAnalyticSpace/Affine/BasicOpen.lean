@@ -444,14 +444,14 @@ private theorem Γ_map_projection_polynomialQuotientToSections (q : 𝒫) :
         (Ideal.polynomialQuotientToSections I (Ideal.Quotient.mk I q)) =
       Ideal.polynomialQuotientToSections (I.basicOpenIdeal p)
         (I.basicOpenQuotientMap p (Ideal.Quotient.mk I q)) := by
+  -- `precomp … (op ⊤)` and `precompTop` agree pointwise, so the pulled-back polynomial is computed
+  -- by `precompTop_finInitTop_polynomialToHolomorphic`.
   have hq : precomp _ _ finInitTop contMDiff_finInitTop (op ⊤) (polynomialToHolomorphic n q) =
       polynomialToHolomorphic (n + 1) (MvPolynomial.rename Fin.castSucc q) :=
-    holomorphicStructureSheaf.ext fun z ↦
-      (precomp_apply _ _ finInitTop contMDiff_finInitTop _ _ z).trans <|
-        (q.polynomialToHolomorphic_apply _).trans <|
-          (MvPolynomial.eval_rename Fin.castSucc z.val.val q).symm.trans
-            ((MvPolynomial.rename Fin.castSucc q).polynomialToHolomorphic_apply
-              ⟨z.val, trivial⟩).symm
+    (holomorphicStructureSheaf.ext fun z ↦
+      (precomp_apply _ _ finInitTop contMDiff_finInitTop _ _ z).trans
+        (precompTop_apply _ _ finInitTop contMDiff_finInitTop _ ⟨z.val, trivial⟩).symm).trans
+      (precompTop_finInitTop_polynomialToHolomorphic q)
   rw [Ideal.basicOpenQuotientMap_mk, Ideal.polynomialQuotientToSections_mk,
     Ideal.polynomialQuotientToSections_mk]
   -- Sections of the projection are pulled back along `finInitTop` (`map_c_app_restrictRingHom`);

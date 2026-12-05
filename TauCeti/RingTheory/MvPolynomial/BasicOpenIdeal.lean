@@ -113,32 +113,35 @@ theorem basicOpenQuotientMap_mk_mul_mk_X :
 
 local notation "𝔏" => Localization.Away (Ideal.Quotient.mk I p)
 
+/-- The evaluation sending `Xₙ` to the inverse of the class of `p` and the other variables to their
+classes; it descends to the candidate inverse `basicOpenQuotientToAway` of the localization map. -/
+private def basicOpenEvalAway : MvPolynomial (Fin (n + 1)) R →ₐ[R] 𝔏 :=
+  MvPolynomial.aeval (Fin.lastCases (IsLocalization.Away.invSelf (Ideal.Quotient.mk I p))
+    fun j ↦ algebraMap _ 𝔏 (Ideal.Quotient.mk I (MvPolynomial.X j)))
+
+/-- The polynomials of `I` and `Xₙ p - 1` lie in the kernel of `basicOpenEvalAway`. -/
+private theorem basicOpenIdeal_le_ker_basicOpenEvalAway :
+    I.basicOpenIdeal p ≤ RingHom.ker (basicOpenEvalAway I p) := by
+  let φ : MvPolynomial (Fin n) R →ₐ[R] 𝔏 :=
+    (IsScalarTower.toAlgHom R _ 𝔏).comp (Quotient.mkₐ R I)
+  have hφ (r : MvPolynomial (Fin n) R) :
+      basicOpenEvalAway I p (MvPolynomial.rename Fin.castSucc r) = φ r := by
+    rw [basicOpenEvalAway, MvPolynomial.aeval_rename, MvPolynomial.aeval_unique φ]
+    exact congrArg (fun f ↦ MvPolynomial.aeval f r) (funext fun j ↦ by simp [φ])
+  refine basicOpenIdeal_le_iff.mpr ⟨map_le_iff_le_comap.mpr fun r hr ↦ ?_, ?_⟩
+  · simp [hφ, φ, Ideal.Quotient.eq_zero_iff_mem.mpr hr]
+  · simp only [RingHom.mem_ker, map_sub, map_mul, map_one, hφ]
+    simp only [basicOpenEvalAway, MvPolynomial.aeval_X, Fin.lastCases_last, φ, AlgHom.comp_apply,
+      Quotient.mkₐ_eq_mk, IsScalarTower.coe_toAlgHom', sub_eq_zero,
+      mul_comm (IsLocalization.Away.invSelf _)]
+    exact IsLocalization.Away.mul_invSelf _
+
 /-- The candidate inverse of the localization map, sending the class of `Xₙ` to the inverse of the
 class of `p` and the other variables to their classes. -/
 private def basicOpenQuotientToAway :
     (MvPolynomial (Fin (n + 1)) R ⧸ I.basicOpenIdeal p) →ₐ[R] 𝔏 :=
-  Quotient.liftₐ _ (MvPolynomial.aeval (Fin.lastCases (IsLocalization.Away.invSelf _)
-    fun j ↦ algebraMap _ 𝔏 (Ideal.Quotient.mk I (MvPolynomial.X j)))) fun q hq ↦ by
-    -- The polynomials of `I` and `Xₙ p - 1` lie in the kernel.
-    let φ : MvPolynomial (Fin n) R →ₐ[R] 𝔏 :=
-      (IsScalarTower.toAlgHom R _ 𝔏).comp (Quotient.mkₐ R I)
-    have hφ (r : MvPolynomial (Fin n) R) : MvPolynomial.aeval (Fin.lastCases
-        (IsLocalization.Away.invSelf (Ideal.Quotient.mk I p))
-        fun j ↦ algebraMap _ 𝔏 (Ideal.Quotient.mk I (MvPolynomial.X j)))
-        (MvPolynomial.rename Fin.castSucc r) = φ r := by
-      rw [MvPolynomial.aeval_rename, MvPolynomial.aeval_unique φ]
-      exact congrArg (fun f ↦ MvPolynomial.aeval f r) (funext fun j ↦ by simp [φ])
-    have hle : I.basicOpenIdeal p ≤ RingHom.ker (MvPolynomial.aeval (R := R) (Fin.lastCases
-        (IsLocalization.Away.invSelf (Ideal.Quotient.mk I p))
-        fun j ↦ algebraMap _ 𝔏 (Ideal.Quotient.mk I (MvPolynomial.X j)))) := by
-      refine basicOpenIdeal_le_iff.mpr ⟨map_le_iff_le_comap.mpr fun r hr ↦ ?_, ?_⟩
-      · simp [hφ, φ, Ideal.Quotient.eq_zero_iff_mem.mpr hr]
-      · simp only [RingHom.mem_ker, map_sub, map_mul, map_one, hφ, MvPolynomial.aeval_X,
-          Fin.lastCases_last]
-        simp only [φ, AlgHom.comp_apply, Quotient.mkₐ_eq_mk, IsScalarTower.coe_toAlgHom',
-          sub_eq_zero, mul_comm (IsLocalization.Away.invSelf _)]
-        exact IsLocalization.Away.mul_invSelf _
-    exact hle hq
+  Quotient.liftₐ _ (basicOpenEvalAway I p) fun _ hq ↦
+    basicOpenIdeal_le_ker_basicOpenEvalAway I p hq
 
 private theorem basicOpenQuotientToAway_mk_X_last :
     basicOpenQuotientToAway I p (Ideal.Quotient.mk _ (MvPolynomial.X (Fin.last n))) =
