@@ -10,7 +10,6 @@ public import Mathlib.Data.List.FinRange
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -31,7 +30,6 @@ the error under the standard model of floating-point arithmetic.
   model `∘(a + b) = (a + b)(1 + δ)` and its inverse form `a + b = ∘(a + b)(1 + δ)`, `|δ| ≤ u`, at
   every addition.
 * `TauCeti.SumTree.sumAbsComputed`: the sum of the absolute values of the computed partial sums.
-* `TauCeti.SumTree.SumsBoundedBy`: every exact sum formed has absolute value at most `M`.
 * `TauCeti.SumTree.leftComb n`, `TauCeti.SumTree.balanced r`: recursive summation of `n + 1`
   terms and pairwise summation of `2 ^ r` terms.
 
@@ -54,12 +52,12 @@ are stated for the list of leaves.
 
 ## References
 
-* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002,
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
   Algorithm 4.1 and (4.1)–(4.6), pp. 89–92.
 * J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., Birkhäuser, 2018,
   Algorithm 5.5, (5.5) and (5.13), pp. 168–178.
-* S. M. Rump, *Error estimation of floating-point summation and dot product*, BIT 52 (2012),
-  201–220, (2.5).
+* S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
+  Acta Numerica 19 (2010), 287–449, Theorem 2.1 / (2.5), p. 303.
 
 The tree, its evaluation and the standard-model predicates, the forward error bound and the
 a posteriori bound are adapted from `lean-NASC` (https://github.com/bjbraams/lean-NASC),
@@ -128,6 +126,21 @@ theorem map_leaf (f : ι → κ) (i : ι) : (leaf i).map f = leaf (f i) := (rfl)
 theorem map_branch (f : ι → κ) (a b : SumTree ι) :
     (branch a b).map f = branch (a.map f) (b.map f) := (rfl)
 
+/-- Relabelling by the identity leaves the tree unchanged. -/
+@[simp]
+theorem map_id (t : SumTree ι) : t.map id = t := by
+  induction t with
+  | leaf i => simp
+  | branch a b iha ihb => simp [iha, ihb]
+
+/-- Successive relabellings compose. -/
+@[simp]
+theorem map_map {η : Type*} (g : κ → η) (f : ι → κ) (t : SumTree ι) :
+    (t.map f).map g = t.map (g ∘ f) := by
+  induction t with
+  | leaf i => simp
+  | branch a b iha ihb => simp [iha, ihb]
+
 @[simp]
 theorem leaves_map (f : ι → κ) (t : SumTree ι) : (t.map f).leaves = t.leaves.map f := by
   induction t with
@@ -179,6 +192,15 @@ theorem hasStableEvaluation_branch_iff {rnd : ℝ → ℝ} {x : ι → ℝ} {u :
         HasRelativeError u (a.eval rnd x + b.eval rnd x) ((branch a b).eval rnd x) :=
   Iff.rfl
 
+/-- The standard model is preserved by relabelling the terms. -/
+@[simp]
+theorem hasStableEvaluation_map (rnd : ℝ → ℝ) (x : κ → ℝ) (u : ℝ)
+    (f : ι → κ) (t : SumTree ι) :
+    (t.map f).HasStableEvaluation rnd x u ↔ t.HasStableEvaluation rnd (x ∘ f) u := by
+  induction t with
+  | leaf i => simp
+  | branch a b iha ihb => simp [hasStableEvaluation_branch_iff, iha, ihb]
+
 /-- The inverse model `a + b = ∘(a + b)(1 + δ)`, `|δ| ≤ u`, at every addition. -/
 def HasInverseRelativeError (rnd : ℝ → ℝ) (x : ι → ℝ) (u : ℝ) : SumTree ι → Prop
   | .leaf _ => True
@@ -197,6 +219,15 @@ theorem hasInverseRelativeError_branch_iff {rnd : ℝ → ℝ} {x : ι → ℝ} 
         HasRelativeError u ((branch a b).eval rnd x) (a.eval rnd x + b.eval rnd x) :=
   Iff.rfl
 
+/-- The inverse model is preserved by relabelling the terms. -/
+@[simp]
+theorem hasInverseRelativeError_map (rnd : ℝ → ℝ) (x : κ → ℝ) (u : ℝ)
+    (f : ι → κ) (t : SumTree ι) :
+    (t.map f).HasInverseRelativeError rnd x u ↔ t.HasInverseRelativeError rnd (x ∘ f) u := by
+  induction t with
+  | leaf i => simp
+  | branch a b iha ihb => simp [hasInverseRelativeError_branch_iff, iha, ihb]
+
 /-- `∑ |Tᵢ'|`, the sum of the absolute values of the computed partial sums, one for each
 addition. -/
 def sumAbsComputed (rnd : ℝ → ℝ) (x : ι → ℝ) : SumTree ι → ℝ
@@ -213,20 +244,13 @@ theorem sumAbsComputed_branch (rnd : ℝ → ℝ) (x : ι → ℝ) (a b : SumTre
       |rnd (a.eval rnd x + b.eval rnd x)| + a.sumAbsComputed rnd x + b.sumAbsComputed rnd x :=
   (rfl)
 
-/-- No addition overflows: every exact sum formed has absolute value at most `M`. -/
-def SumsBoundedBy (rnd : ℝ → ℝ) (x : ι → ℝ) (M : ℝ) : SumTree ι → Prop
-  | .leaf _ => True
-  | .branch a b =>
-    a.SumsBoundedBy rnd x M ∧ b.SumsBoundedBy rnd x M ∧ |a.eval rnd x + b.eval rnd x| ≤ M
-
+/-- Relabelling the terms preserves the sum of absolute computed partial sums. -/
 @[simp]
-theorem sumsBoundedBy_leaf (rnd : ℝ → ℝ) (x : ι → ℝ) (M : ℝ) (i : ι) :
-    (leaf i).SumsBoundedBy rnd x M := trivial
-
-theorem sumsBoundedBy_branch_iff {rnd : ℝ → ℝ} {x : ι → ℝ} {M : ℝ} {a b : SumTree ι} :
-    (branch a b).SumsBoundedBy rnd x M ↔
-      a.SumsBoundedBy rnd x M ∧ b.SumsBoundedBy rnd x M ∧ |a.eval rnd x + b.eval rnd x| ≤ M :=
-  Iff.rfl
+theorem sumAbsComputed_map (rnd : ℝ → ℝ) (x : κ → ℝ) (f : ι → κ) (t : SumTree ι) :
+    (t.map f).sumAbsComputed rnd x = t.sumAbsComputed rnd (x ∘ f) := by
+  induction t with
+  | leaf i => simp
+  | branch a b iha ihb => simp [iha, ihb]
 
 /-! ### Recursive and pairwise summation -/
 
@@ -235,12 +259,32 @@ def leftComb : (n : ℕ) → SumTree (Fin (n + 1))
   | 0 => .leaf 0
   | n + 1 => .branch ((leftComb n).map Fin.castSucc) (.leaf (Fin.last (n + 1)))
 
+/-- Recursive summation of one term performs no addition. -/
+@[simp]
+theorem leftComb_zero : leftComb 0 = leaf 0 := (rfl)
+
+/-- Recursive summation appends the last term to the previous partial sum. -/
+@[simp]
+theorem leftComb_succ (n : ℕ) :
+    leftComb (n + 1) = branch ((leftComb n).map Fin.castSucc) (leaf (Fin.last (n + 1))) := (rfl)
+
 /-- Pairwise summation of `2 ^ r` terms, the balanced tree. -/
 def balanced : (r : ℕ) → SumTree (Fin (2 ^ r))
   | 0 => .leaf 0
   | r + 1 =>
     .branch ((balanced r).map (Fin.cast (by rw [pow_succ, mul_two]) ∘ Fin.castAdd (2 ^ r)))
       ((balanced r).map (Fin.cast (by rw [pow_succ, mul_two]) ∘ Fin.natAdd (2 ^ r)))
+
+/-- Pairwise summation of one term performs no addition. -/
+@[simp]
+theorem balanced_zero : balanced 0 = leaf 0 := (rfl)
+
+/-- Pairwise summation joins the balanced sums of the two halves. -/
+@[simp]
+theorem balanced_succ (r : ℕ) :
+    balanced (r + 1) =
+      branch ((balanced r).map (Fin.cast (by rw [pow_succ, mul_two]) ∘ Fin.castAdd (2 ^ r)))
+        ((balanced r).map (Fin.cast (by rw [pow_succ, mul_two]) ∘ Fin.natAdd (2 ^ r))) := (rfl)
 
 /-- **Recursive and pairwise summation.** `leftComb n` has leaves `0, …, n` and depth `n`, and
 `balanced r` has leaves `0, …, 2 ^ r - 1` and depth `r`. -/
@@ -250,14 +294,14 @@ theorem leftComb_balanced (n r : ℕ) :
   refine ⟨?_, ?_, ?_, ?_⟩
   · induction n with
     | zero => rfl
-    | succ n ih => simp [leftComb, ih, List.finRange_succ_last (n := n + 1)]
+    | succ n ih => simp [ih, List.finRange_succ_last (n := n + 1)]
   · induction n with
     | zero => rfl
-    | succ n ih => simp [leftComb, ih]
+    | succ n ih => simp [ih]
   · induction r with
     | zero => rfl
     | succ r ih =>
-      simp only [balanced, leaves_branch, leaves_map, ih]
+      simp only [balanced_succ, leaves_branch, leaves_map, ih]
       refine List.ext_getElem (by simp [pow_succ, mul_two]) fun i h₁ h₂ ↦ ?_
       rw [List.getElem_append]
       split_ifs with hi
@@ -267,7 +311,7 @@ theorem leftComb_balanced (n r : ℕ) :
         omega
   · induction r with
     | zero => rfl
-    | succ r ih => simp [balanced, ih]
+    | succ r ih => simp [ih]
 
 /-! ### Error bounds -/
 
@@ -277,7 +321,17 @@ theorem HasStableEvaluation.nonneg {t : SumTree ι} {rnd : ℝ → ℝ} {x : ι 
     (ht : t.HasStableEvaluation rnd x u) (hd : 0 < t.depth) : 0 ≤ u := by
   cases t with
   | leaf i => simp at hd
-  | branch a b => exact ht.2.2.nonneg
+  | branch a b => exact (hasStableEvaluation_branch_iff.1 ht).2.2.nonneg
+
+/-- Common node facts for the two inductive standard-model error proofs. -/
+private theorem branch_error_facts {u s s' : ℝ} {d : ℕ}
+    (hd : ((d + 1 : ℕ) : ℝ) * u < 1) (hnode : HasRelativeError u s s') :
+    0 ≤ u ∧ (∀ ⦃k : ℕ⦄, k ≤ d + 1 → (k : ℝ) * u < 1) ∧
+      ∃ δ, |δ| ≤ roundingGamma u 1 ∧ s' = s * (1 + δ) := by
+  refine ⟨hnode.nonneg, fun _ hk ↦ natCast_mul_lt_one_of_le hk hd, ?_⟩
+  obtain ⟨δ, hδ, heq⟩ := hnode
+  exact ⟨δ, hδ.trans (le_roundingGamma_one
+    (by simpa using natCast_mul_lt_one_of_le (Nat.le_add_left 1 d) hd)), heq⟩
 
 /-- **Forward error on a tree.** Under the standard model at every addition, with
 `depth · u < 1`, the computed sum differs from the exact sum of the leaves by at most
@@ -289,11 +343,11 @@ theorem abs_eval_sub_sum_map_leaves_le (t : SumTree ι) {rnd : ℝ → ℝ} {x :
   induction t with
   | leaf i => simp
   | branch a b iha ihb =>
-    obtain ⟨ha, hb, δ, hδ, hnode⟩ := ht
-    have hu : 0 ≤ u := (abs_nonneg δ).trans hδ
+    rw [depth_branch] at hd ⊢
+    obtain ⟨ha, hb, hrel⟩ := hasStableEvaluation_branch_iff.1 ht
     set d := max a.depth b.depth
-    have hd' : ((d + 1 : ℕ) : ℝ) * u < 1 := hd
-    have hlt {k : ℕ} (hk : k ≤ d + 1) : (k : ℝ) * u < 1 := natCast_mul_lt_one_of_le hk hd'
+    have hd' : ((d + 1 : ℕ) : ℝ) * u < 1 := by simpa [d] using hd
+    obtain ⟨hu, hlt, δ, hδ, hnode⟩ := branch_error_facts hd' hrel
     have hA (v : SumTree ι) : 0 ≤ (v.leaves.map fun i ↦ |x i|).sum :=
       List.sum_nonneg (by simp)
     have habs (v : SumTree ι) :
@@ -314,11 +368,9 @@ theorem abs_eval_sub_sum_map_leaves_le (t : SumTree ι) {rnd : ℝ → ℝ} {x :
       rw [add_sub_add_comm, mul_add]
       exact (abs_add_le _ _).trans (add_le_add (hsub a (le_max_left _ _) fun h ↦ iha h ha)
         (hsub b (le_max_right _ _) fun h ↦ ihb h hb))
-    have hu1 : u ≤ roundingGamma u 1 :=
-      le_roundingGamma_one (by simpa using hlt (Nat.le_add_left 1 d))
     rw [hnode, leaves_branch, List.map_append, List.sum_append, List.map_append, List.sum_append]
     refine (abs_mul_one_add_sub_le_of_abs_sub_le hsum ((abs_add_le _ _).trans
-      (add_le_add (habs a) (habs b))) (hδ.trans hu1)).trans ?_
+      (add_le_add (habs a) (habs b))) hδ).trans ?_
     exact mul_le_mul_of_nonneg_right (roundingGamma_add_add_mul_le hd') (add_nonneg (hA a) (hA b))
 
 /-- **Backward error on a tree.** If no index occurs twice among the leaves, then under the
@@ -332,12 +384,12 @@ theorem exists_eval_eq_sum_map_leaves_mul (t : SumTree ι) (hnd : t.leaves.Nodup
   induction t with
   | leaf i => exact ⟨0, by simp, by simp⟩
   | branch a b iha ihb =>
-    obtain ⟨ha, hb, δ, hδ, hnode⟩ := ht
-    have hu : 0 ≤ u := (abs_nonneg δ).trans hδ
+    rw [depth_branch] at hd ⊢
+    obtain ⟨ha, hb, hrel⟩ := hasStableEvaluation_branch_iff.1 ht
     rw [leaves_branch, List.nodup_append] at hnd
     set d := max a.depth b.depth
-    have hd' : ((d + 1 : ℕ) : ℝ) * u < 1 := hd
-    have hlt {k : ℕ} (hk : k ≤ d + 1) : (k : ℝ) * u < 1 := natCast_mul_lt_one_of_le hk hd'
+    have hd' : ((d + 1 : ℕ) : ℝ) * u < 1 := by simpa [d] using hd
+    obtain ⟨hu, hlt, δ, hδ, hnode⟩ := branch_error_facts hd' hrel
     obtain ⟨εa, hεa, hεa'⟩ := iha hnd.1 (hlt ((le_max_left _ _).trans d.le_succ)) ha
     obtain ⟨εb, hεb, hεb'⟩ := ihb hnd.2.1 (hlt ((le_max_right _ _).trans d.le_succ)) hb
     -- The factor of a leaf of `a` (or `b`) is its factor in `a` times the node factor `1 + δ`.
@@ -354,11 +406,9 @@ theorem exists_eval_eq_sum_map_leaves_mul (t : SumTree ι) (hnd : t.leaves.Nodup
         simp only [hb' i hi, ↓reduceIte]
         ring
     · have hθ (θ : ℝ) (hθ : |θ| ≤ roundingGamma u d) : |(1 + θ) * (1 + δ) - 1| ≤
-          roundingGamma u (branch a b).depth := by
-        have hu1 : |δ| ≤ roundingGamma u 1 :=
-          hδ.trans (le_roundingGamma_one (by simpa using hlt (Nat.le_add_left 1 d)))
+          roundingGamma u (d + 1) := by
         simpa using hasRelativeError_one_left_iff.1
-          (hasRelativeError_mul_of_roundingGamma hd' hθ hu1)
+          (hasRelativeError_mul_of_roundingGamma hd' hθ hδ)
       have hmono {k : ℕ} (hk : k ≤ d) : roundingGamma u k ≤ roundingGamma u d :=
         roundingGamma_mono hu hk (hlt d.le_succ)
       dsimp only
@@ -422,10 +472,11 @@ theorem abs_eval_sub_sum_le_computed (t : SumTree ι) {rnd : ℝ → ℝ} {x : �
   induction t with
   | leaf i => simp
   | branch a b iha ihb =>
-    obtain ⟨ha, hb, hnode⟩ := ht
+    obtain ⟨ha, hb, hnode⟩ := hasInverseRelativeError_branch_iff.1 ht
     have hloc := hnode.abs_sub_le
     rw [abs_sub_comm] at hloc
-    rw [leaves_branch, List.map_append, List.sum_append, sumAbsComputed, mul_add, mul_add]
+    rw [leaves_branch, List.map_append, List.sum_append, sumAbsComputed_branch,
+      ← eval_branch rnd x a b, mul_add, mul_add]
     calc |(branch a b).eval rnd x - ((a.leaves.map x).sum + (b.leaves.map x).sum)|
         = |((branch a b).eval rnd x - (a.eval rnd x + b.eval rnd x)) +
             (a.eval rnd x - (a.leaves.map x).sum) + (b.eval rnd x - (b.leaves.map x).sum)| := by
