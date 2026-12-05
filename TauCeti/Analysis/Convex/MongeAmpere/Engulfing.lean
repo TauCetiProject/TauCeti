@@ -169,15 +169,16 @@ theorem exists_add_smul_sub_mem_of_mongeAmpereMeasure_le :
   exact (not_le.2 hlt') hle
 
 /-- **Deep points of a section are far from its boundary along chords.** There is a constant `C`,
-depending only on `E` and `μ`, with the following property. Let `u` be convex on an open set `Ω`,
-with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let
-the section `S = S(x, H)` with slope `ℓ` be bounded with closure inside `Ω`. If
+depending only on `E` and `μ`, with the following property. Let `Ω` be an open set and `u : E → ℝ`
+satisfy `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and
+let the section `S = S(x, H)` with slope `ℓ` be bounded with closure inside `Ω`. If
 `u ≥ u x + ℓ (· - x) + H - k` on `S`, `y, z ∈ S` and `u y ≤ u x + ℓ (y - x) + H - h` with
 `0 ≤ h`, then `y + t (y - z) ∈ S` for every `t ≥ 0` with `C Λ kⁿ t < λ hⁿ`, where
-`n = finrank ℝ E`. The slope `ℓ` need not be supporting at `x`. -/
+`n = finrank ℝ E`. Convexity on `Ω` follows from the lower bound; the slope `ℓ` need not be
+supporting at `x`. -/
 theorem exists_add_smul_sub_mem_convexSection :
     ∃ C : ℝ≥0, ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ)
-      (H h k : ℝ) (lam Lam : ℝ≥0), IsOpen Ω → ConvexOn ℝ Ω u →
+      (H h k : ℝ) (lam Lam : ℝ≥0), IsOpen Ω →
       Bornology.IsBounded (convexSection Ω u x ℓ H) → closure (convexSection Ω u x ℓ H) ⊆ Ω →
       (lam : ℝ≥0∞) • μ.restrict Ω ≤
         mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) →
@@ -189,9 +190,18 @@ theorem exists_add_smul_sub_mem_convexSection :
         C * Lam * k ^ finrank ℝ E * t < lam * h ^ finrank ℝ E →
         y + t • (y - z) ∈ convexSection Ω u x ℓ H := by
   obtain ⟨C, hC⟩ := exists_add_smul_sub_mem_of_mongeAmpereMeasure_le μ (E := E)
-  refine ⟨C, fun Ω _ u x ℓ H h k lam Lam hΩ hu hSb hSΩ hMA hMA' hlow y hy hh hvy z hz t ht
+  refine ⟨C, fun Ω _ u x ℓ H h k lam Lam hΩ hSb hSΩ hMA hMA' hlow y hy hh hvy z hz t ht
     hlt => ?_⟩
   classical
+  have hlam : 0 < lam := by
+    have hk : 0 ≤ k := by linarith [hlow y hy, hvy]
+    have hpos : (0 : ℝ) < (lam : ℝ) * h ^ finrank ℝ E := lt_of_le_of_lt (by positivity) hlt
+    exact NNReal.coe_pos.1 (pos_of_mul_pos_left hpos (by positivity))
+  have hu : ConvexOn ℝ Ω u := by
+    by_contra h
+    rw [mongeAmpereMeasure_eq_zero_of_not_convex μ (mt convexOn_iff_convex_epigraph_ite.2 h)] at hMA
+    simpa [hlam.ne', (hΩ.measure_pos μ ⟨y, convexSection_subset hy⟩).ne'] using
+      Measure.le_iff'.1 hMA Ω
   set G := convexSection Ω u x ℓ H
   have hℓ : Continuous ℓ := ℓ.continuous_of_finiteDimensional
   have huc : ContinuousOn u Ω := hu.continuousOn hΩ
@@ -275,7 +285,7 @@ theorem exists_convexSection_subset_convexSection :
   have ht : 0 < t := by positivity
   have hstep : (C₁ : ℝ) * Lam * (2 * h) ^ n * t < lam * h ^ n :=
     step_mul_pow_lt n C₁.property (NNReal.coe_pos.2 hlam) (NNReal.coe_pos.2 hLam) hh
-  have hw := hC₁ Ω u x ℓ (2 * h) h (2 * h) lam Lam hΩ hu hSb hSΩ hMA hMA'
+  have hw := hC₁ Ω u x ℓ (2 * h) h (2 * h) lam Lam hΩ hSb hSΩ hMA hMA'
     (fun p hp => by linarith [hℓx p (convexSection_subset hp), map_sub ℓ p x]) y hyG hh.le
     (by linarith [(mem_convexSection_iff.1 hy).2]) z hzG t ht.le hstep
   -- The supporting plane at `y` with slope `m` lies below `u` at `w = y + t (y - z)`.

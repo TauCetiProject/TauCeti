@@ -263,7 +263,7 @@ private lemma false_of_forall_convexSection_subset (hΩ : IsOpen Ω) (hu : Conve
     have h2 : 2 * η / a * (a / 2) = η := by field_simp
     simp only [map_add, map_smul, map_sub, hem, smul_eq_mul, sub_sub_cancel] at h1
     linarith
-  refine hout (hC Ω u ξ _ (ε * a) (ε * a) (ε * (a + η)) lam Lam hΩ hu
+  refine hout (hC Ω u ξ _ (ε * a) (ε * a) (ε * (a + η)) lam Lam hΩ
     (isBounded_ball.subset (hS.trans inter_subset_left))
     ((closure_mono (hS.trans inter_subset_left)).trans (closure_ball_subset_closedBall.trans hρΩ))
     hlo hhi (fun y hy => ?_) ξ hξS (by positivity) (by simp) m hmS _ (by positivity) (hlt ε hε))
