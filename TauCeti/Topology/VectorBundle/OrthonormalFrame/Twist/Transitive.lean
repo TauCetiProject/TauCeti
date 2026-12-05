@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.Group.Action.TotalSpace
 public import TauCeti.Topology.FiberBundle.Principal.Reduction
 public import TauCeti.Topology.FiberBundle.Reduction
-public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
+import TauCeti.Algebra.Group.Prod
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Locally equivalent lifts differ by a twist
@@ -21,9 +22,9 @@ embedding of `H` onto the kernel of `ρ`; then `μ (1, h)` is central in `G`. Th
 `s` and `t` are *locally equivalent*, that is near every point they have continuous local sections
 with the same frames, then `t` is equivalent to the twist `s.twist Q` of `s` by some principal
 `H`-bundle `Q` (`TauCeti.OrthonormalFrameLift.exists_twist_equiv_of_forall_exists_continuousOn`).
-Together with `TauCeti.OrthonormalFrameLift.nonempty_twist_equiv_self_iff`, which says that the
-stabilizer of every class is the class of the trivial bundle, this says that principal `H`-bundles
-act freely and transitively on the equivalence classes of lifts locally equivalent to `s`.
+So every lift locally equivalent to `s` is equivalent to a twist of `s`; by
+`TauCeti.OrthonormalFrameLift.nonempty_twist_equiv_self_iff`, only trivial bundles twist `s` into a
+lift equivalent to `s`.
 
 **The difference bundle.** The pairs `(p, p')` of points of `P` and `P'` over the same point with
 the same frame form a reduction of the fibre product `P ×_X P'` to the subgroup `K ⊆ G × G` of the
@@ -46,8 +47,6 @@ principal `U(1)`-bundles act transitively on the `Spinᶜ` structures with a giv
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameLift.fiberOrientation_twist`: when `G` acts by transformations of
-  positive determinant, twisting preserves the induced orientation.
 * `TauCeti.OrthonormalFrameLift.exists_twist_equiv_of_forall_exists_continuousOn`: locally
   equivalent lifts differ by a twist.
 
@@ -220,25 +219,15 @@ variable {H : Type w} [Group H] {μ : G × H →* G}
   (hρμ : ρ.comp μ = ρ.comp (MonoidHom.fst G H)) (hker : ∀ g, ρ g = 1 → ∃ h, μ (1, h) = g)
 
 omit [TopologicalSpace G] in
-include hμ₁ in
-/-- `μ (g, 1) = g`. -/
-private theorem apply_one_eq (g : G) : μ (g, 1) = g := by
-  simpa only [MonoidHom.comp_apply, MonoidHom.inl_apply, MonoidHom.id_apply] using
-    DFunLike.congr_fun hμ₁ g
-
-omit [TopologicalSpace G] in
-include hμ₁ in
-/-- `μ (1, h)` is central: `(1, h)` commutes with `(g, 1)` in `G × H`. -/
-private theorem apply_one_mul_comm (h : H) (g : G) : μ (1, h) * g = g * μ (1, h) := by
-  conv_lhs => rw [← apply_one_eq hμ₁ g]
-  conv_rhs => rw [← apply_one_eq hμ₁ g]
-  rw [← map_mul, ← map_mul, Prod.mk_mul_mk, Prod.mk_mul_mk, one_mul, mul_one, one_mul, mul_one]
+/-- `h ↦ μ (1, h)` is multiplicative. -/
+private theorem apply_one_mul (a b : H) : μ (1, a * b) = μ (1, a) * μ (1, b) := by
+  rw [← map_mul, Prod.one_mk_mul_one_mk]
 
 omit [TopologicalSpace G] in
 include hμ₁ in
 /-- `μ (g, h) = g * μ (1, h)`. -/
 private theorem apply_eq_mul (g : G) (h : H) : μ (g, h) = g * μ (1, h) := by
-  rw [← apply_one_eq hμ₁ g, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one, apply_one_eq hμ₁]
+  rw [← μ.apply_mk_one_mul_apply_one_mk, MonoidHom.apply_mk_one_of_comp_inl_eq_id hμ₁]
 
 omit [TopologicalSpace G] in
 include hρμ in
@@ -264,14 +253,13 @@ private def sameFrameCharacter : sameFrameSubgroup ρ →* H where
     simp only [OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, inv_one, mul_one,
       Prod.mk_one_one, map_one]
   map_mul' k k' := hι.injective <| (exists_apply_one_eq hker (k * k')).choose_spec.trans <| by
-    have hmul (a b : H) : μ (1, a * b) = μ (1, a) * μ (1, b) := by
-      rw [← map_mul, Prod.mk_mul_mk, one_mul]
-    rw [hmul, (exists_apply_one_eq hker k).choose_spec, (exists_apply_one_eq hker k').choose_spec,
-      Subgroup.coe_mul, Prod.fst_mul, Prod.snd_mul]
+    rw [apply_one_mul, (exists_apply_one_eq hker k).choose_spec,
+      (exists_apply_one_eq hker k').choose_spec, Subgroup.coe_mul, Prod.fst_mul, Prod.snd_mul]
     calc ((k : G × G).1 * (k' : G × G).1)⁻¹ * ((k : G × G).2 * (k' : G × G).2)
         = (k' : G × G).1⁻¹ * ((k : G × G).1⁻¹ * (k : G × G).2) * (k' : G × G).2 := by group
       _ = ((k : G × G).1⁻¹ * (k : G × G).2) * ((k' : G × G).1⁻¹ * (k' : G × G).2) := by
-        rw [← (exists_apply_one_eq hker k).choose_spec, ← apply_one_mul_comm hμ₁, mul_assoc]
+        rw [← (exists_apply_one_eq hker k).choose_spec,
+          (MonoidHom.commute_apply_one_mk_of_comp_inl_eq_id hμ₁ _ _).eq, mul_assoc]
 
 include hμ₁ in
 private theorem apply_one_sameFrameCharacter (k : sameFrameSubgroup ρ) :
@@ -332,19 +320,23 @@ private theorem twistMap_mk {x : X} (p : s.P x) (r : SameFrameFiber s t x) (h : 
   have hk : op k • r' = r := smul_division r' r
   have hc := apply_one_sameFrameCharacter hμ₁ hker hι k
   have hcomm : (k : G × G).2 * (k : G × G).1⁻¹ = (k : G × G).1⁻¹ * (k : G × G).2 := by
-    have h₁ := apply_one_mul_comm hμ₁ (sameFrameCharacter hμ₁ hker hι k) (k : G × G).1⁻¹
+    have h₁ := (MonoidHom.commute_apply_one_mk_of_comp_inl_eq_id hμ₁ (k : G × G).1⁻¹
+      (sameFrameCharacter hμ₁ hker hι k)).eq.symm
     rw [hc, mul_assoc] at h₁
     exact mul_left_cancel h₁
-  have hmul (a b : H) : μ (1, a * b) = μ (1, a) * μ (1, b) := by
-    rw [← map_mul, Prod.mk_mul_mk, one_mul]
+  -- By definition, `twistMap` evaluates the formula at its chosen representative `[r', h']` of
+  -- `[r, h]`; `change` states this in terms of `r'` and `h'`. (After unfolding `twistMap`, the
+  -- choice depends on `(FiberProd.mk p _).snd`, which `rw [FiberProd.snd_mk]` cannot rewrite, and
+  -- `simp only` leaves some occurrences of the choice unabbreviated, so the steps below fail.)
   change op (division G r'.val.fst p * μ (1, h')) • r'.val.snd = _
   rw [← hk, SameFrameFiber.val_smul, FiberProd.fst_smul, FiberProd.snd_smul, unop_op,
-    division_smul_left, smul_smul, ← op_mul, he, hmul, hc]
+    division_smul_left, smul_smul, ← op_mul, he, apply_one_mul, hc]
   congr 2
   -- `D (g⁻¹ g') M = g' (g⁻¹ D M)`, as `g⁻¹ g'` is central.
   simp only [unop_op]
   set D := division G r'.val.fst p
-  have hcen := apply_one_mul_comm hμ₁ (sameFrameCharacter hμ₁ hker hι k) D
+  have hcen := (MonoidHom.commute_apply_one_mk_of_comp_inl_eq_id hμ₁ D
+    (sameFrameCharacter hμ₁ hker hι k)).eq.symm
   rw [hc] at hcen
   calc D * ((k : G × G).1⁻¹ * (k : G × G).2 * μ (1, h))
       = ((k : G × G).1⁻¹ * (k : G × G).2 * D) * μ (1, h) := by rw [hcen]; group
@@ -369,11 +361,9 @@ private theorem twistMap_smul {x : X} (z : FiberProd s.P (differenceBundle s t h
   rw [← FiberProd.mk_fst_snd z, ← hz, ← Prod.mk.eta (p := g), FiberProd.op_smul_mk, Extend.smul_mk,
     twistMap_mk, twistMap_mk, smul_smul, ← op_mul, division_smul_right, apply_eq_mul hμ₁ g.1]
   congr 2
-  have hsplit : μ (1, h * g.2) = μ (1, h) * μ (1, g.2) := by
-    rw [← map_mul, Prod.mk_mul_mk, one_mul]
-  rw [hsplit]
+  rw [apply_one_mul]
   simp only [mul_assoc]
-  rw [← mul_assoc g.1, ← apply_one_mul_comm hμ₁ h g.1, mul_assoc]
+  rw [← mul_assoc g.1, (MonoidHom.commute_apply_one_mk_of_comp_inl_eq_id hμ₁ g.1 h).eq, mul_assoc]
 
 include hρμ in
 /-- The comparison map preserves frames: the frame of its value at `(p, q)` is the frame of
@@ -398,8 +388,7 @@ private theorem continuous_twistMap :
     ⟨(FiberBundle.homeomorphAt (sameFrameSubgroup ρ) (SameFrameFiber s t) y).symm 1⟩
   let r : ∀ y, SameFrameFiber s t y := fun y ↦ e.symm y 1
   have hr : ContinuousOn (fun y ↦ TotalSpace.mk' (sameFrameSubgroup ρ) y (r y)) e.baseSet :=
-    e.continuousOn_symm.comp (continuousOn_id.prodMk continuousOn_const)
-      fun _ hy ↦ ⟨hy, mem_univ _⟩
+    fun _ hy ↦ (e.continuousAt_totalSpaceMk_symm hy 1).continuousWithinAt
   have hr' : ContinuousOn
       (fun y ↦ TotalSpace.mk' (G × G) (E := FiberProd s.P t.P) y (r y).val) e.baseSet :=
     continuous_induced_dom.comp_continuousOn hr
@@ -453,42 +442,6 @@ private def twistDifferenceEquiv :
         (frameAt_twistMap hρμ hμ₁ hker hι z)).trans (toFrame_mk s z.fst).symm
 
 end Comparison
-
-/-! ### Twisting preserves the induced orientation -/
-
-section Orientation
-
-variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
-  [ContinuousMul G] {H : Type w} [Group H] [TopologicalSpace H]
-
-public section
-
-/-- If `G` acts by transformations of positive determinant, **twisting preserves the induced
-orientation**: the twist of `s` by a principal `H`-bundle `Q` induces the same orientation of each
-fibre as `s`, since the frame of `[(p, q), 1]` is the frame of `p`. So twisting acts on the lifts
-inducing a given orientation. -/
-theorem fiberOrientation_twist (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ))
-    (s : OrthonormalFrameLift F E n G ρ) (Q : X → Type w) [TopologicalSpace (TotalSpace H Q)]
-    [∀ x, TopologicalSpace (Q x)] [FiberBundle H Q] [∀ x, MulAction Hᵐᵒᵖ (Q x)]
-    [PrincipalBundle H Q] (μ : G × H →* G) (hμ : Continuous μ)
-    (hρμ : ρ.comp μ = ρ.comp (MonoidHom.fst G H))
-    (hρn : ∀ g v, ‖WithLp.toLp 2 (ρ g v)‖ = ‖WithLp.toLp 2 v‖)
-    (hρc : ∀ v, Continuous fun g ↦ ρ g v)
-    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    (s.twist Q μ hμ hρμ hρn hρc).fiberOrientation o x = s.fiberOrientation o x := by
-  obtain ⟨p⟩ := s.nonempty_P x
-  obtain ⟨q⟩ : Nonempty (Q x) := ⟨(FiberBundle.homeomorphAt H Q x).symm 1⟩
-  let z : (s.twist Q μ hμ hρμ hρn hρc).P x := Extend.inl μ hμ (FiberProd.mk p q)
-  have hframe : (s.twist Q μ hμ hρμ hρn hρc).frameAt z = s.frameAt p :=
-    OrthonormalFrameBundle.mk_eq_mk_iff.1 <|
-      ((s.twist Q μ hμ hρμ hρn hρc).toFrame_mk z).symm.trans <|
-        (toFrame_twist_inl s μ hμ hρμ hρn hρc x p q).trans (s.toFrame_mk p)
-  rw [(s.twist Q μ hμ hρμ hρn hρc).fiberOrientation_eq_map_frameAt hρ o z, hframe,
-    s.fiberOrientation_eq_map_frameAt hρ o p]
-
-end
-
-end Orientation
 
 /-! ### Transitivity -/
 

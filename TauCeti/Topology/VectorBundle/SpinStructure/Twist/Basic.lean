@@ -41,8 +41,9 @@ of `Spinᶜ` structures. The stabilizer of every class is the class of the trivi
 `s.twist L` is equivalent to `s` exactly when `L` has a global trivialization
 (`TauCeti.SpinCStructure.nonempty_twist_equiv_self_iff`), because the kernel of the rotation
 homomorphism `Spinᶜ(n) → SO(n)` is exactly the central circle. Twisting preserves the orientation
-induced by `s`, and on the classes of `Spinᶜ` structures inducing a fixed orientation the action
-is moreover transitive (`TauCeti.SpinCStructure.exists_twist_equiv_iff_fiberOrientation_eq`, in
+induced by `s` (`TauCeti.SpinCStructure.fiberOrientation_twist`), and, when the fibre norms are
+continuous, on the classes of `Spinᶜ` structures inducing a fixed orientation the action is
+moreover transitive (`TauCeti.SpinCStructure.exists_twist_equiv_iff_fiberOrientation_eq`, in
 `TauCeti.Topology.VectorBundle.SpinStructure.Twist.Transitive`). The identification of the
 isomorphism classes of complex line bundles with Čech `H²(X; ℤ)` for paracompact Hausdorff bases,
 and with singular `H²(X; ℤ)` for CW complexes, is not proved here. Writing `E` for the Hermitian
@@ -63,6 +64,7 @@ and each half-spinor bundle is that of `s` tensored with `E`
 
 * `TauCeti.SpinCStructure.nonempty_twist_equiv_self_iff`: `s.twist L ≃ s` exactly when `L` is
   trivial.
+* `TauCeti.SpinCStructure.fiberOrientation_twist`: twisting preserves the induced orientation.
 
 ## References
 
@@ -102,6 +104,13 @@ noncomputable abbrev twist (s : SpinCStructure F V n) : SpinCStructure F V n :=
     spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
 
 variable {L} (s : SpinCStructure F V n)
+
+/-- **Twisting preserves the induced orientation**: the twist of a `Spinᶜ` structure by a principal
+`U(1)`-bundle induces the same orientation of every fibre. -/
+@[simp]
+theorem fiberOrientation_twist (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
+    (s.twist L).fiberOrientation o x = s.fiberOrientation o x :=
+  OrthonormalFrameLift.fiberOrientation_twist s _ _ _ _ _ det_toSpecialOrthogonal_pos o x
 
 /-- **Twisting by the trivial bundle changes nothing**: the twist of a `Spinᶜ` structure `s` by
 the trivial principal `U(1)`-bundle is equivalent to `s`, by `[(p, w), a] ↦ p • [1, w] a`

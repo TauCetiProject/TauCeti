@@ -52,6 +52,11 @@ identities as the product of the two factors.
   of `m ↦ p / f m`.
 * `MonoidHom.commute_apply_mk_one_apply_one_mk`: a homomorphism out of `M × N` sends the two
   factors to commuting elements.
+* `MonoidHom.apply_mk_one_mul_apply_one_mk`: a homomorphism out of `M × N` sends `(m, n)` to
+  the product of its values on `(m, 1)` and `(1, n)`.
+* `MonoidHom.apply_mk_one_of_comp_inl_eq_id`, `MonoidHom.commute_apply_one_mk_of_comp_inl_eq_id`:
+  a homomorphism `f : M × N →* M` that is the identity on `M` sends `(m, 1)` to `m` and the second
+  factor to elements commuting with all of `M`.
 * `MonoidHom.apply_mk_one_apply_one_mk`: for an action `f : M × N →* MulAut G`, acting by `(1, n)`
   and then by `(m, 1)` is acting by `(m, n)`.
 * `MonoidHom.apply_eq_apply_symm_fst_of_forall`: a homomorphism killing the second factor of a
@@ -127,6 +132,26 @@ commuting elements. -/]
 theorem commute_apply_mk_one_apply_one_mk {P : Type*} [MulOneClass P] (f : M × N →* P) (m : M)
     (n : N) : Commute (f (m, 1)) (f (1, n)) :=
   (commute_inl_inr m n).map f
+
+/-- A homomorphism out of a product sends `(m, n)` to the product of its values on `(m, 1)` and
+`(1, n)`. -/
+@[to_additive /-- An additive homomorphism out of a product sends `(m, n)` to the sum of its
+values on `(m, 0)` and `(0, n)`. -/]
+theorem apply_mk_one_mul_apply_one_mk {P : Type*} [MulOneClass P] (f : M × N →* P) (m : M)
+    (n : N) : f (m, 1) * f (1, n) = f (m, n) := by
+  rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+
+/-- A homomorphism `f : M × N →* M` that is the identity on the first factor sends `(m, 1)`
+to `m`. -/
+theorem apply_mk_one_of_comp_inl_eq_id {f : M × N →* M} (hf : f.comp (inl M N) = id M) (m : M) :
+    f (m, 1) = m :=
+  DFunLike.congr_fun hf m
+
+/-- A homomorphism `f : M × N →* M` that is the identity on the first factor sends the second
+factor into the centralizer of `M`: `f (1, n)` commutes with every `m`. -/
+theorem commute_apply_one_mk_of_comp_inl_eq_id {f : M × N →* M} (hf : f.comp (inl M N) = id M)
+    (m : M) (n : N) : Commute m (f (1, n)) := by
+  simpa only [apply_mk_one_of_comp_inl_eq_id hf m] using f.commute_apply_mk_one_apply_one_mk m n
 
 /-- For an action `f : M × N →* MulAut G` of a product, acting by `(1, n)` and then by `(m, 1)`
 is acting by `(m, n)`. -/
