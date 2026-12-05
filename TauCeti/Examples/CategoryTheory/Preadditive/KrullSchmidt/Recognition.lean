@@ -99,15 +99,16 @@ end ZModPrimeSq
 
 namespace KTimesK
 
-variable (k : Type u) [Field k]
+variable (k : Type u)
 
 /-- `(1, 0)` is idempotent in `k × k`. -/
-theorem isIdempotentElem_one_zero : IsIdempotentElem ((1, 0) : k × k) := by
+theorem isIdempotentElem_one_zero [Semiring k] : IsIdempotentElem ((1, 0) : k × k) := by
   simp [IsIdempotentElem]
 
 /-- `(1, 0)` is a primitive idempotent of `k × k`: the only idempotents below it are `0` and
-itself, since `k` has only the idempotents `0` and `1`. -/
-theorem isPrimitiveIdempotent_one_zero : IsPrimitiveIdempotent ((1, 0) : k × k) :=
+itself, since the domain `k` has only the idempotents `0` and `1`. -/
+theorem isPrimitiveIdempotent_one_zero [Ring k] [IsDomain k] :
+    IsPrimitiveIdempotent ((1, 0) : k × k) :=
   isPrimitiveIdempotent_of_eq_zero_or_eq (isIdempotentElem_one_zero k) (by simp [Prod.ext_iff])
     fun ⟨x₁, x₂⟩ hx h1 _ ↦ by
       obtain rfl : x₂ = 0 := by simpa using (Prod.ext_iff.1 h1).2.symm
@@ -115,8 +116,11 @@ theorem isPrimitiveIdempotent_one_zero : IsPrimitiveIdempotent ((1, 0) : k × k)
         simp
 
 /-- `(0, 1)` is a primitive idempotent of `k × k`, by swapping the factors. -/
-theorem isPrimitiveIdempotent_zero_one : IsPrimitiveIdempotent ((0, 1) : k × k) := by
+theorem isPrimitiveIdempotent_zero_one [Ring k] [IsDomain k] :
+    IsPrimitiveIdempotent ((0, 1) : k × k) := by
   simpa using (isPrimitiveIdempotent_one_zero k).map (RingEquiv.prodComm (R := k) (S := k))
+
+variable [Field k]
 
 /-- In the one-object category with endomorphism ring `k × k`, the identity is the sum of the
 idempotents `(1, 0)` and `(0, 1)`, and their corners are local. -/
