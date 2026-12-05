@@ -230,11 +230,6 @@ variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L] {σ : L ≃�
   {π : L} {hπ : π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r]
 
 omit [NeZero r] in
-private theorem iterate_eq_of_mem {x : L} (hx : x ∈ fixedField (Subgroup.zpowers (σ ^ r))) :
-    σ^[r] x = x := by
-  rwa [mem_fixedField_zpowers_iff, AlgEquiv.coe_pow] at hx
-
-omit [NeZero r] in
 /-- If `σ` fixes `π`, a vector `v` of `D(s, r)` satisfies `Φ^r v = π ^ s • v` iff its
 coordinates lie in the field fixed by `σ ^ r`. -/
 theorem standardBlock_frobenius_iterate_rank_eq_smul_iff (hσπ : σ π = π) (v : Fin r → L) :
@@ -253,7 +248,7 @@ private theorem frobenius_iterate_rank_single_zero_of_mem {x : L}
   rw [← Pi.smul_single_one, iterate_map_smulₛₗ, standardBlock_frobenius_iterate_rank_single_zero,
     smul_comm]
   congr 2
-  exact iterate_eq_of_mem hx
+  rwa [mem_fixedField_zpowers_iff, AlgEquiv.coe_pow] at hx
 
 /-- The endomorphism of `D(s, r)` sending `e_0` to `x • e_0`. -/
 private noncomputable def diagonal (x : fixedField (Subgroup.zpowers (σ ^ r))) :
@@ -299,16 +294,6 @@ theorem standardBlockDiagonal_hom_single (x : fixedField (Subgroup.zpowers (σ ^
     iterate_map_smulₛₗ, standardBlock_frobenius_iterate_single_zero, Pi.smul_single_one,
     RingHom.coe_coe]
 
-omit [NeZero r] in
-/-- If `σ` fixes `π`, it fixes every power `π ^ n`. -/
-private theorem apply_zpow (hσπ : σ π = π) (n : ℤ) : (σ : L →+* L) (π ^ n) = π ^ n := by
-  rw [RingHom.coe_coe, map_zpow₀, hσπ]
-
-omit [NeZero r] in
-private theorem iterate_zpow (hσπ : σ π = π) (k : ℕ) (n : ℤ) :
-    (σ : L →+* L)^[k] (π ^ n) = π ^ n :=
-  iterate_fixed (apply_zpow hσπ n) k
-
 private theorem frobenius_iterate_rank_frobeniusEquiv_symm (hσπ : σ π = π) :
     (standardBlock σ hπ s r).frobenius^[r]
         ((standardBlock σ hπ s r).frobeniusEquiv.symm (Pi.single 0 1)) =
@@ -316,7 +301,7 @@ private theorem frobenius_iterate_rank_frobeniusEquiv_symm (hσπ : σ π = π) 
   refine (standardBlock σ hπ s r).frobenius_injective ?_
   rw [← iterate_succ_apply' (standardBlock σ hπ s r).frobenius,
     frobenius_iterate_succ_frobeniusEquiv_symm, standardBlock_frobenius_iterate_rank_single_zero,
-    map_smulₛₗ, frobenius_frobeniusEquiv_symm, apply_zpow hσπ]
+    map_smulₛₗ, frobenius_frobeniusEquiv_symm, RingHom.coe_coe, map_zpow₀, hσπ]
 
 /-- The endomorphism `Π` of `D(s, r)`, sending `e_0` to `Φ⁻¹ e_0`; it is the unique
 endomorphism with `Π (Φ e_i) = e_i` for every basis vector `e_i`
@@ -354,7 +339,9 @@ private theorem frobeniusEquiv_symm_iterate_rank_single_zero (hσπ : σ π = π
       π ^ (-s) • Pi.single 0 1 := by
   refine (standardBlock σ hπ s r).frobenius_injective.iterate r ?_
   rw [frobenius_iterate_frobeniusEquiv_symm_iterate, iterate_map_smulₛₗ,
-    standardBlock_frobenius_iterate_rank_single_zero, iterate_zpow hσπ, smul_smul, ← zpow_add₀ hπ]
+    standardBlock_frobenius_iterate_rank_single_zero,
+    iterate_fixed (f := (σ : L →+* L)) (by rw [RingHom.coe_coe, map_zpow₀, hσπ]), smul_smul,
+    ← zpow_add₀ hπ]
   simp
 
 /-- **The relation `Π ^ r = π ^ (-s)`** in the endomorphism algebra of `D(s, r)`, where
@@ -372,7 +359,8 @@ theorem standardBlockShift_pow_rank (hσπ : σ π = π) :
       π ^ (-s) • LinearMap.id := by
   refine (Pi.basisFun L (Fin r)).ext fun i => ?_
   rw [Pi.basisFun_apply, standardBlock_hom_single, standardBlockShift_pow_hom_single_zero,
-    frobeniusEquiv_symm_iterate_rank_single_zero hσπ, iterate_map_smulₛₗ, iterate_zpow hσπ,
+    frobeniusEquiv_symm_iterate_rank_single_zero hσπ, iterate_map_smulₛₗ,
+    iterate_fixed (f := (σ : L →+* L)) (by rw [RingHom.coe_coe, map_zpow₀, hσπ]),
     standardBlock_frobenius_iterate_single_zero]
   simp
 
