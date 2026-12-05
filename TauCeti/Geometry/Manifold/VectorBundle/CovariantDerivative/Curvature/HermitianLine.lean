@@ -165,7 +165,8 @@ theorem lineCurvatureForm_apply (x : M) (v : Fin 2 → TangentSpace I x) :
 
 namespace IsHermitianLine
 
-/-- If the curvature at `x` on `u, v` is `c J`, then the curvature form there is `c`. -/
+/-- If the curvature at `x` on `a, b` is `c J`, then the curvature form evaluated on `a, b` is
+`c`. -/
 theorem lineCurvatureForm_apply_eq (hL : cov.IsHermitianLine J) {x : M} {a b : TangentSpace I x}
     {c : ℝ} (h : ∀ w, cov.curvatureTensor x a b w = c • J x w) :
     cov.lineCurvatureForm J x ![a, b] = c := by
