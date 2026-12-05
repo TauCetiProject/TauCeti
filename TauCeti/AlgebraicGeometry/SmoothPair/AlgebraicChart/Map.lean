@@ -64,11 +64,18 @@ ideal. The scalar map on the target is the composite with the given ground-field
     (hJ : I.map f = J) (p : MvPolynomial (Fin c.n) K) :
     (c.map f hf hJ).coord p = f (c.coord p) := (rfl)
 
+/-- Each pulled-back boundary coordinate is its image under the ring map. -/
+@[simp] theorem map_boundaryCoord (c : AlgebraicChart K σ I) (f : R →+* S) (hf : f.Etale)
+    (hJ : I.map f = J) (i : Fin (c.map f hf hJ).r) :
+    (c.map f hf hJ).boundaryCoord i = f (c.boundaryCoord i) :=
+  ((c.map f hf hJ).boundaryCoord_def i).trans (congrArg f (c.boundaryCoord_def i)).symm
+
 /-- The boundary equation pulls back without changing its multiplicities. -/
 @[simp] theorem map_generator (c : AlgebraicChart K σ I) (f : R →+* S) (hf : f.Etale)
     (hJ : I.map f = J) : (c.map f hf hJ).generator = f c.generator := by
-  simp only [generator_eq_prod, boundaryCoord_def, map_prod]
-  -- The pulled-back chart retains the index type and composes its coordinate map with `f`.
+  simp only [generator_eq_prod, map_boundaryCoord, map_prod]
+  -- The products differ only in their index types `Fin (c.map f hf hJ).r` and `Fin c.r`,
+  -- which agree by `map_r`.
   rfl
 
 /-- Pullback along the identity recovers the chart, not just its boundary support. -/
@@ -110,6 +117,11 @@ The boundary ideal is its extension to `R[1/s]`, including on the empty open. -/
 /-- Coordinate polynomials restrict by the localization homomorphism. -/
 @[simp] theorem localize_coord_apply (p : MvPolynomial (Fin c.n) K) :
     (c.localize s).coord p = algebraMap R (Localization.Away s) (c.coord p) := (rfl)
+
+/-- Boundary coordinates restrict by the localization homomorphism. -/
+@[simp] theorem localize_boundaryCoord (i : Fin (c.localize s).r) :
+    (c.localize s).boundaryCoord i = algebraMap R (Localization.Away s) (c.boundaryCoord i) :=
+  c.map_boundaryCoord _ _ _ i
 
 /-- The boundary equation restricts by the localization homomorphism. -/
 @[simp] theorem localize_generator :
