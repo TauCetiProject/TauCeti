@@ -102,8 +102,8 @@ tangent space of the simplex. -/
 theorem inner_modelCellUnitRay {q : ℕ} (z : simplexTangent (Fin q)) (i : Fin q) :
     ⟪z, modelCellUnitRay i⟫ = Real.sqrt (q / (q - 1)) * z.val i := by
   have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fin.pos i).ne'
-  rw [modelCellUnitRay, Submodule.coe_inner, Submodule.coe_smul, real_inner_smul_right,
-    ← Submodule.coe_inner, inner_modelCellRay]
+  refine (real_inner_smul_right z _ _).trans ?_
+  rw [inner_modelCellRay]
   field_simp
 
 /-- For `2 ≤ q`, the unit cell ray has norm `1`. -/
@@ -111,8 +111,8 @@ theorem norm_modelCellUnitRay {q : ℕ} (hq : 2 ≤ q) (i : Fin q) : ‖modelCel
   have hq1 : (1 : ℝ) < q := by exact_mod_cast hq
   have hq0 : (q : ℝ) - 1 ≠ 0 := by linarith
   refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
-  rw [modelCellUnitRay, norm_smul, mul_pow, norm_modelCellRay_sq, Real.norm_eq_abs, sq_abs,
-    div_pow, Real.sq_sqrt (div_nonneg (by linarith) (by linarith))]
+  rw [modelCellUnitRay, norm_smul, mul_pow, norm_modelCellRay_sq]
+  simp [div_pow, Real.sq_sqrt (by linarith : (0 : ℝ) ≤ q - 1)]
   field_simp
 
 /-- The model cell with apex `x`. -/
