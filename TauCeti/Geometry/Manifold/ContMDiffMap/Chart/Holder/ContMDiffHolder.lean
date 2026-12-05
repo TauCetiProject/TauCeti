@@ -41,21 +41,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : ℝ≥0}
 
-namespace TauCeti
-
-/-- On a relative ball inside a set `T` of the model range, derivatives within the ball are
-derivatives within `T`. -/
-private theorem iteratedFDerivWithin_range_inter_ball_eq {g : E → F} {T : Set E}
-    (hT : T ⊆ range I) {z₀ z : E} {r : ℝ} (hsub : range I ∩ Metric.ball z₀ r ⊆ T)
-    (hz : z ∈ Metric.ball z₀ r) :
-    iteratedFDerivWithin ℝ k g (range I ∩ Metric.ball z₀ r) z =
-      iteratedFDerivWithin ℝ k g T z := by
-  have h : range I ∩ Metric.ball z₀ r = T ∩ Metric.ball z₀ r :=
-    Subset.antisymm (fun w hw ↦ ⟨hsub hw, hw.2⟩) fun w hw ↦ ⟨hT hw.1, hw.2⟩
-  rw [h, iteratedFDerivWithin_inter_open Metric.isOpen_ball hz]
-
-end TauCeti
-
 namespace ContMDiffMap
 
 variable [IsManifold I k M]
@@ -70,11 +55,11 @@ theorem contMDiffHolderAt_of_holderOnWith_chartIteratedFDeriv (f : C^k⟮I, M; �
     TauCeti.ContMDiffHolderAt I 𝓘(ℝ, F) k α f x := by
   have hT : (extChartAt I x).target ⊆ range I := extChartAt_target_subset_range x
   refine TauCeti.contMDiffHolderAt_iff.2 ⟨f.contMDiff.continuous.continuousAt, r, hr, C,
-    fun z hz ↦ ⟨hsub hz, by simp⟩,
-    ((f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn).mono hsub,
-    fun z hz w hw ↦ ?_⟩
-  rw [TauCeti.iteratedFDerivWithin_range_inter_ball_eq hT hsub hz.2,
-    TauCeti.iteratedFDerivWithin_range_inter_ball_eq hT hsub hw.2]
+    fun z hz ↦ ⟨hsub hz, by simp⟩, ?_, fun z hz w hw ↦ ?_⟩
+  · rw [TauCeti.writtenInExtChartAt_modelWithCornersSelf]
+    exact ((f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn).mono hsub
+  rw [TauCeti.iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hz.2,
+    TauCeti.iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hw.2]
   have h := hH ⟨z, hsub hz⟩ hz.2 ⟨w, hsub hw⟩ hw.2
   rw [chartIteratedFDeriv_self_target_apply, chartIteratedFDeriv_self_target_apply] at h
   rwa [TauCeti.writtenInExtChartAt_modelWithCornersSelf]
@@ -98,8 +83,8 @@ theorem ContMDiffHolderAt.exists_memChartHolder_ball {f : C^k⟮I, M; 𝓘(ℝ, 
   have hT : (extChartAt I x).target ⊆ range I := extChartAt_target_subset_range x
   refine ⟨r, hr, hsub, .of_holderOnWith (C := C) fun z hz w hw ↦ ?_⟩
   have h := hH z ⟨hT z.property, hz⟩ w ⟨hT w.property, hw⟩
-  rw [iteratedFDerivWithin_range_inter_ball_eq hT hsub hz,
-    iteratedFDerivWithin_range_inter_ball_eq hT hsub hw,
+  rw [iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hz,
+    iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hw,
     writtenInExtChartAt_modelWithCornersSelf] at h
   rwa [ContMDiffMap.chartIteratedFDeriv_self_target_apply,
     ContMDiffMap.chartIteratedFDeriv_self_target_apply]
@@ -167,6 +152,12 @@ noncomputable def ofContMDiffHolder (A : CompactChartAtlas I M) (hα : α ≤ 1)
     (f : C^k⟮I, M; 𝓘(ℝ, F), F⟯) (hf : ContMDiffHolder I 𝓘(ℝ, F) k α f) :
     A.CkHolderSpace k α F :=
   mk f ((forall_memChartHolder_iff_contMDiffHolder A hα).2 hf)
+
+@[simp]
+theorem toContMDiffMap_ofContMDiffHolder (A : CompactChartAtlas I M) (hα : α ≤ 1)
+    (f : C^k⟮I, M; 𝓘(ℝ, F), F⟯) (hf : ContMDiffHolder I 𝓘(ℝ, F) k α f) :
+    toContMDiffMap A k α F (ofContMDiffHolder A hα f hf) = f :=
+  toContMDiffMap_mk _ _
 
 @[simp]
 theorem coe_ofContMDiffHolder (A : CompactChartAtlas I M) (hα : α ≤ 1)
