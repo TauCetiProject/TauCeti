@@ -81,15 +81,12 @@ private theorem fittingIdeal_zero_cokernel_exteriorPower_top_of_isLocalRing
     -- The categorical exterior power is bundled from the finite exterior power module.
     exact (inferInstance : Module.Finite R (⋀[R]^n (Γ.obj F.obj)))
   have hcoker : fit₀(cokernel (tilde.map g)) = fit₀(cokernel f) :=
-    fittingIdeal_congr _ ((PreservesCokernel.iso (tilde.functor R) g).symm ≪≫ tildeCokernelIso f) 0
+    fittingIdeal_cokernel_congr (f := tilde.map g) (g := f) eE eF hf 0
+  -- Stack the exterior-power square `hW` on the image of the counit square `hf` under `Λ`.
   have hcokerΛ := fittingIdeal_cokernel_congr
     (f := tilde.map ((ModuleCat.exteriorPower.functor R n).map g)) (g := Λ.map f)
-    (W.app (Γ.obj E.obj) ≪≫ Λ.mapIso eE) (W.app (Γ.obj F.obj) ≪≫ Λ.mapIso eF) (by
-      -- `W` takes values in sheaves of modules over `ringCatSheaf`, while `Λ` is typed on
-      -- `(Spec R).Modules`; the two categories agree only after unfolding, so `rw` cannot match.
-      erw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom, Category.assoc]
-      erw [← Category.assoc (tilde.map _) _ _, hW, Category.assoc,
-        ← Λ.map_comp, hf, Λ.map_comp]) 0
+    (W.app (Γ.obj E.obj) ≪≫ Λ.mapIso eE) (W.app (Γ.obj F.obj) ≪≫ Λ.mapIso eF)
+    (CommSq.vert_comp ⟨hW⟩ ((CommSq.mk hf).map Λ)).w 0
   rw [← hcoker, ← hcokerΛ, fittingIdeal_cokernel_tilde, fittingIdeal_cokernel_tilde]
   congr 2
   exact g.hom.fittingIdeal_coker_zero_exteriorPower_top
@@ -125,19 +122,16 @@ theorem fittingIdeal_zero_cokernel_exteriorPower_top (f : E.obj ⟶ F.obj)
     isQuasicoherent_cokernel _
   have : (cokernel ((pullback p).map ((extPower(X, n)).map f))).IsFiniteType :=
     isFiniteType_cokernel _
+  have hC : (pullback p).map (extPower(X, n).map f) ≫ C.app F.obj =
+      C.app E.obj ≫ Λ.map ((pullback p).map f) := C.naturality f
+  -- Stack the pullback comparison square `hC` on the image of the transport square `hg` under `Λ`.
   have hcokerΛ := fittingIdeal_cokernel_congr (f := (pullback p).map ((extPower(X, n)).map f))
     (g := Λ.map g)
     (asIso (C.app E.obj) ≪≫ Λ.mapIso
       (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj p E).symm))
     (asIso (C.app F.obj) ≪≫ Λ.mapIso
-      (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj p F).symm)) (by
-        -- Also transport the category instances from the generic sheaf functor to scheme modules.
-        erw [Iso.trans_hom, asIso_hom, Functor.mapIso_hom, eqToIso.hom, Category.assoc,
-          asIso_hom, Functor.mapIso_hom, eqToIso.hom]
-        have hC : (pullback p).map (extPower(X, n).map f) ≫ C.app F.obj =
-            C.app E.obj ≫ Λ.map ((pullback p).map f) := C.naturality f
-        erw [← Category.assoc ((pullback p).map _) _ _, hC, Category.assoc,
-          ← Λ.map_comp, hg, Λ.map_comp]) 0
+      (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj p F).symm))
+    (CommSq.vert_comp ⟨hC⟩ ((CommSq.mk hg).map Λ)).w 0
   have hcoker := fittingIdeal_cokernel_congr (f := (pullback p).map f) (g := g)
     (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj p E).symm)
     (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj p F).symm) (by simp [g]) 0
