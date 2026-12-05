@@ -28,6 +28,7 @@ in their forward Littlewood–Offord theorem to integrals over unit discs.
 
 * `MeasureTheory.lintegral_mul_le_of_le_setLIntegral_closedBall`: the local-to-global bound
   `∫⁻ f φ ≤ C M ∫⁻ ψ`.
+* `Complex.volume_closedBall_one`: a closed unit disc in `ℂ` has volume `π`.
 * `Complex.lintegral_mul_ofReal_exp_neg_pi_mul_sq_norm_le`: on `ℂ`,
   `∫⁻ f(z) e^{-π |z|²} dz ≤ (2 e^π / π) M` when every closed unit disc carries `f`-mass at most
   `M`.
@@ -86,6 +87,11 @@ namespace Complex
 
 open MeasureTheory
 
+/-- A closed unit disc in `ℂ` has volume `π`. -/
+theorem volume_closedBall_one (z : ℂ) : volume (closedBall z 1) = ENNReal.ofReal π := by
+  rw [Complex.volume_closedBall, ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_coe_nnreal,
+    NNReal.coe_real_pi]
+
 /-- **Gaussian averages on `ℂ` are controlled by integrals over unit discs.** If every closed unit
 disc carries `f`-mass at most `M`, then `∫⁻ f(z) e^{-π |z|²} dz ≤ (2 e^π / π) M`. -/
 theorem lintegral_mul_ofReal_exp_neg_pi_mul_sq_norm_le {f : ℂ → ℝ≥0∞} (hf : Measurable f)
@@ -127,9 +133,7 @@ theorem lintegral_mul_ofReal_exp_neg_pi_mul_sq_norm_le {f : ℂ → ℝ≥0∞} 
           gcongr
           calc ENNReal.ofReal (rexp (-π) * rexp (-π * ‖z‖ ^ 2)) * ENNReal.ofReal π
               = ∫⁻ _ in closedBall z 1, ENNReal.ofReal (rexp (-π) * rexp (-π * ‖z‖ ^ 2)) := by
-                rw [setLIntegral_const, Complex.volume_closedBall, ← ENNReal.ofReal_coe_nnreal,
-                  NNReal.coe_real_pi]
-                simp
+                rw [setLIntegral_const, Complex.volume_closedBall_one]
             _ ≤ ∫⁻ w in closedBall z 1, ψ w := setLIntegral_mono hψ hle
   calc ∫⁻ z, f z * ENNReal.ofReal (rexp (-π * ‖z‖ ^ 2))
       ≤ ENNReal.ofReal (rexp π / π) * M * ∫⁻ w, ψ w :=

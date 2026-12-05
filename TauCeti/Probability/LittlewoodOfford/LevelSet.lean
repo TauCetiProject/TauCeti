@@ -61,29 +61,15 @@ theorem ofReal_concentrationProb_le_lintegral_exp_xNorm (ν : Measure ℂ) [IsPr
     ENNReal.ofReal (concentrationProb ν μ v) ≤ ∫⁻ ξ,
       ENNReal.ofReal (rexp (-(4 * μ * ∑ i, xNorm ν (ξ * v i) ^ 2))) *
         ENNReal.ofReal (rexp (-π * ‖ξ‖ ^ 2)) := by
-  set G : ℂ → ℝ := fun ξ ↦
-    (∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) * rexp (-π * ‖ξ‖ ^ 2)
-  have hμ' : (μ : ℝ) / 2 ≤ 1 := (div_le_one two_pos).2 (by exact_mod_cast hμ)
-  have hfac (ξ : ℂ) (i : ι) :
-      0 ≤ 1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2 :=
-    add_nonneg (sub_nonneg.2 hμ') (by positivity)
-  have hG : 0 ≤ G := fun ξ ↦ mul_nonneg (prod_nonneg fun i _ ↦ hfac ξ i) (exp_pos _).le
   -- Complex conjugation preserves the Lebesgue measure on `ℂ`.
-  have hconj := conjLIE.measurePreserving.lintegral_comp_emb
-    conjLIE.toHomeomorph.measurableEmbedding fun ξ ↦ ENNReal.ofReal (G ξ)
-  simp only [conjLIE_apply] at hconj
-  calc ENNReal.ofReal (concentrationProb ν μ v) = ENNReal.ofReal (∫ ξ, G ξ) := by
-        rw [concentrationProb_eq_integral ν hμ]
-    _ ≤ ‖∫ ξ, G ξ‖ₑ := Real.ofReal_le_eNorm _
-    _ ≤ ∫⁻ ξ, ‖G ξ‖ₑ := eNorm_integral_le_lintegral_eNorm _
-    _ = ∫⁻ ξ, ENNReal.ofReal (G (conj ξ)) := by rw [lintegral_eNorm_of_nonneg hG, hconj]
-    _ ≤ _ := lintegral_mono fun ξ ↦ ?_
-  rw [← ENNReal.ofReal_mul (exp_pos _).le]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simp only [G, norm_conj]
-  refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
+  rw [ofReal_concentrationProb_eq_lintegral ν hμ, ← conjLIE.measurePreserving.lintegral_comp_emb
+    conjLIE.toHomeomorph.measurableEmbedding]
+  refine lintegral_mono fun ξ ↦ ?_
+  rw [conjLIE_apply, norm_conj, ← ENNReal.ofReal_mul (exp_pos _).le]
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (exp_pos _).le)
   rw [mul_sum, ← sum_neg_distrib, Real.exp_sum]
-  refine prod_le_prod₀ (fun i _ ↦ hfac _ i) fun i _ ↦ ?_
+  refine prod_le_prod₀
+    (fun i _ ↦ (one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc ν hμ _).1) fun i _ ↦ ?_
   have harg : 2 * (π : ℂ) * conj (v i) * conj ξ = 2 * π * conj (ξ * v i) := by
     rw [map_mul]
     ring
@@ -120,9 +106,8 @@ theorem ofReal_concentrationProb_le_mul_iSup_volume_add (ν : Measure ℂ) [IsPr
         Measure.measure_toMeasurable_inter_of_sfinite measurableSet_closedBall, inter_comm]
     have hconst : ∫⁻ _ in closedBall ξ₀ 1, ENNReal.ofReal (rexp (-(4 * s))) =
         ENNReal.ofReal (π * rexp (-(4 * s))) := by
-      rw [setLIntegral_const, Complex.volume_closedBall, ENNReal.ofReal_mul Real.pi_pos.le,
-        ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi]
-      simp [mul_comm]
+      rw [setLIntegral_const, Complex.volume_closedBall_one, ENNReal.ofReal_mul Real.pi_pos.le,
+        mul_comm]
     rw [lintegral_add_right _ measurable_const, hind, hconst]
     exact add_le_add_left (le_iSup (fun ξ₀ ↦ volume (closedBall ξ₀ 1 ∩ S)) ξ₀) _
   calc ENNReal.ofReal (concentrationProb ν μ v)
