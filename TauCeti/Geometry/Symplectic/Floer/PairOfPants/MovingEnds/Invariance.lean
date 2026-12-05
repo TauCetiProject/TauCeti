@@ -188,7 +188,7 @@ theorem continuousOn_floerConformalSobolevOperator_movingEnds_family (ω : Sympl
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun z y ↦ (J (p, z) y).toLinearMap.toContinuousLinearMap)
       (fun z ↦ Ks (p, z)) (fun z ↦ Kt (p, z)) u) s := by
-  have hρ := movingEndsDomain_def c ▸ isWeight_movingEndsWeight c
+  have hρ := isWeight_movingEndsWeight c
   -- The data change only over the compact truncation `Σ_2`, a subset of the plane minus the
   -- centers.
   have hKU := preimage_puncturedSphereTruncation_subset (c := c) ha 2
@@ -317,7 +317,7 @@ theorem floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData
   · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) (hd μ hμ z hz)
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
     refine ω.floerConformalSobolevOperator_fun_add_eq_moved
-      (movingEndsDomain_def c ▸ isWeight_movingEndsWeight c).isOpen.measurableSet _ _ _ μ hu
+      (isWeight_movingEndsWeight c).isOpen.measurableSet _ _ _ μ hu
       (fun z hz ↦ ((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
         (by simp)) fun z hz ↦ ?_
     exact (((((hKt μ hμ z hz).of_le le_add_self).comp (u z + d (μ, z))

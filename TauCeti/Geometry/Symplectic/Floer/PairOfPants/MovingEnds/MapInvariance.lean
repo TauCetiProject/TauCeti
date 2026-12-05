@@ -318,7 +318,7 @@ private theorem isFredholm_iff_and_index_eq_of_movingEnds_map
       exact hu'uout ζ hζ
   -- The operators form a continuous family from `u` at `ν = 0` to `u'` at `ν = 1`, with
   -- finite-dimensional kernels and closed ranges.
-  have hρ := movingEndsDomain_def c ▸ isWeight_movingEndsWeight c
+  have hρ := isWeight_movingEndsWeight c
   exact ω.isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub
     hρ.isOpen.measurableSet (isCompact_preimage_puncturedSphereTruncation c a 2)
     (fun z hz ↦ hJ z (hKU hz)) (fun z hz ↦ hKs z (hKU hz)) (fun z hz ↦ hKt z (hKU hz))

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.EndEstimate
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Patching
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The semi-Fredholm estimate of the linearized Floer operator on spheres with moving input ends
@@ -230,15 +231,10 @@ exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization
       (fun ζ hζ ↦ by
         rw [← ω.perturbedFDeriv_congr (Ks' := Ks₀) (Kt' := Kt₀) u (hKout ζ hζ).1 (hKout ζ hζ).2]
         exact hFout ζ hζ) huxout hδout
-  simp only [← movingEndsDomain_def, ← movingEndsTruncation_def]
   refine
     exists_forall_sum_setIntegral_add_le_mul_integral_floerLinearization_add_of_movingEnds_of_ends
-      ω ha hsep hout (fun z hz ↦ hJ z (mem_movingEndsDomain.1 hz))
-      (fun z hz ↦ hKs z (mem_movingEndsDomain.1 hz))
-      (fun z hz ↦ hKt z (mem_movingEndsDomain.1 hz))
-      (fun z hz ↦ hu z (mem_movingEndsDomain.1 hz))
-      (fun z hz ↦ hc z (mem_movingEndsDomain.1 hz)) (C := C) (R := R) (fun i ξ hξ hξc hξR ↦ ?_)
-      (Cout := Cout) (Rout := Rout) fun ξ hξ hξc hξR ↦ ?_
+      ω ha hsep hout hJ hKs hKt hu hc (C := C) (R := R) (fun i ξ hξ hξc hξR ↦ ?_) (Cout := Cout)
+      (Rout := Rout) fun ξ hξ hξc hξR ↦ ?_
   · rw [ω.floerLinearization_congr_data_of_tsupport (Ks' := Ks₀) (Kt' := Kt₀) u ξ fun z hz ↦ ?_]
     · exact hend i hξ hξc hξR
     obtain ⟨ζ, hζ, rfl⟩ := hξR hz
@@ -410,7 +406,7 @@ theorem
   have hwi {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
       (hηU : tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) :=
     ω.integrable_mul_norm_floerLinearizationAdjoint_sq
-      (movingEndsDomain_def c ▸ isOpen_movingEndsDomain c)
+      (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous)
       (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) hJ hKs hKt hu hwc
       (hη.of_le one_le_two) subset_rfl hηc hηU
   -- The end estimates of the datum of the moving input ends are end estimates of `(Ks, Kt)`.
@@ -428,15 +424,9 @@ theorem
       (fun ζ hζ ↦ by
         rw [← ω.perturbedFDeriv_congr (Ks' := Ks₀) (Kt' := Kt₀) u (hKout ζ hζ).1 (hKout ζ hζ).2]
         exact hFout ζ hζ) huxout hδout
-  simp only [← movingEndsDomain_def, ← movingEndsTruncation_def]
   refine
    exists_forall_sum_setIntegral_add_le_mul_integral_floerLinearizationAdjoint_of_movingEnds_of_ends
-    ω ha hsep hout (fun z hz ↦ hJ z (mem_movingEndsDomain.1 hz))
-    (fun z hz ↦ hKs z (mem_movingEndsDomain.1 hz))
-    (fun z hz ↦ hKt z (mem_movingEndsDomain.1 hz))
-    (fun z hz ↦ hu z (mem_movingEndsDomain.1 hz))
-    (fun z hz ↦ hc z (mem_movingEndsDomain.1 hz)) hw (movingEndsDomain_def c ▸ hwc)
-    (fun z hz ↦ hwU z (mem_movingEndsDomain.1 hz)) (C := fun i ↦ max (C i) 0) (R := R)
+    ω ha hsep hout hJ hKs hKt hu hc hw hwc hwU (C := fun i ↦ max (C i) 0) (R := R)
     (fun i η hη hηc hηR ↦ ?_) (Cout := max Cout 0) (Rout := Rout) fun η hη hηc hηR ↦ ?_
   · -- Far out on the input end `i`, `(Ks, Kt)` is the datum, and the Jacobian weight
     -- `|w - c i|²` is at most `w`.
