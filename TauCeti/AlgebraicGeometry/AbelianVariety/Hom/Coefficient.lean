@@ -228,6 +228,29 @@ left factor acting second. -/
   rw [LinearEquiv.symm_apply_eq, endEquiv_comp, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
 
+/-- `n • α` is the canonical image of an integral endomorphism `a` exactly when `n` times the
+self-homomorphism of `α` is `a`. -/
+lemma one_tmul_ofHom_eq_zsmul_iff {n : ℤ} {α : R ⊗[ℤ] End A} {a : A ⟶ A} :
+    (1 : R) ⊗ₜ[ℤ] End.ofHom a = n • α ↔ n • (endEquiv R A).symm α = ofHom R a := by
+  rw [← (endEquiv R A).symm.injective.eq_iff, endEquiv_symm_one_tmul, map_zsmul, eq_comm]
+
+/-- If `n • α` is the canonical image of an integral endomorphism `a`, then `n` times the
+self-homomorphism of `α` is `a`. -/
+lemma intCast_smul_endEquiv_symm_eq_ofHom {n : ℤ} {α : R ⊗[ℤ] End A} {a : A ⟶ A}
+    (ha : (1 : R) ⊗ₜ[ℤ] End.ofHom a = n • α) :
+    (n : R) • (endEquiv R A).symm α = ofHom R a := by
+  rw [Int.cast_smul_eq_zsmul]
+  exact one_tmul_ofHom_eq_zsmul_iff.mp ha
+
+/-- If `n • α` is the canonical image of an integral endomorphism `a`, then `(m * n) • α` is the
+image of the pointwise power `a ^ m`. -/
+lemma one_tmul_ofHom_zpow {n : ℤ} {α : R ⊗[ℤ] End A} {a : A ⟶ A}
+    (ha : (1 : R) ⊗ₜ[ℤ] End.ofHom a = n • α) (m : ℤ) :
+    (1 : R) ⊗ₜ[ℤ] End.ofHom (a ^ m) = (m * n) • α := by
+  apply (endEquiv R A).symm.injective
+  rw [endEquiv_symm_one_tmul, ofHom_zpow, ← endEquiv_symm_one_tmul, ha, mul_smul, map_zsmul,
+    map_zsmul, map_zsmul]
+
 section Extend
 
 variable {S : Type*} [CommRing S]

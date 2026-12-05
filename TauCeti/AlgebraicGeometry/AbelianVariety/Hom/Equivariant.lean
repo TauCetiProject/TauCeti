@@ -158,29 +158,6 @@ lemma Intertwines.smul_right {f : CoefficientHom R A B} {α : R ⊗[ℤ] End A}
 
 /-! ### Rational intertwining of native homomorphisms -/
 
-/-- If `n • α` is the canonical image of an integral endomorphism `a`, then `(m * n) • α` is the
-image of the pointwise power `a ^ m`. -/
-private lemma one_tmul_ofHom_zpow {n : ℤ} {α : R ⊗[ℤ] End A} {a : A ⟶ A}
-    (ha : (1 : R) ⊗ₜ[ℤ] End.ofHom a = n • α) (m : ℤ) :
-    (1 : R) ⊗ₜ[ℤ] End.ofHom (a ^ m) = (m * n) • α := by
-  apply (endEquiv R A).symm.injective
-  rw [endEquiv_symm_one_tmul, ofHom_zpow, ← endEquiv_symm_one_tmul, ha, mul_smul, map_zsmul,
-    map_zsmul, map_zsmul]
-
-/-- `n • α` is the canonical image of an integral endomorphism `a` exactly when `n` times the
-rational self-homomorphism of `α` is `a`. -/
-private lemma one_tmul_eq_zsmul_iff {n : ℤ} {α : End0 A} {a : A ⟶ A} :
-    (1 : ℚ) ⊗ₜ[ℤ] End.ofHom a = n • α ↔ n • (endEquiv ℚ A).symm α = ofHom ℚ a := by
-  rw [← (endEquiv ℚ A).symm.injective.eq_iff, endEquiv_symm_one_tmul, map_zsmul, eq_comm]
-
-/-- If `n • α` is the canonical image of an integral endomorphism `a`, then `n` times the
-rational self-homomorphism of `α` is `a`. -/
-private lemma intCast_smul_endEquiv_symm {n : ℤ} {α : End0 A} {a : A ⟶ A}
-    (ha : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom a = n • α) :
-    (n : ℚ) • (endEquiv ℚ A).symm α = ofHom ℚ a := by
-  rw [Int.cast_smul_eq_zsmul]
-  exact one_tmul_eq_zsmul_iff.mp ha
-
 /-- If a native homomorphism `f` rationally intertwines `α` and `β`, then for every choice of
 integer `n` with `n • α` and `n • β` the images of integral endomorphisms `a` and `b`, the
 composites `a ≫ f` and `f ≫ b` have the same rational homomorphism. -/
@@ -189,8 +166,8 @@ lemma Intertwines.ofHom_comp_eq {f : A ⟶ B} {α : End0 A} {β : End0 B}
     (ha : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom a = n • α) (hb : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom b = n • β) :
     ofHom ℚ (a ≫ f) = ofHom ℚ (f ≫ b) := by
   rw [intertwines_iff] at h
-  rw [← comp_ofHom, ← comp_ofHom, ← intCast_smul_endEquiv_symm ha,
-    ← intCast_smul_endEquiv_symm hb, map_smul, map_smul, LinearMap.smul_apply, h]
+  rw [← comp_ofHom, ← comp_ofHom, ← intCast_smul_endEquiv_symm_eq_ofHom ha,
+    ← intCast_smul_endEquiv_symm_eq_ofHom hb, map_smul, map_smul, LinearMap.smul_apply, h]
 
 /-- Independence of the chosen denominator, up to torsion: if a native homomorphism `f`
 rationally intertwines `α` and `β`, then for every integer `n` with `n • α` and `n • β` the
@@ -213,8 +190,8 @@ theorem intertwines_ofHom_iff {f : A ⟶ B} {α : End0 A} {β : End0 B} :
   · intro h
     obtain ⟨n₁, a, hn₁, ha⟩ := exists_zsmul_eq_ofHom ((endEquiv ℚ A).symm α)
     obtain ⟨n₂, b, hn₂, hb⟩ := exists_zsmul_eq_ofHom ((endEquiv ℚ B).symm β)
-    have ha₀ := one_tmul_ofHom_zpow (one_tmul_eq_zsmul_iff.mpr ha) n₂
-    have hb₀ := one_tmul_ofHom_zpow (one_tmul_eq_zsmul_iff.mpr hb) n₁
+    have ha₀ := one_tmul_ofHom_zpow (one_tmul_ofHom_eq_zsmul_iff.mpr ha) n₂
+    have hb₀ := one_tmul_ofHom_zpow (one_tmul_ofHom_eq_zsmul_iff.mpr hb) n₁
     rw [mul_comm] at hb₀
     obtain ⟨m, hm, hab⟩ := h.exists_zpow_comp_eq ha₀ hb₀
     refine ⟨m * (n₂ * n₁), mul_ne_zero hm (mul_ne_zero hn₂ hn₁), (a ^ n₂) ^ m, (b ^ n₁) ^ m,
@@ -225,9 +202,10 @@ theorem intertwines_ofHom_iff {f : A ⟶ B} {α : End0 A} {β : End0 B} :
     refine (smul_right_injective _ (Int.cast_ne_zero.mpr hn : (n : ℚ) ≠ 0)).eq_iff.mp ?_
     calc (n : ℚ) • comp ((endEquiv ℚ A).symm α) (ofHom ℚ f)
         = ofHom ℚ (a ≫ f) := by
-          rw [← LinearMap.smul_apply, ← map_smul, intCast_smul_endEquiv_symm ha, comp_ofHom]
+          rw [← LinearMap.smul_apply, ← map_smul, intCast_smul_endEquiv_symm_eq_ofHom ha,
+            comp_ofHom]
       _ = (n : ℚ) • comp (ofHom ℚ f) ((endEquiv ℚ B).symm β) := by
-          rw [hab, ← map_smul, intCast_smul_endEquiv_symm hb, comp_ofHom]
+          rw [hab, ← map_smul, intCast_smul_endEquiv_symm_eq_ofHom hb, comp_ofHom]
 
 /-! ### Equivariance for algebra actions -/
 
