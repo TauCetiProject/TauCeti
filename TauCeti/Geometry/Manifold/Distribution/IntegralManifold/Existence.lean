@@ -87,7 +87,7 @@ theorem _root_.PartialDiffeomorph.exists_isIntegralManifold
     (W.subtypeL.hasFDerivAt.const_add (Φ x)).fderiv
   have hdpm (w : W) (v : TangentSpace 𝓘(ℝ, W) w) :
       mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) p w v = W.subtypeL v := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv, hdp]
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_eq_fderiv, hdp]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       NormedSpace.fromTangentSpace_apply]
     -- The target tangent fibre and model have the same carrier, with distinct normed instances.

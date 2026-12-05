@@ -109,7 +109,7 @@ private theorem equation_iff_chartEquation
   have haI : a Complex.I = j.toEndomorphism x (a (1 : ℂ)) := by
     simpa only [← ha, ContinuousLinearEquiv.coe_coe] using hj
   have hbMv (w : TangentSpace I (u x)) : mvfderiv I (ψ.extend I) (u x) w = b w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     exact DFunLike.congr_fun hb.symm w
   have hD (v : ℂ) : chartTangentHom IX I φ ψ u du z v = b (du x (a v)) := by
     rw [chartTangentHom_apply]

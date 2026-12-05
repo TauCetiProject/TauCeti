@@ -187,7 +187,8 @@ theorem IsHorizontalMap.eventually_sub_mem {V : Type*} [NormedAddCommGroup V]
     simpa only [g, mvfderiv_comp_apply y
       ((hp (f y) hy.2).mdifferentiableAt (hU.mem_nhds hy.2))
       ((hfd y hy.1).mdifferentiableAt (hs.mem_nhds hy.1)),
-      ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply] using hmem
+      ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using hmem
   have hconst := MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
     (fun y hy ↦ (q.differentiableAt.comp_mdifferentiableAt (hgd y hy)).mdifferentiableWithinAt)
     hpre hzero ⟨hxs, hx⟩

@@ -290,7 +290,10 @@ private theorem exists_orbitDirections (hdim : finrank ℝ E' = 2 * finrank ℝ 
     fun ξ η ↦ ?_⟩
   · rw [hA]
     exact coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv hfix hk ξ
-  · rw [hA, hA, ← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply, ← hform]
+  · rw [hA, hA, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply,
+      mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, ← hform]
     exact horbit ξ η
 
 omit [I.Boundaryless] in

@@ -205,7 +205,8 @@ theorem mpullback_liouvilleForm_cosphereBundle_real_apply (z : cosphereBundle �
   rw [SmoothForm.coe_mpullback, mpullback_liouvilleForm_apply_of_proj_comp_eq
     (g := fun w : cosphereBundle 𝓘(ℝ) ℝ ↦ w.val.proj) (fun _ ↦ rfl)
     ((isSmoothEmbedding_coe_cosphereBundle.contMDiff z).mdifferentiableAt (by simp)),
-    snd_apply_real, mvfderiv_apply_eq_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+    snd_apply_real, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   -- The tangent spaces of `ℝ` are `ℝ` itself.
   exact mul_comm _ _
 

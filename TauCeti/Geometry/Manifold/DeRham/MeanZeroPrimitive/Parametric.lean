@@ -84,7 +84,8 @@ theorem contMDiff_meanZeroPrimitive {r : ℕ∞} {B : RoughForm (I.prod IP) (M �
   have hSB (p : P) (x : M) (v : E) :
       mvfderiv I (meanZeroPrimitive I μ (α p)) x v = B (x, p) ![(v, (0 : G))] := by
     rw [← hα, ← mextDeriv_ofFunction_meanZeroPrimitive (μ := μ) (α p)]
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans (mextDeriv_ofFunction_apply _ x v).symm
+    exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans (mextDeriv_ofFunction_apply _ x v).symm
   -- A jointly smooth family differing from them by locally constant functions. Its slices are
   -- therefore primitives too, and subtracting their componentwise averages normalizes them.
   obtain ⟨F, hF, hFS⟩ := exists_contMDiff_eventuallyEq_sub hB hS hSB

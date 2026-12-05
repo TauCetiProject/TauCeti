@@ -187,8 +187,9 @@ theorem mvfderiv_comp_flow_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace �
   rw [hloc.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt (hey ▸ hg) hd, hey]
   congr 1
   apply φr.coord.injective
-  rw [LinearEquiv.apply_symm_apply, mvfderiv_apply_eq_mfderiv_apply,
-    hX.coord_mfderiv_toChart_comp_flow_add hφr hya huIcc, mvfderiv_apply_eq_mfderiv_apply]
+  rw [LinearEquiv.apply_symm_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hX.coord_mfderiv_toChart_comp_flow_add hφr hya huIcc,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 omit hφp in
 /-- The limit in the λ-lemma, read in the charts: the derivative of `g ∘ e⁻¹`, for the chart
@@ -213,8 +214,9 @@ private theorem exp_smul_fderiv_negativeExtend_eq {F : Type*} [NormedAddCommGrou
     (hX.mvfderiv_comp_unstableFrame_eq hφr hb (hecoe ▸ hg))
   have hN : φr.negativeCoord (mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX.flow a) y₀ w) =
       Real.exp a • hX.stableNormal φr y₀ w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, stableNormal_apply hφr ha, smul_smul, ← Real.exp_add,
-      add_neg_cancel, Real.exp_zero, one_smul]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, stableNormal_apply hφr ha, smul_smul,
+      ← Real.exp_add,
+      add_neg_cancel, Real.exp_zero, one_smul, NormedSpace.fromTangentSpace_apply]
   simp only [ContinuousLinearMap.comp_apply, smul_apply, LinearMap.coe_toContinuousLinearMap']
     at hFr
   rw [hFr, ← hecoe, hN, map_smul, map_smul, smul_smul, ← Real.exp_add,
@@ -423,7 +425,8 @@ theorem tendsto_stableNormal_comp_of_broken {y₀ z₀ : M} {a b : ℝ}
   ext v : 1
   simp only [comp_apply, ContinuousLinearMap.comp_apply, smul_apply, N, hfun,
     LinearMap.coe_toContinuousLinearMap', map_smul, smul_smul, ← Real.exp_add]
-  rw [stableNormal_apply hφq hcT, mvfderiv_apply_eq_mfderiv_apply]
+  rw [stableNormal_apply hφq hcT, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   congr 2
   ring
 

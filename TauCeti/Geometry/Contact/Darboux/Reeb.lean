@@ -68,14 +68,17 @@ theorem mvfderiv_reebVectorField_of_innerProductContactForm
       (innerProductContactForm V).val (chart x) ![mvfderiv I chart x v] = α.val x ![v])
     {x : M} (hx : x ∈ chart.source) :
     mvfderiv I chart x (α.reebVectorField x) = ((0, 0, 1) : V × V × ℝ) := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, ← reebVectorField_innerProductContactForm V (chart x)]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ← reebVectorField_innerProductContactForm V (chart x)]
   refine chart.mfderiv_reebVectorField_of_mpullback_eq (fun y hy ↦ ?_) hx
     (SmoothForm.isContactForm_iff_forall_isContactFormAt.1
       (isContactForm_innerProductContactForm V) _)
   ext v
   -- A one-form only sees the single entry `v 0` of `v`.
   have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
-  rw [hv, TauCeti.mpullback_apply_one, ← mvfderiv_apply_eq_mfderiv_apply, hchart y hy]
+  rw [hv, TauCeti.mpullback_apply_one, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply,
+    hchart y hy]
 
 /-- **Reeb trajectories are vertical lines in a strict Darboux chart.** Let `chart` be a partial
 diffeomorphism from `M` to `V × V × ℝ` which pulls the standard contact form `dz - ⟪p, dq⟫` back to

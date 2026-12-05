@@ -1055,7 +1055,8 @@ theorem classicalPrincipalSymbol_complexifyLinearMap {m : ℕ}
   have hmv : (innerSL ℝ η).comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) e x) =
       (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) := by
     ext v
-    exact congrArg (innerSL ℝ η) (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+    exact congrArg (innerSL ℝ η) ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ x v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm
   rw [e.left_inv hx, hmv] at h₂
   rw [h₁, hηξ, hχ] at h₂
   have h := congrArg (fun L : ℂ →L[ℂ] ℂ ↦ L 1) h₂

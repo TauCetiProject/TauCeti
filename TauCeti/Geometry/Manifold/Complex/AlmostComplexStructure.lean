@@ -463,7 +463,8 @@ theorem mdifferentiableAt_iff_mvfderiv_ofComplexManifold_apply {f : M → ℂ} {
     isPseudoholomorphicAt_iff_mfderiv]
   simp only [hf, true_and]
   refine forall_congr' fun v ↦ ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact Iff.of_eq (congrArg (_ = ·) (ofComplexManifold_apply (E := ℂ) (f x) _))
 
 /-! ### Integrability -/

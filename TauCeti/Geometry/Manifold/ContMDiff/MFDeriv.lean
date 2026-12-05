@@ -275,7 +275,8 @@ theorem ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv [IsManifold I 1 M]
     Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
     inTangentCoordinates, TangentBundle.continuousLinearMapAt_model_space]
   ext v
-  exact mvfderiv_apply_eq_mfderiv_apply f y _
+  exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f y _).trans
+    (NormedSpace.fromTangentSpace_apply _ _)
 
 /-- **The differential of a `C^(n+1)` function is a `C^n` covector field**: `x ↦ df_x` is a `C^n`
 section of the bundle of linear maps `TangentSpace I x →L[ℝ] F`, which is the cotangent bundle

@@ -136,8 +136,8 @@ theorem mem_convexHull_image_connectedComponentIn_inter_fixedPoints
   have hzero (w : TangentSpace I' z) (hw : w ∈ fixedTangentSubspace I' S z) :
       SmoothBundleForm.eval₂ σ z (fundamentalVectorField I' ξ z) w = 0 := by
     obtain ⟨u, hu⟩ := (hrange ⟨z, hzZ⟩).ge hw
-    rw [← InfinitesimalAction.fundamental_apply, h.eval₂_apply, mvfderiv_apply_eq_mfderiv_apply,
-      ← hu]
+    rw [← InfinitesimalAction.fundamental_apply, h.eval₂_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← hu]
     exact congrArg (· u) hcrit
   -- Since `G` is commutative, `ξ_M z` lies in the fixed tangent subspace, which is symplectic, so
   -- `ξ_M z` vanishes.

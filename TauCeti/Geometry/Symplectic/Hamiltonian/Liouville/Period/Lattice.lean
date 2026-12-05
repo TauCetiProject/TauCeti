@@ -273,7 +273,8 @@ private theorem mvfderiv_dualCoord_dotProduct_coord (α : F →L[ℝ] ℝ) :
   -- The chain rule for the linear map `φ`, with `d(coord)_b = coordEquiv`.
   refine ContinuousLinearMap.ext fun w ↦
     (φ.mvfderiv_comp_apply (((h.coord_spec b).1 b).mdifferentiableAt (by simp)) w).trans ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, (h.coord_spec b).2.1]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    (h.coord_spec b).2.1]
   exact (φ.comp_apply _ w).symm.trans (DFunLike.congr_fun h2 w)
 
 variable [FiniteDimensional ℝ E]

@@ -207,7 +207,7 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
   have hg : ContMDiff J 𝓘(ℝ) 2 (L ∘ a) := (L.contMDiff.comp ha).of_le (by simp)
   have hgα : mvfderiv J (L ∘ a) b = α := ContinuousLinearMap.ext fun v ↦ by
     rw [L.mvfderiv_comp_apply ((ha b).mdifferentiableAt (by simp)), hL,
-      mvfderiv_apply_eq_mfderiv_apply]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact (hα v).symm
   -- On `M`, the function `g ∘ π` is the function `L ∘ I` of the actions read through `Φ`.
   have hcomp : (L ∘ a) ∘ π = (L ∘ torusActions p) ∘ Φ :=

@@ -260,12 +260,12 @@ theorem mvfderiv_val_tangentHom_pullback {G : Type*} [NormedAddCommGroup G] [Nor
   have hr : (r : ℕ∞ω) ≠ 0 := ENat.coe_ne_zero_of_add_one_le hnr
   set y := g.symm (ψ.symm v) with hy_def
   have hy : g y = ψ.symm v := g.apply_symm_apply _
-  rw [hχs, Function.comp_apply, ← hy_def, hχ, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, ← hy, (g.isLocalDiffeomorph y).mfderiv_comp hr,
-    ContinuousLinearMap.comp_apply]
+  rw [hχs, Function.comp_apply, ← hy_def, hχ, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hy,
+    (g.isLocalDiffeomorph y).mfderiv_comp hr, ContinuousLinearMap.comp_apply]
   -- The base point `(x, y).2` of the pullback identity is `y` by definition.
-  exact congrArg _ (DomainDependentHomSection.mfderiv_tangentHom_pullback_apply g ν.val hnr
-    (x, y) w)
+  exact congrArg (fun u ↦ NormedSpace.fromTangentSpace (ψ (g y)) (mfderiv I' 𝓘(ℝ, G) ψ (g y) u))
+    (DomainDependentHomSection.mfderiv_tangentHom_pullback_apply g ν.val hnr (x, y) w)
 
 /-- **Transport in charts.** Let `χ` be a chart of `M` and `ψ` a chart of `N` with
 `χ = ψ ∘ g` and `χ⁻¹ = g⁻¹ ∘ ψ⁻¹`, such as `g ≫ ψ`. Read in a chart `φ` of the domain and in

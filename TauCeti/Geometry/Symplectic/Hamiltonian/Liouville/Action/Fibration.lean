@@ -99,7 +99,7 @@ private theorem periodLattice_eq_closure_mvfderiv_comp {ι : Type*} [Fintype ι]
   have hκb : MDifferentiableAt J 𝓘(ℝ, ι → ℝ) κ b := (hκ b).mdifferentiableAt (by simp)
   -- `dκ_b = D` on tangent vectors.
   have hdκ (w : TangentSpace J b) : mvfderiv J κ b w = D w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hD]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← hD]
     exact congrFun D.coe_coe w
   -- `d(v ⬝ᵥ κ)_b = L v`, by the chain rule for the linear map `v ⬝ᵥ ·`.
   have hLv (v : ι → ℝ) : mvfderiv J (fun c ↦ v ⬝ᵥ κ c) b = L v :=

@@ -495,7 +495,7 @@ theorem stableNormal_eq_comp_mvfderiv {y : M} {T : ℝ} (hT : T ∈ hX.linearFor
   ext w : 1
   simp only [ContinuousLinearMap.comp_apply, smul_apply,
     LinearMap.coe_toContinuousLinearMap', stableNormal_apply hφ hT]
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 /-- **The tangent space of the stable manifold, read along the flow.** At a point `y` of `W^s(x)`,
 for all large times `T`, the span of the tangent cone of `W^s(x)` at `y` is the preimage of the

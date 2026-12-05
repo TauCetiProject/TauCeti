@@ -155,7 +155,8 @@ private theorem exists_openEmbedding_isMorse_affineChartInvOneAddDistSq [FiniteD
     have hmd : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) Subtype.val z :=
       (hZval z).mdifferentiableAt (by simp)
     simp only [ι, mvfderiv_comp_apply_of_differentiableAt eL.differentiableAt hmd,
-      eL.fderiv, mvfderiv_apply_eq_mfderiv_apply] at hvw
+      eL.fderiv, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] at hvw
     exact hinj z (eL.injective hvw)
   have hinj_mfC (z : (Projectivization.affineChart i).symm ⁻¹' X) :
       Injective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, EuclideanSpace ℂ (Fin n)) ι z) :=

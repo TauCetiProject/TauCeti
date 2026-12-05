@@ -233,7 +233,7 @@ theorem mvfderiv_div_mvfderiv_sub_eq_mlieBracket {n : ℕ∞ω} {f : M → 𝕜}
         (1 / f p) * mvfderiv I (fun x ↦ mvfderiv I f x (U x)) p (Z p) -
           (mvfderiv I f p (U p) / f p ^ 2) * mvfderiv I f p (Z p) := by
     have hq := congrArg (fun L ↦ L (Z p)) (hdU.hasMFDerivAt.div hfd.hasMFDerivAt hp).mfderiv
-    simp only [mvfderiv_apply_eq_mfderiv_apply]
+    simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact hq
   have hcomm := mvfderiv_mlieBracket hf hn hX hY
   rw [hda hdY, hda hdX, hcomm]

@@ -252,7 +252,7 @@ theorem IsSymplectic.exists_weightRotation_darbouxChart (hσ : σ.IsSymplectic)
     have hdchart (u : TangentSpace I' x) : mvfderiv I' chart x u = L (mvfderiv I' c₀ x u) := by
       rw [hchart, mvfderiv_comp_apply x L.differentiableAt.mdifferentiableAt
         (c₀.mdifferentiableAt (by simp) (hmem.1 hx).1), mvfderiv_eq_fderiv_apply, L.fderiv,
-        mvfderiv_apply_eq_mfderiv_apply]
+        mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
       rw [ContinuousLinearEquiv.coe_coe]
     rw [hdchart, hdchart, hL, hc₀σ x (hmem.1 hx).1]
 

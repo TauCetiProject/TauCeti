@@ -897,7 +897,8 @@ theorem jet_snd_eq_mvfderiv (s : ∀ x, V x) (x : M) :
     (jet I F s x).2 = mvfderiv I (fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2) x := by
   ext v
   rw [jet_snd_eq_mfderiv]
-  exact (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+  exact (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply _ x v).trans
+    (NormedSpace.fromTangentSpace_symm_apply _ _)
 
 variable {I F} in
 /-- **The derivative of a section in the chart of the total space.** For a section `s`

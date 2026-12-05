@@ -277,7 +277,8 @@ theorem eventually_apply_negativeCoord_mvfderiv_unstableFrame_lt_zero_of_traject
   have hlim := ((ℓ.comp φr.negativeCoord).continuous_of_finiteDimensional.tendsto _).comp happ
   have hneg := apply_negativeCoord_mfderiv_unstableFrame_lt_zero_of_trajectoryComparison_eq hφr hφq
     hf hrq ha hz hb hinj hg hw ℓ hℓ
-  simp only [comp_apply, ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply] at hlim ⊢
+  simp only [comp_apply, ContinuousLinearMap.comp_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at hlim ⊢
   exact hlim.eventually (gt_mem_nhds hneg)
 
 end IsAdaptedPseudoGradient

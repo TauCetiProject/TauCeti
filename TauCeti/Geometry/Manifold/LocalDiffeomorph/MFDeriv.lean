@@ -225,8 +225,9 @@ theorem mvfderiv_eq_fderiv_symm_trans_comp {F' : Type*} [NormedAddCommGroup F']
     rw [ψ₁.right_inv hw'.1]
     exact hΘ.mdifferentiableAt
   ext v
-  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, hev.mfderiv_eq, mfderiv_comp _ hΘ' hψ₁, ψ₁.right_inv hw'.1,
+  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hev.mfderiv_eq, mfderiv_comp _ hΘ' hψ₁,
+    ψ₁.right_inv hw'.1,
     mfderiv_eq_fderiv]
   -- The casts `tangentSpaceCast` and `NormedSpace.fromTangentSpace` inserted by the chain rule
   -- and by `mfderiv_eq_fderiv` act as the identity by definition.
@@ -362,7 +363,8 @@ theorem bijective_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn :
   have h := Φ.isInvertible_mfderiv hn hx
   refine ⟨TauCeti.injective_mvfderiv_iff.2 h.injective, fun w ↦ ?_⟩
   obtain ⟨v, hv⟩ := h.surjective w
-  exact ⟨v, (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans hv⟩
+  exact ⟨v, ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+    (NormedSpace.fromTangentSpace_apply _ _)).trans hv⟩
 
 /-- At a critical point `φ⁻¹ (L t₀)` of a map `g` into a normed space, read through a partial
 diffeomorphism `φ` into a normed space, the derivative of `g` along the curve `t ↦ φ⁻¹ (L t)`

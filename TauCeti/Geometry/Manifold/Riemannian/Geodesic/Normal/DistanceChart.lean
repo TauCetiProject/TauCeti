@@ -138,7 +138,8 @@ theorem IsNormalDomain.isLocalDiffeomorphAt_pi_toReal_edist_sq_riemannianExp
     ext i
     have hu := mvfderiv_pi_toReal_edist_sq_apply hy (fun _ ↦ subset_rfl) hp subset_rfl hyp u i
     have hv := mvfderiv_pi_toReal_edist_sq_apply hy (fun _ ↦ subset_rfl) hp subset_rfl hyp v i
-    rw [mvfderiv_apply_eq_mfderiv_apply] at hu hv
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] at hu hv
     have heq : -2 * inner ℝ (riemannianLog I M p (Metric.ball 0 r) (y i)) u =
         -2 * inner ℝ (riemannianLog I M p (Metric.ball 0 r) (y i)) v :=
       hu.symm.trans ((congrFun huv i).trans hv)

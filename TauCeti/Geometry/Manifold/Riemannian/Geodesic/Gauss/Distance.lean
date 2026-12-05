@@ -138,7 +138,9 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
       Nat.cast_ofNat, h.riemannianLog_riemannianExp hv] at h0
     exact h0
   have hu : u = mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w := mvfderiv_apply_eq_mfderiv_apply _ _ _
+      (riemannianExp I M p v) w :=
+    (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)
   have hcomp : mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v u = w := by
     rw [hu]
     exact DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hv) w

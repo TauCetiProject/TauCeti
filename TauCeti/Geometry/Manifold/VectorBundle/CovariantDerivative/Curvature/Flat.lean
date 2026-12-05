@@ -321,7 +321,8 @@ private theorem exists_contMDiffOn_parallel_of_fderiv_solution {x₀ : M}
     have h : eT.continuousLinearMapAt ℝ y (eT.symm y a) = a := by
       rw [← eT.symmL_apply (R := ℝ) hyT, eT.continuousLinearMapAt_symmL (R := ℝ) hyT]
     rw [TangentBundle.continuousLinearMapAt_trivializationAt hychart] at h
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans h
+    exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans h
   have hmv : mvfderiv I g y (eT.symm y a) =
       -bundleChristoffelMap (Module.finBasis ℝ F) eT
         (cov.isCovariantDerivativeOn (s := eV.baseSet)) y (g y) a := by

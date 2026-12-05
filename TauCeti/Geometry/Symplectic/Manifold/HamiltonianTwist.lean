@@ -176,8 +176,9 @@ private theorem hamiltonianVectorField_symm_eq_of_darbouxChart [FiniteDimensiona
     κ.mfderiv_apply_mfderiv_symm_apply (by simp) hzt _
   refine (hamiltonianVectorField_eq_iff_of_isInvertible_flat
     (hσ.isInvertible_flat _)).2 fun w ↦ ?_
-  rw [hf.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, hd.mfderiv, hκσ _ hys,
-    mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hκκ]
+  rw [hf.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hd.mfderiv, hκσ _ hys,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hκκ]
   set u : ℂ := mfderiv I 𝓘(ℝ, ℂ) κ (κ.symm z) w
   -- On `ℂ`, `i θ z` is the Hamiltonian vector field of `q` at `z`.
   have key : stdComplexSymplecticForm (Complex.I * (θ : ℂ) * z) u =

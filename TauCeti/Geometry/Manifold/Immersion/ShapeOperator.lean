@@ -324,11 +324,13 @@ theorem _root_.ContMDiffAt.mvfderiv_extend_manifoldShapeOperator_apply_of_mem_ma
   have hev : i =ᶠ[𝓝 x] (i ∘ (e.extend I).symm) ∘ e.extend I := by
     filter_upwards [e.open_source.mem_nhds hx] with y hy
     rw [comp_apply, comp_apply, (e.extend I).left_inv (by rwa [e.extend_source])]
-  rw [manifoldShapeOperator_congr_of_eventuallyEq hev, mvfderiv_apply_eq_mfderiv_apply,
+  rw [manifoldShapeOperator_congr_of_eventuallyEq hev,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     hi_ext.mfderiv_manifoldShapeOperator_comp (e.contMDiffAt_extend he hx) hbij,
     manifoldShapeOperator_modelSpace]
   exact congrArg (shapeOperator (i ∘ (e.extend I).symm) (e.extend I x) ν)
-    (mvfderiv_apply_eq_mfderiv_apply (e.extend I) x v).symm
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (e.extend I) x v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm
 
 end Boundaryless
 

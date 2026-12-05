@@ -147,7 +147,8 @@ theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M
   refine ⟨ℓ, ContinuousLinearMap.coe_coe ℓ ▸ hs.injOn_comp (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) hL huL
     (by rw [ContinuousLinearMap.coe_coe, hℓ]; exact one_ne_zero), ?_⟩
   rw [ℓ.mvfderiv_comp_apply ((contMDiffAt_of_mem_maximalAtlas hq hz).mdifferentiableAt hn) τ,
-    mvfderiv_apply_eq_mfderiv_apply, hu, hℓ]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hu, hℓ]
   exact one_pos
 
 /-- **Functions increasing along a common tangent vector orient a curve.** Let `s` be flattened

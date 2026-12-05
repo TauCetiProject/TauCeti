@@ -72,7 +72,7 @@ theorem exists_contMDiff_hasCompactSupport_mvfderiv_eq (x : M) (c : F)
       convert ha.hasMFDerivAt.comp x hchart using 1
       rfl
     ext v
-    rw [mvfderiv_apply_eq_mfderiv_apply, hd.mfderiv]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hd.mfderiv]
     -- `hd` reads `L v` in the target tangent synonym; its underlying vector is still `L v`.
     rfl
 

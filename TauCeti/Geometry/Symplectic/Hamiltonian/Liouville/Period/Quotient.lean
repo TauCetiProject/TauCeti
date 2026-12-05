@@ -153,7 +153,9 @@ theorem isClosedLatticeFamily_periodLatticeFamily :
     have hab := (hloc b (hUsub hb).2).contMDiffAt.mdifferentiableAt (by simp)
     funext i
     refine ContinuousLinearMap.ext fun v ↦ ?_
-    rw [degreeOneEquiv_developingForm_apply, ← mvfderiv_apply_eq_mfderiv_apply, hGa.mvfderiv_eq,
+    rw [degreeOneEquiv_developingForm_apply, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply,
+      hGa.mvfderiv_eq,
       mvfderiv_apply_apply hab v i, smul_apply, smul_eq_mul]
   have hli (b : B) (hb : b ∈ U) :
       LinearIndependent ℝ fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) := by

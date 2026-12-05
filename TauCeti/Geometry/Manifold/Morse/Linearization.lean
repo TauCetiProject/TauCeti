@@ -62,8 +62,8 @@ theorem mvfderiv_trivializationAt_mvfderiv_apply_apply (hf : ContMDiffAt I 𝓘(
     simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates,
       TangentBundle.continuousLinearMapAt_model_space]
     -- `mvfderiv` is `mfderiv` with its values read in the model space `ℝ`. The two sides differ
-    -- only by the identification `TangentSpace 𝓘(ℝ) (f y) = ℝ`, so `rw`/`simp` with
-    -- `mvfderiv_apply_eq_mfderiv_apply` leaves a goal that is not type-correct; close it by `rfl`.
+    -- only by the identification `TangentSpace 𝓘(ℝ) (f y) = ℝ`, which is the identity, so they
+    -- agree by `rfl`.
     rfl
   simp only [dual_trivializationAt_apply_snd]
   rw [← mvfderiv_clm_apply_const hd w v,

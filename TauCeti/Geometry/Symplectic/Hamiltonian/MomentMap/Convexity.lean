@@ -288,7 +288,8 @@ theorem fderiv_comp_symm_apply_apply_of_mem_target
   subst hzy
   have hchain := (mvfderiv_eq_fderiv_apply ((fun y ↦
     (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) z w).symm.trans
-    ((mvfderiv_apply_eq_mfderiv_apply _ z w).trans (mfderiv_comp_apply_of_eq z
+    (((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ z w).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans (mfderiv_comp_apply_of_eq z
       (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp))
       (chart.symm.mdifferentiableAt (by simp) hz) rfl w))
   exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply _ _)) ξ)
@@ -325,12 +326,14 @@ theorem fderiv_comp_symm_apply_eq_stdSymplecticForm
     have hs := chart_symm_zero hx hcx
     have h0 := zero_mem_chart_target hx hcx
     subst hs
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
+    exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans
       (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
   refine ((fderiv_comp_symm_apply_apply h hx hcx w ξ).trans
     ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _))).trans ?_
   refine (congrArg (stdSymplecticForm _) hu).trans ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, InfinitesimalAction.fundamental_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, InfinitesimalAction.fundamental_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` vanishes on the vectors whose coordinates of weight

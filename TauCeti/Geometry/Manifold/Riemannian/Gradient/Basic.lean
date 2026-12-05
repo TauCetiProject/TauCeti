@@ -534,7 +534,7 @@ theorem eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient
         = fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)
             (e.continuousLinearMapAt ℝ y (e.symmL ℝ y w)) := by rw [h2]
       _ = mvfderiv I f y (e.symmL ℝ y w) := by
-        rw [mvfderiv_apply_eq_mfderiv_apply]
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
         exact (DFunLike.congr_fun hmf (e.symmL ℝ y w)).symm
   rw [norm_mgradient_eq_norm_mvfderiv]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
@@ -571,7 +571,7 @@ theorem eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm
   have hfac : mvfderiv I f y = (ℓ ∘L e.continuousLinearMapAt ℝ p) ∘L
       (e.symmL ℝ p ∘L e.continuousLinearMapAt ℝ y) := by
     ext v
-    rw [mvfderiv_apply_eq_mfderiv_apply, hmf]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hmf]
     simp only [ContinuousLinearMap.comp_apply, e.continuousLinearMapAt_symmL hp, ℓ]
     -- The two sides write the tangent bundle as `TangentSpace I` and as its eta-expansion.
     rfl

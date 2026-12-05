@@ -545,7 +545,8 @@ theorem IsLeviCivitaConnection.mvfderiv_christoffelSymbol_eq_christoffelDerivOfJ
     eventually_of_mem htarget fun z hz ↦ by
       simp only [Function.comp_apply, (extChartAt I x₀).right_inv hz]
   rw [Filter.EventuallyEq.mvfderiv_eq (h.christoffelSymbol_eventuallyEq b hy hint i j k),
-    hfun, mvfderiv_apply_eq_mfderiv_apply, TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy
+    hfun, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy
       ((hasFDerivAt_repr_christoffelSecondKind b hG hnd i j k).differentiableAt
         |>.congr_of_eventuallyEq hloc)]
   -- The tangent space of the model is `E` itself, which the generic rewrites cannot see.

@@ -71,7 +71,8 @@ theorem isLocalDiffeomorph_homeomorphProjectivization_comp_mk :
   have hvker : e (D v) ∈ ℝ ∙ F x := by
     have h : mfderiv (𝓡 n) 𝓘(ℝ, Fin (n + 1) → ℝ) F x v = e (D v) :=
       (DFunLike.congr_fun hcomp v).trans
-        (congrArg e (mvfderiv_apply_eq_mfderiv_apply ((↑) : sphere (0 : E) 1 → E) x v).symm)
+        (congrArg e
+          (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply ((↑) : sphere (0 : E) 1 → E) x v).symm)
     exact h ▸ Submodule.mem_comap.mp hv
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hvker
   have hrad : D v ∈ ℝ ∙ (x : E) :=

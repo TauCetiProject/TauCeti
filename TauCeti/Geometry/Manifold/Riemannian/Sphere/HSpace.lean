@@ -267,7 +267,8 @@ theorem exists_continuous_linearIndependent_finCons_of_tangentFrame
     (sphereTangentEquiv x (v i x)).property
   refine ⟨V, fun i ↦ ?_, fun x ↦ ?_⟩
   · have hpush := contMDiff_tangentBundle_sphere_iff.mp (contMDiff_zero_iff.mpr (hv i))
-    simpa only [V, coe_sphereTangentEquiv_apply, mvfderiv_apply_eq_mfderiv_apply] using
+    simpa only [V, coe_sphereTangentEquiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] using
       hpush.continuous
   · have hVli : LinearIndependent ℝ fun i ↦ V i x := by
       rw [← linearIndependent_sphereTangentField_iff (n := n) (fun i x ↦ hVorth i x) x]

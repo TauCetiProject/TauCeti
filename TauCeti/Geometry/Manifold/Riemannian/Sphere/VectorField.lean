@@ -80,7 +80,9 @@ theorem contMDiff_tangentBundle_sphere_iff {m : ℕ∞ω}
     refine (contMDiff_coe_sphere (E := E) (n := n) (m := ω) x₀).vectorField_of_mfderiv
       (m := m) le_top (hasLeftInverse_mfderiv_coe_sphere x₀) ?_
     refine Bundle.contMDiffAt_totalSpace_iff.mpr ⟨contMDiff_coe_sphere x₀, ?_⟩
-    simpa only [trivializationAt_model_space_apply, ← mvfderiv_apply_eq_mfderiv_apply] using
+    simpa only [trivializationAt_model_space_apply,
+      mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply] using
       hpush x₀
 
 /-- Lift an ambient map `V : sphere (0 : E) 1 → E` pointwise orthogonal to the radius vector to a
@@ -163,7 +165,8 @@ theorem mfderiv_coe_sphereTangentField (V : sphere (0 : E) 1 → E)
 theorem mvfderiv_coe_sphereTangentField (V : sphere (0 : E) 1 → E)
     (hV : ∀ x : sphere (0 : E) 1, V x ∈ (ℝ ∙ (x : E))ᗮ) (x : sphere (0 : E) 1) :
     mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x (sphereTangentField (n := n) V hV x) = V x := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_coe_sphereTangentField]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_coe_sphereTangentField]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- The round inner product of two lifted ambient tangent fields equals their ambient inner
 product. -/

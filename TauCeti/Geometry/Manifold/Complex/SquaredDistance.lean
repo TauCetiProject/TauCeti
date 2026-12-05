@@ -71,8 +71,9 @@ theorem manifoldLeviForm_norm_sq_sub_comp_apply
     (mdifferentiableAt_const (I := 𝓘(ℂ, E)) (c := a) (x := x))
   simp only [mvfderiv_const, sub_zero, Pi.sub_def] at hd
   -- The vectors `v w : E` are passed explicitly, so that they are elaborated as tangent vectors.
-  rw [← hd, mvfderiv_apply_eq_mfderiv_apply (fun y ↦ i y - a) x v,
-    mvfderiv_apply_eq_mfderiv_apply (fun y ↦ i y - a) x w]
+  rw [← hd, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (fun y ↦ i y - a) x v,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (fun y ↦ i y - a) x w,
+    NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply]
   rw [manifoldLeviForm_eq_leviForm, leviForm_norm_sq] at h
   simpa only [comp_def] using h.trans (innerₛₗ_apply_apply ℂ _ _)
 
@@ -139,7 +140,9 @@ theorem hessianQuadraticForm_norm_sq_sub_comp_add_I_smul_of_mem_maximalAtlas
     (contMDiffAt_norm_sq_sub_comp hi) hcrit v)
   rw [re_manifoldLeviForm_norm_sq_sub_comp_apply_self hi, Complex.ofReal_re] at h
   -- The chart derivative is read in the model space using the vector-valued API.
-  rw [mvfderiv_apply_eq_mfderiv_apply e x v, mvfderiv_apply_eq_mfderiv_apply e x (I • v)]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply e x v,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply e x (I • v),
+    NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply]
   linarith
 
 /-- At a critical point of squared distance along a holomorphic immersion, the real

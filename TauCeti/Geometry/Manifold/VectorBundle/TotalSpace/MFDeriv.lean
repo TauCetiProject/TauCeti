@@ -94,10 +94,11 @@ theorem mvfderiv_extChartAt_proj_apply [IsManifold IB 1 B] {b₀ : B} {x : Total
   refine (mvfderiv_comp_apply (g := extChartAt IB b₀) (f := π F V) x
     (mdifferentiableAt_extChartAt hx) (mdifferentiableAt_proj V) v).trans ?_
   rw [Bundle.mfderiv_proj_apply]
-  refine (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans ?_
+  refine (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans ?_
   rw [(hasMFDerivAt_extChartAt hx).mfderiv, mfderiv_chartAt_eq_tangentCoordChange hx]
-  -- The two sides differ only in the type ascription of `v.1`, in `TangentSpace IB x.proj` on the
-  -- left and in the model `EB` on the right, which are the same type by definition.
+  -- The two sides differ only by the identification of the tangent space of `EB` with `EB`, which
+  -- is the identity, and in the type ascription of `v.1`, in `TangentSpace IB x.proj` on the left
+  -- and in the model `EB` on the right, which are the same type by definition.
   rfl
 
 section General
@@ -301,7 +302,9 @@ theorem mfderiv_totalSpaceMk {s : ∀ x, V x} {b : B}
   · set c := fun y ↦ (trivializationAt F V b (TotalSpace.mk' F y (s y))).2
     -- The fibre coordinate is valued in `F`, where `mfderiv` and `mvfderiv` agree.
     have key : (mfderiv IB 𝓘(𝕜, F) c b : EB →L[𝕜] F) = mvfderiv IB c b :=
-      ContinuousLinearMap.ext fun u ↦ (mvfderiv_apply_eq_mfderiv_apply c b u).symm
+      ContinuousLinearMap.ext fun u ↦
+        ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply c b u).trans
+          (NormedSpace.fromTangentSpace_apply _ _)).symm
     exact ((mdifferentiableAt_totalSpace _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
 
 /-- In the preferred charts at `b` and at `s b`, the tangent space of the graph of a section `s`,

@@ -215,7 +215,7 @@ theorem isClosed_of_degreeOneEquiv_eq_smul_mfderiv {φ : SmoothForm I M F 1} {f 
     ext v
     rw [map_smul, ContMDiffSection.coe_smul, Pi.smul_apply, smul_apply,
       degreeOneEquiv_mextDerivₗ, ofFunction_apply_zero, ContMDiffMap.coeFn_mk,
-      mvfderiv_apply_eq_mfderiv_apply]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact h x v
   rw [hφ]
   exact (isClosed_mextDerivₗ _).smul c

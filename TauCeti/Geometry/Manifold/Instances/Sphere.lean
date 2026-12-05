@@ -826,7 +826,7 @@ theorem smul_deriv_coe_comp_circleExp
     (f := ((↑) : sphere (0 : E) 1 → E) ∘ f) (t := t)) s
   rw [ContinuousLinearMap.toSpanSingleton_apply] at h
   refine h.trans ?_
-  rw [← mvfderiv_comp_apply _ hc hf, mvfderiv_apply_eq_mfderiv_apply]
+  rw [← mvfderiv_comp_apply _ hc hf, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- Both sides apply the derivative of `(↑) ∘ f` to the same tangent vector.
   rfl
 

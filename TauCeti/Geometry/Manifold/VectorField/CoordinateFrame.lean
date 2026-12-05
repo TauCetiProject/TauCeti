@@ -118,7 +118,7 @@ theorem _root_.Module.Basis.mvfderiv_localFrame_trivializationAt_eq_fderivWithin
     (fderivWithin_comp_extChartAt_symm (I := I) (f := g) x₀ hx')
   rw [← symmL_basis_eq_localFrame b (by simpa using hx) i,
     TangentBundle.symmL_trivializationAt_eq_core hx, tangentBundleCore_coordChange_achart,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hcomp.symm
 
 /-- At a point in the chart target, the derivative in a basis direction within the model range
@@ -241,7 +241,8 @@ theorem exists_eventually_sum_smul_mvfderiv_eq (x : M) :
   have hdual (j l : Fin (Module.finrank ℝ E)) :
       mvfderiv I (fun z ↦ φ j (F z)) y (B l) = if l = j then 1 else 0 := by
     rw [show (fun z ↦ φ j (F z)) = φ j ∘ F from rfl, (φ j).mvfderiv_comp_apply hFd,
-      hFy.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, ← e.localFrame_apply_of_mem_baseSet b hy,
+      hFy.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, ← e.localFrame_apply_of_mem_baseSet b hy,
       mfderiv_extChartAt_localFrame_trivializationAt b x (he ▸ hy) l]
     simp [φ, b.coord_apply, Finsupp.single_apply]
   refine ContinuousLinearMap.coe_injective (B.ext fun l ↦ ?_)

@@ -238,12 +238,15 @@ theorem map_fromTangentSpace_fixedTangentSubspace {p : E} (hp : p ∈ fixedPoint
   constructor
   · rintro ⟨v, hv, rfl⟩ k
     simpa [NormedSpace.fromTangentSpace_apply] using
-      ((mvfderiv_smul_left (𝕜 := ℝ) k p v).symm.trans (mvfderiv_apply_eq_mfderiv_apply _ p v)).trans
+      ((mvfderiv_smul_left (𝕜 := ℝ) k p v).symm.trans
+        ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ p v).trans
+          (NormedSpace.fromTangentSpace_apply _ _))).trans
         ((mem_fixedTangentSubspace_iff_of_mem_fixedPoints hp).1 hv k)
   · intro hw
     refine ⟨(NormedSpace.fromTangentSpace p).symm w,
       (mem_fixedTangentSubspace_iff_of_mem_fixedPoints hp).2 fun k ↦ ?_, by simp⟩
-    refine (mvfderiv_apply_eq_mfderiv_apply (fun x : E ↦ k • x) p _).symm.trans <|
+    refine ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (fun x : E ↦ k • x) p _).trans
+      (NormedSpace.fromTangentSpace_symm_apply _ _)).trans <|
       (mvfderiv_smul_left k p _).trans ?_
     rw [ContinuousLinearEquiv.apply_symm_apply]
     simpa [NormedSpace.fromTangentSpace_symm_apply] using hw k

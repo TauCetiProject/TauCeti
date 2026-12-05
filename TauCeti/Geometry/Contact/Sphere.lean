@@ -134,7 +134,8 @@ theorem isTransverseAlong_smul_coe_sphere {c : ℝ} (hc : c ≠ 0) :
   refine isTransverseAlong_iff.2 fun x ⟨v, hv⟩ ↦ hc ?_
   have hmem : c • (x : E) ∈ (ℝ ∙ (x : E))ᗮ := by
     rw [← range_mvfderiv_subtypeVal (n := n)]
-    exact ⟨v, (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans hv⟩
+    exact ⟨v, ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans hv⟩
   have h := Submodule.inner_right_of_mem_orthogonal (Submodule.mem_span_singleton_self _) hmem
   rwa [inner_smul_right, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow,
     mul_one] at h
@@ -178,7 +179,9 @@ theorem sphereContactForm_apply (x : sphere (0 : E) 1) (v : TangentSpace (𝓡 n
     rfl
   rw [sphereContactForm, SmoothForm.mpullback_apply, hv]
   exact (ω.radialPrimitive_apply _ _).trans
-    (congrArg (fun u ↦ 2⁻¹ * ω (x : E) u) (mvfderiv_apply_eq_mfderiv_apply _ _ _).symm)
+    (congrArg (fun u ↦ 2⁻¹ * ω (x : E) u)
+      ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+        (NormedSpace.fromTangentSpace_apply _ _)).symm)
 
 /-- The exterior derivative of the contact form of the sphere is the restriction of `ω`. -/
 @[simp]
@@ -198,7 +201,10 @@ theorem mextDeriv_sphereContactForm_apply (x : sphere (0 : E) 1) (v w : TangentS
     ← mpullback_mextDeriv contMDiff_coe_sphere hrad, mpullback_apply,
     mextDeriv_radialPrimitive, hv, ← SmoothBundleForm.eval₂_apply]
   exact (ω.constSmooth_apply _ _ _).trans (congrArg₂ (fun a b ↦ ω a b)
-    (mvfderiv_apply_eq_mfderiv_apply _ _ _).symm (mvfderiv_apply_eq_mfderiv_apply _ _ _).symm)
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm)
 
 /-- **The standard contact form of the sphere.** The restriction to the unit sphere of the radial
 primitive `λₓ(v) = ω(x, v) / 2` of a linear symplectic form is a contact form. -/
@@ -207,7 +213,8 @@ theorem isContactForm_sphereContactForm : (ω.sphereContactForm n).IsContactForm
     ω.isNondegenerate_constSmooth contMDiff_coe_sphere (fun x ↦ ?_) ?_
   · intro v w hvw
     apply injective_mvfderiv_subtypeVal_sphere (n := n) x
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hvw]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hvw]
   · rw [finrank_euclideanSpace_fin, (Fact.out : finrank ℝ E = n + 1)]
 
 /-- **The Reeb vector field of the sphere.** Let `K` be a map with `ω(u, K v) = ⟪u, v⟫` for all
@@ -384,8 +391,9 @@ theorem isMIntegralCurve_reebVectorField_sphereContactForm_iff {c : ℝ}
   have hR (x : sphere (0 : E) 1) :
       mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x
         ((ω.sphereContactForm n).reebVectorField x) = (2 / c) • J (x : E) := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, ω.mvfderiv_reebVectorField_sphereContactForm hK x,
-      smul_smul, div_eq_mul_inv]
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply,
+      ω.mvfderiv_reebVectorField_sphereContactForm hK x, smul_smul, div_eq_mul_inv]
   have hcoe (x : sphere (0 : E) 1) :
       HasMFDerivAt (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x
         (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x) :=

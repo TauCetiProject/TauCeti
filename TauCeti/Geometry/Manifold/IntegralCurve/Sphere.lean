@@ -74,7 +74,7 @@ theorem isMIntegralCurve_codRestrict_sphere {X : (x : sphere (0 : E) 1) → Tang
   refine Eq.trans ?_ (one_smul ℝ _).symm
   -- Compare the velocities after pushing them forward along the injective inclusion.
   refine injective_mvfderiv_subtypeVal_sphere (n := n) (γ t) ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hv
 
 end TauCeti

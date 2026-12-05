@@ -129,7 +129,8 @@ theorem liftQ_distributionLeviForm_cartanDistribution
   -- in the trivialization at `x`.
   have hc := coordCartanForm_mvfderiv_extChartAt (mem_baseSet_self (H := H) ℝ V j.proj)
     (mdifferentiableAt_extChartAt (mem_chart_source _ j)) w
-  rw [coordCartanForm_apply, mvfderiv_apply_eq_mfderiv_apply, ← hκ_def] at hc
+  rw [coordCartanForm_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, ← hκ_def] at hc
   simp only [hid] at hθ hc
   rw [hθ] at hc
   rw [← hw, Submodule.mkQ_apply, Submodule.liftQ_apply, ContinuousLinearMap.coe_coe, hc,

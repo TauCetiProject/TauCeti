@@ -51,12 +51,13 @@ theorem immersionSecondFundamentalForm_parametrization_radial
       (0 : Π x : M, TangentSpace I x) q
     simp only [Pi.zero_apply] at ht
     rw [← ht, ContinuousLinearEquiv.symm_apply_apply] at h_radial
-    exact (mvfderiv_apply_eq_mfderiv_apply (parametrization f) q
-      (prodVectorField radialVector 0 q)).symm.trans h_radial
+    exact ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (parametrization f) q
+      (prodVectorField radialVector 0 q)).trans
+        (NormedSpace.fromTangentSpace_symm_apply _ _)).trans h_radial
   have h_snd : MDifferentiableAt (𝓘(ℝ).prod I) 𝓘(ℝ, F) (f ∘ Prod.snd) p :=
     hf.self_of_nhds.comp p mdifferentiableAt_snd
   have h_deriv := mvfderiv_comp_snd_apply f p (X p)
-  rw [mvfderiv_apply_eq_mfderiv_apply] at h_deriv
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at h_deriv
   have h_project :
       (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ, F) (f ∘ Prod.snd) p (X p)) =
         (NormedSpace.fromTangentSpace (𝕜 := ℝ) (parametrization f p)).symm
@@ -98,12 +99,14 @@ theorem immersionSecondFundamentalForm_parametrization_link
       (0 : Π r : radiusDomain, TangentSpace 𝓘(ℝ) r) Y q
     simp only [Pi.zero_apply] at ht
     rw [← ht, ContinuousLinearEquiv.symm_apply_apply] at hl
-    exact (mvfderiv_apply_eq_mfderiv_apply (parametrization f) q
-      (prodVectorField 0 Y q)).symm.trans (hl.trans (parametrization_def g q).symm)
+    exact ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (parametrization f) q
+      (prodVectorField 0 Y q)).trans (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
+        (hl.trans (parametrization_def g q).symm)
   have hg : MDifferentiableAt I 𝓘(ℝ, F) g p.2 :=
     mdifferentiableAt_mvfderiv_apply hf le_rfl hY
   have h_deriv := mvfderiv_parametrization_apply hg (X p)
-  rw [mvfderiv_apply_eq_mfderiv_apply] at h_deriv
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply] at h_deriv
   have h_project :
       (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ, F) (parametrization g) p (X p)) =
         (NormedSpace.fromTangentSpace (𝕜 := ℝ) (parametrization f p)).symm

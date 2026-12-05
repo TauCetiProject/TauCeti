@@ -200,7 +200,8 @@ theorem mvfderiv_coordChangeL_apply {b b₀ : M} (hb : b ∈ baseSet (H := H) F 
     hasMFDerivWithinAt_iff_hasFDerivWithinAt.2 (hasFDerivWithinAt_fiberCoordChange hbb hb)
   have hcomp := (hf.comp b (hasMFDerivAt_extChartAt (I := I) hsrc).hasMFDerivWithinAt
     fun x _ ↦ mem_range_self _).hasMFDerivAt (s := univ) univ_mem
-  rw [hev.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, hcomp.mfderiv,
+  rw [hev.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hcomp.mfderiv,
     ← mfderiv_chartAt_eq_tangentCoordChange hsrc]
   -- This is `ContinuousLinearMap.comp_apply`, which does not rewrite here because the tangent
   -- spaces are type synonyms of the model spaces `E` and `F →L[𝕜] F`.
@@ -217,8 +218,8 @@ theorem mvfderiv_trivializationAt_proj_snd_fst_apply
       v.2.1 := by
   have he := (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (n := 1) (IB := I)
     (F := F × (E →L[𝕜] F)) (E := FirstJetBundle I F V) j).mdifferentiableAt one_ne_zero
-  rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-    Bundle.TotalSpace.mfderiv_trivializationAt_snd]
+  rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, Bundle.TotalSpace.mfderiv_trivializationAt_snd]
   exact congrArg Prod.fst
     (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) v)
 
@@ -503,7 +504,7 @@ theorem mfderiv_mem_cartanDistribution_iff {σ : Π x, FirstJetBundle I F V x} {
   have hval (u : TangentSpace I x) :
       (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (jet I F s x).2 u :=
     calc (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (mvfderiv I φ x u).1 :=
-          congrArg Prod.fst (mvfderiv_apply_eq_mfderiv_apply φ x u).symm
+          congrArg Prod.fst (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply φ x u).symm
       _ = mvfderiv I (fun y ↦ (φ y).1) x u := (hφ.mvfderiv_fst_apply u).symm
       _ = (jet I F s x).2 u := by
           rw [hev.mvfderiv_eq]

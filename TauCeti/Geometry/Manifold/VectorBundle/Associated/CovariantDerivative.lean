@@ -277,7 +277,8 @@ private theorem frameCovariantDerivative_apply_eq {s : ∀ y, P y} {u : B → F}
       Module.Basis.coord_apply]
     simp only [hfy]
   rw [Manifold.frameCovariantDerivative_eq_symmL_comp _ hgu.hasMFDerivAt hcoeff hxV]
-  simp only [Function.comp_def, mvfderiv_apply_eq_mfderiv_apply]
+  simp only [Function.comp_def, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   exact ContinuousLinearMap.comp_apply _ _ v
 
 /-- **The local expression of the induced covariant derivative.** Let `A` be a connection form,
@@ -359,7 +360,7 @@ private theorem covariantDerivative_apply_eq_symmL
   rw [covariantDerivative_apply, add_apply,
     Manifold.frameCovariantDerivative_eq_symmL_comp _ hu.hasMFDerivAt hcoeff hxV,
     connectionTerm_apply_apply, Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hxV,
-    hσ.self_of_nhds, map_add, mvfderiv_apply_eq_mfderiv_apply]
+    hσ.self_of_nhds, map_add, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The first term is the composite of the chart inverse with the derivative, evaluated at `v`.
   rfl
 

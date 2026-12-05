@@ -160,7 +160,7 @@ private theorem add_tangentEndomorphism_eq_iff (φ : OpenPartialHomeomorph X ℂ
   have hc : mfderiv I 𝓘(ℝ, E) ψ (ψ.symm w) (mfderiv 𝓘(ℝ, E) I ψ.symm w (D 1)) = D 1 :=
     mfderiv_chartAt_extendTrans_symm y₀ hw _
   rw [← hinj.eq_iff, map_add, map_smul, hc, hF,
-    InhomogeneousTerm.chartTerm_apply, mvfderiv_apply_eq_mfderiv_apply]
+    InhomogeneousTerm.chartTerm_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The two sides differ only in their additions and scalar multiplications: on the left those
   -- of the tangent space `TangentSpace 𝓘(ℝ, E) w`, on the right those of `E`, which are the same
   -- by the definition of `TangentSpace`.

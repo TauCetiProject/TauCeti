@@ -338,7 +338,7 @@ theorem roughLaplacian_trivialAddInner_one (Y : Cₛ^∞⟮I; E, (TangentSpace I
     rw [hWx] at hS hLC
     rw [hS]
     simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul]
-    rw [mvfderiv_apply_eq_mfderiv_apply] at hLC ⊢
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hLC ⊢
     rw [hLC]
     ring
   rw [roughLaplacian_eq_sum cov covT _ x b, TauCeti.Manifold.divergence_eq_sum_inner I _ x b,

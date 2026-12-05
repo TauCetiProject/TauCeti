@@ -282,7 +282,8 @@ private theorem mextDerivₗ_pairing_apply (ha : ContMDiff I 𝓘(ℝ, ι → �
     (w : TangentSpace (𝓘(ℝ, ι → ℝ).prod I) x) :
     (mextDerivₗ (𝓘(ℝ, ι → ℝ).prod I) 0 (SmoothForm.ofFunction (pairing p ha))).val x ![w] =
       -∑ j, (-(p * x.1 j) * mfderiv I 𝓘(ℝ, ι → ℝ) a x.2 w.2 j + a x.2 j * -(p * w.1 j)) := by
-  rw [mextDerivₗ_zero_apply, SmoothForm.ofFunction_apply_zero, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mextDerivₗ_zero_apply, SmoothForm.ofFunction_apply_zero,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact mfderiv_pairing_apply p ha x w
 
 omit [Fact (0 < p)] in

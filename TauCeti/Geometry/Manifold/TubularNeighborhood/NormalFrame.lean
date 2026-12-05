@@ -137,8 +137,8 @@ theorem hasFDerivAt_comp_of_eventually_sub_mem_normalSubspace
   have hrange (h : V) : D h ∈ (normalSubspace I f x)ᗮ := by
     have hD : D h = mfderiv I 𝓘(ℝ, V) f (r (f x)) (mfderiv 𝓘(ℝ, V) I r (f x) h) :=
       (mvfderiv_eq_fderiv_apply (f ∘ r) (f x) h).symm.trans
-        ((mvfderiv_apply_eq_mfderiv_apply (f ∘ r) (f x) h).trans
-          (mfderiv_comp_apply (f x) hfx hrd h))
+        (((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (f ∘ r) (f x) h).trans
+          (NormedSpace.fromTangentSpace_apply _ _)).trans (mfderiv_comp_apply (f x) hfx hrd h))
     have : D h ∈ (normalSubspace I f (r (f x)))ᗮ := fun u hu ↦ by
       rw [hD]
       exact mem_normalSubspace_iff.mp hu _
