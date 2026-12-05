@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import Mathlib.Analysis.MeanInequalities
-import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # The identity operator: the Marcinkiewicz constant is not sharp
