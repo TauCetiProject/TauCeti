@@ -55,12 +55,14 @@ theorem mem_weightPiece (b : Module.Basis ι R H) {w : ℕ}
 
 /-- A creation-weight piece is the image of the corresponding weighted polynomial piece
 under the inverse coordinate equivalence. -/
-theorem weightPiece_eq_map (b : Module.Basis ι R H) (w : ℕ) :
-    weightPiece b w =
+theorem weightPiece_eq_map (b : Module.Basis ι R H) :
+    weightPiece b = fun w =>
       (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w).map
         (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm.toLinearMap := by
+  funext w
   rw [weightPiece, Submodule.comap_equiv_eq_map_symm]
-  congr 1
+  -- The inverse linear map is definitionally the underlying map of the inverse algebra equivalence.
+  rfl
 
 /-- Polynomial coordinates restrict to a linear equivalence on every creation-weight piece. -/
 def weightPieceEquiv (b : Module.Basis ι R H) (w : ℕ) :
@@ -69,13 +71,24 @@ def weightPieceEquiv (b : Module.Basis ι R H) (w : ℕ) :
   (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).toLinearEquiv.ofSubmodule'
     (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w)
 
+/-- The restricted coordinate equivalence agrees with polynomial coordinates on Fock states. -/
+@[simp]
+theorem coe_weightPieceEquiv_apply (b : Module.Basis ι R H) (w : ℕ)
+    (x : weightPiece b w) :
+    (weightPieceEquiv b w x : MvPolynomial (Σ _ : ℕ, ι) R) =
+      SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) x := rfl
+
+/-- The inverse restricted coordinate equivalence agrees with the inverse polynomial map. -/
+@[simp]
+theorem coe_weightPieceEquiv_symm_apply (b : Module.Basis ι R H) (w : ℕ)
+    (x : MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w) :
+    ((weightPieceEquiv b w).symm x : TauCeti.HeisenbergFockSpace R H) =
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm x := rfl
+
 /-- Creation-weight pieces form an internal direct sum, for any basis index type. -/
 theorem isInternal_weightPiece (b : Module.Basis ι R H) :
     DirectSum.IsInternal (weightPiece b) := by
-  rw [show weightPiece b = fun w =>
-    (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w).map
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm.toLinearMap from
-    funext (weightPiece_eq_map b)]
+  rw [weightPiece_eq_map]
   exact MvPolynomial.WeightedHomogeneousSubmodule.isInternal_map
     (fun p : Σ _ : ℕ, ι => p.1 + 1)
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
@@ -86,10 +99,7 @@ instance (b : Module.Basis ι R H) : DirectSum.Decomposition (weightPiece b) :=
 
 /-- Multiplication of Fock states adds their creation weights. -/
 instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
-  rw [show weightPiece b = fun w =>
-    (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w).map
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm.toLinearMap from
-    funext (weightPiece_eq_map b)]
+  rw [weightPiece_eq_map]
   exact MvPolynomial.WeightedHomogeneousSubmodule.gradedMonoid_map
     (fun p : Σ _ : ℕ, ι => p.1 + 1)
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
