@@ -64,7 +64,10 @@ open _root_.MvPowerSeries
 variable {R : Type*} [CommRing R]
 
 /-- **The dimension of a power series ring in finitely many variables.** Over a Noetherian ring
-`R`, `dim R⟦X₁, …, Xₙ⟧ = dim R + n`. -/
+`R`, `dim R⟦X₁, …, Xₙ⟧ = dim R + n`.
+
+The proof is adapted from Mathlib's `MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite`, with
+`PowerSeries.ringKrullDim_of_isNoetherianRing` in place of its polynomial counterpart. -/
 theorem ringKrullDim_of_isNoetherianRing_of_finite [IsNoetherianRing R] {σ : Type*} [Finite σ] :
     ringKrullDim (MvPowerSeries σ R) = ringKrullDim R + Nat.card σ := by
   induction σ using Finite.induction_empty_option with
