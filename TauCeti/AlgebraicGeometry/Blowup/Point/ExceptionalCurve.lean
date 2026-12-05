@@ -9,10 +9,14 @@ public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
+import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
@@ -47,7 +51,7 @@ along the local spectrum identifies this fibre and conormal bundle with the glob
 public section
 
 open CategoryTheory CategoryTheory.Limits IsLocalRing
-open TauCeti TauCeti.AlgebraicGeometry RingTheory.Sequence
+open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules RingTheory.Sequence
 
 universe u
 
@@ -175,6 +179,41 @@ theorem isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint (x : X)
   let I := (X.fromSpecResidueField x).ker
   obtain ⟨e, -, he⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint x hx hdim
   exact ⟨I.isEffectiveCartier_comap_blowupToBase, X.residueField x, inferInstance, e, he⟩
+
+/-- Over a field `k`, the global functions on the exceptional fibre of the blowup of a closed
+point with regular local ring of dimension two form a `k`-vector space whose dimension is the
+residue degree of the point. -/
+theorem finrank_cohomology_zero_trivial_comap_blowupToBase_eq_residueDegree
+    (k : Type u) [Field k] [X.Over (Spec (.of k))] (x : X) (hx : IsClosed ({x} : Set X))
+    [IsRegularLocalRing (X.presheaf.stalk x)] (hdim : ringKrullDim (X.presheaf.stalk x) = 2)
+    [(X.fromSpecResidueField x).ker.blowup.Over (Spec (.of k))]
+    [(X.fromSpecResidueField x).ker.blowupToBase.IsOver (Spec (.of k))] :
+    Module.finrank k (Cohomology (InvertibleSheaf.trivial
+        ((X.fromSpecResidueField x).ker.comap (X.fromSpecResidueField x).ker.blowupToBase).subscheme
+        ).obj 0) =
+      (X ↘ Spec (.of k)).residueDegree x := by
+  obtain ⟨e, he, -⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint x hx hdim
+  let κ := X.residueField x
+  let q := projectiveLine κ ↘ Spec (.of κ)
+  -- The projective line over `κ(x)` lies over `k` through the residue field extension.
+  let : (projectiveLine κ).Over (Spec (.of k)) :=
+    ⟨q ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ))⟩
+  have htower : q ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ)) =
+      (projectiveLine κ ↘ Spec (.of k)) := (rfl)
+  have hπ : (X.fromSpecResidueField x).ker.blowupToBase ≫ (X ↘ Spec (.of k)) =
+      (X.fromSpecResidueField x).ker.blowup ↘ Spec (.of k) :=
+    HomIsOver.comp_over
+  have heOver : e.hom.IsOver (Spec (.of k)) := by
+    constructor
+    rw [over_eq_subschemeι_comp, ← Category.assoc, ← hπ,
+      ← Category.assoc, he.w, Category.assoc, Scheme.fromSpecResidueField_comp_over, htower]
+  have hdeg : (X ↘ Spec (.of k)).residueDegree x = Module.finrank k κ := by
+    have hr := (X ↘ Spec (.of k)).residueDegree_eq_finrank x
+    rw [← Scheme.residueFieldBaseAlgebra_eq_compHom k X x] at hr
+    exact hr
+  rw [← Scheme.Hom.finrank_cohomology_trivial_of_isIso e.hom k 0,
+    Scheme.Modules.finrank_cohomology_eq_finrank_mul htower,
+    projectiveLine.finrank_cohomology_zero_trivial, mul_one, hdeg]
 
 /-- Let `j : ℙ¹_κ ⟶ X'` be a morphism to the blowup `π : X' ⟶ X` of `I` lying over the
 residue-field point at `x`, along which the ideal of the exceptional divisor `E` pulls back to
