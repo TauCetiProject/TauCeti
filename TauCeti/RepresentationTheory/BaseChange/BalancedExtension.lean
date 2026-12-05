@@ -53,14 +53,6 @@ variable {M : Type uM} [AddCommGroup M] [Module k M] [Module k[G] M] [IsScalarTo
 -- activate it here too.
 attribute [local instance low] BalancedExtension.moduleBase
 
-omit [Finite G] in
-/-- The scalar action on the module underlying a scalar-extended representation is given by
-its algebra homomorphism. -/
-private theorem smul_baseChange_asModule (a : K[G])
-    (x : ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule) :
-    a • x = ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom a x :=
-  rfl
-
 private noncomputable def baseChangeOneTmul :
     M →ₛₗ[(MonoidAlgebra.mapRingHom G (algebraMap k K))]
       ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule where
@@ -246,7 +238,15 @@ private noncomputable def baseChangeTmulInv :
       | tmul c m =>
           set t : ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule :=
             c ⊗ₜ[k] m with ht
-          rw [smul_baseChange_asModule]
+          -- The action on the underlying module is the algebra homomorphism's:
+          -- Mathlib's `Representation.asModuleEquiv_map_smul`, read through the
+          -- refl equiv `asModuleEquiv`.
+          have hsm : a • t =
+              ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
+                a t :=
+            Representation.asModuleEquiv_map_smul _ a t
+          rw [hsm]
+          clear hsm
           induction a using MonoidAlgebra.induction_linear with
           | zero =>
               have h0 : ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
@@ -322,13 +322,20 @@ noncomputable def balancedExtensionMonoidAlgebraEquiv :
           -- `change` exposes that application (the coercion of the composite) so
           -- the two computation rules can rewrite it.
           change baseChangeFwd K (baseChangeTmulInv K (c ⊗ₜ[k] m)) = c ⊗ₜ[k] m
-          rw [baseChangeTmulInv_tmul, baseChangeFwd_tmul, smul_baseChange_asModule,
-            baseChangeOneTmul_apply]
+          rw [baseChangeTmulInv_tmul, baseChangeFwd_tmul, baseChangeOneTmul_apply]
           have h1 : ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
                 (MonoidAlgebra.single (1 : G) c) ((1 : K) ⊗ₜ[k] m) = c ⊗ₜ[k] m := by
             rw [Representation.asAlgebraHom_baseChange_single_tmul, mul_one,
               Representation.ofModule'_apply, ← MonoidAlgebra.one_def, one_smul]
-          rw [h1])
+          -- The action on the underlying module is, by the definition of the
+          -- `asModule` module structure (`Module.compHom` of `asAlgebraHom`), the
+          -- algebra homomorphism's action; the `change` unfolds that definition,
+          -- which no rewrite lemma names in this unapplied form.
+          change ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
+              (MonoidAlgebra.single (1 : G) c)
+              (show ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule
+                from (1 : K) ⊗ₜ[k] m) = c ⊗ₜ[k] m
+          exact h1)
     (by
       apply BalancedExtension.hom_ext
       intro m
