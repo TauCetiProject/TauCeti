@@ -63,7 +63,7 @@ pull-back `g^* γ` is the zero class of `g` (`ContinuousMap.zeroClass`), the rel
 normal coordinate of a framed tube is the class pulled back by the collapse
 (`TauCeti.IsFramedTube.zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap`). This
 holds in particular for a function `g` vanishing on the core whose derivative along the fibres of
-the tube is the identity on the zero section
+the tube exists near the zero section, is continuous at the zero section and is the identity there
 (`TauCeti.IsFramedTube.`
 `zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap_of_hasFDerivAt`):
 by the first-order estimate along the zero section
@@ -75,7 +75,7 @@ line bundle with a section as a sum `Σ mₐ cₐ` over the components of the ze
 restricts, on a neighbourhood of its component, to the zero class of a local defining function
 `gₐ`. Given a framed tube around its component, this file identifies that zero class with the
 class pulled back by the collapse of the tube as soon as the derivative of `gₐ` along the fibres of
-the tube is the identity on its core.
+the tube exists near its core, is continuous at the core and is the identity there.
 
 ## Main results
 
@@ -92,7 +92,8 @@ the tube is the identity on its core.
   pulled back by its collapse.
 * `TauCeti.IsFramedTube.`
   `zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap_of_hasFDerivAt`: the same
-  for a function vanishing on the core with derivative the identity along the fibres.
+  for a function vanishing on the core whose derivative along the fibres exists near the core, is
+  continuous at the core and is the identity there.
 
 ## References
 
