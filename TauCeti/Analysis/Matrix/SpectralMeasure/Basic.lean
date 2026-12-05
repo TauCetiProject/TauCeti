@@ -209,8 +209,7 @@ theorem IsHermitian.spectralMeasure_real_Iic {A : Matrix n n 𝕜} (hA : A.IsHer
       (#{i | hA.eigenvalues₀ i ≤ t} : ℝ) / Fintype.card n := by
   classical
   rw [Measure.real, spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
-    ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    toFiniteMeasure_empiricalMeasureOfFintype,
+    empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
     empiricalFiniteMeasure_apply_eq_card_filter measurableSet_Iic, Fintype.card_fin]
   simp [div_eq_inv_mul]
 

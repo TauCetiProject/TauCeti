@@ -181,8 +181,7 @@ private theorem empiricalCdf_eq_cdf [Nonempty κ] (x : κ → ℝ) :
 sequence has as distribution function the empirical distribution function of those terms. -/
 theorem cdf_empiricalMeasure (x : ℕ → ℝ) (n : ℕ) (t : ℝ) :
     cdf (empiricalMeasure x n : Measure ℝ) t = empiricalCdf (fun i : Fin (n + 1) ↦ x i) t := by
-  rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    Probability.toFiniteMeasure_empiricalMeasure, cdf_empiricalFiniteMeasure]
+  rw [Probability.empiricalMeasure_toMeasure_eq_empiricalFiniteMeasure, cdf_empiricalFiniteMeasure]
 
 /-- **Sequence form, indexed by the sample size.** For `n > 0`, the empirical probability measure
 `empiricalMeasure x (n - 1)` of the first `n` terms of a real sequence has as distribution function
@@ -405,8 +404,7 @@ theorem measurable_uncurry_sampleQuantile :
     ext ⟨x, p⟩
     rw [Function.comp_apply, Prod.map_apply, Function.uncurry_apply_pair,
       Function.uncurry_apply_pair, sampleQuantile_eq_quantile,
-      ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-      Probability.toFiniteMeasure_empiricalMeasureOfFintype, id]
+      Probability.empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure, id]
   rw [h]
   exact Measure.measurable_uncurry_quantile_probabilityMeasure.comp
     (Probability.measurable_empiricalMeasureOfFintype.prodMap measurable_id)

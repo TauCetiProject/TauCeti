@@ -303,6 +303,12 @@ theorem toFiniteMeasure_empiricalMeasureOfFintype (x : κ → α) :
     (empiricalMeasureOfFintype x).toFiniteMeasure = empiricalFiniteMeasure x :=
   (rfl)
 
+/-- The measure underlying a finite empirical population is the measure underlying its
+empirical finite measure. -/
+theorem empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure (x : κ → α) :
+    (empiricalMeasureOfFintype x : Measure α) = (empiricalFiniteMeasure x : Measure α) :=
+  (rfl)
+
 /-- The measure underlying a finite empirical population is the normalized sum of its Dirac
 masses. -/
 @[simp]
@@ -375,8 +381,8 @@ theorem empiricalMeasureOfFintype_eq_map_uniformOn [MeasurableSpace κ] [Measura
       x ⁻¹' s = (Finset.univ.filter fun i => x i ∈ s : Finset κ) := by
     ext i
     simp
-  rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    toFiniteMeasure_empiricalMeasureOfFintype, empiricalFiniteMeasure_apply_eq_card_filter hs,
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    empiricalFiniteMeasure_apply_eq_card_filter hs,
     Measure.map_apply (measurable_of_countable x) hs, ProbabilityTheory.uniformOn_univ,
     hpreimage, Measure.count_apply_finset, ENNReal.div_eq_inv_mul]
 
@@ -417,8 +423,7 @@ theorem exists_finset_ae_mem_empiricalMeasureOfFintype [MeasurableSingletonClass
     ∃ s : Finset α, ∀ᵐ y ∂(empiricalMeasureOfFintype x : Measure α), y ∈ s := by
   classical
   refine ⟨Finset.univ.image x, ?_⟩
-  rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    toFiniteMeasure_empiricalMeasureOfFintype]
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
   exact ae_mem_image_empiricalFiniteMeasure x
 
 end FinitePopulation
@@ -438,6 +443,13 @@ theorem toFiniteMeasure_empiricalMeasure (x : ℕ → α) (n : ℕ) :
       empiricalFiniteMeasure (fun i : Fin (n + 1) => x i) := by
   rw [empiricalMeasure]
   exact toFiniteMeasure_empiricalMeasureOfFintype _
+
+/-- The measure underlying the empirical measure of the first `n + 1` terms of a sequence is the
+measure underlying the empirical finite measure of those terms. -/
+theorem empiricalMeasure_toMeasure_eq_empiricalFiniteMeasure (x : ℕ → α) (n : ℕ) :
+    (empiricalMeasure x n : Measure α) =
+      (empiricalFiniteMeasure (fun i : Fin (n + 1) => x i) : Measure α) :=
+  (rfl)
 
 /-- The measure underlying an empirical measure is the uniform finite sum of Dirac measures. -/
 @[simp]
