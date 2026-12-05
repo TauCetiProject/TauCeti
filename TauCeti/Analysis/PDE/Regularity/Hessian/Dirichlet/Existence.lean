@@ -34,7 +34,9 @@ solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds a
 In particular, on a bounded open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary
 (`Set.HasC11GraphBoundary`), the Laplacian is onto `Lᵖ(Ω)` from `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
 (in the `TauCeti` namespace,
-`exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`).
+`exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`),
+and injective there
+(`TauCeti.eq_zero_of_trace_iteratedGradient_eq_zero_of_hasC11GraphBoundary`).
 
 ## The argument
 
@@ -64,7 +66,8 @@ In particular, on a bounded open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph bou
   (`Set.HasC11GraphBoundary.exists_chart_of_mem_frontier`) are those above, and transporting the
   solution back along `g` keeps the trace of the Hessian
   (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage` at
-  `c = 0`).
+  `c = 0`). Uniqueness on the copy passes back to `Ω` in the same way
+  (`TauCeti.Wkp.eq_zero_of_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_zero_of_preimage`).
 
 ## References
 
