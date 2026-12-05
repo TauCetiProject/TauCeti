@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Linear
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Colimit
@@ -274,8 +275,7 @@ def supportedSectionsClosedsFunctor : Closeds X ⥤ ((Opens X)ᵒᵖ ⥤ A) ⥤ 
   map_comp {_ _ S''} _ _ := by simp [← cancel_mono (supportedSectionsι A S'')]
 
 instance : Mono ((supportedSectionsι A S).app P) :=
-  have (W : (Opens X)ᵒᵖ) : Mono (((supportedSectionsι A S).app P).app W) :=
-    inferInstanceAs (Mono (((supportedSectionsι A S).app P).app (op W.unop)))
+  have : ∀ W, Mono (((supportedSectionsι A S).app P).app W) := fun ⟨_⟩ ↦ inferInstance
   NatTrans.mono_of_mono_app _
 
 /-- Taking the sections supported in `S` is additive in the presheaf. -/
@@ -434,11 +434,11 @@ instance supportedCechCohomology_obj_linear (R : Type*) [Semiring R] [Linear R A
 
 /-- Čech cohomology with compact supports is additive in the presheaf. -/
 instance compactSupportCechCohomology_additive : (compactSupportCechCohomology X A n).Additive :=
-  haveI : (Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).flip.Additive :=
-    { map_add := by
-        intros
-        ext K
-        exact Functor.map_add ((supportedCechCohomology X A n).obj K.toCloseds) }
+  haveI (K : Compacts X) :
+      ((Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).obj K).Additive :=
+    supportedCechCohomology_obj_additive n K.toCloseds
+  haveI := Functor.additive_of_flip_obj (Compacts.toClosedsFunctor X ⋙
+    supportedCechCohomology X A n).flip
   inferInstanceAs ((Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).flip ⋙
     colim).Additive
 

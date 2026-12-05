@@ -63,20 +63,11 @@ noncomputable def isLimitMapConeOfIsUnit (F : C ⥤ D) [F.Additive] [F.Linear k]
   lift s := s.π.app (SingleObj.star G) ≫ F.map (hc.lift (averageCone hG J))
   fac s Y := by
     obtain rfl : Y = SingleObj.star G := rfl
-    rw [Functor.mapCone_π_app, Category.assoc, ← F.map_comp, hc.fac, averageCone_π_app,
-      F.map_smul, F.map_sum, Linear.comp_smul, Preadditive.comp_sum]
-    simp_rw [← Functor.comp_map, s.w]
-    simp [← Nat.cast_smul_eq_nsmul k, smul_smul]
+    simp [← F.map_comp, Preadditive.comp_sum, ← Functor.comp_map, s.w,
+      ← Nat.cast_smul_eq_nsmul k, smul_smul]
   uniq s m hm := by
-    -- The averaging retraction is a left inverse of the inclusion of the invariants.
-    have h : c.π.app (SingleObj.star G) ≫ hc.lift (averageCone hG J) = 𝟙 c.pt := by
-      refine hc.hom_ext fun Y ↦ ?_
-      obtain rfl : Y = SingleObj.star G := rfl
-      rw [Category.assoc, hc.fac, averageCone_π_app, Linear.comp_smul, Preadditive.comp_sum]
-      simp_rw [c.w]
-      simp [← Nat.cast_smul_eq_nsmul k, smul_smul]
-    rw [← hm (SingleObj.star G), Functor.mapCone_π_app, Category.assoc, ← F.map_comp, h,
-      F.map_id]
+    rw [← hm (SingleObj.star G), Functor.mapCone_π_app, Category.assoc, ← F.map_comp,
+      π_comp_lift_averageCone hG hc, F.map_id]
     exact (Category.comp_id m).symm
 
 include hG in
