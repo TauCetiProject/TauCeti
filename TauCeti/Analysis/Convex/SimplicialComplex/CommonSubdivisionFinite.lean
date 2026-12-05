@@ -52,7 +52,7 @@ private theorem finite_complex_coordinate_models {K L : SimplicialComplex ℝ E}
         (Finset.mem_biUnion.mpr ⟨s, hL.mem_toFinset.mpr hsL, hv⟩)
   have hspaces : K.space ∪ L.space ⊆ W :=
     union_subset (hsub K subset_union_left) (hsub L subset_union_right)
-  letI : FiniteDimensional ℝ W := FiniteDimensional.span_finset ℝ S
+  let : FiniteDimensional ℝ W := FiniteDimensional.span_finset ℝ S
   let e := (Module.finBasis ℝ W).equivFun
   obtain ⟨f, hf⟩ := e.toLinearMap.exists_extend
   let g := W.subtype.comp e.symm.toLinearMap
