@@ -144,6 +144,33 @@ section Maps
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
+open TopologicalSpace in
+/-- For a closed subset of a Noetherian quasi-sober source, if its image misses the generic
+point of the target then so does the closure of that image.
+
+Adapted from [AxiomMath/MMP](https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/AlgebraicGeometry/Morphisms/GenericSmoothness.lean#L137-L156). -/
+theorem Continuous.notMem_closure_image_of_notMem_image_genericPoint
+    [NoetherianSpace X] [QuasiSober X] [T0Space Y]
+    {f : X → Y} (hf : Continuous f) {Z : Set X} (hZ : IsClosed Z) {η : Y}
+    (hη : ∀ y, η ⤳ y) (hZη : η ∉ f '' Z) : η ∉ closure (f '' Z) := by
+  obtain ⟨S, hS, hSZ⟩ := NoetherianSpace.exists_finset_irreducible (⟨Z, hZ⟩ : Closeds X)
+  have hZeq : Z = ⋃ C ∈ S, (C : Set X) := by
+    simpa [Closeds.coe_finset_sup] using congrArg (fun C : Closeds X ↦ (C : Set X)) hSZ
+  have hcl : closure (f '' Z) ⊆ ⋃ C ∈ S, closure (f '' (C : Set X)) := by
+    rw [hZeq, Set.image_iUnion₂]
+    exact closure_minimal (Set.iUnion₂_mono fun _ _ ↦ subset_closure)
+      (S.finite_toSet.isClosed_biUnion fun _ _ ↦ isClosed_closure)
+  intro hmem
+  obtain ⟨C, hCS, hηC⟩ := Set.mem_iUnion₂.mp (hcl hmem)
+  obtain ⟨g, hg⟩ : ∃ g, IsGenericPoint g (C : Set X) :=
+    ⟨_, (hS ⟨C, hCS⟩).isGenericPoint_genericPoint C.isClosed⟩
+  have h₁ : f '' (C : Set X) ⊆ closure {f g} := by
+    rw [← isGenericPoint_def.mp hg, ← Set.image_singleton]
+    exact image_closure_subset_closure_image hf
+  have hsp : f g ⤳ η :=
+    specializes_iff_mem_closure.mpr (closure_minimal h₁ isClosed_closure hηC)
+  exact hZη ⟨g, hZeq ▸ Set.mem_iUnion₂.mpr ⟨C, hCS, hg.mem⟩, (hsp.antisymm (hη _)).eq⟩
+
 /-- A continuous generalizing map into a quasi-sober space sends component-generic points to
 component-generic points. -/
 theorem GeneralizingMap.mapsTo_genericPoints [QuasiSober Y] {f : X → Y}
