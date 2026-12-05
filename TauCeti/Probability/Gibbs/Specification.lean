@@ -102,19 +102,15 @@ variable {X : Subshift Γ I S}
 
 variable (X) in
 /-- The kernel on a measurable subshift `X` that pulls a family `ν ω` of measures on the
-configurations back to `X`, `ω ↦ (ν ω).comap Subtype.val`. It is measurable for the exterior
-σ-algebra of `Λ` as soon as each mass `ν ω (A)` of a measurable set is. The kernels of the
-specifications built from finite-volume laws are of this form. -/
+configurations back to `X`, `ω ↦ (ν ω).comap Subtype.val`, built with `Kernel.comapRight`. It is
+measurable for the exterior σ-algebra of `Λ` as soon as each mass `ν ω (A)` of a measurable set
+is. The kernels of the specifications built from finite-volume laws are of this form. -/
 noncomputable def comapValKernel (hX : MeasurableSet (X : Set (I → S))) (Λ : Set I)
     (ν : (I → S) → Measure (I → S))
     (hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A) :
     Kernel[X.exterior Λ] X X :=
-  @Kernel.mk _ _ (X.exterior Λ) _ (fun ω ↦ (ν ω.val).comap Subtype.val) <| by
-    refine Measure.measurable_of_measurable_coe (mα := Subtype.instMeasurableSpace)
-      (mβ := X.exterior Λ) _ fun C hC ↦ ?_
-    have hemb : MeasurableEmbedding (Subtype.val : X → I → S) := .subtypeVal hX
-    simp_rw [hemb.comap_apply]
-    exact hν (hemb.measurableSet_image' hC)
+  Kernel.comapRight (@Kernel.mk _ _ (X.exterior Λ) _ (fun ω ↦ ν ω.val) <|
+    Measure.measurable_of_measurable_coe (mβ := X.exterior Λ) _ hν) (.subtypeVal hX)
 
 variable {hX : MeasurableSet (X : Set (I → S))} {Λ : Set I} {ν : (I → S) → Measure (I → S)}
   {hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A}
@@ -128,7 +124,7 @@ theorem comapValKernel_apply_eq_comap (ω : X) :
 @[simp]
 theorem comapValKernel_apply (ω : X) (C : Set X) :
     X.comapValKernel hX Λ ν hν ω C = ν ω.val (Subtype.val '' C) :=
-  (MeasurableEmbedding.subtypeVal (α := I → S) (s := X) hX).comap_apply _ _
+  (MeasurableEmbedding.subtypeVal hX).comap_apply _ _
 
 /-- If `ν ω` is carried by `X`, pushing the measure `X.comapValKernel hX Λ ν hν ω` forward along
 the inclusion of `X` into the configurations gives `ν ω` back. -/
