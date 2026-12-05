@@ -60,8 +60,8 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   `⟪Φ x, m μ - m ν⟫` is `∫ k x y dμ - ∫ k x y dν`.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature`: on a compact space the feature map of a
   continuous kernel is integrable for every finite measure.
-* `Matrix.PosSemidef.integrable_kolmogorovFeature_iff`: a measurable feature map is integrable
-  exactly when `x ↦ √(re (k x x))` is.
+* `Matrix.PosSemidef.integrable_kolmogorovFeature_iff`: an a.e. strongly measurable feature map
+  is integrable exactly when `x ↦ √(re (k x x))` is.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature_of_le`: on a second-countable space the feature
   map of a continuous kernel with bounded diagonal is integrable for every finite measure.
 * `TauCeti.IsUniversalKernel.ext_of_forall_integral_eq`: on a compact metrizable space, finite
