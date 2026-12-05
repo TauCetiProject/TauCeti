@@ -46,6 +46,7 @@ namespace Matroid
 variable {α : Type*} {M : Matroid α} {I : Set α} {e : α}
 
 /-- The rank of a set in the deletion `M ＼ D` is the rank in `M` of its elements outside `D`. -/
+@[simp]
 lemma delete_eRk_eq (M : Matroid α) (D X : Set α) : (M ＼ D).eRk X = M.eRk (X \ D) := by
   rw [delete_eq_restrict, restrict_eRk_eq', ← eRk_inter_ground M (X \ D)]
   congr 1
