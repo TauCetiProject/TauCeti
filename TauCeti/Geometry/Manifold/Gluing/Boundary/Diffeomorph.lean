@@ -328,26 +328,6 @@ theorem congrDiffeomorph_inr (y : N) :
       pushout.inr (seamInl M') (seamInr e'.toHomeomorph) (ψ y) :=
   congrHomeomorph_inr φ ψ he y
 
-/-- The inverse of the diffeomorphism induced on the glued manifolds is `φ⁻¹` on `M'`. -/
-theorem congrDiffeomorph_symm_inl (x : M') :
-    letI := chartedSpace c d e
-    letI := chartedSpace c' d' e'
-    (congrDiffeomorph φ ψ hc hd he).symm
-        (pushout.inl (seamInl M') (seamInr e'.toHomeomorph) x) =
-      pushout.inl (seamInl M) (seamInr e.toHomeomorph) (φ.symm x) := by
-  rw [congrDiffeomorph_symm]
-  exact congrDiffeomorph_inl φ.symm ψ.symm _ _ _ x
-
-/-- The inverse of the diffeomorphism induced on the glued manifolds is `ψ⁻¹` on `N'`. -/
-theorem congrDiffeomorph_symm_inr (y : N') :
-    letI := chartedSpace c d e
-    letI := chartedSpace c' d' e'
-    (congrDiffeomorph φ ψ hc hd he).symm
-        (pushout.inr (seamInl M') (seamInr e'.toHomeomorph) y) =
-      pushout.inr (seamInl M) (seamInr e.toHomeomorph) (ψ.symm y) := by
-  rw [congrDiffeomorph_symm]
-  exact congrDiffeomorph_inr φ.symm ψ.symm _ _ _ y
-
 /-- **The induced diffeomorphism preserves the seam collar.** It moves the point of signed depth
 `t` over `x ∈ ∂M` to the point of signed depth `t` over `φ x ∈ ∂M'`. -/
 theorem congrDiffeomorph_seamCollar (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
