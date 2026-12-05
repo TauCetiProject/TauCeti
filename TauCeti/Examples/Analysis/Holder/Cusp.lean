@@ -131,7 +131,7 @@ theorem one_le_of_holderOnWith_abs_rpow_sub {α : ℝ≥0} (hα0 : 0 < α) (hα1
     (h : HolderOnWith C α (fun x ↦ |x| ^ (α : ℝ) - g x) s) : 1 ≤ C := by
   refine one_le_of_holderOnWith_sub (f := fun x : ℝ ↦ |x| ^ (α : ℝ)) hs ?_
     (hg.tendsto_dist_div_rpow_nhdsNE hα1) h
-  refine Eventually.of_forall fun x ↦ ?_
+  refine Eventually.of_forall fun x ↦ ge_of_eq ?_
   rw [dist_abs_rpow_abs_zero_rpow (NNReal.coe_pos.2 hα0), Real.dist_eq, sub_zero]
 
 end TauCeti.Examples.HolderCusp

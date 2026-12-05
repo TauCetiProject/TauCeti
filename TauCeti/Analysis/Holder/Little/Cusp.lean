@@ -15,7 +15,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 For `0 < α ≤ 1`, the cusp `x ↦ ‖x‖ ^ α` has `α`-Hölder difference quotient
 `‖x‖ ^ α / ‖x‖ ^ α = 1` between `0` and every other point. A function `g` whose quotients at a
 point `x₀`, `dist (g x) (g x₀) / dist x x₀ ^ α`, tend to `0` cannot cancel this: if `f` has
-quotient exactly `1` at `x₀` (`dist (f x) (f x₀) = dist x x₀ ^ α` near `x₀`), then on every
+quotient at least `1` at `x₀` (`dist x x₀ ^ α ≤ dist (f x) (f x₀)` near `x₀`), then on every
 neighbourhood of `x₀` the `α`-Hölder constant of `f - g` is at least `1`
 (`TauCeti.one_le_of_holderOnWith_sub`). The quotients of `g` at `x₀` tend to `0`
 
@@ -39,8 +39,8 @@ truncated cusp is not claimed.
 
 ## Main results
 
-* `TauCeti.one_le_of_holderOnWith_sub`: a function with quotient `1` at `x₀`, minus one whose
-  quotients at `x₀` tend to `0`, has `α`-Hölder constant at least `1` near `x₀`.
+* `TauCeti.one_le_of_holderOnWith_sub`: a function with quotient at least `1` at `x₀`, minus one
+  whose quotients at `x₀` tend to `0`, has `α`-Hölder constant at least `1` near `x₀`.
 * `TauCeti.HolderSpace.one_le_norm_truncatedCusp_sub`,
   `TauCeti.HolderSpace.one_le_infDist_truncatedCusp`: the truncated cusp is at distance at least
   `1` from the little Hölder space.
@@ -65,12 +65,13 @@ namespace TauCeti
 variable {α : ℝ≥0}
 
 /-- **Hölder quotients that tend to zero do not cancel a quotient one.** Let `f` have `α`-Hölder
-difference quotient `1` at `x₀`, `dist (f x) (f x₀) = dist x x₀ ^ α` for `x ≠ x₀` near `x₀`, as the
-cusp `‖x‖ ^ α` has at `0`, and let the quotients `dist (g x) (g x₀) / dist x x₀ ^ α` of `g` tend to
-`0`. Then on every neighbourhood of `x₀` the `α`-Hölder constant of `f - g` is at least `1`. -/
+difference quotient at least `1` at `x₀`, `dist x x₀ ^ α ≤ dist (f x) (f x₀)` for `x ≠ x₀` near
+`x₀`, as the cusp `‖x‖ ^ α` has at `0`, and let the quotients `dist (g x) (g x₀) / dist x x₀ ^ α`
+of `g` tend to `0`. Then on every neighbourhood of `x₀` the `α`-Hölder constant of `f - g` is at
+least `1`. -/
 theorem one_le_of_holderOnWith_sub {X Y : Type*} [MetricSpace X] [SeminormedAddCommGroup Y]
     {f g : X → Y} {x₀ : X} [(𝓝[≠] x₀).NeBot] {C : ℝ≥0} {s : Set X} (hs : s ∈ 𝓝 x₀)
-    (hf : ∀ᶠ x in 𝓝[≠] x₀, dist (f x) (f x₀) = dist x x₀ ^ (α : ℝ))
+    (hf : ∀ᶠ x in 𝓝[≠] x₀, dist x x₀ ^ (α : ℝ) ≤ dist (f x) (f x₀))
     (hg : Tendsto (fun x ↦ dist (g x) (g x₀) / dist x x₀ ^ (α : ℝ)) (𝓝[≠] x₀) (𝓝 0))
     (h : HolderOnWith C α (fun x ↦ f x - g x) s) : 1 ≤ C := by
   by_contra hC
@@ -85,7 +86,6 @@ theorem one_le_of_holderOnWith_sub {X Y : Type*} [MetricSpace X] [SeminormedAddC
   have h₁ := h.dist_le hxs (mem_of_mem_nhds hs)
   have h₂ : dist (f x) (f x₀) ≤ dist (f x - g x) (f x₀ - g x₀) + dist (g x) (g x₀) := by
     simpa using dist_add_add_le (f x - g x) (g x) (f x₀ - g x₀) (g x₀)
-  rw [hxf] at h₂
   linarith
 
 /-! ### The truncated cusp -/
@@ -118,7 +118,7 @@ theorem one_le_norm_truncatedCusp_sub_of_tendsto {g : HolderSpace α E Y}
     rw [← funext (HolderSpace.sub_apply f g)]
     exact (f - g).holderWith_nnnorm.holderOnWith univ
   exact_mod_cast one_le_of_holderOnWith_sub univ_mem
-    (eventually_dist_truncatedCusp hα0 hα1 hv) hg h
+    ((eventually_dist_truncatedCusp hα0 hα1 hv).mono fun _ hx ↦ hx.ge) hg h
 
 include hα0 hα1 hv in
 /-- **The truncated cusp is at distance at least `1` from the little Hölder space**: for every
