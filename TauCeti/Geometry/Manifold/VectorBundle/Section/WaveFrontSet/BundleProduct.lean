@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Produc
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.CutoffFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
-import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!

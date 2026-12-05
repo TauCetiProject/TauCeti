@@ -137,8 +137,9 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
   `Distribution.product_apply_of_apply_eq_integral_left`, `Distribution.ofFun_product`,
   `Distribution.product_ofFun`: the product with a smooth function is multiplication by that
   function.
-* `Distribution.smulLeftCLMOfContDiffOn_product`: multiplying the first factor by a smooth
-  function multiplies the product by it, `(g S) T = g (S T)`.
+* `Distribution.smulLeftCLMOfContDiffOn_product`, `Distribution.product_smulLeftCLMOfContDiffOn`:
+  multiplying either factor by a smooth function multiplies the product by it,
+  `(g S) T = g (S T) = S (g T)`.
 * `Distribution.waveFrontSet_product_subset`: Hörmander's pointwise bound for the wave front set
   of the product.
 * `Distribution.singularSupport_product_subset`: the singular support of `S T` lies in the union
@@ -1234,6 +1235,14 @@ theorem NoOppositeCovectorsOn.smulLeftCLMOfContDiffOn_left {g : E → ℝ}
     NoOppositeCovectorsOn (smulLeftCLMOfContDiffOn hg S) T K :=
   fun x hx y hy ξ hξ ↦ h x hx y hy ξ (waveFrontSet_smulLeftCLMOfContDiffOn_subset S hg hξ).1
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The wave front condition passes to a multiple `g T` of the second factor by a function `g`
+smooth on `Ω`, since `WF(g T) ⊆ WF(T)`. -/
+theorem NoOppositeCovectorsOn.smulLeftCLMOfContDiffOn_right {g : E → ℝ}
+    (h : NoOppositeCovectorsOn S T K) (hg : ContDiffOn ℝ ∞ g Ω) :
+    NoOppositeCovectorsOn S (smulLeftCLMOfContDiffOn hg T) K :=
+  (h.symm.smulLeftCLMOfContDiffOn_left hg).symm
+
 /-- **The product with a multiple.** Multiplying the first factor by a function `g`, real and
 smooth on `Ω`, multiplies the product by `g`: `(g S) T = g (S T)`. -/
 theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
@@ -1266,6 +1275,14 @@ theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞
     · simp [TestFunction.smulLeftCLM_apply, hy]
     · simp [TestFunction.smulLeftCLM_apply, TestFunction.smulLeftCLMOfContDiffOn_apply, ha y hy,
         Complex.real_smul, mul_assoc]
+
+/-- **The product with a multiple, on the right.** Multiplying the second factor by a function
+`g`, real and smooth on `Ω`, multiplies the product by `g`: `S (g T) = g (S T)`. -/
+theorem product_smulLeftCLMOfContDiffOn {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
+    (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
+    S.product (smulLeftCLMOfContDiffOn hg T) (fun x ↦ (h x).smulLeftCLMOfContDiffOn_right hg) =
+      smulLeftCLMOfContDiffOn hg (S.product T h) := by
+  rw [← product_comm, smulLeftCLMOfContDiffOn_product hg fun x ↦ (h x).symm, product_comm]
 
 /-! ### The wave front set of the product -/
 
