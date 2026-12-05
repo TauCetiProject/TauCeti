@@ -67,6 +67,15 @@ theorem coefficient_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : 
     (p : CoordinateSpace n × CoordinateSpace n) : (a.map Φ).coefficient p = Φ (a.coefficient p) :=
   (rfl)
 
+/-- The image under a continuous linear map of a difference of symbols is the difference of the
+images. -/
+@[simp]
+protected theorem map_sub (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a b : Symbol n V W m) :
+    (a - b).map Φ = a.map Φ - b.map Φ := by
+  ext1
+  funext p
+  simp
+
 /-- Mixed derivatives commute with the image under a continuous linear map. -/
 @[simp]
 theorem mixedDeriv_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : Symbol n V W m)

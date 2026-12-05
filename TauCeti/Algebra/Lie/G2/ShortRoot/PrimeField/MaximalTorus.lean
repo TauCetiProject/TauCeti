@@ -40,8 +40,6 @@ namespace TauCeti.G2ShortRoot.PrimeField
 
 noncomputable section
 
-local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
-
 /-- Restriction of carrier coordinates to its rank-two weight torus. -/
 abbrev weightTorusCoordinateMap := CommHopfAlgCat.commonKernelLift generator (.inr ())
 

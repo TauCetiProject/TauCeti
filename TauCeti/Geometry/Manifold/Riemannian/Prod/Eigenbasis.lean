@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 public import TauCeti.Analysis.InnerProductSpace.L2.Product
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.L2
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenbasis
@@ -35,6 +36,9 @@ Hilbert bases of `L²(M)` and `L²(N)`, as provided by
   the class of `uᵢ ⊠ vⱼ` is the pointwise product of the classes of `uᵢ` and `vⱼ`
   (`TauCeti.Manifold.SobolevH1.toLp_ofSmooth_prod_mul`), and pointwise products of Hilbert bases
   of the factors form a Hilbert basis of `L²` of the product measure (`HilbertBasis.prod`).
+  Through the unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)` (`TauCeti.Manifold.prodL2Equiv`), the class of
+  `uᵢ ⊠ vⱼ` is the image of `bᵢ ⊗ b'ⱼ`
+  (`TauCeti.Manifold.SobolevH1.toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct`).
 * **Multiplicities.** The `(-c)`-eigenspace of `Δ_{M × N}` on smooth functions has dimension the
   number of pairs `(i, j)` with `μᵢ + νⱼ = c`
   (`TauCeti.Manifold.SobolevH1.finrank_eigenspace_smoothLaplaceBeltrami_prod_eq_ncard`), and it is
@@ -163,6 +167,21 @@ theorem exists_hilbertBasis_toLp_ofSmooth_prod_mul {ι κ : Type*}
   ⟨(b.prod b').mapₗᵢ (castLpₗᵢ riemannianVolume_prod.symm), fun ij ↦ by
     rw [HilbertBasis.mapₗᵢ_apply, HilbertBasis.prod_apply, toLp_ofSmooth_prod_mul,
       hu, hv]⟩
+
+/-- **The product eigenbasis as a tensor product basis.** If the classes of smooth functions `uᵢ`
+form a Hilbert basis `b` of `L²(M)` and those of `vⱼ` a Hilbert basis `b'` of `L²(N)`, then the
+class of the product `(x, y) ↦ uᵢ x * vⱼ y` is the image of `bᵢ ⊗ b'ⱼ` under the unitary
+`L²(M) ⊗̂ L²(N) ≃ L²(M × N)`, the vector indexed by `(i, j)` of the Hilbert basis
+`(b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N)` of `L²(M × N)`. -/
+theorem toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct {ι κ : Type*}
+    {b : HilbertBasis ι ℝ (Lp ℝ 2 (riemannianVolume I M))}
+    {b' : HilbertBasis κ ℝ (Lp ℝ 2 (riemannianVolume J N))} {u : ι → C^∞⟮I, M; ℝ⟯}
+    {v : κ → C^∞⟮J, N; ℝ⟯} (hu : ∀ i, toLp (ofSmooth (u i)) = b i)
+    (hv : ∀ j, toLp (ofSmooth (v j)) = b' j) (p : ι × κ) :
+    toLp (ofSmooth ((u p.1).comp ContMDiffMap.fst * (v p.2).comp ContMDiffMap.snd)) =
+      (b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) p := by
+  rw [toLp_ofSmooth_prod_mul, hu, hv, HilbertBasis.mapₗᵢ_apply,
+    HilbertBasis.tensorProduct_apply', prodL2Equiv_coe_tmul]
 
 end Continuous
 

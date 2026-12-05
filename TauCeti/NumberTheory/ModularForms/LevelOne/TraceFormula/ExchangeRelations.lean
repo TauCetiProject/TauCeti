@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.PeriodRelation
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.PermutationModule
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.End.OrderTwoThree
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.NumberTheory.Modular.Relations
@@ -199,9 +200,9 @@ private theorem PeriodRelation.apply_mem_sup [Invertible (2 : k)] [Invertible (3
     (hfT : f ((1 - ρR (.op ↑S)) (upperTriangularSum k n)) ∈ LinearMap.range (1 - ρL T)) :
     f ξ ∈ LinearMap.range (1 + ρL S) ⊔ LinearMap.range (1 + ρL (T * S) + ρL (T * S) ^ 2) := by
   have hr : LinearMap.range (1 - ρL T) ∈ f.invtSubmodule :=
-    Function.Semiconj.mapsTo_range (LinearMap.congr_fun ((Commute.one_left f).sub_left (hf T)).eq)
-  rw [← one_sub_S_apply_mem_range_one_sub_T_iff hn, ← mul_apply_eq_comp,
-    ((Commute.one_left f).sub_left (hf S)).eq, mul_apply_eq_comp]
+    Function.Semiconj.mapsTo_range ((Commute.one_left f).sub_left (hf T)).apply_apply
+  rw [← one_sub_S_apply_mem_range_one_sub_T_iff hn,
+    ((Commute.one_left f).sub_left (hf S)).apply_apply]
   simpa using add_mem (hr (periodRelation_iff.1 h)) hfT
 
 /-- **Solutions of (A) lie in `𝒜`, the relation for `S`** (Popa–Zagier, §3): for `n ≠ 0` and `2`,

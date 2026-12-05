@@ -160,7 +160,7 @@ theorem degree_eq_zero_of_isCanonicalDivisor_torus
     {K : WeilDivisor (AddAction.orbitRel.Quotient L ℂ)} (hK : IsCanonicalDivisor K) :
     WeilDivisor.degree K = 0 := by
   rw [MeromorphicFunction.degree_eq_of_linearlyEquivalent
-    (hK.linearlyEquivalent isCanonicalDivisor_zero_torus), WeilDivisor.degree_zero]
+    (hK.linearlyEquivalent isCanonicalDivisor_zero_torus), map_zero]
 
 /-- **Every holomorphic `1`-form on a complex torus is a constant multiple of `dz`.** -/
 theorem holomorphicOneForms_torus_eq_span_singleton :

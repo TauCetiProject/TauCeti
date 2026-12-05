@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The density profile of a dyadic Jordan splitting

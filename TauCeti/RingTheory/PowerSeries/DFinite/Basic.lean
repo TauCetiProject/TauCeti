@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.PowerSeries.Exp
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Data.Fin.LastNeZero
+import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.Algebra.Polynomial.Taylor
@@ -89,6 +91,7 @@ than `r`; differentiating it `r` more times gives a differential equation.
 public section
 
 open Polynomial
+open scoped Pointwise
 
 namespace PowerSeries
 
@@ -111,53 +114,11 @@ theorem isDFinite_def {f : K⟦X⟧} :
       ∑ i, p i • (d⁄dX)^[i] f = 0 :=
   Iff.rfl
 
-/-- If a property of families `Fin (N + 1) → M` survives dropping a vanishing last entry, then a
-nonzero family with the property can be shortened to one with nonzero last entry. -/
-private theorem exists_last_ne_zero_of_ne_zero {M : Type*} [Zero M]
-    {P : ∀ N : ℕ, (Fin (N + 1) → M) → Prop}
-    (hP : ∀ N c, c (Fin.last (N + 1)) = 0 → P (N + 1) c → P N fun i ↦ c i.castSucc)
-    {N : ℕ} {c : Fin (N + 1) → M} (hc : c ≠ 0) (h : P N c) :
-    ∃ (N : ℕ) (c : Fin (N + 1) → M), c (Fin.last N) ≠ 0 ∧ P N c := by
-  induction N with
-  | zero =>
-    refine ⟨0, c, fun h0 ↦ hc (funext fun i ↦ ?_), h⟩
-    rwa [Fin.fin_one_eq_zero i]
-  | succ N ih =>
-    by_cases hlast : c (Fin.last (N + 1)) = 0
-    · refine ih (c := fun i ↦ c i.castSucc) (fun h0 ↦ hc (funext fun i ↦ ?_)) (hP N c hlast h)
-      induction i using Fin.lastCases with
-      | last => exact hlast
-      | cast j => exact congrFun h0 j
-    · exact ⟨N + 1, c, hlast, h⟩
-
-/-- Any nontrivial `k[X]`-linear relation among the first derivatives of `f` yields a
-differential equation with nonzero leading coefficient. -/
-private theorem isDFinite_of_sum_eq_zero {f : K⟦X⟧} {N : ℕ} {c : Fin (N + 1) → k[X]}
-    (hc : c ≠ 0) (h : ∑ i, c i • (d⁄dX)^[i] f = 0) : IsDFinite k f :=
-  exists_last_ne_zero_of_ne_zero (P := fun N (c : Fin (N + 1) → k[X]) ↦
-    ∑ i, c i • (d⁄dX)^[i] f = 0)
-    (fun _ _ hlast h ↦ by simpa [Fin.sum_univ_castSucc, hlast] using h) hc h
-
 /-- A power series is D-finite over `k` exactly when its derivatives are linearly dependent over
 `k[X]`. -/
 theorem isDFinite_iff_not_linearIndependent {f : K⟦X⟧} :
-    IsDFinite k f ↔ ¬LinearIndependent k[X] (fun i : ℕ ↦ (d⁄dX)^[i] f) := by
-  constructor
-  · rintro ⟨n, p, hp, h⟩ hli
-    have := (Fintype.linearIndependent_iff.mp (hli.comp _ Fin.val_injective)) p h (Fin.last n)
-    exact hp this
-  · intro hli
-    obtain ⟨s, g, hg, i, his, hi⟩ := not_linearIndependent_iff.mp hli
-    obtain ⟨N, hN⟩ : ∃ N, ∀ j ∈ s, j < N + 1 :=
-      ⟨s.sup id, fun j hj ↦ Nat.lt_succ_of_le (Finset.le_sup (f := id) hj)⟩
-    refine isDFinite_of_sum_eq_zero (N := N) (c := fun j ↦ if (j : ℕ) ∈ s then g j else 0)
-      (fun h0 ↦ hi ?_) ?_
-    · simpa [his] using congrFun h0 ⟨i, hN i his⟩
-    · rw [← hg, Fin.sum_univ_eq_sum_range (fun j ↦ (if j ∈ s then g j else 0) • (d⁄dX)^[j] f),
-        ← Finset.sum_subset (fun j hj ↦ Finset.mem_range.mpr (hN j hj))]
-      · exact Finset.sum_congr rfl fun j hj ↦ by simp [hj]
-      · intro j _ hj
-        simp [hj]
+    IsDFinite k f ↔ ¬LinearIndependent k[X] (fun i : ℕ ↦ (d⁄dX)^[i] f) :=
+  (TauCeti.not_linearIndependent_iff_exists_last_ne_zero (v := fun i ↦ (d⁄dX)^[i] f)).symm
 
 /-! ### Finite rank of the module of derivatives -/
 
@@ -209,18 +170,8 @@ theorem isDFinite_iff_exists_smul_iterate_mem_span {f : K⟦X⟧} :
       rw [Function.iterate_succ_apply']
       exact smul_derivative_mem hS hr
   · rintro ⟨s, hs⟩
-    obtain ⟨r, hr0, hr⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem _
-      (Finset.range (s.card + 1)) fun m _ ↦ hs m
-    refine isDFinite_iff_not_linearIndependent.mpr fun hli ↦ ?_
-    -- The `s.card + 1` series `r • f⁽ⁱ⁾` are independent and lie in the span of `s`.
-    have hli' : LinearIndependent k[X] fun i : Fin (s.card + 1) ↦ r • (d⁄dX)^[i] f :=
-      (hli.comp _ Fin.val_injective).smul_of_isRightRegular
-        (w := fun _ ↦ r) fun _ ↦ (isRegular_iff_ne_zero.mpr hr0).right
-    have := linearIndependent_le_span' _ hli' (s : Set K⟦X⟧) (by
-      rintro _ ⟨i, rfl⟩
-      exact hr i (Finset.mem_range.mpr i.isLt))
-    -- This reads `s.card + 1 ≤ s.card`.
-    simp at this
+    exact isDFinite_iff_not_linearIndependent.mpr
+      (TauCeti.not_linearIndependent_of_forall_exists_smul_mem_span s hs)
 
 /-! ### Closure properties -/
 
@@ -271,17 +222,15 @@ protected theorem mul (hf : IsDFinite k f) (hg : IsDFinite k g) : IsDFinite k (f
   classical
   obtain ⟨s, hs⟩ := isDFinite_iff_exists_smul_iterate_mem_span.mp hf
   obtain ⟨t, ht⟩ := isDFinite_iff_exists_smul_iterate_mem_span.mp hg
-  refine isDFinite_iff_exists_smul_iterate_mem_span.mpr
-    ⟨Finset.image₂ (· * ·) s t, fun m ↦ ?_⟩
+  refine isDFinite_iff_exists_smul_iterate_mem_span.mpr ⟨s * t, fun m ↦ ?_⟩
   obtain ⟨r, hr0, hr⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem _
     (Finset.range (m + 1)) fun i _ ↦ hs i
   obtain ⟨q, hq0, hq⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem _
     (Finset.range (m + 1)) fun i _ ↦ ht i
   refine ⟨r * q, mul_ne_zero hr0 hq0, ?_⟩
   have hspan : Submodule.span k[X] (s : Set K⟦X⟧) * Submodule.span k[X] (t : Set K⟦X⟧) ≤
-      Submodule.span k[X] (Finset.image₂ (· * ·) s t : Set K⟦X⟧) := by
-    rw [Submodule.span_mul_span, Finset.coe_image₂]
-    rfl
+      Submodule.span k[X] (s * t : Finset K⟦X⟧) := by
+    rw [Finset.coe_mul, Submodule.span_mul_span]
   -- The general Leibniz rule writes `(f * g)⁽ᵐ⁾` through products `f⁽ⁱ⁾ * g⁽ʲ⁾`, `i + j = m`.
   rw [Derivation.iterate_apply_mul, Finset.smul_sum]
   refine Submodule.sum_mem _ fun ij hij ↦ ?_
@@ -632,7 +581,7 @@ theorem isDFinite_iff_pRecursive :
   refine ⟨fun hf ↦ ?_, fun ⟨_, _, hq, h⟩ ↦ isDFinite_of_recurrence hq h⟩
   obtain ⟨r, q, hq, h⟩ := exists_recurrence_of_isDFinite hf
   -- A nontrivial recurrence can be shortened to one with nonzero leading coefficient.
-  exact exists_last_ne_zero_of_ne_zero (P := fun r (q : Fin (r + 1) → k[X]) ↦
+  exact TauCeti.exists_last_ne_zero_of_ne_zero (P := fun r (q : Fin (r + 1) → k[X]) ↦
     ∀ n : ℕ, ∑ i, (q i).eval (n : k) • coeff (n + i) f = 0)
     (fun _ _ hlast h n ↦ by simpa [Fin.sum_univ_castSucc, hlast] using h n) hq h
 

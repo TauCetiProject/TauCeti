@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Torsor
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
 import TauCeti.Topology.Sets.OpenCover
 
 /-!
@@ -46,7 +46,10 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
   (`IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`): for local primitives
   `α i` of `s₀^* σ`, the sections `Φ_{s₀} ∘ α i` are Lagrangian and their torsor cocycle is the
   primitive cocycle `[α j - α i]` of `s₀^* σ`. In particular `[s₀^* σ]_Λ` does not depend on the
-  section `s₀`.
+  section `s₀`. On a σ-compact base, the Lagrangian class is therefore the image of the de Rham
+  class of `s₀^* σ` under the Čech–de Rham isomorphism `H²_dR(B) ≅ H¹(B; Z¹)` followed by the map
+  induced by `Z¹ → Z¹/Λ`
+  (`IsLagrangianTorusFibration.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech`).
 
 The relation of the Lagrangian class with the Chern class of `π` through the connecting map
 `H¹(B; Z¹/Λ) → H²(B; Λ)` is not treated here.
@@ -69,6 +72,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
   symplectomorphic over `B` to `T*B/Λ`.
 * `IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`: for a fibration with a
   smooth section `s₀`, the class is `[s₀^* σ]_Λ`.
+* `IsLagrangianTorusFibration.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech`:
+  for a fibration with a smooth section `s₀` over a σ-compact base, the class is the image of the
+  de Rham class of `s₀^* σ` under `H²_dR(B) ≅ H¹(B; Z¹) → H¹(B; Z¹/Λ)`.
 
 ## References
 
@@ -199,7 +205,7 @@ theorem lagrangianClass_eq_zero_iff (hU : IsOpenCover U) :
   rw [← h.toCechCohomology_toHomology_torsorCocycle hσc hsm hs hL hU,
     Topology.CechOne.toHomology_eq_zero_iff]
   exact Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff
-    ⟨closedFormModPresheaf J _, closedFormModPresheaf.isSheaf J _⟩ hU _
+    (closedFormModSheaf J _) hU _
 
 /-- **The Lagrangian class is the obstruction to a Lagrangian section.** A regular Lagrangian torus
 fibration `π` has a smooth Lagrangian section exactly when its Lagrangian class in `H¹(B; Z¹/Λ)`
@@ -241,6 +247,21 @@ theorem lagrangianClass_eq_primitiveCechClass {s₀ : B → M} (hs₀ : ∀ b, �
   rw [← toCechCohomology_toHomology_primitiveCocycle _ hU hα,
     ← h.torsorCocycle_sectionMapGraph_eq_primitiveCocycle hσc hs₀ hs₀m hα,
     h.toCechCohomology_toHomology_torsorCocycle]
+
+/-- **The Lagrangian class through the Čech–de Rham isomorphism.** If `π` has a smooth section
+`s₀` and `B` is σ-compact, the Lagrangian class of `π` is the image of the de Rham class of
+`s₀^* σ` under the Čech–de Rham isomorphism `H²_dR(B) ≅ H¹(B; Z¹)`
+(`TauCeti.deRhamCohomologyTwoEquivCech`) followed by the map `H¹(B; Z¹) → H¹(B; Z¹/Λ)` induced by
+`Z¹ → Z¹/Λ`. -/
+theorem lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech [SigmaCompactSpace B]
+    {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J I ∞ s₀) :
+    h.lagrangianClass hσc =
+      (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
+        (closedFormModPresheafMap J fun _ ↦ bot_le)
+        (deRhamCohomologyTwoEquivCech J B (deRhamCohomology.mk J 2
+          ⟨SmoothForm.mpullback s₀ hs₀m σ, (hσc.mpullback s₀ hs₀m).mem_closedForms⟩)) := by
+  rw [deRhamCohomologyTwoEquivCech_apply, cechCohomology_map_primitiveCechClassHom,
+    primitiveCechClassHom_mk, h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m]
 
 end Class
 

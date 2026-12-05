@@ -42,6 +42,8 @@ lemma for the components of `Y`.
   form on integer combinations of the `Dᵢ` (`Chow.dotProduct_mulVec_primeIntersectionMatrix`).
 * `Chow.boundaryLattice Y`: the span of the classes of the components of `Y`, containing the class
   of `Y` (`Chow.weilToLineBundleClassHom_mem_boundaryLattice`).
+* `Chow.boundaryLattice_pullback`: restriction along an open immersion maps the boundary lattice
+  onto that of the restricted divisor.
 * `Chow.mem_orthogonal_boundaryLattice_iff`: membership in `R_∂^⊥` is orthogonality to every
   component of `Y`.
 * `Chow.classIntersectionNumber_weilToLineBundleClassHom_self_eq_zero`: `δ · δ = 0` when
@@ -66,7 +68,7 @@ lemma for the components of `Y`.
 
 public section
 
-open AlgebraicGeometry
+open AlgebraicGeometry CategoryTheory
 open scoped Matrix
 
 universe u
@@ -162,6 +164,33 @@ theorem boundaryLattice_le_iff {Y : SchemeWeilDivisor X}
       ∀ η ∈ Y.support, Additive.ofMul (LineBundleClass.primeDivisorClass η) ∈ N := by
   rw [boundaryLattice, Submodule.span_le, Set.range_subset_iff]
   exact ⟨fun h η hη ↦ h ⟨η, hη⟩, fun h η ↦ h η.val η.property⟩
+
+variable {U : Scheme.{u}} [IsLocallyNoetherian U] [∀ x : U, IsDomain (U.presheaf.stalk x)]
+  [∀ x : U, UniqueFactorizationMonoid (U.presheaf.stalk x)] (j : U ⟶ X) [IsOpenImmersion j]
+
+/-- Restriction along an open immersion `j : U ⟶ X` maps the boundary lattice of a Weil divisor
+`Y` on `X` onto the boundary lattice of the restriction of `Y` to `U`: the classes of the
+components of `Y` meeting `U` restrict to the classes of the components of the restriction, and
+those of the other components restrict to zero. -/
+theorem boundaryLattice_pullback (Y : SchemeWeilDivisor X) :
+    boundaryLattice
+        (WeilDivisor.pullback (CodimensionOnePoint.mapOfIsOpenImmersion_injective j) Y) =
+      (boundaryLattice Y).map (LineBundleClass.pullbackHom j).toAdditive.toIntLinearMap := by
+  refine le_antisymm (boundaryLattice_le_iff.mpr fun y hy ↦ ?_)
+    (Submodule.map_le_iff_le_comap.mpr (boundaryLattice_le_iff.mpr fun η hη ↦ ?_))
+  · rw [WeilDivisor.mem_support_pullback] at hy
+    refine ⟨_, ofMul_primeDivisorClass_mem_boundaryLattice hy, ?_⟩
+    simp
+  · simp only [Submodule.mem_comap, AddMonoidHom.coe_toIntLinearMap,
+      MonoidHom.toAdditive_apply_apply, toMul_ofMul, LineBundleClass.pullbackHom_apply]
+    by_cases hη' : η ∈ Set.range (CodimensionOnePoint.mapOfIsOpenImmersion j)
+    · obtain ⟨y, rfl⟩ := hη'
+      rw [LineBundleClass.pullback_primeDivisorClass_mapOfIsOpenImmersion]
+      exact ofMul_primeDivisorClass_mem_boundaryLattice
+        ((WeilDivisor.mem_support_pullback _).mpr hη)
+    · rw [LineBundleClass.pullback_primeDivisorClass_eq_one_of_notMem_range j
+        (mt (CodimensionOnePoint.mem_range_mapOfIsOpenImmersion j).mpr hη'), ofMul_one]
+      exact zero_mem _
 
 end Boundary
 

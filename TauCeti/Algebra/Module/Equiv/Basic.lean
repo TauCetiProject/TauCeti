@@ -57,7 +57,9 @@ under `e` through `g`.
   submodule `p` to the image under `e` of `g p`.
 * `LinearEquiv.toPermHom_smul_coe`: the permutation of the module underlying a linear
   automorphism moves the set underlying a submodule to the set underlying its image.
-* `LinearEquiv.smulOfUnit_apply`: `LinearEquiv.smulOfUnit u` acts as multiplication by `u`.
+* `LinearEquiv.smulOfUnit_apply` and `LinearEquiv.smulOfUnit_symm_apply`:
+  `LinearEquiv.smulOfUnit u` acts as multiplication by `u`, and its inverse as multiplication
+  by `u⁻¹`.
 * `LinearEquiv.toLinearMap_smulOfNeZero`: `LinearEquiv.smulOfNeZero K V c hc` is `c • id` as a
   linear map.
 * `LinearEquiv.funCongrLeft_toAddMonoidHom`: forgetting linearity in coordinate transport
@@ -332,6 +334,12 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 @[simp]
 theorem smulOfUnit_apply (u : Rˣ) (x : M) : (smulOfUnit u : M ≃ₗ[R] M) x = (u : R) • x :=
   (rfl)
+
+/-- The inverse of multiplication by a unit `u` of the base ring is multiplication by `u⁻¹`. -/
+@[simp]
+theorem smulOfUnit_symm_apply (u : Rˣ) (x : M) :
+    (smulOfUnit u : M ≃ₗ[R] M).symm x = ((u⁻¹ : Rˣ) : R) • x := by
+  rw [smulOfUnit, DistribMulAction.toLinearEquiv_symm_apply, Units.smul_def]
 
 /-- Multiplication by a nonzero scalar `c` of a field, as a linear map, is `c • id`. -/
 @[simp]

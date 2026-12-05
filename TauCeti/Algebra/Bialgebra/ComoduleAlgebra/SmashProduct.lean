@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 
@@ -81,7 +81,7 @@ private theorem smashCompatible_includeLeft_comul :
     μ.SmashCompatible (Algebra.TensorProduct.includeLeft.comp (includeA (μ := μ)))
       ((Algebra.TensorProduct.map (includeH (μ := μ)) (AlgHom.id R H)).comp
         (Bialgebra.comulAlgHom R H)) := by
-  rw [smashCompatible_iff]
+  rw [smashCompatible_iff (ℛ R)]
   intro h a
   let r := ℛ R h
   let eval : H →ₗ[R] A := LinearMap.applyₗ a ∘ₗ μ.action.toLinearMap

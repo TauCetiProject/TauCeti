@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Sum
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sum
@@ -27,6 +28,8 @@ original metric does. Scalar curvature is also local, so the restriction of a me
 scalar curvature to an open submanifold has positive scalar curvature. No assumption on the
 boundary is made. The disjoint union of two metrics has the scalar curvature of each metric on its
 summand, so it has positive scalar curvature exactly when both metrics do.
+An arbitrary metric on a disjoint sum has positive scalar curvature exactly when
+its pullbacks along the two summand inclusions do, by `hasPositiveScalarCurvature_sum_iff`.
 
 Since `Scal(c g) = c⁻¹ Scal(g)` for a constant `c > 0`, rescaling by a positive constant preserves
 and reflects positive scalar curvature. The scalar curvature of a product metric `g₁ × g₂` is the
@@ -238,6 +241,21 @@ theorem HasPositiveScalarCurvature.sumTangentSpace
     (h : g.HasPositiveScalarCurvature) (h₂ : g₂.HasPositiveScalarCurvature) :
     (g.sumTangentSpace g₂).HasPositiveScalarCurvature :=
   (hasPositiveScalarCurvature_sumTangentSpace_iff g g₂).2 ⟨h, h₂⟩
+
+-- Not `@[simp]`: expanding into two pullbacks would compete with
+-- `hasPositiveScalarCurvature_sumTangentSpace_iff`, which simplifies directly to the summands.
+/-- A metric `G` on a disjoint sum has positive scalar curvature exactly when its pullbacks
+along `Sum.inl` and `Sum.inr` both have positive scalar curvature. -/
+theorem hasPositiveScalarCurvature_sum_iff
+    (G : ContMDiffRiemannianMetric I ∞ E (fun z : M ⊕ M' ↦ TangentSpace I z)) :
+    G.HasPositiveScalarCurvature ↔
+      HasPositiveScalarCurvature (G.pullback Sum.inl ContMDiff.inl
+        (fun x ↦ (TauCeti.isInvertible_mfderiv_sumInl x).injective)) ∧
+      HasPositiveScalarCurvature (G.pullback Sum.inr ContMDiff.inr
+        (fun y ↦ (TauCeti.isInvertible_mfderiv_sumInr y).injective)) := by
+  simp only [hasPositiveScalarCurvature_iff, Sum.forall,
+    G.scalarCurvature_pullback_of_isInvertible ContMDiff.inl TauCeti.isInvertible_mfderiv_sumInl,
+    G.scalarCurvature_pullback_of_isInvertible ContMDiff.inr TauCeti.isInvertible_mfderiv_sumInr]
 
 end Sum
 

@@ -170,9 +170,9 @@ theorem translateLIE_zero (u : ParabolicC2HolderSpace α E F hab) :
 
 /-- The spatial trace of a translate at time `t` is the translate of the spatial trace. -/
 @[simp]
-theorem spatialTrace_translateLIE (v : E) (u : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
-    (translateLIE α F hab v u).spatialTrace t =
-      CkHolderSpace.translateLIE 2 α F v (u.spatialTrace t) := by
+theorem spatialTraceL_translateLIE (v : E) (u : ParabolicC2HolderSpace α E F hab) (t : Icc a b) :
+    spatialTraceL t (translateLIE α F hab v u) =
+      CkHolderSpace.translateLIE 2 α F v (spatialTraceL t u) := by
   ext x
   simp
 
@@ -263,9 +263,9 @@ theorem euclideanInitialDataCLE_symm_translate (v : EuclideanSpace ℝ ι)
           CkHolderSpace.translateLIE 2 α ℝ v g) =
       translateLIE α ℝ hT v ((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm (f, g)) := by
   rw [ContinuousLinearEquiv.symm_apply_eq, euclideanInitialDataCLE_apply,
-    euclideanParabolicOperatorL_translateLIE, spatialTrace_translateLIE,
+    euclideanParabolicOperatorL_translateLIE, spatialTraceL_translateLIE,
     euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply,
-    spatialTrace_euclideanInitialDataCLE_symm_apply]
+    spatialTraceL_euclideanInitialDataCLE_symm_apply]
 
 /-- **The solution operator commutes with translations leaving the coefficients invariant.** If
 `aⁱʲ(· + v, ·) = aⁱʲ`, `bⁱ(· + v, ·) = bⁱ` and `c(· + v, ·) = c`, then the solution of the Cauchy

@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
 import Mathlib.Order.Atoms
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Conjugate subgroups
@@ -102,26 +103,8 @@ theorem sum_subgroups_eq_sum_conjugacy {G M : Type*} [Group G] [Fintype G]
     ∑ H : Subgroup G, f H =
       ∑ ω : MulAction.orbitRel.Quotient (ConjAct G) (Subgroup G),
         (Subgroup.normalizer (ω.out : Set G)).index • f ω.out := by
-  classical
-  rw [← Fintype.sum_fiberwise
-    (Quotient.mk'' : Subgroup G → MulAction.orbitRel.Quotient (ConjAct G) (Subgroup G))]
-  apply Finset.sum_congr rfl
-  intro ω _
-  have hvalue (H : Subgroup G) (hH : Quotient.mk'' H = ω) : f H = f ω.out := by
-    have hmem : H ∈ MulAction.orbit (ConjAct G) ω.out := by
-      rw [← MulAction.orbitRel.Quotient.orbit_eq_orbit_out ω Quotient.out_eq']
-      exact MulAction.orbitRel.Quotient.mem_orbit.mpr hH
-    obtain ⟨g, rfl⟩ := mem_orbit_conjAct_iff.mp hmem
-    exact hf g ω.out
-  have hcard : Nat.card {H : Subgroup G // Quotient.mk'' H = ω} =
-      (Subgroup.normalizer (ω.out : Set G)).index := by
-    rw [Subgroup.index_normalizer_eq_ncard_orbit, ← Nat.card_coe_set_eq]
-    exact Nat.card_congr (Equiv.subtypeEquivRight fun H ↦ by
-      rw [← MulAction.orbitRel.Quotient.orbit_eq_orbit_out ω Quotient.out_eq']
-      exact MulAction.orbitRel.Quotient.mem_orbit.symm)
-  rw [Finset.sum_congr rfl
-    (fun (H : {H : Subgroup G // Quotient.mk'' H = ω}) _ ↦ hvalue H.val H.property),
-    Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, hcard]
+  rw [MulAction.sum_eq_sum_natCard_orbit_nsmul f fun g H ↦ hf (ConjAct.ofConjAct g) H]
+  simp_rw [Subgroup.index_normalizer_eq_ncard_orbit, Nat.card_coe_set_eq]
 
 end TauCeti
 

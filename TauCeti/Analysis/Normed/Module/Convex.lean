@@ -157,8 +157,9 @@ theorem closure_convexHull_insert_closedBall_subset_of_forall_starConvex
     {Ω : Set E} {x x₀ : E} {r ρ : ℝ} (hr : r < ρ) (hx : x ∈ Ω)
     (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y Ω) :
     closure (convexHull ℝ (insert x (closedBall x₀ r))) ⊆ Ω :=
-  (isCompact_closedBall x₀ r).closure_convexHull_insert_subset_of_forall_starConvex
-    (convex_closedBall x₀ r) Subset.rfl hx fun y hy ↦ hstar y (closedBall_subset_ball hr hy)
+  ((convex_closedBall x₀ r).convexHull_eq.symm ▸ isCompact_closedBall x₀ r)
+    |>.closure_convexHull_insert_subset_of_forall_starConvex (subset_convexHull ℝ _) hx
+      fun y hy ↦ hstar y (closedBall_subset_ball hr hy)
 
 end TauCeti
 

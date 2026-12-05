@@ -168,16 +168,18 @@ theorem isQuasiIso_fibrationLocalSystemSquareMap (hp : IsHurewiczFibration.{u} p
       exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg x
 
 /-- **The DG local system of a base change is the pullback of the DG local system.** For a
-Hurewicz fibration `p' : E' → B'` and any map `g : B → B'`, the morphism from the DG local system
-at `b` of the base change `B ×_{B'} E' → B` to the pullback along `g` of the DG local system of
-`p'` at `g b`, induced by the projection `B ×_{B'} E' → E'`, is a quasi-isomorphism. -/
+Hurewicz fibration `p' : E' → B'` and any map `g : B → B'` with `g b = b'`, the morphism from the
+DG local system at `b` of the base change `B ×_{B'} E' → B` to the pullback along `g` of the DG
+local system of `p'` at `b'`, induced by the projection `B ×_{B'} E' → E'`, is a
+quasi-isomorphism. -/
 theorem isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd (hp' : IsHurewiczFibration.{u} p')
-    (g : C(B, B')) (b : B) :
+    (g : C(B, B')) (hg : g b = b') :
     DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R
-      (p := (TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')).hom) (p' := p') (b := b)
+      (p := (TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')).hom) (p' := p')
       (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
-      (ContinuousMap.ext fun x ↦ x.property.symm) rfl) :=
-  isQuasiIso_fibrationLocalSystemSquareMap (hp'.pullback g) hp' _ g _ rfl
+      (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')) hg) := by
+  subst hg
+  exact isQuasiIso_fibrationLocalSystemSquareMap (hp'.pullback g) hp' _ g _ rfl
     (TopCat.homeoOfIso ((TopCat.ofHom p').fiberPullbackFstIso (TopCat.ofHom g) b)).toHomotopyEquiv
     fun x ↦ TopCat.Hom.fiberPullbackFstIso_hom_apply_coe (TopCat.ofHom p') (TopCat.ofHom g) b x
 

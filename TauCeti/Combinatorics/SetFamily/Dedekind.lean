@@ -12,6 +12,8 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Data.Finset.Slice
+import Mathlib.Data.Fintype.Pi
+import TauCeti.Data.Finset.Option
 
 /-!
 # Dedekind numbers
@@ -22,6 +24,11 @@ elements identifies them with antichains. The equivalences here give both counti
 
 Every subfamily of a fixed cardinality level is an antichain, giving the lower bound
 `2 ^ n.choose (n / 2) ≤ dedekind n` in Hansel's inequality.
+
+Splitting the subsets of `Fin (n + 1)` according to whether they contain the new element shows
+that a monotone Boolean function of `n + 1` variables is a pair `g ≤ h` of monotone Boolean
+functions of `n` variables. The first values `2, 3, 6, 20, 168` are computed by evaluation, the
+last of them through this recursion.
 
 ## References
 
@@ -71,6 +78,26 @@ noncomputable def monotoneBoolEquivAntichain (α : Type*) [Fintype α] :
     ((monotoneBoolEquivAntichain α).symm A).val s = true ↔ ∃ a ∈ A.val, a ⊆ s := by
   classical
   simp [monotoneBoolEquivAntichain]
+
+/-- The Dedekind number `dedekind (Fintype.card α)` counts the monotone Boolean functions on the
+subsets of any finite type `α`. -/
+theorem dedekind_card (α : Type*) [Fintype α] :
+    dedekind (Fintype.card α) = Nat.card {f : Finset α → Bool // Monotone f} := by
+  -- Relabel the subsets along `α ≃ Fin (Fintype.card α)`; this preserves inclusion both ways.
+  let e := Fintype.equivFin α
+  refine (Nat.card_congr (Equiv.subtypeEquiv (e.finsetCongr.arrowCongr (.refl Bool))
+    fun f ↦ ⟨fun hf s t hst ↦ ?_, fun hf s t hst ↦ ?_⟩)).symm
+  · simpa [Equiv.finsetCongr_symm, Equiv.finsetCongr_apply] using hf (map_subset_map.2 hst)
+  · simpa [Equiv.finsetCongr_symm, Equiv.finsetCongr_apply, map_map] using
+      hf (map_subset_map.2 hst : s.map e.toEmbedding ⊆ t.map e.toEmbedding)
+
+/-- **Recursion for Dedekind numbers.** `dedekind (n + 1)` counts the pairs `g ≤ h` of monotone
+Boolean functions of `n` variables: a monotone Boolean function of `n + 1` variables is `g` on the
+subsets not containing the new variable and `h` on those containing it. -/
+theorem dedekind_succ (n : ℕ) :
+    dedekind (n + 1) = Nat.card {p : {g : Finset (Fin n) → Bool // Monotone g} ×
+      {g : Finset (Fin n) → Bool // Monotone g} // p.1 ≤ p.2} := by
+  simpa using (dedekind_card (Option (Fin n))).trans (Nat.card_congr monotoneOptionEquiv)
 
 /-- Dedekind numbers count antichains of subsets. -/
 theorem dedekind_eq_card_antichains (n : ℕ) :
@@ -127,5 +154,10 @@ theorem two_pow_choose_le_dedekind (n : ℕ) :
 @[simp] theorem dedekind_three : dedekind 3 = 20 := by
   rw [dedekind_eq_card_antichains, Nat.card_eq_fintype_card]
   decide
+
+/-- The Dedekind number on four variables is `168`. -/
+theorem dedekind_four : dedekind 4 = 168 := by
+  rw [dedekind_succ, Nat.card_eq_fintype_card]
+  decide +kernel
 
 end TauCeti

@@ -25,6 +25,13 @@ the tensor–Hom equivalence. The two triangle identities use the balanced assoc
 unit isomorphisms. For bimodules `V` and `W`, the comparison `tensorBimoduleEquiv` sends
 `f ⊗ g` to the functional `v ⊗ w ↦ f (g v • w)`. Its two factors need not coincide,
 and only `V` needs to be finite projective on the right.
+
+## Source
+
+The lemma `tensorBimoduleMap_op_smul_apply` is adapted from the unpublished
+`DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti contributors,
+stage 05 (`05-mixed-double-orthogonality.patch`, Git tree
+`7ccad13929f67629b4b46b1d4aab9584addd5a91`).
 -/
 
 public section
@@ -448,6 +455,11 @@ def tensorBimoduleMap : U →ₗ[E] D T :=
 theorem tensorBimoduleMap_apply (z : U) :
     tensorBimoduleMap k S V W z = tensorMap k S V W z :=
   Algebra.TensorProduct.linearMapOfFactors_apply ..
+
+/-- The right action on a dual tensor evaluates by left scaling the original tensor. -/
+theorem tensorBimoduleMap_op_smul_apply (s : S) (z : U) (x : T) :
+    tensorBimoduleMap k S V W (op s • z) x = tensorBimoduleMap k S V W z (s • x) := by
+  rw [tensorBimoduleMap_apply, tensorBimoduleMap_apply, tensorMap_op_smul, op_smul_apply]
 
 /-- The enveloping-algebra map computes by ordered evaluation on pure tensors. -/
 @[simp]

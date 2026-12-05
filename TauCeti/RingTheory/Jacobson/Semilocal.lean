@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.Jacobson.Semiperfect
 public import TauCeti.RingTheory.LocalRing.Residue
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
+import TauCeti.RingTheory.Jacobson.Quotient
 
 /-!
 # Semilocal rings
@@ -28,8 +29,12 @@ ring in a semilocal preadditive category, `TauCeti.IsSemilocalCategory`.
 
 ## Main results
 
+* `RingHom.map_jacobson_of_surjective`: the radical of a surjective image of a semilocal ring is
+  the image of the radical.
 * `RingHom.isSemilocalRing_of_surjective`: the image of a semilocal ring under a surjective ring
   homomorphism is semilocal.
+* `TauCeti.IsSemilocalRing.of_surjective_of_ker_le_jacobson`: conversely, a ring is semilocal when
+  it maps onto a semilocal ring with kernel inside its Jacobson radical.
 * `TauCeti.isSemilocalRing_mulOpposite_iff`: semilocality is left-right symmetric.
 * `TauCeti.isSemilocalRing_iff_finite_maximalSpectrum`: a commutative ring is semilocal iff it has
   finitely many maximal ideals.
@@ -66,6 +71,27 @@ theorem _root_.RingHom.isSemilocalRing_of_surjective [IsSemilocalRing R] (f : R 
   -- the semisimple ring `R ⧸ Ring.jacobson R`.
   exact ⟨(Ideal.quotientMap (Ring.jacobson S) f
     (Ring.le_comap_jacobson f)).isSemisimpleRing_of_surjective (Ideal.quotientMap_surjective hf)⟩
+
+/-- **The Jacobson radical of a surjective image of a semilocal ring is the image of its
+Jacobson radical.** -/
+theorem _root_.RingHom.map_jacobson_of_surjective [IsSemilocalRing R] (f : R →+* S)
+    (hf : Function.Surjective f) : (Ring.jacobson R).map f = Ring.jacobson S := by
+  have : RingHomSurjective f := ⟨hf⟩
+  refine le_antisymm (Ideal.map_le_iff_le_comap.mpr (Ring.le_comap_jacobson f)) ?_
+  -- The quotient by the image of the radical is a quotient of the semisimple radical quotient of
+  -- `R`, so it has zero radical.
+  let I := (Ring.jacobson R).map f
+  have : IsSemisimpleRing (S ⧸ I) :=
+    (Ideal.quotientMap I f Ideal.le_comap_map).isSemisimpleRing_of_surjective
+      (Ideal.quotientMap_surjective hf)
+  exact Ring.jacobson_le_of_eq_bot (IsSemisimpleRing.jacobson_eq_bot _)
+
+/-- **Semilocality lifts along a surjection with radical kernel.** If `f : R →+* S` is surjective,
+its kernel lies in the Jacobson radical of `R` and `S` is semilocal, then `R` is semilocal: its
+radical quotient is that of `S` (`RingHom.quotientJacobsonEquivOfSurjective`). -/
+theorem IsSemilocalRing.of_surjective_of_ker_le_jacobson [IsSemilocalRing S] (f : R →+* S)
+    (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) : IsSemilocalRing R :=
+  ⟨(f.quotientJacobsonEquivOfSurjective hf h).symm.isSemisimpleRing⟩
 
 /-- Semilocality transfers along a ring isomorphism. -/
 theorem _root_.RingEquiv.isSemilocalRing [IsSemilocalRing R] (e : R ≃+* S) : IsSemilocalRing S :=

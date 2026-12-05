@@ -120,6 +120,8 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
   `n^(s - 1) n! / (s)ₙ → Γ(s)` (DLMF 5.8.1 in Pochhammer form).
 * `Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial`:
   `(s)ₙ / (n^(s - 1) n!) → (Γ(s))⁻¹`.
+* `Complex.tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow`:
+  `n! n^(s - 1) / Γ(s + n) → 1` for every complex `s`, including the poles.
 * `Complex.isEquivalent_factorial_div_ascPochhammer_eval_succ`:
   `n! / (s)ₙ₊₁ ~ Γ(s) n^(-s)` for `s ∉ {0, -1, -2, …}`.
 
@@ -314,6 +316,13 @@ theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
   rw [← Gamma_ofReal] at h
   push_cast at h
   exact h
+
+open scoped Real in
+/-- The negative half-integer value `Γ(−1 / 2) = −2 √π`, with the real square root. -/
+theorem Gamma_neg_one_half : Gamma (-1 / 2) = -2 * √π := by
+  have h := Gamma_add_one (-1 / 2 : ℂ) (by norm_num)
+  rw [show (-1 / 2 : ℂ) + 1 = 1 / 2 by norm_num, Gamma_one_half_eq_sqrt] at h
+  linear_combination 2 * h
 
 open scoped Nat Real in
 /-- The complex half-integer value `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the complex
@@ -707,6 +716,47 @@ theorem tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial (s : ℂ) :
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_atTop k] with n hn
     rw [ascPochhammer_eval_neg_natCast_of_lt hn, zero_div]
+
+/-- **Euler's limit formula for `1 / Γ(y + n)`.** For every complex `y`,
+`n! n^(y − 1) / Γ(y + n) → 1` as `n → ∞`. -/
+theorem tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow (y : ℂ) :
+    Tendsto (fun n : ℕ => (Gamma (y + n))⁻¹ * (n ! * (n : ℂ) ^ (y - 1))) atTop (𝓝 1) := by
+  -- off the poles, `Γ(y + n) = (y)ₙ Γ(y)` and Euler's limit formula in Pochhammer form
+  have hpos : ∀ s : ℂ, (∀ m : ℕ, s ≠ -m) →
+      Tendsto (fun n : ℕ => (Gamma (s + n))⁻¹ * (n ! * (n : ℂ) ^ (s - 1))) atTop (𝓝 1) := by
+    intro s hs
+    have h := (tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval s).div_const (Gamma s)
+    rw [div_self (Gamma_ne_zero hs)] at h
+    refine h.congr fun n => ?_
+    rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul hs, mul_inv]
+    ring
+  -- crossing a pole: `1 / Γ(s + n) = (s + n) / Γ(s + 1 + n)` and `n^(s − 1) = n^s / n`
+  have hstep : ∀ s : ℂ, Tendsto (fun n : ℕ => (Gamma (s + 1 + n))⁻¹ *
+      (n ! * (n : ℂ) ^ (s + 1 - 1))) atTop (𝓝 1) →
+      Tendsto (fun n : ℕ => (Gamma (s + n))⁻¹ * (n ! * (n : ℂ) ^ (s - 1))) atTop (𝓝 1) := by
+    intro s h
+    have hlin : Tendsto (fun n : ℕ => s / n + 1) atTop (𝓝 1) := by
+      simpa using (tendsto_const_div_atTop_nhds_zero_nat s).add_const 1
+    have h' := h.mul hlin
+    rw [one_mul] at h'
+    refine h'.congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n),
+      show s + n + 1 = s + 1 + n by ring, add_sub_cancel_right, cpow_sub _ _ hn', cpow_one]
+    field_simp
+  -- descend from a parameter with positive real part
+  have hind : ∀ (j : ℕ) (s : ℂ), (∀ m : ℕ, s + j ≠ -m) →
+      Tendsto (fun n : ℕ => (Gamma (s + n))⁻¹ * (n ! * (n : ℂ) ^ (s - 1))) atTop (𝓝 1) := by
+    intro j
+    induction j with
+    | zero => intro s hs; exact hpos s (by simpa using hs)
+    | succ j ih =>
+      intro s hs
+      exact hstep s (ih (s + 1) fun m => by rw [add_assoc, add_comm 1]; exact_mod_cast hs m)
+  refine hind (⌈|y.re|⌉₊ + 1) y (ne_neg_natCast_of_re_pos ?_)
+  simp only [add_re, natCast_re, Nat.cast_add, Nat.cast_one, one_re]
+  linarith [Nat.le_ceil |y.re|, neg_abs_le y.re]
 
 /-- **Euler's limit formula as an asymptotic equivalence.** For `s ∉ {0, -1, -2, …}`,
 `n! / (s)_{n+1} ~ Γ(s) n^{-s}` as `n → ∞`. -/

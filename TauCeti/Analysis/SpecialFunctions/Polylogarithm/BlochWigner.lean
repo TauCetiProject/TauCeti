@@ -50,8 +50,8 @@ conjugation, `D(conj z) = -D(z)`, so `D(-i) = -D(i)`.
 * `TauCeti.Polylog.blochWigner_exp_two_mul_I`: `D(e^{2iθ}) = 2 Λ(θ)`.
 * `TauCeti.Polylog.hasSum_blochWigner_I`, `TauCeti.Polylog.blochWigner_I_pos`: `D(i)` is
   Catalan's constant, hence positive.
-* `TauCeti.Polylog.blochWigner_conj`, `TauCeti.Polylog.blochWigner_conj_of_re_le_one`:
-  `D(conj z) = -D(z)` off the cut `(1, ∞)`, in particular on `re z ≤ 1`.
+* `TauCeti.Polylog.blochWigner_conj`: `D(conj z) = -D(z)` everywhere; on the real axis
+  this uses `TauCeti.Polylog.blochWigner_eq_zero_of_im_eq_zero`.
 * `TauCeti.Polylog.blochWigner_kummer`: `D(z)` is half the sum of its values at
   three conjugate quotients, which lie on the unit circle when `z ≠ 0, 1`.
 ## References
@@ -148,27 +148,6 @@ theorem blochWigner_I_pos : 0 < blochWigner Complex.I := by
   norm_num [sum_range_succ, f] at h
   linarith
 
-/-- The Bloch–Wigner function is odd under complex conjugation, away from the cut `(1, ∞)` where
-the principal dilogarithm does not commute with conjugation. -/
-theorem blochWigner_conj {z : ℂ} (hz : (1 - z).arg ≠ π) :
-    blochWigner (conj z) = -blochWigner z := by
-  have hz' : z.im ≠ 0 ∨ z.re ≤ 1 := by
-    by_contra! h
-    exact hz (Complex.arg_eq_pi_iff.2 ⟨by simp [h.2], by simp [h.1]⟩)
-  rw [blochWigner_def, blochWigner_def, polylog_conj 2 (Or.inr hz'),
-    show 1 - conj z = conj (1 - z) by simp, Complex.arg_conj]
-  simp only [hz, ↓reduceIte, Complex.conj_im, Complex.norm_conj]
-  ring
-
-/-- The Bloch–Wigner function is odd under complex conjugation on the closed half-plane
-`re z ≤ 1`, in particular on the closed unit disc. -/
-theorem blochWigner_conj_of_re_le_one {z : ℂ} (hz : z.re ≤ 1) :
-    blochWigner (conj z) = -blochWigner z :=
-  blochWigner_conj (Complex.arg_lt_pi_iff.2 (.inl (by simpa using hz))).ne
-
-/-- The Bloch–Wigner function takes opposite values at `-i` and `i`. -/
-theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I := by
-  simpa using blochWigner_conj_of_re_le_one (z := Complex.I) (by simp)
 
 /-- The Bloch–Wigner dilogarithm vanishes on the real axis, including its branch cut. -/
 @[simp] theorem blochWigner_eq_zero_of_im_eq_zero {z : ℂ} (hz : z.im = 0) : blochWigner z = 0 := by
@@ -183,6 +162,23 @@ theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I :=
       simpa using polylog_ofReal_im_of_one_lt (n := 2) (by decide) (lt_of_not_ge hx)
     have hn : ‖(z.re : ℂ)‖ = z.re := by rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
     rw [h₁, h₂, hn, Complex.ofReal_re, sub_self]
+
+/-- The Bloch–Wigner function `D` satisfies `D(conj z) = -D(z)`, including on the cut. -/
+@[simp] theorem blochWigner_conj (z : ℂ) : blochWigner (conj z) = -blochWigner z := by
+  by_cases hi : z.im = 0
+  · have hc : (conj z).im = 0 := by simp [hi]
+    rw [blochWigner_eq_zero_of_im_eq_zero hc, blochWigner_eq_zero_of_im_eq_zero hi, neg_zero]
+  have hcut : (1 - z).arg ≠ π := by
+    intro h
+    exact hi (by simpa using (Complex.arg_eq_pi_iff.mp h).2)
+  have hc : 1 - conj z = conj (1 - z) := by simp
+  simp only [blochWigner_def, polylog_conj 2 (Or.inr (Or.inl hi)), hc, Complex.arg_conj,
+    hcut, ↓reduceIte, Complex.conj_im, Complex.norm_conj]
+  ring
+
+/-- The Bloch–Wigner function takes opposite values at `-i` and `i`. -/
+theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I := by
+  simpa using blochWigner_conj Complex.I
 
 /-- Differentiate `blochWigner` along a complex curve at a nonzero value with `1 - f a`
 off the logarithmic cut. -/
@@ -352,8 +348,7 @@ theorem blochWigner_kummer (z : ℂ) :
   have hlast : (1 - 1 / z) / conj (1 - 1 / z) =
       (z⁻¹ - 1) / conj (z⁻¹ - 1) := by
     rw [one_div, ← neg_sub z⁻¹ 1, map_neg, neg_div_neg_eq]
-  have hn := Complex.norm_div_conj hv
-  rw [hmid, hlast, blochWigner_conj_of_re_le_one ((Complex.re_le_norm _).trans_eq hn)]
+  rw [hmid, hlast, blochWigner_conj]
   linarith [kummer_difference_eq_zero hi]
 
 end TauCeti.Polylog

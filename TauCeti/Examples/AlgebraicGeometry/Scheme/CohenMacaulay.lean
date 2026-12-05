@@ -138,7 +138,7 @@ private theorem not_isCohenMacaulay_tilde_quotient_embedded :
     exact ⟨Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) 2 two_pos,
       Ideal.mul_mem_right _ _ (Ideal.subset_span (by simp))⟩
   -- So the stalk at the origin has depth `0` but a support of positive dimension.
-  have hdepth := TauCeti.depth_localizedModule_eq_zero_iff.2 hass
+  have hdepth := (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian m)).2 hass
   have hsupp := (Module.supportDim_localizedModule_nonpos_iff
     (M := MvPolynomial (Fin 2) k ⧸ I) (p := m) (by rwa [Ideal.annihilator_quotient])).not.2
     (by rwa [Ideal.annihilator_quotient])

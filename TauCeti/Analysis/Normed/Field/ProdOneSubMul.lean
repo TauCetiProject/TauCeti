@@ -18,6 +18,8 @@ import TauCeti.Analysis.Normed.Ring.ProdSubProd
 factors on each closed ball of radius `θ < 1`, and
 `norm_inv_prod_one_sub_mul_sub_one_le` bounds its deviation from `1` by a constant times
 `‖z‖` on the same ball. These bounds assume `‖α i‖ ≤ 1` for every factor.
+Its single-factor case `norm_inv_one_sub_sub_one_le` says `‖(1 - z)⁻¹ - 1‖ ≤ 2 * ‖z‖`
+for `‖z‖ ≤ 1 / 2`.
 
 For reciprocal Artin local factors at `z = Nv⁻ˢ`, this is the local
 `1 + O(‖z‖)` estimate used to prove absolute convergence of the Euler product for
@@ -104,5 +106,14 @@ theorem norm_inv_prod_one_sub_mul_sub_one_le {ι K : Type*} [NormedField K]
       rw [Finset.sum_const, nsmul_eq_mul]
       cases s.card <;> simp only [Nat.cast_zero, Nat.succ_sub_one, pow_succ] <;> ring
     _ ≤ d * ‖z‖ * B ^ d := by gcongr
+
+/-- In a normed field, if `‖z‖ ≤ 1 / 2` then `(1 - z)⁻¹` differs from `1` by at most `2 * ‖z‖`.
+This is the single-factor case of `norm_inv_prod_one_sub_mul_sub_one_le` with `θ = 1 / 2`. -/
+theorem norm_inv_one_sub_sub_one_le {K : Type*} [NormedField K] {z : K} (hz : ‖z‖ ≤ 1 / 2) :
+    ‖(1 - z)⁻¹ - 1‖ ≤ 2 * ‖z‖ := by
+  have h := norm_inv_prod_one_sub_mul_sub_one_le (fun _ : Unit ↦ (1 : K)) {()} le_rfl
+    (fun _ _ ↦ norm_one.le) hz (by norm_num)
+  norm_num at h
+  linarith
 
 end TauCeti

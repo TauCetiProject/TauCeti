@@ -16,7 +16,6 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.CharP.Frobenius.Finite
 import TauCeti.Algebra.CharP.Frobenius.Flat
 import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
-import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.RegularLocalRing.Frobenius
 
 /-!
@@ -71,22 +70,33 @@ theorem isGorensteinProjective_restrictScalars_iterateFrobenius_quotient
   have : Module.Flat S P := flat_iterateFrobenius p (IsRegularRing.flat_frobenius p) m
   have := Module.finitePresentation_of_finite S P
   have : Module.Projective S P := Module.Flat.projective_of_finitePresentation
-  -- In the restricted sequence the first arrow still multiplies by the original equation.
-  let π := Ideal.Quotient.mk (Ideal.span {w})
-  let M := (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A)
-  let d : FGModuleCat.of S P ⟶ FGModuleCat.of S P :=
-    FGModuleCat.ofHom (F.map (ModuleCat.ofHom (LinearMap.mulLeft S w))).hom
-  let g : P ⟶ (ModuleCat.restrictScalars π).obj M := ModuleCat.ofHom
-    (X := P) (Y := (ModuleCat.restrictScalars π).obj M)
-    { toFun := fun x ↦ π x
-      map_add' := map_add π
-      map_smul' r x :=
-        (map_mul π _ _).trans (congrArg (· * π x) (π.map_iterateFrobenius p r m)) }
-  -- Restriction preserves the underlying functions of both arrows.
-  exact MatrixFactorization.isGorensteinProjective_of_exact (f := d) (g := g) hw
-    (isRegular_iff_mem_nonZeroDivisors.mpr hw).left
-    (Ideal.exact_mulLeft_mkₐ_span_singleton (R := S) w)
-    (Ideal.Quotient.mk_surjective (I := Ideal.span {w}))
+  -- Regard `S` as an `S`-algebra through the iterated Frobenius. These local instances
+  -- intentionally shadow `Algebra.id` and `Semiring.toModule` for the rest of the proof, so that
+  -- every instance argument of `isGorensteinProjective_restrictScalars_quotientMap` below, and
+  -- `algebraMap S S` in `hle`, refer to the Frobenius; the identity structure is never used here.
+  let alg : Algebra S S := (iterateFrobenius S p m).toAlgebra
+  let : Module S S := alg.toModule
+  have : Module.Finite S S := ‹Module.Finite S P›
+  have : Module.Projective S S := ‹Module.Projective S P›
+  -- The Frobenius sends `w` to `w ^ p ^ m`, which lies in `(w)`.
+  have hle : Ideal.span {w} ≤ (Ideal.span {w}).comap (algebraMap S S) :=
+    (Ideal.span_singleton_le_iff_mem _).2 <| Ideal.mem_span_singleton.2 <| by
+      rw [RingHom.algebraMap_toAlgebra, iterateFrobenius_def]
+      exact dvd_pow_self w (pow_ne_zero m (expChar_ne_zero S p))
+  have hX := MatrixFactorization.isGorensteinProjective_restrictScalars_quotientMap hw hw hle
+  -- Both modules are `A`, on which `A` acts through the iterated Frobenius.
+  let X := (ModuleCat.restrictScalars (Ideal.quotientMap _ (algebraMap S S) hle)).obj
+    (ModuleCat.of A A)
+  let e : X ≃ₗ[A] (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A) :=
+    { toFun := id
+      invFun := id
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun a (x : A) ↦ by
+        obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective a
+        exact congrArg (· * x) ((Ideal.Quotient.mk _).map_iterateFrobenius p r m) }
+  exact (IsGorensteinProjective _).prop_of_iso e.toModuleIso hX
 
 /-- On a hypersurface in a regular finite-type algebra over a perfect ring of characteristic
 `p`, all positive Ext groups from the Frobenius root module to a projective module vanish. -/

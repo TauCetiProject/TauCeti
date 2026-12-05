@@ -95,6 +95,8 @@ space with an additive Haar measure.
   `‖∂ᵥU‖_q ^ 2 ≤ (q - 1) ‖U‖_a ‖∂ᵥ²U‖_b`.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_le`: the Gagliardo–Nirenberg inequality.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`: the Moser product estimate.
+* `TauCeti.exists_lpNorm_iteratedFDeriv_bilinear_le`: the same estimate for the real-valued
+  norms `lpNorm`.
 * `TauCeti.eq_of_forall_eLpNorm_le_mul_rpow_mul_rpow`: scaling forces the exponent `θ` of an
   `L²`-based inequality `‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖Du‖₂ ^ θ` to be `d / 2 - d / q`.
 
@@ -772,6 +774,37 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 2 ≤ p
         gcongr
         exact mul_rpow_mul_mul_rpow_le hk hik
     _ = _ := by push_cast; ring
+
+/-- **The Moser product estimate**, for the real-valued norms `lpNorm`: for `2 ≤ p < ∞` and every
+order `k` there is a constant `C ≥ 0`, independent of `B`, `u` and `v`, with
+
+`‖D^k (B (u, v))‖_{L^p} ≤ C ‖B‖ (‖u‖_{L^∞} ‖D^k v‖_{L^p} + ‖D^k u‖_{L^p} ‖v‖_{L^∞})`
+
+for all `C^k` functions `u` and `v` with compact support. Every norm involved is finite, so this
+is `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le` read through `ENNReal.toReal`. -/
+theorem exists_lpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞) (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (B : F →L[ℝ] G →L[ℝ] H) (u : E → F) (v : E → G), ContDiff ℝ k u →
+      HasCompactSupport u → ContDiff ℝ k v → HasCompactSupport v →
+      lpNorm (iteratedFDeriv ℝ k (fun x ↦ B (u x) (v x))) p μ ≤
+        C * ‖B‖ * (lpNorm u ∞ μ * lpNorm (iteratedFDeriv ℝ k v) p μ +
+          lpNorm (iteratedFDeriv ℝ k u) p μ * lpNorm v ∞ μ) := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_bilinear_le (μ := μ) (F := F) (G := G)
+    (H := H) hp hp' k
+  refine ⟨C, C.coe_nonneg, fun B u v hu hc hv hc' ↦ ?_⟩
+  -- Every norm on the right is finite, so the estimate passes to `toReal`.
+  have huT := (hu.continuous.memLp_of_hasCompactSupport hc (p := ∞) (μ := μ)).eLpNorm_ne_top
+  have hvT := (hv.continuous.memLp_of_hasCompactSupport hc' (p := ∞) (μ := μ)).eLpNorm_ne_top
+  have huD := (hu.memLp_iteratedFDeriv_of_hasCompactSupport le_rfl hc (p := p)
+    (μ := μ)).eLpNorm_ne_top
+  have hvD := (hv.memLp_iteratedFDeriv_of_hasCompactSupport le_rfl hc' (p := p)
+    (μ := μ)).eLpNorm_ne_top
+  have hrhs : (C : ℝ≥0∞) * ‖B‖ₑ * (eLpNorm u ∞ μ * eLpNorm (iteratedFDeriv ℝ k v) p μ +
+      eLpNorm (iteratedFDeriv ℝ k u) p μ * eLpNorm v ∞ μ) ≠ ∞ := by
+    finiteness
+  refine (ENNReal.toReal_mono hrhs (hC B u v hu hc hv hc')).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_add (by finiteness) (by finiteness),
+    ENNReal.toReal_mul, ENNReal.toReal_mul, toReal_eNorm, ENNReal.coe_toReal]
+  simp only [toReal_eLpNorm]
 
 end Bilinear
 

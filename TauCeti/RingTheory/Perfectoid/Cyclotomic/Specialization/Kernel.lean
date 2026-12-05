@@ -46,6 +46,8 @@ As a consequence the ideal `(μ)` does not depend on the choice of `ε`.
   if and only if `θ(φ^(j+1)(a)) = 0` for all `j`.
 * `PreTilt.span_mu_eq_span_mu`: the ideal `(μ)` is independent of `ε`.
 * `PreTilt.iInf_span_xiLevel_eq_span_mu`: `⋂_{r ≥ 1} (ξ_r) = (μ)`.
+* `PreTilt.mu_dvd_teichmuller_sub_one`: if `η♯ = 1`, then `μ ∣ [η] - 1`.
+* `PreTilt.teichmuller_mul_mu_dvd_sub_of_untilt_eq`: if `ϖ'♯ = ϖ♯`, then `[ϖ] * μ ∣ [ϖ'] - [ϖ]`.
 
 ## Provenance
 
@@ -150,6 +152,33 @@ theorem mu_dvd_of_forall_fontaineTheta_iterate_eq_zero (ε : PreTilt (𝒪[C]) p
           (pow_dvd_pow c (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le).trans
             (pow_pow_dvd_coeff_zero_mu ε hε n x c ((hmem x).mp hx) hc))
   exact Ideal.mem_span_singleton.mp (hI ▸ (hmem a).mpr ha)
+
+/-- If `η ∈ 𝒪[C]♭` has untilt `1`, then `μ = [ε] - 1` divides `[η] - 1` in `W(𝒪[C]♭)`. -/
+theorem mu_dvd_teichmuller_sub_one (ε : PreTilt (𝒪[C]) p)
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
+    {η : PreTilt (𝒪[C]) p} (hη : η.untilt = 1) :
+    mu p ε ∣ teichmuller p η - 1 := by
+  rw [← mu_eq]
+  exact mu_dvd_of_forall_fontaineTheta_iterate_eq_zero ε hε
+    (fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero η hη)
+
+/-- **Teichmüller difference divisibility.** If two elements `ϖ, ϖ' ∈ 𝒪[C]♭` have the same untilt,
+then `[ϖ] * μ` divides `[ϖ'] - [ϖ]` in `W(𝒪[C]♭)`. -/
+theorem teichmuller_mul_mu_dvd_sub_of_untilt_eq (ε : PreTilt (𝒪[C]) p)
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
+    {ϖ ϖ' : PreTilt (𝒪[C]) p} (heq : ϖ'.untilt = ϖ.untilt) :
+    teichmuller p ϖ * mu p ε ∣ teichmuller p ϖ' - teichmuller p ϖ := by
+  by_cases hϖ : ϖ.untilt = 0
+  · obtain rfl := untilt_eq_zero_iff.mp hϖ
+    obtain rfl := untilt_eq_zero_iff.mp (heq.trans hϖ)
+    simp
+  · obtain ⟨η, hη⟩ : ϖ ∣ ϖ' := untilt_dvd_untilt_iff.mp heq.symm.dvd
+    have hη_one : η.untilt = 1 :=
+      (mul_eq_left₀ hϖ).mp (by simpa [hη] using heq)
+    rw [hη, map_mul, ← mul_sub_one]
+    exact mul_dvd_mul_left _ (mu_dvd_teichmuller_sub_one ε hε hη_one)
 
 /-- An element of `A_inf` lies in `(μ)` exactly when it is killed by `θ ∘ φ^j` for every `j ≥ 0`.
 -/

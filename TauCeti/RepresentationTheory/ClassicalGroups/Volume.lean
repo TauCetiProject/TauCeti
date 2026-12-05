@@ -30,6 +30,8 @@ volume element is the multivector dual to it.)
 
 * `TauCeti.detRowAlternating_stdSLRep` states the invariance of the determinant form under the
   standard representation of the special linear group.
+* `TauCeti.detRowAlternating_compLinearMap_stdSLRep_comp` gives the same invariance after
+  restriction along a homomorphism.
 * `TauCeti.stdSLRep_exteriorPower_self_apply` says the special linear group acts trivially on the
   top exterior power.
 
@@ -60,6 +62,17 @@ theorem detRowAlternating_stdSLRep (g : Matrix.SpecialLinearGroup (Fin n) k)
       Matrix.detRowAlternating v := by
   simpa only [stdSLRep_apply_apply, g.det_coe, one_mul] using
     Matrix.detRowAlternating_mulVec (ι := Fin n) (g : Matrix (Fin n) (Fin n) k) v
+
+/-- Restricting the standard representation along `f` preserves the determinant form, since
+each matrix `f g` has determinant one. -/
+theorem detRowAlternating_compLinearMap_stdSLRep_comp {G : Type*} [MulOneClass G]
+    (f : G →* Matrix.SpecialLinearGroup (Fin n) k) (g : G) :
+    Matrix.detRowAlternating.compLinearMap ((stdSLRep k n).comp f g) =
+      Matrix.detRowAlternating := by
+  rw [MonoidHom.comp_apply]
+  ext v
+  rw [AlternatingMap.compLinearMap_apply]
+  exact detRowAlternating_stdSLRep k n (f g) v
 
 /-- The special linear group acts trivially on the top exterior power of the standard
 representation: a matrix acts there by its determinant, which is one.

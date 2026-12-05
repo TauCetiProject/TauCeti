@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.Two.
 public import TauCeti.Algebra.Group.CrossedHom.LabuteComm
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.CrossedHom
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Prescription.Presentation
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The canonical characters of the Demushkin normal forms

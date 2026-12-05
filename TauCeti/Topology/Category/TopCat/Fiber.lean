@@ -248,6 +248,13 @@ lemma fiberMap_comp_fiberι (sq : CommSq f p p' g) (b : B) :
 @[simp]
 lemma fiberMap_id (sq : CommSq (𝟙 E) p p (𝟙 B)) (b : B) : sq.fiberMap b = 𝟙 _ := (rfl)
 
+/-- Over the identity of the base, the map on fibres induced by a square is the restriction
+`TopCat.Hom.preimageMap` of its top map to the fibres. -/
+lemma fiberMap_eq_preimageMap {p' : E' ⟶ B} (sq : CommSq f p p' (𝟙 B)) (hf : f ≫ p' = p)
+    (b : B) : sq.fiberMap b = f.preimageMap hf {b} :=
+  _root_.TopCat.ext fun x ↦ Subtype.ext
+    ((sq.fiberMap_apply_coe b x).trans (f.coe_preimageMap_apply hf {b} x).symm)
+
 /-- The composite of the maps on fibres induced by two squares is the map on fibres induced by
 their horizontal composite.  It is stated in this direction so that `simp` can use it: the
 middle map `p'` cannot be recovered from the composite square, as for `eqToHom_trans`. -/

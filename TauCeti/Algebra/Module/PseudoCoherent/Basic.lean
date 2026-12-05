@@ -15,6 +15,8 @@ import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Exact.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -46,6 +48,8 @@ step at a time, which shows that pseudocoherence is pseudocoherence in every fin
 
 ## Main results
 
+* `TauCeti.Huber.IsPseudoCoherentOver.of_ringEquiv`: pseudocoherence transports along a semilinear
+  equivalence over a ring isomorphism.
 * `TauCeti.Huber.IsPseudoCoherentOver.zero_iff`, `TauCeti.Huber.IsPseudoCoherentOver.one_iff`:
   `0`-pseudocoherent means finitely generated, and `1`-pseudocoherent means finitely presented.
 * `TauCeti.Huber.IsPseudoCoherentOver.succ_iff_ker`: for a surjection `f` from a finite free
@@ -118,12 +122,26 @@ theorem mono {m' : ℕ∞} (h : IsPseudoCoherentOver R M m) (hm : m' ≤ m) :
   obtain ⟨n, d, ε, hε, h₀, hd⟩ := h
   exact ⟨n, d, ε, hε, fun h₁ ↦ h₀ (h₁.trans hm), fun i hi ↦ hd i (hi.trans hm)⟩
 
+omit [Module R N] in
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- **Pseudocoherence transports along ring isomorphisms.** If `σ : R ≃+* S` and `e : M → N` is a
+`σ`-semilinear equivalence, then `N` is `m`-pseudocoherent over `S` when `M` is over `R`. -/
+theorem of_ringEquiv {S : Type*} [Ring S] [Module S N] (σ : R ≃+* S)
+    (e : M ≃ₛₗ[(σ : R →+* S)] N) (h : IsPseudoCoherentOver R M m) :
+    IsPseudoCoherentOver S N m := by
+  obtain ⟨n, d, ε, hε, h₀, hd⟩ := h
+  -- Apply `σ` coordinatewise to the terms of the resolution.
+  let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(σ : R →+* S)] (Fin k → S) :=
+    LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
+  refine ⟨n, fun i ↦ (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap,
+    e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap, ?_,
+    fun h₁ ↦ (h₀ h₁).conj_semilinearEquiv _ _ _, fun i hi ↦ (hd i hi).conj_semilinearEquiv _ _ _⟩
+  simpa using e.surjective.comp (hε.comp (c (n 0)).symm.surjective)
+
 /-- Pseudocoherence is invariant under linear equivalence. -/
 theorem of_equiv (e : M ≃ₗ[R] N) (h : IsPseudoCoherentOver R M m) :
-    IsPseudoCoherentOver R N m := by
-  obtain ⟨n, d, ε, hε, h₀, hd⟩ := h
-  exact ⟨n, d, e.toLinearMap ∘ₗ ε, e.surjective.comp hε,
-    fun h₁ ↦ e.postcomp_exact_iff_exact.mpr (h₀ h₁), hd⟩
+    IsPseudoCoherentOver R N m :=
+  of_ringEquiv (.refl R) e h
 
 /-- A pseudocoherent module, in any degree, is finitely generated. -/
 theorem finite (h : IsPseudoCoherentOver R M m) : Module.Finite R M := by
