@@ -163,7 +163,7 @@ def relativeProjVeroneseIso : (A.veronese d).relativeProj ≅ A.relativeProj :=
 
 /-- On the chart over an affine open, the relative Veronese isomorphism is the Veronese
 isomorphism of the projective spectra of graded sections. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem relativeProjCover_f_relativeProjVeroneseIso_hom (U : X.AffineZariskiSite) :
     (A.veronese d).relativeProjCover.f U ≫ (A.relativeProjVeroneseIso d).hom =
       (A.relativeProjVeroneseChartIso d U.toOpens).hom ≫ A.relativeProjCover.f U :=
@@ -171,7 +171,7 @@ theorem relativeProjCover_f_relativeProjVeroneseIso_hom (U : X.AffineZariskiSite
 
 /-- The inverse relative Veronese isomorphism is the inverse chart comparison on every
 affine open of the base. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem relativeProjCover_f_relativeProjVeroneseIso_inv (U : X.AffineZariskiSite) :
     A.relativeProjCover.f U ≫ (A.relativeProjVeroneseIso d).inv =
       (A.relativeProjVeroneseChartIso d U.toOpens).inv ≫ (A.veronese d).relativeProjCover.f U :=

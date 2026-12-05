@@ -314,6 +314,14 @@ def veroneseSectionsGradedInv :
     rw [← h]
     exact ((A.veroneseSectionsEquiv d U (NeZero.ne d)).symm_apply_apply y).symm ▸ hy
 
+/-- The graded inverse acts by the inverse Veronese sections equivalence. -/
+@[simp]
+lemma coe_veroneseSectionsGradedInv_apply
+    (x : TauCeti.GradedAlgebra.veronese (A.gradedSectionsGrading U) d) :
+    A.veroneseSectionsGradedInv d U x =
+      (A.veroneseSectionsEquiv d U (NeZero.ne d)).symm x :=
+  (rfl)
+
 /-- The graded inverse is a right inverse to the graded Veronese sections homomorphism. -/
 theorem veroneseSectionsGraded_rightInverse :
     Function.RightInverse (A.veroneseSectionsGradedInv d U)
