@@ -23,8 +23,9 @@ logarithmic derivations are all derivations.
 
 *Normal crossings.* Let `I = (∏ i ∈ s, x i)` be the ideal of the reduced divisor
 `∏ i ∈ s, x i = 0`, and suppose each `x i` cancels the product of the others: `x i` divides `y`
-whenever it divides `(∏ j ∈ s.erase i, x j) * y`. This holds for prime, pairwise non-associated
-`x i` (`Prime.dvd_of_dvd_finsetProd_mul`) and for distinct variables of a polynomial ring
+whenever it divides `(∏ j ∈ s.erase i, x j) * y`. This holds for prime `x i` none of which
+divides another, for example pairwise non-associated primes in a domain
+(`Prime.dvd_of_dvd_finsetProd_mul`), and for distinct variables of a polynomial ring
 over any commutative ring. Then `D` is logarithmic along `I` exactly when `x i ∣ D (x i)` for every
 `i ∈ s`, so the logarithmic derivations along `I` are the intersection of those along the
 components `(x i)`. If moreover the
@@ -220,8 +221,8 @@ section NormalCrossings
 
 variable {ι : Type*} {s : Finset ι} {x : ι → A}
 
-/-- Let each `x i` for `i ∈ s` cancel the product of the others, as prime, pairwise
-non-associated `x i` do (`Prime.dvd_of_dvd_finsetProd_mul`). A derivation logarithmic
+/-- Let each `x i` for `i ∈ s` cancel the product of the others, as prime `x i` none of which
+divides another do (`Prime.dvd_of_dvd_finsetProd_mul`). A derivation logarithmic
 along the product `∏ i ∈ s, x i` satisfies `x i ∣ D (x i)` for every `i ∈ s`. -/
 theorem dvd_apply_of_mem_logarithmic_span_singleton_prod [DecidableEq ι]
     (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {D : Derivation R A A}
@@ -233,7 +234,7 @@ theorem dvd_apply_of_mem_logarithmic_span_singleton_prod [DecidableEq ι]
   exact hx i hi _ <| (dvd_add_right (dvd_mul_right _ _)).mp ((dvd_mul_right (x i) _).trans hP)
 
 /-- **Logarithmic derivations along a normal crossings divisor.** Let each `x i` for `i ∈ s` cancel
-the product of the others, as prime, pairwise non-associated `x i` do
+the product of the others, as prime `x i` none of which divides another do
 (`Prime.dvd_of_dvd_finsetProd_mul`). A derivation `D` is logarithmic along the product
 `∏ i ∈ s, x i` exactly when `x i ∣ D (x i)` for every `i ∈ s`. -/
 theorem mem_logarithmic_span_singleton_prod_iff [DecidableEq ι]
@@ -242,8 +243,8 @@ theorem mem_logarithmic_span_singleton_prod_iff [DecidableEq ι]
   ⟨fun hD _ hi ↦ dvd_apply_of_mem_logarithmic_span_singleton_prod hx hD hi,
     mem_logarithmic_span_singleton_prod_of_dvd⟩
 
-/-- Let each `x i` for `i ∈ s` cancel the product of the others, as prime, pairwise non-associated
-`x i` do (`Prime.dvd_of_dvd_finsetProd_mul`). The logarithmic derivations along the
+/-- Let each `x i` for `i ∈ s` cancel the product of the others, as prime `x i` none of which
+divides another do (`Prime.dvd_of_dvd_finsetProd_mul`). The logarithmic derivations along the
 product `∏ i ∈ s, x i` are those logarithmic along each component `x i`. -/
 theorem logarithmic_span_singleton_prod [DecidableEq ι]
     (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) :
@@ -334,7 +335,7 @@ variable [Fintype ι]
 
 /-- **The logarithmic derivations along a normal crossings divisor are free.** Let `d (x i)` be a
 finite basis of `Ω[A⁄R]` and let the `x i` for `i ∈ s` be non-zero-divisors, each cancelling the
-product of the others (as prime, pairwise non-associated `x i` do). Then the logarithmic
+product of the others (as prime `x i` none of which divides another do). Then the logarithmic
 derivations along `∏ i ∈ s, x i` have the basis `x i ∂ᵢ` for `i ∈ s` and `∂ⱼ` for `j ∉ s`
 (`Derivation.coe_logarithmicBasis`). -/
 noncomputable def logarithmicBasis (hs : ∀ i, KaehlerDifferential.D R A (x i) = b i)
