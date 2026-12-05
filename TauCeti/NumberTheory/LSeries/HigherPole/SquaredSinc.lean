@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Hat
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Fejer
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
@@ -338,11 +339,6 @@ theorem fourierIntegral_probChar_triangle (hell : 0 ≤ ell) (t : ℝ) :
   congr 2
   push_cast
   ring
-
-/-- The clipped triangle `max 0 (1 - |y| / L)` of a positive width `L` vanishes on `L ≤ |y|`. -/
-private theorem max_zero_one_sub_abs_div_eq_zero_of_le {L y : ℝ} (hL : 0 < L) (hy : L ≤ |y|) :
-    max 0 (1 - |y| / L) = 0 :=
-  max_eq_left (sub_nonpos.2 ((one_le_div hL).2 hy))
 
 /-- **The Fourier transform of the clipped triangle.** For `λ ≥ 0`, in Mathlib's normalisation
 `𝓕 f ξ = ∫ y, e^(-2π i y ξ) f y`, the triangle `max 0 (1 - |y| / (2λ))` has Fourier transform
