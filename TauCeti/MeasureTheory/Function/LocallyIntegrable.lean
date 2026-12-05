@@ -167,8 +167,11 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   every `Lᵖ` on its measurable subsets.
 * `Continuous.memLp_restrict_Ioc`: a continuous function is in every `Lᵖ` on a bounded interval
   `(a, b]`.
+* `Continuous.memLp_restrict_of_isBounded_of_measure_ne_top`: in a proper metric space, a
+  continuous function is in every `Lᵖ` of any measure restricted to a bounded set of finite
+  measure, without requiring the set to be measurable.
 * `Continuous.memLp_restrict_of_isBounded`: in a proper metric space, a continuous function is in
-  every `Lᵖ` on any bounded set, without requiring the set to be measurable.
+  every `Lᵖ` on any bounded set, for a measure finite on compact sets.
 * `Continuous.integrable_of_support_subset_isCompact`: a continuous function supported in a
   compact set is integrable, without a separation assumption on the domain.
 * `Continuous.integrable_norm_pow_of_hasCompactSupport` and
@@ -868,6 +871,18 @@ theorem Continuous.memLp_restrict_Ioc [LinearOrder X] [OrderClosedTopology X] [C
 
 end ContinuousOn
 
+/-- A continuous function on a proper metric space lies in every `Lᵖ` of a measure restricted to a
+bounded set of finite measure, without requiring the bounded set to be measurable. -/
+theorem Continuous.memLp_restrict_of_isBounded_of_measure_ne_top {X E : Type*}
+    [PseudoMetricSpace X] [ProperSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Continuous f) {Ω : Set X}
+    (hΩ : Bornology.IsBounded Ω) (hμΩ : μ Ω ≠ ⊤) (p : ENNReal) : MemLp f p (μ.restrict Ω) := by
+  have := isFiniteMeasure_restrict.2 hμΩ
+  obtain ⟨C, hC⟩ := hΩ.isCompact_closure.exists_bound_of_continuousOn hf.continuousOn
+  -- The bound holds on the closure of `Ω`, which carries the restriction of `μ` to `Ω`.
+  exact MemLp.of_bound hf.aestronglyMeasurable C (ae_mono (Measure.restrict_mono subset_closure
+    le_rfl) ((ae_restrict_iff' isClosed_closure.measurableSet).2 (ae_of_all _ hC)))
+
 /-- A continuous function on a proper metric space lies in every `Lᵖ` on each bounded set, for
 any measure finite on compact sets, without requiring the bounded set to be measurable. -/
 theorem Continuous.memLp_restrict_of_isBounded {X E : Type*}
@@ -875,8 +890,7 @@ theorem Continuous.memLp_restrict_of_isBounded {X E : Type*}
     {μ : Measure X} [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup E]
     {f : X → E} (hf : Continuous f) {Ω : Set X} (hΩ : Bornology.IsBounded Ω) (p : ENNReal) :
     MemLp f p (μ.restrict Ω) :=
-  (hf.continuousOn.memLp_restrict_of_subset_isCompact hΩ.isCompact_closure measurableSet_closure
-    Subset.rfl p).mono_measure (Measure.restrict_mono subset_closure le_rfl)
+  hf.memLp_restrict_of_isBounded_of_measure_ne_top hΩ hΩ.measure_lt_top.ne p
 
 namespace MeasureTheory.LocallyIntegrableOn
 

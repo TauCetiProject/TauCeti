@@ -13,7 +13,9 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.LocalH2Bound
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
+import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
 # Nondegeneracy and Kummer norm duality of the norm-residue symbol
@@ -35,7 +37,10 @@ then `N_{K(ⁿ√b)/K} = Kˣ`, so `[K(ⁿ√b) : K] = 1` and `b ∈ (Kˣ)ⁿ`; s
 contains a primitive `n`-th root of unity, `(n : K) ≠ 0`, so `Kˣ ⧸ (Kˣ)ⁿ` is finite of exponent
 dividing `n`. Finite abelian group duality (`Mathlib.GroupTheory.FiniteAbelian.Duality`) then
 upgrades injectivity of `normResidueSymbolPairing` to the **perfect pairing isomorphism**
-`normResidueSymbolPairingEquiv : Kˣ ⧸ (Kˣ)ⁿ ≃* (Kˣ ⧸ (Kˣ)ⁿ →* rootsOfUnity n K)`.
+`normResidueSymbolPairingEquiv : Kˣ ⧸ (Kˣ)ⁿ ≃* (Kˣ ⧸ (Kˣ)ⁿ →* rootsOfUnity n K)`. Nondegeneracy also
+makes `b ↦ (ζ, b)` onto `μ_n(K)` when `ζ` generates the finite group `μ(K)` of all roots of unity of
+`K`, since the class of `ζ` in `Kˣ ⧸ (Kˣ)ⁿ` has order `n`
+(`IsPrimitiveRoot.normResidueSymbol_surjective`).
 
 For a subgroup `B ≤ Kˣ`, its orthogonal complement `normResidueOrthogonal K n B` consists of those
 `a ∈ Kˣ` with `(a, b) = 1` for all `b ∈ B` (equivalently `(b, a) = 1`). It is an open subgroup of
@@ -63,6 +68,8 @@ and consequently `N_{K((A^⊥)^{1/n})/K} = A` for every subgroup `A ≤ Kˣ` con
   left and right kernels of `normResidueSymbol K n` are `powerSubgroup Kˣ n`.
 * `TauCeti.normResidueSymbolPairing_bijective`, `TauCeti.normResidueSymbolPairing_flip_bijective`:
   `normResidueSymbolPairing` and its flip are bijective.
+* `IsPrimitiveRoot.normResidueSymbol_surjective`: if `ζ` generates the finite group `μ(K)` of all
+  roots of unity of `K`, then `b ↦ (ζ, b)` maps `Kˣ` onto `μ_n(K)`.
 * `TauCeti.isOpen_normResidueOrthogonal`, `TauCeti.finiteIndex_normResidueOrthogonal`,
   `TauCeti.index_normResidueOrthogonal`: `B^⊥` is an open subgroup of finite index
   `[Kˣ : B^⊥] = [B : B ∩ (Kˣ)ⁿ]`.
@@ -81,6 +88,9 @@ and consequently `N_{K((A^⊥)^{1/n})/K} = A` for every subgroup `A ≤ Kˣ` con
   of Mathematical Monographs 121 (2002), Chapter IV, §5, (5.1) Proposition (6), Corollary, and
   (5.2) Theorem, pp. 144–145.
 * J. S. Milne, *Class Field Theory*, v4.03, Chapter III, §4, Theorem 4.4.
+* C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Graduate Studies in
+  Mathematics 145, American Mathematical Society (2013), Chapter III, proof of Theorem 6.2.4,
+  pp. 233–234.
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter XIV, §2.
 -/
 
@@ -183,6 +193,30 @@ theorem normResidueSymbolPairingEquiv_symm_normResidueSymbolPairing
     (x : powerClassQuotient Kˣ n) :
     (normResidueSymbolPairingEquiv K n).symm (normResidueSymbolPairing x) = x :=
   (normResidueSymbolPairingEquiv K n).symm_apply_apply x
+
+/-! ### The symbol of a generator of the roots of unity -/
+
+/-- **The symbol of a generator of `μ(K)` is onto.** If `ζ` generates the finite group `μ(K)` of
+roots of unity of `K`, then `b ↦ (ζ, b)_{K, n}` maps `Kˣ` onto `μ_n(K)`. -/
+theorem _root_.IsPrimitiveRoot.normResidueSymbol_surjective {ζ : Kˣ}
+    (hζ : IsPrimitiveRoot ζ (Nat.card (CommGroup.torsion Kˣ))) :
+    Function.Surjective (normResidueSymbol K n ζ) := by
+  let χ : Kˣ →* rootsOfUnity n K := .mk' (normResidueSymbol K n ζ) (normResidueSymbol_mul_right ζ)
+  -- The order `m` of the image of `(ζ, -)` kills every value, so `ζ ^ m` is an `n`-th power by
+  -- nondegeneracy; as `ζ` has order `n` modulo `n`-th powers, `n ∣ m`.
+  have hpow : ζ ^ Nat.card χ.range ∈ powerSubgroup Kˣ n := by
+    refine (forall_normResidueSymbol_eq_one_iff_left _).1 fun b ↦ ?_
+    have h := congrArg Subtype.val (pow_card_eq_one' (G := χ.range) (x := ⟨χ b, b, rfl⟩))
+    simpa [χ, normResidueSymbol_pow_left] using h
+  obtain ⟨y, hy⟩ := (mem_powerSubgroup_iff n).1 hpow
+  obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
+  have hdvd : n ∣ Nat.card χ.range := Int.natCast_dvd_natCast.1 <|
+    hζ.natCast_dvd_of_pow_eq_zpow hξ.dvd_natCard_torsion_units (by rw [hy, zpow_natCast])
+  have hcard : Nat.card χ.range = Nat.card (rootsOfUnity n K) := by
+    have h := χ.range.card_subgroup_dvd_card
+    rw [HasEnoughRootsOfUnity.natCard_rootsOfUnity] at h ⊢
+    exact Nat.dvd_antisymm h hdvd
+  exact MonoidHom.range_eq_top.1 (Subgroup.eq_top_of_card_eq _ hcard)
 
 /-! ### Orthogonal subgroups under the norm-residue symbol -/
 

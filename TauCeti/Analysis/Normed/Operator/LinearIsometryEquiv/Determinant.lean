@@ -11,7 +11,10 @@ public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
-# Linear isometries of rank-one spaces and their determinants
+# Determinants of linear isometries
+
+The determinant of a product of linear isometries is the product of their determinants
+(`LinearIsometryEquiv.det_toLinearEquiv_mul`).
 
 On a free module of rank one, every endomorphism is multiplication by its determinant. So a linear
 isometry of such a space is the identity when its determinant is `1`, and negation when its
@@ -20,6 +23,8 @@ space has absolute value `1`, so these are the only two linear isometries.
 
 ## Main results
 
+* `LinearIsometryEquiv.det_toLinearEquiv_mul`: the determinant is multiplicative on linear
+  isometries.
 * `LinearIsometryEquiv.eq_refl_of_det_eq_one`, `LinearIsometryEquiv.eq_neg_of_det_eq_neg_one`: on
   a free module of rank one, these are the linear isometries of determinant `1` and `-1`.
 * `LinearIsometryEquiv.eq_refl_or_eq_neg`: the only linear isometries of a one-dimensional real
@@ -29,6 +34,14 @@ space has absolute value `1`, so these are the only two linear isometries.
 public section
 
 namespace LinearIsometryEquiv
+
+/-- The determinant of a product of linear isometries is the product of their determinants. -/
+@[simp]
+theorem det_toLinearEquiv_mul {R E : Type*} [CommRing R] [SeminormedAddCommGroup E] [Module R E]
+    (e f : E ≃ₗᵢ[R] E) :
+    LinearEquiv.det (e * f).toLinearEquiv =
+      LinearEquiv.det e.toLinearEquiv * LinearEquiv.det f.toLinearEquiv := by
+  rw [mul_def, toLinearEquiv_trans, LinearEquiv.det_trans]
 
 section FinrankOne
 

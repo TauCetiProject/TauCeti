@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.EigenvalueSearch
 public import TauCeti.LinearAlgebra.Matrix.Echelon.KernelBasis
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Computable common eigenspaces

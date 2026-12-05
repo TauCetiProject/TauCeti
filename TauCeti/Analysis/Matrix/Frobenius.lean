@@ -92,7 +92,8 @@ and the inner product together.
   multiplicative norm it is `∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`
   (`Matrix.frobenius_norm_lie_diagonal_sq`); for the coordinate projection onto the indices
   satisfying `p` it is the sum of the squared norms of the two off-diagonal blocks of `A`
-  (`Matrix.frobenius_norm_lie_diagonal_ite_sq`).
+  (`Matrix.frobenius_norm_lie_diagonal_ite_sq`), equivalently the sum of `‖A i j‖ ^ 2` over the
+  pairs `(i, j)` separated by `p` (`Matrix.frobenius_norm_lie_diagonal_ite_sq_eq_sum_ite`).
 * `Matrix.re_trace_toBlock_mul_conjTranspose_self` — the real trace of a diagonal block of the
   Gram matrix `A * Aᴴ` is the sum of the squared norms of the blocks of `A` on the same rows.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
@@ -231,6 +232,17 @@ theorem norm_star_dotProduct_mulVec_le (H : Matrix m n 𝕜) (v : m → 𝕜) (w
         (frobenius_norm_mul _ _).trans
           (mul_le_mul_of_nonneg_right (frobenius_norm_mul _ _) (norm_nonneg _))
     _ = ‖WithLp.toLp 2 v‖ * ‖H‖ * ‖WithLp.toLp 2 w‖ := by rw [hr, frobenius_norm_replicateCol]
+
+/-- The quadratic form of a real square matrix is bounded by its Frobenius norm:
+`|xᵀ B x| ≤ ‖B‖ xᵀx`. -/
+theorem abs_dotProduct_mulVec_le_frobenius_norm_mul (B : Matrix m m ℝ) (x : m → ℝ) :
+    |x ⬝ᵥ B *ᵥ x| ≤ ‖B‖ * (x ⬝ᵥ x) := by
+  have h := norm_star_dotProduct_mulVec_le B x x
+  have hx : ‖WithLp.toLp 2 x‖ ^ 2 = x ⬝ᵥ x := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp [dotProduct, sq]
+  simp only [star_trivial, Real.norm_eq_abs] at h
+  exact h.trans_eq (by rw [← hx]; ring)
 
 /-- The Frobenius inner product of matrices over `𝕜` is `∑ i, ∑ j, conj (A i j) * B i j`. -/
 theorem frobenius_inner_eq_sum_conj_mul (A B : Matrix m n 𝕜) :
@@ -529,6 +541,16 @@ theorem frobenius_norm_lie_diagonal_ite_sq {K : Type*} [SeminormedRing K] [Decid
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
+
+/-- The squared Frobenius norm of the commutator of `A` with the coordinate projection onto the
+indices satisfying `p` is the sum of `‖A i j‖ ^ 2` over the pairs `(i, j)` separated by `p`. -/
+theorem frobenius_norm_lie_diagonal_ite_sq_eq_sum_ite {K : Type*} [SeminormedRing K]
+    [DecidableEq n] (A : Matrix n n K) (p : n → Prop) [DecidablePred p] :
+    ‖⁅diagonal fun i ↦ if p i then (1 : K) else 0, A⁆‖ ^ 2 =
+      ∑ i, ∑ j, if p i ↔ p j then 0 else ‖A i j‖ ^ 2 := by
+  rw [frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
 
 /-- The real part of the trace of the diagonal block on the rows `p` of the Gram matrix `A * Aᴴ`

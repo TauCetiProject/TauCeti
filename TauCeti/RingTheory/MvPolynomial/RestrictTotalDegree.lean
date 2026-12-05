@@ -40,6 +40,10 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 * `MvPolynomial.restrictTotalDegree_mono`: the submodules increase with the degree bound.
 * `MvPolynomial.monomial_mem_restrictTotalDegree`: a monomial of degree at most `m` has total
   degree at most `m`.
+* `MvPolynomial.isHomogeneous_of_mem_restrictTotalDegree`: a polynomial of total degree at most
+  `n` without terms of degree below `n` is homogeneous of degree `n`; in degree two,
+  `MvPolynomial.isHomogeneous_two_of_mem_restrictTotalDegree` says that a polynomial of total
+  degree at most two without constant and linear terms is a quadratic form.
 * `MvPolynomial.restrictTotalDegree_eq_span`: the monomials of degree at most `m` span the
   polynomials of total degree at most `m`.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
@@ -100,6 +104,27 @@ theorem coeff_eq_zero_of_mem_restrictTotalDegree {d : ℕ} {p : MvPolynomial σ 
   apply coeff_eq_zero_of_totalDegree_lt
   rw [← Finsupp.degree_apply]
   exact ((mem_restrictTotalDegree σ d p).mp hp).trans_lt ha
+
+/-- A polynomial of total degree at most `n` whose coefficients vanish at all exponents of
+degree below `n` is homogeneous of degree `n`. -/
+theorem isHomogeneous_of_mem_restrictTotalDegree {n : ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ restrictTotalDegree σ R n) (h : ∀ s : σ →₀ ℕ, s.degree < n → p.coeff s = 0) :
+    p.IsHomogeneous n := by
+  intro s hs
+  rw [Pi.one_def, ← Finsupp.degree_eq_weight_one]
+  exact le_antisymm (not_lt.1 fun hlt ↦ hs (coeff_eq_zero_of_mem_restrictTotalDegree hp hlt))
+    (not_lt.1 fun hlt ↦ hs (h s hlt))
+
+/-- A polynomial of total degree at most two without constant and linear terms is a quadratic
+form. -/
+theorem isHomogeneous_two_of_mem_restrictTotalDegree {p : MvPolynomial σ R}
+    (hp : p ∈ restrictTotalDegree σ R 2) (h0 : p.coeff 0 = 0)
+    (h1 : ∀ a, p.coeff (Finsupp.single a 1) = 0) : p.IsHomogeneous 2 := by
+  refine isHomogeneous_of_mem_restrictTotalDegree hp fun s hs ↦ ?_
+  obtain h | h : s.degree = 0 ∨ s.degree = 1 := by omega
+  · rwa [(Finsupp.degree_eq_zero_iff s).1 h]
+  · obtain ⟨a, rfl⟩ := (Finsupp.sum_eq_one_iff s).1 <| by rwa [Finsupp.sum, ← Finsupp.degree_apply]
+    exact h1 a
 
 /-- A monomial whose exponent has degree at most `m` has total degree at most `m`. -/
 theorem monomial_mem_restrictTotalDegree {s : σ →₀ ℕ} {m : ℕ} (h : s.degree ≤ m) (r : R) :
