@@ -117,6 +117,7 @@ theorem exists_eq_ofFunction (s : TestForm I M 0) :
 
 /-- The test zero-forms of two compactly supported smooth functions agree exactly when the
 functions do. -/
+@[simp]
 theorem ofFunction_inj {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ)
     (hψ : HasCompactSupport ψ) : ofFunction χ hχ = ofFunction ψ hψ ↔ χ = ψ := by
   refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
@@ -157,14 +158,17 @@ theorem mem_range_toFunctionₗ_iff {χ : C^∞⟮I, M; ℝ⟯} :
   exact hasCompactSupport_toFunction s
 
 /-- The test zero-form of a sum is the sum of the test zero-forms. -/
+@[simp]
 theorem ofFunction_add {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ)
     (hψ : HasCompactSupport ψ) :
-    ofFunction (χ + ψ) (hχ.add hψ) = ofFunction χ hχ + ofFunction ψ hψ :=
+    ofFunction (χ + ψ) (by rw [ContMDiffMap.coe_add]; exact hχ.add hψ) =
+      ofFunction χ hχ + ofFunction ψ hψ :=
   toFunction_injective (by simp)
 
 /-- The test zero-form of a scalar multiple is the scalar multiple of the test zero-form. -/
+@[simp]
 theorem ofFunction_smul (c : ℝ) {χ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ) :
-    ofFunction (c • χ) (hχ.smul_left (f := fun _ ↦ c)) = c • ofFunction χ hχ :=
+    ofFunction (c • χ) (by rw [ContMDiffMap.coe_smul]; exact hχ.smul_left) = c • ofFunction χ hχ :=
   toFunction_injective (by simp)
 
 end TestForm
