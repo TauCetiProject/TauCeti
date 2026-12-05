@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.Perron.ExteriorCone
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Lebesgue's spine: an irregular boundary point in three dimensions
@@ -312,31 +313,6 @@ theorem tendsto_lebesgueSpinePotential_atTop (he : ‖e‖ = 1) {t₀ : ℝ} (h0
         mul_log_le_lebesgueSpinePotential he hxs hr0 ha (by linarith) (by linarith)
           (by linarith)
 
-/-- The integral `∫₀¹ dt / (r + |t - z|)` for `r > 0` and `0 ≤ z ≤ 1`, split at `z`. -/
-private lemma integral_inv_add_abs_sub {r z : ℝ} (hr : 0 < r) (hz0 : 0 ≤ z) (hz1 : z ≤ 1) :
-    ∫ t in (0 : ℝ)..1, (r + |t - z|)⁻¹ =
-      Real.log ((r + z) / r) + Real.log ((r + (1 - z)) / r) := by
-  have hcont : Continuous fun t : ℝ ↦ (r + |t - z|)⁻¹ :=
-    (continuous_const.add (continuous_id.sub continuous_const).abs).inv₀ fun t ↦
-      (show 0 < r + |t - z| by positivity).ne'
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := z) (hcont.intervalIntegrable _ _)
-    (hcont.intervalIntegrable _ _)]
-  -- Below `z` the integrand is `(r + (z - t))⁻¹`, above it `(t + (r - z))⁻¹`.
-  have h₁ : ∫ t in (0 : ℝ)..z, (r + |t - z|)⁻¹ = ∫ t in (0 : ℝ)..z, (r + (z - t))⁻¹ :=
-    intervalIntegral.integral_congr fun t ht ↦ by
-      rw [uIcc_of_le hz0] at ht
-      rw [abs_of_nonpos (by linarith [ht.2]), neg_sub]
-  have h₂ : ∫ t in z..1, (r + |t - z|)⁻¹ = ∫ t in z..1, (t + (r - z))⁻¹ :=
-    intervalIntegral.integral_congr fun t ht ↦ by
-      rw [uIcc_of_le hz1] at ht
-      rw [abs_of_nonneg (by linarith [ht.1])]
-      ring_nf
-  rw [h₁, h₂, intervalIntegral.integral_comp_sub_left (fun s ↦ (r + s)⁻¹) z,
-    intervalIntegral.integral_comp_add_left (fun s ↦ s⁻¹) r,
-    intervalIntegral.integral_comp_add_right (fun s ↦ s⁻¹) (r - z), sub_self, sub_zero, add_zero,
-    integral_inv_of_pos hr (by linarith), integral_inv_of_pos (by linarith) (by linarith)]
-  ring_nf
-
 /-- **An upper bound for the potential near the segment.** Let `z = ⟪x, e⟫ ∈ [0, 1]` and let
 `r > 0` be the distance from `x` to the line through `e`. Then
 `u(x) ≤ 1 + 4 z log ((r + 1) / r)`. Near the origin the potential therefore exceeds `1 + c`
@@ -356,21 +332,20 @@ theorem lebesgueSpinePotential_le_one_add_mul_log (he : ‖e‖ = 1) {x : E} (hz
     obtain ⟨hrN, hzN⟩ := norm_sub_inner_smul_le_and_abs_sub_le he x t
     have hN : 0 < ‖x - t • e‖ := hr.trans_le hrN
     have hs : 0 < r + |t - z| := by positivity
+    have hzN' : z * (r + |t - z|) ≤ 2 * z * ‖x - t • e‖ := by nlinarith [abs_sub_comm t z]
     have hzs : z ≤ 2 * z * (r + |t - z|)⁻¹ * ‖x - t • e‖ := by
-      rw [mul_assoc, mul_comm _ ‖_‖, ← mul_assoc, ← div_eq_mul_inv, le_div_iff₀ hs]
-      nlinarith [abs_sub_comm t z]
+      field_simp
+      linarith
     rw [← div_eq_mul_inv, div_le_iff₀ hN, add_mul, one_mul]
     linarith [le_abs_self (t - z), abs_sub_comm t z]
-  have hinv : Continuous fun t : ℝ ↦ 2 * z * (r + |t - z|)⁻¹ :=
-    continuous_const.mul ((continuous_const.add (continuous_id.sub continuous_const).abs).inv₀
-      fun t ↦ (show 0 < r + |t - z| by positivity).ne')
+  have hinv := intervalIntegrable_inv_add_abs_sub hr z 0 1
   have hlog : ∀ s, 0 ≤ s → s ≤ 1 → Real.log ((r + s) / r) ≤ Real.log ((r + 1) / r) :=
     fun s hs0 hs1 ↦ Real.log_le_log (by positivity) (by gcongr)
   calc lebesgueSpinePotential e x ≤ ∫ t in (0 : ℝ)..1, (1 + 2 * z * (r + |t - z|)⁻¹) :=
         intervalIntegral.integral_mono_on zero_le_one (intervalIntegrable_integrand hxs)
-          ((continuous_const.add hinv).intervalIntegrable _ _) hle
+          (intervalIntegrable_const.add (hinv.const_mul _)) hle
     _ = 1 + 2 * z * (Real.log ((r + z) / r) + Real.log ((r + (1 - z)) / r)) := by
-        rw [intervalIntegral.integral_add intervalIntegrable_const (hinv.intervalIntegrable _ _),
+        rw [intervalIntegral.integral_add intervalIntegrable_const (hinv.const_mul _),
           intervalIntegral.integral_const_mul, integral_inv_add_abs_sub hr hz0 hz1]
         simp
     _ ≤ 1 + 4 * z * Real.log ((r + 1) / r) := by
@@ -474,9 +449,7 @@ theorem norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain (he : ‖e‖ = 1) 
   by_cases hxs : x ∈ segment ℝ 0 e
   · -- On the segment the distance to the line is `0`.
     obtain ⟨t, ht, rfl⟩ := segment_zero_left_eq_image ℝ e ▸ hxs
-    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, he, one_pow, mul_one, sub_self,
-      norm_zero, inv_nonneg, sub_nonneg]
-    exact Real.one_le_exp (by have := ht.1; positivity)
+    simpa [real_inner_smul_left, he] using Real.one_le_exp (by have := ht.1; positivity)
   set z := ⟪x, e⟫
   set r := ‖x - z • e‖
   have hu : 1 + c ≤ lebesgueSpinePotential e x := by
@@ -505,9 +478,9 @@ theorem norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain (he : ‖e‖ = 1) 
 
 /-- **The complement of Lebesgue's spine domain is solid along the spine**: every inner point
 `t₀ e`, `0 < t₀ < 1`, of the segment has a neighbourhood outside
-`TauCeti.lebesgueSpineDomain e ρ c`, where the potential is at least `1 + c`. So the cusp
-containing the complement near `0` is a genuine three-dimensional region around the segment,
-not the segment alone. -/
+`TauCeti.lebesgueSpineDomain e ρ c`, since off the segment the potential near `t₀ e` is at
+least `1 + c`. So the complement contains a neighbourhood of every inner point of the segment,
+not just the segment. -/
 theorem mem_interior_compl_lebesgueSpineDomain (he : ‖e‖ = 1) {ρ c t₀ : ℝ} (h0 : 0 < t₀)
     (h1 : t₀ < 1) : t₀ • e ∈ interior (lebesgueSpineDomain e ρ c)ᶜ := by
   rw [mem_interior_iff_mem_nhds]
