@@ -11,7 +11,10 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Wei
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Rpow
+import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 
 /-!
@@ -45,16 +48,9 @@ private theorem toEuclideanLin_rpow_apply {X : Matrix n n 𝕜} (hX : 0 ≤ X) {
 
 private theorem weighted_det_scalar (t : ℝ) {a b : ℝ} (ha : 0 < a) :
     a * (a⁻¹ * b) ^ t = a ^ (1 - t) * b ^ t := by
-  have hscale : (a⁻¹ * b) ^ t = (a⁻¹) ^ t * b ^ t := by
-    rcases le_or_gt 0 b with hb | hb
-    · exact Real.mul_rpow (inv_nonneg.mpr ha.le) hb
-    · rw [Real.rpow_def_of_neg (mul_neg_of_pos_of_neg (inv_pos.mpr ha) hb),
-        Real.rpow_def_of_pos (inv_pos.mpr ha), Real.rpow_def_of_neg hb,
-        Real.log_mul (inv_ne_zero ha.ne') hb.ne, add_mul, Real.exp_add, mul_assoc]
-  calc
-    _ = (a ^ (1 : ℝ) * a ^ (-t)) * b ^ t := by
-      rw [hscale, Real.inv_rpow ha.le, ← mul_assoc, ← Real.rpow_neg ha.le, Real.rpow_one]
-    _ = _ := by rw [← Real.rpow_add ha, sub_eq_add_neg]
+  simpa only [mul_one, Real.one_rpow, one_mul, mul_inv_cancel_left₀ ha.ne'] using
+    (Real.mul_rpow_mul_mul_rpow_of_add_eq_one (x := 1) (y := a⁻¹ * b)
+      (a := 1 - t) (b := t) ha.le (sub_add_cancel 1 t)).symm
 
 private theorem rpow_sandwich (t : ℝ) {a b : ℝ} (ha : 0 < a) :
     a ^ (1 / 2 : ℝ) * (a ^ (-(1 / 2) : ℝ) * b * a ^ (-(1 / 2) : ℝ)) ^ t *
@@ -70,20 +66,11 @@ private theorem exists_joint_eigenbasis (hA : A.IsHermitian) (hB : B.IsHermitian
       (∀ i, toEuclideanLin A (e i) = (a i : 𝕜) • e i) ∧
       ∀ i, toEuclideanLin B (e i) = (b i : 𝕜) • e i := by
   let T (k : Bool) : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n :=
-    toEuclideanLin (if k then B else A)
+    cond k (toEuclideanLin B) (toEuclideanLin A)
   have hs (k : Bool) : (T k).IsSymmetric := by
     cases k <;> exact isSymmetric_toEuclideanLin_iff.mpr (by assumption)
-  have hc : Pairwise (Commute on T) := by
-    have hc' : Commute (T false) (T true) := by
-      simpa only [T, Bool.false_eq_true, ite_false, ite_true, commute_iff_eq,
-        toEuclideanLin, toLpLin_mul_same, Module.End.mul_eq_comp] using
-        congrArg toEuclideanLin hAB.eq
-    intro i j hij
-    cases i <;> cases j
-    · exact (hij rfl).elim
-    · exact hc'
-    · exact hc'.symm
-    · exact (hij rfl).elim
+  have hc : Pairwise (Commute on T) :=
+    pairwise_on_bool.mpr (hAB.symm.map (Matrix.toLpLinAlgEquiv 2))
   obtain ⟨e, d, he⟩ :=
     LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
       hs hc finrank_euclideanSpace.symm
@@ -103,18 +90,16 @@ theorem PosDef.wgm_eq_rpow_mul_rpow (hA : A.PosDef) (hB : B.PosSemidef)
   intro i
   change toEuclideanLin (wgm t A B) (e i) = toEuclideanLin (A ^ (1 - t) * B ^ t) (e i)
   have ha : 0 < a i := by
-    have hd := hA.re_dotProduct_pos (x := (e i).ofLp)
-      (fun h => e.toBasis.ne_zero i (by simpa using congrArg (WithLp.toLp 2) h))
-    rwa [← re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec,
-      heA i, inner_smul_left, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K,
-      e.norm_eq_one, RCLike.ofReal_one, one_pow, mul_one,
-      RCLike.ofReal_re] at hd
+    refine eigenvalue_pos_of_pos
+      (hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (heA i), e.toBasis.ne_zero i⟩) ?_
+    intro v hv
+    rw [inner_re_symm, re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec]
+    exact hA.re_dotProduct_pos ((WithLp.ofLp_eq_zero 2).not.2 hv)
   let S := CFC.sqrt A
   let X := S⁻¹ʳ * B * S⁻¹ʳ
-  have hS : IsStrictlyPositive S := hA.isStrictlyPositive.sqrt
   have hX : 0 ≤ X := by
-    simpa only [X, hS.ringInverse.isSelfAdjoint.star_eq] using
-      star_left_conjugate_nonneg hB.nonneg S⁻¹ʳ
+    simpa only [X, S, CFC.conjSqrt_apply, CFC.sqrt_ringInverse] using
+      conjSqrt_nonneg A⁻¹ʳ hB.nonneg
   have hs : toEuclideanLin S (e i) = ((a i ^ (1 / 2 : ℝ) : ℝ) : 𝕜) • e i := by
     rw [show S = CFC.sqrt A from rfl, CFC.sqrt_eq_rpow]
     exact toEuclideanLin_rpow_apply hA.posSemidef.nonneg (heA i) _
@@ -141,30 +126,25 @@ determinants. The power is the real power of a nonnegative real number. -/
 theorem PosDef.det_wgm (hA : A.PosDef) (hB : B.PosSemidef) (t : ℝ) :
     (wgm t A B).det = ((RCLike.re A.det ^ (1 - t) * RCLike.re B.det ^ t : ℝ) : 𝕜) := by
   let S := CFC.sqrt A
-  have hS : IsStrictlyPositive S := hA.isStrictlyPositive.sqrt
   let X := S⁻¹ʳ * B * S⁻¹ʳ
   have hX : X.PosSemidef := by
-    refine nonneg_iff_posSemidef.mp ?_
-    simpa only [X, hS.ringInverse.isSelfAdjoint.star_eq] using
-      star_left_conjugate_nonneg hB.nonneg S⁻¹ʳ
-  have hSdet : (S⁻¹ʳ).det = S.det⁻¹ := by
-    rw [← nonsing_inv_eq_ringInverse, det_nonsing_inv, Ring.inverse_eq_inv]
-  have hSS : S.det * S.det = A.det := by
-    rw [← det_mul, CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
+    apply nonneg_iff_posSemidef.mp
+    simpa only [X, S, CFC.conjSqrt_apply, CFC.sqrt_ringInverse] using
+      conjSqrt_nonneg A⁻¹ʳ hB.nonneg
   have hXdet : X.det = A.det⁻¹ * B.det := by
-    simp only [X, det_mul, hSdet]
-    rw [mul_right_comm, ← mul_inv, hSS]
+    have hAi : (A⁻¹ʳ).PosSemidef :=
+      nonneg_iff_posSemidef.mp hA.isStrictlyPositive.ringInverse.nonneg
+    rw [show X = CFC.sqrt A⁻¹ʳ * B * CFC.sqrt A⁻¹ʳ by simp only [X, S, CFC.sqrt_ringInverse],
+      hAi.det_sqrt_mul_mul_sqrt, ← nonsing_inv_eq_ringInverse, det_nonsing_inv, Ring.inverse_eq_inv]
   have hAd : 0 < RCLike.re A.det := (RCLike.pos_iff.mp hA.det_pos).1
-  have hAr : ((RCLike.re A.det : ℝ) : 𝕜) = A.det :=
-    RCLike.conj_eq_iff_re.mp (by rw [← RCLike.star_def, ← det_conjTranspose, hA.isHermitian.eq])
-  have hBr : ((RCLike.re B.det : ℝ) : 𝕜) = B.det :=
-    RCLike.conj_eq_iff_re.mp (by rw [← RCLike.star_def, ← det_conjTranspose, hB.isHermitian.eq])
+  have hAr := hA.isHermitian.ofReal_re_det
+  have hBr := hB.isHermitian.ofReal_re_det
   have hXr : RCLike.re X.det = (RCLike.re A.det)⁻¹ * RCLike.re B.det := by
     rw [hXdet, ← hAr, ← hBr, ← RCLike.ofReal_inv, ← RCLike.ofReal_mul]
     simp only [RCLike.ofReal_re]
   rw [wgm_eq_sqrt_mul_rpow_mul_sqrt t hB.nonneg]
   change (S * X ^ t * S).det = _
-  rw [det_mul, det_mul, hX.det_rpow, mul_right_comm, hSS, hXr, ← hAr, ← RCLike.ofReal_mul]
+  rw [hA.posSemidef.det_sqrt_mul_mul_sqrt, hX.det_rpow, hXr, ← hAr, ← RCLike.ofReal_mul]
   simp only [RCLike.ofReal_re]
   exact_mod_cast weighted_det_scalar t hAd
 

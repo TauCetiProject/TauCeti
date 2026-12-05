@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
 
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Transfer
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
@@ -44,29 +44,12 @@ variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [StarOrderedRing A]
   [TopologicalSpace A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
   [IsSemitopologicalRing A] [T2Space A]
 
-omit [PartialOrder A] [StarOrderedRing A] [IsSemitopologicalRing A] [T2Space A] in
-private theorem cfc_unitary_mul_mul_star [ContinuousMap.UniqueHom ℝ A] (u : unitary A)
-    (hu : Continuous fun x : A => (u : A) * x * star (u : A)) (f : ℝ → ℝ) (a : A) :
-    cfc f ((u : A) * a * star (u : A)) = u * cfc f a * star (u : A) := by
-  let e := Unitary.conjStarAlgAut ℝ A u
-  change cfc f (e a) = e (cfc f a)
-  by_cases ha : IsSelfAdjoint a
-  · by_cases hf : ContinuousOn f (spectrum ℝ a)
-    · exact (StarAlgHomClass.map_cfc (S := ℝ) e f a hf hu ha (ha.map e)).symm
-    · have hspec : spectrum ℝ (e a) = spectrum ℝ a :=
-        Unitary.spectrum_star_right_conjugate
-      have hfe : ¬ ContinuousOn f (spectrum ℝ (e a)) := by rwa [hspec]
-      rw [cfc_apply_of_not_continuousOn _ hfe, cfc_apply_of_not_continuousOn _ hf, map_zero]
-  · have hea : ¬ IsSelfAdjoint (e a) := fun h => ha (by simpa using h.map e.symm)
-    rw [cfc_apply_of_not_predicate _ ha, cfc_apply_of_not_predicate _ hea, map_zero]
-
 /-- For a nonnegative second argument the weighted mean is the congruence by `sqrt a` of a
 real power. -/
 theorem wgm_eq_sqrt_mul_rpow_mul_sqrt (t : ℝ) {a b : A} (hb : 0 ≤ b) :
     wgm t a b = sqrt a * ((sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ) ^ t * sqrt a := by
-  have hs : IsSelfAdjoint ((sqrt a)⁻¹ʳ) := (sqrt_nonneg a).isSelfAdjoint.ringInverse
   have hc : 0 ≤ (sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ := by
-    simpa only [hs.star_eq] using star_left_conjugate_nonneg hb (sqrt a)⁻¹ʳ
+    simpa only [conjSqrt_apply, sqrt_ringInverse] using conjSqrt_nonneg a⁻¹ʳ hb
   rw [wgm_def, opMean_eq_sqrt_mul_mul, rpow_eq_cfc_real hc]
 
 private theorem wgm_of_not_isUnit {a : A} (ha : ¬ IsUnit a) (hp : 0 ≤ a)
@@ -119,11 +102,16 @@ theorem wgm_star_left_conjugate (t : ℝ) {x : A} (hx : IsUnit x) (a b : A) :
     simp only [wgm_def, opMean_eq_sqrt_mul_mul]
     change T * cfc _ (T⁻¹ʳ * (star x * b * x) * T⁻¹ʳ) * T =
       star x * (S * cfc _ (S⁻¹ʳ * b * S⁻¹ʳ) * S) * x
-    rw [hwhite, show star (u : A) * (S⁻¹ʳ * b * S⁻¹ʳ) * (u : A) =
-      (↑(star u) : A) * (S⁻¹ʳ * b * S⁻¹ʳ) * star (↑(star u) : A) by simp]
-    rw [cfc_unitary_mul_mul_star (star u)
-      ((continuous_mul_const _).comp (continuous_const_mul _))]
-    simp only [Unitary.coe_star, star_star]
+    let e := Unitary.conjStarAlgAut ℝ A (star u)
+    rw [hwhite, ← Unitary.conjStarAlgAut_star_apply (S := ℝ) u]
+    have he : Continuous e := by
+      change Continuous (fun z : A => Unitary.conjStarAlgAut ℝ A (star u) z)
+      simp_rw [Unitary.conjStarAlgAut_star_apply]
+      exact (continuous_mul_const _).comp (continuous_const_mul _)
+    rw [cfc_eq_cfc_transfer (p := IsSelfAdjoint) (q := IsSelfAdjoint) e he
+      (fun _ => (e.injective.isSelfAdjoint_apply_iff e).symm) (fun r : ℝ => r ^ t) (e _),
+      e.symm_apply_apply]
+    simp only [e, Unitary.conjStarAlgAut_star_apply]
     calc
       _ = (T * star (u : A)) * cfc (fun r : ℝ => r ^ t) (S⁻¹ʳ * b * S⁻¹ʳ) * ((u : A) * T) :=
         by simp only [mul_assoc]
@@ -145,8 +133,7 @@ theorem wgm_exchange (t : ℝ) {a b : A} (ha : IsStrictlyPositive a)
   have hS : IsUnit S := ha.sqrt.isUnit.ringInverse
   have hs : star S = S := ha.sqrt.ringInverse.isSelfAdjoint.star_eq
   have hSa : star S * a * S = 1 := by
-    rw [hs, ← sqrt_mul_sqrt_self a ha.nonneg, ← mul_assoc S,
-      inverse_mul_cancel _ ha.sqrt.isUnit, one_mul, mul_inverse_cancel _ ha.sqrt.isUnit]
+    simpa only [hs, S, conjSqrt_apply, sqrt_ringInverse] using conjSqrt_ringInverse_self a ha
   let c := star S * b * S
   have hc : IsStrictlyPositive c := hS.isStrictlyPositive_star_left_conjugate_iff.2 hb
   have hmodel : wgm t 1 c = wgm (1 - t) c 1 := by
@@ -171,25 +158,19 @@ theorem wgm_ringInverse (t : ℝ) (a : A) {b : A} (hb : 0 ≤ b) :
   by_cases ha : IsStrictlyPositive a
   · by_cases hbu : IsUnit b
     · have hbp : IsStrictlyPositive b := ⟨hb, hbu⟩
-      have hS := ha.sqrt.isUnit
-      have hC : IsStrictlyPositive ((sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ) := by
-        have := hS.ringInverse.isStrictlyPositive_star_left_conjugate_iff.2 hbp
-        simpa only [ha.sqrt.ringInverse.isSelfAdjoint.star_eq] using this
-      set S := sqrt a
-      set c := S⁻¹ʳ * b * S⁻¹ʳ
-      have hc : c⁻¹ʳ = S * b⁻¹ʳ * S := by
-        rw [show c = S⁻¹ʳ * b * S⁻¹ʳ from rfl, Ring.inverse_mul (.inr hS.ringInverse),
-          Ring.inverse_mul (.inl hS.ringInverse), inverse_inverse hS, mul_assoc]
+      let c := conjSqrt a⁻¹ʳ b
+      have hC : IsStrictlyPositive c :=
+        (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hbp
+      have hc : c⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
+        simpa only [c, inverse_inverse ha.isUnit] using ringInverse_conjSqrt a⁻¹ʳ b ha.ringInverse
       have hpow : (c⁻¹ʳ) ^ t = (c ^ t)⁻¹ʳ := by
         rw [inverse_rpow c t hC]
         obtain ⟨v, hv⟩ := hC.isUnit
         rw [← hv, Ring.inverse_invertible, invOf_units]
         exact (rpow_neg v t (hv ▸ hC.nonneg)).symm
-      rw [wgm_eq_sqrt_mul_rpow_mul_sqrt t hbp.nonneg,
-        wgm_eq_sqrt_mul_rpow_mul_sqrt t hbp.ringInverse.nonneg, sqrt_ringInverse,
-        inverse_inverse hS]
-      change (S * c ^ t * S)⁻¹ʳ = S⁻¹ʳ * (S * b⁻¹ʳ * S) ^ t * S⁻¹ʳ
-      rw [← hc, hpow, Ring.inverse_mul (.inr hS), Ring.inverse_mul (.inl hS), mul_assoc]
+      simp only [wgm_def, opMean_def, ringInverse_conjSqrt _ _ ha, inverse_inverse ha.isUnit]
+      change conjSqrt a⁻¹ʳ (cfc _ c)⁻¹ʳ = conjSqrt a⁻¹ʳ (cfc _ (conjSqrt a b⁻¹ʳ))
+      rw [← hc, ← rpow_eq_cfc_real hC.nonneg, ← rpow_eq_cfc_real hC.ringInverse.nonneg, hpow]
     rw [inverse_non_unit _ hbu]
     by_cases ht : t = 0
     · subst t
@@ -201,8 +182,7 @@ theorem wgm_ringInverse (t : ℝ) (a : A) {b : A} (hb : 0 ≤ b) :
     have hc : ¬ IsUnit ((sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ) := by
       rwa [hu.ringInverse.mul_right_iff, hu.ringInverse.mul_left_iff]
     have hcn : 0 ≤ (sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ := by
-      simpa only [ha.sqrt.ringInverse.isSelfAdjoint.star_eq] using
-        star_left_conjugate_nonneg hb (sqrt a)⁻¹ʳ
+      simpa only [conjSqrt_apply, sqrt_ringInverse] using conjSqrt_nonneg a⁻¹ʳ hb
     rwa [hu.mul_right_iff, hu.mul_left_iff, isUnit_rpow_iff _ t ht hcn]
   · by_cases hau : IsUnit a
     · have hna : ¬ 0 ≤ a := fun h => ha ⟨h, hau⟩
