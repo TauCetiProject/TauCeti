@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Folding.Basic
 public import TauCeti.LinearAlgebra.FixedSubmodule.Permutation
 public import Mathlib.LinearAlgebra.Reflection
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Integral reflections on the diagram-fixed Cartan lattice

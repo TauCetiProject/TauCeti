@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Submatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Matrix.Mul

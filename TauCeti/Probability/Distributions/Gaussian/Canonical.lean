@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Density
+public import Mathlib.Probability.HasLaw
 
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -17,7 +19,15 @@ import TauCeti.LinearAlgebra.Matrix.Symmetric
 The canonical parametrization used for Gaussian Markov random fields expresses the density
 as proportional to `exp (-(x ⬝ᵥ Q *ᵥ x) / 2 + b ⬝ᵥ x)`, where `Q` is the precision matrix.
 
-* `gaussianCanonical` defines the probability law on coordinate space.
+* `gaussianLaw` is the Gaussian law `N(μ, S)` on coordinate space, and `gaussianLaw_map_toLp`
+  and `hasLaw_toLp_gaussianLaw` identify it with `multivariateGaussian` on Euclidean space.
+* `hasLaw_toLp_sub_gaussianLaw`: the centered coordinates have the law `N(0, S)`.
+* `integral_eval_gaussianLaw` and `covariance_eval_gaussianLaw`: the coordinates have means
+  `μ i` and, for positive semidefinite `S`, covariances `S i j`.
+* `gaussianLaw_of_not_posSemidef` and `gaussianLaw_inv_of_not_posDef`: the degenerate cases are
+  point masses at the mean.
+* `gaussianCanonical` defines the probability law on coordinate space;
+  `gaussianCanonical_eq_gaussianLaw` identifies it with `gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹`.
 * `gaussianCanonical_map_toLp` identifies the same law on Euclidean space.
 * `gaussianCanonical_eq_withDensity` gives the normalized Lebesgue density for positive-definite
   precision.
@@ -37,27 +47,108 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- For positive-definite precision `Q`, the canonical Gaussian law on coordinate space has
-mean `Q⁻¹ *ᵥ b` and covariance matrix `Q⁻¹`. For singular `Q`, it is `Measure.dirac 0`.
-If `Q⁻¹` is not positive semidefinite, it is `Measure.dirac (Q⁻¹ *ᵥ b)`. -/
-noncomputable def gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) : Measure (ι → ℝ) :=
-  (multivariateGaussian (WithLp.toLp 2 (Q⁻¹ *ᵥ b)) Q⁻¹).map WithLp.ofLp
+/-- The Gaussian law `N(μ, S)` on coordinate space: Mathlib's `multivariateGaussian` on
+`EuclideanSpace ℝ ι`, read in coordinates. For `S` not positive semidefinite it is
+`Measure.dirac μ`. -/
+noncomputable def gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) : Measure (ι → ℝ) :=
+  (multivariateGaussian (WithLp.toLp 2 μ) S).map WithLp.ofLp
 
-/-- The coordinate law `gaussianCanonical b Q` is a probability measure for every `b` and `Q`. -/
-instance isProbabilityMeasure_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
-    IsProbabilityMeasure (gaussianCanonical b Q) := by
-  rw [gaussianCanonical]
+/-- Unfolding lemma for `gaussianLaw`. -/
+theorem gaussianLaw_def (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    gaussianLaw μ S = (multivariateGaussian (WithLp.toLp 2 μ) S).map WithLp.ofLp :=
+  (rfl)
+
+/-- The coordinate law `gaussianLaw μ S` is a probability measure for every `μ` and `S`. -/
+instance isProbabilityMeasure_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    IsProbabilityMeasure (gaussianLaw μ S) := by
+  rw [gaussianLaw]
   exact (Measure.isProbabilityMeasure_map_iff (WithLp.measurable_ofLp 2 _).aemeasurable).2
     inferInstance
 
 /-- Passing from coordinates to Euclidean space recovers the underlying
 `multivariateGaussian`. -/
 @[simp]
+theorem gaussianLaw_map_toLp (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    (gaussianLaw μ S).map (WithLp.toLp 2) = multivariateGaussian (WithLp.toLp 2 μ) S := by
+  rw [gaussianLaw, ← MeasurableEquiv.coe_toLp 2 (ι → ℝ),
+    ← MeasurableEquiv.coe_toLp_symm 2 (ι → ℝ), MeasurableEquiv.map_map_symm]
+
+/-- Under `gaussianLaw μ S`, passing to Euclidean space gives a random vector with law
+`multivariateGaussian (toLp μ) S`. -/
+theorem hasLaw_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (WithLp.toLp 2) (multivariateGaussian (WithLp.toLp 2 μ) S) (gaussianLaw μ S) :=
+  ⟨by fun_prop, gaussianLaw_map_toLp μ S⟩
+
+/-- The centered coordinates of `N(μ, S)` have the law `N(0, S)` on Euclidean space. -/
+theorem hasLaw_toLp_sub_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) (multivariateGaussian 0 S)
+      (gaussianLaw μ S) := by
+  have he : (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) = (-WithLp.toLp 2 μ + ·) ∘ WithLp.toLp 2 := by
+    funext x
+    ext i
+    simp [sub_eq_neg_add]
+  rw [he]
+  refine ⟨by fun_prop, ?_⟩
+  rw [← Measure.map_map (by fun_prop) (by fun_prop), gaussianLaw_map_toLp,
+    map_const_add_multivariateGaussian, neg_add_cancel]
+
+/-- Each coordinate of `N(μ, S)` has mean `μ i`, for every `S`. -/
+@[simp]
+theorem integral_eval_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) (i : ι) :
+    ∫ x, x i ∂gaussianLaw μ S = μ i := by
+  simpa using (hasLaw_toLp_gaussianLaw μ S).integral_comp
+    (f := fun y : EuclideanSpace ℝ ι ↦ y i) (by fun_prop)
+
+/-- For positive semidefinite `S`, the coordinates of `N(μ, S)` have covariances `S i j`. -/
+theorem covariance_eval_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (i j : ι) : cov[fun x ↦ x i, fun x ↦ x j; gaussianLaw μ S] = S i j := by
+  simpa using (hasLaw_toLp_gaussianLaw μ S).covariance_fun_comp
+    (f := fun y : EuclideanSpace ℝ ι ↦ y i) (g := fun y ↦ y j) (by fun_prop) (by fun_prop) |>.trans
+      (covariance_eval_multivariateGaussian hS i j)
+
+/-- The coordinate law `gaussianLaw μ S` is the point mass at `μ` when `S` is not positive
+semidefinite. -/
+theorem gaussianLaw_of_not_posSemidef (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : ¬S.PosSemidef) :
+    gaussianLaw μ S = Measure.dirac μ := by
+  rw [gaussianLaw_def, multivariateGaussian_of_not_posSemidef _ hS,
+    Measure.map_dirac' (WithLp.measurable_ofLp 2 _)]
+
+/-- If `Q` is not positive definite, then `Q⁻¹` is either `0` (for singular `Q`) or not positive
+semidefinite, so in both cases `gaussianLaw μ Q⁻¹` is the point mass at `μ`. -/
+theorem gaussianLaw_inv_of_not_posDef (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : ¬Q.PosDef) :
+    gaussianLaw μ Q⁻¹ = Measure.dirac μ := by
+  by_cases hdet : IsUnit Q.det
+  · refine gaussianLaw_of_not_posSemidef μ fun h ↦ hQ ?_
+    simpa [Matrix.nonsing_inv_nonsing_inv Q hdet] using
+      ((h.posDef_iff_isUnit).2 (Matrix.isUnit_nonsing_inv_det Q hdet |>
+        (Matrix.isUnit_iff_isUnit_det _).2)).inv
+  · rw [Matrix.nonsing_inv_apply_not_isUnit _ hdet, gaussianLaw_def,
+      multivariateGaussian_zero_right, Measure.map_dirac' (WithLp.measurable_ofLp 2 _)]
+
+/-- For positive-definite precision `Q`, the canonical Gaussian law on coordinate space has
+mean `Q⁻¹ *ᵥ b` and covariance matrix `Q⁻¹`. For singular `Q`, it is `Measure.dirac 0`.
+If `Q⁻¹` is not positive semidefinite, it is `Measure.dirac (Q⁻¹ *ᵥ b)`. -/
+noncomputable def gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) : Measure (ι → ℝ) :=
+  gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹
+
+/-- The canonical law `N_C(b, Q)` is the Gaussian law `N(Q⁻¹ b, Q⁻¹)`. -/
+theorem gaussianCanonical_eq_gaussianLaw (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
+    gaussianCanonical b Q = gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹ :=
+  (rfl)
+
+/-- The coordinate law `gaussianCanonical b Q` is a probability measure for every `b` and `Q`. -/
+instance isProbabilityMeasure_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
+    IsProbabilityMeasure (gaussianCanonical b Q) := by
+  rw [gaussianCanonical_eq_gaussianLaw]
+  infer_instance
+
+/-- Passing from coordinates to Euclidean space recovers the underlying
+`multivariateGaussian`. -/
+@[simp]
 theorem gaussianCanonical_map_toLp (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
     (gaussianCanonical b Q).map (WithLp.toLp 2) =
-      multivariateGaussian (WithLp.toLp 2 (Q⁻¹ *ᵥ b)) Q⁻¹ := by
-  rw [gaussianCanonical, ← MeasurableEquiv.coe_toLp 2 (ι → ℝ),
-    ← MeasurableEquiv.coe_toLp_symm 2 (ι → ℝ), MeasurableEquiv.map_map_symm]
+      multivariateGaussian (WithLp.toLp 2 (Q⁻¹ *ᵥ b)) Q⁻¹ :=
+  gaussianLaw_map_toLp _ _
 
 private theorem neg_inner_sub_inv_mulVec_div_two_eq {Q : Matrix ι ι ℝ}
     (hQ : Q.IsSymm) (hunit : IsUnit Q.det) (b x : ι → ℝ) :
