@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -860,28 +861,13 @@ theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] 
     (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
     (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2) ∧
       semiclassicalSobolevNorm k h (L ∘ f) ≤ ‖L‖ * semiclassicalSobolevNorm k h f := by
-  have hle (i : ℕ) (hi : i ≤ k) (x : E) :
-      ‖iteratedFDeriv ℝ i (L ∘ f) x‖ ≤ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖ :=
-    L.norm_iteratedFDeriv_comp_left hf.contDiffAt (by exact_mod_cast hi)
-  have hbound (i : ℕ) (hi : i ≤ k) : MemLp (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) 2 :=
-    (hfm i hi).norm.const_mul ‖L‖
-  have hm (i : ℕ) (hi : i ≤ k) : MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2 :=
-    (hbound i hi).of_le
-      ((L.contDiff.comp hf).continuous_iteratedFDeriv (by exact_mod_cast hi)).aestronglyMeasurable
-      (.of_forall fun x ↦ (hle i hi x).trans (le_abs_self _))
-  refine ⟨hm, ?_⟩
+  refine ⟨fun i hi ↦ L.memLp_iteratedFDeriv_comp_left hf (by exact_mod_cast hi) (hfm i hi), ?_⟩
   rw [semiclassicalSobolevNorm, semiclassicalSobolevNorm, mul_left_comm]
   refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh _)
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun i hi ↦ ?_
   have hi : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  have hL : lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume ≤
-      ‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume := by
-    refine (lpNorm_mono_real (hbound i hi) (hle i hi)).trans_eq ?_
-    rw [show (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) =
-        ‖L‖ • fun x ↦ ‖iteratedFDeriv ℝ i f x‖ by
-          funext x; rw [Pi.smul_apply, smul_eq_mul],
-      lpNorm_const_smul_of_nonneg (norm_nonneg L), lpNorm_norm (hfm i hi).aestronglyMeasurable]
+  have hL := L.lpNorm_iteratedFDeriv_comp_left_le hf (by exact_mod_cast hi) (hfm i hi)
   calc h ^ i * lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume
       ≤ h ^ i * (‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume) :=
         mul_le_mul_of_nonneg_left hL (pow_nonneg hh i)

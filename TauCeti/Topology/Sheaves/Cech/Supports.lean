@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Linear
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 public import TauCeti.Topology.Sheaves.InfFunctor
@@ -40,9 +42,11 @@ compact supports** is the colimit over the compact subsets `K`, ordered by inclu
 `Hⁿ_c(X; P) = colim_K Hⁿ_K(X; P)`
 
 (`TauCeti.Topology.compactSupportCechCohomology`), every compact subset being closed. Both are
-functors of the presheaf, and forgetting the supports gives natural maps
-`Hⁿ_S(X; P) ⟶ Hⁿ(X; P)` and `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)`. Throughout, `H` denotes open-cover Čech
-cohomology.
+additive functors of the presheaf, `R`-linear when `A` is `R`-linear
+(`TauCeti.Topology.supportedCechCohomology_obj_linear`,
+`TauCeti.Topology.compactSupportCechCohomology_linear`), and forgetting the supports gives natural
+maps `Hⁿ_S(X; P) ⟶ Hⁿ(X; P)` and `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)`. Throughout, `H` denotes open-cover
+Čech cohomology.
 
 ## Main definitions
 
@@ -270,6 +274,23 @@ def supportedSectionsClosedsFunctor : Closeds X ⥤ ((Opens X)ᵒᵖ ⥤ A) ⥤ 
   map_id S := by simp [← cancel_mono (supportedSectionsι A S)]
   map_comp {_ _ S''} _ _ := by simp [← cancel_mono (supportedSectionsι A S'')]
 
+instance : Mono ((supportedSectionsι A S).app P) :=
+  have : ∀ W, Mono (((supportedSectionsι A S).app P).app W) := fun ⟨_⟩ ↦ inferInstance
+  NatTrans.mono_of_mono_app _
+
+/-- Taking the sections supported in `S` is additive in the presheaf. -/
+instance supportedSections_additive : (supportedSections A S).Additive where
+  map_add {_ Q} _ _ := by
+    simp [← cancel_mono ((supportedSectionsι A S).app Q), Preadditive.add_comp,
+      Preadditive.comp_add]
+
+/-- Taking the sections supported in `S` is `R`-linear in the presheaf, for an `R`-linear category
+of values. -/
+instance supportedSections_linear (R : Type*) [Semiring R] [Linear R A] :
+    (supportedSections A S).Linear R where
+  map_smul {_ Q} _ _ := by
+    simp [← cancel_mono ((supportedSectionsι A S).app Q)]
+
 end Supported
 
 /-! ### Sheaves -/
@@ -399,6 +420,37 @@ compact subsets `K` of `X` ordered by inclusion, of the Čech cohomologies `Hⁿ
 supports in `K`, along the support enlargements. -/
 def compactSupportCechCohomology : ((Opens X)ᵒᵖ ⥤ A) ⥤ A :=
   (Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).flip ⋙ colim
+
+/-- Čech cohomology with supports in `S` is additive in the presheaf. -/
+instance supportedCechCohomology_obj_additive (S : Closeds X) :
+    ((supportedCechCohomology X A n).obj S).Additive :=
+  inferInstanceAs (supportedSections A S ⋙ cechCohomology X A n).Additive
+
+/-- Čech cohomology with supports in `S` is `R`-linear in the presheaf, for an `R`-linear category
+of values. -/
+instance supportedCechCohomology_obj_linear (R : Type*) [Semiring R] [Linear R A]
+    (S : Closeds X) : ((supportedCechCohomology X A n).obj S).Linear R :=
+  inferInstanceAs ((supportedSections A S ⋙ cechCohomology X A n).Linear R)
+
+/-- Čech cohomology with compact supports is additive in the presheaf. -/
+instance compactSupportCechCohomology_additive : (compactSupportCechCohomology X A n).Additive :=
+  haveI (K : Compacts X) :
+      ((Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).obj K).Additive :=
+    supportedCechCohomology_obj_additive n K.toCloseds
+  haveI := Functor.additive_of_flip_obj (Compacts.toClosedsFunctor X ⋙
+    supportedCechCohomology X A n).flip
+  inferInstanceAs ((Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).flip ⋙
+    colim).Additive
+
+/-- Čech cohomology with compact supports is `R`-linear in the presheaf, for an `R`-linear category
+of values. -/
+instance compactSupportCechCohomology_linear (R : Type*) [Semiring R] [Linear R A] :
+    (compactSupportCechCohomology X A n).Linear R :=
+  haveI (K : Compacts X) :
+      ((Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).obj K).Linear R :=
+    supportedCechCohomology_obj_linear n R K.toCloseds
+  inferInstanceAs (((Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).flip ⋙
+    colim).Linear R)
 
 variable (X A) in
 /-- The structure map `Hⁿ_K(X; P) ⟶ Hⁿ_c(X; P)` for a compact subset `K`, natural in `P`. -/

@@ -96,14 +96,14 @@ theorem spanSingleton_mul_mul_conjugateFractionalIdeal_eq_dual_one_iff
     refine iff_of_false (spanSingleton_mul_mul_conjugateFractionalIdeal_ne_dual_one (.inl rfl))
       fun h ↦ one_ne_zero ((mem_zero_iff _).1 ((h 1).2 fun y hy ↦ ?_))
     rw [(mem_zero_iff _).1 hy, map_zero, mul_zero]
-    exact zero_mem _
+    exact FractionalIdeal.zero_mem _
   by_cases hδ : δ = 0
   · subst hδ
     obtain ⟨x, hx⟩ := exists_notMem_of_not_isField (RingOfIntegers.not_isField K) B
     refine iff_of_false (spanSingleton_mul_mul_conjugateFractionalIdeal_ne_dual_one (.inr rfl))
       fun h ↦ hx ((h x).2 fun y _ ↦ ?_)
     rw [zero_mul, zero_mul]
-    exact zero_mem _
+    exact FractionalIdeal.zero_mem _
   have hC : spanSingleton (𝓞 K)⁰ δ * conjugateFractionalIdeal K B ≠ 0 :=
     mul_ne_zero (spanSingleton_ne_zero_iff.2 hδ) ((_root_.map_ne_zero _).2 hB)
   -- The pairing condition on `x` says that `(x) * ((δ) conj B) ≤ 𝔡⁻¹`.
