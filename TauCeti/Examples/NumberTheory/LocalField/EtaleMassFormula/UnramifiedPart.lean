@@ -204,8 +204,9 @@ theorem natCard_algEquiv_unramifiedExtension_two_sup_adjoin_padicTwo
   have hrank : Module.finrank ℚ_[2] L = 4 := finrank_unramifiedExtension_two_sup_adjoin_padicTwo hx
   have : FiniteDimensional ℚ_[2] L := Module.finite_of_finrank_pos (by omega)
   have : Normal ℚ_[2] L := normal_unramifiedExtension_two_sup_adjoin_padicTwo hx
-  have h := ncard_isomorphic_mul_natCard_algEquiv_of_isSepClosed ℚ_[2] L (SeparableClosure ℚ_[2])
-  rwa [setOf_isomorphic_eq_singleton_of_normal, Set.ncard_singleton, one_mul, hrank] at h
+  have := Algebra.isSeparable_tower_bot_of_isSeparable ℚ_[2] L (SeparableClosure ℚ_[2])
+  have : IsGalois ℚ_[2] L := ⟨⟩
+  rw [IsGalois.card_aut_eq_finrank, hrank]
 
 /-- **The automorphism count for `ℚ_2(ζ_12)` over its unramified part**: `ℚ_4(i)` has `2`
 automorphisms over `ℚ_4`. -/
