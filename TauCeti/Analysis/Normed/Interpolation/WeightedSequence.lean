@@ -472,7 +472,7 @@ private theorem rpow_neg_mul_kFunctional_le_tsum (hs : s = (1 - θ) * s₀ + θ 
           ‖(weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j‖ * phi θ (t * 2 ^ ((s₁ - s₀) * j))) := by
         gcongr
         exact (kFunctional_le ht.le hu).trans hcost
-    _ = _ := by rw [← mul_assoc, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero, one_mul]
+    _ = _ := rpow_neg_mul_rpow_mul ht _
 
 /-! ### The interpolation formula -/
 
