@@ -212,6 +212,7 @@ theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] 
       {ξ | eLpNorm (orthonormalJet ρ (ξ : ℝ × ℝ → V)) p (areaMeasure U ρ) ≤ 2}) ⊆ Res '' S := by
     rintro _ ⟨_, ⟨ξ, hξ, rfl⟩, rfl⟩
     have hmem : MemLp (fun z ↦ χ z • (ξ : ℝ × ℝ → V) z) p volume :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
       (hest ξ ξ.property).1.trans_lt
         (ENNReal.mul_lt_top hA.lt_top (memLp_orthonormalJet hρ ξ.property p).eLpNorm_lt_top)
     refine ⟨hmem.toLp _, ⟨ξ, ξ.property, hξ, hmem.coeFn_toLp⟩, Lp.ext ?_⟩
