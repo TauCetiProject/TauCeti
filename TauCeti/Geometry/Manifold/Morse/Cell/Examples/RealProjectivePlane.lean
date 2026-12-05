@@ -495,8 +495,10 @@ theorem exists_iso_morseCellAttachment_projectivePlaneTopChartReflect_projective
     (ℝ ∙ EuclideanSpace.single 1 (1 : ℝ)).reflection
   refine ⟨morseCellAttachmentIso (fun _ : Unit ↦ projectivePlaneTopChart)
     (fun _ : Unit ↦ projectivePlaneTopChartReflect) (fun _ ↦ 2) (fun _ ↦ le_rfl) hε
-    (fun _ ↦ inter_subset_left.trans (closedBall_subset_projectivePlaneTopChart_target hε1))
-    (fun _ ↦ inter_subset_left.trans (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
+    (fun _ ↦ inter_subset_left.trans
+      (closedBall_subset_projectivePlaneTopChart_target hε1))
+    (fun _ ↦ inter_subset_left.trans
+      (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
     (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source)
     (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source)
     (fun _ ↦ r.diskIso) (fun _ ↦ r.diskBoundaryIso)
