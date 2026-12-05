@@ -353,6 +353,11 @@ Its equal adjacent levels are exactly the generators inside the interval. -/
 def intervalLevel (a b : ℕ) (x : Fin n) : ℕ :=
   min (x : ℕ) a + ((x : ℕ) - b)
 
+/-- The value of the level function that is constant on an interval. -/
+theorem intervalLevel_def (a b : ℕ) (x : Fin n) :
+    intervalLevel a b x = min (x : ℕ) a + ((x : ℕ) - b) :=
+  (rfl)
+
 /-- The interval level function is monotone, without restrictions on the endpoints. -/
 theorem monotone_intervalLevel (a b : ℕ) : Monotone (intervalLevel (n := n) a b) :=
   fun _ _ h => Nat.add_le_add (min_le_min_right a h) (Nat.sub_le_sub_right h b)
