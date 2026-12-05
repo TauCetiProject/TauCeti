@@ -1,0 +1,181 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Surgery.Basic
+
+/-!
+# Reparameterizing a framed-sphere surgery
+
+A bijection of the framed tube and a homeomorphism of the replacement piece, agreeing
+through the same bijection of their entire seam, reparameterize a surgery on its original
+carrier. The tube boundary square already forces preservation of the open tube; this is not
+an additional hypothesis. The exterior keeps every original ambient point, while the replacement
+uses the prescribed whole-piece homeomorphism. This is a raw surgery record: continuity of the
+reparameterized framing is not asserted. Arbitrary changes of framing need not extend
+over the replacement and are not covered by this construction.
+-/
+
+public section
+
+noncomputable section
+
+open Set Metric TauCeti
+
+variable {E F M : Type*} [SeminormedAddCommGroup E] [SeminormedAddCommGroup F]
+
+namespace Equiv
+
+section Tube
+
+variable (T : (sphere (0 : E) 1 × closedBall (0 : F) 1) ≃
+    (sphere (0 : E) 1 × closedBall (0 : F) 1))
+  (Q : (sphere (0 : E) 1 × sphere (0 : F) 1) ≃
+    (sphere (0 : E) 1 × sphere (0 : F) 1))
+  (hT : ∀ q, T (sphereBallBoundaryInclusion q) = sphereBallBoundaryInclusion (Q q))
+
+/-- A tube bijection with the full boundary square preserves and reflects unit norm. -/
+theorem norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion
+    (p : sphere (0 : E) 1 × closedBall (0 : F) 1) :
+    ‖((T p).2 : F)‖ = 1 ↔ ‖(p.2 : F)‖ = 1 := by
+  constructor
+  · intro hp
+    let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
+      ((T p).1, ⟨(T p).2, mem_sphere_zero_iff_norm.mpr hp⟩)
+    have hq : sphereBallBoundaryInclusion q = T p := rfl
+    have he : sphereBallBoundaryInclusion (Q.symm q) = p := T.injective <| by
+      rw [hT, Q.apply_symm_apply, hq]
+    rw [← he, coe_sphereBallBoundaryInclusion_snd]
+    exact mem_sphere_zero_iff_norm.mp (Q.symm q).2.property
+  · intro hp
+    let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
+      (p.1, ⟨p.2, mem_sphere_zero_iff_norm.mpr hp⟩)
+    have hq : sphereBallBoundaryInclusion q = p := rfl
+    rw [← hq, hT, coe_sphereBallBoundaryInclusion_snd]
+    exact mem_sphere_zero_iff_norm.mp (Q q).2.property
+
+/-- The same full boundary square also preserves and reflects the open tube condition. -/
+theorem norm_snd_lt_one_iff_of_sphereBallBoundaryInclusion
+    (p : sphere (0 : E) 1 × closedBall (0 : F) 1) :
+    ‖((T p).2 : F)‖ < 1 ↔ ‖(p.2 : F)‖ < 1 := by
+  constructor
+  · intro hp
+    rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp p.2.property) with h | h
+    · exact h
+    · exact False.elim (hp.ne
+        ((norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion T Q hT p).mpr h))
+  · intro hp
+    rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp (T p).2.property) with h | h
+    · exact h
+    · exact False.elim (hp.ne
+        ((norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion T Q hT p).mp h))
+
+/-- Reparameterizing the tube through its full boundary square leaves its actual exterior fixed. -/
+theorem sphereExterior_comp_of_sphereBallBoundaryInclusion
+    (φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M) :
+    sphereExterior (φ ∘ T) = sphereExterior φ := by
+  ext x
+  rw [mem_sphereExterior, mem_sphereExterior]
+  apply not_congr
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    exact ⟨T p, (norm_snd_lt_one_iff_of_sphereBallBoundaryInclusion T Q hT p).mpr hp, rfl⟩
+  · rintro ⟨p, hp, rfl⟩
+    refine ⟨T.symm p, ?_, ?_⟩
+    · exact (norm_snd_lt_one_iff_of_sphereBallBoundaryInclusion T Q hT (T.symm p)).mp
+        (by simpa only [T.apply_symm_apply] using hp)
+    · simp only [Function.comp_apply, T.apply_symm_apply]
+
+end Tube
+
+end Equiv
+
+namespace TauCeti
+
+namespace SphereSurgery
+
+variable [TopologicalSpace M]
+  {φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
+  {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
+
+/-- Compatible tube and replacement reparameterizations give a surgery on the same carrier. -/
+def reparametrize (S : SphereSurgery hφ Y)
+    (T : (sphere (0 : E) 1 × closedBall (0 : F) 1) ≃
+      (sphere (0 : E) 1 × closedBall (0 : F) 1))
+    (R : (closedBall (0 : E) 1 × sphere (0 : F) 1) ≃ₜ
+      (closedBall (0 : E) 1 × sphere (0 : F) 1))
+    (Q : (sphere (0 : E) 1 × sphere (0 : F) 1) ≃
+      (sphere (0 : E) 1 × sphere (0 : F) 1))
+    (hT : ∀ q, T (sphereBallBoundaryInclusion q) = sphereBallBoundaryInclusion (Q q))
+    (hR : ∀ q, R (ballSphereBoundaryInclusion q) = ballSphereBoundaryInclusion (Q q)) :
+    SphereSurgery (hφ.comp T.injective) Y where
+  exteriorEmbedding := S.exteriorEmbedding ∘
+    Homeomorph.setCongr (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hT φ)
+  isClosedEmbedding_exteriorEmbedding := S.isClosedEmbedding_exteriorEmbedding.comp
+    (Homeomorph.setCongr
+      (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hT φ)).isClosedEmbedding
+  ballSphereEmbedding := S.ballSphereEmbedding ∘ R
+  isClosedEmbedding_ballSphereEmbedding := S.isClosedEmbedding_ballSphereEmbedding.comp
+    R.isClosedEmbedding
+  exteriorEmbedding_sphereExteriorBoundaryInclusion q := by
+    have he : Homeomorph.setCongr
+        (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hT φ)
+        (sphereExteriorBoundaryInclusion (hφ.comp T.injective) q) =
+          sphereExteriorBoundaryInclusion hφ (Q q) := by
+      apply Subtype.ext
+      change φ (T (sphereBallBoundaryInclusion q)) = φ (sphereBallBoundaryInclusion (Q q))
+      exact congrArg φ (hT q)
+    rw [Function.comp_apply, he, S.exteriorEmbedding_sphereExteriorBoundaryInclusion,
+      Function.comp_apply, hR]
+  range_union_range := by
+    rw [range_comp, range_comp, Homeomorph.range_coe, Homeomorph.range_coe, image_univ,
+      image_univ, S.range_union_range]
+  range_inter_range_subset := by
+    rintro y ⟨⟨x, hx⟩, ⟨p, hp⟩⟩
+    obtain ⟨q, hq⟩ := S.range_inter_range_subset
+      ⟨⟨Homeomorph.setCongr
+        (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hT φ) x, hx⟩, ⟨R p, hp⟩⟩
+    refine ⟨Q.symm q, ?_⟩
+    change S.ballSphereEmbedding (R (ballSphereBoundaryInclusion (Q.symm q))) = y
+    rw [hR, Q.apply_symm_apply]
+    exact hq
+
+section Evaluation
+
+variable (S : SphereSurgery hφ Y)
+  (T : (sphere (0 : E) 1 × closedBall (0 : F) 1) ≃
+    (sphere (0 : E) 1 × closedBall (0 : F) 1))
+  (R : (closedBall (0 : E) 1 × sphere (0 : F) 1) ≃ₜ
+    (closedBall (0 : E) 1 × sphere (0 : F) 1))
+  (Q : (sphere (0 : E) 1 × sphere (0 : F) 1) ≃
+    (sphere (0 : E) 1 × sphere (0 : F) 1))
+  (hT : ∀ q, T (sphereBallBoundaryInclusion q) = sphereBallBoundaryInclusion (Q q))
+  (hR : ∀ q, R (ballSphereBoundaryInclusion q) = ballSphereBoundaryInclusion (Q q))
+
+/-- The exterior retains every ambient point under reparameterization. -/
+@[simp]
+theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
+    (S.reparametrize T R Q hT hR).exteriorEmbedding x =
+      S.exteriorEmbedding ⟨x, Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hT φ ▸
+        x.property⟩ := rfl
+
+/-- Every replacement point follows the prescribed whole-piece reparameterization. -/
+@[simp]
+theorem reparametrize_ballSphereEmbedding (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+    (S.reparametrize T R Q hT hR).ballSphereEmbedding p = S.ballSphereEmbedding (R p) := rfl
+
+end Evaluation
+
+/-- Identity reparameterizations leave the entire surgery record unchanged. -/
+@[simp]
+theorem reparametrize_refl (S : SphereSurgery hφ Y) :
+    S.reparametrize (Equiv.refl _) (Homeomorph.refl _) (Equiv.refl _)
+      (fun _ ↦ rfl) (fun _ ↦ rfl) = S := by
+  ext <;> rfl
+
+end SphereSurgery
+
+end TauCeti
