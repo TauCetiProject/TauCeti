@@ -33,7 +33,9 @@ coordinates, including one-sided approaches to the branch cut.
 * `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
   the open upper half-plane or on the negative real axis.
 * `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
-  `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
+  `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`, and
+  `Real.re_log_one_sub_exp_ofReal_mul_I_eq_inv_two_mul_log` writes it as
+  `2⁻¹ * log (2 - 2 * cos θ)`.
 * `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
   `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
 * `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
@@ -150,5 +152,18 @@ theorem re_log_one_sub_exp_ofReal_mul_I (θ : ℝ) :
     (Complex.log (1 - Complex.exp (θ * Complex.I))).re = log (2 * sin (θ / 2)) := by
   rw [Complex.log_re, norm_sub_rev, mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one,
     Real.norm_eq_abs, log_abs]
+
+/-- For any real angle `θ`, the real part of `log (1 - exp (θ i))` is
+`2⁻¹ * log (2 - 2 * cos θ)`, half the logarithm of the squared chord length
+`|1 - exp (θ i)| ^ 2 = 2 - 2 * cos θ`. At `θ ∈ 2πℤ` both sides are `0`. -/
+theorem re_log_one_sub_exp_ofReal_mul_I_eq_inv_two_mul_log (θ : ℝ) :
+    (Complex.log (1 - Complex.exp (θ * Complex.I))).re = 2⁻¹ * log (2 - 2 * cos θ) := by
+  have h : 2 - 2 * cos θ = (2 * sin (θ / 2)) ^ 2 := by
+    have h2 := cos_two_mul (θ / 2)
+    rw [mul_div_cancel₀ θ two_ne_zero] at h2
+    linear_combination -2 * h2 - 4 * sin_sq_add_cos_sq (θ / 2)
+  rw [re_log_one_sub_exp_ofReal_mul_I, h, log_pow]
+  push_cast
+  ring
 
 end Real

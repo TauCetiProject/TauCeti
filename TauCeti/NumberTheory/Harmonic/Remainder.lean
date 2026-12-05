@@ -40,6 +40,8 @@ the remainder is `-log X - γ` and is bounded by elementary inequalities for the
 ## Main results
 
 * `TauCeti.tendsto_harmonicRemainder_natCast`: `R₁(n) → 0` along the natural numbers.
+* `TauCeti.tendsto_harmonic_mul_sub_harmonic_mul`: `H_{aN} - H_{bN} → log a - log b` for positive
+  integers `a`, `b`.
 * `TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`: `R₁(n) ≤ 1 / (2n)`.
 * `TauCeti.one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant`:
   `1 / (2n + 2/5) ≤ R₁(n)` for `n ≥ 1`.
@@ -120,6 +122,23 @@ theorem harmonicRemainder_eq_harmonicRemainder_floor_sub_log {X : ℝ} (hX : 1 �
 theorem tendsto_harmonicRemainder_natCast :
     Tendsto (fun n : ℕ ↦ harmonicRemainder n) atTop (𝓝 0) := by
   simpa using tendsto_sub_nhds_zero_iff.mpr tendsto_harmonic_sub_log
+
+/-- The harmonic numbers along two arithmetic progressions of indices: for positive integers
+`a` and `b`, `H_{aN} - H_{bN} → log a - log b` as `N → ∞`. -/
+theorem tendsto_harmonic_mul_sub_harmonic_mul {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
+    Tendsto (fun N : ℕ ↦ (harmonic (a * N) : ℝ) - harmonic (b * N)) atTop
+      (𝓝 (log a - log b)) := by
+  have hmul {c : ℕ} (hc : 0 < c) : Tendsto (fun N : ℕ ↦ c * N) atTop atTop :=
+    tendsto_atTop_mono (fun N ↦ Nat.le_mul_of_pos_left N hc) tendsto_id
+  have h := ((tendsto_harmonic_sub_log.comp (hmul ha)).sub
+    (tendsto_harmonic_sub_log.comp (hmul hb))).add_const (log a - log b)
+  rw [sub_self, zero_add] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hN : (N : ℝ) ≠ 0 := by positivity
+  simp only [Function.comp_apply, Nat.cast_mul, log_mul (Nat.cast_pos.2 ha).ne' hN,
+    log_mul (Nat.cast_pos.2 hb).ne' hN]
+  ring
 
 /-- The decrement of the harmonic remainder between consecutive positive integers. -/
 private theorem harmonic_sub_log_sub_succ {n : ℕ} (hn : n ≠ 0) :

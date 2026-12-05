@@ -25,6 +25,8 @@ statements for products over several variables.
 * `IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq`: in a semifield, for multi-indices `α, β` with
   entries below `m`, summing `∏ᵢ (ζ ^ βᵢ * ζ⁻¹ ^ αᵢ) ^ jᵢ` over `j : ι → Fin m` gives `m ^ card ι`
   when `β = α` and zero otherwise.
+* `IsPrimitiveRoot.natCast_mul_sum_range_mul_add`: the roots-of-unity filter of a residue class,
+  `m ∑_{n < N} f (m n + r) = ∑_{k < m} ζ ^ (k (m - r)) ∑_{j < m N} ζ ^ (k j) f j` for `r < m`.
 -/
 
 public section
@@ -105,5 +107,51 @@ theorem sum_prod_pow_mul_inv_pow_eq {K : Type*} [Semifield K] {ι : Type*}
   · simp [hβα]
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hβα
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+
+/-- **Filtering a residue class by roots of unity.** In a commutative semiring in which nonzero
+factors cancel, for a primitive `m`-th root of unity `ζ`, a residue `r < m` and any `f : ℕ → R`,
+`m ∑_{n < N} f (m n + r) = ∑_{k < m} ζ ^ (k (m - r)) ∑_{j < m N} ζ ^ (k j) f j`: the inner sums
+over `k` pick out the indices `j ≡ r` modulo `m`. -/
+theorem natCast_mul_sum_range_mul_add {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (f : ℕ → R)
+    {r : ℕ} (hr : r < m) (N : ℕ) :
+    (m : R) * ∑ n ∈ Finset.range N, f (m * n + r) =
+      ∑ k ∈ Finset.range m, ζ ^ (k * (m - r)) *
+        ∑ j ∈ Finset.range (m * N), ζ ^ (k * j) * f j := by
+  have hswap : ∑ k ∈ Finset.range m, ζ ^ (k * (m - r)) *
+      ∑ j ∈ Finset.range (m * N), ζ ^ (k * j) * f j =
+        ∑ j ∈ Finset.range (m * N), if m ∣ j + (m - r) then (m : R) * f j else 0 := by
+    calc ∑ k ∈ Finset.range m, ζ ^ (k * (m - r)) * ∑ j ∈ Finset.range (m * N), ζ ^ (k * j) * f j
+        = ∑ j ∈ Finset.range (m * N), (∑ k ∈ Finset.range m, (ζ ^ (j + (m - r))) ^ k) * f j := by
+          simp only [Finset.mul_sum, Finset.sum_mul]
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+          rw [← mul_assoc, ← pow_add, ← pow_mul]
+          ring_nf
+      _ = _ := by
+          simp only [← Fin.sum_univ_eq_sum_range, hζ.sum_pow_pow_eq, ite_mul, zero_mul]
+  rw [hswap]
+  clear hswap
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, mul_add, ih, Nat.mul_succ, Finset.sum_range_add _ (m * N) m]
+    congr 1
+    rw [Finset.sum_eq_single_of_mem r (Finset.mem_range.2 hr)]
+    · rw [ite_eq_left ⟨N + 1, by rw [Nat.mul_succ]; omega⟩]
+    · intro j hj hjr
+      rw [ite_eq_right]
+      rintro ⟨c, hc⟩
+      have hj := Finset.mem_range.1 hj
+      -- `m N + j + (m - r)` lies strictly between `m N` and `m N + 2 m`, so it is `m (N + 1)`
+      rcases Nat.lt_or_ge c (N + 1) with h | h
+      · have := Nat.mul_le_mul_left m (Nat.lt_succ_iff.1 h)
+        omega
+      rcases Nat.lt_or_ge c (N + 2) with h' | h'
+      · obtain rfl : c = N + 1 := by omega
+        rw [Nat.mul_succ] at hc
+        omega
+      · have := Nat.mul_le_mul_left m h'
+        rw [Nat.mul_add] at this
+        omega
 
 end IsPrimitiveRoot
