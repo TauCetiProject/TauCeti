@@ -7,22 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-public import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
-import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteType
-import TauCeti.Topology.Spectral.ProConstructible
 
 /-!
-# Separating closed subsets by a blowup
+# Separation of supports by a blowup
 
 Blowing up the intersection of two closed subschemes separates the closures of their
-inverse images away from that intersection. On a quasi-compact quasi-separated scheme,
-disjoint constructible closed subsets of a quasi-compact open can therefore be separated by
-a proper blowup with finite-type centre avoiding that open
-(`AlgebraicGeometry.Scheme.Opens.exists_blowup_separating_of_isConstructible`). The finite-type
-ideals defining those closed subsets extend to the ambient scheme before taking their sum.
-On a locally Noetherian scheme, any two disjoint closed subsets of any open can be separated
-in the same way. This is the separation step used when gluing compactifications.
+inverse images away from that intersection. If the sum ideal is of finite type and its
+support avoids an open, the blowup is proper and is an isomorphism over that open
+(`AlgebraicGeometry.Scheme.Opens.blowup_separating_of_fg`).
 
 The separation assertion is topological: no reduced structure is imposed on the blowup
 or on its ambient scheme.
@@ -157,7 +149,7 @@ variable {X : Scheme.{u}}
 /-- If the sum of two ideals is of finite type and its support avoids an open, its blowup
 is proper and unchanged on that open. The inverse images of the two supports restricted to
 the open have disjoint closures in the whole blowup. This generalizes the sum-centre argument
-of `exists_blowup_separating`, using
+for closed-subset separation, using
 `Scheme.IdealSheafData.disjoint_closure_preimage_support_sdiff_blowup`. -/
 theorem blowup_separating_of_fg (U : X.Opens) (I J : X.IdealSheafData)
     (hfg : ∀ V : X.affineOpens, ((I ⊔ J).ideal V).FG)
@@ -174,83 +166,5 @@ theorem blowup_separating_of_fg (U : X.Opens) (I J : X.IdealSheafData)
   exact (I.disjoint_closure_preimage_support_sdiff_blowup J).mono
     (closure_mono (Set.preimage_mono (hsub I)))
     (closure_mono (Set.preimage_mono (hsub J)))
-
-private theorem exists_blowup_separating_of_support_preimage (U : X.Opens)
-    (Z₁ Z₂ : Closeds U.toScheme) (hZ : Disjoint Z₁ Z₂) (I J : X.IdealSheafData)
-    (hfg : ∀ V : X.affineOpens, ((I ⊔ J).ideal V).FG)
-    (hI : U.ι ⁻¹' (I.support : Set X) = Z₁)
-    (hJ : U.ι ⁻¹' (J.support : Set X) = Z₂) :
-    ∃ K : X.IdealSheafData, (∀ V : X.affineOpens, (K.ideal V).FG) ∧
-      IsProper K.blowupToBase ∧ Disjoint (U : Set X) (K.support : Set X) ∧
-      IsIso (K.blowupToBase ∣_ U) ∧
-      Disjoint
-        (closure (K.blowupToBase ⁻¹' (U.ι '' (Z₁ : Set U.toScheme))))
-        (closure (K.blowupToBase ⁻¹' (U.ι '' (Z₂ : Set U.toScheme)))) := by
-  have hpre : U.ι ⁻¹' ((I ⊔ J).support : Set X) = ∅ := by
-    rw [support_sup, Closeds.coe_inf, Set.preimage_inter, hI, hJ]
-    exact congrArg (fun Z : Closeds U.toScheme ↦ (Z : Set U.toScheme)) (disjoint_iff.mp hZ)
-  have hcentre : Disjoint (U : Set X) ((I ⊔ J).support : Set X) := by
-    simpa only [Scheme.Opens.range_ι] using (Set.preimage_eq_empty_iff.mp hpre).symm
-  obtain ⟨hp, hiso, hsep⟩ := U.blowup_separating_of_fg I J hfg hcentre
-  refine ⟨I ⊔ J, hfg, hp, hcentre, hiso, ?_⟩
-  simpa only [← hI, ← hJ, Set.image_preimage_eq_inter_range, Scheme.Opens.range_ι] using hsep
-
-/-- Disjoint constructible closed subsets of a quasi-compact open in a qcqs scheme have
-disjoint closures after a proper blowup with finite-type centre avoiding that open.
-This is [Stacks, Lemma 38.33.2 (2)](https://stacks.math.columbia.edu/tag/0F3V). -/
-theorem exists_blowup_separating_of_isConstructible (U : X.Opens)
-    [CompactSpace X] [QuasiSeparatedSpace X] (hU : IsCompact (U : Set X))
-    (Z₁ Z₂ : Closeds U.toScheme) (hZ : Disjoint Z₁ Z₂)
-    (hZ₁ : Topology.IsConstructible (Z₁ : Set U.toScheme))
-    (hZ₂ : Topology.IsConstructible (Z₂ : Set U.toScheme)) :
-    ∃ K : X.IdealSheafData, (∀ V : X.affineOpens, (K.ideal V).FG) ∧
-      IsProper K.blowupToBase ∧ Disjoint (U : Set X) (K.support : Set X) ∧
-      IsIso (K.blowupToBase ∣_ U) ∧
-      Disjoint
-        (closure (K.blowupToBase ⁻¹' (U.ι '' (Z₁ : Set U.toScheme))))
-        (closure (K.blowupToBase ⁻¹' (U.ι '' (Z₂ : Set U.toScheme)))) := by
-  have : CompactSpace U.toScheme := isCompact_iff_compactSpace.mp hU
-  have : QuasiSeparatedSpace U.toScheme := U.ι.isOpenEmbedding.quasiSeparatedSpace
-  have hext (Z : Closeds U.toScheme)
-      (hZ : Topology.IsConstructible (Z : Set U.toScheme)) :
-      ∃ I : X.IdealSheafData, (∀ V : X.affineOpens, (I.ideal V).FG) ∧
-        U.ι ⁻¹' (I.support : Set X) = Z := by
-    obtain ⟨I₀, hI₀, hIs⟩ :=
-      Z.exists_idealSheafData_fg_support_eq hZ.compl.isProConstructible.isCompact
-    obtain ⟨I, hI, hIr⟩ := I₀.exists_fg_comap_eq U.ι hI₀
-    refine ⟨I, hI, ?_⟩
-    simpa only [hIr, hIs, Closeds.coe_preimage] using
-      (congrArg (fun Z : Closeds U.toScheme ↦ (Z : Set U.toScheme))
-        (I.support_comap U.ι)).symm
-  obtain ⟨I, hI, hpreI⟩ := hext Z₁ hZ₁
-  obtain ⟨J, hJ, hpreJ⟩ := hext Z₂ hZ₂
-  exact U.exists_blowup_separating_of_support_preimage Z₁ Z₂ hZ I J
-    (fun V ↦ by
-      rw [ideal_sup, Pi.sup_apply]
-      exact Submodule.FG.sup (hI V) (hJ V)) hpreI hpreJ
-
-/-- Two disjoint closed subsets of an open subscheme of a locally Noetherian scheme can
-be separated by a proper blowup whose centre misses that open. The closures upstairs
-are taken in the whole blowup, not merely in its unchanged open subscheme. -/
-theorem exists_blowup_separating (U : X.Opens) [IsLocallyNoetherian X]
-    (Z₁ Z₂ : Closeds U.toScheme) (hZ : Disjoint Z₁ Z₂) :
-    ∃ I : X.IdealSheafData,
-      IsProper I.blowupToBase ∧
-      Disjoint (U : Set X) (I.support : Set X) ∧
-      IsIso (I.blowupToBase ∣_ U) ∧
-      Disjoint
-        (closure (I.blowupToBase ⁻¹' (U.ι '' (Z₁ : Set U.toScheme))))
-        (closure (I.blowupToBase ⁻¹' (U.ι '' (Z₂ : Set U.toScheme)))) := by
-  let I := vanishingIdeal (Closeds.closure (U.ι '' (Z₁ : Set U.toScheme)))
-  let J := vanishingIdeal (Closeds.closure (U.ι '' (Z₂ : Set U.toScheme)))
-  have hpre (Z : Closeds U.toScheme) :
-      U.ι ⁻¹' closure (U.ι '' (Z : Set U.toScheme)) = Z :=
-    U.ι.isOpenEmbedding.isOpenMap.preimage_closure_image
-      U.ι.isOpenEmbedding.injective U.ι.continuous _ Z.isClosed
-  obtain ⟨K, -, hp, hdisj, hiso, hsep⟩ :=
-    U.exists_blowup_separating_of_support_preimage Z₁ Z₂ hZ I J (I ⊔ J).fg_ideal
-      (by simpa only [I, coe_support_vanishingIdeal, Closeds.coe_closure] using hpre Z₁)
-      (by simpa only [J, coe_support_vanishingIdeal, Closeds.coe_closure] using hpre Z₂)
-  exact ⟨K, hp, hdisj, hiso, hsep⟩
 
 end AlgebraicGeometry.Scheme.Opens

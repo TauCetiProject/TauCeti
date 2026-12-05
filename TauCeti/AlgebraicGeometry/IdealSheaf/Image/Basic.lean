@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Sections
@@ -298,3 +298,17 @@ theorem imageIdealSheaf_eq_top_iff
 end
 
 end AlgebraicGeometry.Scheme.Modules.Hom
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- The image ideal of an ideal sheaf's inclusion into the structure sheaf is itself. -/
+@[simp]
+theorem imageIdealSheaf_sheafι {X : Scheme.{u}} (I : X.IdealSheafData) :
+    I.sheafι.imageIdealSheaf = I := by
+  ext U s
+  -- The inclusion targets the sheaf unit, while sections use its scheme-module presentation.
+  erw [Modules.Hom.imageIdealSheaf_ideal, Modules.Hom.mem_imageIdeal,
+    ← Set.mem_range, range_sheafι_app, SetLike.mem_coe, sections_eq_ideal]
+  rfl
+
+end AlgebraicGeometry.Scheme.IdealSheafData
