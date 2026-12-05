@@ -94,8 +94,10 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute 
   have hKE := AlmostComplexStructure.apply_apply_comm_right_of_commute hJK hσE'
   have hJF := AlmostComplexStructure.apply_apply_comm_left_of_commute hJK' hσF'
   have hKF := AlmostComplexStructure.apply_apply_comm_right_of_commute hJK' hσF'
-  have hσEi : Function.Involutive σE := AlmostComplexStructure.involutive_of_commute hJK hσE'
-  have hσFi : Function.Involutive σF := AlmostComplexStructure.involutive_of_commute hJK' hσF'
+  have hσEi : Function.Involutive σE :=
+    AlmostComplexStructure.involutive_comp_of_commute hJK hσE'
+  have hσFi : Function.Involutive σF :=
+    AlmostComplexStructure.involutive_comp_of_commute hJK' hσF'
   obtain ⟨_, _, _, _⟩ := A.finiteDimensional_restrictEigenspace hσEi hσFi hAσ
   -- Complex positive elements of `det A₊` and `det A₋` for `J` and `J'`, and their product in
   -- `det A`, of which `z` is a positive multiple.

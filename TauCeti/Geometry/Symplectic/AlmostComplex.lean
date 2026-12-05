@@ -58,7 +58,7 @@ on tangent fibers rather than restating the linear algebra.
 * `TauCeti.AlmostComplexStructure.restrict`: the restriction of `J` to a `J`-invariant subspace.
 * `TauCeti.AlmostComplexStructure.restrictEigenspace`: the restriction of `J` to an eigenspace of an
   endomorphism commuting with it.
-* `TauCeti.AlmostComplexStructure.involutive_of_commute`: the composite `σ = J K` of commuting
+* `TauCeti.AlmostComplexStructure.involutive_comp_of_commute`: the composite `σ = J K` of commuting
   almost complex structures is an involution, and on its `-1`- and `1`-eigenspaces `K = J` and
   `K = -J` (`TauCeti.AlmostComplexStructure.restrictEigenspace_neg_one_eq_of_commute`,
   `TauCeti.AlmostComplexStructure.restrictEigenspace_one_eq_neg_of_commute`). A map complex linear
@@ -416,7 +416,7 @@ theorem apply_apply_comm_right_of_commute (hJK : ∀ x, J (K x) = K (J x))
   rw [hσ, hσ, hJK (K x)]
 
 /-- The composite `σ = J K` of commuting almost complex structures is an involution. -/
-theorem involutive_of_commute (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x)) :
+theorem involutive_comp_of_commute (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x)) :
     Function.Involutive σ := fun x ↦ by
   rw [hσ, hσ, ← hJK (K x), K.apply_apply, map_neg, map_neg, J.apply_apply, neg_neg]
 
