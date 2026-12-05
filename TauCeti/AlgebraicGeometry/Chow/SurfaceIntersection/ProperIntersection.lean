@@ -73,9 +73,6 @@ namespace TauCeti.AlgebraicGeometry.Chow
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   {I J : X.IdealSheafData}
 
-local instance (J : X.IdealSheafData) : J.subscheme.IsProjectiveOver k :=
-  Scheme.IsProjectiveOver.of_isClosedImmersion k J.subschemeι
-
 /-- For properly meeting effective Cartier divisors, the surface pairing agrees with the
 intersection number of `𝒪_X(C)` with the curve `D`. -/
 private theorem classIntersectionNumber_eq_intersectionNumber
