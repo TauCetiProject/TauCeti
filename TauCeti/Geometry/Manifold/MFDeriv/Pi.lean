@@ -30,7 +30,9 @@ the factors. The smoothness of the coordinate insertions is `TauCeti.contMDiff_u
 A map into the product has derivative the product of the derivatives of its components
 (`TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`), and so a product map `Pi.map f` has derivative
 the product of the derivatives of its factors (`TauCeti.hasMFDerivAt_piMap`,
-`TauCeti.mfderiv_piMap`). Appending a differentiable component to a
+`TauCeti.mfderiv_piMap`). On `ι → F`, read as the product of copies of the model space `F`, the
+manifold derivative of a map into a normed space is its Fréchet derivative
+(`TauCeti.hasMFDerivAt_pi_modelWithCornersSelf_iff`). Appending a differentiable component to a
 differentiable family of maps into normed spaces with `Fin.snoc` gives a differentiable family
 (`MDifferentiableAt.finSnoc`).
 
@@ -44,6 +46,8 @@ differentiable family of maps into normed spaces with `Fin.snoc` gives a differe
 * `TauCeti.hasMFDerivAt_piMap`, `TauCeti.mfderiv_piMap`: the derivative of a product map.
 * `TauCeti.injective_mfderiv_piMap`: a product map whose factors have injective derivatives at a
   point has injective derivative there.
+* `TauCeti.hasMFDerivAt_pi_modelWithCornersSelf_iff`: on a finite product of copies of a normed
+  space, manifold derivatives into a normed space are Fréchet derivatives.
 * `MDifferentiableAt.finSnoc`: appending a differentiable component with `Fin.snoc`.
 
 ## References
@@ -234,5 +238,33 @@ theorem mfderiv_update (x : ∀ i, M i) (i : ι) (y : M i) :
     mfderiv (I i) (ModelWithCorners.pi I) (update x i) y =
       ContinuousLinearMap.pi (Pi.single i (ContinuousLinearMap.id 𝕜 (E i))) :=
   (hasMFDerivAt_update x i y).mfderiv
+
+section ModelSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {F' : Type*} [NormedAddCommGroup F']
+  [NormedSpace 𝕜 F']
+
+omit [DecidableEq ι] in
+/-- On `ι → F`, read as the finite product of copies of the model space `F`, manifold derivatives
+of maps into a normed space are Fréchet derivatives: `f` has derivative `f'` for the product model
+exactly when it has Fréchet derivative `f'`, the tangent spaces being identified with the model
+spaces by `tangentSpaceCastModel`. -/
+theorem hasMFDerivAt_pi_modelWithCornersSelf_iff {f : (ι → F) → F'} {x : ι → F}
+    {f' : (ι → F) →L[𝕜] F'} :
+    HasMFDerivAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(𝕜, F)) 𝓘(𝕜, F') f x
+      ((tangentSpaceCastModel 𝓘(𝕜, F') (f x)).symm.toContinuousLinearMap ∘L f' ∘L
+        (tangentSpaceCastModel (ModelWithCorners.pi fun _ : ι ↦ 𝓘(𝕜, F)) x).toContinuousLinearMap) ↔
+      HasFDerivAt f f' x := by
+  -- The extended charts are products of identities and the range of the model is everything.
+  simp only [HasMFDerivAt, writtenInExtChartAt, ModelWithCorners.range_pi, extChartAt,
+    OpenPartialHomeomorph.extend, chartAt_self_eq, OpenPartialHomeomorph.refl_partialEquiv,
+    modelWithCornersSelf_partialEquiv, PartialEquiv.trans_refl, PartialEquiv.refl_coe,
+    CompTriple.comp_eq, modelWithCornersSelf_coe, range_id, pi_univ,
+    hasFDerivWithinAt_univ]
+  -- What remains differs from the claim only by the casts `tangentSpaceCastModel`, which are
+  -- identities by definition, and by the continuity that a Fréchet derivative implies.
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.continuousAt, h⟩⟩
+
+end ModelSpace
 
 end TauCeti

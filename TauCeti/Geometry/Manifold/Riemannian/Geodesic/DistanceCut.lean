@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
+import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Geometry.Manifold.MFDeriv.Pi
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 import TauCeti.Geometry.Manifold.Sard.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
@@ -28,7 +30,14 @@ differentials, that is, when `q` is a regular point of the map `q ↦ (d(qᵢ, q
 set `S` of active edges (Abouzaid, Lemma 3.2.6). This transversality condition fails for some
 cut-offs: for two vertices the two edges have the same length, and in the Euclidean plane the
 cut-offs `(1, 1, 1, 1)` admit the tuple `(0, e, 0, e)`, at which the alternating sum of the four
-edge lengths has zero differential.
+edge lengths has zero differential. More generally, in a real inner product space, a cyclic tuple
+whose edges are nonzero multiples `tᵢ x` of one vector `x` is never a regular point of its edge
+lengths (`TauCeti.Manifold.not_isRegularPoint_dist_sub_one_of_eq_smul`): the differentials of
+the edge lengths `ℓᵢ` satisfy `∑ᵢ sign(tᵢ) dℓᵢ = 0`, because the variations `vᵢ - vᵢ₋₁` of the
+edges sum to zero around the cycle. For four vertices such tuples saturate every edge
+exactly for the positive cut-offs with `δ₀ + δ₂ = δ₁ + δ₃`
+(`TauCeti.Manifold.exists_forall_dist_sub_one_eq_and_not_isRegularPoint`), so the bad cut-offs
+contain a piece of hyperplane: genericity cannot be dropped.
 
 This file proves that the condition holds for almost every choice of cut-offs, as long as the
 active edges are shorter than a radius `ρ` at which every tangent ball is a normal domain
@@ -58,6 +67,11 @@ condition under which repeating the first vertex maps each cut into the next
 * `TauCeti.Manifold.exists_forall_isRegularPoint_dist_sub_one`: such cut-offs exist in every box.
 * `TauCeti.Manifold.exists_cutoffs_forall_isRegularPoint_dist_sub_one`: generic cut-offs for all
   the stages, in `(ε/2, ε)` and growing from each stage to the next.
+* `TauCeti.Manifold.not_isRegularPoint_dist_sub_one_of_eq_smul`: a cyclic tuple of an inner
+  product space whose edges are nonzero multiples of one vector is a critical point of its edge
+  lengths.
+* `TauCeti.Manifold.exists_forall_dist_sub_one_eq_and_not_isRegularPoint`: for four vertices,
+  every positive cut-off with `δ₀ + δ₂ = δ₁ + δ₃` is saturated at such a critical tuple.
 
 ## References
 
@@ -190,5 +204,110 @@ theorem exists_cutoffs_forall_isRegularPoint_dist_sub_one [SecondCountableTopolo
   refine ⟨δ, fun r i ↦ ⟨(hhalf r).trans_lt (hδ r i).1, hlt r i⟩,
     fun r i j ↦ ((hδ r i).2.trans (hδ (r + 1) j).1).le,
     fun r S q hq ↦ hreg r S q fun i hi ↦ ⟨hq i hi, (hlt r i).trans_le hερ⟩⟩
+
+
+section Collinear
+
+/-! ### Collinear cyclic tuples are critical -/
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- Where every edge of a cyclic tuple of an inner product space is nonzero, the edge lengths
+`q ↦ (‖qᵢ - qᵢ₋₁‖)ᵢ` have derivative `v ↦ (‖qᵢ - qᵢ₋₁‖⁻¹ ⟪qᵢ - qᵢ₋₁, vᵢ - vᵢ₋₁⟫)ᵢ`. -/
+private theorem hasFDerivAt_dist_sub_one {q : Fin (n + 1) → F}
+    (hq : ∀ i, q i - q (i - 1) ≠ 0) :
+    HasFDerivAt
+      (fun q : Fin (n + 1) → F ↦ fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
+        dist (q i) (q (i - 1)))
+      (ContinuousLinearMap.pi fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
+        (‖q i - q (i - 1)‖⁻¹ • innerSL ℝ (q i - q (i - 1))).comp
+          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ F) (i : Fin (n + 1)) -
+            ContinuousLinearMap.proj ((i : Fin (n + 1)) - 1))) q := by
+  refine hasFDerivAt_pi.2 fun i ↦ ?_
+  have h := (hasFDerivAt_norm_of_ne (hq i)).comp q
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ F) (i : Fin (n + 1)) -
+      ContinuousLinearMap.proj ((i : Fin (n + 1)) - 1)).hasFDerivAt
+  simpa [Function.comp_def, dist_eq_norm] using h
+
+/-- **Collinear cyclic tuples are critical.** In a real inner product space, let `q` be a cyclic
+tuple whose edges are nonzero multiples of one nonzero vector, `qᵢ - qᵢ₋₁ = tᵢ x` with `tᵢ ≠ 0`.
+Then `q` is not a regular point of its edge lengths `ℓ : q ↦ (d(qᵢ, qᵢ₋₁))ᵢ`: their
+differentials at `q` satisfy the linear relation `∑ᵢ sign(tᵢ) dℓᵢ = 0`. So a cut-off at which
+such a tuple saturates every edge is not generic in the sense of
+`TauCeti.Manifold.ae_forall_isRegularPoint_dist_sub_one`. -/
+theorem not_isRegularPoint_dist_sub_one_of_eq_smul {q : Fin (n + 1) → F} {x : F}
+    {t : Fin (n + 1) → ℝ} (hx : x ≠ 0) (ht : ∀ i, t i ≠ 0) (hq : ∀ i, q i - q (i - 1) = t i • x) :
+    ¬ IsRegularPoint (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ 𝓘(ℝ, F))
+      𝓘(ℝ, ↥(Finset.univ : Finset (Fin (n + 1))) → ℝ)
+      (fun q : Fin (n + 1) → F ↦ fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
+        dist (q i) (q (i - 1))) q := by
+  have hD := hasFDerivAt_dist_sub_one fun i ↦ (hq i).symm ▸ smul_ne_zero (ht i) hx
+  set D := ContinuousLinearMap.pi fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
+    (‖q i - q (i - 1)‖⁻¹ • innerSL ℝ (q i - q (i - 1))).comp
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ F) (i : Fin (n + 1)) -
+        ContinuousLinearMap.proj ((i : Fin (n + 1)) - 1))
+  rw [isRegularPoint_iff, (hasMFDerivAt_pi_modelWithCornersSelf_iff.2 hD).mfderiv]
+  intro hsurj
+  -- Weighted by the signs `sᵢ` of the `tᵢ`, each component of `D v` is `‖x‖⁻¹ ⟪x, vᵢ - vᵢ₋₁⟫`.
+  set s : Fin (n + 1) → ℝ := fun i ↦ t i / |t i|
+  have hs (i : Fin (n + 1)) : s i * s i = 1 := by
+    simp only [s, div_mul_div_comm, ← abs_mul_abs_self (t i)]
+    exact div_self (by simpa using ht i)
+  have hterm (v : Fin (n + 1) → F) (i : Fin (n + 1)) :
+      s i * (‖q i - q (i - 1)‖⁻¹ * inner ℝ (q i - q (i - 1)) (v i - v (i - 1))) =
+        ‖x‖⁻¹ * inner ℝ x (v i - v (i - 1)) := by
+    rw [hq i, norm_smul, real_inner_smul_left, Real.norm_eq_abs]
+    have hti : |t i| ≠ 0 := abs_ne_zero.2 (ht i)
+    have hxn : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+    simp only [s]
+    field_simp
+    rw [sq_abs]
+  -- If `D w = s`, summing `sᵢ (D w)ᵢ` gives `n + 1` on one side and a telescoping sum on the other.
+  obtain ⟨v, hv⟩ := hsurj ((tangentSpaceCastModel 𝓘(ℝ, _) _).symm fun i ↦ s i)
+  set w := tangentSpaceCastModel (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ 𝓘(ℝ, F)) q v
+  have hw : D w = fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦ s i := by
+    simpa using congrArg (tangentSpaceCastModel 𝓘(ℝ, _) _) hv
+  have key : ∑ i : Fin (n + 1), s i * s i =
+      ∑ i : Fin (n + 1), ‖x‖⁻¹ * inner ℝ x (w i - w (i - 1)) := by
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← hterm w i]
+    congr 1
+    have := congrFun hw ⟨i, Finset.mem_univ i⟩
+    simp only [D, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply, smul_apply,
+      innerSL_apply_apply, sub_apply, ContinuousLinearMap.proj_apply, smul_eq_mul] at this
+    exact this.symm
+  have hshift : ∑ i, w (i - 1) = ∑ i, w i := (Equiv.subRight (1 : Fin (n + 1))).sum_comp w
+  rw [← Finset.mul_sum, ← inner_sum, Finset.sum_sub_distrib, hshift, sub_self, inner_zero_right,
+    mul_zero] at key
+  simp only [hs, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_add,
+    Nat.cast_one, mul_one] at key
+  exact Nat.cast_add_one_ne_zero n key
+
+/-- **Non-generic cut-offs for four vertices.** In a nonzero real inner product space, let
+`δ ∈ ℝ⁴` be positive with `δ₀ + δ₂ = δ₁ + δ₃`. Then some cyclic tuple saturates every edge,
+`d(qᵢ, qᵢ₋₁) = δᵢ`, and is not a regular point of the edge lengths: the tuple
+`(0, -δ₁ e, (δ₂ - δ₁) e, (δ₂ - δ₁ - δ₃) e)` for a unit vector `e`, whose edges point alternately
+along `e` and `-e`. The cut-offs `(1, 1, 1, 1)` of Kragh's example are among them. -/
+theorem exists_forall_dist_sub_one_eq_and_not_isRegularPoint [Nontrivial F] {δ : Fin 4 → ℝ}
+    (hδ : ∀ i, 0 < δ i) (hsum : δ 0 + δ 2 = δ 1 + δ 3) :
+    ∃ q : Fin 4 → F, (∀ i, dist (q i) (q (i - 1)) = δ i) ∧
+      ¬ IsRegularPoint (ModelWithCorners.pi fun _ : Fin 4 ↦ 𝓘(ℝ, F))
+        𝓘(ℝ, ↥(Finset.univ : Finset (Fin 4)) → ℝ)
+        (fun q : Fin 4 → F ↦ fun i : ↥(Finset.univ : Finset (Fin 4)) ↦
+          dist (q i) (q (i - 1))) q := by
+  obtain ⟨e, he⟩ := exists_norm_eq F zero_le_one
+  have hδ0 : δ 0 = δ 1 + δ 3 - δ 2 := by linarith
+  set t : Fin 4 → ℝ := ![δ 0, -δ 1, δ 2, -δ 3]
+  set q : Fin 4 → F := ![0, -δ 1 • e, (δ 2 - δ 1) • e, (δ 2 - δ 1 - δ 3) • e]
+  have hq (i : Fin 4) : q i - q (i - 1) = t i • e := by
+    fin_cases i <;> simp [q, t, hδ0] <;> module
+  have ht (i : Fin 4) : |t i| = δ i := by
+    fin_cases i <;> simp [t, abs_of_pos (hδ _)]
+  refine ⟨q, fun i ↦ ?_, not_isRegularPoint_dist_sub_one_of_eq_smul (norm_ne_zero_iff.1 ?_)
+    (fun i ↦ abs_ne_zero.1 ((ht i).trans_ne (hδ i).ne')) hq⟩
+  · rw [dist_eq_norm, hq, norm_smul, he, mul_one, Real.norm_eq_abs, ht]
+  · simp [he]
+
+end Collinear
 
 end TauCeti.Manifold
