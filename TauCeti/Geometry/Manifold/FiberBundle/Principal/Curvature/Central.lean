@@ -30,8 +30,8 @@ the component group may act nontrivially, and only the components along coadjoin
 are treated here.
 
 The pairing of a tensorial form `η` with `ν` descends to the base as the form `⟨ν, η⟩_B`
-(`TauCeti.PrincipalBundle.IsAdTensorialForm.descendedPairing`, for the `Ad`-invariant map
-`L = ν`); no connectedness of `G` is needed.
+(`TauCeti.PrincipalBundle.descendedPairing`, for the `Ad`-invariant map `L = ν`); no
+connectedness of `G` is needed.
 
 **The central curvature form.** The curvature `F_A` of a connection form `A` is tensorial, so it
 gives the two-form `c_ν(A) = ⟨ν, F_A⟩_B` on the base, with `π^* c_ν(A) = ⟨ν, F_A⟩`
@@ -53,7 +53,7 @@ connection forms
 (`TauCeti.PrincipalBundle.IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq`), so it is an
 invariant of the principal bundle. A flat connection, `F_A = 0`, has `c_ν(A) = 0`, so if some
 connection is flat then the class of every connection vanishes
-(`TauCeti.PrincipalBundle.IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq_zero_of_flat`):
+(`IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero`):
 a principal bundle with a nonzero central curvature class carries no flat connection.
 
 **Gauge invariance.** A gauge transformation `Φ_u` transforms the curvature by `Ad(u⁻¹)`, which `ν`
@@ -75,8 +75,8 @@ gauge group and whether or not `G` is connected.
   `c_ν(A) = c_ν(A') + d ⟨ν, A - A'⟩_B` for two connection forms.
 * `TauCeti.PrincipalBundle.IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq`: the class
   `[c_ν(A)]` does not depend on the connection.
-* `TauCeti.PrincipalBundle.IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq_zero_of_flat`:
-  the class vanishes when the bundle has a flat connection.
+* `IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero`: the
+  class vanishes when the bundle has a flat connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_mpullback_gaugeMap`: `c_ν(A)` is
   gauge invariant.
 
@@ -130,8 +130,8 @@ bracket of the Lie algebra, read on the model space. -/
 def curvaturePairing (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν) :
     SmoothForm IB B ℝ 2 :=
-  (hA.isAdTensorialForm_gaugeCurvature hβ).descendedPairing
-    (Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν)
+  descendedPairing (fun g ↦ Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap (hν g))
+    ⟨gaugeCurvature β A, mem_adTensorialForms.2 (hA.isAdTensorialForm_gaugeCurvature hβ)⟩
 
 variable {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
   {hν : ∀ g : G, Lie.coadjointRepresentation ℝ IG G g ν = ν}
@@ -142,14 +142,14 @@ theorem mpullback_proj_curvaturePairing (hA : IsConnectionForm A) :
     SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
         (hA.curvaturePairing hβ hν) =
       SmoothForm.mapCoeff (F := EG) (LinearMap.toContinuousLinearMap ν) (gaugeCurvature β A) :=
-  IsAdTensorialForm.mpullback_proj_descendedPairing _
+  mpullback_proj_descendedPairing
 
 /-- The central curvature form is the unique form on the base pulling back to `⟨ν, F_A⟩`. -/
 theorem eq_curvaturePairing_iff (hA : IsConnectionForm A) {φ : SmoothForm IB B ℝ 2} :
     φ = hA.curvaturePairing hβ hν ↔
       SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) φ =
         SmoothForm.mapCoeff (F := EG) (LinearMap.toContinuousLinearMap ν) (gaugeCurvature β A) :=
-  IsAdTensorialForm.eq_descendedPairing_iff _
+  eq_descendedPairing_iff
 
 /-- The central curvature form, evaluated on images of tangent vectors of the total space under
 the derivative of the projection, is `⟨ν, F_A⟩`. -/
@@ -161,7 +161,7 @@ theorem curvaturePairing_apply_mfderiv (hA : IsConnectionForm A) (x : ManifoldTo
   -- Read `ν` as the wrapper `LinearMap.toContinuousLinearMap ν` on the model space `EG`.
   rw [← show ⇑(LinearMap.toContinuousLinearMap ν : EG →L[ℝ] ℝ) = ν from
     LinearMap.coe_toContinuousLinearMap' _]
-  exact IsAdTensorialForm.descendedPairing_apply_mfderiv _ x v
+  exact descendedPairing_apply_mfderiv x v
 
 /-- **The central curvature form pulls back to an exact form.** Since `ν` kills brackets, the
 pullback of `c_ν(A)` to the total space is `d⟨ν, A⟩`. The one-form `⟨ν, A⟩` is in general not
@@ -190,10 +190,12 @@ theorem curvaturePairing_add {a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G 
     (hA : IsConnectionForm A) (ha : IsAdTensorialForm a) :
     (hA.add_isAdTensorialForm ha).curvaturePairing hβ hν =
       hA.curvaturePairing hβ hν + mextDerivₗ IB 1
-        (ha.descendedPairing (Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν)) := by
+        (descendedPairing
+          (fun g ↦ Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap (hν g))
+          ⟨a, mem_adTensorialForms.2 ha⟩) := by
   symm
   simp only [eq_curvaturePairing_iff, map_add, mpullback_proj_curvaturePairing_eq_mextDerivₗ,
-    ← SmoothForm.mextDerivₗ_mpullback, IsAdTensorialForm.mpullback_proj_descendedPairing]
+    ← SmoothForm.mextDerivₗ_mpullback, mpullback_proj_descendedPairing]
   simpa only [map_add] using (Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν (A + a)).symm
 
 /-- **Two connections.** The central curvature forms of two connection forms `A` and `A'` differ
@@ -201,8 +203,10 @@ by the exterior derivative of the pairing with `ν` of the tensorial one-form `A
 `c_ν(A) = c_ν(A') + d ⟨ν, A - A'⟩_B`. -/
 theorem curvaturePairing_eq_add_mextDerivₗ (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
     hA.curvaturePairing hβ hν = hA'.curvaturePairing hβ hν +
-      mextDerivₗ IB 1 ((hA.isAdTensorialForm_sub hA').descendedPairing
-        (Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν)) := by
+      mextDerivₗ IB 1
+        (descendedPairing
+          (fun g ↦ Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap (hν g))
+          ⟨A - A', mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA')⟩) := by
   -- `A = A' + (A - A')`, and `curvaturePairing` does not depend on the proof of being a connection.
   simpa only [add_sub_cancel] using
     curvaturePairing_add (hβ := hβ) (hν := hν) hA' (hA.isAdTensorialForm_sub hA')
@@ -223,20 +227,20 @@ theorem deRhamCohomology_mk_curvaturePairing_eq (hA : IsConnectionForm A)
   exact LinearMap.mem_range_self _ _
 
 /-- A flat connection form, `F_A = 0`, has vanishing central curvature form. -/
-theorem curvaturePairing_eq_zero_of_flat (hA : IsConnectionForm A)
+theorem curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero (hA : IsConnectionForm A)
     (hflat : gaugeCurvature β A = 0) : hA.curvaturePairing hβ hν = 0 := by
   rw [eq_comm, eq_curvaturePairing_iff, map_zero, hflat, map_zero]
 
 /-- **Flat connections force the central curvature class to vanish.** If the bundle carries a
 flat connection form `A'`, then the central curvature class `[c_ν(A)]` of every connection form
 `A` is zero. -/
-theorem deRhamCohomology_mk_curvaturePairing_eq_zero_of_flat (hA : IsConnectionForm A)
-    (hA' : IsConnectionForm A') (hflat : gaugeCurvature β A' = 0) :
+theorem deRhamCohomology_mk_curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') (hflat : gaugeCurvature β A' = 0) :
     deRhamCohomology.mk IB 2
         ⟨hA.curvaturePairing hβ hν, hA.isClosed_curvaturePairing.mem_closedForms⟩ = 0 := by
   refine (deRhamCohomology_mk_curvaturePairing_eq hA hA').trans ?_
   rw [deRhamCohomology.mk_eq_zero_iff]
-  simp only [curvaturePairing_eq_zero_of_flat hA' hflat, zero_mem]
+  simp only [curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero hA' hflat, zero_mem]
 
 /-- **The central curvature form is gauge invariant.** For every element `u` of the gauge group,
 `c_ν(Φ_u^* A) = c_ν(A)`: the gauge transformation changes the curvature by `Ad(u⁻¹)`, which the
@@ -248,7 +252,7 @@ theorem curvaturePairing_mpullback_gaugeMap (hA : IsConnectionForm A)
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   simp only [SmoothBundleForm.eval₂_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
     hA.gaugeCurvature_mpullback_gaugeMap_apply hβ (contMDiff_of_mem_gaugeGroup hu)]
-  exact Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν (u x)⁻¹
+  exact Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap (hν (u x)⁻¹)
     ((gaugeCurvature β A).val x ![v, w])
 
 end IsConnectionForm

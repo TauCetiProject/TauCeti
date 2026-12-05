@@ -289,8 +289,7 @@ theorem mpullback_smul_mapCoeff_orbitConnectionForm
   -- `ν ∘ Ad(g) = Ad*_(g⁻¹) ν = ν`, read as continuous linear maps of the model space.
   have hνg : (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ).comp
       (Lie.adjointContinuousLinearMap (I := I) g) = LinearMap.toContinuousLinearMap ν :=
-    ContinuousLinearMap.ext
-      (Lie.mem_stabilizer_coadjointRepresentation_iff.1 (Representation.mem_stabilizer.2 hν))
+    ContinuousLinearMap.ext fun X ↦ Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap hν X
   rw [SmoothForm.mpullback_mapCoeff, mpullback_smul_orbitConnectionForm hA,
     ← LinearMap.comp_apply, ← SmoothForm.mapCoeff_comp (F := E) (G := E)
       (LinearMap.toContinuousLinearMap ν) (Lie.adjointContinuousLinearMap (I := I) g)]

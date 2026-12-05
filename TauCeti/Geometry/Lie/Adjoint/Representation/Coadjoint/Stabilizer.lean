@@ -69,8 +69,8 @@ of `T`.
 
 * `TauCeti.Lie.mem_stabilizer_coadjointRepresentation_iff`: `g ∈ G_ν` exactly when
   `ν (Ad_g ξ) = ν ξ` for every `ξ`.
-* `TauCeti.Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap`: a coadjoint-fixed `ν`,
-  read on the model space, is invariant under the adjoint action, `ν ∘ Ad(g) = ν`.
+* `TauCeti.Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap`: a covector `ν` fixed by
+  `g`, read on the model space, is invariant under `Ad(g)`, `ν ∘ Ad(g) = ν`.
 * `TauCeti.Lie.exists_stabilizer_coadjointRepresentation_eq`: for compact `G`, every coadjoint
   stabilizer is an adjoint stabilizer.
 * `TauCeti.Lie.isClosed_stabilizer_coadjointRepresentation`: `G_ν` is closed.
@@ -171,11 +171,11 @@ theorem exists_stabilizer_coadjointRepresentation_eq [CompactSpace G]
   have hν : B ((B.toDual hB).symm ν) = ν := (B.toDual hB).apply_symm_apply ν
   rw [← stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hBinv hsep, hν]
 
-/-- A covector `ν` fixed by the coadjoint action, read as a continuous functional on the model
-space, is invariant under the adjoint action: `ν ∘ Ad(g) = ν`. -/
+/-- A covector `ν` fixed by the coadjoint action of `g`, read as a continuous functional on the
+model space, is invariant under the adjoint action of `g`: `ν ∘ Ad(g) = ν`. -/
 theorem toContinuousLinearMap_apply_adjointContinuousLinearMap
-    {ν : Module.Dual ℝ (GroupLieAlgebra I G)} (hν : ∀ g : G, coadjointRepresentation ℝ I G g ν = ν)
-    (g : G) (X : E) :
+    {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {g : G} (hν : coadjointRepresentation ℝ I G g ν = ν)
+    (X : E) :
     (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) (adjointContinuousLinearMap (I := I) g X) =
       (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) X := by
   -- Read the wrapper as `ν` itself. The domain of `ν` is the synonym `GroupLieAlgebra I G` of the
@@ -183,7 +183,7 @@ theorem toContinuousLinearMap_apply_adjointContinuousLinearMap
   rw [show ⇑(LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) = ν from
     LinearMap.coe_toContinuousLinearMap' _]
   -- `g` stabilizes `ν`, and the stabilizer condition reads `ν ∘ Ad(g) = ν`.
-  exact mem_stabilizer_coadjointRepresentation_iff.1 (Representation.mem_stabilizer.2 (hν g)) X
+  exact mem_stabilizer_coadjointRepresentation_iff.1 (Representation.mem_stabilizer.2 hν) X
 
 variable (I) in
 /-- **The coadjoint stabilizer is closed.** For a smooth real Lie group with finite-dimensional

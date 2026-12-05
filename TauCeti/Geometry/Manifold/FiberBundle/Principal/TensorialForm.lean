@@ -32,8 +32,8 @@ invariant under the adjoint action, `L ∘ Ad(g) = L` for every `g ∈ G`; for i
 fixed by the coadjoint action. For a tensorial form `η` the `F`-valued form `L ∘ η` is horizontal
 and invariant under the action, so it is basic for the bundle projection `π`
 (`TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`), and it is the pullback of a unique
-form `⟨L, η⟩_B` on the base (`TauCeti.PrincipalBundle.IsAdTensorialForm.descendedPairing`,
-`TauCeti.PrincipalBundle.IsAdTensorialForm.eq_descendedPairing_iff`). No connectedness of `G` is
+form `⟨L, η⟩_B` on the base (`TauCeti.PrincipalBundle.descendedPairing`,
+`TauCeti.PrincipalBundle.eq_descendedPairing_iff`), linear in `η`. No connectedness of `G` is
 needed, as `L` is invariant under the whole group.
 
 **Commutative structure groups.** When `G` is commutative its adjoint action is trivial, so every
@@ -49,8 +49,9 @@ The connection forms form an affine space over the tensorial one-forms; that is 
 
 * `TauCeti.PrincipalBundle.IsAdTensorialForm η`: the `𝔤`-valued form `η` on the total space is
   horizontal and `Ad`-equivariant.
-* `TauCeti.PrincipalBundle.IsAdTensorialForm.descendedPairing`: the form `⟨L, η⟩_B` on the base
-  whose pullback is the image `L ∘ η` of a tensorial form `η` under an `Ad`-invariant map `L`.
+* `TauCeti.PrincipalBundle.descendedPairing`: the linear map `η ↦ ⟨L, η⟩_B` sending a tensorial
+  form `η` to the form on the base whose pullback is its image `L ∘ η` under an `Ad`-invariant
+  map `L`.
 * `TauCeti.PrincipalBundle.adTensorialForms G P IB IG k`: the vector space of tensorial `k`-forms.
 
 ## Main results
@@ -59,6 +60,8 @@ The connection forms form an affine space over the tensorial one-forms; that is 
   identity `R_g^* η = Ad(g⁻¹) ∘ η`, with converse
   `TauCeti.PrincipalBundle.IsAdTensorialForm.of_mpullback_op_smul`.
 * `TauCeti.PrincipalBundle.isAdTensorialForm_one_iff`: the two laws for one-forms.
+* `TauCeti.PrincipalBundle.isBasic_proj_of_mpullback_eq`: a form on the total space that vanishes
+  on vertical vectors and is invariant under the action is basic for the bundle projection.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`: the image of a tensorial form under
   an `Ad`-invariant map is basic for the bundle projection.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic`: for a commutative structure group, a
@@ -250,9 +253,24 @@ section Descent
 variable [PrincipalBundle G P] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {L : EG →L[ℝ] F}
 
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **Horizontal invariant forms are basic.** A form on the total space that vanishes as soon as
+one of its arguments is vertical, and that is invariant under the right action of every `g ∈ G`, is
+basic for the bundle projection. -/
+theorem isBasic_proj_of_mpullback_eq {α : RoughForm (IB.prod IG) (ManifoldTotalSpace G P) F k}
+    (hvert : ∀ x (v : Fin k → TangentSpace (IB.prod IG) x) j,
+      mfderiv (IB.prod IG) IB (proj G P) x (v j) = 0 → α x v = 0)
+    (hα : ∀ g : G, mpullback (IB.prod IG) (IB.prod IG) (fun x ↦ op g • x) α = α) :
+    RoughForm.IsBasic IB (proj G P) α :=
+  RoughForm.isBasic_of_mpullback_eq (σ := fun g : G ↦ fun x ↦ op g • x)
+    (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG |>.mdifferentiable one_ne_zero)
+    (fun g ↦ (contMDiff_const_smul (op g)).mdifferentiable one_ne_zero)
+    (fun g ↦ funext (proj_smul (op g)))
+    (fun _ _ h ↦ .inr (exists_op_smul_eq_of_proj_eq h)) hvert hα
+
 namespace IsAdTensorialForm
 
-variable {η η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
+variable {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
 
 /-- **Invariant images of tensorial forms are basic.** For a tensorial form `η` of type `Ad` and a
 continuous linear map `L` invariant under the adjoint action, `L ∘ Ad(g) = L`, the form `L ∘ η` is
@@ -260,12 +278,7 @@ horizontal and invariant under the action, so it is basic for the bundle project
 theorem isBasic_mapCoeff (hη : IsAdTensorialForm η)
     (hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) = L X) :
     RoughForm.IsBasic (V := F) IB (proj G P) (SmoothForm.mapCoeff L η).val := by
-  refine RoughForm.isBasic_of_mpullback_eq (σ := fun g : G ↦ fun x ↦ op g • x)
-    (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG |>.mdifferentiable one_ne_zero)
-    (fun g ↦ (contMDiff_const_smul (op g)).mdifferentiable one_ne_zero)
-    (fun g ↦ funext (proj_smul (op g)))
-    (fun x y h ↦ .inr (exists_op_smul_eq_of_proj_eq h))
-    (fun x v j hj ↦ ?_) fun g ↦ ?_
+  refine isBasic_proj_of_mpullback_eq (fun x v j hj ↦ ?_) fun g ↦ ?_
   · rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
       hη.apply_eq_zero_of_mfderiv_proj_eq_zero v hj, map_zero]
   · refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
@@ -273,83 +286,55 @@ theorem isBasic_mapCoeff (hη : IsAdTensorialForm η)
       hη.apply_mfderiv_op_smul]
     exact hL g⁻¹ (η.val x v)
 
+end IsAdTensorialForm
+
 variable [IB.Boundaryless] [IG.Boundaryless]
 
-/-- The **descended pairing** `⟨L, η⟩_B` of a tensorial form `η` of type `Ad` with a continuous
-linear map `L` invariant under the adjoint action: the unique form on the base whose pullback along
-the bundle projection is `L ∘ η`
-(`TauCeti.PrincipalBundle.IsAdTensorialForm.eq_descendedPairing_iff`). -/
-def descendedPairing (hη : IsAdTensorialForm η)
+/-- The **descended pairing** `η ↦ ⟨L, η⟩_B` of tensorial forms of type `Ad` with a continuous
+linear map `L` invariant under the adjoint action: `⟨L, η⟩_B` is the unique form on the base whose
+pullback along the bundle projection is `L ∘ η`
+(`TauCeti.PrincipalBundle.eq_descendedPairing_iff`). It is linear in `η`. -/
+def descendedPairing
     (hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) = L X) :
-    SmoothForm IB B F k :=
-  SmoothForm.descendedForm (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG)
-    (ManifoldTotalSpace.proj_surjective G P) _ (hη.isBasic_mapCoeff hL)
+    adTensorialForms G P IB IG k →ₗ[ℝ] SmoothForm IB B F k where
+  toFun η := SmoothForm.descendedForm (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG)
+    (ManifoldTotalSpace.proj_surjective G P) _
+    ((mem_adTensorialForms.1 η.property).isBasic_mapCoeff hL)
+  map_add' η η' := (SmoothForm.eq_descendedForm_iff.2 (by
+    rw [map_add, SmoothForm.mpullback_descendedForm, SmoothForm.mpullback_descendedForm,
+      Submodule.coe_add, map_add])).symm
+  map_smul' c η := (SmoothForm.eq_descendedForm_iff.2 (by
+    rw [map_smul, SmoothForm.mpullback_descendedForm, Submodule.coe_smul, map_smul,
+      RingHom.id_apply])).symm
 
 variable {hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) = L X}
-
-/-- The descended pairing of a tensorial form pulls back to `L ∘ η` on the total space. -/
-@[simp]
-theorem mpullback_proj_descendedPairing (hη : IsAdTensorialForm η) :
-    SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
-        (hη.descendedPairing hL) =
-      SmoothForm.mapCoeff L η :=
-  SmoothForm.mpullback_descendedForm
+  {η : adTensorialForms G P IB IG k}
 
 /-- The descended pairing of a tensorial form `η` is the unique form on the base pulling back to
 `L ∘ η`. -/
-theorem eq_descendedPairing_iff (hη : IsAdTensorialForm η) {β : SmoothForm IB B F k} :
-    β = hη.descendedPairing hL ↔
+theorem eq_descendedPairing_iff {β : SmoothForm IB B F k} :
+    β = descendedPairing hL η ↔
       SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) β =
-        SmoothForm.mapCoeff L η :=
+        SmoothForm.mapCoeff L (η : SmoothForm _ _ EG k) :=
   SmoothForm.eq_descendedForm_iff
+
+/-- The descended pairing of a tensorial form pulls back to `L ∘ η` on the total space. -/
+@[simp]
+theorem mpullback_proj_descendedPairing :
+    SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
+        (descendedPairing hL η) =
+      SmoothForm.mapCoeff L (η : SmoothForm _ _ EG k) :=
+  eq_descendedPairing_iff.1 rfl
 
 /-- The descended pairing of a tensorial form, evaluated on images of tangent vectors of the total
 space under the derivative of the projection, is `L ∘ η`. -/
-theorem descendedPairing_apply_mfderiv (hη : IsAdTensorialForm η) (x : ManifoldTotalSpace G P)
+theorem descendedPairing_apply_mfderiv (x : ManifoldTotalSpace G P)
     (v : Fin k → TangentSpace (IB.prod IG) x) :
-    (hη.descendedPairing hL).val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) =
-      L (η.val x v) := by
-  rw [descendedPairing, SmoothForm.descendedForm_apply_mfderiv, SmoothForm.coe_mapCoeff,
-    RoughForm.mapCoeff_apply]
-
-/-- The descended pairing of the zero form is zero. -/
-@[simp]
-theorem descendedPairing_zero :
-    descendedPairing (η := (0 : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)) zero hL =
-      0 := by
-  rw [eq_comm, eq_descendedPairing_iff, map_zero, map_zero]
-
-/-- The descended pairing is additive in the tensorial form. -/
-@[simp]
-theorem descendedPairing_add (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
-    (hη.add hη').descendedPairing hL = hη.descendedPairing hL + hη'.descendedPairing hL := by
-  symm
-  rw [eq_descendedPairing_iff, map_add, mpullback_proj_descendedPairing,
-    mpullback_proj_descendedPairing, map_add]
-
-/-- The descended pairing commutes with real multiples of the tensorial form. -/
-@[simp]
-theorem descendedPairing_smul (hη : IsAdTensorialForm η) (c : ℝ) :
-    (hη.smul c).descendedPairing hL = c • hη.descendedPairing hL := by
-  symm
-  rw [eq_descendedPairing_iff, map_smul, mpullback_proj_descendedPairing, map_smul]
-
-/-- The descended pairing of the negative of a tensorial form is the negative. -/
-@[simp]
-theorem descendedPairing_neg (hη : IsAdTensorialForm η) :
-    hη.neg.descendedPairing hL = -hη.descendedPairing hL := by
-  symm
-  rw [eq_descendedPairing_iff, map_neg, mpullback_proj_descendedPairing, map_neg]
-
-/-- The descended pairing of a difference of tensorial forms is the difference. -/
-@[simp]
-theorem descendedPairing_sub (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
-    (hη.sub hη').descendedPairing hL = hη.descendedPairing hL - hη'.descendedPairing hL := by
-  symm
-  rw [eq_descendedPairing_iff, map_sub, mpullback_proj_descendedPairing,
-    mpullback_proj_descendedPairing, map_sub]
-
-end IsAdTensorialForm
+    (descendedPairing hL η).val (proj G P x)
+        (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) =
+      L ((η : SmoothForm _ _ EG k).val x v) := by
+  rw [← RoughForm.mapCoeff_apply, ← SmoothForm.coe_mapCoeff]
+  exact SmoothForm.descendedForm_apply_mfderiv x v
 
 end Descent
 
