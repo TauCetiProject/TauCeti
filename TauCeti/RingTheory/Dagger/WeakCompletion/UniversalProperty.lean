@@ -75,7 +75,7 @@ a quotient of `K°⟨X₁, …, X_n⟩†`. No noetherian hypothesis on `K°` is
 theorem isWeaklyCompleteFG (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1) :
     IsWeaklyCompleteFG K (weakCompletion π S) := by
   obtain ⟨n, x, hx⟩ := Algebra.FiniteType.exists_fin_adjoin_range_eq_top O S
-  exact ⟨n, _, ⟨(Ideal.quotientKerAlgEquivOfSurjective
+  exact isWeaklyCompleteFG_iff.2 ⟨n, _, ⟨(Ideal.quotientKerAlgEquivOfSurjective
     (evalIntWashnitzerAlgebra_surjective hπ hπ1 _ hx)).symm⟩⟩
 
 variable [IsNoetherianRing (Subring.unitClosedBall K)]

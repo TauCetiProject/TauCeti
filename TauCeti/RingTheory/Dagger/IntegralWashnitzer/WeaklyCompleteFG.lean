@@ -61,30 +61,38 @@ local notation "O" => Subring.unitClosedBall K
 variable (K) in
 /-- An algebra `B` over the valuation unit ball `K°` is **weakly complete finitely generated** if
 it is isomorphic to a quotient `K°⟨Y₁, …, Y_m⟩† ⧸ J` of an integral Monsky–Washnitzer algebra in
-finitely many variables (van der Put, §2, (2.1)). -/
-@[expose] def IsWeaklyCompleteFG (B : Type*) [CommRing B]
+finitely many variables (van der Put, §2, (2.1)). Use `TauCeti.Dagger.isWeaklyCompleteFG_iff` to
+unfold it. -/
+def IsWeaklyCompleteFG (B : Type*) [CommRing B]
     [Algebra (Subring.unitClosedBall K) B] : Prop :=
   ∃ (m : ℕ) (J : Ideal (intWashnitzerAlgebra (Fin m) K)),
     Nonempty (B ≃ₐ[Subring.unitClosedBall K] intWashnitzerAlgebra (Fin m) K ⧸ J)
+
+/-- `B` is weakly complete finitely generated if and only if `B ≃ₐ[K°] K°⟨Y₁, …, Y_m⟩† ⧸ J` for
+some `m` and some ideal `J`. -/
+theorem isWeaklyCompleteFG_iff {B : Type*} [CommRing B] [Algebra (Subring.unitClosedBall K) B] :
+    IsWeaklyCompleteFG K B ↔ ∃ (m : ℕ) (J : Ideal (intWashnitzerAlgebra (Fin m) K)),
+      Nonempty (B ≃ₐ[Subring.unitClosedBall K] intWashnitzerAlgebra (Fin m) K ⧸ J) :=
+  Iff.rfl
 
 /-- The model quotients `K°⟨Y₁, …, Y_m⟩† ⧸ J` are weakly complete finitely generated. -/
 theorem isWeaklyCompleteFG_intWashnitzerAlgebra_quotient {m : ℕ}
     (J : Ideal (intWashnitzerAlgebra (Fin m) K)) :
     IsWeaklyCompleteFG K (intWashnitzerAlgebra (Fin m) K ⧸ J) :=
-  ⟨m, J, ⟨AlgEquiv.refl⟩⟩
+  isWeaklyCompleteFG_iff.2 ⟨m, J, ⟨AlgEquiv.refl⟩⟩
 
 variable (K) in
 /-- The integral Monsky–Washnitzer algebra `K°⟨Y₁, …, Y_m⟩†` is weakly complete finitely
 generated. -/
 theorem isWeaklyCompleteFG_intWashnitzerAlgebra (m : ℕ) :
     IsWeaklyCompleteFG K (intWashnitzerAlgebra (Fin m) K) :=
-  ⟨m, ⊥, ⟨(AlgEquiv.quotientBot O _).symm⟩⟩
+  isWeaklyCompleteFG_iff.2 ⟨m, ⊥, ⟨(AlgEquiv.quotientBot O _).symm⟩⟩
 
 variable (K) in
 /-- The unit ball `K°` itself is weakly complete finitely generated: it is `K°⟨⟩†`, the integral
 Monsky–Washnitzer algebra in zero variables. -/
 theorem isWeaklyCompleteFG_unitClosedBall : IsWeaklyCompleteFG K O :=
-  ⟨0, ⊥, ⟨(intWashnitzerAlgebra.isEmptyAlgEquiv (Fin 0) K).symm.trans
+  isWeaklyCompleteFG_iff.2 ⟨0, ⊥, ⟨(intWashnitzerAlgebra.isEmptyAlgEquiv (Fin 0) K).symm.trans
     (AlgEquiv.quotientBot O _).symm⟩⟩
 
 namespace IsWeaklyCompleteFG
@@ -94,17 +102,17 @@ variable {B C : Type*} [CommRing B] [Algebra (Subring.unitClosedBall K) B] [Comm
 
 /-- Being weakly complete finitely generated is invariant under `K°`-algebra isomorphisms. -/
 theorem of_algEquiv (hB : IsWeaklyCompleteFG K B) (e : B ≃ₐ[O] C) : IsWeaklyCompleteFG K C := by
-  obtain ⟨m, J, ⟨e'⟩⟩ := hB
-  exact ⟨m, J, ⟨e.symm.trans e'⟩⟩
+  obtain ⟨m, J, ⟨e'⟩⟩ := isWeaklyCompleteFG_iff.1 hB
+  exact isWeaklyCompleteFG_iff.2 ⟨m, J, ⟨e.symm.trans e'⟩⟩
 
 /-- A `K°`-algebra quotient of a weakly complete finitely generated algebra is weakly complete
 finitely generated. -/
 theorem of_surjective (hB : IsWeaklyCompleteFG K B) (f : B →ₐ[O] C)
     (hf : Function.Surjective f) : IsWeaklyCompleteFG K C := by
-  obtain ⟨m, J, ⟨e⟩⟩ := hB
+  obtain ⟨m, J, ⟨e⟩⟩ := isWeaklyCompleteFG_iff.1 hB
   have hg : Function.Surjective (f.comp (e.symm.toAlgHom.comp (Ideal.Quotient.mkₐ O J))) :=
     hf.comp (e.symm.surjective.comp (Ideal.Quotient.mkₐ_surjective O J))
-  exact ⟨m, _, ⟨(Ideal.quotientKerAlgEquivOfSurjective hg).symm⟩⟩
+  exact isWeaklyCompleteFG_iff.2 ⟨m, _, ⟨(Ideal.quotientKerAlgEquivOfSurjective hg).symm⟩⟩
 
 /-- The quotient `B ⧸ I` of a weakly complete finitely generated algebra is weakly complete
 finitely generated. -/
@@ -115,7 +123,7 @@ theorem quotient (hB : IsWeaklyCompleteFG K B) (I : Ideal B) : IsWeaklyCompleteF
 Jacobson radical. -/
 theorem algebraMap_mem_jacobson (hB : IsWeaklyCompleteFG K B) {π : O} (hπ1 : ‖(π : K)‖ < 1) :
     algebraMap O B π ∈ Ring.jacobson B := by
-  obtain ⟨m, J, ⟨e⟩⟩ := hB
+  obtain ⟨m, J, ⟨e⟩⟩ := isWeaklyCompleteFG_iff.1 hB
   have hπ : algebraMap O (intWashnitzerAlgebra (Fin m) K) π ∈
       Ring.jacobson (intWashnitzerAlgebra (Fin m) K) :=
     mem_jacobson_intWashnitzerAlgebra_iff.2 fun t ↦ by
@@ -134,7 +142,7 @@ variable [CompleteSpace K]
 /-- A weakly complete finitely generated algebra over a noetherian `K°` is noetherian. -/
 theorem isNoetherianRing [IsNoetherianRing O] (hB : IsWeaklyCompleteFG K B) :
     IsNoetherianRing B := by
-  obtain ⟨m, J, ⟨e⟩⟩ := hB
+  obtain ⟨m, J, ⟨e⟩⟩ := isWeaklyCompleteFG_iff.1 hB
   exact isNoetherianRing_of_ringEquiv _ e.symm.toRingEquiv
 
 /-- **Weakly complete finitely generated algebras are separated.** Over a noetherian `K°`, a
@@ -151,7 +159,7 @@ generated algebra `B` extends to the integral Monsky–Washnitzer algebra `K°�
 theorem exists_algHom_comp_ofMvPolynomial_eq (hB : IsWeaklyCompleteFG K B) {k : ℕ}
     (b : Fin k → B) : ∃ φ : intWashnitzerAlgebra (Fin k) K →ₐ[O] B,
       φ.comp (intWashnitzerAlgebra.ofMvPolynomial (Fin k) K) = aeval b := by
-  obtain ⟨m, J, ⟨e⟩⟩ := hB
+  obtain ⟨m, J, ⟨e⟩⟩ := isWeaklyCompleteFG_iff.1 hB
   choose g hg using fun i ↦ Ideal.Quotient.mk_surjective (e (b i))
   refine ⟨e.symm.toAlgHom.comp
     ((Ideal.Quotient.mkₐ O J).comp (intWashnitzerAlgebra.analyticSubst g)), ?_⟩
