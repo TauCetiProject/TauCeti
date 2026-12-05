@@ -38,6 +38,17 @@ variable {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {C : Set E} {y : F}
 theorem mem_convexPolar : y ∈ convexPolar B C ↔ ∀ x ∈ C, B x y ≤ 1 :=
   mem_upperPolar_iff
 
+/-- A one-sided polar is the intersection of the half-spaces defined by its pairing. -/
+theorem convexPolar_eq_biInter (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : Set E) :
+    convexPolar B C = ⋂ x ∈ C, {y | B x y ≤ 1} := by
+  ext
+  simp
+
+/-- Every one-sided polar contains zero. -/
+theorem zero_mem_convexPolar (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : Set E) :
+    (0 : F) ∈ convexPolar B C := by
+  simp
+
 /-- The one-sided polar of the empty set is the whole space. -/
 @[simp]
 theorem convexPolar_empty (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) : convexPolar B ∅ = Set.univ :=
@@ -57,8 +68,7 @@ theorem convexPolar_insert_zero (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : Set E
 /-- A one-sided polar is convex, even if the original set is not. -/
 theorem convex_convexPolar (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : Set E) :
     Convex ℝ (convexPolar B C) := by
-  have h : convexPolar B C = ⋂ x ∈ C, {y | B x y ≤ 1} := by ext; simp
-  rw [h]
+  rw [convexPolar_eq_biInter]
   exact convex_iInter₂ fun x (_ : x ∈ C) ↦ convex_halfSpace_le (B x).isLinear 1
 
 /-- Taking the convex hull does not change the one-sided polar. -/
@@ -72,8 +82,7 @@ theorem convexPolar_convexHull (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : Set E)
 /-- A one-sided polar is closed whenever the functionals defining it are continuous. -/
 theorem isClosed_convexPolar [TopologicalSpace F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ)
     (hB : ∀ x, Continuous (B x)) (C : Set E) : IsClosed (convexPolar B C) := by
-  have h : convexPolar B C = ⋂ x ∈ C, {y | B x y ≤ 1} := by ext; simp
-  rw [h]
+  rw [convexPolar_eq_biInter]
   exact isClosed_biInter fun x _ ↦ isClosed_le (hB x) continuous_const
 
 /-- Closing the original set does not change its polar when the pairing is continuous in

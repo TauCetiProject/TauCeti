@@ -89,7 +89,7 @@ theorem convexPolar_flip_convexPolar_eq_self_iff
   · intro h
     rw [← h]
     exact ⟨isClosed_convexPolar B.flip hBc _, convex_convexPolar B.flip _,
-      by simp⟩
+      zero_mem_convexPolar B.flip _⟩
   · rintro ⟨hc, hv, hz⟩
     rw [convexPolar_flip_convexPolar hB hBc, insert_eq_of_mem hz, hv.convexHull_eq,
       hc.closure_eq]
@@ -103,20 +103,22 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 /-- The one-sided bipolar theorem for a real locally convex space paired with its continuous
 dual, with closure in the original topology. -/
-theorem convexPolar_topDualPairing (C : Set E) :
+theorem convexPolar_topDualPairing_convexPolar_flip (C : Set E) :
     convexPolar (topDualPairing ℝ E)
       (convexPolar (topDualPairing ℝ E).flip C) = closure (convexHull ℝ (insert 0 C)) := by
-  exact convexPolar_flip_convexPolar (B := (topDualPairing ℝ E).flip)
-    (fun ℓ ↦ ⟨ℓ, fun _ ↦ rfl⟩)
+  simpa only [LinearMap.flip_flip] using
+    convexPolar_flip_convexPolar (B := (topDualPairing ℝ E).flip)
+    (fun ℓ ↦ ⟨ℓ, fun x ↦ by simp only [LinearMap.flip_apply, topDualPairing_apply]⟩)
     (fun ℓ ↦ ℓ.continuous) C
 
 /-- The one-sided bipolar theorem with closure in the weak topology, expressed using the
 canonical linear equivalence from the original space to its weak-topology synonym. -/
-theorem toWeakSpace_convexPolar_topDualPairing (C : Set E) :
+theorem toWeakSpace_convexPolar_topDualPairing_convexPolar_flip (C : Set E) :
     (toWeakSpace ℝ E) '' convexPolar (topDualPairing ℝ E)
       (convexPolar (topDualPairing ℝ E).flip C) =
       closure (convexHull ℝ ((toWeakSpace ℝ E) '' insert 0 C)) := by
-  rw [convexPolar_topDualPairing, (convex_convexHull ℝ _).toWeakSpace_closure ℝ]
+  rw [convexPolar_topDualPairing_convexPolar_flip,
+    (convex_convexHull ℝ _).toWeakSpace_closure ℝ]
   exact congrArg closure ((toWeakSpace ℝ E).toLinearMap.image_convexHull _)
 
 end Evaluation
