@@ -31,8 +31,7 @@ preserves separability. -/
 theorem Separable.comp_X_pow_sub_X_of_natCast_eq_zero {R : Type*} [CommRing R]
     {f : R[X]} (hf : f.Separable) {q : ℕ} (hq : (q : R) = 0) :
     (f.comp (X ^ q - X)).Separable := by
-  rw [hf.comp_iff_isCoprime_derivative, derivative_sub, derivative_X_pow, derivative_X,
-    hq, map_zero, zero_mul, zero_sub]
-  exact ⟨0, -1, by simp⟩
+  rw [hf.comp_iff_isCoprime_derivative]
+  simpa [derivative_X_pow, hq] using (isCoprime_one_right (x := f.comp (X ^ q - X))).neg_right
 
 end Polynomial

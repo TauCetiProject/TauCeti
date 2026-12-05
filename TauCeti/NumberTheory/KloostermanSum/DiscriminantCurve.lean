@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuadraticDiscriminant
 public import TauCeti.Algebra.Polynomial.SeparableComp
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -16,7 +15,8 @@ import Mathlib.Tactic.Ring
 
 Completing the square in the invertible coordinate of `a x + b / x = h(y)` gives the
 double cover `z² = h(y)² − 4ab`. For the Artin–Schreier choice `h(y) = y^q − y`
-its defining polynomial is squarefree in odd characteristic.
+its defining polynomial is squarefree in odd characteristic dividing `q` when both pole
+coefficients are nonzero.
 -/
 
 public section
@@ -30,17 +30,20 @@ private theorem discrimRoot_quadratic (a b : Fˣ) (t z : F)
     (hz : z ^ 2 = t ^ 2 - 4 * (a : F) * b) :
     let x := (t + z) / (2 * (a : F))
     (a : F) * (x * x) + (-t) * x + b = 0 := by
-  apply (quadratic_eq_zero_iff_discrim_eq_sq a.ne_zero _).mpr
-  simp only [discrim, neg_sq]
-  rw [← hz]
-  congr 1
+  dsimp
   field_simp
-  ring
+  linear_combination hz
+
+private theorem discrimRoot_ne_zero (a b : Fˣ) (t z : F)
+    (hz : z ^ 2 = t ^ 2 - 4 * (a : F) * b) : (t + z) / (2 * (a : F)) ≠ 0 := by
+  intro h
+  have he := discrimRoot_quadratic a b t z hz
+  simp [h] at he
 
 /-- Over a field of characteristic different from two, the two-pole curve with simple
 poles is isomorphic on affine points to its discriminant double cover. The function
 on the other coordinate is arbitrary. -/
-def kloostermanCurveEquivDiscriminant {Y : Type*} (a b : Fˣ) (h : Y → F) :
+def unitMulAddDivEquivSqEqSqSubMul {Y : Type*} (a b : Fˣ) (h : Y → F) :
     {p : Fˣ × Y // h p.2 = (a : F) * p.1 + (b : F) / p.1} ≃
       {p : Y × F // p.2 ^ 2 = (h p.1) ^ 2 - 4 * (a : F) * b} where
   toFun p := ⟨(p.val.2, 2 * (a : F) * p.val.1 - h p.val.2), by
@@ -49,37 +52,52 @@ def kloostermanCurveEquivDiscriminant {Y : Type*} (a b : Fˣ) (h : Y → F) :
     rw [hx]
     field_simp
     ring⟩
-  invFun p := by
-    obtain ⟨⟨y, z⟩, hz⟩ := p
-    let x := (h y + z) / (2 * (a : F))
-    have hx : (a : F) * (x * x) + (-h y) * x + b = 0 := discrimRoot_quadratic a b _ _ hz
-    have hne : x ≠ 0 := by
-      intro he
-      simp [he] at hx
-    refine ⟨(Units.mk0 x hne, y), ?_⟩
-    change h y = (a : F) * x + (b : F) / x
-    field_simp
-    linear_combination -hx
+  invFun p :=
+    let x := (h p.val.1 + p.val.2) / (2 * (a : F))
+    let hx : x ≠ 0 := discrimRoot_ne_zero a b (h p.val.1) p.val.2 p.property
+    ⟨(Units.mk0 x hx, p.val.1), by
+      simp only [Units.val_mk0]
+      have he : (a : F) * (x * x) + (-h p.val.1) * x + b = 0 :=
+        discrimRoot_quadratic a b (h p.val.1) p.val.2 p.property
+      field_simp [hx]
+      linear_combination -he⟩
   left_inv p := by
     obtain ⟨⟨x, y⟩, hx⟩ := p
     apply Subtype.ext
     refine Prod.ext (Units.ext ?_) rfl
-    change (h y + (2 * (a : F) * x - h y)) / (2 * (a : F)) = x
+    dsimp only [Units.val_mk0]
     field_simp
     ring
   right_inv p := by
     obtain ⟨⟨y, z⟩, hz⟩ := p
     apply Subtype.ext
     refine Prod.ext rfl ?_
-    change 2 * (a : F) * ((h y + z) / (2 * (a : F))) - h y = z
+    dsimp only [Units.val_mk0]
     field_simp
     ring
 
+/-- The forward coordinates are the base point and the square root of the discriminant. -/
+@[simp] theorem unitMulAddDivEquivSqEqSqSubMul_apply_val {Y : Type*} (a b : Fˣ) (h : Y → F)
+    (p : {p : Fˣ × Y // h p.2 = (a : F) * p.1 + (b : F) / p.1}) :
+    (unitMulAddDivEquivSqEqSqSubMul a b h p).val =
+      (p.val.2, 2 * (a : F) * p.val.1 - h p.val.2) := (rfl)
+
+/-- The inverse reconstructs the invertible coordinate by division by `2a`. -/
+@[simp] theorem unitMulAddDivEquivSqEqSqSubMul_symm_apply_fst {Y : Type*} (a b : Fˣ) (h : Y → F)
+    (p : {p : Y × F // p.2 ^ 2 = (h p.1) ^ 2 - 4 * (a : F) * b}) :
+    (((unitMulAddDivEquivSqEqSqSubMul a b h).symm p).val.1 : F) =
+      (h p.val.1 + p.val.2) / (2 * (a : F)) := (rfl)
+
+/-- The inverse preserves the base coordinate. -/
+@[simp] theorem unitMulAddDivEquivSqEqSqSubMul_symm_apply_snd {Y : Type*} (a b : Fˣ) (h : Y → F)
+    (p : {p : Y × F // p.2 ^ 2 = (h p.1) ^ 2 - 4 * (a : F) * b}) :
+    ((unitMulAddDivEquivSqEqSqSubMul a b h).symm p).val.2 = p.val.1 := (rfl)
+
 open Polynomial
 
-/-- The discriminant of the Artin–Schreier double cover is separable whenever `q`
-vanishes in the field and its two pole coefficients are nonzero. -/
-theorem separable_kloostermanCurve_discriminant (a b : Fˣ) {q : ℕ} (hq : (q : F) = 0) :
+/-- The discriminant of the Artin–Schreier double cover is separable in characteristic
+different from two when `q` vanishes in the field and both pole coefficients are nonzero. -/
+theorem separable_X_pow_sub_X_sq_sub_C (a b : Fˣ) {q : ℕ} (hq : (q : F) = 0) :
     (((X ^ q - X) ^ 2 - C (4 * (a : F) * b)) : F[X]).Separable := by
   have hfour : (4 : F) ≠ 0 := by
     rw [show (4 : F) = 2 * 2 by norm_num1]
