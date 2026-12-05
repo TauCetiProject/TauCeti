@@ -57,6 +57,10 @@ power of `p` vanishes.
   (`Module.End.FiniteQuotientSystem.ordinaryProjection_eq_of_forall_exists_le`), and agrees with
   the finite ordinary projector when `M` is finite
   (`Module.End.FiniteQuotientSystem.ordinaryProjection_eq_of_finite`).
+* `Module.End.FiniteQuotientSystem.map_range_ordinaryProjection_of_exact`,
+  `Module.End.FiniteQuotientSystem.map_range_ordinaryProjection_of_surjective` and their kernel
+  versions: taking ordinary and non-ordinary parts is exact on equivariant exact sequences of
+  modules with finite quotient systems and continuous maps.
 * `Module.End.FiniteQuotientSystem.ordinaryProjection_eq_one_iff`,
   `Module.End.FiniteQuotientSystem.ordinaryProjection_eq_zero_iff`: `e = 1` exactly when `U` is
   invertible, and `e = 0` exactly when `U` is topologically nilpotent.
@@ -66,7 +70,7 @@ power of `p` vanishes.
 * H. Hida, *Iwasawa modules attached to congruences of cusp forms*, Ann. Sci. ÉNS (4) 19 (1986),
   §1, (1.17a)–(1.17b).
 * C. Khare and J. Thorne, *Potential automorphy and the Leopoldt conjecture*, Amer. J. Math. 139
-  (2017), §2.4, Lemma 2.10 and its proof.
+  (2017), §2.4, Lemmas 2.10 and 2.11 and their proofs.
 -/
 
 public section
@@ -342,6 +346,48 @@ theorem map_ker_ordinaryProjection_le {f : M →ₗ[R] N} (hfU : V ∘ₗ f = f 
   rw [LinearMap.mem_ker, h.ordinaryProjection_apply_comm h' hfU hf, hx, map_zero]
 
 end Naturality
+
+section Exactness
+
+variable {P : Type*} [AddCommGroup P] [Module R P] {V : Module.End R N} {κ : Type*}
+  (h' : V.FiniteQuotientSystem κ) {W : Module.End R P} {ν : Type*}
+  (h'' : W.FiniteQuotientSystem ν)
+
+/-- Exactness of profinite ordinary parts: for an exact sequence `N → M → P` whose first map `f`
+intertwines `V` and `U` and is continuous for the two systems, the ordinary vectors of `M` killed
+by `g` are the images of ordinary vectors of `N`. -/
+theorem map_range_ordinaryProjection_of_exact {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hfg : Exact f g)
+    (hfU : U ∘ₗ f = f ∘ₗ V) (hf : ∀ i, ∃ k, h'.submodule k ≤ (h.submodule i).comap f) :
+    (range h'.ordinaryProjection).map f = ker g ⊓ range h.ordinaryProjection :=
+  h.isIdempotentElem_ordinaryProjection.map_range_of_exact hfg
+    (h'.ordinaryProjection_comp_eq_comp_ordinaryProjection h hfU hf)
+
+/-- Exactness of profinite non-ordinary parts: for an exact sequence `N → M → P` whose first map
+`f` intertwines `V` and `U` and is continuous for the two systems, the non-ordinary vectors of `M`
+killed by `g` are the images of non-ordinary vectors of `N`. -/
+theorem map_ker_ordinaryProjection_of_exact {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hfg : Exact f g)
+    (hfU : U ∘ₗ f = f ∘ₗ V) (hf : ∀ i, ∃ k, h'.submodule k ≤ (h.submodule i).comap f) :
+    (ker h'.ordinaryProjection).map f = ker g ⊓ ker h.ordinaryProjection :=
+  h'.isIdempotentElem_ordinaryProjection.map_ker_of_exact hfg
+    (h'.ordinaryProjection_comp_eq_comp_ordinaryProjection h hfU hf)
+
+/-- A surjection intertwining `U` and `W`, continuous for the two systems, maps the ordinary part
+of `M` onto the ordinary part of `P`. -/
+theorem map_range_ordinaryProjection_of_surjective {g : M →ₗ[R] P} (hg : Surjective g)
+    (hgU : W ∘ₗ g = g ∘ₗ U) (hgc : ∀ k, ∃ i, h.submodule i ≤ (h''.submodule k).comap g) :
+    (range h.ordinaryProjection).map g = range h''.ordinaryProjection := by
+  rw [← range_comp, ← h.ordinaryProjection_comp_eq_comp_ordinaryProjection h'' hgU hgc,
+    range_comp_of_range_eq_top _ (range_eq_top.2 hg)]
+
+/-- A surjection intertwining `U` and `W`, continuous for the two systems, maps the non-ordinary
+part of `M` onto the non-ordinary part of `P`. -/
+theorem map_ker_ordinaryProjection_of_surjective {g : M →ₗ[R] P} (hg : Surjective g)
+    (hgU : W ∘ₗ g = g ∘ₗ U) (hgc : ∀ k, ∃ i, h.submodule i ≤ (h''.submodule k).comap g) :
+    (ker h.ordinaryProjection).map g = ker h''.ordinaryProjection :=
+  h.isIdempotentElem_ordinaryProjection.map_ker_of_surjective hg
+    (h.ordinaryProjection_comp_eq_comp_ordinaryProjection h'' hgU hgc)
+
+end Exactness
 
 /-- The ordinary projector does not depend on the finite quotient system, among systems one of
 which is finer than the other. -/
