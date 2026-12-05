@@ -50,6 +50,8 @@ not belong to any particular application.
   everywhere on `Ι a b` eventually along `l` and `B i → 0`, then `∫ x in a..b, F i x ∂μ → 0`.
 * `TauCeti.intervalIntegral.eq_zero_of_tendsto_average_const`: a constant whose time averages
   `T⁻¹ ∫₀ᵀ c dt` tend to `0` vanishes.
+* `TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le`: for `a ≤ b` and a measure vanishing
+  on singletons, the integral over `a..b` is the integral over `Ioo a b`.
 * `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt`: for `b ≤ a` and a measure vanishing
   on singletons, the integral over `a..b` of a function vanishing on `(-∞, a)` is zero.
 * `TauCeti.intervalIntegral_sub_intervalAverage`: subtracting its average over `a..b` from a
@@ -665,6 +667,12 @@ open scoped Interval
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {μ : Measure ℝ}
   [NullSingletonClass μ] {a b s t : ℝ}
+
+/-- For a measure without mass at points and `a ≤ b`, the interval integral over `a..b` is the
+integral over the open interval `Ioo a b`. -/
+theorem integral_eq_integral_Ioo_of_le (hab : a ≤ b) :
+    ∫ x in a..b, f x ∂μ = ∫ x in Ioo a b, f x ∂μ := by
+  rw [_root_.intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
 
 /-- For a measure without mass at points, the integral of `f` between two points of `[a, b]` is
 bounded by the `L¹(a, b)` norm of `f`. -/
