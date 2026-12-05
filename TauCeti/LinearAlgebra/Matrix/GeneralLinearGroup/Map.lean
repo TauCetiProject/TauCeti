@@ -24,18 +24,27 @@ all of which a construction transporting a group of matrices along a change of s
 
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
+* `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
+  `Matrix.GeneralLinearGroup.det_piEquiv_mapEquiv`: after a coefficient ring isomorphism to a
+  product, the component and its determinant are obtained by the composite evaluation map.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
   invertible matrix comes from the source exactly when its entries and those of its inverse lie in
-  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is the case of the
-  inclusion of a subring, and `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares
-  the subrings on the two sides of a ring hom.
+  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_iff` drops the inverse and injectivity
+  hypotheses when the source is a field, `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is
+  the case of the inclusion of a subring, and
+  `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
+  of a ring hom.
+* `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
+  submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
+  exactly when its scalar is congruent to `1`, for nonempty `n`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
   units congruent to `1` modulo `I`.
@@ -64,6 +73,24 @@ theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRi
     (g : GL n (∀ i, A i)) (i : ι) : piEquiv A g i = map (Pi.evalRingHom A i) g := by
   ext j k
   simp
+
+/-- Evaluation after transporting along a ring isomorphism to a product is the matrix
+map for the composite coefficient homomorphism. -/
+theorem piEquiv_mapEquiv_apply_eq_map {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    piEquiv A (mapEquiv n e g) i = map ((Pi.evalRingHom A i).comp e.toRingHom) g := by
+  rw [piEquiv_apply_eq_map_eval]
+  ext j k
+  simp
+
+/-- The determinant in a product factor is the image of the determinant under the corresponding
+coefficient homomorphism. -/
+theorem det_piEquiv_mapEquiv {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    det (piEquiv A (mapEquiv n e g) i) =
+      Units.map ((Pi.evalRingHom A i).comp e.toRingHom).toMonoidHom (det g) := by
+  rw [piEquiv_mapEquiv_apply_eq_map]
+  exact Matrix.GeneralLinearGroup.map_det _ _
 
 /-- **Entrywise application of an injective ring hom is injective on `GL n`.** A matrix over `R`
 is determined by its image over `S`, and a unit by its underlying matrix. -/
@@ -96,6 +123,24 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
     · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
         Units.inv_mul]
 
+/-- **Which invertible matrices come from a field `K`** along a ring hom `f : K →+* S`: those whose
+entries all lie in the range of `f`. Unlike `mem_range_map_iff_of_injective`, no condition on the
+inverse or injectivity of `f` is needed because a nonzero determinant in a field is a unit. -/
+theorem mem_range_map_iff {K : Type*} [Field K] {f : K →+* S} {g : GL n S} :
+    g ∈ (Matrix.GeneralLinearGroup.map (n := n) f).range ↔
+      ∀ i j, (g : Matrix n n S) i j ∈ f.range := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨h, rfl⟩ i j
+    exact ⟨(h : Matrix n n K) i j, by rw [Matrix.GeneralLinearGroup.map_apply]⟩
+  · rcases subsingleton_or_nontrivial S with _ | _
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    choose M hM using hg
+    have hM_map : (Matrix.of M).map f = (g : Matrix n n S) := Matrix.ext hM
+    exact ⟨GeneralLinearGroup.mk'' (Matrix.of M) (isUnit_iff_ne_zero.mpr fun h0 ↦
+      ((Matrix.isUnit_iff_isUnit_det _).mp g.isUnit).ne_zero
+        (by rw [← hM_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h0, map_zero])),
+      Units.ext hM_map⟩
+
 /-- **Which invertible matrices come from a subring** `s`: those whose entries, and whose
 inverse's entries, all lie in `s`. -/
 theorem mem_range_map_subtype_iff (s : Subring S) {g : GL n S} :
@@ -111,6 +156,15 @@ theorem map_mem_range_map_subtype_iff {f : R →+* S} {r : Subring R} {s : Subri
     Matrix.GeneralLinearGroup.map f g ∈ (Matrix.GeneralLinearGroup.map (n := n) s.subtype).range ↔
       g ∈ (Matrix.GeneralLinearGroup.map (n := n) r.subtype).range := by
   simp only [mem_range_map_subtype_iff, ← map_inv, Matrix.GeneralLinearGroup.map_apply, h]
+
+/-- An entry of `(x * y)⁻¹` lies in an additive submonoid `s` whenever every summand of the
+matrix product `y⁻¹ * x⁻¹` at that entry does. -/
+theorem mul_inv_entry_mem {M : Type*} [SetLike M S] [AddSubmonoidClass M S] {s : M}
+    {x y : GL n S} {a b : n}
+    (h : ∀ c : n, (↑y⁻¹ : Matrix n n S) a c * (↑x⁻¹ : Matrix n n S) c b ∈ s) :
+    (↑(x * y)⁻¹ : Matrix n n S) a b ∈ s := by
+  rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply]
+  exact sum_mem fun c _ ↦ h c
 
 /-- Change of scalars commutes with negation. Together with Mathlib's `map_one`, `map_mul` and
 `map_inv`, this lets subgroup constructions involving `-1`, such as `Subgroup.adjoinNegOne`, be
@@ -143,6 +197,18 @@ theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
     g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
       ∀ i j, (g : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
   simp only [mem_ker_map_iff, Ideal.mk_ker, Matrix.sub_apply]
+
+variable (n) in
+/-- For a nonempty index type, a scalar matrix reduces to the identity modulo an ideal exactly
+when its scalar is congruent to `1` modulo that ideal. -/
+theorem scalar_mem_ker_map_quotientMk_iff [Nonempty n] (I : Ideal R) (a : Rˣ) :
+    scalar n a ∈ (map (Ideal.Quotient.mk I)).ker ↔ (a : R) - 1 ∈ I := by
+  rw [MonoidHom.mem_ker, map_scalar, Units.ext_iff, coe_scalar, Units.val_one,
+    ← (Matrix.scalar n).map_one, Matrix.scalar_inj]
+  rw [Units.coe_map]
+  -- The underlying monoid hom of the quotient ring hom has the same function.
+  change Ideal.Quotient.mk I (a : R) = 1 ↔ _
+  rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
 
 /-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
 `ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/

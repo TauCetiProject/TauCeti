@@ -644,20 +644,20 @@ theorem exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration
 
 /-- **A bubble below the mass lost at a bubbling point of a family, in a closed manifold.** In the
 setting of `exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric`,
-with every frozen structure `J_p(z, ·)`, `(p, z) ∈ W`, a smooth almost complex structure, let the
-open set `W` of parameters and domain points lie over an open set `Ω` of the domain. There are
-quanta `κ q > 0` for `q ∈ W` with the following property. Let `uₙ` be smooth solutions of the
-Floer equation for the data `K_{pₙ}`, `J_{pₙ}` on `Ω`, for parameters `pₙ → p₀`, with integrable
-and nonnegative energy densities `ρₙ` on `Ω`. Let energy at least `δ > 0` concentrate at a point
-`z` with `(p₀, z) ∈ W`, and let it be lost there with mass `m`: for every small `ε > 0`, the
-energies of the `uₙ` over the disc `B_ε(z)` converge to `m` plus the integral over the punctured
-disc of a function `f`, integrable on `Ω` off a finite set, such as the energy density of a limit
-of the `uₙ` off the bubbling points. Then there are a subsequence `ψ`, centres `cₙ → z`, scales
-`εₙ > 0` with `εₙ → 0` and a smooth plane `w`, holomorphic for the structure `J_{p₀}(z, ·)` frozen
-at the limit parameter and at `z`, such that the rescaled maps `y ↦ u_{ψ n}(cₙ + εₙ y)` converge to
-`w` locally uniformly through `e`, and the area `∫ ω(∂ₛw, ∂ₜw)` of `w` lies between `κ (p₀, z)`
-and `m`. This is the bubble at each bubbling point of the compactness theorems with masses for
-families of Floer data. -/
+let the open set `W` of parameters and domain points lie over an open set `Ω` of the domain, and let
+every frozen structure `J_p(z, ·)`, `(p, z) ∈ T`, be a smooth almost complex structure, for a subset
+`T` of `W`. There are quanta `κ q > 0` for `q ∈ T` with the following property. Let `uₙ` be smooth
+solutions of the Floer equation for the data `K_{pₙ}`, `J_{pₙ}` on `Ω`, for parameters `pₙ → p₀`,
+with integrable and nonnegative energy densities `ρₙ` on `Ω`. Let energy at least `δ > 0`
+concentrate at a point `z` with `(p₀, z) ∈ T`, and let it be lost there with mass `m`: for every
+small `ε > 0`, the energies of the `uₙ` over the disc `B_ε(z)` converge to `m` plus the integral
+over the punctured disc of a function `f`, integrable on `Ω` off a finite set, such as the energy
+density of a limit of the `uₙ` off the bubbling points. Then there are a subsequence `ψ`, centres
+`cₙ → z`, scales `εₙ > 0` with `εₙ → 0` and a smooth plane `w`, holomorphic for the structure
+`J_{p₀}(z, ·)` frozen at the limit parameter and at `z`, such that the rescaled maps
+`y ↦ u_{ψ n}(cₙ + εₙ y)` converge to `w` locally uniformly through `e`, and the area `∫ ω(∂ₛw, ∂ₜw)`
+of `w` lies between `κ (p₀, z)` and `m`. This is the bubble at each bubbling point of the
+compactness theorems with masses for families of Floer data. -/
 theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric
     [CompactSpace M] {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     (hω : ω.IsNondegenerate)
@@ -671,16 +671,17 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_
     (hXt : ∀ x, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
       (W ×ˢ (extChartAt I x).target))
     (hJt : ∀ q ∈ W, ∀ x, (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-    (hJ₀ : ∀ q ∈ W, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J q.1 q.2 x v = J₀ x v)
+    {T : Set (P × (ℝ × ℝ))} (hTW : T ⊆ W)
+    (hJ₀ : ∀ q ∈ T, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J q.1 q.2 x v = J₀ x v)
     (hJc : ∀ D, IsCompact D → D ⊆ W → ∃ c > 0, ∀ q ∈ D, ∀ x v,
       c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
     (hB : ∀ D, IsCompact D → D ⊆ W → ∃ B, ∀ q ∈ D, ∀ x,
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks q.1 q.2) x)‖ ≤ B ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt q.1 q.2) x)‖ ≤ B)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
-    ∃ κ : P × (ℝ × ℝ) → ℝ, (∀ q ∈ W, 0 < κ q) ∧
+    ∃ κ : P × (ℝ × ℝ) → ℝ, (∀ q ∈ T, 0 < κ q) ∧
       ∀ ⦃p₀ : P⦄ ⦃z : ℝ × ℝ⦄ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃δ m : ℝ⦄ ⦃f : ℝ × ℝ → ℝ⦄
-        ⦃Z : Finset (ℝ × ℝ)⦄, (p₀, z) ∈ W → Tendsto p atTop (𝓝 p₀) → 0 < δ →
+        ⦃Z : Finset (ℝ × ℝ)⦄, (p₀, z) ∈ T → Tendsto p atTop (𝓝 p₀) → 0 < δ →
       (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) Ω) →
       (∀ n, ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p n) y (u n y))
         (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) y).toLinearMap) →
@@ -704,12 +705,12 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_
         ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m := by
-  have hloc (q : P × (ℝ × ℝ)) (hq : q ∈ W) :=
+  have hloc (q : P × (ℝ × ℝ)) (hq : q ∈ T) :=
     hω.exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric hW hJ
-      hXs hXt hJt hJc hB he he_inj (p₀ := q.1) (z₀ := q.2) hq (hJ₀ q hq).choose_spec
+      hXs hXt hJt hJc hB he he_inj (p₀ := q.1) (z₀ := q.2) (hTW hq) (hJ₀ q hq).choose_spec
   choose! r hr0 hrW κ hκ hbub using hloc
   refine ⟨κ, hκ, fun p₀ z p u δ m f Z hpz hp hδ hu hsol hint hρ0 hconc hf hm ↦ ?_⟩
-  have hz : z ∈ Ω := hWΩ _ hpz
+  have hz : z ∈ Ω := hWΩ _ (hTW hpz)
   -- The disc of radius `r (p₀, z)` about `z` lies in `Ω`, and energy at least `δ` concentrates at
   -- `z` within it, so `z` carries a bubble.
   have hballΩ : ball z (r (p₀, z)) ⊆ Ω := fun y hy ↦
@@ -720,10 +721,8 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_
         (mem_ball_self (hr0 _ hpz)) hballΩ hint hρ0 hconc)
   refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
   -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet hz
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr₀ (hf.mono_set hr₀S) (fun n ↦ hint _)
-    (fun n ↦ hρ0 _) (hm.mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
+  exact le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff hΩ Z.finite_toSet hz hf
+    (fun n ↦ hint _) (fun n ↦ hρ0 _) (hm.mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
 
 /-- **Quanta and a bubble at every bubbling point of a family of Floer solutions on an open
 domain.** Let the data `K_p`, `J_p` depend on a parameter `p` in a finite-dimensional space `P`,
@@ -744,7 +743,7 @@ area `∫ ω(∂ₛw, ∂ₜw)` of `w` lies between `κ(p₀, z)` and `m`. The q
 `exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric` on
 `W ∩ (P × Ω)`, and the upper bound by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
 Unlike `exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_parametric`, the
-frozen structures need to be smooth only over `C × Ω`, and `W` need not lie over `Ω`. -/
+set `W` need not lie over `Ω`. -/
 theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
     [CompactSpace M] {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     (hω : ω.IsNondegenerate) {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -820,8 +819,7 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentr
         (mem_ball_self (hr _ hq)) hballΩ hint hρ0 hconc)
   refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, by simpa [hp₀, hz] using hκw, ?_⟩
   -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀Ω⟩ := exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ hZ hz
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr₀ (hv.mono_set hr₀Ω) (fun n ↦ hint _)
+  exact le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff hΩ hZ hz hv (fun n ↦ hint _)
     (fun n ↦ hρ0 _) (hm.mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
 
 /-- **Gromov–Floer compactness in a manifold with a bubble at every bubbling point.** In the

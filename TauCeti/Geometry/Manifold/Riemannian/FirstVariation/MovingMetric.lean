@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VariationField
+public import TauCeti.Geometry.Manifold.Riemannian.Curve.MetricVariation
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Prod
 public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
@@ -74,21 +75,6 @@ variable (I g) in
 
 variable [FiniteDimensional ℝ E]
 
-/-- The transverse kinetic derivative with the metric frozen at curve time. -/
-private theorem frozen_speed_derivative {t : ℝ}
-    (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) :
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨(g t).toRiemannianMetric⟩
-    HasDerivAt (fun u ↦ (g t).inner (F u t) (curveVelocity I (F u) t)
-      (curveVelocity I (F u) t))
-      (2 * inner ℝ (alongCurve (leviCivitaConnection I M) (F 0) (variationField I F) t)
-        (curveVelocity I (F 0) t)) 0 := by
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨(g t).toRiemannianMetric⟩
-  exact (hasDerivAt_norm_sq_curveVelocity hf).congr_of_eventuallyEq
-    (Eventually.of_forall fun u ↦ by
-      -- The installed bundle identifies this metric pairing with the native inner product.
-      change inner ℝ (curveVelocity I (F u) t) (curveVelocity I (F u) t) = _
-      exact real_inner_self_eq_norm_sq _)
-
 omit [FiniteDimensional ℝ E] in
 /-- The moving kinetic density is jointly C¹ near the central variation slice. -/
 private theorem contDiffAt_moving_speed {t : ℝ}
@@ -98,14 +84,9 @@ private theorem contDiffAt_moving_speed {t : ℝ}
         p.2 ((g p.1).inner p.2)) (t, F 0 t))
     (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) :
     ContDiffAt ℝ 1 (fun z : ℝ × ℝ ↦ (g z.2).inner (F z.1 z.2)
-      (curveVelocity I (F z.1) z.2) (curveVelocity I (F z.1) z.2)) (0, t) := by
-  have hbase : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ).prod I) 1
-      (fun z : ℝ × ℝ ↦ (z.2, F z.1 z.2)) (0, t) :=
-    (contDiff_snd.contMDiff.contMDiffAt).prodMk (hF.of_le (by norm_num))
-  have hv := hF.contMDiffAt_curveVelocity_snd (m := 1) (by norm_num)
-  have h := (hg.comp (0, t) hbase).clm_bundle_apply₂
-    (F₃ := ℝ) (E₃ := fun _ : M ↦ ℝ) hv hv
-  exact (contMDiffAt_totalSpace_iff.mp h).2.contDiffAt
+      (curveVelocity I (F z.1) z.2) (curveVelocity I (F z.1) z.2)) (0, t) :=
+  hF.contDiffAt_movingMetric_speed_sq (z := (0, t)) (c := F) (g := g)
+    contDiffAt_snd contDiffAt_id hg
 
 omit [FiniteDimensional ℝ E] in
 /-- The moving endpoint pairing is jointly C¹ in metric time and curve time. -/
@@ -197,14 +178,10 @@ private theorem action_density_derivative {t : ℝ} {U : ℝ → M → ℝ}
     (hF.comp 0 (contDiff_prodMk_left t).contMDiff.contMDiffAt).mdifferentiableAt two_ne_zero
   have hpot := hasDerivAt_comp_curve (γ := fun u ↦ F u t) (t := 0) hU
     (hasMFDerivAt_curveVelocity hcurve)
-  have hspeed : HasDerivAt (fun u ↦ (g t).inner (F u t)
-      (curveVelocity I (F u) t) (curveVelocity I (F u) t))
-      (2 * inner ℝ (alongCurve (leviCivitaConnection I M) (F 0)
-        (variationField I F) t) (curveVelocity I (F 0) t)) 0 :=
-    frozen_speed_derivative (g := g) hF
+  have hspeed := (g t).hasDerivAt_inner_curveVelocity_self le_rfl hF
   have h := (hspeed.div_const 2).add hpot
   apply h.congr_deriv
-  rw [variationField_apply]
+  rw [variationField_def]
   ring
 
 /-- The pointwise integration-by-parts identity and its required regularity. -/
@@ -332,11 +309,10 @@ theorem hasDerivAt_movingMetricAction {a b : ℝ} {U : ℝ → M → ℝ} {h : �
     inner ℝ (variationField I F t) (acceleration (leviCivitaConnection I M) (F 0) t) +
       h t - mvfderiv I (U t) (F 0 t) (variationField I F t)
   obtain ⟨hG, hK, hid, hderivCont, hRCont⟩ := movingMetricAction_pointwise hF hg hU ht
-  have hWo : IsOpen {z : ℝ × ℝ | ContDiffAt ℝ 1 G z} :=
-    isOpen_iff_mem_nhds.2 fun z hz ↦ hz.eventually (by simp)
-  obtain ⟨-, hD⟩ := TauCeti.hasDerivAt_intervalIntegral_of_contDiffOn hWo
-    (fun z hz ↦ hz.contDiffWithinAt)
-    (by rintro ⟨u, t⟩ ⟨hu, ht'⟩; obtain rfl : u = 0 := hu; exact hG t ht')
+  have hD := TauCeti.hasDerivAt_intervalIntegral_of_contDiffAt hG
+    (r := fun t ↦ fderiv ℝ G (0, t) (1, 0)) (fun t ht' ↦ by
+      simpa only [timeFDeriv_apply] using
+        hasDerivAt_parameterCurve ((hG t ht').differentiableAt one_ne_zero))
   have hFTC : ∫ t in a..b, deriv K t = K b - K a :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun t ht' ↦ ((hK t ht').differentiableAt one_ne_zero).hasDerivAt)

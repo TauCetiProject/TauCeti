@@ -372,7 +372,7 @@ theorem exists_contDiffAt_forall_apply_eq {X Y : Type*} [NormedAddCommGroup X] [
     fun f hf ↦ derivFamily_apply _ _ fun t ↦
       hf₀ t ((BoundedContinuousFunction.dist_coe_le_dist t).trans_lt (mem_ball.1 hf))
   exact ⟨_, contDiffAt_of_forall_apply_eq
-    (ContDiffOn.uniformContDiffOn isOpen_univ (subset_univ _) hK hG.contDiffOn) hδ hf₀ hΘ, hΘ⟩
+    (hG.contDiffOn.uniformContDiffOn univ_mem hK) hδ hf₀ hΘ, hΘ⟩
 
 variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [ProperSpace X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [ProperSpace Y] [NormedAddCommGroup Z]

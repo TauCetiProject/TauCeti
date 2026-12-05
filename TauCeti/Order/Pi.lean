@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Max
+public import Mathlib.Order.Hom.Basic
 
 /-!
-# Minimal elements of dependent products
+# Order structure of dependent products
 
 For the pointwise order on dependent functions, `IsMin.apply` projects a minimal
-element to a minimal element of a factor.
+element to a minimal element of a factor. The order isomorphism `OrderIso.piCongrLeft'`
+reindexes a dependent product along an equivalence of its index types.
 -/
 
 public section
@@ -21,3 +23,33 @@ theorem IsMin.apply {ι : Type*} {α : ι → Type*} [∀ i, Preorder (α i)]
     {x : ∀ i, α i} (hx : IsMin x) (i : ι) : IsMin (x i) := by
   classical
   exact fun _ hb ↦ le_update_self_iff.mp (hx (update_le_self_iff.mpr hb))
+
+namespace OrderIso
+
+/-- Reindex a dependent product of ordered types along an equivalence of index types. -/
+def piCongrLeft' {ι κ : Type*} (α : ι → Type*) [∀ i, LE (α i)] (e : ι ≃ κ) :
+    (∀ i, α i) ≃o (∀ j, α (e.symm j)) :=
+  { Equiv.piCongrLeft' α e with
+    map_rel_iff' := by
+      intro x y
+      simp only [Equiv.piCongrLeft'_apply, Pi.le_def]
+      exact (e.symm.surjective.forall (p := fun i ↦ x i ≤ y i)).symm }
+
+/-- Reindexing evaluates a function at the corresponding original coordinate. -/
+@[simp] theorem piCongrLeft'_apply {ι κ : Type*} (α : ι → Type*) [∀ i, LE (α i)]
+    (e : ι ≃ κ) (x : ∀ i, α i) (j : κ) : piCongrLeft' α e x j = x (e.symm j) :=
+  (rfl)
+
+/-- The inverse reindexing agrees with the inverse equivalence on dependent functions. -/
+@[simp] theorem piCongrLeft'_symm_apply {ι κ : Type*} (α : ι → Type*)
+    [∀ i, LE (α i)] (e : ι ≃ κ) (x : ∀ j, α (e.symm j)) :
+    (piCongrLeft' α e).symm x = (Equiv.piCongrLeft' α e).symm x :=
+  (rfl)
+
+/-- The underlying equivalence of reindexing is `Equiv.piCongrLeft'`. -/
+@[simp] theorem toEquiv_piCongrLeft' {ι κ : Type*} (α : ι → Type*)
+    [∀ i, LE (α i)] (e : ι ≃ κ) :
+    (piCongrLeft' α e).toEquiv = Equiv.piCongrLeft' α e :=
+  (rfl)
+
+end OrderIso

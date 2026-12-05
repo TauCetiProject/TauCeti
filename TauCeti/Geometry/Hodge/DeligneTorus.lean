@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 public import TauCeti.Geometry.Hodge.Dual.Basic
 public import TauCeti.Geometry.Hodge.Tate.Twist
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
@@ -44,6 +45,9 @@ tensor product structure carries the tensor product action).
 * `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction_mu_apply_of_mem`,
   `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction_weight`: `μ(z)` acts on `H^{p,n-p}` by
   `z^{-p}` and the weight `w(r)` acts by `r^n`.
+* `TauCeti.Hodge.HodgeStructureOn.weightCocharacter_mulVec_eq_complexDeligneAction_weight`:
+  in any complex basis, the weight action agrees with the complex points of the rational
+  constant-weight `TauCeti.GeneralLinear.weightCocharacter`.
 * `TauCeti.Hodge.HodgeStructureOn.deligneAction_realPointsMulEquiv_symm_apply_of_mem`: the real
   point `z` acts on `H^{p,n-p}` by `z^{-p} conj(z)^{p-n}`.
 * `TauCeti.Hodge.HodgeStructureOn.deligneAction_neg_I`: the real point `-i` acts by the Weil
@@ -67,7 +71,7 @@ tensor product structure carries the tensor product action).
 public section
 
 open TauCeti.DeligneTorus WithConv
-open scoped TensorProduct
+open scoped TensorProduct Matrix
 
 namespace TauCeti.Hodge
 
@@ -182,6 +186,19 @@ theorem deligneAction_weight (hs : HodgeStructureOn W ω n) (r : ℝˣ) (x : W) 
     hs.deligneAction (weight ℝ r) x = ((r ^ n : ℝˣ) : ℂ) • x := by
   rw [deligneAction_apply, mapValue_weight, hs.complexDeligneAction_weight]
   simp
+
+/-- In any complex basis `c`, the complex points of the rational
+`GeneralLinear.weightCocharacter` with constant weight `n` act as the complex Deligne action
+restricted to the inverse diagonal. In particular, one can take `c` to be a basis obtained by
+extending scalars from a rational form. -/
+theorem weightCocharacter_mulVec_eq_complexDeligneAction_weight
+    (hs : HodgeStructureOn W ω n) {N : ℕ} (c : Module.Basis (Fin N) ℂ W) (r : ℂˣ) (x : W) :
+    (GeneralLinear.pointsMulEquiv N
+      (Cocharacter.pointsHom ℂ (GeneralLinear.weightCocharacter (R := ℚ) (fun _ ↦ n)) r) :
+      Matrix (Fin N) (Fin N) ℂ) *ᵥ c.equivFun x =
+      c.equivFun (hs.complexDeligneAction (weight ℂ r) x) := by
+  rw [c.pointsMulEquiv_pointsHom_weightCocharacter_const_mulVec,
+    hs.complexDeligneAction_weight]
 
 /-- **The Weil operator is `h(-i)`**: the real point `-i` acts on `H^{p,n-p}` by
 `(-i)^{-p} i^{p-n} = i^{2p-n}`. -/

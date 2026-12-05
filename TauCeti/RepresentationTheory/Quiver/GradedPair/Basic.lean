@@ -186,6 +186,13 @@ theorem mem_grade_iff (e : GradedPairEquiv P Q) {a : ℤ} {v : S.Carrier} :
     e v ∈ T.grade a ↔ v ∈ S.grade a :=
   (e.mem_grade_iff' a v).symm
 
+/-- A graded equivalence of pairs is homogeneous of degree zero. -/
+theorem isHomogeneous_toLinearMap (e : GradedPairEquiv P Q) :
+    LinearMap.IsHomogeneous e.toLinearEquiv.toLinearMap S.grade T.grade 0 := by
+  rw [LinearMap.isHomogeneous_def]
+  intro a v hv
+  simpa only [add_zero, LinearEquiv.coe_toLinearMap] using (e.mem_grade_iff' a v).mp hv
+
 /-- A graded equivalence of pairs intertwines the operators. -/
 @[simp]
 theorem map_operator (e : GradedPairEquiv P Q) (v : S.Carrier) :
@@ -220,6 +227,10 @@ def trans (e : GradedPairEquiv P Q) (f : GradedPairEquiv Q R) : GradedPairEquiv 
 @[simp]
 theorem toLinearEquiv_symm (e : GradedPairEquiv P Q) :
     e.symm.toLinearEquiv = e.toLinearEquiv.symm :=
+  (rfl)
+
+@[simp]
+theorem coe_toLinearEquiv_symm (e : GradedPairEquiv P Q) : ⇑e.toLinearEquiv.symm = e.symm :=
   (rfl)
 
 @[simp]

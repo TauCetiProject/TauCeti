@@ -12,6 +12,7 @@ import Mathlib.Algebra.Ring.Associated
 import Mathlib.Data.Nat.Factors
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.Rat.Lemmas
+import Mathlib.RingTheory.Int.Basic
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
@@ -21,7 +22,8 @@ import Mathlib.Tactic.LinearCombination
 # Squarefree elements, squares, and squarefree parts
 
 This file records a few general facts about squarefree elements, squares, and rational squares
-that Mathlib does not provide directly, used across the multiquadratic development.
+that Mathlib does not provide directly, used across the multiquadratic and restricted-ramification
+developments.
 
 * `Squarefree.not_isSquare`: a squarefree non-unit of a monoid is not a square (the converse of
   Mathlib's `IsUnit.squarefree`). It is phrased with `Squarefree` dot-notation, so a caller
@@ -35,8 +37,10 @@ that Mathlib does not provide directly, used across the multiquadratic developme
   squarefree iff its factors are pairwise relatively prime and individually squarefree,
   generalizing Mathlib's `Finset.squarefree_prod_of_pairwise_isCoprime` (in both directions)
   without zero or cancellation.
-* `not_isSquare_intCast_of_squarefree_of_ne_one`: a squarefree integer other than `1` is not a
-  rational square.
+* `Int.not_isSquare_of_squarefree_of_ne_one` and `not_isSquare_intCast_of_squarefree_of_ne_one`: a
+  squarefree integer other than `1` is neither an integer square nor a rational square.
+* `Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree`: a squarefree integer other than `1` with
+  no odd prime factor is `-1`, `2` or `-2`.
 * `isSquare_mul_sq_iff`: in a commutative group with zero, multiplying by a nonzero square does
   not change squareness — the statement that squareness depends only on the square class.
 * `Squarefree.associated_of_sq_mul_eq_sq_mul`: in a unique factorization monoid the factors of a
@@ -186,13 +190,28 @@ theorem Finset.squarefree_prod_iff {ι M : Type*} [CommMonoid M] [DecompositionM
       fun ⟨⟨hp, hrel⟩, ha', hs⟩ ↦
         ⟨fun i hi ↦ (hrel i hi fun h ↦ ha (h ▸ hi)).1, ha', hp, hs⟩⟩
 
+/-- A squarefree integer other than `1` is not an integer square. -/
+theorem Int.not_isSquare_of_squarefree_of_ne_one {n : ℤ}
+    (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare n :=
+  fun hs ↦ hne (Int.eq_of_squarefree_of_isSquare_mul hsf squarefree_one (by simpa using hs))
+
 /-- A squarefree integer other than `1` is not a rational square. -/
 theorem not_isSquare_intCast_of_squarefree_of_ne_one {n : ℤ}
-    (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare ((n : ℤ) : ℚ) := by
-  rw [Rat.isSquare_intCast_iff]
-  rintro ⟨a, ha⟩
-  have hu : IsUnit a := hsf a (ha ▸ dvd_rfl)
-  rcases Int.isUnit_iff.mp hu with rfl | rfl <;> simp_all
+    (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare ((n : ℤ) : ℚ) :=
+  Rat.isSquare_intCast_iff.not.mpr (Int.not_isSquare_of_squarefree_of_ne_one hsf hne)
+
+/-- A squarefree integer other than `1` with no odd prime factor is `-1`, `2` or `-2`: its
+absolute value is a squarefree power of `2`. -/
+theorem Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree {a : ℤ} (hsf : Squarefree a)
+    (hne : a ≠ 1) (hodd : ∀ p : ℕ, p.Prime → Odd p → ¬ (p : ℤ) ∣ a) :
+    a = -1 ∨ a = 2 ∨ a = -2 := by
+  rcases Nat.eq_two_pow_or_exists_odd_prime_and_dvd a.natAbs with ⟨k, hk⟩ | ⟨p, hp, hpa, hpo⟩
+  · have hk1 : k ≤ 1 := by
+      rcases eq_or_ne k 0 with rfl | hk0
+      · exact zero_le_one
+      exact ((Nat.squarefree_pow_iff (by norm_num) hk0).1 (hk ▸ Int.squarefree_natAbs.2 hsf)).2.le
+    interval_cases k <;> rcases Int.natAbs_eq_iff.1 hk with h | h <;> simp_all
+  · exact absurd (Int.natCast_dvd.2 hpa) (hodd p hp hpo)
 
 /-- **Squareness depends only on the square class.** Multiplying by the square of a nonzero
 element does not change whether an element is a square. -/

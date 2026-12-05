@@ -24,7 +24,7 @@ on its source is Mathlib's `GradedAlgebra.baseChange`.
 
 The image computation follows the image-of-powers argument in
 `ExteriorAlgebra.baseChangeEquiv_symm_map_exteriorPower`, and the tensor-product comparison
-follows `TauCeti.exteriorPower.equivBaseChange`, using
+restricts the graded comparison to each homogeneous component, using
 `Submodule.baseChange_map` and `Submodule.baseChange_pow` over commutative semirings.
 
 ## Main declarations
@@ -67,7 +67,7 @@ theorem map_scalarTensorBialgEquiv_baseChange_homogeneousSubmodule (n : ℕ) :
   rw [← AlgEquiv.toLinearEquiv_toLinearMap, ← AlgEquiv.toAlgHom_toLinearMap,
     Submodule.map_pow]
   congr 1
-  rw [LinearMap.baseChange_range, ← LinearMap.range_comp]
+  rw [← LinearMap.range_baseChange, ← LinearMap.range_comp]
   congr 1
   ext m
   simp

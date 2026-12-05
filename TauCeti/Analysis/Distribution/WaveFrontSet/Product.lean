@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convolution.ConeDecay
 import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.OppositeCones
 
@@ -137,6 +138,9 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
   `Distribution.product_apply_of_apply_eq_integral_left`, `Distribution.ofFun_product`,
   `Distribution.product_ofFun`: the product with a smooth function is multiplication by that
   function.
+* `Distribution.smulLeftCLMOfContDiffOn_product`, `Distribution.product_smulLeftCLMOfContDiffOn`:
+  multiplying either factor by a smooth function multiplies the product by it,
+  `(g S) T = g (S T) = S (g T)`.
 * `Distribution.waveFrontSet_product_subset`: Hörmander's pointwise bound for the wave front set
   of the product.
 * `Distribution.singularSupport_product_subset`: the singular support of `S T` lies in the union
@@ -929,7 +933,7 @@ theorem cutoffProduct_apply_eq_integral {φ : 𝓓(Ω, ℂ)} (h : NoOppositeCove
   rw [cutoffProduct_apply]
   refine (h.integral_localFourier_mul_localFourier_neg_eq ?_
     (toSchwartzMapCLM ℂ (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) (fun x ↦ ?_) (fun x ↦ ?_)).symm
-  · refine (tsupport_comp_subset ofReal_zero _).trans
+  · refine (tsupport_postcompCLM_subset _ ψ).trans
       (hψχ.trans fun x hx ↦ subset_tsupport _ ?_)
     simp [hφχ x hx]
   · by_cases hx : x ∈ tsupport χ
@@ -1147,11 +1151,11 @@ theorem dsupport_product_subset (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
   -- support of `S`, where `S (χ e_η) = 0`.
   have hS : IsVanishingOn (S.product T h) (dsupport S)ᶜ :=
     isVanishingOn_product h isClosed_dsupport.isOpen_compl fun φ hφ U hU hφU ψ hψ ↦ by
-      obtain ⟨χ, -, hχψ, hχ⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-        ((hU.inter isClosed_dsupport.isOpen_compl).inter Ω.isOpen)
+      obtain ⟨χ, -, hχψ, hχ⟩ := exists_cutoff_tsupport_subset (n := ⊤)
+        ψ.hasCompactSupport.isCompact ((hU.inter isClosed_dsupport.isOpen_compl).inter Ω.isOpen)
         (subset_inter hψ ψ.tsupport_subset) inter_subset_right
       have hdis : Disjoint (tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) (dsupport S) :=
-        disjoint_compl_left.mono_left ((tsupport_comp_subset ofReal_zero _).trans
+        disjoint_compl_left.mono_left ((tsupport_postcompCLM_subset _ _).trans
           (hχ.trans (inter_subset_left.trans inter_subset_right)))
       rw [cutoffProduct_apply_eq_integral hφ (fun x hx ↦ hφU (hχ hx).1.1) fun x hx ↦
         hχψ.self_of_nhdsSet x hx]
@@ -1223,6 +1227,63 @@ theorem product_ofFun {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
     (h : ∀ x, NoOppositeCovectorsOn T (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) {x}) :
     T.product (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) h = smulLeftCLMOfContDiffOn hg T := by
   rw [← product_comm h, ofFun_product hg]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The wave front condition passes to a multiple `g S` of the first factor by a function `g`
+smooth on `Ω`, since `WF(g S) ⊆ WF(S)`. -/
+theorem NoOppositeCovectorsOn.smulLeftCLMOfContDiffOn_left {g : E → ℝ}
+    (h : NoOppositeCovectorsOn S T K) (hg : ContDiffOn ℝ ∞ g Ω) :
+    NoOppositeCovectorsOn (smulLeftCLMOfContDiffOn hg S) T K :=
+  fun x hx y hy ξ hξ ↦ h x hx y hy ξ (waveFrontSet_smulLeftCLMOfContDiffOn_subset S hg hξ).1
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The wave front condition passes to a multiple `g T` of the second factor by a function `g`
+smooth on `Ω`, since `WF(g T) ⊆ WF(T)`. -/
+theorem NoOppositeCovectorsOn.smulLeftCLMOfContDiffOn_right {g : E → ℝ}
+    (h : NoOppositeCovectorsOn S T K) (hg : ContDiffOn ℝ ∞ g Ω) :
+    NoOppositeCovectorsOn S (smulLeftCLMOfContDiffOn hg T) K :=
+  (h.symm.smulLeftCLMOfContDiffOn_left hg).symm
+
+/-- **The product with a multiple.** Multiplying the first factor by a function `g`, real and
+smooth on `Ω`, multiplies the product by `g`: `(g S) T = g (S T)`. -/
+theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
+    (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
+    (smulLeftCLMOfContDiffOn hg S).product T (fun x ↦ (h x).smulLeftCLMOfContDiffOn_left hg) =
+      smulLeftCLMOfContDiffOn hg (S.product T h) := by
+  -- Near each point the cut-off products differ by moving the multiplier `g` from `S` to the test
+  -- function (`NoOppositeCovectorsOn.integral_localFourier_mul_localFourier_neg_eq`).
+  refine ((eq_product_iff _).2 fun x hx ↦ ?_).symm
+  obtain ⟨φ, hφ, U, hU, hxU, hφU, hPU⟩ := (eq_product_iff h).1 rfl x hx
+  refine ⟨φ, hφ.smulLeftCLMOfContDiffOn_left hg, U, hU, hxU, hφU, fun ψ hψ ↦ ?_⟩
+  -- A Schwartz function `a`, equal to `g` on the support of `φ`, carries `g` across the product.
+  obtain ⟨χ, -, hχ1, -⟩ := exists_cutoff_tsupport_subset (n := ⊤)
+    φ.hasCompactSupport.isCompact Ω.isOpen φ.tsupport_subset subset_rfl
+  set a : 𝓢(E, ℂ) := toSchwartzMapCLM ℂ
+    (TestFunction.smulLeftCLMOfContDiffOn hg (postcompCLM (𝕜 := ℝ) ofRealCLM χ))
+  have ha (y : E) (hy : φ y ≠ 0) : a y = g y := by
+    simp [a, toSchwartzMapCLM_apply, TestFunction.smulLeftCLMOfContDiffOn_apply,
+      hχ1.self_of_nhdsSet y (subset_tsupport _ hy)]
+  have hgψ : tsupport (TestFunction.smulLeftCLMOfContDiffOn hg ψ : E → ℝ) ⊆ U :=
+    (tsupport_smulLeftCLMOfContDiffOn_subset hg ψ).trans (inter_subset_right.trans hψ)
+  rw [smulLeftCLMOfContDiffOn_apply, hPU _ hgψ, cutoffProduct_apply, cutoffProduct_apply]
+  simp only [localFourier_smulLeftCLMOfContDiffOn]
+  refine (hφ.integral_localFourier_mul_localFourier_neg_eq
+    (tsupport_smulLeftCLM_subset_right ψ.contDiff φ) a (fun y ↦ ?_) (fun y ↦ ?_)).symm
+  · by_cases hy : φ y = 0
+    · simp [TestFunction.smulLeftCLMOfContDiffOn_apply, hy]
+    · simp [TestFunction.smulLeftCLMOfContDiffOn_apply, ha y hy, Complex.real_smul]
+  · by_cases hy : φ y = 0
+    · simp [TestFunction.smulLeftCLM_apply, hy]
+    · simp [TestFunction.smulLeftCLM_apply, TestFunction.smulLeftCLMOfContDiffOn_apply, ha y hy,
+        Complex.real_smul, mul_assoc]
+
+/-- **The product with a multiple, on the right.** Multiplying the second factor by a function
+`g`, real and smooth on `Ω`, multiplies the product by `g`: `S (g T) = g (S T)`. -/
+theorem product_smulLeftCLMOfContDiffOn {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
+    (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
+    S.product (smulLeftCLMOfContDiffOn hg T) (fun x ↦ (h x).smulLeftCLMOfContDiffOn_right hg) =
+      smulLeftCLMOfContDiffOn hg (S.product T h) := by
+  rw [← product_comm, smulLeftCLMOfContDiffOn_product hg fun x ↦ (h x).symm, product_comm]
 
 /-! ### The wave front set of the product -/
 
@@ -1348,7 +1409,7 @@ theorem mapCLM_conj_product (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
   obtain ⟨χ, U, hU, hxU, hχU, hχW⟩ := exists_eqOn_one_tsupport_subset (𝕜 := ℝ) (n := ⊤) hW hx
   set φ : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) ofRealCLM χ
   have hφ : NoOppositeCovectorsOn S T (tsupport φ) :=
-    hWc.mono ((tsupport_comp_subset ofReal_zero _).trans hχW)
+    hWc.mono ((tsupport_postcompCLM_subset _ χ).trans hχW)
   have hφU : EqOn φ 1 U := fun y hy ↦ by simp [φ, hχU hy]
   refine ⟨φ, hφ.mapCLM_conj, U, hU, hxU, hφU, fun ψ hψ ↦ ?_⟩
   have hφc : postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap φ = φ := by

@@ -21,7 +21,7 @@ In particular, a map on exterior powers sending each wedge to the wedge of the i
 localization when `f` is a localization. This allows the sectionwise exterior power of a
 quasicoherent sheaf to be computed on basic affine opens.
 
-The construction combines `TauCeti.exteriorPower.equivBaseChange` with Mathlib's
+The construction combines Mathlib's `exteriorPower.baseChangeEquiv` with
 `IsBaseChange.equiv` and `IsLocalizedModule.isBaseChange`.
 
 ## References
@@ -44,7 +44,7 @@ namespace IsBaseChange
 /-- Exterior powers commute with a specified scalar extension. -/
 def exteriorPowerEquiv (h : IsBaseChange A f) (n : ℕ) :
     A ⊗[R] (⋀[R]^n M) ≃ₗ[A] ⋀[A]^n N :=
-  (TauCeti.exteriorPower.equivBaseChange A n).symm.trans (h.equiv.exteriorPower n)
+  (exteriorPower.baseChangeEquiv R M A n).trans (h.equiv.exteriorPower n)
 
 /-- The scalar-extension comparison sends a pure tensor of a wedge to the scaled wedge of
 the images. -/

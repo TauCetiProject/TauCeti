@@ -9,9 +9,8 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Dynamics.Ergodic.Action.Mixing.Order
 import TauCeti.Algebra.Group.Action.End
 import TauCeti.Probability.Ergodic.Bernoulli.Mixing.Basic
-import TauCeti.Probability.Independence.DisjointBlocks
-import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Process.Tail.ProperAction
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Bernoulli actions are mixing of every order
@@ -116,20 +115,10 @@ theorem isMixingOfOrderSMul_arrowAction_infinitePi_const
     ext ω
     rw [hAeq i, mem_smul_set_iff_inv_smul_mem]
     simp [mem_cylinder, arrowAction_smul_apply, Finset.restrict_def]
-  have hind := (iIndepFun_eval_infinitePi (fun _ : ι ↦ ν)).iIndep_blockSigma
-    (B := fun i ↦ g i • (I i : Set ι)) (fun _ _ _ ↦ measurable_pi_apply _) hg
-  have hmeas (i : Fin (k + 1)) :
-      MeasurableSet[blockSigma (fun j (ω : ι → S) ↦ ω j) (g i • (I i : Set ι))] (g i • A i) := by
-    have hf : Measurable[blockSigma (fun j (ω : ι → S) ↦ ω j) (g i • (I i : Set ι))]
-        (fun (ω : ι → S) (j : I i) ↦ ω (g i • (j : ι))) := by
-      exact @Measurable.of_eval _ _ _ (blockSigma (fun j (ω : ι → S) ↦ ω j) (g i • (I i : Set ι)))
-        _ _ fun j : I i ↦
-        measurable_blockSigma_of_mem (Z := fun j (ω : ι → S) ↦ ω j)
-          (smul_mem_smul_set (Finset.mem_coe.2 j.property))
-    rw [hpre]
-    exact hf (hs i)
-  rw [measureReal_def, hind.meas_iInter hmeas, ENNReal.toReal_prod]
-  simp [measureReal_def, measure_smul]
+  simp only [hpre]
+  rw [measureReal_def, infinitePi_iInter_preimage_reindex_eq_prod_cylinder ν
+    (fun i ↦ MulAction.injective (g i)) hg hs, ENNReal.toReal_prod]
+  simp [measureReal_def, hAeq]
 
 /-- **Bernoulli actions of proper actions are mixing of every order.** If a group `Γ` with a
 topology acts properly on `ι` (for finite `F, F' ⊆ ι`, only finitely many `g` move a point of `F`

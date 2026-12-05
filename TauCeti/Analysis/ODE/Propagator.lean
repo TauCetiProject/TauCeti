@@ -64,8 +64,12 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
   propagators on `[a, b]²`.
 * `TauCeti.propagator_const`, `TauCeti.propagator_zero`: for a constant coefficient `A`,
   `N_P(t, s) = exp ((t - s) • A)`; for `P = 0`, `N_P(t, s) = 1`.
-* `TauCeti.propagator_const_eq_cosh_add_sinh`: for a constant coefficient `A` with `A² = a²`,
-  `a ≠ 0` real, `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A`.
+* `TauCeti.propagator_const_eq_smul_one_add_smul`: for a constant coefficient `A` with `A² = μ`
+  scalar, `N_P(t, s) = f(t - s) + g(t - s) A` whenever `f' = μ g`, `g' = f`, `f 0 = 1`, `g 0 = 0`.
+  Hence `TauCeti.propagator_const_eq_cosh_add_sinh`: for `A² = a²` with `a ≠ 0` real,
+  `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A`; and
+  `TauCeti.propagator_const_eq_one_add_of_mul_self_eq_zero`: for `A² = 0`,
+  `N_P(t, s) = 1 + (t - s) A`.
 * `TauCeti.propagator_mul_mul`: for mutually inverse operators `C` and `C'`, the propagator of
   the conjugated coefficient `u ↦ C * P u * C'` is `C * N_P(t, s) * C'`.
 
@@ -368,32 +372,52 @@ theorem propagator_const (A : E →L[𝕜] E) (t s : ℝ) :
     ℝ).comp_hasDerivAt r hg
   simpa [Function.comp_def, ContinuousLinearMap.mul_def] using h
 
+/-- **Constant coefficients squaring to a scalar.** If `A² = μ` and `f, g` solve `f' = μ g`,
+`g' = f` with `f 0 = 1` and `g 0 = 0`, then `N_P(t, s) = f(t - s) + g(t - s) A` for the constant
+coefficient `A`. -/
+theorem propagator_const_eq_smul_one_add_smul {A : E →L[𝕜] E} {μ : 𝕜} (hA : A * A = μ • 1)
+    {f g : ℝ → 𝕜} (hf : ∀ u, HasDerivAt f (μ * g u) u) (hg : ∀ u, HasDerivAt g (f u) u)
+    (hf0 : f 0 = 1) (hg0 : g 0 = 0) (t s : ℝ) :
+    propagator (fun _ ↦ A) t s = f (t - s) • 1 + g (t - s) • A := by
+  refine propagator_eq_of_hasDerivAt (a := min s t) (b := max s t)
+    (X := fun r ↦ f (r - s) • 1 + g (r - s) • A)
+    continuousOn_const.integrableOn_Icc ⟨min_le_left _ _, le_max_left _ _⟩
+    ⟨min_le_right _ _, le_max_right _ _⟩ (fun r _ ↦ ?_) (by simp [hf0, hg0])
+  -- `X' = μ g + f A = A X`, since `A² = μ`.
+  refine ((((hf _).comp_sub_const r s).smul_const _).add
+    (((hg _).comp_sub_const r s).smul_const _)).congr_deriv ?_
+  simp only [← ContinuousLinearMap.mul_def, mul_add, mul_smul_comm, mul_one, hA, smul_smul]
+  module
+
 /-- **Constant coefficients squaring to a positive scalar.** If `A² = a²` with `a ≠ 0` real,
 then `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A` for the constant coefficient `A`. -/
 theorem propagator_const_eq_cosh_add_sinh {A : E →L[𝕜] E} {a : ℝ} (ha : a ≠ 0)
     (hA : A * A = (a : 𝕜) ^ 2 • 1) (t s : ℝ) :
     propagator (fun _ ↦ A) t s =
       (Real.cosh ((t - s) * a) : 𝕜) • 1 + (Real.sinh ((t - s) * a) / a : 𝕜) • A := by
-  refine propagator_eq_of_hasDerivAt (a := min s t) (b := max s t)
-    (X := fun r ↦ (Real.cosh ((r - s) * a) : 𝕜) • 1 + (Real.sinh ((r - s) * a) / a : 𝕜) • A)
-    continuousOn_const.integrableOn_Icc ⟨min_le_left _ _, le_max_left _ _⟩
-    ⟨min_le_right _ _, le_max_right _ _⟩ (fun r _ ↦ ?_) (by simp)
-  -- `X' = a sinh((r - s) a) + cosh((r - s) a) A = A X`, since `A² = a²`.
-  have ofReal_comp {f : ℝ → ℝ} {u : ℝ} (hf : HasDerivAt f u r) :
-      HasDerivAt (fun y ↦ (f y : 𝕜)) (u : 𝕜) r := by
+  have ofReal_comp {f : ℝ → ℝ} {u v : ℝ} (hf : HasDerivAt f v u) :
+      HasDerivAt (fun y ↦ (f y : 𝕜)) (v : 𝕜) u := by
     simpa [Function.comp_def] using!
-      (RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt r hf
-  have hlin : HasDerivAt (fun r : ℝ ↦ (r - s) * a) a r := by
-    simpa using ((hasDerivAt_id r).sub_const s).mul_const a
-  have hc : HasDerivAt (fun r : ℝ ↦ (Real.cosh ((r - s) * a) : 𝕜))
-      (Real.sinh ((r - s) * a) * a : 𝕜) r := by
-    simpa using ofReal_comp hlin.cosh
-  have hs : HasDerivAt (fun r : ℝ ↦ (Real.sinh ((r - s) * a) / a : 𝕜))
-      (Real.cosh ((r - s) * a) : 𝕜) r := by
-    simpa [ha] using ofReal_comp (hlin.sinh.div_const a)
-  refine ((hc.smul_const _).add (hs.smul_const _)).congr_deriv ?_
-  simp only [← ContinuousLinearMap.mul_def, mul_add, mul_smul_comm, mul_one, hA, smul_smul]
-  match_scalars <;> field_simp
+      (RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt u hf
+  have hlin (u : ℝ) : HasDerivAt (fun u : ℝ ↦ u * a) a u := by
+    simpa using (hasDerivAt_id u).mul_const a
+  refine propagator_const_eq_smul_one_add_smul hA (f := fun u ↦ (Real.cosh (u * a) : 𝕜))
+    (g := fun u ↦ (Real.sinh (u * a) / a : 𝕜)) (fun u ↦ ?_) (fun u ↦ ?_) (by simp) (by simp) t s
+  · -- `cosh' = a sinh = a² (sinh / a)`
+    convert ofReal_comp (hlin u).cosh using 1
+    push_cast
+    field_simp
+  · simpa [ha] using ofReal_comp ((hlin u).sinh.div_const a)
+
+/-- **Nilpotent constant coefficients.** If `A² = 0`, then `N_P(t, s) = 1 + (t - s) A` for the
+constant coefficient `A`. -/
+theorem propagator_const_eq_one_add_of_mul_self_eq_zero {A : E →L[𝕜] E} (hA : A * A = 0)
+    (t s : ℝ) :
+    propagator (fun _ ↦ A) t s = 1 + ((t - s : ℝ) : 𝕜) • A := by
+  rw [propagator_const_eq_smul_one_add_smul (μ := 0) (f := fun _ ↦ 1) (g := fun u ↦ (u : 𝕜))
+    (by rw [hA, zero_smul]) (fun u ↦ by simpa using hasDerivAt_const u (1 : 𝕜))
+    (fun u ↦ (RCLike.ofRealCLM (K := 𝕜)).hasDerivAt.congr_deriv (by simp)) rfl (by simp) t s,
+    one_smul]
 
 /-- **Conjugating the coefficient.** If `P` is integrable on `[a, b]`, `s, t ∈ [a, b]` and
 `C * C' = 1 = C' * C`, then the propagator of `u ↦ C * P u * C'` is `C * N_P(t, s) * C'`. -/

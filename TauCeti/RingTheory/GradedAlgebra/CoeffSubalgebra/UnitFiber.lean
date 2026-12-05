@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Polynomial.LinearFactor
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Basic
-import TauCeti.RingTheory.TensorProduct.BaseChangeEval
+import TauCeti.RingTheory.TensorProduct.BaseChange.Eval
 
 /-!
 # The fibres at units of a filtered coefficient algebra
@@ -47,9 +47,9 @@ private theorem exists_mul_X_sub_algebraMap_eq (hM : Monotone M) {a : R} (ha : I
   classical
   let c := algebraMap R B a
   let q := (p : B[X]) /ₘ (Polynomial.X - C c)
-  have hrem : (p : B[X]) %ₘ (Polynomial.X - C c) = 0 :=
-    modByMonic_X_sub_C_eq_zero (Algebra.commute_algebraMap_left a)
-      ((eval_apply M a p).symm.trans hp)
+  have hrem : (p : B[X]) %ₘ (Polynomial.X - C c) = 0 := by
+    rw [modByMonic_X_sub_C_eq_C_eval_of_commute fun _ => Algebra.commute_algebraMap_right a _]
+    exact (congrArg C ((eval_apply M a p).symm.trans hp)).trans C_0
   have hq : (Polynomial.X - C c) * q = (p : B[X]) := by
     have he := modByMonic_add_div (p : B[X]) (Polynomial.X - C c)
     rwa [hrem, zero_add] at he

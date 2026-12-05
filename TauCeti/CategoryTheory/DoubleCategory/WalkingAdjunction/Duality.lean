@@ -54,6 +54,12 @@ literal singleton-path boundaries. -/
 def swapPath {a b : WalkingAdjunction} (p : a ⟶ b) : swap a ⟶ swap b :=
   swapQuiver.mapPath p
 
+/-- Exchanging the generators preserves the length of a path. -/
+@[simp]
+theorem length_swapPath {a b : WalkingAdjunction} (p : a ⟶ b) :
+    (swapPath p).length = p.length :=
+  Prefunctor.length_mapPath swapQuiver p
+
 @[simp]
 theorem swapPath_id (a : WalkingAdjunction) : swapPath (𝟙 a) = 𝟙 (swap a) := (rfl)
 
@@ -80,8 +86,14 @@ theorem swapPath_normalPath (a b : WalkingAdjunction) (n : ℕ) :
     swapPath (normalPath a b n) = normalPath (swap a) (swap b) n := by
   apply WalkingAdjunctionQuiver.length_injective
   calc
-    _ = (normalPath a b n).length := Prefunctor.length_mapPath swapQuiver _
+    _ = (normalPath a b n).length := length_swapPath _
     _ = _ := by cases a <;> cases b <;> simp [swap]
+
+/-- Exchanging generators commutes with repetition of any endopath. -/
+@[simp]
+theorem swapPath_loopPow {a : WalkingAdjunction} (p : a ⟶ a) (n : ℕ) :
+    swapPath (p.loopPow n) = (swapPath p).loopPow n :=
+  swapQuiver.mapPath_loopPow p n
 
 /-- Swapping a path twice recovers the original path, with its endpoint equalities. -/
 private theorem swapPath_swapPath {a b : WalkingAdjunction} (p : a ⟶ b) :
@@ -227,6 +239,14 @@ theorem dualCell_whiskerRight {a b c : WalkingAdjunction} {p q : a ⟶ b}
   induction α using Quot.ind with
   | _ α => exact Raw.mk_cast _ _ _
 
+/-- Cell reversal commutes with double whiskering up to boundary equality. -/
+theorem dualCell_whiskerLeft_whiskerRight_heq {a b c d : WalkingAdjunction}
+    (l : a ⟶ b) {u v : b ⟶ c} (α : u ⟶ v) (r : c ⟶ d) :
+    dualCell ((l ◁ α) ▷ r) ≍ (swapPath l ◁ dualCell α) ▷ swapPath r := by
+  rw [dualCell_whiskerRight, dualCell_whiskerLeft]
+  simp only [Bicategory.comp_whiskerRight, Bicategory.eqToHom_whiskerRight,
+    Category.assoc, eqToHom_trans, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eq_eq]
+
 private theorem Raw.cast_heq {a b : WalkingAdjunction} {p p' q q' : a ⟶ b}
     (hp : p = p') (hq : q = q') (α : Raw p q) : HEq (α.cast hp hq) α := by
   subst hp hq
@@ -266,7 +286,9 @@ private theorem dualCell_dualCell {a b : WalkingAdjunction} {p q : a ⟶ b} (α 
         | exact swapPath_swapPath _
         | exact Raw.dual_dual _
 
-/-- The functor reversing cells and exchanging the endpoints of a hom-category. -/
+/-- The functor reversing cells and exchanging the endpoints of a hom-category.
+Its object and map fields compute for the dependent formulas of ordinal interpretations. -/
+@[expose]
 def dualHom (a b : WalkingAdjunction) : (a ⟶ b) ⥤ (swap a ⟶ swap b)ᵒᵖ where
   obj p := Opposite.op (swapPath p)
   map α := (dualCell α).op
@@ -291,6 +313,11 @@ def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤
   | Obj.plus, Obj.minus => (dualHom minus plus).leftOp
   | Obj.minus, Obj.plus => (dualHom plus minus).leftOp
   | Obj.minus, Obj.minus => (dualHom plus plus).leftOp
+
+/-- On negative endopaths, the inverse reversal is positive reversal with
+the opposite moved from the target to the source. -/
+theorem dualHomInverse_minus_minus :
+    dualHomInverse minus minus = (dualHom plus plus).leftOp := (rfl)
 
 /-- The inverse exchanges generators again and transports the endpoint involutions. -/
 @[simp]
@@ -347,5 +374,9 @@ theorem homDuality_functor (a b : WalkingAdjunction) :
 @[simp]
 theorem homDuality_inverse (a b : WalkingAdjunction) :
     (homDuality a b).inverse = dualHomInverse a b := (rfl)
+
+/-- Cell reversal is an isomorphism on every walking-adjunction hom-category. -/
+instance (a b : WalkingAdjunction) : (dualHom a b).IsIso :=
+  (homDuality a b).isIso_functor
 
 end TauCeti.WalkingAdjunction

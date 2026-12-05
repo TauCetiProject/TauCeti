@@ -15,13 +15,17 @@ import Mathlib.Algebra.Order.Floor.Extended
 
 Facts relating `ℕ∞`-valued packing and external covering numbers to finite separated sets and
 finite covers, and a criterion for sequences controlled by finite covers to tend to zero.
+The internal covering number is subadditive under union.
 
 ## Main results
 
+* `Metric.coveringNumber_union_le`: the covering number is subadditive under union.
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
 * `TauCeti.packingNumber_le_of_forall_finset_card_le`: a finite bound on the sizes of the finite
   `ε`-separated subsets of a set bounds its packing number.
+* `TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber`: a set of finite packing number
+  at scale `ε` contains a finite `ε`-separated `ε`-net whose cardinality is the packing number.
 * `Metric.IsSeparated.pairwiseDisjoint_closedBall`: the closed balls of radius `ε / 2` around
   the points of an `ε`-separated set are pairwise disjoint.
 * `Metric.externalCoveringNumber_le_natCast_iff`: `externalCoveringNumber ε A ≤ k` if and only if
@@ -65,9 +69,43 @@ theorem packingNumber_le_of_forall_finset_card_le {X : Type*} [PseudoEMetricSpac
     obtain ⟨s, hsC, rfl⟩ := hCi.exists_subset_card_eq n
     exact (h s (hsC.trans hCA) (hC.subset hsC)).not_gt hn
 
+/-- If the packing number of `A` at scale `ε` is finite, then `A` contains a finite `ε`-separated
+`ε`-net whose cardinality is the packing number. Such a net is `Metric.maximalSeparatedSet ε A`,
+viewed as a `Finset`. -/
+theorem exists_finset_isCover_isSeparated_card_eq_packingNumber {X : Type*}
+    [PseudoEMetricSpace X] {ε : ℝ≥0} {A : Set X} (h : packingNumber ε A ≠ ⊤) :
+    ∃ C : Finset X, (C : Set X) ⊆ A ∧ IsCover ε A C ∧ IsSeparated ε (C : Set X) ∧
+      (C.card : ℕ∞) = packingNumber ε A := by
+  have hC : (maximalSeparatedSet ε A).Finite := by
+    rw [← Set.encard_ne_top_iff, encard_maximalSeparatedSet h]
+    exact h
+  refine ⟨hC.toFinset, by simpa using maximalSeparatedSet_subset,
+    by simpa using isCover_maximalSeparatedSet h, by simpa using isSeparated_maximalSeparatedSet,
+    ?_⟩
+  rw [← hC.encard_eq_coe_toFinset_card, encard_maximalSeparatedSet h]
+
 end TauCeti
 
 namespace Metric
+
+/-- The covering number of `A ∪ B` at radius `ε` is at most the sum of the covering numbers
+of `A` and `B` at the same radius. -/
+theorem coveringNumber_union_le {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0) (A B : Set X) :
+    coveringNumber ε (A ∪ B) ≤ coveringNumber ε A + coveringNumber ε B := by
+  by_cases hA : coveringNumber ε A = ⊤
+  · simp [hA]
+  by_cases hB : coveringNumber ε B = ⊤
+  · simp [hB]
+  have hcover : IsCover ε (A ∪ B) (minimalCover ε A ∪ minimalCover ε B) :=
+    SetRel.IsCover.union (isCover_minimalCover hA) (isCover_minimalCover hB)
+  have hsubset : minimalCover ε A ∪ minimalCover ε B ⊆ A ∪ B :=
+    Set.union_subset_union minimalCover_subset minimalCover_subset
+  calc
+    coveringNumber ε (A ∪ B) ≤ (minimalCover ε A ∪ minimalCover ε B).encard :=
+      hcover.coveringNumber_le_encard hsubset
+    _ ≤ (minimalCover ε A).encard + (minimalCover ε B).encard := Set.encard_union_le _ _
+    _ = coveringNumber ε A + coveringNumber ε B := by
+      rw [encard_minimalCover hA, encard_minimalCover hB]
 
 /-- The closed balls of radius `ε / 2` around the points of an `ε`-separated set are pairwise
 disjoint. -/

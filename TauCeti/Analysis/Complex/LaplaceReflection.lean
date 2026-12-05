@@ -281,7 +281,7 @@ private theorem integrable_rhs (φ : 𝓓(Ω, ℝ)) {b c : ℂ → V} (hb : Loca
 private theorem integrable_lapIntegrand (φ : 𝓓(Ω, ℝ)) {a b c : ℂ → V}
     (ha : LocallyIntegrableOn a Ω) (hb : LocallyIntegrableOn b Ω)
     (hc : LocallyIntegrableOn c Ω) : Integrable (lapIntegrand (φ : ℂ → ℝ) a b c) :=
-  (φ.integrable_laplacian_smul ha).add (integrable_rhs φ hb hc)
+  (φ.integrable_laplacian_smul le_top ha).add (integrable_rhs φ hb hc)
 
 /-- The weak identity `∫ Δφ • a = -∫ (∂ₛφ • b + ∂ₜφ • c)` says that the integrand `lapIntegrand`
 has integral zero. -/
@@ -292,7 +292,7 @@ private theorem integral_eq_neg_iff (φ : 𝓓(Ω, ℝ)) {a b c : ℂ → V}
       -∫ z, (fderiv ℝ (φ : ℂ → ℝ) z 1 • b z + fderiv ℝ (φ : ℂ → ℝ) z I • c z)) ↔
       ∫ z, lapIntegrand (φ : ℂ → ℝ) a b c z = 0 := by
   unfold lapIntegrand
-  rw [integral_add (φ.integrable_laplacian_smul ha) (integrable_rhs φ hb hc),
+  rw [integral_add (φ.integrable_laplacian_smul le_top ha) (integrable_rhs φ hb hc),
     eq_neg_iff_add_eq_zero]
 
 /-- The weak identity on the upper half-plane is the whole-plane identity for the data cut off to

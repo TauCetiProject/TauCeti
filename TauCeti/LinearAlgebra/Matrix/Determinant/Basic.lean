@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -34,14 +34,22 @@ successor (`Matrix.det_eq_of_forall_row_eq_smul_add_pred`) leaves a single `1` i
 expanding along it (`Matrix.det_succ_column_zero`) leaves the matrix of consecutive row
 differences of the remaining columns.
 
+For a difference system `σY = AY` and an invertible matrix `G`, the substitution `Z = GY`
+changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is multiplied by
+`σ (det G) / det G`, so the determinant system undergoes a rank-one gauge change.
+
 ## Main results
 
+* `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
+  a permutation diagonal of nonzero entries.
 * `Matrix.det_updateRow_updateRow_swap`: exchanging the vectors in two prescribed rows reverses
   the determinant.
 * `Matrix.det_updateRow_one`: replacing row `k` of the identity matrix by `v` produces determinant
   `v k`.
 * `Matrix.det_eq_add_of_row_eq_add`: additivity of the determinant in one row, for matrices that
   agree in every other row.
+* `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
+  the formula also valid for singular `G` using totalized inversion and division.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
 * `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
   `v` is `u₀ v₁ - u₁ v₀`.
@@ -86,6 +94,15 @@ differences of the remaining columns.
 public section
 
 namespace Matrix
+
+/-- **Leibniz expansion.** A square matrix with nonzero determinant has a permutation diagonal of
+nonzero entries: some permutation `σ` has `A (σ i) i ≠ 0` for every `i`. -/
+theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {A : Matrix n n R} (h : A.det ≠ 0) : ∃ σ : Equiv.Perm n, ∀ i, A (σ i) i ≠ 0 := by
+  rw [det_apply] at h
+  obtain ⟨σ, -, hσ⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨σ, fun i hi => hσ (by
+    rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
 
 variable {m n R : Type*} [Unique m] [Unique n] [DecidableEq m] [DecidableEq n] [Fintype m]
   [Fintype n] [CommRing R]
@@ -317,6 +334,16 @@ theorem det_of_comp_eq_zero_of_not_injective {n α R : Type*} [Fintype n] [Decid
     det (of fun i j => f (x i) j) = 0 :=
   detRowAlternating.map_eq_zero_of_not_injective _ fun h =>
     hx (Function.Injective.of_comp (f := f) h)
+
+/-- Under the gauge change `A ↦ σ.mapMatrix G * A * G⁻¹`, the determinant becomes
+`σ (det G) * det A / det G`. A coefficient endomorphism `σ` suffices, and the identity
+also holds for singular `G` with totalized matrix inversion and division.
+For the gauge action on q-difference systems, see
+[Sauloy, §1.1.2](https://www.numdam.org/item/10.1016/j.ansens.2002.10.001/). -/
+theorem det_mapMatrix_mul_mul_nonsing_inv {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    (A G : Matrix n n K) (σ : K →+* K) :
+    (σ.mapMatrix G * A * G⁻¹).det = σ G.det * A.det / G.det := by
+  simp only [det_mul, ← σ.map_det, det_nonsing_inv, Ring.inverse_eq_inv, div_eq_mul_inv]
 
 end Matrix
 

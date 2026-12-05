@@ -64,12 +64,10 @@ theorem sum_apply_out_mem_invariants {π : ContRepresentation R G V} {f : C(G, V
   have hπ : π g (f q.out) = f (g * q.out) := by
     simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel_left]
       using DFunLike.congr_fun (hf g) (g * q.out)
-  -- `(g • q).out` and `g * q.out` differ by an element of `U` on the right
-  obtain ⟨u, hu⟩ : ∃ u : U, g * q.out * u = (g • q).out :=
-    ⟨⟨(g * q.out)⁻¹ * (g • q).out, QuotientGroup.eq.mp (QuotientGroup.mk_out_smul g q).symm⟩,
-      by simp [mul_assoc]⟩
-  rw [hπ, ← hu]
-  exact ((TauCeti.mem_rightTranslationStabilizer.mp (hU u.property)) (g * q.out)).symm
+  -- `f` is right `U`-invariant, so it takes the same value at `g * q.out` and at `(g • q).out`
+  rw [hπ]
+  exact (QuotientGroup.apply_out_smul (f := fun y ↦ f y)
+    (fun y _ hu ↦ TauCeti.mem_rightTranslationStabilizer.mp (hU hu) y) g q).symm
 
 end ContRepresentation
 

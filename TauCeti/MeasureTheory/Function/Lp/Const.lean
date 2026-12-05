@@ -48,7 +48,13 @@ extend continuously to `t = 1`.
 
 * `MeasureTheory.Lp.coeFn_sub_const`: subtracting a constant class `Lp.const p μ c` agrees almost
   everywhere with subtracting `c` pointwise.
+* `MeasureTheory.Lp.coeFn_add_smul_const`: adding a multiple `c • Lp.const p μ a` of a constant
+  class agrees almost everywhere with adding `c • a` pointwise.
+* `MeasureTheory.Lp.coeFn_add_smul_const_of_ae_eq`: the same for a representative `g` of `f`,
+  so that `f + c • Lp.const p μ a` is represented by `g + c • a`.
 * `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
+* `MeasureTheory.Lp.const_smul`: the constant class of `c • d` is `c` times the constant class
+  of `d`.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
@@ -83,11 +89,32 @@ theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
   filter_upwards [Lp.coeFn_sub f (Lp.const p μ c), Lp.coeFn_const p μ c] with x hx hc
   rw [hx, Pi.sub_apply, hc, Function.const_apply]
 
+/-- On a finite measure space, adding a scalar multiple `c • Lp.const p μ a` of a constant element
+agrees almost everywhere with adding `c • a` pointwise. -/
+theorem coeFn_add_smul_const {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    (f : Lp F p μ) (c : 𝕜) (a : F) :
+    ⇑(f + c • Lp.const p μ a) =ᵐ[μ] fun x ↦ f x + c • a := by
+  filter_upwards [Lp.coeFn_add f (c • Lp.const p μ a), Lp.coeFn_smul c (Lp.const p μ a),
+    Lp.coeFn_const p μ a] with x h₁ h₂ h₃
+  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, Function.const_apply]
+
+/-- On a finite measure space, if `f` is represented by `g`, then `f + c • Lp.const p μ a` is
+represented by `g + c • a`. -/
+theorem coeFn_add_smul_const_of_ae_eq {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    {f : Lp F p μ} {g : α → F} (hf : f =ᵐ[μ] g) (c : 𝕜) (a : F) :
+    ⇑(f + c • Lp.const p μ a) =ᵐ[μ] fun x ↦ g x + c • a :=
+  (coeFn_add_smul_const f c a).trans <| hf.mono fun _ h ↦ by simp only [h]
+
 /-- On a finite measure space, the squared `L²` norm of the constant class `c` is
 `‖c‖ ^ 2 * μ.real univ`. -/
 theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ.real Set.univ := by
   rw [Lp.norm_const' _ _ _ two_ne_zero ENNReal.ofNat_ne_top, mul_pow, ENNReal.toReal_ofNat,
     ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]
+
+/-- The constant class of `c • d` is `c • Lp.const p μ d`. -/
+theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (c : 𝕜) (d : F) :
+    Lp.const p μ (c • d) = c • Lp.const p μ d :=
+  (Lp.constₗ p μ 𝕜).map_smul c d
 
 end MeasureTheory.Lp
 
@@ -233,7 +260,8 @@ theorem tendsto_norm_lpConst_div_one_sub {α : Type*} [MeasurableSpace α] (μ :
   simp only [Lp.norm_const _ _ _ hp, Complex.norm_real, Real.norm_eq_abs]
   have hμ : 0 < μ.real univ ^ (1 / p.toReal) :=
     Real.rpow_pos_of_pos (measureReal_univ_pos) _
-  exact (tendsto_abs_atTop_atTop.comp TauCeti.tendsto_div_one_sub_nhdsLT_one).atTop_mul_const hμ
+  exact (tendsto_abs_atTop_atTop.comp
+    (TauCeti.tendsto_div_sub_nhdsLT_iff.2 one_pos)).atTop_mul_const hμ
 
 end MeasureTheory.Measure
 

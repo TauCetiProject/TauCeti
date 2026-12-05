@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Subring
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Map
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Perfectoid
-public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair
+public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
 
 import TauCeti.RingTheory.Huber.OpenIdeal

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Computability.AlgebraicCircuit.Basic
+import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.Polynomial.Eval.Monotone
 
 /-!
 # Valiant's classes VP and VNP
@@ -31,6 +33,8 @@ a sum of substitutions into one polynomial, unrelated to Mathlib's `Finset.subse
   variables, as an `R`-linear map.
 * `TauCeti.PolyFamily`: families of polynomials indexed by `ℕ`.
 * `TauCeti.VP`, `TauCeti.VNP`: Valiant's classes.
+* `TauCeti.mem_VP_of_projection`: `VP` is closed under projections with polynomially bounded
+  indices and variable counts.
 * `TauCeti.VP_subset_VNP`: every family in `VP R` is in `VNP R`.
 
 ## References
@@ -118,6 +122,29 @@ theorem mem_VNP_iff {f : PolyFamily R} :
     f ∈ VNP R ↔ ∃ g ∈ VP R, ∀ n, ∃ (r : ℕ) (h : g.nvars n = f.nvars n + r),
       f.poly n = subsetSum (rename (finCongr h) (g.poly n)) :=
   Iff.rfl
+
+/-- A projection of a family in `VP` is in `VP` if the reindexing and the new variable count
+are polynomially bounded. Each substitution entry is a variable or a constant
+(`IsProjEntry`). See Bürgisser, *Completeness classes in algebraic complexity theory*,
+Definitions 2.15–2.16 and §3.1. -/
+theorem mem_VP_of_projection {f g : PolyFamily R} (hg : g ∈ VP R)
+    {p : Polynomial ℕ} {q : ℕ → ℕ} (hq : ∀ n, q n ≤ p.eval n)
+    (hvars : ∀ n, f.nvars n ≤ p.eval n)
+    {σ : ∀ n, Fin (g.nvars (q n)) → MvPolynomial (Fin (f.nvars n)) R}
+    (hσ : ∀ n i, IsProjEntry (σ n i)) (hf : ∀ n, f.poly n = aeval (σ n) (g.poly (q n))) :
+    f ∈ VP R := by
+  obtain ⟨b, hb⟩ := mem_VP_iff.mp hg
+  refine mem_VP_iff.mpr ⟨b.comp p + p, fun n ↦ ?_⟩
+  rw [Polynomial.eval_add, Polynomial.eval_comp]
+  have hbound : b.eval (q n) ≤ b.eval (p.eval n) + p.eval n :=
+    (b.eval_monotone (hq n)).trans (Nat.le_add_right _ _)
+  have hdegree : (aeval (σ n) (g.poly (q n))).totalDegree ≤ (g.poly (q n)).totalDegree :=
+    (totalDegree_aeval_le (D := 1) (g.poly (q n))
+      (fun i _ ↦ (hσ n i).totalDegree_le)).trans_eq (mul_one _)
+  obtain ⟨_, hdeg, hcomp⟩ := hb (q n)
+  refine ⟨(hvars n).trans (Nat.le_add_left _ _), ?_⟩
+  rw [hf n]
+  exact ⟨hdegree.trans (hdeg.trans hbound), (hcomp.aeval (hσ n)).mono hbound⟩
 
 /-- Every family in `VP R` is in `VNP R`: it is its own subset sum over no variables. -/
 theorem VP_subset_VNP : VP R ⊆ VNP R :=

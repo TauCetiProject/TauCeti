@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.L2.Product
+public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -43,14 +44,28 @@ The Hilbert–Schmidt norm of `T_K` is computed in
 * `TauCeti.integralOperatorL2_eq_iff`: `T_K f` is the unique `L²` class agreeing almost everywhere
   with `x ↦ ∫ y, K (x, y) * f y ∂ν`.
 * `TauCeti.inner_integralOperatorL2`: `⟪h, T_K f⟫ = ⟪h ⊗ star f, K⟫`.
+* `TauCeti.inner_indicatorConstLp_integralOperatorL2`: for measurable sets `s`, `t` of finite
+  measure, `⟪1_s, T_K 1_t⟫ = ∫_{s × t} K`.
+* `TauCeti.inner_countHilbertBasis_integralOperatorL2`: for counting measures, the matrix
+  coefficients of `T_K` in the point-mass bases are the values of the kernel,
+  `⟪δ_i, T_K δ_j⟫ = K (i, j)`.
 * `TauCeti.integralOperatorL2_prodMul_star`: the kernel `w ⊗ star u` gives the rank-one operator
   `InnerProductSpace.rankOne 𝕜 w u = ⟪u, ·⟫ • w`.
-* `TauCeti.adjointKernel`, `TauCeti.adjoint_integralOperatorL2`: the conjugate transpose kernel
-  `K⋆ (x, y) = conj (K (y, x))` (`TauCeti.coeFn_adjointKernel`) and `T_K† = T_{K⋆}`. The
+* `TauCeti.adjointKernel`, `TauCeti.adjoint_integralOperatorL2`: the conjugate transpose
+  `K⋆ (x, y) = conj (K (y, x))` of a class in `Lᵖ(ν ⊗ μ)`, for any exponent `p`
+  (`TauCeti.coeFn_adjointKernel`), and `T_K† = T_{K⋆}` for kernels in `L²`. The
   conjugate transpose is conjugate linear (`TauCeti.adjointKernel_add`,
   `TauCeti.adjointKernel_smul`), an involution (`TauCeti.adjointKernel_adjointKernel`), preserves
-  norms (`TauCeti.norm_adjointKernel`) and conjugates inner products
+  norms (`TauCeti.norm_adjointKernel`) and, in `L²`, conjugates inner products
   (`TauCeti.inner_adjointKernel`).
+* `TauCeti.aestronglyMeasurable_integral_mul_kernel`,
+  `TauCeti.eLpNorm_integral_mul_kernel_le`, `TauCeti.memLp_integral_mul_kernel`: for
+  s-finite measures, the composed kernel `(x, z) ↦ ∫ y, K₁ (x, y) * K₂ (y, z) ∂ν` of two
+  square-integrable functions is square integrable, with `L²` norm at most `‖K₁‖₂ ‖K₂‖₂` by the
+  Cauchy–Schwarz inequality in `y`.
+* `TauCeti.compKernel`, `TauCeti.coeFn_compKernel`, `TauCeti.norm_compKernel_le`,
+  `TauCeti.integralOperatorL2_compKernel`: the composed kernel `K₁ ∘ K₂` as an element of
+  `L²(μ ⊗ ρ)`, and `T_{K₁ ∘ K₂} = T_{K₁} T_{K₂}`.
 
 ## References
 
@@ -211,6 +226,31 @@ theorem inner_integralOperatorL2 [SFinite μ] (K : Lp 𝕜 2 (μ.prod ν)) (h : 
         simp only [hp, hs, RCLike.inner_apply, map_mul, RCLike.conj_conj]
         ring
 
+/-- **Coefficients between indicators.** For `K ∈ L²(μ ⊗ ν)` and measurable sets `s`, `t` of
+finite measure, `⟪1_s, T_K 1_t⟫ = ∫_{s × t} K`. -/
+theorem inner_indicatorConstLp_integralOperatorL2 [SFinite μ] (K : Lp 𝕜 2 (μ.prod ν))
+    {s : Set α} {t : Set β} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hνt : ν t ≠ ∞) :
+    ⟪indicatorConstLp 2 hs hμs (1 : 𝕜),
+        integralOperatorL2 μ ν K (indicatorConstLp 2 ht hνt (1 : 𝕜))⟫_𝕜 =
+      ∫ z in s ×ˢ t, K z ∂μ.prod ν := by
+  rw [inner_integralOperatorL2, star_indicatorConstLp, star_one, prodMul_indicatorConstLp,
+    mul_one, L2.inner_indicatorConstLp_one]
+
+/-- **Matrix coefficients for counting measures.** For a kernel `K` in `L²` of the product of
+counting measures, `⟪δ_i, T_K δ_j⟫ = K (i, j)`, where `δ_i` is the point mass of
+`MeasureTheory.L2.countHilbertBasis`. -/
+theorem inner_countHilbertBasis_integralOperatorL2 {ι κ : Type*} [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [Countable ι] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    [Countable κ]
+    (K : Lp 𝕜 2 ((Measure.count : Measure ι).prod (Measure.count : Measure κ))) (i : ι) (j : κ) :
+    ⟪L2.countHilbertBasis 𝕜 ι i,
+        integralOperatorL2 Measure.count Measure.count K (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜 =
+      K (i, j) := by
+  rw [L2.countHilbertBasis_apply, L2.countHilbertBasis_apply,
+    inner_indicatorConstLp_integralOperatorL2, Set.singleton_prod_singleton, integral_singleton,
+    Measure.count_prod_count_real_singleton, one_smul]
+
 /-- **Rank-one kernels.** The kernel `(x, y) ↦ w x * conj (u y)` gives the rank-one operator
 `rankOne 𝕜 w u = ⟪u, ·⟫ • w`. -/
 @[simp]
@@ -233,42 +273,49 @@ section Adjoint
 
 variable [SFinite μ]
 
-/-- The conjugate transpose `K⋆ (x, y) = conj (K (y, x))` of a kernel `K ∈ L²(ν ⊗ μ)`, an element
-of `L²(μ ⊗ ν)`. Its integral operator is the adjoint of that of `K`
-(`TauCeti.adjoint_integralOperatorL2`). -/
-def adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) : Lp 𝕜 2 (μ.prod ν) :=
+section Exponent
+
+variable {p : ℝ≥0∞}
+
+/-- The conjugate transpose `K⋆ (x, y) = conj (K (y, x))` of a class `K ∈ Lᵖ(ν ⊗ μ)`, an element
+of `Lᵖ(μ ⊗ ν)`. For `p = 2` it is the kernel of the adjoint integral operator
+(`TauCeti.adjoint_integralOperatorL2`); for `p = ∞` it transposes Schur multiplier symbols. -/
+def adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : Lp 𝕜 p (μ.prod ν) :=
   star (Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K)
 
-/-- The conjugate transpose computes `K⋆ p = conj (K p.swap)` almost everywhere. -/
-theorem coeFn_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) :
-    adjointKernel K =ᵐ[μ.prod ν] fun p ↦ conj (K p.swap) := by
+/-- The conjugate transpose is `star` after composing with the swap `Prod.swap`. -/
+theorem adjointKernel_eq_star_compMeasurePreserving (K : Lp 𝕜 p (ν.prod μ)) :
+    adjointKernel K = star (Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K) :=
+  (rfl)
+
+/-- The conjugate transpose computes `K⋆ q = conj (K q.swap)` almost everywhere. -/
+theorem coeFn_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) :
+    adjointKernel K =ᵐ[μ.prod ν] fun q ↦ conj (K q.swap) := by
   filter_upwards [coeFn_star (Lp.compMeasurePreserving Prod.swap
       Measure.measurePreserving_swap K),
     coeFn_compMeasurePreserving K (Measure.measurePreserving_swap (μ := μ) (ν := ν))]
-    with p hs hc
+    with q hs hc
   rw [adjointKernel, hs, Pi.star_apply, hc, Function.comp_apply, RCLike.star_def]
 
-/-- The conjugate transpose bundled as a conjugate-linear isometry: `star` after the swap
-`Lp.compMeasurePreservingₗᵢ`. Its algebra and norm lemmas below are instances of `map_*` and
-`LinearIsometry.norm_map`. -/
-private def adjointKernelₗᵢ : Lp 𝕜 2 (ν.prod μ) →ₗᵢ⋆[𝕜] Lp 𝕜 2 (μ.prod ν) :=
-  (starₗᵢ 𝕜).toLinearIsometry.comp
-    (Lp.compMeasurePreservingₗᵢ 𝕜 Prod.swap Measure.measurePreserving_swap)
+/-- The conjugate transpose bundled as a conjugate-linear map: `star` after the swap
+`Lp.compMeasurePreservingₗ`. Its algebra lemmas below are instances of `map_*`. -/
+private def adjointKernelₗ : Lp 𝕜 p (ν.prod μ) →ₗ⋆[𝕜] Lp 𝕜 p (μ.prod ν) :=
+  (starLinearEquiv 𝕜).toLinearMap.comp
+    (Lp.compMeasurePreservingₗ 𝕜 Prod.swap Measure.measurePreserving_swap)
 
-private theorem adjointKernelₗᵢ_apply (K : Lp 𝕜 2 (ν.prod μ)) :
-    adjointKernelₗᵢ K = adjointKernel K := by
-  rw [adjointKernelₗᵢ, LinearIsometry.coe_comp, Function.comp_apply,
-    LinearIsometryEquiv.coe_toLinearIsometry, starₗᵢ_apply, compMeasurePreservingₗᵢ_apply,
-    adjointKernel]
+private theorem adjointKernelₗ_apply (K : Lp 𝕜 p (ν.prod μ)) :
+    adjointKernelₗ K = adjointKernel K :=
+  rfl
 
-/-- The conjugate transpose preserves the `L²` norm: `‖K⋆‖ = ‖K‖`. -/
+/-- The conjugate transpose preserves the `Lᵖ` norm: `‖K⋆‖ = ‖K‖`. -/
 @[simp]
-theorem norm_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) : ‖adjointKernel K‖ = ‖K‖ := by
-  rw [← adjointKernelₗᵢ_apply, LinearIsometry.norm_map]
+theorem norm_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : ‖adjointKernel K‖ = ‖K‖ := by
+  rw [adjointKernel, Lp.norm_def, eLpNorm_congr_ae (coeFn_star _), eLpNorm_star, ← Lp.norm_def,
+    norm_compMeasurePreserving]
 
 /-- The conjugate transpose is an involution: `K⋆⋆ = K`. -/
 @[simp]
-theorem adjointKernel_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (adjointKernel K) = K := by
   refine Lp.ext ?_
   filter_upwards [coeFn_adjointKernel (adjointKernel K),
@@ -277,34 +324,36 @@ theorem adjointKernel_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) :
   simp only [Function.comp_apply] at hK
   rw [hq, hK, Prod.swap_swap, RCLike.conj_conj]
 
-/-- The conjugate transpose of the zero kernel is zero. -/
+/-- The conjugate transpose of zero is zero. -/
 @[simp]
-theorem adjointKernel_zero : adjointKernel (0 : Lp 𝕜 2 (ν.prod μ)) = 0 := by
-  rw [← adjointKernelₗᵢ_apply, map_zero]
+theorem adjointKernel_zero : adjointKernel (0 : Lp 𝕜 p (ν.prod μ)) = 0 := by
+  rw [← adjointKernelₗ_apply, map_zero]
 
 /-- The conjugate transpose is additive. -/
 @[simp]
-theorem adjointKernel_add (K L : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_add (K L : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (K + L) = adjointKernel K + adjointKernel L := by
-  simp only [← adjointKernelₗᵢ_apply, map_add]
+  simp only [← adjointKernelₗ_apply, map_add]
 
 /-- The conjugate transpose commutes with negation. -/
 @[simp]
-theorem adjointKernel_neg (K : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_neg (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (-K) = -adjointKernel K := by
-  simp only [← adjointKernelₗᵢ_apply, map_neg]
+  simp only [← adjointKernelₗ_apply, map_neg]
 
 /-- The conjugate transpose commutes with subtraction. -/
 @[simp]
-theorem adjointKernel_sub (K L : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_sub (K L : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (K - L) = adjointKernel K - adjointKernel L := by
-  simp only [← adjointKernelₗᵢ_apply, map_sub]
+  simp only [← adjointKernelₗ_apply, map_sub]
 
 /-- The conjugate transpose is conjugate linear: `(c • K)⋆ = conj c • K⋆`. -/
 @[simp]
-theorem adjointKernel_smul (c : 𝕜) (K : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_smul (c : 𝕜) (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (c • K) = conj c • adjointKernel K := by
-  simp only [← adjointKernelₗᵢ_apply, map_smulₛₗ]
+  simp only [← adjointKernelₗ_apply, map_smulₛₗ]
+
+end Exponent
 
 /-- The conjugate transpose preserves the `L²` pairing up to conjugation:
 `⟪K⋆, L⋆⟫ = conj ⟪K, L⟫ = ⟪L, K⟫`. -/
@@ -336,5 +385,121 @@ theorem adjoint_integralOperatorL2 (K : Lp 𝕜 2 (ν.prod μ)) :
   ring
 
 end Adjoint
+
+/-! ### Composition of kernels -/
+
+section Composition
+
+variable {γ : Type*} {mγ : MeasurableSpace γ} {ρ : Measure γ} [SFinite μ] [SFinite ρ]
+
+section Function
+
+variable {K₁ : α × β → 𝕜} {K₂ : β × γ → 𝕜}
+
+/-- The composed kernel `(x, z) ↦ ∫ K₁ (x, y) K₂ (y, z) dν(y)` of two a.e. strongly measurable
+functions is a.e. strongly measurable. -/
+theorem aestronglyMeasurable_integral_mul_kernel (h₁ : AEStronglyMeasurable K₁ (μ.prod ν))
+    (h₂ : AEStronglyMeasurable K₂ (ν.prod ρ)) :
+    AEStronglyMeasurable (fun p : α × γ ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν) (μ.prod ρ) := by
+  -- The integrand is measurable on `μ × (ν × ρ)`, which is `(μ × ρ) × ν` after reordering.
+  have hA : AEStronglyMeasurable (fun q : α × β × γ ↦ K₁ (q.1, q.2.1)) (μ.prod (ν.prod ρ)) :=
+    (h₁.comp_fst (ν := ρ)).comp_measurePreserving
+      (MeasurePreserving.symm _ (measurePreserving_prodAssoc μ ν ρ))
+  have hB : AEStronglyMeasurable (fun q : α × β × γ ↦ K₂ q.2) (μ.prod (ν.prod ρ)) :=
+    h₂.comp_snd
+  have hH : AEStronglyMeasurable (fun q : (α × γ) × β ↦ K₁ (q.1.1, q.2) * K₂ (q.2, q.1.2))
+      ((μ.prod ρ).prod ν) :=
+    (hA.mul hB).comp_measurePreserving
+      (((MeasurePreserving.id μ).prod Measure.measurePreserving_swap).comp
+        (measurePreserving_prodAssoc μ ρ ν))
+  exact hH.integral_prod_right'
+
+/-- **Cauchy–Schwarz for composed kernels.** The composed kernel
+`(x, z) ↦ ∫ K₁ (x, y) K₂ (y, z) dν(y)` has `L²` norm at most `‖K₁‖₂ ‖K₂‖₂`. -/
+theorem eLpNorm_integral_mul_kernel_le (h₁ : AEStronglyMeasurable K₁ (μ.prod ν))
+    (h₂ : AEStronglyMeasurable K₂ (ν.prod ρ)) :
+    eLpNorm (fun p : α × γ ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν) 2 (μ.prod ρ) ≤
+      eLpNorm K₁ 2 (μ.prod ν) * eLpNorm K₂ 2 (ν.prod ρ) := by
+  set F : α × γ → 𝕜 := fun p ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν
+  have hF : AEStronglyMeasurable F (μ.prod ρ) := aestronglyMeasurable_integral_mul_kernel h₁ h₂
+  calc eLpNorm F 2 (μ.prod ρ)
+      = eLpNorm (fun z ↦ eLpNorm (fun x ↦ F (x, z)) 2 μ) 2 ρ :=
+        eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF
+    _ ≤ eLpNorm (fun z ↦ eLpNorm K₁ 2 (μ.prod ν) * eLpNorm (fun y ↦ K₂ (y, z)) 2 ν) 2 ρ := by
+        refine eLpNorm_mono_eNorm_ae hF.eLpNorm_prod_left ?_
+        filter_upwards [h₂.prod_swap.prodMk_left] with z hz
+        simp only [eNorm_eq_self]
+        exact eLpNorm_integral_mul_le (f := fun y ↦ K₂ (y, z)) h₁ hz
+    _ = eLpNorm K₁ 2 (μ.prod ν) * eLpNorm K₂ 2 (ν.prod ρ) := by
+        rw [eLpNorm_const_mul_ennreal h₂.eLpNorm_prod_left,
+          eLpNorm_prod_eq_eLpNorm_eLpNorm_left h₂]
+
+/-- The composed kernel of two square-integrable functions is square integrable. -/
+theorem memLp_integral_mul_kernel (h₁ : MemLp K₁ 2 (μ.prod ν)) (h₂ : MemLp K₂ 2 (ν.prod ρ)) :
+    MemLp (fun p : α × γ ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν) 2 (μ.prod ρ) :=
+  (eLpNorm_integral_mul_kernel_le h₁.aestronglyMeasurable h₂.aestronglyMeasurable).trans_lt
+    (ENNReal.mul_lt_top h₁.eLpNorm_lt_top h₂.eLpNorm_lt_top)
+
+end Function
+
+/-- The **composed kernel** `(K₁ ∘ K₂) (x, z) = ∫ K₁ (x, y) K₂ (y, z) dν(y)` of
+`K₁ ∈ L²(μ ⊗ ν)` and `K₂ ∈ L²(ν ⊗ ρ)`, an element of `L²(μ ⊗ ρ)`. Its integral operator is
+the composition of those of `K₁` and `K₂` (`TauCeti.integralOperatorL2_compKernel`). -/
+def compKernel (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) : Lp 𝕜 2 (μ.prod ρ) :=
+  (memLp_integral_mul_kernel (Lp.memLp K₁) (Lp.memLp K₂)).toLp _
+
+/-- The composed kernel is almost everywhere `(x, z) ↦ ∫ K₁ (x, y) K₂ (y, z) dν(y)`. -/
+theorem coeFn_compKernel (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    compKernel K₁ K₂ =ᵐ[μ.prod ρ] fun p ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν :=
+  MemLp.coeFn_toLp _
+
+/-- `‖K₁ ∘ K₂‖₂ ≤ ‖K₁‖₂ ‖K₂‖₂`. -/
+theorem norm_compKernel_le (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    ‖compKernel K₁ K₂‖ ≤ ‖K₁‖ * ‖K₂‖ := by
+  rw [compKernel, Lp.norm_toLp, Lp.norm_def, Lp.norm_def, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top K₁) (Lp.eLpNorm_ne_top K₂))
+    (eLpNorm_integral_mul_kernel_le (Lp.aestronglyMeasurable K₁) (Lp.aestronglyMeasurable K₂))
+
+/-- **The kernel of a composition.** For `K₁ ∈ L²(μ ⊗ ν)` and `K₂ ∈ L²(ν ⊗ ρ)`,
+`T_{K₁ ∘ K₂} = T_{K₁} T_{K₂}`. -/
+@[simp]
+theorem integralOperatorL2_compKernel (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    integralOperatorL2 μ ρ (compKernel K₁ K₂) =
+      integralOperatorL2 μ ν K₁ ∘L integralOperatorL2 ν ρ K₂ := by
+  ext1 g
+  rw [ContinuousLinearMap.comp_apply, integralOperatorL2_eq_iff]
+  -- The function `y ↦ ∫ ‖K₂ (y, z)‖ ‖g z‖ dρ(z)` is square integrable.
+  have hS : MemLp (fun y ↦ ∫ z, ‖K₂ (y, z)‖ * ‖g z‖ ∂ρ) 2 ν :=
+    memLp_integral_mul (K := fun q : β × γ ↦ ‖K₂ q‖) (Lp.memLp K₂).norm (Lp.memLp g).norm
+  filter_upwards [coeFn_integralOperatorL2 K₁ (integralOperatorL2 ν ρ K₂ g),
+    Measure.ae_ae_of_ae_prod (coeFn_compKernel K₁ K₂),
+    (Lp.memLp K₁).ae_memLp_prod_right] with x hx hc hK₁
+  rw [hx]
+  -- Fubini on `ν × ρ` for `(y, z) ↦ K₁ (x, y) K₂ (y, z) g z`.
+  have hint : Integrable (Function.uncurry fun y z ↦ K₁ (x, y) * (K₂ (y, z) * g z))
+      (ν.prod ρ) := by
+    have hm : AEStronglyMeasurable (Function.uncurry fun y z ↦ K₁ (x, y) * (K₂ (y, z) * g z))
+        (ν.prod ρ) :=
+      hK₁.aestronglyMeasurable.comp_fst.mul
+        ((Lp.aestronglyMeasurable K₂).mul (Lp.aestronglyMeasurable g).comp_snd)
+    refine (integrable_prod_iff hm).2 ⟨?_, ?_⟩
+    · filter_upwards [ae_integrable_kernel_mul (Lp.memLp K₂) (Lp.memLp g)] with y hy
+      exact hy.const_mul (K₁ (x, y))
+    · have h := hK₁.norm.integrable_mul hS
+      refine h.congr (.of_forall fun y ↦ ?_)
+      simp only [Function.uncurry_apply_pair, norm_mul, Pi.mul_apply, ← integral_const_mul]
+  calc ∫ z, compKernel K₁ K₂ (x, z) * g z ∂ρ
+      = ∫ z, ∫ y, K₁ (x, y) * (K₂ (y, z) * g z) ∂ν ∂ρ := by
+        refine integral_congr_ae ?_
+        filter_upwards [hc] with z hz
+        rw [hz, ← integral_mul_const]
+        simp only [mul_assoc]
+    _ = ∫ y, ∫ z, K₁ (x, y) * (K₂ (y, z) * g z) ∂ρ ∂ν := (integral_integral_swap hint).symm
+    _ = ∫ y, K₁ (x, y) * integralOperatorL2 ν ρ K₂ g y ∂ν := by
+        refine integral_congr_ae ?_
+        filter_upwards [coeFn_integralOperatorL2 K₂ g] with y hy
+        rw [hy, integral_const_mul]
+
+end Composition
 
 end TauCeti

@@ -323,6 +323,12 @@ def extendByZero : PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ →ₗ[�
 theorem extendByZero_coe (W : PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ) (t : Icc a b) :
     W.extendByZero t = W.val t := W.extendByZero_apply_of_mem t.property
 
+/-- A field whose node values all vanish has a vanishing zero extension at every node. -/
+theorem extendByZero_apply_eq_zero_of_nodeValues_eq_zero {ι : Type*} {τ : ι → ℝ}
+    {hτ : ∀ i, τ i ∈ Icc a b} {W : PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ}
+    (hW : nodeValues τ hτ W = 0) (i : ι) : W.extendByZero (τ i) = 0 := by
+  rw [W.extendByZero_apply_of_mem (hτ i), ← nodeValues_apply τ hτ W i, hW, Pi.zero_apply]
+
 /-- The canonical zero extension of a bundled interval field is piecewise `C^n` on `[a, b]`. -/
 theorem isPiecewiseContMDiffOn_extendByZero
     (W : PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ) :

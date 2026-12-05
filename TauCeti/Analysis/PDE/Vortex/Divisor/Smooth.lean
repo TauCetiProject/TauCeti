@@ -474,7 +474,8 @@ private theorem contDiffAt_fieldOfPartsBCF (c₀ : Fin m → ℂ) :
   have hopen : IsOpen {x : Fin 6 → ℂ | 0 < partsNormSq x} :=
     isOpen_lt continuous_const contDiff_partsNormSq.continuous
   refine contDiffAt_infty.2 fun n ↦ contDiffAt_of_forall_apply_eq
-    (ContDiffOn.uniformContDiffOn hopen (partsWindow_subset R) (isCompact_partsWindow R)
+    (ContDiffOn.uniformContDiffOn (hopen.mem_nhdsSet.2 (partsWindow_subset R))
+      (isCompact_partsWindow R)
       fun x hx ↦ (contDiffAt_infty.1 (contDiffAt_fieldOfParts hx) n).contDiffWithinAt)
     (by norm_num) (ball_vortexParts_subset_partsWindow c₀) fun f hf z ↦
       fieldOfPartsBCF_apply (vortexParts_mem_partsWindow hf) z

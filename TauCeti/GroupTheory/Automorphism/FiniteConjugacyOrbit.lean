@@ -8,8 +8,9 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.Algebra.Group.End
 public import Mathlib.GroupTheory.Index
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.Finiteness
+import TauCeti.GroupTheory.GroupAction.ConjugacyClassHom
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
@@ -26,6 +27,11 @@ Inner automorphisms act trivially, so the action factors through the outer autom
 * `TauCeti.HasFiniteConjugacyOrbitUnder`: finiteness of the orbit of a class under pullback.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_finiteIndex`: the orbit-stabilizer criterion.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_outer`: the equivalent condition on the outer orbit.
+* `TauCeti.hasFiniteConjugacyOrbitUnder_comap_map_iff`: for `f : M →* Out(G)` and `Γ ≤ M`,
+  finiteness for the automorphisms representing `f(Γ)` is finiteness of the orbit under `Γ`
+  acting through `f`.
+* `TauCeti.HasFiniteConjugacyOrbitUnder.exists_pow_smul_conjugacyClass_eq`: some positive power of
+  each automorphism of the subgroup fixes the class.
 
 ## References
 
@@ -122,6 +128,23 @@ theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
   ext x
   simpa using DFunLike.congr_fun hk (e.symm x)
 
+/-- Some positive power of an automorphism in `H` fixes a conjugacy class with finite orbit. -/
+theorem exists_pow_smul_conjugacyClass_eq (h : HasFiniteConjugacyOrbitUnder H ρ) {φ : MulAut G}
+    (hφ : φ ∈ H) : ∃ n, 0 < n ∧ (φ ^ n) • ρ.conjugacyClass = ρ.conjugacyClass := by
+  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex] at h
+  obtain ⟨n, hn, -, hmem⟩ :=
+    Subgroup.exists_pow_mem_of_index_ne_zero h.index_ne_zero (⟨φ, hφ⟩ : H)
+  exact ⟨n, hn, mem_stabilizer_iff.1 hmem⟩
+
+/-- For a commutative target, some positive power of an automorphism in `H` fixes a homomorphism
+with finite orbit. -/
+theorem exists_pow_comp_eq [IsMulCommutative K] (h : HasFiniteConjugacyOrbitUnder H ρ)
+    {φ : MulAut G} (hφ : φ ∈ H) : ∃ n, 0 < n ∧ ρ.comp (φ ^ n).toMonoidHom = ρ := by
+  obtain ⟨n, hn, hfix⟩ := h.exists_pow_smul_conjugacyClass_eq hφ
+  rw [ConjugacyClass.smul_conjugacyClass, conjugacyClass_inj] at hfix
+  refine ⟨n, hn, MonoidHom.ext fun x ↦ ?_⟩
+  simpa using (DFunLike.congr_fun hfix ((φ ^ n) x)).symm
+
 end HasFiniteConjugacyOrbitUnder
 
 /-- Pullback along a source isomorphism preserves and reflects finiteness of conjugacy orbits
@@ -213,5 +236,16 @@ theorem hasFiniteConjugacyOrbitUnder_iff_outer :
       refine ⟨⟨OuterAut.mk φ, ⟨φ, φ.property, rfl⟩⟩, ?_⟩
       exact ConjugacyClass.outerAut_coe_smul _ _
   rw [horbit, HasFiniteConjugacyOrbitUnder]
+
+/-- **Finite orbits under a group of outer automorphisms.** A homomorphism has finite conjugacy
+orbit under the automorphisms whose outer classes come from `Γ` exactly when its class has finite
+orbit under `Γ` acting through `f : M →* Out(G)`. -/
+theorem hasFiniteConjugacyOrbitUnder_comap_map_iff {M : Type*} [Group M] (f : M →* OuterAut G)
+    (Γ : Subgroup M) (ρ : G →* K) :
+    HasFiniteConjugacyOrbitUnder ((Γ.map f).comap (OuterAut.mk (G := G))) ρ ↔
+      (Set.range fun γ : Γ ↦ f γ • ρ.conjugacyClass).Finite := by
+  rw [hasFiniteConjugacyOrbitUnder_iff_outer,
+    Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _),
+    orbit_subgroup_map]
 
 end TauCeti

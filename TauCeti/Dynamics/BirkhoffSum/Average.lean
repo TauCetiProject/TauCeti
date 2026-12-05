@@ -5,22 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.Algebra.BigOperators.Pi
 
 /-!
-# Function-level identities for Birkhoff averages
+# Function-level identities and a limit for Birkhoff averages
 
 Complements `Mathlib.Dynamics.BirkhoffSum.Average` with function-level expressions for
-`birkhoffAverage`, requiring no normed structure or measure theory.
+`birkhoffAverage` and a reindexed form of its pointwise limit, requiring no normed structure or
+measure theory.
 
 ## Main results
 
 * `TauCeti.birkhoffAverage_eq_smul_sum_comp_iterate` — expresses `birkhoffAverage R T f n` as
   `(n : R)⁻¹ • ∑ k ∈ Finset.range n, f ∘ T^[k]`.
+* `TauCeti.tendsto_inv_add_smul_birkhoffSum` — if the Birkhoff averages at `x` converge, so do
+  the Birkhoff sums `birkhoffSum T f M x` divided by `M + N` instead of `M`.
 -/
 
 public section
+
+open Filter Topology
 
 namespace TauCeti
 
@@ -30,5 +36,21 @@ theorem birkhoffAverage_eq_smul_sum_comp_iterate {R Ω M : Type*} [DivisionSemir
     birkhoffAverage R T f n = (n : R)⁻¹ • ∑ k ∈ Finset.range n, f ∘ T^[k] := by
   ext x
   simp [birkhoffAverage, birkhoffSum, Finset.sum_apply]
+
+/-- If the Birkhoff averages of `f` at `x` converge to `c`, so do the Birkhoff sums
+`birkhoffSum T f M x` divided by `M + N` for a fixed `N`. -/
+theorem tendsto_inv_add_smul_birkhoffSum {Ω M : Type*} [AddCommMonoid M] [Module ℝ M]
+    [TopologicalSpace M] [ContinuousSMul ℝ M] {T : Ω → Ω} {f : Ω → M} {x : Ω} {c : M} (N : ℕ)
+    (hf : Tendsto (fun n ↦ birkhoffAverage ℝ T f n x) atTop (𝓝 c)) :
+    Tendsto (fun n : ℕ ↦ ((n + N : ℕ) : ℝ)⁻¹ • birkhoffSum T f n x) atTop (𝓝 c) := by
+  have h := (tendsto_natCast_div_add_atTop (N : ℝ)).smul hf
+  rw [one_smul] at h
+  refine h.congr fun n ↦ ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [birkhoffSum]
+  have hn' : (n : ℝ) ≠ 0 := by positivity
+  rw [birkhoffAverage, smul_smul, Nat.cast_add]
+  congr 1
+  field_simp
 
 end TauCeti

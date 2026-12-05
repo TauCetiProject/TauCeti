@@ -53,7 +53,9 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 * `LaurentPolynomial.mapDomainAlgHom_mulRight_T` and
   `LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom`: the substitution `T ↦ Tⁿ` sends
   `Tᵐ` to `T^{mn}` and fixes constants.
-* `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`.
+* `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`;
+  `LaurentPolynomial.algHom_ext` is the form comparing two algebra maps.
+* `TauCeti.laurentEval_toLaurent`: evaluation at `u` extends evaluation of polynomials at `u`.
 * `AlgHom.apply_laurentPolynomial_C` and `AlgHom.apply_laurentPolynomial_T_of_apply_T_one`: an
   algebra map out of `R[T;T⁻¹]` sends a constant `C x` to `algebraMap R A x`, and, if it sends
   `T 1` to a unit `u`, sends `T n` to `u ^ n` (`AlgHom.apply_laurentPolynomial_T_neg_one` is the
@@ -176,6 +178,11 @@ theorem algebraMap_T_zpow {R B : Type*} [CommSemiring R] [DivisionRing B] [Algeb
   | succ n ih => rw [T_add, map_mul, ih, zpow_add_one₀ h₀]
   | pred n ih => rw [sub_eq_add_neg, T_add, map_mul, ih, h₁, zpow_add₀ h₀, zpow_neg_one]
 
+/-- `C (u^a) * C (u^(-a)) = 1` in `K[T;T⁻¹]` for `u ≠ 0`. -/
+theorem C_zpow_mul_C_zpow_neg {K : Type*} [Field K] {u : K} (hu : u ≠ 0) (a : ℤ) :
+    C (u ^ a) * C (u ^ (-a)) = (1 : K[T;T⁻¹]) := by
+  rw [← map_mul, ← zpow_add₀ hu, add_neg_cancel, zpow_zero, map_one]
+
 end LaurentPolynomial
 
 namespace TauCeti
@@ -212,6 +219,18 @@ theorem laurentEval_unique (u : Aˣ) (f : R[T;T⁻¹] →ₐ[R] A) (hf : f (T 1)
     MonoidHom.ext_mint <| by
       rw [AddMonoidAlgebra.lift_symm_apply, AddMonoidAlgebra.lift_symm_apply]
       exact hf.trans (laurentEval_T_one u).symm
+
+/-- Evaluation at `u` extends evaluation of polynomials at `u`. -/
+@[simp]
+theorem laurentEval_comp_toLaurentAlg (u : Aˣ) :
+    (laurentEval u).comp Polynomial.toLaurentAlg = Polynomial.aeval (R := R) (u : A) :=
+  Polynomial.algHom_ext <| by simp
+
+/-- Evaluation at `u` extends evaluation of polynomials at `u`. -/
+@[simp]
+theorem laurentEval_toLaurent (u : Aˣ) (p : Polynomial R) :
+    laurentEval u p.toLaurent = Polynomial.aeval (u : A) p := by
+  rw [← Polynomial.toLaurentAlg_apply, ← AlgHom.comp_apply, laurentEval_comp_toLaurentAlg]
 
 /-- An `R`-algebra map out of `R[T;T⁻¹]` sends a constant `C x` to `algebraMap R A x`. -/
 @[simp]
@@ -274,6 +293,13 @@ lemma laurentEvalEquiv_symm_apply (f : R[T;T⁻¹] →ₐ[R] A) :
 lemma laurentEvalEquiv_symm_apply_inv (f : R[T;T⁻¹] →ₐ[R] A) :
     (((laurentEvalEquiv.symm f : Aˣ)⁻¹ : Aˣ) : A) = f (T (-1)) :=
   (rfl)
+
+/-- `R`-algebra maps out of `R[T;T⁻¹]` that agree at `T` are equal. -/
+@[ext high]
+theorem _root_.LaurentPolynomial.algHom_ext {f g : R[T;T⁻¹] →ₐ[R] A} (h : f (T 1) = g (T 1)) :
+    f = g :=
+  laurentEvalEquiv.symm.injective <| Units.ext <| by
+    rw [laurentEvalEquiv_symm_apply, laurentEvalEquiv_symm_apply, h]
 
 /-- Reading a Laurent algebra map as a unit is natural in the target algebra. -/
 @[simp]

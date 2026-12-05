@@ -19,7 +19,10 @@ import Mathlib.RingTheory.Finiteness.Descent
 
 A surjection from an extension of scalars onto a finite module stays surjective on the extension
 of some finitely generated submodule. This does not require faithful flatness: the submodule need
-not be the whole original module. Enlarging the submodule preserves this surjectivity.
+not be the whole original module. In particular, a scalar extension is finitely generated exactly
+when some finitely generated submodule of the original module already spans it
+(`Submodule.exists_fg_baseChange_eq_top_iff`). Enlarging the submodule preserves this
+surjectivity.
 
 The tensor product of a finitely generated module with a finite module is a finite type.
 
@@ -51,6 +54,19 @@ theorem _root_.LinearMap.exists_fg_surjective_comp_baseChange_subtype {R S M P :
   obtain ⟨y, hy⟩ := hspan (Set.mem_image_of_mem t hx)
   refine ⟨y, ?_⟩
   rw [LinearMap.comp_apply, LinearMap.baseChange_eq_lTensor, hy, ht]
+
+/-- A scalar extension is finitely generated if and only if a finitely generated submodule of the
+original module already spans it. No flatness or faithfulness of the scalar extension is
+required. -/
+theorem _root_.Submodule.exists_fg_baseChange_eq_top_iff {R A M : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] :
+    (∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤) ↔ Module.Finite A (A ⊗[R] M) := by
+  refine ⟨fun ⟨P, ⟨s, hs⟩, hP⟩ ↦ ⟨?_⟩, fun _ ↦ ?_⟩
+  · rw [← hP, ← hs, Submodule.baseChange_span]
+    exact Submodule.fg_span (s.finite_toSet.image _)
+  · obtain ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _)
+      |>.exists_fg_surjective_comp_baseChange_subtype Function.surjective_id
+    exact ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
 
 /-- Enlarging the submodule keeps the restriction of a map from a scalar extension surjective. -/
 theorem _root_.LinearMap.surjective_comp_baseChange_subtype_of_le {R S M P : Type*}

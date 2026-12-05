@@ -91,6 +91,8 @@ composition of `Ext` classes, and enlarging the closed support, and recovering
   map `F(W ∖ Z) ⟶ H_Z¹(W, F)`, whose exactness is
   `CategoryTheory.Sheaf.exact_map_supportedModuleHSectionsδ` and
   `CategoryTheory.Sheaf.exact_supportedModuleHSectionsδ_supportedModuleHPresheafMap_app`;
+* `CategoryTheory.Sheaf.supportedModuleHOneEquiv`: `F(W ∖ Z) / F(W) ≃ₗ[R] H_Z¹(W, F)` when
+  `H¹(W, F) = 0`;
 * `CategoryTheory.Sheaf.supportedModuleHPresheafPostcomp` and
   `CategoryTheory.Sheaf.isIso_supportedModuleHPresheafPostcomp`: presheaf Yoneda postcomposition
   by an `Ext` class, its compatibility with support enlargement and functoriality, and its
@@ -706,6 +708,38 @@ theorem exact_supportedModuleHSectionsδ_supportedModuleHPresheafMap_app (Z : Cl
   rw [F.exact_supportedModuleHδ_supportedModuleHPresheafMap_app le_top W (add_zero 1) x]
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨F.supportedModuleHTopZeroEquiv _ y, ?_⟩, fun ⟨s, hs⟩ ↦ ⟨_, hs⟩⟩
   rw [supportedModuleHSectionsδ_apply, LinearEquiv.symm_apply_apply, hy]
+
+/-- If `H¹(W, F) = 0`, every class in `H_Z¹(W, F)` is the connecting image of a section of `F` on
+`W ∖ Z`. -/
+theorem supportedModuleHSectionsδ_surjective (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] :
+    Function.Surjective (F.supportedModuleHSectionsδ Z W) := fun x ↦
+  (F.exact_supportedModuleHSectionsδ_supportedModuleHPresheafMap_app Z W x).1
+    (Subsingleton.elim (α := F.supportedModuleH ⊤ W 1) _ _)
+
+/-- If `H¹(W, F) = 0`, cohomology with supports in `Z` in degree one is the module of sections of
+`F` on `W ∖ Z` modulo the restrictions of sections on `W`:
+`F(W ∖ Z) / F(W) ≃ₗ[R] H_Z¹(W, F)`, induced by the connecting map
+`CategoryTheory.Sheaf.supportedModuleHSectionsδ`. -/
+def supportedModuleHOneEquiv (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] :
+    (F.obj.obj (op (W ⊓ Z.compl)) ⧸ LinearMap.range (F.obj.map (Z.complInclusion W).op).hom)
+      ≃ₗ[R] F.supportedModuleH Z W 1 :=
+  (F.exact_map_supportedModuleHSectionsδ Z W).linearEquivOfSurjective
+    (F.supportedModuleHSectionsδ_surjective Z W)
+
+@[simp]
+lemma supportedModuleHOneEquiv_mk (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] (s : F.obj.obj (op (W ⊓ Z.compl))) :
+    F.supportedModuleHOneEquiv Z W (Submodule.Quotient.mk s) = F.supportedModuleHSectionsδ Z W s :=
+  (rfl)
+
+@[simp]
+lemma supportedModuleHOneEquiv_symm_supportedModuleHSectionsδ (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] (s : F.obj.obj (op (W ⊓ Z.compl))) :
+    (F.supportedModuleHOneEquiv Z W).symm (F.supportedModuleHSectionsδ Z W s) =
+      Submodule.Quotient.mk s :=
+  (F.exact_map_supportedModuleHSectionsδ Z W).linearEquivOfSurjective_symm_apply _ s
 
 /-- The degree-zero connecting maps commute with restriction to a smaller open `W' ≤ W`. -/
 lemma supportedModuleHPresheaf_map_supportedModuleHSectionsδ (Z : Closeds X) {W' W : Opens X}

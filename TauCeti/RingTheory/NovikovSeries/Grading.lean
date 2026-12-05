@@ -57,6 +57,8 @@ theory on a spherically monotone symplectic manifold, graded by twice the first 
 * `TauCeti.NovikovSeries.map_mem_gradeBy`: the pushforward `TauCeti.NovikovSeries.map` along an
   exponent homomorphism compatible with the degrees preserves the degree, and it also reflects it
   along injective maps (`TauCeti.NovikovSeries.map_mem_gradeBy_iff`).
+* `TauCeti.NovikovSeries.inverse_mem_gradeBy`: for an additive degree function, the inverse of a
+  homogeneous unit is homogeneous, of the opposite degree.
 * `TauCeti.NovikovSeries.finite_support_of_mem_gradeBy`: a homogeneous series is finitely
   supported when the period is bounded above on its fibre.
 * `TauCeti.NovikovSeries.mem_iSup_gradeBy_iff`: if the period is bounded above on every fibre,
@@ -456,6 +458,58 @@ theorem isInternal_gradeBy_iff_eq_zero_or_finite_range [Nontrivial R] [AddMonoid
 
 end Internal
 
+section Units
+
+variable [AddMonoid H] {N : H →+ ℝ}
+
+/-- For an additive degree function, the homogeneous component of degree `i + j` of `a * b`, with
+`a` homogeneous of degree `i`, is `a` times the homogeneous component of degree `j` of `b`. -/
+theorem gradeProj_add_mul_of_mem_gradeBy [AddLeftCancelMonoid ι] [DecidableEq ι] (f : H →+ ι)
+    {i : ι} {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N f i) (j : ι)
+    (b : NovikovSeries R H N) :
+    gradeProj R N f (i + j) (a * b) = a * gradeProj R N f j b := by
+  ext h
+  -- Both coefficients are sums over the pairs `(u, v)` of support exponents of `a` and `b`.
+  rw [coeff_gradeProj, coeff_mul a b h,
+    coeff_mul_eq_sum (b := gradeProj R N f j b) (s := (finite_setOf_add_eq a b h).toFinset)
+      (fun p hp ↦ ((finite_setOf_add_eq a b h).mem_toFinset.1 hp).1) fun u v huv hu hv ↦
+      (finite_setOf_add_eq a b h).mem_toFinset.2 ⟨huv, hu, fun hb ↦ hv (by simp [hb])⟩]
+  -- In each pair `(u, v)` either `a.coeff u = 0`, or `u` has degree `i` and so `h = u + v` has
+  -- degree `i + f v`.
+  have key : ∀ p ∈ (finite_setOf_add_eq a b h).toFinset, a.coeff p.1 = 0 ∨ f h = i + f p.2 :=
+    fun p hp ↦ (em _).imp_right fun hu ↦ by
+      rw [← ((finite_setOf_add_eq a b h).mem_toFinset.1 hp).1, map_add,
+        mem_gradeBy_iff.1 ha (mem_support.2 hu)]
+  split_ifs with hh
+  · refine Finset.sum_congr rfl fun p hp ↦ ?_
+    rcases key p hp with hu | hu
+    · simp [hu]
+    · rw [coeff_gradeProj, ite_eq_left (add_left_cancel (hu.symm.trans hh))]
+  · refine (Finset.sum_eq_zero fun p hp ↦ ?_).symm
+    rcases key p hp with hu | hu
+    · simp [hu]
+    · rw [coeff_gradeProj, ite_eq_right fun hj ↦ hh (by rw [hu, hj]), mul_zero]
+
+variable [AddGroup ι] (f : H →+ ι)
+
+/-- **The inverse of a homogeneous series is homogeneous.** For an additive degree function, the
+inverse of a homogeneous unit of degree `i` is homogeneous of degree `-i`; the inverse
+`Ring.inverse` of a series that is not a unit is `0`, of every degree. -/
+theorem inverse_mem_gradeBy {i : ι} {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N f i) :
+    Ring.inverse a ∈ gradeBy R N f (-i) := by
+  classical
+  by_cases hu : IsUnit a
+  · -- The homogeneous component of degree `-i` of the inverse is again a right inverse of `a`.
+    have h : a * gradeProj R N f (-i) (Ring.inverse a) = 1 := by
+      rw [← gradeProj_add_mul_of_mem_gradeBy f ha, add_neg_cancel, Ring.mul_inverse_cancel a hu,
+        gradeProj_eq_self_of_mem_gradeBy (SetLike.GradedOne.one_mem (A := gradeBy R N f))]
+    rw [← mul_one (Ring.inverse a), ← h, ← mul_assoc, Ring.inverse_mul_cancel a hu, one_mul]
+    exact gradeProj_mem_gradeBy _ _ _
+  · rw [Ring.inverse_non_unit a hu]
+    exact zero_mem _
+
+end Units
+
 section Additive
 
 variable [Nontrivial R] [AddGroup H] {N : H →+ ℝ} [AddCancelMonoid ι] (δ : H →+ ι)
@@ -485,6 +539,19 @@ theorem isInternal_gradeBy_iff_eq_zero_or_eq_zero [IsAddTorsionFree ι] [Decidab
 end Additive
 
 end Semiring
+
+section Ring
+
+variable [Ring R] [AddMonoid H] {N : H →+ ℝ}
+
+/-- Subtracting `1` from a series supported in an additive submonoid or subgroup `S` keeps it
+supported in `S`. -/
+theorem support_sub_one_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
+    {u : NovikovSeries R H N} (hsupp : u.support ⊆ S) : (u - 1).support ⊆ S :=
+  (mem_supportedSubalgebra ℤ R N).1 (sub_mem ((mem_supportedSubalgebra ℤ R N).2 hsupp)
+    (one_mem (supportedSubalgebra ℤ R N S)))
+
+end Ring
 
 section Map
 

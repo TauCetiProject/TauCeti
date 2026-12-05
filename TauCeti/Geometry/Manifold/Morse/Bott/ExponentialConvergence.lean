@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Exponential convergence of gradient trajectories to a Morse–Bott critical submanifold
@@ -136,7 +136,7 @@ theorem exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet
     (hi.isLocallyConstant_comp (by rintro rfl; simp at hn)).apply_eq_of_preconnectedSpace s s₀
   -- Compactness of the image patches the constants at its points into one constant.
   refine (isCompact_range i.isEmbedding.continuous).exists_pos_eventually_nhdsSet_mul_le
-    (fun _ ↦ abs_nonneg _) ?_
+    (.of_forall fun _ ↦ abs_nonneg _) ?_
   rintro _ ⟨s, rfl⟩
   exact hconst s ▸ hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s
 

@@ -42,7 +42,9 @@ derivatives is `C^n` in `H^{s+1}`
 `u = (1 - Δ)⁻¹ (u - ∑ᵢ ∂_{b i} ∂_{b i} u)`. If the `Lᵖ` function of `u ∈ H^{s+1,p}(E, F)` is
 almost everywhere a `C¹` function `f`, then that of `∂_v u` is almost everywhere the classical
 derivative `x ↦ fderiv ℝ f x v`
-(`BesselPotentialSpace.coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv`).
+(`BesselPotentialSpace.coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv`). For every `s`, the `Lᵖ`
+function `J^s ∂_v u` of `∂_v u ∈ H^{s,p}` is the weak derivative along `v` of the `Lᵖ` function
+`J^s u` of `u ∈ H^{s,p}` (`BesselPotentialSpace.hasWeakLineDerivOn_toLp_inclusion`).
 
 For `s ≥ 0` an element `u` of `H^{s,p}(E)` is an `Lᵖ` function, `BesselPotentialSpace.inclusionLp`.
 The second part of the file describes the operators on these functions when `u` is real-valued:
@@ -128,6 +130,17 @@ theorem coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv (hp : 1 < p) (hp_top : p ≠
         toDistr_lineDerivCLM])).congr_ae
       (by simpa only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] using hu)
   simpa only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] using h₂.ae_eq h₁
+
+/-- **Derivatives of Bessel potentials.** For `1 < p < ∞` and `u ∈ H^{s+1,p}(E, F)`, the `Lᵖ`
+function `J^s ∂_v u` of `∂_v u ∈ H^{s,p}(E, F)` is the weak derivative along `v` of the `Lᵖ`
+function `J^s u` of `u ∈ H^{s,p}(E, F)`. -/
+theorem hasWeakLineDerivOn_toLp_inclusion (hp : 1 < p) (hp_top : p ≠ ∞) (v : E)
+    (u : H^{s + 1, p}(E, F)) :
+    TauCeti.HasWeakLineDerivOn volume ⊤ (inclusion (r := s) (by linarith) u).toLp
+      (lineDerivCLM hp hp_top v u).toLp v := by
+  refine TauCeti.hasWeakLineDerivOn_of_lineDerivOp_toTemperedDistribution_eq ?_
+  rw [← bessel_toDistr_eq_toLp, ← bessel_toDistr_eq_toLp, toDistr_inclusion,
+    toDistr_lineDerivCLM, lineDerivOp_besselPotential]
 
 end lineDerivCLM
 
@@ -328,6 +341,30 @@ theorem eq_ofRealSobolevFunction_of_ae {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p
     w = ofRealSobolevFunction hs hf :=
   inclusionLp_injective hs <| Lp.ext <|
     hw.trans (coeFn_inclusionLp_ofRealSobolevFunction hs hf).symm
+
+/-- `ofRealSobolevFunction` is additive. -/
+theorem ofRealSobolevFunction_add {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) {f g : E → ℝ}
+    (hf : f ∈ realSobolevFunctions E s p) (hg : g ∈ realSobolevFunctions E s p) :
+    ofRealSobolevFunction hs (add_mem hf hg) =
+      ofRealSobolevFunction hs hf + ofRealSobolevFunction hs hg := by
+  refine (eq_ofRealSobolevFunction_of_ae hs _ ?_).symm
+  filter_upwards [Lp.coeFn_add (inclusionLp hs (ofRealSobolevFunction hs hf))
+      (inclusionLp hs (ofRealSobolevFunction hs hg)),
+    coeFn_inclusionLp_ofRealSobolevFunction hs hf,
+    coeFn_inclusionLp_ofRealSobolevFunction hs hg] with x h h₁ h₂
+  rw [map_add, h, Pi.add_apply, h₁, h₂]
+  simp
+
+/-- `ofRealSobolevFunction` is homogeneous for real scalars. -/
+theorem ofRealSobolevFunction_smul {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) (t : ℝ)
+    {f : E → ℝ} (hf : f ∈ realSobolevFunctions E s p) :
+    ofRealSobolevFunction hs (Submodule.smul_mem _ t hf) =
+      (t : ℂ) • ofRealSobolevFunction hs hf := by
+  refine (eq_ofRealSobolevFunction_of_ae hs _ ?_).symm
+  filter_upwards [Lp.coeFn_smul (t : ℂ) (inclusionLp hs (ofRealSobolevFunction hs hf)),
+    coeFn_inclusionLp_ofRealSobolevFunction hs hf] with x h h₁
+  rw [map_smul, h, Pi.smul_apply, h₁]
+  simp
 
 /-- **Classical derivatives of real elements of `H^{s+1,p}`.** For `1 < p < ∞` and `s ≥ 0`, if the
 `Lᵖ` function of `u ∈ H^{s+1,p}(E)` is almost everywhere a real `C¹` function `f`, then the `Lᵖ`

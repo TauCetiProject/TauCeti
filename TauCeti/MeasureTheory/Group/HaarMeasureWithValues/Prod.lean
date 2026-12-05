@@ -188,7 +188,7 @@ noncomputable def prod : HaarMeasureWithValues A (G × H) where
   map_smul' := prodVolume_smul μ ν
 
 private theorem prod_apply (K : CompactOpens (G × H)) : μ.prod ν K = prodVolume μ ν K := by
-  rw [prod, coe_mk]
+  rw [prod, CompactOpensAddContent.coe_mk]
 
 /-- The product measure of a compact open set `K ⊆ G × H` is the sum over the slices `T` of `K` of
 the volume of `{g | K_g = T}` times that of `T`. -/
@@ -248,14 +248,14 @@ variable {A G H : Type*} [Group G] [TopologicalSpace G] [ContinuousMul G] [T2Spa
 private noncomputable def swapProd (μ : HaarMeasureWithValues A G)
     (ν : HaarMeasureWithValues A H) : HaarMeasureWithValues A (G × H) where
   toFun K := ν.prod μ K.swap
-  map_bot' := (congrArg (ν.prod μ) CompactOpens.swap_bot).trans (apply_bot _)
+  map_bot' := (congrArg (ν.prod μ) CompactOpens.swap_bot).trans (ν.prod μ).apply_bot
   map_sup' K L hKL := (congrArg (ν.prod μ) (CompactOpens.swap_sup K L)).trans <|
-    apply_sup _ (by simpa only [CompactOpens.coe_swap] using hKL.preimage Prod.swap)
+    (ν.prod μ).apply_sup (by simpa only [CompactOpens.coe_swap] using hKL.preimage Prod.swap)
   map_smul' x K := (congrArg (ν.prod μ) (CompactOpens.swap_smul x K)).trans (apply_smul _ _ _)
 
 private theorem swapProd_apply (μ : HaarMeasureWithValues A G) (ν : HaarMeasureWithValues A H)
     (K : CompactOpens (G × H)) : swapProd μ ν K = ν.prod μ K.swap := by
-  rw [swapProd, coe_mk]
+  rw [swapProd, CompactOpensAddContent.coe_mk]
 
 /-- **Exchanging the factors of a product measure.** For a commutative `A`, the volume under
 `ν.prod μ` of the image `K.swap` of `K ⊆ G × H` under `(g, h) ↦ (h, g)` is the volume of `K` under

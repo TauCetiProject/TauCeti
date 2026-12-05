@@ -76,9 +76,7 @@ theorem IsNormal.lieSubalgebra_le_solvableRadical (hI : I.IsNormal)
   have hle := FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_le H _
     hI.isSolvableRadicalCandidate_identityComponent
   rw [← I.lieSubalgebra_identityComponent]
-  intro d hd
-  rw [mem_lieSubalgebra_iff] at hd ⊢
-  exact fun x hx ↦ hd x (hle hx)
+  exact lieSubalgebra_antitone hle
 
 end TauCeti.HopfIdeal
 

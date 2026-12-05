@@ -56,6 +56,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   within their cosets; `Subgroup.isCosetSystem_comp_equiv_iff`: reindexing;
   `Subgroup.isCosetSystem_congr_of_mem`: changing the representative `g` of the double coset.
 * `Subgroup.isCosetSystem_out_mul`: the canonical coset system indexed by `H ⧸ (H ∩ gKg⁻¹)`.
+* `Subgroup.finite_support_doubleCoset_indicator`: finite support of a double coset indicator
+  on the left coset space.
 * `Subgroup.IsCosetSystem.natCard_eq_relIndex`: a coset system has `[H : H ∩ gKg⁻¹]` members.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
@@ -195,6 +197,18 @@ theorem isCosetSystem_out_mul (H K : Subgroup G) (g : G) :
   mem_doubleCoset i := mem_doubleCoset.mpr ⟨i.out, i.out.property, 1, K.one_mem, by simp⟩
   doubleCoset_subset_iUnion := (doubleCoset_eq_iUnion_leftCosets H K g).le
   injective := mk_out_mul_injective H K g
+
+/-- The indicator of `doubleCoset g H K` has finite support on the left cosets of `K`
+when `DecompQuotient H K g` is finite. -/
+theorem finite_support_doubleCoset_indicator {R : Type*} [Zero R] [One R]
+    (H K : Subgroup G) (g : G) [Finite (DecompQuotient H K g)] :
+    (Function.support fun q : G ⧸ K ↦ (doubleCoset g H K).indicator (1 : G → R) q.out).Finite := by
+  have hrange := (isCosetSystem_iff_injective_and_range_eq.mp (isCosetSystem_out_mul H K g)).2
+  refine (Set.finite_range (fun i : DecompQuotient H K g ↦
+    (((i.out : G) * g : G) : G ⧸ K))).subset ?_
+  intro q hq
+  rw [hrange]
+  exact ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
 
 namespace IsCosetSystem
 

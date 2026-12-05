@@ -23,13 +23,14 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.ODE.Regularity
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Connected.MetricSpace
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.ContinuousMap.Ascoli
@@ -318,7 +319,7 @@ theorem setLIntegral_norm_sq_sliceDefect_comp_neg_fst :
     simp [neg_lt]
   simp_rw [sliceDefect_comp_neg_fst, ← LinearIsometryEquiv.negFst_apply ℝ]
   rw [← hpre]
-  exact LinearIsometryEquiv.measurePreserving_negFst.setLIntegral_comp_preimage_emb
+  exact (LinearIsometryEquiv.measurePreserving_negFst volume volume).setLIntegral_comp_preimage_emb
     (negFst ℝ ℝ ℝ).toHomeomorph.measurableEmbedding
     (fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2)) _
 
@@ -1093,11 +1094,7 @@ theorem exists_pos_forall_eq_of_forall_dist_lt (hK : IsCompact K) (hX : Continuo
   -- Periodic solutions are `C¹` loops with vanishing defect, so a subsequence of the `x n`
   -- converges uniformly to a periodic solution `z` in `K`.
   have hderiv (n : ℕ) : deriv (x n) = fun t ↦ X t (x n t) := funext fun t ↦ (hx n t).deriv
-  have hC1 (n : ℕ) : ContDiff ℝ 1 (x n) := by
-    refine contDiff_one_iff_deriv.2 ⟨fun t ↦ (hx n t).differentiableAt, ?_⟩
-    rw [hderiv]
-    exact hX.comp (continuous_id.prodMk
-      (continuous_iff_continuousAt.2 fun t ↦ (hx n t).continuousAt))
+  have hC1 (n : ℕ) : ContDiff ℝ 1 (x n) := contDiff_one_of_hasDerivAt hX (hx n)
   obtain ⟨ψ, hψ, z, hzper, hz, hzK, hxz⟩ :=
     exists_periodic_hasDerivAt_tendstoUniformly_of_tendsto_integral_deriv_sub hC1 hxper hK hxK hX
       hXper (by simp [hderiv])
@@ -1273,9 +1270,8 @@ theorem tendstoUniformlyOn_sliceDefect_of_fderiv (hX : Continuous (uncurry X))
     (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
       (fun t ↦ (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) l (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect X u (s, t)) 0 l (Icc 0 1) := by
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hx₁ : ContDiff ℝ 1 x := contDiff_one_iff_deriv.2 ⟨fun t ↦ (hx t).differentiableAt,
-    by rw [funext fun t ↦ (hx t).deriv]; exact hX.comp (continuous_id.prodMk hxc)⟩
+  have hx₁ : ContDiff ℝ 1 x := contDiff_one_of_hasDerivAt hX hx
+  have hxc : Continuous x := hx₁.continuous
   have h := isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous
     (P := fun q : ℝ × V × (ℝ × ℝ →L[ℝ] V) ↦ q.2.2 (0, 1) - X q.1 q.2.1)
     ((continuous_snd.snd.clm_apply continuous_const).sub

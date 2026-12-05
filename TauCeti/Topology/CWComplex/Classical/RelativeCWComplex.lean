@@ -94,7 +94,7 @@ private lemma skeletonObj_succ_hom_ext {Y : TopCat.{w}} {φ φ' : skeletonObj C 
       (skeletonFunctor C).map (homOfLE n.le_succ) ≫ φ')
     (h : ∀ j, cellDiskHom j ≫ φ = cellDiskHom j ≫ φ') : φ = φ' := by
   ext ⟨x, hx⟩
-  obtain hx' | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_or_exists_map hx
+  obtain hx' | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_succ_iff.1 hx
   · exact ConcreteCategory.congr_hom h₀ ⟨x, hx'⟩
   · have hz : cellDiskHom j
         ((diskHomeomorphClosedBall n).symm ⟨y, mem_closedBall_zero_iff.2 hy.le⟩) =

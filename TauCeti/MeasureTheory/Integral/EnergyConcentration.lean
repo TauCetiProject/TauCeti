@@ -122,6 +122,8 @@ says that no energy is created by the pieces together.
   at least `δ`.
 * `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`: a lower bound of the lower limits of the
   energies of all balls about a point is at most the mass there.
+* `TauCeti.le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff`: the same bound for a
+  limit density integrable off a finite set.
 * `TauCeti.forall_eventually_le_setIntegral_ball_inter_of_subset`: energy concentrating at a point
   relative to a set concentrates there relative to every open subset containing the point.
 * `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`:
@@ -504,6 +506,22 @@ theorem le_ofReal_of_tendsto_setIntegral_ball {e : ℕ → X → ℝ} {f : X →
   -- The punctured energy tends to zero with the radius.
   refine ge_of_tendsto ((ENNReal.continuous_ofReal.tendsto _).comp ?_) hle
   simpa using tendsto_const_nhds.add (tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr hf)
+
+/-- **Bounds by the mass at a point, for a limit integrable off a finite set.** The bound
+`TauCeti.le_ofReal_of_tendsto_setIntegral_ball` when the density `f` is integrable on `Ω` off a
+finite set `Z`, as the limit densities of
+`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le` are: small balls
+about `z`, punctured at `z`, avoid `Z`. -/
+theorem le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff {e : ℕ → X → ℝ} {f : X → ℝ}
+    {Z : Set X} {z : X} {m : ℝ} {a : ℝ≥0∞} (hΩ : IsOpen Ω) (hZ : Z.Finite) (hz : z ∈ Ω)
+    (hf : IntegrableOn f (Ω \ Z) μ) (he : ∀ n, IntegrableOn (e n) Ω μ)
+    (he0 : ∀ n, ∀ y ∈ Ω, 0 ≤ e n y)
+    (hm : ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e n y ∂μ) atTop
+      (𝓝 (m + ∫ y in ball z ε \ {z}, f y ∂μ)))
+    (ha : ∀ ε > 0, a ≤ liminf (fun n ↦ ∫⁻ y in ball z ε, ENNReal.ofReal (e n y) ∂μ) atTop) :
+    a ≤ ENNReal.ofReal m := by
+  obtain ⟨r, hr, -, hrZ⟩ := exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ hZ hz
+  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr (hf.mono_set hrZ) he he0 hm ha
 
 /-- **Concentration in a smaller open set.** If energy at least `δ` of densities `e i ≥ 0`,
 integrable on `Ω`, concentrates at `z` relative to `Ω`, that is, for every `ε > 0` eventually

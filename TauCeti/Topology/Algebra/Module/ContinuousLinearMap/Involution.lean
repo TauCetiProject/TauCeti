@@ -46,6 +46,10 @@ with the boundary condition.
 * `ContinuousLinearMap.eigenspaceNegEquiv`: a map `J` with `J² = -1` anticommuting with `σ`
   identifies the `μ`- and `-μ`-eigenspaces of `σ`, and
   `ContinuousLinearMap.restrictEigenspace_comp_eigenspaceNegEquiv` intertwines the restrictions.
+* `ContinuousLinearEquiv.restrictEigenspaceNeg`: more generally, an isomorphism `g : X ≃L Y` with
+  `σ_Y ∘ g = -(g ∘ σ_X)` maps the `μ`-eigenspace of `σ_X` onto the `-μ`-eigenspace of `σ_Y`, and
+  `ContinuousLinearMap.restrictEigenspace_comp_restrictEigenspaceNeg` intertwines the restrictions
+  of operators conjugated by such isomorphisms.
 * `ContinuousLinearMap.finrank_ker_eq_two_mul_finrank_ker_restrictEigenspace`,
   `ContinuousLinearMap.finrank_coker_eq_two_mul_finrank_coker_restrictEigenspace` and
   `ContinuousLinearMap.index_eq_two_mul_index_restrictEigenspace`: the kernel, cokernel and index
@@ -179,28 +183,76 @@ theorem bijective_iff_bijective_restrictEigenspace_one_and_neg_one (T : X →L[�
 
 end Involution
 
+end ContinuousLinearMap
+
+/-! ### Isomorphisms anticommuting with the involutions -/
+
+namespace ContinuousLinearEquiv
+
+open Module Module.End
+
+section Anticommute
+
+variable {𝕜 X Y : Type*} [CommRing 𝕜]
+variable [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
+variable [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
+
+/-- An isomorphism `g : X ≃L Y` anticommuting with `σX` and `σY`, that is `σY ∘ g = -(g ∘ σX)`,
+maps the `μ`-eigenspace of `σX` isomorphically onto the `-μ`-eigenspace of `σY`, with inverse the
+restriction of `g⁻¹`. -/
+def restrictEigenspaceNeg (g : X ≃L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}
+    (hg : σY.comp (g : X →L[𝕜] Y) = -(g : X →L[𝕜] Y).comp σX) (μ : 𝕜) :
+    eigenspace (σX : End 𝕜 X) μ ≃L[𝕜] eigenspace (σY : End 𝕜 Y) (-μ) :=
+  have hgx (x : X) : σY (g x) = -g (σX x) := congr($hg x)
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    ((g : X →L[𝕜] Y).restrict fun x hx ↦ by
+      rw [mem_eigenspace_iff] at hx ⊢
+      simp only [ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe] at hx ⊢
+      rw [hgx, hx, map_smul, neg_smul])
+    ((g.symm : Y →L[𝕜] X).restrict fun y hy ↦ by
+      rw [mem_eigenspace_iff] at hy ⊢
+      simp only [ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe] at hy ⊢
+      have hy' := hgx (g.symm y)
+      rw [g.apply_symm_apply, hy, neg_smul, neg_inj] at hy'
+      exact g.injective (by rw [map_smul, g.apply_symm_apply, hy']))
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (by simp))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext (by simp))
+
+@[simp]
+lemma coe_restrictEigenspaceNeg_apply (g : X ≃L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}
+    (hg : σY.comp (g : X →L[𝕜] Y) = -(g : X →L[𝕜] Y).comp σX) (μ : 𝕜)
+    (x : eigenspace (σX : End 𝕜 X) μ) :
+    (g.restrictEigenspaceNeg hg μ x : Y) = g x :=
+  (rfl)
+
+@[simp]
+lemma coe_restrictEigenspaceNeg_symm_apply (g : X ≃L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}
+    (hg : σY.comp (g : X →L[𝕜] Y) = -(g : X →L[𝕜] Y).comp σX) (μ : 𝕜)
+    (y : eigenspace (σY : End 𝕜 Y) (-μ)) :
+    ((g.restrictEigenspaceNeg hg μ).symm y : X) = g.symm y :=
+  (rfl)
+
+end Anticommute
+
+end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+open Module Module.End
+
 section Anticommute
 
 variable {𝕜 X : Type*} [CommRing 𝕜]
 variable [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X] [IsTopologicalAddGroup X]
 
 /-- A continuous linear map `J` with `J² = -1` anticommuting with `σ` maps the `μ`-eigenspace of
-`σ` isomorphically onto its `-μ`-eigenspace, with inverse `-J`. -/
+`σ` isomorphically onto its `-μ`-eigenspace, with inverse `-J`
+(`ContinuousLinearEquiv.restrictEigenspaceNeg` for the isomorphism `J`). -/
 def eigenspaceNegEquiv {σ J : X →L[𝕜] X} (hJ : J.comp J = -ContinuousLinearMap.id 𝕜 X)
     (hJσ : σ.comp J = -J.comp σ) (μ : 𝕜) :
     eigenspace (σ : End 𝕜 X) μ ≃L[𝕜] eigenspace (σ : End 𝕜 X) (-μ) :=
-  have hJσx (x : X) : σ (J x) = -J (σ x) := congr($hJσ x)
-  ContinuousLinearEquiv.ofContinuousLinearMap
-    (J.restrict fun x hx ↦ by
-      rw [mem_eigenspace_iff] at hx ⊢
-      simp only [coe_coe] at hx ⊢
-      rw [hJσx, hx, map_smul, neg_smul])
-    ((-J).restrict fun x hx ↦ by
-      rw [mem_eigenspace_iff] at hx ⊢
-      simp only [coe_coe, neg_apply, map_neg] at hx ⊢
-      rw [hJσx, hx, map_smul, neg_smul, neg_neg, smul_neg])
-    (ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by simpa using congr(-$hJ x))
-    (ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by simpa using congr(-$hJ x))
+  (ContinuousLinearEquiv.ofContinuousLinearMap J (-J)
+    (by simpa using congr(-$hJ)) (by simpa using congr(-$hJ))).restrictEigenspaceNeg hJσ μ
 
 @[simp]
 lemma coe_eigenspaceNegEquiv_apply {σ J : X →L[𝕜] X}
@@ -218,8 +270,29 @@ lemma coe_eigenspaceNegEquiv_symm_apply {σ J : X →L[𝕜] X}
 
 variable {Y : Type*} [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
 
+variable {X' Y' : Type*}
+variable [AddCommGroup X'] [Module 𝕜 X'] [TopologicalSpace X'] [IsTopologicalAddGroup X']
+variable [AddCommGroup Y'] [Module 𝕜 Y'] [TopologicalSpace Y'] [IsTopologicalAddGroup Y']
+
+omit [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y] in
+/-- If isomorphisms `g` and `g'` anticommuting with the involutions conjugate an operator `T`
+commuting with them to an operator `T'`, `T' ∘ g = g' ∘ T`, then they conjugate the restriction of
+`T` to the `μ`-eigenspaces to the restriction of `T'` to the `-μ`-eigenspaces
+(`ContinuousLinearEquiv.restrictEigenspaceNeg`). -/
+lemma restrictEigenspace_comp_restrictEigenspaceNeg {T : X →L[𝕜] Y} {T' : X' →L[𝕜] Y'}
+    {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y} {σX' : X' →L[𝕜] X'} {σY' : Y' →L[𝕜] Y'}
+    (hT : T.comp σX = σY.comp T) (hT' : T'.comp σX' = σY'.comp T') {g : X ≃L[𝕜] X'}
+    {g' : Y ≃L[𝕜] Y'} (hg : σX'.comp (g : X →L[𝕜] X') = -(g : X →L[𝕜] X').comp σX)
+    (hg' : σY'.comp (g' : Y →L[𝕜] Y') = -(g' : Y →L[𝕜] Y').comp σY)
+    (hTg : T'.comp (g : X →L[𝕜] X') = (g' : Y →L[𝕜] Y').comp T) (μ : 𝕜) :
+    (T'.restrictEigenspace hT' (-μ)).comp (g.restrictEigenspaceNeg hg μ : _ →L[𝕜] _) =
+      (g'.restrictEigenspaceNeg hg' μ : _ →L[𝕜] _).comp (T.restrictEigenspace hT μ) := by
+  ext x
+  simpa using congr($hTg x)
+
 /-- An operator commuting with `σ` and `J` intertwines its restrictions to the `μ`- and
-`-μ`-eigenspaces through `eigenspaceNegEquiv`. -/
+`-μ`-eigenspaces through `eigenspaceNegEquiv` (the case `g = J` of
+`ContinuousLinearMap.restrictEigenspace_comp_restrictEigenspaceNeg`). -/
 lemma restrictEigenspace_comp_eigenspaceNegEquiv (T : X →L[𝕜] Y) {σX JX : X →L[𝕜] X}
     {σY JY : Y →L[𝕜] Y} (hJX : JX.comp JX = -ContinuousLinearMap.id 𝕜 X)
     (hJσX : σX.comp JX = -JX.comp σX) (hJY : JY.comp JY = -ContinuousLinearMap.id 𝕜 Y)
@@ -227,8 +300,8 @@ lemma restrictEigenspace_comp_eigenspaceNegEquiv (T : X →L[𝕜] Y) {σX JX : 
     (hTJ : T.comp JX = JY.comp T) (μ : 𝕜) :
     (T.restrictEigenspace hT (-μ)).comp (eigenspaceNegEquiv hJX hJσX μ : _ →L[𝕜] _) =
       (eigenspaceNegEquiv hJY hJσY μ : _ →L[𝕜] _).comp (T.restrictEigenspace hT μ) := by
-  ext x
-  simpa using congr($hTJ x)
+  apply restrictEigenspace_comp_restrictEigenspaceNeg
+  exact hTJ
 
 end Anticommute
 
@@ -298,3 +371,4 @@ theorem index_eq_two_mul_index_restrictEigenspace (T : X →L[𝕜] Y)
 end Doubling
 
 end ContinuousLinearMap
+

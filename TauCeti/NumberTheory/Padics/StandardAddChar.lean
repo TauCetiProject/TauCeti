@@ -28,8 +28,8 @@ convention: on a rational number `a / p ^ k` it is `exp (2πi a / p ^ k)`, so `�
 
 ## Main results
 
-* `TauCeti.continuous_padicAddChar`, `TauCeti.padicAddChar_ne_one`: `ψ_p` is continuous and
-  nontrivial.
+* `TauCeti.isLocallyConstant_padicAddChar`, `TauCeti.continuous_padicAddChar`,
+  `TauCeti.padicAddChar_ne_one`: `ψ_p` is locally constant, continuous and nontrivial.
 * `TauCeti.padicAddChar_apply_of_norm_le_one`: `ψ_p` is trivial on `ℤ_p`.
 * `TauCeti.forall_padicAddChar_mul_eq_one_iff`: the annihilator of `ℤ_p` under
   `(x, y) ↦ ψ_p (x y)` is `ℤ_p`.
@@ -69,9 +69,14 @@ theorem padicAddChar_apply_of_norm_le_one {x : ℚ_[p]} (hx : ‖x‖ ≤ 1) : p
   exact adicCompletionAddChar_apply_of_mem
     (Padic.adicCompletionEquiv_mem_adicCompletionIntegers_iff.mpr hx)
 
+/-- `ψ_p` is locally constant, being trivial on the open subgroup `ℤ_p`. -/
+theorem isLocallyConstant_padicAddChar : IsLocallyConstant (padicAddChar p) :=
+  isLocallyConstant_adicCompletionAddChar.comp_continuous
+    (map_continuous (Padic.adicCompletionEquiv (𝓞 ℚ) _))
+
 /-- `ψ_p` is continuous. -/
 theorem continuous_padicAddChar : Continuous (padicAddChar p) :=
-  continuous_adicCompletionAddChar.comp (map_continuous (Padic.adicCompletionEquiv (𝓞 ℚ) _))
+  isLocallyConstant_padicAddChar.continuous
 
 /-- **The annihilator of `ℤ_p` is `ℤ_p`.** For `y ∈ ℚ_p`, `ψ_p (x y) = 1` for every `x ∈ ℤ_p`
 exactly when `y ∈ ℤ_p`, because the different of `ℚ` is trivial. -/

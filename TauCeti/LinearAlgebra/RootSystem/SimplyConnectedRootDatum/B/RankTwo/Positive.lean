@@ -46,8 +46,7 @@ of its coordinates. It is tagged `simp↓` so that it fires at `b2Index 0` and `
 @[simp↓] theorem height_flip_b2Index (k : Fin 8) :
     (typeBSimplyConnectedBase 2).flip.height (b2Index k) = b2Coroot k 0 + b2Coroot k 1 := by
   -- The coordinate sum takes the value `1` on both simple coroots, the standard basis vectors.
-  have h := apply_root_eq_height_zsmul (typeBSimplyConnectedRootDatum 2).flip
-    (typeBSimplyConnectedBase 2).flip
+  have h := (typeBSimplyConnectedBase 2).flip.apply_root_eq_height_zsmul
     (Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 0 + Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 1)
     (c := 1) ?_ (b2Index k)
   · rw [flip_root, coroot_b2Index] at h

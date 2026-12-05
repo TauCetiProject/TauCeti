@@ -595,10 +595,13 @@ metrics on the normal bundles of the pieces of `i'`, and `g j` fibre metrics on 
 corresponding to them under the normal maps induced by `dσ`, such as their pullbacks
 (`TauCeti.SmoothEmbedding.comapNormalContMDiffRiemannianMetric`). Let the negative normal spaces
 have local frames indexed by finite types `κ j`, so that they form the negative normal bundles
-`ν⁻ j` of `f ∘ σ` and `ν'⁻ j` of `f`. Let `a : ℤ → ℝ` be monotone and `a q < c < a (q + 1)` such
-that the band `f⁻¹[a q, a (q + 1)]` is compact with `c` its only critical value, and let `Θ j` be
-smooth Morse–Bott normal forms of `f` along the pieces on the level `c`, defined on the zero
-sections with `f (Θ j v) = c + ½ Hessₛ (v, v)` on their sources, as
+`ν⁻ j` of `f ∘ σ` and `ν'⁻ j` of `f`; when the `g j` are smooth, the frames for `f ∘ σ` follow from
+those for `f`
+(`TauCeti.IsMorseBottFamily.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph`).
+Let `a : ℤ → ℝ` be monotone and `a q < c < a (q + 1)` such that the band `f⁻¹[a q, a (q + 1)]`
+is compact with `c` its only critical value, and let `Θ j` be smooth Morse–Bott normal forms of `f`
+along the pieces on the level `c`, defined on the zero sections with
+`f (Θ j v) = c + ½ Hessₛ (v, v)` on their sources, as
 `exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq` provides (in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`).
 

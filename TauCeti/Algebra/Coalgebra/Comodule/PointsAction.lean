@@ -666,6 +666,13 @@ lemma pointsRepresentation_apply (g : WithConv (H →ₐ[R] A)) :
   change endOfPoint V g.ofConv = _
   rfl
 
+variable (V) in
+/-- Powers of a point act as powers of its action. -/
+@[simp]
+lemma endOfPoint_pow (g : WithConv (H →ₐ[R] A)) (n : ℕ) :
+    endOfPoint V (g ^ n).ofConv = endOfPoint V g.ofConv ^ n := by
+  rw [← pointsRepresentation_apply, map_pow, pointsRepresentation_apply]
+
 end Bialgebra
 
 section HopfAlgebra

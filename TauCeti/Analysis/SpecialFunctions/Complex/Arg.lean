@@ -15,7 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -47,6 +48,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 
 * `Complex.arg_div_eq_sub_arg_iff`: `arg (x / y) = arg x - arg y` exactly when
   `arg x - arg y ∈ (-π, π]`.
+* `Complex.arg_le_arg_iff_of_sub_mem_Ioc`: in this range, the sign of the determinant
+  of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
@@ -56,6 +59,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   parts do not have the same strict sign have arguments adding up to a value in `(-π, π)`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
+* `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
+* `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
   `arg w = π / 2 - arctan (re w / im w)`.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
@@ -133,6 +139,19 @@ theorem arg_div_eq_sub_arg_iff {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
   rw [← arg_coe_angle_toReal_eq_arg, arg_div_coe_angle hx₀ hy₀, ← Real.Angle.coe_sub,
     Real.Angle.toReal_coe_eq_self_iff_mem_Ioc]
 
+/-- When the difference of the arguments is in `(-π, π]`, their order is detected
+by the sign of the determinant of their real and imaginary parts. -/
+theorem arg_le_arg_iff_of_sub_mem_Ioc {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (h : y.arg - x.arg ∈ Set.Ioc (-π) π) :
+    x.arg ≤ y.arg ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+  have harg : arg (y / x) = y.arg - x.arg := (arg_div_eq_sub_arg_iff hy hx).2 h
+  have hnorm : 0 < normSq x := normSq_pos.mpr hx
+  calc
+    x.arg ≤ y.arg ↔ 0 ≤ (y / x).im := by rw [← sub_nonneg, ← harg, arg_nonneg_iff]
+    _ ↔ 0 ≤ (y.im * x.re - y.re * x.im) / normSq x := by rw [div_im, ← sub_div]
+    _ ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+      rw [le_div_iff₀ hnorm, zero_mul, mul_comm y.im, mul_comm y.re]
+
 /-- The argument of a quotient plus that of the denominator is the argument of the numerator up
 to a multiple of `2π`. -/
 theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
@@ -188,6 +207,25 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
       (arg_nonneg_iff.2 hw.le).lt_of_ne' fun h ↦ hw.ne' (arg_eq_zero_iff.1 h).2
     have hπ := arg_lt_pi_iff.2 (Or.inr hw.ne')
     constructor <;> linarith
+
+/-- On the right half-plane the principal argument is an arctangent:
+`arg w = arctan (im w / re w)` for `re w > 0`. -/
+theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
+  have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
+  rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
+`re w > 0`. -/
+theorem norm_mul_exp_arctan_mul_I {w : ℂ} (hw : 0 < w.re) :
+    (‖w‖ : ℂ) * exp ((Real.arctan (w.im / w.re) : ℂ) * I) = w := by
+  rw [← arg_eq_arctan_of_re_pos hw]
+  exact norm_mul_exp_arg_mul_I w
+
+/-- The polar form of a positive shifted natural number plus a purely imaginary number. -/
+theorem norm_mul_exp_arctan_natCast_add_one_add_mul_I (n : ℕ) (η : ℝ) :
+    (‖(n : ℂ) + 1 + η * I‖ : ℂ) * exp ((Real.arctan (η / ((n : ℝ) + 1)) : ℂ) * I) =
+      (n : ℂ) + 1 + η * I := by
+  simpa using norm_mul_exp_arctan_mul_I (re_natCast_add_one_add_mul_I_pos n η)
 
 /-- In the open upper half-plane the argument is measured from the imaginary axis by an arctangent:
 `arg w = π / 2 - arctan (re w / im w)`. -/

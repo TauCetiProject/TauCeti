@@ -130,7 +130,8 @@ theorem isLocalizationAway_of_isOpen (S : Subring A) (hS : IsOpen (S : Set A)) (
     (hs : IsTopologicallyNilpotent (s : A)) (hu : IsUnit (s : A)) :
     IsLocalization.Away s A := by
   refine IsLocalization.Away.mk s hu (fun x ↦ ?_) (fun a b hab ↦ ?_)
-  · obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hs hS x
+  · obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hs
+      (hS.mem_nhds S.zero_mem) x
     exact ⟨n, ⟨_, hn⟩, rfl⟩
   · exact ⟨0, by simpa using Subtype.ext hab⟩
 
@@ -140,7 +141,8 @@ theorem exists_dvd_pow_of_isTopologicallyNilpotent (S : Subring A) (hS : IsOpen 
     {a b : S} (ha : IsUnit (a : A)) (hb : IsTopologicallyNilpotent (b : A)) :
     ∃ n : ℕ, a ∣ b ^ n := by
   obtain ⟨u, hu⟩ := ha
-  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hb hS (↑u⁻¹ : A)
+  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hb
+    (hS.mem_nhds S.zero_mem) (↑u⁻¹ : A)
   exact ⟨n, ⟨_, hn⟩, Subtype.ext <| by simp [← hu]⟩
 
 /-- **The ambient ring is the localisation of an open subring at its ambient units.** If an open
@@ -197,7 +199,8 @@ theorem exists_pow_smul_mem (S : Subring A) (hS : IsOpen (S : Set A)) {s : A}
       rw [smul_add]; exact M₀.add_mem hx' hy'
   | smul c x _ ih =>
       obtain ⟨k, hk⟩ := ih
-      obtain ⟨i, hi⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hs hS c
+      obtain ⟨i, hi⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hs
+        (hS.mem_nhds S.zero_mem) c
       rw [mul_comm] at hi
       refine ⟨i + k, ?_⟩
       have he : s ^ (i + k) • (c • x) = (⟨s ^ i * c, hi⟩ : S) • (s ^ k • x) := by
@@ -259,7 +262,8 @@ theorem exists_pow_smul_le_pow_smul_of_isUnit (S : Subring A) (hS : IsOpen (S : 
     ∃ k : ℕ, (⟨t, ht0⟩ : S) ^ k • M₀
       ≤ (⟨s, hs0⟩ : S) ^ n • M₀ := by
   obtain ⟨u, rfl⟩ := hs
-  obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent ht hS ((↑u⁻¹ : A) ^ n)
+  obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent ht
+    (hS.mem_nhds S.zero_mem) ((↑u⁻¹ : A) ^ n)
   rw [mul_comm] at hk
   refine ⟨k, fun x hx ↦ ?_⟩
   obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
