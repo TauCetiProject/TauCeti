@@ -65,6 +65,18 @@ noncomputable section
 open MeasureTheory Filter Set TopologicalSpace TestFunction Module
 open scoped ENNReal NNReal Topology SchwartzMap Distributions ContDiff
 
+namespace TauCeti
+
+/-- An integer order `k` with `k p > n` for a natural number `n`, such as the dimension, is at
+least one: it is not zero, since `0 · p = 0 ≤ n`. -/
+theorem one_le_of_natCast_lt_mul {n k : ℕ} {p : ℝ} (h : (n : ℝ) < k * p) : (1 : ℝ) ≤ k :=
+  Nat.one_le_cast.2 <| Nat.pos_of_ne_zero <| by
+    rintro rfl
+    simp only [Nat.cast_zero, zero_mul] at h
+    exact (Nat.cast_nonneg n).not_gt h
+
+end TauCeti
+
 namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -214,11 +226,8 @@ theorem isLocallyMemSobolevAt_ofFun_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥
     (hb' : ∀ ℓ : B →L[ℝ] ℝ,
       (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x) :
     (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x :=
-  isLocallyMemSobolevAt_ofFun_bilin_of_one_le hp
-    (Nat.one_le_cast.2 <| Nat.pos_of_ne_zero <| by
-      rintro rfl
-      simp only [Nat.cast_zero, zero_mul] at hkp
-      linarith [(finrank ℝ E).cast_nonneg (α := ℝ)]) hkp ha hb hg ha' hb'
+  isLocallyMemSobolevAt_ofFun_bilin_of_one_le hp (TauCeti.one_le_of_natCast_lt_mul hkp) hkp ha hb
+    hg ha' hb'
 
 /-- **Products of locally `H^s` functions above half the dimension.** Let `n < 2 s`, where `n` is
 the dimension of `E`, for a real order `s`. If the real components of `a` and of `b` are `H^s`

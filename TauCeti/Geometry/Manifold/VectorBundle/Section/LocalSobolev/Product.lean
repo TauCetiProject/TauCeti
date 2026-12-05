@@ -244,11 +244,8 @@ theorem isLocallyMemSobolevAt_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : �
     (hux : IsLocallyMemSobolevAt k p (ofSection I G u) x)
     (hvx : IsLocallyMemSobolevAt k p (ofSection I G' v) x) :
     IsLocallyMemSobolevAt k p (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x :=
-  isLocallyMemSobolevAt_ofSection_bilin_of_one_le hp
-    (Nat.one_le_cast.2 <| Nat.pos_of_ne_zero <| by
-      rintro rfl
-      simp only [Nat.cast_zero, zero_mul] at hkp
-      linarith [(finrank ℝ E).cast_nonneg (α := ℝ)]) hkp Q hu hv hux hvx
+  isLocallyMemSobolevAt_ofSection_bilin_of_one_le hp (one_le_of_natCast_lt_mul hkp) hkp Q hu hv
+    hux hvx
 
 /-- **Products of locally `H^s` sections above half the dimension.** Let `Q : W × W' → W₂` be a
 smooth fibrewise bilinear map and `n < 2 s`, where `n` is the dimension of `M`, for a real order

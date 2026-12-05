@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
+import TauCeti.Analysis.Sobolev.BesselPotential.Local.Product
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
@@ -39,7 +40,7 @@ integrable sections `u` of `W` and `v` of `W'`:
 Membership in these spaces with respect to a square chart partition is local regularity at every
 point (`TauCeti.SquareChartPartition.memSobolev_iff_forall_isLocallySobolevAt`,
 `TauCeti.SquareChartPartition.memBesselPotential_iff_forall_isLocallyMemSobolevAt`), and so the
-two statements are the pointwise product rules
+three statements are the pointwise product rules
 `TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul`,
 `TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin` and
 `TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_one_le`. They do not depend
@@ -181,11 +182,8 @@ theorem memBesselPotential_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ�
     (huA : A.MemBesselPotential k p (ofSection I G u))
     (hvA : A'.MemBesselPotential k p (ofSection I G' v)) :
     A₂.MemBesselPotential k p (ofSection I G₂ fun y ↦ Q y (u y) (v y)) :=
-  memBesselPotential_ofSection_bilin_of_one_le A₂ Q hp
-    (Nat.one_le_cast.2 <| Nat.pos_of_ne_zero <| by
-      rintro rfl
-      simp only [Nat.cast_zero, zero_mul] at hkp
-      linarith [(finrank ℝ E).cast_nonneg (α := ℝ)]) hkp hu hv huA hvA
+  memBesselPotential_ofSection_bilin_of_one_le A₂ Q hp (one_le_of_natCast_lt_mul hkp) hkp hu hv
+    huA hvA
 
 end TauCeti.SquareChartPartition
 
