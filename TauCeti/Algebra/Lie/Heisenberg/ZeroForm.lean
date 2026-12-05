@@ -2,11 +2,6 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
-
-The zero-level oscillator and normal-ordered field formulas are based on Fedor K. Popov
-and Leonardo Rastelli, VOA/Examples/HeisenbergFock.lean and HeisenbergVertex.lean,
-revision faedf8eb9e3fe275d3ac09e645aac694e496e965. The complete identification below
-is derived from these formulas using the native reconstruction and generation APIs.
 -/
 module
 
@@ -27,6 +22,11 @@ When the Fock algebra is a rational algebra, its complete state-field map is the
 differential-algebra vertex algebra for the creation translation derivation. This additional
 rational structure is needed to state that existing construction, not for the preceding
 zero-form product statements. This supplies the zero-form check in AffineLieAlgebras A7.1.
+
+The zero-level oscillator and normal-ordered field formulas are based on Fedor K. Popov
+and Leonardo Rastelli, VOA/Examples/HeisenbergFock.lean and HeisenbergVertex.lean,
+revision faedf8eb9e3fe275d3ac09e645aac694e496e965. The complete identification below
+is derived from these formulas using the native reconstruction and generation APIs.
 -/
 
 public section
