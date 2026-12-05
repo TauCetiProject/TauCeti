@@ -190,7 +190,7 @@ theorem tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFo
     (h₀ : ∀ m, wW m t₀ = ∑ i ∈ K m, ⟪e i, w t₀⟫_ℝ • e i) :
     Tendsto (fun m ↦ ∫ t in Ioo t₀ t₁, ‖u t - uW m t‖ ^ 2) atTop (𝓝 0) ∧
       TendstoUniformlyOn wW w atTop (Icc t₀ t₁) := by
-  obtain ⟨A, hα, hβ, hA_apply, hΛ, hG⟩ :=
+  obtain ⟨A, hα, hβ, hA_apply, hmeas, hΛ, hG⟩ :=
     exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   have heqA := ae_add_apply_eq_of_energyFormH1 hA_apply heq
   refine
@@ -198,11 +198,9 @@ theorem tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFo
     (f := f) hcoercive₀ (energyFormH1L0_comm hcoeff₀ hsymm₀) W1p0.valueL_injective
     (fun i ↦ by rw [W1p0.valueL_apply]; exact hφ i)
     (fun i v ↦ by rw [energyFormH1L0_apply, W1p0.valueL_apply, W1p0.valueL_apply]; exact heig i v)
-    hK hd hu hu' hα hβ hG (fun v z ↦ ?_) hΛ heqA hw hae hW huW huW' (fun m ↦ ?_) hwW haeW h₀
-  · exact (aestronglyMeasurable_energyFormH1 ha hb hc _ _).congr
-      (by filter_upwards [hA_apply] with t hAt using (hAt v z).symm)
-  · filter_upwards [hA_apply, heqW m] with t hAt heqt k
-    rw [hAt, heqt]
+    hK hd hu hu' hα hβ hG hmeas hΛ heqA hw hae hW huW huW' (fun m ↦ ?_) hwW haeW h₀
+  filter_upwards [hA_apply, heqW m] with t hAt heqt k
+  rw [hAt, heqt]
 
 /-- **Galerkin approximations of the parabolic Dirichlet problem.** Under the hypotheses on the
 coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, let
@@ -251,12 +249,9 @@ theorem exists_galerkinSolution_and_norm_sq_add_mul_integral_le_energyFormH1 [De
           (‖W1p0.valueL (x : W1p0 mu Omega 2)‖ ^ 2 + (lam / 2)⁻¹ * ∫ s in t₀..t, ‖f s‖ ^ 2) := by
   -- `have` then `obtain`: destructuring the applications directly times out in elaboration.
   have hA := exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
-  obtain ⟨A, hα, hβ, hA_apply, hΛ, hG⟩ := hA
+  obtain ⟨A, hα, hβ, hA_apply, hmeas, hΛ, hG⟩ := hA
   have hinj : Function.Injective (W1p0.valueL ∘ S.subtypeₗᵢ) :=
     W1p0.valueL_injective.comp Subtype.val_injective
-  have hmeas : ∀ v z, AEStronglyMeasurable (fun t ↦ A t v z) (volume.restrict (Ioo t₀ t₁)) :=
-    fun v z ↦ (aestronglyMeasurable_energyFormH1 ha hb hc _ _).congr
-      (by filter_upwards [hA_apply] with t hAt using (hAt v z).symm)
   have hex := exists_galerkinSolution_and_norm_sq_add_mul_integral_le S.subtypeₗᵢ hinj hmeas
     hΛ hf hα hβ hG x
   obtain ⟨uS, uS', hu, hu₀, hu2, hu'2, hd, heq, hE⟩ := hex
