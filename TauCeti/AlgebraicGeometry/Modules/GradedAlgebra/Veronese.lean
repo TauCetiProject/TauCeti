@@ -71,6 +71,9 @@ private lemma of_veronese_gOne :
         (GradedMonoid.GOne.one (A := fun k ↦ Γ((A.veronese d).X k, U)))) = 1 := by
   rw [sections_gOne_def]
   -- Fold the two applications into the application of the composite before rewriting it.
+  -- `rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]` cannot do this: the
+  -- section `ε 1` has type `(sectionsFunctor U).obj (𝟙_ _)`, which is `Γ(𝟙_ _, U)` only after
+  -- unfolding `sectionsFunctor`, so `rw` finds no instance of the `comp_apply` pattern.
   change DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * 0)
     (((A.veronese d).toMon.one ≫ eqToHom (A.veronese_X d 0)).app U
       (Functor.LaxMonoidal.ε (Scheme.Modules.sectionsFunctor U) 1)) = 1
@@ -93,6 +96,9 @@ private lemma of_veronese_gMul {i j : ℕ} (x : Γ((A.veronese d).X i, U))
         DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * j) ((eqToHom (A.veronese_X d j)).app U y) := by
   rw [sections_gMul_def, DirectSum.of_mul_of, sections_gMul_def]
   -- Fold the transported product into the application of the composite before rewriting it.
+  -- As in `of_veronese_gOne`, `rw [← ConcreteCategory.comp_apply]` cannot do this: in `x ⊗ₜ y`
+  -- the section `x : Γ(_, U)` is used at type `(sectionsFunctor U).obj _`, which agree only
+  -- after unfolding `sectionsFunctor`, so `rw` finds no instance of the `comp_apply` pattern.
   change DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * (i + j))
     ((((A.veronese d).toMon.mul i j ≫ eqToHom (A.veronese_X d (i + j))).app U)
       (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (x ⊗ₜ y))) = _
@@ -129,22 +135,41 @@ lemma veroneseSectionsAlgHom_of (k : ℕ)
       DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * k) ((eqToHom (A.veronese_X d k)).app U x) :=
   (DirectSum.toAlgebra_apply _ _ _ _ _ _).trans (DirectSum.toSemiring_of _ _ _ _ _)
 
+/-- Transporting a section of `A_{dk}` back to the degree-`k` component of the Veronese
+subalgebra and then forward along `veronese_X` recovers it. -/
+private lemma eqToHom_app_veronese_X_inv (k : ℕ) (y : Γ(A.X (d * k), U)) :
+    (eqToHom (A.veronese_X d k)).app U
+        (((Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))).inv y) = y :=
+  (Scheme.Modules.sectionsFunctor_map_hom_apply U (eqToHom (A.veronese_X d k)) _).symm.trans
+    (((Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))).inv_hom_id_apply y)
+
+/-- Transporting a section of the degree-`k` component of the Veronese subalgebra forward along
+`veronese_X` and then back recovers it. -/
+private lemma inv_eqToHom_app_veronese_X (k : ℕ) (x : Γ((A.veronese d).X k, U)) :
+    ((Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))).inv
+        ((eqToHom (A.veronese_X d k)).app U x) = x :=
+  (congrArg _
+    (Scheme.Modules.sectionsFunctor_map_hom_apply U (eqToHom (A.veronese_X d k)) x).symm).trans
+    (((Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))).hom_inv_id_apply x)
+
 /-- A homogeneous section in degree `d k` lifts along the Veronese sections map by
 transporting it back to the degree-`k` component of the Veronese subalgebra. -/
 private lemma veroneseSectionsAlgHom_of_inv (k : ℕ) (y : Γ(A.X (d * k), U)) :
     A.veroneseSectionsAlgHom d U
         (DirectSum.of (fun k ↦ Γ((A.veronese d).X k, U)) k
           (((Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))).inv y)) =
-      DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * k) y := by
-  let e := (Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))
-  calc
-    _ = DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * k)
-        ((eqToHom (A.veronese_X d k)).app U (e.inv y)) :=
-      A.veroneseSectionsAlgHom_of d U k (e.inv y)
-    _ = DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * k) (e.hom (e.inv y)) :=
-      congrArg _
-        (Scheme.Modules.sectionsFunctor_map_hom_apply U (eqToHom (A.veronese_X d k)) _).symm
-    _ = _ := congrArg _ (e.inv_hom_id_apply y)
+      DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * k) y :=
+  (A.veroneseSectionsAlgHom_of d U k _).trans (congrArg _ (A.eqToHom_app_veronese_X_inv d U k y))
+
+/-- The homomorphism `veroneseSectionsAlgHom` carries the degree-`k` summand of the graded
+sections of the Veronese subalgebra into the degree-`d k` summand of the graded sections of
+`A`. -/
+theorem veroneseSectionsAlgHom_mem_gradedSectionsGrading {k : ℕ}
+    {x : ⨁ k, Γ((A.veronese d).X k, U)} (hx : x ∈ (A.veronese d).gradedSectionsGrading U k) :
+    A.veroneseSectionsAlgHom d U x ∈ A.gradedSectionsGrading U (d * k) := by
+  obtain ⟨y, rfl⟩ := DirectSum.mem_summand.mp hx
+  rw [veroneseSectionsAlgHom_of]
+  exact A.of_mem_gradedSectionsGrading (d * k) _
 
 /-- The degree-`d k` component of the image of `x` under `veroneseSectionsAlgHom` is the
 degree-`k` component of `x`. -/
@@ -180,13 +205,9 @@ lemma veroneseSectionsAlgHom_apply_eq_zero_of_not_dvd
 lemma injective_veroneseSectionsAlgHom (hd : d ≠ 0) :
     Function.Injective (A.veroneseSectionsAlgHom d U) := fun x y h ↦
   DFinsupp.ext fun k ↦ by
-    let e := (Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))
     have hk := congrArg (fun z ↦ z (d * k)) h
     simp only [veroneseSectionsAlgHom_apply_mul A d U hd] at hk
-    exact e.toLinearEquiv.injective
-      ((Scheme.Modules.sectionsFunctor_map_hom_apply U (eqToHom (A.veronese_X d k)) (x k)).trans
-        (hk.trans
-          (Scheme.Modules.sectionsFunctor_map_hom_apply U (eqToHom (A.veronese_X d k)) _).symm))
+    rw [← A.inv_eqToHom_app_veronese_X d U k (x k), hk, inv_eqToHom_app_veronese_X]
 
 /-- The image of `veroneseSectionsAlgHom` is the Veronese subalgebra of the graded ring of
 sections of `A`. -/
@@ -198,8 +219,10 @@ lemma range_veroneseSectionsAlgHom :
     induction x using DirectSum.induction_on with
     | zero => rw [map_zero]; exact zero_mem _
     | of k y =>
-      rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, veroneseSectionsAlgHom_of]
-      exact TauCeti.GradedAlgebra.mem_veronese_of_mem (A.of_mem_gradedSectionsGrading (d * k) _)
+      rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+      exact TauCeti.GradedAlgebra.mem_veronese_of_mem
+        (A.veroneseSectionsAlgHom_mem_gradedSectionsGrading d U
+          ((A.veronese d).of_mem_gradedSectionsGrading k y))
     | add x y hx hy => rw [map_add]; exact add_mem hx hy
   · apply (TauCeti.GradedAlgebra.veronese_le_iff).mpr
     intro k x hx
@@ -233,15 +256,10 @@ lemma veroneseSectionsEquiv_symm_apply (hd : d ≠ 0)
     (A.veroneseSectionsEquiv d U hd).symm y k =
       ((Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))).inv
         (y.val (d * k)) := by
-  let e := (Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))
   have hmap : A.veroneseSectionsAlgHom d U ((A.veroneseSectionsEquiv d U hd).symm y) =
       y.val := by
     rw [← coe_veroneseSectionsEquiv A d U hd, AlgEquiv.apply_symm_apply]
-  have h : e.hom ((A.veroneseSectionsEquiv d U hd).symm y k) = y.val (d * k) :=
-    (Scheme.Modules.sectionsFunctor_map_hom_apply U (eqToHom (A.veronese_X d k)) _).trans
-      ((A.veroneseSectionsAlgHom_apply_mul d U hd _ k).symm.trans
-        (congrArg (fun z ↦ z (d * k)) hmap))
-  exact (e.hom_inv_id_apply _).symm.trans (congrArg e.inv h)
+  rw [← hmap, veroneseSectionsAlgHom_apply_mul A d U hd, inv_eqToHom_app_veronese_X]
 
 /-- The isomorphism `veroneseSectionsEquiv` carries the degree-`k` summand of the graded sections
 of the Veronese subalgebra into the degree-`k` part of the Veronese grading. -/
@@ -250,10 +268,8 @@ theorem veroneseSectionsEquiv_mem_veroneseGrading (hd : d ≠ 0)
     (hx : x ∈ (A.veronese d).gradedSectionsGrading U k) :
     A.veroneseSectionsEquiv d U hd x ∈
       TauCeti.GradedAlgebra.veroneseGrading (A.gradedSectionsGrading U) d k := by
-  obtain ⟨y, rfl⟩ := DirectSum.mem_summand.mp hx
-  rw [TauCeti.GradedAlgebra.mem_veroneseGrading, coe_veroneseSectionsEquiv,
-    veroneseSectionsAlgHom_of A d U k y]
-  exact A.of_mem_gradedSectionsGrading (d * k) _
+  rw [TauCeti.GradedAlgebra.mem_veroneseGrading, coe_veroneseSectionsEquiv]
+  exact A.veroneseSectionsAlgHom_mem_gradedSectionsGrading d U hx
 
 /-- The isomorphism `veroneseSectionsEquiv` carries the degree-`k` summand of the graded sections
 of the Veronese subalgebra onto the degree-`k` part of the Veronese grading. -/
@@ -267,8 +283,8 @@ theorem map_veroneseSectionsEquiv_gradedSectionsGrading
     exact A.veroneseSectionsEquiv_mem_veroneseGrading d U hd hx
   · have hx' := TauCeti.GradedAlgebra.mem_veroneseGrading.mp hx
     obtain ⟨y, hy⟩ := DirectSum.mem_summand.mp hx'
-    let e := (Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))
-    refine ⟨DirectSum.of (fun k ↦ Γ((A.veronese d).X k, U)) k (e.inv y),
+    refine ⟨DirectSum.of (fun k ↦ Γ((A.veronese d).X k, U)) k
+      (((Scheme.Modules.sectionsFunctor U).mapIso (eqToIso (A.veronese_X d k))).inv y),
       (A.veronese d).of_mem_gradedSectionsGrading k _, Subtype.ext ?_⟩
     simp only [AlgEquiv.toLinearEquiv_toLinearMap, AlgEquiv.toLinearMap_apply]
     rw [coe_veroneseSectionsEquiv A d U hd, veroneseSectionsAlgHom_of_inv]
@@ -284,10 +300,8 @@ def veroneseSectionsGradedHom :
       (A.veroneseSectionsAlgHom d U).mem_range_self x).toRingHom
   map_mem {k x} hx := by
     apply TauCeti.GradedAlgebra.mem_veroneseGrading.mpr
-    obtain ⟨y, rfl⟩ := DirectSum.mem_summand.mp hx
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.coe_codRestrict,
-      veroneseSectionsAlgHom_of]
-    exact A.of_mem_gradedSectionsGrading (d * k) _
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.coe_codRestrict]
+    exact A.veroneseSectionsAlgHom_mem_gradedSectionsGrading d U hx
 
 /-- The graded Veronese sections homomorphism acts in the ambient section ring by
 `veroneseSectionsAlgHom`. -/
