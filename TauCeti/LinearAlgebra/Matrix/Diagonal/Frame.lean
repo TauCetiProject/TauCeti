@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 /-!
@@ -21,7 +22,6 @@ This file develops the matrix algebra for diagonal-power factorizations
 of period matrices from Hodge frames:
 
 - **Inversion and entry bounds** (`inv_mul_eq_mul_diagonal_neg_zpow`,
-  `zpow_eq_algebraMap_pow_toNat_mul_zpow`,
   `apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`,
   `inv_apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`):
   inverting `M * Y = W * diag (t ^ k i)` gives `M⁻¹ * W = Y * diag (t ^ (-k i))`; when `P` has
@@ -66,16 +66,6 @@ theorem inv_mul_eq_mul_diagonal_neg_zpow
   have h1 := congrArg (fun X ↦ M⁻¹.val * X * Matrix.diagonal fun i ↦ ((t ^ (-k i) : Kˣ) : K)) hM
   simpa [Matrix.mul_assoc, hdiag] using h1.symm
 
-/-- If `t : Kˣ` is the image of `t₀ : R` under `algebraMap R K` and `s ≤ k`, then `(t ^ k : K)`
-factors as `algebraMap R K (t₀ ^ (k - s).toNat) * (t ^ s : K)`. -/
-theorem zpow_eq_algebraMap_pow_toNat_mul_zpow
-    {R K : Type*} [CommSemiring R] [Semiring K] [Algebra R K]
-    {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t) {s k : ℤ} (h : s ≤ k) :
-    ((t ^ k : Kˣ) : K) = algebraMap R K (t₀ ^ (k - s).toNat) * ((t ^ s : Kˣ) : K) := by
-  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr h)
-  have hk : k = (n : ℤ) + s := eq_add_of_sub_eq hn
-  simp [hk, ht, ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, zpow_add]
-
 section DiagonalZPow
 
 variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [CommSemiring K]
@@ -93,12 +83,14 @@ theorem apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
   have hB' : B = P.map (algebraMap R K) * (Matrix.diagonal fun m ↦ ((t ^ k m : Kˣ) : K)) *
       Q⁻¹.val.map (algebraMap R K) := by
     simpa [Matrix.mul_assoc, ← Matrix.map_mul] using congrArg (· * Q⁻¹.val.map (algebraMap R K)) hB
+  have htu : IsUnit (algebraMap R K t₀) := ht ▸ t.isUnit
+  have hteq : t = htu.unit := Units.ext ht.symm
   refine Submodule.mem_span_singleton.mpr
     ⟨∑ m : ι, P i m * Q⁻¹.val m l * t₀ ^ (k m - s).toNat, ?_⟩
   rw [hB', Algebra.smul_def, map_sum, Finset.sum_mul, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  simp only [Matrix.mul_diagonal, Matrix.map_apply,
-    zpow_eq_algebraMap_pow_toNat_mul_zpow ht (hk m), map_mul]
+  simp only [Matrix.mul_diagonal, Matrix.map_apply, hteq,
+    htu.val_unit_zpow_eq_mul_algebraMap_pow_of_le (hk m), map_mul]
   ring
 
 /-- If `M * Y = W * diag (t ^ k i)` with `M ∈ GL_ι(K)`, `W ∈ GL_ι(R)`, `Y` over `R`, `t : Kˣ` in
