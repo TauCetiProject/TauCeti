@@ -28,13 +28,14 @@ scalar function `φ` onto `g`.
 
 * `TauCeti.quasiMeasurePreserving_add_smul_prod`: the map lands in `t` without charging null sets
   when the segments starting in `s` lie in `t`.
-* `TauCeti.integrable_comp_add_smul_prod`: integrability along the unit segment.
-* `TauCeti.integrable_smul_comp_add_smul_prod`, `TauCeti.integrable_comp_sub_smul_smul_prod`:
-  joint integrability of `ψ x • g (x + r • h)` and `φ (y - r • h) • g y` for `g` locally
-  integrable on a set containing the swept-out segments.
-* `TauCeti.locallyIntegrableOn_setIntegral_comp_add_smul`: the integral of `g` along the
+* `MeasureTheory.Integrable.comp_add_smul_prod`: integrability along the unit segment.
+* `MeasureTheory.AEStronglyMeasurable.integrable_smul_comp_add_smul_prod`,
+  `Continuous.integrable_comp_sub_smul_smul_prod`: joint integrability of
+  `ψ x • g (x + r • h)` and `φ (y - r • h) • g y` for `g` locally integrable on a set containing
+  the swept-out segments.
+* `IsLocallyClosed.locallyIntegrableOn_setIntegral_comp_add_smul`: the integral of `g` along the
   segments is locally integrable.
-* `TauCeti.integral_intervalIntegral_comp_sub_smul_smul`: the Fubini identity
+* `Continuous.integral_intervalIntegral_comp_sub_smul_smul`: the Fubini identity
   `∫ (∫ r in 0..1, φ (y - r • h)) • g y dy = ∫ φ x • (∫ r in (0, 1], g (x + r • h)) dx`.
 -/
 
@@ -44,11 +45,11 @@ noncomputable section
 
 open MeasureTheory Set
 
-namespace TauCeti
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {g : E → F} {h : E}
+
+namespace TauCeti
 
 /-- Moving the points of `s` along the segment `[0, 1] h` lands in `t` without charging null
 sets, as a map from the product of `μ` on `s` and Lebesgue measure on `(0, 1]`. -/
@@ -63,10 +64,12 @@ theorem quasiMeasurePreserving_add_smul_prod {s t : Set E}
     (Measure.restrict_mono_set μ
       (hst r (Ioc_subset_Icc_self hr)).subset_preimage).absolutelyContinuous
 
+end TauCeti
+
 omit [NormedSpace ℝ F] in
 /-- An integrable function stays integrable along the segment `[0, 1] h`, jointly in the point and
 the parameter. -/
-theorem integrable_comp_add_smul_prod {k : E → F} (hk : Integrable k μ) (h : E) :
+theorem MeasureTheory.Integrable.comp_add_smul_prod {k : E → F} (hk : Integrable k μ) (h : E) :
     Integrable (fun z : E × ℝ => k (z.1 + z.2 • h))
       (μ.prod (volume.restrict (Ioc (0 : ℝ) 1))) := by
   have hm : AEStronglyMeasurable (fun z : E × ℝ => k (z.1 + z.2 • h))
@@ -82,7 +85,7 @@ theorem integrable_comp_add_smul_prod {k : E → F} (hk : Integrable k μ) (h : 
 omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
 /-- The restriction of `g` to the compact set swept out by `K` along the segment `[0, 1] h` is
 integrable when that set lies in a set `t` on which `g` is locally integrable. -/
-theorem integrable_indicator_image_add_smul {t K : Set E} (hK : IsCompact K)
+theorem IsCompact.integrable_indicator_image_add_smul {t K : Set E} (hK : IsCompact K)
     (hKt : ∀ x ∈ K, ∀ r ∈ Icc (0 : ℝ) 1, x + r • h ∈ t) (hg : LocallyIntegrableOn g t μ) :
     Integrable (((fun z : E × ℝ => z.1 + z.2 • h) '' (K ×ˢ Icc 0 1)).indicator g) μ :=
   have hK' : IsCompact ((fun z : E × ℝ => z.1 + z.2 • h) '' (K ×ˢ Icc 0 1)) :=
@@ -92,14 +95,15 @@ theorem integrable_indicator_image_add_smul {t K : Set E} (hK : IsCompact K)
 
 /-- Let `ψ` be bounded and vanish outside a compact set `K` whose segments `K + [0, 1] h` lie in
 `t`. Then `(x, r) ↦ ψ x • g (x + r • h)` is integrable for every `g` locally integrable on `t`. -/
-theorem integrable_smul_comp_add_smul_prod {ψ : E → ℝ} (hψ : AEStronglyMeasurable ψ μ) {C : ℝ}
-    (hψC : ∀ x, ‖ψ x‖ ≤ C) {t K : Set E} (hK : IsCompact K) (hψK : ∀ x ∉ K, ψ x = 0)
+theorem MeasureTheory.AEStronglyMeasurable.integrable_smul_comp_add_smul_prod {ψ : E → ℝ}
+    (hψ : AEStronglyMeasurable ψ μ) {C : ℝ} (hψC : ∀ x, ‖ψ x‖ ≤ C) {t K : Set E} (hK : IsCompact K)
+    (hψK : ∀ x ∉ K, ψ x = 0)
     (hKt : ∀ x ∈ K, ∀ r ∈ Icc (0 : ℝ) 1, x + r • h ∈ t) (hg : LocallyIntegrableOn g t μ) :
     Integrable (fun z : E × ℝ => ψ z.1 • g (z.1 + z.2 • h))
       (μ.prod (volume.restrict (Ioc (0 : ℝ) 1))) := by
   set K' := (fun z : E × ℝ => z.1 + z.2 • h) '' (K ×ˢ Icc 0 1)
-  have hk : Integrable (K'.indicator g) μ := integrable_indicator_image_add_smul hK hKt hg
-  refine ((integrable_comp_add_smul_prod hk h).bdd_smul C
+  have hk : Integrable (K'.indicator g) μ := hK.integrable_indicator_image_add_smul hKt hg
+  refine ((hk.comp_add_smul_prod h).bdd_smul C
     (hψ.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst)
     (.of_forall fun z => hψC z.1)).congr ?_
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Ioc)]
@@ -112,7 +116,7 @@ theorem integrable_smul_comp_add_smul_prod {ψ : E → ℝ} (hψ : AEStronglyMea
 omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
 /-- Let `φ` be continuous with compact support whose segments `tsupport φ + [0, 1] h` lie in `t`.
 Then `(y, r) ↦ φ (y - r • h) • g y` is integrable for every `g` locally integrable on `t`. -/
-theorem integrable_comp_sub_smul_smul_prod {φ : E → ℝ} (hφ : Continuous φ)
+theorem Continuous.integrable_comp_sub_smul_smul_prod {φ : E → ℝ} (hφ : Continuous φ)
     (hφc : HasCompactSupport φ) {t : Set E}
     (hKt : ∀ x ∈ tsupport φ, ∀ r ∈ Icc (0 : ℝ) 1, x + r • h ∈ t)
     (hg : LocallyIntegrableOn g t μ) :
@@ -120,7 +124,7 @@ theorem integrable_comp_sub_smul_smul_prod {φ : E → ℝ} (hφ : Continuous φ
       (μ.prod (volume.restrict (Ioc (0 : ℝ) 1))) := by
   set K' := (fun z : E × ℝ => z.1 + z.2 • h) '' (tsupport φ ×ˢ Icc 0 1)
   have hk : Integrable (K'.indicator g) μ :=
-    integrable_indicator_image_add_smul hφc.isCompact hKt hg
+    hφc.isCompact.integrable_indicator_image_add_smul hKt hg
   obtain ⟨C, hC⟩ := hφ.bounded_above_of_compact_support hφc
   refine ((hk.comp_fst _).bdd_smul C
     (hφ.comp (by fun_prop : Continuous fun z : E × ℝ => z.1 - z.2 • h)).aestronglyMeasurable
@@ -135,12 +139,13 @@ theorem integrable_comp_sub_smul_smul_prod {φ : E → ℝ} (hφ : Continuous φ
 
 /-- The integral of `g` along the segments `x + [0, 1] h` is locally integrable on a locally
 closed set `s` whose segments lie in a set `t` on which `g` is locally integrable. -/
-theorem locallyIntegrableOn_setIntegral_comp_add_smul {s t : Set E} (hs : IsLocallyClosed s)
+theorem IsLocallyClosed.locallyIntegrableOn_setIntegral_comp_add_smul {s t : Set E}
+    (hs : IsLocallyClosed s)
     (hst : ∀ r ∈ Icc (0 : ℝ) 1, MapsTo (· + r • h) s t) (hg : LocallyIntegrableOn g t μ) :
     LocallyIntegrableOn (fun x => ∫ r in Ioc (0 : ℝ) 1, g (x + r • h)) s μ := by
   refine (locallyIntegrableOn_iff hs).2 fun K hKs hK => ?_
-  have hint := (integrable_smul_comp_add_smul_prod (ψ := K.indicator 1) (C := 1)
-    ((stronglyMeasurable_const.indicator hK.measurableSet).aestronglyMeasurable)
+  have hint := ((stronglyMeasurable_const.indicator hK.measurableSet).aestronglyMeasurable
+    |>.integrable_smul_comp_add_smul_prod (ψ := K.indicator 1) (C := 1)
     (fun x => (norm_indicator_le_norm_self _ x).trans_eq (by simp)) hK
     (fun x hx => indicator_of_notMem hx _) (fun x hx r hr => hst r hr (hKs hx))
     hg).integral_prod_left
@@ -149,15 +154,15 @@ theorem locallyIntegrableOn_setIntegral_comp_add_smul {s t : Set E} (hs : IsLoca
 
 /-- Fubini's theorem and translation invariance move the segment average of `φ` onto `g`:
 `∫ (∫ r in 0..1, φ (y - r • h)) • g y dy = ∫ φ x • (∫ r in (0, 1], g (x + r • h)) dx`. -/
-theorem integral_intervalIntegral_comp_sub_smul_smul [CompleteSpace F] {φ : E → ℝ}
+theorem Continuous.integral_intervalIntegral_comp_sub_smul_smul [CompleteSpace F] {φ : E → ℝ}
     (hφ : Continuous φ) (hφc : HasCompactSupport φ) {t : Set E}
     (hKt : ∀ x ∈ tsupport φ, ∀ r ∈ Icc (0 : ℝ) 1, x + r • h ∈ t)
     (hg : LocallyIntegrableOn g t μ) :
     ∫ y, (∫ r in (0 : ℝ)..1, φ (y - r • h)) • g y ∂μ =
       ∫ x, φ x • (∫ r in Ioc (0 : ℝ) 1, g (x + r • h)) ∂μ := by
-  have hF := integrable_comp_sub_smul_smul_prod hφ hφc hKt hg
+  have hF := hφ.integrable_comp_sub_smul_smul_prod hφc hKt hg
   obtain ⟨C, hC⟩ := hφ.bounded_above_of_compact_support hφc
-  have hG := integrable_smul_comp_add_smul_prod hφ.aestronglyMeasurable hC hφc.isCompact
+  have hG := hφ.aestronglyMeasurable.integrable_smul_comp_add_smul_prod hC hφc.isCompact
     (fun x hx => image_eq_zero_of_notMem_tsupport hx) hKt hg
   calc ∫ y, (∫ r in (0 : ℝ)..1, φ (y - r • h)) • g y ∂μ
       = ∫ y, (∫ r in Ioc (0 : ℝ) 1, φ (y - r • h) • g y) ∂μ := by
@@ -174,5 +179,3 @@ theorem integral_intervalIntegral_comp_sub_smul_smul [CompleteSpace F] {φ : E �
     _ = ∫ x, φ x • (∫ r in Ioc (0 : ℝ) 1, g (x + r • h)) ∂μ := by
         congr 1 with x
         rw [integral_smul]
-
-end TauCeti

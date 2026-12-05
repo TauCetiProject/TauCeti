@@ -123,7 +123,7 @@ private theorem integral_smul_comp_add_sub_eq (hfg : HasWeakLineDerivOn μ Ω f 
       _ = ∫ y, Φ y • g y ∂μ := by rw [hweak, neg_neg]
   rw [hleft]
   simp only [hΦ]
-  exact integral_intervalIntegral_comp_sub_smul_smul φ.continuous φ.hasCompactSupport hKΩ hg
+  exact φ.continuous.integral_intervalIntegral_comp_sub_smul_smul φ.hasCompactSupport hKΩ hg
 
 /-- **The fundamental theorem of calculus along lines for weak derivatives.** Let `g` be the weak
 derivative of `f` in the direction `h` on `Ω`. If the segments `x + [0, 1] h` starting at the
@@ -139,7 +139,7 @@ theorem HasWeakLineDerivOn.ae_restrict_comp_add_sub_eq_intervalIntegral
   have hf := hfg.locallyIntegrableOn
   have hinc : LocallyIntegrableOn (fun x => f (x + h) - f x) V μ :=
     (hf.comp_add_right_of_mapsTo hV1).sub (hf.mono_set hV0)
-  have hH := locallyIntegrableOn_setIntegral_comp_add_smul V.isOpen.isLocallyClosed hVΩ
+  have hH := V.isOpen.isLocallyClosed.locallyIntegrableOn_setIntegral_comp_add_smul hVΩ
     hfg.locallyIntegrableOn_deriv
   have hzero := V.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero (hinc.sub hH)
     fun ψ hψ hψc hψV => by
