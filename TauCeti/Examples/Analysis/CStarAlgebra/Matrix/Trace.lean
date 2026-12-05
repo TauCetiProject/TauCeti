@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 
