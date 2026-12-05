@@ -57,12 +57,6 @@ lemma isFiniteOverGenericPoints_pullback_fst_comp :
   have hY := Y.isFiniteOverGenericPoints
   rw [← w f] at hX ⊢
   rw [← w g] at hY
-  have : LocallyOfFiniteType (f.hom.left ≫ Z.hom) := by
-    rw [w f]
-    infer_instance
-  have : LocallyOfFiniteType (g.hom.left ≫ Z.hom) := by
-    rw [w g]
-    infer_instance
   exact hX.pullback_fst_comp_comp hY
 
 variable [IsLocallyNoetherian S]
