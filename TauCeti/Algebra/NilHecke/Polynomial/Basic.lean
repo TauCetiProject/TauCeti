@@ -107,6 +107,27 @@ theorem polynomialRepresentation_d (r : Fin (n - 1)) :
         (j := ⟨r + 1, by omega⟩) (mt Fin.mk.inj (by omega)) :=
   lift_d _ r
 
+/-- The polynomial module of the presented nilHecke algebra. -/
+instance : Module (NilHeckeAlgebra R n) (MvPolynomial (Fin n) R) :=
+  Module.compHom _ (polynomialRepresentation R n).toRingHom
+
+/-- Scalar multiplication by a nilHecke element is its polynomial operator. -/
+@[simp]
+theorem smul_eq_polynomialRepresentation (a : NilHeckeAlgebra R n)
+    (p : MvPolynomial (Fin n) R) : a • p = polynomialRepresentation R n a p := (rfl)
+
+/-- The nilHecke action agrees with the coefficient-ring action on scalars. -/
+instance : IsScalarTower R (NilHeckeAlgebra R n) (MvPolynomial (Fin n) R) :=
+  IsScalarTower.of_algebraMap_smul fun r p ↦ by
+    simp [Algebra.algebraMap_eq_smul_one]
+
+/-- NilHecke operators commute with scalar multiplication by symmetric polynomials. -/
+instance : SMulCommClass (NilHeckeAlgebra R n) (symmetricSubalgebra (Fin n) R)
+    (MvPolynomial (Fin n) R) where
+  smul_comm a s p := by
+    simpa only [smul_eq_polynomialRepresentation] using
+      (polynomialRepresentation R n a).map_smul s p
+
 open scoped IsMulCommutative in
 /-- Evaluation at the commuting dot generators inside the presented nilHecke algebra. -/
 def polynomialMap : MvPolynomial (Fin n) R →ₐ[R] NilHeckeAlgebra R n := by
