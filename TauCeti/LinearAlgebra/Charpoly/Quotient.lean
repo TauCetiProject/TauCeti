@@ -42,7 +42,8 @@ multiplicative counterpart of the additivity of the trace `LinearMap.trace_eq_ad
 * `LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp`: the characteristic polynomial of an
   endomorphism divides that of any endomorphism containing it through an injective intertwiner.
 * `LinearMap.charpoly_dvd_of_surjective_of_comp_eq_comp`: the characteristic polynomial of an
-  endomorphism divides that of any endomorphism mapping onto it through a surjective intertwiner.
+  endomorphism of a finite free module divides that of any endomorphism mapping onto it through a
+  surjective intertwiner.
 
 * `LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ`: the characteristic polynomial of
   `f` is the product of those of its restriction to `W` and of the endomorphism it induces on
@@ -157,6 +158,45 @@ theorem charpoly_eq_mul_of_exact {i : N →ₗ[R] M} {π : M →ₗ[R] Q}
   rw [charpoly_eq_charpoly_restrict_mul_charpoly_mapQ (range i) f hW, ← hN', ← hQ',
     LinearEquiv.charpoly_conj, LinearEquiv.charpoly_conj]
 
+open Polynomial in
+/-- If a surjective linear map `p` between finite free modules satisfies `p.comp g = f.comp p`,
+the characteristic polynomial of `f` divides that of `g`. -/
+theorem charpoly_dvd_of_surjective_of_comp_eq_comp (f : Q →ₗ[R] Q) (g : M →ₗ[R] M)
+    (p : M →ₗ[R] Q) (hp : Function.Surjective p) (h : p.comp g = f.comp p) :
+    f.charpoly ∣ g.charpoly := by
+  -- `ker p` need not be free, but `ker p × Q ≃ M` is. For every `k`, the factorization along
+  -- `0 → ker p × Q → M × Q → Q → 0` gives `f.charpoly ∣ g.charpoly * k.charpoly`; taking
+  -- `k = 0` and `k = 1`, whose characteristic polynomials `X ^ n` and `(X - 1) ^ n` are coprime,
+  -- gives the result.
+  classical
+  have hW : ker p ≤ (ker p).comap g := fun x hx ↦ by
+    rw [Submodule.mem_comap, mem_ker, ← comp_apply, h, comp_apply, mem_ker.mp hx, map_zero]
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
+  let e := ((exact_subtype_ker_map p).splitSurjectiveEquiv (ker p).injective_subtype ⟨s, hs⟩).val
+  have : Module.Free R (ker p × Q) := .of_equiv e
+  have : Module.Finite R (ker p × Q) := .equiv e
+  have hex : Function.Exact ((ker p).subtype.prodMap (LinearMap.id : Q →ₗ[R] Q))
+      (p ∘ₗ fst R M Q) := by
+    rintro ⟨x, y⟩
+    refine ⟨fun hx ↦ ⟨(⟨x, hx⟩, y), rfl⟩, ?_⟩
+    rintro ⟨⟨⟨x', hx'⟩, y'⟩, hxy⟩
+    rw [← hxy]
+    exact hx'
+  have key (k : Q →ₗ[R] Q) : f.charpoly ∣ g.charpoly * k.charpoly := by
+    refine ⟨((g.restrict hW).prodMap k).charpoly, ?_⟩
+    rw [← charpoly_prodMap, charpoly_eq_mul_of_exact (π := p ∘ₗ fst R M Q) (f := g.prodMap k)
+      (fN := (g.restrict hW).prodMap k) (fQ := f)
+      ((ker p).injective_subtype.prodMap Function.injective_id)
+      (fun y ↦ let ⟨x, hx⟩ := hp y; ⟨(x, (0 : Q)), hx⟩) hex
+      (LinearMap.ext fun _ ↦ rfl) (LinearMap.ext fun x ↦ congr($h x.fst)), mul_comm]
+  let n := Fintype.card (Free.ChooseBasisIndex R Q)
+  have h0 : (0 : Q →ₗ[R] Q).charpoly = X ^ n := by simp [n, charpoly]
+  have h1 : (1 : Q →ₗ[R] Q).charpoly = (X - 1) ^ n := by simp [n, charpoly, Matrix.charpoly_one]
+  obtain ⟨u, v, huv⟩ :=
+    (show IsCoprime (X : R[X]) (X - 1) from ⟨1, -1, by ring⟩).pow (m := n) (n := n)
+  have := dvd_add (dvd_mul_of_dvd_right (key 0) u) (dvd_mul_of_dvd_right (key 1) v)
+  rwa [h0, h1, mul_left_comm, mul_left_comm v, ← mul_add, huv, mul_one] at this
+
 end LinearMap
 
 namespace LinearMap
@@ -185,17 +225,6 @@ theorem charpoly_dvd_of_injective_of_comp_eq_comp (f : V →ₗ[K] V) (g : U →
       (congrArg g (LinearEquiv.ofInjective_symm_apply j x))
   refine ⟨(W.mapQ W g hW).charpoly, ?_⟩
   rw [charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W g hW, ← he, e.charpoly_conj]
-
-/-- If a surjective linear map `p` satisfies `p.comp g = f.comp p`, the characteristic polynomial
-of `f` divides that of `g`. -/
-theorem charpoly_dvd_of_surjective_of_comp_eq_comp (f : V →ₗ[K] V) (g : U →ₗ[K] U)
-    (p : U →ₗ[K] V) (hp : Function.Surjective p) (h : p.comp g = f.comp p) :
-    f.charpoly ∣ g.charpoly := by
-  have hW : ker p ≤ (ker p).comap g := fun x hx ↦ by
-    rw [Submodule.mem_comap, mem_ker, ← comp_apply, h, comp_apply, mem_ker.mp hx, map_zero]
-  refine ⟨(g.restrict hW).charpoly, ?_⟩
-  rw [charpoly_eq_mul_of_exact (ker p).injective_subtype hp (exact_subtype_ker_map p)
-    (subtype_comp_restrict hW).symm h, mul_comm]
 
 open Polynomial in
 /-- An endomorphism of a finite-dimensional vector space that preserves a subspace `W` other than
