@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.Radial.Rescale
@@ -96,6 +95,23 @@ private theorem hasDerivAt_mul_rpow {d : ℕ} {r : ℝ} (hr : r ≠ 0) :
   field_simp
   ring
 
+/-- On `(-∞, 1]` the radial part `r ψ(r) = r / d` has derivative `1 / d`. -/
+private theorem hasDerivWithinAt_mul_ballProfile_Iic {d : ℕ} {r : ℝ} (hr : r ≤ 1) :
+    HasDerivWithinAt (fun t => t * ballProfile d t) (d : ℝ)⁻¹ (Iic 1) r :=
+  (hasDerivAt_mul_const _).hasDerivWithinAt.congr_of_mem
+    (fun t ht => by rw [ballProfile_of_le_one ht]) hr
+
+/-- On `[1, ∞)` the radial part `r ψ(r) = r ^ (1 - d) / d` has derivative `(1 - d) r⁻ᵈ / d`. -/
+private theorem hasDerivWithinAt_mul_ballProfile_Ici {d : ℕ} {r : ℝ} (hr : 1 ≤ r) :
+    HasDerivWithinAt (fun t => t * ballProfile d t) ((d : ℝ)⁻¹ * (1 - d) * r ^ (-(d : ℝ)))
+      (Ici 1) r :=
+  (hasDerivAt_mul_rpow (one_pos.trans_le hr).ne').hasDerivWithinAt.congr_of_mem
+    (fun t ht => by rw [ballProfile_of_one_le ht]) hr
+
+private theorem continuous_max_one_rpow (p : ℝ) : Continuous fun r : ℝ => max 1 r ^ p :=
+  (continuous_const.max continuous_id).rpow_const fun _ =>
+    Or.inl (zero_lt_one.trans_le (le_max_left _ _)).ne'
+
 /-- The radial part `r ↦ r ψ(r)` of the gradient is `1`-Lipschitz on `[0, ∞)`: its derivative is
 `1 / d` inside the unit ball and `(1 - d) r⁻ᵈ / d ∈ [-1, 0]` outside it. -/
 private theorem lipschitzOnWith_mul_ballProfile (d : ℕ) :
@@ -107,14 +123,11 @@ private theorem lipschitzOnWith_mul_ballProfile (d : ℕ) :
     intro r
     by_cases hr : r < 1
     · simp only [f', hr, ↓reduceIte]
-      refine ((hasDerivAt_mul_const _).congr_of_eventuallyEq ?_).hasDerivWithinAt
-      filter_upwards [Iio_mem_nhds hr] with t ht
-      rw [ballProfile_of_le_one (le_of_lt ht)]
+      exact ((hasDerivWithinAt_mul_ballProfile_Iic hr.le).hasDerivAt
+        (Iic_mem_nhds hr)).hasDerivWithinAt
     · simp only [f', hr, ↓reduceIte]
       have hr1 : 1 ≤ r := not_lt.1 hr
-      refine (hasDerivAt_mul_rpow (by linarith)).hasDerivWithinAt.congr_of_mem
-        (fun t ht => ?_) (mem_Ici.2 le_rfl)
-      rw [ballProfile_of_one_le (hr1.trans ht)]
+      exact (hasDerivWithinAt_mul_ballProfile_Ici hr1).mono (Ici_subset_Ici.2 hr1)
   have hbound : ∀ r : ℝ, ‖f' r‖ ≤ 1 := by
     intro r
     by_cases hr : r < 1
@@ -132,8 +145,7 @@ private theorem lipschitzOnWith_mul_ballProfile (d : ℕ) :
       rw [abs_mul, abs_of_nonneg hpow]
       nlinarith [abs_nonneg ((d : ℝ)⁻¹ * (1 - d))]
   have hcont : Continuous fun r : ℝ => r * ballProfile d r :=
-    continuous_id.mul (continuous_const.mul ((continuous_const.max continuous_id).rpow_const
-      fun r => Or.inl (zero_lt_one.trans_le (le_max_left _ _)).ne'))
+    continuous_id.mul (continuous_const.mul (continuous_max_one_rpow _))
   refine LipschitzOnWith.of_dist_le_mul fun r hr s hs => ?_
   -- By symmetry assume `s ≤ r`; the mean value inequality with right derivatives applies.
   wlog hsr : s ≤ r generalizing r s
@@ -154,8 +166,7 @@ private def ballPotential (x : E) : ℝ :=
 private theorem hasFDerivAt_ballPotential (x : E) :
     HasFDerivAt ballPotential (innerSL ℝ (radialRescale (ballProfile (finrank ℝ E)) x)) x := by
   have hk : Continuous fun t : ℝ => max 1 √t ^ (-(finrank ℝ E : ℝ)) :=
-    (continuous_const.max Real.continuous_sqrt).rpow_const fun t =>
-      Or.inl (zero_lt_one.trans_le (le_max_left _ _)).ne'
+    (continuous_max_one_rpow _).comp Real.continuous_sqrt
   have h : HasFDerivAt (ballPotential (E := E)) ((2 * finrank ℝ E : ℝ)⁻¹ •
       (max 1 √(‖x‖ ^ 2) ^ (-(finrank ℝ E : ℝ)) • (2 • innerSL ℝ x))) x :=
     ((hk.integral_hasStrictDerivAt 0 (‖x‖ ^ 2)).hasDerivAt.comp_hasFDerivAt x
@@ -250,22 +261,16 @@ private theorem not_differentiableAt_fderiv_ballPotential [Nontrivial E] {x₀ :
       simpa using hD
     exact (ContinuousLinearMap.apply ℝ ℝ x₀).differentiableAt.comp 1
       (h1.comp 1 (differentiableAt_id.smul_const x₀))
-  have hl : HasDerivWithinAt f (finrank ℝ E : ℝ)⁻¹ (Iic 1) 1 := by
-    refine (hasDerivAt_mul_const _).hasDerivWithinAt.congr_of_eventuallyEq ?_ ?_
-    · filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds one_pos), self_mem_nhdsWithin]
-        with t ht0 ht1
-      rw [hf t ht0, ballProfile_of_le_one ht1]
-    · rw [hf 1 one_pos, ballProfile_of_le_one le_rfl]
-  have hr : HasDerivWithinAt f ((finrank ℝ E : ℝ)⁻¹ * (1 - finrank ℝ E) * 1 ^ (-(finrank ℝ E : ℝ)))
-      (Ici 1) 1 := by
-    refine (hasDerivAt_mul_rpow one_ne_zero).hasDerivWithinAt.congr_of_eventuallyEq ?_ ?_
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      rw [hf t (one_pos.trans_le ht), ballProfile_of_one_le ht]
-    · rw [hf 1 one_pos, ballProfile_of_one_le le_rfl]
+  have hev : ∀ s : Set ℝ, f =ᶠ[𝓝[s] 1] fun t => t * ballProfile (finrank ℝ E) t := fun s =>
+    nhdsWithin_le_nhds (by filter_upwards [Ioi_mem_nhds one_pos] with t ht using hf t ht)
+  have hl := (hasDerivWithinAt_mul_ballProfile_Iic le_rfl).congr_of_eventuallyEq (hev _)
+    (hf 1 one_pos)
+  have hr := (hasDerivWithinAt_mul_ballProfile_Ici le_rfl).congr_of_eventuallyEq (hev _)
+    (hf 1 one_pos)
   have e1 := (uniqueDiffWithinAt_Iic 1).eq_deriv _ hfd.hasDerivAt.hasDerivWithinAt hl
   have e2 := (uniqueDiffWithinAt_Ici 1).eq_deriv _ hfd.hasDerivAt.hasDerivWithinAt hr
-  rw [Real.one_rpow, mul_one, mul_sub, mul_one, inv_mul_cancel₀ hd, e1] at e2
-  linarith
+  rw [e2] at e1
+  simp [hd] at e1
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 

@@ -19,7 +19,8 @@ For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRe
 normed space `E` is `ρ x = b ‖x‖ • x`: it moves each point along its ray from the origin,
 to `b r` times its position at radius `r = ‖x‖`. Only the values of `b` on `[0, ∞)` matter.
 The support conditions, the derivative at the origin and non-injectivity hold in any real normed
-space; the derivative away from the origin, smoothness and the Jacobian use an inner product.
+space; the derivative away from the origin, smoothness, the Jacobian and the Lipschitz bound use an
+inner product.
 
 Away from the origin, at a radius where `b` is differentiable, the derivative of `ρ` is
 `b r • id + (b' r / r) • ⟪x, ·⟫ x`: multiplication by `b r` on the orthogonal complement of `x` and
@@ -51,6 +52,8 @@ planes positive for the pulled-back symplectic form.
   away from and at the origin.
 * `TauCeti.contDiff_radialRescale`: smoothness for a profile smooth on `(0, ∞)` and vanishing near
   `0`.
+* `TauCeti.lipschitzWith_radialRescale`: if `r ↦ r * b r` is `K`-Lipschitz on `[0, ∞)`, then so
+  is the rescaling.
 * `TauCeti.det_fderiv_radialRescale`: the Jacobian `b r ^ (n - 1) * (b r + r * b' r)`.
 * `TauCeti.det_fderiv_radialRescale_nonneg`: the Jacobian is nonnegative for a nondecreasing
   profile vanishing near `0`.
@@ -195,8 +198,8 @@ theorem lipschitzWith_radialRescale {K : NNReal}
     simpa [Real.dist_eq] using hb.dist_le_mul r (mem_Ici.2 hr) s (mem_Ici.2 hs)
   have hbK : ∀ r : ℝ, 0 < r → |b r| ≤ K := fun r hr => by
     have h := hρ r 0 hr.le le_rfl
-    rw [zero_mul, sub_zero, sub_zero, abs_mul, abs_of_pos hr, mul_comm (K : ℝ)] at h
-    exact le_of_mul_le_mul_left h hr
+    simp only [zero_mul, sub_zero, abs_mul, abs_of_pos hr] at h
+    nlinarith
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
   have hcross : b ‖x‖ * b ‖y‖ * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) ≤ K ^ 2 * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) := by
     rcases eq_or_ne x 0 with rfl | hx
@@ -215,8 +218,8 @@ theorem lipschitzWith_radialRescale {K : NNReal}
       _ = _ := by rw [mul_pow, sq_abs]
   rw [dist_eq_norm, dist_eq_norm, radialRescale_apply, radialRescale_apply]
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [norm_sub_sq_real, mul_pow, norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left,
-    real_inner_smul_right, Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs, sq_abs]
+  simp only [norm_sub_sq_real, norm_smul, real_inner_smul_left, real_inner_smul_right,
+    Real.norm_eq_abs, mul_pow, sq_abs]
   nlinarith [hcross, hsq]
 
 /-- The Jacobian determinant of `x ↦ b ‖x‖ • x` away from the origin is
