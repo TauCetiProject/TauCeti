@@ -175,22 +175,8 @@ theorem prod_factorial_smul_hasseDeriv_add (a b : σ →₀ ℕ) :
     ((a + b).prod fun _ k ↦ k.factorial) • (hasseDeriv (a + b) : MvPowerSeries σ R →ₗ[R] _) =
       ((a.prod fun _ k ↦ k.factorial) • hasseDeriv a).comp
         ((b.prod fun _ k ↦ k.factorial) • hasseDeriv b) := by
-  classical
-  rw [LinearMap.smul_comp, LinearMap.comp_smul, hasseDeriv_comp, smul_smul, smul_smul]
-  congr 1
-  -- Coordinatewise this is `(aⱼ + bⱼ)! = aⱼ! * (bⱼ! * (aⱼ + bⱼ choose aⱼ))`; all four products run
-  -- over the union of the two supports.
-  have hs : (a + b).support ⊆ a.support ∪ b.support := Finsupp.support_add
-  have ha : a.support ⊆ a.support ∪ b.support := Finset.subset_union_left
-  have hb : b.support ⊆ a.support ∪ b.support := Finset.subset_union_right
-  rw [prod_of_support_subset _ hs _ fun _ _ ↦ Nat.factorial_zero,
-    prod_of_support_subset _ ha _ fun _ _ ↦ Nat.factorial_zero,
-    prod_of_support_subset _ hb _ fun _ _ ↦ Nat.factorial_zero,
-    prod_of_support_subset _ ha (fun j k ↦ (k + b j).choose k) fun _ _ ↦ Nat.choose_zero_right _,
-    ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [Finsupp.add_apply, add_comm (a j), ← Nat.add_choose_mul_factorial_mul_factorial (b j) (a j)]
-  ring
+  rw [LinearMap.smul_comp, LinearMap.comp_smul, hasseDeriv_comp, smul_smul, smul_smul,
+    prod_factorial_add]
 
 end Semiring
 
