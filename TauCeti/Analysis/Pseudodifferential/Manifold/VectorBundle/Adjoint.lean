@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame

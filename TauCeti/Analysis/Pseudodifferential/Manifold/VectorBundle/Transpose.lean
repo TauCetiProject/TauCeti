@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Distribu
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.MeasureTheory.Integral.ContinuousMap
