@@ -320,12 +320,7 @@ theorem range_infinityToPlus_eq_bot_iff :
     LinearMap.range (H.infinityToPlus h) = ⊥ ↔
       Module.finrank (ZMod 2)[X] (H.minusHomology χ h) = 0 := by
   obtain ⟨e⟩ := nonempty_range_infinityToPlus_linearEquiv_pi h
-  have hT : Nontrivial ((ZMod 2)[T;T⁻¹] ⧸
-      LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])) := by
-    refine ⟨⟨Submodule.Quotient.mk (T (-1)), 0, fun h0 => ?_⟩⟩
-    obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h0
-    exact T_notMem_range_toLaurent (n := -1) (by norm_num)
-      ⟨p, by simpa [algebraMap_eq_toLaurent] using hp⟩
+  have := nontrivial_quotient_range_algebraLinearMap (K := ZMod 2)
   rw [← not_iff_not, ← Ne, ← Submodule.nontrivial_iff_ne_bot, e.toEquiv.nontrivial_congr]
   refine ⟨fun hne hr => ?_, fun hr => Pi.nontrivial_at (⟨0, Nat.pos_of_ne_zero hr⟩ : Fin _)⟩
   rw [hr] at hne
