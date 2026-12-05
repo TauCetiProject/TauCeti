@@ -64,6 +64,9 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   element of `K` comes from `F` exactly when its image under a given complex embedding is real.
 * `NumberField.CMExtension.minpoly_eq_map_minpoly_of_star_eq`: for a CM extension `K / F` inside
   `ℂ`, the minimal polynomial over `K` of a real complex number is its minimal polynomial over `F`.
+* `Subfield.finrank_rat_toIntermediateField` and `Subfield.isTotallyReal_toIntermediateField`:
+  viewing a subfield, such as `K⁺`, as an intermediate field over `ℚ` keeps its degree and total
+  reality.
 * `NumberField.eq_one_or_eq_neg_one_of_pow_eq_one_of_mem_maximalRealSubfield`: in any number
   field, the roots of unity in the maximal real subfield are `±1`.
 * `IsPrimitiveRoot.notMem_maximalRealSubfield`: in a number field, a primitive `m`-th root of
@@ -218,6 +221,29 @@ theorem map_maximalRealSubfield {K K' : Type*} [Field K] [Field K'] (σ : K ≃+
     exact hx (ψ.comp (σ : K →+* K'))
   · have := hy (φ.comp (σ.symm : K' →+* K))
     simpa using this
+
+/-- A field isomorphism preserves the rational degree of the maximal real subfield. -/
+theorem _root_.RingEquiv.finrank_maximalRealSubfield_eq {K K' : Type*}
+    [Field K] [CharZero K] [Field K'] [CharZero K'] (e : K ≃+* K') :
+    Module.finrank ℚ (maximalRealSubfield K) = Module.finrank ℚ (maximalRealSubfield K') := by
+  let f : maximalRealSubfield K ≃+* maximalRealSubfield K' :=
+    (e.subringMap (s := (maximalRealSubfield K).toSubring)).trans
+      (RingEquiv.subfieldCongr (map_maximalRealSubfield e))
+  exact f.toRatAlgEquiv.toLinearEquiv.finrank_eq
+
+/-- Viewing a subfield of a field of characteristic zero as an intermediate field over `ℚ`
+keeps its degree over `ℚ`: `Subfield.toIntermediateField` changes neither the carrier nor the
+field operations. -/
+theorem _root_.Subfield.finrank_rat_toIntermediateField {K : Type*} [Field K] [CharZero K]
+    (E : Subfield K) (h : ∀ x : ℚ, algebraMap ℚ K x ∈ E) :
+    Module.finrank ℚ (E.toIntermediateField h) = Module.finrank ℚ E :=
+  rfl
+
+/-- Viewing a totally real subfield as an intermediate field over `ℚ` keeps it totally real. -/
+instance _root_.Subfield.isTotallyReal_toIntermediateField {K : Type*} [Field K] [CharZero K]
+    (E : Subfield K) [IsTotallyReal E] (h : ∀ x : ℚ, algebraMap ℚ K x ∈ E) :
+    IsTotallyReal (E.toIntermediateField h) :=
+  ‹IsTotallyReal E›
 
 end NumberField
 

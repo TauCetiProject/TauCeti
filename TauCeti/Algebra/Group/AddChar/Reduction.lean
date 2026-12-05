@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.Ideal.Maps
 import TauCeti.Algebra.Group.Hom.Lift
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Reducing an additive character modulo a principal ideal

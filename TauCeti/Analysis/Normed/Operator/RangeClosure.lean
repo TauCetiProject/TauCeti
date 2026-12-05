@@ -72,6 +72,11 @@ theorem isClosed_rangeClosure : IsClosed (R.rangeClosure : Set H) :=
 theorem mem_rangeClosure_iff {x : H} : x ∈ R.rangeClosure ↔ x ∈ closure (Set.range R) := by
   rw [← SetLike.mem_coe, rangeClosure, Submodule.topologicalClosure_coe, coe_range]
 
+/-- A closed set containing every value of a linear map contains each point of its range closure. -/
+theorem mem_of_mem_rangeClosure_of_forall {S : Set H} (hS : IsClosed S)
+    (h : ∀ u, R u ∈ S) {x : H} (hx : x ∈ R.rangeClosure) : x ∈ S :=
+  closure_minimal (Set.range_subset_iff.2 h) hS (R.mem_rangeClosure_iff.1 hx)
+
 /-- The closure of the range of `R` is the smallest closed subspace containing every `R u`. -/
 theorem rangeClosure_le_of_isClosed {S : Submodule 𝕜 H} (hS : IsClosed (S : Set H))
     (h : ∀ u, R u ∈ S) : R.rangeClosure ≤ S :=

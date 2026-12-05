@@ -8,13 +8,15 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.List
 public import Mathlib.Algebra.GroupWithZero.Nat
 public import Mathlib.Data.Nat.Log
+import Mathlib.Data.Nat.Find
 
 /-!
 # Integer logarithms and rounding to powers
 
 Appending a base-`b` digit `e < b` to a positive natural number `n` raises its integer logarithm
 by one: `Nat.log b (b * n + e) = Nat.log b n + 1`. This complements Mathlib's `Nat.log_mul_base`,
-which is the case `e = 0` with the factors in the other order.
+which is the case `e = 0` with the factors in the other order. Repeatedly halving `n ≥ 1` reaches
+a positive value below `K ≥ 2` within `log₂ n` steps.
 
 ## Main results
 
@@ -24,6 +26,8 @@ which is the case `e = 0` with the factors in the other order.
 * `Nat.add_log_le_log_mul`: `Nat.log b m + Nat.log b n ≤ Nat.log b (m * n)` for `m, n ≠ 0`.
 * `Nat.sum_map_log_le_log_prod`: the integer logarithms of the members of a list of positive
   natural numbers add up to at most the integer logarithm of their product.
+* `Nat.exists_div_pow_two_lt`: for `n ≥ 1` and `K ≥ 2`, the first halving `n / 2 ^ J` below `K`
+  is positive and has `J ≤ Nat.log 2 n`.
 -/
 
 public section
@@ -75,5 +79,21 @@ theorem sum_map_log_le_log_prod (b : ℕ) {l : List ℕ} (hl : 0 ∉ l) :
     simp only [List.map_cons, List.sum_cons, List.prod_cons]
     exact (Nat.add_le_add_left (ih hl.2) _).trans <| add_log_le_log_mul b (Ne.symm hl.1)
       (List.prod_ne_zero hl.2)
+
+/-- The first integer halving of `n` that goes below `K` stays positive and occurs in at most
+`log₂ n` steps, provided `n ≥ 1` and `K ≥ 2`. -/
+theorem exists_div_pow_two_lt {n K : ℕ} (hn : 1 ≤ n) (hK : 2 ≤ K) :
+    ∃ J : ℕ, J ≤ log 2 n ∧ (∀ j < J, K ≤ n / 2 ^ j) ∧ 1 ≤ n / 2 ^ J ∧ n / 2 ^ J < K := by
+  have hpow := pow_log_le_self 2 (by omega : n ≠ 0)
+  have hlast : n / 2 ^ log 2 n < K := by
+    apply (div_lt_iff_lt_mul (Nat.two_pow_pos _)).2
+    calc
+      n < 2 ^ (log 2 n + 1) := lt_pow_succ_log_self (by decide) n
+      _ ≤ K * 2 ^ log 2 n := by rw [pow_succ']; exact Nat.mul_le_mul_right _ hK
+  have hex : ∃ J : ℕ, n / 2 ^ J < K := ⟨log 2 n, hlast⟩
+  refine ⟨Nat.find hex, Nat.find_min' hex hlast, fun j hj ↦ ?_, ?_, Nat.find_spec hex⟩
+  · exact le_of_not_gt (Nat.find_min hex hj)
+  · apply (le_div_iff_mul_le (Nat.two_pow_pos _)).2
+    simpa using (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.find_min' hex hlast)).trans hpow
 
 end Nat

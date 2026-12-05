@@ -369,7 +369,7 @@ private theorem bijective_lift_relativeProjTwistingSheafMul
     TensorProduct.ext' fun s t ↦ by
       obtain ⟨a, rfl⟩ := (chartLinearEquiv f hW hf m).surjective s
       obtain ⟨b, rfl⟩ := (chartLinearEquiv f hW hf n).surjective t
-      simp only [e, LinearEquiv.coe_coe, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+      simp only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
         LinearEquiv.symm_apply_apply, TensorProduct.lid_tmul, TensorProduct.lift.tmul]
       -- the substantive step: the basis sections `fᵐ` and `fⁿ` multiply to `fᵐ⁺ⁿ`
       simp only [chartLinearEquiv_apply, map_smul, LinearMap.smul_apply, mul_chartGen,

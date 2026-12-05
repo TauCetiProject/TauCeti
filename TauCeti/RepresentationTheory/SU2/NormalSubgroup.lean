@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.ConjugacyClasses
-import TauCeti.Algebra.Quaternion.ComplexMatrix
+import TauCeti.RepresentationTheory.SU2.Euler
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -39,7 +39,8 @@ double cover, the classification says that **`SO(3)` is a simple group**
 Let `N` be a normal subgroup containing a noncentral element `g`. The trace classifies conjugacy
 classes in `SU(2)` (`TauCeti.SU2.isConj_iff_trace_eq`), so `N` contains the torus element
 `t = diag (e^{iθ}, e^{-iθ})` conjugate to `g`, and `sin θ ≠ 0` because `g ≠ ±1`. For the real
-rotation `k_φ = !![cos φ, sin φ; -sin φ, cos φ]` the commutator `t k_φ t⁻¹ k_φ⁻¹` lies in `N`, and
+rotation `k_φ = !![cos φ, sin φ; -sin φ, cos φ]`, the middle Euler factor
+`TauCeti.SU2.eulerMiddle (2 φ)`, the commutator `t k_φ t⁻¹ k_φ⁻¹` lies in `N`, and
 its trace is `2 - 4 sin² φ sin² θ`. As `φ` varies these traces fill the interval
 `[2 - 4 sin² θ, 2]`, so `N` contains every torus element `diag (e^{iψ}, e^{-iψ})` with
 `|ψ| ≤ 2 |sin θ|`. Products of such elements give every torus element, and every element of
@@ -71,7 +72,6 @@ public section
 noncomputable section
 
 open Matrix
-open scoped Quaternion
 
 namespace TauCeti
 
@@ -79,32 +79,17 @@ namespace SU2
 
 /-! ### Commutators of torus elements with real rotations -/
 
-/-- The real rotation matrix `!![cos φ, sin φ; -sin φ, cos φ]`, viewed as a complex matrix. -/
-private def rotationMatrix (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![(Real.cos φ : ℂ), Real.sin φ; -Real.sin φ, Real.cos φ]
-
-/-- The real rotation by `φ` is the matrix of the unit quaternion `cos φ + sin φ j`. -/
-private theorem rotationMatrix_mem (φ : ℝ) :
-    rotationMatrix φ ∈ specialUnitaryGroup (Fin 2) ℂ := by
-  have hq : (⟨Real.cos φ, 0, Real.sin φ, 0⟩ : ℍ[ℝ]) ∈ unitary ℍ[ℝ] := by
-    rw [Quaternion.mem_unitary_iff_normSq_eq_one, Quaternion.normSq_def']
-    linear_combination Real.cos_sq_add_sin_sq φ
-  convert Quaternion.mem_specialUnitaryGroup_toComplexMatrix hq using 1
-  rw [Quaternion.toComplexMatrix_apply, rotationMatrix]
-  simp
-
-/-- The real rotation `!![cos φ, sin φ; -sin φ, cos φ]` as an element of `SU(2)`. -/
-private def rotation (φ : ℝ) : SU2 := ⟨rotationMatrix φ, rotationMatrix_mem φ⟩
-
-/-- The commutator of the torus element `diag (e^{iθ}, e^{-iθ})` with the real rotation by `φ`
-has trace `2 - 4 sin² φ sin² θ`. -/
-private theorem trace_torusExp_mul_rotation_mul_inv_mul_inv (θ φ : ℝ) :
-    Matrix.trace ((torusExp θ * rotation φ * (torusExp θ)⁻¹ * (rotation φ)⁻¹ : SU2) :
+/-- The commutator of the torus element `diag (e^{iθ}, e^{-iθ})` with the real rotation
+`eulerMiddle (2 φ) = !![cos φ, sin φ; -sin φ, cos φ]` has trace `2 - 4 sin² φ sin² θ`. -/
+private theorem trace_torusExp_mul_eulerMiddle_mul_inv_mul_inv (θ φ : ℝ) :
+    Matrix.trace ((torusExp θ * eulerMiddle (2 * φ) * (torusExp θ)⁻¹ *
+        (eulerMiddle (2 * φ))⁻¹ : SU2) :
         Matrix (Fin 2) (Fin 2) ℂ) =
       ((2 - 4 * Real.sin φ ^ 2 * Real.sin θ ^ 2 : ℝ) : ℂ) := by
   rw [← torusExp_neg, ← Matrix.star_eq_inv]
-  simp only [Submonoid.coe_mul, Matrix.specialUnitaryGroup.coe_star, coe_torusExp, rotation,
-    rotationMatrix, Matrix.trace_fin_two]
+  have hφ : 2 * φ / 2 = φ := mul_div_cancel_left₀ φ two_ne_zero
+  simp only [Submonoid.coe_mul, Matrix.specialUnitaryGroup.coe_star, coe_torusExp, coe_eulerMiddle,
+    hφ, Matrix.trace_fin_two]
   simp only [Complex.ofReal_neg, neg_mul, neg_neg, star_eq_conjTranspose, Fin.isValue,
     Matrix.mul_apply, of_apply, cons_val', cons_val_fin_one, Fin.sum_univ_two, diagonal_apply_eq,
     cons_val_zero, ne_eq, zero_ne_one, not_false_eq_true, diagonal_apply_ne, cons_val_one, zero_mul,
@@ -141,13 +126,15 @@ private theorem torusExp_mem_of_abs_le {N : Subgroup SU2} [N.Normal] {θ ψ : �
   have hφ := Real.sin_arcsin hs₁ hs₂
   set φ := Real.arcsin (Real.sin (ψ / 2) / Real.sin θ)
   -- The commutator of `diag (e^{iθ}, e^{-iθ})` with the rotation by `φ` lies in `N`.
-  have hmem : torusExp θ * rotation φ * (torusExp θ)⁻¹ * (rotation φ)⁻¹ ∈ N := by
+  have hmem :
+      torusExp θ * eulerMiddle (2 * φ) * (torusExp θ)⁻¹ * (eulerMiddle (2 * φ))⁻¹ ∈ N := by
     rw [mul_assoc, mul_assoc]
     refine N.mul_mem hθ ?_
     rw [← mul_assoc]
     exact ‹N.Normal›.conj_mem _ (N.inv_mem hθ) _
   -- Its trace `2 - 4 sin² φ sin² θ = 2 - 4 sin² (ψ / 2)` is `2 cos ψ`, the trace of the target.
-  have htr : Matrix.trace ((torusExp θ * rotation φ * (torusExp θ)⁻¹ * (rotation φ)⁻¹ : SU2) :
+  have htr : Matrix.trace ((torusExp θ * eulerMiddle (2 * φ) * (torusExp θ)⁻¹ *
+      (eulerMiddle (2 * φ))⁻¹ : SU2) :
       Matrix (Fin 2) (Fin 2) ℂ) = Matrix.trace ((torusExp ψ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) := by
     have hcos : Real.cos ψ = 1 - 2 * Real.sin (ψ / 2) ^ 2 := by
       rw [← Real.cos_two_mul_eq_one_sub, mul_div_cancel₀ ψ two_ne_zero]
@@ -155,7 +142,7 @@ private theorem torusExp_mem_of_abs_le {N : Subgroup SU2} [N.Normal] {θ ψ : �
       rw [hcos]
       field_simp
       ring
-    rw [trace_torusExp_mul_rotation_mul_inv_mul_inv, trace_torusExp, hφ, key, Complex.ofReal_mul,
+    rw [trace_torusExp_mul_eulerMiddle_mul_inv_mul_inv, trace_torusExp, hφ, key, Complex.ofReal_mul,
       Complex.ofReal_ofNat]
   obtain ⟨c, hc⟩ := isConj_iff.mp (isConj_iff_trace_eq.mpr htr)
   rw [← hc]
@@ -258,7 +245,7 @@ end SU2
 instance isSimpleGroup_specialOrthogonalGroup_fin_three :
     IsSimpleGroup (specialOrthogonalGroup (Fin 3) ℝ) where
   exists_pair_ne := by
-    obtain ⟨g, -, hg⟩ := IsConcreteLE.exists_of_lt SU2.center_ne_top.lt_top
+    obtain ⟨g, -, hg⟩ := exists_mem_notMem_of_lt SU2.center_ne_top.lt_top
     refine ⟨SU2.toSO3 g, 1, fun h ↦ hg ?_⟩
     rwa [← SU2.ker_toSO3, MonoidHom.mem_ker]
   eq_bot_or_eq_top_of_normal N hN := by

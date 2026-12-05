@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
+public import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Basic
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 import Mathlib.RingTheory.LocalRing.Module
-import Mathlib.RingTheory.Regular.ProjectiveDimension
-import TauCeti.RingTheory.Depth.WeaklyRegular
 
 /-!
 # Maximal Cohen–Macaulay modules over regular local rings
@@ -19,12 +17,7 @@ ring. In particular, a Cohen–Macaulay module whose support has the full dimens
 free. The full-support-dimension hypothesis is essential: a quotient by a parameter is
 Cohen–Macaulay but need not be free.
 
-The quantitative input is
-`ModuleCat.projectiveDimension_add_depth_le_ringKrullDim`: projective dimension plus depth is
-at most the dimension of the regular local ring. Together with the existing global-dimension
-bound, Mathlib's
-`ModuleCat.projectiveDimension_quotient_eq_add_length_of_isWeaklyRegular` (Nailin Guan) proves
-this inequality without the Auslander–Buchsbaum formula.
+The proof uses `ModuleCat.projectiveDimension_add_depth_eq_ringKrullDim`.
 
 ## References
 
@@ -34,35 +27,11 @@ this inequality without the Auslander–Buchsbaum formula.
 
 public section
 
-open CategoryTheory IsLocalRing RingTheory.Sequence
+open CategoryTheory IsLocalRing
 
 universe v u
 
 variable {R : Type u} [CommRing R] [IsRegularLocalRing R] [Small.{v} R]
-
-/-- For a finite nonzero module over a regular local ring, projective dimension plus depth is
-at most the Krull dimension of the ring. -/
-theorem ModuleCat.projectiveDimension_add_depth_le_ringKrullDim (M : ModuleCat.{v} R)
-    [Module.Finite R M] [Nontrivial M] :
-    projectiveDimension M + (IsLocalRing.depth M : WithBot ℕ∞) ≤ ringKrullDim R := by
-  let lengths : Set ℕ∞ := {n | ∃ rs : List R, IsRegular M rs ∧
-    (∀ r ∈ rs, r ∈ maximalIdeal R) ∧ (rs.length : ℕ∞) = n}
-  have : Nonempty lengths := ⟨0, [], IsRegular.nil R M, by simp, by simp⟩
-  have hdepth : IsLocalRing.depth M = sSup lengths := by
-    simpa only [lengths, exists_prop] using IsLocalRing.depth_eq_sSup_length_isRegular M
-  have hfin : sSup lengths < ⊤ := by
-    rw [← hdepth]
-    exact lt_top_iff_ne_top.mpr fun h ↦ not_subsingleton M ((IsLocalRing.depth_eq_top_iff M).mp h)
-  -- Finite depth is attained by a regular sequence; bound the projective dimension of its quotient.
-  obtain ⟨rs, hreg, hmem, hlen⟩ := ENat.sSup_mem_of_nonempty_of_lt_top hfin
-  have hbound := TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE
-    (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := R)).ge
-    (ModuleCat.of R (M ⧸ Ideal.ofList rs • (⊤ : Submodule R M)))
-  rw [← projectiveDimension_le_iff,
-    ModuleCat.projectiveDimension_quotient_eq_add_length_of_isWeaklyRegular M rs
-      hreg.toIsWeaklyRegular hmem] at hbound
-  rw [← hdepth] at hlen
-  simpa [← hlen, _root_.IsRegularLocalRing.spanFinrank_maximalIdeal] using hbound
 
 namespace TauCeti.IsRegularLocalRing
 
@@ -74,7 +43,7 @@ theorem free_of_ringKrullDim_le_depth
     (hdepth : ringKrullDim R ≤ (depth (ModuleCat.of R M) : WithBot ℕ∞)) : Module.Free R M := by
   cases subsingleton_or_nontrivial M
   · exact Module.Free.of_subsingleton R M
-  have h := ModuleCat.projectiveDimension_add_depth_le_ringKrullDim (ModuleCat.of R M)
+  have h := (ModuleCat.projectiveDimension_add_depth_eq_ringKrullDim (ModuleCat.of R M)).le
   have hd : (depth (ModuleCat.of R M) : WithBot ℕ∞) = ringKrullDim R :=
     le_antisymm
       (IsLocalRing.depth_le_supportDim.trans (Module.supportDim_le_ringKrullDim R M)) hdepth

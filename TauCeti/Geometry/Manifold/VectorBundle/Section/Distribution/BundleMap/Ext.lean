@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
+import TauCeti.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
+
+/-!
+# Distributional sections are determined by their contractions
+
+Let `V → M` be a smooth real vector bundle of finite rank over a finite-dimensional Hausdorff
+boundaryless Lindelöf manifold. A smooth section `ε` of the dual bundle `V* = Hom(V, ℝ)` contracts a
+distributional section `T` of `V` to the scalar distribution `⟨T, ε⟩`
+(`TauCeti.BundleDistribution.mapCLM`). This file proves that a distributional section is determined
+by all these contractions (`TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`).
+
+Near each point, in a cut-off frame `eⱼ = ψ t⁻¹ bⱼ` with dual frame `εʲ = ψ bⱼ* ∘ t`, a dual-density
+test `τ` supported where `ψ = 1` is `∑ⱼ τ(eⱼ) εʲ`, so `T τ` is a sum of values of the contractions
+`⟨T, εʲ⟩`. Distributional sections agreeing on the tests supported in each member of an open cover
+are equal (`TauCeti.BundleTest.eq_of_forall_tsupport_subset`).
+
+## Main declarations
+
+* `TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`: a distributional section of `V` is
+  determined by its contractions with the smooth sections of `V*`.
+
+## References
+
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
+  Springer, 1990, §6.3 (distributions on manifolds, with values in vector bundles).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set TopologicalSpace
+open scoped ContDiff Manifold Topology
+
+namespace TauCeti.BundleDistribution
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M] [LindelofSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+
+/-- **Expansion of a dual-density test in a cut-off frame.** Where the cutoff `ψ` of a cut-off frame
+`eⱼ = ψ t⁻¹ bⱼ` with dual frame `εʲ = ψ bⱼ* ∘ t` is `1`, a dual-density test `τ` of `V` is
+`∑ⱼ τ(eⱼ) εʲ`. -/
+private theorem sum_precompCLM_cutoffDualFrame_toSpanSingletonSection {y : M}
+    {ψ : C^∞⟮I, M; ℝ⟯} (hψ : tsupport ψ ⊆ (trivializationAt F V y).baseSet)
+    (τ : DualDensityTest I M F V) (hτ : ∀ x, τ x ≠ 0 → ψ x = 1) :
+    ∑ j, BundleTest.precompCLM (W := Trivial M ℝ)
+        ((trivializationAt F V y).contMDiff_cutoffDualFrame hψ
+          (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)))
+        (BundleTest.precompCLM (contMDiff_toSpanSingletonSection
+          ((trivializationAt F V y).cutoffFrameSection ψ hψ (Module.finBasis ℝ F j))) τ) = τ := by
+  refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  rw [BundleTest.sum_apply, FunLike.coe_sum, Finset.sum_apply]
+  simp only [BundleTest.precompCLM_apply, ContinuousLinearMap.comp_apply,
+    toSpanSingletonSection_apply]
+  rw [← map_sum, (trivializationAt F V y).sum_cutoffDualFrame_smul_cutoffFrameSection
+    (Module.finBasis ℝ F) hψ x v]
+  by_cases hx : τ x = 0
+  · rw [hx, zero_apply, zero_apply]
+  · rw [hτ x hx, one_pow, one_smul]
+
+/-- **A distributional section is determined by its contractions** with the smooth sections of the
+dual bundle `V* = Hom(V, ℝ)`. -/
+theorem eq_of_forall_mapCLM_eq {S T : BundleDistribution I M F V}
+    (h : ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
+      (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+        (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
+      mapCLM hε S = mapCLM hε T) :
+    S = T := by
+  -- Around each point `y`, a cutoff `ψ y` supported in the base set of the trivialization at `y`
+  -- and equal to `1` near `y`.
+  have hex (y : M) := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := I) (n := ∞)
+    ((trivializationAt F V y).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V y))
+  choose ψ hψ hψ1 using hex
+  refine BundleTest.eq_of_forall_tsupport_subset
+    (U := fun y ↦ ⟨interior {x | ψ y x = 1}, isOpen_interior⟩)
+    (top_le_iff.1 fun y _ ↦ Opens.mem_iSup.2 ⟨y, mem_interior_iff_mem_nhds.2 (hψ1 y)⟩)
+    fun y τ hτ ↦ ?_
+  have hτ1 : ∀ x, τ x ≠ 0 → ψ y x = 1 := fun x hx ↦ interior_subset (hτ (subset_closure hx))
+  rw [← sum_precompCLM_cutoffDualFrame_toSpanSingletonSection (hψ y) τ hτ1, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  -- Each term is the contraction of `S` with a dual frame section, evaluated at a test.
+  have hj := DFunLike.congr_fun (h _ ((trivializationAt F V y).contMDiff_cutoffDualFrame (hψ y)
+    (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))))
+    (BundleTest.precompCLM (contMDiff_toSpanSingletonSection
+      ((trivializationAt F V y).cutoffFrameSection (ψ y) (hψ y) (Module.finBasis ℝ F j))) τ)
+  rwa [mapCLM_apply, mapCLM_apply] at hj
+
+end TauCeti.BundleDistribution

@@ -262,11 +262,11 @@ theorem finiteDimensional_cohomology_trivial_of_isModification (n : ℕ)
   -- `H¹(X, f_* 𝒪_Y)`, and the higher groups embed into those of `f_* 𝒪_Y`.
   rcases n with _ | _ | m
   · have := hpush 0 ‹_›
-    exact finiteDimensional_cohomology_zero_of_mono k X φ
+    exact finite_cohomology_zero_of_mono k φ
   · have : FiniteDimensional k (Cohomology (ShortComplex.cokernelSequence φ).X₂ 1) := hpush 1 ‹_›
     have : FiniteDimensional k (Cohomology (ShortComplex.cokernelSequence φ).X₃ 0) :=
       f.moduleFinite_cohomology_cokernel_unitToPushforwardObjUnit k hX 0
-    exact finiteDimensional_cohomology_X₁ k X (TauCeti.cokernelSequence_shortExact φ) 0 1 rfl
+    exact finite_cohomology_X₁ k X (TauCeti.cokernelSequence_shortExact φ) 0 1 rfl
   · have := hpush (m + 2) ‹_›
     refine Module.Finite.of_injective (cohomologyMapBaseLinear k X φ (m + 2)) ?_
     rw [coe_cohomologyMapBaseLinear]

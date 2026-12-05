@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Finite
 import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # The coefficient field of a newform is a number field

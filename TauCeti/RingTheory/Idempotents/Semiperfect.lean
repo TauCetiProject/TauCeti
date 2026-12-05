@@ -300,7 +300,7 @@ theorem IsSemiperfectRing.of_linearEquiv_pi {n : ℕ} {P : Fin n → Type*}
     constructor
     · rintro ⟨y, rfl⟩
       refine ⟨ψ y, ?_⟩
-      simp only [hmul, ψ, LinearMap.comp_apply, LinearEquiv.coe_coe, φ.apply_symm_apply,
+      simp only [hmul, ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, φ.apply_symm_apply,
         LinearMap.coe_single, Pi.single_eq_same]
     · rintro ⟨a, rfl⟩
       exact ⟨φ a i, by rw [hmul]; rfl⟩
@@ -319,3 +319,12 @@ theorem isSemiperfectRing_iff_exists_completeOrthogonalIdempotents_isLocalRing_c
     fun ⟨_, _, hf, hloc⟩ ↦ IsSemiperfectRing.of_isLocalRing_corner hf hloc⟩
 
 end TauCeti
+
+/-- Semiperfectness is preserved by ring equivalences. -/
+theorem RingEquiv.isSemiperfectRing {A B : Type*} [Ring A] [Ring B]
+    (e : A ≃+* B) [TauCeti.IsSemiperfectRing A] : TauCeti.IsSemiperfectRing B := by
+  obtain ⟨n, f, hf, hloc⟩ :=
+    TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := A)
+  refine TauCeti.IsSemiperfectRing.of_isLocalRing_corner (hf.map e) fun i ↦ ?_
+  have := hloc i
+  exact ((hf.idem i).cornerEquiv e).isLocalRing

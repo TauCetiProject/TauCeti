@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Comparison
+public import TauCeti.AlgebraicTopology.Singular.Fibration.CellularChains
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FirstPage
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.FiberHomotopyEquiv
 
@@ -30,7 +31,10 @@ cell by cell. Through the identifications `E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(
 `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma`, the morphism acts on the summand of the
 `k`-cell `j` by the map induced on `Hq` by the restriction `p⁻¹(χⱼ(0)) ⟶ p'⁻¹(χⱼ(0))` of `f` to the
 fibres over the centre of the cell
-(`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma_hom_naturality`).
+(`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma_hom_naturality`). Through the
+identifications `E¹_{n,q} ≅ Hn(Xⁿ, Xⁿ⁻¹; Hq(F))` with cellular chains with local coefficients, it
+is the change of coefficients along the morphism of local systems of fibre homology induced by `f`
+(`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_naturality`).
 
 * **Comparison theorem.** If `f` induces isomorphisms on the homology of the fibres over the points
   of `C`, then the morphism of Serre spectral sequences is an isomorphism
@@ -54,6 +58,9 @@ fibres over the centre of the cell
 * `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma_hom_naturality`: on the first page, the
   morphism induced by a map over `B` is the sum of the maps of the fibres over the centres of the
   cells.
+* `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_naturality`: on
+  the first page read as cellular chains with coefficients in the fibre homology, it is the change
+  of coefficients along the morphism of local systems induced by the map.
 * `TauCeti.TopCat.isIso_serreSpectralSequenceMapOver`: a map of Serre fibrations over `B` that is
   a homology isomorphism on the fibres induces an isomorphism of Serre spectral sequences.
 * `TauCeti.FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver`: so does a fibre homotopy
@@ -145,6 +152,38 @@ private lemma singularHomologyMap_preimagePairMap_comp_eqToHom (hf : f ≫ p' = 
       exact (TopCat.Hom.coe_preimageMap_apply f hf _ x).trans
         (filteredSpaceStepMap_fst_apply _ _ f _ _ ⟨x.val, _⟩).symm) n
 
+variable (C) in
+/-- On the first page, through the first-page identification of the filtered spaces and the
+identification of the pair of consecutive stages `b = k - 1 ≤ b + 1` with
+`(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹))`, the morphism of Serre spectral sequences induced by a map `f` over `B` is
+the map induced on homology by the map of pairs of preimages of skeleta. -/
+@[reassoc]
+private lemma serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom
+    (R : Type u) [Ring R] (hf : f ≫ p' = p) (k q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1)
+    (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
+    ((serreSpectralSequenceMapOver C R hf).hom 2 le_rfl).f pq ≫
+        (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
+          (monotone_preimageSkeleton (C := C) p') pq pq.2 (pq.2 + 1) rfl rfl (pq.1 + pq.2) rfl
+          (q + k) ha).hom ≫
+        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) (q + k))
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := p') k pq.2 hb)) =
+      (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
+          (monotone_preimageSkeleton (C := C) p) pq pq.2 (pq.2 + 1) rfl rfl (pq.1 + pq.2) rfl
+          (q + k) ha).hom ≫
+        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) (q + k))
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := p) k pq.2 hb)) ≫
+        TopPair.singularHomologyMap
+          (TopCat.Hom.preimagePairMap f hf (skeletonLT_subset_skeletonLT_succ C k))
+          (ModuleCat.of R R) (q + k) := by
+  rw [filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality_assoc]
+  congr 1
+  rw [← cancel_epi (eqToHom (congrArg
+      (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) (q + k))
+      (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := p) k pq.2 hb)).symm),
+    ← singularHomologyMap_preimagePairMap_comp_eqToHom_assoc hf R k pq.2 hb,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, eqToHom_trans, eqToHom_refl,
+    Category.comp_id]
+
 end MapOver
 
 section OverBase
@@ -168,20 +207,38 @@ theorem serreSpectralSequenceFirstPageXIsoSigma_hom_naturality (hf : f ≫ p' = 
       (serreSpectralSequenceFirstPageXIsoSigma C hp R k q pq hb ha).hom ≫
         Limits.Sigma.map fun j ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
           q).obj (ModuleCat.of R R)).map (f.preimageMap hf {map k j 0}) := by
-  -- Move the morphism past the first-page identification of the filtered spaces, then read the
-  -- map of the step `pq.2 ≤ pq.2 + 1` as the map of the pairs of preimages of skeleta.
+  -- Read the morphism as the map of the pairs of preimages of skeleta, then use the naturality of
+  -- the splitting of the pair into the cells.
   rw [serreSpectralSequenceFirstPageXIsoSigma_hom, serreSpectralSequenceFirstPageXIsoSigma_hom,
-    filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality_assoc, Category.assoc]
-  congr 1
-  rw [← cancel_epi (eqToHom (congrArg
-      (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) (q + k))
-      (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := p) k pq.2 hb)).symm),
-    ← singularHomologyMap_preimagePairMap_comp_eqToHom_assoc hf R k pq.2 hb,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_refl, Category.id_comp]
-  -- What remains is the naturality of the splitting of the pair into the cells.
-  exact preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality hp R hp' hf k q
-    (fun j ↦ f.preimageMap hf {map k j 0}) (fun j x ↦ f.coe_preimageMap_apply hf _ x)
+    serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom_assoc C R hf k q pq hb ha,
+    preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality hp R hp' hf k q
+      (fun j ↦ f.preimageMap hf {map k j 0}) (fun j x ↦ f.coe_preimageMap_apply hf _ x),
+    Category.assoc, Category.assoc]
+
+include hp hp' in
+/-- **The first page of the morphism induced by a map over `B`, on cellular chains.** For a map `f`
+over `B` between Serre fibrations `p` and `p'`, the identifications
+`E¹_{n,q} ≅ Hn(Xⁿ, Xⁿ⁻¹; Hq(F))` of the first page with the cellular chains of `C` with coefficients
+in the fibre homology
+(`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup`) intertwine the
+morphism of Serre spectral sequences with the map of cellular chain groups induced by the morphism
+of local systems of fibre homology `TauCeti.TopCat.serreFiberLocalSystemOnMap`, which acts on the
+fibre over each point of `C` by the map induced by `f`. -/
+@[reassoc]
+theorem serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_naturality
+    (hf : f ≫ p' = p) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
+    (ha : pq.1 + pq.2 = -(q + n : ℕ)) :
+    ((serreSpectralSequenceMapOver C R hf).hom 2 le_rfl).f pq ≫
+        (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp' R n q pq hb ha).hom =
+      (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R n q pq hb ha).hom ≫
+        twistedCellularChainGroupCoefficientMap C
+          (serreFiberLocalSystemOnMap C R hp hp' hf q) n := by
+  -- Read the morphism as the map of the pairs of preimages of skeleta, then use the naturality of
+  -- the identification of the pair with cellular chains.
+  rw [serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom,
+    serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom,
+    serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom_assoc C R hf n q pq hb ha,
+    serreChainsIso_hom_naturality C hp R hp' hf n q, Category.assoc, Category.assoc]
 
 include hp hp' in
 /-- **The comparison theorem for maps of Serre fibrations.** Let `f` be a map over `B` between
