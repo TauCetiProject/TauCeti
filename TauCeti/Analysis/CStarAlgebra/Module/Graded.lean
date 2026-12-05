@@ -50,6 +50,9 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
   `operatorGrading_rankOne` (`S θ_{x,y} S = θ_{S x, S y}`) with the parity of rank-one operators
   of homogeneous vectors, and `operatorGrading_mem_compactOperator` and
   `operatorGrading_mem_compactOperator_iff` (the grading preserves the module-compact operators).
+* `TauCeti.CStarModuleGrading.ofSelfAdjointUnitary`: the grading `x ↦ u x` of a module over the
+  trivially graded `A` by a self-adjoint unitary adjointable operator `u`, whose grading of the
+  adjointable operators is the inner grading by `u` (`operatorGrading_ofSelfAdjointUnitary`).
 
 ## References
 
@@ -503,6 +506,44 @@ theorem operatorGrading_mem_compactOperator {T : AdjointableMap A E E}
     S.operatorGrading_mem_compactOperator⟩
 
 end Operator
+
+/-! ### Gradings by self-adjoint unitaries -/
+
+section SelfAdjointUnitary
+
+variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+
+/-- The grading `x ↦ u x` of a Hilbert C⋆-module `E` over the trivially graded `A` given by a
+self-adjoint unitary adjointable operator `u`. -/
+noncomputable def ofSelfAdjointUnitary (u : unitary (AdjointableMap A E E))
+    (hu : IsSelfAdjoint (u : AdjointableMap A E E)) :
+    CStarModuleGrading (StarGrading.trivial A) E where
+  toLinearMap := (u : AdjointableMap A E E).toContinuousLinearMap.toLinearMap
+  apply_apply' x := by
+    simpa using DFunLike.congr_fun (Unitary.coe_mul_self_of_isSelfAdjoint u hu) x
+  map_smul_coeff' a x := by simp [AdjointableMap.map_smul_coeff]
+  inner_map_map' x y := by
+    rw [StarGrading.trivial_apply]
+    simp only [ContinuousLinearMap.coe_coe, AdjointableMap.toContinuousLinearMap_apply]
+    rw [← AdjointableMap.adjoint_inner_right, ← AdjointableMap.star_eq_adjoint, hu.star_eq,
+      ← mul_apply_eq_comp, Unitary.coe_mul_self_of_isSelfAdjoint u hu, one_apply_eq_self]
+
+@[simp]
+theorem ofSelfAdjointUnitary_apply (u : unitary (AdjointableMap A E E))
+    (hu : IsSelfAdjoint (u : AdjointableMap A E E)) (x : E) :
+    ofSelfAdjointUnitary u hu x = (u : AdjointableMap A E E) x :=
+  (rfl)
+
+/-- The grading of the adjointable operators induced by the grading of a self-adjoint unitary `u`
+is the inner grading of `L(E)` by `u`. -/
+theorem operatorGrading_ofSelfAdjointUnitary [StarOrderedRing A]
+    (u : unitary (AdjointableMap A E E)) (hu : IsSelfAdjoint (u : AdjointableMap A E E)) :
+    (ofSelfAdjointUnitary u hu).operatorGrading = StarGrading.ofSelfAdjointUnitary u hu :=
+  StarGrading.ext fun T ↦ AdjointableMap.ext fun x ↦ by
+    simp [StarGrading.ofSelfAdjointUnitary_apply]
+
+end SelfAdjointUnitary
 
 end CStarModuleGrading
 
