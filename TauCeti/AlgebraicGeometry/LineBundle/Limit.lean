@@ -67,8 +67,7 @@ on `F i`, and each section comes from a section at some stage, by descent of the
 `𝒪 ⟶ L` it defines (`CategoryTheory.Limits.IsLimit.exists_pullback_map_eq_of_invertibleSheaf`).
 Its nonvanishing locus at that stage is quasi-compact and has affine preimage in the limit, so it
 is affine at a later stage (Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit`), and
-the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_eq_top`). This is
-how a polarised scheme over a limit of affine schemes is given a polarised finite-stage model.
+the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_eq_top`).
 
 ## Main results
 
@@ -463,14 +462,19 @@ theorem exists_pullbackSections_eq_of_invertibleSheaf (hc : IsLimit c)
       (pullbackObjUnitIso (F.map f)).inv ≫ bh from Equiv.symm_apply_apply _ _, Functor.map_comp]
     simp only [Category.assoc, Iso.hom_inv_id_app_assoc]
   refine ⟨j, f, t, ?_⟩
-  have h3 := (unitHomEquivTop_comp ((Scheme.Modules.pullback (c.π.app j)).obj M) _
-      eK.hom).symm.trans ((congrArg N.unitHomEquivTop
-        ((congrArg (· ≫ eK.hom) (unitHomEquivTop_symm_pullbackSections (c.π.app j) M t)).trans
-          ((Category.assoc _ _ _).trans h2))).trans (Equiv.apply_symm_apply _ _))
-  -- `h3` applies `unitHomEquivTop` to its inverse at a section over `c.π.app j ⁻¹ᵁ ⊤`, which is
-  -- `⊤` only up to unfolding, so `rw` does not see the pattern.
-  erw [Equiv.apply_symm_apply] at h3
-  exact h3
+  -- Write the comparison through `eK`, whose source and target unfold the
+  -- invertible-sheaf wrappers as in `hb'` above.
+  change eK.hom.app ⊤ ((c.π.app j).pullbackSections M ⊤ t) = s
+  calc
+    _ = N.unitHomEquivTop
+        (((Scheme.Modules.pullback (c.π.app j)).obj M).unitHomEquivTop.symm
+          ((c.π.app j).pullbackSections M ⊤ t) ≫ eK.hom) := by
+      rw [unitHomEquivTop_comp]
+      simp only [Scheme.Hom.preimage_top, Equiv.apply_symm_apply]
+    _ = N.unitHomEquivTop (N.unitHomEquivTop.symm s) := by
+      rw [unitHomEquivTop_symm_pullbackSections]
+      exact congrArg N.unitHomEquivTop ((Category.assoc _ _ _).trans h2)
+    _ = s := Equiv.apply_symm_apply _ _
 
 /-- Every point of the limit has, at some stage, an affine nonvanishing locus of a global section
 of a line bundle in a positive power of the class, whose preimage in the limit contains the

@@ -113,6 +113,14 @@ private lemma compactSpace_opensDiagram_obj {A : (F.obj i₀).Opens}
     CompactSpace ((opensDiagram F i₀ A).obj j) :=
   isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ A.isOpen hA)
 
+omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] in
+/-- The preimages of an open in quasi-separated stages are quasi-separated. -/
+private lemma quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i₀)
+    [QuasiSeparatedSpace (F.obj j.left)] :
+    QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
+  (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ A).isOpen).mp
+    (.of_quasiSeparatedSpace _)
+
 /-- **Finitely many functions on preimages of opens in a limit come from one stage.** For a
 cofiltered diagram `F` of quasi-separated schemes with affine transition morphisms and a limit cone
 `c`, finitely many functions on the preimages in the limit of quasi-compact opens `A x` of a stage
@@ -126,9 +134,7 @@ theorem exists_forall_appTop_resLE_eq [∀ i, QuasiSeparatedSpace (F.obj i)] (hc
   have key (x : κ) : ∃ (j : Over i₀) (y : Γ((opensDiagram F i₀ (A x)).obj j, ⊤)),
       ((opensCone F c i₀ (A x)).π.app j).appTop y = v x := by
     have := compactSpace_opensDiagram_obj (hA x)
-    have (j : Over i₀) : QuasiSeparatedSpace ((opensDiagram F i₀ (A x)).obj j) :=
-      (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ _).isOpen).mp
-        (.of_quasiSeparatedSpace _)
+    have := quasiSeparatedSpace_opensDiagram_obj (F := F) (A x)
     obtain ⟨j, y, hy⟩ := exists_appTop_π_eq_of_isLimit _ _ (isLimitOpensCone F c hc i₀ (A x)) (v x)
     exact ⟨j, y, hy.symm⟩
   choose j y hy using key
@@ -186,11 +192,12 @@ theorem exists_isAffineOpen_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)] 
     (hA' : IsAffineOpen (c.π.app i₀ ⁻¹ᵁ A)) :
     ∃ (j : I) (f : j ⟶ i₀), IsAffineOpen (F.map f ⁻¹ᵁ A) := by
   have := compactSpace_opensDiagram_obj (F := F) hA
-  have (j : Over i₀) : QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
-    (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ _).isOpen).mp
-      (.of_quasiSeparatedSpace _)
+  have := quasiSeparatedSpace_opensDiagram_obj (F := F) A
+  -- The cone point is the open subscheme `c.π.app i₀ ⁻¹ᵁ A`; its affineness is
+  -- definitionally `IsAffineOpen` of that open.
   have : IsAffine (opensCone F c i₀ A).pt := hA'
   obtain ⟨j, hj⟩ := Scheme.exists_isAffine_of_isLimit _ _ (isLimitOpensCone F c hc i₀ A)
+  -- Likewise, the diagram object at `j` is the open subscheme `F.map j.hom ⁻¹ᵁ A`.
   exact ⟨j.left, j.hom, hj⟩
 
 end CategoryTheory.Limits.IsLimit
