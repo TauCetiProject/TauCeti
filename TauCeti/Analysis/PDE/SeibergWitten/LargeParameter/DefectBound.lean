@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
-public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
@@ -35,11 +35,13 @@ two-vectors of norm `√2`, read in the same frames.
 `(r / 4) |1 - |χ|²| ≤ -⟪Ω, G⟫ + (C² + 8 C) / 2 + √2 K_η / 2`
 (`TauCeti.SeibergWitten.div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`).
 
-**The Chern identity.** Suppose that `Ω` is read in the frames from a closed self-dual two-form
-`ω₀` of `M`, as the symplectic form is for a compatible metric. The frames are isometries, so
-`⟪Ω, G⟫` is the pointwise inner product `⟨dθ, ω₀⟩` of the two-forms of `M`
-(`LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap`). A closed self-dual form is
-coclosed, and coclosed forms are `L²`-orthogonal to exact forms
+**The Chern identity.** Suppose that `Ω` is read in the frames from a coclosed two-form `ω₀` of
+`M`; a closed self-dual form is coclosed
+(`TauCeti.SmoothForm.codifferential_eq_zero_iff_mextDeriv_eq_zero_of_mem_selfDualForms`), so this
+covers the symplectic form of a compatible metric. The frames are isometries, so `⟪Ω, G⟫` is the
+pointwise inner product `⟨dθ, ω₀⟩` of the two-forms of `M`
+(`LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap`). Coclosed forms are
+`L²`-orthogonal to exact forms
 (`TauCeti.SmoothForm.integralTopForm_inner_mextDeriv_eq_zero_of_codifferential_eq_zero`), so
 `∫_M ⟪Ω, G⟫ = 0` (`TauCeti.SeibergWitten.integral_inner_eq_zero_of_codifferential_eq_zero`).
 The curvature of the reference connection, which carries the topology of the twisting line, enters
@@ -239,15 +241,15 @@ variable [IsContMDiffRiemannianBundle I ∞ F V]
   (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x = 0)
   (hΩ : ∀ x, o.hodgeStar hkl (Ω x) = Ω x) (hΩ₂ : ∀ x, ‖Ω x‖ ^ 2 = 2)
   (oM : Manifold.Orientation I M (Fin (2 + 2))) {ω₀ : SmoothForm I M ℝ 2}
-  (hω : ω₀ ∈ closedForms I M 2) (hω' : ω₀ ∈ SmoothForm.selfDualForms oM)
+  (hδ : SmoothForm.codifferential oM (show 1 + 1 + 2 = 2 + 2 from rfl) ω₀ = 0)
   (hΩω : ∀ x u v, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = ω₀.val x ![u, v])
 include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁
-  hP₂ hR hη hD hΩ hΩ₂ hω hω' hΩω
+  hP₂ hR hη hD hΩ hΩ₂ hδ hΩω
 
 /-- **Taubes's `L¹` defect bound for solutions.** In the setting of
 `TauCeti.SeibergWitten.div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`, on a closed
-manifold with orientation `oM`, suppose that the frames read `Ω` from a closed self-dual two-form
-`ω₀` of `M`. Then for every `r > 0` the spinor `χ` of a solution satisfies
+manifold with orientation `oM`, suppose that the frames read `Ω` from a coclosed two-form `ω₀` of
+`M`, such as a closed self-dual form. Then for every `r > 0` the spinor `χ` of a solution satisfies
 
 `r ∫ |1 - |χ|²| ≤ (2 (C² + 8 C) + 2 √2 K_η) Vol(M)`,
 
@@ -270,9 +272,6 @@ theorem mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero [CompactSpa
     simp only [inner_eq_alternatingFormInner τ θ hG hΩω]
     exact ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.contMDiff_alternatingFormInner
       ω₀.isSmoothForm).continuous
-  -- The self-dual form `ω₀` is closed, hence coclosed.
-  have hδ := (SmoothForm.codifferential_eq_zero_iff_mextDeriv_eq_zero_of_mem_selfDualForms oM
-    hω').2 ((mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 hω)
   have hint {f : M → ℝ} (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
     hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hf : Continuous fun x ↦ r / 4 * |1 - ‖σ x‖ ^ 2| :=
@@ -324,7 +323,7 @@ private theorem coarse_inputs [CompactSpace M] [I.Boundaryless] {C C₀ : ℝ}
   · simp only [hsplit]
     exact (mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs
       hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂
-      oM hω hω' hΩω hC hr0).trans hL
+      oM hδ hΩω hC hr0).trans hL
   · refine (norm_sub_sq_le_div_mul_max_add_div_sq_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ
       hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC
       hr1 hr32 hrK x).trans ?_
@@ -341,11 +340,11 @@ theorem measureReal_setOf_norm_sq_le_le_of_diracOperator_eq_zero [CompactSpace M
     (hC₀ : 64 * (C + 1) ^ 6 ≤ C₀) (hr1 : 1 ≤ r) (hr : 8 * C₀ ≤ r) :
     (riemannianVolume I M).real {x | ‖P x (σ x)‖ ^ 2 ≤ 1 / 2} ≤ 4 * C₀ / r := by
   have hC₀0 : 0 ≤ C₀ := le_trans (by positivity) hC₀
-  obtain ⟨hδ, hL1, hβ⟩ := coarse_inputs o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc
-    hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hω hω' hΩω hC hL hC₀ hr1
+  obtain ⟨hint, hL1, hβ⟩ := coarse_inputs o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc
+    hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hδ hΩω hC hL hC₀ hr1
     (by linarith)
   simpa only [norm_norm] using measureReal_setOf_norm_sq_le_le (α := fun x ↦ ‖P x (σ x)‖)
-    (β := fun x ↦ ‖σ x - P x (σ x)‖) hr1 hC₀0 hr (by simpa only [norm_norm] using hδ)
+    (β := fun x ↦ ‖σ x - P x (σ x)‖) hr1 hC₀0 hr (by simpa only [norm_norm] using hint)
     (by simpa only [norm_norm] using hL1) (.of_forall fun x ↦ by simpa only [norm_norm] using hβ x)
 
 /-- **Taubes's `L²` bound `‖β‖₂ = O(r⁻¹)` for solutions.** Under the hypotheses of
@@ -359,12 +358,12 @@ theorem integral_norm_sub_sq_le_div_sq_of_diracOperator_eq_zero [CompactSpace M]
     ∫ x, ‖σ x - P x (σ x)‖ ^ 2 ∂riemannianVolume I M ≤
       2 * C₀ * (C₀ + riemannianTotalVolume I M) / r ^ 2 := by
   have hC₀0 : 0 ≤ C₀ := le_trans (by positivity) hC₀
-  obtain ⟨hδ, hL1, hβ⟩ := coarse_inputs o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc
-    hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hω hω' hΩω hC hL hC₀ hr1 hr
+  obtain ⟨hint, hL1, hβ⟩ := coarse_inputs o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc
+    hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hδ hΩω hC hL hC₀ hr1 hr
   rw [riemannianTotalVolume_def]
   simpa only [norm_norm] using integral_norm_sq_le_div_sq (α := fun x ↦ ‖P x (σ x)‖)
     (β := fun x ↦ ‖σ x - P x (σ x)‖) (by linarith) hC₀0 hr
-    (by simpa only [norm_norm] using hδ) (by simpa only [norm_norm] using hL1)
+    (by simpa only [norm_norm] using hint) (by simpa only [norm_norm] using hL1)
     (.of_forall fun x ↦ by simpa only [norm_norm] using hβ x)
 
 end Solutions

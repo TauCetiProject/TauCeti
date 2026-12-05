@@ -83,8 +83,9 @@ the single constant `C' = 64 (C + 1)⁶`, for `r ≥ max 1 (max (32 C) (C² + 8 
 
 For every `r > 0` the density of Taubes's defect energy is bounded by the `Ω`-component,
 `(r / 4) |1 - |χ|²| ≤ -⟪Ω, G⟫ + (C² + 8 C) / 2 + √2 K_η / 2`
-(`TauCeti.SeibergWitten.div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`). Integrated over
-the manifold, the `Ω`-component integrates to zero
+(`TauCeti.SeibergWitten.div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`). When the
+frames read `Ω` from a coclosed two-form `ω₀` of `M`, such as a closed self-dual form (as for the
+symplectic form), the `Ω`-component integrates to zero over the manifold
 (`TauCeti.SeibergWitten.integral_inner_eq_zero_of_codifferential_eq_zero`), which gives Taubes's
 `L¹` bound on the defect
 (`TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`, in
@@ -520,8 +521,9 @@ theorem abs_inner_div_two_add_le_of_diracOperator_eq_zero [CompactSpace M] [I.Bo
 /-- **The defect density of solutions is bounded by the `Ω`-component.** Under the hypotheses of
 `TauCeti.SeibergWitten.norm_smul_add_hodgeStar_le_of_diracOperator_eq_zero`, for every `r > 0`
 the density of Taubes's defect energy satisfies
-`(r / 4) |1 - |χ|²| ≤ -⟪Ω, G⟫ + (C² + 8 C) / 2 + √2 K_η / 2`. Integrated over the manifold, the
-`Ω`-component integrates to zero, which gives Taubes's `L¹` bound on the defect
+`(r / 4) |1 - |χ|²| ≤ -⟪Ω, G⟫ + (C² + 8 C) / 2 + √2 K_η / 2`. When the frames read `Ω` from a
+coclosed two-form of `M`, such as a closed self-dual form, the `Ω`-component integrates to zero
+over the manifold, which gives Taubes's `L¹` bound on the defect
 (`TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`). -/
 theorem div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero [CompactSpace M] [I.Boundaryless]
     {C : ℝ} (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (x : M) :
