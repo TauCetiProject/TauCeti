@@ -41,7 +41,7 @@ def restrictUnitSphere (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α
 
 /-- The extended norm of an element of a submodule is that of its value in the ambient space;
 the extended-norm form of `Submodule.norm_coe`. -/
-@[norm_cast]
+@[simp ←, norm_cast]
 theorem eNorm_coe {s : Submodule 𝕜 E} (x : s) : ‖(x : E)‖ₑ = ‖x‖ₑ :=
   (rfl)
 
