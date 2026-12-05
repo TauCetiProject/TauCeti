@@ -127,15 +127,19 @@ example {x : SeparableClosure ℚ_[2]} (hx : x ^ 2 = -1) :
   have := hL.2.finite
   exact (inf_maximalUnramifiedExtension_eq_bot_iff _).2 hL.2
 
-/-- A square root of `-1` does not lie in `ℚ_4`: the ramified `ℚ_2(i)` is not contained in the
-maximal unramified extension. -/
-private theorem notMem_unramifiedExtension_two_padicTwo {x : SeparableClosure ℚ_[2]}
-    (hx : x ^ 2 = -1) : x ∉ unramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2 := fun h ↦ by
+/-- The ramified `ℚ_2(i)` is not contained in the maximal unramified extension of `ℚ_2`. -/
+private theorem not_adjoin_le_maximalUnramifiedExtension_padicTwo {x : SeparableClosure ℚ_[2]}
+    (hx : x ^ 2 = -1) :
+    ¬ ℚ_[2]⟮x⟯ ≤ maximalUnramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) := fun h ↦ by
   have := eq_one_of_mem_totallyRamifiedOfDegree_of_le_maximalUnramifiedExtension
-    (adjoin_mem_totallyRamifiedOfDegree_two_padicTwo hx)
-    ((adjoin_simple_le_iff.2 h).trans
-      (unramifiedExtension_le_maximalUnramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2))
+    (adjoin_mem_totallyRamifiedOfDegree_two_padicTwo hx) h
   omega
+
+/-- A square root of `-1` does not lie in `ℚ_4`. -/
+private theorem notMem_unramifiedExtension_two_padicTwo {x : SeparableClosure ℚ_[2]}
+    (hx : x ^ 2 = -1) : x ∉ unramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2 := fun h ↦
+  not_adjoin_le_maximalUnramifiedExtension_padicTwo hx ((adjoin_simple_le_iff.2 h).trans
+    (unramifiedExtension_le_maximalUnramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2))
 
 /-- **`ℚ_2(ζ_12) = ℚ_4(i)` has degree four** over `ℚ_2`. -/
 theorem finrank_unramifiedExtension_two_sup_adjoin_padicTwo {x : SeparableClosure ℚ_[2]}
@@ -173,11 +177,8 @@ theorem inertiaDegree_unramifiedExtension_two_sup_adjoin_padicTwo {x : Separable
   have h4 : L.inertiaDegree ≠ 4 := fun h ↦ by
     have hL := L.inertiaDegree_eq_finrank_iff.1 (h.trans hrank.symm)
     rw [hrank] at hL
-    have := eq_one_of_mem_totallyRamifiedOfDegree_of_le_maximalUnramifiedExtension
-      (adjoin_mem_totallyRamifiedOfDegree_two_padicTwo hx)
-      ((le_sup_right.trans hL.le).trans
-        (unramifiedExtension_le_maximalUnramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 4))
-    omega
+    exact not_adjoin_le_maximalUnramifiedExtension_padicTwo hx ((le_sup_right.trans hL.le).trans
+      (unramifiedExtension_le_maximalUnramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 4))
   have := Nat.le_of_dvd four_pos hdvd
   interval_cases L.inertiaDegree <;> omega
 
@@ -190,8 +191,8 @@ private theorem normal_unramifiedExtension_two_sup_adjoin_padicTwo {x : Separabl
     ⟨(mem_totallyRamifiedOfDegree_iff.1 (adjoin_mem_totallyRamifiedOfDegree_two_padicTwo hx)).1⟩
   infer_instance
 
-/-- **The automorphism count for `ℚ_2(ζ_12)`**: `#Aut_{ℚ_2}(ℚ_4(i)) = 4`. The proof uses that it
-is normal over `ℚ_2`, so it is alone in its isomorphism class. -/
+/-- **The automorphism count for `ℚ_2(ζ_12)`**: `#Aut_{ℚ_2}(ℚ_4(i)) = 4`, since `ℚ_4(i)` is
+Galois over `ℚ_2` of degree `4`. -/
 theorem natCard_algEquiv_unramifiedExtension_two_sup_adjoin_padicTwo
     {x : SeparableClosure ℚ_[2]} (hx : x ^ 2 = -1) :
     Nat.card ((unramifiedExtension ℚ_[2] (SeparableClosure ℚ_[2]) 2 ⊔ ℚ_[2]⟮x⟯ :
