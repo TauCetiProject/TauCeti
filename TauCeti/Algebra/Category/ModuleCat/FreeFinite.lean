@@ -116,7 +116,8 @@ theorem not_isIdempotentComplete_isFreeFiniteModule_prod (R S : Type u) [Ring R]
     ⟨ModuleCat.of (R × S) (R × S), isFreeFiniteModule_iff.mpr ⟨inferInstance, inferInstance⟩⟩
   -- Right multiplication by `(1, 0)`.
   let c : (R × S) →ₗ[R × S] (R × S) := LinearMap.toSpanSingleton (R × S) (R × S) (1, 0)
-  have hc (x : R × S) : c x = x * (1, 0) := rfl
+  have hc (x : R × S) : c x = x * (1, 0) := by
+    rw [LinearMap.toSpanSingleton_apply, smul_eq_mul]
   let e : X ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom c)
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split X e (by
     ext <;> simp [e, c, ObjectProperty.FullSubcategory.comp_hom, hc])
