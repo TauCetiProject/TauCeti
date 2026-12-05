@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # The energy of the input-exchange family at its capped asymptotic orbits

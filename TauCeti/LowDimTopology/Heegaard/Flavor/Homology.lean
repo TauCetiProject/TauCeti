@@ -139,8 +139,8 @@ variable (H χ) in
 /-- The quotient map `CF^∞ → CF⁺` is a chain map: it intertwines the infinity differential with
 the plus differential. -/
 theorem mkQ_comp_infinityDifferential :
-    H.minusLattice.mkQ ∘ₗ (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
-      H.plusDifferential χ ∘ₗ H.minusLattice.mkQ :=
+    (H.minusLattice (ZMod 2)).mkQ ∘ₗ (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
+      H.plusDifferential χ ∘ₗ (H.minusLattice (ZMod 2)).mkQ :=
   LinearMap.ext fun c => (plusDifferential_mk c).symm
 
 /-- When the minus differential squares to zero, so does the infinity differential viewed as a
@@ -211,6 +211,20 @@ theorem infinityToPlus_mk
         LinearMap.map_mem_ker_of_comp_eq _ (H.mkQ_comp_infinityDifferential χ) z.property⟩ :=
   LinearMap.homologyMap_mk _ _ _ _ z
 
+/-- `HF⁻ → HF^∞` is the map induced on homology by the inclusion `CF⁻ → CF^∞`, in the form consumed
+by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mapRange_eq_minusToInfinity :
+    LinearMap.homologyMap _ h (restrictScalars_infinityDifferential_comp_self_eq_zero h)
+      (H.mapRange_linearMap_comp_minusDifferential χ) = H.minusToInfinity h :=
+  (rfl)
+
+/-- `HF^∞ → HF⁺` is the map induced on homology by the quotient map `CF^∞ → CF⁺`, in the form
+consumed by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mkQ_eq_infinityToPlus :
+    LinearMap.homologyMap (H.minusLattice (ZMod 2)).mkQ _ (plusDifferential_comp_self_eq_zero h)
+      (H.mkQ_comp_infinityDifferential χ) = H.infinityToPlus h :=
+  (rfl)
+
 end Homology
 
 section Localization
@@ -266,7 +280,8 @@ theorem exact_minusToInfinity_infinityToPlus :
     AddMonoidHom.ext fun c => by simp
   refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
   rw [Finsupp.mapRange.linearMap_toAddMonoidHom, algebraLinearMap_toAddMonoidHom, hd]
-  exact H.isShortExactDifferential_mapRange_toLaurent_mkQ h
+  exact isShortExactDifferential_mapRange_toLaurent_mkQ infinityDifferential_mapRange_toLaurent
+    plusDifferential_mk h
 
 /-- **The image of `HF^∞` in `HF⁺` is `U`-power torsion.** Every class of `HF⁺` coming from
 `HF^∞` is killed by a power of `U`. -/

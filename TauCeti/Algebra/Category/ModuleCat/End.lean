@@ -28,8 +28,9 @@ Conjugating an endomorphism by an isomorphism of modules does not change its tra
 On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by a unique integer
 (`CategoryTheory.Iso.existsUnique_eq_zsmul_id_of_uliftInt`).
 
-`TauCeti.rightRegularEnd` is the ring homomorphism from a ring to the endomorphisms of its
-lifted right regular module. `TauCeti.rightRegularEnd_asHom` computes it as left multiplication.
+`TauCeti.rightRegularEndRingEquiv` identifies a ring with the endomorphism ring of its lifted right
+regular module (`TauCeti.rightRegularEndRingEquiv_apply_asHom` and
+`TauCeti.rightRegularEndRingEquiv_symm_apply`).
 
 An `R`-linear, additive, fully faithful functor `F : ModuleCat A ⥤ ModuleCat B`, for instance a
 Morita equivalence, identifies the endomorphism algebras:
@@ -46,21 +47,28 @@ namespace TauCeti
 
 universe u v
 
-/-- Left multiplication gives a ring homomorphism to the endomorphisms of the right
-regular module, lifted to the caller's module universe. -/
-def rightRegularEnd {A : Type u} [Ring A] :
-    A →+* End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A)) :=
-  (((RingEquiv.moduleEndSelfOp A).trans
+/-- Left multiplication identifies a ring with the endomorphism ring of its right regular module,
+lifted to the caller's module universe. -/
+def rightRegularEndRingEquiv {A : Type u} [Ring A] :
+    A ≃+* End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A)) :=
+  ((RingEquiv.moduleEndSelfOp A).trans
     (ULift.moduleEquiv (R := Aᵐᵒᵖ) (M := A)).symm.conjRingEquiv).trans
-      (ModuleCat.endRingEquiv (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))).symm).toRingHom
+      (ModuleCat.endRingEquiv (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))).symm
 
 /-- The endomorphism of the lifted right regular module associated to `a` is lifted
 left multiplication by `a`. -/
 @[simp]
-theorem rightRegularEnd_asHom {A : Type u} [Ring A] (a : A) :
-    (rightRegularEnd.{u, v} a).asHom = ModuleCat.ofHom
+theorem rightRegularEndRingEquiv_apply_asHom {A : Type u} [Ring A] (a : A) :
+    (rightRegularEndRingEquiv.{u, v} a).asHom = ModuleCat.ofHom
       (ULift.moduleEquiv.symm.toLinearMap ∘ₗ LinearMap.mulLeft Aᵐᵒᵖ a ∘ₗ
         ULift.moduleEquiv.toLinearMap) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.rightRegularEndRingEquiv` evaluates an endomorphism at `ULift.up 1`. -/
+@[simp]
+theorem rightRegularEndRingEquiv_symm_apply {A : Type u} [Ring A]
+    (f : End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))) :
+    rightRegularEndRingEquiv.{u, v}.symm f = (f.asHom (ULift.up 1)).down :=
   (rfl)
 
 end TauCeti
