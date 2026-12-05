@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Continuati
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.RealIdentity
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # Pfaff’s transformation
