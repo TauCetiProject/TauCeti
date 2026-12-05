@@ -34,8 +34,8 @@ the transport of gradings (`TauCeti.CStarModuleGrading.map`), of countable gener
   operator.
 * `TauCeti.GradedFredholmPair.map`: transport along a module unitary, with `map_refl`,
   `map_map`, `map_opposite` and `map_perturb`, and unitary equivalence `IsUnitarilyEquivalent` of
-  pairs on possibly different modules, with `refl`, `symm`, `trans` and
-  `isUnitarilyEquivalent_equivalence`.
+  pairs on possibly different modules, with `isUnitarilyEquivalent_iff`,
+  `isUnitarilyEquivalent_map`, `refl`, `symm`, `trans` and `isUnitarilyEquivalent_equivalence`.
 
 ## References
 
@@ -256,6 +256,15 @@ theorem map_perturb (U : CStarModuleUnitary A E F) (K : AdjointableMap A E E)
 `E → F` carries the grading and the operator of the first to those of the second. -/
 def IsUnitarilyEquivalent (P : GradedFredholmPair γ E) (Q : GradedFredholmPair γ F) : Prop :=
   ∃ U : CStarModuleUnitary A E F, P.map U = Q
+
+theorem isUnitarilyEquivalent_iff {Q : GradedFredholmPair γ F} :
+    P.IsUnitarilyEquivalent Q ↔ ∃ U : CStarModuleUnitary A E F, P.map U = Q :=
+  Iff.rfl
+
+/-- A pair is unitarily equivalent to its transport along any module unitary. -/
+theorem isUnitarilyEquivalent_map (U : CStarModuleUnitary A E F) :
+    P.IsUnitarilyEquivalent (P.map U) :=
+  ⟨U, rfl⟩
 
 @[refl]
 theorem IsUnitarilyEquivalent.refl : P.IsUnitarilyEquivalent P :=
