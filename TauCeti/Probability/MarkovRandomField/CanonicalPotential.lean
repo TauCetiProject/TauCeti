@@ -34,8 +34,8 @@ The three properties are also stated separately: `TauCeti.sum_canonicalPotential
 
 ## References
 
-* M. N. M. van Lieshout, *Markov Point Processes and Their Applications*, Imperial College
-  Press, 2000, Theorems 3.2 and 3.3, p. 56.
+* M. N. M. van Lieshout, *Theory of Spatial Statistics: A Concise Introduction*, CRC Press,
+  2019, Theorems 3.2 and 3.3, p. 56.
 * J. Besag, *Spatial interaction and the statistical analysis of lattice systems*, J. Roy.
   Statist. Soc. Ser. B 36 (1974), (3.3), p. 197.
 * The definition, the Möbius identity and the locality of the canonical potential are adapted
