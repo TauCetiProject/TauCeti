@@ -64,6 +64,19 @@ theorem collisionMap_def (ε : ℝ) (p : E × E) :
         (ℝ ∙ collisionPoint ε p.1 p.2)ᗮ.reflection p.2) :=
   (rfl)
 
+/-- The position coordinate of the collision map is `q + (−τ) R_q u`: the free motion from the
+contact point `q` with velocity `R_q u`, run back for time `τ`. -/
+theorem collisionMap_fst (ε : ℝ) (p : E × E) :
+    (collisionMap ε p).1 = collisionPoint ε p.1 p.2 +
+      (-collisionTime ε p.1 p.2) • (ℝ ∙ collisionPoint ε p.1 p.2)ᗮ.reflection p.2 := by
+  rw [collisionMap_def, collisionPoint_def]
+  module
+
+/-- The velocity coordinate of the collision map is `R_q u`. -/
+@[simp] theorem collisionMap_snd (ε : ℝ) (p : E × E) :
+    (collisionMap ε p).2 = (ℝ ∙ collisionPoint ε p.1 p.2)ᗮ.reflection p.2 :=
+  (rfl)
+
 /-- **The two-body map after a collision is free transport after the collision map**:
 `B_s = S_s ∘ C` when the collision happens by time `s`. -/
 theorem twoBodyMap_eq_collisionMap {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) :
