@@ -184,8 +184,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_comap_eq_one_of_com
       (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹ = 1 := by
   rw [← hI.pullback_mk_toInvertibleSheaf hF, ← LineBundleClass.pullback_inv,
     classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_comp_eq_id k σ hΓ hσ hC,
-    hI.eulerDegree_inv_mk_toInvertibleSheaf k I default, Scheme.Hom.finrank_eq_one_of_isIso]
-  simp
+    hI.eulerDegree_inv_mk_toInvertibleSheaf_eq_one_of_isIso k I]
 
 variable [IsIntegral C'] [IsProper (C' ↘ Spec (.of k))] [RelativeDimensionLE 1 (C' ↘ Spec (.of k))]
   [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 0)]
@@ -224,8 +223,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_comap_eq_of_finrank
       (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹ = n := by
   rw [← hI'.pullback_mk_toInvertibleSheaf hF, ← LineBundleClass.pullback_inv,
     classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_finrank_eq k i hΓ hC g hn,
-    hI'.eulerDegree_inv_mk_toInvertibleSheaf k I' default, Scheme.Hom.finrank_eq_one_of_isIso]
-  simp
+    hI'.eulerDegree_inv_mk_toInvertibleSheaf_eq_one_of_isIso k I', mul_one]
 
 end Curve
 
@@ -233,16 +231,6 @@ section Product
 
 variable (k : Type u) [Field k] {X C C' : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] {f : X ⟶ C} {g : X ⟶ C'}
-
-omit [X.Over (Spec (.of k))] [X.IsProjectiveOver k] in
-/-- The fibre of a product over a rational point of `C` is homeomorphic to `C'`, so it has
-dimension at most one when `C'` does. -/
-private theorem topologicalKrullDim_comap_subscheme_le_of_isPullback
-    (h : IsPullback f g (C ↘ Spec (.of k)) (C' ↘ Spec (.of k))) {I : C.IdealSheafData}
-    [IsIso (I.subschemeι ≫ C ↘ Spec (.of k))] (hC' : topologicalKrullDim C' ≤ 1) :
-    topologicalKrullDim (I.comap f).subscheme ≤ 1 := by
-  have := I.isIso_comap_subschemeι_comp_of_isPullback h
-  rwa [((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq]
 
 /-- **The fibre of a product over a rational point pairs with classes as their degree.** Let
 `X = C ×_k C'` be a projective scheme over `k`, the fibre product of `C` and `C'` over `k` with
@@ -260,7 +248,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_inv_of_isPullb
   -- The fibre `F` is the base change of the rational point `V(I) ≅ Spec k` along `C' ⟶ Spec k`.
   have := I.isIso_comap_subschemeι_comp_of_isPullback h
   rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k _ hF
-      (topologicalKrullDim_comap_subscheme_le_of_isPullback k h hC'),
+      ((I.topologicalKrullDim_comap_subscheme_eq_of_isPullback h).trans_le hC'),
     LineBundleClass.intersectionNumber_pullback, LineBundleClass.intersectionNumber_def,
     LineBundleClass.eulerDegree_pullback_of_isIso _ (by
       rw [Category.assoc, comp_over g (Spec (.of k)),
@@ -281,7 +269,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_self_eq_zero_of_isPullb
   have : Subsingleton I.subscheme :=
     (I.subschemeι ≫ C ↘ Spec (.of k)).homeomorph.injective.subsingleton
   exact classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_self_eq_zero k f hF
-    (topologicalKrullDim_comap_subscheme_le_of_isPullback k h hC') hI
+    ((I.topologicalKrullDim_comap_subscheme_eq_of_isPullback h).trans_le hC') hI
 
 /-- **The two fibre classes of a product meet once.** Let `X = C ×_k C'` be a projective scheme over
 `k`, the fibre product of `C` and `C'` over `k` with projections `f` and `g`, where `C'` has
@@ -302,9 +290,8 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_comap_eq_one_of_i
       (LineBundleClass.mk hF'.toInvertibleSheaf)⁻¹ = 1 := by
   rw [← hI'.pullback_mk_toInvertibleSheaf hF',
     classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_inv_of_isPullback k h hF hC',
-    LineBundleClass.eulerDegree_mk, hI'.eulerDegree_toInvertibleSheaf k I' default,
-    Scheme.Hom.finrank_eq_one_of_isIso]
-  simp
+    LineBundleClass.eulerDegree_mk, hI'.eulerDegree_toInvertibleSheaf_eq_neg_one_of_isIso k I',
+    neg_neg]
 
 end Product
 
