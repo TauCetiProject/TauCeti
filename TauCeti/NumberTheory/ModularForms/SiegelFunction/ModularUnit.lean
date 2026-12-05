@@ -107,7 +107,8 @@ private theorem mdifferentiable_prod_siegelFunction [NeZero N]
   refine DifferentiableOn.congr
     (f := fun z : ℂ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) z ^ m i)
     (DifferentiableOn.fun_finsetProd fun i hi ↦ (differentiableOn_siegelFunction _).zpow
-      (.inl fun z hz ↦ siegelFunction_ne_zero (Int.fun_cast_div_ne (ha i hi)) hz)) fun z hz ↦ ?_
+      (.inl fun z hz ↦ siegelFunction_ne_zero
+        (Int.fun_cast_div_natCast_ne_fun_cast (ha i hi)) hz)) fun z hz ↦ ?_
   simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
 
 /-- The product `∏ g_{aᵢ/N}^{mᵢ}` is `O(exp (c Im τ))` at `i∞` for some real `c`. -/
@@ -121,7 +122,7 @@ private theorem exists_isBigO_prod_siegelFunction [NeZero N]
   | insert i s hi ih =>
     obtain ⟨c, hc⟩ := ih fun k hk ↦ ha k (Finset.mem_insert_of_mem hk)
     refine ⟨-(Real.pi * m i * bernoulliFun 2 (Int.fract ((a i 0 : ℝ) / N))) + c,
-      ((isBigO_siegelFunction_zpow (Int.fun_cast_div_ne
+      ((isBigO_siegelFunction_zpow (Int.fun_cast_div_natCast_ne_fun_cast
       (ha i (Finset.mem_insert_self i s))) (m i)).mul hc).congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
     · rw [Finset.prod_insert hi]
     · rw [← Real.exp_add, add_mul]
@@ -464,7 +465,8 @@ theorem siegelMeromorphicFunction_ne_zero (h : IsSiegelUnitData N s a m) :
   have hτ := finitePart_siegelMeromorphicFunction_ofQuotient_mk h UpperHalfPlane.I
   rw [h0, MeromorphicFunction.finitePart_zero, Pi.zero_apply] at hτ
   refine (Finset.prod_ne_zero_iff.mpr fun i hi ↦ zpow_ne_zero _ <|
-    siegelFunction_ne_zero (Int.fun_cast_div_ne (h.not_dvd i hi)) UpperHalfPlane.I.im_pos) hτ.symm
+    siegelFunction_ne_zero (Int.fun_cast_div_natCast_ne_fun_cast (h.not_dvd i hi))
+      UpperHalfPlane.I.im_pos) hτ.symm
 
 /-- The Siegel modular unit is not zero exactly when the Kubert–Lang conditions hold. -/
 theorem siegelMeromorphicFunction_ne_zero_iff :
@@ -498,7 +500,7 @@ theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, 
 /-- Under the Kubert–Lang conditions the factors of the product are nonzero. -/
 private theorem siegelFunction_div_ne_zero (h : IsSiegelUnitData N s a m) {i : ι} (hi : i ∈ s)
     (τ : ℍ) : siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ≠ 0 :=
-  siegelFunction_ne_zero (Int.fun_cast_div_ne (h.not_dvd i hi)) τ.im_pos
+  siegelFunction_ne_zero (Int.fun_cast_div_natCast_ne_fun_cast (h.not_dvd i hi)) τ.im_pos
 
 /-- Under the Kubert–Lang conditions the product `∏ g_{aᵢ/N}(τ)^{mᵢ}` is nonzero. -/
 private theorem prod_siegelFunction_div_zpow_ne_zero (h : IsSiegelUnitData N s a m) (τ : ℍ) :

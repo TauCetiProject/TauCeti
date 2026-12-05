@@ -21,7 +21,8 @@ namespace Int
 
 /-- Dividing an integer family not all divisible by `N` by `N` cannot give an integer family
 in a characteristic-zero division ring. -/
-theorem fun_cast_div_ne {ι K : Type*} [DivisionRing K] [CharZero K] {N : ℕ} [NeZero N]
+theorem fun_cast_div_natCast_ne_fun_cast {ι K : Type*} [DivisionRing K] [CharZero K]
+    {N : ℕ} [NeZero N]
     {a : ι → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j) (t : ι → ℤ) :
     (fun j ↦ (a j : K) / N) ≠ fun j ↦ (t j : K) := by
   intro h
