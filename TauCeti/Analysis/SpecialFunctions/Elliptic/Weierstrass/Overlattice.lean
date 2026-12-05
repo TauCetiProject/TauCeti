@@ -9,8 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
-import TauCeti.GroupTheory.Coset.Basic
-import Mathlib.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Weierstrass functions along lattice inclusions
@@ -48,29 +47,6 @@ namespace PeriodPair
 
 variable {L M : PeriodPair} {u : ℂ}
 
-/-- Regroup a lattice sum over the quotient by a sublattice. -/
-private lemma hasSum_quotient (h : L.lattice ≤ M.lattice) {f : ℂ → ℂ} {a : ℂ}
-    {g : M.lattice.toAddSubgroup ⧸
-      L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup → ℂ}
-    (hf : HasSum (fun l : M.lattice ↦ f l) a)
-    (hg : ∀ q, HasSum (fun l : L.lattice ↦ f ((q.out : M.lattice.toAddSubgroup) + l)) (g q)) :
-    HasSum g a := by
-  let H := L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup
-  let e := AddSubgroup.addGroupEquivQuotientProdAddSubgroup (s := H)
-  have hs := e.symm.hasSum_iff.mpr hf
-  refine hs.prod_fiberwise fun q ↦ ?_
-  have ht := (AddSubgroup.addSubgroupOfEquivOfLe
-    (H := L.lattice.toAddSubgroup) (K := M.lattice.toAddSubgroup) h).toEquiv.hasSum_iff
-    (f := fun l : L.lattice.toAddSubgroup ↦ f ((q.out : M.lattice.toAddSubgroup) + l))
-    |>.mpr (hg q)
-  convert ht using 1
-  ext l
-  have hv : (((AddSubgroup.addSubgroupOfEquivOfLe h).toEquiv l :
-      L.lattice.toAddSubgroup) : ℂ) = l :=
-    AddSubgroup.addSubgroupOfEquivOfLe_apply_coe h l
-  simp only [e, Function.comp_apply,
-    AddSubgroup.addGroupEquivQuotientSumAddSubgroup_symm_apply, AddSubgroup.coe_add, hv]
-
 /-- The distribution formula for `℘` along an inclusion of period lattices. The quotient indexes
 coset representatives, and the sum is finite because both lattices have rank two. -/
 theorem weierstrassP_eq_tsum_quotient (h : L.lattice ≤ M.lattice) (z : ℂ) :
@@ -78,7 +54,7 @@ theorem weierstrassP_eq_tsum_quotient (h : L.lattice ≤ M.lattice) (z : ℂ) :
       L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup,
       (℘[L] (z - (q.out : M.lattice.toAddSubgroup)) -
         ℘[L] (-(q.out : M.lattice.toAddSubgroup))) := by
-  refine (hasSum_quotient h (f := fun x ↦ 1 / (z - x) ^ 2 - 1 / x ^ 2)
+  refine (TauCeti.hasSum_quotient_of_le h (f := fun x ↦ 1 / (z - x) ^ 2 - 1 / x ^ 2)
     (M.hasSum_weierstrassP z) fun q ↦ ?_).tsum_eq.symm
   refine ((L.hasSum_weierstrassP (z - (q.out : M.lattice.toAddSubgroup))).sub
     (L.hasSum_weierstrassP (-(q.out : M.lattice.toAddSubgroup)))).congr_fun fun l ↦ ?_
@@ -89,7 +65,7 @@ theorem derivWeierstrassP_eq_tsum_quotient (h : L.lattice ≤ M.lattice) (z : �
     ℘'[M] z = ∑' q : M.lattice.toAddSubgroup ⧸
       L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup,
       ℘'[L] (z - (q.out : M.lattice.toAddSubgroup)) := by
-  refine (hasSum_quotient h (f := fun x ↦ -2 / (z - x) ^ 3)
+  refine (TauCeti.hasSum_quotient_of_le h (f := fun x ↦ -2 / (z - x) ^ 3)
     (M.hasSum_derivWeierstrassP z) fun q ↦ ?_).tsum_eq.symm
   refine (L.hasSum_derivWeierstrassP (z - (q.out : M.lattice.toAddSubgroup))).congr_fun
     fun l ↦ ?_
