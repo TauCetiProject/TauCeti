@@ -34,10 +34,10 @@ edge lengths has zero differential. More generally, in a real inner product spac
 whose edges are nonzero multiples `tᵢ x` of one vector `x` is never a regular point of its edge
 lengths (`TauCeti.Manifold.not_isRegularPoint_dist_sub_one_of_eq_smul`): the differentials of
 the edge lengths `ℓᵢ` satisfy `∑ᵢ sign(tᵢ) dℓᵢ = 0`, because the variations `vᵢ - vᵢ₋₁` of the
-edges sum to zero around the cycle. For four vertices such tuples saturate every edge
-exactly for the positive cut-offs with `δ₀ + δ₂ = δ₁ + δ₃`
+edges sum to zero around the cycle. For four vertices such tuples saturate every edge for every
+positive cut-off with `δ₀ + δ₂ = δ₁ + δ₃`
 (`TauCeti.Manifold.exists_forall_dist_sub_one_eq_and_not_isRegularPoint`), so the bad cut-offs
-contain a piece of hyperplane: genericity cannot be dropped.
+contain, among others, a piece of hyperplane: genericity cannot be dropped.
 
 This file proves that the condition holds for almost every choice of cut-offs, as long as the
 active edges are shorter than a radius `ρ` at which every tangent ball is a normal domain
@@ -212,17 +212,29 @@ section Collinear
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
+/-- The derivative of the edge lengths `q ↦ (‖qᵢ - qᵢ₋₁‖)ᵢ` of a cyclic tuple `q` of an inner
+product space with nonzero edges: `v ↦ (‖qᵢ - qᵢ₋₁‖⁻¹ ⟪qᵢ - qᵢ₋₁, vᵢ - vᵢ₋₁⟫)ᵢ`. -/
+private noncomputable def fderivDistSubOne (q : Fin (n + 1) → F) :
+    (Fin (n + 1) → F) →L[ℝ] ↥(Finset.univ : Finset (Fin (n + 1))) → ℝ :=
+  ContinuousLinearMap.pi fun i ↦ (‖q i - q (i - 1)‖⁻¹ • innerSL ℝ (q i - q (i - 1))).comp
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ F) (i : Fin (n + 1)) -
+      ContinuousLinearMap.proj ((i : Fin (n + 1)) - 1))
+
+@[simp]
+private theorem fderivDistSubOne_apply (q v : Fin (n + 1) → F)
+    (i : ↥(Finset.univ : Finset (Fin (n + 1)))) :
+    fderivDistSubOne q v i =
+      ‖q i - q (i - 1)‖⁻¹ * inner ℝ (q i - q (i - 1)) (v i - v (i - 1)) := by
+  simp [fderivDistSubOne, inner_sub_left, inner_sub_right, mul_sub]
+
 /-- Where every edge of a cyclic tuple of an inner product space is nonzero, the edge lengths
-`q ↦ (‖qᵢ - qᵢ₋₁‖)ᵢ` have derivative `v ↦ (‖qᵢ - qᵢ₋₁‖⁻¹ ⟪qᵢ - qᵢ₋₁, vᵢ - vᵢ₋₁⟫)ᵢ`. -/
+`q ↦ (‖qᵢ - qᵢ₋₁‖)ᵢ` have derivative `fderivDistSubOne q`. -/
 private theorem hasFDerivAt_dist_sub_one {q : Fin (n + 1) → F}
     (hq : ∀ i, q i - q (i - 1) ≠ 0) :
     HasFDerivAt
       (fun q : Fin (n + 1) → F ↦ fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
         dist (q i) (q (i - 1)))
-      (ContinuousLinearMap.pi fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
-        (‖q i - q (i - 1)‖⁻¹ • innerSL ℝ (q i - q (i - 1))).comp
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ F) (i : Fin (n + 1)) -
-            ContinuousLinearMap.proj ((i : Fin (n + 1)) - 1))) q := by
+      (fderivDistSubOne q) q := by
   refine hasFDerivAt_pi.2 fun i ↦ ?_
   have h := (hasFDerivAt_norm_of_ne (hq i)).comp q
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ F) (i : Fin (n + 1)) -
@@ -242,13 +254,10 @@ theorem not_isRegularPoint_dist_sub_one_of_eq_smul {q : Fin (n + 1) → F} {x : 
       (fun q : Fin (n + 1) → F ↦ fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
         dist (q i) (q (i - 1))) q := by
   have hD := hasFDerivAt_dist_sub_one fun i ↦ (hq i).symm ▸ smul_ne_zero (ht i) hx
-  set D := ContinuousLinearMap.pi fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦
-    (‖q i - q (i - 1)‖⁻¹ • innerSL ℝ (q i - q (i - 1))).comp
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ F) (i : Fin (n + 1)) -
-        ContinuousLinearMap.proj ((i : Fin (n + 1)) - 1))
   rw [isRegularPoint_iff, (hasMFDerivAt_pi_modelWithCornersSelf_iff.2 hD).mfderiv]
   intro hsurj
-  -- Weighted by the signs `sᵢ` of the `tᵢ`, each component of `D v` is `‖x‖⁻¹ ⟪x, vᵢ - vᵢ₋₁⟫`.
+  -- Weighted by the signs `sᵢ` of the `tᵢ`, each component of `fderivDistSubOne q v` is
+  -- `‖x‖⁻¹ ⟪x, vᵢ - vᵢ₋₁⟫`.
   set s : Fin (n + 1) → ℝ := fun i ↦ t i / |t i|
   have hs (i : Fin (n + 1)) : s i * s i = 1 := by
     simp only [s, div_mul_div_comm, ← abs_mul_abs_self (t i)]
@@ -261,21 +270,19 @@ theorem not_isRegularPoint_dist_sub_one_of_eq_smul {q : Fin (n + 1) → F} {x : 
     have hxn : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
     simp only [s]
     field_simp
-    rw [sq_abs]
-  -- If `D w = s`, summing `sᵢ (D w)ᵢ` gives `n + 1` on one side and a telescoping sum on the other.
+    simp [sq_abs]
+  -- If `D w = s` for `D = fderivDistSubOne q`, summing `sᵢ (D w)ᵢ` gives `n + 1` on one side and a
+  -- telescoping sum on the other.
   obtain ⟨v, hv⟩ := hsurj ((tangentSpaceCastModel 𝓘(ℝ, _) _).symm fun i ↦ s i)
   set w := tangentSpaceCastModel (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ 𝓘(ℝ, F)) q v
-  have hw : D w = fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦ s i := by
+  have hw : fderivDistSubOne q w = fun i : ↥(Finset.univ : Finset (Fin (n + 1))) ↦ s i := by
     simpa using congrArg (tangentSpaceCastModel 𝓘(ℝ, _) _) hv
   have key : ∑ i : Fin (n + 1), s i * s i =
       ∑ i : Fin (n + 1), ‖x‖⁻¹ * inner ℝ x (w i - w (i - 1)) := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← hterm w i]
     congr 1
-    have := congrFun hw ⟨i, Finset.mem_univ i⟩
-    simp only [D, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply, smul_apply,
-      innerSL_apply_apply, sub_apply, ContinuousLinearMap.proj_apply, smul_eq_mul] at this
-    exact this.symm
+    simpa using (congrFun hw ⟨i, Finset.mem_univ i⟩).symm
   have hshift : ∑ i, w (i - 1) = ∑ i, w i := (Equiv.subRight (1 : Fin (n + 1))).sum_comp w
   rw [← Finset.mul_sum, ← inner_sum, Finset.sum_sub_distrib, hshift, sub_self, inner_zero_right,
     mul_zero] at key
