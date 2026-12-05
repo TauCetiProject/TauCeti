@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curve.GeodesicCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
-public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Circle
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
@@ -58,15 +58,6 @@ theorem geodesicCurvature_add_smul (p v : F) (n : ℝ → F) (t : ℝ) :
     funext s
     simpa using ((hasDerivAt_id s).smul_const v).const_add p |>.deriv
   rw [geodesicCurvature_model_space (by fun_prop), hd, deriv_const', inner_zero_left, zero_div]
-
-/-- The angular parametrization `circleMap c R` has constant speed `|R|`. -/
-theorem norm_curveVelocity_circleMap (c : ℂ) (R θ : ℝ) :
-    ‖curveVelocity 𝓘(ℝ, ℂ) (circleMap c R) θ‖ = |R| := by
-  rw [norm_tangentSpace_vectorSpace, curveVelocity_eq_deriv]
-  -- The derivative is typed in ℂ, so rewriting through `fromTangentSpace_apply` fails to match.
-  -- Use the canonical identification of the tangent space of ℂ with ℂ to read its norm.
-  change ‖deriv (circleMap c R) θ‖ = |R|
-  simp
 
 /-- The circle `circleMap c R` of centre `c` and radius `|R|` has geodesic curvature `R⁻¹` relative
 to the unit normal `-circleMap 0 1`. For `R > 0` this normal points to the centre; for `R < 0` it
