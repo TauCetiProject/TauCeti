@@ -26,8 +26,9 @@ flat and `a` has small mean oscillation. There is `N > 1`, depending only on `n`
 that for every `ε > 0` some `δ > 0`, depending only on `n`, `K`, `ε` and an exterior density
 constant `κ`, has the following property: if `B(x, r)` lies within `4 r` of a point `x₀` at which
 `Ω` is trapped between two hyperplanes at distance `δ · 80 r` from `x₀` inside `B(x₀, 80 r)`, if
-`a` deviates in mean by at most `δ λ` from a constant elliptic matrix on `Ω ∩ B(x₀, 40 r)`, and if
-some `y ∈ B(x, r)` has `f(y) ≤ t` and `g(y) ≤ δ λ² t`, then
+the deviation of `a` from a constant elliptic matrix, extended by zero outside `Ω`, has mean at most
+`δ λ` over the whole ball `B(x₀, 40 r)`, and if some `y ∈ B(x, r)` has `f(y) ≤ t` and
+`g(y) ≤ δ λ² t`, then
 
 `|{f > N t} ∩ B(x, r)| < ε |B(x, r)|`
 
@@ -37,9 +38,9 @@ scale `r₀ ≥ 80 r`.
 
 On a `(δ, R)`-Reifenberg-flat domain (`Set.IsReifenbergFlat`) with `δ` this small, both
 geometric hypotheses hold at every frontier point and every scale up to `R`. So the spreading
-holds at every ball `B(x, r)` with `x ∈ Ω`, `80 r ≤ R` and `B(x, 4 r) ⊄ Ω`, as soon as `a` deviates
-in mean by at most `δ λ` from a constant elliptic matrix on `Ω ∩ B(x₀, 40 r)` for every frontier
-point `x₀`
+holds at every ball `B(x, r)` with `x ∈ Ω`, `80 r ≤ R` and `B(x, 4 r) ⊄ Ω`, as soon as for every
+frontier point `x₀` the deviation of `a` from a constant elliptic matrix, extended by zero outside
+`Ω`, has mean at most `δ λ` over `B(x₀, 40 r)`
 (`TauCeti.PDE.exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFlat`).
 The balls with `B(x, 4 r) ⊆ Ω` are those of the interior spreading
 `TauCeti.PDE.exists_forall_volume_lt_maximalFunction_inter_ball_lt`. Between them the two cover
@@ -164,10 +165,11 @@ private theorem ofReal_mul_volume_ball_eq {η r : ℝ} (hη : 0 ≤ η)
     (x₀ x : EuclideanSpace ℝ (Fin (n + 1))) :
     ENNReal.ofReal (8 ^ Fintype.card (Fin (n + 1)) * η) * volume (ball x₀ (80 * r / 4 / 2)) =
       ENNReal.ofReal (80 ^ (n + 1) * η) * volume (ball x r) := by
-  rw [show 80 * r / 4 / 2 = 10 * r by ring,
-    Measure.addHaar_ball_mul volume x₀ (by norm_num : (0 : ℝ) ≤ 10),
+  have h10 : 80 * r / 4 / 2 = 10 * r := by ring
+  have h80 : (80 : ℝ) = 8 * 10 := by norm_num
+  rw [h10, Measure.addHaar_ball_mul volume x₀ (by norm_num : (0 : ℝ) ≤ 10),
     ← Measure.addHaar_ball_center volume x, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-    finrank_euclideanSpace_fin, Fintype.card_fin, show (80 : ℝ) = 8 * 10 by norm_num, mul_pow]
+    finrank_euclideanSpace_fin, Fintype.card_fin, h80, mul_pow]
   ring_nf
 
 /-- **Spreading of the level sets of the gradient's maximal function, at the boundary.** For a
@@ -178,9 +180,10 @@ density at least `κ` up to the scale `r₀`, let `a` be measurable and uniforml
 constants `0 < λ ≤ Λ ≤ K λ`, let `A` be a constant matrix, uniformly elliptic on `Ω` with the same
 constants, and let `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`. Let `80 r ≤ r₀`, let
 `Ω` be trapped inside `B(x₀, 80 r)` between the hyperplanes at signed distance `± δ · 80 r` from
-`x₀` along a unit normal `ν`, and let the mean deviation of `a` from `A` on `Ω ∩ B(x₀, 40 r)` be at
-most `δ λ`. Let `f = M(‖1_Ω ∇u‖²)` and `g = M(‖1_Ω G‖²)`. If `dist x x₀ < 4 r` and some
-`y ∈ B(x, r)` has `f(y) ≤ t` and `g(y) ≤ δ λ² t`, then
+`x₀` along a unit normal `ν`, and let the deviation `‖a - A‖`, extended by zero outside `Ω`, have
+mean at most `δ λ` over the whole ball `B(x₀, 40 r)`. Let `f = M(‖1_Ω ∇u‖²)` and
+`g = M(‖1_Ω G‖²)`. If `dist x x₀ < 4 r` and some `y ∈ B(x, r)` has `f(y) ≤ t` and
+`g(y) ≤ δ λ² t`, then
 
 `|{f > N t} ∩ B(x, r)| < ε |B(x, r)|`. -/
 theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset (K : ℝ) :
@@ -245,11 +248,11 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subs
     ⟨{z | δ * (80 * r) < ⟪z - x₀, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
   have hH : ∀ z, z ∈ H ↔ δ * (80 * r) < ⟪z - x₀, ν⟫_ℝ := fun _ => Iff.rfl
   obtain ⟨v, hv0, hv, hvu⟩ := hcomp (H := H) ha hK ham hA hΩ hG hu hext hr₀ hν hH hup hlow
-  rw [show 80 * r / 2 = 40 * r by ring] at hvu
+  have h40 : 80 * r / 2 = 40 * r := by ring
+  rw [h40] at hvu
   -- The bounds on `f(y)` and `g(y)` at `y ∈ B(x₀, 80 r)` bound the comparison error.
-  have hy80 : y ∈ ball x₀ (80 * r) := by
-    rw [mem_ball] at hy ⊢
-    linarith [dist_triangle y x x₀]
+  have hy80 : y ∈ ball x₀ (80 * r) :=
+    mem_ball.2 (by linarith [dist_triangle y x x₀, mem_ball.1 hy])
   have hdiff := hvu.trans (mul_rpow_add_rpow_mul_add_div_sq_le_of_maximalFunction_le hγ hlam ht
     hy80 (average_nonneg fun z => indicator_nonneg
       (fun w _ => norm_nonneg (matrixBilinearForm (a w) - matrixBilinearForm A)) z) hosc hMu hMG)
@@ -276,8 +279,9 @@ only on `n` and `K`, such that for every `ε > 0` some `δ > 0`, depending only 
 has the following property. Let `Ω ⊆ ℝ^{n+1}` be open, of finite measure and `(δ, R)`-Reifenberg
 flat, let `a` be measurable and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`, and let
 `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`. Let `80 r ≤ R`, and suppose that at every
-frontier point `x₀` the mean deviation of `a` on `Ω ∩ B(x₀, 40 r)` from some constant matrix,
-uniformly elliptic on `Ω` with the same constants, is at most `δ λ`. Let `f = M(‖1_Ω ∇u‖²)` and
+frontier point `x₀` there is a constant matrix `A`, uniformly elliptic on `Ω` with the same
+constants, such that `‖a - A‖`, extended by zero outside `Ω`, has mean at most `δ λ` over the whole
+ball `B(x₀, 40 r)`. Let `f = M(‖1_Ω ∇u‖²)` and
 `g = M(‖1_Ω G‖²)`. If `x ∈ Ω`, `B(x, 4 r) ⊄ Ω`, and some `y ∈ B(x, r)` has `f(y) ≤ t` and
 `g(y) ≤ δ λ² t`, then
 
