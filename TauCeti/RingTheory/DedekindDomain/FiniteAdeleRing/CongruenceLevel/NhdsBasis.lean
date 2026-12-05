@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Profinite
 
 /-!
 # Principal congruence levels form a basis of neighbourhoods of `1` in `GL_n(𝔸_f)`
