@@ -133,17 +133,16 @@ theorem integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup (Q : Quad
     {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) (ε : ℝ) :
     ∫ x : ι → ℝ, (𝐞 (Q.comp U.mulVecLin x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) =
       ∫ x : ι → ℝ, (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) := by
-  have hinj : Function.Injective U.mulVecLin :=
-    Function.LeftInverse.injective (g := Uᵀ.mulVecLin) fun x ↦ by
-      rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
-        (mem_orthogonalGroup_iff' _ _).mp hU, Matrix.one_mulVec]
+  -- `Matrix.UnitaryGroup.toLinearEquiv ⟨U, hU⟩` is `Matrix.toLin' U`, i.e. `U.mulVecLin`, by
+  -- definition.
+  have hinj : Function.Injective U.mulVecLin := (UnitaryGroup.toLinearEquiv ⟨U, hU⟩).injective
   have hemb : MeasurableEmbedding U.mulVecLin :=
     (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.mpr hinj)).measurableEmbedding
   refine Eq.trans ?_ ((measurePreserving_mulVecLin_of_mem_orthogonalGroup hU).integral_comp hemb
     fun x : ι → ℝ ↦ (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2))
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
   have hsum : ∑ i, ((U *ᵥ x) i : ℂ) ^ 2 = ∑ i, (x i : ℂ) ^ 2 := by
-    exact_mod_cast congrArg (fun t : ℝ ↦ (t : ℂ)) (sum_mulVec_sq_of_mem_orthogonalGroup hU x)
+    exact_mod_cast sum_mulVec_sq_of_mem_orthogonalGroup hU x
   simp only [QuadraticMap.comp_apply, Matrix.mulVecLin_apply, hsum]
 
 /-- **Orthogonal invariance of the real Weil index.** For an orthogonal matrix `U`,
@@ -151,9 +150,11 @@ theorem integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup (Q : Quad
 theorem weilIndex_comp_mulVecLin_of_mem_orthogonalGroup (Q : QuadraticForm ℝ (ι → ℝ))
     {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) :
     weilIndex (Q.comp U.mulVecLin) = weilIndex Q := by
-  have hdet := TauCeti.det_mul_self_of_mem_orthogonalGroup hU
-  rw [weilIndex_def, weilIndex_def, QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin, det_mul,
-    det_mul, det_transpose, mul_comm (U.det), mul_assoc, hdet, mul_one]
+  -- The factor `det U * det U = 1` drops out of the Gram determinant.
+  have hdet (A : Matrix ι ι ℝ) : (Uᵀ * A * U).det = A.det := by
+    rw [det_mul, det_mul, det_transpose]
+    linear_combination A.det * TauCeti.det_mul_self_of_mem_orthogonalGroup hU
+  rw [weilIndex_def, weilIndex_def, QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin, hdet]
   simp_rw [integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup Q hU]
 
 /-- **The real Weil index of a nondegenerate form.** `γ(Q) = exp (πi (p - q) / 4)` for `Q` of

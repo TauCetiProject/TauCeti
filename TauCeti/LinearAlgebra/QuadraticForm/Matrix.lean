@@ -329,21 +329,18 @@ variable {ι R N : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [AddCommGro
 /-- For an orthogonal matrix `U`, the change of variables `x ↦ U x` is an isometric equivalence
 from `Q ∘ U` to `Q`; its inverse is `x ↦ Uᵀ x`. -/
 def isometryEquivCompMulVecLin (Q : QuadraticMap R (ι → R) N) {U : Matrix ι ι R}
-    (hU : U ∈ Matrix.orthogonalGroup ι R) : (Q.comp U.mulVecLin).IsometryEquiv Q where
-  toLinearEquiv := LinearEquiv.ofLinearMap U.mulVecLin Uᵀ.mulVecLin
-    (by rw [← Matrix.mulVecLin_mul, (Matrix.mem_orthogonalGroup_iff _ _).mp hU,
-      Matrix.mulVecLin_one])
-    (by rw [← Matrix.mulVecLin_mul, (Matrix.mem_orthogonalGroup_iff' _ _).mp hU,
-      Matrix.mulVecLin_one])
-  map_app' _ := rfl
+    (hU : U ∈ Matrix.orthogonalGroup ι R) : (Q.comp U.mulVecLin).IsometryEquiv Q :=
+  -- `Matrix.orthogonalGroup` is the unitary group for the trivial star `starRingOfComm`.
+  letI := starRingOfComm (R := R)
+  (Q.isometryEquivOfCompLinearEquiv (Matrix.UnitaryGroup.toLinearEquiv ⟨U, hU⟩)).symm
 
 /-- The isometry `isometryEquivCompMulVecLin Q hU` acts by `x ↦ U x`. -/
 @[simp]
 theorem isometryEquivCompMulVecLin_apply (Q : QuadraticMap R (ι → R) N) {U : Matrix ι ι R}
     (hU : U ∈ Matrix.orthogonalGroup ι R) (x : ι → R) :
     isometryEquivCompMulVecLin Q hU x = U *ᵥ x :=
-  -- The forward map of `LinearEquiv.ofLinearMap f g _ _` is `f` by definition, here
-  -- `U.mulVecLin`, and `U.mulVecLin x` is `U *ᵥ x` by definition. The parentheses keep this an
+  -- The forward map is `Matrix.UnitaryGroup.toLinearEquiv ⟨U, hU⟩`, which is `Matrix.toLin' U`,
+  -- and `Matrix.toLin' U x` is `U *ᵥ x`, all by definition. The parentheses keep this an
   -- ordinary proof inside this module, where the body of the definition is visible.
   (rfl)
 
@@ -352,8 +349,8 @@ theorem isometryEquivCompMulVecLin_apply (Q : QuadraticMap R (ι → R) N) {U : 
 theorem isometryEquivCompMulVecLin_symm_apply (Q : QuadraticMap R (ι → R) N) {U : Matrix ι ι R}
     (hU : U ∈ Matrix.orthogonalGroup ι R) (x : ι → R) :
     (isometryEquivCompMulVecLin Q hU).symm x = Uᵀ *ᵥ x :=
-  -- The inverse map of `LinearEquiv.ofLinearMap f g _ _` is `g` by definition, here
-  -- `Uᵀ.mulVecLin`, and `Uᵀ.mulVecLin x` is `Uᵀ *ᵥ x` by definition, as for
+  -- The inverse map is `Matrix.toLin'` of the unitary-group inverse `star U`, which for the
+  -- trivial star `starRingOfComm` is `Uᵀ`, all by definition, as for
   -- `isometryEquivCompMulVecLin_apply`.
   (rfl)
 
