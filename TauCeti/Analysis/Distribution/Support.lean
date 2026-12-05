@@ -396,9 +396,7 @@ section CurrentExtension
 open TestFunction
 
 /-- A current with compact support inside its domain extends to the whole space without enlarging
-its support. The extension restricts to the original current and preserves closedness: a cutoff
-equal to one near the support commutes with the exterior derivative when evaluated by the
-current. -/
+its support. The extension restricts to the original current and preserves closedness. -/
 theorem exists_comp_monoCLM_eq_of_isCompact_dsupport [FiniteDimensional ℝ E]
     [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] {k : ℕ}
     (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V)

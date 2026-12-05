@@ -41,8 +41,10 @@ local notation "Cur[" p ", " q "]" => 𝓓((⊤ : Opens D[q]), D[q] [⋀^Fin p]�
 /-- A Lipschitz image of an integral affine chain of top target dimension is integer rectifiable.
 The map only needs to be Lipschitz on the parameter simplex. -/
 theorem isIntegerRectifiable_lipschitzPushforward_coordinateCurrent_top
+    {Ω' : Opens D[n]}
     (c : C[n, m]) {g : D[m] → D[n]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m)) :
-    IsIntegerRectifiable (lipschitzPushforward (coordinateCurrent n m c) g : Cur[n, n]) := by
+    IsIntegerRectifiable (lipschitzPushforward (coordinateCurrent n m c) g :
+      𝓓(Ω', D[n] [⋀^Fin n]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
   obtain ⟨f, hf, heq⟩ := hg.extend_finite_dimension
   rw [lipschitzPushforward_congr (heq.mono (dsupport_coordinateCurrent_subset c))]
   induction c using Finsupp.induction_linear with
