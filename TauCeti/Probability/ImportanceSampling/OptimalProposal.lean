@@ -25,7 +25,8 @@ attained by the proposal proportional to `|f| p`.
   `(∫⁻ ‖f‖ₑ dp)² ≤ ∫⁻ ‖f w‖ₑ² dq`. So for integrable `f`, no such probability measure `q`
   gives the importance sampling estimate a variance per sample below `(∫ |f| dp)² - μ²`. The
   bound for a proposal of arbitrary mass, such as a sub-probability measure, is
-  `TauCeti.sq_lintegral_le_measure_univ_mul_lintegral_mul_isWeight_sq`.
+  `TauCeti.sq_lintegral_le_measure_univ_mul_lintegral_mul_isWeight_sq`; it also assumes that `p`
+  has a Lebesgue decomposition with respect to `q` (automatic when `q` is σ-finite).
 * `TauCeti.optimalProposal p f`, the measure `(∫⁻ ‖f‖ₑ dp)⁻¹ • p.withDensity (‖f ·‖ₑ)`
   proportional to `|f| p`: the weighted measure `p.weighted (‖f ·‖₊)`. It is a probability
   measure when `0 < ∫⁻ ‖f‖ₑ dp < ∞`, and the zero measure otherwise.
@@ -57,7 +58,8 @@ variable {α : Type*} [MeasurableSpace α] {p q : Measure α} {f : α → ℝ}
 /-! ### The Kahn–Marshall lower bound -/
 
 /-- **Kahn–Marshall lower bound, for a proposal of any mass.** For a σ-finite target `p` and a
-proposal `q` satisfying the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`,
+proposal `q` such that `p` has a Lebesgue decomposition with respect to `q` (for example, `q`
+σ-finite) and the support condition `p.withDensity (‖f ·‖ₑ) ≪ q` holds,
 `(∫⁻ ‖f‖ₑ dp)² ≤ q(α) ∫⁻ ‖f w‖ₑ² dq`, where `w` is the importance weight `dp/dq`. -/
 theorem sq_lintegral_le_measure_univ_mul_lintegral_mul_isWeight_sq [SigmaFinite p]
     [p.HaveLebesgueDecomposition q] (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) :
@@ -109,6 +111,12 @@ theorem optimalProposal_eq_smul_withDensity (p : Measure α) (f : α → ℝ) :
     optimalProposal p f = (∫⁻ x, ‖f x‖ₑ ∂p)⁻¹ • p.withDensity (‖f ·‖ₑ) := by
   simp_rw [optimalProposal_def, weighted_def, eNorm_eq_nnNorm]
 
+/-- The mass the optimal proposal assigns to a measurable set `s` is
+`(∫⁻ ‖f‖ₑ dp)⁻¹ * ∫⁻_s ‖f‖ₑ dp`. -/
+theorem optimalProposal_apply (p : Measure α) (f : α → ℝ) {s : Set α} (hs : MeasurableSet s) :
+    optimalProposal p f s = (∫⁻ x, ‖f x‖ₑ ∂p)⁻¹ * ∫⁻ x in s, ‖f x‖ₑ ∂p := by
+  simp_rw [optimalProposal_def, weighted_apply _ _ hs, eNorm_eq_nnNorm]
+
 /-- The optimal proposal is a probability measure or the zero measure. -/
 instance isZeroOrProbabilityMeasure_optimalProposal (p : Measure α) (f : α → ℝ) :
     IsZeroOrProbabilityMeasure (optimalProposal p f) :=
@@ -137,8 +145,7 @@ theorem isWeight_optimalProposal (hf : AEMeasurable f p) :
     isWeight p (optimalProposal p f) =ᵐ[optimalProposal p f]
       fun x ↦ (∫⁻ y, ‖f y‖ₑ ∂p).toReal / |f x| := by
   filter_upwards [rnDeriv_weighted_right p hf.nnNorm] with x hx
-  simp_rw [← eNorm_eq_nnNorm] at hx
-  rw [isWeight_def, optimalProposal_def, hx, ENNReal.toReal_div, toReal_eNorm, Real.norm_eq_abs]
+  simp [isWeight_def, optimalProposal_def, hx, eNorm_eq_nnNorm]
 
 /-- **The optimal proposal attains the Kahn–Marshall bound.** For almost everywhere measurable `f`
 with `∫⁻ ‖f‖ₑ dp < ∞`, the second moment of `f w` under the optimal proposal, where `w` is its
@@ -157,9 +164,11 @@ theorem lintegral_mul_isWeight_optimalProposal_sq (hf : AEMeasurable f p)
   have hconst : (fun x ↦ ‖f x * isWeight p (optimalProposal p f) x‖ₑ ^ 2)
       =ᵐ[optimalProposal p f] fun _ ↦ c ^ 2 := by
     filter_upwards [isWeight_optimalProposal hf, ae_weighted_ne_zero hf.nnNorm] with x hx hfx
-    rw [hx, Real.eNorm_eq_ofReal_abs, abs_mul, abs_div, abs_abs,
-      mul_div_cancel₀ _ (abs_ne_zero.2 (nnNorm_ne_zero_iff.1 hfx)),
-      abs_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal htop]
+    have hfx' : |f x| ≠ 0 := abs_ne_zero.2 (nnNorm_ne_zero_iff.1 hfx)
+    rw [hx, Real.eNorm_eq_ofReal_abs]
+    simp only [abs_mul, abs_div, abs_abs, abs_of_nonneg ENNReal.toReal_nonneg,
+      mul_div_cancel₀ _ hfx']
+    rw [ENNReal.ofReal_toReal htop]
   rw [lintegral_congr_ae hconst, lintegral_const, measure_univ, mul_one]
 
 end TauCeti
