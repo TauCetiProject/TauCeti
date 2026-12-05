@@ -114,6 +114,7 @@ theorem standardBlockFrobenius_single_last {n : ℕ} (c : L) :
 
 /-- The standard basis vectors of `D(s, r)` are the iterates of the Frobenius on `e_0`:
 `Φ^i e_0 = e_i` for `i < r`. -/
+@[simp]
 theorem standardBlockFrobenius_iterate_single_zero [NeZero r] (i : Fin r) :
     (standardBlockFrobenius σ π s r)^[i] (Pi.single 0 1) = Pi.single i 1 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
@@ -124,6 +125,7 @@ theorem standardBlockFrobenius_iterate_single_zero [NeZero r] (i : Fin r) :
       standardBlockFrobenius_single_castSucc, map_one]
 
 /-- The `r`-th iterate of the Frobenius of `D(s, r)` sends `e_0` to `π ^ s • e_0`. -/
+@[simp]
 theorem standardBlockFrobenius_iterate_rank_single_zero [NeZero r] :
     (standardBlockFrobenius σ π s r)^[r] (Pi.single 0 1) = Pi.single 0 (π ^ s) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
