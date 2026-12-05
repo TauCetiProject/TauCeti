@@ -17,7 +17,6 @@ public import TauCeti.Probability.Process.EmpiricalMeasure
 
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Integral.Indicator
-import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
@@ -177,44 +176,6 @@ theorem tendsto_empiricalLaw_of_mem_nhds [TopologicalSpace E] [SecondCountableTo
     (Measure.le_map_apply
       (measurable_empiricalMeasure n fun i _ ↦ measurable_pi_apply i).aemeasurable U)
 
-/-- **Chernoff bound for empirical averages.** Let `f` be measurable and bounded above, with
-`∫ exp f dμ ≤ exp L` for a finite measure `μ`. Then the samples of size `n + 1` whose empirical
-average of `f` is at least `b` have `μ ^ (n + 1)`-measure at most `exp ((n + 1) (L - b))`. -/
-theorem measure_pi_le_integral_empiricalMeasureOfFintype_le (μ : Measure E) [IsFiniteMeasure μ]
-    (n : ℕ) {f : E → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ x, f x ≤ C) {L : ℝ}
-    (hL : ∫ x, Real.exp (f x) ∂μ ≤ Real.exp L) (b : ℝ) :
-    Measure.pi (fun _ : Fin (n + 1) ↦ μ)
-        {x | b ≤ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure E)} ≤
-      ENNReal.ofReal (Real.exp ((n + 1) * (L - b))) := by
-  set P := Measure.pi fun _ : Fin (n + 1) ↦ μ
-  set g : (Fin (n + 1) → E) → ℝ := fun x ↦ ∏ i, Real.exp (f (x i))
-  have hN : (0 : ℝ) < n + 1 := by positivity
-  -- The empirical average of `f` is at least `b` exactly when `g ≥ exp ((n + 1) b)`.
-  have hsub : {x | b ≤ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure E)} ⊆
-      {x | Real.exp ((n + 1) * b) ≤ g x} := fun x hx ↦ by
-    simp only [mem_ofPred_eq, integral_empiricalMeasureOfFintype hf.stronglyMeasurable,
-      Fintype.card_fin, smul_eq_mul, Nat.cast_add, Nat.cast_one] at hx
-    simp only [mem_ofPred_eq, g, ← Real.exp_sum, Real.exp_le_exp]
-    rwa [← le_inv_mul_iff₀ hN]
-  have hexp : Integrable (fun x ↦ Real.exp (f x)) μ :=
-    .of_mem_Icc 0 (Real.exp C) hf.exp.aemeasurable
-      (ae_of_all _ fun x ↦ ⟨(Real.exp_pos _).le, Real.exp_le_exp.2 (hC x)⟩)
-  have hg : Integrable g P := Integrable.fintype_prod fun _ ↦ hexp
-  have hgint : ∫ x, g x ∂P ≤ Real.exp ((n + 1) * L) := by
-    rw [integral_fintype_prod_eq_pow (fun y ↦ Real.exp (f y)), Fintype.card_fin, mul_comm,
-      Real.exp_mul, ← Nat.cast_succ, Real.rpow_natCast]
-    exact pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hL _
-  -- Markov's inequality for `g`.
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg
-    (ae_of_all _ fun x ↦ Finset.prod_nonneg fun i _ ↦ (Real.exp_pos (f (x i))).le) hg
-    (Real.exp ((n + 1) * b))
-  have hreal : P.real {x | Real.exp ((n + 1) * b) ≤ g x} ≤ Real.exp ((n + 1) * (L - b)) := by
-    rw [mul_sub, Real.exp_sub, le_div_iff₀ (Real.exp_pos _), mul_comm]
-    exact hmarkov.trans hgint
-  exact (measure_mono hsub).trans (by
-    rw [← ENNReal.ofReal_toReal (measure_ne_top P _)]
-    exact ENNReal.ofReal_le_ofReal hreal)
-
 /-- If `μ(B) ≤ exp (-s / d)`, the set of probability measures giving `B` mass more than `d` has
 empirical-law mass at most `exp (-(n + 1) (s - 1))`. -/
 private theorem empiricalLaw_lt_measure_le (μ : Measure E) [IsProbabilityMeasure μ]
@@ -230,12 +191,15 @@ private theorem empiricalLaw_lt_measure_le (μ : Measure E) [IsProbabilityMeasur
   have hU : MeasurableSet {ν : ProbabilityMeasure E | ENNReal.ofReal d < (ν : Measure E) T} :=
     measurableSet_lt measurable_const ((Measure.measurable_coe hT).comp measurable_subtypeVal)
   have hsd : 0 < s / d := div_pos hs hd
-  -- The exponential moment of `(s / d) 1_T` is at most `1 + μ(T) exp (s / d) ≤ 2 ≤ e`.
+  -- `exp ((s / d) 1_T) = 1 + (exp (s / d) - 1) 1_T` is integrable, with exponential moment at
+  -- most `1 + μ(T) exp (s / d) ≤ 2 ≤ e`.
+  have hind : (fun x ↦ Real.exp (T.indicator (fun _ ↦ s / d) x)) =
+      fun x ↦ 1 + T.indicator (fun _ ↦ Real.exp (s / d) - 1) x := by
+    ext x
+    by_cases hx : x ∈ T <;> simp [hx]
+  have hexp : Integrable (fun x ↦ Real.exp (T.indicator (fun _ ↦ s / d) x)) μ :=
+    hind ▸ (integrable_const 1).add ((integrable_const _).indicator hT)
   have hmgf : ∫ x, Real.exp (T.indicator (fun _ ↦ s / d) x) ∂μ ≤ Real.exp 1 := by
-    have hind : (fun x ↦ Real.exp (T.indicator (fun _ ↦ s / d) x)) =
-        fun x ↦ 1 + T.indicator (fun _ ↦ Real.exp (s / d) - 1) x := by
-      ext x
-      by_cases hx : x ∈ T <;> simp [hx]
     rw [hind, integral_add (integrable_const 1) ((integrable_const _).indicator hT),
       integral_indicator_const _ hT, integral_const, probReal_univ, smul_eq_mul, smul_eq_mul,
       one_mul, measureReal_def, measure_toMeasurable, ← measureReal_def]
@@ -249,16 +213,22 @@ private theorem empiricalLaw_lt_measure_le (μ : Measure E) [IsProbabilityMeasur
   refine (measure_mono hBT).trans ?_
   rw [empiricalLaw_def, Measure.map_apply measurable_empiricalMeasureOfFintype hU]
   refine (measure_mono fun x hx ↦ ?_).trans
-    ((measure_pi_le_integral_empiricalMeasureOfFintype_le μ n (measurable_const.indicator hT)
-      (C := s / d) (fun x ↦ ?_) hmgf s).trans_eq
-      (by rw [show (n + 1 : ℝ) * (1 - s) = -((n + 1) * (s - 1)) by ring]))
-  · simp only [mem_preimage, mem_ofPred_eq] at hx ⊢
-    rw [integral_indicator_const _ hT, smul_eq_mul]
-    have h := (ENNReal.ofReal_lt_iff_lt_toReal hd.le (measure_ne_top _ _)).1 hx
-    rw [← measureReal_def] at h
-    calc s = d * (s / d) := by field_simp
-      _ ≤ _ := mul_le_mul_of_nonneg_right h.le hsd.le
-  · by_cases hx : x ∈ T <;> simp [hx, hsd.le]
+    ((measure_pi_le_integral_empiricalMeasureOfFintype_le μ (measurable_const.indicator hT)
+      hexp hmgf s).trans_eq
+      (by rw [Fintype.card_fin, Nat.cast_succ, show (n + 1 : ℝ) * (1 - s) = -((n + 1) * (s - 1))
+        by ring]))
+  simp only [mem_preimage, mem_ofPred_eq] at hx ⊢
+  rw [integral_indicator_const _ hT, smul_eq_mul]
+  have h := (ENNReal.ofReal_lt_iff_lt_toReal hd.le (measure_ne_top _ _)).1 hx
+  rw [← measureReal_def] at h
+  calc s = d * (s / d) := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_right h.le hsd.le
+
+/-- The inverse speed `(n + 1)⁻¹`, computed in `ℝ≥0`, has real value `(n + 1)⁻¹`. -/
+private theorem coe_inv_natCast_add_one (n : ℕ) :
+    ((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) = ((n : ℝ) + 1)⁻¹ := by
+  push_cast
+  rfl
 
 /-- The inverse speed `(n + 1)⁻¹` tends to `0`. -/
 private theorem tendsto_natCast_add_one_inv :
@@ -341,7 +311,7 @@ theorem isExponentiallyTight_empiricalLaw_of_isTightMeasureSet (μ : Measure E)
     rw [mul_one]
     refine (hKn n).trans_eq ?_
     congr 3
-    rw [NNReal.coe_inv, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one, div_inv_eq_mul]
+    rw [coe_inv_natCast_add_one, div_inv_eq_mul]
     ring
   calc limsup (fun n : ℕ ↦ (((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) : EReal) *
         ENNReal.log (empiricalLaw μ n Kᶜ)) atTop
@@ -398,8 +368,7 @@ private theorem neg_div_le_coe_mul_log_empiricalLaw (μ : Measure E) [IsProbabil
     rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.cast_succ]
   rw [Real.exp_neg, Real.exp_log hp, sub_mul, inv_mul_cancel₀ hp.ne', one_mul] at hreal
   rw [ENNReal.log_pos_real hp0 (measure_ne_top _ _), ← measureReal_def, ← EReal.coe_mul,
-    EReal.coe_le_coe_iff, div_le_iff₀ hq, NNReal.coe_inv, NNReal.coe_add, NNReal.coe_natCast,
-    NNReal.coe_one]
+    EReal.coe_le_coe_iff, div_le_iff₀ hq, coe_inv_natCast_add_one]
   have hlog : -((n + 1) * (klDiv (ν : Measure E) μ).toReal + 1) ≤
       Q.real U * Real.log (P.real U) := by
     nlinarith
@@ -452,27 +421,28 @@ private theorem lintegral_exp_integral_empiricalLaw (μ : Measure E) [IsFiniteMe
         (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) ∂empiricalLaw μ n =
       ENNReal.ofReal (Real.exp (Real.log (∫ x, Real.exp (f x) ∂μ) /
         (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) := by
-  have hε : ((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) = ((n : ℝ) + 1)⁻¹ := by
-    rw [NNReal.coe_inv, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
   have hm : Measurable fun ν : ProbabilityMeasure E ↦ ENNReal.ofReal (Real.exp
       ((∫ x, f x ∂(ν : Measure E)) / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) :=
     (ENNReal.continuous_ofReal.comp (Real.continuous_exp.comp
       ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).div_const
         _))).measurable
+  have hf := f.continuous.measurable.stronglyMeasurable
   have hexp : Integrable (fun x ↦ Real.exp (f x)) μ :=
     .of_mem_Icc 0 (Real.exp ‖f‖) f.continuous.measurable.exp.aemeasurable (ae_of_all _ fun x ↦
       ⟨(Real.exp_pos _).le, Real.exp_le_exp.2 ((Real.le_norm_self _).trans (f.norm_coe_le_norm x))⟩)
+  -- Dividing by the inverse speed is multiplying by `n + 1 = card (Fin (n + 1))`.
   have hsum (x : Fin (n + 1) → E) : (∫ y, f y ∂(empiricalMeasureOfFintype x : Measure E)) /
-      (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) = ∑ i, f (x i) := by
-    rw [integral_empiricalMeasureOfFintype f.continuous.measurable.stronglyMeasurable,
-      Fintype.card_fin, smul_eq_mul, hε, Nat.cast_succ]
-    field_simp
+      (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) =
+        Fintype.card (Fin (n + 1)) * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure E) := by
+    rw [coe_inv_natCast_add_one, div_inv_eq_mul, mul_comm, Fintype.card_fin, Nat.cast_succ]
   rw [empiricalLaw_def, lintegral_map hm measurable_empiricalMeasureOfFintype]
-  simp_rw [hsum, Real.exp_sum]
-  rw [← ofReal_integral_eq_lintegral_ofReal (Integrable.fintype_prod fun _ ↦ hexp)
-    (ae_of_all _ fun x ↦ Finset.prod_nonneg fun i _ ↦ (Real.exp_pos (f (x i))).le),
-    integral_fintype_prod_eq_pow (fun y ↦ Real.exp (f y)), Fintype.card_fin, hε, div_inv_eq_mul,
-    Real.exp_mul, Real.exp_log (integral_exp_pos hexp), ← Nat.cast_succ, Real.rpow_natCast]
+  simp_rw [hsum]
+  rw [← ofReal_integral_eq_lintegral_ofReal
+    (integrable_exp_card_mul_integral_empiricalMeasureOfFintype hf hexp)
+    (ae_of_all _ fun x ↦ (Real.exp_pos _).le),
+    integral_exp_card_mul_integral_empiricalMeasureOfFintype hf, Fintype.card_fin,
+    coe_inv_natCast_add_one, div_inv_eq_mul, Real.exp_mul, Real.exp_log (integral_exp_pos hexp),
+    ← Nat.cast_succ, Real.rpow_natCast]
 
 /-- The Donsker–Varadhan formula gives `klDiv ν μ` as a supremum in `EReal` over bounded
 continuous functions `f` of `∫ f dν - log ∫ exp f dμ`. -/
