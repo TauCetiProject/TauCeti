@@ -23,8 +23,9 @@ the left by `superdiagonalShift n` moves its rows up by one place.
   shifts entries to the right.
 * `TauCeti.superdiagonalShift_mul_apply`: left multiplication by `superdiagonalShift` shifts rows
   up.
-* `TauCeti.superdiagonalShift_pow_apply`, `TauCeti.isNilpotent_superdiagonalShift`: the `m`-th
-  power has ones on the `m`-th superdiagonal; the `n`-th power vanishes and the lower ones do not.
+* `TauCeti.superdiagonalShift_pow_apply`, `TauCeti.isNilpotent_superdiagonalShift`,
+  `TauCeti.superdiagonalShift_pow_ne_zero`: the `m`-th power has ones on the `m`-th
+  superdiagonal; the `n`-th power vanishes and, over a nontrivial semiring, the lower ones do not.
 * `TauCeti.not_isSquare_superdiagonalShift_two`: the size-two nilpotent Jordan block is not a
   square over a nontrivial commutative semiring. In particular, a multiplicative map cannot
   send an element with a square root to this block, even without preserving units or being

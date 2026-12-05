@@ -19,8 +19,8 @@ import TauCeti.Algebra.Polynomial.HasseDeriv
 
 A polynomial `p` evaluated at the Jordan block `J_k(μ)` is the upper triangular Toeplitz matrix
 with the normalized derivatives `p⁽ʲ⁾(μ) / j!` on its `j`-th superdiagonal. The minimal
-polynomial of `J_k(μ)` is `(X - μ)ᵏ`, so for `k > 0` its spectrum is `{μ}` and the index of `μ`,
-its multiplicity as a root of the minimal polynomial, is `k`.
+polynomial of `J_k(μ)` is `(X - μ)ᵏ`, so over a field, for `k > 0`, its spectrum is `{μ}` and the
+index of `μ`, its multiplicity as a root of the minimal polynomial, is `k`.
 
 ## Main definitions
 
@@ -36,8 +36,8 @@ its multiplicity as a root of the minimal polynomial, is `k`.
 * `TauCeti.aeval_jordanBlock_apply_hasseDeriv`, `TauCeti.aeval_jordanBlock`: a polynomial at a
   Jordan block is the Toeplitz matrix of its Hasse, or normalized, derivatives.
 * `TauCeti.minpoly_jordanBlock`: the minimal polynomial of `J_k(μ)` is `(X - μ)ᵏ`.
-* `TauCeti.spectrum_jordanBlock`: for `k > 0`, the spectrum of `J_k(μ)` is `{μ}` and the index
-  of `μ` is `k`.
+* `TauCeti.spectrum_jordanBlock`: over a field, for `k > 0`, the spectrum of `J_k(μ)` is `{μ}`
+  and the index of `μ` is `k`.
 
 ## References
 
