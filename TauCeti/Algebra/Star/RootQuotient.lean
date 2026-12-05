@@ -26,6 +26,8 @@ relation `a * z(x)ᴴ = z(x)` of base change for definite unitary groups.
 * `Polynomial.isRootQuotient_one_one`: `1` is a root quotient of `1` at every `x`.
 * `Polynomial.IsRootQuotient.mul`: at a normal `x`, root quotients of `z` and `w` multiply to a
   root quotient of `z * w`.
+* `Polynomial.isUnit_aeval_mul_iff`: `aeval x (p * q)` is a unit iff `aeval x p` and `aeval x q`
+  are both units.
 * `Polynomial.IsRootQuotient.eq_of_isUnit`: if `aeval x z` is a unit, root quotients of `z` at `x`
   are unique.
 * `Polynomial.IsRootQuotient.conj` and `Polynomial.IsRootQuotient.map`: root quotients are
@@ -53,6 +55,13 @@ public section
 open Polynomial
 
 namespace Polynomial
+
+/-- The evaluation of a product of polynomials at `x` is a unit if and only if both factor
+evaluations are units. -/
+theorem isUnit_aeval_mul_iff {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {x : A} {p q : R[X]} :
+    IsUnit (aeval x (p * q)) ↔ IsUnit (aeval x p) ∧ IsUnit (aeval x q) := by
+  rw [map_mul, ((Commute.all p q).map (aeval x)).isUnit_mul_iff]
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarRing A]
 
