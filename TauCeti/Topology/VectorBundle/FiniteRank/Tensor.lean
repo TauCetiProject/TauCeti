@@ -45,7 +45,7 @@ The construction uses Mathlib's coordinate cores and the coordinate morphisms
 public section
 
 open Bundle CategoryTheory VectorBundleCore Set
-open scoped TensorProduct
+open scoped TensorProduct Topology
 
 namespace TauCeti.FiniteRankBundleCore
 
@@ -239,21 +239,21 @@ variable (A D : FiniteRankBundleCore 𝕜 B)
   [∀ x, TopologicalSpace (A.core.Fiber x ⊗[𝕜] D.core.Fiber x)]
   [∀ x, IsModuleTopology 𝕜 (A.core.Fiber x ⊗[𝕜] D.core.Fiber x)]
 
+/-- The fibres of the tensor core carry the product topology of their model, a module topology. -/
+local instance (x : B) : IsModuleTopology 𝕜 ((tensor A D).core.Fiber x) :=
+  inferInstanceAs (IsModuleTopology 𝕜 (Fin (A.rank * D.rank) → 𝕜))
+
 /-- The fibre of the tensor core `tensor A D` at `x` is the tensor product of the fibres of `A`
 and `D`: the coordinate at `finProdFinEquiv (i, j)` is the coefficient of
 `Pi.single i 1 ⊗ₜ Pi.single j 1` (`TauCeti.piTensorEquiv`). -/
 noncomputable def tensorFiberEquiv (x : B) :
     (tensor A D).core.Fiber x ≃L[𝕜] A.core.Fiber x ⊗[𝕜] D.core.Fiber x :=
-  haveI : IsModuleTopology 𝕜 ((tensor A D).core.Fiber x) :=
-    inferInstanceAs (IsModuleTopology 𝕜 (Fin (A.rank * D.rank) → 𝕜))
   LinearEquiv.toContinuousLinearEquivOfIsModuleTopology
     (M := (tensor A D).core.Fiber x) (N := A.core.Fiber x ⊗[𝕜] D.core.Fiber x)
     (piTensorEquiv 𝕜 A.rank D.rank).symm
 
 theorem tensorFiberEquiv_apply (x : B) (v : (tensor A D).core.Fiber x) :
     tensorFiberEquiv A D x v = (piTensorEquiv 𝕜 A.rank D.rank).symm v := by
-  have : IsModuleTopology 𝕜 ((tensor A D).core.Fiber x) :=
-    inferInstanceAs (IsModuleTopology 𝕜 (Fin (A.rank * D.rank) → 𝕜))
   unfold tensorFiberEquiv
   exact congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) v
 
@@ -292,9 +292,27 @@ theorem tensorFiberEquiv_inCoordinates (a x : B)
     (by rwa [D.trivializationAt_core]), linearEquivAt_trivializationAt_core,
     linearEquivAt_trivializationAt_core, tensorFiberEquiv_apply, localTriv_apply,
     coordChange_tensor, (tensor A D).indexAt_eq]
+  -- `v` lives in the fibre, only definitionally the model `Fin (A.rank * D.rank) → 𝕜`, so `simp`
+  -- and `rw` cannot apply `piTensorEquiv_symm_kronecker_apply` or `LinearMap.comp_apply` here.
   refine (congrArg ProjectiveTensor.mk (ContinuousLinearMap.piTensorEquiv_symm_kronecker_apply _ _
     (v : Fin (A.rank * D.rank) → 𝕜)).symm).trans ?_
   exact (ProjectiveTensor.linearEquiv_symm_apply _).symm.trans (LinearMap.comp_apply _ _ _).symm
+
+/-- Near any point `p` of the total space of the tensor core, `tensorFiberEquiv` read through
+`TensorProduct.inCoordinates` at `p.proj` is a fixed linear map applied to the coordinates in
+`(tensor A D).core.localTriv p.proj`. -/
+theorem tensorFiberEquiv_inCoordinates_eventuallyEq (p : (tensor A D).core.TotalSpace) :
+    (fun q : (tensor A D).core.TotalSpace ↦
+      TensorProduct.inCoordinates (Fin A.rank → 𝕜) A.core.Fiber (Fin D.rank → 𝕜) D.core.Fiber
+        p.proj q.proj p.proj q.proj (tensorFiberEquiv A D q.proj q.snd)) =ᶠ[𝓝 p]
+      fun q ↦ ((ProjectiveTensor.linearEquiv 𝕜 _ _).symm.toLinearMap ∘ₗ
+        (piTensorEquiv 𝕜 A.rank D.rank).symm.toLinearMap)
+        (((tensor A D).core.localTriv p.proj) q).2 := by
+  have hp : p ∈ ((tensor A D).core.localTriv p.proj).source :=
+    ((tensor A D).core.mem_localTriv_source p.proj p).2 ((tensor A D).core.mem_baseSet_at p.proj)
+  filter_upwards [((tensor A D).core.localTriv p.proj).open_source.mem_nhds hp] with q hq
+  have hq' := ((tensor A D).core.mem_localTriv_source p.proj q).1 hq
+  exact tensorFiberEquiv_inCoordinates A D p.proj q.proj hq'.1 hq'.2 q.snd
 
 variable [CompleteSpace 𝕜]
 
@@ -307,16 +325,12 @@ theorem continuous_tensorFiberEquiv :
   refine continuous_iff_continuousAt.2 fun p ↦ ?_
   rw [continuousAt_tensorProduct_bundle]
   refine ⟨(tensor A D).core.continuous_proj.continuousAt, ?_⟩
-  have hp : p ∈ ((tensor A D).core.localTriv p.proj).source :=
-    ((tensor A D).core.mem_localTriv_source p.proj p).2 ((tensor A D).core.mem_baseSet_at p.proj)
-  have hU := ((tensor A D).core.localTriv p.proj).open_source.mem_nhds hp
+  have hU := ((tensor A D).core.localTriv p.proj).open_source.mem_nhds
+    (((tensor A D).core.mem_localTriv_source p.proj p).2 ((tensor A D).core.mem_baseSet_at p.proj))
   have hc := (((tensor A D).core.localTriv p.proj).continuousOn.continuousAt hU).snd
   have hL := ((ProjectiveTensor.linearEquiv 𝕜 (Fin A.rank → 𝕜) (Fin D.rank → 𝕜)).symm.toLinearMap ∘ₗ
     (piTensorEquiv 𝕜 A.rank D.rank).symm.toLinearMap).continuous_of_finiteDimensional
-  refine (hL.continuousAt.comp hc).congr ?_
-  filter_upwards [hU] with q hq
-  have hq' := ((tensor A D).core.mem_localTriv_source p.proj q).1 hq
-  exact (tensorFiberEquiv_inCoordinates A D p.proj q.proj hq'.1 hq'.2 q.snd).symm
+  exact (hL.continuousAt.comp hc).congr (tensorFiberEquiv_inCoordinates_eventuallyEq A D p).symm
 
 /-- The total space of the tensor core `tensor A D` is homeomorphic, over the identity of the
 base, to the tensor-product bundle `fun x ↦ A.core.Fiber x ⊗[𝕜] D.core.Fiber x`, by

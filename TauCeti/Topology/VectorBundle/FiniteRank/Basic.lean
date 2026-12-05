@@ -130,13 +130,12 @@ theorem linearEquivAt_trivializationAt_core (A : FiniteRankBundleCore 𝕜 B) {a
     (h : x ∈ (trivializationAt (Fin A.rank → 𝕜) A.core.Fiber a).baseSet) :
     ((trivializationAt (Fin A.rank → 𝕜) A.core.Fiber a).linearEquivAt 𝕜 x h :
         A.core.Fiber x →ₗ[𝕜] Fin A.rank → 𝕜) =
-      (A.core.coordChange x a x : (Fin A.rank → 𝕜) →ₗ[𝕜] Fin A.rank → 𝕜) :=
-  LinearMap.ext fun u ↦ by
-    simp only [LinearEquiv.coe_toLinearMap, Trivialization.linearEquivAt_apply,
-      A.trivializationAt_core, VectorBundleCore.localTriv_apply, A.indexAt_eq]
-    -- The two sides differ only in the coercion to functions, through the fibre `A.core.Fiber x`
-    -- on the left and the model `Fin A.rank → 𝕜` on the right.
-    rfl
+      (A.core.coordChange x a x : (Fin A.rank → 𝕜) →ₗ[𝕜] Fin A.rank → 𝕜) := by
+  have hc := A.core.trivializationAt_continuousLinearMapAt (R := 𝕜) h
+  rw [A.indexAt_eq, A.indexAt_eq] at hc
+  exact LinearMap.ext fun u ↦
+    (Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ h u).symm.trans
+      (DFunLike.congr_fun hc u)
 
 /-- Expressing a fibre map between point-indexed cores in charts `i` and `j` conjugates by the
 transitions through `x` without mentioning `indexAt`. -/

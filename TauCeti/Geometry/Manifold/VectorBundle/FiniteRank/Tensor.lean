@@ -121,17 +121,12 @@ theorem contMDiff_tensorFiberEquiv :
   intro p
   rw [contMDiffAt_tensorProduct_bundle]
   refine ⟨contMDiffAt_proj _, ?_⟩
-  have hp : p ∈ ((tensor A D).core.localTriv p.proj).source :=
-    ((tensor A D).core.mem_localTriv_source p.proj p).2 ((tensor A D).core.mem_baseSet_at p.proj)
-  have hU := ((tensor A D).core.localTriv p.proj).open_source.mem_nhds hp
   let L := ((ProjectiveTensor.linearEquiv 𝕜 (Fin A.rank → 𝕜) (Fin D.rank → 𝕜)).symm.toLinearMap ∘ₗ
     (piTensorEquiv 𝕜 A.rank D.rank).symm.toLinearMap)
   refine (L.toContinuousLinearMap.contDiff.comp_contMDiffAt
     ((tensor A D).contMDiffAt_localTriv_snd p)).congr_of_eventuallyEq ?_
-  filter_upwards [hU] with q hq
-  have hq' := ((tensor A D).core.mem_localTriv_source p.proj q).1 hq
-  exact (tensorFiberEquiv_inCoordinates A D p.proj q.proj hq'.1 hq'.2 q.snd).trans
-    (congrFun (LinearMap.coe_toContinuousLinearMap' L) _).symm
+  filter_upwards [tensorFiberEquiv_inCoordinates_eventuallyEq A D p] with q hq
+  exact hq.trans (congrFun (LinearMap.coe_toContinuousLinearMap' L) _).symm
 
 /-- The tensor core `tensor A D` and the tensor-product bundle
 `fun x ↦ A.core.Fiber x ⊗[𝕜] D.core.Fiber x` are `C^n` diffeomorphic over the identity of the
