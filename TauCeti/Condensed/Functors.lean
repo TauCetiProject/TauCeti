@@ -67,3 +67,15 @@ def Profinite.toCondensedIso (S : Profinite.{u}) :
     S.toCondensed ≅ (profiniteToCompHaus.obj S).toCondensed :=
   Iso.refl _
 
+/-- The forward map of the profinite comparison isomorphism is the identity. -/
+@[simp]
+theorem Profinite.toCondensedIso_hom (S : Profinite.{u}) :
+    (S.toCondensedIso).hom = 𝟙 S.toCondensed :=
+  (rfl)
+
+/-- The inverse map of the profinite comparison isomorphism is the identity. -/
+@[simp]
+theorem Profinite.toCondensedIso_inv (S : Profinite.{u}) :
+    (S.toCondensedIso).inv = 𝟙 S.toCondensed :=
+  (rfl)
+
