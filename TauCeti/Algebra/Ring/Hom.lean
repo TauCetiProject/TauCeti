@@ -70,6 +70,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   (`RingHom.unitsMap_toNonUnitalRingHom`), and injectivity (`unitsMap_injective`).
 * `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
   `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
+* `TauCeti.apply_eq_iterate_of_eq_pow`: a ring endomorphism equal to `σ ^ n` acts as the
+  `n`-th iterate of `σ`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
   `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`.
 * `Set.MapsTo.ringHom_pow`: if a ring endomorphism `f` maps `A` into itself, so does `f ^ n`.
@@ -196,6 +198,11 @@ theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
   symm
   rw [add_mul, hs1, hs2]
   ac_rfl
+
+/-- A ring endomorphism equal to `σ ^ n` acts as the `n`-th iterate of `σ`. -/
+theorem apply_eq_iterate_of_eq_pow {R : Type*} [NonAssocSemiring R] {τ σ : R →+* R} {n : ℕ}
+    (h : τ = σ ^ n) (a : R) : τ a = σ^[n] a := by
+  rw [h, RingHom.coe_pow]
 
 end TauCeti
 

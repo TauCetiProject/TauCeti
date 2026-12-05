@@ -43,6 +43,7 @@ indexed by.
   empty space.
 * `TopologicalSpace.Opens.eq_bot_of_not_nonempty` : an open set with no points is the empty open
   set.
+* `TopologicalSpace.Opens.isEmpty_bot` : the empty open set has no points.
 * `TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top` : every member of a
   pairwise-disjoint open cover is clopen.
 * `TopologicalSpace.Opens.isCompl_comap_iff` : the preimages of two open sets under a continuous
@@ -150,6 +151,10 @@ theorem isEmpty_of_iSup_eq_top {ι : Sort*} [IsEmpty ι] {U : ι → Opens X}
 /-- An open set with no points is the empty open set. -/
 theorem eq_bot_of_not_nonempty {U : Opens X} (h : ¬ Nonempty U) : U = ⊥ :=
   (not_nonempty_iff_eq_bot U).mp fun hne ↦ h (Set.nonempty_coe_sort.mpr hne)
+
+/-- The empty open set has no points. -/
+instance isEmpty_bot : IsEmpty (⊥ : Opens X) :=
+  ⟨fun x ↦ x.property⟩
 
 /-- Every member of a pairwise-disjoint open cover is clopen, without a finiteness assumption
 on the indexing type. -/

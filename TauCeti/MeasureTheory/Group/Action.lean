@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.Algebra.GroupAction.Prod
 
 /-!
 # Invariant measures of a scalar multiplication
@@ -27,10 +28,11 @@ measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_si
 For a countable group, pushing forward a measure without atoms to the orbit space gives a measure
 without atoms (`nullSingletonClass_map_quotientMk`). The product of two s-finite invariant
 measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), the
-diagonal action on a product of jointly measurable actions is jointly measurable
-(`Prod.instMeasurableSMul₂Diagonal`), and a scalar action of a countable measurable space with
-measurable singletons is jointly measurable whenever each fixed scalar acts measurably
-(`measurableSMul₂_of_countable`).
+coordinatewise action of `G × H` on `X × Y` preserves `μ ⊗ ν` when `G` preserves `μ` and `H`
+preserves `ν` (`TauCeti.IndependentProd.measurePreserving_smul`), the diagonal action on a
+product of jointly measurable actions is jointly measurable (`Prod.instMeasurableSMul₂Diagonal`),
+and a scalar action of a countable measurable space with measurable singletons is jointly
+measurable whenever each fixed scalar acts measurably (`measurableSMul₂_of_countable`).
 
 For a monoid `G` carrying a right-invariant probability measure `μ`, such as normalized Haar
 measure on a compact group, the law `μ.map (· • x)` of the orbit map at `x` is the same for all
@@ -213,6 +215,16 @@ instance _root_.Prod.instMeasurableSMul₂Diagonal {M X Y : Type*} [MeasurableSp
       (measurable_fst.smul (measurable_snd.comp measurable_snd))
 
 end Prod
+
+open scoped TauCeti.IndependentProd in
+/-- **The product action preserves the product measure.** If `G` preserves `μ` and `H` preserves
+`ν`, the coordinatewise action of `G × H` on `X × Y` preserves `μ ⊗ ν`. -/
+theorem _root_.TauCeti.IndependentProd.measurePreserving_smul {G H X Y : Type*} [SMul G X]
+    [SMul H Y] [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ]
+    [SFinite ν] (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν) (g : G × H) :
+    MeasurePreserving (g • ·) (μ.prod ν) (μ.prod ν) :=
+  (hμ g.1).prod (hν g.2)
 
 /-- A scalar action of a countable measurable space with measurable singletons is jointly
 measurable whenever each fixed scalar acts measurably. -/

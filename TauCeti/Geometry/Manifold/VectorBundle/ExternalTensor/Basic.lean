@@ -297,6 +297,20 @@ theorem trivializationAt_eq (p : M × N) :
   -- on the trivializations being rewritten.
   rfl
 
+/-- **The atlas of `V ⊠ W`.** Every atlas trivialization of `V ⊠ W` is induced by atlas
+trivializations of `V` and `W`. -/
+theorem exists_eq_externalTensor
+    (e : Trivialization (ProjectiveTensor 𝕜 F G)
+      (π (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W))) [MemTrivializationAtlas e] :
+    ∃ (t : Trivialization F (π F V)) (_ : MemTrivializationAtlas t)
+      (t' : Trivialization G (π G W)) (_ : MemTrivializationAtlas t'),
+      e = t.externalTensor 𝕜 t' := by
+  -- The atlas of a tensor product consists of the tensor products of atlas trivializations, and
+  -- the atlas of a pullback of the pullbacks of atlas trivializations.
+  obtain ⟨e₁, ⟨⟨t, ht, rfl⟩⟩, e₂, ⟨⟨t', ht', rfl⟩⟩, rfl⟩ :=
+    Bundle.TensorProduct.exists_eq_tensorProduct 𝕜 e
+  exact ⟨t, ht, t', ht', by rw [Trivialization.externalTensor]⟩
+
 /-- **Vectors in frames.** Over the base set of the trivialization of `V ⊠ W` induced by atlas
 trivializations `t` of `V` and `t'` of `W`, a vector `z` of `V ⊠ W` is the combination of the pure
 tensors `t⁻¹ bᵢ ⊗ t'⁻¹ cⱼ` of frame vectors, with coefficients the coordinates of `z` in the basis

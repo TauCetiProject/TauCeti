@@ -160,8 +160,11 @@ theorem isProperOnSupport_of_isCompact_dsupport [T2Space Y] (hT : IsCompact (dsu
   fun _ hK ↦ hT.inter_right (hK.isClosed.preimage hf)
 
 /-- If `f` is proper on the support of `T`, it is proper on the support of every map whose
-support lies in that of `T`. -/
-theorem IsProperOnSupport.mono {W' : Type*} [Zero W'] {T' : BundleTest I F V → W'}
+support lies in that of `T`, possibly a map on the tests of another bundle. -/
+theorem IsProperOnSupport.mono {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : X → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] {W' : Type*} [Zero W'] {T' : BundleTest I F' V' → W'}
     (hT : IsProperOnSupport T f) (h : dsupport T' ⊆ dsupport T) : IsProperOnSupport T' f :=
   fun K hK ↦ by
     have hK' : dsupport T' ∩ f ⁻¹' K = dsupport T ∩ f ⁻¹' K ∩ dsupport T' := by
