@@ -52,6 +52,10 @@ of the real deformation operator, by this sign. This application to charge conju
 Seiberg–Witten theory follows [Taubes, *SW ⇒ Gr*] and [Morgan, *The Seiberg–Witten equations*];
 the linear algebra itself is standard.
 
+An isomorphism between modules with bases `b` and `b'` sends the exterior product of `b` to the
+determinant of its matrix in these bases times the exterior product of `b'`
+(`LinearEquiv.detLineCongr_eq_det_toMatrix_smul`).
+
 ## Main definitions
 
 * `TauCeti.detLine R V`: the top exterior power `⋀[R]^(finrank R V) V`.
@@ -227,6 +231,20 @@ theorem coe_detLineCongr_of_coe_eq_ιMulti (e : V ≃ₗ[R] W) {x : detLine R V}
     {v : Fin n → V} (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n v) :
     (detLineCongr e x : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n (e ∘ v) := by
   rw [coe_detLineCongr, hx, ExteriorAlgebra.map_apply_ιMulti, LinearEquiv.coe_toLinearMap]
+
+/-- An isomorphism `e : V ≃ W` sends the exterior product of a basis `b` of `V` to the determinant
+of the matrix of `e` in the bases `b` and `b'`, times the exterior product of the basis `b'` of
+`W`. -/
+theorem detLineCongr_eq_det_toMatrix_smul {n : ℕ} (e : V ≃ₗ[R] W) (b : Basis (Fin n) R V)
+    (b' : Basis (Fin n) R W) {x : detLine R V}
+    (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n b) {y : detLine R W}
+    (hy : (y : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n b') :
+    detLineCongr e x = (LinearMap.toMatrix b b' e).det • y := by
+  refine Subtype.ext ?_
+  have h := congrArg Subtype.val (b'.exteriorPower_ιMulti_eq_det_smul (e ∘ b))
+  simp only [Submodule.coe_smul, exteriorPower.ιMulti_apply_coe] at h
+  rw [coe_detLineCongr_of_coe_eq_ιMulti e hx, Submodule.coe_smul, hy, h, ← Basis.coe_map,
+    Basis.det_map_eq_det_toMatrix]
 
 @[simp]
 theorem detLineCongr_refl : detLineCongr (LinearEquiv.refl R V) = LinearEquiv.refl R _ := by

@@ -49,7 +49,8 @@ On an affine open `U` containing a point `η`, the ideal of the reduced closed s
 `closure {η}` is the prime ideal of `Γ(X, U)` corresponding to `η`
 (`vanishingIdeal_closure_singleton_ideal`). In the local ring `𝒪_{X,x}` at a point `x` of `U`, this
 ideal generates the prime lying under the maximal ideal of `𝒪_{X,η}` when `η` is a generization of
-`x` (`map_ideal_vanishingIdeal_closure_singleton_of_specializes`), and the unit ideal otherwise
+`x` (`map_ideal_vanishingIdeal_closure_singleton_of_specializes`), hence the maximal ideal when
+`η = x` (`map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal`), and the unit ideal otherwise
 (`map_ideal_vanishingIdeal_closure_singleton_of_not_specializes`).
 
 Combining affine pullback with localization at maximal ideals shows that containment and vanishing
@@ -300,6 +301,16 @@ theorem map_ideal_vanishingIdeal_closure_singleton_of_specializes {U : X.affineO
     ← TauCeti.AlgebraicGeometry.Scheme.comap_germ_comap_stalkSpecializes_maximalIdeal U.property hxU
         h]
   exact IsLocalization.map_under (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl _ _
+
+/-- On an affine open `U` containing `x`, the ideal of the closure of `x`, with its reduced
+induced structure, generates the maximal ideal of the local ring `𝒪_{X,x}`. -/
+theorem map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal {U : X.affineOpens} {x : X}
+    (hxU : x ∈ U.val) :
+    ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).ideal U).map
+        (X.presheaf.germ U.val x hxU).hom =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
+  rw [map_ideal_vanishingIdeal_closure_singleton_of_specializes hxU (specializes_refl x),
+    TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
 
 /-- On an affine open `U` containing `x`, the ideal of the closure of a point `η` that is not a
 generization of `x`, with its reduced induced structure, generates the unit ideal of the local
