@@ -240,21 +240,14 @@ private def finsuppKernelComplexHomCompHomotopyId {Φ : S₁ → S₀ → R} {Ψ
         (hδ₀d := hδ₀d) (hδδ₀ := hδδ₀) Φ hΦ hΦd hΦδ ≫ finsuppKernelComplexHom Ψ hΨ hΨd hΨδ)
       (𝟙 _) :=
   -- The composite kernel `Φ Ψ` commutes with `δ₁`, as `Φ` and `Ψ` commute with the differentials.
-  have hΦΨδ : finsuppKernelMap (kernelComp Φ Ψ) (fun _ ↦ finite_support_kernelComp (hΦ _) hΨ) ∘ₗ
-      finsuppKernelMap δ₁ hδ₁ = finsuppKernelMap δ₁ hδ₁ ∘ₗ
-        finsuppKernelMap (kernelComp Φ Ψ) (fun _ ↦ finite_support_kernelComp (hΦ _) hΨ) := by
-    rw [← finsuppKernelMap_comp, LinearMap.comp_assoc, finsuppKernelMap_comp,
-      finsuppKernelMap_congr hΦδ, ← finsuppKernelMap_comp, ← LinearMap.comp_assoc,
-      finsuppKernelMap_comp, finsuppKernelMap_congr hΨδ, ← finsuppKernelMap_comp,
-      LinearMap.comp_assoc, finsuppKernelMap_comp]
-    all_goals exact fun _ ↦ by apply_rules [finite_support_kernelComp]
+  have hΦΨδ : kernelComp δ₁ (kernelComp Φ Ψ) = kernelComp (kernelComp Φ Ψ) δ₁ := by
+    rw [← kernelComp_assoc _ hδ₁ hΦ, funext₂ hΦδ, kernelComp_assoc _ hΦ hδ₀, funext₂ hΨδ,
+      kernelComp_assoc _ hΦ hΨ]
   (Homotopy.ofEq (finsuppKernelComplexHom_comp (fun p q h ↦ by
       simpa using degree_eq_of_kernelComp_ne_zero (a := 0) (b := 0)
         (fun r hr ↦ (hΦd p r hr).trans (add_zero _).symm)
         (fun r hr ↦ (hΨd r q hr).trans (add_zero _).symm) h)
-    fun p q ↦ by
-      simpa [finsuppKernelMap_comp, Finsupp.ofSupportFinite_coe] using
-        congrArg (fun f ↦ f (Finsupp.single p 1) q) hΦΨδ)).trans
+    (congrFun₂ hΦΨδ))).trans
     ((finsuppKernelComplexHomotopy
       (hΨd := fun p q h ↦ congrArg d₁ (by_contra fun hpq ↦ h (ite_eq_right hpq)).symm)
       (hΨδ := fun p q ↦ by rw [kernelComp_ite_eq, ite_eq_kernelComp]) K hK hKd hΦΨ).trans
