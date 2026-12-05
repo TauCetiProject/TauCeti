@@ -63,6 +63,8 @@ this controls the binomial expansion of the powers of `x`.
   the comultiplications when pre-composition with it is multiplicative on points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
   normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`.
+* `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
+  of convolution algebras.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`.
@@ -396,6 +398,22 @@ theorem mulTensor_one_one :
   apply TensorProduct.ext
   ext m n
   simp [mul_comm]
+
+/-- The exterior product as an algebra map from the tensor product of convolution algebras
+to the convolution algebra of the tensor product. -/
+noncomputable def mulTensorAlgHom :
+    WithConv (M →ₗ[R] C) ⊗[R] WithConv (N →ₗ[R] C) →ₐ[R]
+      WithConv (M ⊗[R] N →ₗ[R] C) :=
+  Algebra.TensorProduct.algHomOfLinearMapTensorProduct
+    (TensorProduct.lift (LinearMap.mk₂ R mulTensor mulTensor_add_left mulTensor_smul_left
+      mulTensor_add_right mulTensor_smul_right))
+    (fun _ _ _ _ => by simp) (by simp)
+
+/-- On pure tensors, the exterior-product algebra map is the exterior product. -/
+@[simp]
+theorem mulTensorAlgHom_apply_tmul (f : WithConv (M →ₗ[R] C)) (g : WithConv (N →ₗ[R] C)) :
+    mulTensorAlgHom (f ⊗ₜ[R] g) = mulTensor f g := by
+  simp [mulTensorAlgHom, Algebra.TensorProduct.algHomOfLinearMapTensorProduct]
 
 end WithConv
 

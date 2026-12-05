@@ -384,7 +384,8 @@ theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n
   let τ := LinearMap.transvection (stdSymplecticBilinForm k n v) v
   have hτ : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
     (toMatrix'_mem_symplecticGroup_iff k n).mpr
-      ((isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v)
+      (by simpa only [one_smul] using
+        (isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v 1)
   have h := hB.isIsometry ⟨_, hτ⟩
   simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using h
 
