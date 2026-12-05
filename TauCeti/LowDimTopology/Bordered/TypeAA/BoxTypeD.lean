@@ -61,10 +61,6 @@ modules) is not treated here.
   `TauCeti.TypeDStructure.typeAABoxAct_apply_eq_sum_of_iteratedCoeff_eq_zero`: the operations of
   `M ⊠ N` as finite sums over paths of generators, in general and under each boundedness
   hypothesis.
-* `TauCeti.TypeDStructure.bimoduleMatrixAct_eq_zero_of_iteratedCoeff_eq_zero` and
-  `TauCeti.TypeDStructure.IsBounded.exists_bimoduleMatrixAct_eq_zero`: the operations of a matrix
-  bimodule vanish along `δ` in the arities where `δⁿ` vanishes, so from some arity on for a bounded
-  type `D` structure.
 * `TauCeti.TypeDStructure.typeAABoxModule_act`: the operations of the module over `Bᵐᵒᵖ`.
 * `TauCeti.TypeDStructure.typeAABoxAct_zero` and `TauCeti.TypeDStructure.typeAABoxModule_act_zero`:
   the operation `m₁` of `M ⊠ N` is the box tensor differential of the underlying right module.
@@ -134,14 +130,6 @@ theorem typeAABoxAct_apply_eq_sum_of_act_eq_zero (N : TypeDStructure dA ι X)
   N.typeAABoxAct_apply_eq_sum Mm (fun n hn b' => by
     rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn), zero_apply, zero_apply]) b φ z
 
-/-- If the iterate `δⁿ` of `N` vanishes, so does the operation `m_{i,1,n}(b, ·, ·)` of the matrix
-bimodule on every tuple of copies of the coefficient matrix of `N` and of its derivative. -/
-theorem bimoduleMatrixAct_eq_zero_of_iteratedCoeff_eq_zero (N : TypeDStructure dA ι X)
-    (Mm : UngradedAInfinityBimodule dB dA M) {i n : ℕ} (hn : ∀ x z, N.iteratedCoeff n x z = 0)
-    (b : Fin i → B) {F : Fin n → Matrix X X A} (hF : ∀ l, F l = N.coeff ∨ F l = N.coeff.map dA) :
-    Mm.matrixAct X i n b F = 0 := by
-  rw [Mm.matrixAct_apply_eq, N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ hn hF]
-
 /-- **The operations of `M ⊠ N` for a bounded type `D` structure, as sums over paths.** If the
 iterates `δⁿ` of `N` vanish for `n ≥ K`, as they do from some `K` on when `N` is bounded
 (`TauCeti.TypeDStructure.isBounded_iff`), the `z`-component of `m_{i+1}(b, φ)` is the sum, over
@@ -153,19 +141,10 @@ theorem typeAABoxAct_apply_eq_sum_of_iteratedCoeff_eq_zero (N : TypeDStructure d
       if x (Fin.last n) = z then
         Mm.act i n b (fun l => N.coeff (x l.castSucc) (x l.succ)) (φ (x 0))
       else 0 :=
-  N.typeAABoxAct_apply_eq_sum Mm (fun n hn b' =>
-    N.bimoduleMatrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) b' fun _ => Or.inl rfl) b φ z
-
-/-- **The operations of a bounded type `D` structure vanish along `δ` from some arity on.** If `N`
-is bounded, there is a `K` such that `m_{i,1,n}(b, ·, δ, …, δ)` of the matrix bimodule of every
-`A∞` bimodule vanishes for `n ≥ K`. -/
-theorem IsBounded.exists_bimoduleMatrixAct_eq_zero {N : TypeDStructure dA ι X}
-    (hN : N.IsBounded) :
-    ∃ K, ∀ {B M : Type*} [Ring B] [Algebra R B] [AddCommGroup M] [Module R M] {dB : B →ₗ[R] B}
-      (Mm : UngradedAInfinityBimodule dB dA M) (i n : ℕ), K ≤ n → ∀ b : Fin i → B,
-        (Mm.matrixAct X i n b fun _ => N.coeff) = 0 :=
-  hN.exists_ungradedMatrixAct_eq_zero.imp fun _ hK _ _ _ _ _ _ _ Mm _ _ hn b => by
-    rw [Mm.matrixAct_apply_eq, hK _ hn]
+  N.typeAABoxAct_apply_eq_sum Mm (fun n hn b' => by
+    rw [Mm.matrixAct_apply_eq]
+    exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) fun _ => Or.inl rfl)
+    b φ z
 
 /-- Under either boundedness hypothesis, the operations of the matrix bimodule vanish for all large
 numbers of right inputs, on the tuples of copies of the coefficient matrix of `N` and of its
@@ -179,8 +158,8 @@ private theorem exists_matrixAct_eq_zero (N : TypeDStructure dA ι X)
   rcases h with hN | hM
   · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
     exact ⟨K, fun n hn b F hF => by
-      rw [UngradedAInfinityBimodule.matrix_act]
-      exact N.bimoduleMatrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) b hF⟩
+      rw [UngradedAInfinityBimodule.matrix_act, Mm.matrixAct_apply_eq]
+      exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) hF⟩
   · obtain ⟨K, hK⟩ := hM i
     exact ⟨K, fun n hn b F _ => by
       rw [UngradedAInfinityBimodule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn),
