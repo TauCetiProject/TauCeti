@@ -370,9 +370,8 @@ private theorem exists_pos_forall_subseq_ball_add_int_Ici (hω : ω.IsNondegener
   refine ⟨δ, hδ, fun a u E₀ ha hu hfl hE m ↦ ?_⟩
   set c : ℝ × ℝ := ((m.1 : ℝ), (m.2 : ℝ))
   -- From some index `N` on, the unit disc about `c` lies in the half-cylinders `s ≥ aₖ`.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (ha.eventually_le_atBot ((m.1 : ℝ) - 1))
-  have hball (k : ℕ) : ball c 1 ⊆ Ici (a (k + N)) ×ˢ univ :=
-    Prod.ball_subset_Ici_prod (hN _ (Nat.le_add_left N k))
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (ha.eventually_ball_subset_Ici_prod c 1)
+  have hball (k : ℕ) : ball c 1 ⊆ Ici (a (k + N)) ×ˢ univ := hN _ (Nat.le_add_left N k)
   obtain ⟨ψ, Z, v, hψ, hconc, hbd, hlim⟩ := hwin m (u := fun k ↦ u (k + N)) (fun k ↦ hu _)
     (fun k z hz ↦ hfl _ z (hball k hz).1) fun k ↦ hE _ m (hball k)
   refine ⟨fun k ↦ ψ k + N, Z, v, fun _ _ h ↦ Nat.add_lt_add_right (hψ h) N,
@@ -480,10 +479,10 @@ private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_fins
     fun z hz ε hε ↦ ?_, hbd, hv.congr hvv, fun s t ↦ by simp only [hper],
     hlim.congr_right fun y hy ↦ ?_, fun y hy ↦ hvv hy ▸ hpt y hy⟩
   · -- Eventually the disc lies in the half-cylinder, where the restricted density is the density.
-    filter_upwards [hconc z hz ε hε, (ha.comp hφ.tendsto_atTop).eventually_le_atBot (z.1 - ε)]
+    filter_upwards [hconc z hz ε hε, (ha.comp hφ.tendsto_atTop).eventually_ball_subset_Ici_prod z ε]
       with n hn han
     exact (half_le_self hδ.le).trans (hn.trans_eq (setIntegral_congr_fun measurableSet_ball
-      fun y hy ↦ indicator_of_mem (Prod.ball_subset_Ici_prod han hy) _))
+      fun y hy ↦ indicator_of_mem (han hy) _))
   · simp only [comp_apply, hvv hy]
     exact (hev hy).symm
 

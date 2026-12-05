@@ -108,14 +108,6 @@ private lemma contDiffOn_hamiltonianVectorFieldInChartAt_unit (hω : ω.IsNondeg
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt) α)
     fun _ hq ↦ ⟨mem_univ _, hq.2⟩
 
-/-- If `σₖ → -∞`, every point has a neighbourhood which eventually lies in the half-cylinders
-`s ≥ σₖ`. -/
-private lemma exists_mem_nhds_eventually_subset_Ici_prod {σ : ℕ → ℝ}
-    (hσ : Tendsto σ atTop atBot) (y : ℝ × ℝ) :
-    ∃ N ∈ 𝓝 y, ∀ᶠ n in atTop, N ⊆ Ici (σ n) ×ˢ (univ : Set ℝ) :=
-  ⟨ball y 1, ball_mem_nhds y one_pos,
-    (hσ.eventually_le_atBot (y.1 - 1)).mono fun _ hn ↦ Prod.ball_subset_Ici_prod hn⟩
-
 /-- **Floer solutions on half-cylinders with data independent of `s` near the ends converge in `C¹`
 off finitely many bubbling points.** Let `ω` be a nondegenerate two-form on a compact boundaryless
 manifold `M`. Let `K = K_s ds + K_t dt` have `C³` components and let `J(z, x)` be almost complex
@@ -198,7 +190,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_tra
       (contDiffOn_hamiltonianVectorFieldInChartAt_unit hω hKs)
       (contDiffOn_hamiltonianVectorFieldInChartAt_unit hω hKt) he.continuous.continuousOn
       he_inj.injOn (p := fun _ ↦ ()) tendsto_const_nhds (Ω := fun n ↦ Ici (σ (φ n)) ×ˢ univ)
-      (fun y _ ↦ exists_mem_nhds_eventually_subset_Ici_prod (hσ.comp hφ.tendsto_atTop) y)
+      (fun y _ ↦ ⟨ball y 1, ball_mem_nhds y one_pos,
+        (hσ.comp hφ.tendsto_atTop).eventually_ball_subset_Ici_prod y 1⟩)
       (fun _ _ _ ↦ ⟨mem_univ _, mem_univ _⟩) (fun _ _ ↦ ⟨mem_univ _, mem_univ _⟩)
       (fun _ z _ ↦ hJt z) (fun z _ ↦ hJt z) (fun n ↦ (hu (φ n)).contMDiffOn)
       (fun _ ↦ mapsTo_univ _ _) (fun n z hz ↦ hfl (φ n) z hz.1)
@@ -288,8 +281,7 @@ theorem
     (Ici (σ (φ n)) ×ˢ univ).indicator (ω.floerEnergyDensity Ks Kt (u (φ n)))
   have heq (y : ℝ × ℝ) (r : ℝ) :
       ∀ᶠ n in atTop, EqOn (f n) (ω.floerEnergyDensity Ks Kt (u (φ n))) (ball y r) :=
-    (hσφ.eventually_le_atBot (y.1 - r)).mono fun n hn z hz ↦
-      indicator_of_mem (Prod.ball_subset_Ici_prod hn hz) _
+    (hσφ.eventually_ball_subset_Ici_prod y r).mono fun _ hn _ hz ↦ indicator_of_mem (hn hz) _
   have hf (n : ℕ) := periodic_and_integrableOn_and_setIntegral_indicator_le hKsper hKtper
     (hper (φ n)) (hint (φ n)) (hE (φ n))
   -- Off the translates of `Z` they converge to the energy density of `v`.
@@ -302,7 +294,7 @@ theorem
       he.continuous.continuousOn he_inj.injOn (isOpen_setOf_fract_snd_notMem Z)
       (p := fun _ ↦ ()) tendsto_const_nhds
       (fun _ _ ↦ (isOpen_univ.prod isOpen_univ).mem_nhds ⟨mem_univ _, mem_univ _⟩)
-      (fun y _ ↦ exists_mem_nhds_eventually_subset_Ici_prod hσφ y)
+      (fun y _ ↦ ⟨ball y 1, ball_mem_nhds y one_pos, hσφ.eventually_ball_subset_Ici_prod y 1⟩)
       (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)
       (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
   obtain ⟨ψ, m, hψ, hvint, hδm, hm, hmE⟩ :=
