@@ -22,8 +22,6 @@ resulting space nor embeddings into a resulting space are supplied as input.
   continuous exterior boundary inclusion, without assuming that this inclusion is closed.
 * `TauCeti.SphereSurgery.ofPushout`: the pushout carries a `SphereSurgery` when the original
   exterior boundary inclusion is a closed embedding.
-* `TauCeti.SphereSurgery.isClosedEmbedding_boundaryInclusion`: every `SphereSurgery` forces that
-  same original boundary inclusion to be a closed embedding.
 
 These are constructions of topological carriers. They do not assert that the carrier is a
 manifold, construct a surgery trace, or identify smooth or PL structures.
@@ -41,22 +39,6 @@ namespace TauCeti
 
 variable {E F M : Type u} [SeminormedAddCommGroup E] [SeminormedAddCommGroup F]
 
-private theorem isClosedEmbedding_ballSphereBoundary :
-    IsClosedEmbedding (ballSphereBoundaryInclusion (E := E) (F := F)) := by
-  have hi : IsClosedEmbedding
-      (inclusion (sphere_subset_closedBall :
-        sphere (0 : E) 1 ⊆ closedBall (0 : E) 1)) :=
-    .inclusion _ (isClosed_sphere.preimage continuous_subtypeVal)
-  have hmap : ballSphereBoundaryInclusion (E := E) (F := F) =
-      Prod.map (inclusion sphere_subset_closedBall) id := by
-    funext q
-    apply Prod.ext
-    · apply Subtype.ext
-      exact coe_ballSphereBoundaryInclusion_fst q
-    · exact ballSphereBoundaryInclusion_snd q
-  rw [hmap]
-  exact hi.prodMap (IsClosedEmbedding.id (X := sphere (0 : F) 1))
-
 namespace SphereSurgery
 
 variable [TopologicalSpace M]
@@ -68,19 +50,6 @@ def pushoutSpace (hφ : Function.Injective φ)
   pushout
     (TopCat.ofHom ⟨sphereExteriorBoundaryInclusion hφ, hboundary⟩)
     (TopCat.ofHom ⟨ballSphereBoundaryInclusion, continuous_ballSphereBoundaryInclusion⟩)
-
-/-- The closed-piece axioms of any surgery force its original exterior boundary inclusion to be
-a closed embedding. In particular, this is a necessary condition for `ofPushout`. -/
-theorem isClosedEmbedding_boundaryInclusion
-    {hφ : Function.Injective φ}
-    {Y : Type u} [TopologicalSpace Y] (S : SphereSurgery hφ Y) :
-    IsClosedEmbedding (sphereExteriorBoundaryInclusion hφ) := by
-  refine IsClosedEmbedding.of_comp S.isClosedEmbedding_exteriorEmbedding.isEmbedding ?_
-  have h : S.exteriorEmbedding ∘ sphereExteriorBoundaryInclusion hφ =
-      S.ballSphereEmbedding ∘ ballSphereBoundaryInclusion :=
-    funext S.exteriorEmbedding_sphereExteriorBoundaryInclusion
-  rw [h]
-  exact S.isClosedEmbedding_ballSphereEmbedding.comp isClosedEmbedding_ballSphereBoundary
 
 /-- The actual topological pushout is a surgery when its original exterior seam is a closed
 embedding. All embeddings and overlap axioms in the result are derived from the pushout. -/
@@ -94,7 +63,8 @@ def ofPushout (hφ : Function.Injective φ)
   refine
     { exteriorEmbedding := pushout.inl f g
       isClosedEmbedding_exteriorEmbedding :=
-        TauCeti.TopCat.isClosedEmbedding_of_isPushout sq isClosedEmbedding_ballSphereBoundary
+        TauCeti.TopCat.isClosedEmbedding_of_isPushout sq
+          isClosedEmbedding_ballSphereBoundaryInclusion
       ballSphereEmbedding := pushout.inr f g
       isClosedEmbedding_ballSphereEmbedding :=
         TauCeti.TopCat.isClosedEmbedding_of_isPushout sq.flip hseam
