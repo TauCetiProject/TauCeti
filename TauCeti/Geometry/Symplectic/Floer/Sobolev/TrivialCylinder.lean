@@ -81,10 +81,11 @@ private theorem stationaryJetCoeff_sub_smul_fst (z : ℝ × ℝ) :
       firstOrderJetCoeff (I • ContinuousLinearMap.id ℝ F) (-(I •
         (S - lam z.1 • ContinuousMap.const (AddCircle (1 : ℝ)) (I • ContinuousLinearMap.id ℝ F) :
           C(AddCircle (1 : ℝ), F →L[ℝ] F)) z.2)) := by
+  rw [stationaryJetCoeff_ofComplexModule]
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [sub_apply, smul_apply, coe_fst', stationaryJetCoeff_apply, firstOrderJetCoeff_apply,
-    AlmostComplexStructure.ofComplexModule_apply, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-    ContinuousMap.const_apply, neg_apply, ContinuousLinearMap.id_apply, smul_sub]
+  simp only [sub_apply, smul_apply, coe_fst', firstOrderJetCoeff_apply, ContinuousMap.sub_apply,
+    ContinuousMap.smul_apply, ContinuousMap.const_apply, neg_apply, ContinuousLinearMap.id_apply,
+    smul_sub]
   rw [smul_comm I (lam z.1), smul_smul I I, I_mul_I, neg_one_smul, smul_neg]
   abel
 

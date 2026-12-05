@@ -117,11 +117,8 @@ theorem surjective_sliceH1L : Function.Surjective (sliceH1L F) := by
   -- `∂s + i ∂t - π` is the first-order operator of the constant path of loops `-π i`.
   have hcoeff : Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
       (fun t : ℝ ↦ shiftLoop (F := F) t) = fun z ↦ firstOrderJetCoeff
-        (Complex.I • ContinuousLinearMap.id ℝ F) (-(Complex.I • shiftLoop (F := F) z.2)) := by
-    refine funext fun z ↦ ContinuousLinearMap.ext fun v ↦ ?_
-    simp only [Floer.stationaryJetCoeff_apply, firstOrderJetCoeff_apply,
-      AlmostComplexStructure.ofComplexModule_apply, smul_apply, neg_apply,
-      ContinuousLinearMap.id_apply, sub_eq_add_neg, smul_add, smul_neg, add_assoc]
+        (Complex.I • ContinuousLinearMap.id ℝ F) (-(Complex.I • shiftLoop (F := F) z.2)) :=
+    funext (Floer.stationaryJetCoeff_ofComplexModule _)
   have hSc : Continuous fun t : ℝ ↦ shiftLoop (F := F) t := by
     simp_rw [shiftLoop_apply]
     exact continuous_const
