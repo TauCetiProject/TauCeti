@@ -76,14 +76,18 @@ def weightPieceEquiv (b : Module.Basis ι R H) (w : ℕ) :
 theorem coe_weightPieceEquiv_apply (b : Module.Basis ι R H) (w : ℕ)
     (x : weightPiece b w) :
     (weightPieceEquiv b w x : MvPolynomial (Σ _ : ℕ, ι) R) =
-      SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) x := rfl
+      SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) x := by
+  unfold weightPieceEquiv
+  rfl
 
 /-- The inverse restricted coordinate equivalence agrees with the inverse polynomial map. -/
 @[simp]
 theorem coe_weightPieceEquiv_symm_apply (b : Module.Basis ι R H) (w : ℕ)
     (x : MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w) :
     ((weightPieceEquiv b w).symm x : TauCeti.HeisenbergFockSpace R H) =
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm x := rfl
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm x := by
+  unfold weightPieceEquiv
+  rfl
 
 /-- Creation-weight pieces form an internal direct sum, for any basis index type. -/
 theorem isInternal_weightPiece (b : Module.Basis ι R H) :
