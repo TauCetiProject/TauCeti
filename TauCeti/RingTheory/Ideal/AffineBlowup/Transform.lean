@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.Length
 public import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
+import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Localization
+import TauCeti.RingTheory.Localization.Colon
 
 /-!
 # The transform of an ideal on a chart of a quadratic transform
@@ -39,7 +42,9 @@ in `t = y/x` with coefficients in `A`, so `a ↦ a/xʳ` maps `𝔪ʳ` into `B`, 
 fibre `(A ⧸ 𝔪)[X]` is a nonzero polynomial of degree at most `r`, so dividing by it with remainder
 shows `B = 𝔪ʳ/xʳ + I' + xB`; this iterates to `B = 𝔪ʳ/xʳ + I' + xⁿB` for every `n`, and a power
 of `x` lies in `I'` because `I` is `𝔪`-primary. Hence `B ⧸ I'` is a quotient of `𝔪ʳ ⧸ I`, whose
-length is `ℓ(A ⧸ I) - ℓ(A ⧸ 𝔪ʳ)`.
+length is `ℓ(A ⧸ I) - ℓ(A ⧸ 𝔪ʳ)`. At a point of the chart, the transform is the localization of
+`I'`, because colon by a principal ideal commutes with localization, and localizing and then
+measuring length over the local ring rather than over `A` can only lower the length.
 
 ## Main results
 
@@ -48,6 +53,9 @@ length is `ℓ(A ⧸ I) - ℓ(A ⧸ 𝔪ʳ)`.
 * `RingTheory.Sequence.IsWeaklyRegular.length_quotient_colon_lt`: the strict inequality
   `ℓ(B ⧸ I') < ℓ(A ⧸ I)` when `r ≠ 0`, as `A ⧸ I` has finite length
   (`Ideal.isFiniteLength_quotient_pow_of_fg`).
+* `RingTheory.Sequence.IsWeaklyRegular.length_localization_quotient_colon_lt`: the same strict
+  inequality at every point of the chart, `ℓ_{B'}(B' ⧸ (I B' : xʳ)) < ℓ_A(A ⧸ I)` for every
+  localization `B'` of `B`, for instance the local ring of the blowup at a point of the chart.
 
 ## References
 
@@ -305,5 +313,37 @@ theorem length_quotient_colon_lt (hxy : IsWeaklyRegular A [x, y]) {I : Ideal A} 
       (Ideal.pow_le_self hr0))
   have ha := ne_top_of_le_ne_top hI (le_self_add.trans h)
   exact lt_of_lt_of_le (by simpa using (ENat.add_lt_add_iff_left ha).mpr Module.length_pos) h
+
+/-- **The colength drops at every point of a quadratic transform.** Let `x, y` be a weakly regular
+sequence on `A` generating a maximal ideal `𝔪`, and let `I` be an ideal containing a power of `𝔪`,
+with `I ⊆ 𝔪ʳ` but `I ⊄ 𝔪ʳ⁺¹` for some `r ≠ 0`. Let `B'` be a localization of the chart
+`B = A[𝔪/x]`, for instance its local ring at a prime, which is the local ring of the blowup of
+`Spec A` at `V(𝔪)` at a point of this chart. Then the transform `(I B' : xʳ)` of `I` in `B'` has
+`ℓ_{B'}(B' ⧸ (I B' : xʳ)) < ℓ_A(A ⧸ I)`. -/
+theorem length_localization_quotient_colon_lt (hxy : IsWeaklyRegular A [x, y]) {I : Ideal A}
+    {r s : ℕ} (hs : Ideal.span {x, y} ^ s ≤ I) (hr : I ≤ Ideal.span {x, y} ^ r)
+    (hr' : ¬ I ≤ Ideal.span {x, y} ^ (r + 1)) (hr0 : r ≠ 0)
+    (T : Submonoid ((Ideal.span {x, y}).affineBlowup x S)) (B' : Type*) [CommRing B']
+    [Algebra ((Ideal.span {x, y}).affineBlowup x S) B'] [IsLocalization T B'] [Algebra A B']
+    [IsScalarTower A ((Ideal.span {x, y}).affineBlowup x S) B'] :
+    Module.length B' (B' ⧸ (I.map (algebraMap A B')).colon {algebraMap A B' x ^ r}) <
+      Module.length A (A ⧸ I) := by
+  -- Colon by a principal ideal commutes with localization, so the transform in `B'` is the
+  -- localization of the transform `J = (I B : xʳ)` in `B`.
+  have h : (I.map (algebraMap A B')).colon {algebraMap A B' x ^ r} =
+      ((I.map (algebraMap A ((Ideal.span {x, y}).affineBlowup x S))).colon
+        {algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ r}).localized' B' T
+        (Algebra.linearMap _ B') := by
+    simpa [Ideal.colon_span, Ideal.map_span, Ideal.map_map, ← IsScalarTower.algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply, Ideal.localized'_eq_map] using
+      (IsLocalization.map_colon T B' (I.map (algebraMap A ((Ideal.span {x, y}).affineBlowup x S)))
+        (Ideal.span {algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ r})
+        (Submodule.fg_span_singleton _)).symm
+  rw [h]
+  -- `B' ⧸ J B'` is a localization of `B ⧸ J`, whose `B`-length is at most its `A`-length.
+  refine lt_of_le_of_lt (Module.length_le_of_isLocalizedModule T B'
+    (Submodule.toLocalizedQuotient' B' T (Algebra.linearMap _ B') _)) ?_
+  exact (TauCeti.length_le_length_of_tower A).trans_lt
+    (length_quotient_colon_lt S hxy hs hr hr' hr0)
 
 end RingTheory.Sequence.IsWeaklyRegular
