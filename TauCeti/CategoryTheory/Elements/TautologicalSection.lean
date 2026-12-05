@@ -102,10 +102,19 @@ noncomputable def preimageTautologicalIsoFiber (U : Subfunctor X) :
 
 /-- Action of `(preimageTautologicalIsoFiber X U).hom.app a` read through
 `fiberFunctor.objEquiv`. -/
+@[simp]
 lemma objEquiv_preimageTautologicalIsoFiber_hom_app (U : Subfunctor X) (a : X.Elements)
-    (h : ((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).obj a) :
-    (fiberFunctor.objEquiv X U.ι a ((preimageTautologicalIsoFiber X U).hom.app a h)).val =
+    (h : @Set.Elem PUnit.{w + 1}
+      (((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).obj a)) :
+    @Subtype.val (U.obj a.obj) (fun y ↦ y.val = a.val)
+      ((show (fiberFunctor X U.ι).obj a ≃ { y : U.obj a.obj // y.val = a.val } from
+          fiberFunctor.objEquiv X U.ι a)
+        ((show @Set.Elem PUnit.{w + 1}
+            (((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).obj a) ⟶
+          (fiberFunctor X U.ι).obj a from (preimageTautologicalIsoFiber X U).hom.app a) h)) =
       ⟨a.val, (mem_preimage_tautologicalSection_iff X U a h.val).mp h.property⟩ := by
-  simp [preimageTautologicalIsoFiber]
+  simp only [preimageTautologicalIsoFiber, NatIso.ofComponents_hom_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk]
+  exact congrArg Subtype.val ((fiberFunctor.objEquiv X U.ι a).apply_symm_apply _)
 
 end CategoryTheory.Functor

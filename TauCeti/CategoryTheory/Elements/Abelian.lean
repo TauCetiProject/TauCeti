@@ -58,6 +58,16 @@ private noncomputable def elementsLeftKanObjMap (M : X.Elements ⥤ AddCommGrpCa
       (M.map ⟨f, rfl⟩).hom
 
 open Classical in
+private lemma directSum_of_map_eq {M : X.Elements ⥤ AddCommGrpCat.{w}} {c c' : C}
+    {x : X.obj c} {y y' : X.obj c'} (f : c ⟶ c') (hy : X.map f x = y) (heq : y = y')
+    (m : M.obj (X.elementsMk c x)) :
+    DirectSum.of (fun z : X.obj c' ↦ M.obj (X.elementsMk c' z)) y (M.map ⟨f, hy⟩ m) =
+      DirectSum.of (fun z : X.obj c' ↦ M.obj (X.elementsMk c' z)) y'
+        (M.map ⟨f, hy.trans heq⟩ m) := by
+  subst heq
+  rfl
+
+open Classical in
 private lemma elementsLeftKanObjMap_id (M : X.Elements ⥤ AddCommGrpCat.{w}) (c : C) :
     elementsLeftKanObjMap X M (𝟙 c) = 𝟙 _ := by
   apply AddCommGrpCat.hom_ext
@@ -65,13 +75,9 @@ private lemma elementsLeftKanObjMap_id (M : X.Elements ⥤ AddCommGrpCat.{w}) (c
   intro x m
   simp only [elementsLeftKanObjMap, AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply,
     DirectSum.toAddMonoid_of, AddCommGrpCat.hom_id, AddMonoidHom.id_apply]
-  have aux : ∀ (y : X.obj c) (hy : X.map (𝟙 c) x = y), y = x →
-      DirectSum.of (fun z : X.obj c ↦ M.obj (X.elementsMk c z)) y (M.map ⟨𝟙 c, hy⟩ m) =
-        DirectSum.of (fun z : X.obj c ↦ M.obj (X.elementsMk c z)) x m := by
-    rintro y hy rfl
-    exact congrArg (DirectSum.of (fun z : X.obj c ↦ M.obj (X.elementsMk c z)) y)
-      (ConcreteCategory.congr_hom (M.map_id (X.elementsMk c y)) m)
-  exact aux _ rfl (X.map_id_apply c x)
+  rw [directSum_of_map_eq X (𝟙 c) rfl (X.map_id_apply c x) m]
+  exact congrArg (DirectSum.of (fun z : X.obj c ↦ M.obj (X.elementsMk c z)) x)
+    (ConcreteCategory.congr_hom (M.map_id (X.elementsMk c x)) m)
 
 open Classical in
 private lemma elementsLeftKanObjMap_comp (M : X.Elements ⥤ AddCommGrpCat.{w}) {c₁ c₂ c₃ : C}
@@ -85,15 +91,10 @@ private lemma elementsLeftKanObjMap_comp (M : X.Elements ⥤ AddCommGrpCat.{w}) 
     AddMonoidHom.comp_apply, DirectSum.toAddMonoid_of]
   let u : X.elementsMk c₁ x ⟶ X.elementsMk c₂ (X.map f x) := ⟨f, rfl⟩
   let v : X.elementsMk c₂ (X.map f x) ⟶ X.elementsMk c₃ (X.map g (X.map f x)) := ⟨g, rfl⟩
-  have aux : ∀ (y : X.obj c₃) (hy : X.map (f ≫ g) x = y), y = X.map g (X.map f x) →
-      DirectSum.of (fun z : X.obj c₃ ↦ M.obj (X.elementsMk c₃ z)) y (M.map ⟨f ≫ g, hy⟩ m) =
-        DirectSum.of (fun z : X.obj c₃ ↦ M.obj (X.elementsMk c₃ z)) (X.map g (X.map f x))
-          (M.map v (M.map u m)) := by
-    rintro _ hy rfl
-    exact congrArg
-      (DirectSum.of (fun z : X.obj c₃ ↦ M.obj (X.elementsMk c₃ z)) (X.map g (X.map f x)))
-      (ConcreteCategory.congr_hom (M.map_comp u v) m)
-  exact aux _ rfl (X.map_comp_apply f g x)
+  rw [directSum_of_map_eq X (f ≫ g) rfl (X.map_comp_apply f g x) m]
+  exact congrArg
+    (DirectSum.of (fun z : X.obj c₃ ↦ M.obj (X.elementsMk c₃ z)) (X.map g (X.map f x)))
+    (ConcreteCategory.congr_hom (M.map_comp u v) m)
 
 open Classical in
 /-- The exact left adjoint to restriction along `Functor.Elements.π X : X.Elements ⥤ C` on
@@ -219,7 +220,8 @@ noncomputable def elementsLeftKanAdjunction :
                 rcases f with ⟨f, hf⟩
                 rw [← Category.assoc, ← elementsLeftKan.ι_comp_map X M f a.val b.val hf,
                   Category.assoc, α.naturality f]
-                rfl }
+                simp only [whiskeringLeft_obj_obj, Functor.comp_map, Elements.π_map,
+                  Category.assoc] }
           invFun β :=
             { app c := elementsLeftKan.desc X fun x ↦ β.app (X.elementsMk c x)
               naturality c c' f := elementsLeftKan.hom_ext X fun x ↦ by

@@ -97,11 +97,8 @@ theorem bijective_extComparison_relTautologicalSection
     refine NatTrans.ext (funext fun c ↦ elementsLeftKan.hom_ext X fun x ↦ ?_)
     simp only [L, eU, eX, U', NatTrans.comp_app, elementsLeftKan.ι_comp_map_app_assoc,
       ι_comp_elementsLeftKanFreeConstIso_hom_app,
-      ι_comp_elementsLeftKanFreeSubfunctorIso_hom_app_assoc]
-    apply (AddCommGrpCat.adj.homEquiv _ _).injective
-    ext ⟨p, hp⟩
-    cases p
-    rfl
+      ι_comp_elementsLeftKanFreeSubfunctorIso_hom_app_assoc, whiskerRight_app, ← Functor.map_comp]
+    congr 1
   let eQ : L.obj (cokernel (whiskerRight U'.ι AddCommGrpCat.free)) ≅
       cokernel (whiskerRight U.ι AddCommGrpCat.free) :=
     PreservesCokernel.iso L (whiskerRight U'.ι AddCommGrpCat.free) ≪≫
