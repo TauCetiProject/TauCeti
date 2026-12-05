@@ -84,22 +84,10 @@ variable {G X H : Type*} [Group G] [MulAction Gᵐᵒᵖ X] [DivisionMonoid H]
 @[simp]
 theorem rightValue_inv_smul (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g : G) (x : X) :
     J.rightValue g⁻¹ (op g • x) = (J.rightValue g x)⁻¹ := by
-  apply (DivisionMonoid.inv_eq_of_mul (J.rightValue g x) _ ?_).symm
-  rw [← rightValue_mul, mul_inv_cancel, rightValue_one]
+  simpa only [rightValue_def, op_inv, unop_inv] using
+    congrArg unop (J.map_inv_smul (op g) x)
 
 end RightGroup
-
-section RightInverse
-
-variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [DivisionMonoid H]
-
-/-- Inversion reverses the two factors in the right cocycle law. -/
-theorem inv_rightValue_mul (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g h : G) (x : X) :
-    (J.rightValue (g * h) x)⁻¹ =
-      (J.rightValue h (op g • x))⁻¹ * (J.rightValue g x)⁻¹ := by
-  rw [rightValue_mul, mul_inv_rev]
-
-end RightInverse
 
 section RightFrame
 
