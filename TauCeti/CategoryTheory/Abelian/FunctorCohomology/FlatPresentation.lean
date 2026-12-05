@@ -63,14 +63,13 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
   let p : P ⟶ M := Sigma.desc fun i ↦ ((e i).freeHomAddEquiv M).symm i.snd
   have (c : C) : Epi (p.app c) := (AddCommGrpCat.epi_iff_surjective _).mpr fun x ↦ by
     let i : ι := ⟨c, x⟩
+    -- The generator of the identity `c ⟶ c` in the summand indexed by `i` maps to `x`.
     refine ⟨(Sigma.ι (fun j ↦ R j ⋙ AddCommGrpCat.free) i).app c
-      (FreeAddCommGroup.of ((e i).homEquiv (𝟙 c))), ?_⟩
-    have hcomp : Sigma.ι (fun j ↦ R j ⋙ AddCommGrpCat.free) i ≫ p =
-        ((e i).freeHomAddEquiv M).symm x := Sigma.ι_comp_desc _ i
-    have happ := congrArg ((e i).freeHomAddEquiv M) hcomp
-    rw [(e i).freeHomAddEquiv_comp, AddEquiv.apply_symm_apply,
-      (e i).freeHomAddEquiv_apply] at happ
-    exact happ
+      (show (R i ⋙ AddCommGrpCat.free).obj c from FreeAddCommGroup.of ((e i).homEquiv (𝟙 c))),
+      ?_⟩
+    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Sigma.ι_comp_desc,
+      (e i).freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply, M.map_id,
+      AddCommGrpCat.id_apply]
   have : Epi p := NatTrans.epi_of_epi_app p
   exact ⟨kernel p, P, kernel.ι p, p, kernel.condition p,
     ShortComplex.ShortExact.mk' (ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel p))
