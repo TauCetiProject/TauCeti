@@ -108,6 +108,16 @@ def realCliffordSpecialOrthogonalToOrthogonal :
     ((realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n).continuous.comp
       (realCliffordSpecialOrthogonalContinuousMulEquivRange n).symm.continuous)
 
+/-- The defining equation of the inclusion `SO(n) → O(n)`: pass from the Lie-group carrier back to
+the special orthogonal group of the standard form, identify it with the special orthogonal operators
+of Euclidean space, and include those in `O(n)`. -/
+theorem coe_realCliffordSpecialOrthogonalToOrthogonal :
+    ⇑(realCliffordSpecialOrthogonalToOrthogonal n) =
+      Subtype.val ∘ realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n ∘
+        (realCliffordSpecialOrthogonalContinuousMulEquivRange n).symm := by
+  rw [realCliffordSpecialOrthogonalToOrthogonal]
+  rfl
+
 /-- On the matrix of an isometry `g` of the standard form `realCliffordForm n 0`, the inclusion
 `SO(n) → O(n)` is the special orthogonal operator of `g`, acting on coordinates by `g`. -/
 @[simp]
@@ -117,10 +127,9 @@ theorem realCliffordSpecialOrthogonalToOrthogonal_mk
         ⟨QuadraticMap.specialOrthogonalToGeneralLinear
           (realCliffordForm n 0 : QuadraticForm ℝ (Fin n → ℝ)) g, g, rfl⟩ =
       (realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n g : EuclideanOrthogonal(n)) := by
-  rw [← realCliffordSpecialOrthogonalContinuousMulEquivRange_apply]
-  exact congrArg (fun h ↦ (realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n h :
-    EuclideanOrthogonal(n)))
-    ((realCliffordSpecialOrthogonalContinuousMulEquivRange n).symm_apply_apply g)
+  rw [← realCliffordSpecialOrthogonalContinuousMulEquivRange_apply,
+    coe_realCliffordSpecialOrthogonalToOrthogonal, Function.comp_apply, Function.comp_apply,
+    ContinuousMulEquiv.symm_apply_apply]
 
 /-- A special orthogonal matrix acts on Euclidean space by `Matrix.toEuclideanCLM`. -/
 theorem coe_realCliffordSpecialOrthogonalToOrthogonal_apply (A : SpecialOrthogonalUnitsRange(n)) :
@@ -134,8 +143,9 @@ theorem coe_realCliffordSpecialOrthogonalToOrthogonal_apply (A : SpecialOrthogon
 
 /-- **`SO(n) → O(n)` is injective.** -/
 theorem realCliffordSpecialOrthogonalToOrthogonal_injective :
-    Function.Injective (realCliffordSpecialOrthogonalToOrthogonal n) :=
-  Subtype.val_injective.comp <|
+    Function.Injective (realCliffordSpecialOrthogonalToOrthogonal n) := by
+  rw [coe_realCliffordSpecialOrthogonalToOrthogonal]
+  exact Subtype.val_injective.comp <|
     (realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n).injective.comp
       (realCliffordSpecialOrthogonalContinuousMulEquivRange n).symm.injective
 
@@ -147,8 +157,8 @@ theorem range_realCliffordSpecialOrthogonalToOrthogonal :
   ext u
   refine ⟨?_, fun hu ↦ ?_⟩
   · rintro ⟨A, rfl⟩
-    exact ((realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n)
-      ((realCliffordSpecialOrthogonalContinuousMulEquivRange n).symm A)).property
+    rw [coe_realCliffordSpecialOrthogonalToOrthogonal, Function.comp_apply]
+    exact Subtype.property _
   · obtain ⟨g, hg⟩ :=
       (realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n).surjective ⟨u, hu⟩
     exact ⟨_, (realCliffordSpecialOrthogonalToOrthogonal_mk n g).trans

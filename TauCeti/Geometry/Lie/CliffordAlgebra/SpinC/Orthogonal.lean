@@ -102,8 +102,7 @@ theorem realToOrthogonalProdDetSmooth_apply (x : G) :
     realToOrthogonalProdDetSmooth n hQ x =
       (realCliffordSpecialOrthogonalToOrthogonal n (realToSpecialOrthogonalRange n hQ x),
         det (realCliffordForm n 0) hQ x) := by
-  rw [realToOrthogonalProdDetSmooth, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
-  exact Prod.ext (rfl) (detContinuousMonoidHom_apply _ hQ x)
+  simp [realToOrthogonalProdDetSmooth]
 
 /-- The map `Spinᶜ(n) → O(n) × U(1)` is the map `Spinᶜ(n) → SO(n) × U(1)` followed by the
 inclusion `SO(n) → O(n)` on the first factor. -/
