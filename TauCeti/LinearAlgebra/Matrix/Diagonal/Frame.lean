@@ -21,16 +21,16 @@ This file develops the matrix algebra for diagonal-power factorizations
 `B * Q = P * diag (t ^ k i)` and `U.map fRK * Y = W.map fRK * diag d` arising in the construction
 of period matrices from Hodge frames:
 
-- **Inversion and entry bounds** (`inv_mul_eq_mul_diagonal_neg_zpow`,
-  `apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`,
-  `inv_apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`):
+- **Inversion and entry bounds** (`Matrix.GeneralLinearGroup.inv_mul_eq_mul_diagonal_neg_zpow`,
+  `Matrix.apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`,
+  `Matrix.GeneralLinearGroup.inv_apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow`):
   inverting `M * Y = W * diag (t ^ k i)` gives `M⁻¹ * W = Y * diag (t ^ (-k i))`; when `P` has
   entries in `R`, `Q ∈ GL_ι(R)`, `t : Kˣ` lies in the image of `R`, and `s ≤ k i` for all `i`,
   every entry of `B` lies in `R ∙ (t ^ s : K)`, and dually `k i ≤ b` places every entry of `M⁻¹`
   in `R ∙ (t ^ (-b) : K)`.
 - **Coordinatewise conjugation through a diagonal frame**
-  (`mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal`,
-  `dvd_mulVec_apply_of_mul_eq_mul_diagonal`): if
+  (`Matrix.mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal`,
+  `Matrix.dvd_mulVec_apply_of_mul_eq_mul_diagonal`): if
   `U : Matrix ι ι R` satisfies `U.map fRK * Y = W.map fRK * diag d` (`W ∈ GL_ι(R)`, `Y ∈ GL_ι(K)`,
   `fRK : R →+* K` injective) and `v v' : ι → R` satisfy that each coordinate
   `(Y⁻¹ *ᵥ (fRK ∘ v')) l` equals `fRK (s l) * (Y⁻¹ *ᵥ (fRK ∘ v)) l`, then
@@ -49,13 +49,11 @@ of period matrices from Hodge frames:
 
 public section
 
-namespace TauCeti
-
-open Matrix (GeneralLinearGroup)
+namespace Matrix
 
 /-- Inverting a diagonal-power factorization `M * Y = W * diag (t ^ k i)` gives
 `M⁻¹ * W = Y * diag (t ^ (-k i))`. -/
-theorem inv_mul_eq_mul_diagonal_neg_zpow
+theorem GeneralLinearGroup.inv_mul_eq_mul_diagonal_neg_zpow
     {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semiring K]
     {M : GeneralLinearGroup ι K} {W Y : Matrix ι ι K} {t : Kˣ} {k : ι → ℤ}
     (hM : M.val * Y = W * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) :
@@ -75,7 +73,7 @@ variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [CommSe
 image of `R`, and `s ≤ k i` for all `i`, then every entry of `B` lies in `R ∙ (t ^ s : K)`. -/
 theorem apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
     {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t)
-    {B : Matrix ι ι K} {P : Matrix ι ι R} (Q : GeneralLinearGroup ι R) {k : ι → ℤ} {s : ℤ}
+    {B : Matrix ι ι K} {P : Matrix ι ι R} {Q : GeneralLinearGroup ι R} {k : ι → ℤ} {s : ℤ}
     (hk : ∀ i, s ≤ k i)
     (hB : B * Q.val.map (algebraMap R K) =
       P.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (i l : ι) :
@@ -96,15 +94,15 @@ theorem apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
 /-- If `M * Y = W * diag (t ^ k i)` with `M ∈ GL_ι(K)`, `W ∈ GL_ι(R)`, `Y` over `R`, `t : Kˣ` in
 the image of `R`, and `k i ≤ b` for all `i`, then every entry of `M⁻¹` lies in
 `R ∙ (t ^ (-b) : K)`. -/
-theorem inv_apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
+theorem GeneralLinearGroup.inv_apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
     {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t)
     {M : GeneralLinearGroup ι K} {W : GeneralLinearGroup ι R} {Y : Matrix ι ι R}
     {k : ι → ℤ} {b : ℤ} (hk : ∀ i, k i ≤ b)
     (hM : M.val * Y.map (algebraMap R K) =
       W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (i l : ι) :
     M⁻¹.val i l ∈ Submodule.span R {((t ^ (-b) : Kˣ) : K)} :=
-  apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow ht W (fun j ↦ neg_le_neg (hk j))
-    (inv_mul_eq_mul_diagonal_neg_zpow hM) i l
+  apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow ht (fun j ↦ neg_le_neg (hk j))
+    (GeneralLinearGroup.inv_mul_eq_mul_diagonal_neg_zpow hM) i l
 
 end DiagonalZPow
 
@@ -170,4 +168,4 @@ theorem dvd_mulVec_apply_of_mul_eq_mul_diagonal
 
 end DiagonalConjugation
 
-end TauCeti
+end Matrix
