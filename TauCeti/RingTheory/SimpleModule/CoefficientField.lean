@@ -12,6 +12,9 @@ public import Mathlib.Algebra.Field.Equiv
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.LittleWedderburn
 public import Mathlib.RingTheory.SimpleModule.Basic
+-- Non-public: `Module.End.charP_end_of_nsmul_eq_zero` gives the characteristic of the
+-- endomorphism semiring of a module killed by a prime.
+import TauCeti.Algebra.CharP.LinearMaps
 
 /-!
 # The coefficient field of a finite simple module
@@ -100,16 +103,6 @@ theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommSemiring R] [Semir
   rw [RingHom.mem_ker]
   exact centralScalarRingHom_eq_zero_iff R A S r
 
-/-- A nontrivial module over a semiring `A` whose elements are all killed by a prime `ℓ`
-has endomorphism semiring of characteristic `ℓ`. -/
-theorem charP_end_of_nsmul_eq_zero {A S : Type*} [Semiring A] [AddCommMonoid S] [Module A S]
-    [Nontrivial S] {ℓ : ℕ} (hℓ : ℓ.Prime) (hkill : ∀ s : S, ℓ • s = 0) :
-    CharP (Module.End A S) ℓ := by
-  rw [CharP.charP_iff_prime_eq_zero hℓ]
-  ext s
-  rw [natCast_apply_eq_smul, LinearMap.zero_apply]
-  exact hkill s
-
 /-- **The coefficient field of a finite simple module.** Let `S` be a finite simple module over
 an `R`-algebra `A`, killed by a prime `ℓ`. Then some ideal `I` of `R` has `R ⧸ I` a finite
 field of characteristic `ℓ`, and every element of `I` annihilates `S` through the algebra map:
@@ -125,7 +118,7 @@ theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero {R A S : Type*} [
     @Finite.of_injective _ _ (Finite.of_injective _ DFunLike.coe_injective) Subtype.val
       Subtype.val_injective
   have hKfield : IsField (centralScalarRingHom R A S).range := Finite.isDomain_to_isField _
-  have hEnd : CharP (Module.End A S) ℓ := charP_end_of_nsmul_eq_zero hℓ hkill
+  have hEnd : CharP (Module.End A S) ℓ := Module.End.charP_end_of_nsmul_eq_zero hℓ hkill
   have hcharK : CharP (centralScalarRingHom R A S).range ℓ :=
     SubsemiringClass.charP_iff.2 hEnd
   -- Transport the field structure, finiteness and characteristic along the first
