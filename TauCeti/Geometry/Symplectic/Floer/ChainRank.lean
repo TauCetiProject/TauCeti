@@ -118,6 +118,24 @@ private theorem map_algebraMap_coefficientComparison {ι : Type*} (M : Matrix ι
   ext i k
   simp
 
+/-- The Floer images of two matrices of series intertwined by a matrix of constant series on the
+right are intertwined by the same matrix of constant series over the Floer Novikov ring. -/
+theorem map_coefficientComparison_mul_eq_mul_algebraMap {ι₁ ι : Type*} [Fintype ι₁]
+    [Fintype ι] {M : Matrix ι ι R} {X : Matrix ι₁ ι₁ (NovikovSeries R G ωG)}
+    {Y : Matrix ι₁ ι (NovikovSeries R G ωG)} (h : X * Y = Y * M.map (algebraMap R _)) :
+    X.map (coefficientComparison q hq) * Y.map (coefficientComparison q hq) =
+      Y.map (coefficientComparison q hq) * M.map (algebraMap R (NovikovRing R ω c)) := by
+  rw [← map_algebraMap_coefficientComparison q hq, ← Matrix.map_mul, ← Matrix.map_mul, h]
+
+/-- The Floer images of two matrices of series intertwined by a matrix of constant series on the
+left are intertwined by the same matrix of constant series over the Floer Novikov ring. -/
+theorem algebraMap_mul_map_coefficientComparison_eq {ι₁ ι : Type*} [Fintype ι₁]
+    [Fintype ι] {M : Matrix ι ι R} {X : Matrix ι₁ ι₁ (NovikovSeries R G ωG)}
+    {Y : Matrix ι ι₁ (NovikovSeries R G ωG)} (h : M.map (algebraMap R _) * Y = Y * X) :
+    M.map (algebraMap R (NovikovRing R ω c)) * Y.map (coefficientComparison q hq) =
+      Y.map (coefficientComparison q hq) * X.map (coefficientComparison q hq) := by
+  rw [← map_algebraMap_coefficientComparison q hq, ← Matrix.map_mul, ← Matrix.map_mul, h]
+
 variable {ι₁ ι : Type v} [Fintype ι₁] [Fintype ι] [DecidableEq ι₁] [DecidableEq ι]
   {e₁ : ι₁ → ℤ} {e : ι → ℤ} {M : Matrix ι ι R} (hM : ∀ i k, M i k ≠ 0 → e k = e i + 1)
   (hMM : M * M = 0) {D : Matrix ι₁ ι₁ (NovikovSeries R G ωG)}
@@ -153,9 +171,9 @@ def pssHomotopyEquivOfChernEqZero :
   gradedMatrixComplexHomotopyEquiv (Ψ.map (coefficientComparison q hq))
     (Φ.map (coefficientComparison q hq))
     (fun i k h ↦ eq_of_coefficientComparison_ne_zero_of_chern_eq_zero q hq hc (hΨ i k) h)
-    (by rw [← map_algebraMap_coefficientComparison q hq, ← Matrix.map_mul, ← Matrix.map_mul, hΨD])
+    (map_coefficientComparison_mul_eq_mul_algebraMap q hq hΨD)
     (fun i k h ↦ eq_of_coefficientComparison_ne_zero_of_chern_eq_zero q hq hc (hΦ i k) h)
-    (by rw [← map_algebraMap_coefficientComparison q hq, ← Matrix.map_mul, ← Matrix.map_mul, hΦD])
+    (algebraMap_mul_map_coefficientComparison_eq q hq hΦD)
     (K'.map (coefficientComparison q hq))
     (fun i k h ↦ eq_of_coefficientComparison_ne_zero_of_chern_eq_zero q hq hc (hK' i k) h)
     (by
@@ -177,8 +195,7 @@ theorem pssHomotopyEquivOfChernEqZero_hom :
     (pssHomotopyEquivOfChernEqZero q hq hM hMM hc hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ).hom =
       gradedMatrixComplexHom (Ψ.map (coefficientComparison q hq))
         (fun i k h ↦ eq_of_coefficientComparison_ne_zero_of_chern_eq_zero q hq hc (hΨ i k) h)
-        (by rw [← map_algebraMap_coefficientComparison q hq, ← Matrix.map_mul, ← Matrix.map_mul,
-          hΨD]) := by
+        (map_coefficientComparison_mul_eq_mul_algebraMap q hq hΨD) := by
   rw [pssHomotopyEquivOfChernEqZero, gradedMatrixComplexHomotopyEquiv_hom]
 
 /-- The inverse map of `TauCeti.Floer.pssHomotopyEquivOfChernEqZero` is the chain map of the
@@ -188,8 +205,7 @@ theorem pssHomotopyEquivOfChernEqZero_inv :
     (pssHomotopyEquivOfChernEqZero q hq hM hMM hc hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ).inv =
       gradedMatrixComplexHom (Φ.map (coefficientComparison q hq))
         (fun i k h ↦ eq_of_coefficientComparison_ne_zero_of_chern_eq_zero q hq hc (hΦ i k) h)
-        (by rw [← map_algebraMap_coefficientComparison q hq, ← Matrix.map_mul, ← Matrix.map_mul,
-          hΦD]) := by
+        (algebraMap_mul_map_coefficientComparison_eq q hq hΦD) := by
   rw [pssHomotopyEquivOfChernEqZero, gradedMatrixComplexHomotopyEquiv_inv]
 
 end CommRing
