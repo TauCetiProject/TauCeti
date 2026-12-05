@@ -14,6 +14,7 @@ public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.Probability.Moments.Basic
 import TauCeti.MeasureTheory.Function.L1Space.SigmaFinite
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 
@@ -46,7 +47,10 @@ Finetti's theorem.
 
 Under a product measure `μ ^ κ`, the exponential moment of `card κ` times the empirical average of
 `f` is `(∫ exp f dμ) ^ card κ`, which gives the Chernoff bound for empirical averages
-(`TauCeti.Probability.measure_pi_le_integral_empiricalMeasureOfFintype_le`).
+(`TauCeti.Probability.measure_pi_le_integral_empiricalMeasureOfFintype_le`). The Chernoff bound
+and its exponential-moment lemmas are adapted from `sanovBlockLaw_le_exp` in
+`CKMA/Probability/LargeDeviations/Sanov.lean` of
+[lean-CKMA](https://github.com/bjbraams/lean-CKMA) (Apache 2.0).
 -/
 
 public section
@@ -441,40 +445,31 @@ theorem integral_exp_card_mul_integral_empiricalMeasureOfFintype {μ : Measure �
   exact integral_fintype_prod_eq_pow (μ := μ) fun y ↦ Real.exp (f y)
 
 /-- **Chernoff bound for empirical averages.** Let `f` be measurable with `exp ∘ f` integrable
-and `∫ exp f dμ ≤ exp L`. Then the samples `x : κ → α` whose empirical average of `f` is at least
-`b` have `μ ^ κ`-measure at most `exp (card κ (L - b))`. -/
-theorem measure_pi_le_integral_empiricalMeasureOfFintype_le (μ : Measure α) {f : α → ℝ}
+and `∫ exp f dμ ≤ exp L`, for a finite measure `μ`. Then the samples `x : κ → α` whose empirical
+average of `f` is at least `b` have `μ ^ κ`-measure at most `exp (card κ (L - b))`. -/
+theorem measure_pi_le_integral_empiricalMeasureOfFintype_le (μ : Measure α) [IsFiniteMeasure μ]
+    {f : α → ℝ}
     (hf : Measurable f) (hexp : Integrable (fun y ↦ Real.exp (f y)) μ) {L : ℝ}
     (hL : ∫ y, Real.exp (f y) ∂μ ≤ Real.exp L) (b : ℝ) :
     Measure.pi (fun _ : κ ↦ μ) {x | b ≤ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)} ≤
       ENNReal.ofReal (Real.exp (Fintype.card κ * (L - b))) := by
-  have : SigmaFinite μ :=
-    hexp.sigmaFinite_of_ae_ne_zero (.of_forall fun y ↦ (Real.exp_pos (f y)).ne')
-  set P := Measure.pi fun _ : κ ↦ μ
-  set N : ℝ := (Fintype.card κ : ℝ)
-  set g : (κ → α) → ℝ := fun x ↦
-    Real.exp (N * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α))
-  have hsub : {x | b ≤ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)} ⊆
-      {x | Real.exp (N * b) ≤ g x} := fun x hx ↦
-    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hx (Nat.cast_nonneg _))
-  have hgint : ∫ x, g x ∂P ≤ Real.exp (N * L) := by
-    rw [integral_exp_card_mul_integral_empiricalMeasureOfFintype hf.stronglyMeasurable,
-      Real.exp_natCast_mul]
+  have hbound := ProbabilityTheory.measure_ge_le_exp_mul_mgf
+    (X := fun x : κ → α ↦ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α))
+    b (Nat.cast_nonneg (Fintype.card κ))
+    (integrable_exp_card_mul_integral_empiricalMeasureOfFintype hf.stronglyMeasurable hexp)
+  rw [ProbabilityTheory.mgf,
+    integral_exp_card_mul_integral_empiricalMeasureOfFintype hf.stronglyMeasurable] at hbound
+  have hmoment : (∫ y, Real.exp (f y) ∂μ) ^ Fintype.card κ ≤
+      Real.exp (Fintype.card κ * L) := by
+    rw [Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hL _
-  have hg : Integrable g P :=
-    integrable_exp_card_mul_integral_empiricalMeasureOfFintype hf.stronglyMeasurable hexp
-  -- Markov's inequality for `g`.
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x ↦ (Real.exp_pos _).le) hg
-    (Real.exp (N * b))
-  have hfin : P {x | Real.exp (N * b) ≤ g x} ≠ ∞ := by
-    have hnorm (x : κ → α) : ‖g x‖ = g x := Real.norm_of_nonneg (Real.exp_pos _).le
-    simpa only [hnorm] using (hg.measure_norm_ge_lt_top (Real.exp_pos (N * b))).ne
-  have hreal : P.real {x | Real.exp (N * b) ≤ g x} ≤ Real.exp (N * (L - b)) := by
-    rw [mul_sub, Real.exp_sub, le_div_iff₀ (Real.exp_pos _), mul_comm]
-    exact hmarkov.trans hgint
-  exact (measure_mono hsub).trans (by
-    rw [← ENNReal.ofReal_toReal hfin]
-    exact ENNReal.ofReal_le_ofReal hreal)
+  rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  refine ENNReal.ofReal_le_ofReal (hbound.trans ?_)
+  calc Real.exp (-(Fintype.card κ : ℝ) * b) *
+        (∫ y, Real.exp (f y) ∂μ) ^ Fintype.card κ
+      ≤ Real.exp (-(Fintype.card κ : ℝ) * b) * Real.exp (Fintype.card κ * L) := by
+        gcongr
+    _ = _ := by rw [← Real.exp_add]; congr 1; ring
 
 /-- Finite empirical probability measures depend continuously on the population for the weak
 topology. Colliding values retain their multiplicities. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.EReal.Operations
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
@@ -50,6 +51,8 @@ both the coupling and the reference measure move.
 * `TauCeti.klDiv_eq_iSup_boundedContinuousFunction_integral_sub_integral_exp_sub_one` and
   `TauCeti.klDiv_eq_iSup_boundedContinuousFunction_integral_sub_log_integral_exp`: the same
   formulas over bounded continuous functions, on a normal Borel space with weakly regular sum.
+* `TauCeti.coe_klDiv_le_iSup_boundedContinuousFunction_integral_sub_log_integral_exp`:
+  the bounded continuous Donsker–Varadhan bound with an `EReal`-valued supremum.
 * `TauCeti.lowerSemicontinuous_klDiv_finiteMeasure` and
   `TauCeti.lowerSemicontinuous_klDiv_probabilityMeasure`: joint weak lower semicontinuity.
 * `TauCeti.ofReal_mul_measureReal_sub_le_klDiv`: the entropy inequality
@@ -489,6 +492,23 @@ theorem klDiv_eq_iSup_boundedContinuousFunction_integral_sub_log_integral_exp
   rw [klDiv_eq_iSup_boundedContinuousFunction_integral_sub_integral_exp_sub_one]
   exact iSup_mono fun f ↦ ENNReal.ofReal_le_ofReal
     (integral_sub_integral_exp_sub_one_le_integral_sub_log_integral_exp (hexp f))
+
+/-- The Donsker–Varadhan bound in `EReal`: for probability measures on a normal Borel space
+with weakly regular sum, relative entropy is at most the supremum of
+`∫ f dμ - log ∫ exp f dν` over bounded continuous functions. -/
+theorem coe_klDiv_le_iSup_boundedContinuousFunction_integral_sub_log_integral_exp
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [(μ + ν).WeaklyRegular] :
+    (klDiv μ ν : EReal) ≤ ⨆ f : α →ᵇ ℝ,
+      (((∫ x, f x ∂μ : ℝ) : EReal) - ((Real.log (∫ x, Real.exp (f x) ∂ν) : ℝ))) := by
+  simp_rw [← EReal.coe_sub]
+  have h0 : (0 : EReal) ≤ ⨆ f : α →ᵇ ℝ,
+      (((∫ x, f x ∂μ) - Real.log (∫ x, Real.exp (f x) ∂ν) : ℝ) : EReal) :=
+    le_iSup_of_le 0 (by simp)
+  rw [klDiv_eq_iSup_boundedContinuousFunction_integral_sub_log_integral_exp,
+    ← EReal.coe_toENNReal h0, EReal.coe_ennreal_le_coe_ennreal_iff]
+  exact iSup_le fun f ↦ (EReal.real_coe_toENNReal _).symm.trans_le
+    (EReal.toENNReal_le_toENNReal (le_iSup (fun g : α →ᵇ ℝ ↦
+      (((∫ x, g x ∂μ) - Real.log (∫ x, Real.exp (g x) ∂ν) : ℝ) : EReal)) f))
 
 end Normal
 

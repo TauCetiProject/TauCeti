@@ -448,22 +448,6 @@ private theorem lintegral_exp_integral_empiricalLaw (μ : Measure E) [IsFiniteMe
     (ae_of_all _ fun x ↦ (Real.exp_pos _).le),
     integral_exp_card_mul_integral_empiricalMeasureOfFintype hf, hpow]
 
-/-- The Donsker–Varadhan formula gives `klDiv ν μ` as a supremum in `EReal` over bounded
-continuous functions `f` of `∫ f dν - log ∫ exp f dμ`. -/
-private theorem coe_klDiv_le_iSup (μ : Measure E) [IsProbabilityMeasure μ]
-    (ν : ProbabilityMeasure E) :
-    (klDiv (ν : Measure E) μ : EReal) ≤ ⨆ f : E →ᵇ ℝ,
-      (((∫ x, f x ∂(ν : Measure E) : ℝ) : EReal) - ((Real.log (∫ x, Real.exp (f x) ∂μ) : ℝ))) := by
-  simp_rw [← EReal.coe_sub]
-  have h0 : (0 : EReal) ≤ ⨆ f : E →ᵇ ℝ,
-      (((∫ x, f x ∂(ν : Measure E)) - Real.log (∫ x, Real.exp (f x) ∂μ) : ℝ) : EReal) :=
-    le_iSup_of_le 0 (by simp)
-  rw [klDiv_eq_iSup_boundedContinuousFunction_integral_sub_log_integral_exp,
-    ← EReal.coe_toENNReal h0, EReal.coe_ennreal_le_coe_ennreal_iff]
-  exact iSup_le fun f ↦ (EReal.real_coe_toENNReal _).symm.trans_le
-    (EReal.toENNReal_le_toENNReal (le_iSup (fun g : E →ᵇ ℝ ↦
-      (((∫ x, g x ∂(ν : Measure E)) - Real.log (∫ x, Real.exp (g x) ∂μ) : ℝ) : EReal)) f))
-
 /-- **The upper bound in Sanov's theorem on compact sets.** On a Polish space, every compact set
 `K` of probability measures satisfies
 `limsup (n + 1)⁻¹ log (empiricalLaw μ n K) ≤ -inf_{ν ∈ K} klDiv ν μ`. -/
@@ -484,7 +468,8 @@ theorem limsup_coe_mul_log_empiricalLaw_le_of_isCompact (μ : Measure E) [IsProb
       TauCeti.ENNReal.coe_mul_log_ofReal_exp_div (by positivity)]
   · rw [EReal.neg_le_neg_iff]
     exact le_iInf₂ fun ν hν ↦ (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hν)).trans
-      (coe_klDiv_le_iSup μ ν)
+      (coe_klDiv_le_iSup_boundedContinuousFunction_integral_sub_log_integral_exp
+        (μ := (ν : Measure E)) (ν := μ))
 
 /-- **Sanov's theorem** on a Polish space: the relative entropy `ν ↦ klDiv ν μ` is a good rate
 function on the probability measures with the weak topology, and the empirical laws of `μ`
