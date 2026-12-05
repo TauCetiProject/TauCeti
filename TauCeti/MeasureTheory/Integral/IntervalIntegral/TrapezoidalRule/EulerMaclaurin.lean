@@ -9,11 +9,9 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule
 public import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Data.Nat.Cast.SetInterval
-import Mathlib.MeasureTheory.Integral.MeanValue
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # The Euler–Maclaurin expansion of the composite trapezoidal rule
@@ -30,14 +28,12 @@ remainder term alone.
 
 The proof applies the even-order Euler–Maclaurin formula `TauCeti.sum_Icc_eq_eulerMaclaurin` with
 `m + 1` terms to `t ↦ f (a + t h)` on `[0, N]`. Its remainder is the integral of
-`f^{(2m+2)}` against the kernel `(B_{2m+2} - B_{2m+2}({x})) / (2m+2)!`, which has constant sign
-(`TauCeti.neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg`) and integral
-`B_{2m+2} N / (2m+2)!`; the mean value theorem for weighted integrals gives an interior point.
+`f^{(2m+2)}` against the kernel `(B_{2m+2} - B_{2m+2}({x})) / (2m+2)!`, and
+`TauCeti.exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq` (the kernel has constant sign
+and integral `B_{2m+2} N / (2m+2)!`) gives an interior point.
 
 ## Main results
 
-* `TauCeti.exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq`: the mean value form of the
-  Euler–Maclaurin remainder on `[0, N]`.
 * `TauCeti.exists_compositeTrapezoid_eulerMaclaurin`: the Euler–Maclaurin expansion of the
   composite trapezoidal rule with mean value remainder.
 * `TauCeti.trapezoidal_sub_integral_of_periodic`: the periodic case.
@@ -59,52 +55,6 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- **Mean value form of the Euler–Maclaurin remainder.** For `k ≠ 0`, `0 < N` and `g` continuous
-on `[0, N]`, the integral of `g` against the kernel `(B_{2k} - B_{2k}({x})) / (2k)!` over `[0, N]`
-is `B_{2k} / (2k)! * N * g z` for some `z ∈ (0, N)`: the kernel has constant sign and integral
-`B_{2k} N / (2k)!`. -/
-theorem exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq {g : ℝ → ℝ} {k N : ℕ}
-    (hk : k ≠ 0) (hN : 0 < N) (hg : ContinuousOn g (Icc 0 (N : ℝ))) :
-    ∃ z ∈ Ioo (0 : ℝ) N,
-      ∫ x in (0 : ℝ)..N,
-          ((bernoulli (2 * k) : ℝ) - bernoulliFun (2 * k) (Int.fract x)) / (2 * k)! * g x =
-        (bernoulli (2 * k) : ℝ) / (2 * k)! * N * g z := by
-  set b : ℝ := (bernoulli (2 * k) : ℝ)
-  set B : ℝ → ℝ := fun x ↦ bernoulliFun (2 * k) (Int.fract x)
-  set q : ℝ := (-1) ^ (k + 1)
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hI {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 N) :
-      IntervalIntegrable (fun x ↦ (b - B x) * u x) volume 0 N := by
-    simpa only [sub_mul, B, smul_eq_mul] using
-      (hu.const_mul b).sub (hu.bernoulliFun_fract_smul (2 * k))
-  have hrestrict {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 N) :
-      IntegrableOn u (Ioo 0 (N : ℝ)) := by
-    simpa only [IntegrableOn, restrict_Ioo_eq_restrict_Ioc] using hu.1
-  have hW : IntervalIntegrable (fun x ↦ q * (b - B x)) volume 0 N := by
-    simpa only [mul_one] using (hI (intervalIntegrable_const (c := (1 : ℝ)))).const_mul q
-  have hWg : IntervalIntegrable (fun x ↦ g x * (q * (b - B x))) volume 0 N := by
-    simpa only [mul_assoc, mul_comm (g _), mul_left_comm (g _)] using
-      (hI (hg.intervalIntegrable_of_Icc hN'.le)).const_mul q
-  obtain ⟨z, hz, hmean⟩ := exists_eq_const_mul_setIntegral_of_nonneg (isConnected_Ioo hN')
-    measurableSet_Ioo (hg.mono Ioo_subset_Icc_self) (hrestrict hW) (hrestrict hWg)
-    fun x _ ↦ neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg k x
-  simp only [restrict_Ioo_eq_restrict_Ioc, ← intervalIntegral.integral_of_le hN'.le] at hmean
-  have hweight : ∫ x in (0 : ℝ)..N, b - B x = N * b := by
-    have hB := integral_bernoulliFun_fract_add_intCast_eq_zero (k := 2 * k) (by omega) 0 N
-    rw [zero_add, Int.cast_natCast] at hB
-    rw [intervalIntegral.integral_sub intervalIntegrable_const
-      (intervalIntegrable_bernoulliFun_fract (2 * k) 0 N),
-      intervalIntegral.integral_const, hB, smul_eq_mul, sub_zero, sub_zero]
-  have hraw : ∫ x in (0 : ℝ)..N, (b - B x) * g x = N * b * g z := by
-    refine mul_left_cancel₀ (pow_ne_zero (k + 1) (neg_ne_zero.mpr one_ne_zero) : q ≠ 0) ?_
-    simp only [mul_comm (g _), mul_assoc, intervalIntegral.integral_const_mul, hweight] at hmean
-    simpa only [mul_assoc, mul_left_comm (g _), intervalIntegral.integral_const_mul] using hmean
-  refine ⟨z, hz, ?_⟩
-  calc _ = ((2 * k)! : ℝ)⁻¹ * ∫ x in (0 : ℝ)..N, (b - B x) * g x := by
-        rw [← intervalIntegral.integral_const_mul]
-        exact intervalIntegral.integral_congr fun x _ ↦ by ring
-    _ = _ := by rw [hraw]; ring
-
 /-- The composite trapezoidal sum of `g` on the unit mesh of `[0, N]` with mean value
 Euler–Maclaurin remainder. -/
 private theorem exists_trapezoid_natCast_eulerMaclaurin {g : ℝ → ℝ} (m : ℕ) {N : ℕ} (hN : 0 < N)
@@ -123,7 +73,7 @@ private theorem exists_trapezoid_natCast_eulerMaclaurin {g : ℝ → ℝ} (m : �
   obtain ⟨z, hz, hzR⟩ := exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq (k := m + 1)
     (by omega) hN hC
   have hem := sum_Icc_eq_eulerMaclaurin (f := g) (a := 0) (n := N) (by positivity) (m := m + 1)
-    (by omega) (by rw [show 2 * (m + 1) = 2 * m + 2 by ring]; simpa using hg)
+    (by omega) (by simpa [mul_add] using hg)
   simp only [Int.cast_zero, Int.cast_natCast, Finset.Ico_add_one_right_eq_Icc, smul_eq_mul] at hem
   rw [hzR] at hem
   -- pass from the integer interval `[0, N]` to the trapezoidal sum

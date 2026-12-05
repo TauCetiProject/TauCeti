@@ -9,9 +9,11 @@ public import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Integral.MeanValue
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # The Euler–Maclaurin summation formula
@@ -53,6 +55,11 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
 * `TauCeti.sum_Icc_eq_eulerMaclaurin`: the even-order form of DLMF 2.10.1 for `f` of class
   `C^{2m}` on `[a, n]`, with derivatives taken within `[a, n]`, and remainder
   `∫_a^n (B_{2m} - B_{2m}({x}))/(2m)! f^{(2m)}(x) dx`.
+* `TauCeti.exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq`: the mean value form of that
+  remainder on `[0, N]`: the kernel `(B_{2k} - B_{2k}({x}))/(2k)!` has constant sign
+  (`TauCeti.neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg`) and integral
+  `B_{2k} N/(2k)!`, so the integral against a continuous `g` is `B_{2k}/(2k)! N g(z)` for some
+  `z ∈ (0, N)`.
 
 The integer-endpoint proof integrates by parts on each unit interval `[j, j + 1]`, on whose
 interior `(j, j + 1)` we have `Bₖ({x}) = Bₖ(x - j)` (the endpoints do not affect the integral),
@@ -352,6 +359,52 @@ theorem sum_Icc_eq_eulerMaclaurin {f : ℝ → E} {a n : ℤ} (han : a ≤ n) {m
   simp only [hg, iteratedDerivWithin_zero] at hEM hR hFTC ⊢
   rw [hEM, hR, hFTC, pow_mul, neg_one_sq, one_pow]
   module
+
+/-- **Mean value form of the Euler–Maclaurin remainder.** For `k ≠ 0`, `0 < N` and `g` continuous
+on `[0, N]`, the integral of `g` against the kernel `(B_{2k} - B_{2k}({x})) / (2k)!` over `[0, N]`
+is `B_{2k} / (2k)! * N * g z` for some `z ∈ (0, N)`: the kernel has constant sign and integral
+`B_{2k} N / (2k)!`. -/
+theorem exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq {g : ℝ → ℝ} {k N : ℕ}
+    (hk : k ≠ 0) (hN : 0 < N) (hg : ContinuousOn g (Set.Icc 0 (N : ℝ))) :
+    ∃ z ∈ Set.Ioo (0 : ℝ) N,
+      ∫ x in (0 : ℝ)..N,
+          ((bernoulli (2 * k) : ℝ) - bernoulliFun (2 * k) (Int.fract x)) / (2 * k)! * g x =
+        (bernoulli (2 * k) : ℝ) / (2 * k)! * N * g z := by
+  set b : ℝ := (bernoulli (2 * k) : ℝ)
+  set B : ℝ → ℝ := fun x ↦ bernoulliFun (2 * k) (Int.fract x)
+  set q : ℝ := (-1) ^ (k + 1)
+  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+  have hI {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 N) :
+      IntervalIntegrable (fun x ↦ (b - B x) * u x) volume 0 N := by
+    simpa only [sub_mul, B, smul_eq_mul] using
+      (hu.const_mul b).sub (hu.bernoulliFun_fract_smul (2 * k))
+  have hrestrict {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 N) :
+      IntegrableOn u (Set.Ioo 0 (N : ℝ)) := by
+    simpa only [IntegrableOn, restrict_Ioo_eq_restrict_Ioc] using hu.1
+  have hW : IntervalIntegrable (fun x ↦ q * (b - B x)) volume 0 N := by
+    simpa only [mul_one] using (hI (intervalIntegrable_const (c := (1 : ℝ)))).const_mul q
+  have hWg : IntervalIntegrable (fun x ↦ g x * (q * (b - B x))) volume 0 N := by
+    simpa only [mul_assoc, mul_comm (g _), mul_left_comm (g _)] using
+      (hI (hg.intervalIntegrable_of_Icc hN'.le)).const_mul q
+  obtain ⟨z, hz, hmean⟩ := exists_eq_const_mul_setIntegral_of_nonneg (isConnected_Ioo hN')
+    measurableSet_Ioo (hg.mono Set.Ioo_subset_Icc_self) (hrestrict hW) (hrestrict hWg)
+    fun x _ ↦ neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg k x
+  simp only [restrict_Ioo_eq_restrict_Ioc, ← intervalIntegral.integral_of_le hN'.le] at hmean
+  have hweight : ∫ x in (0 : ℝ)..N, b - B x = N * b := by
+    have hB := integral_bernoulliFun_fract_add_intCast_eq_zero (k := 2 * k) (by omega) 0 N
+    rw [zero_add, Int.cast_natCast] at hB
+    rw [intervalIntegral.integral_sub intervalIntegrable_const
+      (intervalIntegrable_bernoulliFun_fract (2 * k) 0 N),
+      intervalIntegral.integral_const, hB, smul_eq_mul, sub_zero, sub_zero]
+  have hraw : ∫ x in (0 : ℝ)..N, (b - B x) * g x = N * b * g z := by
+    refine mul_left_cancel₀ (pow_ne_zero (k + 1) (neg_ne_zero.mpr one_ne_zero) : q ≠ 0) ?_
+    simp only [mul_comm (g _), mul_assoc, intervalIntegral.integral_const_mul, hweight] at hmean
+    simpa only [mul_assoc, mul_left_comm (g _), intervalIntegral.integral_const_mul] using hmean
+  refine ⟨z, hz, ?_⟩
+  calc _ = ((2 * k)! : ℝ)⁻¹ * ∫ x in (0 : ℝ)..N, (b - B x) * g x := by
+        rw [← intervalIntegral.integral_const_mul]
+        exact intervalIntegral.integral_congr fun x _ ↦ by ring
+    _ = _ := by rw [hraw]; ring
 
 /-- The scalar finite-remainder assembly used to test the vector identity by real duals. -/
 private theorem sum_Ioc_floor_eq_eulerMaclaurin_one_real {f : ℝ → ℝ} {a b : ℝ}
