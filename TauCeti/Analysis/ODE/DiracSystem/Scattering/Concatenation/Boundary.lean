@@ -34,8 +34,8 @@ passes to the nontangential boundary values: for almost every real `x`,
   `|a(∞, x)|² - |b(∞, x)|² = |a₂(x)|² - |b₂(x)|²`.
 
 The last identity uses the pseudo-hyperbolic identity
-`TauCeti.one_sub_norm_sq_add_div_one_add_mul_conj` and `|a₁(x)|² - |b₁(x)|² = 1` on the real axis,
-in the form `|a₁(x)|² (1 - |ρ₁(x)|²) = 1`
+`TauCeti.one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero` at `z = u ρ₂`, `w = -ρ₁` and
+`|a₁(x)|² - |b₁(x)|² = 1` on the real axis, in the form `|a₁(x)|² (1 - |ρ₁(x)|²) = 1`
 (`TauCeti.norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq`).
 
 ## References
@@ -185,7 +185,11 @@ theorem ae_norm_diracScatteringABoundary_sq_mul_one_sub_eq :
     simp only [u, mul_div_assoc, norm_mul, ← Circle.ofConjDivSelf_coe _ hA₀, Circle.norm_coe,
       Complex.norm_exp]
     simp
-  have hdef := one_sub_norm_sq_add_div_one_add_mul_conj hu hD
+  have h1 : (1 : ℂ) - conj (-ρ₁) * (u * ρ₂) = 1 + u * ρ₂ * conj ρ₁ := by
+    rw [map_neg]
+    ring
+  have hdef := one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero (h1 ▸ hD)
+  rw [pseudoHyperbolicExpr_def, h1, sub_neg_eq_add, norm_neg, norm_mul, hu, one_mul] at hdef
   have hρ₁ := norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq
     (hq.integrableOn_Icc_of_Ici one_le_two) hs x
   have hDn : ‖1 + u * ρ₂ * conj ρ₁‖ ≠ 0 := norm_ne_zero_iff.2 hD
