@@ -7,20 +7,21 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Engulfing
 public import TauCeti.Analysis.Convex.TangentGrowth
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Hölder gradients from contained sections and Monge–Ampère bounds
 
-Let `u` be convex on an open set `Ω` with two-sided Aleksandrov Monge–Ampère bounds
-`λ μ ≤ MA_u ≤ Λ μ`, `0 < λ`, and let `H > 0` be a common height of sections, centred at points of
-an open `U ⊆ Ω` with any supporting slope, that are bounded with closure inside `Ω`. Then `u` is
-differentiable on every compact `K ⊆ U` and its gradient is Hölder there, with an exponent that
-depends only on the space, the Haar measure and `Λ / λ`. Neither differentiability of `u` nor a
-Lipschitz bound outside `Ω` is assumed: the supporting slopes near `K` are bounded because `u` is
-bounded on a compact neighbourhood of `K`. Engulfing gives a comparison of tangent errors for all
-supporting slopes, and the tangent-growth estimate converts this comparison into differentiability
-and the standard `HolderOnWith` conclusion.
+Let `Ω` be an open set and `u : E → ℝ` satisfy two-sided Aleksandrov Monge–Ampère bounds
+`λ μ ≤ MA_u ≤ Λ μ`, `0 < λ` (which forces `u` to be convex on `Ω`), and let `H > 0` be a common
+height of sections, centred at points of an open `U ⊆ Ω` with any supporting slope, that are
+bounded with closure inside `Ω`. Then `u` is differentiable on every compact `K ⊆ U` and its
+gradient is Hölder there, with an exponent that depends only on the space, the Haar measure and
+`Λ / λ`. Neither differentiability of `u` nor a Lipschitz bound outside `Ω` is assumed: the
+supporting slopes near `K` are bounded because `u` is bounded on a compact neighbourhood of `K`.
+Engulfing gives a comparison of tangent errors for all supporting slopes, and the tangent-growth
+estimate converts this comparison into differentiability and the standard `HolderOnWith`
+conclusion.
 
 This is a conditional section estimate in Caffarelli's interior regularity argument. The
 engulfing theorem and its sources are in `TauCeti.Analysis.Convex.MongeAmpere.Engulfing`; the
@@ -101,17 +102,32 @@ private lemma add_innerₗ_sub_le {Ω : Set E} {u : E → ℝ} {x p : E}
 
 variable [MeasurableSpace E] [BorelSpace E]
 
+/-- A positive lower bound `λ μ ≤ MA_u` on an open set `Ω` forces `u` to be convex on `Ω`:
+otherwise the Monge–Ampère measure of its extension by `⊤` vanishes. -/
+private lemma convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite (μ : Measure E)
+    [μ.IsAddHaarMeasure] {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {lam : ℝ≥0}
+    (hΩ : IsOpen Ω) (hlam : 0 < lam)
+    (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+      mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤)) :
+    ConvexOn ℝ Ω u := by
+  by_contra h
+  rw [mongeAmpereMeasure_eq_zero_of_not_convex μ (mt convexOn_iff_convex_epigraph_ite.2 h)] at hlo
+  rcases Ω.eq_empty_or_nonempty with rfl | hne
+  · exact h ⟨convex_empty, fun x hx ↦ hx.elim⟩
+  simpa [hlam.ne', (hΩ.measure_pos μ hne).ne'] using Measure.le_iff'.1 hlo Ω
+
 /-- **Hölder gradients from contained sections and Monge–Ampère bounds.** For an additive Haar
 measure `μ` and `0 < λ`, there is an exponent `α ∈ (0, 1]`, depending only on `E`, `μ` and `Λ / λ`,
-with the following property. Let `u` be convex on an open set `Ω` with `λ μ ≤ MA_u ≤ Λ μ` on `Ω`
-for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, let `U ⊆ Ω` be open, and let `H > 0`
-be a height such that every section of `u` of height `H` centred at a point of `U`, with any
-slope supporting `u` there relative to `Ω`, is bounded with closure in `Ω`. Then `u` is
-differentiable at every point of each compact `K ⊆ U`, and its gradient is `α`-Hölder on `K`. -/
+with the following property. Let `Ω` be an open set and `u : E → ℝ` satisfy `λ μ ≤ MA_u ≤ Λ μ` on
+`Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω` (which forces `u` to be convex on
+`Ω`), let `U ⊆ Ω` be open, and let `H > 0` be a height such that every section of `u` of height `H`
+centred at a point of `U`, with any slope supporting `u` there relative to `Ω`, is bounded with
+closure in `Ω`. Then `u` is differentiable at every point of each compact `K ⊆ U`, and its
+gradient is `α`-Hölder on `K`. -/
 theorem exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
     (μ : Measure E) [μ.IsAddHaarMeasure] {lam Lam : ℝ≥0} (hlam : 0 < lam) :
     ∃ α : ℝ≥0, 0 < α ∧ α ≤ 1 ∧ ∀ (Ω U K : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ),
-      IsOpen Ω → IsOpen U → U ⊆ Ω → IsCompact K → K ⊆ U → ConvexOn ℝ Ω u → 0 < H →
+      IsOpen Ω → IsOpen U → U ⊆ Ω → IsCompact K → K ⊆ U → 0 < H →
       (∀ x ∈ U, ∀ p : E, (∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) →
         Bornology.IsBounded (convexSection Ω u x (innerₗ E p) H) ∧
         closure (convexSection Ω u x (innerₗ E p) H) ⊆ Ω) →
@@ -124,7 +140,8 @@ theorem exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
   set θ : ℝ≥0 := 1 + C * Lam / lam
   have hθ : 1 ≤ θ := le_add_of_nonneg_right zero_le
   refine ⟨θ⁻¹, inv_pos.2 (zero_lt_one.trans_le hθ), inv_le_one_of_one_le₀ hθ,
-    fun Ω U K _ u H hΩ hU hUΩ hK hKU hu hH hsections hlo hhi => ?_⟩
+    fun Ω U K _ u H hΩ hU hUΩ hK hKU hH hsections hlo hhi => ?_⟩
+  have hu := convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite μ hΩ hlam hlo
   obtain ⟨ρ, hρ, hρU, L, hL⟩ := exists_cthickening_subset_and_norm_le hΩ hU hUΩ hK hKU hu
   -- The radius `r` keeps the tangent errors below `H / 2` and the balls inside `U`.
   set r := min ρ (H / (8 * (|L| + 1)))
@@ -133,11 +150,9 @@ theorem exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
     (closedBall_subset_cthickening hx r).trans (cthickening_mono (min_le_left _ _) K)
   have hrU (x : E) (hx : x ∈ K) : closedBall x r ⊆ U := (hrK x hx).trans hρU
   have hrH : 8 * (|L| + 1) * r ≤ H := by
-    have h := (le_div_iff₀ (by positivity : 0 < 8 * (|L| + 1))).1
-      (show r ≤ H / (8 * (|L| + 1)) from min_le_right _ _)
-    linarith
-  refine exists_holderOnWith_gradient_of_soft_comparison hr
-    (fun x hx => (hrU x hx).trans hUΩ)
+    rw [mul_comm, ← le_div_iff₀ (by positivity)]
+    exact min_le_right _ _
+  refine exists_holderOnWith_gradient_of_soft_comparison hr (fun x hx => (hrU x hx).trans hUΩ)
     (fun x hx z hz => hu.exists_forall_add_inner_le hΩ (hUΩ (hrU x hx hz)))
     (fun x hx z hz => hL z (hrK x hx hz)) (zero_lt_one.trans_le hθ)
     fun x hx p hp z hz q hq => ?_
