@@ -55,10 +55,21 @@ theorem parityEquivProd_inr (p : ℤ × ℤ) :
     parityEquivProd (Sum.inr p) = (p.1 + p.2 + 1, p.1 - p.2) := (rfl)
 
 /-- Recover the sum-and-difference coordinates, selecting the copy by parity. -/
-@[simp]
 theorem parityEquivProd_symm_apply (p : ℤ × ℤ) :
     parityEquivProd.symm p =
       if (p.1 + p.2) % 2 = 0 then Sum.inl ((p.1 + p.2) / 2, (p.1 - p.2) / 2)
       else Sum.inr ((p.1 + p.2 - 1) / 2, (p.1 - p.2 - 1) / 2) := (rfl)
+
+/-- Recover the left coordinates from a pair with even coordinate sum. -/
+@[simp]
+theorem parityEquivProd_symm_apply_even (j k : ℤ) :
+    parityEquivProd.symm (j + k, j - k) = Sum.inl (j, k) := by
+  rw [← parityEquivProd_inl (j, k), Equiv.symm_apply_apply]
+
+/-- Recover the right coordinates from a pair with odd coordinate sum. -/
+@[simp]
+theorem parityEquivProd_symm_apply_odd (j k : ℤ) :
+    parityEquivProd.symm (j + k + 1, j - k) = Sum.inr (j, k) := by
+  rw [← parityEquivProd_inr (j, k), Equiv.symm_apply_apply]
 
 end TauCeti
