@@ -55,7 +55,8 @@ identity for functions in `L²(a, b; H¹_σ(E))` whose time derivative lies in
   weak derivative in `Lᵖ` is the field of an element of `W^{1,p}_σ(E)`.
 * `TauCeti.SolenoidalW1p.weakFDerivL`: the weak derivative as a class in `Lᵖ(μ; E →L[ℝ] E)`. The
   squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its weak
-  derivative (`TauCeti.SolenoidalW1p.norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq`). For
+  derivative (`TauCeti.SolenoidalW1p.norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq`), so the
+  norm is at most their sum (`TauCeti.SolenoidalW1p.norm_le_norm_toLpL_add_norm_weakFDerivL`). For
   finite-dimensional `E` and `p < ∞`, it follows that `W^{1,p}_σ(E)` is separable
   (`TauCeti.SolenoidalW1p.separableSpace`).
 * `TauCeti.SolenoidalW1p.weakFDerivL_ae_eq_fderiv`: the weak derivative of a field represented by
@@ -290,6 +291,13 @@ theorem norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (u : SolenoidalW1p E p 
     WeakDerivStep.norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq, norm_prev_subtypeₗᵢ,
     norm_weakFDeriv_subtypeₗᵢ]
 
+/-- The norm of `W^{1,p}_σ(E)` is at most the sum of the `Lᵖ` norms of the field and of its weak
+derivative. -/
+theorem norm_le_norm_toLpL_add_norm_weakFDerivL (u : SolenoidalW1p E p μ) :
+    ‖u‖ ≤ ‖toLpL E p μ u‖ + ‖weakFDerivL E p μ u‖ := by
+  rw [← norm_prev_subtypeₗᵢ, ← norm_weakFDeriv_subtypeₗᵢ, ← (subtypeₗᵢ E p μ).norm_map u]
+  exact WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv _ _
+
 /-- The weak derivative of a field of `W^{1,p}_σ(E)` has `Lᵖ` norm at most the norm of the field. -/
 theorem norm_weakFDerivL_apply_le (u : SolenoidalW1p E p μ) : ‖weakFDerivL E p μ u‖ ≤ ‖u‖ := by
   rw [weakFDerivL_apply, WeakDerivStep.norm_topWeakFDerivL, ← (subtypeₗᵢ E p μ).norm_map u]
@@ -367,9 +375,8 @@ theorem separableSpace [IsFiniteMeasureOnCompacts μ] (hp : p ≠ ∞) :
   have hL : AntilipschitzWith 2 L := AddMonoidHomClass.antilipschitz_of_bound L fun u ↦ by
     have h₁ : ‖toLpL E p μ u‖ ≤ ‖L u‖ := norm_fst_le (L u)
     have h₂ : ‖weakFDerivL E p μ u‖ ≤ ‖L u‖ := norm_snd_le (L u)
-    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
-    rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, NNReal.coe_ofNat]
-    nlinarith [norm_nonneg (toLpL E p μ u), norm_nonneg (weakFDerivL E p μ u)]
+    rw [NNReal.coe_ofNat]
+    linarith [norm_le_norm_toLpL_add_norm_weakFDerivL u]
   have : SecondCountableTopology (SolenoidalW1p E p μ) :=
     (hL.isUniformInducing L.uniformContinuous).isInducing.secondCountableTopology
   infer_instance
