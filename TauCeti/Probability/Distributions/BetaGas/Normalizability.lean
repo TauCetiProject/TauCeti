@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
@@ -14,7 +15,7 @@ import TauCeti.MeasureTheory.Integral.Asymptotics
 /-!
 # Normalizability of the finite beta gas
 
-For a continuous potential, `0 < β ≤ β'`, and `1 < β'`, the weight is integrable if
+For a lower semicontinuous potential, `0 < β ≤ β'`, and `1 < β'`, the weight is integrable if
 `2 * β' / β < liminf_{|x| → ∞} V x / log |x|`, where the liminf is in the extended reals.
 The Vandermonde product contributes a coordinate power `β * (n - 1)`; the growth assumption
 dominates it by a power with exponent below `-1` for every positive `n`. The empty configuration
@@ -137,11 +138,11 @@ theorem integrable_betaGasWeight_of_exponent_lt_neg_one_of_eventually_le_div_log
       0 ≤ ∏ i : Fin n, ((1 + |x i|) ^ p * exp (-a * V (x i))))] using
     betaGasWeight_le_coord_prod n hβ V x
 
-/-- For a continuous potential and `0 < β ≤ β'` with `1 < β'`, the beta-gas weight is
+/-- For a lower semicontinuous potential and `0 < β ≤ β'` with `1 < β'`, the beta-gas weight is
 integrable if eventually as `|x| → ∞`, `2 * β' / β ≤ V x / log |x|`. -/
 theorem integrable_betaGasWeight_of_eventually_le_div_log (n : ℕ) {β β' : ℝ}
     (hβ : 0 < β)
-    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : Continuous V)
+    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
     (hRatio : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
       2 * β' / β ≤ V x / log |x|) :
     Integrable (betaGasWeight n β V)
@@ -150,14 +151,25 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log (n : ℕ) {β β' : �
   · subst n
     simp
   · have hnle : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn
-    have hcoord : Continuous (fun x : ℝ =>
+    -- on a compact set `V` is bounded below, so the majorant is dominated by a continuous function
+    have hcoord : LocallyIntegrable (fun x : ℝ =>
         (1 + |x|) ^ (β * ((n - 1 : ℕ) : ℝ)) *
           exp (-(β * (n : ℝ) / 2) * V x)) := by
-      have hbase : Continuous (fun x : ℝ => 1 + |x|) := by fun_prop
-      have hexp : Continuous (fun x : ℝ => exp (-(β * (n : ℝ) / 2) * V x)) := by fun_prop
-      exact (hbase.rpow_const (fun x => Or.inl (by positivity))).mul hexp
+      refine locallyIntegrable_iff.2 fun K hK ↦ ?_
+      obtain ⟨m, hm⟩ := (hV.lowerSemicontinuousOn K).bddBelow_of_isCompact hK
+      have hg : Continuous (fun x : ℝ =>
+          (1 + |x|) ^ (β * ((n - 1 : ℕ) : ℝ)) * exp (-(β * (n : ℝ) / 2) * m)) :=
+        ((continuous_const.add continuous_abs).rpow_const
+          fun x ↦ Or.inl (by positivity : (0 : ℝ) < 1 + |x|).ne').mul continuous_const
+      refine (hg.continuousOn.integrableOn_compact hK).mono' ?_
+        (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ?_)
+      · exact (Measurable.mul (by fun_prop)
+          (measurable_exp.comp (hV.measurable.const_mul _))).aestronglyMeasurable
+      · rw [Real.norm_of_nonneg (by positivity)]
+        exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (mul_le_mul_of_nonpos_left
+          (hm ⟨x, hx, rfl⟩) (neg_nonpos.2 (by positivity)))) (by positivity)
     apply integrable_betaGasWeight_of_exponent_lt_neg_one_of_eventually_le_div_log n
-      hβ.le hV.measurable hcoord.locallyIntegrable _ hRatio
+      hβ.le hV.measurable hcoord _ hRatio
     have hq : β * ((n - 1 : ℕ) : ℝ) -
         (β * (n : ℝ) / 2) * (2 * β' / β) < -1 := by
       have hncast : (n : ℝ) = ((n - 1 : ℕ) : ℝ) + 1 := by
@@ -189,15 +201,16 @@ theorem integrable_betaGasWeight_quadratic (n : ℕ) {β : ℝ} (hβ : 0 < β) :
     funext x
     simp only [Real.rpow_two, sq_abs]
     ring
-  apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
+  apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ'
+    (by fun_prop : Continuous fun t : ℝ => t ^ 2 / 2).lowerSemicontinuous
   filter_upwards [hlimit.eventually_gt_atTop (2 * β' / β)] with x hx
   exact hx.le
 
-/-- For a continuous potential and `0 < β ≤ β'` with `1 < β'`, the beta-gas weight is
+/-- For a lower semicontinuous potential and `0 < β ≤ β'` with `1 < β'`, the beta-gas weight is
 integrable if the liminf of `V x / log |x|` as `|x| → ∞` exceeds `2 * β' / β`.
 The liminf is taken in the extended reals. -/
 theorem integrable_betaGasWeight_of_lt_liminf_div_log (n : ℕ) {β β' : ℝ} (hβ : 0 < β)
-    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : Continuous V)
+    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
     (hliminf :
       ((2 * β' / β : ℝ) : EReal) <
         Filter.liminf (fun x : ℝ => ((V x / log |x| : ℝ) : EReal))
@@ -213,10 +226,10 @@ theorem integrable_betaGasWeight_of_lt_liminf_div_log (n : ℕ) {β β' : ℝ} (
     exact (EReal.coe_lt_coe_iff.mp hx).le
   exact integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' hV hRatio
 
-/-- For `0 < β ≤ β'`, `1 < β'`, and continuous `V` with
+/-- For `0 < β ≤ β'`, `1 < β'`, and lower semicontinuous `V` with
 `2 * β' / β < liminf_{|x| → ∞} V x / log |x|`, the partition function is positive. -/
 theorem betaGasPartitionFunction_pos_of_lt_liminf_div_log (n : ℕ) {β β' : ℝ} (hβ : 0 < β)
-    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : Continuous V)
+    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
     (hliminf :
       ((2 * β' / β : ℝ) : EReal) <
         Filter.liminf (fun x : ℝ => ((V x / log |x| : ℝ) : EReal))
@@ -228,7 +241,7 @@ theorem betaGasPartitionFunction_pos_of_lt_liminf_div_log (n : ℕ) {β β' : �
 /-- The general-potential beta-gas measure is a probability under the logarithmic-growth
 condition. -/
 theorem isProbabilityMeasure_betaGasMeasure_of_lt_liminf_div_log (n : ℕ) {β β' : ℝ} (hβ : 0 < β)
-    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : Continuous V)
+    (hβ' : 1 < β') (hββ' : β ≤ β') {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
     (hliminf :
       ((2 * β' / β : ℝ) : EReal) <
         Filter.liminf (fun x : ℝ => ((V x / log |x| : ℝ) : EReal))
