@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.Function.Minimizer
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Variational.FirstVariation
 
 /-!
@@ -164,8 +165,12 @@ private theorem mul_apply_sub_le (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
   -- offsets the new linear loss up to the square of its dual norm.
   have hlow := hψ.mul_norm_sub_sq_le_bregmanDiv hb (hx.mem t) hdt
   rw [norm_sub_rev] at hlow
-  have hq := mul_apply_sub_mul_norm_sq_le hμ η (g t) (x t - x (t + 1))
-  simp only [add_apply, sub_apply, smul_apply, smul_eq_mul, map_sub] at h0 h3 hq ⊢
+  have hq := StrongDual.two_mul_re_apply_le (η • g t) (x t - x (t + 1)) hμ
+  have he : ‖η • g t‖ ^ 2 / μ = 2 * (η ^ 2 / (2 * μ) * ‖g t‖ ^ 2) := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+    field_simp
+  simp only [add_apply, sub_apply, smul_apply, smul_eq_mul, map_sub, RCLike.re_to_real]
+    at h0 h3 hq ⊢
   linarith
 
 /-- **The regret bound of mirror descent** on linear losses. If the mirror map `ψ` is
@@ -179,23 +184,17 @@ theorem sum_apply_sub_le_of_isMirrorDescent (hψ : StrongConvexOn K μ ψ) (hμ 
     ∑ t ∈ range T, g t (x t - u) ≤
       bregmanDiv ψ u (x 0) / η + η / (2 * μ) * ∑ t ∈ range T, ‖g t‖ ^ 2 := by
   -- The divergences from the comparator telescope.
-  have htel : ∀ n ≤ T, η * ∑ t ∈ range n, g t (x t - u) ≤
-      bregmanDiv ψ u (x 0) - bregmanDiv ψ u (x n) +
-        η ^ 2 / (2 * μ) * ∑ t ∈ range n, ‖g t‖ ^ 2 := by
-    intro n hn
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have hstep := mul_apply_sub_le hψ hμ hx (hd n (by omega)) (hd (n + 1) hn) hu
-      simp only [sum_range_succ, mul_add]
-      linarith [ih (by omega)]
+  have htel := sum_le_sum fun t (ht : t ∈ range T) ↦ mul_apply_sub_le hψ hμ hx
+    (hd t (mem_range.1 ht).le) (hd (t + 1) (mem_range.1 ht)) hu
+  rw [sum_add_distrib, sum_range_sub' (fun t ↦ bregmanDiv ψ u (x t)), ← mul_sum, ← mul_sum]
+    at htel
   -- The last divergence is nonnegative.
   have hlast := (hψ.strictConvexOn hμ).convexOn.bregmanDiv_nonneg hu (hx.mem T) (hd T le_rfl)
   have hrhs : bregmanDiv ψ u (x 0) / η + η / (2 * μ) * ∑ t ∈ range T, ‖g t‖ ^ 2 =
       (bregmanDiv ψ u (x 0) + η ^ 2 / (2 * μ) * ∑ t ∈ range T, ‖g t‖ ^ 2) / η := by
     field_simp
   rw [hrhs, le_div_iff₀ hη]
-  linarith [htel T le_rfl]
+  linarith
 
 /-- **The regret bound of mirror descent.** If the mirror map `ψ` is `μ`-strongly convex on `K`
 with `μ > 0`, `η > 0`, `x` are the iterates of mirror descent for the linear losses `g`, `ψ` is
