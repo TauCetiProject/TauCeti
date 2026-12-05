@@ -530,6 +530,8 @@ theorem pushforward_id [FiniteDimensional ℝ E'] [T2Space Y]
     pushforward T hT = idTestCLM.precompCompactConvergenceCLM W T := by
   ext s
   rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+  -- `idTestCLM_apply s z : idTestCLM s z = s z` is the required `idTestCLM s z = s (id z)`:
+  -- `ContMDiffMap.id z` is `z` and the fibre `(id*V) z` is `V z`, both by definition.
   exact pushforward_apply_of_eventuallyEq hT s fun _ _ ↦
     Eventually.of_forall fun z ↦ idTestCLM_apply s z
 
@@ -570,7 +572,9 @@ theorem pushforward_pushforward [FiniteDimensional ℝ E'] [T2Space Y] {g : C^�
   filter_upwards [cutoffCompCLM_eventuallyEq hχc (g.comp f) s hχ hx,
     (f.contMDiff.continuous.tendsto x).eventually (cutoffCompCLM_eventuallyEq hχc' g s
       (S := f '' dsupport ⇑T) (by rwa [hfL]) ⟨x, hx, rfl⟩)] with z h h'
-  -- Both sides are `s (g (f z))` near `x`.
+  -- Both sides are `s (g (f z))` near `x`. The equations live in `((g ∘ f)*V') z`,
+  -- `V' ((g.comp f) z)` and `V' (g (f z))`: these fibres agree by definition, and
+  -- `(g.comp f) z = g (f z)` holds by `rfl`, so the equations are composed as terms.
   exact ((compTestCLM_apply g f _ z).trans h).trans h'.symm
 
 end Functoriality

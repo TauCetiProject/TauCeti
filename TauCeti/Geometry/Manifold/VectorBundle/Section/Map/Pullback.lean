@@ -52,112 +52,94 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Loc
   [TopologicalSpace (TotalSpace F V')] [FiberBundle F V'] [VectorBundle ℝ F V']
   [ContMDiffVectorBundle ∞ F V' K]
 
-/-- The linear map underlying `TauCeti.BundleTest.Pullback.idTestCLM`. -/
-private def idTestLinearMap :
-    BundleTest J F V →ₗ[ℝ]
-      BundleTest J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) :=
-  (ofCompactlySupported J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
-    ).toLinearMap ∘ₗ
-  ContMDiffSection.mapCompactlySupported (V := V)
-    (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
-    (fun _ ↦ LinearMap.id)
-    ((Bundle.Pullback.idDiffeomorph (m := ∞) (n := ∞) (I := J) (F := F) V).symm.contMDiff.congr
-      fun p ↦ (Bundle.Pullback.idDiffeomorph_symm_apply (m := ∞) (n := ∞) (E := V) p).symm) ∘ₗ
-  (ofCompactlySupported J F V).symm.toLinearMap
+section Transport
 
-omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] [ContMDiffVectorBundle ∞ F V J] in
-private theorem idTestLinearMap_apply (s : BundleTest J F V) (y : Y) :
-    idTestLinearMap s y = s y := by
-  simp only [idTestLinearMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearEquiv.symm_apply_apply]
-  -- The fibre maps are identities between fibres which are equal by definition, so the goal is
-  -- not type-correct at the transparency `rw` uses; the equations are composed as terms instead.
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W₁ : X → Type*} [∀ x, AddCommGroup (W₁ x)] [∀ x, Module ℝ (W₁ x)] [∀ x, TopologicalSpace (W₁ x)]
+  [TopologicalSpace (TotalSpace F W₁)] [FiberBundle F W₁] [VectorBundle ℝ F W₁]
+  [ContMDiffVectorBundle ∞ F W₁ I]
+  {W₂ : X → Type*} [∀ x, AddCommGroup (W₂ x)] [∀ x, Module ℝ (W₂ x)] [∀ x, TopologicalSpace (W₂ x)]
+  [TopologicalSpace (TotalSpace G W₂)] [FiberBundle G W₂] [VectorBundle ℝ G W₂]
+  [ContMDiffVectorBundle ∞ G W₂ I]
+  (φ : ∀ x, W₁ x →ₗ[ℝ] W₂ x)
+  (hφ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+    (fun p : TotalSpace F W₁ ↦ (⟨p.proj, φ p.proj p.snd⟩ : TotalSpace G W₂)))
+
+/-- The linear map underlying `TauCeti.BundleTest.Pullback.mapTestCLM`. -/
+private def mapTestLinearMap : BundleTest I F W₁ →ₗ[ℝ] BundleTest I G W₂ :=
+  (ofCompactlySupported I G W₂).toLinearMap ∘ₗ ContMDiffSection.mapCompactlySupported φ hφ ∘ₗ
+    (ofCompactlySupported I F W₁).symm.toLinearMap
+
+omit [LocallyCompactSpace E] [IsManifold I ∞ X] [ContMDiffVectorBundle ∞ F W₁ I]
+  [ContMDiffVectorBundle ∞ G W₂ I] in
+private theorem mapTestLinearMap_apply (s : BundleTest I F W₁) (x : X) :
+    mapTestLinearMap φ hφ s x = φ x (s x) := by
+  simp only [mapTestLinearMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.comp_apply, LinearEquiv.symm_apply_apply]
   exact (DFunLike.congr_fun (ContMDiffSection.coe_mapCompactlySupported _ _ _) _).trans
     (ContMDiffSection.mapLinearMap_apply _ _ _ _)
 
-omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] [ContMDiffVectorBundle ∞ F V J] in
-private theorem support_idTestLinearMap (s : BundleTest J F V) :
-    {y | idTestLinearMap s y ≠ 0} = {y | s y ≠ 0} :=
-  Set.ext fun y ↦ not_congr ⟨fun h ↦ (idTestLinearMap_apply s y).symm.trans h,
-    fun h ↦ (idTestLinearMap_apply s y).trans h⟩
+/-- The tests of `W₁` sent to tests of `W₂` by smooth fibrewise linear maps `φ x : W₁ x → W₂ x`.
+Both identifications of this file are the case of identity fibre maps between fibres which are
+equal by definition. -/
+private def mapTestCLM : BundleTest I F W₁ →L[ℝ] BundleTest I G W₂ where
+  toLinearMap := mapTestLinearMap φ hφ
+  -- The pullback `id*W₁` along the identity has the fibres of `W₁` by definition, so `φ` is also
+  -- a smooth map out of it, and `s (ContMDiffMap.id x)` is `s x` by definition.
+  cont := continuous_of_apply_eq_pullback ContMDiffMap.id (fun x v ↦ φ x v)
+    (hφ.comp (Bundle.Pullback.contMDiff_lift (F := F) (E := W₁)
+      (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮I, X; I, X⟯)) contMDiff_id))
+    _ (mapTestLinearMap_apply φ hφ) fun K ↦ ⟨K, fun s hs ↦ (closure_mono fun x ↦
+      mt fun h ↦ (mapTestLinearMap_apply φ hφ s x).trans (by rw [h, map_zero])).trans hs⟩
+
+private theorem mapTestCLM_apply (s : BundleTest I F W₁) (x : X) :
+    mapTestCLM φ hφ s x = φ x (s x) :=
+  mapTestLinearMap_apply φ hφ s x
+
+private theorem support_mapTestCLM (hinj : ∀ x, Function.Injective (φ x)) (s : BundleTest I F W₁) :
+    {x | mapTestCLM φ hφ s x ≠ 0} = {x | s x ≠ 0} :=
+  Set.ext fun x ↦ by
+    simp only [Set.mem_ofPred_eq, mapTestCLM_apply, map_ne_zero_iff _ (hinj x)]
+
+end Transport
 
 /-- The **tests of `V` as tests of its pullback `id*V` along the identity**: the fibre `(id*V) y`
 is `V y`, and a test `s` of `V` is the test `y ↦ s y` of `id*V`. -/
 def idTestCLM :
     BundleTest J F V →L[ℝ]
-      BundleTest J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) where
-  toLinearMap := idTestLinearMap
-  cont := continuous_of_apply_eq_pullback (V := V)
-    (V' := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
-    ContMDiffMap.id (fun _ v ↦ v) contMDiff_id _ idTestLinearMap_apply fun K ↦
-      ⟨K, fun s hs ↦ (congrArg closure (support_idTestLinearMap s)).trans_subset hs⟩
+      BundleTest J F ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) :=
+  mapTestCLM (W₂ := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
+    (fun _ ↦ LinearMap.id)
+    ((Bundle.Pullback.idDiffeomorph (m := ∞) (n := ∞) (I := J) (F := F) V).symm.contMDiff.congr
+      fun p ↦ (Bundle.Pullback.idDiffeomorph_symm_apply (m := ∞) (n := ∞) (E := V) p).symm)
 
 -- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle `ofClass id *ᵖ V` in
 -- the type of the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- The test `idTestCLM s` of `id*V` has the values of the test `s` of `V`. -/
 theorem idTestCLM_apply (s : BundleTest J F V) (y : Y) : idTestCLM s y = s y :=
-  idTestLinearMap_apply s y
+  -- `LinearMap.id (s y)` is `s y` by definition.
+  mapTestCLM_apply _ _ s y
 
 -- Not `@[simp]`, for the same reason as `TauCeti.BundleTest.Pullback.idTestCLM_apply`.
 /-- The identification `idTestCLM` keeps supports: `idTestCLM s` vanishes exactly where `s` does. -/
 theorem support_idTestCLM (s : BundleTest J F V) : {y | idTestCLM s y ≠ 0} = {y | s y ≠ 0} :=
-  support_idTestLinearMap s
-
-/-- The linear map underlying `TauCeti.BundleTest.Pullback.compTestCLM`. -/
-private def compTestLinearMap (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯) :
-    BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V') →ₗ[ℝ]
-      BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) :=
-  (ofCompactlySupported I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
-    ).toLinearMap ∘ₗ
-  ContMDiffSection.mapCompactlySupported (V := (ContinuousMap.ofClass (g.comp f)) *ᵖ V')
-    (W := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
-    (fun _ ↦ LinearMap.id)
-    (by
-      -- `compDiffeomorph` is stated for the pullbacks along the coercions of `g`, `f` and `g ∘ f`,
-      -- equal by definition to those along `ContinuousMap.ofClass`; `exact` checks this against
-      -- the expected type.
-      exact (Bundle.Pullback.compDiffeomorph (n := ∞) (F := F) V' g f).contMDiff.congr
-        fun p ↦ (Bundle.Pullback.compDiffeomorph_apply (n := ∞) g f p).symm) ∘ₗ
-  (ofCompactlySupported I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')).symm.toLinearMap
-
-omit [LocallyCompactSpace E] [IsManifold I ∞ X] [LocallyCompactSpace E'] [IsManifold J ∞ Y]
-  [LocallyCompactSpace E''] [IsManifold K ∞ Z] [ContMDiffVectorBundle ∞ F V' K] in
-private theorem compTestLinearMap_apply (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    (s : BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')) (x : X) :
-    compTestLinearMap g f s x = s x := by
-  simp only [compTestLinearMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    Function.comp_apply, LinearEquiv.symm_apply_apply]
-  -- The fibre maps are identities between fibres which are equal by definition, so the goal is
-  -- not type-correct at the transparency `rw` uses; the equations are composed as terms instead.
-  exact (DFunLike.congr_fun (ContMDiffSection.coe_mapCompactlySupported _ _ _) _).trans
-    (ContMDiffSection.mapLinearMap_apply _ _ _ _)
-
-omit [LocallyCompactSpace E] [IsManifold I ∞ X] [LocallyCompactSpace E'] [IsManifold J ∞ Y]
-  [LocallyCompactSpace E''] [IsManifold K ∞ Z] [ContMDiffVectorBundle ∞ F V' K] in
-private theorem support_compTestLinearMap (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    (s : BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')) :
-    {x | compTestLinearMap g f s x ≠ 0} = {x | s x ≠ 0} :=
-  Set.ext fun x ↦ not_congr ⟨fun h ↦ (compTestLinearMap_apply g f s x).symm.trans h,
-    fun h ↦ (compTestLinearMap_apply g f s x).trans h⟩
+  support_mapTestCLM _ _ (fun _ ↦ Function.injective_id) s
 
 /-- The **tests of `(g ∘ f)*V'` as tests of the iterated pullback `f*(g*V')`**, for smooth maps
 `f : X → Y` and `g : Y → Z`: both fibres over `x` are `V' (g (f x))`, and a test `s` of
 `(g ∘ f)*V'` is the test `x ↦ s x` of `f*(g*V')`. -/
 def compTestCLM (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯) :
     BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V') →L[ℝ]
-      BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) where
-  toLinearMap := compTestLinearMap g f
-  cont := continuous_of_apply_eq_pullback (V := (ContinuousMap.ofClass (g.comp f)) *ᵖ V')
-    (V' := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
-    ContMDiffMap.id (fun _ v ↦ v)
+      BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) :=
+  mapTestCLM (W₁ := (ContinuousMap.ofClass (g.comp f)) *ᵖ V')
+    (W₂ := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V'))
+    (fun _ ↦ LinearMap.id)
     (by
-      -- As in `compTestLinearMap`, the pullbacks match those of `compDiffeomorph` by definition.
-      exact ((Bundle.Pullback.compDiffeomorph (n := ∞) (F := F) V' g f).contMDiff.congr
-        fun p ↦ (Bundle.Pullback.compDiffeomorph_apply (n := ∞) g f p).symm).comp
-          (Bundle.Pullback.contMDiff_lift (F := F) (E := (ContinuousMap.ofClass (g.comp f)) *ᵖ V')
-            (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮I, X; I, X⟯)) contMDiff_id))
-    _ (compTestLinearMap_apply g f) fun K ↦
-      ⟨K, fun s hs ↦ (congrArg closure (support_compTestLinearMap g f s)).trans_subset hs⟩
+      -- `compDiffeomorph` is stated for the pullbacks along the coercions of `g`, `f` and `g ∘ f`,
+      -- equal by definition to those along `ContinuousMap.ofClass`; `exact` checks this against
+      -- the expected type.
+      exact (Bundle.Pullback.compDiffeomorph (n := ∞) (F := F) V' g f).contMDiff.congr
+        fun p ↦ (Bundle.Pullback.compDiffeomorph_apply (n := ∞) g f p).symm)
 
 omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] [LocallyCompactSpace E''] [IsManifold K ∞ Z] in
 -- Not `@[simp]`, for the same reason as `TauCeti.BundleTest.Pullback.idTestCLM_apply`.
@@ -165,7 +147,8 @@ omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] [LocallyCompactSpace E''] [Is
 theorem compTestCLM_apply (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
     (s : BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')) (x : X) :
     compTestCLM g f s x = s x :=
-  compTestLinearMap_apply g f s x
+  -- `LinearMap.id (s x)` is `s x` by definition.
+  mapTestCLM_apply _ _ s x
 
 omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] [LocallyCompactSpace E''] [IsManifold K ∞ Z] in
 -- Not `@[simp]`, for the same reason as `TauCeti.BundleTest.Pullback.idTestCLM_apply`.
@@ -174,6 +157,6 @@ where `s` does. -/
 theorem support_compTestCLM (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
     (s : BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')) :
     {x | compTestCLM g f s x ≠ 0} = {x | s x ≠ 0} :=
-  support_compTestLinearMap g f s
+  support_mapTestCLM _ _ (fun _ ↦ Function.injective_id) s
 
 end TauCeti.BundleTest.Pullback
