@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
 public import TauCeti.Geometry.Manifold.PontryaginThom.Cap
 import TauCeti.AlgebraicTopology.Cohomology.Excision
+import TauCeti.Analysis.Calculus.MeanValue.ZeroSection
+import TauCeti.Topology.Homotopy.Affine
 
 /-!
 # The zero class of the normal coordinate of a framed tube
@@ -45,17 +47,35 @@ convention *the fibre followed by the core*, taken as a hypothesis as in
 `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse`), this reads `[M] ⌢ g^* γ = f_*[S]`:
 the class pulled back by `g` is Poincaré dual to its zero set.
 
+**Functions close to the normal coordinate.** A function defined near a submanifold, such as a
+local defining function of a component of the zero set of a section, is in general not the
+normal coordinate of any given tube. It suffices that it be close to it: for a normed fibre `V`, if
+`‖g (τ (x, v)) - v‖ < ‖v‖` for `v ≠ 0` near the zero section, then again `g^* (ι^* u) = c^* u`
+(`TauCeti.IsFramedTube.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt`).
+On the open neighbourhood `U = τ(t)` of the core on which the estimate holds, the straight-line
+homotopy from `g` to the normal coordinate `τ(x, v) ↦ v` avoids `0` off the core, and it ends at
+the collapse; by excision, maps of pairs `(M, M ∖ f(S)) → P` homotopic on `U` induce the same map
+on relative cohomology (`TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy`).
+
 For `V = ℂ` and `γ` the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, the
 pull-back `g^* γ` is the zero class of `g` (`ContinuousMap.zeroClass`), the relative Euler class of
-`g` read as a section of the trivial complex line. So the zero class of the normal coordinate of a
-framed tube is the class pulled back by the collapse
-(`TauCeti.IsFramedTube.zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap`).
+`g` read as a section of the trivial complex line. So the zero class of a function close to the
+normal coordinate of a framed tube is the class pulled back by the collapse
+(`TauCeti.IsFramedTube.zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap`). This
+holds in particular for a function `g` vanishing on the core whose derivative along the fibres of
+the tube exists near the zero section, is continuous at the zero section and is the identity there
+(`TauCeti.IsFramedTube.`
+`zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap_of_hasFDerivAt`):
+by the first-order estimate along the zero section
+(`TauCeti.eventually_nhdsSet_norm_sub_sub_le_of_hasFDerivAt`),
+`‖g (τ (x, v)) - v‖ ≤ ‖v‖ / 2` near it. This is the case of a transverse defining function of a
+component of the core and a tube whose fibre directions are framed by its derivative.
 `TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul` writes the Euler class of a complex
 line bundle with a section as a sum `Σ mₐ cₐ` over the components of the zero set, where `cₐ`
 restricts, on a neighbourhood of its component, to the zero class of a local defining function
-`gₐ`. Whenever `gₐ` is the normal coordinate of a framed tube around its component, this file
-identifies that zero class with the class pulled back by the collapse of the tube. Supplying such
-tubes, and comparing the resulting sum with a first Chern class, is not done here.
+`gₐ`. Given a framed tube around its component, this file identifies that zero class with the
+class pulled back by the collapse of the tube as soon as the derivative of `gₐ` along the fibres of
+the tube exists near its core, is continuous at the core and is the identity there.
 
 ## Main results
 
@@ -63,11 +83,17 @@ tubes, and comparing the resulting sum with a first Chern class, is not done her
   collapse is the normal coordinate followed by the inclusion `V → V⁺`.
 * `TauCeti.IsFramedTube.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl`:
   `g^* (ι^* u) = c^* u` for the normal coordinate `g` of a framed tube.
+* `TauCeti.IsFramedTube.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt`:
+  the same for `g` close to the normal coordinate, `‖g (τ (x, v)) - v‖ < ‖v‖`.
 * `TauCeti.IsFramedTube.singularCap_singularCohomologyπ_singularCohomologyMap_ofSubsetMap`:
   `z ⌢ g^* γ = ⟨γ, o⟩ • f_* x`.
 * `TauCeti.IsFramedTube.zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap`: the
-  zero class of the complex normal coordinate of a framed tube is the class pulled back by its
-  collapse.
+  zero class of a complex function close to the normal coordinate of a framed tube is the class
+  pulled back by its collapse.
+* `TauCeti.IsFramedTube.`
+  `zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap_of_hasFDerivAt`: the same
+  for a function vanishing on the core whose derivative along the fibres exists near the core, is
+  continuous at the core and is the identity there.
 
 ## References
 
@@ -141,6 +167,74 @@ theorem singularCohomologyMap_ofSubsetMap_onePointThomPairIncl (h : IsFramedTube
 
 end Pullback
 
+section Normed
+
+variable {V S M : Type w} [NormedAddCommGroup V] [NormedSpace ℝ V] [TopologicalSpace S]
+  [TopologicalSpace M] [CompactSpace S] [T2Space M] {f : S → M} {τ : S × V → M}
+  {C : Type*} [Category C] [HasCoproducts.{w} C] [Abelian C] {R : C} {k : Type*} [Ring k]
+  [Linear k C] {N : C}
+
+/-- **A function close to the normal coordinate pulls classes back as the collapse does.** Let
+`τ` be a framed tube around `f`, with compact `S` and Hausdorff `M`, and let `g : M → V` vanish
+only on the core `f(S)` and satisfy `‖g (τ (x, v)) - v‖ < ‖v‖` for `v ≠ 0` near the zero section.
+For every class `u` of `(V⁺, V⁺ ∖ 0)`, pulling its restriction to `(V, V ∖ 0)` back along
+`g : (M, M ∖ f(S)) → (V, V ∖ 0)` gives the pull-back of `u` along the Pontryagin–Thom collapse
+`(M, M ∖ f(S)) → (V⁺, V⁺ ∖ 0)`. -/
+theorem singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt
+    (h : IsFramedTube f τ) (g : C(M, V)) (hg₀ : MapsTo g (range f)ᶜ {(0 : V)}ᶜ)
+    (hg : ∀ᶠ q in 𝓝ˢ {q : S × V | q.2 = 0}, q.2 ≠ 0 → ‖g (τ q) - q.2‖ < ‖q.2‖) (n : ℕ)
+    (u : (onePointThomPair V).singularCohomology R k N n) :
+    TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom g) hg₀) n
+        (TopPair.singularCohomologyMap (onePointThomPairIncl V) n u) =
+      TopPair.singularCohomologyMap h.pontryaginThomCollapsePairMap n u := by
+  obtain ⟨t, ht, hzt, hgt⟩ := eventually_nhdsSet_iff_exists.1 hg
+  have hτ := h.isOpenEmbedding
+  -- On the open neighbourhood `U = τ t` of the core, `e⁻¹` inverts the tube and `ν = pr₂ ∘ e⁻¹`
+  -- is the normal coordinate.
+  set U : Set M := τ '' t
+  have hfU : range f ⊆ U := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨(x, 0), hzt rfl, h.apply_zero x⟩
+  let e := hτ.isEmbedding.homeomorphImage t
+  have hq (x : U) : τ (e.symm x) = x := congrArg Subtype.val (e.apply_symm_apply x)
+  let ν : C(U, V) := ⟨fun x ↦ (e.symm x : S × V).2, by fun_prop⟩
+  let coe : C(V, OnePoint V) := ⟨(↑), OnePoint.continuous_coe⟩
+  have hc : coe.comp ν = (pontryaginThomCollapseMap hτ).comp
+      ⟨Subtype.val, continuous_subtypeVal⟩ := by
+    ext x
+    simp only [ContinuousMap.comp_apply, coe_pontryaginThomCollapseMap, ContinuousMap.coe_mk]
+    rw [← hq x, ← Prod.mk.eta (p := (e.symm x : S × V)), pontryaginThomCollapse_apply hτ.injective]
+    simp [ν, coe]
+  -- The straight-line homotopy on `U` from `g` to `ν`, followed by `V → V⁺`, ends at the collapse.
+  let F := ((ContinuousMap.Homotopy.refl coe).comp (.affine (g.comp
+    ⟨Subtype.val, continuous_subtypeVal⟩) ν)).cast rfl hc
+  have hg₁ : MapsTo (coe.comp g) (range f)ᶜ {((0 : V) : OnePoint V)}ᶜ :=
+    fun m hm hc ↦ hg₀ hm (OnePoint.coe_injective hc)
+  have hc₀ : MapsTo (pontryaginThomCollapseMap hτ) (range f)ᶜ {((0 : V) : OnePoint V)}ᶜ :=
+    fun m hm hc ↦ hm (h.pontryaginThomCollapse_eq_zero_iff.1 (by simpa using hc))
+  have e₁ : TopPair.ofSubsetMap (TopCat.ofHom g) hg₀ ≫ onePointThomPairIncl V =
+      TopPair.ofSubsetMap (TopCat.ofHom (coe.comp g)) hg₁ :=
+    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
+  have e₂ : h.pontryaginThomCollapsePairMap =
+      TopPair.ofSubsetMap (TopCat.ofHom (pontryaginThomCollapseMap hτ)) hc₀ :=
+    TopPair.hom_ext_of_fst _ ((pontryaginThomCollapsePairMap_fst h).trans
+      (TopPair.ofSubsetMap_fst _ _).symm)
+  rw [← TopPair.singularCohomologyMap_comp_apply, e₁, e₂]
+  refine ConcreteCategory.congr_hom (TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy
+    (Y := TopCat.of (OnePoint V)) (hτ.isOpenMap t ht) (isCompact_range h.continuous).isClosed hfU
+    hg₁ hc₀ F (fun s x hx ↦ ?_) n) u
+  -- Off the core the normal coordinate is nonzero, so the segment from `g x` to it avoids `0`.
+  have hν : ν x ≠ 0 := fun h0 ↦ hx ⟨(e.symm x : S × V).1, by
+    rw [← h.apply_zero, ← hq x]
+    exact congrArg τ (Prod.ext rfl h0.symm)⟩
+  have hlt : ‖g x - ν x‖ < ‖ν x‖ := by
+    have := hgt _ (e.symm x).property hν
+    rwa [hq x] at this
+  exact fun h0 ↦ ContinuousMap.Homotopy.affine_apply_ne_zero_of_norm_sub_lt hlt
+    (OnePoint.coe_injective h0)
+
+end Normed
+
 section Cap
 
 variable {V : Type w} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousSMul ℝ V]
@@ -190,22 +284,46 @@ section ZeroClass
 variable {S M : Type} [TopologicalSpace S] [TopologicalSpace M] [CompactSpace S] [T2Space M]
   {f : S → M} {τ : S × ℂ → M}
 
-/-- **The zero class of the normal coordinate of a framed tube.** Let `τ : S × ℂ → M` be a framed
-tube around `f`, with compact `S` and Hausdorff `M`, and let `g : M → ℂ` vanish only on the core
-and satisfy `g ∘ τ = pr₂` near the zero section. If a class `u` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricts to the
+/-- **The zero class of a function close to the normal coordinate of a framed tube.** Let
+`τ : S × ℂ → M` be a framed tube around `f`, with compact `S` and Hausdorff `M`, and let
+`g : M → ℂ` vanish only on the core and satisfy `‖g (τ (x, v)) - v‖ < ‖v‖` for `v ≠ 0` near the
+zero section, for instance `g ∘ τ = pr₂` there. If a class `u` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricts to the
 generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, the zero class of `g` is the
 pull-back of `u` along the Pontryagin–Thom collapse of `τ`. -/
 theorem zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap (h : IsFramedTube f τ)
     (g : C(M, ℂ)) (hg₀ : ∀ m ∉ range f, g m ≠ 0)
-    (hg : ∀ᶠ q in 𝓝ˢ {q : S × ℂ | q.2 = 0}, g (τ q) = q.2)
+    (hg : ∀ᶠ q in 𝓝ˢ {q : S × ℂ | q.2 = 0}, q.2 ≠ 0 → ‖g (τ q) - q.2‖ < ‖q.2‖)
     (u : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
     (hu : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 u =
       Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :
     g.zeroClass hg₀ = TopPair.singularCohomologyMap h.pontryaginThomCollapsePairMap 2 u := by
   rw [ContinuousMap.zeroClass_def, ← hu]
-  exact h.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl g
+  exact h.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt g
     (g.mapsTo_compl_compl_zero hg₀) hg 2 u
+
+/-- **The zero class of a transverse defining function of the core.** Let `τ : S × ℂ → M` be a
+framed tube around `f`, with compact `S` and Hausdorff `M`, and let `g : M → ℂ` vanish exactly on
+the core. Suppose that near the zero section `v ↦ g (τ (x, v))` has real derivative `D (x, v)` at
+`v`, with `D` continuous at the points of the zero section and equal to the identity there: the
+fibres of the tube are framed by the derivative of `g`. If a class `u` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricts
+to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, the zero class of `g`
+is the pull-back of `u` along the Pontryagin–Thom collapse of `τ`. -/
+theorem zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap_of_hasFDerivAt
+    (h : IsFramedTube f τ) (g : C(M, ℂ)) (hg₀ : ∀ m ∉ range f, g m ≠ 0) (hgf : ∀ x, g (f x) = 0)
+    {D : S × ℂ → ℂ →L[ℝ] ℂ}
+    (hgD : ∀ᶠ q in 𝓝ˢ {q : S × ℂ | q.2 = 0}, HasFDerivAt (fun v ↦ g (τ (q.1, v))) (D q) q.2)
+    (hD : ∀ x, ContinuousAt D (x, 0)) (hD₀ : ∀ x, D (x, 0) = ContinuousLinearMap.id ℝ ℂ)
+    (u : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (hu : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 u =
+      Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :
+    g.zeroClass hg₀ = TopPair.singularCohomologyMap h.pontryaginThomCollapsePairMap 2 u := by
+  refine h.zeroClass_eq_singularCohomologyMap_pontryaginThomCollapsePairMap g hg₀ ?_ u hu
+  filter_upwards [eventually_nhdsSet_norm_sub_sub_le_of_hasFDerivAt (G := fun q ↦ g (τ q)) hgD hD
+    (half_pos one_pos)] with q hq hq₀
+  rw [h.apply_zero, hgf, sub_zero, hD₀, ContinuousLinearMap.id_apply] at hq
+  linarith [norm_pos_iff.2 hq₀]
 
 end ZeroClass
 
