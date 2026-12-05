@@ -120,27 +120,14 @@ the `L²` function `lineDerivLp v w`. -/
 private theorem lineDerivLp_ae_eq (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 1 < s)
     (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ ℝ³ (U x)) (v : ℝ³) :
     lineDerivLp hs v w =ᵐ[volume] fun x ↦ fderiv ℝ U x v := by
-  have hs₀ : (finrank ℝ ℝ³ : ℝ) < 2 * s := by linarith
-  have hU1 : ContDiff ℝ 1 U :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw
-  set L := (complexificationOfRealₗᵢ ℝ³).toContinuousLinearMap
-  have hf : ContDiff ℝ 1 fun x ↦ L (U x) := L.contDiff.comp hU1
-  have hu : ⇑(inclusionLp (by linarith [sub_one_nonneg hs])
-      (BesselPotentialSpace.inclusion (sub_add_cancel s 1).le w)) =ᵐ[volume]
-      fun x ↦ L (U x) := by
-    rw [inclusionLp_inclusion]
-    exact coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ hw
   filter_upwards [(complexificationReCLM ℝ³).coeFn_compLpL (μ := volume) (p := 2)
     (inclusionLp (sub_one_nonneg hs)
       (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v
         (BesselPotentialSpace.inclusion (sub_add_cancel s 1).le w))),
-    coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv ENNReal.one_lt_two ENNReal.ofNat_ne_top
-      (sub_one_nonneg hs) hf hu v] with x h₁ h₂
+    coeFn_inclusionLp_lineDerivCLM_ae_eq_of_toZeroAtInfty_eq_complexificationOfReal
+      (by linarith) (by linarith) hw v] with x h₁ h₂
   simp only [lineDerivLp, reLp, ContinuousLinearMap.comp_apply, coe_restrictScalars']
-  have hD : fderiv ℝ (fun x ↦ L (U x)) x = L ∘L fderiv ℝ U x :=
-    (L.hasFDerivAt.comp x ((hU1.differentiable one_ne_zero) x).hasFDerivAt).fderiv
-  rw [h₁, h₂, hD]
-  simp [L]
+  rw [h₁, h₂, complexificationReCLM_complexificationOfRealₗᵢ]
 
 /-- The vorticity vector `ω` of the real field `U` represented by `w ∈ Hˢ`, `s > 5 / 2`, is the
 `L²` function `curlLp w`. -/
