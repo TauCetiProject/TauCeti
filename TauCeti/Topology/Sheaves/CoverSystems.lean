@@ -477,7 +477,7 @@ theorem exists_iso {ι : Type u} [Finite ι] (K : ι → Compacts X)
   refine ⟨⟨Fintype.card ι, fun i ↦ K (e i), ?_⟩,
     ⟨FormalCoproduct.isoOfComponents e (fun _ ↦ Iso.refl _)⟩⟩
   rw [← hK]
-  exact e.iSup_comp (g := fun i ↦ (K i : Set X))
+  exact e.surjective.iUnion_comp (fun i ↦ (K i : Set X))
 
 /-- The cover of a compact space by the single compact set `X`. -/
 instance [CompactSpace X] : Inhabited (FiniteCompactCover X) :=
