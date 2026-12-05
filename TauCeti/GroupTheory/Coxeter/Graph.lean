@@ -105,8 +105,7 @@ def artinGroupLift (f : V → H)
     (commute : ∀ {i j}, i ≠ j → ¬ G.Adj i j → f i * f j = f j * f i)
     (braid : ∀ {i j}, G.Adj i j → f i * f j * f i = f j * f i * f j) :
     ArtinGroup G.coxeterMatrix →* H :=
-  ArtinGroup.lift G.coxeterMatrix f (by
-    intro i j
+  ArtinGroup.lift G.coxeterMatrix ⟨f, (ArtinGroup.isLiftable_iff G.coxeterMatrix f).2 fun i j ↦ by
     by_cases hij : i = j
     · subst j
       rfl
@@ -117,13 +116,13 @@ def artinGroupLift (f : V → H)
       · have hji : ¬ G.Adj j i := fun h' ↦ h h'.symm
         simpa only [CoxeterSystem.braidWord, G.coxeterMatrix_apply_of_not_adj hij h,
           G.coxeterMatrix_apply_of_not_adj (Ne.symm hij) hji, prod_map_alternatingWord_two] using
-          commute hij h)
+          commute hij h⟩
 
 /-- The graph-presentation extension sends each standard generator to its supplied element. -/
 @[simp]
 theorem artinGroupLift_gen (f : V → H) (commute braid) (i : V) :
-    artinGroupLift G f commute braid (ArtinGroup.gen G.coxeterMatrix i) = f i := by
-  simp only [artinGroupLift, ArtinGroup.lift_gen]
+    artinGroupLift G f commute braid (ArtinGroup.gen G.coxeterMatrix i) = f i :=
+  ArtinGroup.lift_apply_gen _ _ i
 
 end SimpleGraph
 

@@ -29,6 +29,8 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 -- Non-public: `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one` factors each difference `q ^ n - q ^ i`.
 import TauCeti.Data.Nat.Pow
+-- Non-public: cast the finite-field order product to the coefficient field.
+import TauCeti.Data.Nat.Cast.Basic
 -- Non-public: the divisibility result uses extension by the identity.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -212,6 +214,25 @@ theorem natCard_pi_GL_dvd {ι n m : Type*} [Fintype n] [DecidableEq n] [Fintype 
 end Function.Embedding
 
 namespace Matrix
+
+/-- The order of a general linear group over a finite field, as a power of the field order
+times the proportion of invertible matrices. The latter is a finite q-Pochhammer product. -/
+theorem natCast_natCard_GL_eq_pow_mul_qPochhammer {ι F K : Type*} [Fintype ι] [DecidableEq ι]
+    [Field F] [Field K] (hq : (Nat.card F : K) ≠ 0) :
+    let q : K := Nat.card F
+    let n := Fintype.card ι
+    (Nat.card (GL ι F) : K) = q ^ (n * n) * TauCeti.qPochhammer q⁻¹ q⁻¹ n := by
+  intro q n
+  have : Finite F := Nat.finite_of_card_ne_zero fun h ↦ hq (by rw [h, Nat.cast_zero])
+  let e : ι ≃ Fin n := Fintype.equivFin ι
+  have hcard := Nat.card_congr (Matrix.GeneralLinearGroup.reindex F e).toEquiv
+  let := Fintype.ofFinite F
+  have hq' : 1 ≤ Fintype.card F := Fintype.card_pos
+  rw [hcard, Matrix.card_GL_field, Nat.cast_prod_pow_sub_pow hq',
+    Fin.prod_univ_eq_prod_range (fun i ↦ (Fintype.card F : K) ^ n - (Fintype.card F : K) ^ i),
+    ← Nat.card_eq_fintype_card]
+  exact ((div_eq_iff (pow_ne_zero _ hq)).mp
+    (TauCeti.prod_range_pow_sub_pow_div_pow hq n)).trans (mul_comm _ _)
 
 /-- **The order of `GL n` along a surjective local homomorphism.** If `f : R →+* S` is surjective
 and reflects units, then `|GL n R| = |ker f| ^ (n²) · |GL n S|`: this is the unit count of

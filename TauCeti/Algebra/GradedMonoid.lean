@@ -29,6 +29,8 @@ For a graded monoid given by a family of subobjects `𝒜 : ι → S`, Mathlib's
 `SetLike.list_prod_ofFn_mem_graded` places an ordered product of homogeneous elements in the piece
 of the total degree. Its form for the first `n` entries of a natural-indexed family, with the
 total degree written as a sum over `Finset.range n`, is `SetLike.list_prod_ofFn_val_mem_graded`.
+Its form for a family indexed by a multiplicative monoid, closed under multiplication and with `1`
+in degree `1`, is `SetLike.list_prod_ofFn_mem_of_mul_mem`.
 For a family indexed by a multiplicative monoid and closed under multiplication, but without `1`
 in degree `1`, an ordered product of homogeneous elements behind a homogeneous first factor is
 homogeneous of the product of the degrees (`SetLike.mul_list_prod_ofFn_mem_of_mul_mem`).
@@ -50,6 +52,9 @@ homogeneous of the product of the degrees (`SetLike.mul_list_prod_ofFn_mem_of_mu
 * `SetLike.list_prod_ofFn_val_mem_graded`: for a graded monoid given by a family of subobjects, the
   ordered product of the first `n` entries of a natural-indexed family of homogeneous elements is
   homogeneous of the total degree.
+* `SetLike.list_prod_ofFn_mem_of_mul_mem`: for a family of subobjects indexed by a multiplicative
+  monoid, closed under multiplication and with `1` in degree `1`, the ordered product of
+  homogeneous elements is homogeneous of the ordered product of their degrees.
 * `SetLike.mul_list_prod_ofFn_mem_of_mul_mem`: for a family of subobjects indexed by a
   multiplicative monoid and closed under multiplication, `b₀ * b₁ ⋯ bₙ` is homogeneous of the
   product of the degrees.
@@ -136,9 +141,25 @@ theorem SetLike.list_prod_ofFn_val_mem_graded {S M : Type*} [AddCommMonoid ι] [
     fun j ↦ hb j j.isLt
   rwa [List.sum_ofFn, Fin.sum_univ_eq_sum_range (fun i ↦ e i)] at h
 
+/-- For a family of subobjects `𝒜` indexed by a multiplicative monoid, closed under multiplication
+and with `1 ∈ 𝒜 1`, the ordered product of elements `bᵢ ∈ 𝒜 kᵢ` lies in `𝒜 (k₀ ⋯ kₙ₋₁)`. This is
+`SetLike.list_prod_ofFn_mem_graded` for the grading of `M` by `Additive ι`. -/
+theorem SetLike.list_prod_ofFn_mem_of_mul_mem {S M : Type*} [Monoid ι] [Monoid M] [SetLike S M]
+    (𝒜 : ι → S) (hone : 1 ∈ 𝒜 1)
+    (hmul : ∀ {i j : ι} {a b : M}, a ∈ 𝒜 i → b ∈ 𝒜 j → a * b ∈ 𝒜 (i * j)) {n : ℕ}
+    {k : Fin n → ι} {b : Fin n → M} (hb : ∀ i, b i ∈ 𝒜 (k i)) :
+    (List.ofFn b).prod ∈ 𝒜 (List.ofFn k).prod := by
+  -- `𝒜` is a graded monoid for the additive form of `ι`.
+  let _ : SetLike.GradedMonoid fun i : Additive ι ↦ 𝒜 i.toMul :=
+    { one_mem := hone
+      mul_mem := fun _ _ _ _ ha hb ↦ hmul ha hb }
+  have h := SetLike.list_prod_ofFn_mem_graded (A := fun i : Additive ι ↦ 𝒜 i.toMul)
+    (fun i ↦ Additive.ofMul (k i)) b hb
+  simpa only [toMul_list_sum, List.map_ofFn, Function.comp_def, toMul_ofMul] using h
+
 /-- For a family of subobjects `𝒜` indexed by a multiplicative monoid and closed under
 multiplication, `b₀ * b₁ ⋯ bₙ` lies in `𝒜 (h * k₁ ⋯ kₙ)` for `b₀ ∈ 𝒜 h` and `bᵢ ∈ 𝒜 kᵢ`. Unlike
-`SetLike.list_prod_ofFn_mem_graded`, this does not need `1 ∈ 𝒜 1`. -/
+`SetLike.list_prod_ofFn_mem_of_mul_mem`, this does not need `1 ∈ 𝒜 1`. -/
 theorem SetLike.mul_list_prod_ofFn_mem_of_mul_mem {S M : Type*} [Monoid ι] [Monoid M]
     [SetLike S M] (𝒜 : ι → S)
     (hmul : ∀ {i j : ι} {a b : M}, a ∈ 𝒜 i → b ∈ 𝒜 j → a * b ∈ 𝒜 (i * j)) {n : ℕ}

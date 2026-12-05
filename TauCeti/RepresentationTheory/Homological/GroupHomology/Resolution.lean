@@ -24,6 +24,8 @@ This is the homological counterpart of `TauCeti.Rep.groupCohomologyIso_inv_eq_ho
 
 * `Rep.groupHomologyIso_hom_eq_homologyMap`: `groupHomologyIso A n P` is the map on
   homology induced by a comparison map from the bar resolution to `P`.
+* `Rep.groupHomologyIso_barResolution_hom`: for the bar resolution itself, this is the map
+  induced by the inhomogeneous chain isomorphism.
 
 ## References
 
@@ -69,5 +71,20 @@ theorem groupHomologyIso_hom_eq_homologyMap (P : ProjectiveResolution (Rep.trivi
   -- `groupHomology A n` is the homology of the inhomogeneous chains by definition; `exact`
   -- compares these presentations up to unfolding.
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Iso.inv_comp_eq _).2 h))
+
+/-- For the bar resolution, the group homology isomorphism is induced by the identification of
+inhomogeneous chains with the coinvariants of the bar complex tensored with `A`. -/
+theorem groupHomologyIso_barResolution_hom (n : ℕ) :
+    (groupHomologyIso A n (barResolution k G)).hom =
+      HomologicalComplex.homologyMap (groupHomology.inhomogeneousChainsIso A).hom n := by
+  let X : ChainComplex (Rep.{u} k G) ℕ := barComplex k G
+  have h₀ : HomologicalComplex.Hom.f (𝟙 X) 0 ≫ (barResolution k G).π.f 0 =
+      (barResolution k G).π.f 0 := Category.id_comp _
+  let t := (groupHomology.inhomogeneousChainsIso A).hom
+  have hid := (((coinvariantsTensor k G).obj A).mapHomologicalComplex
+    (ComplexShape.down ℕ)).map_id X
+  exact (A.groupHomologyIso_hom_eq_homologyMap (barResolution k G) (𝟙 X) h₀ n).trans
+    ((congrArg (fun f ↦ HomologicalComplex.homologyMap (t ≫ f) n) hid).trans
+      (congrArg (HomologicalComplex.homologyMap · n) (Category.comp_id t)))
 
 end Rep
