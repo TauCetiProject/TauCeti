@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Different.Herbrand
 public import TauCeti.NumberTheory.LocalField.Herbrand.Tower
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
+import TauCeti.Data.Nat.RoundUp
 import TauCeti.NumberTheory.LocalField.FiniteExtension.GaloisInduction
 import TauCeti.NumberTheory.LocalField.Norm.PrimeDegree
 
@@ -27,6 +28,11 @@ for every `n : ℕ`. Read without the shift, these give
 comparison of the norm group of an abelian extension with its upper ramification filtration,
 through which its conductor is computed.
 
+In prime degree `p`, Wintenberger’s estimate bounds the norm additivity defect by
+`𝓂[K] ^ ⌈(p - 1) * u / p⌉₊` when `G^u = Gal(L/K)`. This gives the additivity input
+for norm maps between the truncated integer rings `𝒪_E / 𝔪^{r(E)}` in the field-of-norms
+construction.
+
 The proof is Serre's. The trace bound in
 `TauCeti.NumberTheory.LocalField.Different.Herbrand` comes first: Hilbert's formula
 `d(L/K) = ∑_{i ≥ 0} (#G_i - 1)` and the defining identity `#G_1 + ⋯ + #G_m = n · #G_0` of
@@ -45,13 +51,18 @@ is transitive, `N_{L/K} = N_{F/K} ∘ N_{L/F}`, and so is the inverse Herbrand f
 * `TauCeti.map_normUnits_unitFiltration_psiNat_le`: `N_{L/K}(U(L, ψℕ_{L/K}(n))) ⊆ U(K, n)`.
 * `TauCeti.map_normUnits_unitFiltration_le_floor_herbrand`: the unshifted form,
   `N_{L/K}(U(L, i)) ⊆ U(K, ⌊φ_{L/K}(i)⌋)`.
-* `TauCeti.norm_add_sub_norm_sub_norm_mem`: Wintenberger’s prime-degree norm additivity
-  estimate, using the norm expansion and the different bound from Hilbert’s formula.
+* `TauCeti.norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top`:
+  in prime degree `p`, if `G^u = Gal(L/K)`, then
+  `N(α + β) - N(α) - N(β) ∈ 𝓂[K] ^ ⌈(p - 1) * u / p⌉₊` for integral `α` and `β`.
 
 ## References
 
 * [J.-P. Serre, *Corps Locaux*][serre1968], Chapter V, §3 (Lemmas 4 and 5) and §6
   (Proposition 8).
+* J.-P. Wintenberger, [*Le corps des normes de certaines extensions infinies de corps locaux;
+  applications*](https://www.numdam.org/item/ASENS_1983_4_16_1_59_0/),
+  Annales scientifiques de l’École Normale Supérieure 16 (1983), 59–89, §2.2.2,
+  Lemma 2.2.2.3.
 -/
 
 public section
@@ -207,7 +218,7 @@ theorem norm_one_add_sub_one_sub_norm_mem_maximalIdeal_pow_succ
 
 /-- In prime degree, the norm is additive modulo `𝓂[K] ^ r` whenever
 `e(L/K) * r ≤ d(L/K)`. -/
-theorem norm_add_sub_norm_sub_norm_mem_of_le_differentExponent
+theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_mul_le_differentExponent
     (hℓ : (finrank K L).Prime) {r : ℕ}
     (hr : ramificationIndex K L * r ≤ differentExponent K L) (α β : 𝒪[L]) :
     Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈ 𝓂[K] ^ r := by
@@ -236,60 +247,33 @@ theorem norm_add_sub_norm_sub_norm_mem_of_le_differentExponent
 /-- In a Galois extension of prime degree `p`, if `G^u = Gal(L/K)`, the valuation of
 `N(α + β) - N(α) - N(β)` is at least `(p - 1) * u / p` for integral `α` and `β`.
 This is the additivity estimate of Wintenberger (1983), Lemma 2.2.2.3. -/
-theorem norm_add_sub_norm_sub_norm_mem (hℓ : (finrank K L).Prime)
+theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top
+    (hℓ : (finrank K L).Prime)
     {u : RamificationIndexDomain} (hu : upperRamificationGroup K L u = ⊤) (α β : 𝒪[L]) :
     Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈
       𝓂[K] ^ ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ := by
   let p := finrank K L
-  have hp : (0 : ℝ) < p := by exact_mod_cast hℓ.pos
-  have hp1 : (0 : ℝ) ≤ (p : ℝ) - 1 := by exact sub_nonneg.mpr (by exact_mod_cast hℓ.one_lt.le)
+  have hcast : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub hℓ.pos, Nat.cast_one]
   by_cases hu0 : (u : ℝ) ≤ 0
   · have hceil : ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ = 0 :=
-      Nat.eq_zero_of_le_zero <| Nat.ceil_le.mpr <| by
-        simpa only [Nat.cast_zero] using div_nonpos_of_nonpos_of_nonneg
-          (mul_nonpos_of_nonneg_of_nonpos hp1 hu0) hp.le
+      Nat.ceil_eq_zero.mpr <|
+      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by rw [← hcast]; positivity)
+        hu0) (Nat.cast_nonneg p)
     simp only [hceil, pow_zero, Ideal.one_eq_top, Submodule.mem_top]
-  rw [upperRamificationGroup_def] at hu
-  have htop (v : ℝ) (hv : v ≤ (inverseHerbrand K L u : ℝ)) :
-      lowerRamificationGroupReal K L v = ⊤ :=
-    top_le_iff.mp <| hu ▸ lowerRamificationGroupReal_antitone K L hv
-  have hψ : inverseHerbrand K L u = u := by
-    have hh := herbrand_eq_self_of_forall_eq K L (u := inverseHerbrand K L u)
-      fun v hv hvu ↦ by
-        rw [htop v hvu, ← lowerRamificationGroupReal_intCast K L 0, Int.cast_zero,
-          htop 0 (hv.le.trans hvu)]
-    rwa [herbrand_inverseHerbrand, eq_comm] at hh
-  rw [hψ, lowerRamificationGroupReal_def] at hu
   let t := ⌈(u : ℝ)⌉₊
-  have htcast : (t : ℤ) = ⌈(u : ℝ)⌉ := by
-    exact Int.natCast_ceil_eq_ceil (le_of_not_ge hu0)
-  rw [← htcast] at hu
+  simp only [upperRamificationGroup_def,
+    inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L hu,
+    lowerRamificationGroupReal_def, ← Int.natCast_ceil_eq_ceil (le_of_not_ge hu0)] at hu
   have he : ramificationIndex K L = p :=
     (isTotallyRamified_iff_ramificationIndex_eq_finrank K L).1 <|
-      (lowerRamificationGroup_zero_eq_top_iff K L).1 <|
-        top_le_iff.mp <| hu ▸ lowerRamificationGroup_antitone K L (Int.natCast_nonneg t)
+      isTotallyRamified_of_lowerRamificationGroup_eq_top (Int.natCast_nonneg t) hu
   have hd : (t + 1) * (p - 1) ≤ differentExponent K L :=
     succ_mul_finrank_sub_one_le_differentExponent_of_lowerRamificationGroup_eq_top K L hu
-  -- Division by `p` discards at most `p - 1` from the different bound.
-  let b := (t + 1) * (p - 1)
-  have hrem : b % p ≤ p - 1 := Nat.le_pred_of_lt (Nat.mod_lt b hℓ.pos)
-  have hmul : t * (p - 1) ≤ p * (b / p) := by
-    have hdiv := Nat.div_add_mod b p
-    have hb : b = t * (p - 1) + (p - 1) := by simp only [b, add_mul, one_mul]
-    omega
-  have hceil : ⌈((p : ℝ) - 1) * (u : ℝ) / p⌉₊ ≤ b / p := by
-    apply Nat.ceil_le.mpr
-    apply (div_le_iff₀ hp).2
-    have hmulR : (t : ℝ) * ((p : ℝ) - 1) ≤ (p : ℝ) * (↑(b / p : ℕ) : ℝ) := by
-      have hpNat : 1 ≤ p := hℓ.one_lt.le
-      rw [← Nat.cast_one, ← Nat.cast_sub hpNat]
-      exact_mod_cast hmul
-    calc
-      _ ≤ ((p : ℝ) - 1) * t := mul_le_mul_of_nonneg_left (Nat.le_ceil _) hp1
-      _ ≤ _ := by simpa only [mul_comm] using hmulR
-  apply norm_add_sub_norm_sub_norm_mem_of_le_differentExponent hℓ
-  rw [he]
-  exact ((Nat.mul_le_mul_left p hceil).trans (Nat.mul_div_le b p)).trans hd
+  have hround : p * ⌈((p : ℝ) - 1) * (u : ℝ) / p⌉₊ ≤ (t + 1) * (p - 1) := by
+    simpa only [hcast, add_mul, one_mul, mul_comm t] using
+      Nat.mul_ceil_mul_div_le (p - 1) p (u : ℝ)
+  exact norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_mul_le_differentExponent hℓ
+    (by simpa only [he] using hround.trans hd) α β
 
 end Norm
 
