@@ -212,17 +212,6 @@ namespace GroupExtension
 variable {E : Type*} [Group E] [TopologicalSpace E] [IsTopologicalGroup G] [IsTopologicalGroup E]
   {S : _root_.GroupExtension M E G} (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction)
 
-/-- When the copy of `M` is embedded, the factor set of a section is continuous at `(g, h)` as soon
-as the section is continuous at `g`, at `h` and at `g * h`. -/
-theorem continuousAt_factorSet (hinl : IsInducing S.inl) {p : G × G} (h₁ : ContinuousAt σ p.1)
-    (h₂ : ContinuousAt σ p.2) (h₃ : ContinuousAt σ (p.1 * p.2)) :
-    ContinuousAt (factorSet σ hσ hact) p := by
-  have e : ⇑S.inl ∘ ⇑(factorSet σ hσ hact) = fun p : G × G => σ p.1 * σ p.2 * (σ (p.1 * p.2))⁻¹ :=
-    funext fun p => inl_factorSet σ hσ hact p.1 p.2
-  rw [hinl.continuousAt_iff, e]
-  exact ((h₁.comp continuousAt_fst).mul (h₂.comp continuousAt_snd)).mul
-    (h₃.comp (f := fun p : G × G => p.1 * p.2) continuous_mul.continuousAt).inv
-
 /-- When the copy of `M` is embedded, the conjugation function
 `k ↦ α (g, k) / α (g * k * g⁻¹, g)` of the factor set `α` of a section is continuous at `k` as soon
 as the section is continuous at `k` and at `g * k * g⁻¹`. -/
