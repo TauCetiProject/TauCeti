@@ -94,7 +94,7 @@ theorem isSheaf_overOpensFunctor_op_comp (F : Sheaf (zariskiTopology.over S) (Ty
 followed by `overOpensFunctor X`. -/
 @[expose, implicit_reducible, simps! obj_left obj_hom map_left]
 noncomputable def affineOpensFunctor : X.left.affineOpens ⥤ Over S :=
-  (Subtype.mono_coe (· ∈ X.left.affineOpens)).functor ⋙ overOpensFunctor X
+  (Subtype.val_monotone (· ∈ X.left.affineOpens)).functor ⋙ overOpensFunctor X
 
 /-- The cone over the values `F(U)` on the affine opens `U` of `X` with apex `F(X)`, whose
 projections are the restriction maps along the inclusions `U ⟶ X`. It is a limit cone when `F` is
