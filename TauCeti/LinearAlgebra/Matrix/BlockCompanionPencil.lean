@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
@@ -231,6 +232,9 @@ theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n 
   let L : Matrix (Fin d × n) n R := Matrix.of fun i a ↦ z ^ (i.1.succ : ℕ) * delta a i.2
   let T : Matrix (n ⊕ (Fin d × n)) (n ⊕ (Fin d × n)) R := fromBlocks 1 0 L 1
   have hT : T.det = 1 := by simp [T]
+  -- Strategy: `T` is unit lower triangular, and its first block column is `b(z) ⊗ eₐ`, so by
+  -- `blockCompanionPencil_mulVec` the product `S * T` is block upper triangular with diagonal
+  -- blocks `P(z)` and the lower right block of `S`, whose determinant is `1`.
   have hcol (i : n ⊕ (Fin d × n)) (a : n) :
       T i (.inl a) = z ^ ((e i).1 : ℕ) * delta a (e i).2 := by
     cases i with
@@ -240,31 +244,26 @@ theorem det_blockCompanionPencil [CommRing R] (d : ℕ) (D : ℕ → Matrix n n 
     | inr b =>
       simp only [T, he₁, fromBlocks_apply₂₁, L, Matrix.of_apply]
   have hSTcol (i : n ⊕ (Fin d × n)) (a : n) :
-      (S * T) i (.inl a) = (M *ᵥ fun j ↦ z ^ (j.1 : ℕ) * delta a j.2) (e i) := by
+      (S * T) i (.inl a) =
+        if ((e i).1 : ℕ) = 0 then (matrixPolyEval d D z *ᵥ delta a) (e i).2 else 0 := by
+    refine Eq.trans ?_ (congrFun (blockCompanionPencil_mulVec d D z (delta a)) (e i))
     rw [Matrix.mul_apply, Matrix.mulVec, dotProduct, ← e.sum_comp]
-    simp only [S, Matrix.submatrix_apply, hcol]
+    simp only [S, M, Matrix.submatrix_apply, hcol]
   have h₁₁ : (S * T).toBlocks₁₁ = matrixPolyEval d D z := by
     ext a b
-    dsimp only [Matrix.toBlocks₁₁, Matrix.of_apply]
-    rw [hSTcol]
-    simp only [M, he₀]
-    rw [blockCompanionPencil_mulVec_zero]
-    dsimp only [delta]
-    rw [Matrix.mulVec_single_one, Matrix.col_apply]
+    simp [Matrix.toBlocks₁₁, hSTcol, he₀, delta]
   have h₂₁ : (S * T).toBlocks₂₁ = 0 := by
     ext p b
-    rcases p with ⟨i, a⟩
-    dsimp only [Matrix.toBlocks₂₁, Matrix.of_apply, Matrix.zero_apply]
-    rw [hSTcol]
-    simp only [M, he₁]
-    rw [blockCompanionPencil_mulVec_succ, Fin.val_succ, Fin.val_castSucc, pow_succ]
-    ring
+    simp [Matrix.toBlocks₂₁, hSTcol, he₁]
   have h₂₂ : (S * T).toBlocks₂₂ = S.toBlocks₂₂ := by
     conv_lhs => rw [← Matrix.fromBlocks_toBlocks S]
     simp [T, Matrix.fromBlocks_multiply]
+  have hS₂₂ : S.toBlocks₂₂ = M.submatrix (fun i : Fin d × n ↦ (i.1.succ, i.2))
+      (fun i : Fin d × n ↦ (i.1.succ, i.2)) := by
+    ext i j
+    simp [S, Matrix.toBlocks₂₂, he₁]
   have hS : S.toBlocks₂₂.det = 1 := by
-    simpa only [S, M, Matrix.toBlocks₂₂, Matrix.submatrix, Matrix.of_apply, he₁]
-      using det_blockCompanionPencil_submatrix_succ (d := d) D z
+    rw [hS₂₂, det_blockCompanionPencil_submatrix_succ]
   rw [← Matrix.det_submatrix_equiv_self e M, ← mul_one S.det, ← hT, ← Matrix.det_mul,
     ← Matrix.fromBlocks_toBlocks (S * T), h₁₁, h₂₁, h₂₂, Matrix.det_fromBlocks_zero₂₁,
     hS, mul_one]
@@ -341,23 +340,31 @@ theorem vecMul_blockCompanionPencil_eq_zero [CommRing R] (d : ℕ) (D : ℕ → 
     (lam : R) {y : Fin (d + 1) × n → R} (hy : y ≠ 0)
     (h : y ᵥ* blockCompanionPencil d D lam = 0) :
     (fun a => y (0, a)) ≠ 0 ∧ (fun a => y (0, a)) ᵥ* matrixPolyEval d D lam = 0 := by
+  -- Pairing with `e₁ ⊗ w` only sees the first block `y₀` of `y`.
+  have hfirst (w : n → R) :
+      y ⬝ᵥ (fun p : Fin (d + 1) × n ↦ if (p.1 : ℕ) = 0 then w p.2 else 0) =
+        (fun a ↦ y (0, a)) ⬝ᵥ w := by
+    simp [dotProduct, Fintype.sum_prod_type]
+  -- `y₀ ⬝ᵥ P(λ) v = y ⬝ᵥ L(λ) (b(λ) ⊗ v) = (y ᵥ* L(λ)) ⬝ᵥ (b(λ) ⊗ v) = 0` for every `v`.
   have h₂ : (fun a => y (0, a)) ᵥ* matrixPolyEval d D lam = 0 := by
-    funext b
-    have hb := congrArg
-      (· ⬝ᵥ fun p : Fin (d + 1) × n ↦ lam ^ (p.1 : ℕ) * (Pi.single b (1 : R) : n → R) p.2) h
-    simp only [zero_dotProduct] at hb
-    rw [← dotProduct_mulVec, blockCompanionPencil_mulVec, dotProduct, Fintype.sum_prod_type,
-      Fin.sum_univ_succ] at hb
-    simpa [mulVec_single_one, vecMul, dotProduct] using hb
+    refine dotProduct_eq_zero _ fun v ↦ ?_
+    rw [← dotProduct_mulVec, ← hfirst, ← blockCompanionPencil_mulVec d D lam v,
+      dotProduct_mulVec, h, zero_dotProduct]
   refine ⟨fun h0 ↦ hy ?_, h₂⟩
   set B := (blockCompanionPencil d D lam).submatrix (fun i : Fin d × n ↦ (i.1.succ, i.2))
     (fun i : Fin d × n ↦ (i.1.succ, i.2))
   set y' : Fin d × n → R := fun q ↦ y (q.1.succ, q.2)
   have hy' : y' ᵥ* B = 0 := by
     funext q
-    have hq := congrFun h (q.1.succ, q.2)
-    rw [vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_succ] at hq
-    simpa [B, y', vecMul, dotProduct, Fintype.sum_prod_type, congrFun h0] using hq
+    -- Column `q.1.succ` of `y ᵥ* L(λ)` splits into the first block row, paired with `y₀ = 0`,
+    -- and the lower block rows, which give `(y' ᵥ* B) q`.
+    have hsplit : (y ᵥ* blockCompanionPencil d D lam) (q.1.succ, q.2) =
+        (fun a ↦ y (0, a)) ⬝ᵥ (fun a ↦ blockCompanionPencil d D lam (0, a) (q.1.succ, q.2)) +
+          (y' ᵥ* B) q := by
+      simp only [vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_succ, B, y',
+        submatrix_apply]
+    rw [h, h0, zero_dotProduct, zero_add] at hsplit
+    exact hsplit.symm
   have hy'0 : y' = 0 := vecMul_injective_of_isUnit
     (isUnit_blockCompanionPencil_submatrix_succ D lam) (hy'.trans (zero_vecMul B).symm)
   funext ⟨i, a⟩
