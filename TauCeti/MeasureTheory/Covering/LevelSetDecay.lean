@@ -307,14 +307,6 @@ theorem setLIntegral_rpow_le_of_forall_ball {S : Set E} {R : ℝ} {c ε N : ℝ�
         · exact tsum_mul_measure_inter_le_setLIntegral_rpow hg hp hN
     _ = _ := by ring
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [μ.IsAddHaarMeasure] in
-/-- Dividing by a constant: `∫_S (h / t)ᵖ = t⁻ᵖ ∫_S hᵖ` for `t ≠ 0` and `p ≥ 0`. -/
-private theorem setLIntegral_div_rpow (S : Set E) (h : E → ℝ≥0∞) {t : ℝ≥0∞} (ht : t ≠ 0) {p : ℝ}
-    (hp : 0 ≤ p) : ∫⁻ x in S, (h x / t) ^ p ∂μ = (t ^ p)⁻¹ * ∫⁻ x in S, h x ^ p ∂μ := by
-  simp_rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp, ENNReal.inv_rpow]
-  rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm]
-
 /-- **The `Lᵖ` bound from spreading at every height.** Let `N > 1`, `p > 0` and
 `f, g : E → ℝ≥0∞`. Suppose `S` has density at least `c` below the scale `R` at each of its points,
 and the level sets of `f` spread at every height `t`: if a ball `B(x, r)`, `x ∈ S`, `0 < r ≤ R`,
@@ -352,7 +344,7 @@ theorem setLIntegral_rpow_le_rpow_mul_add_of_forall_ball {S : Set E} {R : ℝ} {
       exact hfill.not_gt hlt'
   -- Undo the scaling: `∫_S (h / t₀)ᵖ = t₀⁻ᵖ ∫_S hᵖ`.
   have htp : t₀ ^ p * (t₀ ^ p)⁻¹ = 1 := ENNReal.mul_inv_cancel (by positivity) (by finiteness)
-  rw [setLIntegral_div_rpow S f ht₀ hp.le, setLIntegral_div_rpow S g ht₀ hp.le] at key
+  rw [lintegral_div_const_rpow f ht₀ hp.le, lintegral_div_const_rpow g ht₀ hp.le] at key
   set θ := 4 ^ finrank ℝ E * ε / c * N ^ p
   calc ∫⁻ x in S, f x ^ p ∂μ = t₀ ^ p * ((t₀ ^ p)⁻¹ * ∫⁻ x in S, f x ^ p ∂μ) := by
         rw [← mul_assoc, htp, one_mul]
@@ -466,7 +458,7 @@ theorem setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball {S : Set E}
           N ^ (P / 2) * (1 - θ)⁻¹ * θ * (1 - (N ^ (P / 2))⁻¹)⁻¹ * ((κ ^ (P / 2))⁻¹ *
             (maximalFunctionConst (finrank ℝ E) (P / 2) * ∫⁻ x in S, ‖G x‖ₑ ^ P ∂μ)) :=
         hcov.trans (by
-          rw [setLIntegral_div_rpow S _ hκ (by positivity)]
+          rw [lintegral_div_const_rpow _ hκ (by positivity)]
           gcongr
           exact setLIntegral_maximalFunction_rpow_le hS hG.aestronglyMeasurable h2P)
     _ = _ := by
