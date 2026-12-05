@@ -165,7 +165,7 @@ theorem apply_untopA_hittingAfter_Ici_of_le_add_one {X : ι → Ω → ℕ} {a :
   · exact ha
   · obtain ⟨s, ⟨has, hsu⟩, hfs⟩ := hjump hau
     have hlt : X s ω < c := not_le.mp <|
-      Function.notMem_of_lt_hittingAfter (hu ▸ WithTop.coe_lt_coe.mpr hsu) has
+      Function.notMem_of_lt_hittingAfter has (hu ▸ WithTop.coe_lt_coe.mpr hsu)
     exact hfs.trans hlt
 
 /-- If a natural-valued right-continuous path starts at most at `c` (`X a ω ≤ c`) and jumps by at
@@ -188,7 +188,7 @@ theorem hittingAfter_Ici_lt_hittingAfter_Ici_add_one_of_le_add_one {X : ι → �
     (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous hrc).mp hle
   rcases hvu.eq_or_lt with rfl | hvu
   · exact (Nat.lt_succ_self c).not_ge (hXu ▸ hcv)
-  · exact Function.notMem_of_lt_hittingAfter (hu ▸ WithTop.coe_lt_coe.mpr hvu) hav
+  · exact Function.notMem_of_lt_hittingAfter hav (hu ▸ WithTop.coe_lt_coe.mpr hvu)
       (Nat.le_of_succ_le hcv)
 
 end IsRightContinuous
@@ -260,15 +260,18 @@ theorem Continuous.stoppedProcess_hittingAfter_compl_Ioo_mem_Icc [Nonempty ι] {
     (hX : Continuous (X · ω)) (hut : u ≤ t) (hstart : X u ω ∈ Icc a b) :
     MeasureTheory.stoppedProcess X (fun ω ↦ Function.hittingAfter (X · ω) (Ioo a b)ᶜ u) t ω ∈
       Icc a b := by
-  by_cases ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) (Ioo a b)ᶜ u
+  set τ : Ω → WithTop ι := fun ω ↦ Function.hittingAfter (X · ω) (Ioo a b)ᶜ u
+  by_cases ht : (t : WithTop ι) ≤ τ ω
   · rw [MeasureTheory.stoppedProcess_eq_of_le ht]
     exact hX.mem_Icc_of_le_hittingAfter_compl_Ioo hut hstart ht
   · rw [MeasureTheory.stoppedProcess_eq_of_ge (le_of_not_ge ht)]
-    cases hs : Function.hittingAfter (X · ω) (Ioo a b)ᶜ u with
+    cases hs : τ ω with
     | top => exact absurd (hs ▸ le_of_not_ge ht) (not_le.mpr (WithTop.coe_lt_top t))
     | coe s =>
       simpa only [WithTop.untopA, WithTop.untopD_coe] using hX.mem_Icc_of_le_hittingAfter_compl_Ioo
-        (WithTop.coe_le_coe.mp (hs ▸ Function.start_le_hittingAfter _ _ _)) hstart hs.symm.le
+        (WithTop.coe_le_coe.mp
+          (hs ▸ (Function.start_le_hittingAfter _ _ _ : (u : WithTop ι) ≤ τ ω)))
+        hstart hs.symm.le
 
 /-- A continuous ordered-valued path starting in `[a, b]` evaluates to `a` or `b` at any finite
 first exit time from `(a, b)`. -/
@@ -309,7 +312,7 @@ theorem hittingAfter_union_apply (X : ι → Ω → E) (s₁ s₂ : Set E) (a : 
 
 omit [TopologicalSpace ι] [OrderTopology ι] in
 /-- First entrance into a union of two sets is the minimum of the first entrances into each set. -/
-@[simp] theorem hittingAfter_union (X : ι → Ω → E) (s₁ s₂ : Set E) (a : ι) :
+theorem hittingAfter_union (X : ι → Ω → E) (s₁ s₂ : Set E) (a : ι) :
     (fun ω ↦ Function.hittingAfter (X · ω) (s₁ ∪ s₂) a) =
       min (fun ω ↦ Function.hittingAfter (X · ω) s₁ a)
         (fun ω ↦ Function.hittingAfter (X · ω) s₂ a) :=

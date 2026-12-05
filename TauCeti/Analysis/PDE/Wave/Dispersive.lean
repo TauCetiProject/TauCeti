@@ -562,7 +562,8 @@ theorem exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoin
     have hpos : ENNReal.ofReal ((C + 1) * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
         (1 + 2 ^ j * |s - t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) ≠ 0 :=
       (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top hpos]
+    rw [top_unique (not_lt.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).not.1 hg)),
+      ENNReal.mul_top hpos]
     exact le_top
 
 end TauCeti

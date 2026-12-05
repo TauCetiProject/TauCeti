@@ -12,7 +12,8 @@ public import Mathlib.RingTheory.Polynomial.Eisenstein.IsIntegral
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.NumberTheory.Basic
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Ideal.Span
 import TauCeti.RingTheory.Polynomial.Distinguished
 
 /-!

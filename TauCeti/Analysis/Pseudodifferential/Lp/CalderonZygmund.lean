@@ -391,12 +391,13 @@ theorem exists_quantizeUniformOrderZeroLp_of_one_lt (a : Symbol n V W 0) (ha : a
       SchwartzMap.norm_toLp, coe_quantizeUniformCLM]
     rw [← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
     exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      ((u.memLp p volume).eLpNorm_ne_top)) (hC u)
+      ((u.memLp p (zero_lt_one.trans hp).ne' volume).eLpNorm_ne_top)) (hC u)
   refine ⟨F.toLinearMap.extendOfNorm e.toLinearMap, fun u ↦ ?_⟩
   have h : F.toLinearMap.extendOfNorm e.toLinearMap (u.toLp p) = F u :=
     LinearMap.extendOfNorm_eq hdense hnorm u
   simp only [h, F, ContinuousLinearMap.comp_apply, SchwartzMap.toLpCLM_apply]
-  simpa only [coe_quantizeUniformCLM] using (quantizeUniformCLM a ha u).coeFn_toLp p volume
+  simpa only [coe_quantizeUniformCLM] using
+    (quantizeUniformCLM a ha u).coeFn_toLp (zero_lt_one.trans hp).ne' volume
 
 end Symbol
 

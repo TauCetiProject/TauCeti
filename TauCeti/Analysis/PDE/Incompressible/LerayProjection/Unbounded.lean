@@ -166,7 +166,7 @@ private theorem integral_eq_zero_of_eLpNorm_lerayProjection_ne_top (hE : Module.
   have hae := TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := volume) φ
   rw [← integral_congr_ae hae]
   refine integral_eq_zero_of_integrable_lerayProjection hE (hint.congr hae.symm) ?_
-  exact memLp_one_iff_integrable.1 hφ.lt_top
+  exact memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hφ.lt_top)
 
 /-- **The Leray projection is unbounded on `L¹`.** For `d ≥ 2`, no constant `C` satisfies
 `‖ℙφ‖₁ ≤ C ‖φ‖₁` for every test field `φ ∈ 𝓓(E, E)`. -/

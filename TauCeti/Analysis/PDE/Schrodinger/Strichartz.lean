@@ -98,7 +98,8 @@ private theorem eLpNorm_schrodingerPropagator_adjoint_le_of_finrank_eq_one
   · exact eLpNorm_schrodingerPropagator_le hst' g hg
   · have hg' : eLpNorm g 1 volume = ∞ := by
       by_contra h
-      exact hg (memLp_one_iff_integrable.1 (lt_top_iff_ne_top.2 h))
+      exact hg (memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h)))
     rw [hg', ENNReal.mul_top (by positivity)]
     exact le_top
 

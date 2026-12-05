@@ -186,7 +186,8 @@ theorem isSolenoidalOn_oseenKernel_convolution {t : ℝ} (ht : 0 < t) {p : ℝ�
   -- The spaces are named because unification does not find the nested operator space.
   exact isSolenoidalOn_convolution_of_forall_isSolenoidalOn (V := (E →L[ℝ] E) →L[ℝ] E)
     (W := E →L[ℝ] E) hp _
-    (memLp_one_iff_integrable.1 ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top)) hF
+    (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top))) hF
     (isSolenoidalOn_oseenKernel_apply ht)
 
 /-- Convolution with the Oseen kernel takes values in the solenoidal fields. -/
@@ -214,7 +215,8 @@ theorem coeFn_lerayProjection_eq_oseenKernel_convolution {t : ℝ} (ht : 0 < t)
     simp [oseenGradientKernel]
   refine coeFn_lerayProjection_of_ae_eq_integral (W := E →L[ℝ] E) (ContinuousLinearMap.apply ℝ E)
     (memLp_one_iff_integrable.1 (memLp_gradient_heatKernel ht one_ne_zero))
-    (memLp_one_iff_integrable.1 ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top)) hF
+    (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top))) hF
     (isSolenoidalOn_oseenKernel_apply ht) (fun A => ?_) (fun A x a b => ?_) hu
   · rw [hsub]
     exact (contDiff_oseenGradientKernel_apply ht A).neg

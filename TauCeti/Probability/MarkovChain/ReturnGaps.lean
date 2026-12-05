@@ -120,7 +120,7 @@ theorem natCast_returnGap_map_hittingAfter
   have h0 : (fun x : ℕ → α => (returnGap (fun n x => x n) a 0 x : WithTop ℕ)) =ᵐ[
       markovChainLaw (Measure.dirac a) κ] (fun ω ↦ Function.hittingAfter ω {a} 1) := by
     filter_upwards [hret, markovChainLaw_dirac_ae_apply_zero κ a] with x hx hx0
-    rw [← successiveVisit_one_eq_hittingAfter_of_zero hx0,
+    rw [← successiveVisit_one_eq_hittingAfter_of_zero (X := fun n (x : ℕ → α) => x n) hx0,
       successiveVisit_eq_sum_returnGap (exists_visitCount_of_infinite hx 1) hx0]
     simp
   have heq : (markovChainLaw (Measure.dirac a) κ).map

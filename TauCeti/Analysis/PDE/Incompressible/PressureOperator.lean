@@ -364,7 +364,7 @@ theorem pressureOperator_translateLp (hp₁ : 1 < p) (hp : p ≠ ∞) (a : E)
       volume.translateLp p a (pressureOperator hp₁ hp F) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have : Subsingleton (Lp (E →L[ℝ] E) p (volume : Measure E)) :=
-      (subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl inferInstance)
+      (subsingleton_Lp_iff hp).2 (.inl inferInstance)
     rw [Subsingleton.elim F 0, map_zero, map_zero, map_zero]
   -- `(ΠF)(· + a)` solves the Poisson equation for `F (· + a)`: test the equation for `F` against
   -- the translate `φ (· - a)` and change variables.

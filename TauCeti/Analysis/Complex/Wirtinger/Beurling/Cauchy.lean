@@ -86,7 +86,8 @@ theorem beurlingLp_toLp_conjWirtingerDerivCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] 
   apply Lp.ext
   filter_upwards [beurlingLp_toLp hp hp_top (SchwartzMap.conjWirtingerDerivCLM F u),
     (SchwartzMap.wirtingerDerivCLM F u).coeFn_toLp two_ne_zero volume,
-    (SchwartzMap.wirtingerDerivCLM F u).coeFn_toLp p volume] with z h₁ h₂ h₃
+    (SchwartzMap.wirtingerDerivCLM F u).coeFn_toLp
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume] with z h₁ h₂ h₃
   rw [h₁, beurlingL2_toLp_conjWirtingerDerivCLM, h₂, h₃]
 
 /-! ### The Wirtinger derivative of the Cauchy transform -/
