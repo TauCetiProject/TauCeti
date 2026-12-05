@@ -202,16 +202,27 @@ theorem kloostermanMomentDegree_eq_sub_card (hk : Odd k) (hp₀ : p ≠ 0) (hp :
 /-! ### The conductors -/
 
 /-- The conductor `N_k = ∏_{p odd} p^{|Θ⁻_p|}` of the odd moment motive [FSY, (5.14)]; only the
-odd primes `p ≤ k` contribute. It is the product of the squarefree parts of `1, 3, …, k`
-(`kloostermanOddConductor_eq_prod_oddExpPart`). -/
+odd primes `p ≤ k` contribute. It unfolds by `kloostermanOddConductor_def`, and it is the product
+of the squarefree parts of `1, 3, …, k` (`kloostermanOddConductor_eq_prod_oddExpPart`). -/
 noncomputable def kloostermanOddConductor (k : ℕ) : ℕ :=
   ∏ p ∈ (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2), p ^ #(kloostermanThetaMinus k p)
 
 /-- The odd part `N′_k = ∏_{p odd} p^{⌊k/(2p)⌋}` of the conductor of the even moment motive
-[FSY, §5.1.4]; only the odd primes `p ≤ k` contribute. It is the product of the odd radicals of
-`2, 4, …, k` (`kloostermanEvenConductor_eq_prod_prod_primeFactors`). -/
+[FSY, §5.1.4]; only the odd primes `p ≤ k` contribute. It unfolds by
+`kloostermanEvenConductor_def`, and it is the product of the odd radicals of `2, 4, …, k`
+(`kloostermanEvenConductor_eq_prod_prod_primeFactors`). -/
 def kloostermanEvenConductor (k : ℕ) : ℕ :=
   ∏ p ∈ (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2), p ^ (k / (2 * p))
+
+theorem kloostermanOddConductor_def (k : ℕ) :
+    kloostermanOddConductor k =
+      ∏ p ∈ (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2), p ^ #(kloostermanThetaMinus k p) := by
+  rw [kloostermanOddConductor]
+
+theorem kloostermanEvenConductor_def (k : ℕ) :
+    kloostermanEvenConductor k =
+      ∏ p ∈ (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2), p ^ (k / (2 * p)) := by
+  rw [kloostermanEvenConductor]
 
 /-- A product `∏_{p ≤ k odd prime} p^{e(p)}` has exponent `e(q)` at an odd prime `q` and `0`
 elsewhere, provided `e` vanishes beyond `k`. -/
@@ -303,7 +314,7 @@ theorem kloostermanOddConductor_eq_prod_oddExpPart (k : ℕ) :
   have hsub : (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2) ⊆ P := fun p hp ↦ by
     simp only [mem_filter, P] at hp ⊢
     exact ⟨hp.1, hp.2.1⟩
-  rw [kloostermanOddConductor, ← prod_subset hsub fun p hp hp' ↦ ?_]
+  rw [kloostermanOddConductor_def, ← prod_subset hsub fun p hp hp' ↦ ?_]
   · refine prod_congr rfl fun p hp ↦ ?_
     obtain ⟨-, hp, hp2⟩ := mem_filter.mp hp
     rw [card_kloostermanThetaMinus_eq_card_filter hp hp2]
@@ -336,7 +347,7 @@ theorem kloostermanEvenConductor_eq_prod_prod_primeFactors (k : ℕ) :
       exact ⟨⟨by have := Nat.le_of_dvd hj.1.1 hpj; omega, hp, hp2⟩, hpj⟩
     · rintro ⟨⟨-, hp, hp2⟩, hpj⟩
       exact ⟨⟨hp, hpj, by omega⟩, hp2⟩
-  rw [kloostermanEvenConductor, prod_congr rfl hrad, prod_comm]
+  rw [kloostermanEvenConductor_def, prod_congr rfl hrad, prod_comm]
   simp_rw [← prod_filter, prod_const]
   refine prod_congr rfl fun p hp ↦ ?_
   obtain ⟨-, hp, hp2⟩ := mem_filter.mp hp
