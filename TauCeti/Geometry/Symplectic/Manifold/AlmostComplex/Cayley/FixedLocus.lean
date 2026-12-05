@@ -132,12 +132,8 @@ def restrictFixedOn
   have h : ∀ η : {η // P η}, η.val ∈ ContMDiffSection.vanishingOn I (E →L[ℝ] E) n
       (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) S ↔ (Φ η).val ∈ fixedOn J₀ S :=
     fun η ↦ by rw [← cayleyCoord_mem_vanishingOn_iff (hQ (Φ η)), ← hΦsymm, Φ.symm_apply_apply]
-  { toFun η := ⟨Φ ⟨η.val, η.property.1⟩, (Φ _).property, (h _).1 η.property.2⟩
-    invFun J := ⟨Φ.symm ⟨J.val, J.property.1⟩, (Φ.symm _).property,
-      (h _).2 (by rw [Φ.apply_symm_apply]; exact J.property.2)⟩
-    left_inv η := Subtype.ext (congrArg Subtype.val (Φ.symm_apply_apply ⟨η.val, η.property.1⟩) :)
-    right_inv J :=
-      Subtype.ext (congrArg Subtype.val (Φ.apply_symm_apply ⟨J.val, J.property.1⟩) :) }
+  (Equiv.subtypeSubtypeEquivSubtypeInter P _).symm.trans
+    ((Φ.subtypeEquiv h).trans (Equiv.subtypeSubtypeEquivSubtypeInter Q _))
 
 /-- The restricted chart is the chart. -/
 @[simp]
