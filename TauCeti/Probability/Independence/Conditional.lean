@@ -43,7 +43,7 @@ the generic contraction-independence identity that feeds them:
   independence: if `Z` and `X` are conditionally independent given `W`, the joint law of
   `((W, Z), X)` is the law of `(W, Z)` composed with the kernel of `X` given `W`, ignoring `Z`.
   The Aldous--Hoover cell and block coding steps use it.
-* `CondIndepFun.congr_ae` — conditional independence only depends on the random variables up to
+* `CondIndepFun.congr` — conditional independence only depends on the random variables up to
   almost sure equality.
 * `ProbabilityTheory.condDistrib_comp_prodMk_ae_eq_of_indepFun` and
   `ProbabilityTheory.condIndepFun_comp_prodMk_iff_of_indepFun` — for an input `X` independent of
@@ -651,7 +651,7 @@ open MeasureTheory
 
 /-- Conditional independence only depends on the random variables up to almost sure
 equality. -/
-theorem CondIndepFun.congr_ae {Ω δ δ' : Type*} {m' mΩ : MeasurableSpace Ω}
+theorem CondIndepFun.congr {Ω δ δ' : Type*} {m' mΩ : MeasurableSpace Ω}
     [StandardBorelSpace Ω] {hm' : m' ≤ mΩ} {μ : Measure Ω} [IsFiniteMeasure μ]
     [MeasurableSpace δ] [MeasurableSpace δ'] {f f' : Ω → δ} {g g' : Ω → δ'}
     (h : CondIndepFun m' hm' f g μ) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
@@ -696,8 +696,7 @@ theorem condDistrib_comp_prodMk_ae_eq_of_indepFun [StandardBorelSpace V] [Nonemp
   let κ : Kernel W V := (Kernel.id ×ₖ Kernel.const W ν).map f
   have hκ (y : W) : κ y = ν.map fun u ↦ f (y, u) := by
     rw [Kernel.map_apply _ hf, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
-      Measure.dirac_prod, Measure.map_map hf (by fun_prop)]
-    rfl
+      Measure.dirac_prod, Measure.map_map hf (by fun_prop), Function.comp_def]
   have : IsMarkovKernel κ := Kernel.IsMarkovKernel.map _ hf
   have hae : condDistrib (fun ω ↦ f (Y ω, X ω)) Y P =ᵐ[P.map Y] κ := by
     apply condDistrib_ae_eq_of_measure_eq_compProd hY (hf.comp_aemeasurable (hY.prodMk hX))
@@ -706,13 +705,14 @@ theorem condDistrib_comp_prodMk_ae_eq_of_indepFun [StandardBorelSpace V] [Nonemp
     have hmap :=
       (indepFun_iff_map_prod_eq_prod_map_map hY hX).mp hI.symm
     rw [hL.map_eq] at hmap
+    -- `fun ω ↦ (Y ω, f (Y ω, X ω))` is `g ∘ (Y, X)` by definition of `g`.
     change P.map (g ∘ fun ω ↦ (Y ω, X ω)) = _
     rw [← AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (hY.prodMk hX), hmap]
     ext s hs
     rw [Measure.map_apply hg hs, Measure.prod_apply (hg hs), Measure.compProd_apply hs]
     refine lintegral_congr fun y ↦ ?_
-    rw [hκ, Measure.map_apply (f := fun u ↦ f (y, u)) (by fun_prop) (measurable_prodMk_left hs)]
-    rfl
+    rw [hκ, Measure.map_apply (f := fun u ↦ f (y, u)) (by fun_prop) (measurable_prodMk_left hs),
+      Set.preimage_preimage, Set.preimage_preimage]
   filter_upwards [hae] with y hy
   rw [hy, hκ]
 
@@ -739,7 +739,7 @@ theorem condIndepFun_comp_prodMk_iff_of_indepFun [StandardBorelSpace Ω]
         ∀ᵐ y ∂P.map Y, IndepFun (fun u ↦ f (y, u)) (fun u ↦ g (y, u)) ν) by
     rw [← key _ hL.aemeasurable.measurable_mk (hL.congr hXX.symm)
       (hI.congr hXX Filter.EventuallyEq.rfl)]
-    exact ⟨fun h ↦ h.congr_ae hF hG, fun h ↦ h.congr_ae hF.symm hG.symm⟩
+    exact ⟨fun h ↦ h.congr hF hG, fun h ↦ h.congr hF.symm hG.symm⟩
   intro X hX hL hI
   obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
   have : Nonempty V := ⟨f (Y ω₀, X ω₀)⟩

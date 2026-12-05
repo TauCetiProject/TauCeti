@@ -146,18 +146,17 @@ theorem indepFun_comp_multivariateGaussian_iff (m : EuclideanSpace ℝ ι) {S : 
   intro K T
   let p : K → ι := (↑)
   let q : T → ι := (↑)
+  -- Restate the goal through the inclusions `p` and `q`, which are the coercions by definition.
   change IndepFun (fun (x : EuclideanSpace ℝ ι) k ↦ x (p k)) (fun x t ↦ x (q t))
     (multivariateGaussian m S) ↔ ∀ k t, S (p k) (q t) = 0
   let L : Matrix K ι ℝ := (1 : Matrix ι ι ℝ).submatrix p id
   let M : Matrix T ι ℝ := (1 : Matrix ι ι ℝ).submatrix q id
   have hL (x : EuclideanSpace ℝ ι) : WithLp.ofLp (L.toEuclideanLin x) = fun k ↦ x (p k) := by
     funext k
-    change (L.mulVec (WithLp.ofLp x)) k = _
-    simp [L, Matrix.mulVec, dotProduct, Matrix.one_apply]
+    simp [L, Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct, Matrix.one_apply]
   have hM (x : EuclideanSpace ℝ ι) : WithLp.ofLp (M.toEuclideanLin x) = fun t ↦ x (q t) := by
     funext t
-    change (M.mulVec (WithLp.ofLp x)) t = _
-    simp [M, Matrix.mulVec, dotProduct, Matrix.one_apply]
+    simp [M, Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct, Matrix.one_apply]
   have hcross : L * S * M.transpose = 0 ↔ ∀ k t, S (p k) (q t) = 0 := by
     have h : L * S * M.transpose = S.submatrix p q := by
       ext k t
