@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.BotOrdinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 public import TauCeti.AlgebraicTopology.SimplexCategory.TopBotDuality
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Top-preserving ordinal maps from mixed walking-adjunction cells
@@ -121,6 +122,21 @@ theorem topOrdinal_obj_bijective : Function.Bijective topOrdinal.obj :=
     ⟨fun X ↦ (g ≫ f).loopPow X.obj.len ≫ g,
       loopPow_comp_g_topOrdinal_obj, topOrdinal_obj_loopPow_comp_g_obj⟩
 
+/-- Prepending `f` to a path from `minus` to `plus` evaluates to the underlying
+augmented ordinal of its top-preserving interpretation. -/
+theorem plusOrdinal_obj_f_comp (p : minus ⟶ plus) :
+    plusOrdinal.obj (f ≫ p) =
+      _root_.AugmentedSimplexCategory.inclusion.obj (topOrdinal.obj p).obj := by
+  have hp : f ≫ p = (f ≫ g).loopPow (p.length / 2 + 1) := by
+    apply WalkingAdjunctionQuiver.length_injective
+    have hodd : p.length % 2 = 1 := p.walkingAdjunction_length_mod_two
+    rw [length_comp, length_f, length_fg_loopPow]
+    omega
+  rw [hp, plusOrdinal_obj_loopPow, TauCeti.AugmentedSimplexCategory.ofCard_succ,
+    topOrdinal_obj_eq]
+  -- `inclusion.obj (TopPreserving.mk _).obj` is definitionally `.of ⦋_⦌`.
+  rfl
+
 /-- The unit whiskered by `g` sends the sole vertex of `[0]` to the greatest vertex. -/
 @[simp]
 theorem topOrdinal_map_whiskerLeft_unit :
@@ -142,5 +158,107 @@ theorem topOrdinal_map_counit_whiskerRight :
   -- The target path evaluates to the one-vertex ordinal.
   change (_ : Fin 1) = _
   exact Subsingleton.elim _ _
+
+private theorem topOrdinal_map_heq_of_botOrdinal
+    {p q : minus ⟶ plus} (α : p ⟶ q) {X Y : BotPreserving} {β : X ⟶ Y}
+    (hX : botOrdinal.obj (swapPath q) = X) (hY : botOrdinal.obj (swapPath p) = Y)
+    (h : botOrdinal.map (dualCell α) ≍ β) :
+    topOrdinal.map α ≍ (botPreservingToTopPreservingOp.map β).unop := by
+  rw [topOrdinal_map]
+  have h' : botOrdinal.map (dualCell α) = eqToHom hX ≫ β ≫ eqToHom hY.symm :=
+    (conj_eqToHom_iff_heq _ _ hX hY).mpr h
+  rw [h']
+  simp only [Functor.map_comp, eqToHom_map, unop_comp, eqToHom_unop]
+  -- Unfold `botPreservingToTopPreservingOp.obj` to cancel the `eqToHom` transports.
+  erw [Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+
+private theorem swapPath_eq_of_length_pm {p : minus ⟶ plus} {q : plus ⟶ minus}
+    (h : p.length = q.length) : swapPath p = q := by
+  apply WalkingAdjunctionQuiver.length_injective
+  -- `swapPath p` has endpoints `swap minus ⟶ swap plus` in `WalkingAdjunctionQuiver.Obj`.
+  erw [length_swapPath]
+  exact h
+
+private theorem botOrdinal_obj_swapPath (p : minus ⟶ plus) :
+    botOrdinal.obj (swapPath p) = BotPreserving.mk (p.length / 2) := by
+  have h := topOrdinal_obj_eq p
+  rw [topOrdinal_obj] at h
+  exact WideSubcategory.ext (congrArg (fun X : TopPreserving ↦ X.obj) h)
+
+/-- Any doubly whiskered generating unit into `minus ⟶ plus` acts under `topOrdinal`
+as the corresponding top-preserving coface map. -/
+theorem topOrdinal_map_unit_whiskered (a b : ℕ) :
+    topOrdinal.map ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ g).loopPow b) ≍
+      TopPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
+  have hdual : dualCell ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ g).loopPow b) ≍
+      (((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b := by
+    -- Unfold `dualCell` across the `WalkingAdjunctionQuiver.Obj` wrapper.
+    erw [dualCell_whiskerRight, dualCell_whiskerLeft, dualCell_unit]
+    simp only [Bicategory.comp_whiskerRight, Bicategory.eqToHom_whiskerRight,
+      Category.assoc, eqToHom_trans]
+    -- Unfold `WalkingAdjunctionQuiver.Obj` `eqToHom` boundaries.
+    repeat (first | erw [eqToHom_comp_heq_iff] | erw [comp_eqToHom_heq_iff])
+    have hsl : swapPath ((g ≫ f).loopPow a ≫ g) = (f ≫ g).loopPow a ≫ f := by
+      rw [swapPath_comp, swapPath_loopPow, swapPath_comp, swapPath_g, swapPath_f]; rfl
+    have hsr : swapPath ((f ≫ g).loopPow b) = (g ≫ f).loopPow b := by
+      rw [swapPath_loopPow, swapPath_comp, swapPath_f, swapPath_g]; rfl
+    have hlr : ∀ {l₁ l₂ : plus ⟶ minus} {r₁ r₂ : minus ⟶ minus},
+        l₁ = l₂ → r₁ = r₂ → (l₁ ◁ counit) ▷ r₁ ≍ (l₂ ◁ counit) ▷ r₂ := by
+      rintro l₁ l₂ r₁ r₂ rfl rfl; rfl
+    exact hlr hsl hsr
+  have hbot := (botOrdinal.map_heq
+    (swapPath_eq_of_length_pm (by
+      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]))
+    (swapPath_eq_of_length_pm (by
+      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g, length_id]))
+    hdual).trans (botOrdinal_map_counit_whiskered a b)
+  refine (topOrdinal_map_heq_of_botOrdinal _ ?_ ?_ hbot).trans ?_
+  · rw [botOrdinal_obj_swapPath]
+    congr 1
+    simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]; omega
+  · rw [botOrdinal_obj_swapPath]
+    congr 1
+    simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_g, length_id]; omega
+  · rw [botPreservingToTopPreservingOp_map_σ]; rfl
+
+/-- Any doubly whiskered generating counit into `minus ⟶ plus` acts under `topOrdinal`
+as the corresponding top-preserving codegeneracy map. -/
+theorem topOrdinal_map_counit_whiskered (a b : ℕ) :
+    topOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ ((g ≫ f).loopPow b ≫ g)) ≍
+      TopPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
+  have hdual : dualCell (((g ≫ f).loopPow a ◁ counit) ▷ ((g ≫ f).loopPow b ≫ g)) ≍
+      ((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f) := by
+    -- Unfold `dualCell` across the `WalkingAdjunctionQuiver.Obj` wrapper.
+    erw [dualCell_whiskerRight, dualCell_whiskerLeft, dualCell_counit]
+    simp only [Bicategory.comp_whiskerRight, Bicategory.eqToHom_whiskerRight,
+      Category.assoc, eqToHom_trans]
+    -- Unfold `WalkingAdjunctionQuiver.Obj` `eqToHom` boundaries.
+    repeat (first | erw [eqToHom_comp_heq_iff] | erw [comp_eqToHom_heq_iff])
+    have hsl : swapPath ((g ≫ f).loopPow a) = (f ≫ g).loopPow a := by
+      rw [swapPath_loopPow, swapPath_comp, swapPath_g, swapPath_f]; rfl
+    have hsr : swapPath ((g ≫ f).loopPow b ≫ g) = (f ≫ g).loopPow b ≫ f := by
+      rw [swapPath_comp, swapPath_loopPow, swapPath_comp, swapPath_g, swapPath_f]; rfl
+    have hlr : ∀ {l₁ l₂ : plus ⟶ plus} {r₁ r₂ : plus ⟶ minus},
+        l₁ = l₂ → r₁ = r₂ → (l₁ ◁ unit) ▷ r₁ ≍ (l₂ ◁ unit) ▷ r₂ := by
+      rintro l₁ l₂ r₁ r₂ rfl rfl; rfl
+    exact hlr hsl hsr
+  have hbot := (botOrdinal.map_heq
+    (swapPath_eq_of_length_pm (by
+      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g, length_id]))
+    (swapPath_eq_of_length_pm (by
+      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]))
+    hdual).trans (botOrdinal_map_unit_whiskered a b)
+  refine (topOrdinal_map_heq_of_botOrdinal _ ?_ ?_ hbot).trans ?_
+  · rw [botOrdinal_obj_swapPath]
+    congr 1
+    dsimp only [CategoryStruct.comp, CategoryStruct.id]
+    simp [Quiver.Path.length_comp, Quiver.Path.length_loopPow, Quiver.Path.length_nil, f, g]
+    omega
+  · rw [botOrdinal_obj_swapPath]
+    congr 1
+    dsimp only [CategoryStruct.comp, CategoryStruct.id]
+    simp [Quiver.Path.length_comp, Quiver.Path.length_loopPow, f, g]
+    omega
+  · rw [botPreservingToTopPreservingOp_map_δ]; rfl
 
 end TauCeti.WalkingAdjunction
