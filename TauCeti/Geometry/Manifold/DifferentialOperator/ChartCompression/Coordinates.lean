@@ -25,7 +25,7 @@ along a basis `b` of `E`, `D` be a finite coordinate expression
 with coefficients `c_α` smooth on the chart target. Here `∂^α` is the iterated derivative along
 the basis vectors, each `bᵢ` taken `αᵢ` times (`TauCeti.multiIndexWord`). This file proves that
 the two notions agree
-(`TauCeti.mem_differentialOperators_iff_forall_exists_contDiffOn_apply_eq_sum`) and that the
+(`Module.Basis.mem_differentialOperators_iff_forall_exists_contDiffOn_apply_eq_sum`) and that the
 coefficients are unique.
 
 * Grothendieck's operators have coordinate expressions in every chart
@@ -63,9 +63,9 @@ On `E` itself this is `Module.Basis.mem_differentialOperators_iff_exists_eq_coor
   at most `m` is a coordinate expression of order `m` with smooth coefficients in every chart.
 * `OpenPartialHomeomorph.eq_of_forall_sum_mul_iteratedFDeriv_comp_symm_eq`: uniqueness of the
   coefficients.
-* `TauCeti.mem_differentialOperators_iff_forall_exists_contDiffOn_apply_eq_sum`: the differential
-  operators of order at most `m` on `C^∞(M)` are exactly the operators which are coordinate
-  expressions of order `m` with smooth coefficients in every chart.
+* `Module.Basis.mem_differentialOperators_iff_forall_exists_contDiffOn_apply_eq_sum`: the
+  differential operators of order at most `m` on `C^∞(M)` are exactly the operators which are
+  coordinate expressions of order `m` with smooth coefficients in every chart.
 
 ## References
 
@@ -248,7 +248,7 @@ theorem eq_of_forall_sum_mul_iteratedFDeriv_comp_symm_eq {x : M} (hx : x ∈ e.s
 
 end OpenPartialHomeomorph
 
-namespace TauCeti
+namespace Module.Basis
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
@@ -281,4 +281,4 @@ theorem mem_differentialOperators_iff_forall_exists_contDiffOn_apply_eq_sum {n :
     (Finset.mem_range.1 hk)
   simp [hf _ hαm]
 
-end TauCeti
+end Module.Basis
