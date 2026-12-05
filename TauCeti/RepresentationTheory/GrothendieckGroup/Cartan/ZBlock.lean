@@ -258,7 +258,7 @@ theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective (a : R)
 simple module it covers does.** -/
 theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
     (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
-    [IsSimpleModule R T] [IsSimpleModule R T']
+    [IsSimpleModule R T]
     (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
     (hi : ¬ IsIrrZ a T') (hj : IsIrrZ a T) :
     jordanHolderMultiplicity R M T' = 0 := by
@@ -280,7 +280,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
 the simple module it covers does not.** -/
 theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ_of_surjective
     (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
-    [IsSimpleModule R T] [IsSimpleModule R T']
+    [IsSimpleModule R T]
     (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
     (hi : IsIrrZ a T') (hj : ¬ IsIrrZ a T) :
     jordanHolderMultiplicity R M T' = 0 := by
