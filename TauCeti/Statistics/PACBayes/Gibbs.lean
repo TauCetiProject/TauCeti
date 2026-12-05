@@ -128,6 +128,13 @@ private lemma integrable_exp_neg_mul_empiricalRisk [IsFiniteMeasure π]
     calc -|β| ≤ -|β| * empiricalRisk ℓ S θ := by nlinarith [abs_nonneg β]
       _ ≤ β * empiricalRisk ℓ S θ := by nlinarith [neg_abs_le β]
 
+/-- For a jointly measurable loss with values in `[0, 1]`, the potential `-β r(θ, S)` of the Gibbs
+posterior is integrable against every finite measure. -/
+private lemma integrable_neg_mul_empiricalRisk {ρ : Measure Θ} [IsFiniteMeasure ρ]
+    (hℓ : Measurable (uncurry ℓ)) (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ) (S : Fin n → Z) :
+    Integrable (fun θ ↦ -(β * empiricalRisk ℓ S θ)) ρ :=
+  ((integrable_empiricalRisk_of_norm_le hℓ (norm_le_one_of_mem_Icc hb) S).const_mul β).neg
+
 /-- For a jointly measurable loss with values in `[0, 1]` and a probability prior, the Gibbs
 posterior is a probability measure at every inverse temperature. -/
 theorem isProbabilityMeasure_gibbsPosterior [IsProbabilityMeasure π]
@@ -142,8 +149,7 @@ theorem klDiv_gibbsPosterior_right_ne_top [IsFiniteMeasure π] (hℓ : Measurabl
     (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ) (S : Fin n → Z) {ρ : Measure Θ} [IsFiniteMeasure ρ]
     (hρ : klDiv ρ π ≠ ∞) :
     klDiv ρ (gibbsPosterior ℓ π β S) ≠ ∞ :=
-  klDiv_tilted_right_ne_top ((integrable_empiricalRisk_of_norm_le (ρ := ρ) hℓ
-      (fun θ z ↦ (Real.norm_of_nonneg (hb θ z).1).trans_le (hb θ z).2) S).const_mul β).neg
+  klDiv_tilted_right_ne_top (integrable_neg_mul_empiricalRisk hℓ hb β S)
     (integrable_exp_neg_mul_empiricalRisk hℓ hb β S) hρ
 
 /-- For a jointly measurable loss with values in `[0, 1]` and a σ-finite prior `π`, the Gibbs
@@ -151,9 +157,7 @@ posterior has finite relative entropy to `π`, at every inverse temperature. -/
 theorem klDiv_gibbsPosterior_left_ne_top [SigmaFinite π] (hℓ : Measurable (uncurry ℓ))
     (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ) (S : Fin n → Z) :
     klDiv (gibbsPosterior ℓ π β S) π ≠ ∞ :=
-  klDiv_tilted_left_ne_top
-    ((integrable_empiricalRisk_of_norm_le (ρ := gibbsPosterior ℓ π β S) hℓ
-      (fun θ z ↦ (Real.norm_of_nonneg (hb θ z).1).trans_le (hb θ z).2) S).const_mul β).neg
+  klDiv_tilted_left_ne_top (integrable_neg_mul_empiricalRisk hℓ hb β S)
 
 /-- **The Gibbs variational identity for the Gibbs posterior.** For a jointly measurable loss with
 values in `[0, 1]` and a probability prior `π`, every probability measure `ρ` of finite relative
@@ -166,9 +170,8 @@ theorem mul_integral_empiricalRisk_add_toReal_klDiv [IsProbabilityMeasure π]
       (klDiv ρ (gibbsPosterior ℓ π β S)).toReal -
         log (∫ θ, exp (-(β * empiricalRisk ℓ S θ)) ∂π) := by
   rw [gibbsPosterior_def, toReal_klDiv_tilted_right (f := fun θ ↦ -(β * empiricalRisk ℓ S θ))
-    ((integrable_empiricalRisk_of_norm_le (ρ := ρ) hℓ
-      (fun θ z ↦ (Real.norm_of_nonneg (hb θ z).1).trans_le (hb θ z).2) S).const_mul β).neg
-    (integrable_exp_neg_mul_empiricalRisk hℓ hb β S) hρ, integral_neg, integral_const_mul]
+    (integrable_neg_mul_empiricalRisk hℓ hb β S) (integrable_exp_neg_mul_empiricalRisk hℓ hb β S)
+    hρ, integral_neg, integral_const_mul]
   ring
 
 /-- For a jointly measurable loss with values in `[0, 1]`, a probability prior `π` and `β ≠ 0`, the

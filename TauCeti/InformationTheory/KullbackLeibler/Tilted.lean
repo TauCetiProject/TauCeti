@@ -19,15 +19,23 @@ trades the potential energy `∫ f dμ` against the free energy `-log Z`:
 
 Mathlib's `MeasureTheory.integral_llr_tilted_right` gives the real-valued form of this identity,
 under the hypotheses that `f` is `μ`-integrable and both log-likelihood ratios are integrable.
-The statement here is the one in `ℝ≥0∞`, with no integrability hypothesis: each side is infinite
-exactly when the other is. Its two genuinely new cases are a measure `μ` that is not absolutely
-continuous with respect to `ν`, and a potential that is not `μ`-integrable, where the relative
-entropy against the Gibbs measure has to be shown infinite. The latter rests on
-`TauCeti.integrable_llr_of_ae_le`: the negative part of a log-likelihood ratio between finite
-measures is always integrable, so an integrable upper bound makes the ratio integrable.
+The statement `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log` is the one in `ℝ≥0∞`, for `f ≥ 0`
+and with no integrability hypothesis: each side is infinite exactly when the other is. Its two
+genuinely new cases are a measure `μ` that is not absolutely continuous with respect to `ν`, and a
+potential that is not `μ`-integrable, where the relative entropy against the Gibbs measure has to
+be shown infinite. The latter rests on `TauCeti.integrable_llr_of_ae_le`: the negative part of a
+log-likelihood ratio between finite measures is always integrable, so an integrable upper bound
+makes the ratio integrable.
 
 This is the change-of-reference step behind entropic optimal transport, where `f` is the cost
 divided by the temperature and `ν` is the product of the two marginals.
+
+The file also restates Mathlib's `MeasureTheory.integral_llr_tilted_right` and
+`MeasureTheory.log_rnDeriv_tilted_left_self` as facts about `klDiv`, for a real-valued potential
+of any sign tilting `ν` to `ν.tilted f`: the Gibbs variational identity in `ℝ`, under
+integrability hypotheses and finite relative entropy `klDiv μ ν`, and the finiteness of the
+relative entropies to and from the tilted measure. These are the facts behind the PAC-Bayesian
+Gibbs posterior, the prior tilted by minus the scaled empirical risk.
 
 ## Main statements
 

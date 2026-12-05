@@ -79,6 +79,12 @@ theorem empiricalRisk_le_one {n : ℕ} (h : ∀ z, ℓ θ z ≤ 1) (S : Fin n �
   refine div_le_one_of_le₀ ?_ n.cast_nonneg
   simpa using sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h (S i)
 
+/-- A loss with values in `[0, 1]` is bounded in norm by `1`. -/
+theorem norm_le_one_of_mem_Icc (hb : ∀ θ z, ℓ θ z ∈ Set.Icc 0 1) (θ : Θ) (z : Z) :
+    ‖ℓ θ z‖ ≤ 1 := by
+  rw [Real.norm_eq_abs, abs_le]
+  exact ⟨by linarith [(hb θ z).1], (hb θ z).2⟩
+
 /-- On a fixed sample `S`, the empirical risk is integrable in the hypothesis as soon as the loss
 at each point of the sample is. -/
 theorem integrable_empiricalRisk [MeasurableSpace Θ] {ρ : Measure Θ} {n : ℕ} {S : Fin n → Z}
