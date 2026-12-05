@@ -14,7 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 # Galois conjugation of normalised pointed lattices
 
 Let `(L, t, a₁)` be a normalised pointed lattice (`PeriodPair.IsNormalizedPointed`) and let
-`σ : ℂ ≃+* ℂ` be a ring automorphism of `ℂ`. Because `℘ (t)` is a root of the Weierstrass cubic
+`σ : ℂ →+* ℂ` be a ring endomorphism of `ℂ`. Because `℘ (t)` is a root of the Weierstrass cubic
 `4 X³ - g₂ X - g₃` and `g₂³ - 27 g₃² ≠ 0`, uniformization supplies a conjugate lattice `L'` with
 invariants `σ L.g₂` and `σ L.g₃`, and any such lattice carries a half-period `t'` with
 `℘[L'] t' = σ (℘[L] t)`, yielding a normalised pointed lattice `(L', t', σ a₁)`.
@@ -39,10 +39,10 @@ namespace PeriodPair.IsNormalizedPointed
 
 variable {L : PeriodPair} {t a₁ : ℂ}
 
-/-- For a normalised pointed lattice `(L, t, a₁)` and an automorphism `σ : ℂ ≃+* ℂ`, every period
-pair `L'` with invariants `σ L.g₂` and `σ L.g₃` carries a normalised pointed datum with
+/-- For a normalised pointed lattice `(L, t, a₁)` and a ring endomorphism `σ : ℂ →+* ℂ`, every
+period pair `L'` with invariants `σ L.g₂` and `σ L.g₃` carries a normalised pointed datum with
 parameter `σ a₁`. -/
-theorem exists_of_g₂_g₃ (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+* ℂ)
+theorem exists_of_g₂_g₃ (h : L.IsNormalizedPointed t a₁) (σ : ℂ →+* ℂ)
     {L' : PeriodPair} (hg₂ : L'.g₂ = σ L.g₂) (hg₃ : L'.g₃ = σ L.g₃) :
     ∃ t' : ℂ, L'.IsNormalizedPointed t' (σ a₁) := by
   obtain ⟨t', ht', hwp⟩ := L'.exists_weierstrassP_eq (σ (℘[L] t))
@@ -55,9 +55,10 @@ theorem exists_of_g₂_g₃ (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+* �
   · simpa [hwp, map_ofNat] using hg₂.trans (congrArg σ h.g₂_eq)
   · simpa [hwp, map_ofNat] using congrArg σ h.a₁_sq
 
-/-- For a normalised pointed lattice `(L, t, a₁)` and an automorphism `σ : ℂ ≃+* ℂ`, there exists a
-conjugate normalised pointed lattice `(L', t', σ a₁)` with invariants `σ L.g₂` and `σ L.g₃`. -/
-theorem exists_galConjugate (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+* ℂ) :
+/-- For a normalised pointed lattice `(L, t, a₁)` and a ring endomorphism `σ : ℂ →+* ℂ`, there
+exists a conjugate normalised pointed lattice `(L', t', σ a₁)` with invariants `σ L.g₂` and
+`σ L.g₃`. -/
+theorem exists_galConjugate (h : L.IsNormalizedPointed t a₁) (σ : ℂ →+* ℂ) :
     ∃ (L' : PeriodPair) (t' : ℂ), L'.IsNormalizedPointed t' (σ a₁) ∧
       L'.g₂ = σ L.g₂ ∧ L'.g₃ = σ L.g₃ := by
   have hΔ : (σ L.g₂) ^ 3 - 27 * (σ L.g₃) ^ 2 ≠ 0 := by
