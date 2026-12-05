@@ -265,6 +265,12 @@ noncomputable def interpLinearMap (h : ℝ) :
   rw [← interpLinearMap_apply, map_sub, Pi.sub_apply, interpLinearMap_apply,
     interpLinearMap_apply]
 
+/-- A linear map commutes with the interpolant. -/
+theorem map_interp {E' : Type*} [AddCommGroup E'] [Module ℝ E'] (L : E →ₗ[ℝ] E') (h : ℝ)
+    (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
+    L (interp h v x) = interp h (fun j ↦ L (v j)) x := by
+  simp only [interp_def, map_sum, map_smul]
+
 /-! ### Translations and difference quotients -/
 
 /-- Interpolation is equivariant under the lattice translations:
