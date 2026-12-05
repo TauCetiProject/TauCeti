@@ -41,6 +41,13 @@ open Filter Ideal
 
 namespace Filter.Germ
 
+/-- The constant germ of `1` equals `1`. -/
+@[simp]
+theorem const_one {α U : Type*} [One U] {l : Filter α} :
+    (const (1 : U) : l.Germ U) = 1 :=
+  -- `const` is definitionally the germ of the constant function, and `1` is pointwise.
+  Germ.coe_one
+
 /-- The constant germ of a product equals the product of the constant germs. -/
 @[simp]
 theorem const_mul {α U : Type*} [Mul U] {l : Filter α} (a b : U) :

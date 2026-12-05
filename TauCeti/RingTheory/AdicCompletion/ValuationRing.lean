@@ -68,8 +68,8 @@ theorem isDomain_of_preValuationRing [PreValuationRing R] {a : R}
         Ideal.Quotient.eq_zero_iff_mem, hpow]
       exact ⟨d, hd.symm⟩
     · exfalso
-      have hxy₀ : x₀ * y₀ ∈ I ^ (n + k) := by
-        rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul, hx₀, hy₀, ← map_mul, hxy, map_zero]
+      have hxy₀ : x₀ * y₀ ∈ I ^ (n + k) := Ideal.Quotient.eq_zero_iff_mem.mp <| by
+        simpa only [map_mul, hx₀, hy₀, map_zero] using congrArg (evalₐ I (n + k)) hxy
       obtain ⟨z, hz⟩ := (hpow (n + k) (x₀ * y₀)).mp hxy₀
       rw [pow_add] at hz
       have hy_eq : a ^ n * y₀ = a ^ n * (a ^ k * (z * d)) := by
