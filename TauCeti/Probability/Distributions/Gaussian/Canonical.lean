@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Density
+public import Mathlib.Probability.HasLaw
 
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -18,7 +20,10 @@ The canonical parametrization used for Gaussian Markov random fields expresses t
 as proportional to `exp (-(x ⬝ᵥ Q *ᵥ x) / 2 + b ⬝ᵥ x)`, where `Q` is the precision matrix.
 
 * `gaussianLaw` is the Gaussian law `N(μ, S)` on coordinate space, and `gaussianLaw_map_toLp`
-  identifies it with `multivariateGaussian` on Euclidean space.
+  and `hasLaw_toLp_gaussianLaw` identify it with `multivariateGaussian` on Euclidean space.
+* `hasLaw_toLp_sub_gaussianLaw`: the centered coordinates have the law `N(0, S)`.
+* `integral_eval_gaussianLaw` and `covariance_eval_gaussianLaw`: the coordinates have means
+  `μ i` and, for positive semidefinite `S`, covariances `S i j`.
 * `gaussianLaw_of_not_posSemidef` and `gaussianLaw_inv_of_not_posDef`: the degenerate cases are
   point masses at the mean.
 * `gaussianCanonical` defines the probability law on coordinate space;
@@ -67,6 +72,39 @@ theorem gaussianLaw_map_toLp (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
     (gaussianLaw μ S).map (WithLp.toLp 2) = multivariateGaussian (WithLp.toLp 2 μ) S := by
   rw [gaussianLaw, ← MeasurableEquiv.coe_toLp 2 (ι → ℝ),
     ← MeasurableEquiv.coe_toLp_symm 2 (ι → ℝ), MeasurableEquiv.map_map_symm]
+
+/-- Under `gaussianLaw μ S`, passing to Euclidean space gives a random vector with law
+`multivariateGaussian (toLp μ) S`. -/
+theorem hasLaw_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (WithLp.toLp 2) (multivariateGaussian (WithLp.toLp 2 μ) S) (gaussianLaw μ S) :=
+  ⟨by fun_prop, gaussianLaw_map_toLp μ S⟩
+
+/-- The centered coordinates of `N(μ, S)` have the law `N(0, S)` on Euclidean space. -/
+theorem hasLaw_toLp_sub_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) (multivariateGaussian 0 S)
+      (gaussianLaw μ S) := by
+  have he : (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) = (-WithLp.toLp 2 μ + ·) ∘ WithLp.toLp 2 := by
+    funext x
+    ext i
+    simp [sub_eq_neg_add]
+  rw [he]
+  refine ⟨by fun_prop, ?_⟩
+  rw [← Measure.map_map (by fun_prop) (by fun_prop), gaussianLaw_map_toLp,
+    map_const_add_multivariateGaussian, neg_add_cancel]
+
+/-- Each coordinate of `N(μ, S)` has mean `μ i`, for every `S`. -/
+@[simp]
+theorem integral_eval_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) (i : ι) :
+    ∫ x, x i ∂gaussianLaw μ S = μ i := by
+  simpa using (hasLaw_toLp_gaussianLaw μ S).integral_comp
+    (f := fun y : EuclideanSpace ℝ ι ↦ y i) (by fun_prop)
+
+/-- For positive semidefinite `S`, the coordinates of `N(μ, S)` have covariances `S i j`. -/
+theorem covariance_eval_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (i j : ι) : cov[fun x ↦ x i, fun x ↦ x j; gaussianLaw μ S] = S i j := by
+  simpa using (hasLaw_toLp_gaussianLaw μ S).covariance_fun_comp
+    (f := fun y : EuclideanSpace ℝ ι ↦ y i) (g := fun y ↦ y j) (by fun_prop) (by fun_prop) |>.trans
+      (covariance_eval_multivariateGaussian hS i j)
 
 /-- The coordinate law `gaussianLaw μ S` is the point mass at `μ` when `S` is not positive
 semidefinite. -/

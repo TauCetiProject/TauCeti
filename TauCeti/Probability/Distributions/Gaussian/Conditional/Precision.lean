@@ -16,7 +16,7 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Independence.Conditional
 import TauCeti.Probability.Independence.Pi
-import TauCeti.LinearAlgebra.Matrix.SubmatrixInverse
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 
 /-!
 # Conditioning a Gaussian vector through its precision matrix
@@ -37,17 +37,21 @@ independent given the others exactly when `Q_{ij} = 0`.
 
 ## Main results
 
-* `TauCeti.Probability.hasLaw_toLp_sub_gaussianLaw`: the centered coordinates of `N(μ, S)` have
-  the law `N(0, S)` on Euclidean space.
+* `TauCeti.Probability.precisionResidual` and `TauCeti.Probability.precisionCondMean`: the
+  precision residual of a block and the conditional mean of the block given the other
+  coordinates; `TauCeti.Probability.precisionResidual_add_precisionCondMean` splits each
+  coordinate of the block into the two.
 * `TauCeti.Probability.hasLaw_precisionResidual_gaussianLaw` and
   `TauCeti.Probability.indepFun_precisionResidual_gaussianLaw`: the law of the precision residual
   and its independence of the coordinates outside the block.
+* `TauCeti.Probability.condExp_comp_precisionResidual_gaussianLaw`: conditional expectations of
+  functions of the precision residual given the coordinates outside the block.
 * `TauCeti.Probability.condExp_gaussianLaw_restrict`,
   `TauCeti.Probability.condExp_mul_gaussianLaw_restrict`: conditional moments given the
   coordinates outside a block.
-* `TauCeti.Probability.condIndepFun_gaussianLaw_restrict_subset_iff`,
-  `TauCeti.Probability.condIndepFun_gaussianLaw_restrict_iff`: conditional independence of
-  coordinate selections of a block.
+* `TauCeti.Probability.condIndepFun_gaussianLaw_restrict_iff` and
+  `TauCeti.Probability.condIndepFun_gaussianLaw_restrict_coord_iff`: conditional independence of
+  coordinate selections, and of two coordinates, of a block.
 * `TauCeti.Probability.condExp_gaussianLaw_coord`: the conditional mean and variance of one
   coordinate given the others (Rue–Held, Theorem 2.3).
 * `TauCeti.Probability.condIndepFun_iff_precision_eq_zero`: zero precision entries are
@@ -73,48 +77,76 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The centered coordinates of `N(μ, S)` have the law `N(0, S)` on Euclidean space. -/
-theorem hasLaw_toLp_sub_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
-    HasLaw (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) (multivariateGaussian 0 S)
-      (gaussianLaw μ S) := by
-  refine ⟨by fun_prop, ?_⟩
-  rw [gaussianLaw_def, Measure.map_map (by fun_prop) (by fun_prop)]
-  by_cases hS : S.PosSemidef
-  · have he : (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) ∘ WithLp.ofLp =
-        fun x : EuclideanSpace ℝ ι ↦ (1 : Matrix ι ι ℝ).toEuclideanLin x + -WithLp.toLp 2 μ := by
-      funext x
-      ext i
-      simp [sub_eq_add_neg]
-    rw [he, map_affine_multivariateGaussian _ hS]
-    simp
-  · rw [multivariateGaussian_of_not_posSemidef _ hS, multivariateGaussian_of_not_posSemidef _ hS]
-    ext s hs
-    have hf : Measurable ((fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) ∘ WithLp.ofLp (p := 2)) := by
-      fun_prop
-    rw [Measure.map_apply hf hs, Measure.dirac_apply' _ (hf hs), Measure.dirac_apply' _ hs]
-    have hμ : ((fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) ∘ WithLp.ofLp) (WithLp.toLp 2 μ) = 0 := by
-      simp
-    classical
-    rw [Set.indicator_apply, Set.indicator_apply, Set.mem_preimage, hμ, Pi.one_apply,
-      Pi.one_apply]
-
 variable {Q : Matrix ι ι ℝ}
+
+/-- The *precision residual* `Q_{AA}⁻¹ (Q (x - μ))_A` of the block `A` of coordinates, as a vector
+in Euclidean space. -/
+def precisionResidual (μ : ι → ℝ) (Q : Matrix ι ι ℝ) (A : Finset ι) (x : ι → ℝ) :
+    EuclideanSpace ℝ A :=
+  WithLp.toLp 2
+    ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ)))
+
+/-- Unfolding lemma for `precisionResidual`. -/
+theorem precisionResidual_def (μ : ι → ℝ) (Q : Matrix ι ι ℝ) (A : Finset ι) (x : ι → ℝ) :
+    precisionResidual μ Q A x = WithLp.toLp 2
+      ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))) :=
+  (rfl)
+
+/-- The precision residual is the linear map `Q_{AA}⁻¹ Q_{A,·}` applied to `x - μ`. -/
+theorem precisionResidual_eq_toEuclideanLin (μ : ι → ℝ) (Q : Matrix ι ι ℝ) (A : Finset ι)
+    (x : ι → ℝ) : precisionResidual μ Q A x =
+      ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ * Q.submatrix ((↑) : A → ι) id).toEuclideanLin
+        (WithLp.toLp 2 (x - μ)) := by
+  rw [precisionResidual_def, Matrix.toLpLin_toLp, ← Matrix.mulVec_mulVec]
+
+/-- The precision residual is measurable. -/
+@[fun_prop]
+theorem measurable_precisionResidual (μ : ι → ℝ) (Q : Matrix ι ι ℝ) (A : Finset ι) :
+    Measurable (precisionResidual μ Q A) := by
+  unfold precisionResidual
+  fun_prop
+
+/-- The conditional mean `μ_A - Q_{AA}⁻¹ Q_{A,-A} (y - μ_{-A})` of the block `A` of coordinates
+of `N(μ, Q⁻¹)`, given the values `y` of the coordinates outside `A`. -/
+def precisionCondMean (μ : ι → ℝ) (Q : Matrix ι ι ℝ) (A : Finset ι) (y : ↥(univ \ A) → ℝ)
+    (a : A) : ℝ :=
+  μ a - ∑ j : ↥(univ \ A), ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *
+    Q.submatrix ((↑) : A → ι) ((↑) : ↥(univ \ A) → ι)) a j * (y j - μ j)
+
+/-- Unfolding lemma for `precisionCondMean`. -/
+theorem precisionCondMean_def (μ : ι → ℝ) (Q : Matrix ι ι ℝ) (A : Finset ι)
+    (y : ↥(univ \ A) → ℝ) (a : A) :
+    precisionCondMean μ Q A y a = μ a - ∑ j : ↥(univ \ A),
+      ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *
+        Q.submatrix ((↑) : A → ι) ((↑) : ↥(univ \ A) → ι)) a j * (y j - μ j) :=
+  (rfl)
+
+/-- The conditional mean is measurable in the values of the coordinates outside the block. -/
+@[fun_prop]
+theorem measurable_precisionCondMean (μ : ι → ℝ) (Q : Matrix ι ι ℝ) (A : Finset ι) :
+    Measurable (precisionCondMean μ Q A) := by
+  unfold precisionCondMean
+  fun_prop
+
+/-- **Splitting a coordinate of the block.** If the principal block `Q_{AA}` is invertible, each
+coordinate `x_a` of the block is the sum of the precision residual and the conditional mean of
+`x_a` given the coordinates outside `A`. -/
+theorem precisionResidual_add_precisionCondMean (μ : ι → ℝ) {A : Finset ι}
+    (hQ : IsUnit (Q.submatrix ((↑) : A → ι) ((↑) : A → ι)).det) (x : ι → ℝ) (a : A) :
+    precisionResidual μ Q A x a + precisionCondMean μ Q A ((univ \ A).restrict x) a = x a := by
+  simp only [precisionResidual_def, precisionCondMean_def, Finset.restrict, PiLp.toLp_apply,
+    Matrix.inv_submatrix_mulVec_submatrix_mulVec_apply hQ, Pi.sub_apply]
+  ring
 
 /-- **Law of the precision residual.** For `x ~ N(μ, Q⁻¹)` with `Q` positive definite and a block
 `A`, the precision residual `Q_{AA}⁻¹ (Q (x - μ))_A` has law `N(0, Q_{AA}⁻¹)`. -/
 theorem hasLaw_precisionResidual_gaussianLaw (μ : ι → ℝ) (hQ : Q.PosDef) (A : Finset ι) :
-    HasLaw (fun x : ι → ℝ ↦ WithLp.toLp 2
-        ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))))
+    HasLaw (precisionResidual μ Q A)
       (multivariateGaussian 0 (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹) (gaussianLaw μ Q⁻¹) := by
   let QA := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
   let T : Matrix A ι ℝ := QA⁻¹ * Q.submatrix ((↑) : A → ι) id
-  have hX := hasLaw_toLp_sub_gaussianLaw μ Q⁻¹
   have hdet : IsUnit Q.det := (Matrix.isUnit_iff_isUnit_det Q).mp hQ.isUnit
-  have hQA : IsUnit QA.det := (hQ.submatrix Subtype.val_injective).det_pos.ne'.isUnit
   have hcov : T * Q⁻¹ * T.transpose = QA⁻¹ := by
-    have h₁ : Q.submatrix ((↑) : A → ι) id * Q⁻¹ = (1 : Matrix ι ι ℝ).submatrix (↑) id := by
-      rw [← Matrix.submatrix_id_id Q⁻¹, ← Matrix.submatrix_mul _ _ _ _ _ Function.bijective_id,
-        Matrix.mul_nonsing_inv Q hdet]
     have h₂ : (Q.submatrix ((↑) : A → ι) id).transpose = Q.submatrix id ((↑) : A → ι) := by
       rw [Matrix.transpose_submatrix, hQ.isHermitian.isSymm]
     have h₃ :
@@ -127,22 +159,24 @@ theorem hasLaw_precisionResidual_gaussianLaw (μ : ι → ℝ) (hQ : Q.PosDef) (
         = QA⁻¹ * (Q.submatrix ((↑) : A → ι) id * Q⁻¹) * Q.submatrix id ((↑) : A → ι) * QA⁻¹ := by
           simp only [T, Matrix.mul_assoc]
       _ = QA⁻¹ := by
-          rw [h₁, Matrix.mul_assoc QA⁻¹, h₃, Matrix.nonsing_inv_mul _ hQA, Matrix.one_mul]
-  have hR : (fun x : ι → ℝ ↦ WithLp.toLp 2 (QA⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ)))) =
+          rw [Matrix.submatrix_id_mul_nonsing_inv hdet, Matrix.mul_assoc QA⁻¹, h₃,
+            Matrix.nonsing_inv_mul _ (hQ.isUnit_det_submatrix Subtype.val_injective),
+            Matrix.one_mul]
+  have hR : precisionResidual μ Q A =
       (fun y ↦ T.toEuclideanLin y + 0) ∘ fun x ↦ WithLp.toLp 2 (x - μ) := by
     funext x
-    rw [Function.comp_apply, add_zero, Matrix.toLpLin_toLp, ← Matrix.mulVec_mulVec]
-  refine ⟨by rw [hR]; fun_prop, ?_⟩
-  rw [hR, ← Measure.map_map (by fun_prop) (by fun_prop), hX.map_eq,
+    rw [Function.comp_apply, add_zero, precisionResidual_eq_toEuclideanLin]
+  refine ⟨by fun_prop, ?_⟩
+  rw [hR, ← Measure.map_map (by fun_prop) (by fun_prop),
+    (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹).map_eq,
     map_affine_multivariateGaussian 0 hQ.inv.posSemidef T 0, hcov, map_zero, add_zero]
 
 /-- **Independence of the precision residual.** For `x ~ N(μ, Q⁻¹)` and a block `A`, the
 precision residual `Q_{AA}⁻¹ (Q (x - μ))_A` is independent of the coordinates outside `A`. If `Q`
 is not positive definite, `x` is almost surely constant and the statement is trivial. -/
 theorem indepFun_precisionResidual_gaussianLaw (μ : ι → ℝ) (A : Finset ι) :
-    IndepFun (fun x : ι → ℝ ↦ WithLp.toLp 2
-        ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))))
-      ((univ \ A).restrict (π := fun _ ↦ ℝ)) (gaussianLaw μ Q⁻¹) := by
+    IndepFun (precisionResidual μ Q A) ((univ \ A).restrict (π := fun _ ↦ ℝ))
+      (gaussianLaw μ Q⁻¹) := by
   by_cases hQ : Q.PosDef
   swap
   · rw [gaussianLaw_inv_of_not_posDef μ hQ]
@@ -150,41 +184,50 @@ theorem indepFun_precisionResidual_gaussianLaw (μ : ι → ℝ) (A : Finset ι)
   let QA := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
   let T : Matrix A ι ℝ := QA⁻¹ * Q.submatrix ((↑) : A → ι) id
   let D : Matrix ↥(univ \ A) ι ℝ := (1 : Matrix ι ι ℝ).submatrix (↑) id
-  have hX := hasLaw_toLp_sub_gaussianLaw μ Q⁻¹
   have hdet : IsUnit Q.det := (Matrix.isUnit_iff_isUnit_det Q).mp hQ.isUnit
   have hcross : T * Q⁻¹ * D.transpose = 0 := by
-    have h₁ : Q.submatrix ((↑) : A → ι) id * Q⁻¹ = (1 : Matrix ι ι ℝ).submatrix (↑) id := by
-      rw [← Matrix.submatrix_id_id Q⁻¹, ← Matrix.submatrix_mul _ _ _ _ _ Function.bijective_id,
-        Matrix.mul_nonsing_inv Q hdet]
     have h₂ : (1 : Matrix ι ι ℝ).submatrix ((↑) : A → ι) id * D.transpose = 0 := by
       ext a j
       have hne : (a : ι) ≠ j := fun h ↦ (mem_sdiff.1 j.property).2 (h ▸ a.property)
       simp [D, Matrix.mul_apply, Matrix.one_apply, hne]
-    rw [Matrix.mul_assoc QA⁻¹, h₁, Matrix.mul_assoc, h₂, Matrix.mul_zero]
-  have hi := (indepFun_matrix_of_hasLaw_multivariateGaussian_iff hQ.inv.posSemidef hX T D).2
-    hcross
+    rw [Matrix.mul_assoc QA⁻¹, Matrix.submatrix_id_mul_nonsing_inv hdet, Matrix.mul_assoc, h₂,
+      Matrix.mul_zero]
+  have hi := (indepFun_matrix_of_hasLaw_multivariateGaussian_iff hQ.inv.posSemidef
+    (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹) T D).2 hcross
   have hY : (fun y : EuclideanSpace ℝ ↥(univ \ A) ↦ fun j : ↥(univ \ A) ↦ y j + μ j) ∘
       (fun x ↦ D.toEuclideanLin (WithLp.toLp 2 (x - μ))) =
         (univ \ A).restrict (π := fun _ ↦ ℝ) := by
     funext x j
     simp [D, Matrix.toLpLin_toLp, Matrix.mulVec, dotProduct, Matrix.one_apply]
   have hR : (fun x : ι → ℝ ↦ T.toEuclideanLin (WithLp.toLp 2 (x - μ))) =
-      fun x ↦ WithLp.toLp 2 (QA⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))) := by
-    funext x
-    rw [Matrix.toLpLin_toLp, ← Matrix.mulVec_mulVec]
+      precisionResidual μ Q A :=
+    funext fun x ↦ (precisionResidual_eq_toEuclideanLin μ Q A x).symm
   have h := hi.comp (φ := id) (ψ := fun y : EuclideanSpace ℝ ↥(univ \ A) ↦
     fun j : ↥(univ \ A) ↦ y j + μ j) measurable_id (by fun_prop)
   rwa [Function.id_comp, hY, hR] at h
 
+/-- **Conditioning a function of the precision residual.** For `x ~ N(μ, Q⁻¹)` with `Q` positive
+definite, a block `A` and a measurable `g`, the conditional expectation of `g` of the precision
+residual given the coordinates outside `A` is almost surely `∫ g d N(0, Q_{AA}⁻¹)`. -/
+theorem condExp_comp_precisionResidual_gaussianLaw (μ : ι → ℝ) (hQ : Q.PosDef) (A : Finset ι)
+    {g : EuclideanSpace ℝ A → ℝ} (hg : Measurable g) :
+    (gaussianLaw μ Q⁻¹)[g ∘ precisionResidual μ Q A |
+        MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance]
+      =ᵐ[gaussianLaw μ Q⁻¹] fun _ ↦
+        ∫ y, g y ∂multivariateGaussian 0 (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ := by
+  have h := condExp_indep_eq (measurable_precisionResidual μ Q A).comap_le
+    (Finset.measurable_restrict _).comap_le (hg.comp (comap_measurable _)).stronglyMeasurable
+    ((IndepFun_iff_Indep _ _ _).mp (indepFun_precisionResidual_gaussianLaw (Q := Q) μ A))
+  rwa [(hasLaw_precisionResidual_gaussianLaw μ hQ A).integral_comp hg.aestronglyMeasurable] at h
+
 /-- **Conditional mean given the coordinates outside a block.** For `x ~ N(μ, Q⁻¹)`, a block `A`
-and `a ∈ A`, almost surely `E(x_a ∣ x_{-A}) = μ_a - ∑_{j ∉ A} (Q_{AA}⁻¹ Q_{A,-A})_{aj} (x_j - μ_j)`.
-If `Q` is not positive definite, `x = μ` almost surely and both sides are `μ_a`. -/
+and `a ∈ A`, almost surely `E(x_a ∣ x_{-A}) = μ_a - ∑_{j ∉ A} (Q_{AA}⁻¹ Q_{A,-A})_{aj} (x_j - μ_j)`,
+which is `precisionCondMean μ Q A x_{-A} a`. If `Q` is not positive definite, `x = μ` almost
+surely and both sides are `μ_a`. -/
 theorem condExp_gaussianLaw_restrict (μ : ι → ℝ) (A : Finset ι) (a : A) :
     (gaussianLaw μ Q⁻¹)[fun x ↦ x a |
         MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance]
-      =ᵐ[gaussianLaw μ Q⁻¹] fun x ↦ μ a - ∑ j : ↥(univ \ A),
-        ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *
-          Q.submatrix ((↑) : A → ι) ((↑) : ↥(univ \ A) → ι)) a j * (x j - μ j) := by
+      =ᵐ[gaussianLaw μ Q⁻¹] fun x ↦ precisionCondMean μ Q A ((univ \ A).restrict x) a := by
   by_cases hQ : Q.PosDef
   swap
   · rw [gaussianLaw_inv_of_not_posDef μ hQ]
@@ -192,75 +235,52 @@ theorem condExp_gaussianLaw_restrict (μ : ι → ℝ) (A : Finset ι) (a : A) :
       (fun x : ι → ℝ ↦ x a) =ᵐ[Measure.dirac μ] fun _ ↦ μ a)).trans ?_
     rw [condExp_const (Finset.measurable_restrict (X := fun _ : ι ↦ ℝ) (univ \ A)).comap_le,
       Filter.EventuallyEq, ae_dirac_eq, Filter.eventually_pure]
-    simp
+    simp [precisionCondMean_def]
   let P := gaussianLaw μ Q⁻¹
-  let QA := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
-  let R : (ι → ℝ) → ℝ := fun x ↦ (QA⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))) a
-  let G : (ι → ℝ) → ℝ := fun x ↦ μ a - ∑ j : ↥(univ \ A),
-    (QA⁻¹ * Q.submatrix ((↑) : A → ι) ((↑) : ↥(univ \ A) → ι)) a j * (x j - μ j)
-  have hQA : IsUnit QA.det := (hQ.submatrix Subtype.val_injective).det_pos.ne'.isUnit
-  have hsplit : (fun x : ι → ℝ ↦ x a) = R + G := by
-    funext x
-    simp only [Pi.add_apply, R, G, QA,
-      Matrix.inv_submatrix_mulVec_submatrix_mulVec_apply hQA, Pi.sub_apply]
-    ring
-  have hRlaw := hasLaw_precisionResidual_gaussianLaw μ hQ A
+  let R : (ι → ℝ) → ℝ := fun x ↦ precisionResidual μ Q A x a
+  let G : (ι → ℝ) → ℝ := fun x ↦ precisionCondMean μ Q A ((univ \ A).restrict x) a
+  have hsplit : (fun x : ι → ℝ ↦ x a) = R + G := funext fun x ↦
+    (precisionResidual_add_precisionCondMean μ (hQ.isUnit_det_submatrix Subtype.val_injective)
+      x a).symm
   have hRint : Integrable R P :=
-    hRlaw.integrable_comp ((EuclideanSpace.proj (𝕜 := ℝ) a).integrable_comp
-      (IsGaussian.integrable_id (μ := multivariateGaussian 0 QA⁻¹)))
+    (hasLaw_precisionResidual_gaussianLaw μ hQ A).integrable_comp
+      ((EuclideanSpace.proj (𝕜 := ℝ) a).integrable_comp IsGaussian.integrable_id)
   have hGint : Integrable G P := by
-    have hX : HasLaw (WithLp.toLp 2) (multivariateGaussian (WithLp.toLp 2 μ) Q⁻¹) P :=
-      ⟨by fun_prop, gaussianLaw_map_toLp μ Q⁻¹⟩
-    refine ((hX.integrable_comp ((EuclideanSpace.proj (𝕜 := ℝ) (a : ι)).integrable_comp
-      IsGaussian.integrable_id)).sub hRint).congr (.of_forall fun x ↦ ?_)
+    refine (((hasLaw_toLp_gaussianLaw μ Q⁻¹).integrable_comp
+      ((EuclideanSpace.proj (𝕜 := ℝ) (a : ι)).integrable_comp
+        IsGaussian.integrable_id)).sub hRint).congr (.of_forall fun x ↦ ?_)
     simp [show x a = R x + G x from congrFun hsplit x]
   have hGmeas : StronglyMeasurable[MeasurableSpace.comap
       ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance] G := by
-    have hg : Measurable fun y : ↥(univ \ A) → ℝ ↦ μ a - ∑ j : ↥(univ \ A),
-        (QA⁻¹ * Q.submatrix ((↑) : A → ι) ((↑) : ↥(univ \ A) → ι)) a j * (y j - μ j) := by fun_prop
+    have hg : Measurable fun y : ↥(univ \ A) → ℝ ↦ precisionCondMean μ Q A y a := by fun_prop
     exact (hg.comp (comap_measurable _)).stronglyMeasurable
   have hcond : P[R | MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance]
       =ᵐ[P] fun _ ↦ 0 := by
-    have hg : Measurable fun r : EuclideanSpace ℝ A ↦ r a := by fun_prop
-    have hRm : Measurable fun x : ι → ℝ ↦ WithLp.toLp 2
-        (QA⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))) := by fun_prop
-    have h := condExp_indep_eq hRm.comap_le (Finset.measurable_restrict _).comap_le
-      (hg.comp (comap_measurable _)).stronglyMeasurable
-      ((IndepFun_iff_Indep _ _ _).mp (indepFun_precisionResidual_gaussianLaw (Q := Q) μ A))
-    rw [hRlaw.integral_comp hg.aestronglyMeasurable] at h
-    simpa only [integral_eval_multivariateGaussian, PiLp.zero_apply, Function.comp_def] using h
+    simpa only [integral_eval_multivariateGaussian, PiLp.zero_apply, Function.comp_def] using
+      condExp_comp_precisionResidual_gaussianLaw μ hQ A (g := fun r ↦ r a) (by fun_prop)
   rw [hsplit]
   refine (condExp_add hRint hGint _).trans ?_
   rw [condExp_of_stronglyMeasurable (Finset.measurable_restrict _).comap_le hGmeas hGint]
   filter_upwards [hcond] with x hx
-  simp only [Pi.add_apply, hx, zero_add, G, QA]
+  simp only [Pi.add_apply, hx, zero_add, G]
 
 /-- **Conditional covariance given the coordinates outside a block.** For `x ~ N(μ, Q⁻¹)` with
 `Q` positive definite, a block `A` and `a, b ∈ A`, the conditional expectation given `x_{-A}` of
 the product of the deviations of `x_a` and `x_b` from their conditional means is almost surely
 `(Q_{AA}⁻¹)_{ab}`. -/
 theorem condExp_mul_gaussianLaw_restrict (μ : ι → ℝ) (hQ : Q.PosDef) (A : Finset ι) (a b : A) :
-    let r : A → (ι → ℝ) → ℝ := fun c x ↦ μ c - ∑ j : ↥(univ \ A),
-      ((Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ *
-        Q.submatrix ((↑) : A → ι) ((↑) : ↥(univ \ A) → ι)) c j * (x j - μ j)
-    (gaussianLaw μ Q⁻¹)[fun x ↦ (x a - r a x) * (x b - r b x) |
+    (gaussianLaw μ Q⁻¹)[fun x ↦ (x a - precisionCondMean μ Q A ((univ \ A).restrict x) a) *
+        (x b - precisionCondMean μ Q A ((univ \ A).restrict x) b) |
         MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance]
       =ᵐ[gaussianLaw μ Q⁻¹] fun _ ↦ (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ a b := by
-  intro r
   let QA := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
-  have hQA : IsUnit QA.det := (hQ.submatrix Subtype.val_injective).det_pos.ne'.isUnit
   have hS : QA⁻¹.PosSemidef := (hQ.submatrix Subtype.val_injective).inv.posSemidef
   have hdev (c : A) (x : ι → ℝ) :
-      x c - r c x = (QA⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))) c := by
-    simp only [QA, Matrix.inv_submatrix_mulVec_submatrix_mulVec_apply hQA, r, Pi.sub_apply]
-    ring
-  have hg : Measurable fun y : EuclideanSpace ℝ A ↦ y a * y b := by fun_prop
-  have hRm : Measurable fun x : ι → ℝ ↦ WithLp.toLp 2
-      (QA⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ))) := by fun_prop
-  have hE := condExp_indep_eq hRm.comap_le (Finset.measurable_restrict _).comap_le
-    (hg.comp (comap_measurable _)).stronglyMeasurable
-    ((IndepFun_iff_Indep _ _ _).mp (indepFun_precisionResidual_gaussianLaw (Q := Q) μ A))
-  rw [(hasLaw_precisionResidual_gaussianLaw μ hQ A).integral_comp hg.aestronglyMeasurable] at hE
+      x c - precisionCondMean μ Q A ((univ \ A).restrict x) c = precisionResidual μ Q A x c :=
+    (eq_sub_of_add_eq (precisionResidual_add_precisionCondMean μ
+      (hQ.isUnit_det_submatrix Subtype.val_injective) x c)).symm
+  have hE := condExp_comp_precisionResidual_gaussianLaw μ hQ A (g := fun y ↦ y a * y b)
+    (by fun_prop)
   have hI : ∫ y : EuclideanSpace ℝ A, y a * y b ∂multivariateGaussian 0 QA⁻¹ = QA⁻¹ a b := by
     have hcov := covariance_eval_multivariateGaussian (μ := (0 : EuclideanSpace ℝ A)) hS a b
     rw [covariance] at hcov
@@ -268,12 +288,10 @@ theorem condExp_mul_gaussianLaw_restrict (μ : ι → ℝ) (hQ : Q.PosDef) (A : 
   simp only [hdev]
   exact hE.trans (Filter.Eventually.of_forall fun _ ↦ hI)
 
-/-- **Conditional independence of two parts of a block.** For `x ~ N(μ, Q⁻¹)` with `Q` positive
-definite, a block `A` and two sets `K, T ⊆ A`, the coordinates `x_K` and `x_T` are conditionally
-independent given the coordinates outside `A` exactly when `(Q_{AA}⁻¹)_{k t} = 0` for all
-`k ∈ K` and `t ∈ T`. -/
-theorem condIndepFun_gaussianLaw_restrict_subset_iff (μ : ι → ℝ) (hQ : Q.PosDef) (A : Finset ι)
-    (K T : Set A) :
+/-- Conditional independence of two subsets of a block: the case of
+`condIndepFun_gaussianLaw_restrict_iff` for the inclusions of `K, T ⊆ A`. -/
+private theorem condIndepFun_gaussianLaw_restrict_subset_iff (μ : ι → ℝ) (hQ : Q.PosDef)
+    (A : Finset ι) (K T : Set A) :
     (fun (x : ι → ℝ) (k : K) ↦ x (k : A)) ⟂ᵢ[(univ \ A).restrict, Finset.measurable_restrict _;
         gaussianLaw μ Q⁻¹] (fun x (t : T) ↦ x (t : A)) ↔
       ∀ (k : K) (t : T), (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ k t = 0 := by
@@ -283,20 +301,12 @@ theorem condIndepFun_gaussianLaw_restrict_subset_iff (μ : ι → ℝ) (hQ : Q.P
   change (fun (x : ι → ℝ) k ↦ x (p k)) ⟂ᵢ[(univ \ A).restrict, Finset.measurable_restrict _;
       gaussianLaw μ Q⁻¹] (fun x t ↦ x (q t)) ↔ ∀ k t, (Q.submatrix _ _)⁻¹ (p k) (q t) = 0
   let QA := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
-  let Rv : (ι → ℝ) → EuclideanSpace ℝ A :=
-    fun x ↦ WithLp.toLp 2 (QA⁻¹ *ᵥ (Q.submatrix ((↑) : A → ι) id *ᵥ (x - μ)))
+  let Rv := precisionResidual μ Q A
   let Y := (univ \ A).restrict (π := fun _ ↦ ℝ)
-  let u : (↥(univ \ A) → ℝ) → A → ℝ := fun y c ↦ μ c - ∑ j : ↥(univ \ A),
-    (QA⁻¹ * Q.submatrix ((↑) : A → ι) ((↑) : ↥(univ \ A) → ι)) c j * (y j - μ j)
-  have hQA : IsUnit QA.det := (hQ.submatrix Subtype.val_injective).det_pos.ne'.isUnit
+  let u := precisionCondMean μ Q A
   have hS : QA⁻¹.PosSemidef := (hQ.submatrix Subtype.val_injective).inv.posSemidef
-  have hR := hasLaw_precisionResidual_gaussianLaw μ hQ A
-  have hI := indepFun_precisionResidual_gaussianLaw (Q := Q) μ A
-  have hu : Measurable u := by fun_prop
-  have hx (x : ι → ℝ) (c : A) : Rv x c + u (Y x) c = x c := by
-    simp only [Rv, u, Y, QA, Finset.restrict,
-      Matrix.inv_submatrix_mulVec_submatrix_mulVec_apply hQA, Pi.sub_apply]
-    ring
+  have hx := precisionResidual_add_precisionCondMean μ
+    (hQ.isUnit_det_submatrix (Subtype.val_injective (p := (· ∈ A))))
   let F : (↥(univ \ A) → ℝ) × EuclideanSpace ℝ A → K → ℝ := fun z k ↦ z.2 (p k) + u z.1 (p k)
   let H : (↥(univ \ A) → ℝ) × EuclideanSpace ℝ A → T → ℝ := fun z t ↦ z.2 (q t) + u z.1 (q t)
   have hF : (fun x k ↦ x (p k)) = fun x ↦ F (Y x, Rv x) := by
@@ -305,9 +315,9 @@ theorem condIndepFun_gaussianLaw_restrict_subset_iff (μ : ι → ℝ) (hQ : Q.P
   have hH : (fun x t ↦ x (q t)) = fun x ↦ H (Y x, Rv x) := by
     funext x t
     exact (hx x (q t)).symm
-  rw [hF, hH, condIndepFun_comp_prodMk_iff_of_indepFun
-    (Finset.measurable_restrict _) hR hI (by fun_prop) (by fun_prop),
-    ← indepFun_comp_multivariateGaussian_iff 0 hS p q]
+  rw [hF, hH, condIndepFun_comp_prodMk_iff_of_indepFun (Finset.measurable_restrict _)
+    (hasLaw_precisionResidual_gaussianLaw μ hQ A) (indepFun_precisionResidual_gaussianLaw μ A)
+    (by fun_prop) (by fun_prop), ← indepFun_comp_multivariateGaussian_iff 0 hS p q]
   have htranslate (y : ↥(univ \ A) → ℝ) :
       IndepFun (fun z ↦ F (y, z)) (fun z ↦ H (y, z)) (multivariateGaussian 0 QA⁻¹) ↔
         IndepFun (fun (z : EuclideanSpace ℝ A) k ↦ z (p k)) (fun z t ↦ z (q t))
@@ -337,12 +347,31 @@ theorem condIndepFun_gaussianLaw_restrict_iff {κ τ : Type*} (μ : ι → ℝ) 
   -- Only the selected sets of coordinates `range p ⊆ A` and `range q ⊆ A` matter.
   have hiff := condIndepFun_gaussianLaw_restrict_subset_iff μ hQ A (Set.range p) (Set.range q)
   simp only [Subtype.forall, Set.forall_mem_range] at hiff
-  let F : (ι → ℝ) → A → ℝ := fun x a ↦ x a
-  constructor
-  · exact fun h ↦ hiff.1 ((Kernel.indepFun_select_iff_range (F := F) q).1
-      ((Kernel.indepFun_select_iff_range (F := F) p).1 h).symm).symm
-  · exact fun h ↦ (Kernel.indepFun_select_iff_range (F := F) p).2
-      ((Kernel.indepFun_select_iff_range (F := F) q).2 (hiff.2 h).symm).symm
+  -- `CondIndepFun` is by definition `Kernel.IndepFun` for the conditional expectation kernel.
+  have hsel := Kernel.indepFun_select_select_iff_range
+    (K := condExpKernel (gaussianLaw μ Q⁻¹)
+      (MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance))
+    (μ := (gaussianLaw μ Q⁻¹).trim (Finset.measurable_restrict _).comap_le)
+    (fun (x : ι → ℝ) (a : A) ↦ x a) p q
+  exact ⟨fun h ↦ hiff.1 (hsel.1 h), fun h ↦ hsel.2 (hiff.2 h)⟩
+
+/-- **Conditional independence of two coordinates of a block.** For `x ~ N(μ, Q⁻¹)` with `Q`
+positive definite, a block `A` and `a, b ∈ A`, the coordinates `x_a` and `x_b` are conditionally
+independent given the coordinates outside `A` exactly when `(Q_{AA}⁻¹)_{ab} = 0`. -/
+theorem condIndepFun_gaussianLaw_restrict_coord_iff (μ : ι → ℝ) (hQ : Q.PosDef) (A : Finset ι)
+    (a b : A) :
+    (fun x : ι → ℝ ↦ x a) ⟂ᵢ[(univ \ A).restrict, Finset.measurable_restrict _;
+      gaussianLaw μ Q⁻¹] (fun x : ι → ℝ ↦ x b) ↔
+      (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ a b = 0 := by
+  have hvec : (fun (x : ι → ℝ) (_ : Unit) ↦ x a) ⟂ᵢ[(univ \ A).restrict,
+      Finset.measurable_restrict _; gaussianLaw μ Q⁻¹] (fun x (_ : Unit) ↦ x b) ↔
+      (fun x : ι → ℝ ↦ x a) ⟂ᵢ[(univ \ A).restrict, Finset.measurable_restrict _;
+        gaussianLaw μ Q⁻¹] (fun x : ι → ℝ ↦ x b) :=
+    ⟨fun h ↦ h.comp (measurable_pi_apply ()) (measurable_pi_apply ()),
+      fun h ↦ h.comp (φ := fun z (_ : Unit) ↦ z) (ψ := fun z (_ : Unit) ↦ z)
+        (by fun_prop) (by fun_prop)⟩
+  rw [← hvec, condIndepFun_gaussianLaw_restrict_iff μ hQ A (fun _ : Unit ↦ a)
+    (fun _ : Unit ↦ b), forall_const, forall_const]
 
 /-- **Conditional mean and variance of one coordinate** (Rue–Held, Theorem 2.3, (2.5)–(2.6)):
 for `x ~ N(μ, Q⁻¹)` with `Q` positive definite, almost surely
@@ -356,20 +385,16 @@ theorem condExp_gaussianLaw_coord (μ : ι → ℝ) (hQ : Q.PosDef) (i : ι) :
   intro P m r
   let a : ({i} : Finset ι) := ⟨i, mem_singleton_self i⟩
   have hinv : (Q.submatrix ((↑) : ({i} : Finset ι) → ι) ((↑) : ({i} : Finset ι) → ι))⁻¹ a a =
-      (Q i i)⁻¹ := by
-    rw [Matrix.inv_subsingleton, Matrix.diagonal_apply_eq, Ring.inverse_eq_inv,
-      Matrix.submatrix_apply]
+      (Q i i)⁻¹ :=
+    Matrix.inv_submatrix_apply_of_subsingleton Q _ a a
   have hcoef (j : ↥(univ \ {i})) :
       ((Q.submatrix ((↑) : ({i} : Finset ι) → ι) ((↑) : ({i} : Finset ι) → ι))⁻¹ *
         Q.submatrix ((↑) : ({i} : Finset ι) → ι) ((↑) : ↥(univ \ {i}) → ι)) a j =
         (Q i i)⁻¹ * Q i j := by
     rw [Matrix.mul_apply, Fintype.sum_unique, Subsingleton.elim default a, hinv,
       Matrix.submatrix_apply]
-  have hr (x : ι → ℝ) : μ a - ∑ j : ↥(univ \ {i}),
-      ((Q.submatrix ((↑) : ({i} : Finset ι) → ι) ((↑) : ({i} : Finset ι) → ι))⁻¹ *
-        Q.submatrix ((↑) : ({i} : Finset ι) → ι) ((↑) : ↥(univ \ {i}) → ι)) a j *
-        (x j - μ j) = r x := by
-    simp only [hcoef, r, mul_assoc, Finset.mul_sum]
+  have hr (x : ι → ℝ) : precisionCondMean μ Q {i} ((univ \ {i}).restrict x) a = r x := by
+    simp only [precisionCondMean_def, Finset.restrict, hcoef, r, mul_assoc, Finset.mul_sum]
     rw [Finset.sum_coe_sort (univ \ {i}) (fun j ↦ (Q i i)⁻¹ * (Q i j * (x j - μ j))),
       Finset.sdiff_singleton_eq_erase]
   have hm : MeasurableSpace.comap ((univ \ {i}).restrict (π := fun _ ↦ ℝ)) inferInstance = m := by
@@ -385,32 +410,18 @@ the other coordinates if and only if `Q_{ij} = 0`. For `i = j` both sides are fa
 theorem condIndepFun_iff_precision_eq_zero (μ : ι → ℝ) (hQ : Q.PosDef) (i j : ι) :
     (fun x : ι → ℝ ↦ x i) ⟂ᵢ[(univ \ {i, j}).restrict, Finset.measurable_restrict _;
       gaussianLaw μ Q⁻¹] (fun x : ι → ℝ ↦ x j) ↔ Q i j = 0 := by
-  -- Scalar coordinates of a block are conditionally independent iff the inverse entry vanishes.
-  have key (A : Finset ι) (a b : A) :
-      (fun x : ι → ℝ ↦ x a) ⟂ᵢ[(univ \ A).restrict, Finset.measurable_restrict _;
-        gaussianLaw μ Q⁻¹] (fun x : ι → ℝ ↦ x b) ↔
-        (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ a b = 0 := by
-    have hvec : (fun (x : ι → ℝ) (_ : Unit) ↦ x a) ⟂ᵢ[(univ \ A).restrict,
-        Finset.measurable_restrict _; gaussianLaw μ Q⁻¹] (fun x (_ : Unit) ↦ x b) ↔
-        (fun x : ι → ℝ ↦ x a) ⟂ᵢ[(univ \ A).restrict, Finset.measurable_restrict _;
-          gaussianLaw μ Q⁻¹] (fun x : ι → ℝ ↦ x b) :=
-      ⟨fun h ↦ h.comp (measurable_pi_apply ()) (measurable_pi_apply ()),
-        fun h ↦ h.comp (φ := fun z (_ : Unit) ↦ z) (ψ := fun z (_ : Unit) ↦ z)
-          (by fun_prop) (by fun_prop)⟩
-    rw [← hvec, condIndepFun_gaussianLaw_restrict_iff μ hQ A (fun _ : Unit ↦ a)
-      (fun _ : Unit ↦ b), forall_const, forall_const]
   by_cases hij : i = j
   · subst hij
     rw [show ({i, i} : Finset ι) = {i} from insert_eq_of_mem (mem_singleton_self i),
-      key {i} ⟨i, mem_singleton_self i⟩ ⟨i, mem_singleton_self i⟩, Matrix.inv_subsingleton,
-      Matrix.diagonal_apply_eq, Ring.inverse_eq_inv, inv_eq_zero, Matrix.submatrix_apply]
+      condIndepFun_gaussianLaw_restrict_coord_iff μ hQ {i} ⟨i, mem_singleton_self i⟩
+        ⟨i, mem_singleton_self i⟩, Matrix.inv_submatrix_apply_of_subsingleton, inv_eq_zero]
   let A : Finset ι := {i, j}
   let a : A := ⟨i, by simp [A]⟩
   let b : A := ⟨j, by simp [A]⟩
   let B := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
   have hB : B.PosDef := hQ.submatrix Subtype.val_injective
   have hab : a ≠ b := fun h ↦ hij (congrArg Subtype.val h)
-  rw [key A a b]
+  rw [condIndepFun_gaussianLaw_restrict_coord_iff μ hQ A a b]
   -- The off-diagonal entry of the inverse of the `2 × 2` block vanishes exactly with `Q i j`.
   have hrow : B a a * B⁻¹ a b + B a b * B⁻¹ b b = 0 := by
     have h1 := congrFun (congrFun (Matrix.mul_nonsing_inv B

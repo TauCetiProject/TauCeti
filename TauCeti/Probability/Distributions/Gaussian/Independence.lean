@@ -138,11 +138,10 @@ theorem indepFun_comp_multivariateGaussian_iff (m : EuclideanSpace ℝ ι) {S : 
       (fun x (t : T) ↦ x t) (multivariateGaussian m S) ↔ ∀ (k : K) (t : T), S k t = 0 by
     have h := key (Set.range p) (Set.range q)
     simp only [Subtype.forall, Set.forall_mem_range] at h
-    let F : EuclideanSpace ℝ ι → ι → ℝ := fun x i ↦ x i
-    exact ⟨fun hpq ↦ h.1 ((Kernel.indepFun_select_iff_range (F := F) q).1
-      ((Kernel.indepFun_select_iff_range (F := F) p).1 hpq).symm).symm,
-      fun hS0 ↦ (Kernel.indepFun_select_iff_range (F := F) p).2
-        ((Kernel.indepFun_select_iff_range (F := F) q).2 (h.2 hS0).symm).symm⟩
+    -- `IndepFun` is by definition `Kernel.IndepFun` for the constant kernel and `dirac ()`.
+    have hsel := Kernel.indepFun_select_select_iff_range (K := Kernel.const Unit
+      (multivariateGaussian m S)) (μ := Measure.dirac ()) (fun (x : EuclideanSpace ℝ ι) i ↦ x i) p q
+    exact ⟨fun hpq ↦ h.1 (hsel.1 hpq), fun hS0 ↦ hsel.2 (h.2 hS0)⟩
   intro K T
   let p : K → ι := (↑)
   let q : T → ι := (↑)
