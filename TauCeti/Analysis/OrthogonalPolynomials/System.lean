@@ -225,15 +225,19 @@ theorem isOrthogonal_iff (hμ : IsOrthogonalityMeasure μ) (p : ℕ → ℝ[X]) 
     fun m n hmn => ?_⟩
   rw [hpc, hpc, pairing_C_mul_left, pairing_C_mul_right]
   rcases hmn.lt_or_gt with h | h
-  · rw [pairing_comm, pairing_monic_monic_eq_zero hμ.integrable_pow h
-      (hμ.natCast_le_encard_support n), mul_zero, mul_zero]
-  · rw [pairing_monic_monic_eq_zero hμ.integrable_pow h (hμ.natCast_le_encard_support m),
-      mul_zero, mul_zero]
+  · rw [pairing_comm, pairing_monic_monic_eq_zero hμ.integrable_pow h, mul_zero, mul_zero]
+  · rw [pairing_monic_monic_eq_zero hμ.integrable_pow h, mul_zero, mul_zero]
 
-/-- The monic standardization `k_n = 1`: the monic orthogonal polynomials of an orthogonality
-measure form an orthogonal system. -/
-theorem isOrthogonal_monic (hμ : IsOrthogonalityMeasure μ) : IsOrthogonal μ (monic μ) :=
-  (isOrthogonal_iff hμ _).2 fun _ => ⟨1, one_ne_zero, by rw [C_1, one_mul]⟩
+/-- The monic standardization `k_n = 1`: for a measure with finite moments, the monic orthogonal
+polynomials form an orthogonal system. -/
+theorem isOrthogonal_monic (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) :
+    IsOrthogonal μ (monic μ) where
+  natDegree_eq := natDegree_monic μ
+  ne_zero := monic_ne_zero μ
+  pairing_eq_zero m n hmn := by
+    rcases hmn.lt_or_gt with h | h
+    · rw [pairing_comm, pairing_monic_monic_eq_zero hint h]
+    · exact pairing_monic_monic_eq_zero hint h
 
 /-- **The orthonormal standardization.** For an orthogonality measure, the orthonormal
 polynomials form an orthogonal system with `h_n = 1` and positive leading coefficients `k_n`. -/
