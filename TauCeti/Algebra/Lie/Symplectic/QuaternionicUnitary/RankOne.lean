@@ -309,11 +309,11 @@ theorem rankOneSpRootMatrix_mem (c : ℝ) (z w : r → ℂ) :
     rankOneSpRootMatrix r c z w ∈ quaternionicUnitaryLieAlgebra Unit (Option r) := by
   refine mem_quaternionicUnitaryLieAlgebra_iff_forall.mpr
     ⟨fun a b ↦ ?_, fun a b ↦ ?_, fun a b ↦ ?_, fun α β ↦ ?_⟩
-  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix]
-  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix]
-  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix]
+  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix_eq_zero]
+  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix_eq_zero]
+  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix_eq_zero]
   · rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
-      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpRootMatrix]
+      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpRootMatrix_eq_zero]
 
 variable (r) in
 /-- The real-linear map `(z, w) ↦ rankOneSpRootMatrix c z w`; for `c = ±1` its range is
@@ -323,11 +323,11 @@ noncomputable def rankOneSpRootMap (c : ℝ) :
   toFun x := ⟨rankOneSpRootMatrix r c x.1 x.2, rankOneSpRootMatrix_mem c x.1 x.2⟩
   map_add' x y := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
-      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpRootMatrix] <;> ring
+      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpRootMatrix_eq_zero] <;> ring
   map_smul' t x := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
       rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-      simp [rankOneSpRootMatrix, Complex.real_smul] <;> ring
+      simp [rankOneSpRootMatrix_eq_zero, Complex.real_smul] <;> ring
 
 /-- The underlying matrix of `rankOneSpRootMap c x`. -/
 @[simp]
@@ -343,8 +343,8 @@ theorem rankOneSpRootMap_injective (c : ℝ) : Function.Injective (rankOneSpRoot
   have h' := congrArg Subtype.val h
   simp only [coe_rankOneSpRootMap] at h'
   refine Prod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_)
-  · simpa [rankOneSpRootMatrix] using congrFun (congrFun h' (.inl (.inl ()))) (.inl (.inr (some j)))
-  · simpa [rankOneSpRootMatrix] using congrFun (congrFun h' (.inl (.inl ()))) (.inr (.inr (some j)))
+  · simpa using congrFun (congrFun h' (.inl (.inl ()))) (.inl (.inr (some j)))
+  · simpa using congrFun (congrFun h' (.inl (.inl ()))) (.inr (.inr (some j)))
 
 /-- `[H, X] = cX` on the range of `rankOneSpRootMap c` when `c² = 1`. -/
 theorem lie_rankOneSpRootMap {c : ℝ} (hc : c * c = 1) (x : (r → ℂ) × (r → ℂ)) :
@@ -354,7 +354,7 @@ theorem lie_rankOneSpRootMap {c : ℝ} (hc : c * c = 1) (x : (r → ℂ) × (r �
   rw [coe_lie_rankOneSpElement_apply, SetLike.val_smul, Matrix.smul_apply, Complex.real_smul]
   rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
     rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-    simp [rankOneSpRootMatrix, ← mul_assoc, hc']
+    simp [rankOneSpRootMatrix_eq_zero, ← mul_assoc, hc']
 
 /-! ### The root spaces `𝔤_{±2λ}` -/
 
@@ -501,13 +501,13 @@ theorem rankOneSpDoubleRootMatrix_mem (c t : ℝ) (v : ℂ) :
   refine mem_quaternionicUnitaryLieAlgebra_iff_forall.mpr
     ⟨fun a b ↦ ?_, fun a b ↦ ?_, fun a b ↦ ?_, fun α β ↦ ?_⟩
   · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | _) <;>
-      simp [rankOneSpDoubleRootMatrix]
+      simp [rankOneSpDoubleRootMatrix_eq_zero]
   · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | _) <;>
-      simp [rankOneSpDoubleRootMatrix]
+      simp [rankOneSpDoubleRootMatrix_eq_zero]
   · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;>
-      simp [rankOneSpDoubleRootMatrix]
+      simp [rankOneSpDoubleRootMatrix_eq_zero]
   · rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
-      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpDoubleRootMatrix]
+      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpDoubleRootMatrix_eq_zero]
 
 variable (r) in
 /-- The real-linear map `(t, v) ↦ rankOneSpDoubleRootMatrix c t v`; for `c = ±1` its range is
@@ -518,11 +518,11 @@ noncomputable def rankOneSpDoubleRootMap (c : ℝ) :
   map_add' x y := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
       rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-      simp [rankOneSpDoubleRootMatrix] <;> ring
+      simp [rankOneSpDoubleRootMatrix_eq_zero] <;> ring
   map_smul' t x := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
       rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-      simp [rankOneSpDoubleRootMatrix, Complex.real_smul] <;> ring
+      simp [rankOneSpDoubleRootMatrix_eq_zero, Complex.real_smul] <;> ring
 
 /-- The underlying matrix of `rankOneSpDoubleRootMap c x`. -/
 @[simp]
@@ -539,9 +539,9 @@ theorem rankOneSpDoubleRootMap_injective (c : ℝ) :
   have h' := congrArg Subtype.val h
   simp only [coe_rankOneSpDoubleRootMap] at h'
   refine Prod.ext ?_ ?_
-  · simpa [rankOneSpDoubleRootMatrix] using
+  · simpa using
       congrFun (congrFun h' (.inl (.inl ()))) (.inl (.inl ()))
-  · simpa [rankOneSpDoubleRootMatrix] using
+  · simpa using
       congrFun (congrFun h' (.inl (.inl ()))) (.inr (.inl ()))
 
 /-- `[H, X] = 2cX` on the range of `rankOneSpDoubleRootMap c` when `c² = 1`. -/
@@ -553,7 +553,7 @@ theorem lie_rankOneSpDoubleRootMap {c : ℝ} (hc : c * c = 1) (x : ℝ × ℂ) :
   rcases mul_self_eq_one_iff.mp hc with rfl | rfl <;>
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
     rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-    simp [rankOneSpDoubleRootMatrix] <;> ring
+    simp [rankOneSpDoubleRootMatrix_eq_zero] <;> ring
 
 /-! ### Eigenvectors of `ad H` -/
 
@@ -787,30 +787,33 @@ theorem eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : 
   rw [AddMemClass.coe_add, Matrix.add_apply, coe_rankOneSpRootMap, coe_rankOneSpDoubleRootMap]
   rcases α with (⟨⟨⟩⟩ | (_ | i)) | (⟨⟨⟩⟩ | (_ | i)) <;>
     rcases β with (⟨⟨⟩⟩ | (_ | j)) | (⟨⟨⟩⟩ | (_ | j)) <;>
-    simp [rankOneSpRootMatrix, rankOneSpDoubleRootMatrix, ← ha, hf, he, hb, hm, hn, e1, e2,
-      hjj1, hjj2, ← s1, ← u2, ← u3, ← u4, ← u5, u6', ← u7, ← u8, ← u9, ← u10, c1, c2, c3, c4,
-      hS3, map_ofNat]
+    simp [rankOneSpRootMatrix_eq_zero, rankOneSpDoubleRootMatrix_eq_zero, ← ha, hf, he, hb, hm,
+      hn, e1, e2, hjj1, hjj2, ← s1, ← u2, ← u3, ← u4, ← u5, u6', ← u7, ← u8, ← u9, ← u10, c1, c2,
+      c3, c4, hS3, map_ofNat]
 
-/-- The first row of an eigenvector of `ad H` with eigenvalue `d` has `(1 - d²) X_(0, j) = 0` on
-the columns `j : r` of both copies. -/
-private theorem row_eq_zero_of_lie_rankOneSpElement_eq_smul {d : ℝ}
-    {X : quaternionicUnitaryLieAlgebra Unit (Option r)}
-    (hX : ⁅rankOneSpElement r, X⁆ = d • X) (j : r) :
-    (1 - (d : ℂ) * d) * X.val (.inl (.inl ())) (.inl (.inr (some j))) = 0 ∧
-      (1 - (d : ℂ) * d) * X.val (.inl (.inl ())) (.inr (.inr (some j))) = 0 := by
-  have e1 := eigen_inl_inl_inl_inr_some hX j
-  have e2 := eigen_inl_inl_inr_inr_some hX j
-  have e3 := eigen_inl_inr_none_inl_inr_some hX j
-  have e4 := eigen_inl_inr_none_inr_inr_some hX j
-  exact ⟨by linear_combination e3 + (d : ℂ) * e1, by linear_combination e4 + (d : ℂ) * e2⟩
-
-/-- An eigenvector of `ad H` with eigenvalue `d ≠ 0` has `(4 - d²) X_(0, 0) = 0` and
-`(4 - d²) X_(0, n + 0) = 0`. -/
-private theorem block_eq_zero_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : d ≠ 0)
+/-- The first row of an eigenvector of `ad H` with eigenvalue `d`, `d² ≠ 1`, vanishes on the
+columns `j : r` of both copies. -/
+private theorem row_eq_zero_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd1 : d * d ≠ 1)
     {X : quaternionicUnitaryLieAlgebra Unit (Option r)}
     (hX : ⁅rankOneSpElement r, X⁆ = d • X) :
-    (4 - (d : ℂ) * d) * X.val (.inl (.inl ())) (.inl (.inl ())) = 0 ∧
-      (4 - (d : ℂ) * d) * X.val (.inl (.inl ())) (.inr (.inl ())) = 0 := by
+    (fun j ↦ X.val (.inl (.inl ())) (.inl (.inr (some j)))) = 0 ∧
+      (fun j ↦ X.val (.inl (.inl ())) (.inr (.inr (some j)))) = 0 := by
+  have hd1' : (1 - (d : ℂ) * d) ≠ 0 := by
+    rw [sub_ne_zero]; exact_mod_cast hd1.symm
+  refine ⟨funext fun j ↦ ?_, funext fun j ↦ ?_⟩
+  · have e1 := eigen_inl_inl_inl_inr_some hX j
+    have e3 := eigen_inl_inr_none_inl_inr_some hX j
+    exact (mul_eq_zero.mp (by linear_combination e3 + (d : ℂ) * e1)).resolve_left hd1'
+  · have e2 := eigen_inl_inl_inr_inr_some hX j
+    have e4 := eigen_inl_inr_none_inr_inr_some hX j
+    exact (mul_eq_zero.mp (by linear_combination e4 + (d : ℂ) * e2)).resolve_left hd1'
+
+/-- An eigenvector of `ad H` with eigenvalue `d ≠ 0`, `d² ≠ 4`, has `X_(0, 0) = 0` and
+`X_(0, n + 0) = 0`. -/
+private theorem block_eq_zero_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : d ≠ 0)
+    (hd4 : d * d ≠ 4) {X : quaternionicUnitaryLieAlgebra Unit (Option r)}
+    (hX : ⁅rankOneSpElement r, X⁆ = d • X) :
+    X.val (.inl (.inl ())) (.inl (.inl ())) = 0 ∧ X.val (.inl (.inl ())) (.inr (.inl ())) = 0 := by
   have b1 := eigen_inl_inl_inl_inl hX
   have b2 := eigen_inl_inl_inl_inr_none hX
   have b3 := eigen_inl_inr_none_inl_inl hX
@@ -820,7 +823,10 @@ private theorem block_eq_zero_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : d 
   have b8 := eigen_inl_inr_none_inr_inr_none hX
   have s1 := apply_inl_inl_inr_inr_none_of_mem_rankOneSp X
   have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd
-  refine ⟨mul_left_cancel₀ hd' ?_, mul_left_cancel₀ hd' ?_⟩
+  have hd4' : (4 - (d : ℂ) * d) ≠ 0 := by
+    rw [sub_ne_zero]; exact_mod_cast hd4.symm
+  refine ⟨(mul_eq_zero.mp (mul_left_cancel₀ hd' ?_)).resolve_left hd4',
+    (mul_eq_zero.mp (mul_left_cancel₀ hd' ?_)).resolve_left hd4'⟩
   · linear_combination ((d : ℂ) ^ 2 - 2) * b1 + (d : ℂ) * b3 - (d : ℂ) * b2 - 2 * b4
   · linear_combination ((d : ℂ) ^ 2 - 2) * b5 + 2 * (d : ℂ) * b6 + (d : ℂ) ^ 2 * s1 + 2 * b8
 
@@ -832,13 +838,7 @@ theorem eq_rankOneSpRootMap_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : d * 
     X = rankOneSpRootMap r d (fun j ↦ X.val (.inl (.inl ())) (.inl (.inr (some j))),
       fun j ↦ X.val (.inl (.inl ())) (.inr (.inr (some j)))) := by
   have hd0 : d ≠ 0 := by rintro rfl; simp at hd
-  have hd' : (d : ℂ) * d = 1 := by exact_mod_cast hd
-  obtain ⟨h1, h2⟩ := block_eq_zero_of_lie_rankOneSpElement_eq_smul hd0 hX
-  rw [hd'] at h1 h2
-  have h00 : X.val (.inl (.inl ())) (.inl (.inl ())) = 0 := by
-    linear_combination (1 / 3 : ℂ) * h1
-  have h02 : X.val (.inl (.inl ())) (.inr (.inl ())) = 0 := by
-    linear_combination (1 / 3 : ℂ) * h2
+  obtain ⟨h00, h02⟩ := block_eq_zero_of_lie_rankOneSpElement_eq_smul hd0 (by norm_num [hd]) hX
   conv_lhs => rw [eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul hd0 hX, h00, h02]
   simp [Prod.mk_zero_zero]
 
@@ -850,19 +850,7 @@ theorem eq_rankOneSpDoubleRootMap_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd 
     X = rankOneSpDoubleRootMap r (d / 2)
       ((X.val (.inl (.inl ())) (.inl (.inl ()))).im, X.val (.inl (.inl ())) (.inr (.inl ()))) := by
   have hd0 : d ≠ 0 := by rintro rfl; norm_num at hd
-  have hd' : (d : ℂ) * d = 4 := by exact_mod_cast hd
-  have hz : (fun j ↦ X.val (.inl (.inl ())) (.inl (.inr (some j)))) = 0 := by
-    funext j
-    have h := (row_eq_zero_of_lie_rankOneSpElement_eq_smul hX j).1
-    rw [hd'] at h
-    simpa using (by linear_combination (-1 / 3 : ℂ) * h :
-      X.val (.inl (.inl ())) (.inl (.inr (some j))) = 0)
-  have hw : (fun j ↦ X.val (.inl (.inl ())) (.inr (.inr (some j)))) = 0 := by
-    funext j
-    have h := (row_eq_zero_of_lie_rankOneSpElement_eq_smul hX j).2
-    rw [hd'] at h
-    simpa using (by linear_combination (-1 / 3 : ℂ) * h :
-      X.val (.inl (.inl ())) (.inr (.inr (some j))) = 0)
+  obtain ⟨hz, hw⟩ := row_eq_zero_of_lie_rankOneSpElement_eq_smul (by norm_num [hd]) hX
   conv_lhs => rw [eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul hd0 hX, hz, hw]
   simp [Prod.mk_zero_zero]
 
@@ -870,17 +858,9 @@ theorem eq_rankOneSpDoubleRootMap_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd 
 theorem eq_zero_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : d ≠ 0) (hd1 : d * d ≠ 1)
     (hd4 : d * d ≠ 4) {X : quaternionicUnitaryLieAlgebra Unit (Option r)}
     (hX : ⁅rankOneSpElement r, X⁆ = d • X) : X = 0 := by
-  have hd1' : (1 - (d : ℂ) * d) ≠ 0 := by
-    rw [sub_ne_zero]; exact_mod_cast hd1.symm
-  have hd4' : (4 - (d : ℂ) * d) ≠ 0 := by
-    rw [sub_ne_zero]; exact_mod_cast hd4.symm
-  have hz : (fun j ↦ X.val (.inl (.inl ())) (.inl (.inr (some j)))) = 0 := funext fun j ↦
-    (mul_eq_zero.mp (row_eq_zero_of_lie_rankOneSpElement_eq_smul hX j).1).resolve_left hd1'
-  have hw : (fun j ↦ X.val (.inl (.inl ())) (.inr (.inr (some j)))) = 0 := funext fun j ↦
-    (mul_eq_zero.mp (row_eq_zero_of_lie_rankOneSpElement_eq_smul hX j).2).resolve_left hd1'
-  obtain ⟨h1, h2⟩ := block_eq_zero_of_lie_rankOneSpElement_eq_smul hd hX
-  rw [eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul hd hX, hz, hw,
-    (mul_eq_zero.mp h1).resolve_left hd4', (mul_eq_zero.mp h2).resolve_left hd4']
+  obtain ⟨hz, hw⟩ := row_eq_zero_of_lie_rankOneSpElement_eq_smul hd1 hX
+  obtain ⟨h00, h02⟩ := block_eq_zero_of_lie_rankOneSpElement_eq_smul hd hd4 hX
+  rw [eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul hd hX, hz, hw, h00, h02]
   simp [Prod.mk_zero_zero]
 
 /-! ### Restricted roots and multiplicities -/
