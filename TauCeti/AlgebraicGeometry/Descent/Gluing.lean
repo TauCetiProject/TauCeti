@@ -95,6 +95,11 @@ private theorem range_pieceHom (V : J) :
   rw [pieceHom_hom_left, ← Scheme.Hom.coe_opensRange, Scheme.Hom.opensRange_comp_of_isIso,
     Scheme.Hom.coe_opensRange, Scheme.Opens.range_ι]
 
+private theorem pieceHom_hom_left_apply_mem (V : J) (z : ((Over.pullback p).obj (Y V)).left) :
+    (pieceHom Y g V).hom.left z ∈ 𝒱 V := by
+  rw [← SetLike.mem_coe, ← range_pieceHom Y g V]
+  exact ⟨z, rfl⟩
+
 /-- The morphism of descent data `Y V ×_S S' ⟶ Y W ×_S S'` factoring the piece over `V` through
 the piece over `W`. -/
 private noncomputable def transitionBaseChange {V W : J} (h : V ≤ W) :
@@ -118,6 +123,12 @@ private theorem eq_transitionBaseChange {V W : J} (h : V ≤ W)
   have h₂ := congrArg (fun f ↦ f.hom.left) (comp_transitionBaseChange Y g h)
   simp only [Hom.comp_hom, Over.comp_left] at h₁ h₂
   rw [h₁, h₂]
+
+/-- The image of the base change of a morphism `φ` over `S` is the preimage of the image of `φ`. -/
+private theorem range_baseChangeHom {A B : Over S} (φ : A ⟶ B) :
+    Set.range (baseChangeHom p φ).hom.left = pullback.fst B.hom p ⁻¹' Set.range φ.left := by
+  have := Scheme.image_preimage_eq_of_isPullback (isPullback_baseChangeHom p φ).flip Set.univ
+  rwa [Set.preimage_univ, Set.image_univ, Set.image_univ] at this
 
 variable [Surjective p] [Flat p] [QuasiCompact p]
 
@@ -170,9 +181,8 @@ private theorem range_baseChangeHom_transition {V W : J} (h : V ≤ W) :
       (pieceHom Y g W).hom.left ⁻¹' 𝒱 V := by
   refine subset_antisymm ?_ fun z hz ↦ ?_
   · rintro _ ⟨z, rfl⟩
-    rw [Set.mem_preimage, ← Scheme.Hom.comp_apply, comp_baseChangeHom_transition_left,
-      ← range_pieceHom Y g V]
-    exact ⟨z, rfl⟩
+    rw [Set.mem_preimage, ← Scheme.Hom.comp_apply, comp_baseChangeHom_transition_left]
+    exact pieceHom_hom_left_apply_mem Y g V z
   rw [Set.mem_preimage, ← range_pieceHom Y g V] at hz
   obtain ⟨z', hz'⟩ := hz
   rw [← comp_baseChangeHom_transition_left Y g h, Scheme.Hom.comp_apply] at hz'
@@ -183,10 +193,7 @@ map into `V`. -/
 private theorem preimage_range_transition {V W : J} (h : V ≤ W) :
     pullback.fst (Y W).hom p ⁻¹' Set.range (transition Y g h).left =
       (pieceHom Y g W).hom.left ⁻¹' 𝒱 V := by
-  have := Scheme.image_preimage_eq_of_isPullback
-    (isPullback_baseChangeHom p (transition Y g h)).flip Set.univ
-  rw [Set.preimage_univ, Set.image_univ, Set.image_univ] at this
-  rw [← this, range_baseChangeHom_transition]
+  rw [← range_baseChangeHom, range_baseChangeHom_transition]
 
 private theorem range_transition_inter_subset {V₁ V₂ W : J} (h₁ : V₁ ≤ W) (h₂ : V₂ ≤ W)
     (h : V₁ ⊓ V₂ ≤ W) :
@@ -255,6 +262,13 @@ private theorem transition_ιGlued {V W : J} (h : V ≤ W) :
 
 private instance (V : J) : IsOpenImmersion (ιGlued Y g V).left :=
   inferInstanceAs (IsOpenImmersion (colimit.ι (gluingFunctor Y g) V))
+
+/-- The base change of a transition morphism is compatible with the base changes of the
+inclusions of the pieces. -/
+private theorem baseChangeHom_transition_comp_ιGluedBaseChange {V W : J} (h : V ≤ W) :
+    (baseChangeHom p (transition Y g h)).hom.left ≫ (ιGluedBaseChange Y g W).hom.left =
+      (ιGluedBaseChange Y g V).hom.left := by
+  rw [← Over.comp_left, ← Hom.comp_hom, ← baseChangeHom_comp, transition_ιGlued]
 
 /-- The comparison `coverComparison` is compatible with the transition morphisms: any morphism
 `t` between the preimages of two pieces over the identity of `glued ×_S S'` is the base change of
@@ -354,11 +368,8 @@ private theorem exists_mem_range_ιGluedBaseChange (z : ((Over.pullback p).obj (
     ∃ V : J, z ∈ Set.range (ιGluedBaseChange Y g V).hom.left := by
   obtain ⟨V, y, hy⟩ :=
     Scheme.IsLocallyDirected.ι_jointly_surjective (gluingFunctor Y g) (pullback.fst _ p z)
-  have := Scheme.image_preimage_eq_of_isPullback
-    (isPullback_baseChangeHom p (ιGlued Y g V)).flip Set.univ
-  rw [Set.preimage_univ, Set.image_univ, Set.image_univ] at this
   refine ⟨V, ?_⟩
-  rw [this]
+  rw [range_baseChangeHom]
   exact ⟨y, hy⟩
 
 variable {Y g} in
@@ -369,23 +380,20 @@ private theorem mem_range_ιGluedBaseChange_iff {V : J}
     z ∈ Set.range (ιGluedBaseChange Y g V).hom.left ↔ (toX Y g).left z ∈ 𝒱 V := by
   refine ⟨?_, fun hz ↦ ?_⟩
   · rintro ⟨z, rfl⟩
-    rw [← Scheme.Hom.comp_apply, ιGluedBaseChange_toX, ← SetLike.mem_coe, ← range_pieceHom Y g V]
-    exact ⟨z, rfl⟩
+    rw [← Scheme.Hom.comp_apply, ιGluedBaseChange_toX]
+    exact pieceHom_hom_left_apply_mem Y g V z
   -- The point lies in the base change of some piece `W`, and then in that of `V ⊓ W`.
   obtain ⟨W, z, rfl⟩ := exists_mem_range_ιGluedBaseChange Y g z
   rw [← Scheme.Hom.comp_apply, ιGluedBaseChange_toX] at hz
-  have hW : (pieceHom Y g W).hom.left z ∈ 𝒱 W := by
-    rw [← SetLike.mem_coe, ← range_pieceHom Y g W]
-    exact ⟨z, rfl⟩
+  have hW := pieceHom_hom_left_apply_mem Y g W z
   have hz' : z ∈ Set.range (baseChangeHom p (transition Y g (inf_le_right : V ⊓ W ≤ W))).hom.left
     := by
     rw [range_baseChangeHom_transition, Set.mem_preimage, map_inf]
     exact ⟨hz, hW⟩
   obtain ⟨z', rfl⟩ := hz'
   refine ⟨(baseChangeHom p (transition Y g (inf_le_left : V ⊓ W ≤ V))).hom.left z', ?_⟩
-  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ← Over.comp_left, ← Over.comp_left,
-    ← Hom.comp_hom, ← Hom.comp_hom, ← baseChangeHom_comp, ← baseChangeHom_comp, transition_ιGlued,
-    transition_ιGlued]
+  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply,
+    baseChangeHom_transition_comp_ιGluedBaseChange, baseChangeHom_transition_comp_ιGluedBaseChange]
 
 /-- The map of action spaces `S' ×_S (Y V ×_S S') ⟶ S' ×_S (glued ×_S S')` induced by the base
 change of the inclusion of a piece. -/
