@@ -906,15 +906,11 @@ theorem ClassicalSymbol.continuousOn_iteratedFDeriv_coefficient_term_compAmplitu
       (Set.univ ×ˢ {q | q.2 ≠ 0}) := by
   set F : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P → V →L[ℂ] W :=
     fun s ↦ g (s.1.1, s.2) • (b.term j).coefficient (κ (s.1.1.1, s.2), M (s.1.1, s.2) s.1.2)
-  have hF : ContDiffOn ℝ ∞ F {s | s.1.2 ≠ 0} := fun s hs ↦
-    (contDiffAt_smul_coefficient_clm_apply (b.term j)
-      (G := fun s : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P ↦
-        g (s.1.1, s.2))
-      (pos := fun s ↦ κ (s.1.1.1, s.2)) (L := fun s ↦ M (s.1.1, s.2)) (ξ := fun s ↦ s.1.2)
-      (hg.comp (by fun_prop)) (hκ.comp (by fun_prop)) (hM.comp (by fun_prop)) (by fun_prop) hs
-      fun hw ↦ hgM _ (tsupport_comp_subset_preimage g
-        (f := fun s : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P ↦
-          (s.1.1, s.2)) (by fun_prop) hw)).contDiffWithinAt
+  have hF : ContDiffOn ℝ ∞ F {s | s.1.2 ≠ 0} :=
+    (HomogeneousSymbol.compAmplitudeFamilyUncurry hκ hM hg hgM
+      (b.term j)).contDiffOn_coefficient.comp
+      (f := fun s : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P ↦
+        ((s.1.1, s.2), s.1.2)) (by fun_prop : ContDiff ℝ ∞ _).contDiffOn fun _ hs ↦ hs
   have hU : IsOpen {s : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P |
       s.1.2 ≠ 0} :=
     isOpen_ne_fun (continuous_snd.comp continuous_fst) continuous_const
