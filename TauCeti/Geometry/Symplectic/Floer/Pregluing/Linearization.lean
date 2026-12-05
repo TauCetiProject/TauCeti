@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Strip.Glued.Index
+public import TauCeti.Analysis.Sobolev.Strip.Glued.GluingMap
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Fredholm.Criteria
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Analysis.Sobolev.Strip.Glued.Index
+import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
 

@@ -87,20 +87,6 @@ variable {R A B C E : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algeb
 
 section RTensorBox
 
-omit [DecidableEq Z] [DecidableEq U] in
-/-- The block matrix of `Q ⊗ [I_E]` on pure tensors `aᵢ ⊗ eᵢ`: its entry from `z ⊗ v` to `z' ⊗ v'`
-between the cut points `x ≤ x'` is the entry of the block matrix of `Q`, tensored with
-`ιE v * e_{x+1} ⋯ e_{x'} * ιE v'`. -/
-private theorem blockMatrix_rTensor_tmul_apply {n : ℕ} (a : Fin n → C) (e : Fin n → E)
-    (x x' : Fin (n + 1)) (p p' : Z × U) :
-    (Q.rTensor ιE hE hι hιι hsum).blockMatrix (fun i => a i ⊗ₜ[R] e i) x x' p p' =
-      Q.blockMatrix a x x' p.1 p'.1 ⊗ₜ[R] (ιE p.2 * (List.ofFn fun l : Fin ((x' : ℕ) - x) =>
-        e ⟨x + l, by have := x'.isLt; have := l.isLt; omega⟩).prod * ιE p'.2) := by
-  by_cases h : (x : ℕ) ≤ x'
-  · rw [blockMatrix_apply_of_le _ _ h, blockMatrix_apply_of_le _ _ h, rTensor_coeff_tmul_apply]
-  · rw [blockMatrix_apply_of_lt _ _ (not_le.mp h), blockMatrix_apply_of_lt _ _ (not_le.mp h),
-      Matrix.zero_apply, Matrix.zero_apply, TensorProduct.zero_tmul]
-
 omit [DecidableEq Y] [DecidableEq Z] [CharP R 2] in
 /-- The term of the coefficient of `P ⊠ Q` along a cut `x` with a decreasing step vanishes. -/
 private theorem coeff_blockMatrix_eq_zero_of_lt {n k : ℕ} (a : Fin n → C)

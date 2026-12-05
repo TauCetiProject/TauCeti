@@ -6,10 +6,10 @@ Authors: Tau Ceti
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Continuation
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Pfaff
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # The Jacobi function

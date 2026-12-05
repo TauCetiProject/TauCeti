@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.TransmissionLimit
+import TauCeti.Analysis.ODE.DiracSystem.Scattering.Constant
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 

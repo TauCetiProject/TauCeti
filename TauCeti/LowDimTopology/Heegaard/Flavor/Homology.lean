@@ -211,6 +211,20 @@ theorem infinityToPlus_mk
         LinearMap.map_mem_ker_of_comp_eq _ (H.mkQ_comp_infinityDifferential χ) z.property⟩ :=
   LinearMap.homologyMap_mk _ _ _ _ z
 
+/-- `HF⁻ → HF^∞` is the map induced on homology by the inclusion `CF⁻ → CF^∞`, in the form consumed
+by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mapRange_eq_minusToInfinity :
+    LinearMap.homologyMap _ h (restrictScalars_infinityDifferential_comp_self_eq_zero h)
+      (H.mapRange_linearMap_comp_minusDifferential χ) = H.minusToInfinity h :=
+  (rfl)
+
+/-- `HF^∞ → HF⁺` is the map induced on homology by the quotient map `CF^∞ → CF⁺`, in the form
+consumed by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mkQ_eq_infinityToPlus :
+    LinearMap.homologyMap (H.minusLattice (ZMod 2)).mkQ _ (plusDifferential_comp_self_eq_zero h)
+      (H.mkQ_comp_infinityDifferential χ) = H.infinityToPlus h :=
+  (rfl)
+
 end Homology
 
 section Localization
