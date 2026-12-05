@@ -199,6 +199,16 @@ theorem logarithmic_le_logarithmic_pow (I : Ideal A) (n : ℕ) :
     rw [pow_succ]
     exact (le_inf ih le_rfl).trans (logarithmic_inf_logarithmic_le_logarithmic_mul _ _)
 
+/-- A derivation `D` with `x i ∣ D (x i)` for every `i ∈ s` is logarithmic along the product
+`∏ i ∈ s, x i`. -/
+theorem mem_logarithmic_span_singleton_prod_of_dvd {ι : Type*} {s : Finset ι} {x : ι → A}
+    {D : Derivation R A A} (h : ∀ i ∈ s, x i ∣ D (x i)) :
+    D ∈ logarithmic R (Ideal.span {∏ i ∈ s, x i}) := by
+  rw [← Ideal.prod_span_singleton]
+  refine iInf_logarithmic_le_logarithmic_prod s _ ?_
+  simp only [Submodule.mem_iInf]
+  exact fun i hi ↦ mem_logarithmic_span_singleton_iff.mpr (h i hi)
+
 end Semiring
 
 variable {R : Type*} {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
@@ -208,15 +218,6 @@ variable {R : Type*} {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 section NormalCrossings
 
 variable {ι : Type*} {s : Finset ι} {x : ι → A}
-
-/-- A derivation `D` with `x i ∣ D (x i)` for every `i ∈ s` is logarithmic along the product
-`∏ i ∈ s, x i`. -/
-theorem mem_logarithmic_span_singleton_prod_of_dvd {D : Derivation R A A}
-    (h : ∀ i ∈ s, x i ∣ D (x i)) : D ∈ logarithmic R (Ideal.span {∏ i ∈ s, x i}) := by
-  rw [← Ideal.prod_span_singleton]
-  refine iInf_logarithmic_le_logarithmic_prod s _ ?_
-  simp only [Submodule.mem_iInf]
-  exact fun i hi ↦ mem_logarithmic_span_singleton_iff.mpr (h i hi)
 
 /-- Let each `x i` for `i ∈ s` cancel the product of the others, as prime, pairwise
 non-associated `x i` do (`Finset.dvd_of_dvd_prod_erase_mul_of_prime`). A derivation logarithmic

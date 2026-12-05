@@ -106,6 +106,7 @@ theorem extendOfIsLocalization_algebraMap (S : Submonoid A) [IsLocalization S T]
 
 /-- Extension of derivations to the localization `T` commutes with multiplication by elements of
 `A`. -/
+@[simp]
 theorem extendOfIsLocalization_smul_apply (S : Submonoid A) [IsLocalization S T] (a : A)
     (D : Derivation R A N) (t : T) :
     (a • D).extendOfIsLocalization S t = algebraMap A T a • D.extendOfIsLocalization S t :=
