@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -16,7 +17,8 @@ The canonical map `Spec 𝒪_{X,x} ⟶ X` identifies local rings at correspondin
 Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`.
 Together with `Scheme.range_fromSpecStalk`, this identifies height-one primes of a stalk
 with codimension-one generizations of its point, as needed to pass between local algebra
-and pointwise ramification conditions.
+and pointwise ramification conditions. Since its stalk maps are isomorphisms, the canonical map
+is flat (`Scheme.flat_fromSpecStalk`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -65,6 +67,11 @@ instance isIso_stalkMap_fromSpecStalk (X : Scheme.{u}) (x : X)
     -- scheme-level form to recognize the open immersion `hU.fromSpec`.
     exact inferInstanceAs (IsIso (hU.fromSpec.stalkMap _))
   · exact IsIso.comp_isIso' hloc inferInstance
+
+/-- The canonical map from the spectrum of a stalk is flat, since its stalk maps are
+isomorphisms. -/
+instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) :=
+  Flat.of_stalkMap _ fun _ ↦ RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso _)
 
 /-- The height of a prime in a stalk equals the local dimension of its image in the scheme. -/
 theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
