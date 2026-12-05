@@ -33,7 +33,7 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
 * `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
   `k`.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
-  `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
+  `ENNReal.le_mul_add_mul_of_le`, `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
   `ENNReal.coe_mul_le_coe_add_mul_add_mul`, `ENNReal.sum_natCast_mul_le_coe_mul`:
   bookkeeping for linear bounds `x ≤ c A` with coefficients in `ℝ≥0`.
@@ -161,6 +161,23 @@ theorem le_coe_mul_of_le_mul_mul {x a b A : ℝ≥0∞} {C M c : ℝ≥0} (h : x
   refine h.trans ?_
   rw [show (↑(C * M * c) : ℝ≥0∞) * A = C * M * (c * A) by push_cast; ring]
   gcongr
+
+/-- Combining `X ≤ L * Y`, `Y ≤ C₀ * (g' + W * w')`, `g' ≤ L * g`, `W ≤ c * V` and `w' ≤ L * w`
+with `1 ≤ c` into `X ≤ L ^ 2 * C₀ * c * (g + V * w)`. -/
+theorem le_mul_add_mul_of_le {X Y g g' W V w w' L C₀ c : ℝ≥0∞} (hc : 1 ≤ c)
+    (hX : X ≤ L * Y) (hY : Y ≤ C₀ * (g' + W * w')) (hg : g' ≤ L * g) (hW : W ≤ c * V)
+    (hw : w' ≤ L * w) :
+    X ≤ L ^ 2 * C₀ * c * (g + V * w) := by
+  have hsum : L * g + c * V * (L * w) ≤ L * c * (g + V * w) := by
+    rw [mul_add]
+    refine add_le_add ?_ (le_of_eq (by ring))
+    calc L * g = L * 1 * g := by rw [mul_one]
+      _ ≤ L * c * g := by gcongr
+  calc X ≤ L * (C₀ * (L * g + c * V * (L * w))) :=
+        hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right
+          (add_le_add hg (mul_le_mul' hW hw)) _)) _)
+    _ ≤ L * (C₀ * (L * c * (g + V * w))) := by gcongr
+    _ = L ^ 2 * C₀ * c * (g + V * w) := by ring
 
 /-- Absorbing a finite weight `W` into a linear bound: `x ≤ C (a' + W b')` with `a' ≤ a` and
 `b' ≤ b` gives `x ≤ (C max 1 W) (a + b)`, with coefficient in `ℝ≥0`. -/

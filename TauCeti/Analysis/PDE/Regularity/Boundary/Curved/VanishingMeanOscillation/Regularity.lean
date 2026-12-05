@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.Approximation
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
 import TauCeti.Analysis.PDE.Ellipticity.Mollification.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
 
 /-!
 # Global `W^{1,p}` regularity on a `C¹` domain for coefficients of vanishing mean oscillation
