@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Action.Group
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 
@@ -137,6 +138,29 @@ theorem act_inv_act (g : G) (w : W) : ρ.act g⁻¹ (ρ.act g w) = w := by
 @[simp]
 theorem act_act_inv (g : G) (w : W) : ρ.act g (ρ.act g⁻¹ w) = w := by
   rw [← act_mul_apply, mul_inv_cancel, act_one_apply]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- An element of the group acts by a semilinear equivalence over its automorphism of `B`. -/
+def toSemilinearEquiv (g : G) :
+    W ≃ₛₗ[(MulSemiringAction.toRingEquiv G B g : B →+* B)] W where
+  toFun := ρ.act g
+  invFun := ρ.act g⁻¹
+  left_inv := ρ.act_inv_act g
+  right_inv := ρ.act_act_inv g
+  map_add' := map_add (ρ.act g)
+  map_smul' := ρ.act_smul g
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+@[simp]
+theorem toSemilinearEquiv_apply (g : G) (x : W) :
+    ρ.toSemilinearEquiv g x = ρ.act g x :=
+  (rfl)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+@[simp]
+theorem toSemilinearEquiv_symm_apply (g : G) (x : W) :
+    (ρ.toSemilinearEquiv g).symm x = ρ.act g⁻¹ x :=
+  (rfl)
 
 end Group
 
