@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.BoundaryValue.WeightCrossing
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
-import TauCeti.Analysis.Fredholm.Stabilization
 
 /-!
 # Free endpoint variables on the trivial strip over a chord
@@ -30,29 +29,36 @@ extended into the strip by a cutoff `χ`, as in
 
 `D_extended (u, v) = D_B u + D_B (χ • v)`.
 
-Since the coefficient of the trivial strip is the constant operator `B`, the weighted image
-`exp w • χ' • ι v` of `χ • v` lies in `L²` for every free variable `v ∈ ker B`, every continuous
-weight and every cutoff whose derivative has compact support (`TauCeti.memLp_endTail_const`): the
-weighted-tail condition holds without any decay hypothesis. The declarations named below are in
-the namespace `TauCeti.PathSobolev`.
+In the weighted coordinates the free variables enter through the end-tail map
+`TauCeti.WeakDerivStep.endTailL w χ ι C hmem`. The index statements below hold for any such map,
+with any weight `w`, cutoffs `χ`, coefficient `C` and end tails satisfying the weighted-tail
+condition `hmem`, because the adjoined map has finite-dimensional domain. The extension
+`D_B (χ • v)` of the trivial strip itself is the case of the constant coefficient `C = fun _ ↦ B`
+and a weight `w` with `w' = λ`. There the weighted image `exp w • χ' • ι v` of `χ • v` lies in `L²`
+for every free variable `v ∈ ker B`, every continuous weight and every cutoff whose derivative has
+compact support (`TauCeti.memLp_endTail_const`), so `hmem` holds without any decay hypothesis. The
+declarations named below are in the namespace `TauCeti.PathSobolev`.
 
-* **The extended trivial strip is Fredholm**
-  (`isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL`) whenever the
-  weighted one is, that is when the limits `c±` of the slope are nonexceptional weights, and its
-  index is that of the weighted strip plus the dimensions of the spaces of free variables
+* **The extended strip for nonexceptional slope limits.** When the limits `c±` of the slope are
+  nonexceptional weights, the weighted strip is Fredholm
+  (`isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul`), hence so is every extension by
+  finitely many finite-dimensional spaces of free variables
+  (`ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional`), and the index is that of the
+  weighted strip plus the dimensions of the spaces of free variables
   (`index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL`).
 * **Small weights at a degenerate chord.** For a decay weight whose slopes `∓δ` at `∓∞` lie below
   every nonzero exceptional weight, as every small `δ` does
   (`exists_pos_forall_disjoint_map_dysonSeriesLeft`), the extended operator has index
   `-dim (Ψ(1) F₀ ∩ F₁) + ∑ i, dim K i`
   (`index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_neg_finrank_add`).
-  With the free variables `ker B` at each end of a finite family the index is
-  `(card ends - 1) dim (Ψ(1) F₀ ∩ F₁)`
-  (`index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_ker`). For the two ends
-  of the strip this is `dim (Ψ(1) F₀ ∩ F₁)`, the dimension of the family of constant strips at the
-  points of the clean intersection: the constant strip at `v ∈ ker B` is the free variable `v` at
-  both ends with the zero weighted path, which lies in the kernel of the extended operator when the
-  two cutoffs add up to `1` (`TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`).
+  With the free variables `ker B` attached through each cutoff of a finite family `κ` the index is
+  `(card κ - 1) dim (Ψ(1) F₀ ∩ F₁)`
+  (`index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_ker`). This is a numerical
+  identity for any cutoffs and coefficient. For the trivial strip, with `κ = Fin 2`, end cutoffs
+  adding up to `1` and `C = fun _ ↦ B`, it reads `dim (Ψ(1) F₀ ∩ F₁)`, the dimension of the family
+  of constant strips at the points of the clean intersection: the constant strip at `v ∈ ker B` is
+  the free variable `v` at both ends with the zero weighted path, which then lies in the kernel of
+  the extended operator (`TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`).
 
 ## References
 
@@ -104,27 +110,16 @@ variable {K : κ → Submodule ℝ (H1 F₀ F₁)} [∀ i, FiniteDimensional ℝ
   (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (valueL F₀ F₁) C v) 2)
 include hlam hbot htop hbot' htop' hAL
 
-/-- **The extended trivial strip over a chord is Fredholm.** Let `B = J (d/dt - A)` be the
-asymptotic operator of a chord and let `λ` be a continuous slope whose limits `c±` at `±∞` are
-nonexceptional weights: `Ψ_c±(1) F₀` and `F₁` are transverse, for the propagators `Ψ_c` of
-`w' = (S + c J⁻¹) w`. Adjoining to the weighted trivial strip
-`u ↦ (ι ∘ u)' + (B - λ(s) ι) u` finitely many finite-dimensional spaces of free endpoint variables,
-through their end tails, gives a Fredholm operator. -/
-theorem isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL :
-    ContinuousLinearMap.IsFredholm
-      (E := ↥(WeakDerivStep volume ⊤ 2 ((valueL F₀ F₁).compLpL 2 μ₀)) × Π i, K i)
-      ((WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).coprod
-        (WeakDerivStep.endTailL w χ (valueL F₀ F₁) C hmem)) :=
-  (isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul hJ hJinv hF₀ hF₁ hdim hA hS hSymm
-    hlam hbot htop hbot' htop' hAL).coprod_of_finiteDimensional
-    (WeakDerivStep.endTailL w χ (valueL F₀ F₁) C hmem)
-
 /-- **The index of the extended trivial strip over a chord.** Let `B = J (d/dt - A)` be the
 asymptotic operator of a chord and let `λ` be a continuous slope whose limits `c±` at `±∞` are
 nonexceptional weights. Adjoining to the weighted trivial strip
-`u ↦ (ι ∘ u)' + (B - λ(s) ι) u` free endpoint variables in finite-dimensional spaces `K i` gives
-an operator of index the sum of the dimensions of `Ψ_c(1) F₀ ∩ F₁` over `c ∈ (c₊, c₋)`, minus their
-sum over `c ∈ (c₋, c₊)`, plus `∑ i, dim K i`. -/
+`u ↦ (ι ∘ u)' + (B - λ(s) ι) u` free endpoint variables in finite-dimensional spaces `K i`, through
+any end tails `endTail w (χ i) ι C` satisfying the weighted-tail condition `hmem`, gives an
+operator of index the sum of the dimensions of `Ψ_c(1) F₀ ∩ F₁` over `c ∈ (c₊, c₋)`, minus their
+sum over `c ∈ (c₋, c₊)`, plus `∑ i, dim K i`. The extension `D_B (χ • v)` of the strip itself is
+the case `C = fun _ ↦ B` with `w' = λ`. The extended operator is Fredholm by
+`ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional` applied to
+`TauCeti.PathSobolev.isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul`. -/
 theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL :
     ContinuousLinearMap.index
       (E := ↥(WeakDerivStep volume ⊤ 2 ((valueL F₀ F₁).compLpL 2 μ₀)) × Π i, K i)
@@ -160,9 +155,10 @@ nonzero exceptional weight, as every small `δ` is
 (`TauCeti.PathSobolev.exists_pos_forall_disjoint_map_dysonSeriesLeft`). For every continuous slope
 `λ` with limits `-δ` at `-∞` and `δ` at `∞`, such as the slope of the decay weight `e^(δ |s|)`
 smoothed near `0`, adjoining to the weighted trivial strip free endpoint variables in
-finite-dimensional spaces `K i` gives an operator of index `-dim (Ψ(1) F₀ ∩ F₁) + ∑ i, dim K i`. It
-is Fredholm by
-`TauCeti.PathSobolev.isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL`. -/
+finite-dimensional spaces `K i`, through any end tails `endTail w (χ i) ι C` satisfying the
+weighted-tail condition `hmem`, gives an operator of index `-dim (Ψ(1) F₀ ∩ F₁) + ∑ i, dim K i`. It
+is Fredholm by `ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional` applied to
+`TauCeti.PathSobolev.isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul`. -/
 theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_neg_finrank_add
     {K : κ → Submodule ℝ (H1 F₀ F₁)} [∀ i, FiniteDimensional ℝ (K i)]
     (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (valueL F₀ F₁) C v) 2) :
@@ -184,10 +180,12 @@ theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_
 operator of a chord with propagator `Ψ` of `w' = S w`, so that `ker B` has the dimension of the
 clean intersection `Ψ(1) F₀ ∩ F₁`, and let `δ > 0` be smaller than every nonzero exceptional
 weight. For every continuous slope `λ` with limits `-δ` at `-∞` and `δ` at `∞`, adjoining to the
-weighted trivial strip the free endpoint variables `ker B` at each end of a finite family gives an
-operator of index `(card κ - 1) dim (Ψ(1) F₀ ∩ F₁)`. With one family of free variables at each of
-the two ends of the strip, the index is `dim (Ψ(1) F₀ ∩ F₁)`, the dimension of the family of
-constant strips. -/
+weighted trivial strip the free endpoint variables `ker B` through each cutoff `χ i` of a finite
+family, with any end tails `endTail w (χ i) ι C` satisfying the weighted-tail condition `hmem`,
+gives an operator of index `(card κ - 1) dim (Ψ(1) F₀ ∩ F₁)`. For the trivial strip itself, with
+`κ = Fin 2`, cutoffs at the two ends adding up to `1` and `C = fun _ ↦ B`, the index is
+`dim (Ψ(1) F₀ ∩ F₁)`, the dimension of the family of constant strips, which lie in the kernel by
+`TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`. -/
 theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_ker
     [FiniteDimensional ℝ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker]
     (hmem : ∀ i, ∀ v ∈ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker,
