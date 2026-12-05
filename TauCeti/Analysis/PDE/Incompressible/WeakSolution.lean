@@ -183,8 +183,8 @@ variable (φ : 𝓓((⊤ : Opens E), E))
 
 omit [FiniteDimensional ℝ E] in
 /-- The convective term `∫ ⟪v, (v·∇)φ⟫` is the quadratic form `⟪v, M v⟫` of the bounded operator
-`M v = (v·∇)φ` on `L²(E; E)`. -/
-private theorem integral_inner_fderiv_apply_eq (v : Lp E 2 μ) :
+`M v = (v·∇)φ` on `L²(E; E)`, the pointwise application of the class of `Dφ` in `L^∞`. -/
+theorem _root_.TestFunction.integral_inner_fderiv_apply_eq_inner_holderL (v : Lp E 2 μ) :
     ∫ x, ⟪v x, fderiv ℝ (φ : E → E) x (v x)⟫_ℝ ∂μ =
       ⟪v, (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
         (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) v⟫_ℝ := by
@@ -210,7 +210,7 @@ end Pairings
 namespace IsNavierStokesWeakSolution
 
 /-- A weak solution is essentially bounded in `L²(E; E)`. -/
-private theorem exists_ae_norm_le (h : IsNavierStokesWeakSolution ν f u₀ a b u) :
+theorem exists_ae_norm_le (h : IsNavierStokesWeakSolution ν f u₀ a b u) :
     ∃ C, ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 μ (u t)‖ ≤ C :=
   ⟨_, (ae_le_lpNorm_exponent_top h.memLp_top).mono fun t ht ↦ by
     rwa [← Submodule.norm_coe]⟩
@@ -238,7 +238,7 @@ theorem integrableOn_deriv (h : IsNavierStokesWeakSolution ν f u₀ a b u)
         (weakFDerivL E 2 μ)).integrable_comp (h.memLp.integrable one_le_two)
   have h₃ : IntegrableOn (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
       fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [integral_inner_fderiv_apply_eq]
+    simp_rw [TestFunction.integral_inner_fderiv_apply_eq_inner_holderL]
     exact ((innerSL ℝ).memLp_of_bilin ∞ h.memLp_top (M.comp_memLp' h.memLp_top)).integrable le_top
   exact (h₁.sub (h₂.const_mul ν)).add h₃
 

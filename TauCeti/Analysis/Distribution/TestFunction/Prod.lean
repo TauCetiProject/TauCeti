@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Topology.Algebra.Support
 
@@ -50,8 +51,9 @@ kernels are tested. On an open subset `W` of the `L^p` product `WithLp p (E × D
 * `TestFunction.lineDerivOp_prodSMulCLM`: the product rule for its directional derivatives.
 * `TestFunction.sliceRight`: the slice `y ↦ φ (x, y)` of a test function on a product, with its
   support `TestFunction.tsupport_sliceRight_subset`, derivative bound
-  `TestFunction.norm_iteratedFDeriv_sliceRight_le` and derivatives
-  `TestFunction.sliceRight_lineDerivOp_zero_prod`.
+  `TestFunction.norm_iteratedFDeriv_sliceRight_le`, derivatives
+  `TestFunction.sliceRight_lineDerivOp_zero_prod` and continuity in `x`
+  (`TestFunction.continuous_sliceRight`).
 * `TestFunction.tensor`: the tensor product `(x, y) ↦ φ x * ψ y` of complex test functions on
   `Ω` and `O`, with `TestFunction.tensor_apply`, its support `TestFunction.tsupport_tensor_subset`
   and its bilinearity. `TestFunction.postcompCLM_ofRealCLM_prodSMulCLM`: on real test functions it
@@ -223,6 +225,13 @@ theorem sliceRight_smul (c : ℝ) (φ : 𝓓(V, F)) (x : E) :
 theorem norm_iteratedFDeriv_sliceRight_le (φ : 𝓓(V, F)) (i : ℕ) (x : E) (y : D) :
     ‖iteratedFDeriv ℝ i (sliceRight hO φ x) y‖ ≤ ‖iteratedFDeriv ℝ i φ (x, y)‖ :=
   φ.contDiff.contDiffAt.norm_iteratedFDeriv_prod_right_le i (mod_cast le_top)
+
+/-- The slices of a test function on a product depend continuously on the slicing point, for the
+LF topology of the test functions on `O`. -/
+theorem continuous_sliceRight (φ : 𝓓(V, F)) : Continuous (sliceRight hO φ) :=
+  continuous_of_contDiff_uncurry (φ.hasCompactSupport.isCompact.image continuous_snd)
+    (fun _ ⟨_, hp, hpy⟩ ↦ hpy ▸ hO (φ.tsupport_subset hp))
+    (tsupport_sliceRight_subset_image_snd φ) (by simpa only [sliceRight_apply] using φ.contDiff)
 
 /-- Differentiating in the second variable commutes with taking slices:
 `∂_{(0, w)} φ (x, ·) = ∂_{w} (φ (x, ·))`. -/

@@ -43,6 +43,8 @@ total variation of a function and the perimeter of a set are suprema of the pair
   test function to a line is its directional derivative along the line.
 * `TestFunction.divergenceCLM_apply_eq_sum`: in a basis `b`, it is the sum of the derivatives of
   the coordinate functions `b.repr (φ ·) i` in the directions `b i`.
+* `TestFunction.divergenceCLM_apply_eq_sum_inner`: in an orthonormal basis `b` of an inner product
+  space, it is `∑ i, ⟪b i, ∂_{b i} φ⟫`.
 * `TauCeti.divergenceCLM_translateTestFunction`: the divergence of a translated test vector field
   is the translate of its divergence.
 * `TauCeti.integral_divergenceCLM_mul_congr_ae`: the pairing `∫ u div φ` only depends on `u`
@@ -146,6 +148,17 @@ theorem divergenceCLM_apply_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis �
       (φ.contDiff.differentiable (by simp) x).hasFDerivAt
   rw [(hd.hasLineDerivAt (b i)).lineDeriv]
   simp [LinearMap.toMatrix_apply]
+
+open scoped InnerProductSpace in
+/-- **The divergence in an orthonormal basis**: `div φ = ∑ i, ⟪b i, ∂_{b i} φ⟫`. -/
+theorem divergenceCLM_apply_eq_sum_inner {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {U : Opens H} {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ H) (φ : 𝓓(U, H)) (x : H) :
+    divergenceCLM φ x = ∑ i, ⟪b i, ∂_{b i} φ x⟫_ℝ := by
+  rw [divergenceCLM_apply, LinearMap.trace_eq_sum_inner _ b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [lineDerivOp_apply_eq_fderiv]
+  rfl
 
 end TestFunction
 
