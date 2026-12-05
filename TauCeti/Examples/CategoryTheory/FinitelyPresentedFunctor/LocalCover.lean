@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.Algebra.Category.FGModuleCat.Residue.Basic
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.CategoryTheory.FinitelyPresentedFunctor.AlmostSplit
 
 /-!
@@ -37,12 +38,13 @@ example (h : FGModuleCat.of R R ⟶ FGModuleCat.of R R) :
       h.hom.hom 1 ∈ maximalIdeal R := by
   -- `End B ≃ Rᵐᵒᵖ` sends `h` to `h 1`.
   let φ := (FGModuleCat.endRingEquiv (FGModuleCat.of R R)).trans (RingEquiv.moduleEndSelf R).symm
-  rw [simpleFunctorπ_app_eq_zero_iff, show h = (End.of h).asHom from rfl,
-    mem_jacobsonRadical_self_iff_not_isUnit, mem_maximalIdeal, mem_nonunits_iff, not_iff_not]
+  rw [simpleFunctorπ_app_eq_zero_iff, mem_jacobsonRadical_iff_not_isIso, mem_maximalIdeal,
+    mem_nonunits_iff, not_iff_not]
   have hφ : φ (End.of h) = MulOpposite.op (h.hom.hom 1) := by
     simp only [φ, RingEquiv.trans_apply, RingEquiv.moduleEndSelf_symm_apply]
     rw [FGModuleCat.endRingEquiv_apply]
-  exact (MulEquiv.isUnit_map φ).symm.trans (by rw [hφ, isUnit_op])
+  exact (isUnit_iff_isIso (End.of h)).symm.trans
+    ((MulEquiv.isUnit_map φ).symm.trans (by rw [hφ, isUnit_op]))
 
 /-- **At the residue field, the cover is zero** when `R` is not a field: every `h : k ⟶ B` is
 killed, since `𝔪` kills `k` but not `B`. -/
@@ -55,11 +57,8 @@ example (hR : maximalIdeal R ≠ ⊥) (h : residueFG R ⟶ FGModuleCat.of R R) :
   obtain ⟨ε, hε, hε₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hR
   set s := (inv h).hom.hom 1
   have hs : h.hom.hom s = 1 := by simp [s]
-  have hεs : ε • s = 0 := by
-    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective s
-    rw [← hr, ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, Ideal.Quotient.mk_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem, smul_eq_mul]
-    exact Ideal.mul_mem_right r _ hε
+  have hεs : ε • s = 0 :=
+    (maximalIdeal R).isTorsionBySet_of_isScalarTower (R ⧸ maximalIdeal R) (x := s) (a := ⟨ε, hε⟩)
   apply hε₀
   simpa [hs] using congr(h.hom.hom $hεs)
 
