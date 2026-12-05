@@ -187,22 +187,6 @@ private theorem cutoffPushforwardCLM_eq_sum_add {ι : Type*} [Fintype ι] (ρ : 
   simp only [add_sub_cancel, one_mul]
 
 omit [I.Boundaryless] in
-/-- If a distribution density `S` on `Y` vanishes on a set `O`, its reading in the preferred chart
-`c_α` vanishes on every open set `B` of the chart target which `c_α` reads in `O`. -/
-private theorem restrictCLM_densityReading_eq_zero {S : BundleTest J ℝ (Trivial Y ℝ) →L_c[ℝ] ℝ}
-    {O : Set Y} (hS : IsVanishingOn ⇑S O) (α : Y) {B : Opens E'}
-    (hB : ∀ w ∈ B, w ∈ (scalarDensityChart J α).target ∧ (scalarDensityChart J α).symm w ∈ O) :
-    (Distribution.restrictCLM (densityReading S α) : 𝓓'(B, ℂ)) = 0 := by
-  have h := Trivialization.isVanishingOn_chartComponent
-    (t := trivializationAt ℝ (Trivial Y ℝ) α) (scalarDensityChart J α)
-    (contMDiffOn_baseSetChart _ α) (by simp) hS 1
-  ext φ
-  rw [Distribution.restrictCLM_apply, densityReading_def]
-  refine h _ fun w hw ↦ ?_
-  rw [TestFunction.coe_monoCLM_of_le le_rfl fun w hw ↦ (hB w hw).1] at hw
-  exact hB w (φ.tsupport_subset hw)
-
-omit [I.Boundaryless] in
 /-- If `f` maps the support of `ψ` away from the points read in `B` by the preferred chart `c_α`,
 then the reading of `f_* (ψ T)` in `c_α` vanishes on `B`, for every `T`. -/
 private theorem restrictCLM_densityReading_cutoffPushforwardCLM_eq_zero {ψ : C^∞⟮I, X; ℝ⟯}
@@ -566,7 +550,8 @@ private theorem exists_continuous_restrictCLM_densityReading_pushforward {C : Se
   let B : Opens E' := ⟨c'.target ∩ c'.symm ⁻¹' ((f '' tsupport ⇑((1 - σ) * χ))ᶜ ∩ interior K),
     c'.isOpen_inter_preimage_symm (hZ.isOpen_compl.inter isOpen_interior)⟩
   have hB (w : E') (hw : w ∈ B) : w ∈ c'.target ∧
-      c'.symm w ∉ f '' tsupport ⇑((1 - σ) * χ) ∧ c'.symm w ∈ interior K := hw
+      c'.symm w ∉ f '' tsupport ⇑((1 - σ) * χ) ∧ c'.symm w ∈ interior K := by
+    simpa [B, mem_inter_iff, mem_preimage, mem_compl_iff, and_assoc] using hw
   refine ⟨B, ⟨hz, hyZ, mem_interior_iff_mem_nhds.2 hKy⟩, inter_subset_left, ?_⟩
   -- The pieces `ρ i χ` of the cutoff.
   have hpiece (i : Fin n) :=
@@ -586,10 +571,7 @@ private theorem exists_continuous_restrictCLM_densityReading_pushforward {C : Se
       sub_self]
   have hK := restrictCLM_densityReading_eq_zero hvan α (B := B)
     fun w hw ↦ ⟨(hB w hw).1, (hB w hw).2.2⟩
-  have hsub (S S' : BundleTest J ℝ (Trivial Y ℝ) →L_c[ℝ] ℝ) :
-      densityReading (S - S') α = densityReading S α - densityReading S' α := by
-    simpa using map_sub ((densityChartReadings J).read α) S S'
-  rw [hsub, map_sub, sub_eq_zero] at hK
+  rw [densityReading_sub, map_sub, sub_eq_zero] at hK
   -- Split `f_* (χ T)` along `χ = ∑ ρ i χ + (1 - σ) χ`.
   rw [hK, cutoffPushforwardCLM_eq_sum_add ρ hχ, densityReading_add, map_add,
     restrictCLM_densityReading_cutoffPushforwardCLM_eq_zero hχ.mul_left α
