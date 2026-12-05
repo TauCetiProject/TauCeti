@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 
@@ -19,7 +19,7 @@ cylinder `M × [0, 1]` and velocity field `X_t` (`TauCeti.Diffeotopy.velocity`).
 `u ↦ θ(X_u (φ_u x)) = θ(∂ₜ φ_u x)`.
 
 On the cylinder this is the pullback `Φ^* θ` on the unit time vector `∂ₜ` at `(x, u)`
-(`TauCeti.Diffeotopy.mpullback_cylinderMap_apply_unitTime`). For a continuous `θ` it is
+(`TauCeti.Diffeotopy.mpullback_cylinderMap_apply_unitTime`). For a smooth `θ` it is
 continuous at interior times (`TauCeti.Diffeotopy.continuousAt_apply_velocity`) and interval
 integrable over `[0, 1]` (`TauCeti.Diffeotopy.intervalIntegrable_apply_velocity`), being an
 integrand of the homotopy operator of `Φ^* θ`. Such time integrals are the primitives of the
@@ -73,7 +73,7 @@ theorem mpullback_cylinderMap_apply_unitTime (θ : RoughForm J M ℝ 1) (x : M) 
   rw [Subsingleton.elim i 0]
   exact congrArg _ (Matrix.cons_val_zero _ _)
 
-/-- At an interior time, a continuous one-form `θ` evaluated on the velocity field along the
+/-- At an interior time, a smooth one-form `θ` evaluated on the velocity field along the
 trajectory of `x` is continuous in time. -/
 theorem continuousAt_apply_velocity (θ : SmoothForm J M ℝ 1) (x : M) {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) 1) :
@@ -88,7 +88,7 @@ theorem continuousAt_apply_velocity (θ : SmoothForm J M ℝ 1) (x : M) {t : ℝ
   filter_upwards [Ioo_mem_nhds ht.1 ht.2] with u hu
   rw [Φ.curveVelocity_projIcc_eq_velocity (by simp) x hu]
 
-/-- A continuous one-form `θ` evaluated on the velocity `X_u (φ_u x) = ∂ₜ φ_u x` along the
+/-- A smooth one-form `θ` evaluated on the velocity `X_u (φ_u x) = ∂ₜ φ_u x` along the
 trajectory of `x` under a diffeotopy `φ_u` is interval integrable over the times `u ∈ [0, 1]`. -/
 theorem intervalIntegrable_apply_velocity (θ : SmoothForm J M ℝ 1) (x : M) :
     IntervalIntegrable (fun u ↦ θ.val (Φ (projIcc 0 1 zero_le_one u, x))

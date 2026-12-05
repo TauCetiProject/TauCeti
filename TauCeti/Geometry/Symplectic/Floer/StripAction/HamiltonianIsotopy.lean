@@ -187,15 +187,6 @@ theorem IsExactLagrangianMap.exists_movingPrimitiveTerm_eq_of_hasHamiltonian {f 
   rw [hfun, hK.mvfderiv_comp_subtypeVal_Icc_one, projIcc_val]
   ring
 
-/-- If a map `g` pulls `θ` back to the differential of `p`, as an exact Lagrangian map with
-primitive `p` does, then it pulls `-θ` back to the differential of `-p`: the convention of
-`TauCeti.lagrangianPathAction`, for the primitive `-θ` of `σ = -dθ`. -/
-private theorem mpullback_neg_eq_mextDeriv_neg {g : N → M} {p : N → ℝ}
-    (hg : mpullback J I g θ.val = mextDeriv (RoughForm.ofFunction J p)) :
-    mpullback J I g (-θ.val) = mextDeriv (RoughForm.ofFunction J fun y ↦ -p y) := by
-  have hp : (fun y ↦ -p y) = (-1 : ℝ) • p := funext fun y ↦ by simp
-  rw [hp, RoughForm.ofFunction_smul, mextDeriv_smul, ← hg, ← mpullback_smul, neg_one_smul]
-
 variable [FiniteDimensional ℝ E]
   {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀] [TopologicalSpace H₀]
   {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
@@ -251,9 +242,16 @@ theorem
   have key := hσ.integral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral_add hα hH hu
     (i₀ := fun _ ↦ i₀) (f₀ := fun _ y ↦ -h₀ y) (i₁ := fun s y ↦ Φ (β s, f₁ y))
     (f₁ := fun s y ↦ -k (y, β s)) (hi₀.comp mdifferentiable_snd) (hh₀.neg.comp contMDiff_snd)
-    (fun _ ↦ by rw [Submodule.coe_neg]; exact mpullback_neg_eq_mextDeriv_neg hL₀) hc₀ hi₁ hk₁
-    (fun s ↦ by rw [Submodule.coe_neg]; exact mpullback_neg_eq_mextDeriv_neg (hkL (β s))) hc₁ hab
-    hu₀ hu₁
+    -- Both boundary maps pull `-θ` back to `d` of the negated primitive: the pullback is linear,
+    -- and `d (-p) = d ((-1) • p) = -d p`.
+    (fun _ ↦ by
+      rw [Submodule.coe_neg, map_neg, hL₀, ← neg_one_smul ℝ (mextDeriv _), ← mextDeriv_smul,
+        ← RoughForm.ofFunction_smul]
+      exact congrArg _ (congrArg _ (funext fun y ↦ neg_one_smul ℝ (h₀ y)))) hc₀ hi₁ hk₁
+    (fun s ↦ by
+      rw [Submodule.coe_neg, map_neg, hkL (β s), ← neg_one_smul ℝ (mextDeriv _), ← mextDeriv_smul,
+        ← RoughForm.ofFunction_smul]
+      exact congrArg _ (congrArg _ (funext fun y ↦ neg_one_smul ℝ (k (y, β s))))) hc₁ hab hu₀ hu₁
   rw [key, Submodule.coe_neg]
   -- The first Lagrangian is fixed, and the second has the moving-primitive terms `hK`.
   simp only [movingPrimitiveTerm_const, intervalIntegral.integral_zero, hK,

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
-public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.VelocityForm
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Form
 
 /-!
 # Hamiltonian isotopies of exact symplectic manifolds are exact
@@ -36,7 +36,7 @@ time derivative is `θ(X_t (φ_t x)) - F (x, t)`. In terms of `H_t = F_t ∘ φ_
 classical `d/dt (φ_t^* θ) = φ_t^* (L_{X_t} θ) = d ((θ(X_t) - H_t) ∘ φ_t)`. The one-form `θ` on
 the velocity along a trajectory is interval integrable in time
 (`TauCeti.Diffeotopy.intervalIntegrable_apply_velocity`, in
-`TauCeti.Geometry.Diffeomorphism.Diffeotopy.VelocityForm`). A primitive smooth in the time, with
+`TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Form`). A primitive smooth in the time, with
 this time derivative, is what the action of a moving exact Lagrangian `φ_t(L)` needs, for instance
 in the energy identity of continuation strips between such Lagrangians.
 
@@ -244,19 +244,6 @@ private theorem homotopyOperator_mpullback_rescale_apply
     exact (ContinuousAlternatingMap.vecCons_smul _ _ _ _).trans (smul_eq_mul _ _)
   rw [intervalIntegral.integral_congr key, intervalIntegral.integral_const_mul,
     intervalIntegral.mul_integral_comp_mul_right, zero_mul, one_mul]
-
-omit [IsManifold J ∞ M] in
-/-- On the unit time vector `∂ₜ` at `(x, u)`, the one-form `F dt` is `F (x, u)`. -/
-private theorem smulTimeForm_apply_unitTime (F : M × unitInterval → ℝ) (x : M) (u : ℝ) :
-    smulTimeForm J F (x, projIcc 0 1 zero_le_one u)
-        ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u))) :
-          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one u))] =
-      F (x, projIcc 0 1 zero_le_one u) := by
-  rw [smulTimeForm_apply]
-  have h1 : mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) (projIcc 0 1 zero_le_one u)
-      (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u)) = 1 :=
-    mfderiv_subtypeVal_Icc_one _
-  exact (congrArg (F (x, projIcc 0 1 zero_le_one u) * ·) h1).trans (mul_one _)
 
 /-- **Hamiltonian isotopies of exact symplectic manifolds are exact at every time, with a primitive
 depending smoothly on time.** If `σ = -dθ` and the diffeotopy `φ_t` has a Hamiltonian `F` for `σ`,
