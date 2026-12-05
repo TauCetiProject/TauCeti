@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.SelfDual
+public import TauCeti.NumberTheory.ModularForms.SelfDual.Basic
 public import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -69,10 +69,9 @@ theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
     rw [hfix, hc]
     constructor
     · intro hi n _
-      by_cases h : n = 0 <;> simp [TauCeti.UpperHalfPlane.qExpansion_const_coeff, h, hi]
+      by_cases h : n = 0 <;> simp [PowerSeries.coeff_C, h, hi]
     · intro hr
-      simpa [TauCeti.UpperHalfPlane.qExpansion_const_coeff] using
-        hr 0 (by simp [ModularForm.sturmLength_def])
+      simpa using hr 0 (by simp [ModularForm.sturmLength_def])
 
 /-- At a reflection-stable level, use the width and Sturm length of the original group. -/
 theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength
@@ -96,9 +95,6 @@ end ModularFormClass
 
 open ModularForm EisensteinSeries
 
-private theorem fullLevel_le_conjAct_inv_J : 𝒮ℒ ≤ ConjAct.toConjAct J⁻¹ • 𝒮ℒ := by
-  simpa only [Gamma1_one_map_eq_SL] using Gamma1_map_le_conjAct_inv_J 1
-
 -- In weight four the constant term is the entire Sturm test.
 example : sturmLength 𝒮ℒ 4 = 1 ∧ (qExpansion 1 E₄).coeff 0 = 1 ∧
     (qExpansion 1 (Complex.I • E₄)).coeff 0 = Complex.I ∧
@@ -109,23 +105,23 @@ example : sturmLength 𝒮ℒ 4 = 1 ∧ (qExpansion 1 E₄).coeff 0 = 1 ∧
   have hlen : sturmLength 𝒮ℒ 4 = 1 := by norm_num [sturmLength_def, Subgroup.subgroupOf_self]
   refine ⟨hlen, h₀, hi, fun hf ↦ ?_⟩
   have hr := (ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength
-    fullLevel_le_conjAct_inv_J _).mp hf 0 (by omega)
+    SL_le_conjAct_inv_J _).mp hf 0 (by omega)
   simp [hi] at hr
 
 -- In weight twelve the constant term of iΔ passes, but its last tested coefficient fails.
 example : sturmLength 𝒮ℒ 12 = 2 ∧ (qExpansion 1 (Complex.I • CuspForm.discriminant)).coeff 0 = 0 ∧
     (qExpansion 1 (Complex.I • CuspForm.discriminant)).coeff 1 = Complex.I ∧
     ¬ ModularFormClass.IsSelfDual (Complex.I • CuspForm.discriminant) := by
-  have hq := ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL Complex.I
-    CuspForm.discriminant
+  have hq (n : ℕ) : (qExpansion 1 (Complex.I • CuspForm.discriminant)).coeff n =
+      Complex.I * (qExpansion 1 discriminant).coeff n := by
+    rw [ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL, PowerSeries.coeff_smul,
+      CuspForm.coe_discriminant, smul_eq_mul]
   have h₁ : (qExpansion 1 (Complex.I • CuspForm.discriminant)).coeff 1 = Complex.I := by
-    rw [hq, PowerSeries.coeff_smul, CuspForm.coe_discriminant,
-      discriminant_qExpansion_coeff_one, smul_eq_mul, mul_one]
+    simp only [hq, discriminant_qExpansion_coeff_one, mul_one]
   have hlen : sturmLength 𝒮ℒ 12 = 2 := by norm_num [sturmLength_def, Subgroup.subgroupOf_self]
   refine ⟨hlen, ?_, h₁, fun hf ↦ ?_⟩
-  · rw [hq, PowerSeries.coeff_smul, CuspForm.coe_discriminant,
-      TauCeti.ModularForm.discriminant_qExpansion_coeff_zero, smul_zero]
+  · simp only [hq, TauCeti.ModularForm.discriminant_qExpansion_coeff_zero, mul_zero]
   · have hr := (ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength
-      fullLevel_le_conjAct_inv_J _).mp hf 1 (by omega)
-    rw [Subgroup.strictWidthInfty_SL2Z, FunLike.coe_smul, h₁] at hr
-    exact one_ne_zero hr
+      SL_le_conjAct_inv_J _).mp hf 1 (by omega)
+    simp only [Subgroup.strictWidthInfty_SL2Z, FunLike.coe_smul, h₁, Complex.I_im,
+      one_ne_zero] at hr

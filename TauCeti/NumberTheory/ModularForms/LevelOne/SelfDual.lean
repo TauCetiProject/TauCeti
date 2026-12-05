@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
-public import TauCeti.NumberTheory.ModularForms.SelfDual
+public import TauCeti.NumberTheory.ModularForms.SelfDual.Basic
 
 /-!
 # Self-duality of level-one Eisenstein series

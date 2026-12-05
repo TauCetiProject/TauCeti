@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
-public import TauCeti.NumberTheory.ModularForms.SelfDual
+public import TauCeti.NumberTheory.ModularForms.SelfDual.Basic
 
 /-!
 # Self-dual newforms

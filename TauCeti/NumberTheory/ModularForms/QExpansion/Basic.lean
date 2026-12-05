@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import TauCeti.Topology.LimUnder
 
 /-!
@@ -262,6 +263,30 @@ theorem UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
     simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
       using hcoeff)
 
+open Filter Complex Topology in
+/-- A modular form with nondiscrete strict periods is constant on the upper half-plane. -/
+theorem _root_.ModularFormClass.exists_const_of_not_discrete_strictPeriods
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
+    [ModularFormClass F Γ k] (f : F) (hd : ¬ DiscreteTopology Γ.strictPeriods) :
+    ∃ c : ℂ, ⇑f = fun _ ↦ c := by
+  have hdense : Dense (Γ.strictPeriods : Set ℝ) :=
+    AddSubgroup.dense_iff_not_isAddCyclic.mpr
+      (hd ∘ AddSubgroup.isAddCyclic_iff_discreteTopology.mp)
+  let g := f ∘ ofComplex
+  have hg : AnalyticOnNhd ℂ g upperHalfPlaneSet :=
+    (UpperHalfPlane.mdifferentiable_iff.mp (ModularFormClass.holo f)).analyticOnNhd
+      isOpen_upperHalfPlaneSet
+  have ht : Tendsto (fun t : ℝ ↦ I + (t : ℂ)) (𝓝[≠] 0) (𝓝[≠] I) := by
+    have hc : Continuous (fun t : ℝ ↦ I + (t : ℂ)) := by fun_prop
+    simpa only [ofReal_zero, add_zero] using (hc.continuousWithinAt (x := 0)).tendsto_nhdsWithin
+      (s := ({0}ᶜ : Set ℝ)) (t := ({I}ᶜ : Set ℂ)) (fun t ht ↦ by simpa using ht)
+  have hp : ∃ᶠ t in 𝓝[≠] (0 : ℝ), t ∈ Γ.strictPeriods :=
+    mem_closure_ne_iff_frequently_within.mp ((hdense.sdiff_singleton 0) 0)
+  have he := hg.eqOn_of_preconnected_of_frequently_eq (g := fun _ ↦ g I) analyticOnNhd_const
+    (convex_halfSpace_im_gt 0).isPreconnected (z₀ := I) (by simp [upperHalfPlaneSet])
+    (ht.frequently (hp.mono fun t ht ↦ SlashInvariantFormClass.periodic_comp_ofComplex f ht I))
+  exact ⟨g I, funext fun z ↦ by simpa [g] using he z.im_pos⟩
+
 /-- The cusp function of a constant function is constant. -/
 @[simp]
 theorem UpperHalfPlane.cuspFunction_const (h : ℝ) (c : ℂ) :
@@ -272,10 +297,12 @@ theorem UpperHalfPlane.cuspFunction_const (h : ℝ) (c : ℂ) :
   rw [cuspFunction, Function.Periodic.cuspFunction, h_lim]
   exact Function.update_eq_self 0 (fun _ ↦ c)
 
-/-- The constant function has only its constant term in the `q`-expansion at any period. -/
-theorem UpperHalfPlane.qExpansion_const_coeff (h : ℝ) (c : ℂ) (n : ℕ) :
-    (qExpansion h (fun _ ↦ c)).coeff n = if n = 0 then c else 0 := by
-  rw [qExpansion_coeff, UpperHalfPlane.cuspFunction_const, iteratedDeriv_const]
+/-- The `q`-expansion of a constant function at any period is the constant series. -/
+@[simp]
+theorem UpperHalfPlane.qExpansion_const (h : ℝ) (c : ℂ) :
+    qExpansion h (fun _ ↦ c) = PowerSeries.C c := by
+  ext n
+  rw [PowerSeries.coeff_C, qExpansion_coeff, UpperHalfPlane.cuspFunction_const, iteratedDeriv_const]
   split_ifs <;> simp_all
 
 /-- For `h ≤ 0`, the cusp function of `f` is constant near `0`, taking the value of `f` at the junk
