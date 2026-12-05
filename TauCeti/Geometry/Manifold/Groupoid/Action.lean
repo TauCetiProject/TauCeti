@@ -358,7 +358,8 @@ instance isLieGroupoidAction_totalRight :
   contMDiff_act := by
     let := actionDomainChartedSpace I J (contMDiff_target I J C)
     have hemb := (isSmoothEmbedding_coe_actionDomain I J (contMDiff_target I J C)).contMDiff
-    exact hemb.snd.totalComp I J C le_rfl hemb.fst fun q ↦ q.property.symm
+    simpa only [GroupoidAction.act_totalRight] using
+      hemb.snd.totalComp I J C le_rfl hemb.fst fun q ↦ q.property.symm
 
 end IsLieGroupoid
 
