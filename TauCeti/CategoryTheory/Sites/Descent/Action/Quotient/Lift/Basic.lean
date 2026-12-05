@@ -22,9 +22,9 @@ labelled `g⁻¹`), simply transitively (`Lift.bijective_smul_prod`), compatibly
 along a single map (`Lift.pullback_smul`), and every object of `[X/G]` has lifts locally
 (`exists_covering_nonempty_lift`). These are the ingredients of the statement that `π` is a
 `G`-torsor (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action). The functoriality of
-`Lift.pullback` and the presheaf of lifts are in `Lift/Presheaf.lean`, and its sheaf property is
-in `Lift/Sheaf.lean` (`isSheaf_liftPresheaf`, `liftSheaf`); packaging the lifts as a torsor under
-the sheaf of points of `G` is not done here.
+`Lift.pullback` and the presheaf of lifts are in `Lift/Presheaf.lean`, its sheaf property is in
+`Lift/Sheaf.lean` (`isSheaf_liftPresheaf`, `liftSheaf`), and its packaging as a torsor under the
+sheaf of points of `G` on the slice is in `Lift/Torsor.lean` (`liftTorsor`).
 
 ## Main definitions and results
 

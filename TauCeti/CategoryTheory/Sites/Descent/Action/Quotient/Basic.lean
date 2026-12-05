@@ -437,8 +437,7 @@ theorem mapComp'_hom_app_comp_map_pointPullbackIso_hom {W : C} (x : T ⟶ X) (f 
       eqToHom (congrArg (point J (G := G)) ((Category.assoc h f x).trans (congrArg (h ≫ ·) p))) ≫
         (pointPullbackIso J y h).inv := by
   subst p
-  rw [eqToHom_refl, Category.comp_id, ← Category.assoc, pointPullbackIso_comp_hom,
-    Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  simp only [eqToHom_refl, Category.comp_id, reassoc_of% pointPullbackIso_comp_hom, Iso.hom_inv_id]
 
 /-- Every quotient object is locally in the essential image of the projection
 (cf. the construction in Stacks, Lemmas 044R and 044S). -/
