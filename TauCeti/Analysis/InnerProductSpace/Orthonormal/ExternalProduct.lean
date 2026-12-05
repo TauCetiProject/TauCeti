@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Orthonormal.CalibratedFrame
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ExternalProduct
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Prod
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # External products of forms on orthogonal direct sums
@@ -255,10 +256,8 @@ private theorem exists_ιMulti_eq_smul_of_isCalibratedFrame_externalProduct
   let τ : Fin (k + l) → WithLp 2 (E × F) := fun i ↦ c i
   have hτ : Orthonormal ℝ τ := c.orthonormal.comp_linearIsometry (Submodule.subtypeₗᵢ _)
   have hmem (j : Fin (k + l)) : u j ∈ Submodule.span ℝ (Set.range τ) := by
-    have h := congrArg Subtype.val (c.sum_repr' ⟨u j, Submodule.subset_span ⟨j, rfl⟩⟩)
-    simp only [Submodule.coe_sum, Submodule.coe_smul] at h
-    rw [← h]
-    exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+    simpa [τ, OrthonormalBasis.coe_toBasis] using
+      (c.toBasis.span_range_coe).ge (Submodule.subset_span ⟨j, rfl⟩)
   have hιu := (ιMulti ℝ (k + l)).map_eq_frameSign_smul_of_mem_span hτ hu.orthonormal hmem
   have hvalu := (externalProduct φ ψ).toAlternatingMap.map_eq_frameSign_smul_of_mem_span hτ
     hu.orthonormal hmem
