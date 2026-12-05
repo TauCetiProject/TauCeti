@@ -18,7 +18,7 @@ the spectral integral of the product symbol.
 
 ## References
 
-* W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Theorem 13.24(c).
+* W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Theorem 13.24.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Theorem 4.16.
 -/
 
@@ -47,7 +47,7 @@ theorem spectralIntegral_apply_mem_spectralIntegral_domain_iff (P : ProjValMeasu
 
 /-- For `x ∈ Dom(g(P))` with `g(P) x ∈ Dom(f(P))`, the composition acts as
 `f(P) (g(P) x) = (f * g)(P) x`. Both symbols may be unbounded. -/
-theorem spectralIntegral_mul_apply (P : ProjValMeasure X H)
+theorem spectralIntegral_apply_spectralIntegral_apply (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
     (x : (P.spectralIntegral g hg).domain)
     (hx : P.spectralIntegral g hg x ∈ (P.spectralIntegral f hf).domain) :
