@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # Ends of the pair of pants read through affine maps
@@ -186,9 +187,7 @@ theorem det_fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a :
       4 * Real.pi ^ 2 * ‖equivRealProdCLM.symm
         ((realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ) - (c + a * q.endCenter)‖ ^ 2 := by
   -- The Jacobian of a composition is the product of the Jacobians.
-  have hdet (f g : ℝ × ℝ →L[ℝ] ℝ × ℝ) : (f.comp g).det = f.det * g.det := by
-    simp only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp]
-  rw [fderiv_realChart_add_mul_comp_positiveEndChart, hdet,
+  rw [fderiv_realChart_add_mul_comp_positiveEndChart, ContinuousLinearMap.det_comp,
     TauCeti.Complex.det_fderiv_realChart ((hasDerivAt_const_mul a).const_add c),
     det_fderiv_positiveEndChart]
   -- It remains to see `|a|² · 4π² |φ'_q(ζ) - c_q|² = 4π² |(c + a φ'_q(ζ)) - (c + a c_q)|²`.
