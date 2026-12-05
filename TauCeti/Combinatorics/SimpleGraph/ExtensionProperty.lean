@@ -20,6 +20,7 @@ set, has the extension property.
 
 ## Main definitions
 
+* `SimpleGraph.IsExtensionWitness`: a vertex serving a single extension request.
 * `SimpleGraph.HasExtensionProperty`: the extension property.
 * `TauCeti.radoGraph`: the Rado graph on `ℕ`.
 
@@ -49,6 +50,40 @@ namespace SimpleGraph
 
 variable {G : SimpleGraph V}
 
+/-- A vertex `z` witnesses the extension request `(s, t)` in `G` if it lies outside `t`, is
+adjacent to every vertex of `s` and to no vertex of `t`. The absence of loops also forces `z`
+outside `s` (`SimpleGraph.IsExtensionWitness.notMem_left`). -/
+def IsExtensionWitness (G : SimpleGraph V) (s t : Finset V) (z : V) : Prop :=
+  z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w
+
+/-- A witness lies outside the negative set, is adjacent to all of the positive set and to none
+of the negative set. -/
+theorem isExtensionWitness_iff {s t : Finset V} {z : V} :
+    G.IsExtensionWitness s t z ↔ z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w :=
+  Iff.rfl
+
+/-- Every vertex witnesses the empty request. -/
+@[simp]
+theorem isExtensionWitness_empty_empty (G : SimpleGraph V) (z : V) :
+    G.IsExtensionWitness ∅ ∅ z := by
+  simp [isExtensionWitness_iff]
+
+/-- A witness lies outside the positive set, since simple graphs have no loops. -/
+theorem IsExtensionWitness.notMem_left {s t : Finset V} {z : V}
+    (h : G.IsExtensionWitness s t z) : z ∉ s :=
+  fun hz => G.irrefl (h.2.1 z hz)
+
+/-- A witness lies outside the negative set. -/
+theorem IsExtensionWitness.notMem_right {s t : Finset V} {z : V}
+    (h : G.IsExtensionWitness s t z) : z ∉ t :=
+  h.1
+
+/-- A witness of a request witnesses every smaller request. -/
+theorem IsExtensionWitness.mono {s t s' t' : Finset V} {z : V}
+    (h : G.IsExtensionWitness s t z) (hs : s' ⊆ s) (ht : t' ⊆ t) :
+    G.IsExtensionWitness s' t' z :=
+  ⟨fun hz => h.1 (ht hz), fun u hu => h.2.1 u (hs hu), fun w hw => h.2.2 w (ht hw)⟩
+
 /-- A simple graph has the extension property when for any two disjoint finite sets of vertices
 `s` and `t` there is a vertex outside `t` adjacent to every vertex of `s` and to no vertex of
 `t`. Such a vertex also lies outside `s`, since the graph has no loops. -/
@@ -59,6 +94,11 @@ def HasExtensionProperty (G : SimpleGraph V) : Prop :=
 /-- Unfolding the extension property. -/
 theorem hasExtensionProperty_def : G.HasExtensionProperty ↔ ∀ s t : Finset V, Disjoint s t →
     ∃ z, z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w := Iff.rfl
+
+/-- The extension property asks for a witness of every disjoint request. -/
+theorem hasExtensionProperty_iff_exists_isExtensionWitness :
+    G.HasExtensionProperty ↔ ∀ s t : Finset V, Disjoint s t → ∃ z, G.IsExtensionWitness s t z :=
+  Iff.rfl
 
 namespace HasExtensionProperty
 

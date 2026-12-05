@@ -14,6 +14,9 @@ public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
 `SimpleGraph.HasExtensionProperty` to a given total size.
 `SimpleGraph.HasExtensionPropertyUpTo.mono` lowers the bound, and
 `SimpleGraph.hasExtensionProperty_iff` characterizes full extension by all finite bounds.
+
+Bounded extension asks for a `SimpleGraph.IsExtensionWitness` of every small disjoint request
+(`SimpleGraph.hasExtensionPropertyUpTo_iff_exists_isExtensionWitness`).
 -/
 
 public section
@@ -35,6 +38,12 @@ theorem hasExtensionPropertyUpTo_def (G : SimpleGraph V) (d : ℕ) :
     G.HasExtensionPropertyUpTo d ↔
       ∀ s t : Finset V, Disjoint s t → s.card + t.card ≤ d →
         ∃ z, z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w := Iff.rfl
+
+/-- Bounded extension asks for a witness of every disjoint request of size at most `d`. -/
+theorem hasExtensionPropertyUpTo_iff_exists_isExtensionWitness (G : SimpleGraph V) (d : ℕ) :
+    G.HasExtensionPropertyUpTo d ↔
+      ∀ s t : Finset V, Disjoint s t → s.card + t.card ≤ d → ∃ z, G.IsExtensionWitness s t z := by
+  simp only [hasExtensionPropertyUpTo_def, isExtensionWitness_iff]
 
 /-- The bounded extension property becomes stronger as the bound increases. -/
 theorem hasExtensionPropertyUpTo_antitone (G : SimpleGraph V) :
