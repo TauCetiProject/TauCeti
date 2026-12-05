@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import TauCeti.MeasureTheory.Function.Lp.Order
@@ -67,7 +68,9 @@ product space is the sum of their second moments
 `∫ ⟪y, p₀⟫ = ∫ ⟪g - w, η⟫` (`TauCeti.integral_inner_eq_integral_inner_sub_of_inner_eq_add`).
 If `‖b‖ ≤ w`, then `|⟪b, g⟫ f| ≤ w ‖g‖ |f|` (`TauCeti.norm_inner_mul_le_of_norm_le`), and
 integrating, `-∫ ⟪b, g⟫ f ≤ ∫ w ‖g‖ |f|` (`TauCeti.neg_integral_inner_mul_le`); this bounds the
-drift term of the weak form of an elliptic operator.
+drift term of the weak form of an elliptic operator. If `W` is square integrable and the operator
+field `A` is essentially bounded, then `|∫ ⟪W, A W⟫| ≤ ‖A‖_∞ ∫ ‖W‖²`
+(`TauCeti.abs_integral_inner_apply_le`).
 The integral of `⟪f x, c⟫` is `⟪∫ f, c⟫` (`integral_inner_left`), the counterpart of Mathlib's
 `integral_inner` with the integrand in the left slot, the pairing `∫ ⟪f, g⟫` is conjugate
 symmetric (`integral_inner_conj_symm`), and the integral of the Hilbert space
@@ -547,6 +550,23 @@ theorem neg_integral_inner_mul_le {α E : Type*} [MeasurableSpace α] {μ : Meas
   rw [← Real.norm_eq_abs]
   exact norm_integral_le_of_norm_le hint
     (hb.mono fun x hx ↦ norm_inner_mul_le_of_norm_le hx (g x) (f x))
+
+/-- **Bounding a quadratic form by an essentially bounded operator field.** If `W` is square
+integrable and the operator field `A` is essentially bounded, then
+`|∫ ⟪W, A W⟫| ≤ ‖A‖_∞ ∫ ‖W‖²`. With `A = ∇U` this bounds the stretching term `∫ ⟪W, (W·∇)U⟫`
+of an `L²` energy estimate for a difference of velocity fields. -/
+theorem abs_integral_inner_apply_le {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {A : α → E →L[ℝ] E} {W : α → E}
+    (hW : MemLp W 2 μ) (hA : MemLp A ∞ μ) :
+    |∫ x, ⟪W x, A x (W x)⟫_ℝ ∂μ| ≤ lpNorm A ∞ μ * ∫ x, ‖W x‖ ^ 2 ∂μ := by
+  rw [← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le ((hW.integrable_norm_pow two_ne_zero).const_mul _) ?_
+  filter_upwards [ae_le_lpNorm_exponent_top hA] with x hx
+  calc ‖⟪W x, A x (W x)⟫_ℝ‖ ≤ ‖W x‖ * (lpNorm A ∞ μ * ‖W x‖) :=
+      (norm_inner_le_norm _ _).trans <| by
+        gcongr
+        exact ((A x).le_opNorm _).trans (by gcongr)
+    _ = lpNorm A ∞ μ * ‖W x‖ ^ 2 := by ring
 
 end TauCeti
 
