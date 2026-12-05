@@ -311,11 +311,12 @@ theorem relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwisting
           (B.relativeProjToBase ⁻¹ᵁ U.toOpens)
           ((B.relativeProjToTwistingSheaf h).app U.toOpens b)) =
       (A.relativeProjTwistingSheaf n).presheaf.map
-        (homOfLE (CommMon.preimage_relativeProjToBase φ hφ U.toOpens).le).op
+        (homOfLE
+          (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ U.toOpens).le).op
         ((A.relativeProjToTwistingSheaf h).app U.toOpens ((φ.hom.hom j).app U.toOpens b)) := by
   have hW : CommMon.relativeProjMap φ hφ ⁻¹ᵁ (B.relativeProjToBase ⁻¹ᵁ U.toOpens) ≤
       (colimit.ι A.relativeProjGluingData.functor U).opensRange :=
-    (CommMon.preimage_relativeProjToBase φ hφ U.toOpens).le.trans
+    (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ U.toOpens).le.trans
       (A.relativeProjToBase_preimage U).le
   apply ((A.relativeProjTwistingSheafGlueData n).bijective_π_app
     (A.bijective_relativeProjTwistingSheafGlueData_map_app n) hW).injective
@@ -324,7 +325,7 @@ theorem relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwisting
     (CommMon.π_app_relativeProjToTwistingSheaf_app B h U b)).trans ?_
   refine (CommMon.relativeProjTwistingSheafMapChart_app_apply φ hφ n U _ _).trans ?_
   have hnat := Scheme.Modules.Hom.naturality_apply ((A.relativeProjTwistingSheafGlueData n).π U)
-    (homOfLE (CommMon.preimage_relativeProjToBase φ hφ U.toOpens).le)
+    (homOfLE (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ U.toOpens).le)
     ((A.relativeProjToTwistingSheaf h).app U.toOpens ((φ.hom.hom j).app U.toOpens b))
   refine Eq.trans ?_ hnat.symm
   refine Eq.trans ?_ (congrArg _ (CommMon.π_app_relativeProjToTwistingSheaf_app A h U _)).symm

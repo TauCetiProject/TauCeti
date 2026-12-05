@@ -235,7 +235,7 @@ private theorem relativeProjTwistingSheafMap_app_pullbackSections_xOne (U : S.Op
             Nat.cast_one).app U
             ((gradedSymmetricAlgebraXOneIso ⟨F.obj, inferInstance⟩).inv.app U s))) =
       (((gradedSymmetricAlgebra S).obj G).obj.relativeProjTwistingSheaf 1).presheaf.map
-        (homOfLE (CommMon.preimage_relativeProjToBase
+        (homOfLE (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage
           ((gradedSymmetricAlgebra S).map (ObjectProperty.homMk q)).hom
           (irrelevant_le_map_of_epi q) U).le).op
         ((((gradedSymmetricAlgebra S).obj G).obj.relativeProjToTwistingSheaf Nat.cast_one).app U
