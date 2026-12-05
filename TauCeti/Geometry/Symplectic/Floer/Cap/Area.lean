@@ -135,6 +135,8 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
   of the reversed loop.
 * `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`: the raw cap of the reflected cap
   is the reflected raw cap.
+* `TauCeti.Floer.RawCap.reflect_eq_vadd_homotopyClass`: the reflection of a raw cap, written
+  against the raw cap of a smooth based cap.
 * `TauCeti.Floer.RawCap.area_reflect`, `TauCeti.Floer.SphericalCapClass.area_reflect`: reflection
   negates the area.
 * `TauCeti.Floer.IsSmoothBasedHomotopy.rectangleTrans`,
@@ -315,6 +317,17 @@ theorem toPath_comp_prodMap_neg_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ 
   Path.ext <| funext fun t ↦ by
     simp only [toPath_apply, Path.symm_apply, Function.comp_apply, Prod.map_apply, id_eq,
       hw.apply_neg, unitInterval.coe_symm_eq]
+
+/-- **Reversing the loop direction negates the integral.** Reversing the loop direction of a
+smooth based homotopy `w` changes the sign of the integral of a two-form over the unit square. -/
+theorem rectangleIntegral_comp_prodMap_neg (φ : RoughForm I M F 2)
+    (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) :
+    rectangleIntegral φ (w ∘ Prod.map id Neg.neg) (0, 0) (1, 1) =
+      -rectangleIntegral φ w (0, 0) (1, 1) := by
+  -- By periodicity, `w (s, -t) = w (s, 1 - t)`.
+  have h : w ∘ Prod.map id Neg.neg = w ∘ Prod.map id (fun t ↦ 1 - t) :=
+    funext fun z ↦ hw.apply_neg z.1 z.2
+  rw [h, rectangleIntegral_comp_prodMap_id_one_sub φ (hw.contMDiff.mdifferentiable (by simp))]
 
 /-- The concatenation of the paths in the loop space of two smooth based homotopies `w` and `v`,
 reparametrized by `concatReparamI`, is the path of their concatenation `rectangleTrans w v`. -/
@@ -506,6 +519,20 @@ theorem sphereIntegral_homotopyClass_vsub_homotopyClass [FiniteDimensional ℝ E
       (hu.apply_zero_eq_apply_zero hu')]
 
 end IsSmoothBasedCap
+
+section Reflect
+
+variable {u : ℝ × ℝ → M}
+
+/-- **Reflecting against a smooth cap.** Writing a raw cap `D` as the sphere `D -ᵥ hu.homotopyClass`
+glued to the raw cap of a smooth based cap `u`, its reflection is the reversed sphere glued to the
+raw cap of the reflected cap `(s, t) ↦ u (s, -t)`. -/
+theorem RawCap.reflect_eq_vadd_homotopyClass (D : RawCap γ) (hu : IsSmoothBasedCap I γ u) :
+    RawCap.reflect D = -(D -ᵥ hu.homotopyClass) +ᵥ hu.comp_prodMap_neg.homotopyClass := by
+  have : Nonempty (RawCap γ) := ⟨D⟩
+  rw [hu.homotopyClass_comp_prodMap_neg, ← RawCap.reflect_vadd, vsub_vadd]
+
+end Reflect
 
 /-! ### Gluing smooth based homotopies to smooth based caps -/
 
