@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.FieldTheory.SeparableDegree
 public import TauCeti.AlgebraicGeometry.Morphisms.NoetherianAlteration
 public import TauCeti.NumberTheory.PNumber
 
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Birational
 import TauCeti.AlgebraicGeometry.ResidueDegree
 
 /-!
@@ -28,8 +30,17 @@ The degrees multiply in towers (`AlgebraicGeometry.Scheme.Hom.residueDegree_comp
 `P`-alterations compose; separable extensions form towers, so separable alterations compose.
 A `{ℓ}ᶜ`-alteration (an *`ℓ′`-alteration*) is one whose generic degrees are prime to `ℓ`, an
 `∅`-alteration is one of generic degree one everywhere, and when `P` contains every prime the
-`P`-alterations are all the noetherian alterations. An `∅`-alteration is separable, and a
-modification of an irreducible scheme is an `∅`-alteration.
+`P`-alterations are all the noetherian alterations. An `∅`-alteration is separable.
+
+A modification of an irreducible scheme is an `∅`-alteration, and from an integral scheme to a
+reduced one the `∅`-alterations are exactly the modifications: such an `f` is finite over a
+nonempty open, and a finite morphism of integral schemes inducing an isomorphism of function
+fields is an isomorphism over a smaller nonempty open. The hypotheses cannot be dropped. A
+surjective closed immersion, such as the inclusion `X_red ⟶ X` of the reduction, is an
+`∅`-alteration, but it is a modification only when it is an isomorphism over a dense open, which
+fails for `Spec k[t, ε] ⧸ (ε²)`; the projection
+`Spec k[t, ε] ⧸ (ε²) ⟶ Spec k[t]` and the fold map `Y ⊔ Y ⟶ Y` of a nonempty reduced scheme are
+`∅`-alterations onto reduced schemes which are not modifications.
 
 ## Main definitions
 
@@ -56,6 +67,11 @@ modification of an irreducible scheme is an `∅`-alteration.
   separable.
 * `AlgebraicGeometry.Scheme.Hom.isPAlteration_empty_of_isModification`: a modification of an
   irreducible scheme is an `∅`-alteration.
+* `AlgebraicGeometry.Scheme.Hom.isPAlteration_empty_iff_isModification`: from an integral scheme
+  to a reduced scheme, the `∅`-alterations are exactly the modifications.
+* `AlgebraicGeometry.Scheme.Hom.isPAlteration_of_isClosedImmersion`: a surjective closed immersion
+  is a `P`-alteration for every `P`; in particular so is the inclusion `X_red ⟶ X` of the reduction
+  (`AlgebraicGeometry.Scheme.isPAlteration_nilradical_subschemeι`).
 
 ## References
 
@@ -174,6 +190,64 @@ theorem isPAlteration_empty_of_isModification [IrreducibleSpace X] (f : X ⟶ Y)
   exact f.residueDegree_eq_one_of_isIso_morphismRestrict
     (((genericPoint_spec X).mem_open_set_iff (f ⁻¹ᵁ U).isOpen).mpr
       (by rw [univ_inter]; exact hfU.nonempty))
+
+/-- **Degree-one alterations of integral schemes are modifications.** An `∅`-alteration
+`f : X ⟶ Y` from an integral scheme to a reduced scheme, that is a noetherian alteration of
+generic degree one, is a modification: it is an isomorphism over a dense open of `Y`. -/
+theorem isModification_of_isPAlteration_empty [IsIntegral X] [IsReduced Y] {f : X ⟶ Y}
+    (hf : f.IsPAlteration ∅) : TauCeti.AlgebraicGeometry.IsModification f := by
+  have := hf.isProper
+  have := hf.surjective
+  have := f.irreducibleSpace_of_isDominant
+  have := isIntegral_of_irreducibleSpace_of_isReduced Y
+  -- `f` is finite over an open `U` containing the generic point of `Y`.
+  obtain ⟨U, hU, _⟩ :=
+    (isFiniteOverGenericPoints_iff_exists_isFinite_morphismRestrict f).mp
+      hf.isFiniteOverGenericPoints
+  have hηU : genericPoint Y ∈ U := hU (by simp [genericPoints_eq_singleton])
+  have : Nonempty U := ⟨⟨_, hηU⟩⟩
+  have : Nonempty (f ⁻¹ᵁ U) :=
+    ⟨⟨genericPoint X, by simpa [f.genericPoint_eq_of_isDominant] using hηU⟩⟩
+  have : IsDominant (f ∣_ U) :=
+    (isDominant_morphismRestrict_iff f (U.isOpen.dense ⟨_, hηU⟩)).mpr inferInstance
+  -- Over `U`, degree one at the generic point makes `f` birational.
+  have : IsIso (f ∣_ U).functionFieldMap := by
+    rw [isIso_functionFieldMap_iff_residueDegree_eq_one,
+      residueDegree_eq_of_comp_eq (morphismRestrict_ι f U), genericPoint_eq_of_isOpenImmersion]
+    exact ((isPAlteration_empty_iff f).mp hf).2 _ (by simp [genericPoints_eq_singleton])
+  obtain ⟨W, hW, _⟩ := (f ∣_ U).exists_isIso_morphismRestrict_of_isFinite
+  have hWne : ((U.ι ''ᵁ W : Y.Opens) : Set Y).Nonempty := hW.image _
+  refine { exists_isIso_morphismRestrict := ⟨U.ι ''ᵁ W, (U.ι ''ᵁ W).isOpen.dense hWne,
+    (f ⁻¹ᵁ (U.ι ''ᵁ W)).isOpen.dense ?_, ?_⟩ }
+  · obtain ⟨y, hy⟩ := hWne
+    obtain ⟨x, rfl⟩ := f.surjective y
+    exact ⟨x, hy⟩
+  · exact (MorphismProperty.isomorphisms _).arrow_mk_iso_iff (morphismRestrictRestrict f U W)
+      |>.mp ‹_›
+
+/-- **Degree-one alterations of integral schemes are the modifications.** From an integral scheme
+to a reduced scheme, a morphism is an `∅`-alteration, a noetherian alteration of generic degree
+one, exactly when it is a modification. -/
+theorem isPAlteration_empty_iff_isModification [IsIntegral X] [IsReduced Y] (f : X ⟶ Y) :
+    f.IsPAlteration ∅ ↔ TauCeti.AlgebraicGeometry.IsModification f :=
+  ⟨isModification_of_isPAlteration_empty, fun _ ↦ f.isPAlteration_empty_of_isModification⟩
+
+/-- A surjective closed immersion is a `P`-alteration for every `P`: it is finite and a
+homeomorphism, and its residue field maps are isomorphisms. -/
+theorem isPAlteration_of_isClosedImmersion (f : X ⟶ Y) [IsClosedImmersion f] [Surjective f]
+    (P : Set ℕ) : f.IsPAlteration P :=
+  ⟨isNoetherianAlteration_of_isFinite f (f.isMaximallyDominating_of_generalizingMap
+      (f.isClosedEmbedding.isEmbedding.isOpenEmbedding_of_surjective f.surjective).generalizingMap),
+    fun x _ ↦ by simp⟩
+
+/-- The inclusion `X_red ⟶ X` of the reduced closed subscheme, cut out by the nilradical, is a
+`P`-alteration for every `P`, in particular an `∅`-alteration. -/
+theorem _root_.AlgebraicGeometry.Scheme.isPAlteration_nilradical_subschemeι (X : Scheme.{u})
+    (P : Set ℕ) : X.nilradical.subschemeι.IsPAlteration P :=
+  have : Surjective X.nilradical.subschemeι := ⟨by
+    rw [← Set.range_eq_univ, IdealSheafData.range_subschemeι, support_nilradical,
+      TopologicalSpace.Closeds.coe_top]⟩
+  isPAlteration_of_isClosedImmersion _ P
 
 /-! ### Separable alterations -/
 

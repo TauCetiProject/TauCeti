@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+import Mathlib.FieldTheory.Relrank
 import TauCeti.Topology.Sober
 
 /-!
@@ -82,7 +83,9 @@ the generic point, and a dominant one by its pullback of rational functions.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap`: along a dominant morphism whose stalk map
   at the generic point is an isomorphism (for instance an open immersion), `f^*` is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.finrank_fieldRange_functionFieldMap_eq_residueDegree`: between
-  integral schemes, the degree `[K(X) : f^* K(Y)]` is the residue degree at the generic point.
+  integral schemes, the degree `[K(X) : f^* K(Y)]` is the residue degree at the generic point,
+  and `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_iff_residueDegree_eq_one`: `f^*` is an
+  isomorphism exactly when that residue degree is one.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_iff_isIso_stalkMap`: `f^*` is an
   isomorphism exactly when the stalk map at the generic point is, and
   `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isOpenImmersion_morphismRestrict`: this
@@ -413,6 +416,17 @@ theorem finrank_fieldRange_functionFieldMap_eq_residueDegree {X Y : Scheme.{u}} 
   change X.residue _ (f.functionFieldMap a) =
     f.residueFieldMap _ ((Y.residueFieldCongr hy.symm).hom (Y.residue _ a))
   exact this.symm
+
+/-- **Birationality as residue degree one.** For a dominant morphism `f : X ⟶ Y` of integral
+schemes, the pullback of rational functions `f^* : K(Y) ⟶ K(X)` is an isomorphism exactly when the
+residue degree `[κ(η_X) : κ(f η_X)]` at the generic point of `X` is one. -/
+theorem isIso_functionFieldMap_iff_residueDegree_eq_one {X Y : Scheme.{u}} [IsIntegral X]
+    [IsIntegral Y] (f : X ⟶ Y) [IsDominant f] :
+    IsIso f.functionFieldMap ↔ f.residueDegree (genericPoint X) = 1 := by
+  rw [← finrank_fieldRange_functionFieldMap_eq_residueDegree, ← Subfield.relfinrank_top_right,
+    Subfield.relfinrank_eq_one_iff, top_le_iff, RingHom.fieldRange_eq_top_iff,
+    ConcreteCategory.isIso_iff_bijective]
+  exact ⟨And.right, fun h ↦ ⟨f.functionFieldMap.hom.injective, h⟩⟩
 
 /-- The pullback of rational functions along a dominant morphism of irreducible schemes whose stalk
 map at the generic point is an isomorphism, for instance a dominant open immersion, is an
