@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
-import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
 import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
