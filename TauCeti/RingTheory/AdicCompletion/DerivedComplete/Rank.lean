@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Basic
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.FreeModule.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -31,9 +31,10 @@ linear independence on `1 ⊗ₜ M`:
 * `TauCeti.IsDerivedComplete.linearIndependent_map_one_tmul`: `j ↦ g (1 ⊗ₜ[R] v j)` is `A`-linearly
   independent whenever `v : κ → M` is `R`-linearly independent.
 * `TauCeti.IsDerivedComplete.lift_rank_le_of_ker_divisible`,
-  `TauCeti.IsDerivedComplete.rank_le_of_ker_divisible`: `Module.rank R M ≤ Module.rank A N`.
-* `TauCeti.IsDerivedComplete.rank_lt_aleph0_of_finite`: if `A` is nontrivial and `N` is finitely
-  generated over `A`, then `Module.rank R M < Cardinal.aleph0`.
+  `TauCeti.IsDerivedComplete.rank_le_of_ker_divisible`: when `A` is nontrivial,
+  `Module.rank R M ≤ Module.rank A N`.
+* `TauCeti.IsDerivedComplete.rank_lt_aleph0_of_finite`: if `A` satisfies the strong rank condition
+  and `N` is finitely generated over `A`, then `Module.rank R M < Cardinal.aleph0`.
 * `TauCeti.IsDerivedComplete.injective_of_ker_divisible_of_free`: if `M` is free over `R`, then
   `g` is injective.
 
@@ -57,7 +58,7 @@ universe uR uM uA uN uι uκ
 
 variable {R : Type uR} [CommRing R] {I : Ideal R} {f : R}
 variable {M : Type uM} [AddCommGroup M] [Module R M]
-variable {A : Type uA} [CommRing A] [Algebra R A]
+variable {A : Type uA} [Ring A] [Algebra R A]
 
 section General
 
@@ -106,10 +107,10 @@ theorem lift_rank_le_of_ker_divisible [Nontrivial A] (hM : IsDerivedComplete I M
   refine ciSup_le fun ⟨s, hs⟩ ↦ ?_
   exact (hM.linearIndependent_map_one_tmul hf g hker coord hcoord hs).cardinal_lift_le_rank
 
-/-- If `M` is derived `I`-complete, `A` is nontrivial with separating `R`-linear functionals, and
-`g : A ⊗[R] M →ₗ[A] N` has `f`-divisible kernel (`f ∈ I`) with `N` finitely generated over `A`,
-then `M` has finite `R`-rank (`Module.rank R M < Cardinal.aleph0`). -/
-theorem rank_lt_aleph0_of_finite [Nontrivial A] [Module.Finite A N]
+/-- If `M` is derived `I`-complete, `A` satisfies the strong rank condition with separating
+`R`-linear functionals, and `g : A ⊗[R] M →ₗ[A] N` has `f`-divisible kernel (`f ∈ I`) with `N`
+finitely generated over `A`, then `M` has finite `R`-rank (`Module.rank R M < Cardinal.aleph0`). -/
+theorem rank_lt_aleph0_of_finite [StrongRankCondition A] [Module.Finite A N]
     (hM : IsDerivedComplete I M) (hf : f ∈ I) (g : A ⊗[R] M →ₗ[A] N)
     (hker : (LinearMap.ker g).restrictScalars R ≤ f • (LinearMap.ker g).restrictScalars R)
     {ι : Type uι} (coord : ι → A →ₗ[R] R) (hcoord : ∀ a : A, (∀ i, coord i a = 0) → a = 0) :
