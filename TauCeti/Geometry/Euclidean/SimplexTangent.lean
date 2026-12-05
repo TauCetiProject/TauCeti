@@ -35,6 +35,23 @@ theorem mem_simplexTangent {z : EuclideanSpace ℝ ι} :
     z ∈ simplexTangent ι ↔ ∑ i, z i = 0 :=
   mem_singleParityCheckCode ℝ ι
 
+variable {ι} in
+/-- Two sum-zero vectors with the same coordinate differences are equal. -/
+theorem simplexTangent.ext_of_sub {z w : simplexTangent ι}
+    (h : ∀ i j, z.val j - z.val i = w.val j - w.val i) : z = w := by
+  have hz := mem_simplexTangent.1 z.property
+  have hw := mem_simplexTangent.1 w.property
+  ext k
+  have : Nonempty ι := ⟨k⟩
+  have hsum : ∑ l, (z.val l - w.val l) = 0 := by
+    rw [Finset.sum_sub_distrib, hz, hw, sub_zero]
+  have hconst (l : ι) : z.val l - w.val l = z.val k - w.val k := by
+    linarith [h k l]
+  rw [Finset.sum_congr rfl fun l _ => hconst l, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at hsum
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  linarith [(mul_eq_zero.1 hsum).resolve_left hcard]
+
 /-- The simplex tangent hyperplane has dimension one less than the number of coordinates. -/
 theorem finrank_simplexTangent :
     finrank ℝ (simplexTangent ι) = Fintype.card ι - 1 := by
