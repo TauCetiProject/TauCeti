@@ -179,8 +179,9 @@ theorem SigmaIntegrable.aestronglyMeasurable (hf : SigmaIntegrable m f μ) :
   exact aestronglyMeasurable_iUnion_iff.2 fun n ↦ (hfA n).aestronglyMeasurable
 
 /-- A function that is almost everywhere finitely strongly measurable for the trimmed measure
-`μ.trim hm`, that is, almost everywhere equal to an `m`-measurable function supported on a
-countable union of `m`-measurable sets of finite measure, is σ-integrable with respect to `m`. -/
+`μ.trim hm`, that is, equal outside an `m`-measurable `μ`-null set (i.e. `μ.trim hm`-a.e.) to an
+`m`-measurable function supported on a countable union of `m`-measurable sets of finite measure,
+is σ-integrable with respect to `m`. -/
 theorem sigmaIntegrable_of_aefinStronglyMeasurable_trim (hm : m ≤ m0)
     (hf : AEFinStronglyMeasurable f (μ.trim hm)) : SigmaIntegrable m f μ := by
   -- `letI := m` makes instance synthesis use `m`, the σ-algebra of the trimmed measure, not `m0`.
@@ -208,10 +209,10 @@ section IsRelativeCondExp
 variable [NormedSpace ℝ E] {m m0 : MeasurableSpace α}
 
 /-- A function `g` is a **relative conditional expectation** of `f` with respect to a
-sub-σ-algebra `m` if `g` is almost everywhere equal to an `m`-measurable function supported on a
-countable union of `m`-measurable sets of finite measure, and `∫_s g = ∫_s f` for every
-`m`-measurable set `s` on which both `f` and `g` are integrable. The trimmed measure need not be
-σ-finite, and `f` need not be integrable. -/
+sub-σ-algebra `m` if `g` is equal outside an `m`-measurable `μ`-null set (i.e. `μ.trim hm`-a.e.)
+to an `m`-measurable function supported on a countable union of `m`-measurable sets of finite
+measure, and `∫_s g = ∫_s f` for every `m`-measurable set `s` on which both `f` and `g` are
+integrable. The trimmed measure need not be σ-finite, and `f` need not be integrable. -/
 structure IsRelativeCondExp (hm : m ≤ m0) (μ : Measure α) (f g : α → E) : Prop where
   /-- The candidate is `m`-measurable, with σ-finite support for the trimmed measure. -/
   aefinStronglyMeasurable_trim : AEFinStronglyMeasurable g (μ.trim hm)
