@@ -753,7 +753,7 @@ def blockAlmostComplexStructure :
 /-- **The block almost complex structure is the block section.** For a smooth complex structure
 `J` on the vertical bundle, given by the smooth section `S` of its endomorphism bundle, the
 endomorphism section of the block almost complex structure of `J` is the block section of `S`. -/
-theorem toEndomorphism_blockAlmostComplexStructure
+theorem blockAlmostComplexStructure_toEndomorphism
     {S : Cₛ^∞⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦
         suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯}
@@ -767,13 +767,13 @@ theorem toEndomorphism_blockAlmostComplexStructure
 private theorem blockAlmostComplexStructure_apply (q : UnitAddCircle × SmoothMappingTorus φ)
     (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
     blockAlmostComplexStructure φ J hJ q ξ = blockSection φ ⟨fun q ↦ J q, hJ⟩ q ξ :=
-  congrArg (fun B ↦ B q ξ) (toEndomorphism_blockAlmostComplexStructure J hJ fun _ ↦ rfl)
+  congrArg (fun B ↦ B q ξ) (blockAlmostComplexStructure_toEndomorphism J hJ fun _ ↦ rfl)
 
 /-- The endomorphism section of the block structure is the block endomorphism of `J`. -/
 private theorem blockAlmostComplexStructure_toEndomorphism_apply
     (q : UnitAddCircle × SmoothMappingTorus φ) :
     (blockAlmostComplexStructure φ J hJ).toEndomorphism q = blockEndomorphism q (J q) := by
-  rw [toEndomorphism_blockAlmostComplexStructure J hJ (S := ⟨fun q ↦ J q, hJ⟩) fun _ ↦ rfl]
+  rw [blockAlmostComplexStructure_toEndomorphism J hJ (S := ⟨fun q ↦ J q, hJ⟩) fun _ ↦ rfl]
   exact blockSection_apply _ q
 
 /-- The block structure in the splitting `ξ = v + a ∂_s + b T` of a tangent vector. -/
@@ -820,7 +820,7 @@ theorem eq_blockAlmostComplexStructure_iff
         (hξ : ξ ∈ suspensionVerticalSubspace φ q),
         J' q ξ = (J q ⟨ξ, hξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
   rw [← SmoothAlmostComplexStructure.toEndomorphism_injective.eq_iff,
-    toEndomorphism_blockAlmostComplexStructure J hJ (S := ⟨fun q ↦ J q, hJ⟩) fun _ ↦ rfl,
+    blockAlmostComplexStructure_toEndomorphism J hJ (S := ⟨fun q ↦ J q, hJ⟩) fun _ ↦ rfl,
     eq_blockSection_iff]
   -- An almost complex structure with `J' ∂_s = T` sends `T` to `-∂_s`.
   exact ⟨fun ⟨hs, _, hV⟩ ↦ ⟨hs, hV⟩,
@@ -1134,7 +1134,7 @@ theorem continuous_blockAlmostComplexStructure_frameTopology
   intro _ _ hSc
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := ∞) e' U' hU'
   refine (SmoothAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').2 ?_
-  rw [funext fun p ↦ toEndomorphism_blockAlmostComplexStructure (J p) (hJ p) (hS p)]
+  rw [funext fun p ↦ blockAlmostComplexStructure_toEndomorphism (J p) (hJ p) (hS p)]
   exact (continuous_blockSection_frameTopology e U hU e' U' hU' hcover).comp hSc
 
 /-- **The vertical structures converge exactly when their block structures do.** For complex
@@ -1150,7 +1150,7 @@ theorem continuous_blockAlmostComplexStructure_frameTopology_iff
   intro _ _
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := ∞) e' U' hU'
   refine (SmoothAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').trans ?_
-  rw [funext fun p ↦ toEndomorphism_blockAlmostComplexStructure (J p) (hJ p) (hS p)]
+  rw [funext fun p ↦ blockAlmostComplexStructure_toEndomorphism (J p) (hJ p) (hS p)]
   exact (isClosedEmbedding_blockSection_frameTopology e U hU e' U' hU' hcover
     hcover').isEmbedding.continuous_iff.symm
 
@@ -1234,7 +1234,7 @@ theorem continuous_blockAlmostComplexStructure_cayleyPath_frameTopology
   intro _
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := ∞) e' U' hU'
   refine (SmoothAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').2 ?_
-  rw [funext fun t ↦ toEndomorphism_blockAlmostComplexStructure _ _
+  rw [funext fun t ↦ blockAlmostComplexStructure_toEndomorphism _ _
       (S := ⟨fun q ↦ cayleyPath h₀ h₁ t q, contMDiff_cayleyPath_apply h₀ h₁ hJ₀ hJ₁ t⟩)
       fun _ ↦ rfl]
   exact (ContMDiffAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').1
