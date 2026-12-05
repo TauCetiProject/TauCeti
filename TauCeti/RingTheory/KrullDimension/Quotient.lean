@@ -12,6 +12,7 @@ public import TauCeti.Topology.KrullDimension.Local
 public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import TauCeti.Order.KrullDimension
 import TauCeti.RingTheory.Catenary
 import TauCeti.Topology.KrullDimension.ClosedCover
 
@@ -39,7 +40,10 @@ theorem gives the reverse inequality, so the height drops by exactly one.
 Quotienting by an ideal `q ≤ p` does not increase the height of the prime `p`. If `p` has finite
 height, a chain of primes of length `ht p` ending at `p` starts above some minimal prime `q`, and
 it lies in the interval `[q, p]` of `Spec R`, whose dimension is `ht (p ⧸ q)`; so the height of
-`p` is attained on an irreducible component of `Spec R` through `p`.
+`p` is attained on an irreducible component of `Spec R` through `p`. More generally, for ideals
+`I ≤ p` the image `p / I` of `p` in `R ⧸ I` satisfies `ht I + ht (p / I) ≤ ht p`: for a prime `p`, a
+chain of primes containing `I` and ending at `p` starts at a prime of height at least `ht I`.
+Enlarging `I` inside `p` can only lower `ht (p / I)`.
 
 The spectrum of a ring is pure-dimensional of dimension `d` exactly when every quotient by a
 minimal prime has Krull dimension `d`: the irreducible components are the closed subsets `V(P)`
@@ -77,6 +81,9 @@ many.
   increase the height of `p`.
 * `Ideal.exists_mem_minimalPrimes_height_map_quotientMk_eq`: a prime `p` of finite height has the
   height of its image modulo some minimal prime `q ≤ p`.
+* `Ideal.height_map_quotientMk_le_height_map_quotientMk`: for ideals `I ≤ q ≤ p`,
+  `ht (p / q) ≤ ht (p / I)`.
+* `Ideal.height_add_height_map_quotientMk_le`: `ht I + ht (p / I) ≤ ht p` for ideals `I ≤ p`.
 * `PrimeSpectrum.coheight_eq_ringKrullDim_quotient`: the coheight of a point `p` of `Spec R` is the
   Krull dimension of `R ⧸ p`.
 * `PrimeSpectrum.exists_le_and_le_ringKrullDim_quotient`: if `dim (R ⧸ I) ≥ n`, then
@@ -357,6 +364,83 @@ theorem exists_mem_minimalPrimes_height_map_quotientMk_eq (p : Ideal R) [p.IsPri
       fun _ _ hij ↦ Subtype.mk_lt_mk.mpr (l.strictMono hij)
   rw [← hlen, ← WithBot.coe_le_coe, ← PrimeSpectrum.krullDim_Icc hQP]
   exact Order.LTSeries.length_le_krullDim l'
+
+/-- The height of the image in `R ⧸ I` of a prime `p ⊇ I` is the height of `p` in the closed subset
+`V(I)` of `Spec R`. -/
+private theorem height_map_quotientMk_eq_height_zeroLocus {I p : Ideal R} [p.IsPrime]
+    (hIp : I ≤ p) : (p.map (Quotient.mk I)).height = Order.height
+      (⟨⟨p, ‹_›⟩, SetLike.coe_subset_coe.mpr hIp⟩ : PrimeSpectrum.zeroLocus (I : Set R)) := by
+  -- By construction, `Spec (R ⧸ I) ≃o V(I)` sends the image of `p` to `p`.
+  have h : (I.primeSpectrumQuotientOrderIsoZeroLocus.symm
+      ⟨⟨p, ‹_›⟩, SetLike.coe_subset_coe.mpr hIp⟩).asIdeal = p.map (Quotient.mk I) := (rfl)
+  rw [← h, PrimeSpectrum.height_eq_orderHeight, Order.height_orderIso]
+
+/-- The prime case of `Ideal.height_map_quotientMk_le_height_map_quotientMk`: the primes
+containing `q` are among those containing `I`. -/
+private theorem height_map_quotientMk_le_height_map_quotientMk_of_isPrime {I q p : Ideal R}
+    [p.IsPrime] (hIq : I ≤ q) (hqp : q ≤ p) :
+    (p.map (Quotient.mk q)).height ≤ (p.map (Quotient.mk I)).height := by
+  rw [height_map_quotientMk_eq_height_zeroLocus hqp,
+    height_map_quotientMk_eq_height_zeroLocus (hIq.trans hqp)]
+  exact Order.height_le_height_apply_of_strictMono
+    (Set.inclusion (PrimeSpectrum.zeroLocus_anti_mono (SetLike.coe_subset_coe.mpr hIq)))
+    (fun _ _ h ↦ h) _
+
+/-- The prime case of `Ideal.height_add_height_map_quotientMk_le`: a chain of primes containing
+`I` and ending at `p` starts at a prime of height at least `ht I`, and extends below by a chain of
+that length. -/
+private theorem height_add_height_map_quotientMk_le_of_isPrime {I p : Ideal R} [p.IsPrime]
+    (hIp : I ≤ p) :
+    I.height + (p.map (Quotient.mk I)).height ≤ p.height := by
+  let P : PrimeSpectrum R := ⟨p, ‹_›⟩
+  let x : PrimeSpectrum.zeroLocus (I : Set R) := ⟨P, SetLike.coe_subset_coe.mpr hIp⟩
+  have hP : p.height = Order.height P := P.height_eq_orderHeight
+  rw [height_map_quotientMk_eq_height_zeroLocus hIp, hP]
+  cases h : Order.height x with
+  | top =>
+    -- `p` has height at least its height in `V(I)`.
+    have := Order.height_le_height_apply_of_strictMono _ (Subtype.strictMono_coe _) x
+    rw [h, top_le_iff] at this
+    rw [add_top, top_le_iff]
+    exact this
+  | coe n =>
+    -- A chain of length `n` in `V(I)` ending at `p` starts at a prime containing `I`.
+    obtain ⟨l, hl, hlen⟩ := Order.exists_series_of_height_eq_coe x h
+    let l' := l.map Subtype.val (Subtype.strictMono_coe _)
+    have hI : I ≤ l'.head.asIdeal := SetLike.coe_subset_coe.mp l.head.property
+    calc I.height + n ≤ Order.height l'.head + l'.length := by
+          rw [← l'.head.height_eq_orderHeight]
+          exact add_le_add (height_mono hI) (by simp [l', hlen])
+      _ ≤ Order.height l'.last := Order.height_head_add_length_le l'
+      _ = Order.height P := by simp [l', hl, x]
+
+/-- The minimal primes of the image of an ideal `p ⊇ I` in `R ⧸ I` are the images of the minimal
+primes of `p`, so `ht (p / I)` is the infimum of `ht (P / I)` over them. -/
+private theorem height_map_quotientMk_eq_iInf {I p : Ideal R} (hIp : I ≤ p) :
+    (p.map (Quotient.mk I)).height = ⨅ P ∈ p.minimalPrimes, (P.map (Quotient.mk I)).height := by
+  rw [height_eq_inf_minimalPrimes (p.map _), minimalPrimes_map_of_surjective
+    Quotient.mk_surjective, mk_ker, sup_eq_left.mpr hIp, iInf_image]
+
+/-- For ideals `I ≤ q ≤ p`, the image of `p` in `R ⧸ q` has height at most that of its image in
+`R ⧸ I`. -/
+theorem height_map_quotientMk_le_height_map_quotientMk {I q p : Ideal R} (hIq : I ≤ q)
+    (hqp : q ≤ p) : (p.map (Quotient.mk q)).height ≤ (p.map (Quotient.mk I)).height := by
+  rw [height_map_quotientMk_eq_iInf (hIq.trans hqp)]
+  refine le_iInf₂ fun P hP ↦ ?_
+  have := hP.1.1
+  exact (height_mono (map_mono hP.1.2)).trans
+    (height_map_quotientMk_le_height_map_quotientMk_of_isPrime hIq (hqp.trans hP.1.2))
+
+/-- For ideals `I ≤ p`, `ht I + ht (p / I) ≤ ht p`, where `p / I` is the image of `p` in `R ⧸ I`.
+For a prime `p`, a chain of primes containing `I` and ending at `p` starts at a prime of height at
+least `ht I`, and extends below by a chain of that length. -/
+theorem height_add_height_map_quotientMk_le {I p : Ideal R} (hIp : I ≤ p) :
+    I.height + (p.map (Quotient.mk I)).height ≤ p.height := by
+  rw [height_eq_inf_minimalPrimes p]
+  refine le_iInf₂ fun P hP ↦ ?_
+  have := hP.1.1
+  exact (add_le_add_right (height_mono (map_mono hP.1.2)) _).trans
+    (height_add_height_map_quotientMk_le_of_isPrime (hIp.trans hP.1.2))
 
 end Ideal
 
