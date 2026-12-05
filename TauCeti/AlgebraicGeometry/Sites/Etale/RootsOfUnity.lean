@@ -15,6 +15,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.CategoryTheory.Sites.LocallyBijective
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
 
@@ -25,8 +26,9 @@ Let `S` be a scheme and `n` a natural number invertible on `S`. This file shows 
 sheaf `AlgebraicGeometry.Scheme.muEtale S n` of `n`-th roots of unity,
 `U ↦ {t ∈ Γ(U, 𝒪_U)ˣ | tⁿ = 1}`, is étale locally isomorphic to the constant sheaf `ℤ/n`.
 This is the local constancy behind the finite Tate twists
-`Λ(1) = Λ ⊗ μ_n`: by `CategoryTheory.Sheaf.IsLocallyConstantIn.composeAndSheafify`, any change of
-coefficients of `μ_n` is again étale locally constant.
+`Λ(1) = Λ ⊗ μ_n`: by `CategoryTheory.Sheaf.IsLocallyConstantIn.composeAndSheafify`, the
+sheafified change of coefficients of `μ_n` along a left adjoint functor (such as extension of
+scalars) is again étale locally constant.
 
 A root `ζ ∈ Γ(S, 𝒪_S)` of the cyclotomic polynomial `Φ_n` is a primitive `n`-th root of unity in
 every residue field of `S`, and gives a coordinate on `μ_n`: the map `k ↦ ζ ^ k` from the constant
@@ -51,7 +53,9 @@ global section `1`, while the constant sheaf `ℤ/p` has `p` of them.
 * `CommRingCat.exists_etale_surjective_specMap_isRoot_cyclotomic`: if `n` is invertible in `R`,
   some étale surjective `Spec B ⟶ Spec R` carries a root of `Φ_n` in `B`.
 * `AlgebraicGeometry.Scheme.smallEtalePullbackMuEtaleIso`: for an étale `j : X ⟶ S`, the inverse
-  image of `μ_n` along `j` is `μ_n` on `X`.
+  image of `μ_n` along `j` is `μ_n` on `X`; its components are those of
+  `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackIsoMapPushforward`
+  (`AlgebraicGeometry.Scheme.smallEtalePullbackMuEtaleIso_hom_app`).
 * `AlgebraicGeometry.Scheme.constantSheafIsoMuEtale`: a root of `Φ_n` in `Γ(S, 𝒪_S)`, with `n`
   invertible on `S`, identifies the constant sheaf `ℤ/n` with `μ_n`.
 * `AlgebraicGeometry.Scheme.isLocallyConstantIn_muEtale`: `μ_n` is étale locally isomorphic to
@@ -73,8 +77,9 @@ namespace CommRingCat
 
 open AlgebraicGeometry
 
-/-- **Adjoining a primitive root of unity.** If `n` is invertible in `R`, adjoining a root of the
-cyclotomic polynomial `Φ_n` gives an étale surjective morphism `Spec R[X]/(Φ_n) ⟶ Spec R`. -/
+/-- **Adjoining a primitive root of unity.** If `n` is invertible in `R`, there is an étale
+surjective `Spec B ⟶ Spec R` with a root of the cyclotomic polynomial `Φ_n` in `B` (for nontrivial
+`R`, `B = R[X]/(Φ_n)` works). -/
 theorem exists_etale_surjective_specMap_isRoot_cyclotomic (R : CommRingCat.{u}) {n : ℕ}
     (hn : IsUnit (n : R)) :
     ∃ (B : CommRingCat.{u}) (f : R ⟶ B), Etale (Spec.map f) ∧ Surjective (Spec.map f) ∧
@@ -98,23 +103,6 @@ end CommRingCat
 
 namespace AlgebraicGeometry.Scheme
 
-/-- The homomorphism `ℤ/n → μ_n(R)`, `k ↦ ζ ^ k`, given by an `n`-th root of unity `ζ` of `R`,
-with `μ_n(R)` written additively. -/
-private noncomputable def zmodToRootsOfUnity {n : ℕ} {R : Type*} [CommMonoid R]
-    (ζ : rootsOfUnity n R) :
-    ZMod n →+ Additive (rootsOfUnity n R) :=
-  ZMod.lift n ⟨zmultiplesHom _ (Additive.ofMul ζ), by
-    rw [zmultiplesHom_apply, natCast_zsmul, ← ofMul_pow, ofMul_eq_zero]
-    exact Subtype.ext (by simp)⟩
-
-private lemma zmodToRootsOfUnity_intCast {n : ℕ} {R : Type*} [CommMonoid R] (ζ : rootsOfUnity n R)
-    (k : ℤ) : zmodToRootsOfUnity ζ k = Additive.ofMul (ζ ^ k) := by
-  rw [zmodToRootsOfUnity, ZMod.lift_coe, zmultiplesHom_apply, ofMul_zpow]
-
-private lemma zmodToRootsOfUnity_natCast {n : ℕ} {R : Type*} [CommMonoid R] (ζ : rootsOfUnity n R)
-    (k : ℕ) : zmodToRootsOfUnity ζ k = Additive.ofMul (ζ ^ k) := by
-  rw [← Int.cast_natCast, zmodToRootsOfUnity_intCast, zpow_natCast]
-
 variable (S : Scheme.{u}) (n : ℕ)
 
 /-- **Étale base change of `μ_n`.** For an étale morphism `j : X ⟶ S`, the inverse image of
@@ -127,6 +115,19 @@ noncomputable def smallEtalePullbackMuEtaleIso {X : Scheme.{u}} (j : X ⟶ S) [E
   (j.smallEtalePullbackIsoMapPushforward _).app _ ≪≫
     (fullyFaithfulSheafToPresheaf _ _).preimageIso
       (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl)
+
+/-- Over an étale `X`-scheme `W`, the base change isomorphism of `μ_n` is the comparison
+`Hom.smallEtalePullbackIsoMapPushforward` between the inverse image along `j` and precomposition
+with `W ↦ W ⟶ X ⟶ S`. -/
+@[simp]
+lemma smallEtalePullbackMuEtaleIso_hom_app {X : Scheme.{u}} (j : X ⟶ S) [Etale j]
+    (W : X.Etaleᵒᵖ) :
+    (smallEtalePullbackMuEtaleIso S n j).hom.hom.app W =
+      ((j.smallEtalePullbackIsoMapPushforward _).hom.app (muEtale S n)).hom.app W := by
+  simp only [smallEtalePullbackMuEtaleIso, Iso.trans_hom, Iso.app_hom,
+    Functor.FullyFaithful.preimageIso_hom, ObjectProperty.FullSubcategory.comp_hom,
+    ObjectProperty.homMk_hom, NatTrans.comp_app]
+  exact Category.comp_id _
 
 variable {S n}
 
@@ -143,17 +144,37 @@ private lemma restrictRootsOfUnity_appTop_comp {U V : S.Etale} (f : V ⟶ U)
 /-- The map from the constant presheaf `ℤ/n` to `μ_n` sending `k` to `ζ ^ k`. -/
 private noncomputable def constToMuEtale (ζ : rootsOfUnity n Γ(S, ⊤)) :
     (Functor.const S.Etaleᵒᵖ).obj (AddCommGrpCat.of (ULift.{u} (ZMod n))) ⟶ (muEtale S n).obj where
-  app U := AddCommGrpCat.ofHom ((zmodToRootsOfUnity
-    (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ)).comp AddEquiv.ulift.toAddMonoidHom)
+  app U := AddCommGrpCat.ofHom ((MonoidHom.toAdditiveRight
+    (TauCeti.zmodLift (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ) (Subtype.ext (by simp))
+      fun _ ↦ Group.isUnit _)).comp AddEquiv.ulift.toAddMonoidHom)
   naturality U V f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun k ↦ by
     obtain ⟨m, hm⟩ := ZMod.intCast_surjective k.down
     -- Both sides are values of composites of homomorphisms; `change` exposes them.
-    change zmodToRootsOfUnity (restrictRootsOfUnity V.unop.hom.appTop.hom n ζ) k.down =
-      (muEtale S n).obj.map f (zmodToRootsOfUnity
-        (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ) k.down)
-    rw [← hm, zmodToRootsOfUnity_intCast, zmodToRootsOfUnity_intCast, ← f.op_unop,
-      muEtale_map_apply, toMul_ofMul, map_zpow (restrictRootsOfUnity _ n)]
-    exact congrArg (fun z ↦ Additive.ofMul (z ^ m)) (restrictRootsOfUnity_appTop_comp f.unop ζ).symm
+    change Additive.ofMul (TauCeti.zmodLift (restrictRootsOfUnity V.unop.hom.appTop.hom n ζ) _ _
+        (.ofAdd k.down)) =
+      (muEtale S n).obj.map f (Additive.ofMul (TauCeti.zmodLift
+        (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ) _ _ (.ofAdd k.down)))
+    rw [← hm, TauCeti.zmodLift_ofAdd_intCast, TauCeti.zmodLift_ofAdd_intCast]
+    refine Eq.trans (congrArg Additive.ofMul ?_) (muEtale_map_apply S n f.unop _).symm
+    -- `toMul (ofMul x)` is `x` by definition.
+    exact (congrArg (· ^ m) (restrictRootsOfUnity_appTop_comp f.unop ζ).symm).trans
+      (map_zpow (restrictRootsOfUnity _ n) _ m).symm
+
+/-- `constToMuEtale ζ` sends the class of `k : ℤ` over `U` to `ζ ^ k`. -/
+private lemma constToMuEtale_app_intCast (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etaleᵒᵖ) (k : ℤ) :
+    (constToMuEtale ζ).app U (ULift.up (k : ZMod n)) =
+      Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ k) :=
+  -- By definition, `constToMuEtale ζ` evaluates `zmodLift` at `ofAdd k`.
+  congrArg Additive.ofMul
+    (TauCeti.zmodLift_ofAdd_intCast (G := rootsOfUnity n Γ(U.unop.left, ⊤)) _ _ _ k)
+
+/-- `constToMuEtale ζ` sends the class of `k : ℕ` over `U` to `ζ ^ k`. -/
+private lemma constToMuEtale_app_natCast (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etaleᵒᵖ) (k : ℕ) :
+    (constToMuEtale ζ).app U (ULift.up (k : ZMod n)) =
+      Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ k) :=
+  -- By definition, `constToMuEtale ζ` evaluates `zmodLift` at `ofAdd k`.
+  congrArg Additive.ofMul
+    (TauCeti.zmodLift_ofAdd_natCast (G := rootsOfUnity n Γ(U.unop.left, ⊤)) _ _ _ k)
 
 /-- On a scheme on which `n` is invertible, an `n`-th root of unity agrees near every point with
 a power of a given root `z` of `Φ_n`. -/
@@ -163,7 +184,7 @@ private lemma exists_opens_appTop_eq_pow {X : Scheme.{u}} (hn : IsUnit (n : Γ(X
   let g := (X.presheaf.germ ⊤ x (by simp)).hom
   obtain ⟨i, -, h⟩ := TauCeti.exists_pow_eq_of_isRoot_cyclotomic
     (by simpa only [map_natCast] using hn.map g)
-    (by rw [← map_cyclotomic n g]; exact hz.map g) (u := g t) (by rw [← map_pow, ht, map_one])
+    (hz.map_cyclotomic g) (u := g t) (by rw [← map_pow, ht, map_one])
   obtain ⟨W, hx, j, k, hW⟩ := X.presheaf.germ_eq x (by simp) (by simp) t (z ^ i)
     (by rw [map_pow]; exact h.symm)
   obtain rfl : j = k := Subsingleton.elim _ _
@@ -196,12 +217,10 @@ private lemma isLocallyInjective_constToMuEtale
       have hn : IsUnit (n : U.unop.left.presheaf.stalk x) := by
         simpa only [map_natCast] using ((isInvertibleOn_iff_isUnit n S).1 ‹_›).map g
       have : NeZero n := ⟨by rintro rfl; simp at hn⟩
-      have hp := isPrimitiveRoot_of_isRoot_cyclotomic hn
-        (by rw [← map_cyclotomic n g]; exact hζ.map g)
-      -- By definition, `constToMuEtale ζ` sends `k` to `ζ ^ k.val`.
+      have hp := isPrimitiveRoot_of_isRoot_cyclotomic hn (hζ.map_cyclotomic g)
       have h' : Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ a.down.val) =
           Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ b.down.val) := by
-        rw [← zmodToRootsOfUnity_natCast, ← zmodToRootsOfUnity_natCast, ZMod.natCast_zmod_val,
+        rw [← constToMuEtale_app_natCast, ← constToMuEtale_app_natCast, ZMod.natCast_zmod_val,
           ZMod.natCast_zmod_val]
         exact h
       have h'' := congrArg (fun w ↦ (U.unop.left.presheaf.germ ⊤ x (by simp)).hom
@@ -222,7 +241,7 @@ private lemma isLocallySurjective_constToMuEtale
       simpa only [map_natCast] using ((isInvertibleOn_iff_isUnit n S).1 ‹_›).map φ
     let t' : rootsOfUnity n Γ(U.left, ⊤) := Additive.toMul t
     choose V hV i hc using fun x ↦ exists_opens_appTop_eq_pow hn
-      (z := φ ((ζ : Γ(S, ⊤)ˣ) : Γ(S, ⊤))) (by rw [← map_cyclotomic n φ]; exact hζ.map φ)
+      (z := φ ((ζ : Γ(S, ⊤)ˣ) : Γ(S, ⊤))) (hζ.map_cyclotomic φ)
       (t := ((t' : Γ(U.left, ⊤)ˣ) : Γ(U.left, ⊤)))
       (by rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity n _).1 t'.property, Units.val_one]) x
     let f (x : U.left) : Etale.mk ((V x).ι ≫ U.hom) ⟶ U := MorphismProperty.Over.homMk (V x).ι
@@ -231,14 +250,10 @@ private lemma isLocallySurjective_constToMuEtale
     · rw [Sieve.ofArrows_le_iff]
       intro x
       refine ⟨ULift.up (i x : ZMod n), ?_⟩
-      -- By definition, `constToMuEtale ζ` sends `k` to `ζ ^ k`.
-      change zmodToRootsOfUnity (restrictRootsOfUnity ((V x).ι ≫ U.hom).appTop.hom n ζ)
-        (i x : ZMod n) = _
-      rw [zmodToRootsOfUnity_natCast]
+      rw [constToMuEtale_app_natCast]
       refine (congrArg Additive.ofMul (Subtype.ext (Units.ext ?_))).trans
         (muEtale_map_apply S n (f x) t).symm
-      simp only [Subgroup.coe_pow, Units.val_pow_eq_pow_val, restrictRootsOfUnity_coe_apply,
-        Hom.comp_appTop, CommRingCat.hom_comp, RingHom.comp_apply]
+      simp only [Subgroup.coe_pow, Units.val_pow_eq_pow_val, restrictRootsOfUnity_coe_apply]
       exact (hc x).symm
     · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 ⟨x, ⟨x, hV x⟩, rfl⟩
 
@@ -281,12 +296,11 @@ lemma constantSheafIsoMuEtale_hom_app_toSheafify (U : S.Etale) (k : ℤ) :
       Additive.ofMul (restrictRootsOfUnity U.hom.appTop.hom n ζ ^ k) :=
   congr($(toSheafify_sheafifyLift (smallEtaleTopology S) (constToMuEtale ζ)
     (muEtale S n).property).app (op U) (ULift.up (k : ZMod n))).trans
-    (zmodToRootsOfUnity_intCast _ k)
+    (constToMuEtale_app_intCast ζ (op U) k)
 
 variable (S n) in
 /-- **`μ_n` is étale locally constant.** If `n` is invertible on `S`, the sheaf `μ_n` on the
-small étale site of `S` is étale locally isomorphic to the constant sheaf `ℤ/n`: it becomes
-constant on the étale cover obtained by adjoining a root of `Φ_n` over each affine open. -/
+small étale site of `S` is étale locally isomorphic to the constant sheaf `ℤ/n`. -/
 theorem isLocallyConstantIn_muEtale :
     (muEtale S n).IsLocallyConstantIn (smallEtaleTopology S)
       (.singleton (AddCommGrpCat.of (ULift.{u} (ZMod n)))) := by
@@ -312,9 +326,7 @@ theorem isLocallyConstantIn_muEtale :
     exact Set.mem_iUnion.2 ⟨i, w, rfl⟩
   · have : IsInvertibleOn n (Spec (B i)) := IsInvertibleOn.of_hom (n := n) (Spec.map (f i) ≫ 𝒱.f i)
     let z' : Γ(Spec (B i), ⊤) := (ΓSpecIso (B i)).inv (z i)
-    have hz' : (cyclotomic n Γ(Spec (B i), ⊤)).IsRoot z' := by
-      rw [← map_cyclotomic n (ΓSpecIso (B i)).inv.hom]
-      exact (hz i).map _
+    have hz' : (cyclotomic n Γ(Spec (B i), ⊤)).IsRoot z' := (hz i).map_cyclotomic _
     have hpow : z' ^ n = 1 := ((isRoot_cyclotomic_iff_isUnit_pow_sub_one
       ((isInvertibleOn_iff_isUnit n _).1 this)).1 hz').1
     exact ⟨_, ObjectProperty.ofObj_apply _ (), ⟨smallEtalePullbackMuEtaleIso S n _ ≪≫
