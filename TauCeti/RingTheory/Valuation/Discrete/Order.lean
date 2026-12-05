@@ -255,6 +255,58 @@ theorem ord_sum_eq_of_forall_lt (v : _root_.Valuation F ℤᵐ⁰) {ι : Type*} 
     ord v (∑ i ∈ s, f i) = ord v (f j) := by
   rw [ord_def, ord_def, valuation_sum_eq_of_forall_ord_lt v hj hfj hlt]
 
+/-- If some `A j₁` has nonzero valuation and each term `A j` with nonzero valuation has order
+congruent to `j` modulo `e`, then `∑ j, A j` has the same valuation as a term `A j₀` of nonzero
+valuation and order at most `ord v (A j₁)`. -/
+private theorem exists_valuation_sum_eq_of_ord_eq_mul_add_natCast (v : _root_.Valuation F ℤᵐ⁰)
+    {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, v (A j) ≠ 0 → ∃ m : ℤ, ord v (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : v (A j₁) ≠ 0) :
+    ∃ j₀, v (A j₀) ≠ 0 ∧ ord v (A j₀) ≤ ord v (A j₁) ∧ v (∑ j, A j) = v (A j₀) := by
+  classical
+  set J : Finset (Fin e) := {j | v (A j) ≠ 0} with hJdef
+  have hJ : J.Nonempty := ⟨j₁, by simp [hJdef, hj₁]⟩
+  obtain ⟨j₀, hj₀J, hj₀⟩ := J.exists_min_image (fun j ↦ ord v (A j)) hJ
+  have hj₀A : v (A j₀) ≠ 0 := by simpa [hJdef] using hj₀J
+  have hlt : ∀ j ∈ (Finset.univ : Finset (Fin e)), j ≠ j₀ → v (A j) ≠ 0 →
+      ord v (A j₀) < ord v (A j) := by
+    intro j _ hne hAj
+    obtain ⟨m, hm⟩ := hAord j hAj
+    obtain ⟨m₀, hm₀⟩ := hAord j₀ hj₀A
+    have hord_ne : ord v (A j) ≠ ord v (A j₀) := by
+      rw [hm, hm₀]
+      intro hcontra
+      apply hne
+      apply Fin.ext
+      have hmod := congrArg (· % (e : ℤ)) hcontra
+      simpa only [Int.mul_add_emod_self_left, ← Int.natCast_emod,
+        Nat.mod_eq_of_lt j.isLt, Nat.mod_eq_of_lt j₀.isLt, Int.natCast_inj] using hmod
+    exact lt_of_le_of_ne (hj₀ j (by simp [hJdef, hAj])) hord_ne.symm
+  exact ⟨j₀, hj₀A, hj₀ j₁ (by simp [hJdef, hj₁]),
+    valuation_sum_eq_of_forall_ord_lt v (Finset.mem_univ j₀) hj₀A hlt⟩
+
+/-- **A sum with a term outside the valuation support whose terms outside the support have orders
+congruent to their indices modulo `e` lies outside the valuation support**: if `v (A j₁) ≠ 0` and
+each `A j` with `v (A j) ≠ 0` satisfies `ord v (A j) = e * m + j` for some `m : ℤ`, then the
+nonzero-valuation terms have pairwise distinct orders and cannot cancel. -/
+theorem map_sum_ne_zero_of_ord_eq_mul_add_natCast (v : _root_.Valuation F ℤᵐ⁰) {e : ℕ}
+    (A : Fin e → F)
+    (hAord : ∀ j, v (A j) ≠ 0 → ∃ m : ℤ, ord v (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : v (A j₁) ≠ 0) : v (∑ j, A j) ≠ 0 := by
+  obtain ⟨j₀, hj₀A, -, hval⟩ := exists_valuation_sum_eq_of_ord_eq_mul_add_natCast v A hAord hj₁
+  rwa [hval]
+
+/-- **Upper bound on the order of a sum whose terms outside the valuation support have orders
+congruent to their indices modulo `e`**: if `v (A j₁) ≠ 0` and each `A j` with `v (A j) ≠ 0`
+satisfies `ord v (A j) = e * m + j` for some `m : ℤ`, then `ord v (∑ j, A j) ≤ ord v (A j₁)`. -/
+theorem ord_sum_le_of_ord_eq_mul_add_natCast (v : _root_.Valuation F ℤᵐ⁰) {e : ℕ}
+    (A : Fin e → F)
+    (hAord : ∀ j, v (A j) ≠ 0 → ∃ m : ℤ, ord v (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : v (A j₁) ≠ 0) : ord v (∑ j, A j) ≤ ord v (A j₁) := by
+  obtain ⟨j₀, -, hle, hval⟩ := exists_valuation_sum_eq_of_ord_eq_mul_add_natCast v A hAord hj₁
+  calc ord v (∑ j, A j) = ord v (A j₀) := by simp only [ord_def, hval]
+    _ ≤ ord v (A j₁) := hle
+
 /-- **Equivalent valuations agree on which elements have nonnegative order.** Equivalence
 identifies the valuation support and preserves comparison with `1` away from the support.
 

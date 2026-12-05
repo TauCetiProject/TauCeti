@@ -49,7 +49,12 @@ orientation of `C`: the period of every closed two-form `β` of `X` on `A` is th
 has such a class: for either fundamental class `μ` of `C`, one of `u_* μ` and `-u_* μ` is a curve
 class (`TauCeti.SmoothAlmostComplexStructure.isCurveClass_or_isCurveClass_neg`), because the
 periods on `u_* μ` are `±` the integrals
-(`TauCeti.exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm`).
+(`TauCeti.exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm`). A closed
+two-form `θ` taming `J` along `u` detects the sign: if `θ` has nonnegative period on `u_* μ`, then
+every period on `u_* μ` is the integral over the complex-oriented surface
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`), and if `u` is not
+constant, the period of `θ` on `u_* μ` is nonzero
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_ne_zero`).
 
 **Area and periods of curve classes.** The period of `σ` on a curve class `A`, its symplectic area,
 is positive (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass.closedFormHomologyPeriod_pos`).
@@ -163,6 +168,79 @@ variable {E H X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [IsManifold I ∞ X] [T2Space X] [SigmaCompactSpace X]
   {W H' : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ W H'}
+
+section Orientation
+
+variable [I'.Boundaryless] {C : Type} [TopologicalSpace C] [ChartedSpace H' C]
+  [IsManifold I' ∞ C] [T2Space C] [CompactSpace C] [ConnectedSpace C]
+  {J : SmoothAlmostComplexStructure I X} {j : SmoothAlmostComplexStructure I' C}
+  {o : Manifold.Orientation I' C (Fin 2)} {u : C → X}
+  {μ : ((singularChains ℤ).obj (TopCat.of C)).homology 2} {θ : closedForms I X 2}
+
+/-- **A taming form fixes the orientation of a closed curve.** Let `u : (C, j) → (X, J)` be a
+smooth `J`-holomorphic map from a closed connected surface, oriented so that the frames `(e, j e)`
+are positive, and let the closed two-form `θ` tame `J` along `u`: `θ(v, J v) > 0` for every nonzero
+tangent vector `v` at a point of the image. If `μ` is an integral fundamental class of `C` on whose
+image `u_* μ` the form `θ` has nonnegative period, then the period of every closed two-form `β` on
+`u_* μ` is `∫_C u^* β`.
+
+Of the two fundamental classes `±μ` of `C`, one has this property, and for nonconstant `u` exactly
+one (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_ne_zero`). -/
+theorem closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm
+    (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ) (hu : ContMDiff I' I ∞ u)
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
+    (hθ : ∀ c (v : TangentSpace I (u c)), v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ θ.val (u c) v (J (u c) v))
+    (hpos : 0 ≤ closedFormHomologyPeriod θ
+      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ))
+    (β : closedForms I X 2) :
+    closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) =
+      integralTopForm o (SmoothForm.mpullback u hu β.val).val := by
+  obtain ⟨s, hs, hper⟩ := exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm
+    (by rw [← o.card_eq, Fintype.card_fin]) o hμ hu
+  rw [hper, SmoothForm.coe_mpullback]
+  rcases hs with rfl | rfl
+  · rw [Int.cast_one, one_mul]
+  -- With the sign `-1`, the nonnegative `θ`-area vanishes, so `u` has zero differential.
+  rw [hper, ← SmoothForm.coe_mpullback u hu, Int.cast_neg, Int.cast_one, neg_one_mul,
+    neg_nonneg] at hpos
+  have hnn := integralTopForm_mpullback_nonneg hu ho hhol fun c v ↦ by
+    rcases eq_or_ne v 0 with rfl | hv
+    · rw [SmoothBundleForm.eval₂_zero_left]
+    · exact (hθ c v hv).le
+  have hzero := mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero hu ho hhol hθ
+    (hpos.antisymm hnn)
+  -- A map with vanishing differential pulls every form back to zero.
+  have h0 : SmoothForm.mpullback u hu β.val = 0 := SmoothBundleForm.ext_eval₂ fun c e e' ↦ by
+    rw [SmoothForm.eval₂_mpullback, hzero c]
+    simp
+  rw [← SmoothForm.coe_mpullback u hu β.val, h0, ZeroMemClass.coe_zero, integralTopForm_zero,
+    mul_zero]
+
+/-- **A taming form has nonzero period on a nonconstant closed curve.** Let `u : (C, j) → (X, J)`
+be a smooth `J`-holomorphic map from a closed connected surface, oriented so that the frames
+`(e, j e)` are positive, and let the closed two-form `θ` tame `J` along `u`. If the differential
+of `u` does not vanish identically, then `θ` has nonzero period on the image `u_* μ` of an
+integral fundamental class `μ` of `C`. So exactly one of the two fundamental classes `±μ` of `C`
+has image on which `θ` has positive period. -/
+theorem closedFormHomologyPeriod_singularHomologyMap_ne_zero
+    (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ) (hu : ContMDiff I' I ∞ u)
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
+    (hθ : ∀ c (v : TangentSpace I (u c)), v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ θ.val (u c) v (J (u c) v))
+    {c₀ : C} (hne : mfderiv I' I u c₀ ≠ 0) :
+    closedFormHomologyPeriod θ
+      (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ) ≠ 0 := by
+  rw [Ne, closedFormHomologyPeriod_singularHomologyMap_eq_zero_iff
+    (by rw [← o.card_eq, Fintype.card_fin]) o hμ hu, ← SmoothForm.coe_mpullback u hu]
+  -- A curve of zero `θ`-area has vanishing differential, since `θ` tames `J` along it.
+  exact fun h ↦ hne (mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero hu ho hhol hθ h c₀)
+
+end Orientation
 
 namespace SmoothAlmostComplexStructure
 

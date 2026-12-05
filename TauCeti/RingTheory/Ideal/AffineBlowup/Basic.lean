@@ -43,6 +43,8 @@ of a scheme along a closed subscheme is glued from these affine charts.
 * `Ideal.affineBlowup_span_pair_eq_adjoin`: `A[(a, g)/a]` is generated over `A` by `g/a`.
 * `Ideal.mem_affineBlowup_iff`: for `a ∈ I`, the elements of `A[I/a]` are the fractions `y/aᵏ`
   with `y ∈ Iᵏ`.
+* `Ideal.exists_pow_mul_eq_algebraMap_affineBlowup`: the same description as an equation
+  `aᵏ z = y` in `A[I/a]`.
 * `Ideal.mem_affineBlowup_iff_exists_mul_eq`: if `I² ⊆ (a)(I + (a))`, the fractions have
   denominator `a` and numerator in `I + (a)`, by `Ideal.mem_affineBlowup_iff` and Mathlib's
   `pow_le_pow_mul_of_sq_le_mul`.
@@ -195,6 +197,16 @@ theorem mem_affineBlowup_iff (ha : a ∈ I) {z : S} :
   · obtain ⟨z', hz', hzy⟩ := exists_mem_affineBlowup_of_mem_pow (a := a) (S := S) hy
     rwa [((IsLocalization.Away.algebraMap_isUnit (S := S) a).pow k).mul_left_cancel
       (hz.trans hzy.symm)]
+
+/-- `Ideal.mem_affineBlowup_iff` in the chart ring: for `a ∈ I`, every element `z` of `A[I/a]` is
+a fraction `y/aᵏ` with `y ∈ Iᵏ`, written as the equation `aᵏ z = y` in `A[I/a]`. -/
+theorem exists_pow_mul_eq_algebraMap_affineBlowup (ha : a ∈ I) (z : I.affineBlowup a S) :
+    ∃ k : ℕ, ∃ y ∈ I ^ k,
+      algebraMap A (I.affineBlowup a S) a ^ k * z = algebraMap A (I.affineBlowup a S) y := by
+  obtain ⟨k, y, hy, hz⟩ := (mem_affineBlowup_iff ha).mp z.property
+  refine ⟨k, y, hy, Subtype.ext ?_⟩
+  rwa [Subalgebra.coe_mul, Subalgebra.coe_pow, Subalgebra.coe_algebraMap,
+    Subalgebra.coe_algebraMap]
 
 /-- If `I² ⊆ (a)(I + (a))`, the elements of `A[I/a]` are exactly the fractions `b/a`
 with `b ∈ I + (a)` (Stacks, Tag 052P). -/

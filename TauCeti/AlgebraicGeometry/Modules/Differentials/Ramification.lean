@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
@@ -20,7 +20,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
@@ -278,16 +277,11 @@ theorem ramificationIdealSheaf_eq_imageIdealSheaf_twistedToUnit
         (InvertibleSheaf.twistedToUnit
           ((InvertibleSheaf.pullback f).obj ⟨Y.relativeDifferentials R, inferInstance⟩)
           ⟨X.relativeDifferentials R, inferInstance⟩
-          (cotangentMap R f)) := by
-  let L₁ := (InvertibleSheaf.pullback f).obj ⟨Y.relativeDifferentials R, inferInstance⟩
-  let L₂ : InvertibleSheaf X := ⟨X.relativeDifferentials R, inferInstance⟩
-  rw [ramificationIdealSheaf_eq_fittingIdeal_cokernel R f,
-    Scheme.Modules.Hom.imageIdealSheaf_eq_fittingIdeal_cokernel
-      (InvertibleSheaf.twistedToUnit L₁ L₂ (cotangentMap R f))]
-  exact ((Scheme.Modules.fittingIdeal_congr _
-    (InvertibleSheaf.cokernelTwistedToUnitIso L₁ L₂ (cotangentMap R f)) 0).trans
-    (Scheme.Modules.fittingIdeal_tensor_of_isInvertible (cokernel (cotangentMap R f))
-      (InvertibleSheaf.dual L₂).obj 0)).symm
+          (cotangentMap R f)) :=
+  (ramificationIdealSheaf_eq_fittingIdeal_cokernel R f).trans
+    (InvertibleSheaf.imageIdealSheaf_twistedToUnit
+      ((InvertibleSheaf.pullback f).obj ⟨Y.relativeDifferentials R, inferInstance⟩)
+      ⟨X.relativeDifferentials R, inferInstance⟩ (cotangentMap R f)).symm
 
 /-- When `cokernel (cotangentMap R f)` is of finite type, over compatible affine opens `V` of `Y`
 and `U ≤ f⁻¹ V` of `X`, the ideal of `ramificationIdealSheaf R f` on `U` is the zeroth Fitting

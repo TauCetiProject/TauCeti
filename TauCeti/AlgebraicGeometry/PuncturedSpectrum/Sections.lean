@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Hartogs
 public import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -49,12 +50,14 @@ two, the morphism on spectra of global sections restricts to the original scheme
 `TauCeti.AlgebraicGeometry.Spec.isPullback_toSpecΓ_of_isPushout` once the global sections of the
 punctured base are identified with the local ring.
 
-In the finite normal case, the same bijectivity says that the base change of `Spec B` to the
-punctured spectrum of `A` has `B` as its ring of global functions.
+In the flat and in the finite normal case, the same bijectivity says that the base change of
+`Spec B` to the punctured spectrum of `A` has `B` as its ring of global functions.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_of_flat`: the flat case.
+* `TauCeti.IsLocalRing.isQuasiAffine_puncturedSpectrum`: the punctured spectrum of a Noetherian
+  local ring is quasi-affine.
 * `TauCeti.IsLocalRing.isIso_appTop_ι_puncturedSpectrum`: the case `B = A`, as an isomorphism
   from the functions on `Spec A` to those on its punctured spectrum.
 * `TauCeti.IsLocalRing.isPullback_puncturedSpectrum_toSpecΓ`: reconstruction of an affine
@@ -65,6 +68,9 @@ punctured spectrum of `A` has `B` as its ring of global functions.
   normal case.
 * `TauCeti.IsLocalRing.isIso_appTop_pullback_fst_puncturedSpectrum`: the finite normal case,
   as recovery of `B` from the base change of `Spec B` to the punctured spectrum.
+* `TauCeti.IsLocalRing.isIso_appTop_pullback_fst_puncturedSpectrum_of_flat` and
+  `TauCeti.IsLocalRing.algEquivAppTopPullbackPuncturedSpectrum`: the flat case, in the same form
+  and as an isomorphism of `A`-algebras.
 
 ## References
 
@@ -155,6 +161,10 @@ open CategoryTheory.Limits
 
 variable (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
 
+/-- The punctured spectrum of a Noetherian local ring is a quasi-affine scheme. -/
+instance isQuasiAffine_puncturedSpectrum : (puncturedSpectrum A).toScheme.IsQuasiAffine :=
+  .of_isImmersion (puncturedSpectrum A).ι
+
 /-- **Algebraic Hartogs on the punctured spectrum.** For a Noetherian local ring of depth at least
 two, restriction of global functions from `Spec A` to its punctured spectrum is an isomorphism. -/
 theorem isIso_appTop_ι_puncturedSpectrum (hdepth : 2 ≤ depth (ModuleCat.of A A)) :
@@ -179,8 +189,6 @@ theorem isPullback_puncturedSpectrum_toSpecΓ
       (Spec.map ((Scheme.ΓSpecIso (.of A)).inv ≫
         (f ≫ (puncturedSpectrum A).ι).appTop)) := by
   let U := puncturedSpectrum A
-  have : CompactSpace U.toScheme := isCompact_iff_compactSpace.mp
-    (isCompact_puncturedSpectrum_of_fg_maximalIdeal A (IsNoetherian.noetherian _))
   have : IsIso U.ι.appTop := isIso_appTop_ι_puncturedSpectrum A hdepth
   -- Restriction to `U` is an isomorphism on functions, so `Γ(V, ⊤)` is its own base change.
   have H : IsPushout ((Scheme.ΓSpecIso (.of A)).inv ≫ U.ι.appTop)
@@ -188,6 +196,29 @@ theorem isPullback_puncturedSpectrum_toSpecΓ
     .of_horiz_isIso ⟨by rw [Category.comp_id, Scheme.Hom.comp_appTop, Category.assoc]⟩
   simpa only [Spec.map_id, Category.comp_id] using
     TauCeti.AlgebraicGeometry.Spec.isPullback_toSpecΓ_of_isPushout f H
+
+omit [IsNoetherianRing A] in
+/-- If restriction of functions from `Spec B` to the preimage of the punctured spectrum of `A` is
+bijective, then so is restriction from `Spec B` to its base change to the punctured spectrum. -/
+private theorem isIso_appTop_pullback_fst_puncturedSpectrum_of_bijective {B : Type u}
+    [CommRing B] [Algebra A B]
+    (hΓ : Function.Bijective ((Spec (.of B)).presheaf.map
+      (Spec.map (CommRingCat.ofHom (algebraMap A B)) ⁻¹ᵁ puncturedSpectrum A).leTop.op)) :
+    IsIso (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι).appTop := by
+  set U := puncturedSpectrum A
+  set g := Spec.map (CommRingCat.ofHom (algebraMap A B))
+  -- The base change identifies functions on the preimage of `U` with the global functions of the
+  -- base change.
+  have := (IsPullback.of_hasPullback g U.ι).isIso_appLE
+  have : IsIso ((Spec (.of B)).presheaf.map (g ⁻¹ᵁ U).leTop.op) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr hΓ
+  have h : IsIso ((Spec (.of B)).presheaf.map (g ⁻¹ᵁ U).leTop.op ≫
+      (pullback.fst g U.ι).appLE (g ⁻¹ᵁ U) ⊤
+        (IsPullback.of_hasPullback g U.ι).toCommSq.top_le_preimage_preimage) := inferInstance
+  rw [Scheme.Hom.map_appLE] at h
+  rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
+  exact (Scheme.Hom.appLE_congr _ _ rfl (Scheme.Hom.preimage_top _) fun φ ↦ IsIso φ).mpr h
 
 /-- Let `A` be a Noetherian integrally closed local domain of dimension at least two, and `B` a
 finite torsion-free `A`-algebra whose localizations at maximal ideals are integrally closed
@@ -199,22 +230,74 @@ theorem isIso_appTop_pullback_fst_puncturedSpectrum [IsDomain A] [IsIntegrallyCl
     (hnormal : ∀ (𝔮 : Ideal B) [𝔮.IsMaximal],
       IsDomain (Localization.AtPrime 𝔮) ∧ IsIntegrallyClosed (Localization.AtPrime 𝔮)) :
     IsIso (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
-      (puncturedSpectrum A).ι).appTop := by
-  set U := puncturedSpectrum A
-  set g := Spec.map (CommRingCat.ofHom (algebraMap A B))
-  -- Restriction from `Spec B` to the preimage of `U` is bijective by algebraic Hartogs, and the
-  -- base change identifies functions on that preimage with its global functions.
-  have hΓ := TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_of_isIntegrallyClosed
-    (A := A) (B := B) hdim hnormal (g ⁻¹ᵁ U) fun p hp ↦
-      (mem_puncturedSpectrum_iff A (g p)).mpr fun he ↦ hp (congrArg PrimeSpectrum.asIdeal he)
-  have := (IsPullback.of_hasPullback g U.ι).isIso_appLE
-  have : IsIso ((Spec (.of B)).presheaf.map (g ⁻¹ᵁ U).leTop.op) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr hΓ
-  have h : IsIso ((Spec (.of B)).presheaf.map (g ⁻¹ᵁ U).leTop.op ≫
-      (pullback.fst g U.ι).appLE (g ⁻¹ᵁ U) ⊤
-        (IsPullback.of_hasPullback g U.ι).toCommSq.top_le_preimage_preimage) := inferInstance
-  rw [Scheme.Hom.map_appLE] at h
-  rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-  exact (Scheme.Hom.appLE_congr _ _ rfl (Scheme.Hom.preimage_top _) fun φ ↦ IsIso φ).mpr h
+      (puncturedSpectrum A).ι).appTop :=
+  isIso_appTop_pullback_fst_puncturedSpectrum_of_bijective A <|
+    TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_of_isIntegrallyClosed
+      (A := A) (B := B) hdim hnormal _ fun _ hp ↦
+        (mem_puncturedSpectrum_iff A _).mpr fun he ↦ hp (congrArg PrimeSpectrum.asIdeal he)
+
+/-- Let `A` be a Noetherian local ring of depth at least two and `B` a flat `A`-algebra. Then the
+projection from the restriction of `Spec B` to the punctured spectrum onto `Spec B` is an
+isomorphism on global functions. -/
+theorem isIso_appTop_pullback_fst_puncturedSpectrum_of_flat
+    (hdepth : 2 ≤ depth (ModuleCat.of A A)) {B : Type u} [CommRing B] [Algebra A B]
+    [Module.Flat A B] :
+    IsIso (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι).appTop :=
+  isIso_appTop_pullback_fst_puncturedSpectrum_of_bijective A <|
+    TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_of_flat (A := A) (B := B)
+      hdepth _ fun _ hp ↦
+        (mem_puncturedSpectrum_iff A _).mpr fun he ↦ hp (congrArg PrimeSpectrum.asIdeal he)
+
+omit [IsNoetherianRing A] in
+/-- The functions on the restriction `W` of `Spec B` to the punctured spectrum of `A` form an
+`A`-algebra through the projection to the punctured spectrum. This structure map factors as
+`A → B ≅ Γ(Spec B, 𝒪) → Γ(W, 𝒪)`. -/
+theorem ΓSpecIso_inv_comp_appTop_pullback_snd_comp_ι (B : Type u) [CommRing B] [Algebra A B] :
+    (Scheme.ΓSpecIso (.of A)).inv ≫ (pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι ≫ (puncturedSpectrum A).ι).appTop =
+      CommRingCat.ofHom (algebraMap A B) ≫ (Scheme.ΓSpecIso (.of B)).inv ≫
+        (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+          (puncturedSpectrum A).ι).appTop := by
+  rw [← pullback.condition, Scheme.Hom.comp_appTop, Scheme.ΓSpecIso_inv_naturality_assoc]
+
+/-- Let `A` be a Noetherian local ring of depth at least two and `B` a flat `A`-algebra. The ring of
+functions on the restriction of `Spec B` to the punctured spectrum of `A`, an `A`-algebra through
+the projection to the punctured spectrum, is isomorphic to `B` as an `A`-algebra, by restriction of
+functions from `Spec B`. The definition allows any `A`-algebra structure on the ring of functions
+that agrees with this one. -/
+noncomputable def algEquivAppTopPullbackPuncturedSpectrum
+    (hdepth : 2 ≤ depth (ModuleCat.of A A)) (B : Type u) [CommRing B] [Algebra A B]
+    [Module.Flat A B]
+    [Algebra A Γ(pullback (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι, ⊤)]
+    (hφ : algebraMap A Γ(pullback (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι, ⊤) = ((Scheme.ΓSpecIso (.of A)).inv ≫ (pullback.snd (Spec.map
+        (CommRingCat.ofHom (algebraMap A B))) (puncturedSpectrum A).ι ≫
+          (puncturedSpectrum A).ι).appTop).hom) :
+    B ≃ₐ[A] Γ(pullback (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι, ⊤) :=
+  haveI := isIso_appTop_pullback_fst_puncturedSpectrum_of_flat A hdepth (B := B)
+  AlgEquiv.ofCommutes (e := ((Scheme.ΓSpecIso (.of B)).symm ≪≫
+      asIso (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+        (puncturedSpectrum A).ι).appTop).commRingCatIsoToRingEquiv)
+    fun x ↦ congr($(ΓSpecIso_inv_comp_appTop_pullback_snd_comp_ι A B).hom x).symm.trans
+      congr($(hφ) x).symm
+
+/-- The isomorphism `algEquivAppTopPullbackPuncturedSpectrum` sends `b` to its restriction. -/
+@[simp]
+theorem algEquivAppTopPullbackPuncturedSpectrum_apply
+    (hdepth : 2 ≤ depth (ModuleCat.of A A)) (B : Type u) [CommRing B] [Algebra A B]
+    [Module.Flat A B]
+    [Algebra A Γ(pullback (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι, ⊤)]
+    (hφ : algebraMap A Γ(pullback (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+      (puncturedSpectrum A).ι, ⊤) = ((Scheme.ΓSpecIso (.of A)).inv ≫ (pullback.snd (Spec.map
+        (CommRingCat.ofHom (algebraMap A B))) (puncturedSpectrum A).ι ≫
+          (puncturedSpectrum A).ι).appTop).hom) (b : B) :
+    algEquivAppTopPullbackPuncturedSpectrum A hdepth B hφ b =
+      (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
+        (puncturedSpectrum A).ι).appTop ((Scheme.ΓSpecIso (.of B)).inv b) :=
+  (rfl)
 
 end TauCeti.IsLocalRing

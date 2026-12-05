@@ -124,8 +124,8 @@ theorem exists_moritaEquivalence_moduleEnd_of_comp_eq_id {m n : ℕ}
     (LinearMap.sum_comp_eq_id_of_comp_eq_id hrs')
   -- The `C`-module `N = X × Y`, for `C = Module.End A (X × Y)`, and its two pieces.
   let N := ModuleCat.of (Module.End A (X × Y)) (X × Y)
-  let eX := isIdempotentElem_comp hX
-  let eY := isIdempotentElem_comp hY
+  let eX := LinearMap.isIdempotentElem_comp_of_comp_eq_id hX
+  let eY := LinearMap.isIdempotentElem_comp_of_comp_eq_id hY
   let Cp := eX.moritaEquivalenceCorner R hp
   let Cq := eY.moritaEquivalenceCorner R hq
   -- The rings are given explicitly: over a semiring `A`, unifying their `Ring` instances with the

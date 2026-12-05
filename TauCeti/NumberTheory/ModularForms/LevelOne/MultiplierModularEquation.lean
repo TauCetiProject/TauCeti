@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -18,7 +18,9 @@ primitive, so the modular equation at that very level vanishes on the diagonal. 
 endomorphism of prime norm `p`, this gives the level required for subsequent reduction modulo `p`
 in Cox, *Primes of the Form x² + ny²*, proof of Theorem 11.1(ii), p. 238.
 
-The diagonal-root proof adapts `Cox.prime_norm_diagonal_root` from
+## Provenance
+
+The diagonal-root proof adapts Xiangmiao Yin’s `Cox.prime_norm_diagonal_root` from
 [SmwYin/XYin](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Main.lean#L44-L77).
 -/
 

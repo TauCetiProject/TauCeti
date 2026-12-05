@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.InnerProductSpace.Hemisphere
 public import TauCeti.Geometry.Manifold.Instances.Sphere
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Sphere.LinearIsometry
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -460,14 +460,8 @@ omit [Fact (finrank ℝ E = n + 1)] in
 direction `v` is `-stereographicHeight`. -/
 theorem sphereHeight_stereographic_symm_apply (v : sphere (0 : E) 1) (w : (ℝ ∙ (v : E))ᗮ) :
     sphereHeight v ((stereographic (norm_eq_of_mem_sphere v)).symm w) = -stereographicHeight w := by
-  have hw : ⟪(w : E), (v : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.property
-  have hv : ⟪(v : E), (v : E)⟫ = 1 := by simp [norm_eq_of_mem_sphere]
-  have h4 : ‖w‖ ^ 2 + 4 ≠ 0 := by positivity
-  rw [sphereHeight_apply, stereographicHeight_apply]
-  simp only [coe_stereographic_symm_apply, inner_smul_left, inner_add_left, hw, hv,
-    RCLike.conj_to_real]
-  field_simp
-  ring
+  rw [sphereHeight_apply, inner_coe_stereographic_symm_apply, stereographicHeight_apply, ← neg_div,
+    neg_sub]
 
 /-- The sublevel `{h ≤ a}`, for `a < 1`, misses the north pole `v`, so it lies in the source of
 the stereographic projection from `v`. -/

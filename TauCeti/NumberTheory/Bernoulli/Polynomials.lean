@@ -46,6 +46,7 @@ polylogarithms.
 * `TauCeti.bernoulli_eval_inv_two_eq_zero_of_odd`: `Bₙ(1/2) = 0` for odd `n`.
 * `TauCeti.sum_choose_mul_two_pow_mul_bernoulli`:
   `∑_{j ≤ n} C(n, j) 2ʲ Bⱼ = 2ⁿ Bₙ(1/2)`.
+* `Polynomial.bernoulli_two`: `B₂ = X² - X + 1/6`.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
 * `TauCeti.succ_mul_sum_range_add_pow_eq_bernoulli_sub`: Faulhaber's identity for a shifted range.
@@ -68,6 +69,12 @@ public section
 open Nat Finset
 
 namespace Polynomial
+
+/-- The second Bernoulli polynomial is `B₂ = X² - X + 1/6`. -/
+@[simp]
+theorem bernoulli_two : bernoulli 2 = X ^ 2 - X + C 6⁻¹ := by
+  norm_num [bernoulli, sum_range_succ, monomial_one_right_eq_X_pow, monomial_one_one_eq_X]
+  ring
 
 /-- The `k`th derivative of the `n`th Bernoulli polynomial is the `(n - k)`th Bernoulli
 polynomial scaled by the descending factorial `n.descFactorial k`. -/

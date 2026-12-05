@@ -49,6 +49,8 @@ is finite, by the class number theorem and Dirichlet's unit theorem.
 
 * `TauCeti.oddSupport_finite`, `TauCeti.oddSupport_mul`, `TauCeti.oddSupport_mul_sq`: the odd
   support is finite, turns products into symmetric differences and ignores square factors.
+* `TauCeti.oddSupport_subset_iff_mk_mem_selmerGroup`: a unit has odd support inside `S` iff its
+  class lies in the Selmer group `K(S, 2)`.
 * `TauCeti.oddSupport_eq_empty_iff_mk_mem_selmerGroup` and
   `TauCeti.oddSupport_eq_oddSupport_iff_mk_div_mem_selmerGroup`: a unit has empty odd support iff
   its class lies in `K(∅, 2)`, and the fibres of the odd support are the cosets of `K(∅, 2)`.
@@ -116,6 +118,13 @@ theorem oddSupport_one : oddSupport R (1 : Kˣ) = ∅ := by
   ext v
   simp
 
+/-- The unit `-1` has empty odd support. -/
+@[simp]
+theorem oddSupport_neg_one : oddSupport R (-1 : Kˣ) = ∅ := by
+  ext v
+  rw [mem_oddSupport, (HeightOneSpectrum.valuationOfNeZero_eq_one_iff v _).mpr (by simp)]
+  simp
+
 /-- A unit and its inverse have the same odd support. -/
 @[simp]
 theorem oddSupport_inv (u : Kˣ) : oddSupport R u⁻¹ = oddSupport R u := by
@@ -136,20 +145,23 @@ theorem oddSupport_sq (y : Kˣ) : oddSupport R (y ^ 2) = ∅ := by
 theorem oddSupport_mul_sq (u y : Kˣ) : oddSupport R (u * y ^ 2) = oddSupport R u := by
   rw [oddSupport_mul, oddSupport_sq, ← Set.bot_eq_empty, symmDiff_bot]
 
+/-- A unit has odd support inside `S` exactly when its class in `Kˣ ⧸ (Kˣ)²` lies in the Selmer
+group `K(S, 2)`, the classes whose valuations are even at every prime outside `S`. -/
+theorem oddSupport_subset_iff_mk_mem_selmerGroup {S : Set (HeightOneSpectrum R)} (u : Kˣ) :
+    oddSupport R u ⊆ S ↔
+      (QuotientGroup.mk u : Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) ∈
+        selmerGroup (R := R) (K := K) (S := S) (n := 2) := by
+  refine forall_congr' fun v ↦ ?_
+  rw [← not_imp_not, HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, mem_oddSupport,
+    Int.not_odd_iff_even, even_iff_two_dvd, Nat.cast_ofNat]
+
 /-- A unit has empty odd support exactly when its class in `Kˣ ⧸ (Kˣ)²` lies in the Selmer group
 `K(∅, 2)`, the classes whose valuations are all even. -/
 theorem oddSupport_eq_empty_iff_mk_mem_selmerGroup (u : Kˣ) :
     oddSupport R u = ∅ ↔
       (QuotientGroup.mk u : Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) ∈
         selmerGroup (R := R) (K := K) (S := ∅) (n := 2) := by
-  refine Set.eq_empty_iff_forall_notMem.trans ⟨fun h v _ ↦ ?_, fun h v hv ↦ ?_⟩
-  · rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, Nat.cast_ofNat, ← even_iff_two_dvd,
-      ← Int.not_odd_iff_even]
-    exact h v
-  · have := h v (Set.notMem_empty v)
-    rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, Nat.cast_ofNat,
-      ← even_iff_two_dvd] at this
-    exact Int.not_odd_iff_even.mpr this hv
+  rw [← Set.subset_empty_iff, oddSupport_subset_iff_mk_mem_selmerGroup]
 
 /-- **The fibres of the odd support are the cosets of `K(∅, 2)`**: two units have the same odd
 support exactly when the class of their quotient lies in the Selmer group `K(∅, 2)`. -/

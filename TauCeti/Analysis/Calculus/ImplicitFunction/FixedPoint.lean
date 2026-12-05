@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.ImplicitContDiff
+import Mathlib.Analysis.Normed.Ring.Units
+
+/-!
+# Smooth dependence of fixed points on a parameter
+
+Let `Φ : E₁ × E₂ → E₂` be a family of self-maps `Φ (x, ·)` of a Banach space `E₂`, parametrized
+by a Banach space `E₁` and of class `C^n` at a point `u = (x₀, y₀)` with `Φ u = y₀`. If the fixed
+point `y₀` of `Φ (x₀, ·)` is nondegenerate, in the sense that `1 - ∂₂Φ(u)` is invertible, then the
+fixed points of `Φ (x, ·)` near `y₀` form, for `x` near `x₀`, the graph of a map `ψ` of class `C^n`
+at `x₀` (`ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff`). This is the implicit function
+theorem `ContDiffAt.implicitFunction` for the equation `y - Φ (x, y) = 0`. On a
+finite-dimensional manifold, where nondegeneracy is a condition on eigenvalues, the same
+continuation is `TauCeti.IsNondegenerateFixedPt.exists_contMDiffAt_fixedPt_continuation`; here the
+spaces may be infinite dimensional, as for fixed-point formulations of nonlinear elliptic equations.
+
+The hypothesis holds when `‖∂₂Φ(u)‖ < 1`, since then `1 - ∂₂Φ(u)` is inverted by its Neumann series
+(`ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`). This is the case of a
+family of contractions with constant `c < 1`, whose fixed points are therefore not only unique
+but depend on the parameter as smoothly as the family does.
+
+## Main results
+
+* `ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff`: a nondegenerate fixed point of a
+  `C^n` family continues to a `C^n` family of fixed points, which are all the fixed points nearby.
+* `ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`: the same when the
+  partial derivative in the fixed-point variable has norm less than one.
+-/
+
+public section
+
+open scoped ContDiff Topology
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+  {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [CompleteSpace E₁]
+  {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [CompleteSpace E₂]
+  {Φ : E₁ × E₂ → E₂} {u : E₁ × E₂} {n : ℕ∞ω}
+
+namespace ContDiffAt
+
+/-- **Smooth continuation of a nondegenerate fixed point.** Let `Φ : E₁ × E₂ → E₂` be `C^n` at
+`u`, `n ≠ 0`, with `Φ u = u.2`, and let `1 - ∂₂Φ(u)` be invertible. Then there is a map `ψ`, of
+class `C^n` at `u.1`, with `ψ u.1 = u.2`, such that near `u` the fixed points of the maps
+`Φ (x, ·)` are exactly the points `(x, ψ x)`. -/
+theorem exists_contDiffAt_and_eventually_apply_eq_iff (hΦ : ContDiffAt 𝕜 n Φ u) (hn : n ≠ 0)
+    (hu : Φ u = u.2)
+    (hinv : (ContinuousLinearMap.id 𝕜 E₂ - fderiv 𝕜 Φ u ∘L .inr 𝕜 E₁ E₂).IsInvertible) :
+    ∃ ψ : E₁ → E₂, ψ u.1 = u.2 ∧ ContDiffAt 𝕜 n ψ u.1 ∧
+      ∀ᶠ v in 𝓝 u, Φ v = v.2 ↔ ψ v.1 = v.2 := by
+  -- The fixed points are the zeros of `f (x, y) = y - Φ (x, y)`.
+  set f : E₁ × E₂ → E₂ := fun v ↦ v.2 - Φ v with hf_def
+  have hf : ContDiffAt 𝕜 n f u := contDiffAt_snd.sub hΦ
+  have hd : fderiv 𝕜 f u ∘L .inr 𝕜 E₁ E₂ =
+      ContinuousLinearMap.id 𝕜 E₂ - fderiv 𝕜 Φ u ∘L .inr 𝕜 E₁ E₂ := by
+    have hdiff : DifferentiableAt 𝕜 Φ u := hΦ.differentiableAt hn
+    rw [hf_def, fderiv_fun_sub differentiableAt_snd hdiff, fderiv_snd,
+      ContinuousLinearMap.sub_comp, ContinuousLinearMap.snd_comp_inr]
+  rw [← hd] at hinv
+  refine ⟨hf.implicitFunction hn hinv, hf.implicitFunction_apply_self hn hinv,
+    hf.contDiffAt_implicitFunction hn hinv, ?_⟩
+  filter_upwards [hf.eventually_apply_eq_iff_implicitFunction hn hinv] with v hv
+  rw [← hv]
+  simp only [hf_def, hu, sub_self, sub_eq_zero, eq_comm]
+
+/-- **Smooth continuation of the fixed point of a contraction.** Let `Φ : E₁ × E₂ → E₂` be `C^n`
+at `u`, `n ≠ 0`, with `Φ u = u.2`, and let the partial derivative `∂₂Φ(u)` have norm less than
+one. Then there is a map `ψ`, of class `C^n` at `u.1`, with `ψ u.1 = u.2`, such that near `u` the
+fixed points of the maps `Φ (x, ·)` are exactly the points `(x, ψ x)`. -/
+theorem exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one (hΦ : ContDiffAt 𝕜 n Φ u)
+    (hn : n ≠ 0) (hu : Φ u = u.2) (hnorm : ‖fderiv 𝕜 Φ u ∘L .inr 𝕜 E₁ E₂‖ < 1) :
+    ∃ ψ : E₁ → E₂, ψ u.1 = u.2 ∧ ContDiffAt 𝕜 n ψ u.1 ∧
+      ∀ᶠ v in 𝓝 u, Φ v = v.2 ↔ ψ v.1 = v.2 := by
+  refine hΦ.exists_contDiffAt_and_eventually_apply_eq_iff hn hu ?_
+  -- `1 - A` is a unit of the Banach algebra of operators when `‖A‖ < 1`.
+  set w := Units.oneSub (fderiv 𝕜 Φ u ∘L .inr 𝕜 E₁ E₂) hnorm
+  have hw : (w : E₂ →L[𝕜] E₂) = ContinuousLinearMap.id 𝕜 E₂ - fderiv 𝕜 Φ u ∘L .inr 𝕜 E₁ E₂ := by
+    rw [Units.val_oneSub, ContinuousLinearMap.one_def]
+  rw [← hw]
+  exact .of_inverse (g := ↑w⁻¹) w.mul_inv w.inv_mul
+
+end ContDiffAt

@@ -58,6 +58,19 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules Scheme.Modules Scheme.IdealSheafDa
 
 universe u
 
+namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
+/-- Viewing a Cartier ideal as a line bundle preserves vanishing of the cohomology of its
+tensor product with a line bundle. -/
+theorem subsingleton_cohomology_tensor_sheaf_iff {X : Scheme.{u}} {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (M : TauCeti.AlgebraicGeometry.InvertibleSheaf X) (q : ℕ) :
+    Subsingleton (Cohomology (M.tensorProduct hI.toInvertibleSheaf).obj q) ↔
+      Subsingleton (Cohomology (M.obj ⊗ I.sheaf) q) := by
+  simpa only [toInvertibleSheaf_obj] using
+    subsingleton_cohomology_congr (M.tensorProductObjIso hI.toInvertibleSheaf) q
+
+end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
 namespace TauCeti.AlgebraicGeometry
 
 noncomputable section

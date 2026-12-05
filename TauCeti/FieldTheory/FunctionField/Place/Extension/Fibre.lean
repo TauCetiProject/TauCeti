@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Approximation
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The places lying over a fixed place: the fundamental inequality
@@ -97,20 +98,12 @@ private theorem sum_block_ne_zero_and_ord_le (P' : Place k' F') {ι : Type*} [Fi
         algebraMap F F' ((b q : F)) * ((s q.1 : F') * t ^ (q.2 : ℕ))) ≤ ((l₀ : ℕ) : ℤ) := by
   classical
   have ht0 : t ≠ 0 := by rintro rfl; simp at ht
-  have hb₀ne : ((b (j₀, l₀) : F)) ≠ 0 := by
-    intro h
-    refine hb₀.ne_zero ?_
-    ext
-    simpa using h
   set A : Fin (ramificationIdx F P') → F' := fun l ↦
     ∑ j, algebraMap F F' ((b (j, l) : F)) * (s j : F') with hA
   have hAdvd : ∀ l, (ramificationIdx F P' : ℤ) ∣ P'.ord (A l) := fun l ↦
     ramificationIdx_dvd_ord_sum_of_linearIndependent_residue k F P' s hind _
-  have hA₀ne : A l₀ ≠ 0 :=
-    sum_ne_zero_of_linearIndependent_residue k F P' s hind (fun j ↦ ((b (j, l₀) : F)))
-      (i₁ := j₀) hb₀ne
-  have hA₀ord : P'.ord (A l₀) = 0 :=
-    ord_sum_eq_zero_of_isUnit k F P' s hind (fun j ↦ b (j, l₀)) (i₀ := j₀) hb₀
+  obtain ⟨hA₀ne, hA₀ord⟩ :=
+    sum_ne_zero_and_ord_eq_zero_of_isUnit k F P' s hind (fun j ↦ b (j, l₀)) (i₀ := j₀) hb₀
   set T : Fin (ramificationIdx F P') → F' := fun l ↦ A l * t ^ (l : ℕ) with hT
   have hTord : ∀ l, T l ≠ 0 →
       ∃ m : ℤ, P'.ord (T l) = (ramificationIdx F P' : ℤ) * m + (l : ℕ) := by
@@ -190,9 +183,9 @@ of the family, and lifts `w i j` of a family of residues independent over the re
 each of order at least `e(Q m ∣ P)` at every other place `Q m`, the `e(Q i ∣ P) · f(Q i ∣ P)`
 products `w i j * τ i ^ l` are linearly independent over `F` **jointly over all of `i`** — which is
 what distinguishes this from the one-place
-`TauCeti.Place.linearIndependent_mul_pow_of_linearIndependent_residue` in `Extension/Basic.lean`.
-Counting the resulting `∑ i, e(Q i ∣ P) · f(Q i ∣ P)` products is what gives the fundamental
-inequality. -/
+`TauCeti.Place.linearIndependent_mul_pow_of_linearIndependent_residue` in
+`Extension/Independence.lean`. Counting the resulting `∑ i, e(Q i ∣ P) · f(Q i ∣ P)` products is
+what gives the fundamental inequality. -/
 private theorem linearIndependent_mul_pow_of_forall_linearIndependent_residue {ι : Type*}
     [Finite ι] {Q : ι → Place k' F'} {P : Place k F}
     (hQP : ∀ i, (Q i).restrict k F = P)

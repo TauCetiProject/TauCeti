@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Basic
@@ -121,6 +122,8 @@ infrastructure independent of the diamond operators.
   finite index in every subgroup of `SL(2, ℤ)` after mapping to `GL₂(ℝ)`.
 * `TauCeti.Gamma1_one_map_eq_SL`: at level one, the image of `Γ₁(1)` in `GL₂(ℝ)` is the full
   modular group `𝒮ℒ`.
+* `TauCeti.conjJ_mem_Gamma0`, `TauCeti.conjJ_mem_Gamma1`: conjugation by `diag(-1, 1)`
+  (`Matrix.SpecialLinearGroup.conjJ`) preserves `Γ₀(N)` and `Γ₁(N)`.
 * `CongruenceSubgroup.mapGL_mem_normalizer_Gamma1_map` and
   `CongruenceSubgroup.Gamma1_map_inv_conjAct_eq`:
   `(Gamma1 N).map (mapGL S)` is invariant under conjugation by `Γ₀(N)` elements in `GL₂(S)`,
@@ -133,6 +136,10 @@ infrastructure independent of the diamond operators.
   lower-right entry of a matrix in `Γ₀(N)` (via strong approximation for `SL₂`).
 * `CongruenceSubgroup.exists_mem_Gamma_map_intCast_zmod_eq`: **strong approximation along a
   coprime level** — for coprime `d` and `d'`, `Γ(d')` still surjects onto `SL₂(ℤ/dℤ)`.
+* `CongruenceSubgroup.exists_map_mul_diagonal_eq`: integral partners for conjugation by
+  `diag(1, d)` modulo `M`, preserving `Γ(N)` for every divisor `N` of `M`.
+* `CongruenceSubgroup.exists_mem_Gamma0_mul_diagonal_eq`: the partner of `γ ∈ Γ₀(N)` for
+  conjugation by `diag(1, d)` modulo `N` lies in `Γ₀(N)` and has the same lower right entry.
 * `CongruenceSubgroup.gamma0Twist`: an explicit `Γ₀(N)` element whose lower-right entry is any
   natural number coprime to `N`.
 * `CongruenceSubgroup.gamma0TwistOfUnit` and
@@ -145,7 +152,8 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.neg_one_mem_Gamma0` and
   `CongruenceSubgroup.Gamma0Map_toHomUnits_negOne`: `-I ∈ Γ₀(N)`, with lower-right entry the
   unit `-1`; `CongruenceSubgroup.Gamma0.negOne` packages `-I` as an element of `Γ₀(N)`, with the
-  simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne` and `CongruenceSubgroup.Gamma0Map_negOne`;
+  simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne`, `CongruenceSubgroup.Gamma0.negOne_inv` and
+  `CongruenceSubgroup.Gamma0Map_negOne`;
   `CongruenceSubgroup.neg_one_mem_Gamma1_iff`: `-I ∈ Γ₁(N) ↔ N ∣ 2`, and
   `CongruenceSubgroup.neg_one_mem_Gamma_iff`: `-I ∈ Γ(N) ↔ N ∣ 2`.
 * `CongruenceSubgroup.T_zpow_mem_Gamma1`: every integer power of the translation matrix `T` lies
@@ -717,6 +725,11 @@ def Gamma0.negOne (N : ℕ) : ↥(Gamma0 N) := ⟨-1, neg_one_mem_Gamma0⟩
 @[simp]
 lemma Gamma0.coe_negOne (N : ℕ) : (Gamma0.negOne N : SL(2, ℤ)) = -1 := (rfl)
 
+/-- `-I ∈ Γ₀(N)` is an involution. -/
+@[simp]
+lemma Gamma0.negOne_inv (N : ℕ) : (Gamma0.negOne N)⁻¹ = Gamma0.negOne N :=
+  Subtype.ext <| by simp
+
 /-- The lower-right entry of `-I ∈ Γ₀(N)` is `-1`. -/
 @[simp]
 theorem Gamma0Map_negOne : Gamma0Map N (Gamma0.negOne N) = -1 := by
@@ -1145,6 +1158,52 @@ theorem exists_mem_Gamma_map_intCast_zmod_eq {d d' : ℕ} (hcop : Nat.Coprime d 
   rw [MonoidHom.prod_apply, Prod.mk.injEq] at hγ
   exact ⟨γ, Gamma_mem'.mpr hγ.2, hγ.1⟩
 
+/-- Every `γ ∈ SL(2, ℤ)` has a partner `γ'` with `γ' diag(1, d) = diag(1, d) γ` modulo `M`,
+which lies in `Γ(N)` when `γ` does, provided `N ∣ M`. -/
+theorem exists_map_mul_diagonal_eq {M : ℕ} (hNM : N ∣ M) (d : (ZMod M)ˣ) (γ : SL(2, ℤ)) :
+    ∃ γ' : SL(2, ℤ), (γ ∈ Gamma N → γ' ∈ Gamma N) ∧
+      ((Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod M)) γ' :
+        SL(2, ZMod M)) : Matrix (Fin 2) (Fin 2) (ZMod M)) *
+          Matrix.diagonal ![1, (d : ZMod M)] =
+        Matrix.diagonal ![1, (d : ZMod M)] *
+          (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod M)) γ) := by
+  set red : SL(2, ℤ) →* SL(2, ZMod M) :=
+    Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod M))
+  obtain ⟨γ', hγ'⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective (d := M)
+    (Matrix.SpecialLinearGroup.conjDiagonal d (red γ))
+  refine ⟨γ', fun hγ ↦ ?_, (Matrix.SpecialLinearGroup.conjDiagonal_eq_iff d).1 hγ'.symm⟩
+  -- reducing modulo `N`, the conjugate of `γ ≡ 1` by `D` is `1`
+  let ρ := ZMod.castHom hNM (ZMod N)
+  apply Gamma_mem'.2
+  calc
+    Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ' =
+        Matrix.SpecialLinearGroup.map ρ (red γ') :=
+      (Matrix.SpecialLinearGroup.map_intCast_coe ρ γ').symm
+    _ = Matrix.SpecialLinearGroup.conjDiagonal (Units.map (ρ : ZMod M →* ZMod N) d)
+        (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ) := by
+      rw [hγ', Matrix.SpecialLinearGroup.map_conjDiagonal,
+        Matrix.SpecialLinearGroup.map_intCast_coe]
+    _ = 1 := by rw [Gamma_mem'.1 hγ, map_one]
+
+/-- The partner of `γ ∈ Γ₀(N)` under conjugation by `diag(1, d)` modulo `N`: an element `γ'` of
+`Γ₀(N)` with `γ' diag(1, d) = diag(1, d) γ` modulo `N` and the same lower right entry modulo
+`N`. -/
+theorem exists_mem_Gamma0_mul_diagonal_eq (d : (ZMod N)ˣ) (γ : Gamma0 N) :
+    ∃ γ' : Gamma0 N, Gamma0Map N γ' = Gamma0Map N γ ∧
+      (((γ' : SL(2, ℤ)) : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) *
+          Matrix.diagonal ![1, (d : ZMod N)] =
+        Matrix.diagonal ![1, (d : ZMod N)] * ((γ : SL(2, ℤ)) : SL(2, ZMod N)) := by
+  obtain ⟨γ', -, h⟩ := exists_map_mul_diagonal_eq (dvd_refl N) d γ
+  -- the lower row of `γ' diag(1, d) = diag(1, d) γ` reads `(γ'₁₀, γ'₁₁ d) = (d γ₁₀, d γ₁₁)`
+  have hij (i j : Fin 2) := congrFun (congrFun h i) j
+  simp only [Matrix.mul_diagonal, Matrix.diagonal_mul] at hij
+  have h₁₀ : ((γ' 1 0 : ℤ) : ZMod N) = d * ((γ : SL(2, ℤ)) 1 0 : ℤ) := by simpa using hij 1 0
+  have h₁₁ : ((γ' 1 1 : ℤ) : ZMod N) * d = d * ((γ : SL(2, ℤ)) 1 1 : ℤ) := by
+    simpa using hij 1 1
+  rw [mul_comm, Units.mul_right_inj] at h₁₁
+  refine ⟨⟨γ', Gamma0_mem.2 ?_⟩, h₁₁, h⟩
+  rw [h₁₀, Gamma0_mem.1 γ.property, mul_zero]
+
 /-! ### Entry congruences in `Γ₀` -/
 
 /-- **The level hypothesis of the factorisation at a divided level.** For `δ ∈ Γ₀(N / p)` with
@@ -1423,5 +1482,15 @@ theorem Gamma1_one_map_eq_SL : (CongruenceSubgroup.Gamma1 1).map (mapGL ℝ) = �
   have h : CongruenceSubgroup.Gamma1 1 = ⊤ :=
     top_unique (CongruenceSubgroup.Gamma_one_top ▸ CongruenceSubgroup.Gamma_le_Gamma1 1)
   simp [h, MonoidHom.range_eq_map]
+
+/-- Conjugation by `diag(-1, 1)` negates the off-diagonal entries, so it preserves `Γ₀(N)`. -/
+lemma conjJ_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma0 N) :
+    conjJ γ ∈ CongruenceSubgroup.Gamma0 N := by
+  simpa [CongruenceSubgroup.Gamma0_mem] using hγ
+
+/-- Conjugation by `diag(-1, 1)` negates the off-diagonal entries, so it preserves `Γ₁(N)`. -/
+lemma conjJ_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma1 N) :
+    conjJ γ ∈ CongruenceSubgroup.Gamma1 N := by
+  simpa [CongruenceSubgroup.Gamma1_mem] using hγ
 
 end TauCeti
