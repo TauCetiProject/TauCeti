@@ -135,7 +135,7 @@ theorem IsLeftTNilpotent.isSuperfluous_smul_top {J : Ideal A} (hJ : IsLeftTNilpo
     IsSuperfluous (J • (⊤ : Submodule A M)) := by
   refine isSuperfluous_iff.mpr fun K hK ↦ ?_
   by_contra hne
-  obtain ⟨y, -, hy⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hne)
+  obtain ⟨y, -, hy⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hne)
   choose a ha m hm using exists_mul_smul_notMem hK
   -- Iterate the step: the state `(b, x)` records the running product `b` and an element `x` with
   -- `b • x ∉ K`.
@@ -165,7 +165,7 @@ theorem isSuperfluous_smul_top_of_isNilpotent {I : Ideal A} (hI : IsNilpotent I)
 T-nilpotent left ideal `J`, no nonzero module satisfies `J • M = M`. -/
 theorem IsLeftTNilpotent.subsingleton_of_smul_top_eq_top {J : Ideal A}
     (hJ : IsLeftTNilpotent (J : Set A)) (h : J • (⊤ : Submodule A M) = ⊤) : Subsingleton M :=
-  isSuperfluous_top_iff.mp (h ▸ hJ.isSuperfluous_smul_top)
+  (Submodule.subsingleton_iff A).mp (isSuperfluous_top_iff.mp (h ▸ hJ.isSuperfluous_smul_top))
 
 end Semiring
 

@@ -10,7 +10,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.PointsDivisor
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ZModProdAut

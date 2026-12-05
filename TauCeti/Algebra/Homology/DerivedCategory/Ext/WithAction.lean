@@ -73,10 +73,22 @@ noncomputable instance (P : C) (n : ℕ) : Module A (ExtWithAction ρ P n) :=
 /-- The identification of `ExtWithAction ρ P n` with `Ext P F n`. -/
 noncomputable def toExt {P : C} {n : ℕ} : ExtWithAction ρ P n ≃+ Ext P F n := AddEquiv.refl _
 
+/-- The identification with `Ext P F n` does not change the underlying class. -/
+lemma toExt_apply {P : C} {n : ℕ} (x : ExtWithAction ρ P n) : toExt ρ x = x :=
+  (rfl)
+
 @[simp]
 lemma toExt_smul {P : C} {n : ℕ} (a : A) (x : ExtWithAction ρ P n) :
     toExt ρ (a • x) = (toExt ρ x).comp (mk₀ (ρ a).asHom) (add_zero n) :=
   smul_end_def (ρ a) (toExt ρ x)
+
+/-- Scalar multiplication on a class coming from an `Ext` group is postcomposition with
+the scalar endomorphism on the coefficients. -/
+@[simp]
+lemma smul_toExt_symm {P : C} {n : ℕ} (a : A) (y : Ext P F n) :
+    a • (toExt ρ).symm y = (toExt ρ).symm (y.comp (mk₀ (ρ a).asHom) (add_zero n)) := by
+  apply (toExt ρ).injective
+  rw [toExt_smul, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- Precomposition with `α : Ext P P' m` is `A`-linear. -/
 noncomputable def precompLinearMap {P P' : C} {m : ℕ} (α : Ext P P' m) {n n' : ℕ} (h : m + n = n') :

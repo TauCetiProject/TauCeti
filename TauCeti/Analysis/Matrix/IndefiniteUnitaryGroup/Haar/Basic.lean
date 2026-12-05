@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.Algebra.Group.Units
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.ZeroLocus
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import Mathlib.MeasureTheory.Group.LIntegral
@@ -56,6 +57,8 @@ entries; measures and statements use the topology of entries.
 
 * `Matrix.unitaryGroupOf.lintegral_cayleyMeasure`: integrals for the Cayley measure in Cayley
   coordinates.
+* `Matrix.unitaryGroupOf.ae_isUnit_one_add_cayleyMeasure`: the Cayley measure lives on the image
+  of the chart, the `g` with `1 + g` invertible.
 * `Matrix.unitaryGroupOf.isMulLeftInvariant_cayleyMeasure`,
   `Matrix.unitaryGroupOf.isInvInvariant_cayleyMeasure`,
   `Matrix.unitaryGroupOf.isMulRightInvariant_cayleyMeasure`: for an additive Haar measure `μ`, the
@@ -339,6 +342,22 @@ theorem lintegral_cayleyMeasure (hA : A.IsHermitian)
   rw [cayleyMeasure_def, lintegral_map hF (measurable_cayleyChartUnitary hA)]
   exact lintegral_withDensity_eq_lintegral_mul _ measurable_cayleyDensity
     (hF.comp (measurable_cayleyChartUnitary hA))
+
+/-- **The Cayley measure lives on the image of the chart**: almost every `g` for the Cayley measure
+has `1 + g` invertible. -/
+theorem ae_isUnit_one_add_cayleyMeasure (hA : A.IsHermitian) :
+    ∀ᵐ g : unitaryGroupOf A ∂cayleyMeasure A μ, IsUnit (1 + ((g : GL n ℂ) : Matrix n n ℂ)) := by
+  have hopen : IsOpen {g : unitaryGroupOf A | IsUnit (1 + ((g : GL n ℂ) : Matrix n n ℂ))} :=
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage
+      (continuous_const.add continuous_val)
+  rw [cayleyMeasure_def, ae_map_iff (measurable_cayleyChartUnitary hA).aemeasurable
+    hopen.measurableSet]
+  refine ae_of_all _ fun S ↦ ?_
+  by_cases hS : S ∈ cayleyChartSource A
+  · rw [coe_cayleyChartUnitary hA hS]
+    exact isUnit_one_add_cayleyChart A S
+  · rw [cayleyChartUnitary_of_notMem hS, OneMemClass.coe_one, Units.val_one]
+    simpa using isUnit_one_add_cayleyChart A 0
 
 section Neg
 

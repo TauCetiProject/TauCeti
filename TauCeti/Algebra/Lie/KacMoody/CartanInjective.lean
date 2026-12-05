@@ -168,7 +168,7 @@ private theorem weightDerivation_single (x : H) (w : FreeMonoid I) (c : K) :
     weightDerivation R x (single w c) = rootSum R w x • single w c := by
   have hc : single w c = c • MonoidAlgebra.basis (FreeMonoid I) K w := by
     rw [basis_apply, smul_single', mul_one]
-  rw [hc, map_smul, weightDerivation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [hc, map_smul, weightDerivation, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Module.Basis.constr_basis, LinearMap.pi_apply, LinearMap.smulRight_apply, basis_apply,
     smul_comm]
 

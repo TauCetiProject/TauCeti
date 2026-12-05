@@ -86,7 +86,7 @@ theorem subsingleton_relHomotopyGroup_skeletonLT {N : Type v} [Finite N] (hN : N
     rw [finrank_fintype_fun_eq_card, Fintype.card_option, ← Nat.card_eq_fintype_card]
     omega
   let f : C(closedBall (0 : Option N → ℝ) 1, C) :=
-    (p.val : C(I × (I^N), C)).comp (e.symm : C(closedBall (0 : Option N → ℝ) 1, I × (I^N)))
+    (p.val : C(I × (I^N), C)).comp e.symm.toContinuousMap
   obtain ⟨g, ⟨H⟩, hg⟩ := exists_homotopicRel_skeletonLT_finrank (C := C)
     (isCompact_closedBall (0 : Option N → ℝ) 1) hdim f
   have hfe (y : I × (I^N)) : f (e y) = p.val y := congrArg p.val (e.symm_apply_apply y)
@@ -96,9 +96,9 @@ theorem subsingleton_relHomotopyGroup_skeletonLT {N : Type v} [Finite N] (hN : N
     obtain ⟨b, hb⟩ := RelGenLoop.mapsTo_prodBoundary p.property hy
     rw [hfe, ← SetLike.mem_coe, hA, ← hb]
     exact b.property
-  refine ⟨g.comp (e : C(I × (I^N), closedBall (0 : Option N → ℝ) 1)),
+  refine ⟨g.comp e.toContinuousMap,
     ⟨{ toHomotopy := (H.toHomotopy.compContinuousMap
-          (e : C(I × (I^N), closedBall (0 : Option N → ℝ) 1))).cast
+          e.toContinuousMap).cast
           (ContinuousMap.ext fun y ↦ hfe y) rfl
        prop' t y hy := ?_ }⟩, fun y ↦ ⟨⟨_, hA ▸ hg (e y)⟩, rfl⟩⟩
   exact (H.prop t (e y) (hbd hy)).trans (hfe y)

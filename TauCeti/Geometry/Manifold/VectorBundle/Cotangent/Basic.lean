@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Topology.FiberBundle.Countable
 public import TauCeti.Topology.FiberBundle.LocallyCompact
+public import TauCeti.Topology.VectorBundle.Dual
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
@@ -29,8 +30,8 @@ projection is a submersion by `Bundle.isSubmersion_proj`, the zero section is sm
 space structures of the fibres.
 
 This file computes the trivializations and charts in coordinates. The canonical trivialization at
-`x` reads a covector `p` at `y` as `p ∘ (dφ_y)⁻¹`, where `φ` is the extended chart at `x`
-(`TauCeti.CotangentBundle.trivializationAt_mk_snd`), and it is the identity over `x` itself
+`x` reads a covector `p` at `y` as `p ∘ (dφ_y)⁻¹`, where `φ` is the extended chart at `x` (the
+tangent case of `TauCeti.dual_trivializationAt_apply_snd`), and it is the identity over `x` itself
 (`TauCeti.CotangentBundle.inCoordinates_self`,
 `TauCeti.CotangentBundle.continuousLinearMapAt_trivializationAt_self`,
 `TauCeti.CotangentBundle.symmL_trivializationAt_self`). The preferred chart at a covector over
@@ -151,16 +152,6 @@ theorem contMDiff_mk (x : M) {n : WithTop ℕ∞} :
   rw [contMDiffAt_hom_bundle]
   exact ⟨contMDiffAt_const, contMDiffAt_id.congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun p ↦ inCoordinates_self x p)⟩
-
-/-- The canonical trivialization at `x` reads a covector at `y` as its precomposition with the
-inverse of the tangent trivialization at `x`, from model vectors to tangent vectors at `y`. -/
-theorem trivializationAt_mk_snd (x y : M) (p : TangentSpace I y →L[𝕜] 𝕜) :
-    (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x ⟨y, p⟩).2 =
-      p ∘L (trivializationAt E (TangentSpace I) x).symmL 𝕜 y := by
-  ext v
-  simp only [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates,
-    Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
-    ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_apply]
 
 /-- The inverse of the canonical trivialization at `x` sends a model covector to itself, read as
 a covector at `x`. -/

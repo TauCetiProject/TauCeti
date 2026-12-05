@@ -102,11 +102,11 @@ noncomputable def kummer : PrimeToPTateModule 1 K →* Gal(puiseuxField K/K⸨X�
     ({ toFun := kummerAlgHom K
        map_one' := AlgHom.ext fun x ↦ Subtype.ext <| by
          rw [AlgHom.one_apply, coe_kummerAlgHom_apply, map_one, map_one]
-         exact @AlgEquiv.one_apply _ _ _ _ instAlgebra _
+         exact AlgEquiv.one_apply _
        map_mul' ζ η := AlgHom.ext fun x ↦ Subtype.ext <| by
          rw [AlgHom.mul_apply, coe_kummerAlgHom_apply, coe_kummerAlgHom_apply,
            coe_kummerAlgHom_apply, map_mul, map_mul]
-         exact @AlgEquiv.mul_apply _ _ _ _ instAlgebra _ _ _ } :
+         exact AlgEquiv.mul_apply _ _ _ } :
       PrimeToPTateModule 1 K →* (puiseuxField K →ₐ[K⸨X⸩] puiseuxField K)).toHomUnits
 
 variable {K}

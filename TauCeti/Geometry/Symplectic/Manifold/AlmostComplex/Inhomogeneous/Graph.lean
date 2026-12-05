@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # The native skew graph construction for finite-regularity forcing data

@@ -141,7 +141,7 @@ theorem exists_hypersurface_presentation_of_formallyUnramified (b : Basis ι Q �
   -- which is therefore unramified and contains the closed point.
   let φ' : ((Q ⧸ Ideal.span (g '' {s₀}ᶜ)) ⧸
       Ideal.span {Ideal.Quotient.mk (Ideal.span (g '' {s₀}ᶜ)) (g s₀)}) ≃ₐ[K] A :=
-    AlgEquiv.ofRingEquiv (f := φ) fun k ↦ (hφ (algebraMap K Q k)).trans (π.commutes k)
+    AlgEquiv.ofCommutes (e := φ) fun k ↦ (hφ (algebraMap K Q k)).trans (π.commutes k)
   have hfit := fittingIdeal_kaehlerDifferential_eq_map_algEquiv φ' 1
   have : Algebra.FormallyUnramified K (((Q ⧸ Ideal.span (g '' {s₀}ᶜ)) ⧸
       Ideal.span {Ideal.Quotient.mk (Ideal.span (g '' {s₀}ᶜ)) (g s₀)}) ⧸

@@ -34,7 +34,8 @@ and `C¹` maps it obeys the following laws.
   `γ₁` and a cap `v` of `γ₁`,
   `A_H(γ₀, w # v) - A_H(γ₁, v) = ∫ w^* σ - ∫₀¹ H(t, γ₀(t)) dt + ∫₀¹ H(t, γ₁(t)) dt`
   (`TauCeti.cylinderAction_rectangleTrans_sub`), which identifies the energy of a Floer cylinder
-  with the drop of the capped action.
+  with the drop of the capped action. Gluing the stationary cylinder `(s, t) ↦ γ(t)` in front of
+  a map does not change the action (`TauCeti.cylinderAction_rectangleTrans_comp_snd`).
 * **Recapping.** Two caps `u`, `v` of the same loop differ by a sphere, obtained by running
   backwards through `u` and then through `v`, and `A_H(γ, v) - A_H(γ, u)` is the area of this
   sphere (`TauCeti.cylinderAction_sub_cylinderAction`).
@@ -91,6 +92,8 @@ reflection comparing the Floer theory of a symplectomorphism with that of its in
 
 * `TauCeti.cylinderAction σ H u`: the action of the loop `t ↦ u (0, t)` measured against the map
   `u`.
+* `TauCeti.cylinderFluxAction σ θ u`: the action of the path `t ↦ u (0, t)` measured against the
+  map `u`, for a time-dependent family `θ` of one-forms in place of a Hamiltonian.
 * `TauCeti.SmoothTwoForm.contractibleAction σ H γ`: the action of a loop measured against a smooth
   cap, when one exists.
 * `TauCeti.SmoothTwoForm.referenceAction σ H γ₀ γ`: the action of a loop measured against a smooth
@@ -110,6 +113,10 @@ reflection comparing the Floer theory of a symplectomorphism with that of its in
   action is unchanged along a `C²` homotopy of `f`-seamed cylinders relative to their ends.
 * `TauCeti.cylinderAction_comp_prodMap_id_one_sub`: reversing time negates the action for the
   reversed Hamiltonian.
+* `TauCeti.cylinderFluxAction_mextDeriv_ofFunction`: for a Hamiltonian family `θ_t = d H_t`, the
+  action with a flux term is the Hamiltonian action up to a term depending on the far end.
+* `TauCeti.cylinderFluxAction_comp_prodMap_affine`: the action with a flux term of a cylinder
+  restricted to a strip `[s₀, s₁] × [0, 1]` and rescaled.
 * `TauCeti.SmoothTwoForm.seamedReferenceAction_comp_one_sub`: reversing time negates the action of
   seamed paths, replacing the seam by its inverse;
   `TauCeti.SmoothTwoForm.referenceAction_comp_one_sub` and
@@ -189,6 +196,55 @@ theorem cylinderAction_comp_prodMap_id_one_sub (σ : RoughForm I M ℝ 2) (H : �
     Function.comp_apply, Prod.map_apply, id_eq, intervalIntegral.integral_neg, h]
   ring
 
+/-! ### The action with a flux term -/
+
+/-- The action of the path `t ↦ u (0, t)` measured against the map `u`, for a two-form `σ` and a
+time-dependent family `θ` of one-forms, such as the forms `θ_t = ι_(X_t) σ` of a time-dependent
+symplectic vector field `X`:
+
+`∫ u^* σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt`,
+
+the area term being the integral over the unit square oriented by the coordinates `(s, t)`. It is
+the integral, along the curves `u (s, ·)` from `u (0, ·)` to `u (1, ·)`, of the action one-form
+`γ ↦ -∫₀¹ σ(∂_t γ, ·) dt + ∫₀¹ θ_t(·) dt`, whose second term is the flux of `X`. For a Hamiltonian
+family `θ_t = d H_t` it is the Hamiltonian action `TauCeti.cylinderAction σ H u` plus a term that
+only depends on the far end `u (1, ·)` (`TauCeti.cylinderFluxAction_mextDeriv_ofFunction`). -/
+def cylinderFluxAction (σ : RoughForm I M ℝ 2) (θ : ℝ → RoughForm I M ℝ 1) (u : ℝ × ℝ → M) : ℝ :=
+  rectangleIntegral σ u (0, 0) (1, 1) + ∫ t in 0..1, pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1
+
+/-- Unfolding `TauCeti.cylinderFluxAction`. -/
+theorem cylinderFluxAction_def (σ : RoughForm I M ℝ 2) (θ : ℝ → RoughForm I M ℝ 1)
+    (u : ℝ × ℝ → M) :
+    cylinderFluxAction σ θ u = rectangleIntegral σ u (0, 0) (1, 1) +
+      ∫ t in 0..1, pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1 :=
+  (rfl)
+
+/-- Without one-forms the action with a flux term is the area `∫ u^* σ`, the Hamiltonian action
+for the zero Hamiltonian. -/
+@[simp]
+theorem cylinderFluxAction_zero (σ : RoughForm I M ℝ 2) (u : ℝ × ℝ → M) :
+    cylinderFluxAction σ 0 u = rectangleIntegral σ u (0, 0) (1, 1) := by
+  simp [cylinderFluxAction_def]
+
+/-- **The action with a flux term of a Hamiltonian family.** If `θ_t = d H_t` for `C¹` functions
+`H_t`, then for a `C¹` map `u` the action `cylinderFluxAction σ θ u` is the Hamiltonian action
+`cylinderAction σ H u` of the path `u (0, ·)` plus `∫₀¹ H(t, u (1, t)) dt`, which only depends on
+the far end `u (1, ·)`. -/
+theorem cylinderFluxAction_mextDeriv_ofFunction (σ : RoughForm I M ℝ 2) {H : ℝ → M → ℝ}
+    (hH : ∀ t, ContMDiff I 𝓘(ℝ, ℝ) 1 (H t)) {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hH₀ : IntervalIntegrable (fun t ↦ H t (u (0, t))) MeasureTheory.volume 0 1)
+    (hH₁ : IntervalIntegrable (fun t ↦ H t (u (1, t))) MeasureTheory.volume 0 1) :
+    cylinderFluxAction σ (fun t ↦ mextDeriv (RoughForm.ofFunction I (H t))) u =
+      cylinderAction σ H u + ∫ t in 0..1, H t (u (1, t)) := by
+  -- Along each curve `s ↦ u (s, t)` the line integral of `d H_t` is the change of `H_t`.
+  have hftc (t : ℝ) : pathIntegral (mextDeriv (RoughForm.ofFunction I (H t)))
+      (fun s ↦ u (s, t)) 0 1 = H t (u (1, t)) - H t (u (0, t)) :=
+    pathIntegral_mextDeriv_ofFunction (hH t)
+      (hu.comp (contDiff_id.prodMk contDiff_const).contMDiff) 0 1
+  rw [cylinderFluxAction_def, cylinderAction_def]
+  simp only [hftc, intervalIntegral.integral_sub hH₁ hH₀]
+  ring
+
 section Continuous
 
 variable [IsManifold I 1 M] {σ : RoughForm I M ℝ 2}
@@ -222,6 +278,24 @@ theorem cylinderAction_rectangleTrans_sub (hσ : IsSmoothForm I 0 σ) (H : ℝ �
   simp only [cylinderAction_rectangleTrans hσ H hw hv h, cylinderAction_def, h]
   ring
 
+/-- **Gluing a stationary cylinder.** For a continuous form and a `C¹` map `v` with initial
+loop `x = v (0, ·)`, gluing the stationary cylinder `(s, t) ↦ x t` in front of `v` does not change
+the action: the stationary cylinder has zero area, and it starts and ends at the same loop. -/
+theorem cylinderAction_rectangleTrans_comp_snd (hσ : IsSmoothForm I 0 σ) (H : ℝ → M → ℝ)
+    {x : ℝ → M} {v : ℝ × ℝ → M} (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) (h : ∀ t, v (0, t) = x t) :
+    cylinderAction σ H (rectangleTrans (fun w ↦ x w.2) v) = cylinderAction σ H v := by
+  -- `x = v (0, ·)` is `C¹` because `v` is.
+  have hx : ContMDiff 𝓘(ℝ) I 1 x := by
+    rw [show x = fun t ↦ v (0, t) from funext fun t ↦ (h t).symm]
+    exact hv.comp (contDiff_const.prodMk contDiff_id).contMDiff
+  -- The stationary cylinder is `x ∘ Prod.snd`, whose area vanishes.
+  have h₀ : rectangleIntegral σ (fun w : ℝ × ℝ ↦ x w.2) (0, 0) (1, 1) = 0 :=
+    rectangleIntegral_comp_snd σ x _ _
+  rw [cylinderAction_rectangleTrans (u := fun w ↦ x w.2) hσ H (hx.comp contDiff_snd.contMDiff) hv
+    fun t ↦ (h t).symm, cylinderAction_def, cylinderAction_def, h₀]
+  simp only [h]
+  ring
+
 /-- **Recapping.** For a continuous form and two `C¹` maps `u` and `v` starting at the same loop,
 `u (0, ·) = v (0, ·)`, the actions differ by the area of the concatenation running backwards
 through `u` and then forwards through `v`. When `u` and `v` are caps of the loop, this
@@ -234,6 +308,28 @@ theorem cylinderAction_sub_cylinderAction (hσ : IsSmoothForm I 0 σ) (H : ℝ �
   simp only [cylinderAction_def, rectangleIntegral_rectangleTrans_comp_prodMap_one_sub hσ hu hv h,
     h]
   ring
+
+/-- **The action with a flux term of a rescaled cylinder.** For a continuous two-form `σ`,
+one-forms `θ_t` continuous for `t ∈ [0, 1]` and a `C¹` map `u`, the action with a flux term of `u`
+restricted to the strip `[s₀, s₁] × [0, 1]` and rescaled to `[0, 1] × [0, 1]` is the area of `u`
+over the strip plus the time integral of the line integrals of `θ_t` along `s ↦ u (s, t)` from `s₀`
+to `s₁`. -/
+theorem cylinderFluxAction_comp_prodMap_affine (hσ : IsSmoothForm I 0 σ)
+    {θ : ℝ → RoughForm I M ℝ 1} (hθ : ∀ t ∈ Icc (0 : ℝ) 1, IsSmoothForm I 0 (θ t))
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (s₀ s₁ : ℝ) :
+    cylinderFluxAction σ θ (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) =
+      rectangleIntegral σ u (s₀, 0) (s₁, 1) +
+        ∫ t in (0 : ℝ)..1, pathIntegral (θ t) (fun s ↦ u (s, t)) s₀ s₁ := by
+  rw [cylinderFluxAction_def, rectangleIntegral_comp_prodMap_affine hσ hu]
+  congr 1
+  refine intervalIntegral.integral_congr fun t ht ↦ ?_
+  rw [uIcc_of_le zero_le_one] at ht
+  -- Along each curve `s ↦ u (s, t)` the affine reparametrization moves the endpoints `0, 1` to
+  -- `s₀, s₁`.
+  have h := pathIntegral_comp_of_contDiff (hθ t ht) (γ := fun s ↦ u (s, t))
+    (hu.comp (contDiff_id.prodMk (contDiff_const (c := t))).contMDiff)
+    (σ := fun s ↦ s₀ + (s₁ - s₀) * s) (by fun_prop) 0 1
+  simpa [Function.comp_def] using h
 
 end Continuous
 

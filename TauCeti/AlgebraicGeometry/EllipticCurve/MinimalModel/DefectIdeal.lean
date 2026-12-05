@@ -233,6 +233,7 @@ theorem span_Δ_eq_minimalDiscriminantIdeal_mul_weierstrassDefectIdeal_pow_twelv
       have hsplit :=
         count_span_Δ_eq_localMinimalDiscriminantValuation_add_twelve_mul_obstructionExponentAt_toNat
           O W v hd
+      rw [Ideal.count_associates_factors_eq_multiplicity] at hsplit
       omega
     _ = (∏ᶠ v : HeightOneSpectrum O,
           v.asIdeal ^ W.localMinimalDiscriminantValuation (Localization.AtPrime v.asIdeal)) *

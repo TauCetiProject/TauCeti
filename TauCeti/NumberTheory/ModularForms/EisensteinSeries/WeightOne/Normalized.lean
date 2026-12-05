@@ -135,9 +135,7 @@ theorem normalizedCharE1MFRaise_eq_smul (htuv : t * (u * v) ∣ N) :
   rw [normalizedCharE1MFRaise]
   dsimp only
   rw [normalizedCharE1MF_def, charE1MFRaise_eq_levelRaise]
-  simpa only [ModularForm.levelRaiseₗ_apply] using
-    (ModularForm.levelRaiseₗ t (Gamma1_map_le_conjAct_scaleGL_of_dvd htuv)).map_smul
-      (2 * (-2 * π * I) / v * gaussSum φ⁻¹ stdAddChar)⁻¹ (charE1MF ψ φ dvd_rfl)
+  exact ModularForm.levelRaise_smul _ _ _
 
 /-- Evaluation of the normalized level raise at a point of the upper half-plane. -/
 @[simp]

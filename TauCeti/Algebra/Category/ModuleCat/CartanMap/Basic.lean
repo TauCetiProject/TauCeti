@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.CategoryTheory.GrothendieckGroup.ProjectiveResolution
@@ -16,6 +17,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Exact
 public import TauCeti.Algebra.Module.Projective.Complement
 public import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 
 /-!
 # The Cartan map of a ring
@@ -152,6 +154,17 @@ projective. -/
 instance (X : (finiteProjectiveModules R).FullSubcategory) : Module.Projective R X.obj :=
   (finiteProjectiveModules_iff.mp X.property).2
 
+/-- The underlying module of an object of the subcategory of finitely generated projectives is
+finitely presented. -/
+instance (X : (finiteProjectiveModules R).FullSubcategory) : Module.FinitePresentation R X.obj :=
+  Module.finitePresentation_of_projective R X.obj
+
+/-- The underlying module of an object of the subcategory of finitely generated projectives over
+a commutative ring is flat. -/
+instance {R : Type u} [CommRing R] (X : (finiteProjectiveModules R).FullSubcategory) :
+    Module.Flat R X.obj :=
+  Module.Flat.of_projective
+
 variable (R)
 
 theorem finiteProjectiveModules_le_finiteModules :
@@ -163,13 +176,8 @@ projective. In particular the finitely generated projective modules are closed u
 isomorphisms. -/
 instance : (finiteProjectiveModules R).IsStableUnderRetracts where
   of_retract {M N} h hN := by
-    have : Module.Finite R N := (finiteProjectiveModules_iff.mp hN).1
-    have : Module.Projective R N := (finiteProjectiveModules_iff.mp hN).2
-    have hs : h.r.hom ∘ₗ h.i.hom = LinearMap.id := by
-      rw [← ModuleCat.hom_comp, h.retract, ModuleCat.hom_id]
-    exact finiteProjectiveModules_iff.mpr
-      ⟨Module.Finite.of_surjective h.r.hom fun x ↦ ⟨h.i.hom x, congr($hs x)⟩,
-        Module.Projective.of_split h.i.hom h.r.hom hs⟩
+    obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp hN
+    exact finiteProjectiveModules_iff.mpr ⟨h.moduleFinite, h.moduleProjective⟩
 
 instance : (finiteProjectiveModules R).ContainsZero where
   exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
