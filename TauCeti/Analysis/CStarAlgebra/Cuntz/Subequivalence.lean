@@ -91,8 +91,9 @@ theorem cuntzLE_zero_right_iff {a : {a : A // 0 ≤ a}} : CuntzLE a 0 ↔ a = 0 
   simp [cuntzLE_def, Subtype.ext_iff]
 
 /-- The positive elements Cuntz subequivalent to a fixed `b` form a closed set. -/
-theorem isClosed_setOf_cuntzLE (b : {a : A // 0 ≤ a}) : IsClosed {a | CuntzLE a b} :=
-  isClosed_closure.preimage continuous_subtypeVal
+theorem isClosed_setOf_cuntzLE (b : {a : A // 0 ≤ a}) : IsClosed {a | CuntzLE a b} := by
+  simp_rw [cuntzLE_def]
+  exact isClosed_closure.preimage continuous_subtypeVal
 
 /-- A positive element approximated in norm by positive elements Cuntz subequivalent to `b` is
 Cuntz subequivalent to `b`. -/
@@ -101,7 +102,7 @@ theorem cuntzLE_of_forall_exists_norm_sub_lt {a b : {a : A // 0 ≤ a}}
   rw [cuntzLE_def, ← closure_closure, Metric.mem_closure_iff]
   intro ε hε
   obtain ⟨c, hc, hac⟩ := h ε hε
-  exact ⟨c, hc, by rwa [dist_eq_norm]⟩
+  exact ⟨c, cuntzLE_def.mp hc, by rwa [dist_eq_norm]⟩
 
 variable [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
 
@@ -193,21 +194,13 @@ theorem cuntzLE_cfcₙ (b : {a : A // 0 ≤ a}) {f : ℝ → ℝ}
   -- Truncate `f` below `δ / 2`: the result vanishes near `0` and is uniformly `δ / 2`-close to `f`.
   set fδ : ℝ → ℝ := fun t ↦ max (f t - δ / 2) 0
   have hfδ : ContinuousOn fδ (quasispectrum ℝ (b : A)) := by fun_prop
-  have hfδ0 : fδ 0 = 0 := max_eq_right (by linarith)
   have hfδ0' : fδ =ᶠ[𝓝[quasispectrum ℝ (b : A)] 0] 0 := by
     have : ∀ᶠ t in 𝓝[quasispectrum ℝ (b : A)] 0, f t < δ / 2 :=
       (hf 0 (quasispectrum.zero_mem ℝ _)).eventually (gt_mem_nhds (by rw [hf0]; positivity))
     filter_upwards [this] with t ht
     exact max_eq_right (by linarith)
   refine ⟨_, cuntzLE_cfcₙ_of_eventuallyEq_zero b (fun _ _ ↦ le_max_right _ _) hfδ hfδ0', ?_⟩
-  calc ‖cfcₙ f (b : A) - cfcₙ fδ (b : A)‖ = ‖cfcₙ (fun t ↦ f t - fδ t) (b : A)‖ := by
-        rw [cfcₙ_sub f fδ (b : A)]
-    _ ≤ δ / 2 := norm_cfcₙ_le fun t ht ↦ by
-        have h1 := le_max_left (f t - δ / 2) 0
-        have h2 : fδ t ≤ f t := max_le (by linarith) (hfnn t ht)
-        rw [Real.norm_eq_abs, abs_le]
-        constructor <;> linarith
-    _ < δ := half_lt_self hδ
+  exact (norm_cfcₙ_sub_cfcₙ_max_sub_zero_le hfnn (by positivity)).trans_lt (half_lt_self hδ)
 
 /-- **Cutdown**: for positive `a` and `ε ≥ 0`, the cutdown
 `(a - ε)₊ = cfcₙ (fun t ↦ max (t - ε) 0) a` is Cuntz subequivalent to `a`. -/
@@ -219,13 +212,13 @@ theorem cuntzLE_cfcₙ_max_sub_zero (a : {a : A // 0 ≤ a}) {ε : ℝ} (hε : 0
 /-- **Order implies subequivalence**: if `a ≤ b` then `a` is Cuntz subequivalent to `b`. -/
 theorem CuntzLE.of_le {a b : {a : A // 0 ≤ a}} (h : a ≤ b) : CuntzLE a b := by
   refine cuntzLE_of_forall_exists_norm_sub_lt fun ε hε ↦ ?_
-  -- For a ramp `μ` vanishing on `(-∞, ε / 4]` and equal to `1` on `[ε / 2, ∞)`, the element
+  -- For a ramp `μ` vanishing on `(-∞, ε / 8]` and equal to `1` on `[ε / 4, ∞)`, the element
   -- `√a (2m - m²) √a` with `m = μ(b)` is Cuntz subequivalent to `2m - m² = (2μ - μ²)(b)`, hence
   -- to `b`. With `w = √a - √a m`, its distance to `a` is `‖w‖²`, which is at most
-  -- `‖√b - √b m‖² = ‖b - m b - b m + m b m‖ ≤ ε / 2` since `a ≤ b`.
+  -- `2 ‖b - b m‖ ≤ ε / 2` since `a ≤ b`.
   obtain ⟨μ, hμc, hμ0, hμnn, hμ1, hμ2⟩ : ∃ μ : ℝ → ℝ, Continuous μ ∧ μ 0 = 0 ∧
-      (∀ t, 0 ≤ μ t) ∧ (∀ t, μ t ≤ 1) ∧ ∀ t, ε / 2 ≤ t → μ t = 1 := by
-    refine ⟨fun t ↦ min (max (t - ε / 4) 0 / (ε / 4)) 1, by fun_prop, ?_, fun t ↦ ?_,
+      (∀ t, 0 ≤ μ t) ∧ (∀ t, μ t ≤ 1) ∧ ∀ t, ε / 4 ≤ t → μ t = 1 := by
+    refine ⟨fun t ↦ min (max (t - ε / 8) 0 / (ε / 8)) 1, by fun_prop, ?_, fun t ↦ ?_,
       fun t ↦ min_le_right _ _, fun t ht ↦ min_eq_right ?_⟩
     · simp only [zero_sub]
       rw [max_eq_right (by linarith), zero_div, min_eq_left zero_le_one]
@@ -243,28 +236,21 @@ theorem CuntzLE.of_le {a b : {a : A // 0 ≤ a}} (h : a ≤ b) : CuntzLE a b := 
   rw [hν]
   set m := cfcₙ μ (b : A)
   set r := CFC.sqrt (a : A)
-  set s := CFC.sqrt (b : A)
   have hm : IsSelfAdjoint m := cfcₙ_predicate _ _
+  have hm1 : ‖m‖ ≤ 1 := norm_cfcₙ_le fun t _ ↦ by rw [Real.norm_of_nonneg (hμnn t)]; exact hμ1 t
   have hr : IsSelfAdjoint r := (CFC.sqrt_nonneg _).isSelfAdjoint
-  have hs : IsSelfAdjoint s := (CFC.sqrt_nonneg _).isSelfAdjoint
   have hrr : r * r = a := CFC.sqrt_mul_sqrt_self _ a.property
-  have hss : s * s = b := CFC.sqrt_mul_sqrt_self _ b.property
-  have hcmp : ‖r - r * m‖ ≤ ‖s - s * m‖ :=
-    CStarAlgebra.norm_sub_mul_le_of_star_mul_self_le (by rwa [hr.star_eq, hs.star_eq, hrr, hss]) m
+  have hcmp : ‖r - r * m‖ ^ 2 ≤ 2 * ‖(b : A) - b * m‖ :=
+    CStarAlgebra.norm_sub_mul_sq_le_of_star_mul_self_le hm hm1 (by rwa [hr.star_eq, hrr])
   have hra : ‖(a : A) - star r * (m + m - m * m) * r‖ = ‖r - r * m‖ ^ 2 := by
     rw [sq, ← CStarRing.norm_self_mul_star]
     congr 1
     simp only [star_sub, star_mul, hr.star_eq, hm.star_eq, ← hrr]
     noncomm_ring
-  have hsb : ‖s - s * m‖ ^ 2 = ‖(b : A) - m * b - b * m + m * b * m‖ := by
-    rw [sq, ← CStarRing.norm_star_mul_self]
-    congr 1
-    simp only [star_sub, star_mul, hs.star_eq, hm.star_eq, ← hss]
-    noncomm_ring
+  have hbm : ‖(b : A) - b * m‖ ≤ ε / 4 := norm_sub_mul_cfcₙ_le b.property hμc.continuousOn hμ0
+    (fun t _ ↦ hμnn t) (fun t _ ↦ hμ1 t) (by positivity) fun t _ ↦ hμ2 t
   rw [hra]
-  refine ((pow_le_pow_left₀ (norm_nonneg _) hcmp 2).trans_eq hsb).trans_lt ?_
-  exact (norm_sub_cfcₙ_mul_sub_mul_cfcₙ_le b.property hμc.continuousOn hμ0 (fun t _ ↦ hμnn t)
-    (fun t _ ↦ hμ1 t) (by positivity) fun t _ ↦ hμ2 t).trans_lt (half_lt_self hε)
+  linarith
 
 /-- **Perturbation**: if `‖a - b‖ < ε`, the cutdown `(a - ε)₊` is Cuntz subequivalent to `b`.
 Kirchberg–Rørdam, Lemma 2.2, sharpen this to `(a - ε)₊ = d⋆ b d` for a contraction `d`. -/
