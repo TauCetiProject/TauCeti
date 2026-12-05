@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
-public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.DotProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
