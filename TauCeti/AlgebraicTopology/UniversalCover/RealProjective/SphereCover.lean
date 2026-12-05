@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Signs
 public import TauCeti.LinearAlgebra.Projectivization.Signs
 
 /-!
@@ -128,24 +129,13 @@ theorem monodromy_fiberNeg {x y : ℙ ℝ (Fin (n + 1) → ℝ)} (γ : Path.Homo
   rw [fiberNeg_eq_neg_one_smul, fiberNeg_eq_neg_one_smul]
   exact (isQuotientCoveringMap_sphereProjectivizationCover n).monodromy_smul γ (-1) e
 
-/-- Changing the signs of the coordinates of a unit vector gives a unit vector. -/
-private theorem toLp_signs_smul_mem_sphere (ε : Fin (n + 1) → ℤˣ)
-    (v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    WithLp.toLp 2 (ε • WithLp.ofLp v.val) ∈ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 := by
-  have hu (u : ℤˣ) (r : ℝ) : ‖u • r‖ = ‖r‖ := by
-    rcases Int.units_eq_one_or u with h | h <;> simp [h]
-  have hv := norm_eq_of_mem_sphere v
-  rw [EuclideanSpace.norm_eq] at hv
-  rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq]
-  simpa [hu] using hv
-
 /-- Negating the `b`-th coordinate of a unit vector, the lift to the sphere of the reflection
 `[v] ↦ σ_b [v]` of the projectivization. -/
 noncomputable def sphereReflection (b : Fin (n + 1)) :
     C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
     where
   toFun v := ⟨WithLp.toLp 2 ((Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • WithLp.ofLp v.val),
-    toLp_signs_smul_mem_sphere _ v⟩
+    EuclideanSpace.toLp_signs_smul_mem_sphere_zero_iff.2 v.property⟩
   continuous_toFun := Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp
     ((continuous_const_smul _).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal))) _
 

@@ -32,7 +32,8 @@ are in the namespace `TauCeti.IsAdaptedPseudoGradient`).
 The trajectory through `σ_b y` is the image of the one through `y`, and `σ_b` lifts to a map fixing
 the fibre over `p` and negating the fibre over `q`. So the two lifts from a point `e` over `p`
 end at antipodal points `m(e)` and `t m(e)` over `q`
-(`monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real`). With the signs of the two
+(`monodromy_trajectoryPathClass_smul`, which holds on any `ℙ(ℝⁿ⁺¹)` for a pseudo-gradient commuting
+with `σ_b`). With the signs of the two
 trajectories, read off the integral Morse boundary
 (`exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real`):
 
@@ -53,8 +54,8 @@ and `0` (`signedMorseBoundary_single_eq_two_or_eq_neg_two_projectiveMomentFuncti
 
 All in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 
-* `monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real`: the two trajectories
-  between consecutive critical points of `ℝℙ²` lift to antipodal end points.
+* `monodromy_trajectoryPathClass_smul`: on `ℙ(ℝⁿ⁺¹)`, two trajectories from `[e_a]` to `[e_b]`
+  exchanged by the reflection `σ_b` lift to antipodal end points.
 * `exists_twistedMorseBoundaryMap_single_of_eq_two_projectiveMomentFunction_real`,
   `exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real`:
   the Morse boundary of `ℝℙ²` with coefficients in its double cover is `±(1 + t)` from the
@@ -78,63 +79,64 @@ namespace IsAdaptedPseudoGradient
 
 open RealProjectiveSpace
 
-variable {w : Fin 3 → ℝ} {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
-  (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
-  (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
-
-include hXε in
 /-- **The reflected trajectory lifts to the negated lift.** Let `y` be a point of the middle-level
-slice of the trajectories from `[e_a]` to `[e_b]`, `a ≠ b`, of a pseudo-gradient commuting with the
-sign changes, and `σ_b` the reflection negating the `b`-th coordinate. The trajectory through
-`σ_b y` is the image under `σ_b` of the trajectory through `y`, and `σ_b` lifts to the sphere,
-fixing the fibre over `[e_a]` and negating the fibre over `[e_b]`. So lifting the two trajectories
-from the same point of the fibre over `[e_a]` ends at antipodal points over `[e_b]`. -/
-theorem monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real {a b : Fin 3}
-    (hab : a ≠ b)
-    (y : hX.morseTrajectorySlice (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp))
-      (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)))
-    (hy : (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • (y : ℙ ℝ (Fin 3 → ℝ)) ∈
-      hX.morseTrajectorySlice (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp))
-        (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)))
-    (e : sphereProjectivizationCover 2 ⁻¹'
-      {Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)}) :
-    (isCoveringMap_sphereProjectivizationCover 2).monodromy
+slice of the trajectories from `[e_a]` to `[e_b]`, `a ≠ b`, of a pseudo-gradient on `ℙ(ℝⁿ⁺¹)`
+commuting with the reflection `σ_b` negating the `b`-th coordinate, and suppose `σ_b y` is in the
+slice too. The trajectory through `σ_b y` is the image under `σ_b` of the trajectory through `y`,
+and `σ_b` lifts to the sphere, fixing the fibre over `[e_a]` and negating the fibre over `[e_b]`. So
+lifting the two trajectories from the same point of the fibre over `[e_a]` ends at antipodal points
+over `[e_b]`. -/
+theorem monodromy_trajectoryPathClass_smul {n : ℕ} {f : ℙ ℝ (Fin (n + 1) → ℝ) → ℝ}
+    {X : (x : ℙ ℝ (Fin (n + 1) → ℝ)) → TangentSpace 𝓘(ℝ, Fin n → ℝ) x}
+    (hX : IsAdaptedPseudoGradient f X) {a b : Fin (n + 1)} (hab : a ≠ b)
+    (hXb : ∀ x, mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ)
+      ((Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • ·) x (X x) =
+        X ((Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • x))
+    (y : hX.morseTrajectorySlice
+      (Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp))
+      (Projectivization.mk ℝ (Pi.single b 1 : Fin (n + 1) → ℝ) (by simp)))
+    (hy : (Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • (y : ℙ ℝ (Fin (n + 1) → ℝ)) ∈
+      hX.morseTrajectorySlice (Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp))
+        (Projectivization.mk ℝ (Pi.single b 1 : Fin (n + 1) → ℝ) (by simp)))
+    (e : sphereProjectivizationCover n ⁻¹'
+      {Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp)}) :
+    (isCoveringMap_sphereProjectivizationCover n).monodromy
         (hX.trajectoryPathClass ⟨_, hy⟩) e =
-      fiberNeg ((isCoveringMap_sphereProjectivizationCover 2).monodromy
+      fiberNeg ((isCoveringMap_sphereProjectivizationCover n).monodromy
         (hX.trajectoryPathClass y) e) := by
-  set hc := isCoveringMap_sphereProjectivizationCover 2
-  set ε : Fin 3 → ℤˣ := Pi.mulSingle b (-1)
-  set σ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ) :=
-    Diffeomorph.constSmul 𝓘(ℝ, Fin 2 → ℝ) ∞ ε
-  set σc : C(ℙ ℝ (Fin 3 → ℝ), ℙ ℝ (Fin 3 → ℝ)) := ⟨σ, σ.continuous⟩
-  have hσX (z : ℙ ℝ (Fin 3 → ℝ)) :
-      mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) σ z (X z) = X (σ z) := by
+  set hc := isCoveringMap_sphereProjectivizationCover n
+  set ε : Fin (n + 1) → ℤˣ := Pi.mulSingle b (-1)
+  set σ : ℙ ℝ (Fin (n + 1) → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin n → ℝ), 𝓘(ℝ, Fin n → ℝ)⟯ ℙ ℝ (Fin (n + 1) → ℝ) :=
+    Diffeomorph.constSmul 𝓘(ℝ, Fin n → ℝ) ∞ ε
+  set σc : C(ℙ ℝ (Fin (n + 1) → ℝ), ℙ ℝ (Fin (n + 1) → ℝ)) := ⟨σ, σ.continuous⟩
+  have hσX (z : ℙ ℝ (Fin (n + 1) → ℝ)) :
+      mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) σ z (X z) = X (σ z) := by
     rw [Diffeomorph.coe_constSmul]
-    exact hXε _ z
-  have hσc (c : Fin 3) : σc (Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp)) =
-      Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp) := by
+    exact hXb z
+  have hσc (c : Fin (n + 1)) :
+      σc (Projectivization.mk ℝ (Pi.single c 1 : Fin (n + 1) → ℝ) (by simp)) =
+        Projectivization.mk ℝ (Pi.single c 1 : Fin (n + 1) → ℝ) (by simp) := by
     rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply, signs_smul_mk_single]
   -- `σ_b` lifts to the sphere reflection and conjugates the flow to itself.
-  have hgf : sphereProjectivizationCover 2 ∘ sphereReflection b =
-      σc ∘ sphereProjectivizationCover 2 := by
+  have hgf : sphereProjectivizationCover n ∘ sphereReflection b =
+      σc ∘ sphereProjectivizationCover n := by
     funext v
     simp only [Function.comp_apply, σc, σ, ContinuousMap.coe_mk, Diffeomorph.constSmul_apply]
     exact sphereProjectivizationCover_sphereReflection b v
-  have hφψ (t : ℝ) (z : ℙ ℝ (Fin 3 → ℝ)) : σc (hX.flow t z) = hX.flow t (σc z) :=
+  have hφψ (t : ℝ) (z : ℙ ℝ (Fin (n + 1) → ℝ)) : σc (hX.flow t z) = hX.flow t (σc z) :=
     (flow_apply_diffeomorph hX hX hσX t z).symm
   -- The trajectory through `σ_b y` traces the image of the path of the trajectory through `y`
   -- (`Flow.connectingPath_map`), so monodromy along it is the sphere reflection of monodromy
   -- along `y` (`IsCoveringMap.coe_monodromy_map`). The end points are generalized so that the
   -- identifications `σ_b [e_a] = [e_a]`, `σ_b [e_b] = [e_b]` and `σ_b y = ε • y` can be
   -- substituted.
-  have key {x' y' z : ℙ ℝ (Fin 3 → ℝ)}
-      (hx : σc (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) = x')
-      (hy' : σc (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)) = y') (hz : σc y = z)
-      (hu : z ∈ hX.flow.unstableSet x') (hs : z ∈ hX.flow.stableSet y')
-      (e' : sphereProjectivizationCover 2 ⁻¹' {x'}) (he : sphereReflection b e = e') :
+  have key {x' y' z : ℙ ℝ (Fin (n + 1) → ℝ)}
+      (hx : σc (Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp)) = x')
+      (hy' : σc (Projectivization.mk ℝ (Pi.single b 1 : Fin (n + 1) → ℝ) (by simp)) = y')
+      (hz : σc y = z) (hu : z ∈ hX.flow.unstableSet x') (hs : z ∈ hX.flow.stableSet y')
+      (e' : sphereProjectivizationCover n ⁻¹' {x'}) (he : sphereReflection b e = e') :
       (hc.monodromy (.mk (Flow.connectingPath hu hs)) e' :
-          sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) =
+          sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) =
         sphereReflection b (hc.monodromy (hX.trajectoryPathClass y) e) := by
     subst hx hy' hz
     rw [← Flow.connectingPath_map σc.continuous hφψ
@@ -146,6 +148,11 @@ theorem monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real {a b : 
     key (hσc a) (hσc b) (by rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply]) _ _ e
       (sphereReflection_eq_self_of_ne hab e.property), coe_fiberNeg]
   exact sphereReflection_eq_neg (hc.monodromy (hX.trajectoryPathClass y) e).property
+
+variable {w : Fin 3 → ℝ} {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
+  (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
+  (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
+    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
 
 include hXε in
 /-- **Each component of the Morse boundary of `ℝℙ²` with coefficients in its double cover.**
@@ -202,7 +209,7 @@ theorem exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real
   · refine (twistedMorseBoundaryMap_apply_eq_add_of_eq_pair hpq hslice hne.symm _).trans ?_
     rw [IsCoveringMap.permutationLocalSystem_transport_single,
       IsCoveringMap.permutationLocalSystem_transport_single,
-      ← monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real hX hXε hab ⟨y, hy⟩ hσy e]
+      ← monodromy_trajectoryPathClass_smul hX hab (hXε _) ⟨y, hy⟩ hσy e]
     -- The two sides now differ only by the projections `↑⟨y, hy⟩ = y` and
     -- `↑⟨Projectivization.mk ℝ (Pi.single a 1) _, hp⟩ = Projectivization.mk ℝ (Pi.single a 1) _`
     -- (and the same at `b`) in the indices of the trajectory slices.
