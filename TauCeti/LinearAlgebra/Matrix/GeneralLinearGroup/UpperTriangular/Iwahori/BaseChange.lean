@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
@@ -103,11 +104,9 @@ theorem map_mem_doubleCoset_map_iwahoriOne {m : Type*} [Fintype m] [LinearOrder 
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))) :
     GeneralLinearGroup.map ι g ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.map ι x)
       ((iwahoriOne m B).map (GeneralLinearGroup.map (algebraMap B L)))
-      ((iwahoriOne m B).map (GeneralLinearGroup.map (algebraMap B L))) := by
-  obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
-  rw [map_mul, map_mul]
-  exact DoubleCoset.mem_doubleCoset.mpr
-    ⟨GeneralLinearGroup.map ι k₁, hι.map_mem_map_iwahoriOne_iff.mpr hk₁,
-      GeneralLinearGroup.map ι k₂, hι.map_mem_map_iwahoriOne_iff.mpr hk₂, rfl⟩
+      ((iwahoriOne m B).map (GeneralLinearGroup.map (algebraMap B L))) :=
+  DoubleCoset.map_mem_doubleCoset (GeneralLinearGroup.map ι)
+    (fun _ hk ↦ hι.map_mem_map_iwahoriOne_iff.mpr hk)
+    (fun _ hk ↦ hι.map_mem_map_iwahoriOne_iff.mpr hk) hg
 
 end Valuation.IsEquiv
