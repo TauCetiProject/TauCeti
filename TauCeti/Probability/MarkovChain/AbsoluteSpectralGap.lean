@@ -123,8 +123,9 @@ variable [MeasurableSingletonClass S] [IsMarkovKernel κ]
 theorem norm_le_one_of_mem_spectrum {z : ℂ}
     (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 := by
   obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-  exact Matrix.norm_le_one_of_map_mulVec_eq_smul_of_mem_rowStochastic
-    κ.transitionMatrix_mem_rowStochastic hv hzv
+  rw [Complex.coe_algebraMap] at hzv
+  exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
+    (fun _ ↦ one_pos) (by simp) hv hzv
 
 /-- The absolute spectral gap of a Markov kernel is nonnegative. -/
 theorem absSpectralGap_nonneg : 0 ≤ κ.absSpectralGap := by
