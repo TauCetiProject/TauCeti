@@ -39,9 +39,10 @@ monotone, compatibility-reflecting map with dense range. Hence order isomorphism
 embeddings, such as the passage to the separative quotient or to a completion, preserve and reflect
 all four properties. Linked and centered *sets*, by contrast, belong to a chosen presentation.
 
-The reflection of centeredness rests on a finite form of separativity
+The reflection of centeredness rests on a lemma valid in every preorder
 (`TauCeti.Forcing.exists_le_forall_le_of_forall_compatible`): if every strengthening of `p` is
-compatible with each member of a finite set `t`, then `p` has a strengthening below all of `t`.
+compatible with each member of a finite set `u`, then some strengthening of `p` lies below every
+member of `u`.
 
 ## Main declarations
 
@@ -126,7 +127,8 @@ theorem IsCentered.isLinked (h : IsCentered s) : IsLinked s := by
 theorem isLinked_singleton (p : P) : IsLinked ({p} : Set P) :=
   (isCentered_singleton p).isLinked
 
-/-- A linked set meets an antichain of pairwise incompatible conditions in at most one point. -/
+/-- A linked set which is an antichain of pairwise incompatible conditions has at most one
+member. -/
 theorem IsLinked.subsingleton_of_isAntichain (h : IsLinked s)
     (hs : IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) s) : s.Subsingleton := by
   intro p hp q hq
@@ -143,11 +145,8 @@ theorem IsCentered.image {f : P → Q} (hf : Monotone f) (h : IsCentered s) :
   classical
   intro u hu hne
   obtain ⟨u, hus, rfl⟩ := Finset.subset_set_image_iff.1 hu
-  obtain ⟨r, hr⟩ := h u hus (Finset.image_nonempty.1 hne)
-  refine ⟨f r, ?_⟩
   rw [Finset.coe_image]
-  rintro _ ⟨q, hq, rfl⟩
-  exact hf (hr hq)
+  exact hf.map_bddBelow (h u hus (Finset.image_nonempty.1 hne))
 
 theorem IsLinked.upperClosure (h : IsLinked s) : IsLinked (upperClosure s : Set P) := by
   intro p hp q hq
@@ -171,8 +170,8 @@ theorem IsLinked.preimage {f : P → Q} (hf : ∀ p p', (∃ r, r ≤ f p ∧ r 
     {s : Set Q} (h : IsLinked s) : IsLinked (f ⁻¹' s) :=
   fun p hp q hq ↦ hf p q (h _ hp _ hq)
 
-/-- A finite form of separativity: if every strengthening of `p` is compatible with each member
-of a finite set `u`, then `p` has a strengthening below every member of `u`. -/
+/-- In any preorder, if every strengthening of `p` is compatible with each member of a finite set
+`u`, then some strengthening of `p` lies below every member of `u`. -/
 theorem exists_le_forall_le_of_forall_compatible {u : Finset P}
     (h : ∀ q ∈ u, ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) : ∃ r ≤ p, ∀ q ∈ u, r ≤ q := by
   classical
@@ -251,26 +250,17 @@ theorem isCCC_iff :
     IsCCC P ↔ ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → A.Countable :=
   Iff.rfl
 
-omit [Preorder P] in
-/-- A countable family of sets covering `P` can be reindexed by `ℕ`. -/
-private theorem exists_nat_iUnion_eq_univ {ι : Sort*} [Countable ι] {S : Set P → Prop}
-    (hS : S ∅) (s : ι → Set P) (hs : ∀ i, S (s i)) (hU : ⋃ i, s i = univ) :
-    ∃ s' : ℕ → Set P, (∀ n, S (s' n)) ∧ ⋃ n, s' n = univ := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · refine ⟨fun _ ↦ ∅, fun _ ↦ hS, ?_⟩
-    rw [iUnion_empty, ← hU, iUnion_of_empty]
-  · obtain ⟨g, hg⟩ := exists_surjective_nat ι
-    exact ⟨s ∘ g, fun n ↦ hs (g n), by rw [← hU]; exact hg.iUnion_comp s⟩
-
 /-- A preorder covered by countably many linked sets is countably linked. -/
 theorem isCountablyLinked_of_iUnion_eq_univ {ι : Sort*} [Countable ι] (s : ι → Set P)
     (hs : ∀ i, IsLinked (s i)) (hU : ⋃ i, s i = univ) : IsCountablyLinked P :=
-  exists_nat_iUnion_eq_univ isLinked_empty s hs hU
+  (exists_seq_cover_iff_countable ⟨∅, isLinked_empty⟩).2
+    ⟨range s, countable_range s, forall_mem_range.2 hs, by rwa [sUnion_range]⟩
 
 /-- A preorder covered by countably many centered sets is countably centered. -/
 theorem isCountablyCentered_of_iUnion_eq_univ {ι : Sort*} [Countable ι] (s : ι → Set P)
     (hs : ∀ i, IsCentered (s i)) (hU : ⋃ i, s i = univ) : IsCountablyCentered P :=
-  exists_nat_iUnion_eq_univ isCentered_empty s hs hU
+  (exists_seq_cover_iff_countable ⟨∅, isCentered_empty⟩).2
+    ⟨range s, countable_range s, forall_mem_range.2 hs, by rwa [sUnion_range]⟩
 
 /-- A countable preorder is countably centered. -/
 theorem IsCountablyCentered.of_countable [Countable P] : IsCountablyCentered P :=
@@ -345,9 +335,7 @@ theorem IsCCC.of_reflect_compatible (h : IsCCC Q) (f : P → Q)
   have hinj : InjOn f A := fun p hp p' hp' hpp' ↦ by
     by_contra hne
     exact hA hp hp' hne (hf p p' ⟨f p, le_rfl, hpp'.le⟩)
-  refine countable_of_injective_of_countable_image hinj (h _ ?_)
-  rintro _ ⟨p, hp, rfl⟩ _ ⟨p', hp', rfl⟩ hne hc
-  exact hA hp hp' (fun hpp' ↦ hne (congrArg f hpp')) (hf p p' hc)
+  exact countable_of_injective_of_countable_image hinj (h _ (hA.image f fun p p' ↦ hf p p'))
 
 /-- Countable centeredness passes back along a monotone map which reflects compatibility and has
 dense range. -/
@@ -442,24 +430,24 @@ private theorem reflect_compatible (e : P ≃o Q) (p p' : P) (h : ∃ r, r ≤ e
   let ⟨r, hr, hr'⟩ := h
   ⟨e.symm r, e.symm_apply_le.2 hr, e.symm_apply_le.2 hr'⟩
 
-/-- An order isomorphism has dense range. -/
-private theorem exists_apply_le (e : P ≃o Q) (q : Q) : ∃ p, e p ≤ q :=
-  ⟨e.symm q, (e.apply_symm_apply q).le⟩
-
 /-- Countable linkedness is invariant under order isomorphisms. -/
 theorem isCountablyLinked_iff (e : P ≃o Q) : IsCountablyLinked P ↔ IsCountablyLinked Q :=
-  isCountablyLinked_iff_of_dense e e.monotone e.reflect_compatible e.exists_apply_le
+  isCountablyLinked_iff_of_dense e e.monotone e.reflect_compatible
+    fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 /-- Countable centeredness is invariant under order isomorphisms. -/
 theorem isCountablyCentered_iff (e : P ≃o Q) : IsCountablyCentered P ↔ IsCountablyCentered Q :=
-  isCountablyCentered_iff_of_dense e e.monotone e.reflect_compatible e.exists_apply_le
+  isCountablyCentered_iff_of_dense e e.monotone e.reflect_compatible
+    fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 /-- The Knaster property is invariant under order isomorphisms. -/
 theorem isKnaster_iff (e : P ≃o Q) : IsKnaster P ↔ IsKnaster Q :=
-  isKnaster_iff_of_dense e e.monotone e.reflect_compatible e.exists_apply_le
+  isKnaster_iff_of_dense e e.monotone e.reflect_compatible
+    fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 /-- The countable chain condition is invariant under order isomorphisms. -/
 theorem isCCC_iff (e : P ≃o Q) : IsCCC P ↔ IsCCC Q :=
-  isCCC_iff_of_dense e e.monotone e.reflect_compatible e.exists_apply_le
+  isCCC_iff_of_dense e e.monotone e.reflect_compatible
+    fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 end OrderIso
