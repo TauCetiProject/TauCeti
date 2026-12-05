@@ -277,7 +277,7 @@ variable {M : Type u} [TopologicalSpace M] {f : M → ℝ} {c ε : ℝ} {n k : �
 /-- The characteristic map `w ↦ χ (g w)` of a chart precomposed with a linear isometry, as a
 family over a point. -/
 private def chartFamily (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (g : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k)) :
     C(PUnit.{1} × TopCat.disk.{u} k, M) where
   toFun q := ψ.morseCellMap hk ε (g q.2.down)
@@ -287,14 +287,15 @@ private def chartFamily (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n
       exact mem_closedBall_zero_iff.1 q.2.down.property
 
 private theorem chartFamily_apply (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (hk : k ≤ n) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hk : k ≤ n) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (g : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k))
     (q : PUnit.{1} × TopCat.disk.{u} k) :
     chartFamily ψ hk hball g q = ψ.morseCellMap hk ε (g q.2.down) :=
   (rfl)
 
 private theorem apply_chartFamily_le (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (hk : k ≤ n) (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hk : k ≤ n) (hε : 0 ≤ ε)
+    (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (g : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k)) (p : PUnit.{1})
     (w : TopCat.disk.{u} k) :
@@ -306,8 +307,9 @@ private theorem apply_chartFamily_le (ψ : OpenPartialHomeomorph M (EuclideanSpa
 
 /-- **A homotopy of small Morse discs extends to the characteristic maps, given a deformation of
 the band.** Let `ψ₀` and `ψ₁` be charts with values in `ℝⁿ` in which
-`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`, whose targets contain the closed ball of radius `√ε`, with
-characteristic maps `χ₀` and `χ₁`, and let `g` be a linear isometry of `ℝᵏ`. Let `0 < d ≤ 1`, and
+`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`, whose targets contain the closed disc
+`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}`, with characteristic maps `χ₀` and `χ₁`, and let `g` be a linear
+isometry of `ℝᵏ`. Let `0 < d ≤ 1`, and
 let `R` be a homotopy from the identity of `M_{c-εd²}` to a self-map `r` with values in `M_{c-ε}`,
 fixing `M_{c-ε}`. Suppose that `G` is a homotopy, on the disc `‖w‖ ≤ d`, from `w ↦ χ₁ w` to
 `w ↦ χ₀ (g w)`, with values in `M_{c+ε}`, which keeps the sphere `‖w‖ = d` in `M_{c-εd²}`. Then
@@ -315,7 +317,8 @@ fixing `M_{c-ε}`. Suppose that `G` is a homotopy, on the disc `‖w‖ ≤ d`, 
 keeps the boundary sphere in `M_{c-ε}`. -/
 theorem exists_homotopy_morseCharacteristicMap_of_innerDisc_of_homotopyRel
     {ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} (hk : k ≤ n) (hε : 0 ≤ ε)
-    (hball₀ : closedBall 0 √ε ⊆ ψ₀.target) (hball₁ : closedBall 0 √ε ⊆ ψ₁.target)
+    (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (g : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k)) {d : I} (hd : 0 < d)
@@ -354,15 +357,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **A homotopy of small Morse discs extends to the characteristic maps.** Let `ψ₀` and `ψ₁` be
 charts with values in `ℝⁿ` in which `f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`, whose targets contain
-the closed ball of radius `√ε`, with characteristic maps `χ₀` and `χ₁`, and let `g` be a linear
-isometry of `ℝᵏ`. Let `0 < d ≤ 1` be such that the band `f⁻¹[c - ε, c - εd²]` is compact and free
-of critical points. Suppose that `G` is a homotopy, on the disc `‖w‖ ≤ d`, from `w ↦ χ₁ w` to
-`w ↦ χ₀ (g w)`, with values in `M_{c+ε}`, which keeps the sphere `‖w‖ = d` in `M_{c-εd²}`. Then
+the closed disc `{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}`, with characteristic maps `χ₀` and `χ₁`, and let `g`
+be a linear isometry of `ℝᵏ`. Let `0 < d ≤ 1` be such that the band `f⁻¹[c - ε, c - εd²]` is compact
+and free of critical points. Suppose that `G` is a homotopy, on the disc `‖w‖ ≤ d`, from `w ↦ χ₁ w`
+to `w ↦ χ₀ (g w)`, with values in `M_{c+ε}`, which keeps the sphere `‖w‖ = d` in `M_{c-εd²}`. Then
 `χ₁` is homotopic to `χ₀ ∘ g` as a map of pairs `(D^k, ∂D^k) → (M_{c+ε}, M_{c-ε})`: the homotopy
 keeps the boundary sphere in `M_{c-ε}`. -/
 theorem exists_homotopy_morseCharacteristicMap_of_innerDisc (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     {ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} (hk : k ≤ n) (hε : 0 ≤ ε)
-    (hball₀ : closedBall 0 √ε ⊆ ψ₀.target) (hball₁ : closedBall 0 √ε ⊆ ψ₁.target)
+    (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (g : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k)) {d : I} (hd : 0 < d)
