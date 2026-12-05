@@ -37,9 +37,10 @@ converse needs no integrability. The weighted mass `W(ζ)` is `TauCeti.ambientTe
 ## References
 
 * Leon Simon, *Stable minimal hypersurfaces in ℝ^(N+1+ℓ) with singular set an arbitrary closed
-  K ⊂ {0} × ℝ^ℓ*, Annals of Mathematics 197 (2023), §1, inequality (1.2), and 4.12 with the
-  lines after it, pp. 21–22,
-  [doi:10.4007/annals.2023.197.3.4](https://doi.org/10.4007/annals.2023.197.3.4).
+  K ⊂ {0} × ℝ^ℓ*, Annals of Mathematics 197 (2023),
+  [doi:10.4007/annals.2023.197.3.4](https://doi.org/10.4007/annals.2023.197.3.4); locators are
+  to [arXiv:2101.06401v2](https://arxiv.org/abs/2101.06401v2): §1, inequality (1.2), and 4.12
+  with the lines after it, pp. 21–22.
 -/
 
 public noncomputable section
@@ -146,8 +147,7 @@ theorem IsAmbientStrictlyStableWith.weighted {w : C(N, ℝ≥0)} {κ : ℝ≥0}
   refine le_trans ?_ ((isAmbientStrictlyStableWith_iff_add_ricci cov).1 hs |>.2 ζ hζ)
   refine add_le_add_left (EReal.coe_ennreal_le_coe_ennreal_iff.2 ?_) _
   gcongr
-  rw [ambientTestWeightedEnergy_def, ambientTestWeightMass_def]
-  exact lintegral_mono fun _ ↦ le_add_self
+  exact ambientTestWeightMass_le_ambientTestWeightedEnergy
 
 /-- **Simon's reduction.** If the gradient term of every test is integrable and the curvature
 term is controlled by the weight, `∫ |A|² ζ² + ∫ Ric(ν, ν) ζ² ≤ c₀ ∫ w⁻² ζ²`, then the hypersurface

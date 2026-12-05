@@ -77,6 +77,14 @@ theorem ambientTestWeightMass_def (f : M → N) (μ : Measure M) (w : C(N, ℝ�
       ∫⁻ x, ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (f x) ^ 2) ∂μ :=
   (rfl)
 
+omit [T2Space N] in
+/-- The inverse-square weighted mass is at most the weighted energy. -/
+theorem ambientTestWeightMass_le_ambientTestWeightedEnergy {f : M → N} {μ : Measure M}
+    {w : C(N, ℝ≥0)} {ζ : N → ℝ} :
+    ambientTestWeightMass f μ w ζ ≤ ambientTestWeightedEnergy I f μ w ζ := by
+  rw [ambientTestWeightedEnergy_def, ambientTestWeightMass_def]
+  exact lintegral_mono fun _ ↦ le_add_self
+
 variable {f : M → N} {ζ : N → ℝ}
 
 local notation "G" => (fun x : M ↦ ‖mgradient I (ζ ∘ f) x‖ ^ 2)
