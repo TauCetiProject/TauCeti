@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Nilpotent
-import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+import TauCeti.Algebra.Coalgebra.Convolution.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -74,99 +74,6 @@ open _root_.TauCeti.Bialgebra
 
 variable {k H R : Type*} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] [CommRing R]
   [Algebra k R]
-
-section Levels
-
-/-- The `n`-th convolution power of a linear map with values in `(t ^ a)` has values in
-`(t ^ (a * n))`. -/
-private theorem X_pow_dvd_convPow_apply {γ : WithConv (H →ₗ[k] R⟦X⟧)} {a : ℕ}
-    (hγ : ∀ h, X ^ a ∣ γ.ofConv h) (n : ℕ) (h : H) : X ^ (a * n) ∣ (γ ^ n).ofConv h := by
-  have hmem := LinearMap.convPow_apply_mem_ideal_pow
-    (fun h => Ideal.mem_span_singleton.2 (hγ h)) n h
-  rwa [Ideal.span_singleton_pow, Ideal.mem_span_singleton, ← pow_mul] at hmem
-
-/-- The `n`-th convolution power of a linear map with values in `(t)` has values in `(t ^ n)`. -/
-private theorem X_pow_dvd_convPow_apply_of_X_dvd {γ : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hγ : ∀ h, X ∣ γ.ofConv h) (n : ℕ) (h : H) : X ^ n ∣ (γ ^ n).ofConv h := by
-  simpa using X_pow_dvd_convPow_apply (a := 1) (by simpa using hγ) n h
-
-/-- Modulo `t ^ M`, a linear map with values in `(t)` has vanishing `M`-th convolution power. -/
-private theorem convPostcomp_mkₐ_pow_eq_zero {γ : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hγ : ∀ h, X ∣ γ.ofConv h) (M : ℕ) :
-    (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp γ ^ M = 0 := by
-  rw [← map_pow]
-  exact Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 fun h =>
-    Ideal.mem_span_singleton.2 (X_pow_dvd_convPow_apply_of_X_dvd hγ M h)
-
-/-- Modulo `t ^ M`, a linear map with values in `(t)` is nilpotent. -/
-private theorem isNilpotent_convPostcomp_mkₐ {γ : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hγ : ∀ h, X ∣ γ.ofConv h) (M : ℕ) :
-    IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp γ) :=
-  ⟨M, convPostcomp_mkₐ_pow_eq_zero hγ M⟩
-
-/-- Modulo `t ^ M`, a linear map `g` with `g - 1` valued in `(t)` is unipotent. -/
-private theorem isNilpotent_convPostcomp_mkₐ_sub_one {g : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hg : ∀ h, X ∣ (g - 1).ofConv h) (M : ℕ) :
-    IsNilpotent ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp g - 1) := by
-  simpa only [map_sub, map_one] using isNilpotent_convPostcomp_mkₐ hg M
-
-end Levels
-
-section Series
-
-variable [Algebra ℚ R]
-
-/-- The partial sum `∑_{n < M} cₙ γⁿ` in the convolution algebra. -/
-private noncomputable def convPartialSum (c : ℕ → ℚ) (γ : WithConv (H →ₗ[k] R⟦X⟧)) (M : ℕ) :
-    WithConv (H →ₗ[k] R⟦X⟧) :=
-  ∑ n ∈ range M, c n • γ ^ n
-
-/-- The series `∑ cₙ γⁿ`, taking its `m`-th coefficient from the partial sum up to `n = m`. For
-`γ` with values in `(t)` this is the `t`-adic limit of the partial sums. -/
-private noncomputable def convSeries (c : ℕ → ℚ) (γ : WithConv (H →ₗ[k] R⟦X⟧)) :
-    WithConv (H →ₗ[k] R⟦X⟧) :=
-  toConv
-    { toFun h := PowerSeries.mk fun m => coeff m ((convPartialSum c γ (m + 1)).ofConv h)
-      map_add' a b := by ext m; simp
-      map_smul' r a := by ext m; simp }
-
-private theorem coeff_convSeries (c : ℕ → ℚ) (γ : WithConv (H →ₗ[k] R⟦X⟧)) (m : ℕ) (h : H) :
-    coeff m ((convSeries c γ).ofConv h) = coeff m ((convPartialSum c γ (m + 1)).ofConv h) := by
-  simp [convSeries]
-
-/-- For `γ` with values in `(t)`, the `m`-th coefficient of a partial sum stabilizes once the
-sum contains the term `n = m`. -/
-private theorem coeff_convPartialSum_of_lt (c : ℕ → ℚ) {γ : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hγ : ∀ h, X ∣ γ.ofConv h) {m M : ℕ} (hmM : m < M) (h : H) :
-    coeff m ((convPartialSum c γ M).ofConv h) =
-      coeff m ((convPartialSum c γ (m + 1)).ofConv h) := by
-  induction M, Nat.succ_le_of_lt hmM using Nat.le_induction with
-  | base => rfl
-  | succ M hM ih =>
-    have hcoeff : coeff m ((γ ^ M).ofConv h) = 0 :=
-      (X_pow_dvd_iff.1 (X_pow_dvd_convPow_apply_of_X_dvd hγ M h)) m (by omega)
-    rw [← ih (by omega)]
-    simp [convPartialSum, sum_range_succ, hcoeff]
-
-/-- **Truncation of the series.** Modulo `t ^ M`, the series `∑ cₙ γⁿ` of a linear map with
-values in `(t)` is its partial sum `∑_{n < M} cₙ γⁿ`. -/
-private theorem convPostcomp_mkₐ_convSeries (c : ℕ → ℚ) {γ : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hγ : ∀ h, X ∣ γ.ofConv h) (M : ℕ) :
-    (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp (convSeries c γ) =
-      ∑ n ∈ range M,
-        c n • (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp γ ^ n := by
-  have hsum : ∑ n ∈ range M,
-      c n • (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp γ ^ n =
-        (Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
-          (convPartialSum c γ M) := by
-    simp [convPartialSum, map_sum, map_rat_smul]
-  rw [hsum, ← sub_eq_zero, ← map_sub]
-  refine Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 fun h =>
-    Ideal.mem_span_singleton.2 (X_pow_dvd_iff.2 fun m hm => ?_)
-  rw [ofConv_sub, LinearMap.sub_apply, map_sub, coeff_convSeries,
-    coeff_convPartialSum_of_lt c hγ hm, sub_self]
-
-end Series
 
 section Exp
 
@@ -395,7 +302,7 @@ theorem coeff_congruenceLoopExpEquiv_apply (hN : N ≠ 0)
         toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
           ((d : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
             H →ₗ[k] CounitAlgebra k H R⟦X⟧)) ^ n).ofConv h) :=
-  coeff_convSeries _ _ m h
+  coeff_convSeries_apply _ _ m h
 
 /-- **The logarithm series.** The `m`-th coefficient of the logarithm of a point `g ∈ K_N(R)` is
 that of the partial sum `∑_{n ≤ m} (-1)ⁿ⁺¹ (g - 1)ⁿ / n`. -/
@@ -408,7 +315,7 @@ theorem coeff_algEquivSelf_congruenceLoopExpEquiv_symm_apply (hN : N ≠ 0)
   have := congrArg (fun F => coeff m (F.ofConv h)) (toConv_logLoop _
     (X_dvd_of_mem_congruenceSubgroup hN g.property))
   simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe] at this
-  exact this.trans (coeff_convSeries _ _ m h)
+  exact this.trans (coeff_convSeries_apply _ _ m h)
 
 /-- **Reduction of the exponential.** Modulo `t ^ M`, the exponential of a congruence tangent
 vector is the finite exponential of its reduction, in the convolution algebra of linear maps

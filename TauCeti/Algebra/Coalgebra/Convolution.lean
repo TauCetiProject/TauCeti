@@ -63,10 +63,16 @@ this controls the binomial expansion of the powers of `x`.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
   the comultiplications when pre-composition with it is multiplicative on points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
-  normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`.
+  normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`; its
+  products with the convolution unit on opposite sides commute
+  (`WithConv.commute_mulTensor_one_mulTensor_one`).
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`.
+* `WithConv.toConv_toLinearMap_injective`: a point `A →ₐ[R] C` is determined by its image in the
+  convolution algebra of linear maps.
+* `AlgHom.convPostcomp_mulTensor`: post-composition with an algebra map of the coefficients
+  commutes with the exterior product.
 * `Module.Basis.convCoordEquiv`: the coordinates of a convolution-algebra element in a finite
   basis of the coefficients, with `Module.Basis.convCoordEquiv_convPostcomp_mul` recording that
   they are linear over the convolution algebra of the smaller coefficient ring.
@@ -359,6 +365,13 @@ lemma toConv_toLinearMap_comp_mul' (g : A →ₐ[R] S) :
 
 end AlgHom
 
+/-- A point `g : A →ₐ[R] C` is determined by its image `toConv g.toLinearMap` in the convolution
+algebra of linear maps. -/
+theorem WithConv.toConv_toLinearMap_injective {R A C : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring C] [Algebra R C] :
+    Function.Injective fun g : WithConv (A →ₐ[R] C) => toConv g.ofConv.toLinearMap :=
+  fun _ _ h => ofConv_injective (AlgHom.toLinearMap_injective (congrArg ofConv h))
+
 end ExteriorProductAlgHom
 
 section ExteriorConvolution
@@ -414,6 +427,12 @@ theorem mulTensor_one_one :
   ext m n
   simp [mul_comm]
 
+/-- The exterior products of two linear maps with the convolution unit, on opposite sides,
+commute. -/
+theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
+    (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) := by
+  simp only [Commute, SemiconjBy, mulTensor_convMul, one_mul, mul_one]
+
 end WithConv
 
 end ExteriorConvolutionUnit
@@ -421,6 +440,15 @@ end ExteriorConvolutionUnit
 section CoefficientChange
 
 open WithConv
+
+/-- Post-composition with an algebra map commutes with the exterior product. -/
+theorem AlgHom.convPostcomp_mulTensor {R B B' M N : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] [Semiring B'] [Algebra R B'] [AddCommMonoid M] [Module R M] [Coalgebra R M]
+    [AddCommMonoid N] [Module R N] [Coalgebra R N] (φ : B →ₐ[R] B') (f : WithConv (M →ₗ[R] B))
+    (g : WithConv (N →ₗ[R] B)) :
+    φ.convPostcomp (mulTensor f g) = mulTensor (φ.convPostcomp f) (φ.convPostcomp g) := by
+  refine ofConv_injective (TensorProduct.ext' fun m n => ?_)
+  simp
 
 /-- A finite basis of `B'` over `B` identifies linear maps `C → B'` with families of linear maps
 `C → B`, by taking coordinates. -/

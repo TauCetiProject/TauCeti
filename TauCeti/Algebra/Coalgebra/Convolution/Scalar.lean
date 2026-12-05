@@ -17,10 +17,8 @@ is a homomorphism of convolution algebras over the coefficients.
 Tensoring with either counit gives two more such homomorphisms, the exterior products
 with the convolution unit; by `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`
 their products recover the exterior product of arbitrary linear maps, and their images commute
-(`WithConv.commute_mulTensor_one_mulTensor_one`). A point `A →ₐ[R] C` is determined by its image
-in the convolution algebra of linear maps (`WithConv.toConv_toLinearMap_injective`).
-Post-composition with an algebra map of the coefficients commutes with the exterior product
-(`AlgHom.convPostcomp_mulTensor`) and with transposed multiplication
+(`WithConv.commute_mulTensor_one_mulTensor_one`). Post-composition with an algebra map of the
+coefficients commutes with transposed multiplication
 (`TauCeti.Bialgebra.convolutionDelta_convPostcomp`).
 
 ## References
@@ -92,29 +90,7 @@ theorem tensorCounitLeft_apply (f : WithConv (N →ₗ[R] C)) :
   ext m n
   simp [tensorCounitLeft, Algebra.smul_def]
 
-/-- The exterior products of two linear maps with the convolution unit, on opposite sides,
-commute. -/
-theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
-    (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) := by
-  simp only [Commute, SemiconjBy, mulTensor_convMul, one_mul, mul_one]
-
 end WithConv
-
-/-- Post-composition with an algebra map commutes with the exterior product. -/
-theorem AlgHom.convPostcomp_mulTensor {R B B' M N : Type*} [CommSemiring R] [Semiring B]
-    [Algebra R B] [Semiring B'] [Algebra R B'] [AddCommMonoid M] [Module R M] [Coalgebra R M]
-    [AddCommMonoid N] [Module R N] [Coalgebra R N] (φ : B →ₐ[R] B') (f : WithConv (M →ₗ[R] B))
-    (g : WithConv (N →ₗ[R] B)) :
-    φ.convPostcomp (mulTensor f g) = mulTensor (φ.convPostcomp f) (φ.convPostcomp g) := by
-  refine ofConv_injective (TensorProduct.ext' fun m n => ?_)
-  simp
-
-/-- A point `g : A →ₐ[R] C` is determined by its image `toConv g.toLinearMap` in the convolution
-algebra of linear maps. -/
-theorem WithConv.toConv_toLinearMap_injective {R A C : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [Semiring C] [Algebra R C] :
-    Function.Injective fun g : WithConv (A →ₐ[R] C) => toConv g.ofConv.toLinearMap :=
-  fun _ _ h => ofConv_injective (AlgHom.toLinearMap_injective (congrArg ofConv h))
 
 namespace TauCeti
 namespace Bialgebra
