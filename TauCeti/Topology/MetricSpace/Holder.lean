@@ -1127,4 +1127,14 @@ theorem continuousOn_of_forall_isCompact_holderOnWith {X Y : Type*} [PseudoEMetr
   obtain ⟨C, hC⟩ := hf K hKU hK
   exact ((hC.continuousOn hr).continuousAt hKx).continuousWithinAt
 
+/-- A power-weighted supremum on ordered times controls each unnormalized increment. -/
+theorem le_iSup_div_rpow_mul {T γ : ℝ} (F : ℝ → ℝ → ℝ≥0∞) {s t : ℝ}
+    (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) :
+    F s t ≤ (⨆ (u : ℝ) (v : ℝ) (_ : 0 ≤ u ∧ u < v ∧ v ≤ T),
+      F u v / ENNReal.ofReal ((v - u) ^ γ)) * ENNReal.ofReal ((t - s) ^ γ) := by
+  have hc : ENNReal.ofReal ((t - s) ^ γ) ≠ 0 := by
+    simpa using Real.rpow_pos_of_pos (sub_pos.2 hst) γ
+  exact (ENNReal.div_le_iff hc ENNReal.ofReal_ne_top).mp
+    (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+
 end TauCeti

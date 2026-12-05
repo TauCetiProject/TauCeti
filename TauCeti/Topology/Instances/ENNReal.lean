@@ -236,3 +236,20 @@ theorem _root_.Continuous.exists_forall_le_coe_of_ne_top {Z : Type*} [Topologica
   exact ENNReal.ofReal_le_ofReal ((hM (Set.mem_range_self z)).trans (Real.le_coe_toNNReal M))
 
 end TauCeti
+
+namespace Filter.Tendsto
+
+open scoped ENNReal
+
+/-- An extended-distance error bounded by a vanishing quantity times a finite constant
+converges to zero. -/
+theorem of_edist_le_mul {ι E : Type*} [PseudoEMetricSpace E] {l : Filter ι}
+    {D : ι → ℝ≥0∞} (hD : Tendsto D l (nhds 0)) {a : ι → E} {b : E} {c : ℝ≥0∞}
+    (hc : c ≠ ⊤) (hab : ∀ i, EDist.edist (a i) b ≤ D i * c) : Tendsto a l (nhds b) := by
+  rw [tendsto_iff_edist_tendsto_0]
+  have h0 := ENNReal.Tendsto.mul_const hD (Or.inr hc)
+  rw [zero_mul] at h0
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0
+    (fun _ ↦ bot_le) hab
+
+end Filter.Tendsto
