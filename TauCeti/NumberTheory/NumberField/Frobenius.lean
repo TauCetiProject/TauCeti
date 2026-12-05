@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Frobenius
 public import TauCeti.NumberTheory.LegendreSymbol.Frobenius
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
+import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -95,19 +96,16 @@ namespace AlgEquiv
 variable {K L L' : Type*} [Field K] [Field L] [Algebra K L] [Field L'] [Algebra K L']
 
 /-- **A Frobenius travels along an isomorphism of extensions.** If `σ` is an arithmetic Frobenius
-at `Q`, then `AlgEquiv.autCongr e σ` is one at the prime of `𝓞 L'` matching `Q`. -/
+at `Q`, then `AlgEquiv.autCongr e σ` is one at the prime of `𝓞 L'` matching `Q`. This is
+`RingEquiv.isArithFrobAt_algAutCongr` with the identity as base isomorphism. -/
 theorem isArithFrobAt_autCongr (e : L ≃ₐ[K] L') {Q : Ideal (𝓞 L)} {σ : L ≃ₐ[K] L}
     (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     IsArithFrobAt (𝓞 K) (autCongr e σ)
       (Q.comap (NumberField.RingOfIntegers.mapAlgEquiv e).symm) := by
-  have hunder : (Q.comap (NumberField.RingOfIntegers.mapAlgEquiv e).symm).under (𝓞 K) =
-      Q.under (𝓞 K) :=
-    (Ideal.LiesOver.over (p := Q.under (𝓞 K))
-      (P := Q.comap (NumberField.RingOfIntegers.mapAlgEquiv e).symm)).symm
-  intro x
-  rw [MulSemiringAction.toAlgHom_apply, Ideal.mem_comap, hunder, map_sub, map_pow,
-    e.mapAlgEquiv_symm_autCongr_smul, ← MulSemiringAction.toAlgHom_apply (𝓞 K)]
-  exact hσ _
+  have h := RingEquiv.isArithFrobAt_algAutCongr (RingEquiv.refl K) (e : L ≃+* L')
+    (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) hσ
+  rwa [RingEquiv.algAutCongr_refl_toRingEquiv,
+    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv] at h
 
 end AlgEquiv
 
