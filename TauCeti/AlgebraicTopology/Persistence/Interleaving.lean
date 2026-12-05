@@ -67,6 +67,7 @@ variable {R : Type*} [Ring R]
 /-- An `ε`-interleaving of the persistence modules `V` and `W`: maps `φ t : V_t → W_{t+ε}` and
 `ψ t : W_t → V_{t+ε}`, natural in `t`, such that `ψ (t + ε) ∘ φ t` is the structure map
 `V_t → V_{t+ε+ε}` and `φ (t + ε) ∘ ψ t` is the structure map `W_t → W_{t+ε+ε}`. -/
+@[ext]
 structure Interleaving (V W : PersistenceModule R) (ε : ℝ≥0) where
   /-- The maps `V_t → W_{t+ε}`. -/
   φ (t : ℝ) : V.obj t ⟶ W.obj (t + ε)
@@ -294,6 +295,21 @@ theorem interleavingDist_lt_iff {r : ℝ≥0∞} :
     interleavingDist V W < r ↔ ∃ ε : ℝ≥0, IsInterleaved V W ε ∧ (ε : ℝ≥0∞) < r := by
   simp [interleavingDist, iInf_lt_iff]
 
+/-- The interleaving distance is at most `r` exactly when the modules are `ε`-interleaved for every
+`ε > r`. -/
+theorem interleavingDist_le_iff {r : ℝ≥0∞} :
+    interleavingDist V W ≤ r ↔ ∀ ε : ℝ≥0, r < ε → IsInterleaved V W ε := by
+  refine ⟨fun h ε hε => ?_, fun h => le_of_forall_gt fun c hc => ?_⟩
+  · obtain ⟨δ, hδ, hδε⟩ := interleavingDist_lt_iff.1 (h.trans_lt hε)
+    exact hδ.mono (ENNReal.coe_le_coe.1 hδε.le)
+  · obtain ⟨ε, hrε, hεc⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hc
+    exact (h ε hrε).interleavingDist_le.trans_lt hεc
+
+/-- A `0`-interleaving puts two modules at interleaving distance `0`. -/
+theorem IsInterleaved.interleavingDist_eq_zero (h : IsInterleaved V W 0) :
+    interleavingDist V W = 0 :=
+  nonpos_iff_eq_zero.1 <| by simpa using h.interleavingDist_le
+
 /-- The interleaving distance is `⊤` exactly when the modules are `ε`-interleaved for no `ε`. -/
 theorem interleavingDist_eq_top_iff :
     interleavingDist V W = ⊤ ↔ ∀ ε : ℝ≥0, ¬IsInterleaved V W ε := by
@@ -307,7 +323,7 @@ theorem interleavingDist_comm (V W : PersistenceModule R) :
 /-- Every persistence module is at interleaving distance `0` from itself. -/
 @[simp]
 theorem interleavingDist_self (V : PersistenceModule R) : interleavingDist V V = 0 :=
-  nonpos_iff_eq_zero.1 <| by simpa using (isInterleaved_self V 0).interleavingDist_le
+  (isInterleaved_self V 0).interleavingDist_eq_zero
 
 /-- **Triangle inequality** for the interleaving distance
 (Chazal–de Silva–Glisse–Oudot, Prop 5.3, p. 82). -/
@@ -329,13 +345,10 @@ theorem IsInterleaved.sigma (h : ∀ j, IsInterleaved (F j) (G j) ε) :
 /-- The interleaving distance of two coproducts is at most the supremum of the interleaving
 distances of their summands. -/
 theorem interleavingDist_sigma_le (F G : ι → PersistenceModule R) :
-    interleavingDist (∐ F) (∐ G) ≤ ⨆ j, interleavingDist (F j) (G j) := by
-  refine le_of_forall_gt fun c hc ↦ ?_
-  obtain ⟨r, hr, hrc⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hc
-  -- every pair of summands is interleaved with a parameter below `r`, hence `r`-interleaved
-  refine lt_of_le_of_lt (IsInterleaved.interleavingDist_le (IsInterleaved.sigma fun j ↦ ?_)) hrc
-  obtain ⟨ε, hε, hεr⟩ := interleavingDist_lt_iff.1 ((le_iSup _ j).trans_lt hr)
-  exact hε.mono (ENNReal.coe_le_coe.1 hεr.le)
+    interleavingDist (∐ F) (∐ G) ≤ ⨆ j, interleavingDist (F j) (G j) :=
+  interleavingDist_le_iff.2 fun _ hε ↦
+    IsInterleaved.sigma fun j ↦ interleavingDist_le_iff.1
+      (le_iSup (fun j ↦ interleavingDist (F j) (G j)) j) _ hε
 
 end Coproduct
 
@@ -404,8 +417,7 @@ variable {R : Type*} [Ring R]
 /-- Isomorphic modules are at interleaving distance `0`. -/
 theorem interleavingDist_eq_zero {V W : PersistenceModule R} (e : V ≅ W) :
     interleavingDist V W = 0 :=
-  nonpos_iff_eq_zero.1 <| by
-    simpa using (isInterleaved_zero_iff.2 ⟨e⟩).interleavingDist_le
+  (isInterleaved_zero_iff.2 ⟨e⟩).interleavingDist_eq_zero
 
 /-- Being `ε`-interleaved is invariant under isomorphism in both arguments. -/
 theorem isInterleaved_congr {V W V' W' : PersistenceModule R} {ε : ℝ≥0} (e : V ≅ V')
@@ -419,14 +431,6 @@ theorem isInterleaved_congr {V W V' W' : PersistenceModule R} {ε : ℝ≥0} (e 
 /-- The interleaving distance is invariant under isomorphism in both arguments. -/
 theorem interleavingDist_congr {V W V' W' : PersistenceModule R} (e : V ≅ V') (e' : W ≅ W') :
     interleavingDist V W = interleavingDist V' W' := by
-  have key : ∀ {V W V' W' : PersistenceModule R}, (V ≅ V') → (W ≅ W') →
-      interleavingDist V' W' ≤ interleavingDist V W := fun {V W V' W'} e e' =>
-    calc interleavingDist V' W'
-        ≤ interleavingDist V' V + interleavingDist V W' := interleavingDist_triangle _ _ _
-      _ ≤ interleavingDist V' V + (interleavingDist V W + interleavingDist W W') :=
-        by gcongr; exact interleavingDist_triangle _ _ _
-      _ = interleavingDist V W := by
-        rw [e.symm.interleavingDist_eq_zero, e'.interleavingDist_eq_zero, zero_add, add_zero]
-  exact le_antisymm (key e.symm e'.symm) (key e e')
+  simp only [interleavingDist, isInterleaved_congr e e']
 
 end CategoryTheory.Iso
