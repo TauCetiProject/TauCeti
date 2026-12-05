@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import Mathlib.Topology.Separation.Basic
+import TauCeti.AlgebraicGeometry.Modules.Localization
 
 /-!
 # Ample line bundles
@@ -61,6 +62,15 @@ relative ampleness over affine opens of the base.
 These closure properties are ported from `roed-math/TauCeti-w2-fresh`, branch
 `lookahead/StableReduction/relative-ampleness`, commit `efa6fc8f3735`.
 
+Ampleness on an open subscheme depends only on the underlying open
+(`LineBundleClass.isAmple_pullback_iff_of_isOpenImmersion`), and passes to its basic opens
+(`LineBundleClass.IsAmple.pullback_basicOpen_ι`). Conversely, it can be checked on a finite cover
+of `X` by basic opens `X_g` of global functions
+(`LineBundleClass.IsAmple.of_iSup_basicOpen_eq_top`): such a cover makes `X` quasi-compact and
+quasi-separated, so a section over `X_g` extends to `X` after multiplication by a power of `g`.
+This is the gluing step showing that relative ampleness may be tested on one affine open cover of
+the base.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple a`: the line-bundle class `a` is ample.
@@ -92,6 +102,12 @@ These closure properties are ported from `roed-math/TauCeti-w2-fresh`, branch
   line-bundle class is quasi-separated.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isQuasiAffine_nonvanishingLocus`: the
   nonvanishing locus of a global section of a positive power of an ample class is quasi-affine.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_pullback_iff_of_isOpenImmersion`: ampleness
+  on an open subscheme depends only on the open.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.pullback_basicOpen_ι`: ampleness on an open
+  passes to the basic opens of its regular functions.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_iSup_basicOpen_eq_top`: ampleness on the
+  members of a finite cover by basic opens of global functions implies ampleness.
 
 ## References
 
@@ -356,6 +372,101 @@ theorem IsAmple.isQuasiAffine_nonvanishingLocus {a : LineBundleClass X} (ha : a.
       ((ι.nonvanishingLocus_pullbackSections s).trans (Scheme.Opens.ι_preimage_self _)).ge
   rw [← isAmple_one_iff, ← h]
   exact (ha.pullback ι).pow hn
+
+/-- **Ampleness on an open subscheme depends only on the open.** For an open immersion
+`j : Y ⟶ X`, the pullback of `a` to `Y` is ample exactly when the restriction of `a` to the open
+subscheme `j(Y)` of `X` is ample. -/
+theorem isAmple_pullback_iff_of_isOpenImmersion {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+    (a : LineBundleClass X) :
+    (pullback j a).IsAmple ↔ (pullback j.opensRange.ι a).IsAmple := by
+  have e : Set.range j = Set.range j.opensRange.ι := by simp
+  rw [← isAmple_pullback_iff_of_isIso (IsOpenImmersion.isoOfRangeEq j _ e).hom
+    (pullback j.opensRange.ι a), pullback_comp, IsOpenImmersion.isoOfRangeEq_hom_fac]
+
+/-- Restricting a line-bundle class to an open `U` and then to an open `V` of `U` is ample
+exactly when its restriction to the image of `V` in the ambient scheme is ample. -/
+theorem isAmple_pullback_ι_pullback_ι_iff {a : LineBundleClass X}
+    (U : X.Opens) (V : U.toScheme.Opens) :
+    (pullback V.ι (pullback U.ι a)).IsAmple ↔
+      (pullback (U.ι ''ᵁ V).ι a).IsAmple := by
+  rw [pullback_comp, isAmple_pullback_iff_of_isOpenImmersion, Scheme.Hom.opensRange_comp,
+    Scheme.Opens.opensRange_ι]
+
+/-- **Ampleness restricts to basic opens.** If `a` is ample on an open subscheme `U` of `X`, then
+it is ample on the basic open `X_r` of every regular function `r` on `U`. -/
+theorem IsAmple.pullback_basicOpen_ι {U : X.Opens} {a : LineBundleClass X}
+    (h : (LineBundleClass.pullback U.ι a).IsAmple) (r : Γ(X, U)) :
+    (LineBundleClass.pullback (X.basicOpen r).ι a).IsAmple := by
+  have h' := h.pullback (U.toScheme.basicOpen (U.topIso.inv r)).ι
+  rwa [isAmple_pullback_ι_pullback_ι_iff, Scheme.Opens.ι_image_basicOpen_topIso_inv] at h'
+
+/-- On a quasi-compact quasi-separated scheme `X`, if `a` is ample on the basic open `X_g` of a
+global function `g`, then every point of `X_g` lies in an affine nonvanishing locus of a global
+section of a line bundle of class `aⁿ` for some `n > 0`. -/
+private theorem exists_isAffineOpen_nonvanishingLocus_of_mem_basicOpen [CompactSpace X]
+    [QuasiSeparatedSpace X] {a : LineBundleClass X} {g : Γ(X, ⊤)}
+    (h : (LineBundleClass.pullback (X.basicOpen g).ι a).IsAmple) {x : X} (hi : x ∈ X.basicOpen g) :
+    ∃ n : ℕ, 0 < n ∧ ∃ (L : InvertibleSheaf X) (_ : mk L = a ^ n) (s : Γ(L.obj, ⊤)),
+      x ∈ L.obj.nonvanishingLocus s ∧ IsAffineOpen (L.obj.nonvanishingLocus s) := by
+  set D := X.basicOpen g
+  -- A section over `X_g` of a line bundle of class `aⁿ` with affine nonvanishing locus at `x`.
+  obtain ⟨n, hn, hL⟩ := h.exists_pos_forall_mk_eq ⟨x, hi⟩
+  obtain ⟨L, hLa⟩ := mk_surjective (a ^ n)
+  obtain ⟨s', hxs', hs'⟩ := hL ((InvertibleSheaf.pullback D.ι).obj L)
+    (by rw [← pullback_mk, hLa, pullback_pow])
+  obtain ⟨s, rfl⟩ := (L.obj.bijective_pullbackSectionsLE_ι D ⊤ rfl).surjective s'
+  have hpre : ((Scheme.Modules.pullback D.ι).obj L.obj).nonvanishingLocus
+      (D.ι.pullbackSectionsLE L.obj D ⊤ (by simp) s) = D.ι ⁻¹ᵁ L.obj.nonvanishingLocus s := by
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+  replace hxs' : ⟨x, hi⟩ ∈ D.ι ⁻¹ᵁ L.obj.nonvanishingLocus s := by rw [← hpre]; exact hxs'
+  replace hs' : IsAffineOpen (D.ι ⁻¹ᵁ L.obj.nonvanishingLocus s) := by rw [← hpre]; exact hs'
+  have hsD : L.obj.nonvanishingLocus s ≤ D := Scheme.Modules.nonvanishingLocus_le s
+  have himage : D.ι ''ᵁ (D.ι ⁻¹ᵁ L.obj.nonvanishingLocus s) = L.obj.nonvanishingLocus s := by
+    rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
+      inf_eq_right.mpr hsD]
+  -- As `X` is quasi-compact and quasi-separated, a power of `g` times `s` extends to a global
+  -- section `t`; then `g • t` vanishes nowhere exactly on `X_s`.
+  have hloc := L.obj.isLocalizedModule_basicOpenRestrict_of_qcqs (U := ⊤)
+    (by simpa using isCompact_univ) (by simpa using isQuasiSeparated_univ) g
+  obtain ⟨⟨t, ⟨_, k, rfl⟩⟩, ht⟩ := hloc.surj s
+  have hts : D ⊓ L.obj.nonvanishingLocus t = L.obj.nonvanishingLocus s := by
+    have := congrArg L.obj.nonvanishingLocus ht
+    simp only [Submonoid.smul_def, Scheme.Modules.basicOpen_smul_def,
+      Scheme.Modules.nonvanishingLocus_smul, X.basicOpen_res,
+      Scheme.Modules.basicOpenRestrict_apply,
+      Scheme.Modules.nonvanishingLocus_map] at this
+    rw [← this, inf_eq_right.mpr (le_inf hsD ?_)]
+    rcases k.eq_zero_or_pos with rfl | hk
+    · simp
+    · rw [X.basicOpen_pow g hk]; exact hsD
+  refine ⟨n, hn, L, hLa, g • t, ?_, ?_⟩
+  · rw [Scheme.Modules.nonvanishingLocus_smul, hts, ← himage]
+    exact ⟨⟨x, hi⟩, hxs', rfl⟩
+  · rw [Scheme.Modules.nonvanishingLocus_smul, hts, ← himage]
+    exact hs'.image_of_isOpenImmersion D.ι
+
+/-- **Ampleness can be checked on a finite cover by basic opens.** Let `g i` be finitely many
+regular functions on `X` whose basic opens `X_{g i}` cover `X`. If `a` is ample on every `X_{g i}`,
+then `a` is ample on `X`. -/
+theorem IsAmple.of_iSup_basicOpen_eq_top {ι : Type*} [Finite ι] (g : ι → Γ(X, ⊤))
+    (hg : ⨆ i, X.basicOpen (g i) = ⊤) {a : LineBundleClass X}
+    (h : ∀ i, (LineBundleClass.pullback (X.basicOpen (g i)).ι a).IsAmple) : a.IsAmple := by
+  have hqc (i : ι) : IsCompact (X.basicOpen (g i) : Set X) :=
+    isCompact_iff_compactSpace.mpr (h i).compactSpace
+  have hqs (i : ι) : IsQuasiSeparated (X.basicOpen (g i) : Set X) :=
+    (isQuasiSeparated_iff_quasiSeparatedSpace _ (X.basicOpen (g i)).isOpen).mpr
+      (h i).quasiSeparatedSpace
+  have hcov (x : X) : ∃ i, x ∈ X.basicOpen (g i) :=
+    Opens.mem_iSup.mp (hg.symm ▸ Opens.mem_top x : x ∈ ⨆ i, X.basicOpen (g i))
+  have hX : CompactSpace X := ⟨by
+    convert isCompact_iUnion hqc
+    exact (Set.iUnion_eq_univ_iff.mpr hcov).symm⟩
+  -- The basic opens `X_{g i}` are retrocompact and quasi-separated, so `X` is quasi-separated.
+  have hXqs : QuasiSeparatedSpace X := .of_isOpenCover (U := fun i ↦ X.basicOpen (g i))
+    (IsOpenCover.mk hg) (fun i ↦ isRetrocompact_basicOpen (g i)) hqs
+  refine ⟨hX, fun x ↦ ?_⟩
+  obtain ⟨i, hi⟩ := hcov x
+  exact exists_isAffineOpen_nonvanishingLocus_of_mem_basicOpen (h i) hi
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
 

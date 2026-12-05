@@ -41,6 +41,18 @@ one, the inclusions of preimages of affine opens are affine morphisms, so an amp
 relatively ample; over an affine base the two notions agree
 (`LineBundleClass.isRelativelyAmple_iff_isAmple`).
 
+Although the definition quantifies over all affine opens of the base, relative ampleness may be
+tested on a single affine open cover
+(`LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen`): an affine open `W` of `S`
+is covered by finitely many of its basic opens that are also basic opens of members of the cover,
+so `f⁻¹ W` is covered by the basic opens of finitely many pulled-back functions on each of which the
+class is ample, and ampleness glues along such covers
+(`LineBundleClass.IsAmple.of_iSup_basicOpen_eq_top`). Hence relative ampleness is local on the base
+(`LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top`), and it is stable under arbitrary base
+change (`LineBundleClass.IsRelativelyAmple.of_isPullback`): over affine opens `W ⊆ g⁻¹ V` the
+preimage of `W` is the base change of `f⁻¹ V ⟶ V` along a morphism of affine schemes, which maps to
+`f⁻¹ V` by an affine morphism.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple f a`: the line-bundle class `a` on
@@ -63,6 +75,13 @@ relatively ample; over an affine base the two notions agree
   relative ampleness is ampleness.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_one_iff`: the trivial class is
   relatively ample exactly when the preimage of every affine open is quasi-affine.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen`:
+  relative ampleness is ampleness over the members of any one affine open cover of the base.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.morphismRestrict` and
+  `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_of_iSup_eq_top`: relative
+  ampleness restricts to open subschemes of the base, and is local on the base.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_isPullback`: relative ampleness
+  is stable under base change.
 
 ## References
 
@@ -73,7 +92,7 @@ relatively ample; over an affine base the two notions agree
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TopologicalSpace
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
@@ -162,5 +181,103 @@ theorem isRelativelyAmple_one_iff {f : X ⟶ S} :
     (1 : LineBundleClass X).IsRelativelyAmple f ↔
       ∀ V : S.Opens, IsAffineOpen V → (f ⁻¹ᵁ V).toScheme.IsQuasiAffine := by
   simp only [isRelativelyAmple_iff, pullback_one, isAmple_one_iff]
+
+/-- Over an open `U` of the base, the preimage under `f ∣_ U` of an open `V` of `U` is the preimage
+under `f` of the image of `V`; so the restriction of `a` to `f⁻¹ U`, further restricted to
+`(f ∣_ U)⁻¹ V`, is ample exactly when `a` is ample on `f⁻¹ (U.ι V)`. -/
+private theorem isAmple_pullback_morphismRestrict_preimage_ι_iff {f : X ⟶ S}
+    {a : LineBundleClass X} (U : S.Opens) (V : U.toScheme.Opens) :
+    (LineBundleClass.pullback ((f ∣_ U) ⁻¹ᵁ V).ι
+        (LineBundleClass.pullback (f ⁻¹ᵁ U).ι a)).IsAmple ↔
+      (LineBundleClass.pullback (f ⁻¹ᵁ (U.ι ''ᵁ V)).ι a).IsAmple := by
+  rw [isAmple_pullback_ι_pullback_ι_iff, image_morphismRestrict_preimage]
+
+/-- **Relative ampleness can be checked on one affine open cover of the base.** If the affine opens
+`V i` cover `S`, then `a` is relatively ample for `f` exactly when its restriction to every
+`f⁻¹ (V i)` is ample. -/
+theorem isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen {f : X ⟶ S} {a : LineBundleClass X}
+    {ι : Type*} (V : ι → S.Opens) (hV : ⨆ i, V i = ⊤) (hVa : ∀ i, IsAffineOpen (V i)) :
+    a.IsRelativelyAmple f ↔ ∀ i, (pullback (f ⁻¹ᵁ V i).ι a).IsAmple := by
+  refine ⟨fun h i ↦ h.isAmple_pullback (V i) (hVa i), fun h ↦ ⟨fun W hW ↦ ?_⟩⟩
+  refine of_affine_open_cover (P := fun W ↦ (pullback (f ⁻¹ᵁ W.val).ι a).IsAmple)
+    (fun i ↦ ⟨V i, hVa i⟩) hV ⟨W, hW⟩ ?_ ?_ h
+  · intro U r hU
+    rw [Scheme.affineBasicOpen_coe, Scheme.preimage_basicOpen]
+    exact hU.pullback_basicOpen_ι (f.app U r)
+  · intro U s hs h
+    let G : s → Γ(f ⁻¹ᵁ U.val, ⊤) := fun r ↦ (f ⁻¹ᵁ U.val).topIso.inv (f.app U r)
+    have himage (r : s) : (f ⁻¹ᵁ U.val).ι ''ᵁ (f ⁻¹ᵁ U.val).toScheme.basicOpen (G r) =
+        f ⁻¹ᵁ S.basicOpen r.val := by
+      rw [Scheme.Opens.ι_image_basicOpen_topIso_inv, Scheme.preimage_basicOpen]
+    refine IsAmple.of_iSup_basicOpen_eq_top G ?_ fun r ↦ ?_
+    · apply (f ⁻¹ᵁ U.val).ι.image_injective
+      dsimp only
+      rw [Scheme.Hom.image_iSup, Scheme.Opens.ι_image_top]
+      simp_rw [himage]
+      rw [← Scheme.Hom.preimage_iSup]
+      exact congrArg (f ⁻¹ᵁ ·) (U.property.iSup_basicOpen_eq_self_iff.mpr hs)
+    · rw [isAmple_pullback_ι_pullback_ι_iff, himage]
+      exact h r
+
+/-- **Relative ampleness restricts to open subschemes of the base.** If `a` is relatively ample
+for `f`, then for every open `U` of `S` the restriction of `a` to `f⁻¹ U` is relatively ample for
+the restriction `f ∣_ U : f⁻¹ U ⟶ U`. -/
+theorem IsRelativelyAmple.morphismRestrict {f : X ⟶ S} {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple f) (U : S.Opens) :
+    (LineBundleClass.pullback (f ⁻¹ᵁ U).ι a).IsRelativelyAmple (f ∣_ U) where
+  isAmple_pullback V hV := isAmple_pullback_morphismRestrict_preimage_ι_iff U V |>.mpr
+    (h.isAmple_pullback _ (hV.image_of_isOpenImmersion U.ι))
+
+/-- **Relative ampleness is local on the base.** If the opens `U i` cover `S`, then `a` is
+relatively ample for `f` exactly when, for every `i`, its restriction to `f⁻¹ (U i)` is relatively
+ample for the restriction `f ∣_ U i : f⁻¹ (U i) ⟶ U i`. -/
+theorem isRelativelyAmple_iff_of_iSup_eq_top {f : X ⟶ S} {a : LineBundleClass X} {ι : Type*}
+    (U : ι → S.Opens) (hU : ⨆ i, U i = ⊤) :
+    a.IsRelativelyAmple f ↔ ∀ i, (pullback (f ⁻¹ᵁ U i).ι a).IsRelativelyAmple (f ∣_ U i) := by
+  refine ⟨fun h i ↦ h.morphismRestrict (U i), fun h ↦ ?_⟩
+  -- The images in `S` of the affine opens of the `U i` form an affine open cover of `S`.
+  let V : (Σ i, (U i).toScheme.affineOpens) → S.Opens := fun p ↦ (U p.1).ι ''ᵁ p.2
+  have hV : ⨆ p, V p = ⊤ := by
+    simp only [V, iSup_sigma]
+    calc
+      _ = ⨆ i, U i := iSup_congr fun i ↦ by
+        rw [← (U i).ι.image_iSup (fun W : (U i).toScheme.affineOpens ↦ W.val),
+          iSup_affineOpens_eq_top, Scheme.Opens.ι_image_top]
+      _ = ⊤ := hU
+  exact (isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen V hV
+    fun p ↦ p.2.property.image_of_isOpenImmersion _).mpr fun p ↦
+      isAmple_pullback_morphismRestrict_preimage_ι_iff _ _ |>.mp
+        ((h p.1).isAmple_pullback p.2 p.2.property)
+
+/-- **Relative ampleness is stable under base change.** Given a pullback square of schemes with
+`f' : X' ⟶ S'` the base change of `f : X ⟶ S` along `g : S' ⟶ S` and `g' : X' ⟶ X` the projection,
+if `a` is relatively ample for `f`, then its pullback along `g'` is relatively ample for `f'`. -/
+theorem IsRelativelyAmple.of_isPullback {X' S' : Scheme.{u}} {f : X ⟶ S} {g : S' ⟶ S}
+    {f' : X' ⟶ S'} {g' : X' ⟶ X} (H : IsPullback g' f' f g) {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple f) : (LineBundleClass.pullback g' a).IsRelativelyAmple f' := by
+  -- The affine opens `W` of `S'` mapping into an affine open `V` of `S` cover `S'`.
+  let I := Σ V : S.affineOpens, {W : S'.affineOpens // (W : S'.Opens) ≤ g ⁻¹ᵁ V}
+  refine (isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen (fun p : I ↦ (p.2.val : S'.Opens))
+    (top_unique fun s _ ↦ ?_) fun p ↦ (p.2.val.property : IsAffineOpen (p.2.val : S'.Opens))).mpr
+      fun ⟨V, W, hWV⟩ ↦ ?_
+  · obtain ⟨V, hV, hsV, -⟩ := Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens (Opens.mem_top (g s))
+    obtain ⟨W, hW, hsW, hWV⟩ := Opens.isBasis_iff_nbhd.mp S'.isBasis_affineOpens
+      (g.mem_preimage.mpr hsV)
+    exact Opens.mem_iSup.mpr ⟨⟨⟨V, hV⟩, ⟨W, hW⟩, hWV⟩, hsW⟩
+  -- The preimage of `W` in `X'` maps to the preimage of `V` in `X` by the base change of the
+  -- morphism `W ⟶ V` of affine schemes, an affine morphism, along which ampleness pulls back.
+  have hle : f' ⁻¹ᵁ (W : S'.Opens) ≤ g' ⁻¹ᵁ f ⁻¹ᵁ (V : S.Opens) := fun x hx ↦ by
+    simpa only [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, H.w] using hWV hx
+  let φ := g'.resLE (f ⁻¹ᵁ (V : S.Opens)) (f' ⁻¹ᵁ (W : S'.Opens)) hle
+  let gW := g.resLE (V : S.Opens) (W : S'.Opens) hWV
+  -- Restrict the given pullback square to the chosen opens.
+  have hsq : IsPullback φ (f' ∣_ (W : S'.Opens)) (f ∣_ (V : S.Opens)) gW := by
+    simpa only [Scheme.Hom.resLE_eq_morphismRestrict] using
+      Scheme.Hom.isPullback_resLE H hWV le_rfl (inf_eq_right.mpr hle).symm
+  have : IsAffine (V : S.Opens) := V.property
+  have : IsAffine (W : S'.Opens) := W.property
+  have : IsAffineHom φ := MorphismProperty.of_isPullback hsq.flip inferInstance
+  have hφ := (h.isAmple_pullback V V.property).pullback φ
+  rwa [pullback_comp, Scheme.Hom.resLE_comp_ι, ← pullback_comp] at hφ
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
