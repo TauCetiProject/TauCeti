@@ -205,6 +205,13 @@ theorem mem_closureOnCompacts {p : Submodule 𝕜 (X → Y)} {f : X → Y} :
 theorem le_closureOnCompacts (p : Submodule 𝕜 (X → Y)) : p ≤ p.closureOnCompacts :=
   TauCeti.subset_closureOnCompacts _
 
+/-- The submodule closure on compact sets is idempotent. -/
+@[simp]
+theorem closureOnCompacts_closureOnCompacts (p : Submodule 𝕜 (X → Y)) :
+    p.closureOnCompacts.closureOnCompacts = p.closureOnCompacts :=
+  SetLike.coe_injective (by simp only [coe_closureOnCompacts,
+    TauCeti.closureOnCompacts_closureOnCompacts])
+
 /-- A submodule closed for uniform convergence on compact sets contains the closure of `p`
 exactly when it contains `p`. -/
 theorem closureOnCompacts_le_iff {p q : Submodule 𝕜 (X → Y)} (hq : q.closureOnCompacts = q) :
