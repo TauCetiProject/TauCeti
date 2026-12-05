@@ -16,6 +16,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Separation.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The energy identity on spheres with moving input ends
@@ -91,9 +93,13 @@ In the namespace `TauCeti.SmoothTwoForm`:
   curvature is integrable over the whole sphere minus its punctures along any map continuous there.
 * `IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation`: the energy identity on
   the whole sphere minus its punctures, with the Hamiltonian terms at the asymptotic loops.
+* `IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation`: a nonnegative
+  energy density, such as that of a Floer solution for tame structures, is integrable over the
+  sphere minus its punctures as soon as the area density is, with no assumption on the ends.
 * `IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_sub_le` and
   `IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbation`: the resulting
-  energy bound, and the lower bound on the topological energy of a Floer solution.
+  energy bound, and the lower bound on the topological energy of a Floer solution, which needs no
+  finite-energy hypothesis.
 
 In the namespace `TauCeti.SymplecticForm`, for a symplectic vector space target:
 
@@ -1176,13 +1182,91 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbat
   exact ω.abs_setIntegral_hamiltonianCurvature_puncturedSpherePerturbation_le hH hHs hHout hHouts ha
     hsep' hout' hB hBout u _
 
+/-- **A nonnegative energy density on a sphere with moving input ends is integrable, for a
+manifold target.** Let the input ends have nonzero scales `a i`, with the discs
+`‖w - c i‖ < ‖a i‖ / 2` pairwise disjoint and in the disc `‖w‖ ≤ 2 exp (2π)`, and let the
+period-one `C¹` Hamiltonians be bounded, `|H i| ≤ B i` and `|Hout| ≤ Bout`. Let `u` be `C¹` on the
+sphere minus its punctures, the points of the plane other than the centers `c i`, with integrable
+area density and nonnegative Floer energy density there, as for a solution of the Floer equation
+with tame almost complex structures. Then the energy density is integrable there: by the energy
+bound on the truncations `Σ_R`
+(`IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le`),
+its integrals over them are at most `∫ |u^*ω| + 2 (∑ i, B i + Bout)`. No convergence of the loops
+along the ends is assumed. -/
+theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {B : ι → ℝ} {Bout : ℝ}
+    (hB : ∀ i t x, |H i t x| ≤ B i) (hBout : ∀ t x, |Hout t x| ≤ Bout) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i})
+    (he : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
+      0 ≤ ω.floerEnergyDensity
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) u z)
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) :
+    IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) u)
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  set P := {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+  set T : ℕ → Set (ℝ × ℝ) :=
+    fun n ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a (n + 1)
+  have hPo : IsOpen P := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
+  have hTP (n : ℕ) : T n ⊆ P := fun z hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
+  have hTm (n : ℕ) : MeasurableSet (T n) :=
+    (isCompact_preimage_puncturedSphereTruncation c a _).isClosed.measurableSet
+  refine And.left (integrableOn_and_setIntegral_le_of_tendsto (l := atTop) (F := fun _ ↦ _)
+    (D := (∫ z in P,
+      |(SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)|) + (∑ i, B i + Bout) +
+      (∑ i, B i + Bout)) (.of_forall hTm) (.of_forall fun n ↦ ?_)
+    (.of_forall fun n ↦ ae_restrict_of_forall_mem (hTm n) fun z hz ↦ he z (hTP n hz))
+    (Eventually.of_forall fun n ↦ ?_).frequently
+    (ae_restrict_of_forall_mem hPo.measurableSet fun z hz ↦ ⟨?_, tendsto_const_nhds⟩))
+  · exact hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
+      hHouts ha hsep hout hPo (hTP n) hu
+  · -- The energy over `Σ_R` is at most its area plus the Hamiltonian terms of the boundary
+    -- circles, up to the bound on the curvature.
+    have hR : (1 : ℝ) ≤ n + 1 := by linarith [n.cast_nonneg (α := ℝ)]
+    have h := (abs_le.1
+      (hω.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le hH hHs
+        hHout hHouts ha hsep hout hB hBout hPo (hTP n) hu hR)).2
+    rw [sub_sub, sub_le_iff_le_add] at h
+    refine h.trans ((add_le_add le_rfl (add_le_add ?_ ?_)).trans_eq (add_comm _ _))
+    · exact (le_abs_self _).trans (abs_integral_le_integral_abs.trans (setIntegral_mono_set
+        hA.abs (ae_of_all _ fun _ ↦ abs_nonneg _) (Eventually.of_forall (hTP n))))
+    · -- The cutoff `smoothTransition (R - 1)` lies in `[0, 1]`.
+      refine (le_abs_self _).trans ?_
+      rw [abs_mul, abs_of_nonneg (smoothTransition.nonneg _)]
+      refine (mul_le_of_le_one_left (abs_nonneg _) (smoothTransition.le_one _)).trans
+        ((abs_sub _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
+          (Finset.sum_le_sum fun i _ ↦
+            (intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hB i t _).trans_eq
+              (by simp)))
+          ((intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hBout t _).trans_eq
+            (by simp))))
+  · -- The truncations `Σ_R`, `R ≥ 1`, exhaust the sphere minus its punctures.
+    obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_puncturedSphereTruncation ha).superset hz)
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
+    exact preimage_mono (puncturedSphereTruncation_mono (by linarith)) hR
+
 /-- **The topological energy of a solution on the whole sphere with moving input ends is bounded
 below, for a manifold target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on the
 sphere minus its punctures for almost complex structures `J z` on the tangent spaces `T_{u(z)} M`
 tamed by the two-form, under the hypotheses of
-`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation`. Since its
-energy is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic loops is
-at least `-(∑ i, B i + Bout)`, whatever the configuration of the input ends. -/
+`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation` other than
+the integrability of the energy density, which follows
+(`IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation`). Since its energy
+is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic loops is at least
+`-(∑ i, B i + Bout)`, whatever the configuration of the input ends. -/
 theorem IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
@@ -1197,11 +1281,6 @@ theorem IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbati
       (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x i t)))
     (hxout : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
-          Complex.I) u)
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i})
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
@@ -1220,9 +1299,12 @@ theorem IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbati
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) := by
+  have he (z) (hz) := floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hE₀ := setIntegral_nonneg (μ := volume)
-    (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet fun z hz ↦
-    floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
+    (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet he
+  -- The energy density is nonnegative, so it is integrable.
+  have hE := hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation hH hHs hHout hHouts
+    ha hsep hout hB hBout hu he hA
   have h := (abs_le.1
     (hω.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_sub_le hH hHs hHout hHouts ha
       hsep hout hB hBout hu hx hxout hE hA)).2

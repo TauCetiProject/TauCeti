@@ -57,6 +57,8 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
   `‖x_{Sᶜ}‖₁ ≤ L ‖x_S‖₁` has `‖x_S‖₁ > 0`.
 * `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le`: for `β` vanishing
   outside `S`, `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`.
+* `EuclideanSpace.restrictedL1Norm_compl_sub_le`: for all `x`, `z`,
+  `‖(z - x)_{Sᶜ}‖₁ ≤ ‖z‖₁ - ‖x‖₁ + 2 ‖x_{Sᶜ}‖₁ + ‖(z - x)_S‖₁`.
 * `EuclideanSpace.mem_subdifferential_restrictedL1Norm_iff`: the subdifferential
   `TauCeti.subdifferential` of `λ ‖·‖₁` at `x` for `λ ≥ 0` and the inner product pairing,
   computed coordinatewise: `cⱼ = λ sign xⱼ` where `xⱼ ≠ 0` and `|cⱼ| ≤ λ` where `xⱼ = 0`.
@@ -96,6 +98,9 @@ file `CKSD/Nonparametric/Basic.lean`. `EuclideanSpace.sum_toLp_indicator_fiber` 
 arbitrary finite index type and for truncations instead of block vectors.
 `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le` isolates a step of the proof
 of `hasNullspaceProperty_iff` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`.
+`EuclideanSpace.restrictedL1Norm_compl_sub_le` is adapted from `restrictedL1_compl_sub_le` in
+`NASC/SparseRecovery/NullSpaceProperty.lean` of the lean-NASC project
+(<https://github.com/bjbraams/lean-NASC>).
 `EuclideanSpace.norm_toLp_indicator_le_div_sqrt_add` is adapted from
 `sqrt_sum_sq_le_sum_div_sqrt_add` in `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, with
 weaker hypotheses. The other proofs are new.
@@ -234,6 +239,14 @@ theorem restrictedL1Norm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ
 theorem toLp_indicator_apply_of_notMem (x : EuclideanSpace ℝ ι) {B : Finset ι} {j : ι}
     (hj : j ∉ B) : WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x)) j = 0 := by
   rw [PiLp.toLp_apply, Set.indicator_of_notMem (mem_coe.not.2 hj)]
+
+/-- A vector vanishing outside `T` has the same restricted `ℓ¹` norm on `U ∩ T` as on `U`. -/
+theorem restrictedL1Norm_inter_eq_of_forall_notMem [DecidableEq ι]
+    {v : EuclideanSpace ℝ ι} {T : Finset ι} (hv : ∀ j ∉ T, v j = 0) (U : Finset ι) :
+    v.restrictedL1Norm (U ∩ T) = v.restrictedL1Norm U := by
+  rw [restrictedL1Norm_def, restrictedL1Norm_def]
+  refine sum_subset inter_subset_left fun j hjU hj ↦ ?_
+  rw [hv j fun hjT ↦ hj (mem_inter.2 ⟨hjU, hjT⟩), abs_zero]
 
 variable [Fintype ι]
 
@@ -418,6 +431,20 @@ theorem restrictedL1Norm_univ_add_restrictedL1Norm_compl_le [DecidableEq ι]
   have hβ' := β.restrictedL1Norm_add_restrictedL1Norm_compl S
   have hβΔ := (β + Δ).restrictedL1Norm_add_restrictedL1Norm_compl S
   linarith
+
+/-- Moving from `x` to `z` costs on `Sᶜ` at most the `ℓ¹` gap, twice the mass of `x` on `Sᶜ`, and
+the change on `S`: `‖(z - x)_{Sᶜ}‖₁ ≤ ‖z‖₁ - ‖x‖₁ + 2 ‖x_{Sᶜ}‖₁ + ‖(z - x)_S‖₁`. -/
+theorem restrictedL1Norm_compl_sub_le [DecidableEq ι]
+    (x z : EuclideanSpace ℝ ι) (S : Finset ι) :
+    (z - x).restrictedL1Norm Sᶜ ≤ z.restrictedL1Norm univ - x.restrictedL1Norm univ +
+      2 * x.restrictedL1Norm Sᶜ + (z - x).restrictedL1Norm S := by
+  have hc : (z - x).restrictedL1Norm Sᶜ ≤ z.restrictedL1Norm Sᶜ + x.restrictedL1Norm Sᶜ := by
+    simpa [sub_eq_add_neg] using restrictedL1Norm_add_le z (-x) Sᶜ
+  have hS : x.restrictedL1Norm S ≤ z.restrictedL1Norm S + (z - x).restrictedL1Norm S := by
+    have h := restrictedL1Norm_add_le z (x - z) S
+    rwa [add_sub_cancel, ← neg_sub, restrictedL1Norm_neg] at h
+  linarith [z.restrictedL1Norm_add_restrictedL1Norm_compl S,
+    x.restrictedL1Norm_add_restrictedL1Norm_compl S]
 
 /-- The subgradient inequality of `λ‖·‖₁` at `x`, for the pairing `(c, d) ↦ ∑ⱼ cⱼ dⱼ`,
 separates over the coordinates: it holds for every `b` iff `cⱼ (t - xⱼ) ≤ λ (|t| - |xⱼ|)` for

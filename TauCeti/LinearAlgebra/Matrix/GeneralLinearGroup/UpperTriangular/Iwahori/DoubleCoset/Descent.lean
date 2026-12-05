@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Pro-`p` Iwahori double-coset descent under twisted norms
@@ -122,5 +123,23 @@ theorem inv_mul_mem_map_iwahoriOne_of_twisted_conj
     rw [← ha, ← inv_mul_cancel_left (diagGL t) (diagGL d), ← map_mul, ← h_twist, map_mul]; group
   exact hq ▸ mul_mem (mul_mem hk (mul_mem (inv_mem hd₀) hd))
     (inv_mem (map_mem_map_iwahoriOne_of_forall_valuation_eq hv hk))
+
+/-- If `ι(diag(s)) = N_σ(diag(t))` where `σ` preserves `Valued.v`, `p > 0`, `ι` is
+valuation-compatible, and `t` has strictly increasing valuations, then so does `s`. -/
+theorem strictMono_valuation_of_map_diagGL_eq_twistedNorm {K K' Γ₀ Γ₀' m : Type*} [Field K]
+    [Field K'] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
+    [LinearOrderedCommGroupWithZero Γ₀'] [Valued K' Γ₀'] [Fintype m] [LinearOrder m]
+    {σ : K →+* K} {p : ℕ} (hv : ∀ x : K, Valued.v (σ x) = Valued.v x) (hp : 0 < p)
+    {ι : K' →+* K} (h_val : (Valued.v.comap ι).IsEquiv Valued.v) {t : m → Kˣ} {s : m → K'ˣ}
+    (ht_mono : StrictMono fun i : m ↦ Valued.v (t i : K))
+    (hs_norm : GeneralLinearGroup.map ι (diagGL s) =
+      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL t)) :
+    StrictMono fun i : m ↦ Valued.v (s i : K') := fun i j hij ↦ h_val.lt_iff_lt.mp <| by
+  have hv_s (a : m) : Valued.v (ι (s a : K')) = Valued.v (t a : K) ^ p := by
+    have heq := congrArg (fun g : GL m K ↦ (g : Matrix m m K) a a) hs_norm
+    simp only [GeneralLinearGroup.val_map_apply, diagGL_coe, Matrix.diagonal_map (map_zero ι),
+      GeneralLinearGroup.twistedNorm_diagGL_val, diagonal_apply_eq] at heq
+    rw [heq, Valued.v.map_prod_range_pow_apply hv]
+  simpa only [Valuation.comap_apply, hv_s] using pow_lt_pow_left₀ (ht_mono hij) zero_le hp.ne'
 
 end TauCeti

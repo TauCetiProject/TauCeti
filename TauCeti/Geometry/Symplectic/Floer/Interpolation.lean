@@ -11,6 +11,7 @@ import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Convex combinations of Hamiltonian perturbation data
@@ -25,7 +26,8 @@ bound on the curvature of the combination that is uniform in the weights.
 
 The target is a manifold `M` with a smooth two-form `ω`, such as a closed symplectic manifold, and
 the Hamiltonian vector fields and Poisson brackets are the intrinsic ones of
-`TauCeti.Geometry.Symplectic.Hamiltonian.Manifold`. The curvature
+`TauCeti.Geometry.Symplectic.Hamiltonian.Manifold` and
+`TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket`. The curvature
 `R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}` (`TauCeti.SmoothTwoForm.hamiltonianCurvature`) is linear in
 `K` up to the quadratic Poisson bracket term. If the weights `βᵢ` sum to `1` at the domain point,
 the defect of this quadratic term is a variance:
