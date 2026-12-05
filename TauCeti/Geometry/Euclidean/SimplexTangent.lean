@@ -50,7 +50,7 @@ theorem two_le_finrank_simplexTangent (h : 3 ≤ Fintype.card ι) :
 variable {ι} in
 /-- A nonzero tangent vector of the simplex has a coordinate strictly below its maximal
 coordinate: its coordinates sum to zero, so they are not all equal. -/
-theorem exists_val_lt_of_ne_zero {d : simplexTangent ι} (hd : d ≠ 0) {i : ι}
+theorem simplexTangent.exists_val_lt_of_ne_zero {d : simplexTangent ι} (hd : d ≠ 0) {i : ι}
     (hi : ∀ j, d.val j ≤ d.val i) : ∃ j, d.val j < d.val i := by
   by_contra! h
   have hc : ∀ k, d.val k = d.val i := fun k => le_antisymm (hi k) (h k)

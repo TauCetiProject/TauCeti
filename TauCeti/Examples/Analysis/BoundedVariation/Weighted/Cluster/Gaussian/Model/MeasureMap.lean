@@ -38,11 +38,11 @@ example (i : Fin 3) : tieVector ∉ modelCell 3 i := by
   · exact ⟨0, by decide, by norm_num [tieVector]⟩
 
 /-- The maximal coordinate of `(1, 1, −2)` is attained at the label `0`. -/
-theorem tieVector_le_zero (j : Fin 3) : tieVector.val j ≤ tieVector.val 0 := by
+theorem tieVector_val_le_val_zero (j : Fin 3) : tieVector.val j ≤ tieVector.val 0 := by
   fin_cases j <;> norm_num [tieVector]
 
 /-- The maximal coordinate of `(1, 1, −2)` is also attained at the label `1`. -/
-theorem tieVector_le_one (j : Fin 3) : tieVector.val j ≤ tieVector.val 1 := by
+theorem tieVector_val_le_val_one (j : Fin 3) : tieVector.val j ≤ tieVector.val 1 := by
   fin_cases j <;> norm_num [tieVector]
 
 /-- The tie vector is not zero. -/
@@ -53,12 +53,12 @@ theorem tieVector_ne_zero : tieVector ≠ 0 := fun h => by
 /-- At the tie, `Ψ_0(y) < Ψ_0(0)`. -/
 example : modelMeasureMap 3 tieVector 0 < modelMeasureMap 3 0 0 :=
   modelMeasureMap_lt_of_forall_le tieVector_ne_zero fun j => by
-    simpa using tieVector_le_zero j
+    simpa using tieVector_val_le_val_zero j
 
 /-- At the tie, also `Ψ_1(y) < Ψ_1(0)`. -/
 example : modelMeasureMap 3 tieVector 1 < modelMeasureMap 3 0 1 :=
   modelMeasureMap_lt_of_forall_le tieVector_ne_zero fun j => by
-    simpa using tieVector_le_one j
+    simpa using tieVector_val_le_val_one j
 
 /-- The measure map of the three-cell model takes values in the open simplex. -/
 example (x : simplexTangent (Fin 3)) :

@@ -92,7 +92,7 @@ theorem modelMeasureMap_lt_of_forall_le {q : ℕ} {x y : simplexTangent (Fin q)}
     modelMeasureMap q y i < modelMeasureMap q x i := by
   set γ := stdGaussian (simplexTangent (Fin q))
   set d := y - x
-  obtain ⟨j, hj⟩ := exists_val_lt_of_ne_zero (sub_ne_zero.2 hxy) hi
+  obtain ⟨j, hj⟩ := simplexTangent.exists_val_lt_of_ne_zero (sub_ne_zero.2 hxy) hi
   have hji : j ≠ i := fun h => (h ▸ hj).false
   -- The open set `U` of points of `x + Ω^m_i` lying beyond the tie of `i` and `j` relative to `y`.
   set U : Set (simplexTangent (Fin q)) :=
