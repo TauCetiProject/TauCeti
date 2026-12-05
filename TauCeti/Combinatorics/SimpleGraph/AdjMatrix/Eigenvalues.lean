@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -47,7 +48,8 @@ For a `d`-regular graph,
 the zero entries of the Laplacian spectrum.
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
-exactly when it is at most `c`; dually, `A - c I` is positive semidefinite exactly when every
+exactly when it is at most `c`; it is positive semidefinite and singular exactly when the largest
+eigenvalue equals `c`. Dually, `A - c I` is positive semidefinite exactly when every
 eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the full spectrum
 by Cauchy interlacing for principal submatrices.
 
@@ -500,6 +502,14 @@ theorem largestEigenvalue_le_iff_posSemidef [Nonempty V] (c : ℝ) :
     G.largestEigenvalue ≤ c ↔ (c • 1 - G.adjMatrix ℝ).PosSemidef := by
   rw [(G.isHermitian_adjMatrix ℝ).posSemidef_smul_one_sub_iff, ← adjEigenvalues_def]
   exact ⟨fun h i ↦ (G.adjEigenvalues_le_largestEigenvalue i).trans h, fun h ↦ h _⟩
+
+/-- The largest adjacency eigenvalue equals `c` exactly when `c I - A` is positive semidefinite
+and singular. -/
+theorem largestEigenvalue_eq_iff_posSemidef_and_det_eq_zero [Nonempty V] (c : ℝ) :
+    G.largestEigenvalue = c ↔
+      (c • 1 - G.adjMatrix ℝ).PosSemidef ∧ (c • 1 - G.adjMatrix ℝ).det = 0 := by
+  rw [eq_iff_le_not_lt, largestEigenvalue_le_iff_posSemidef, largestEigenvalue_lt_iff_posDef]
+  exact and_congr_right fun h ↦ by rw [h.posDef_iff_det_ne_zero, not_not]
 
 /-- Every adjacency eigenvalue is at least `c` exactly when `A - c I` is positive
 semidefinite. -/
