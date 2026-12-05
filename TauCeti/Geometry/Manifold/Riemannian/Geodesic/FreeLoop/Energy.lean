@@ -32,8 +32,6 @@ smooth on the whole carrier (`TauCeti.Manifold.contMDiffOn_cyclicDiscreteEnergy_
 
 ## Main results
 
-* `TauCeti.Manifold.contMDiffAt_dist_sq_apply`: the squared distance between two vertices of a
-  tuple is smooth in the tuple where they are closer than `r`.
 * `TauCeti.Manifold.contMDiffOn_cyclicDiscreteEnergy`: the energy is smooth where consecutive
   vertices are closer than `r`.
 * `TauCeti.Manifold.contMDiffOn_cyclicDiscreteEnergy_strictSublevel`: the energy is smooth on the
@@ -61,16 +59,6 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {n : ℕ} {r : ℝ}
-
-/-- The squared distance between two vertices `q i` and `q j` of a tuple is smooth in the tuple,
-where they are closer than a radius whose tangent balls are normal domains. -/
-theorem contMDiffAt_dist_sq_apply {ι : Type*} [Fintype ι]
-    (hr : ∀ x : M, IsNormalDomain I M x (ball 0 r)) {q : ι → M} {i j : ι}
-    (hq : dist (q i) (q j) < r) :
-    ContMDiffAt (ModelWithCorners.pi fun _ : ι ↦ I) 𝓘(ℝ) ∞
-      (fun q : ι → M ↦ dist (q i) (q j) ^ 2) q :=
-  (contMDiffAt_dist_sq isOpen_univ (fun x _ ↦ hr x) (mem_univ _) hq).comp
-    (f := fun q : ι → M ↦ (q i, q j)) q (contMDiff_apply.prodMk contMDiff_apply).contMDiffAt
 
 /-- **The cyclic discrete energy is smooth** at every tuple whose consecutive vertices are closer
 than a radius `r` whose tangent balls are normal domains. -/
