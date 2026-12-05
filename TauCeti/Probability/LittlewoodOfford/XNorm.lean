@@ -46,6 +46,7 @@ when `x` has `κ`-controlled second moment: `|Re z| ≤ κ² ‖z‖ₓ` wheneve
 * `TauCeti.Probability.xNorm_neg`, `TauCeti.Probability.xNorm_add_le` and
   `TauCeti.Probability.xNorm_le_half`: `‖-w‖ₓ = ‖w‖ₓ`, `‖z + w‖ₓ ≤ ‖z‖ₓ + ‖w‖ₓ` and
   `0 ≤ ‖w‖ₓ ≤ 1/2`.
+* `TauCeti.Probability.continuous_xNorm`: for a finite measure, `w ↦ ‖w‖ₓ` is continuous.
 * `TauCeti.Probability.HasControlledSecondMoment.abs_re_le_mul_xNorm`: if `ν` has
   `κ`-controlled second moment and `‖z‖ ≤ (4 κ)⁻¹`, then `|Re z| ≤ κ² ‖z‖ₓ`.
 
@@ -123,6 +124,18 @@ private theorem integrable_norm_coe_re_mul_sub_sq [IsFiniteMeasure ν] (w : ℂ)
     (ae_of_all _ fun p ↦ by
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       exact norm_coe_re_mul_sub_sq_le w p)
+
+/-- For a finite measure the x-norm depends continuously on the complex number. -/
+@[fun_prop]
+theorem continuous_xNorm (ν : Measure ℂ) [IsFiniteMeasure ν] : Continuous (xNorm ν) := by
+  -- Dominated convergence with the constant bound `1 / 4` on the integrand.
+  have h : Continuous fun w : ℂ ↦ ∫ p, ‖((w * (p.1 - p.2)).re : UnitAddCircle)‖ ^ 2 ∂(ν.prod ν) :=
+    continuous_of_dominated (fun w ↦ (integrable_norm_coe_re_mul_sub_sq w).aestronglyMeasurable)
+      (fun w ↦ ae_of_all _ fun p ↦ by
+        rw [Real.norm_of_nonneg (sq_nonneg _)]
+        exact norm_coe_re_mul_sub_sq_le w p)
+      (integrable_const (1 / 4 : ℝ)) (ae_of_all _ fun p ↦ by fun_prop)
+  exact h.sqrt.congr fun w ↦ (xNorm_def ν w).symm
 
 /-- For a probability measure the x-norm is at most `1 / 2` (Tao–Vu, Lemma 5.3(i)). -/
 theorem xNorm_le_half (ν : Measure ℂ) [IsProbabilityMeasure ν] (w : ℂ) : xNorm ν w ≤ 1 / 2 := by
