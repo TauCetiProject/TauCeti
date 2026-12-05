@@ -27,8 +27,7 @@ example {p : ℕ} [Fact p.Prime] {G T V : Type*} [Monoid G] [AddCommGroup T] [Mo
     {σ : Representation ℚ_[p] G V} {χ : G →* ℤ_[p]ˣ}
     (f : IntertwiningMap ρ (σ.restrictScalars ℤ_[p]))
     (hspan : Submodule.span ℚ_[p] (Set.range f) = ⊤)
-    (h : ∀ m : ℕ, (ρ.quotient (Ideal.span {(p : ℤ_[p])} ^ m • ⊤) fun g ↦
-      Submodule.smul_top_le_comap_smul_top _ (ρ g)).charFiltration χ 4 0 = ⊤) :
+    (h : ∀ m : ℕ, (ρ.quotientSMulTop (Ideal.span {(p : ℤ_[p])} ^ m)).charFiltration χ 4 0 = ⊤) :
     σ.charFiltration ((Units.map (algebraMap ℤ_[p] ℚ_[p] : ℤ_[p] →* ℚ_[p])).comp χ) 4 0 = ⊤ :=
   have : IsHausdorff (Ideal.span {(p : ℤ_[p])}) T :=
     .of_isLocalRing _ _ (Ideal.span_singleton_ne_top PadicInt.p_nonunit)

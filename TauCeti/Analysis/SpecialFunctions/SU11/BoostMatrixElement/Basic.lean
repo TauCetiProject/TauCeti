@@ -145,6 +145,16 @@ theorem boostFactor_ne_zero (t θ : ℝ) : boostFactor t θ ≠ 0 :=
 theorem boostFactor_zero_left (θ : ℝ) : boostFactor 0 θ = 1 := by
   simp [boostFactor_def]
 
+/-- `A_t(0) = cosh(t/2) + sinh(t/2) = e^{t/2}`. -/
+@[simp]
+theorem boostFactor_zero_right (t : ℝ) : boostFactor t 0 = exp (t / 2) := by
+  simp [boostFactor_def, ← Complex.cosh_add_sinh]
+
+/-- `A_t(π) = cosh(t/2) - sinh(t/2) = e^{-t/2}`. -/
+@[simp]
+theorem boostFactor_pi (t : ℝ) : boostFactor t π = exp (-(t / 2)) := by
+  simp [boostFactor_def, ← Complex.cosh_sub_sinh, sub_eq_add_neg]
+
 @[simp]
 theorem conj_boostFactor (t θ : ℝ) : conj (boostFactor t θ) = boostFactor t (-θ) := by
   simp only [boostFactor_def, map_add, map_mul, conj_ofReal, ← exp_conj, conj_I, ofReal_neg,
@@ -176,35 +186,23 @@ theorem boostFactor_mul_boostFactor_neg (t θ : ℝ) :
   · simp only [mul_im, re_boostFactor, im_boostFactor, ofReal_im, Real.cos_neg, Real.sin_neg]
     ring
 
-/-- The principal powers of `A_t(θ)` and `A_t(-θ)` with a common exponent combine into a power
-of `A_t(θ) A_t(-θ) = cosh t + sinh t cos θ`, since the two bases are conjugate. -/
-theorem boostFactor_cpow_mul_boostFactor_neg_cpow (t θ : ℝ) (s : ℂ) :
-    boostFactor t θ ^ s * boostFactor t (-θ) ^ s =
-      ((Real.cosh t + Real.sinh t * Real.cos θ : ℝ) : ℂ) ^ s := by
-  have harg : (boostFactor t θ).arg + (boostFactor t (-θ)).arg ∈ Ioc (-π) π := by
-    rw [← conj_boostFactor, arg_conj]
-    simp only [slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t θ), ↓reduceIte, add_neg_cancel]
-    exact ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos.le⟩
-  rw [← mul_cpow harg, boostFactor_mul_boostFactor_neg]
-
 theorem continuous_boostFactor (t : ℝ) : Continuous (boostFactor t) := by
   unfold boostFactor
   fun_prop
 
-/-- The base `A_t(θ)` is smooth in the angle. -/
-theorem contDiff_boostFactor (t : ℝ) {m : WithTop ℕ∞} : ContDiff ℝ m (boostFactor t) := by
+/-- The base `A_t(θ)` is smooth in `θ`. -/
+theorem contDiff_boostFactor (t : ℝ) {k : WithTop ℕ∞} : ContDiff ℝ k (boostFactor t) := by
   simp only [funext (boostFactor_def t)]
   exact contDiff_const.add (contDiff_const.mul
-    ((ofRealCLM.contDiff.mul contDiff_const).cexp))
+    (contDiff_exp.comp (ofRealCLM.contDiff.mul contDiff_const)))
 
-/-- A principal power `A_t(θ)^s` of the base is smooth in the angle, since the base lies in the
-slit plane. -/
-theorem contDiff_boostFactor_cpow (t : ℝ) (s : ℂ) {m : WithTop ℕ∞} :
-    ContDiff ℝ m fun θ ↦ boostFactor t θ ^ s :=
-  contDiff_iff_contDiffAt.2 fun θ ↦
+/-- A complex power of the base `A_t(θ)` is smooth in `θ`, since the base lies in the slit plane. -/
+theorem contDiff_boostFactor_cpow (t : ℝ) (s : ℂ) {k : WithTop ℕ∞} :
+    ContDiff ℝ k fun θ => boostFactor t θ ^ s :=
+  contDiff_iff_contDiffAt.2 fun θ =>
     ((analyticAt_id.cpow analyticAt_const
       (boostFactor_mem_slitPlane t θ)).contDiffAt.restrict_scalars ℝ).comp θ
-      (contDiff_boostFactor t).contDiffAt
+        (contDiff_boostFactor t).contDiffAt
 
 /-- The function `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}` is smooth in the angle. -/
 theorem contDiff_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) {m : WithTop ℕ∞} :
@@ -243,6 +241,18 @@ theorem conj_boostFactor_cpow (t θ : ℝ) (s : ℂ) :
     conj (boostFactor t θ ^ s) = boostFactor t (-θ) ^ conj s := by
   rw [← conj_boostFactor, conj_cpow _ _ (slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t θ)),
     conj_conj]
+
+/-- The two conjugate powers combine into a power of `|A_t(θ)|²`:
+`A_t(θ)^s A_t(-θ)^s = (cosh t + sinh t cos θ)^s`. -/
+theorem boostFactor_cpow_mul_boostFactor_neg_cpow (t θ : ℝ) (s : ℂ) :
+    boostFactor t θ ^ s * boostFactor t (-θ) ^ s =
+      ((Real.cosh t + Real.sinh t * Real.cos θ : ℝ) : ℂ) ^ s := by
+  -- The arguments of the conjugate bases cancel, so the principal powers multiply.
+  have harg : (boostFactor t θ).arg + (boostFactor t (-θ)).arg ∈ Ioc (-π) π := by
+    rw [← conj_boostFactor, arg_conj]
+    simp only [slitPlane_arg_ne_pi (boostFactor_mem_slitPlane t θ), ↓reduceIte, add_neg_cancel]
+    exact ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos.le⟩
+  rw [← mul_cpow harg, boostFactor_mul_boostFactor_neg]
 
 /-! ### The matrix elements -/
 
@@ -435,7 +445,6 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
       ((π : ℝ) : ℂ)⁻¹ * ∫ φ in (0 : ℝ)..π,
         ((Real.cosh t + Real.sinh t * Real.cos φ : ℝ) : ℂ) ^ τ := by
   set g : ℝ → ℂ := fun φ => ((Real.cosh t + Real.sinh t * Real.cos φ : ℝ) : ℂ) ^ τ with hg_def
-  -- The two conjugate factors combine into a power of `|A_t(φ)|² = cosh t + sinh t cos φ`.
   have hprod : ∀ φ, boostFactor t φ ^ τ * boostFactor t (-φ) ^ τ = g φ :=
     fun φ => boostFactor_cpow_mul_boostFactor_neg_cpow t φ τ
   -- `g` is even and `2π`-periodic, so its integral over `[0, 2π]` is twice that over `[0, π]`.
