@@ -105,14 +105,6 @@ theorem braiding_inv_app_app (X Y : C) :
   rw [← cancel_epi ((T.braiding.hom.app X).app Y), braiding_hom_app_braiding_hom_app]
   exact congr_app (T.braiding.hom_inv_id_app X) Y
 
-/-- The inverse of the left unitor of `𝟙` is compatible with the symmetry of `𝟙 ⊗ 𝟙`. -/
-@[reassoc]
-theorem leftUnitor_inv_app_braiding_hom_app :
-    T.leftUnitor.inv.app T.unit ≫ (T.braiding.hom.app T.unit).app T.unit =
-      T.leftUnitor.inv.app T.unit := by
-  rw [← cancel_mono (T.leftUnitor.hom.app T.unit), Category.assoc,
-    braiding_hom_app_leftUnitor_hom_app]
-
 /-- The symmetry of the unit with itself is the identity, because the left unitor of the unit
 is an isomorphism. -/
 @[simp]
