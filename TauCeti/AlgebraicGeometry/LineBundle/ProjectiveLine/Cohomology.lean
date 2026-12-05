@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 import TauCeti.AlgebraicGeometry.Curves.HighDegree
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
@@ -83,8 +84,9 @@ theorem subsingleton_cohomology_one_tensor_dual {A B : InvertibleSheaf (projecti
     Subsingleton (Cohomology (A.obj ⊗ B.dual.obj) 1) := by
   refine (subsingleton_cohomology_congr (InvertibleSheaf.tensorProductObjIso A B.dual) 1).mp
     (subsingleton_cohomology_one_of_iso (Iso.refl _) (InvertibleSheaf.tensorProduct A B.dual) ?_)
-  rw [Iso.refl_hom, ← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk,
-    LineBundleClass.pullback_id, LineBundleClass.eulerDegree_mk, eulerDegree_tensorProduct_dual]
+  rw [Iso.refl_hom, InvertibleSheaf.eulerDegree_congr κ
+    ((ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullbackId _).app _)),
+    Functor.id_obj, InvertibleSheaf.eulerDegree_tensorProduct_dual]
   omega
 
 end TauCeti.AlgebraicGeometry.projectiveLine

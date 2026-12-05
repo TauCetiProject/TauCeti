@@ -7,29 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Lifting
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
-public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectiveLine
-import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-import TauCeti.AlgebraicGeometry.LineBundle.Twisted.DualCohomology
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Hom
 
 /-!
-# Extensions of line bundles and splitting types on the projective line
+# Extensions of line bundles on the projective line
 
-Over a field `k`, every line bundle on `ℙ¹_k` is a twisting sheaf `𝒪(d)`, determined by its
-degree `d`. This file studies morphisms and extensions between line bundles on `ℙ¹_k`, the input
-to Grothendieck's description of vector bundles on `ℙ¹_k` as sums of twisting sheaves.
-
-* There is a nonzero morphism `A ⟶ B` of line bundles exactly when `deg A ≤ deg B`
-  (`TauCeti.AlgebraicGeometry.projectiveLine.nontrivial_hom_iff_eulerDegree_le`).
-* An extension `0 ⟶ A ⟶ V ⟶ B ⟶ 0` of line bundles splits when `deg B ≤ deg A + 1`, since then
-  `H¹(ℙ¹_k, A ⊗ B^∨) = 0`. If `V` receives no nonzero morphism from a twisting sheaf of degree
-  larger than `deg A`, then `deg B ≤ deg A` and the extension splits
-  (`TauCeti.AlgebraicGeometry.projectiveLine.eulerDegree_le_and_nonempty_splitting_of_maximal`).
-  This is the step of the splitting theorem in which `A` is a line subbundle of maximal degree.
-* The splitting type is unique: for `b ≤ a` and `b' ≤ a'`, the sums `𝒪(a) ⊞ 𝒪(b)` and
-  `𝒪(a') ⊞ 𝒪(b')` are isomorphic only if `a = a'` and `b = b'`
-  (`TauCeti.AlgebraicGeometry.projectiveLine.nonempty_iso_biprod_twistingSheaf_iff`). The larger
-  degree `a` is the largest `n` with a nonzero morphism `𝒪(n) ⟶ 𝒪(a) ⊞ 𝒪(b)`, and `a + b` is the
-  degree of the sum.
+An extension `0 ⟶ A ⟶ V ⟶ B ⟶ 0` of line bundles on the projective line splits when
+`deg B ≤ deg A + 1`, since then `H¹(ℙ¹, A ⊗ B^∨) = 0`. If `V` receives no nonzero morphism
+from the twisting sheaf of degree `deg A + 1`, then `deg B ≤ deg A` and the extension splits.
+This is the step of Grothendieck's splitting theorem in which `A` is a line subbundle of
+maximal degree.
 
 ## References
 
@@ -43,83 +30,21 @@ to Grothendieck's description of vector bundles on `ℙ¹_k` as sums of twisting
 
 public section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
-open TauCeti.AlgebraicGeometry.Scheme.Modules
+open CategoryTheory Limits AlgebraicGeometry TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry.projectiveLine
 
-namespace TauCeti.AlgebraicGeometry.projectiveLine
+namespace CategoryTheory.ShortComplex.ShortExact
 
 universe u
 
-variable (k : Type u) [Field k]
+variable {k : Type u} [Field k]
 
-local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)
+local notation "𝒜" => TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)
 local notation "𝒪(" n ")" => Proj.twistingSheaf 𝒜 n
 local notation "ℒ" => fun n : ℤ ↦
   (ObjectProperty.FullSubcategory.mk (𝒪(n)) inferInstance : InvertibleSheaf (projectiveLine k))
 
-section Hom
-
-/-- There is no nonzero morphism from a line bundle on the projective line to one of smaller
-degree. -/
-theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf (projectiveLine k)}
-    (h : B.eulerDegree k < A.eulerDegree k) : Subsingleton (A.obj ⟶ B.obj) := by
-  let L := InvertibleSheaf.tensorProduct B A.dual
-  have := subsingleton_sections_of_iso (Iso.refl _) L (by
-    rw [Iso.refl_hom, ← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk,
-      LineBundleClass.pullback_id, LineBundleClass.eulerDegree_mk, eulerDegree_tensorProduct_dual]
-    omega)
-  let e := (Iso.refl (𝟙_ (projectiveLine k).Modules)).homCongr
-    (InvertibleSheaf.tensorProductObjIso B A.dual).symm
-  exact ((A.homEquivUnitHom B.obj).trans (e.trans L.obj.unitHomEquivTop)).subsingleton
-
-/-- There is a nonzero morphism from a line bundle on the projective line to any line bundle of
-at least the same degree. -/
-theorem nontrivial_hom_of_eulerDegree_le {A B : InvertibleSheaf (projectiveLine k)}
-    (h : A.eulerDegree k ≤ B.eulerDegree k) : Nontrivial (A.obj ⟶ B.obj) := by
-  have : Nontrivial (Cohomology (B.obj ⊗ A.dual.obj) 0) :=
-    Module.nontrivial_of_finrank_pos (R := k) (by
-      rw [← finrank_cohomology_congr k (InvertibleSheaf.tensorProductObjIso B A.dual),
-        finrank_cohomology_zero, eulerDegree_tensorProduct_dual]
-      omega)
-  exact (A.cohomologyZeroTensorDualEquivHom B.obj).toEquiv.symm.nontrivial
-
-/-- **Morphisms of line bundles on `ℙ¹_k`.** There is a nonzero morphism `A ⟶ B` of line bundles
-on the projective line exactly when `deg A ≤ deg B`. -/
-theorem nontrivial_hom_iff_eulerDegree_le {A B : InvertibleSheaf (projectiveLine k)} :
-    Nontrivial (A.obj ⟶ B.obj) ↔ A.eulerDegree k ≤ B.eulerDegree k := by
-  refine ⟨fun h ↦ le_of_not_gt fun hlt ↦ ?_, nontrivial_hom_of_eulerDegree_le k⟩
-  have := subsingleton_hom_of_eulerDegree_lt k hlt
-  exact not_nontrivial _ h
-
-/-- There is a nonzero morphism `𝒪(m) ⟶ 𝒪(n)` of twisting sheaves on the projective line exactly
-when `m ≤ n`. -/
-theorem nontrivial_hom_twistingSheaf_iff {m n : ℤ} : Nontrivial (𝒪(m) ⟶ 𝒪(n)) ↔ m ≤ n := by
-  simpa only [eulerDegree_twistingSheaf] using
-    nontrivial_hom_iff_eulerDegree_le k (A := ℒ m) (B := ℒ n)
-
-/-- For `b ≤ a`, there is a nonzero morphism `𝒪(n) ⟶ 𝒪(a) ⊞ 𝒪(b)` exactly when `n ≤ a`: the
-larger degree of a sum of two twisting sheaves is the largest degree of a twisting sheaf mapping
-nontrivially to it. -/
-theorem nontrivial_hom_biprod_twistingSheaf_iff {n a b : ℤ} (hba : b ≤ a) :
-    Nontrivial (𝒪(n) ⟶ 𝒪(a) ⊞ 𝒪(b)) ↔ n ≤ a := by
-  constructor
-  · rintro ⟨f, g, hfg⟩
-    by_contra! hlt
-    have := (nontrivial_hom_twistingSheaf_iff k (m := n) (n := a)).not.mpr (by omega)
-    have := (nontrivial_hom_twistingSheaf_iff k (m := n) (n := b)).not.mpr (by omega)
-    rw [not_nontrivial_iff_subsingleton] at *
-    exact hfg (biprod.hom_ext _ _ (Subsingleton.elim _ _) (Subsingleton.elim _ _))
-  · intro hn
-    have := (nontrivial_hom_twistingSheaf_iff k (m := n) (n := a)).mpr hn
-    obtain ⟨f, hf⟩ := exists_ne (0 : 𝒪(n) ⟶ 𝒪(a))
-    refine ⟨⟨f ≫ biprod.inl, 0, fun h ↦ hf ?_⟩⟩
-    simpa using congrArg (· ≫ biprod.fst) h
-
-end Hom
-
-section Extension
-
-variable {k} {A B : InvertibleSheaf (projectiveLine k)} {V : (projectiveLine k).Modules}
+variable {A B : InvertibleSheaf (projectiveLine k)} {V : (projectiveLine k).Modules}
   {i : A.obj ⟶ V} {p : V ⟶ B.obj} {w : i ≫ p = 0}
 
 /-- An extension `0 ⟶ A ⟶ V ⟶ B ⟶ 0` of line bundles on the projective line splits when
@@ -127,16 +52,16 @@ variable {k} {A B : InvertibleSheaf (projectiveLine k)} {V : (projectiveLine k).
 theorem nonempty_splitting_of_eulerDegree_le_add_one (hS : (ShortComplex.mk i p w).ShortExact)
     (h : B.eulerDegree k ≤ A.eulerDegree k + 1) :
     Nonempty (ShortComplex.mk i p w).Splitting := by
-  obtain ⟨s, hs⟩ := surjective_comp_of_subsingleton_cohomology_tensor_dual hS B
+  obtain ⟨s, hs⟩ := hS.surjective_comp_of_subsingleton_cohomology_tensor_dual B
     (subsingleton_cohomology_one_tensor_dual k h) (𝟙 B.obj)
   exact ⟨ShortComplex.Splitting.ofExactOfSection _ hS.exact s hs hS.mono_f⟩
 
 /-- **The maximal subbundle step of the splitting theorem on `ℙ¹_k`.** Let
 `0 ⟶ A ⟶ V ⟶ B ⟶ 0` be an extension of line bundles on the projective line such that `V`
-receives no nonzero morphism from a twisting sheaf of degree larger than `deg A`. Then
+receives no nonzero morphism from the twisting sheaf of degree `deg A + 1`. Then
 `deg B ≤ deg A` and the extension splits. -/
 theorem eulerDegree_le_and_nonempty_splitting_of_maximal (hS : (ShortComplex.mk i p w).ShortExact)
-    (hmax : ∀ n : ℤ, A.eulerDegree k < n → ∀ f : 𝒪(n) ⟶ V, f = 0) :
+    (hmax : ∀ f : 𝒪(A.eulerDegree k + 1) ⟶ V, f = 0) :
     B.eulerDegree k ≤ A.eulerDegree k ∧ Nonempty (ShortComplex.mk i p w).Splitting := by
   have hle : B.eulerDegree k ≤ A.eulerDegree k := by
     by_contra! hlt
@@ -144,39 +69,10 @@ theorem eulerDegree_le_and_nonempty_splitting_of_maximal (hS : (ShortComplex.mk 
     have hN : N.eulerDegree k = A.eulerDegree k + 1 := eulerDegree_twistingSheaf k _
     obtain ⟨g, hg⟩ := @exists_ne _ (nontrivial_hom_of_eulerDegree_le k (A := N) (B := B)
       (by omega)) 0
-    obtain ⟨f, hf⟩ := surjective_comp_of_subsingleton_cohomology_tensor_dual hS N
+    obtain ⟨f, hf⟩ := hS.surjective_comp_of_subsingleton_cohomology_tensor_dual N
       (subsingleton_cohomology_one_tensor_dual k (by omega)) g
-    have hz : f = 0 := hmax _ (by omega) f
-    exact hg (by simpa only [hz, zero_comp] using hf.symm)
-  exact ⟨hle, nonempty_splitting_of_eulerDegree_le_add_one hS (by omega)⟩
+    exact hg (by simpa only [hmax f, zero_comp] using hf.symm)
+  exact ⟨hle, hS.nonempty_splitting_of_eulerDegree_le_add_one (by omega)⟩
 
-end Extension
 
-section SplittingType
-
-/-- **Uniqueness of the splitting type on `ℙ¹_k`.** For `b ≤ a` and `b' ≤ a'`, the sums
-`𝒪(a) ⊞ 𝒪(b)` and `𝒪(a') ⊞ 𝒪(b')` of twisting sheaves on the projective line are isomorphic
-exactly when `a = a'` and `b = b'`. -/
-theorem nonempty_iso_biprod_twistingSheaf_iff {a b a' b' : ℤ} (hba : b ≤ a) (hba' : b' ≤ a') :
-    Nonempty (𝒪(a) ⊞ 𝒪(b) ≅ 𝒪(a') ⊞ 𝒪(b')) ↔ a = a' ∧ b = b' := by
-  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨ha, hb⟩ ↦ ha ▸ hb ▸ ⟨Iso.refl _⟩⟩
-  have hmax (n : ℤ) : n ≤ a ↔ n ≤ a' := by
-    rw [← nontrivial_hom_biprod_twistingSheaf_iff k hba,
-      ← nontrivial_hom_biprod_twistingSheaf_iff k hba']
-    exact ((Iso.refl _).homCongr e).nontrivial_congr
-  have ha : a = a' := le_antisymm ((hmax a).mp le_rfl) ((hmax a').mpr le_rfl)
-  let E (c d : ℤ) := ((InvertibleSheaf.toFixedRankOne _).obj (ℒ c)).biprod
-    ((InvertibleSheaf.toFixedRankOne _).obj (ℒ d))
-  have hobj (c : ℤ) : ((InvertibleSheaf.toFixedRankOne _).obj (ℒ c)).obj.obj = 𝒪(c) := by simp
-  let iso (c d : ℤ) : (E c d).obj.obj ≅ 𝒪(c) ⊞ 𝒪(d) :=
-    FiniteLocallyFreeSheaf.FixedRank.biprodObjIso _ _ ≪≫
-      biprod.mapIso (eqToIso (hobj c)) (eqToIso (hobj d))
-  have hdeg : FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree k (E a b) =
-      FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree k (E a' b') :=
-    FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_congr k (iso a b ≪≫ e ≪≫ (iso a' b').symm)
-  rw [vectorBundleDegree_biprod_twistingSheaf, vectorBundleDegree_biprod_twistingSheaf] at hdeg
-  exact ⟨ha, by omega⟩
-
-end SplittingType
-
-end TauCeti.AlgebraicGeometry.projectiveLine
+end CategoryTheory.ShortComplex.ShortExact

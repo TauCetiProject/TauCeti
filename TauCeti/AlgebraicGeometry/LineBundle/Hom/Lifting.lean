@@ -16,8 +16,8 @@ The duality equivalence `InvertibleSheaf.homEquivUnitHom` and the long exact coh
 give a lifting criterion for maps out of a line bundle. In a short exact sequence
 `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, every morphism `L ⟶ M₃` lifts to `M₂` as soon as
 `H¹(X, M₁ ⊗ L^∨) = 0`
-(`Scheme.Modules.surjective_comp_of_subsingleton_cohomology_tensor_dual`). Applied to the
-identity of the quotient of an extension of line bundles, it splits the extension.
+(`CategoryTheory.ShortComplex.ShortExact.surjective_comp_of_subsingleton_cohomology_tensor_dual`).
+Applying the criterion to the identity of the quotient gives a splitting of the extension.
 
 ## References
 
@@ -29,12 +29,11 @@ identity of the quotient of an extension of line bundles, it splits the extensio
 public section
 
 open CategoryTheory MonoidalCategory AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
-
-namespace TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
-namespace Scheme.Modules
+namespace CategoryTheory.ShortComplex.ShortExact
 
 variable {X : Scheme.{u}}
 
@@ -63,6 +62,4 @@ theorem surjective_comp_of_subsingleton_cohomology_tensor_dual {S : ShortComplex
   exact (InvertibleSheaf.homEquivUnitHom_comp L _ S.g).trans
     ((congrArg (· ≫ S.g ▷ L.dual.obj) ((L.homEquivUnitHom S.X₂).apply_symm_apply t)).trans ht)
 
-end Scheme.Modules
-
-end TauCeti.AlgebraicGeometry
+end CategoryTheory.ShortComplex.ShortExact
