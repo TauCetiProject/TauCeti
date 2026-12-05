@@ -18,8 +18,10 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
@@ -82,6 +84,8 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
   direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`.
 * `TauCeti.norm_iteratedFDeriv_succ_inner_sub_inner_le`: the bound on the derivatives of order at
   least one of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫`.
+* `HasDerivWithinAt.sqrt_norm_sq_add`: the derivative of the regularized norm in a real
+  inner product space.
 * `HasDerivAt.inner_comp_conj`: if `f` has derivative `f'` at `conj z` and `g` has derivative `g'`
   at `z`, then `w ↦ ⟪f (conj w), g w⟫` has derivative `⟪f', g z⟫ + ⟪f (conj z), g'⟫` at `z`.
 * `OpenPartialHomeomorph.hasFDerivAt_univUnitBall`: the derivative of the radial map onto the
@@ -93,6 +97,26 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
 public section
 
 open scoped InnerProductSpace ComplexConjugate RealInnerProductSpace InnerProduct
+
+/-- Where `‖x s‖ ^ 2 + ε` is positive, the derivative of `√(‖x‖ ^ 2 + ε)` is the radial
+pairing divided by that square root. In particular this applies everywhere for positive `ε`. -/
+theorem HasDerivWithinAt.sqrt_norm_sq_add {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {I : Set ℝ} {x : ℝ → E} {x' : E} {s ε : ℝ}
+    (hx : HasDerivWithinAt x x' I s) (hε : 0 < ‖x s‖ ^ 2 + ε) :
+    HasDerivWithinAt (fun r ↦ √(‖x r‖ ^ 2 + ε))
+      (⟪x s, x'⟫_ℝ / √(‖x s‖ ^ 2 + ε)) I s := by
+  -- The completion supplies the normed group for `norm_sq`; it preserves norms and inner products.
+  let L : E →L[ℝ] UniformSpace.Completion E := UniformSpace.Completion.toComplL
+  have hcL : HasDerivWithinAt (L ∘ x) (L x') I s :=
+    L.comp_hasDerivWithinAt hx
+  have hsq := hcL.norm_sq.add_const ε
+  have hnorm (y : E) : ‖L y‖ = ‖y‖ := UniformSpace.Completion.norm_coe y
+  have hinner (y z : E) : ⟪L y, L z⟫_ℝ = ⟪y, z⟫_ℝ :=
+    UniformSpace.Completion.inner_coe y z
+  simp only [Function.comp_apply, hnorm, hinner] at hsq
+  convert hsq.sqrt (ne_of_gt hε) using 1
+  ring
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℂ X]
 

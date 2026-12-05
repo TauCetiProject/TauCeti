@@ -5,44 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import TauCeti.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
-import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Norm growth in real inner product spaces
 
-`TauCeti.enorm_le_add_lintegral_of_inner_le` uses `HasDerivWithinAt.sqrt_norm_sq_add`
-to regularize the norm at zero, then integrates an upper bound on the radial velocity.
+`TauCeti.enorm_le_add_lintegral_of_inner_le` bounds the final norm by the initial norm
+plus the integral of `B` when the radial pairing satisfies `⟪x, x'⟫ ≤ B * ‖x‖`.
+The bound holds even when `x` passes through zero and supports energy estimates such as
+spatially semidiscrete parabolic error bounds. The calculus dependency provides the
+regularized norm derivative `HasDerivWithinAt.sqrt_norm_sq_add`.
 -/
 
 public section
 
 open MeasureTheory Set
 open scoped ENNReal InnerProductSpace
-
-/-- For `ε > 0`, the derivative of `√(‖x‖ ^ 2 + ε)` is the radial pairing
-divided by the regularized norm. -/
-theorem HasDerivWithinAt.sqrt_norm_sq_add {E : Type*}
-    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {I : Set ℝ} {x : ℝ → E} {x' : E} {s ε : ℝ}
-    (hx : HasDerivWithinAt x x' I s) (hε : 0 < ε) :
-    HasDerivWithinAt (fun r ↦ √(‖x r‖ ^ 2 + ε))
-      (⟪x s, x'⟫_ℝ / √(‖x s‖ ^ 2 + ε)) I s := by
-  let L : E →L[ℝ] UniformSpace.Completion E := UniformSpace.Completion.toComplL
-  have hcL : HasDerivWithinAt (L ∘ x) (L x') I s := by
-    simpa only [ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.toSpanSingleton_apply_one] using
-      (L.comp_hasFDerivWithinAt hx.hasFDerivWithinAt).hasDerivWithinAt
-  have hsq := hcL.norm_sq.add_const ε
-  have hnorm (y : E) : ‖L y‖ = ‖y‖ := UniformSpace.Completion.norm_coe y
-  have hinner (y z : E) : ⟪L y, L z⟫_ℝ = ⟪y, z⟫_ℝ :=
-    UniformSpace.Completion.inner_coe y z
-  simp only [Function.comp_apply, hnorm, hinner] at hsq
-  convert hsq.sqrt (by positivity) using 1
-  ring
 
 namespace TauCeti
 
@@ -53,9 +34,18 @@ theorem enorm_le_add_lintegral_of_inner_le {E : Type*}
     {a b : ℝ} (hab : a ≤ b) {x x' : ℝ → E} {B : ℝ → ℝ}
     (hx : ContinuousOn x (Icc a b))
     (hd : ∀ s ∈ Ioo a b, HasDerivWithinAt x (x' s) (Ioi s) s)
-    (hB : AEMeasurable B (volume.restrict (Icc a b))) (hn : ∀ s ∈ Icc a b, 0 ≤ B s)
+    (hB : AEMeasurable B (volume.restrict (Icc a b)))
     (h : ∀ s ∈ Ioo a b, ⟪x s, x' s⟫_ℝ ≤ B s * ‖x s‖) :
     ‖x b‖ₑ ≤ ‖x a‖ₑ + ∫⁻ s in Icc a b, ENNReal.ofReal (B s) := by
+  wlog hn : ∀ s ∈ Icc a b, 0 ≤ B s generalizing B
+  · have hmax s : ENNReal.ofReal (max (B s) 0) = ENNReal.ofReal (B s) := by
+      by_cases hs : 0 ≤ B s
+      · rw [max_eq_left hs]
+      · rw [max_eq_right (le_of_not_ge hs), ENNReal.ofReal_eq_zero.mpr (le_of_not_ge hs),
+          ENNReal.ofReal_zero]
+    simpa only [hmax] using this (hB.max aemeasurable_const)
+      (fun s hs ↦ (h s hs).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
+      (fun s _ ↦ le_max_right (B s) 0)
   by_cases htop : (∫⁻ s in Icc a b, ENNReal.ofReal (B s)) = ∞
   · simp [htop]
   have hae : 0 ≤ᵐ[volume.restrict (Icc a b)] B :=
@@ -68,7 +58,8 @@ theorem enorm_le_add_lintegral_of_inner_le {E : Type*}
       Real.continuous_sqrt.comp_continuousOn ((hx.norm.pow 2).add continuousOn_const)
     have hder (s : ℝ) (hs : s ∈ Ioo a b) :
         HasDerivWithinAt (fun r ↦ √(‖x r‖ ^ 2 + ε))
-          (⟪x s, x' s⟫_ℝ / √(‖x s‖ ^ 2 + ε)) (Ioi s) s := (hd s hs).sqrt_norm_sq_add hε
+          (⟪x s, x' s⟫_ℝ / √(‖x s‖ ^ 2 + ε)) (Ioi s) s :=
+      (hd s hs).sqrt_norm_sq_add (by positivity)
     have hbound (s : ℝ) (hs : s ∈ Ioo a b) :
         ⟪x s, x' s⟫_ℝ / √(‖x s‖ ^ 2 + ε) ≤ B s := by
       have hroot : ‖x s‖ ≤ √(‖x s‖ ^ 2 + ε) := by

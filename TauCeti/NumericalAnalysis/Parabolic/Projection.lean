@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Analysis.Calculus.FDeriv.Linear
+import Mathlib.Analysis.Normed.Operator.Bilinear
 
 /-!
 # The Ritz and pivot projections onto a trial space
@@ -129,6 +132,35 @@ theorem existsUnique_isRitzProjection_of_pos [FiniteDimensional ℝ S]
     (hpos : ∀ χ ∈ S, χ ≠ 0 → 0 < a χ χ) (w : V) : ∃! r, IsRitzProjection a S w r :=
   existsUnique_isRitzProjection a S
     (fun r hr h => by_contra fun hne => (hpos r hr hne).ne' (h r hr)) w
+
+/-- On a finite-dimensional trial space with nondegenerate form, a trajectory of Ritz
+projections has derivative given by the Ritz projection of the original derivative. -/
+theorem IsRitzProjection.hasDerivWithinAt [FiniteDimensional ℝ S]
+    {u Ru : ℝ → V} {I : Set ℝ} {t : ℝ} {du Rdu : V}
+    (hRdu : IsRitzProjection a S du Rdu)
+    (hu : HasDerivWithinAt u du I t) (ht : t ∈ I)
+    (hR : ∀ s ∈ I, IsRitzProjection a S (u s) (Ru s))
+    (hnd : ∀ v ∈ S, (∀ χ ∈ S, a v χ = 0) → v = 0) :
+    HasDerivWithinAt Ru Rdu I t := by
+  let D := (ContinuousLinearMap.precomp ℝ S.subtypeL).comp a
+  let B := (D.comp S.subtypeL).toLinearMap
+  have hB : LinearMap.ker B = ⊥ := LinearMap.ker_eq_bot.mpr <|
+    (injective_iff_map_eq_zero B).2 fun v hv ↦ Subtype.ext <|
+      hnd v v.property fun χ hχ ↦ DFunLike.congr_fun hv ⟨χ, hχ⟩
+  let L : StrongDual ℝ S →L[ℝ] S := LinearMap.toContinuousLinearMap B.leftInverse
+  let R := S.subtypeL.comp (L.comp D)
+  have heq {w r : V} (hr : IsRitzProjection a S w r) : r = R w := by
+    have htest : B ⟨r, hr.mem⟩ = D w := by
+      ext χ
+      exact hr.apply_eq χ χ.property
+    calc
+      r = (L (B ⟨r, hr.mem⟩) : S) :=
+        congrArg Subtype.val (B.leftInverse_apply_of_inj hB ⟨r, hr.mem⟩).symm
+      _ = R w := congrArg (fun z ↦ (L z : V)) htest
+  rw [heq hRdu]
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one] using
+    ((R.comp_hasFDerivWithinAt hu.hasFDerivWithinAt).congr
+      (fun s hs ↦ heq (hR s hs)) (heq (hR t ht))).hasDerivWithinAt
 
 end Ritz
 
