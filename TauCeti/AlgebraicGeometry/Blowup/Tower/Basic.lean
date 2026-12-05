@@ -114,7 +114,7 @@ theorem toBase_append (T : BlowupTower X m Y) (U : BlowupTower Y n Z) :
   | snoc U I ih => simp [ih]
 
 /-- **The projection of a tower over a locally Noetherian base is proper.** -/
-theorem isProper_toBase [IsLocallyNoetherian X] (T : BlowupTower X n Y) : IsProper T.toBase := by
+instance isProper_toBase [IsLocallyNoetherian X] (T : BlowupTower X n Y) : IsProper T.toBase := by
   induction T with
   | nil => simpa only [toBase_nil] using (inferInstance : IsProper (𝟙 X))
   | snoc T I ih =>
@@ -125,7 +125,6 @@ theorem isProper_toBase [IsLocallyNoetherian X] (T : BlowupTower X n Y) : IsProp
 /-- The top of a tower over a locally Noetherian base is locally Noetherian. -/
 theorem isLocallyNoetherian [IsLocallyNoetherian X] (T : BlowupTower X n Y) :
     IsLocallyNoetherian Y :=
-  have := T.isProper_toBase
   LocallyOfFiniteType.isLocallyNoetherian T.toBase
 
 /-- **A tower of blowups is a single blowup.** Over a quasi-compact locally Noetherian base `X`,
