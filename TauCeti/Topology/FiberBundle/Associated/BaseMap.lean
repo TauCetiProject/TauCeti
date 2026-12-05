@@ -219,7 +219,11 @@ theorem totalSpaceBaseMap_id :
   funext z
   obtain ⟨b, w⟩ := z
   obtain ⟨p, v, rfl⟩ := exists_mk w
-  exact (totalSpaceBaseMap_mk (ContinuousMap.id B) (fun _ p ↦ p) (fun _ _ _ ↦ rfl) p v)
+  rw [id_eq]
+  -- The statement only typechecks because `P (ContinuousMap.id B b)` reduces to `P b` (the fibre
+  -- map `fun _ p ↦ p` is typed through it), so `totalSpaceBaseMap_mk` closes the goal up to the
+  -- same reduction `ContinuousMap.id B b = b`; `rw`/`simp` cannot see through it.
+  exact totalSpaceBaseMap_mk (ContinuousMap.id B) (fun _ p ↦ p) (fun _ _ _ ↦ rfl) p v
 
 /-- **Functoriality.** The map induced by a composite of maps of principal bundles is the
 composite of the induced maps. -/
