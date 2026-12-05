@@ -33,9 +33,13 @@ essential for the first powers: for `a n = n + 1` the one-sided series `∑ 1 / 
 * `Finset.continuousAt_sum_sub_inv_smul`: continuity of a finite partial-fraction sum away from
   its poles.
 * `TauCeti.norm_one_div_sub_add_one_div_add_le`: the bound `4 R / ‖a‖²` on the paired term.
-* `TauCeti.hasSumUniformlyOn_one_div_sub_add_one_div_add`: uniform convergence on bounded sets
+* `TauCeti.hasSumUniformlyOn_of_norm_le_inv_sq`: an inverse-square majorant test for uniform
+  convergence on bounded sets.
+* `TauCeti.hasSumUniformlyOn_mul_one_div_sub_add_one_div_add`: uniform convergence on bounded sets
   of weighted paired series with cofinitely nonzero, inverse-square summable poles.
-* `TauCeti.hasSumLocallyUniformly_one_div_sub_add_one_div_add`: the locally uniform version.
+* `TauCeti.hasSumLocallyUniformly_mul_one_div_sub_add_one_div_add`: the locally uniform version.
+* `TauCeti.hasSumLocallyUniformly_one_div_sub_add_one_div_add`: the unweighted paired series
+  converges locally uniformly.
 * `TauCeti.hasSumLocallyUniformly_one_div_sub_sq`: locally uniform convergence of the series
   of squared reciprocals.
 -/
@@ -75,12 +79,14 @@ theorem norm_one_div_sub_add_one_div_add_le {z a : 𝕜} {R : ℝ} (hz : ‖z‖
     mul_le_mul_of_nonneg_right hz (sq_nonneg ‖a‖),
     mul_le_mul_of_nonneg_right h2 (mul_nonneg (norm_nonneg z) (sq_nonneg ‖a‖))]
 
-variable [CompleteSpace 𝕜] {ι : Type*} {a : ι → 𝕜}
-
-private theorem hasSumUniformlyOn_of_norm_le_inv_sq {f : ι → 𝕜 → 𝕜}
+/-- A series converges uniformly on bounded sets if `‖f i z‖ ≤ C R / ‖a i‖²` whenever
+`‖z‖ ≤ R` and `2 * R ≤ ‖a i‖`, and the `a i` are cofinitely nonzero and inverse-square
+summable. -/
+theorem hasSumUniformlyOn_of_norm_le_inv_sq {E F ι : Type*} [NormedAddGroup E]
+    [NormedAddCommGroup F] [CompleteSpace F] {a : ι → E} {f : ι → E → F}
     (ha : ∀ᶠ i in cofinite, a i ≠ 0) (hs : Summable fun i ↦ (‖a i‖ ^ 2)⁻¹)
-    (C : ℝ → ℝ) (hbound : ∀ (R : ℝ) (i : ι) (z : 𝕜), ‖z‖ ≤ R → 2 * R ≤ ‖a i‖ →
-      ‖f i z‖ ≤ C R * (‖a i‖ ^ 2)⁻¹) {s : Set 𝕜} (hbdd : Bornology.IsBounded s) :
+    (C : ℝ → ℝ) (hbound : ∀ (R : ℝ) (i : ι) (z : E), ‖z‖ ≤ R → 2 * R ≤ ‖a i‖ →
+      ‖f i z‖ ≤ C R * (‖a i‖ ^ 2)⁻¹) {s : Set E} (hbdd : Bornology.IsBounded s) :
     HasSumUniformlyOn f (fun z ↦ ∑' i, f i z) s := by
   rw [hasSumUniformlyOn_iff_tendstoUniformlyOn]
   obtain ⟨R, hR₀, hR⟩ := hbdd.exists_pos_norm_le
@@ -92,11 +98,13 @@ private theorem hasSumUniformlyOn_of_norm_le_inv_sq {f : ι → 𝕜 → 𝕜}
       sq_le_sq₀ (by positivity) (norm_nonneg _)] at hi
   exact hbound R i z (hR z hz) hi'
 
+variable [CompleteSpace 𝕜] {ι : Type*} {a : ι → 𝕜}
+
 /-- **Uniform convergence of paired partial-fraction series on bounded sets.** If the poles
 `a i` are cofinitely nonzero and inverse-square summable and the coefficients `c i` have norm
 at most one, the weighted paired series converges uniformly on every bounded set, using the
 totalized values at the poles. -/
-theorem hasSumUniformlyOn_one_div_sub_add_one_div_add (ha : ∀ᶠ i in cofinite, a i ≠ 0)
+theorem hasSumUniformlyOn_mul_one_div_sub_add_one_div_add (ha : ∀ᶠ i in cofinite, a i ≠ 0)
     (hs : Summable fun i ↦ (‖a i‖ ^ 2)⁻¹) {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1)
     {s : Set 𝕜} (hs_bdd : Bornology.IsBounded s) :
     HasSumUniformlyOn (fun i z ↦ c i * (1 / (z - a i) + 1 / (z + a i)))
@@ -109,13 +117,22 @@ theorem hasSumUniformlyOn_one_div_sub_add_one_div_add (ha : ∀ᶠ i in cofinite
 /-- **Locally uniform convergence of paired partial-fraction series.** If the poles `a i` are
 cofinitely nonzero and inverse-square summable and the coefficients `c i` have norm at most one,
 the weighted paired series converges locally uniformly, using the totalized values at the poles. -/
-theorem hasSumLocallyUniformly_one_div_sub_add_one_div_add (ha : ∀ᶠ i in cofinite, a i ≠ 0)
+theorem hasSumLocallyUniformly_mul_one_div_sub_add_one_div_add (ha : ∀ᶠ i in cofinite, a i ≠ 0)
     (hs : Summable fun i ↦ (‖a i‖ ^ 2)⁻¹) {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) :
     HasSumLocallyUniformly (fun i z ↦ c i * (1 / (z - a i) + 1 / (z + a i)))
       (fun z ↦ ∑' i, c i * (1 / (z - a i) + 1 / (z + a i))) :=
   hasSumLocallyUniformly_of_of_forall_exists_nhds fun x ↦ ⟨Metric.ball x 1,
     Metric.ball_mem_nhds x one_pos,
-    hasSumUniformlyOn_one_div_sub_add_one_div_add ha hs hc Metric.isBounded_ball⟩
+    hasSumUniformlyOn_mul_one_div_sub_add_one_div_add ha hs hc Metric.isBounded_ball⟩
+
+/-- Paired partial fractions with cofinitely nonzero, inverse-square summable poles converge
+locally uniformly on the whole field, using the totalized values at the poles. -/
+theorem hasSumLocallyUniformly_one_div_sub_add_one_div_add (ha : ∀ᶠ i in cofinite, a i ≠ 0)
+    (hs : Summable fun i ↦ (‖a i‖ ^ 2)⁻¹) :
+    HasSumLocallyUniformly (fun i z ↦ 1 / (z - a i) + 1 / (z + a i))
+      (fun z ↦ ∑' i, (1 / (z - a i) + 1 / (z + a i))) := by
+  simpa only [one_mul] using
+    hasSumLocallyUniformly_mul_one_div_sub_add_one_div_add ha hs (c := fun _ ↦ 1) (fun _ ↦ by simp)
 
 /-- Squared reciprocals of cofinitely nonzero, inverse-square summable poles converge locally
 uniformly on the whole field, using the totalized values at the poles. -/
