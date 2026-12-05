@@ -502,6 +502,7 @@ theorem frobenius_norm_sq_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι
     UnitaryGroup.frobenius_real_inner_conj (⟨U, hU⟩ : Matrix.unitaryGroup ι 𝕜)⁻¹ A A
 
 /-- Conjugation `A ↦ Uᴴ * A * U` by a unitary matrix `U` preserves the Frobenius norm. -/
+@[simp↓]
 theorem frobenius_norm_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U A : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) : ‖Uᴴ * A * U‖ = ‖A‖ :=
   (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (frobenius_norm_sq_conj_unitary U A hU)

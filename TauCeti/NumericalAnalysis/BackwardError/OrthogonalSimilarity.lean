@@ -72,7 +72,6 @@ theorem exists_eq_conj_of_two_sided_steps {N : ℕ} {ζ : ℝ}
     set Q := (List.ofFn fun k : Fin N ↦ P k.rev.castSucc).prod
     have hQ : Q ∈ unitaryGroup ι 𝕜 :=
       list_prod_mem_unitaryGroup (List.forall_mem_ofFn_iff.2 fun _ ↦ hP _)
-    have hQQ : Q * Qᴴ = 1 := mem_unitaryGroup_iff.1 hQ
     have hprod : (List.ofFn fun k : Fin (N + 1) ↦ P k.rev).prod = P (Fin.last N) * Q := by
       rw [List.ofFn_succ, List.prod_cons, Fin.rev_zero]
       simp only [Fin.rev_succ, Q]
@@ -92,13 +91,16 @@ theorem exists_eq_conj_of_two_sided_steps {N : ℕ} {ζ : ℝ}
         have hB0 : ‖B 0‖ = 0 := le_antisymm (nonpos_of_mul_nonneg_right h0 hζ) (norm_nonneg _)
         rw [hB0, mul_zero]
         exact mul_nonpos_of_nonpos_of_nonneg hζ.le (norm_nonneg _)
+    -- Conjugation `X ↦ Q X Qᴴ` is additive and undoes `X ↦ Qᴴ X Q` on the step error.
+    have hc : Q * (B 0 + (ΔA + Qᴴ * E (Fin.last N) * Q)) * Qᴴ =
+        Q * (B 0 + ΔA) * Qᴴ + E (Fin.last N) := by
+      have h := map_add (Unitary.conjStarAlgAut 𝕜 _ ⟨Q, hQ⟩) (B 0 + ΔA)
+        ((Unitary.conjStarAlgAut 𝕜 _ ⟨Q, hQ⟩).symm (E (Fin.last N)))
+      rw [StarAlgEquiv.apply_symm_apply, Unitary.conjStarAlgAut_symm_apply, add_assoc] at h
+      simpa [star_eq_conjTranspose] using h
     refine ⟨ΔA + Qᴴ * E (Fin.last N) * Q, ?_, ?_⟩
-    · rw [hprod, ← Fin.succ_last, hB, hBN, conjTranspose_mul]
+    · rw [hprod, ← Fin.succ_last, hB, hBN, conjTranspose_mul, ← hc]
       simp only [Matrix.mul_assoc]
-      congr 1
-      simp only [← Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, hQQ, Matrix.one_mul]
-      rw [Matrix.mul_assoc _ Q Qᴴ, hQQ, Matrix.mul_one]
-      abel
     · have hEk := hE (Fin.last N)
       rw [hBnorm] at hEk
       calc ‖ΔA + Qᴴ * E (Fin.last N) * Q‖ ≤ ‖ΔA‖ + ‖E (Fin.last N)‖ :=
@@ -134,20 +136,19 @@ theorem abs_eigenvalues₀_sub_le_of_two_sided_steps {N : ℕ} {ζ : ℝ}
   rw [hB0] at hΔ
   have hQ : Q ∈ unitaryGroup ι ℝ :=
     list_prod_mem_unitaryGroup (List.forall_mem_ofFn_iff.2 fun _ ↦ hP' _)
-  have hQ₁ : Qᵀ * Q = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.1 hQ
-  have hQ₂ : Q * Qᵀ = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.1 hQ
-  have hconj : A + ΔA = Qᵀ * diagonal d * Q := by
-    rw [hBN]
-    simp only [← Matrix.mul_assoc, hQ₁, Matrix.one_mul]
-    rw [Matrix.mul_assoc, hQ₁, Matrix.mul_one]
+  have hQt : Qᵀ = star Q := by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+  -- Undo the conjugation `X ↦ Q X Qᵀ` of `hBN` by its inverse `X ↦ Qᵀ X Q`.
+  have hconj' : A + ΔA = star Q * diagonal d * star (star Q) := by
+    rw [star_star, hBN, hQt, ← Unitary.conjStarAlgAut_apply (S := ℝ) ⟨Q, hQ⟩,
+      ← Unitary.conjStarAlgAut_symm_apply (S := ℝ) ⟨Q, hQ⟩, StarAlgEquiv.symm_apply_apply]
+  have hconj : A + ΔA = Qᵀ * diagonal d * Q := by rw [hQt, hconj', star_star]
   have hS : (A + ΔA).IsHermitian := by
     rw [hconj, ← conjTranspose_eq_transpose_of_trivial]
     exact isHermitian_conjTranspose_mul_mul Q (isHermitian_diagonal d)
-  have heig : hS.eigenvalues₀ = (isHermitian_diagonal d).eigenvalues₀ := by
-    rw [hS.eigenvalues₀_eq_eigenvalues₀_iff, hconj, charpoly_mul_comm, ← Matrix.mul_assoc, hQ₂,
-      Matrix.one_mul]
+  have hS' : (star Q * diagonal d * star (star Q)).IsHermitian := hconj' ▸ hS
+  have heig : hS.eigenvalues₀ = (isHermitian_diagonal d).eigenvalues₀ :=
+    (hS.eigenvalues₀_congr hconj' hS').trans
+      ((isHermitian_diagonal d).eigenvalues₀_mul_mul_star (Unitary.star_mem hQ) hS')
   refine ⟨ΔA, hconj, hS, hΔ, fun j ↦ ?_⟩
   have hHW := (Finset.single_le_sum (fun i _ ↦ sq_nonneg (hA.eigenvalues₀ i - hS.eigenvalues₀ i))
     (Finset.mem_univ j)).trans (hA.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq hS)
