@@ -134,14 +134,16 @@ end InverseBase
 
 section GroupValued
 
-variable {G X H : Type*} [Group G] [MulAction G X] [Group H]
+variable {G X H : Type*} [Group G] [MulAction G X] [DivisionMonoid H]
 
 /-- The value of an automorphy factor at `g⁻¹` and the translated point `g • x` is the inverse of
 its value at `g` and `x`. -/
 @[simp]
 theorem map_inv_smul (J : AutomorphyFactor G X H) (g : G) (x : X) :
     J g⁻¹ (g • x) = (J g x)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ← AutomorphyFactor.map_mul, inv_mul_cancel, AutomorphyFactor.map_one]
+  apply (DivisionMonoid.inv_eq_of_mul (J g x) _ ?_).symm
+  simpa only [mul_inv_cancel, AutomorphyFactor.map_one, inv_smul_smul] using
+    (J.map_mul g g⁻¹ (g • x)).symm
 
 end GroupValued
 
