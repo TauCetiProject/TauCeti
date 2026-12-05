@@ -140,8 +140,9 @@ theorem ae_entropyAlong_nonneg (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite 
     0 ≤ᵐ[Measure.pi μ] entropyAlong μ f i := by
   have hupdate := (measurePreserving_update_prod_pi μ i).quasiMeasurePreserving
   filter_upwards [ae_ae_pi_update μ i hnonneg, (hf.comp_quasiMeasurePreserving hupdate).prodMk_left,
-    ae_integrable_pi_update μ i hlog] with x hx hxi hli
+    ae_memLp_pi_update μ i (memLp_one_iff_integrable.2 hlog)] with x hx hxi hlp
   rw [entropyAlong_def]
+  have hli := memLp_one_iff_integrable.1 hlp
   exact entropy_nonneg (μ i) hx (hxi.integrable_of_integrable_mul_log hli) hli
 
 /-- After splitting off coordinate zero, its mean section entropy is an integral over the tail. -/
@@ -225,17 +226,14 @@ theorem entropy_pi_le_sum_integral (μ : ∀ i, Measure (α i)) [∀ i, IsProbab
   let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
   let E := MeasurableEquiv.piCongrLeft α e
   have hmp := measurePreserving_piCongrLeft μ e
-  have hupd (k : Fin (Fintype.card ι)) (x : ∀ k, α (e k)) (y : α (e k)) :
-      E (Function.update x k y) = Function.update (E x) (e k) y := by
-    simp only [E, MeasurableEquiv.coe_piCongrLeft]
-    exact Function.piCongrLeft'_symm_update α e.symm x k y
   have htransport : entropy (Measure.pi μ) f =
       entropy (Measure.pi fun k ↦ μ (e k)) (fun x ↦ f (E x)) := by
     rw [← hmp.map_eq, entropy_map E.measurableEmbedding, Function.comp_def]
   have hterm (k : Fin (Fintype.card ι)) :
       (∫ x, entropyAlong (fun k ↦ μ (e k)) (fun x ↦ f (E x)) k x ∂Measure.pi (fun k ↦ μ (e k))) =
         ∫ x, entropyAlong μ f (e k) x ∂Measure.pi μ := by
-    simp only [entropyAlong_def, hupd]
+    simp only [entropyAlong_def, E, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft,
+      Function.piCongrLeft'_symm_update]
     exact hmp.integral_comp' (entropyAlong μ f (e k))
   calc
     entropy (Measure.pi μ) f = entropy (Measure.pi fun k ↦ μ (e k)) (fun x ↦ f (E x)) := htransport

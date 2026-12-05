@@ -101,13 +101,15 @@ theorem lintegral_pi_update (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMe
   simp only [Function.update_idem]
   simp
 
-/-- For an `Lᵖ` function on a finite product of sigma-finite measures, almost every one-coordinate
-slice obtained by an independent refresh at a probability coordinate is again in `Lᵖ`. -/
-theorem ae_memLp_pi_update {E : Type*} [NormedAddCommGroup E] (μ : ∀ i, Measure (α i))
-    [∀ i, SigmaFinite (μ i)] (i : ι) [IsProbabilityMeasure (μ i)] {p : ℝ≥0∞}
+/-- For an `Lᵖ` function on a finite product of σ-finite measures, almost every section along a
+finite factor is again in `Lᵖ` under that factor. -/
+theorem ae_memLp_pi_update {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι) [IsFiniteMeasure (μ i)] {p : ℝ≥0∞}
     {g : (∀ i, α i) → E} (hL : MemLp g p (Measure.pi μ)) :
-    ∀ᵐ x ∂Measure.pi μ, MemLp (fun y ↦ g (Function.update x i y)) p (μ i) :=
-  (hL.comp_measurePreserving (measurePreserving_update_prod_pi μ i)).ae_memLp_prod_right
+    ∀ᵐ x ∂Measure.pi μ, MemLp (fun y ↦ g (Function.update x i y)) p (μ i) := by
+  refine (MemLp.comp_of_map ?_ measurable_update'.aemeasurable).ae_memLp_prod_right
+  rw [map_update_prod_pi]
+  exact hL.smul_measure (measure_ne_top _ _)
 
 /-- **Fubini after a two-coordinate refresh.** An integral against a finite product of sigma-finite
 measures is an outer integral over the assignment and an inner integral over a fresh independent
@@ -153,15 +155,6 @@ theorem integrable_comp_update_prod (P : ∀ i, Measure (α i)) [∀ i, SigmaFin
   refine Integrable.comp_measurable ?_ measurable_update'
   rw [map_update_prod_pi]
   exact hT.smul_measure (measure_ne_top _ _)
-
-/-- An integrable function on a product of σ-finite measures has integrable sections along
-a finite factor, for almost every assignment under the full product measure. -/
-theorem ae_integrable_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
-    [IsFiniteMeasure (μ i)] {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
-    {f : (∀ i, α i) → E} (hf : Integrable f (Measure.pi μ)) :
-    ∀ᵐ x ∂Measure.pi μ, Integrable (fun y ↦ f (update x i y)) (μ i) :=
-  (memLp_one_iff_integrable.2 (integrable_comp_update_prod μ i hf)).ae_memLp_prod_right.mono
-    fun _ hx ↦ memLp_one_iff_integrable.1 hx
 
 /-- For an integrable function `T` on a product of σ-finite measures whose `i`-th factor is
 finite, almost every section `y ↦ T (update y i a)` is integrable. -/
