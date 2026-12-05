@@ -14,7 +14,8 @@ This module extends `Mathlib.Analysis.SpecificLimits.Basic` with asymptotic dive
 sequences under eventual multiplicative step growth, with the comparison of two geometric
 sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
 below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, and with the eventual
-positivity at `+∞` of a power series with eventually nonnegative coefficients.
+positivity at `+∞` of a power series whose coefficients are nonnegative from some index `m`
+onward and whose coefficient at `m` is positive.
 
 ## Main results
 

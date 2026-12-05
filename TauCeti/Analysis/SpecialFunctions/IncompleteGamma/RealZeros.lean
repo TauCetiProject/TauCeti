@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
@@ -28,19 +25,20 @@ the two series DLMF 8.7.1: `e^x γ*(a, x) = ∑ xᵏ / Γ(a + k + 1)` is eventua
 
 ## Main results
 
-* `Complex.tricomiIncompleteGamma_ofReal_ne_zero_of_nonneg`: for real `a ≥ 0`, `γ*(a, x) ≠ 0`
-  for every real `x`.
+* `Complex.re_tricomiIncompleteGamma_ofReal_pos_of_nonneg`: for real `a ≥ 0`,
+  `Re(γ*(a, x)) > 0` for every real `x`;
+  `Complex.tricomiIncompleteGamma_ofReal_ne_zero_of_nonneg` gives complex nonvanishing.
 * `Complex.existsUnique_neg_tricomiIncompleteGamma_ofReal_eq_zero`: for real `a < 0` with
   `a ∉ −ℕ`, `γ*(a, ·)` has exactly one negative zero.
 * `Complex.tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg`: if `Γ(a) < 0`, `γ*(a, ·)` has
-  no positive zero.
+  no nonnegative zero.
 * `Complex.existsUnique_pos_tricomiIncompleteGamma_ofReal_eq_zero`: for real `a < 0` with
   `Γ(a) > 0`, `γ*(a, ·)` has exactly one positive zero.
 * `Complex.tricomiIncompleteGamma_real_zeros_of_odd_band`,
   `Complex.tricomiIncompleteGamma_real_zeros_of_even_band`: DLMF §8.13(i). For `n ≥ 1`, on
   `1 − 2n < a < 2 − 2n` there is exactly one negative zero and no positive one; on
   `−2n < a < 1 − 2n` there is exactly one negative and exactly one positive zero.
-* `Complex.tricomiIncompleteGamma_negativeZero_lt_of_lt`: on `−1 < a < 0` the negative zero
+* `Complex.tricomiIncompleteGamma_negativeZero_lt_of_gt`: on `−1 < a < 0` the negative zero
   `x₋(a)` is strictly decreasing in `a`.
 * `Complex.tricomiIncompleteGamma_negativeZero_mem_Ioo`: DLMF 8.13.1, `1 + 1/a < x₋(a) < ln |a|`
   for `−1 < a < 0`.
@@ -75,16 +73,6 @@ private theorem tricomi_eq_zero_iff_re (a x : ℝ) :
     tricomiIncompleteGamma a x = 0 ↔ (tricomiIncompleteGamma a x).re = 0 := by
   simp [Complex.ext_iff]
 
-/-- The real form of the series DLMF 8.7.1: `γ*(a, x) = ∑ e^{−x} xᵏ / Γ(a + k + 1)`. -/
-private theorem hasSum_re_tricomi (a x : ℝ) :
-    HasSum (fun k : ℕ => Real.exp (-x) * x ^ k / Real.Gamma (a + k + 1))
-      (tricomiIncompleteGamma a x).re := by
-  have h : HasSum (fun k : ℕ => ((Real.exp (-x) * x ^ k / Real.Gamma (a + k + 1) : ℝ) : ℂ))
-      (tricomiIncompleteGamma a x) := by
-    refine (hasSum_tricomiIncompleteGamma a x).congr_fun fun k => ?_
-    simp [← Gamma_ofReal]
-  simpa only [ofReal_re] using hasSum_re h
-
 /-- The real form of the series DLMF 8.7.1 at `x = −y`, for `a ∉ −ℕ`:
 `Γ(a) γ*(a, −y) = ∑ yᵏ / (k! (a + k))`. -/
 private theorem hasSum_Gamma_mul_re_tricomi_neg {a : ℝ} (ha : ∀ n : ℕ, a ≠ -n) (y : ℝ) :
@@ -115,7 +103,7 @@ private theorem re_tricomi_zero (a : ℝ) :
   rw [ofReal_zero, tricomiIncompleteGamma_zero_right, ← ofReal_one, ← ofReal_add, Gamma_ofReal,
     ← ofReal_inv, ofReal_re]
 
-/-- `γ*(·, x)` is continuous in the argument on the real line. -/
+/-- For fixed real `a`, the function `x ↦ Re(γ*(a, x))` is continuous on ℝ. -/
 private theorem continuous_re_tricomi (a : ℝ) :
     Continuous fun y : ℝ => (tricomiIncompleteGamma a y).re :=
   continuous_iff_continuousAt.2 fun x => (hasDerivAt_re_tricomi a x).continuousAt
@@ -132,11 +120,10 @@ private theorem hasDerivAt_rpow_mul_re_tricomi (a : ℝ) {s x : ℝ} (hsx : s * 
   refine (hpow.mul (hasDerivAt_re_tricomi a x)).congr_deriv ?_
   -- `Γ(a)⁻¹ = a Γ(a + 1)⁻¹`, also at the poles, where both sides vanish
   have hΓ : (Real.Gamma a)⁻¹ = a * (Real.Gamma (a + 1))⁻¹ := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    · rw [Real.Gamma_add_one ha, mul_inv, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
+    simpa [ascPochhammer_one] using (Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add a 1)
   have hrpow : (s * x) ^ a = s * x * (s * x) ^ (a - 1) := by
-    rw [Real.rpow_sub_one hsx, mul_div_cancel₀ _ hsx]
+    rw [Real.rpow_sub_one hsx]
+    field_simp [left_ne_zero_of_mul hsx, right_ne_zero_of_mul hsx]
   have hrec := re_tricomi_sub_mul a x
   rw [div_eq_mul_inv] at hrec
   rw [hΓ, hrpow]
@@ -193,16 +180,18 @@ private theorem lt_of_Gamma_mul_re_tricomi_pos {a p x₀ : ℝ} (hp : p < 0)
   simp only [h₀, mul_zero]
   nlinarith
 
-/-- A negative zero `x₀` of `γ*(a, ·)` lies to the left of every `p < 0` with
+/-- A negative zero `x₀` of `γ*(a, ·)` lies to the left of every real `p` with
 `Γ(a) γ*(a, p) < 0`. -/
-private theorem lt_of_Gamma_mul_re_tricomi_neg {a p x₀ : ℝ} (hp : p < 0) (hx₀ : x₀ < 0)
+private theorem lt_of_Gamma_mul_re_tricomi_neg {a p x₀ : ℝ} (hx₀ : x₀ < 0)
     (h₀ : (tricomiIncompleteGamma a x₀).re = 0)
     (hneg : Real.Gamma a * (tricomiIncompleteGamma a p).re < 0) : x₀ < p := by
-  have ha : Real.Gamma a ≠ 0 := left_ne_zero_of_mul hneg.ne
-  refine (strictAntiOn_Gamma_mul_rpow_mul_re_tricomi ha).lt_iff_gt hp hx₀ |>.1 ?_
-  have := Real.rpow_pos_of_pos (neg_pos.2 hp) a
-  simp only [h₀, mul_zero]
-  nlinarith
+  by_cases hp : p < 0
+  · have ha : Real.Gamma a ≠ 0 := left_ne_zero_of_mul hneg.ne
+    refine (strictAntiOn_Gamma_mul_rpow_mul_re_tricomi ha).lt_iff_gt hp hx₀ |>.1 ?_
+    have := Real.rpow_pos_of_pos (neg_pos.2 hp) a
+    simp only [h₀, mul_zero]
+    nlinarith
+  · exact hx₀.trans_le (le_of_not_gt hp)
 
 /-! ### Signs at `±∞` -/
 
@@ -219,9 +208,10 @@ theorem eventually_re_tricomiIncompleteGamma_pos_atTop (a : ℝ) :
     (inv_pos.2 (Real.Gamma_pos_of_pos (hm _ le_rfl))) (Eventually.of_forall fun x => ?_)
   · filter_upwards [h] with x hx
     exact pos_of_mul_pos_right hx (Real.exp_pos x).le
-  · refine ((hasSum_re_tricomi a x).mul_left (Real.exp x)).congr_fun fun k => ?_
-    rw [← mul_div_assoc, ← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul,
-      div_eq_inv_mul]
+  · refine ((hasSum_re_tricomiIncompleteGamma_ofReal a x).mul_left (Real.exp x)).congr_fun
+      fun k => ?_
+    rw [Real.exp_neg]
+    field_simp
 
 /-- For real `a ∉ −ℕ`, `Γ(a) γ*(a, x) > 0` for all sufficiently negative `x`. -/
 theorem eventually_Gamma_mul_re_tricomiIncompleteGamma_pos_atBot {a : ℝ}
@@ -243,29 +233,35 @@ theorem eventually_Gamma_mul_re_tricomiIncompleteGamma_pos_atBot {a : ℝ}
 
 /-! ### Real zeros for `a ≥ 0` -/
 
-/-- For real `a ≥ 0`, Tricomi's function `γ*(a, x)` does not vanish at any real `x`
-(DLMF §8.13(i)). -/
-theorem tricomiIncompleteGamma_ofReal_ne_zero_of_nonneg {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
-    tricomiIncompleteGamma a x ≠ 0 := by
-  rw [Ne, tricomi_eq_zero_iff_re]
+/-- For real `a ≥ 0`, the real value of Tricomi's function `γ*(a, x)` is positive at every
+real `x` (DLMF §8.13(i)). -/
+theorem re_tricomiIncompleteGamma_ofReal_pos_of_nonneg {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
+    0 < (tricomiIncompleteGamma a x).re := by
   have hΓ : ∀ k : ℕ, 0 < Real.Gamma (a + k + 1) := fun k =>
     Real.Gamma_pos_of_pos (by positivity)
   rcases le_or_gt 0 x with hx | hx
   · -- all terms of `∑ e^{−x} xᵏ / Γ(a + k + 1)` are nonnegative, the first positive
-    refine (lt_of_lt_of_le ?_ (le_hasSum (hasSum_re_tricomi a x) 0 fun k _ => by
-      have := hΓ k; positivity)).ne'
+    refine lt_of_lt_of_le ?_ (le_hasSum (hasSum_re_tricomiIncompleteGamma_ofReal a x) 0
+      fun k _ => by have := hΓ k; positivity)
     have := hΓ 0
     simpa using div_pos (Real.exp_pos (-x)) this
   rcases ha.eq_or_lt with rfl | ha
   · simp
   -- all terms of `∑ (−x)ᵏ / (k! (a + k)) = Γ(a) γ*(a, x)` are positive
   have hs := hasSum_Gamma_mul_re_tricomi_neg (a := a)
-    (fun n h => by linarith [show (0 : ℝ) ≤ n from n.cast_nonneg]) (-x)
+    (fun n h => by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) (-x)
   rw [neg_neg] at hs
   have h0 : (0 : ℝ) < (-x) ^ 0 / ((0 ! : ℝ) * (a + (0 : ℕ))) := by simpa using ha
   have hpos := lt_of_lt_of_le h0 (le_hasSum hs 0 fun k _ => by
     have := neg_pos.2 hx; positivity)
-  exact (pos_of_mul_pos_right hpos (Real.Gamma_pos_of_pos ha).le).ne'
+  exact pos_of_mul_pos_right hpos (Real.Gamma_pos_of_pos ha).le
+
+/-- For real `a ≥ 0`, Tricomi's function `γ*(a, x)` does not vanish at any real `x`
+(DLMF §8.13(i)). -/
+theorem tricomiIncompleteGamma_ofReal_ne_zero_of_nonneg {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
+    tricomiIncompleteGamma a x ≠ 0 := by
+  rw [Ne, tricomi_eq_zero_iff_re]
+  exact (re_tricomiIncompleteGamma_ofReal_pos_of_nonneg ha x).ne'
 
 /-! ### Real zeros for `a < 0` -/
 
@@ -273,13 +269,14 @@ theorem tricomiIncompleteGamma_ofReal_ne_zero_of_nonneg {a : ℝ} (ha : 0 ≤ a)
 zero (DLMF §8.13(i)). -/
 theorem existsUnique_neg_tricomiIncompleteGamma_ofReal_eq_zero {a : ℝ} (ha : a < 0)
     (ha' : ∀ n : ℕ, a ≠ -n) : ∃! x : ℝ, x < 0 ∧ tricomiIncompleteGamma a x = 0 := by
-  have hΓ : Real.Gamma a ≠ 0 := fun h =>
-    let ⟨n, hn⟩ := (Real.Gamma_eq_zero_iff a).1 h; ha' n hn
+  have hΓ := Real.Gamma_ne_zero ha'
   simp only [tricomi_eq_zero_iff_re]
   -- `Γ(a) γ*(a, 0) = Γ(a) / Γ(a + 1) = 1 / a < 0`
   have h0 : Real.Gamma a * (tricomiIncompleteGamma a (0 : ℝ)).re < 0 := by
-    rw [re_tricomi_zero, Real.Gamma_add_one ha.ne, mul_inv, ← mul_assoc, mul_comm (Real.Gamma a),
-      mul_assoc, mul_inv_cancel₀ hΓ, mul_one]
+    have hrec : Real.Gamma a * (Real.Gamma (a + 1))⁻¹ = a⁻¹ := by
+      rw [Real.Gamma_add_one ha.ne]
+      field_simp
+    rw [re_tricomi_zero, hrec]
     exact inv_lt_zero.2 ha
   obtain ⟨X, hX, hX0⟩ :=
     ((eventually_Gamma_mul_re_tricomiIncompleteGamma_pos_atBot ha').and
@@ -293,9 +290,14 @@ theorem existsUnique_neg_tricomiIncompleteGamma_ofReal_eq_zero {a : ℝ} (ha : a
   simp only [hy0, hx0', mul_zero]
 
 /-- If `Γ(a) < 0` (that is, `−(2n + 1) < a < −2n` for some `n : ℕ`), Tricomi's function
-`γ*(a, ·)` has no positive real zero. -/
+`γ*(a, ·)` has no nonnegative real zero. -/
 theorem tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg {a : ℝ} (ha : Real.Gamma a < 0)
-    {x : ℝ} (hx : 0 < x) : tricomiIncompleteGamma a x ≠ 0 := by
+    {x : ℝ} (hx : 0 ≤ x) : tricomiIncompleteGamma a x ≠ 0 := by
+  rcases hx.eq_or_lt with rfl | hx
+  · rw [Ne, tricomi_eq_zero_iff_re, re_tricomi_zero, inv_eq_zero]
+    have ha₀ : a ≠ 0 := by rintro rfl; simp at ha
+    rw [Real.Gamma_add_one ha₀]
+    exact mul_ne_zero ha₀ ha.ne
   rw [Ne, tricomi_eq_zero_iff_re]
   intro h0
   obtain ⟨Y, hY, hxY⟩ :=
@@ -331,7 +333,7 @@ theorem tricomiIncompleteGamma_real_zeros_of_odd_band {n : ℕ} (hn : 1 ≤ n) {
   have hΓ : Real.Gamma a < 0 := Real.Gamma_neg_of_mem_Ioo (n := n - 1)
     (by rw [Nat.cast_sub hn, Nat.cast_one]; constructor <;> linarith)
   refine ⟨existsUnique_neg_tricomiIncompleteGamma_ofReal_eq_zero (by linarith) fun m h => ?_,
-    fun x hx => tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg hΓ hx⟩
+    fun x hx => tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg hΓ hx.le⟩
   exact hΓ.ne ((Real.Gamma_eq_zero_iff a).2 ⟨m, h⟩)
 
 /-- **DLMF §8.13(i)** for `−2n < a < 1 − 2n`, `n ≥ 1`: Tricomi's function `γ*(a, ·)` has
@@ -361,34 +363,27 @@ private theorem neg_of_re_tricomi_eq_zero {a x : ℝ} (ha : -1 < a)
   rcases hx.eq_or_lt with rfl | hx
   · rw [re_tricomi_zero] at h
     exact (inv_pos.2 (Real.Gamma_pos_of_pos (by linarith))).ne' h
-  · exact tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg hΓ hx
+  · exact tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg hΓ hx.le
       ((tricomi_eq_zero_iff_re a x).2 h)
 
 /-- On `−1 < a < 0`, the negative zero `x₋(a)` of `γ*(a, ·)` is strictly decreasing in `a`
 (DLMF §8.13(i)): if `−1 < a < b` and `x`, `y` are real zeros of `γ*(a, ·)` and `γ*(b, ·)`, then
 `y < x`. Such zeros exist only for `b < 0`, and they are then the negative zeros. -/
-theorem tricomiIncompleteGamma_negativeZero_lt_of_lt {a b x y : ℝ} (ha : -1 < a) (hab : a < b)
+theorem tricomiIncompleteGamma_negativeZero_lt_of_gt {a b x y : ℝ} (ha : -1 < a) (hab : a < b)
     (hxa : tricomiIncompleteGamma a x = 0) (hyb : tricomiIncompleteGamma b y = 0) : y < x := by
   rw [tricomi_eq_zero_iff_re] at hxa hyb
   obtain ⟨-, -, hx⟩ := neg_of_re_tricomi_eq_zero ha hxa
   obtain ⟨hb, -, hy⟩ := neg_of_re_tricomi_eq_zero (ha.trans hab) hyb
-  have hnat : ∀ c : ℝ, -1 < c → c < 0 → ∀ n : ℕ, c ≠ -n := fun c hc₁ hc₂ =>
-    Real.ne_neg_natCast_of_mem_Ioo (k := 0) (by constructor <;> simp <;> linarith)
-  refine lt_of_Gamma_mul_re_tricomi_neg hx hy hyb ?_
-  -- termwise, `∑ (−x)ᵏ / (k! (b + k)) < ∑ (−x)ᵏ / (k! (a + k)) = Γ(a) γ*(a, x) = 0`
-  have hsa := hasSum_Gamma_mul_re_tricomi_neg (hnat a ha (hab.trans hb)) (-x)
-  have hsb := hasSum_Gamma_mul_re_tricomi_neg (hnat b (ha.trans hab) hb) (-x)
-  rw [neg_neg] at hsa hsb
+  refine lt_of_Gamma_mul_re_tricomi_neg hy hyb ?_
+  have haI : a ∈ Ioo (-1) 0 := by simpa using And.intro ha (hab.trans hb)
+  have hbI : b ∈ Ioo (-1) 0 := by simpa using And.intro (ha.trans hab) hb
+  have hsa := hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal
+    (Real.ne_neg_natCast_of_mem_Ioo (k := 0) (by simpa using haI)) x
+  have hsb := hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal
+    (Real.ne_neg_natCast_of_mem_Ioo (k := 0) (by simpa using hbI)) x
   rw [hxa, mul_zero] at hsa
-  have h0 : (-x) ^ 0 / ((0 ! : ℝ) * (b + (0 : ℕ))) < (-x) ^ 0 / ((0 ! : ℝ) * (a + (0 : ℕ))) := by
-    simpa using (inv_lt_inv_of_neg hb (hab.trans hb)).2 hab
-  refine hasSum_lt (fun k => ?_) h0 hsb hsa
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · exact h0.le
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have := pow_pos (neg_pos.2 hx) k
-  have : 0 < a + k := by linarith
-  gcongr
+  exact hasSum_tricomiIncompleteGamma_series_lt_of_mem_Ioo (k := 0) hx
+    (by simpa using haI) (by simpa using hbI) hab hsa hsb
 
 /-- The lower bound of DLMF 8.13.1: for `a > −1`, a real zero `x` of `γ*(a, ·)` satisfies
 `1 + 1/a < x`. -/
@@ -396,11 +391,11 @@ private theorem one_add_inv_lt_of_tricomi_eq_zero {a x : ℝ} (ha₁ : -1 < a)
     (hxa : tricomiIncompleteGamma a x = 0) : 1 + a⁻¹ < x := by
   rw [tricomi_eq_zero_iff_re] at hxa
   obtain ⟨ha₂, -, -⟩ := neg_of_re_tricomi_eq_zero ha₁ hxa
-  have hnat : ∀ n : ℕ, a ≠ -n :=
-    Real.ne_neg_natCast_of_mem_Ioo (k := 0) (by constructor <;> simp <;> linarith)
+  have haI : a ∈ Ioo (-1) 0 := by simpa using And.intro ha₁ ha₂
   have h1a : 0 < 1 + a := by linarith
   have ha0 : a ≠ 0 := ha₂.ne
-  have hS := hasSum_Gamma_mul_re_tricomi_neg hnat
+  have hS := hasSum_Gamma_mul_re_tricomi_neg
+    (Real.ne_neg_natCast_of_mem_Ioo (k := 0) (by simpa using haI))
   -- at `y = (1 + a) / (−a)` the first two terms of `∑ yᵏ / (k! (a + k))` cancel
   set y := (1 + a) / -a with hy_def
   have hy : 0 < y := div_pos h1a (neg_pos.2 ha₂)
@@ -428,19 +423,19 @@ private theorem lt_log_abs_of_tricomi_eq_zero {a x : ℝ} (ha₁ : -1 < a)
     (hxa : tricomiIncompleteGamma a x = 0) : x < Real.log |a| := by
   rw [tricomi_eq_zero_iff_re] at hxa
   obtain ⟨ha₂, -, hx⟩ := neg_of_re_tricomi_eq_zero ha₁ hxa
-  have hnat : ∀ n : ℕ, a ≠ -n :=
-    Real.ne_neg_natCast_of_mem_Ioo (k := 0) (by constructor <;> simp <;> linarith)
+  have haI : a ∈ Ioo (-1) 0 := by simpa using And.intro ha₁ ha₂
   have h1a : 0 < 1 + a := by linarith
   have ha0 : a ≠ 0 := ha₂.ne
   have h1a' : 1 + a ≠ 0 := h1a.ne'
-  have hS := hasSum_Gamma_mul_re_tricomi_neg hnat
+  have hS := hasSum_Gamma_mul_re_tricomi_neg
+    (Real.ne_neg_natCast_of_mem_Ioo (k := 0) (by simpa using haI))
   -- at `y = −ln(−a)`, where `eʸ = −1/a`, compare termwise with `(eʸ − 1) / (1 + a) = −1/a`
   set y := -Real.log (-a) with hy_def
   have hy : 0 < y := neg_pos.2 (Real.log_neg (neg_pos.2 ha₂) (by linarith))
   have hey : Real.exp y = -a⁻¹ := by
     rw [hy_def, Real.exp_neg, Real.exp_log (neg_pos.2 ha₂), inv_neg]
   have hpt : -y = Real.log |a| := by rw [hy_def, neg_neg, abs_of_neg ha₂]
-  refine hpt ▸ lt_of_Gamma_mul_re_tricomi_neg (by linarith) hx hxa ?_
+  refine hpt ▸ lt_of_Gamma_mul_re_tricomi_neg hx hxa ?_
   have hexp : HasSum (fun k : ℕ => y ^ k / k !) (Real.exp y) := by
     rw [Real.exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp y
