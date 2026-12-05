@@ -20,21 +20,25 @@ import TauCeti.Topology.MetricSpace.Holder
 # The normalized disc of a Hölder source
 
 Let `F` be a complex normed space and `T h(w) = π⁻¹ ∫ (w - z)⁻¹ h(z) dz` the Cauchy transform
-(`TauCeti.cauchyTransform`), which satisfies `\bar∂ T h = h`. For a first jet `ξ ∈ F` and a source
-`h : ℂ → F`, the **normalized disc**
+(`TauCeti.cauchyTransform`). For a first jet `ξ ∈ F` and a source `h : ℂ → F`, the
+**normalized disc**
 
 `u_{ξ, h}(w) = w ξ + T h(w) - T h(0) - w ∂ₛ(T h)(0)`    (`TauCeti.NormalizedDisc.discMap`)
 
-has centre `u(0) = 0`, and its subtracted terms are holomorphic, so `\bar∂ u = \bar∂ T h = h`
-(`TauCeti.NormalizedDisc.conjWirtingerDeriv_discMap`); its first jet is `∂ₛu(0) = ξ` for every
-source. Pseudoholomorphic discs with a prescribed centre and first jet are sought in this
-form, the equation `\bar∂ u = K(u) ℓ(Du)` becoming a fixed-point equation for the source
-(`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Existence`). This file collects the linear theory
-of the normalized disc that the fixed-point argument uses.
+has centre `u(0) = 0` (`TauCeti.NormalizedDisc.discMap_zero`). Its subtracted terms are
+holomorphic, so wherever `T h` is differentiable, `\bar∂ u = \bar∂ T h`
+(`TauCeti.NormalizedDisc.conjWirtingerDeriv_discMap`); if `T h` is differentiable at `0`, the
+first jet is `∂ₛu(0) = ξ`, whatever the source. Pseudoholomorphic discs with a prescribed centre
+and first jet are sought in this form, the equation `\bar∂ u = K(u) ℓ(Du)` becoming a fixed-point
+equation for the source (`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Existence`). This file
+collects the linear theory of the normalized disc that the fixed-point argument uses.
 
 The sources are the `1/2`-Hölder functions supported in the closed unit disc
-(`TauCeti.NormalizedDisc.Source`), a Banach space. For `F` finite dimensional, the Cauchy
-transform gains a derivative in Hölder norm: its derivative on the unit disc is a bounded operator
+(`TauCeti.NormalizedDisc.Source`), a Banach space when `F` is complete. For `F` finite
+dimensional, the Cauchy transform of a source `f` is `C¹` with `\bar∂ T f = f`
+(`TauCeti.conjWirtingerDeriv_cauchyTransform_of_mem_supportedHolderSubmodule`), so
+`\bar∂ u_{ξ, f} = f` and `∂ₛu_{ξ, f}(0) = ξ`. The Cauchy transform also gains a derivative in
+Hölder norm: its derivative on the unit disc is a bounded operator
 `TauCeti.NormalizedDisc.derivOp` from sources to `1/2`-Hölder fields of real-linear maps. Hence,
 on the unit disc,
 
