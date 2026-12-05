@@ -47,6 +47,8 @@ is finitely generated, and it spans over `ℝ` exactly when `Λ` spans over `K`.
 * `NumberField.mixedEmbedding.linearIndependent_real_mixedEmbedding_mul`: `K`-linear independence of
   vectors in `ι → K` lifts to `ℝ`-linear independence of their scalar multiples by any family in `K`
   with `ℝ`-linearly independent mixed embeddings.
+* `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
+  nonzero integer multiple in it.
 * `Submodule.discreteTopology_mixedImage_iff`: the mixed image is discrete exactly when the
   module is finitely generated; the instance form takes `[Module.Finite (𝓞 K) Λ]`.
 * `Submodule.span_real_mixedImage_eq_top_iff`: the mixed image spans `ι → mixedSpace K` over `ℝ`
@@ -240,6 +242,19 @@ theorem mixedImage_mono {Λ Λ' : Submodule (𝓞 K) (ι → K)} (h : Λ ≤ Λ'
 
 variable [NumberField K]
 
+/-- Every vector `x` in the `K`-span of an `𝓞 K`-submodule `M` of a `K`-vector space has a nonzero
+integer multiple in `M`, as `K` is the localization of `𝓞 K` at the nonzero integers. -/
+theorem exists_zsmul_mem_of_mem_span {V : Type*} [AddCommGroup V] [Module K V] [Module (𝓞 K) V]
+    [IsScalarTower (𝓞 K) K V] {M : Submodule (𝓞 K) V} {x : V} (hx : x ∈ span K (M : Set V)) :
+    ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ M := by
+  obtain ⟨y, hy, z, rfl⟩ :=
+    (IsLocalization.mem_span_iff (Algebra.algebraMapSubmonoid (𝓞 K) ℤ⁰)).mp hx
+  obtain ⟨m, hm, hmz⟩ := Submonoid.mem_map.mp z.property
+  refine ⟨m, nonZeroDivisors.ne_zero hm, ?_⟩
+  rw [← Int.cast_smul_eq_zsmul K, smul_smul, ← map_intCast (algebraMap (𝓞 K) K),
+    ← eq_intCast (algebraMap ℤ (𝓞 K)), hmz, IsLocalization.mk'_spec', map_one, one_smul]
+  rwa [span_eq] at hy
+
 /-- The `ℤ`-linear equivalence between an `𝓞 K`-submodule `Λ` of `ι → K` and its mixed image,
 given by the mixed embedding in every coordinate. -/
 noncomputable def mixedImageEquiv (Λ : Submodule (𝓞 K) (ι → K)) :
@@ -318,32 +333,20 @@ private theorem span_real_mixedImage_of_span_eq_top {Λ : Submodule (𝓞 K) (ι
   classical
   cases nonempty_fintype ι
   set V := span ℝ (Λ.mixedImage : Set (ι → mixedSpace K))
-  -- The image of `c • x` lies in `V` for every `c ∈ K` and `x ∈ Λ`.
-  have hsmul : ∀ (c : K), ∀ x ∈ Λ, (fun i ↦ mixedEmbedding K (c * x i)) ∈ V := by
-    intro c x hx
-    obtain ⟨n, hn0, hn⟩ := exists_integral_multiples ℤ ℚ {c}
-    have ha : IsIntegral ℤ (n • c) := hn c (Finset.mem_singleton_self c)
-    have hmem : (fun i ↦ mixedEmbedding K ((n • c) * x i)) ∈ V := by
-      refine subset_span (mem_mixedImage.mpr ⟨(⟨n • c, ha⟩ : 𝓞 K) • x, smul_mem _ _ hx, ?_⟩)
-      ext1 i
-      simp [Algebra.smul_def]
-    have hn' : (n : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hn0
-    convert V.smul_mem (n : ℝ)⁻¹ hmem using 1
-    ext1 i
-    have : mixedEmbedding K (n • c * x i) = (n : ℝ) • mixedEmbedding K (c * x i) := by
-      rw [smul_mul_assoc, map_zsmul, Int.cast_smul_eq_zsmul]
-    rw [Pi.smul_apply, this, smul_smul, inv_mul_cancel₀ hn', one_smul]
-  -- Hence the image of every vector of `ι → K` lies in `V`.
+  -- the image of every vector `x` of `ι → K` lies in `V`, as a real multiple of the image of a
+  -- vector `m • x ∈ Λ`
   have hall : ∀ x : ι → K, (fun i ↦ mixedEmbedding K (x i)) ∈ V := by
     intro x
-    have hx : x ∈ span K (Λ : Set (ι → K)) := hΛ ▸ mem_top
-    obtain ⟨m, f, g, rfl⟩ := mem_span_set'.mp hx
-    have : (fun i ↦ mixedEmbedding K ((∑ k, f k • (g k : ι → K)) i)) =
-        ∑ k, fun i ↦ mixedEmbedding K (f k * (g k : ι → K) i) := by
+    obtain ⟨m, hm0, hm⟩ := exists_zsmul_mem_of_mem_span (hΛ ▸ mem_top : x ∈ span K (Λ : Set _))
+    have hmem : (fun i ↦ mixedEmbedding K ((m • x) i)) ∈ V :=
+      subset_span (mem_mixedImage.mpr ⟨_, hm, rfl⟩)
+    have h : (fun i ↦ mixedEmbedding K (x i)) =
+        (m : ℝ)⁻¹ • fun i ↦ mixedEmbedding K ((m • x) i) := by
       ext1 i
-      simp [Finset.sum_apply, map_sum]
-    rw [this]
-    exact V.sum_mem fun k _ ↦ hsmul (f k) _ (g k).property
+      rw [Pi.smul_apply, Pi.smul_apply, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, smul_smul,
+        inv_mul_cancel₀ (Int.cast_ne_zero.mpr hm0), one_smul]
+    rw [h]
+    exact V.smul_mem _ hmem
   refine eq_top_iff.mpr ?_
   rw [← (Pi.basis fun _ : ι ↦ latticeBasis K).span_eq, span_le]
   rintro _ ⟨⟨i, j⟩, rfl⟩
