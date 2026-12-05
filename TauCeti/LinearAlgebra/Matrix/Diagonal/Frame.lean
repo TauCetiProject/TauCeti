@@ -66,17 +66,17 @@ theorem GeneralLinearGroup.inv_mul_eq_mul_diagonal_neg_zpow
 
 section DiagonalZPow
 
-variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [CommSemiring K]
+variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [Semiring K]
   [Algebra R K]
 
 /-- If `B * Q = P * diag (t ^ k i)` over `K` with `P` over `R`, `Q ∈ GL_ι(R)`, `t : Kˣ` in the
 image of `R`, and `s ≤ k i` for all `i`, then every entry of `B` lies in `R ∙ (t ^ s : K)`. -/
 theorem apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
-    {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t)
-    {B : Matrix ι ι K} {P : Matrix ι ι R} {Q : GeneralLinearGroup ι R} {k : ι → ℤ} {s : ℤ}
+    {ρ : Type*} {t₀ : R} {t : Kˣ} (ht : algebraMap R K t₀ = t)
+    {B : Matrix ρ ι K} {P : Matrix ρ ι R} {Q : GeneralLinearGroup ι R} {k : ι → ℤ} {s : ℤ}
     (hk : ∀ i, s ≤ k i)
     (hB : B * Q.val.map (algebraMap R K) =
-      P.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (i l : ι) :
+      P.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (i : ρ) (l : ι) :
     B i l ∈ Submodule.span R {((t ^ s : Kˣ) : K)} := by
   have hB' : B = P.map (algebraMap R K) * (Matrix.diagonal fun m ↦ ((t ^ k m : Kˣ) : K)) *
       Q⁻¹.val.map (algebraMap R K) := by
@@ -84,12 +84,13 @@ theorem apply_mem_span_singleton_zpow_of_mul_eq_mul_diagonal_zpow
   have htu : IsUnit (algebraMap R K t₀) := ht ▸ t.isUnit
   have hteq : t = htu.unit := Units.ext ht.symm
   refine Submodule.mem_span_singleton.mpr
-    ⟨∑ m : ι, P i m * Q⁻¹.val m l * t₀ ^ (k m - s).toNat, ?_⟩
+    ⟨∑ m : ι, P i m * t₀ ^ (k m - s).toNat * Q⁻¹.val m l, ?_⟩
   rw [hB', Algebra.smul_def, map_sum, Finset.sum_mul, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   simp only [Matrix.mul_diagonal, Matrix.map_apply, hteq,
     htu.val_unit_zpow_eq_mul_algebraMap_pow_of_le (hk m), map_mul]
-  ring
+  rw [mul_assoc, Algebra.commutes (Q⁻¹.val m l), ← mul_assoc,
+    mul_assoc (algebraMap R K (P i m)), Algebra.commutes (t₀ ^ (k m - s).toNat)]
 
 /-- If `M * Y = W * diag (t ^ k i)` with `M ∈ GL_ι(K)`, `W ∈ GL_ι(R)`, `Y` over `R`, `t : Kˣ` in
 the image of `R`, and `k i ≤ b` for all `i`, then every entry of `M⁻¹` lies in
