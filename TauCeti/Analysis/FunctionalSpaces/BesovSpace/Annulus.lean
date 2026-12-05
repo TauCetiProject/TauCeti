@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 

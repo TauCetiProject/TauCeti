@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # Dyadic partial-sum operators on inhomogeneous Besov spaces
