@@ -233,12 +233,6 @@ theorem ambient_moment_range {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0
           (homeomorphFiniteGrassmannian 2 x.2.1).toEuclideanᗮ
           (homeomorphFiniteGrassmannian 2 x.2.2).toEuclidean = m} =
       momentPolygon a b c := by
-  -- Every line of `ℂ³` is the line of a point of `CP²`.
-  have hline {U : Submodule ℂ (EuclideanSpace ℂ (Fin 3))} (hU : finrank ℂ U = 1) :
-      ∃ y : ComplexProjectiveSpace 2, (homeomorphFiniteGrassmannian 2 y).toEuclidean = U := by
-    obtain ⟨V, hV⟩ := finiteGrassmannian.exists_toEuclidean_eq hU
-    obtain ⟨y, rfl⟩ := (homeomorphFiniteGrassmannian 2).surjective V
-    exact ⟨y, hV⟩
   rw [← incidence_moment_range ha hb hc]
   ext m
   constructor
@@ -247,14 +241,14 @@ theorem ambient_moment_range {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0
       finiteGrassmannian.finrank_orthogonal_toEuclidean _, finiteGrassmannian.finrank_toEuclidean _,
       h₁, h₂, h₃, rfl⟩
   · rintro ⟨L₁, P, L, hL₁, hP, hL, h₁, h₂, h₃, rfl⟩
-    obtain ⟨y₁, rfl⟩ := hline hL₁
-    obtain ⟨y₃, rfl⟩ := hline hL
+    obtain ⟨y₁, rfl⟩ := exists_homeomorphFiniteGrassmannian_toEuclidean_eq hL₁
+    obtain ⟨y₃, rfl⟩ := exists_homeomorphFiniteGrassmannian_toEuclidean_eq hL
     -- The plane `P` is the orthogonal complement of the line `Pᗮ`.
     have hP' : finrank ℂ Pᗮ = 1 := by
       have := P.finrank_add_finrank_orthogonal
       rw [hP, finrank_euclideanSpace_fin] at this
       omega
-    obtain ⟨y₂, hy₂⟩ := hline hP'
+    obtain ⟨y₂, hy₂⟩ := exists_homeomorphFiniteGrassmannian_toEuclidean_eq hP'
     rw [← Submodule.orthogonal_orthogonal P, ← hy₂] at h₂ h₃ ⊢
     exact ⟨(y₁, y₂, y₃), h₁, h₂, h₃, rfl⟩
 
