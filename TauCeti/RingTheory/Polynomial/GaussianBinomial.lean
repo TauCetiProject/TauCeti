@@ -303,6 +303,15 @@ theorem gaussianBinomial_succ_succ' {R : Type*} [Semiring R] (t : R) (n k : ℕ)
     show k + (m + 1) + 1 - (k + 1) = m + 1 by omega, show k + (m + 1) - k = m + 1 by omega,
     show k + (m + 1) - (k + 1) = m by omega, gaussianBinomial_succ_succ, add_comm]
 
+/-- The two Gaussian binomials at adjacent lower indices agree after multiplication by their
+respective factors `1 - t^(k+1)` and `1 - t^(n-k)`. -/
+theorem gaussianBinomial_adjacent {R : Type*} [Ring R] (t : R) (n k : ℕ) :
+    (1 - t ^ (k + 1)) * gaussianBinomial t n (k + 1) =
+      (1 - t ^ (n - k)) * gaussianBinomial t n k := by
+  simp only [sub_mul, one_mul, sub_eq_sub_iff_add_eq_add]
+  rw [add_comm (gaussianBinomial t n (k + 1)), ← gaussianBinomial_succ_succ' t n k,
+    gaussianBinomial_succ_succ]
+
 /-- **The square of `[n 1]_t`**: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`. At `t = q`,
 together with the quadratic relation `(T^(1))² = [K diag(ϖ², 1, …, 1) K] + (q + 1) T^(2)` of the
 Hecke operators of `GL_(n+1)` over a local field, it shows that `K diag(ϖ², 1, …, 1) K` is the
