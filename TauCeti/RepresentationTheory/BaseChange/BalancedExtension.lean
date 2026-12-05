@@ -61,22 +61,6 @@ private theorem smul_baseChange_asModule (a : K[G])
     a • x = ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom a x :=
   rfl
 
-omit [Finite G] in
-/-- The algebra map into a monoid algebra is the basis element `single 1`. -/
-private theorem algebraMap_single_one (r : k) :
-    (algebraMap k k[G] r) = (MonoidAlgebra.single (1 : G) r : k[G]) := by
-  simp [MonoidAlgebra.coe_algebraMap]
-
-omit [Finite G] in
-/-- The algebra map `k → K[G]` is the basis element `single 1` of the image of `r` in
-`K`: the scalar tower `k → K → K[G]` applied to `MonoidAlgebra.coe_algebraMap` at `K`. -/
-private theorem algebraMap_single_one_baseChange (r : k) :
-    (algebraMap k K[G] r) = (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
-  rw [IsScalarTower.algebraMap_apply k K K[G] r]
-  simp [MonoidAlgebra.coe_algebraMap]
-
-/-- The semilinear map `m ↦ 1 ⊗ m` from a `k[G]`-module to the scalar extension of the
-corresponding representation, along the coefficient extension `k[G] →+* K[G]`. -/
 private noncomputable def baseChangeOneTmul :
     M →ₛₗ[(MonoidAlgebra.mapRingHom G (algebraMap k K))]
       ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule where
@@ -113,8 +97,8 @@ private noncomputable def baseChangeOneTmul :
           rw [show (MonoidAlgebra.single g c : k[G]) =
             (MonoidAlgebra.single (1 : G) c : k[G]) * (MonoidAlgebra.single g (1 : k) : k[G]) by
               rw [MonoidAlgebra.single_mul_single, one_mul, mul_one]]
-          have hsc : algebraMap k k[G] c = (MonoidAlgebra.single (1 : G) c : k[G]) :=
-            algebraMap_single_one c
+          have hsc : algebraMap k k[G] c = (MonoidAlgebra.single (1 : G) c : k[G]) := by
+            simp [MonoidAlgebra.coe_algebraMap]
           rw [mul_smul, ← hsc]
           exact IsScalarTower.algebraMap_smul k[G] _ _
         -- As in the zero case, the `change` unfolds the `asModule` wrapper's scalar
@@ -158,7 +142,9 @@ private noncomputable def baseChangeTmulInner :
                 ((algebraMap k k[G] r) • m) =
               BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
                 (MonoidAlgebra.single (1 : G) (c * algebraMap k K r)) m := by
-            rw [algebraMap_single_one, BalancedExtension.tmul_smul,
+            have hr : (algebraMap k k[G] r) = (MonoidAlgebra.single (1 : G) r : k[G]) := by
+              simp [MonoidAlgebra.coe_algebraMap]
+            rw [hr, BalancedExtension.tmul_smul,
               MonoidAlgebra.mapRingHom_single, MonoidAlgebra.single_mul_single, mul_one]
           -- The scalar action on the right is `BalancedExtension.moduleBase`, so `r`
           -- acts through `algebraMap k K[G] r`; the `change` unfolds that instance,
@@ -168,8 +154,11 @@ private noncomputable def baseChangeTmulInner :
             (algebraMap k K[G] r) •
               BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
                 (MonoidAlgebra.single (1 : G) c) m
+          have hr : (algebraMap k K[G] r) =
+              (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
+            simp only [MonoidAlgebra.coe_algebraMap, Function.comp_apply]
           rw [← IsScalarTower.algebraMap_smul k[G] r m, e1, BalancedExtension.smul_tmul,
-            algebraMap_single_one_baseChange, MonoidAlgebra.single_mul_single, mul_one,
+            hr, MonoidAlgebra.single_mul_single, mul_one,
             mul_comm c (algebraMap k K r)] }
     map_add' := fun _ _ => by
       apply LinearMap.ext
@@ -188,7 +177,10 @@ private noncomputable def baseChangeTmulInner :
         change (algebraMap k K[G] r) •
             BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
               (MonoidAlgebra.single (1 : G) c) m = _
-        rw [BalancedExtension.smul_tmul, algebraMap_single_one_baseChange,
+        have hr : (algebraMap k K[G] r) =
+            (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
+          simp only [MonoidAlgebra.coe_algebraMap, Function.comp_apply]
+        rw [BalancedExtension.smul_tmul, hr,
           MonoidAlgebra.single_mul_single, mul_one]
       -- Restate the goal through the `moduleBase` action (the `change` unfolds that
       -- instance) so that `Algebra.smul_def` and `e2` apply.
