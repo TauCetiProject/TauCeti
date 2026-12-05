@@ -141,13 +141,6 @@ variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopolo
 /- The finitely supported function on `G ⧸ U` attached to a Hecke function at level `U`,
 as an `A`-linear map: it sends `f` to `q ↦ f q.out`. -/
 
-/-- The test function of a Hecke function at a compact open level `U`, as an `A`-linear map:
-a Hecke function is invariant under right translation by `U` and supported on finitely many
-cosets, so the correspondence between right `U`-invariant test functions and finitely
-supported functions on `G ⧸ U` sends it to a locally constant function with compact support.
-The map is the finitely supported function `q ↦ f q.out` on `G ⧸ U`, transported back along
-`LocallyConstant.compactlySupportedRightInvariantEquiv` and included into the test
-functions. -/
 private noncomputable def toFinsupp :
     (U : Subgroup G).HeckeFunctionAlgebra A →ₗ[A] (G ⧸ (U : Subgroup G) →₀ A) where
   toFun f := Finsupp.ofSupportFinite (fun q ↦ f q.out) (by
@@ -160,6 +153,13 @@ private noncomputable def toFinsupp :
     simp only [Finsupp.ofSupportFinite_coe, Finsupp.smul_apply, coe_smul, Pi.smul_apply,
       RingHom.id_apply]
 
+/-- The test function of a Hecke function at a compact open level `U`, as an `A`-linear map:
+a Hecke function is invariant under right translation by `U` and supported on finitely many
+cosets, so the correspondence between right `U`-invariant test functions and finitely
+supported functions on `G ⧸ U` sends it to a locally constant function with compact support.
+The map is the finitely supported function `q ↦ f q.out` on `G ⧸ U`, transported back along
+`LocallyConstant.compactlySupportedRightInvariantEquiv` and included into the test
+functions. -/
 noncomputable def toCompactlySupported :
     (U : Subgroup G).HeckeFunctionAlgebra A →ₗ[A] LocallyConstant.compactlySupported A G A :=
   (Submodule.inclusion (LocallyConstant.compactlySupportedRightInvariant_le_compactlySupported
