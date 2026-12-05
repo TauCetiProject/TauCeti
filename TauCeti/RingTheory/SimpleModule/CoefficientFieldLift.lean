@@ -158,9 +158,8 @@ noncomputable def coefficientFieldLiftHom (R Δ S : Type*) [CommRing R] [Monoid 
 theorem coefficientFieldLiftHom_of_apply {R Δ S : Type*} [CommRing R] [Monoid Δ]
     [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] (I : Ideal R)
     (hann : ∀ r ∈ I, ∀ s : S, (algebraMap R (MonoidAlgebra R Δ) r) • s = 0) (m : Δ) (s : S) :
-    coefficientFieldLiftHom R Δ S I hann (MonoidAlgebra.of (R ⧸ I) Δ m) s =
+    coefficientFieldLiftHom R Δ S I hann (MonoidAlgebra.single m 1) s =
       MonoidAlgebra.of R Δ m • s := by
-  rw [MonoidAlgebra.of_apply]
   -- Definitional: unfold `coefficientFieldLiftHom` to the `liftNCRingHom` defining it,
   -- so that `liftNCRingHom_single` applies.
   change MonoidAlgebra.liftNCRingHom (quotientScalarIntRingHom R Δ S I hann)
@@ -175,12 +174,8 @@ theorem coefficientFieldLiftHom_algebraMap_apply {R Δ S : Type*} [CommRing R] [
     [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] (I : Ideal R)
     (hann : ∀ r ∈ I, ∀ s : S, (algebraMap R (MonoidAlgebra R Δ) r) • s = 0) (r : R) (s : S) :
     coefficientFieldLiftHom R Δ S I hann
-        (algebraMap (R ⧸ I) (MonoidAlgebra (R ⧸ I) Δ) (Ideal.Quotient.mk I r)) s =
+        (MonoidAlgebra.single 1 (Ideal.Quotient.mk I r)) s =
       (algebraMap R (MonoidAlgebra R Δ) r) • s := by
-  have h1 : algebraMap (R ⧸ I) (MonoidAlgebra (R ⧸ I) Δ) (Ideal.Quotient.mk I r) =
-      MonoidAlgebra.single 1 (Ideal.Quotient.mk I r) := by
-    simp [MonoidAlgebra.coe_algebraMap]
-  rw [h1]
   -- Definitional: unfold `coefficientFieldLiftHom` to the `liftNCRingHom` defining it,
   -- so that `liftNCRingHom_single` applies.
   change MonoidAlgebra.liftNCRingHom (quotientScalarIntRingHom R Δ S I hann)
@@ -196,7 +191,7 @@ theorem coefficientFieldLift_smul_of {R Δ S : Type*} [CommRing R] [Monoid Δ]
     [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] (I : Ideal R)
     (hann : ∀ r ∈ I, ∀ s : S, (algebraMap R (MonoidAlgebra R Δ) r) • s = 0) (m : Δ) (s : S) :
     letI := Module.compHom S (coefficientFieldLiftHom R Δ S I hann)
-    MonoidAlgebra.of (R ⧸ I) Δ m • s = MonoidAlgebra.of R Δ m • s :=
+    MonoidAlgebra.single m (1 : R ⧸ I) • s = MonoidAlgebra.of R Δ m • s :=
   coefficientFieldLiftHom_of_apply I hann m s
 
 /-- Under the lifted module structure, the scalars of `R ⧸ I` act through their lifts to
@@ -206,7 +201,7 @@ theorem coefficientFieldLift_smul_algebraMap_mk {R Δ S : Type*} [CommRing R] [M
     [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] (I : Ideal R)
     (hann : ∀ r ∈ I, ∀ s : S, (algebraMap R (MonoidAlgebra R Δ) r) • s = 0) (r : R) (s : S) :
     letI := Module.compHom S (coefficientFieldLiftHom R Δ S I hann)
-    (algebraMap (R ⧸ I) (MonoidAlgebra (R ⧸ I) Δ) (Ideal.Quotient.mk I r)) • s =
+    MonoidAlgebra.single (1 : Δ) (Ideal.Quotient.mk I r) • s =
       (algebraMap R (MonoidAlgebra R Δ) r) • s :=
   coefficientFieldLiftHom_algebraMap_apply I hann r s
 
@@ -236,7 +231,9 @@ theorem isSimpleModule_monoidAlgebraQuotient {R Δ S : Type*} [CommRing R] [Mono
           = MonoidAlgebra.of (R ⧸ I) Δ m := by
         rw [MonoidAlgebra.of_apply, MonoidAlgebra.of_apply, MonoidAlgebra.mapRingHom_single,
           map_one]
-      rw [h1, coefficientFieldLift_smul_of]
+      rw [h1]
+      change (MonoidAlgebra.of R Δ) m • s = MonoidAlgebra.single m (1 : R ⧸ I) • s
+      rw [coefficientFieldLift_smul_of]
     | add x y hx hy => rw [map_add, add_smul, add_smul, hx, hy]
     | smul r x hx =>
       have h2 : (MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I))
@@ -245,8 +242,12 @@ theorem isSimpleModule_monoidAlgebraQuotient {R Δ S : Type*} [CommRing R] [Mono
         have h := RingHom.congr_fun (MonoidAlgebra.mapRingHom_comp_algebraMap
           (M := Δ) (Ideal.Quotient.mk I)) r
         simpa only [RingHom.comp_apply] using h
-      rw [Algebra.smul_def, map_mul, h2, mul_smul, mul_smul, hx,
-        coefficientFieldLift_smul_algebraMap_mk]
+      rw [Algebra.smul_def, map_mul, h2, mul_smul, mul_smul, hx]
+      change (algebraMap R (MonoidAlgebra R Δ) r) •
+          ((MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I)) x • s) =
+        MonoidAlgebra.single (1 : Δ) (Ideal.Quotient.mk I r) •
+          ((MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I)) x • s)
+      rw [coefficientFieldLift_smul_algebraMap_mk]
   exact (LinearMap.isSimpleModule_iff_of_bijective
     (σ := MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I))
     ⟨⟨id, fun _ _ ↦ rfl⟩, fun a s ↦ compat a s⟩ Function.bijective_id).mp inferInstance
@@ -272,7 +273,7 @@ theorem exists_isField_quotient_monoidAlgebra_lift {R Δ S : Type*} [CommRing R]
   refine ⟨I, hI, hfin, hchar, hann, isSimpleModule_monoidAlgebraQuotient I hann, ?_⟩
   obtain ⟨s, hs⟩ := hz
   refine ⟨s, ?_⟩
-  rw [coefficientFieldLift_smul_of]
+  rw [MonoidAlgebra.of_apply, coefficientFieldLift_smul_of]
   exact hs
 
 end TauCeti
