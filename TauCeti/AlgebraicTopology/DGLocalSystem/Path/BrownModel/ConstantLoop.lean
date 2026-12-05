@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
-public import TauCeti.Topology.MappingSpace.Sphere.MooreReplacement
+public import TauCeti.Topology.MappingSpace.Sphere.Moore.Replacement
 
 /-!
 # The homology of a space with coefficients pulled back along the constant loops
@@ -173,15 +173,10 @@ theorem homologyMap_directMap_constContractibleLoop
       (M.constContractibleLoopPullbackDoubleLoopHomologyIso Q x n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map
           (TopCat.ofHom (ContinuousMap.const (Ω (Ω Q x) (Path.refl x)) ()))) n := by
-  rewrite [homologyMap_directMap_fibrationHomologyIso_hom M N ν hk_mem hk,
-    constContractibleLoopPullbackDoubleLoopHomologyIso_hom,
-    constContractibleLoopPullbackHomologyIso_hom, Category.assoc, Category.assoc,
-    ← homologyMap_comp, ← homologyMap_comp, ← CategoryTheory.Functor.map_comp,
-    ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp, ← TopCat.ofHom_comp]
-  -- The two maps to the point `Unit` agree.
-  exact congrArg
-    (fun f ↦ _ ≫ homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom f)) n)
-    (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
+  rw [homologyMap_directMap_fibrationHomologyIso_hom M N ν hk_mem hk]
+  simp only [constContractibleLoopPullbackDoubleLoopHomologyIso_hom,
+    constContractibleLoopPullbackHomologyIso_hom, Category.assoc, ← homologyMap_comp,
+    ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp]
 
 end BrownModel
 

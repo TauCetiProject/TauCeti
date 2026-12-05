@@ -31,7 +31,7 @@ give it:
   along `φ` keeps it one;
 * the base change `B ×_{B'} E'_q → B` of the Hurewicz fibration `q'` has a DG local system
   quasi-isomorphic to `φ^* C_*(F'_{q'})`
-  (`TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd`);
+  (`TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`);
 * over the path-connected `B`, Brown's theorem identifies the homology of `B` with coefficients in
   the DG local system of that base change with the homology of its total space
   (`TauCeti.BrownModel.fibrationHomologyIso`).
@@ -105,7 +105,7 @@ instance quasiIso_coefficientCochainComplexMap_fibrationLocalSystemPullbackSndMa
     QuasiIso (M.cocycle.coefficientCochainComplexMap _ _
       (fibrationLocalSystemPullbackSndMap R (endpoint q) φ hφ)) :=
   M.cocycle.quasiIso_coefficientCochainComplexMap _ _ M.wellFounded
-    (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd
+    (isQuasiIso_fibrationLocalSystemPullbackSndMap
       (isHurewiczFibration_endpoint.{0} q) φ hφ)
 
 /-- **Brown's theorem with pulled-back coefficients.** Let `φ : B → B'` be a map with `φ b = b'`
@@ -221,11 +221,11 @@ theorem homologyMap_directMap_fibrationHomologyIso_hom
     homologyMap_comp_assoc, reassoc_of%
       homologyMap_directMap_projFibrationComparisonCochainMap_endpoint M N ν hk_mem hk q n]
   -- Both sides now begin with the inclusion of `q`, the inverse of the base change square and the
-  -- comparison of the base change; move the push-forwards along `B ×_{B'} E'_q → E'_q → E` across
-  -- the identification of the homology of the reindexed chain complex.
-  simp only [pullbackFibrationHomologyIso_hom, fibrationHomologyIso_hom, Category.assoc]
-  rw [← homologyMap_comp_assoc (extendMap _ _) (extendMap _ _), ← extendMap_comp,
-    ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp, extendHomologyIso_hom_naturality]
+  -- comparison of the base change; split the push-forward along `B ×_{B'} E'_q → E'_q → E` and
+  -- move it across the identification of the homology of the reindexed chain complex.
+  simp only [pullbackFibrationHomologyIso_hom, fibrationHomologyIso_hom, Category.assoc,
+    TopCat.ofHom_comp, CategoryTheory.Functor.map_comp, homologyMap_comp,
+    extendHomologyIso_hom_naturality, extendHomologyIso_hom_naturality_assoc]
 
 end DirectMap
 

@@ -52,7 +52,7 @@ So if `h` is a weak homotopy equivalence and Brown's theorem holds for `M` and `
 For a Hurewicz fibration `p` over a path-connected space `B`, take for `φ` the CW approximation
 `W → B` (`TauCeti.cwApproximationMap`), a weak homotopy equivalence from a CW complex, and for `p'`
 the base change of `p` along `φ`. Its DG local system is quasi-isomorphic to the pullback of that
-of `p` (`TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd`), and the projection
+of `p` (`TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`), and the projection
 `W ×_B E → E` is a weak homotopy equivalence
 (`TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackSnd`).
 Brown's theorem for Brown's model of `W` therefore gives it for the push-forward of that model to
@@ -372,7 +372,7 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHu
   refine M.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_brownModel
     (MW.map φ hb (hφ.mooreLoopSpaceMap hb)) (fun u v hu hv ↦ ?_) u v hu hv
   exact MW.exists_coefficientDifferential_eq_and_fibrationComparison_map_add_eq φ hb _ h hsq
-    (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp φ hb) hh
+    (isQuasiIso_fibrationLocalSystemPullbackSndMap hp φ hb) hh
     (fun u v hu hv ↦ exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add_eq
       _ _ p' (Set.subset_univ _) hu hv) u v hu hv
 
@@ -401,10 +401,9 @@ theorem projFibrationComparisonCochainMap_eq_comp_endpoint (M : BrownModel B b H
         M.projFibrationComparisonCochainMap (endpoint p) ≫
           extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom (proj p)))
             ComplexShape.embeddingDownNat := by
-  rw [← Category.assoc, M.coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap
-    (incl p) (endpoint_comp_incl p), Category.assoc, ← extendMap_comp,
-    ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp, proj_comp_incl, TopCat.ofHom_id,
-    CategoryTheory.Functor.map_id, extendMap_id, Category.comp_id]
+  rw [reassoc_of% M.coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap
+    (incl p) (endpoint_comp_incl p)]
+  simp [← extendMap_comp, ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp, proj_comp_incl]
 
 /-- **Brown's theorem over a path-connected base, to the chains on `E`.** For every map
 `p : E → B` to a path-connected space and every Brown model `M` at `b`, the fibration comparison

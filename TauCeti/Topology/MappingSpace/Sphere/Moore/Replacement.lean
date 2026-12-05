@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MappingSpace.Sphere.Moore
+public import TauCeti.Topology.MappingSpace.Sphere.Moore.Basic
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
 
 /-!

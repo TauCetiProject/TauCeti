@@ -385,7 +385,7 @@ theorem quasiIso_map_fibrationLocalSystemSquareMap_pullbackSnd_comp_dgMorseCompl
   subst hg
   exact quasiIso_comp _ _
     (hφ := hX.quasiIso_dgMorseComplexFunctor_map hf hdense hθ hc S
-      (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp' g rfl))
+      (isQuasiIso_fibrationLocalSystemPullbackSndMap hp' g rfl))
     -- Elaborated without the expected type, as in
     -- `quasiIso_map_fibrationLocalSystemSquareMap_comp_dgMorseComplexPullbackIso_hom`.
     (hφ' := (quasiIso_of_isIso
