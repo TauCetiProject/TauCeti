@@ -91,8 +91,8 @@ theorem intertwines_sum [ContinuousAdd F] {ι : Type*} (s : Finset ι)
     (X : ι → E →L[𝕜] F) (hX : ∀ i ∈ s, A.Intertwines B (X i)) :
     A.Intertwines B (∑ i ∈ s, X i) := by
   classical
-  induction s using Finset.induction_on generalizing hX with
-  | empty => simpa using intertwines_zero A B
+  induction s using Finset.induction_on with
+  | empty => simp
   | @insert i s hi ih =>
     rw [Finset.sum_insert hi]
     exact (hX i (Finset.mem_insert_self i s)).add
