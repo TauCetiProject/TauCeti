@@ -109,8 +109,7 @@ theorem comap_mkQuotient_derivedDefiningIdeal_of_le (hG : reductiveCommHopfAlgPr
     {I : HopfIdeal k G} (hI : I ≤ derivedDefiningIdeal (R := k) G.obj) :
     (derivedDefiningIdeal (R := k) (quotient G.obj I)).comap (mkQuotient G.obj I).hom =
       derivedDefiningIdeal (R := k) G.obj := by
-  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ HopfIdeal.mem_comap.mpr
-    (HopfIdeal.map_le_iff.mp (derivedDefiningIdeal_map_le _) hx)
+  refine le_antisymm (fun x hx ↦ ?_) (mkQuotient G.obj I).hom.derivedDefiningIdeal_le_comap
   -- `D(S)` maps into `D(G_der)`, which is trivial.
   have h := HopfIdeal.map_le_iff.mp
     (derivedDefiningIdeal_map_le (quotientMapOfLe G.obj hI).hom) (HopfIdeal.mem_comap.mp hx)
@@ -140,8 +139,7 @@ theorem le_derivedDefiningIdeal_of_comap_le (hG : reductiveCommHopfAlgProperty k
   have hJE : J ≤ E := fun x hx ↦ by
     rw [HopfIdeal.mem_comap, (mkQuotient_eq_zero_iff G.obj J x).mpr hx]
     exact zero_mem _
-  have hDE : D ≤ E := fun x hx ↦ HopfIdeal.mem_comap.mpr
-    (HopfIdeal.map_le_iff.mp (derivedDefiningIdeal_map_le _) hx)
+  have hDE : D ≤ E := (mkQuotient G.obj J).hom.derivedDefiningIdeal_le_comap
   -- `f(D(J)) = D(f(J)) = Q_der`.
   have hEQ : E.comap f.hom = DQ := by
     rw [comap_comap_mkQuotient_derivedDefiningIdeal,

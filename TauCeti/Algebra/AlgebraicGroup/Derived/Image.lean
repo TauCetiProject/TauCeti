@@ -51,6 +51,13 @@ section Field
 variable {k : Type u} [Field k]
 variable {H K : Type*} [CommRing H] [CommRing K] [HopfAlgebra k H] [HopfAlgebra k K]
 
+/-- A homomorphism sends the source derived subgroup into the target derived subgroup. In
+coordinates, the derived defining ideal lies in the inverse image of the target derived defining
+ideal. -/
+theorem derivedDefiningIdeal_le_comap (f : H →ₐc[k] K) :
+    derivedDefiningIdeal (R := k) H ≤ (derivedDefiningIdeal (R := k) K).comap f :=
+  fun _ hx ↦ HopfIdeal.mem_comap.mpr (HopfIdeal.map_le_iff.mp (derivedDefiningIdeal_map_le f) hx)
+
 /-- A schematically dominant homomorphism carries its source derived subgroup densely onto
 its target derived subgroup. In coordinates, the inverse image of the derived defining
 ideal along an injective Hopf algebra morphism is the derived defining ideal. -/
@@ -63,9 +70,7 @@ theorem comap_derivedDefiningIdeal_of_injective (f : H →ₐc[k] K)
     intro x hx
     rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
     exact f.commutatorAlgHom_eq_zero_of_map_mem_derivedDefiningIdeal hf hx
-  · intro x hx
-    exact HopfIdeal.mem_comap.mpr
-      (derivedDefiningIdeal_map_le f (HopfIdeal.mem_map_of_mem f hx))
+  · exact f.derivedDefiningIdeal_le_comap
 
 end Field
 
@@ -80,16 +85,11 @@ algebras. Thus a schematically dominant group homomorphism remains schematically
 on derived subgroups. -/
 theorem derivedMap_injective (f : H ⟶ K) (hf : Function.Injective f.hom) :
     Function.Injective (derivedMap f).hom := by
-  have hcomap := congrArg HopfIdeal.toIdeal
-    (f.hom.comap_derivedDefiningIdeal_of_injective hf)
-  rw [HopfIdeal.comap_toIdeal] at hcomap
-  convert Ideal.quotientMap_injective'
-    (f := (f.hom : H →+* K)) (H := hcomap.ge) hcomap.le using 1
-  ext x
-  obtain ⟨a, rfl⟩ := mkQuotient_surjective H (derivedDefiningIdeal H) x
-  rw [mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, derivedMap_mk,
-    Ideal.quotientMap_mk]
-  simp only [Ideal.Quotient.mkₐ_eq_mk, RingHom.coe_coe]
+  have h : derivedMap f = quotientMap _ _ f (derivedDefiningIdeal_map_le f.hom) :=
+    mkQuotient_hom_ext (by rw [mkQuotient_comp_derivedMap, mkQuotient_comp_quotientMap])
+  rw [h]
+  exact quotientMap_injective_of_comap_le _ _ f _
+    (by rw [← HopfIdeal.comap_toIdeal, f.hom.comap_derivedDefiningIdeal_of_injective hf])
 
 /-- A schematically dominant homomorphism between finite-type affine groups over a field is
 surjective on the points of their derived subgroups valued in any algebraically closed
