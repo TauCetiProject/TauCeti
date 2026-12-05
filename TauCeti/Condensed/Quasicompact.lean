@@ -67,13 +67,14 @@ namespace CondensedSet
 
 /-- A condensed set admitting an epimorphism from a compact Hausdorff space is quasicompact. -/
 private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : CompHaus.{u}}
-    (p : S.toCondensed ⟶ X) [Epi p] : IsQuasicompact X := by
+    (p : S.toCondensed ⟶ X) [hp : Epi p] : IsQuasicompact X := by
   classical
   rw [isQuasicompact_iff]
   intro ι Y π _
   let J := coherentTopology CompHaus.{u}
   -- After a surjective change of `S`, the section of `X` given by `p` lifts to `∐ Y`, and from
   -- there to the coproduct of finitely many `Y i`.
+  -- The compact Hausdorff functor is definitionally lifted Yoneda, so the equivalence applies to p.
   obtain ⟨S', φ, hφ, z, hz⟩ := (epi_iff_locallySurjective_on_compHaus (Sigma.desc π)).1
     inferInstance S (J.uliftYonedaEquiv.{u + 1} p)
   obtain ⟨t, w, rfl⟩ := exists_sigmaDesc_app_eq Y S' z
@@ -81,7 +82,6 @@ private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : Co
   -- The epimorphism `S' ⟶ S ⟶ X` factors through the map out of `∐_{i ∈ t} Y i`.
   have key : compHausToCondensed.map φ ≫ p =
       J.uliftYonedaEquiv.{u + 1}.symm w ≫ Sigma.desc fun i : t ↦ π i := by
-    -- The compact Hausdorff functor is definitionally the lifted Yoneda functor.
     change J.uliftYoneda.map φ ≫ p = J.uliftYonedaEquiv.{u + 1}.symm w ≫ _
     apply (J.uliftYonedaEquiv.{u + 1} (X := S') (F := X)).injective
     refine (J.uliftYonedaEquiv_naturality p φ).symm.trans (hz.symm.trans ?_)
@@ -91,9 +91,9 @@ private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : Co
     rw [J.uliftYonedaEquiv_comp, Equiv.apply_symm_apply, ← h]
     simp
   have : Epi φ := (CompHaus.epi_iff_surjective φ).2 hφ
-  -- Supply epimorphy before the factored map is matched against the lifted Yoneda source.
-  have hcomp := epi_comp' (compHausToCondensed.map_epi φ) ‹Epi p›
-  exact @epi_of_epi_fac _ _ _ _ _ _ _ _ hcomp key.symm
+  -- State the composite epimorphism explicitly before applying the factorization lemma.
+  have hcomp : Epi (compHausToCondensed.map φ ≫ p) := epi_comp' (compHausToCondensed.map_epi φ) hp
+  exact epi_of_epi_fac (h := compHausToCondensed.map φ ≫ p) key.symm
 
 /-- A quasicompact condensed set receives an epimorphism from a profinite set. -/
 private theorem exists_epi_of_isQuasicompact {X : CondensedSet.{u}} (hX : IsQuasicompact X) :
@@ -130,15 +130,17 @@ private theorem exists_epi_of_isQuasicompact {X : CondensedSet.{u}} (hX : IsQuas
 it. -/
 theorem isQuasicompact_iff_exists_epi (X : CondensedSet.{u}) :
     IsQuasicompact X ↔ ∃ (S : Profinite.{u}) (p : S.toCondensed ⟶ X), Epi p :=
-  ⟨exists_epi_of_isQuasicompact,
-    fun ⟨S, p, hp⟩ ↦ @isQuasicompact_of_epi_toCondensed _ (profiniteToCompHaus.obj S) p hp⟩
+  ⟨exists_epi_of_isQuasicompact, fun ⟨S, p, hp⟩ ↦ by
+    -- Profinite.toCondensed uses the condensed set of the underlying compact Hausdorff space.
+    exact isQuasicompact_of_epi_toCondensed (S := profiniteToCompHaus.obj S) p (hp := hp)⟩
 
 /-- The image of a quasicompact condensed set under an epimorphism is quasicompact. -/
 theorem isQuasicompact_of_epi {X Y : CondensedSet.{u}} (hY : IsQuasicompact Y) (f : Y ⟶ X)
     [Epi f] : IsQuasicompact X := by
   obtain ⟨S, p, hp⟩ := exists_epi_of_isQuasicompact hY
-  exact @isQuasicompact_of_epi_toCondensed _ (profiniteToCompHaus.obj S) (p ≫ f)
-    (epi_comp' hp ‹Epi f›)
+  -- View the profinite source of the composite as its underlying compact Hausdorff space.
+  exact isQuasicompact_of_epi_toCondensed (S := profiniteToCompHaus.obj S) (p ≫ f)
+    (hp := epi_comp' hp ‹Epi f›)
 
 end CondensedSet
 
@@ -150,8 +152,10 @@ theorem CompHaus.isQuasicompact_toCondensed (S : CompHaus.{u}) : IsQuasicompact 
 /-- The condensed set represented by a profinite set is quasicompact. -/
 @[simp]
 theorem Profinite.isQuasicompact_toCondensed (S : Profinite.{u}) :
-    IsQuasicompact S.toCondensed :=
-  (profiniteToCompHaus.obj S).isQuasicompact_toCondensed
+    IsQuasicompact S.toCondensed := by
+  -- The profinite and underlying compact Hausdorff sources give the same condensed set.
+  change IsQuasicompact (profiniteToCompHaus.obj S).toCondensed
+  exact (profiniteToCompHaus.obj S).isQuasicompact_toCondensed
 
 namespace CondensedSet
 

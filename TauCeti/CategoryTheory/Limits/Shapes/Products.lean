@@ -456,16 +456,6 @@ end CategoryTheory.Limits.Cofan
 
 namespace CategoryTheory.Limits.Sigma
 
-/-- A morphism out of a coproduct given by a family of morphisms is an isomorphism exactly when the
-morphism out of the coproduct of the family reindexed along an equivalence of index types is. -/
-theorem isIso_desc_comp_equiv_iff {C : Type*} [Category* C] {β γ : Type*} (e : β ≃ γ)
-    {X : γ → C} [HasCoproduct X] [HasCoproduct (X ∘ e)] {Y : C} (F : ∀ c, X c ⟶ Y) :
-    IsIso (Sigma.desc (f := X ∘ e) fun b ↦ F (e b)) ↔ IsIso (Sigma.desc F) := by
-  have h : (Sigma.reindex e X).hom ≫ Sigma.desc F = Sigma.desc (f := X ∘ e) fun b ↦ F (e b) := by
-    ext b
-    simp
-  rw [← h, isIso_comp_left_iff]
-
 /-- On the summands indexed by `t`, the endomorphism `∑ j ∈ t, π_j ≫ ι_j` of a coproduct in a
 preadditive category is the identity. -/
 @[reassoc]
@@ -497,6 +487,13 @@ theorem epi_desc_reindex_iff :
   rw [← reindex_hom_comp_desc, epi_comp_iff_of_epi]
 
 end Reindex
+
+/-- A morphism out of a coproduct given by a family of morphisms is an isomorphism exactly when the
+morphism out of the coproduct of the family reindexed along an equivalence of index types is. -/
+theorem isIso_desc_comp_equiv_iff {C : Type*} [Category* C] {β γ : Type*} (e : β ≃ γ)
+    {X : γ → C} [HasCoproduct X] [HasCoproduct (X ∘ e)] {Y : C} (F : ∀ c, X c ⟶ Y) :
+    IsIso (Sigma.desc (f := X ∘ e) fun b ↦ F (e b)) ↔ IsIso (Sigma.desc F) := by
+  rw [← reindex_hom_comp_desc, isIso_comp_left_iff]
 
 end CategoryTheory.Limits.Sigma
 
