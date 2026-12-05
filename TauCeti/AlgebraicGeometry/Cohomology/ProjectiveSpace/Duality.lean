@@ -16,8 +16,8 @@ Let `M` be a free `R`-module with a basis `x₀, …, x_{n+1}`, so that `Proj (S
 space `ℙ^{n+1}_R` over an arbitrary commutative ring `R`, and write `A_j` for the forms of degree
 `j`, which are the global sections of `𝒪(j)`
 (`TauCeti.SymmetricAlgebra.cohomologyZeroTwistingSheafLinearEquiv`). Multiplication by the global
-section `r / 1` of `𝒪(j)` makes the cohomology of the twisting sheaves a graded module over `Sym M`:
-for all `m`, `j` and `q` it gives an `R`-bilinear map `A_j × Hᵠ(𝒪(m)) → Hᵠ(𝒪(m + j))`
+section `r / 1` of `𝒪(j)` gives, for all `m`, `j` and `q`, an `R`-bilinear map
+`A_j × Hᵠ(𝒪(m)) → Hᵠ(𝒪(m + j))`
 (`TauCeti.SymmetricAlgebra.cohomologyMul`).
 
 In the top degree `q = n + 1` and for `m + j = -n - 2` this pairing is perfect
@@ -46,6 +46,8 @@ the pairing matrix in the monomial bases is the identity.
 ## Main results
 
 * `Module.Basis.bijective_cohomologyMul_flip`: the top cohomology pairing is perfect.
+* `TauCeti.SymmetricAlgebra.cohomologyMul_one`: multiplication by the constant form `1`.
+* `TauCeti.SymmetricAlgebra.cohomologyMul_mul`: compatibility with products of forms.
 
 ## References
 
@@ -208,65 +210,15 @@ private lemma laurentShift_comp_laurentToSections :
     Finsupp.liftAddHom_apply, Finsupp.sum_mapDomain_index_addMonoidHom, map_finsuppSum]
   exact Finsupp.sum_congr fun e he ↦ (mul_chartSectionHom b m d hd (hmem e he) (f e)).symm
 
-/-- The comparison of the cohomology of `𝒪(m)` with the Čech cohomology of the Laurent
-polynomials carries multiplication by `xᵈ` to the shift of exponents by `d`. -/
-private lemma cohomologyIsoHomologyLaurentCech_naturality (q : ℕ) :
-    AddCommGrpCat.ofHom (Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
-        (mulMonomial b m d hd) q).toAddMonoidHom ≫
-        (cohomologyIsoHomologyLaurentCech b (m + j) q).hom =
-      (cohomologyIsoHomologyLaurentCech b m q).hom ≫ HomologicalComplex.homologyMap
-        ((cechComplexFunctor (coordCover κ)).map (laurentShift m d hd)) q := by
-  have := isIso_cechComplexFunctor_map_laurentToSections b m
-  have := isIso_cechComplexFunctor_map_laurentToSections b (m + j)
-  have h₁ : AddCommGrpCat.ofHom (Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
-        (mulMonomial b m d hd) q).toAddMonoidHom ≫
-      (lerayIso b (m + j) q).inv = (lerayIso b m q).inv ≫ HomologicalComplex.homologyMap
-        ((cechComplexFunctor (chartCover b)).map
-          ((SheafOfModules.toSheaf _).map (mulMonomial b m d hd)).hom) q := by
-    have hφ : AddCommGrpCat.ofHom (Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
-        (mulMonomial b m d hd) q).toAddMonoidHom =
-        (cohomologyFunctor (Proj 𝒜) q).map (mulMonomial b m d hd) :=
-      AddCommGrpCat.ext fun x ↦ Scheme.Modules.cohomologyMapBaseLinear_apply R _ _ q x
-    rw [hφ]
-    refine (Iso.comp_inv_eq _).2 (((Iso.eq_inv_comp _).2 ?_).trans (Category.assoc _ _ _).symm)
-    exact (Scheme.Modules.homologyMap_comp_homologyCechComplexIsoCohomology_hom (chartCover b)
-      (isAffineOpen_inf_chartCover b) (iSup_chartCover b) (mulMonomial b m d hd) q).symm
-  have h₂ : HomologicalComplex.homologyMap ((cechComplexFunctor (chartCover b)).map
-        ((SheafOfModules.toSheaf _).map (mulMonomial b m d hd)).hom) q ≫
-        HomologicalComplex.homologyMap (cechCompIso b (m + j)).hom q =
-      HomologicalComplex.homologyMap (cechCompIso b m).hom q ≫
-        HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
-          (Functor.whiskerLeft (chartFunctor b).op
-            ((SheafOfModules.toSheaf _).map (mulMonomial b m d hd)).hom)) q := by
-    rw [← HomologicalComplex.homologyMap_comp, cechComplexFunctor_map_comp_cechComplexCompIso_hom,
-      HomologicalComplex.homologyMap_comp]
-  have h₃ : HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
-        (Functor.whiskerLeft (chartFunctor b).op
-          ((SheafOfModules.toSheaf _).map (mulMonomial b m d hd)).hom)) q ≫
-        (HomologicalComplex.homologyMapIso
-          (asIso ((cechComplexFunctor (coordCover κ)).map (laurentToSections b (m + j)))) q).inv =
-      (HomologicalComplex.homologyMapIso
-          (asIso ((cechComplexFunctor (coordCover κ)).map (laurentToSections b m))) q).inv ≫
-        HomologicalComplex.homologyMap
-          ((cechComplexFunctor (coordCover κ)).map (laurentShift m d hd)) q := by
-    rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, HomologicalComplex.homologyMapIso_hom,
-      HomologicalComplex.homologyMapIso_hom, asIso_hom, asIso_hom,
-      ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
-      ← Functor.map_comp, ← Functor.map_comp, laurentShift_comp_laurentToSections]
-  simp only [cohomologyIsoHomologyLaurentCech, Iso.trans_hom, Iso.symm_hom,
-    HomologicalComplex.homologyMapIso_hom, Category.assoc]
-  -- the cohomology groups appear both as objects `AddCommGrpCat.of (Cohomology _ q)` and as values
-  -- of the cohomology functor, so the composites only match up to unfolding
-  erw [← Category.assoc _ (lerayIso b (m + j) q).inv, h₁, Category.assoc,
-    ← Category.assoc (HomologicalComplex.homologyMap _ q), h₂, Category.assoc, h₃]
-
 private lemma cohomologyIsoHomologyLaurentCech_hom_mulMonomial (q : ℕ)
     (x : Cohomology (Proj.twistingSheaf 𝒜 m) q) :
     (cohomologyIsoHomologyLaurentCech b (m + j) q).hom
         (Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜) (mulMonomial b m d hd) q x) =
       HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
         (laurentShift m d hd)) q ((cohomologyIsoHomologyLaurentCech b m q).hom x) := by
-  exact ConcreteCategory.congr_hom (cohomologyIsoHomologyLaurentCech_naturality b m d hd q) x
+  exact ConcreteCategory.congr_hom (cohomologyIsoHomologyLaurentCech_naturality b m
+    (mulMonomial b m d hd) (laurentShift m d hd)
+    (laurentShift_comp_laurentToSections b m d hd) q) x
 
 end Compatibility
 
@@ -326,20 +278,7 @@ private lemma topHomologyIso_hom_laurentShift
       (cechComplexFunctor_map_f_π (coordCover κ) (laurentPresheaf (R := R) (κ := κ) m)
         (laurentShift m d hd) (n + 1) e.symm) x)).trans ?_
     exact negPart_mapDomain_addExponent m hd _
-  have hcomm : (cechComplexFunctor (coordCover κ)).map (laurentShift m d hd) ≫
-      toTop (m + j) e = toTop m e ≫
-        (HomologicalComplex.single _ (ComplexShape.up ℕ) (n + 1)).map ρ := by
-    ext : 1
-    simp only [HomologicalComplex.comp_f, toTop, HomologicalComplex.mkHomToSingle_f,
-      HomologicalComplex.single_map_f_self, Category.assoc, Iso.inv_hom_id_assoc,
-      reassoc_of% hco]
-  have h : HomologicalComplex.homologyMap
-      ((cechComplexFunctor (coordCover κ)).map (laurentShift m d hd)) (n + 1) ≫
-        (topHomologyIso (m + j) e).hom = (topHomologyIso m e).hom ≫ ρ := by
-    simp only [topHomologyIso, ← Category.assoc, ← HomologicalComplex.homologyMap_comp, hcomm]
-    simp only [HomologicalComplex.homologyMap_comp, Category.assoc,
-      HomologicalComplex.singleObjHomologySelfIso_hom_naturality]
-  exact ConcreteCategory.congr_hom h y
+  exact ConcreteCategory.congr_hom (topHomologyIso_hom_naturality m e _ ρ hco) y
 
 end TopShift
 
@@ -374,6 +313,49 @@ theorem cohomologyMul_apply_apply (m : ℤ) (j q : ℕ) (r : 𝒜 j)
     cohomologyMul m j q r x = Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
       (Proj.twistingSheaf.mulSection m (Proj.toTwistingSheaf 𝒜 rfl ⊤ r)) q x :=
   (rfl)
+
+/-- Multiplication by the constant form `1` is the identity on cohomology, with transport from
+`m` to `m + 0`. -/
+-- Specify the normalized coercion type to avoid an unreduced cast of the natural degree zero.
+@[simp]
+theorem cohomologyMul_one (m : ℤ) (q : ℕ) :
+    DFunLike.coe (F := 𝒜 0 →ₗ[R] Cohomology (Proj.twistingSheaf 𝒜 m) q →ₗ[R]
+      Cohomology (Proj.twistingSheaf 𝒜 (m + 0)) q)
+      (cohomologyMul m 0 q) ⟨1, SetLike.GradedOne.one_mem⟩ =
+      Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
+        (eqToHom (congrArg (Proj.twistingSheaf 𝒜) (add_zero m).symm)) q := by
+  have h : Proj.toTwistingSheaf 𝒜 (j := 0) (n := 0) rfl ⊤
+      ⟨1, SetLike.GradedOne.one_mem⟩ = Proj.sectionsLinearEquivTwistingSheafZero 𝒜 ⊤ 1 := by
+    ext x
+    -- Evaluate the constant section and the degree-zero comparison in the localizations.
+    change Localization.mk (1 : SymmetricAlgebra R M) 1 =
+      (1 : HomogeneousLocalization 𝒜 _).val
+    rw [HomogeneousLocalization.val_one, Localization.mk_one]
+  -- Identify the value of the bilinear map with its defining cohomology morphism.
+  change Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
+    (Proj.twistingSheaf.mulSection m _) q = _
+  rw [h, Proj.twistingSheaf.mulSection_one]
+
+/-- Multiplication by successive forms is multiplication by their product on cohomology, with
+transport along the equality of the total twist degrees. -/
+theorem cohomologyMul_mul (m : ℤ) (j k q : ℕ) (r : 𝒜 j) (s : 𝒜 k)
+    (x : Cohomology (Proj.twistingSheaf 𝒜 m) q) :
+    cohomologyMul (m + j) k q s (cohomologyMul m j q r x) =
+      Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
+        (eqToHom (congrArg (Proj.twistingSheaf 𝒜)
+          (by push_cast; omega : m + (j + k : ℕ) = (m + j) + k))) q
+        (cohomologyMul m (j + k) q
+          ⟨r.val * s.val, SetLike.mul_mem_graded r.property s.property⟩ x) := by
+  have h : Proj.twistingSheaf.mulSection m (Proj.toTwistingSheaf 𝒜 rfl ⊤ r) ≫
+      Proj.twistingSheaf.mulSection (m + j) (Proj.toTwistingSheaf 𝒜 rfl ⊤ s) =
+      Proj.twistingSheaf.mulSection m (Proj.toTwistingSheaf 𝒜 rfl ⊤
+        ⟨r.val * s.val, SetLike.mul_mem_graded r.property s.property⟩) ≫
+        eqToHom (congrArg (Proj.twistingSheaf 𝒜)
+          (by push_cast; omega : m + (j + k : ℕ) = (m + j) + k)) := by
+    rw [Proj.twistingSheaf.mulSection_comp, Proj.mul_toTwistingSheaf]
+  simp only [cohomologyMul_apply_apply]
+  rw [← LinearMap.comp_apply, ← Scheme.Modules.cohomologyMapBaseLinear_comp, h,
+    Scheme.Modules.cohomologyMapBaseLinear_comp, LinearMap.comp_apply]
 
 end Pairing
 
