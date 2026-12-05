@@ -22,15 +22,16 @@ is `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` for every `v ∈ X`.
 
 ## Main results
 
+* `ContinuousLinearMap.eq_zero_of_exists_infSup_restrict`: in any dimension, the discrete inf-sup
+  condition with some `α > 0` forces `(A v).comp Y.subtypeL = 0` only for `v = 0`.
 * `ContinuousLinearMap.exists_infSup_restrict_iff`: for a finite-dimensional trial space `X`, the
   discrete inf-sup condition holds with some `α > 0` if and only if `(A v).comp Y.subtypeL = 0`
   only for `v = 0`.
 * `ContinuousLinearMap.finiteDimensional_of_restrict_injective`: nondegeneracy in the trial
   space and finite-dimensionality of the test space imply finite-dimensionality of the trial space.
 * `ContinuousLinearMap.bijective_restrict_iff`: over a complete field, for finite-dimensional
-  `X` and `Y`, the discrete problem is uniquely solvable for all data if and only if `X` and `Y`
-  have the same dimension and
-  the discrete inf-sup condition holds with some `α > 0`.
+  `Y` and any `X`, the discrete problem is uniquely solvable for all data if and only if `X` and
+  `Y` have the same dimension and the discrete inf-sup condition holds with some `α > 0`.
 * `ContinuousLinearMap.infSup_restrict_of_coercive`: a coercive form satisfies the discrete
   inf-sup condition on every subspace `X`, with `Y = X` and the coercivity constant.
 * `ContinuousLinearMap.infSup_restrict_of_fortin`: **Fortin's criterion**. If `A` satisfies the
@@ -58,6 +59,18 @@ section FiniteDimensionalTrialSpace
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
+/-- If the discrete inf-sup condition `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` holds on `X` with some
+`α > 0`, then the discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` has trivial
+kernel. No finite-dimensionality is needed. -/
+theorem eq_zero_of_exists_infSup_restrict {A : V →L[𝕜] StrongDual 𝕜 W} {X : Submodule 𝕜 V}
+    {Y : Submodule 𝕜 W} (h : ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖) :
+    ∀ v : X, (A v).comp Y.subtypeL = 0 → v = 0 := by
+  obtain ⟨α, hα, h⟩ := h
+  intro v hv
+  have hle := h v
+  rw [hv, norm_zero] at hle
+  exact norm_le_zero_iff.1 (by nlinarith [norm_nonneg v])
+
 /-- For a finite-dimensional trial space `X ≤ V` and any test space `Y ≤ W`, the discrete
 inf-sup condition `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` holds with some `α > 0` if and only if the
 discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` has trivial kernel. No
@@ -66,32 +79,17 @@ theorem exists_infSup_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Sub
     (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 X] :
     (∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖) ↔
       ∀ v : X, (A v).comp Y.subtypeL = 0 → v = 0 := by
-  refine ⟨fun h ↦ ?_, fun hinj ↦ ?_⟩
-  · let T := A.bilinearComp X.subtypeL Y.subtypeL
-    have hTv (v : X) : T v = (A v).comp Y.subtypeL := by ext y; simp [T]
-    obtain ⟨K, hK⟩ := (antilipschitzWith_iff_exists_mul_le_norm (f := T)).mpr (by
-      simpa only [hTv] using h)
-    simpa only [hTv] using (injective_iff_map_eq_zero T).1 hK.injective
-  -- The functionals `a(b j, ·)` on `Y` are linearly independent, so `y ↦ (a(b j, y))_j` is onto.
+  refine ⟨eq_zero_of_exists_infSup_restrict, fun hinj ↦ ?_⟩
+  -- The restricted pairing `X → Y →ₗ 𝕜` is injective, so its flip `Y → Dual X` is onto; pick
+  -- `z i ∈ Y` representing the `i`-th coordinate functional of a basis `b` of `X`.
   let b := Module.finBasis 𝕜 X
-  let E : Y →ₗ[𝕜] Fin (finrank 𝕜 X) → 𝕜 :=
-    LinearMap.pi fun j ↦ ((A (b j)).comp Y.subtypeL : Y →ₗ[𝕜] 𝕜)
-  have hE : Surjective E := by
-    rw [← LinearMap.range_eq_top, ← Submodule.span_eq (LinearMap.range E), LinearMap.coe_range]
-    refine span_flip_eq_top_iff_linearIndependent.2 (Fintype.linearIndependent_iff.2 fun c hc ↦ ?_)
-    have h0 : (A ↑(∑ i, c i • b i)).comp Y.subtypeL = 0 := by
-      ext y
-      simpa [map_sum, E] using congrFun hc y
-    exact Fintype.linearIndependent_iff.1 b.linearIndependent c (hinj _ h0)
-  choose z hz using fun i ↦ hE (Pi.single i 1)
+  let T : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜 :=
+    ContinuousLinearMap.coeLM 𝕜 ∘ₗ (A.bilinearComp X.subtypeL Y.subtypeL).toLinearMap
+  have hT : Injective T := (injective_iff_map_eq_zero T).2 fun v hv ↦
+    hinj v (by ext y; simpa [T] using LinearMap.congr_fun hv y)
+  choose z hz using fun i ↦ LinearMap.flip_surjective_iff₁.2 hT (b.coord i)
   have hcoord (v : X) (i : Fin (finrank 𝕜 X)) : b.repr v i = (A v).comp Y.subtypeL (z i) := by
-    have heq : b.coord i =
-        ((A.bilinearComp X.subtypeL Y.subtypeL).flip (z i)).toLinearMap := by
-      apply b.ext
-      intro j
-      simpa [E, Module.Basis.coord_apply, Module.Basis.repr_self_apply,
-        Pi.single_apply, Finsupp.single_apply, eq_comm] using (congrFun (hz i) j).symm
-    simpa using LinearMap.congr_fun heq v
+    simpa [T] using (LinearMap.congr_fun (hz i) v).symm
   set C := ∑ i, ‖b i‖ * ‖z i‖
   have hC : 0 ≤ C := Finset.sum_nonneg fun i _ ↦ by positivity
   refine ⟨(C + 1)⁻¹, by positivity, fun v ↦ ?_⟩
@@ -117,31 +115,40 @@ theorem finiteDimensional_of_restrict_injective (A : V →L[𝕜] StrongDual �
     ((injective_iff_map_eq_zero _).2 fun v hv ↦ Subtype.ext (hA v v.property fun w hw ↦ ?_))
   simpa using LinearMap.congr_fun hv ⟨w, hw⟩
 
-/-- **Discrete well-posedness.** For finite-dimensional subspaces `X ≤ V` and `Y ≤ W`, the
-discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is bijective if and only if
-`finrank X = finrank Y` and the discrete inf-sup condition holds with some `α > 0`. The field
-must be complete, so that every linear functional on `Y` is bounded. -/
+/-- **Discrete well-posedness.** For a finite-dimensional test space `Y ≤ W` and any trial space
+`X ≤ V`, the discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is bijective if and
+only if `finrank X = finrank Y` and the discrete inf-sup condition holds with some `α > 0`; either
+side forces `X` to be finite-dimensional. The field must be complete, so that every linear
+functional on `Y` is bounded. -/
 theorem bijective_restrict_iff [CompleteSpace 𝕜] (A : V →L[𝕜] StrongDual 𝕜 W)
-    (X : Submodule 𝕜 V) (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 X] [FiniteDimensional 𝕜 Y] :
+    (X : Submodule 𝕜 V) (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 Y] :
     Bijective (fun v : X ↦ (A v).comp Y.subtypeL) ↔
       finrank 𝕜 X = finrank 𝕜 Y ∧ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
-  -- The discrete operator, bundled as a linear map.
-  let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
-    (A.bilinearComp X.subtypeL Y.subtypeL).toLinearMap
-  have hTv (v : X) : T v = (A v).comp Y.subtypeL := by ext y; simp [T]
-  have hdim : finrank 𝕜 (StrongDual 𝕜 Y) = finrank 𝕜 Y :=
-    (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := Y) (F' := 𝕜)).symm.finrank_eq.trans
-      Subspace.dual_finrank_eq
-  -- In finite dimension, injectivity of `T` is the discrete inf-sup condition.
-  have hinj : Injective T ↔ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
-    rw [exists_infSup_restrict_iff, injective_iff_map_eq_zero]
-    simp_rw [hTv]
-  have hT : (fun v : X ↦ (A v).comp Y.subtypeL) = T :=
-    funext fun v ↦ (hTv v).symm
-  rw [hT, ← hinj]
-  refine ⟨fun h ↦ ⟨(LinearEquiv.ofBijective T h).finrank_eq.trans hdim, h.1⟩,
-    fun ⟨hd, h⟩ ↦ ⟨h, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (hd.trans hdim.symm)).1 h⟩⟩
+  -- A trivial kernel of the discrete operator makes `X` finite-dimensional.
+  have hfin (h : ∀ v : X, (A v).comp Y.subtypeL = 0 → v = 0) : FiniteDimensional 𝕜 X :=
+    A.finiteDimensional_of_restrict_injective X Y fun v hv h0 ↦
+      congrArg Subtype.val (h ⟨v, hv⟩ (by ext w; exact h0 w w.property))
+  have key (_ : FiniteDimensional 𝕜 X) : Bijective (fun v : X ↦ (A v).comp Y.subtypeL) ↔
+      finrank 𝕜 X = finrank 𝕜 Y ∧ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
+    -- The discrete operator, bundled as a linear map.
+    let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
+      (A.bilinearComp X.subtypeL Y.subtypeL).toLinearMap
+    have hTv (v : X) : T v = (A v).comp Y.subtypeL := by ext y; simp [T]
+    have hdim : finrank 𝕜 (StrongDual 𝕜 Y) = finrank 𝕜 Y :=
+      (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := Y) (F' := 𝕜)).symm.finrank_eq.trans
+        Subspace.dual_finrank_eq
+    -- In finite dimension, injectivity of `T` is the discrete inf-sup condition.
+    have hinj : Injective T ↔ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
+      rw [exists_infSup_restrict_iff, injective_iff_map_eq_zero]
+      simp_rw [hTv]
+    have hT : (fun v : X ↦ (A v).comp Y.subtypeL) = T :=
+      funext fun v ↦ (hTv v).symm
+    rw [hT, ← hinj]
+    exact ⟨fun h ↦ ⟨(LinearEquiv.ofBijective T h).finrank_eq.trans hdim, h.1⟩,
+      fun ⟨hd, h⟩ ↦ ⟨h, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+        (hd.trans hdim.symm)).1 h⟩⟩
+  refine ⟨fun h ↦ (key (hfin fun v hv ↦ h.1 (hv.trans (by simp)))).1 h, fun h ↦ ?_⟩
+  exact (key (hfin (eq_zero_of_exists_infSup_restrict h.2))).2 h
 
 end FiniteDimensionalTrialSpace
 

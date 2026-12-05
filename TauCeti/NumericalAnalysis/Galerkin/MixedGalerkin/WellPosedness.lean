@@ -94,13 +94,10 @@ theorem exists_mem_forall_apply_eq_of_forall_mem_discreteKernel [FiniteDimension
     refine (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ hφ v (mem_discreteKernel.2
       ⟨v.property, fun q hq ↦ ?_⟩)
     rw [← hb v ⟨q, hq⟩, LinearMap.mem_ker.1 hv, LinearMap.zero_apply]
-  rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hmem
-  obtain ⟨ψ, hψ⟩ := hmem
-  obtain ⟨q, rfl⟩ := (evalEquiv 𝕜 Qh).surjective ψ
+  rw [LinearMap.dualAnnihilator_ker_eq_range_flip] at hmem
+  obtain ⟨q, hq⟩ := hmem
   refine ⟨q, q.property, fun v ↦ ?_⟩
-  have := LinearMap.congr_fun hψ v
-  simp only [evalEquiv_apply, LinearMap.dualMap_apply, Dual.eval_apply, hb] at this
-  exact this.symm
+  rw [← hq, LinearMap.flip_apply, hb]
 
 end ContinuousLinearMap
 
@@ -169,16 +166,10 @@ theorem existsUnique_isDiscreteMixedSolution_iff [FiniteDimensional 𝕜 Vh] :
   -- `Q_h` finite-dimensional.
   have hβ : (∃ βh > (0 : ℝ), ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) ↔
       ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := by
-    refine ⟨fun ⟨βh, hβh, h⟩ q hq hq0 ↦ ?_, fun h ↦ ?_⟩
-    · let T := B.flip.bilinearComp Qh.subtypeL Vh.subtypeL
-      have hTq (q : Qh) : T q = (B.flip q).comp Vh.subtypeL := by ext v; simp [T]
-      obtain ⟨K, hK⟩ := (antilipschitzWith_iff_exists_mul_le_norm (f := T)).mpr (by
-        simpa only [hTq] using (⟨βh, hβh, h⟩ : ∃ β > 0,
-          ∀ q : Qh, β * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖))
-      have hinj := (injective_iff_map_eq_zero T).1 hK.injective
-      simpa using hinj ⟨q, hq⟩ (by
+    refine ⟨fun h q hq hq0 ↦ ?_, fun h ↦ ?_⟩
+    · simpa using eq_zero_of_exists_infSup_restrict h ⟨q, hq⟩ (by
         ext v
-        simpa [T] using hq0 v v.property)
+        simpa using hq0 v v.property)
     · have := B.flip.finiteDimensional_of_restrict_injective Qh Vh h
       rw [ContinuousLinearMap.exists_infSup_restrict_iff]
       simpa [ContinuousLinearMap.ext_iff] using h
