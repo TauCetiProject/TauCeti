@@ -34,7 +34,8 @@ norm, which is carried onto the Euclidean disc by the radial homeomorphism
 
 The construction is purely topological: it uses only charts `φ i` that are open partial
 homeomorphisms to `ℝⁿ` with pairwise disjoint sources, the normal form of a continuous `f` in
-them, and the containment of the closed ball of radius `√ε` in their targets.
+them, and the containment in their targets of the closed discs `{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k i}` of
+the negative coordinates.
 
 ## Main definitions
 
@@ -93,7 +94,7 @@ private theorem norm_unitBallHomeomorph_symm_eq_one {x : Fin m → ℝ} (hx : x 
   (EuclideanSpace.equiv (Fin m) ℝ).norm_unitBallHomeomorph_symm_eq_one_iff.2
     (mem_sphere_zero_iff_norm.1 hx)
 
-variable (hball : closedBall 0 √ε ⊆ φ.target)
+variable (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, m ≤ j.val → y j = 0} ⊆ φ.target)
 include hball
 
 /-- Undoing the scaling and the zero extension recovers the disc coordinate of a cell point. -/
@@ -192,8 +193,9 @@ section RelCWComplex
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type u} [Finite ι] {f : M → ℝ} {c ε : ℝ}
 
 /-- **The cells of a critical level form a relative CW complex.** Let `φ i` be charts of `M` into
-`ℝⁿ` with pairwise disjoint sources, each containing the closed ball of radius `√ε` in its target,
-in which a continuous `f` has the normal form `c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`. Then the
+`ℝⁿ` with pairwise disjoint sources, each containing in its target the closed disc
+`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k i}`, in which a continuous `f` has the normal form
+`c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`. Then the
 lower sublevel `{f ≤ c - ε}` with the discs `{‖y‖² ≤ ε, yⱼ = 0 for j ≥ k i}` of the charts
 attached is a finite CW complex relative to `{f ≤ c - ε}`, with one `k i`-cell for each `i`
 (`TauCeti.morseRelCWComplexCellEquiv`), whose characteristic map is
@@ -202,17 +204,21 @@ attached is a finite CW complex relative to `{f ≤ c - ε}`, with one `k i`-cel
 def morseRelCWComplex (hfc : Continuous f)
     (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (hφ : Pairwise (Disjoint on fun i ↦ (φ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
-    (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (hε : 0 < ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
     RelCWComplex ({x | f x ≤ c - ε} ∪
       ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0})
       {x | f x ≤ c - ε} :=
   RelCWComplex.mkFinite _ _ (fun m ↦ {i // k i = m})
-    (fun _ i ↦ morseCellPartialEquiv (φ i) (hball i) hε (i.property ▸ hk i))
+    (fun _ i ↦ morseCellPartialEquiv (φ i) (by obtain ⟨i, rfl⟩ := i; exact hball i) hε
+      (i.property ▸ hk i))
     (eventually_atTop.2 ⟨n + 1, fun m hm ↦ ⟨fun i ↦ by have := hk i; have := i.property; omega⟩⟩)
     (fun _ ↦ inferInstance) (fun _ _ ↦ rfl)
-    (fun _ i ↦ continuousOn_morseCellPartialEquiv (hball i) hε _)
-    (fun _ i ↦ continuousOn_morseCellPartialEquiv_symm (hball i) hε _)
+    (fun _ i ↦
+      continuousOn_morseCellPartialEquiv (by obtain ⟨i, rfl⟩ := i; exact hball i) hε _)
+    (fun _ i ↦
+      continuousOn_morseCellPartialEquiv_symm (by obtain ⟨i, rfl⟩ := i; exact hball i) hε _)
     (by
       rintro ⟨m, i, hi⟩ - ⟨m', i', hi'⟩ - hne
       obtain rfl | hii' := eq_or_ne i i'
@@ -246,7 +252,8 @@ def morseRelCWComplex (hfc : Continuous f)
 
 variable (hfc : Continuous f) (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
   (hφ : Pairwise (Disjoint on fun i ↦ (φ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
-  (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+  (hε : 0 < ε)
+  (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
   (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
 
 /-- The `m`-cells of `TauCeti.morseRelCWComplex` are the charts `φ i` with `k i = m`. -/
@@ -330,8 +337,11 @@ theorem IsMorse.exists_relCWComplex_sublevel_deformation (hf : IsMorse I f) (hδ
   obtain ⟨r, hr, ⟨G⟩⟩ := h ε hε le_rfl
   have hk : ∀ p : ↥(criticalPoints I f ∩ f ⁻¹' {c}),
       manifoldMorseIndex I f p ≤ Module.finrank ℝ E := fun _ ↦ manifoldMorseIndex_le_finrank
-  have hball : ∀ p, closedBall 0 √ε ⊆ (ψ p).target := fun p ↦
-    (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hψp p).2.2.1
+  have hball : ∀ p : ↥(criticalPoints I f ∩ f ⁻¹' {c}), closedBall 0 √ε ∩
+      {y | ∀ j : Fin (Module.finrank ℝ E), manifoldMorseIndex I f p ≤ j.val → y j = 0} ⊆
+        (ψ p).target := fun p ↦
+    inter_subset_left.trans
+      ((closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hψp p).2.2.1)
   have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
     (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
   have hS := sublevel_union_cells_subset_sublevel (fun p ↦ (ψ p).toOpenPartialHomeomorph)

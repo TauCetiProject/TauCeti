@@ -41,7 +41,7 @@ namespace OpenPartialHomeomorph
 variable {M : Type u} [TopologicalSpace M] {n k : ℕ} {f : M → ℝ} {c ε₀ ε₁ : ℝ}
   (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
   (h₀ : 0 ≤ ε₀) (hε : ε₀ ≤ ε₁)
-  (hball₁ : closedBall 0 √ε₁ ⊆ ψ.target)
+  (hball₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
   (hchart : ∀ y ∈ ψ.source,
     f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
 
@@ -49,8 +49,9 @@ variable {M : Type u} [TopologicalSpace M] {n k : ℕ} {f : M → ℝ} {c ε₀ 
 higher of their two lower sublevels. The homotopy runs radially from the smaller
 sphere to the larger sphere. No regularity or compactness of the band is needed. -/
 theorem homotopic_morseAttachingMap_comp_sublevelInclusion :
-    let hball₀ : closedBall 0 √ε₀ ⊆ ψ.target :=
-      (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε)).trans hball₁
+    let hball₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
+      (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans
+        hball₁
     (ψ.morseAttachingMap hk h₀ hball₀ hchart).hom.Homotopic
       ((TauCeti.sublevelInclusion f (c - ε₁) (c - ε₀) (sub_le_sub_left hε c)).comp
         (ψ.morseAttachingMap hk (h₀.trans hε) hball₁ hchart).hom) := by
@@ -91,8 +92,9 @@ theorem homotopic_morseAttachingMap_comp_retraction
     (r : C({x : M | f x ≤ c - ε₀}, {x : M | f x ≤ c - ε₁}))
     (hr : ∀ x, r (TauCeti.sublevelInclusion f (c - ε₁) (c - ε₀)
       (sub_le_sub_left hε c) x) = x) :
-    let hball₀ : closedBall 0 √ε₀ ⊆ ψ.target :=
-      (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε)).trans hball₁
+    let hball₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
+      (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans
+        hball₁
     (r.comp (ψ.morseAttachingMap hk h₀ hball₀ hchart).hom).Homotopic
       (ψ.morseAttachingMap hk (h₀.trans hε) hball₁ hchart).hom := by
   have H := (ContinuousMap.Homotopic.refl r).comp
@@ -116,13 +118,15 @@ attaching maps is in `{f ≤ c - ε₁}`, and the sublevel deformation fixes tha
 sublevel pointwise. Width zero and index zero are allowed. -/
 theorem exists_morseAttachingMap_change_width (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (h₀ : 0 ≤ ε₀) (hε : ε₀ ≤ ε₁) (hball₁ : closedBall 0 √ε₁ ⊆ ψ.target)
+    (h₀ : 0 ≤ ε₀) (hε : ε₀ ≤ ε₁)
+    (hball₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hchart : ∀ y ∈ ψ.source,
       f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (hcompact : IsCompact (f ⁻¹' Icc (c - ε₁) (c - ε₀)))
     (hreg : ∀ x, c - ε₁ ≤ f x → f x ≤ c - ε₀ → mfderiv Iₘ 𝓘(ℝ) f x ≠ 0) :
-    let hball₀ : closedBall 0 √ε₀ ⊆ ψ.target :=
-      (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε)).trans hball₁
+    let hball₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
+      (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans
+        hball₁
     let j := sublevelInclusion f (c - ε₁) (c - ε₀) (sub_le_sub_left hε c)
     ∃ r : C({x : M | f x ≤ c - ε₀}, {x : M | f x ≤ c - ε₁}),
       (∀ x, r (j x) = x) ∧

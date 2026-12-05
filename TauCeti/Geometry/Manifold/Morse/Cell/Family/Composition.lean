@@ -100,6 +100,9 @@ private theorem exists_leftInverse_fiberwiseCellComparison_const [LocallyCompact
   -- Milnor's cell attachment theorem gives a left inverse of the comparison map of `φ`.
   obtain ⟨g', hg', -⟩ :=
     exists_morseCellAttachment_deformation hfs φ hφ k hk hε hballφ hfφ hcompact hcrit
+  have hdiscφ (i : ι) :
+      closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target :=
+    inter_subset_left.trans (hballφ' i)
   -- It is a left inverse over `P` of the comparison map of the constant family. The apply lemmas
   -- below are used as terms: `hballφ'` and `hfφ` speak of `(φ i).target` and `φ i`, which agree
   -- with those of `(φ i).toOpenPartialHomeomorph` only after unfolding `toOpenPartialHomeomorph`,
@@ -109,28 +112,28 @@ private theorem exists_leftInverse_fiberwiseCellComparison_const [LocallyCompact
   have he (i : ι) (p : P) (s : TopCat.diskBoundary.{u} (k i)) :
       morseFamilyAttachingMap φ' k hk hε.le (fun _ ↦ hballφ') (fun _ ↦ hfφ) hsφ i (p, s) =
         e ((Sigma.desc fun i ↦ (φ i).toOpenPartialHomeomorph.morseAttachingMap (hk i) hε.le
-          (hballφ' i) (hfφ i)) (Sigma.ι (fun i ↦ TopCat.diskBoundary.{u} (k i)) i s)) := by
+          (hdiscφ i) (hfφ i)) (Sigma.ι (fun i ↦ TopCat.diskBoundary.{u} (k i)) i s)) := by
     rw [← ConcreteCategory.comp_apply, Sigma.ι_comp_desc]
     exact Subtype.ext (Subtype.ext (coe_morseFamilyAttachingMap_apply ..))
-  have hX := isPushout_morseCellAttachment (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hballφ'
+  have hX := isPushout_morseCellAttachment (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hdiscφ
     hfφ hε.le
   have hes : Function.Surjective e := fun y ↦ ⟨⟨y.val.val, y.property⟩, rfl⟩
   have hgZ (z : {x | f x ≤ c - ε}) :
-      g' (e z) = morseCellAttachmentIncl _ k hk hε.le hballφ' hfφ z :=
-    (congrArg g' (Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl _ k hk hballφ'
+      g' (e z) = morseCellAttachmentIncl _ k hk hε.le hdiscφ hfφ z :=
+    (congrArg g' (Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl _ k hk hdiscφ
       hfφ hε.le z).symm)).trans (hg' _)
   have hgχ (i : ι) (p : P) (w : TopCat.disk.{u} (k i)) :
       g' (morseFamilyCharacteristicMap φ' k hk hε.le (fun _ ↦ hballφ') (fun _ ↦ hfφ) hsφ i (p, w)) =
-        Sigma.desc (morseCellAttachmentCell _ k hk hε.le hballφ' hfφ)
+        Sigma.desc (morseCellAttachmentCell _ k hk hε.le hdiscφ hfφ)
           (Sigma.ι (fun i ↦ TopCat.disk.{u} (k i)) i w) := by
     have hχ : morseFamilyCharacteristicMap φ' k hk hε.le (fun _ ↦ hballφ') (fun _ ↦ hfφ) hsφ i
-        (p, w) = morseCellComparison (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hε.le hballφ' hfφ
-          (morseCellAttachmentCell (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hε.le hballφ'
+        (p, w) = morseCellComparison (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hε.le hdiscφ hfφ
+          (morseCellAttachmentCell (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hε.le hdiscφ
             hfφ i w) :=
       Subtype.ext ((congrArg Subtype.val (morseFamilyCharacteristicMap_apply φ' k hk hε.le
         (fun _ ↦ hballφ') (fun _ ↦ hfφ) hsφ i (p, w))).trans
-        ((OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hballφ' i) (hfφ i) (hk i) hε.le
-          w).trans (coe_morseCellComparison_morseCellAttachmentCell _ k hk hballφ' hfφ hε.le i
+        ((OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdiscφ i) (hfφ i) (hk i) hε.le
+          w).trans (coe_morseCellComparison_morseCellAttachmentCell _ k hk hdiscφ hfφ hε.le i
             w).symm))
     rw [← ConcreteCategory.comp_apply, Sigma.ι_comp_desc, hχ]
     exact hg' _

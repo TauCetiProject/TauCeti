@@ -86,7 +86,8 @@ attaching the cells to `M_{c-ε}` along the same attaching maps, as
 equivalent to `M_{c+ε}` by a homotopy equivalence which is the inclusion on `M_{c-ε}`. -/
 private theorem exists_homotopyEquiv_sigmaDiskAdjunctionSpace_of_leftInverse
     (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
-    (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (hε : 0 ≤ ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
     {g : C({x | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf)}
     (hg : LeftInverse g (morseCellComparison φ k hk hε hball hf))
@@ -149,11 +150,11 @@ theorem IsMorse.exists_homotopyEquiv_sigmaDiskAdjunctionSpace (hf : IsMorse I f)
                   (univ : Set (TopCat.disk.{u} (manifoldMorseIndex I f p))))
                 (sigmaDiskAttachingMap fun p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) ↦ r.comp
                   ((ψ p).toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank
-                    hε.le (hball p) (hψ p)).hom) ≃ₕ {x | f x ≤ b},
+                    hε.le (inter_subset_left.trans (hball p)) (hψ p)).hom) ≃ₕ {x | f x ≤ b},
               ∀ z, (e (pushout.inr (relCWBaseInclusion _) (TopCat.ofHom (sigmaDiskAttachingMap
                 fun p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) ↦ r.comp
                   ((ψ p).toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank
-                    hε.le (hball p) (hψ p)).hom)) z) : M) = z := by
+                    hε.le (inter_subset_left.trans (hball p)) (hψ p)).hom)) z) : M) = z := by
   set k := fun p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) ↦ manifoldMorseIndex I f p
   have hδ : 0 < min (c - a) (b - c) := lt_min (by linarith) (by linarith)
   have hδa := min_le_left (c - a) (b - c)
@@ -165,10 +166,11 @@ theorem IsMorse.exists_homotopyEquiv_sigmaDiskAdjunctionSpace (hf : IsMorse I f)
   have hεa : a ≤ c - ε := by linarith
   have hεb : c + ε ≤ b := by linarith
   set α := fun p ↦ ((ψ p).toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank
-    hε.le (hball p) (hψ p)).hom
+    hε.le (inter_subset_left.trans (hball p)) (hψ p)).hom
   -- Attaching the cells to `M_{c-ε}` gives a space homotopy equivalent to `M_{c+ε}`.
   obtain ⟨e₁, he₁⟩ := exists_homotopyEquiv_sigmaDiskAdjunctionSpace_of_leftInverse
-    (fun p ↦ (ψ p).toOpenPartialHomeomorph) k _ hε.le hball hψ hg hΦ.homotopic.symm
+    (fun p ↦ (ψ p).toOpenPartialHomeomorph) k _ hε.le (fun p ↦ inter_subset_left.trans (hball p)) hψ
+    hg hΦ.homotopic.symm
   -- Move the attachment across the collars `f⁻¹[a, c - ε]` and `f⁻¹[c + ε, b]`.
   obtain ⟨r, hr, H⟩ :=
     exists_homotopyEquiv_pushout_comp_sublevelRetraction_of_isCompact_preimage_Icc hf.contMDiff

@@ -187,6 +187,13 @@ variable (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k :
   (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
   (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
 
+variable {φ k} in
+include hball in
+/-- The negative discs of the charts `φ i` lie in their targets. -/
+private theorem negativeDisc_subset (i : ι) :
+    closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target :=
+  inter_subset_left.trans (hball i)
+
 /-- The attaching maps of the cells of `φ`, as a constant family over `P`. -/
 private abbrev constAttachingMap :=
   morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hball) (fun _ ↦ hf)
@@ -207,7 +214,7 @@ private def constCellFamily (i : ι) : TopCat.disk.{u} (k i) ⟶
     (ContinuousMap.prodSwap : C(TopCat.disk.{u} (k i) × P, P × TopCat.disk.{u} (k i)))))
 
 private theorem morseAttachingMap_comp_constInclFamily (i : ι) :
-    (φ i).morseAttachingMap (hk i) hε (hball i) (hf i) ≫
+    (φ i).morseAttachingMap (hk i) hε (negativeDisc_subset hball i) (hf i) ≫
         constInclFamily (P := P) φ k hk hε hball hf =
       TopCat.diskBoundaryInclusion (k i) ≫ constCellFamily φ k hk hε hball hf i := by
   ext s p
@@ -216,34 +223,40 @@ private theorem morseAttachingMap_comp_constInclFamily (i : ι) :
   -- `TopCat.hom_ofHom` and `ConcreteCategory.hom_ofHom` do not match it syntactically.
   change fiberwiseCellAttachmentIncl _
       (p, sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)
-        ((φ i).morseAttachingMap (hk i) hε (hball i) (hf i) s)) =
+        ((φ i).morseAttachingMap (hk i) hε (negativeDisc_subset hball i) (hf i) s)) =
     fiberwiseCellAttachmentCell _ i (p, TopCat.diskBoundaryInclusion (k i) s)
   rw [← morseFamilyAttachingMap_const_apply φ k hk hε hball hf i p,
     fiberwiseCellAttachmentCell_diskBoundaryInclusion]
 
 /-- The map from the cell attachment of `φ` to the maps from `P` to the fiberwise cell attachment
 of the constant family `fun _ ↦ φ`, sending `z` to `p ↦ (p, z)`. -/
-private def morseCellAttachmentToConst : morseCellAttachment φ k hk hε hball hf ⟶
+private def morseCellAttachmentToConst :
+    morseCellAttachment φ k hk hε (negativeDisc_subset hball) hf ⟶
     TopCat.of C(P, fiberwiseCellAttachment (constAttachingMap (P := P) φ k hk hε hball hf)) :=
-  morseCellAttachmentDesc φ k hk hε hball hf (constInclFamily φ k hk hε hball hf)
+  morseCellAttachmentDesc φ k hk hε (negativeDisc_subset hball) hf
+    (constInclFamily φ k hk hε hball hf)
     (constCellFamily φ k hk hε hball hf) (morseAttachingMap_comp_constInclFamily φ k hk hε hball hf)
 
 private theorem morseCellAttachmentToConst_morseCellAttachmentIncl (x : {x : M | f x ≤ c - ε})
     (p : P) :
-    morseCellAttachmentToConst φ k hk hε hball hf (morseCellAttachmentIncl φ k hk hε hball hf x) p =
+    morseCellAttachmentToConst φ k hk hε hball hf (morseCellAttachmentIncl φ k hk hε
+      (negativeDisc_subset hball) hf x) p =
       fiberwiseCellAttachmentIncl _
         (p, sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith) x) := by
-  have h := ConcreteCategory.congr_hom (morseCellAttachmentIncl_desc φ k hk hball hf hε
+  have h := ConcreteCategory.congr_hom (morseCellAttachmentIncl_desc φ k hk
+    (negativeDisc_subset hball) hf hε
     (constInclFamily (P := P) φ k hk hε hball hf) (constCellFamily φ k hk hε hball hf)
     (morseAttachingMap_comp_constInclFamily φ k hk hε hball hf)) x
   exact ContinuousMap.congr_fun h p
 
 private theorem morseCellAttachmentToConst_morseCellAttachmentCell (i : ι)
     (w : TopCat.disk.{u} (k i)) (p : P) :
-    morseCellAttachmentToConst φ k hk hε hball hf (morseCellAttachmentCell φ k hk hε hball hf i w)
+    morseCellAttachmentToConst φ k hk hε hball hf (morseCellAttachmentCell φ k hk hε
+      (negativeDisc_subset hball) hf i w)
         p =
       fiberwiseCellAttachmentCell _ i (p, w) := by
-  have h := ConcreteCategory.congr_hom (morseCellAttachmentCell_desc φ k hk hball hf hε
+  have h := ConcreteCategory.congr_hom (morseCellAttachmentCell_desc φ k hk
+    (negativeDisc_subset hball) hf hε
     (constInclFamily (P := P) φ k hk hε hball hf) (constCellFamily φ k hk hε hball hf)
     (morseAttachingMap_comp_constInclFamily φ k hk hε hball hf) i) w
   exact ContinuousMap.congr_fun h p
@@ -251,31 +264,34 @@ private theorem morseCellAttachmentToConst_morseCellAttachmentCell (i : ι)
 /-- Over `p`, the comparison map of the constant family reads `p ↦ (p, z)` as `(p, Φ z)`, for the
 comparison map `Φ` of `φ`. -/
 private theorem fiberwiseCellComparison_morseCellAttachmentToConst
-    (z : morseCellAttachment φ k hk hε hball hf) (p : P) :
+    (z : morseCellAttachment φ k hk hε (negativeDisc_subset hball) hf) (p : P) :
     fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hball)
         (fun _ ↦ hf) (continuousOn_symm_const φ hball))
         (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)
         (morseCellAttachmentToConst φ k hk hε hball hf z p) =
-      (p, morseCellComparison φ k hk hε hball hf z) := by
+      (p, morseCellComparison φ k hk hε (negativeDisc_subset hball) hf z) := by
   obtain ⟨x, rfl⟩ | hz :=
-    (range_morseCellAttachmentIncl_union_iUnion_range_morseCellAttachmentCell φ k hk hball hf
+    (range_morseCellAttachmentIncl_union_iUnion_range_morseCellAttachmentCell φ k hk
+      (negativeDisc_subset hball) hf
       hε).symm ▸ mem_univ z
   · rw [morseCellAttachmentToConst_morseCellAttachmentIncl,
       fiberwiseCellComparison_fiberwiseCellAttachmentIncl]
     exact Prod.ext rfl (Subtype.ext ((coe_coe_sublevelInclusionHomeomorph_apply f _ x).trans
-      (coe_morseCellComparison_morseCellAttachmentIncl φ k hk hball hf hε x).symm))
+      (coe_morseCellComparison_morseCellAttachmentIncl φ k hk
+        (negativeDisc_subset hball) hf hε x).symm))
   · obtain ⟨i, w, rfl⟩ := mem_iUnion.1 hz
     rw [morseCellAttachmentToConst_morseCellAttachmentCell,
       fiberwiseCellComparison_fiberwiseCellAttachmentCell]
     refine Prod.ext rfl ?_
     rw [morseFamilyCharacteristicMap_apply]
     exact (ConcreteCategory.congr_hom
-      (morseCellAttachmentCell_comp_morseCellComparison φ k hk hball hf hε i) w).symm
+      (morseCellAttachmentCell_comp_morseCellComparison φ k hk
+        (negativeDisc_subset hball) hf hε i) w).symm
 
 /-- The map `(p, y) ↦ (p, g y)` from `P × M_{c+ε}` to the fiberwise cell attachment of the
 constant family `fun _ ↦ φ`, for a map `g` from `M_{c+ε}` to the cell attachment of `φ`. -/
 private def constLeftInverse [LocallyCompactSpace P]
-    (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf)) :
+    (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε (negativeDisc_subset hball) hf)) :
     C(P × {x : M | f x ≤ c + ε}, fiberwiseCellAttachment
       (morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hball) (fun _ ↦ hf)
         (continuousOn_symm_const φ hball))) :=
@@ -283,7 +299,7 @@ private def constLeftInverse [LocallyCompactSpace P]
     ContinuousMap.prodSwap
 
 private theorem constLeftInverse_apply [LocallyCompactSpace P]
-    (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf))
+    (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε (negativeDisc_subset hball) hf))
     (y : P × {x : M | f x ≤ c + ε}) :
     constLeftInverse φ k hk hε hball hf g y = morseCellAttachmentToConst φ k hk hε hball hf (g y.2)
       y.1 :=
@@ -292,8 +308,8 @@ private theorem constLeftInverse_apply [LocallyCompactSpace P]
 /-- A left inverse of the comparison map of `φ` gives a left inverse of the comparison map of the
 constant family `fun _ ↦ φ`. -/
 private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
-    {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf)}
-    (hg : LeftInverse g (morseCellComparison φ k hk hε hball hf))
+    {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε (negativeDisc_subset hball) hf)}
+    (hg : LeftInverse g (morseCellComparison φ k hk hε (negativeDisc_subset hball) hf))
     (z : fiberwiseCellAttachment (morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hball)
       (fun _ ↦ hf) (continuousOn_symm_const φ hball))) :
     constLeftInverse φ k hk hε hball hf g (fiberwiseCellComparison _
@@ -303,9 +319,11 @@ private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
   refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
   · rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl, constLeftInverse_apply]
     have hx : (x.2 : {x : M | f x ≤ c + ε}) =
-        morseCellComparison φ k hk hε hball hf (morseCellAttachmentIncl φ k hk hε hball hf
+        morseCellComparison φ k hk hε (negativeDisc_subset hball) hf
+          (morseCellAttachmentIncl φ k hk hε (negativeDisc_subset hball) hf
           ⟨x.2.val.val, x.2.property⟩) :=
-      Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl φ k hk hball hf hε
+      Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl φ k hk
+        (negativeDisc_subset hball) hf hε
         ⟨x.2.val.val, x.2.property⟩).symm
     rw [hx, hg, morseCellAttachmentToConst_morseCellAttachmentIncl]
     exact congrArg _ (Prod.ext rfl (Subtype.ext (Subtype.ext
@@ -313,15 +331,16 @@ private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
   · rw [fiberwiseCellComparison_fiberwiseCellAttachmentCell, constLeftInverse_apply]
     have hx : morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hball) (fun _ ↦ hf)
         (continuousOn_symm_const φ hball) i x =
-          morseCellComparison φ k hk hε hball hf
-            (morseCellAttachmentCell φ k hk hε hball hf i x.2) :=
+          morseCellComparison φ k hk hε (negativeDisc_subset hball) hf
+            (morseCellAttachmentCell φ k hk hε (negativeDisc_subset hball) hf i x.2) :=
       (morseFamilyCharacteristicMap_apply ..).trans (ConcreteCategory.congr_hom
-        (morseCellAttachmentCell_comp_morseCellComparison φ k hk hball hf hε i) x.2).symm
+        (morseCellAttachmentCell_comp_morseCellComparison φ k hk
+          (negativeDisc_subset hball) hf hε i) x.2).symm
     rw [hx, hg, morseCellAttachmentToConst_morseCellAttachmentCell]
 
 /-- The map `(p, y) ↦ (p, g y)` lies over `P`. -/
 private theorem fiberwiseCellAttachmentProj_constLeftInverse [LocallyCompactSpace P]
-    (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf))
+    (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε (negativeDisc_subset hball) hf))
     (y : P × {x : M | f x ≤ c + ε}) :
     fiberwiseCellAttachmentProj _ (constLeftInverse φ k hk hε hball hf g y) = y.1 := by
   rw [← fst_fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε
@@ -332,8 +351,8 @@ private theorem fiberwiseCellAttachmentProj_constLeftInverse [LocallyCompactSpac
 /-- On `P × M_{c-ε}`, the map `(p, y) ↦ (p, g y)` is the inclusion, when `g` is a left inverse of
 the comparison map of `φ`. -/
 private theorem constLeftInverse_of_le [LocallyCompactSpace P]
-    {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf)}
-    (hg : LeftInverse g (morseCellComparison φ k hk hε hball hf)) (p : P)
+    {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε (negativeDisc_subset hball) hf)}
+    (hg : LeftInverse g (morseCellComparison φ k hk hε (negativeDisc_subset hball) hf)) (p : P)
     (y : {y : {x : M | f x ≤ c + ε} | f y ≤ c - ε}) :
     constLeftInverse φ k hk hε hball hf g (p, y) = fiberwiseCellAttachmentIncl _ (p, y) := by
   have h := constLeftInverse_fiberwiseCellComparison φ k hk hε hball hf hg
@@ -344,9 +363,11 @@ private theorem constLeftInverse_of_le [LocallyCompactSpace P]
 then `(p, y) ↦ Φφ (p, g y)` is homotopic to the identity relative to the points over `M_{c-ε}`, by
 a homotopy over `P`, for the comparison map `Φφ` of the constant family `fun _ ↦ φ`. -/
 private theorem exists_homotopyRel_fiberwiseCellComparison_comp_constLeftInverse
-    [LocallyCompactSpace P] (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf))
-    (H : (ContinuousMap.id _).HomotopyRel ((morseCellComparison φ k hk hε hball hf).hom.comp g)
-      (range (morseCellComparison φ k hk hε hball hf))) :
+    [LocallyCompactSpace P] (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε
+      (negativeDisc_subset hball) hf))
+    (H : (ContinuousMap.id _).HomotopyRel ((morseCellComparison φ k hk hε
+      (negativeDisc_subset hball) hf).hom.comp g)
+      (range (morseCellComparison φ k hk hε (negativeDisc_subset hball) hf))) :
     ∃ G : ((fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε
           (fun _ ↦ hball) (fun _ ↦ hf) (continuousOn_symm_const φ hball))
           (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)).hom.comp
@@ -362,10 +383,12 @@ private theorem exists_homotopyRel_fiberwiseCellComparison_comp_constLeftInverse
                   (ContinuousMap.ext fun y ↦ (hΦL y).symm) (ContinuousMap.ext fun _ ↦ rfl)
             prop' := fun t y hy ↦ ?_ }, fun _ _ ↦ rfl⟩
   -- On the points over `M_{c-ε}`, `H` is constant, equal to `Φ ∘ g`.
-  have hy' : y.2 ∈ range (morseCellComparison φ k hk hε hball hf) :=
-    ⟨morseCellAttachmentIncl φ k hk hε hball hf ⟨y.2, hy⟩,
-      Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl φ k hk hball hf hε _)⟩
-  have h : (y.1, H.symm (t, y.2)) = (y.1, morseCellComparison φ k hk hε hball hf (g y.2)) := by
+  have hy' : y.2 ∈ range (morseCellComparison φ k hk hε (negativeDisc_subset hball) hf) :=
+    ⟨morseCellAttachmentIncl φ k hk hε (negativeDisc_subset hball) hf ⟨y.2, hy⟩,
+      Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl φ k hk
+        (negativeDisc_subset hball) hf hε _)⟩
+  have h : (y.1, H.symm (t, y.2)) = (y.1, morseCellComparison φ k hk hε
+    (negativeDisc_subset hball) hf (g y.2)) := by
     rw [H.symm.eq_fst t hy', ContinuousMap.comp_apply]
   exact h.trans (hΦL y).symm
 
