@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import TauCeti.Probability.Kernel.Invariant
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
@@ -58,56 +58,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-namespace Probability
-
-variable {X : Type*} {m : MeasurableSpace X} [mX : MeasurableSpace X] [StandardBorelSpace X]
-  {μ : Measure X} [IsFiniteMeasure μ]
-
-/-- The conditional expectations of measurable indicators determine an almost surely
-probability-valued family up to almost-everywhere equality with the conditional expectation
-kernel. -/
-theorem ae_eq_condExpKernel_of_indicator (hm : m ≤ mX) {ν : X → Measure X}
-    (hν : ∀ᵐ x ∂μ, IsProbabilityMeasure (ν x))
-    (h : ∀ s : Set X, MeasurableSet s →
-      μ[s.indicator (fun _ ↦ (1 : ℝ)) | m] =ᵐ[μ] fun x ↦ (ν x).real s) :
-    ∀ᵐ x ∂μ, ν x = condExpKernel μ m x := by
-  classical
-  let Q (x : X) : ProbabilityMeasure X := ⟨condExpKernel μ m x, inferInstance⟩
-  let P (x : X) : ProbabilityMeasure X :=
-    if hx : IsProbabilityMeasure (ν x) then ⟨ν x, hx⟩ else Q x
-  have he : P =ᵐ[μ] Q := by
-    apply ProbabilityMeasure.ae_eq_of_forall_apply_ae_eq
-    intro s hs
-    have hi : Integrable (s.indicator (fun _ ↦ (1 : ℝ))) μ :=
-      (integrable_const _).indicator hs
-    filter_upwards [hν, h s hs, condExp_ae_eq_integral_condExpKernel hm hi] with x hprob hx hy
-    have hm : (ν x) s = condExpKernel μ m x s :=
-      (measureReal_eq_measureReal_iff (measure_ne_top _ _) (measure_ne_top _ _)).1
-        (hx.symm.trans (hy.trans (integral_indicator_one hs)))
-    simpa [P, hprob, Q] using hm
-  filter_upwards [hν, he] with x hprob hx
-  simpa [P, hprob, Q] using congrArg (fun p : ProbabilityMeasure X ↦ (p : Measure X)) hx
-
-omit [StandardBorelSpace X] in
-/-- If every set of the sub-σ-algebra `m` is null or conull, the conditional expectation on `m`
-of any function is almost everywhere its constant integral. -/
-theorem condExp_ae_eq_integral_of_forall_eventuallyConst {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} [IsProbabilityMeasure μ] (hm : m ≤ mX)
-    (htriv : ∀ s, MeasurableSet[m] s → μ s = 0 ∨ μ sᶜ = 0) (f : X → E) :
-    μ[f | m] =ᵐ[μ] fun _ ↦ ∫ y, f y ∂μ := by
-  by_cases hf : Integrable f μ
-  case neg =>
-    rw [condExp_of_not_integrable hf, integral_undef hf]
-    rfl
-  refine (ae_eq_condExp_of_forall_setIntegral_eq hm hf (fun _ _ _ ↦ integrableOn_const)
-    (fun s hs _ ↦ ?_) stronglyMeasurable_const.aestronglyMeasurable).symm
-  rcases htriv s hs with h0 | hfull
-  · rw [setIntegral_measure_zero _ h0, setIntegral_measure_zero _ h0]
-  · rw [Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr hfull), integral_const,
-      probReal_univ, one_smul]
-
-end Probability
-
 variable {M X : Type*} [MeasurableSpace X] [StandardBorelSpace X] [SMul M X]
   {μ : Measure X} [IsFiniteMeasure μ]
 
@@ -134,11 +84,8 @@ theorem actionComponentKernel_comp_trim :
 
 /-- Each measurable event has measure equal to its average over the component laws. -/
 theorem measure_eq_lintegral_actionComponentKernel {s : Set X} (hs : MeasurableSet s) :
-    μ s = ∫⁻ x, actionComponentKernel M μ x s ∂μ := by
-  have h := congrArg (fun ν : Measure X ↦ ν s) (actionComponentKernel_comp_trim M μ)
-  rw [Measure.bind_apply hs (Kernel.aemeasurable _),
-    lintegral_trim (aeSMulInvariants_le (M := M) (μ := μ)) (Kernel.measurable_coe _ hs)] at h
-  exact h.symm
+    μ s = ∫⁻ x, actionComponentKernel M μ x s ∂μ :=
+  Probability.measure_eq_lintegral_condExpKernel (aeSMulInvariants_le (M := M) (μ := μ)) hs
 
 /-- The integral of an integrable observable is the average of its component integrals. -/
 theorem integral_eq_integral_actionComponentKernel {F : Type*} [NormedAddCommGroup F]
@@ -194,15 +141,16 @@ every component law is `μ`. -/
 theorem ae_actionComponentKernel_eq_of_ergodicSMul {μ : Measure X} [IsProbabilityMeasure μ]
     [SMulInvariantMeasure M X μ] (hμ : ErgodicSMul M X μ) :
     ∀ᵐ x ∂μ, actionComponentKernel M μ x = μ := by
-  have htriv (s : Set X) (hs : MeasurableSet[aeSMulInvariants M μ] s) : μ s = 0 ∨ μ sᶜ = 0 := by
+  have htriv (s : Set X) (hs : MeasurableSet[aeSMulInvariants M μ] s) : μ s = 0 ∨ μ s = 1 := by
     rcases eventuallyEmptyOrUniv_iff.1 (ergodicSMul_iff_aeSMulInvariants.1 hμ s hs) with h | h
-    · exact .inr (mem_ae_iff.1 h)
+    · exact .inr ((prob_compl_eq_zero_iff (measurableSet_aeSMulInvariants.1 hs).1).1
+        (mem_ae_iff.1 h))
     · exact .inl (measure_eq_zero_iff_ae_notMem.2 h)
   have h := ae_eq_actionComponentKernel_of_indicator (M := M) (μ := μ) (ν := fun _ ↦ μ)
     (.of_forall fun _ ↦ inferInstance) fun s hs ↦
-      (Probability.condExp_ae_eq_integral_of_forall_eventuallyConst
-        (aeSMulInvariants_le (M := M) (μ := μ)) htriv
-        _).trans (.of_forall fun _ ↦ integral_indicator_one hs)
+      (MeasureTheory.condExp_ae_eq_integral_of_forall_zero_or_one
+        (aeSMulInvariants_le (M := M) (μ := μ)) htriv _).trans
+        (.of_forall fun _ ↦ integral_indicator_one hs)
   exact h.mono fun _ hx ↦ hx.symm
 
 variable [MeasurableSpace M] [MeasurableSMul M X] [SMulInvariantMeasure M X μ]
