@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Regularity of differentials applied to sections and of derivatives in families
@@ -118,6 +119,30 @@ theorem ContMDiff.mfderiv_apply_sectionAlong (hf : ContMDiff I J m f)
   fun x ↦ (hf (b x)).mfderiv_apply_sectionAlong (hs x) hnm
 
 end SectionAlong
+
+section ModelSectionAlong
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F D : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  {f : E → N} {b s : D → E} {x : D} {m n : ℕ∞ω}
+
+/-- In model-space coordinates, applying the differential to a varying vector gives a regular
+tangent field along the composite, with the usual loss of one derivative. -/
+theorem ContMDiffAt.mfderiv_apply_modelSpace (hf : ContMDiffAt 𝓘(𝕜, E) J m f (b x))
+    (hb : ContDiffAt 𝕜 n b x) (hs : ContDiffAt 𝕜 n s x) (hnm : n + 1 ≤ m) :
+    ContMDiffAt 𝓘(𝕜, D) J.tangent n
+      (fun y ↦ Bundle.TotalSpace.mk' F (f (b y)) (mfderiv 𝓘(𝕜, E) J f (b y) (s y))) x := by
+  have hpair : ContMDiffAt 𝓘(𝕜, D) 𝓘(𝕜, E).tangent n (fun y ↦ (b y, s y)) x :=
+    hb.contMDiffAt.prodMk hs.contMDiffAt
+  rw [chartedSpaceSelf_prod] at hpair
+  have hsection := contMDiff_tangentBundleModelSpaceHomeomorph_symm.contMDiffAt.comp x hpair
+  rw [tangentBundleModelSpaceHomeomorph_coe_symm] at hsection
+  exact hf.mfderiv_apply_sectionAlong hsection hnm
+
+end ModelSectionAlong
 
 section Family
 
