@@ -79,8 +79,12 @@ In Taubes's passage from Seiberg–Witten solutions to pseudoholomorphic curves,
 curvature currents near a curve are approximately positive for the dilated structure `J_a`, which
 converges to the normal linearization `J_N` at rate `O(a)`
 (`TauCeti.exists_forall_norm_normalDilation_sub_normalLinearization_le_of_isOpen`). Neither `J_a`
-nor `J_N` is in general orthogonal for the fixed rescaled metric. A form `Ω` taming `J_N`
-(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`) also tames `J_a` once `a` is
+nor `J_N` is in general orthogonal for the fixed rescaled metric. These estimates need a
+two-vector `Ω ∈ ⋀² V` taming `J_N`. What is available so far is a taming *bilinear form* `b` for
+`J_N`, not necessarily antisymmetric
+(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`). Its antisymmetrisation still
+tames `J_N` with half the constant, since `b(J v, v) ≤ -c₀ ‖J v‖²`, but the step from `b` to a
+two-vector `Ω` remains to be supplied. A two-vector `Ω` taming `J_N` also tames `J_a` once `a` is
 small, since `Ω(v, J_a v) ≥ Ω(v, J_N v) - ‖Ω‖ ‖v‖ ‖J_a v - J_N v‖`. With `J = J_a` and `J' = J_N`,
 these estimates then bound the cone defect for `J_N` by `1 + O(a)` times the cone defect for `J_a`
 plus `O(a)` times the mass. The cone defect for `J_N` and the pairing with a taming form of `J_N`
@@ -311,19 +315,12 @@ theorem complexLineCone_eq_positiveCone (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w�
 
 /-! ### Positive `(1,1)`-forms and taming forms -/
 
-/-- **The Kähler two-vector tames an orthogonal almost complex structure** with constant `1`:
-`1 * ‖v‖² ≤ ⟪ω, v ∧ J v⟫`, in the form of the taming hypotheses of this file. In fact
-`⟪ω, v ∧ J v⟫ = ‖v‖²`. -/
-theorem one_mul_norm_sq_le_inner_kahlerForm_ιMulti (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (v : V) :
-    1 * ‖v‖ ^ 2 ≤ ⟪J.kahlerForm, ιMulti ℝ 2 ![v, J v]⟫ := by
-  rw [one_mul, inner_kahlerForm_ιMulti hJ, hJ, real_inner_self_eq_norm_sq]
-
 /-- **The norm of a positive `(1,1)`-form is at most its pairing with `ω`**: `‖κ‖ ≤ ⟪ω, κ⟫`, for
 an orthogonal complex structure. -/
 theorem norm_le_inner_kahlerForm_of_mem_positiveCone (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
     {κ : ⋀[ℝ]^2 V} (hκ : κ ∈ J.positiveCone) : ‖κ‖ ≤ ⟪J.kahlerForm, κ⟫ := by
   simpa using mul_norm_le_mul_inner_of_mem_complexLineCone zero_le_one
-    (one_mul_norm_sq_le_inner_kahlerForm_ιMulti hJ)
+    (fun v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self hJ v).ge)
     (fun v ↦ (norm_apply hJ v).trans_le (one_mul _).ge)
     ((complexLineCone_eq_positiveCone hJ).ge hκ)
 
@@ -341,8 +338,7 @@ theorem mul_inner_kahlerForm_le_inner_of_mem_positiveCone (hJ : ∀ v w, ⟪J v,
     (hκ : κ ∈ J.positiveCone) : c₀ * ⟪J.kahlerForm, κ⟫ ≤ ⟪Ω, κ⟫ := by
   have h := inner_nonneg_of_mem_positiveCone hJ (Ω := Ω - c₀ • J.kahlerForm)
     (fun v ↦ by
-      rw [inner_sub_left, real_inner_smul_left, inner_kahlerForm_ιMulti hJ, hJ,
-        real_inner_self_eq_norm_sq]
+      rw [inner_sub_left, real_inner_smul_left, inner_kahlerForm_ιMulti_self hJ]
       linarith [hΩ v]) hκ
   rw [inner_sub_left, real_inner_smul_left] at h
   linarith
@@ -467,7 +463,8 @@ theorem infDist_complexLineCone_le_of_mem_positiveCone (hJ : ∀ v w, ⟪J v, J 
     (hκ : κ ∈ J.positiveCone) :
     infDist κ (J'.complexLineCone : Set (⋀[ℝ]^2 V)) ≤ ε * ⟪J.kahlerForm, κ⟫ := by
   simpa using mul_infDist_complexLineCone_le_of_mem_complexLineCone zero_le_one
-    (one_mul_norm_sq_le_inner_kahlerForm_ιMulti hJ) hε ((complexLineCone_eq_positiveCone hJ).ge hκ)
+    (fun v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self hJ v).ge) hε
+    ((complexLineCone_eq_positiveCone hJ).ge hκ)
 
 /-- **Lipschitz dependence of the positive cone on the almost complex structure.** Let `J` be
 orthogonal and `J'` an arbitrary almost complex structure with `‖J' v - J v‖ ≤ ε ‖v‖` for every
@@ -484,7 +481,7 @@ theorem infDist_complexLineCone_le (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
       infDist η (J.positiveCone : Set (⋀[ℝ]^2 V)) +
         ε * ‖J.kahlerForm‖ * (‖η‖ + infDist η (J.positiveCone : Set (⋀[ℝ]^2 V))) := by
   simpa [← complexLineCone_eq_positiveCone hJ] using mul_infDist_complexLineCone_le zero_le_one
-    (one_mul_norm_sq_le_inner_kahlerForm_ιMulti hJ) le_rfl hε₀ hε η
+    (fun v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self hJ v).ge) le_rfl hε₀ hε η
 
 /-- **Lipschitz dependence of the positive cone on an orthogonal almost complex structure**: for
 orthogonal `J` and `J'` with `‖J' v - J v‖ ≤ ε ‖v‖`, `ε ≥ 0`,
@@ -550,7 +547,8 @@ theorem integral_infDist_complexLineCone_le {X : Type*} [MeasurableSpace X] {μ 
     (complexLineCone_eq_positiveCone (hJ x)).symm
   simp only [hcone] at hd ⊢
   simpa using mul_integral_infDist_complexLineCone_le zero_le_one
-    (fun x ↦ one_mul_norm_sq_le_inner_kahlerForm_ιMulti (hJ x)) (fun x ↦ (hω x).le) hε₀ hε hd hξ
+    (fun x v ↦ (one_mul _).trans_le (inner_kahlerForm_ιMulti_self (hJ x) v).ge)
+    (fun x ↦ (hω x).le) hε₀ hε hd hξ
 
 end Inner
 
