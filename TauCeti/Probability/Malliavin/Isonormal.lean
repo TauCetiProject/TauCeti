@@ -44,8 +44,8 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.isIsonormal_inner_stdGaussian`: on a finite-dimensional inner product space with its
   standard Gaussian measure, the coordinates `x ↦ ⟪h, x⟫` form an isonormal process.
-* `TauCeti.exists_isIsonormal`: every real inner product space `H` carries an isonormal process,
-  the coordinate process on `H → ℝ` under the Gaussian law with covariance kernel `⟪h, g⟫`.
+* `TauCeti.exists_isIsonormal`: every real inner product space `H` carries an isonormal process
+  on a probability space in the same universe.
 
 Linearity holds because `h ↦ W h` preserves inner products into `L²(P)`, and such a map is linear
 (`TauCeti.map_smul_add_smul_of_inner_map_map`).
@@ -212,9 +212,8 @@ theorem isIsonormal_inner_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerP
 
 universe u in
 /-- **Existence of isonormal processes.** Every real inner product space `H` carries an isonormal
-Gaussian process on a probability space in the same universe: the coordinate process on `H → ℝ`
-under the centred Gaussian law with covariance `⟪h, g⟫`, given by Kolmogorov's extension
-theorem. No separability or completeness of `H` is needed. -/
+Gaussian process on a probability space in the same universe. No separability or completeness
+of `H` is needed. -/
 theorem exists_isIsonormal (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℝ H] :
     ∃ (Ω : Type u) (_ : MeasurableSpace Ω) (P : Measure Ω) (W : H → Ω → ℝ),
       IsProbabilityMeasure P ∧ IsIsonormal W P := by
