@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.NormDet
 
@@ -199,5 +200,33 @@ theorem parametricAreaOn_eq_mapDirichletEnergyOn_of_ae
       (riemannianJacobian_eq_mapDirichletEnergyDensity_iff b f x).2 hx))
 
 end TauCeti
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti
+open scoped ContDiff
+
+variable {E F H M : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M]
+
+/-- For an explicitly supplied target metric `g`, the Jacobian of a parametrization is the
+square root of the determinant of the matrix of `g`-pairings of the images of the basis vectors
+under the differential. -/
+theorem riemannianJacobian_eq_sqrt_det_inner {n : ℕ∞ω} {ι : Type*}
+    [Fintype ι] [DecidableEq ι]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     riemannianJacobian (I := I) b f x) =
+      Real.sqrt (Matrix.of fun i j ↦
+        g.inner (f x) (mfderiv 𝓘(ℝ, F) I f x (b i)) (mfderiv 𝓘(ℝ, F) I f x (b j))).det := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let v (i : ι) := mfderiv 𝓘(ℝ, F) I f x (b i)
+  exact (riemannianJacobian_eq_sqrt_det_gram (I := I) b f x).trans
+    (congrArg (fun A : Matrix ι ι ℝ ↦ Real.sqrt A.det) (g.gram_eq_matrix_inner (f x) v))
+
+end Bundle.ContMDiffRiemannianMetric
 
 end
