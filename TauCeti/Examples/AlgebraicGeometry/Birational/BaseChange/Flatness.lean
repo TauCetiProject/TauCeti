@@ -32,7 +32,7 @@ open _root_.AlgebraicGeometry
 
 universe u
 
-variable (K : Type u) [Field K]
+variable (K : Type u) [CommRing K]
 
 /-- The inclusion `𝔾_m = Spec K[t, t⁻¹] → 𝔸¹_K = Spec K[t]`. -/
 noncomputable abbrev gmToAffineLine :
