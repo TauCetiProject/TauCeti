@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Boundary
 import TauCeti.RepresentationTheory.Stabilizer
+-- `OnePoint.mapGL_neg_one_smul` proves `coe_diamondBSymb_neg_one`.
+import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
 # Diamond operators on modular symbols
@@ -380,7 +382,7 @@ theorem coe_diamondBSymb_neg_one
     (diamondBSymb ρ (-1) ψ : OnePoint ℚ → V) = ρ (Gamma0.negOne N) ∘ (ψ : OnePoint ℚ → V) := by
   ext c
   rw [coe_diamondBSymb_apply ρ (Gamma0.negOne N) Gamma0Map_toHomUnits_negOne, Gamma0.negOne_inv,
-    Gamma0.coe_negOne, mapGL_neg_one_smul]
+    Gamma0.coe_negOne, OnePoint.mapGL_neg_one_smul]
   rfl
 
 end Diamond

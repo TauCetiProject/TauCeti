@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.BinaryForms
 public import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+-- The simp lemma `Matrix.SpecialLinearGroup.mapGL_neg` proves `degreeZeroRep_neg_one`.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -155,12 +156,6 @@ Not `@[simp]`: simp normalises `degreeZeroRep R g` to `degreeZeroGLRep R (mapGL 
 theorem coe_degreeZeroRep_apply (g : SL(2, ℤ)) (D : degreeZero R) :
     (degreeZeroRep R g D : R[OnePoint ℚ]) = divisorRep R g D := by
   rfl
-
-/-- The central element `-I` of `SL(2, S)` fixes every cusp.
-Not `@[simp]`: simp proves it from `mapGL_neg`, `map_one` and `OnePoint.neg_smul` (`simpNF`). -/
-theorem mapGL_neg_one_smul {S K : Type*} [CommRing S] [Field K] [DecidableEq K] [Algebra S K]
-    (c : OnePoint K) : mapGL K (-1 : SL(2, S)) • c = c := by
-  rw [mapGL_neg_one, OnePoint.neg_smul, one_smul]
 
 /-- The central element `-I` acts trivially on `Div⁰(ℙ¹(ℚ))`, since it fixes every cusp.
 Not `@[simp]`: simp rewrites the left-hand side with `degreeZeroRep_apply`. -/
