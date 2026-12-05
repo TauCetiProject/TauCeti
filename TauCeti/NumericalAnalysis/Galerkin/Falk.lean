@@ -78,10 +78,7 @@ theorem falk_error_le_of_abs_residual_le (A : V →L[ℝ] StrongDual ℝ V) (f :
     linarith [neg_le_abs (r (uh - v)), hρ (uh - v)]
   have hrd : -r d ≤ ρ d := (neg_le_abs _).trans (hρ d)
   have hAe : A e d ≤ ‖A‖ * ‖e‖ * ‖d‖ :=
-    calc
-      _ ≤ ‖(A e) d‖ := le_abs_self _
-      _ ≤ ‖A e‖ * ‖d‖ := (A e).le_opNorm d
-      _ ≤ _ := mul_le_mul_of_nonneg_right (A.le_opNorm e) (norm_nonneg _)
+    (le_abs_self _).trans (A.le_opNorm₂ e d)
   have hdis : A uh d - f d ≤ A uh e - f e := by
     have he : e = d + (vh - uh) := by simp only [e, d]; abel
     rw [he, map_add, map_add]
