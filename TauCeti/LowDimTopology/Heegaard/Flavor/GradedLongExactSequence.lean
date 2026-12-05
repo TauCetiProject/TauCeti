@@ -159,7 +159,7 @@ theorem isHomogeneous_hatToMinus (h : H.IsMaslovGrading χ gr) :
       (fun _ _ hx => by
         rw [minusGrading_piece] at hx
         simpa only [reduceU_apply, add_zero] using mapRange_constantCoeff_mem_hatGrading_piece hx)
-      (minusGrading_piece (H := H) (gr := gr) ▸ h.isHomogeneous_minusDifferential) (by norm_num)
+      (by rw [minusGrading_piece]; exact h.isHomogeneous_minusDifferential) (by norm_num)
       hd (LinearMap.lsmul_comp_comm _ X) isRegular_X.left.isSMulRegular.finsupp reduceU_surjective
       exact_X_smul_reduceU (reduceU_comp_minusDifferential hfin) hzq (LinearMap.mem_ker.mp hz)
   rw [hatToMinus_homologyπ hfin hd hba hz hda]
@@ -224,7 +224,9 @@ theorem isHomogeneous_plusToMinus (h : H.IsMaslovGrading χ gr) :
       (H.mkQ_comp_infinityDifferential χ) hzq (LinearMap.mem_ker.mp hz)
   rw [Submodule.mkQ_apply] at hbz
   subst hbz
-  rw [plusToMinus_homologyπ hd (by simpa [coe_algebraLinearMap_eq_toLaurent] using hba) hz hda]
+  rw [plusToMinus_homologyπ hd (by
+    simpa only [LinearMap.coe_restrictScalars, Finsupp.mapRange.linearMap_apply,
+      coe_algebraLinearMap_eq_toLaurent] using hba) hz hda]
   exact h.mem_minusHomologyGrading_piece_iff.mpr ⟨⟨a, hda⟩, by rwa [minusGrading_piece] at ha, rfl⟩
 
 /-! ### The bottom of the tower comes from `HF̂` -/
