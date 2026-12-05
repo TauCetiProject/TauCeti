@@ -118,6 +118,9 @@ For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0
 
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
+For nonnegative reals and a nonnegative exponent, `ENNReal.ofReal` preserves the power of a
+finite average (`ENNReal.ofReal_sum_range_div_rpow`).
+
 ## Main declarations
 
 * `ENNReal.pow_rpow_comm`: natural and real powers commute in `ℝ≥0∞`.
@@ -143,6 +146,8 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.inv_mul_rpow_mul_inv_mul_rpow`:
   `(F⁻¹ * a) ^ p * (G⁻¹ * b) ^ q = (F ^ p * G ^ q)⁻¹ * (a ^ p * b ^ q)` for finite `F`, `G`.
 * `ENNReal.sq_rpow_one_half`: `(x ^ 2) ^ (1 / 2) = x`, with no hypothesis on `x`.
+* `ENNReal.ofReal_sum_range_div_rpow`: the `p`-th power of an average of nonnegative reals,
+  computed in `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_rpow`: `ofReal (a * r) ^ d = ofReal a ^ d * ofReal r ^ d` for `0 ≤ a`.
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
@@ -417,6 +422,16 @@ theorem sq_rpow_one_half (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
 theorem sq_le_mul_iff {a b c : ℝ≥0∞} :
     a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
   rw [← mul_rpow_of_nonneg _ _ (by positivity), ← rpow_two, le_rpow_inv_iff (by positivity)]
+
+/-- The `p`-th power, `p ≥ 0`, of the average of reals `b₀, …, bₙ ≥ 0`, computed in `ℝ≥0∞`: it is
+the `p`-th power of the average of `ENNReal.ofReal b₀, …, ENNReal.ofReal bₙ`. -/
+theorem ofReal_sum_range_div_rpow {p : ℝ} (hp : 0 ≤ p) {b : ℕ → ℝ} {n : ℕ}
+    (hb : ∀ k ∈ Finset.range (n + 1), 0 ≤ b k) :
+    ENNReal.ofReal (((∑ k ∈ Finset.range (n + 1), b k) / ((n : ℝ) + 1)) ^ p) =
+      ((∑ k ∈ Finset.range (n + 1), ENNReal.ofReal (b k)) / ((n : ℝ≥0∞) + 1)) ^ p := by
+  rw [← ENNReal.ofReal_rpow_of_nonneg (div_nonneg (Finset.sum_nonneg hb) (by positivity)) hp,
+    ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_sum_of_nonneg hb,
+    ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
 
 /-- A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as a product, for every
 exponent `d`. -/

@@ -10,8 +10,10 @@ public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.GroupTheory.Perm.Poincare
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Relabel
+public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.RepresentationTheory.Symmetric.TableauSubgroupConjugacy
 
 /-!
 # Young subgroups as standard parabolic subgroups of `Sₙ`
@@ -227,6 +229,17 @@ theorem isMinimalCosetRep_youngParabolicSet_iff {n : ℕ} (μ : n.Partition)
 /-! ### Relabelling standard tableaux and row-column disjointness -/
 
 open YoungTableau
+
+/-- The adjacent row generators of the row-reading tableau are exactly the Young generators. -/
+@[simp]
+theorem _root_.YoungDiagram.levelParabolicSet_rowIndex_rowSuperstandard (μ : YoungDiagram) :
+    levelParabolicSet (rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau) =
+      youngParabolicSet (shapePartition μ) := by
+  have h : rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau =
+      Fin.val ∘ youngBlock (shapePartition μ) :=
+    funext (YoungTableau.rowIndex_rowSuperstandard μ)
+  rw [h, youngParabolicSet]
+  exact levelParabolicSet_comp Fin.val_injective _
 
 /-- Relabelling between standard tableaux preserves the order of labels in each source row,
 so it is minimal for the adjacent row parabolic. -/
