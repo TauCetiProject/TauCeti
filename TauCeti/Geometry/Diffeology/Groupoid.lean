@@ -432,20 +432,25 @@ theorem exists_linear_quotient_isInduction_of_proper_source_target [T2Space (Qui
   let ρ : Aut x →* (E →L[ℝ] E)ˣ := σ.toMonoidHom.toHomUnits
   -- The linear group `ρ.range` acts on `B` through the representation `σ`.
   let Bs : SubMulAction ρ.range E := σ.subMulActionRange hsmul
-  have h₀ : (0 : E) ∈ Bs := hz ▸ z.property
+  have hBs : (Bs : Set E) = B := σ.coe_subMulActionRange hsmul
+  have hBo : IsOpen (Bs : Set E) := hBs ▸ B.isOpen
+  have h₀ : (0 : E) ∈ Bs := by
+    rw [← SetLike.mem_coe, hBs, ← hz]
+    exact z.property
   -- `Bs` and `B` are the same subspace of `E`, with the same orbits.
   let ι : DSmoothEquiv Bs B :=
-    ⟨Equiv.subtypeEquivRight fun _ ↦ Iff.rfl, dSmooth_subtype_val.subtype_mk _,
+    ⟨Equiv.subtypeEquivRight (Set.ext_iff.mp hBs), dSmooth_subtype_val.subtype_mk _,
       dSmooth_subtype_val.subtype_mk _⟩
   -- By definition, `ι v` is `v` regarded as a point of `B`.
   have hι (v : Bs) : (ι v : E) = v := rfl
-  have hrel (v w : Bs) : orbitRel ρ.range Bs v w ↔ orbitRel (Aut x) B (ι v) (ι w) :=
-    σ.orbitRel_subMulActionRange_iff hsmul v w
+  -- The orbit lemma states its right side at `⟨v, v.property⟩`, which is `ι v` by `hι`.
+  have hrel (v w : Bs) : orbitRel ρ.range Bs v w ↔ orbitRel (Aut x) B (ι v) (ι w) := by
+    convert σ.orbitRel_subMulActionRange_iff hsmul v w using 2 <;> exact Subtype.ext (hι _)
   let e := ι.quotientCongr hrel
   -- The basepoint `0` of `Bs` corresponds to the basepoint `z` of `B`.
   have hιz : ι ⟨0, h₀⟩ = z := Subtype.ext ((hι _).trans hz.symm)
   have := finite_aut_of_proper_source_target hp hs.isLocalHomeomorph x
-  refine ⟨ρ, Bs, h₀, φ ∘ e, .of_surjective _ ρ.rangeRestrict_surjective, fun g ↦ ?_, B.isOpen,
+  refine ⟨ρ, Bs, h₀, φ ∘ e, .of_surjective _ ρ.rangeRestrict_surjective, fun g ↦ ?_, hBo,
     ?_, hφ.comp e.isInduction, ?_⟩
   · rw [← hker, ← Units.val_eq_one, MonoidHom.coe_toHomUnits, ContRepresentation.toMonoidHom_apply]
   · rw [Function.comp_apply, DSmoothEquiv.quotientCongr_mk, hιz, hφx]
