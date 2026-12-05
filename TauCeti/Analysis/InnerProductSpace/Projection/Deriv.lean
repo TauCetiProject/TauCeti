@@ -113,7 +113,9 @@ theorem starProjectionSpanSingletonFDeriv_apply_self_left (v : E) :
   simp [starProjectionSpanSingletonFDeriv_apply, Submodule.starProjection_orthogonal_val,
     Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self v)]
 
-/-- The derivative of the projection onto the line spanned by `0` is zero. -/
+/-- `starProjectionSpanSingletonFDeriv` vanishes at `v = 0`. This is a junk value: unless `E` is
+trivial, the projection `u ↦ (ℝ ∙ u).starProjection` is discontinuous, so not differentiable, at
+`u = 0`. -/
 @[simp]
 theorem starProjectionSpanSingletonFDeriv_zero :
     starProjectionSpanSingletonFDeriv (0 : E) = 0 := by
