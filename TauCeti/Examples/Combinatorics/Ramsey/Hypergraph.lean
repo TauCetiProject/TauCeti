@@ -7,8 +7,8 @@ module
 
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.Ramsey.SmallValues
-import TauCeti.Combinatorics.Ramsey.UniformityOne
-import TauCeti.Combinatorics.Ramsey.UniformityTwo
+import TauCeti.Combinatorics.Ramsey.Uniformity.One
+import TauCeti.Combinatorics.Ramsey.Uniformity.Two
 
 /-!
 # Regression examples: hypergraph Ramsey numbers in small uniformities
@@ -90,27 +90,21 @@ example : hypergraphRamseyNumber 3 ![2, 5] = 2 := by
   refine le_antisymm (HypergraphRamseyProp.hypergraphRamseyNumber_le <|
     hypergraphRamseyProp_of_lt_uniformity (k := 0) (by decide) (by decide))
     (Nat.not_lt.1 fun h ↦ ?_)
-  obtain ⟨k, S, hS, -⟩ := hypergraphRamseyProp_iff_forall.1
-    (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)) fun _ ↦ 0
-  have := S.card_le_univ
+  obtain ⟨k, hk⟩ := (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)).exists_le
   fin_cases k <;> simp_all
 
 example : hypergraphRamseyNumber 3 ![2, 4, 4] = 2 := by
   refine le_antisymm (HypergraphRamseyProp.hypergraphRamseyNumber_le <|
     hypergraphRamseyProp_of_lt_uniformity (k := 0) (by decide) (by decide))
     (Nat.not_lt.1 fun h ↦ ?_)
-  obtain ⟨k, S, hS, -⟩ := hypergraphRamseyProp_iff_forall.1
-    (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)) fun _ ↦ 0
-  have := S.card_le_univ
+  obtain ⟨k, hk⟩ := (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)).exists_le
   fin_cases k <;> simp_all
 
 example : hypergraphRamseyNumber 3 ![1, 4] = 1 := by
   refine le_antisymm (HypergraphRamseyProp.hypergraphRamseyNumber_le <|
     hypergraphRamseyProp_of_lt_uniformity (k := 0) (by decide) (by decide))
     (Nat.not_lt.1 fun h ↦ ?_)
-  obtain ⟨k, S, hS, -⟩ := hypergraphRamseyProp_iff_forall.1
-    (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)) fun _ ↦ 0
-  have := S.card_le_univ
+  obtain ⟨k, hk⟩ := (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)).exists_le
   fin_cases k <;> simp_all
 
 -- The demands `(3, 3)` give `3`: on three elements the one triple has some colour, and two
@@ -124,9 +118,7 @@ example : hypergraphRamseyNumber 3 ![3, 3] = 3 := by
       fin_cases k <;> simp
     obtain rfl : t = univ := eq_univ_of_card t (by simpa using ht)
     rfl
-  · obtain ⟨k, S, hS, -⟩ := hypergraphRamseyProp_iff_forall.1
-      (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)) fun _ ↦ 0
-    have := S.card_le_univ
+  · obtain ⟨k, hk⟩ := (hypergraphRamseyProp_iff.2 (Nat.le_of_lt_succ h)).exists_le
     fin_cases k <;> simp_all
 
 -- The demands `(4, 3)` give `4`: on four elements, either some triple has colour `1` or every
