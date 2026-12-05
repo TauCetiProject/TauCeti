@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.TruncatedReflection
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
-import Mathlib.Data.Set.Restrict
+import Mathlib.Data.Subtype
 import Mathlib.Logic.Equiv.Set
 
 /-!
@@ -132,23 +132,18 @@ theorem mapsTo_truncatedColumnReflections_almostPosCoefficients (s : Finset b.su
       (ih (fun _ hj _ hk hjk ↦
         hs (Finset.mem_insert_of_mem hj) (Finset.mem_insert_of_mem hk) hjk) hc)
 
-private theorem truncatedColumnReflections_restrict_involutive (s : Finset b.support)
-    (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0) :
-    Function.Involutive
-      ((b.mapsTo_truncatedColumnReflections_almostPosCoefficients s hs).restrict _ _ _) := by
-  intro c
-  apply Subtype.ext
-  simp only [Set.MapsTo.val_restrict_apply,
-    Matrix.truncatedColumnReflections_truncatedColumnReflections _ _ hs]
-
 /-- The action of an independent finite colour class on almost-positive roots, obtained by
 transporting the simultaneous truncated update through the coefficient equivalence. -/
 def almostPosRootReflection (s : Finset b.support)
     (hs : (s : Set b.support).Pairwise fun i j ↦ b.cartanMatrix j i = 0) :
     Equiv.Perm b.almostPosRoots :=
-  let f := (b.mapsTo_truncatedColumnReflections_almostPosCoefficients s hs).restrict _ _ _
+  let preserves (c : b.support → ℤ) (hc : c ∈ b.almostPosCoefficients) :=
+    b.mapsTo_truncatedColumnReflections_almostPosCoefficients s hs hc
+  let f := Subtype.map (b.cartanMatrix.truncatedColumnReflections s) preserves
   let e := Equiv.Set.image b.rootCoefficients b.almostPosRoots b.rootCoefficients_injective
-  e.symm.permCongr ((b.truncatedColumnReflections_restrict_involutive s hs).toPerm f)
+  let hf : Function.Involutive f :=
+    Subtype.map_involutive preserves (b.cartanMatrix.truncatedColumnReflections_involutive s hs)
+  e.symm.permCongr (hf.toPerm f)
 
 /-- The coefficients of the image root are given by the simultaneous truncated update. -/
 @[simp]
@@ -162,7 +157,7 @@ theorem rootCoefficients_almostPosRootReflection_apply (s : Finset b.support)
       b.cartanMatrix.truncatedColumnReflections s (b.rootCoefficients r) by
     simpa only [Equiv.Set.image_apply] using h
   simp only [almostPosRootReflection, Equiv.permCongr_apply, Equiv.symm_symm,
-    Equiv.apply_symm_apply, Function.Involutive.coe_toPerm, Set.MapsTo.val_restrict_apply,
+    Equiv.apply_symm_apply, Function.Involutive.coe_toPerm, Subtype.map_coe,
     Equiv.Set.image_apply]
 
 /-- On every positive root a singleton class acts by its ordinary simple reflection. -/
