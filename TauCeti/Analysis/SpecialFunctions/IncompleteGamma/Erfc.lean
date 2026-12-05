@@ -108,20 +108,23 @@ theorem regularizedGammaQ_natCast_add_one_half_sq (n : ℕ) {z : ℂ} (hz : 0 < 
         ∑ k ∈ range n, z ^ (2 * k + 1) / (ascPochhammer ℂ (k + 1)).eval (1 / 2) := by
   have hz0 : z ^ 2 ≠ 0 := pow_ne_zero 2 fun h => by simp [h] at hz
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  rw [add_comm (n : ℂ), regularizedGammaQ_add_natCast _ hz0, regularizedGammaQ_def,
-    regularizedGamma_one_half_sq hz, one_div, sq_cpow_two_inv hz, ← one_div,
-    TauCeti.Complex.erfc_def, mul_sum, mul_sum]
-  congr 1
+  have hhalf := sq_cpow_two_inv hz
+  simp only [← one_div] at hhalf
+  rw [add_comm (n : ℂ), regularizedGammaQ_add_natCast _ hz0]
+  simp only [regularizedGammaQ_def, regularizedGamma_one_half_sq hz,
+    ← TauCeti.Complex.erfc_def]
+  rw [hhalf]
+  apply congrArg (TauCeti.Complex.erfc z + ·)
+  rw [mul_sum, mul_sum]
   refine sum_congr rfl fun k _ => ?_
   -- `Γ(½ + k + 1) = (½)_{k+1} Γ(½) = (½)_{k+1} √π`
   have hG := Gamma_add_natCast_eq_ascPochhammer_eval_mul
     (fun m => ne_neg_natCast_of_re_pos (by norm_num : 0 < (1 / 2 : ℂ).re) m) (k + 1)
-  rw [Gamma_one_half_eq_sqrt] at hG
+  rw [Nat.cast_add, Nat.cast_one, ← add_assoc, Gamma_one_half_eq_sqrt] at hG
   have hp : (ascPochhammer ℂ (k + 1)).eval (1 / 2) ≠ 0 :=
     left_ne_zero_of_mul (hG ▸ Gamma_ne_zero_of_re_pos
-      (by simpa using (by positivity : (0 : ℝ) < 2⁻¹ + (k + 1))))
-  rw [show (1 / 2 : ℂ) + k + 1 = 1 / 2 + ((k + 1 : ℕ) : ℂ) by push_cast; ring, hG, ← pow_mul,
-    pow_succ]
+      (by simpa using (by positivity : (0 : ℝ) < 2⁻¹ + k + 1)))
+  rw [hG, ← pow_mul, pow_succ]
   field_simp
   ring
 

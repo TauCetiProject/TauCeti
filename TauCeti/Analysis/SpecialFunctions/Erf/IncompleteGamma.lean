@@ -125,8 +125,8 @@ theorem hasSum_erf (z : ℂ) :
   refine h.congr_fun fun n => ?_
   have hn : (2 * (n : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (2 * n)
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  rw [Complex.Gamma_one_half_eq_sqrt, show (1 / 2 : ℂ) + n = (2 * n + 1) / 2 by ring,
-    neg_pow (z ^ 2), ← pow_mul, pow_succ]
+  have hparam : (1 / 2 : ℂ) + n = (2 * n + 1) / 2 := by ring
+  rw [Complex.Gamma_one_half_eq_sqrt, hparam, neg_pow (z ^ 2), ← pow_mul, pow_succ]
   field_simp
 
 /-- **The series of `e^{z²} erf z` with Gamma denominators** (DLMF 7.6.2):
@@ -136,8 +136,9 @@ theorem hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves (z : ℂ) :
   have h := (hasSum_tricomiIncompleteGamma (1 / 2) (z ^ 2)).mul_left (cexp (z ^ 2) * z)
   rw [mul_assoc, ← erf_eq_mul_tricomiIncompleteGamma] at h
   refine h.congr_fun fun n => ?_
-  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  rw [show (1 / 2 : ℂ) + n + 1 = n + 3 / 2 by ring, ← pow_mul, pow_succ']
+  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by simp [Complex.exp_neg]
+  have hparam : (1 / 2 : ℂ) + n + 1 = n + 3 / 2 := by ring
+  rw [hparam, ← pow_mul, pow_succ']
   linear_combination -(z * (z ^ 2) ^ n / Gamma (n + 3 / 2)) * hexp
 
 /-- **The double-factorial series of `e^{z²} erf z`** (DLMF 7.6.2):
@@ -148,7 +149,8 @@ theorem hasSum_exp_sq_mul_erf (z : ℂ) :
   refine (hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves z).congr_fun fun n => ?_
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
   have hdf : ((2 * n + 1)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
-  rw [show (n : ℂ) + 3 / 2 = n + 1 + 1 / 2 by ring, Complex.Gamma_natCast_add_one_add_half]
+  have hparam : (n : ℂ) + 3 / 2 = n + 1 + 1 / 2 := by ring
+  rw [hparam, Complex.Gamma_natCast_add_one_add_half]
   field_simp
   ring
 
@@ -161,12 +163,13 @@ theorem hasSum_pow_div_Gamma_div_two_add_one (z : ℂ) :
     have hexp : HasSum (fun k : ℕ => (z ^ 2) ^ k / k !) (cexp (z ^ 2)) :=
       Complex.exp_eq_exp_ℂ ▸ NormedSpace.expSeries_div_hasSum_exp (z ^ 2)
     refine hexp.congr_fun fun k => ?_
-    rw [show ((2 * k : ℕ) : ℂ) / 2 + 1 = k + 1 by push_cast; ring, Gamma_nat_eq_factorial,
-      pow_mul]
+    have hparam : ((2 * k : ℕ) : ℂ) / 2 + 1 = k + 1 := by push_cast; ring
+    rw [hparam, Gamma_nat_eq_factorial, pow_mul]
   have hodd : HasSum (fun k : ℕ => z ^ (2 * k + 1) / Gamma ((2 * k + 1 : ℕ) / 2 + 1))
       (cexp (z ^ 2) * erf z) := by
     refine (hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves z).congr_fun fun k => ?_
-    rw [show ((2 * k + 1 : ℕ) : ℂ) / 2 + 1 = k + 3 / 2 by push_cast; ring]
+    have hparam : ((2 * k + 1 : ℕ) : ℂ) / 2 + 1 = k + 3 / 2 := by push_cast; ring
+    rw [hparam]
   rw [erfc_def, erf_neg, sub_neg_eq_add, mul_add, mul_one]
   exact heven.even_add_odd hodd
 
@@ -175,16 +178,16 @@ theorem hasSum_pow_div_Gamma_div_two_add_one (z : ℂ) :
 `erf z = (2z/√π) e^{-z²} M(1, 3/2, z²)` for every complex `z`. -/
 theorem erf_eq_mul_exp_mul_regularizedHGFun (z : ℂ) :
     erf z = z * cexp (-z ^ 2) * regularizedHGFun {1} {3 / 2} (z ^ 2) := by
-  rw [erf_eq_mul_tricomiIncompleteGamma, tricomiIncompleteGamma_def,
-    show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num, mul_assoc]
+  rw [erf_eq_mul_tricomiIncompleteGamma, tricomiIncompleteGamma_def]
+  norm_num [mul_assoc]
 
 /-- **The Kummer form of the error function** (DLMF 7.11.4): `erf z = z 𝐌(½, 3/2, -z²)` with
 Mathlib's regularized Kummer function `𝐌`, that is, `erf z = (2z/√π) M(½, 3/2, -z²)` for every
 complex `z`. -/
 theorem erf_eq_mul_regularizedHGFun (z : ℂ) :
     erf z = z * regularizedHGFun {1 / 2} {3 / 2} (-z ^ 2) := by
-  rw [erf_eq_mul_tricomiIncompleteGamma, tricomiIncompleteGamma_eq_regularizedHGFun,
-    show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num]
+  rw [erf_eq_mul_tricomiIncompleteGamma, tricomiIncompleteGamma_eq_regularizedHGFun]
+  norm_num
 
 end TauCeti.Complex
 
@@ -194,9 +197,8 @@ namespace TauCeti
 `w(z) = ∑ₙ (iz)ⁿ/Γ(n/2 + 1)` for every complex `z`. -/
 theorem hasSum_faddeeva (z : ℂ) :
     HasSum (fun n : ℕ => (I * z) ^ n / Gamma (n / 2 + 1)) (faddeeva z) := by
-  rw [faddeeva_def, show -z ^ 2 = (I * z) ^ 2 by rw [mul_pow, I_sq]; ring,
-    show -I * z = -(I * z) by ring]
-  exact Complex.hasSum_pow_div_Gamma_div_two_add_one (I * z)
+  simpa only [faddeeva_def, mul_pow, I_sq, neg_one_mul, neg_mul, one_mul] using
+    Complex.hasSum_pow_div_Gamma_div_two_add_one (I * z)
 
 end TauCeti
 
@@ -207,8 +209,11 @@ right half-plane, where `(z²)^{1/2} = z`, `erf z = γ(½, z²)/√π`. -/
 theorem erf_eq_lowerIncompleteGamma {z : ℂ} (hz : 0 < z.re) :
     erf z = lowerIncompleteGamma (1 / 2) (z ^ 2) / (Real.sqrt π : ℂ) := by
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  rw [lowerIncompleteGamma_def, regularizedGamma_def, one_div, sq_cpow_two_inv hz,
-    ← one_div, ← erf_eq_mul_tricomiIncompleteGamma, Complex.Gamma_one_half_eq_sqrt]
+  have hhalf := sq_cpow_two_inv hz
+  simp only [← one_div] at hhalf
+  rw [lowerIncompleteGamma_def, regularizedGamma_def]
+  rw [hhalf]
+  rw [← erf_eq_mul_tricomiIncompleteGamma, Complex.Gamma_one_half_eq_sqrt]
   field_simp
 
 end TauCeti.Complex

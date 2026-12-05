@@ -161,10 +161,8 @@ theorem erf_I_mul (z : ℂ) :
     erf (I * z) = 2 * I / (Real.sqrt π : ℂ) * cexp (z ^ 2) * dawson z := by
   have hint (s : ℝ) : I * z * cexp (-((s : ℂ) * (I * z)) ^ 2) =
       I * (z * cexp (((s : ℂ) * z) ^ 2)) := by
-    rw [show -((s : ℂ) * (I * z)) ^ 2 = ((s : ℂ) * z) ^ 2 by
-      linear_combination (-(s : ℂ) ^ 2 * z ^ 2) * I_sq]
-    ring
-  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+    simp only [mul_pow, I_sq, neg_one_mul, mul_neg, neg_neg, mul_assoc]
+  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by simp [Complex.exp_neg]
   rw [erf_def, intervalIntegral.integral_congr fun s _ => hint s,
     intervalIntegral.integral_const_mul, dawson_def]
   linear_combination 2 * I / (Real.sqrt π : ℂ) *
@@ -175,7 +173,7 @@ theorem erf_I_mul_ofReal (y : ℝ) :
     erf (I * y) =
       2 / (Real.sqrt π : ℂ) * I * ((y * ∫ s in (0 : ℝ)..1, Real.exp ((s * y) ^ 2) : ℝ) : ℂ) := by
   have hexp : cexp ((y : ℂ) ^ 2) * cexp (-((y : ℂ) ^ 2)) = 1 := by
-    rw [← exp_add, add_neg_cancel, exp_zero]
+    simp [Complex.exp_neg]
   rw [erf_I_mul, dawson_eq]
   have hint (s : ℝ) : cexp (((s : ℂ) * y) ^ 2) = (Real.exp ((s * y) ^ 2) : ℂ) := by
     rw [ofReal_exp, ofReal_pow, ofReal_mul]
