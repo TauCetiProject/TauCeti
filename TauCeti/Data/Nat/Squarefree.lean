@@ -14,7 +14,9 @@ Mathlib's `Nat.primeFactors_prod` recovers a finite set of primes from its produ
 product map is injective on finite sets of primes (`Nat.prod_primeFactors_invOn_squarefree`). This
 file records consequences: such a product is squarefree, its squarefree divisors are the products
 of subsets, two such products are coprime exactly when the sets are disjoint, and a finite set `s`
-of primes has exactly `(#s).choose m` distinct products of `m`-element subsets.
+of primes has exactly `(#s).choose m` distinct products of `m`-element subsets. In the other
+direction, the divisors of a squarefree number are the products of the subsets of its prime
+factors, which reindexes a sum over the divisors.
 
 ## Main results
 
@@ -26,6 +28,8 @@ of primes has exactly `(#s).choose m` distinct products of `m`-element subsets.
   and only if the sets are disjoint.
 * `Nat.card_image_prod_powersetCard`: a finite set `s` of primes has `(#s).choose m` distinct
   products of `m`-element subsets.
+* `Nat.sum_divisors_eq_sum_powerset_primeFactors`: a sum over the divisors of a squarefree number
+  is a sum over the subsets of its prime factors.
 -/
 
 public section
@@ -68,5 +72,14 @@ theorem card_image_prod_powersetCard (hs : ∀ p ∈ s, p.Prime) (m : ℕ) :
   have hsub : (s.powersetCard m : Set (Finset ℕ)) ⊆ {t | ∀ p ∈ t, p.Prime} :=
     fun t ht p hp ↦ hs p ((mem_powersetCard.mp (mem_coe.mp ht)).1 hp)
   exact prod_primeFactors_invOn_squarefree.1.injOn.mono hsub
+
+/-- A sum over the divisors of a squarefree number is the sum, over the subsets of its prime
+factors, of the values at the products of the subsets. -/
+theorem sum_divisors_eq_sum_powerset_primeFactors {n : ℕ} (hn : Squarefree n) {M : Type*}
+    [AddCommMonoid M] (f : ℕ → M) :
+    ∑ d ∈ n.divisors, f d = ∑ t ∈ n.primeFactors.powerset, f (∏ p ∈ t, p) := by
+  rw [← divisors_filter_squarefree_of_squarefree hn, sum_divisors_filter_squarefree hn.ne_zero,
+    factors_eq]
+  exact sum_congr rfl fun t _ ↦ by rw [t.prod_val, Function.id_def]
 
 end Nat
