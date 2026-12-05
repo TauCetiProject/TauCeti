@@ -217,6 +217,22 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.appLE_eq_id_of_eq_id {f : X ⟶ X}
   rw [Scheme.Hom.appLE, Scheme.Hom.id_app]
   exact (Category.id_comp _).trans (X.presheaf.map_id _)
 
+/-- An open contained in `U` is contained in the preimage along a section of the
+inverse image of `U` along its projection. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.le_preimage_preimage_of_comp_eq_id
+    {π : Y ⟶ X} {s : X ⟶ Y} (hs : s ≫ π = 𝟙 X) {U W : X.Opens} (h : W ≤ U) :
+    W ≤ s ⁻¹ᵁ (π ⁻¹ᵁ U) := by
+  simpa only [← Scheme.Hom.comp_preimage, hs, Scheme.Hom.id_preimage] using h
+
+/-- Pulling a structure-sheaf section back along a projection and then along a section of
+the projection recovers the original element. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.appLE_preimage_of_section
+    {Y : Scheme.{u}} {π : Y ⟶ X} {s : X ⟶ Y}
+    (h : s ≫ π = 𝟙 X) (U : X.Opens) (r : Γ(X, U)) :
+    s.appLE _ U (Scheme.Hom.le_preimage_preimage_of_comp_eq_id h le_rfl) (π.app U r) = r := by
+  rw [Scheme.Hom.app_eq_appLE, ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
+  exact ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_id_of_eq_id h U _) r
+
 /-- Pulling a section to a nested open and identifying its top sections is restriction to
 that open. -/
 lemma _root_.AlgebraicGeometry.Scheme.Opens.topIso_hom_appLE {X : Scheme.{u}}

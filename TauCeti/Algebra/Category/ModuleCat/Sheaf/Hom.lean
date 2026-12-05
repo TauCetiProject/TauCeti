@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalIsomorphism
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
 public import Mathlib.CategoryTheory.Sites.SheafHom
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import Mathlib.CategoryTheory.Sites.Spaces
 
 /-!
 # The sheaf of linear morphisms
@@ -361,6 +363,32 @@ lemma glueOfOpenCover_unique (ψ : M ⟶ N)
       congrArg _ htop
     _ = ((M.linearHomSectionsEquiv N).symm (glueOfOpenCover M N U hU φ hφ)).val V := by
       rw [glueOfOpenCover, Equiv.symm_apply_apply]
+
+/-- Compatible local isomorphisms on an open cover give an isomorphism of module sheaves. -/
+theorem nonempty_iso_of_openCover
+    {X : TopCat.{u₀}} {R : TopCat.Sheaf RingCat.{w₀} X}
+    (L N : SheafOfModules.{w₁} R) {ι : Type v₀} (U : ι → TopologicalSpace.Opens X)
+    (hU : iSup U = ⊤) (e : ∀ i, L.over (U i) ≅ N.over (U i))
+    (compat : ∀ i j (W : TopologicalSpace.Opens X) (hi : W ≤ U i) (hj : W ≤ U j)
+      (z : L.val.obj (op W)),
+      (e i).hom.val.app (op (Over.mk (homOfLE hi))) z =
+        (e j).hom.val.app (op (Over.mk (homOfLE hj))) z) :
+    Nonempty (L ≅ N) := by
+  let φ := glueOfOpenCover L N U hU (fun i ↦ (e i).hom) compat
+  have hφ : IsIso φ := SheafOfModules.isIso_of_coversTop
+    ((Opens.coversTop_iff (X : Type u₀) U).mpr
+      (TopologicalSpace.IsOpenCover.mk hU))
+    fun i ↦ by
+      have h : φ.over (U i) = (e i).hom := by
+        apply SheafOfModules.Hom.ext
+        apply PresheafOfModules.hom_ext
+        intro V
+        induction V using Opposite.rec with | op V => ?_
+        ext z
+        exact glueOfOpenCover_app L N U hU (fun i ↦ (e i).hom) compat i V.left V.hom.le z
+      rw [h]
+      infer_instance
+  exact ⟨@asIso _ _ _ _ φ hφ⟩
 
 end OpenCoverGluing
 
