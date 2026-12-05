@@ -102,16 +102,11 @@ private theorem toBundleDistribution_tensorProductₗ (u : ScalarWaveFrontSpace 
 
 /-- The reading of `u ⊗ v` in the preferred chart at `α` is the Euclidean tensor product of the
 readings of `u` at `α.1` and of `v` at `α.2`, moved to the Euclidean product and scaled by the
-constant of `TauCeti.BundleDistribution.chartReading_tensorProduct`. -/
+constant `TauCeti.BundleDistribution.tensorProductScale`. -/
 private theorem toDistribution_chartReadingCLM_tensorProductₗ (u : ScalarWaveFrontSpace Γ₁)
     (v : ScalarWaveFrontSpace Γ₂) (α : M × N) :
     (chartReadingCLM α (tensorProductₗ u v)).toDistribution =
-      (((MeasureTheory.Measure.addHaarScalarFactor
-          (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar MeasureTheory.volume : ℝ) /
-        (MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
-            MeasureTheory.volume *
-          MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar
-            MeasureTheory.volume) : ℝ) : ℂ) •
+      (tensorProductScale E E' : ℂ) •
         Distribution.transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
           (mapsTo_scalarDensityChart_prodWithLp_target α)
           ((chartReadingCLM α.1 u).toDistribution.tensorProduct
@@ -150,12 +145,7 @@ def tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂) :
         (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α.2)
         (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
         (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-        ((((MeasureTheory.Measure.addHaarScalarFactor
-            (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar MeasureTheory.volume : ℝ) /
-          (MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
-              MeasureTheory.volume *
-            MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar
-              MeasureTheory.volume) : ℝ) : ℂ) • chartReadingCLM α.2 v)).restrictScalars ℝ ∘L
+        ((tensorProductScale E E' : ℂ) • chartReadingCLM α.2 v)).restrictScalars ℝ ∘L
           chartReadingCLM α.1).continuous.congr
       fun u ↦ TauCeti.WaveFrontSpace.ext (by
         rw [LinearMap.toFun_eq_coe, LinearMap.flip_apply,
@@ -194,12 +184,7 @@ def tensorProductLeftCLM (u : ScalarWaveFrontSpace Γ₁) :
         (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α.2)
         (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
         (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-        ((((MeasureTheory.Measure.addHaarScalarFactor
-            (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar MeasureTheory.volume : ℝ) /
-          (MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
-              MeasureTheory.volume *
-            MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar
-              MeasureTheory.volume) : ℝ) : ℂ) • chartReadingCLM α.1 u)).restrictScalars ℝ ∘L
+        ((tensorProductScale E E' : ℂ) • chartReadingCLM α.1 u)).restrictScalars ℝ ∘L
           chartReadingCLM α.2).continuous.congr
       fun v ↦ TauCeti.WaveFrontSpace.ext (by
         rw [LinearMap.toFun_eq_coe, toDistribution_chartReadingCLM_tensorProductₗ]

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ScalarTensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology
-import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The wave front set of a tensor product of scalar distributions on manifolds in a fixed cone
@@ -74,8 +73,7 @@ public section
 noncomputable section
 
 open Bundle Set Function TopologicalSpace WithLp InnerProductSpace OpenPartialHomeomorph
-  MeasureTheory
-open scoped Manifold ContDiff Topology
+open scoped Manifold ContDiff Distributions
 
 namespace TauCeti.BundleDistribution
 
@@ -131,13 +129,8 @@ theorem smul_mem_tensorCone
     ContinuousLinearMap.smul_comp _ _ _
   have h₂ : ((t • p.snd) ∘L inrL2 ℝ E E' : E' →L[ℝ] ℝ) = t • (p.snd ∘L inrL2 ℝ E E') :=
     ContinuousLinearMap.smul_comp _ _ _
-  refine ⟨smul_ne_zero ht.ne' h0, ?_, ?_⟩
-  · rcases hξ with h | h
-    · exact Or.inl (h₁.trans (by rw [h, smul_zero]))
-    · exact Or.inr (h₁ ▸ hcone₁ _ h t ht)
-  · rcases hη with h | h
-    · exact Or.inl (h₂.trans (by rw [h, smul_zero]))
-    · exact Or.inr (h₂ ▸ hcone₂ _ h t ht)
+  exact ⟨smul_ne_zero ht.ne' h0, h₁ ▸ smul_eq_zero_or_mem hcone₁ hξ ht,
+    h₂ ▸ smul_eq_zero_or_mem hcone₂ hη ht⟩
 
 end Cone
 
@@ -225,39 +218,19 @@ theorem isOpen_diff_tensorCone
     (hΓ₁ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ₁))
     (hΓ₂ : IsOpen (zeroSectionCompl (E' →L[ℝ] ℝ) (fun y : N ↦ TangentSpace J y →L[ℝ] ℝ) \ Γ₂)) :
     IsOpen (zeroSectionCompl (WithLp 2 (E × E') →L[ℝ] ℝ)
-      (fun q : M × N ↦ TangentSpace (I.prodWithLp J) q →L[ℝ] ℝ) \ tensorCone Γ₁ Γ₂) := by
-  refine isOpen_iff_mem_nhds.2 fun p₀ ⟨hp₀, hp₀C⟩ ↦ ?_
-  -- Read the covectors near `p₀` in the preferred chart at `p₀.proj`, where the tensor cone is
-  -- the Euclidean tensor cone of the readings, which is closed.
-  set c := scalarDensityChart (I.prodWithLp J) p₀.proj
-  have hs : IsOpen {p : CotangentBundle (I.prodWithLp J) (M × N) | p.proj ∈ c.source} :=
-    c.open_source.preimage (FiberBundle.continuous_proj _ _)
-  have hp₀s : p₀.proj ∈ c.source := mem_baseSetChart_source _ p₀.proj
-  have hO : IsOpen ((c.target ×ˢ {0}ᶜ) \
-      chartCone (I.prodWithLp J) (tensorCone Γ₁ Γ₂) p₀.proj) := by
-    have h := TauCeti.isOpen_diff_tensorCone c.open_target (fun z hz ↦ by
+      (fun q : M × N ↦ TangentSpace (I.prodWithLp J) q →L[ℝ] ℝ) \ tensorCone Γ₁ Γ₂) :=
+  -- In the preferred chart at `α`, the tensor cone is the part over the chart target of the
+  -- Euclidean tensor cone of the readings, which is closed.
+  isOpen_diff_of_isOpen_diff_chartCone fun α ↦ by
+    have h := TauCeti.isOpen_diff_tensorCone (scalarDensityChart (I.prodWithLp J) α).open_target
+      (fun z hz ↦ by
         rw [scalarDensityChart_prodWithLp_target] at hz
-        exact hz) (isOpen_diff_chartCone hΓ₁ p₀.proj.1) (isOpen_diff_chartCone hΓ₂ p₀.proj.2)
+        exact hz) (isOpen_diff_chartCone hΓ₁ α.1) (isOpen_diff_chartCone hΓ₂ α.2)
     rw [chartCone_tensorCone]
     convert h using 1
     ext ⟨z, ζ⟩
     simp only [mem_sdiff, mem_prod, mem_inter_iff, mem_univ, and_true]
     tauto
-  have hmem (p : CotangentBundle (I.prodWithLp J) (M × N)) (hps : p.proj ∈ c.source)
-      (hp : p.snd ≠ 0) (hpC : p ∉ tensorCone Γ₁ Γ₂) :
-      chartReadingCovector (I.prodWithLp J) p₀.proj p ∈
-        (c.target ×ˢ {0}ᶜ) \ chartCone (I.prodWithLp J) (tensorCone Γ₁ Γ₂) p₀.proj := by
-    rw [chartReadingCovector_apply]
-    exact ⟨⟨c.map_source hps, mt (readCovector_eq_zero_iff hps).1 hp⟩, fun h ↦ hpC (by
-      obtain ⟨ξ, hξ, hread⟩ := exists_of_mem_chartCone_of_mem_source hps h
-      rwa [readCovector_injective hps hread] at hξ)⟩
-  filter_upwards [hs.mem_nhds hp₀s, ((continuousOn_chartReadingCovector p₀.proj).continuousAt
-    (hs.mem_nhds hp₀s)).preimage_mem_nhds
-      (hO.mem_nhds (hmem p₀ hp₀s (mem_zeroSectionCompl.1 hp₀) hp₀C))]
-    with p hps hp
-  rw [Set.mem_preimage, chartReadingCovector_apply] at hp
-  exact ⟨mem_zeroSectionCompl.2 fun h0 ↦ hp.1.2 ((readCovector_eq_zero_iff hps).2 h0),
-    fun hpC ↦ hp.2 (mem_chartCone_iff.2 ⟨p, hpC, hps, rfl⟩)⟩
 
 end Chart
 
@@ -283,10 +256,8 @@ theorem waveFrontSet_tensorProduct_subset_tensorCone {S : BundleDistribution I M
     Distribution.mem_waveFrontSet_iff.2 ⟨(scalarDensityChart (I.prodWithLp J) q).map_source hq,
       mt (readCovector_eq_zero_iff hq).1 hζ0, fun hsm ↦ hns
         ((isMicrolocallySmoothAt_iff_chartReading _ q hq ζ).2 (by rwa [readCovector_def] at hsm))⟩
-  rw [chartReading_tensorProduct, ← smul_one_smul ℂ, Distribution.waveFrontSet_smul
-    (smul_ne_zero (div_ne_zero (Measure.coe_addHaarScalarFactor_ne_zero _ _)
-      (mul_ne_zero (Measure.coe_addHaarScalarFactor_ne_zero _ _)
-        (Measure.coe_addHaarScalarFactor_ne_zero _ _))) one_ne_zero)] at hmem
+  rw [chartReading_tensorProduct, ← Complex.coe_smul (E := 𝓓'(_, ℂ)), Distribution.waveFrontSet_smul
+    (Complex.ofReal_ne_zero.2 (tensorProductScale_ne_zero E E'))] at hmem
   have hE := Distribution.waveFrontSet_transportCLM_tensorProduct_subset_tensorCone _ _
     (Opens.coe_prod _ _) _ ((waveFrontSet_chartReading_subset_chartCone S q.1).trans
       (chartCone_mono hS q.1)) ((waveFrontSet_chartReading_subset_chartCone T q.2).trans
