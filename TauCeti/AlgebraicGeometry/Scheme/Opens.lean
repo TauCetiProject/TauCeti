@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Open subsets of schemes
@@ -658,6 +659,83 @@ theorem Spec.map_appLE_basicOpen_algebraMap {R S : CommRingCat.{u}} (f : R ⟶ S
 theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Opens) (hf hg) :
     f.appLE U V hf = g.appLE U V hg := by
   subst e
+  rfl
+
+/-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
+restriction of a section of `Y` is restricting its pullback. -/
+theorem Scheme.Hom.app_presheaf_map_apply {U₁ U₂ : Y.Opens} (hU : U₂ ≤ U₁) (s : Γ(Y, U₁)) :
+    f.app U₂ (Y.presheaf.map (homOfLE hU).op s) =
+      X.presheaf.map (homOfLE (f.preimage_mono hU)).op (f.app U₁ s) := by
+  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, Scheme.Hom.naturality]
+  -- `(Opens.map f.base).map (homOfLE hU)` and `homOfLE (f.preimage_mono hU)` are both the unique
+  -- morphism `f ⁻¹ᵁ U₂ ⟶ f ⁻¹ᵁ U₁` of the thin category of opens.
+  rfl
+
+/-- If the pullback along `f` of a section `s` of `Y` over `U₁` is the pullback `g^* x` of a
+section `x` of `Z`, then so is the pullback of the restriction of `s` to `U₂ ≤ U₁`. -/
+theorem Scheme.Hom.app_presheaf_map_eq_appLE {Z : Scheme.{u}} {g : X ⟶ Z} {V : Z.Opens}
+    {U₁ U₂ : Y.Opens} (hU : U₂ ≤ U₁) (h₁ : f ⁻¹ᵁ U₁ ≤ g ⁻¹ᵁ V) (h₂ : f ⁻¹ᵁ U₂ ≤ g ⁻¹ᵁ V)
+    {x : Γ(Z, V)} {s : Γ(Y, U₁)} (hs : f.app U₁ s = g.appLE V _ h₁ x) :
+    f.app U₂ (Y.presheaf.map (homOfLE hU).op s) = g.appLE V _ h₂ x := by
+  rw [f.app_presheaf_map_apply, hs, ← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
+
+/-- An open `U' ≤ U` of `X` is contained in the image of its preimage in the open subscheme
+`U`. -/
+theorem Scheme.Opens.le_ι_image_ι_preimage (U : X.Opens) {U' : X.Opens} (hU' : U' ≤ U) :
+    U' ≤ U.ι ''ᵁ U.ι ⁻¹ᵁ U' := by
+  rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
+  exact le_inf hU' le_rfl
+
+/-- Pulling a section of `X` over `U' ≤ U` back to the open subscheme `U` and pushing it forward
+again gives back the section. -/
+theorem Scheme.Opens.appIso_inv_map_app (U : X.Opens) {U' : X.Opens} (hU' : U' ≤ U)
+    (z : Γ(X, U')) :
+    ((U.ι.appIso (U.ι ⁻¹ᵁ U')).inv ≫
+      X.presheaf.map (homOfLE (U.le_ι_image_ι_preimage hU')).op) (U.ι.app U' z) = z := by
+  rw [← CommRingCat.comp_apply, Scheme.Hom.app_appIso_inv_assoc]
+  -- `AlgebraicGeometry.Scheme.Hom.app_appIso_inv` states its restriction with `homOfLE` between the
+  -- underlying sets; restate it between the opens to compose the two restrictions.
+  change (X.presheaf.map (homOfLE (U.ι.image_preimage_le U')).op ≫
+    X.presheaf.map (homOfLE (U.le_ι_image_ι_preimage hU')).op) z = z
+  rw [← Functor.map_comp]
+  exact congr($(X.presheaf.map_id _) z)
+
+/-- The part of `X` over the image of an open `U''` of `U` lies over an open `V` of `Z` along `g`
+when the part of `U''` in `f ⁻¹ᵁ U` does along the restriction of `g`. -/
+theorem Scheme.Hom.preimage_ι_image_le_of_morphismRestrict {Z : Scheme.{u}} {g : X ⟶ Z}
+    {U : Y.Opens} {V : Z.Opens} {U'' : U.toScheme.Opens}
+    (h : (f ∣_ U) ⁻¹ᵁ U'' ≤ ((f ⁻¹ᵁ U).ι ≫ g) ⁻¹ᵁ V) : f ⁻¹ᵁ (U.ι ''ᵁ U'') ≤ g ⁻¹ᵁ V := by
+  rw [← image_morphismRestrict_preimage]
+  exact ((f ⁻¹ᵁ U).ι.image_mono h).trans ((f ⁻¹ᵁ U).ι.image_preimage_le (g ⁻¹ᵁ V))
+
+/-- The part in `f ⁻¹ᵁ U` of the preimage in `U` of an open `U'` of `Y` lies over an open `V` of
+`Z` along the restriction of `g` when the part of `U'` in `X` does along `g`. -/
+theorem Scheme.Hom.morphismRestrict_preimage_ι_preimage_le {Z : Scheme.{u}} {g : X ⟶ Z}
+    {U : Y.Opens} {V : Z.Opens} {U' : Y.Opens} (h : f ⁻¹ᵁ U' ≤ g ⁻¹ᵁ V) :
+    (f ∣_ U) ⁻¹ᵁ (U.ι ⁻¹ᵁ U') ≤ ((f ⁻¹ᵁ U).ι ≫ g) ⁻¹ᵁ V := by
+  rw [← Scheme.Hom.comp_preimage, morphismRestrict_ι, Scheme.Hom.comp_preimage,
+    Scheme.Hom.comp_preimage]
+  exact (f ⁻¹ᵁ U).ι.preimage_mono h
+
+/-- A section of `Y` over the image of an open `U''` of `U` pulls back along `f` to `g^* x`
+exactly when, as a section of `U`, it pulls back along `f ∣_ U` to the pullback of `x` along the
+restriction of `g`. -/
+theorem Scheme.Hom.morphismRestrict_app_appIso_hom_eq_appLE_iff {Z : Scheme.{u}} {g : X ⟶ Z}
+    {U : Y.Opens} {V : Z.Opens} {U'' : U.toScheme.Opens}
+    (h : (f ∣_ U) ⁻¹ᵁ U'' ≤ ((f ⁻¹ᵁ U).ι ≫ g) ⁻¹ᵁ V) (x : Γ(Z, V)) (z : Γ(Y, U.ι ''ᵁ U'')) :
+    (f ∣_ U).app U'' ((U.ι.appIso U'').hom z) = ((f ⁻¹ᵁ U).ι ≫ g).appLE V _ h x ↔
+      f.app (U.ι ''ᵁ U'') z = g.appLE V _ (f.preimage_ι_image_le_of_morphismRestrict h) x := by
+  have e := image_morphismRestrict_preimage f U U''
+  rw [Scheme.Opens.ι_appIso, morphismRestrict_app', Scheme.Hom.comp_appLE, CommRingCat.comp_apply,
+    ← (X.presheaf.map_homOfLE_injective_of_eq e).eq_iff]
+  -- `U.ι.appIso U''` is the identity by `AlgebraicGeometry.Scheme.Opens.ι_appIso`. Both sides
+  -- restrict sections of `X` from `f ⁻¹ᵁ (U.ι ''ᵁ U'')`: the right-hand side through the sections
+  -- of the open subscheme `f ⁻¹ᵁ U`, which are those of `X` over the image.
+  change X.presheaf.map (homOfLE e.le).op (f.app _ z) =
+    (X.presheaf.map (homOfLE _).op ≫ X.presheaf.map (homOfLE _).op) (g.app V x) ↔ _
+  rw [← Functor.map_comp, Scheme.Hom.appLE, CommRingCat.comp_apply,
+    ← CommRingCat.comp_apply (X.presheaf.map _), ← Functor.map_comp]
+  -- The two composites of restrictions are the same morphism of the thin category of opens.
   rfl
 
 end AlgebraicGeometry

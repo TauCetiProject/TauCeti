@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.IdelicSubtorus
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.ComplexConj
-import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Star
+import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Idelic.Star.Basic
 
 /-!
 # The idelic reflex norm factors through the subtorus `x ι_E(x) ∈ 𝔾_m`

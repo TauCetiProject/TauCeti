@@ -95,7 +95,7 @@ theorem exists_semiclassicalSobolevNorm_bilinear_le_tame (k : ℕ) :
             semiclassicalSobolevNorm k h f * lpNorm g ∞ volume) := by
   choose C hC₀ hC using fun i : ℕ ↦
     exists_lpNorm_iteratedFDeriv_bilinear_le (E := E) (F := F) (G := G) (H := H) (μ := volume)
-      le_rfl ENNReal.ofNat_ne_top i
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top i
   refine ⟨∑ i ∈ range (k + 1), C i, sum_nonneg fun i _ ↦ hC₀ i,
     fun h hh L f g hf hfc hg hgc ↦ ?_⟩
   set a := lpNorm f ∞ volume

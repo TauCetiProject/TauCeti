@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 
 /-!
 # The zero section of the projective Weierstrass model and the affine chart `D₊(Z)`
@@ -31,7 +32,8 @@ the residue-field point factors through the zero section.
 * `WeierstrassCurve.projModelZero_mem_basicOpen_iff`: the zero section lies on the chart
   `D₊(Xⱼ)` exactly when `j = 1`.
 * `WeierstrassCurve.mem_range_projModelZero_iff` and `WeierstrassCurve.range_projModelZero`: the
-  image of the zero section is the complement of the chart `D₊(Z)`.
+  image of the zero section is the complement of the chart `D₊(Z)`, so over a nonzero ring the
+  zero section is not surjective (`WeierstrassCurve.exists_notMem_range_projModelZero`).
 * `WeierstrassCurve.isClosedImmersion_projModelZero`: the zero section is a closed immersion.
 * `WeierstrassCurve.basicOpen_coord_one_sup_coord_two_eq_top`: the charts `D₊(Y)` and
   `D₊(Z)` cover the projective model.
@@ -151,6 +153,14 @@ theorem range_projModelZero :
     Set.range W.projModelZero =
       (Proj.basicOpen W.toProjective.grading (W.toProjective.coord 2) : Set W.projModel)ᶜ :=
   Set.ext W.mem_range_projModelZero_iff
+
+/-- Over a nonzero ring the zero section `[0 : 1 : 0]` of the projective Weierstrass model is not
+surjective: it misses the standard affine chart `D₊(Z)`, which is nonempty
+(`WeierstrassCurve.nonempty_basicOpen_coord_two`). -/
+theorem exists_notMem_range_projModelZero [Nontrivial R] :
+    ∃ x, x ∉ Set.range W.projModelZero := by
+  obtain ⟨⟨x, hx⟩⟩ := W.nonempty_basicOpen_coord_two
+  exact ⟨x, fun h ↦ (W.mem_range_projModelZero_iff x).mp h hx⟩
 
 /-- The two standard affine opens `D₊(Y)` and `D₊(Z)` cover the projective Weierstrass model:
 the complement of `D₊(Z)` is the zero section, which lies in `D₊(Y)`. -/

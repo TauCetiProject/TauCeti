@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
+public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 
 /-!
@@ -21,6 +22,10 @@ disc automorphisms: the map sends `a` to `0`, its norm is the
 pseudo-hyperbolic expression from `z` to `a`, and the inverse is the factor with center
 `-a`.  The same map is also bundled as an equivalence and as a homeomorphism of the
 unit disc.
+
+Composed with the Moebius formula of a centre `a` with `‖a‖ ≤ 1`, a Hölder function with values in
+a closed disc of radius `R < 1` stays Hölder, with the same exponent
+(`TauCeti.holderOnWith_unitDiscMoebiusFormula_comp`): the formula is Lipschitz on that disc.
 -/
 
 public section
@@ -176,6 +181,19 @@ lemma lipschitzOnWith_unitDiscMoebiusFormula_of_norm_le_one {a : ℂ} (ha : ‖a
         (‖1 - (starRingEnd ℂ) a * s‖ * ‖1 - (starRingEnd ℂ) a * t‖)
       ≤ 1 * ‖s - t‖ / ((1 - R) * (1 - R)) := by gcongr
     _ = ((1 - R) * (1 - R))⁻¹ * ‖s - t‖ := by rw [one_mul, div_eq_inv_mul]
+
+/-- If `g` is `α`-Hölder with constant `C` on `s` and bounded there by `R < 1`, then for `‖a‖ ≤ 1`
+the map `x ↦ (g x - a) / (1 - conj a * g x)` is `α`-Hölder on `s`, with constant `(1 - R)⁻² C`:
+the Moebius formula is Lipschitz with constant `(1 - R)⁻²` on the closed disc of radius `R`. -/
+lemma holderOnWith_unitDiscMoebiusFormula_comp {X : Type*} [PseudoEMetricSpace X] {g : X → ℂ}
+    {C α : NNReal} {s : Set X} {a : ℂ} {R : ℝ} (hg : HolderOnWith C α g s) (hR : R < 1)
+    (ha : ‖a‖ ≤ 1) (hgR : ∀ x ∈ s, ‖g x‖ ≤ R) :
+    HolderOnWith (((1 - R) ^ 2)⁻¹.toNNReal * C) α
+      (fun x ↦ (g x - a) / (1 - (starRingEnd ℂ) a * g x)) s := by
+  have h := (holderOnWith_one.mpr (lipschitzOnWith_unitDiscMoebiusFormula_of_norm_le_one ha
+    hR)).comp hg fun x hx ↦ mem_closedBall_zero_iff.mpr (hgR x hx)
+  rw [NNReal.coe_one, NNReal.rpow_one, one_mul] at h
+  exact h
 
 /-- The scalar formula of the unit-disc Moebius factor is holomorphic on the unit disc. -/
 lemma differentiableOn_unitDiscMoebiusFormula (a : Complex.UnitDisc) :

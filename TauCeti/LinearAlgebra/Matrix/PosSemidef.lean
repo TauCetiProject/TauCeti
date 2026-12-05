@@ -61,6 +61,8 @@ is used in the affine Dynkin classification.
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
 * `TauCeti.posSemidef_iff_finite_sum`: the quadratic-form characterization.
+* `Matrix.posSemidef_iff_forall_posSemidef_submatrix`: an arbitrary-index matrix is positive
+  semidefinite exactly when all its submatrices at tuples of indices are.
 * `Matrix.PosSemidef.sum_entries_nonneg`: the sum of all entries of a finite positive-semidefinite
   matrix is nonnegative.
 * `TauCeti.posSemidef_schur_finset_prod` and `Matrix.PosSemidef.hadamard_pow`: finite Schur
@@ -250,6 +252,16 @@ theorem posSemidef_prod_symmDiff {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq α
   exact posSemidef_schur_finset_prod fun a _ => (hfactor a).submatrix Subtype.val
 
 end TauCeti
+
+/-- **Positive semidefiniteness through tuple submatrices.** A matrix indexed by an arbitrary
+type is positive semidefinite exactly when its submatrices at all tuples of indices are, repeated
+indices allowed. -/
+theorem Matrix.posSemidef_iff_forall_posSemidef_submatrix {S R : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] {K : Matrix S S R} :
+    PosSemidef K ↔ ∀ (n : ℕ) (x : Fin n → S), (K.submatrix x x).PosSemidef :=
+  (posSemidef_iff_submatrix_of_forall_finset (M := K) (fun p : Σ n, Fin n → S ↦ p.2)
+    fun s ↦ ⟨⟨_, Subtype.val ∘ s.equivFin.symm⟩, fun y hy ↦ ⟨s.equivFin ⟨y, hy⟩, by simp⟩⟩).trans
+      ⟨fun h n x ↦ h ⟨n, x⟩, fun h p ↦ h p.1 p.2⟩
 
 /-- Over a ring with trivial star, such as `ℝ`, the outer product `vecMulVec a a` is positive
 semidefinite. This is `Matrix.posSemidef_vecMulVec_self_star` without the `star`. -/
