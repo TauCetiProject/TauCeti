@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.LinearAlgebra.SModEq.Basic
 public import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Congruence modulo an ideal acting on the ring

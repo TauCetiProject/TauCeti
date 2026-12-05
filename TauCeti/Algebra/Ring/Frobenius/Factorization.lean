@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.Associated
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Group.Hom.TwistedNorm
 
 /-!
