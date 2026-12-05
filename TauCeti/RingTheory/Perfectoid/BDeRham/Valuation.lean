@@ -360,6 +360,13 @@ theorem surjective_bDeRhamPlusResidue : Function.Surjective (bDeRhamPlusResidue 
   exact (IsLocalization.algEquiv (Submonoid.powers (p : R))
     (Localization.Away (p : R)) C).surjective.comp hs'
 
+/-- In the native de Rham plus ring, the maximal ideal is the Fontaine kernel. -/
+theorem maximalIdeal_bDeRhamPlus [IsLocalRing (BDeRhamPlus R p)] :
+    IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p) :=
+  (IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _
+    (surjective_bDeRhamPlusResidue p C R))).symm.trans (ker_bDeRhamPlusResidue p C R)
+
 end AlgebraicallyClosed
 
 end TauCeti
