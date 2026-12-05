@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.Normed.Ring.Basic
 
@@ -151,9 +150,15 @@ private theorem re_pow_le {m : ℕ} (hm : Odd m) {M : ℝ} {w : ℂ} (hw : |w.re
       _ ≤ _ := by gcongr
   have hnorm : ‖w‖ ^ (2 * m) - |w.im| ^ (2 * m) ≤ M * (2 * m) * ‖w‖ ^ (2 * m - 1) := by
     have hre : ‖w‖ - |w.im| ≤ M := by linarith [norm_le_abs_re_add_abs_im w]
-    refine (pow_sub_pow_le_of_nonneg (norm_nonneg _) (abs_nonneg _) _).trans ?_
-    push_cast
-    gcongr
+    -- Bernoulli's inequality at `‖w‖`, shifted by `|Im w| - ‖w‖`.
+    have h := pow_add_mul_le_add_pow (a := ‖w‖) (b := |w.im| - ‖w‖) (norm_nonneg _)
+      (by linarith [abs_nonneg w.im, norm_nonneg w]) (2 * m)
+    rw [add_sub_cancel] at h
+    have : ((2 * m : ℕ) : ℝ) * ‖w‖ ^ (2 * m - 1) * (‖w‖ - |w.im|) ≤
+        ((2 * m : ℕ) : ℝ) * ‖w‖ ^ (2 * m - 1) * M := by
+      gcongr
+    push_cast at h this ⊢
+    linarith
   have hre := re_le_norm (w ^ (2 * m) - (I * w.im) ^ (2 * m))
   rw [sub_re, hI] at hre
   linarith
@@ -192,10 +197,13 @@ private theorem re_sum_pow_le {m : ℕ} (hm : Odd m) {M : ℝ} {z : ι → ℂ}
 `u ≥ B'`. -/
 private theorem mul_one_add_pow_sub_pow_succ_le {B t : ℝ} (hB : 0 ≤ B) (ht : 0 ≤ t) (n : ℕ) :
     B * (1 + t) ^ n - t ^ (n + 1) ≤ (B + (n + 1)) ^ (n + 1) := by
-  have hshift : 1 + t - t = 1 := add_sub_cancel_right 1 t
-  -- Replacing `t` by `1 + t` costs at most `(n + 1) (1 + t) ^ n`.
+  -- Replacing `t` by `1 + t` costs at most `(n + 1) (1 + t) ^ n`, by Bernoulli's inequality.
   have hstep : (1 + t) ^ (n + 1) - t ^ (n + 1) ≤ (n + 1) * (1 + t) ^ n := by
-    simpa [hshift] using pow_sub_pow_le_of_nonneg (a := 1 + t) (by positivity) ht (n + 1)
+    have h := pow_add_mul_le_add_pow (a := 1 + t) (b := t - (1 + t)) (by positivity)
+      (by linarith) (n + 1)
+    rw [add_sub_cancel] at h
+    push_cast at h
+    linarith
   set u := 1 + t
   have hu : 0 ≤ u := by positivity
   set B' := B + (n + 1)
