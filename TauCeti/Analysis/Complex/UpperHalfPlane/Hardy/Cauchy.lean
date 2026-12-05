@@ -82,7 +82,7 @@ theorem norm_integral_div_ofReal_sub_le (hw : w.im ≠ 0) (hf : MemLp f 2 volume
           (hk.aestronglyMeasurable.mul hf.aestronglyMeasurable)]
         exact (norm_integral_le_lintegral_norm _).trans_eq (by simp_rw [ofReal_norm])
     _ ≤ (ENNReal.ofReal √(π / |w.im|) * eLpNorm f 2 volume).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.ne) hH
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.eLpNorm_ne_top) hH
     _ = √(π / |w.im|) * (eLpNorm f 2 volume).toReal := by
         rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
 
