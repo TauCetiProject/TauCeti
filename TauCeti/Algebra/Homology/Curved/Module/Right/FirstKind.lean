@@ -201,37 +201,34 @@ theorem acyclic_trW_dgClosedToHomotopy_map_iff {M N : CurvedDGRightModuleCat.{u,
     (acyclic R h).trW ((dgClosedToHomotopy R).map f) ↔
       ∀ x y, M.differential x = 0 → closedHom f x = N.differential y →
         ∃ u v, M.differential u = x ∧ closedHom f u + N.differential v = y := by
-  rw [trW_dgClosedToHomotopy_map_iff, acyclic_iff_forall_exists]
-  constructor
-  · intro H x y hx hxy
-    obtain ⟨⟨u, v⟩, huv⟩ := H (x, -y) (by
-      rw [cone_differential_apply, hx, hxy, map_neg, neg_zero, add_neg_cancel]
-      exact Prod.mk_zero_zero)
-    rw [cone_differential_apply, Prod.mk.injEq] at huv
-    refine ⟨-u, -v, by rw [map_neg, huv.1], ?_⟩
-    rw [map_neg, map_neg, ← neg_add, huv.2, neg_neg]
-  · rintro H ⟨x, y⟩ hxy
-    rw [cone_differential_apply, Prod.mk_eq_zero, neg_eq_zero] at hxy
-    obtain ⟨u, v, hu, huv⟩ := H x (-y) hxy.1 (by rw [map_neg, eq_neg_of_add_eq_zero_left hxy.2])
-    refine ⟨(-u, -v), ?_⟩
-    rw [cone_differential_apply, map_neg, map_neg, map_neg, neg_neg, hu, ← neg_add, huv, neg_neg]
+  -- The cone differential is the linear mapping cone of `f`.
+  have hd : (cone f).differential = LinearMap.mappingCone M.differential N.differential
+      ((closedHom f).restrictScalars R) := LinearMap.ext fun x ↦ by
+    rw [cone_differential_apply, LinearMap.mappingCone_apply, LinearMap.restrictScalars_apply]
+  rw [trW_dgClosedToHomotopy_map_iff, acyclic_iff_forall_exists, hd]
+  -- The left side unfolds `ker ≤ range`; `closedHom f` and its restriction of scalars agree.
+  exact LinearMap.ker_le_range_mappingCone_iff_forall_exists _
 
+variable (R h) in
 /-- Totalizations of short exact sequences of modules are acyclic. -/
 theorem totalizations_le_acyclic : totalizations R h ≤ acyclic R h :=
   (totalizations_le_iff _).mpr fun S hS ↦ totalization_differential_exact S hS
 
+variable (R h) in
 /-- **Absolutely acyclic modules are acyclic.** Totalizations of short exact sequences have
 exact differential, and the absolutely acyclic class is the smallest thick triangulated
 subcategory containing them. -/
 theorem absolutelyAcyclic_le_acyclic : absolutelyAcyclic R h ≤ acyclic R h :=
-  absolutelyAcyclic_le_iff.mpr totalizations_le_acyclic
+  absolutelyAcyclic_le_iff.mpr (totalizations_le_acyclic R h)
 
 /-! ### The derived category -/
 
 variable (R h) in
 /-- The **derived category** of a curved DG algebra of curvature zero, that is, of a DG algebra:
 the Verdier quotient of the homotopy category of right modules by the acyclic modules. By
-`acyclic_trW_dgClosedToHomotopy_map_iff` its weak equivalences are the quasi-isomorphisms. -/
+`TauCeti.DGRightModuleCat.acyclic_trW_map_iff_isQuasiIso` its weak equivalences are the
+quasi-isomorphisms; `acyclic_trW_dgClosedToHomotopy_map_iff` describes them as the closed morphisms
+whose relative cycles are relative boundaries. -/
 abbrev DerivedCategory := (acyclic R h).trW.Localization
 
 namespace DerivedCategory
@@ -256,13 +253,13 @@ variable (R h)
 /-- The comparison from the absolute derived category to the derived category of the first kind,
 induced by the inclusion of the absolutely acyclic modules into the acyclic modules. -/
 noncomputable def toDerived : AbsoluteDerivedCategory R h ⥤ DerivedCategory R h :=
-  (ObjectProperty.trWLocalizerMorphismOfLE absolutelyAcyclic_le_acyclic).localizedFunctor
+  (ObjectProperty.trWLocalizerMorphismOfLE (absolutelyAcyclic_le_acyclic R h)).localizedFunctor
     (Q R h) (DerivedCategory.Q R h)
 
 /-- The comparison to the derived category commutes coherently with all integral shifts. -/
 noncomputable instance : (toDerived R h).CommShift ℤ :=
   inferInstanceAs (((ObjectProperty.trWLocalizerMorphismOfLE
-    (absolutelyAcyclic_le_acyclic (h := h))).localizedFunctor (Q R h)
+    (absolutelyAcyclic_le_acyclic R h)).localizedFunctor (Q R h)
       (DerivedCategory.Q R h)).CommShift ℤ)
 
 /-- The comparison to the derived category preserves distinguished triangles. -/
@@ -272,7 +269,7 @@ instance : (toDerived R h).IsTriangulated :=
 /-- Localizing absolutely and then comparing with the derived category agrees naturally with
 localizing directly at the acyclic modules. -/
 noncomputable def toDerivedFactors : Q R h ⋙ toDerived R h ≅ DerivedCategory.Q R h :=
-  ObjectProperty.trWLocalizerMorphismOfLEFac absolutelyAcyclic_le_acyclic (Q R h)
+  ObjectProperty.trWLocalizerMorphismOfLEFac (absolutelyAcyclic_le_acyclic R h) (Q R h)
     (DerivedCategory.Q R h)
 
 /-- The comparison functor to the derived category is an equivalence if and only if every
@@ -280,7 +277,7 @@ acyclic module is absolutely acyclic. -/
 theorem isEquivalence_toDerived_iff :
     (toDerived R h).IsEquivalence ↔ absolutelyAcyclic R h = acyclic R h :=
   _root_.TauCeti.isEquivalence_localizedFunctor_trWLocalizerMorphismOfLE_iff
-    absolutelyAcyclic_le_acyclic (Q R h) (DerivedCategory.Q R h)
+    (absolutelyAcyclic_le_acyclic R h) (Q R h) (DerivedCategory.Q R h)
 
 variable {R h}
 
