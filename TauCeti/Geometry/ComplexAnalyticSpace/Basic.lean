@@ -250,6 +250,103 @@ theorem mapOver_left : (mapOver.{u} hf h).left = LocallyRingedSpace.uliftMap.{u}
 
 end closedAnalyticSubspace
 
+namespace closedAnalyticSubspace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+
+local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat) (holomorphicStructureSheaf I X)
+
+variable {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+
+private theorem map_precompTop_id_le (h : J ≤ K) :
+    J.map (holomorphicStructureSheaf.precompTop I X id contMDiff_id) ≤ K := by
+  simpa only [holomorphicStructureSheaf.precompTop_id, Ideal.map_id] using h
+
+/-- The inclusion of closed analytic local models induced by containment of defining ideals. -/
+def inclusion (h : J ≤ K) : toOver.{u} K ⟶ toOver.{u} J :=
+  mapOver contMDiff_id (map_precompTop_id_le h)
+
+/-- The underlying morphism of the inclusion of local models is induced by the ambient identity. -/
+@[simp]
+theorem inclusion_left (h : J ≤ K) :
+    (inclusion.{u} h).left = LocallyRingedSpace.uliftMap.{u}
+      (map contMDiff_id (by simpa only [holomorphicStructureSheaf.precompTop_id, Ideal.map_id]
+        using h)) :=
+  mapOver_left _ _
+
+/-- The inclusion of local models acts by subset inclusion on the zero loci. -/
+@[simp↓]
+theorem inclusion_base (h : J ≤ K) (z : zeroLocus K) :
+    (inclusion.{u} h).left.base (ULift.up z) =
+      ULift.up (Set.inclusion (zeroLocus_anti_mono h) z) := by
+  rw [inclusion_left]
+  exact (LocallyRingedSpace.uliftMap_base_apply
+    (map contMDiff_id (map_precompTop_id_le h)) z).trans
+      (ULift.ext (Subtype.ext (map_base_apply _ _ z)))
+
+/-- The inclusion of local models is a closed embedding on points. -/
+theorem isClosedEmbedding_inclusion_base (h : J ≤ K) :
+    Topology.IsClosedEmbedding ((inclusion.{u} h).left.base : _ → _) := by
+  have hpoint := Topology.IsClosedEmbedding.inclusion (zeroLocus_anti_mono h)
+    ((isClosed_zeroLocus K).preimage continuous_subtypeVal)
+  have he : ((inclusion.{u} h).left.base : _ → _) =
+      Homeomorph.ulift.symm ∘ Set.inclusion (zeroLocus_anti_mono h) ∘ Homeomorph.ulift := by
+    funext x
+    obtain ⟨z⟩ := x
+    exact inclusion_base h z
+  rw [he]
+  exact Homeomorph.ulift.symm.isClosedEmbedding.comp
+    (hpoint.comp Homeomorph.ulift.isClosedEmbedding)
+
+private theorem quotientMap_stalkPrecomp_id_eq_factor (h : J ≤ K) (z : zeroLocus K) :
+    Ideal.quotientMap _
+      (holomorphicStructureSheaf.stalkPrecomp I X id contMDiff_id z.val)
+      (stalkIdeal_le_comap_stalkPrecomp contMDiff_id (map_precompTop_id_le h) z.val) =
+    Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) := by
+  apply Ideal.Quotient.ringHom_ext
+  ext s
+  simp only [RingHom.comp_apply, Ideal.quotientMap_mk, id_eq, Ideal.Quotient.factor_mk,
+    holomorphicStructureSheaf.stalkPrecomp_id, RingHom.id_apply]
+
+/-- In the canonical stalk coordinates, the underlying morphism of the inclusion of local models
+sends a class of germs to its class modulo the larger germ ideal. The morphism is written in
+the form given by `inclusion_left` so that the source stalk is indexed by the subset inclusion. -/
+theorem inclusion_stalkMap (h : J ≤ K) (z : zeroLocus K)
+    (s : (toOver.{u} J).left.presheaf.stalk (ULift.up (Set.inclusion (zeroLocus_anti_mono h) z))) :
+    toOverStalkEquiv K z
+      (((LocallyRingedSpace.uliftMap.{u}
+        (map contMDiff_id (by simpa only [holomorphicStructureSheaf.precompTop_id, Ideal.map_id]
+          using h))).stalkMap (ULift.up z)).hom s) =
+    Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val)
+      (toOverStalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z) s) := by
+  let m := map contMDiff_id (map_precompTop_id_le h)
+  refine (toOverStalkEquiv_apply K z _).trans ?_
+  refine (congrArg (stalkEquiv K z)
+    (LocallyRingedSpace.uliftStalkRingEquiv_stalkMap.{u} m z s)).trans ?_
+  refine (stalkEquiv_stalkMap_map contMDiff_id (map_precompTop_id_le h) z _).trans ?_
+  rw [quotientMap_stalkPrecomp_id_eq_factor h]
+  exact congrArg (Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val))
+    (toOverStalkEquiv_apply J (Set.inclusion (zeroLocus_anti_mono h) z) s).symm
+
+/-- The inclusion of local models is surjective on each of its stalk maps. -/
+theorem inclusion_stalkMap_surjective (h : J ≤ K) (z : (toOver.{u} K).left) :
+    Function.Surjective (((inclusion.{u} h).left.stalkMap z).hom) := by
+  obtain ⟨z⟩ := z
+  rw [inclusion_left]
+  intro t
+  let eK := toOverStalkEquiv.{u} K z
+  let eJ := toOverStalkEquiv.{u} J (Set.inclusion (zeroLocus_anti_mono h) z)
+  obtain ⟨g, hg⟩ := Ideal.Quotient.factor_surjective ((𝒪).stalkIdeal_mono h z.val) (eK t)
+  obtain ⟨s, hs⟩ := eJ.surjective g
+  refine ⟨s, eK.injective ?_⟩
+  calc
+    eK _ = Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) (eJ s) := inclusion_stalkMap h z s
+    _ = eK t := by rw [hs, hg]
+
+end closedAnalyticSubspace
+
 /-- **The local-model condition.** A locally ringed space `X` over `Spec (ULift ℂ)` satisfies it
 when every point of `X` has an open neighbourhood `W` which, over `Spec (ULift ℂ)`, is isomorphic
 to the local model `(V(J), (𝒪_U ⧸ J 𝒪_U)|_{V(J)})` cut out by a finitely generated ideal `J` of
