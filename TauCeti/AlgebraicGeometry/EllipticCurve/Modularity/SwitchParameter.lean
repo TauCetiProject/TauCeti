@@ -25,17 +25,18 @@ The *switch parameters* are the `t` with `Ψ₂Sq(t) ≠ 0` at which the five po
 `O, R_t, -R_t, S_t, -S_t` of `B_t` are pairwise distinct (`WeierstrassCurve.switchParameterSet`).
 These are the `K`-points of the open subset of the affine line over which the cyclic covers
 `Y^m = f_t` of `B_t`, with `f_t` the function of divisor `(S_t) - (-S_t) - n(R_t) + n(-R_t)`, are
-built. Since `R_t` is not the point at infinity, the conditions say exactly that `R_t` is killed by
-none of `2n`, `n - 1` and `n + 1` (`mem_switchParameterSet_iff_nsmul_ne_zero`). The conditions
+built. The distinctness conditions say exactly that `R_t` is killed by none of `2n`, `n - 1` and
+`n + 1` (`mem_switchParameterSet_iff_nsmul_ne_zero`). The conditions
 do not change under field extension (`algebraMap_mem_switchParameterSet_iff`), so for `F ⊇ K` the
 switch parameters of `E⁄F` lying in `K` are those of `E`.
 
 For `E` elliptic and `n ≥ 2` only finitely many `t` are excluded
 (`finite_compl_switchParameterSet`), so over an infinite field there are infinitely many switch
 parameters (`infinite_switchParameterSet`). Indeed over an algebraic closure, `R_t` becomes a point
-of `E` of abscissa `t` (`quadraticTwistAtPointHom_quadraticTwistAtPoint`). If `R_t` is
-killed by `N = 2n(n - 1)(n + 1) ≠ 0`, then `t` is the abscissa of a point of the finite group
-`E[N]`; otherwise `t` is one of the at most three roots of `Ψ₂Sq`.
+of `E` of abscissa `t` (`quadraticTwistAtPointHom_quadraticTwistAtPoint`). An excluded `t` is
+either a root of `Ψ₂Sq`, of which there are at most three, or has `Ψ₂Sq(t) ≠ 0` with `R_t` killed
+by `N = 2n(n - 1)(n + 1) ≠ 0`; in that case `t` is the abscissa of a point of the finite group
+`E[N]`.
 
 ## Main definitions and results
 
