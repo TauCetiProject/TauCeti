@@ -19,8 +19,7 @@ homomorphism `N → G ⧸ N` and the inclusion `Xᴺ ↪ X`; it factors through 
 trivial group, which vanishes in positive degrees
 (`TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_succ_of_subsingleton`).
 
-No hypothesis is placed on `X`: the statement covers compact and rational coefficients, for which
-no explicit cocycle model of the canonical cohomology is available. It is the inclusion
+No hypothesis is placed on `X`. The statement is the inclusion
 `im(inf) ⊆ ker(res)` of the inflation–restriction sequence; exactness in degree one is proved for
 discrete coefficients on the explicit model (`TauCeti.ContCohomology.explicitInfRes_exact`).
 
@@ -65,9 +64,16 @@ private def invariantsToResOne :
         simpa [ContRepresentation.restrict_apply_apply] using
           ((ContRepresentation.mem_invariants _).mp v.property n).symm }
 
+omit [IsTopologicalGroup G] in
+/-- The inclusion of the `N`-invariants sends an invariant vector to itself. -/
+private theorem invariantsToResOne_apply (v : (X.ρ.restrict N.subtype).invariants) :
+    (invariantsToResOne N X).hom v = (v : X) :=
+  (rfl)
+
 /-- **Restriction after inflation vanishes** in positive degrees: the composite of the quotient
 map `G → G ⧸ N` with the inclusion `N ↪ G` is trivial, so the composite of inflation and
 restriction factors through the cohomology of the trivial group. -/
+@[reassoc (attr := simp)]
 theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
   have hφ : (Subgroup.quotientMkContinuousMonoidHom N).comp
       (ContinuousMonoidHom.subgroupSubtype N) =
@@ -95,8 +101,8 @@ theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
     change (TopRep.quotientToInvariantsι X N).hom ((eqToHom (congrArg (fun ψ =>
       TopRep.res ψ (TopRep.quotientToInvariants X N))
         (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom x) = (invariantsToResOne N X).hom x
-    rw [TopRep.eqToHom_hom_apply, cast_eq]
-    rfl
+    rw [TopRep.eqToHom_hom_apply, cast_eq, TopRep.quotientToInvariantsι_apply,
+      invariantsToResOne_apply]
   rw [h]
   ext x
   rw [ConcreteCategory.comp_apply, Subsingleton.elim

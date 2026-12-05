@@ -132,6 +132,8 @@ theorem greenbergCondition_mono {F' : Submodule R X.V} (hF' : ∀ g x, x ∈ F' 
 @[simp]
 theorem greenbergCondition_top : greenbergCondition I X ⊤ (fun _ _ _ ↦ trivial) = ⊤ := by
   refine eq_top_iff.mpr fun c _ ↦ ?_
+  -- Both `TopRep.res` and `TopRep.quotient` keep the underlying module, so the carrier is
+  -- `X.V ⧸ ⊤`, which is a subsingleton.
   have : Subsingleton (TopRep.res (I.subtype : I →* G)
       (TopRep.quotient X ⊤ fun _ _ _ ↦ trivial)) :=
     inferInstanceAs (Subsingleton (X.V ⧸ (⊤ : Submodule R X.V)))
@@ -143,21 +145,16 @@ theorem greenbergCondition_top : greenbergCondition I X ⊤ (fun _ _ _ ↦ trivi
 `X ⟶ X ⧸ 0` has a retraction, so its coefficient map on `H¹(I, -)` is injective. -/
 @[simp]
 theorem greenbergCondition_bot :
-    greenbergCondition I X ⊥
-        (fun _ _ h ↦ by rw [(Submodule.mem_bot R).mp h, _root_.map_zero]; exact zero_mem _) =
-      unramifiedCondition I X := by
+    greenbergCondition I X ⊥ (TopRep.bot_stable X) = unramifiedCondition I X := by
   refine le_antisymm (fun c hc ↦ ?_) (unramifiedCondition_le_greenbergCondition I X _)
-  have hbot : ∀ g (x : X.V), x ∈ (⊥ : Submodule R X.V) → X.ρ g x ∈ (⊥ : Submodule R X.V) :=
-    fun _ _ h ↦ by rw [(Submodule.mem_bot R).mp h, _root_.map_zero]; exact zero_mem _
   have hid : ∀ x ∈ (⊥ : Submodule R X.V), (𝟙 X : X ⟶ X).hom x = 0 := fun x hx ↦ by
     rw [(Submodule.mem_bot R).mp hx, _root_.map_zero]
   -- The retraction `X ⧸ 0 ⟶ X` of the projection exhibits `c` as a coefficient image of the
   -- class `coeffMap π c`, which is unramified on `X ⧸ 0`.
-  have hc' : c = coeffMap (TopRep.quotientDesc X ⊥ hbot (𝟙 X) hid) 1
-      (coeffMap (TopRep.quotientπ X ⊥ hbot) 1 c) := by
+  have hc' : c = coeffMap (TopRep.quotientDesc X ⊥ (TopRep.bot_stable X) (𝟙 X) hid) 1
+      (coeffMap (TopRep.quotientπ X ⊥ (TopRep.bot_stable X)) 1 c) := by
     rw [← ConcreteCategory.comp_apply, ← coeffMap_comp, TopRep.quotientπ_comp_quotientDesc,
-      coeffMap_id]
-    rfl
+      coeffMap_id, ConcreteCategory.id_apply]
   rw [mem_greenbergCondition_iff, ← mem_unramifiedCondition_iff] at hc
   rw [hc']
   exact coeffMap_mem_unramifiedCondition I _ hc
