@@ -72,20 +72,27 @@ open scoped Real
 
 namespace TauCeti
 
-/-- **The cotangent expansion converges locally uniformly.** The paired series
-`∑_{n ≥ 0} (1 / (z - (n + 1)) + 1 / (z + (n + 1)))` of Mathlib's `cot_series_rep'` converges to
-`π cot (π z) - 1 / z` locally uniformly on `ℂ \ ℤ`. -/
-theorem hasSumLocallyUniformlyOn_cotTerm :
-    HasSumLocallyUniformlyOn (fun n z ↦ cotTerm z n) (fun z ↦ π * cot (π * z) - 1 / z)
-      integerComplement := by
+private theorem hasSumLocallyUniformly_mul_cotTerm {c : ℕ → ℂ} (hc : ∀ n, ‖c n‖ ≤ 1) :
+    HasSumLocallyUniformly (fun n z ↦ c n * cotTerm z n)
+      (fun z ↦ ∑' n, c n * cotTerm z n) := by
   have hnorm (n : ℕ) : ‖(n : ℂ) + 1‖ = n + 1 := by exact_mod_cast norm_natCast (n + 1)
   have ha : ∀ᶠ n : ℕ in cofinite, (n : ℂ) + 1 ≠ 0 :=
     .of_forall fun n ↦ by exact_mod_cast n.succ_ne_zero
   have hs : Summable fun n : ℕ ↦ (‖(n : ℂ) + 1‖ ^ 2)⁻¹ := by
     simpa only [hnorm, Nat.cast_add, Nat.cast_one] using
       (summable_nat_add_iff 1).mpr (Real.summable_nat_pow_inv.mpr one_lt_two)
-  refine ((hasSumLocallyUniformly_one_div_sub_add_one_div_add ha hs).hasSumLocallyUniformlyOn
-    (s := integerComplement)).congr_right fun z hz ↦ (cot_series_rep' hz).symm
+  exact hasSumLocallyUniformly_one_div_sub_add_one_div_add ha hs hc
+
+/-- **The cotangent expansion converges locally uniformly.** The paired series
+`∑_{n ≥ 0} (1 / (z - (n + 1)) + 1 / (z + (n + 1)))` of Mathlib's `cot_series_rep'` converges to
+`π cot (π z) - 1 / z` locally uniformly on `ℂ \ ℤ`. -/
+theorem hasSumLocallyUniformlyOn_cotTerm :
+    HasSumLocallyUniformlyOn (fun n z ↦ cotTerm z n) (fun z ↦ π * cot (π * z) - 1 / z)
+      integerComplement := by
+  have h : HasSumLocallyUniformly (fun n z ↦ cotTerm z n) (fun z ↦ ∑' n, cotTerm z n) := by
+    simpa only [one_mul] using
+      hasSumLocallyUniformly_mul_cotTerm (c := fun _ ↦ 1) (fun _ ↦ by simp)
+  exact h.hasSumLocallyUniformlyOn.congr_right fun z hz ↦ (cot_series_rep' hz).symm
 
 /-- The half-integer expansion of `-π tan (π z)` at the points `z` with `2 z ∉ ℤ`: it is twice the
 odd-pole part of the cotangent expansion at `2 z`. -/
@@ -125,8 +132,9 @@ theorem hasSumLocallyUniformlyOn_neg_pi_mul_tan :
     rw [hnorm, ← div_eq_mul_inv, ← one_div, Nat.cast_add, Nat.cast_one,
       div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  have h := (hasSumLocallyUniformly_one_div_sub_add_one_div_add ha hs).hasSumLocallyUniformlyOn
-    (s := U)
+  have h := (hasSumLocallyUniformly_one_div_sub_add_one_div_add ha hs (c := fun _ ↦ 1)
+    (fun _ ↦ by simp)).hasSumLocallyUniformlyOn (s := U)
+  simp only [one_mul] at h
   refine h.congr_right ?_
   -- The sum and `-π tan (π z)` are continuous on `U` and agree off `(1/2) ℤ`, a dense set.
   have hterm (n : ℕ) : ContinuousOn
@@ -201,28 +209,7 @@ private theorem hasSum_alternating_cotTerm {z : ℂ} (hz : z ∈ integerCompleme
 theorem hasSumLocallyUniformlyOn_alternating_cotTerm :
     HasSumLocallyUniformlyOn (fun (n : ℕ) z ↦ (-1) ^ (n + 1) * cotTerm z n)
       (fun z ↦ π / sin (π * z) - 1 / z) integerComplement := by
-  have hSummable : Summable fun n : ℕ ↦ (((n : ℝ) + 1) ^ 2)⁻¹ := by
-    simpa only [Nat.cast_add, Nat.cast_one] using
-      (summable_nat_add_iff 1).mpr (Real.summable_nat_pow_inv.mpr one_lt_two)
-  have hLocal : HasSumLocallyUniformly (fun (n : ℕ) z ↦ (-1) ^ (n + 1) * cotTerm z n)
-      (fun z ↦ ∑' n : ℕ, (-1) ^ (n + 1) * cotTerm z n) := by
-    apply hasSumLocallyUniformly_of_of_forall_exists_nhds
-    intro x
-    refine ⟨Metric.ball x 1, Metric.ball_mem_nhds x one_pos, ?_⟩
-    rw [hasSumUniformlyOn_iff_tendstoUniformlyOn]
-    obtain ⟨R, hR₀, hR⟩ :=
-      (Metric.isBounded_ball (x := x) (r := 1)).exists_pos_norm_le
-    refine tendstoUniformlyOn_tsum_of_cofinite_eventually (hSummable.mul_left (4 * R)) ?_
-    filter_upwards [hSummable.tendsto_cofinite_zero.eventually
-      (ge_mem_nhds (by positivity : 0 < ((2 * R) ^ 2)⁻¹))] with n hn z hz
-    have hn' : 2 * R ≤ (n : ℝ) + 1 := by
-      rwa [inv_le_inv₀ (by positivity) (by positivity), sq_le_sq₀ (by positivity)
-        (by positivity)] at hn
-    have hnorm : ‖(n : ℂ) + 1‖ = (n : ℝ) + 1 := by exact_mod_cast norm_natCast (n + 1)
-    have hbound := norm_one_div_sub_add_one_div_add_le (a := (n : ℂ) + 1) (hR z hz)
-      (by simpa only [hnorm] using hn')
-    simpa only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-      cotTerm, hnorm, div_eq_mul_inv] using hbound
+  have hLocal := hasSumLocallyUniformly_mul_cotTerm (c := fun n ↦ (-1) ^ (n + 1)) (fun _ ↦ by simp)
   exact hLocal.hasSumLocallyUniformlyOn.congr_right fun z hz ↦
     (hasSum_alternating_cotTerm hz).tsum_eq
 
@@ -232,13 +219,11 @@ theorem pi_div_sin_eq_one_div_add_tsum {z : ℂ} (hz : z ∈ integerComplement) 
   rw [(hasSumLocallyUniformlyOn_alternating_cotTerm.hasSum hz).tsum_eq]
   ring
 
-private theorem cotTerm_hasDerivAt {z : ℂ} (hz : z ∈ integerComplement) (n : ℕ) :
+/-- The derivative of the paired cotangent summand away from its two poles. -/
+theorem hasDerivAt_cotTerm (n : ℕ) {z : ℂ} (hsub : z - (n + 1) ≠ 0)
+    (hadd : z + (n + 1) ≠ 0) :
     HasDerivAt (fun w ↦ cotTerm w n)
       (-(1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)) z := by
-  have hsub : z - (n + 1) ≠ 0 := sub_ne_zero.mpr fun h ↦
-    hz ⟨(n : ℤ) + 1, by simpa using h.symm⟩
-  have hadd : z + (n + 1) ≠ 0 := fun h ↦
-    hz ⟨-((n : ℤ) + 1), by simpa using (eq_neg_of_add_eq_zero_left h).symm⟩
   have h := (((hasDerivAt_id z).sub_const ((n : ℂ) + 1)).inv hsub).add
     (((hasDerivAt_id z).add_const ((n : ℂ) + 1)).inv hadd)
   simpa only [cotTerm, one_div, neg_div, neg_add, Pi.inv_apply, Pi.add_def, id_eq] using h
@@ -257,65 +242,49 @@ private theorem pi_mul_cot_sub_inv_hasDerivAt {z : ℂ} (hz : z ∈ integerCompl
     field_simp [sin_pi_mul_ne_zero hz, integerComplement.ne_zero hz]
     linear_combination (π : ℂ) ^ 2 * z ^ 2 * (sin_sq_add_cos_sq (π * z))
 
-private theorem hasSumLocallyUniformly_inv_sub_int_sq :
+/-- The series of squared reciprocals with poles at the integers converges locally uniformly
+on `ℂ`, using the totalized values at the poles. -/
+theorem hasSumLocallyUniformly_inv_sub_int_sq :
     HasSumLocallyUniformly (fun (n : ℤ) (z : ℂ) ↦ 1 / (z - (n : ℂ)) ^ 2)
       (fun z ↦ ∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2) := by
-  have hSummable : Summable fun n : ℤ ↦ 1 / (n : ℝ) ^ 2 :=
-    Real.summable_one_div_int_pow.mpr one_lt_two
-  apply hasSumLocallyUniformly_of_of_forall_exists_nhds
-  intro x
-  refine ⟨Metric.ball x 1, Metric.ball_mem_nhds x one_pos, ?_⟩
-  rw [hasSumUniformlyOn_iff_tendstoUniformlyOn]
-  obtain ⟨R, hR₀, hR⟩ := (Metric.isBounded_ball (x := x) (r := 1)).exists_pos_norm_le
-  refine tendstoUniformlyOn_tsum_of_cofinite_eventually (hSummable.mul_left 4) ?_
-  have hInv : Summable fun n : ℤ ↦ (‖(n : ℂ)‖ ^ 2)⁻¹ := by
-    simpa only [one_div, Complex.norm_intCast, sq_abs] using hSummable
-  have hn : ∀ᶠ n : ℤ in cofinite, n ≠ 0 := eventually_cofinite_ne 0
-  filter_upwards [hn, hInv.tendsto_cofinite_zero.eventually
-    (ge_mem_nhds (by positivity : 0 < ((2 * R) ^ 2)⁻¹))] with n hn₀ hn z hz
-  have hn' : 2 * R ≤ ‖(n : ℂ)‖ := by
-    rwa [inv_le_inv₀ (pow_pos (norm_pos_iff.mpr (Int.cast_ne_zero.mpr hn₀)) 2)
-      (by positivity), sq_le_sq₀ (by positivity) (norm_nonneg _)] at hn
-  have hle : ‖(n : ℂ)‖ / 2 ≤ ‖z - n‖ := by
-    have := norm_sub_norm_le (n : ℂ) z
-    rw [norm_sub_rev] at this
-    linarith [hR z hz]
-  have hpos : 0 < ‖(n : ℂ)‖ / 2 := by linarith
-  calc
-    ‖(1 : ℂ) / (z - n) ^ 2‖ = 1 / ‖z - n‖ ^ 2 := by rw [norm_div, norm_one, norm_pow]
-    _ ≤ 1 / (‖(n : ℂ)‖ / 2) ^ 2 := by
-      exact one_div_le_one_div_of_le (sq_pos_of_pos hpos) (pow_le_pow_left₀ hpos.le hle 2)
-    _ = 4 * (1 / (n : ℝ) ^ 2) := by
-      rw [Complex.norm_intCast, div_pow, sq_abs]
-      ring
+  refine hasSumLocallyUniformly_one_div_sub_sq ((eventually_cofinite_ne 0).mono fun n hn ↦ ?_) ?_
+  · exact Int.cast_ne_zero.mpr hn
+  · simpa only [one_div, Complex.norm_intCast, sq_abs] using
+      Real.summable_one_div_int_pow.mpr one_lt_two
+
+/-- Regroup the series of integer-pole inverse squares into the zero term and pairs of opposite
+nonzero poles. -/
+theorem tsum_inv_sub_int_sq_eq_add_tsum (z : ℂ) :
+    (∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2) =
+      1 / z ^ 2 + (∑' n : ℕ, (1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)) := by
+  let f : ℤ → ℂ := fun n ↦ 1 / (z - (n : ℂ)) ^ 2
+  have h : HasSum f (∑' n : ℤ, f n) := hasSumLocallyUniformly_inv_sub_int_sq.hasSum
+  have hPairs : HasSum (fun n : ℕ ↦ f ↑(n + 1) + f (-↑(n + 1))) ((∑' n : ℤ, f n) - f 0) := by
+    simpa [sub_eq_add_neg] using (hasSum_nat_add_iff' 1).2 h.nat_add_neg
+  have heq := sub_eq_iff_eq_add.mp hPairs.tsum_eq.symm
+  rw [add_comm _ (f 0)] at heq
+  simpa only [f, Int.cast_zero, Int.cast_natCast, Int.cast_neg, Int.cast_add, Int.cast_one,
+    Nat.cast_add, Nat.cast_one, sub_zero, sub_neg_eq_add] using heq
 
 private theorem hasSum_inv_sub_add_sq {z : ℂ} (hz : z ∈ integerComplement) :
     HasSum (fun n : ℕ ↦ 1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)
       (π ^ 2 / sin (π * z) ^ 2 - 1 / z ^ 2) := by
+  have hTerm (n : ℕ) {w : ℂ} (hw : w ∈ integerComplement) :
+      HasDerivAt (fun u ↦ cotTerm u n)
+        (-(1 / (w - (n + 1)) ^ 2 + 1 / (w + (n + 1)) ^ 2)) w :=
+    hasDerivAt_cotTerm n
+      (sub_ne_zero.mpr fun h ↦ hw ⟨(n : ℤ) + 1, by simpa using h.symm⟩)
+      (fun h ↦ hw ⟨-((n : ℤ) + 1), by simpa using (eq_neg_of_add_eq_zero_left h).symm⟩)
   have hOpen : IsOpen integerComplement := isOpen_compl_range_intCast
   have hDiff := hasSumLocallyUniformlyOn_cotTerm.deriv hOpen fun n z hz ↦
-    (cotTerm_hasDerivAt hz n).differentiableAt.differentiableWithinAt
+    (hTerm n hz).differentiableAt.differentiableWithinAt
   have h := (hDiff.hasSum hz).neg
   rw [show (π ^ 2 / sin (π * z) ^ 2 - 1 / z ^ 2 : ℂ) =
       -deriv (fun w : ℂ ↦ π * cot (π * w) - 1 / w) z by
     rw [(pi_mul_cot_sub_inv_hasDerivAt hz).deriv]
     ring]
   refine h.congr_fun fun n ↦ ?_
-  rw [(cotTerm_hasDerivAt hz n).deriv, neg_neg]
-
-private theorem tsum_inv_sub_int_sq_eq_add_tsum (z : ℂ) :
-    (∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2) =
-      1 / z ^ 2 + (∑' n : ℕ, (1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)) := by
-  let f : ℤ → ℂ := fun n ↦ 1 / (z - (n : ℂ)) ^ 2
-  have hZ : Summable f := (hasSumLocallyUniformly_inv_sub_int_sq.hasSum (x := z)).summable
-  have h := tsum_nat_add_neg hZ
-  rw [hZ.nat_add_neg.tsum_eq_zero_add] at h
-  have h' : (1 / z ^ 2 + 1 / z ^ 2) +
-      (∑' n : ℕ, (1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)) =
-        (∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2) + 1 / z ^ 2 := by
-    simpa only [f, Int.cast_zero, Int.cast_natCast, Int.cast_neg, Int.cast_add, Int.cast_one,
-      sub_zero, sub_neg_eq_add, Nat.cast_add, Nat.cast_one, Nat.cast_zero, neg_zero] using h
-  linear_combination -h'
+  rw [(hTerm n hz).deriv, neg_neg]
 
 /-- The squared cosecant expansion converges locally uniformly off the integers. -/
 theorem hasSumLocallyUniformlyOn_pi_sq_div_sin_sq :
