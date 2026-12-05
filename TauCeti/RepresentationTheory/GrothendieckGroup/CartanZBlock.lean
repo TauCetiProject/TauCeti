@@ -192,14 +192,13 @@ theorem not_isIrrZ_of_isNilpotent_smulLeft_subquotient (ha : a ∈ Set.center R)
       Module.End.iterate_bijective hbij n
     exact hx (hbijpow.1 (by rw [hψn]; simp))
 
-/-- A bijective scalar action stays nonzero on every simple subquotient of an Artinian module:
-this is the simple-subquotient criterion for regularity of a central element. -/
-theorem isIrrZ_of_bijective_smulLeft_subquotient (ha : a ∈ Set.center R) [IsArtinian R M]
-    (hbij : Function.Bijective (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-      Module.End R M))
+/-- A regular scalar action stays nonzero on every simple subquotient of an Artinian module:
+this is the simple-subquotient criterion for regularity of a central element. Only regularity
+(injectivity) of the scalar action is needed, not bijectivity. -/
+theorem isIrrZ_of_isSMulRegular_smulLeft_subquotient (ha : a ∈ Set.center R) [IsArtinian R M]
+    (hreg : IsSMulRegular M (a - 1))
     (N : Submodule R M) (P : Submodule R N) [IsSimpleModule R (N ⧸ P)] :
     IsIrrZ a (N ⧸ P) := by
-  have hreg : IsSMulRegular M (a - 1) := hbij.1
   obtain ⟨x, hx⟩ := ((TauCeti.isSMulRegular_iff_forall_simple_subquotient
     (sub_one_mem_center ha)).mp hreg) N P inferInstance
   exact ⟨x, fun hax ↦ hx (by rw [sub_smul, one_smul, hax, sub_self])⟩
@@ -326,8 +325,8 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ (i j : I)
   have := hidx.isSimpleModule
   have hF : IsIrrZ a (↥(s idx.succ) ⧸
       Submodule.comap (s idx.succ).subtype (s idx.castSucc)) :=
-    isIrrZ_of_bijective_smulLeft_subquotient ha
-      (bijective_smulLeft_sub_one_of_isIrrZ a P S hind π hπ ha j hj) _ _
+    isIrrZ_of_isSMulRegular_smulLeft_subquotient ha
+      (bijective_smulLeft_sub_one_of_isIrrZ a P S hind π hπ ha j hj).1 _ _
   obtain ⟨e⟩ := isCompositionFactorAt_iff.mp hidx
   exact hi ((LinearEquiv.isIrrZ_iff e).mp hF)
 
