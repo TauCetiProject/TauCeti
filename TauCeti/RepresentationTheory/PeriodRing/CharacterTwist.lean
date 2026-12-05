@@ -17,6 +17,9 @@ Twisting an `R`-linear representation `ρ : Representation F G V` by a scalar ch
 
 * `Representation.periodComparison_surjective_of_characterTwist`: admissibility passes from `ρ` and
   `ρ_μ` to `ρ'`.
+* `Representation.periodLinearExt_mul_lsmul_baseChange_of_characterTwist`: intertwining of
+  `periodLinearExt ρ'` and `periodLinearExt ρ` with `(Algebra.lsmul F F V _).baseChange B` when
+  `periodLinearExt ρ_μ (1 ⊗ a) = 1 ⊗ b`.
 * `Representation.periodLinearExt_of_characterTwist`: `periodLinearExt ρ' =
   (Algebra.lsmul F F V c).baseChange B * periodLinearExt ρ` when
   `periodLinearExt ρ_μ (1 ⊗ 1) = 1 ⊗ c`.
@@ -63,6 +66,36 @@ theorem periodComparison_surjective_of_characterTwist (hμ : ∀ g a, ρ_μ g a 
     (lsmul_characterTwist_equivariant hμ hρR hρ') (fun v ↦ ⟨(1 : R) ⊗ₜ[F] v, by simp⟩)
     hsurj_μ hsurj
 
+/-- On `ρ' = μ • ρ`, if `periodLinearExt` on `ρ_μ` sends `1 ⊗ a` to `1 ⊗ b`, then
+`periodLinearExt ρ' * (Algebra.lsmul F F V a).baseChange B =
+  (Algebra.lsmul F F V b).baseChange B * periodLinearExt ρ`. -/
+theorem periodLinearExt_mul_lsmul_baseChange_of_characterTwist (hμ : ∀ g a, ρ_μ g a = μ g * a)
+    (hρR : ∀ g (a : R) (v : V), ρ g (a • v) = a • ρ g v) (hρ' : ∀ g v, ρ' g v = μ g • ρ g v)
+    (hbij_μ : Function.Bijective (ρ_μ.periodComparison B E))
+    (hbij : Function.Bijective (ρ.periodComparison B E))
+    (hbij' : Function.Bijective (ρ'.periodComparison B E))
+    (φ : B →ₐ[F] B) (f_μ : Module.End F R) (f f' : Module.End F V)
+    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
+    (hf : ∀ (a : R) (v : V), f_μ a • f v = f' (a • v))
+    (hmem_μ : ∀ x ∈ ρ_μ.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f_μ x ∈ ρ_μ.periodInvariants B E)
+    (hmem : ∀ x ∈ ρ.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E)
+    (hmem' : ∀ x ∈ ρ'.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f' x ∈ ρ'.periodInvariants B E) {a b : R}
+    (hab : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ)
+      ((1 : B) ⊗ₜ[F] a) = (1 : B) ⊗ₜ[F] b) :
+    ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem') *
+        (Algebra.lsmul F F V a).baseChange B =
+      (Algebra.lsmul F F V b).baseChange B *
+        ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) := by
+  have hcomp := LinearMap.liftBaseChange_comp_periodLinearExt (B := B) (E := E)
+    (Algebra.lsmul F F V).toLinearMap (lsmul_characterTwist_equivariant hμ hρR hρ')
+    hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem'
+  refine LinearMap.ext fun x ↦ ?_
+  have hx := (LinearMap.congr_fun₂ hcomp ((1 : B) ⊗ₜ[F] a) x).symm
+  simpa [hab, mul_apply_eq_comp] using hx
+
 /-- On `ρ' = μ • ρ`, if `periodLinearExt` on `ρ_μ` sends `1 ⊗ 1` to `1 ⊗ c`, then
 `periodLinearExt` on `ρ'` equals `(Algebra.lsmul F F V c).baseChange B * periodLinearExt ρ`. -/
 theorem periodLinearExt_of_characterTwist (hμ : ∀ g a, ρ_μ g a = μ g * a)
@@ -84,16 +117,9 @@ theorem periodLinearExt_of_characterTwist (hμ : ∀ g a, ρ_μ g a = μ g * a)
     ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem') =
       (Algebra.lsmul F F V c).baseChange B *
         ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) := by
-  have hcomp := LinearMap.liftBaseChange_comp_periodLinearExt (B := B) (E := E)
-    (Algebra.lsmul F F V).toLinearMap (lsmul_characterTwist_equivariant hμ hρR hρ')
-    hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem'
-  have hpair (a : R) :
-      ((LinearMap.baseChangeHom F B V V ∘ₗ (Algebra.lsmul F F V).toLinearMap).liftBaseChange B)
-        ((1 : B) ⊗ₜ[F] a) = (Algebra.lsmul F F V a).baseChange B := by
-    simp
-  refine LinearMap.ext fun x ↦ ?_
-  have hx := (LinearMap.congr_fun₂ hcomp ((1 : B) ⊗ₜ[F] (1 : R)) x).symm
-  simpa [hc, hpair, LinearMap.baseChange_one, mul_apply_eq_comp] using hx
+  simpa [LinearMap.baseChange_one] using
+    periodLinearExt_mul_lsmul_baseChange_of_characterTwist B E hμ hρR hρ' hbij_μ hbij hbij'
+      φ f_μ f f' hφE hf hmem_μ hmem hmem' hc
 
 /-- If `X - C c` annihilates `periodLinearExt` on the character `ρ_μ` and `Q.comp (C c * X)`
 annihilates `periodLinearExt` on `ρ`, then `Q` annihilates `periodLinearExt` on `ρ' = μ • ρ`. -/
@@ -121,23 +147,8 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
       (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) = 0 := by
   have hβ_μ : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ) =
       (Algebra.lsmul F F R c).baseChange B := by
-    simp only [eval₂_sub, eval₂_X, eval₂_C, sub_eq_zero, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, AlgHom.comp_apply] at hkill_μ
+    rw [eval₂_sub, eval₂_X, eval₂_C, sub_eq_zero] at hkill_μ
     exact hkill_μ.trans (LinearMap.baseChangeHom_apply F B R R _)
-  have hcomp := LinearMap.liftBaseChange_comp_periodLinearExt (B := B) (E := E)
-    (Algebra.lsmul F F V).toLinearMap (lsmul_characterTwist_equivariant hμ hρR hρ')
-    hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem'
-  have hpair (a : R) :
-      ((LinearMap.baseChangeHom F B V V ∘ₗ (Algebra.lsmul F F V).toLinearMap).liftBaseChange B)
-        ((1 : B) ⊗ₜ[F] a) = (Algebra.lsmul F F V a).baseChange B := by
-    simp
-  have hstep (a : R) (x : B ⊗[F] V) :
-      ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')
-          ((Algebra.lsmul F F V a).baseChange B x) =
-        (Algebra.lsmul F F V (c * a)).baseChange B
-          (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) x) := by
-    have hx := (LinearMap.congr_fun₂ hcomp ((1 : B) ⊗ₜ[F] a) x).symm
-    simpa [hβ_μ, hpair] using hx
   have hpow (n : ℕ) :
       ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem') ^ n =
         (Algebra.lsmul F F V (c ^ n)).baseChange B *
@@ -145,13 +156,10 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
     induction n with
     | zero => simp [LinearMap.baseChange_one]
     | succ n ih =>
-      refine LinearMap.ext fun x ↦ ?_
-      simp only [pow_succ', mul_apply_eq_comp, ih, hstep]
-  have hcoeff (a : R) :
-      ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom a =
-        (Algebra.lsmul F F V a).baseChange B := by
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply]
-    exact LinearMap.baseChangeHom_apply F B V V _
+      have hstep := periodLinearExt_mul_lsmul_baseChange_of_characterTwist B E hμ hρR hρ'
+        hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem' (a := c ^ n) (b := c * c ^ n)
+        (by simp [hβ_μ])
+      rw [pow_succ', ih, ← mul_assoc, hstep, mul_assoc, ← pow_succ', ← pow_succ']
   have heval (P : R[X]) :
       P.eval₂ ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
           (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) =
@@ -161,8 +169,10 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
     induction P using Polynomial.induction_on' with
     | add p q hp hq => simp only [add_comp, eval₂_add, hp, hq]
     | monomial n a =>
-      rw [monomial_comp_C_mul_X, eval₂_monomial, eval₂_monomial, hpow, ← hcoeff, ← mul_assoc,
-        ← map_mul]
+      rw [monomial_comp_C_mul_X, eval₂_monomial, eval₂_monomial, hpow, ← mul_assoc]
+      congr 1
+      rw [← LinearMap.baseChangeHom_apply F B V V]
+      exact (map_mul ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)) a (c ^ n)).symm
   rw [heval, hkill]
 
 end CharacterTwist
