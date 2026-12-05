@@ -241,10 +241,8 @@ theorem addHaar_preimage_add_smul_inter_closedBall (x : F) {r : ℝ} (hr : r ≠
     (ρ : ℝ) :
     μ ((fun y ↦ x + r • y) ⁻¹' s ∩ Metric.closedBall 0 ρ) =
       ENNReal.ofReal |(r ^ Module.finrank ℝ F)⁻¹| * μ (s ∩ Metric.closedBall x (|r| * ρ)) := by
-  have hball : (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x (|r| * ρ) = Metric.closedBall 0 ρ := by
-    simpa [vadd_eq_add, add_comm, Real.norm_eq_abs] using
-      TauCeti.preimage_smul_vadd_closedBall x (c := r) (norm_pos_iff.2 hr) ρ
-  rw [← hball, ← preimage_inter, addHaar_preimage_add_smul μ x hr]
+  rw [← TauCeti.preimage_add_smul_closedBall x hr ρ, ← preimage_inter,
+    addHaar_preimage_add_smul μ x hr]
 
 end Affine
 

@@ -12,7 +12,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Erase
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Negative semidefiniteness from a positive null vector

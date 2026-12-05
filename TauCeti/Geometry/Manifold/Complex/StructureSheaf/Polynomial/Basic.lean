@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 
 /-!
 # Polynomials as holomorphic functions
@@ -15,11 +16,13 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 sections of the holomorphic structure sheaf using `MvPolynomial.aeval`.
 `TauCeti.ComplexAnalyticSpace.polynomialToHolomorphic_X` computes the section of a variable,
 and `MvPolynomial.polynomialToHolomorphic_apply` computes any polynomial section at a point.
+Near each point, the section of a polynomial is the evaluation of the polynomial
+(`MvPolynomial.toFilterGerm_germ_polynomialToHolomorphic`).
 -/
 
 public noncomputable section
 
-open CategoryTheory Opposite TauCeti TopologicalSpace
+open CategoryTheory Opposite TauCeti TopologicalSpace Topology
 open scoped Manifold
 open scoped ContDiff
 
@@ -83,5 +86,15 @@ theorem polynomialToHolomorphic_apply (p : 𝒫) (x : 𝒰) :
   rw [← he, polynomialToHolomorphic, MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
   apply congrArg (fun coords : Fin n → ℂ ↦ MvPolynomial.aeval coords p)
   exact funext fun i ↦ (he (holomorphicCoordinate i)).trans (holomorphicCoordinate_apply i x)
+
+/-- The germ at a point of the holomorphic section attached to a polynomial is the germ of the
+evaluation of the polynomial. -/
+theorem toFilterGerm_germ_polynomialToHolomorphic (p : 𝒫) (x : 𝒰) :
+    holomorphicStructureSheaf.toFilterGerm 𝓘(ℂ, Fin n → ℂ) 𝒰 x (𝓝 x) le_rfl
+        ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.germ ⊤ x trivial
+          (polynomialToHolomorphic n p)) =
+      (fun y : 𝒰 ↦ MvPolynomial.eval y.val p) :=
+  holomorphicStructureSheaf.toFilterGerm_germ le_rfl trivial _ _
+    fun y ↦ p.polynomialToHolomorphic_apply y.val
 
 end MvPolynomial

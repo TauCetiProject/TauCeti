@@ -29,6 +29,9 @@ entry `θ₂`, and `SimpleGraph.nontrivialSpectralRadius` its largest absolute v
 `max |θ₂| |θₙ|` (`SimpleGraph.nontrivialSpectralRadius_eq_max`). For a `k`-regular graph, `k - θ₂`
 is the spectral gap.
 
+Each eigenvalue is integral over `ℤ` (`SimpleGraph.isIntegral_adjEigenvalues`), and the product
+of their absolute values is the absolute value of the determinant of the adjacency matrix
+(`SimpleGraph.abs_det_adjMatrix`).
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
@@ -56,7 +59,7 @@ by Cauchy interlacing for principal submatrices.
 
 public section
 
-open Finset Matrix
+open Finset Matrix Polynomial
 
 namespace SimpleGraph
 
@@ -126,6 +129,21 @@ theorem sum_adjEigenvalues_sq : ∑ i, G.adjEigenvalues i ^ 2 = 2 * (#G.edgeFins
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
   rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow]
   simpa using htrace
+
+/-- The absolute value of the determinant of the adjacency matrix is the product of the absolute
+values of the adjacency eigenvalues. -/
+theorem abs_det_adjMatrix : |(G.adjMatrix ℝ).det| = ∏ i, |G.adjEigenvalues i| := by
+  rw [(G.isHermitian_adjMatrix ℝ).det_eq_prod_eigenvalues₀, abs_prod, adjEigenvalues_def]
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+
+/-- Every adjacency eigenvalue is integral over `ℤ`: it is a root of the monic integer
+characteristic polynomial of the adjacency matrix. -/
+theorem isIntegral_adjEigenvalues (i : Fin (Fintype.card V)) :
+    IsIntegral ℤ (G.adjEigenvalues i) := by
+  refine ⟨(G.adjMatrix ℤ).charpoly, (G.adjMatrix ℤ).charpoly_monic, ?_⟩
+  rw [eval₂_eq_eval_map, ← charpoly_map, adjMatrix_map,
+    (G.isHermitian_adjMatrix ℝ).charpoly_eq_prod_eigenvalues₀, eval_prod]
+  exact prod_eq_zero (mem_univ i) (by simp [adjEigenvalues_def])
 
 /-- All adjacency eigenvalues vanish exactly when the graph has no edges. -/
 @[simp]

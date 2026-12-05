@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Order.WellFoundedSet
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!

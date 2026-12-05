@@ -22,6 +22,13 @@ compact open box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`
 `f_v` is the indicator of `O_v^ι` for all but finitely many places `v`
 (`IsDedekindDomain.FiniteAdeleRing.eventually_pi_localCoset_eq`).
 
+Conversely, for any `f_v : K_v^ι → ℂ` locally constant with compact support, with
+`f_v = 1_{O_v^ι}` for all but finitely many `v`, the tensor `φ_∞ ⊗ ⊗_{v < ∞} f_v` lies in
+`S(𝔸_K^ι)` (`TauCeti.GlobalNumberFields.adelePiTensor_finprod_mem_adelePiSchwartzBruhat`; for
+`S(𝔸_K)`, `TauCeti.GlobalNumberFields.adeleTensor_finprod_mem_adeleSchwartzBruhat`). So `S(𝔸_K^ι)`
+is exactly the span of these restricted tensors
+(`TauCeti.GlobalNumberFields.adelePiSchwartzBruhat_eq_span_finprod_isLocallyConstant`).
+
 ## References
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in J. W. S. Cassels
@@ -32,7 +39,8 @@ compact open box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`
 public section
 noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.mixedEmbedding Set
+open Filter IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
+  NumberField.mixedEmbedding Set
 open scoped SchwartzMap
 
 namespace TauCeti.GlobalNumberFields
@@ -77,5 +85,60 @@ theorem adelePiSchwartzBruhat_eq_span_finprod :
           isOpen_finiteAdelicIdeal _⟩ (y i))
       fun i ↦ IsCompact.hasCompactSupport_indicator_sub
         (Units.isCompact_finiteAdelicIdeal (toFractionalIdeal (t i))) 1 (y i)
+
+/-! ### Restricted tensors of local test functions -/
+
+open scoped Classical in
+/-- **Restricted tensors are Schwartz–Bruhat on `𝔸_K`.** If `f_v : K_v → ℂ` is locally constant
+with compact support for every finite place `v` and `f_v = 1_{O_v}` for all but finitely many
+`v`, then `x ↦ φ (x_∞) ∏ᶠ v, f_v (x_v)` lies in `S(𝔸_K)` for every Schwartz function `φ` on
+`K_∞`. -/
+theorem adeleTensor_finprod_mem_adeleSchwartzBruhat (φ : 𝓢(mixedSpace K, ℂ))
+    {f : ∀ v : HeightOneSpectrum (𝓞 K), v.adicCompletion K → ℂ}
+    (hf : ∀ v, IsLocallyConstant (f v)) (hfc : ∀ v, HasCompactSupport (f v))
+    (hfO : ∀ᶠ v in cofinite,
+      f v = (v.adicCompletionIntegers K : Set (v.adicCompletion K)).indicator 1) :
+    adeleTensor K φ (fun x : 𝔸f ↦ ∏ᶠ v, f v (x v)) ∈ adeleSchwartzBruhat K :=
+  -- `𝔸f` is by definition the restricted product `Πʳ v, [K_v, O_v]`, with the same coordinates.
+  adeleTensor_mem_adeleSchwartzBruhat φ (RestrictedProduct.isLocallyConstant_finprod hf hfO)
+    (RestrictedProduct.hasCompactSupport_finprod hfc
+      (.of_forall fun v ↦ Valued.isClosed_valuationSubring (v.adicCompletion K)) hfO)
+
+open scoped Classical in
+/-- **Restricted tensors are Schwartz–Bruhat on `𝔸_K^ι`.** If `f_v : K_v^ι → ℂ` is locally
+constant with compact support for every finite place `v` and `f_v = 1_{O_v^ι}` for all but
+finitely many `v`, then `x ↦ φ (x_∞) ∏ᶠ v, f_v (x_v)` lies in `S(𝔸_K^ι)` for every Schwartz
+function `φ` on `K_∞^ι`. -/
+theorem adelePiTensor_finprod_mem_adelePiSchwartzBruhat (φ : 𝓢(ι → mixedSpace K, ℂ))
+    {f : ∀ v : HeightOneSpectrum (𝓞 K), (ι → v.adicCompletion K) → ℂ}
+    (hf : ∀ v, IsLocallyConstant (f v)) (hfc : ∀ v, HasCompactSupport (f v))
+    (hfO : ∀ᶠ v in cofinite, f v = ((univ : Set ι).pi fun _ ↦
+      (v.adicCompletionIntegers K : Set (v.adicCompletion K))).indicator 1) :
+    adelePiTensor K φ (fun b ↦ ∏ᶠ v, f v fun i ↦ b i v) ∈ adelePiSchwartzBruhat K ι :=
+  adelePiTensor_mem_adelePiSchwartzBruhat φ (isLocallyConstant_pi_finprod hf hfO)
+    (hasCompactSupport_pi_finprod hfc hfO)
+
+open scoped Classical in
+variable (K ι) in
+/-- **`S(𝔸_K^ι)` is the span of the restricted tensors.** The Schwartz–Bruhat space `S(𝔸_K^ι)` is
+the `ℂ`-span of the tensors `x ↦ φ (x_∞) ∏ᶠ v, f_v (x_v)`, with `φ` Schwartz on `K_∞^ι` and
+`f_v : K_v^ι → ℂ` locally constant with compact support, equal to `1_{O_v^ι}` for all but finitely
+many places `v`. -/
+theorem adelePiSchwartzBruhat_eq_span_finprod_isLocallyConstant :
+    adelePiSchwartzBruhat K ι = Submodule.span ℂ {F | ∃ (φ : 𝓢(ι → mixedSpace K, ℂ))
+      (f : ∀ v : HeightOneSpectrum (𝓞 K), (ι → v.adicCompletion K) → ℂ),
+      (∀ v, IsLocallyConstant (f v)) ∧ (∀ v, HasCompactSupport (f v)) ∧
+      (∀ᶠ v in cofinite, f v = ((univ : Set ι).pi fun _ ↦
+        (v.adicCompletionIntegers K : Set (v.adicCompletion K))).indicator 1) ∧
+      F = adelePiTensor K φ fun b ↦ ∏ᶠ v, f v fun i ↦ b i v} := by
+  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
+  · rw [adelePiSchwartzBruhat_eq_span_finprod K ι]
+    refine Submodule.span_mono ?_
+    rintro _ ⟨φ, t, y, rfl⟩
+    refine ⟨φ, _, isLocallyConstant_indicator_pi_localCoset t y,
+      fun v ↦ hasCompactSupport_indicator_pi_localCoset t y v,
+      (eventually_pi_localCoset_eq t y).mono fun v hv ↦ by rw [hv], rfl⟩
+  · rintro _ ⟨φ, f, hf, hfc, hfO, rfl⟩
+    exact adelePiTensor_finprod_mem_adelePiSchwartzBruhat φ hf hfc hfO
 
 end TauCeti.GlobalNumberFields

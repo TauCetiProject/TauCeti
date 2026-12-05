@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+public import Mathlib.MeasureTheory.VectorMeasure.Basic
 
 import Mathlib.Order.Cofinal
 import TauCeti.MeasureTheory.Measure.BooleanPartition
@@ -43,6 +44,8 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
   the law of `X` has.
 * `MeasureTheory.Measure.ext_of_Iic'`: measures finite on initial intervals are determined by
   their masses on those intervals, without a finite-total-mass assumption.
+* `MeasureTheory.VectorMeasure.ext_of_Iic`: vector measures are determined by their values on the
+  initial intervals and on the whole space.
 -/
 
 public section
@@ -118,3 +121,16 @@ theorem ext_of_Iic' {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (forall_mem_image.2 fun a _ => hμ a) (forall_mem_range.2 h)
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory.VectorMeasure
+
+/-- Two vector measures on a second-countable linear order are equal if they agree on all initial
+intervals and on the whole space. -/
+theorem ext_of_Iic {α M : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [SecondCountableTopology α] [LinearOrder α] [OrderTopology α] [BorelSpace α]
+    [AddCommGroup M] [TopologicalSpace M] [T2Space M] {μ ν : VectorMeasure α M}
+    (h : ∀ a, μ (Iic a) = ν (Iic a)) (huniv : μ univ = ν univ) : μ = ν :=
+  ext_of_generateFrom (range Iic) (forall_mem_range.2 h)
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic α)) isPiSystem_Iic huniv
+
+end MeasureTheory.VectorMeasure

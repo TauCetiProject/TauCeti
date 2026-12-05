@@ -23,7 +23,8 @@ basis. The Gram matrix of `B` in an orthogonal basis `b` is the diagonal matrix 
 
 The orthogonal complement `Submodule.orthogonalBilin B S` has a chirality: it consists of the
 `y` with `B x y = 0` for all `x ∈ S`. For a reflexive form, such as a hermitian or an
-alternating one, exchanging the two arguments of `B` does not change it.
+alternating one, exchanging the two arguments of `B` does not change it. The orthogonal complement
+of the range of a linear map `f` consists of the `y` with `B (f a) y = 0` for all `a`.
 
 ## Main results
 
@@ -34,6 +35,8 @@ alternating one, exchanging the two arguments of `B` does not change it.
   for `B` and for `B.flip` agree.
 * `Submodule.orthogonalBilin_inf_orthogonalBilin_flip`: for finite-dimensional `X`,
   the right orthogonal of `S ∩ ᗮX` is `Sᗮ + X`.
+* `Submodule.mem_orthogonalBilin_range`: membership in the orthogonal complement of the range of
+  a linear map.
 -/
 
 public section
@@ -96,6 +99,8 @@ end LinearMap.IsRefl
 
 namespace Submodule
 
+section Field
+
 variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
 
 /-- For a finite-dimensional subspace `X`, imposing orthogonality to `X` on `S` enlarges
@@ -117,5 +122,23 @@ theorem orthogonalBilin_flip_orthogonalBilin (X : Submodule K M) [FiniteDimensio
     (X.orthogonalBilin B).orthogonalBilin B.flip = X ⊔ B.ker := by
   simpa only [LinearMap.flip_flip, top_inf_eq, orthogonalBilin_top_eq_ker, sup_comm] using
     (⊤ : Submodule K N).orthogonalBilin_inf_orthogonalBilin_flip B.flip X
+
+end Field
+
+section Range
+
+variable {R R₁ R₂ M M₁ M₂ N : Type*} [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M₁] [Module R₁ M₁] [AddCommMonoid M₂]
+  [Module R₂ M₂] [AddCommMonoid N] [Module R₁ N] {I₁ : R₁ →+* R} {I₂ : R₂ →+* R}
+  {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+
+/-- A vector is orthogonal to the range of a linear map `f` exactly when it pairs to zero with
+every `f a`. -/
+theorem mem_orthogonalBilin_range {f : N →ₗ[R₁] M₁} {y : M₂} :
+    y ∈ (LinearMap.range f).orthogonalBilin B ↔ ∀ a, B (f a) y = 0 := by
+  simp only [mem_orthogonalBilin, LinearMap.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff]
+
+end Range
 
 end Submodule

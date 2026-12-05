@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Basic
 
 /-!
 # Affine space as a functor of points

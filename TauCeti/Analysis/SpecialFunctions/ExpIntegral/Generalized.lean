@@ -23,7 +23,7 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 ## Main definitions
 
 * `TauCeti.expIntegralE p z`: `E_p(z) = z^{p−1} Γ(1 − p, z)`. It is holomorphic on `slitPlane`;
-  at `z = 0` it takes the value `0` for `p ≠ 1`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
+  at `z = 0` it takes the value `0` for every `p`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
   `Re p > 1`.
 * `TauCeti.expIntegralELog p w`: `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)` on the logarithmic plane,
   entire in `p` and in `w`.
@@ -70,7 +70,7 @@ namespace TauCeti
 principal power and the principal upper incomplete Gamma function. It is holomorphic on
 `slitPlane` (`TauCeti.differentiableOn_expIntegralE`) and entire in `p` there
 (`TauCeti.differentiable_expIntegralE_left`). Off `slitPlane` its value is not the analytic
-continuation: in particular `expIntegralE p 0 = 0` for `p ≠ 1`. -/
+continuation: in particular `expIntegralE p 0 = 0` for every `p`. -/
 def expIntegralE (p z : ℂ) : ℂ :=
   z ^ (p - 1) * upperIncompleteGamma (1 - p) z
 
@@ -254,11 +254,28 @@ theorem expIntegralE_zero_left (z : ℂ) : expIntegralE 0 z = cexp (-z) / z := b
 theorem expIntegralE_one_left (z : ℂ) : expIntegralE 1 z = upperIncompleteGamma 0 z := by
   rw [expIntegralE_def, sub_self, cpow_zero, one_mul]
 
-/-- The junk value `E_p(0) = 0` for `p ≠ 1`; DLMF's value `1/(p − 1)` for `Re p > 1` is the limit
-of `E_p` at `0`, not its value there. -/
+/-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
+limit of `E_p` at `0`, not its value there. -/
 @[simp]
-theorem expIntegralE_zero_right {p : ℂ} (hp : p ≠ 1) : expIntegralE p 0 = 0 := by
-  rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
+theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
+  rcases ne_or_eq p 1 with hp | rfl
+  -- For `p ≠ 1`, the factor `0^{p−1}` vanishes.
+  · rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
+  -- For `p = 1`, the ray integral defining `Γ(0, 0)` diverges, so its Bochner integral is zero.
+  rw [expIntegralE_one_left, upperIncompleteGamma_def, integral_undef, mul_zero]
+  -- `t⁻¹ e^{−t} ≥ e^{−1} t⁻¹` on `(0, 1]`, and `t⁻¹` is not integrable there
+  intro h
+  refine (intervalIntegrable_inv_iff (a := (0 : ℝ)) (b := 1)).not.2 (by simp) ?_
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  refine ((h.mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)).norm.const_mul
+    (Real.exp 1)).mono' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
+  have hexp : 1 ≤ Real.exp 1 * Real.exp (-t) := by
+    rw [← Real.exp_add]
+    exact Real.one_le_exp (by linarith)
+  simp only [zero_add, zero_sub, cpow_neg_one, norm_mul, norm_inv, norm_real, norm_exp, neg_re,
+    ofReal_re, Real.norm_of_nonneg ht0.le]
+  nlinarith [inv_nonneg.2 ht0.le]
 
 /-- `E₀(e^w) = e^{−w} e^{−e^w}` on the whole logarithmic plane. -/
 @[simp]

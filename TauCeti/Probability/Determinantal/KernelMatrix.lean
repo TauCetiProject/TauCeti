@@ -41,6 +41,9 @@ collects those facts.
 Positive semidefiniteness of a kernel is Mathlib's `Matrix.PosSemidef K`; its kernel matrices are
 positive semidefinite by `Matrix.PosSemidef.submatrix`, and Hadamard's inequality
 `Matrix.PosSemidef.det_le_prod_diag` bounds their determinants by `∏ i, K (x i) (x i)`.
+Conversely, `Matrix.posSemidef_iff_forall_posSemidef_submatrix` recovers positive
+semidefiniteness of a kernel from that of its kernel matrices at all tuples of points. A repeated
+point makes a kernel determinant vanish, by `Matrix.det_submatrix_eq_zero_of_apply_eq`.
 
 ## Main definitions
 
