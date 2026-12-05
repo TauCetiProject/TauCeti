@@ -7,15 +7,14 @@ module
 
 public import TauCeti.Analysis.Fourier.Poisson.Interval
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 
 /-!
 # Poisson summation for a finite Dirichlet sum
 
-We apply symmetric Poisson summation to the indicator truncation of `x ↦ x^(-s)`
-and evaluate the zero-frequency integral. This is the finite identity in the
-half-integer approximation of the Riemann zeta function. The unevaluated integral
-shows that Poisson summation also applies at the pole exponent `s = 1`.
+We apply symmetric Poisson summation to the indicator truncation of `x ↦ x^(-s)`.
+The limit is the finite Dirichlet sum less the zero-frequency integral. This
+identity applies to the half-integer approximation of the Riemann zeta function
+and holds at the pole exponent `s = 1`.
 
 ## References
 
@@ -53,17 +52,5 @@ theorem tendsto_sum_fourier_indicator_Icc_cpow_integral {a b : ℝ} {s : ℂ}
     (hcont.congr fun t ht ↦ Complex.deriv_ofReal_cpow_const _ (hpos ht).ne').intervalIntegrable
   simpa only [Complex.ofReal_natCast] using
     tendsto_sum_fourier_indicator_Icc_pair ha.le hab haInt hbInt hdiff hderiv
-
-/-- The nonzero paired Fourier terms of the cutoff `x ↦ x^(-s)` converge to the finite
-Dirichlet sum less its explicitly evaluated integral. -/
-theorem tendsto_sum_fourier_indicator_Icc_cpow {a b : ℝ} {s : ℂ}
-    (ha : 0 < a) (hab : a ≤ b) (haInt : a ∉ Set.range (Int.cast : ℤ → ℝ))
-    (hbInt : b ∉ Set.range (Int.cast : ℤ → ℝ)) (hs : s ≠ 1) :
-    let f := (Set.Icc a b).indicator (fun x : ℝ ↦ (x : ℂ) ^ (-s))
-    Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.Icc 1 N, (𝓕 f (n : ℝ) + 𝓕 f (-(n : ℝ)))) atTop
-      (𝓝 (∑ n ∈ Finset.Ioc ⌊a⌋₊ ⌊b⌋₊, (n : ℂ) ^ (-s) -
-        ((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s))) := by
-  simpa only [integral_cpow_neg_of_pos ha (ha.trans_le hab) hs] using
-    tendsto_sum_fourier_indicator_Icc_cpow_integral (s := s) ha hab haInt hbInt
 
 end TauCeti
