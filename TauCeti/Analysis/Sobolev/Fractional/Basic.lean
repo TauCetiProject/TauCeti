@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Fractional Sobolev spaces
@@ -32,11 +33,13 @@ The energy is the `p`-th power of the `Lᵖ` seminorm of the difference field
 `(x, y) ↦ f x - f y` for the measure `‖x - y‖ ^ -(d + s p) dμ(x) dμ(y)` on `E × E`
 (`TauCeti.slobodeckijMeasure`). This turns the fractional Sobolev space into a closed graph:
 `TauCeti.FractionalSobolev 𝕜 X μ s p` consists of the pairs `(f, g)` in the `ℓ¹` product of
-`Lᵖ(μ; X)` and `Lᵖ` of that measure with `g` the difference field of `f`. It is therefore complete
-for the norm `‖f‖ₚ + [f]_{s,p}`, and its projection to `Lᵖ(μ; X)` is injective with range the
-classes of finite energy. These spaces are the fractional Sobolev spaces `W^{s,p}` whose real
-interpolation description is compared with the `K`-method in the theory of Banach-valued function
-spaces.
+`Lᵖ(μ; X)` and `Lᵖ` of that measure with `g` the difference field of `f`. Its norm is
+`‖f‖ₚ + [f]_{s,p}`; for complete `X` it is complete, as a closed subspace of a complete space; and
+its projection to `Lᵖ(μ; X)` is injective with range the classes of finite energy. The closed-graph
+construction follows `TauCeti.WeakDerivStep` (in `TauCeti/Analysis/Sobolev/GraphStep/Basic.lean`),
+which adjoins a weak derivative to a space of `Lᵖ` fields as the closed graph of that derivative.
+These spaces are the fractional Sobolev spaces `W^{s,p}` whose real interpolation description is
+compared with the `K`-method in the theory of Banach-valued function spaces.
 
 ## Main definitions
 
@@ -93,6 +96,19 @@ The Gagliardo–Slobodeckij energy of `f` is the integral of `‖f x - f y‖ᵖ
 def slobodeckijMeasure (μ : Measure E) (s : ℝ) (p : ℝ≥0∞) : Measure (E × E) :=
   (μ.prod μ).withDensity fun z => (‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹
 
+/-- The defining product-measure integral of the Gagliardo–Slobodeckij energy. -/
+theorem slobodeckijEnergy_def (μ : Measure E) (s : ℝ) (p : ℝ≥0∞) (f : E → X) :
+    slobodeckijEnergy μ s p f =
+      ∫⁻ z, ‖f z.1 - f z.2‖ₑ ^ p.toReal / ‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal)
+        ∂μ.prod μ :=
+  (rfl)
+
+/-- The Gagliardo measure is `μ ⊗ μ` with density `‖x - y‖ ^ -(d + s p)`. -/
+theorem slobodeckijMeasure_def (μ : Measure E) (s : ℝ) (p : ℝ≥0∞) :
+    slobodeckijMeasure μ s p =
+      (μ.prod μ).withDensity fun z => (‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹ :=
+  (rfl)
+
 end Definitions
 
 section Energy
@@ -100,22 +116,16 @@ section Energy
 variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [NormedAddCommGroup X] {μ : Measure E} {s : ℝ} {p : ℝ≥0∞} {f g : E → X}
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-/-- A `μ`-a.e. property holds at both coordinates for a.e. point of `μ ⊗ μ`. -/
-private theorem ae_prod_fst_and_snd {P : E → Prop} (h : ∀ᵐ x ∂μ, P x) :
-    ∀ᵐ z ∂μ.prod μ, P z.1 ∧ P z.2 :=
-  (Measure.quasiMeasurePreserving_fst.ae h).and (Measure.quasiMeasurePreserving_snd.ae h)
-
 /-- A `μ`-a.e. property holds at both coordinates for a.e. point of the Gagliardo measure. -/
 private theorem ae_slobodeckijMeasure_fst_and_snd {P : E → Prop} (h : ∀ᵐ x ∂μ, P x) :
     ∀ᵐ z ∂slobodeckijMeasure μ s p, P z.1 ∧ P z.2 :=
-  (withDensity_absolutelyContinuous _ _).ae_le (ae_prod_fst_and_snd h)
+  (withDensity_absolutelyContinuous _ _).ae_le (Measure.ae_prod_fst_and_snd h h)
 
 /-- The energy depends only on the a.e. class of the function. -/
 theorem slobodeckijEnergy_congr_ae (h : f =ᵐ[μ] g) :
     slobodeckijEnergy μ s p f = slobodeckijEnergy μ s p g := by
   refine lintegral_congr_ae ?_
-  filter_upwards [ae_prod_fst_and_snd h] with z hz
+  filter_upwards [Measure.ae_prod_fst_and_snd h h] with z hz
   rw [hz.1, hz.2]
 
 /-- The difference field of an a.e. strongly measurable function is a.e. strongly measurable for
@@ -125,7 +135,7 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.slobodeckijMeasure_sub
     AEStronglyMeasurable (fun z : E × E => f z.1 - f z.2) (slobodeckijMeasure μ s p) :=
   (hf.comp_fst.sub hf.comp_snd).mono_ac (withDensity_absolutelyContinuous _ _)
 
-variable [BorelSpace E] [SecondCountableTopology E]
+variable [OpensMeasurableSpace E] [SecondCountableTopology E]
 
 private theorem aemeasurable_kernel :
     AEMeasurable (fun z : E × E => (‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹)
@@ -160,10 +170,11 @@ theorem slobodeckijEnergy_eq_lintegral_lintegral [SFinite μ] (hf : AEStronglyMe
         ∂μ ∂μ :=
   lintegral_prod _ ((hf.comp_fst.sub hf.comp_snd).eNorm.pow_const _ |>.mul aemeasurable_kernel)
 
+omit [OpensMeasurableSpace E] in
 /-- For a translation-invariant measure, the energy is the integral over the increments `h` of
 `‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p)`. -/
-theorem slobodeckijEnergy_eq_lintegral_eLpNorm_rpow [SFinite μ] [μ.IsAddLeftInvariant]
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
+theorem slobodeckijEnergy_eq_lintegral_eLpNorm_rpow [BorelSpace E] [SFinite μ]
+    [μ.IsAddLeftInvariant] (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
     slobodeckijEnergy μ s p f =
       ∫⁻ h, eLpNorm (fun x => f (x + h) - f x) p μ ^ p.toReal /
         ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal) ∂μ := by
@@ -308,7 +319,7 @@ theorem ext {u v : FractionalSobolev 𝕜 X μ s p} (h : toLp 𝕜 X μ s p u = 
   toLp_injective h
 
 /-- The element of the fractional Sobolev space given by a class of finite energy. -/
-def mk [BorelSpace E] [SecondCountableTopology E]
+def mk [OpensMeasurableSpace E] [SecondCountableTopology E]
     (hp : p ≠ ∞) (f : Lp X p μ) (hf : slobodeckijEnergy μ s p f < ∞) :
     FractionalSobolev 𝕜 X μ s p :=
   let hD := (slobodeckijEnergy_lt_top_iff_memLp (zero_lt_one.trans_le Fact.out).ne' hp
@@ -316,14 +327,14 @@ def mk [BorelSpace E] [SecondCountableTopology E]
   ⟨WithLp.toLp 1 (f, hD.toLp _), hD.coeFn_toLp⟩
 
 @[simp]
-theorem toLp_mk [BorelSpace E] [SecondCountableTopology E]
+theorem toLp_mk [OpensMeasurableSpace E] [SecondCountableTopology E]
     (hp : p ≠ ∞) (f : Lp X p μ) (hf : slobodeckijEnergy μ s p f < ∞) :
     toLp 𝕜 X μ s p (mk hp f hf) = f :=
   (rfl)
 
 /-- The energy of the `Lᵖ` class of an element is the `p`-th power of the norm of its second
 component. -/
-theorem slobodeckijEnergy_toLp [BorelSpace E] [SecondCountableTopology E]
+theorem slobodeckijEnergy_toLp [OpensMeasurableSpace E] [SecondCountableTopology E]
     (hp : p ≠ ∞) (u : FractionalSobolev 𝕜 X μ s p) :
     slobodeckijEnergy μ s p (toLp 𝕜 X μ s p u) =
       ‖(u : SlobodeckijGraphLp X μ s p).snd‖ₑ ^ p.toReal := by
@@ -332,7 +343,7 @@ theorem slobodeckijEnergy_toLp [BorelSpace E] [SecondCountableTopology E]
 
 /-- The image of the fractional Sobolev space in `Lᵖ(μ; X)` is the subspace of classes of finite
 Gagliardo–Slobodeckij energy. -/
-theorem mem_range_toLp_iff [BorelSpace E] [SecondCountableTopology E]
+theorem mem_range_toLp_iff [OpensMeasurableSpace E] [SecondCountableTopology E]
     (hp : p ≠ ∞) {f : Lp X p μ} :
     f ∈ LinearMap.range (toLp 𝕜 X μ s p).toLinearMap ↔ slobodeckijEnergy μ s p f < ∞ := by
   refine ⟨?_, fun hf => ⟨mk hp f hf, toLp_mk hp f hf⟩⟩
@@ -342,7 +353,7 @@ theorem mem_range_toLp_iff [BorelSpace E] [SecondCountableTopology E]
 
 /-- The norm of the fractional Sobolev space is `‖f‖ₚ + [f]_{s,p}`, where `[f]_{s,p}` is the
 `p`-th root of the energy. -/
-theorem norm_eq [BorelSpace E] [SecondCountableTopology E]
+theorem norm_eq [OpensMeasurableSpace E] [SecondCountableTopology E]
     (hp : p ≠ ∞) (u : FractionalSobolev 𝕜 X μ s p) :
     ‖u‖ = ‖toLp 𝕜 X μ s p u‖ +
       (slobodeckijEnergy μ s p (toLp 𝕜 X μ s p u) ^ (1 / p.toReal)).toReal := by
