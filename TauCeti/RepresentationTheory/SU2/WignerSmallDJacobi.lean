@@ -21,14 +21,17 @@ P_r^{(a,b)}(cos β)`
 
 for all indices and every real `β`, where `P_r^{(a,b)} = Polynomial.jacobi a b r`. At integral
 spin `l` and `m = 0` the parameters are `a = b = |m'|`, and the Jacobi form gives the Legendre
-polynomial `d^l_{00}(β) = P_l(cos β)` and the associated Legendre functions
-`d^l_{n0}(β) = √((l-n)!/(l+n)!) sin^n β P_l^{(n)}(cos β)` (Edmonds (4.1.24), (4.1.26)).
+polynomial `d^l_{00}(β) = P_l(cos β)` and the signed derivative form
+`d^l_{n0}(β) = √((l-n)!/(l+n)!) sin^n β P_l^{(n)}(cos β)` for every real `β`.
+For `0 ≤ β ≤ π` and `n ≤ l`, this is `d^l_{n0}(β) = √((l-n)!/(l+n)!) P_l^n(cos β)` with
+Edmonds's Ferrers function, without the Condon–Shortley phase (Edmonds (4.1.24), (4.1.26)).
 
 ## Main results
 
 * `TauCeti.SU2.wignerSmallD_eq_jacobi`: the Jacobi form, for `i, k ≤ d`.
 * `TauCeti.SU2.wignerSmallD_two_mul_self`: `d^l_{00}(β) = P_l(cos β)`.
-* `TauCeti.SU2.wignerSmallD_eq_ferrers`: `d^l_{n0}(β) = √((l-n)!/(l+n)!) sin^n β P_l^{(n)}(cos β)`.
+* `TauCeti.SU2.wignerSmallD_eq_ferrers`: the signed derivative form
+  `d^l_{n0}(β) = √((l-n)!/(l+n)!) sin^n β P_l^{(n)}(cos β)` for every real `β`.
 
 ## Implementation notes
 
@@ -205,11 +208,12 @@ private theorem iterate_derivative_jacobi_zero_zero {l n : ℕ} (hn : n ≤ l) :
     · push_cast; ring
     · push_cast; ring
 
-/-- **Associated Legendre functions** (Edmonds (4.1.24)): for integral spin `l`, every `n` and
+/-- **Signed derivative form** of Wigner's small `d`-function: for integral spin `l`, every `n` and
 every real `β`, `d^l_{n0}(β) = √((l-n)!/(l+n)!) sin^n β P_l^{(n)}(cos β)`, with the Legendre
-polynomial `P_l = Polynomial.jacobi 0 0 l`. For `n ≤ l` this is Edmonds's
-`√((l-n)!/(l+n)!) P_l^n(cos β)` with his Ferrers function, without the Condon–Shortley phase; for
-`n > l` both sides vanish. -/
+polynomial `P_l = Polynomial.jacobi 0 0 l`. For `0 ≤ β ≤ π` and `n ≤ l`, this gives
+`d^l_{n0}(β) = √((l-n)!/(l+n)!) P_l^n(cos β)` with Edmonds's Ferrers function, without the
+Condon–Shortley phase (Edmonds (4.1.24)). Its derivative expression uses `|sin β|^n`, which differs
+from `sin^n β` for odd `n` when `sin β < 0`. For `n > l` both sides vanish. -/
 theorem wignerSmallD_eq_ferrers (l n : ℕ) (β : ℝ) :
     wignerSmallD (2 * l) (l + n) l β =
       Real.sqrt ((l - n).factorial / (l + n).factorial) * Real.sin β ^ n *
