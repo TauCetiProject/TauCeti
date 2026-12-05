@@ -50,9 +50,9 @@ a convex function is convex, so `Convex.average_mem` applies to `x ↦ (f x, g (
 upper semicontinuous functions are treated through hypographs.
 
 On an open convex set, `∫ f ∈ s` follows by separating `∫ f` from `s` with a continuous linear
-functional (`geometric_hahn_banach_open_point`). The supporting affine function at `∫ f` is a
-continuous linear subgradient of `g` extended by `⊤` off `s`
-(`TauCeti.nonempty_subdifferential_of_continuousAt`), and integrating it gives the inequality.
+functional (`geometric_hahn_banach_open_point`). Integrating a supporting affine function of `g`
+at `∫ f` (`ConcaveOn.exists_continuousLinearMap_le_add`, from
+`TauCeti.Analysis.Convex.Subdifferential.Nonempty`) gives the inequality.
 
 The semicontinuous statements, their order and their proofs are adapted from Mathlib's
 `Mathlib/Analysis/Convex/Integral.lean` (`ConvexOn.average_mem_epigraph`,
@@ -73,9 +73,6 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
   `ConcaveOn.le_map_integral_of_upperSemicontinuousOn`: the concave counterparts.
 * `Convex.integral_mem_of_isOpen`: an integral against a probability measure of a function with
   values almost everywhere in an open convex set lies in that set.
-* `ConvexOn.exists_continuousLinearMap_add_le`, `ConcaveOn.exists_continuousLinearMap_le_add`: a
-  function convex (or concave) on a neighbourhood of a point and continuous at that point has a
-  supporting affine function there with continuous linear slope.
 * `ConvexOn.map_integral_le_of_isOpen`, `ConcaveOn.le_map_integral_of_isOpen`: Jensen's
   inequality for integrals against a probability measure, for functions convex (or concave) and
   continuous on an open convex set.
@@ -210,47 +207,6 @@ theorem Convex.integral_mem_of_isOpen [IsProbabilityMeasure μ] (hs : Convex ℝ
   obtain ⟨x, hx, hx0⟩ := (hpos.and ((integral_eq_zero_iff_of_nonneg_ae
     (hpos.mono fun _ h ↦ h.le) ((integrable_const _).sub (φ.integrable_comp hfi))).1 hzero)).exists
   exact hx.ne' hx0
-
-/-- **Supporting affine functions.** A function `g` convex on a neighbourhood `s` of `a` and
-continuous at `a` lies above an affine function through `(a, g a)` on `s`: there is a continuous
-linear `ℓ` with `g a + ℓ (x - a) ≤ g x` for every `x ∈ s`. -/
-theorem ConvexOn.exists_continuousLinearMap_add_le {F : Type*} [AddCommGroup F]
-    [TopologicalSpace F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
-    {s : Set F} {g : F → ℝ} {a : F} (hg : ConvexOn ℝ s g) (hs : s ∈ 𝓝 a)
-    (hgc : ContinuousAt g a) : ∃ ℓ : F →L[ℝ] ℝ, ∀ x ∈ s, g a + ℓ (x - a) ≤ g x := by
-  classical
-  have ha : a ∈ s := mem_of_mem_nhds hs
-  -- Extended by `⊤` off `s`, `g` is still continuous at `a`, so it has a continuous linear
-  -- subgradient there.
-  let G : F → EReal := fun x ↦ if x ∈ s then (g x : EReal) else ⊤
-  have hepi : {p : F × ℝ | G p.1 ≤ p.2} = {p | p.1 ∈ s ∧ g p.1 ≤ p.2} := by
-    ext p
-    by_cases hp : p.1 ∈ s
-    · simp only [G, hp, ite_true, Set.mem_ofPred_eq, true_and]
-      exact_mod_cast Iff.rfl
-    · simp [G, hp]
-  have hGa : (fun x ↦ (g x : EReal)) =ᶠ[𝓝 a] G :=
-    Filter.mem_of_superset hs fun x hx ↦ by simp [G, hx]
-  obtain ⟨ℓ, hℓ⟩ := TauCeti.nonempty_subdifferential_of_continuousAt
-    (hepi ▸ hg.convex_epigraph) (by simp [G, ha]) (by simp [G, ha])
-    ((continuous_coe_real_ereal.continuousAt.comp hgc).congr hGa)
-  refine ⟨ℓ, fun x hx ↦ ?_⟩
-  have h := ((TauCeti.mem_subdifferential_iff _).1 hℓ).2.2 x
-  simp only [G, hx, ha, ite_true, LinearMap.flip_apply, topDualPairing_apply] at h
-  rwa [← EReal.coe_add, EReal.coe_le_coe_iff] at h
-
-/-- **Supporting affine functions.** A function `g` concave on a neighbourhood `s` of `a` and
-continuous at `a` lies below an affine function through `(a, g a)` on `s`: there is a continuous
-linear `ℓ` with `g x ≤ g a + ℓ (x - a)` for every `x ∈ s`. -/
-theorem ConcaveOn.exists_continuousLinearMap_le_add {F : Type*} [AddCommGroup F]
-    [TopologicalSpace F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
-    {s : Set F} {g : F → ℝ} {a : F} (hg : ConcaveOn ℝ s g) (hs : s ∈ 𝓝 a)
-    (hgc : ContinuousAt g a) : ∃ ℓ : F →L[ℝ] ℝ, ∀ x ∈ s, g x ≤ g a + ℓ (x - a) := by
-  obtain ⟨ℓ, hℓ⟩ := hg.neg.exists_continuousLinearMap_add_le hs hgc.neg
-  refine ⟨-ℓ, fun x hx ↦ ?_⟩
-  have h := hℓ x hx
-  simp only [Pi.neg_apply, neg_apply] at h ⊢
-  linarith
 
 /-- **Jensen's inequality** on open convex sets: if `g` is concave and continuous on an open convex
 set `s` and `f` sends `μ`-almost every point to `s`, then `∫ g ∘ f ≤ g (∫ f)` for a probability
