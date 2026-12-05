@@ -60,11 +60,8 @@ theorem mvPolynomial_D_apply [Fintype σ] (p : MvPolynomial σ R) :
 are the partial derivatives. -/
 @[simp]
 theorem dualDerivation_mvPolynomialBasis (i : σ) :
-    (mvPolynomialBasis R σ).dualDerivation i = MvPolynomial.pderiv i := by
-  classical
-  have hs (j : σ) : D R (MvPolynomial σ R) (MvPolynomial.X j) = mvPolynomialBasis R σ j :=
-    (mvPolynomialBasis_apply R σ j).symm
-  refine Derivation.ext_of_kaehlerD_eq_basis hs fun j ↦ ?_
-  rw [Module.Basis.dualDerivation_apply_of_kaehlerD_eq hs, MvPolynomial.pderiv_X, Pi.single_apply]
+    (mvPolynomialBasis R σ).dualDerivation i = MvPolynomial.pderiv i :=
+  Derivation.ext fun p ↦ by
+    rw [Module.Basis.dualDerivation_apply, mvPolynomialBasis_repr_apply]
 
 end KaehlerDifferential
