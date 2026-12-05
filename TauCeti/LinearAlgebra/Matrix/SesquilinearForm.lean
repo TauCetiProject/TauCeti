@@ -15,7 +15,7 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Span.Basic
@@ -49,7 +49,8 @@ an exterior algebra.
 
 More generally, for a ring endomorphism `σ` and a Gram matrix `Q`, write
 `B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, the value of
-`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`). A nonzero value
+`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`); its Gram matrix
+in the standard basis is `Q` (`LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂'`). A nonzero value
 `B(x, y) ≠ 0` (in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
 (`Matrix.left_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
 `Matrix.right_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
@@ -918,6 +919,15 @@ theorem toLinearMapₛₗ₂'_apply' (σ : R →+* R) (Q : Matrix n n R) (x y : 
   simp only [toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum, RingHom.id_apply,
     smul_eq_mul, Function.comp_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The Gram matrix of the sesquilinear form of a matrix**: in the standard bases of `n → R` and
+`m → R`, the matrix of `toLinearMapₛₗ₂' R σ₁ σ₂ M` is `M`. -/
+@[simp]
+theorem _root_.LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂' {m N : Type*} [Fintype m]
+    [DecidableEq m] [AddCommMonoid N] [Module R N] (σ₁ σ₂ : R →+* R) (M : Matrix n m N) :
+    LinearMap.toMatrix₂ (Pi.basisFun R n) (Pi.basisFun R m) (toLinearMapₛₗ₂' R σ₁ σ₂ M) = M := by
+  ext i j
+  simp
 
 variable [StarRing R]
 

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
@@ -43,6 +44,10 @@ formulas apply to the classes of two distinct prime divisors.
 The surface pairing is computed by the degree on `D`. The rank, local-length and positivity
 formulas then follow from the corresponding formulas for a line bundle intersecting a proper curve.
 
+For signed divisors without a common component, sum the local-length formula over pairs of
+prime components with their integer coefficients
+(`Chow.classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mul_length`).
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Proposition V.1.4 and
@@ -50,7 +55,10 @@ formulas then follow from the corresponding formulas for a line bundle intersect
 * [The Stacks Project, Tag 0B05](https://stacks.math.columbia.edu/tag/0B05):
   the local multiplicity formula for a Cartier divisor and a curve.
 * Adapted from QPainleve (Apache-2.0),
-  [`Chow/ProperIntersection.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Chow/ProperIntersection.lean).
+  [`Chow/ProperIntersection.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Chow/ProperIntersection.lean)
+  for local lengths and
+  [`Chow/SurfaceIntersection.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Chow/SurfaceIntersection.lean)
+  for expansion in Weil divisor coefficients.
 -/
 
 public section
@@ -64,9 +72,6 @@ namespace TauCeti.AlgebraicGeometry.Chow
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   {I J : X.IdealSheafData}
-
-local instance (J : X.IdealSheafData) : J.subscheme.IsProjectiveOver k :=
-  Scheme.IsProjectiveOver.of_isClosedImmersion k J.subschemeι
 
 /-- For properly meeting effective Cartier divisors, the surface pairing agrees with the
 intersection number of `𝒪_X(C)` with the curve `D`. -/
@@ -211,5 +216,35 @@ theorem classIntersectionNumber_primeDivisorClass_pos_iff
       (IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hp hpq.symm)
 
 end PrimeDivisor
+
+/-- On an integral locally factorial projective scheme of dimension at most two over a field,
+the intersection of two signed Weil divisors with no common component is the sum of the
+residue-weighted local intersection lengths of their prime components, multiplied by their
+integer coefficients. Each length is taken in the ambient local ring modulo the sum of the
+two reduced component ideals. For Cartier divisors, use their associated Weil divisors and
+`Scheme.CartierDivisor.weilToLineBundleClassHom_toWeilDivisor`. -/
+theorem classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mul_length
+    [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+    (hX : topologicalKrullDim X ≤ 2) (D E : SchemeWeilDivisor X)
+    (hDE : Disjoint D.support E.support) :
+    classIntersectionNumber k X (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul
+        (Scheme.CartierDivisor.weilToLineBundleClassHom X E).toMul =
+      D.sum fun p a ↦ E.sum fun q b ↦ (a * b) *
+        ∑ᶠ x : X, ((X ↘ Spec (.of k)).residueDegree x : ℤ) *
+          (Module.length (X.presheaf.stalk x)
+            (X.presheaf.stalk x ⧸
+              ((vanishingIdeal ⟨closure {(p : X)}, isClosed_closure⟩).stalkIdeal x ⊔
+                (vanishingIdeal ⟨closure {(q : X)}, isClosed_closure⟩).stalkIdeal x))).toNat := by
+  classical
+  rw [classIntersectionNumber_weilToLineBundleClassHom_left k hX]
+  simp only [Finsupp.sum]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  rw [classIntersectionNumber_comm, classIntersectionNumber_weilToLineBundleClassHom_left k hX]
+  simp only [Finsupp.sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun q hq ↦ ?_
+  have hpq : p ≠ q := fun h ↦ Finset.disjoint_left.mp hDE hp (h.symm ▸ hq)
+  rw [classIntersectionNumber_comm (LineBundleClass.primeDivisorClass q),
+    classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_length k hX hpq,
+    mul_assoc]
 
 end TauCeti.AlgebraicGeometry.Chow
