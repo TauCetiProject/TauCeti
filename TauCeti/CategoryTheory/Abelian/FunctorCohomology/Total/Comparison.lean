@@ -14,19 +14,24 @@ A comparison `(φ, β)` with `φ : C' ⥤ C` and `β : φ ⋙ F ⟶ F'`, togethe
 induces `CategoryTheory.Functor.totalExtComparison φ β α : TotalExt N F →+ TotalExt N' F'`
 extending `CategoryTheory.Functor.extComparison` across all degrees at once.
 
-We establish degreewise agreement (`totalExtComparison_of`), source and coefficient naturality
-(`mk₀_comp_totalExtComparison`, `totalExtComparison_comp_mk₀`), composition and whiskering
-(`totalExtComparison_totalExtComparison`, `totalExtComparison_whiskerRight_comp`), and
-compatibility with endofunctor twists (`totalExtComparison_twist`), precomposition by restricted
-`TotalExt` classes (`comp_totalExtComparison_whiskerRight`), and total external products
-(`totalExtComparison_externalProduct`).
+We establish degreewise agreement (`totalExtComparison_of`, `totalExtComparison_eq_directSum_map`,
+`totalExtComparison_apply_deg`), the identity-functor reduction (`totalExtComparison_id_apply`),
+source and coefficient naturality (`mk₀_comp_totalExtComparison`, `totalExtComparison_comp_mk₀`),
+composition and whiskering (`totalExtComparison_totalExtComparison`,
+`totalExtComparison_whiskerRight_comp`), and compatibility with endofunctor twists
+(`totalExtComparison_twist`), precomposition by restricted `TotalExt` classes
+(`comp_totalExtComparison_whiskerRight`), restriction-comparison postcomposition
+(`comp_totalExtComparison_id_mk₀_comp`, `comp_of_extComparison_id_precomp`), and total external
+products (`totalExtComparison_externalProduct`).
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `src/Lib/Cohomology/Hodge/CupProduct.lean` (`New.Variety.TotalH.pull_twist`,
-  `New.Variety.Comparison.pull_comp_restrictAlong`, `New.Variety.Comparison.pull_cup`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC.
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026
+  Anthropic, PBC), files `src/Lib/Cohomology/Hodge/CupProduct.lean`
+  (`New.Variety.TotalH.pullbackAlong_eq_map`, `New.Variety.TotalH.pull_twist`,
+  `New.Variety.Comparison.pull_comp_restrictAlong`, `New.Variety.Comparison.pull_cup`) and
+  `src/Lib/Cohomology/ProjectiveLine/ConstantLineFormula.lean`
+  (`New.Variety.comp_restrict_pull_map`).
 -/
 
 public section
@@ -84,6 +89,27 @@ lemma totalExtComparison_of (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ 
   simp only [TotalExt.mk₀, whiskeringLeft_obj_obj]
   rw [TotalExt.comp_of_of _ _ (add_zero n), TotalExt.comp_of_of _ _ (zero_add n),
     extComparison_apply]
+
+/-- `totalExtComparison` is the graded direct-sum map of degreewise `extComparison`. -/
+lemma totalExtComparison_eq_directSum_map (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) :
+    totalExtComparison.{t, t'} φ β α = DirectSum.map (extComparison.{t, t'} φ β α) := by
+  ext n x; simp
+
+/-- In each degree `n`, `totalExtComparison` acts by `extComparison φ β α n`. -/
+@[simp]
+lemma totalExtComparison_apply_deg (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N)
+    (x : TotalExt.{t} N F) (n : ℕ) :
+    totalExtComparison.{t, t'} φ β α x n = extComparison.{t, t'} φ β α n (x n) := by
+  rw [totalExtComparison_eq_directSum_map, DirectSum.map_apply]
+
+/-- For the identity functor, `totalExtComparison` is push-forward along `β` followed by
+pull-back along `α`. -/
+lemma totalExtComparison_id_apply (β : F ⟶ G) (α : M ⟶ N) (x : TotalExt.{t} N F) :
+    totalExtComparison.{t, t} (𝟭 C) β α x =
+      TotalExt.comp (TotalExt.mk₀ α) (TotalExt.comp x (TotalExt.mk₀ β)) := by
+  rw [totalExtComparison_apply]
+  exact congrArg (fun y ↦ TotalExt.comp (TotalExt.mk₀ α) (TotalExt.comp y (TotalExt.mk₀ β)))
+    (TotalExt.map_id x)
 
 /-- Total comparison maps are natural in the source. -/
 lemma mk₀_comp_totalExtComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' : M' ⟶ N'}
@@ -183,5 +209,32 @@ theorem totalExtComparison_externalProduct {M' : C ⥤ AddCommGrpCat.{w}}
   -- `((objectwiseTensor C').obj (φ ⋙ A)).obj (φ ⋙ B)` is definitionally
   -- `φ ⋙ ((objectwiseTensor C).obj A).obj B`.
   rfl
+
+/-- Restricting a pulled-back `TotalExt` class along `φ` and postcomposing with `T` equals
+restricting the class, postcomposing with `T`, and pulling back along `α ≫ φ.whiskerLeft f`. -/
+lemma comp_totalExtComparison_id_mk₀_comp {N₁ : C ⥤ AddCommGrpCat.{w}} {K : C' ⥤ AddCommGrpCat.{w}}
+    (φ : C' ⥤ C) (α : N' ⟶ φ ⋙ N) (f : N ⟶ N₁) (x : TotalExt.{t} N₁ F)
+    (T : TotalExt.{t'} (φ ⋙ F) K) :
+    TotalExt.comp
+        (totalExtComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α (TotalExt.comp (TotalExt.mk₀ f) x)) T =
+      TotalExt.comp (TotalExt.mk₀ (α ≫ φ.whiskerLeft f))
+        (TotalExt.comp (TotalExt.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) x) T) := by
+  rw [totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_mk₀]
+  simp only [whiskeringLeft_obj_map, whiskeringLeft_obj_obj, TotalExt.comp_mk₀_id,
+    TotalExt.comp_assoc, ← TotalExt.mk₀_comp_mk₀]
+
+/-- Homogeneous version of `comp_totalExtComparison_id_mk₀_comp`. -/
+lemma comp_of_extComparison_id_precomp {N₁ : C ⥤ AddCommGrpCat.{w}} {K : C' ⥤ AddCommGrpCat.{w}}
+    (φ : C' ⥤ C) (α : N' ⟶ φ ⋙ N) (f : N ⟶ N₁) {n : ℕ} (x : Ext.{t} N₁ F n)
+    (T : TotalExt.{t'} (φ ⋙ F) K) :
+    TotalExt.comp
+        (DirectSum.of _ n (extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n
+          ((Ext.mk₀ f).comp x (zero_add n)))) T =
+      TotalExt.comp (TotalExt.mk₀ (α ≫ φ.whiskerLeft f))
+        (TotalExt.comp
+          (TotalExt.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+            (DirectSum.of _ n x)) T) := by
+  rw [← totalExtComparison_of, ← TotalExt.comp_of_of (Ext.mk₀ f) x (zero_add n),
+    comp_totalExtComparison_id_mk₀_comp]
 
 end CategoryTheory.Functor

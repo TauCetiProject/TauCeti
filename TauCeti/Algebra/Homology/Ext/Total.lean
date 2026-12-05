@@ -123,6 +123,13 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
+/-- Postcomposition with `mk₀ f` of an isomorphism `f : Y ⟶ Z` is bijective on `TotalExt X Y`. -/
+lemma bijective_comp_flip_mk₀ (f : Y ⟶ Z) [IsIso f] :
+    Function.Bijective ((comp (X := X)).flip (mk₀ f)) :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨(comp (X := X)).flip (mk₀ (inv f)),
+      fun _ ↦ by simp [comp_assoc], fun _ ↦ by simp [comp_assoc]⟩
+
 /-! ### Exact functors -/
 
 section Map
