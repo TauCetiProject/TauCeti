@@ -32,8 +32,6 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
 
 ## Main results
 
-* `TauCeti.continuous_parametric_integral_of_compactSpace`: `x ↦ ∫ f x y dμ(y)` is continuous for
-  a jointly continuous `f` on a compact space with a finite measure.
 * `TauCeti.IsKernelOperator.unique`: an operator is determined by its kernel.
 * `TauCeti.isKernelOperator_iff_eq_kernelOperator`: an operator has the continuous kernel `k`
   exactly when it is `kernelOperator μ k`.
@@ -82,15 +80,6 @@ theorem IsKernelOperator.unique {μ : Measure G} {k : G → G → 𝕜} {A B : C
   rw [hA, hB]
 
 variable [CompactSpace G] [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasure μ]
-
-/-- Integrating a jointly continuous function `f x y` in `y` against a finite measure on a compact
-space gives a continuous function of the parameter `x`: `x ↦ f x` is continuous for the sup norm,
-and so is integration. -/
-theorem continuous_parametric_integral_of_compactSpace {X E : Type*} [TopologicalSpace X]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → G → E}
-    (hf : Continuous (Function.uncurry f)) : Continuous fun x ↦ ∫ y, f x y ∂μ :=
-  ((continuous_integral_continuousMap (μ := μ)).comp
-    (ContinuousMap.curry ⟨_, hf⟩).continuous).congr fun x ↦ by simp
 
 /-- The integral operator `φ ↦ (x ↦ ∫ k (x, y) * φ y ∂μ)` of a continuous kernel `k` on
 `C(G, 𝕜)`. -/
