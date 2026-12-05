@@ -28,8 +28,8 @@ finiteness of overorders, therefore apply to number-field orders.
 ## Main results
 
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.isOrder`: a number-field order is a `ℤ`-order.
-* `TauCeti.GlobalNumberFields.NumberFieldOrder.index_toSubalgebra`: the index of a number-field
-  order is the index of its subalgebra in the integral closure of `ℤ`.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.integralClosureIndex_toSubalgebra`: the index of a
+  number-field order is the index of its subalgebra in the integral closure of `ℤ`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.finite_setOf_toSubalgebra_le`: an order of a number
   field is contained in only finitely many orders.
 -/
@@ -67,8 +67,8 @@ theorem equivIsOrder_symm_apply_toSubalgebra
 /-- The index `[𝓞 K : O]` of a number-field order is the index of its subalgebra in the integral
 closure of `ℤ` in `K`. -/
 @[simp]
-theorem index_toSubalgebra (O : NumberFieldOrder K) :
-    O.toSubalgebra.index = O.index := by
+theorem integralClosureIndex_toSubalgebra (O : NumberFieldOrder K) :
+    O.toSubalgebra.integralClosureIndex = O.index := by
   let f : 𝓞 K →+ K := (algebraMap (𝓞 K) K).toAddMonoidHom
   -- the coercion `𝓞 K → K` has image the integral closure and pulls `O` back to its copy in `𝓞 K`
   have hrange : f.range = (Subalgebra.toSubmodule (integralClosure ℤ K)).toAddSubgroup := by
@@ -78,8 +78,8 @@ theorem index_toSubalgebra (O : NumberFieldOrder K) :
       (Subalgebra.toSubmodule O.toRingOfIntegers).toAddSubgroup := by
     ext x
     simp [f]
-  rw [Subalgebra.index_def, index_eq_addSubgroup_index, ← hcomap, AddSubgroup.index_comap,
-    hrange]
+  rw [Subalgebra.integralClosureIndex_def, index_eq_addSubgroup_index, ← hcomap,
+    AddSubgroup.index_comap, hrange]
 
 /-- **Finiteness of overorders.** An order of a number field is contained in only finitely many
 orders. -/

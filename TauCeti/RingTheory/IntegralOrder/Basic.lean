@@ -71,8 +71,6 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.groupRing_isOrder`: `R[G]` is an order in `F[G]` for a finite monoid `G`.
 * `TauCeti.IntegralOrder.IsOrder.matrix`: if `Λ` is an order in `E`, the matrices with entries in
   `Λ` form an order in `Matrix n n E`; in particular `M_n(R)` is an order in `M_n(F)`.
-* `TauCeti.IntegralOrder.integralClosure_isOrder`: the integral closure of an integrally closed
-  noetherian `R` in a finite separable extension of `F` is an order.
 
 ## References
 
@@ -229,15 +227,6 @@ theorem isOrder_of_isIntegral [IsIntegrallyClosed R] [IsNoetherianRing R]
   let b := Basis.ofSpan hspan.ge
   have hle := toSubmodule_le_span_dualBasis hB b (fun i => Basis.ofSpan_subset _ ⟨i, rfl⟩) hint
   exact isOrder_iff.2 ⟨Module.Finite.iff_fg.2 ((fg_span (Set.finite_range _)).of_le hle), hspan⟩
-
-/-- **Integral closures are orders.** The integral closure of an integrally closed noetherian domain
-`R` in a finite separable extension `L` of its fraction field `F` is an `R`-order in `L`. -/
-theorem integralClosure_isOrder [IsIntegrallyClosed R] [IsNoetherianRing R]
-    (L : Type*) [Field L] [Algebra F L] [Algebra R L] [IsScalarTower R F L] [FiniteDimensional F L]
-    [Algebra.IsSeparable F L] : IsOrder F (integralClosure R L) := by
-  have := IsDomain.of_faithfulSMul R F
-  exact isOrder_iff.2 ⟨IsIntegralClosure.finite R F L (integralClosure R L),
-    span_integralClosure_eq_top⟩
 
 end Integral
 
