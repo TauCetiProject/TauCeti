@@ -66,7 +66,7 @@ theorem _root_.IsSelfAdjoint.spectralIntegral_spectralPVM_mem_graph (hA : IsSelf
   have hsecond :
       Tendsto (fun M : ℝ => P.integral (g_M M) (x : H)) atTop (𝓝 (T x)) := by
     exact P.tendsto_integral_truncate_spectralIntegral hj x
-  have hclosed : IsClosed (A.graph : Set (H × H)) := hA.isClosed
+  have hclosed : _root_.IsClosed (A.graph : Set (H × H)) := hA.isClosed
   have hlimit : ((x : H), T x) ∈ A.graph :=
     hclosed.mem_of_tendsto (hfirst.prodMk_nhds hsecond)
       (Filter.Eventually.of_forall hpair)
