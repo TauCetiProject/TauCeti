@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
@@ -59,6 +60,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `TauCeti.AlgebraicGeometry.finiteType_sections_of_locallyOfFiniteType`: if `X` is locally of
   finite type over `Spec k`, the functions on every affine open form a finitely generated
   `k`-algebra.
+* `TauCeti.AlgebraicGeometry.smooth_sections_of_smooth`: if `X` is smooth over `Spec k`, the
+  functions on every affine open form a smooth `k`-algebra.
 * `TauCeti.AlgebraicGeometry.essFiniteType_stalk`: if `X` is locally of finite type over
   `Spec k`, every local ring of `X` is essentially of finite type over `k`.
 -/
@@ -625,6 +628,25 @@ instance essFiniteType_stalk [LocallyOfFiniteType (X ↘ Spec (.of k))] (x : X) 
   exact .comp k Γ(X, U) _
 
 end FiniteType
+
+section Smooth
+
+variable (k : Type u) [CommRing k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
+
+/-- If `X` is smooth over `Spec k`, then the ring of functions `Γ(X, U)` on every affine open `U`
+is a smooth `k`-algebra. -/
+theorem smooth_sections_of_smooth [Smooth (X ↘ Spec (.of k))] (U : X.affineOpens) :
+    letI : Algebra k Γ(X, U) :=
+      ((X.baseRingToStructurePresheaf k).app (.op U.val)).hom.toAlgebra
+    Algebra.Smooth k Γ(X, U) := by
+  let : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (.op U.val)).hom.toAlgebra
+  rw [← RingHom.smooth_algebraMap, RingHom.algebraMap_toAlgebra,
+    Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
+  exact (RingHom.Smooth.of_bijective (ConcreteCategory.bijective_of_isIso
+    (Scheme.ΓSpecIso (.of k)).inv)).comp
+      ((X ↘ Spec (.of k)).smooth_appLE (isAffineOpen_top _) U.property le_top)
+
+end Smooth
 
 end TauCeti.AlgebraicGeometry
 
