@@ -197,7 +197,7 @@ private theorem exists_pos_forall_add_lt_add [PseudoMetricSpace X] [PseudoMetric
     simp only [← ball_prod_same]; exact ⟨ha, hb, ha', hb'⟩)
   simpa using this
 
-variable [PseudoMetricSpace X] [MetricSpace Y] [CompactSpace Y] {x₀ : X}
+variable [PseudoMetricSpace X] [PseudoMetricSpace Y] [CompactSpace Y] {x₀ : X}
 
 omit [CompactSpace Y] in
 /-- The uniform form of Villani's (12.10)-(12.11): for every `y` in a compact set `C` disjoint
