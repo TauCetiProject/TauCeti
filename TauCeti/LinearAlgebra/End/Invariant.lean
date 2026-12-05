@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-public import TauCeti.LinearAlgebra.Prod
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.LinearAlgebra.Prod.Shear
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Group.Semiconj
 

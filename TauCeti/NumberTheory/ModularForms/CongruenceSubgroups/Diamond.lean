@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
 
 /-!

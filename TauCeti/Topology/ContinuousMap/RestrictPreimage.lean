@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Basic
+public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.LocalAtTarget
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.Topology.LocalAtTarget
 
 For continuous maps `p : E → B` and `q : E' → B`, a map `f : E → E'` over `B` (`q ∘ f = p`) carries
 the preimage `p⁻¹(S)` of a subset `S` of `B` into `q⁻¹(S)`. This file records the restriction
-`TauCeti.restrictPreimageMap S hf : C(p ⁻¹' S, q ⁻¹' S)` and its functoriality. Restricting a
+`TauCeti.restrictPreimageMap S hf : C(p ⁻¹' S, q ⁻¹' S)` and its functoriality, and the
+restriction `TauCeti.restrictPreimageHomotopy` of a homotopy through maps over `B`. Restricting a
 closed embedding over `B` to the parts over `S` gives a closed embedding
 (`Topology.IsClosedEmbedding.restrictPreimageMap`).
 -/
@@ -49,6 +51,25 @@ theorem restrictPreimageMap_comp {p : C(E, B)} {q : C(E', B)} {r : C(E'', B)} (S
 @[simp]
 theorem restrictPreimageMap_id {p : C(E, B)} (S : Set B) :
     restrictPreimageMap (f := .id E) S (ContinuousMap.comp_id p) = .id _ :=
+  (rfl)
+
+/-- A homotopy between maps `f` and `g` over `B`, through maps over `B`, restricts to a homotopy
+between the restrictions of `f` and `g` to the preimages of a subset `S` of `B`. -/
+def restrictPreimageHomotopy {p : C(E, B)} {q : C(E', B)} (S : Set B) {f g : C(E, E')}
+    (H : f.Homotopy g) (hH : ∀ t e, q (H (t, e)) = p e) (hf : q.comp f = p)
+    (hg : q.comp g = p) : (restrictPreimageMap S hf).Homotopy (restrictPreimageMap S hg) where
+  toFun x := ⟨H (x.1, x.2.val), by
+    rw [Set.mem_preimage, hH]
+    exact x.2.property⟩
+  continuous_toFun := by fun_prop
+  map_zero_left e := Subtype.ext ((H.apply_zero e).trans (coe_restrictPreimageMap S hf e).symm)
+  map_one_left e := Subtype.ext ((H.apply_one e).trans (coe_restrictPreimageMap S hg e).symm)
+
+@[simp]
+theorem coe_restrictPreimageHomotopy_apply {p : C(E, B)} {q : C(E', B)} (S : Set B)
+    {f g : C(E, E')} (H : f.Homotopy g) (hH : ∀ t e, q (H (t, e)) = p e) (hf : q.comp f = p)
+    (hg : q.comp g = p) (x : unitInterval × p ⁻¹' S) :
+    (restrictPreimageHomotopy S H hH hf hg x : E') = H (x.1, x.2.val) :=
   (rfl)
 
 end TauCeti
