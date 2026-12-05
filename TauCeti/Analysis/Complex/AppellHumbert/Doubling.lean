@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Tactic.Field
 import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.Analytic.DilationEquation.Multiplicative
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 
 /-!
@@ -326,12 +327,9 @@ theorem exists_appellHumbertData_of_analyticAt [FiniteDimensional ℂ V] [Discre
       simp only [Function.comp_apply, id, sub_self, map_zero, two_smul]
       ring) (by norm_num) (by norm_num)
   -- the quadratic form `z ↦ q (z, z)` is the diagonal of the bilinear form `b`
-  let b : V →L[ℂ] V →L[ℂ] ℂ := continuousMultilinearCurryFin1 ℂ V (V →L[ℂ] ℂ) q.curryRight
+  let b := continuousMultilinearCurryFin2 ℂ V ℂ q
   have hb (z : V) : b z z = q fun _ ↦ z := by
-    simp only [b, continuousMultilinearCurryFin1_apply, ContinuousMultilinearMap.curryRight_apply]
-    congr 1
-    funext i
-    fin_cases i <;> simp [Fin.snoc]
+    rw [continuousMultilinearCurryFin2_apply, Matrix.vec_single_eq_const, Matrix.vecCons_const]
   obtain ⟨D, hD⟩ := exists_appellHumbertData_of_add_self_eq (q := b) he hΦ0 hC0 hC σ_an σ_ne
     fun z ↦ by simpa only [two_smul, hb, mul_assoc] using σ_double z
   exact ⟨σ, D, σ_an, σ_ne, hD⟩
