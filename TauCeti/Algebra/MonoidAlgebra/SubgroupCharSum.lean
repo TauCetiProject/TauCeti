@@ -44,8 +44,8 @@ for the `(Nat.card H : k)⁻¹` specialization).
 * `TauCeti.single_mul_subgroupCharSum` and `TauCeti.subgroupCharSum_mul_single`: the two
   translation laws, scaling by `χ(p⁻¹)` for `p ∈ H`;
 * `TauCeti.subgroupCharSum_mul_self`: the character sum squares to `Nat.card H` times itself;
-* `TauCeti.isIdempotentElem_inverse_natCard_smul_subgroupCharSum`: scaling by `Ring.inverse |H|`
-  over a commutative semiring yields an idempotent element of `k[G]`;
+* `TauCeti.isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum`: scaling by
+  `Ring.inverse |H|` over a commutative semiring yields an idempotent element of `k[G]`;
 * `TauCeti.isIdempotentElem_inv_natCard_smul_subgroupCharSum`: dividing by `|H|` over a field yields
   an idempotent element of `k[G]`;
 * `TauCeti.subgroupCharSum_eq_one` and `TauCeti.subgroupCharSum_eq_sum_of_eq_top`: its values on
@@ -180,7 +180,7 @@ theorem subgroupCharSum_mul_single (p : H) :
 
 /-- Scaling `subgroupCharSum χ H` by `Ring.inverse (Nat.card H : k)` yields an idempotent element
 of `k[G]` (when `Nat.card H` is not a unit in `k`, the scalar is `0`, which is also idempotent). -/
-theorem isIdempotentElem_inverse_natCard_smul_subgroupCharSum :
+theorem isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum :
     IsIdempotentElem (Ring.inverse (Nat.card H : k) • subgroupCharSum χ H) := by
   by_cases hH : IsUnit (Nat.card H : k)
   · rw [IsIdempotentElem, smul_mul_smul_comm, subgroupCharSum_mul_self,
@@ -199,7 +199,7 @@ variable {k G : Type*} [Field k] [Group G] (χ : G →* k) (H : Subgroup G) [Fin
 theorem isIdempotentElem_inv_natCard_smul_subgroupCharSum :
     IsIdempotentElem ((Nat.card H : k)⁻¹ • subgroupCharSum χ H) := by
   simpa only [Ring.inverse_eq_inv'] using
-    isIdempotentElem_inverse_natCard_smul_subgroupCharSum χ H
+    isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum χ H
 
 end Field
 
