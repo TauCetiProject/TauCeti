@@ -59,6 +59,19 @@ force is `-∇(ΠF)`.
   integrable in time, the formulation with `ℙf` and the pressure `-ΠF` is equivalent to the weak
   formulation, since the solenoidal test fields are dense in `H¹_σ(E)`.
 
+## Attribution
+
+This file adapts to the linear Stokes system the pressure formulation of weak Navier–Stokes
+solutions in `TauCeti/Analysis/PDE/Incompressible/Convective/Pressure.lean` (Tau Ceti PR #53447).
+The structure `TauCeti.IsLinearStokesSolutionWithPressure` follows
+`TauCeti.IsNavierStokesSolutionWithPressure`. The proof by testing against the Leray projection
+`ℙφ`, the gradient correction `q` with `∇q = f - ℙf`, its timewise choice from the Helmholtz–Weyl
+decomposition, and the converse through the density of solenoidal test fields follow
+`TauCeti.IsNavierStokesWeakSolution.isNavierStokesSolutionWithPressure`,
+`TauCeti.IsNavierStokesWeakSolution.isNavierStokesSolutionWithPressure_add`,
+`TauCeti.IsNavierStokesWeakSolution.exists_isNavierStokesSolutionWithPressure_add` and
+`TauCeti.isNavierStokesWeakSolution_iff_isNavierStokesSolutionWithPressure` there.
+
 ## References
 
 * T. Tao, *254A, Notes 1: Local well-posedness of the Navier–Stokes equations*, 2018, the pressure
