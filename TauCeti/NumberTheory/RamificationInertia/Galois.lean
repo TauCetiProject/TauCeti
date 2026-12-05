@@ -81,6 +81,8 @@ transitivity.
 * `Ideal.inertia_pointwise_smul`: translation leaves a normal inertia subgroup unchanged.
 * `Ideal.inertia_eq_of_liesOver`: when one of them is normal, all the primes above a fixed prime of
   the base have the same inertia subgroup.
+* `Ideal.inertia_le_of_liesOver`: a normal subgroup containing the inertia subgroup of one prime
+  above a fixed prime of the base contains those of all of them.
 
 ## Provenance
 
@@ -367,6 +369,17 @@ theorem inertia_eq_of_liesOver {A B : Type*} [CommRing A] [CommRing B] [Algebra 
     [(P.inertia G).Normal] : P.inertia G = Q.inertia G := by
   obtain ⟨σ, rfl⟩ := exists_smul_eq_of_isGaloisGroup p P Q G
   exact (inertia_pointwise_smul σ P).symm
+
+/-- **A normal subgroup containing one inertia subgroup above a prime contains them all.** In a
+Galois extension the primes `P` and `Q` above `p` are conjugate, so their inertia subgroups are
+conjugate, and a normal subgroup such as the kernel of a character is stable under conjugation. -/
+theorem inertia_le_of_liesOver {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    (p : Ideal A) (P Q : Ideal B) [P.IsPrime] [P.LiesOver p] [Q.IsPrime] [Q.LiesOver p]
+    (G : Type*) [Group G] [Finite G] [MulSemiringAction G B] [IsGaloisGroup G A B]
+    {N : Subgroup G} [N.Normal] (h : P.inertia G ≤ N) : Q.inertia G ≤ N := by
+  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_isGaloisGroup p P Q G
+  rw [inertia_smul, ← Subgroup.Normal.map_conj_eq (H := N) σ]
+  exact Subgroup.map_mono h
 
 end Ideal
 
