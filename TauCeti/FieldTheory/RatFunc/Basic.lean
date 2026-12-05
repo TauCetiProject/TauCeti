@@ -69,26 +69,20 @@ theorem coe_polyUnit (p : Polynomial K) (hp : p ≠ 0) :
     (polyUnit p hp : RatFunc K) = algebraMap (Polynomial K) (RatFunc K) p :=
   Units.val_mk0 _
 
-section Field
-
-variable {k : Type*} [Field k]
-
 /-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
-theorem X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : kˣ) :
-    (X - C (u : k) : RatFunc k) = C (-(u : k)) * (1 - X / C (u : k)) := by
-  have hu : C (u : k) ≠ 0 := by simp
+theorem X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : Kˣ) :
+    (X - C (u : K) : RatFunc K) = C (-(u : K)) * (1 - X / C (u : K)) := by
+  have hu : C (u : K) ≠ 0 := C_injective.ne_iff' (map_zero _) |>.mpr u.ne_zero
   rw [map_neg]
   field_simp
   ring
 
 /-- The function `1 - X/u` is nonzero. -/
-theorem one_sub_X_div_C_ne_zero (u : k) : (1 - X / C u : RatFunc k) ≠ 0 := by
+theorem one_sub_X_div_C_ne_zero (u : K) : (1 - X / C u : RatFunc K) ≠ 0 := by
   intro h
   rcases eq_or_ne u 0 with rfl | hu
   · simp at h
-  · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (by simpa using hu)] at h
+  · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (C_injective.ne_iff' (map_zero _) |>.mpr hu)] at h
     exact X_sub_C_ne_zero u (sub_eq_zero.mpr h)
-
-end Field
 
 end TauCeti.RatFunc
