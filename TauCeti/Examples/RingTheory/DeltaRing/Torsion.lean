@@ -94,21 +94,18 @@ abbrev B : Type := TrivSqZeroExt ℤ_[p] ℤ_[p]
 abbrev φB : B p →+* B p :=
   (TrivSqZeroExt.map ((p : ℤ_[p]) • LinearMap.id)).toRingHom
 
-theorem fst_φB (z : B p) : (φB p z).fst = z.fst :=
-  fst_map _ z
+theorem fst_φB (z : B p) : (φB p z).fst = z.fst := by
+  simp [φB]
 
-theorem snd_φB (z : B p) : (φB p z).snd = p * z.snd :=
-  snd_map _ z
+theorem snd_φB (z : B p) : (φB p z).snd = p * z.snd := by
+  simp [φB]
 
 /-- `p` is a nonzerodivisor of `ℤ_p ⊕ ℤ_p ε`. -/
 theorem isRegular_natCast_B : IsRegular (p : B p) := by
   have hpr := (PadicInt.isRegular_natCast_p (p := p)).left
-  have key (z : B p) (hz : (p : B p) * z = 0) : z = 0 := by
-    have h1 := congrArg fst hz
-    have h2 := congrArg snd hz
-    simp only [fst_mul, snd_mul, fst_natCast, snd_natCast, fst_zero, snd_zero] at h1 h2
-    simp only [smul_eq_mul, op_smul_eq_mul, zero_mul, add_zero] at h2
-    exact TrivSqZeroExt.ext (hpr.mul_left_eq_zero_iff.1 h1) (hpr.mul_left_eq_zero_iff.1 h2)
+  have key (z : B p) (hz : (p : B p) * z = 0) : z = 0 :=
+    TrivSqZeroExt.ext (hpr.mul_left_eq_zero_iff.1 (by simpa using congrArg fst hz))
+      (hpr.mul_left_eq_zero_iff.1 (by simpa using congrArg snd hz))
   exact isRegular_iff_eq_zero_of_mul.2 ⟨key, fun z hz ↦ key z (by rw [mul_comm, hz])⟩
 
 /-- `a + bε ↦ a + pbε` is a Frobenius lift of `ℤ_p ⊕ ℤ_p ε`: modulo `p` it is `a ↦ a`,
@@ -117,12 +114,8 @@ theorem isFrobeniusLift_φB : IsFrobeniusLift p (φB p) := by
   refine ⟨fun z ↦ ?_⟩
   obtain ⟨c, hc⟩ := (isFrobeniusLift_id_padicInt (p := p)).dvd_sub_pow z.fst
   refine ⟨inl c + inr (z.snd - z.fst ^ (p - 1) * z.snd), TrivSqZeroExt.ext ?_ ?_⟩
-  · simp only [fst_sub, fst_φB, fst_pow, fst_mul, fst_natCast, fst_add, fst_inl, fst_inr,
-      add_zero]
-    exact hc
-  · simp only [snd_sub, snd_φB, snd_pow, snd_mul, snd_natCast, fst_natCast, snd_add, snd_inl,
-      snd_inr, fst_add, fst_inl, fst_inr, zero_add, smul_eq_mul, nsmul_eq_mul, op_smul_eq_mul,
-      zero_mul, add_zero, Nat.pred_eq_sub_one]
+  · simpa [fst_φB] using hc
+  · simp [snd_pow]
     ring
 
 /-- The `δ`-structure on `ℤ_p ⊕ ℤ_p ε` with `φ(ε) = pε`. -/
