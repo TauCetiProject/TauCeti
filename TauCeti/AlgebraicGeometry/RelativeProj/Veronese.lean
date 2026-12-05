@@ -52,6 +52,17 @@ def relativeProjVeroneseChartIso (U : X.Opens) :
     (A.veroneseSectionsGraded_leftInverse d U)).symm ≪≫
       Proj.veroneseIso (A.gradedSectionsGrading U) d
 
+/-- The chart comparison is the morphism induced by the inverse graded Veronese sections
+homomorphism followed by the Veronese isomorphism. -/
+@[reassoc]
+theorem relativeProjVeroneseChartIso_hom (U : X.Opens) :
+    (A.relativeProjVeroneseChartIso d U).hom =
+      Proj.map (A.veroneseSectionsGradedInv d U)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          (A.veroneseSectionsGraded_leftInverse d U).surjective) ≫
+        (Proj.veroneseIso (A.gradedSectionsGrading U) d).hom := by
+  simp only [relativeProjVeroneseChartIso, Iso.trans_hom, Iso.symm_hom, Proj.mapIso_inv]
+
 /-- The inverse chart comparison is the inverse Veronese isomorphism followed by the
 morphism induced by the graded Veronese sections homomorphism. -/
 @[reassoc]
