@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Valuation.Basic
 
+import TauCeti.RingTheory.Valuation.Basic
+
 /-!
 # The dominant diagonal torus submonoid for a valuation
 
@@ -19,9 +21,8 @@ domain of the multiplicative `U_t` operator homomorphism on pro-`p` Iwahori inva
 * `TauCeti.mem_dominantTorus_iff`: membership characterization.
 * `TauCeti.comp_swap_mem_dominantTorus_of_valuation_eq`: invariance under swapping equal-valuation
   entries.
-* `Valuation.IsEquiv.map_mem_dominantTorus_iff` and
-  `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of `dominantTorus` and
-  strict monotonicity of valuations under equivalent valuations.
+* `Valuation.IsEquiv.map_mem_dominantTorus_iff`: invariance of `dominantTorus` under equivalent
+  valuations.
 
 ## References
 
@@ -84,16 +85,7 @@ variable {R S Γ₀ Γ₀' m : Type*} [Ring R] [Ring S]
 theorem map_mem_dominantTorus_iff (hι : (w.comap ι).IsEquiv v) {t : m → Rˣ} :
     (fun i ↦ Units.map ι.toMonoidHom (t i)) ∈ TauCeti.dominantTorus m w ↔
       t ∈ TauCeti.dominantTorus m v := by
-  simp only [TauCeti.mem_dominantTorus_iff, Monotone]
-  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
-  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    Valuation.comap_apply] using hι (t i : R) (t j : R)
-
-/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is strictly increasing
-iff `i ↦ v (t i)` is strictly increasing. -/
-theorem strictMono_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
-    (StrictMono fun i ↦ w (ι (t i))) ↔ StrictMono fun i ↦ v (t i) := by
-  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
-  simpa only [Valuation.comap_apply] using hι.lt_iff_lt (x := t i) (y := t j)
+  simpa [TauCeti.mem_dominantTorus_iff] using
+    hι.monotone_valuation_comp_map_iff (t := fun i ↦ (t i : R))
 
 end Valuation.IsEquiv
