@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 public import TauCeti.LinearAlgebra.Complex.Module
-import Mathlib.Analysis.Complex.Basic
 
 /-!
 # Multiplication by `i` on complex modules
@@ -25,8 +24,6 @@ with multiplication by `i` preserves invertibility.
 
 * `Complex.smulIEquiv`: multiplication by `i` as a real continuous linear equivalence, with
   `smulIEquiv_apply`, `smulIEquiv_symm_apply`, and `smulIEquiv_comp`.
-* `Complex.continuousSMul_of_continuousSMul_real`: continuous real scalar multiplication and
-  continuous multiplication by `i` make complex scalar multiplication continuous.
 * `ContinuousLinearMap.isInvertible_I_smul_iff`: `(Complex.I • L).IsInvertible ↔ L.IsInvertible`
   for a continuous real-linear map `L : Y →L[ℝ] X`.
 * `ContinuousLinearMap.ker_I_smul`: `(Complex.I • L).ker = L.ker`.
@@ -72,20 +69,6 @@ theorem smulIEquiv_comp {Y : Type*} [AddCommGroup Y] [TopologicalSpace Y] [Modul
     (smulIEquiv X : X →L[ℝ] X).comp L = I • L := by
   ext y
   simp
-
-/-- **Continuity of complex scalar multiplication from the real one.** A complex module with
-continuous addition, continuous real scalar multiplication and continuous multiplication by
-constant complex scalars has continuous complex scalar multiplication, since
-`z • x = re z • x + im z • (i • x)`. -/
-theorem continuousSMul_of_continuousSMul_real [ContinuousAdd X] [ContinuousSMul ℝ X] :
-    ContinuousSMul ℂ X where
-  continuous_smul :=
-    (((Complex.continuous_re.comp continuous_fst).smul continuous_snd).add
-      ((Complex.continuous_im.comp continuous_fst).smul
-        ((continuous_const_smul I).comp continuous_snd))).congr fun p ↦ by
-      conv_rhs => rw [← re_add_im p.1]
-      rw [add_smul, mul_smul, ← coe_algebraMap, algebraMap_smul, algebraMap_smul]
-      simp only [Pi.add_apply, Pi.smul_apply', Function.comp_apply]
 
 end Complex
 

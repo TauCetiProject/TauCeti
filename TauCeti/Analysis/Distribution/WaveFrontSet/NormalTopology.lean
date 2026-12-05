@@ -13,7 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Distribution.TestFunction.Montel
 import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
-import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Distributions with wave front set in a cone and their normal topology
@@ -569,9 +569,9 @@ instance instContinuousSMulReal : ContinuousSMul ℝ (WaveFrontSpace Ω Γ) :=
   continuousSMul_inf (t₁ := .induced toDistribution inferInstance) (t₂ := seminormTopology)
 
 /-- Complex scalar multiplication is jointly continuous on `𝓓'_Γ(Ω)`, since real scalar
-multiplication and multiplication by `i` are. -/
+multiplication and multiplication by each complex scalar are. -/
 instance instContinuousSMulComplex : ContinuousSMul ℂ (WaveFrontSpace Ω Γ) :=
-  Complex.continuousSMul_of_continuousSMul_real
+  RCLike.continuousSMul_of_continuousConstSMul
 
 /-- A linear map into `𝓓'_Γ(Ω)` whose composite with the inclusion into `𝓓'(Ω)` is continuous,
 and each of whose seminorms `‖A ·‖_{φ,V,N}` is bounded by a continuous seminorm, is continuous. -/
