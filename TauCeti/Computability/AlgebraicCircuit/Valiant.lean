@@ -37,7 +37,7 @@ a sum of substitutions into one polynomial, unrelated to Mathlib's `Finset.subse
   indices and variable counts.
 * `TauCeti.VP_subset_VNP`: every family in `VP R` is in `VNP R`.
 * `TauCeti.mem_VNP_of_subsetSum`: `VNP` is closed under subset sums, by
-  `MvPolynomial.subsetSum_subsetSum`.
+  `TauCeti.subsetSum_subsetSum`.
 
 ## References
 
@@ -93,7 +93,7 @@ theorem subsetSum_one : subsetSum (1 : MvPolynomial (Fin (m + r)) R) = 2 ^ r := 
 
 /-- Two successive subset sums over the last `r` and then the last `t` variables
 equal one subset sum over the last `t + r` variables. -/
-theorem _root_.MvPolynomial.subsetSum_subsetSum {t : ℕ} (p : MvPolynomial (Fin ((m + t) + r)) R) :
+theorem subsetSum_subsetSum {t : ℕ} (p : MvPolynomial (Fin ((m + t) + r)) R) :
     subsetSum (subsetSum p : MvPolynomial (Fin (m + t)) R) =
       subsetSum (rename (finCongr (Nat.add_assoc m t r)) p) := by
   let e : Finset (Fin t) × Finset (Fin r) ≃ Finset (Fin (t + r)) :=
@@ -108,17 +108,14 @@ theorem _root_.MvPolynomial.subsetSum_subsetSum {t : ℕ} (p : MvPolynomial (Fin
         Fin.append (fun i ↦ if i ∈ S then 1 else 0) (fun i ↦ if i ∈ T then 1 else 0) := by
     funext i
     refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i <;>
-      simp only [e, OrderIso.toEquiv_symm, Equiv.trans_apply, OrderIso.coe_symm_toEquiv,
-        Finset.sumEquiv_symm_apply, Equiv.finsetCongr_apply, Finset.mem_map_equiv,
-        finSumFinEquiv_symm_apply_castAdd, finSumFinEquiv_symm_apply_natAdd,
-        Finset.inl_mem_disjSum, Finset.inr_mem_disjSum, Fin.append_left, Fin.append_right]
+      simp [e, Finset.mem_map_equiv]
   rw [hsplit]
   congr 2
   refine Eq.trans ?_ (Fin.append_assoc _ _ _)
   funext i
   refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i
   · simp only [Fin.append_left, aeval_X]
-  · by_cases hj : j ∈ T <;> simp only [Fin.append_right, hj, ite_true, ite_false, map_one, map_zero]
+  · by_cases hj : j ∈ T <;> simp [hj]
 
 end SubsetSum
 
@@ -191,14 +188,16 @@ theorem mem_VNP_of_subsetSum {f g : PolyFamily R} {t : ℕ → ℕ} (hg : g ∈ 
   refine mem_VNP_iff.mpr ⟨w, hw, fun n ↦ ?_⟩
   obtain ⟨r, hr, hpoly⟩ := hsum n
   have step {k ℓ : ℕ} (hk : k = f.nvars n + t n) (hℓ : ℓ = k + r)
-      (p : MvPolynomial (Fin ℓ) R) :
+      (hcount : ℓ = f.nvars n + (t n + r)) (p : MvPolynomial (Fin ℓ) R) :
       subsetSum (rename (finCongr hk) (subsetSum (rename (finCongr hℓ) p))) =
-        subsetSum (rename (finCongr (hℓ.trans ((congrArg (· + r) hk).trans
-          (Nat.add_assoc _ _ _)))) p) := by
-    subst k ℓ
+        subsetSum (rename (finCongr hcount) p) := by
+    subst hk hℓ
     simp only [finCongr_refl, Equiv.coe_refl, rename_id, AlgHom.id_apply, subsetSum_subsetSum]
-  refine ⟨t n + r, hr.trans ((congrArg (· + r) (hvars n)).trans (Nat.add_assoc _ _ _)), ?_⟩
+  have hcount : w.nvars n = f.nvars n + (t n + r) := by
+    have hvars_n := hvars n
+    omega
+  refine ⟨t n + r, hcount, ?_⟩
   rw [hf n, hpoly]
-  exact step (hvars n) hr (w.poly n)
+  exact step (hvars n) hr hcount (w.poly n)
 
 end TauCeti
