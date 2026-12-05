@@ -205,7 +205,7 @@ theorem chartCkSeminorm_const_le (x : M)
   refine (chartCkSeminorm_le_iff x K k hk _ (norm_nonneg v)).mpr fun m _ z _ ↦ ?_
   rcases eq_or_ne m 0 with rfl | hm
   · rw [norm_chartIteratedFDeriv_zero, const_apply]
-  · rw [chartIteratedFDeriv_const_of_ne_zero v x _ hm, ContinuousMap.zero_apply, norm_zero]
+  · rw [chartIteratedFDeriv_const_of_ne_zero v x _ hm, zero_apply, norm_zero]
     exact norm_nonneg v
 
 /-- Positive strict `C^k` control is equivalent to pointwise strict control of every coordinate
