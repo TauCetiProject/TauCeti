@@ -85,7 +85,7 @@ representation need neither.
 * `Representation.asAlgebraHom_charTwist`: on the group algebra, the twist acts through the
   algebra automorphism `MonoidAlgebra.charTwist χ` of `k[G]`.
 * `Representation.span_range_charTwist`: twisting does not change the linear span of the operators.
-* `Representation.lsmul_characterTwist_equivariant`: scalar multiplication `Algebra.lsmul F F V`
+* `Representation.lsmul_equivariant_of_smul_twist`: scalar multiplication `Algebra.lsmul F F V`
   is `G`-equivariant from `(ρ_μ, ρ)` to a character twist `ρ'` (`ρ' g v = μ g • ρ g v`).
 
 ## References
@@ -95,7 +95,7 @@ representation need neither.
 * The trace-pairing assertion is the basis-free form of `New.IsTraceNondeg.twist` in
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (`72fead1`,
   `grh/src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean`).
-* `Representation.lsmul_characterTwist_equivariant` is adapted from `grh-lean`
+* `Representation.lsmul_equivariant_of_smul_twist` is adapted from `grh-lean`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/PadicHodge/Characters.lean`
   (`New.GaloisRep.twistPairing_decompRep`).
@@ -508,7 +508,7 @@ variable {F G R V : Type*} [CommSemiring F] [Monoid G] [Semiring R] [Algebra F R
 
 /-- Scalar multiplication `(a, v) ↦ a • v` is `G`-equivariant from `(ρ_μ, ρ)` to the character
 twist `ρ'` (`ρ' g v = μ g • ρ g v`). -/
-theorem lsmul_characterTwist_equivariant {ρ_μ : Representation F G R}
+theorem lsmul_equivariant_of_smul_twist {ρ_μ : Representation F G R}
     {ρ ρ' : Representation F G V} {μ : G → R} (hμ : ∀ g a, ρ_μ g a = μ g * a)
     (hρR : ∀ g (a : R) (v : V), ρ g (a • v) = a • ρ g v) (hρ' : ∀ g v, ρ' g v = μ g • ρ g v)
     (g : G) (a : R) (v : V) :
