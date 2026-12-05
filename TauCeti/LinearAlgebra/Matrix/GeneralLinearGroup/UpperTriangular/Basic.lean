@@ -39,7 +39,7 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
   upper-triangular determinant-one matrices.
 * `TauCeti.UpperTriangularGroup.diag`: the diagonal homomorphism to `m → Rˣ`.
 * `TauCeti.diagGL_mem_upperTriangularGroup`: invertible diagonal matrices are upper triangular.
-* `TauCeti.UpperTriangularGroup.diagonalHom`: its section by diagonal matrices.
+* `TauCeti.UpperTriangularGroup.diagonalHom`: the section of `diag` by diagonal matrices.
 * `TauCeti.UpperTriangularGroup.exists_det_eq_one_map_inv_mul_mul_map_mem`:
   a triangularizing basis can be rescaled to have determinant one.
 * `TauCeti.UpperTriangularGroup.ker_diag`: identification of the diagonal kernel.
