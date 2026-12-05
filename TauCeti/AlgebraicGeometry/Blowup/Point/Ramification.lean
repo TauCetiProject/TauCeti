@@ -44,12 +44,12 @@ local notation "Iₚ" => vanishingIdeal (Closeds.mk (closure (Set.singleton p)) 
 /-- The ramification ideal of the blowup of a closed point with a two-dimensional regular
 local ring is the pullback of the ideal of the point. -/
 theorem ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton
-    {R : Type u} [CommRing R] [X.Over (Spec (.of R))] [IsLocallyNoetherian X]
+    (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [IsLocallyNoetherian X]
     (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)]
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
     [(Iₚ).blowup.Over (Spec (.of R))] [(Iₚ).blowupToBase.IsOver (Spec (.of R))] :
     ramificationIdealSheaf R (Iₚ).blowupToBase = (Iₚ).comap (Iₚ).blowupToBase :=
-  ramificationIdealSheaf_blowupToBase_of_isLocallyRegular _
+  ramificationIdealSheaf_blowupToBase_of_isLocallyRegular R _
     (isLocallyRegular_vanishingIdeal_closure_singleton hp hdim)
 
 /-- The ramification ideal of the blowup of a closed point of a smooth surface over a
@@ -67,6 +67,6 @@ theorem ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension
     (X ↘ Spec (.of k)) 2).mp inferInstance
   have := h.1
   have : IsRegular X := IsRegular.of_smooth (X ↘ Spec (.of k))
-  exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton hp (h.2 p hp)
+  exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton k hp (h.2 p hp)
 
 end TauCeti.AlgebraicGeometry

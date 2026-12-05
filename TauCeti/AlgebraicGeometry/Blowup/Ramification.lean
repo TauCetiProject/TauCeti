@@ -45,7 +45,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 universe u
 
-variable {X : Scheme.{u}} {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
+variable {X : Scheme.{u}} (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
 
 variable (I : X.IdealSheafData)
   [I.blowup.Over (Spec (.of R))] [I.blowupToBase.IsOver (Spec (.of R))]
@@ -117,7 +117,7 @@ theorem ramificationIdealSheaf_blowupToBase_of_isLocallyRegular [IsLocallyNoethe
     by_cases hy : y ∈ W
     · obtain ⟨V, hV, hyV, hVW⟩ := exists_isAffineOpen_mem_and_subset hy
       exact ⟨Γ(I.blowup, V), hV.fromSpec, inferInstance, hV.range_fromSpec.symm ▸ hyV,
-        I.comap_ramificationIdealSheaf_of_subset_compl_support hV.fromSpec
+        I.comap_ramificationIdealSheaf_of_subset_compl_support R hV.fromSpec
           (hV.opensRange_fromSpec.symm ▸ hVW)⟩
     have hfy : f y ∈ I.support := by
       by_contra h
@@ -132,8 +132,8 @@ theorem ramificationIdealSheaf_blowupToBase_of_isLocallyRegular [IsLocallyNoethe
     let j (i : Fin 2) := affineBlowupι (Localization.Away (s i)) (hmem i) ≫ I.blowupChart hU
     have hEq (i : Fin 2) : (ramificationIdealSheaf R f).comap (j i) = (I.comap f).comap (j i) := by
       fin_cases i
-      · exact I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart hU hab hreg
-      · exact I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart hU
+      · exact I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart R hU hab hreg
+      · exact I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart R hU
           (Ideal.span_pair_comm.trans hab) hreg'
     have hyU : y ∈ (I.blowupChart hU).opensRange := by
       rw [opensRange_blowupChart]
