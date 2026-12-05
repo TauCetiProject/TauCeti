@@ -144,7 +144,7 @@ theorem surjective_inclusionInDoubleDual_of_coercive [CompleteSpace V]
   have hCs (x y : V) : C x y = C y x := by simp only [hC]; ring
   have hCc (v : V) : α * ‖v‖ ^ 2 ≤ C v v := by simpa only [hC, add_self_div_two] using hB v
   have hsur : Surjective C := fun f ↦ by
-    obtain ⟨u, hu⟩ := C.exists_isMinOn_quadraticEnergy_univ_of_coercive hα
+    obtain ⟨u, hu, -⟩ := C.existsUnique_isMinOn_quadraticEnergy_univ_of_coercive hα
       (fun v ↦ by simpa only [RCLike.re_to_real] using hCc v) f
     exact ⟨u, (C.isMinOn_quadraticEnergy_iff f
       (fun x y ↦ by simpa only [star_trivial] using hCs x y)

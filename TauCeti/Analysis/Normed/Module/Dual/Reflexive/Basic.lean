@@ -33,7 +33,8 @@ bounded bilinear form `B : E →L[𝕜] F⋆` on a reflexive space `E` satisfies
 (`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`). Conversely, when `E` is
 complete, `B` has closed range and `F` is reflexive, the closed-range theorem shows that every
 functional on `E` vanishing on `ker B` is `B (·) q` for some `q ∈ F`
-(`ContinuousLinearMap.exists_flip_eq_of_isClosed_range`).
+(`ContinuousLinearMap.exists_flip_eq_of_isClosed_range`); in particular, this holds when `B` is
+surjective (`ContinuousLinearMap.exists_flip_eq_of_surjective`).
 
 Finally, `LinearIsometry.surjective_of_surjective_inclusionInDoubleDual` is the standard
 surjectivity criterion for representing the dual of a reflexive space: a linear isometry from a
@@ -292,5 +293,14 @@ theorem exists_flip_eq_of_isClosed_range [CompleteSpace E]
   obtain ⟨ψ, rfl⟩ := hmem
   obtain ⟨q, rfl⟩ := hF ψ
   exact ⟨q, ContinuousLinearMap.ext fun v ↦ by simp⟩
+
+/-- If `B : E →L[𝕜] F⋆` is surjective, `E` is a Banach space and `F` is reflexive, every
+functional on `E` vanishing on `ker B` is `B (·) q` for some `q ∈ F`. -/
+theorem exists_flip_eq_of_surjective [CompleteSpace E]
+    (hF : Surjective (inclusionInDoubleDual 𝕜 F)) {B : E →L[𝕜] StrongDual 𝕜 F}
+    (hB : Surjective B) {ℓ : StrongDual 𝕜 E} (hℓ : ∀ v ∈ B.ker, ℓ v = 0) :
+    ∃ q, B.flip q = ℓ :=
+  exists_flip_eq_of_isClosed_range hF
+    (by rw [LinearMap.range_eq_top.2 hB, Submodule.top_coe]; exact isClosed_univ) hℓ
 
 end ContinuousLinearMap

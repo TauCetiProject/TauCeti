@@ -78,17 +78,22 @@ private noncomputable def kernelForm (A : V →L[𝕜] StrongDual 𝕜 V) (B : V
     B.ker →L[𝕜] StrongDual 𝕜 B.ker :=
   A.bilinearComp B.ker.subtypeL B.ker.subtypeL
 
-@[simp] private theorem kernelForm_apply (v : B.ker) :
+private theorem kernelForm_apply (v : B.ker) :
     kernelForm A B v = (A v).comp B.ker.subtypeL := by
   ext w
   simp [kernelForm]
+
+@[simp] private theorem kernelForm_apply_apply (v w : B.ker) :
+    kernelForm A B v w = A v w := by
+  simp only [kernelForm_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
 
 private theorem kernelForm_conditions_iff {α : ℝ} :
     ((∀ v : B.ker, α * ‖v‖ ≤ ‖kernelForm A B v‖) ∧
       ∀ w : B.ker, (∀ v : B.ker, kernelForm A B v w = 0) → w = 0) ↔
     ((∀ v : B.ker, α * ‖v‖ ≤ ‖(A v).comp B.ker.subtypeL‖) ∧
       ∀ w : B.ker, (∀ v : B.ker, A v (w : V) = 0) → w = 0) := by
-  simp only [kernelForm_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+  simp only [kernelForm_apply_apply]
+  simp only [kernelForm_apply]
 
 /-- **Necessity in the Babuška–Brezzi theorem.** Let `V` be a Banach space and `Q` a reflexive
 space. If the saddle-point problem has a unique solution for all data, then `a` satisfies
@@ -129,8 +134,7 @@ theorem infSup_of_forall_existsUnique_mixedSolution [CompleteSpace V]
   refine ⟨⟨⟨C⁻¹, inv_pos.2 hC, fun v ↦ ?_⟩, fun w hw ↦ ?_⟩, C⁻¹, inv_pos.2 hC, fun q ↦ ?_⟩
   · -- Extend `a(v, ·)|_{ker B}` to `f` with the same norm; then `a(v, ·) - f = b(·, q)`.
     obtain ⟨f, hf, hfn⟩ := exists_extension_norm_eq B.ker ((A v).comp B.ker.subtypeL)
-    obtain ⟨q, hq⟩ := exists_flip_eq_of_isClosed_range hQ
-      (by rw [LinearMap.range_eq_top.2 hBs, Submodule.top_coe]; exact isClosed_univ)
+    obtain ⟨q, hq⟩ := exists_flip_eq_of_surjective hQ hBs
       (ℓ := A v - f) fun x hx ↦ by
       rw [sub_apply, sub_eq_zero]
       exact (hf ⟨x, hx⟩).symm
@@ -182,11 +186,9 @@ theorem existsUnique_mixedSolution_of_infSup_ker [CompleteSpace V]
   obtain ⟨z, hz⟩ := ((A₀.bijective_iff_infSup hK).2
     ⟨⟨α, hα, hA₀⟩, hA₀'⟩).2 ((f - A w).comp B.ker.subtypeL)
   have hz' (x : V) (hx : x ∈ B.ker) : A z x = f x - A w x := by
-    simpa only [A₀, kernelForm_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      sub_apply] using congr($hz ⟨x, hx⟩)
+    simpa [A₀] using congr($hz ⟨x, hx⟩)
   -- The functional `f - a(w + z, ·)` vanishes on `ker B`, so it is `b(·, p)`.
-  obtain ⟨p, hp⟩ := exists_flip_eq_of_isClosed_range hQ
-    (by rw [LinearMap.range_eq_top.2 hBs, Submodule.top_coe]; exact isClosed_univ)
+  obtain ⟨p, hp⟩ := exists_flip_eq_of_surjective hQ hBs
     (ℓ := f - A (w + z)) fun x hx ↦ by
     simp [hz' x hx]
   have hz0 : B z = 0 := LinearMap.mem_ker.1 z.property
@@ -197,8 +199,7 @@ theorem existsUnique_mixedSolution_of_infSup_ker [CompleteSpace V]
     (ker_eq_bot_of_forall_mul_norm_le hα hA₀)
   have hAk : ∀ u ∈ B.ker, (∀ v ∈ B.ker, A u v = 0) → u = 0 := fun u hu hAu ↦ by
     have h0 : A₀ ⟨u, hu⟩ = 0 := ContinuousLinearMap.ext fun v ↦ by
-      simpa only [A₀, kernelForm_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-        zero_apply] using hAu v v.property
+      simpa [A₀] using hAu v v.property
     exact congr_arg Subtype.val (hAi (h0.trans A₀.map_zero.symm))
   have hBi : Injective B.flip := LinearMap.ker_eq_bot.1
     (ker_eq_bot_of_forall_mul_norm_le hβ hB)
@@ -240,8 +241,7 @@ theorem existsUnique_mixedSolution_of_infSup {V Q : Type*} [NormedAddCommGroup V
   have : CompleteSpace B.ker := B.isClosed_ker.completeSpace_coe
   let A₀ := kernelForm A B
   have hA₀c (v : B.ker) : α * ‖v‖ ^ 2 ≤ A₀ v v := by
-    simpa only [A₀, kernelForm_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      Submodule.norm_coe] using hA v v.property
+    simpa [A₀] using hA v v.property
   obtain ⟨h1, h2⟩ := kernelForm_conditions_iff.1 (A₀.infSup_of_coercive hα hA₀c)
   exact existsUnique_mixedSolution_of_infSup_ker
     (A₀.surjective_inclusionInDoubleDual_of_coercive hα hA₀c) hQ hα hβ

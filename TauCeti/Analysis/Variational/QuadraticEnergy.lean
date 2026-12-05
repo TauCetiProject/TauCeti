@@ -74,7 +74,8 @@ develops the algebraic, differential, variational, and direct-method properties 
   `ContinuousLinearMap.existsUnique_vadd_forall_apply_eq_of_isClosed_of_coercive`). On a complete
   space, a bounded coercive (not necessarily symmetric) form makes the quadratic energy attain its
   global minimum without reflexivity
-  (`ContinuousLinearMap.exists_isMinOn_quadraticEnergy_univ_of_coercive`).
+  (`ContinuousLinearMap.exists_isMinOn_quadraticEnergy_univ_of_coercive`), uniquely when the space
+  is normed (`ContinuousLinearMap.existsUnique_isMinOn_quadraticEnergy_univ_of_coercive`).
 * **Dirichlet's principle with a lifting.** For a symmetric real form `B` on `H`, nonnegative on the
   image of `S : V →L[ℝ] H`, `w₀` minimizes `B(g + S w, g + S w) / 2 - ℓ w` exactly when
   `B(g + S w₀, S v) = ℓ v` for every `v` (`ContinuousLinearMap.isMinOn_iff_forall_apply_eq`).
@@ -963,19 +964,19 @@ theorem existsUnique_isMinOn_quadraticEnergy_of_isClosed_convex
     a.eq_of_isLocalMinOn_quadraticEnergy_convex hC hc hcoer hy hu
       hminy.isLocalMinOn hmin.isLocalMinOn⟩
 
-/-- **Unconstrained direct-method existence and uniqueness.** In a reflexive normed space over `𝕜`,
+/-- **The Dirichlet principle on a Banach space.** In a complete normed space over `𝕜`,
 if `∀ w, c * ‖w‖² ≤ re (a w w)` (`c > 0`), then `a.quadraticEnergy ℓ` attains a unique global
-minimum on `V`. No symmetry of `a` is required. -/
-theorem existsUnique_isMinOn_quadraticEnergy_univ_of_coercive
-    (hV : Function.Surjective (inclusionInDoubleDual 𝕜 V))
+minimum on `V`. Neither reflexivity of `V` nor symmetry of `a` is required. -/
+theorem existsUnique_isMinOn_quadraticEnergy_univ_of_coercive [CompleteSpace V]
     (a : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c : ℝ} (hc : 0 < c)
     (hcoer : ∀ w, c * ‖w‖ ^ 2 ≤ re (a w w)) (ℓ : StrongDual 𝕜 V) :
     ∃! u, IsMinOn (a.quadraticEnergy ℓ) univ u := by
   let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
   have : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
-  simpa only [mem_univ, true_and] using
-    a.existsUnique_isMinOn_quadraticEnergy_of_isClosed_convex hV univ_nonempty convex_univ
-      isClosed_univ hc (fun x _ y _ ↦ hcoer (y - x)) ℓ
+  obtain ⟨u, hu⟩ := a.exists_isMinOn_quadraticEnergy_univ_of_coercive hc hcoer ℓ
+  exact ⟨u, hu, fun y hy ↦ a.eq_of_isLocalMinOn_quadraticEnergy_convex convex_univ hc
+    (fun x _ y _ ↦ hcoer (y - x)) (mem_univ y) (mem_univ u)
+    hy.isLocalMinOn hu.isLocalMinOn⟩
 
 /-- **Direct-method existence and uniqueness of constrained weak solutions** on an affine coset
 `g +ᵥ W` of a closed `𝕜`-submodule `W` in a reflexive normed space over `𝕜`, when `a` is Hermitian
