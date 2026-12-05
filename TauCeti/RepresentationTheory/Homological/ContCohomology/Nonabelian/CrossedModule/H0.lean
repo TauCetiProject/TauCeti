@@ -556,12 +556,11 @@ theorem toFixedPoints_bijective (hE : IsGroupExtension G M.continuousBoundary p)
     simp [z.boundary_cocycle, ← ht]
   · obtain ⟨h, rfl⟩ := hE.surjective q
     -- The values `h⁻¹ * g • h` lie in the kernel of `p`, so they lift to a cocycle of `T`.
-    have hmem (g : G) : (1 : Cocycle G H).twist h g ∈ Set.range M.continuousBoundary :=
+    have hmem (g : G) : h⁻¹ * g • h ∈ Set.range M.continuousBoundary :=
       (hE.mulExact _).mp <| by simp [hE.map_smul_right, (FixedPoints.mem_subgroup _ _ _).mp hq g]
-    refine ⟨mk ⟨h, ((1 : Cocycle G H).twist h).liftOfMemRange M.continuousBoundary
-      hE.isEmbedding hE.compatible_left hmem, fun g ↦ ?_⟩, rfl⟩
-    simpa only [continuousBoundary_apply, Cocycle.twist_apply, Cocycle.one_apply, mul_one] using
-      Cocycle.apply_liftOfMemRange _ hE.isEmbedding hE.compatible_left _ hmem g
+    refine ⟨mk ⟨h, Cocycle.connecting hE.compatible_left hE.isEmbedding h hmem, fun g ↦ ?_⟩, rfl⟩
+    simpa only [continuousBoundary_apply] using
+      Cocycle.apply_connecting hE.compatible_left hE.isEmbedding hmem g
 
 /-- When `1 → T → H → Q → 1` is a short exact sequence of `G`-groups, `H⁰(G, T → H)` is the group
 `Qᴳ` of invariants of the cokernel. -/

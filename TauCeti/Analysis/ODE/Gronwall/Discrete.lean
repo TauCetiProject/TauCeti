@@ -32,6 +32,8 @@ one-step methods for ordinary differential equations, and the discrete stability
   below `gronwallBound`.
 * `TauCeti.le_gronwallBound_add_of_le_one_add_mul_add`: one step of the discrete Grönwall
   inequality.
+* `TauCeti.exists_pos_gronwallBound_le`: with zero initial value, `gronwallBound` is small for
+  small positive forcing rates.
 -/
 
 public section
@@ -92,5 +94,15 @@ theorem le_gronwallBound_add_of_le_one_add_mul_add {u v δ K ε h ρ x : ℝ} (h
     mul_le_mul_of_nonneg_left hu (by positivity)
   rw [gronwallBound_add_δ]
   linarith
+
+/-- For fixed `K` and `x`, the Grönwall bound with zero initial value can be made at most any
+`ε > 0` by a positive choice of the forcing rate. -/
+theorem exists_pos_gronwallBound_le (K x : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ τ > 0, gronwallBound 0 K τ x ≤ ε := by
+  have hbound := (gronwallBound_continuous_ε 0 K x).tendsto 0
+  rw [gronwallBound_ε0_δ0] at hbound
+  obtain ⟨τ, hτε, hτ⟩ := ((hbound.eventually (Iic_mem_nhds hε)).filter_mono
+    nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
+  exact ⟨τ, hτ, hτε⟩
 
 end TauCeti

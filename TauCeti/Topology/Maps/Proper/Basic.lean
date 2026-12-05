@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.Basic
+import Mathlib.Topology.Sequences
 
 /-!
 # Proper maps: compact domains, composition with homeomorphisms, products and pullbacks
@@ -29,6 +30,8 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 * `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
   map proper into a subset of its codomain is continuous, and pulls back the compact sets
   contained in that subset to compact sets.
+* `IsProperMap.exists_subseq_tendsto`: a sequence whose image under a proper map converges has a
+  convergent subsequence over that limit, when the source is first-countable.
 * `Homeomorph.comp_isProperMap_iff` and `Homeomorph.comp_isProperMap_iff'`: properness is
   invariant under composition with a homeomorphism.
 * `IsProperMap.sumElim`: a map out of a disjoint union whose restrictions to both summands are
@@ -85,6 +88,16 @@ theorem comp_isProperMap_iff' (h : X ≃ₜ Y) {f : Y → Z} : IsProperMap (f �
 end Homeomorph
 
 variable {f : X → Y} {g : Z → W}
+
+/-- A sequence whose image under a proper map converges admits a convergent subsequence whose
+limit maps to the image limit, when the source is first-countable. -/
+theorem IsProperMap.exists_subseq_tendsto [FirstCountableTopology X] (hf : IsProperMap f)
+    {u : ℕ → X} {y : Y} (hy : Tendsto (f ∘ u) atTop (𝓝 y)) :
+    ∃ (φ : ℕ → ℕ) (x : X), StrictMono φ ∧ f x = y ∧ Tendsto (u ∘ φ) atTop (𝓝 x) := by
+  obtain ⟨x, hx, hu⟩ := hf.clusterPt_of_mapClusterPt (ℱ := map u atTop)
+    (mapClusterPt_comp.mpr hy.mapClusterPt)
+  obtain ⟨φ, hφ, hφu⟩ := (mapClusterPt_def.mpr hu).tendsto_subseq
+  exact ⟨φ, x, hφ, hx, hφu⟩
 
 /-- The domain of a proper map to a compact space is compact. No separation axiom is needed. -/
 theorem IsProperMap.compactSpace [CompactSpace Y] (hf : IsProperMap f) : CompactSpace X := by

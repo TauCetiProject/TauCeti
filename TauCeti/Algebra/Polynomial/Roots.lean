@@ -44,7 +44,9 @@ nonzero polynomials is the sum of the mapped root sums of the factors
 (`Polynomial.sum_map_roots_prod`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
-`Polynomial.rootMultiplicity_map_eq_sum`.
+`Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
+root of `q` does, the roots of `p * q` satisfying it, in any domain extension, are those of `p`
+(`Polynomial.filter_aroots_mul_eq_aroots_left`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
@@ -209,6 +211,16 @@ theorem X_sub_C_pow_dvd_smul_multiset_prod_iff [DecidableEq R] {E : Multiset R} 
     (X - C a) ^ k ∣ c • (E.map fun b ↦ X - C b).prod ↔ k ≤ E.count a := by
   rw [← le_rootMultiplicity_iff (smul_ne_zero hc (monic_multisetProd_X_sub_C E).ne_zero),
     ← count_roots, roots_smul_of_ne_zero _ hc, roots_multiset_prod_X_sub_C]
+
+/-- **Separating the roots of a product by a predicate.** If every root of `p` in `S` satisfies
+`P` and no root of `q` in `S` does, then the roots of `p * q` in `S` satisfying `P` are the roots
+of `p`, counted with multiplicity. -/
+theorem filter_aroots_mul_eq_aroots_left {S : Type*} [CommRing S] [IsDomain S] [Algebra R S]
+    [Module.IsTorsionFree R S] {p q : R[X]} (hpq : p * q ≠ 0) {P : S → Prop} [DecidablePred P]
+    (hp : ∀ z ∈ p.aroots S, P z) (hq : ∀ z ∈ q.aroots S, ¬P z) :
+    ((p * q).aroots S).filter P = p.aroots S := by
+  rw [aroots_mul hpq, Multiset.filter_add, Multiset.filter_eq_self.2 hp,
+    Multiset.filter_eq_nil.2 hq, add_zero]
 
 end Polynomial
 

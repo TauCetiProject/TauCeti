@@ -19,7 +19,10 @@ potential `Gₙ ⋆ f` has second weak derivatives in `Lᵖ` on every bounded op
 value of an element `w` of `W^{2,p}(U)`, and `w` solves Poisson's equation `-Δw = f` strongly, the
 trace of its weak Hessian being `-f` almost everywhere in `U`
 (`TauCeti.exists_wkp_two_value_ae_eq_newtonianKernel_convolution`). This is the regularity half
-of the constant-coefficient Calderón–Zygmund theory of the Laplacian.
+of the constant-coefficient Calderón–Zygmund theory of the Laplacian. The first derivatives need
+no singular integrals: for every `1 ≤ p`, including `p = 1`, `Gₙ ⋆ f` lies in `W^{1,p}(U)` with
+weak gradient `DGₙ ⋆ f`
+(`TauCeti.exists_w1p_value_gradient_ae_eq_newtonianKernel_convolution`).
 
 This is the case `K = Gₙ` of `TauCeti.exists_wkp_two_value_ae_eq_convolution`, which applies to
 every locally integrable fundamental solution of `-Δ` with a locally integrable weak derivative.
@@ -49,6 +52,22 @@ open MeasureTheory TopologicalSpace
 open scoped Convolution
 
 variable {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
+
+/-- **The Newtonian potential of `Lᵖ` data lies in `W^{1,p}_loc`.** Let `1 ≤ p` and let
+`f ∈ Lᵖ(ℝⁿ)` have compact support. On every bounded open set `U`, the Newtonian potential
+`Gₙ ⋆ f` is the value of an element `u` of `W^{1,p}(U)` whose weak gradient is the potential
+`DGₙ ⋆ f` of the derivative of the kernel. Unlike the `W^{2,p}` regularity
+`TauCeti.exists_wkp_two_value_ae_eq_newtonianKernel_convolution`, this holds also at `p = 1`. -/
+theorem exists_w1p_value_gradient_ae_eq_newtonianKernel_convolution {p : ENNReal} [Fact (1 ≤ p)]
+    (hf : MemLp f p) (hfc : HasCompactSupport f) {U : Opens (EuclideanSpace ℝ (Fin n))}
+    (hU : Bornology.IsBounded (U : Set (EuclideanSpace ℝ (Fin n)))) :
+    ∃ u : W1p volume U p, W1p.value u =ᵐ[volume.restrict U] newtonianKernel n ⋆ f ∧
+      W1p.gradient u =ᵐ[volume.restrict U] fun x ↦ (InnerProductSpace.toDual ℝ _).symm
+        ((fderiv ℝ (newtonianKernel n) ⋆[(ContinuousLinearMap.lsmul ℝ ℝ).flip, volume] f) x) :=
+  exists_w1p_value_gradient_ae_eq_convolution (locallyIntegrable_newtonianKernel n)
+    (locallyIntegrable_fderiv_newtonianKernel n)
+    (fun _ hg hgc v t ↦ integral_fderiv_mul_newtonianKernel_sub (hg.of_le (by simp)) hgc v t)
+    hf hfc hU
 
 /-- **The Newtonian potential of `Lᵖ` data lies in `W^{2,p}_loc`.** Let `n = 1` or `n ≥ 3`, let
 `1 < p < ∞`, and let `f ∈ Lᵖ(ℝⁿ)` have compact support. On every bounded open set `U`, the

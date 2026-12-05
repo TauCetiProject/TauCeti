@@ -49,6 +49,12 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   identity and complex conjugation.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
+* `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
+  `NumberField.IsCMField.re_complexEmbedding_eq_zero_of_complexConj_eq_neg`: an element fixed
+  (negated) by complex conjugation is real (purely imaginary) under every complex embedding, and
+  `NumberField.IsCMField.re_complexEmbedding_ne_zero_of_complexConj_eq`,
+  `NumberField.IsCMField.im_complexEmbedding_ne_zero_of_complexConj_eq_neg`: its real (imaginary)
+  part there is nonzero if it is.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
@@ -148,6 +154,36 @@ theorem star_apply_mul_apply_eq_apply_iff {φ : K →+* ℂ} {x a : K} :
     star (φ x) * φ x = φ a ↔ star x * x = a := by
   rw [← φ.injective.eq_iff, map_mul, star_eq_complexConj, complexEmbedding_complexConj,
     starRingEnd_apply]
+
+variable {K} in
+/-- An element of a CM field fixed by complex conjugation is real under every complex
+embedding. -/
+theorem im_complexEmbedding_eq_zero_of_complexConj_eq {x : K} (hx : complexConj K x = x)
+    (φ : K →+* ℂ) : (φ x).im = 0 :=
+  Complex.conj_eq_iff_im.1 (by rw [← complexEmbedding_complexConj, hx])
+
+variable {K} in
+/-- An element of a CM field negated by complex conjugation is purely imaginary under every
+complex embedding. -/
+theorem re_complexEmbedding_eq_zero_of_complexConj_eq_neg {x : K} (hx : complexConj K x = -x)
+    (φ : K →+* ℂ) : (φ x).re = 0 := by
+  have h := congr_arg Complex.re (complexEmbedding_complexConj K φ x)
+  rw [hx, map_neg, Complex.neg_re, Complex.conj_re] at h
+  linarith
+
+variable {K} in
+/-- A nonzero element of a CM field fixed by complex conjugation has nonzero real part under
+every complex embedding. -/
+theorem re_complexEmbedding_ne_zero_of_complexConj_eq {x : K} (hx : complexConj K x = x)
+    (hx0 : x ≠ 0) (φ : K →+* ℂ) : (φ x).re ≠ 0 := fun hre ↦
+  (map_ne_zero φ).2 hx0 (Complex.ext hre (im_complexEmbedding_eq_zero_of_complexConj_eq hx φ))
+
+variable {K} in
+/-- A nonzero element of a CM field negated by complex conjugation has nonzero imaginary part
+under every complex embedding. -/
+theorem im_complexEmbedding_ne_zero_of_complexConj_eq_neg {x : K} (hx : complexConj K x = -x)
+    (hx0 : x ≠ 0) (φ : K →+* ℂ) : (φ x).im ≠ 0 := fun him ↦
+  (map_ne_zero φ).2 hx0 (Complex.ext (re_complexEmbedding_eq_zero_of_complexConj_eq_neg hx φ) him)
 
 /-- Complex conjugation of a CM field, as a ring automorphism, is an involution. -/
 @[simp]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Central.End
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Irreducible
@@ -26,6 +27,9 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
 (`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+`Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
+`Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
+commuting with a representation whose image spans `Module.End k V` is scalar.
 
 ## References
 
@@ -38,6 +42,8 @@ field every finite-dimensional irreducible representation is absolutely irreduci
 public section
 
 namespace Representation
+
+section Field
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 
@@ -69,9 +75,8 @@ open scoped MonoidAlgebra in
 /-- **An absolutely irreducible representation exhausts the endomorphisms**: `k[G] → End_k(V)` is
 surjective, since its range is the span of the operators `ρ g`. -/
 theorem IsAbsolutelyIrreducible.asAlgebraHom_surjective {ρ : Representation k G V}
-    (h : ρ.IsAbsolutelyIrreducible) : Function.Surjective ρ.asAlgebraHom := by
-  rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
-  exact h.span_range_eq_top
+    (h : ρ.IsAbsolutelyIrreducible) : Function.Surjective ρ.asAlgebraHom :=
+  (asAlgebraHom_surjective_iff_span_range_eq_top ρ).mpr h.span_range_eq_top
 
 open scoped MonoidAlgebra in
 /-- The action of `k[G]` on `ρ.asModule` exhausts its endomorphisms when `ρ` is absolutely
@@ -102,5 +107,25 @@ theorem IsIrreducible.isAbsolutelyIrreducible [IsAlgClosed k] [FiniteDimensional
     {ρ : Representation k G V} (h : ρ.IsIrreducible) : ρ.IsAbsolutelyIrreducible :=
   have : Nontrivial V := h.nontrivial
   ⟨Module.finrank_pos, span_range_eq_top_of_isIrreducible h⟩
+
+end Field
+
+/-- If `Module.End k V` is a central `k`-algebra (for example, when `V` is free) and the image
+of a representation `ρ` spans `Module.End k V`, then every endomorphism commuting with `ρ` is a
+scalar multiple of the identity. -/
+theorem exists_smul_eq_of_commute_of_span_range_eq_top
+    {k G V : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+    [Algebra.IsCentral k (Module.End k V)] {ρ : Representation k G V}
+    (hρ : Submodule.span k (Set.range ρ) = ⊤) {f : Module.End k V}
+    (hf : ∀ g, Commute f (ρ g)) :
+    ∃ c : k, c • (1 : Module.End k V) = f := by
+  have hcomm : ∀ T ∈ Submodule.span k (Set.range ρ), Commute T f := by
+    apply Commute.span_left
+    rintro T ⟨g, hg⟩
+    exact hg ▸ (hf g).symm
+  have hcenter : f ∈ Subalgebra.center k (Module.End k V) :=
+    Subalgebra.mem_center_iff.mpr fun T => (hcomm T (hρ ▸ Submodule.mem_top)).eq
+  obtain ⟨c, rfl⟩ := (Algebra.IsCentral.mem_center_iff k).mp hcenter
+  exact ⟨c, (Algebra.algebraMap_eq_smul_one c).symm⟩
 
 end Representation
