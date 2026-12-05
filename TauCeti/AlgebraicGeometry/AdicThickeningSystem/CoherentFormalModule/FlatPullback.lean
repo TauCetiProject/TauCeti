@@ -148,19 +148,6 @@ section Flat
 
 variable [Algebra R S]
 
-/-- `CommRingCat.Hom.mem_span_pullbackSections_of_flat` for a morphism of schemes equal to
-`Spec φ`, such as a level of `spfMap`. -/
-private lemma mem_span_pullbackSections_of_flat_of_eq {A B : CommRingCat.{u}} (φ : A ⟶ B)
-    (hφ : φ.hom.Flat) {g : Spec B ⟶ Spec A} (hg : Spec.map φ = g) {M N : (Spec A).Modules}
-    [hM : M.IsQuasicoherent] [hN : N.IsQuasicoherent] (f : M ⟶ N)
-    (y : moduleSpecΓFunctor.obj ((Scheme.Modules.pullback g).obj M))
-    (hy : moduleSpecΓFunctor.map ((Scheme.Modules.pullback g).map f) y = 0) :
-    y ∈ Submodule.span B
-      (Set.range (α := moduleSpecΓFunctor.obj ((Scheme.Modules.pullback g).obj M))
-        fun x : LinearMap.ker (moduleSpecΓFunctor.map f).hom ↦ g.pullbackSections M ⊤ x.val) := by
-  subst hg
-  exact φ.mem_span_pullbackSections_of_flat hφ f y hy
-
 /-- **Pro-zero kernels are preserved by flat base change.** If `S` is a flat `R`-algebra and the
 levelwise kernels of a morphism of coherent formal modules on `spf I` are pro-zero, so are those of
 its pullback to `spf (I S)`. -/
@@ -179,7 +166,7 @@ theorem forall_exists_transitionOfLE_eq_zero_pullback_spfMap [Module.Flat R S]
   refine ⟨m, h, fun y hy ↦ ?_⟩
   -- `y` is a combination of pullbacks of sections of `M m` killed by `f`.
   rw [sectionsTower_map_app, pullback_map_app] at hy
-  have hspan := mem_span_pullbackSections_of_flat_of_eq
+  have hspan := CommRingCat.Hom.mem_span_pullbackSections_of_flat_of_eq
     (CommRingCat.ofHom (Ideal.quotientMap _ (algebraMap R S) _))
     -- `R ⧸ I ^ (m + 1) → S ⧸ (I S) ^ (m + 1)` is the base change of the flat map `R → S`.
     (RingHom.Flat.isStableUnderBaseChange.quotientMap_of_eq_map (algebraMap R S)

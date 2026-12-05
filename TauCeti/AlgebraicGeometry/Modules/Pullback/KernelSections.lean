@@ -25,6 +25,8 @@ flat map is exact. Hence every global section of `(Spec φ)^* M` killed by `(Spe
 
 * `CommRingCat.Hom.mem_span_pullbackSections_of_flat`: the kernel of the global sections of a
   flat pullback is spanned by pullbacks of the kernel of the global sections.
+* `CommRingCat.Hom.mem_span_pullbackSections_of_flat_of_eq`: the same result for a scheme
+  morphism identified with `Spec.map φ` by an equality.
 -/
 
 public section
@@ -96,5 +98,20 @@ theorem mem_span_pullbackSections_of_flat (hφ : φ.hom.Flat) {M N : (Spec A).Mo
     refine ⟨k, (Scheme.Hom.pullbackSections_apply _ _ _ _).trans ?_⟩
     rw [moduleSpecΓPullback_app_one_tmul]
     exact (moduleSpecΓFunctor_map_apply _ _).symm
+
+/-- **Kernels of global sections commute with a flat pullback identified with `Spec φ`.**
+This form of `mem_span_pullbackSections_of_flat` transports the pullback modules and their sections
+along an equality `Spec.map φ = g`, so the section and its kernel condition can be stated
+over `g`. -/
+theorem mem_span_pullbackSections_of_flat_of_eq (hφ : φ.hom.Flat) {g : Spec B ⟶ Spec A}
+    (hg : Spec.map φ = g) {M N : (Spec A).Modules}
+    [hM : M.IsQuasicoherent] [hN : N.IsQuasicoherent] (f : M ⟶ N)
+    (y : moduleSpecΓFunctor.obj ((pullback g).obj M))
+    (hy : moduleSpecΓFunctor.map ((pullback g).map f) y = 0) :
+    y ∈ Submodule.span B
+      (Set.range (α := moduleSpecΓFunctor.obj ((pullback g).obj M))
+        fun x : LinearMap.ker (moduleSpecΓFunctor.map f).hom ↦ g.pullbackSections M ⊤ x.val) := by
+  subst hg
+  exact φ.mem_span_pullbackSections_of_flat hφ f y hy
 
 end CommRingCat.Hom
