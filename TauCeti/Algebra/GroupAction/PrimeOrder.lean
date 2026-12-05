@@ -86,7 +86,7 @@ theorem exists_pow_smul_eq_of_prime_card_of_mem_orbit (hprime : (Nat.card G).Pri
   have : Fact (Nat.card G).Prime := ⟨hprime⟩
   have : Finite G := Nat.finite_of_card_ne_zero hprime.ne_zero
   exact exists_pow_smul_eq_of_powers_eq_top_of_mem_orbit
-    (eq_top_iff.mpr fun _ _ ↦ mem_powers_of_prime_card rfl hσ) hy
+    (powers_eq_top_of_prime_card rfl hσ) hy
 
 /-- Orbit induction along `σ ≠ 1` for a prime-order group `G` acting on `X`. -/
 @[elab_as_elim]
@@ -96,7 +96,7 @@ theorem induction_on_orbit_of_prime_card (hprime : (Nat.card G).Prime) {σ : G} 
   have : Fact (Nat.card G).Prime := ⟨hprime⟩
   have : Finite G := Nat.finite_of_card_ne_zero hprime.ne_zero
   exact induction_on_orbit_of_powers_eq_top
-    (eq_top_iff.mpr fun _ _ ↦ mem_powers_of_prime_card rfl hσ) y hy hx h_smul
+    (powers_eq_top_of_prime_card rfl hσ) y hy hx h_smul
 
 /-- In a prime-order group `G` acting on `X`, a nontrivial `σ : G` fixes `x` iff
 `orbit G x = {x}`. -/
@@ -106,7 +106,7 @@ theorem smul_eq_self_iff_orbit_eq_singleton_of_prime_card (hprime : (Nat.card G)
   have : Fact (Nat.card G).Prime := ⟨hprime⟩
   have : Finite G := Nat.finite_of_card_ne_zero hprime.ne_zero
   exact smul_eq_self_iff_orbit_eq_singleton_of_powers_eq_top
-    (eq_top_iff.mpr fun _ _ ↦ mem_powers_of_prime_card rfl hσ)
+    (powers_eq_top_of_prime_card rfl hσ)
 
 /-- If a prime-order group `G` acts on `X` and some `σ : G` moves `x`, then `orbit G x` has
 cardinality `Nat.card G`. -/
