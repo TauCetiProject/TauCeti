@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Basic
 
@@ -35,8 +36,12 @@ rational function field.
   for `X`, and `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_self` and
   `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`.
 * `TauCeti.Place.ord_adicOfIrreducible_one_sub_X_div_C`: for `u ≠ 0`, the function `1 - X/u`,
-  which is `-u⁻¹ (X - u)` (`RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C`), is also a uniformizer
-  at the place `X = u`.
+  which is `-u⁻¹ (X - u)` (`TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C`), is also a
+  uniformizer at the place `X = u`. In filtration form,
+  `TauCeti.Place.X_sub_C_mem_filtration_one_adicOfIrreducible` and
+  `TauCeti.Place.one_sub_X_div_C_zpow_mem_filtration_adicOfIrreducible`.
+* `TauCeti.Place.inv_X_mem_integers_adicOfIrreducible_X_sub_C`: `1/X` is regular at `X = u` for
+  `u ≠ 0`.
 * `TauCeti.Place.ord_X_eq_zero_of_ne` and `TauCeti.Place.ord_X_sub_C_eq_zero_of_ne`: `X` is a
   unit at every place other than `X = 0` and `∞`, and `X - a` at every place other than `X = a`
   and `∞`; so `X = 0` and `X = a` are the only places where they vanish
@@ -150,23 +155,12 @@ theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
     ord_adicOfIrreducible_algebraMap_irreducible _ (irreducible_X_sub_C a),
     ite_eq_left (Associated.refl _)]
 
-/-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
-theorem _root_.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : kˣ) :
-    (RatFunc.X - RatFunc.C (u : k) : RatFunc k) =
-      RatFunc.C (-(u : k)) * (1 - RatFunc.X / RatFunc.C (u : k)) := by
-  have hu : RatFunc.C (u : k) ≠ 0 := by simp
-  rw [map_neg]
-  field_simp
-  ring
-
-/-- The function `1 - X/u` is nonzero. -/
-theorem _root_.RatFunc.one_sub_X_div_C_ne_zero (u : k) :
-    (1 - RatFunc.X / RatFunc.C u : RatFunc k) ≠ 0 := by
-  intro h
-  rcases eq_or_ne u 0 with rfl | hu
-  · simp at h
-  · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (by simpa using hu)] at h
-    exact RatFunc.X_sub_C_ne_zero u (sub_eq_zero.mpr h)
+/-- `X - a` vanishes to order at least one at the place `X = a`. -/
+theorem X_sub_C_mem_filtration_one_adicOfIrreducible (a : k) :
+    RatFunc.X - RatFunc.C a ∈ (adicOfIrreducible (irreducible_X_sub_C a)).filtration 1 := by
+  have h := (adicOfIrreducible (irreducible_X_sub_C a)).mem_filtration_ord
+    (RatFunc.X - RatFunc.C a)
+  rwa [ord_adicOfIrreducible_X_sub_C_self] at h
 
 /-- For `u ≠ 0`, the function `1 - X/u` is a uniformizer at the place `X = u`. -/
 @[simp]
@@ -178,6 +172,22 @@ theorem ord_adicOfIrreducible_one_sub_X_div_C (u : kˣ) :
   rwa [RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C,
     ord_mul _ hc (RatFunc.one_sub_X_div_C_ne_zero _), ← RatFunc.algebraMap_eq_C, ord_algebraMap,
     zero_add] at h
+
+/-- For `u ≠ 0`, the power `(1 - X/u) ^ n` has order at least `n` at the place `X = u`. -/
+theorem one_sub_X_div_C_zpow_mem_filtration_adicOfIrreducible (u : kˣ) (n : ℤ) :
+    (1 - RatFunc.X / RatFunc.C (u : k)) ^ n ∈
+      (adicOfIrreducible (irreducible_X_sub_C (u : k))).filtration n := by
+  have h := (adicOfIrreducible (irreducible_X_sub_C (u : k))).mem_filtration_ord
+    ((1 - RatFunc.X / RatFunc.C (u : k)) ^ n)
+  rwa [ord_zpow, ord_adicOfIrreducible_one_sub_X_div_C, mul_one] at h
+
+/-- For `u ≠ 0`, the function `1/X` is regular at the place `X = u`. -/
+theorem inv_X_mem_integers_adicOfIrreducible_X_sub_C {u : k} (hu : u ≠ 0) :
+    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers := by
+  rw [mem_integers_iff_ord_nonneg, ord_inv,
+    ord_adicOfIrreducible_X_of_not_associated _ fun h ↦ hu (by
+      simpa using eq_of_monic_of_associated (monic_X_sub_C u) monic_X h)]
+  simp
 
 /-- `X - a` has order zero at every finite place other than its own. -/
 @[simp]

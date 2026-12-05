@@ -22,6 +22,9 @@ coefficients do.
   nonzero in `K(X)` for `c ≠ 0`.
 * `TauCeti.RatFunc.C_mul_X_add_C_ne_zero` and `TauCeti.RatFunc.C_mul_X_add_C_eq_zero_iff`:
   `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
+* `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
+  `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: over a field, `X - u = -u (1 - X/u)` for `u ≠ 0`, and
+  `1 - X/u` is nonzero.
 -/
 
 public section
@@ -55,5 +58,27 @@ theorem C_mul_X_add_C_eq_zero_iff {c d : K} : C c * X + C d = 0 ↔ c = 0 ∧ d 
 /-- A nonzero linear polynomial in `X`, read in `K(X)`, is nonzero. -/
 theorem C_mul_X_add_C_ne_zero {c d : K} (hcd : c ≠ 0 ∨ d ≠ 0) : C c * X + C d ≠ 0 := by
   rwa [Ne, C_mul_X_add_C_eq_zero_iff, not_and_or]
+
+section Field
+
+variable {k : Type*} [Field k]
+
+/-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
+theorem X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : kˣ) :
+    (X - C (u : k) : RatFunc k) = C (-(u : k)) * (1 - X / C (u : k)) := by
+  have hu : C (u : k) ≠ 0 := by simp
+  rw [map_neg]
+  field_simp
+  ring
+
+/-- The function `1 - X/u` is nonzero. -/
+theorem one_sub_X_div_C_ne_zero (u : k) : (1 - X / C u : RatFunc k) ≠ 0 := by
+  intro h
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp at h
+  · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (by simpa using hu)] at h
+    exact X_sub_C_ne_zero u (sub_eq_zero.mpr h)
+
+end Field
 
 end TauCeti.RatFunc
