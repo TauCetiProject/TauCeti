@@ -108,7 +108,7 @@ private lemma term_of_isColoop (he : M.IsColoop e) {A : Finset α} (heA : e ∉ 
   have hr : (M ／ {e}).eRk A = M.eRk A := by
     rw [contract_eq_delete_of_subset_coloops (Set.singleton_subset_iff.2 he), delete_eRk_eq,
       Set.sdiff_singleton_eq_self (by simpa)]
-  rw [term, term, he.isNonloop.toNat_eRank, hr, ← hr,
+  rw [term, term, he.isNonloop.toNat_eRank, ← hr,
     Nat.sub_add_comm (toNat_eRk_le_toNat_eRank _ _), pow_succ]
   ring
 
@@ -122,9 +122,10 @@ theorem tuttePolynomial_eq_delete_add_contract (he : e ∈ M.E) (hl : ¬ M.IsLoo
   rw [tuttePolynomial_eq_sum_add_sum M he,
     tuttePolynomial_eq_sum_term _ (toFinset_ground_deleteElem M),
     tuttePolynomial_eq_sum_term _ (toFinset_ground_contractElem M)]
-  congr 1 <;> refine sum_congr rfl fun A hA ↦ ?_
-  · exact (term_deleteElem M hc fun h ↦ notMem_erase e _ (mem_powerset.1 hA h)).symm
-  · exact term_insert_of_isNonloop M hn fun h ↦ notMem_erase e _ (mem_powerset.1 hA h)
+  congr 1 <;> refine sum_congr rfl fun A hA ↦ ?_ <;>
+    have heA : e ∉ A := notMem_of_mem_powerset_of_notMem hA (notMem_erase e _)
+  · exact (term_deleteElem M hc heA).symm
+  · exact term_insert_of_isNonloop M hn heA
 
 /-- If `e` is a loop, then `T_M = y * T_(M ＼ {e})`. -/
 theorem tuttePolynomial_eq_X_one_mul_of_isLoop (he : M.IsLoop e) :
@@ -133,7 +134,7 @@ theorem tuttePolynomial_eq_X_one_mul_of_isLoop (he : M.IsLoop e) :
   rw [tuttePolynomial_eq_sum_add_sum M he.mem_ground,
     tuttePolynomial_eq_sum_term _ (toFinset_ground_deleteElem M), mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun A hA ↦ ?_
-  have heA : e ∉ A := fun h ↦ notMem_erase e _ (mem_powerset.1 hA h)
+  have heA : e ∉ A := notMem_of_mem_powerset_of_notMem hA (notMem_erase e _)
   rw [term_insert_of_isLoop M he heA, term_deleteElem M he.not_isColoop heA]
   ring
 
@@ -144,7 +145,7 @@ theorem tuttePolynomial_eq_X_zero_mul_of_isColoop (he : M.IsColoop e) :
   rw [tuttePolynomial_eq_sum_add_sum M he.mem_ground,
     tuttePolynomial_eq_sum_term _ (toFinset_ground_contractElem M), mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun A hA ↦ ?_
-  have heA : e ∉ A := fun h ↦ notMem_erase e _ (mem_powerset.1 hA h)
+  have heA : e ∉ A := notMem_of_mem_powerset_of_notMem hA (notMem_erase e _)
   rw [term_insert_of_isNonloop M he.isNonloop heA, term_of_isColoop M he heA]
   ring
 
