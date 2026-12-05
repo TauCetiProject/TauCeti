@@ -59,6 +59,11 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 * `SchwartzMap.eNorm_sqrtNegLaplacianFourierToLp` identifies the extended norm of `D f̂` with the
   order-one homogeneous Sobolev seminorm; `SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq`
   identifies its squared norm with the gradient energy.
+* `MeasureTheory.Lp.memLp_sqrtNegLaplacianSymbol_smul_fourier_iff`: `ξ ↦ 2π ‖ξ‖ 𝓕 f(ξ)` is
+  square integrable exactly when `|f|_{\dot H^1}` is finite, and then an `L²` representative of it
+  has norm `|f|_{\dot H^1}` (`MeasureTheory.Lp.eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq`) and is
+  the Fourier transform of an `L²` function
+  (`MeasureTheory.Lp.exists_fourier_ae_eq_sqrtNegLaplacianSymbol_smul`).
 * `MeasureTheory.Lp.enorm_translateLp_sub_le`: `‖f (· + h) - f‖_{L²} ≤ ‖h‖ |f|_{\dot H^1}`.
 * `TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`: for a
   function `f ∈ L²` with values in a real Hilbert space and a weak derivative `D ∈ L²`, the
@@ -284,6 +289,49 @@ theorem enorm_translateLp_sub_le (h : E) (f : Lp F 2 (volume : Measure E)) :
       gcongr
       exact abs_real_inner_le_norm h ξ
     _ = ‖h‖ * (2 * π * ‖ξ‖) := by ring
+
+section SqrtNegLaplacian
+
+open TauCeti
+
+/-- `‖2π ‖ξ‖ 𝓕 f‖_{L²} = |f|_{\dot H^1}`. -/
+theorem eLpNorm_sqrtNegLaplacianSymbol_smul_fourier (f : Lp F 2 (volume : Measure E)) :
+    eLpNorm (fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) 2 volume = eHomogeneousSobolevNorm f 1 := by
+  simp [eHomogeneousSobolevNorm_def]
+
+/-- The weighted Fourier transform `ξ ↦ 2π ‖ξ‖ 𝓕 f(ξ)` is square integrable exactly when
+`|f|_{\dot H^1} = ‖∇f‖₂` is finite. -/
+theorem memLp_sqrtNegLaplacianSymbol_smul_fourier_iff {f : Lp F 2 (volume : Measure E)} :
+    MemLp (fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) 2 volume ↔
+      eHomogeneousSobolevNorm f 1 ≠ ∞ := by
+  rw [memLp_iff, eLpNorm_sqrtNegLaplacianSymbol_smul_fourier, lt_top_iff_ne_top]
+
+/-- An `L²` representative `a` of the weighted Fourier transform `ξ ↦ 2π ‖ξ‖ 𝓕 f(ξ)` has norm
+`|f|_{\dot H^1} = ‖∇f‖₂`. -/
+theorem eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq {f a : Lp F 2 (volume : Measure E)}
+    (ha : a =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) :
+    ‖a‖ₑ = eHomogeneousSobolevNorm f 1 := by
+  rw [Lp.eNorm_def, eLpNorm_congr_ae ha, eLpNorm_sqrtNegLaplacianSymbol_smul_fourier]
+
+/-- If the weighted Fourier transform `ξ ↦ 2π ‖ξ‖ 𝓕 f(ξ)` has an `L²` representative, then
+`|f|_{\dot H^1}` is finite. -/
+theorem eHomogeneousSobolevNorm_ne_top_of_ae_eq {f a : Lp F 2 (volume : Measure E)}
+    (ha : a =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) :
+    eHomogeneousSobolevNorm f 1 ≠ ∞ := by
+  rw [← eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq ha]
+  exact eNorm_ne_top
+
+/-- `D f` exists in `L²` when `|f|_{\dot H^1}` is finite: some `h ∈ L²` has
+`𝓕 h = 2π ‖ξ‖ 𝓕 f`. -/
+theorem exists_fourier_ae_eq_sqrtNegLaplacianSymbol_smul {f : Lp F 2 (volume : Measure E)}
+    (hf : eHomogeneousSobolevNorm f 1 ≠ ∞) :
+    ∃ h : Lp F 2 (volume : Measure E),
+      𝓕 h =ᵐ[volume] fun ξ ↦ (sqrtNegLaplacianSymbol ξ : ℂ) • 𝓕 f ξ := by
+  have hmem : MemLp (fun ξ ↦ (sqrtNegLaplacianSymbol ξ : ℂ) • 𝓕 f ξ) 2 volume := by
+    simpa only [Complex.coe_smul] using memLp_sqrtNegLaplacianSymbol_smul_fourier_iff.2 hf
+  exact ⟨𝓕⁻ (hmem.toLp _), by rw [FourierTransform.fourier_fourierInv_eq]; exact hmem.coeFn_toLp⟩
+
+end SqrtNegLaplacian
 
 end MeasureTheory.Lp
 

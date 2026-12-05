@@ -43,7 +43,10 @@ The time derivatives are computed at every frequency and passed to `L²` by domi
   `t ↦ sin(tω) / ω` is `1`-Lipschitz;
 * `∂ₜ (cos(tD) f) = D⁻¹ sin(tD) Δf` when the distributional Laplacian `Δf` lies in `L²`
   (`TauCeti.hasDerivAt_waveCosPropagator_apply`), since `∂ₜ cos(tω) = -ω² sin(tω) / ω`, and
-  `-ω²` is the symbol of `Δ`.
+  `-ω²` is the symbol of `Δ`;
+* `∂ₜ (cos(tD) f) = -sin(tD) D f` when `D f` lies in `L²`
+  (`TauCeti.hasDerivAt_waveCosPropagator_apply_of_fourier`), since `∂ₜ cos(tω) = -ω sin(tω)` and
+  `t ↦ cos(tω)` is `ω`-Lipschitz.
 
 Both operators commute with `Δ` (`TauCeti.laplacian_waveCosPropagator_apply`,
 `TauCeti.laplacian_waveSinPropagator_apply`). These are the facts from which
@@ -84,8 +87,8 @@ identity and Duhamel's formula.
   ‖D⁻¹ sin(sD) g‖`, so the retarded integrand `s ↦ D⁻¹ sin((t - s)D) G(s)` is integrable on the
   whole line whenever `G` and `s ↦ D⁻¹ sin(sD) G(s)` are
   (`TauCeti.integrable_waveSinPropagator_sub_apply`): the retarded integral exists.
-* `TauCeti.hasDerivAt_waveSinPropagator_apply`, `TauCeti.hasDerivAt_waveCosPropagator_apply`:
-  the time derivatives.
+* `TauCeti.hasDerivAt_waveSinPropagator_apply`, `TauCeti.hasDerivAt_waveCosPropagator_apply`,
+  `TauCeti.hasDerivAt_waveCosPropagator_apply_of_fourier`: the time derivatives.
 
 ## References
 
@@ -577,6 +580,35 @@ theorem hasDerivAt_waveCosPropagator_apply {f h : Lp F 2 (volume : Measure E)}
   calc ‖(laplacianSymbol ξ : ℂ)‖ * (|s| + |t|) * |s - t|
       ≤ ‖(laplacianSymbol ξ : ℂ)‖ * (2 * |t| + 1) * |s - t| := by gcongr
     _ = (2 * |t| + 1) * ‖(laplacianSymbol ξ : ℂ)‖ * |s - t| := by ring
+
+/-- The symbol `-sin(2π t ‖ξ‖)` is bounded. Since `∂ₜ cos(tD) = -sin(tD) D`, it is the multiplier
+that takes `D f` to `∂ₜ cos(tD) f`. -/
+theorem memLp_neg_sin_mul_sqrtNegLaplacianSymbol (t : ℝ) :
+    MemLp (fun ξ : E ↦ ((-Real.sin (t * sqrtNegLaplacianSymbol ξ) : ℝ) : ℂ)) ∞ volume :=
+  memLp_top_of_bound (Complex.continuous_ofReal.comp ((Real.continuous_sin.comp
+      (continuous_const.mul sqrtNegLaplacianSymbol.continuous)).neg)).aestronglyMeasurable 1
+    (Eventually.of_forall fun ξ ↦ by
+      rw [Complex.norm_real, norm_neg, Real.norm_eq_abs]
+      exact Real.abs_sin_le_one _)
+
+/-- **The derivative of `cos(tD) f` for `D f ∈ L²`**: if `𝓕 h = 2π ‖ξ‖ 𝓕 f`, so that `h = D f`, then
+`∂ₜ (cos(tD) f) = -sin(tD) h` in `L²`. -/
+theorem hasDerivAt_waveCosPropagator_apply_of_fourier {f h : Lp F 2 (volume : Measure E)}
+    (hh : 𝓕 h =ᵐ[volume] fun ξ ↦ (sqrtNegLaplacianSymbol ξ : ℂ) • 𝓕 f ξ) (t : ℝ) :
+    HasDerivAt (fun s ↦ waveCosPropagator F s f)
+      (Lp.fourierMultiplierCLM F ((memLp_neg_sin_mul_sqrtNegLaplacianSymbol t).toLp _) h) t := by
+  simp only [waveCosPropagator_def]
+  refine Lp.hasDerivAt_fourierMultiplierCLM_toLp_apply memLp_waveCosSymbol
+    (memLp_neg_sin_mul_sqrtNegLaplacianSymbol t) (a := fun ξ ↦ (sqrtNegLaplacianSymbol ξ : ℂ))
+    (C := 1) hh (Eventually.of_forall fun ξ ↦ ?_)
+    (Eventually.of_forall fun s ↦ Eventually.of_forall fun ξ ↦ ?_)
+  · simp only [waveCosSymbol_apply]
+    exact (((hasDerivAt_id' t).mul_const _).cos.ofReal_comp).congr_deriv (by push_cast; ring)
+  · rw [waveCosSymbol_apply, waveCosSymbol_apply, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_eq_abs, Complex.norm_real, Real.norm_of_nonneg (sqrtNegLaplacianSymbol_nonneg ξ),
+      one_mul]
+    exact (Real.abs_cos_sub_cos_le _ _).trans_eq (by
+      rw [← sub_mul, abs_mul, abs_of_nonneg (sqrtNegLaplacianSymbol_nonneg ξ), mul_comm])
 
 /-- `cos(tD)` commutes with `Δ`: if `Δ f = h` with `h ∈ L²`, then `Δ (cos(tD) f) = cos(tD) h`. -/
 theorem laplacian_waveCosPropagator_apply {f h : Lp F 2 (volume : Measure E)}
