@@ -118,8 +118,10 @@ theorem inv_mul_eq_twisted_conj (hτ : (algebraMap S B).comp σ = τ.comp (algeb
     r⁻¹ * δ = B_val⁻¹ * (a * δ) * Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ B_val := by
   have hprod := mul_twisted_conj_eq hτ hτ_star hcomm ha hB hBb hr hunit
   rw [mul_assoc, eq_inv_mul_iff_mul_eq]
-  nth_rw 1 [← hprod]
-  group
+  calc B_val * (r⁻¹ * δ)
+      = a * (δ * Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ B_val * δ⁻¹ * r) * (r⁻¹ * δ) :=
+        congrArg (· * (r⁻¹ * δ)) hprod.symm
+    _ = a * δ * Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ B_val := by group
 
 end SingleAlgebra
 
@@ -175,8 +177,9 @@ theorem exists_conj_equivariant_twisted_conj
             (B_map ν)⁻¹ * Unitary.map ⟨e.toMonoidHom, he_star⟩ (A_map ν * δ) *
               Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ (B_map ν) := by
   classical
-  have (ν : unitary A) : IsStarNormal (e ν : B) :=
-    coe_unitaryMap e he_star ν ▸ inferInstance
+  have (ν : unitary A) : IsStarNormal (e ν : B) := by
+    rw [← coe_unitaryMap e he_star ν]
+    infer_instance
   choose! A_map hA hA_uniq using fun ν (hν : C (q ν)) ↦
     existsUnique_isRootQuotient (hz₀_unit ν hν)
   choose! B_map hB hB_uniq using fun ν (hν : C (q ν)) ↦
@@ -184,24 +187,33 @@ theorem exists_conj_equivariant_twisted_conj
   refine ⟨A_map, B_map, fun ν hν ↦ ⟨hA ν hν, hB ν hν⟩,
     fun {ν ν'} g hν hg ↦ ?_, fun {ν δ} hν hδ ↦ ?_⟩
   · have hq_eq : q ν = q ν' := hq hg
-    have hν' : C (q ν') := hq_eq ▸ hν
-    have hB_conj := ((coe_unitaryMap e he_star ν).symm ▸ hB ν hν).conj_unitary
-      (hg.map (Unitary.map ⟨e.toMonoidHom, he_star⟩).toMonoidHom)
-    exact ⟨hν', (hA_uniq ν' hν' _ (hq_eq ▸ (hA ν hν).conj_unitary hg)).symm,
-      (hB_uniq ν' hν' _ (hq_eq ▸ coe_unitaryMap e he_star ν' ▸ hB_conj)).symm⟩
+    have hν' : C (q ν') := by rwa [← hq_eq]
+    have hA_conj : IsRootQuotient (z₀ (q ν')) (ν' : A) ((g * A_map ν * g⁻¹ : unitary A) : A) := by
+      rw [← hq_eq]
+      exact (hA ν hν).conj_unitary hg
+    have hB_ν : IsRootQuotient ((z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν)))
+        (Unitary.map ⟨e.toMonoidHom, he_star⟩ ν : B) (B_map ν) := by
+      rw [coe_unitaryMap]
+      exact hB ν hν
+    have hB_conj : IsRootQuotient ((z₀ (q ν')).map φ * ((b (q ν')).map σ * z (q ν')))
+        (e ν' : B) ((Unitary.map ⟨e.toMonoidHom, he_star⟩ g * B_map ν *
+          (Unitary.map ⟨e.toMonoidHom, he_star⟩ g)⁻¹ : unitary B) : B) := by
+      rw [← hq_eq, ← coe_unitaryMap e he_star ν']
+      exact hB_ν.conj_unitary (hg.map (Unitary.map ⟨e.toMonoidHom, he_star⟩).toMonoidHom)
+    exact ⟨hν', (hA_uniq ν' hν' _ hA_conj).symm, (hB_uniq ν' hν' _ hB_conj).symm⟩
   · have hz_unit : IsUnit (aeval (e ν : B) (z (q ν))) :=
       (isUnit_aeval_mul_iff.mp (isUnit_aeval_mul_iff.mp (hx_unit ν hν)).2).2
     obtain ⟨r, hr, -⟩ := existsUnique_isRootQuotient hz_unit
     refine ⟨r, hz_unit, hr, ?_⟩
     have hcomm := mul_eq_mul_map_of_semiconjBy he_star hτ_star he_ω hδ
+    have hA_map := (hA ν hν).map he he_star
+    have hB_ν := hB ν hν
+    have hBb_ν := hx_le ν hν _ hB_ν
+    have hx_ν := hx_unit ν hν
+    simp only [← coe_unitaryMap e he_star] at hA_map hB_ν hBb_ν hr hx_ν
     have hfac := IsRootQuotient.inv_mul_eq_twisted_conj
       (a := Unitary.map ⟨e.toMonoidHom, he_star⟩ (A_map ν)) hτ hτ_star hcomm
-      ((coe_unitaryMap e he_star ν).symm ▸ (coe_unitaryMap e he_star (A_map ν)).symm ▸
-        (hA ν hν).map he he_star)
-      ((coe_unitaryMap e he_star ν).symm ▸ hB ν hν)
-      ((coe_unitaryMap e he_star ν).symm ▸ hx_le ν hν _ (hB ν hν))
-      ((coe_unitaryMap e he_star ν).symm ▸ hr)
-      ((coe_unitaryMap e he_star ν).symm ▸ hx_unit ν hν)
+      hA_map hB_ν hBb_ν hr hx_ν
     simpa only [map_mul] using hfac
 
 end EquivariantFamily
