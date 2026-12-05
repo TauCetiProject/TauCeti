@@ -624,10 +624,8 @@ theorem lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm {f : α → E}
         (TauCeti.lipschitzWith_radialRetraction hr).continuous.comp_aestronglyMeasurable hf
       refine iInf_le_of_le (f - f₁) (iInf_le_of_le f₁ (iInf_le_of_le (sub_add_cancel f f₁) ?_))
       have htrunc : ∀ y, ‖f y - f₁ y‖ₑ = ‖f y‖ₑ - c ∧ ‖f₁ y‖ₑ ≤ c := fun y ↦ by
-        rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, TauCeti.norm_sub_radialRetraction hr,
-          TauCeti.norm_radialRetraction hr, ENNReal.ofReal_max, ENNReal.ofReal_zero,
-          max_eq_left zero_le, ENNReal.ofReal_sub _ hr, hcr]
-        exact ⟨rfl, (ENNReal.ofReal_le_ofReal (min_le_right _ _)).trans_eq hcr⟩
+        rw [TauCeti.enorm_sub_radialRetraction hr, TauCeti.enorm_radialRetraction hr, hcr]
+        exact ⟨rfl, min_le_right _ _⟩
       rw [eLpNorm_one_eq_lintegral_eNorm (hf.sub hf₁), eLpNorm_exponent_top hf₁,
         eLpNormEssSup_eq_essSup_eNorm,
         μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf.eNorm t]
