@@ -57,6 +57,8 @@ nonzero principal localization on which the finite algebra is free
 * `TauCeti.isIntegralElem_aeval_shear_self`, `TauCeti.isIntegralElem_aeval_shear`,
   `TauCeti.isIntegral_aeval_shear`, `TauCeti.finite_aeval_shear`: shear elimination and descent of
   integrality and module-finiteness over a commutative ring.
+* `TauCeti.finite_aeval_pow_of_adjoin_eq_top`: positive powers of algebra generators of a
+  finitely generated `R`-algebra make it module-finite over the corresponding polynomial ring.
 * `TauCeti.exists_linear_normalization_units_of_finite`,
   `TauCeti.exists_linear_normalization_units`: invertible linear change of coordinates whose first
   `d` entries normalize `A`.
@@ -174,6 +176,39 @@ theorem finite_aeval_shear {x : Fin (r + 1) → A} {p : MvPolynomial (Fin (r + 1
   exact hint.to_finite (RingHom.FiniteType.of_comp_finiteType hftA)
 
 end Shear
+
+/-- **Descent of module-finiteness to positive powers.** If `q : ι → A` generates a finitely
+generated `R`-algebra `A`, then any family of positive powers `fun i ↦ q i ^ m i` makes `A`
+module-finite over `MvPolynomial ι R`. -/
+theorem finite_aeval_pow_of_adjoin_eq_top {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Algebra.FiniteType R A] {ι : Type*} {q : ι → A} (hq : Algebra.adjoin R (Set.range q) = ⊤)
+    {m : ι → ℕ} (hm : ∀ i, 0 < m i) :
+    (MvPolynomial.aeval (R := R) fun i ↦ q i ^ m i).Finite := by
+  set x : ι → A := fun i ↦ q i ^ m i
+  let := (MvPolynomial.aeval (R := R) x).toRingHom.toAlgebra
+  have hint : (MvPolynomial.aeval (R := R) x).toRingHom.IsIntegral := by
+    have hq_int : ∀ i, IsIntegral (MvPolynomial ι R) (q i) := fun i ↦
+      ⟨Polynomial.X ^ m i - Polynomial.C (MvPolynomial.X i),
+        Polynomial.monic_X_pow_sub_C _ (hm i).ne', by
+          simp [Polynomial.eval₂_X_pow, RingHom.algebraMap_toAlgebra, x]⟩
+    have hadj : ∀ a ∈ Algebra.adjoin R (Set.range q), IsIntegral (MvPolynomial ι R) a := by
+      intro a ha
+      induction ha using Algebra.adjoin_induction with
+      | mem _ h =>
+        obtain ⟨i, rfl⟩ := h
+        exact hq_int i
+      | algebraMap r =>
+        have hEq : algebraMap R A r =
+            algebraMap (MvPolynomial ι R) A (MvPolynomial.C r) := by
+          simp [RingHom.algebraMap_toAlgebra]
+        rw [hEq]
+        exact isIntegral_algebraMap
+      | add _ _ _ _ ha hb => exact ha.add hb
+      | mul _ _ _ _ ha hb => exact ha.mul hb
+    exact fun a ↦ hadj a (hq ▸ Algebra.mem_top)
+  have hftA : (algebraMap R A).FiniteType := RingHom.finiteType_algebraMap.mpr inferInstance
+  rw [← (MvPolynomial.aeval (R := R) x).comp_algebraMap] at hftA
+  exact hint.to_finite (RingHom.FiniteType.of_comp_finiteType hftA)
 
 section InfiniteField
 
