@@ -26,7 +26,7 @@ harmonic space is `TauCeti.L2Form.harmonicSpace o hkl`. Explicitly
 with `d_w` the weak exterior derivative and `d*_w` the weak codifferential; their adjoints are the
 closures of `d` and of `d*` on compactly supported smooth forms. Its domain consists of the
 `L²` forms `ω` with `d*_w ω` in the domain of the closure of `d` and `d_w ω` in the domain of the
-closure of `d*`.
+closure of `d*` (`TauCeti.L2Form.mem_hodgeLaplacian_domain`).
 
 On an oriented boundaryless manifold:
 
@@ -94,6 +94,18 @@ theorem hodgeLaplacian_def (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 +
     hodgeLaplacian o hkl =
       (weakCodifferential I M k).adjointComp + (weakExtDeriv o hkl).adjointComp := by
   rw [hodgeLaplacian, LinearPMap.hodgeLaplacian_def, weakCodifferential_def]
+
+/-- An `L²` form `u` lies in the domain of the Hodge Laplacian exactly when `u` lies in the domains
+of the weak codifferential `d*_w` and of the weak exterior derivative `d_w`, with `d*_w u` in the
+domain of `(d*_w)†` and `d_w u` in the domain of `(d_w)†`. -/
+theorem mem_hodgeLaplacian_domain (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + 1 + l = m)
+    {u : L2Form I M (k + 1)} :
+    u ∈ (hodgeLaplacian o hkl).domain ↔
+      (∃ h₀ : u ∈ (weakCodifferential I M k).domain,
+          weakCodifferential I M k ⟨u, h₀⟩ ∈ (weakCodifferential I M k)†.domain) ∧
+        ∃ h₁ : u ∈ (weakExtDeriv o hkl).domain,
+          weakExtDeriv o hkl ⟨u, h₁⟩ ∈ (weakExtDeriv o hkl)†.domain := by
+  rw [hodgeLaplacian, LinearPMap.mem_hodgeLaplacian_domain, weakCodifferential_def]
 
 variable [T2Space M] [BoundarylessManifold I M]
 
