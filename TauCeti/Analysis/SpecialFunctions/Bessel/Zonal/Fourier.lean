@@ -60,8 +60,7 @@ theorem fourier_radial_coefficient {n : ℕ} (hn : 1 ≤ n) {q r : ℝ} (hq : 0 
       rw [mul_assoc _ q, ← h0, mul_zero, div_zero]
     rw [h2]
     rcases eq_or_ne n 2 with rfl | hn2
-    · norm_num [c]
-      ring
+    · norm_num [c, mul_comm]
     have hc1 : c ≠ 1 := fun h ↦ hn2 <| by
       have : (n : ℝ) = 2 := by linarith [show (n : ℝ) / 2 = 1 from h]
       exact_mod_cast this
@@ -115,7 +114,8 @@ theorem fourier_radial_eq_integral_besselZonal [Nontrivial E] (φ : ℝ → ℂ)
       mul_one]
     simp only [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul]
     congr 2
-    simp [real_inner_smul_right, real_inner_comm]
+    simp only [real_inner_comm, real_inner_smul_right, mul_neg, ofReal_neg, ofReal_mul,
+      ofReal_ofNat, neg_mul, inner_neg_left, neg_inj]
     ring
   have hnorm : ‖-(r • ξ)‖ = ‖ξ‖ * r := by
     rw [norm_neg, norm_smul, Real.norm_of_nonneg hr.le, mul_comm]
@@ -156,6 +156,7 @@ theorem fourier_radial_finrank (φ : ℝ → ℂ)
   have hcoef := congrArg ofReal (fourier_radial_coefficient hn hq.le hr.le)
   rw [besselZonal_eq_gamma_mul_cpow_mul_besselJ hslit, hpow, hgamma]
   push_cast at hcoef ⊢
+  -- Match the Bessel argument before linear_combination, which treats function values as atoms.
   rw [← mul_assoc (2 * (π : ℂ))]
   linear_combination (φ r * besselJ ((n : ℂ) / 2 - 1) (2 * π * ‖ξ‖ * r)) * hcoef
 
