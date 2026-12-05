@@ -156,6 +156,8 @@ range, so the value is a `dite` rather than a plain application.
   is constant.
 * `TauCeti.eq_add_one_or_eq_add_two_fin_three`: a distinct index of `Fin 3` is one of the two
   shifts of the other.
+* `TauCeti.funext_fin_three`: two functions on `Fin 3` agreeing at an index and at its two shifts
+  are equal.
 * `TauCeti.add_one_add_one_fin_three`, `TauCeti.add_one_add_two_fin_three`,
   `TauCeti.add_two_add_one_fin_three` and `TauCeti.add_two_add_two_fin_three`: the shifts by `1`
   and `2` compose cyclically in `Fin 3`.
@@ -1343,6 +1345,15 @@ theorem finSigmaFinEquiv_lt_finSigmaFinEquiv_iff {k : ℕ} {d : Fin k → ℕ}
 /-- **A distinct index of `Fin 3` is one of the two shifts of the other.** -/
 theorem eq_add_one_or_eq_add_two_fin_three {i j : Fin 3} (h : i ≠ j) : i = j + 1 ∨ i = j + 2 := by
   revert h; revert i j; decide
+
+/-- **Two functions on `Fin 3` agreeing at an index and at its two shifts are equal.** -/
+theorem funext_fin_three {α : Sort*} {f g : Fin 3 → α} (i : Fin 3) (h₀ : f i = g i)
+    (h₁ : f (i + 1) = g (i + 1)) (h₂ : f (i + 2) = g (i + 2)) : f = g := by
+  funext j
+  obtain rfl | hj := eq_or_ne j i
+  · exact h₀
+  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
+  exacts [h₁, h₂]
 
 /-- **Shifting an index of `Fin 3` by one twice is shifting it by two.** -/
 theorem add_one_add_one_fin_three (j : Fin 3) : j + 1 + 1 = j + 2 := by revert j; decide

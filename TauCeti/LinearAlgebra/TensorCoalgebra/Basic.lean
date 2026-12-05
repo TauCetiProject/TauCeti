@@ -180,6 +180,17 @@ theorem linearMap_ext_component {X : Type*} [AddCommMonoid X] [Module R X]
   rw [apply_eq_component, apply_eq_component]
   exact LinearMap.congr_fun (h n) c
 
+/-- A submodule containing every length component of a reduced tensor word contains the word. -/
+theorem mem_of_forall_of_component_mem {S : Submodule R (ReducedTensorWords R M)}
+    {w : ReducedTensorWords R M}
+    (h : ∀ n : ℕ, of R M ⟨n + 1, n.succ_pos⟩ (component R M ⟨n + 1, n.succ_pos⟩ w) ∈ S) :
+    w ∈ S := by
+  classical
+  rw [← DirectSum.sum_support_of w]
+  refine Submodule.sum_mem _ fun ⟨k, hk⟩ _ ↦ ?_
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
+  simpa only [← DirectSum.lof_eq_of R, ← of_def, apply_eq_component] using h n
+
 /-- An element of `Tᶜ(M) ⊗ Tᶜ(M)` is determined by its bihomogeneous components. -/
 theorem tensor_ext_component {z w : ReducedTensorWords R M ⊗[R] ReducedTensorWords R M}
     (h : ∀ p q : {n : ℕ // 0 < n}, TensorProduct.map (component R M p) (component R M q) z =
@@ -407,6 +418,14 @@ theorem prepend_of_tprod (a : N) (k : {n : ℕ // 0 < n}) (y : Fin k.val → N) 
     TauCeti.TensorPower.oneEquiv_symm_apply, ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod,
     Fin.append_left_eq_cons]
   exact of_tprod_congr R N _ (Nat.add_comm 1 k.val) fun _ ↦ rfl
+
+/-- Prepending a letter to a word of length `k` is the tensor-power product with that letter,
+read as a word of length `1 + k`. -/
+theorem prepend_of (a : N) (k : {n : ℕ // 0 < n}) (t : TensorPower R k.val N) :
+    prepend R N a (of R N k t) = of R N ⟨1 + k.val, by omega⟩
+      (TensorPower.mulEquiv ((TauCeti.TensorPower.oneEquiv R N).symm a ⊗ₜ t)) := by
+  simp only [prepend, LinearMap.flip_apply, toModule_of, LinearMap.coe_comp, Function.comp_apply,
+    LinearMap.compr₂_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Prepending a letter to a pure word of a natural-indexed string conses it onto the string. -/
 theorem prepend_of_tprod_cons (u : N) {n : ℕ} (hn : 0 < n) (z : ℕ → N) :

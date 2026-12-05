@@ -155,6 +155,15 @@ theorem mk_eq_zero_iff {a : A} : mk m a = 0 ↔ a = 0 := by
   rw [← mk_zero m, mk_eq_mk_iff]
   simp
 
+/-- A class is a unit exactly when its representatives are units. -/
+@[simp]
+theorem isUnit_mk_iff {a : A} : IsUnit (mk m a) ↔ IsUnit a := by
+  refine ⟨fun ⟨u, hu⟩ ↦ ?_, (·.map (mk m))⟩
+  obtain ⟨b, hb⟩ := mk_surjective m ↑u⁻¹
+  obtain ⟨v, -, hv⟩ := (mk_eq_mk_iff_exists_unit m).1
+    (show mk m (a * b) = mk m 1 by rw [map_mul, ← hu, hb, Units.mul_inv, map_one])
+  exact isUnit_of_mul_isUnit_left (y := b) (by rw [hv, mul_one]; exact v.isUnit)
+
 instance [Nontrivial A] : Nontrivial (TorsionClass m) := by
   refine ⟨⟨1, 0, ?_⟩⟩
   intro h

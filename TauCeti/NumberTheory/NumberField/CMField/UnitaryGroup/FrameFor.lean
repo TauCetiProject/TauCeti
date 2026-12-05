@@ -31,13 +31,16 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 
 ## Main results
 
+* `TauCeti.isFrameFor_map_mul_iff`: for `w ∈ GL_n(E)`, `w x` is a frame for `β` exactly when `x`
+  is a frame for `w* β w`.
 * `TauCeti.IsFrameFor.mul_of_smul_star_mul_self_eq`: if `x` is a frame for `β` and
   `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.mul` is the case `c = 1`.
 
 ## References
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Variety.IsFrameFor`).
+  72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Variety.IsFrameFor`,
+  `New.Variety.IsFrameFor.conj_iff`).
 -/
 
 public section
@@ -65,6 +68,18 @@ theorem isFrameFor_iff {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]} :
 /-- The identity is a frame for the identity matrix. -/
 theorem isFrameFor_one : IsFrameFor E (1 : Matrix n n E) 1 :=
   ⟨1, by simp⟩
+
+/-- **Change of rational basis**: for `w ∈ GL_n(E)` with diagonal image `ι(w) ∈ GL_n(𝔸_f)`,
+`ι(w) x` is a frame for `β` exactly when `x` is a frame for `w* β w`. -/
+theorem isFrameFor_map_mul_iff {β : Matrix n n E} {w : GL n E} {x : GL n 𝔸ᶠ[E]} :
+    IsFrameFor E β (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) w * x) ↔
+      IsFrameFor E (star (w : Matrix n n E) * β * (w : Matrix n n E)) x := by
+  -- the diagonal embedding commutes with conjugation, so `ι(w)* = ι(w*)`
+  have hw : star ((w : Matrix n n E).map (algebraMap E 𝔸ᶠ[E])) =
+      (star (w : Matrix n n E)).map (algebraMap E 𝔸ᶠ[E]) :=
+    (conjTranspose_map _ fun _ ↦ algebraMap_star_comm _).symm
+  simp only [isFrameFor_iff, Units.val_mul, GeneralLinearGroup.val_map_apply,
+    star_mul, hw, Matrix.map_mul, Matrix.mul_assoc]
 
 /-- **Frames under similitudes**: if `x` is a frame for `β` and `c·g*g = ε'·1` with `c ∈ ℚ` and
 `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `c β`. -/

@@ -65,6 +65,26 @@ abbrev HeckeAlgebraLevel : Type _ :=
 
 namespace HeckeAlgebraLevel
 
+variable {G U A} in
+/-- Two elements of `H(G, U; A)` are equal if they agree at every pair of cosets `(x U, y U)`. -/
+theorem ext_mk {h h' : HeckeAlgebraLevel G U A}
+    (H : ∀ x y : G, (h : (G ⧸ U) × (G ⧸ U) → A) ((x : G ⧸ U), (y : G ⧸ U)) =
+      (h' : (G ⧸ U) × (G ⧸ U) → A) ((x : G ⧸ U), (y : G ⧸ U))) :
+    h = h' := by
+  refine Subtype.ext (funext fun ⟨x, y⟩ ↦ ?_)
+  induction x using QuotientGroup.induction_on with | H x => ?_
+  induction y using QuotientGroup.induction_on with | H y => ?_
+  exact H x y
+
+variable {G U A} in
+/-- By `G`-invariance, an element of `H(G, U; A)` is determined by its row at the coset `U`:
+`h (U, x⁻¹ y U) = h (x U, y U)`. -/
+theorem apply_one_mk_inv_mul (h : HeckeAlgebraLevel G U A) (x y : G) :
+    (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), ((x⁻¹ * y : G) : G ⧸ U)) =
+      (h : (G ⧸ U) × (G ⧸ U) → A) ((x : G ⧸ U), (y : G ⧸ U)) := by
+  rw [← PermutationHecke.apply_smul h x]
+  simp [MulAction.Quotient.smul_mk]
+
 variable {G U A} [FiniteStabilizerOrbits G (G ⧸ U)]
   {V : Type*} [AddCommGroup V] [Module A V] (ρ : Representation A G V)
 

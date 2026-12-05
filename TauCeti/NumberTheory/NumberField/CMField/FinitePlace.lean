@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -293,10 +294,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 `y - conj y`. -/
 theorem finite_setOf_sub_ringOfIntegersComplexConj_mem {y : 𝓞 E}
     (hy : ringOfIntegersComplexConj E y ≠ y) :
-    {w : HeightOneSpectrum (𝓞 E) | y - ringOfIntegersComplexConj E y ∈ w.asIdeal}.Finite := by
-  have : Ideal.span {y - ringOfIntegersComplexConj E y} ≠ 0 := by
-    simpa [sub_eq_zero] using hy.symm
-  simpa only [← Ideal.dvd_span_singleton] using Ideal.finite_factors this
+    {w : HeightOneSpectrum (𝓞 E) | y - ringOfIntegersComplexConj E y ∈ w.asIdeal}.Finite :=
+  finite_setOf_mem_asIdeal (sub_ne_zero.2 hy.symm)
 
 variable (E) in
 /-- In any CM number field `E`, only finitely many finite places of prime norm are fixed by

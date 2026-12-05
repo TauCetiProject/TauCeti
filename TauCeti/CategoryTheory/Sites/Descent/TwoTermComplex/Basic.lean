@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
-public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwoTermComplex
+public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwoTermComplex.Basic
 
 /-!
 # The prestack of quotient groupoids of a presheaf of two-term complexes

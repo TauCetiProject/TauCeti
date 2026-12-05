@@ -33,6 +33,9 @@ compute Mathlib's `Equiv.sumSigmaDistrib` on the two parts of a disjoint union i
 included by `Sigma.map`. They are not simp lemmas: Mathlib's simp lemma
 `Equiv.sumSigmaDistrib_apply` rewrites their left-hand sides first.
 
+`Equiv.sumRightComm` swaps the last two summands of `(α ⊕ β) ⊕ γ`, the right-handed analogue of
+Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swapping `β` and `γ`.
+
 `Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
 components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
 each summand.
@@ -144,6 +147,34 @@ def quotSumLiftRel {α β : Type*} (r : α → α → Prop) (s : β → β → P
 @[simp] theorem quotSumLiftRel_symm_inr_mk {α β : Type*}
     (r : α → α → Prop) (s : β → β → Prop) (b : β) :
     (quotSumLiftRel r s).symm (Sum.inr (Quot.mk s b)) = Quot.mk _ (Sum.inr b) := (rfl)
+
+section SumRightComm
+
+/-- Swap the last two summands: `(α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β`. -/
+@[expose] def sumRightComm (α β γ : Type*) : (α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β where
+  toFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
+  invFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
+  left_inv := by rintro ((a | b) | c) <;> rfl
+  right_inv := by rintro ((a | c) | b) <;> rfl
+
+variable (α β γ : Type*)
+
+/-- `Equiv.sumRightComm` fixes the first summand. -/
+@[simp] theorem sumRightComm_apply_inl_inl (a : α) :
+    sumRightComm α β γ (.inl (.inl a)) = .inl (.inl a) := (rfl)
+
+/-- `Equiv.sumRightComm` sends the second summand to the last one. -/
+@[simp] theorem sumRightComm_apply_inl_inr (b : β) :
+    sumRightComm α β γ (.inl (.inr b)) = .inr b := (rfl)
+
+/-- `Equiv.sumRightComm` sends the last summand to the second one. -/
+@[simp] theorem sumRightComm_apply_inr (c : γ) :
+    sumRightComm α β γ (.inr c) = .inl (.inr c) := (rfl)
+
+/-- `Equiv.sumRightComm` is inverted by swapping the last two summands back. -/
+@[simp] theorem sumRightComm_symm : (sumRightComm α β γ).symm = sumRightComm α γ β := (rfl)
+
+end SumRightComm
 
 section SumInterleave
 

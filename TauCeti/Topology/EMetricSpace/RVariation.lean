@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.MeanInequalitiesPow
 
@@ -52,6 +53,8 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
 * `TauCeti.rEVariationOn_le_eVariationOn`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`
   and every `1 ≤ r`, including the oscillation case `r = ∞`, the `r`-variation is at most the
   total variation.
+* `TauCeti.rEVariationOn_inv_le_of_holderOnWith`: an `α`-Hölder path with constant `C` on
+  `[a, b]`, `α > 0`, has `1/α`-variation at most `C (b - a) ^ α`.
 
 ## Implementation notes
 
@@ -175,5 +178,48 @@ theorem rEVariationOn_le_eVariationOn {r : ℝ≥0∞} (hr : 1 ≤ r) (f : α �
   · exact rEVariationOn_one f s ▸ rEVariationOn_anti one_ne_zero hr hr' f s
 
 end WeakPseudoEMetricSpace
+
+open Set
+open scoped NNReal
+
+/-- **Hölder paths have finite variation.** An `α`-Hölder path `X` with constant `C` on `[a, b]`,
+`α > 0`, has `1/α`-variation on `[a, b]` at most `C (b - a) ^ α`. -/
+theorem rEVariationOn_inv_le_of_holderOnWith {E : Type*} [PseudoEMetricSpace E] {a b : ℝ}
+    {C α : ℝ≥0} (hα : 0 < α) {X : ℝ → E} (hX : HolderOnWith C α X (Icc a b)) :
+    rEVariationOn ((α⁻¹ : ℝ≥0) : ℝ≥0∞) X (Icc a b) ≤ C * ENNReal.ofReal ((b - a) ^ (α : ℝ)) := by
+  have hα' : (0 : ℝ) < α := hα
+  have hr0 : ((α⁻¹ : ℝ≥0) : ℝ≥0∞) ≠ 0 := by simpa using hα.ne'
+  have hreal : ((α⁻¹ : ℝ≥0) : ℝ≥0∞).toReal = (α : ℝ)⁻¹ := by simp
+  rw [rEVariationOn_le_iff hr0 ENNReal.coe_ne_top]
+  intro n u hu us
+  rw [hreal, inv_inv]
+  have hab : a ≤ b := (us 0).1.trans (us 0).2
+  have hstep (i : ℕ) : 0 ≤ u (i + 1) - u i := sub_nonneg.2 (hu (Nat.le_succ i))
+  have hterm (i : ℕ) : edist (X (u (i + 1))) (X (u i)) ^ (α : ℝ)⁻¹ ≤
+      (C : ℝ≥0∞) ^ (α : ℝ)⁻¹ * ENNReal.ofReal (u (i + 1) - u i) := by
+    calc edist (X (u (i + 1))) (X (u i)) ^ (α : ℝ)⁻¹
+        ≤ ((C : ℝ≥0∞) * edist (u (i + 1)) (u i) ^ (α : ℝ)) ^ (α : ℝ)⁻¹ :=
+          ENNReal.rpow_le_rpow (hX _ (us _) _ (us _)) (inv_nonneg.2 hα'.le)
+      _ = (C : ℝ≥0∞) ^ (α : ℝ)⁻¹ * edist (u (i + 1)) (u i) := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hα'.le), ← ENNReal.rpow_mul,
+            mul_inv_cancel₀ hα'.ne', ENNReal.rpow_one]
+      _ = _ := by rw [edist_dist, Real.dist_eq, abs_of_nonneg (hstep i)]
+  have hsum : ∑ i ∈ Finset.range n, edist (X (u (i + 1))) (X (u i)) ^ (α : ℝ)⁻¹ ≤
+      (C : ℝ≥0∞) ^ (α : ℝ)⁻¹ * ENNReal.ofReal (b - a) := by
+    calc ∑ i ∈ Finset.range n, edist (X (u (i + 1))) (X (u i)) ^ (α : ℝ)⁻¹
+        ≤ ∑ i ∈ Finset.range n, (C : ℝ≥0∞) ^ (α : ℝ)⁻¹ * ENNReal.ofReal (u (i + 1) - u i) :=
+          Finset.sum_le_sum fun i _ ↦ hterm i
+      _ = (C : ℝ≥0∞) ^ (α : ℝ)⁻¹ * ENNReal.ofReal (u n - u 0) := by
+          rw [← Finset.mul_sum, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hstep i,
+            Finset.sum_range_sub u]
+      _ ≤ _ := by
+          gcongr _ * ENNReal.ofReal ?_
+          linarith [(us n).2, (us 0).1]
+  calc (∑ i ∈ Finset.range n, edist (X (u (i + 1))) (X (u i)) ^ (α : ℝ)⁻¹) ^ (α : ℝ)
+      ≤ ((C : ℝ≥0∞) ^ (α : ℝ)⁻¹ * ENNReal.ofReal (b - a)) ^ (α : ℝ) :=
+        ENNReal.rpow_le_rpow hsum hα'.le
+    _ = C * ENNReal.ofReal ((b - a) ^ (α : ℝ)) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hα'.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hα'.ne',
+          ENNReal.rpow_one, ENNReal.ofReal_rpow_of_nonneg (sub_nonneg.2 hab) hα'.le]
 
 end TauCeti

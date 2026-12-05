@@ -158,6 +158,18 @@ section CommSemiring
 
 variable [CommSemiring R]
 
+attribute [local instance] weightedGradedAlgebra in
+/-- For the weighted grading, the component of the direct-sum decomposition, coerced back to
+polynomials, is the weighted homogeneous component. -/
+@[simp]
+theorem coe_decompose_weightedHomogeneousSubmodule {M : Type*} [AddCommMonoid M] [DecidableEq M]
+    (w : σ → M) (φ : MvPolynomial σ R) (m : M) :
+    (DirectSum.decompose (weightedHomogeneousSubmodule R w) φ m : MvPolynomial σ R) =
+      weightedHomogeneousComponent w m φ := by
+  -- The weighted grading uses `weightedDecomposition` as its decomposition; rewriting exposes
+  -- its `decompose'` field so that the explicit component formula applies.
+  rw [← DirectSum.Decomposition.decompose'_eq, weightedDecomposition.decompose'_apply]
+
 /-- Evaluating a polynomial that is weighted homogeneous of weight `m`, along a ring homomorphism
 `f` with values in the graded piece `𝒜 0` of a graded ring, at elements `g i` of the graded pieces
 `𝒜 (w i)` gives an element of `𝒜 m`. -/
@@ -196,6 +208,16 @@ theorem IsWeightedHomogeneous.aeval {M : Type*} [AddCommMonoid M] {w : σ → M}
     (MvPolynomial.aeval g φ).IsWeightedHomogeneous v m :=
   have := WeightedHomogeneousSubmodule.gradedMonoid (R := R) (w := v)
   hφ.aeval_mem (𝒜 := weightedHomogeneousSubmodule R v) hg
+
+/-- Renaming variables preserves weighted homogeneity when each renamed variable has its
+original weight. The renaming need not be injective. -/
+theorem IsWeightedHomogeneous.rename {M : Type*} [AddCommMonoid M] {w : σ → M} {v : τ → M}
+    {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (f : σ → τ)
+    (hw : ∀ i, v (f i) = w i) :
+    (MvPolynomial.rename f φ).IsWeightedHomogeneous v m := by
+  rw [rename_eq_aeval]
+  exact hφ.aeval fun i ↦ by
+    simpa only [Function.comp_apply, hw i] using isWeightedHomogeneous_X R v (f i)
 
 /-- Weighted homogeneity is preserved by an additive map of the weights: if `φ` is weighted
 homogeneous of weight `m` for the weights `w`, it is weighted homogeneous of weight `r m` for the
@@ -381,6 +403,19 @@ theorem IsWeightedHomogeneous.apply_eq_zero_of_coeff_ne_zero (hφ : φ.IsWeighte
     {c : σ →₀ ℕ} (hc : φ.coeff c ≠ 0) {i : σ} (hi : c i ≠ 0) : w i = 0 :=
   haveI := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
   nonpos_iff_eq_zero.mp (hφ hc ▸ Finsupp.le_weight_of_ne_zero' w hi)
+
+/-- A polynomial is weighted homogeneous of weight zero exactly when only variables of weight zero
+occur in it, for canonically ordered weights. -/
+theorem isWeightedHomogeneous_zero_iff_forall_mem_vars :
+    φ.IsWeightedHomogeneous w 0 ↔ ∀ i ∈ φ.vars, w i = 0 := by
+  constructor
+  · intro h i hi
+    obtain ⟨c, hc, hic⟩ := (mem_vars_iff_mem_support i).1 hi
+    exact h.apply_eq_zero_of_coeff_ne_zero (mem_support_iff.1 hc) (Finsupp.mem_support_iff.1 hic)
+  · intro h c hc
+    rw [Finsupp.weight_apply, Finsupp.sum]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    rw [h i ((mem_vars_iff_mem_support i).2 ⟨c, mem_support_iff.2 hc, hi⟩), smul_zero]
 
 /-- The value of a weighted homogeneous polynomial of weight zero only depends on the
 coordinates of weight zero, for canonically ordered weights. -/
