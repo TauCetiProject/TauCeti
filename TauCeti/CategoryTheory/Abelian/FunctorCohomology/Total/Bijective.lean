@@ -14,8 +14,8 @@ Establishes degreewise bijectivity criteria and source/coefficient invariance fo
 `CategoryTheory.Functor.totalExtComparison`:
 * `injective_totalExtComparison_iff`, `surjective_totalExtComparison_iff`,
   `bijective_totalExtComparison_iff`: degreewise injectivity, surjectivity, and bijectivity.
-* `bijective_totalExtComparison_iff_of_comm`: invariance under bijective `TotalExt` source
-  precompositions.
+* `bijective_totalExtComparison_iff_of_comm`, `bijective_totalExtComparison_iff_of_isIso`:
+  invariance under bijective `TotalExt` source precompositions and source isomorphisms.
 * `bijective_totalExtComparison_iff_of_comm_coeff`,
   `bijective_totalExtComparison_iff_of_isIso_coeff`: invariance under compatible coefficient maps
   inducing bijections on `TotalExt` and, in particular, coefficient isomorphisms.
@@ -54,12 +54,14 @@ lemma surjective_totalExtComparison_iff (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (
       ∀ n : ℕ, Function.Surjective (extComparison.{t, t'} φ β α n) := by
   rw [totalExtComparison_eq_directSum_map, DirectSum.map_surjective]
 
-/-- `totalExtComparison` is bijective iff `extComparison` is bijective in every degree. -/
+/-- `totalExtComparison` is bijective iff `extComparison` is bijective in every degree
+(i.e. `IsExtComparisonBijective`). -/
 theorem bijective_totalExtComparison_iff (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) :
     Function.Bijective (totalExtComparison.{t, t'} φ β α) ↔
-      ∀ n : ℕ, Function.Bijective (extComparison.{t, t'} φ β α n) := by
+      IsExtComparisonBijective.{t, t'} φ β α := by
   rw [Function.Bijective, injective_totalExtComparison_iff, surjective_totalExtComparison_iff,
-    ← forall_and]; rfl
+    ← forall_and]
+  rfl
 
 end Degreewise
 
@@ -80,6 +82,17 @@ theorem bijective_totalExtComparison_iff_of_comm {F N M : C ⥤ AddCommGrpCat.{w
     funext fun x ↦ mk₀_comp_totalExtComparison φ β h x
   rw [← ha'.of_comp_iff' (totalExtComparison.{t, t'} φ β a), hcomp,
     Function.Bijective.of_comp_iff _ hγ]
+
+/-- Invariance of bijectivity of `totalExtComparison` across a commuting square
+`a' ≫ a = b ≫ φ.whiskerLeft γ` whose horizontal maps are isomorphisms. -/
+lemma bijective_totalExtComparison_iff_of_isIso {F N M : C ⥤ AddCommGrpCat.{w}}
+    {F' N' M' : C' ⥤ AddCommGrpCat.{w}} (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    {a' : M' ⟶ N'} {a : N' ⟶ φ ⋙ N} {γ : M ⟶ N} {b : M' ⟶ φ ⋙ M}
+    [IsIso a'] [IsIso γ] (h : a' ≫ a = b ≫ φ.whiskerLeft γ) :
+    Function.Bijective (totalExtComparison.{t, t'} φ β a) ↔
+      Function.Bijective (totalExtComparison.{t, t'} φ β b) :=
+  bijective_totalExtComparison_iff_of_comm φ β h
+    (TotalExt.bijective_comp_mk₀ a') (TotalExt.bijective_comp_mk₀ γ)
 
 /-- Invariance of bijectivity of `totalExtComparison` under compatible coefficient maps
 `φ.whiskerLeft γ ≫ β' = β ≫ γ'` inducing bijections on `TotalExt`. -/
