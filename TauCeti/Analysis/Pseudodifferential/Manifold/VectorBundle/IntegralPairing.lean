@@ -22,16 +22,19 @@ formal adjoints (real inner products) of operators `P : Γ(E) → Γ(F)` are ope
 `∫ β (P u) v dμ = ∫ βE u (Q v) dμ`
 
 for compactly supported sections `u` and `v`. This file collects the parts of their theory that
-only use the additivity of the pairings, so that both are built from the same lemmas.
+only use the additivity of the pairings, so that both are built from the same lemmas. A bilinear
+pairing `β x` enters them as the biadditive map
+`LinearMap.toAddMonoidHom'.comp (β x).toAddMonoidHom`, which applies as `β x` by definition, so
+facts stated with `β x` are passed to them as they are.
 
 ## Main results
 
 * `TauCeti.integral_eq_of_forall_isCompact_integral_eq`: for properly supported `P` and `Q`, the
   identity on compactly supported `u` and `v` already gives it for all `u`.
 * `TauCeti.exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition`: given a
-  locally finite partition of unity `gᵢ` with compact supports, if every piece `u ↦ gᵢ P (gⱼ u)`
-  of a properly supported `P` has such a `Q` with outputs in `supp gⱼ`, only depending on `gᵢ v`,
-  then their locally finite sum is a properly supported `Q` for `P`.
+  locally finite partition of unity `gᵢ` with compact supports, if every nonzero piece
+  `u ↦ gᵢ P (gⱼ u)` of a properly supported `P` has such a `Q` with outputs in `supp gⱼ`, only
+  depending on `gᵢ v`, then their locally finite sum is a properly supported `Q` for `P`.
 -/
 
 public section
@@ -195,12 +198,13 @@ private theorem integral_eq_integral_locallyFiniteSum
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ hadj i j u v hu hv
 
 /-- **Assembling from a partition of unity.** Let `gᵢ` add up to `1`, with supports in compact sets
-`Bᵢ` forming a locally finite family. If every piece `u ↦ gᵢ P (gⱼ u)` of a properly supported
-operator `P` has an operator `Q'ᵢⱼ` with `∫ β (gᵢ P (gⱼ u)) v dμ = ∫ βE u (Q'ᵢⱼ v) dμ` on compactly
-supported sections, with outputs in `supp gⱼ` and only depending on `gᵢ v`, zero when the piece is,
-then `P` has a properly supported `Q` with `∫ β (P u) v dμ = ∫ βE u (Q v) dμ` on compactly
-supported sections: the locally finite sum of the `Q'ᵢⱼ`. For complex-bilinear pairings this
-assembles transposes, and for real inner products formal adjoints, from those of the pieces. -/
+`Bᵢ` forming a locally finite family. If every nonzero piece `u ↦ gᵢ P (gⱼ u)` of a properly
+supported operator `P` has an operator `Q'ᵢⱼ` with `∫ β (gᵢ P (gⱼ u)) v dμ = ∫ βE u (Q'ᵢⱼ v) dμ` on
+compactly supported sections, with outputs in `supp gⱼ` and only depending on `gᵢ v`, then `P` has
+a properly supported `Q` with `∫ β (P u) v dμ = ∫ βE u (Q v) dμ` on compactly supported sections:
+the locally finite sum of the `Q'ᵢⱼ`, taking `Q'ᵢⱼ = 0` for the zero pieces. For complex-bilinear
+pairings this assembles transposes, and for real inner products formal adjoints, from those of the
+pieces. -/
 theorem exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition [T2Space M]
     (hβμ : ∀ (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
       (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact v.tsupport →
@@ -211,20 +215,33 @@ theorem exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partit
     {ι : Type*} {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {B : ι → Set M}
     (hB : LocallyFinite B) (hBc : ∀ i, IsCompact (B i)) (hgB : ∀ i, tsupport (g i) ⊆ B i)
     (hg1 : ∀ x, ∑ᶠ i, g i x = 1) (hP : IsSectionProperlySupported P)
-    (hpair : ∀ i j, ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
+    (hpair : ∀ i j, g i • (P ∘ₗ (g j • LinearMap.id)) ≠ 0 →
+      ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
+        (∀ v, (Q v).tsupport ⊆ tsupport (g j)) ∧ (∀ v, g i • v = 0 → Q v = 0) ∧
+          ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+            IsCompact u.tsupport → IsCompact v.tsupport →
+              ∫ x, β x ((g i • (P ∘ₗ (g j • LinearMap.id))) u x) (v x) ∂μ =
+                ∫ x, βE x (u x) (Q v x) ∂μ) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
+      IsSectionProperlySupported Q ∧
+        ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+          IsCompact u.tsupport → IsCompact v.tsupport →
+            ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
+  -- Choose `Q'ᵢⱼ = 0` for the zero pieces.
+  have hpair' (i j : ι) : ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
       (∀ v, (Q v).tsupport ⊆ tsupport (g j)) ∧ (∀ v, g i • v = 0 → Q v = 0) ∧
         (∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
           IsCompact u.tsupport → IsCompact v.tsupport →
             ∫ x, β x ((g i • (P ∘ₗ (g j • LinearMap.id))) u x) (v x) ∂μ =
               ∫ x, βE x (u x) (Q v x) ∂μ) ∧
-        (g i • (P ∘ₗ (g j • LinearMap.id)) = 0 → Q = 0)) :
-    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
-      IsSectionProperlySupported Q ∧
-        ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
-          IsCompact u.tsupport → IsCompact v.tsupport →
-            ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
-  choose Q' hQ'supp hQ'loc hQ'adj hQ'0 using hpair
+        (g i • (P ∘ₗ (g j • LinearMap.id)) = 0 → Q = 0) := by
+    by_cases hT : g i • (P ∘ₗ (g j • LinearMap.id)) = 0
+    · exact ⟨0, fun v ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ ↦ rfl,
+        fun u v _ _ ↦ by simp [hT], fun _ ↦ rfl⟩
+    · obtain ⟨Q, hQ₁, hQ₂, hQ₃⟩ := hpair i j hT
+      exact ⟨Q, hQ₁, hQ₂, hQ₃, fun h ↦ (hT h).elim⟩
+  choose Q' hQ'supp hQ'loc hQ'adj hQ'0 using hpair'
   obtain ⟨hQ', hprop, hQ'B⟩ :=
     exists_isSectionProperlySupported_locallyFiniteSum hB hBc hgB hP hQ'supp hQ'loc hQ'0
   exact ⟨_, hprop, fun u v hu hv ↦ integral_eq_integral_locallyFiniteSum hβμ hβEμ hB hgB hg1

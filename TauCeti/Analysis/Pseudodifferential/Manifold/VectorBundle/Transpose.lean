@@ -563,7 +563,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
   have hhc (i : ι) : HasCompactSupport (h i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hhB i)
-  -- Transposes of the pieces `u ↦ gᵢ P (gⱼ u)`, chosen zero when the piece is, assemble to `Q`.
+  -- Transposes of the pieces `u ↦ gᵢ P (gⱼ u)` assemble to `Q`. The biadditive maps
+  -- `LinearMap.toAddMonoidHom'.comp (β x).toAddMonoidHom` apply as `β x` by definition, so the
+  -- facts stated with `β` and `βE` are passed to the shared lemma as they are.
   obtain ⟨Q, hprop, hPQ⟩ :=
     exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition
       (β := fun x ↦ LinearMap.toAddMonoidHom'.comp (β x).toAddMonoidHom)
@@ -572,13 +574,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_
         (hasCompactSupport_pairing (.inr hv)))
       (fun u w hu ↦ (hβE u w).continuous.integrable_of_hasCompactSupport
         (hasCompactSupport_pairing (.inl hu)))
-      hB hBc hgB hg1 (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 fun i j ↦ by
-      by_cases hT : g i • (P ∘ₗ (g j • LinearMap.id)) = 0
-      · exact ⟨0, fun v ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ ↦ rfl,
-          fun u v _ _ ↦ by simp [hT], fun _ ↦ rfl⟩
-      · obtain ⟨Q, hQ₁, hQ₂, hQ₃⟩ := exists_forall_integral_smul_comp_comp_smul_eq hβ hβE hμ hβEb
-          hP (hgc i) (hgc j) (hhc i) (hhg i)
-        exact ⟨Q, hQ₁, hQ₂, hQ₃, fun h ↦ (hT h).elim⟩
+      hB hBc hgB hg1 (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 fun i j _ ↦
+        exists_forall_integral_smul_comp_comp_smul_eq hβ hβE hμ hβEb hP (hgc i) (hgc j) (hhc i)
+          (hhg i)
   exact ⟨Q, mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_eq hβ hβE hμ hβEb hP
     hprop hPQ, fun u v hv ↦ integral_eq_of_forall_isCompact_integral_eq
       (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hprop hPQ u hv⟩

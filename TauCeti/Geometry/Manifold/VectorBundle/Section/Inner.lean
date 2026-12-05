@@ -31,11 +31,13 @@ function (`ContMDiffSection.complexInner`), complex-linear in `r`
 (`ContMDiffSection.complexInnerSection`); when multiplication by `i` preserves the inner products,
 it is the Hermitian metric whose real part they are.
 
-If sections `s k` form a *Parseval frame*, with `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y`
-of every fibre, then every section `u` is the finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the frame
-sections with smooth coefficients (`ContMDiffSection.sum_complexInnerSection_smul_eq`). Finite
-Parseval frames exist over a compact manifold (`TauCeti.exists_sum_extendRCLike_innerₗ_smul_eq`,
-in `TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame`).
+If sections `s k` form a *Parseval frame* over a set `K`, with `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for
+every vector `y` of every fibre over `K`, then every section `u` supported in `K` is the finite sum
+`∑ₖ ⟪s k, u⟫_ℂ • s k` of the frame sections with smooth coefficients
+(`ContMDiffSection.sum_complexInnerSection_smul_eq_of_tsupport_subset`). Finite Parseval frames
+exist over every compact set (`IsCompact.exists_sum_extendRCLike_innerₗ_smul_eq`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame`); over a compact manifold, take
+`K = univ`.
 
 For a locally finite measure that is positive on open sets of a Hausdorff σ-compact manifold, the
 pairing `∫ ⟪s, u⟫ dμ` with compactly supported smooth sections `s` separates smooth sections
@@ -70,7 +72,7 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   by a real-valued function is symmetric for the fibre inner products.
 * `ContMDiffSection.sum_complexInnerSection_smul_eq_of_tsupport_subset`: the expansion
   `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a section supported in a set over which the `s k` form a Parseval
-  frame; `ContMDiffSection.sum_complexInnerSection_smul_eq` is the case of a global Parseval frame.
+  frame.
 -/
 
 public section
@@ -338,16 +340,6 @@ theorem sum_complexInnerSection_smul_eq_of_tsupport_subset {ι : Type*} [Fintype
     by_cases hx : x ∈ u.tsupport
     · simp [smul_apply_of_normedAlgebra, hs x (hu hx)]
     · simp [smul_apply_of_normedAlgebra, u.eq_zero_of_notMem_tsupport hx]
-
-/-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
-`y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the
-finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the `s k` with complex-valued `C^n` coefficients. Such
-frames exist over a compact manifold (`TauCeti.exists_sum_extendRCLike_innerₗ_smul_eq`). -/
-theorem sum_complexInnerSection_smul_eq {ι : Type*} [Fintype ι] {s : ι → Cₛ^n⟮I; F, V⟯}
-    (hs : ∀ x (y : V x), ∑ k, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s k x)) y • s k x = y)
-    (u : Cₛ^n⟮I; F, V⟯) : ∑ k, complexInnerSection (s k) u • s k = u :=
-  sum_complexInnerSection_smul_eq_of_tsupport_subset (K := Set.univ) (fun x _ ↦ hs x)
-    (Set.subset_univ _)
 
 end ContMDiffSection
 

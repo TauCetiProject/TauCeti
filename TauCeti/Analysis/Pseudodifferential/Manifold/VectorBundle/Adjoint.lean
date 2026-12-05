@@ -479,6 +479,8 @@ theorem isFormalAdjoint_of_forall_isCompact_integral_inner_eq [MeasurableSpace M
     exact eq_comm
   refine LinearMap.isFormalAdjoint_iff.2 fun u v huv ↦ ?_
   simp only [LinearMap.restrictScalars_apply]
+  -- The biadditive maps `LinearMap.toAddMonoidHom'.comp (innerₗ _).toAddMonoidHom` apply as the
+  -- inner products by definition, so `hPQ` is passed to the shared lemma as it is.
   rcases huv with hu | hv
   · exact (hcomm u v).2 (integral_eq_of_forall_isCompact_integral_eq
       (β := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (E x)).toAddMonoidHom)
@@ -702,21 +704,18 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
     exists_locallyFinite_finsum_complex_eq_one (E := CoordinateSpace n) (M := M)
   have hgc (i : ι) : HasCompactSupport (g i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
-  -- Formal adjoints of the pieces `u ↦ gᵢ P (gⱼ u)`, chosen zero when the piece is, assemble to
-  -- `Q`.
+  -- Formal adjoints of the pieces `u ↦ gᵢ P (gⱼ u)` assemble to `Q`. The biadditive maps
+  -- `LinearMap.toAddMonoidHom'.comp (innerₗ _).toAddMonoidHom` apply as the inner products by
+  -- definition, so the facts stated with inner products are passed to the shared lemma as they are.
   obtain ⟨Q, hprop, hPQ⟩ :=
     exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition
       (β := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (F x)).toAddMonoidHom)
       (βE := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (E x)).toAddMonoidHom)
       (fun w v hv ↦ ContMDiffSection.integrable_inner (.inr hv))
       (fun u w hu ↦ ContMDiffSection.integrable_inner (.inl hu)) hB hBc hgB hg1
-      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 fun i j ↦ by
-      by_cases hT : g i • (P ∘ₗ (g j • LinearMap.id)) = 0
-      · exact ⟨0, fun v ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ ↦ rfl,
-          fun u v _ _ ↦ by simp [hT], fun _ ↦ rfl⟩
-      · obtain ⟨Q, hQ₁, hQ₂, hQ₃⟩ := exists_forall_integral_inner_smul_comp_comp_smul_eq hμ hE hF
-          hP (hgc i) (hgc j) (hgr i) (hgr j)
-        exact ⟨Q, hQ₁, hQ₂, hQ₃, fun h ↦ (hT h).elim⟩
+      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 fun i j _ ↦
+        exists_forall_integral_inner_smul_comp_comp_smul_eq hμ hE hF hP (hgc i) (hgc j) (hgr i)
+          (hgr j)
   have hadj := isFormalAdjoint_of_forall_isCompact_integral_inner_eq
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hprop hPQ
   exact ⟨Q, mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP hprop
