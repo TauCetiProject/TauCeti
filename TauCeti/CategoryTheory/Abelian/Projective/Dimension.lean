@@ -33,6 +33,10 @@ condition, expressed using Mathlib's existing projective-dimension predicate.
 A morphism `f` of projective objects shifts dimension by two between its kernel and its cokernel
 (`CategoryTheory.hasProjectiveDimensionLT_cokernel_iff_kernel`).
 
+A nonzero endomorphism `e` of a projective object `P` with `e ≫ e = 0`, exact in the middle of
+`P ⟶ P ⟶ P`, has a cokernel of infinite projective dimension when `0` and `1` are the only
+idempotents of `End P` (`CategoryTheory.not_hasProjectiveDimensionLT_cokernel_of_exact`).
+
 If a morphism `g : X ⟶ Y` has projective kernel and projective target, and its cokernel has
 projective dimension at most one, for instance in a hereditary abelian category, then `X` is
 projective (`Quiver.Hom.projective_of_projective_kernel_of_hasProjectiveDimensionLE_one`).
