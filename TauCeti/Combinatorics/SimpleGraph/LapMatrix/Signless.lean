@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import Mathlib.Analysis.Normed.Algebra.Spectrum
@@ -67,6 +68,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   ordered ring with trivial star.
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
   `Q u = 0` if and only if `u_x + u_y = 0` for every edge `xy`.
+* `SimpleGraph.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly
+  ordered ring, `Q` has a nonzero null vector exactly when some connected component is bipartite.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose`: `U Uᵀ = Q`.
 * `SimpleGraph.signlessLapMatrix_eq_sum_edgeSignlessLapMatrix`: the signless Laplacian
   over an additive commutative monoid with one is the sum of its edge contributions.
@@ -304,6 +307,16 @@ theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R
   · ext i
     rw [signlessLapMatrix_mulVec_apply, Pi.zero_apply]
     exact sum_eq_zero fun j hj ↦ h ((mem_neighborFinset _ _ _).1 hj)
+
+/-- **The kernel of the signless Laplacian and bipartite components.** Over a linearly and
+strictly ordered ring, the signless Laplacian `Q` has a nonzero null vector exactly when some
+connected component of the graph is bipartite. -/
+theorem exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] :
+    (∃ u : V → R, u ≠ 0 ∧ G.signlessLapMatrix R *ᵥ u = 0) ↔
+      ∃ c : G.ConnectedComponent, (G.induce c.supp).IsBipartite := by
+  simp only [signlessLapMatrix_mulVec_eq_zero_iff]
+  exact G.exists_ne_zero_forall_adj_add_eq_zero_iff
 
 /-- The unsigned incidence matrix `U` satisfies `U Uᵀ = Q`. -/
 @[simp]
