@@ -37,8 +37,8 @@ through the dimensionless factors displayed. Nothing is assumed about the integr
 beyond `L²`: the membership `∇u ∈ Lᵖ(Ω)` is part of the conclusion. This is the theorem of Byun and
 Wang for coefficients of small mean oscillation on Reifenberg-flat domains. A domain with `C¹`
 graph boundary and compact frontier is `(δ, R)`-Reifenberg flat for every `δ > 0` and some `R > 0`
-(`Set.HasC1GraphBoundary.exists_isReifenbergFlat`), so the estimates apply to it whenever the
-coefficients have mean oscillation at most `δ λ` below some radius.
+(`Set.HasC1GraphBoundary.exists_isReifenbergFlat`), so the estimates apply to such a domain of
+finite measure whenever the coefficients have mean oscillation at most `δ λ` below some radius.
 
 ## The argument
 
