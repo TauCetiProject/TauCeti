@@ -102,17 +102,14 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_le`,
   `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_le`: the cross
   product of a cochain of top degree with the unit cocycle, on either side, is a cocycle.
+* `signedMorseCohomologyCrossProduct_homologyπ`: the cross product of the classes of two cocycles is
+  the class of their cross product.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_eq_one`,
   `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_eq_one`: the
   same on a product of one-dimensional manifolds, for every pair of adapted pseudo-gradients.
-* `signedMorseCohomologyCrossProduct_homologyπ`: the cross product of the classes of two cocycles is
-  the class of their cross product.
-
-In the namespace `TauCeti.IsAdaptedPseudoGradient`:
-
 * `signedMorseCochainCupProduct_signedMorseCochainCrossProduct`: the cup product of cross products
   of cochains.
 * `signedMorseCohomologyCupProduct_signedMorseCohomologyCrossProduct`: the cup product of cross

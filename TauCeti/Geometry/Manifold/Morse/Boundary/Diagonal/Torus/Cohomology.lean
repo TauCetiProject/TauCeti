@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Cohomology
 
 /-!
-# The integral Morse cohomology ring of the two-torus
+# Top Morse cohomology and degree-one cup products of the two-torus
 
 On the two-torus `T = S¹ × S¹`, with `S¹ = ℝ ⧸ 2πℤ`, this file computes the top Morse cohomology
 `H²(T; R)` and the integral Morse cup products of the classes of degree one built from the
