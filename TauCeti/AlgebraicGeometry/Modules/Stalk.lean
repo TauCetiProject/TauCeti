@@ -164,6 +164,14 @@ theorem Hom.stalkₗ_zero (x : X) : (0 : M ⟶ N).stalkₗ x = 0 := by
   obtain ⟨U, hxU, m, rfl⟩ := M.presheaf.exists_germ_eq m
   simp
 
+/-- The stalk map of a sum of morphisms is the sum of the stalk maps. -/
+@[simp]
+theorem Hom.stalkₗ_add (φ ψ : M ⟶ N) (x : X) :
+    (φ + ψ).stalkₗ x = φ.stalkₗ x + ψ.stalkₗ x := by
+  ext m
+  obtain ⟨U, hxU, m, rfl⟩ := M.presheaf.exists_germ_eq m
+  simp
+
 /-- The stalk map of a composite is the composite of the stalk maps. -/
 @[simp]
 theorem Hom.stalkₗ_comp (φ : M ⟶ N) (ψ : N ⟶ P) (x : X) :

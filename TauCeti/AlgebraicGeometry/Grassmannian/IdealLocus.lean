@@ -203,7 +203,7 @@ noncomputable def schemeIdealLocusHomEquiv (A : Type u) [CommRing A] [Algebra R 
     rw [← schemeIdealLocus_le_ker_toSchemeHom_iff I hI, toSchemeHom_schemeHomEquiv_symm_apply]
     exact (ker_subschemeι _).ge.trans (Scheme.Hom.le_ker_comp _ _)⟩
   left_inv N := Subtype.ext <| toSchemeHom_injective <| by
-    simp [toSchemeHom_schemeHomEquiv_symm_apply]
+    simp
   right_inv h := Subtype.ext <| (cancel_mono (schemeIdealLocus I hI).subschemeι).1 <| by
     simp [toSchemeHom_schemeHomEquiv_symm_apply]
 
