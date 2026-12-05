@@ -226,7 +226,7 @@ theorem gaussianPairNorm_ofReal (hp₀ : p ≠ 0) (hp : p ≠ ⊤) (x : X) :
     gaussianPairNorm p (ofReal x) = ‖x‖ := by
   simp only [gaussianPairNorm_def, ofReal_re, ofReal_im, smul_zero, add_zero, eLpNorm_fst_smul,
     ENNReal.toReal_mul, toReal_eNorm]
-  rw [mul_div_cancel_left₀ _ (toReal_eLpNorm_id_gaussianReal_pos one_ne_zero hp₀ hp).ne']
+  rw [mul_div_cancel_left₀ _ (toReal_eLpNorm_id_gaussianReal_pos 0 one_ne_zero hp₀ hp).ne']
 
 /-- The triangle inequality for the Gaussian norm, by Minkowski's inequality in `Lᵖ`. -/
 theorem gaussianPairNorm_add_le (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z w : Complexification X) :
@@ -246,7 +246,7 @@ theorem gaussianPairNorm_add_le (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z w : Complex
 /-- For `1 ≤ p < ∞`, the Gaussian norm dominates the norm of the real part. -/
 theorem norm_re_le_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z : Complexification X) :
     ‖z.re‖ ≤ gaussianPairNorm p z := by
-  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero (zero_lt_one.trans_le hp).ne' hfin
+  have hc := toReal_eLpNorm_id_gaussianReal_pos 0 one_ne_zero (zero_lt_one.trans_le hp).ne' hfin
   rw [gaussianPairNorm_def, le_div_iff₀ hc]
   have h := ENNReal.toReal_mono (eLpNorm_gaussianPair_lt_top hfin z.re z.im).ne
     (eLpNorm_fst_smul_le hp z.re z.im)
@@ -261,7 +261,7 @@ theorem norm_im_le_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z : Compl
 theorem gaussianPairNorm_le_norm_re_add_norm_im (hp : 1 ≤ p) (hfin : p ≠ ⊤)
     (z : Complexification X) :
     gaussianPairNorm p z ≤ ‖z.re‖ + ‖z.im‖ := by
-  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero (zero_lt_one.trans_le hp).ne' hfin
+  have hc := toReal_eLpNorm_id_gaussianReal_pos 0 one_ne_zero (zero_lt_one.trans_le hp).ne' hfin
   rw [gaussianPairNorm_def, div_le_iff₀ hc]
   have hlt := (eLpNorm_id_gaussianReal_lt_top 0 1 hfin).ne
   have h : eLpNorm (fun a : ℝ × ℝ ↦ a.1 • z.re + a.2 • z.im) p
@@ -359,7 +359,7 @@ private theorem rpow_mul_eNorm_gaussianPairNorm_rpow (hp₀ : p ≠ 0) (hp : p �
         ‖gaussianPairNorm p (⟨x, y⟩ : Complexification X)‖ₑ ^ p.toReal =
       eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
         ((gaussianReal 0 1).prod (gaussianReal 0 1)) ^ p.toReal := by
-  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero hp₀ hp
+  have hc := toReal_eLpNorm_id_gaussianReal_pos 0 one_ne_zero hp₀ hp
   have hcne := eLpNorm_id_gaussianReal_ne_zero 0 one_ne_zero hp₀
   rw [← ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
     Real.eNorm_of_nonneg (gaussianPairNorm_nonneg p _), gaussianPairNorm_def,

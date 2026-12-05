@@ -108,14 +108,11 @@ theorem eLpNorm_id_gaussianReal_ne_zero (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) {
   have huniv := measure_union_le (μ := gaussianReal m v) {0} {0}ᶜ
   simp [hcompl] at huniv
 
-/-- The `Lᵖ` norm of a centered real Gaussian of variance `v ≠ 0` is positive, for
-`0 < p < ∞`. -/
-theorem toReal_eLpNorm_id_gaussianReal_pos {v : ℝ≥0} (hv : v ≠ 0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
-    (hp : p ≠ ∞) : 0 < (eLpNorm id p (gaussianReal 0 v)).toReal := by
-  rw [eLpNorm_id_gaussianReal v hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
-  have : 0 < Real.Gamma ((p.toReal + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
-  have : (0 : ℝ) < v := by positivity
-  positivity
+/-- The `Lᵖ` norm of a real Gaussian of variance `v ≠ 0` is positive, for `0 < p < ∞`. -/
+theorem toReal_eLpNorm_id_gaussianReal_pos (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) {p : ℝ≥0∞}
+    (hp₀ : p ≠ 0) (hp : p ≠ ∞) : 0 < (eLpNorm id p (gaussianReal m v)).toReal :=
+  ENNReal.toReal_pos (eLpNorm_id_gaussianReal_ne_zero m hv hp₀)
+    (eLpNorm_id_gaussianReal_lt_top m v hp).ne
 
 /-- The `Lᵖ` norm of a standard proper complex Gaussian, for `0 < p < ∞`, is
 `Γ (1 + p / 2) ^ (1 / p)`. -/
@@ -215,7 +212,7 @@ theorem exists_linearIsometry_lpTwo_gaussianReal [Fact (1 ≤ p)] [DecidableEq �
       (∀ i, J (lp.single 2 i 1) = (eLpNorm id p (gaussianReal 0 v)).toReal⁻¹ • g i) ∧
         Set.range J = closure (Submodule.span ℝ (Set.range g)) := by
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hc := toReal_eLpNorm_id_gaussianReal_pos hv hp₀ hp
+  have hc := toReal_eLpNorm_id_gaussianReal_pos 0 hv hp₀ hp
   -- Over `ℝ`, `‖a i‖ ^ 2 = a i ^ 2`, and `RCLike.ofReal` is the identity, so the unit-vector
   -- clause of the general statement is the stated one.
   exact exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℝ) g hc fun s a ↦ by
