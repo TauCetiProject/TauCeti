@@ -344,6 +344,25 @@ def ihomComparisonUnitIso (adj : L ⊣ R) (A : C) :
     (instIsIsoAppUnitObjIhom adj X (R.obj A))) (fun {X Y} f ↦ by
       exact adj.unit.naturality ((ihom (R.obj A)).map (R.map f)))
 
+/-- Day reflection constructs `ihom.adjunction` by `restrictFullyFaithful`. The tensor comparison
+in Mathlib's construction uses `μIso.inv`, which is the oplax tensorator. -/
+private theorem ihomAdjunction_eq_restrictFullyFaithful (adj : L ⊣ R) (A : C)
+    (comm₁ : R ⋙ tensorLeft (R.obj A) ⋙ L ≅ tensorLeft A ⋙ 𝟭 C)
+    (hcomm₁ : ∀ X, comm₁.hom.app X = Functor.OplaxMonoidal.δ L (R.obj A) (R.obj X) ≫
+      (adj.counit.app A ⊗ₘ adj.counit.app X)) :
+    letI : MonoidalClosed C := monoidalClosed adj
+    ihom.adjunction A = ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
+      (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _)
+      comm₁ (ihomComparisonUnitIso adj A) := by
+  let _ : MonoidalClosed C := monoidalClosed adj
+  -- Unfold the Day-reflection adjunction to compare its tensor isomorphism with `comm₁`.
+  change ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
+    (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _) _ _ = _
+  congr 1
+  ext X
+  simp only [hcomm₁, NatIso.ofComponents_hom_app, Iso.trans_hom, Iso.symm_hom,
+    Monoidal.μIso_inv, asIso_hom]
+
 /-- For the closed structure supplied by Day reflection, the internal-Hom comparison of the
 reflective right adjoint is the inverse of the adjunction unit. -/
 theorem ihomComparison_app_eq_ihomComparisonUnitIso_inv (adj : L ⊣ R) (A B : C) :
@@ -355,38 +374,25 @@ theorem ihomComparison_app_eq_ihomComparisonUnitIso_inv (adj : L ⊣ R) (A B : C
   apply uncurry_injective
   rw [CategoryTheory.Functor.uncurry_ihomComparison]
   let comm₁ : R ⋙ tensorLeft (R.obj A) ⋙ L ≅ tensorLeft A ⋙ 𝟭 C :=
-    NatIso.ofComponents (fun X ↦
-      (Functor.Monoidal.μIso L (R.obj A) (R.obj X)).symm ≪≫
-        asIso (adj.counit.app A ⊗ₘ adj.counit.app X)) (fun _ ↦ by
-      dsimp
-      rw [Category.assoc, ← Functor.OplaxMonoidal.δ_natural_right_assoc,
-        tensorHom_def', ← MonoidalCategory.whiskerLeft_comp_assoc,
-        Adjunction.counit_naturality, whisker_exchange,
-        tensorHom_def_assoc, MonoidalCategory.whiskerLeft_comp])
-  set comm₂ := ihomComparisonUnitIso adj A
+    NatIso.ofComponents (fun X ↦ (adj.tensorIsoOfIsIsoCounit A X).symm) (fun f ↦ by
+      dsimp only [Functor.comp_map, curriedTensor_obj_map, Functor.id_map, Iso.symm_hom]
+      simpa only [Functor.map_id, id_tensorHom] using
+        adj.tensorIsoOfIsIsoCounit_inv_naturality (𝟙 A) f)
+  have hcomm₁ (X : C) : comm₁.hom.app X = Functor.OplaxMonoidal.δ L (R.obj A) (R.obj X) ≫
+      (adj.counit.app A ⊗ₘ adj.counit.app X) := by
+    simp only [comm₁, NatIso.ofComponents_hom_app, Iso.symm_hom,
+      adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ]
   have hc := Adjunction.map_restrictFullyFaithful_counit_app
     ((ihom.adjunction (R.obj A)).comp adj)
     (Functor.FullyFaithful.ofFullyFaithful R)
-    (Functor.FullyFaithful.id _) comm₁ comm₂ B
-  have hev' : (ihom.ev A).app B =
-      (((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
-        (Functor.FullyFaithful.ofFullyFaithful R)
-        (Functor.FullyFaithful.id _) comm₁ comm₂).counit.app B := rfl
-  rw [uncurry_eq]
+    (Functor.FullyFaithful.id _) comm₁ (ihomComparisonUnitIso adj A) B
   dsimp only [Functor.id_map, Functor.id_obj] at hc
-  rw [Adjunction.rightAdjointLaxMonoidal_μ]
-  rw [Adjunction.homEquiv_unit]
-  rw [hev', hc, R.map_comp, R.map_comp]
-  have hcomm₁ : Functor.OplaxMonoidal.δ L (R.obj A) (R.obj ((ihom A).obj B)) ≫
-      (adj.counit.app A ⊗ₘ adj.counit.app ((ihom A).obj B)) =
-      comm₁.hom.app ((ihom A).obj B) := rfl
-  have hcancel : Functor.OplaxMonoidal.δ L (R.obj A) (R.obj ((ihom A).obj B)) ≫
-      (adj.counit.app A ⊗ₘ adj.counit.app ((ihom A).obj B)) ≫
-        comm₁.inv.app ((ihom A).obj B) = 𝟙 _ := by
-    rw [← Category.assoc, hcomm₁]
-    exact comm₁.hom_inv_id_app ((ihom A).obj B)
+  rw [uncurry_eq, Adjunction.rightAdjointLaxMonoidal_μ, Adjunction.homEquiv_unit,
+    ← ihom.ihom_adjunction_counit A, ihomAdjunction_eq_restrictFullyFaithful adj A comm₁ hcomm₁,
+    hc, R.map_comp, R.map_comp]
   slice_lhs 2 4 =>
-    rw [← R.map_comp, ← R.map_comp, hcancel, R.map_id]
+    rw [← R.map_comp, ← R.map_comp, ← Category.assoc, ← hcomm₁, comm₁.hom_inv_id_app]
+    simp only [Functor.comp_obj, curriedTensor_obj_obj, R.map_id]
   rw [Category.id_comp (R.map _)]
   rw [R.map_comp, Adjunction.comp_counit_app, R.map_comp, Functor.comp_map, curriedTensor_obj_map,
     ihom.ihom_adjunction_counit, adj.unit_naturality_assoc, adj.unit_naturality_assoc,

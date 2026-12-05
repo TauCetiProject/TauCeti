@@ -31,6 +31,10 @@ convolution `(K ⋆ f) x = ∫ L (K t) (f (x - t)) dt` only sees `K` on the comp
 of two integrable functions exists almost everywhere and is integrable, and Young's inequality
 (`MeasureTheory.eLpNorm_convolution_le`) bounds it in `Lᵖ`.
 
+Finally, if the kernel `K` is continuous with compact support, the convolution `K ⋆ g p` is jointly
+continuous in the point and in a parameter `p` on which `g` depends continuously
+(`HasCompactSupport.continuousOn_uncurry_convolution_left`).
+
 ## References
 
 * E. H. Lieb and M. Loss, *Analysis*, 2nd ed., Theorem 4.2 (Young's inequality).
@@ -122,5 +126,33 @@ theorem _root_.HasCompactSupport.memLp_convolution_right_of_isBounded (hfc : Has
     indicator_convolution_eq_of_forall_sub_mem L (mem_image_sub_closedBall_prod hx))
 
 end Proper
+
+section Parametric
+
+variable [TopologicalSpace G] [AddGroup G] [IsTopologicalAddGroup G] [MeasurableSpace G]
+  [OpensMeasurableSpace G] {μ : Measure G} [IsFiniteMeasureOnCompacts μ]
+
+/-- **Joint continuity of the convolutions of a fixed compactly supported kernel with a family of
+functions.** If `K` is continuous with compact support and `(p, x) ↦ g p x` is continuous on
+`s ×ˢ univ`, then so is `(p, x) ↦ (K ⋆ g p) x`. In
+`MeasureTheory.continuousOn_convolution_right_with_param` the family has compact support
+instead. -/
+theorem _root_.HasCompactSupport.continuousOn_uncurry_convolution_left {P : Type*}
+    [TopologicalSpace P] {g : P → G → E'} {s : Set P} (hKc : HasCompactSupport K)
+    (hK : Continuous K) (hg : ContinuousOn (Function.uncurry g) (s ×ˢ univ)) :
+    ContinuousOn (Function.uncurry fun p ↦ K ⋆[L, μ] g p) (s ×ˢ univ) := by
+  have hf : ContinuousOn (Function.uncurry fun (q : P × G) t ↦ L (K t) (g q.1 (q.2 - t)))
+      ((s ×ˢ univ) ×ˢ univ) := by
+    have h : ContinuousOn (fun r : (P × G) × G ↦ g r.1.1 (r.1.2 - r.2)) ((s ×ˢ univ) ×ˢ univ) :=
+      hg.comp (f := fun r : (P × G) × G ↦ (r.1.1, r.1.2 - r.2)) (by fun_prop)
+        fun r hr ↦ ⟨hr.1.1, mem_univ _⟩
+    exact (L.continuous.comp (hK.comp continuous_snd)).continuousOn.clm_apply h
+  have h := continuousOn_integral_bilinear_of_locally_integrable_of_compact_support
+    (μ := μ) (g := fun _ : G ↦ (1 : ℝ)) (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F) hKc hf
+    (fun q t _ ht ↦ by simp [image_eq_zero_of_notMem_tsupport ht])
+    (integrableOn_const hKc.measure_lt_top.ne)
+  simpa [Function.uncurry_def, convolution_def] using h
+
+end Parametric
 
 end MeasureTheory

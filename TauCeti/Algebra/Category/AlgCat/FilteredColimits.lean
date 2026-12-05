@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.AlgCat.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 
 /-!
 # Filtered colimits of algebras: modules and tensor products

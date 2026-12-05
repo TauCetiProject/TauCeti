@@ -70,6 +70,8 @@ conjugation preserves absolute heights (`RingHom.absoluteHeight2_comp`).
   `K`-rational solutions in `𝓞_K^ι` with bounded product of heights.
 * `Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le`: a small nonzero `K`-rational
   solution when `[F : K] · #m < #ι`.
+* `Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le`: the same in logarithmic heights,
+  `h(x) ≤ log |discr K| / 2 + (∑ i, h₂(A i)) / (#ι - [F : K] · #m)`.
 
 ## References
 
@@ -322,5 +324,45 @@ theorem exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le (A : Matrix m ι F
         Real.rpow_le_rpow (subspaceHeight_pos W).le (subspaceHeight_ker_restrictScalars_comp_le A)
           (inv_nonneg.2 hk₀.le)
     _ = _ := by rw [← Real.rpow_mul hP, mul_inv]
+
+omit [LinearOrder ι] in
+/-- **Siegel's lemma relative to a field extension, in logarithmic heights.** Let `F / K` be an
+extension of number fields and let `A : Matrix m ι F` have fewer than `#ι / [F : K]` rows. Then
+`A x = 0` has a nonzero solution `x ∈ 𝓞_K^ι` with
+`h(x) ≤ log |discr K| / 2 + (∑ i, h₂(A i)) / (#ι - [F : K] #m)`,
+where `h` is the logarithmic height relative to `K` and `h₂` the relative logarithmic Arakelov
+height over `F`. This is `exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le` multiplied by
+`[K : ℚ]` in logarithms, the factor `(2 / π) ^ r₂` being at most one. -/
+theorem exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le (A : Matrix m ι F)
+    (hA : finrank K F * Fintype.card m < Fintype.card ι) :
+    ∃ x : ι → 𝓞 K, x ≠ 0 ∧ A *ᵥ (fun i ↦ algebraMap K F (x i)) = 0 ∧
+      Height.logHeight (fun i ↦ (x i : K)) ≤ Real.log |(discr K : ℝ)| / 2 +
+        (∑ i, arakelovLogHeight (A i)) /
+          (Fintype.card ι - finrank K F * Fintype.card m : ℕ) := by
+  obtain ⟨x, hx0, hAx, h⟩ := A.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le (K := K) hA
+  refine ⟨x, hx0, hAx, ?_⟩
+  set k : ℝ := ((Fintype.card ι - finrank K F * Fintype.card m : ℕ) : ℝ)
+  have hc : 0 < ∏ i, arakelovMulHeight (A i) :=
+    Finset.prod_pos fun i _ ↦ arakelovMulHeight_pos _
+  have hk : 0 < k := Nat.cast_pos.2 (Nat.sub_pos_of_lt hA)
+  have hD : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
+  have hdisc : (0 : ℝ) < |(discr K : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K))
+  have hsum : ∑ i, arakelovLogHeight (A i) = Real.log (∏ i, arakelovMulHeight (A i)) := by
+    simp only [arakelovLogHeight_eq_log_arakelovMulHeight]
+    exact (Real.log_prod fun i _ ↦ (arakelovMulHeight_pos _).ne').symm
+  have hlog := Real.log_le_log (absoluteProjectiveTupleHeight_pos _) h
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+    Real.log_rpow (by positivity), Real.log_rpow hdisc, Real.log_rpow hc] at hlog
+  -- The factor `(2 / π) ^ r₂` is at most `1`.
+  have h2π : (nrComplexPlaces K : ℝ) * Real.log (2 / Real.pi) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _)
+      (Real.log_nonpos (by positivity) ((div_le_one Real.pi_pos).2 Real.two_le_pi))
+  have := mul_le_mul_of_nonneg_left hlog hD.le
+  rw [logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight, hsum]
+  calc _ ≤ nrComplexPlaces K * Real.log (2 / Real.pi) + Real.log |(discr K : ℝ)| / 2 +
+        Real.log (∏ i, arakelovMulHeight (A i)) / k := by
+        convert this using 1
+        field_simp
+    _ ≤ _ := by linarith
 
 end Matrix

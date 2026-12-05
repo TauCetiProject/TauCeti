@@ -14,6 +14,7 @@ import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Topology.ContinuousMap.Bounded.ZeroAtInfty
 
 /-!
 # Schwartz functions in `Lᵖ`: extension of functionals, `L^∞`, uniform approximation, pairings
@@ -40,6 +41,8 @@ In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ 
 
 ## Main declarations
 
+* `SchwartzMap.toLp_zero`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
+  commutes with scalar multiplication, for every exponent `p`.
 * `SchwartzMap.toLp_top_eq_toLpTop`: `g.toLp ∞ μ` agrees with
   `BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction`.
 * `SchwartzMap.exists_strongDual_apply_toLp_eq_and_norm_le`: a linear functional on the Schwartz
@@ -66,6 +69,23 @@ open MeasureTheory Filter
 open scoped ENNReal SchwartzMap Topology
 
 namespace SchwartzMap
+
+section Linear
+
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither E F]
+  {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
+
+/-- The `Lᵖ` class of the zero Schwartz function is zero, for every exponent `p`. -/
+@[simp] theorem toLp_zero : (0 : 𝓢(E, F)).toLp p μ = 0 :=
+  MemLp.toLp_zero _
+
+/-- `SchwartzMap.toLp` commutes with scalar multiplication, for every exponent `p`. -/
+@[simp] theorem toLp_smul [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] (c : 𝕜)
+    (f : 𝓢(E, F)) : (c • f).toLp p μ = c • f.toLp p μ :=
+  MemLp.toLp_const_smul c _
+
+end Linear
 
 variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither E F]
@@ -166,13 +186,9 @@ theorem toLpTop_mem_closure_range_schwartz_toLp_top_iff {μ : Measure E}
     have hmem : f ∈ closure (Set.range fun g : 𝓢(E, F) ↦ g.toBoundedContinuousFunction) := by
       rwa [hiso.isUniformInducing.isInducing.closure_eq_preimage_closure_image, Set.mem_preimage,
         him]
-    have hsub :
-        (Set.range fun g : 𝓢(E, F) ↦ g.toBoundedContinuousFunction) ⊆
-          Set.range (ZeroAtInftyContinuousMap.toBCF : ZeroAtInftyContinuousMap E F → E →ᵇ F) :=
-      Set.range_subset_iff.2 fun g ↦ ⟨g.toZeroAtInfty, g.toZeroAtInfty_toBCF⟩
-    obtain ⟨h, hh⟩ := closure_minimal hsub ZeroAtInftyContinuousMap.isClosed_range_toBCF hmem
-    rw [← hh]
-    exact zero_at_infty h
+    refine BoundedContinuousFunction.tendsto_cocompact_of_mem_closure ?_ hmem
+    rintro _ ⟨g, rfl⟩
+    exact g.toZeroAtInfty.zero_at_infty'
   · intro hf
     refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
     obtain ⟨g, hpt⟩ := f.continuous.exists_schwartzMap_norm_sub_le hf (half_pos hε)

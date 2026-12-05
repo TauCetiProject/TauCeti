@@ -23,7 +23,9 @@ An affine point `(x, y)` has order two exactly when `ψ₂(x, y) = 0`, and the p
 characteristic.
 
 * Translation by `T` inverts `x - e` up to `c_T`: for an affine point `P = (x, y)` with `x ≠ e`,
-  `(x(P + T) - e)(x - e) = c_T`, and `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`.
+  `(x(P + T) - e)(x - e) = c_T`. For every affine point `P = (x, y)`,
+  `(y(P + T) - t)(x - e) = -(y - t + a₁(x - e))(x(P + T) - e)` and
+  `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`.
 * The `x`-coordinate of a double is `e` plus a square: for `P = (x, y)` with `ψ₂(x, y) ≠ 0`,
   `(x(2P) - e) ψ₂(x, y)² = ((x - e)² - c_T)²`.
 
@@ -40,6 +42,8 @@ of multiplication by `2` (Silverman X.1.4).
 * `WeierstrassCurve.Affine.Point.eq_zero_or_eq_or_exists_of_add_self_eq_zero`: a point `S` with
   `2S = O` is `O`, `T`, or a point of order two over another root.
 * `WeierstrassCurve.Affine.Point.xCoord_add_sub_mul_sub`: `(x(P + T) - e)(x - e) = c_T`.
+* `WeierstrassCurve.Affine.Point.yCoord_add_sub_mul_sub`:
+  `(y(P + T) - t)(x - e) = -(y - t + a₁(x - e))(x(P + T) - e)`.
 * `WeierstrassCurve.Affine.Point.evalEval_polynomialY_add_mul_sub`:
   `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`.
 * `WeierstrassCurve.Affine.Point.xCoord_add_self_sub_mul_sq`:
@@ -113,6 +117,24 @@ theorem Point.xCoord_add_sub_mul_sub (hT : W.Nonsingular e t) (hψ : W.polynomia
   apply mul_left_cancel₀ (sub_ne_zero.2 hx)
   simp only [addX]
   linear_combination h₁ - h₂ + (ℓ * (x - e) + (y - t) + W.a₁ * (x - e)) * key - (y - t) * hψ
+
+/-- **The `y`-coordinate of a translate by a point of order two**: if `T = (e, t)` has
+`ψ₂(e, t) = 0` and `P = (x, y)` is any affine point, then
+`(y(P + T) - t)(x - e) = -(y - t + a₁(x - e))(x(P + T) - e)`. -/
+theorem Point.yCoord_add_sub_mul_sub (hT : W.Nonsingular e t) (hψ : W.polynomialY.evalEval e t = 0)
+    (h : W.Nonsingular x y) :
+    ((some x y h + some e t hT).yCoord - t) * (x - e) =
+      -(y - t + W.a₁ * (x - e)) * ((some x y h + some e t hT).xCoord - e) := by
+  by_cases hx : x = e
+  · subst hx
+    obtain rfl := Y_eq_of_evalEval_polynomialY_eq_zero hT.1 hψ h.1
+    simp
+  have key : (y - t) / (x - e) * (x - e) = y - t := div_mul_cancel₀ _ (sub_ne_zero.2 hx)
+  rw [evalEval_polynomialY] at hψ
+  rw [add_of_X_ne hx, xCoord_some, yCoord_some, slope_of_X_ne hx]
+  set ℓ := (y - t) / (x - e)
+  simp only [addY, addX, negAddY, negY]
+  linear_combination (x - (ℓ ^ 2 + W.a₁ * ℓ - W.a₂ - x - e)) * key - (x - e) * hψ
 
 /-- **`ψ₂` under translation by a point of order two**: if `T = (e, t)` has `ψ₂(e, t) = 0` and
 `P = (x, y)` is any affine point, then `ψ₂(P + T)(x - e) = -ψ₂(P)(x(P + T) - e)`. -/

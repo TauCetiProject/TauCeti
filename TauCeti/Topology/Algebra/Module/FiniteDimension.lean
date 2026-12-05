@@ -227,7 +227,7 @@ coordinate. -/
 @[simp]
 theorem apply_predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) (ℓ : F →L[𝕜] 𝕜) :
     ℓ (b.predualVector i) = b.repr ℓ i := by
-  simpa only [predualVector, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [predualVector, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.toContinuousLinearMap_coe, Basis.coord_apply, ContinuousLinearMap.coe_coe] using
     Module.apply_evalEquiv_symm_apply 𝕜 F ℓ.toLinearMap
       ((b.coord i).comp LinearMap.toContinuousLinearMap.toLinearMap)

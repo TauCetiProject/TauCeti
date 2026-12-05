@@ -15,7 +15,7 @@ import TauCeti.GroupTheory.OrderOfElement.Basic
 
 For `k ≥ 1`, an odd residue modulo `2^(t+k)` raised to `2^k` equals `1` precisely when its
 reduction modulo `2^t` is `1` or `-1`. Avoiding these two classes thus gives a divisibility
-bound for the multiplicative order at higher levels.
+bound for the multiplicative order at higher levels, including for arbitrary integer inputs.
 -/
 
 public section
@@ -106,5 +106,42 @@ theorem two_pow_succ_dvd_orderOf_neg_natCast {a n t k : ℕ}
   have hd := Nat.prime_two.pow_succ_dvd_orderOf_of_pow_ne_one horder hne
   rw [← orderOf_units] at hd
   simpa only [u, Units.val_neg, coe_unitOfCoprime] using hd
+
+/-- If `a` is neither sign of `1` modulo `2 ^ e`, its multiplicative order modulo `2 ^ n`
+is divisible by `2 ^ (n + 1 - e)`. For a nonunit residue the order is zero. -/
+theorem two_pow_sub_dvd_orderOf_intCast {a : ℤ} {e n : ℕ}
+    (hminus : ¬ (2 : ℤ) ^ e ∣ a - 1) (hplus : ¬ (2 : ℤ) ^ e ∣ a + 1) :
+    2 ^ (n + 1 - e) ∣ orderOf (a : ZMod (2 ^ n)) := by
+  by_cases hen : n < e
+  · simp [Nat.sub_eq_zero_of_le (by omega : n + 1 ≤ e)]
+  have he : 0 < e := Nat.pos_of_ne_zero (by rintro rfl; simp at hminus)
+  let b := (-(a : ZMod (2 ^ n))).val
+  have hb : (b : ZMod (2 ^ n)) = -(a : ZMod (2 ^ n)) := natCast_zmod_val _
+  by_cases hb₀ : b = 0
+  · have hz : (a : ZMod (2 ^ n)) = 0 := by simpa [hb₀, eq_comm] using hb
+    have : Nontrivial (ZMod (2 ^ n)) := nontrivial_iff.mpr
+      (one_lt_pow₀ (by decide : 1 < (2 : ℕ)) (by omega : n ≠ 0)).ne'
+    simp [hz]
+  have hreduce : (b : ZMod (2 ^ e)) = -(a : ZMod (2 ^ e)) := by
+    simpa only [map_natCast, map_neg, map_intCast] using
+      congrArg (castHom (pow_dvd_pow 2 (by omega : e ≤ n)) (ZMod (2 ^ e))) hb
+  have hbminus : ¬ 2 ^ e ∣ b - 1 := by
+    intro h
+    apply hplus
+    have hz := (natCast_eq_zero_iff (b - 1) (2 ^ e)).mpr h
+    rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hb₀), Nat.cast_one, hreduce,
+      sub_eq_zero, neg_eq_iff_eq_neg] at hz
+    have hd := (intCast_zmod_eq_zero_iff_dvd (a + 1) (2 ^ e)).mp (by simp [hz])
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using hd
+  have hbplus : ¬ 2 ^ e ∣ b + 1 := by
+    intro h
+    apply hminus
+    have hz := (natCast_eq_zero_iff (b + 1) (2 ^ e)).mpr h
+    rw [Nat.cast_add, Nat.cast_one, hreduce, neg_add_eq_sub, sub_eq_zero] at hz
+    have hd := (intCast_zmod_eq_zero_iff_dvd (a - 1) (2 ^ e)).mp (by simp [hz.symm])
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using hd
+  have hd := two_pow_succ_dvd_orderOf_neg_natCast (k := n - e)
+    (n := 2 ^ n) (by rw [Nat.add_sub_of_le (by omega : e ≤ n)]) hbminus hbplus
+  simpa only [hb, neg_neg, show n - e + 1 = n + 1 - e by omega] using hd
 
 end ZMod

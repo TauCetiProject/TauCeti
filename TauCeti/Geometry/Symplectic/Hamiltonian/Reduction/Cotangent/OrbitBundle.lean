@@ -80,6 +80,9 @@ by `TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap` and
 
 * `TauCeti.CotangentBundle.fibrationReducedSpaceDiffeomorph_mk`: the diffeomorphism sends the
   orbit of a covector in `μ⁻¹(c)` to its image under the fibration reduction map.
+* `TauCeti.CotangentBundle.mpullback_prod_symplecticForm_eq_of_comp_eq`:
+  a smooth map out of a quotient of the level that lifts the fibration reduction map pulls the
+  Sternberg form back to the descended canonical form.
 * `TauCeti.CotangentBundle.mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm`:
   **cotangent bundle reduction at an arbitrary value**, the diffeomorphism pulls the Sternberg
   form back to the reduced symplectic form.
@@ -215,6 +218,40 @@ theorem mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm [IsMani
   · exact mpullback_fibrationReductionMap_comp_prod_symplecticForm hρ hρc hβc hf hz
   · exact Prod.ext ((lift_pullbackFibrationReductionMap hσ _).trans
       (fst_fibrationReductionMap _).symm) (snd_fibrationReductionMap (ρ := ρ) _).symm
+
+/-- **Recognizing the reduced form in the pullback picture.** Let `ρ`, `ρ_c`, `σ` and `β_c` be as in
+`TauCeti.CotangentBundle.mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm`, and `f`
+a smooth family of covectors `p` at `q` such that `p + α_q` vanishes on the vertical tangent
+vectors of `ρ`. Let `κ : X → R` be a surjective smooth submersion and `η` a two-form on `R` with
+`κ^* η = f^* ω`. Then a smooth map `Φ : R → σ^* T*B` with `Φ ∘ κ` equal to the fibration reduction
+map along `f` pulls the restriction of `pr₁^* ω_B + pr₂^* β_c` back to `η`. -/
+theorem mpullback_prod_symplecticForm_eq_of_comp_eq
+    [IsManifold IBc ∞ Bc] [IsManifold IX ∞ X]
+    [ContMDiffVectorBundle ∞ (EB →L[ℝ] ℝ) ((σ : Bc → B) *ᵖ fun x : B ↦ TangentSpace IB x →L[ℝ] ℝ)
+      IBc]
+    {ER HR : Type*} [NormedAddCommGroup ER] [NormedSpace ℝ ER] [TopologicalSpace HR]
+    {IR : ModelWithCorners ℝ ER HR} {R : Type*} [TopologicalSpace R] [ChartedSpace HR R]
+    [IsManifold IR ∞ R]
+    (hρ : IsSubmersion I IB ∞ ρ) (hρc : ContMDiff I IBc ∞ ρc) (hσ' : ContMDiff IBc IB ∞ σ)
+    (hσ : ∀ q, σ (ρc q) = ρ q) {βc : SmoothTwoForm IBc Bc}
+    (hβc : SmoothForm.mpullback ρc hρc βc = mextDerivₗ I 1 α)
+    {f : X → CotangentBundle I Q} (hf : ContMDiff IX (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ f)
+    (hz : ∀ x v, mfderiv I IB ρ (f x).proj v = 0 → (f x).snd v + α.val (f x).proj ![v] = 0)
+    {κ : X → R} (hκ : IsSubmersion IX IR ∞ κ) (hκs : Surjective κ) {η : SmoothTwoForm IR R}
+    (hη : SmoothForm.mpullback κ hκ.contMDiff η = SmoothForm.mpullback f hf (symplecticForm I Q))
+    {Φ : R → TotalSpace (EB →L[ℝ] ℝ) ((σ : Bc → B) *ᵖ fun x : B ↦ TangentSpace IB x →L[ℝ] ℝ)}
+    (hΦ : ContMDiff IR (IBc.prod 𝓘(ℝ, EB →L[ℝ] ℝ)) ∞ Φ)
+    (hΦκ : ∀ x, Φ (κ x) = pullbackFibrationReductionMap I IB ρ ρc σ α (f x)) :
+    SmoothForm.mpullback Φ hΦ
+        (SmoothForm.mpullback (fun w ↦ (Pullback.lift σ w, w.proj))
+          ((Bundle.Pullback.contMDiff_lift σ hσ').prodMk (contMDiff_proj _))
+          (SmoothTwoForm.prod (symplecticForm IB B) βc)) = η := by
+  -- Pulling back along `κ` is injective, and `Φ ∘ κ` is the fibration reduction map along `f`.
+  refine SmoothForm.mpullback_injective_of_surjective hκ.contMDiff hκs
+    (hκ.surjective_mfderiv (by simp)) ?_
+  rw [SmoothForm.mpullback_mpullback, hη, SmoothForm.mpullback_congr (f := Φ ∘ κ) _
+    (contMDiff_pullbackFibrationReductionMap_comp hρ hρc hσ' hσ hf hz le_rfl) (funext hΦκ)]
+  exact mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm hρ hρc hσ' hσ hβc hf hz
 
 end Smooth
 
@@ -597,17 +634,11 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
       (h.mem_levelSubMulAction.1 z.property)
   have hp := h.isSubmersion_quotientMk_levelSubMulAction hreg hn d
   intro β hβ η hη
-  -- Pulling back along the orbit projection `π` is injective, and the diffeomorphism composed with
-  -- `π` is the fibration reduction map into `σ^* T*(Q ⧸ G)` on the level.
-  refine SmoothForm.mpullback_injective_of_surjective hp.contMDiff Quotient.mk_surjective
-    (hp.surjective_mfderiv (by simp)) (((SmoothForm.mpullback_mpullback _ _ _
-      (fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d).contMDiff _).trans ?_).trans hη.symm)
-  exact (SmoothForm.mpullback_congr _ (contMDiff_pullbackFibrationReductionMap_comp
-    ProperSMul.isSubmersion_quotientMk hρc hσ' (Subgroup.orbitRelQuotientContinuousMap_mk _) hi hz
-    le_rfl) (funext (fibrationReducedSpaceDiffeomorph_mk hreg hn d)) _).trans
-    (mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm
-      ProperSMul.isSubmersion_quotientMk hρc hσ' (Subgroup.orbitRelQuotientContinuousMap_mk _) hβ hi
-      hz)
+  -- The diffeomorphism composed with the orbit projection is the fibration reduction map into
+  -- `σ^* T*(Q ⧸ G)` on the level.
+  exact mpullback_prod_symplecticForm_eq_of_comp_eq
+    ProperSMul.isSubmersion_quotientMk hρc hσ' (Subgroup.orbitRelQuotientContinuousMap_mk _) hβ hi
+    hz hp Quotient.mk_surjective hη _ (fibrationReducedSpaceDiffeomorph_mk hreg hn d)
 
 end ReducedSpace
 

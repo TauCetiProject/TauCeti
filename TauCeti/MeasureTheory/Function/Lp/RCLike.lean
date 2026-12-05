@@ -15,11 +15,14 @@ import TauCeti.Analysis.RCLike.Basic
 
 Every `f : Lp 𝕜 p μ` over a real or complex field `𝕜` decomposes into its real and imaginary parts
 in `Lp ℝ p μ` via `RCLike.reCLM.compLp`, `RCLike.imCLM.compLp`, and `RCLike.ofRealCLM.compLp`
-(`MeasureTheory.Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM`), with
-`RCLike.reCLM.compLp` and `RCLike.imCLM.compLp` norm-nonincreasing and `RCLike.ofRealCLM.compLp`
-isometric. Consequently, any `𝕜`-linear map `T : Lp 𝕜 p μ → Lp 𝕜 q ν` (`1 ≤ q`) that intertwines an
-operator `T₀ : Lp ℝ p μ → Lp ℝ q ν` of norm at most `C` along `RCLike.ofRealCLM.compLp` satisfies
-`‖T f‖ ≤ 2 * C * ‖f‖` (`TauCeti.norm_apply_le_two_mul_of_compLp_ofRealCLM`).
+(`MeasureTheory.Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM`), and the parts of
+`c • f` are computed by `MeasureTheory.Lp.reCLM_compLp_smul` and
+`MeasureTheory.Lp.imCLM_compLp_smul`. The maps
+`RCLike.reCLM.compLp` and `RCLike.imCLM.compLp` are norm-nonincreasing and
+`RCLike.ofRealCLM.compLp` is isometric. Consequently, any `𝕜`-linear map
+`T : Lp 𝕜 p μ → Lp 𝕜 q ν` (`1 ≤ q`) that intertwines an operator `T₀ : Lp ℝ p μ → Lp ℝ q ν` of
+norm at most `C` along `RCLike.ofRealCLM.compLp` satisfies `‖T f‖ ≤ 2 * C * ‖f‖`
+(`TauCeti.norm_apply_le_two_mul_of_compLp_ofRealCLM`).
 
 In `L²` the cast preserves inner products, `⟪f, g⟫_𝕜 = ⟪f, g⟫_ℝ` for real `f` and `g`
 (`MeasureTheory.Lp.inner_ofRealCLM_compLp`), and the real and imaginary parts of the inner product
@@ -56,6 +59,40 @@ theorem ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM (f : Lp 𝕜 p 
   rw [hadd, Pi.add_apply, hsmul, Pi.smul_apply, smul_eq_mul, hu, hre, hv, him]
   simp only [RCLike.ofRealCLM_apply, RCLike.reCLM_apply, RCLike.imCLM_apply]
   rw [mul_comm, RCLike.re_add_im]
+
+/-- The real part of `c • f` in `Lp 𝕜 p μ` is `re c` times the real part of `f` minus `im c` times
+its imaginary part. -/
+theorem reCLM_compLp_smul (c : 𝕜) (f : Lp 𝕜 p μ) :
+    (RCLike.reCLM (K := 𝕜)).compLp (c • f) =
+      RCLike.re c • (RCLike.reCLM (K := 𝕜)).compLp f -
+        RCLike.im c • (RCLike.imCLM (K := 𝕜)).compLp f := by
+  refine Lp.ext ?_
+  filter_upwards [(RCLike.reCLM (K := 𝕜)).coeFn_compLp (c • f), Lp.coeFn_smul c f,
+    Lp.coeFn_sub (RCLike.re c • (RCLike.reCLM (K := 𝕜)).compLp f)
+      (RCLike.im c • (RCLike.imCLM (K := 𝕜)).compLp f),
+    Lp.coeFn_smul (RCLike.re c) ((RCLike.reCLM (K := 𝕜)).compLp f),
+    Lp.coeFn_smul (RCLike.im c) ((RCLike.imCLM (K := 𝕜)).compLp f),
+    (RCLike.reCLM (K := 𝕜)).coeFn_compLp f, (RCLike.imCLM (K := 𝕜)).coeFn_compLp f]
+    with x h₁ h₂ h₃ h₄ h₅ h₆ h₇
+  simp only [*, Pi.sub_apply, Pi.smul_apply]
+  simp [RCLike.mul_re]
+
+/-- The imaginary part of `c • f` in `Lp 𝕜 p μ` is `re c` times the imaginary part of `f` plus
+`im c` times its real part. -/
+theorem imCLM_compLp_smul (c : 𝕜) (f : Lp 𝕜 p μ) :
+    (RCLike.imCLM (K := 𝕜)).compLp (c • f) =
+      RCLike.re c • (RCLike.imCLM (K := 𝕜)).compLp f +
+        RCLike.im c • (RCLike.reCLM (K := 𝕜)).compLp f := by
+  refine Lp.ext ?_
+  filter_upwards [(RCLike.imCLM (K := 𝕜)).coeFn_compLp (c • f), Lp.coeFn_smul c f,
+    Lp.coeFn_add (RCLike.re c • (RCLike.imCLM (K := 𝕜)).compLp f)
+      (RCLike.im c • (RCLike.reCLM (K := 𝕜)).compLp f),
+    Lp.coeFn_smul (RCLike.re c) ((RCLike.imCLM (K := 𝕜)).compLp f),
+    Lp.coeFn_smul (RCLike.im c) ((RCLike.reCLM (K := 𝕜)).compLp f),
+    (RCLike.reCLM (K := 𝕜)).coeFn_compLp f, (RCLike.imCLM (K := 𝕜)).coeFn_compLp f]
+    with x h₁ h₂ h₃ h₄ h₅ h₆ h₇
+  simp only [*, Pi.add_apply, Pi.smul_apply]
+  simp [RCLike.mul_im]
 
 /-- Taking the real part in `Lp 𝕜 p μ` does not increase the norm. -/
 theorem norm_reCLM_compLp_le (f : Lp 𝕜 p μ) : ‖(RCLike.reCLM (K := 𝕜)).compLp f‖ ≤ ‖f‖ := by

@@ -20,7 +20,9 @@ on the right, so it preserves the vanishing of that coefficient.
 The derivative of `p.scaleRoots s` is `(derivative p).scaleRoots s` up to the factor
 `s ^ (natDegree p - 1 - natDegree p')`, so scaling the roots by a unit preserves separability.
 This is how a separable polynomial over a valued field is given integral coefficients without
-losing separability.
+losing separability. Over a commutative semiring without zero divisors, scaling the roots by a
+unit defines a multiplicative automorphism `Polynomial.scaleRootsMulEquiv` of `R[X]`, and hence
+preserves irreducibility (`Irreducible.scaleRoots`).
 -/
 
 public section
@@ -99,5 +101,28 @@ theorem Separable.scaleRoots {p : R[X]} (hp : p.Separable) {s : R} (hs : IsUnit 
     (p.scaleRoots s).Separable := by
   rw [Separable, derivative_scaleRoots, isCoprime_mul_unit_left_right (isUnit_C.mpr (hs.pow _))]
   exact isCoprime_scaleRoots _ _ s hs hp
+
+/-- Scaling the roots of polynomials over a commutative semiring without zero divisors by a unit
+`a : Rˣ` is a multiplicative automorphism of `R[X]`. -/
+noncomputable def scaleRootsMulEquiv [NoZeroDivisors R] (a : Rˣ) : R[X] ≃* R[X] where
+  toFun p := p.scaleRoots (a : R)
+  invFun p := p.scaleRoots (a⁻¹ : Rˣ)
+  left_inv p := by simp [← scaleRoots_mul]
+  right_inv p := by simp [← scaleRoots_mul]
+  map_mul' p q := mul_scaleRoots_of_noZeroDivisors p q a
+
+@[simp]
+theorem scaleRootsMulEquiv_apply [NoZeroDivisors R] (a : Rˣ) (p : R[X]) :
+    scaleRootsMulEquiv a p = p.scaleRoots (a : R) := by rfl
+
+@[simp]
+theorem scaleRootsMulEquiv_symm_apply [NoZeroDivisors R] (a : Rˣ) (p : R[X]) :
+    (scaleRootsMulEquiv a).symm p = p.scaleRoots (a⁻¹ : Rˣ) := by rfl
+
+/-- **Scaling the roots by a unit preserves irreducibility.** -/
+theorem _root_.Irreducible.scaleRoots [NoZeroDivisors R] {p : R[X]} (hp : Irreducible p)
+    {s : R} (hs : IsUnit s) : Irreducible (p.scaleRoots s) := by
+  obtain ⟨a, rfl⟩ := hs
+  exact hp.map (scaleRootsMulEquiv a)
 
 end Polynomial

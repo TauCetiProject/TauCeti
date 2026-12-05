@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
 # Cyclic groups
@@ -39,6 +40,9 @@ by the powers of a generator.
 * `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
   element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
   and an element `g : G` with `f g = y`.
+* `MonoidHom.bijective_mul_symm_ofAdd`: for `ψ` multiplying the integers by `d ≠ 0` under
+  equivalences with `Multiplicative ℤ`, the powers `tⁱ`, `0 ≤ i < |d|`, of the element `t`
+  corresponding to `1` are a transversal of the image of `ψ`: every integer is uniquely `d k + i`.
 * `Subgroup.card_le_card_mul_of_forall_pow_eq_one`: if `G ⧸ T` is cyclic, a subgroup of a finite
   commutative group `G` all of whose elements satisfy `x ^ e = 1` has at most `Nat.card T * e`
   elements.
@@ -173,3 +177,34 @@ theorem card_le_card_mul_of_forall_pow_eq_one {G : Type*} [CommGroup G] [Finite 
   exact (Subgroup.card_ker_mul_card_range f).symm.trans_le (Nat.mul_le_mul hker hrange)
 
 end Subgroup
+
+namespace MonoidHom
+
+variable {M N : Type*} [Monoid M] [Monoid N] (ψ : M →* N) (WM : M ≃* Multiplicative ℤ)
+  (WN : N ≃* Multiplicative ℤ) {d : ℤ}
+
+private theorem toAdd_mul_symm_ofAdd (hψ : ∀ g, (WN (ψ g)).toAdd = d * (WM g).toAdd) (i : ℕ)
+    (m : M) : (WN (ψ m * WN.symm (.ofAdd (i : ℤ)))).toAdd = d * (WM m).toAdd + i := by
+  rw [map_mul, MulEquiv.apply_symm_apply, toAdd_mul, hψ, toAdd_ofAdd]
+
+/-- **The powers `tⁱ`, `0 ≤ i < |d|`, are a transversal of the image of multiplication by `d`.**
+For `ψ : M →* N` multiplying the integers by `d ≠ 0` under `M ≅ ℤ ≅ N`, every element of `N` is
+uniquely `ψ m * tⁱ` with `0 ≤ i < |d|`, where `t` is the element of `N` corresponding to `1`:
+every integer is uniquely `d k + i`. -/
+theorem bijective_mul_symm_ofAdd (hd : d ≠ 0) (hψ : ∀ g, (WN (ψ g)).toAdd = d * (WM g).toAdd) :
+    Function.Bijective fun im : Σ _ : Fin d.natAbs, M ↦ ψ im.2 * WN.symm (.ofAdd (im.1 : ℤ)) := by
+  have : NeZero d.natAbs := ⟨Int.natAbs_ne_zero.mpr hd⟩
+  have hs : IsUnit d.sign := Int.isUnit_iff.mpr (by rcases hd.lt_or_gt with h | h <;> simp [h])
+  -- `(i, m) ↦ d k + i` with `k` the integer of `m` is `(k', i) ↦ k' |d| + i` after `k ↦ sign d * k`
+  let e : (Σ _ : Fin d.natAbs, M) ≃ N :=
+    ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)).trans <|
+      (Equiv.prodCongr ((WM.toEquiv.trans Multiplicative.toAdd).trans hs.unit.mulLeft)
+        (Equiv.refl _)).trans <|
+      (Int.divModEquiv d.natAbs).symm.trans (Multiplicative.ofAdd.trans WN.symm.toEquiv)
+  convert e.bijective with im
+  apply WN.injective
+  apply Multiplicative.toAdd.injective
+  rw [toAdd_mul_symm_ofAdd ψ WM WN hψ]
+  simp [e, mul_right_comm _ _ |d|, Int.sign_mul_abs]
+
+end MonoidHom

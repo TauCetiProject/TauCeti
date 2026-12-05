@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Valuation characterization and normaliser of pro-`p` Iwahori subgroups
@@ -31,8 +35,11 @@ transvection membership properties:
 * `ValuationSubring.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul` and
   `ValuationSubring.exists_map_iwahoriOne_split`: Iwahori factorization and uniform dominant
   splitting of elements of `I₁`.
-* `TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne`: every diagonal entry of `g ∈ I₁`
-  has valuation `1`.
+* `TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne` and
+  `TauCeti.valuation_eq_one_of_diagGL_mem_map_iwahoriOne`: every diagonal entry of `g ∈ I₁`
+  (in particular each entry `t i` of `diagGL t ∈ I₁`) has valuation `1`.
+* `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
+  lies in `A.valuation.dominantDiagSubmonoid m`.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne_iff`: a transvection `1 + c E_{ij}`
   (`i ≠ j`) lies in `I₁` iff `v(c) ≤ 1` when `i < j`, and `v(c) < 1` when `j < i`.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne`: the sufficient condition `v w < 1`, or
@@ -43,6 +50,10 @@ transvection membership properties:
   entries share a common valuation.
 * `ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne`: for a uniformizer `ϖ` and
   `a : Fin N`, `permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a` conjugates `I₁` into `I₁`.
+* `ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne`: over a field `K` with a
+  multiplicatively Archimedean valuation subring `A` and `s : m → Kˣ` with strictly increasing
+  entry valuations, conjugating an upper-triangular `u : GL m K` with diagonal entries congruent
+  to `1` modulo the maximal ideal by `diagGL (s ^ k)` eventually lands in `I₁`.
 
 ## References
 
@@ -54,6 +65,11 @@ transvection membership properties:
   `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.conj_finCycle_inv_mul_diagGL_mem_proIwahori`.
+* `ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne` is adapted from the
+  pro-`p` Iwahori contraction step of `New.IsExponent.eventually_apply_diagGL_pow_eq_zero` in
+  `src/Lib/LocalGL/Iwahori/SortedExponents.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
+  `[MulArchimedean A.ValueGroupˣ]`.
 -/
 
 public section
@@ -223,6 +239,22 @@ theorem valuation_diag_eq_one_of_mem_map_iwahoriOne {g : GL m K}
   obtain ⟨-, -, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hg
   simpa [add_sub_cancel] using A.valuation.map_one_add_of_lt (hdiag i)
 
+/-- Every entry `t i` of a diagonal matrix `diagGL t` in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`
+has valuation `1`. -/
+theorem valuation_eq_one_of_diagGL_mem_map_iwahoriOne {t : m → Kˣ}
+    (ht : diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) (i : m) :
+    A.valuation (t i : K) = 1 := by
+  simpa [diagGL_coe] using valuation_diag_eq_one_of_mem_map_iwahoriOne ht i
+
+/-- A diagonal matrix lying in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)` is dominant, since all
+its diagonal entries have valuation `1`. -/
+theorem diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne {t : m → Kˣ}
+    (ht : diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    diagGL t ∈ A.valuation.dominantDiagSubmonoid m :=
+  (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j _ ↦
+    ((valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht i).trans
+      (valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht j).symm).le
+
 /-- A transvection `1 + c E_{ij}` (`i ≠ j`) lies in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`
 iff `A.valuation c ≤ 1` when `i < j` and `A.valuation c < 1` when `j < i`. -/
 theorem transvectionUnit_mem_map_iwahoriOne_iff {i j : m} (hij : i ≠ j)
@@ -332,10 +364,8 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
   have hentry (i j : Fin N) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
-    have h1 : n⁻¹ * k * n = diagGL s⁻¹ * (permutationGL π * k * (permutationGL π)⁻¹) *
-        (diagGL s⁻¹)⁻¹ := by simp [n, map_inv, mul_assoc]
-    rw [h1, diagGL_mul_mul_inv_apply, permutationGL_mul_mul_inv, Equiv.coe_reindexGL,
-      Matrix.submatrix_apply]; simp [π, sub_eq_add_neg]
+    simpa [n, π, sub_eq_add_neg] using
+      TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply π⁻¹ s k i j
   have hsame {i j : Fin N} (h : a ≤ i ↔ a ≤ j) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
@@ -363,5 +393,33 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
     · rw [hsame h]; exact hklow (hsub_lt (.inr ⟨h, hji⟩))
     · have hi : a ≤ i := by by_contra hi; exact hji.not_gt ((not_le.mp hi).trans_le (by tauto))
       exact hhi_nhj hi (fun hj ↦ h ⟨fun _ ↦ hj, fun _ ↦ hi⟩)
+
+/-- Conjugating an upper-triangular `u : GL m K` whose diagonal entries are congruent to `1` modulo
+the maximal ideal of a valuation subring `A` with `[MulArchimedean A.ValueGroupˣ]` by powers
+`diagGL (s ^ k)` of a strictly dominant diagonal matrix eventually lands in the pro-`p` Iwahori
+subgroup `I₁`. -/
+theorem _root_.ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne
+    [MulArchimedean A.ValueGroupˣ] {s : m → Kˣ}
+    (hs : StrictMono fun i ↦ A.valuation (s i : K)) {u : GL m K}
+    (hu_tri : (u : Matrix m m K).IsUpperTriangular)
+    (hu_diag : ∀ i, A.valuation (u i i - 1) < 1) :
+    ∀ᶠ k : ℕ in Filter.atTop,
+      diagGL (s ^ k) * u * (diagGL (s ^ k))⁻¹ ∈
+        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  filter_upwards [A.valuation.eventually_map_mul_pow_le_one hs fun i j ↦ u i j] with k hk
+  rw [mem_map_iwahoriOne_iff]
+  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ ?_⟩
+  · rcases lt_trichotomy i j with hij | rfl | hji
+    · rw [diagGL_mul_mul_inv_apply]
+      simpa only [Pi.pow_apply, Units.val_pow_eq_pow_val, inv_pow, Units.val_inv_eq_inv_val] using
+        hk hij
+    · rw [diagGL_mul_mul_inv_apply_self]
+      simpa only [add_sub_cancel] using (A.valuation.map_one_add_of_lt (hu_diag i)).le
+    · rw [diagGL_mul_mul_inv_apply, hu_tri hji, mul_zero, zero_mul, map_zero]
+      exact zero_le_one
+  · rw [diagGL_mul_mul_inv_apply, hu_tri hji, mul_zero, zero_mul, map_zero]
+    exact zero_lt_one
+  · rw [diagGL_mul_mul_inv_apply_self]
+    exact hu_diag i
 
 end TauCeti
