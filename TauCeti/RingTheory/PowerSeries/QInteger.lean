@@ -15,15 +15,15 @@ import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 
 Viewing a polynomial as a power series commutes with taking `q`-integers
 (`Polynomial.coe_qInteger`). Write `t` for the variable and `q = 1 + t`. The `q`-integer
-`[n]_{1 + t}` has constant coefficient `[n]_1 = n`, so it is a nonzerodivisor of `R⟦t⟧` over a
-domain of characteristic zero for `n ≠ 0`.
+`[n]_{1 + t}` has constant coefficient `[n]_1 = n`, so it is a nonzerodivisor of `R⟦t⟧` when `R`
+has no zero divisors and `(n : R) ≠ 0`.
 
 ## Main results
 
 * `Polynomial.coe_qInteger`: the power series of the polynomial `[n]_q` is `[n]_q`.
 * `TauCeti.constantCoeff_qInteger_one_add_X`: the constant coefficient of `[n]_{1 + t}` is `n`.
-* `TauCeti.isRegular_qInteger_one_add_X`: over a domain of characteristic zero, `[n]_{1 + t}` is a
-  nonzerodivisor for `n ≠ 0`.
+* `TauCeti.isRegular_qInteger_one_add_X`: if `R` has no zero divisors, `[n]_{1 + t}` is a
+  nonzerodivisor for `(n : R) ≠ 0`.
 -/
 
 public section
@@ -49,13 +49,13 @@ theorem constantCoeff_qInteger_one_add_X (n : ℕ) :
     PowerSeries.constantCoeff (QCrys.qInteger (1 + PowerSeries.X : R⟦X⟧) n) = n := by
   simp [QCrys.map_qInteger]
 
-/-- Over a domain of characteristic zero, `[n]_{1 + t}` is a nonzerodivisor of `R⟦t⟧` for
-`n ≠ 0`, its constant coefficient being `n ≠ 0`. -/
-theorem isRegular_qInteger_one_add_X [IsDomain R] [CharZero R] {n : ℕ} (hn : n ≠ 0) :
+/-- If `R` has no zero divisors, `[n]_{1 + t}` is a nonzerodivisor of `R⟦t⟧` whenever
+`(n : R) ≠ 0`, this being its constant coefficient. -/
+theorem isRegular_qInteger_one_add_X [NoZeroDivisors R] {n : ℕ} (hn : (n : R) ≠ 0) :
     IsRegular (QCrys.qInteger (1 + PowerSeries.X : R⟦X⟧) n) :=
   IsRegular.of_ne_zero' fun h ↦ by
     have h0 := congrArg PowerSeries.constantCoeff h
     rw [constantCoeff_qInteger_one_add_X, map_zero] at h0
-    exact hn (by exact_mod_cast h0)
+    exact hn h0
 
 end TauCeti

@@ -73,7 +73,8 @@ variable (p) in
 `TauCeti.DeltaRing.qDeRham` with `φ(q) = q ^ p` (Bhatt and Scholze, Example 2.20 (2)). -/
 def qDeRham : letI := DeltaRing.qDeRham p; Prism p ℤ_[p]⟦X⟧ :=
   letI := DeltaRing.qDeRham p
-  ofIsDistinguished (isRegular_qInteger_one_add_X hp.out.ne_zero) isDistinguished_qInteger_qDeRham
+  ofIsDistinguished (isRegular_qInteger_one_add_X (Nat.cast_ne_zero.mpr hp.out.ne_zero))
+    isDistinguished_qInteger_qDeRham
     (isDerivedComplete_powerSeries p
       (by rw [constantCoeff_qInteger_one_add_X]; exact Ideal.mem_span_singleton_self _))
 
