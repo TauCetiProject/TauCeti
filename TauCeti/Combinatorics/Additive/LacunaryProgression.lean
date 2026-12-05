@@ -320,24 +320,30 @@ private theorem exists_lacunary_iterate {K R : ℝ} (hK : 1 ≤ K) {A : ℕ → 
       simp only [univ_eq_empty, prod_empty, one_mul, add_zero]
       exact_mod_cast card_le_card fun z hz ↦ mem_filter.2 ⟨hTA hz, hT z hz⟩
 
+/-- A symmetric progression has a point of norm at most `R` if and only if `R ≥ 0`. -/
+private theorem card_filter_norm_le_pos_iff (v : ι → ℂ) (N : ι → ℕ) {R : ℝ} :
+    0 < #{x ∈ symmetricGAP v N | ‖x‖ ≤ R} ↔ 0 ≤ R := by
+  refine ⟨fun h ↦ ?_, fun hR ↦
+    card_pos.2 ⟨0, mem_filter.2 ⟨zero_mem_symmetricGAP v N, by simpa using hR⟩⟩⟩
+  obtain ⟨x, hx⟩ := card_pos.1 h
+  exact (norm_nonneg x).trans (mem_filter.1 hx).2
+
 /-- The points of norm at most `R` of a progression `Q` are at most `324` times as many as the
 points of norm at most `R / 4` of `Q - Q`, by covering the disc of radius `R` with `324` discs of
 radius `R / 8`. -/
 private theorem card_filter_norm_le_le_mul_card_filter (v : ι → ℂ) (N : ι → ℕ) (R : ℝ) :
     #{x ∈ symmetricGAP v N | ‖x‖ ≤ R} ≤
       324 * #{x ∈ symmetricGAP v (N + N) | ‖x‖ ≤ R / 4} := by
-  set B := {x ∈ symmetricGAP v N | ‖x‖ ≤ R}
   -- for `R < 0` there are no such points
   rcases lt_or_ge R 0 with hR | hR
-  · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ ↦ by linarith [norm_nonneg x])]
+  · rw [Nat.eq_zero_of_not_pos (mt (card_filter_norm_le_pos_iff v N).1 hR.not_ge)]
     exact Nat.zero_le _
+  set B := {x ∈ symmetricGAP v N | ‖x‖ ≤ R}
   have hRn : ‖(R : ℂ)‖ = R := by rw [Complex.norm_real, Real.norm_of_nonneg hR]
   have h := Complex.card_le_card_filter_norm_le_mul_of_abs_im_div_le (A := B) (w := (R : ℂ))
     (δ := 1 / 8) (s := 1) (by norm_num) fun z hz ↦ by
       have hzR : ‖z‖ ≤ ‖(R : ℂ)‖ := by rw [hRn]; exact (mem_filter.1 hz).2
-      refine ⟨hzR, (Complex.abs_im_le_norm _).trans ?_⟩
-      rw [Complex.norm_div]
-      exact div_le_one_of_le₀ hzR (norm_nonneg _)
+      exact ⟨hzR, Complex.abs_im_div_le_one_of_norm_le hzR⟩
   -- the short differences of points of `B` lie in `Q - Q`
   have hsub : #{x ∈ B - B | ‖x‖ ≤ 2 * (1 / 8) * ‖(R : ℂ)‖} ≤
       #{x ∈ symmetricGAP v (N + N) | ‖x‖ ≤ R / 4} := by
@@ -515,11 +521,9 @@ private theorem exists_lacunary_dyadic (v : ι → ℂ) (N : ι → ℕ) {K R : 
   have hK : 1 < K := by
     have : (1 : ℝ) ≤ L := by exact_mod_cast hL1
     linarith
-  have hR : 0 ≤ R := by
-    by_contra hR
-    rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ ↦ by linarith [norm_nonneg x]),
-      mul_zero] at hn
-    exact Nat.not_lt_zero _ hn
+  have hR : 0 ≤ R := (card_filter_norm_le_pos_iff v N).1 (Nat.pos_of_ne_zero fun h0 ↦ by
+    rw [h0, mul_zero] at hn
+    exact Nat.not_lt_zero _ hn)
   set M : ι → ℕ := fun i ↦ N i / 2 ^ n
   have hM : 2 ^ n • M ≤ N := fun i ↦ by simpa [M] using Nat.mul_div_le (N i) (2 ^ n)
   have hA (j : ℕ) : symmetricGAP v (2 ^ j • M) - symmetricGAP v (2 ^ j • M) ⊆
@@ -553,6 +557,12 @@ private theorem exists_lacunary_dyadic (v : ι → ℂ) (N : ι → ℕ) {K R : 
         simpa using hcount.trans (mul_le_mul_of_nonneg_left hfilt hprod)
     _ = _ := by ring
 
+/-- The ratio threshold `2 ^ (3 r + 9)` of the lacunarity algorithm is at least `512`. -/
+private theorem le_of_two_pow_le {K : ℝ} {r : ℕ} (hK : 2 ^ (3 * r + 9) ≤ K) : 512 ≤ K :=
+  le_trans (by
+    calc (512 : ℝ) = 2 ^ 9 := by norm_num
+      _ ≤ 2 ^ (3 * r + 9) := pow_le_pow_right₀ (by norm_num) (by omega)) hK
+
 /-- The lacunarity algorithm with the least budget `n` that the termination bound rules out. For
 `K ≥ 2 ^ (3 r + 9)` it returns `d ≤ n` lacunary vectors with secondary vectors, together with the
 counting bound up to the covering factor `(3 · 2 ^ n) ^ r` and the minimality bound on `n`. -/
@@ -570,17 +580,14 @@ private theorem exists_lacunary_run (v : ι → ℂ) (N : ι → ℕ) {K R : ℝ
   set r := Fintype.card ι
   set Q := symmetricGAP v N
   set cB := #{x ∈ Q | ‖x‖ ≤ R}
-  have h512 : (512 : ℝ) ≤ K := le_trans (by
-    calc (512 : ℝ) = 2 ^ 9 := by norm_num
-      _ ≤ 2 ^ (3 * r + 9) := pow_le_pow_right₀ (by norm_num) (by omega)) hK
+  have h512 : (512 : ℝ) ≤ K := le_of_two_pow_le hK
   set L := ⌊(K - 1) / 4⌋₊
   have hL : 4 * (L : ℝ) ≤ K - 1 := by
     have := Nat.floor_le (show 0 ≤ (K - 1) / 4 by linarith)
     linarith
   have hL' : (K - 1) / 4 < L + 1 := Nat.lt_floor_add_one _
   have hL1 : 1 ≤ L := Nat.le_floor (by push_cast; linarith)
-  have hcB : 0 < cB :=
-    card_pos.2 ⟨0, mem_filter.2 ⟨zero_mem_symmetricGAP v N, by simpa using hR⟩⟩
+  have hcB : 0 < cB := (card_filter_norm_le_pos_iff v N).2 hR
   have hcBQ : cB ≤ #Q := card_le_card (filter_subset _ _)
   have hpow : 1 ≤ (L + 2) ^ r := Nat.one_le_pow _ _ (by omega)
   -- the least budget `n` that the termination bound rules out
@@ -637,9 +644,7 @@ private theorem le_mul_pow_of_run {K P cB cQ : ℝ} {r n d : ℕ} (hK : 2 ^ (3 *
 private theorem prod_le_of_norm_le {K : ℝ} (hK : 1 ≤ K) {d : ℕ} {w w' : Fin d → ℂ}
     (hw : ∀ i, ‖w' i‖ ≤ ‖w i‖) :
     ∏ i, 24 * K * (1 + K * |(w' i / w i).im|) ≤ (48 * K ^ 2) ^ d := by
-  have hs (i : Fin d) : |(w' i / w i).im| ≤ 1 := (Complex.abs_im_le_norm _).trans (by
-    rw [Complex.norm_div]
-    exact div_le_one_of_le₀ (hw i) (norm_nonneg _))
+  have hs (i : Fin d) : |(w' i / w i).im| ≤ 1 := Complex.abs_im_div_le_one_of_norm_le (hw i)
   calc ∏ i, 24 * K * (1 + K * |(w' i / w i).im|) ≤ ∏ _i : Fin d, 48 * K ^ 2 :=
         prod_le_prod₀ (fun i _ ↦ by positivity) fun i _ ↦ by
           nlinarith [hs i, abs_nonneg (w' i / w i).im]
@@ -662,11 +667,8 @@ private theorem exists_lacunary_of_le (v : ι → ℂ) (N : ι → ℕ) {K R : �
   set r := Fintype.card ι
   set Q := symmetricGAP v N
   set cB := #{x ∈ Q | ‖x‖ ≤ R}
-  have h512 : (512 : ℝ) ≤ K := le_trans (by
-    calc (512 : ℝ) = 2 ^ 9 := by norm_num
-      _ ≤ 2 ^ (3 * r + 9) := pow_le_pow_right₀ (by norm_num) (by omega)) hK
-  have hcB : (0 : ℝ) < cB := Nat.cast_pos.2
-    (card_pos.2 ⟨0, mem_filter.2 ⟨zero_mem_symmetricGAP v N, by simpa using hR⟩⟩)
+  have h512 : (512 : ℝ) ≤ K := le_of_two_pow_le hK
+  have hcB : (0 : ℝ) < cB := Nat.cast_pos.2 ((card_filter_norm_le_pos_iff v N).2 hR)
   have hcBQ : (cB : ℝ) ≤ #Q := Nat.cast_le.2 (card_le_card (filter_subset _ _))
   set P := ∏ i, 24 * K * (1 + K * |(w' i / w i).im|)
   have hcount' := le_mul_pow_of_run hK hcB (prod_nonneg fun i _ ↦ by positivity)
@@ -688,12 +690,12 @@ private theorem exists_lacunary_of_le (v : ι → ℂ) (N : ι → ℕ) {K R : �
       mul_zero, add_zero, mul_one]
     simp only [univ_eq_empty, prod_empty, pow_zero, mul_one] at hcount'
     calc (#Q : ℝ) ≤ 3 ^ r * 2 ^ (r * (2 * r + 3)) * cB := hcount'
+      _ = 3 ^ r * 2 ^ (r * (2 * r + 3)) * 1 * cB := by ring
       _ ≤ 3 ^ r * 2 ^ (r * (2 * r + 9)) * (24 * K) * cB := by
-          refine mul_le_mul_of_nonneg_right ?_ hcB.le
-          calc (3 : ℝ) ^ r * 2 ^ (r * (2 * r + 3)) = 3 ^ r * 2 ^ (r * (2 * r + 3)) * 1 := by ring
-            _ ≤ 3 ^ r * 2 ^ (r * (2 * r + 9)) * (24 * K) :=
-              mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ one_le_two (by nlinarith))
-                (by positivity)) (by linarith) zero_le_one (by positivity)
+          gcongr
+          · norm_num
+          · omega
+          · linarith
   · refine ⟨d, w, w', hmem, hlac, hnorm, ?_, hcrude'⟩
     have hC : (3 : ℝ) ^ r * 2 ^ (r * (2 * r + 3)) ≤ (3 ^ r * 2 ^ (r * (2 * r + 3))) ^ d :=
       le_self_pow₀ (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num))

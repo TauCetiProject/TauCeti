@@ -26,6 +26,7 @@ rectangle aligned with `w`, of side `2 ‖w‖` along `w` and side `2 s ‖w‖`
   integers `j`, `k` gives a grid point `δ (j + k i)` within distance `δ` of `u`, for `δ > 0`.
 * `Complex.exists_isCover_setOf_norm_le_abs_im_div_le`: the points `z` with `‖z‖ ≤ ‖w‖` and
   `|Im (z / w)| ≤ s` are covered at radius `δ ‖w‖` by at most `(2 / δ + 2) (2 s / δ + 2)` points.
+* `Complex.abs_im_div_le_one_of_norm_le`: `|Im (z / w)| ≤ 1` whenever `‖z‖ ≤ ‖w‖`.
 * `Complex.card_le_card_filter_norm_le_mul_of_abs_im_div_le`: a finite set `A` of such points has
   at most `(2 / δ + 2) (2 s / δ + 2)` times as many elements as there are differences of elements
   of `A` of norm at most `2 δ ‖w‖`.
@@ -120,6 +121,11 @@ theorem exists_isCover_setOf_norm_le_abs_im_div_le (w : ℂ) {δ : ℝ≥0} (hδ
         = ‖w‖ * ‖z / w - δ * ((round ((z / w).re / δ) : ℂ) + round ((z / w).im / δ) * I)‖ := by
           rw [← Complex.norm_mul, mul_sub, ← hz, mul_assoc]
       _ ≤ ‖w‖ * δ := mul_le_mul_of_nonneg_left (norm_sub_mul_round_le _ hδ') (norm_nonneg w)
+
+/-- Points no longer than `w` satisfy `|Im (z / w)| ≤ 1`. So for `s ≥ 1` the condition
+`|Im (z / w)| ≤ s` holds on the whole closed disc of radius `‖w‖`. -/
+theorem abs_im_div_le_one_of_norm_le {z w : ℂ} (h : ‖z‖ ≤ ‖w‖) : |(z / w).im| ≤ 1 :=
+  (abs_im_le_norm _).trans (by rw [Complex.norm_div]; exact div_le_one_of_le₀ h (norm_nonneg _))
 
 open Finset in
 open scoped Pointwise in
