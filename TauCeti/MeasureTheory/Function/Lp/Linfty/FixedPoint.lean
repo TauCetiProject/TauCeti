@@ -55,9 +55,10 @@ theorem exists_ae_eq_and_norm_le_of_ae_norm_sub_le [CompleteSpace E] {V : Lp E �
     rwa [h₁, Pi.sub_apply, h₂, h₃]
   set z := ContractingWith.fixedPoint Φ hΦ
   have hz : Φ z = z := hΦ.fixedPoint_isFixedPt
+  simp only [Φ] at hz
   refine ⟨z, ?_, ?_⟩
   · have h := (hV z).coeFn_toLp
-    rw [show (hV z).toLp _ = z from hz] at h
+    rw [hz] at h
     exact h.symm
   · have hd := hΦ.dist_fixedPoint_le 0
     rw [dist_zero_left, dist_zero_left] at hd

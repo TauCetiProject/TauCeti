@@ -327,16 +327,12 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
     have hres := Measure.restrict_mono (hball x hx) (le_refl mu)
     filter_upwards [hloc h ha hb hc hb_bound hc_bound (hf.mono_measure hres)
       (hF.mono_measure hres) hu hR (hball x hx) hβR hγR] with y hy
-    have hQ : √(∫ y in ball x R, W1p.value u y ^ 2 ∂mu) ≤
-        √(∫ y in Omega, W1p.value u y ^ 2 ∂mu) :=
-      Real.sqrt_le_sqrt (setIntegral_mono_set (Lp.memLp (W1p.value u)).integrable_sq
-        (ae_of_all _ fun x => sq_nonneg _) (hball x hx).eventuallySubset)
-    refine hy.trans (mul_le_mul_of_nonneg_left (add_le_add
-      (mul_le_mul_of_nonneg_left hQ (Real.rpow_nonneg hR.le _))
-      (div_le_div_of_nonneg_right (add_le_add
-        (mul_le_mul_of_nonneg_left (lpNorm_mono_measure hf hres) (Real.rpow_nonneg hR.le _))
-        (mul_le_mul_of_nonneg_left (lpNorm_mono_measure hF hres) (Real.rpow_nonneg hR.le _)))
-        hlam.le)) hD.le)
+    -- The comparison of the norms on `B(x, R)` with those on `Ω` is the case `κ = 1` of the
+    -- sub-ball rescaling.
+    exact hy.trans (by
+      simpa only [div_one, Real.one_rpow, mul_one] using
+        mul_rpow_mul_sqrt_add_div_le_mul (κ := 1) hR le_rfl hlam hD.le hrn hqn (hball x hx)
+          subset_rfl hf hF)
   -- The constant at the radius `R / 2` is the case `N = 1` of the one for `c ≥ 0`, and
   -- `γR²/λ ≤ max σ 0`.
   have hconst := mul_div_rpow_mul_add_le_mul_one_add (N := 1) (n := n) hα1 hC₁.le hD.le le_rfl hR
