@@ -148,17 +148,14 @@ noncomputable def positivePolynomialLoopToPolynomialLoop :
 /-- The homomorphism `L_poly⁺G(R) → L_poly G(R)` is the inclusion
 `TauCeti.Cocharacter.ofPolyPoint` of points over `R[t]` into points over `R[t, t⁻¹]`. -/
 lemma positivePolynomialLoopToPolynomialLoop_app_hom (R : CommAlgCat.{w} k) :
-    ((positivePolynomialLoopToPolynomialLoop k H).app R).hom = Cocharacter.ofPolyPoint R :=
-  MonoidHom.ext fun g ↦ (mapPoints_apply ((CommAlgCat.toLaurent k).app R) g).trans <| by
-    rw [CommAlgCat.toLaurent_app_hom]
-    exact (Cocharacter.ofPolyPoint_apply _ g).symm
+    ((positivePolynomialLoopToPolynomialLoop k H).app R).hom = Cocharacter.ofPolyPoint R := by
+  rw [positivePolynomialLoopToPolynomialLoop, whiskerRight_pointsFunctor_app_hom,
+    CommAlgCat.toLaurent_app_hom, Cocharacter.ofPolyPoint_def]
 
 /-- A positive polynomial loop is determined by the polynomial loop it defines. -/
 theorem positivePolynomialLoopToPolynomialLoop_app_injective (R : CommAlgCat.{w} k) :
-    Function.Injective ((positivePolynomialLoopToPolynomialLoop k H).app R) := by
-  have h := Cocharacter.ofPolyPoint_injective (R := k) (H := H) R
-  rw [← positivePolynomialLoopToPolynomialLoop_app_hom] at h
-  exact h
+    Function.Injective ((positivePolynomialLoopToPolynomialLoop k H).app R) :=
+  whiskerRight_pointsFunctor_app_injective (CommAlgCat.toLaurent_app_injective k R)
 
 /-- The natural homomorphism `L_poly⁺G → L⁺G` induced by the inclusion `R[t] → R⟦t⟧`. -/
 noncomputable def positivePolynomialLoopToPositiveLoop :
@@ -169,17 +166,14 @@ noncomputable def positivePolynomialLoopToPositiveLoop :
 `R[t] → R⟦t⟧`. -/
 lemma positivePolynomialLoopToPositiveLoop_app_hom (R : CommAlgCat.{w} k) :
     ((positivePolynomialLoopToPositiveLoop k H).app R).hom =
-      AlgHom.mapValue ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) :=
-  MonoidHom.ext fun g ↦ (mapPoints_apply ((CommAlgCat.coeToPowerSeries k).app R) g).trans <| by
-    rw [CommAlgCat.coeToPowerSeries_app_hom]
-    exact (AlgHom.mapValue_apply _ g).symm
+      AlgHom.mapValue ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) := by
+  rw [positivePolynomialLoopToPositiveLoop, whiskerRight_pointsFunctor_app_hom,
+    CommAlgCat.coeToPowerSeries_app_hom]
 
 /-- A positive polynomial loop is determined by the positive formal loop it defines. -/
 theorem positivePolynomialLoopToPositiveLoop_app_injective (R : CommAlgCat.{w} k) :
-    Function.Injective ((positivePolynomialLoopToPositiveLoop k H).app R) := by
-  have h := AlgHom.mapValue_injective (H := H) (CommAlgCat.coeToPowerSeries_app_injective k R)
-  rw [CommAlgCat.coeToPowerSeries_app_hom, ← positivePolynomialLoopToPositiveLoop_app_hom] at h
-  exact h
+    Function.Injective ((positivePolynomialLoopToPositiveLoop k H).app R) :=
+  whiskerRight_pointsFunctor_app_injective (CommAlgCat.coeToPowerSeries_app_injective k R)
 
 /-- The natural homomorphism `L_poly G → LG` induced by the inclusion `R[t, t⁻¹] → R⸨t⸩`. -/
 noncomputable def polynomialLoopToLoop : polynomialLoopGroup.{u, v, w} k H ⟶ loopGroup k H :=
@@ -189,17 +183,13 @@ noncomputable def polynomialLoopToLoop : polynomialLoopGroup.{u, v, w} k H ⟶ l
 `R[t, t⁻¹] → R⸨t⸩`. -/
 lemma polynomialLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
     ((polynomialLoopToLoop k H).app R).hom =
-      AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom (R := R) k) :=
-  MonoidHom.ext fun g ↦ (mapPoints_apply ((CommAlgCat.toLaurentSeries k).app R) g).trans <| by
-    rw [CommAlgCat.toLaurentSeries_app_hom]
-    exact (AlgHom.mapValue_apply _ g).symm
+      AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom (R := R) k) := by
+  rw [polynomialLoopToLoop, whiskerRight_pointsFunctor_app_hom, CommAlgCat.toLaurentSeries_app_hom]
 
 /-- A polynomial loop is determined by the formal loop it defines. -/
 theorem polynomialLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
-    Function.Injective ((polynomialLoopToLoop k H).app R) := by
-  have h := AlgHom.mapValue_injective (H := H) (CommAlgCat.toLaurentSeries_app_injective k R)
-  rw [CommAlgCat.toLaurentSeries_app_hom, ← polynomialLoopToLoop_app_hom] at h
-  exact h
+    Function.Injective ((polynomialLoopToLoop k H).app R) :=
+  whiskerRight_pointsFunctor_app_injective (CommAlgCat.toLaurentSeries_app_injective k R)
 
 /-- The square of inclusions of loop groups commutes: a positive polynomial loop defines the same
 formal loop through `L_poly G` and through `L⁺G`. -/
@@ -210,6 +200,14 @@ theorem positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop :
   rw [positivePolynomialLoopToPolynomialLoop, polynomialLoopToLoop,
     positivePolynomialLoopToPositiveLoop, positiveLoopToLoop, ← Functor.whiskerRight_comp,
     ← Functor.whiskerRight_comp, CommAlgCat.toLaurent_comp_toLaurentSeries]
+
+/-- The square of inclusions of loop groups commutes on each positive polynomial loop. -/
+theorem positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop_app_apply
+    (R : CommAlgCat.{w} k) (g : (positivePolynomialLoopGroup k H).obj R) :
+    (polynomialLoopToLoop k H).app R ((positivePolynomialLoopToPolynomialLoop k H).app R g) =
+      (positiveLoopToLoop k H).app R ((positivePolynomialLoopToPositiveLoop k H).app R g) :=
+  ConcreteCategory.congr_hom
+    (NatTrans.congr_app (positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop k H) R) g
 
 /-- **Polynomial loops meet positive formal loops in positive polynomial loops.** A polynomial loop
 `g ∈ G(R[t, t⁻¹])` is a positive formal loop, in `G(R⟦t⟧)`, exactly when it is a positive
@@ -260,9 +258,11 @@ noncomputable def positivePolynomialLoopEvalZero :
 /-- Evaluation at `t = 0` on `G(R[t])` is `TauCeti.Cocharacter.evalZeroPoint`. -/
 lemma positivePolynomialLoopEvalZero_app_hom (R : CommAlgCat.{w} k) :
     ((positivePolynomialLoopEvalZero k H).app R).hom = Cocharacter.evalZeroPoint R :=
-  MonoidHom.ext fun g ↦ (mapPoints_apply ((CommAlgCat.polynomialEvalZero k).app R) g).trans <| by
+  -- Composing with the left unitor does not change the component.
+  (whiskerRight_pointsFunctor_app_hom (CommAlgCat.polynomialEvalZero k) R).trans <| by
     rw [CommAlgCat.polynomialEvalZero_app_hom]
-    exact (Cocharacter.evalZeroPoint_apply _ g).symm
+    exact MonoidHom.ext fun g ↦
+      (AlgHom.mapValue_apply _ g).trans (Cocharacter.evalZeroPoint_apply _ g).symm
 
 /-- The **constant loops** `G(R) → G(R[t])`, natural in `R`. -/
 noncomputable def constantPositivePolynomialLoop :
@@ -273,9 +273,11 @@ noncomputable def constantPositivePolynomialLoop :
 /-- The constant loops `G(R) → G(R[t])` are `TauCeti.Cocharacter.constPolyPoint`. -/
 lemma constantPositivePolynomialLoop_app_hom (R : CommAlgCat.{w} k) :
     ((constantPositivePolynomialLoop k H).app R).hom = Cocharacter.constPolyPoint R :=
-  MonoidHom.ext fun g ↦ (mapPoints_apply ((CommAlgCat.polynomialC k).app R) g).trans <| by
+  -- Composing with the left unitor does not change the component.
+  (whiskerRight_pointsFunctor_app_hom (CommAlgCat.polynomialC k) R).trans <| by
     rw [CommAlgCat.polynomialC_app_hom]
-    exact (Cocharacter.constPolyPoint_apply _ g).symm
+    exact MonoidHom.ext fun g ↦
+      (AlgHom.mapValue_apply _ g).trans (Cocharacter.constPolyPoint_apply _ g).symm
 
 /-- Evaluation at `t = 0` retracts the constant loops: `G(R)` is a natural retract of
 `G(R[t])`. -/
@@ -294,9 +296,7 @@ noncomputable def polynomialLoopCosetToLoopCoset :
       CategoryTheory.cosetPresheaf.{w'} (positiveLoopToLoop k H) :=
   CategoryTheory.cosetPresheaf.map (polynomialLoopToLoop k H) fun R g ⟨q, hq⟩ ↦
     ⟨(positivePolynomialLoopToPositiveLoop k H).app R q, by
-      rw [← hq, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-        ← positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop, NatTrans.comp_app,
-        ConcreteCategory.comp_apply]⟩
+      rw [← hq, positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop_app_apply]⟩
 
 /-- The comparison of loop cosets sends the coset of a polynomial loop to the coset of the formal
 loop it defines. -/
