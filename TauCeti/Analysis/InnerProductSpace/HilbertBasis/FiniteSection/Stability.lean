@@ -157,18 +157,6 @@ theorem tendsto_finiteSection_solution (h : IsStableSequence (T.finiteSection b)
   exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
     (hM.mono fun n ⟨hu, hn⟩ ↦ norm_finiteSection_solution_sub_le hu hn x) hP
 
-/-- Convergence of the finite-section method, stated for the right-hand side: if the finite
-sections of `T` are stable, then the zero extensions of the solutions of `Aₙ xₙ = Pₙ y` converge
-to `T⁻¹ y`. -/
-theorem tendsto_finiteSection_solution_ringInverse (h : IsStableSequence (T.finiteSection b))
-    (y : H) :
-    Tendsto
-      (fun n ↦ b.finiteInclusion n (Ring.inverse (T.finiteSection b n) (b.coordinateCutoff n y)))
-      atTop (𝓝 (Ring.inverse T y)) := by
-  have hy : T (Ring.inverse T y) = y :=
-    apply_ringInverse_apply (isUnit_of_isStableSequence_finiteSection h) y
-  simpa only [hy] using tendsto_finiteSection_solution h (Ring.inverse T y)
-
 end ContinuousLinearMap
 
 namespace HilbertBasis
