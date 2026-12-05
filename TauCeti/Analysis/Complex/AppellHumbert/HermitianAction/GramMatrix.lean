@@ -152,14 +152,20 @@ theorem isHermitian_gramMatrix {ι : Type*} (b : Basis ι ℂ V) {a : R} (ha : I
     (gramMatrix F B b a).IsHermitian := by
   rw [Matrix.IsHermitian, h.gramMatrix_conjTranspose, ha.star_eq]
 
+/-- If `F a` is injective, then `gramMatrix F B b (star a * a)` is positive definite. -/
+theorem posDef_gramMatrix_star_mul {ι : Type*} [Finite ι] (b : Basis ι ℂ V) {a : R}
+    (ha : Function.Injective (F a)) :
+    (gramMatrix F B b (star a * a)).PosDef :=
+  have := Fintype.ofFinite ι
+  Matrix.PosDef.of_dotProduct_mulVec_pos
+    (h.isHermitian_gramMatrix b (by simp [IsSelfAdjoint])) fun x hx ↦ by
+      rw [h.star_dotProduct_mulVec_gramMatrix, map_mul, mul_apply_eq_comp, ← h.apply_map]
+      exact h.apply_self_pos fun h0 ↦ hx (b.equivFun.symm.injective (ha (by simpa using h0)))
+
 /-- The Gram matrix `gramMatrix F B b 1` of `B` itself is positive definite. -/
 theorem posDef_gramMatrix_one {ι : Type*} [Finite ι] (b : Basis ι ℂ V) :
-    (gramMatrix F B b 1).PosDef :=
-  have := Fintype.ofFinite ι
-  Matrix.PosDef.of_dotProduct_mulVec_pos (h.isHermitian_gramMatrix b (IsSelfAdjoint.one R))
-    fun x hx ↦ by
-      rw [h.star_dotProduct_mulVec_gramMatrix, map_one, one_apply_eq_self]
-      exact h.apply_self_pos fun h0 ↦ hx (b.equivFun.symm.injective (by simpa using h0))
+    (gramMatrix F B b 1).PosDef := by
+  simpa using h.posDef_gramMatrix_star_mul b (a := 1) (by simpa using Function.injective_id)
 
 /-- For a Hermitian action, `conj (det (F (star c))) = det (F c)`. -/
 theorem conj_det_star_eq_det (c : R) :
@@ -204,16 +210,6 @@ theorem det_neg_gramMatrix_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
       (-1 : ℂ) ^ Fintype.card ι * (gramMatrix F B b a).det *
         conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) := by
   rw [Matrix.det_neg, det_gramMatrix_mul, h.conj_det_star_eq_det, mul_assoc]
-
-/-- If `F a` is injective, then `gramMatrix F B b (star a * a)` is positive definite. -/
-theorem posDef_gramMatrix_star_mul {ι : Type*} [Finite ι] (b : Basis ι ℂ V) {a : R}
-    (ha : Function.Injective (F a)) :
-    (gramMatrix F B b (star a * a)).PosDef :=
-  have := Fintype.ofFinite ι
-  Matrix.PosDef.of_dotProduct_mulVec_pos
-    (h.isHermitian_gramMatrix b (by simp [IsSelfAdjoint])) fun x hx ↦ by
-      rw [h.star_dotProduct_mulVec_gramMatrix, map_mul, mul_apply_eq_comp, ← h.apply_map]
-      exact h.apply_self_pos fun h0 ↦ hx (b.equivFun.symm.injective (ha (by simpa using h0)))
 
 /-- Whenever `c` commutes with `star c` and `F (c - star c)` is injective, the matrix
 `-gramMatrix F B b ((c - star c) * c)` is strictly accretive. -/
