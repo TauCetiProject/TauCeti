@@ -125,7 +125,7 @@ attribute [local instance] HasUniqueDiv.of_module_rat
 
 /-- On rational Fock algebras the zero-form Heisenberg construction is the complete
 differential-algebra vertex algebra of its creation translation derivation. -/
-theorem formalVertexAxioms_zero_eq_translation :
+theorem formalVertexAxioms_zero_eq_formalVertexAxioms_translation :
     formalVertexAxioms (0 : LinearMap.BilinForm R H) (by simp) =
       (translation (R := R) (H := H)).formalVertexAxioms := by
   apply FormalVertexAxioms.ext
