@@ -382,18 +382,18 @@ section FiberHomotopyEquiv
 
 open unitInterval
 
-/-- Positive radii `r i` shrink to positive radii `r' i` whose open balls about the origin lie in
-the balls of radius `r i` and in sets `t i` containing the closed ball of radius `√(2ε)`, namely
-`r' i = min (r i) √(2ε)`. This fits the reference charts of Milnor's comparison over `P`, whose
-targets contain the closed ball of radius `√(2ε)`, to the common balls of radius `r i` of
-`TauCeti.exists_homotopy_morseFamilyCharacteristicMap_polarFactor`. -/
-theorem exists_pos_ball_subset_ball_and_subset (hε : 0 < ε) {r : ι → ℝ} (hr : ∀ i, 0 < r i)
-    {t : ι → Set (EuclideanSpace ℝ (Fin n))} (ht : ∀ i, closedBall 0 √(2 * ε) ⊆ t i) :
-    ∃ r' : ι → ℝ, (∀ i, 0 < r' i) ∧
-      (∀ i, ball (0 : EuclideanSpace ℝ (Fin n)) (r' i) ⊆ ball 0 (r i)) ∧
-      ∀ i, ball (0 : EuclideanSpace ℝ (Fin n)) (r' i) ⊆ t i :=
-  ⟨fun i ↦ min (r i) √(2 * ε), fun i ↦ lt_min (hr i) (Real.sqrt_pos.2 (by positivity)),
-    fun i ↦ ball_subset_ball (min_le_left _ _), fun i ↦
+/-- Positive radii `r i` shrink to positive radii `r' i` whose open balls about `x` lie in the
+balls of radius `r i` and in sets `t i` containing the closed ball of radius `ρ > 0` about `x`,
+namely `r' i = min (r i) ρ`. With `ρ = √(2ε)` this fits the reference charts of Milnor's comparison
+over `P`, whose targets contain the closed ball of radius `√(2ε)`, to the common balls of radius
+`r i` of `TauCeti.exists_homotopy_morseFamilyCharacteristicMap_polarFactor`. -/
+theorem exists_pos_ball_subset_ball_and_subset {X : Type*} [PseudoMetricSpace X] {x : X} {ρ : ℝ}
+    (hρ : 0 < ρ) {r : ι → ℝ} (hr : ∀ i, 0 < r i) {t : ι → Set X}
+    (ht : ∀ i, closedBall x ρ ⊆ t i) :
+    ∃ r' : ι → ℝ, (∀ i, 0 < r' i) ∧ (∀ i, ball x (r' i) ⊆ ball x (r i)) ∧
+      ∀ i, ball x (r' i) ⊆ t i :=
+  ⟨fun i ↦ min (r i) ρ, fun i ↦ lt_min (hr i) hρ, fun _ ↦ ball_subset_ball (min_le_left _ _),
+    fun i ↦
       (ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))).trans (ht i)⟩
 
 /-- **Milnor's cell attachment theorem over a compact parameter space.** Let `f` be smooth, and let
@@ -451,7 +451,8 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
       closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ' i).target :=
     closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hballφ i)
   -- Compare on balls of radius at most `√(2ε)`, which lie in the targets of the charts `φ i`.
-  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hε hr hballφ
+  obtain ⟨r', hr', hsub, hsubφ⟩ :=
+    exists_pos_ball_subset_ball_and_subset (Real.sqrt_pos.2 (by positivity)) hr hballφ
   -- Milnor's left inverse `g` of the comparison map of `φ`.
   obtain ⟨g, hg, ⟨H⟩⟩ :=
     exists_morseCellAttachment_deformation hfs φ hφ k hk hε hballφ hfφ hcompact hcrit
@@ -654,7 +655,8 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily [CompactSpac
       closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target :=
     closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hballφ i)
   -- Compare on balls of radius at most `√(2ε)`, which lie in the targets of the charts `φ i`.
-  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hε hr hballφ
+  obtain ⟨r', hr', hsub, hsubφ⟩ :=
+    exists_pos_ball_subset_ball_and_subset (Real.sqrt_pos.2 (by positivity)) hr hballφ
   -- The critical points in the band are centres of the charts `φ i`, at the level `c`.
   have hreg (x : M) (hx₁ : c - ε ≤ f x) (hx₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
     have hx := mem_criticalPoints_iff_mfderiv_eq_zero.2 h0
