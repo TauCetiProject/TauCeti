@@ -43,9 +43,9 @@ greatest polygon below `a`, and the envelope is monotone on admissible sequences
 * `TauCeti.ConvexSeq.coe_sup`, `TauCeti.ConvexSeq.iSup_apply`: suprema are pointwise.
 * `TauCeti.ConvexSeq.coe_inf`, `TauCeti.ConvexSeq.coe_iInf`: infima are envelopes of pointwise
   infima.
-* `TauCeti.ConvexSeq.isLUB_sSup`, `TauCeti.ConvexSeq.isGLB_sInf`: the suprema of nonempty sets
-  and the infima of sets bounded below, giving the instance
-  `ConditionallyCompleteLattice TauCeti.ConvexSeq`.
+* `ConditionallyCompleteLattice TauCeti.ConvexSeq`: nonempty sets have least upper bounds
+  (`isLUB_csSup`) and nonempty sets bounded below have greatest lower bounds (`isGLB_csInf`).
+* `TauCeti.ConvexSeq.sInf_empty`: the infimum of the empty set is the empty polygon.
 * `TauCeti.ConvexSeq.isGreatest_envelope`: for admissible `a`, the envelope of `a` is the
   greatest polygon below `a`.
 * `TauCeti.ConvexSeq.monotoneOn_envelope`: the envelope is monotone on admissible sequences.
@@ -216,12 +216,6 @@ protected theorem sSup_apply (S : Set ConvexSeq) (n : ℕ) : sSup S n = ⨆ P : 
 protected theorem iSup_apply {ι : Sort*} (f : ι → ConvexSeq) (n : ℕ) : (⨆ i, f i) n = ⨆ i, f i n :=
   iSup_range' (fun P : ConvexSeq => P n) f
 
-/-- A nonempty set of polygons has the pointwise supremum as its least upper bound. -/
-protected theorem isLUB_sSup (hS : S.Nonempty) : IsLUB S (sSup S) := by
-  have := hS.to_subtype
-  exact ⟨fun P hP n => le_ciSup (f := fun P : S => (P : ConvexSeq) n) (OrderTop.bddAbove _) ⟨P, hP⟩,
-    fun Q hQ n => ciSup_le fun P => hQ P.property n⟩
-
 /-! ### Infima -/
 
 /-- The infimum of two polygons is the lower convex envelope of their pointwise minimum. -/
@@ -255,7 +249,7 @@ noncomputable instance : Lattice ConvexSeq where
 
 /-- The infimum of a set of polygons is the lower convex envelope of the pointwise infimum. For
 the empty set this is the empty polygon (`ConvexSeq.sInf_empty`). It is the greatest lower bound
-for sets bounded below (`ConvexSeq.isGLB_sInf`); for other sets it is a junk value. -/
+for nonempty sets bounded below (`isGLB_csInf`); for other nonempty sets it is a junk value. -/
 noncomputable instance : InfSet ConvexSeq :=
   ⟨fun S => envelope fun n => ⨅ P : S, (P : ConvexSeq) n⟩
 
@@ -291,19 +285,20 @@ private theorem coe_le_iInf_apply (hR : R ∈ lowerBounds S) (n : ℕ) :
   · simp
   · exact le_ciInf fun P => hR P.property n
 
-/-- A set of polygons bounded below has the envelope of its pointwise infimum as its greatest
-lower bound. -/
-protected theorem isGLB_sInf (hS : BddBelow S) : IsGLB S (sInf S) := by
-  obtain ⟨R, hR⟩ := hS
-  have ha : IsAdmissible fun n => ⨅ P : S, (P : ConvexSeq) n :=
-    R.isConvexSeq.isAdmissible.mono (coe_le_iInf_apply hR)
-  refine ⟨fun P hP n => (lowerConvexEnvelope_le ha n).trans ?_,
-    fun Q hQ => le_envelope (coe_le_iInf_apply hQ)⟩
-  exact ciInf_le ⟨R n, forall_mem_range.mpr fun P => hR P.property n⟩ (⟨P, hP⟩ : S)
-
+/-- Nonempty sets of polygons have the pointwise supremum as least upper bound, and sets bounded
+below have the envelope of the pointwise infimum as greatest lower bound. -/
 noncomputable instance : ConditionallyCompleteLattice ConvexSeq where
-  isLUB_csSup _ hS _ := ConvexSeq.isLUB_sSup hS
-  isGLB_csInf _ _ hS := ConvexSeq.isGLB_sInf hS
+  isLUB_csSup S hS _ := by
+    have := hS.to_subtype
+    exact ⟨fun P hP n => le_ciSup (f := fun P : S => (P : ConvexSeq) n) (OrderTop.bddAbove _)
+      ⟨P, hP⟩, fun Q hQ n => ciSup_le fun P => hQ P.property n⟩
+  isGLB_csInf S _ hS := by
+    obtain ⟨R, hR⟩ := hS
+    have ha : IsAdmissible fun n => ⨅ P : S, (P : ConvexSeq) n :=
+      R.isConvexSeq.isAdmissible.mono (coe_le_iInf_apply hR)
+    refine ⟨fun P hP n => (lowerConvexEnvelope_le ha n).trans ?_,
+      fun Q hQ => le_envelope (coe_le_iInf_apply hQ)⟩
+    exact ciInf_le ⟨R n, forall_mem_range.mpr fun P => hR P.property n⟩ (⟨P, hP⟩ : S)
 
 end ConvexSeq
 
