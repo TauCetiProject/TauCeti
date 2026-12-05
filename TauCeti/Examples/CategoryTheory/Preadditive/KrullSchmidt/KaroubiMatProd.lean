@@ -37,6 +37,7 @@ noncomputable def rankPairEquiv (k : Type u) [DivisionRing k] : IdempotentMonoid
     ((IdempotentMonoid.finrankAddEquiv k).prodCongr (IdempotentMonoid.finrankAddEquiv k))
 
 /-- `rankPairEquiv` sends the class of `e` to the classes of its two components, read in `ℕ`. -/
+@[simp]
 theorem rankPairEquiv_mk {k : Type u} [DivisionRing k] {ι : Type*} [Fintype ι]
     {e : Matrix ι ι (k × k)} (he : IsIdempotentElem e) :
     rankPairEquiv k (IdempotentMonoid.mk e he) =
