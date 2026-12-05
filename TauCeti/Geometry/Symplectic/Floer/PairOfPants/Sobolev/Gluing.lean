@@ -334,7 +334,7 @@ private theorem norm_indicatorMultiplication_compl_jetOperator_sub_le {q : Punct
 within `δ (τ + 1) + 2 ε₀` of the translated cylinder field: beyond `R` by hypothesis, and between
 `R / 2` and `R` because there `M'` is within `δ` of `M`, whose reading is within `ε₀` of the
 common limit `G`, as is the translated cylinder field. -/
-private theorem ae_norm_comp_endTransferCoeff_sub_le {q : Puncture}
+private theorem ae_norm_comp_transferCoeff_sub_le {q : Puncture}
     {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
     {G : ℝ → V × V × V →L[ℝ] W} {R δ ε₀ τ T₁ T₂ : ℝ} (hR : 4 ≤ R) (hRT₁ : 2 * T₁ ≤ R)
     (hRT₂ : -T₂ ≤ R) (hδ : 0 ≤ δ)
@@ -384,7 +384,7 @@ private theorem ae_norm_comp_endTransferCoeff_sub_le {q : Puncture}
   exact norm_add₃_le.trans (by nlinarith)
 
 /-- Read along the end chart, the cut-off to the part beyond the height `R` vanishes below `R`. -/
-private theorem ae_positiveEndChartLp_symm_indicatorMultiplication_eq_zero (q : Puncture)
+private theorem ae_lp_symm_indicatorMultiplication_eq_zero (q : Puncture)
     (R : ℝ) (g : Lp W 2 (volume.restrict thricePuncturedSphereReal)) :
     ∀ᵐ ζ ∂stripMeasure, ζ.1 < R →
       (positiveEndBandChart q).lp.symm
@@ -462,7 +462,7 @@ private theorem ae_endSpliceRhs_sub_eq_smul {q : Puncture} {R : ℝ} (hR : 0 < R
     simpa using congrArg (fun T ↦ T P) hQ₂
   have hP0 : ∀ᵐ ζ ∂stripMeasure, ζ.1 < R → P ζ = 0 := by
     rw [hP, endSpliceRhs_apply]
-    exact ae_positiveEndChartLp_symm_indicatorMultiplication_eq_zero q R _
+    exact ae_lp_symm_indicatorMultiplication_eq_zero q R _
   rw [eq_sub_of_add_eq hNP]
   filter_upwards [Lp.coeFn_sub P (ι₂ (Q₂ P).2), hP0, hι₂ (Q₂ P).2] with ζ h₁ h₂ h₃
   by_cases hRζ : R ≤ ζ.1
@@ -672,7 +672,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing (q : P
   -- Once `R ≥ T`, the translated stabilizer vanishes below `R`.
   have hι₂' (σ : S₂) : ∀ᵐ ζ ∂stripMeasure, ζ.1 < R → translateLp (-(2 * R)) (ι₂ σ) ζ = 0 :=
     (ae_translateLp_eq_zero_of_lt_neg_sub hι₂ (-(2 * R)) σ).mono fun _ h hζ ↦ h (by linarith)
-  have hGN := ae_norm_comp_endTransferCoeff_sub_le (M := M) hR2 hRT₁ hRT₂ hδ0.le hτ hT₁ hT₂ hcore
+  have hGN := ae_norm_comp_transferCoeff_sub_le (M := M) hR2 hRT₁ hRT₂ hδ0.le hτ hT₁ hT₂ hcore
     hend
   -- The spliced inverse is within `1 / 2` of a right inverse.
   have hest : ‖(((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp

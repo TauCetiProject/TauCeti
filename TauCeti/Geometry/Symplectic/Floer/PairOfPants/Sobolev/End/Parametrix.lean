@@ -40,7 +40,7 @@ parametrix of the two-ended cylinder
   below `T₀` and with derivative supported in a compact range of heights, `D` applied to the
   transfer of `Q h` is, through the `L²` isometry `TauCeti.ConformalBandChart.lp`,
   `β(φ'_q) h + K h + E h` with `K` compact and `‖E‖ ≤ B ε ‖Q‖`
-  (`TauCeti.Floer.exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer_ae_eq`).
+  (`TauCeti.Floer.exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq`).
   Read along the chart, the coefficient field of `D` applied to the transfer splits as `β(φ'_q) G`,
   the cutoff term, which only reads values and vanishes outside a compact range of heights, so is
   compact by Rellich's theorem
@@ -49,7 +49,7 @@ parametrix of the two-ended cylinder
 * **The linearized operator of a pair of pants.** Far out on an end, the coefficient field of the
   linearized Floer operator read along the end chart is close to the stationary cylinder operator
   at the asymptotic orbit followed by the rotation `r⁻¹ (a + b J_q(t, x(t)))` of the chart
-  (`eventually_forall_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_lt`, in the namespace
+  (`eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
   `TauCeti.SymplecticForm`).
   When the stationary operator is invertible, the inverse rotation followed by its inverse is a
   right inverse of this model, so any operator whose coefficient field read along the chart
@@ -109,7 +109,7 @@ private theorem endTransferCutoffCoeff_apply (q : Puncture) (β : ℝ × ℝ →
         (positiveEndChartScale q ζ * fderiv ℝ β (positiveEndChart q ζ) (0, 1)) • v.1) := by
   refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp [endTransferCutoffCoeff]
 
-private theorem endTransferCoeff_eq_smul_add (q : Puncture) (β : ℝ × ℝ → ℝ) (ζ : ℝ × ℝ) :
+private theorem transferCoeff_eq_smul_add (q : Puncture) (β : ℝ × ℝ → ℝ) (ζ : ℝ × ℝ) :
     (positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β ζ =
       β (positiveEndChart q ζ) •
           (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ +
@@ -206,7 +206,7 @@ omit [FiniteDimensional ℝ V] [CompleteSpace W] in
 /-- Read along the end chart, the coefficient field minus its cutoff part and the cutoff times the
 model is the cutoff times the difference of the coefficient field with the cutoff `1` and the
 model, so it is at most `B ε` where the cutoff is bounded by `B` and that difference by `ε`. -/
-private theorem norm_comp_endTransferCoeff_sub_sub_smul_le (q : Puncture)
+private theorem norm_comp_transferCoeff_sub_sub_smul_le (q : Puncture)
     (M : ℝ × ℝ → V × V × V →L[ℝ] W) (G : ℝ × ℝ → V × V × V →L[ℝ] W) (β : ℝ × ℝ → ℝ)
     (ζ : ℝ × ℝ) {B ε : ℝ} (hB : |β (positiveEndChart q ζ)| ≤ B)
     (hMG : β (positiveEndChart q ζ) ≠ 0 →
@@ -217,7 +217,7 @@ private theorem norm_comp_endTransferCoeff_sub_sub_smul_le (q : Puncture)
         ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
         (M (positiveEndChart q ζ)).comp (endTransferCutoffCoeff q β ζ) -
           β (positiveEndChart q ζ) • G ζ‖ ≤ B * ε := by
-  rw [endTransferCoeff_eq_smul_add q β ζ, ContinuousLinearMap.comp_add,
+  rw [transferCoeff_eq_smul_add q β ζ, ContinuousLinearMap.comp_add,
     ContinuousLinearMap.comp_smul, add_sub_cancel_right]
   rw [← smul_sub (A := V × V × V →L[ℝ] W), norm_smul, Real.norm_eq_abs]
   by_cases h : β (positiveEndChart q ζ) = 0
@@ -259,7 +259,7 @@ for a compact operator `K` and an operator `E` of norm at most `B ε ‖Q‖`, o
 here `ψ` is the inverse of the chart, and both sides are compared through the `L²` isometry
 `ConformalBandChart.lp`. So the transfer of `Q` inverts `D` on the end, up to a compact operator
 and an operator that is small when the cutoff lives far out. -/
-theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer_ae_eq
+theorem exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq
     (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
@@ -303,7 +303,7 @@ theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer
   have hE'b : ∀ᵐ ζ ∂stripMeasure, ‖E' ζ‖ ≤ B * ε := by
     filter_upwards [hMG] with ζ hζ
     rw [hE']
-    refine norm_comp_endTransferCoeff_sub_sub_smul_le q M G β ζ
+    refine norm_comp_transferCoeff_sub_sub_smul_le q M G β ζ
       (hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)).1 (fun h ↦ hζ ?_)
       (by positivity)
     exact lt_of_not_ge fun h' ↦ h (hβ₀ ζ h')
@@ -542,7 +542,7 @@ theorem hasEndParametrixPiece_of_tendsto_endModelCoeff (q : Puncture)
   obtain ⟨T₀, hT₀⟩ := hMG ε' hε'
   refine ⟨T₀, fun {β B T₁} hβ hβS hB hβ₀ hdβ ↦ ?_⟩
   obtain ⟨K, E, hK, hE, hid⟩ :=
-    exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer_ae_eq q hM hG hQ
+    exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq q hM hG hQ
       hβ hβS hB hβ₀ hdβ hε'.le hT₀
   refine ⟨K, E, hK, hE.trans ?_, hid⟩
   have hB0 : 0 ≤ B :=
@@ -613,7 +613,7 @@ theorem hasEndParametrixPiece_floerConformalJetCoeff
     (hJq.continuous.comp (continuous_id.prodMk hxc))
     (ω.continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian hHs hxc) hD fun ε hε ↦ ?_
   obtain ⟨T₀, hT₀⟩ := eventually_atTop.1
-    (ω.eventually_forall_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_lt hH hHs hJq
+    (ω.eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hJq
       hJend hKend hu hfl (β := fun _ ↦ 1) (fun _ _ ↦ ⟨rfl, by simp⟩) hxc hux hδ hε)
   exact ⟨T₀, ae_restrict_of_forall_mem (MeasurableSet.univ.prod measurableSet_Icc)
     fun ζ hζ hT ↦ (hT₀ ζ.1 hT.le ζ.2 hζ.2).le⟩

@@ -38,7 +38,8 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   (`TauCeti.ConformalBandChart.transferSection`). By the chain rule its conformal jet
   `(√ρ ξ', ∂s ξ', ∂t ξ')` at `φ(ζ)` is `1 / r(ζ)` times a linear image of the jet
   `(ξ, ∂s ξ, ∂t ξ)` of `ξ` at `ζ`, under the **jet coefficient of the transfer**
-  `TauCeti.ConformalBandChart.transferCoeff` (`TauCeti.ConformalBandChart.jet_smul_comp_chart`).
+  `TauCeti.ConformalBandChart.transferCoeff`
+  (`TauCeti.ConformalBandChart.jet_smul_comp_bandCoord_chart`).
   This coefficient is `β(φ)` times the one for the cutoff `1`, plus a term that only reads the
   value of a jet and involves the derivative of `β`
   (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), so where `β` is `1` to first
@@ -379,7 +380,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 cutoff `β` on the plane and a point `ζ` of the cylinder, with `w = φ(ζ)`, conformal scale `r` and
 `(a, b) = dφ(ζ)(1, 0)`, it sends the jet `(x, y, z) = (ξ, ∂s ξ, ∂t ξ)` of a section `ξ` of the
 cylinder at `ζ` to `r` times the conformal jet `(√ρ ξ', ∂s ξ', ∂t ξ')` at `w` of `ξ' = β · (ξ ∘ ψ)`,
-for the band coordinates `ψ` (`jet_smul_comp_chart`):
+for the band coordinates `ψ` (`jet_smul_comp_bandCoord_chart`):
 
 `(r √ρ(w) β(w) x, r ∂sβ(w) x + β(w) (a y - b z) / r, r ∂tβ(w) x + β(w) (b y + a z) / r)`. -/
 def transferCoeff (ρ β : ℝ × ℝ → ℝ) (ζ : ℝ × ℝ) : V × V × V →L[ℝ] V × V × V :=
@@ -473,7 +474,7 @@ the angular coordinate, differentiable at `ζ`, whose reading `ξ ∘ ψ` in the
 differentiable at `w = φ(ζ)`, and `β` a function differentiable at `w`. Then the conformal jet of
 `β · (ξ ∘ ψ)` at `w` is the image of the jet of `ξ` at `ζ` under the jet coefficient of the
 transfer, divided by the conformal scale. -/
-theorem jet_smul_comp_chart (ρ : ℝ × ℝ → ℝ) {β : ℝ × ℝ → ℝ} {ξ : ℝ × ℝ → V}
+theorem jet_smul_comp_bandCoord_chart (ρ : ℝ × ℝ → ℝ) {β : ℝ × ℝ → ℝ} {ξ : ℝ × ℝ → V}
     (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t)) {ζ : ℝ × ℝ}
     (hξd : DifferentiableAt ℝ (ξ ∘ Φ.bandCoord) (Φ.chart ζ))
     (hβ : DifferentiableAt ℝ β (Φ.chart ζ)) :
@@ -694,7 +695,7 @@ theorem transfer_jetLp_ae_eq {ρ β : ℝ × ℝ → ℝ} (hβ : ContDiff ℝ 1 
       ConformalSobolev.jet ρ (fun z ↦ β z • (ξ : ℝ × ℝ → V) (Φ.bandCoord z)) z := by
     have he := Φ.transferSection_eventuallyEq β (ξ : ℝ × ℝ → V) hzc
     rw [ConformalSobolev.jet_apply, ConformalSobolev.jet_apply, he.eq_of_nhds, he.fderiv_eq]
-  rw [h₁, h₂, hjet, ← hφ, Φ.jet_smul_comp_chart ρ hξp (hφ ▸ hψ z hzc)
+  rw [h₁, h₂, hjet, ← hφ, Φ.jet_smul_comp_bandCoord_chart ρ hξp (hφ ▸ hψ z hzc)
     (hβ.differentiable one_ne_zero _)]
 
 /-- **The transfer along a conformal band chart maps `W^{1,2}` of the cylinder into

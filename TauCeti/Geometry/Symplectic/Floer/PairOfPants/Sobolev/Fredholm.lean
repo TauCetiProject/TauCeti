@@ -49,7 +49,7 @@ the cokernel comes from a right parametrix spliced from local inverses.
   of unity (`IsCompact.exists_contDiff_tsupport_subset_finset_sum_eq_one`) splits it into cutoffs
   supported in small neighbourhoods `U` of points `z₀`, on which `D_u` is close to a frozen model
   with the same principal part, so each carries an inverse up to a compact operator
-  (`exists_mem_nhds_forall_exists_isCompactOperator_jetOperator_floerConformalJetCoeff_endTransfer`,
+  (`exists_mem_nhds_forall_exists_isCompactOperator_jetOperator_floerConformalJetCoeff_transfer`,
   in the namespace `TauCeti.SymplecticForm`). Only the principal part of the frozen model
   matters: it is the stationary cylinder operator over the orbit of the end at `0`, with the
   constant structure `J(z₀, u z₀)`, which is invertible
@@ -98,7 +98,7 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 `β · (Q h ∘ ψ)` along the end chart `φ'_q` is, read in the chart, `β(φ'_q) h + K h + E h`, then
 for `g ∈ L²(S)` and `h` its reading in the chart, `D (β · (Q h ∘ ψ))` minus the transfers of
 `K h` and `E h` is `β g`. -/
-private theorem jetOperator_endTransfer_sub_sub_ae_eq {M : ℝ × ℝ → V × V × V →L[ℝ] W}
+private theorem jetOperator_transfer_sub_sub_ae_eq {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (q : Puncture) {β : ℝ × ℝ → ℝ} {Q : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V}
     {K E : Lp W 2 stripMeasure →L[ℝ] Lp W 2 stripMeasure}
     (hid : ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
@@ -200,7 +200,7 @@ theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
       refine Lp.ext ?_
       filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦
           jetOperator 2 μS M (A i g) - tr i (K i (rd i g)) - tr i (E i (rd i g)),
-        ae_all_iff.2 fun i ↦ jetOperator_endTransfer_sub_sub_ae_eq (q i) (hid i) g,
+        ae_all_iff.2 fun i ↦ jetOperator_transfer_sub_sub_ae_eq (q i) (hid i) g,
         ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet] with z h₁ h₂ hz
       rw [h₁, Finset.sum_apply]
       refine (Finset.sum_congr rfl fun i _ ↦ h₂ i).trans ?_
@@ -393,7 +393,7 @@ private theorem exists_frozen_piece (ω : SymplecticForm F)
   have hS := ω.continuous_fderiv_hamiltonianVectorField_comp (hH.of_le (by norm_num))
     (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
   obtain ⟨U, hU, Q, hQ⟩ :=
-    exists_mem_nhds_forall_exists_isCompactOperator_jetOperator_floerConformalJetCoeff_endTransfer
+    exists_mem_nhds_forall_exists_isCompactOperator_jetOperator_floerConformalJetCoeff_transfer
       ω zero hM (hJ z₀ hz₀) hS
       (isInvertible_stationarySobolevOperator_of_compatible ω hω hX hH hHp hx hxp hnd
         (fun _ ↦ hc z₀ hz₀) contDiff_const fun _ ↦ rfl)
