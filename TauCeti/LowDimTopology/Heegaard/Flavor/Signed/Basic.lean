@@ -58,9 +58,13 @@ These are related to the other differentials as follows.
   the instances `isShortExactDifferential_mapRange_toLaurent_mkQ
   signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk h` and
   `isShortExactDifferential_X_smul_mapRange_constantCoeff
-  (mapRange_constantCoeff_signedMinusDifferential hfin) h` of the results of
-  `TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`, which hold for any coefficients. These
-  results also give the transfers of `∂ ∘ ∂ = 0` here.
+  (mapRange_constantCoeff_signedMinusDifferential hfin) h`, and so is
+  `0 → CF̂ → CF⁺ --U--> CF⁺ → 0`: it is `isShortExactDifferential_hatToPlus_X_smul
+  signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk
+  (mapRange_constantCoeff_signedMinusDifferential hfin) h`. These are
+  results of `TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`, which hold for any
+  coefficients, and they also give the transfers of `∂ ∘ ∂ = 0` here. The long exact sequences of
+  their homologies are in `TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`.
 
 As for the signed hat differential, domains are counted in place of holomorphic disks, and no sign
 `ε` for which the signed minus differential squares to zero is constructed here: on a genuine

@@ -151,7 +151,7 @@ theorem hatToMinus_homologyπ {a b : H.Generator →₀ (ZMod 2)[X]}
     (ha : a ∈ LinearMap.ker (H.minusDifferential χ)) :
     H.hatToMinus hfin h ((H.hatDifferential χ).homologyπ _ ⟨H.reduceU b, hb⟩) =
       (H.minusDifferential χ).homologyπ h ⟨a, ha⟩ :=
-  LinearMap.bockstein_homologyπ (π := H.reduceU) _ _ _ _ _ _ hab hb ha
+  LinearMap.bockstein_homologyπ (π := H.reduceU (R := ZMod 2)) _ _ _ _ _ _ hab hb ha
 
 /-- **Exactness at the source of `HF⁻ → HF̂`.** A class of `HF⁻` vanishes in `HF̂` exactly when it
 is divisible by `U`. -/
@@ -258,7 +258,7 @@ theorem plusToHat_homologyπ {a : H.Generator →₀ ZMod 2}
     (ha : a ∈ LinearMap.ker (H.hatDifferential χ)) :
     H.plusToHat hfin h ((H.plusDifferential χ).homologyπ _ ⟨H.plusXSMul b, hb⟩) =
       (H.hatDifferential χ).homologyπ _ ⟨a, ha⟩ :=
-  LinearMap.homologyδ_homologyπ (π := H.plusXSMul) _ _ _ _ _ _ _ _ hab hb ha
+  LinearMap.homologyδ_homologyπ (π := H.plusXSMul (R := ZMod 2)) _ _ _ _ _ _ _ _ hab hb ha
 
 /-- **Exactness at the source of `U` on `HF⁺`.** A class of `HF⁺` is killed by `U` exactly when it
 comes from `HF̂`. -/
