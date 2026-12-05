@@ -54,10 +54,13 @@ the zero section.
 
 * `TauCeti.FlatLine ψ`: the total space of the flat line of holonomy `ψ` over `ℂ / L`.
 * `TauCeti.FlatLine.proj`: its projection to the torus.
+* `TauCeti.FlatLine.fiberCoord`: the fibre coordinate of a point over a lift of its base point.
 
 ## Main results
 
 * `TauCeti.FlatLine.contMDiff_proj`: the projection is holomorphic.
+* `TauCeti.FlatLine.contMDiffAt_fiberCoord`: the fibre coordinate over a fixed lift of the base
+  point is as regular as the map into the flat line.
 * `TauCeti.FlatLine.exists_eq_mk_zero_of_mdifferentiable`: compact holomorphic curves in a flat
   line of infinite order lie on the zero section.
 
@@ -206,11 +209,13 @@ theorem contMDiff_proj (n : WithTop ℕ∞) : ContMDiff 𝓘(ℂ, ℂ × ℂ) �
 open Classical in
 /-- The fibre coordinate of a point `x` of the flat line over a lift `z ∈ ℂ` of its base point: the
 unique `v` with `x = [(z, v)]`, and `0` if `x` does not lie over `[z]`. -/
-private def fiberCoord (z : ℂ) (x : FlatLine ψ) : ℂ :=
+def fiberCoord (z : ℂ) (x : FlatLine ψ) : ℂ :=
   if h : ∃ v, x = Quotient.mk _ (z, v) then h.choose else 0
 
 omit [DiscreteTopology L] in
-private theorem fiberCoord_mk (z v : ℂ) :
+/-- The fibre coordinate of `[(z, v)]` over the lift `z` of its base point is `v`. -/
+@[simp]
+theorem fiberCoord_mk (z v : ℂ) :
     fiberCoord z (Quotient.mk _ (z, v) : FlatLine ψ) = v := by
   have h : ∃ v', (Quotient.mk _ (z, v) : FlatLine ψ) = Quotient.mk _ (z, v') := ⟨v, rfl⟩
   rw [fiberCoord, dite_eq_left h]
@@ -219,7 +224,8 @@ private theorem fiberCoord_mk (z v : ℂ) :
   simpa [hω] using h₂
 
 omit [DiscreteTopology L] in
-private theorem mk_fiberCoord {z : ℂ} {x : FlatLine ψ}
+/-- A point `x` lying over `[z]` is `[(z, v)]` for its fibre coordinate `v` over the lift `z`. -/
+theorem mk_fiberCoord {z : ℂ} {x : FlatLine ψ}
     (hx : proj x = Quotient.mk (AddAction.orbitRel L ℂ) z) :
     Quotient.mk _ (z, fiberCoord z x) = x := by
   obtain ⟨⟨z', v'⟩, rfl⟩ := Quotient.mk_surjective x
@@ -232,18 +238,49 @@ private theorem mk_fiberCoord {z : ℂ} {x : FlatLine ψ}
   exact h.choose_spec.symm
 
 omit [DiscreteTopology L] in
-private theorem fiberCoord_add_mk (z v : ℂ) (ω : L) :
+/-- The fibre coordinate of `[(z, v)]` over the lift `z + ω` of its base point, for a lattice vector
+`ω`, is `ψ ω * v`. -/
+@[simp]
+theorem fiberCoord_add_mk (z v : ℂ) (ω : L) :
     fiberCoord (z + ω) (Quotient.mk _ (z, v) : FlatLine ψ) = ψ ω * v := by
   rw [← mk_add_mul z v ω, fiberCoord_mk]
 
 omit [DiscreteTopology L] in
 /-- Moving the lift of the base point by a lattice vector `ω` multiplies the fibre coordinate by the
 holonomy `ψ ω`. -/
-private theorem fiberCoord_add {z : ℂ} {x : FlatLine ψ}
+theorem fiberCoord_add {z : ℂ} {x : FlatLine ψ}
     (hx : proj x = Quotient.mk (AddAction.orbitRel L ℂ) z) (ω : L) :
     fiberCoord (z + ω) x = ψ ω * fiberCoord z x := by
   conv_lhs => rw [← mk_fiberCoord hx]
   rw [fiberCoord_add_mk]
+
+/-- **Locally, the fibre coordinate is a holonomy multiple of a chart coordinate.** Let `u` be a map
+into the flat line, continuous at `x`, and `z` a lift of its base point near `x`, continuous at `x`.
+Then for one lattice vector `ω`, near `x` the fibre coordinate of `u x'` over `z x'` is `ψ ω` times
+the second coordinate of `u x'` in the chart of the flat line at `u x`: the first coordinate of
+that chart differs from `z` by a lattice vector, which is constant near `x`. -/
+theorem exists_eventually_fiberCoord_eq {X : Type*} [TopologicalSpace X] {u : X → FlatLine ψ}
+    {z : X → ℂ} {x : X} (hu : ContinuousAt u x) (hz : ContinuousAt z x)
+    (hb : ∀ᶠ x' in 𝓝 x, proj (u x') = Quotient.mk (AddAction.orbitRel L ℂ) (z x')) :
+    ∃ ω : L, ∀ᶠ x' in 𝓝 x,
+      fiberCoord (z x') (u x') = ψ ω * (chartAt (ℂ × ℂ) (u x) (u x')).2 := by
+  set c := chartAt (ℂ × ℂ) (u x)
+  have hmk : ∀ᶠ x' in 𝓝 x, Quotient.mk _ (c (u x')) = u x' :=
+    (hu.eventually_mem (c.open_source.mem_nhds (mem_chart_source _ _))).mono
+      fun x' h ↦ addQuotientMk_apply_of_mem_atlas_addQuotient (chart_mem_atlas _ _) h
+  have hδ : ∀ᶠ x' in 𝓝 x, z x' - (c (u x')).1 ∈ L := by
+    filter_upwards [hmk, hb] with x' h₁ h₂
+    rw [← h₁, proj_mk] at h₂
+    exact L.orbitRelQuotient_mk_eq_mk_iff.1 h₂.symm
+  have hδc : ContinuousAt (fun x' ↦ z x' - (c (u x')).1) x :=
+    hz.sub ((c.continuousAt (mem_chart_source _ _)).comp hu).fst
+  obtain ⟨ω, hω⟩ : ∃ ω : L, (ω : ℂ) = z x - (c (u x)).1 := ⟨⟨_, hδ.self_of_nhds⟩, rfl⟩
+  refine ⟨ω, ?_⟩
+  filter_upwards [hmk, hδc.tendsto.eventually_eq_of_isDiscrete hδ.self_of_nhds hδ
+    (isDiscrete_iff_discreteTopology.2 (inferInstanceAs (DiscreteTopology L)))] with x' h₁ h₂
+  rw [← hω, sub_eq_iff_eq_add'] at h₂
+  generalize c (u x') = p at h₁ h₂ ⊢
+  rw [h₂, ← h₁, fiberCoord_add_mk]
 
 /-- **The fibre coordinate is holomorphic over a chart of the torus.** Let `u` be a map into the
 flat line, holomorphic at `x`, and let `e` be a chart of the torus whose source contains the base
@@ -255,40 +292,36 @@ private theorem mdifferentiableAt_fiberCoord {X : Type*} [TopologicalSpace X] [C
     {e : OpenPartialHomeomorph (AddAction.orbitRel.Quotient L ℂ) ℂ}
     (he : e ∈ atlas ℂ (AddAction.orbitRel.Quotient L ℂ)) (hx : proj (u x) ∈ e.source) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun x' ↦ fiberCoord (e (proj (u x'))) (u x')) x := by
-  -- A holomorphic lift `c ∘ u` of `u` near `x`, through the chart `c` of the flat line at `u x`.
-  set c := chartAt (ℂ × ℂ) (u x)
-  have hlift : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ × ℂ) (fun x' ↦ c (u x')) x :=
-    (mdifferentiableAt_atlas (chart_mem_atlas _ _) (mem_chart_source _ _)).comp x hu
-  have hmk : ∀ᶠ x' in 𝓝 x, Quotient.mk _ (c (u x')) = u x' :=
-    (hu.continuousAt.eventually_mem (c.open_source.mem_nhds (mem_chart_source _ _))).mono
-      fun x' h ↦ addQuotientMk_apply_of_mem_atlas_addQuotient (chart_mem_atlas _ _) h
   have hproj : ContinuousAt (fun x' ↦ proj (u x')) x :=
     (contMDiff_proj ⊤).continuous.continuousAt.comp hu.continuousAt
-  have hsrc : ∀ᶠ x' in 𝓝 x, proj (u x') ∈ e.source :=
-    hproj.preimage_mem_nhds (e.open_source.mem_nhds hx)
-  -- The lift `e (proj (u x'))` of the base point differs from `(c (u x')).1` by a lattice vector,
-  -- constant near `x`.
-  have hδ : ∀ᶠ x' in 𝓝 x, e (proj (u x')) - (c (u x')).1 ∈ L := by
-    filter_upwards [hmk, hsrc] with x' h₁ h₂
-    have h₄ : proj (u x') = Quotient.mk _ (c (u x')).1 := by conv_lhs => rw [← h₁, proj_mk]
-    rw [h₄] at h₂ ⊢
-    exact L.orbitRelQuotient_mk_eq_mk_iff.1
-      (addQuotientMk_apply_of_mem_atlas_addQuotient he h₂)
-  have hδc : ContinuousAt (fun x' ↦ e (proj (u x')) - (c (u x')).1) x :=
-    (ContinuousAt.comp (f := fun x' ↦ proj (u x')) (e.continuousAt hx) hproj).sub
-      hlift.continuousAt.fst
-  obtain ⟨ω, hω⟩ : ∃ ω : L, (ω : ℂ) = e (proj (u x)) - (c (u x)).1 := ⟨⟨_, hδ.self_of_nhds⟩, rfl⟩
-  have heq : (fun x' ↦ fiberCoord (e (proj (u x'))) (u x')) =ᶠ[𝓝 x]
-      fun x' ↦ (ψ ω : ℂ) * (c (u x')).2 := by
-    filter_upwards [hmk, hδc.tendsto.eventually_eq_of_isDiscrete hδ.self_of_nhds hδ
-      (isDiscrete_iff_discreteTopology.2 (inferInstanceAs (DiscreteTopology L)))] with x' h₁ h₂
-    rw [← hω, sub_eq_iff_eq_add'] at h₂
-    generalize c (u x') = p at h₁ h₂ ⊢
-    rw [h₂, ← h₁, fiberCoord_add_mk]
-  refine MDifferentiableAt.congr_of_eventuallyEq ?_ heq
+  obtain ⟨ω, hω⟩ := exists_eventually_fiberCoord_eq hu.continuousAt
+    (ContinuousAt.comp (f := fun x' ↦ proj (u x')) (e.continuousAt hx) hproj)
+    ((hproj.eventually_mem (e.open_source.mem_nhds hx)).mono
+      fun x' h ↦ (addQuotientMk_apply_of_mem_atlas_addQuotient he h).symm)
+  -- A holomorphic lift of `u` near `x`, through the chart of the flat line at `u x`.
+  have hlift : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ × ℂ) (fun x' ↦ chartAt (ℂ × ℂ) (u x) (u x')) x :=
+    (mdifferentiableAt_atlas (chart_mem_atlas _ _) (mem_chart_source _ _)).comp x hu
+  refine MDifferentiableAt.congr_of_eventuallyEq ?_ hω
   exact (DifferentiableAt.mdifferentiableAt ((differentiableAt_const _).mul
-    differentiableAt_snd)).comp (f := fun x' ↦ c (u x')) (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2)
-    x hlift
+    differentiableAt_snd)).comp (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2) x hlift
+
+/-- **The fibre coordinate over a fixed lift is smooth.** Let `u` be a map into the flat line lying
+over the point `[z₀]` of the torus near `x`. If `u` is `C^n` at `x` for the underlying real
+manifold structure, so is its fibre coordinate over the lift `z₀`: near `x` it is `ψ ω` times the
+second coordinate of `u` in a chart of the flat line, for a fixed lattice vector `ω`. -/
+theorem contMDiffAt_fiberCoord {X EX HX : Type*} [TopologicalSpace X] [NormedAddCommGroup EX]
+    [NormedSpace ℝ EX] [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX} [ChartedSpace HX X]
+    {n : WithTop ℕ∞} {u : X → FlatLine ψ} {z₀ : ℂ} {x : X} (hu : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n u x)
+    (hb : ∀ᶠ x' in 𝓝 x, proj (u x') = Quotient.mk (AddAction.orbitRel L ℂ) z₀) :
+    ContMDiffAt IX 𝓘(ℝ, ℂ) n (fun x' ↦ fiberCoord z₀ (u x')) x := by
+  obtain ⟨ω, hω⟩ := exists_eventually_fiberCoord_eq hu.continuousAt continuousAt_const hb
+  -- A smooth lift of `u` near `x`, through the chart of the flat line at `u x`.
+  have hlift : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n (fun x' ↦ chartAt (ℂ × ℂ) (u x) (u x')) x :=
+    (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas _)
+      (mem_chart_source _ _)).comp x hu
+  refine ContMDiffAt.congr_of_eventuallyEq ?_ hω
+  exact (contMDiffAt_iff_contDiffAt.2 ((contDiffAt_const (c := (ψ ω : ℂ))).mul
+    contDiffAt_snd)).comp (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2) x hlift
 
 /-! ### Compact holomorphic curves lie on the zero section -/
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
-public import TauCeti.Analysis.ODE.RungeKutta.Basic
+public import TauCeti.Analysis.ODE.RungeKutta.Embedded
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 
@@ -19,8 +19,8 @@ when the stage equations have no solution or several.
 
 * A tableau with no stages is explicit, its stage vector is empty and its increment is `0`.
 * The one-stage tableau `TauCeti.explicitEuler` has increment `f t y`.
-* The two-stage tableau `A = (0, 0; 1, 0)`, `b = (1/2, 1/2)`, `c = (0, 1)` has stages `f t y` and
-  `f (t + h) (y + h • f t y)`; the transpose of its matrix is not strictly lower triangular.
+* The supplier of `heunEulerPair` has stages `f t y` and `f (t + h) (y + h • f t y)`; the
+  transpose of its matrix is not strictly lower triangular.
 * The one-stage tableau `A = (1)`, `b = (1)`, `c = (1)` on `f t u = λ u` over `ℝ` has the stage
   `λ y / (1 - h λ)` when `h λ ≠ 1`. When `h λ = 1` the stage equation has no solution for
   `y ≠ 0` and every number is a solution for `y = 0`, so the stage vector is `0` in both cases.
@@ -55,40 +55,28 @@ example (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
 
 /-! ### Two explicit stages -/
 
-/-- The tableau `A = (0, 0; 1, 0)`, `b = (1/2, 1/2)`, `c = (0, 1)`. -/
-noncomputable def twoStage : ButcherTableau 2 := ⟨!![0, 0; 1, 0], ![1 / 2, 1 / 2], ![0, 1]⟩
+example (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
+    heunEulerPair.highOutput f t y h =
+      y + h • ((1 / 2 : ℝ) • (f t y + f (t + h) (y + h • f t y))) := by
+  simp [EmbeddedPair.highOutput_eq]
 
-theorem twoStage_isExplicit : twoStage.IsExplicit :=
-  isExplicit_iff.mpr fun i j hij ↦ by
-    fin_cases i <;> fin_cases j <;> simp_all [twoStage]
+example (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
+    heunEulerPair.lowOutput f t y h = y + h • explicitEuler.increment f t y h := by
+  rw [heunEulerPair_lowOutput, explicitEuler_increment]
 
-/-- The stages of `twoStage`: `k 0 = f t y` and `k 1 = f (t + h) (y + h • k 0)`. -/
-theorem twoStage_stages (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
-    twoStage.stages f t y h = ![f t y, f (t + h) (y + h • f t y)] := by
-  have h0 : twoStage.stages f t y h 0 = f t y := by
-    have : Finset.Iio (0 : Fin 2) = ∅ := by decide
-    rw [stages_apply_of_isExplicit twoStage_isExplicit, this]
-    simp [twoStage]
-  have h1 : twoStage.stages f t y h 1 = f (t + h) (y + h • f t y) := by
-    have : Finset.Iio (1 : Fin 2) = {0} := by decide
-    rw [stages_apply_of_isExplicit twoStage_isExplicit, this, Finset.sum_singleton, h0]
-    simp [twoStage]
-  ext i
-  fin_cases i
-  · simpa using h0
-  · simpa using h1
+example (t y h : ℝ) :
+    heunEulerPair.highOutput (fun _ u ↦ u) t y h -
+      heunEulerPair.lowOutput (fun _ u ↦ u) t y h = y * h ^ 2 / 2 := by
+  rw [heunEulerPair_highOutput_sub_lowOutput]
+  simp only [heunEulerPair_supplier, heun_stages, Matrix.cons_val_zero, Matrix.cons_val_one,
+    smul_eq_mul]
+  ring
 
-/-- The increment of `twoStage` is `(1/2) • (f t y + f (t + h) (y + h • f t y))`. -/
-theorem twoStage_increment (f : ℝ → E → E) (t : ℝ) (y : E) (h : ℝ) :
-    twoStage.increment f t y h = (1 / 2 : ℝ) • (f t y + f (t + h) (y + h • f t y)) := by
-  rw [increment_def, twoStage_stages]
-  simp [twoStage, smul_add]
-
-/-- Reading the matrix of `twoStage` as its transpose gives a tableau that is not explicit. -/
+/-- Transposing the stage matrix of the `heunEulerPair` supplier gives a non-explicit tableau. -/
 theorem not_isExplicit_transpose :
-    ¬(⟨twoStage.Aᵀ, twoStage.b, twoStage.c⟩ : ButcherTableau 2).IsExplicit := fun h ↦ by
-  have := isExplicit_iff.mp h 0 1 (by decide)
-  norm_num [twoStage] at this
+    ¬{ heunEulerPair.supplier with A := heunEulerPair.supplier.Aᵀ }.IsExplicit := fun h ↦ by
+  have h₀₁ := isExplicit_iff.mp h 0 1 (by decide)
+  norm_num at h₀₁
 
 /-! ### One implicit stage on a linear field -/
 

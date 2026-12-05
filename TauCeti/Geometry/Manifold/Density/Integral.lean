@@ -44,6 +44,8 @@ have boundary or corners: only the model carries its Borel measurable structure.
   `TauCeti.integralDensity_eq_integral_inChartAt_of_ae_support`: chosen-cover and almost-everywhere
   single-chart formulas.
 * `TauCeti.integralDensity_real_eq_integral`: real-line specialization.
+* `TauCeti.integral_eq_integralDensity_of_forall_setIntegral_eq`: a measure on the manifold given
+  in charts by a density integrates continuous compactly supported functions as that density does.
 
 ## References
 
@@ -514,5 +516,52 @@ theorem integralDensity_sub [IsManifold I 1 M] {μ ν : RoughDensity I M m}
     (hμ : IntegrableDensity μ) (hν : IntegrableDensity ν) :
     integralDensity (μ - ν) = integralDensity μ - integralDensity ν := by
   rw [sub_eq_add_neg, integralDensity_add hμ hν.neg, integralDensity_neg, ← sub_eq_add_neg]
+
+/-- A density is integrable exactly when its reading in another, equal, degree is. -/
+theorem integrableDensity_cast_iff {m' : ℕ} (h : m = m') (μ : RoughDensity I M m) :
+    IntegrableDensity (fun x ↦ LinearEquiv.cast (R := ℝ) (M := fun q ↦ Density (TangentSpace I x) q)
+      h (μ x)) ↔ IntegrableDensity μ := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
+/-- Integration of densities does not see a change of degree. -/
+theorem integralDensity_cast {m' : ℕ} (h : m = m') (μ : RoughDensity I M m) :
+    integralDensity (fun x ↦ LinearEquiv.cast (R := ℝ) (M := fun q ↦ Density (TangentSpace I x) q)
+      h (μ x)) = integralDensity μ := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
+/-- **Integration against a measure given in charts by a density.** Let `ν` be a measure on `M`
+which, over every measurable subset of a preferred chart source, integrates a continuous compactly
+supported function `f` as the coordinate integral of `f` weighted by the chart coefficient of a
+density `μ`. Then the integral of `f` against `ν` is the integral of the density `f μ`. -/
+theorem integral_eq_integralDensity_of_forall_setIntegral_eq [IsManifold I 1 M]
+    [MeasurableSpace M] [BorelSpace M] [MeasurableSpace E] [BorelSpace E] {ν : Measure M}
+    [IsFiniteMeasureOnCompacts ν] {μ : RoughDensity I M m} (b : Basis (Fin m) ℝ E) {f : M → ℝ}
+    (hf : Continuous f) (hc : HasCompactSupport f) (hi : IntegrableDensity fun x ↦ f x • μ x)
+    (hν : ∀ (α : M) (s : Set M), MeasurableSet s → s ⊆ (extChartAt I α).source →
+      ∫ x in s, f x ∂ν =
+        ∫ y in extChartAt I α '' s, f ((extChartAt I α).symm y) * μ.inChartAt b α y ∂b.addHaar) :
+    ∫ x, f x ∂ν = integralDensity fun x ↦ f x • μ x := by
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis b
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  -- Compute both integrals on the disjointed pieces of a chart cover of the support of `f`.
+  obtain ⟨n, α, u, _, hu, hcover⟩ := exists_finite_precompact_chart_cover (I := I) hc
+  have hpiece (i : Fin n) : disjointed u i ⊆ (extChartAt I (α i)).source :=
+    (disjointed_subset u i).trans (hu i).2.1
+  have hmeas (i : Fin n) : MeasurableSet (disjointed u i) := by
+    rw [disjointed_apply, Finset.sup_set_eq_biUnion]
+    exact (hu i).1.measurableSet.diff
+      (Finset.measurableSet_biUnion _ fun j _ ↦ (hu j).1.measurableSet)
+  have hsupp : {x | f x • μ x ≠ 0} ⊆ ⋃ i, u i := fun x hx ↦
+    hcover (subset_tsupport _ fun h ↦ hx (by simp [h]))
+  rw [integralDensity_eq_sum_disjointed_chart_integrals hi b α u
+      (fun i ↦ (hu i).1.isChartMeasurable) (fun i ↦ (hu i).2.1) hsupp,
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ⋃ i, disjointed u i) fun x hx ↦
+      image_eq_zero_of_notMem_tsupport fun h ↦ hx (by rw [iUnion_disjointed]; exact hcover h),
+    integral_iUnion_fintype hmeas (disjoint_disjointed u)
+      fun i ↦ (hf.integrable_of_hasCompactSupport hc).integrableOn]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [hν (α i) _ (hmeas i) (hpiece i), RoughDensity.inChartAt_fun_smul]
 
 end TauCeti

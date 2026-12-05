@@ -126,6 +126,21 @@ theorem tensorMap_mem_periodInvariants (φ : B →ₐ[F] B) (f : Module.End F V)
     | add _ _ hy₁ hy₂ => simp [hy₁, hy₂]
   rw [hcomm x, hx g']
 
+/-- For a normal subgroup `H ⊴ Γ` and `s : Γ`, the diagonal operator `s ⊗ ρ s` preserves the
+`H`-period invariants `D_B(ρ|_H)`. -/
+theorem tensorMap_mem_periodInvariants_of_normal {Γ : Type*} [Group Γ] [MulSemiringAction Γ B]
+    [SMulCommClass Γ F B] [SMulCommClass Γ E B] (ρ : Representation F Γ V) (H : Subgroup Γ)
+    [H.Normal] (s : Γ) {x : B ⊗[F] V}
+    (hx : x ∈ Representation.periodInvariants B (ρ.comp H.subtype) E) :
+    TensorProduct.map (MulSemiringAction.toAlgHom F B s).toLinearMap (ρ s) x ∈
+      Representation.periodInvariants B (ρ.comp H.subtype) E := by
+  refine Representation.tensorMap_mem_periodInvariants (ρ := ρ.comp H.subtype)
+    (MulSemiringAction.toAlgHom F B s) (ρ s) (fun h ↦ ?_) hx
+  refine ⟨⟨s⁻¹ * h.val * s, Subgroup.Normal.conj_mem' ‹H.Normal› h.val h.prop s⟩,
+    fun b ↦ by simp [Subgroup.smul_def, mul_smul], fun v ↦ by
+      simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul,
+        mul_assoc, mul_inv_cancel_left]⟩
+
 variable (B E) in
 /-- The `E`-linear endomorphism of `D_B(V)` obtained by restricting `φ ⊗ f`, where `φ : B →ₐ[F] B`
 fixes `E` pointwise and `φ ⊗ f` preserves `D_B(V)`. -/

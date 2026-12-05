@@ -43,11 +43,14 @@ for `Nat.card`.
   the count of `Γ \ G / K` times the relative index.
 * `TauCeti.card_doubleCoset_mul_card_inf_conj_smul`: the double-coset size formula
   `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
+* `TauCeti.card_mul_mul_card_inf`: its case `s = 1`, `|HK| · |H ⊓ K| = |H| · |K|`.
 * `TauCeti.card_doubleCoset_eq_card_mul_relIndex`: the same formula as an index,
   `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
 * `Subgroup.sum_card_quotToDoubleCoset`: the sizes of the double cosets add up to `|G|`.
 * `Subgroup.sum_card_quotToDoubleCoset_div_card_eq_index`: the numbers `|HgK| / |H|` add up
   to the index of `H`.
+* `Subgroup.natCard_doubleCosetQuotient_bot`: `H \ G / ⊥` has as many elements as the index
+  of `H`.
 * `Subgroup.card_filter_mul_eq_natCard_inf`: each fibre of `(h, k) ↦ h * k` on `H × K` over its
   image has `|H ⊓ K|` elements.
 * `Subgroup.sum_sum_mul_eq_natCard_inf_nsmul_sum`: the weighted form of the size formula for the
@@ -102,6 +105,13 @@ theorem card_doubleCoset_mul_card_inf_conj_smul (s : G) (H K : Subgroup G) :
     exact Subgroup.card_mul_index _
   rw [hdc, Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf, mul_assoc,
     mul_comm ((K ⊓ MulAut.conj s • H : Subgroup G).relIndex K), hK, mul_comm]
+
+/-- **The product-set size formula**: `|HK| · |H ⊓ K| = |H| · |K|`, the double-coset size formula
+`TauCeti.card_doubleCoset_mul_card_inf_conj_smul` at `s = 1`. -/
+theorem card_mul_mul_card_inf (H K : Subgroup G) :
+    Nat.card ((H : Set G) * (K : Set G)) * Nat.card (H ⊓ K : Subgroup G) =
+      Nat.card H * Nat.card K := by
+  simpa [DoubleCoset.doubleCoset] using card_doubleCoset_mul_card_inf_conj_smul 1 K H
 
 /-- **The double-coset size formula, as an index**: `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
 
@@ -229,6 +239,13 @@ theorem sum_card_quotToDoubleCoset_div_card_eq_index [Finite G] (H K : Subgroup 
   simp only [mul_inv_rev, inv_coe_set, ← mul_assoc]
   rw [Subgroup.card_mul_eq_card_subgroup_mul_card_quotient]
   exact dvd_mul_right _ _
+
+/-- **Double cosets with a trivial right subgroup are right cosets**: the double cosets
+`H \ G / ⊥` are the right cosets of `H`, so there are as many as the index of `H`. -/
+theorem natCard_doubleCosetQuotient_bot (H : Subgroup G) :
+    Nat.card (DoubleCoset.Quotient (H : Set G) ((⊥ : Subgroup G) : Set G)) = H.index := by
+  rw [DoubleCoset.right_bot_eq_right_quot, Subgroup.index,
+    Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel H)]
 
 /-- **Fibres of multiplication on a product of two subgroups.** The pairs `(h, k) ∈ H × K` with
 `h * k = h₀ * k₀` are the `(h₀ * c, c⁻¹ * k₀)` with `c ∈ H ⊓ K`, so there are `|H ⊓ K|` of

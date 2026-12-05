@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -34,6 +34,10 @@ successor (`Matrix.det_eq_of_forall_row_eq_smul_add_pred`) leaves a single `1` i
 expanding along it (`Matrix.det_succ_column_zero`) leaves the matrix of consecutive row
 differences of the remaining columns.
 
+For a difference system `σY = AY` and an invertible matrix `G`, the substitution `Z = GY`
+changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is multiplied by
+`σ (det G) / det G`, so the determinant system undergoes a rank-one gauge change.
+
 ## Main results
 
 * `Matrix.det_updateRow_updateRow_swap`: exchanging the vectors in two prescribed rows reverses
@@ -42,6 +46,8 @@ differences of the remaining columns.
   `v k`.
 * `Matrix.det_eq_add_of_row_eq_add`: additivity of the determinant in one row, for matrices that
   agree in every other row.
+* `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
+  the formula also valid for singular `G` using totalized inversion and division.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
 * `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
   `v` is `u₀ v₁ - u₁ v₀`.
@@ -317,6 +323,16 @@ theorem det_of_comp_eq_zero_of_not_injective {n α R : Type*} [Fintype n] [Decid
     det (of fun i j => f (x i) j) = 0 :=
   detRowAlternating.map_eq_zero_of_not_injective _ fun h =>
     hx (Function.Injective.of_comp (f := f) h)
+
+/-- Under the gauge change `A ↦ σ.mapMatrix G * A * G⁻¹`, the determinant becomes
+`σ (det G) * det A / det G`. A coefficient endomorphism `σ` suffices, and the identity
+also holds for singular `G` with totalized matrix inversion and division.
+For the gauge action on q-difference systems, see
+[Sauloy, §1.1.2](https://www.numdam.org/item/10.1016/j.ansens.2002.10.001/). -/
+theorem det_mapMatrix_mul_mul_nonsing_inv {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    (A G : Matrix n n K) (σ : K →+* K) :
+    (σ.mapMatrix G * A * G⁻¹).det = σ G.det * A.det / G.det := by
+  simp only [det_mul, ← σ.map_det, det_nonsing_inv, Ring.inverse_eq_inv, div_eq_mul_inv]
 
 end Matrix
 

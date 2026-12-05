@@ -6,50 +6,55 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.DoubleDual
-public import TauCeti.MeasureTheory.Integral.Dunford.Lp
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+public import TauCeti.MeasureTheory.Integral.Dunford.Lp
+public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 
 /-!
 # Pettis integrals against essentially bounded multipliers
 
-Let `X` be a normed space over `𝕜 = ℝ` or `ℂ` and let `f : S → X` have integrable scalar tests:
-`s ↦ x' (f s)` is integrable for every `x' ∈ X*`. The closed graph theorem makes
-`T_f : X* → L¹(μ)`, `x' ↦ [x' ∘ f]`, a bounded operator (`TauCeti.scalarEvalLp`). Every
-`g ∈ L∞(μ)` defines the bounded integration functional `h ↦ ∫ g h` on `L¹(μ)`, and its transpose
-under `T_f` is the bidual functional
+Let `X` be a normed space over `𝕜 = ℝ` or `ℂ` and let `f : S → X` be weakly integrable
+(`TauCeti.WeaklyIntegrable`): `s ↦ x' (f s)` is integrable for every `x' ∈ X*`. The closed graph
+theorem makes `T_f : X* → L¹(μ)`, `x' ↦ [x' ∘ f]`, a bounded operator (`TauCeti.scalarEvalLp`).
+Every `g ∈ L∞(μ)` defines the bounded integration functional `h ↦ ∫ g h` on `L¹(μ)`, and its
+transpose under `T_f` is the bidual functional
 
 `x' ↦ ∫ s, g s * x' (f s) ∂μ`,
 
-recorded as `TauCeti.dunfordLinftyCLM f hf : L∞(μ) →L[𝕜] X**`. Only the integration map from
-`L∞(μ)` to the dual of `L¹(μ)` is used, not its injectivity or surjectivity, so the measure is
-arbitrary.
+recorded as `TauCeti.dunfordLinftyCLM f hf : L∞(μ) →L[𝕜] X**`. This is the Dunford integration
+operator `TauCeti.dunfordLpCLM` at the exponents `p = 1`, `q = ∞`
+(`TauCeti.dunfordLinftyCLM_eq_dunfordLpCLM`). Its value at the class of `c 𝟙_A`
+is `c` times the Dunford set integral of `f` over `A` (`TauCeti.dunfordLinftyCLM_toLp_indicator`).
+Only the integration map from `L∞(μ)` to the dual of `L¹(μ)` is used, not its injectivity or
+surjectivity, so the measure is arbitrary.
 
-The function `f` is Pettis integrable when, for every measurable set `A`, the Dunford set
-integral `x' ↦ ∫ s in A, x' (f s) ∂μ` is represented by a vector of `X`. These are the values of
-`dunfordLinftyCLM f hf` at the indicators `𝟙_A`. For complete `X` this file proves the adjoint
-characterization of Pettis integrability (`TauCeti.range_dunfordLinftyCLM_subset_iff`): the set
-integrals are represented by vectors of `X` exactly when the whole range of
-`dunfordLinftyCLM f hf` lies in the canonical image of `X` in its bidual.
+For complete `X` this file proves the adjoint characterization of Pettis integrability
+(`TauCeti.pettisIntegrable_iff_range_dunfordLinftyCLM_subset`): `f` is Pettis integrable exactly
+when the whole range of `dunfordLinftyCLM f hf` lies in the canonical image of `X` in its bidual.
 
 The resulting vectors depend linearly and boundedly on `g`. For a Pettis integrable `f` this
-gives the Pettis integration operator `TauCeti.pettisLinftyCLM f hf hP : L∞(μ) →L[𝕜] X`, the
-unique map with `x' (pettisLinftyCLM f hf hP g) = ∫ s, g s * x' (f s) ∂μ`, whose values have
-the norms of the corresponding values of `dunfordLinftyCLM f hf`. Its value at `𝟙_A` is the
-Pettis integral of `f` over `A`. Taking `g = 𝟙_A φ` shows that Pettis integrability is stable
-under multiplication by an essentially bounded scalar function `φ`
-(`TauCeti.exists_forall_strongDual_apply_smul_eq_setIntegral`).
+gives the Pettis integration operator `TauCeti.pettisLinftyCLM f hf : L∞(μ) →L[𝕜] X`, the
+unique map with `x' (pettisLinftyCLM f hf g) = ∫ s, g s * x' (f s) ∂μ`, whose values have
+the norms of the corresponding values of `dunfordLinftyCLM`. Pettis integrability is stable under
+multiplication by an essentially bounded scalar function `φ`
+(`TauCeti.PettisIntegrable.smul_of_top_right`), and the Pettis integral of `φ • f` is the value
+of the Pettis integration operator at the class of `φ` (`TauCeti.pettisLinftyCLM_toLp`). In
+particular its value at the class of `𝟙_A` is the Pettis integral of `f` over `A`
+(`TauCeti.pettisLinftyCLM_toLp_indicator`).
 
 ## Main declarations
 
-* `TauCeti.dunfordLinftyCLM`: the bidual functionals `x' ↦ ∫ g * x' ∘ f`, `g ∈ L∞(μ)`.
-* `TauCeti.range_dunfordLinftyCLM_subset_iff`: their range lies in the canonical image of `X`
-  exactly when every measurable set integral of `f` is represented by a vector of `X`.
+* `TauCeti.dunfordLinftyCLM`: the bidual functionals `x' ↦ ∫ g * x' ∘ f`, `g ∈ L∞(μ)`;
+  `TauCeti.dunfordLinftyCLM_eq_dunfordLpCLM` identifies them with `TauCeti.dunfordLpCLM` at
+  `p = 1`.
+* `TauCeti.pettisIntegrable_iff_range_dunfordLinftyCLM_subset`: a weakly integrable `f` is Pettis
+  integrable exactly when these functionals lie in the canonical image of `X`.
 * `TauCeti.pettisLinftyCLM`: the Pettis integration operator `g ↦ (P)∫ g • f` from `L∞(μ)` to `X`,
   with `TauCeti.strongDual_apply_pettisLinftyCLM`, `TauCeti.norm_pettisLinftyCLM_apply` and
   `TauCeti.norm_pettisLinftyCLM_le`.
-* `TauCeti.integrable_strongDual_apply_smul` and
-  `TauCeti.exists_forall_strongDual_apply_smul_eq_setIntegral`: Pettis integrability is stable
-  under multiplication by essentially bounded scalar functions.
+* `TauCeti.PettisIntegrable.smul_of_top_right` and `TauCeti.pettisLinftyCLM_toLp`: Pettis
+  integrability is stable under multiplication by essentially bounded scalar functions, and the
+  Pettis integral of the product is computed by the Pettis integration operator.
 
 ## References
 
@@ -66,21 +71,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-section NontriviallyNormedField
-
-variable {S 𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  {mS : MeasurableSpace S} {μ : Measure S} {f : S → X}
-
-/-- Multiplying a function with integrable scalar tests by an essentially bounded scalar function
-keeps its scalar tests integrable. -/
-theorem integrable_strongDual_apply_smul
-    (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) {φ : S → 𝕜}
-    (hφ : MemLp φ ∞ μ) (x' : StrongDual 𝕜 X) : Integrable (fun s ↦ x' (φ s • f s)) μ := by
-  simp_rw [map_smul, smul_eq_mul]
-  exact (hf x').mul_of_top_right hφ
-
-end NontriviallyNormedField
-
 variable {S 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {mS : MeasurableSpace S} {μ : Measure S} {f : S → X}
 
@@ -88,51 +78,54 @@ variable {S 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
 integrable scalar tests. The functional of `g` is the transpose of the scalar-evaluation operator
 `x' ↦ [x' ∘ f]` into `L¹(μ)`, applied to the integration functional `h ↦ ∫ g h` of `g`.
 This is `TauCeti.dunfordLpCLM` at `p = 1`, `q = ∞`, with the scalar-test hypothesis stated as
-integrability. -/
-def dunfordLinftyCLM (f : S → X) (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) :
+weak integrability. -/
+def dunfordLinftyCLM (f : S → X) (hf : WeaklyIntegrable 𝕜 f μ) :
     Lp 𝕜 ∞ μ →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 X) :=
-  dunfordLpCLM f (fun x' ↦ memLp_one_iff_integrable.2 (hf x'))
+  dunfordLpCLM f fun x' ↦ memLp_one_iff_integrable.2 (hf.integrable_apply x')
 
-variable {hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ}
+section Dunford
+
+variable {hf : WeaklyIntegrable 𝕜 f μ}
+
+/-- The bidual functionals of `g ∈ L∞(μ)` are those of the Dunford integration operator
+`TauCeti.dunfordLpCLM` at the exponents `p = 1`, `q = ∞`. -/
+theorem dunfordLinftyCLM_eq_dunfordLpCLM :
+    dunfordLinftyCLM f hf =
+      dunfordLpCLM f fun x' ↦ memLp_one_iff_integrable.2 (hf.integrable_apply x') := by
+  rw [dunfordLinftyCLM]
 
 /-- The functional of `g ∈ L∞(μ)` is `x' ↦ ∫ s, g s * x' (f s) ∂μ`. -/
 @[simp]
 theorem dunfordLinftyCLM_apply (g : Lp 𝕜 ∞ μ) (x' : StrongDual 𝕜 X) :
     dunfordLinftyCLM f hf g x' = ∫ s, g s * x' (f s) ∂μ := by
-  rw [dunfordLinftyCLM, dunfordLpCLM_apply]
+  rw [dunfordLinftyCLM_eq_dunfordLpCLM, dunfordLpCLM_apply]
 
 /-- The functional of the class of an essentially bounded `g` is `x' ↦ ∫ g * x' ∘ f`, computed
 with `g` itself. -/
 theorem dunfordLinftyCLM_toLp {g : S → 𝕜} (hg : MemLp g ∞ μ) (x' : StrongDual 𝕜 X) :
     dunfordLinftyCLM f hf (hg.toLp g) x' = ∫ s, g s * x' (f s) ∂μ := by
-  rw [dunfordLinftyCLM]
-  exact dunfordLpCLM_toLp f (fun x' ↦ memLp_one_iff_integrable.2 (hf x')) hg x'
-
-/-- The integral of a constant multiple of an indicator against a scalar function. -/
-private theorem integral_indicator_const_mul {A : Set S} (hA : MeasurableSet A) (c : 𝕜)
-    (h : S → 𝕜) : ∫ s, A.indicator (fun _ ↦ c) s * h s ∂μ = c * ∫ s in A, h s ∂μ := by
-  simp_rw [← indicator_mul_left, integral_indicator hA, integral_const_mul]
+  rw [dunfordLinftyCLM_eq_dunfordLpCLM, dunfordLpCLM_toLp]
 
 /-- The functional of the class of `c 𝟙_A` is `c` times the Dunford set integral over `A`. -/
-theorem dunfordLinftyCLM_toLp_indicator {A : Set S} (hA : MeasurableSet A) (c : 𝕜)
-    (x' : StrongDual 𝕜 X) :
-    dunfordLinftyCLM f hf (((memLp_top_const c).indicator hA.nullMeasurableSet).toLp _) x' =
-      c * ∫ s in A, x' (f s) ∂μ := by
-  rw [dunfordLinftyCLM_toLp, integral_indicator_const_mul hA]
+theorem dunfordLinftyCLM_toLp_indicator {A : Set S} (hA : NullMeasurableSet A μ) (c : 𝕜) :
+    dunfordLinftyCLM f hf (((memLp_top_const c).indicator hA).toLp _) =
+      c • dunfordSetIntegral f hf A :=
+  ContinuousLinearMap.ext fun x' ↦ by
+    rw [dunfordLinftyCLM_toLp, smul_apply, dunfordSetIntegral_apply, smul_eq_mul]
+    simp_rw [← indicator_mul_left _ _ fun s ↦ x' (f s), integral_indicator₀ hA, integral_const_mul]
 
 /-- Hölder's inequality for the bidual functionals: the functional of `g` has norm at most
 `‖T_f‖ ‖g‖_∞`, where `T_f` is the scalar-evaluation operator `x' ↦ [x' ∘ f]` into `L¹(μ)`. -/
 theorem norm_dunfordLinftyCLM_apply_le (g : Lp 𝕜 ∞ μ) :
     ‖dunfordLinftyCLM f hf g‖ ≤
-      ‖scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X)) fun x' ↦ memLp_one_iff_integrable.2 (hf x')‖ *
-        ‖g‖ := by
-  rw [dunfordLinftyCLM]
-  exact norm_dunfordLpCLM_apply_le f (fun x' ↦ memLp_one_iff_integrable.2 (hf x')) g
+      ‖scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X))
+          fun x' ↦ memLp_one_iff_integrable.2 (hf.integrable_apply x')‖ * ‖g‖ := by
+  rw [dunfordLinftyCLM_eq_dunfordLpCLM]
+  exact norm_dunfordLpCLM_apply_le f _ g
 
-/-- If every measurable set integral of `f` is represented by a vector of `X`, so is the
-functional of every `g ∈ L∞(μ)`. -/
-private theorem dunfordLinftyCLM_mem_range [CompleteSpace X]
-    (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ)
+/-- If `f` is Pettis integrable, the functional of every `g ∈ L∞(μ)` is represented by a vector
+of `X`. -/
+private theorem dunfordLinftyCLM_mem_range [CompleteSpace X] (hP : PettisIntegrable 𝕜 f μ)
     (g : Lp 𝕜 ∞ μ) : dunfordLinftyCLM f hf g ∈ range (inclusionInDoubleDual 𝕜 X) := by
   -- these functionals form a closed set containing those of the simple functions, which are
   -- dense in `L∞(μ)`; closedness holds because the canonical image of the Banach space `X` is
@@ -148,103 +141,104 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X]
     (hR.preimage (dunfordLinftyCLM f hf).continuous) fun φ ↦ ?_
   induction φ using SimpleFunc.induction with
   | @const c A hA =>
-    obtain ⟨x, hx⟩ := hP A hA
+    obtain ⟨x, hx⟩ := hP.exists_strongDual_apply_eq_setIntegral hA
     refine ⟨c • x, ContinuousLinearMap.ext fun x' ↦ ?_⟩
     rw [dual_def, map_smul, hx, smul_eq_mul, hD]
     simp only [SimpleFunc.const_zero, SimpleFunc.coe_piecewise, SimpleFunc.coe_const,
       FunLike.coe_zero, Set.piecewise_eq_indicator]
-    exact (integral_indicator_const_mul hA c _).symm
+    simp_rw [← indicator_mul_left _ _ fun s ↦ x' (f s), Function.const_apply,
+      integral_indicator hA, integral_const_mul]
   | add _ hφ hψ =>
     obtain ⟨x, hx⟩ := hφ
     obtain ⟨y, hy⟩ := hψ
     exact ⟨x + y, by rw [map_add, map_add, map_add, hx, hy]⟩
 
-/-- **Adjoint characterization of Pettis integrability.** Let `f` have integrable scalar tests
-with values in a Banach space `X`. Every measurable set integral `x' ↦ ∫ s in A, x' (f s) ∂μ` is
-represented by a vector of `X` exactly when every bidual functional
+end Dunford
+
+/-- **Adjoint characterization of Pettis integrability.** A weakly integrable function `f` with
+values in a Banach space `X` is Pettis integrable exactly when every bidual functional
 `x' ↦ ∫ s, g s * x' (f s) ∂μ`, `g ∈ L∞(μ)`, lies in the canonical image of `X`. -/
-theorem range_dunfordLinftyCLM_subset_iff [CompleteSpace X] :
-    range (dunfordLinftyCLM f hf) ⊆ range (inclusionInDoubleDual 𝕜 X) ↔
-      ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
-  refine ⟨fun h A hA ↦ ?_, fun hP ↦ range_subset_iff.2 (dunfordLinftyCLM_mem_range hP)⟩
-  obtain ⟨x, hx⟩ := h (mem_range_self
-    (((memLp_top_const (1 : 𝕜)).indicator hA.nullMeasurableSet).toLp _))
-  refine ⟨x, fun x' ↦ ?_⟩
-  rw [← dual_def 𝕜 X x x', hx, dunfordLinftyCLM_toLp_indicator hA, one_mul]
+theorem pettisIntegrable_iff_range_dunfordLinftyCLM_subset [CompleteSpace X]
+    (hf : WeaklyIntegrable 𝕜 f μ) :
+    PettisIntegrable 𝕜 f μ ↔ range (dunfordLinftyCLM f hf) ⊆ range (inclusionInDoubleDual 𝕜 X) := by
+  refine ⟨fun hP ↦ range_subset_iff.2 (dunfordLinftyCLM_mem_range hP), fun h ↦ ?_⟩
+  refine pettisIntegrable_iff_forall_dunfordSetIntegral_mem_range.2 ⟨hf, fun A hA ↦ ?_⟩
+  simpa [dunfordLinftyCLM_toLp_indicator hA.nullMeasurableSet] using
+    h (mem_range_self (((memLp_top_const (1 : 𝕜)).indicator hA.nullMeasurableSet).toLp _))
 
 section Pettis
 
-variable [CompleteSpace X]
-  {hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ}
+variable [CompleteSpace X] {hf : PettisIntegrable 𝕜 f μ}
 
-variable (f hf) in
+variable (f) in
 /-- The Pettis integration operator `g ↦ (P)∫ g • f` from `L∞(μ)` to a Banach space `X`, for a
-function `f` with integrable scalar tests all of whose measurable set integrals are represented by
-vectors of `X`. Its value at `g` is the unique `x ∈ X` with `x' x = ∫ s, g s * x' (f s) ∂μ` for
-every `x' ∈ X*` (`TauCeti.pettisLinftyCLM_apply_eq_iff`). -/
-def pettisLinftyCLM
-    (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ) :
-    Lp 𝕜 ∞ μ →L[𝕜] X :=
-  (dunfordLinftyCLM f hf).liftDoubleDual (dunfordLinftyCLM_mem_range hP)
+Pettis integrable function `f`. Its value at `g` is the unique `x ∈ X` with
+`x' x = ∫ s, g s * x' (f s) ∂μ` for every `x' ∈ X*` (`TauCeti.pettisLinftyCLM_apply_eq_iff`). -/
+def pettisLinftyCLM (hf : PettisIntegrable 𝕜 f μ) : Lp 𝕜 ∞ μ →L[𝕜] X :=
+  (dunfordLinftyCLM f hf.weaklyIntegrable).liftDoubleDual (dunfordLinftyCLM_mem_range hf)
 
 /-- The canonical image of the Pettis integral `(P)∫ g • f` in the bidual is the functional
 `x' ↦ ∫ g * x' ∘ f`. -/
 @[simp]
 theorem inclusionInDoubleDual_pettisLinftyCLM (g : Lp 𝕜 ∞ μ) :
-    inclusionInDoubleDual 𝕜 X (pettisLinftyCLM f hf hP g) = dunfordLinftyCLM f hf g :=
+    inclusionInDoubleDual 𝕜 X (pettisLinftyCLM f hf g) =
+      dunfordLinftyCLM f hf.weaklyIntegrable g :=
   ContinuousLinearMap.inclusionInDoubleDual_liftDoubleDual _ _ g
 
 /-- The scalar tests of the Pettis integral `(P)∫ g • f` are the integrals of `g` against the
 scalar tests of `f`. -/
 @[simp]
 theorem strongDual_apply_pettisLinftyCLM (g : Lp 𝕜 ∞ μ) (x' : StrongDual 𝕜 X) :
-    x' (pettisLinftyCLM f hf hP g) = ∫ s, g s * x' (f s) ∂μ :=
+    x' (pettisLinftyCLM f hf g) = ∫ s, g s * x' (f s) ∂μ :=
   strongDual_apply_liftDoubleDual_dunfordLpCLM g x'
 
 /-- The Pettis integral `(P)∫ g • f` is the unique vector whose scalar tests are the integrals of
 `g` against the scalar tests of `f`. -/
 theorem pettisLinftyCLM_apply_eq_iff (g : Lp 𝕜 ∞ μ) (x : X) :
-    pettisLinftyCLM f hf hP g = x ↔ ∀ x' : StrongDual 𝕜 X, x' x = ∫ s, g s * x' (f s) ∂μ :=
+    pettisLinftyCLM f hf g = x ↔ ∀ x' : StrongDual 𝕜 X, x' x = ∫ s, g s * x' (f s) ∂μ :=
   liftDoubleDual_dunfordLpCLM_apply_eq_iff g x
-
-/-- The value of the Pettis integration operator at the class of `𝟙_A` is the Pettis integral of
-`f` over the measurable set `A`. -/
-theorem strongDual_apply_pettisLinftyCLM_toLp_indicator {A : Set S} (hA : MeasurableSet A)
-    (x' : StrongDual 𝕜 X) :
-    x' (pettisLinftyCLM f hf hP
-        (((memLp_top_const (1 : 𝕜)).indicator hA.nullMeasurableSet).toLp _)) =
-      ∫ s in A, x' (f s) ∂μ := by
-  rw [← dual_def 𝕜 X, inclusionInDoubleDual_pettisLinftyCLM, dunfordLinftyCLM_toLp_indicator hA,
-    one_mul]
 
 /-- The Pettis integral `(P)∫ g • f` has the norm of the functional `x' ↦ ∫ g * x' ∘ f`, since the
 canonical embedding of `X` into its bidual is isometric. -/
 theorem norm_pettisLinftyCLM_apply (g : Lp 𝕜 ∞ μ) :
-    ‖pettisLinftyCLM f hf hP g‖ = ‖dunfordLinftyCLM f hf g‖ :=
+    ‖pettisLinftyCLM f hf g‖ = ‖dunfordLinftyCLM f hf.weaklyIntegrable g‖ :=
   ContinuousLinearMap.norm_liftDoubleDual_apply _ _ g
 
 /-- The Pettis integration operator is bounded by the norm of the scalar-evaluation operator
 `x' ↦ [x' ∘ f]` into `L¹(μ)`. -/
 theorem norm_pettisLinftyCLM_le :
-    ‖pettisLinftyCLM f hf hP‖ ≤
-      ‖scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X)) fun x' ↦ memLp_one_iff_integrable.2 (hf x')‖ :=
+    ‖pettisLinftyCLM f hf‖ ≤
+      ‖scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X))
+          fun x' ↦ memLp_one_iff_integrable.2 (hf.weaklyIntegrable.integrable_apply x')‖ :=
   norm_liftDoubleDual_dunfordLpCLM_le
 
+/-- **Pettis integrability is stable under bounded multipliers.** The product `φ • f` of a Pettis
+integrable function `f` with values in a Banach space and an essentially bounded scalar function
+`φ` is Pettis integrable. -/
+theorem PettisIntegrable.smul_of_top_right (hf : PettisIntegrable 𝕜 f μ) {φ : S → 𝕜}
+    (hφ : MemLp φ ∞ μ) : PettisIntegrable 𝕜 (φ • f) μ := by
+  refine pettisIntegrable_iff.2 ⟨hf.weaklyIntegrable.smul_of_top_right hφ, fun A hA ↦
+    ⟨pettisLinftyCLM f hf ((hφ.indicator hA.nullMeasurableSet).toLp _),
+      strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hφ hA⟩⟩
+
+/-- The Pettis integral of `φ • f`, for an essentially bounded scalar function `φ`, is the value of
+the Pettis integration operator of `f` at the class of `φ`. -/
+theorem pettisLinftyCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ ∞ μ) :
+    pettisLinftyCLM f hf (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) := by
+  refine (((hf.smul_of_top_right hφ).pettisIntegral_eq_iff).2 fun x' ↦ ?_).symm
+  rw [← dual_def 𝕜 X, inclusionInDoubleDual_pettisLinftyCLM, dunfordLinftyCLM_toLp]
+  simp only [Pi.smul_apply', map_smul, smul_eq_mul]
+
+/-- The value of the Pettis integration operator at the class of `𝟙_A` is the Pettis integral of
+`f` over the null-measurable set `A`. -/
+theorem pettisLinftyCLM_toLp_indicator {A : Set S} (hA : NullMeasurableSet A μ) :
+    pettisLinftyCLM f hf (((memLp_top_const (1 : 𝕜)).indicator hA).toLp _) =
+      pettisIntegral 𝕜 (μ.restrict A) f :=
+  (pettisLinftyCLM_apply_eq_iff _ _).2 fun x' ↦ by
+    rw [hf.strongDual_apply_pettisIntegral_restrict hA,
+      ← dunfordLinftyCLM_apply (hf := hf.weaklyIntegrable), dunfordLinftyCLM_toLp_indicator hA,
+      one_smul, dunfordSetIntegral_apply]
+
 end Pettis
-
-section Multiplier
-
-/-- **Pettis integrability is stable under bounded multipliers.** If every measurable set
-integral of a function `f` with integrable scalar tests is represented by a vector of the Banach
-space `X`, the same holds for `φ • f`, for every essentially bounded scalar function `φ`. -/
-theorem exists_forall_strongDual_apply_smul_eq_setIntegral [CompleteSpace X]
-    (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ)
-    (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ)
-    {φ : S → 𝕜} (hφ : MemLp φ ∞ μ) {A : Set S} (hA : MeasurableSet A) :
-    ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (φ s • f s) ∂μ :=
-  ⟨pettisLinftyCLM f hf hP ((hφ.indicator hA.nullMeasurableSet).toLp _),
-    strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hφ hA⟩
-
-end Multiplier
 
 end TauCeti

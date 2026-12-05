@@ -1,0 +1,75 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Integral.Average
+
+/-!
+# Averages over sets of almost full measure
+
+If the complements of sets `B i` have measures tending to zero along a filter, the averages of an
+integrable function over the sets `B i` tend to its average over the whole space. On a probability
+space the limit is the integral, so this is how the means and second moments under conditional
+measures `μ[|B i]` converge, as when a law is truncated to growing balls. For an increasing
+sequence of sets exhausting a set of finite measure, the analogous statement is
+`TauCeti.tendsto_setAverage_inter_of_monotone`.
+
+## Main results
+
+* `TauCeti.tendsto_setAverage_of_tendsto_measure_compl`: averages over sets whose complements
+  have measures tending to zero converge to the average over the whole space. Neither finiteness
+  of the measure nor measurability of the sets is needed.
+-/
+
+public section
+
+namespace TauCeti
+
+open MeasureTheory Filter
+open scoped ENNReal Topology
+
+variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {f : X → F}
+
+/-- If the complements of sets `B i` have measures tending to zero along a filter, then the
+averages of an integrable function over the sets `B i` tend to its average over the whole space.
+If the measure is infinite, both sides are eventually `0` by the convention for averages. -/
+theorem tendsto_setAverage_of_tendsto_measure_compl {ι : Type*} {l : Filter ι} {B : ι → Set X}
+    (hcompl : Tendsto (fun i ↦ μ (B i)ᶜ) l (𝓝 0)) (hf : Integrable f μ) :
+    Tendsto (fun i ↦ ⨍ x in B i, f x ∂μ) l (𝓝 (⨍ x, f x ∂μ)) := by
+  by_cases hfin : IsFiniteMeasure μ
+  swap
+  · -- Eventually `μ (B i)ᶜ < ∞`, so `B i` has infinite measure like the whole space.
+    have htop : μ Set.univ = ∞ := not_isFiniteMeasure_iff.1 hfin
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hcompl.eventually_lt_const zero_lt_one] with i hi
+    have hBi : μ (B i) = ∞ := by
+      have h := measure_univ_le_add_compl (μ := μ) (B i)
+      rw [htop, top_le_iff, ENNReal.add_eq_top] at h
+      exact h.resolve_right (hi.trans ENNReal.one_lt_top).ne
+    simp [average_eq, measureReal_def, htop, hBi]
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simpa using tendsto_const_nhds
+  -- Averages over `B i` are averages over its measurable hull, whose complement is smaller.
+  have hcompl' : Tendsto (fun i ↦ μ (toMeasurable μ (B i))ᶜ) l (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hcompl (fun _ ↦ zero_le)
+      fun i ↦ measure_mono (Set.compl_subset_compl.2 (subset_toMeasurable μ (B i)))
+  -- The integrals over the hulls and their masses converge to their whole-space values.
+  have hint : Tendsto (fun i ↦ ∫ x in toMeasurable μ (B i), f x ∂μ) l (𝓝 (∫ x, f x ∂μ)) := by
+    have h := (hf.tendsto_setIntegral_nhds_zero hcompl').const_sub (∫ x, f x ∂μ)
+    simpa only [setIntegral_compl (measurableSet_toMeasurable μ _) hf, sub_sub_cancel,
+      sub_zero] using h
+  have hmass : Tendsto (fun i ↦ μ.real (toMeasurable μ (B i))) l (𝓝 (μ.real Set.univ)) := by
+    have h := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hcompl').const_sub
+      (μ.real Set.univ)
+    simpa only [Function.comp_def, ENNReal.toReal_zero, sub_zero, ← measureReal_def,
+      measureReal_compl (measurableSet_toMeasurable μ _), sub_sub_cancel] using h
+  rw [average_eq (μ := μ)]
+  refine ((hmass.inv₀ measureReal_univ_pos.ne').smul hint).congr fun i ↦ ?_
+  rw [setAverage_eq, measureReal_def, measureReal_def, measure_toMeasurable,
+    Measure.restrict_toMeasurable (measure_ne_top μ _)]
+
+end TauCeti

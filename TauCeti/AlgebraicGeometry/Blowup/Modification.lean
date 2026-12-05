@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
+import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Blowups are modifications
@@ -36,10 +39,15 @@ On an irreducible scheme the interior condition says only that `V(I)` is not eve
   sheaf of finite type whose support has empty interior is a modification.
 * `AlgebraicGeometry.Scheme.IdealSheafData.centre_blowupToBase_subset`: its centre lies in the
   support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup`: the blowup of an integral scheme
+  along an ideal sheaf whose support is not everything is integral.
 
 ## References
 
 * [Stacks Project, Definition 29.52.11](https://stacks.math.columbia.edu/tag/0AAZ).
+* `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup` adapts
+  `QPainleve/AlgebraicGeometry/Blowup/Integral.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -91,6 +99,35 @@ theorem isModification_blowupToBase_of_irreducibleSpace [IrreducibleSpace X]
   refine Set.not_nonempty_iff_eq_empty.1 fun ⟨x, hx⟩ ↦ hI (SetLike.coe_injective ?_)
   simpa using I.support.isClosed.dense_iff.1
     ((isOpen_interior.dense ⟨x, hx⟩).mono interior_subset)
+
+/-- **Blowups of integral schemes are integral.** The blowup of an integral scheme along an ideal
+sheaf whose support is not everything is integral. -/
+theorem isIntegral_blowup [IsIntegral X] (hI : I.support ≠ ⊤) : IsIntegral I.blowup := by
+  have hU : Nonempty I.support.compl := by
+    by_contra h
+    refine hI (eq_top_iff.mpr fun x _ ↦ ?_)
+    by_contra hx
+    exact h ⟨⟨x, hx⟩⟩
+  let U : X.Opens := I.support.compl
+  let j := (I.blowupToBase ⁻¹ᵁ U).ι
+  have : IsIntegral U.toScheme := isIntegral_of_isOpenImmersion U.ι
+  have : IsIntegral (I.blowupToBase ⁻¹ᵁ U).toScheme :=
+    IsIntegral.of_isIso (asIso (I.blowupToBase ∣_ U)).inv
+  have : IsReduced I.blowup := by
+    let A := I.reesAlgebra.obj
+    refine @IsReduced.of_openCover _ A.relativeProjCover fun V ↦ ?_
+    let W : X.AffineZariskiSite := V
+    rw [A.relativeProjCover_X W]
+    let B := _root_.reesAlgebra (I.ideal ⟨W.toOpens, W.property⟩)
+    have : _root_.IsReduced B := isReduced_of_injective B.val Subtype.val_injective
+    let e := I.reesAlgebraSectionsEquiv W.property
+    have := isReduced_of_injective e.toRingHom e.injective
+    infer_instance
+  have : IsDominant j := by
+    rw [isDominant_iff, DenseRange, Scheme.Opens.range_ι, ← compl_support_comap]
+    exact I.isEffectiveCartier_comap_blowupToBase.dense_support_compl
+  have : IrreducibleSpace I.blowup := j.irreducibleSpace_of_isDominant
+  exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 end Scheme.IdealSheafData
 
