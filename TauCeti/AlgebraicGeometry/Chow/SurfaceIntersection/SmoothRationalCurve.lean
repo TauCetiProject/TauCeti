@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
 import TauCeti.AlgebraicGeometry.Curves.Smooth
-import TauCeti.AlgebraicGeometry.Geometrically.Connected
 
 /-!
 # Smooth rational curves on surfaces
@@ -79,25 +78,6 @@ section ProjectiveLine
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] {I : X.IdealSheafData}
   (e : I.subscheme ≅ projectiveLine k) [e.hom.IsOver (Spec (.of k))]
 
-include e in
-/-- A curve isomorphic to `ℙ¹_k` over `k` is smooth of relative dimension one. -/
-private lemma smoothOfRelativeDimension_one_of_iso :
-    SmoothOfRelativeDimension 1 (I.subscheme ↘ Spec (.of k)) := by
-  rw [← comp_over e.hom (Spec (.of k))]
-  -- An isomorphism is smooth of relative dimension zero.
-  exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1) _)
-
-include e in
-/-- A curve isomorphic to `ℙ¹_k` over `k` is geometrically connected: it is connected and has the
-rational point at infinity. -/
-private lemma geometricallyConnected_of_iso :
-    GeometricallyConnected (I.subscheme ↘ Spec (.of k)) := by
-  have : IsIntegral I.subscheme := IsIntegral.of_isIso e.inv
-  refine TauCeti.geometricallyConnected_of_section
-    (s := projectiveLine.infinitySection k ≫ e.inv) ?_
-  rw [Category.assoc, comp_over e.inv]
-  exact projectiveLine.infinitySection_over k
-
 variable [X.IsProjectiveOver k] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   (hI : I.IsEffectiveCartier)
 
@@ -113,8 +93,8 @@ theorem classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
     B a a + B a (LineBundleClass.mk ω) = -2 := by
-  have := smoothOfRelativeDimension_one_of_iso e
-  have := geometricallyConnected_of_iso e
+  have := e.smoothOfRelativeDimension_one_of_projectiveLine
+  have := e.geometricallyConnected_of_projectiveLine
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
   have := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have hg : I.subscheme.genus k = 0 :=
