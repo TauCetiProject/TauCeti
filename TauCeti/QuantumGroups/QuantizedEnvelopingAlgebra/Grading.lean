@@ -365,13 +365,11 @@ private noncomputable def decomposeAlgHom (D : CartanDatum ι X Y) (q : K) :
             (of_mul_mem_summand (add_comm _ _) _ _)) ?_
         simp [DirectSum.coeAlgHom_of, (commute_e_f D q hij).eq]
       serre_e {i j} hij := by
-        rw [serreSum_of, show (⟨serreSum D q (fun l => e D q l) i j, _⟩ :
-          gradedPiece D q (D.serreLength i j • Finsupp.single i 1 + Finsupp.single j 1)) = 0 from
-          Subtype.ext (serreE_eq_zero D q hij), map_zero]
+        rw [serreSum_of]
+        exact DirectSum.of_mk_eq_zero _ _ (serreE_eq_zero D q hij)
       serre_f {i j} hij := by
-        rw [serreSum_of, show (⟨serreSum D q (fun l => f D q l) i j, _⟩ :
-          gradedPiece D q (D.serreLength i j • -Finsupp.single i 1 + -Finsupp.single j 1)) = 0 from
-          Subtype.ext (serreF_eq_zero D q hij), map_zero] }
+        rw [serreSum_of]
+        exact DirectSum.of_mk_eq_zero _ _ (serreF_eq_zero D q hij) }
 
 /-- `gradedPiece D q` forms an internal direct sum for every `q : K` (given `[DecidableEq ι]`),
 giving unique finite homogeneous decompositions and a genuine `(ι →₀ ℤ)`-grading. -/
@@ -388,10 +386,7 @@ theorem isInternal_gradedPiece (D : CartanDatum ι X Y) (q : K) : IsInternal (gr
       exact DirectSum.of_mem_summand (R := K) _ _
     · simp only [generator_k, generatorDegree_k, decomposeAlgHom, lift_k]
       exact DirectSum.of_mem_summand (R := K) _ _
-  let := GradedAlgebra.ofAlgHom (gradedPiece D q) (decomposeAlgHom D q) hcoe fun _ x =>
-    TauCeti.GradedAlgebra.algHom_apply_of_mem_wordSpan (decomposeAlgHom D q)
-      (AlgHom.congr_fun hcoe) hf x.property
-  exact Decomposition.isInternal (gradedPiece D q)
+  exact TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom _ _ (decomposeAlgHom D q) hcoe hf
 
 /-- `QuantizedEnvelopingAlgebra D q` is internally `(ι →₀ ℤ)`-graded by `gradedPiece D q`. -/
 noncomputable instance instGradedAlgebra (D : CartanDatum ι X Y) (q : K) :

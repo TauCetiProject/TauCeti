@@ -191,6 +191,17 @@ theorem surjective_sectionLinearization_iff
     ← e.symm_continuousLinearEquivAt_eq' he]
   exact Function.Surjective.of_comp_iff' (e.continuousLinearEquivAt 𝕜 (b x) he).symm.bijective _
 
+/-- A zero has injective intrinsic linearization exactly when its coordinate derivative is
+injective. -/
+theorem injective_sectionLinearization_iff
+    (hb : ContinuousAt b x) (he : b x ∈ e.baseSet)
+    (hs : MDifferentiableAt IM 𝓘(𝕜, F) (fun y ↦ (e ⟨b y, s y⟩).2) x) (hzero : s x = 0) :
+    Function.Injective (sectionLinearization (F := F) IM b s x) ↔
+      Function.Injective (mvfderiv IM (fun y ↦ (e ⟨b y, s y⟩).2) x) := by
+  rw [sectionLinearization_eq_symmL_comp hb he hs hzero,
+    ← e.symm_continuousLinearEquivAt_eq' he]
+  exact (e.continuousLinearEquivAt 𝕜 (b x) he).symm.injective.of_comp_iff _
+
 /-- When the model space of the source and the fiber have the same finite dimension, a surjective
 linearization is a continuous linear equivalence. -/
 theorem exists_continuousLinearEquiv_eq_sectionLinearization_of_surjective [CompleteSpace 𝕜]

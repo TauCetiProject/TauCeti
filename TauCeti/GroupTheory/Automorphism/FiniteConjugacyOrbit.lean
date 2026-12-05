@@ -27,6 +27,9 @@ Inner automorphisms act trivially, so the action factors through the outer autom
 * `TauCeti.HasFiniteConjugacyOrbitUnder`: finiteness of the orbit of a class under pullback.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_finiteIndex`: the orbit-stabilizer criterion.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_outer`: the equivalent condition on the outer orbit.
+* `TauCeti.hasFiniteConjugacyOrbitUnder_comap_map_iff`: for `f : M →* Out(G)` and `Γ ≤ M`,
+  finiteness for the automorphisms representing `f(Γ)` is finiteness of the orbit under `Γ`
+  acting through `f`.
 * `TauCeti.HasFiniteConjugacyOrbitUnder.exists_pow_smul_conjugacyClass_eq`: some positive power of
   each automorphism of the subgroup fixes the class.
 
@@ -233,5 +236,16 @@ theorem hasFiniteConjugacyOrbitUnder_iff_outer :
       refine ⟨⟨OuterAut.mk φ, ⟨φ, φ.property, rfl⟩⟩, ?_⟩
       exact ConjugacyClass.outerAut_coe_smul _ _
   rw [horbit, HasFiniteConjugacyOrbitUnder]
+
+/-- **Finite orbits under a group of outer automorphisms.** A homomorphism has finite conjugacy
+orbit under the automorphisms whose outer classes come from `Γ` exactly when its class has finite
+orbit under `Γ` acting through `f : M →* Out(G)`. -/
+theorem hasFiniteConjugacyOrbitUnder_comap_map_iff {M : Type*} [Group M] (f : M →* OuterAut G)
+    (Γ : Subgroup M) (ρ : G →* K) :
+    HasFiniteConjugacyOrbitUnder ((Γ.map f).comap (OuterAut.mk (G := G))) ρ ↔
+      (Set.range fun γ : Γ ↦ f γ • ρ.conjugacyClass).Finite := by
+  rw [hasFiniteConjugacyOrbitUnder_iff_outer,
+    Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _),
+    orbit_subgroup_map]
 
 end TauCeti

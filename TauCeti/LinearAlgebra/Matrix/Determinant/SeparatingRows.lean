@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 
+import Mathlib.Algebra.Algebra.Basic
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.Order.WellFoundedSet
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -37,6 +39,9 @@ and `R N.det ≠ 0` (`Matrix.exists_map_det_ne_zero_iff`).
 
 * `Matrix.exists_map_det_ne_zero_of_forall_dotProduct_eq_zero`: a separating set `X ⊆ d → S`
   modulo `R : S →+* D` contains the rows of a matrix `N` with `R N.det ≠ 0`.
+* `Matrix.exists_map_det_ne_zero_and_mulVec_eq_linearMap`: functional-row form for a separating
+  family of `S`-linear functionals `f : ι → (A →ₗ[S] S)` applied to rows of a matrix `Q` over an
+  `S`-algebra `A`.
 * `Matrix.exists_map_det_ne_zero_cols_of_forall_dotProduct_eq_zero`: the column version.
 * `Matrix.exists_det_ne_zero_of_forall_dotProduct_eq_zero`,
   `Matrix.exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero`: specializations to `R = id`.
@@ -50,9 +55,9 @@ and `R N.det ≠ 0` (`Matrix.exists_map_det_ne_zero_iff`).
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`New.Lift.Chart.exists_det_ne_zero`),
-generalized to `[NonAssocSemiring D]` and complemented with the column form, `R = id`
-specializations, and the integral-domain equivalence.
+`src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`New.Lift.Chart.exists_det_ne_zero` and
+`exists_det_ne_zero_and_mulVec_eq_coord`), generalized to `[NonAssocSemiring D]` and complemented
+with the column form, `R = id` specializations, and the integral-domain equivalence.
 -/
 
 public section
@@ -85,6 +90,30 @@ theorem exists_map_det_ne_zero_of_forall_dotProduct_eq_zero {D : Type*} [NonAsso
     exact hk (hmax hdet hsub (by simpa using hx))
   have hcol : ∀ i : d, R (N.adjugate i k) = 0 := hsep (N.adjugate · k) hkill
   simp [N.det_eq_sum_mul_adjugate_row k, hcol]
+
+/-- If a family of `S`-linear functionals `f : ι → (A →ₗ[S] S)` separates vectors modulo
+`R : S →+* D` after multiplication by `Q : Matrix d d A`, then some square matrix `N` over `S`
+with `R N.det ≠ 0` has `(N *ᵥ t) k = f (σ k) ((Q *ᵥ (algebraMap S A ∘ t)) (τ k))`. -/
+theorem exists_map_det_ne_zero_and_mulVec_eq_linearMap {A D ι : Type*}
+    [Semiring A] [Algebra S A] [NonAssocSemiring D] [Nontrivial D]
+    (R : S →+* D) (f : ι → (A →ₗ[S] S)) (Q : Matrix d d A)
+    (hsep : ∀ t : d → S,
+      (∀ (i : ι) (j : d), R (f i ((Q *ᵥ (algebraMap S A ∘ t)) j)) = 0) →
+      ∀ k : d, R (t k) = 0) :
+    ∃ (N : Matrix d d S) (σ : d → ι) (τ : d → d),
+      R N.det ≠ 0 ∧
+      ∀ (k : d) (t : d → S),
+        (N *ᵥ t) k = f (σ k) ((Q *ᵥ (algebraMap S A ∘ t)) (τ k)) := by
+  have hdot (i : ι) (j : d) (t : d → S) :
+      t ⬝ᵥ (f i ∘ Q j) = f i ((Q *ᵥ (algebraMap S A ∘ t)) j) := by
+    simp only [dotProduct, mulVec, Function.comp_apply, map_sum]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_eq_mul]
+  let X : Set (d → S) := {x | ∃ (i : ι) (j : d), f i ∘ Q j = x}
+  obtain ⟨N, hN, hrows⟩ := exists_map_det_ne_zero_of_forall_dotProduct_eq_zero R X fun t ht ↦
+    hsep t fun i j ↦ by simpa only [hdot] using ht (f i ∘ Q j) ⟨i, j, rfl⟩
+  choose σ τ hστ using hrows
+  exact ⟨N, σ, τ, hN, fun k t ↦ by rw [mulVec, dotProduct_comm, ← hστ k, hdot]⟩
 
 /-- Column form of `Matrix.exists_map_det_ne_zero_of_forall_dotProduct_eq_zero`: under the same
 separation hypothesis, some square matrix `N` with columns in `X` has `R N.det ≠ 0`. -/

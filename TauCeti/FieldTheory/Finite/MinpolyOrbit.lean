@@ -52,6 +52,8 @@ polynomial be irreducible.
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
+* `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
+  `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
@@ -399,6 +401,32 @@ theorem splits_minpoly {x : E} (hx : IsIntegral F x) :
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
 
 end Finite
+
+/-- Over a finite field with `q` elements, an element of order `q ^ r - 1` in an algebra
+that is a domain is integral with minimal polynomial of degree `r`, provided `r > 0`. -/
+theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [Ring L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 0 < r) (hx : orderOf x = Nat.card K ^ r - 1) :
+    IsIntegral K x ∧ (minpoly K x).natDegree = r := by
+  have hq : 1 < Nat.card K := Finite.one_lt_card
+  have hqr : 1 < Nat.card K ^ r := Nat.one_lt_pow hr.ne' hq
+  have hone : x ^ (Nat.card K ^ r - 1) = 1 := by simp [← hx]
+  have hint : IsIntegral K x := .of_pow (Nat.sub_pos_of_lt hqr) (hone ▸ isIntegral_one)
+  have hfix : x ^ (Nat.card K ^ r) = x := by
+    rw [← pow_sub_one_mul (Nat.zero_lt_of_lt hqr).ne']
+    simp [hone]
+  have haz : aeval x (X ^ (Nat.card K ^ r) - X : K[X]) = 0 := by simp [hfix]
+  have hirr := minpoly.irreducible hint
+  have hdeg := hirr.natDegree_dvd_of_dvd_X_pow_card_pow_sub_X (minpoly.dvd K x haz)
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [orderOf_zero] at hx
+    omega
+  have horder : Nat.card K ^ r - 1 ∣ Nat.card K ^ (minpoly K x).natDegree - 1 :=
+    hx ▸ orderOf_dvd_of_pow_eq_one
+      (hirr.pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval K x)
+        (minpoly.coeff_zero_ne_zero hint hx0))
+  exact ⟨hint, Nat.dvd_antisymm hdeg ((Nat.pow_sub_one_dvd_pow_sub_one_iff hq).1 horder)⟩
 
 end FiniteField
 

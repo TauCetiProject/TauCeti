@@ -25,9 +25,10 @@ It also records that a family of maps which is a `C^n` map at one index and zero
 `C^n` at every index (`ContMDiff.piSingle_apply`), as are the uncurried members of such a family of
 two-variable maps (`ContMDiff.uncurry_piSingle_apply`). Appending a `C^n` component to a `C^n`
 family of maps into normed spaces with `Fin.snoc` gives a `C^n` family (`ContMDiffAt.finSnoc`,
-`ContMDiff.finSnoc`), and taking the dot product of two `C^n` maps into `ι → R` gives a `C^n` map
-into `R` (`ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`, `ContMDiffOn.dotProduct`,
-`ContMDiff.dotProduct`).
+`ContMDiff.finSnoc`), forgetting the last component with `Fin.init` is `C^n`
+(`TauCeti.contMDiff_finInit`), and taking the dot product of two `C^n` maps into `ι → R` gives a
+`C^n` map into `R` (`ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`,
+`ContMDiffOn.dotProduct`, `ContMDiff.dotProduct`).
 
 ## Main results
 
@@ -37,6 +38,7 @@ into `R` (`ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`, `ContMDiffOn
 * `ContMDiff.uncurry_piSingle_apply`: the uncurried members of `Pi.single i f` are `C^n` when
   `uncurry f` is.
 * `ContMDiffAt.finSnoc`, `ContMDiff.finSnoc`: appending a `C^n` component with `Fin.snoc`.
+* `TauCeti.contMDiff_finInit`: forgetting the last component with `Fin.init`.
 * `ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`, `ContMDiffOn.dotProduct`,
   `ContMDiff.dotProduct`: the dot product of two `C^n` maps into `ι → R` is `C^n`.
 -/
@@ -105,6 +107,12 @@ theorem ContMDiff.finSnoc {n : WithTop ℕ∞} (hF : ContMDiff I 𝓘(𝕜, ∀ 
     (hg : ContMDiff I 𝓘(𝕜, E' (Fin.last k)) n g) :
     ContMDiff I 𝓘(𝕜, ∀ i, E' i) n (fun y ↦ Fin.snoc (α := E') (F y) (g y)) :=
   fun x ↦ (hF x).finSnoc (hg x)
+
+omit [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] in
+/-- Forgetting the last component with `Fin.init` is `C^n`. -/
+theorem TauCeti.contMDiff_finInit {n : WithTop ℕ∞} :
+    ContMDiff 𝓘(𝕜, ∀ i, E' i) 𝓘(𝕜, ∀ j : Fin k, E' j.castSucc) n (Fin.init (α := E')) :=
+  contMDiff_iff_contDiff.2 (contDiff_pi.2 fun j ↦ contDiff_pi.1 contDiff_id j.castSucc)
 
 end FinSnoc
 

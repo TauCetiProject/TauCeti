@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Integral.Average
-public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Zero
+public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
 import TauCeti.MeasureTheory.Integral.JohnNirenberg
 
 /-!
@@ -30,6 +33,19 @@ so `u` has **bounded mean oscillation** on `Ω`, with BMO seminorm at most
 which fails for `n ≥ 2`. Unlike Trudinger's inequality
 (`TauCeti.W1p.setLIntegral_exp_abs_value_div_rpow_le`), it needs no boundary condition on `u`.
 
+On the whole space this is the embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)` for the BMO seminorm
+`TauCeti.bmoSeminorm`, the supremum of the mean oscillations over all balls:
+
+`‖u‖_{BMO} ≤ 2^(n + 1) ω^(-1/n) ‖∇u‖_{Lⁿ}`
+
+(`TauCeti.W1p.bmoSeminorm_value_le`). Above the dimension Morrey's embedding makes `u` bounded, so
+`W^{1,p}(ℝⁿ) ⊆ BMO(ℝⁿ)` for every `p ≥ n` (`TauCeti.W1p.memBMO_value`). For `u ∈ W^{1,n}_0(Ω)` on
+an arbitrary open set `Ω`, the extension of `u` by zero lies in `W^{1,n}(ℝⁿ)` with the same
+gradient norm, so the function equal to `u` on `Ω` and to `0` off `Ω` has bounded mean
+oscillation on the whole space, with the same bound in terms of `‖∇u‖_{Lⁿ(Ω)}`
+(`TauCeti.W1p0.bmoSeminorm_indicator_value_le`), and again for every `p ≥ n`
+(`TauCeti.W1p0.memBMO_indicator_value`). No boundedness or regularity of `Ω` is needed.
+
 By the John–Nirenberg inequality, functions of bounded mean oscillation are exponentially
 integrable. In `ℝⁿ = EuclideanSpace ℝ ι` this gives a local form of exponential integrability for
 every `u ∈ W^{1,n}(Ω)`: there are constants `A > 0` and `C`, depending only on `n`, such that if
@@ -47,6 +63,11 @@ inequality on the ball to pass from `‖∇u‖_{L¹(B)}` to `‖∇u‖_{Lᵖ(B
   oscillation of `u ∈ W^{1,p}(Ω)` on a ball, for every exponent `p`.
 * `TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le`: the scale-invariant bound for
   `p = n`, which places `W^{1,n}(Ω)` in `BMO(Ω)`.
+* `TauCeti.W1p.bmoSeminorm_value_le`: the embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)` with its constant.
+* `TauCeti.W1p.memBMO_value`: `W^{1,p}(ℝⁿ) ⊆ BMO(ℝⁿ)` for `p ≥ n`.
+* `TauCeti.W1p0.bmoSeminorm_indicator_value_le`: the embedding of `W^{1,n}_0(Ω)`, extended by
+  zero, in `BMO(ℝⁿ)`, with its constant.
+* `TauCeti.W1p0.memBMO_indicator_value`: the same membership for `W^{1,p}_0(Ω)`, `p ≥ n`.
 * `TauCeti.W1p.exists_setLIntegral_exp_mul_abs_value_sub_setAverage_ball_le`: local exponential
   integrability of `W^{1,n}` functions in `ℝⁿ`.
 
@@ -168,6 +189,73 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le (hp : p = finrank ℝ
         rw [hrad, mul_one, ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
   rw [← hscale]
   exact W1p.setLAverage_enorm_value_sub_setAverage_ball_le_mul_measure_rpow hball u
+
+/-- **The embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)`.** If `u ∈ W^{1,n}` on the whole space, where `n` is
+the dimension, then the BMO seminorm of `u` is bounded by the `Lⁿ` norm of its gradient:
+
+`‖u‖_{BMO} ≤ 2^(n + 1) ω^(-1/n) ‖∇u‖_{Lⁿ}`, where `ω = μ(B(0, 1))`. -/
+theorem W1p.bmoSeminorm_value_le (hp : p = finrank ℝ E) (u : W1p mu (⊤ : Opens E) p) :
+    bmoSeminorm (W1p.value u : E → ℝ) mu ≤
+      2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
+        eLpNorm (W1p.gradient u) p mu := by
+  refine bmoSeminorm_le fun x r ↦ (W1p.setLAverage_enorm_value_sub_setAverage_ball_le hp
+    (by rw [Opens.coe_top]; exact subset_univ (ball x r)) u).trans ?_
+  gcongr
+  exact Measure.restrict_le_self
+
+/-- **`W^{1,p}(ℝⁿ)` has bounded mean oscillation for `p ≥ n`.** If `u ∈ W^{1,p}` on the whole
+space and `p` is at least the dimension `n`, then `u` lies in `BMO(ℝⁿ)`. For `p = n` the BMO
+seminorm is bounded by `‖∇u‖_{Lⁿ}` (`TauCeti.W1p.bmoSeminorm_value_le`); for `p > n` Morrey's
+embedding makes `u` essentially bounded. Below the dimension the conclusion fails: a power
+`|x|^(-a)` with `0 < a < n / p - 1`, times a smooth cutoff equal to `1` near the origin, lies in
+`W^{1,p}` but its mean oscillation on `B(0, r)` grows like `r^(-a)`. -/
+theorem W1p.memBMO_value (hp : (finrank ℝ E : ℝ≥0∞) ≤ p) (u : W1p mu (⊤ : Opens E) p) :
+    MemBMO (W1p.value u : E → ℝ) mu := by
+  have hmem := W1p.memLp_value u
+  rcases hp.eq_or_lt with hpn | hpn
+  · -- `p = n`: the scale-invariant bound by the gradient.
+    have hgrad := (W1p.memLp_gradient u).eLpNorm_ne_top
+    refine memBMO_iff.2 ⟨hmem.locallyIntegrable Fact.out,
+      (W1p.bmoSeminorm_value_le hpn.symm u).trans_lt ?_⟩
+    refine ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ?_) hgrad.lt_top
+    exact (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu 0 one_pos).ne'
+      measure_ball_lt_top.ne).lt_top
+  rcases eq_or_ne p ∞ with rfl | hptop
+  · -- `p = ∞`: `u` is essentially bounded.
+    exact hmem.memBMO
+  · -- `n < p < ∞`: Morrey's continuous representative is bounded.
+    lift p to ℝ≥0 using hptop
+    have hpn' : (finrank ℝ E : ℝ≥0) < p := by exact_mod_cast hpn
+    exact (W1p.memLp_top_morreyRepresentative hpn' u).memBMO.congr_ae
+      (W1p.value_ae_eq_morreyRepresentative u hpn').symm
+
+/-- **The embedding of `W^{1,n}_0(Ω)` in `BMO(ℝⁿ)`.** Let `Ω` be an open set and
+`u ∈ W^{1,n}_0(Ω)`, where `n` is the dimension. The function equal to `u` on `Ω` and to `0` off
+`Ω` has BMO seminorm on the whole space at most
+
+`2^(n + 1) ω^(-1/n) ‖∇u‖_{Lⁿ(Ω)}`, where `ω = μ(B(0, 1))`. -/
+theorem W1p0.bmoSeminorm_indicator_value_le (hp : p = finrank ℝ E) (u : W1p0 mu Omega p) :
+    bmoSeminorm ((Omega : Set E).indicator (W1p.value (u : W1p mu Omega p))) mu ≤
+      2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
+        eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) := by
+  -- The zero extension of `u` to the whole space, whose value and gradient are the zero
+  -- extensions of those of `u`.
+  set v : W1p mu (⊤ : Opens E) p :=
+    ((W1p0.extendByZeroL le_top u : W1p0 mu ⊤ p) : W1p mu ⊤ p)
+  have hgrad : eLpNorm (W1p.gradient v) p mu =
+      eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) := by
+    rw [eLpNorm_congr_ae (W1p0.gradient_extendByZeroL_top_ae u),
+      eLpNorm_indicator_eq_eLpNorm_restrict Omega.isOpen.measurableSet.nullMeasurableSet]
+  rw [← bmoSeminorm_congr_ae (W1p0.value_extendByZeroL_top_ae u), ← hgrad]
+  exact W1p.bmoSeminorm_value_le hp v
+
+/-- **`W^{1,p}_0(Ω)` extended by zero has bounded mean oscillation for `p ≥ n`.** Let `Ω` be an
+open set and `u ∈ W^{1,p}_0(Ω)`, where `p` is at least the dimension `n`. The function equal to
+`u` on `Ω` and to `0` off `Ω` lies in `BMO(ℝⁿ)`. -/
+theorem W1p0.memBMO_indicator_value (hp : (finrank ℝ E : ℝ≥0∞) ≤ p) (u : W1p0 mu Omega p) :
+    MemBMO ((Omega : Set E).indicator (W1p.value (u : W1p mu Omega p))) mu :=
+  (W1p.memBMO_value hp ((W1p0.extendByZeroL le_top u : W1p0 mu ⊤ p) : W1p mu ⊤ p)).congr_ae
+    (W1p0.value_extendByZeroL_top_ae u)
 
 end General
 

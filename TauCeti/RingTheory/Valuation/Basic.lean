@@ -32,8 +32,9 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
-valuation, have valuation `1` and are closed under products, inverses, quotients and powers. A
-root of unity of order `m` with `v m = 1` is congruent to `1` only if it is `1`:
+valuation, have valuation `1` and are closed under products, inverses, quotients and powers. Two
+roots of unity of order `m` with `v m = 1` are congruent modulo the maximal ideal only if they are
+equal (in particular, one is congruent to `1` only if it is `1`):
 
 * `Valuation.map_eq_one_of_sub_one_lt_one`: if `v (x - 1) < 1`, then `v x = 1`.
 * `Valuation.map_mul_sub_one_lt_one`, `Valuation.map_inv_sub_one_lt_one`,
@@ -41,6 +42,8 @@ root of unity of order `m` with `v m = 1` is congruent to `1` only if it is `1`:
   inverses, quotients and powers.
 * `Valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one`: in a ring without zero divisors, if
   `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
+* `Valuation.eq_of_pow_eq_one_of_sub_lt_one`: in a commutative ring without zero divisors, two
+  `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
 -/
@@ -133,6 +136,28 @@ theorem eq_one_of_pow_eq_one_of_sub_one_lt_one [NoZeroDivisors R] {z : R} {m : �
   rw [Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_range, nsmul_one, zero_sub,
     map_neg, hm] at hlt
   exact hlt.false
+
+/-- **Two roots of unity congruent modulo the maximal ideal are equal when their order is a unit
+for `v`.** In a commutative ring without zero divisors, if `x ^ m = 1`, `y ^ m = 1`, `v m = 1`,
+and `v (x - y) < 1`, then `x = y`. -/
+theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (v : Valuation R Γ₀) {x y : R} {m : ℕ} (hx : x ^ m = 1) (hy : y ^ m = 1) (hm : v m = 1)
+    (h : v (x - y) < 1) : x = y := by
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    simp only [Nat.cast_zero, map_zero] at hm
+    exact (zero_le.trans_lt h).ne hm
+  have hyy' : y * y ^ (m - 1) = 1 := by rw [mul_pow_sub_one hm0, hy]
+  have hxy' : (x * y ^ (m - 1)) ^ m = 1 := by
+    rw [mul_pow, hx, one_mul, ← pow_mul, mul_comm, pow_mul, hy, one_pow]
+  have hlt : v (x * y ^ (m - 1) - 1) < 1 := by
+    rw [← hyy', ← sub_mul, map_mul, map_pow, v.map_eq_one_of_pow_eq_one hm0 hy, one_pow, mul_one]
+    exact h
+  have h1 : x * y ^ (m - 1) = 1 := v.eq_one_of_pow_eq_one_of_sub_one_lt_one hxy' hm hlt
+  calc
+    x = x * (y ^ (m - 1) * y) := by rw [pow_sub_one_mul hm0, hy, mul_one]
+    _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
+    _ = y := by rw [h1, one_mul]
 
 end Valuation
 

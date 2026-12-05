@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.Data.Set.Operations
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factors
 
@@ -22,7 +23,8 @@ A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factor
 `a ^ n - b ^ n` of powers of two bases below by `(a + b) * a ^ (n - 2)`. Finally, a bound
 `p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`. Sums of numbers
 below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n` give
-`a + b + 1 < 2 ^ (max m n + 1)`.
+`a + b + 1 < 2 ^ (max m n + 1)`. The powers of `q` are `1` and the multiples of `q` whose
+quotient by `q` is again a power of `q`.
 
 ## Main results
 
@@ -39,6 +41,8 @@ below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
 * `Nat.le_of_forall_pow_mul_le_mul_pow`: if `p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where
   `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
+* `Nat.mem_range_pow_iff`: a natural number is a power of `q` iff it is `1` or `q` times a power
+  of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
 -/
@@ -129,5 +133,27 @@ theorem add_add_one_lt_two_pow_max_add_one {a b m n : ℕ} (ha : a < 2 ^ m) (hb 
   have := Nat.pow_le_pow_right Nat.two_pos (le_max_right m n)
   rw [pow_succ]
   omega
+
+/-- A natural number is a power of `q` exactly when it is `1` or a multiple of `q` whose quotient
+by `q` is a power of `q`. -/
+theorem mem_range_pow_iff {q n : ℕ} :
+    n ∈ Set.range (q ^ ·) ↔ n = 1 ∨ q ∣ n ∧ n / q ∈ Set.range (q ^ ·) := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · constructor
+    · rintro ⟨_ | j, rfl⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨dvd_pow_self 0 j.succ_ne_zero, 1, by simp⟩
+    · rintro (rfl | ⟨⟨m, rfl⟩, -⟩)
+      · exact ⟨0, rfl⟩
+      · exact ⟨1, by simp⟩
+  constructor
+  · rintro ⟨_ | j, rfl⟩
+    · exact Or.inl (pow_zero q)
+    · exact Or.inr ⟨dvd_pow_self q j.succ_ne_zero, j, by simp [pow_succ, Nat.mul_div_cancel _ hq]⟩
+  · rintro (rfl | ⟨⟨m, rfl⟩, j, hj⟩)
+    · exact ⟨0, pow_zero q⟩
+    · refine ⟨j + 1, ?_⟩
+      rw [Nat.mul_div_cancel_left _ hq] at hj
+      simp only [pow_succ', hj]
 
 end Nat

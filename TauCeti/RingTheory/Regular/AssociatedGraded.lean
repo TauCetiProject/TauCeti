@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import TauCeti.RingTheory.Regular.RegularSequence
+
+import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
 # The associated graded ring of a weakly regular sequence
@@ -28,6 +33,11 @@ ring of the maximal ideal with a polynomial ring over the residue field.
 
 * `RingTheory.Sequence.IsWeaklyRegular.associatedGradedEquiv`: for a weakly regular sequence
   generating `I`, this map is an isomorphism `(R ⧸ I)[X₁, …, Xₙ] ≃ₐ[R ⧸ I] gr_I R`.
+* `RingTheory.Sequence.IsWeaklyRegular.symmetricAlgebraEquivAssociatedGraded`: the same
+  isomorphism with the polynomial ring realized as the symmetric algebra on `(R ⧸ I)ⁿ`.
+* `RingTheory.Sequence.IsWeaklyRegular.symmetricAlgebraToAssociatedGraded` and
+  `RingTheory.Sequence.IsWeaklyRegular.associatedGradedToSymmetricAlgebra`: the same
+  isomorphism and its inverse as homomorphisms of graded `R ⧸ I`-algebras.
 
 ## Main results
 
@@ -308,5 +318,101 @@ theorem associatedGradedEquiv_symm_mk_eval {rs : List R} (h : IsWeaklyRegular R 
   apply (h.associatedGradedEquiv hI).symm_apply_eq.mpr
   rw [associatedGradedEquiv_apply, AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous _ hF]
   simp
+
+/-- If a weakly regular sequence generates `I`, the symmetric algebra on the free `R ⧸ I`-module
+with basis indexed by the sequence is isomorphic to `gr_I R`. -/
+noncomputable def symmetricAlgebraEquivAssociatedGraded {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I) :
+    SymmetricAlgebra (R ⧸ I) (Fin rs.length → R ⧸ I) ≃ₐ[R ⧸ I] I.AssociatedGraded :=
+  (SymmetricAlgebra.equivMvPolynomial (Pi.basisFun (R ⧸ I) (Fin rs.length))).trans
+    (h.associatedGradedEquiv hI)
+
+/-- The symmetric algebra comparison factors through `SymmetricAlgebra.equivMvPolynomial` and
+`associatedGradedEquiv`. -/
+theorem symmetricAlgebraEquivAssociatedGraded_apply {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I)
+    (p : SymmetricAlgebra (R ⧸ I) (Fin rs.length → R ⧸ I)) :
+    h.symmetricAlgebraEquivAssociatedGraded hI p =
+      h.associatedGradedEquiv hI
+        (SymmetricAlgebra.equivMvPolynomial (Pi.basisFun (R ⧸ I) (Fin rs.length)) p) :=
+  (rfl)
+
+/-- The symmetric algebra comparison sends the `i`-th standard basis vector `Pi.single i 1`
+to the degree-one class of `rs[i]`. -/
+@[simp]
+theorem symmetricAlgebraEquivAssociatedGraded_ι_single {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I) (i : Fin rs.length) :
+    h.symmetricAlgebraEquivAssociatedGraded hI
+        (SymmetricAlgebra.ι (R ⧸ I) (Fin rs.length → R ⧸ I) (Pi.single i 1)) =
+      AssociatedGraded.mk I 1
+        ⟨rs[(i : ℕ)], by rw [pow_one, ← hI]; exact subset_span (List.getElem_mem _)⟩ := by
+  rw [symmetricAlgebraEquivAssociatedGraded_apply,
+    ← Pi.basisFun_apply (R ⧸ I) (Fin rs.length) i,
+    SymmetricAlgebra.equivMvPolynomial_ι_apply, h.associatedGradedEquiv_X hI i]
+
+/-- The symmetric algebra comparison preserves and reflects membership in each graded piece. -/
+theorem symmetricAlgebraEquivAssociatedGraded_mem_grade_iff {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I)
+    (n : ℕ) (p : SymmetricAlgebra (R ⧸ I) (Fin rs.length → R ⧸ I)) :
+    h.symmetricAlgebraEquivAssociatedGraded hI p ∈ Ideal.AssociatedGraded.grade I n ↔
+      p ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule (R ⧸ I) (Fin rs.length → R ⧸ I) n := by
+  rw [symmetricAlgebraEquivAssociatedGraded_apply,
+    Ideal.AssociatedGraded.mem_grade_iff,
+    ← h.isHomogeneous_iff_associatedGradedEquiv_mem_range hI,
+    SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff]
+
+/-- The symmetric algebra comparison as a homomorphism of graded `R ⧸ I`-algebras. -/
+noncomputable def symmetricAlgebraToAssociatedGraded {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I) :
+    TauCeti.SymmetricAlgebra.homogeneousSubmodule (R ⧸ I) (Fin rs.length → R ⧸ I) →ₐᵍ[R ⧸ I]
+      Ideal.AssociatedGraded.grade I where
+  toAlgHom := (h.symmetricAlgebraEquivAssociatedGraded hI).toAlgHom
+  map_mem {n} p hp := (h.symmetricAlgebraEquivAssociatedGraded_mem_grade_iff hI n p).2 hp
+
+/-- The graded symmetric algebra comparison has the values of
+`symmetricAlgebraEquivAssociatedGraded`. -/
+@[simp]
+theorem symmetricAlgebraToAssociatedGraded_apply {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I)
+    (p : SymmetricAlgebra (R ⧸ I) (Fin rs.length → R ⧸ I)) :
+    h.symmetricAlgebraToAssociatedGraded hI p = h.symmetricAlgebraEquivAssociatedGraded hI p :=
+  (rfl)
+
+/-- The inverse of the symmetric algebra comparison as a homomorphism of graded
+`R ⧸ I`-algebras. -/
+noncomputable def associatedGradedToSymmetricAlgebra {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I) :
+    Ideal.AssociatedGraded.grade I →ₐᵍ[R ⧸ I]
+      TauCeti.SymmetricAlgebra.homogeneousSubmodule (R ⧸ I) (Fin rs.length → R ⧸ I) where
+  toAlgHom := (h.symmetricAlgebraEquivAssociatedGraded hI).symm.toAlgHom
+  map_mem {n} p hp := by
+    rw [← h.symmetricAlgebraEquivAssociatedGraded_mem_grade_iff hI n]
+    simpa using hp
+
+/-- The inverse graded comparison has the values of
+`(symmetricAlgebraEquivAssociatedGraded).symm`. -/
+@[simp]
+theorem associatedGradedToSymmetricAlgebra_apply {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I)
+    (x : I.AssociatedGraded) :
+    h.associatedGradedToSymmetricAlgebra hI x =
+      (h.symmetricAlgebraEquivAssociatedGraded hI).symm x :=
+  (rfl)
+
+/-- The inverse graded comparison is a right inverse of
+`symmetricAlgebraToAssociatedGraded`. -/
+theorem symmetricAlgebraToAssociatedGraded_rightInverse {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I) :
+    Function.RightInverse (h.associatedGradedToSymmetricAlgebra hI)
+      (h.symmetricAlgebraToAssociatedGraded hI) :=
+  (h.symmetricAlgebraEquivAssociatedGraded hI).apply_symm_apply
+
+/-- The inverse graded comparison is a left inverse of
+`symmetricAlgebraToAssociatedGraded`. -/
+theorem symmetricAlgebraToAssociatedGraded_leftInverse {rs : List R}
+    (h : IsWeaklyRegular R rs) {I : Ideal R} (hI : Ideal.ofList rs = I) :
+    Function.LeftInverse (h.associatedGradedToSymmetricAlgebra hI)
+      (h.symmetricAlgebraToAssociatedGraded hI) :=
+  (h.symmetricAlgebraEquivAssociatedGraded hI).symm_apply_apply
 
 end RingTheory.Sequence.IsWeaklyRegular

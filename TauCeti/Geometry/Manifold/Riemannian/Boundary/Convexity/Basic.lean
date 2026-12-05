@@ -35,9 +35,10 @@ Let `M` be a Riemannian manifold with boundary modelled on the half-space `𝓡�
   `isStrictlyConcaveAt_iff_of_eq_mul`: for `n ≥ 1`, at a point where `II_q(u, u) = c b(u, u)` for
   a constant `c` and a positive definite form `b` such as an induced metric, the boundary is
   strictly convex, convex or strictly concave exactly when `0 < c`, `0 ≤ c` or `c < 0`.
-* `TauCeti.isStrictlyConvexAt_of_eq_zero`, `TauCeti.isStrictlyConcaveAt_of_eq_zero`: in dimension
-  one (`n = 0`), `T_q∂M = 0` and the boundary is both strictly convex and strictly concave at every
-  point, so the exclusion needs `n ≥ 1`. Likewise the uniform bound `II_q(u, u) ≥ c h_q(u, u)`
+* `TauCeti.isStrictlyConvexAt_iff_true_of_subsingleton_boundaryTangentSpace` and
+   `TauCeti.isStrictlyConcaveAt_iff_true_of_subsingleton_boundaryTangentSpace`:
+   both predicates are vacuous when `T_q∂M` is subsingleton, as in dimension one (`n = 0`).
+  The uniform bound `II_q(u, u) ≥ c h_q(u, u)`
   holds for every `c` there
   (`TauCeti.mul_boundaryInducedForm_le_boundarySecondFundamentalForm_of_eq_zero`).
 * `TauCeti.RiemannianIsometry.isStrictlyConvexAt_iff`, `isConvexAt_iff`,
@@ -195,19 +196,35 @@ theorem isStrictlyConcaveAt_iff_of_eq_mul [NeZero n] {q : (𝓡∂ (n + 1)).boun
   exact ⟨fun H ↦ neg_of_mul_neg_left (H u hu) (hb u hu).le,
     fun hc v hv ↦ mul_neg_of_neg_of_pos hc (hb v hv)⟩
 
+/-- Strict convexity at `q` is vacuous when the boundary tangent space has no nonzero vector. -/
+@[simp] theorem isStrictlyConvexAt_iff_true_of_subsingleton_boundaryTangentSpace
+    {q : (𝓡∂ (n + 1)).boundary M} [Subsingleton (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)] :
+    IsStrictlyConvexAt q ↔ True := by
+  have h : IsStrictlyConvexAt q :=
+    isStrictlyConvexAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact iff_true_intro h
+
+/-- Strict concavity at `q` is vacuous when the boundary tangent space has no nonzero vector. -/
+@[simp] theorem isStrictlyConcaveAt_iff_true_of_subsingleton_boundaryTangentSpace
+    {q : (𝓡∂ (n + 1)).boundary M} [Subsingleton (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)] :
+    IsStrictlyConcaveAt q ↔ True := by
+  have h : IsStrictlyConcaveAt q :=
+    isStrictlyConcaveAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact iff_true_intro h
+
 /-- In dimension one (`n = 0`) the tangent space of the boundary is zero, so the boundary is
 strictly convex at every point. -/
 theorem isStrictlyConvexAt_of_eq_zero (hn : n = 0) (q : (𝓡∂ (n + 1)).boundary M) :
     IsStrictlyConvexAt q := by
   subst hn
-  exact isStrictlyConvexAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact isStrictlyConvexAt_iff_true_of_subsingleton_boundaryTangentSpace.2 trivial
 
 /-- In dimension one (`n = 0`) the tangent space of the boundary is zero, so the boundary is
 strictly concave at every point. -/
 theorem isStrictlyConcaveAt_of_eq_zero (hn : n = 0) (q : (𝓡∂ (n + 1)).boundary M) :
     IsStrictlyConcaveAt q := by
   subst hn
-  exact isStrictlyConcaveAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact isStrictlyConcaveAt_iff_true_of_subsingleton_boundaryTangentSpace.2 trivial
 
 /-- In dimension one (`n = 0`) the tangent space of the boundary is zero, so the uniform bound
 `II_q(u, u) ≥ c h_q(u, u)` holds for every constant `c`. -/

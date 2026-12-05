@@ -70,7 +70,7 @@ theorem length_linearMap_quotient_span_singleton {a : O} (ha : a ≠ 0) :
     Module.length O (O ⧸ Ideal.span {a} →ₗ[O] K ⧸ range (Algebra.linearMap O K)) =
       addVal O a := by
   rw [((Ideal.span {a}).quotientLinearMapEquivTorsionBySet _).length_eq,
-    ← (TauCeti.quotientEquivTorsionBySet ha).length_eq, ← Ring.ord, Ring.ord_eq_addVal]
+    ← (TauCeti.quotientEquivTorsionBySet ha).length_eq, length_quotient_span_singleton_eq_addVal]
 
 omit [Field K] [Algebra O K] [IsFractionRing O K] in
 /-- The elements of `O ⧸ (a)` killed by `c` form a module of length at most `v(c)`. -/
@@ -102,7 +102,8 @@ theorem length_torsionBy_quotient_span_singleton_le (a c : O) :
           Subtype.ext (hι congr(Subtype.val $hxy))
     _ = addVal O c := by
         rw [← Submodule.torsionBySet_span_singleton_eq,
-          ← (TauCeti.quotientEquivTorsionBySet hc).length_eq, ← Ring.ord, Ring.ord_eq_addVal]
+          ← (TauCeti.quotientEquivTorsionBySet hc).length_eq,
+          length_quotient_span_singleton_eq_addVal]
 
 variable {ι : Type*} [Fintype ι]
 

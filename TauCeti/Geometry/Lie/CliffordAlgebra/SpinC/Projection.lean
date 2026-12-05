@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.LocalDiffeomorph
 public import TauCeti.Geometry.Lie.Tangent.Differential
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 
 /-!
 # The Lie projection of compact Spinᶜ onto `SO(n) × U(1)`
@@ -49,10 +50,17 @@ is the smooth matrix carrier of `SO(n)` with the operator topology selected by
 
 * `CliffordAlgebra.spinCGroup.ker_realToSpecialOrthogonalRange`: the kernel of the rotation part
   is the central circle.
+* `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetSmoothRange_surjective` and
+  `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetSmoothRange_eq_one_iff`: the map
+  `[s, z] ↦ (π(s), z²)` is onto, with kernel `{1, [1, -1]}`.
 * `CliffordAlgebra.spinCGroup.isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange`:
   the map `[s, z] ↦ (π(s), z²)` is a smooth local diffeomorphism.
 * `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
   isomorphism of tangent Lie algebras is the differential of `[s, z] ↦ (π(s), z²)`.
+* `spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle`,
+  `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`:
+  the isomorphism sends a tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`, so its
+  inverse sends `(0, v)` to the central direction `v / 2`.
 
 ## References
 
@@ -140,6 +148,14 @@ theorem realToSpecialOrthogonalRange_ofCircle (z : Circle) :
   rw [coe_realToSpecialOrthogonalRange_apply, toSpecialOrthogonal_ofCircle, map_one,
     OneMemClass.coe_one]
 
+/-- The rotation part of `x` is trivial exactly when `toSpecialOrthogonal x` is. -/
+theorem realToSpecialOrthogonalRange_eq_one_iff (x : G) :
+    realToSpecialOrthogonalRange n hQ x = 1 ↔ toSpecialOrthogonal (realCliffordForm n 0) hQ x = 1 :=
+  -- The matrix of the rotation part is that of `toSpecialOrthogonal`, and taking matrices of
+  -- special orthogonal maps is injective.
+  Subtype.ext_iff.trans
+    ((isEmbedding_realCliffordSpecialOrthogonalToGeneralLinear n).injective.eq_iff' (map_one _))
+
 /-- **The kernel of the rotation part `Spinᶜ(n) → SO(n)` is the central circle** `{[1, z]}`. -/
 theorem ker_realToSpecialOrthogonalRange :
     (realToSpecialOrthogonalRange n hQ).toMonoidHom.ker =
@@ -147,10 +163,7 @@ theorem ker_realToSpecialOrthogonalRange :
   rw [← ker_toSpecialOrthogonal _ hQ (nondegenerate_realCliffordForm n 0)]
   ext x
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker]
-  -- The matrix of the rotation part is that of `toSpecialOrthogonal`, and taking matrices of
-  -- special orthogonal maps is injective.
-  exact Subtype.ext_iff.trans
-    ((isEmbedding_realCliffordSpecialOrthogonalToGeneralLinear n).injective.eq_iff' (map_one _))
+  exact realToSpecialOrthogonalRange_eq_one_iff n hQ x
 
 /-- The rotation part `[s, z] ↦ π(s)` of compact `Spinᶜ(n)`, as a smooth homomorphism onto the
 Lie-group carrier of `SO(n)`. -/
@@ -178,6 +191,34 @@ theorem realToSpecialOrthogonalProdDetSmoothRange_apply (x : G) :
       (realToSpecialOrthogonalRange n hQ x, det (realCliffordForm n 0) hQ x) := by
   rw [realToSpecialOrthogonalProdDetSmoothRange, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
   exact Prod.ext (rfl) (detContinuousMonoidHom_apply _ hQ x)
+
+/-- The map `[s, z] ↦ (π(s), z²)` is the pair of the rotation part and the determinant character,
+as monoid homomorphisms. -/
+theorem realToSpecialOrthogonalProdDetSmoothRange_eq_prod (x : G) :
+    realToSpecialOrthogonalProdDetSmoothRange n hQ x =
+      (realToSpecialOrthogonalRange n hQ).toMonoidHom.prod
+        (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom x := by
+  simp [detContinuousMonoidHom_apply]
+
+/-- **`Spinᶜ(n) → SO(n) × U(1)` is onto.** Every rotation lifts to `Spin(n)`, and every point of
+the circle has a square root. -/
+theorem realToSpecialOrthogonalProdDetSmoothRange_surjective :
+    Function.Surjective (realToSpecialOrthogonalProdDetSmoothRange n hQ) := by
+  rintro ⟨⟨_, y, rfl⟩, z⟩
+  obtain ⟨x, hx⟩ := toSpecialOrthogonal_prod_det_surjective _ hQ
+    (spinToSpecialOrthogonal_surjective_of_posDef _ (posDef_realCliffordForm_zero n)) (y, z)
+  rw [MonoidHom.prod_apply, Prod.mk.injEq] at hx
+  refine ⟨x, ?_⟩
+  rw [realToSpecialOrthogonalProdDetSmoothRange_apply, hx.2]
+  exact Prod.ext (Subtype.ext (by rw [coe_realToSpecialOrthogonalRange_apply, hx.1])) (rfl)
+
+/-- **The kernel of `Spinᶜ(n) → SO(n) × U(1)`** is `{1, [1, -1]}`: `[s, z] ↦ (π(s), z²)` is
+trivial exactly on the identity and the central element `[1, -1] = [-1, 1]`. -/
+theorem realToSpecialOrthogonalProdDetSmoothRange_eq_one_iff (x : G) :
+    realToSpecialOrthogonalProdDetSmoothRange n hQ x = 1 ↔
+      x = 1 ∨ x = ofCircle (realCliffordForm n 0) hQ (-1) := by
+  rw [← mem_ker_toSpecialOrthogonal_prod_det_iff _ hQ (nondegenerate_realCliffordForm n 0)]
+  simp [Prod.mk_eq_one, realToSpecialOrthogonalRange_eq_one_iff]
 
 /-- On the defining double cover `Spin(n) × U(1)`, the map `[s, z] ↦ (π(s), z²)` is the product of
 the Spin projection, read on the Clifford units range, and the squaring map of the circle. -/
@@ -225,5 +266,48 @@ theorem coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
     (DFunLike.congr_fun ((isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1)
       |>.mfderivToContinuousLinearEquiv_coe (by simp)) ξ).trans
       (MonoidHom.groupLieAlgebraMap_apply _ _ ξ).symm
+
+/-! ### The central direction -/
+
+/-- **The central circle in `spinᶜ(n) ≃ so(n) × u(1)`.** The differential of `[s, z] ↦ (π(s), z²)`
+sends the tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`: the central circle has
+trivial rotation part and determinant `z²`. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle
+    (v : GroupLieAlgebra (𝓡 1) Circle) :
+    realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ
+        ((ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC v) =
+      (0, (2 : ℝ) • v) := by
+  have hι : MDifferentiableAt (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) 1 :=
+    (contMDiff_realOfCircle n hQ 1).mdifferentiableAt (by simp)
+  have hφ : MDifferentiableAt IC IT (realToSpecialOrthogonalProdDetSmoothRange n hQ :
+      G →* SpecialOrthogonalUnitsRange(n) × Circle) 1 :=
+    (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1).mdifferentiableAt
+      (by simp)
+  have hcomp : ⇑((realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _).comp
+      (ofCircle (realCliffordForm n 0) hQ)) =
+        fun z : Circle ↦ ((1 : SpecialOrthogonalUnitsRange(n)), z ^ 2) := by
+    funext z
+    simp [det_ofCircle]
+  rw [← ContinuousLinearEquiv.coe_coe, coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv,
+    ← ContinuousLinearMap.comp_apply, ← MonoidHom.groupLieAlgebraMap_comp _ _ hφ hι,
+    MonoidHom.groupLieAlgebraMap_apply, hcomp, mfderiv_prodMk mdifferentiableAt_const
+      ((contMDiff_pow (I := 𝓡 1) (n := ∞) 2).mdifferentiableAt (by simp)), mfderiv_const]
+  -- The first zero is that of the model space of `SO(n)`, the second that of its tangent Lie
+  -- algebra, which is the model space by definition.
+  exact Prod.ext rfl (GroupLieAlgebra.mfderiv_sq_one_apply v)
+
+/-- **The inverse of `spinᶜ(n) ≃ so(n) × u(1)` on `u(1)`.** An infinitesimal change `v` of the
+determinant character lifts to the central circle with half its size: `(0, v)` corresponds to the
+tangent vector `v / 2` of the central circle `[1, z]`. The factor `1 / 2` is the inverse of the
+derivative `2` of `z ↦ z²`. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod
+    (v : GroupLieAlgebra (𝓡 1) Circle) :
+    (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).symm (0, v) =
+      (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC ((2 : ℝ)⁻¹ • v) := by
+  refine (ContinuousLinearEquiv.symm_apply_eq _).2 ?_
+  rw [realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle,
+    smul_inv_smul₀ two_ne_zero]
+  -- The two zeros are those of the tangent Lie algebra of `SO(n)` and of its model space.
+  rfl
 
 end CliffordAlgebra.spinCGroup

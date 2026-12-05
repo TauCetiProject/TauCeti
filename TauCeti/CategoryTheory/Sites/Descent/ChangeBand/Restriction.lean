@@ -18,7 +18,9 @@ The comparison takes a representative `[p, c]` to `[p|, c]`, where `p|` includes
 composition constraints of the original pseudofunctor. It is an isomorphism of sheaves
 and preserves the coefficient action, composition and identity sections. These comparisons
 allow the fixed-slice
-changed-band groupoids to be related along arrows of the site.
+changed-band groupoids to be related along arrows of the site. They are coherent: the comparison
+for the identity, and that for a composite of two arrows of the site, are determined by the unit
+and composition isomorphisms of the pseudofunctor at the two endpoints.
 
 The construction combines `Sheaf.Torsor.mapRestrictIso`, the torsor extension/restriction
 comparison, with Mathlib's `Pseudofunctor.overMapCompPresheafHomIso`. The latter identifies
@@ -38,6 +40,8 @@ universe v u v' u'
 open CategoryTheory Opposite Bicategory MonoidalCategory
 
 namespace CategoryTheory.Pseudofunctor.AbelianBanding
+
+section restriction
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} {A B : Sheaf J AddCommGrpCat.{v'}}
@@ -411,5 +415,136 @@ lemma changeBandId_changeBandHomRestrictionIso_hom :
       b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x) := by
   ext T ⟨⟩
   exact b.changeBandHomRestrictionIso_hom_id φ f x T
+
+end restriction
+
+section coherence
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} {A B : Sheaf J AddCommGrpCat.{v'}}
+  (b : F.AbelianBanding J A) [F.IsGerbe J] (φ : A ⟶ B) {U : C}
+  [HasWeakSheafify (J.over U) (Type v')] [(J.over U).WEqualsLocallyBijective (Type v')]
+  (x y : F.obj (.mk (op U)))
+
+/-- The comparison of the restriction of an extended Hom sheaf along the identity with the
+extended Hom sheaf of the pulled-back objects is transport along the unit isomorphism of `F` at
+the endpoints. -/
+lemma changeBandHomRestrictionIso_hom_hom_mapId' :
+    (b.changeBandHomRestrictionIso φ (𝟙 U) x y).hom.hom =
+      Functor.whiskerRight (NatTrans.op (Over.mapId U).inv)
+          ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj ≫
+        (b.changeBandHomMap φ ((F.mapId' (𝟙 U).op.toLoc (by simp)).hom.toNatTrans.app x)
+          ((F.mapId' (𝟙 U).op.toLoc (by simp)).inv.toNatTrans.app y)).hom := by
+  let R : (J.overMapPullback (Type v') (𝟙 U)).obj
+        ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf ⟶
+      ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf :=
+    ObjectProperty.homMk (Functor.whiskerRight (NatTrans.op (Over.mapId U).inv)
+      ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj)
+  let t := b.changeBandHomMap φ ((F.mapId' (𝟙 U).op.toLoc (by simp)).hom.toNatTrans.app x)
+    ((F.mapId' (𝟙 U).op.toLoc (by simp)).inv.toNatTrans.app y)
+  suffices h : (b.changeBandHomRestrictionIso φ (𝟙 U) x y).hom = R ≫ t from
+    congrArg (fun k ↦ k.hom) h
+  apply b.changeBandHomRestriction_hom_ext φ (𝟙 U) x y
+  intro T p c
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (F.overMapCompPresheafHomIso_hom_id x y) T) p
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
+    presheafHomPrecomp_app_apply] at h
+  refine (b.changeBandHomRestrictionIso_hom_mk φ (𝟙 U) x y T p c).trans ?_
+  refine (congrArg (b.changeBandHomMk φ · c) h).trans ?_
+  refine Eq.trans ?_ (congrArg (t.hom.app T) (b.changeBandHom_map_mk φ
+    ((Over.mapId U).inv.app T.unop).op p c)).symm
+  refine Eq.trans ?_ (b.changeBandHomFunctor_map_mk φ (p := (op x, y))
+    (q := (op ((F.map (𝟙 U).op.toLoc).toFunctor.obj x), (F.map (𝟙 U).op.toLoc).toFunctor.obj y))
+    (((F.mapId' (𝟙 U).op.toLoc (by simp)).hom.toNatTrans.app x).op,
+      (F.mapId' (𝟙 U).op.toLoc (by simp)).inv.toNatTrans.app y) T _ _).symm
+  have hc : B.obj.map ((Over.mapId U).inv.app T.unop).left.op c = c := by
+    simp
+  rw [presheafHomPostcomp_app_apply]
+  exact congrArg (b.changeBandHomMk φ _) hc.symm
+
+/-- Maps out of an extended Hom sheaf restricted twice are determined on representatives. -/
+private lemma changeBandHomRestriction_comp_hom_ext {V W : C} (f : V ⟶ U) (g : W ⟶ V)
+    {Q : Sheaf (J.over W) (Type v')}
+    {k l : (J.overMapPullback (Type v') g).obj ((J.overMapPullback (Type v') f).obj
+      ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf) ⟶ Q}
+    (h : ∀ (T : (Over W)ᵒᵖ)
+      (p : (F.presheafHom x y).obj ((Over.map f).op.obj ((Over.map g).op.obj T)))
+      (c : B.obj.obj (op T.unop.left)),
+      k.hom.app T (b.changeBandHomMk φ p c) = l.hom.app T (b.changeBandHomMk φ p c)) :
+    k = l := by
+  let m := (J.overMapPullback (Type v') g).map
+    ((J.overMapPullback (Type v') f).map (b.changeBandHomPairing φ x y))
+  have : Sheaf.IsLocallySurjective m := by
+    dsimp only [m, GrothendieckTopology.overMapPullback]
+    infer_instance
+  apply (cancel_epi m).1
+  ext T ⟨p, c⟩
+  -- The restricted cartesian tensor has pairs as its sections, evaluated along `Over.map`.
+  change k.hom.app T ((b.changeBandHomPairing φ x y).hom.app
+      ((Over.map f).op.obj ((Over.map g).op.obj T)) (p, c)) =
+    l.hom.app T ((b.changeBandHomPairing φ x y).hom.app
+      ((Over.map f).op.obj ((Over.map g).op.obj T)) (p, c))
+  rw [b.changeBandHomPairing_hom_app φ x y ((Over.map f).op.obj ((Over.map g).op.obj T)) p c]
+  exact h T p c
+
+/-- Restricting an extended Hom sheaf along `f : V ⟶ U` and then along `g : W ⟶ V` is restricting it
+along their composite `gf`, up to transport along the composition isomorphisms of `F` at the
+endpoints. -/
+lemma changeBandHomRestrictionIso_hom_hom_mapComp' {V W : C}
+    [HasWeakSheafify (J.over V) (Type v')] [(J.over V).WEqualsLocallyBijective (Type v')]
+    [HasWeakSheafify (J.over W) (Type v')] [(J.over W).WEqualsLocallyBijective (Type v')]
+    (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U) (h : g ≫ f = gf) :
+    Functor.whiskerLeft (Over.map g).op (b.changeBandHomRestrictionIso φ f x y).hom.hom ≫
+      (b.changeBandHomRestrictionIso φ g ((F.map f.op.toLoc).toFunctor.obj x)
+        ((F.map f.op.toLoc).toFunctor.obj y)).hom.hom ≫
+      (b.changeBandHomMap φ
+        ((F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc (by rw [← h]; rfl)).hom.toNatTrans.app x)
+        ((F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
+          (by rw [← h]; rfl)).inv.toNatTrans.app y)).hom =
+      Functor.whiskerRight
+          (NatTrans.op (Over.mapCompOfHom (Over.homMk g h : Over.mk gf ⟶ Over.mk f)).hom)
+          ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj ≫
+        (b.changeBandHomRestrictionIso φ gf x y).hom.hom := by
+  let E := ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf
+  let p : Over.mk gf ⟶ Over.mk f := Over.homMk g h
+  let R : (J.overMapPullback (Type v') g).obj ((J.overMapPullback (Type v') f).obj E) ⟶
+      (J.overMapPullback (Type v') gf).obj E :=
+    ObjectProperty.homMk (Functor.whiskerRight (NatTrans.op (Over.mapCompOfHom p).hom) E.obj)
+  let t := b.changeBandHomMap φ
+    ((F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc (by rw [← h]; rfl)).hom.toNatTrans.app x)
+    ((F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc (by rw [← h]; rfl)).inv.toNatTrans.app y)
+  suffices hs : (J.overMapPullback (Type v') g).map
+      (b.changeBandHomRestrictionIso φ f x y).hom ≫
+        (b.changeBandHomRestrictionIso φ g ((F.map f.op.toLoc).toFunctor.obj x)
+          ((F.map f.op.toLoc).toFunctor.obj y)).hom ≫ t =
+      R ≫ (b.changeBandHomRestrictionIso φ gf x y).hom from congrArg (fun k ↦ k.hom) hs
+  apply b.changeBandHomRestriction_comp_hom_ext φ x y f g
+  intro Z q c
+  -- The coherence of `F` at `q`, with `(Over.mk f).hom` and `p.left` written as `f` and `g`.
+  have hq : (F.presheafHomPrecomp ((F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
+        (by rw [← h]; rfl)).hom.toNatTrans.app x) _).app Z
+      ((F.presheafHomPostcomp _ ((F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
+        (by rw [← h]; rfl)).inv.toNatTrans.app y)).app Z
+        ((F.overMapCompPresheafHomIso _ _ g).hom.app Z
+          ((F.overMapCompPresheafHomIso x y f).hom.app ((Over.map g).op.obj Z) q))) =
+      (F.overMapCompPresheafHomIso x y gf).hom.app Z
+        ((F.presheafHom x y).map ((Over.mapCompOfHom p).hom.app Z.unop).op q) :=
+    ConcreteCategory.congr_hom
+      (NatTrans.congr_app (F.overMapCompPresheafHomIso_hom_comp x y p) Z) q
+  rw [presheafHomPrecomp_app_apply, presheafHomPostcomp_app_apply] at hq
+  have hc : B.obj.map ((Over.mapCompOfHom p).hom.app Z.unop).left.op c = c := by
+    simp
+  refine (congrArg (fun k ↦ t.hom.app Z ((b.changeBandHomRestrictionIso φ g _ _).hom.hom.app Z
+    k)) (b.changeBandHomRestrictionIso_hom_mk φ f x y ((Over.map g).op.obj Z) q c)).trans ?_
+  refine (congrArg (t.hom.app Z) (b.changeBandHomRestrictionIso_hom_mk φ g _ _ Z _ c)).trans ?_
+  refine (b.changeBandHomFunctor_map_mk φ (q := (op ((F.map gf.op.toLoc).toFunctor.obj x),
+    (F.map gf.op.toLoc).toFunctor.obj y)) (_, _) Z _ c).trans ?_
+  refine Eq.trans ?_ (congrArg ((b.changeBandHomRestrictionIso φ gf x y).hom.hom.app Z)
+    (b.changeBandHom_map_mk φ ((Over.mapCompOfHom p).hom.app Z.unop).op q c)).symm
+  refine Eq.trans ?_ (b.changeBandHomRestrictionIso_hom_mk φ gf x y Z _ _).symm
+  exact congrArg₂ (b.changeBandHomMk φ) hq hc.symm
+
+end coherence
 
 end CategoryTheory.Pseudofunctor.AbelianBanding

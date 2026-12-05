@@ -32,6 +32,9 @@ generalized Krull intersection theorem apply, and augmentation membership makes 
 
 ## Main results
 
+* `TauCeti.UniversalEnvelopingAlgebra.exists_monic_and_natDegree_eq_and_aeval_ι_eq_zero`: a
+  central `p`-polynomial in `ι x` gives a monic relation of degree `p ^ e` for `ι x` over any
+  subalgebra of the centre containing it.
 * `TauCeti.UniversalEnvelopingAlgebra.exists_pCentralGenerators_moduleFinite`: in prime
   characteristic, finitely many central `p`-polynomials generate a Noetherian coefficient algebra
   over which the enveloping algebra is module-finite.
@@ -59,21 +62,23 @@ variable (K : Type u) (L : Type v) [Field K] [LieRing L] [LieAlgebra K L]
 
 local notation "Uₖ" => _root_.UniversalEnvelopingAlgebra K L
 
-private theorem isIntegral_of_pPolynomial_mem_subalgebra (p e : ℕ) [Fact p.Prime]
-    (a : Fin e → K) (x : L)
-    (hc : _root_.UniversalEnvelopingAlgebra.ι K x ^ p ^ e +
-        ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι K x ^ p ^ (i : ℕ) ∈
-      Subalgebra.center K Uₖ)
-    (S : Subalgebra K (Subalgebra.center K Uₖ))
-    (hS : (⟨_, hc⟩ : Subalgebra.center K Uₖ) ∈ S) :
-    IsIntegral S (_root_.UniversalEnvelopingAlgebra.ι K x) := by
+/-- **A central `p`-polynomial is a monic relation of degree `p ^ e` for its Lie generator.**  If
+an element `c` of a subalgebra `S` of the centre of `U(L)` is the `p`-polynomial
+`ι x ^ p ^ e + ∑ i, a i • ι x ^ p ^ i` with `1 < p`, then `ι x` is a root of the monic polynomial
+`X ^ p ^ e + ∑ i, a i X ^ p ^ i - c` over `S`, whose degree is `p ^ e`.  The degree bounds the
+exponents of `ι x` needed to span `U(L)` over `S`. -/
+theorem exists_monic_and_natDegree_eq_and_aeval_ι_eq_zero {p : ℕ} (hp : 1 < p) {e : ℕ}
+    (a : Fin e → K) (x : L) {S : Subalgebra K (Subalgebra.center K Uₖ)} (c : S)
+    (hc : ((c : Subalgebra.center K Uₖ) : Uₖ) = _root_.UniversalEnvelopingAlgebra.ι K x ^ p ^ e +
+        ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι K x ^ p ^ (i : ℕ)) :
+    ∃ P : Polynomial S, P.Monic ∧ P.natDegree = p ^ e ∧
+      Polynomial.aeval (_root_.UniversalEnvelopingAlgebra.ι K x) P = 0 := by
+  have : Nontrivial Uₖ := (Bialgebra.algebraMap_injective (R := K) Uₖ).nontrivial
   have hKS : ∀ k : K, algebraMap S Uₖ (algebraMap K S k) = algebraMap K Uₖ k := fun k ↦
     (IsScalarTower.algebraMap_apply K S Uₖ k).symm
-  let c : S := ⟨⟨_, hc⟩, hS⟩
   let r : Polynomial S :=
     (∑ i : Fin e, Polynomial.C (algebraMap K S (a i)) * Polynomial.X ^ p ^ (i : ℕ)) -
       Polynomial.C c
-  have hp : 1 < p := (Fact.out : p.Prime).one_lt
   have hsum : Polynomial.degree
       (∑ i : Fin e, Polynomial.C (algebraMap K S (a i)) *
         Polynomial.X ^ p ^ (i : ℕ)) < (p ^ e : WithBot ℕ) :=
@@ -84,13 +89,14 @@ private theorem isIntegral_of_pPolynomial_mem_subalgebra (p e : ℕ) [Fact p.Pri
   have hr : Polynomial.degree r < (p ^ e : WithBot ℕ) :=
     (Polynomial.degree_sub_le _ _).trans_lt <| max_lt hsum <|
       Polynomial.degree_C_le.trans_lt <|
-        WithBot.coe_lt_coe.mpr (pow_pos (Fact.out : p.Prime).pos e)
+        WithBot.coe_lt_coe.mpr (pow_pos (Nat.zero_lt_of_lt hp) e)
   have hc' : algebraMap S Uₖ c =
       _root_.UniversalEnvelopingAlgebra.ι K x ^ p ^ e +
         ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι K x ^ p ^ (i : ℕ) := by
-    rw [Subalgebra.algebraMap_def, Subalgebra.centerAlgebra_algebraMap_apply]
-  refine ⟨Polynomial.X ^ p ^ e + r, Polynomial.monic_X_pow_add hr, ?_⟩
-  rw [← Polynomial.aeval_def]
+    rw [Subalgebra.algebraMap_def, Subalgebra.centerAlgebra_algebraMap_apply, hc]
+  refine ⟨Polynomial.X ^ p ^ e + r, Polynomial.monic_X_pow_add hr, ?_, ?_⟩
+  · rw [Polynomial.natDegree_add_eq_left_of_degree_lt (by rwa [Polynomial.degree_X_pow]),
+      Polynomial.natDegree_X_pow]
   dsimp only [r]
   -- The evaluation map is spelled out: with it left implicit, `map_add` and friends give `rw`
   -- and `simp` no way to pin down the `FunLike` class of `Polynomial ↥S →ₐ[↥S] U(L)`.
@@ -137,8 +143,11 @@ theorem exists_pCentralGenerators_moduleFinite (p : ℕ) [Fact p.Prime] [CharP K
     refine ⟨Algebra.FiniteType.isNoetherianRing K S, ?_⟩
     exact moduleFinite_of_isIntegral_of_span_eq_top K L S b b.span_eq (AlgHom.id K Uₖ)
       Function.surjective_id
-      fun i ↦ isIntegral_of_pPolynomial_mem_subalgebra K L p (e i) (a i) (b i) (hc i) S
-        (Algebra.subset_adjoin (Set.mem_range_self i))
+      fun i ↦ by
+        obtain ⟨P, hP, -, hPx⟩ := exists_monic_and_natDegree_eq_and_aeval_ι_eq_zero K L
+          (Fact.out : p.Prime).one_lt (a i) (b i)
+          (⟨c i, Algebra.subset_adjoin (Set.mem_range_self i)⟩ : S) rfl
+        exact ⟨P, hP, by rwa [← Polynomial.aeval_def]⟩
 
 end Field
 

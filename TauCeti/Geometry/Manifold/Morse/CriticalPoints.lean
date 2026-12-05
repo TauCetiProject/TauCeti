@@ -18,7 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
@@ -1371,16 +1371,21 @@ theorem toNat_totalCriticalCount_modEq_sum_range_neg_one_pow_mul_toNat_criticalC
   exact (by simpa using ((show (-1 : ℤ) ≡ 1 [ZMOD 2] by decide).pow (manifoldMorseIndex I f x)) :
     (-1 : ℤ) ^ manifoldMorseIndex I f x ≡ 1 [ZMOD 2]).symm
 
+/-- At a critical point of a Morse function `f`, the index of `-f` is `j` exactly when the index of
+`f` is `k`, for `j + k = dim M`. -/
+theorem IsMorse.manifoldMorseIndex_neg_eq_iff (hf : IsMorse I f) (hx : x ∈ criticalPoints I f)
+    {j k : ℕ} (hjk : j + k = Module.finrank ℝ E) :
+    manifoldMorseIndex I (-f) x = j ↔ manifoldMorseIndex I f x = k := by
+  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
 /-- **Duality of critical counts.** Replacing a Morse function by its negation exchanges the
 numbers of critical points of index `j` and `dim M - j`. -/
 theorem IsMorse.criticalCount_neg (hf : IsMorse I f) {j : ℕ} (hj : j ≤ Module.finrank ℝ E) :
     criticalCount I (-f) j = criticalCount I f (Module.finrank ℝ E - j) := by
-  rw [criticalCount_def, criticalCount_def, criticalPoints_neg]
-  congr 1
-  refine sep_ext_iff.2 fun x hx ↦ ?_
-  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  omega
+  rw [criticalCount_def, criticalCount_def, criticalPoints_neg,
+    sep_ext_iff.2 fun x hx ↦ hf.manifoldMorseIndex_neg_eq_iff hx (Nat.add_sub_of_le hj)]
 
 /-- **Critical points of complementary index.** For a Morse function `f`, the critical points of
 `-f` of index `j` are the critical points of `f` of index `k`, when `j + k = dim M`. This is the
@@ -1389,11 +1394,8 @@ def IsMorse.criticalPointsIndexNegEquiv (hf : IsMorse I f) {j k : ℕ}
     (hjk : j + k = Module.finrank ℝ E) :
     {p : criticalPoints I (-f) // manifoldMorseIndex I (-f) p = j} ≃
       {p : criticalPoints I f // manifoldMorseIndex I f p = k} :=
-  (Set.equivOfEq criticalPoints_neg).subtypeEquiv fun p ↦ by
-    have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-    simp only [Set.equivOfEq_apply]
-    omega
+  (Set.equivOfEq criticalPoints_neg).subtypeEquiv fun p ↦
+    hf.manifoldMorseIndex_neg_eq_iff (by simpa using p.property) hjk
 
 /-- The equivalence `TauCeti.IsMorse.criticalPointsIndexNegEquiv` does not move the underlying
 point. -/
@@ -1401,8 +1403,7 @@ point. -/
 theorem IsMorse.coe_criticalPointsIndexNegEquiv_apply (hf : IsMorse I f) {j k : ℕ}
     (hjk : j + k = Module.finrank ℝ E)
     (p : {p : criticalPoints I (-f) // manifoldMorseIndex I (-f) p = j}) :
-    ((hf.criticalPointsIndexNegEquiv hjk p : criticalPoints I f) : M) = p := by
-  simp [criticalPointsIndexNegEquiv]
+    ((hf.criticalPointsIndexNegEquiv hjk p : criticalPoints I f) : M) = p := (rfl)
 
 /-- The inverse of `TauCeti.IsMorse.criticalPointsIndexNegEquiv` does not move the underlying
 point. -/
@@ -1410,8 +1411,7 @@ point. -/
 theorem IsMorse.coe_criticalPointsIndexNegEquiv_symm_apply (hf : IsMorse I f) {j k : ℕ}
     (hjk : j + k = Module.finrank ℝ E)
     (q : {q : criticalPoints I f // manifoldMorseIndex I f q = k}) :
-    (((hf.criticalPointsIndexNegEquiv hjk).symm q : criticalPoints I (-f)) : M) = q := by
-  simp [criticalPointsIndexNegEquiv]
+    (((hf.criticalPointsIndexNegEquiv hjk).symm q : criticalPoints I (-f)) : M) = q := (rfl)
 
 /-- The critical points of index `i` of `-f` with values in `(-b, -a]` are the critical points of
 `f` with values in `[a, b)` and complementary index `dim M - i`. -/

@@ -62,7 +62,7 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [IsAlgClosed 𝕜] [Group G] [Topologi
 local instance instCompleteSpaceSchurAverage : CompleteSpace V :=
   FiniteDimensional.completeSpace 𝕜 V
 
-variable (π : ContRepresentation 𝕜 G V) (hπ : Continuous π)
+variable (π : ContRepresentation 𝕜 G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
 
 /-! ### The scalar selected by Haar averaging -/
 
@@ -107,7 +107,8 @@ theorem schur_orthogonality_self (hunitary : IsUnitary π)
       (Module.finrank 𝕜 V : 𝕜)⁻¹ *
         ((starRingEnd 𝕜) ⟪v₁, v₂⟫_𝕜 * ⟪w₁, w₂⟫_𝕜) := by
   rw [inner_matrixCoeffLp_eq_inner_averageOperator π hπ π hπ hunitary,
-    averageOperator_eq_finrank_inv_mul_trace_smul_id π hπ hirr,
+    averageOperator_eq_finrank_inv_mul_trace_smul_id π (fun _ ↦ hπ.clm_apply continuous_const)
+      hirr,
     smul_apply, ContinuousLinearMap.id_apply, InnerProductSpace.trace_rankOne, inner_smul_right]
   rw [← inner_conj_symm v₂ v₁]
   ring

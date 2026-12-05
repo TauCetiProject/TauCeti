@@ -73,7 +73,9 @@ weighted strict tail `μ.real {x | t < f x} * t ^ (p - 1)`, either on `(0, ∞)`
 The weighted tail is measurable without any measurability assumption on `f`, and its contribution
 from bounded thresholds is integrable. For measures on the nonnegative half-line, the integral
 of the shifted tail is the extended integral of a truncated difference. A finite first moment
-therefore makes every shifted tail integrable.
+therefore makes every shifted tail integrable. For measures on `ℝ`, the stop-loss transform
+`∫ (x - t)⁺` equals the integral of the shifted tail; integrability of the positive part
+also gives integrability of that tail, without requiring the measure to be finite.
 
 Finally, an affine domination `μ s ≤ c * ν s + δ` of measures on all measurable sets extends to
 the integrals of functions with values in `[0, 1]`, with the constant `δ` paid once. This follows
@@ -128,6 +130,8 @@ the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-
 * `TauCeti.integrable_rpow_iff_integrableOn_weighted_tail` and
   `TauCeti.integrable_rpow_iff_integrableAtFilter_weighted_tail` — the weighted-tail
   integrability criteria for positive real-power moments.
+* `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
+  formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
   extends from sets to functions with values at most `1`.
 -/
@@ -1002,3 +1006,59 @@ theorem integrableOn_Ioi_measureReal_tail_add (F : Measure ℝ≥0) (x : ℝ≥0
     (lintegral_mono fun u => ENNReal.coe_le_coe.mpr (tsub_le_self : u - x ≤ u))
 
 end MeasureTheory.Measure
+
+/-! ### Stop-loss transforms on the real line -/
+
+namespace TauCeti
+
+/-- For `s ≥ 0`, the superlevel set `{x | s < (x - t)⁺}` is `Ioi (t + s)`. -/
+theorem setOf_lt_max_sub_zero {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
+    {x : ℝ | s < max (x - t) 0} = Ioi (t + s) := by
+  ext x
+  simp only [mem_ofPred_eq, lt_max_iff, mem_Ioi]
+  exact ⟨fun h ↦ h.elim (by intro; linarith) fun h ↦ absurd h (not_lt.2 hs),
+    fun h ↦ Or.inl (by linarith)⟩
+
+end TauCeti
+
+namespace MeasureTheory.Integrable
+
+/-- The positive part `(x - t)⁺` is integrable for a measure on `ℝ` under which `id` is integrable
+and `Ioi t` has finite measure: it vanishes off `Ioi t` and is at most `|x| + |t|` on it. -/
+theorem max_sub_zero {ρ : Measure ℝ} (hρ : Integrable id ρ) {t : ℝ}
+    (ht : ρ (Ioi t) ≠ ∞) : Integrable (fun x ↦ max (x - t) 0) ρ := by
+  have hb : Integrable ((Ioi t).indicator fun x ↦ |x| + |t|) ρ :=
+    (hρ.abs.integrableOn.add (integrableOn_const ht)).integrable_indicator measurableSet_Ioi
+  refine hb.mono' ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x ∈ Ioi t
+  · rw [indicator_of_mem hx, Real.norm_of_nonneg (le_max_right _ _),
+      max_eq_left (sub_nonneg.2 (le_of_lt hx))]
+    linarith [le_abs_self x, neg_abs_le t]
+  · rw [indicator_of_notMem hx, max_eq_right (sub_nonpos.2 (not_lt.1 hx)), norm_zero]
+
+/-- **Layer-cake formula for the stop-loss transform.** If `(x - t)⁺` is integrable, then
+`∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))`. -/
+theorem integral_max_sub_zero_eq_integral_measureReal_Ioi {ρ : Measure ℝ} {t : ℝ}
+    (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
+    ∫ x, max (x - t) 0 ∂ρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s)) := by
+  rw [hf.integral_eq_integral_meas_lt (ae_of_all _ fun _ ↦ le_max_right _ _)]
+  exact setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ by
+    simp only [TauCeti.setOf_lt_max_sub_zero hs.le]
+
+/-- If the positive part `(x - t)⁺` is integrable, the shifted real-valued tail is
+integrable over the positive half-line. No finiteness of the measure is required. -/
+theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
+    (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
+    IntegrableOn (fun s ↦ ρ.real (Ioi (t + s))) (Ioi 0) := by
+  have hfin : ∫⁻ s in Ioi 0, ρ (Ioi (t + s)) < ∞ := by
+    rw [← setLIntegral_congr_fun (f := fun s ↦ ρ {x | s < max (x - t) 0}) measurableSet_Ioi
+      fun s (hs : 0 < s) ↦ by dsimp only; rw [TauCeti.setOf_lt_max_sub_zero hs.le],
+      ← lintegral_eq_lintegral_meas_lt (f := fun x ↦ max (x - t) 0) ρ
+      (ae_of_all _ fun _ ↦ le_max_right _ _) hf.aemeasurable]
+    exact hf.lintegral_lt_top
+  have hm : Measurable fun s ↦ ρ (Ioi (t + s)) :=
+    Antitone.measurable fun a b hab ↦ measure_mono (Ioi_subset_Ioi (by linarith))
+  exact integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin.ne
+
+end MeasureTheory.Integrable

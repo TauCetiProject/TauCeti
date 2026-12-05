@@ -77,6 +77,17 @@ theorem epi (hp : IsPureEpi p) : Epi p := by
 theorem of_isSplitEpi [IsSplitEpi p] : IsPureEpi p :=
   ⟨fun _ _ φ ↦ ⟨φ ≫ section_ p, by simp⟩⟩
 
+/-- A morphism `φ` from a finitely presented module that vanishes on a morphism `t` from a
+finitely generated module lifts along a pure epimorphism to a morphism that still vanishes on
+`t`. -/
+theorem exists_lift_of_comp_eq_zero (hp : IsPureEpi p) {X Y : ModCat.{v} C}
+    (hX : IsFinitelyGeneratedFunctor X.obj) (hY : IsFinitelyPresentedFunctor Y.obj) (t : X ⟶ Y)
+    (φ : Y ⟶ M) (h : t ≫ φ = 0) : ∃ ψ : Y ⟶ L, ψ ≫ p = φ ∧ t ≫ ψ = 0 := by
+  obtain ⟨ψ, hψ⟩ := hp.exists_lift
+    (isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (cokernelIsCokernel t) hX hY)
+    (cokernel.desc t φ h)
+  exact ⟨cokernel.π t ≫ ψ, by simp [hψ], by simp⟩
+
 /-- The target of a pure epimorphism with flat source is flat. -/
 theorem flat (hp : IsPureEpi p) [L.Flat] : M.Flat := by
   refine flat_iff_forall_exists_factorization.mpr fun P hP φ ↦ ?_
@@ -110,14 +121,13 @@ is a pure epimorphism, then the first map is `ℵ₀`-pure. -/
 theorem IsPureEpi.isCardinalPure [EssentiallySmall.{v} C] (hS : S.ShortExact)
     (hp : IsPureEpi S.g) : IsCardinalPure Cardinal.aleph0.{v} S.f where
   exists_of_commSq {X' Y' t l r} hX' hY' sq := by
-    have hP := isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (cokernelIsCokernel t)
+    obtain ⟨ψ, hψ, htψ⟩ := hp.exists_lift_of_comp_eq_zero
       ((isFinitelyPresentable_iff_isFinitelyPresentedFunctor X').mp hX').isFinitelyGeneratedFunctor
-      ((isFinitelyPresentable_iff_isFinitelyPresentedFunctor Y').mp hY')
-    have ht : t ≫ r ≫ S.g = 0 := by simp [reassoc_of% sq.w]
-    obtain ⟨ψ, hψ⟩ := hp.exists_lift hP (cokernel.desc t (r ≫ S.g) ht)
+      ((isFinitelyPresentable_iff_isFinitelyPresentedFunctor Y').mp hY') t (r ≫ S.g)
+      (by simp [reassoc_of% sq.w])
     have := hS.mono_f
-    refine ⟨hS.exact.lift (r - cokernel.π t ≫ ψ) (by simp [hψ]), (cancel_mono S.f).mp ?_⟩
-    simp [sq.w]
+    refine ⟨hS.exact.lift (r - ψ) (by simp [hψ]), (cancel_mono S.f).mp ?_⟩
+    simp [sq.w, htψ]
 
 /-- If the first map of an exact sequence with epimorphic second map is `ℵ₀`-pure, then the
 second map is a pure epimorphism. -/

@@ -56,12 +56,7 @@ variable {D : AppellHumbertData L}
 /-- The twists of the semicharacters of `m D` by `a` and of `D` by `-m a` cancel. -/
 private theorem riemannChar_nsmul_mul_riemannChar_neg (m : ℕ) (a : V) :
     (m • D).riemannChar a * D.riemannChar (-(m • a)) = 1 := by
-  ext l
-  have h0 : (m • D).riemannForm a l + D.riemannForm (-(m • a)) l = 0 := by
-    rw [riemannForm_nsmul]
-    simp
-  rw [mul_apply, riemannChar_apply, riemannChar_apply, ← Circle.exp_add, ← mul_add, h0, mul_zero,
-    Circle.exp_zero, one_apply]
+  rw [riemannChar_nsmul, riemannChar_neg, mul_inv_cancel]
 
 /-- **Multiples without base points.** If an Appell–Humbert datum `D` has a nonzero theta function
 `f` and `n ≥ 2`, the theta functions of `n D` have no common zero: for every `z` some theta function

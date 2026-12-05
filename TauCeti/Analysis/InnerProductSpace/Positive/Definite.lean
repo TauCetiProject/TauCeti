@@ -56,6 +56,8 @@ half-space.
   determinant of the symmetric part is at least `λ ^ n`.
 * `ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply`: if
   `λ ‖ξ‖² ≤ ⟪a ξ, ξ⟫`, then `(1 - t) I + t a` is elliptic with constant `min 1 λ` for `t ∈ [0, 1]`.
+  `ContinuousLinearMap.norm_one_sub_smul_id_add_smul_le`: if `‖a‖ ≤ Λ`, then
+  `‖(1 - t) I + t a‖ ≤ max 1 Λ` for `t ∈ [0, 1]`.
 * `ContinuousLinearMap.norm_conj_symmPart_sub_id_le`: over the reals, after the change of
   variables `e` with `e e† = (A + A†) / 2` and `‖e⁻¹‖ ≤ λ^{-1/2}`, the symmetric part of `a` becomes
   `e⁻¹ ((a + a†) / 2) e⁻†`, within `‖a - A‖ / λ` of the identity;
@@ -309,6 +311,17 @@ theorem min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply {V : Type*}
     real_inner_self_eq_norm_sq]
   nlinarith [mul_le_mul_of_nonneg_left hm₁ (sub_nonneg.2 ht.2),
     mul_le_mul_of_nonneg_left hm₂ ht.1]
+
+/-- **Boundedness along the segment from the identity.** If `‖a‖ ≤ Λ`, then for `t ∈ [0, 1]` the
+operator `(1 - t) I + t a` has norm at most `max 1 Λ`. -/
+theorem norm_one_sub_smul_id_add_smul_le {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    {a : V →L[ℝ] V} {Λ : ℝ} (ha : ‖a‖ ≤ Λ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(1 - t) • ContinuousLinearMap.id ℝ V + t • a‖ ≤ max 1 Λ :=
+  -- A convex combination of `I` and `a`, both in the closed ball of radius `max 1 Λ`.
+  mem_closedBall_zero_iff.1 <| convex_closedBall (0 : V →L[ℝ] V) (max 1 Λ)
+    (mem_closedBall_zero_iff.2 (norm_id_le.trans (le_max_left _ _)))
+    (mem_closedBall_zero_iff.2 (ha.trans (le_max_right _ _))) (sub_nonneg.2 ht.2) ht.1
+    (sub_add_cancel 1 t)
 
 section ConjSymmPart
 

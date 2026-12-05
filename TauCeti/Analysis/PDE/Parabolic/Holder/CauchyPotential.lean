@@ -44,7 +44,7 @@ potential of `g` and the Duhamel potential of `f`.
   `TauCeti.timeDerivL_heatCauchyPotentialL_eq_traceL`, its form `∂ₜu = tr D²u` in terms of the
   Hessian field.
 * `TauCeti.norm_heatCauchyPotentialL_le`: the operator-norm bound `(1 + dim E) (1 + M_α)`.
-* `TauCeti.spatialTrace_heatCauchyPotentialL_left`: for complete `F`, the initial trace of the
+* `TauCeti.spatialTraceL_heatCauchyPotentialL_left`: for complete `F`, the initial trace of the
   potential is `g`.
 
 ## References
@@ -299,9 +299,9 @@ theorem norm_heatCauchyPotentialL_le :
 
 /-- **Attainment of the initial datum.** On the slab `E × [0, b]`, the initial trace of the Cauchy
 potential of `g` is `g`. -/
-theorem spatialTrace_heatCauchyPotentialL_left [CompleteSpace F] (hb : 0 < b)
+theorem spatialTraceL_heatCauchyPotentialL_left [CompleteSpace F] (hb : 0 < b)
     (g : CkHolderSpace 2 α E F) :
-    (heatCauchyPotentialL hb le_rfl g).spatialTrace ⟨0, left_mem_Icc.2 hb.le⟩ = g := by
+    spatialTraceL ⟨0, left_mem_Icc.2 hb.le⟩ (heatCauchyPotentialL hb le_rfl g) = g := by
   ext x
   simp
 

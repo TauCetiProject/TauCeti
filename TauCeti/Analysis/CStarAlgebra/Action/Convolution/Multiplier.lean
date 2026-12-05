@@ -89,27 +89,29 @@ theorem coefficientMul_mul (a b : A) : coefficientMul (α := α) (μ := μ) (a *
   ext f s
   simp [mul_assoc]
 
-variable [IsTopologicalGroup G]
+section Translate
 
-/-- A coefficient multiplier is a left multiplier of the convolution algebra. -/
-theorem coefficientMul_apply_mul (a : A) (f g : ConvolutionAlgebra α μ) :
-    coefficientMul a (f * g) = coefficientMul a f * g := by
-  apply ext
-  simp [α.smul_convolution]
+variable [ContinuousMul G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 
-variable [MeasurableMul G] [μ.IsMulLeftInvariant]
-
-/-- The twisted left translation, as a linear isometric equivalence for the L¹ norm. -/
-def translateLIE (r : G) : ConvolutionAlgebra α μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ where
-  toFun f := toConv (α.translate r f.ofConv)
-  invFun f := toConv (α.translate r⁻¹ f.ofConv)
-  left_inv f := by simp [← α.translate_mul]
-  right_inv f := by simp [← α.translate_mul]
-  map_add' f g := by simp
-  map_smul' c f := by simp
-  norm_map' f := (norm_toConv (α.translate r f.ofConv)).trans <| by
-    simp only [translate_apply, StarAlgEquiv.norm_map, norm_eq_integral_norm]
-    exact integral_mul_left_eq_self (μ := μ) (fun s => ‖f.ofConv s‖) r⁻¹
+/-- The twisted left translations, as a monoid homomorphism into the group of linear isometric
+equivalences for the L¹ norm. The canonical group multipliers thus form a left action. -/
+def translateLIE : G →* (ConvolutionAlgebra α μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ) where
+  toFun r :=
+    { toFun f := toConv (α.translate r f.ofConv)
+      invFun f := toConv (α.translate r⁻¹ f.ofConv)
+      left_inv f := by simp [← α.translate_mul]
+      right_inv f := by simp [← α.translate_mul]
+      map_add' f g := by simp
+      map_smul' c f := by simp
+      norm_map' f := (norm_toConv (α.translate r f.ofConv)).trans <| by
+        simp only [translate_apply, StarAlgEquiv.norm_map, norm_eq_integral_norm]
+        exact integral_mul_left_eq_self (μ := μ) (fun s => ‖f.ofConv s‖) r⁻¹ }
+  map_one' := by
+    ext f s
+    simp
+  map_mul' r t := by
+    ext f s
+    simp [α.translate_mul]
 
 @[simp]
 theorem ofConv_translateLIE (r : G) (f : ConvolutionAlgebra α μ) :
@@ -121,46 +123,29 @@ theorem ofConv_translateLIE_symm (r : G) (f : ConvolutionAlgebra α μ) :
     ((translateLIE r).symm f).ofConv = α.translate r⁻¹ f.ofConv :=
   (rfl)
 
-@[simp]
-theorem translateLIE_one : translateLIE (α := α) (μ := μ) 1 = 1 := by
-  ext f s
-  simp
+/-- The coefficient and group multipliers satisfy covariance. -/
+theorem translateLIE_coefficientMul (r : G) (a : A) (f : ConvolutionAlgebra α μ) :
+    translateLIE r (coefficientMul a f) = coefficientMul (α r a) (translateLIE r f) := by
+  ext s
+  simp [map_mul]
 
-theorem translateLIE_symm (r : G) :
-    (translateLIE (α := α) (μ := μ) r).symm = translateLIE r⁻¹ := by
-  -- Both equivalences have the inverse translation as their forward map.
-  ext f s
-  rfl
+end Translate
 
-@[simp]
-theorem translateLIE_inv_translateLIE (r : G) (f : ConvolutionAlgebra α μ) :
-    translateLIE r⁻¹ (translateLIE r f) = f := by
-  rw [← translateLIE_symm]
-  exact LinearIsometryEquiv.symm_apply_apply _ _
+variable [IsTopologicalGroup G]
 
-@[simp]
-theorem translateLIE_translateLIE_inv (r : G) (f : ConvolutionAlgebra α μ) :
-    translateLIE r (translateLIE r⁻¹ f) = f := by
-  rw [← translateLIE_symm]
-  exact LinearIsometryEquiv.apply_symm_apply _ _
+/-- A coefficient multiplier is a left multiplier of the convolution algebra. -/
+theorem coefficientMul_apply_mul (a : A) (f g : ConvolutionAlgebra α μ) :
+    coefficientMul a (f * g) = coefficientMul a f * g := by
+  apply ext
+  simp [α.smul_convolution]
 
-/-- The canonical group multipliers form a left action. -/
-theorem translateLIE_mul (r t : G) : translateLIE (α := α) (μ := μ) (r * t) =
-    translateLIE r * translateLIE t := by
-  ext f s
-  simp [α.translate_mul]
+variable [MeasurableMul G] [μ.IsMulLeftInvariant]
 
 /-- A group multiplier is a left multiplier of the convolution algebra. -/
 theorem translateLIE_apply_mul (r : G) (f g : ConvolutionAlgebra α μ) :
     translateLIE r (f * g) = translateLIE r f * g := by
   apply ext
   simp [α.translate_convolution]
-
-/-- The coefficient and group multipliers satisfy covariance. -/
-theorem translateLIE_coefficientMul (r : G) (a : A) (f : ConvolutionAlgebra α μ) :
-    translateLIE r (coefficientMul a f) = coefficientMul (α r a) (translateLIE r f) := by
-  ext s
-  simp [map_mul]
 
 variable [LocallyCompactSpace G]
 

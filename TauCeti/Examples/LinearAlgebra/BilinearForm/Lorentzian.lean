@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Subspace
+import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
 
 /-!
 # Examples of Lorentzian forms
@@ -19,6 +21,10 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
   Lorentzian: its Gram determinant is positive.
 * `diag(-1, -1, -1)` on `ℝ³` has negative Gram determinant but is not Lorentzian: it is negative
   definite, so the determinant criterion needs its condition on two-dimensional subspaces.
+* On `ℝ^{1+2} = ℝ × ℝ²`, the hyperplane `{t = 0} = ker dt` is spacelike, since `dt^♯ = (-1, 0)` is
+  timelike; `{x = 0} = ker dx` contains a timelike vector, since `dx^♯ = (0, e₀)` has square `1`;
+  and `{t = x} = ker (dt - dx)` is null, since `(dt - dx)^♯ = (-1, -e₀)` is null. Its null vectors
+  are the nonzero multiples of `(1, e₀)`.
 -/
 
 public section
@@ -109,5 +115,71 @@ theorem not_isLorentzian_b₃ : ¬ b₃.IsLorentzian := fun hb ↦ by
       Matrix.cons_val]
     ring
   linarith
+
+/-! ### Hyperplanes of `ℝ^{1+2}` -/
+
+/-- The first spatial unit vector of `ℝ^{1+2}`. -/
+noncomputable abbrev e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
+
+/-- The Minkowski form of `ℝ^{1+2}` is Lorentzian. -/
+theorem isLorentzian_minkowskiForm_three :
+    (minkowskiForm (EuclideanSpace ℝ (Fin 2))).IsLorentzian :=
+  isLorentzian_minkowskiForm
+
+/-- The covector `dt` on `ℝ^{1+2}`. -/
+noncomputable abbrev dt : Module.Dual ℝ (ℝ × EuclideanSpace ℝ (Fin 2)) := LinearMap.fst ℝ ℝ _
+
+/-- The covector `dx` on `ℝ^{1+2}`, the first spatial coordinate. -/
+noncomputable abbrev dx : Module.Dual ℝ (ℝ × EuclideanSpace ℝ (Fin 2)) :=
+  (innerₛₗ ℝ e₀).comp (LinearMap.snd ℝ ℝ _)
+
+/-- `dt^♯ = (-1, 0)`. -/
+theorem toDual_symm_dt :
+    ((minkowskiForm _).toDual isLorentzian_minkowskiForm_three.nondegenerate).symm dt = (-1, 0) :=
+  (LinearEquiv.symm_apply_eq _).mpr (LinearMap.ext fun v ↦ by simp [toDual_def])
+
+/-- `dx^♯ = (0, e₀)`. -/
+theorem toDual_symm_dx :
+    ((minkowskiForm _).toDual isLorentzian_minkowskiForm_three.nondegenerate).symm dx = (0, e₀) :=
+  (LinearEquiv.symm_apply_eq _).mpr (LinearMap.ext fun v ↦ by simp [toDual_def])
+
+/-- `(dt - dx)^♯ = (-1, -e₀)`. -/
+theorem toDual_symm_dt_sub_dx :
+    ((minkowskiForm _).toDual isLorentzian_minkowskiForm_three.nondegenerate).symm (dt - dx) =
+      (-1, -e₀) :=
+  (LinearEquiv.symm_apply_eq _).mpr (LinearMap.ext fun v ↦ by simp [toDual_def, sub_eq_add_neg])
+
+/-- The hyperplane `{t = 0}` of `ℝ^{1+2}` is spacelike. -/
+theorem forall_isSpacelike_ker_dt :
+    ∀ w ∈ LinearMap.ker dt, (minkowskiForm (EuclideanSpace ℝ (Fin 2))).IsSpacelike w := by
+  rw [isLorentzian_minkowskiForm_three.forall_isSpacelike_ker_iff, toDual_symm_dt,
+    isTimelike_iff]
+  simp
+
+/-- The hyperplane `{x = 0}` of `ℝ^{1+2}` contains a timelike vector. -/
+theorem exists_isTimelike_ker_dx :
+    ∃ w ∈ LinearMap.ker dx, (minkowskiForm (EuclideanSpace ℝ (Fin 2))).IsTimelike w := by
+  rw [isLorentzian_minkowskiForm_three.exists_isTimelike_ker_iff
+    (fun h ↦ by simpa using LinearMap.congr_fun h (0, e₀)), toDual_symm_dx]
+  simp
+
+/-- The hyperplane `{t = x}` of `ℝ^{1+2}` is null: the Minkowski form restricted to it is
+degenerate. -/
+theorem not_restrict_ker_dt_sub_dx_nondegenerate :
+    ¬((minkowskiForm (EuclideanSpace ℝ (Fin 2))).restrict (LinearMap.ker (dt - dx))).Nondegenerate
+    := by
+  rw [restrict_ker_nondegenerate_iff isLorentzian_minkowskiForm_three.nondegenerate
+    isSymm_minkowskiForm.isRefl (fun h ↦ by simpa using LinearMap.congr_fun h (1, 0)),
+    toDual_symm_dt_sub_dx]
+  simp
+
+/-- The null vectors of the null hyperplane `{t = x}` of `ℝ^{1+2}` are the nonzero multiples of
+`(1, e₀)`. -/
+theorem isNull_iff_mem_span_singleton_of_mem_ker_dt_sub_dx {w : ℝ × EuclideanSpace ℝ (Fin 2)}
+    (hw : w ∈ LinearMap.ker (dt - dx)) :
+    (minkowskiForm _).IsNull w ↔ w ∈ ℝ ∙ (1, e₀) ∧ w ≠ 0 :=
+  isLorentzian_minkowskiForm_three.isNull_iff_mem_span_singleton
+    not_restrict_ker_dt_sub_dx_nondegenerate (by simp)
+    (isNull_iff.mpr ⟨by simp, by simp⟩) hw
 
 end TauCeti.LorentzianExamples

@@ -96,6 +96,11 @@ theorem letter_apply (x : ReducedTensorWords R M) :
     letter R M x = TensorPower.oneEquiv R M (component R M 1 x) :=
   (rfl)
 
+/-- A word of length one is the single letter it carries. -/
+theorem of_one_eq_ofLetter (t : TensorPower R 1 M) :
+    of R M 1 t = ofLetter R M (TensorPower.oneEquiv R M t) := by
+  rw [ofLetter, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+
 /-- Reading off the letter of a single letter returns it. -/
 @[simp]
 theorem letter_ofLetter (a : M) : letter R M (ofLetter R M a) = a := by

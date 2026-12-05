@@ -71,7 +71,8 @@ projections are right and left fibrations.
 * `SSet.join.preimage_unionJoin_boundary_boundary`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])`
   corresponds to `∂Δ[n + m + 1]`.
 * `SSet.join.preimage_range_map_boundary_ι_id`: `∂Δ[n] ⋆ Δ[0]` corresponds to the horn
-  `Λ[n + 1, n + 1]`.
+  `Λ[n + 1, n + 1]`; `SSet.join.preimage_range_map_id_boundary_ι`: `Δ[0] ⋆ ∂Δ[n]` corresponds to
+  the horn `Λ[n + 1, 0]`.
 * `SSet.join.innerAnodyneExtensions_unionJoin_horn_boundary`,
   `SSet.join.innerAnodyneExtensions_unionJoin_boundary_horn`: the corresponding pushout-joins are
   inner anodyne extensions.
@@ -891,6 +892,29 @@ private lemma left_boundary_iff :
     exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_left hjn hjx y hy⟩
 
 variable (x) in
+/-- The upper-block boundary test: the right part of the split simplex lies in the boundary exactly
+when the original simplex misses an upper-block vertex. -/
+private lemma right_boundary_iff :
+    (∀ (k : SimplexCategoryᵒᵖ) (y : Δ[d].obj k)
+      (hy : y ∈ (joinFiber ((splitData n m).precomp (yonedaEquiv.symm x)).p 1).obj k),
+      ((splitData n m).precomp (yonedaEquiv.symm x)).right.app k ⟨y, hy⟩ ∈ ∂Δ[m].obj k) ↔
+      ∃ j : Fin (n + m + 2), n < (j : ℕ) ∧ j ∉ Set.range x := by
+  constructor
+  · intro h
+    by_contra hx
+    have hx' (j : Fin (n + m + 2)) (hj : n < (j : ℕ)) : j ∈ Set.range x := by
+      by_contra hjx
+      exact hx ⟨j, hj, hjx⟩
+    have hlast := lt_apply_last (j := Fin.last _) (by simp) (hx' _ (by simp))
+    obtain ⟨l, hl⟩ := (mem_boundary_iff_notMem_range _).1 (h _ _ (upperSection_mem x hlast))
+    obtain ⟨t, ht⟩ := hx' ⟨n + 1 + l, by omega⟩ (by simp only; omega)
+    exact hl (mem_range_right hlast (by rw [ht]))
+  · rintro ⟨j, hjn, hjx⟩ k y hy
+    induction k using Opposite.rec with | op k
+    induction k using SimplexCategory.rec with | _ a
+    exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_right hjn hjx y hy⟩
+
+variable (x) in
 /-- A simplex `x` of `Δ[n + m + 1]` lies in the horn `Λ[n + m + 1, i]`, for `i ≤ n` and `n ≠ 0`,
 exactly when its image in `Δ[n] ⋆ Δ[m]` has its part in `Δ[n]` in `Λ[n, i]` or its part in `Δ[m]`
 in `∂Δ[m]`. -/
@@ -906,10 +930,7 @@ private lemma mem_horn_castLE_iff (hn : n ≠ 0) (i : Fin (n + 1)) :
       induction k using SimplexCategory.rec with | _ a
       exact (mem_horn_iff_notMem_range _ _).2 ⟨_, fun h ↦ hji (Fin.ext (by
         rw [Fin.val_castLE, ← h])), notMem_range_left hjn hjx y hy⟩
-    · refine Or.inr fun k y hy ↦ ?_
-      induction k using Opposite.rec with | op k
-      induction k using SimplexCategory.rec with | _ a
-      exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_right (by omega) hjx y hy⟩
+    · exact Or.inr ((right_boundary_iff x).2 ⟨j, by omega, hjx⟩)
   · intro h
     by_contra hx
     have hx' (j : Fin (n + m + 2)) (hj : (j : ℕ) ≠ i) : j ∈ Set.range x := by
@@ -923,10 +944,8 @@ private lemma mem_horn_castLE_iff (hn : n ≠ 0) (i : Fin (n + 1)) :
       obtain ⟨j, hji, hj⟩ := (mem_horn_iff_notMem_range _ _).1 (h _ _ (lowerSection_mem x h₀))
       obtain ⟨t, ht⟩ := hx' (Fin.castLE (by omega) j) (by simpa [Fin.ext_iff] using hji)
       exact hj (mem_range_left h₀ (by rw [ht, Fin.val_castLE]))
-    · have hlast := lt_apply_last (j := Fin.last _) (by simp) (hx' _ (by simp; omega))
-      obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range _).1 (h _ _ (upperSection_mem x hlast))
-      obtain ⟨t, ht⟩ := hx' ⟨n + 1 + j, by omega⟩ (by simp only; omega)
-      exact hj (mem_range_right hlast (by rw [ht]))
+    · obtain ⟨j, hjn, hjx⟩ := (right_boundary_iff x).1 h
+      exact hjx (hx' j (by omega))
 
 variable (x) in
 /-- A simplex `x` of `Δ[n + m + 1]` lies in the horn `Λ[n + m + 1, n + 1 + j]`, for `j ≤ m` and
@@ -975,10 +994,7 @@ private lemma mem_boundary_iff :
   · rintro ⟨j, hjx⟩
     by_cases hjn : (j : ℕ) ≤ n
     · exact Or.inl ((left_boundary_iff x).2 ⟨j, hjn, hjx⟩)
-    · refine Or.inr fun k y hy ↦ ?_
-      induction k using Opposite.rec with | op k
-      induction k using SimplexCategory.rec with | _ a
-      exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_right (by omega) hjx y hy⟩
+    · exact Or.inr ((right_boundary_iff x).2 ⟨j, by omega, hjx⟩)
   · intro h
     by_contra hx
     have hx' (j : Fin (n + m + 2)) : j ∈ Set.range x := by
@@ -987,10 +1003,8 @@ private lemma mem_boundary_iff :
     rcases h with h | h
     · obtain ⟨l, _, hlx⟩ := (left_boundary_iff x).1 h
       exact hlx (hx' l)
-    · have hlast := lt_apply_last (j := Fin.last _) (by simp) (hx' _)
-      obtain ⟨l, hl⟩ := (mem_boundary_iff_notMem_range _).1 (h _ _ (upperSection_mem x hlast))
-      obtain ⟨t, ht⟩ := hx' ⟨n + 1 + l, by omega⟩
-      exact hl (mem_range_right hlast (by rw [ht]))
+    · obtain ⟨l, _, hlx⟩ := (right_boundary_iff x).1 h
+      exact hlx (hx' l)
 
 variable (x) in
 /-- A simplex `x` of `Δ[n + 0 + 1]` lies in the horn `Λ[n + 0 + 1, n + 1]` opposite to the last
@@ -1002,6 +1016,16 @@ private lemma mem_horn_last_iff (x : Δ[n + 0 + 1] _⦋d⦌) :
   rw [mem_range_map_ι_id_iff, objEquiv_stdSimplexIso_inv_app, left_boundary_iff,
     mem_horn_iff_notMem_range]
   simp only [exists_prop, Ne, Fin.ext_iff, Fin.val_last]
+  exact exists_congr fun j ↦ and_congr_left fun _ ↦ by omega
+
+/-- A simplex `x` of `Δ[0 + n + 1]` lies in the horn `Λ[0 + n + 1, 0]` opposite to the first vertex
+exactly when the part in `Δ[n]` of its image in `Δ[0] ⋆ Δ[n]` lies in `∂Δ[n]`. -/
+private lemma mem_horn_zero_iff (x : Δ[0 + n + 1] _⦋d⦌) :
+    x ∈ Λ[0 + n + 1, 0].obj _ ↔
+      (stdSimplexIso 0 n).inv.app _ x ∈ (Subcomplex.range (map (𝟙 Δ[0]) ∂Δ[n].ι)).obj _ := by
+  rw [mem_range_map_id_ι_iff, objEquiv_stdSimplexIso_inv_app, right_boundary_iff,
+    mem_horn_iff_notMem_range]
+  simp only [exists_prop, Ne, Fin.ext_iff, Fin.val_zero]
   exact exists_congr fun j ↦ and_congr_left fun _ ↦ by omega
 
 end horn
@@ -1048,6 +1072,17 @@ theorem preimage_range_map_boundary_ι_id :
   ext ⟨k⟩ x
   induction k using SimplexCategory.rec with | _ d
   rw [Subcomplex.preimage_obj, Set.mem_preimage, mem_horn_last_iff x]
+
+variable (n) in
+/-- **The join of a vertex and a boundary is a horn.** Under `Δ[0] ⋆ Δ[n] ≅ Δ[0 + n + 1]`, the image
+of `Δ[0] ⋆ ∂Δ[n]` in `Δ[0] ⋆ Δ[n]` corresponds to the horn `Λ[0 + n + 1, 0]` opposite to the first
+vertex. -/
+theorem preimage_range_map_id_boundary_ι :
+    (Subcomplex.range (map (𝟙 Δ[0]) ∂Δ[n].ι)).preimage (stdSimplexIso 0 n).inv =
+      Λ[0 + n + 1, 0] := by
+  ext ⟨k⟩ x
+  induction k using SimplexCategory.rec with | _ d
+  rw [Subcomplex.preimage_obj, Set.mem_preimage, mem_horn_zero_iff x]
 
 variable (m) in
 /-- **The pushout-join of a horn `Λ[n, i]` with `0 < i` and a boundary is inner anodyne**: the

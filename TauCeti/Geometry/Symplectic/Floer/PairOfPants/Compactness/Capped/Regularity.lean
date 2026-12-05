@@ -62,11 +62,13 @@ finite-energy hypothesis under which its punctures and its ends are analysed. In
 `TauCeti.SmoothTwoForm.Compatible`, this is
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ`.
 
-The pole `∞` is not a point of the plane chart. It is treated in the chart at `∞`, after the
-removal of the singularity of `uₖ` at `∞`
+The pole `∞` is not a point of the plane chart. In the chart at `∞`, the solutions `uₖ`, filled at
+the pole by the removal of their singularity there, converge only locally uniformly off finitely
+many points
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv`,
-in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The long-neck end `R → ∞` is not
-treated here. The bubbles at the points of `Z` are in
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Their `C¹` convergence near `∞` and
+whether the limit solves the equation at the pole are not proved in this file. The long-neck end
+`R → ∞` is not treated here either. The bubbles at the points of `Z` are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Bubble`.
 
 ## Main results
@@ -113,8 +115,8 @@ end structures `J q t` be tamed by `σ`, of period one in `t` and jointly `C²` 
 space, such as the Whitney embedding, and fix a compact window `C ⊆ [0, ∞)` of parameters. There
 is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps of the
 plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
-`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable energy
-density and curvature term, and symplectic area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
+`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable
+symplectic area density and area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
 a limit `R₀ ∈ C` of the parameters `R_{φ n}`, a finite set `Z` with
 `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` and a map `v` such that, along `φ`,
 
@@ -149,14 +151,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComp
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -190,9 +187,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComp
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_univ h₀ J hJ hJp hJs
       hH hHs hB he he_inj hC hC₀
-  refine ⟨δ, hδ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun R u A hRC hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 hRC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hcurv harea
+    h0 hRC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hA harea
   -- Off the bubbling points, the limit is a `C¹` solution for the limit parameter, and the
   -- energy densities are bounded on compact sets along the whole subsequence.
   obtain ⟨hvC1, hdconv, hvfl, hbd'⟩ :=
@@ -213,8 +210,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComp
 hypotheses of `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComparison_univ`
 there is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps of the plane
 chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
-`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable energy
-density and curvature term, and symplectic area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
+`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable
+symplectic area density and area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
 a limit `R₀ ∈ C` of the parameters `R_{φ n}`, a finite set `Z`, a map `v` and masses `m` such that,
 along `φ`,
 
@@ -251,14 +248,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -303,15 +295,18 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComparison_univ h₀ J hJ
       hJp hJs hH hHs hB he he_inj hC hC₀
-  refine ⟨δ, hδ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun R u A hRC hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
-    h0 hRC hu hfl hint hcurv harea
+    h0 hRC hu hfl hA harea
   -- By the energy identity of the family, each solution has energy at most
   -- `A + 2 (B₀ + B₁ + B_∞)` over the plane chart.
   have hE (k : ℕ) := hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀ (hRC k)) ((hu k).of_le (by norm_num))
     (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _) (hfl k)
-    (hint k) (hcurv k) (harea k) univ
+    (hA k) (harea k) univ
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   -- Off the bubbling points the energy densities converge, and the bubbling points carry masses.
   have hS : (↑Z : Set (ℝ × ℝ))ᶜ = univ \ ↑Z := compl_eq_univ_sdiff _
   obtain ⟨ψ, m, hψ, hint_v, hconcψ, hδm, hm, hmE⟩ :=

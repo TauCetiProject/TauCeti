@@ -14,7 +14,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
-# Real parts of continuous linear functionals
+# Norm bounds and real parts of continuous linear functionals
 
 For a continuous linear functional `f` on a seminormed space over `RCLike` scalars and a radius
 `0 ≤ r`, the upper bounds of `re ∘ f` on `closedBall x r` are exactly the reals that are at least
@@ -36,6 +36,9 @@ commute with real-weighted series of a bounded family.
 For `0 < c`, the scaled Fenchel–Young inequality `2 re (f x) ≤ ‖f‖ ^ 2 / c + c ‖x‖ ^ 2` bounds the
 real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 / c` is the supremum of
 `2 re (f x) - c ‖x‖ ^ 2` over all `x`.
+
+A real functional with a quadratic lower bound at a vector gives the corresponding lower
+bound on its dual norm (`ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le`).
 
 ## Main results
 
@@ -310,3 +313,20 @@ theorem tendsto_re_apply_of_tendsto {ι : Type*} {l : Filter ι} {f : StrongDual
   simpa using (hf.norm.sub hε).sub h₁
 
 end StrongDual
+
+namespace ContinuousLinearMap
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- A functional `f` with `α ‖v‖ ^ 2 ≤ f v` has `α ‖v‖ ≤ ‖f‖`. -/
+theorem mul_norm_le_norm_of_mul_sq_le {α : ℝ} {f : StrongDual ℝ V} {v : V}
+    (h : α * ‖v‖ ^ 2 ≤ f v) : α * ‖v‖ ≤ ‖f‖ := by
+  rcases (norm_nonneg v).eq_or_lt' with hv | hv
+  · rw [hv, mul_zero]
+    exact norm_nonneg f
+  · refine le_of_mul_le_mul_right ?_ hv
+    calc α * ‖v‖ * ‖v‖ = α * ‖v‖ ^ 2 := by ring
+      _ ≤ ‖f v‖ := h.trans (Real.le_norm_self _)
+      _ ≤ ‖f‖ * ‖v‖ := f.le_opNorm v
+
+end ContinuousLinearMap

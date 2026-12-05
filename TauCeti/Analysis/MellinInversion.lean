@@ -18,7 +18,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Beta
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
@@ -35,20 +35,19 @@ Mathlib's `mellinInv σ f y` is `(1 / 2π) ∫ y^{-(σ + i t)} • f(σ + i t) d
 whenever `f` is integrable on the vertical line `Re s = σ`, and the norm of `mellinInv σ f y` is at
 most `(y^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt`.
 
-When `f : ℂ → ℂ` is meromorphic in a strip `σ₀ ≤ Re z ≤ σ₁` with finitely many poles `S` inside the
-open strip `σ₀ < Re z < σ₁`, integrable on both boundary lines, and decays on horizontal segments at
-heights `±T`, applying
+When `f : ℂ → ℂ` is analytic in a strip `σ₀ ≤ Re z ≤ σ₁` off a finite set `S` of points of the open
+strip `σ₀ < Re z < σ₁`, which may be isolated singularities of any kind, is integrable on both
+boundary lines, and decays on horizontal segments at heights `±T`, applying
 `TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue`
 to `z ↦ x^{-z} f(z)` shifts the Mellin inversion contour across `S`:
 
 `mellinInv σ₁ f x = mellinInv σ₀ f x + ∑_{s ∈ S} Res_s (z ↦ x^{-z} f(z))`.
 
-This file also evaluates the Mellin inverse of the first-order Perron kernel `1 / (s(s + 1))`. The
-kernel is used for sums smoothed by `1 - n/x`. The migration motivating this computation
-is the Prime Number Theorem and more project by Alex Kontorovich, Terence Tao and contributors,
-`PrimeNumberTheoremAnd/PerronFormula.lean` (`Perron.formulaLtOne`, `Perron.formulaGtOne`). The proof
-here composes Mathlib's interval-power Mellin transforms and Mellin inversion, independently of
-that project's contour argument.
+This file evaluates the inverse Mellin transform of the order-`j` Perron kernel's reciprocal
+rising factorial using the Beta-cutoff transform `TauCeti.hasMellin_max_one_sub_pow_div_factorial`.
+For `j = 1` it recovers the cutoff for sums smoothed by `1 - n/x`, as in the
+Prime Number Theorem and more project by Alex Kontorovich, Terence Tao and contributors,
+`PrimeNumberTheoremAnd/PerronFormula.lean` (`Perron.formulaLtOne`, `Perron.formulaGtOne`).
 
 The vertical-line bound generalizes the first-order estimates
 `Perron.vertIntBound` and `Perron.vertIntBoundLeft` in the same PNT+ development. Its two endpoint
@@ -86,10 +85,8 @@ the integral sign.
   `x ≥ 0` when the horizontal segment integrals tend to `0`.
 * `TauCeti.mellinInv_eq_mellinInv_add_sum_residue_of_norm_le`: shifting `mellinInv` for `x ≥ 0`
   under a uniform norm decay bound on horizontal segments.
-* `TauCeti.mellinInv_inv_mul_add_one`: its inverse Mellin transform is `max (1 - x) 0` for
-  positive `x`, on every line `Re s = c > 0`.
-* `TauCeti.integral_cpow_div_mul_add_one`: its integral is `2π * max (1 - 1/x) 0` for
-  positive `x` and `c`. At the cutoff `x = 1` this value is zero.
+* `TauCeti.mellinInv_inv_ascPochhammer`: the inverse Mellin transform of the reciprocal rising
+  factorial is the normalized cutoff on every positive vertical line.
 * `TauCeti.mellinInv_isLittleO_nhdsGT_zero`, `TauCeti.mellinInv_isLittleO_atTop`: the
   Riemann–Lebesgue estimates `mellinInv σ G x = o(x^{-σ})` as `x → 0+` (DLMF 2.5.7) and as
   `x → +∞`, both from `TauCeti.mellinInv_isLittleO_of_tendsto_log`. Mathlib writes
@@ -99,7 +96,7 @@ the integral sign.
   full-line L¹ bound for all-order Perron kernels, with separate first/last-factor margins.
 * `TauCeti.integrable_cpow_div_ascPochhammer` and `TauCeti.integral_cpow_div_ascPochhammer`:
   absolute convergence and evaluation of the Perron kernel for every order `j ≥ 1` on
-  a positive vertical line.
+  a positive vertical line; the value is `2π` times the normalized cutoff at `x⁻¹`, zero at `x = 1`.
 * `TauCeti.isTheta_cpow_div_ascPochhammer`: the all-order Perron kernel decays as
   `|t|⁻(j+1)` uniformly on every bounded set of real parts.
 * `TauCeti.integrable_cpow_smul_of_norm_le_exp_neg_mul_abs`,
@@ -200,16 +197,15 @@ theorem norm_mellinInv_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
         simp_rw [hnorm, integral_const_mul]
         ring
 
-/-- **Shifting a Mellin inversion contour across poles.** Let `σ₀ ≤ σ₁` and `x ≥ 0`. Suppose `f` is
-analytic on `σ₀ ≤ Re z ≤ σ₁` away from a finite set `S` contained in `σ₀ < Re z < σ₁`, meromorphic
-at each point of `S`, and vertically integrable on `Re z = σ₀` and `Re z = σ₁`. If the horizontal
+/-- **Shifting a Mellin inversion contour across singularities.** Let `σ₀ ≤ σ₁` and `x ≥ 0`.
+Suppose `f` is analytic on `σ₀ ≤ Re z ≤ σ₁` away from a finite set `S` contained in
+`σ₀ < Re z < σ₁`, and vertically integrable on `Re z = σ₀` and `Re z = σ₁`. If the horizontal
 segment integrals of `z ↦ x^{-z} f(z)` at heights `±T` tend to `0` as `T → +∞`, then
 `mellinInv σ₁ f x - mellinInv σ₀ f x` equals the sum of the residues of `z ↦ x^{-z} f(z)` over
 `S`. -/
 theorem mellinInv_sub_mellinInv_eq_sum_residue
     {f : ℂ → ℂ} {S : Finset ℂ} {σ₀ σ₁ x : ℝ} (hσ : σ₀ ≤ σ₁) (hx : 0 ≤ x)
     (hf : ∀ z : ℂ, z.re ∈ Icc σ₀ σ₁ → z ∉ S → AnalyticAt ℂ f z)
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hS : ∀ s ∈ S, s.re ∈ Ioo σ₀ σ₁)
     (hint₀ : VerticalIntegrable f σ₀) (hint₁ : VerticalIntegrable f σ₁)
     (hbot : Tendsto
@@ -235,7 +231,6 @@ theorem mellinInv_sub_mellinInv_eq_sum_residue
     (fun z hz ↦ ((hcpow z).mul (hf z hz.1 hz.2)).continuousAt.continuousWithinAt)
     (fun z hz ↦ ((hcpow z).mul
       (hf z (Ioo_subset_Icc_self hz.1) hz.2)).differentiableAt.differentiableWithinAt)
-    (fun s hs ↦ (hcpow s).meromorphicAt.mul (hmero s hs))
     (by simpa only [smul_eq_mul] using hint₁.integrable_cpow_smul hx)
     (by simpa only [smul_eq_mul] using hint₀.integrable_cpow_smul hx)
     htop hbot'
@@ -251,7 +246,6 @@ integrals vanish and
 theorem mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
     {f : ℂ → ℂ} {S : Finset ℂ} {σ₀ σ₁ x : ℝ} {B : ℝ → ℝ} (hσ : σ₀ ≤ σ₁) (hx : 0 ≤ x)
     (hf : ∀ z : ℂ, z.re ∈ Icc σ₀ σ₁ → z ∉ S → AnalyticAt ℂ f z)
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hS : ∀ s ∈ S, s.re ∈ Ioo σ₀ σ₁)
     (hint₀ : VerticalIntegrable f σ₀) (hint₁ : VerticalIntegrable f σ₁)
     (hB : Tendsto B atTop (𝓝 0))
@@ -282,7 +276,7 @@ theorem mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
         exact mul_le_mul (hcpow (by simpa [hre T u] using hu') (hTim u)) (hTB u hu')
           (norm_nonneg _) hM0
   rw [← sub_eq_iff_eq_add']
-  refine mellinInv_sub_mellinInv_eq_sum_residue hσ hx hf hmero hS hint₀ hint₁ ?_ ?_
+  refine mellinInv_sub_mellinInv_eq_sum_residue hσ hx hf hS hint₀ hint₁ ?_ ?_
   · simpa only [sub_eq_add_neg] using hseg (s := fun T ↦ -(T * I)) (by simp)
       ((eventually_ne_atTop (0 : ℝ)).mono fun T hT u ↦ by simpa using hT)
       (hbound.mono fun T hT u hu ↦ (hT u hu).2)
@@ -356,40 +350,23 @@ theorem integrable_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
   have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast hk
   exact (by linarith : 1 ≤ c + (k : ℝ)).trans (le_abs_self _)
 
-/-- The inverse Mellin transform of `1 / (s(s+1))` is the continuous first-order cutoff. -/
-theorem mellinInv_inv_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
-    mellinInv c (fun s : ℂ ↦ (s * (s + 1))⁻¹) x = (max (1 - x) 0 : ℝ) := by
-  have hm (t : ℝ) : mellin (fun u : ℝ ↦ ((max (1 - u) 0 : ℝ) : ℂ)) ((c : ℂ) + t * I) =
-      ((((c : ℂ) + t * I) * ((c : ℂ) + t * I + 1))⁻¹) :=
-    (hasMellin_max_one_sub_zero (by simpa using hc)).2
-  have hv : VerticalIntegrable (mellin (fun u : ℝ ↦ ((max (1 - u) 0 : ℝ) : ℂ))) c := by
-    have hint := integrable_and_integral_norm_cpow_div_ascPochhammer_le 1 (by decide)
-      (x := 1) (by norm_num) hc (by linarith : 0 < c + 1)
-      (le_abs_self c) (by simpa only [Nat.cast_one] using le_abs_self (c + 1))
-      (by intro k hk hk1; omega)
-    simpa [VerticalIntegrable, hm, ascPochhammer_succ_eval, ascPochhammer_zero, one_div]
-      using hint.1
-  have h := mellinInv_mellin_eq c (fun u : ℝ ↦ ((max (1 - u) 0 : ℝ) : ℂ)) hx
-    (hasMellin_max_one_sub_zero (by simpa using hc)).1 hv (by fun_prop)
-  rw [mellinInv] at h ⊢
-  simpa only [hm] using h
-
-private lemma riesz_integrand_eq {x : ℝ} (hx : 0 ≤ x) (s : ℂ) :
-    ((x⁻¹ : ℝ) : ℂ) ^ (-s) • (s * (s + 1))⁻¹ = (x : ℂ) ^ s / (s * (s + 1)) := by
-  rw [Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg hx, Complex.cpow_neg, inv_inv,
-    smul_eq_mul, ← div_eq_mul_inv]
-
-/-- The integral of `x^s / (s(s+1))` on a positive vertical line is the continuous cutoff
-weight times `2π`. In particular, its value at `x = 1` is zero. -/
-theorem integral_cpow_div_mul_add_one {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
-    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * I) /
-      (((c : ℂ) + t * I) * ((c : ℂ) + t * I + 1))) =
-      ((2 * π : ℝ) : ℂ) * (max (1 - x⁻¹) 0 : ℝ) := by
-  have h := mellinInv_inv_mul_add_one hc (inv_pos.mpr hx)
-  simp only [mellinInv, riesz_integrand_eq hx.le] at h
-  have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero pi_ne_zero
-  apply (inv_mul_eq_iff_eq_mul₀ hπ).mp
-  simpa only [Complex.real_smul, one_div, Complex.ofReal_inv] using h
+/-- For `j ≥ 1`, the inverse Mellin transform of `1 / (s(s+1)⋯(s+j))` on
+`Re s = c > 0` is the continuous cutoff `(max (1 - x) 0)^j / j!` at `x > 0`. -/
+theorem mellinInv_inv_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 < x) :
+    mellinInv c (fun s : ℂ ↦ ((ascPochhammer ℂ (j + 1)).eval s)⁻¹) x =
+      ((max (1 - x) 0 : ℝ) : ℂ) ^ j / (j.factorial : ℂ) := by
+  let f : ℝ → ℂ := fun u ↦ ((max (1 - u) 0 : ℝ) : ℂ) ^ j / (j.factorial : ℂ)
+  have hm (t : ℝ) : mellin f ((c : ℂ) + t * I) =
+      ((ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I))⁻¹ :=
+    (hasMellin_max_one_sub_pow_div_factorial j hj (by simpa using hc)).2
+  have hv : VerticalIntegrable (mellin f) c := by
+    simpa only [VerticalIntegrable, hm, ofReal_one, one_cpow, one_div] using
+      integrable_cpow_div_ascPochhammer j hj (x := 1) hc zero_le_one
+  have hf : Continuous f := by dsimp only [f]; fun_prop
+  have h := mellinInv_mellin_eq c f hx
+    (hasMellin_max_one_sub_pow_div_factorial j hj (by simpa using hc)).1 hv hf.continuousAt
+  simpa only [mellinInv, hm] using h
 
 /-- Splitting off the two endpoints of the Pochhammer denominator expresses the kernel
 as a difference of two lower-order kernels, one shifted by `1`. -/
@@ -432,54 +409,6 @@ theorem cpow_div_ascPochhammer_succ (n : ℕ) (hn : 0 < n) (x : ℂ) {s : ℂ}
   have hnum : x ^ s * (s + n) - x ^ s * s = (n : ℂ) * x ^ s := by ring
   rw [hShift, hright, hleft, ← sub_div, hnum]
   rw [← mul_div_assoc, inv_mul_cancel_left₀ hnC]
-
-/-- On a positive vertical line the integral of the order-`j` Perron kernel is
-`2π` times the cutoff `max (1 - x⁻¹) 0 ^ j / j!` for `j ≥ 1` and `x ≥ 0`,
-where the cutoff at `x = 0` is taken to be zero.
-See Kedlaya, *Notes on analytic number theory*, Exercise 1.6.6. -/
-theorem integral_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
-    (hc : 0 < c) (hx : 0 ≤ x) :
-    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * I) /
-      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
-      ((2 * π : ℝ) : ℂ) *
-        (if x = 0 then 0 else ((max (1 - x⁻¹) 0 ^ j / j.factorial : ℝ) : ℂ)) := by
-  rcases hx.eq_or_lt with rfl | hx
-  · have hs (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
-      ne_zero_of_re_pos (by simpa using hc)
-    rw [ite_eq_left (rfl : (0 : ℝ) = 0)]
-    simp only [ofReal_zero, zero_cpow (hs _), zero_div, integral_zero, mul_zero]
-  rw [ite_eq_right hx.ne']
-  induction j, hj using Nat.le_induction generalizing c with
-  | base =>
-    have hEval (s : ℂ) : (ascPochhammer ℂ (1 + 1)).eval s = s * (s + 1) := by
-      rw [ascPochhammer_succ_eval, ascPochhammer_one, Polynomial.eval_X, Nat.cast_one]
-    rw [Nat.factorial_one, Nat.cast_one, pow_one, div_one]
-    simpa only [hEval] using integral_cpow_div_mul_add_one hc hx
-  | succ j hj ih =>
-    let f (d t : ℝ) : ℂ := (x : ℂ) ^ ((d : ℂ) + t * I) /
-      (ascPochhammer ℂ (j + 1)).eval ((d : ℂ) + t * I)
-    have hc₁ : 0 < c + 1 := by positivity
-    have hSplit (t : ℝ) :
-        (x : ℂ) ^ ((c : ℂ) + t * I) /
-          (ascPochhammer ℂ (j + 1 + 1)).eval ((c : ℂ) + t * I) =
-          ((j + 1 : ℕ) : ℂ)⁻¹ * (f c t - (x : ℂ)⁻¹ * f (c + 1) t) := by
-      have hShift : ((c : ℂ) + t * I) + 1 = ((c + 1 : ℝ) : ℂ) + t * I := by
-        push_cast; ring
-      rw [cpow_div_ascPochhammer_succ (j + 1) (Nat.succ_pos j) (x : ℂ)
-        (by simpa using hc),
-        hShift]
-    have hInt {d : ℝ} (hd : 0 < d) : Integrable (f d) :=
-      integrable_cpow_div_ascPochhammer j hj hd hx.le
-    rw [integral_congr_ae (Eventually.of_forall hSplit), integral_const_mul,
-      integral_sub (hInt hc) ((hInt hc₁).const_mul _), integral_const_mul]
-    simp only [f, ih hc, ih hc₁, Nat.factorial_succ]
-    have hw : (1 - x⁻¹) * max (1 - x⁻¹) 0 ^ j = max (1 - x⁻¹) 0 ^ (j + 1) := by
-      rcases le_total (1 - x⁻¹) 0 with h | h
-      · simp [max_eq_right h, Nat.ne_of_gt hj]
-      · rw [max_eq_left h, pow_succ']
-    rw [← hw]
-    push_cast
-    simp only [div_eq_mul_inv, mul_inv_rev]; ring
 
 /-- The order-`j` Perron kernel has size `|t|⁻ᵈ`, where `d = j + 1`, uniformly when its real
 part ranges over a bounded set. The Pochhammer denominator is `s(s + 1)⋯(s + j)`.
@@ -839,5 +768,29 @@ theorem mellinInv_isBigO_of_integral_cpow_add_mul_isBigO {E : Type*} [NormedAddC
     ring_nf
 
 end MellinOfMellinInv
+
+/-- On a positive vertical line the integral of the order-`j` Perron kernel is
+`2π` times the cutoff `max (1 - x⁻¹) 0 ^ j / j!` for `j ≥ 1` and `x ≥ 0`,
+where the cutoff at `x = 0` is taken to be zero.
+See Kedlaya, *Notes on analytic number theory*, Exercise 1.6.6. -/
+theorem integral_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : 0 < c) (hx : 0 ≤ x) :
+    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      ((2 * π : ℝ) : ℂ) *
+        (if x = 0 then 0 else ((max (1 - x⁻¹) 0 ^ j / j.factorial : ℝ) : ℂ)) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · have hs (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
+      ne_zero_of_re_pos (by simpa using hc)
+    rw [ite_eq_left (rfl : (0 : ℝ) = 0)]
+    simp only [ofReal_zero, zero_cpow (hs _), zero_div, integral_zero, mul_zero]
+  rw [ite_eq_right hx.ne', ofReal_div, ofReal_pow, ofReal_natCast]
+  have h := integral_cpow_add_mul_eq_mellinInv
+    (fun s : ℂ ↦ ((ascPochhammer ℂ (j + 1)).eval s)⁻¹) c 0 hx
+  rw [mellinInv_inv_ascPochhammer j hj hc (inv_pos.mpr hx)] at h
+  have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero pi_ne_zero
+  apply (inv_mul_eq_iff_eq_mul₀ hπ).mp
+  simpa only [ofReal_zero, add_zero, cpow_zero, Complex.real_smul, ofReal_inv, one_mul,
+    smul_eq_mul, ← div_eq_mul_inv] using h
 
 end TauCeti

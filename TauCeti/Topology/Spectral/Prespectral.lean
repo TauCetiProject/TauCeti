@@ -19,6 +19,9 @@ representation theory.
 
 ## Main results
 
+* `IsCompact.exists_isCompact_open_superset`: every compact subset of a prespectral space
+  lies in a compact open subset.
+
 * `PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace`: locally compact
   zero-dimensional spaces are prespectral.
 -/
@@ -28,6 +31,13 @@ public section
 open Set Topology TopologicalSpace
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- Every compact subset of a prespectral space lies in a compact open subset. -/
+theorem IsCompact.exists_isCompact_open_superset [PrespectralSpace X] {s : Set X}
+    (hs : IsCompact s) : ∃ U : Opens X, s ⊆ U ∧ IsCompact (U : Set X) := by
+  obtain ⟨W, hc, ho, hW, -⟩ :=
+    PrespectralSpace.exists_isCompact_and_isOpen_between hs isOpen_univ (Set.subset_univ s)
+  exact ⟨⟨W, ho⟩, hW, hc⟩
 
 /-- A locally compact zero-dimensional space is prespectral: its compact open sets form a basis. -/
 theorem PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace [LocallyCompactSpace X]

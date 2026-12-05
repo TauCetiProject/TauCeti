@@ -47,6 +47,8 @@ of `u` lies in `R` (`PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`).
   the powers of `Y` lie in `R` when those of `Y` below degree `n` do.
 * `PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`: if `u = X * P(X, u)` with `P` having
   coefficients in a subring `R`, then all coefficients of `u` lie in `R`.
+* `PowerSeries.coeff_mem_of_coeff_add_sum_C_mul_pow_mem`: if `Y` has no constant term and
+  `Y + ∑ aᵢ Y^(i + 2)` has coefficients in a subring containing every `aᵢ`, then so does `Y`.
 -/
 
 public section
@@ -134,6 +136,22 @@ theorem coeff_pow_mem_of_two_le {S : Type*} [CommRing S] {A : Subring S} {Y : S�
   · rw [h1, coeff_pow_eq_zero_of_lt hY₀ (by omega : 0 < k - 1), zero_mul]
     exact A.zero_mem
   exact A.mul_mem (coeff_pow_mem_of_forall_lt hY _ (by omega)) (hY _ (by omega))
+
+/-- If `Y` has no constant term and `Y + ∑_{i ∈ s} aᵢ Y^(i + 2)`, with every `aᵢ` in a subring
+`A`, has coefficients in `A`, then so does `Y`: the coefficient of `Y` in degree `n` is that of the
+sum minus a combination of coefficients of powers `Y^(i + 2)` in degree `n`, which only involve
+coefficients of `Y` below degree `n`. -/
+theorem coeff_mem_of_coeff_add_sum_C_mul_pow_mem {S : Type*} [CommRing S] {A : Subring S}
+    {Y : S⟦X⟧} (hY₀ : constantCoeff Y = 0) {s : Finset ℕ} {a : ℕ → S} (ha : ∀ i ∈ s, a i ∈ A)
+    (h : ∀ n, coeff n (Y + ∑ i ∈ s, C (a i) * Y ^ (i + 2)) ∈ A) (n : ℕ) : coeff n Y ∈ A := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  have hc : coeff n Y = coeff n (Y + ∑ i ∈ s, C (a i) * Y ^ (i + 2)) -
+      ∑ i ∈ s, a i * coeff n (Y ^ (i + 2)) := by
+    simp [coeff_C_mul]
+  rw [hc]
+  exact A.sub_mem (h n) (A.sum_mem fun i hi ↦
+    A.mul_mem (ha i hi) (coeff_pow_mem_of_two_le hY₀ ih (by omega)))
 
 /-- If `u ∈ S⟦X⟧` satisfies `u = X * P(X, u)` for a bivariate polynomial `P ∈ S[X][Y]` whose
 coefficients all lie in a subring `R ⊆ S`, then every coefficient of `u` lies in `R`. -/

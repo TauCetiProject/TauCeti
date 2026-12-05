@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.CharZero.OrderOfNegOne
 import TauCeti.Algebra.Group.PowMonoidHom
 
@@ -18,16 +17,12 @@ import TauCeti.Algebra.Group.PowMonoidHom
 
 The torsion subgroup of the units of a number field `K` is cyclic, so `K` contains a primitive
 root of unity of order `torsionOrder K`. That root generates a cyclotomic subfield of degree
-`φ(torsionOrder K)`, which bounds the totient of the torsion order by the degree of `K`. When the
-unit rank is zero, Dirichlet's unit theorem leaves only the torsion: every unit is a root of
-unity. These are the inputs to the count of roots of unity in a quadratic field.
+`φ(torsionOrder K)`, which bounds the totient of the torsion order by the degree of `K`. By
+Dirichlet's unit theorem, every unit is a root of unity if and only if the unit rank is zero. These
+are the inputs to the count of roots of unity in a quadratic field.
 
-A number field with a real infinite place has no roots of unity other than `±1`: a primitive root
-of unity of order greater than `2` has no real embedding
-(`IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt`). So the torsion subgroup of the
-units is `{1, -1}` and the torsion order is `2`. This generalises Mathlib's
-`NumberField.Units.torsionOrder_eq_two_of_odd_finrank`, which obtains the real place from odd
-degree, to every field with a real place, in particular to the real quadratic fields.
+The torsion of semireal fields, which needs neither finite degree nor Dirichlet's unit theorem,
+is in `TauCeti.NumberTheory.NumberField.Units.Basic`.
 
 Modulo `p`-th powers, for a prime `p`, the torsion units vanish exactly when `p` does not divide
 the torsion order, that is, when `K` has no primitive `p`-th root of unity: `p`-th powering is onto
@@ -48,14 +43,8 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
   root of unity of order `torsionOrder K`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
-* `TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero`: with unit rank zero, every unit
-  is torsion.
-* `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isReal`: with a real place, every
-  torsion unit is `1` or `-1`.
-* `TauCeti.NumberField.Units.torsionOrder_eq_two_of_isReal`: with a real place, the torsion
-  order is `2`.
-* `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two`: with torsion
-  order `2`, every torsion unit is `1` or `-1`.
+* `TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero`: every unit is torsion iff the
+  unit rank is zero.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff_coprime`: every torsion unit is an
   `n`-th power in `(𝓞 K)ˣ` iff `n` is coprime to `torsionOrder K`.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff`: for a prime `p`, every torsion
@@ -79,7 +68,7 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 
 public section
 
-open NumberField NumberField.InfinitePlace NumberField.Units
+open NumberField NumberField.Units
 open scoped NumberField
 
 namespace TauCeti.NumberField.Units
@@ -103,54 +92,12 @@ theorem totient_torsionOrder_le_finrank : (torsionOrder K).totient ≤ Module.fi
   simpa using hζ.lcm_totient_le_finrank hζ
     (Polynomial.cyclotomic.irreducible_rat (by simp [torsionOrder_pos]))
 
-/-- **With unit rank zero, every unit is a root of unity.** Dirichlet's unit theorem writes a
-unit as a torsion unit times a product over an empty fundamental system. -/
-theorem torsion_eq_top_of_rank_eq_zero (h : rank K = 0) : torsion K = ⊤ := by
-  have : IsEmpty (Fin (rank K)) := by
-    rw [h]
-    infer_instance
-  simpa [Set.range_eq_empty] using closure_fundSystem_sup_torsion_eq_top K
-
-/-- In a number field with a real infinite place, every torsion unit is `1` or `-1`. -/
-theorem torsion_eq_one_or_neg_one_of_isReal {w : InfinitePlace K} (hw : w.IsReal)
-    (x : torsion K) : (x : (𝓞 K)ˣ) = 1 ∨ (x : (𝓞 K)ˣ) = -1 := by
-  classical
-  -- A root of unity of order greater than `2` would leave no real place.
-  have hpos : nrRealPlaces K ≠ 0 := by
-    have : Nonempty {w : InfinitePlace K // w.IsReal} := ⟨⟨w, hw⟩⟩
-    exact Fintype.card_ne_zero
-  by_cases! hc : 2 < orderOf (x : (𝓞 K)ˣ)
-  · -- The order of `x` in `K` is its order as a unit.
-    rw [← orderOf_units,
-      ← orderOf_injective (algebraMap (𝓞 K) K).toMonoidHom RingOfIntegers.coe_injective] at hc
-    exact absurd (IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt hc (IsPrimitiveRoot.orderOf _))
-      hpos
-  · interval_cases hi : orderOf (x : (𝓞 K)ˣ)
-    · exact absurd hi (orderOf_pos_iff.2 ((CommGroup.mem_torsion x.val).1 x.property)).ne'
-    · exact Or.inl (orderOf_eq_one_iff.1 hi)
-    · rw [← orderOf_units, CharP.orderOf_eq_two_iff 0 (by decide)] at hi
-      simp [← Units.val_inj, Units.val_neg, Units.val_one, hi]
-
-/-- In a number field with a real infinite place, the torsion order is `2`. -/
-theorem torsionOrder_eq_two_of_isReal {w : InfinitePlace K} (hw : w.IsReal) :
-    torsionOrder K = 2 := by
-  classical
-  let := Fintype.ofFinite (torsion K)
-  rw [torsionOrder, Nat.card_eq_fintype_card]
-  refine (Finset.card_eq_two.2 ⟨1, ⟨-1, neg_one_mem_torsion⟩,
-    by simp [← Subtype.coe_ne_coe], Finset.ext fun x ↦ ⟨fun _ ↦ ?_, fun _ ↦ Finset.mem_univ _⟩⟩)
-  rw [Finset.mem_insert, Finset.mem_singleton, ← Subtype.val_inj, ← Subtype.val_inj]
-  exact torsion_eq_one_or_neg_one_of_isReal hw x
-
-omit [NumberField K] in
-/-- In a number field with torsion order `2`, every torsion unit is `1` or `-1`. -/
-theorem torsion_eq_one_or_neg_one_of_torsionOrder_eq_two (h : torsionOrder K = 2)
-    (x : torsion K) : (x : (𝓞 K)ˣ) = 1 ∨ (x : (𝓞 K)ˣ) = -1 := by
-  have hx : ((x : (𝓞 K)ˣ) : 𝓞 K) * ((x : (𝓞 K)ˣ) : 𝓞 K) = 1 := by
-    rw [← Units.val_mul, ← sq, ← h, pow_torsionOrder_eq_one K x.property, Units.val_one]
-  rcases mul_self_eq_one_iff.mp hx with hx | hx
-  · exact .inl (Units.ext hx)
-  · exact .inr (Units.ext hx)
+/-- **Every unit is a root of unity if and only if the unit rank is zero.** By Dirichlet's unit
+theorem, `(𝓞 K)ˣ ⧸ torsion K` is a free `ℤ`-module of rank `rank K`, so it is trivial if and only
+if `rank K = 0`. -/
+theorem torsion_eq_top_iff_rank_eq_zero : torsion K = ⊤ ↔ rank K = 0 := by
+  rw [← finrank_modTorsion, Module.finrank_eq_zero_iff_of_free,
+    Additive.toMul.subsingleton_congr, QuotientGroup.subsingleton_iff]
 
 /-- Every torsion unit of `𝓞 K` is an `n`-th power in `(𝓞 K)ˣ` if and only if `n` is coprime to
 the torsion order of `K`. -/
@@ -282,7 +229,7 @@ imaginary quadratic field, every unit is a root of unity, so `u = w / 2` is the 
 subgroup `{±1}` in `𝓞_K^×`. -/
 theorem halfTorsionOrder_eq_index_zpowers_neg_one (hr : rank K = 0) :
     halfTorsionOrder K = (Subgroup.zpowers (-1 : (𝓞 K)ˣ)).index := by
-  rw [halfTorsionOrder_eq_relIndex_zpowers_neg_one, torsion_eq_top_of_rank_eq_zero hr,
+  rw [halfTorsionOrder_eq_relIndex_zpowers_neg_one, torsion_eq_top_iff_rank_eq_zero.2 hr,
     Subgroup.relIndex_top_right]
 
 end HalfTorsionOrder

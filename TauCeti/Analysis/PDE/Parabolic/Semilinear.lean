@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Semilinear parabolic equations
 
-Let `ι : V →L[ℝ] H` be a continuous linear map with dense range from a separable real Hilbert space
+Let `ι : V →L[ℝ] H` be a continuous linear map with dense range from a separable real Banach space
 `V` into a real Hilbert space `H`, inducing `H → V*` (`ContinuousLinearMap.gelfandDual`). This file
 solves the abstract semilinear parabolic problem
 
@@ -150,7 +150,7 @@ end Energy
 
 section Existence
 
-variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
   [TopologicalSpace.SeparableSpace V] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [CompleteSpace H] {ι : V →L[ℝ] H} {A : ℝ → V →L[ℝ] StrongDual ℝ V} {f : ℝ → StrongDual ℝ V}
   {N : H → StrongDual ℝ V} {a b α β Λ : ℝ}
