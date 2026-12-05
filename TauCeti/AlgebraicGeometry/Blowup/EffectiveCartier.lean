@@ -32,6 +32,9 @@ blowup.
   divisor of `Bl_I X` is an effective Cartier divisor.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.comap_blowupToBase`: pullback of an
   effective Cartier divisor along an arbitrary blowup is an effective Cartier divisor.
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.of_comap_blowupToBase_eq_pow_mul`:
+  if the total transform of an effective Cartier divisor splits as `m E + S`, then the residual
+  part `S` is an effective Cartier divisor.
 
 ## References
 
@@ -104,5 +107,12 @@ theorem IsEffectiveCartier.comap_blowupToBase {D : X.IdealSheafData} (hD : D.IsE
   · rw [← comap_comp, blowupChart_blowupToBase, comap_comp, comap_fromSpec_eq_ofIdealTop, hDd,
       Ideal.map_span, Set.image_singleton]
     exact Ideal.isEffectiveCartier_comap_toSpecCoeff_span_singleton (I.ideal ⟨U.val, hU⟩) hd
+
+/-- If an effective Cartier divisor `D` has total transform `m E + S` under a blowup, with `E` the
+exceptional divisor, then the residual part `S` is again an effective Cartier divisor. -/
+theorem IsEffectiveCartier.of_comap_blowupToBase_eq_pow_mul {I D : X.IdealSheafData}
+    {S : I.blowup.IdealSheafData} {m : ℕ} (hD : D.IsEffectiveCartier)
+    (h : D.comap I.blowupToBase = I.comap I.blowupToBase ^ m * S) : S.IsEffectiveCartier :=
+  (h ▸ hD.comap_blowupToBase I).of_mul_right
 
 end AlgebraicGeometry.Scheme.IdealSheafData
