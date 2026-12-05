@@ -39,7 +39,7 @@ theorem radialClamp_cylindricalEndLift {h b : ℝ} {z : ℂ}
     rw [div_eq_iff (q.endRadius_pos _).ne', endRadius_def, endRadius_def, mul_left_comm,
       ← Real.exp_add]
     ring_nf
-  rw [radialClamp_def, radialRescale_apply, norm_cylindricalEndLift_sub_endCenter_eq_endRadius,
+  rw [radialClamp_def, radialRescale_apply, norm_cylindricalEndLift_sub_endCenter,
     smoothLowerTruncation_of_div_nonpos hz, hr]
   simp only [cylindricalEndLift_eq, add_sub_cancel_left, Complex.real_smul, Complex.ofReal_exp,
     mul_left_comm _ q.endScale, ← Complex.exp_add]

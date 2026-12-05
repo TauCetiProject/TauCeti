@@ -162,7 +162,8 @@ theorem cylindricalWeight_endChart_mul_det_fderiv_mem_Icc (q : Puncture) {z : �
     Complex.normSq_eq_norm_sq]
   set w := Complex.equivRealProdCLM.symm (endChart q z)
   have hd : ‖w - q.endCenter‖ = ‖q.endScale‖ * Real.exp (-(2 * π * z.1)) := by
-    simp only [w, equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter]
+    simp only [w, equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter,
+      endRadius_def]
     simp [Complex.equivRealProdCLM_symm_apply]
   cases q with
   | zero =>
@@ -314,7 +315,7 @@ theorem norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter (q : Puncture)
     ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ =
       ‖q.endScale‖ * exp (-(2 * π * (q.endSign * ζ.1))) := by
   rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter]
-  simp
+  simp [endRadius_def]
 
 /-- **The `W^{1,2}` density on the ends, from the weighted density.** On the part `±s ≥ 0` of the
 end `q`, the `W^{1,2}` density `‖∂s ζ‖² + ‖∂t ζ‖² + ‖ζ‖²` of `ζ = ξ ∘ φ_q` in the end coordinates

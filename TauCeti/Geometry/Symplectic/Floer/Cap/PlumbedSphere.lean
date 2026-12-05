@@ -234,7 +234,7 @@ theorem plumbedNeckLoop_apply (hq : q ≠ inf) (hL : 0 < L) (t : I) :
 
 /-- The receiving half of a map continuous on the plumbed sphere is continuous on the pair of
 pants. -/
-theorem continuousOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 4 < L) :
+theorem continuousOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 2 < L) :
     ContinuousOn (plumbedReceivingMap q L u) thricePuncturedSphereReal := by
   refine hu.comp (fun z hz ↦ ?_) fun z hz ↦ ?_
   · exact (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
@@ -280,7 +280,7 @@ theorem tendsto_plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L)
   filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_eq_of_le (u := u)]
   rw [equivRealProdCLM_symm_endChart]
-  have hd := norm_cylindricalEndLift_sub_endCenter_eq_endRadius r (Complex.equivRealProdCLM.symm z)
+  have hd := norm_cylindricalEndLift_sub_endCenter r (Complex.equivRealProdCLM.symm z)
   have h₁ := endRadius_le_half hr (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
   have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
   have := one_sub_norm_sub_endCenter_le hr hq hrq.symm
@@ -289,25 +289,29 @@ theorem tendsto_plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L)
 
 omit hu in
 /-- **The receiving half along the output end.** If the loops of `u` along the output end converge
-to `γ`, so do those of the receiving half: on the part `s ≤ 0` of that end it is `u`. -/
-theorem tendsto_plumbedReceivingMap_endChart_inf (hL : 2 < L) {y : X}
-    {γ : Path y y} {t : I}
+to `γ`, so do those of the receiving half: on the part `s ≤ min 0 (L/2 - 1)` of that end it is
+`u`. -/
+theorem tendsto_plumbedReceivingMap_endChart_inf {y : X} {γ : Path y y} {t : I}
     (hγ : Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     Tendsto (plumbedReceivingMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
   refine hγ.congr' ?_
-  filter_upwards [(eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
+  filter_upwards [(eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_eq_of_le (u := u)]
   rw [equivRealProdCLM_symm_endChart]
-  have hd := two_mul_exp_le_norm_cylindricalEndLift_inf (R := 0)
+  have hd := two_mul_exp_le_norm_cylindricalEndLift_inf (R := -min 0 (L / 2 - 1))
     (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
-  rw [mul_zero, Real.exp_zero, mul_one] at hd
-  -- The circle `s_q = L/2 - 1` has radius at most `‖b_q‖`, and `‖b_q‖ + ‖c_q‖ ≤ 2`.
-  have h₂ : q.endRadius (L / 2 - 1) ≤ ‖q.endScale‖ :=
-    ((q.endRadius_le_endRadius_iff (y := 0)).2 (by linarith)).trans_eq q.endRadius_zero
+  -- The circle `s_q = L/2 - 1` has radius at most `‖b_q‖ E` for `E = exp (-2π min 0 (L/2 - 1))`,
+  -- `1 ≤ E`, and `‖b_q‖ + ‖c_q‖ ≤ 2`.
+  have h₂ := (q.endRadius_le_endRadius_iff (x := L / 2 - 1) (y := min 0 (L / 2 - 1))).2
+    (min_le_right _ _)
+  rw [endRadius_def (x := min 0 (L / 2 - 1)), ← mul_neg] at h₂
   have h₃ := norm_sub_norm_le (inf.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
     q.endCenter
   have h₄ : ‖q.endScale‖ + ‖q.endCenter‖ ≤ 2 := by cases q <;> norm_num
-  linarith
+  have h₅ : 1 ≤ Real.exp (2 * π * -min 0 (L / 2 - 1)) :=
+    Real.one_le_exp (by nlinarith [min_le_left 0 (L / 2 - 1), Real.pi_pos])
+  nlinarith [mul_nonneg (sub_nonneg.2 h₅) (by linarith [norm_nonneg q.endCenter] :
+    0 ≤ 2 - ‖q.endScale‖)]
 
 omit hu in
 /-- **The inserted half along an input end.** If the loops of `u ∘ ψ` along the input end `p` of
@@ -360,16 +364,16 @@ to `γ`: the seam of the receiving half (`TauCeti.Floer.pairOfPantsSeam`) from i
 @[expose]
 def plumbedNeckSeam (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     Path (u (endChart q (L / 2, 0))) y :=
-  pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq hL) hq
+  pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq (by linarith)) hq
     (tendsto_plumbedReceivingMap_endChart_self hu hq (by linarith))
-    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t)
+    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t)
 
 theorem plumbedNeckSeam_def
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     plumbedNeckSeam hu hq hL hγ =
-      pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq hL) hq
+      pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq (by linarith)) hq
         (tendsto_plumbedReceivingMap_endChart_self hu hq (by linarith))
-        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t) :=
+        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t) :=
   (rfl)
 
 /-- The **seam of the remaining receiving input** of a map `u` of the plumbed sphere, at the input
@@ -379,17 +383,17 @@ the receiving half from `γ₀` to the output loop `γ`. -/
 def plumbedReceivingSeam {r : Puncture} (hr : r ≠ inf) (hrq : r ≠ q)
     (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart r) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) : Path y₀ y :=
-  pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq hL) hr
+  pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq (by linarith)) hr
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq (by linarith) hr hrq (hγ₀ t))
-    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t)
+    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t)
 
 theorem plumbedReceivingSeam_def {r : Puncture} (hr : r ≠ inf) (hrq : r ≠ q)
     (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart r) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     plumbedReceivingSeam hu hq hL hr hrq hγ₀ hγ =
-      pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq hL) hr
+      pairOfPantsSeam (continuousOn_plumbedReceivingMap hu hq (by linarith)) hr
         (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq (by linarith) hr hrq (hγ₀ t))
-        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t) :=
+        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t) :=
   (rfl)
 
 /-- The **seam of an inserted input** of a map `u` of the plumbed sphere, at the input `p` of the
@@ -468,21 +472,21 @@ def plumbedReceivingHomLeft
       ⟨((plumbedNeckSeam hu (by decide) hL hγ).conjLoop (plumbedNeckLoop hu (by decide)
           (by linarith))).trans
         ((plumbedReceivingSeam hu (by decide) hL (by decide) (by decide) hγ₃ hγ).conjLoop γ₃)⟩ :=
-  pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) hL)
+  pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) (by linarith))
     (tendsto_plumbedReceivingMap_endChart_self hu (by decide) (by linarith))
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
       (by decide) (hγ₃ t))
-    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t)
+    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t)
 
 theorem plumbedReceivingHomLeft_def
     (hγ₃ : ∀ t : I, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     plumbedReceivingHomLeft hL hu hγ₃ hγ =
-      pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) hL)
+      pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) (by linarith))
         (tendsto_plumbedReceivingMap_endChart_self hu (by decide) (by linarith))
         (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
           (by decide) (hγ₃ t))
-        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t) :=
+        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t) :=
   (rfl)
 
 /-- **The seamed four-holed sphere of a map of the sphere plumbed at the input `0`.** For a map `u`
@@ -543,21 +547,21 @@ def plumbedReceivingHomRight
       ⟨((plumbedReceivingSeam hu (by decide) hL (by decide) (by decide) hγ₁ hγ).conjLoop γ₁).trans
         ((plumbedNeckSeam hu (by decide) hL hγ).conjLoop (plumbedNeckLoop hu (by decide)
           (by linarith)))⟩ :=
-  pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) hL)
+  pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) (by linarith))
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
       (by decide) (hγ₁ t))
     (tendsto_plumbedReceivingMap_endChart_self hu (by decide) (by linarith))
-    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t)
+    fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t)
 
 theorem plumbedReceivingHomRight_def
     (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     plumbedReceivingHomRight hL hu hγ₁ hγ =
-      pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) hL)
+      pairOfPantsHom (continuousOn_plumbedReceivingMap hu (by decide) (by linarith))
         (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
           (by decide) (hγ₁ t))
         (tendsto_plumbedReceivingMap_endChart_self hu (by decide) (by linarith))
-        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (by linarith) (hγ t) :=
+        fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t) :=
   (rfl)
 
 /-- **The seamed four-holed sphere of a map of the sphere plumbed at the input `1`.** For a map `u`

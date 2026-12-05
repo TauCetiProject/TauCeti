@@ -280,12 +280,6 @@ theorem cylindricalEndLift_sub_endCenter_ne_zero (q : Puncture) (z : ℂ) :
   rw [cylindricalEndLift_eq, add_sub_cancel_left]
   exact mul_ne_zero q.endScale_ne_zero (Complex.exp_ne_zero _)
 
-/-- An end lift at `z` lies at distance `‖b_q‖ exp (-2π Re z)` from the center of the end. -/
-theorem norm_cylindricalEndLift_sub_endCenter (q : Puncture) (z : ℂ) :
-    ‖q.cylindricalEndLift z - q.endCenter‖ = ‖q.endScale‖ * Real.exp (-(2 * π * z.re)) := by
-  rw [cylindricalEndLift_eq, add_sub_cancel_left, norm_mul, Complex.norm_exp]
-  simp
-
 /-- The radius `‖b_q‖ exp (-2πx)` of the circle `s = x` of the end `q` about the center of the end:
 the end lift at every point of real part `x` lies at this distance from the center
 (`TauCeti.ThricePuncturedSphere.Puncture.norm_cylindricalEndLift_sub_endCenter`). -/
@@ -299,10 +293,12 @@ theorem endRadius_def (q : Puncture) (x : ℝ) :
 @[simp] theorem endRadius_zero (q : Puncture) : q.endRadius 0 = ‖q.endScale‖ := by
   simp [endRadius_def]
 
-/-- An end lift at `z` lies on the circle `s = Re z` of its end. -/
-theorem norm_cylindricalEndLift_sub_endCenter_eq_endRadius (q : Puncture) (z : ℂ) :
-    ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re :=
-  q.norm_cylindricalEndLift_sub_endCenter z
+/-- An end lift at `z` lies on the circle `s = Re z` of its end: at distance
+`‖b_q‖ exp (-2π Re z)` from the center of the end. -/
+theorem norm_cylindricalEndLift_sub_endCenter (q : Puncture) (z : ℂ) :
+    ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re := by
+  rw [cylindricalEndLift_eq, add_sub_cancel_left, norm_mul, Complex.norm_exp, endRadius_def]
+  simp
 
 theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < q.endRadius x :=
   mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)
@@ -378,7 +374,7 @@ nonzero `a` stays in the open disc of radius `‖a‖ exp (-2πR) / 2` about `0`
 theorem norm_mul_cylindricalEndLift_zero_lt {a z : ℂ} {R : ℝ} (ha : a ≠ 0) (hz : R < z.re) :
     ‖a * zero.cylindricalEndLift z‖ < ‖a‖ * Real.exp (-(2 * π * R)) / 2 := by
   have h := norm_cylindricalEndLift_sub_endCenter zero z
-  rw [endCenter_zero, sub_zero, endScale_zero] at h
+  rw [endRadius_def, endCenter_zero, sub_zero, endScale_zero] at h
   have h2 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
   rw [norm_mul, h, h2]
   have : Real.exp (-(2 * π * z.re)) < Real.exp (-(2 * π * R)) :=
