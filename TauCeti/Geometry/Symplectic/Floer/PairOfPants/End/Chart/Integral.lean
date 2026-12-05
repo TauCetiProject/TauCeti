@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
 # Integrals along the positive end chart
@@ -28,7 +32,8 @@ This file records the facts used to move integral estimates from the half-cylind
 
 public section
 
-open Function Set MeasureTheory TauCeti.ThricePuncturedSphere
+open scoped Topology
+open Filter Function Set MeasureTheory TauCeti.ThricePuncturedSphere
 
 namespace TauCeti.Floer
 
@@ -79,5 +84,40 @@ theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
   · refine (hN (s, t) ?_).eq_of_nhds
     have : max N R + 1 ≤ s := not_lt.1 fun h' ↦ hs ⟨h, h'⟩
     linarith [le_max_left N R]
+
+variable [NormedSpace ℝ V]
+
+/-- A compactly supported section vanishes locally beyond some height of the output end. -/
+private theorem exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero {W : Type*} [Zero W]
+    {f : ℝ × ℝ → W} (hf : HasCompactSupport f) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N < ζ.1 → f ∘ positiveEndChart Puncture.inf =ᶠ[nhds ζ] 0 := by
+  obtain ⟨N, hN⟩ := exists_forall_fst_positiveEndCoord_inf_sub_le (c := 0) hf.isCompact
+  exact ⟨N, fun _ ↦ comp_positiveEndChart_eventuallyEq_zero_of_le fun z hz ↦
+    by simpa only [Prod.mk_zero_zero, sub_zero] using hN z hz⟩
+
+/-- In the output chart a compactly supported `C¹` section has integrable Sobolev density on
+every half-cylinder. -/
+theorem integrableOn_sobolevDensity_comp_positiveEndChart_inf
+    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (b : ℝ) :
+    IntegrableOn (sobolevDensity (ξ ∘ positiveEndChart Puncture.inf)) (Ioi b ×ˢ Icc 0 1) := by
+  obtain ⟨N, hN⟩ := exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero hξc
+  exact integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity (hξ.comp (contDiff_positiveEndChart _ 1))) hN b
+
+/-- A compactly supported `C¹` covector has integrable pulled-back Sobolev density on every
+output half-cylinder when the coefficients are regular along its support. -/
+theorem integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V} {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hJ : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hu : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 u z) (hη : ContDiff ℝ 1 η)
+    (hηc : HasCompactSupport η) (b : ℝ) :
+    IntegrableOn (sobolevDensity (covectorPullback (positiveEndChart Puncture.inf) J u η))
+      (Ioi b ×ˢ Icc 0 1) := by
+  obtain ⟨N, hN⟩ := exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero hηc
+  refine integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity_covectorPullback (contDiff_positiveEndChart _ 2) hJ hu hη
+      Subset.rfl) (N := N) (fun ζ hζ ↦ ?_) b
+  filter_upwards [hN ζ hζ] with w hw
+  exact covectorPullback_eq_zero_of_apply_eq_zero _ J u hw
 
 end TauCeti.Floer

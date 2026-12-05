@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # The ends and truncations of a sphere with moving input ends
@@ -29,11 +30,9 @@ geometry used to patch the semi-Fredholm estimates on this domain in
   (`TauCeti.ThricePuncturedSphere.puncturedSphereTruncation`) in real coordinates consists of the
   points of the sphere with longitudinal coordinate at most `T` on every end.
 * `TauCeti.Floer.integrableOn_sobolevDensity_comp_realChart_of_movingEnds`,
-  `TauCeti.Floer.integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds`,
-  `TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds`,
-  `TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds`:
+  `TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds`:
   a `C¹` section or covector field with compact support in the sphere has integrable `W^{1,2}`
-  energy density in the chart of every end over every half-cylinder `(b, ∞) × [0, 1]`.
+  energy density in the chart of each input end over every half-cylinder `(b, ∞) × [0, 1]`.
 
 ## References
 
@@ -267,14 +266,9 @@ private theorem exists_forall_movingEndCoord_le {K : Set (ℝ × ℝ)}
     (e : Option ι) : ∃ N, ∀ z ∈ K, movingEndCoord c a e z ≤ N := by
   cases e with
   | none =>
-    obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
-      (f := fun z ↦ Complex.equivRealProdCLM.symm z)
-      Complex.equivRealProdCLM.symm.continuous.continuousOn
-    refine ⟨max M 0, fun z hz ↦ movingEndCoord_none_le (le_max_right _ _) ?_⟩
-    -- `max M 0 ≤ 2 exp (2π max M 0)`, from `exp x ≥ 1 + x`.
-    have h₁ := Real.add_one_le_exp (2 * π * max M 0)
-    have h₂ : 0 ≤ max M 0 := le_max_right _ _
-    nlinarith [hM z hz, le_max_left M 0, Real.two_le_pi]
+    obtain ⟨N, hN⟩ := exists_forall_fst_positiveEndCoord_inf_sub_le (c := 0) hK
+    exact ⟨N, fun z hz ↦ by
+      simpa only [movingEndCoord_none, Prod.mk_zero_zero, sub_zero] using hN z hz⟩
   | some i =>
     obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn (f := movingEndCoord c a (some i))
       fun z hz ↦ (continuousAt_movingEndCoord_some (hKU hz i)).continuousWithinAt
@@ -382,16 +376,6 @@ theorem integrableOn_sobolevDensity_comp_realChart_of_movingEnds
   simpa only [movingEndChart_some] using
     integrableOn_sobolevDensity_comp_movingEndChart (a := a) hξ hξc hξU (some i) b
 
-/-- A `C¹` section with compact support has integrable `W^{1,2}` energy density in the positive
-end chart `φ'_∞` of the output end, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far
-out on the end. -/
-theorem integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds
-    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (b : ℝ) :
-    IntegrableOn (sobolevDensity (ξ ∘ positiveEndChart inf)) (Ioi b ×ˢ Icc 0 1) := by
-  simpa only [movingEndChart_none] using
-    integrableOn_sobolevDensity_comp_movingEndChart (ι := Empty) (c := Empty.elim) (a := Empty.elim)
-      hξ hξc (fun _ _ i ↦ i.elim) none b
-
 /-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere with moving input ends, the plane minus
 the centers `c i`, a `C¹` covector field with compact support there has integrable `W^{1,2}`
 energy density, read as the pulled-back form (`TauCeti.Floer.covectorPullback`) in the chart
@@ -409,24 +393,6 @@ theorem integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
   simpa only [movingEndChart_some] using
     integrableOn_sobolevDensity_covectorPullback_movingEndChart (a := a) hJ hu hη hηc hηU (some i)
       b
-
-/-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere with moving input ends, the plane minus
-the centers `c i`, a `C¹` covector field with compact support there has integrable `W^{1,2}`
-energy density, read as the pulled-back form (`TauCeti.Floer.covectorPullback`) in the positive
-end chart `φ'_∞` of the output end, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far
-out on the end. -/
-theorem integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
-    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
-    (hηU : tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (b : ℝ) :
-    IntegrableOn (sobolevDensity (covectorPullback (positiveEndChart inf) J u η))
-      (Ioi b ×ˢ Icc 0 1) := by
-  simpa only [movingEndChart_none] using
-    integrableOn_sobolevDensity_covectorPullback_movingEndChart (a := fun _ ↦ 1) hJ hu hη hηc hηU
-      none b
 
 end Integrability
 

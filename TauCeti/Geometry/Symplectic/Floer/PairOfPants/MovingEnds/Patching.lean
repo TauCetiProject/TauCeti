@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Separation.Basic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
 # Patching the semi-Fredholm estimates on spheres with moving input ends
@@ -398,7 +399,7 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
   · cases e with
     | none =>
       rw [movingEndChart_none]
-      exact integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hθ hθc 2
+      exact integrableOn_sobolevDensity_comp_positiveEndChart_inf hθ hθc 2
     | some i =>
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ hθc hθU i 2
@@ -533,8 +534,8 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
   · cases e with
     | none =>
       rw [movingEndChart_none]
-      exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds hJ hu
-        hθ hθc hθU 2
+      exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf
+        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ hθc 2
     | some i =>
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds hJ hu hθ hθc
