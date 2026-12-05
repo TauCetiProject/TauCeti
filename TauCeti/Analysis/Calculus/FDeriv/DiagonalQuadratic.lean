@@ -32,6 +32,8 @@ derivatives are `aᵢ xᵢ`; over `ℝ` its second derivative is the diagonal bi
 * `TauCeti.hasFDerivAt_sum_sq`: the derivative of `∑ᵢ xᵢ²` is `v ↦ ∑ᵢ 2 xᵢ vᵢ`.
 * `TauCeti.hasFDerivAt_diagonalQuadratic`: the derivative of `∑ᵢ aᵢ xᵢ² / 2` is
   `v ↦ ∑ᵢ aᵢ xᵢ vᵢ`.
+* `TauCeti.deriv_mul_sq_div_two`, `TauCeti.deriv_deriv_mul_sq_div_two`: the first and second
+  derivatives `c y` and `c` of a summand `y ↦ c y² / 2`.
 * `TauCeti.fderiv_diagonalQuadratic_apply_single`: the partial derivatives of
   `∑ᵢ aᵢ xᵢ² / 2` are `aᵢ xᵢ`.
 * `TauCeti.fderiv_fderiv_diagonalQuadratic_apply`: its second derivative is diagonal.
@@ -101,7 +103,9 @@ theorem deriv_mul_sq_div_two (c y : ℝ) : deriv (fun y : ℝ ↦ c * y ^ 2 / 2)
   rw [h.deriv]
   ring
 
-private theorem deriv_deriv_mul_sq_div_two (c y : ℝ) :
+/-- The second derivative of `y ↦ c * y² / 2` is `c`. -/
+@[simp]
+theorem deriv_deriv_mul_sq_div_two (c y : ℝ) :
     deriv (deriv fun y : ℝ ↦ c * y ^ 2 / 2) y = c := by
   rw [funext (deriv_mul_sq_div_two c)]
   simp
