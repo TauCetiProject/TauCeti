@@ -185,22 +185,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {x : M} {γ : Ω M x}
 
-/-- The reparametrization of the unit interval under which the concatenation of the paths in the
-loop space of two smooth based homotopies becomes the path of their concatenation
-`TauCeti.rectangleTrans`: `Path.transReparam id id`, which is `s ↦ β (3 s) / 2` on `[0, 1/2]` and
-`s ↦ (1 + β (3 s - 2)) / 2` on `(1/2, 1]`, where `β = Real.smoothTransition`. -/
-private def concatReparamI : unitInterval → unitInterval :=
-  Path.transReparam id id
-
-private theorem continuous_concatReparamI : Continuous concatReparamI :=
-  Path.continuous_transReparam continuous_id continuous_id (fun _ h ↦ h) fun _ h ↦ h
-
-private theorem concatReparamI_zero : concatReparamI 0 = 0 :=
-  Path.transReparam_zero le_rfl
-
-private theorem concatReparamI_one : concatReparamI 1 = 1 :=
-  Path.transReparam_one le_rfl
-
 /-! ### Smooth based homotopies of loops -/
 
 variable (I) in
@@ -330,38 +314,17 @@ theorem rectangleIntegral_comp_prodMap_neg (φ : RoughForm I M F 2)
   rw [h, rectangleIntegral_comp_prodMap_id_one_sub φ (hw.contMDiff.mdifferentiable (by simp))]
 
 /-- The concatenation of the paths in the loop space of two smooth based homotopies `w` and `v`,
-reparametrized by `concatReparamI`, is the path of their concatenation `rectangleTrans w v`. -/
+reparametrized by `Path.transReparam id id`, is the path of their concatenation
+`rectangleTrans w v`. -/
 private theorem trans_reparam_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
     (hv : IsSmoothBasedHomotopy I γ₂ γ₃ v) (s t : unitInterval) :
-    (hw.toPath.trans hv.toPath).reparam concatReparamI continuous_concatReparamI
-        concatReparamI_zero concatReparamI_one s t =
+    (hw.toPath.trans hv.toPath).reparam (Path.transReparam id id)
+        Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+        (Path.transReparam_one le_rfl) s t =
       rectangleTrans w v ((s : ℝ), (t : ℝ)) := by
-  have h := hw.apply_one_eq_apply_zero hv
-  have hβ₀ := Real.smoothTransition.nonneg (3 * (s : ℝ) - 2)
-  have hβ₁ := Real.smoothTransition.le_one (3 * (s : ℝ))
-  rw [Path.coe_reparam, Function.comp_apply, Path.trans_apply]
-  rcases le_or_gt (s : ℝ) (1 / 2) with hs | hs
-  · -- First half: `w`.
-    have hc : (concatReparamI s : ℝ) ≤ 1 / 2 := by
-      rw [concatReparamI, Path.coe_transReparam_of_le hs, id]
-      linarith
-    rw [dite_eq_left hc, rectangleTrans_eq_left h (by simp only; linarith)]
-    simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_le hs, Function.comp_apply,
-      Prod.map_apply, id_eq]
-    congr 2
-    ring
-  · rw [rectangleTrans_eq_right h (by simp only; linarith)]
-    simp only [Function.comp_apply, Prod.map_apply, id_eq]
-    split_ifs with hc
-    · -- Second half, while the path rests at `γ₂`.
-      rw [concatReparamI, Path.coe_transReparam_of_lt hs, id] at hc
-      have hz : Real.smoothTransition (3 * (s : ℝ) - 2) = 0 := by linarith
-      simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_lt hs, id_eq, hz]
-      norm_num [h]
-    · -- Second half: `v`.
-      simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_lt hs, id_eq]
-      congr 2
-      ring
+  rw [Path.coe_reparam, Function.comp_apply, Path.trans_apply,
+    rectangleTrans_apply_eq_ite (hw.apply_one_eq_apply_zero hv)]
+  split_ifs <;> simp [toPath_apply]
 
 /-- **Gluing smooth based homotopies.** The concatenation `rectangleTrans w v` of a smooth based
 homotopy `w` from `γ₁` to `γ₂` and a smooth based homotopy `v` from `γ₂` to `γ₃` is a smooth based
@@ -392,13 +355,15 @@ theorem homotopyClass_rectangleTrans (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w
     ← Path.Homotopic.Quotient.mk_trans]
   -- The path of the glued homotopy reparametrizes the concatenation of the two paths.
   have hrep : (hw.rectangleTrans hv).toPath =
-      (hw.toPath.trans hv.toPath).reparam concatReparamI continuous_concatReparamI
-        concatReparamI_zero concatReparamI_one :=
+      (hw.toPath.trans hv.toPath).reparam (Path.transReparam id id)
+        Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+        (Path.transReparam_one le_rfl) :=
     Path.ext <| funext fun s ↦ Path.ext <| funext fun t ↦
       (toPath_apply _ s t).trans (trans_reparam_apply hw hv s t).symm
   rw [hrep]
   exact Quotient.sound ⟨(Path.Homotopy.reparam (hw.toPath.trans hv.toPath) _
-    continuous_concatReparamI concatReparamI_zero concatReparamI_one).symm⟩
+    Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+    (Path.transReparam_one le_rfl)).symm⟩
 
 end IsSmoothBasedHomotopy
 
@@ -453,8 +418,9 @@ theorem homotopyClass_comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
 concatenation `rectangleTrans` to the unit square. -/
 private theorem fromDoubleLoop_trans_reparam_apply (hu : IsSmoothBasedCap I γ u)
     (hu' : IsSmoothBasedCap I γ u') (y : Fin 2 → unitInterval) :
-    GenLoop.fromDoubleLoop ((hu.toPath.symm.trans hu'.toPath).reparam concatReparamI
-        continuous_concatReparamI concatReparamI_zero concatReparamI_one) y =
+    GenLoop.fromDoubleLoop ((hu.toPath.symm.trans hu'.toPath).reparam (Path.transReparam id id)
+        Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+        (Path.transReparam_one le_rfl)) y =
       rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ)) := by
   rw [GenLoop.fromDoubleLoop_apply, ← hu.toPath_comp_prodMap_one_sub,
     IsSmoothBasedHomotopy.trans_reparam_apply]
@@ -484,8 +450,8 @@ theorem homotopyClass_vsub_homotopyClass_toMul (hu : IsSmoothBasedCap I γ u)
     rfl
   -- Reparametrizing `β` does not change its class, and makes it the smooth concatenation.
   have hrep : Path.Homotopic.Quotient.mk β = Path.Homotopic.Quotient.mk
-      (β.reparam concatReparamI continuous_concatReparamI concatReparamI_zero
-        concatReparamI_one) :=
+      (β.reparam (Path.transReparam id id) Path.continuous_transReparam_id_id
+        (Path.transReparam_zero le_rfl) (Path.transReparam_one le_rfl)) :=
     Quotient.sound ⟨Path.Homotopy.reparam β _ _ _ _⟩
   rw [hβ, toMul_ofMul, hrep, fundamentalGroupLoopSpaceMulEquiv_fromPath_mk]
   exact congrArg _ <| GenLoop.ext _ _ fun y ↦
