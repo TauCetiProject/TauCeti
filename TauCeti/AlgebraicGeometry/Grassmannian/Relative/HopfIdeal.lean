@@ -273,6 +273,20 @@ noncomputable def pullbackTildeGrassmannianHopfIdealLocus :
       TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R _ H _)
     (fun h s ↦ f.baseChangeTowerBialgEquiv_one_tmul_pullbackTildeSectionsEquiv_symm H _ _ h s)
 
+/-- The locus for a pulled-back Hopf algebra is the general relative Hopf-ideal locus for its
+tensor-product sections, with restriction given by the tower bialgebra equivalence. -/
+theorem pullbackTildeGrassmannianHopfIdealLocus_eq :
+    letI (U : X.Opens) : Algebra R Γ(X, U) := f.sectionsAlgebra U
+    f.pullbackTildeGrassmannianHopfIdealLocus H k =
+      Modules.grassmannianHopfIdealLocus _ k (fun U ↦ Γ(X, U.val) ⊗[R] H)
+        (fun U ↦ (f.pullbackTildeSectionsEquiv (.of R H) U.property).symm)
+        (fun h ↦
+          letI := Scheme.restrictionAlgebra h
+          haveI := f.isScalarTower_restrictionAlgebra h
+          TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R _ H _)
+        (fun h s ↦
+          f.baseChangeTowerBialgEquiv_one_tmul_pullbackTildeSectionsEquiv_symm H _ _ h s) := (rfl)
+
 /-- **The universal property of `pullbackTildeGrassmannianHopfIdealLocus` on points.** For an
 affine open `U` of `X`, a `Γ(X, U)`-algebra `A` and a point `N` of
 `G(k, A ⊗[Γ(X, U)] Γ(f^* H~, U); A)`, the morphism `Spec A ⟶ G(k, f^* H~)` classifying `N` through
