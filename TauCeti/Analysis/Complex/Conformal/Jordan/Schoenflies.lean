@@ -62,6 +62,7 @@ of `ℂ` restricted to its unit circle, and a homeomorphism `τ` of the circle
   of `0`).
 * `TauCeti.IsJordanCurve.exists_homeomorph_image_inner_eq_zero`: the Schoenflies theorem on the
   2-sphere.
+* `TauCeti.IsJordanCurve.exists_notMem_sphere`: a Jordan curve in the 2-sphere misses a point.
 * `TauCeti.exists_homeomorph_comp_eq_of_continuous_injective`: an embedded circle in the 2-sphere
   is a reparametrized great circle composed with a homeomorphism of the sphere.
 
@@ -217,6 +218,24 @@ theorem IsJordanCurve.exists_homeomorph_image_inner_eq_zero {C : Set (sphere (0 
       simp
     rw [hcomp, K.image_symm, hpre, hext, he, himg, K.image_symm, K.image_preimage]
 
+/-- **A Jordan curve in the 2-sphere misses a point.** A Jordan curve in the unit sphere of a
+three-dimensional real inner product space is not the whole sphere. -/
+theorem IsJordanCurve.exists_notMem_sphere {C : Set (sphere (0 : E) 1)} (hC : IsJordanCurve C) :
+    ∃ v, v ∉ C := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ 2
+  have hrank : 2 < Module.rank ℝ E := by
+    rw [← Module.finrank_eq_rank, Fact.out (p := finrank ℝ E = 3)]
+    norm_num
+  obtain ⟨e⟩ := isJordanCurve_iff.mp hC
+  let γ : sphere (0 : ℂ) 1 → sphere (0 : E) 1 :=
+    Subtype.val ∘ e.symm ∘ sphereCircleHomeomorph 0 one_pos
+  have hγ : range γ = C := by
+    simp [γ, range_comp, (sphereCircleHomeomorph 0 one_pos).range_coe, e.symm.range_coe]
+  obtain ⟨v, hv⟩ := not_forall.mp (not_surjective_of_continuous_injective_circle_sphere hrank
+    (γ := γ) (by fun_prop) (Subtype.val_injective.comp (e.symm.injective.comp
+      (sphereCircleHomeomorph 0 one_pos).injective)))
+  exact ⟨v, hγ ▸ hv⟩
+
 /-- **Every embedded circle in the 2-sphere is a reparametrized great circle, up to a homeomorphism
 of the sphere.** For an embedding `γ` of the unit circle into the unit sphere of a
 three-dimensional real inner product space `E`, there are a linear isometric embedding
@@ -231,15 +250,11 @@ theorem exists_homeomorph_comp_eq_of_continuous_injective
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ 2
   /- A homeomorphism `H` of the sphere carrying the great circle `vᗮ` onto the curve, for a point
   `v` off the curve. -/
-  have hrank : 2 < Module.rank ℝ E := by
-    rw [← Module.finrank_eq_rank, Fact.out (p := finrank ℝ E = 3)]
-    norm_num
-  obtain ⟨v, hv⟩ : ∃ v, v ∉ range γ := by
-    simpa [Surjective] using not_surjective_of_continuous_injective_circle_sphere hrank hγ hγi
   have hJ : IsJordanCurve (range γ) := by
     have h0 : IsJordanCurve (univ : Set (sphere (0 : ℂ) 1)) :=
       isJordanCurve_iff.2 ⟨(Homeomorph.Set.univ _).trans (sphereCircleHomeomorph 0 one_pos)⟩
     simpa [image_univ] using h0.image hγ.continuousOn hγi.injOn
+  obtain ⟨v, hv⟩ := hJ.exists_notMem_sphere
   obtain ⟨H, -, hH⟩ := hJ.exists_homeomorph_image_inner_eq_zero hv
   /- The plane `vᗮ`, parametrized isometrically by `ℂ`. -/
   let L₀ : ℂ ≃ₗᵢ[ℝ] (ℝ ∙ (v : E))ᗮ :=

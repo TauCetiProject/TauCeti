@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Topology.Order.ProjIcc
-public import TauCeti.Topology.JordanCurve.Sides
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Extension
@@ -62,8 +61,6 @@ and then the latitude map reaches no point.
 * `TauCeti.norm_hemisphereHomeomorph_apply_eq_one_iff`: the homeomorphism carries exactly the
   equator onto the boundary sphere of the ball.
 * `TauCeti.frontier_setOf_inner_nonneg`: the equator is the frontier of each closed hemisphere.
-* `TauCeti.isSidePair_setOf_inner_eq_zero`: the open hemispheres around `p` and `-p` are a pair
-  of sides of the equator.
 * `TauCeti.range_equatorInclusion`: the equator is the intersection of the closed hemispheres
   around `p` and `-p`.
 * `TauCeti.isometry_equatorInclusion`: the equator inclusion preserves distances.
@@ -354,53 +351,6 @@ theorem frontier_setOf_inner_nonneg :
     refine ⟨subset_closure (by simp [coe_projIcc]), map_mem_closure (s := Iio 0)
       (continuous_latitude p continuous_const continuous_id) (by simp) fun t (ht : t < 0) ↦ ?_⟩
     simp [coe_projIcc, ht]
-
-/-- **The open hemispheres around `p` and `-p` are a pair of sides of the equator.** They are
-disjoint open subsets of the unit sphere covering the complement of the equator `{x | ⟪x, p⟫ = 0}`,
-and every point of the equator is a limit of points of each of them. -/
-theorem isSidePair_setOf_inner_eq_zero :
-    IsSidePair {x : sphere (0 : E) 1 | ⟪(x : E), (p : E)⟫ = 0}
-      {x | 0 < ⟪(x : E), (p : E)⟫} {x | ⟪(x : E), (p : E)⟫ < 0} := by
-  have hc : Continuous fun x : sphere (0 : E) 1 ↦ ⟪(x : E), (p : E)⟫ := by fun_prop
-  -- A point `x` of the equator is the point at height `0` of the latitude over `x`, whose height
-  -- runs through every `t ∈ [-1, 1]`.
-  have hmem (x : sphere (0 : E) 1) (hx : ⟪(x : E), (p : E)⟫ = 0) (S : Set ℝ)
-      (hS : S ⊆ Icc (-1) 1) (h0 : (0 : ℝ) ∈ closure S) :
-      x ∈ closure {y : sphere (0 : E) 1 | ⟪(y : E), (p : E)⟫ ∈ S} := by
-    let u : sphere (0 : (ℝ ∙ (p : E))ᗮ) 1 :=
-      ⟨⟨x, Submodule.mem_orthogonal_singleton_iff_inner_left.2 hx⟩,
-        mem_sphere_zero_iff_norm.2 (norm_eq_of_mem_sphere x)⟩
-    have hu : latitude p u 0 = x := by
-      ext1
-      simp [u, coe_latitude_of_mem p u (t := 0) ⟨by norm_num, by norm_num⟩]
-    rw [← hu]
-    refine map_mem_closure (continuous_latitude p continuous_const continuous_id) h0
-      fun t ht ↦ ?_
-    rw [mem_ofPred_eq, inner_latitude, projIcc_of_mem _ (hS ht)]
-    exact ht
-  have hpos (x : sphere (0 : E) 1) (hx : ⟪(x : E), (p : E)⟫ = 0) :
-      x ∈ closure {y : sphere (0 : E) 1 | 0 < ⟪(y : E), (p : E)⟫} := by
-    refine closure_mono (s := {y : sphere (0 : E) 1 | ⟪(y : E), (p : E)⟫ ∈ Ioo 0 1})
-      (fun _ hy ↦ hy.1) (hmem x hx _
-        (Ioo_subset_Icc_self.trans (Icc_subset_Icc (by norm_num : (-1 : ℝ) ≤ 0) le_rfl)) ?_)
-    rw [closure_Ioo zero_ne_one]
-    exact left_mem_Icc.2 zero_le_one
-  have hneg (x : sphere (0 : E) 1) (hx : ⟪(x : E), (p : E)⟫ = 0) :
-      x ∈ closure {y : sphere (0 : E) 1 | ⟪(y : E), (p : E)⟫ < 0} := by
-    refine closure_mono (s := {y : sphere (0 : E) 1 | ⟪(y : E), (p : E)⟫ ∈ Ioo (-1) 0})
-      (fun _ hy ↦ hy.2) (hmem x hx _
-        (Ioo_subset_Icc_self.trans (Icc_subset_Icc le_rfl zero_le_one)) ?_)
-    rw [closure_Ioo (by norm_num)]
-    exact right_mem_Icc.2 (by norm_num)
-  refine
-    { isOpen_left := isOpen_lt continuous_const hc
-      isOpen_right := isOpen_lt hc continuous_const
-      disjoint := Set.disjoint_left.2 fun _ (h₁ : 0 < _) (h₂ : _ < 0) ↦ lt_asymm h₁ h₂
-      union_eq := Set.ext fun x ↦ ?_
-      subset_closure_left := hpos
-      subset_closure_right := hneg }
-  simp only [mem_union, mem_ofPred_eq, mem_compl_iff]
-  exact ⟨fun h ↦ h.elim ne_of_gt ne_of_lt, fun h ↦ (lt_or_gt_of_ne h).symm⟩
 
 /-- The inner product of `z : S(E)` against `p : S(E)` lies strictly between `-1` and `1` if and
 only if `z` is neither `p` nor `-p`. -/
