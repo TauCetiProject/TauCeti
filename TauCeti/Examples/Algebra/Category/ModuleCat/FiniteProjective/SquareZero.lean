@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.RingTheory.LocalRing.Module
-import TauCeti.Algebra.Category.ModuleCat.CartanMap.FiniteBiproducts
+import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 
 /-!
 # Tests: multiplication by a square-zero element has no kernel in `proj R`
