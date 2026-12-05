@@ -105,6 +105,7 @@ theorem deriv_mul_sq_div_two (c y : ℝ) : deriv (fun y : ℝ ↦ c * y ^ 2 / 2)
   ring
 
 /-- Their second derivative is `c`. -/
+@[simp]
 theorem deriv_deriv_mul_sq_div_two (c y : ℝ) :
     deriv (deriv fun y : ℝ ↦ c * y ^ 2 / 2) y = c := by
   rw [funext (deriv_mul_sq_div_two c)]
@@ -115,6 +116,7 @@ theorem deriv_sq_div_two (y : ℝ) : deriv (fun y : ℝ ↦ y ^ 2 / 2) y = y := 
   simp
 
 /-- The second derivative of `y ↦ y² / 2` is `1`. -/
+@[simp]
 theorem deriv_deriv_sq_div_two (y : ℝ) : deriv (deriv fun y : ℝ ↦ y ^ 2 / 2) y = 1 := by
   simpa using deriv_deriv_mul_sq_div_two 1 y
 

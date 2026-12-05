@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Basic
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Perturbation
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Generic.Basic
 import TauCeti.Analysis.Calculus.Morse.SumAddProd
@@ -256,9 +258,9 @@ theorem fderiv_saddlePairPotential_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} 
     fderiv ℝ saddlePairPotential z = 0 ↔
       (z 0 = 0 ∧ z 1 = 0) ∨ (z 0 = 1 ∧ z 1 = 0) ∨ (z 0 = -1 ∧ z 1 = 0) ∨
         (z 0 = 1 ∧ z 1 = 1) ∨ (z 0 = 1 ∧ z 1 = -1) := by
-  rw [saddlePairPotential_eq, fderiv_sumAddProd_eq_zero_iff
-    (contDiff_potA.differentiable one_ne_zero) (by fun_prop)
-    (contDiff_potC.differentiable one_ne_zero) (contDiff_potD.differentiable one_ne_zero),
+  rw [saddlePairPotential_eq, fderiv_sumAddProd_eq_zero_iff z
+    (contDiff_potA.differentiable one_ne_zero _) (by fun_prop)
+    (contDiff_potC.differentiable one_ne_zero _) (contDiff_potD.differentiable one_ne_zero _),
     deriv_potA, funext deriv_sq_div_two, deriv_potC, deriv_potD]
   generalize z 0 = x
   generalize z 1 = y
@@ -299,12 +301,6 @@ theorem fderiv_saddlePairPotential_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} 
   · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num
 
 /-! ### The gradient is Lipschitz -/
-
-/-- A quotient with positive denominator `q` is bounded by `c` in absolute value as soon as its
-numerator is bounded by `c * q`. -/
-private theorem abs_div_le_of_abs_le {p q c : ℝ} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
-  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
-  exact h
 
 private theorem abs_deriv_deriv_potA_le (x : ℝ) : |1 - 2 * (1 - x ^ 2) / (1 + x ^ 2) ^ 2| ≤ 3 := by
   have h : |2 * (1 - x ^ 2) / (1 + x ^ 2) ^ 2| ≤ 2 :=
@@ -349,13 +345,6 @@ private theorem abs_deriv_deriv_potD_le (y : ℝ) :
     nlinarith [mul_nonneg hu hu, mul_nonneg hu (mul_nonneg hu hu)]
   exact abs_div_le_of_abs_le (by positivity) (abs_le.2 ⟨by linarith, by linarith⟩)
 
-/-- The bound of a sum `a + c * d` from bounds of `a`, `c` and `d`. -/
-private theorem abs_add_mul_le {a c d Ma Mc Md : ℝ} (ha : |a| ≤ Ma) (hc : |c| ≤ Mc)
-    (hd : |d| ≤ Md) : |a + c * d| ≤ Ma + Mc * Md :=
-  (abs_add_le _ _).trans (add_le_add ha (by
-    rw [abs_mul]
-    exact mul_le_mul hc hd (abs_nonneg _) ((abs_nonneg _).trans hc)))
-
 /-- **The gradient is Lipschitz.** -/
 theorem lipschitzWith_gradient_saddlePairPotential :
     LipschitzWith (2 * 51) (∇ saddlePairPotential) := by
@@ -382,8 +371,9 @@ theorem isNondegenerateCriticalPoint_saddlePairPotential {z : EuclideanSpace ℝ
   rcases fderiv_saddlePairPotential_eq_zero_iff.1 hz with
     ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
   · rw [saddlePairPotential_eq] at hz ⊢
-    refine isNondegenerateCriticalPoint_sumAddProd contDiff_potA (by fun_prop) contDiff_potC
-      contDiff_potD hz ?_ ?_ ?_ <;>
+    refine isNondegenerateCriticalPoint_sumAddProd contDiff_potA.contDiffAt (by fun_prop)
+        contDiff_potC.contDiffAt
+      contDiff_potD.contDiffAt hz ?_ ?_ ?_ <;>
     simp only [deriv_deriv_potA, deriv_deriv_potC, deriv_deriv_sq_div_two, deriv_deriv_potD] <;>
     simp only [deriv_potC, deriv_potD, potC, potD] <;>
     rw [h0, h1] <;> norm_num
@@ -420,7 +410,8 @@ private theorem zero_zero_ne_one_zero : (!₂[0, 0] : EuclideanSpace ℝ (Fin 2)
 theorem morseIndex_saddlePairPotential_zero_zero :
     morseIndex saddlePairPotential !₂[0, 0] = 1 := by
   rw [saddlePairPotential_eq]
-  refine morseIndex_sumAddProd_eq_one contDiff_potA (by fun_prop) contDiff_potC contDiff_potD ?_ ?_
+  refine morseIndex_sumAddProd_eq_one contDiff_potA.contDiffAt (by fun_prop)
+      contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_ ?_
   · norm_num [deriv_potC, deriv_potD]
   · norm_num [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD, potC,
       potD]
@@ -429,7 +420,8 @@ theorem morseIndex_saddlePairPotential_zero_zero :
 theorem morseIndex_saddlePairPotential_one_zero :
     morseIndex saddlePairPotential !₂[1, 0] = 1 := by
   rw [saddlePairPotential_eq]
-  refine morseIndex_sumAddProd_eq_one contDiff_potA (by fun_prop) contDiff_potC contDiff_potD ?_ ?_
+  refine morseIndex_sumAddProd_eq_one contDiff_potA.contDiffAt (by fun_prop)
+      contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_ ?_
   · norm_num [deriv_potC, deriv_potD]
   · norm_num [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD, potC,
       potD]
@@ -499,9 +491,11 @@ private theorem isIntegralCurve_saddleConnection :
   have hC := contDiff_potC.differentiable (n := 1) one_ne_zero
   have hD := contDiff_potD.differentiable (n := 1) one_ne_zero
   refine PiLp.ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩
-  · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_zero hA hB hC hD]
+  · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_zero _ (hA _) (hB _) (hC
+        _) (hD _)]
     simp [saddleConnection, deriv_potA, potD]
-  · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_one hA hB hC hD]
+  · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_one _ (hA _) (hB _) (hC
+        _) (hD _)]
     simp [saddleConnection, deriv_potD]
 
 private theorem tendsto_connX_atBot : Tendsto connX atBot (𝓝 0) := by

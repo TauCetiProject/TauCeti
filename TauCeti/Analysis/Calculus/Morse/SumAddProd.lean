@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Calculus.Morse.Index
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
@@ -71,6 +73,17 @@ theorem contDiff_sumAddProd {n : WithTop ℕ∞} (hA : ContDiff ℝ n A) (hB : C
   have h1 := (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff (n := n)
   exact ((hA.comp h0).add (hB.comp h1)).add ((hC.comp h0).mul (hD.comp h1))
 
+/-- `sumAddProd A B C D` is `C^n` at `z` when the four functions are `C^n` at the coordinates of
+`z`. -/
+theorem contDiffAt_sumAddProd {n : WithTop ℕ∞} {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ n A (z 0)) (hB : ContDiffAt ℝ n B (z 1)) (hC : ContDiffAt ℝ n C (z 0))
+    (hD : ContDiffAt ℝ n D (z 1)) : ContDiffAt ℝ n (sumAddProd A B C D) z := by
+  have h0 := (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff
+    (n := n) |>.contDiffAt (x := z)
+  have h1 := (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff
+    (n := n) |>.contDiffAt (x := z)
+  exact ((hA.comp z h0).add (hB.comp z h1)).add ((hC.comp z h0).mul (hD.comp z h1))
+
 /-- The basis vectors of the plane. -/
 private noncomputable abbrev e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
 
@@ -98,16 +111,17 @@ private theorem gradField_apply_one (z : EuclideanSpace ℝ (Fin 2)) :
     gradField A B C D z 1 = deriv B (z 1) + C (z 0) * deriv D (z 1) := by
   simp [gradField]
 
-private theorem hasGradientAt_sumAddProd (hA : Differentiable ℝ A) (hB : Differentiable ℝ B)
-    (hC : Differentiable ℝ C) (hD : Differentiable ℝ D) (z : EuclideanSpace ℝ (Fin 2)) :
+private theorem hasGradientAt_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : DifferentiableAt ℝ A (z 0)) (hB : DifferentiableAt ℝ B (z 1))
+    (hC : DifferentiableAt ℝ C (z 0)) (hD : DifferentiableAt ℝ D (z 1)) :
     HasGradientAt (sumAddProd A B C D) (gradField A B C D z) z := by
   rw [hasGradientAt_iff_hasFDerivAt]
   have hp0 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 0
   have hp1 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 1
-  have a0 := (hA (z 0)).hasDerivAt.comp_hasFDerivAt z hp0
-  have b1 := (hB (z 1)).hasDerivAt.comp_hasFDerivAt z hp1
-  have c0 := (hC (z 0)).hasDerivAt.comp_hasFDerivAt z hp0
-  have d1 := (hD (z 1)).hasDerivAt.comp_hasFDerivAt z hp1
+  have a0 := hA.hasDerivAt.comp_hasFDerivAt z hp0
+  have b1 := hB.hasDerivAt.comp_hasFDerivAt z hp1
+  have c0 := hC.hasDerivAt.comp_hasFDerivAt z hp0
+  have d1 := hD.hasDerivAt.comp_hasFDerivAt z hp1
   refine ((a0.add b1).add (c0.mul d1)).congr_fderiv ?_
   ext u
   simp only [add_apply, smul_apply, PiLp.proj_apply, Function.comp_apply, smul_eq_mul,
@@ -118,30 +132,33 @@ private theorem hasGradientAt_sumAddProd (hA : Differentiable ℝ A) (hB : Diffe
 private theorem gradient_sumAddProd (hA : Differentiable ℝ A) (hB : Differentiable ℝ B)
     (hC : Differentiable ℝ C) (hD : Differentiable ℝ D) :
     ∇ (sumAddProd A B C D) = gradField A B C D :=
-  funext fun z ↦ (hasGradientAt_sumAddProd hA hB hC hD z).gradient
+  funext fun _ ↦ (hasGradientAt_sumAddProd (hA _) (hB _) (hC _) (hD _)).gradient
 
 /-- The first coordinate of the gradient of `A x + B y + C x * D y` is `A' x + C' x * D y`. -/
-theorem gradient_sumAddProd_apply_zero (hA : Differentiable ℝ A) (hB : Differentiable ℝ B)
-    (hC : Differentiable ℝ C) (hD : Differentiable ℝ D) (z : EuclideanSpace ℝ (Fin 2)) :
+theorem gradient_sumAddProd_apply_zero (z : EuclideanSpace ℝ (Fin 2))
+    (hA : DifferentiableAt ℝ A (z 0)) (hB : DifferentiableAt ℝ B (z 1))
+    (hC : DifferentiableAt ℝ C (z 0)) (hD : DifferentiableAt ℝ D (z 1)) :
     ∇ (sumAddProd A B C D) z 0 = deriv A (z 0) + deriv C (z 0) * D (z 1) := by
-  rw [gradient_sumAddProd hA hB hC hD, gradField_apply_zero]
+  rw [(hasGradientAt_sumAddProd hA hB hC hD).gradient, gradField_apply_zero]
 
 /-- The second coordinate of the gradient of `A x + B y + C x * D y` is `B' y + C x * D' y`. -/
-theorem gradient_sumAddProd_apply_one (hA : Differentiable ℝ A) (hB : Differentiable ℝ B)
-    (hC : Differentiable ℝ C) (hD : Differentiable ℝ D) (z : EuclideanSpace ℝ (Fin 2)) :
+theorem gradient_sumAddProd_apply_one (z : EuclideanSpace ℝ (Fin 2))
+    (hA : DifferentiableAt ℝ A (z 0)) (hB : DifferentiableAt ℝ B (z 1))
+    (hC : DifferentiableAt ℝ C (z 0)) (hD : DifferentiableAt ℝ D (z 1)) :
     ∇ (sumAddProd A B C D) z 1 = deriv B (z 1) + C (z 0) * deriv D (z 1) := by
-  rw [gradient_sumAddProd hA hB hC hD, gradField_apply_one]
+  rw [(hasGradientAt_sumAddProd hA hB hC hD).gradient, gradField_apply_one]
 
 /-- The critical points of `A x + B y + C x * D y` are the common zeros of the two coordinates of
 its gradient. -/
-theorem fderiv_sumAddProd_eq_zero_iff (hA : Differentiable ℝ A) (hB : Differentiable ℝ B)
-    (hC : Differentiable ℝ C) (hD : Differentiable ℝ D) {z : EuclideanSpace ℝ (Fin 2)} :
+theorem fderiv_sumAddProd_eq_zero_iff (z : EuclideanSpace ℝ (Fin 2))
+    (hA : DifferentiableAt ℝ A (z 0)) (hB : DifferentiableAt ℝ B (z 1))
+    (hC : DifferentiableAt ℝ C (z 0)) (hD : DifferentiableAt ℝ D (z 1)) :
     fderiv ℝ (sumAddProd A B C D) z = 0 ↔
       deriv A (z 0) + deriv C (z 0) * D (z 1) = 0 ∧
         deriv B (z 1) + C (z 0) * deriv D (z 1) = 0 := by
   have h : fderiv ℝ (sumAddProd A B C D) z = 0 ↔ ∇ (sumAddProd A B C D) z = 0 := by
     simp [gradient]
-  rw [h, gradient_sumAddProd hA hB hC hD]
+  rw [h, (hasGradientAt_sumAddProd hA hB hC hD).gradient]
   constructor
   · intro h0
     have h0' := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
@@ -174,17 +191,18 @@ private theorem hessField_apply (z u : EuclideanSpace ℝ (Fin 2)) :
           (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) * u 1) • e₁ := by
   simp [hessField]
 
-private theorem hasFDerivAt_gradField (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) (z : EuclideanSpace ℝ (Fin 2)) :
+private theorem hasFDerivAt_gradField {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1)) :
     HasFDerivAt (gradField A B C D) (hessField A B C D z) z := by
   have hp0 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 0
   have hp1 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 1
-  have a0 := (hA.differentiable_deriv_two (z 0)).hasDerivAt.comp_hasFDerivAt z hp0
-  have b1 := (hB.differentiable_deriv_two (z 1)).hasDerivAt.comp_hasFDerivAt z hp1
-  have c0 := ((hC.differentiable two_ne_zero) (z 0)).hasDerivAt.comp_hasFDerivAt z hp0
-  have c0' := (hC.differentiable_deriv_two (z 0)).hasDerivAt.comp_hasFDerivAt z hp0
-  have d1 := ((hD.differentiable two_ne_zero) (z 1)).hasDerivAt.comp_hasFDerivAt z hp1
-  have d1' := (hD.differentiable_deriv_two (z 1)).hasDerivAt.comp_hasFDerivAt z hp1
+  have a0 := hA.differentiableAt_deriv_two.hasDerivAt.comp_hasFDerivAt z hp0
+  have b1 := hB.differentiableAt_deriv_two.hasDerivAt.comp_hasFDerivAt z hp1
+  have c0 := (hC.differentiableAt two_ne_zero).hasDerivAt.comp_hasFDerivAt z hp0
+  have c0' := hC.differentiableAt_deriv_two.hasDerivAt.comp_hasFDerivAt z hp0
+  have d1 := (hD.differentiableAt two_ne_zero).hasDerivAt.comp_hasFDerivAt z hp1
+  have d1' := hD.differentiableAt_deriv_two.hasDerivAt.comp_hasFDerivAt z hp1
   have g0 := (a0.add (c0'.mul d1)).smul_const e₀
   have g1 := (b1.add (c0.mul d1')).smul_const e₁
   refine (g0.add g1).congr_fderiv ?_
@@ -193,19 +211,37 @@ private theorem hasFDerivAt_gradField (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ
     simp only [add_apply, smul_apply, PiLp.proj_apply, Function.comp_apply, smul_eq_mul] <;>
     ring
 
-private theorem hessianOperator_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) (z : EuclideanSpace ℝ (Fin 2)) :
+/-- Near a point where the four functions are `C²` at the coordinates, the gradient is the
+gradient field. -/
+private theorem gradient_sumAddProd_eventuallyEq {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1)) :
+    ∇ (sumAddProd A B C D) =ᶠ[𝓝 z] gradField A B C D := by
+  have h0 := (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).continuous
+    |>.continuousAt (x := z) |>.tendsto
+  have h1 := (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).continuous
+    |>.continuousAt (x := z) |>.tendsto
+  filter_upwards [h0.eventually (hA.eventually (by simp)), h1.eventually (hB.eventually (by simp)),
+    h0.eventually (hC.eventually (by simp)), h1.eventually (hD.eventually (by simp))]
+    with w ha hb hc hd
+  exact (hasGradientAt_sumAddProd (ha.differentiableAt two_ne_zero)
+    (hb.differentiableAt two_ne_zero) (hc.differentiableAt two_ne_zero)
+    (hd.differentiableAt two_ne_zero)).gradient
+
+private theorem hessianOperator_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1)) :
     hessianOperator (sumAddProd A B C D) z = hessField A B C D z := by
-  rw [← fderiv_gradient, gradient_sumAddProd (hA.differentiable two_ne_zero)
-    (hB.differentiable two_ne_zero) (hC.differentiable two_ne_zero)
-    (hD.differentiable two_ne_zero)]
-  exact (hasFDerivAt_gradField hA hB hC hD z).fderiv
+  rw [← fderiv_gradient, (gradient_sumAddProd_eventuallyEq hA hB hC hD).fderiv_eq]
+  exact (hasFDerivAt_gradField hA hB hC hD).fderiv
 
 /-- **The Hessian quadratic form of `A x + B y + C x * D y`.** It is
 `a u₀² + 2 b u₀ u₁ + d u₁²` with `a = A'' x + C'' x * D y`, `b = C' x * D' y` and
 `d = B'' y + C x * D'' y`. -/
-theorem hessianQuadraticForm_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) (z u : EuclideanSpace ℝ (Fin 2)) :
+theorem hessianQuadraticForm_sumAddProd (z : EuclideanSpace ℝ (Fin 2))
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
+    (u : EuclideanSpace ℝ (Fin 2)) :
     hessianQuadraticForm (sumAddProd A B C D) z u =
       (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) * u 0 ^ 2 +
         2 * (deriv C (z 0) * deriv D (z 1)) * u 0 * u 1 +
@@ -216,29 +252,6 @@ theorem hessianQuadraticForm_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff �
   simp only [RCLike.inner_apply, conj_trivial]
   ring
 
-/-- The symmetric matrix with diagonal entries `a`, `d` bounded by `m` and off-diagonal entry `b`
-bounded by `M` has norm at most `m + M`: it is its diagonal part plus `b` times the swap of the
-two coordinates. -/
-private theorem add_mul_sq_add_add_mul_sq_le {a b d m M : ℝ} (hm : 0 ≤ m) (hM : 0 ≤ M)
-    (ha : |a| ≤ m) (hb : |b| ≤ M) (hd : |d| ≤ m) (u v : ℝ) :
-    (a * u + b * v) ^ 2 + (b * u + d * v) ^ 2 ≤ (m + M) ^ 2 * (u ^ 2 + v ^ 2) := by
-  have ha2 : a ^ 2 ≤ m ^ 2 := sq_le_sq' (by linarith [neg_abs_le a]) ((le_abs_self a).trans ha)
-  have hd2 : d ^ 2 ≤ m ^ 2 := sq_le_sq' (by linarith [neg_abs_le d]) ((le_abs_self d).trans hd)
-  have hb2 : b ^ 2 ≤ M ^ 2 := sq_le_sq' (by linarith [neg_abs_le b]) ((le_abs_self b).trans hb)
-  have hcross : |b * (a + d)| ≤ M * (2 * m) := by
-    rw [abs_mul]
-    exact mul_le_mul hb ((abs_add_le a d).trans (by linarith)) (abs_nonneg _) hM
-  have huv : |2 * (u * v)| ≤ u ^ 2 + v ^ 2 := by
-    rw [abs_le]
-    constructor <;> nlinarith [sq_nonneg (u + v), sq_nonneg (u - v)]
-  have hmixed : b * (a + d) * (2 * (u * v)) ≤ M * (2 * m) * (u ^ 2 + v ^ 2) :=
-    (le_abs_self _).trans <| by
-      rw [abs_mul]
-      exact mul_le_mul hcross huv (abs_nonneg _) (by positivity)
-  nlinarith [mul_le_mul_of_nonneg_right ha2 (sq_nonneg u),
-    mul_le_mul_of_nonneg_right hd2 (sq_nonneg v),
-    mul_le_mul_of_nonneg_right hb2 (add_nonneg (sq_nonneg u) (sq_nonneg v))]
-
 /-- **A Lipschitz constant for the gradient.** If the diagonal entries of the Hessian matrix of
 `A x + B y + C x * D y` are bounded by `Ma` and `Md` in absolute value at every point, and the
 off-diagonal entry by `Mb`, its gradient is `(max Ma Md + Mb)`-Lipschitz. -/
@@ -248,11 +261,12 @@ theorem lipschitzWith_gradient_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff
     (hb : ∀ x y, |deriv C x * deriv D y| ≤ Mb)
     (hd : ∀ x y, |deriv (deriv B) y + C x * deriv (deriv D) y| ≤ Md) :
     LipschitzWith (max Ma Md + Mb) (∇ (sumAddProd A B C D)) := by
+  have hG (z : EuclideanSpace ℝ (Fin 2)) := hasFDerivAt_gradField (z := z) hA.contDiffAt
+    hB.contDiffAt hC.contDiffAt hD.contDiffAt
   rw [gradient_sumAddProd (hA.differentiable two_ne_zero) (hB.differentiable two_ne_zero)
     (hC.differentiable two_ne_zero) (hD.differentiable two_ne_zero)]
-  refine lipschitzWith_of_nnNorm_fderiv_le
-    (fun z ↦ (hasFDerivAt_gradField hA hB hC hD z).differentiableAt) fun z ↦ ?_
-  rw [(hasFDerivAt_gradField hA hB hC hD z).fderiv, ← NNReal.coe_le_coe, coe_nnNorm,
+  refine lipschitzWith_of_nnNorm_fderiv_le (fun z ↦ (hG z).differentiableAt) fun z ↦ ?_
+  rw [(hG z).fderiv, ← NNReal.coe_le_coe, coe_nnNorm,
     NNReal.coe_add, NNReal.coe_max]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u ↦ ?_
   have hu : ‖u‖ = √(u 0 ^ 2 + u 1 ^ 2) := by
@@ -278,22 +292,24 @@ theorem lipschitzWith_gradient_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff
 /-- At a critical point where the off-diagonal entry `C' x * D' y` of the Hessian matrix vanishes,
 the Hessian quadratic form is the diagonal form with entries `A'' x + C'' x * D y` and
 `B'' y + C x * D'' y`. -/
-private theorem hessianQuadraticForm_sumAddProd_of_mul_eq_zero (hA : ContDiff ℝ 2 A)
-    (hB : ContDiff ℝ 2 B) (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D)
-    {z : EuclideanSpace ℝ (Fin 2)} (hb : deriv C (z 0) * deriv D (z 1) = 0)
+private theorem hessianQuadraticForm_sumAddProd_of_mul_eq_zero {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
+    (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (u : EuclideanSpace ℝ (Fin 2)) :
     hessianQuadraticForm (sumAddProd A B C D) z u =
       ∑ i, ![deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1),
         deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)] i * u i ^ 2 := by
-  rw [hessianQuadraticForm_sumAddProd hA hB hC hD, hb, Fin.sum_univ_two, Matrix.cons_val_zero,
+  rw [hessianQuadraticForm_sumAddProd z hA hB hC hD, hb, Fin.sum_univ_two, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_zero]
   ring
 
 /-- At a point where the off-diagonal entry vanishes, the Hessian quadratic form is the weighted sum
 of squares with the two diagonal entries as weights, read through the coordinates of the plane. -/
-private theorem hessianQuadraticForm_sumAddProd_eq_comp (hA : ContDiff ℝ 2 A)
-    (hB : ContDiff ℝ 2 B) (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D)
-    {z : EuclideanSpace ℝ (Fin 2)} (hb : deriv C (z 0) * deriv D (z 1) = 0) :
+private theorem hessianQuadraticForm_sumAddProd_eq_comp {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
+    (hb : deriv C (z 0) * deriv D (z 1) = 0) :
     hessianQuadraticForm (sumAddProd A B C D) z =
       (QuadraticMap.weightedSumSquares ℝ ![deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1),
         deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)]).comp
@@ -305,14 +321,15 @@ private theorem hessianQuadraticForm_sumAddProd_eq_comp (hA : ContDiff ℝ 2 A)
 /-- **Nondegenerate critical points of `A x + B y + C x * D y`.** A critical point at which the
 off-diagonal entry `C' x * D' y` of the Hessian matrix vanishes and the diagonal entries
 `A'' x + C'' x * D y` and `B'' y + C x * D'' y` do not is nondegenerate. -/
-theorem isNondegenerateCriticalPoint_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
+theorem isNondegenerateCriticalPoint_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
     (hz : fderiv ℝ (sumAddProd A B C D) z = 0) (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (ha : deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) ≠ 0)
     (hd : deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) ≠ 0) :
     IsNondegenerateCriticalPoint (sumAddProd A B C D) z := by
   refine isNondegenerateCriticalPoint_iff_separatingLeft.2
-    ⟨(contDiff_sumAddProd hA hB hC hD).contDiffAt, hz,
+    ⟨contDiffAt_sumAddProd hA hB hC hD, hz,
       (ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective _).2 fun v w hvw ↦ ?_⟩
   -- The Hessian bilinear form is `⟪hessField z v, w⟫`, and `hessField z` is injective.
   rw [← sub_eq_zero]
@@ -332,8 +349,9 @@ theorem isNondegenerateCriticalPoint_sumAddProd (hA : ContDiff ℝ 2 A) (hB : Co
 /-- **The Morse index of `A x + B y + C x * D y`** at a point where the off-diagonal entry
 `C' x * D' y` of the Hessian matrix vanishes is the number of negative diagonal entries
 `A'' x + C'' x * D y` and `B'' y + C x * D'' y`. -/
-theorem morseIndex_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
+theorem morseIndex_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
     (hb : deriv C (z 0) * deriv D (z 1) = 0) :
     morseIndex (sumAddProd A B C D) z =
       {i | ![deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1),
@@ -344,8 +362,9 @@ theorem morseIndex_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
 
 /-- **Minima of `A x + B y + C x * D y`.** At a point where the off-diagonal entry of the Hessian
 matrix vanishes and the diagonal entries are positive, the Morse index is `0`. -/
-theorem morseIndex_sumAddProd_eq_zero (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
+theorem morseIndex_sumAddProd_eq_zero {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
     (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (ha : 0 < deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1))
     (hd : 0 < deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) :
@@ -356,8 +375,9 @@ theorem morseIndex_sumAddProd_eq_zero (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ
 
 /-- **Saddles of `A x + B y + C x * D y`.** At a point where the off-diagonal entry of the Hessian
 matrix vanishes and the diagonal entries have opposite signs, the Morse index is `1`. -/
-theorem morseIndex_sumAddProd_eq_one (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
+theorem morseIndex_sumAddProd_eq_one {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
     (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (had : (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
       (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) < 0) :
@@ -369,8 +389,9 @@ theorem morseIndex_sumAddProd_eq_one (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 
 
 /-- **Maxima of `A x + B y + C x * D y`.** At a point where the off-diagonal entry of the Hessian
 matrix vanishes and the diagonal entries are negative, the Morse index is `2`. -/
-theorem morseIndex_sumAddProd_eq_two (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
-    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
+theorem morseIndex_sumAddProd_eq_two {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
     (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (ha : deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) < 0)
     (hd : deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) < 0) :

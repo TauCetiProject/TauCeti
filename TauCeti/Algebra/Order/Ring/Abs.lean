@@ -23,7 +23,9 @@ for the signs `u = (-1) ^ k`. Two integers whose casts into a strictly ordered r
 `1` are equal (`TauCeti.eq_of_abs_intCast_sub_lt_one`), so two shifts closer than `1` from a common
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
 
-Everything is stated for any linearly ordered ring, commutative or not.
+Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc Md`
+(`TauCeti.abs_add_mul_le`). Everything is stated for any linearly ordered ring, commutative or
+not.
 -/
 
 public section
@@ -102,5 +104,13 @@ theorem eq_of_add_eq_intCast_of_abs_sub_lt_one {R : Type*} [Ring R] [LinearOrder
     rwa [← h1, ← h2, add_sub_add_left_eq_sub]
   subst hmeq
   exact add_left_cancel (h1.trans h2.symm)
+
+/-- The bound of `a + c * d` from bounds of `a`, `c` and `d`. -/
+theorem abs_add_mul_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {a c d Ma Mc Md : R} (ha : |a| ≤ Ma) (hc : |c| ≤ Mc) (hd : |d| ≤ Md) :
+    |a + c * d| ≤ Ma + Mc * Md :=
+  (abs_add_le _ _).trans (add_le_add ha (by
+    rw [abs_mul]
+    exact mul_le_mul hc hd (abs_nonneg _) ((abs_nonneg _).trans hc)))
 
 end TauCeti

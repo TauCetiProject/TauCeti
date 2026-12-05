@@ -58,6 +58,13 @@ It also records that `|p| * (C₀ * (Lam / lam)) ≤ A` follows from
 `|p| ≤ A / (C₀ + 1) * (lam / Lam)`, the choice of exponent range in an estimate where `p` is
 multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
 
+It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
+`|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`), and the norm bound for a symmetric `2 × 2` matrix:
+with diagonal entries bounded by `m` and off-diagonal entry bounded by `M`,
+`(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)`
+(`TauCeti.add_mul_sq_add_add_mul_sq_le`), since the matrix is its diagonal part plus `b` times the
+swap of the two coordinates.
+
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
 
@@ -653,6 +660,36 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
   rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- A quotient with positive denominator `q` is bounded by `c` in absolute value as soon as its
+numerator is bounded by `c * q`. -/
+theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
+  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
+  exact h
+
+/-- **The norm of a symmetric `2 × 2` matrix.** If the diagonal entries `a`, `d` are bounded by `m`
+and the off-diagonal entry `b` by `M` in absolute value, the matrix has norm at most `m + M`: it is
+its diagonal part plus `b` times the swap of the two coordinates. -/
+theorem add_mul_sq_add_add_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a b d m M : α} (hm : 0 ≤ m) (hM : 0 ≤ M) (ha : |a| ≤ m) (hb : |b| ≤ M) (hd : |d| ≤ m)
+    (u v : α) : (a * u + b * v) ^ 2 + (b * u + d * v) ^ 2 ≤ (m + M) ^ 2 * (u ^ 2 + v ^ 2) := by
+  have ha2 : a ^ 2 ≤ m ^ 2 := sq_le_sq' (by linarith [neg_abs_le a]) ((le_abs_self a).trans ha)
+  have hd2 : d ^ 2 ≤ m ^ 2 := sq_le_sq' (by linarith [neg_abs_le d]) ((le_abs_self d).trans hd)
+  have hb2 : b ^ 2 ≤ M ^ 2 := sq_le_sq' (by linarith [neg_abs_le b]) ((le_abs_self b).trans hb)
+  have hcross : |b * (a + d)| ≤ M * (2 * m) := by
+    rw [abs_mul]
+    exact mul_le_mul hb ((abs_add_le a d).trans (by linarith)) (abs_nonneg _) hM
+  have huv : |2 * (u * v)| ≤ u ^ 2 + v ^ 2 := by
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg (u + v), sq_nonneg (u - v)]
+  have hmixed : b * (a + d) * (2 * (u * v)) ≤ M * (2 * m) * (u ^ 2 + v ^ 2) :=
+    (le_abs_self _).trans <| by
+      rw [abs_mul]
+      exact mul_le_mul hcross huv (abs_nonneg _) (by positivity)
+  nlinarith [mul_le_mul_of_nonneg_right ha2 (sq_nonneg u),
+    mul_le_mul_of_nonneg_right hd2 (sq_nonneg v),
+    mul_le_mul_of_nonneg_right hb2 (add_nonneg (sq_nonneg u) (sq_nonneg v))]
 
 end TauCeti
 
