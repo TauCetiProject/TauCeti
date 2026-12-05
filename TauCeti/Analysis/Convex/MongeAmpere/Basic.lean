@@ -52,7 +52,7 @@ On `D` the subdifferential is the gradient, so `MA_f(s) = μ(∇f(s ∩ D))`. Th
 change of variables formula along the gradient
 (`TauCeti.withDensity_image_gradient_eq_setLIntegral`): on a set where the subdifferential is the
 single gradient `∇f x` and has a positive derivative `H x`, the gradient is injective where `H x`
-is nondegenerate (`TauCeti.apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le`) and maps
+is nondegenerate (`TauCeti.apply_sub_eq_zero_of_isLittleO_subdifferentialNhds`) and maps
 the set where `H x` is degenerate to a null set. The Hessian of a convex function is positive
 (`TauCeti.isPositive_of_hasFDerivAt_gradient`).
 
@@ -542,12 +542,12 @@ subdifferential of `f` is the single gradient `∇F x`, with the expansion
 `y' = ∇F x + H x (x' - x) + o(‖x' - x‖)`, and `det (H x) ≠ 0`. If two such points `x₁ ≠ x₂` had
 the same gradient, it would be a subgradient along the segment between them, and the expansion
 at `x₁` would vanish in the direction `x₂ - x₁`
-(`apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le`). -/
+(`apply_sub_eq_zero_of_isLittleO_subdifferentialNhds`). -/
 theorem injOn_gradient_inter_setOf_det_ne_zero (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     {H : E → E →L[ℝ] E} {t : Set E}
     (hP : ∀ x ∈ t, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖) :
+      (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) :
     InjOn (∇ fun x' => (f x').toReal) (t ∩ {x | (H x).det ≠ 0}) := by
   intro x₁ hx₁ x₂ hx₂ hg
   by_contra hne
@@ -557,7 +557,7 @@ theorem injOn_gradient_inter_setOf_det_ne_zero (hf : Convex ℝ {p : E × ℝ | 
     rw [hg, (hP x₂ hx₂.1).1]; exact mem_singleton _
   refine hx₁.2 (LinearMap.det_eq_zero_iff_ker_ne_bot.2 ((Submodule.ne_bot_iff _).2
     ⟨x₂ - x₁, LinearMap.mem_ker.2 ?_, sub_ne_zero.2 (Ne.symm hne)⟩))
-  exact apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le hf hy₁ hy₂ (hP x₁ hx₁.1).2
+  exact apply_sub_eq_zero_of_isLittleO_subdifferentialNhds hf hy₁ hy₂ (hP x₁ hx₁.1).2
 
 /-- **Change of variables along the gradient of a convex function.** Let `f : E → EReal` be convex,
 with real representative `F x = (f x).toReal`, and let `t` be a set at each point of
@@ -565,21 +565,21 @@ which the subdifferential of `f` is the single gradient `∇F x`, with the expan
 `y' = ∇F x + H x (x' - x) + o(‖x' - x‖)` for a positive `H x`, and suppose the part of `t` where
 `det (H x) ≠ 0` is measurable. Then `∫_{∇F(t)} g dμ = ∫_t det (H x) g (∇F x) dμ` for
 every additive Haar measure `μ`. The gradient is injective on the nondegenerate part of `t`, by
-`apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le`, and maps the degenerate part to a
+`apply_sub_eq_zero_of_isLittleO_subdifferentialNhds`, and maps the degenerate part to a
 null set. -/
 theorem withDensity_image_gradient_eq_setLIntegral
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {H : E → E →L[ℝ] E} {t : Set E}
     (htZ : MeasurableSet (t ∩ {x | (H x).det ≠ 0}))
     (hP : ∀ x ∈ t, subdifferential (innerₗ E) f x = {(∇ fun x' => (f x').toReal) x} ∧
-      (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - (∇ fun x' => (f x').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+      (H x).IsPositive ∧ (fun p : E × E => p.2 - (∇ fun x' => (f x').toReal) x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     (g : E → ℝ≥0∞) :
     μ.withDensity g ((∇ fun x' => (f x').toReal) '' t) =
       ∫⁻ x in t, ENNReal.ofReal (H x).det * g ((∇ fun x' => (f x').toReal) x) ∂μ := by
   set G := ∇ fun x' => (f x').toReal
   set Z := t ∩ {x | (H x).det ≠ 0}
   have hder : ∀ s ⊆ t, ∀ x ∈ s, HasFDerivWithinAt G (H x) s x := fun s hs x hx =>
-    hasFDerivWithinAt_gradient_toReal_of_forall_mem_subdifferential_norm_sub_le
+    hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds
       (fun x' hx' => by rw [(hP x' (hs hx')).1]; exact mem_singleton _) (hP x (hs hx)).2.2
   have hinj : InjOn G Z :=
     injOn_gradient_inter_setOf_det_ne_zero hf fun x hx => ⟨(hP x hx).1, (hP x hx).2.2⟩
@@ -627,16 +627,17 @@ theorem mongeAmpereMeasure_eq_withDensity_det (hf : Convex ℝ {p : E × ℝ | f
   -- On `D` every subgradient is the gradient, so the subdifferential at `x ∈ D` is `{G x}`, with
   -- the expansion `y' = G x + DG x (x' - x) + o(‖x' - x‖)`, and `DG x` is positive.
   have hP : ∀ x ∈ D, subdifferential (innerₗ E) f x = {G x} ∧ (fderiv ℝ G x).IsPositive ∧
-      ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - G x - fderiv ℝ G x (x' - x)‖ ≤ ε * ‖x' - x‖ := by
+      (fun p : E × E => p.2 - G x - fderiv ℝ G x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
     intro x hx
-    have hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - G x - fderiv ℝ G x (x' - x)‖ ≤ ε * ‖x' - x‖ := fun ε hε => by
-      filter_upwards [(hH x hx).isLittleO.bound hε, isOpen_interior.mem_nhds hx]
-        with x' hx' hx'D y' hy'
-      rwa [← gradient_toReal_eq_of_mem_subdifferential hy' (mem_interior_iff_mem_nhds.1 hx'D)
-        (hd x' hx'D)]
-    refine ⟨subdifferential_eq_singleton_gradient_of_forall_mem_subdifferential_norm_sub_le
+    have hexp : (fun p : E × E => p.2 - G x - fderiv ℝ G x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
+      refine ((hH x hx).isLittleO.comp_tendsto tendsto_fst_subdifferentialNhds).congr'
+        (eventually_subdifferentialNhds.2 ?_) EventuallyEq.rfl
+      filter_upwards [isOpen_interior.mem_nhds hx] with x' hx'D y' hy'
+      rw [Function.comp_apply, ← gradient_toReal_eq_of_mem_subdifferential hy'
+        (mem_interior_iff_mem_nhds.1 hx'D) (hd x' hx'D)]
+    refine ⟨subdifferential_eq_singleton_gradient_of_isLittleO_subdifferentialNhds
       (eventually_nonempty_subdifferential hf hbot (mem_interior_iff_mem_nhds.1 hx)) hexp, ?_, hexp⟩
     exact (ContinuousLinearMap.isPositive_toLinearMap_iff _).1 (isPositive_of_hasFDerivAt_gradient
       hf hbot hx (eventually_of_mem (isOpen_interior.mem_nhds hx) hd) (hH x hx))

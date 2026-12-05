@@ -142,11 +142,7 @@ theorem sectionClassicalPrincipalSymbol_smul_left
     (smul_mem_sectionClassicalPseudodifferentialOperators hP g) ξ (g x)
     fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
   -- The entries of `g P` are those of `P` multiplied by `g` on the left.
-  have hentry : sectionEntry t ψ hψ v t' χ hχ ℓ (g • P) =
-      LinearMap.mulLeft ℂ g ∘ₗ sectionEntry t ψ hψ v t' χ hχ ℓ P := by
-    ext f y
-    simp [mul_left_comm]
-  rw [hentry, classicalPrincipalSymbol_mulLeft_comp
+  rw [sectionEntry_smul, classicalPrincipalSymbol_mulLeft_comp
     ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ)]
 
 /-- **Multiplication on the right.** For a complex-valued smooth function `g`, the principal symbol
@@ -161,11 +157,7 @@ theorem sectionClassicalPrincipalSymbol_comp_smul
     (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP g) ξ (g x)
     fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
   -- The entries of `P g` are those of `P` composed with the multiplication by `g`.
-  have hentry : sectionEntry t ψ hψ v t' χ hχ ℓ (P ∘ₗ (g • LinearMap.id)) =
-      sectionEntry t ψ hψ v t' χ hχ ℓ P ∘ₗ LinearMap.mulLeft ℂ g := by
-    ext f y
-    simp [mul_smul]
-  rw [hentry, classicalPrincipalSymbol_comp_mulLeft
+  rw [sectionEntry_comp_smul, classicalPrincipalSymbol_comp_mulLeft
     ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ), mul_comm]
 
 /-! ### Composition -/
