@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
