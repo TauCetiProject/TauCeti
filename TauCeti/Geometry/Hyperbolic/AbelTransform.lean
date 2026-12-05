@@ -163,7 +163,7 @@ theorem abelTransform_eq_integral_Ioi_abs {m : ℕ} (hm : m ≠ 0) (F : ℝ → 
     fun t _ ↦ (hasDerivAt_cosh t).hasDerivWithinAt
   have hinj : InjOn cosh (Ioi |s|) :=
     cosh_injOn.mono fun t ht ↦ (abs_nonneg s).trans (le_of_lt ht)
-  rw [abelTransform_eq_integral_Ioi_cosh hm, ← cosh_image_Ioi_abs,
+  rw [abelTransform_eq_integral_Ioi_cosh hm, ← image_cosh_Ioi_abs,
     integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hinj]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_

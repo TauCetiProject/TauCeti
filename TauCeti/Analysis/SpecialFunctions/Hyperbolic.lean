@@ -62,7 +62,7 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Real.cosh_add_le_exp_abs_mul_cosh` — `cosh (x + y) ≤ exp |y| * cosh x`: a shift by `y` changes
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
-* `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.cosh_image_Ioi_abs` — for
+* `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
   `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
   `(|s|, ∞)` onto `(cosh s, ∞)`.
 * `Real.hasDerivAt_log_cosh`, `Real.abs_sub_log_two_le_log_cosh` and `Real.log_cosh_le_abs` —
@@ -435,7 +435,7 @@ theorem abs_le_arcosh_iff {s u : ℝ} (hu : 1 ≤ u) : |s| ≤ arcosh u ↔ cosh
   conv_rhs => rw [← cosh_arcosh hu, cosh_le_cosh, abs_of_nonneg (arcosh_nonneg hu)]
 
 /-- The hyperbolic cosine maps `(|s|, ∞)` onto `(cosh s, ∞)`. -/
-theorem cosh_image_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) := by
+theorem image_cosh_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) := by
   rw [← cosh_abs s]
   exact continuous_cosh.continuousOn.image_Ioi_of_strictMonoOn
     (cosh_strictMonoOn.mono (Set.Ici_subset_Ici.2 (abs_nonneg s))) tendsto_cosh_atTop

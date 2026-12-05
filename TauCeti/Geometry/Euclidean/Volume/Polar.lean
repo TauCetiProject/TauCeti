@@ -73,9 +73,9 @@ from Mathlib's Lebesgue differentiation theorem on the line,
 * `TauCeti.integral_eq_integral_Ioi_setIntegral_sphere`,
   `TauCeti.setIntegral_ball_eq_integral_Ioo_setIntegral_sphere`: Bochner polar integration over
   the whole space and over balls.
-* `TauCeti.integral_fun_norm_euclideanSpace`, `TauCeti.integral_fun_sum_sq`: Mathlib's polar
-  coordinates for radial integrands on `EuclideanSpace ℝ (Fin n)` and on `Fin n → ℝ`, with the
-  explicit constant `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`:
+* `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul`, `TauCeti.integral_fun_sum_sq`: Mathlib's
+  polar coordinates for radial integrands on an `n`-dimensional inner product space and on
+  `Fin n → ℝ`, with the explicit constant `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`:
   `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`.
 * `TauCeti.integral_Ioi_pow_smul_comp_add_sq`: the substitution `u = c + r² k / 2` in such a
   radial integral.
@@ -404,30 +404,32 @@ theorem locallyIntegrableOn_Ioi_setAverage_sphere [Nontrivial E] (c : E) {f : E 
 
 /-! ### Radial integrands on `ℝⁿ` -/
 
-/-- **Polar coordinates** in `ℝⁿ` with the explicit area `|Sⁿ⁻¹|` of the unit sphere:
+/-- **Polar coordinates** for a radial integrand on a finite-dimensional real inner product space
+`E` of dimension `n ≥ 1`, with the explicit area `|Sⁿ⁻¹|` of the unit sphere:
 `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`. -/
-theorem integral_fun_norm_euclideanSpace {n : ℕ} (hn : n ≠ 0) (f : ℝ → F) :
-    ∫ x : EuclideanSpace ℝ (Fin n), f ‖x‖ =
-      roundSphereVolume (n - 1) • ∫ y in Ioi (0 : ℝ), y ^ (n - 1) • f y := by
-  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
+theorem integral_fun_norm_eq_roundSphereVolume_smul [Nontrivial E] (f : ℝ → F) :
+    ∫ x : E, f ‖x‖ =
+      roundSphereVolume (finrank ℝ E - 1) • ∫ y in Ioi (0 : ℝ), y ^ (finrank ℝ E - 1) • f y := by
   -- The area of the unit sphere is `n` times the volume of the unit ball.
-  have hS : (n : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1) =
-      roundSphereVolume (n - 1) := by
-    have h := euclideanHausdorffMeasure_sphere_zero_one (E := EuclideanSpace ℝ (Fin n))
+  have hS : (finrank ℝ E : ℝ) * volume.real (ball (0 : E) 1) =
+      roundSphereVolume (finrank ℝ E - 1) := by
+    have h := euclideanHausdorffMeasure_sphere_zero_one (E := E)
     rw [euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume
-      (by rw [finrank_euclideanSpace_fin]; omega), finrank_euclideanSpace_fin] at h
+      (Nat.sub_add_cancel finrank_pos).symm] at h
     rw [measureReal_def, ← ENNReal.toReal_natCast, ← ENNReal.toReal_mul, ← h,
       ENNReal.toReal_ofReal (roundSphereVolume_pos _).le]
-  rw [integral_fun_norm_addHaar volume f, finrank_euclideanSpace_fin, ← hS, mul_smul,
-    Nat.cast_smul_eq_nsmul]
+  rw [integral_fun_norm_addHaar volume f, ← hS, mul_smul, Nat.cast_smul_eq_nsmul]
 
 /-- **Polar coordinates** on `Fin n → ℝ` for an integrand depending on the squared Euclidean norm
 `∑ vᵢ²`: `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`. -/
 theorem integral_fun_sum_sq {n : ℕ} (hn : n ≠ 0) (G : ℝ → F) :
     ∫ v : Fin n → ℝ, G (∑ i, v i ^ 2) =
       roundSphereVolume (n - 1) • ∫ r in Ioi (0 : ℝ), r ^ (n - 1) • G (r ^ 2) := by
-  rw [← (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin n)).integral_comp',
-    ← integral_fun_norm_euclideanSpace hn (fun r ↦ G (r ^ 2))]
+  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
+  have h := integral_fun_norm_eq_roundSphereVolume_smul (E := EuclideanSpace ℝ (Fin n))
+    (fun r ↦ G (r ^ 2))
+  rw [finrank_euclideanSpace_fin] at h
+  rw [← (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin n)).integral_comp', ← h]
   simp [EuclideanSpace.real_norm_sq_eq]
 
 /-- The substitution `u = c + r² k / 2` in a radial integral of degree `m - 1`: for `m ≥ 1` and
