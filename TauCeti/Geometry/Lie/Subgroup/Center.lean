@@ -65,7 +65,9 @@ nontrivial monodromy.
   `𝔷(𝔤) = 0`.
 * `TauCeti.Lie.mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self` and
   `TauCeti.Lie.ker_continuousAdjointRepresentation`: the kernel of the adjoint representation of
-  any Lie group is the centralizer of its identity component.
+  any Lie group is the centralizer of its identity component;
+  `TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer` is the same statement for the
+  adjoint action on the tangent space at the identity.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_connectedComponentOfOne` and
   `TauCeti.Lie.lieSubalgebraOfSubgroup_centralizer_connectedComponent_one`: the identity
   component has Lie algebra `𝔤`, and its centralizer has Lie algebra `𝔷(𝔤)`.
@@ -147,6 +149,25 @@ theorem ker_continuousAdjointRepresentation :
     mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self (I := I),
     ContRepresentation.toMonoidHom_apply, ContinuousLinearMap.ext_iff]
   simp
+
+/-- **The kernel of the adjoint action on the tangent space at the identity is the centralizer of
+the identity component**: `Ad_g` is the identity of `GroupLieAlgebra I G` exactly when `g`
+centralizes `G⁰`. This is
+`TauCeti.Lie.mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self` read through
+evaluation of left-invariant derivations at the identity. -/
+theorem adjointContinuousLinearMap_eq_id_iff_mem_centralizer (g : G) :
+    adjointContinuousLinearMap (I := I) g = ContinuousLinearMap.id ℝ (GroupLieAlgebra I G) ↔
+      g ∈ Subgroup.centralizer (connectedComponent (1 : G)) := by
+  rw [mem_centralizer_connectedComponent_one_iff_forall_Ad_apply_eq_self (I := I)]
+  have hint := ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)
+  refine ⟨fun h X ↦ (leftInvariantDerivationLieEquivGroupLieAlgebra hint).injective ?_,
+    fun h ↦ ContinuousLinearMap.ext fun a ↦ ?_⟩
+  · simp only [LieEquiv.coe_toLieHom, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+      tangentAd_apply, h, ContinuousLinearMap.id_apply]
+  · have hX := leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g
+      ((leftInvariantDerivationLieEquivGroupLieAlgebra hint).symm a)
+    rw [h, LieEquiv.apply_symm_apply, tangentAd_apply] at hX
+    exact hX.symm
 
 /-- **The Lie algebra of the centralizer of the identity component is the centre of the Lie
 algebra.** The centralizer `C_G(G⁰)` is the kernel of the adjoint representation

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 import TauCeti.Geometry.Manifold.Algebra.SMul
@@ -28,7 +29,9 @@ on its `G`-valued transition functions `b ↦ e.coordChange e' b 1`: when multip
 of the base sets (`TauCeti.PrincipalBundle.contMDiffFiberBundle_iff`).
 
 Two points of the total space over the same base point differ by the right action
-(`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`).
+(`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`). Hence a locally constant function on the
+total space invariant under the right action is constant over a preconnected base
+(`TauCeti.PrincipalBundle.exists_eq_const_of_isLocallyConstant_of_apply_op_smul`).
 
 For the charts through the fibre, the right action and the division map are smooth. The action
 is `C^n` when multiplication of `G` is (`ContMDiff.totalSpaceMk_smul`), and the division map
@@ -203,6 +206,30 @@ theorem exists_op_smul_eq_of_proj_eq {x y : ManifoldTotalSpace G P}
   simp only [ManifoldTotalSpace.proj_homeomorph] at h
   subst h
   exact ⟨division G p q, by rw [ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
+
+/-- **An invariant locally constant function on the total space is constant over a preconnected
+base.** A function invariant under the right action is constant along the fibres, which are the
+orbits of the action (`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`), so it is the
+pullback of a function on the base. That function is locally constant because the projection is a
+quotient map. -/
+theorem exists_eq_const_of_isLocallyConstant_of_apply_op_smul [PreconnectedSpace B] {α : Type*}
+    [Nonempty α] {f : ManifoldTotalSpace G P → α} (hf : IsLocallyConstant f)
+    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = f x) :
+    ∃ c : α, f = fun _ ↦ c := by
+  have hsurj := ManifoldTotalSpace.proj_surjective G P
+  -- `f` is constant along the fibres, so it is the pullback of `f ∘ s` for any section `s`.
+  have hfib (x : ManifoldTotalSpace G P) :
+      f (Function.surjInv hsurj (ManifoldTotalSpace.proj G P x)) = f x := by
+    obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (y := x) (Function.surjInv_eq hsurj _)
+    exact (hfg g _).symm.trans (congrArg f hg)
+  have hq : Topology.IsQuotientMap (ManifoldTotalSpace.proj G P) :=
+    (FiberBundle.isQuotientMap_proj G P).comp (ManifoldTotalSpace.homeomorph G P).symm.isQuotientMap
+  have hh : IsLocallyConstant (f ∘ Function.surjInv hsurj) := fun s ↦ by
+    rw [← hq.isOpen_preimage, ← preimage_comp, Function.comp_assoc,
+      show f ∘ Function.surjInv hsurj ∘ ManifoldTotalSpace.proj G P = f from funext hfib]
+    exact hf s
+  obtain ⟨c, hc⟩ := hh.exists_eq_const
+  exact ⟨c, funext fun x ↦ (hfib x).symm.trans (congrFun hc _)⟩
 
 section SmoothAction
 
