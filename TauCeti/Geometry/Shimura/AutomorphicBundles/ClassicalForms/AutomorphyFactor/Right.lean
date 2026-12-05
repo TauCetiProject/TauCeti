@@ -249,18 +249,21 @@ def rightChangeFrameSectionsEquiv (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ)
 theorem rightChangeFrameSectionsEquiv_apply (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ)
     (b : X → H) (f : J.rightSections R V) (x : X) :
     (J.rightChangeFrameSectionsEquiv b f : X → V) x = (b x)⁻¹ • (f : X → V) x := by
-  -- Rewrite through the equality transport between the two section submodules.
+  -- `erw` unfolds `rightSections` in the subtype instances to match the section API;
+  -- `rw` and `simp` cannot match these instances at their default transparency.
   erw [rightChangeFrameSectionsEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     changeFrameSectionsEquiv_apply]
-  rfl
+  simp only [Pi.inv_apply]
 
 @[simp]
 theorem rightChangeFrameSectionsEquiv_symm_apply (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ)
     (b : X → H) (f : (J.changeFrame (op ∘ b)).rightSections R V) (x : X) :
     ((J.rightChangeFrameSectionsEquiv b).symm f : X → V) x = b x • (f : X → V) x := by
+  -- As above, `erw` unfolds the `rightSections` subtype instances so that the section
+  -- evaluation and equality-transport lemmas match, unlike `rw` or `simp`.
   erw [rightChangeFrameSectionsEquiv, LinearEquiv.symm_trans_apply,
     changeFrameSectionsEquiv_symm_apply, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
-  simp
+  simp only [Pi.inv_apply, inv_inv]
 
 end FrameSections
 
