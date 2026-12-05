@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Periodic
 public import TauCeti.Analysis.Complex.Fuchsian.LimitSet
 public import TauCeti.NumberTheory.Modular.CycleGroup
+import TauCeti.Data.List.Rotate
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
@@ -94,10 +95,12 @@ theorem boundaryWord_def (n : List ℕ) : boundaryWord n = (hjMatrix n : PSL(2, 
 theorem boundaryWord_nil : boundaryWord [] = 1 := by
   simp [boundaryWord_def]
 
+@[simp]
 theorem boundaryWord_cons (a : ℕ) (n : List ℕ) :
     boundaryWord (a :: n) = (T : PSL(2, ℤ)) ^ (a : ℤ) * S * boundaryWord n := by
   simp [boundaryWord_def, hjStepMatrix_def]
 
+@[simp]
 theorem boundaryWord_append (n n' : List ℕ) :
     boundaryWord (n ++ n') = boundaryWord n * boundaryWord n' := by
   simp [boundaryWord_def]
@@ -217,15 +220,6 @@ theorem psl2zToPSL2R_halfTurn_smul_coe (c : ℤ) {x : ℝ} (hx : x ≠ c) :
     field_simp
     ring
 
-/-- The rotation `n.rotate k` starts with the digit `n[k]`, and rotating once more moves that
-digit to the end. -/
-private theorem exists_rotate_eq_cons {k : ℕ} (hk : k < n.length) :
-    ∃ L, n.rotate k = n[k] :: L ∧ n.rotate (k + 1) = L ++ [n[k]] := by
-  have h : n.rotate k = n[k] :: (n.drop (k + 1) ++ n.take k) := by
-    simp only [List.rotate_eq_drop_append_take hk.le, List.drop_eq_getElem_cons hk,
-      List.cons_append]
-  exact ⟨_, h, by rw [← List.rotate_rotate, h]; simp⟩
-
 /-- The step `w_(k+1) ↦ w_(k+2)` for any function `f` of the cycle satisfying the
 continued-fraction recursion with positive values: `S_(k+1) (N_k + f(n.rotate k)) =
 N_(k+1) + f(n.rotate (k + 1))`. -/
@@ -236,7 +230,9 @@ private theorem halfTurn_smul_sum_take_add_rotate {f : List ℕ → ℝ}
     psl2zToPSL2R (halfTurn (n.take (k + 1)).sum) •
         ((((n.take k).sum : ℝ) + f (n.rotate k) : ℝ) : OnePoint ℝ) =
       ((((n.take (k + 1)).sum : ℝ) + f (n.rotate (k + 1)) : ℝ) : OnePoint ℝ) := by
-  obtain ⟨L, hL, hL'⟩ := exists_rotate_eq_cons hk
+  have hL := List.rotate_eq_getElem_cons_drop_append_take hk
+  have hL' := List.rotate_add_one_eq_drop_append_take_append_getElem hk
+  generalize n.drop (k + 1) ++ n.take k = L at hL hL'
   have hb' : ∀ x ∈ n[k] :: L, 2 ≤ x := fun x hx ↦ hb x (List.mem_rotate.1 (hL ▸ hx))
   have hpos := hf0 (L ++ [n[k]]) (by simp) fun x hx ↦ hb x (List.mem_rotate.1 (hL' ▸ hx))
   rw [hL, hL', hf _ _ hb', List.sum_take_succ _ _ hk]
@@ -294,7 +290,8 @@ theorem sum_take_add_hjPeriodicEval_rotate_mem_Ioo (hn : AdmissibleCycle n) {k :
     (hk : k < n.length) :
     ((n.take k).sum + hjPeriodicEval (n.rotate k) : ℝ) ∈
       Set.Ioo (((n.take (k + 1)).sum : ℝ) - 1) (n.take (k + 1)).sum := by
-  obtain ⟨L, hL, -⟩ := exists_rotate_eq_cons hk
+  have hL := List.rotate_eq_getElem_cons_drop_append_take hk
+  generalize n.drop (k + 1) ++ n.take k = L at hL
   have hn' := (admissibleCycle_rotate_iff n k).2 hn
   rw [hL] at hn' ⊢
   have hb : ∀ x ∈ n[k] :: L, 2 ≤ x := fun x hx ↦ hn'.two_le hx

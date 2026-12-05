@@ -485,9 +485,7 @@ theorem map_conj_cycleGroup_rotate {r : ℕ} (hr : r ≤ n.length) :
   | succ r ih =>
     have hr' : r < n.length := by omega
     obtain ⟨t, ht⟩ : ∃ t, n.rotate r = n[r] :: t :=
-      ⟨n.drop (r + 1) ++ n.take r, by
-        rw [List.rotate_eq_drop_append_take hr'.le, List.drop_eq_getElem_cons hr',
-          List.cons_append]⟩
+      ⟨_, List.rotate_eq_getElem_cons_drop_append_take hr'⟩
     rw [← List.rotate_rotate, ht, List.rotate_cons_succ, List.rotate_zero,
       ← map_conj_cycleGroup_cons, ← ht, ← ih hr'.le, Subgroup.map_map, List.sum_take_succ _ _ hr']
     congr 1
