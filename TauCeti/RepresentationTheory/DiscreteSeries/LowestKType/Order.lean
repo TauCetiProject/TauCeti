@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
-public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import Mathlib.Data.Int.Interval
 
 /-!
@@ -31,19 +31,33 @@ open Finset
 
 namespace TauCeti
 
+/-- For an injective `l : n → ℤ` whose values all have the same parity, at most `(l a - l b) / 2`
+indices have `l`-values in `[l b, l a)`. -/
+private theorem two_mul_card_filter_Ico_le {n : Type*} [Fintype n] {l : n → ℤ}
+    (hl : Function.Injective l) (hpar : ∀ a b, Even (l a - l b)) {a b : n} (hab : l b ≤ l a) :
+    2 * ((univ.filter fun c ↦ l b ≤ l c ∧ l c < l a).card : ℤ) ≤ l a - l b := by
+  classical
+  -- Each index `c` in the range and each `i < 2` give the value `l c + i` in `[l b, l a)`;
+  -- distinct pairs give distinct values because the `l c` are distinct and of the same parity.
+  have hinj : ((univ.filter fun c ↦ l b ≤ l c ∧ l c < l a) ×ˢ (univ : Finset (Fin 2))).card ≤
+      (Finset.Ico (l b) (l a)).card :=
+    card_le_card_of_injOn (fun x ↦ l x.1 + x.2)
+      (fun x hx ↦ by obtain ⟨_, _⟩ := hpar a x.1; simp_all; omega)
+      (fun x _ y _ hxy ↦ by
+        dsimp only at hxy; obtain ⟨_, _⟩ := hpar x.1 y.1
+        exact Prod.ext (hl (by omega)) (Fin.ext (by omega)))
+  simp only [card_product, card_univ, Fintype.card_fin, Int.card_Ico] at hinj; omega
+
 /-- `paramAddRho l` strictly preserves the order of `l` for every `l : n → ℤ`. -/
 theorem paramAddRho_lt_iff {n : Type*} [Fintype n] (l : n → ℤ) (i j : n) :
     paramAddRho l i < paramAddRho l j ↔ l i < l j := by
   have hfwd {a b : n} (hab : l a < l b) : paramAddRho l a < paramAddRho l b := by
-    have hlt : (univ.filter fun c ↦ True ∧ l c < l a).card <
-        (univ.filter fun c ↦ True ∧ l c < l b).card :=
-      card_lt_card ⟨fun c hc ↦ by simp_all [lt_trans _ hab],
-        fun h ↦ lt_irrefl (l a) (mem_filter.mp (h (mem_filter.mpr ⟨mem_univ a, trivial, hab⟩))).2.2⟩
-    have hgt : (univ.filter fun c ↦ True ∧ l b < l c).card <
-        (univ.filter fun c ↦ True ∧ l a < l c).card :=
-      card_lt_card ⟨fun c hc ↦ by simp_all [lt_trans hab],
-        fun h ↦ lt_irrefl (l b) (mem_filter.mp (h (mem_filter.mpr ⟨mem_univ b, trivial, hab⟩))).2.2⟩
-    simp only [paramAddRho_def, twoRhoOn_def]; omega
+    -- `twoRhoOn` for the universal relation increases by at least one, since `b` itself lies in
+    -- `(l a, l b]`.
+    have h := twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hab.le
+    have hb : 0 < (univ.filter fun c ↦ True ∧ l a < l c ∧ l c ≤ l b).card :=
+      card_pos.mpr ⟨b, by simp [hab]⟩
+    simp only [paramAddRho_def]; omega
   refine ⟨fun h ↦ ?_, hfwd⟩
   rcases lt_trichotomy (l i) (l j) with hij | hij | hji
   · exact hij
@@ -65,36 +79,27 @@ theorem isKDominant_lowestKType {n α : Type*} [Fintype n] [DecidableEq α] (s :
   have hab : l b < l a := by simpa using hlt
   let B : Finset n := univ.filter fun c ↦ l b ≤ l c ∧ l c < l a
   let B' : Finset n := univ.filter fun c ↦ l b < l c ∧ l c ≤ l a
+  -- `B'` is `B` with `b` swapped for `a`.
   have hBB' : B'.card = B.card := by
     have h1 : B' = insert a (B.erase b) := by
       ext c; simp only [B', B, mem_insert, mem_erase, mem_filter, mem_univ, true_and]
       grind [hl.eq_iff]
     rw [h1, card_insert_of_notMem (by simp [B]), card_erase_of_mem (by simp [B, hab]),
       Nat.sub_add_cancel (card_pos.mpr ⟨b, by simp [B, hab]⟩)]
-  have h2B : 2 * (B.card : ℤ) ≤ l a - l b := by
-    have hinj : (B ×ˢ (univ : Finset (Fin 2))).card ≤ (Finset.Ico (l b) (l a)).card :=
-      card_le_card_of_injOn (fun x ↦ l x.1 + x.2)
-        (fun x hx ↦ by obtain ⟨_, _⟩ := hpar a x.1; simp_all [B]; omega)
-        (fun x _ y _ hxy ↦ by
-          dsimp only at hxy; obtain ⟨_, _⟩ := hpar x.1 y.1
-          exact Prod.ext (hl (by omega)) (Fin.ext (by omega)))
-    simp only [card_product, card_univ, Fintype.card_fin, Int.card_Ico] at hinj; omega
-  have hrho (r : n → n → Prop) [DecidableRel r] (hr : ∀ c, r a c ↔ r b c) :
-      twoRhoOn l r a - twoRhoOn l r b = ((B.filter (r a)).card : ℤ) + (B'.filter (r a)).card := by
-    have hL : (univ.filter fun c ↦ r a c ∧ l c < l a) =
-        (univ.filter fun c ↦ r b c ∧ l c < l b) ∪ B.filter (r a) := by
-      ext c; simp only [B, mem_union, mem_filter, mem_univ, true_and, ← hr]; grind
-    have hR : (univ.filter fun c ↦ r b c ∧ l b < l c) =
-        (univ.filter fun c ↦ r a c ∧ l a < l c) ∪ B'.filter (r a) := by
-      ext c; simp only [B', mem_union, mem_filter, mem_univ, true_and, ← hr]; grind
-    rw [twoRhoOn_def, twoRhoOn_def, hL, hR,
-      card_union_of_disjoint (disjoint_left.mpr fun c h1 h2 ↦ by simp_all [B]; omega),
-      card_union_of_disjoint (disjoint_left.mpr fun c h1 h2 ↦ by simp_all [B']; omega)]
-    push_cast; ring
-  have htop := hrho (fun _ _ ↦ True) (fun _ ↦ Iff.rfl)
-  have hcomp := hrho (fun x y ↦ s x = s y) (fun _ ↦ by simp [hs])
-  have hle1 := card_filter_le B (s a = s ·); have hle2 := card_filter_le B' (s a = s ·)
-  obtain ⟨_, _⟩ := hpar a b; simp only [filter_true] at htop
+  have h2B : 2 * (B.card : ℤ) ≤ l a - l b := two_mul_card_filter_Ico_le hl hpar hab.le
+  have htop := twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hab.le
+  have hcomp := twoRhoOn_sub_twoRhoOn l (fun x y ↦ s x = s y) (fun _ ↦ by simp [hs]) hab.le
+  simp only [true_and] at htop; change _ = (B.card : ℤ) + B'.card at htop
+  have hle1 : (univ.filter fun c ↦ s a = s c ∧ l b ≤ l c ∧ l c < l a).card ≤ B.card :=
+    card_le_card fun c hc ↦ by simp_all [B]
+  have hle2 : (univ.filter fun c ↦ s a = s c ∧ l b < l c ∧ l c ≤ l a).card ≤ B'.card :=
+    card_le_card fun c hc ↦ by simp_all [B']
+  -- Key inequality: the compact part `2ρ_c` grows from `b` to `a` by at most `2 * #B`, which is
+  -- at most half the growth `(l a - l b) + 2 * #B` of `l + 2ρ`.
+  have hkey : 2 * (twoRhoOn l (fun x y ↦ s x = s y) a - twoRhoOn l (fun x y ↦ s x = s y) b) ≤
+      (l a + twoRhoOn l (fun _ _ ↦ True) a) - (l b + twoRhoOn l (fun _ _ ↦ True) b) := by
+    omega
+  obtain ⟨_, _⟩ := hpar a b
   simp only [lowestKType_def, paramAddRho_def]; omega
 
 end TauCeti
