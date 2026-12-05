@@ -101,20 +101,6 @@ theorem map_smul (f : k →+* k') (hP : P.map f = P') (a : k)
     map f hP (a • z) = f a • map f hP z := by
   simp only [Algebra.smul_def, map_mul, map_algebraMap]
 
-/-- Two ring homomorphisms out of a cyclotomic quotient agree when they agree on scalars and on
-the images of sequence idempotents, dots and crossings. -/
-theorem ringHom_ext {B : Type*} [Semiring B] {g g' : CyclotomicQuiverHeckeAlgebra P n Λ →+* B}
-    (hk : ∀ a, g (algebraMap k _ a) = g' (algebraMap k _ a))
-    (he : ∀ i, g (mkAlgHom (e i)) = g' (mkAlgHom (e i)))
-    (hy : ∀ r, g (mkAlgHom (y r)) = g' (mkAlgHom (y r)))
-    (hpsi : ∀ r, g (mkAlgHom (psi r)) = g' (mkAlgHom (psi r))) : g = g' := by
-  have h : g.comp (mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom =
-      g'.comp (mkAlgHom (Λ := Λ)).toRingHom :=
-    QuiverHeckeAlgebra.ringHom_ext (fun a => by simpa using hk a) he hy hpsi
-  ext z
-  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
-  exact RingHom.congr_fun h z
-
 /-- Changing coefficients along the identity does nothing. -/
 @[simp]
 theorem map_id : map (n := n) (Λ := Λ) (RingHom.id k) P.map_id = RingHom.id _ := by
