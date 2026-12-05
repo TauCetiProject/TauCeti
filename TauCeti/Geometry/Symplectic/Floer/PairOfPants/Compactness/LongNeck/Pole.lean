@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity.Bubble
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 
 /-!
 # The pole `∞` of the output plane at the long-neck end of the capped comparison family
@@ -30,12 +31,12 @@ structure `J₀` outside the disc of radius `2 exp (2π (R + 3))`
 `J₀`-holomorphic there, with area there at most `A + 2 (B₀ + B₁ + B_∞)`.
 
 **The chart at the pole.** Let `λ_R = 4 exp (2π (R + 3))`. The rescaled solution `w ↦ u (λ_R w)`
-is `J₀`-holomorphic outside the disc of radius `1/2` (the Floer equation read through an affine
-map, `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul`), and its
-area there is the area of `u` outside the disc of radius `λ_R / 2`, by the scaling of the area
-density (`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_realChart_add_mul`) and of Lebesgue
-measure. So the expression of `u` in the chart `y ↦ λ_R y⁻¹` at the pole, `w(y) = u (λ_R y⁻¹)`,
-falls under the analysis at `∞` of maps that are `J₀`-holomorphic outside a fixed disc
+is `J₀`-holomorphic outside the disc of radius `1/2` (rescaled pseudoholomorphic maps,
+`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff`), and its area there
+is the area of `u` outside the disc of radius `λ_R / 2`, by the scaling of the area density
+(`TauCeti.SmoothTwoForm.floerEnergyDensity_zero_rescale`) and of Lebesgue measure. So the
+expression of `u` in the chart `y ↦ λ_R y⁻¹` at the pole, `w(y) = u (λ_R y⁻¹)`, falls under the
+analysis at `∞` of maps that are `J₀`-holomorphic outside a fixed disc
 (`IsNondegenerate.exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_update_inv`, in
 the namespace `TauCeti.SmoothTwoForm`), on the disc `‖y‖ < 2`, with a threshold and quanta that
 do not depend on `R`.
@@ -45,8 +46,9 @@ solution read in the end coordinates `z = (s, t)` of the output end translated b
 `ψ_R(z) = φ'_∞(z + (R + 3, 0))`
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Plane`), and its pole is
 `s → ∞`, where `y = φ_∞(z) = 2 exp (-2π (s + i t))` tends to `0`. The two readings agree:
-`λ_R φ_∞(z)⁻¹ = ψ_R(z)` (`TauCeti.Floer.smul_realChart_inv_endChart_inf`). Hence `w ∘ φ_∞` is
-the plane piece, and `w` extends it across its pole.
+`λ_R φ_∞(z)⁻¹ = ψ_R(z)` (`TauCeti.Floer.smul_realChart_inv_endChart_inf`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output`). Hence `w ∘ φ_∞` is the plane
+piece, and `w` extends it across its pole.
 
 ## Main results
 
@@ -57,8 +59,6 @@ the plane piece, and `w` extends it across its pole.
   `J₀`-holomorphic on the disc `‖y‖ < 2`, and along a subsequence these expressions converge in
   `C¹` off finitely many bubbling points, each carrying a mass and a bubble. The pole itself is
   either a point of `C¹` convergence or a bubbling point.
-* `TauCeti.Floer.smul_realChart_inv_endChart_inf`: the pole chart of the output plane, composed
-  with its end chart, is the translated end chart of the output end.
 
 The Floer cylinders breaking off along the necks and the sphere trees at the bubbling points are
 not treated here.
@@ -77,30 +77,7 @@ public section
 
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold Pointwise
-open TauCeti.Complex (realChart realChart_apply)
-
-namespace TauCeti.Floer
-
-/-- **The pole chart of the output plane at the long-neck end.** The end chart
-`φ_∞(z) = 2 exp (-2π z)` of the output end, followed by the chart `y ↦ λ_R y⁻¹` with
-`λ_R = 4 exp (2π (R + 3))`, is the positive end chart of the output end translated by `R + 3`. -/
-theorem smul_realChart_inv_endChart_inf (R : ℝ) (z : ℝ × ℝ) :
-    (4 * Real.exp (2 * Real.pi * (R + 3))) • realChart (fun ζ ↦ ζ⁻¹) (endChart .inf z) =
-      positiveEndChart .inf (z + (R + 3, 0)) := by
-  rw [positiveEndChart_apply, endChart_apply, endChart_apply, realChart_apply,
-    ContinuousLinearEquiv.symm_apply_apply, ← map_smul]
-  congr 1
-  obtain ⟨s, t⟩ := z
-  simp only [Puncture.endSign_inf, Puncture.cylindricalEndLift_inf, Complex.real_smul,
-    Complex.ofReal_mul, Complex.ofReal_exp, Complex.equivRealProdCLM_symm_apply, Prod.smul_mk,
-    Prod.mk_add_mk, smul_eq_mul, add_zero, Complex.ofReal_ofNat, Complex.ofReal_add,
-    Complex.ofReal_neg, Complex.ofReal_one]
-  rw [mul_inv, ← Complex.exp_neg,
-    show ∀ a b : ℂ, 4 * a * (2⁻¹ * b) = 2 * (a * b) from fun a b ↦ by ring, ← Complex.exp_add]
-  congr 2
-  ring
-
-end TauCeti.Floer
+open TauCeti.Complex (realChart)
 
 namespace TauCeti.SmoothTwoForm.Compatible
 
@@ -111,56 +88,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The affine map `w ↦ 0 + c w` of `ℂ`, for real `c`, read in real coordinates, is the scaling by
-`c`. -/
-private theorem realChart_zero_add_ofReal_mul (c : ℝ) :
-    (realChart fun w ↦ 0 + (c : ℂ) * w) = fun z ↦ c • z := funext fun z ↦ by
-  rw [realChart_apply, zero_add, ← Complex.real_smul, map_smul,
-    ContinuousLinearEquiv.apply_symm_apply]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- A map `J₀`-holomorphic at `c • z` gives a map `w ↦ u (c • w)` `J₀`-holomorphic at `z`: the
-case of the zero datum and a real scaling of
-`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul`. -/
-private theorem isComplexLinearMap_perturbedMFDeriv_zero_comp_smul {u : ℝ × ℝ → M} {c : ℝ}
-    {z : ℝ × ℝ} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (c • z))
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u (c • z)))
-      (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (c • z)).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u (c • z)))
-      (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (fun w ↦ u (c • w)) z).toLinearMap := by
-  have hc := realChart_zero_add_ofReal_mul c
-  have h' := isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul (ω := σ)
-    (K := fun _ _ ↦ (0 : ℂ →L[ℝ] ℝ)) (c := 0) (a := (c : ℂ)) (w := z) (by rwa [hc])
-    mdifferentiableAt_const mdifferentiableAt_const (J := J₀.almostComplexStructureAt _)
-    (by rw [hc]; exact h)
-  simp only [ContinuousLinearMap.zero_comp, zero_apply] at h'
-  rw [hc] at h'
-  exact h'
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The area density of `w ↦ u (c • w)` at `z` is `c²` times that of `u` at `c • z`: the case of
-the zero datum and a real scaling of
-`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_realChart_add_mul`. -/
-private theorem eval₂_mfderiv_comp_smul {u : ℝ × ℝ → M} {c : ℝ} {z : ℝ × ℝ}
-    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (c • z)) :
-    (SmoothBundleForm.eval₂ σ (u (c • z))
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w ↦ u (c • w)) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w ↦ u (c • w)) z stdComplexLineImag) : ℝ) =
-      c ^ 2 * (SmoothBundleForm.eval₂ σ (u (c • z))
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (c • z) stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (c • z) stdComplexLineImag) : ℝ) := by
-  have hc := realChart_zero_add_ofReal_mul c
-  have h := floerEnergyDensity_comp_realChart_add_mul (ω := σ)
-    (K := fun _ _ ↦ (0 : ℂ →L[ℝ] ℝ)) (c := 0) (a := (c : ℂ)) (w := z) (by rwa [hc])
-    mdifferentiableAt_const mdifferentiableAt_const
-  simp only [ContinuousLinearMap.zero_comp, zero_apply, hc, floerEnergyDensity_zero,
-    Complex.normSq_ofReal] at h
-  rw [sq]
-  exact h
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **A solution of the capped comparison family, rescaled into the pole chart.** For `R ≥ 0` and
@@ -224,11 +151,17 @@ private theorem rescale_cappedComparison (h₀ : σ.Compatible J₀)
     h₀.isNondegenerate.isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq h₀ hJ hH hHs
       hB hR (hS.const_smul₀ c) hstd hu hfl hA harea
   -- The area density of the rescaled map is `c²` times that of `u` at the image point.
-  have hdens (z : ℝ × ℝ) :=
-    eval₂_mfderiv_comp_smul (σ := σ) (hu.mdifferentiable one_ne_zero (c • z))
-  refine ⟨hu.comp (contDiff_id.const_smul c).contMDiff, fun z hz ↦
-    isComplexLinearMap_perturbedMFDeriv_zero_comp_smul (hu.mdifferentiable one_ne_zero _)
-      (hhol _ (smul_mem_smul_set hz)), ?_, ?_⟩
+  have hdens (z : ℝ × ℝ) := σ.floerEnergyDensity_zero_rescale (u := u) (c := 0) (ε := c) (w := z)
+  simp only [zero_add, floerEnergyDensity_zero] at hdens
+  refine ⟨hu.comp (contDiff_id.const_smul c).contMDiff, fun z hz ↦ ?_, ?_, ?_⟩
+  · -- The tangent spaces in the statement depend on the base point, so `0 + c • z` is rewritten
+    -- with `rw`, through the rescaled map, rather than with `simp`.
+    have h := σ.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff (u := u) (c := 0) (w := z)
+      (J := J₀.almostComplexStructureAt (u (0 + c • z))) hc.ne'
+    have hf : (fun w ↦ u ((0 : ℝ × ℝ) + c • w)) = fun w ↦ u (c • w) :=
+      funext fun w ↦ by rw [zero_add]
+    rw [hf, zero_add] at h
+    exact h.2 (hhol _ (smul_mem_smul_set hz))
   · refine (((hA.comp_smul hc.ne').const_mul (c ^ 2)).congr ?_).integrableOn
     exact Eventually.of_forall fun z ↦ (hdens z).symm
   · -- Scaling by `c` multiplies Lebesgue measure on `ℝ × ℝ` by `c²`.
@@ -237,8 +170,8 @@ private theorem rescale_cappedComparison (h₀ : σ.Compatible J₀)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag) : ℝ)) S hc
     beta_reduce at hsc
     rw [setIntegral_congr_fun hS fun z _ ↦ hdens z, integral_const_mul, hsc]
-    simp only [Module.finrank_prod, Module.finrank_self, smul_eq_mul]
-    rw [← mul_assoc, show (1 + 1 : ℕ) = 2 from rfl, mul_inv_cancel₀ (by positivity), one_mul]
+    simp only [Module.finrank_prod, Module.finrank_self, smul_eq_mul, Nat.reduceAdd]
+    rw [← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
     exact hle
 
 /-- **Bubbles at the pole of the output plane at the long-neck end of the capped comparison
