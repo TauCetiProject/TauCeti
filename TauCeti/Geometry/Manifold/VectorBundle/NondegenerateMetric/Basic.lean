@@ -117,6 +117,17 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section] using h
 
+/-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
+continuous metrics included, gives a continuous function. -/
+protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {Y Z : Π x : M, TangentSpace I x}
+    (hY : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x))
+    (hZ : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) :
+    Continuous fun x ↦ g x (Y x) (Z x) :=
+  continuous_snd.comp <| (Trivial.homeomorphProd M ℝ).continuous.comp <|
+    Continuous.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      g.contMDiff.continuous hY hZ
+
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (x : M) (v w : TangentSpace I x) : g x v w = g x w v :=
