@@ -99,6 +99,8 @@ predicates are invariant under a change of variables.
   `WeierstrassCurve.rationalTwo_iff_exists_isRoot`: a rational point of order two exists exactly
   when `E(F)[2]` has at least two elements, and away from characteristic `2` exactly when the
   two-division cubic has a root in `F`.
+* `WeierstrassCurve.RationalTwo.exists_isRoot`: in every characteristic, a rational point of
+  order two lies over a root of the two-division cubic.
 * `WeierstrassCurve.FullRationalTwo.rationalTwo`: full rational two-torsion gives a rational
   point of order two.
 * `WeierstrassCurve.fullRationalTwo_smul_iff` and
@@ -504,6 +506,14 @@ theorem rationalTwo_iff_torsionBy_two_ne_bot :
     W.RationalTwo ↔ AddSubgroup.torsionBy W.toAffine.Point 2 ≠ ⊥ := by
   simp [rationalTwo_def, AddSubgroup.ne_bot_iff_exists_ne_zero, two_nsmul, two_zsmul, and_comm]
 
+/-- **A rational point of order two lies over a root of the two-division cubic**, in every
+characteristic and with no nonsingularity hypothesis: its `x`-coordinate is a root. -/
+theorem RationalTwo.exists_isRoot (h : W.RationalTwo) :
+    ∃ x, W.twoTorsionPolynomial.toPoly.IsRoot x := by
+  obtain ⟨P, hP0, hP⟩ := h
+  obtain ⟨x, y, hxy, rfl⟩ := Affine.Point.exists_eq_some_of_ne_zero hP0
+  exact ⟨x, Affine.Point.isRoot_twoTorsionPolynomial_of_add_self hxy (by rwa [two_nsmul] at hP)⟩
+
 /-- **A rational point of order two exists exactly when `E(F)[2]` has at least two elements.** -/
 theorem rationalTwo_iff_one_lt_natCard [W.IsElliptic] :
     W.RationalTwo ↔ 1 < Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) := by
@@ -559,8 +569,9 @@ theorem fullRationalTwo_iff_splits [NeZero (2 : F)] [W.IsElliptic] :
 characteristic `2`. -/
 theorem rationalTwo_iff_exists_isRoot [NeZero (2 : F)] [W.IsElliptic] :
     W.RationalTwo ↔ ∃ x, W.twoTorsionPolynomial.toPoly.IsRoot x := by
+  refine ⟨RationalTwo.exists_isRoot W, fun h ↦ ?_⟩
   rw [rationalTwo_iff_one_lt_natCard, natCard_torsionBy_two]
-  simp [Finset.Nonempty, W.mem_roots_twoTorsionPolynomial_iff W.isUnit_Δ.ne_zero]
+  simpa [Finset.Nonempty, W.mem_roots_twoTorsionPolynomial_iff W.isUnit_Δ.ne_zero] using h
 
 /-- **Full rational two-torsion is invariant under a change of variables.** -/
 @[simp]
@@ -597,12 +608,8 @@ it, since a root at the singular point of a singular cubic gives no point. -/
 theorem exists_root_of_torsionBy_two_shortCurve_ne_bot
     (h : AddSubgroup.torsionBy (shortCurve A B).toAffine.Point 2 ≠ ⊥) :
     ∃ x : F, x ^ 3 + A * x + B = 0 := by
-  obtain ⟨⟨P, hP⟩, hP0⟩ := AddSubgroup.ne_bot_iff_exists_ne_zero.mp h
-  rw [Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, two_zsmul] at hP
-  rcases P with _ | ⟨x, y, hxy⟩
-  · exact absurd rfl hP0
+  obtain ⟨x, hx⟩ := ((rationalTwo_iff_torsionBy_two_ne_bot _).mpr h).exists_isRoot
   refine ⟨x, ?_⟩
-  have hx := Affine.Point.isRoot_twoTorsionPolynomial_of_add_self hxy hP
   rw [Polynomial.IsRoot.def, eval_toPoly_twoTorsionPolynomial_shortCurve] at hx
   have h4 : (4 : F) ≠ 0 := by
     simpa using (shortCurve A B).twoTorsionPolynomial_a_ne_zero
