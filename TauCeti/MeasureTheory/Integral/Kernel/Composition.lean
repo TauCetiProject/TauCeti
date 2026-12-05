@@ -154,14 +154,19 @@ theorem integral_mul_integral_mul_eq_integral_integral_mul_mul {v u : X → 𝕜
 applying the integral operator of `a ⋆ b`. -/
 theorem integral_mul_integral_eq_integral_kernelComp (a b : C(X × X, 𝕜)) {u : X → 𝕜}
     (hu : Continuous u) (x : X) :
-    ∫ z, a (x, z) * ∫ y, b (z, y) * u y ∂μ ∂μ = ∫ y, kernelComp μ a b (x, y) * u y ∂μ :=
-  integral_mul_integral_mul_eq_integral_integral_mul_mul μ (by fun_prop) b.continuous hu
+    ∫ z, a (x, z) * ∫ y, b (z, y) * u y ∂μ ∂μ = ∫ y, kernelComp μ a b (x, y) * u y ∂μ := by
+  simp only [kernelComp_apply]
+  exact integral_mul_integral_mul_eq_integral_integral_mul_mul μ (v := fun z ↦ a (x, z))
+    (by fun_prop) b.continuous hu
 
 /-- The composition of kernels is associative, by Fubini's theorem. -/
 theorem kernelComp_assoc (a b c : C(X × X, 𝕜)) :
     kernelComp μ (kernelComp μ a b) c = kernelComp μ a (kernelComp μ b c) := by
   ext ⟨x, y⟩
-  exact (integral_mul_integral_eq_integral_kernelComp μ a b (by fun_prop) x).symm
+  have h := integral_mul_integral_eq_integral_kernelComp μ a b (u := fun z ↦ c (z, y))
+    (by fun_prop) x
+  simp only [kernelComp_apply] at h ⊢
+  exact h.symm
 
 /-- **Neumann series of a small kernel.** If `‖k‖ μ(X) < 1`, the integral equations
 `s = k + k ⋆ s` and `s = k + s ⋆ k` have a common continuous solution `s`. -/
