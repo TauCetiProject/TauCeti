@@ -17,11 +17,13 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.LinearAlgebra.Determinant.Prod
@@ -126,6 +128,9 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 * `TauCeti.hasDerivAt_fst_slice_left`, `TauCeti.hasDerivAt_snd_slice_left`,
   `TauCeti.hasDerivAt_fst_slice_right`, `TauCeti.hasDerivAt_snd_slice_right`: the same for the two
   components of a map into a product.
+* `TauCeti.strictMonoOn_fst_slice_of_pos`, `TauCeti.strictAntiOn_fst_slice_of_neg`: a vertical
+  slice `t ↦ X(x, t)` of a map of the plane is strictly monotone (antitone) on an interval where
+  `∂_y X` is positive (negative).
 * `TauCeti.fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one`: a map of the plane
   with Jacobian determinant `1` at a point of a line `y = c` that it maps into a horizontal line
   has `X_x Y_y = 1` there.
@@ -564,6 +569,34 @@ theorem hasDerivAt_snd_slice_right {H : Type*} [NormedAddCommGroup H] [NormedSpa
     {v : E × 𝕜 → G × H} {a : E} {t : 𝕜} (hv : DifferentiableAt 𝕜 v (a, t)) :
     HasDerivAt (fun t ↦ (v (a, t)).2) (fderiv 𝕜 v (a, t) (0, 1)).2 t :=
   (ContinuousLinearMap.snd 𝕜 G H).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_slice_right hv)
+
+/-- Where `v = (X, Y)` has `∂_y X(x, t) > 0` for all `t` in an interval `J`, the vertical slice
+`t ↦ X(x, t)` is strictly increasing on `J`. -/
+theorem strictMonoOn_fst_slice_of_pos {v : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ} (hJ : J.OrdConnected)
+    {x : ℝ} (hpos : ∀ t ∈ J, 0 < (fderiv ℝ v (x, t) (0, 1)).1) :
+    StrictMonoOn (fun t ↦ (v (x, t)).1) J := by
+  have hd (t : ℝ) (ht : t ∈ J) :
+      HasDerivAt (fun s ↦ (v (x, s)).1) (fderiv ℝ v (x, t) (0, 1)).1 t :=
+    hasDerivAt_fst_slice_right <| differentiableAt_of_fderiv_ne_zero fun h ↦
+      (hpos t ht).ne' (by simp [h])
+  exact strictMonoOn_of_hasDerivWithinAt_pos hJ.convex
+    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hd t (interior_subset ht)).hasDerivWithinAt)
+    fun t ht ↦ hpos t (interior_subset ht)
+
+/-- Where `v = (X, Y)` has `∂_y X(x, t) < 0` for all `t` in an interval `J`, the vertical slice
+`t ↦ X(x, t)` is strictly decreasing on `J`. -/
+theorem strictAntiOn_fst_slice_of_neg {v : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ} (hJ : J.OrdConnected)
+    {x : ℝ} (hneg : ∀ t ∈ J, (fderiv ℝ v (x, t) (0, 1)).1 < 0) :
+    StrictAntiOn (fun t ↦ (v (x, t)).1) J := by
+  have hd (t : ℝ) (ht : t ∈ J) :
+      HasDerivAt (fun s ↦ (v (x, s)).1) (fderiv ℝ v (x, t) (0, 1)).1 t :=
+    hasDerivAt_fst_slice_right <| differentiableAt_of_fderiv_ne_zero fun h ↦
+      (hneg t ht).ne (by simp [h])
+  exact strictAntiOn_of_hasDerivWithinAt_neg hJ.convex
+    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hd t (interior_subset ht)).hasDerivWithinAt)
+    fun t ht ↦ hneg t (interior_subset ht)
 
 /-- **Area preservation on a preserved line.** If `v = (X, Y)` is differentiable at `(x, c)`, maps
 the line `y = c` into a horizontal line `y = d` and has Jacobian determinant `1` at `(x, c)`, then

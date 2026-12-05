@@ -120,30 +120,6 @@ private theorem hasDerivAt_fst_slice {x t : ℝ} (htwist : (fderiv ℝ F (x, t) 
     HasDerivAt (fun s ↦ (F (x, s)).1) (fderiv ℝ F (x, t) (0, 1)).1 t :=
   hasDerivAt_fst_slice_right <| differentiableAt_of_fderiv_ne_zero fun h ↦ htwist (by simp [h])
 
-/-- On a strip `ℝ × J` over an interval `J`, where `F = (X, Y)` twists positively along the
-vertical line through `x`, `∂_y X(x, t) > 0` for `t ∈ J`, the slice `t ↦ X(x, t)` is strictly
-increasing on `J`. -/
-theorem strictMonoOn_fst_slice_of_pos (hJ : J.OrdConnected) {x : ℝ}
-    (hpos : ∀ t ∈ J, 0 < (fderiv ℝ F (x, t) (0, 1)).1) :
-    StrictMonoOn (fun t ↦ (F (x, t)).1) J := by
-  have hd (t : ℝ) (ht : t ∈ J) := hasDerivAt_fst_slice (hpos t ht).ne'
-  exact strictMonoOn_of_hasDerivWithinAt_pos hJ.convex
-    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hd t (interior_subset ht)).hasDerivWithinAt)
-    fun t ht ↦ hpos t (interior_subset ht)
-
-/-- On a strip `ℝ × J` over an interval `J`, where `F = (X, Y)` twists negatively along the
-vertical line through `x`, `∂_y X(x, t) < 0` for `t ∈ J`, the slice `t ↦ X(x, t)` is strictly
-decreasing on `J`. -/
-theorem strictAntiOn_fst_slice_of_neg (hJ : J.OrdConnected) {x : ℝ}
-    (hneg : ∀ t ∈ J, (fderiv ℝ F (x, t) (0, 1)).1 < 0) :
-    StrictAntiOn (fun t ↦ (F (x, t)).1) J := by
-  have hd (t : ℝ) (ht : t ∈ J) := hasDerivAt_fst_slice (hneg t ht).ne
-  exact strictAntiOn_of_hasDerivWithinAt_neg hJ.convex
-    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hd t (interior_subset ht)).hasDerivWithinAt)
-    fun t ht ↦ hneg t (interior_subset ht)
-
 /-- On a strip `ℝ × J` over an interval `J`, where `F = (X, Y)` twists,
 each vertical slice `t ↦ X(x, t)` is strictly monotone or strictly antitone on `J`: by Darboux's
 theorem the twist `∂_y X` has constant sign along it. -/

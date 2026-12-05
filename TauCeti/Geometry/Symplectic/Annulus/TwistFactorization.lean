@@ -21,7 +21,6 @@ import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
-import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
