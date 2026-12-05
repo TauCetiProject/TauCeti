@@ -80,8 +80,7 @@ theorem bmoSeminorm_toEuclideanCLM_transpose [TrivialStar 𝕜] :
 vanishing mean oscillation: the operator of `Aᴴ` is the adjoint of the operator of `A`
 (`ContinuousLinearMap.memVMO_adjoint_iff`). -/
 @[simp]
-theorem memVMO_toEuclideanCLM_conjTranspose_iff [SecondCountableTopology X]
-    [IsLocallyFiniteMeasure μ] :
+theorem memVMO_toEuclideanCLM_conjTranspose_iff :
     MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᴴ) μ ↔
       MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
   simp only [← adjoint_toEuclideanCLM, ContinuousLinearMap.memVMO_adjoint_iff]
@@ -89,8 +88,7 @@ theorem memVMO_toEuclideanCLM_conjTranspose_iff [SecondCountableTopology X]
 /-- Over a field with trivial star, such as `ℝ`, taking transposes does not change whether the
 field of operators of a matrix field has vanishing mean oscillation. -/
 @[simp]
-theorem memVMO_toEuclideanCLM_transpose_iff [TrivialStar 𝕜] [SecondCountableTopology X]
-    [IsLocallyFiniteMeasure μ] :
+theorem memVMO_toEuclideanCLM_transpose_iff [TrivialStar 𝕜] :
     MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ ↔
       MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
   simp only [← conjTranspose_eq_transpose_of_trivial, memVMO_toEuclideanCLM_conjTranspose_iff]

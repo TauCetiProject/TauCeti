@@ -478,12 +478,8 @@ theorem exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose 
       (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
         (W1p.ofTestFunctionₗ mu Omega 2 φ) =
           ∫ x in Omega, ⟪(-g) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    have hφ := hv ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule (p := 2) φ⟩
-    rw [Submodule.coe_mk, W1p.gradient_ofTestFunctionₗ] at hφ
-    rw [hφ, ← integral_neg]
-    refine integral_congr_ae ((gradientTestFunctionLp_apply_ae 2 φ).mono fun x hx => ?_)
-    dsimp only
-    rw [hx, Pi.neg_apply, inner_neg_left]
+    simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
+      (fun w => by simpa using hv w) φ
   -- The adjoint estimate: the solution `v ∈ H¹₀(Ω)` of `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` has
   -- `‖∇v‖_{L^q} ≤ C ‖g‖_{L^q}`.
   obtain ⟨C, hC⟩ : ∃ C : ℝ≥0, ∀ (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),

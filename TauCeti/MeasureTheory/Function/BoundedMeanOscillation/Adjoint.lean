@@ -58,24 +58,24 @@ theorem bmoSeminorm_adjoint (f : X → V →L[𝕜] W) :
   rw [← comp_eq_adjoint]
   exact LinearIsometry.bmoSeminorm_comp _
 
-variable [SecondCountableTopology X] [IsLocallyFiniteMeasure μ]
-
 /-- Taking adjoints does not change whether an operator field has bounded mean oscillation: the
-adjoint is a real linear isometry, and taking adjoints twice gives back the field. -/
+adjoint is a real linear isometric equivalence, so it preserves local integrability and the BMO
+seminorm. -/
 @[simp]
 theorem memBMO_adjoint_iff (f : X → V →L[𝕜] W) :
     MemBMO (fun x => adjoint (f x)) μ ↔ MemBMO f μ := by
-  refine ⟨fun h => ?_, fun h => ?_⟩ <;>
-    simpa only [Function.comp_def, adjointRealLinearIsometryEquiv_apply, adjoint_adjoint] using
-      h.comp_lipschitz (adjointRealLinearIsometryEquiv (𝕜 := 𝕜)).lipschitzWith
+  have hint (ν : Measure X) : Integrable (fun x => adjoint (f x)) ν ↔ Integrable f ν := by
+    simpa only [adjointRealLinearIsometryEquiv_apply] using
+      (adjointRealLinearIsometryEquiv (𝕜 := 𝕜) (V := V) (W := W)).integrable_comp_iff (φ := f)
+  simp only [memBMO_iff, LocallyIntegrable, IntegrableAtFilter, IntegrableOn, hint,
+    bmoSeminorm_adjoint]
 
 /-- Taking adjoints does not change whether an operator field has vanishing mean oscillation: the
-adjoint is a real linear isometry, and taking adjoints twice gives back the field. -/
+adjoint preserves bounded mean oscillation and the VMO modulus. -/
 @[simp]
 theorem memVMO_adjoint_iff (f : X → V →L[𝕜] W) :
     MemVMO (fun x => adjoint (f x)) μ ↔ MemVMO f μ := by
-  refine ⟨fun h => ?_, fun h => ?_⟩ <;>
-    simpa only [Function.comp_def, adjointRealLinearIsometryEquiv_apply, adjoint_adjoint] using
-      h.comp_lipschitz (adjointRealLinearIsometryEquiv (𝕜 := 𝕜)).lipschitzWith
+  rw [memVMO_iff_tendsto, memVMO_iff_tendsto, memBMO_adjoint_iff,
+    funext (vmoModulus_adjoint (μ := μ) f)]
 
 end ContinuousLinearMap
