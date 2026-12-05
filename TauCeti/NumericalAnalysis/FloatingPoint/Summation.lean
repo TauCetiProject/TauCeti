@@ -285,11 +285,11 @@ theorem exists_roundedSum_eq_sum_mul [Fintype ι] {rnd : ℝ → ℝ} {x : ι �
   exact ⟨ε, hε, h.trans (lift_eq_sum _ hnd hmem)⟩
 
 /-- One rounded addition of two approximate sums: if `|e - s| ≤ g A`, `|e' - s'| ≤ g B`,
-`|s| ≤ A`, `|s'| ≤ B` and `|δ| ≤ u`, then `(e + e')(1 + δ)` is within `(g + u + u g)(A + B)` of
+`|s| ≤ A`, `|s'| ≤ B` and `|δ| ≤ u`, then `(e + e')(1 + δ)` is within `(g + u + g u)(A + B)` of
 `s + s'`. -/
 private theorem abs_add_mul_one_add_sub_add_le {s s' e e' A B g u δ : ℝ} (hg : 0 ≤ g)
     (he : |e - s| ≤ g * A) (he' : |e' - s'| ≤ g * B) (hs : |s| ≤ A) (hs' : |s'| ≤ B)
-    (hδ : |δ| ≤ u) : |(e + e') * (1 + δ) - (s + s')| ≤ (g + u + u * g) * (A + B) := by
+    (hδ : |δ| ≤ u) : |(e + e') * (1 + δ) - (s + s')| ≤ (g + u + g * u) * (A + B) := by
   have h₁ : |e| ≤ (1 + g) * A := by linarith [abs_sub_abs_le_abs_sub e s]
   have h₂ : |e'| ≤ (1 + g) * B := by linarith [abs_sub_abs_le_abs_sub e' s']
   have h₃ : |(e + e') * δ| ≤ (1 + g) * (A + B) * u := by
@@ -299,7 +299,7 @@ private theorem abs_add_mul_one_add_sub_add_le {s s' e e' A B g u δ : ℝ} (hg 
   calc |(e + e') * (1 + δ) - (s + s')| = |(e - s) + (e' - s') + (e + e') * δ| := by
         congr 1; ring
     _ ≤ |e - s| + |e' - s'| + |(e + e') * δ| := abs_add_three _ _ _
-    _ ≤ (g + u + u * g) * (A + B) := by linarith
+    _ ≤ (g + u + g * u) * (A + B) := by linarith
 
 /-- **Forward error of summation**: the computed sum `y` and the exact sum `S` satisfy
 `|y - S| ≤ γ_height ∑ |xᵢ|`, the sum on the right taken over the leaves with multiplicity. -/
@@ -314,7 +314,6 @@ theorem abs_roundedSum_sub_lift_le {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ
     rw [height_add] at hu ⊢
     set m := max a.height b.height
     have hm := natCast_mul_lt_one_of_le m.le_succ hu
-    have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hu
     have hγ : 0 ≤ roundingGamma u m := roundingGamma_nonneg hu0 hm
     -- The subtree errors, enlarged to the common constant `γ_m`.
     have hsub {c : FreeAddMagma ι} (hc : c.height ≤ m) (htc : c.HasStableEvaluation rnd x u)
@@ -324,15 +323,11 @@ theorem abs_roundedSum_sub_lift_le {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ
       (ihc htc (lt_of_le_of_lt (by gcongr) hm)).trans (mul_le_mul_of_nonneg_right
         (roundingGamma_mono hu0 hc hm) (lift_nonneg (fun _ ↦ abs_nonneg _) c))
     rw [roundedSum_add, hδeq, map_add, map_add]
-    refine (abs_add_mul_one_add_sub_add_le hγ (hsub (le_max_left _ _) hta iha)
-      (hsub (le_max_right _ _) htb ihb) (abs_lift_le x a) (abs_lift_le x b) hδ).trans ?_
-    -- `γ_m + u + u γ_m ≤ γ_m + γ_1 + γ_m γ_1 ≤ γ_{m+1}`.
-    have hγ₁ := roundingGamma_add_add_mul_le (u := u) (j := m) (k := 1) (by exact_mod_cast hu)
-    have hu₁ := le_roundingGamma_one hu1
-    gcongr
-    · exact add_nonneg (lift_nonneg (fun _ ↦ abs_nonneg _) a)
-        (lift_nonneg (fun _ ↦ abs_nonneg _) b)
-    · nlinarith [mul_le_mul_of_nonneg_right hu₁ hγ]
+    exact (abs_add_mul_one_add_sub_add_le hγ (hsub (le_max_left _ _) hta iha)
+      (hsub (le_max_right _ _) htb ihb) (abs_lift_le x a) (abs_lift_le x b) hδ).trans
+      (mul_le_mul_of_nonneg_right (roundingGamma_add_add_mul_le_succ hu0 hu)
+        (add_nonneg (lift_nonneg (fun _ ↦ abs_nonneg _) a)
+          (lift_nonneg (fun _ ↦ abs_nonneg _) b)))
 
 /-- **Forward error of summation** for a summation scheme: the computed sum `y` and the exact sum
 `S = ∑ i, x i` satisfy `|y - S| ≤ γ_height ∑ |xᵢ|`. -/
@@ -396,13 +391,15 @@ theorem abs_roundedSum_sub_lift_le_sumAbsPartialSums {rnd : ℝ → ℝ} {x : ι
     obtain ⟨hta, htb, h⟩ := hasInverseRelativeError_add_iff.1 ht
     have hroot := h.abs_sub_le
     rw [abs_sub_comm] at hroot
-    rw [roundedSum_add, sumAbsPartialSums_add, map_add,
-      show rnd (a.roundedSum rnd x + b.roundedSum rnd x) - (lift x a + lift x b) =
-        (rnd (a.roundedSum rnd x + b.roundedSum rnd x) -
-          (a.roundedSum rnd x + b.roundedSum rnd x)) +
-          (a.roundedSum rnd x - lift x a) + (b.roundedSum rnd x - lift x b) by ring]
-    linarith [abs_add_three (rnd (a.roundedSum rnd x + b.roundedSum rnd x) -
-      (a.roundedSum rnd x + b.roundedSum rnd x)) (a.roundedSum rnd x - lift x a)
-      (b.roundedSum rnd x - lift x b), iha hta, ihb htb]
+    rw [roundedSum_add, sumAbsPartialSums_add, map_add]
+    set ea := a.roundedSum rnd x
+    set eb := b.roundedSum rnd x
+    set y := rnd (ea + eb)
+    -- The root rounding error plus the two subtree errors.
+    calc |y - (lift x a + lift x b)| = |(y - (ea + eb)) + (ea - lift x a) + (eb - lift x b)| := by
+          congr 1; ring
+      _ ≤ |y - (ea + eb)| + |ea - lift x a| + |eb - lift x b| := abs_add_three _ _ _
+      _ ≤ u * (|y| + a.sumAbsPartialSums rnd x + b.sumAbsPartialSums rnd x) := by
+          linarith [iha hta, ihb htb]
 
 end FreeAddMagma

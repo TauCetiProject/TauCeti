@@ -187,6 +187,17 @@ theorem roundingGamma_add_le {u : ℝ} {k : ℕ} (h : ((k + 1 : ℕ) : ℝ) * u 
     exact div_nonneg hku (mul_pos hk (by linarith)).le
   linarith [le_roundingGamma_one (u := u) (by linarith)]
 
+/-- **One more rounding**: `γ_m + u + γ_m u ≤ γ_{m+1}` for `0 ≤ u` and `(m + 1) u < 1`. -/
+theorem roundingGamma_add_add_mul_le_succ {u : ℝ} {m : ℕ} (hu : 0 ≤ u)
+    (hm : ((m + 1 : ℕ) : ℝ) * u < 1) :
+    roundingGamma u m + u + roundingGamma u m * u ≤ roundingGamma u (m + 1) := by
+  have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hm
+  have hγ := roundingGamma_nonneg hu (natCast_mul_lt_one_of_le m.le_succ hm)
+  have hu₁ := le_roundingGamma_one hu1
+  -- Enlarge `u` to `γ_1` and apply the composition rule with `k = 1`.
+  nlinarith [roundingGamma_add_add_mul_le (u := u) (j := m) (k := 1) hm,
+    mul_le_mul_of_nonneg_left hu₁ hγ]
+
 /-- `γ_k ≤ 1` when `2 k u ≤ 1`. -/
 theorem roundingGamma_le_one {u : ℝ} {k : ℕ} (hk : (k : ℝ) * u ≤ 1 / 2) :
     roundingGamma u k ≤ 1 := by
@@ -265,11 +276,10 @@ theorem hasRelativeError_mul_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
 theorem abs_one_add_mul_one_add_sub_one_le {u θ δ : ℝ} {k m : ℕ} (hkm : k ≤ m)
     (hm : ((m + 1 : ℕ) : ℝ) * u < 1) (hθ : |θ| ≤ roundingGamma u k) (hδ : |δ| ≤ u) :
     |(1 + θ) * (1 + δ) - 1| ≤ roundingGamma u (m + 1) := by
-  have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hm
-  exact hasRelativeError_one_left_iff.1 (hasRelativeError_mul_of_roundingGamma hm
-    (hθ.trans (roundingGamma_mono ((abs_nonneg δ).trans hδ) hkm
-      (natCast_mul_lt_one_of_le m.le_succ hm)))
-    (hδ.trans (le_roundingGamma_one hu1)))
+  have hu : 0 ≤ u := (abs_nonneg δ).trans hδ
+  have hθ' := hθ.trans (roundingGamma_mono hu hkm (natCast_mul_lt_one_of_le m.le_succ hm))
+  exact (abs_mul_sub_one_le (by simpa using hθ') (by simpa using hδ)).trans
+    (roundingGamma_add_add_mul_le_succ hu hm)
 
 /-- A single factor `(1 + δ) ^ (±1)` with `|δ| ≤ u < 1` is within `γ_1` of `1`. -/
 theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) {ρ : ℤ}
