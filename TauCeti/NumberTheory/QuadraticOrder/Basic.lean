@@ -35,8 +35,8 @@ discriminant.
 * D. A. Cox, *Primes of the Form x² + ny²*, §7.
 * Mathlib, `Mathlib.Algebra.QuadraticAlgebra.Int`, for the integral-closure criterion of
   `QuadraticAlgebra ℤ a b`.
-* The transport of that criterion along a change of generator, with the equations for `ω`, its
-  inverse and `algebraMap`, follows the earlier formalization by fzaiser in Tau Ceti PR #49136.
+* The transport of that criterion along a change of generator, with the equations for `ω` and
+  `algebraMap`, follows the earlier formalization by fzaiser in Tau Ceti PR #49136.
 -/
 
 public section
@@ -258,18 +258,6 @@ private def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨
     (hD : D % 4 = 0 ∨ D % 4 = 1) :
     integralModelToSquareRootModelAlgEquiv D hD ω = generator D := by
   ext <;> simp [integralModelToSquareRootModelAlgEquiv, generator, div_eq_inv_mul]
-
-/-- The inverse change of generator sends `√D` to `2ω - D`. -/
-@[simp] private theorem integralModelToSquareRootModelAlgEquiv_symm_omega (D : ℤ)
-    (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    (integralModelToSquareRootModelAlgEquiv D hD).symm (ω : QuadraticAlgebra ℚ (D : ℚ) 0) =
-      (2 : ℚ) • (ω : QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) -
-        algebraMap ℚ (QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) D := by
-  apply (integralModelToSquareRootModelAlgEquiv D hD).injective
-  rw [AlgEquiv.apply_symm_apply, map_sub, map_smul,
-    integralModelToSquareRootModelAlgEquiv_omega, AlgEquiv.commutes]
-  ext <;> simp [Algebra.smul_def]
-  ring
 
 /-- The change of generator carries the base change of the integral model to its embedding
 `TauCeti.QuadraticOrder.lift` in the square-root model. -/
