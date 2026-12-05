@@ -50,7 +50,8 @@ The complex conjugate of a period pair `(ω₁, ω₂)` is the period pair `(con
 lattice `Λ` (`PeriodPair.mem_lattice_star_iff`) and has the same covolume
 (`PeriodPair.covolume_lattice_star`). Reindexing the absolutely convergent lattice sums along
 `l ↦ conj l` gives `G_k(conj Λ) = conj G_k(Λ)` (`PeriodPair.G_star`), so
-`g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`.
+`g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`; the same reindexing gives
+`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`).
 
 ## Provenance
 
@@ -297,5 +298,14 @@ same area with the opposite orientation. -/
 /-- The invariant `g₃` of the conjugate lattice is the conjugate of `g₃`. -/
 @[simp] lemma g₃_star : (star L).g₃ = conj L.g₃ := by
   simp [g₃, G_star, map_ofNat]
+
+/-- The Weierstrass function of the conjugate lattice is conjugate to that of the lattice:
+`℘_{conj Λ}(conj z) = conj ℘_Λ(z)`. -/
+@[simp] lemma weierstrassP_star (z : ℂ) : ℘[star L] (conj z) = conj (℘[L] z) := by
+  -- Reindex the sum over `conj Λ` by `l ↦ conj l` from `Λ`.
+  let e : L.lattice ≃ (star L).lattice :=
+    Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
+  rw [weierstrassP, weierstrassP, ← e.tsum_eq, Complex.conj_tsum]
+  simp [e]
 
 end PeriodPair
