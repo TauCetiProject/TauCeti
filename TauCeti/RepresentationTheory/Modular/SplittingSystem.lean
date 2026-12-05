@@ -115,7 +115,7 @@ the exponent `e`.** Every clause of the package is a property of the completion 
 cyclotomic fields: the characteristic of the residue field, the primitive root of unity in
 the completion, the generation of the residue field by the reduction of `complexRoot e'`,
 the bijection on `e'`-th roots of unity (from the Henselian property of `O`, since `e'` is
-a unit of `O` by `isUnit_natCast_ordCompl_adicCompletionIntegers`), and the splitting of
+a unit of `O` by `isUnit_natCast_adicCompletionIntegers`), and the splitting of
 every finite group of exponent dividing `e`. -/
 theorem isSplittingModularSystem {ℓ : ℕ} [Fact ℓ.Prime]
     (hℓ : (ℓ : 𝓞 (complexField e)) ∈ v.asIdeal) :
@@ -125,7 +125,8 @@ theorem isSplittingModularSystem {ℓ : ℕ} [Fact ℓ.Prime]
   · exact isPrimitiveRoot_embedding_zeta v
   · exact closure_residue_zetaInteger_pow_ordProj_eq_top v ℓ hℓ
   · exact rootsOfUnityResidue_bijective
-      (isUnit_natCast_ordCompl_adicCompletionIntegers v ℓ hℓ)
+      (v.isUnit_natCast_adicCompletionIntegers (K := F) ℓ hℓ
+        (Nat.not_dvd_ordCompl Fact.out (NeZero.ne e)))
   · intro G _ _ hG L _ _ _ W _
     exact exists_simple_nonempty_iso_baseChange_adicCompletion v hG W
 

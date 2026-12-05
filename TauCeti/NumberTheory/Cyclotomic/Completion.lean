@@ -120,19 +120,6 @@ theorem closure_residue_zetaInteger_pow_ordProj_eq_top (p : ℕ) [Fact p.Prime]
     _ = ⊤ := by
         rw [closure_residue_zetaInteger_eq_top, ← RingHom.range_eq_map, RingHom.range_eq_top.2 hφ]
 
-/-- **The part of `e` prime to `p` is a unit of the completed integers.** At a place `v`
-over the prime `p`, `ordCompl[p] e` is not divisible by the residue characteristic `p`, so
-its image in `O` is a unit (`IsLocalRing.isUnit_natCast_iff_not_dvd`). This is the unit
-hypothesis that the bijection on `e'`-th roots of unity
-(`TauCeti.rootsOfUnityEquivResidueField`) consumes. -/
-theorem isUnit_natCast_ordCompl_adicCompletionIntegers (p : ℕ) [Fact p.Prime]
-    (hp : (p : 𝓞 F) ∈ v.asIdeal) :
-    IsUnit ((ordCompl[p] e : ℕ) : O) := by
-  have hchar := v.charP_residueField_adicCompletionIntegers (K := F) p hp
-  refine IsLocalRing.isUnit_natCast_iff_not_dvd.2 ?_
-  rw [ringChar.eq (ResidueField O) p]
-  exact Nat.not_dvd_ordCompl Fact.out (NeZero.ne e)
-
 /-- At a place over `p`, if the reduction of `complexRoot e'` is the image of a natural number,
 where `e'` is the part of `e` prime to `p`, then the residue field of `F_v` is the prime field: it
 has `p` elements. -/
