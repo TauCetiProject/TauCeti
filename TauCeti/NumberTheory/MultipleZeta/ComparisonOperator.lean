@@ -193,15 +193,11 @@ theorem comparisonOperator_X_sq : comparisonOperator (X ^ 2) = X ^ 2 + C (multip
 theorem comparisonOperator_X_pow_three :
     comparisonOperator (X ^ 3) =
       X ^ 3 + C (3 * multipleZeta [2]) * X - C (2 * multipleZeta [3]) := by
-  rw [comparisonOperator_X_pow, sub_eq_add_neg, ← C_neg]
-  simp only [Nat.reduceAdd, sum_range_succ, range_one, sum_singleton, Nat.descFactorial_zero,
-    Nat.cast_one, PowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_comparisonSeries, mul_one,
-    map_one, tsub_zero, one_mul, Nat.descFactorial_succ, Nat.cast_ofNat, coeff_one_comparisonSeries,
-    mul_zero, map_zero, Nat.add_one_sub_one, zero_mul, add_zero, Nat.reduceMul,
-    coeff_two_comparisonSeries, Nat.reduceSub, pow_one, coeff_three_comparisonSeries, tsub_self,
-    pow_zero]
-  rw [show (6 : ℝ) * (multipleZeta [2] / 2) = 3 * multipleZeta [2] by ring,
-    show (6 : ℝ) * (-multipleZeta [3] / 3) = -(2 * multipleZeta [3]) by ring]
+  -- the terms `k = 2, 3` carry `a₂ = ζ(2) / 2` and `a₃ = -ζ(3) / 3`, scaled by `3!/1! = 3!/0! = 6`
+  have h₂ : (6 : ℝ) * (multipleZeta [2] / 2) = 3 * multipleZeta [2] := by ring
+  have h₃ : (6 : ℝ) * (-multipleZeta [3] / 3) = -(2 * multipleZeta [3]) := by ring
+  rw [comparisonOperator_X_pow]
+  simp [sum_range_succ, Nat.descFactorial_succ, -map_mul, h₂, h₃, sub_eq_add_neg]
 
 /-- **The comparison operator is not multiplicative**: `ρ (T · T) = T² + ζ(2)`, while
 `ρ (T) · ρ (T) = T²`. -/
