@@ -29,6 +29,9 @@ and records the values `P*ₙ(0) = 1` and `P*ₙ(1) = (-1)ⁿ`, that is `Pₙ(1)
 * `Polynomial.eval_zero_shiftedLegendre`, `Polynomial.eval_one_shiftedLegendre`: the values at
   `0` and `1`.
 * `Polynomial.iterate_derivative_X_sq_sub_one_pow`: Rodrigues' formula in the variable `x`.
+* `Polynomial.isRoot_iterate_derivative_X_sq_sub_one_pow`: the derivatives of order `< n` of
+  `(x² - 1)ⁿ` vanish at `x = ±1`, the boundary terms of the integrations by parts behind the
+  orthogonality of the Legendre polynomials.
 
 The formula is the polynomial form of `iteratedDeriv_legendreRodrigues_numerator` in lean-DLMF
 (`DLMF/OrthogonalPolynomials/LegendreComplexLaplace.lean`), which proves it for its own Legendre
@@ -92,5 +95,20 @@ theorem iterate_derivative_X_sq_sub_one_pow (n : ℕ) :
     linear_combination (2 : R) * (invOf_mul_self (2 : R))
   rw [hF, iterate_derivative_C_mul, hq, iterate_derivative_comp_C_mul_X_add_C, hR, ← hq]
   simp only [mul_comp, C_comp, ← mul_assoc, ← C_mul, ← mul_pow, hc]
+
+/-- The derivatives of order `j < n` of `(x² - 1)ⁿ` vanish at every square root `t` of `1`, over
+any ring: they are multiples of `x² - 1` with integer coefficients. -/
+theorem isRoot_iterate_derivative_X_sq_sub_one_pow {S : Type*} [Ring S] {n j : ℕ} (hj : j < n)
+    {t : S} (ht : t ^ 2 = 1) : (derivative^[j] ((X ^ 2 - 1 : S[X]) ^ n)).IsRoot t := by
+  -- over `ℤ`, `x² - 1` divides the `j`-th derivative of `(x² - 1)ⁿ`
+  obtain ⟨r, hr⟩ := (dvd_pow_self (X ^ 2 - 1 : ℤ[X]) (Nat.sub_ne_zero_of_lt hj)).trans
+    (pow_sub_dvd_iterate_derivative_of_pow_dvd j (dvd_refl ((X ^ 2 - 1 : ℤ[X]) ^ n)))
+  have hmap : derivative^[j] ((X ^ 2 - 1 : S[X]) ^ n) =
+      r.map (Int.castRingHom S) * X ^ 2 - r.map (Int.castRingHom S) := by
+    have h := congrArg (map (Int.castRingHom S)) hr
+    simp only [← iterate_derivative_map, Polynomial.map_pow, Polynomial.map_sub,
+      Polynomial.map_mul, Polynomial.map_X, Polynomial.map_one] at h
+    rw [h, sub_mul, one_mul, X_pow_mul]
+  rw [hmap, IsRoot, eval_sub, eval_mul_X_pow, ht, mul_one, sub_self]
 
 end Polynomial
