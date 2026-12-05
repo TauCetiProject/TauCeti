@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -40,7 +38,9 @@ numerical entropy flux is `G a b = ½⟪w a + w b, g a b⟫ - ½(ψ a + ψ b)`.
   the cell entropy equality (inequality); Tadmor's flux is one.
 * `TauCeti.hasDerivAt_entropy_le`: the semi-discrete cell entropy inequality along a solution of
   the conservative semi-discrete scheme with an entropy-stable flux.
-* `TauCeti.entropyConservativeFlux_spec`: for a scalar law with strictly convex `C²` entropy, the
+* `TauCeti.hasDerivAt_entropyFluxPotential_real`: for a scalar law with `q' = w f'`, the potential
+  has derivative `ψ' = f w'`.
+* `TauCeti.entropyConservativeFlux_spec`: for a scalar law with strictly convex entropy, the
   flux `(ψ b - ψ a) / (w b - w a)` is continuous, equals the `η''`-weighted average of `f`, and is
   the only entropy-conservative flux off the diagonal.
 
@@ -158,6 +158,16 @@ theorem entropyFluxPotential_real (w f qf : ℝ → ℝ) (u : ℝ) :
     entropyFluxPotential (V := ℝ) w f qf u = w u * f u - qf u := by
   simp only [entropyFluxPotential, RCLike.inner_apply, conj_trivial, mul_comm]
 
+/-- **The derivative of the scalar entropy flux potential.** If `w'` is the derivative of `w`, `f`
+is differentiable and `q' = w f'` at `u`, then `ψ' = f w'` at `u`. -/
+theorem hasDerivAt_entropyFluxPotential_real {w f qf : ℝ → ℝ} {w' u : ℝ} (hw : HasDerivAt w w' u)
+    (hf : DifferentiableAt ℝ f u) (hq : HasDerivAt qf (w u * deriv f u) u) :
+    HasDerivAt (entropyFluxPotential (V := ℝ) w f qf) (f u * w') u := by
+  rw [show entropyFluxPotential (V := ℝ) w f qf = fun u ↦ w u * f u - qf u from
+    funext (entropyFluxPotential_real w f qf)]
+  convert (hw.mul hf.hasDerivAt).sub hq using 1
+  ring
+
 /-- The scalar entropy-conservative flux is symmetric. -/
 theorem entropyConservativeFlux_comm (w f qf : ℝ → ℝ) (a b : ℝ) :
     entropyConservativeFlux w f qf a b = entropyConservativeFlux w f qf b a := by
@@ -198,13 +208,15 @@ theorem exists_mem_uIcc_entropyConservativeFlux_eq {w w' f qf : ℝ → ℝ} {I 
   refine mul_right_cancel₀ hpos.ne' ?_
   linear_combination hcw
 
-/-- **The scalar entropy-conservative flux** (Tadmor, (4.4) and Example 4.2). On an open
-interval where `η` is `C²` with `η'' > 0`, `f` is `C¹` and `q' = η' f'`, the flux `g*` is the
-unique entropy-conservative two-point flux, it is continuous, and off the diagonal it is the
-`η''`-weighted average `(∫ₐᵇ f η'') / (w b - w a)`, `w = η'`. -/
-theorem entropyConservativeFlux_spec {η f qf : ℝ → ℝ} {I : Set ℝ} (hI : IsOpen I)
-    (hIc : Convex ℝ I) (hη : ContDiffOn ℝ 2 η I) (hη2 : ∀ u ∈ I, 0 < deriv (deriv η) u)
-    (hf : ContDiffOn ℝ 1 f I) (hq : ∀ u ∈ I, HasDerivAt qf (deriv η u * deriv f u) u) :
+/-- **The scalar entropy-conservative flux** (Tadmor, (4.4) and Example 4.2). On an interval
+`I` where `η'` has positive derivative `η''`, `f` is differentiable and `q' = η' f'`, the flux
+`g*` is the unique entropy-conservative two-point flux, it is continuous, and off the diagonal it
+is the `η''`-weighted average `(∫ₐᵇ f η'') / (w b - w a)`, `w = η'`. The positivity of `η''`
+forces `η'` to be differentiable on `I`, and it makes `η''` integrable on compact subintervals. -/
+theorem entropyConservativeFlux_spec {η f qf : ℝ → ℝ} {I : Set ℝ}
+    (hIc : Convex ℝ I) (hη2 : ∀ u ∈ I, 0 < deriv (deriv η) u)
+    (hf : ∀ u ∈ I, DifferentiableAt ℝ f u)
+    (hq : ∀ u ∈ I, HasDerivAt qf (deriv η u * deriv f u) u) :
     ContinuousOn (fun z : ℝ × ℝ => entropyConservativeFlux (deriv η) f qf z.1 z.2) (I ×ˢ I) ∧
     (∀ a ∈ I, ∀ b ∈ I, a ≠ b → entropyConservativeFlux (deriv η) f qf a b =
       (∫ u in a..b, f u * deriv (deriv η) u) / (deriv η b - deriv η a)) ∧
@@ -214,19 +226,12 @@ theorem entropyConservativeFlux_spec {η f qf : ℝ → ℝ} {I : Set ℝ} (hI :
       ∀ a ∈ I, ∀ b ∈ I, a ≠ b → g a b = entropyConservativeFlux (deriv η) f qf a b := by
   set w := deriv η
   set ψ := entropyFluxPotential (V := ℝ) w f qf
-  have hη1 : ContDiffOn ℝ 1 w I := hη.deriv_of_isOpen hI (by norm_num)
   have hw (u : ℝ) (hu : u ∈ I) : HasDerivAt w (deriv w u) u :=
-    ((hη1.differentiableOn one_ne_zero) u hu).differentiableAt (hI.mem_nhds hu) |>.hasDerivAt
-  have hw'c : ContinuousOn (deriv w) I := hη1.continuousOn_deriv_of_isOpen hI le_rfl
-  have hψ (u : ℝ) (hu : u ∈ I) : HasDerivAt ψ (f u * deriv w u) u := by
-    have hfd :=
-      (((hf.differentiableOn one_ne_zero) u hu).differentiableAt (hI.mem_nhds hu)).hasDerivAt
-    have := ((hw u hu).mul hfd).sub (hq u hu)
-    rw [show ψ = fun u ↦ w u * f u - qf u from funext (entropyFluxPotential_real w f qf)]
-    convert this using 1
-    ring
-  have hmono : StrictMonoOn w I := strictMonoOn_of_deriv_pos hIc hη1.continuousOn
-    fun x hx ↦ hη2 x (interior_subset hx)
+    (differentiableAt_of_deriv_ne_zero (hη2 u hu).ne').hasDerivAt
+  have hψ (u : ℝ) (hu : u ∈ I) : HasDerivAt ψ (f u * deriv w u) u :=
+    hasDerivAt_entropyFluxPotential_real (hw u hu) (hf u hu) (hq u hu)
+  have hmono : StrictMonoOn w I := strictMonoOn_of_deriv_pos hIc
+    (fun x hx ↦ (hw x hx).continuousAt.continuousWithinAt) fun x hx ↦ hη2 x (interior_subset hx)
   have hne {a b : ℝ} (ha : a ∈ I) (hb : b ∈ I) (hab : a ≠ b) : w b - w a ≠ 0 :=
     sub_ne_zero.mpr fun h ↦ hab (hmono.injOn hb ha h).symm
   refine ⟨?_, fun a ha b hb hab ↦ ?_, fun g hg a ha b hb hab ↦ ?_⟩
@@ -234,8 +239,7 @@ theorem entropyConservativeFlux_spec {η f qf : ℝ → ℝ} {I : Set ℝ} (hI :
     rcases eq_or_ne a b with rfl | hab
     · rw [Metric.continuousWithinAt_iff]
       intro ε hε
-      obtain ⟨δ, hδ, hfδ⟩ :=
-        Metric.continuousAt_iff.mp (hf.continuousOn.continuousAt (hI.mem_nhds ha)) ε hε
+      obtain ⟨δ, hδ, hfδ⟩ := Metric.continuousAt_iff.mp (hf a ha).continuousAt ε hε
       refine ⟨δ, hδ, fun z hz hzd ↦ ?_⟩
       obtain ⟨ξ, hξ, heq⟩ := exists_mem_uIcc_entropyConservativeFlux_eq hIc.ordConnected hw hη2
         hψ hz.1 hz.2
@@ -254,9 +258,19 @@ theorem entropyConservativeFlux_spec {η f qf : ℝ → ℝ} {I : Set ℝ} (hI :
       filter_upwards [(isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hab] with z hz
       simp only [entropyConservativeFlux, show z.1 ≠ z.2 from hz, ↓reduceIte, ψ]
   · have hsub : uIcc a b ⊆ I := hIc.ordConnected.uIcc_subset ha hb
+    have hsub' : Icc (min a b) (max a b) ⊆ I := by rw [Icc_min_max]; exact hsub
+    have hw' : MeasureTheory.IntegrableOn (deriv w) (uIcc a b) := by
+      rw [← Icc_min_max, integrableOn_Icc_iff_integrableOn_Ioc]
+      exact intervalIntegral.integrableOn_deriv_of_nonneg
+        (fun x hx ↦ (hw x (hsub' hx)).continuousAt.continuousWithinAt)
+        (fun x hx ↦ hw x (hsub' (Ioo_subset_Icc_self hx)))
+        fun x hx ↦ (hη2 x (hsub' (Ioo_subset_Icc_self hx))).le
+    have hint : IntervalIntegrable (fun u ↦ f u * deriv w u) MeasureTheory.volume a b :=
+      (intervalIntegrable_iff' (μ := MeasureTheory.volume)).mpr
+        (hw'.continuousOn_mul (fun x hx ↦ (hf x (hsub hx)).continuousAt.continuousWithinAt)
+          isCompact_uIcc)
     simp only [entropyConservativeFlux, hab, ↓reduceIte]
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x hx ↦ hψ x (hsub hx))
-      ((hf.continuousOn.mul hw'c).mono hsub).intervalIntegrable]
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x hx ↦ hψ x (hsub hx)) hint]
   · simp only [entropyConservativeFlux, hab, ↓reduceIte]
     rw [eq_div_iff (hne ha hb hab), mul_comm]
     exact hg a ha b hb
