@@ -92,9 +92,10 @@ difference module `(M, Φ⁻¹)` over `(R, σ⁻¹)`, and a horizontal map to th
   map_id _ := hom_ext (rfl)
   map_comp _ _ := hom_ext (rfl)
 
-/-- The reversal has the same underlying module. This is a `dsimp` lemma, so that it also rewrites
-the objects appearing in the types of module maps. It is not a `simp` lemma, since it would rewrite
-the types in the left-hand sides of the other lemmas about reversal. -/
+/-- The reversal has the same underlying module. It holds by `rfl`, so it can be used explicitly
+with `dsimp only` or `rw` to rewrite the objects appearing in the types of module maps. It is not a
+`simp` lemma, since it would rewrite the types in the left-hand sides of the other lemmas about
+reversal. -/
 theorem reverse_obj_carrier (M : FrobeniusModuleCat (σ : R →+* R)) :
     ((reverse σ).obj M).carrier = M.carrier := rfl
 
@@ -161,7 +162,7 @@ theorem reverseReverseIso_inv_hom_f (M : FrobeniusModuleCat (σ : R →+* R)) :
 
 variable (σ) in
 /-- Reversal is an equivalence of categories, whose inverse is the reversal for `σ⁻¹`. -/
-def reverseEquivalence :
+@[expose] def reverseEquivalence :
     FrobeniusModuleCat (σ : R →+* R) ≌ FrobeniusModuleCat (σ.symm : R →+* R) where
   functor := reverse σ
   inverse := reverse σ.symm
@@ -169,12 +170,14 @@ def reverseEquivalence :
   -- and reversal keeps module maps (`reverse_map_hom_f`), both by definition. So each naturality
   -- square is `f ≫ 𝟙 = 𝟙 ≫ f` on underlying maps. `simp` cannot close these goals: the identities
   -- live on the carriers of reversed modules, which agree with the original carriers only after
-  -- unfolding, so `Category.comp_id` and `Category.id_comp` are applied by hand.
+  -- unfolding, so `Category.comp_id` and `Category.id_comp` are applied by hand. The definition
+  -- is exposed so that its unit and counit can be stated downstream; the proofs are tactic blocks,
+  -- which are elaborated privately and so may unfold the unexposed `reverseReverseIso`.
   unitIso := NatIso.ofComponents (fun M ↦ (reverseReverseIso M).symm) fun _ ↦
-    hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+    by exact hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
   counitIso := NatIso.ofComponents (fun M ↦ reverseReverseIso (σ := σ.symm) M) fun _ ↦
-    hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-  functor_unitIso_comp _ := hom_ext (Category.comp_id _)
+    by exact hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+  functor_unitIso_comp _ := by exact hom_ext (Category.comp_id _)
 
 /-- The functor of `reverseEquivalence σ` is the reversal for `σ`. -/
 @[simp] theorem reverseEquivalence_functor : (reverseEquivalence σ).functor = reverse σ := (rfl)
@@ -182,6 +185,27 @@ def reverseEquivalence :
 /-- The inverse of `reverseEquivalence σ` is the reversal for `σ⁻¹`. -/
 @[simp] theorem reverseEquivalence_inverse :
     (reverseEquivalence σ).inverse = reverse σ.symm := (rfl)
+
+/-- The unit of `reverseEquivalence σ` is the inverse round-trip isomorphism. -/
+@[simp]
+theorem reverseEquivalence_unitIso_hom_app (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (reverseEquivalence σ).unitIso.hom.app M = (reverseReverseIso M).inv := (rfl)
+
+/-- The inverse unit of `reverseEquivalence σ` is the round-trip isomorphism. -/
+@[simp]
+theorem reverseEquivalence_unitIso_inv_app (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (reverseEquivalence σ).unitIso.inv.app M = (reverseReverseIso M).hom := (rfl)
+
+/-- The counit of `reverseEquivalence σ` is the round-trip isomorphism for `σ⁻¹`. -/
+@[simp]
+theorem reverseEquivalence_counitIso_hom_app (M : FrobeniusModuleCat (σ.symm : R →+* R)) :
+    (reverseEquivalence σ).counitIso.hom.app M = (reverseReverseIso (σ := σ.symm) M).hom := (rfl)
+
+/-- The inverse counit of `reverseEquivalence σ` is the inverse round-trip isomorphism for
+`σ⁻¹`. -/
+@[simp]
+theorem reverseEquivalence_counitIso_inv_app (M : FrobeniusModuleCat (σ.symm : R →+* R)) :
+    (reverseEquivalence σ).counitIso.inv.app M = (reverseReverseIso (σ := σ.symm) M).inv := (rfl)
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
@@ -193,18 +217,19 @@ section Monoidal
 private theorem frobenius_tensor_reverse_frobenius (M N : FrobeniusModuleCat (σ : R →+* R))
     (x : M.carrier ⊗[R] N.carrier) :
     (M ⊗ N).frobenius (((reverse σ).obj M ⊗ (reverse σ).obj N).frobenius x) = x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul m n =>
-    refine (congrArg (M ⊗ N).frobenius
-      ((tensor_frobenius_tmul ((reverse σ).obj M) ((reverse σ).obj N) m n).trans
-      (congrArg₂ (fun (a : M.carrier) (b : N.carrier) ↦ a ⊗ₜ[R] b) (reverse_frobenius_apply M m)
-        (reverse_frobenius_apply N n)))).trans ?_
-    exact (tensor_frobenius_tmul M N _ _).trans (congrArg₂ (· ⊗ₜ[R] ·)
-      (M.frobenius_frobeniusEquiv_symm m) (N.frobenius_frobeniusEquiv_symm n))
-  | add x y hx hy =>
-    refine (congrArg (M ⊗ N).frobenius
-      (map_add ((reverse σ).obj M ⊗ (reverse σ).obj N).frobenius x y)).trans ?_
-    exact (map_add (M ⊗ N).frobenius _ _).trans (congrArg₂ (· + ·) hx hy)
+  have h (P : FrobeniusModuleCat (σ : R →+* R)) :
+      P.frobenius ∘ₛₗ ((reverse σ).obj P).frobenius = LinearMap.id :=
+    LinearMap.ext fun m ↦ (congrArg P.frobenius (reverse_frobenius_apply P m)).trans
+      (P.frobenius_frobeniusEquiv_symm m)
+  -- Both operators are tensor products of operators (`tensor_frobenius`), whose composite is the
+  -- tensor product of the composites (`TensorProduct.map_map`). `map_map` is applied by `refine`,
+  -- not `rw`, since the carriers of the reversed modules are those of `M` and `N` only after
+  -- unfolding.
+  rw [tensor_frobenius, tensor_frobenius ((reverse σ).obj M)]
+  refine (map_map M.frobenius N.frobenius ((reverse σ).obj M).frobenius
+    ((reverse σ).obj N).frobenius x).trans ?_
+  rw [h, h]
+  exact LinearMap.congr_fun (map_id (M := M.carrier) (N := N.carrier)) x
 
 /-- The unit comparison of reversal: the unit `R` has operator `σ⁻¹`, which is the inverse of the
 operator `σ` of the unit over `(R, σ)`. -/
