@@ -36,8 +36,9 @@ low-dimensional C⋆-algebras:
      state (`CStarMatrix.isTracialState_normalizedTrace`,
      `CStarMatrix.isFaithfulTrace_normalizedTrace`). Its trace kernel is `⊥`
      (`traceKernel_normalizedTrace_fin2`), whereas the linear kernel
-     `LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap` is not a right ideal,
-     since it contains `e01` but excludes `e01 * e10` (`ker_normalizedTrace_fin2_not_mul_closed`).
+     `LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap` is not closed under
+     multiplication: it contains `e01` and `e10` but not `e01 * e10`
+     (`ker_normalizedTrace_fin2_not_mul_closed`).
    * Pulling `CStarMatrix.normalizedTrace (n := Fin 2)` back along the nonunital corner embedding
      `cornerHom : ℂ →⋆ₙₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ` (`z ↦ z • e00`) breaks the state
      normalization (`not_isTracialState_comp_cornerHom`), whereas pulling it back along the unital
@@ -215,9 +216,11 @@ theorem traceKernel_normalizedTrace_fin2 :
 
 /-- Unlike `(CStarMatrix.normalizedTrace (n := Fin 2)).traceKernel _ = ⊥`, the linear kernel
 `LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap` contains the off-diagonal
-unit `e01` yet does not contain `e01 * e10`, so `LinearMap.ker` is not an ideal. -/
+units `e01` and `e10` yet does not contain `e01 * e10`, so `LinearMap.ker` is not closed under
+multiplication. -/
 theorem ker_normalizedTrace_fin2_not_mul_closed :
     e01 ∈ LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap ∧
+      e10 ∈ LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap ∧
       e01 * e10 ∉ LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap := by
   simp
 

@@ -144,12 +144,6 @@ theorem normalizedTrace_mul_comm (x y : CStarMatrix n n ℂ) :
   rw [normalizedTrace_apply, normalizedTrace_apply, ofMatrix_symm_mul, ofMatrix_symm_mul,
     Matrix.trace_mul_comm]
 
-/-- The normalized trace of the adjoint is the conjugate of the normalized trace. -/
-@[simp]
-theorem normalizedTrace_star (x : CStarMatrix n n ℂ) :
-    normalizedTrace (star x) = star (normalizedTrace x) :=
-  map_star (normalizedTrace : CStarMatrix n n ℂ →P[ℂ] ℂ).toPositiveLinearMap x
-
 /-- The normalized trace is invariant under conjugation `x ↦ uxv` by a left-invertible pair
 `vu = 1`. -/
 theorem normalizedTrace_conj_of_mul_eq_one [DecidableEq n] {u v : CStarMatrix n n ℂ}
@@ -253,7 +247,7 @@ theorem normalizedTrace_star_mul_self_sub [DecidableEq n] (x : CStarMatrix n n �
   cases isEmpty_or_nonempty n
   · simp
   simp only [star_sub, star_smul, star_one, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, map_sub, map_smul, smul_eq_mul, normalizedTrace_star,
+    one_mul, mul_one, map_sub, map_smul, smul_eq_mul, map_star,
     normalizedTrace_one]
   ring
 
