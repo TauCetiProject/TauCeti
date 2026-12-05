@@ -47,11 +47,13 @@ in the right action. It is built by the passage from local sections to equivaria
 The total space `(S²ⁿ⁺¹)^ι` is `2n`-connected
 (`TauCeti.ComplexProjectiveSpace.subsingleton_homotopyGroup_torusModel_of_lt`), since each sphere
 `S²ⁿ⁺¹` is. The models are compatible as `n` grows: appending a zero coordinate,
-`TauCeti.ComplexProjectiveSpace.sphereInclusion`, embeds `ETₙ` into `ETₙ₊₁` equivariantly
-(`TauCeti.ComplexProjectiveSpace.torusModelInclusion_op_smul`), over the coordinatewise inclusion
-`(CPⁿ)^ι → (CPⁿ⁺¹)^ι` (`TauCeti.ComplexProjectiveSpace.torusModelProj_torusModelInclusion`). For one
-factor the model is the Hopf fibration `S²ⁿ⁺¹ → CPⁿ` itself. The union over `n` of these models is
-the universal torus bundle `ET → BT = (CP^∞)^ι`, which is not constructed here; the models are the
+`TauCeti.ComplexProjectiveSpace.sphereInclusion`, is a closed embedding of `ETₙ` into `ETₙ₊₁`
+(`TauCeti.ComplexProjectiveSpace.isClosedEmbedding_torusModelInclusion`). It is equivariant
+(`TauCeti.ComplexProjectiveSpace.torusModelInclusion_op_smul`) and lies over the coordinatewise
+inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`
+(`TauCeti.ComplexProjectiveSpace.torusModelProj_torusModelInclusion`). For one factor the model is
+the Hopf fibration `S²ⁿ⁺¹ → CPⁿ` itself. The union over `n` of these models is the universal torus
+bundle `ET → BT = (CP^∞)^ι`, which is not constructed here; the models are the
 finite stages through which the Borel constructions `ETₙ ×_T M` of a `T`-space `M`, and so its
 equivariant cohomology, are approached.
 
@@ -92,7 +94,7 @@ public section
 
 noncomputable section
 
-open Metric MulOpposite Set
+open Metric MulOpposite Set Topology
 
 namespace TauCeti.ComplexProjectiveSpace
 
@@ -214,6 +216,7 @@ theorem equiv_symm_torusModelSection (b : ι → ComplexProjectiveSpace n) :
   Equiv.symm_apply_apply _ _
 
 /-- The section of index `k` is a section of the projection over the chart's base set. -/
+@[simp]
 theorem torusModelProj_torusModelSection (b : ι → ComplexProjectiveSpace n)
     (hb : b ∈ torusModelBaseSet n k) : torusModelProj ι n (torusModelSection k b) = b := by
   ext i
@@ -419,17 +422,23 @@ theorem equiv_symm_torusModelInclusion (x : ET ι n) :
       fun i ↦ sphereInclusion n ((LeftToRightAction.equiv _ _).symm x i) :=
   Equiv.symm_apply_apply _ _
 
+/-- The inclusion of finite torus models is a closed embedding. -/
+theorem isClosedEmbedding_torusModelInclusion : IsClosedEmbedding (torusModelInclusion ι n) := by
+  have h : torusModelInclusion ι n = LeftToRightAction.homeomorph _ _ ∘
+      Pi.map (fun _ ↦ sphereInclusion n) ∘ (LeftToRightAction.homeomorph _ _).symm := by
+    simp only [LeftToRightAction.coe_homeomorph, LeftToRightAction.coe_homeomorph_symm]
+    rfl
+  rw [h]
+  exact (LeftToRightAction.homeomorph _ _).isClosedEmbedding.comp <|
+    (IsClosedEmbedding.piMap fun _ ↦ isClosedEmbedding_sphereInclusion n).comp
+      (LeftToRightAction.homeomorph _ _).symm.isClosedEmbedding
+
 @[fun_prop]
 theorem continuous_torusModelInclusion : Continuous (torusModelInclusion ι n) :=
-  LeftToRightAction.continuous_equiv.comp <| continuous_pi fun i ↦
-    (continuous_sphereInclusion n).comp ((continuous_apply i).comp
-      LeftToRightAction.continuous_equiv_symm)
+  (isClosedEmbedding_torusModelInclusion ι n).continuous
 
-theorem torusModelInclusion_injective : Function.Injective (torusModelInclusion ι n) := by
-  intro x y h
-  apply (LeftToRightAction.equiv _ _).symm.injective
-  ext1 i
-  exact sphereInclusion_injective n (congrFun ((LeftToRightAction.equiv _ _).injective h) i)
+theorem torusModelInclusion_injective : Function.Injective (torusModelInclusion ι n) :=
+  (isClosedEmbedding_torusModelInclusion ι n).injective
 
 variable {ι n}
 
