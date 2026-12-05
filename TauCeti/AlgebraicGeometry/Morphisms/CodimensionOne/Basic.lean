@@ -36,6 +36,9 @@ finite and dominant) the map is surjective, and when `f` is quasi-compact its fi
 
 * `AlgebraicGeometry.Scheme.Hom.coheight_eq_one_of_coheight_apply_eq_one`: a point over a point
   of codimension one has codimension one.
+* `AlgebraicGeometry.Scheme.Hom.coheight_eq_one_of_isAffineOpen`: the same conclusion for a
+  dominant morphism from an irreducible scheme that is finite over an affine open neighbourhood
+  of the image point with affine preimage.
 * `AlgebraicGeometry.Scheme.Hom.codimensionOneMap_surjective`: for a surjective, locally
   quasi-finite morphism from an irreducible scheme, every codimension-one point of the target is
   the image of a codimension-one point.
@@ -57,6 +60,8 @@ finite and dominant) the map is surjective, and when `f` is quasi-compact its fi
   scheme form of its `Pcf.height_eq_one_of_liesOver_heightOne`, in
   `lean/Pcf/Bounding/Divisors.lean`; and `codimensionOneMap_finite_preimage_singleton` is its
   `Pcf.schemeDivisorMap_finite_fiber`, in `lean/Pcf/Bounding/SchemeWiring.lean`.
+* `coheight_eq_one_of_isAffineOpen` is adapted from the
+  [lookahead formalization](https://github.com/roed-math/TauCeti-w2-fresh/tree/678c1bad7a8c53d6cffb49946b9fefc73d4c0435).
 -/
 
 public section

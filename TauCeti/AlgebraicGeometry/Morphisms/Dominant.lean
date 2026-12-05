@@ -66,7 +66,10 @@ the generic point, and a dominant one by its pullback of rational functions.
 * `AlgebraicGeometry.Scheme.Hom.eq_functionFieldMap_iff`: `f^*` is the only homomorphism of
   generic stalks with this property.
 * `AlgebraicGeometry.Scheme.Hom.germToFunctionField_functionFieldMap`: `f^*` sends the germ of a
-  section `s` over an open `U` to the germ of its pullback `f^* s` over `f⁻¹ U`.
+  section `s` over an open `U` to the germ of its pullback `f^* s` over `f⁻¹ U`;
+  `AlgebraicGeometry.Scheme.Hom.appLE_germToFunctionField` and
+  `AlgebraicGeometry.Scheme.Hom.functionFieldMap_comp_algebraMap_comp_germ` are its versions for
+  pullback to a smaller nonempty open `V ≤ f⁻¹ U`.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_algebraMap_stalk`: `f^*` is compatible with the
   maps of stalks `𝒪_{Y,f x} ⟶ 𝒪_{X,x}`.
 * `AlgebraicGeometry.Scheme.Hom.appLE_injective_of_isDominant`: from an irreducible scheme to an
@@ -97,6 +100,9 @@ the generic point, and a dominant one by its pullback of rational functions.
 
 * [R. Hartshorne, *Algebraic Geometry*][hartshorne1977], Chapter I, Theorem 4.4 (dominant
   rational maps of varieties and homomorphisms of function fields).
+* `appLE_germToFunctionField` and `functionFieldMap_comp_algebraMap_comp_germ` are adapted from
+  the
+  [lookahead formalization](https://github.com/roed-math/TauCeti-w2-fresh/tree/678c1bad7a8c53d6cffb49946b9fefc73d4c0435).
 -/
 
 public section
