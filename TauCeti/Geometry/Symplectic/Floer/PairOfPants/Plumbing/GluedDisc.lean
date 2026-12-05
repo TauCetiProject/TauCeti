@@ -25,7 +25,7 @@ other input `r` of `S`, and whose output is that of `S`; these domains are the b
 `(x₁ x₂) x₃` and `x₁ (x₂ x₃)` of the pair-of-pants product. For a map `u` of `Σ_L` into a manifold,
 this file glues caps of the loops of `u` along the inputs, carried along `u`, to a cap of its loop
 along the output, and writes the area of `u` through these caps, as
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart` and
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc` and
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit` do for one pair of pants. This is
 the form in which the area term of the energy identity of a plumbed sphere enters capped Floer
 theory (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.CappedOrbit`).
@@ -101,7 +101,8 @@ namespace TauCeti.Floer
 A map `u` of the plumbed four-punctured sphere `Σ_L = ℂ ∖ {0, 1, ψ(1)}` is not defined on the whole
 receiving pair of pants `S`, which also contains `ψ(1)`, nor, through the plumbing map `ψ`, on the
 whole inserted one, whose end at `∞` runs out to the other input of the receiving pair of pants.
-The core and annulus computations of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart` and
+The core and annulus computations of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart`,
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc` and
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus` are stated for maps defined on the whole
 of `S`. Composing `u` with a radial clamp about the center `c_q` of the end `q` gives such maps,
 which agree with `u` where those computations look. -/
