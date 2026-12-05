@@ -269,7 +269,7 @@ namespace BialgHom
 
 open TauCeti WithConv
 
-variable {R H K : Type*} [CommRing R] [CommRing H] [CommRing K]
+variable {R H K : Type*} [CommSemiring R] [CommSemiring H] [CommSemiring K]
   [HopfAlgebra R H] [HopfAlgebra R K]
 
 /-- A homomorphism of affine groups commutes with right translation by a point and its image. -/
