@@ -95,13 +95,19 @@ theorem projectionLinearMap_apply_f {P Q : Karoubi C} (g : P.X ⟶ Q.X) :
 
 /-- The projection undoes the inclusion: `P.p ≫ f.f ≫ Q.p = f.f`. -/
 @[simp]
-theorem projectionLinearMap_inclusionLinearMap {P Q : Karoubi C} (f : P ⟶ Q) :
-    projectionLinearMap (R := R) P Q (inclusionLinearMap (R := R) P Q f) = f :=
-  hom_ext _ _ (by simp only [projectionLinearMap_apply_f, inclusionLinearMap_apply, f.comm])
+theorem projectionLinearMap_f {P Q : Karoubi C} (f : P ⟶ Q) :
+    projectionLinearMap (R := R) P Q f.f = f :=
+  hom_ext _ _ (by simp only [projectionLinearMap_apply_f, f.comm])
+
+/-- The projection is a left inverse of the inclusion. -/
+@[simp]
+theorem projectionLinearMap_comp_inclusionLinearMap (P Q : Karoubi C) :
+    projectionLinearMap (R := R) P Q ∘ₗ inclusionLinearMap (R := R) P Q = LinearMap.id :=
+  LinearMap.ext (projectionLinearMap_f (R := R))
 
 theorem projectionLinearMap_surjective (P Q : Karoubi C) :
     Function.Surjective (projectionLinearMap (R := R) P Q) :=
-  fun f ↦ ⟨_, projectionLinearMap_inclusionLinearMap f⟩
+  fun f ↦ ⟨f.f, projectionLinearMap_f (R := R) f⟩
 
 /-- The morphisms of `Karoubi C` form a finitely generated `R`-module when those of `C` do. -/
 instance [∀ X Y : C, Module.Finite R (X ⟶ Y)] (P Q : Karoubi C) : Module.Finite R (P ⟶ Q) :=
