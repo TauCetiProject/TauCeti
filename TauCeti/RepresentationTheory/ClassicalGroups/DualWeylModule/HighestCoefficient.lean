@@ -142,8 +142,8 @@ theorem weylKernel_toMatrix_toPEquiv_self (hμ : μ.colLen 0 ≤ n) (p : Fin N �
     weylKernel μ hμ (p.toPEquiv.toMatrix : Matrix (Fin N) (Fin n) R) p.toPEquiv.toMatrix = 1 := by
   simpa using weylKernel_toMatrix_toPEquiv_mul hμ p (1 : Matrix (Fin N) (Fin N) R)
 
-/-- **The highest weight vector has length one.** The evaluation vector `v` of a permutation
-array satisfies `⟨v, v⟩ = v ⬝ᵥ (G *ᵥ v) = 1` for the Gram matrix `G`. -/
+/-- **The evaluation vector of a permutation array has length one.** The evaluation vector `v`
+of a permutation array satisfies `⟨v, v⟩ = v ⬝ᵥ (G *ᵥ v) = 1` for the Gram matrix `G`. -/
 @[simp]
 theorem dotProduct_gramMatrix_mulVec_evalVector_toMatrix_toPEquiv (hμ : μ.colLen 0 ≤ n)
     (p : Fin N ≃ Fin n) :
@@ -167,10 +167,10 @@ theorem star_evalVector_toMatrix_toPEquiv [StarRing R] (hμ : μ.colLen 0 ≤ n)
   funext U
   simp
 
-/-- **The matrix coefficient at the highest weight vector**, over any commutative ring: for the
-evaluation vector `v` of a permutation array `y_p`, `⟨v, S(g) *ᵥ v⟩ = v ⬝ᵥ (G *ᵥ (S(g) *ᵥ v))` is
-the product over the columns `j` of `μ` of the principal minors of `g` on `{a | p a < μ.colLen j}`.
--/
+/-- **The matrix coefficient at the evaluation vector of a permutation array**, over any
+commutative ring: for the evaluation vector `v` of a permutation array `y_p`,
+`⟨v, S(g) *ᵥ v⟩ = v ⬝ᵥ (G *ᵥ (S(g) *ᵥ v))` is the product over the columns `j` of `μ` of the
+principal minors of `g` on `{a | p a < μ.colLen j}`. -/
 theorem dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n)
     (p : Fin N ≃ Fin n) (g : Matrix (Fin N) (Fin N) R) :
     evalVector μ hμ (p.toPEquiv.toMatrix : Matrix (Fin N) (Fin n) R) ⬝ᵥ
