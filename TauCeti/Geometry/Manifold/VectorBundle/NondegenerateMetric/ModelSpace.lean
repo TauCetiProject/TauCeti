@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
 /-!
 # Nondegenerate metrics on a normed space
@@ -20,9 +21,6 @@ These are the metrics written in global linear coordinates, such as the Minkowsk
 
 ## Main definitions and results
 
-* `TauCeti.Manifold.contMDiff_section_model_space_iff`: on a normed space, a field of bilinear
-  maps on the tangent spaces is a `C^n` section exactly when it is `C^n` as a map into the
-  bilinear maps on the space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofContDiff`: the metric on `E` with coefficient
   field `b`, with `ofContDiff_apply`, `chartMetric_ofContDiff`, `signature_ofContDiff` and
   `isStrong_ofContDiff_iff`.
@@ -40,41 +38,6 @@ noncomputable section
 namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : ℕ∞ω}
-
-/-- On a normed space, a field of bilinear maps on the tangent spaces is a `C^n` section at a
-point exactly when it is `C^n` there as a map into the bilinear maps on the space. -/
-theorem contMDiffAt_section_model_space_iff {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {n : ℕ∞ω}
-    {b : ∀ x : E, TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] F} {x₀ : E} :
-    ContMDiffAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] F)) n
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] F)
-        (E := fun x : E ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] F) x
-        (b x)) x₀ ↔
-      ContDiffAt ℝ n (fun x : E ↦ show E →L[ℝ] E →L[ℝ] F from b x) x₀ := by
-  rw [Bundle.contMDiffAt_section_iff, ← contMDiffAt_iff_contDiffAt]
-  refine Filter.EventuallyEq.contMDiffAt_iff (Filter.Eventually.of_forall fun y ↦ ?_)
-  have hy : y ∈ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀).baseSet := by simp
-  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  simp only [hom_trivializationAt_apply]
-  rw [inCoordinates_apply_eq₂ hy hy (by simp)]
-  simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-    LinearMap.id_apply]
-  rw [← Trivialization.symmL_apply (R := ℝ) _ hy, TangentBundle.symmL_model_space,
-    ← Trivialization.symmL_apply (R := ℝ) _ hy, TangentBundle.symmL_model_space]
-  rfl
-
-/-- On a normed space, a field of bilinear maps on the tangent spaces is a `C^n` section exactly
-when it is `C^n` as a map into the bilinear maps on the space. -/
-theorem contMDiff_section_model_space_iff {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {n : ℕ∞ω}
-    {b : ∀ x : E, TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] F} :
-    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] F)) n
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] F)
-        (E := fun x : E ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] F) x
-        (b x)) ↔
-      ContDiff ℝ n (fun x : E ↦ show E →L[ℝ] E →L[ℝ] F from b x) := by
-  rw [contDiff_iff_contDiffAt]
-  exact forall_congr' fun _ ↦ contMDiffAt_section_model_space_iff
 
 namespace ContMDiffNondegenerateMetric
 
@@ -100,12 +63,10 @@ theorem ofContDiff_apply (x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
 @[simp]
 theorem chartMetric_ofContDiff (x₀ z : E) :
     (ofContDiff b hb hsymm hnd).chartMetric x₀ z = b z := by
-  have h (y v : E) : (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀).symm y v = v := by
-    rw [← Trivialization.symmL_apply (R := ℝ) _ (by simp), TangentBundle.symmL_model_space]
-    rfl
   ext u w
   rw [chartMetric_apply _ (by simp)]
-  simp only [h]
+  simp only [trivializationAt_model_space_symm]
+  -- The chart of the normed space is the identity, read in `E` and in `TangentSpace 𝓘(ℝ, E) z`.
   change b ((extChartAt 𝓘(ℝ, E) x₀).symm z) u w = b z u w
   simp
 
