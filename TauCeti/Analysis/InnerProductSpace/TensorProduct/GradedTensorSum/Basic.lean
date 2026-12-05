@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SquareResolvent
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
 import TauCeti.Order.Northcott.Comparison
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The graded tensor sum `S ⊗ 1 + Γ ⊗ T` of two self-adjoint operators
@@ -70,8 +71,9 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
   `D` is symmetric and self-adjoint.
 * `HilbertBasis.mem_domainPow_two_gradedTensorSum`,
   `HilbertBasis.gradedTensorSum_apply_gradedTensorSum`: `D² = S² ⊗ 1 + 1 ⊗ T²`.
-* `HilbertBasis.ker_gradedTensorSum`, `HilbertBasis.finrank_ker_gradedTensorSum`: the kernel of
-  `D` and its dimension.
+* `HilbertBasis.ker_gradedTensorSum`, `HilbertBasis.ker_gradedTensorSum_eq_ker_diagonalPMap`,
+  `HilbertBasis.finrank_ker_gradedTensorSum`: the kernel of `D`, which is that of `D²`, and its
+  dimension.
 * `HilbertBasis.hasCompactResolvent_gradedTensorSum`: `D` has compact resolvent when `S` and `T`
   have.
 
@@ -273,22 +275,16 @@ theorem rTensorCompletion_mem_graph_fst
     (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i) {u a : Completion (E ⊗[𝕜] F)}
     (h : (u, a) ∈ ((b.tensorProduct c).diagonalPMap fun p ↦ (lam p.1 : 𝕜)).graph) :
     (Γ.rTensorCompletion F u, -Γ.rTensorCompletion F a) ∈
-      ((b.tensorProduct c).diagonalPMap fun p ↦ (lam p.1 : 𝕜)).graph := by
-  have h' : (u, -a) ∈ ((b.tensorProduct c).diagonalPMap fun p ↦ -(lam p.1 : 𝕜)).graph := by
-    rw [mem_graph_diagonalPMap_iff] at h ⊢
-    intro p
-    rw [inner_neg_right, h, neg_mul]
-  have := (b.tensorProduct c).map_mem_graph_diagonalPMap (c := fun p ↦ (lam p.1 : 𝕜)) _
-    (fun _ _ hpq ↦ by
-      rw [(eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq).1, RCLike.ofReal_neg]) h'
-  rwa [_root_.map_neg] at this
+      ((b.tensorProduct c).diagonalPMap fun p ↦ (lam p.1 : 𝕜)).graph :=
+  (b.tensorProduct c).map_neg_mem_graph_diagonalPMap _ (fun _ _ hpq ↦ by
+    rw [(eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq).1, RCLike.ofReal_neg]) h
 
 /-- `Γ ⊗ 1` is an involution when `Γ` is: `(Γ ⊗ 1) ((Γ ⊗ 1) x) = x` if `Γ * Γ = 1`. -/
 private theorem rTensorCompletion_rTensorCompletion_apply (hΓ2 : Γ * Γ = 1)
-    (x : Completion (E ⊗[𝕜] F)) : Γ.rTensorCompletion F (Γ.rTensorCompletion F x) = x := by
-  have h : Γ.rTensorCompletion F * Γ.rTensorCompletion F = 1 := by
-    rw [← ContinuousLinearMap.rTensorCompletion_mul, hΓ2, ContinuousLinearMap.rTensorCompletion_one]
-  exact ContinuousLinearMap.ext_iff.1 h x
+    (x : Completion (E ⊗[𝕜] F)) : Γ.rTensorCompletion F (Γ.rTensorCompletion F x) = x :=
+  ContinuousLinearMap.involutive_of_mul_self_eq_one (by
+    rw [← ContinuousLinearMap.rTensorCompletion_mul, hΓ2,
+      ContinuousLinearMap.rTensorCompletion_one]) x
 
 variable [CompleteSpace E]
 
@@ -481,8 +477,9 @@ theorem mem_ker_gradedTensorSum_iff {u : Completion (E ⊗[𝕜] F)} :
     rw [hf0] at h'
     exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (h'.unique hasSum_zero))
 
-/-- The kernel of `D = S ⊗ 1 + Γ ⊗ T` is that of the tensor sum `S² ⊗ 1 + 1 ⊗ T²`. -/
-private theorem ker_gradedTensorSum_eq_ker_diagonalPMap :
+/-- The kernel of `D = S ⊗ 1 + Γ ⊗ T` is that of the tensor sum `S² ⊗ 1 + 1 ⊗ T²`, the diagonal
+operator with coefficients `λ i ² + μ j ²` in the product basis. -/
+theorem ker_gradedTensorSum_eq_ker_diagonalPMap :
     (b.gradedTensorSum c lam mu Γ).ker =
       ((b.tensorProduct c).diagonalPMap fun p ↦
         ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker := by
