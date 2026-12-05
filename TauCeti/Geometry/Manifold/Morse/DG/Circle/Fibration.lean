@@ -25,7 +25,9 @@ Brown, to the path-loop fibration: once the augmentation `u ↦ ε(g(u))` of the
 cells is a quasi-isomorphism from the DG Morse complex with coefficients in `C_*(Ω₀ S¹)` onto the
 ground ring, the cocycle with the evaluated cells is a Brown model
 (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`), and Brown's theorem applies to every map into
-the base. This file proves that hypothesis for the circle, so the fibration theorem holds there.
+the base. This file proves that hypothesis for the circle, for `θ` homotopic to the identity
+relative to `0` and for twisting and cell chain systems `S` and `Γ` satisfying the coefficient and
+augmentation conditions below, so the fibration theorem holds there for such `θ`, `S` and `Γ`.
 
 * **The path-loop fibration.** Suppose that `S` gives the two trajectories from the maximum to the
   minimum opposite unit coefficients `r` and `-r`, as the integral representing systems do
@@ -38,7 +40,8 @@ the base. This file proves that hypothesis for the circle, so the fibration theo
   (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_of_homotopicRel`),
   and the cycle `1 ⊗ π` corrects the augmentation
   (`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circleCos`).
-* **The fibration theorem.** For every map `p : Z → S¹` the Morse fibration comparison
+* **The fibration theorem.** Under the same conditions on `θ`, `S` and `Γ`, for every map
+  `p : Z → S¹` the Morse fibration comparison
   `C_*(F'_0) ⊗ ⟨Crit cos⟩ → C_*(Z')`, from the DG Morse complex with coefficients in the chains on
   the fibre of the Moore-path replacement of `p` to the chains on its total space, is a
   quasi-isomorphism
@@ -151,10 +154,10 @@ include hθ' hS₁ hS₂ hind hr hΓ in
 /-- **The Barraud–Cornea cocycle of the circle, with its evaluated Latour cells, is a Brown
 model.** Let `θ` be homotopic to the identity relative to `0` and send the critical points of the
 cosine to `0`, let `S` give the two trajectories from the maximum to the minimum opposite unit
-coefficients, and let the chain of the Latour cell of the minimum have unit augmentation. Then the
-augmentation `u ↦ ε(g(u))` of the evaluated Latour cells is a quasi-isomorphism from the DG Morse
-complex with coefficients in the chains `C_*(Ω₀ S¹)` onto the ground ring: every relative cycle
-`(u, w)` is a relative boundary. This is the hypothesis of
+coefficients, let `ind min < ind max`, and let the chain of the Latour cell of the minimum have unit
+augmentation. Then the augmentation `u ↦ ε(g(u))` of the evaluated Latour cells is a
+quasi-isomorphism from the DG Morse complex with coefficients in the chains `C_*(Ω₀ S¹)` onto the
+ground ring: every relative cycle `(u, w)` is a relative boundary. This is the hypothesis of
 `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`. -/
 theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circleCos
     (u : criticalPoints 𝓘(ℝ) circleCos →₀ loopChainAlgebra (AddCircle (2 * π)) 0 R)
@@ -231,11 +234,15 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circ
 
 include hθ' hS₁ hS₂ hind hr hΓ in
 /-- **The fibration theorem for the height function of the circle** (Barraud, Damian, Humilière
-and Oancea, Theorem 7.2.1, for `B = S¹`). For every map `p : Z → S¹` and every CW structure on the
-circle, the Morse fibration comparison `C_*(F'_0) ⊗ ⟨Crit cos⟩ → C_*(Z')` is a quasi-isomorphism:
-every relative cycle `(u, w)`, with `D u = 0` and `Ψ u = ∂ w`, is a relative boundary
-`(D u', Ψ u' + ∂ w')`. So the DG Morse homology of the circle with coefficients in the chains on the
-fibre of the Moore-path replacement of `p` is the homology of its total space `Z' ≃ Z`. -/
+and Oancea, Theorem 7.2.1, for `B = S¹`). Let `θ` be homotopic to the identity relative to `0` and
+send the critical points of the cosine to `0`, let `S` give the two trajectories from the maximum
+to the minimum opposite unit coefficients, let `ind min < ind max`, and let the chain of the Latour
+cell of the minimum have unit augmentation. Then for every map `p : Z → S¹` and every CW structure
+on the circle, the Morse fibration comparison `C_*(F'_0) ⊗ ⟨Crit cos⟩ → C_*(Z')` is a
+quasi-isomorphism: every relative cycle `(u, w)`, with `D u = 0` and `Ψ u = ∂ w`, is a relative
+boundary `(D u', Ψ u' + ∂ w')`. So the DG Morse homology of the circle with coefficients in the
+chains on the fibre of the Moore-path replacement of `p` is the homology of its total space
+`Z' ≃ Z`. -/
 theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos
     {W : Set (AddCircle (2 * π))} [CWComplex W] (hW : W = univ)
     (τ : ∀ (n : ℕ) (j : cell W n), MoorePathBetween (AddCircle (2 * π)) 0 (map n j 0))
