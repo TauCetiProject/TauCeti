@@ -73,7 +73,8 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
 * `TauCeti.AdjointableMap.inner_map_map_le_norm_sq_smul`: Paschke's inequality
   `⟪T x, T x⟫_A ≤ ‖T‖ ^ 2 • ⟪x, x⟫_A` for any `T : AdjointableMap A E F`.
 * `TauCeti.AdjointableMap.isStrictlyPositive_self_comp_adjoint_iff`: `S : AdjointableMap A E F`
-  has an adjointable right inverse if and only if `S ∘ S*` is invertible and positive.
+  into a complete module `F` has an adjointable right inverse if and only if `S ∘ S*` is
+  invertible and positive.
 * `TauCeti.AdjointableMap.isClosed_range_of_isIdempotentElem` and
   `TauCeti.AdjointableMap.inner_eq_add_inner_one_sub_of_isStarProjection`: closed range for
   adjointable idempotents and orthogonal inner-product decomposition for adjointable star

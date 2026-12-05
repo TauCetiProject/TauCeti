@@ -46,7 +46,7 @@ normalized family `Q ^ (-1/2) (x i)` is a Parseval frame.
 * `CStarModule.IsParsevalFrame A x`: the reconstruction formula `∑ i, ⟪x i, z⟫_A • x i = z`.
 * `TauCeti.AdjointableMap.synthesis A x` and `TauCeti.AdjointableMap.analysis A x`: the synthesis
   and analysis operators, with `adjoint_synthesis`, `adjoint_analysis`, and
-  `synthesis_comp_analysis` (`= ∑ i, θ_{x i, x i}`).
+  `synthesis_comp_analysis` (`(synthesis A x).comp (analysis A y) = ∑ i, θ_{x i, y i}`).
 * `TauCeti.AdjointableMap.isParsevalFrame_iff_sum_rankOne_eq_one` and
   `TauCeti.AdjointableMap.isParsevalFrame_iff_inner_analysis_analysis`: a family is a Parseval
   frame iff its rank-one operators sum to the identity, iff its analysis operator preserves the
