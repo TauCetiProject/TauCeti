@@ -149,30 +149,19 @@ def IsCuspForm (f : HalfIntegralForm k Γ) : Prop :=
 theorem isCuspForm_iff {f : HalfIntegralForm k Γ} : IsCuspForm f ↔ ZeroAtCusps k f :=
   (Iff.rfl)
 
-/-- The zero form is cuspidal. -/
-@[simp]
-theorem isCuspForm_zero : IsCuspForm (0 : HalfIntegralForm k Γ) :=
-  zeroAtCusps_zero
-
-/-- Cuspidality is preserved by addition. -/
-theorem IsCuspForm.add {f g : HalfIntegralForm k Γ} (hf : IsCuspForm f) (hg : IsCuspForm g) :
-    IsCuspForm (f + g) := by
-  simpa only [isCuspForm_iff, FunLike.coe_add] using
-    ((isCuspForm_iff (f := f)).mp hf).add ((isCuspForm_iff (f := g)).mp hg)
-
-/-- Cuspidality is preserved by complex scaling. -/
-theorem IsCuspForm.const_smul {f : HalfIntegralForm k Γ} (hf : IsCuspForm f) (c : ℂ) :
-    IsCuspForm (c • f) := by
-  simpa only [isCuspForm_iff, FunLike.coe_smul] using
-    ((isCuspForm_iff (f := f)).mp hf).const_smul c
-
 /-- **The space of cusp forms** of weight `k + 1/2` on `Γ`, as a submodule of
 `TauCeti.HalfIntegralForm k Γ`. -/
 def cuspSpace (k : ℕ) (Γ : Subgroup SL(2, ℤ)) : Submodule ℂ (HalfIntegralForm k Γ) where
   carrier := {f | IsCuspForm f}
-  add_mem' := IsCuspForm.add
-  zero_mem' := isCuspForm_zero
-  smul_mem' c _ hf := hf.const_smul c
+  add_mem' {f g} hf hg := by
+    rw [Set.mem_ofPred_eq, isCuspForm_iff, FunLike.coe_add]
+    exact ZeroAtCusps.add hf hg
+  zero_mem' := by
+    rw [Set.mem_ofPred_eq, isCuspForm_iff, FunLike.coe_zero]
+    exact zeroAtCusps_zero
+  smul_mem' c f hf := by
+    rw [Set.mem_ofPred_eq, isCuspForm_iff, FunLike.coe_smul]
+    exact ZeroAtCusps.const_smul hf c
 
 /-- Membership in `TauCeti.HalfIntegralForm.cuspSpace`. -/
 @[simp]
