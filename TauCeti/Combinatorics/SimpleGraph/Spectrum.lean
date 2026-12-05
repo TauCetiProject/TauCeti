@@ -12,8 +12,6 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # The adjacency, Laplacian and signless Laplacian spectra of a graph

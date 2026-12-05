@@ -33,6 +33,8 @@ through `n θ₁ = 2m` for regular graphs, the Laplacian and signless Laplacian 
 
 ## Main results
 
+* `SimpleGraph.IsDeterminedByAdjSpectrum.nonempty_iso` and its Laplacian and signless Laplacian
+  analogues: apply spectral determination to a graph on any finite vertex type.
 * `SimpleGraph.Iso.isDeterminedByAdjSpectrum_iff` and its Laplacian and signless Laplacian
   analogues: the predicates are invariant under isomorphism.
 * `SimpleGraph.card_edgeFinset_eq_of_adjSpectrum_eq` and its Laplacian and signless Laplacian
@@ -53,6 +55,8 @@ The definitions and proofs are adapted from
 -/
 
 public section
+
+universe u
 
 open Finset
 
@@ -102,13 +106,82 @@ theorem isDeterminedBySignlessLapSpectrum_iff :
 
 variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
 
+/-- A graph with the same adjacency spectrum as a graph determined by that spectrum
+is isomorphic to it, on any finite vertex type. -/
+theorem IsDeterminedByAdjSpectrum.nonempty_iso (hG : G.IsDeterminedByAdjSpectrum)
+    (h : H.adjSpectrum = G.adjSpectrum) : Nonempty (H ≃g G) := by
+  have hc : Fintype.card W = Fintype.card V := by
+    simpa using congrArg Multiset.card h
+  let e := Iso.comap (Fintype.equivFinOfCardEq hc).symm H
+  obtain ⟨f⟩ := hG _ (e.adjSpectrum_eq.trans h)
+  exact ⟨e.symm.trans f⟩
+
+/-- A graph is determined by its adjacency spectrum exactly when every finite graph
+with that spectrum is isomorphic to it, independently of the vertex type. -/
+theorem isDeterminedByAdjSpectrum_iff_forall :
+    G.IsDeterminedByAdjSpectrum ↔
+      ∀ {W : Type u} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
+        H.adjSpectrum = G.adjSpectrum → Nonempty (H ≃g G) := by
+  classical
+  refine ⟨fun hG _ _ _ _ _ h ↦ hG.nonempty_iso h, ?_⟩
+  intro h K _ hK
+  let e := Iso.comap (Equiv.ulift : ULift.{u} (Fin (Fintype.card V)) ≃ _) K
+  obtain ⟨f⟩ := h _ (e.adjSpectrum_eq.trans hK)
+  exact ⟨e.symm.trans f⟩
+
+/-- A graph with the same Laplacian spectrum as a graph determined by that spectrum
+is isomorphic to it, on any finite vertex type. -/
+theorem IsDeterminedByLapSpectrum.nonempty_iso (hG : G.IsDeterminedByLapSpectrum)
+    (h : H.lapSpectrum = G.lapSpectrum) : Nonempty (H ≃g G) := by
+  have hc : Fintype.card W = Fintype.card V := by
+    simpa using congrArg Multiset.card h
+  let e := Iso.comap (Fintype.equivFinOfCardEq hc).symm H
+  obtain ⟨f⟩ := hG _ (e.lapSpectrum_eq.trans h)
+  exact ⟨e.symm.trans f⟩
+
+/-- A graph is determined by its Laplacian spectrum exactly when every finite graph
+with that spectrum is isomorphic to it, independently of the vertex type. -/
+theorem isDeterminedByLapSpectrum_iff_forall :
+    G.IsDeterminedByLapSpectrum ↔
+      ∀ {W : Type u} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
+        H.lapSpectrum = G.lapSpectrum → Nonempty (H ≃g G) := by
+  classical
+  refine ⟨fun hG _ _ _ _ _ h ↦ hG.nonempty_iso h, ?_⟩
+  intro h K _ hK
+  let e := Iso.comap (Equiv.ulift : ULift.{u} (Fin (Fintype.card V)) ≃ _) K
+  obtain ⟨f⟩ := h _ (e.lapSpectrum_eq.trans hK)
+  exact ⟨e.symm.trans f⟩
+
+/-- A graph with the same signless Laplacian spectrum as a graph determined by that spectrum
+is isomorphic to it, on any finite vertex type. -/
+theorem IsDeterminedBySignlessLapSpectrum.nonempty_iso (hG : G.IsDeterminedBySignlessLapSpectrum)
+    (h : H.signlessLapSpectrum = G.signlessLapSpectrum) : Nonempty (H ≃g G) := by
+  have hc : Fintype.card W = Fintype.card V := by
+    simpa using congrArg Multiset.card h
+  let e := Iso.comap (Fintype.equivFinOfCardEq hc).symm H
+  obtain ⟨f⟩ := hG _ (e.signlessLapSpectrum_eq.trans h)
+  exact ⟨e.symm.trans f⟩
+
+/-- A graph is determined by its signless Laplacian spectrum exactly when every finite graph
+with that spectrum is isomorphic to it, independently of the vertex type. -/
+theorem isDeterminedBySignlessLapSpectrum_iff_forall :
+    G.IsDeterminedBySignlessLapSpectrum ↔
+      ∀ {W : Type u} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
+        H.signlessLapSpectrum = G.signlessLapSpectrum → Nonempty (H ≃g G) := by
+  classical
+  refine ⟨fun hG _ _ _ _ _ h ↦ hG.nonempty_iso h, ?_⟩
+  intro h K _ hK
+  let e := Iso.comap (Equiv.ulift : ULift.{u} (Fin (Fintype.card V)) ≃ _) K
+  obtain ⟨f⟩ := h _ (e.signlessLapSpectrum_eq.trans hK)
+  exact ⟨e.symm.trans f⟩
+
 /-- Being determined by the adjacency spectrum is invariant under isomorphism. -/
 theorem Iso.isDeterminedByAdjSpectrum_iff (e : G ≃g H) :
     G.IsDeterminedByAdjSpectrum ↔ H.IsDeterminedByAdjSpectrum := by
   rw [SimpleGraph.isDeterminedByAdjSpectrum_iff, SimpleGraph.isDeterminedByAdjSpectrum_iff,
     e.adjSpectrum_eq, Fintype.card_congr e.toEquiv]
   exact forall₂_congr fun _ _ ↦ imp_congr_right fun _ ↦
-    ⟨fun ⟨f⟩ ↦ ⟨f.trans e⟩, fun ⟨f⟩ ↦ ⟨f.trans e.symm⟩⟩
+    (RelIso.relIsoCongr (RelIso.refl _) e).nonempty_congr
 
 /-- Being determined by the Laplacian spectrum is invariant under isomorphism. -/
 theorem Iso.isDeterminedByLapSpectrum_iff (e : G ≃g H) :
@@ -116,7 +189,7 @@ theorem Iso.isDeterminedByLapSpectrum_iff (e : G ≃g H) :
   rw [SimpleGraph.isDeterminedByLapSpectrum_iff, SimpleGraph.isDeterminedByLapSpectrum_iff,
     e.lapSpectrum_eq, Fintype.card_congr e.toEquiv]
   exact forall₂_congr fun _ _ ↦ imp_congr_right fun _ ↦
-    ⟨fun ⟨f⟩ ↦ ⟨f.trans e⟩, fun ⟨f⟩ ↦ ⟨f.trans e.symm⟩⟩
+    (RelIso.relIsoCongr (RelIso.refl _) e).nonempty_congr
 
 /-- Being determined by the signless Laplacian spectrum is invariant under isomorphism. -/
 theorem Iso.isDeterminedBySignlessLapSpectrum_iff (e : G ≃g H) :
@@ -125,7 +198,7 @@ theorem Iso.isDeterminedBySignlessLapSpectrum_iff (e : G ≃g H) :
     SimpleGraph.isDeterminedBySignlessLapSpectrum_iff, e.signlessLapSpectrum_eq,
     Fintype.card_congr e.toEquiv]
   exact forall₂_congr fun _ _ ↦ imp_congr_right fun _ ↦
-    ⟨fun ⟨f⟩ ↦ ⟨f.trans e⟩, fun ⟨f⟩ ↦ ⟨f.trans e.symm⟩⟩
+    (RelIso.relIsoCongr (RelIso.refl _) e).nonempty_congr
 
 /-! ### Spectral recognition -/
 

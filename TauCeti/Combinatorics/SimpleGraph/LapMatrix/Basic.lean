@@ -170,10 +170,8 @@ variable {W : Type*} [Fintype W] [DecidableEq W]
 /-- An isomorphism carries the degree matrix to the degree matrix. -/
 theorem Iso.reindex_degMatrix {R : Type*} [AddMonoidWithOne R] (e : G ≃g H) :
     (G.degMatrix R).reindex e e = H.degMatrix R := by
-  have hdeg (i : W) : G.degree ((e : V ≃ W).symm i) = H.degree i := by
-    have h := e.degree_eq ((e : V ≃ W).symm i)
-    rw [show e ((e : V ≃ W).symm i) = i from (e : V ≃ W).apply_symm_apply i] at h
-    exact h.symm
+  have hdeg (i : W) : G.degree ((e : V ≃ W).symm i) = H.degree i :=
+    e.symm.degree_eq i
   ext i j
   simp [degMatrix, diagonal_apply, hdeg]
 

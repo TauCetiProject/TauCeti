@@ -81,6 +81,17 @@ theorem returnHeight_of_eq_top {x : X} (h : positiveReturnTime T A x = ⊤) :
     returnHeight T A x = 1 := by
   rw [returnHeight_def, h, ENat.toNat_top, Nat.toPNat'_zero]
 
+/-- A point `(y, k)` of the tower with the return time as height has `k` less than the return time
+of `y`; where the return time is infinite the height is `1` and the bound holds trivially. -/
+theorem lt_positiveReturnTime_of_mem_kakutaniTowerSet {p : X × ℕ}
+    (hp : p ∈ kakutaniTowerSet (returnHeight T A)) :
+    (p.2 : ℕ∞) < positiveReturnTime T A p.1 := by
+  by_cases hr : positiveReturnTime T A p.1 = ⊤
+  · rw [hr]
+    exact ENat.natCast_lt_top _
+  · rw [← coe_returnHeight_of_ne_top hr]
+    exact_mod_cast (mem_kakutaniTowerSet.1 hp)
+
 /-- The projection of a Kakutani tower to `X`: the level `k` of the column over `y` goes to
 `T^[k] y`. -/
 def kakutaniTowerProjection (T : X → X) (p : X × ℕ) : X :=
@@ -122,6 +133,16 @@ theorem measurable_returnHeight (hT : Measurable T) (hA : MeasurableSet A) :
     Measurable fun x ↦ (returnHeight T A x : ℕ) :=
   (measurable_of_countable fun r : ℕ∞ ↦ (r.toNat.toPNat' : ℕ)).comp
     (measurable_positiveReturnTime hT hA)
+
+/-- For the tower measure over the induced map of a measurable `T`, with the return time as
+height, almost every point `(y, k)` has `y ∈ A` and `k` less than the return time of `y`. -/
+theorem ae_kakutaniTowerMeasure_mem_lt_positiveReturnTime (hT : Measurable T)
+    (hA : MeasurableSet A) :
+    ∀ᵐ p ∂kakutaniTowerMeasure (μ.restrict A) (returnHeight T A),
+      p.1 ∈ A ∧ (p.2 : ℕ∞) < positiveReturnTime T A p.1 := by
+  filter_upwards [ae_mem_kakutaniTowerSet _ (measurable_returnHeight hT hA),
+    ae_kakutaniTowerMeasure_of_ae (ae_restrict_mem hA)] with p hp hpA
+  exact ⟨hpA, lt_positiveReturnTime_of_mem_kakutaniTowerSet hp⟩
 
 /-- The tower projection is measurable. -/
 theorem measurable_kakutaniTowerProjection (hT : Measurable T) :
