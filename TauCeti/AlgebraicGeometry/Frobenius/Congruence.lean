@@ -20,7 +20,8 @@ import TauCeti.RingTheory.Spectrum.Prime.Topology
 A *Frobenius congruence relation* modulo `𝔴 ⊆ R` between morphisms `u : I → (W ⟶ Y)` over
 `Spec R`, with weights `m : I → ℤ` and exponents `a : I → ℕ`, says that for every field `k` of
 characteristic `p` and point `x : Spec k ⟶ W` annihilating `𝔴`, the formal sum
-`∑ i, m i • [Spec (Frob^{a i}) ≫ x ≫ u i]` vanishes (`AlgebraicGeometry.FrobeniusCongruence`).
+`∑ i, m i • [Spec (Frob^{a i}) ≫ x ≫ u i]` vanishes
+(`TauCeti.AlgebraicGeometry.FrobeniusCongruence`).
 
 When `Y ⟶ Spec R` is separated, this field-level relation propagates to every prime quotient
 `T ⧸ 𝔭` of characteristic `p` containing the image of `𝔴`
@@ -30,12 +31,15 @@ map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`)
 
 ## Main definitions and results
 
-* `AlgebraicGeometry.FrobeniusCongruence`, `AlgebraicGeometry.frobeniusCongruence_def`,
-  `AlgebraicGeometry.FrobeniusCongruence.postcomp`,
-  `AlgebraicGeometry.FrobeniusCongruence.precomp`: Frobenius congruence relations modulo `𝔴 ⊆ R`,
+* `TauCeti.AlgebraicGeometry.FrobeniusCongruence`,
+  `TauCeti.AlgebraicGeometry.frobeniusCongruence_def`,
+  `TauCeti.AlgebraicGeometry.FrobeniusCongruence.postcomp`,
+  `TauCeti.AlgebraicGeometry.FrobeniusCongruence.precomp`: Frobenius congruence relations
+  modulo `𝔴 ⊆ R`,
   their defining equivalence, and functoriality in `W` and `Y`.
-* `AlgebraicGeometry.FrobeniusCongruence.fiberCancels_quotient`,
-  `AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`: propagation to prime
+* `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_quotient`,
+  `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`: propagation
+  to prime
   quotients `T ⧸ 𝔭` and pullback to characteristic-`p` rings `D` for separated `Y ⟶ Spec R`.
 
 ## References
@@ -51,11 +55,11 @@ map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`)
 
 public section
 
-open CategoryTheory AlgebraicGeometry TauCeti
+open CategoryTheory _root_.AlgebraicGeometry TauCeti
 
 universe u
 
-namespace AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry
 
 variable {I : Type*} [Fintype I] {R : CommRingCat.{u}} {W Y : Over (Spec R)}
 
@@ -160,4 +164,4 @@ theorem fiberCancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ
 
 end FrobeniusCongruence
 
-end AlgebraicGeometry
+end TauCeti.AlgebraicGeometry
