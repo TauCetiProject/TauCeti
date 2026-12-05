@@ -25,8 +25,8 @@ relations, where each independent relation among the classes halves the degree.
   the span of the classes of a subfamily, its root already lies in the field the subfamily
   generates. This is the converse of square-class descent
   (`TauCeti.Multiquadratic.squareClass_of_sq_mem`).
-* `TauCeti.Multiquadratic.exists_linearIndepOn_squareClass_adjoin_eq`: the roots indexed by a
-  square-class independent subfamily spanning all the classes already generate the field.
+* `TauCeti.Multiquadratic.exists_linearIndepOn_squareClass_adjoin_eq`: some subfamily has
+  independent square classes spanning all the classes, and its roots alone generate the field.
 * `TauCeti.Multiquadratic.finrank_adjoin_range_eq_two_pow_finrank_span_squareClass`:
   `[K(rootᵢ : i) : K] = 2 ^ finrank (span of the square classes of the radicands)`, with no
   independence hypothesis.
