@@ -90,7 +90,7 @@ field is `0` or `1`. -/
 theorem eq_zero_or_eq_one_of_mul_self_of_finrank_end_eq_one [Nontrivial W]
     (h : Module.finrank K (Module.End A W) = 1) (e : Module.End A W) (he : e * e = e) :
     e = 0 ∨ e = 1 := by
-  obtain ⟨v, hv0, hv⟩ := (finrank_eq_one_iff').mp h
+  obtain ⟨v, _hv0, hv⟩ := (finrank_eq_one_iff').mp h
   obtain ⟨c₀, hc₀⟩ := hv 1
   have hc₀0 : c₀ ≠ 0 := by
     rintro rfl
@@ -162,19 +162,19 @@ theorem isSimpleModule_of_isSemisimpleModule_of_forall_idempotent_end
     have hsup := hq.sup_eq_top
     rw [hq0, sup_bot_eq] at hsup
     exact hsup
-  have hqT : q ≠ ⊤ := by
+  have _hqT : q ≠ ⊤ := by
     intro hqT
     apply hp0
     have hinf := hq.inf_eq_bot
     rw [hqT, inf_top_eq] at hinf
     exact hinf
-  set e := Submodule.projection p q hq with he_def
+  set e := Submodule.projection p q hq with _he_def
   have heidem : e * e = e := by
     ext x
     have hmem : e x ∈ p := by
       rw [← Submodule.range_projection hq]; exact ⟨x, rfl⟩
     have h2 := Submodule.projection_apply_left hq ⟨e x, hmem⟩
-    show e (e x) = e x
+    change e (e x) = e x
     exact h2
   have he0 : e ≠ 0 := by
     intro he0
