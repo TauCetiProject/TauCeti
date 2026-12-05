@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.Incompressible.PressureOperator
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Calculus.FDeriv.RankOne
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Divergence
@@ -237,6 +238,21 @@ private theorem contDiff_and_memLp_gradient (hs : (finrank ℝ E : ℝ) / 2 + 1 
 
 /-! ### The energy identity at one time -/
 
+/-- **Real `L²` pairings.** If `f ∈ L²` is represented by a real field `V` and `v ∈ Hʳ`,
+`r > d / 2`, by a real field `U`, then the complex `L²` inner product of `f` and `v` is
+`∫ ⟪V, U⟫`. -/
+private theorem inner_inclusionLp_eq_integral_inner {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
+    {f : Lp (WithLp 2 (Complexification E)) 2 volume} {V : E → E}
+    (hf : f =ᵐ[volume] fun x ↦ complexificationOfRealₗᵢ E (V x))
+    {v : H^{r}(E, WithLp 2 (Complexification E))} {U : E → E}
+    (hv : ∀ x, BesselPotentialSpace.toZeroAtInfty hr v x = complexificationOfRealₗᵢ E (U x)) :
+    ⟪f, BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul hr) v⟫_ℂ =
+      ((∫ x, ⟪V x, U x⟫_ℝ : ℝ) : ℂ) := by
+  rw [L2.inner_def, ← integral_complex_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [hf, coeFn_inclusionLp_ae_eq_complexificationOfReal hr hv] with x h₁ h₂
+  rw [h₁, h₂, inner_complexificationOfRealₗᵢ]
+
 /-- **The energy identity at one time.** If `u` is the real field represented by `w ∈ Hˢ`, it is
 divergence-free, and `w' ∈ H^{s-1}` represents `-((u·∇)u + ∇q)`, then `w` and `w'` are orthogonal
 in `L²`. -/
@@ -272,16 +288,9 @@ private theorem inner_inclusionLp_eq_zero (hs : (finrank ℝ E : ℝ) / 2 + 1 < 
     simp_rw [V, inner_neg_right, inner_add_right]
     rw [integral_neg, integral_add (hi hA2) (hi hG2), hconv, hpres, add_zero, neg_zero]
   -- The complex `L²` inner product of `w` and `w'` is the real one of `U` and `V`.
-  rw [L2.inner_def]
-  calc ∫ x, ⟪(BesselPotentialSpace.inclusionLp _ w : E → WithLp 2 (Complexification E)) x,
-        (BesselPotentialSpace.inclusionLp _ w' : E → WithLp 2 (Complexification E)) x⟫_ℂ
-      = ∫ x, ((⟪U x, V x⟫_ℝ : ℝ) : ℂ) := by
-        refine integral_congr_ae ?_
-        filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ hw,
-          coeFn_inclusionLp_ae_eq_complexificationOfReal (U := V) hs₁ hw']
-          with x hx hx'
-        rw [hx, hx', inner_complexificationOfRealₗᵢ]
-    _ = 0 := by rw [integral_complex_ofReal, hint, Complex.ofReal_zero]
+  rw [inner_inclusionLp_eq_integral_inner hs₁
+    (coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ hw) hw']
+  exact_mod_cast hint
 
 /-! ### The pressure at one time -/
 
@@ -540,28 +549,15 @@ theorem isSolenoidalOn_neg_fderiv_apply_add_gradient (h : IsEulerHsSolution hs a
       (g := complexificationOfRealₗᵢ E) (map_zero _)
     rw [TestFunction.gradientCLM_apply] at hc hK
     exact hc.memLp_of_hasCompactSupport hK
-  -- In `L²`, `∇φ` pairs with an element of `Hʳ` represented by a real field `U` as with `U`.
-  have hpair {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
-      {v : H^{r}(E, WithLp 2 (Complexification E))} {U : E → E}
-      (hv : ∀ x, BesselPotentialSpace.toZeroAtInfty hr v x = complexificationOfRealₗᵢ E (U x)) :
-      ⟪hΦ.toLp _, BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul hr) v⟫_ℂ =
-        ((∫ x, ⟪∇ (φ : E → ℝ) x, U x⟫_ℝ : ℝ) : ℂ) := by
-    rw [L2.inner_def, ← integral_complex_ofReal]
-    refine integral_congr_ae ?_
-    filter_upwards [hΦ.coeFn_toLp, coeFn_inclusionLp_ae_eq_complexificationOfReal hr hv]
-      with x h₁ h₂
-    rw [h₁, h₂, inner_complexificationOfRealₗᵢ]
   have hzero (τ : ℝ) (hτ : τ ∈ Icc a b) : ⟪hΦ.toLp _, g τ⟫_ℂ = 0 := by
-    have hU1 : ContDiff ℝ 1 (u τ) := h.contDiff (by push_cast; linarith) hτ
-    have hsol : IsSolenoidalOn volume ⊤ (u τ) :=
-      hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ h.trace_fderiv_eq_zero τ hτ x
-    rw [hpair hs₀ (hu τ hτ)]
+    obtain ⟨-, hsol⟩ := contDiff_and_isSolenoidalOn hs (hu τ hτ) (h.trace_fderiv_eq_zero τ hτ)
+    rw [inner_inclusionLp_eq_integral_inner hs₀ hΦ.coeFn_toLp (hu τ hτ)]
     simp only [real_inner_comm _ (∇ (φ : E → ℝ) _), (isSolenoidalOn_iff.1 hsol).2 φ,
       Complex.ofReal_zero]
   have hderiv := (uniqueDiffOn_Icc hab t ht).eq_deriv _ ((hasDerivWithinAt_const t _ _).inner ℂ hg)
     ((hasDerivWithinAt_const t (Icc a b) (0 : ℂ)).congr_of_mem (fun τ hτ ↦ hzero τ hτ) ht)
   simp only [inner_zero_left, add_zero] at hderiv
-  rw [hpair hs₁ (heq t ht)] at hderiv
+  rw [inner_inclusionLp_eq_integral_inner hs₁ hΦ.coeFn_toLp (heq t ht)] at hderiv
   simpa only [real_inner_comm _ (∇ (φ : E → ℝ) _)] using Complex.ofReal_eq_zero.1 hderiv
 
 /-- The tensor `u ⊗ u` of the velocity of an `Hˢ` solution is square integrable at every time. -/

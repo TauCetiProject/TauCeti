@@ -53,9 +53,7 @@ divergence-free `C¹` field `u`, the divergence of the convective term is
 (`ContDiff.integral_inner_gradient_fderiv_apply_eq_neg_integral_mul_trace`): this is the right side
 of the pressure Poisson equation, and it follows from
 `TauCeti.HasWeakFDerivOn.integral_trace_comp_eq_integral_trace_mul_trace` applied to `φ u` and a
-cutoff of `u`, so it needs only one derivative of `u`. Pointwise, the divergence of `u ⊗ u` is
-`(u · ∇) u + (div u) u` (`DifferentiableAt.sum_fderiv_rankOne_self_apply`), so it is the
-convective term when `u` is divergence-free.
+cutoff of `u`, so it needs only one derivative of `u`.
 
 The identity is `TauCeti.HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul` applied to the
 scalar function `⟪v, w⟫`, whose weak derivative is given by the bilinear Leibniz rule
@@ -225,37 +223,6 @@ theorem IsSolenoidalOn.integral_inner_apply_self_eq_zero_of_memLp_top (hu : IsSo
   simp only [real_inner_comm (v _) (V _ _)] at h ⊢
   linarith
 
-/-- **The derivative of a rank-one operator.** If `f` and `g` are differentiable at `x`, then
-`D(f ⊗ g) v = f ⊗ Dg v + Df v ⊗ g` at `x`, where `f ⊗ g = rankOne ℝ f g`. -/
-theorem _root_.DifferentiableAt.fderiv_rankOne_apply {X G H : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup G] [InnerProductSpace ℝ G] [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] {f : X → G} {g : X → H} {x : X} (hf : DifferentiableAt ℝ f x)
-    (hg : DifferentiableAt ℝ g x) (v : X) :
-    fderiv ℝ (fun y ↦ rankOne ℝ (f y) (g y)) x v =
-      rankOne ℝ (f x) (fderiv ℝ g x v) + rankOne ℝ (fderiv ℝ f x v) (g x) := by
-  rw [((rankOne ℝ : G →L[ℝ] H →L[ℝ] H →L[ℝ] G).hasFDerivAt_of_bilinear hf.hasFDerivAt
-    hg.hasFDerivAt).fderiv]
-  simp
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- **The divergence of `u ⊗ u`.** If `u` is differentiable at `x`, then for every orthonormal
-basis `b` the divergence `∑ₖ D(u ⊗ u)(bₖ) bₖ` of `u ⊗ u = rankOne ℝ u u` at `x` is
-`(u · ∇) u + (div u) u`. -/
-theorem _root_.DifferentiableAt.sum_fderiv_rankOne_self_apply {ι : Type*} [Fintype ι] {x : E}
-    (hu : DifferentiableAt ℝ u x) (b : OrthonormalBasis ι ℝ E) :
-    ∑ k, fderiv ℝ (fun y ↦ rankOne ℝ (u y) (u y)) x (b k) (b k) =
-      fderiv ℝ u x (u x) + LinearMap.trace ℝ E (fderiv ℝ u x) • u x := by
-  have htr : ∑ k, ⟪fderiv ℝ u x (b k), b k⟫_ℝ = LinearMap.trace ℝ E (fderiv ℝ u x) := by
-    rw [LinearMap.trace_eq_sum_inner _ b]
-    exact Finset.sum_congr rfl fun k _ ↦ real_inner_comm _ _
-  calc ∑ k, fderiv ℝ (fun y ↦ rankOne ℝ (u y) (u y)) x (b k) (b k)
-      = (∑ k, ⟪fderiv ℝ u x (b k), b k⟫_ℝ) • u x +
-          fderiv ℝ u x (∑ k, ⟪b k, u x⟫_ℝ • b k) := by
-        simp only [hu.fderiv_rankOne_apply hu, add_apply, rankOne_apply,
-          Finset.sum_add_distrib, Finset.sum_smul, map_sum, map_smul, real_inner_comm (u x)]
-    _ = fderiv ℝ u x (u x) + LinearMap.trace ℝ E (fderiv ℝ u x) • u x := by
-        rw [htr, b.sum_repr', add_comm]
-
 /-- **The divergence of the convective term.** For a divergence-free `C¹` field `u` on the whole
 space, `div ((u · ∇) u) = tr ((∇u)²)` in the sense of distributions: for every test function `φ`,
 `∫ ⟪∇φ, (u · ∇) u⟫ = -∫ φ tr ((∇u)²)`. With a pressure `p` solving `∇p = -∂ₜu - (u · ∇) u`
@@ -299,8 +266,7 @@ theorem _root_.ContDiff.integral_inner_gradient_fderiv_apply_eq_neg_integral_mul
         ⟪∇ f x, fderiv ℝ u x (u x)⟫_ℝ := by
     by_cases hx : x ∈ tsupport f
     · rw [hψu x hx, ← trace_rankOne_mul]
-      simp [U₁]
-      rfl
+      simp [U₁, Module.End.mul_eq_comp]
     · simp [hU₁ x hx, image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx]
   have hmul (x : E) : LinearMap.trace ℝ E (U₁ x).toLinearMap *
       LinearMap.trace ℝ E (fderiv ℝ (ψ • u) x).toLinearMap = 0 := by
