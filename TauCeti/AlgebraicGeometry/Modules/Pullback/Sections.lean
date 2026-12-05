@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Pullback of local sections
@@ -20,7 +21,9 @@ Pullback of sections is also compatible with the oplax monoidal structure of pul
 tensor comparison `g^* (M ⊗ N) ⟶ g^* M ⊗ g^* N` sends the pullback of the image of `x ⊗ y` to the
 image of the tensor product of the pullbacks of `x` and `y`, and the identification
 `g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` to `g^♯ r`. These make pullback of sections
-multiplicative on sections of algebras.
+multiplicative on sections of algebras. Under the same identification, the morphism `𝒪_Y ⟶ g^* M`
+of a pulled-back global section is the pullback of the morphism `𝒪_X ⟶ M` of the section
+(`Scheme.Modules.unitHomEquivTop_symm_pullbackSections`).
 Along the inclusion `U.ι` of an open, pulling back sections over `U` is a bijection onto the global
 sections of the pullback (`Scheme.Modules.bijective_pullbackSectionsLE_ι`). More generally, along
 an open immersion the comparison of restriction with pullback sends a restricted section to the
@@ -36,8 +39,9 @@ iterated pullbacks evaluated by `Scheme.Modules.pullbackComp_inv_comp_app_pullba
 
 ## References
 
-* `Scheme.Hom.surjective_sectionsFunctor_μ_iff_pullback` and
-  `Scheme.Hom.bijective_pullbackSections_of_le_opensRange` are adapted from
+* `Scheme.Hom.surjective_sectionsFunctor_μ_iff_pullback`,
+  `Scheme.Hom.bijective_pullbackSections_of_le_opensRange` and
+  `Scheme.Modules.unitHomEquivTop_symm_pullbackSections` are adapted from
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
   `QPainleve/AlgebraicGeometry/Modules/Pullback/SectionProducts.lean` and
   `QPainleve/AlgebraicGeometry/Modules/Pullback/Sections.lean`.
@@ -383,6 +387,27 @@ lemma pullbackObjUnitIso_inv_app_one :
   exact (congrArg (fun x ↦ (pullbackObjUnitIso g).inv.app ⊤ x) h').symm.trans
     congr($((pullbackObjUnitIso g).hom_inv_id).app ⊤
       (pullbackSections g (𝟙_ X.Modules) ⊤ (1 : Γ(X, ⊤))))
+
+/-- The morphism `𝒪_Y ⟶ g^* M` of a pulled-back global section is the pullback of the morphism
+`𝒪_X ⟶ M` of the section, under the identification `g^* 𝒪_X ≅ 𝒪_Y`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.unitHomEquivTop_symm_pullbackSections
+    (s : Γ(M, ⊤)) :
+    ((pullback g).obj M).unitHomEquivTop.symm (pullbackSections g M ⊤ s) =
+      (pullbackObjUnitIso g).inv ≫ (pullback g).map (M.unitHomEquivTop.symm s) := by
+  apply ((pullback g).obj M).unitHomEquivTop.symm_apply_eq.mpr
+  -- Both sides evaluate the morphism at `1`; the pullback of `1` is `1`
+  -- (`pullbackObjUnitIso_inv_app_one`), and `g ⁻¹ᵁ ⊤` is `⊤`.
+  calc pullbackSections g M ⊤ s
+      = pullbackSections g M ⊤ (M.unitHomEquivTop (M.unitHomEquivTop.symm s)) := by
+        rw [Equiv.apply_symm_apply]
+    _ = ((pullback g).map (M.unitHomEquivTop.symm s)).app (g ⁻¹ᵁ ⊤)
+          (pullbackSections g (𝟙_ X.Modules) ⊤ (1 : Γ(X, ⊤))) := by
+        rw [unitHomEquivTop_apply]
+        exact (pullbackSections_naturality g (𝟙_ X.Modules) ⊤ _ (1 : Γ(X, ⊤))).symm
+    _ = _ := by
+        rw [← pullbackObjUnitIso_inv_app_one]
+        symm
+        exact unitHomEquivTop_apply _ _
 
 /-- Evaluating the pullback–pushforward adjunction transpose of `φ : f^* M ⟶ N` on a section
 `s ∈ Γ(M, V)` agrees with applying `φ` to the pulled-back section `f.pullbackSections M V s`. -/
