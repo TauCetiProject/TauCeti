@@ -52,11 +52,11 @@ namespace TauCeti.SecondMoment
 
 section ScaleRoots
 
-variable {R : Type*}
+variable {R : Type*} [CommSemiring R] [NoZeroDivisors R]
 
 /-- Scaling the roots of a polynomial by a unit preserves and reflects `IsLabel`. -/
 @[simp]
-theorem isLabel_scaleRoots_iff [CommSemiring R] [NoZeroDivisors R] {f : R[X]} {a : R}
+theorem isLabel_scaleRoots_iff {f : R[X]} {a : R}
     (ha : IsUnit a) : IsLabel (f.scaleRoots a) ↔ IsLabel f := by
   obtain ⟨u, rfl⟩ := ha
   have hsq : Squarefree (f.scaleRoots (u : R)) ↔ Squarefree f := by
@@ -71,14 +71,14 @@ theorem isLabel_scaleRoots_iff [CommSemiring R] [NoZeroDivisors R] {f : R[X]} {a
 /-- Scaling the roots of a polynomial by a unit `a` satisfying `a ^ M = 1` preserves and reflects
 `IsAllowedLabel M`. -/
 @[simp]
-theorem isAllowedLabel_scaleRoots_iff [CommSemiring R] [IsDomain R] {M : ℕ} {f : R[X]} {a : R}
+theorem isAllowedLabel_scaleRoots_iff {M : ℕ} {f : R[X]} {a : R}
     (ha : IsUnit a) (haM : a ^ M = 1) :
     IsAllowedLabel M (f.scaleRoots a) ↔ IsAllowedLabel M f := by
   obtain ⟨u, rfl⟩ := ha
   have hroot (x : R) : (f.scaleRoots (u : R)).IsRoot x ↔ f.IsRoot ((u⁻¹ : Rˣ) * x) := by
     have hmul := scaleRoots_eval_mul f ((u⁻¹ : Rˣ) * x) (u : R)
     rw [← mul_assoc, Units.mul_inv, one_mul] at hmul
-    rw [IsRoot, IsRoot, hmul, mul_eq_zero]; simp [pow_ne_zero _ u.ne_zero]
+    rw [IsRoot, IsRoot, hmul, (u.isUnit.pow _).mul_right_eq_zero]
   have huM : ((u⁻¹ : Rˣ) : R) ^ M = 1 := by
     have h : ((u : R) * (u⁻¹ : Rˣ)) ^ M = 1 := by simp
     rwa [mul_pow, haM, one_mul] at h
