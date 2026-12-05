@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Fiedler's nodal domain theorem
@@ -50,49 +52,26 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- The vertices of `G` that lie in the component `c` of the subgraph induced on `s`. -/
-private def compVerts {s : Set V} (c : (G.induce s).ConnectedComponent) : Set V :=
-  Subtype.val '' c.supp
-
-private theorem mem_compVerts_iff {s : Set V} {c : (G.induce s).ConnectedComponent} {v : V} :
-    v ∈ compVerts c ↔ ∃ h : v ∈ s, (G.induce s).connectedComponentMk ⟨v, h⟩ = c := by
-  simp [compVerts, ConnectedComponent.mem_supp_iff]
-
-private theorem mem_of_mem_compVerts {s : Set V} {c : (G.induce s).ConnectedComponent} {v : V}
-    (hv : v ∈ compVerts c) : v ∈ s :=
-  (mem_compVerts_iff.mp hv).1
-
-/-- A neighbour in `s` of a vertex of a component of the subgraph induced on `s` lies in the same
-component. -/
-private theorem mem_compVerts_of_adj {s : Set V} {c : (G.induce s).ConnectedComponent} {u v : V}
-    (hu : u ∈ compVerts c) (huv : G.Adj u v) (hv : v ∈ s) : v ∈ compVerts c := by
-  obtain ⟨hus, rfl⟩ := mem_compVerts_iff.mp hu
-  exact mem_compVerts_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
-    (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
-
-private theorem eq_of_mem_compVerts {s : Set V} {c d : (G.induce s).ConnectedComponent} {v : V}
-    (hc : v ∈ compVerts c) (hd : v ∈ compVerts d) : c = d := by
-  obtain ⟨_, rfl⟩ := mem_compVerts_iff.mp hc
-  obtain ⟨_, rfl⟩ := mem_compVerts_iff.mp hd
-  rfl
-
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
 /-- Vectors supported on two distinct components of the subgraph induced on `s` are orthogonal
 for the Laplacian form shifted by any multiple of the identity. -/
 private theorem dotProduct_mulVec_eq_zero_of_ne {s : Set V}
     {c d : (G.induce s).ConnectedComponent} (hcd : c ≠ d) {f g : V → ℝ}
-    (hf : ∀ v, f v ≠ 0 → v ∈ compVerts c) (hg : ∀ v, g v ≠ 0 → v ∈ compVerts d) (θ : ℝ) :
+    (hf : ∀ v, f v ≠ 0 → v ∈ Subtype.val '' c.supp)
+    (hg : ∀ v, g v ≠ 0 → v ∈ Subtype.val '' d.supp) (θ : ℝ) :
     f ⬝ᵥ (G.lapMatrix ℝ - θ • 1) *ᵥ g = 0 := by
   refine Finset.sum_eq_zero fun v _ ↦ ?_
   by_cases hfv : f v = 0
   · rw [hfv, zero_mul]
   have hv := hf v hfv
   -- `g` vanishes at `v` and at every neighbour of `v`, which lie in `s` only inside `c`.
-  have hgv : g v = 0 := by_contra fun h ↦ hcd (eq_of_mem_compVerts hv (hg v h))
+  have hgv : g v = 0 := by_contra fun h ↦
+    hcd (ConnectedComponent.eq_of_mem_image_val_supp hv (hg v h))
   have hgw : ∀ w ∈ G.neighborFinset v, g w = 0 := fun w hw ↦ by_contra fun h ↦
-    hcd (eq_of_mem_compVerts (mem_compVerts_of_adj hv ((mem_neighborFinset _ _ _).mp hw)
-      (mem_of_mem_compVerts (hg w h))) (hg w h))
+    hcd (ConnectedComponent.eq_of_mem_image_val_supp
+      (ConnectedComponent.mem_image_val_supp_of_adj hv ((mem_neighborFinset _ _ _).mp hw)
+        (Subtype.coe_image_subset _ _ (hg w h))) (hg w h))
   rw [sub_mulVec, smul_mulVec, one_mulVec, Pi.sub_apply, lapMatrix_mulVec_apply', Pi.smul_apply,
     Finset.sum_eq_zero fun w hw ↦ by rw [hgv, hgw w hw, sub_zero], hgv, smul_zero, sub_zero,
     mul_zero]
@@ -103,26 +82,27 @@ variable {ψ : V → ℝ} {θ t : ℝ}
 Laplacian form vanishes. -/
 private theorem exists_dotProduct_mulVec_neg_of_forall_le
     (hθ : 0 < θ) (c : (G.induce {v | t ≤ ψ v}).ConnectedComponent)
-    (hc : ∀ u ∈ compVerts c, ∀ w, G.Adj u w → t ≤ ψ w) :
-    ∃ f : V → ℝ, (∀ v, f v ≠ 0 → v ∈ compVerts c) ∧
+    (hc : ∀ u ∈ Subtype.val '' c.supp, ∀ w, G.Adj u w → t ≤ ψ w) :
+    ∃ f : V → ℝ, (∀ v, f v ≠ 0 → v ∈ Subtype.val '' c.supp) ∧
       f ⬝ᵥ (G.lapMatrix ℝ - θ • 1) *ᵥ f < 0 := by
   classical
-  let f : V → ℝ := (compVerts c).indicator 1
-  have hf₁ : ∀ v ∈ compVerts c, f v = 1 := fun v hv ↦ Set.indicator_of_mem hv _
-  have hf₀ : ∀ v ∉ compVerts c, f v = 0 := fun v hv ↦ Set.indicator_of_notMem hv _
+  let f : V → ℝ := (Subtype.val '' c.supp).indicator 1
+  have hf₁ : ∀ v ∈ Subtype.val '' c.supp, f v = 1 := fun v hv ↦ Set.indicator_of_mem hv _
+  have hf₀ : ∀ v ∉ Subtype.val '' c.supp, f v = 0 := fun v hv ↦ Set.indicator_of_notMem hv _
   refine ⟨f, fun v hv ↦ by_contra fun h ↦ hv (hf₀ v h), ?_⟩
   -- Every neighbour of a vertex of `c` lies in `c`, so the Laplacian of `f` vanishes on `c`.
-  have hL : ∀ v ∈ compVerts c, (G.lapMatrix ℝ *ᵥ f) v = 0 := fun v hv ↦ by
+  have hL : ∀ v ∈ Subtype.val '' c.supp, (G.lapMatrix ℝ *ᵥ f) v = 0 := fun v hv ↦ by
     rw [lapMatrix_mulVec_apply']
     refine Finset.sum_eq_zero fun w hw ↦ ?_
     have hw' := (mem_neighborFinset _ _ _).mp hw
-    rw [hf₁ v hv, hf₁ w (mem_compVerts_of_adj hv hw' (hc v hv w hw')), sub_self]
+    rw [hf₁ v hv, hf₁ w (ConnectedComponent.mem_image_val_supp_of_adj hv hw' (hc v hv w hw')),
+      sub_self]
   have hfL : f ⬝ᵥ G.lapMatrix ℝ *ᵥ f = 0 := Finset.sum_eq_zero fun v _ ↦ by
-    by_cases hv : v ∈ compVerts c
+    by_cases hv : v ∈ Subtype.val '' c.supp
     · rw [hL v hv, mul_zero]
     · rw [hf₀ v hv, zero_mul]
   obtain ⟨⟨v₀, hv₀⟩, hc₀⟩ := c.nonempty_supp
-  have hv₀c : v₀ ∈ compVerts c := ⟨_, hc₀, rfl⟩
+  have hv₀c : v₀ ∈ Subtype.val '' c.supp := ⟨_, hc₀, rfl⟩
   rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul, hfL]
   have hff : 0 < f ⬝ᵥ f := Finset.sum_pos' (fun v _ ↦ mul_self_nonneg (f v))
     ⟨v₀, mem_univ _, by rw [hf₁ v₀ hv₀c, mul_one]; exact one_pos⟩
@@ -130,9 +110,9 @@ private theorem exists_dotProduct_mulVec_neg_of_forall_le
 
 /-- Let `z` be `ψ - t` on a component `c` of `{v | t ≤ ψ v}` and `0` elsewhere. At a vertex of `c`,
 `(L - θ) z` is `θ t` plus the sum of `ψ x - t - z x` over the neighbours `x`. -/
-private theorem mulVec_apply_eq_of_mem_compVerts (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ)
+private theorem mulVec_apply_eq_of_mem_image_val_supp (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ)
     {c : (G.induce {v | t ≤ ψ v}).ConnectedComponent} {z : V → ℝ}
-    (hz₁ : ∀ v ∈ compVerts c, z v = ψ v - t) {v : V} (hv : v ∈ compVerts c) :
+    (hz₁ : ∀ v ∈ Subtype.val '' c.supp, z v = ψ v - t) {v : V} (hv : v ∈ Subtype.val '' c.supp) :
     ((G.lapMatrix ℝ - θ • 1) *ᵥ z) v = θ * t + ∑ x ∈ G.neighborFinset v, (ψ x - t - z x) := by
   have hψv := congrFun hψ v
   rw [lapMatrix_mulVec_apply', Pi.smul_apply, smul_eq_mul] at hψv
@@ -146,16 +126,17 @@ private theorem mulVec_apply_eq_of_mem_compVerts (hψ : G.lapMatrix ℝ *ᵥ ψ 
   ring
 
 omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
-/-- With `z` as in `mulVec_apply_eq_of_mem_compVerts`, each term `ψ x - t - z x` at a neighbour
-`x` of a vertex of `c` is `0` if `x` lies in `{v | t ≤ ψ v}`, hence in `c`, and is negative
-otherwise. -/
-private theorem sub_sub_nonpos_of_mem_compVerts
+/-- With `z` as in `mulVec_apply_eq_of_mem_image_val_supp`, each term `ψ x - t - z x` at a
+neighbour `x` of a vertex of `c` is `0` if `x` lies in `{v | t ≤ ψ v}`, hence in `c`, and is
+negative otherwise. -/
+private theorem sub_sub_nonpos_of_mem_image_val_supp
     {c : (G.induce {v | t ≤ ψ v}).ConnectedComponent} {z : V → ℝ}
-    (hz₁ : ∀ v ∈ compVerts c, z v = ψ v - t) (hz₀ : ∀ v ∉ compVerts c, z v = 0) {v x : V}
-    (hv : v ∈ compVerts c) (hx : G.Adj v x) : ψ x - t - z x ≤ 0 := by
+    (hz₁ : ∀ v ∈ Subtype.val '' c.supp, z v = ψ v - t)
+    (hz₀ : ∀ v ∉ Subtype.val '' c.supp, z v = 0) {v x : V}
+    (hv : v ∈ Subtype.val '' c.supp) (hx : G.Adj v x) : ψ x - t - z x ≤ 0 := by
   by_cases hxt : t ≤ ψ x
-  · rw [hz₁ x (mem_compVerts_of_adj hv hx hxt), sub_self]
-  · rw [hz₀ x fun h ↦ hxt (mem_of_mem_compVerts h)]
+  · rw [hz₁ x (ConnectedComponent.mem_image_val_supp_of_adj hv hx hxt), sub_self]
+  · rw [hz₀ x fun h ↦ hxt (Subtype.coe_image_subset _ _ h)]
     linarith
 
 /-- A component of `{v | t ≤ ψ v}` from which an edge leaves carries a vector whose shifted
@@ -164,67 +145,50 @@ edge. -/
 private theorem exists_dotProduct_mulVec_neg_of_exists_lt
     (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) (hθ : 0 ≤ θ) (ht : t ≤ 0)
     (c : (G.induce {v | t ≤ ψ v}).ConnectedComponent)
-    {u w : V} (hu : u ∈ compVerts c) (huw : G.Adj u w) (hw : ψ w < t) :
-    ∃ f : V → ℝ, (∀ v, f v ≠ 0 → v ∈ compVerts c) ∧
+    {u w : V} (hu : u ∈ Subtype.val '' c.supp) (huw : G.Adj u w) (hw : ψ w < t) :
+    ∃ f : V → ℝ, (∀ v, f v ≠ 0 → v ∈ Subtype.val '' c.supp) ∧
       f ⬝ᵥ (G.lapMatrix ℝ - θ • 1) *ᵥ f < 0 := by
   classical
   set M := G.lapMatrix ℝ - θ • 1
-  let z : V → ℝ := (compVerts c).indicator fun v ↦ ψ v - t
-  have hz₁ : ∀ v ∈ compVerts c, z v = ψ v - t := fun v hv ↦ Set.indicator_of_mem hv _
-  have hz₀ : ∀ v ∉ compVerts c, z v = 0 := fun v hv ↦ Set.indicator_of_notMem hv _
+  let z : V → ℝ := (Subtype.val '' c.supp).indicator fun v ↦ ψ v - t
+  have hz₁ : ∀ v ∈ Subtype.val '' c.supp, z v = ψ v - t := fun v hv ↦ Set.indicator_of_mem hv _
+  have hz₀ : ∀ v ∉ Subtype.val '' c.supp, z v = 0 := fun v hv ↦ Set.indicator_of_notMem hv _
   -- `M z ≤ 0` on `c`, strictly at `u`, as `θ t ≤ 0` and the term at `w` is negative.
   have hθt : θ * t ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hθ ht
-  have hle : ∀ v ∈ compVerts c, (M *ᵥ z) v ≤ 0 := fun v hv ↦ by
-    rw [mulVec_apply_eq_of_mem_compVerts hψ hz₁ hv]
+  have hle : ∀ v ∈ Subtype.val '' c.supp, (M *ᵥ z) v ≤ 0 := fun v hv ↦ by
+    rw [mulVec_apply_eq_of_mem_image_val_supp hψ hz₁ hv]
     linarith [Finset.sum_nonpos fun x hx ↦
-      sub_sub_nonpos_of_mem_compVerts hz₁ hz₀ hv ((mem_neighborFinset _ _ _).mp hx)]
+      sub_sub_nonpos_of_mem_image_val_supp hz₁ hz₀ hv ((mem_neighborFinset _ _ _).mp hx)]
   have hlt : (M *ᵥ z) u < 0 := by
-    rw [mulVec_apply_eq_of_mem_compVerts hψ hz₁ hu]
+    rw [mulVec_apply_eq_of_mem_image_val_supp hψ hz₁ hu]
     have : ψ w - t - z w < 0 := by
-      rw [hz₀ w fun h ↦ (not_le.mpr hw) (mem_of_mem_compVerts h)]
+      rw [hz₀ w fun h ↦ (not_le.mpr hw) (Subtype.coe_image_subset _ _ h)]
       linarith
     linarith [Finset.sum_neg' (fun x hx ↦
-      sub_sub_nonpos_of_mem_compVerts hz₁ hz₀ hu ((mem_neighborFinset _ _ _).mp hx))
+      sub_sub_nonpos_of_mem_image_val_supp hz₁ hz₀ hu ((mem_neighborFinset _ _ _).mp hx))
       ⟨w, (mem_neighborFinset _ _ _).mpr huw, this⟩]
   -- The form of `z` is nonpositive, as `z ≥ 0` and `M z ≤ 0` on the support of `z`.
   have hzz : z ⬝ᵥ M *ᵥ z ≤ 0 := Finset.sum_nonpos fun v _ ↦ by
-    by_cases hv : v ∈ compVerts c
+    by_cases hv : v ∈ Subtype.val '' c.supp
     · rw [hz₁ v hv]
-      exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (mem_of_mem_compVerts hv)) (hle v hv)
+      exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (Subtype.coe_image_subset _ _ hv))
+        (hle v hv)
     · rw [hz₀ v hv, zero_mul]
-  -- Push `z` by `ε` at `u`: the form changes by `2 ε (M z)(u) + ε² b`, negative for small `ε`.
-  have hform (ε : ℝ) : (z + ε • Pi.single u 1) ⬝ᵥ M *ᵥ (z + ε • Pi.single u 1) =
-      z ⬝ᵥ M *ᵥ z + 2 * ε * (M *ᵥ z) u + ε ^ 2 * (Pi.single u 1 ⬝ᵥ M *ᵥ Pi.single u 1) := by
-    simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, dotProduct_smul,
-      smul_dotProduct, smul_eq_mul]
-    have hM : M.IsSymm := (isSymm_lapMatrix ℝ G).sub (isSymm_one.smul θ)
-    rw [hM.dotProduct_mulVec_comm (x := z) (y := Pi.single u 1), single_one_dotProduct u (M *ᵥ z)]
-    ring
-  set r := (M *ᵥ z) u
-  set b := Pi.single u (1 : ℝ) ⬝ᵥ M *ᵥ Pi.single u 1
-  set ε := -r / (|b| + 1)
-  have hε : 0 < ε := div_pos (neg_pos.mpr hlt) (by positivity)
-  have hεb : ε * |b| ≤ -r := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-    nlinarith [abs_nonneg b, neg_pos.mpr hlt]
-  refine ⟨z + ε • Pi.single u 1, fun v hv ↦ by_contra fun h ↦ hv ?_, ?_⟩
-  · rw [Pi.add_apply, hz₀ v h, Pi.smul_apply, Pi.single_eq_of_ne (by rintro rfl; exact h hu),
-      smul_zero, add_zero]
-  · rw [hform]
-    have : ε ^ 2 * b ≤ ε * (-r) := by
-      calc ε ^ 2 * b ≤ ε ^ 2 * |b| := mul_le_mul_of_nonneg_left (le_abs_self b) (sq_nonneg ε)
-        _ = ε * (ε * |b|) := by ring
-        _ ≤ ε * (-r) := mul_le_mul_of_nonneg_left hεb hε.le
-    nlinarith
+  -- Push `z` by a small `ε` at `u`, which keeps the support inside `c`.
+  have hM : M.IsSymm := (isSymm_lapMatrix ℝ G).sub (isSymm_one.smul θ)
+  obtain ⟨ε, -, hε⟩ := hM.exists_pos_dotProduct_mulVec_add_single_neg hzz hlt
+  refine ⟨z + ε • Pi.single u 1, fun v hv ↦ by_contra fun h ↦ hv ?_, hε⟩
+  rw [Pi.add_apply, hz₀ v h, Pi.smul_apply, Pi.single_eq_of_ne (by rintro rfl; exact h hu),
+    smul_zero, add_zero]
 
 /-- Every component of `{v | t ≤ ψ v}` carries a vector supported on it whose Laplacian form is
 less than `θ` times its squared norm. -/
 private theorem exists_dotProduct_mulVec_neg
     (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) (hθ : 0 < θ) (ht : t ≤ 0)
     (c : (G.induce {v | t ≤ ψ v}).ConnectedComponent) :
-    ∃ f : V → ℝ, (∀ v, f v ≠ 0 → v ∈ compVerts c) ∧
+    ∃ f : V → ℝ, (∀ v, f v ≠ 0 → v ∈ Subtype.val '' c.supp) ∧
       f ⬝ᵥ (G.lapMatrix ℝ - θ • 1) *ᵥ f < 0 := by
-  by_cases h : ∃ u ∈ compVerts c, ∃ w, G.Adj u w ∧ ψ w < t
+  by_cases h : ∃ u ∈ Subtype.val '' c.supp, ∃ w, G.Adj u w ∧ ψ w < t
   · obtain ⟨u, hu, w, huw, hw⟩ := h
     exact exists_dotProduct_mulVec_neg_of_exists_lt hψ hθ.le ht c hu huw hw
   · simp only [not_exists, not_and, not_lt] at h
@@ -254,8 +218,7 @@ theorem card_connectedComponent_induce_le (hψ : G.lapMatrix ℝ *ᵥ ψ = θ �
     obtain ⟨c, hc⟩ := Function.ne_iff.mp ha
     rw [hdiag]
     exact Finset.sum_neg' (fun d _ ↦ mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) (hneg d).le)
-      ⟨c, mem_univ _, mul_neg_of_pos_of_neg (pow_pos (abs_pos.mpr hc) 2 |>.trans_eq
-        (sq_abs _)) (hneg c)⟩
+      ⟨c, mem_univ _, mul_neg_of_pos_of_neg (sq_pos_iff.mpr hc) (hneg c)⟩
   have hinj : Function.Injective F := (injective_iff_map_eq_zero F).mpr fun a ha ↦
     by_contra fun h ↦ (hneg' a h).ne (by rw [ha, zero_dotProduct])
   have h := (G.isHermitian_lapMatrix ℝ).finrank_le_card_eigenvalues₀_lt (W := LinearMap.range F)

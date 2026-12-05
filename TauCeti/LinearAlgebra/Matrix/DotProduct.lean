@@ -38,6 +38,9 @@ For a matrix `J`, a vector orthogonal under `(u, v) ↦ u ⬝ᵥ J *ᵥ v`, or u
 self-adjoint unit `ρ`, the difference of two values of the sesquilinear form is `ρ` times a sum of
 two values at the differences divided by `ρ`.
 
+Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `z` and
+`(M *ᵥ z) u < 0`, then a small push of `z` at the coordinate `u` makes the form negative.
+
 ## Main results
 
 * `Matrix.apply_last_eq_of_dotProduct_eq_zero`: if `w ⬝ᵥ v = 0` and the last coordinate of `w` is
@@ -68,6 +71,8 @@ two values at the differences divided by `ρ`.
   `Matrix.star_dotProduct_mulVec_eq_zero_of_mem_span`: orthogonality to a set extends to its span.
 * `Matrix.star_dotProduct_mulVec_sub_eq`: with `D₁ = (u - u') / ρ` and `D₂ = (v - v') / ρ` for a
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
+* `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: a nonpositive symmetric form at
+  `z` becomes negative after a small push of `z` at a coordinate where `M *ᵥ z` is negative.
 -/
 
 public section
@@ -332,3 +337,32 @@ theorem Matrix.star_dotProduct_mulVec_sub_eq {m n R : Type*} [Fintype m] [Fintyp
   simp only [star_smul, hρ', star_sub, mulVec_smul, mulVec_sub, smul_dotProduct, dotProduct_smul,
     sub_dotProduct, dotProduct_sub, smul_eq_mul]
   linear_combination (-(star u ⬝ᵥ J *ᵥ v - star u' ⬝ᵥ J *ᵥ v')) * h1
+
+/-- **A small push at a coordinate makes a nonpositive form negative.** If the form of a
+symmetric matrix `M` over an ordered field is nonpositive at `z` and `(M *ᵥ z) u < 0`, then it is
+negative at `z + ε • Pi.single u 1` for some `ε > 0`: the push changes the form by
+`2 ε (M *ᵥ z) u + ε ^ 2 M u u`, which is negative for small `ε`. -/
+theorem Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg {n R : Type*} [Fintype n]
+    [DecidableEq n] [Field R] [LinearOrder R] [IsStrictOrderedRing R] {M : Matrix n n R}
+    (hM : M.IsSymm) {z : n → R} (hz : z ⬝ᵥ M *ᵥ z ≤ 0) {u : n} (hu : (M *ᵥ z) u < 0) :
+    ∃ ε > (0 : R), (z + ε • Pi.single u 1) ⬝ᵥ M *ᵥ (z + ε • Pi.single u 1) < 0 := by
+  have hform (ε : R) : (z + ε • Pi.single u 1) ⬝ᵥ M *ᵥ (z + ε • Pi.single u 1) =
+      z ⬝ᵥ M *ᵥ z + 2 * ε * (M *ᵥ z) u + ε ^ 2 * (Pi.single u 1 ⬝ᵥ M *ᵥ Pi.single u 1) := by
+    simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, dotProduct_smul,
+      smul_dotProduct, smul_eq_mul]
+    rw [hM.dotProduct_mulVec_comm (x := z) (y := Pi.single u 1), single_one_dotProduct u (M *ᵥ z)]
+    ring
+  set r := (M *ᵥ z) u
+  set b := Pi.single u (1 : R) ⬝ᵥ M *ᵥ Pi.single u 1
+  set ε := -r / (|b| + 1)
+  have hε : 0 < ε := div_pos (neg_pos.mpr hu) (by positivity)
+  have hεb : ε * |b| ≤ -r := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith [abs_nonneg b, neg_pos.mpr hu]
+  refine ⟨ε, hε, ?_⟩
+  rw [hform]
+  have : ε ^ 2 * b ≤ ε * (-r) := by
+    calc ε ^ 2 * b ≤ ε ^ 2 * |b| := mul_le_mul_of_nonneg_left (le_abs_self b) (sq_nonneg ε)
+      _ = ε * (ε * |b|) := by ring
+      _ ≤ ε * (-r) := mul_le_mul_of_nonneg_left hεb hε.le
+  nlinarith
