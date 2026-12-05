@@ -31,44 +31,44 @@ namespace TauCeti
 open Nat
 
 /-- The starting primes of consecutive prime pairs that differ by `g`. -/
-def firstPrimeBeforeGapSet (g : ℕ) : Set ℕ :=
+def primesBeforeGap (g : ℕ) : Set ℕ :=
   {p | ∃ n, nth Nat.Prime n = p ∧ nth Nat.Prime (n + 1) = p + g}
 
-/-- A number belongs to `firstPrimeBeforeGapSet g` exactly when it starts a gap of size `g`. -/
-@[simp] theorem mem_firstPrimeBeforeGapSet_iff {g p : ℕ} :
-    p ∈ firstPrimeBeforeGapSet g ↔ ∃ n, nth Nat.Prime n = p ∧ nth Nat.Prime (n + 1) = p + g :=
+/-- A number belongs to `primesBeforeGap g` exactly when it starts a gap of size `g`. -/
+@[simp] theorem mem_primesBeforeGap_iff {g p : ℕ} :
+    p ∈ primesBeforeGap g ↔ ∃ n, nth Nat.Prime n = p ∧ nth Nat.Prime (n + 1) = p + g :=
   Iff.rfl
 
 /-- The set of starts of gaps of size `g` is nonempty exactly when that gap occurs. -/
-@[simp] theorem firstPrimeBeforeGapSet_nonempty_iff {g : ℕ} :
-    (firstPrimeBeforeGapSet g).Nonempty ↔ ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g := by
+@[simp] theorem primesBeforeGap_nonempty_iff {g : ℕ} :
+    (primesBeforeGap g).Nonempty ↔ ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g := by
   constructor
   · rintro ⟨p, hp⟩
-    obtain ⟨n, rfl, hn⟩ := mem_firstPrimeBeforeGapSet_iff.mp hp
+    obtain ⟨n, rfl, hn⟩ := mem_primesBeforeGap_iff.mp hp
     exact ⟨n, hn⟩
   · rintro ⟨n, hn⟩
-    exact ⟨_, mem_firstPrimeBeforeGapSet_iff.mpr ⟨n, rfl, hn⟩⟩
+    exact ⟨_, mem_primesBeforeGap_iff.mpr ⟨n, rfl, hn⟩⟩
 
 /-- The least prime whose successor prime is larger by `g`, or `0` if no such prime exists. -/
 noncomputable def firstPrimeBeforeGap (g : ℕ) : ℕ :=
-  sInf (firstPrimeBeforeGapSet g)
+  sInf (primesBeforeGap g)
 
 /-- When the gap occurs, `firstPrimeBeforeGap g` is the least prime starting it. -/
 theorem isLeast_firstPrimeBeforeGap {g : ℕ}
     (hgap : ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g) :
-    IsLeast (firstPrimeBeforeGapSet g) (firstPrimeBeforeGap g) :=
-  isLeast_csInf (firstPrimeBeforeGapSet_nonempty_iff.mpr hgap)
+    IsLeast (primesBeforeGap g) (firstPrimeBeforeGap g) :=
+  isLeast_csInf (primesBeforeGap_nonempty_iff.mpr hgap)
 
 /-- The first start of a gap of size `g` is no larger than any given start. -/
 theorem firstPrimeBeforeGap_le {g n : ℕ} (hgap : nth Nat.Prime (n + 1) = nth Nat.Prime n + g) :
     firstPrimeBeforeGap g ≤ nth Nat.Prime n :=
-  (isLeast_firstPrimeBeforeGap ⟨n, hgap⟩).2 (mem_firstPrimeBeforeGapSet_iff.mpr ⟨n, rfl, hgap⟩)
+  (isLeast_firstPrimeBeforeGap ⟨n, hgap⟩).2 (mem_primesBeforeGap_iff.mpr ⟨n, rfl, hgap⟩)
 
 /-- When the gap occurs, `firstPrimeBeforeGap g` is prime. -/
 theorem prime_firstPrimeBeforeGap {g : ℕ}
     (hgap : ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g) :
     Nat.Prime (firstPrimeBeforeGap g) := by
-  obtain ⟨n, hn, _⟩ := mem_firstPrimeBeforeGapSet_iff.mp (isLeast_firstPrimeBeforeGap hgap).1
+  obtain ⟨n, hn, _⟩ := mem_primesBeforeGap_iff.mp (isLeast_firstPrimeBeforeGap hgap).1
   exact hn ▸ prime_nth_prime n
 
 -- Not a simp lemma: the zero criterion below already simplifies the negated equality.
@@ -76,14 +76,14 @@ theorem prime_firstPrimeBeforeGap {g : ℕ}
 theorem firstPrimeBeforeGap_ne_zero_iff {g : ℕ} :
     firstPrimeBeforeGap g ≠ 0 ↔ ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g := by
   refine ⟨fun hne ↦ ?_, fun hgap ↦ (prime_firstPrimeBeforeGap hgap).ne_zero⟩
-  apply firstPrimeBeforeGapSet_nonempty_iff.mp
+  apply primesBeforeGap_nonempty_iff.mp
   exact Nat.nonempty_of_pos_sInf (Nat.pos_of_ne_zero hne)
 
 /-- A nonzero `firstPrimeBeforeGap g` and its successor prime differ by `g`. -/
 theorem exists_nth_eq_firstPrimeBeforeGap {g : ℕ} (hne : firstPrimeBeforeGap g ≠ 0) :
     ∃ n, nth Nat.Prime n = firstPrimeBeforeGap g ∧
       nth Nat.Prime (n + 1) = firstPrimeBeforeGap g + g :=
-  mem_firstPrimeBeforeGapSet_iff.mp
+  mem_primesBeforeGap_iff.mp
     (isLeast_firstPrimeBeforeGap (firstPrimeBeforeGap_ne_zero_iff.mp hne)).1
 
 /-- `firstPrimeBeforeGap g` is zero exactly when no consecutive primes differ by `g`. -/
