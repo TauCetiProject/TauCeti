@@ -173,6 +173,14 @@ theorem coe_mextDerivₗ (k : ℕ) (φ : compactlySupportedForms I M k) :
     (mextDerivₗ I M k φ : SmoothForm I M ℝ (k + 1)) = TauCeti.mextDerivₗ I k φ :=
   (rfl)
 
+/-- On a compact manifold, the exterior derivative of a smooth form, viewed as a compactly
+supported form, is its exterior derivative as a smooth form. -/
+@[simp]
+theorem mextDerivₗ_ofCompactSpace [CompactSpace M] (k : ℕ) (φ : SmoothForm I M ℝ k) :
+    mextDerivₗ I M k (ofCompactSpace I M k φ) =
+      ofCompactSpace I M (k + 1) (TauCeti.mextDerivₗ I k φ) :=
+  (rfl)
+
 /-- Successive exterior derivatives of compactly supported forms compose to zero. -/
 @[simp]
 theorem mextDerivₗ_comp_mextDerivₗ (k : ℕ) :

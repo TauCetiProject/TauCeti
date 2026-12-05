@@ -89,25 +89,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceHarmonicProjection :
 
 open compactlySupportedForms
 
-omit [T2Space M] in
-/-- The `L²` pairing of two smooth forms on a compact manifold is `∫_M ⟨φ, η⟩ dvol`. -/
-private theorem inner_toL2Form_ofCompactSpace (φ η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
-    ⟪toL2Form 𝓘(ℝ, CoordinateSpace n) M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k φ),
-        toL2Form 𝓘(ℝ, CoordinateSpace n) M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k η)⟫_ℝ =
-      ∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) k (φ.val x) (η.val x)
-        ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
-  simpa using inner_toL2Form (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k φ)
-    (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k η)
-
-omit [T2Space M] in
-/-- Taking `L²` classes of smooth forms on a compact manifold commutes with subtraction. -/
-private theorem toL2Form_ofCompactSpace_sub (φ ψ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
-    toL2Form 𝓘(ℝ, CoordinateSpace n) M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k (φ - ψ)) =
-      toL2Form 𝓘(ℝ, CoordinateSpace n) M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k φ) -
-        toL2Form 𝓘(ℝ, CoordinateSpace n) M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k ψ) :=
-  (toL2Form 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ
-    (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k).toLinearMap).map_sub φ ψ
-
 /-! ### Smooth harmonic forms and the `L²` harmonic space -/
 
 /-- **The `L²` harmonic space consists of the smooth harmonic forms.** On a compact oriented
@@ -136,6 +117,15 @@ theorem coe_harmonicFormsEquivHarmonicSpace_apply (α : harmonicForms o hkl') :
       toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
         (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) α) :=
   (rfl)
+
+/-- The inverse of the equivalence sends an `L²` harmonic form to the harmonic form whose `L²` class
+it is. -/
+@[simp]
+theorem toL2Form_ofCompactSpace_harmonicFormsEquivHarmonicSpace_symm_apply
+    (u : L2Form.harmonicSpace o hkl) :
+    toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1) (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+      ((harmonicFormsEquivHarmonicSpace o hkl hkl').symm u)) = u := by
+  rw [← coe_harmonicFormsEquivHarmonicSpace_apply, LinearEquiv.apply_symm_apply]
 
 /-! ### The harmonic projection of smooth forms -/
 
@@ -209,13 +199,11 @@ theorem harmonicProjection_eq_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) 
   -- The class of `η` satisfies the characterization of the orthogonal projection of that of `φ`.
   rw [harmonicFormsEquivHarmonicSpace_harmonicProjection, ← Submodule.starProjection_apply]
   refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (Submodule.coe_mem _) fun w hw ↦ ?_
-  obtain ⟨θ, rfl⟩ : ∃ θ, (harmonicFormsEquivHarmonicSpace o hkl hkl' θ :
-      L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)) = w :=
-    ⟨_, congrArg Subtype.val
-      ((harmonicFormsEquivHarmonicSpace o hkl hkl').apply_symm_apply ⟨w, hw⟩)⟩
-  rw [coe_harmonicFormsEquivHarmonicSpace_apply, coe_harmonicFormsEquivHarmonicSpace_apply,
-    ← toL2Form_ofCompactSpace_sub, inner_toL2Form_ofCompactSpace]
-  exact h θ θ.property
+  obtain ⟨u, rfl⟩ : ∃ u : L2Form.harmonicSpace o hkl, (u : L2Form _ M (k + 1)) = w := ⟨⟨w, hw⟩, rfl⟩
+  rw [← toL2Form_ofCompactSpace_harmonicFormsEquivHarmonicSpace_symm_apply o hkl hkl' u,
+    coe_harmonicFormsEquivHarmonicSpace_apply, ← toL2Form_ofCompactSpace_sub,
+    inner_toL2Form_ofCompactSpace]
+  exact h _ (Submodule.coe_mem _)
 
 /-- The harmonic projection of `φ` vanishes exactly when `φ` is orthogonal to every harmonic
 form. -/
@@ -257,10 +245,7 @@ theorem harmonicProjection_mextDerivₗ (α : SmoothForm 𝓘(ℝ, CoordinateSpa
   rw [harmonicProjection_eq_zero_iff_mem_orthogonal, L2Form.harmonicSpace_eq_orthogonal]
   refine Submodule.le_orthogonal_orthogonal _ <|
     Submodule.mem_sup_left ⟨ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α, ?_⟩
-  rw [LinearMap.comp_apply]
-  congr 1
-  ext1
-  simp [compactlySupportedForms.coe_mextDerivₗ]
+  rw [LinearMap.comp_apply, mextDerivₗ_ofCompactSpace]
 
 /-- **Coexact forms have zero harmonic projection.** -/
 @[simp]
@@ -269,10 +254,7 @@ theorem harmonicProjection_codifferential (β : SmoothForm 𝓘(ℝ, CoordinateS
   rw [harmonicProjection_eq_zero_iff_mem_orthogonal, L2Form.harmonicSpace_eq_orthogonal]
   refine Submodule.le_orthogonal_orthogonal _ <|
     Submodule.mem_sup_right ⟨ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1 + 1) β, ?_⟩
-  rw [LinearMap.comp_apply]
-  congr 1
-  ext1
-  simp [compactlySupportedForms.coe_codifferential]
+  rw [LinearMap.comp_apply, codifferential_ofCompactSpace]
 
 /-! ### The remainder `φ - H φ` -/
 
