@@ -178,16 +178,24 @@ theorem exists_forall_mul_closedFormHomologyPeriod_embeddedCurveClass_pos
 the classes of embedded pseudoholomorphic images. -/
 private theorem exists_addMonoidHom_pos (hσ : SmoothTwoForm.Tames σ.val J) :
     ∃ area : secondHomology X →+ ℝ,
-      (∀ A, closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) = 0 →
+      (∀ A : secondHomology X,
+        closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) = 0 →
         area A = 0) ∧
       ∀ S : Set X, IsEmbeddedPseudoholomorphicImage J S → 0 < area (embeddedCurveClass J S) := by
   obtain ⟨ε, -, hpos⟩ := exists_forall_mul_closedFormHomologyPeriod_embeddedCurveClass_pos hσ
   let φ : secondHomology X →+ ((singularChains ℤ).obj (TopCat.of X)).homology 2 :=
     (uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom
-  refine ⟨(ε : ℝ) • (closedFormHomologyPeriod σ).comp φ, fun A hA ↦ ?_, fun S hS ↦ ?_⟩
-  -- `(ε • period ∘ φ) A` is `ε * period (φ A)` by definition of the scalar multiple and composite.
-  · exact (congrArg ((ε : ℝ) * ·) hA).trans (mul_zero _)
-  · exact hpos S hS
+  let area : secondHomology X →+ ℝ := (ε : ℝ) • (closedFormHomologyPeriod σ).comp φ
+  -- The codomain of `uliftIntHomologyIso` is `((singularChains ℤ).obj X).homology 2` only up to
+  -- unfolding, so `AddMonoidHom.comp_apply` does not fire; the value of `area` is unfolded here,
+  -- once, by definition of the scalar multiple and the composite.
+  have harea (A : secondHomology X) :
+      area A = ε * closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) :=
+    rfl
+  refine ⟨area, fun A hA ↦ ?_, fun S hS ↦ ?_⟩
+  · rw [harea, hA, mul_zero]
+  · rw [harea]
+    exact hpos S hS
 
 /-- **The only configuration in class zero is the empty one.** If a closed two-form tames `J`,
 the empty configuration is the only configuration of embedded pseudoholomorphic curves in the
@@ -215,11 +223,11 @@ theorem embeddedCurveConfigurations_eq_empty_of_closedFormHomologyPeriod_eq_zero
 no configuration of embedded pseudoholomorphic curves in a nonzero class of finite order. -/
 theorem embeddedCurveConfigurations_eq_empty_of_isOfFinAddOrder
     (hσ : SmoothTwoForm.Tames σ.val J) (hA : IsOfFinAddOrder A) (hA₀ : A ≠ 0) :
-    embeddedCurveConfigurations J A = ∅ :=
-  embeddedCurveConfigurations_eq_empty_of_closedFormHomologyPeriod_eq_zero hσ
-    (((closedFormHomologyPeriod σ).comp
-      (uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom).isOfFinAddOrder hA).eq_zero'
-    hA₀
+    embeddedCurveConfigurations J A = ∅ := by
+  have h := (closedFormHomologyPeriod σ).isOfFinAddOrder
+    ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom.isOfFinAddOrder hA) |>.eq_zero'
+  rw [LinearMap.toAddMonoidHom_coe] at h
+  exact embeddedCurveConfigurations_eq_empty_of_closedFormHomologyPeriod_eq_zero hσ h hA₀
 
 section Count
 
