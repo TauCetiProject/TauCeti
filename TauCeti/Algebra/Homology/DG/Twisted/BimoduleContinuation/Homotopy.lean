@@ -461,10 +461,14 @@ private theorem parametrized_compRight {ν₀ ν₁ : BimoduleContinuationCocycl
   -- The two sums in which `mQ` acts cancel, since `(-1) ^ (ind x - indQ w)` and
   -- `(-1) ^ (indQ w - ind x - 1)` are opposite.
   linear_combination (norm := abel)
-    Finset.sum_sum_units_smul_add_sum_sum_units_smul_eq_zero Finset.univ Finset.univ
-      (fun w z ↦ (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
-      (fun w _ ↦ (ind x - indQ w).negOnePow) (fun z _ ↦ (indQ z - ind x - 1).negOnePow)
-      fun w _ _ _ ↦ Int.negOnePow_eq_neg_of_odd_sub ⟨ind x - indQ w, by ring⟩
+    Finset.sum_sum_add_sum_sum_eq_zero Finset.univ Finset.univ
+      (fun w z ↦ (ind x - indQ w).negOnePow •
+        (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      (fun w z ↦ (indQ w - ind x - 1).negOnePow •
+        (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      fun w _ _ _ ↦ by
+        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - ind x - 1) ⟨ind x - indQ w, by ring⟩,
+          Units.neg_smul, neg_add_cancel]
 
 /-- **Whiskering a parametrized cocycle on the right**: from a parametrized cocycle `η` through
 `N₁` between continuation cocycles `ν₀` and `ν₁` from `mP` to `mQ`, and a continuation cocycle `μ`
@@ -548,10 +552,14 @@ private theorem parametrized_compLeft {ν₀ ν₁ : BimoduleContinuationCocycle
   -- The two sums in which `mQ` acts cancel, since `(-1) ^ (indQ z - indQ w - 1)` and
   -- `(-1) ^ (indQ w - indQ z)` are opposite.
   linear_combination (norm := abel)
-    Finset.sum_sum_units_smul_add_sum_sum_units_smul_eq_zero Finset.univ Finset.univ
-      (fun w z ↦ (tmul R B (μ.ν x w) (mQ.m w z • η.h z y) : DGBimoduleCat.tensorObj N₁ N₂))
-      (fun w z ↦ (indQ z - indQ w - 1).negOnePow) (fun z w ↦ (indQ z - indQ w).negOnePow)
-      fun w _ z _ ↦ Int.negOnePow_eq_neg_of_odd_sub ⟨indQ z - indQ w - 1, by ring⟩
+    Finset.sum_sum_add_sum_sum_eq_zero Finset.univ Finset.univ
+      (fun w z ↦ (indQ z - indQ w - 1).negOnePow •
+        (tmul R B (μ.ν x w) (mQ.m w z • η.h z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      (fun w z ↦ (indQ w - indQ z).negOnePow •
+        (tmul R B (μ.ν x w) (mQ.m w z • η.h z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      fun w _ z _ ↦ by
+        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - indQ z) ⟨indQ z - indQ w - 1, by ring⟩,
+          Units.neg_smul, neg_add_cancel]
 
 /-- **Whiskering a parametrized cocycle on the left**: from a continuation cocycle `μ` from `mP` to
 `mQ` through `N₁` and a parametrized cocycle `η` through `N₂` between continuation cocycles `ν₀` and

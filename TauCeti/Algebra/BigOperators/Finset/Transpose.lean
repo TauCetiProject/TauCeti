@@ -6,33 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-public import Mathlib.Algebra.Module.Basic
 
 /-!
 # Cancelling a double sum against its transpose
 
-A double sum `∑ j ∈ t, ∑ i ∈ s, ε i j • T i j` taken with the inner index first, and the double
-sum `∑ i ∈ s, ∑ j ∈ t, ε' i j • T i j` of the same terms taken with the outer index first, cancel
-when the unit signs `ε` and `ε'` are opposite at every pair of indices
-(`Finset.sum_sum_units_smul_add_sum_sum_units_smul_eq_zero`). In sign-heavy computations such as
-the Leibniz expansion of a composite of matrices, the two sums arise from different summands and
-so come with their indices in opposite orders.
+A double sum `∑ j ∈ t, ∑ i ∈ s, f i j` taken with the inner index first, and a double sum
+`∑ i ∈ s, ∑ j ∈ t, g i j` taken with the outer index first, cancel when their terms cancel
+pairwise, `f i j + g i j = 0` (`Finset.sum_sum_add_sum_sum_eq_zero`). In sign-heavy computations
+such as the Leibniz expansion of a composite of matrices, the two sums arise from different
+summands, so they come with their indices in opposite orders and with opposite signs.
 -/
 
 public section
 
 namespace Finset
 
-/-- **A double sum cancels against its transpose with opposite signs.** Exchanging the order of
-summation in the first sum turns the two sums into one, whose terms `ε i j • T i j` and
-`ε' i j • T i j` cancel because `ε i j = -ε' i j`. -/
-theorem sum_sum_units_smul_add_sum_sum_units_smul_eq_zero {α β R X : Type*} [Ring R]
-    [AddCommGroup X] [Module R X] (s : Finset α) (t : Finset β) (T : α → β → X)
-    (ε ε' : α → β → Rˣ) (hε : ∀ i ∈ s, ∀ j ∈ t, ε i j = -ε' i j) :
-    ∑ j ∈ t, ∑ i ∈ s, ε i j • T i j + ∑ i ∈ s, ∑ j ∈ t, ε' i j • T i j = 0 := by
+/-- **A double sum cancels against its transpose when the terms cancel pairwise.** Exchanging
+the order of summation in the first sum turns the two sums into one, whose terms `f i j + g i j`
+vanish. -/
+theorem sum_sum_add_sum_sum_eq_zero {α β X : Type*} [AddCommMonoid X] (s : Finset α)
+    (t : Finset β) (f g : α → β → X) (h : ∀ i ∈ s, ∀ j ∈ t, f i j + g i j = 0) :
+    ∑ j ∈ t, ∑ i ∈ s, f i j + ∑ i ∈ s, ∑ j ∈ t, g i j = 0 := by
   rw [sum_comm (s := t), ← sum_add_distrib]
-  refine sum_eq_zero fun i hi ↦ ?_
-  rw [← sum_add_distrib]
-  exact sum_eq_zero fun j hj ↦ by rw [hε i hi j hj, Units.neg_smul, neg_add_cancel]
+  exact sum_eq_zero fun i hi ↦ by rw [← sum_add_distrib]; exact sum_eq_zero (h i hi)
 
 end Finset

@@ -215,10 +215,14 @@ private theorem continuation_comp (ν₁ : BimoduleContinuationCocycle mP mQ N�
   -- The two sums in which `mQ` acts cancel, since `(-1) ^ (ind x - indQ w - 1)` and
   -- `(-1) ^ (indQ w - ind x)` are opposite.
   linear_combination (norm := abel)
-    Finset.sum_sum_units_smul_add_sum_sum_units_smul_eq_zero Finset.univ Finset.univ
-      (fun w z ↦ (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
-      (fun w _ ↦ (ind x - indQ w - 1).negOnePow) (fun z _ ↦ (indQ z - ind x).negOnePow)
-      fun w _ _ _ ↦ Int.negOnePow_eq_neg_of_odd_sub ⟨ind x - indQ w - 1, by ring⟩
+    Finset.sum_sum_add_sum_sum_eq_zero Finset.univ Finset.univ
+      (fun w z ↦ (ind x - indQ w - 1).negOnePow •
+        (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      (fun w z ↦ (indQ w - ind x).negOnePow •
+        (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      fun w _ _ _ ↦ by
+        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - ind x) ⟨ind x - indQ w - 1, by ring⟩,
+          Units.neg_smul, neg_add_cancel]
 
 /-- **The composite of two continuation cocycles through bimodules**: from continuation cocycles
 `ν₁` from `mP` to `mQ` through `N₁` and `ν₂` from `mQ` to `mS` through `N₂`, the continuation
