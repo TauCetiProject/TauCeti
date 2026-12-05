@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 public import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 

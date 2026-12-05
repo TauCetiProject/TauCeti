@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Cones
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homotopy.Path
+public import TauCeti.Topology.Category.TopCat.Compact
 
 /-!
 # Homotopy classes of maps into a space approximated on compact sets
@@ -50,6 +51,13 @@ homotopies whose traces at each point agree up to homotopy
 (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`). Its consequences for homotopy groups are
 in `TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation`.
 
+The simplest coherent approximation is a colimit approximating itself. In a sequential colimit of
+`T1` spaces in `TopCat` whose maps from the stages are embeddings, every compact subset lies in a
+single stage (`TauCeti.TopCat.exists_subset_range_ι_of_isCompact`), and reading it back there gives
+both homotopies as constant ones (`TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`). This
+is what compares such a colimit, with its final topology, with another coherently approximated
+space.
+
 ## Main results
 
 * `TauCeti.exists_ι_app_comp_homotopic`: every map of a compact space into the apex factors
@@ -60,6 +68,8 @@ in `TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation`.
   a preorder, with the later index given by an inequality.
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`: approximation on compact sets by
   homotopies whose traces agree, which controls base points.
+* `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`: a sequential colimit of `T1` spaces whose
+  maps from the stages to the colimit are embeddings approximates itself coherently.
 
 ## References
 
@@ -239,3 +249,37 @@ theorem exists_ι_app_comp_homotopic [Nonempty J] (hc : c.IsCoherentCompactAppro
 end IsCoherentCompactApprox
 
 end CategoryTheory.Limits.Cocone
+
+namespace TauCeti.TopCat
+
+open Topology
+
+variable {F : ℕ ⥤ TopCat.{w}} {c : Cocone F}
+
+/-- **A sequential colimit of `T1` spaces whose maps from the stages to the colimit are
+embeddings approximates itself coherently on compact sets**, with constant homotopies: every
+compact subset of the colimit lies in the image of a single stage, and is read back there through
+the embedding from that stage. -/
+theorem isCoherentCompactApprox_of_isColimit [∀ n, T1Space (F.obj n)] (hc : IsColimit c)
+    (hι : ∀ n, IsEmbedding (c.ι.app n)) : c.IsCoherentCompactApprox := by
+  refine ⟨fun j K K' _ hK' hKK' ↦ ?_⟩
+  -- The inclusion of `K'` lifts to a stage `i`; pushed on to a stage `m` after `j`, this lift is
+  -- `e`, with `c.ι.app m ∘ e` the inclusion of `K'`.
+  have := isCompact_iff_compactSpace.1 hK'
+  obtain ⟨i, g, hg⟩ := exists_lift_of_compactSpace hc hι (ContinuousMap.subtypeVal K')
+  let e : C(K', F.obj (max i j)) := (F.map (homOfLE (le_max_left i j))).hom.comp g
+  have he : (c.ι.app (max i j)).hom.comp e = ContinuousMap.subtypeVal K' := by
+    rw [← hg, ← ContinuousMap.comp_assoc, ← TopCat.hom_comp, c.w]
+  let f : j ⟶ max i j := homOfLE (le_max_right i j)
+  -- On `K`, reading back in `F m` is the map of the diagram, by injectivity of `c.ι.app m`.
+  have hH : e.comp ⟨hKK'.restrict, (c.ι.app j).hom.continuous.restrict hKK'⟩ =
+      (F.map f).hom.comp (ContinuousMap.subtypeVal K) :=
+    ContinuousMap.ext fun x ↦ (hι _).injective <|
+      (ContinuousMap.congr_fun he _).trans (ConcreteCategory.congr_hom (c.w f) x.val).symm
+  refine ⟨max i j, f, _, (ContinuousMap.Homotopy.refl _).cast rfl he,
+    (ContinuousMap.Homotopy.refl _).cast rfl hH, fun x ↦ ?_⟩
+  -- Both homotopies are constant, so both traces are the constant path at
+  -- `c.ι.app m (e (c.ι.app j x))`, and they are equal by definition.
+  exact Path.Homotopic.refl _
+
+end TauCeti.TopCat

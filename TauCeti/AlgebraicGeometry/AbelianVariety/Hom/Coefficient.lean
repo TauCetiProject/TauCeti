@@ -79,6 +79,10 @@ def id (R : Type v) [CommRing R] (A : AbelianVariety K) : CoefficientHom R A A :
 @[simp] lemma ofHom_mul (f g : A ⟶ B) : ofHom R (f * g) = ofHom R f + ofHom R g := by
   simp only [ofHom_def, ofMul_mul, tmul_add]
 
+/-- Pointwise integer powers of native homomorphisms become integer multiples. -/
+@[simp] lemma ofHom_zpow (f : A ⟶ B) (n : ℤ) : ofHom R (f ^ n) = n • ofHom R f := by
+  rw [ofHom_def, ofHom_def, ofMul_zpow, tmul_smul]
+
 /-- The multiplication-by-integer map corresponds to that integer times the coefficient
 identity. -/
 @[simp] lemma ofHom_mulBy (A : AbelianVariety K) (n : ℤ) :
@@ -206,6 +210,47 @@ with the second morphism multiplying on the left. -/
   | add f f' hf hf' =>
     simp only [map_add, LinearMap.add_apply, hf, hf', mul_add]
 
+/-- The inverse endomorphism comparison sends the canonical image of an integral endomorphism
+to that endomorphism. -/
+@[simp] lemma endEquiv_symm_one_tmul (f : A ⟶ A) :
+    (endEquiv R A).symm (1 ⊗ₜ[ℤ] End.ofHom f) = ofHom R f := by
+  rw [LinearEquiv.symm_apply_eq, endEquiv_ofHom, Algebra.TensorProduct.includeRight_apply]
+
+/-- The inverse endomorphism comparison sends the unit to the coefficient identity. -/
+@[simp] lemma endEquiv_symm_one (A : AbelianVariety K) :
+    (endEquiv R A).symm 1 = id R A := by
+  rw [LinearEquiv.symm_apply_eq, endEquiv_id]
+
+/-- The inverse endomorphism comparison turns multiplication into composition, with the
+left factor acting second. -/
+@[simp] lemma endEquiv_symm_mul (x y : R ⊗[ℤ] End A) :
+    (endEquiv R A).symm (x * y) = comp ((endEquiv R A).symm y) ((endEquiv R A).symm x) := by
+  rw [LinearEquiv.symm_apply_eq, endEquiv_comp, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- `n • α` is the canonical image of an integral endomorphism `a` exactly when `n` times the
+self-homomorphism of `α` is `a`. -/
+lemma one_tmul_ofHom_eq_zsmul_iff {n : ℤ} {α : R ⊗[ℤ] End A} {a : A ⟶ A} :
+    (1 : R) ⊗ₜ[ℤ] End.ofHom a = n • α ↔ n • (endEquiv R A).symm α = ofHom R a := by
+  rw [← (endEquiv R A).symm.injective.eq_iff, endEquiv_symm_one_tmul, map_zsmul, eq_comm]
+
+/-- If `n • α` is the canonical image of an integral endomorphism `a`, then `n` times the
+self-homomorphism of `α` is `a`. -/
+lemma intCast_smul_endEquiv_symm_eq_ofHom {n : ℤ} {α : R ⊗[ℤ] End A} {a : A ⟶ A}
+    (ha : (1 : R) ⊗ₜ[ℤ] End.ofHom a = n • α) :
+    (n : R) • (endEquiv R A).symm α = ofHom R a := by
+  rw [Int.cast_smul_eq_zsmul]
+  exact one_tmul_ofHom_eq_zsmul_iff.mp ha
+
+/-- If `n • α` is the canonical image of an integral endomorphism `a`, then `(m * n) • α` is the
+image of the pointwise power `a ^ m`. -/
+lemma one_tmul_ofHom_zpow {n : ℤ} {α : R ⊗[ℤ] End A} {a : A ⟶ A}
+    (ha : (1 : R) ⊗ₜ[ℤ] End.ofHom a = n • α) (m : ℤ) :
+    (1 : R) ⊗ₜ[ℤ] End.ofHom (a ^ m) = (m * n) • α := by
+  apply (endEquiv R A).symm.injective
+  rw [endEquiv_symm_one_tmul, ofHom_zpow, ← endEquiv_symm_one_tmul, ha, mul_smul, map_zsmul,
+    map_zsmul, map_zsmul]
+
 section Extend
 
 variable {S : Type*} [CommRing S]
@@ -324,6 +369,23 @@ theorem exists_zsmul_eq_ofHom (f : CoefficientHom ℚ A B) :
   obtain ⟨⟨g, n⟩, h⟩ := IsLocalizedModule.surj ℤ⁰
     (TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1) f
   exact ⟨n, g.toMul, nonZeroDivisors.ne_zero n.property, h⟩
+
+/-- Two integral homomorphisms have the same rational homomorphism exactly when some nonzero
+integer power of the first agrees with the same power of the second, i.e. when their quotient
+is torsion in the pointwise homomorphism group. -/
+theorem ofHom_eq_ofHom_iff {f g : A ⟶ B} :
+    ofHom ℚ f = ofHom ℚ g ↔ ∃ n : ℤ, n ≠ 0 ∧ f ^ n = g ^ n := by
+  have key : ofHom ℚ f = ofHom ℚ g ↔ TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1
+      (Additive.ofMul f) = TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1 (Additive.ofMul g) := by
+    rw [ofHom_def, ofHom_def, TensorProduct.mk_apply, TensorProduct.mk_apply]
+  rw [key, IsLocalizedModule.eq_iff_exists ℤ⁰]
+  constructor
+  · rintro ⟨n, h⟩
+    refine ⟨n, nonZeroDivisors.ne_zero n.property, Additive.ofMul.injective ?_⟩
+    simpa only [Submonoid.smul_def, ofMul_zpow] using h
+  · rintro ⟨n, hn, h⟩
+    exact ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, by
+      simpa only [Submonoid.smul_def, ofMul_zpow] using congrArg Additive.ofMul h⟩
 
 end
 

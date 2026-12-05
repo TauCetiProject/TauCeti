@@ -183,6 +183,17 @@ theorem hom_ext {A B : ArtinLocalAlg Λ k} {f g : A ⟶ B}
     (h : f.hom.left.hom = g.hom.left.hom) : f = g :=
   ObjectProperty.hom_ext _ (Over.OverMorphism.ext (CommAlgCat.hom_ext h))
 
+/-- A morphism of Artinian coefficient algebras with a bijective underlying map is an
+isomorphism. -/
+theorem isIso_of_bijective {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
+    (hf : Function.Bijective f.hom.left.hom) : IsIso f := by
+  let U := ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)
+  have : IsIso (U.map f) := (CommAlgCat.isoMk (AlgEquiv.ofBijective f.hom.left.hom hf)).isIso_hom
+  have : U.ReflectsIsomorphisms := by
+    dsimp [U]
+    infer_instance
+  exact isIso_of_reflects_iso f U
+
 /-- Morphisms of `C_Λ` are compatible with the augmentations. -/
 @[simp]
 theorem augmentation_comp {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :

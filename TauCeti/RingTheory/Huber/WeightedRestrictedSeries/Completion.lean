@@ -6,7 +6,8 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.Topology.Maps.OpenQuotient
-public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Basic
+public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Map
+public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 public import Mathlib.Topology.Algebra.Nonarchimedean.Completion
 public import TauCeti.Topology.Algebra.UniformRing
 

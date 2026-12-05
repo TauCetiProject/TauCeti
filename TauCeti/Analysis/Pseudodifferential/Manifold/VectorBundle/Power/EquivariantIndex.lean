@@ -34,9 +34,10 @@ case `τ = 0` is the bounded operator `P A^{-m/d}` on `L²(E, μ)`
 
 For `d = 2`, the order-one normalization of `P`, of order `m ≥ 1`, is the case `τ = 1/2`,
 `σ = (m - 1)/2`: the operator `P A^{-(m-1)/2} : H¹(M; E) → L²(F, μ)` has the equivariant index of
-`P`. For an equivariant formal adjoint `P'` of `P`, the case `Q = 1 + P' P`, `d = 2 m`, `σ = 1/2`,
-`τ = 0` is the normalization `P (1 + P' P)^{-1/2}`, a bounded operator `L²(E, μ) → L²(F, μ)`
-with the equivariant index of `P`
+`P`. For a formal adjoint `P'` of `P`, which is equivariant
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`), the case `Q = 1 + P' P`, `d = 2 m`,
+`σ = 1/2`, `τ = 0` is the normalization `P (1 + P' P)^{-1/2}`, a bounded operator
+`L²(E, μ) → L²(F, μ)` with the equivariant index of `P`
 (`TauCeti.IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_comp_eq`).
 These are the equivariant forms of the index statements of
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Index`. They do not show that the
@@ -251,7 +252,8 @@ include hP hPe hΦ hPG
 /-- **The normalization `P (1 + P' P)^{-1/2}` keeps the equivariant index.** On a compact
 manifold, let `E`, `F` be bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an equivariant
 elliptic classical pseudodifferential operator of order `m ≥ 0` with `2 m` a positive natural
-number, and `P' : Γ(F) → Γ(E)` an equivariant formal adjoint of `P`. Let `A` be the realization of
+number, and `P' : Γ(F) → Γ(E)` a formal adjoint of `P`; it is equivariant as well
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). Let `A` be the realization of
 `1 + P' P` in `L²(E, μ)`. The bounded operator `T = P A^{-1/2}` on `L²(E, μ)`, which sends `f` to
 the realization of `P` at `A^{-1/2} f ∈ H^m(M; E)`, commutes with the actions, has the range of
 `P`, and is Fredholm with the equivariant index of `P`. -/
@@ -261,9 +263,7 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) {k : ℕ}
-    (hk : m + m = k + 1)
-    (hP'G : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-      (∀ y, v y = Ψ g y (u (g⁻¹ • y))) → ∀ y, P' v y = Φ g y (P' u (g⁻¹ • y))) :
+    (hk : m + m = k + 1) :
     ∃ T : Φ.lpSectionRepresentation hμG 2 →ⁱL Ψ.lpSectionRepresentation hμG 2,
       (∀ f, ∃ hf : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
           (LinearMap.id + P' ∘ₗ P) (add_nonneg hm hm)).negPow
@@ -281,9 +281,11 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
       ∃ hT : T.toContinuousLinearMap.IsFredholm, T.equivariantIndex hT hcE hcF =
         sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
           hμG hP hPe hΦ hPG hcE hcF := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
     hP hPP'
-  -- `1 + P' P` commutes with the actions, since `P` and `P'` do.
+  -- `1 + P' P` commutes with the actions, since `P` does and hence so does its formal adjoint
+  -- `P'`.
   have hQG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
       (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
@@ -291,7 +293,8 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
         Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
           Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u (g⁻¹ • y)) := by
     simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      ContMDiffSection.coe_add, Pi.add_apply, hv y, hP'G g (P u) (P v) (hPG g u v hv) y,
+      ContMDiffSection.coe_add, Pi.add_apply, hv y,
+      IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v hv) y,
       _root_.map_add]
   exact hPe.exists_equivariantIndex_comp_negPow_eq hP hΦ hPG hcE hcF
     (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE

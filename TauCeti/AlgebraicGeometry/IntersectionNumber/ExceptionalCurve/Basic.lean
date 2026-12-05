@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
 # Exceptional curves of the first kind
@@ -77,6 +78,9 @@ For a component `Cⱼ` of the special fibre of a regular model, these say that `
   the first kind and Castelnuovo's contractibility criterion.
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.3, on exceptional divisors and
   Castelnuovo's criterion on regular fibred surfaces.
+* The comparison along a Cartier pullback identifying the curves follows
+  `QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/Comparison.lean` in
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -263,23 +267,31 @@ theorem intersectionNumber_comp_mk_toInvertibleSheaf {κ : Type u} [Field κ]
     projectiveLine.finrank_cohomology_zero_trivial, Nat.cast_one, mul_one] at h
   exact h.symm
 
-/-- **Exceptional curves are invariant under isomorphisms.** The inverse image of an exceptional
-curve of the first kind along an isomorphism of schemes `g : Y ⟶ X` is an exceptional curve of
-the first kind. -/
-theorem comap_of_isIso {Y : Scheme.{u}} (g : Y ⟶ X) [IsIso g] :
+/-- A Cartier inverse image of an exceptional curve of the first kind is exceptional of the
+first kind whenever the projection of the inverse image to the original curve is an isomorphism. -/
+theorem comap_of_isIso_subschemeMap {Y : Scheme.{u}} (g : Y ⟶ X)
+    (hI' : (I.comap g).IsEffectiveCartier)
+    [IsIso (subschemeMap (I.comap g) I g (I.le_map_comap g))] :
     (I.comap g).IsExceptionalCurveOfFirstKind := by
   obtain ⟨hI, κ, _, e, he⟩ := isExceptionalCurveOfFirstKind_iff_intersectionNumber.mp hE
-  have hI' := hI.comap g
-  -- The inverse image of `E` is the fibre product `Y ×_X E`, isomorphic to `E` since `g` is.
   let ψ : (I.comap g).subscheme ≅ I.subscheme :=
-    I.comapIso g ≪≫ asIso (Limits.pullback.snd g I.subschemeι)
+    asIso (subschemeMap (I.comap g) I g (I.le_map_comap g))
   have hψ : ψ.inv ≫ (I.comap g).subschemeι ≫ g = I.subschemeι := by
-    simp [ψ, Limits.pullback.condition]
+    rw [← subschemeMap_subschemeι (I.comap g) I g (I.le_map_comap g)]
+    exact ψ.inv_hom_id_assoc _
   refine isExceptionalCurveOfFirstKind_iff_intersectionNumber.mpr
     ⟨hI', κ, _, e ≪≫ ψ.symm, ?_⟩
   rw [← hI.pullback_mk_toInvertibleSheaf hI', ← LineBundleClass.pullback_inv,
     LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_comp, Iso.trans_hom,
     Iso.symm_hom, Category.assoc, Category.assoc, hψ, ← LineBundleClass.intersectionNumber_def, he]
+
+/-- **Exceptional curves are invariant under isomorphisms.** The inverse image of an exceptional
+curve of the first kind along an isomorphism of schemes `g : Y ⟶ X` is an exceptional curve of
+the first kind. -/
+theorem comap_of_isIso {Y : Scheme.{u}} (g : Y ⟶ X) [IsIso g] :
+    (I.comap g).IsExceptionalCurveOfFirstKind := by
+  have := (I.isPullback_comap_subschemeι g).flip.isIso_fst_of_isIso (inferInstance : IsIso g)
+  exact hE.comap_of_isIso_subschemeMap g (hE.isEffectiveCartier.comap g)
 
 end IsExceptionalCurveOfFirstKind
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Path
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Ambient
 
