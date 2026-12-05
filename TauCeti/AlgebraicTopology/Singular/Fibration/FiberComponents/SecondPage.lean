@@ -24,8 +24,8 @@ identifies the row `q = 0` of the second page of the Serre spectral sequence wit
 
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`). The fibres need not be path
 connected: for the double cover `S¹ ⟶ S¹` the coefficients are `R²`, on which the generator of
-`π₁(S¹)` swaps the two factors, and not the constant system `R`. When the fibres are path
-connected this row is `Hₙ(B; R)`
+`π₁(S¹)` swaps the two factors, and not the constant system `R`. When `C = B` and the fibres are
+path connected this row is `Hₙ(B; R)`
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSingularHomology`).
 
 * **The first page.** The fibre-class map
@@ -103,8 +103,8 @@ the object `E¹_{n,0}` of the first page (numbered `2`) of the Serre spectral se
 `Hₙ(Xⁿ, Xⁿ⁻¹; H₀(F))` of `C` with coefficients in the local system of `H₀` of the fibres. It is the
 identification of the first page with `Hₙ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R)`, followed by the fibre-class
 map (`TauCeti.TopCat.isIso_serreFiberClassMap`). Unlike
-`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup`, it carries the first
-differential to the cellular differential
+`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup`, which is not known to
+commute with the first differential, it carries the first differential to the cellular differential
 (`TauCeti.TopCat.d_comp_serreFiberClassFirstPageXIso_hom`). -/
 def serreFiberClassFirstPageXIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -n) :
