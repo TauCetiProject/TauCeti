@@ -158,6 +158,18 @@ theorem card_of_mem_parts (hc : c ∈ P.parts) (hx : IsLeast (c : Set α) x) :
   have := hP.grade_le_half hc hx
   omega
 
+/-- The cardinality of a part is determined by its largest grade and the total rank. -/
+theorem card_add_rank_eq_two_mul_sup_grade_add_one (hc : c ∈ P.parts) :
+    #c + R = 2 * c.sup (grade ℕ) + 1 := by
+  obtain ⟨x, hx⟩ := hP.exists_isLeast hc
+  obtain ⟨y, hy⟩ := hP.exists_isGreatest hc
+  have hsup : c.sup (grade ℕ) = grade ℕ y :=
+    le_antisymm (Finset.sup_le fun z hz ↦ grade_mono (hy.2 hz)) (le_sup hy.1)
+  rw [hsup, hP.card_of_mem_parts hc hx]
+  have := hP.grade_add_grade c hc x y hx hy
+  have := grade_mono (𝕆 := ℕ) (hy.2 hx.1)
+  omega
+
 /-- Every element of a graded order with a symmetric chain decomposition of total rank `R` has
 grade at most `R`. -/
 theorem grade_le (x : α) : grade ℕ x ≤ R := by

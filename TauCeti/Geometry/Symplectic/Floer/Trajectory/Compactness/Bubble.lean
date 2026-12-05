@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
+public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
@@ -34,12 +33,15 @@ sequence and at most the mass lost at the bubbling point.
 * **A bubble at every energy concentration point** (in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_cylindrical`).
-  Where energy at least `δ > 0` concentrates at a point `z₀ = (s₀, t₀)` along smooth solutions of
-  the Floer equation for `H_t dt` and `J_t`, a subsequence rescaled at points `cₙ → z₀` by factors
-  `εₙ → 0` converges, after applying an injective `C¹` map `e : M → F` such as the Whitney
-  embedding, locally uniformly to a smooth plane `w`, holomorphic for `J_{t₀}`, of area at least
-  `κ z₀ > 0` and, for every `r > 0`, at most the lower limit of the energies of the solutions over
-  the disc of radius `r` about `z₀`. Neither periodicity in `t` nor a bound on the energy is used.
+  Where energy at least `δ > 0` concentrates at a point `z₀ = (s₀, t₀)` along smooth Floer
+  cylinders, a subsequence rescaled at points `cₙ → z₀` by factors `εₙ → 0` converges, after
+  applying an injective `C¹` map `e : M → F` such as the Whitney embedding, locally uniformly to a
+  smooth plane `w`, holomorphic for `J_{t₀}`, of area at least `κ z₀ > 0` and, for every `r > 0`,
+  at most the lower limit of the energies of the solutions over the disc of radius `r` about `z₀`.
+  It is the bubble for Floer data on the whole plane (in the same namespace,
+  `exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂`, in
+  `TauCeti.Geometry.Symplectic.Floer.Rescaling.Closed`) for the data `H_t dt` and `J_t`, which do
+  not depend on `s`.
 * **Compactness with bubbles** (in the same namespace,
   `exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_translates_cylindrical`).
   In the compactness theorem with masses for Floer cylinders, every bubbling point `z ∈ Z`
@@ -48,20 +50,8 @@ sequence and at most the mass lost at the bubbling point.
   the limit on the punctured disc, which tends to `0` with the radius, so the lower limits
   bounding the area tend to `m z` (`TauCeti.le_ofReal_of_tendsto_setIntegral_ball`). The energy
   densities are integrable on a disc about `z` because they have period one in `t` and are
-  integrable on the strip.
-
-The cylinder `ℝ × ℝ` is not compact, so the bubble at `z₀` comes from the quanta and bubbles on
-closed discs of an open domain
-(`exists_forall_closedBall_subset_forall_exists_rescale_of_concentration`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`), applied to the whole domain `ℝ × ℝ` with the data
-`J_t` and `H_t dt` read as families over `(s, t)`: on every compact set of the domain the
-structures `J_t` are uniformly tame with respect to `e` (in the same namespace,
-`exists_pos_forall_mul_norm_mvfderiv_sq_le`) and the pushforwards through `e` of the Hamiltonian
-vector fields `X_{H_t}` are bounded (in the same namespace,
-`exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact`).
-The quantum `κ z₀` comes from energy quantization for the frozen structure `J_{t₀}` on the compact
-manifold `M`, so it is chosen before the sequence. The Hausdorff property of `M`, which the
-rescaling theorem uses, follows from the injectivity of `e`.
+  integrable on the strip. The bubbles at the bubbling points of continuation cylinders are in
+  `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Bubble`.
 
 The bubbles are planes. Their extension to spheres of `M` by the removal of the singularity at
 infinity (in the namespace `TauCeti.SmoothTwoForm`,
@@ -131,40 +121,13 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_cyli
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤
           liminf (fun n ↦ ∫⁻ y in ball z₀ r, ENNReal.ofReal (ω.floerEnergyDensity
-            (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y)) atTop := by
-  have : T2Space M := .of_injective_continuous he_inj he.continuous
-  -- On every compact set `D` of the domain the structures are uniformly tame, and the vector
-  -- fields `X_{H_t}` are bounded since the times of the points of `D` form a compact set.
-  have hC (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 1)
-      hH hJ α
-  have hJ' (α : M) := (hC α).1
-  obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration
-    (U := univ) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) isOpen_univ hJ'
-    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
-    (fun α ↦ (hC α).2) (fun z _ ↦ hJt z.2)
-    (fun z _ ↦ hJ₀ z.2)
-    (fun D hD _ ↦ (hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-      (fun α _ ↦ (hJ' α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJt z.2 x) he).imp
-      fun _ ⟨hc, hJc⟩ ↦ ⟨hc, fun z hz x ↦ hJc z hz x (mem_univ x)⟩)
-    (fun D hD _ ↦
-      have ⟨L, hL⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-        (hD.image continuous_snd) he fun _ _ _ ↦ (hH.of_le one_le_two).contMDiffAt
-      ⟨max L 0, fun z hz x ↦
-        ⟨(ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x).trans (le_max_right L 0),
-          (hL z.2 (mem_image_of_mem _ hz) x).trans (le_max_left L 0)⟩⟩)
-    he he_inj
-  refine ⟨κ, fun z ↦ (hrκ z (mem_univ z)).2.2.1, fun z₀ u δ hδ hu hfl hconc ↦ ?_⟩
-  obtain ⟨hr, -, -, hbub⟩ := hrκ z₀ (mem_univ z₀)
-  -- Energy concentrating at `z₀` concentrates on the discs about `z₀` inside the disc of radius
-  -- `r z₀`.
-  refine hbub hδ (fun n ↦ (hu n).contMDiffOn) (fun n y _ ↦ hfl n y) fun ρ hρ ↦ ?_
-  have hball : ball z₀ ρ ∩ ball z₀ (r z₀) = ball z₀ (min ρ (r z₀)) := by
-    ext y
-    simp only [mem_inter_iff, mem_ball, lt_min_iff]
-  rw [hball]
-  exact hconc _ (lt_min hρ hr)
+            (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y)) atTop :=
+  -- The data `J_t` and `H_t dt` are data on the plane which do not depend on `s`.
+  hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂ contMDiff_const
+    (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
+    (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+      (n := 1) hH hJ α).1)
+    (fun z ↦ hJt z.2) (fun z ↦ hJ₀ z.2) he he_inj
 
 /-- **Gromov–Floer compactness for Floer cylinders in a closed manifold, with a bubble at every
 bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H` be a `C³`

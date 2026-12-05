@@ -265,6 +265,13 @@ theorem torusHom_injective : Function.Injective torusHom := fun z w h => by
   have h00 := congrArg (fun g : SU2 => (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
   exact Circle.ext (by simpa using h00)
 
+/-- The central element `-1 = torusHom (-1)` of `SU(2)` has order two. -/
+theorem orderOf_torusHom_neg_one : orderOf (torusHom (-1)) = 2 := by
+  rw [orderOf_injective torusHom torusHom_injective,
+    ← orderOf_injective Circle.coeHom Subtype.coe_injective]
+  -- `Circle.coeHom (-1)` is `-1 : ℂ` by definition.
+  exact orderOf_neg_one.trans (by simp)
+
 /-- The maximal torus of `SU(2)` *is* the circle group, as a topological group. -/
 noncomputable def torusContinuousMulEquiv : Circle ≃ₜ* torus where
   __ := MonoidHom.ofInjective torusHom_injective
@@ -417,6 +424,12 @@ theorem coe_torusExp (θ : ℝ) :
   congr 1
   ext i
   fin_cases i <;> simp [← Complex.exp_neg]
+
+/-- `torusExp π = diag(e^{iπ}, e^{-iπ})` is the matrix `-1`. -/
+theorem coe_torusExp_pi : (torusExp Real.pi : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
+  rw [coe_torusExp]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Complex.exp_neg, Complex.exp_pi_mul_I]
 
 /-- The trace of the torus element `diag (e^{iθ}, e^{-iθ})` is `2 cos θ`. This is not a `simp`
 lemma: `TauCeti.SU2.coe_torusExp` already rewrites the underlying matrix to a diagonal one, so its

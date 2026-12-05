@@ -64,6 +64,13 @@ theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M �
   · exact (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
       (hC (mem_image_of_mem _ (subset_closure hx))).trans (Real.le_coe_toNNReal C)
 
+/-- The comass of the test zero-form of a function `χ` at `x` is `|χ x|`. -/
+@[simp]
+theorem norm_formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M) :
+    ‖formEquiv (ofFunction χ hχ) x‖ = |χ x| := by
+  rw [coe_formEquiv_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty,
+    ContinuousAlternatingMap.norm_constOfIsEmpty, Real.norm_eq_abs]
+
 end TestForm
 
 namespace Current
@@ -262,6 +269,11 @@ theorem localMass_union_of_disjoint [T2Space M] (hU : IsOpen U) (hV : IsOpen V)
 /-- The zero current has zero mass. -/
 @[simp]
 theorem mass_zero : mass (0 : Current I M k) = 0 := localMass_zero univ
+
+/-- A `k`-current has mass zero when `k` exceeds the dimension. -/
+theorem mass_eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (T : Current I M k) :
+    mass T = 0 := by
+  rw [eq_zero_of_finrank_lt h T, mass_zero]
 
 /-- Local mass is subadditive, including for currents of infinite mass. -/
 theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U :=

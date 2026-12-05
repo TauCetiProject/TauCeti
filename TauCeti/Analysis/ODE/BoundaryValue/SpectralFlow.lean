@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
 import TauCeti.Analysis.ODE.BoundaryValue.Strip
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Geometry.Symplectic.CompatibleMetric
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Deriv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -42,10 +43,13 @@ spectral flow `TauCeti.domainSpectralFlow ι B a b`. This file computes it from 
   (`TauCeti.PathSobolev.exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator`),
   as the common-domain spectral flow requires. If `J K = 1`, the shift
   `c ι - B = -J (d/dt - (A + c K))` is again the operator of a chord
-  (`TauCeti.PathSobolev.smul_valueL_sub_compLpL_comp_boundaryValueOperator`), and the operator of a
-  chord is invertible as soon as it is injective
-  (`TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff_injective`). It is injective for all
-  `c` outside the countable set of real eigenvalues of the symmetric pencil `B x = c ι x`
+  (`TauCeti.PathSobolev.smul_valueL_sub_compLpL_comp_boundaryValueOperator`), so for invertible
+  `J` the shift is invertible exactly when `d/dt - (A + c K)` is
+  (`TauCeti.PathSobolev.isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator_iff`).
+  The operator of a chord is invertible as soon as it is injective
+  (`TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff_injective`), and the shift is
+  injective for all `c` outside the countable set of real eigenvalues of the symmetric pencil
+  `B x = c ι x`
   (`ContinuousLinearMap.countable_setOf_exists_ne_zero_apply_eq_ofReal_smul`).
 * **The kernel.** The kernel of `B` consists of the classical solutions `t ↦ Ψ(t) v` of `w' = S w`
   with `v ∈ F₀` and `Ψ(1) v ∈ F₁` (`TauCeti.PathSobolev.kerCompLpLCompBoundaryValueOperatorEquiv`).
@@ -131,19 +135,12 @@ theorem smul_valueL_sub_compLpL_comp_boundaryValueOperator {K : X →L[ℝ] X}
     map_sub, hJK']
   abel
 
-/-- The class `A + c K` in `L∞` of a coefficient `A` represented by `S` is represented by
-`S + c K`. -/
-private theorem add_smul_const_ae_eq {A : Lp (X →L[ℝ] X) ∞ μ₁} {S : ℝ → X →L[ℝ] X}
-    (hA : A =ᵐ[μ₁] S) (K : X →L[ℝ] X) (c : ℝ) :
-    A + c • Lp.const ∞ μ₁ K =ᵐ[μ₁] fun t ↦ S t + c • K := by
-  filter_upwards [Lp.coeFn_add A (c • Lp.const ∞ μ₁ K), Lp.coeFn_smul c (Lp.const ∞ μ₁ K),
-    Lp.coeFn_const (p := ∞) (μ := μ₁) (c := K), hA] with t h₁ h₂ h₃ h₄
-  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, Function.const_apply]
-
-/-- If `J K = 1` and `J` is invertible, the shift `c ι - J (d/dt - A)` is invertible exactly when
-the operator `d/dt - (A + c K)` of the shifted chord is. -/
-private theorem isInvertible_smul_valueL_sub_iff {K : X →L[ℝ] X} (hJinv : J.IsInvertible)
-    (hJK : ∀ v, J (K v) = v) (A : Lp (X →L[ℝ] X) ∞ μ₁) (c : ℝ) :
+/-- If `J K = 1` and `J` is invertible, the shift `c ι - J (d/dt - A)` on `H1 F₀ F₁`, where `ι` is
+the value map, is invertible exactly when the operator `d/dt - (A + c K)` of the shifted chord
+is. -/
+theorem isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator_iff
+    {K : X →L[ℝ] X} (hJinv : J.IsInvertible) (hJK : ∀ v, J (K v) = v)
+    (A : Lp (X →L[ℝ] X) ∞ μ₁) (c : ℝ) :
     (c • valueL F₀ F₁ - (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).IsInvertible ↔
       (boundaryValueOperator F₀ F₁ (A + c • Lp.const ∞ μ₁ K)).IsInvertible := by
   obtain ⟨E, hE⟩ := hJinv.compLpL 2 μ₁
@@ -173,8 +170,10 @@ theorem exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator
     by_contra! h
     exact Set.not_countable_univ (hcount.mono fun c _ ↦ h c)
   -- At any other `c` the shift is injective, hence invertible.
-  refine ⟨c, (isInvertible_smul_valueL_sub_iff hJinv hJinv.self_apply_inverse A c).2 <|
-    (isInvertible_boundaryValueOperator_iff_injective (add_smul_const_ae_eq hA _ c)
+  refine ⟨c, (isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator_iff hJinv
+    hJinv.self_apply_inverse A c).2 <|
+    (isInvertible_boundaryValueOperator_iff_injective (S := fun t ↦ S t + c • J.inverse)
+      (Lp.coeFn_add_smul_const_of_ae_eq hA c J.inverse)
       (hS.add continuous_const) hdim).2 fun x y hxy ↦ ?_⟩
   have hinj : Injective (c • valueL F₀ F₁ - B) := by
     refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
@@ -272,8 +271,8 @@ private theorem exists_eq_jetH1_of_mem_ker (hJ : ∀ u v : X, ⟪J u, v⟫ = -�
   have hJK : ∀ v, J (K v) = v := hJinv.self_apply_inverse
   obtain ⟨c, hc⟩ := exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ
     hJinv hF₀ hF₁ hdim hA hS hSymm
-  rw [isInvertible_smul_valueL_sub_iff hJinv hJK] at hc
-  have hA' := add_smul_const_ae_eq hA K c
+  rw [isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator_iff hJinv hJK] at hc
+  have hA' := Lp.coeFn_add_smul_const_of_ae_eq hA c K
   have hSc : Continuous fun t ↦ S t + c • K := hS.add continuous_const
   have hP := (isInvertible_boundaryValueOperator_iff hA' hSc hdim).1 hc
   -- `d/dt - A` kills `x`, so `d/dt - (A + c K)` sends it to `-c K v` for its continuous value `v`.
