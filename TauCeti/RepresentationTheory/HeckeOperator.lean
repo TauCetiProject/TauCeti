@@ -95,7 +95,7 @@ theorem heckeOperator_apply_eq_sum (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     obtain ⟨i, hi, h⟩ := hs _ hq
     exact Finset.mem_image.2 ⟨i, hi, by rw [h, QuotientGroup.out_eq']⟩
   -- the chosen representative of `g K` is some `g k`, and `k` does not change `f g • ρ g v`
-  have hvK (k : G) (hk : k ∈ K) : ρ k v = v := by simpa using mem_weightSpace.1 hv ⟨k, hk⟩
+  have hvK (k : G) (hk : k ∈ K) : ρ k v = v := by simpa using mem_weightSpace.mp hv ⟨k, hk⟩
   have h_term (g : G) : f (g : G ⧸ K).out • ρ (g : G ⧸ K).out v = f g • ρ g v := by
     rw [QuotientGroup.apply_out_mk hf g, QuotientGroup.apply_out_mk (f := fun g ↦ ρ g v)
       (fun g k hk ↦ by rw [map_mul, mul_apply_eq_comp, hvK k hk]) g]
@@ -127,6 +127,12 @@ theorem heckeOperator_apply_comp_inv_mul (hf : ∀ g, ∀ k ∈ K, f (g * k) = f
         simp [mul_assoc]⟩)]
   simp [map_sum, map_mul]
 
+/-- Scalar vanishing `a • ρ g = 0` for a group representation is independent of `g : G`. -/
+theorem smul_eq_zero_iff (a : A) (g₁ g₂ : G) : a • ρ g₁ = 0 ↔ a • ρ g₂ = 0 :=
+  have imp (x y : G) (h : a • ρ x = 0) : a • ρ y = 0 := by
+    simpa [mul_smul_comm, ← map_mul] using congrArg (ρ (y * x⁻¹) * ·) h
+  ⟨imp g₁ g₂, imp g₂ g₁⟩
+
 /-- **Reindexing a Hecke operator along a coset equivalence.** If `e` permutes `G ⧸ K` so that
 `f₂ (e q).out = f₁ q.out` and `(e q).out = c * θ q.out * k` with `k ∈ K`, then on any `K`-invariant
 vector `v`, the Hecke operator of `f₁` for `ρ ∘ θ` equals `ρ c⁻¹` applied to the Hecke operator of
@@ -137,9 +143,6 @@ theorem heckeOperator_comp_apply_eq_of_equiv {θ : G →* G} {f₁ f₂ : G → 
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     heckeOperator (ρ.comp θ) K f₁ v = ρ c⁻¹ (ρ.heckeOperator K f₂ v) := by
   have hvK (k : G) (hk : k ∈ K) : ρ k v = v := by simpa using mem_weightSpace.1 hv ⟨k, hk⟩
-  have hsmul_zero (a : A) (g₁ g₂ : G) (h : a • ρ g₁ = 0) : a • ρ g₂ = 0 := by
-    have := congrArg (ρ (g₂ * g₁⁻¹) * ·) h
-    simpa [mul_smul_comm, ← map_mul] using this
   rw [heckeOperator_def, heckeOperator_def,
     ← finsum_comp_equiv e (f := fun q ↦ f₂ q.out • ρ q.out)]
   set F₁ : G ⧸ K → Module.End A W := fun q ↦ f₁ q.out • (ρ.comp θ) q.out
@@ -147,7 +150,7 @@ theorem heckeOperator_comp_apply_eq_of_equiv {θ : G →* G} {f₁ f₂ : G → 
   have hsupp : support F₁ = support F₂ := by
     ext q
     simp only [mem_support, ne_eq, F₁, F₂, hf q, MonoidHom.comp_apply]
-    exact not_congr ⟨hsmul_zero _ _ _, hsmul_zero _ _ _⟩
+    exact not_congr (ρ.smul_eq_zero_iff _ _ _)
   by_cases hfin : (support F₁).Finite
   · have hfin₂ : (support F₂).Finite := hsupp ▸ hfin
     rw [finsum_eq_sum F₁ hfin, finsum_eq_sum F₂ hfin₂, LinearMap.sum_apply,
@@ -155,8 +158,7 @@ theorem heckeOperator_comp_apply_eq_of_equiv {θ : G →* G} {f₁ f₂ : G → 
     refine Finset.sum_congr (by ext q; simp [hsupp]) fun q _ ↦ ?_
     obtain ⟨k, hk, hout⟩ := he q
     simp only [F₁, F₂, LinearMap.smul_apply, map_smul, hf q, MonoidHom.comp_apply]
-    rw [hout, ← mul_apply_eq_comp, ← map_mul, ← mul_assoc, inv_mul_cancel_left, map_mul,
-      mul_apply_eq_comp, hvK k hk]
+    simp [hout, map_mul, hvK k hk]
   · have hinf₂ : ¬(support F₂).Finite := hsupp ▸ hfin
     rw [finsum_of_infinite_support hfin, finsum_of_infinite_support hinf₂,
       LinearMap.zero_apply, map_zero]
