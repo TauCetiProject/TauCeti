@@ -226,6 +226,18 @@ theorem map_signRefinedParityTorsion {K : Type*} [Field K] (φ : F →+* K)
     map_one, map_parityTorsion φ hd, finrank_range_d_eq_of_toMatrix_eq φ (hd 0 1),
     finrank_range_d_eq_of_toMatrix_eq φ (hd 1 0)]
 
+variable (c) in
+/-- The sign-refined torsion is invariant under isomorphisms of based two-periodic complexes:
+transporting the bases `c i` of `C` along an isomorphism `e : C ≅ D` gives bases of `D` for which
+`D` has the same sign-refined torsion as `C`. -/
+theorem signRefinedParityTorsion_map
+    {D : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod 2))} (e : C ≅ D) :
+    D.signRefinedParityTorsion (fun i ↦ (c i).map (Hom.isoApp e i).toLinearEquiv) =
+      C.signRefinedParityTorsion c := by
+  -- In the transported bases the differentials of `D` have the matrices of those of `C`.
+  exact (map_signRefinedParityTorsion (RingHom.id F) fun i j ↦ by
+    rw [toMatrix_map_isoApp_d, RingHom.coe_id, Matrix.map_id]).symm
+
 section Biprod
 
 open CategoryTheory.Limits
@@ -452,17 +464,6 @@ theorem componentwiseSignRefinedParityTorsion_map
       C.componentwiseSignRefinedParityTorsion c f := by
   rw [componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq (c := c) (RingHom.id A)
     (fun i j ↦ by rw [toMatrix_map_isoApp_d, RingHom.coe_id, Matrix.map_id]) f, RingHom.comp_id]
-
-/-- The sign-refined torsion is invariant under isomorphisms of based two-periodic complexes:
-transporting the bases `c i` of `C` along an isomorphism `e : C ≅ D` gives bases of `D` for which
-`D` has the same sign-refined torsion as `C`. -/
-theorem signRefinedParityTorsion_map {F : Type*} [Field F]
-    {C D : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod 2))}
-    (c : ∀ i, Basis (Fin (n i)) F (C.X i)) (e : C ≅ D) :
-    D.signRefinedParityTorsion (fun i ↦ (c i).map (Hom.isoApp e i).toLinearEquiv) =
-      C.signRefinedParityTorsion c := by
-  rw [← componentwiseSignRefinedParityTorsion_id, componentwiseSignRefinedParityTorsion_map,
-    componentwiseSignRefinedParityTorsion_id]
 
 end Componentwise
 

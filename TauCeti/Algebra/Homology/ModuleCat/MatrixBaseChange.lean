@@ -113,7 +113,9 @@ theorem toMatrix_map_isoApp_d {D : HomologicalComplex (ModuleCat A) s} (e : C �
   ext k l
   -- The coordinates in the transported bases are the coordinates in `c` after `e⁻¹`.
   rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, ← h]
-  rfl
+  simp only [Basis.map_repr, Basis.map_apply, LinearEquiv.trans_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_hom, Hom.isoApp_hom, Hom.isoApp_inv, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
 
 section CommRing
 
