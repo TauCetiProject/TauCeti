@@ -17,9 +17,8 @@ of the Hopf fibration `S¹ → S³ → S²`. If `E` converges in degrees `0` to 
 sequence `E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0}`
 (`CategoryTheory.SpectralSequence.Convergence.twoRows_exact`) gives `H^1 = H^2 = 0`
 (`isZero_abutment_one`, `isZero_abutment_two`), `H^0 ≅ E_2^{0,0}` (`isIso_twoRowsToAbutment_zero`)
-and `H^3 ≅ E_2^{2,1}` (`isIso_twoRowsFromAbutment_three`). Applied to the Serre spectral
-sequence of `S¹ → S³ → S²`, once that spectral sequence and its convergence are available, this
-would give `H^0 = H^3 = ℤ`.
+and `H^3 ≅ E_2^{2,1}` (`isIso_twoRowsFromAbutment_three`). With `ℤ` at the four positions this
+gives `H^0 ≅ H^3 ≅ ℤ` and `H^1 = H^2 = 0`, the cohomology of `S³`.
 
 ## Main declarations
 
