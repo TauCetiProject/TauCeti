@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Frobenius
-public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 
 /-!
 # Trace and Frobenius-weight comparison between `paramAddRho` and `lowestKType`
@@ -72,7 +72,8 @@ theorem norm_trace_diagonal_paramAddRho_sub_lowestKType_le {n α R : Type*} [Fin
     _ = (Fintype.card n : ℝ) ^ 2 * ‖Z‖ := by simp [sq, mul_assoc]
 
 /-- Replacing `paramAddRho l` by `lowestKType s l` in the gap-weighted quadratic form
-`∑ i, ∑ j, |w i - w j| * ‖X i j‖ ^ 2` changes the sum by at most `2 * Fintype.card n * ‖X‖ ^ 2`. -/
+`∑ i, ∑ j, |w i - w j| * ‖X i j‖ ^ 2` decreases the sum by at most
+`2 * Fintype.card n * ‖X‖ ^ 2`. -/
 theorem sum_abs_sub_paramAddRho_mul_norm_sq_le {n α E : Type*} [Fintype n] [DecidableEq α]
     [SeminormedAddCommGroup E] (s : n → α) (l : n → ℤ) (X : Matrix n n E) :
     ∑ i : n, ∑ j : n, (|paramAddRho l i - paramAddRho l j| : ℝ) * ‖X i j‖ ^ 2 ≤
@@ -85,12 +86,19 @@ theorem sum_abs_sub_paramAddRho_mul_norm_sq_le {n α E : Type*} [Fintype n] [Dec
     have hj := abs_twoRhoOn_le l (fun a b ↦ s a = s b) j
     have hint : |paramAddRho l i - paramAddRho l j| ≤
         |lowestKType s l i - lowestKType s l j| + 2 * (Fintype.card n : ℤ) := by
-      simp only [lowestKType_def]
-      rw [abs_le] at hi hj
-      rcases le_total (paramAddRho l i) (paramAddRho l j) with h1 | h1 <;>
-        rcases le_total (paramAddRho l i - twoRhoOn l (fun a b ↦ s a = s b) i)
-          (paramAddRho l j - twoRhoOn l (fun a b ↦ s a = s b) j) with h2 | h2 <;>
-        simp only [abs_of_nonneg, abs_of_nonpos, sub_nonneg, sub_nonpos, h1, h2] <;> omega
+      have hsplit : paramAddRho l i - paramAddRho l j =
+          (lowestKType s l i - lowestKType s l j) +
+            (twoRhoOn l (fun a b ↦ s a = s b) i - twoRhoOn l (fun a b ↦ s a = s b) j) := by
+        rw [lowestKType_def, lowestKType_def]
+        ring
+      rw [hsplit]
+      calc _ ≤ |lowestKType s l i - lowestKType s l j| +
+            |twoRhoOn l (fun a b ↦ s a = s b) i - twoRhoOn l (fun a b ↦ s a = s b) j| :=
+            abs_add_le _ _
+        _ ≤ |lowestKType s l i - lowestKType s l j| +
+            (|twoRhoOn l (fun a b ↦ s a = s b) i| + |twoRhoOn l (fun a b ↦ s a = s b) j|) :=
+            add_le_add_right (abs_sub _ _) _
+        _ ≤ _ := by omega
     exact_mod_cast hint
   calc ∑ i : n, ∑ j : n, (|paramAddRho l i - paramAddRho l j| : ℝ) * ‖X i j‖ ^ 2
       ≤ ∑ i : n, ∑ j : n,
