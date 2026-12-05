@@ -119,7 +119,8 @@ lemma eq_of_eqOn_compl_lattice {f g : ℂ → ℂ} (hf : Continuous f) (hg : Con
 
 /-- A function that is periodic under every lattice vector, differentiable at `0` and
 differentiable off the lattice is differentiable everywhere. -/
-lemma differentiable_of_periodic {H : ℂ → ℂ} (hper : ∀ w ∈ L.lattice, Function.Periodic H w)
+lemma differentiable_of_periodic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : ℂ → E} (hper : ∀ w ∈ L.lattice, Function.Periodic H w)
     (h₀ : DifferentiableAt ℂ H 0) (hoff : ∀ x ∉ L.lattice, DifferentiableAt ℂ H x) :
     Differentiable ℂ H := by
   intro x
