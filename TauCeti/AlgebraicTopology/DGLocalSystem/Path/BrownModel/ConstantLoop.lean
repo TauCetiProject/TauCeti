@@ -176,7 +176,10 @@ theorem homologyMap_directMap_constContractibleLoop
   rw [homologyMap_directMap_fibrationHomologyIso_hom M N ν hk_mem hk]
   simp only [constContractibleLoopPullbackDoubleLoopHomologyIso_hom,
     constContractibleLoopPullbackHomologyIso_hom, Category.assoc, ← homologyMap_comp,
-    ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp]
+    ← CategoryTheory.Functor.map_comp]
+  -- The two sides differ only in their map to `Unit`, and any two such maps are equal.
+  exact congrArg (fun f ↦ _ ≫ homologyMap ((normalizedCubicalChainComplex R).map f) n)
+    (TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _))
 
 end BrownModel
 
