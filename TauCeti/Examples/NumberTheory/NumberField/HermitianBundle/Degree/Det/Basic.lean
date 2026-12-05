@@ -33,15 +33,25 @@ example (a b : ℝ) : (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b))
   rw [degree_prod, degree_trivial_rat_rescale, degree_trivial_rat_rescale]
 
 /-- Over `ℚ`, the orthogonal sum of the trivial lines with generator norms `e^{-a}` and `e^{-b}`
-has slope `(a + b) / 2`, and its dual has slope `-(a + b) / 2`. -/
+has rank two. -/
+theorem rank_prod_trivial_rat_rescale (a b : ℝ) :
+    (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b)).rank = 2 := by
+  rw [HermitianBundle.rank_prod, rank_rescale, rank_rescale, rank_trivial]
+
+/-- Over `ℚ`, the orthogonal sum of the trivial lines with generator norms `e^{-a}` and `e^{-b}`,
+of rank two, has slope `(a + b) / 2`, and its dual has slope `-(a + b) / 2`. -/
 example (a b : ℝ) :
-    (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b)).slope = (a + b) / 2 ∧
-      (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b)).dual.slope = -((a + b) / 2) := by
-  have h : (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b)).slope = (a + b) / 2 := by
+    (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b)).slope
+        ((rank_prod_trivial_rat_rescale a b).trans_ne two_ne_zero) = (a + b) / 2 ∧
+      (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b)).dual.slope
+        ((rank_dual _).trans_ne ((rank_prod_trivial_rat_rescale a b).trans_ne two_ne_zero)) =
+        -((a + b) / 2) := by
+  have h : (((trivial ℚ).rescale a).prod ((trivial ℚ).rescale b)).slope
+      ((rank_prod_trivial_rat_rescale a b).trans_ne two_ne_zero) = (a + b) / 2 := by
     rw [slope_def, degree_prod, degree_trivial_rat_rescale, degree_trivial_rat_rescale,
-      HermitianBundle.rank_prod, rank_rescale, rank_rescale, rank_trivial]
+      rank_prod_trivial_rat_rescale]
     norm_num
-  exact ⟨h, by rw [slope_dual, h]⟩
+  exact ⟨h, by rw [slope_dual _ ((rank_prod_trivial_rat_rescale a b).trans_ne two_ne_zero), h]⟩
 
 /-- Rescaling every norm of `Ō_K ⊕ Ō_K` by `e^{-c}` adds `2 [K : ℚ] c` to its degree `0`. -/
 example {K : Type*} [Field K] [NumberField K] (c : ℝ) :

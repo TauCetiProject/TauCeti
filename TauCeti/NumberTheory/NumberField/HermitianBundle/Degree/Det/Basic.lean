@@ -28,10 +28,8 @@ of the line, a bundle of rank zero has degree zero, and rescaling every norm by 
 
 * `TauCeti.HermitianBundle.degree`: the Arakelov degree `deg^(Ē) = deg^(det Ē)`.
 * `TauCeti.HermitianBundle.normalizedDegree`: the normalized degree `deg^(Ē) / [K : ℚ]`.
-* `TauCeti.HermitianBundle.slope`: the slope `μ^(Ē) = deg^(Ē) / rank Ē`. It is meaningful for
-  bundles of positive rank; for a bundle of rank zero the division gives the junk value `0`, and
-  a statement about the slope that fails at this junk value, such as
-  `TauCeti.HermitianBundle.slope_rescale`, assumes `Ē.rank ≠ 0`.
+* `TauCeti.HermitianBundle.slope`: the slope `μ^(Ē) = deg^(Ē) / rank Ē` of a bundle of positive
+  rank. It takes a proof of `Ē.rank ≠ 0`, so the zero bundle, which has degree zero, has no slope.
 
 ## Main results
 
@@ -80,12 +78,13 @@ def normalizedDegree : ℝ :=
 theorem normalizedDegree_def : Ē.normalizedDegree = Ē.degree / Module.finrank ℚ K :=
   (rfl)
 
-/-- The **slope** `μ^(Ē) = deg^(Ē) / rank Ē` of a hermitian vector bundle. It is meaningful for
-bundles of positive rank; for a bundle of rank zero it takes the junk value `0`. -/
-def slope : ℝ :=
+/-- The **slope** `μ^(Ē) = deg^(Ē) / rank Ē` of a hermitian vector bundle of positive rank. The
+hypothesis `Ē.rank ≠ 0` is not used in the value; it keeps the zero bundle, which has no slope,
+out of the interface, rather than giving it the value `0` of the total division. -/
+def slope (_hĒ : Ē.rank ≠ 0) : ℝ :=
   Ē.degree / Ē.rank
 
-theorem slope_def : Ē.slope = Ē.degree / Ē.rank :=
+theorem slope_def (hĒ : Ē.rank ≠ 0) : Ē.slope hĒ = Ē.degree / Ē.rank :=
   (rfl)
 
 end HermitianBundle
@@ -137,15 +136,12 @@ variable (K) in
 theorem degree_zero : (zero.{u, v} K).degree = 0 :=
   degree_eq_zero_of_rank_eq_zero _ (rank_zero K)
 
-/-- The degree is the rank times the slope. This holds in rank zero too, where both sides
-vanish. -/
-theorem rank_mul_slope : Ē.rank * Ē.slope = Ē.degree := by
-  rcases eq_or_ne Ē.rank 0 with hĒ | hĒ
-  · simp [hĒ, Ē.degree_eq_zero_of_rank_eq_zero hĒ]
-  · rw [slope_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hĒ)]
+/-- The degree is the rank times the slope. -/
+theorem rank_mul_slope (hĒ : Ē.rank ≠ 0) : Ē.rank * Ē.slope hĒ = Ē.degree := by
+  rw [slope_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hĒ)]
 
 /-- On a line, the slope is the degree. -/
-theorem slope_eq_degree (hĒ : Ē.rank = 1) : Ē.slope = Ē.degree := by
+theorem slope_eq_degree (hĒ : Ē.rank = 1) : Ē.slope (hĒ.trans_ne one_ne_zero) = Ē.degree := by
   rw [slope_def, hĒ, Nat.cast_one, div_one]
 
 /-- **The degree of a rescaled bundle**: multiplying every norm by `e^{-c}` multiplies the norm of
@@ -181,7 +177,8 @@ theorem normalizedDegree_rescale (c : ℝ) :
 
 /-- **The slope of a rescaled bundle**: in positive rank, `μ^(Ē(c)) = μ^(Ē) + [K : ℚ] · c`. -/
 theorem slope_rescale (hĒ : Ē.rank ≠ 0) (c : ℝ) :
-    (Ē.rescale c).slope = Ē.slope + Module.finrank ℚ K * c := by
+    (Ē.rescale c).slope ((Ē.rank_rescale c).trans_ne hĒ) =
+      Ē.slope hĒ + Module.finrank ℚ K * c := by
   have : (Ē.rank : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hĒ
   rw [slope_def, slope_def, degree_rescale, rank_rescale]
   field_simp

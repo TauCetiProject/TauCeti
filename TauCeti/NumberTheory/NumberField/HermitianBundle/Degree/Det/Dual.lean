@@ -23,7 +23,7 @@ the normalized degree and of the slope.
 
 * `TauCeti.HermitianBundle.degree_dual`: `deg^(Ē^∨) = -deg^(Ē)`.
 * `TauCeti.HermitianBundle.normalizedDegree_dual`: the same for the normalized degree.
-* `TauCeti.HermitianBundle.slope_dual`: `μ^(Ē^∨) = -μ^(Ē)`.
+* `TauCeti.HermitianBundle.slope_dual`: `μ^(Ē^∨) = -μ^(Ē)` in positive rank.
 
 ## References
 
@@ -56,9 +56,9 @@ theorem degree_dual : Ē.dual.degree = -Ē.degree := by
 theorem normalizedDegree_dual : Ē.dual.normalizedDegree = -Ē.normalizedDegree := by
   rw [normalizedDegree_def, normalizedDegree_def, degree_dual, neg_div]
 
-/-- **The slope of the dual bundle**: `μ^(Ē^∨) = -μ^(Ē)`. -/
+/-- **The slope of the dual bundle**: in positive rank, `μ^(Ē^∨) = -μ^(Ē)`. -/
 @[simp]
-theorem slope_dual : Ē.dual.slope = -Ē.slope := by
+theorem slope_dual (hĒ : Ē.rank ≠ 0) : Ē.dual.slope (Ē.rank_dual.trans_ne hĒ) = -Ē.slope hĒ := by
   rw [slope_def, slope_def, degree_dual, rank_dual, neg_div]
 
 end TauCeti.HermitianBundle

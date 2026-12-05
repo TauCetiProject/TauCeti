@@ -26,7 +26,7 @@ Let `L/K` be a finite extension of number fields and `Ē` a hermitian vector bun
 * `TauCeti.HermitianBundle.degree_baseChange`: `deg^(Ē_{𝓞 L}) = [L : K] deg^(Ē)`.
 * `TauCeti.HermitianBundle.normalizedDegree_baseChange`: the normalized degree is invariant under
   base change.
-* `TauCeti.HermitianBundle.slope_baseChange`: `μ^(Ē_{𝓞 L}) = [L : K] μ^(Ē)`.
+* `TauCeti.HermitianBundle.slope_baseChange`: `μ^(Ē_{𝓞 L}) = [L : K] μ^(Ē)` in positive rank.
 
 ## References
 
@@ -66,9 +66,11 @@ theorem normalizedDegree_baseChange :
     ← Module.finrank_mul_finrank ℚ K L, Nat.cast_mul, mul_comm (Module.finrank ℚ K : ℝ),
     mul_div_mul_left _ _ hK]
 
-/-- **The slope under base change**: `μ^(Ē_{𝓞 L}) = [L : K] μ^(Ē)`. -/
+/-- **The slope under base change**: in positive rank, `μ^(Ē_{𝓞 L}) = [L : K] μ^(Ē)`. -/
 @[simp]
-theorem slope_baseChange : (Ē.baseChange (L := L)).slope = Module.finrank K L * Ē.slope := by
+theorem slope_baseChange (hĒ : Ē.rank ≠ 0) :
+    (Ē.baseChange (L := L)).slope (Ē.rank_baseChange.trans_ne hĒ) =
+      Module.finrank K L * Ē.slope hĒ := by
   rw [slope_def, slope_def, degree_baseChange, rank_baseChange, mul_div_assoc]
 
 end TauCeti.HermitianBundle
