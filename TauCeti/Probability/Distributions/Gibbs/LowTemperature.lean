@@ -10,7 +10,6 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Distributions.Gibbs.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
@@ -25,11 +24,12 @@ For an energy `U : S → ℝ` on a finite set, this file studies the Gibbs laws
 * **Concentration.** As `β → ∞`, the mass of each point tends to its mass under the uniform law
   on `argmin U` (`TauCeti.tendsto_gibbs_real_singleton`), so `π_β` converges in total variation
   to that uniform law (`TauCeti.tendsto_tvDist_gibbs_uniformOn`). With ties, the limit spreads
-  its mass evenly over all minimisers. The mean energy `∑ y, π_β{y} U y` tends to the least
-  energy (`TauCeti.tendsto_sum_gibbs_real_singleton_mul`).
+  its mass evenly over all minimisers. The mean energy `∑ y, π_β{y} U y` tends to `⨅ y, U y`,
+  the least energy when `S` is nonempty and `0` otherwise
+  (`TauCeti.tendsto_sum_gibbs_real_singleton_mul`).
 * **Monotonicity.** The mass of a minimiser is nondecreasing in `β` on all of `ℝ`
-  (`TauCeti.monotone_gibbs_real_singleton`), and the mass of any other point is nonincreasing
-  from some inverse temperature on (`TauCeti.exists_antitoneOn_gibbs_real_singleton`), because
+  (`TauCeti.gibbs_real_singleton_monotone`), and the mass of any other point is nonincreasing
+  from some inverse temperature on (`TauCeti.exists_gibbs_real_singleton_antitoneOn`), because
   the derivative of the mass has the sign of the excess of the mean energy over `U x`.
 * **Summable variation.** Each point mass therefore has bounded variation on every half-line
   `[a, ∞)` (`TauCeti.boundedVariationOn_gibbs_real_singleton`), and along every nondecreasing
@@ -110,15 +110,13 @@ theorem tendsto_tvDist_gibbs_uniformOn (U : S → ℝ) :
   rcases isEmpty_or_nonempty S with hS | hS
   · simp only [Measure.eq_zero_of_isEmpty, tvDist_self]
     exact tendsto_const_nhds
-  simp_rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
-  simpa using tendsto_finsetSum Finset.univ fun x _ ↦
-    ((tendsto_gibbs_real_singleton U x).sub_const
-      ((uniformOn {x | ∀ y, U x ≤ U y}).real {x})).abs
+  exact tendsto_tvDist_of_tendsto_measureReal_singleton (tendsto_gibbs_real_singleton U)
 
 end Concentration
 
 /-- **The mean energy at low temperature.** As `β → ∞`, the mean energy `∑ y, π_β{y} U y` of
-the Gibbs law tends to the least value of the energy. -/
+the Gibbs law tends to `⨅ y, U y`, which is the least value of the energy when `S` is nonempty
+and `0` when `S` is empty. -/
 theorem tendsto_sum_gibbs_real_singleton_mul [Fintype S] (U : S → ℝ) :
     Tendsto (fun β ↦ ∑ y, (gibbs U β).real {y} * U y) atTop (𝓝 (⨅ y, U y)) := by
   rcases isEmpty_or_nonempty S with hS | hS
@@ -133,12 +131,8 @@ theorem tendsto_sum_gibbs_real_singleton_mul [Fintype S] (U : S → ℝ) :
   have hterm (y : S) : u.real {y} * U y = u.real {y} * ⨅ y, U y := by
     by_cases hy : ∀ w, U y ≤ U w
     · rw [le_antisymm (le_ciInf hy) (ciInf_le (Finite.bddBelow_range U) y)]
-    · have h0 : u {y} = 0 := (uniformOn_eq_zero_iff (toFinite _)).2 <| by
-        ext w
-        simp only [mem_inter_iff, mem_ofPred_eq, mem_singleton_iff, mem_empty_iff_false,
-          iff_false, not_and]
-        rintro hw rfl
-        exact hy hw
+    · have h0 : u {y} = 0 :=
+        (uniformOn_eq_zero_iff (toFinite _)).2 (inter_singleton_eq_empty.2 hy)
       simp [measureReal_def, h0]
   simp_rw [hterm, ← Finset.sum_mul, sum_measureReal_singleton, Finset.coe_univ, probReal_univ,
     one_mul]
@@ -151,7 +145,7 @@ variable [Finite S] {U : S → ℝ} {x : S}
 
 /-- **The mass of a global minimiser grows with the inverse temperature.** If `U x` is the least
 value of `U`, then `β ↦ π_β{x}` is nondecreasing on all of `ℝ`. -/
-theorem monotone_gibbs_real_singleton (hx : ∀ y, U x ≤ U y) :
+theorem gibbs_real_singleton_monotone (hx : ∀ y, U x ≤ U y) :
     Monotone fun β ↦ (gibbs U β).real {x} := by
   cases nonempty_fintype S
   have : Nonempty S := ⟨x⟩
@@ -159,14 +153,12 @@ theorem monotone_gibbs_real_singleton (hx : ∀ y, U x ≤ U y) :
     (fun β ↦ (hasDerivAt_gibbs_real_singleton U β x).differentiableAt) fun β ↦ ?_
   rw [(hasDerivAt_gibbs_real_singleton U β x).deriv]
   refine mul_nonneg (gibbs_real_singleton_pos U β x).le (sub_nonneg.2 ?_)
-  calc U x = ∑ y, (gibbs U β).real {y} * U x := by
-        rw [← Finset.sum_mul, sum_measureReal_singleton, Finset.coe_univ, probReal_univ, one_mul]
-    _ ≤ ∑ y, (gibbs U β).real {y} * U y :=
-        Finset.sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left (hx y) measureReal_nonneg
+  simpa using (convex_Ici (U x)).sum_mem (t := Finset.univ) (fun _ _ ↦ measureReal_nonneg)
+    (by simp [sum_measureReal_singleton]) fun y _ ↦ hx y
 
 /-- **The mass of a point that is not a global minimiser eventually decreases.** If `U x` is not
 the least value of `U`, then `β ↦ π_β{x}` is nonincreasing on `[b, ∞)` for some `b`. -/
-theorem exists_antitoneOn_gibbs_real_singleton (hx : ¬∀ y, U x ≤ U y) :
+theorem exists_gibbs_real_singleton_antitoneOn (hx : ¬∀ y, U x ≤ U y) :
     ∃ b, AntitoneOn (fun β ↦ (gibbs U β).real {x}) (Ici b) := by
   cases nonempty_fintype S
   obtain ⟨w, hw⟩ := not_forall.1 hx
@@ -202,8 +194,8 @@ theorem boundedVariationOn_gibbs_real_singleton (U : S → ℝ) (x : S) (a : ℝ
     rw [abs_of_nonneg measureReal_nonneg]
     exact measureReal_le_one
   by_cases hx : ∀ y, U x ≤ U y
-  · exact ((monotone_gibbs_real_singleton hx).monotoneOn _).boundedVariationOn fun β _ ↦ hbd β
-  obtain ⟨b, hb⟩ := exists_antitoneOn_gibbs_real_singleton hx
+  · exact ((gibbs_real_singleton_monotone hx).monotoneOn _).boundedVariationOn fun β _ ↦ hbd β
+  obtain ⟨b, hb⟩ := exists_gibbs_real_singleton_antitoneOn hx
   have hac : a ≤ max a b := le_max_left a b
   -- On `[a, max a b]` the mass is Lipschitz, and on `[max a b, ∞)` it is antitone and bounded.
   have hlip : BoundedVariationOn (fun β ↦ (gibbs U β).real {x}) (Icc a (max a b)) := by
@@ -227,17 +219,9 @@ theorem summable_tvDist_gibbs (U : S → ℝ) {β : ℕ → ℝ} (hβ : Monotone
   rcases isEmpty_or_nonempty S with hS | hS
   · simp only [Measure.eq_zero_of_isEmpty, tvDist_self]
     exact summable_zero
-  -- The partial sums are bounded by the sum over the points of the variation of their masses.
-  refine summable_of_sum_range_le (c := ∑ x, (eVariationOn (fun t ↦ (gibbs U t).real {x})
-    (Ici (β 0))).toReal) (fun k ↦ tvDist_nonneg) fun n ↦ ?_
-  simp_rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
-  rw [Finset.sum_comm]
-  refine Finset.sum_le_sum fun x _ ↦ ?_
-  rw [← ENNReal.ofReal_le_iff_le_toReal (boundedVariationOn_gibbs_real_singleton U x (β 0)),
-    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _]
-  refine le_of_eq_of_le (Finset.sum_congr rfl fun k _ ↦ ?_)
-    (eVariationOn.sum_le hβ fun k ↦ hβ (Nat.zero_le k))
-  rw [edist_dist, Real.dist_eq, abs_sub_comm]
+  simp_rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, ← Real.dist_eq]
+  exact summable_sum fun x _ ↦ (boundedVariationOn_gibbs_real_singleton U x (β 0)).summable_dist
+    hβ fun k ↦ hβ (Nat.zero_le k)
 
 end Variation
 
