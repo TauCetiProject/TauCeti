@@ -179,6 +179,12 @@ of the base this is `relativeProjVeroneseChartIso`. -/
 def relativeProjVeroneseIso : (A.veronese d).relativeProj ≅ A.relativeProj :=
   HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)
 
+/-- The forward map of the relative Veronese isomorphism is the colimit comparison. -/
+theorem relativeProjVeroneseIso_hom_def :
+    (A.relativeProjVeroneseIso d).hom =
+      (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom :=
+  (rfl)
+
 /-- On the chart over an affine open, the relative Veronese isomorphism is the Veronese
 isomorphism of the projective spectra of graded sections. -/
 @[reassoc (attr := simp)]

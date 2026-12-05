@@ -62,8 +62,8 @@ it is bijective on sections over every open contained in a chart.
 
 As in `TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Map`, the glued twisting sheaves live
 on `colimit _`, so the gluing is carried out along the colimit isomorphism underlying
-`CategoryTheory.CommMon.relativeProjVeroneseIso`, and the section computations use explicit term
-chains.
+`CategoryTheory.CommMon.relativeProjVeroneseIso`, and the section computations use the pointwise
+pullback formulas.
 
 ## References
 
@@ -131,39 +131,6 @@ theorem relativeProjVeroneseChartTwistingSheafIso_hom_app (U : X.Opens) (n : ℤ
   -- so both sides take the same values in the localizations
   Proj.twistingSheaf.ext fun _ ↦ rfl
 
-section Transition
-
-variable {B : CommMon (GradedObject ℕ X.Modules)} [∀ n, (B.X n).IsQuasicoherent]
-  {U V : X.AffineZariskiSite} (i : U ⟶ V) (W : (colimit B.relativeProjGluingData.functor).Opens)
-
-/-- Over an open `W` of the colimit, the transition map of the charts of a relative `Proj` sends
-the preimage of `W` in the chart over `U` into the preimage of `W` in the chart over `V`. -/
-private theorem colimit_ι_preimage_subset_comap_preimage :
-    (colimit.ι B.relativeProjGluingData.functor U ⁻¹ᵁ W).carrier ⊆
-      ProjectiveSpectrum.comap _
-        (B.irrelevant_le_map_restrictGradedSections_toOpensFunctor i) ⁻¹'
-          (colimit.ι B.relativeProjGluingData.functor V ⁻¹ᵁ W).carrier := fun z hz ↦
-  (congrArg (· ∈ W) ((Scheme.Hom.comp_apply (B.relativeProjGluingData.functor.map i)
-    (colimit.ι B.relativeProjGluingData.functor V) z).symm.trans
-      (congrArg (fun f ↦ f z) (colimit.w B.relativeProjGluingData.functor i)))).mpr hz
-
-/-- On sections over an open `W` of the colimit, the transition map of the twisting sheaves of the
-charts of a relative `Proj` is the pullback of sections along restriction of graded sections. -/
-private theorem transition_app_eq_comap (n : ℤ)
-    (x : Γ(Proj.twistingSheaf (B.gradedSectionsGrading V.toOpens) n,
-      colimit.ι B.relativeProjGluingData.functor V ⁻¹ᵁ W)) :
-    (((B.relativeProjTwistingSheafGlueData n).transition i).app W x :
-        Γ(Proj.twistingSheaf (B.gradedSectionsGrading U.toOpens) n,
-          colimit.ι B.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
-      Proj.twistingSheaf.comap _ (B.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
-        (colimit_ι_preimage_subset_comap_preimage i W) x :=
-  -- the transition maps are restrictions of the pullbacks of sections along restriction of
-  -- graded sections, and restriction acts on the values of sections by evaluation
-  Proj.twistingSheaf.ext (𝒜 := B.gradedSectionsGrading U.toOpens) (n := n)
-    (U := colimit.ι B.relativeProjGluingData.functor U ⁻¹ᵁ W) fun _ ↦ rfl
-
-end Transition
-
 variable [∀ n, (A.X n).IsQuasicoherent]
 
 /-- Over the chart of an affine open `U`, the isomorphism
@@ -198,17 +165,22 @@ theorem colimit_ι_preimage_eq_veroneseIso_inv_preimage (U : X.AffineZariskiSite
             (colimit.ι (A.veronese d).relativeProjGluingData.functor U ⁻¹ᵁ
               ((HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom ⁻¹ᵁ W))) := by
   ext z
-  have h₂ := (Scheme.Hom.comp_apply _ _ _).symm.trans <|
-    (congrArg (fun f ↦ f ((A.relativeProjVeroneseChartIso d U.toOpens).inv z))
-      (A.relativeProjCover_f_relativeProjVeroneseIso_hom d U)).trans
-        (Scheme.Hom.comp_apply _ _ _)
-  have h₃ := (Scheme.Hom.comp_apply _ _ z).symm.trans
-    (congrArg (fun f ↦ f z) (A.relativeProjVeroneseChartIso d U.toOpens).inv_hom_id)
-  have h₄ := (congrArg (fun f ↦ f z) (A.relativeProjVeroneseChartIso_inv d U.toOpens)).trans
-    (Scheme.Hom.comp_apply _ _ z)
-  exact (congrArg (· ∈ W) (((congrArg (A.relativeProjCover.f U) h₃).symm.trans h₂.symm).trans
-    (congrArg (fun p ↦ (A.relativeProjVeroneseIso d).hom ((A.veronese d).relativeProjCover.f U p))
-      h₄))).to_iff
+  -- `erw` unfolds the chart and colimit carriers when evaluating scheme compositions.
+  have hchart : (A.relativeProjVeroneseIso d).hom
+      ((A.veronese d).relativeProjCover.f U
+        ((A.relativeProjVeroneseChartIso d U.toOpens).inv z)) = A.relativeProjCover.f U z := by
+    have h : (A.relativeProjVeroneseChartIso d U.toOpens).inv ≫
+        (A.veronese d).relativeProjCover.f U ≫ (A.relativeProjVeroneseIso d).hom =
+        A.relativeProjCover.f U := by
+      erw [A.relativeProjCover_f_relativeProjVeroneseIso_hom, Iso.inv_hom_id_assoc]
+    exact congrArg (fun f ↦ f z) h
+  have hinv : (A.relativeProjVeroneseChartIso d U.toOpens).inv z =
+      Proj.map (A.veroneseSectionsGradedHom d U.toOpens)
+        (A.irrelevant_le_map_veroneseSectionsGradedHom d U.toOpens)
+        ((Proj.veroneseIso (A.gradedSectionsGrading U.toOpens) d).inv z) := by
+    erw [A.relativeProjVeroneseChartIso_inv, Scheme.Hom.comp_apply]
+  rw [hinv] at hchart
+  exact (congrArg (· ∈ W) hchart.symm).to_iff
 
 /-- On sections over `W`, the chart component pulls a section of `𝒪(n)` on the chart of
 `Proj_X(A^{(d)})` back to `𝒪(d n)` on the chart of `Proj_X(A)`. -/
@@ -250,8 +222,8 @@ theorem relativeProjVeroneseTwistingSheafChartIso_hom_transition (n : ℤ)
     (A.veroneseSectionsGradedHom_comp_restrictGradedSectionsGradedHom d
       ((Scheme.AffineZariskiSite.toOpensFunctor X).map i))
     (fun _ h ↦ h) (A.colimit_ι_preimage_eq_veroneseIso_inv_preimage d V W).le
-    (colimit_ι_preimage_subset_comap_preimage (B := A) i W)
-    (colimit_ι_preimage_subset_comap_preimage (B := A.veronese d) i _)
+    (A.colimit_ι_preimage_subset_comap_preimage i W)
+    ((A.veronese d).colimit_ι_preimage_subset_comap_preimage i _)
     (fun _ h ↦ h) (A.colimit_ι_preimage_eq_veroneseIso_inv_preimage d U W).le t
   -- the sections of a composite are the composite of the sections; `Scheme.Modules.Hom.comp_app`
   -- does not rewrite here, as the pushforwards are typed along the colimit isomorphism
@@ -260,10 +232,13 @@ theorem relativeProjVeroneseTwistingSheafChartIso_hom_transition (n : ℤ)
     (A.relativeProjVeroneseTwistingSheafChartIso d n U).hom.app W
       ((((A.veronese d).relativeProjTwistingSheafGlueData n).transition i).app
           ((HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom ⁻¹ᵁ W) t)
-  exact ((congrArg _ (A.relativeProjVeroneseTwistingSheafChartIso_hom_app d n V W t)).trans
-    ((transition_app_eq_comap (B := A) i W (d * n) _).trans key)).trans
-      ((congrArg _ (transition_app_eq_comap (B := A.veronese d) i _ n t)).trans
-        (A.relativeProjVeroneseTwistingSheafChartIso_hom_app d n U W _)).symm
+  refine (congrArg _ (A.relativeProjVeroneseTwistingSheafChartIso_hom_app d n V W t)).trans ?_
+  refine (A.relativeProjTwistingSheafGlueData_transition_app i W (d * n) _).trans ?_
+  refine key.trans ?_
+  symm
+  refine (congrArg _
+    ((A.veronese d).relativeProjTwistingSheafGlueData_transition_app i _ n t)).trans ?_
+  exact A.relativeProjVeroneseTwistingSheafChartIso_hom_app d n U W _
 
 /-- The projections of `𝒪(n)` on `Proj_X(A^{(d)})` followed by the chart components are compatible
 with the transition maps of the charts of `Proj_X(A)`, so that they glue. -/
@@ -320,12 +295,19 @@ instance isIso_relativeProjVeroneseTwistingSheafHom (n : ℤ) :
     intro x hx
     obtain ⟨y, hy⟩ := hW hx
     refine ⟨(A.relativeProjVeroneseChartIso d U.toOpens).inv y, ?_⟩
-    have h₁ := (Scheme.Hom.comp_apply _ _ y).symm.trans
-      ((congrArg (fun f ↦ f y) (HasColimit.ι_isoOfNatIso_inv
-        (A.relativeProjVeroneseFunctorIso d) U)).trans (Scheme.Hom.comp_apply _ _ y))
-    have h₂ := (Scheme.Hom.comp_apply _ _ x).symm.trans (congrArg (fun f ↦ f x)
-      (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom_inv_id)
-    exact h₁.symm.trans ((congrArg _ hy).trans h₂)
+    have hchart : colimit.ι (A.veronese d).relativeProjGluingData.functor U
+        ((A.relativeProjVeroneseChartIso d U.toOpens).inv y) =
+        (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).inv
+          (colimit.ι A.relativeProjGluingData.functor U y) :=
+      congrArg (fun f ↦ f y)
+        (HasColimit.ι_isoOfNatIso_inv (A.relativeProjVeroneseFunctorIso d) U).symm
+    calc
+      _ = (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).inv
+          (colimit.ι A.relativeProjGluingData.functor U y) := hchart
+      _ = (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).inv
+          ((HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom x) := congrArg _ hy
+      _ = x := congrArg (fun f ↦ f x)
+        (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom_inv_id
   let B : {W : (colimit A.relativeProjGluingData.functor).Opens //
     ∃ U : X.AffineZariskiSite, W ≤ (colimit.ι A.relativeProjGluingData.functor U).opensRange} →
       (colimit A.relativeProjGluingData.functor).Opens := Subtype.val
@@ -360,6 +342,26 @@ def relativeProjVeroneseTwistingSheafIso (n : ℤ) :
   -- `Proj` rather than of the colimits on which the twisting sheaves are glued
   (asIso (A.relativeProjVeroneseTwistingSheafHom d n) :)
 
+/-- The pushforward isomorphism has the glued chart comparison as its forward morphism,
+after identifying pushforward along the relative Veronese isomorphism with its colimit form. -/
+@[simp]
+theorem relativeProjVeroneseTwistingSheafIso_hom (n : ℤ) :
+    (A.relativeProjVeroneseTwistingSheafIso d n).hom =
+      ((Scheme.Modules.pushforwardCongr (A.relativeProjVeroneseIso_hom_def d)).app
+        ((A.veronese d).relativeProjTwistingSheaf n)).hom ≫
+          A.relativeProjVeroneseTwistingSheafHom d n := by
+  have hcongr : (Scheme.Modules.pushforwardCongr
+      (rfl : (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom =
+        (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom)).hom.app
+        ((A.veronese d).relativeProjTwistingSheaf n) = 𝟙 _ := by
+    apply Scheme.Modules.hom_ext
+    intro W
+    simp only [Scheme.Modules.Hom.id_app]
+    exact ((A.veronese d).relativeProjTwistingSheaf n).presheaf.map_id _
+  dsimp only [relativeProjVeroneseTwistingSheafIso, relativeProjVeroneseIso]
+  simp only [asIso_hom]
+  exact (Category.id_comp _).symm.trans (congrArg (· ≫ _) hcongr.symm)
+
 /-- The pullback of the twisting sheaf `𝒪(n)` of `Proj_X(A^{(d)})` along the inverse of the
 Veronese isomorphism `Proj_X(A^{(d)}) ≅ Proj_X(A)` is the twisting sheaf `𝒪(d n)` of
 `Proj_X(A)`. -/
@@ -369,6 +371,16 @@ def pullbackRelativeProjVeroneseTwistingSheafIso (n : ℤ) :
   (Scheme.Hom.pullbackIsoPushforwardInv (A.relativeProjVeroneseIso d).inv).app _ ≪≫
     (Scheme.Modules.pushforwardCongr (IsIso.Iso.inv_inv _)).app _ ≪≫
       A.relativeProjVeroneseTwistingSheafIso d n
+
+/-- The pullback comparison factors through the canonical identification with pushforward
+along the Veronese isomorphism, followed by the glued chart comparison. -/
+@[simp]
+theorem pullbackRelativeProjVeroneseTwistingSheafIso_hom (n : ℤ) :
+    (A.pullbackRelativeProjVeroneseTwistingSheafIso d n).hom =
+      ((Scheme.Hom.pullbackIsoPushforwardInv (A.relativeProjVeroneseIso d).inv).app _).hom ≫
+        ((Scheme.Modules.pushforwardCongr (IsIso.Iso.inv_inv _)).app _).hom ≫
+          (A.relativeProjVeroneseTwistingSheafIso d n).hom :=
+  (rfl)
 
 end
 

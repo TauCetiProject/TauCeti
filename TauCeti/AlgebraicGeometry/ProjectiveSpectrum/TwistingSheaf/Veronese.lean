@@ -249,55 +249,54 @@ theorem comap_comapVeronese_comap_eq
     (h₆ : V₂ ≤ (veroneseIso 𝒜₂ d).inv ⁻¹ᵁ W₂') (s : Γ(twistingSheaf ℬ₁ n, W)) :
     comap r hr h₃ (comapVeronese h₂ (comap ψ₁ hψ₁ h₁ s)) =
       comapVeronese h₆ (comap ψ₂ hψ₂ h₅ (comap r' hr' h₄ s)) := by
-  have e (b : B₁) : ((ψ₂ (r' b) : veronese 𝒜₂ d) : A₂) = r (ψ₁ b : A₁) := by
-    simpa only [GradedRingHom.comp_apply, coe_veroneseMap_apply] using
-      congrArg Subtype.val (DFunLike.congr_fun e b)
-  -- the two ways of pulling points of `Proj 𝒜₂` back to `Proj ℬ₁` agree
   have hP (y : Proj 𝒜₂) : ProjectiveSpectrum.comap ψ₁ hψ₁
       ((veroneseIso 𝒜₁ d).inv (ProjectiveSpectrum.comap r hr y)) =
         ProjectiveSpectrum.comap r' hr' (ProjectiveSpectrum.comap ψ₂ hψ₂
           ((veroneseIso 𝒜₂ d).inv y)) := by
-    refine ProjectiveSpectrum.ext (HomogeneousIdeal.toIdeal_injective (Ideal.ext fun b ↦ ?_))
-    have h₁ := mem_asHomogeneousIdeal_veroneseIso_inv 𝒜₁ d (ProjectiveSpectrum.comap r hr y) (ψ₁ b)
-    have h₂ := mem_asHomogeneousIdeal_veroneseIso_inv 𝒜₂ d y (ψ₂ (r' b))
-    exact (h₁.trans (iff_of_eq (congrArg (· ∈ y.asHomogeneousIdeal) (e b).symm))).trans h₂.symm
+    have h : map r hr ≫ (veroneseIso 𝒜₁ d).inv ≫ map ψ₁ hψ₁ =
+        (veroneseIso 𝒜₂ d).inv ≫ map ψ₂ hψ₂ ≫ map r' hr' := by
+      rw [← Category.assoc, map_comp_veroneseIso_inv, Category.assoc, ← map_comp,
+        map_congr e.symm _ (HomogeneousIdeal.irrelevant_le_map_comp hr' hψ₂), map_comp]
+    exact congrArg (fun f ↦ f y) h
   refine ext fun z ↦ ?_
-  obtain ⟨W₀, hzW₀, iW₀, i, j, h, a, t, ha, ht, hW₀, hs⟩ :=
-    exists_const s _ (h₁ (h₂ (h₃ z.property)))
-  let V₀ : (Proj 𝒜₂).Opens :=
-    V₂ ⊓ (map r hr ≫ (veroneseIso 𝒜₁ d).inv ≫ map ψ₁ hψ₁) ⁻¹ᵁ W₀
-  have hz : z.val ∈ V₀ := ⟨z.property, hzW₀⟩
-  have hV₀ : V₀.carrier ⊆ ProjectiveSpectrum.comap r hr ⁻¹'
-      ((veroneseIso 𝒜₁ d).inv ⁻¹ᵁ (map ψ₁ hψ₁ ⁻¹ᵁ W₀)).carrier := fun _ hy ↦ hy.2
-  have hV₀' : V₀ ≤ (veroneseIso 𝒜₂ d).inv ⁻¹ᵁ (map ψ₂ hψ₂ ⁻¹ᵁ (map r' hr' ⁻¹ᵁ W₀)) :=
-    fun y hy ↦ show _ ∈ W₀ from hP y ▸ hy.2
-  have k₁ : (map ψ₁ hψ₁ ⁻¹ᵁ W₀).carrier ⊆ ProjectiveSpectrum.comap ψ₁ hψ₁ ⁻¹' W₀.carrier :=
-    fun _ h ↦ h
-  have k₂ : (map r' hr' ⁻¹ᵁ W₀).carrier ⊆ ProjectiveSpectrum.comap r' hr' ⁻¹' W₀.carrier :=
-    fun _ h ↦ h
-  have k₃ : (map ψ₂ hψ₂ ⁻¹ᵁ (map r' hr' ⁻¹ᵁ W₀)).carrier ⊆
-      ProjectiveSpectrum.comap ψ₂ hψ₂ ⁻¹' (map r' hr' ⁻¹ᵁ W₀).carrier :=
-    fun _ h ↦ h
-  have hL : (twistingSheaf 𝒜₂ (d * n)).presheaf.map (homOfLE inf_le_left : V₀ ⟶ V₂).op
-      (comap r hr h₃ (comapVeronese h₂ (comap ψ₁ hψ₁ h₁ s))) =
-        comap r hr hV₀ (comapVeronese (U := map ψ₁ hψ₁ ⁻¹ᵁ W₀) le_rfl
-          (comap ψ₁ hψ₁ k₁ ((twistingSheaf ℬ₁ n).presheaf.map iW₀.op s))) :=
-    ext fun _ ↦ by simp only [res_apply, comap_apply, comapVeronese_apply]; rfl
-  have hR : (twistingSheaf 𝒜₂ (d * n)).presheaf.map (homOfLE inf_le_left : V₀ ⟶ V₂).op
-      (comapVeronese h₆ (comap ψ₂ hψ₂ h₅ (comap r' hr' h₄ s))) =
-        comapVeronese hV₀'
-          (comap ψ₂ hψ₂ k₃ (comap r' hr' k₂ ((twistingSheaf ℬ₁ n).presheaf.map iW₀.op s))) :=
-    ext fun _ ↦ by simp only [res_apply, comap_apply, comapVeronese_apply]; rfl
-  rw [hs] at hL hR
-  have eL := (congrArg (comap r hr hV₀) ((congrArg (comapVeronese (𝒜 := 𝒜₁) (d := d)
-    (U := map ψ₁ hψ₁ ⁻¹ᵁ W₀) le_rfl) (comap_const ψ₁ hψ₁ k₁ h a t ha ht hW₀)).trans
-      (comapVeronese_const _ _ _ _ _ _ _))).trans (comap_const r hr hV₀ _ _ _ _ _ _)
-  have eR := (congrArg (comapVeronese (𝒜 := 𝒜₂) (d := d) hV₀') ((congrArg (comap ψ₂ hψ₂ k₃)
-    (comap_const r' hr' k₂ h a t ha ht hW₀)).trans (comap_const ψ₂ hψ₂ k₃ _ _ _ _ _ _))).trans
-      (comapVeronese_const _ _ _ _ _ _ _)
-  refine congrArg (fun u ↦ u.val ⟨z.val, hz⟩)
-    ((hL.trans eL).trans ((const_ext ?_).trans (eR.symm.trans hR.symm)))
-  simp only [e]
+  let := ProjectiveSpectrum.isPrime z.val
+  let := ProjectiveSpectrum.isPrime ((veroneseIso 𝒜₁ d).inv (ProjectiveSpectrum.comap r hr z.val))
+  let := ProjectiveSpectrum.isPrime ((veroneseIso 𝒜₂ d).inv z.val)
+  simp only [comap_apply, comapVeronese_apply]
+  erw [localizationsMap_def r hr z.val, localizationsMap_def ψ₁ hψ₁ _,
+    localizationsMap_def ψ₂ hψ₂ _, localizationsMap_def r' hr' _]
+  -- `erw` identifies the scheme carriers with projective spectra when composing localizations.
+  erw [← RingHom.comp_apply]
+  erw [← Localization.localRingHom_comp _ _ _ (veronese 𝒜₁ d).val.toRingHom _ r.toRingHom _]
+  erw [← RingHom.comp_apply]
+  erw [← Localization.localRingHom_comp _ _ _ ψ₁.toRingHom rfl
+    (r.toRingHom.comp (veronese 𝒜₁ d).val.toRingHom) _]
+  erw [← RingHom.comp_apply]
+  erw [← Localization.localRingHom_comp _ _ _ ψ₂.toRingHom rfl
+    (veronese 𝒜₂ d).val.toRingHom _]
+  erw [← RingHom.comp_apply]
+  erw [← Localization.localRingHom_comp _ _ _ r'.toRingHom rfl
+    ((veronese 𝒜₂ d).val.toRingHom.comp ψ₂.toRingHom) _]
+  have ering : ((veronese 𝒜₂ d).val.toRingHom.comp ψ₂.toRingHom).comp r'.toRingHom =
+      (r.toRingHom.comp (veronese 𝒜₁ d).val.toRingHom).comp ψ₁.toRingHom := by
+    ext b
+    exact congrArg Subtype.val (DFunLike.congr_fun e b)
+  have hp : (⟨ProjectiveSpectrum.comap ψ₁ hψ₁
+      ((veroneseIso 𝒜₁ d).inv (ProjectiveSpectrum.comap r hr z.val)),
+        h₁ (h₂ (h₃ z.property))⟩ : W) =
+      ⟨ProjectiveSpectrum.comap r' hr' (ProjectiveSpectrum.comap ψ₂ hψ₂
+        ((veroneseIso 𝒜₂ d).inv z.val)), h₄ (h₅ (h₆ z.property))⟩ :=
+    Subtype.ext (hP z.val)
+  let eval (p : W) (f : B₁ →+* A₂)
+      (hf : p.val.asHomogeneousIdeal.toIdeal = z.val.asHomogeneousIdeal.toIdeal.comap f) :=
+    let := ProjectiveSpectrum.isPrime p.val
+    Localization.localRingHom _ _ f hf (s.val p)
+  -- Package the dependent source ideal so rewriting the point also transports the section value.
+  change eval ⟨_, h₁ (h₂ (h₃ z.property))⟩
+      ((r.toRingHom.comp (veronese 𝒜₁ d).val.toRingHom).comp ψ₁.toRingHom) _ =
+    eval ⟨_, h₄ (h₅ (h₆ z.property))⟩
+      (((veronese 𝒜₂ d).val.toRingHom.comp ψ₂.toRingHom).comp r'.toRingHom) _
+  simp only [hp, ering]
 
 end Proj.twistingSheaf
 
