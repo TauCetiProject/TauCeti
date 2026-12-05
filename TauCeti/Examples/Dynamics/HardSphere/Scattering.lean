@@ -101,8 +101,8 @@ theorem scatter_headOn : scatter e₀ (e₀, -e₀) = (-e₀, e₀) := by
 theorem scatter_grazing : scatter e₀ (ey, 0) = (ey, 0) :=
   scatter_eq_self_of_inner_sub_eq_zero _ _ (by simp [EuclideanSpace.inner_single_left])
 
-/-- **Check: equal velocities are fixed.** -/
-theorem scatter_diag_e₀ (v : EuclideanSpace ℝ (Fin 2)) : scatter e₀ (v, v) = (v, v) :=
+/-- **Check: equal velocities are fixed**, by the general `TauCeti.HardSphere.scatter_diag`. -/
+example (v : EuclideanSpace ℝ (Fin 2)) : scatter e₀ (v, v) = (v, v) :=
   scatter_diag _ v
 
 /-- The separate reflection of each velocity in the hyperplane `ν^⊥`, which for a unit `ν` is
