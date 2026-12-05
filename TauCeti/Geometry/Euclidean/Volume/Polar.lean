@@ -73,10 +73,11 @@ from Mathlib's Lebesgue differentiation theorem on the line,
 * `TauCeti.integral_eq_integral_Ioi_setIntegral_sphere`,
   `TauCeti.setIntegral_ball_eq_integral_Ioo_setIntegral_sphere`: Bochner polar integration over
   the whole space and over balls.
-* `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul`, `TauCeti.integral_fun_sum_sq`: Mathlib's
-  polar coordinates for radial integrands on an `n`-dimensional inner product space and on
-  `Fin n → ℝ`, with the explicit constant `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`:
-  `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`.
+* `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul`: Mathlib's polar coordinates for radial
+  integrands on an `n`-dimensional inner product space, with the explicit constant
+  `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`: `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`.
+* `TauCeti.integral_fun_sum_sq`: the same formula on `Fin n → ℝ` for integrands in the sum of
+  squares of the coordinates: `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`.
 * `TauCeti.integral_Ioi_pow_smul_comp_add_sq`: the substitution `u = c + r² k / 2` in such a
   radial integral.
 
