@@ -79,6 +79,28 @@ lemma extComparison_apply (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ
         (add_zero n)) (zero_add n) :=
   (rfl)
 
+/-- On a degree-0 class `Ext.mk₀ f`, the comparison map restricts `f` along `φ` and composes with
+`α` and `β`. -/
+lemma extComparison_mk₀ (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) (f : N ⟶ F) :
+    extComparison.{t, t'} φ β α 0 (Ext.mk₀ f) = Ext.mk₀ (α ≫ φ.whiskerLeft f ≫ β) := by
+  simp only [extComparison_apply, Ext.mapExactFunctor_mk₀, whiskeringLeft_obj_map,
+    Ext.mk₀_comp_mk₀]
+
+/-- On a degree-0 class `Ext.mk₀ f`, the identity comparison map restricts `f` along `φ`. -/
+lemma extComparison_id_mk₀ (φ : C' ⥤ C) (f : N ⟶ F) :
+    extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) (𝟙 (φ ⋙ N)) 0 (Ext.mk₀ f) =
+      Ext.mk₀ (φ.whiskerLeft f) := by
+  simp only [extComparison_mk₀, Category.id_comp, Category.comp_id]
+
+/-- Under `Ext.addEquiv₀`, the degree-0 identity comparison map corresponds to whiskering on the
+left by `φ`. -/
+lemma extComparison_id_zero_addEquiv₀ (φ : C' ⥤ C) (e : Ext.{t} N F 0) :
+    Ext.addEquiv₀ (extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) (𝟙 (φ ⋙ N)) 0 e) =
+      φ.whiskerLeft (Ext.addEquiv₀ e) := by
+  obtain ⟨f, rfl⟩ := Ext.addEquiv₀.symm.surjective e
+  rw [Ext.addEquiv₀_symm_apply, extComparison_id_mk₀, ← Ext.addEquiv₀_symm_apply,
+    ← Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
 /-- A comparison `(φ, β)` is *bijective along* `α` if its comparison maps are bijective in every
 degree. -/
 def IsExtComparisonBijective (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) : Prop :=
