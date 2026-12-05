@@ -77,7 +77,7 @@ variable {A G : Type*} [Group G] [TopologicalSpace G]
 
 section Free
 
-variable [IsTopologicalGroup G] [CommSemiring A] {U₀ : OpenSubgroup G}
+variable [IsTopologicalGroup G] [Semiring A] {U₀ : OpenSubgroup G}
 
 variable (A) in
 /-- For a compact open subgroup `U₀` of pro-order invertible in `A`, the isomorphism
