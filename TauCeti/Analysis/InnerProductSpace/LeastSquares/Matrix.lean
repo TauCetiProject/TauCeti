@@ -61,7 +61,7 @@ theorem isLeastSquares_toEuclideanLin_tfae [DecidableEq m] (A : Matrix m n 𝕜)
       toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.comp_apply]
   tfae_have 1 ↔ 3 := by
     rw [isLeastSquares_iff_sub_mem_orthogonal_range, Submodule.mem_orthogonal]
-    exact ⟨fun h y ↦ h _ (mem_range_self _ y), fun h _ ⟨y, hy⟩ ↦ hy ▸ h y⟩
+    simp only [LinearMap.mem_range, forall_exists_index, forall_apply_eq_imp_iff]
   tfae_have 1 ↔ 4 := isLeastSquares_iff_apply_eq_starProjection
   tfae_finish
 
