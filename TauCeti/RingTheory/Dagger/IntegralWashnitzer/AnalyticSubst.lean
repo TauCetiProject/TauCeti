@@ -17,11 +17,12 @@ series (`TauCeti.Dagger.washnitzerAlgebra.analyticSubst`) contracts the Gauss no
 `R°⟨X₁, …, X_k⟩†` into `R°⟨Y⟩†`. This gives an `R°`-algebra homomorphism
 `R°⟨X⟩† → R°⟨Y⟩†` extending the polynomial evaluation `R°[X] → R°⟨Y⟩†`, `Xᵢ ↦ gᵢ`.
 
-Conversely, over a normed field `K`, `K°`-algebra homomorphisms out of `K°⟨X⟩†` are determined by
-the images of the variables as soon as the target is separated for the adic topology of a nonzero
-`ϖ ∈ K°` (`TauCeti.Dagger.intWashnitzerAlgebra.algHom_ext`). Together, the two statements
-give the universal property of `K°⟨X⟩†` among quotients of integral Monsky–Washnitzer algebras,
-from which the universal property of weak completions follows (van der Put, §2).
+Combined with `TauCeti.Dagger.intWashnitzerAlgebra.algHom_ext` (in `IntegralWashnitzer/Basic`),
+which says that over a normed field `K` a `K°`-algebra homomorphism out of `K°⟨X⟩†` into a target
+separated for the adic topology of a nonzero `ϖ ∈ K°` is determined by the images of the
+variables, this gives the universal property of `K°⟨X⟩†` among quotients of integral
+Monsky–Washnitzer algebras, from which the universal property of weak completions follows
+(van der Put, §2).
 
 ## Main definitions
 
