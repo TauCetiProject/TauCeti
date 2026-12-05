@@ -28,7 +28,8 @@ vanishes exactly when `q` lifts (`TauCeti.detLiftObstruction_eq_zero_iff`), and 
 multiplication by a unique homomorphism `G →* μ_D`
 (`TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`). The class is natural under
 pullback: for `f : G' →* G`, `o_D(q ∘ f)` is the image of `o_D(q)` under the map
-`H²(G, μ_D) → H²(G', μ_D)` induced by `f` (`TauCeti.detLiftObstruction_comp`).
+`H²(G, μ_D) → H²(G', μ_D)` induced by `f` and the identity of `μ_D`
+(`TauCeti.detLiftObstruction_comp`).
 In rank one `PGL` is trivial and the obstruction vanishes
 (`TauCeti.detLiftObstruction_eq_zero_of_card_eq_one`).
 
@@ -52,7 +53,7 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory Matrix groupCohomology
+open Matrix groupCohomology
 open scoped MatrixGroups
 
 attribute [local instance] trivialMulDistribMulAction
@@ -83,10 +84,12 @@ theorem detLiftObstruction_eq_zero_iff :
     detSubgroupExtension_rightHom]
 
 /-- **Naturality of `o_D` under pullback.** For `f : G' →* G`, the obstruction `o_D(q ∘ f)` is the
-image of `o_D(q)` under the map `H²(G, μ_D) → H²(G', μ_D)` induced by `f`. -/
+image of `o_D(q)` under the map `H²(G, μ_D) → H²(G', μ_D)` induced by `f` and the identity of
+`μ_D` (`TauCeti.FactorSet.comapRepHom`). -/
 theorem detLiftObstruction_comp {G' : Type} [Group G'] (f : G' →* G) :
     detLiftObstruction ι D (q.comp f) =
-      groupCohomology.map f (𝟙 _) 2 (detLiftObstruction ι D q) :=
+      groupCohomology.map f (FactorSet.comapRepHom f fun _ _ => rfl) 2
+        (detLiftObstruction ι D q) :=
   (detSubgroupExtension ι D).liftObstruction_comp q f (range_detSubgroupExtension_inl_le_center ι D)
 
 /-- **In rank one the obstruction vanishes.** -/

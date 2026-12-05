@@ -27,8 +27,6 @@ Two lifts then differ by a unique homomorphism `G →* M`, by centrality
 
 * `GroupExtension.liftObstruction S hS q`: the class in `H²(G, M)` of the pullback of the central
   extension `S` along `q`.
-* `GroupExtension.pullbackSectionComap`: a section of the pullback along `q`, read along `f`, as a
-  section of the pullback along `q.comp f`.
 
 ## Main results
 
@@ -44,7 +42,7 @@ public section
 
 namespace GroupExtension
 
-open CategoryTheory groupCohomology TauCeti TauCeti.GroupExtension
+open groupCohomology TauCeti TauCeti.GroupExtension
 
 attribute [local instance] trivialMulDistribMulAction
 
@@ -108,19 +106,6 @@ section Naturality
 variable {M G G' : Type} {E Q : Type*} [CommGroup M] [Group E] [Group Q] [Group G] [Group G']
   (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
 
-/-- A section of the pullback of `S` along `q`, read at `f g'`, as a section of the pullback of
-`S` along `q.comp f`. -/
-def pullbackSectionComap (σ : (S.pullback q).Section) : (S.pullback (q.comp f)).Section where
-  toFun g := ⟨(g, S.pullbackSnd q (σ (f g))), by
-    rw [mem_pullbackSubgroup, MonoidHom.comp_apply, ← MonoidHom.comp_apply S.rightHom,
-      rightHom_comp_pullbackSnd, MonoidHom.comp_apply, σ.rightHom_section]⟩
-  rightInverse_rightHom _ := S.pullback_rightHom_apply _ _
-
-@[simp]
-theorem coe_pullbackSectionComap_apply (σ : (S.pullback q).Section) (g : G') :
-    (S.pullbackSectionComap q f σ g : G' × E) = (g, S.pullbackSnd q (σ (f g))) :=
-  (rfl)
-
 variable (hS : S.inl.range ≤ Subgroup.center E)
 
 include hS
@@ -128,12 +113,13 @@ include hS
 /-- The factor set of `GroupExtension.pullbackSectionComap` is the factor set of the
 original section, read along `f`. -/
 theorem factorSet_pullbackSectionComap (σ : (S.pullback q).Section) (hσ : σ 1 = 1)
-    (hσ' : S.pullbackSectionComap q f σ 1 = 1) (p : G' × G') :
-    factorSet (S.pullbackSectionComap q f σ) hσ' (S.inducesAction_pullback hS (q.comp f)) p =
+    (p : G' × G') :
+    factorSet (S.pullbackSectionComap q f σ) (S.pullbackSectionComap_apply_one q f hσ)
+        (S.inducesAction_pullback hS (q.comp f)) p =
       factorSet σ hσ (S.inducesAction_pullback hS q) (f p.1, f p.2) := by
   obtain ⟨a, b⟩ := p
-  have h₁ := congrArg (S.pullbackSnd (q.comp f)) (inl_factorSet (S.pullbackSectionComap q f σ) hσ'
-    (S.inducesAction_pullback hS (q.comp f)) a b)
+  have h₁ := congrArg (S.pullbackSnd (q.comp f)) (inl_factorSet (S.pullbackSectionComap q f σ)
+    (S.pullbackSectionComap_apply_one q f hσ) (S.inducesAction_pullback hS (q.comp f)) a b)
   have h₂ := congrArg (S.pullbackSnd q) (inl_factorSet σ hσ (S.inducesAction_pullback hS q)
     (f a) (f b))
   rw [← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
@@ -143,26 +129,22 @@ theorem factorSet_pullbackSectionComap (σ : (S.pullback q).Section) (hσ : σ 1
 
 /-- **Naturality of the lifting obstruction under pullback**: the obstruction to lifting
 `q.comp f` through `S` is the image of the obstruction to lifting `q` under the map
-`H²(G, M) → H²(G', M)` induced by `f`. -/
+`H²(G, M) → H²(G', M)` induced by `f` and the identity of `M`
+(`TauCeti.FactorSet.comapRepHom`). -/
 theorem liftObstruction_comp :
     S.liftObstruction hS (q.comp f) =
-      groupCohomology.map f (𝟙 _) 2 (S.liftObstruction hS q) := by
+      groupCohomology.map f (FactorSet.comapRepHom f fun _ _ => rfl) 2
+        (S.liftObstruction hS q) := by
   set σ := normalizeSection (S.pullback q).surjInvRightHom
   have hσ : σ 1 = 1 := normalizeSection_one _
-  have hσ' : S.pullbackSectionComap q f σ 1 = 1 :=
-    Subtype.ext (Prod.ext (by simp) (by simp [hσ]))
-  -- The identity of `M` is `FactorSet.comapRepHom` for the trivial actions.
-  have hmap : groupCohomology.map f (𝟙 (Rep.res f (Rep.ofMulDistribMulAction G M))) 2 =
-      groupCohomology.map f (FactorSet.comapRepHom (M := M) f fun _ _ => rfl) 2 :=
-    groupCohomology.map_congr rfl
-      (LinearMap.ext fun x => (FactorSet.comapRepHom_hom_apply (M := M) f _ x).symm) 2
-  rw [S.liftObstruction_eq_cohomologyClass_factorSet hS (q.comp f) _ hσ',
-    S.liftObstruction_eq_cohomologyClass_factorSet hS q σ hσ, hmap]
-  refine Eq.trans ?_ (FactorSet.cohomologyClass_comap f (fun _ _ => rfl) _)
+  rw [S.liftObstruction_eq_cohomologyClass_factorSet hS (q.comp f) _
+      (S.pullbackSectionComap_apply_one q f hσ),
+    S.liftObstruction_eq_cohomologyClass_factorSet hS q σ hσ,
+    ← FactorSet.cohomologyClass_comap]
   congr 1
   ext p
   rw [FactorSet.comap_apply]
-  exact S.factorSet_pullbackSectionComap q f hS σ hσ hσ' p
+  exact S.factorSet_pullbackSectionComap q f hS σ hσ p
 
 end Naturality
 
