@@ -34,6 +34,8 @@ point `s = k / 2`, and hence makes the analytic rank of the newform positive.
 * `CuspForm.Λ_eq_zero_of_normalizedFrickeOperatorCusp_eq_smul`,
   `CuspForm.L_eq_zero_of_normalizedFrickeOperatorCusp_eq_smul`: a sign different from `1` kills
   the central value of the completed and of the ordinary L-function.
+* `HeckeRing.GL2.Newform.Λ_sub_eq_mul_conj`: the functional equation of an arbitrary newform,
+  with its conjugate as companion, in Mathlib's normalization.
 * `HeckeRing.GL2.Newform.IsSelfDual.frickeCompletedL_sub_eq`: the functional equation of a
   self-dual newform, with sign `i^k λ_N(f)`.
 * `HeckeRing.GL2.Newform.IsSelfDual.analyticRank_pos_of_I_zpow_mul_frickePseudoEigenvalue_ne_one`:
@@ -142,6 +144,18 @@ end CuspForm
 namespace HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-! ### The functional equation of a newform -/
+
+/-- The functional equation of a newform in Mathlib's normalization, with the conjugate
+newform as companion. The level factor is `N^(s-k/2)` and the scalar is `i^k λ_N(f)`;
+no self-duality or character hypothesis is required. -/
+theorem Λ_sub_eq_mul_conj (f : Newform N k) (hk : 0 < k) (s : ℂ) :
+    ModularForm.Λ hk f.toCuspForm ((k : ℂ) - s) =
+      Complex.I ^ k * f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
+        ModularForm.Λ hk f.conj.toCuspForm s :=
+  CuspForm.Λ_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul f.toCuspForm hk
+    f.normalizedFrickeOperatorCusp_eq_frickePseudoEigenvalue_smul s
 
 /-! ### The functional equation of a self-dual newform -/
 

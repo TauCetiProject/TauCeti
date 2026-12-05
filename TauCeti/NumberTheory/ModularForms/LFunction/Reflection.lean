@@ -41,16 +41,6 @@ namespace HeckeRing.GL2.Newform
 
 variable {N M : ℕ} [NeZero N] [NeZero M] {k : ℤ}
 
-/-- The functional equation of a newform in Mathlib's normalization, with the conjugate
-newform as companion. The level factor is `N^(s-k/2)` and the scalar is `i^k λ_N(f)`;
-no self-duality or character hypothesis is required. -/
-theorem Λ_sub_eq_mul_conj (f : Newform N k) (hk : 0 < k) (s : ℂ) :
-    ModularForm.Λ hk f.toCuspForm ((k : ℂ) - s) =
-      Complex.I ^ k * f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
-        ModularForm.Λ hk f.conj.toCuspForm s :=
-  CuspForm.Λ_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul f.toCuspForm hk
-    f.normalizedFrickeOperatorCusp_eq_frickePseudoEigenvalue_smul s
-
 /-- The common Gamma factors cancel from the functional equations of two newforms of the
 same weight. This cross-multiplied form holds at every point, including trivial zeros and
 zeros of either L-function. -/
