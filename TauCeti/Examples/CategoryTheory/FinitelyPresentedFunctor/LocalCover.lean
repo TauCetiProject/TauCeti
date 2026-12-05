@@ -35,11 +35,8 @@ example : IsRepresentableProjectiveCover (simpleFunctorπ (FGModuleCat.of R R)) 
 example (h : FGModuleCat.of R R ⟶ FGModuleCat.of R R) :
     (simpleFunctorπ (FGModuleCat.of R R)).app (op (FGModuleCat.of R R)) h = 0 ↔
       h.hom.hom 1 ∈ maximalIdeal R := by
-  -- `End B ≃ Rᵐᵒᵖ` sends `h` to `h 1`, so `End B` is local.
+  -- `End B ≃ Rᵐᵒᵖ` sends `h` to `h 1`.
   let φ := (FGModuleCat.endRingEquiv (FGModuleCat.of R R)).trans (RingEquiv.moduleEndSelf R).symm
-  have : Nontrivial (End (FGModuleCat.of R R)) := φ.toEquiv.nontrivial
-  have : IsLocalRing (End (FGModuleCat.of R R)) :=
-    .of_surjective' φ.symm.toRingHom φ.symm.surjective
   rw [simpleFunctorπ_app_eq_zero_iff, show h = (End.of h).asHom from rfl,
     mem_jacobsonRadical_self_iff_not_isUnit, mem_maximalIdeal, mem_nonunits_iff, not_iff_not]
   have hφ : φ (End.of h) = MulOpposite.op (h.hom.hom 1) := by
@@ -51,11 +48,6 @@ example (h : FGModuleCat.of R R ⟶ FGModuleCat.of R R) :
 killed, since `𝔪` kills `k` but not `B`. -/
 example (hR : maximalIdeal R ≠ ⊥) (h : residueFG R ⟶ FGModuleCat.of R R) :
     (simpleFunctorπ (FGModuleCat.of R R)).app (op (residueFG R)) h = 0 := by
-  -- `End B ≃ Rᵐᵒᵖ` sends `h` to `h 1`, so `End B` is local.
-  let φ := (FGModuleCat.endRingEquiv (FGModuleCat.of R R)).trans (RingEquiv.moduleEndSelf R).symm
-  have : Nontrivial (End (FGModuleCat.of R R)) := φ.toEquiv.nontrivial
-  have : IsLocalRing (End (FGModuleCat.of R R)) :=
-    .of_surjective' φ.symm.toRingHom φ.symm.surjective
   rw [simpleFunctorπ_app_eq_zero_iff, mem_jacobsonRadical_iff_not_isIso]
   intro _
   -- If `h` were invertible, `1 = h s` for some `s`, and a nonzero `ε ∈ 𝔪` would give
