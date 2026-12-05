@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Basic
+public import TauCeti.Algebra.Bialgebra.CharP
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 /-!
@@ -98,21 +99,6 @@ private theorem counitAlgHom_comp_iterateFrobeniusAlgHom (m : ℕ) :
 
 variable [CharP R p]
 
-/-- The tensor square of the coordinate Hopf algebra of `W_n` has characteristic `p`: its
-structure map is injective, being split by the counit. -/
-private theorem charP_tensorSquare :
-    CharP (coordinateHopfAlgebra p n R ⊗[R] coordinateHopfAlgebra p n R) p :=
-  charP_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := R) _) p
-
-/-- A ring endomorphism raising each coordinate of a Witt vector to the `p^m`-th power acts on it
-as the iterated Frobenius. -/
-private theorem map_mk_eq_map_iterateFrobenius {T : Type*} [CommRing T] [ExpChar T p] (m : ℕ)
-    (ψ : T →+* T) (x : Fin n → T) (hx : ∀ j, ψ (x j) = x j ^ p ^ m) :
-    TruncatedWittVector.map n ψ (TruncatedWittVector.mk p x) =
-      TruncatedWittVector.map n (iterateFrobenius T p m) (TruncatedWittVector.mk p x) := by
-  ext j
-  simp [TruncatedWittVector.coeff_mk, hx, iterateFrobenius_def]
-
 /-- The coordinate map `X_i ↦ X_i^{p^m}` is compatible with the comultiplication of `W_n`:
 in characteristic `p` the `p^m`-th power commutes with Witt vector addition. -/
 private theorem map_comp_comul_iterateFrobeniusAlgHom (m : ℕ) :
@@ -121,17 +107,17 @@ private theorem map_comp_comul_iterateFrobeniusAlgHom (m : ℕ) :
         (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)) =
       (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)).comp
         (iterateFrobeniusAlgHom p n R m) := by
-  have := charP_tensorSquare p n R
+  have := Bialgebra.charP R (coordinateHopfAlgebra p n R ⊗[R] coordinateHopfAlgebra p n R) p
   refine coordinateHopfAlgebra_algHom_ext p n R fun i ↦ ?_
   rw [AlgHom.comp_apply, AlgHom.comp_apply, iterateFrobeniusAlgHom_X, map_pow]
   simp only [Bialgebra.comulAlgHom_apply, coordinateHopfAlgebra_comul_X]
   -- Both sides are the `i`-th coordinate of a sum of two generic Witt vectors; the tensor map
   -- acts on each of them as the iterated Frobenius of the tensor square, which is additive.
   rw [← AlgHom.coe_toRingHom, ← TruncatedWittVector.map_coeff, map_add,
-    map_mk_eq_map_iterateFrobenius p n m _ (fun j ↦ coordinateAlgEquiv p n R (X j) ⊗ₜ[R] 1)
-      fun j ↦ ?_,
-    map_mk_eq_map_iterateFrobenius p n m _ (fun j ↦ 1 ⊗ₜ[R] coordinateAlgEquiv p n R (X j))
-      fun j ↦ ?_, ← map_add,
+    TruncatedWittVector.map_mk_eq_map_iterateFrobenius m _
+      (fun j ↦ coordinateAlgEquiv p n R (X j) ⊗ₜ[R] 1) fun j ↦ ?_,
+    TruncatedWittVector.map_mk_eq_map_iterateFrobenius m _
+      (fun j ↦ 1 ⊗ₜ[R] coordinateAlgEquiv p n R (X j)) fun j ↦ ?_, ← map_add,
     TruncatedWittVector.map_coeff, iterateFrobenius_def] <;>
   simp [iterateFrobeniusAlgHom_X, Algebra.TensorProduct.tmul_pow]
 
@@ -151,16 +137,6 @@ theorem iterateFrobenius_hom_X (m : ℕ) (i : Fin n) :
     (iterateFrobenius p n R m).hom (coordinateAlgEquiv p n R (X i)) =
       coordinateAlgEquiv p n R (X i) ^ p ^ m :=
   iterateFrobeniusAlgHom_X p n R m i
-
-omit [CharP R p] in
-/-- Two endomorphisms of the coordinate Hopf algebra of `W_n` are equal as soon as they agree on
-the coordinates. -/
-private theorem coordinateHopfAlgebra_hom_ext
-    {f g : coordinateHopfAlgebra p n R ⟶ coordinateHopfAlgebra p n R}
-    (h : ∀ i, f.hom (coordinateAlgEquiv p n R (X i)) = g.hom (coordinateAlgEquiv p n R (X i))) :
-    f = g :=
-  _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
-    coordinateHopfAlgebra_algHom_ext p n R h
 
 /-- The `0`-th iterate of the Frobenius of `W_n` is the identity. -/
 @[simp]
@@ -219,10 +195,7 @@ theorem kernelHopfIdeal_iterateFrobenius_toIdeal (m : ℕ) :
     rw [← Ideal.Quotient.mkₐ_ker R (Ideal.span _)]
     refine (CommHopfAlgCat.kernelHopfIdeal_toIdeal_le_ker_iff _ (Ideal.Quotient.mkₐ R _)).mpr ?_
     refine coordinateHopfAlgebra_algHom_ext p n R fun i ↦ ?_
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom, iterateFrobenius_hom_X,
-      Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self i)),
-      Bialgebra.counitAlgHom_apply, coordinateHopfAlgebra_counit_X, map_zero]
+    simp
   · rintro _ ⟨i, rfl⟩
     dsimp only
     rw [SetLike.mem_coe, ← iterateFrobenius_hom_X]
@@ -255,10 +228,9 @@ instance finite_frobeniusKernelHopfAlgebra (m : ℕ) :
   refine fg_adjoin_of_finite (Set.finite_range _) ?_
   rintro _ ⟨i, rfl⟩
   refine IsIntegral.of_pow (pow_pos (Fact.out (p := p.Prime)).pos m) ?_
+  have hi : coordinateAlgEquiv p n R (X i) ^ p ^ m ∈ J := hJ ▸ Ideal.subset_span ⟨i, rfl⟩
   convert isIntegral_zero
-  rw [← map_pow, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, map_pow, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.eq_zero_iff_mem, hJ]
-  exact Ideal.subset_span ⟨i, rfl⟩
+  simpa [π, ← map_pow, Ideal.Quotient.eq_zero_iff_mem] using hi
 
 variable {p n R}
 
@@ -270,14 +242,8 @@ theorem mem_quotientPointsSubgroup_kernelHopfIdeal_iterateFrobenius_iff (m : ℕ
     F ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra p n R)
         (CommHopfAlgCat.kernelHopfIdeal (iterateFrobenius p n R m)) A ↔
       ∀ i, (pointsMulEquiv F).toAdd.coeff i ^ p ^ m = 0 := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  have hker : (∀ h, h ∈ CommHopfAlgCat.kernelHopfIdeal (iterateFrobenius p n R m) →
-      F.ofConv h = 0) ↔
-      (CommHopfAlgCat.kernelHopfIdeal (iterateFrobenius p n R m)).toIdeal ≤
-        RingHom.ker F.ofConv.toRingHom :=
-    ⟨fun h _ hx ↦ RingHom.mem_ker.mpr (h _ (HopfIdeal.mem_toIdeal.mp hx)),
-      fun h _ hx ↦ RingHom.mem_ker.mp (h (HopfIdeal.mem_toIdeal.mpr hx))⟩
-  rw [hker, kernelHopfIdeal_iterateFrobenius_toIdeal, Ideal.span_le, Set.range_subset_iff]
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    kernelHopfIdeal_iterateFrobenius_toIdeal, Ideal.span_le, Set.range_subset_iff]
   simp
 
 end Kernel
