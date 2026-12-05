@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
-import TauCeti.Geometry.Manifold.DifferentialForm.ExactValue
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Geometry.Manifold.FiberBundle.Submersion
 
 /-!
 # The ineffective kernel of the gauge action on connections
@@ -37,11 +35,15 @@ particular, the values of a gauge function in the ineffective kernel lie in `C_G
 
 Over a preconnected base, an element of the ineffective kernel is determined by its value at any
 single point of the total space
-(`TauCeti.PrincipalBundle.eq_of_mem_gaugeIneffectiveKernel_of_apply_eq`), so evaluation at a point
-is injective on the ineffective kernel. Two extreme cases:
+(`TauCeti.PrincipalBundle.eq_of_mem_gaugeIneffectiveKernel_of_apply_eq`), so evaluation at a point,
+a homomorphism to `C_G(G⁰)` (`TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`), is injective
+on the ineffective kernel (`TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel_injective`) and
+identifies it with a subgroup of `C_G(G⁰)`. Two extreme cases:
 
 * for a discrete group `G`, every gauge function is locally constant, so the ineffective kernel is
-  the whole gauge group (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top`);
+  the whole gauge group (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top`, and
+  `TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top_of_subsingleton` for a group modelled on
+  the zero space, over any base);
 * for a connected group `G` over a preconnected base of positive dimension, the ineffective kernel
   consists of the constant gauge functions with value in the centre `Z(G)`
   (`TauCeti.PrincipalBundle.mem_gaugeIneffectiveKernel_iff_exists_mem_center`).
@@ -54,6 +56,8 @@ locally constant.
 
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel`: the subgroup of gauge functions fixing every
   connection form.
+* `TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`: evaluation of the ineffective kernel at a
+  point, a homomorphism to `C_G(G⁰)`.
 
 ## Main results
 
@@ -61,7 +65,9 @@ locally constant.
 * `TauCeti.PrincipalBundle.mem_gaugeIneffectiveKernel_iff_isLocallyConstant`: over a base of
   positive dimension it consists of the locally constant gauge functions.
 * `TauCeti.PrincipalBundle.eq_of_mem_gaugeIneffectiveKernel_of_apply_eq`: over a preconnected base
-  its elements are determined by their value at one point.
+  its elements are determined by their value at one point, and
+  `TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel_injective`: evaluation at a point is
+  injective.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_top`: for a discrete structure group it is
   the whole gauge group.
 * `TauCeti.PrincipalBundle.mem_gaugeIneffectiveKernel_iff_exists_mem_center`: for a connected
@@ -82,7 +88,6 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti.PrincipalBundle
 
@@ -142,6 +147,13 @@ theorem gaugeIneffectiveKernel_eq_top [FiniteDimensional ℝ EG] [DiscreteTopolo
   eq_top_iff.mpr fun u _ ↦ mem_gaugeIneffectiveKernel_of_isLocallyConstant
     ((IsLocallyConstant.iff_continuous _).mpr (contMDiff_of_mem_gaugeGroup u.property).continuous)
 
+/-- **For a structure group with zero Lie algebra, every gauge function acts trivially on
+connections**: the connection forms take values in the zero space. This is the case of a discrete
+structure group modelled on the zero space, and needs no finite-dimensionality. -/
+theorem gaugeIneffectiveKernel_eq_top_of_subsingleton [Subsingleton EG] :
+    gaugeIneffectiveKernel G P IB IG = ⊤ :=
+  eq_top_iff.2 fun _ _ _ _ ↦ SmoothBundleForm.ext_eval₁ fun _ _ ↦ Subsingleton.elim _ _
+
 section PositiveDimension
 
 variable [FiniteDimensional ℝ EB] [T2Space B]
@@ -159,19 +171,8 @@ theorem adjointContinuousLinearMap_inv_apply_eq_self_of_mpullback_gaugeMap_eq_se
         (A + a) = A + a)
     (x : ManifoldTotalSpace G P) (z : GroupLieAlgebra IG G) :
     Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ z = z := by
-  -- A tensorial one-form `a = (π^* df) ξ` and a tangent vector `v` at `x` with `a(v) = z`.
-  obtain ⟨ξ, -, -, hξ, -⟩ := exists_adTensorialForms_zero_apply_eq (IB := IB) (IG := IG) x z
-  obtain ⟨f, w, hfw⟩ := exists_mextDerivₗ_ofFunction_val_eq (I := IB) (proj G P x) (1 : ℝ)
-  obtain ⟨v, hv⟩ :=
-    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x w
-  set a := baseFormSMul (mextDerivₗ IB 0 (SmoothForm.ofFunction f)) ξ
-  have ha : (a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x ![v] = z := by
-    have hvw : (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (![v] i)) = ![w] := by
-      ext i
-      fin_cases i
-      simpa using hv
-    rw [baseFormSMul_apply, hξ, hvw, hfw]
-    exact one_smul ℝ z
+  -- A tensorial one-form `a` and a tangent vector `v` at `x` with `a(v) = z`.
+  obtain ⟨a, v, ha⟩ := exists_adTensorialForms_one_apply_eq (IB := IB) (IG := IG) x z
   -- The gauge transformation formulas for `A` and for `A + a` at `(x, v)`.
   have hu' := contMDiff_of_mem_gaugeGroup hu
   have h₀ := hA.mpullback_gaugeMap_apply_sub_mpullback_apply hu' x v
@@ -202,16 +203,10 @@ theorem mem_gaugeIneffectiveKernel_iff_isLocallyConstant [Nontrivial EB] [Finite
     u ∈ gaugeIneffectiveKernel G P IB IG ↔ IsLocallyConstant (u : ManifoldTotalSpace G P → G) := by
   refine ⟨fun hu ↦ ?_, mem_gaugeIneffectiveKernel_of_isLocallyConstant⟩
   obtain ⟨A, hA⟩ := exists_isConnectionForm (IB := IB) (IG := IG) (G := G) (P := P)
-  have hu' := contMDiff_of_mem_gaugeGroup u.property
-  rw [← mpullback_leftMaurerCartanForm_eq_zero_iff hu']
-  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
-  have h := hA.mpullback_gaugeMap_apply_sub_mpullback_apply hu' x v
-  rw [hu A hA] at h
-  have hAd := adjointContinuousLinearMap_inv_apply_eq_self_of_mpullback_gaugeMap_eq_self hA
-    u.property (fun a ha ↦ hu _ (hA.add_isAdTensorialForm (mem_adTensorialForms.1 ha))) x
-    (A.val x ![v])
-  -- `A(v) - (u^* θ)(v) = A(v)`, read in the fibre `EG`.
-  simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_eq_self] using h.trans hAd
+  exact (hA.mpullback_gaugeMap_eq_self_iff_isLocallyConstant
+    (contMDiff_of_mem_gaugeGroup u.property) fun x ↦ ContinuousLinearMap.ext
+      (adjointContinuousLinearMap_inv_apply_eq_self_of_mpullback_gaugeMap_eq_self hA u.property
+        (fun a ha ↦ hu _ (hA.add_isAdTensorialForm (mem_adTensorialForms.1 ha))) x)).1 (hu A hA)
 
 /-- **The values of an element of the ineffective kernel centralize the identity component**: they
 lie in `C_G(G⁰)`, the kernel of the adjoint action. -/
@@ -251,6 +246,37 @@ theorem eq_of_mem_gaugeIneffectiveKernel_of_apply_eq [Nontrivial EB] [FiniteDime
     (h : (u : ManifoldTotalSpace G P → G) x₀ = (v : ManifoldTotalSpace G P → G) x₀) : u = v :=
   eq_of_isLocallyConstant_of_apply_eq (mem_gaugeIneffectiveKernel_iff_isLocallyConstant.mp hu)
     (mem_gaugeIneffectiveKernel_iff_isLocallyConstant.mp hv) h
+
+variable [Nontrivial EB] [FiniteDimensional ℝ EG]
+
+variable (G P IB IG) in
+/-- **Evaluation of the ineffective kernel at a point** `x₀` of the total space, a homomorphism to
+`C_G(G⁰)`, the kernel of the adjoint action
+(`apply_mem_centralizer_connectedComponent_one_of_mem_gaugeIneffectiveKernel`, in the namespace
+`TauCeti.PrincipalBundle`), as multiplication of gauge functions is pointwise. Over a preconnected
+base it is injective (`TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel_injective`), so it
+identifies the ineffective kernel with a subgroup of `C_G(G⁰)`. -/
+def evalGaugeIneffectiveKernel (x₀ : ManifoldTotalSpace G P) :
+    gaugeIneffectiveKernel G P IB IG →* Subgroup.centralizer (connectedComponent (1 : G)) where
+  toFun u := ⟨((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀,
+    apply_mem_centralizer_connectedComponent_one_of_mem_gaugeIneffectiveKernel u.property x₀⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- Evaluation of the ineffective kernel at `x₀` is the value of the gauge function at `x₀`. -/
+@[simp]
+theorem coe_evalGaugeIneffectiveKernel_apply (x₀ : ManifoldTotalSpace G P)
+    (u : gaugeIneffectiveKernel G P IB IG) :
+    (evalGaugeIneffectiveKernel G P IB IG x₀ u : G) =
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ :=
+  (rfl)
+
+/-- **Evaluation at a point is injective on the ineffective kernel**, over a preconnected
+Hausdorff σ-compact finite-dimensional base of positive dimension. -/
+theorem evalGaugeIneffectiveKernel_injective [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
+    Injective (evalGaugeIneffectiveKernel G P IB IG x₀) := fun u v h ↦
+  Subtype.ext (eq_of_mem_gaugeIneffectiveKernel_of_apply_eq u.property v.property
+    (congrArg Subtype.val h))
 
 end PositiveDimension
 
