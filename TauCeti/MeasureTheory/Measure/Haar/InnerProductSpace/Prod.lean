@@ -18,8 +18,10 @@ So the componentwise map `(x, y) ↦ (f x, g y)` of two volume-preserving maps p
 `Isometry.withLpProdMap`. A typical instance is a map of `WithLp 2 (ℝ × E)` that keeps the first
 coordinate and moves the second by a volume-preserving map of `E`.
 
-The same identification of volumes gives Fubini's theorem on `WithLp 2 (U × V)`: the integral of
-an integrable function is the iterated integral over the two factors, in either order
+The same identification of volumes transfers integrability between `WithLp 2 (U × V)` and the
+product measure on `U × V` (`MeasureTheory.integrable_comp_toLp_prod_iff`). It gives Fubini's
+theorem on `WithLp 2 (U × V)`: the integral of an integrable function is the iterated integral
+over the two factors, in either order
 (`MeasureTheory.Integrable.integral_eq_integral_integral_toLp` and
 `MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`).
 -/
@@ -44,22 +46,31 @@ theorem withLpProdMap {f : U → U'} {g : V → V'} (hf : MeasurePreserving f)
 
 end MeasureTheory.MeasurePreserving
 
-namespace MeasureTheory.Integrable
+namespace MeasureTheory
 
 open WithLp
 
 variable {U V W : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [MeasurableSpace U] [BorelSpace U] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup W]
-  [NormedSpace ℝ W] {f : WithLp 2 (U × V) → W}
+  {f : WithLp 2 (U × V) → W}
 
-omit [NormedSpace ℝ W] in
-/-- The integrability of `f` on `WithLp 2 (U × V)` is that of `(x, y) ↦ f (x, y)` for the
-product of the volumes of the factors. -/
-private theorem comp_toLp_prod (hf : Integrable f) :
-    Integrable (fun q : U × V ↦ f (toLp 2 q)) (volume.prod volume) :=
+/-- A function on `WithLp 2 (U × V)` is integrable exactly when `(x, y) ↦ f (x, y)` is
+integrable for the product of the volumes of the factors. -/
+theorem integrable_comp_toLp_prod_iff :
+    Integrable (fun q : U × V ↦ f (toLp 2 q)) (volume.prod volume) ↔ Integrable f :=
   (volume_preserving_toLp U V).integrable_comp_emb
-    (MeasurableEquiv.toLp 2 (U × V)).measurableEmbedding |>.mpr hf
+    (MeasurableEquiv.toLp 2 (U × V)).measurableEmbedding
+
+namespace Integrable
+
+/-- The integrability of `f` on `WithLp 2 (U × V)` gives that of `(x, y) ↦ f (x, y)` for the
+product of the volumes of the factors. -/
+theorem comp_toLp_prod (hf : Integrable f) :
+    Integrable (fun q : U × V ↦ f (toLp 2 q)) (volume.prod volume) :=
+  integrable_comp_toLp_prod_iff.mpr hf
+
+variable [NormedSpace ℝ W]
 
 /-- **Fubini's theorem on `WithLp 2 (U × V)`**, integrating in the second variable first:
 `∫ z, f z = ∫ x, ∫ y, f (x, y)`. -/
@@ -77,4 +88,6 @@ theorem integral_eq_integral_integral_toLp_symm (hf : Integrable f) :
     (MeasurableEquiv.toLp 2 (U × V)).measurableEmbedding, Measure.volume_eq_prod,
     integral_prod_symm _ hf.comp_toLp_prod]
 
-end MeasureTheory.Integrable
+end Integrable
+
+end MeasureTheory
