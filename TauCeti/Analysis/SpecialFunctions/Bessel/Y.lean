@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
@@ -31,6 +33,12 @@ and `sin νπ` vanish to first order at `n`, so the quotient is the ratio of the
 which is holomorphic there and takes the value 10.2.4 by l'Hôpital's rule. Since
 `∂_ν J_ν(z)` is holomorphic in `z`, `Y_ν` is holomorphic on the slit plane for every order.
 
+Off the integers, the recurrences, the derivative, Bessel's equation and the Wronskian of `Y_ν`
+follow from those of `J_ν` and `J_{−ν}`. At an integer order, the recurrence and the cross
+product `J_{ν+1} Y_ν − J_ν Y_{ν+1}` follow by continuity in `ν`, and the derivative of `Y_n` is
+computed by exchanging the derivatives in `z` and in `ν` of the jointly analytic
+`(ν, z) ↦ J_ν(z)`.
+
 ## Main definitions
 
 * `Complex.besselY`: the Bessel function of the second kind `Y_ν(z)`.
@@ -44,14 +52,29 @@ which is holomorphic there and takes the value 10.2.4 by l'Hôpital's rule. Sinc
 * `Complex.tendsto_besselY_intCast`: for `z ≠ 0`, the quotient 10.2.3 tends to `Y_n(z)` as
   `ν → n`.
 * `Complex.analyticOnNhd_besselY`: `Y_ν` is holomorphic on the slit plane.
+* `Complex.besselY_zero_right`: `Y_ν(0) = 0`, a value of the junk conventions.
+* `Complex.besselY_sub_one_add_besselY_add_one`, `Complex.besselY_sub_one_sub_besselY_add_one`:
+  the recurrences DLMF 10.6.1 for `Y_ν`, for every order.
+* `Complex.hasDerivAt_besselY`, `Complex.hasDerivAt_besselY'`, `Complex.deriv_besselY`:
+  `Y′_ν = (ν/z) Y_ν − Y_{ν+1} = Y_{ν−1} − (ν/z) Y_ν` on the slit plane (DLMF 10.6.2).
+* `Complex.besselY_ode`: Bessel's equation for `Y_ν` (DLMF 10.2.1), for every order.
+* `Complex.besselJ_add_one_mul_besselY_sub`, `Complex.besselJ_mul_deriv_besselY_sub`:
+  `J_{ν+1} Y_ν − J_ν Y_{ν+1} = 2/(πz)` and the Wronskian `𝒲{J_ν, Y_ν} = 2/(πz)` (DLMF 10.5.2).
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, 10.2.3, 10.2.4 and 10.15.5,
-  <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.15>.
+* *NIST Digital Library of Mathematical Functions*, 10.2.3, 10.2.4, 10.5.2, 10.6.1, 10.6.2 and
+  10.15.5, <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.5>,
+  <https://dlmf.nist.gov/10.6>, <https://dlmf.nist.gov/10.15>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, (5.03)–(5.05).
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
   (4.5.5)–(4.5.6).
+
+The recurrences, the derivative and the Wronskian of `Y_ν` are adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Bessel/Basic/WeberAndHankel.lean`
+(`besselY_add_sub`, `hasDerivAt_besselY`, `besselY_ode_all`, `besselJ_succ_mul_besselY_sub`,
+`wronskian_besselJ_besselY`); the integer-order derivative is proved here by exchanging partial
+derivatives instead of a uniform limit.
 -/
 
 public section
@@ -93,6 +116,16 @@ theorem besselY_zero_left (z : ℂ) :
   rw [← Int.cast_zero, besselY_intCast]
   simp only [Int.cast_zero, neg_zero, zpow_zero, one_mul]
   ring
+
+/-- `Y_ν(0) = 0` for every order `ν`, a value of the junk conventions at `z = 0`. -/
+@[simp]
+theorem besselY_zero_right (ν : ℂ) : besselY ν 0 = 0 := by
+  by_cases hν : ∃ n : ℤ, (n : ℂ) = ν
+  · obtain ⟨n, rfl⟩ := hν
+    simp [besselY_intCast, deriv_besselJ_left_zero]
+  · push Not at hν
+    have h₀ : ν ≠ 0 := fun h => hν 0 (by simp [h])
+    simp [besselY_eq_div_sin (fun n h => hν n h.symm), besselJ_zero, h₀]
 
 /-- The derivative of `μ ↦ sin μπ`, the denominator of DLMF 10.2.3. -/
 private theorem hasDerivAt_sin_mul_pi (x : ℂ) :
@@ -184,5 +217,139 @@ theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPl
     intro z hz
     exact (((analyticAt_besselJ ν hz).mul analyticAt_const).sub
       (analyticAt_besselJ (-ν) hz)).div_const
+
+/-! ### Recurrences and the derivative of `Y_ν` -/
+
+/-- `sin νπ ≠ 0` off the integers. -/
+private theorem sin_mul_pi_ne_zero {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) : sin (ν * π) ≠ 0 := fun h => by
+  obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp h
+  exact hν n (mul_right_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero) hn)
+
+/-- If `ν` is not an integer, neither is `ν + 1`. -/
+private theorem add_one_ne_intCast {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (n : ℤ) : ν + 1 ≠ n :=
+  fun h => hν (n - 1) (by push_cast; linear_combination h)
+
+/-- If `ν` is not an integer, neither is `ν − 1`. -/
+private theorem sub_one_ne_intCast {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (n : ℤ) : ν - 1 ≠ n :=
+  fun h => hν (n + 1) (by push_cast; linear_combination h)
+
+/-- The first identity of DLMF 10.6.1 for `Y_ν`: `Y_{ν−1}(z) + Y_{ν+1}(z) = (2ν/z) Y_ν(z)` for
+every `z` and every order `ν`. -/
+theorem besselY_sub_one_add_besselY_add_one (ν z : ℂ) :
+    besselY (ν - 1) z + besselY (ν + 1) z = 2 * ν / z * besselY ν z := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp [besselY_zero_right]
+  have hY := (differentiable_besselY_left hz).continuous
+  refine congrFun (Continuous.ext_on
+    (f := fun ν => besselY (ν - 1) z + besselY (ν + 1) z) (g := fun ν => 2 * ν / z * besselY ν z)
+    dense_integerComplement
+    ((hY.comp (continuous_sub_right 1)).add (hY.comp (continuous_id.add continuous_const)))
+    (((continuous_const.mul continuous_id).div_const z).mul hY) fun ν hν' => ?_) ν
+  have hν : ∀ n : ℤ, ν ≠ n := fun n h => hν' ⟨n, h.symm⟩
+  have hJ₁ := besselJ_sub_one_add_besselJ_add_one ν hz
+  have hJ₂ := besselJ_sub_one_add_besselJ_add_one (-ν) hz
+  simp only [besselY_eq_div_sin hν, besselY_eq_div_sin (sub_one_ne_intCast hν),
+    besselY_eq_div_sin (add_one_ne_intCast hν), sub_mul, add_mul, one_mul, cos_sub_pi,
+    cos_add_pi, sin_sub_pi, sin_add_pi, neg_sub', sub_neg_eq_add, neg_add']
+  linear_combination (cos (ν * π) / sin (ν * π)) * hJ₁ + (1 / sin (ν * π)) * hJ₂
+
+/-- The derivative of `Y_n` at an integer order `n`. -/
+private theorem hasDerivAt_besselY_intCast (n : ℤ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (besselY n) (n / z * besselY n z - besselY (n + 1) z) z := by
+  refine (((hasDerivAt_deriv_besselJ_left n hz).add
+    ((hasDerivAt_deriv_besselJ_left (-n) hz).const_mul ((-1 : ℂ) ^ n))).div_const
+      (π : ℂ)).congr_deriv ?_ |>.congr_of_eventuallyEq (Eventually.of_forall (besselY_intCast n))
+  have hrec := deriv_besselJ_left_sub_one_add_add_one z (-n)
+  have hJ := besselJ_neg_int n z
+  have hs : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
+    rw [← zpow_natCast, ← zpow_mul]
+    exact (even_two.mul_left n).neg_one_zpow
+  rw [show (n : ℂ) + 1 = ((n + 1 : ℤ) : ℂ) by push_cast; ring, besselY_intCast, besselY_intCast,
+    zpow_add_one₀ (by norm_num : (-1 : ℂ) ≠ 0)]
+  push_cast
+  rw [show -((n : ℂ) + 1) = -n - 1 by ring]
+  linear_combination (-(-1 : ℂ) ^ n / π) * hrec - ((-1 : ℂ) ^ n / (π * z)) * hJ -
+    (besselJ n z / (π * z)) * hs
+
+/-- The derivative of the Bessel function of the second kind on the slit plane, for every order:
+`Y_ν′(z) = (ν / z) Y_ν(z) − Y_{ν+1}(z)`. -/
+theorem hasDerivAt_besselY (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (besselY ν) (ν / z * besselY ν z - besselY (ν + 1) z) z := by
+  by_cases hν : ∃ n : ℤ, (n : ℂ) = ν
+  · obtain ⟨n, rfl⟩ := hν
+    exact hasDerivAt_besselY_intCast n hz
+  · push Not at hν
+    have hν' : ∀ n : ℤ, ν ≠ n := fun n h => hν n h.symm
+    refine ((((hasDerivAt_besselJ ν hz).mul_const (cos (ν * π))).sub
+      (hasDerivAt_besselJ' (-ν) hz)).div_const (sin (ν * π))).congr_deriv ?_
+      |>.congr_of_eventuallyEq (Eventually.of_forall (besselY_eq_div_sin hν'))
+    simp only [besselY_eq_div_sin hν', besselY_eq_div_sin (add_one_ne_intCast hν'), add_mul,
+      one_mul, cos_add_pi, sin_add_pi, neg_add']
+    ring
+
+/-- The derivative of the Bessel function of the second kind on the slit plane, in the form
+`Y_ν′(z) = Y_{ν−1}(z) − (ν / z) Y_ν(z)`. -/
+theorem hasDerivAt_besselY' (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (besselY ν) (besselY (ν - 1) z - ν / z * besselY ν z) z := by
+  refine (hasDerivAt_besselY ν hz).congr_deriv ?_
+  linear_combination -besselY_sub_one_add_besselY_add_one ν z
+
+/-- The derivative of the Bessel function of the second kind on the slit plane, as a value of
+`deriv`: `Y_ν′(z) = (ν / z) Y_ν(z) − Y_{ν+1}(z)`. -/
+theorem deriv_besselY (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv (besselY ν) z = ν / z * besselY ν z - besselY (ν + 1) z :=
+  (hasDerivAt_besselY ν hz).deriv
+
+/-- The second identity of DLMF 10.6.1 for `Y_ν`: `Y_{ν−1}(z) − Y_{ν+1}(z) = 2 Y_ν′(z)` on the
+slit plane. -/
+theorem besselY_sub_one_sub_besselY_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    besselY (ν - 1) z - besselY (ν + 1) z = 2 * deriv (besselY ν) z := by
+  rw [deriv_besselY ν hz]
+  linear_combination besselY_sub_one_add_besselY_add_one ν z
+
+/-- Bessel's equation (DLMF 10.2.1) for `Y_ν`: on the slit plane,
+`z² Y_ν''(z) + z Y_ν′(z) + (z² − ν²) Y_ν(z) = 0`, for every complex order `ν`. -/
+theorem besselY_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    z ^ 2 * deriv^[2] (besselY ν) z + z * deriv (besselY ν) z + (z ^ 2 - ν ^ 2) * besselY ν z =
+      0 := by
+  have hY₁ := hasDerivAt_besselY' (ν + 1) hz
+  rw [add_sub_cancel_right] at hY₁
+  exact bessel_ode_of_hasDerivAt
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_besselY ν hw) hY₁
+
+/-! ### The Wronskian of `J_ν` and `Y_ν` -/
+
+/-- The cross product `J_{ν+1}(z) Y_ν(z) − J_ν(z) Y_{ν+1}(z) = 2/(πz)`, for every order `ν`; at
+`z = 0` both sides vanish. -/
+theorem besselJ_add_one_mul_besselY_sub (ν z : ℂ) :
+    besselJ (ν + 1) z * besselY ν z - besselJ ν z * besselY (ν + 1) z = 2 / (π * z) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp [besselY_zero_right]
+  have hJ := differentiable_besselJ_left hz
+  have hY := differentiable_besselY_left hz
+  refine congrFun (Continuous.ext_on
+    (f := fun ν => besselJ (ν + 1) z * besselY ν z - besselJ ν z * besselY (ν + 1) z)
+    (g := fun _ => 2 / (π * z)) dense_integerComplement
+    (((hJ.continuous.comp (continuous_id.add continuous_const)).mul hY.continuous).sub
+      (hJ.continuous.mul (hY.continuous.comp (continuous_id.add continuous_const))))
+    continuous_const fun ν hν' => ?_) ν
+  have hν : ∀ n : ℤ, ν ≠ n := fun n h => hν' ⟨n, h.symm⟩
+  have hs := sin_mul_pi_ne_zero hν
+  have h := besselJ_mul_besselJ_neg_sub_one_add ν z
+  simp only [besselY_eq_div_sin hν, besselY_eq_div_sin (add_one_ne_intCast hν), add_mul,
+    one_mul, cos_add_pi, sin_add_pi, neg_add']
+  calc _ = -(besselJ ν z * besselJ (-ν - 1) z + besselJ (ν + 1) z * besselJ (-ν) z) /
+        sin (ν * π) := by ring
+    _ = 2 / (π * z) := by
+      rw [h]
+      field_simp
+
+/-- **DLMF 10.5.2**, the Wronskian `𝒲{J_ν, Y_ν} = J_ν Y′_ν − J′_ν Y_ν = 2/(πz)` on the slit plane,
+for every order `ν`. -/
+theorem besselJ_mul_deriv_besselY_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    besselJ ν z * deriv (besselY ν) z - deriv (besselJ ν) z * besselY ν z = 2 / (π * z) := by
+  rw [deriv_besselY ν hz, deriv_besselJ ν hz,
+    ← besselJ_add_one_mul_besselY_sub ν z]
+  ring
 
 end Complex

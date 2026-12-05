@@ -58,6 +58,8 @@ with no condition on the lower parameters.
   termwise differentiated series.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton` — the derivative of `₀F₁(; b; z)` is
   `₀F₁(; b + 1; z)`, the `a = 0`, `b = {b}` case of Mathlib's `Complex.hasDerivAt_regularizedHGFun`.
+* `Complex.regularizedHGFun_zero_singleton_mul_sub_mul` — the product identity
+  `𝐅(ν + 1; x) 𝐅(−ν; x) − x 𝐅(ν + 2; x) 𝐅(1 − ν; x) = −sin(πν)/π` for the regularized `₀F₁`.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_sq` — the derivative of
   `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`.
 * `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
@@ -248,6 +250,38 @@ theorem hasSum_deriv_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.car
 theorem hasDerivAt_regularizedHGFun_zero_singleton (b z : ℂ) :
     HasDerivAt (regularizedHGFun 0 {b}) (regularizedHGFun 0 {b + 1} z) z := by
   simpa using hasDerivAt_regularizedHGFun (a := 0) (b := {b}) (z := z) (by simp)
+
+open scoped Real in
+/-- The product identity `𝐅(ν + 1; x) 𝐅(−ν; x) − x 𝐅(ν + 2; x) 𝐅(1 − ν; x) = −sin(πν)/π` for the
+regularized `𝐅(b; x) = ₀F₁(; b; x)`, for all complex `ν` and `x`: the left side is constant in `x`,
+with value `Γ(ν + 1)⁻¹ Γ(−ν)⁻¹` at `x = 0`. -/
+theorem regularizedHGFun_zero_singleton_mul_sub_mul (ν x : ℂ) :
+    regularizedHGFun 0 {ν + 1} x * regularizedHGFun 0 {-ν} x -
+      x * (regularizedHGFun 0 {ν + 2} x * regularizedHGFun 0 {1 - ν} x) = -(sin (π * ν) / π) := by
+  have hd := hasDerivAt_regularizedHGFun_zero_singleton
+  have hΦ (w : ℂ) : HasDerivAt (fun x => regularizedHGFun 0 {ν + 1} x *
+      regularizedHGFun 0 {-ν} x - x * (regularizedHGFun 0 {ν + 2} x *
+        regularizedHGFun 0 {1 - ν} x)) 0 w := by
+    have h := ((hd (ν + 1) w).mul (hd (-ν) w)).sub
+      ((hasDerivAt_id' w).mul ((hd (ν + 2) w).mul (hd (1 - ν) w)))
+    have c₁ := regularizedHGFun_zero_singleton_eq_mul_add_mul (ν + 1) w
+    have c₂ := regularizedHGFun_zero_singleton_eq_mul_add_mul (-ν) w
+    rw [show ν + 1 + 1 = ν + 2 by ring, show ν + 2 + 1 = ν + 1 + 2 by ring,
+      show -ν + 1 = 1 - ν by ring, show 1 - ν + 1 = -ν + 2 by ring] at h
+    simp only [Pi.mul_apply] at h
+    rw [show ν + 1 + 1 = ν + 2 by ring] at c₁
+    rw [show -ν + 1 = 1 - ν by ring] at c₂
+    refine h.congr_deriv ?_
+    linear_combination regularizedHGFun 0 {ν + 2} w * c₂ + regularizedHGFun 0 {1 - ν} w * c₁
+  have hconst := is_const_of_deriv_eq_zero (fun w => (hΦ w).differentiableAt)
+    (fun w => (hΦ w).deriv) x 0
+  beta_reduce at hconst
+  rw [hconst]
+  simp only [zero_mul, sub_zero, regularizedHGFun_zero, regularizedHGFunCoeff_zero_singleton,
+    Nat.factorial_zero, Nat.cast_one, one_mul, Nat.cast_zero, add_zero]
+  have h := Gamma_mul_Gamma_one_sub (-ν)
+  rw [show 1 - -ν = ν + 1 by ring, mul_neg, sin_neg] at h
+  rw [← mul_inv, mul_comm, h, inv_div, neg_div]
 
 /-- For all complex `c`, `ν` and `w`, the product `w ^ ν ₀F₁(; ν + 1; c w²)` is the sum of the
 series `∑ⱼ cʲ w ^ (2 j + ν) / (j! Γ(j + ν + 1))`, with the principal complex power, including at
