@@ -105,16 +105,6 @@ theorem mk_eq_mk_iff_homothetic {I J : O.nonzeroFractionalIdeals} {L L' : Period
     obtain ⟨x, -, hx⟩ := exists_eq_spanSingleton_mul_of_lattice_eq_smul hL hL' c hc
     exact ⟨x, hx⟩
 
-/-- A nonreal embedding takes a nonreal value on every order: `K` is the fraction field of `O`, so
-if `σ` were real on `O` it would be real on `K`. -/
-private lemma exists_mem_im_ne_zero (hσ : ¬ ComplexEmbedding.IsReal σ) (O : NumberFieldOrder K) :
-    ∃ x ∈ O.toSubalgebra, (σ x).im ≠ 0 := by
-  by_contra! h
-  refine hσ (ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun y ↦ ?_))
-  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := O.toSubalgebra) y
-  rw [ComplexEmbedding.conjugate_coe_eq, Complex.conj_eq_iff_im]
-  simp [Complex.div_im, h _ a.property, h _ b.property]
-
 /-- **Every lattice with complex multiplication by `O` comes from a proper ideal.** If the
 multiplier ring of `L` is `σ(O)`, then a rescaling of the lattice of `L` is `σ(I)` for a proper
 fractional ideal `I` of `O`. -/
@@ -123,7 +113,9 @@ theorem exists_isProper_lattice_smul_eq (hσ : ¬ ComplexEmbedding.IsReal σ) {L
     ∃ I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K, O.IsProperFractionalIdeal I ∧
       ∃ c : ℂˣ, ((c • L).lattice : Set ℂ) = σ '' I := by
   -- An element `x` of `O` with a non-real image.
-  obtain ⟨x, hxO, him⟩ := exists_mem_im_ne_zero hσ O
+  obtain ⟨⟨x, hxO⟩, him⟩ :=
+    TauCeti.NumberField.exists_im_algebraMap_ne_zero_of_not_isReal O.toSubalgebra hσ
+  replace him : (σ x).im ≠ 0 := him
   -- Rescale `L` to the lattice `ℤ + ℤ τ`.
   set c := Units.mk0 L.ω₁⁻¹ (inv_ne_zero L.ω₁_ne_zero)
   set L' := c • L
