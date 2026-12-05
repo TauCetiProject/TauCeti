@@ -126,42 +126,6 @@ theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) →
   exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
     measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
 
-/-- **The columns of the Green kernel are bounded in `L¹(B)` uniformly in `y ∈ B`.** For
-`y ∈ B` and `‖z‖ = 2`, the `L¹(B)` norm of `G(·, y)` is at most
-`‖Φ‖_{L¹(ball 0 2)} + |Φ(z)| |B|`. -/
-theorem setLIntegral_enorm_ballGreenKernel_le {y z : EuclideanSpace ℝ (Fin (n + 1))}
-    (hy : y ∈ ball 0 1) (hz : ‖z‖ = 2) :
-    ∫⁻ x in ball 0 1, ‖ballGreenKernel (n + 1) x y‖ₑ ≤
-      (∫⁻ t, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-        (newtonianKernel (n + 1)) t‖ₑ) +
-        ‖newtonianKernel (n + 1) z‖ₑ * volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-  have hle : ∀ᵐ x ∂volume.restrict (ball 0 1), ‖ballGreenKernel (n + 1) x y‖ₑ ≤
-      ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator (newtonianKernel (n + 1))
-        (y - x)‖ₑ + ‖newtonianKernel (n + 1) z‖ₑ := by
-    have hy' : ∀ᵐ x ∂volume.restrict (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1), x ≠ y :=
-      ae_restrict_of_ae (ae_iff.2 (by simp))
-    filter_upwards [hy', ae_restrict_mem measurableSet_ball] with x hxy hx
-    have hyx : y - x ∈ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2 := by
-      rw [mem_ball_zero_iff] at hx hy ⊢
-      exact (norm_sub_le y x).trans_lt (by linarith)
-    rw [indicator_of_mem hyx, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-      ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal (abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx)
-      (mem_ball_zero_iff.1 hy) hxy.symm hz)
-  calc ∫⁻ x in ball 0 1, ‖ballGreenKernel (n + 1) x y‖ₑ
-      ≤ ∫⁻ x in ball 0 1, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-          (newtonianKernel (n + 1)) (y - x)‖ₑ + ‖newtonianKernel (n + 1) z‖ₑ :=
-        lintegral_mono_ae hle
-    _ ≤ (∫⁻ x, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-          (newtonianKernel (n + 1)) (y - x)‖ₑ) +
-          ‖newtonianKernel (n + 1) z‖ₑ * volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-        rw [lintegral_add_right _ measurable_const, setLIntegral_const]
-        exact add_le_add (setLIntegral_le_lintegral _ _) le_rfl
-    _ = _ := by
-        rw [lintegral_sub_left_eq_self
-          (fun t ↦ ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-            (newtonianKernel (n + 1)) t‖ₑ)]
-
 end Integrals
 
 /-! ### The harmonic correction for data supported in the ball -/
