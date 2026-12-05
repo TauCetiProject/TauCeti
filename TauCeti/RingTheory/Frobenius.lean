@@ -207,7 +207,8 @@ theorem not_inv {G : Type*} [Group G] [MulSemiringAction G S] [SMulCommClass G R
     exact (Ideal.IsPrime.ne_top inferInstance) (Ideal.Quotient.subsingleton_iff.mp this)
   have hge : 2 ≤ q * q := by
     have := hσ.card_pos
-    nlinarith [show 2 ≤ q by omega]
+    have hq : 2 ≤ q := by omega
+    nlinarith
   -- The roots of the nonzero polynomial `X ^ (q * q) - X` form a finite set.
   have hfin := Polynomial.finite_setOfPred_isRoot
     (Polynomial.X_pow_sub_X_ne_zero (R := S ⧸ Q) (n := q * q) hge)
