@@ -74,6 +74,9 @@ is, when the relative Alexander grading is independent of the chosen domain.
   order exactly when the periodic Alexander values do not vanish.
 * `TauCeti.HeegaardRegionSystem.knotEpsilon_eq_relativeAlexanderGrading_smul`: when a domain
   joins `x` to `y`, `ε(x, y) = A(x, y) μ`.
+* `TauCeti.HeegaardRegionSystem.coe_relativeAlexanderGrading_eq_of_knotEpsilon_eq`: when `w` and
+  `z` lie in different regions, `ε(x, y) = k μ` gives `A(x, y) ≡ k` modulo the periodic Alexander
+  values.
 * `TauCeti.HeegaardRegionSystem.knotEpsilon_eq_zero_of_mem_hatDomains`: the domains counted by
   the hat differential join generators with the same class.
 
@@ -419,19 +422,26 @@ theorem knotEpsilon_eq_relativeAlexanderGrading_smul (h : H.epsilon x y = 0) :
   exact zsmul_knotMeridian_eq_zsmul_of_sub_mem <|
     QuotientAddGroup.eq_iff_sub_mem.mp (hD.coe_relativeAlexanderGrading_eq (w := w) (z := z)).symm
 
+/-- When `w` and `z` lie in different regions, a class `ε(x, y) = k μ` determines the relative
+Alexander grading modulo the periodic Alexander values: `A(x, y) ≡ k`. Such generators are joined
+by a domain, since `ε(x, y)` then vanishes in `CurveHomology`. -/
+theorem coe_relativeAlexanderGrading_eq_of_knotEpsilon_eq (hwz : H.basepoint w ≠ H.basepoint z)
+    {k : ℤ} (hk : H.knotEpsilon w z x y = k • H.knotMeridian w z) :
+    (H.relativeAlexanderGrading w z x y : ℤ ⧸ H.periodicAlexanderValues w z) = k := by
+  have h : H.epsilon x y = 0 := by
+    rw [← KnotCurveHomology.toCurveHomology_knotEpsilon (w := w) (z := z), hk, map_zsmul,
+      KnotCurveHomology.toCurveHomology_knotMeridian, smul_zero]
+  rw [knotEpsilon_eq_relativeAlexanderGrading_smul h, zsmul_knotMeridian_eq_zsmul_iff hwz] at hk
+  exact QuotientAddGroup.eq_iff_sub_mem.mpr hk
+
 /-- When `w` and `z` lie in different regions and the periodic Alexander values vanish, a class
-`ε(x, y) = k μ` determines the relative Alexander grading `A(x, y) = k`. Such generators are
-joined by a domain, since `ε(x, y)` then vanishes in `CurveHomology`. -/
+`ε(x, y) = k μ` determines the relative Alexander grading `A(x, y) = k`. -/
 theorem relativeAlexanderGrading_eq_of_knotEpsilon_eq (hwz : H.basepoint w ≠ H.basepoint z)
     (hA : H.periodicAlexanderValues w z = ⊥) {k : ℤ}
     (hk : H.knotEpsilon w z x y = k • H.knotMeridian w z) :
     H.relativeAlexanderGrading w z x y = k := by
-  have h : H.epsilon x y = 0 := by
-    rw [← KnotCurveHomology.toCurveHomology_knotEpsilon (w := w) (z := z), hk, map_zsmul,
-      KnotCurveHomology.toCurveHomology_knotMeridian, smul_zero]
-  rw [knotEpsilon_eq_relativeAlexanderGrading_smul h, zsmul_knotMeridian_eq_zsmul_iff hwz, hA,
-    AddSubgroup.mem_bot, sub_eq_zero] at hk
-  exact hk
+  have h := coe_relativeAlexanderGrading_eq_of_knotEpsilon_eq hwz hk
+  rwa [QuotientAddGroup.eq_iff_sub_mem, hA, AddSubgroup.mem_bot, sub_eq_zero] at h
 
 section Hat
 
