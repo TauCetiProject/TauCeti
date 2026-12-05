@@ -57,7 +57,8 @@ The inclusion of the truncation induces the inclusion of these partial coproduct
 one (`homologyMap_twistedCochainComplexMap_ιTruncLE_comp_twistedHomologyLaurentPolynomialIso_hom`,
 in the namespace `TauCeti.TwistingCocycle`), so they increase to it as `k → ∞`. In the homological
 grading of DG local systems, the good truncation `τ_{≥ m}` of `⊕_k R[k]` is `R` in each degree
-`≥ m`, and in degree `n` its twisted homology is the classical homology in degrees at most `n - m`.
+`≥ m`, and in degree `n` its twisted homology is the sum of the homology of the augmented complex
+`𝒦_ε` in degrees at most `n - m`.
 This is the passage from coefficients with homology bounded below to arbitrary coefficients, in
 an example where both ends are computed.
 
@@ -186,9 +187,7 @@ augmented matrix. -/
 theorem op_m_smul_truncLE_laurentPolynomial (k : ℤ) (x y : P) (α : (𝓛').truncLE h𝒜 k) :
     op (m.m x y) • α = m.augmentedMatrix e x y • α :=
   ((𝓛').truncLEEquiv h𝒜 k).injective <| Subtype.ext <| by
-    rw [LinearEquiv.map_smul, Submodule.coe_smul,
-      ← LinearEquiv.coe_toLinearMap, LinearMap.map_smul_of_tower, Submodule.coe_smul_of_tower]
-    exact m.op_m_smul_laurentPolynomial e x y _
+    simp [LinearMapClass.map_smul_of_tower ((𝓛').truncLEEquiv h𝒜 k)]
 
 /-- The Künneth map of the truncation `τ^{≤ k}` of `⊕_k R[k]` with any cochain complex is an
 isomorphism: the differential of the truncation vanishes and its terms are flat. -/

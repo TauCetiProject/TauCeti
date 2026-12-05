@@ -180,46 +180,11 @@ variable (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
 /-- `⊕_k R[k]`, restricted along the augmentation, as a bundled DG right module. -/
 local notation "𝓛'" => DGRightModuleCat.of (isDGRightModule_laurentPolynomial e)
 
-/-- The differential of the truncation `τ^{≤ k}` of `⊕_k R[k]` vanishes, as that of `⊕_k R[k]`
-does. -/
-private theorem truncLE_laurentPolynomial_differential (k : ℤ) :
-    ((𝓛').truncLE h𝒜 k).differential = 0 := by
-  refine LinearMap.ext fun x ↦ ((𝓛').truncLEEquiv h𝒜 k).injective (Subtype.ext ?_)
-  rw [coe_truncLEEquiv_differential, LinearMap.zero_apply, map_zero, ZeroMemClass.coe_zero]
-  exact LinearMap.congr_fun (IsDGRightModule.restrictScalarsDifferential_zero e : δ = 0) _
-
 /-- The differential of the truncation `τ^{≤ k}` of `⊕_k R[k]` vanishes. -/
 theorem truncLE_laurentPolynomial_d_eq_zero (k p q : ℤ) :
     ((𝓛').truncLE h𝒜 k).toCochainComplex.d p q = 0 :=
-  gradedCochainComplex_d_eq_zero_of_eq_zero (e.truncLE_laurentPolynomial_differential h𝒜 k) _ _
-
-/-- In degrees `p ≤ k`, the inclusion of the truncation `τ^{≤ k}` of `⊕_k R[k]` is bijective: every
-element of degree `p ≤ k` is a cycle, since the differential vanishes. -/
-private theorem bijective_toCochainMap_ιTruncLE_f {k p : ℤ} (hp : p ≤ k) :
-    Function.Bijective ((toCochainMap ((𝓛').ιTruncLE h𝒜 k)).f p).hom := by
-  refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
-  · refine (gradedCochainComplexXEquiv p).injective (Subtype.ext ((𝓛').ιTruncLE_injective k ?_))
-    rw [← toCochainMap_f_apply, ← toCochainMap_f_apply, hxy]
-  · have hy := (gradedCochainComplexXEquiv p y).property
-    have hτ := (mem_truncLESubmodule_iff_of_mem (h𝒜 := h𝒜) (m := k) hy).2
-      ⟨fun h ↦ absurd hp (not_le.2 h), fun _ ↦
-        LinearMap.congr_fun (IsDGRightModule.restrictScalarsDifferential_zero e : δ = 0) _⟩
-    refine ⟨(gradedCochainComplexXEquiv p).symm
-      ⟨((𝓛').truncLEEquiv h𝒜 k).symm ⟨_, hτ⟩, ?_⟩, ?_⟩
-    · rw [mem_truncLE_grading, LinearEquiv.apply_symm_apply]
-      exact hy
-    · refine (gradedCochainComplexXEquiv p).injective (Subtype.ext ?_)
-      rw [toCochainMap_f_apply, LinearEquiv.apply_symm_apply, ιTruncLE_apply,
-        LinearEquiv.apply_symm_apply]
-
-/-- In degrees `p > k`, the truncation `τ^{≤ k}` of `⊕_k R[k]` vanishes. -/
-private theorem truncLE_laurentPolynomial_X_eq_zero {k p : ℤ} (hp : k < p)
-    (x : ((𝓛').truncLE h𝒜 k).toCochainComplex.X p) : x = 0 := by
-  have hx := (gradedCochainComplexXEquiv p x).property
-  rw [mem_truncLE_grading] at hx
-  have h0 := ((mem_truncLESubmodule_iff_of_mem hx).1 ((𝓛').truncLEEquiv h𝒜 k _).property).1 hp
-  refine (gradedCochainComplexXEquiv p).injective (Subtype.ext ?_)
-  exact ((𝓛').truncLEEquiv h𝒜 k).injective (Subtype.ext (by simpa using h0))
+  gradedCochainComplex_d_eq_zero_of_eq_zero
+    ((𝓛').truncLE_differential_eq_zero (IsDGRightModule.restrictScalarsDifferential_zero e) k) _ _
 
 /-- Every term of the truncation `τ^{≤ k}` of `⊕_k R[k]` is flat: a copy of `R` in degrees `p ≤ k`
 and `0` above. -/
@@ -227,11 +192,10 @@ instance (k p : ℤ) : Module.Flat R (((𝓛').truncLE h𝒜 k).toCochainComplex
   rcases le_or_gt p k with hp | hp
   · have : Module.Flat R ((𝓛').toCochainComplex.X p) :=
       Module.Flat.of_linearEquiv (gradedCochainComplexXEquiv p)
-    exact Module.Flat.of_linearEquiv
-      (LinearEquiv.ofBijective _ (e.bijective_toCochainMap_ιTruncLE_f h𝒜 hp))
-  · have : Subsingleton (((𝓛').truncLE h𝒜 k).toCochainComplex.X p) :=
-      ⟨fun x y ↦ (e.truncLE_laurentPolynomial_X_eq_zero h𝒜 hp x).trans
-        (e.truncLE_laurentPolynomial_X_eq_zero h𝒜 hp y).symm⟩
+    exact Module.Flat.of_linearEquiv (LinearEquiv.ofBijective _
+      ((𝓛').bijective_toCochainMap_ιTruncLE_f (IsDGRightModule.restrictScalarsDifferential_zero e)
+        hp))
+  · have := (𝓛').subsingleton_truncLE_toCochainComplex_X (h𝒜 := h𝒜) hp
     infer_instance
 
 /-- **In degrees `p ≤ k` the truncation `τ^{≤ k}` of `⊕_k R[k]` has the cohomology of `⊕_k R[k]`**:
@@ -239,7 +203,9 @@ its inclusion induces an isomorphism on cohomology in degree `p`. -/
 theorem isIso_homologyMap_toCochainMap_ιTruncLE_laurentPolynomial {k p : ℤ} (hp : p ≤ k) :
     IsIso (homologyMap (toCochainMap ((𝓛').ιTruncLE h𝒜 k)) p) := by
   have : IsIso ((toCochainMap ((𝓛').ιTruncLE h𝒜 k)).f p) :=
-    (ConcreteCategory.isIso_iff_bijective _).2 (e.bijective_toCochainMap_ιTruncLE_f h𝒜 hp)
+    (ConcreteCategory.isIso_iff_bijective _).2
+      ((𝓛').bijective_toCochainMap_ιTruncLE_f (IsDGRightModule.restrictScalarsDifferential_zero e)
+        hp)
   -- With zero differentials, the map on cohomology is the map of terms.
   rw [(Iso.eq_inv_comp _).2 (XIsoHomologyOfDEqZero_hom_naturality _ p
     (e.truncLE_laurentPolynomial_d_eq_zero h𝒜 k _ _)
@@ -250,9 +216,7 @@ theorem isIso_homologyMap_toCochainMap_ιTruncLE_laurentPolynomial {k p : ℤ} (
 /-- **The cohomology of the truncation `τ^{≤ k}` of `⊕_k R[k]` vanishes in degrees `p > k`.** -/
 theorem isZero_truncLE_laurentPolynomial_homology {k p : ℤ} (hp : k < p) :
     Limits.IsZero (((𝓛').truncLE h𝒜 k).toCochainComplex.homology p) := by
-  have : Subsingleton (((𝓛').truncLE h𝒜 k).toCochainComplex.X p) :=
-    ⟨fun x y ↦ (e.truncLE_laurentPolynomial_X_eq_zero h𝒜 hp x).trans
-      (e.truncLE_laurentPolynomial_X_eq_zero h𝒜 hp y).symm⟩
+  have := (𝓛').subsingleton_truncLE_toCochainComplex_X (h𝒜 := h𝒜) hp
   exact (ModuleCat.isZero_of_subsingleton _).of_iso (XIsoHomologyOfDEqZero _ p
     (e.truncLE_laurentPolynomial_d_eq_zero h𝒜 k _ _)
     (e.truncLE_laurentPolynomial_d_eq_zero h𝒜 k _ _)).symm
