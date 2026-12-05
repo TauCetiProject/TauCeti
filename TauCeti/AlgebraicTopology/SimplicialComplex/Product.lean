@@ -30,16 +30,18 @@ than two triangles.
 This file constructs the product first for `PreAbstractSimplicialComplex`, then for
 `AbstractSimplicialComplex`. It also supplies the simplicial coordinate projections,
 fixed-coordinate inclusions, and the ordered cylinder obtained by taking the second factor to be
-the standard one-simplex on `Fin 2`. The faces of the ordered cylinder are described explicitly
-as the subsets of staircase simplices, which switch from the initial to the terminal end of the
-interval at one vertex of a face of the base.
+the standard one-simplex on `Fin 2`. For linearly ordered vertices, the faces of the ordered
+cylinder are described explicitly as subsets of staircase simplices, which switch from the
+initial to the terminal end of the interval at one vertex of a face of the base.
 
-The construction is the simplicial product used in collapse arguments. In particular, the ordered
-cylinder is the simplicial model of the product `K × I` in the statement of Zeeman's conjecture
-(`Zeeman`). The definition follows the ordered (staircase) triangulation convention in
-Rourke--Sanderson, *Introduction to Piecewise-Linear Topology*, Chapter 2. No claim about the
-realization of this product is made here; for a product with finitely many faces,
-`Realization.Product.Homeomorph` identifies its realization with the product of realizations.
+For linearly ordered vertex types, this construction is the simplicial product used in collapse
+arguments. In this setting, the ordered cylinder is the simplicial model of `K × I` in the
+statement of Zeeman's conjecture (`Zeeman`). The definition follows the ordered (staircase)
+triangulation convention in Rourke--Sanderson, *Introduction to Piecewise-Linear Topology*,
+Chapter 2. No claim about realization is proved here. For linearly ordered vertex types and
+factors with finitely many faces, `Realization.Product.Homeomorph` identifies the realization of
+the ordered product with the product of realizations. No realization claim is made for arbitrary
+coordinate relations.
 
 ## Main definitions
 
@@ -428,8 +430,8 @@ theorem finite_faces_orderedProd (hK : K.faces.Finite) (hL : L.faces.Finite) :
   rw [orderedProd_toPreAbstractSimplicialComplex]
   exact PreAbstractSimplicialComplex.finite_faces_orderedProd hK hL
 
-/-- The ordered simplicial cylinder on `K`, obtained by taking its ordered product with the
-standard one-simplex on `Fin 2`. -/
+/-- The product of `K` with the standard one-simplex on `Fin 2`, using coordinatewise chains.
+For linearly ordered vertices this is the ordered simplicial cylinder. -/
 def orderedCylinder (K : AbstractSimplicialComplex α) :
     AbstractSimplicialComplex (α × Fin 2) :=
   orderedProd K (⊤ : AbstractSimplicialComplex (Fin 2))
@@ -483,6 +485,36 @@ theorem finite_faces_orderedCylinder (hfin : K.faces.Finite) :
     simpa only [PreAbstractSimplicialComplex.simplex_univ] using
       (PreAbstractSimplicialComplex.finite_faces_simplex (Finset.univ : Finset (Fin 2)))
   exact PreAbstractSimplicialComplex.finite_faces_orderedProd hfin htop
+
+/-- The ordered cylinder of a cone whose apex bounds every vertex of the complex is a cone with
+apex the pair of that vertex and the terminal endpoint of the interval. -/
+theorem isCone_orderedCylinder_of_isCone {v : α}
+    (hK : PreAbstractSimplicialComplex.IsCone K.toPreAbstractSimplicialComplex v)
+    (hv : ∀ w, ({w} : Finset α) ∈ K → w ≤ v) :
+    PreAbstractSimplicialComplex.IsCone
+      K.orderedCylinder.toPreAbstractSimplicialComplex (v, (1 : Fin 2)) := by
+  refine ⟨K.orderedCylinder.singleton_mem _, ?_⟩
+  intro σ hσ
+  rw [orderedCylinder_toPreAbstractSimplicialComplex] at hσ ⊢
+  rw [PreAbstractSimplicialComplex.mem_orderedProd_iff] at hσ ⊢
+  refine ⟨?_, ?_, ?_⟩
+  · simpa only [Finset.image_insert, Prod.fst] using hK.insert_mem hσ.1
+  · exact Finset.image_nonempty.mpr (Finset.insert_nonempty _ _)
+  · rw [Finset.coe_insert]
+    exact hσ.2.2.insert fun p _ _ ↦
+      Or.inr ⟨hv p.1 (K.singleton_mem p.1), Fin.le_last p.2⟩
+
+variable [OrderTop α]
+
+/-- The ordered cylinder of the full abstract simplex is a cone with apex the greatest vertex at
+the terminal endpoint of the interval. -/
+theorem isCone_orderedCylinder_top :
+    PreAbstractSimplicialComplex.IsCone
+      (orderedCylinder (⊤ : AbstractSimplicialComplex α)).toPreAbstractSimplicialComplex
+      (⊤, (1 : Fin 2)) := by
+  apply isCone_orderedCylinder_of_isCone
+  · exact ⟨Finset.singleton_nonempty _, fun _ _ ↦ Finset.insert_nonempty _ _⟩
+  · exact fun _ _ ↦ le_top
 
 end OrderedProd
 
@@ -554,41 +586,12 @@ theorem mem_orderedCylinder_iff_exists_subset_cylinderStaircase {σ : Finset (α
   exact (K.orderedCylinder.isRelLowerSet_faces
     (cylinderStaircase_mem_orderedCylinder hV hk)).2 hσ hne
 
-/-- The ordered cylinder of a cone whose apex bounds every vertex of the complex is a cone with
-apex the pair of that vertex and the terminal endpoint of the interval. -/
-theorem isCone_orderedCylinder_of_isCone {v : α}
-    (hK : PreAbstractSimplicialComplex.IsCone K.toPreAbstractSimplicialComplex v)
-    (hv : ∀ w, ({w} : Finset α) ∈ K → w ≤ v) :
-    PreAbstractSimplicialComplex.IsCone
-      K.orderedCylinder.toPreAbstractSimplicialComplex (v, (1 : Fin 2)) := by
-  refine ⟨K.orderedCylinder.singleton_mem _, ?_⟩
-  intro σ hσ
-  rw [orderedCylinder_toPreAbstractSimplicialComplex] at hσ ⊢
-  rw [PreAbstractSimplicialComplex.mem_orderedProd_iff] at hσ ⊢
-  refine ⟨?_, ?_, ?_⟩
-  · simpa only [Finset.image_insert, Prod.fst] using hK.insert_mem hσ.1
-  · exact Finset.image_nonempty.mpr (Finset.insert_nonempty _ _)
-  · rw [Finset.coe_insert]
-    exact hσ.2.2.insert fun p _ _ ↦
-      Or.inr ⟨hv p.1 (K.singleton_mem p.1), Fin.le_last p.2⟩
-
-variable [OrderTop α]
-
-/-- The ordered cylinder of the full abstract simplex is a cone with apex the greatest vertex at
-the terminal endpoint of the interval. -/
-theorem isCone_orderedCylinder_top :
-    PreAbstractSimplicialComplex.IsCone
-      (orderedCylinder (⊤ : AbstractSimplicialComplex α)).toPreAbstractSimplicialComplex
-      (⊤, (1 : Fin 2)) := by
-  apply isCone_orderedCylinder_of_isCone
-  · exact ⟨Finset.singleton_nonempty _, fun _ _ ↦ Finset.insert_nonempty _ _⟩
-  · exact fun _ _ ↦ le_top
-
 end OrderedCylinderGeometry
 
 section EndpointInclusions
 
-variable [LinearOrder α]
+variable [LE α] [DecidableEq α]
+  [Std.Trichotomous ((· ≤ ·) : α → α → Prop)]
 variable {K : AbstractSimplicialComplex α}
 
 /-- The zero-end copy of a complex is a simplicial subcomplex of its ordered cylinder. -/
