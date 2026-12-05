@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Current.Vacuum.Basic
+public import TauCeti.Algebra.Vertex.NormalOrder
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Algebra.Vertex.Graded
 
@@ -60,7 +61,7 @@ reformulation of the translation property needs `R` to be a `ℚ`-algebra.
   `T^k x₋₁|0⟩ = k! x₋ₖ₋₁|0⟩`.
 * `TauCeti.CurrentAlgebra.lie_vacuumDegreeOperator_ncoeff_currentField` and
   `TauCeti.CurrentAlgebra.lie_vacuumDegreeOperator_vacuumTranslation`: the degree relations.
-* `TauCeti.CurrentAlgebra.ncoeff_normalOrder_currentField_apply_mem_eigenspace_vacuumDegreeOperator`:
+* `ncoeff_normalOrder_currentField_apply_mem_eigenspace_vacuumDegreeOperator`:
   the mode of index `n` of a normally ordered current pair shifts degree by `1 - n`.
 
 ## References
