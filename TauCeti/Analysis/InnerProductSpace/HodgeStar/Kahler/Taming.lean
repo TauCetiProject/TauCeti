@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ComplexLineCone
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Analysis.Convex.Cone.InfDist
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Mass control of approximately positive fields by a taming form
@@ -38,6 +38,8 @@ pairing with `ω` is almost nonnegative, `-(√2 ∫ dist(ξ, positiveCone)) ≤
 (`TauCeti.AlmostComplexStructure.neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm`).
 Hence if that pairing is at most `-a < 0` while the integrated distance is at most `K / √r`, then
 `r ≤ 2 K² / a²` (`TauCeti.AlmostComplexStructure.le_two_mul_sq_div_sq_of_integral_infDist_le`).
+The integrability of the distance to the cone used here holds along any integrable field and for
+any set containing `0` (`MeasureTheory.Integrable.infDist_of_zero_mem`).
 
 In Taubes's analysis of Seiberg–Witten solutions near a pseudoholomorphic curve, the dilated
 curvature currents are approximately positive for the normal linearization `J_N` of the almost
@@ -101,6 +103,16 @@ noncomputable section
 
 open MeasureTheory Metric Module exteriorPower
 open scoped RealInnerProductSpace
+
+/-- **The distance to a set containing `0` is integrable** along an integrable field `ξ`, since it
+is at most `‖ξ‖`. -/
+theorem MeasureTheory.Integrable.infDist_of_zero_mem {F X : Type*} [NormedAddCommGroup F]
+    [MeasurableSpace X] {μ : Measure X} {ξ : X → F} {s : Set F} (hs : (0 : F) ∈ s)
+    (hξ : Integrable ξ μ) : Integrable (fun x ↦ infDist (ξ x) s) μ :=
+  hξ.mono ((continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg infDist_nonneg]
+      exact infDist_le_norm_of_zero_mem hs (ξ x))
 
 namespace TauCeti.AlmostComplexStructure
 

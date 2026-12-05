@@ -8,20 +8,14 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Geometry.Convex.Cone.Pointed
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The distance to a pointed cone
 
-Let `C` be a pointed convex cone in a real normed space. Since `C` contains `0`, the distance to
-`C` is at most the norm, so it is integrable along any integrable field:
-
-* `Metric.infDist_le_norm_of_zero_mem`: `dist(x, C) ≤ ‖x‖` for every set `C` containing `0`;
-* `MeasureTheory.Integrable.infDist_of_zero_mem`: if `ξ` is integrable, so is `x ↦ dist(ξ x, C)`.
-
-Since `C` is closed under addition and under multiplication by nonnegative scalars, the distance
-to `C` is subadditive and positively homogeneous:
+Let `C` be a pointed convex cone in a real normed space. Since `C` is closed under addition and
+under multiplication by nonnegative scalars, the distance to `C` is subadditive and positively
+homogeneous:
 
 * `AddSubmonoidClass.infDist_add_le`: `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, for every
   additive submonoid `C`;
@@ -40,23 +34,6 @@ open Metric
 open scoped Pointwise
 
 variable {E : Type*} [SeminormedAddCommGroup E]
-
-/-- **The distance to a set containing `0` is at most the norm**: `dist(x, s) ≤ ‖x‖`. This applies
-to pointed cones. -/
-theorem Metric.infDist_le_norm_of_zero_mem {s : Set E} (hs : (0 : E) ∈ s) (x : E) :
-    infDist x s ≤ ‖x‖ := by
-  simpa using infDist_le_dist_of_mem hs (x := x)
-
-/-- **The distance to a set containing `0` is integrable** along an integrable field `ξ`, since it
-is at most `‖ξ‖`. -/
-theorem MeasureTheory.Integrable.infDist_of_zero_mem {F X : Type*} [NormedAddCommGroup F]
-    [MeasurableSpace X] {μ : MeasureTheory.Measure X} {ξ : X → F} {s : Set F} (hs : (0 : F) ∈ s)
-    (hξ : MeasureTheory.Integrable ξ μ) :
-    MeasureTheory.Integrable (fun x ↦ infDist (ξ x) s) μ :=
-  hξ.mono ((continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
-    (MeasureTheory.ae_of_all _ fun x ↦ by
-      rw [Real.norm_of_nonneg infDist_nonneg]
-      exact infDist_le_norm_of_zero_mem hs (ξ x))
 
 /-- **The distance to an additive submonoid is subadditive**:
 `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, since `C` is closed under addition. This applies to
