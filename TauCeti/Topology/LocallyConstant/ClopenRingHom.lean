@@ -14,7 +14,7 @@ import Mathlib.Tactic.Abel
 import TauCeti.Topology.LocallyConstant.CharFn
 
 /-!
-# Ring homomorphisms out of locally constant integer functions
+# Ring homomorphisms out of locally constant functions
 
 On a compact space `X` a locally constant function `f : X → ℤ` takes finitely many values, and
 it is the finite sum `f = ∑ n • χ_{f⁻¹{n}}` of its values times the characteristic functions of
@@ -25,17 +25,18 @@ their values on them (`LocallyConstant.addMonoidHom_ext_charFn`,
 
 Conversely, `χ_⊤ = 1`, `χ_{U ∩ V} = χ_U χ_V` and `χ_{Uᶜ} = 1 - χ_U`. Any assignment
 `c : Clopens X → A` into a ring satisfying these three identities, that is, a homomorphism of
-Boolean algebras from the clopen sets to the idempotents of `A`, extends uniquely to a ring
-homomorphism `LocallyConstant X ℤ →+* A` sending `χ_U` to `c U`
-(`LocallyConstant.ringHomOfClopens`), namely `f ↦ ∑ n • c (f⁻¹{n})`. This is how a ring
-homomorphism out of the locally constant integer functions on a prime spectrum is built from
-idempotents, for instance the rank section of projective `K₀`.
+Boolean algebras from the clopen sets to the idempotents of `A`, together with a ring homomorphism
+`ι : R →+* A` whose image commutes with `c`, extends to a ring homomorphism
+`LocallyConstant X R →+* A` sending `χ_U` to `c U` (`LocallyConstant.ringHomOfClopensMap`),
+namely `f ↦ ∑ r, ι r * c (f⁻¹{r})`. Specialising to `ι = Int.castRingHom A` gives
+`LocallyConstant.ringHomOfClopens : LocallyConstant X ℤ →+* A`, `f ↦ ∑ n • c (f⁻¹{n})`.
 
 ## Main definitions
 
-* `LocallyConstant.ringHomOfClopens`: the ring homomorphism `LocallyConstant X ℤ →+* A` induced by
-  a map `c` from clopen sets to `A` with `c ⊤ = 1`, `c (U ⊓ V) = c U * c V` and
-  `c Uᶜ = 1 - c U`.
+* `LocallyConstant.ringHomOfClopensMap`: the ring homomorphism `LocallyConstant X R →+* A` induced
+  by a ring homomorphism `ι : R →+* A` and a map `c` from clopen sets to `A` commuting with `ι`
+  such that `c ⊤ = 1`, `c (U ⊓ V) = c U * c V` and `c Uᶜ = 1 - c U`.
+* `LocallyConstant.ringHomOfClopens`: the `ℤ`-valued specialisation `LocallyConstant X ℤ →+* A`.
 
 ## Main results
 
@@ -44,8 +45,10 @@ idempotents, for instance the rank section of projective `K₀`.
 * `LocallyConstant.addMonoidHom_ext_charFn`, `LocallyConstant.ringHom_ext_charFn`: on a compact
   space, homomorphisms out of `LocallyConstant X ℤ` agreeing on characteristic functions of clopen
   sets are equal.
-* `LocallyConstant.ringHomOfClopens_apply`, `LocallyConstant.ringHomOfClopens_charFn`: the
-  induced ring homomorphism sends `f` to `∑ n • c (f⁻¹{n})`, and `χ_U` to `c U`.
+* `LocallyConstant.ringHomOfClopensMap_apply`, `LocallyConstant.ringHomOfClopensMap_charFn`,
+  `LocallyConstant.ringHomOfClopens_apply`, `LocallyConstant.ringHomOfClopens_charFn`: the
+  induced ring homomorphisms send `f` to `∑ r, ι r * c (f⁻¹{r})` (respectively `∑ n • c (f⁻¹{n})`),
+  and `χ_U` to `c U`.
 -/
 
 public section
@@ -108,9 +111,9 @@ private theorem map_sup_of_inf_eq_bot {U V : Clopens X} (h : U ⊓ V = ⊥) :
 include htop hinf hcompl in
 /-- The values of a Boolean algebra homomorphism into the idempotents on the fibres of a locally
 constant function sum to `1`. -/
-private theorem sum_map_fiberClopens (g : LocallyConstant X ℤ) {s : Finset ℤ}
+private theorem sum_map_fiberClopens {α : Type*} (g : LocallyConstant X α) {s : Finset α}
     (hs : Set.range g ⊆ s) : ∑ m ∈ s, c (g.fiberClopens m) = 1 := by
-  suffices h : ∀ t : Finset ℤ, ∑ m ∈ t, c (g.fiberClopens m) = c (t.sup g.fiberClopens) by
+  suffices h : ∀ t : Finset α, ∑ m ∈ t, c (g.fiberClopens m) = c (t.sup g.fiberClopens) by
     rw [h, ← htop]
     congr 1
     refine eq_top_iff.mpr fun x _ ↦ ?_
@@ -124,71 +127,74 @@ private theorem sum_map_fiberClopens (g : LocallyConstant X ℤ) {s : Finset ℤ
     rw [← Clopens.coe_disjoint, coe_fiberClopens, coe_fiberClopens]
     exact (Set.disjoint_singleton.mpr (by rintro rfl; exact ha hb)).preimage g
 
-/-- The sum `∑ n • c (f⁻¹{n})` over a finite set of integers. -/
-private noncomputable def fiberSum (c : Clopens X → A) (f : LocallyConstant X ℤ) (s : Finset ℤ) :
-    A :=
-  ∑ n ∈ s, n • c (f.fiberClopens n)
+/-- The sum `∑ r ∈ s, ι r * c (f⁻¹{r})` over a finite set of values. -/
+private noncomputable def fiberSum {R : Type*} [Semiring R] (ι : R →+* A) (c : Clopens X → A)
+    (f : LocallyConstant X R) (s : Finset R) : A :=
+  ∑ r ∈ s, ι r * c (f.fiberClopens r)
 
 variable [CompactSpace X]
 
 include htop hcompl in
-/-- The sum `∑ n • c (f⁻¹{n})` does not depend on the finite set of integers, as long as it
+/-- The sum `∑ r ∈ s, ι r * c (f⁻¹{r})` does not depend on the finite set `s`, as long as it
 contains the values of `f`. -/
-private theorem fiberSum_eq_fiberSum (f : LocallyConstant X ℤ) {s t : Finset ℤ}
-    (hs : Set.range f ⊆ s) (ht : Set.range f ⊆ t) : fiberSum c f s = fiberSum c f t := by
-  have key : ∀ s : Finset ℤ, Set.range f ⊆ s →
-      fiberSum c f s = fiberSum c f f.range_finite.toFinset := by
+private theorem fiberSum_eq_fiberSum {R : Type*} [Semiring R] (ι : R →+* A)
+    (f : LocallyConstant X R) {s t : Finset R} (hs : Set.range f ⊆ s) (ht : Set.range f ⊆ t) :
+    fiberSum ι c f s = fiberSum ι c f t := by
+  classical
+  have key : ∀ s : Finset R, Set.range f ⊆ s →
+      fiberSum ι c f s = fiberSum ι c f f.range_finite.toFinset := by
     intro s hs
-    refine (Finset.sum_subset (by simpa using hs) fun n _ hn ↦ ?_).symm
-    have : f.fiberClopens n = ⊥ := eq_bot_iff.mpr fun x hx ↦
-      hn (by simpa using ⟨x, mem_fiberClopens.mp hx⟩)
-    rw [this, map_bot htop hcompl, smul_zero]
+    refine (Finset.sum_subset (by simpa using hs) fun r _ hr ↦ ?_).symm
+    have : f.fiberClopens r = ⊥ := eq_bot_iff.mpr fun x hx ↦
+      hr (by simpa using ⟨x, mem_fiberClopens.mp hx⟩)
+    rw [this, map_bot htop hcompl, mul_zero]
   rw [key s hs, key t ht]
 
-/-- The value of `LocallyConstant.ringHomOfClopens` on `f`: the sum `∑ n • c (f⁻¹{n})` over the
-finitely many values of `f`. -/
-private noncomputable def ringHomOfClopensFun (c : Clopens X → A) (f : LocallyConstant X ℤ) : A :=
-  fiberSum c f f.range_finite.toFinset
+/-- The value of `LocallyConstant.ringHomOfClopensMap` on `f`: the sum `∑ r, ι r * c (f⁻¹{r})`
+over the finitely many values of `f`. -/
+private noncomputable def ringHomOfClopensFun {R : Type*} [Semiring R] (ι : R →+* A)
+    (c : Clopens X → A) (f : LocallyConstant X R) : A :=
+  fiberSum ι c f f.range_finite.toFinset
 
 include htop hcompl in
-private theorem ringHomOfClopensFun_eq (f : LocallyConstant X ℤ) {s : Finset ℤ}
-    (hs : Set.range f ⊆ s) : ringHomOfClopensFun c f = fiberSum c f s :=
-  fiberSum_eq_fiberSum htop hcompl f (by simp) hs
+private theorem ringHomOfClopensFun_eq {R : Type*} [Semiring R] (ι : R →+* A)
+    (f : LocallyConstant X R) {s : Finset R} (hs : Set.range f ⊆ s) :
+    ringHomOfClopensFun ι c f = fiberSum ι c f s :=
+  fiberSum_eq_fiberSum htop hcompl ι f (by simp) hs
 
 include htop hinf hcompl in
 /-- **Pairing of fibres.** If `h x = op (f x) (g x)`, the value of
-`LocallyConstant.ringHomOfClopens` on `h` is the double sum over the fibres of `f` and `g`. This
-is the common step behind additivity and multiplicativity of `LocallyConstant.ringHomOfClopens`. -/
-private theorem ringHomOfClopensFun_eq_sum_sum (op : ℤ → ℤ → ℤ) (f g h : LocallyConstant X ℤ)
-    (hfg : ∀ x, h x = op (f x) (g x)) {s t : Finset ℤ} (hs : Set.range f ⊆ s)
-    (ht : Set.range g ⊆ t) :
-    ringHomOfClopensFun c h =
-      ∑ a ∈ s, ∑ b ∈ t, op a b • (c (f.fiberClopens a) * c (g.fiberClopens b)) := by
-  set u := Finset.image (fun p : ℤ × ℤ ↦ op p.1 p.2) (s ×ˢ t)
+`LocallyConstant.ringHomOfClopensMap` on `h` is the double sum over the fibres of `f` and `g`.
+This is the common step behind additivity and multiplicativity. -/
+private theorem ringHomOfClopensFun_eq_sum_sum {R : Type*} [Semiring R] (ι : R →+* A)
+    (op : R → R → R) (f g h : LocallyConstant X R) (hfg : ∀ x, h x = op (f x) (g x))
+    {s t : Finset R} (hs : Set.range f ⊆ s) (ht : Set.range g ⊆ t) :
+    ringHomOfClopensFun ι c h =
+      ∑ a ∈ s, ∑ b ∈ t, ι (op a b) * (c (f.fiberClopens a) * c (g.fiberClopens b)) := by
+  classical
+  set u := Finset.image (fun p : R × R ↦ op p.1 p.2) (s ×ˢ t)
   have hu : Set.range h ⊆ u := by
     rintro _ ⟨x, rfl⟩
     rw [hfg]
     exact Finset.mem_image_of_mem _ (Finset.mk_mem_product (hs ⟨x, rfl⟩) (ht ⟨x, rfl⟩))
-  rw [ringHomOfClopensFun_eq htop hcompl h hu]
-  -- The fibre of `h` at `k` meets the fibres of `f` at `a` and of `g` at `b` exactly when
-  -- `op a b = k`.
+  rw [ringHomOfClopensFun_eq htop hcompl ι h hu]
   have hfib : ∀ k a b, h.fiberClopens k ⊓ (f.fiberClopens a ⊓ g.fiberClopens b) =
       if op a b = k then f.fiberClopens a ⊓ g.fiberClopens b else ⊥ := by
     intro k a b
     split_ifs with hk <;> ext x <;> simp only [Clopens.coe_inf, coe_fiberClopens, Clopens.coe_bot,
       Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff, hfg] <;> grind
-  calc fiberSum c h u
-      = ∑ k ∈ u, k • (c (h.fiberClopens k) *
+  calc fiberSum ι c h u
+      = ∑ k ∈ u, ι k * (c (h.fiberClopens k) *
           ((∑ a ∈ s, c (f.fiberClopens a)) * ∑ b ∈ t, c (g.fiberClopens b))) := by
         simp_rw [sum_map_fiberClopens htop hinf hcompl f hs,
           sum_map_fiberClopens htop hinf hcompl g ht, mul_one, fiberSum]
     _ = ∑ k ∈ u, ∑ a ∈ s, ∑ b ∈ t,
-          if op a b = k then k • (c (f.fiberClopens a) * c (g.fiberClopens b)) else 0 := by
+          if op a b = k then ι k * (c (f.fiberClopens a) * c (g.fiberClopens b)) else 0 := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        simp_rw [Finset.sum_mul_sum, Finset.mul_sum, Finset.smul_sum, ← hinf, hfib]
+        simp_rw [Finset.sum_mul_sum, Finset.mul_sum, ← hinf, hfib]
         refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
         split_ifs <;> simp [hinf, map_bot htop hcompl]
-    _ = ∑ a ∈ s, ∑ b ∈ t, op a b • (c (f.fiberClopens a) * c (g.fiberClopens b)) := by
+    _ = ∑ a ∈ s, ∑ b ∈ t, ι (op a b) * (c (f.fiberClopens a) * c (g.fiberClopens b)) := by
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun a ha ↦ ?_
         rw [Finset.sum_comm]
@@ -196,61 +202,90 @@ private theorem ringHomOfClopensFun_eq_sum_sum (op : ℤ → ℤ → ℤ) (f g h
         exact Finset.sum_ite_eq_of_mem _ _ _
           (Finset.mem_image_of_mem _ (Finset.mk_mem_product ha hb))
 
+/-- **Ring homomorphisms out of locally constant functions.** On a compact space `X`, a ring
+homomorphism `ι : R →+* A` and a map `c` from the clopen sets of `X` to `A` commuting with `ι` and
+satisfying `c ⊤ = 1`, `c (U ⊓ V) = c U * c V` and `c Uᶜ = 1 - c U` induce the ring homomorphism
+`LocallyConstant X R →+* A`, `f ↦ ∑ r, ι r * c (f⁻¹{r})`, sending `χ_U` to `c U`. -/
+noncomputable def ringHomOfClopensMap {R : Type*} [Semiring R] (ι : R →+* A)
+    (hcomm : ∀ r U, Commute (ι r) (c U)) : LocallyConstant X R →+* A where
+  toFun := ringHomOfClopensFun ι c
+  map_one' := by
+    rw [ringHomOfClopensFun_eq htop hcompl ι 1 (s := {1}) (by simp),
+      fiberSum, Finset.sum_singleton, map_one, one_mul, ← htop]
+    congr 1
+    exact eq_top_iff.mpr fun x _ ↦ mem_fiberClopens.mpr (LocallyConstant.one_apply x)
+  map_mul' f g := by
+    obtain ⟨s, hs⟩ : ∃ s : Finset R, Set.range f ⊆ s := ⟨_, f.range_finite.coe_toFinset.ge⟩
+    obtain ⟨t, ht⟩ : ∃ t : Finset R, Set.range g ⊆ t := ⟨_, g.range_finite.coe_toFinset.ge⟩
+    rw [ringHomOfClopensFun_eq_sum_sum htop hinf hcompl ι (· * ·) f g (f * g) (fun _ ↦ rfl) hs ht,
+      ringHomOfClopensFun_eq htop hcompl ι f hs, ringHomOfClopensFun_eq htop hcompl ι g ht,
+      fiberSum, fiberSum, Finset.sum_mul_sum]
+    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [map_mul, mul_assoc, ← mul_assoc (ι b), (hcomm b _).eq, mul_assoc (c _), ← mul_assoc]
+  map_zero' := by
+    rw [ringHomOfClopensFun_eq htop hcompl ι 0 (s := {0}) (by simp),
+      fiberSum, Finset.sum_singleton, map_zero, zero_mul]
+  map_add' f g := by
+    obtain ⟨s, hs⟩ : ∃ s : Finset R, Set.range f ⊆ s := ⟨_, f.range_finite.coe_toFinset.ge⟩
+    obtain ⟨t, ht⟩ : ∃ t : Finset R, Set.range g ⊆ t := ⟨_, g.range_finite.coe_toFinset.ge⟩
+    rw [ringHomOfClopensFun_eq_sum_sum htop hinf hcompl ι (· + ·) f g (f + g) (fun _ ↦ rfl) hs ht,
+      ringHomOfClopensFun_eq htop hcompl ι f hs, ringHomOfClopensFun_eq htop hcompl ι g ht,
+      fiberSum, fiberSum]
+    simp_rw [map_add, add_mul, Finset.sum_add_distrib]
+    congr 1
+    · refine Finset.sum_congr rfl fun a _ ↦ ?_
+      rw [← Finset.mul_sum, ← Finset.mul_sum, sum_map_fiberClopens htop hinf hcompl g ht, mul_one]
+    · rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun b _ ↦ ?_
+      rw [← Finset.mul_sum, ← Finset.sum_mul, sum_map_fiberClopens htop hinf hcompl f hs, one_mul]
+
+/-- `LocallyConstant.ringHomOfClopensMap` sends `f` to `∑ r ∈ s, ι r * c (f⁻¹{r})`, summed over
+any finite set containing the values of `f`. -/
+theorem ringHomOfClopensMap_apply {R : Type*} [Semiring R] (ι : R →+* A)
+    (hcomm : ∀ r U, Commute (ι r) (c U)) (f : LocallyConstant X R) {s : Finset R}
+    (hs : Set.range f ⊆ s) :
+    ringHomOfClopensMap htop hinf hcompl ι hcomm f = ∑ r ∈ s, ι r * c (f.fiberClopens r) :=
+  ringHomOfClopensFun_eq htop hcompl ι f hs
+
+/-- `LocallyConstant.ringHomOfClopensMap` sends the characteristic function of a clopen set `U` to
+`c U`. -/
+@[simp]
+theorem ringHomOfClopensMap_charFn {R : Type*} [Semiring R] (ι : R →+* A)
+    (hcomm : ∀ r U, Commute (ι r) (c U)) (U : Clopens X) :
+    ringHomOfClopensMap htop hinf hcompl ι hcomm (charFn R U.isClopen) = c U := by
+  classical
+  by_cases h01 : (0 : R) = 1
+  · have : Subsingleton A := subsingleton_of_zero_eq_one (by simpa using congrArg ι h01)
+    exact Subsingleton.elim _ _
+  · have hrange : Set.range (charFn R U.isClopen) ⊆ ({0, 1} : Finset R) := by
+      rintro _ ⟨x, rfl⟩
+      by_cases hx : x ∈ U <;> simp [coe_charFn, hx]
+    have hfib : (charFn R U.isClopen).fiberClopens 1 = U := by
+      ext x
+      by_cases hx : x ∈ U <;> simp [coe_charFn, hx, h01]
+    rw [ringHomOfClopensMap_apply htop hinf hcompl ι hcomm _ hrange, Finset.sum_pair h01,
+      map_zero, zero_mul, zero_add, map_one, one_mul, hfib]
+
 /-- **Ring homomorphisms out of locally constant integer functions.** On a compact space `X`, a
 map `c` from the clopen sets of `X` to a ring with `c ⊤ = 1`, `c (U ⊓ V) = c U * c V` and
 `c Uᶜ = 1 - c U` induces the ring homomorphism `LocallyConstant X ℤ →+* A`,
 `f ↦ ∑ n • c (f⁻¹{n})`, sending the characteristic function of each clopen set `U` to `c U`. -/
-noncomputable def ringHomOfClopens : LocallyConstant X ℤ →+* A where
-  toFun := ringHomOfClopensFun c
-  map_one' := by
-    rw [ringHomOfClopensFun_eq htop hcompl 1 (s := {1}) (by simp),
-      fiberSum, Finset.sum_singleton, one_smul, ← htop]
-    congr 1
-    exact eq_top_iff.mpr fun x _ ↦ mem_fiberClopens.mpr rfl
-  map_mul' f g := by
-    obtain ⟨s, hs⟩ : ∃ s : Finset ℤ, Set.range f ⊆ s := ⟨_, f.range_finite.coe_toFinset.ge⟩
-    obtain ⟨t, ht⟩ : ∃ t : Finset ℤ, Set.range g ⊆ t := ⟨_, g.range_finite.coe_toFinset.ge⟩
-    rw [ringHomOfClopensFun_eq_sum_sum htop hinf hcompl (· * ·) f g (f * g) (fun _ ↦ rfl) hs ht,
-      ringHomOfClopensFun_eq htop hcompl f hs, ringHomOfClopensFun_eq htop hcompl g ht, fiberSum,
-      fiberSum, Finset.sum_mul_sum]
-    simp_rw [smul_mul_smul_comm]
-  map_zero' := by
-    rw [ringHomOfClopensFun_eq htop hcompl 0 (s := {0}) (by simp),
-      fiberSum, Finset.sum_singleton, zero_smul]
-  map_add' f g := by
-    obtain ⟨s, hs⟩ : ∃ s : Finset ℤ, Set.range f ⊆ s := ⟨_, f.range_finite.coe_toFinset.ge⟩
-    obtain ⟨t, ht⟩ : ∃ t : Finset ℤ, Set.range g ⊆ t := ⟨_, g.range_finite.coe_toFinset.ge⟩
-    rw [ringHomOfClopensFun_eq_sum_sum htop hinf hcompl (· + ·) f g (f + g) (fun _ ↦ rfl) hs ht,
-      ringHomOfClopensFun_eq htop hcompl f hs, ringHomOfClopensFun_eq htop hcompl g ht, fiberSum,
-      fiberSum]
-    -- Split `(a + b) • (c_a * c_b)` and sum out the fibres of the other function.
-    simp_rw [add_smul, Finset.sum_add_distrib]
-    congr 1
-    · refine Finset.sum_congr rfl fun a _ ↦ ?_
-      rw [← Finset.smul_sum, ← Finset.mul_sum, sum_map_fiberClopens htop hinf hcompl g ht, mul_one]
-    · rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun b _ ↦ ?_
-      rw [← Finset.smul_sum, ← Finset.sum_mul, sum_map_fiberClopens htop hinf hcompl f hs, one_mul]
+noncomputable def ringHomOfClopens : LocallyConstant X ℤ →+* A :=
+  ringHomOfClopensMap htop hinf hcompl (Int.castRingHom A) fun n U ↦ (Int.commute_cast (c U) n).symm
 
 /-- `LocallyConstant.ringHomOfClopens` sends `f` to `∑ n • c (f⁻¹{n})`, summed over any finite set
 of integers containing the values of `f`. -/
 theorem ringHomOfClopens_apply (f : LocallyConstant X ℤ) {s : Finset ℤ} (hs : Set.range f ⊆ s) :
-    ringHomOfClopens htop hinf hcompl f = ∑ n ∈ s, n • c (f.fiberClopens n) :=
-  ringHomOfClopensFun_eq htop hcompl f hs
+    ringHomOfClopens htop hinf hcompl f = ∑ n ∈ s, n • c (f.fiberClopens n) := by
+  simp_rw [ringHomOfClopens, ringHomOfClopensMap_apply htop hinf hcompl _ _ f hs,
+    Int.coe_castRingHom, zsmul_eq_mul]
 
 /-- `LocallyConstant.ringHomOfClopens` sends the characteristic function of a clopen set `U` to
 `c U`. -/
 @[simp]
 theorem ringHomOfClopens_charFn (U : Clopens X) :
-    ringHomOfClopens htop hinf hcompl (charFn ℤ U.isClopen) = c U := by
-  have hrange : Set.range (charFn ℤ U.isClopen) ⊆ ({0, 1} : Finset ℤ) := by
-    rintro _ ⟨x, rfl⟩
-    by_cases hx : x ∈ U <;> simp [coe_charFn, hx]
-  have hfib : (charFn ℤ U.isClopen).fiberClopens 1 = U := by
-    ext x
-    simp [charFn_eq_one]
-  rw [ringHomOfClopens_apply htop hinf hcompl _ hrange, Finset.sum_pair zero_ne_one, zero_smul,
-    zero_add, one_smul, hfib]
+    ringHomOfClopens htop hinf hcompl (charFn ℤ U.isClopen) = c U :=
+  ringHomOfClopensMap_charFn htop hinf hcompl _ _ U
 
 end RingHomOfClopens
 
