@@ -36,7 +36,9 @@ right derived functor: `F.rightDerivedFunctor ≅ F.mapDerivedCategory`
 (`CategoryTheory.Functor.rightDerivedFunctorIsoMapDerivedCategory`); in particular the right derived
 functor of the identity is the identity (`CategoryTheory.Functor.rightDerivedFunctorIdIso`).
 Isomorphic functors have isomorphic right derived functors
-(`CategoryTheory.NatIso.rightDerivedFunctor`).
+(`CategoryTheory.NatIso.rightDerivedFunctor`). The transformation `F.rightDerivedFunctorUnith`
+commutes with the shifts, and on single complexes it gives the comparison
+`F(X)[n] ⟶ RF(X[n])` (`CategoryTheory.Functor.rightDerivedFunctorSingleUnit`).
 
 Mathlib's `CategoryTheory.Functor.rightDerivedFunctorPlus` is the analogous construction on
 bounded below derived categories, using injective resolutions.
@@ -113,6 +115,57 @@ noncomputable instance : F.rightDerivedFunctor.CommShift ℤ :=
 
 instance : F.rightDerivedFunctor.IsTriangulated :=
   inferInstanceAs (kInjectiveReplacement C ⋙ F.mapHomotopyCategory (.up ℤ) ⋙ Qh).IsTriangulated
+
+/-- The comparison `F(K) ⟶ RF(K)` commutes with the shifts. -/
+instance : NatTrans.CommShift F.rightDerivedFunctorUnith ℤ := by
+  let G := F.mapHomotopyCategory (.up ℤ) ⋙ Qh
+  have e : (kInjectiveReplacementAdjunction C).whiskerRightUnit G = G.leftUnitor.inv ≫
+      whiskerRight (kInjectiveReplacementAdjunction C).unit G ≫ (associator _ _ G).hom := by
+    ext K
+    simp
+  change NatTrans.CommShift ((kInjectiveReplacementAdjunction C).whiskerRightUnit G) ℤ
+  rw [e]
+  infer_instance
+
+/-- The comparison `F(X)[n] ⟶ RF(X[n])` for an object `X` placed in degree `n`: the value of
+`F.rightDerivedFunctorUnith` on the single complex `X[n]`. -/
+def rightDerivedFunctorSingleUnit (n : ℤ) :
+    F ⋙ singleFunctor D n ⟶ singleFunctor C n ⋙ F.rightDerivedFunctor where
+  app X := (singleFunctorIsoCompQ D n).hom.app (F.obj X) ≫ (quotientCompQhIso D).inv.app _ ≫
+    Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map
+      ((F.mapCochainComplexSingleFunctor n).inv.app X)) ≫
+    F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient C (.up ℤ)).obj
+      ((CochainComplex.singleFunctor C n).obj X)) ≫
+    F.rightDerivedFunctor.map ((quotientCompQhIso C).hom.app _ ≫
+      (singleFunctorIsoCompQ C n).inv.app X)
+  naturality X Y f := by
+    have h₁ := (singleFunctorIsoCompQ D n).hom.naturality (F.map f)
+    have h₂ := (quotientCompQhIso D).inv.naturality
+      ((CochainComplex.singleFunctor D n).map (F.map f))
+    have h₃ := (F.mapCochainComplexSingleFunctor n).inv.naturality f
+    have h₄ := F.rightDerivedFunctorUnith.naturality
+      ((HomotopyCategory.quotient C (.up ℤ)).map ((CochainComplex.singleFunctor C n).map f))
+    have h₅ := (quotientCompQhIso C).hom.naturality ((CochainComplex.singleFunctor C n).map f)
+    have h₆ := (singleFunctorIsoCompQ C n).inv.naturality f
+    simp only [Functor.comp_map, Functor.map_comp, Functor.mapHomotopyCategory_map,
+      Category.assoc] at h₁ h₂ h₃ h₄ h₅ h₆ ⊢
+    rw [reassoc_of% h₁, reassoc_of% h₂, ← Qh.map_comp_assoc, ← Functor.map_comp, h₃,
+      Functor.map_comp, Qh.map_comp_assoc, reassoc_of% h₄, ← F.rightDerivedFunctor.map_comp_assoc,
+      h₅, F.rightDerivedFunctor.map_comp_assoc, ← F.rightDerivedFunctor.map_comp, h₆,
+      F.rightDerivedFunctor.map_comp]
+
+/-- The comparison `F(X)[n] ⟶ RF(X[n])` is induced by the comparison `F(K) ⟶ RF(K)` on the single
+complex `K = X[n]`, through `F(X[n]) ≅ F(X)[n]`. -/
+lemma rightDerivedFunctorSingleUnit_app (n : ℤ) (X : C) :
+    (F.rightDerivedFunctorSingleUnit n).app X =
+      (singleFunctorIsoCompQ D n).hom.app (F.obj X) ≫ (quotientCompQhIso D).inv.app _ ≫
+        Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map
+          ((F.mapCochainComplexSingleFunctor n).inv.app X)) ≫
+        F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient C (.up ℤ)).obj
+          ((CochainComplex.singleFunctor C n).obj X)) ≫
+        F.rightDerivedFunctor.map ((quotientCompQhIso C).hom.app _ ≫
+          (singleFunctorIsoCompQ C n).inv.app X) :=
+  (rfl)
 
 /-- On a K-injective complex, the comparison `F(K) ⟶ RF(K)` is an isomorphism. -/
 instance (K : HomotopyCategory C (.up ℤ)) [CochainComplex.IsKInjective K.as] :
