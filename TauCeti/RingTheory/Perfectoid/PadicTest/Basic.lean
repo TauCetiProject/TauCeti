@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 public import TauCeti.RingTheory.TestRing
 
@@ -102,6 +103,18 @@ theorem isTestRing {q : ℕ} [Fact q.Prime] {V : Type*} [CommRing V] [IsCell q V
     IsTestRing V :=
   @IsTestRing.of_preValuationRing V _ (IsCell.toIsAbsolutelyIntegrallyClosed (p := q))
     (isReduced (q := q)) (IsCell.toValuationRing (p := q)).toPreValuationRing
+
+/-- A cell is integral perfectoid: it is a domain, absolutely integrally closed and
+`p`-adically complete, so
+`TauCeti.Perfectoid.IsIntegralPerfectoid.of_isAbsolutelyIntegrallyClosed` applies. This is
+an instance, so the ring of a `p`-adic test — a product of cells — is integral perfectoid
+by `TauCeti.Perfectoid.IsIntegralPerfectoid.pi`. -/
+instance isIntegralPerfectoid : Perfectoid.IsIntegralPerfectoid p V := by
+  have : IsDomain V := IsCell.toIsDomain (p := p)
+  have : IsAbsolutelyIntegrallyClosed V :=
+    IsCell.toIsAbsolutelyIntegrallyClosed (p := p)
+  have : IsAdicComplete (span {(p : V)}) V := IsCell.toIsAdicComplete (p := p)
+  infer_instance
 
 end IsCell
 
