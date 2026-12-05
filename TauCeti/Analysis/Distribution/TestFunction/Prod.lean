@@ -52,7 +52,8 @@ kernels are tested. On an open subset `W` of the `L^p` product `WithLp p (E × D
 * `TestFunction.sliceRight`: the slice `y ↦ φ (x, y)` of a test function on a product, with its
   support `TestFunction.tsupport_sliceRight_subset`, derivative bound
   `TestFunction.norm_iteratedFDeriv_sliceRight_le`, derivatives
-  `TestFunction.sliceRight_lineDerivOp_zero_prod` and continuity in `x`
+  `TestFunction.sliceRight_lineDerivOp_zero_prod`, Laplacian
+  `TestFunction.laplacianCLM_sliceRight` and continuity in `x`
   (`TestFunction.continuous_sliceRight`).
 * `TestFunction.tensor`: the tensor product `(x, y) ↦ φ x * ψ y` of complex test functions on
   `Ω` and `O`, with `TestFunction.tensor_apply`, its support `TestFunction.tsupport_tensor_subset`
@@ -338,6 +339,24 @@ theorem postcompCLM_ofRealCLM_prodSMulCLM (ψ : 𝓓(O, ℝ)) (φ : 𝓓(Ω, ℝ
   simp [mul_comm]
 
 end Tensor
+
+end TestFunction
+
+namespace TestFunction
+
+variable {E D F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup D]
+  [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {O : Opens D} {V : Opens (E × D)} {hO : MapsTo Prod.snd (V : Set (E × D)) O}
+
+/-- The Laplacian of a slice is the slice of the Laplacian in the second variable: for an
+orthonormal basis `b` of `D`, `Δ (φ (x, ·)) = (∑ᵢ ∂_{(0, b i)} ∂_{(0, b i)} φ) (x, ·)`. -/
+theorem laplacianCLM_sliceRight {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ D)
+    (φ : 𝓓(V, F)) (x : E) :
+    laplacianCLM ℝ D 𝓓(O, F) (sliceRight hO φ x) =
+      sliceRight hO (∑ i, ∂_{((0 : E), b i)} (∂_{((0 : E), b i)} φ)) x := by
+  ext y
+  simp only [laplacianCLM_eq_sum b, ← sliceRight_lineDerivOp_zero_prod, sliceRight_apply,
+    sum_apply]
 
 end TestFunction
 

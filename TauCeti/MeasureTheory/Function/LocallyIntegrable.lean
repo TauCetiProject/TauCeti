@@ -138,8 +138,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_hasCompactSupport`: a function
   locally integrable on `s`, paired with a vector field with compact support in `s` that is
   continuous on its support, is integrable.
-* `MeasureTheory.LocallyIntegrable.integrable_inner_of_hasCompactSupport`: a locally integrable
-  function paired with a continuous compactly supported field is integrable.
+* `MeasureTheory.LocallyIntegrable.integrable_inner_right_of_hasCompactSupport`: a locally
+  integrable function paired with a continuous compactly supported field is integrable.
 * `MeasureTheory.LocallyIntegrableOn.integrable_clm_apply_of_hasCompactSupport` and
   `MeasureTheory.LocallyIntegrableOn.integrable_smul_clm_apply_of_hasCompactSupport`: operator-field
   counterparts for `x ↦ A x (f x)` and `x ↦ φ x • A x (f x)`.
@@ -1036,7 +1036,7 @@ open scoped InnerProductSpace
 
 /-- The pairing `⟪f, g⟫` of a locally integrable function `f` with a continuous compactly supported
 `g` is integrable. -/
-theorem integrable_inner_of_hasCompactSupport {f g : X → E} (hf : LocallyIntegrable f μ)
+theorem integrable_inner_right_of_hasCompactSupport {f g : X → E} (hf : LocallyIntegrable f μ)
     (hg : Continuous g) (h'g : HasCompactSupport g) : Integrable (fun x ↦ ⟪f x, g x⟫_𝕜) μ := by
   simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, RCLike.conjCLE_apply,
     inner_conj_symm] using

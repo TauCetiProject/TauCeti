@@ -35,8 +35,8 @@ integrable (`integrable_fderiv_of_contDiff_of_hasCompactSupport`). For a real in
 space, the same holds for the pairing `t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫` with a locally integrable field
 `κ` (`hasFDerivAt_integral_inner_of_contDiff_of_hasCompactSupport`,
 `fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport`, and
-`hasDerivAt_integral_inner_of_locallyIntegrable` for a real parameter), whose integrand is
-integrable (`integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport`).
+`hasDerivAt_integral_inner_of_contDiff_of_hasCompactSupport` for a real parameter), whose
+integrand is integrable (`integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport`).
 
 The lemmas `integrable_of_hasFDerivAt_of_compact_support` and
 `integrable_of_hasFDerivAt_of_hasFDerivAt_of_compact_support` give integrability of the first
@@ -321,7 +321,7 @@ theorem integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport (hΦ : Co
     simp only [fun y ↦ ((hΦ.differentiable one_ne_zero) (t₀, y)).hasFDerivAt_slice_fst.fderiv]
     exact ((hΦ.continuous_fderiv one_ne_zero).comp (Continuous.prodMk_right t₀)).clm_apply
       continuous_const
-  refine hκ.integrable_inner_of_hasCompactSupport hcont
+  refine hκ.integrable_inner_right_of_hasCompactSupport hcont
     (HasCompactSupport.intro (hΦc.isCompact.image continuous_snd) fun y hy ↦ ?_)
   rw [funext fun t ↦ slice_eq_zero_of_notMem t hy]
   simp
@@ -375,7 +375,7 @@ theorem hasFDerivAt_integral_inner_of_contDiff_of_hasCompactSupport (hΦ : ContD
       (∫ y, (innerSL ℝ (κ y)).comp (fderiv ℝ (fun t ↦ Φ (t, y)) t₀) ∂ν) t₀ := by
   have hΦd := hΦ.differentiable one_ne_zero
   have hint (t : P) : Integrable (fun y ↦ ⟪κ y, Φ (t, y)⟫) ν :=
-    hκ.integrable_inner_of_hasCompactSupport (hΦ.continuous.comp (Continuous.prodMk_right t))
+    hκ.integrable_inner_right_of_hasCompactSupport (hΦ.continuous.comp (Continuous.prodMk_right t))
       (hΦc.comp_prodMk_right t)
   obtain ⟨hmeas, bound, hbound, hle⟩ := exists_integrable_bound_innerSL_comp hΦ hΦc hκ
   simp_rw [fun y ↦ (hΦd (t₀, y)).hasFDerivAt_slice_fst.fderiv]
@@ -403,8 +403,8 @@ theorem fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport (hΦ : Cont
 integrable field `κ` and a compactly supported `C¹` function `Φ` on `ℝ × Y`, the function
 `t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν` has derivative `∫ y, ⟪κ y, ∂ₜΦ (t₀, y)⟫ ∂ν` at `t₀`, where
 `∂ₜΦ (t, y) = DΦ (t, y) (1, 0)`. -/
-theorem hasDerivAt_integral_inner_of_locallyIntegrable {Φ : ℝ × Y → F} (hΦ : ContDiff ℝ 1 Φ)
-    (hΦc : HasCompactSupport Φ) (hκ : LocallyIntegrable κ ν) (t₀ : ℝ) :
+theorem hasDerivAt_integral_inner_of_contDiff_of_hasCompactSupport {Φ : ℝ × Y → F}
+    (hΦ : ContDiff ℝ 1 Φ) (hΦc : HasCompactSupport Φ) (hκ : LocallyIntegrable κ ν) (t₀ : ℝ) :
     HasDerivAt (fun t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫ ∂ν) (∫ y, ⟪κ y, fderiv ℝ Φ (t₀, y) (1, 0)⟫ ∂ν)
       t₀ := by
   have h := hasFDerivAt_integral_inner_of_contDiff_of_hasCompactSupport hΦ hΦc hκ t₀
