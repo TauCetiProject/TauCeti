@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
@@ -47,12 +48,15 @@ tested with `x` in either argument (`LinearMap.mem_dualSubmodule_iff_flip`).
 
 * `LinearMap.dualSubmodule_anti`, `LinearMap.dualSubmodule_sup`: dualizing reverses inclusions
   and takes sums to intersections.
+* `LinearMap.smul_dualSubmodule_le_of_smul_le`: conjugate scales reverse direction under duality.
 * `LinearMap.dualSubmodule_map`: the dual of an image under a map with an adjoint is the preimage
   of the dual under the adjoint.
 * `LinearMap.apply_projection_of_le_orthogonalBilin`: `B z (P v) = B z v` for `z ∈ Z` and the
   projection `P` onto `Z` along a complement orthogonal to `Z`.
 * `LinearMap.dualSubmodule_map_projectionOnto`: the dual of the projection of `N` to `Z` along a
   complement orthogonal to `Z` is `N^∨ ∩ Z`.
+* `LinearMap.map_projectionOnto_le_dualSubmodule_comap_subtype`: the projection of an integral
+  submodule lies in the dual of its intersection with `Z` when `B Q Z = 0`.
 
 ## Provenance
 
@@ -73,6 +77,8 @@ ring and complement, and the general adjoint form `LinearMap.dualSubmodule_map` 
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace LinearMap
 
@@ -110,6 +116,16 @@ theorem mem_dualSubmodule {N : Submodule R V} {x : V} :
 /-- Dualizing reverses inclusions. -/
 theorem dualSubmodule_anti : Antitone (B.dualSubmodule hσ) :=
   fun _ _ h _ hx y hy ↦ hx y (h hy)
+
+/-- Conjugate scales reverse direction under duality: a lower bound `σ(c) • L ≤ M`
+induces the upper bound `c • Mᵛ ≤ Lᵛ`. The scalar need not be invertible. -/
+theorem smul_dualSubmodule_le_of_smul_le (c : K) {L M : Submodule R V} (h : σ c • L ≤ M) :
+    c • B.dualSubmodule hσ M ≤ B.dualSubmodule hσ L := by
+  intro z hz
+  obtain ⟨x, hx, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hz
+  refine mem_dualSubmodule.mpr fun y hy ↦ ?_
+  have hxy := mem_dualSubmodule.mp hx _ (h (Submodule.smul_mem_pointwise_smul y (σ c) L hy))
+  simpa only [map_smulₛₗ, LinearMap.smul_apply, map_smul, RingHom.id_apply] using hxy
 
 /-- Every vector lies in the dual of the zero submodule. -/
 @[simp]
@@ -174,6 +190,23 @@ theorem dualSubmodule_map_projectionOnto_orthogonalBilin {Z : Submodule K V}
     (B.domRestrict₁₂ Z Z).dualSubmodule hσ (N.map ((Z.projectionOnto _ h).restrictScalars R)) =
       (B.dualSubmodule hσ N).comap (Z.subtype.restrictScalars R) :=
   dualSubmodule_map_projectionOnto B hσ h le_rfl N
+
+/-- For an integral submodule `M`, the projection to `Z` is contained in the dual of the
+intersection with `Z`, provided the complementary summand pairs to zero with `Z` in the
+first variable. This is the direction that does not require lattice biduality. -/
+theorem map_projectionOnto_le_dualSubmodule_comap_subtype {Z Q : Submodule K V}
+    (h : IsCompl Z Q) (hQ : Z ≤ Q.orthogonalBilin B)
+    {M : Submodule R V} (hM : M ≤ B.dualSubmodule hσ M) :
+    M.map ((Z.projectionOnto Q h).restrictScalars R) ≤
+      (B.domRestrict₁₂ Z Z).dualSubmodule hσ (M.comap (Z.subtype.restrictScalars R)) := by
+  rintro _ ⟨v, hv, rfl⟩
+  refine mem_dualSubmodule.mpr fun y hy ↦ ?_
+  have horth := Submodule.mem_orthogonalBilin.mp (hQ y.property) _
+    (Submodule.sub_projection_mem h v)
+  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at horth
+  rw [domRestrict₁₂_apply, LinearMap.restrictScalars_apply,
+    Submodule.coe_projectionOnto_apply, ← horth]
+  exact mem_dualSubmodule.mp (hM hv) y hy
 
 end Ring
 
