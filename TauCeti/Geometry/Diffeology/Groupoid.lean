@@ -384,8 +384,9 @@ theorem exists_linear_isotropy_action_isInduction_of_proper_source_target
   have htr : ∀ ⦃y u : C⦄, (y ⟶ u) → u ∈ range f → _ :=
     fun _ _ a _ ↦ exists_transport hs ht.contMDiff a
   refine ⟨σ, B, inferInstance, z, φ, hz, hsmul, fun g ↦ ?_, congrArg _ hfz,
-    isInduction_of_mk_eq_isomorphismClassesMk_comp (hfdiff.isInduction hfopen.injective) hU htr
-      (fun v w ↦ (hr v w).mpr) fun _ ↦ rfl,
+    isInduction_of_mk_eq_isomorphismClassesMk_comp
+      (hfdiff.isInduction_of_injective hfopen.injective) hU htr (fun v w ↦ (hr v w).mpr)
+      fun _ ↦ rfl,
     isOpen_range_of_mk_eq_isomorphismClassesMk_comp hU htr fun _ ↦ rfl⟩
   -- The arrows labelled `g` are parametrized by their sources near `z`, so the arrow `g` is
   -- ineffective exactly when its label fixes every point near `z`.

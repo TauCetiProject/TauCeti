@@ -38,8 +38,8 @@ Cartesian spaces as `isPlotOn_iff_contMDiffOn`.
 Likewise, `hf.dSmooth` and `hf.contMDiff` convert between manifold and diffeological
 smoothness, with the equivalence available as `dSmooth_iff_contMDiff`, and on open subsets as
 `dSmooth_domRestrict_iff_contMDiffOn`. An injective smooth local diffeomorphism is an induction
-(`IsLocalDiffeomorph.isInduction`), so it identifies its source diffeologically with its open
-image.
+(`IsLocalDiffeomorph.isInduction_of_injective`), so it identifies its source diffeologically with
+its open image.
 
 The plot axioms and compatibility interface follow Mathlib's
 `DiffeologicalSpace.ofCorePlotsOn` and `Diffeology.IsContDiffCompatible`.
@@ -190,7 +190,7 @@ protected theorem _root_.ContMDiffOn.dSmooth_domRestrict
 /-- An injective smooth local diffeomorphism between compatible charted spaces is an induction: a
 Cartesian parametrization of its source is a plot exactly when its composite with the map is one.
 So it is a diffeological diffeomorphism onto its open image. -/
-protected theorem _root_.IsLocalDiffeomorph.isInduction
+protected theorem _root_.IsLocalDiffeomorph.isInduction_of_injective
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {N : Type*} [TopologicalSpace N] [ChartedSpace F N]
     [DiffeologicalSpace N] [IsContMDiffCompatible F N] {f : M → N}

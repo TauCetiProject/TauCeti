@@ -114,7 +114,7 @@ private theorem toHomUnits_range_mk_smul (σ : ContRepresentation 𝕜 G E) (g :
 
 /-- Let a group act on a subset `B` of `E` through a continuous representation `σ`. Then `B` is
 also a sub-action of the image of `σ` in the general linear group of `E`. -/
-@[expose] def subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
+def subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
     (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) :
     SubMulAction σ.toMonoidHom.toHomUnits.range E where
   carrier := B
@@ -123,11 +123,18 @@ also a sub-action of the image of `σ` in the general linear group of `E`. -/
     rw [toHomUnits_range_mk_smul, ← hσ g ⟨v, hv⟩]
     exact (g • (⟨v, hv⟩ : B)).property
 
+/-- A point lies in the sub-action `ContRepresentation.subMulActionRange` exactly when it lies in
+the original subset. -/
+@[simp]
+theorem mem_subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
+    (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) {v : E} :
+    v ∈ σ.subMulActionRange hσ ↔ v ∈ B := Iff.rfl
+
 /-- The sub-action `ContRepresentation.subMulActionRange` has the original subset as carrier. -/
 @[simp]
 theorem coe_subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
     (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) :
-    (σ.subMulActionRange hσ : Set E) = B := rfl
+    (σ.subMulActionRange hσ : Set E) = B := Set.ext fun _ ↦ σ.mem_subMulActionRange hσ
 
 /-- Let a group `G` act on a subset `B` of `E` through a continuous representation `σ`. Then two
 points of `B` lie in the same orbit of the image of `σ` in the general linear group exactly when
@@ -136,7 +143,8 @@ theorem orbitRel_subMulActionRange_iff (σ : ContRepresentation 𝕜 G E) {B : S
     [MulAction G B] (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v)
     (v w : σ.subMulActionRange hσ) :
     MulAction.orbitRel σ.toMonoidHom.toHomUnits.range (σ.subMulActionRange hσ) v w ↔
-      MulAction.orbitRel G B ⟨v, v.property⟩ ⟨w, w.property⟩ := by
+      MulAction.orbitRel G B ⟨v, (σ.mem_subMulActionRange hσ).mp v.property⟩
+        ⟨w, (σ.mem_subMulActionRange hσ).mp w.property⟩ := by
   rw [MulAction.orbitRel_apply, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
     MulAction.mem_orbit_iff]
   constructor
