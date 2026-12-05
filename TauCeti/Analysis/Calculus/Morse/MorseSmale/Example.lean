@@ -137,7 +137,7 @@ theorem morseIndex_cosAddHalfSq_of_cos_eq_neg_one {z : EuclideanSpace ℝ (Fin 2
   rw [cosAddHalfSq_eq_sumAddProd]
   exact morseIndex_sumAddProd_eq_zero Real.contDiff_cos.contDiffAt contDiff_half_sq.contDiffAt
       contDiff_const.contDiffAt
-    contDiff_const.contDiffAt (by simp) (by simp [hc]) (by simp [deriv_deriv_sq_div_two])
+    contDiff_const.contDiffAt (by simp [hc]) (by simp [hc, deriv_deriv_sq_div_two])
 
 /-- At a point with `cos x = 1`, a saddle when it is critical, the Morse index is `1`. -/
 theorem morseIndex_cosAddHalfSq_of_cos_eq_one {z : EuclideanSpace ℝ (Fin 2)}

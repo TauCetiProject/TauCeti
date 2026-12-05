@@ -44,7 +44,11 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
 ## Main results
 
 * `nonneg_of_discrim_le_zero`: `0 < a` and `discrim a b c ≤ 0` give `0 ≤ a x² + b x y + c y²`.
-* `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant.
+* `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant;
+  conversely, by `exists_neg_of_discrim_pos`, a form of positive discriminant takes a negative
+  value.
+* `pos_of_discrim_lt_zero`: `0 < a` and `discrim a b c < 0` give `0 < a x² + b x y + c y²` away
+  from the origin.
 * `Int.discrim_le_zero_of_nonneg_of_lt_abs`: for `a < |y|`, and with no sign condition on `a`,
   non-negativity of `a x² + b x y + c y²` in `x` alone forces `discrim a b c ≤ 0`.
 * `Int.discrim_le_zero_of_nonneg_of_not_dvd_of_not_dvd`: the same conclusion from non-negativity
@@ -121,6 +125,30 @@ theorem discrim_pos_of_exists_pos_of_exists_neg {R : Type*} [CommRing R] [Linear
     · exact hp.not_ge (mul_nonpos_of_nonpos_of_nonneg hc (sq_nonneg yp))
     · exact hn.not_ge (mul_nonneg hc.le (sq_nonneg yn))
   · exact hn.not_ge (nonneg_of_discrim_le_zero ha hd xn yn)
+
+/-- A binary quadratic form with positive leading coefficient and negative discriminant is
+positive away from the origin. -/
+theorem pos_of_discrim_lt_zero {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b c : R} (ha : 0 < a) (hd : discrim a b c < 0) {x y : R}
+    (hxy : x ≠ 0 ∨ y ≠ 0) : 0 < a * x ^ 2 + b * x * y + c * y ^ 2 := by
+  rw [discrim] at hd
+  rcases eq_or_ne y 0 with rfl | hy
+  · have hx := hxy.resolve_right (not_not.2 rfl)
+    simpa using mul_pos ha (pow_pos (abs_pos.2 hx) 2 |>.trans_eq (sq_abs x))
+  -- The completed square `4a·Q = (2ax + by)² + (4ac − b²)y²` is positive.
+  have hy2 : 0 < y ^ 2 := pow_pos (abs_pos.2 hy) 2 |>.trans_eq (sq_abs y)
+  nlinarith [sq_nonneg (2 * a * x + b * y), mul_pos (neg_pos.2 hd) hy2]
+
+/-- A binary quadratic form of positive discriminant takes a negative value. With
+`discrim_neg`, it also takes a positive one. -/
+theorem exists_neg_of_discrim_pos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b c : R} (hd : 0 < discrim a b c) :
+    ∃ x y, a * x ^ 2 + b * x * y + c * y ^ 2 < 0 := by
+  rw [discrim] at hd
+  rcases lt_trichotomy a 0 with ha | rfl | ha
+  · exact ⟨1, 0, by simpa using ha⟩
+  · exact ⟨-(c + 1), b, by nlinarith⟩
+  · exact ⟨b, -(2 * a), by nlinarith [mul_pos ha hd]⟩
 
 /-- A quadratic of negative discriminant with a non-negative leading coefficient has a positive
 one: at `a = 0` the discriminant is `b ^ 2`, which is not negative. -/

@@ -318,8 +318,8 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_one_of_cos_pos
   rw [tiltedTorusHeight_eq_sumAddProd]
   exact morseIndex_sumAddProd_eq_two contDiff_two_mul_cos.contDiffAt
     (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
-    ((hessB_eq z).trans hb)
-    (by rwa [hessA_eq]) (by rwa [hessD_eq])
+    (by rwa [hessA_eq])
+    (by rw [(hessB_eq z).trans hb, hessA_eq, hessD_eq]; nlinarith [mul_pos_of_neg_of_neg ha' hd'])
 
 /-- **The minima.** A critical point with `cos x = -1` and `cos y > 0` has Morse index `0`. -/
 theorem morseIndex_tiltedTorusHeight_of_cos_eq_neg_one_of_cos_pos
@@ -332,8 +332,8 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_neg_one_of_cos_pos
   rw [tiltedTorusHeight_eq_sumAddProd]
   exact morseIndex_sumAddProd_eq_zero contDiff_two_mul_cos.contDiffAt
     (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
-    ((hessB_eq z).trans hb)
-    (by rwa [hessA_eq]) (by rwa [hessD_eq])
+    (by rwa [hessA_eq])
+    (by rw [(hessB_eq z).trans hb, hessA_eq, hessD_eq]; nlinarith [mul_pos ha' hd'])
 
 /-! ### The saddle connection of the upright torus -/
 
