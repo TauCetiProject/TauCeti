@@ -127,8 +127,9 @@ theorem ker_restrictNeOneHom (e : c.ProdRing) (he : IsIdempotentElem e)
     ((span_singleton_le_iff_mem _).mpr
       (RingHom.mem_ker.mpr (c.restrictNeOneHom_self e he he_ne)))
 
-/-- The universal property of the restriction map: every `R`-algebra map out of
-the ring of `c` that kills `e` factors through the restriction map uniquely. -/
+/-- The universal property of the restriction map: every `R`-algebra map from
+the ring of `c` to the ring of a `p`-adic test `d'` that kills `e` factors
+through the restriction map uniquely. -/
 theorem exists_unique_comp_restrictNeOneHom (e : c.ProdRing) (he_ne : e ≠ 1)
     {d' : PadicTest p R} (g : c.ProdRing →ₐ[R] d'.ProdRing) (hg : g e = 0) :
     ∃! g₀ : (c.restrictNeOne e he_ne).ProdRing →ₐ[R] d'.ProdRing,
