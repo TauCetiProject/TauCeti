@@ -38,7 +38,8 @@ Weak limits in `L²(a, b; H¹_σ(E))` agree with the strong local limits given b
 theorem (`ContinuousLinearMap.tendsto_eLpNorm_comp_sub_of_tendsto_toWeakSpace`). Essential bounds,
 such as the energy bound in `L^∞(a, b; L²)`, pass to weak limits
 (`MeasureTheory.Lp.ae_mem_of_tendsto_toWeakSpace`). The dissipation integral
-`∫ₛ ∫ ‖∇u‖² = ∫ₛ gradientForm μ u u` is weakly lower semicontinuous
+`∫ₛ ∫ ‖∇u‖²_HS = ∫ₛ gradientForm μ u u`, with pointwise Hilbert–Schmidt norms
+(`TauCeti.gradientForm_apply_self`), is weakly lower semicontinuous
 (`TauCeti.exists_setIntegral_lower_comparison`).
 
 ## Main declarations
