@@ -108,10 +108,7 @@ theorem isLagrangianEmbedding_prodMap_inl :
   have hf : IsSmoothEmbedding 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) ∞
       ((inl ℝ ℝ ℝ).prodMap (inl ℝ ℝ ℝ)) :=
     isSmoothEmbedding_of_injective fun _ _ h ↦ by simp_all [Prod.ext_iff]
-  refine (isLagrangianEmbedding_iff_of_isSmoothEmbedding hf).2
-    (isIsotropicMap_prodMap_inl.isLagrangianMap_of_finrank
-      (hf.isImmersion.mfderiv_injective (by simp)) ?_)
-  simp
+  exact isIsotropicMap_prodMap_inl.isLagrangianEmbedding_of_finrank hf (by simp)
 
 /-- **The plane `{p₁ = p₂ = 0}` is not symplectic.** A nonzero Lagrangian subspace carries the zero
 restriction of `ω`, so the Lagrangian plane has no symplectic tangent images. -/
