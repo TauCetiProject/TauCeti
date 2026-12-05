@@ -18,7 +18,7 @@ surjective derivative at every point.
 * A constant map into a nontrivial space is not a submersion
   (`TauCeti.Examples.not_surjective_fderiv_const`), and it does not pull null sets back to null
   sets: the point `{c}` is null, while its preimage is the whole source, of positive measure
-  (`TauCeti.Examples.measure_preimage_const_singleton_ne_zero`).
+  (`TauCeti.Examples.measure_singleton_eq_zero_and_measure_preimage_const_ne_zero`).
 * Every map into a zero-dimensional space is a `C¹` submersion, so the theorem includes the
   projection onto a point (`TauCeti.Examples.memW1pLoc_comp_of_subsingleton`).
 -/
@@ -49,7 +49,8 @@ omit [NormedSpace ℝ E₀] [BorelSpace E₀] [FiniteDimensional ℝ E₀] in
 /-- **A constant map does not pull null sets back to null sets.** For a nontrivial target, the
 point `{c}` is null, but its preimage under the constant map `c` is the whole source, which has
 positive measure. -/
-theorem measure_preimage_const_singleton_ne_zero [Nontrivial E] [BorelSpace E] (c : E) :
+theorem measure_singleton_eq_zero_and_measure_preimage_const_ne_zero [Nontrivial E] [BorelSpace E]
+    (c : E) :
     μ {c} = 0 ∧ μ₀ ((fun _ : E₀ ↦ c) ⁻¹' {c}) ≠ 0 := by
   refine ⟨?_, ?_⟩
   · -- The segment `[0, v]` is compact and infinite, so its points cannot all have mass `μ {c}`.
