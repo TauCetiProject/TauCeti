@@ -55,6 +55,34 @@ limit, a closed set `Z`, and along which the framing sections form a zero-charge
 support `Z` (`TauCeti.SeibergWitten.exists_strictMono_isKuratowskiLimit_and_isZeroChargeLimit`).
 No compactness of the domain enters.
 
+**Limits losing their mass.** If the cutoff currents tend to `0` as distributions, every limit
+zero charge vanishes (`TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_zero`): the
+charges of a disc are pairings of `Θₖ` with a fixed mollified disc, so they tend to `0`, and being
+eventually constant integers they are eventually `0`. This holds in particular when the mass
+`∫_K |Θₖ|` on every compact set `K` tends to `0`
+(`TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm`). For large-parameter
+solutions on a closed symplectic four-manifold, read in a chart, this is the situation of a label
+`E` whose area `⟨c₁(E) ∪ [ω], [X]⟩` vanishes, such as a torsion label: the mass of `Θ` exceeds its
+area, which is `2π` times that pairing, by at most `O(r^(-1/2))`
+(`TauCeti.SeibergWitten.integral_norm_le_integral_inner_kahlerForm_add_div`). If moreover the
+limit zero charges are positive on nonconstant pseudoholomorphic discs meeting `Z`, then no such
+disc with compact preimage of `Z` meets `Z`
+(`TauCeti.SeibergWitten.forall_notMem_of_tendsto_setIntegral_norm`). Concluding that `Z` is empty
+further needs such a disc through every point of `Z`, which is not proved here.
+
+## Main results
+
+* `TauCeti.SeibergWitten.isZeroChargeLimit_of_tendsto`: cutoff currents converging as
+  distributions, with vacuum off `Z`, give a zero-charge limit with support `Z`.
+* `TauCeti.SeibergWitten.isZeroChargeLimit_of_isKuratowskiLimit` and
+  `TauCeti.SeibergWitten.exists_strictMono_isKuratowskiLimit_and_isZeroChargeLimit`: the same for
+  large-parameter fields, with support the Kuratowski limit of the zero sets.
+* `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_zero`,
+  `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm`: the limit zero
+  charges of cutoff currents tending to `0`, or losing their mass on compact sets, vanish.
+* `TauCeti.SeibergWitten.forall_notMem_of_tendsto_setIntegral_norm`: under positivity, the support
+  of such a limit meets no nonconstant pseudoholomorphic disc with compact preimage of it.
+
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
@@ -66,13 +94,73 @@ public section
 noncomputable section
 
 open Complex Filter Set MeasureTheory Metric
-open scoped Topology Real ContDiff Complex.UnitDisc
+open scoped Topology Real ContDiff Complex.UnitDisc Manifold
 open TauCeti.Complex.UnitDisc
 
 namespace TauCeti.SeibergWitten
 
 variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {χ : ℝ → ℝ} {l : Filter ι}
   {α : ι → C(E, ℂ)} {Z : Set E}
+
+omit [NormedSpace ℝ E] in
+/-- Off the set `Z`, where every point has a neighbourhood eventually in the vacuum region
+`{χ(|αₖ|²) = 1}`, the framing sections eventually have no zero on every compact set missing `Z`. -/
+private theorem eventually_forall_ne_zero_of_vacuum (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1) ⦃K : Set E⦄
+    (hK : IsCompact K) (hKZ : Disjoint K Z) : ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0 := by
+  obtain ⟨U, -, hKU, hU⟩ :=
+    hK.exists_isOpen_eventually_forall fun y hy ↦ hvac y (Set.disjoint_left.1 hKZ hy)
+  filter_upwards [hU] with k hk y hy using ne_zero_of_cutoff_eq_one hχ₀ (hk y (hKU hy))
+
+omit [NormedSpace ℝ E] in
+/-- The zero charge of a disc `σ` cut off at radius `ρ` is eventually the framed charge of `σ ∘ D_ρ`
+along a circle of radius `r` between `ρ₀` and `ρ`, when `σ` sends no point of norm at least `ρ₀`
+into `Z`: that circle has an open neighbourhood of its image eventually in the vacuum region, and
+eventually every zero of `αₖ ∘ σ ∘ D_ρ` lies inside it. -/
+private theorem exists_isOpen_eventually_exists_zeroCharge_eq_degree (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1) {σ : C(𝔻, E)}
+    {ρ₀ ρ r : ℝ} (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) (hr : 0 < r) (hρ₀r : ρ₀ < r) (hrρ : r < ρ)
+    (hσ : ∀ z : 𝔻, σ z ∈ Z → ‖(z : ℂ)‖ < ρ₀) :
+    ∃ U : Set E, IsOpen U ∧
+      MapsTo (σ.comp (radialRetractionToUnitDisc ρ hρ hρ₁)) (sphere 0 r) U ∧
+      (∀ᶠ k in l, ∀ y ∈ U, χ (normSq (α k y)) = 1) ∧
+      ∀ᶠ k in l, ∃ u : C(Circle, Circle),
+        (∀ ζ : Circle, (u ζ : ℂ) = α k (σ.comp (radialRetractionToUnitDisc ρ hρ hρ₁) (0 + r * ζ)) /
+          ‖α k (σ.comp (radialRetractionToUnitDisc ρ hρ hρ₁) (0 + r * ζ))‖) ∧
+        (α k).zeroCharge (σ.comp (discRetraction ρ hρ hρ₁)) = Circle.degree u.toBasedLoop := by
+  -- Eventually the zeros of `αₖ ∘ σ ∘ D_ρ` have norm less than `ρ₀`.
+  have hconf := eventually_forall_mem_of_apply_discRetraction_eq_zero
+    (eventually_forall_ne_zero_of_vacuum hχ₀ hvac) hρ hρ₁
+    (N := {z : 𝔻 | ‖(z : ℂ)‖ < ρ₀}) (Complex.UnitDisc.isOpen_setOf_norm_lt ρ₀)
+    (fun z hz ↦ hz.trans (hρ₀r.trans hrρ)) hσ
+  set σ' : C(ℂ, E) := σ.comp (radialRetractionToUnitDisc ρ hρ hρ₁)
+  have hsph (ζ : Circle) : (0 : ℂ) + r * ζ ∈ sphere (0 : ℂ) r := by simp [abs_of_pos hr]
+  -- The image of the circle misses `Z`, so it has an open neighbourhood eventually in the vacuum.
+  have hKZ : Disjoint (σ' '' sphere 0 r) Z := by
+    rw [Set.disjoint_left]
+    rintro _ ⟨w, hw, rfl⟩ hwZ
+    have h' := hσ _ hwZ
+    rw [norm_coe_radialRetractionToUnitDisc_apply, mem_sphere_zero_iff_norm.1 hw,
+      min_eq_left hrρ.le] at h'
+    exact hρ₀r.not_gt h'
+  obtain ⟨U, hUo, hKU, hU⟩ :=
+    ((isCompact_sphere 0 r).image σ'.continuous).exists_isOpen_eventually_forall fun y hy ↦
+      hvac y (Set.disjoint_left.1 hKZ hy)
+  refine ⟨U, hUo, fun w hw ↦ hKU ⟨w, hw, rfl⟩, hU, ?_⟩
+  filter_upwards [hconf, hU] with k hkc hkU
+  -- The boundary direction map of `αₖ ∘ σ'` along the circle of radius `r`.
+  have hne' (ζ : Circle) : α k (σ' (0 + r * ζ)) ≠ 0 :=
+    ne_zero_of_cutoff_eq_one hχ₀ (hkU _ (hKU ⟨_, hsph ζ, rfl⟩))
+  let f' : C(Circle, ℂ) := ⟨fun ζ ↦ α k (σ' (0 + r * ζ)), by fun_prop⟩
+  have hu (ζ : Circle) : (f'.normalizeToCircle hne' ζ : ℂ) =
+      α k (σ' (0 + r * ζ)) / ‖α k (σ' (0 + r * ζ))‖ :=
+    f'.coe_normalizeToCircle_apply _ ζ
+  refine ⟨f'.normalizeToCircle hne', hu, ?_⟩
+  exact ContinuousMap.zeroCharge_eq_degree_toBasedLoop (u := f'.normalizeToCircle hne') hr
+    (closedBall_subset_ball (by linarith))
+    (fun z hz ↦ mem_ball_zero_iff.2 ((hkc z hz).trans hρ₀r)) fun ζ hζ ↦ by
+      rw [ContinuousMap.comp_apply, discRetraction_apply, Complex.UnitDisc.coe_mk]
+      exact hu ζ
 
 /-- **The framed charges of a family of abelian Higgs pairs have a limit.** Let `(bₖ, αₖ)` be
 abelian Higgs pairs along a filter `l` whose cutoff currents `Θₖ` have coefficients converging as
@@ -89,56 +177,120 @@ theorem isZeroChargeLimit_of_tendsto [FiniteDimensional ℝ E] [MeasurableSpace 
     (hlim : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∀ m : Fin 2 → E,
       ∃ L, Tendsto (fun k ↦ ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ) l (𝓝 L)) :
     IsZeroChargeLimit l α Z := by
-  have hne : ∀ ⦃K : Set E⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0 :=
-    fun K hK hKZ ↦ by
-      obtain ⟨U, -, hKU, hU⟩ :=
-        hK.exists_isOpen_eventually_forall fun y hy ↦ hvac y (Set.disjoint_left.1 hKZ hy)
-      filter_upwards [hU] with k hk y hy using ne_zero_of_cutoff_eq_one hχ₀ (hk y (hKU hy))
-  refine ⟨hne, fun σ ρ₀ ρ hρ hρ₁ hρ₀ hσ ↦ ?_⟩
-  -- Eventually the zeros of `αₖ ∘ σ ∘ D_ρ` have norm less than `ρ₀`.
-  have hconf := eventually_forall_mem_of_apply_discRetraction_eq_zero hne hρ hρ₁
-    (N := {z : 𝔻 | ‖(z : ℂ)‖ < ρ₀}) (Complex.UnitDisc.isOpen_setOf_norm_lt ρ₀)
-    (fun z hz ↦ hz.trans hρ₀) hσ
+  refine ⟨eventually_forall_ne_zero_of_vacuum hχ₀ hvac,
+    fun σ ρ₀ ρ hρ hρ₁ hρ₀ hσ ↦ ?_⟩
   rcases le_or_gt ρ₀ 0 with hρ₀₀ | hρ₀₀
   · -- If `ρ₀ ≤ 0` there are eventually no zeros at all.
     refine ⟨0, ?_⟩
-    filter_upwards [hconf] with k hk
+    filter_upwards [eventually_forall_mem_of_apply_discRetraction_eq_zero
+      (eventually_forall_ne_zero_of_vacuum hχ₀ hvac) hρ hρ₁ (N := {z : 𝔻 | ‖(z : ℂ)‖ < ρ₀})
+      (Complex.UnitDisc.isOpen_setOf_norm_lt ρ₀) (fun z hz ↦ hz.trans hρ₀) hσ] with k hk
     exact ContinuousMap.zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦
       (norm_nonneg _).not_gt ((hk z hz).trans_le hρ₀₀)
-  -- The circle of radius `r` between `ρ₀` and `ρ`, and the disc `σ ∘ D_ρ` read on the plane.
+  -- The zero charges are the framed charges along a circle of radius `r` between `ρ₀` and `ρ`.
   obtain ⟨r, hρ₀r, hrρ⟩ := exists_between hρ₀
-  have hr : 0 < r := hρ₀₀.trans hρ₀r
-  set σ' : C(ℂ, E) := σ.comp (radialRetractionToUnitDisc ρ hρ hρ₁)
-  have hsph (ζ : Circle) : (0 : ℂ) + r * ζ ∈ sphere (0 : ℂ) r := by simp [abs_of_pos hr]
-  -- The image of the circle misses `Z`, so it has an open neighbourhood eventually in the vacuum.
-  have hKZ : Disjoint (σ' '' sphere 0 r) Z := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨w, hw, rfl⟩ hwZ
-    have h' := hσ _ hwZ
-    rw [norm_coe_radialRetractionToUnitDisc_apply, mem_sphere_zero_iff_norm.1 hw,
-      min_eq_left hrρ.le] at h'
-    exact hρ₀r.not_gt h'
-  obtain ⟨U, hUo, hKU, hU⟩ :=
-    ((isCompact_sphere 0 r).image σ'.continuous).exists_isOpen_eventually_forall fun y hy ↦
-      hvac y (Set.disjoint_left.1 hKZ hy)
+  obtain ⟨U, hUo, hKU, hU, hz⟩ := exists_isOpen_eventually_exists_zeroCharge_eq_degree hχ₀ hvac hρ
+    hρ₁ (hρ₀₀.trans hρ₀r) hρ₀r hrρ hσ
   obtain ⟨n, hn⟩ := exists_int_eventually_degree_toBasedLoop_eq (μ := μ) (α := fun k ↦ α k)
-    (σ := σ') (z₀ := 0) hr.le hα hb hχ hχ₀ σ'.continuous.continuousOn hUo
-    (fun w hw ↦ hKU ⟨w, hw, rfl⟩) hU hlim
+    (z₀ := 0) (hρ₀₀.trans hρ₀r).le hα hb hχ hχ₀ (ContinuousMap.continuous _).continuousOn hUo
+    hKU hU hlim
   refine ⟨n, ?_⟩
-  filter_upwards [hn, hconf, hU] with k hk hkc hkU
-  -- The boundary direction map of `αₖ ∘ σ'` along the circle of radius `r`.
-  have hne' (ζ : Circle) : α k (σ' (0 + r * ζ)) ≠ 0 :=
-    ne_zero_of_cutoff_eq_one hχ₀ (hkU _ (hKU ⟨_, hsph ζ, rfl⟩))
-  let f' : C(Circle, ℂ) := ⟨fun ζ ↦ α k (σ' (0 + r * ζ)), by fun_prop⟩
-  have hu (ζ : Circle) : (f'.normalizeToCircle hne' ζ : ℂ) =
-      α k (σ' (0 + r * ζ)) / ‖α k (σ' (0 + r * ζ))‖ :=
-    f'.coe_normalizeToCircle_apply _ ζ
-  rw [ContinuousMap.zeroCharge_eq_degree_toBasedLoop (u := f'.normalizeToCircle hne') hr
-    (closedBall_subset_ball (by linarith))
-    (fun z hz ↦ mem_ball_zero_iff.2 ((hkc z hz).trans hρ₀r)) fun ζ hζ ↦ by
-      rw [ContinuousMap.comp_apply, discRetraction_apply, Complex.UnitDisc.coe_mk]
-      exact hu ζ]
-  exact hk _ hu
+  filter_upwards [hn, hz] with k hk ⟨u, hu, hku⟩
+  rw [hku, hk u hu]
+
+/-- **The limit zero charges of a vanishing family vanish.** Let `(bₖ, αₖ)` be abelian Higgs pairs
+along a filter `l` whose cutoff currents `Θₖ` tend to `0` as distributions, and let every point off
+`Z` have a neighbourhood that eventually lies in the vacuum region `{χ(|αₖ|²) = 1}`. Then every
+limit zero charge vanishes. The family is a zero-charge limit with support `Z` by
+`TauCeti.SeibergWitten.isZeroChargeLimit_of_tendsto`, and the framed charge of every disc along a
+circle avoiding `σ⁻¹(Z)` is eventually `0`
+(`TauCeti.SeibergWitten.eventually_degree_toBasedLoop_eq_zero`). -/
+theorem limitZeroCharge_eq_zero_of_tendsto_zero [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [l.NeBot]
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ∀ k, ContDiff ℝ 2 (α k))
+    (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1)
+    (hlim : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∀ m : Fin 2 → E,
+      Tendsto (fun k ↦ ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ) l (𝓝 0))
+    (σ : C(𝔻, E)) : limitZeroCharge l α Z σ = 0 := by
+  have h := isZeroChargeLimit_of_tendsto hα hb hχ hχ₀ hvac fun φ hφ hφc m ↦
+    ⟨0, hlim φ hφ hφc m⟩
+  by_cases hex : ∃ ρ₀, 0 ≤ ρ₀ ∧ ρ₀ < 1 ∧ ∀ z : 𝔻, σ z ∈ Z → ‖(z : ℂ)‖ < ρ₀
+  · obtain ⟨ρ₀, hρ₀, hρ₀₁, hσ⟩ := hex
+    -- Cut off at a radius `ρ` above `ρ₀`, and read the charge on a circle of radius between them.
+    have hρ : 0 ≤ (ρ₀ + 1) / 2 := by linarith
+    have hρ₁ : (ρ₀ + 1) / 2 < 1 := by linarith
+    obtain ⟨r, hρ₀r, hrρ⟩ := exists_between (show ρ₀ < (ρ₀ + 1) / 2 by linarith)
+    have hr : 0 < r := hρ₀.trans_lt hρ₀r
+    obtain ⟨U, hUo, hKU, hU, hz⟩ := exists_isOpen_eventually_exists_zeroCharge_eq_degree hχ₀ hvac
+      hρ hρ₁ hr hρ₀r hrρ hσ
+    refine h.limitZeroCharge_eq_of_eventually hρ hρ₁ (hρ₀r.trans hrρ) hσ ?_
+    filter_upwards [eventually_degree_toBasedLoop_eq_zero (μ := μ) (α := fun k ↦ α k) (z₀ := 0)
+      hr.le hα hb hχ hχ₀ (ContinuousMap.continuous _).continuousOn hUo hKU hU hlim, hz]
+      with k hk ⟨u, hu, hku⟩
+    rw [hku, hk u hu]
+  · exact limitZeroCharge_of_not_exists hex
+
+/-- **The limit zero charges of a family losing its mass vanish.** Let `(bₖ, αₖ)` be abelian Higgs
+pairs along a filter `l` such that the mass `∫_K |Θₖ|` of their cutoff currents on every compact
+set `K` tends to `0`, and let every point off `Z` have a neighbourhood that eventually lies in the
+vacuum region `{χ(|αₖ|²) = 1}`. Then every limit zero charge vanishes. -/
+theorem limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [l.NeBot]
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ∀ k, ContDiff ℝ 2 (α k))
+    (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1)
+    (hmass : ∀ K : Set E, IsCompact K →
+      Tendsto (fun k ↦ ∫ y in K, ‖cutoffCurrent χ (b k) (α k) y‖ ∂μ) l (𝓝 0))
+    (σ : C(𝔻, E)) : limitZeroCharge l α Z σ = 0 := by
+  refine limitZeroCharge_eq_zero_of_tendsto_zero (μ := μ) hα hb hχ hχ₀ hvac
+    (fun φ hφ hφc m ↦ ?_) σ
+  -- The pairing with `φ` is at most `sup |φ| ∏ |mᵢ|` times the mass on the support of `φ`.
+  obtain ⟨C, hC⟩ := hφ.continuous.bounded_above_of_compact_support hφc
+  set K := tsupport φ
+  have hK : IsCompact K := hφc
+  have hΘ (k : ι) : Continuous (cutoffCurrent χ (b k) (α k)) :=
+    (contDiff_cutoffCurrent (m := 0) (n := 1) (hα k) (hb k) hχ hχ₀ (by norm_num)).continuous
+  refine squeeze_zero_norm (a := fun k ↦ (C * ∏ i, ‖m i‖) * ∫ y in K,
+    ‖cutoffCurrent χ (b k) (α k) y‖ ∂μ) (fun k ↦ ?_) ?_
+  · have hsupp : ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ =
+        ∫ y in K, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ :=
+      (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
+        rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]).symm
+    rw [hsupp, ← integral_const_mul]
+    refine norm_integral_le_of_norm_le
+      (((hΘ k).norm.continuousOn.integrableOn_compact hK).const_mul _) (ae_of_all _ fun y ↦ ?_)
+    rw [norm_mul]
+    calc ‖φ y‖ * ‖cutoffCurrent χ (b k) (α k) y m‖
+        ≤ C * (‖cutoffCurrent χ (b k) (α k) y‖ * ∏ i, ‖m i‖) :=
+          mul_le_mul (hC y) (ContinuousAlternatingMap.le_opNorm _ _) (norm_nonneg _)
+            ((norm_nonneg _).trans (hC y))
+      _ = C * (∏ i, ‖m i‖) * ‖cutoffCurrent χ (b k) (α k) y‖ := by ring
+  · simpa using (hmass K hK).const_mul (C * ∏ i, ‖m i‖)
+
+/-- **The support of a limit losing its mass meets no pseudoholomorphic disc.** Under the
+hypotheses of `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm`, let `J`
+be an almost complex structure on `E` for which the limit zero charges are positive on nonconstant
+`J`-holomorphic discs meeting `Z`, the positivity under which they form a positive cohomology
+assignment (`TauCeti.PositiveCohomologyAssignment.ofIsZeroChargeLimit`). Then every nonconstant
+`J`-holomorphic disc `σ` with `σ⁻¹(Z)` compact misses `Z`. -/
+theorem forall_notMem_of_tendsto_setIntegral_norm [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [l.NeBot]
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {J : SmoothAlmostComplexStructure 𝓘(ℝ, E) E}
+    (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1)
+    (hmass : ∀ K : Set E, IsCompact K →
+      Tendsto (fun k ↦ ∫ y in K, ‖cutoffCurrent χ (b k) (α k) y‖ ∂μ) l (𝓝 0))
+    (hpos : ∀ (σ : C(𝔻, E)), IsCompact (σ ⁻¹' Z) → ∀ u : ℂ → E, (∀ z : 𝔻, u z = σ z) →
+      IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+        (ball 0 1) → (∃ z w, σ z ≠ σ w) → (∃ z, σ z ∈ Z) → 0 < limitZeroCharge l α Z σ)
+    {σ : C(𝔻, E)} (hσ : IsCompact (σ ⁻¹' Z)) (u : ℂ → E) (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1))
+    (hnc : ∃ z w, σ z ≠ σ w) (z : 𝔻) : σ z ∉ Z := fun hz ↦
+  (hpos σ hσ u hu hhol hnc ⟨z, hz⟩).ne'
+    (limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm hα hb hχ hχ₀ hvac hmass σ)
 
 /-- **The framed charges of large-parameter fields have a limit supported on the limit of the zero
 sets.** Let `(bₖ, αₖ)` be abelian Higgs pairs along a nontrivial filter `l` whose cutoff currents

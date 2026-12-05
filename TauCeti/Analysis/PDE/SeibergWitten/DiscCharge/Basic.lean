@@ -92,7 +92,9 @@ with fixed test functions, the coefficients of the mollified disc
 compactly supported `ρ` these test functions are smooth and compactly supported. So when the
 coefficients of a family of cutoff currents converge as distributions, the charges of `σ`
 converge, and being integers they are eventually constant
-(`exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`).
+(`exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`). When the coefficients tend to
+`0`, so do the charges, which are then eventually `0`
+(`eventually_integral_cutoffCurrent_comp_closedBall_eq_zero`).
 
 ## Main results
 
@@ -126,6 +128,8 @@ converge, and being integers they are eventually constant
 * `TauCeti.SeibergWitten.exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`: along a
   family of cutoff currents whose coefficients converge as distributions, the integer charges of
   such a disc are eventually constant.
+* `TauCeti.SeibergWitten.eventually_integral_cutoffCurrent_comp_closedBall_eq_zero`: when the
+  coefficients tend to `0` as distributions, these charges are eventually `0`.
 
 ## References
 
@@ -633,5 +637,45 @@ theorem exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq {ι E : 
       hχ₀ hσ fun θ ↦ by simpa using hk 0 (Metric.mem_closedBall_self hδ.le) θ
     exact ⟨n, hn⟩
   exact hc.exists_eventually_eq_mul_intCast (by positivity) hint
+
+/-- **Vanishing of the disc charges of a vanishing family.** Under the hypotheses of
+`exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`, suppose that the coefficients of
+the cutoff currents `Θₖ` tend to `0` as distributions. Then the integer charges of `σ` are
+eventually `0`: `∫_D σ^* Θₖ = 0` eventually along `l`. -/
+theorem eventually_integral_cutoffCurrent_comp_closedBall_eq_zero {ι E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι} [l.NeBot]
+    {α : ι → E → ℂ} {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {σ : ℂ → E} {z₀ : ℂ} {r δ : ℝ}
+    (hr : 0 ≤ r) (hδ : 0 < δ) (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContDiff ℝ 2 σ)
+    (hbd : ∀ᶠ k in l, ∀ p ∈ Metric.closedBall (0 : E) δ, ∀ θ,
+      χ (normSq (α k (σ (circleMap z₀ r θ) + p))) = 1)
+    (hlim : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∀ m : Fin 2 → E,
+      Tendsto (fun k ↦ ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ) l (𝓝 0)) :
+    ∀ᶠ k in l, ∫ z in Metric.closedBall z₀ r,
+      (cutoffCurrent χ (b k) (α k) (σ z)).compContinuousLinearMap (fderiv ℝ σ z) ![1, I] = 0 := by
+  obtain ⟨n, hn⟩ := exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq (μ := μ) hr hδ
+    hα hb hχ hχ₀ hσ hbd fun φ hφ hφc m ↦ ⟨0, hlim φ hφ hφc m⟩
+  set e := Module.finBasis ℝ E
+  let f : ContDiffBump (0 : E) := ⟨δ / 2, δ, half_pos hδ, half_lt_self hδ⟩
+  -- The charges are pairings with the mollified disc, so they tend to `0`.
+  have hc : Tendsto (fun k ↦ ∫ z in Metric.closedBall z₀ r,
+      (cutoffCurrent χ (b k) (α k) (σ z)).compContinuousLinearMap (fderiv ℝ σ z) ![1, I])
+      l (𝓝 0) := by
+    have h := tendsto_finsetSum (Finset.univ : Finset (Fin 2 → Fin (Module.finrank ℝ E)))
+      fun s _ ↦ hlim (discMollification e (f.normed μ) σ z₀ r s)
+        (contDiff_discMollification f.contDiff_normed (hσ.of_le one_le_two) s)
+        (hasCompactSupport_discMollification f.hasCompactSupport_normed hσ.continuous s)
+        fun i ↦ e (s i)
+    rw [Finset.sum_const_zero] at h
+    exact h.congr' (hbd.mono fun k hk ↦
+      (integral_cutoffCurrent_comp_closedBall_eq_sum_integral_discMollification_mul e hr (hα k)
+        (hb k) hχ hχ₀ hσ f.continuous_normed f.tsupport_normed_eq.subset f.integral_normed
+        hk).symm)
+  -- An eventually constant family tending to `0` is eventually `0`.
+  have hn0 : 2 * π * (n : ℝ) = 0 :=
+    tendsto_nhds_unique (tendsto_const_nhds.congr' (hn.mono fun k hk ↦ hk.symm)) hc
+  filter_upwards [hn] with k hk
+  rw [hk, hn0]
 
 end TauCeti.SeibergWitten
