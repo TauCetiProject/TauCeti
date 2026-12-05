@@ -18,6 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.PosSemidef
 /-!
 # Nonlinear stability of Runge–Kutta steps
 
+`ButcherTableau.isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg` restates algebraic
+stability through the quadratic form of the symmetric matrix `ButcherTableau.algStabMatrix`.
 `ButcherTableau.norm_add_weighted_sum_sq` expresses the change in squared norm in terms of
 the weights and `ButcherTableau.algStabMatrix`. For two `ButcherTableau.IsStage` solutions
 of the same nonnegative step, `ButcherTableau.norm_sub_le_of_isAlgebraicallyStable` gives
@@ -36,7 +38,7 @@ and a one-sided Lipschitz bound to prove uniqueness of the stages.
 
 public section
 
-open scoped BigOperators InnerProductSpace
+open scoped BigOperators InnerProductSpace Matrix
 
 namespace TauCeti.ButcherTableau
 
@@ -59,6 +61,40 @@ structure IsAlgebraicallyStable : Prop where
   weights_nonneg : ∀ i, 0 ≤ T.b i
   /-- The algebraic-stability matrix `algStabMatrix` is positive semidefinite. -/
   posSemidef : T.algStabMatrix.PosSemidef
+
+/-- The algebraic-stability matrix `BA + AᵀB − bbᵀ`, where `B = diag b`, as a matrix
+identity. -/
+theorem algStabMatrix_eq :
+    T.algStabMatrix =
+      Matrix.diagonal T.b * T.A + T.Aᵀ * Matrix.diagonal T.b - Matrix.vecMulVec T.b T.b := by
+  ext i j
+  simp [Matrix.vecMulVec_apply, mul_comm]
+
+/-- The algebraic-stability matrix is symmetric. -/
+@[simp]
+theorem algStabMatrix_transpose : T.algStabMatrixᵀ = T.algStabMatrix := by
+  ext i j
+  simp only [Matrix.transpose_apply, algStabMatrix_apply]
+  ring
+
+/-- The algebraic-stability matrix is symmetric, hence Hermitian as a real matrix. -/
+theorem isHermitian_algStabMatrix : T.algStabMatrix.IsHermitian := by
+  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial, algStabMatrix_transpose]
+
+variable {T} in
+/-- Algebraic stability as a conjunction of its two conditions. -/
+theorem isAlgebraicallyStable_iff :
+    T.IsAlgebraicallyStable ↔ (∀ i, 0 ≤ T.b i) ∧ T.algStabMatrix.PosSemidef :=
+  ⟨fun hT ↦ ⟨hT.weights_nonneg, hT.posSemidef⟩, fun hT ↦ ⟨hT.1, hT.2⟩⟩
+
+variable {T} in
+/-- Algebraic stability in terms of the quadratic form of the algebraic-stability matrix: the
+weights are nonnegative and `0 ≤ ξ ⬝ᵥ (M *ᵥ ξ)` for every real vector `ξ`. -/
+theorem isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg :
+    T.IsAlgebraicallyStable ↔
+      (∀ i, 0 ≤ T.b i) ∧ ∀ ξ : Fin s → ℝ, 0 ≤ ξ ⬝ᵥ (T.algStabMatrix *ᵥ ξ) := by
+  simp only [isAlgebraicallyStable_iff, Matrix.posSemidef_iff_dotProduct_mulVec,
+    T.isHermitian_algStabMatrix, true_and, star_trivial]
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 

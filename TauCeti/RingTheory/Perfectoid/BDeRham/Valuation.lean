@@ -261,11 +261,8 @@ private theorem deRham_data :
     IsAbsolutelyIntegrallyClosed.of_isIntegrallyClosed_of_isAlgClosed C
   obtain ⟨π, hπ⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq (p : R)
     (Fact.out : p.Prime).pos
-  have hc : IsAdicComplete (span {π}) R := by
-    apply IsAdicComplete.of_pow_le_of_pow_le (I := span {(p : R)}) (k := p) (l := 1)
-    · rw [span_singleton_pow, hπ]
-    · rw [pow_one, span_singleton_le_span_singleton, ← hπ]
-      exact dvd_pow_self _ (Fact.out : p.Prime).ne_zero
+  have hc : IsAdicComplete (span {π}) R :=
+    .of_span_singleton_pow_eq (Fact.out : p.Prime).ne_zero (by rw [hπ])
   have hp0 : (p : R) ≠ 0 := by
     intro h
     exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)

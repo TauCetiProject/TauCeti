@@ -31,9 +31,9 @@ It also writes Mathlib's `gronwallBound` with a negative rate `-λ` in terms of 
 integral `E_λ(T) = ∫₀ᵀ e^{λr} dr` (`TauCeti.exp_mul_gronwallBound_neg`). Elementary bounds on
 `E_λ` live beside `TauCeti.integral_exp_mul` in `TauCeti.Analysis.SpecialFunctions.Integrals.Basic`.
 
-Finally, it specializes Mathlib's inequality to exponential decay: a function whose derivative
-satisfies `g' ≤ -λ g` on `[T, ∞)` is bounded by `g T exp (-λ (t - T))` there
-(`TauCeti.le_mul_exp_of_hasDerivAt_le_neg_mul`), hence by `C exp (-λ t)` for large `t`
+Finally, it specializes Mathlib's inequality to exponential decay: a function whose right
+derivative satisfies `g' ≤ -λ g` on `[T, ∞)` is bounded by `g T exp (-λ (t - T))` there
+(`TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul`), hence by `C exp (-λ t)` for large `t`
 (`TauCeti.exists_le_mul_exp_atTop_of_hasDerivAt_le_neg_mul`).
 
 Mathlib's uniqueness statement `eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right` propagates
@@ -122,15 +122,17 @@ theorem exp_mul_gronwallBound_neg (δ lam c T : ℝ) :
     field_simp
     ring
 
-/-- **Exponential decay from a differential inequality.** If `g' ≤ -lam * g` on `[T, ∞)`, then
-`g t ≤ g T * exp (-(lam * (t - T)))` for every `t ≥ T`. -/
-theorem le_mul_exp_of_hasDerivAt_le_neg_mul {g g' : ℝ → ℝ} {T lam : ℝ}
-    (hg : ∀ s ∈ Ici T, HasDerivAt g (g' s) s) (hle : ∀ s ∈ Ici T, g' s ≤ -lam * g s)
-    {t : ℝ} (ht : T ≤ t) :
+/-- **Exponential decay from a differential inequality.** If `g` is continuous on `[T, ∞)` and
+its right derivative satisfies `g' ≤ -lam * g` there, then `g t ≤ g T * exp (-(lam * (t - T)))`
+for every `t ≥ T`. Only right derivatives are needed, so this applies to functions defined on the
+half-line `[T, ∞)` only. -/
+theorem le_mul_exp_of_hasDerivWithinAt_le_neg_mul {g g' : ℝ → ℝ} {T lam : ℝ}
+    (hcont : ContinuousOn g (Ici T)) (hg : ∀ s ∈ Ici T, HasDerivWithinAt g (g' s) (Ici s) s)
+    (hle : ∀ s ∈ Ici T, g' s ≤ -lam * g s) {t : ℝ} (ht : T ≤ t) :
     g t ≤ g T * exp (-(lam * (t - T))) := by
   have h := le_gronwallBound_of_liminf_deriv_right_le (f := g) (f' := g') (δ := g T) (K := -lam)
-    (ε := 0) (a := T) (b := t) (fun s hs ↦ (hg s hs.1).continuousAt.continuousWithinAt)
-    (fun s hs r hr ↦ (hg s hs.1).hasDerivWithinAt.liminf_right_slope_le hr) le_rfl
+    (ε := 0) (a := T) (b := t) (hcont.mono Icc_subset_Ici_self)
+    (fun s hs r hr ↦ (hg s hs.1).liminf_right_slope_le hr) le_rfl
     (fun s hs ↦ by linarith [hle s hs.1]) t ⟨ht, le_rfl⟩
   simpa only [gronwallBound_ε0, neg_mul] using h
 
@@ -141,7 +143,10 @@ theorem exists_le_mul_exp_atTop_of_hasDerivAt_le_neg_mul {g g' : ℝ → ℝ} {T
     ∃ C > 0, ∀ᶠ t in atTop, g t ≤ C * exp (-(lam * t)) := by
   refine ⟨(|g T| + 1) * exp (lam * T), by positivity, ?_⟩
   filter_upwards [eventually_ge_atTop T] with t ht
-  calc g t ≤ g T * exp (-(lam * (t - T))) := le_mul_exp_of_hasDerivAt_le_neg_mul hg hle ht
+  calc g t ≤ g T * exp (-(lam * (t - T))) :=
+        le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+          (fun s hs ↦ (hg s hs).continuousAt.continuousWithinAt)
+          (fun s hs ↦ (hg s hs).hasDerivWithinAt) hle ht
     _ ≤ (|g T| + 1) * exp (-(lam * (t - T))) := by
         gcongr
         linarith [le_abs_self (g T)]

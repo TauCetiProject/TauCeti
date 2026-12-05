@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.CrossingChange.Homotopy.Decomposition
 import TauCeti.Data.Finset.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Initial--terminal pentagon pairs in the crossing-change homotopy

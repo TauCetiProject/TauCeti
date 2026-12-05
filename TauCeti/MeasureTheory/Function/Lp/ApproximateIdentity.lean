@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Translation
 
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.Topology.MetricSpace.Holder
 import Mathlib.MeasureTheory.Function.Holder
@@ -74,6 +75,16 @@ the set where convergence is measured.
   for bounded fields tested against integrable fields through a continuous bilinear map.
 * `TauCeti.tendsto_eLpNorm_normed_convolution_sub_restrict`: finite-`Lᵖ` convergence on a set
   from `Lᵖ` integrability on a positive thickening.
+* `TauCeti.normed_convolution_ae_eq_indicator`: on a set `s`, mollifying by a bump of outer
+  radius at most `δ` agrees almost everywhere with mollifying the zero extension of the function
+  from the `δ`-thickening of `s`.
+* `TauCeti.eLpNorm_normed_convolution_restrict_le`: mollification is local, its `Lᵖ` norm on a set
+  is at most the `Lᵖ` norm of the function on a thickening by the outer radius.
+* `TauCeti.enorm_LpToLpRestrictCLM_normedBumpLp_le`: the same locality for `normedBumpLp`, with
+  the norms of the restrictions to `s` and to its thickening.
+* `TauCeti.tendsto_eLpNorm_LpToLpRestrictCLM_normedBumpLp_sub`: for functions of time with values
+  in `Lᵖ`, mollification by shrinking bumps preserves convergence in `L^q(Lᵖ(s))` on sets `s`,
+  given convergence on a thickening of `s`.
 * `TauCeti.exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub`: a function in `Lᵖ` on a measurable
   subset of a ball, `2 ≤ p < ∞`, is the `L²` limit on that set of functions Hölder on the ball whose
   `Lᵖ` norms are at most its own.
@@ -371,6 +382,42 @@ theorem tendsto_lintegral_enorm_normed_convolution_sub [CompleteSpace F] {I : Ty
   simp_rw [eLpNorm_one_eq_lintegral_eNorm (hi _).aestronglyMeasurable] at h
   exact h
 
+/-- **Mollification is pointwise local.** Almost everywhere on `s`, the mollification of `f` by a
+normalized bump of outer radius at most `δ` equals the mollification of the indicator of `f` on
+the `δ`-thickening of `s`. -/
+theorem normed_convolution_ae_eq_indicator (phi : ContDiffBump (0 : E)) {s : Set E}
+    {δ : ℝ} (hδ : phi.rOut ≤ δ) (f : E → F) :
+    phi.normed mu ⋆[lsmul ℝ ℝ, mu] f =ᵐ[mu.restrict s]
+      phi.normed mu ⋆[lsmul ℝ ℝ, mu] (thickening δ s).indicator f := by
+  filter_upwards [(ae_restrict_mem isClosed_closure.measurableSet).filter_mono
+    (ae_mono (Measure.restrict_mono_set mu (subset_closure (s := s))))] with x hx
+  refine (convolution_indicator_eq_of_forall_sub_mem _ fun y hy ↦ ?_).symm
+  rw [phi.support_normed_eq, mem_ball_zero_iff] at hy
+  rw [← thickening_closure]
+  refine mem_thickening_iff.mpr ⟨x, hx, ?_⟩
+  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
+  exact hy.trans_le hδ
+
+/-- **Mollification is local.** For `1 ≤ p < ∞`, the mollification of `f` by a normalized bump of
+outer radius at most `δ` has `Lᵖ` norm on `s` at most the `Lᵖ` norm of `f` on the
+`δ`-thickening of `s`. -/
+theorem eLpNorm_normed_convolution_restrict_le (hp : p ≠ ∞) (phi : ContDiffBump (0 : E))
+    {s : Set E} {δ : ℝ} (hδ : phi.rOut ≤ δ) (f : E → F) :
+    eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p (mu.restrict s) ≤
+      eLpNorm f p (mu.restrict (thickening δ s)) := by
+  set t := thickening δ s
+  have ht : MeasurableSet t := isOpen_thickening.measurableSet
+  rcases eq_or_ne (eLpNorm f p (mu.restrict t)) ∞ with hfin | hfin
+  · exact hfin ▸ le_top
+  have hft : MemLp (t.indicator f) p mu :=
+    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2 (memLp_iff.2 hfin.lt_top)
+  calc _ = eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p (mu.restrict s) :=
+        eLpNorm_congr_ae (normed_convolution_ae_eq_indicator phi hδ f)
+    _ ≤ eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p mu :=
+        eLpNorm_mono_measure _ Measure.restrict_le_self
+    _ ≤ eLpNorm (t.indicator f) p mu := eLpNorm_normed_convolution_le hp phi hft
+    _ = _ := eLpNorm_indicator_eq_eLpNorm_restrict ht.nullMeasurableSet
+
 /-- Mollifications converge in `Lᵖ(s)`, for `1 ≤ p < ∞`, if the function belongs to `Lᵖ`
 on a fixed positive thickening of `s`. Neither compactness of `s` nor global local
 integrability is required. -/
@@ -392,23 +439,81 @@ theorem tendsto_eLpNorm_normed_convolution_sub_restrict [CompleteSpace F] {I : T
   filter_upwards [hphi.eventually (gt_mem_nhds hδ)] with i hi
   have heq : ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] f - f) =ᵐ[mu.restrict s]
       ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f - t.indicator f) := by
-    filter_upwards [(ae_restrict_mem isClosed_closure.measurableSet).filter_mono
-      (ae_mono (Measure.restrict_mono_set mu (subset_closure (s := s))))] with x hx
+    filter_upwards [normed_convolution_ae_eq_indicator (phi i) hi.le f,
+      (ae_restrict_mem isClosed_closure.measurableSet).filter_mono
+        (ae_mono (Measure.restrict_mono_set mu (subset_closure (s := s))))] with x hconv hx
     have hxt : x ∈ t := by
       dsimp only [t]
       rw [← thickening_closure]
       exact self_subset_thickening hδ (closure s) hx
-    simp only [Pi.sub_apply]
-    rw [indicator_of_mem hxt]
-    refine congrArg (· - f x) (convolution_indicator_eq_of_forall_sub_mem _ fun y hy ↦ ?_).symm
-    rw [(phi i).support_normed_eq, mem_ball_zero_iff] at hy
-    dsimp only [t]
-    rw [← thickening_closure]
-    apply mem_thickening_iff.mpr
-    refine ⟨x, hx, ?_⟩
-    rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-    exact hy.trans hi
+    rw [Pi.sub_apply, Pi.sub_apply, hconv, indicator_of_mem hxt]
   exact (eLpNorm_congr_ae heq).trans_le (eLpNorm_mono_measure _ Measure.restrict_le_self)
+
+/-- On `s`, the average of `g ∈ Lᵖ` against a normalized bump of outer radius at most `δ` has norm
+at most that of `g` on the `δ`-thickening of `s`, for `1 ≤ p < ∞`. -/
+theorem enorm_LpToLpRestrictCLM_normedBumpLp_le (hp : p ≠ ∞) (phi : ContDiffBump (0 : E))
+    {s : Set E} {δ : ℝ} (hδ : phi.rOut ≤ δ) (g : Lp F p mu) :
+    ‖LpToLpRestrictCLM E F ℝ mu p s (normedBumpLp hp phi mu g)‖ₑ ≤
+      ‖LpToLpRestrictCLM E F ℝ mu p (thickening δ s) g‖ₑ := by
+  have h := normedBumpLp_ae_eq_convolution hp phi (Lp.memLp g)
+  rw [Lp.toLp_coeFn] at h
+  rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_congr_ae (LpToLpRestrictCLM_coeFn ℝ s _),
+    eLpNorm_congr_ae (LpToLpRestrictCLM_coeFn ℝ _ g), eLpNorm_congr_ae (ae_restrict_of_ae h)]
+  exact eLpNorm_normed_convolution_restrict_le hp phi hδ g
+
+/-- **Mollification preserves local convergence of functions of time.** Let `uᵢ` and `u` be
+functions on a measure space `(T, τ)` with values in `Lᵖ(E; F)`, `1 ≤ p < ∞`, with `uᵢ` almost
+everywhere strongly measurable and `u ∈ L^q(τ; Lᵖ(E; F))`, `q < ∞`. If the restrictions of `uᵢ`
+to a positive thickening of `s` converge to those of `u` in `L^q(τ; Lᵖ)`, then so do the
+restrictions to `s` of the mollifications of `uᵢ` by normalized bumps whose outer radii tend to
+zero. -/
+theorem tendsto_eLpNorm_LpToLpRestrictCLM_normedBumpLp_sub [CompleteSpace F] {T ι : Type*}
+    [MeasurableSpace T] {τ : Measure T} {l : Filter ι} [l.IsCountablyGenerated] (hp : p ≠ ∞)
+    {q : ℝ≥0∞} (hq : q ≠ ∞) {phi : ι → ContDiffBump (0 : E)}
+    (hphi : Tendsto (fun i ↦ (phi i).rOut) l (nhds 0)) {u : ι → T → Lp F p mu}
+    {u₀ : T → Lp F p mu} (hu_meas : ∀ i, AEStronglyMeasurable (u i) τ) (hu₀ : MemLp u₀ q τ)
+    {s : Set E} {δ : ℝ} (hδ : 0 < δ)
+    (hu : Tendsto (fun i ↦ eLpNorm (fun t ↦ LpToLpRestrictCLM E F ℝ mu p (thickening δ s)
+      (u i t - u₀ t)) q τ) l (nhds 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun t ↦ LpToLpRestrictCLM E F ℝ mu p s
+      (normedBumpLp hp (phi i) mu (u i t) - u₀ t)) q τ) l (nhds 0) := by
+  set R := LpToLpRestrictCLM E F ℝ mu p s
+  -- At each time the mollifications of `u₀` converge to `u₀`, with error at most `2 ‖u₀‖`.
+  have h₀ : Tendsto (fun i ↦ eLpNorm ((fun t ↦ R (normedBumpLp hp (phi i) mu (u₀ t))) -
+      fun t ↦ R (u₀ t)) q τ) l (nhds 0) := by
+    refine tendsto_eLpNorm_sub_of_ae_tendsto hq (.of_forall fun i ↦ ?_) hu₀ (C := 2)
+      (.of_forall fun i ↦ .of_forall fun t ↦ ?_) (.of_forall fun t ↦ ?_)
+    · exact (R.comp (normedBumpLp hp (phi i) mu)).continuous.comp_aestronglyMeasurable
+        hu₀.aestronglyMeasurable
+    · have h : ‖R (normedBumpLp hp (phi i) mu (u₀ t) - u₀ t)‖ ≤ 2 * ‖u₀ t‖ :=
+        calc _ ≤ ‖normedBumpLp hp (phi i) mu (u₀ t) - u₀ t‖ := norm_Lp_toLp_restrict_le s _
+          _ ≤ ‖normedBumpLp hp (phi i) mu (u₀ t)‖ + ‖u₀ t‖ := norm_sub_le _ _
+          _ ≤ ‖u₀ t‖ + ‖u₀ t‖ := by
+            gcongr
+            exact ((normedBumpLp (F := F) hp (phi i) mu).le_of_opNorm_le
+              (norm_normedBumpLp_le_one hp (phi i)) (u₀ t)).trans_eq (one_mul _)
+          _ = 2 * ‖u₀ t‖ := (two_mul _).symm
+      rw [← map_sub, ← ofReal_norm, ← ofReal_norm]
+      exact (ENNReal.ofReal_le_ofReal h).trans_eq (by
+        rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.coe_ofNat])
+    · exact (R.continuous.tendsto _).comp (tendsto_normedBumpLp hp hphi (u₀ t))
+  -- The rest is at most the error on the thickening, once the outer radii are at most `δ`.
+  have h₁ : ∀ᶠ i in l, eLpNorm (fun t ↦ R (normedBumpLp hp (phi i) mu (u i t - u₀ t))) q τ ≤
+      eLpNorm (fun t ↦ LpToLpRestrictCLM E F ℝ mu p (thickening δ s) (u i t - u₀ t)) q τ := by
+    filter_upwards [hphi.eventually (eventually_le_nhds hδ)] with i hi
+    exact eLpNorm_mono_eNorm
+      ((R.comp (normedBumpLp hp (phi i) mu)).continuous.comp_aestronglyMeasurable
+        ((hu_meas i).sub hu₀.aestronglyMeasurable))
+      fun t ↦ enorm_LpToLpRestrictCLM_normedBumpLp_le hp (phi i) hi _
+  have hsum := ENNReal.Tendsto.const_mul ((tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    tendsto_const_nhds hu (.of_forall fun _ ↦ zero_le) h₁).add h₀)
+    (.inr (ENNReal.LpAddConst_lt_top q).ne)
+  rw [add_zero, mul_zero] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ zero_le)
+    fun i ↦ (eLpNorm_add_le' q).trans_eq' (congrArg (eLpNorm · q τ) ?_)
+  ext1 t
+  simp only [Pi.add_apply, Pi.sub_apply, map_sub]
+  abel
 
 /-- **Mollified data on a subset of a ball.** A function `f ∈ Lᵖ(s)`, `2 ≤ p < ∞`, on a measurable
 set `s` inside a ball, cut off outside `s` and mollified, gives functions `fₖ ∈ L²`, Hölder on the
