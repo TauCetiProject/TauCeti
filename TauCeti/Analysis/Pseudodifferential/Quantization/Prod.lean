@@ -46,9 +46,10 @@ The quantization integral over `ζ = (ξ, η)` is an integral over `E × D`, and
 integrates in `η` first. The Fourier transform of `u` is the partial transform in the first
 variable followed by that in the second
 (`SchwartzMap.fourier_eq_partialFourierSnd_partialFourierFst`), so for fixed `ξ` the `η`-integral
-`∫ exp(2πi ⟪η, y⟫) 𝓕 u (ξ, η) dη` is Fourier inversion in the second variable. It returns the
-partial transform `𝓕 (u (·, y)) ξ` in the first variable, and the remaining `ξ`-integral is the
-quantization of `a` on the slice `u (·, y)`.
+`∫ exp(2πi ⟪η, y⟫) 𝓕 u (ξ, η) dη` is Fourier inversion in the second variable
+(`SchwartzMap.integral_fourierChar_smul_fourier_toLp_snd`). It returns the partial transform
+`𝓕 (u (·, y)) ξ` in the first variable, and the remaining `ξ`-integral is the quantization of `a`
+on the slice `u (·, y)`.
 
 ## References
 
@@ -73,41 +74,29 @@ variable {E D : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup W] [NormedSpace ℂ W]
 
-/-! ### Fourier inversion in one variable -/
+/-! ### Fubini on the Euclidean product -/
 
-/-- Fourier inversion in the second variable: integrating the Fourier transform of `u` against
-`exp(2πi ⟪η, y⟫)` in the second frequency `η` gives the Fourier transform of the slice
-`u (·, y)` in the first variable. -/
-theorem integral_fourierChar_smul_fourier_toLp_snd (u : 𝓢(WithLp 2 (E × D), V)) (ξ : E)
-    (y : D) :
-    ∫ η, 𝐞 ⟪η, y⟫ • 𝓕 u (toLp 2 (ξ, η)) =
-      𝓕 (SchwartzMap.withLpSliceLeftCLM ℂ y u) ξ := by
-  set h := SchwartzMap.withLpSliceRightCLM ℂ ξ (SchwartzMap.partialFourierFst u)
-  -- The Fourier transform of `u` is that of `h = 𝓕₁ u (ξ, ·)` in the second variable.
-  have hh (η : D) : 𝓕 u (toLp 2 (ξ, η)) = 𝓕 h η := by
-    simp [h, SchwartzMap.fourier_eq_partialFourierSnd_partialFourierFst,
-      Real.partialFourierSnd_apply, SchwartzMap.fourier_coe, SchwartzMap.coe_withLpSliceRightCLM]
-  simp_rw [hh]
-  rw [← Real.fourierInv_eq, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq]
-  simp [h, Real.partialFourierFst_apply, SchwartzMap.fourier_coe,
-    SchwartzMap.coe_withLpSliceLeftCLM]
+/-- Fubini's theorem on `WithLp 2 (E × D)`, integrating in the second variable first. -/
+private theorem integral_eq_integral_integral_toLp
+    {f : WithLp 2 (E × D) → W} (hf : Integrable f) :
+    ∫ z, f z = ∫ x, ∫ y, f (toLp 2 (x, y)) := by
+  have hint : Integrable (fun q : E × D ↦ f (toLp 2 q)) (volume.prod volume) :=
+    (volume_preserving_toLp E D).integrable_comp_emb
+      (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding |>.mpr hf
+  rw [← (volume_preserving_toLp E D).integral_comp
+    (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding, Measure.volume_eq_prod,
+    integral_prod _ hint]
 
-/-- Fourier inversion in the first variable: integrating the Fourier transform of `u` against
-`exp(2πi ⟪ξ, x⟫)` in the first frequency `ξ` gives the Fourier transform of the slice
-`u (x, ·)` in the second variable. -/
-theorem integral_fourierChar_smul_fourier_toLp_fst (u : 𝓢(WithLp 2 (E × D), V)) (x : E)
-    (η : D) :
-    ∫ ξ, 𝐞 ⟪ξ, x⟫ • 𝓕 u (toLp 2 (ξ, η)) =
-      𝓕 (SchwartzMap.withLpSliceRightCLM ℂ x u) η := by
-  set h := SchwartzMap.withLpSliceLeftCLM ℂ η (SchwartzMap.partialFourierSnd u)
-  -- The Fourier transform of `u` is that of `h = 𝓕₂ u (·, η)` in the first variable.
-  have hh (ξ : E) : 𝓕 u (toLp 2 (ξ, η)) = 𝓕 h ξ := by
-    simp [h, SchwartzMap.fourier_eq_partialFourierFst_partialFourierSnd,
-      Real.partialFourierFst_apply, SchwartzMap.fourier_coe, SchwartzMap.coe_withLpSliceLeftCLM]
-  simp_rw [hh]
-  rw [← Real.fourierInv_eq, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq]
-  simp [h, Real.partialFourierSnd_apply, SchwartzMap.fourier_coe,
-    SchwartzMap.coe_withLpSliceRightCLM]
+/-- Fubini's theorem on `WithLp 2 (E × D)`, integrating in the first variable first. -/
+private theorem integral_eq_integral_integral_toLp_symm
+    {f : WithLp 2 (E × D) → W} (hf : Integrable f) :
+    ∫ z, f z = ∫ y, ∫ x, f (toLp 2 (x, y)) := by
+  have hint : Integrable (fun q : E × D ↦ f (toLp 2 q)) (volume.prod volume) :=
+    (volume_preserving_toLp E D).integrable_comp_emb
+      (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding |>.mpr hf
+  rw [← (volume_preserving_toLp E D).integral_comp
+    (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding, Measure.volume_eq_prod,
+    integral_prod_symm _ hint]
 
 /-! ### Coefficients of one factor -/
 
@@ -129,7 +118,7 @@ private theorem norm_le_of_norm_le_norm {X G : Type*} [NormedAddCommGroup X]
           (div_nonneg (le_max_right m 0) zero_le_two)
 
 /-- **A coefficient of the first factor acts in the first variable.** Let `a(x, ξ)` be a
-coefficient on `E × E` with `ξ ↦ a(x₁, ξ)` continuous and of polynomial growth at the point `x₁`.
+coefficient on `E × E` with `ξ ↦ a(x₁, ξ)` measurable and of polynomial growth at the point `x₁`.
 On `WithLp 2 (E × D)` the coefficient `(z, ζ) ↦ a(z₁, ζ₁)` quantizes, at `z = (x₁, y)`, to the
 quantization of `a` on the slice `u (·, y)`:
 
@@ -138,7 +127,7 @@ quantization of `a` on the slice `u (·, y)`:
 So `Op(a ∘ (fst × fst))` is `Op(a) ⊗ 1`, acting in the first variable with the second as a
 parameter. -/
 theorem quantizeSchwartzValue_comp_prodMap_fstL {a : E × E → V →L[ℂ] W}
-    {z : WithLp 2 (E × D)} (hcont : Continuous fun ξ ↦ a (z.fst, ξ)) {C m : ℝ}
+    {z : WithLp 2 (E × D)} (hmeas : AEStronglyMeasurable fun ξ ↦ a (z.fst, ξ)) {C m : ℝ}
     (hC : ∀ ξ, ‖a (z.fst, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) (u : 𝓢(WithLp 2 (E × D), V)) :
     quantizeSchwartzValue (a ∘ (fstL 2 ℝ E D).prodMap (fstL 2 ℝ E D)) u z =
       quantizeSchwartzValue a (SchwartzMap.withLpSliceLeftCLM ℂ z.snd u) z.fst := by
@@ -147,7 +136,8 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL {a : E × E → V →L[ℂ] W}
   · simp [quantizeSchwartzValue_of_not_completeSpace hW]
   set b := a ∘ (fstL 2 ℝ E D).prodMap (fstL 2 ℝ E D)
   have hint := integrable_quantizeSchwartzValue_integrand (a := b) (x := z)
-    (hcont.comp (fstL 2 ℝ E D).continuous).aestronglyMeasurable
+    (hmeas.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_fst.comp (volume_preserving_ofLp E D).quasiMeasurePreserving))
     (fun ζ ↦ norm_le_of_norm_le_norm hC (norm_fst_le _ ζ)) (𝓕 u)
   -- The integrand at `(ξ, η)`: the character splits, and `a(z₁, 2π ξ)` does not depend on `η`.
   have hsplit (ξ : E) (η : D) :
@@ -157,24 +147,20 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL {a : E × E → V →L[ℂ] W}
       fstL_apply, prod_inner_apply, toLp_fst, ← toLp_smul, Prod.smul_mk, AddChar.map_add_eq_mul,
       Circle.smul_def, Circle.coe_mul, map_smul, smul_smul, ofLp_fst, ofLp_snd]
   rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def,
-    ← (volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp',
-    MeasurableEquiv.symm_symm, MeasurableEquiv.coe_toLp, Measure.volume_eq_prod, integral_prod]
-  · refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
-    have hφ : Integrable fun η : D ↦ 𝐞 ⟪η, z.snd⟫ • 𝓕 u (toLp 2 (ξ, η)) := by
-      simpa [inner_neg_right] using
-        (Real.fourierIntegral_convergent_iff (μ := volume) (-z.snd)).2
-          (SchwartzMap.withLpSliceRightCLM ℂ ξ (𝓕 u)).integrable
-    simp only [hsplit]
-    rw [← integral_fourierChar_smul_fourier_toLp_snd,
-      ← (a (z.fst, (2 * π) • ξ)).integral_comp_comm hφ]
-    simp only [Circle.smul_def]
-    exact integral_smul _ _
-  · rw [← Measure.volume_eq_prod]
-    exact (volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integrable_comp_emb
-      (MeasurableEquiv.measurableEmbedding _) |>.mpr hint
+    integral_eq_integral_integral_toLp hint]
+  refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
+  have hφ : Integrable fun η : D ↦ 𝐞 ⟪η, z.snd⟫ • 𝓕 u (toLp 2 (ξ, η)) := by
+    simpa [inner_neg_right] using
+      (Real.fourierIntegral_convergent_iff (μ := volume) (-z.snd)).2
+        (SchwartzMap.withLpSliceRightCLM ℂ ξ (𝓕 u)).integrable
+  simp only [hsplit]
+  rw [← SchwartzMap.integral_fourierChar_smul_fourier_toLp_snd,
+    ← (a (z.fst, (2 * π) • ξ)).integral_comp_comm hφ]
+  simp only [Circle.smul_def]
+  exact integral_smul _ _
 
 /-- **A coefficient of the second factor acts in the second variable.** Let `a(y, η)` be a
-coefficient on `D × D` with `η ↦ a(y₂, η)` continuous and of polynomial growth at the point `y₂`.
+coefficient on `D × D` with `η ↦ a(y₂, η)` measurable and of polynomial growth at the point `y₂`.
 On `WithLp 2 (E × D)` the coefficient `(z, ζ) ↦ a(z₂, ζ₂)` quantizes, at `z = (x, y₂)`, to the
 quantization of `a` on the slice `u (x, ·)`:
 
@@ -183,7 +169,7 @@ quantization of `a` on the slice `u (x, ·)`:
 So `Op(a ∘ (snd × snd))` is `1 ⊗ Op(a)`, acting in the second variable with the first as a
 parameter. -/
 theorem quantizeSchwartzValue_comp_prodMap_sndL {a : D × D → V →L[ℂ] W}
-    {z : WithLp 2 (E × D)} (hcont : Continuous fun η ↦ a (z.snd, η)) {C m : ℝ}
+    {z : WithLp 2 (E × D)} (hmeas : AEStronglyMeasurable fun η ↦ a (z.snd, η)) {C m : ℝ}
     (hC : ∀ η, ‖a (z.snd, η)‖ ≤ C * (1 + ‖η‖ ^ 2) ^ (m / 2)) (u : 𝓢(WithLp 2 (E × D), V)) :
     quantizeSchwartzValue (a ∘ (sndL 2 ℝ E D).prodMap (sndL 2 ℝ E D)) u z =
       quantizeSchwartzValue a (SchwartzMap.withLpSliceRightCLM ℂ z.fst u) z.snd := by
@@ -192,7 +178,8 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL {a : D × D → V →L[ℂ] W}
   · simp [quantizeSchwartzValue_of_not_completeSpace hW]
   set b := a ∘ (sndL 2 ℝ E D).prodMap (sndL 2 ℝ E D)
   have hint := integrable_quantizeSchwartzValue_integrand (a := b) (x := z)
-    (hcont.comp (sndL 2 ℝ E D).continuous).aestronglyMeasurable
+    (hmeas.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_snd.comp (volume_preserving_ofLp E D).quasiMeasurePreserving))
     (fun ζ ↦ norm_le_of_norm_le_norm hC (norm_snd_le _ ζ)) (𝓕 u)
   -- The integrand at `(ξ, η)`: the character splits, and `a(z₂, 2π η)` does not depend on `ξ`.
   have hsplit (ξ : E) (η : D) :
@@ -202,29 +189,24 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL {a : D × D → V →L[ℂ] W}
       sndL_apply, prod_inner_apply, toLp_snd, ← toLp_smul, Prod.smul_mk, AddChar.map_add_eq_mul,
       Circle.smul_def, Circle.coe_mul, map_smul, smul_smul, ofLp_fst, ofLp_snd, mul_comm]
   rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def,
-    ← (volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp',
-    MeasurableEquiv.symm_symm, MeasurableEquiv.coe_toLp, Measure.volume_eq_prod,
-    integral_prod_symm]
-  · refine integral_congr_ae (ae_of_all _ fun η ↦ ?_)
-    have hφ : Integrable fun ξ : E ↦ 𝐞 ⟪ξ, z.fst⟫ • 𝓕 u (toLp 2 (ξ, η)) := by
-      simpa [inner_neg_right] using
-        (Real.fourierIntegral_convergent_iff (μ := volume) (-z.fst)).2
-          (SchwartzMap.withLpSliceLeftCLM ℂ η (𝓕 u)).integrable
-    simp only [hsplit]
-    rw [← integral_fourierChar_smul_fourier_toLp_fst,
-      ← (a (z.snd, (2 * π) • η)).integral_comp_comm hφ]
-    simp only [Circle.smul_def]
-    exact integral_smul _ _
-  · rw [← Measure.volume_eq_prod]
-    exact (volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integrable_comp_emb
-      (MeasurableEquiv.measurableEmbedding _) |>.mpr hint
+    integral_eq_integral_integral_toLp_symm hint]
+  refine integral_congr_ae (ae_of_all _ fun η ↦ ?_)
+  have hφ : Integrable fun ξ : E ↦ 𝐞 ⟪ξ, z.fst⟫ • 𝓕 u (toLp 2 (ξ, η)) := by
+    simpa [inner_neg_right] using
+      (Real.fourierIntegral_convergent_iff (μ := volume) (-z.fst)).2
+        (SchwartzMap.withLpSliceLeftCLM ℂ η (𝓕 u)).integrable
+  simp only [hsplit]
+  rw [← SchwartzMap.integral_fourierChar_smul_fourier_toLp_fst,
+    ← (a (z.snd, (2 * π) • η)).integral_comp_comm hφ]
+  simp only [Circle.smul_def]
+  exact integral_smul _ _
 
 /-! ### Simple tensors -/
 
 /-- On a simple tensor `u (x, y) = ψ y • f x`, a coefficient of the first factor acts on `f`:
 `Op(a ∘ (fst × fst)) (f ⊗ ψ) = Op(a) f ⊗ ψ`. -/
 theorem quantizeSchwartzValue_comp_prodMap_fstL_of_apply_eq_smul {a : E × E → V →L[ℂ] W}
-    {z : WithLp 2 (E × D)} (hcont : Continuous fun ξ ↦ a (z.fst, ξ)) {C m : ℝ}
+    {z : WithLp 2 (E × D)} (hmeas : AEStronglyMeasurable fun ξ ↦ a (z.fst, ξ)) {C m : ℝ}
     (hC : ∀ ξ, ‖a (z.fst, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) {u : 𝓢(WithLp 2 (E × D), V)}
     {f : 𝓢(E, V)} {ψ : D → ℂ} (hu : ∀ x y, u (toLp 2 (x, y)) = ψ y • f x) :
     quantizeSchwartzValue (a ∘ (fstL 2 ℝ E D).prodMap (fstL 2 ℝ E D)) u z =
@@ -232,12 +214,12 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL_of_apply_eq_smul {a : E × E →
   have hslice : SchwartzMap.withLpSliceLeftCLM ℂ z.snd u = ψ z.snd • f := by
     ext x
     simp [hu]
-  rw [quantizeSchwartzValue_comp_prodMap_fstL hcont hC, hslice, quantizeSchwartzValue_smul_right]
+  rw [quantizeSchwartzValue_comp_prodMap_fstL hmeas hC, hslice, quantizeSchwartzValue_smul_right]
 
 /-- On a simple tensor `u (x, y) = ψ x • g y`, a coefficient of the second factor acts on `g`:
 `Op(a ∘ (snd × snd)) (ψ ⊗ g) = ψ ⊗ Op(a) g`. -/
 theorem quantizeSchwartzValue_comp_prodMap_sndL_of_apply_eq_smul {a : D × D → V →L[ℂ] W}
-    {z : WithLp 2 (E × D)} (hcont : Continuous fun η ↦ a (z.snd, η)) {C m : ℝ}
+    {z : WithLp 2 (E × D)} (hmeas : AEStronglyMeasurable fun η ↦ a (z.snd, η)) {C m : ℝ}
     (hC : ∀ η, ‖a (z.snd, η)‖ ≤ C * (1 + ‖η‖ ^ 2) ^ (m / 2)) {u : 𝓢(WithLp 2 (E × D), V)}
     {g : 𝓢(D, V)} {ψ : E → ℂ} (hu : ∀ x y, u (toLp 2 (x, y)) = ψ x • g y) :
     quantizeSchwartzValue (a ∘ (sndL 2 ℝ E D).prodMap (sndL 2 ℝ E D)) u z =
@@ -245,6 +227,6 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_of_apply_eq_smul {a : D × D →
   have hslice : SchwartzMap.withLpSliceRightCLM ℂ z.fst u = ψ z.fst • g := by
     ext y
     simp [hu]
-  rw [quantizeSchwartzValue_comp_prodMap_sndL hcont hC, hslice, quantizeSchwartzValue_smul_right]
+  rw [quantizeSchwartzValue_comp_prodMap_sndL hmeas hC, hslice, quantizeSchwartzValue_smul_right]
 
 end TauCeti
