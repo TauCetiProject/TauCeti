@@ -25,7 +25,7 @@ additive on short exact sequences; it therefore descends to a homomorphism
 `TauCeti.decompositionMap : G₀(K[G]) →+ G₀(k[G])`,
 
 the **decomposition map** of modular representation theory, sending the class of a
-representation to the class of the reduction of any of its stable lattices
+representation to the class of the reduction of any of its `G`-stable full `O`-lattices
 (`TauCeti.decompositionMap_of`).
 
 ## Main definitions
@@ -38,10 +38,10 @@ representation to the class of the reduction of any of its stable lattices
 
 * `TauCeti.reductionK0_prod`: the reduction class of a product of representations is the sum
   of the reduction classes.
-* `TauCeti.reductionK0_eq_of_equiv_of_isFullLattice`: lattices in equivalent representations
-  over `K` have the same reduction class.
+* `TauCeti.reductionK0_eq_of_equiv_of_isFullLattice`: stable full lattices in equivalent
+  representations over `K` have the same reduction class.
 * `TauCeti.decompositionMap_of`: the decomposition map sends the class of a representation
-  to the reduction class of any of its stable lattices.
+  to the reduction class of any of its stable full lattices.
 
 ## References
 
@@ -85,7 +85,8 @@ variable {W X : Type u} [AddCommGroup W] [Module O W] [AddCommGroup X] [Module O
 
 /-- The base change of a product representation is the product of the base changes, as
 representations: the underlying linear equivalence is `TensorProduct.prodRight`. -/
-noncomputable def baseChangeProdEquiv (ρ : Representation O G W) (σ : Representation O G X) :
+noncomputable def _root_.Representation.baseChangeProdEquiv
+    (ρ : Representation O G W) (σ : Representation O G X) :
     Representation.Equiv ((ρ.prod σ).baseChange (IsLocalRing.ResidueField O))
       ((ρ.baseChange (IsLocalRing.ResidueField O)).prod
         (σ.baseChange (IsLocalRing.ResidueField O))) where
@@ -102,8 +103,7 @@ noncomputable def baseChangeProdEquiv (ρ : Representation O G W) (σ : Represen
       rw [hx, hy]
 
 /-- **The reduction class of a product.** The reduction of a direct sum (product) of two
-representations has class the sum of the classes of the reductions: base change commutes with
-products, and the class of a product of finitely generated modules is the sum of the classes. -/
+representations has class the sum of the classes of the reductions. -/
 theorem reductionK0_prod [Module.Finite (IsLocalRing.ResidueField O)
       ((IsLocalRing.ResidueField O) ⊗[O] W)]
     [Module.Finite (IsLocalRing.ResidueField O) ((IsLocalRing.ResidueField O) ⊗[O] X)]
@@ -121,7 +121,7 @@ theorem reductionK0_prod [Module.Finite (IsLocalRing.ResidueField O)
       (IsLocalRing.ResidueField O) W X).symm
   rw [reductionK0_def, reductionK0_def, reductionK0_def, ← exactK0_fgModuleCat_prod]
   refine ExactK0.of_congr (LinearEquiv.toFGModuleCatIso (R := (IsLocalRing.ResidueField O)[G])
-    ((Representation.asModuleLinearEquivOfEquiv (baseChangeProdEquiv ρ σ)).trans
+    ((Representation.asModuleLinearEquivOfEquiv (Representation.baseChangeProdEquiv ρ σ)).trans
       (Representation.prodAsModuleEquiv _ _)))
 
 end Prod
@@ -152,9 +152,7 @@ noncomputable def reductionOfFDRep (V : FDRep K G) :
 omit [CharZero K] [Finite G] in
 /-- **Lattices in equivalent representations have the same reduction class.** If `ρ` and `σ`
 are equivalent finite-dimensional representations of `G` over `K`, then the reductions of
-`G`-stable full lattices in `ρ` and in `σ` have the same class in `G₀(k[G])`: each lattice
-recovers its representation by rationalization, so the two lattice representations have
-equivalent scalar extensions to `K`. -/
+`G`-stable full lattices in `ρ` and in `σ` have the same class in `G₀(k[G])`. -/
 theorem reductionK0_eq_of_equiv_of_isFullLattice {V W : Type u} [AddCommGroup V] [Module K V]
     [Module O V] [IsScalarTower O K V] [AddCommGroup W] [Module K W] [Module O W]
     [IsScalarTower O K W] {ρ : Representation K G V} {σ : Representation K G W}
@@ -214,8 +212,7 @@ theorem _root_.Subrepresentation.toSubmodule_prod {V W : Type u} [AddCommGroup V
   rfl
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [CharZero K] [Finite G] in
-/-- The product of two full lattices is a full lattice: it is finitely generated, and its
-`K`-span is the product of the spans. -/
+/-- The product of two full lattices is a full lattice. -/
 theorem _root_.Subrepresentation.isFullLattice_prod {V W : Type u} [AddCommGroup V] [Module K V]
     [Module O V] [IsScalarTower O K V] [AddCommGroup W] [Module K W] [Module O W]
     [IsScalarTower O K W] {ρ : Representation K G V} {σ : Representation K G W}
@@ -248,7 +245,7 @@ noncomputable def _root_.Subrepresentation.prodEquivProd {V W : Type u} [AddComm
       rfl
 
 omit [CharZero K] in
-/-- The reduction class of a product of stable lattices is the sum of the reduction classes
+/-- The reduction class of a product of full stable lattices is the sum of the reduction classes
 of the factors. -/
 theorem reductionK0_prod_subrepresentation {V W : Type u} [AddCommGroup V] [Module K V]
     [Module O V] [IsScalarTower O K V] [AddCommGroup W] [Module K W] [Module O W]
@@ -276,9 +273,7 @@ theorem reductionK0_prod_subrepresentation {V W : Type u} [AddCommGroup V] [Modu
 /-! ### The decomposition map -/
 
 /-- The representation carried by a biproduct in `FDRep` is the product of the representations
-carried by the factors: shrinking a product of representations gives the biproduct of the
-shrunk representations (`FDRep.ofShrinkProdIso`), and shrinking a carrier does not change its
-representation (`FDRep.ofShrinkEquiv`). -/
+carried by the factors. -/
 noncomputable def _root_.FDRep.biprodEquivProd (X Y : FDRep K G) :
     Representation.Equiv (X ⊞ Y).ρ (Representation.prod X.ρ Y.ρ) :=
   (FDRep.isoToEquiv
@@ -291,9 +286,7 @@ noncomputable def _root_.FDRep.biprodEquivProd (X Y : FDRep K G) :
     (FDRep.ofShrinkEquiv (Representation.prod X.ρ Y.ρ))
 
 omit [CharZero K] in
-/-- The reduction class of a biproduct is the sum of the reduction classes of the factors:
-a stable lattice in a biproduct may be taken to be the product of stable lattices in the
-factors. -/
+/-- The reduction class of a biproduct is the sum of the reduction classes of the factors. -/
 theorem reductionOfFDRep_biprod (X Y : FDRep K G) :
     reductionOfFDRep (O := O) (K := K) (G := G) (X ⊞ Y) =
       reductionOfFDRep (O := O) (K := K) (G := G) X +
@@ -311,9 +304,7 @@ theorem reductionOfFDRep_biprod (X Y : FDRep K G) :
     (stableLattice (O := O) (K := K) (G := G) Y)
 
 /-- The additive invariant on finite-dimensional `K`-representations given by reduction of a
-stable lattice. It is additive on conflations because in characteristic zero every short
-exact sequence of representations splits, so the middle term is a biproduct of the outer
-terms. -/
+stable full lattice. -/
 noncomputable def decompositionInvariant :
     ExactK0.AdditiveInvariant (ExactStructure.abelian (FDRep K G))
       (ExactK0 (finiteModulesExactStructure (IsLocalRing.ResidueField O)[G])) where
@@ -355,7 +346,7 @@ theorem decompositionMap_of (V : FDRep K G)
   let : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
   have := stableLattice_isFullLattice (O := O) (K := K) (G := G) V
   rw [(fdRepK0RingEquiv_of V).symm, decompositionMap_of_fdRep]
-  exact reductionK0_eq_of_equiv_of_isFullLattice
-    (stableLattice (O := O) (K := K) (G := G) V) L (Representation.Equiv.refl V.ρ)
+  exact reductionK0_residueField_eq_of_isFullLattice
+    (stableLattice (O := O) (K := K) (G := G) V) L
 
 end TauCeti
