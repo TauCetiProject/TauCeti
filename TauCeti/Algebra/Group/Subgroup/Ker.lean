@@ -18,6 +18,8 @@ into a commutative group, the kernel of a pointwise product of homomorphisms, th
 homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
 same group when the first kernel lies in the second, an isomorphism when the kernels are equal (from
 the codomain of the first when it is surjective).
+If the integer power map is bijective on the kernel, an element with image `x ^ n` has a unique
+`n`-th root with image `x` whenever `x` has a preimage.
 
 ## Main results
 
@@ -27,6 +29,8 @@ the codomain of the first when it is surjective).
   carried into the range of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
+* `MonoidHom.existsUnique_zpow_eq_of_bijective_ker`: bijectivity of powers on the kernel gives
+  unique roots in the prescribed fibre when the images satisfy the power equation.
 * `MonoidHom.forall_commute_iff_isMulCommutative_range`: the values of a homomorphism commute
   pairwise exactly when its range is commutative.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
@@ -90,6 +94,29 @@ theorem ker_le_comap_ker_of_comp_eq {H G' H' : Type*} [MulOneClass H] [Group G']
     {d : G →* H} {d' : G' →* H'} {f₀ : G →* G'} {f₁ : H →* H'} (h : f₁.comp d = d'.comp f₀) :
     d.ker ≤ d'.ker.comap f₀ := fun a ha => by
   rw [Subgroup.mem_comap, mem_ker, ← comp_apply, ← h, comp_apply, mem_ker.mp ha, map_one]
+
+/-- If taking the `n`-th power is bijective on the kernel, an element over `x ^ n` has a unique
+`n`-th root over `x` whenever `x` has a preimage. -/
+@[to_additive
+  /-- If multiplication by `n` is bijective on the kernel, an element over `n • x` has a unique
+  solution to multiplication by `n` over `x` whenever `x` has a preimage. -/]
+theorem existsUnique_zpow_eq_of_bijective_ker {A B : Type*} [CommGroup A] [Group B]
+    (f : A →* B) {n : ℤ} (hn : Function.Bijective (fun x : f.ker ↦ x ^ n))
+    {x : B} {b y : A} (hb : f b = x) (hy : f y = x ^ n) :
+    ∃! z : A, f z = x ∧ z ^ n = y := by
+  let d : f.ker := ⟨y / b ^ n, mem_ker.mpr (by rw [map_div, map_zpow, hb, hy, div_self'])⟩
+  obtain ⟨c, hc⟩ := hn.surjective d
+  have hc' : c.val ^ n = y / b ^ n := congrArg Subtype.val hc
+  have hfc : f c.val = 1 := mem_ker.mp c.property
+  refine ⟨c.val * b, ⟨?_, ?_⟩, ?_⟩
+  · rw [map_mul, hfc, hb, one_mul]
+  · rw [mul_zpow, hc', div_mul_cancel]
+  · intro z ⟨hz, hz'⟩
+    let c' : f.ker := ⟨z / b, mem_ker.mpr (by rw [map_div, hz, hb, div_self'])⟩
+    have hc'' : c' ^ n = d := Subtype.ext
+      ((div_zpow z b n).trans (congrArg (· / b ^ n) hz'))
+    rw [← hn.injective (hc''.trans hc.symm)]
+    exact (div_mul_cancel z b).symm
 
 /-- The values of a group homomorphism commute pairwise exactly when its range is commutative. -/
 @[to_additive /-- The values of an additive group homomorphism commute pairwise exactly when its

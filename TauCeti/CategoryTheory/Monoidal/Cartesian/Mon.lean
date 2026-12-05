@@ -39,6 +39,12 @@ universe v u
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
+/-- The monoid-valued Yoneda map restricts points by precomposition. -/
+@[simp↓]
+theorem yonedaMonObj_map_apply {A B M : C} [MonObj M] (j : A ⟶ B) (x : B ⟶ M) :
+    MonCat.Hom.hom ((yonedaMonObj M).map j.op) x = j ≫ x :=
+  (rfl)
+
 /-- A morphism of monoid objects in a cartesian monoidal category is a monoid homomorphism exactly
 when, for every test object `X`, postcomposition with it preserves the unit and the multiplication
 of the monoid `X ⟶ M` of `X`-valued points. -/

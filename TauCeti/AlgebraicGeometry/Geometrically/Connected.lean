@@ -53,6 +53,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
+* `AlgebraicGeometry.Scheme.Hom.surjective_of_isClopen_range`: a clopen image that meets every
+  connected fibre contains every point.
 
 ## References
 
@@ -156,6 +158,18 @@ end RationalPoint
 end TauCeti
 
 namespace AlgebraicGeometry
+
+/-- A morphism with clopen image is surjective if its image meets every fibre of a map
+with preconnected fibres. -/
+theorem Scheme.Hom.surjective_of_isClopen_range {X Y S : Scheme.{u}} (f : X ⟶ Y) (p : Y ⟶ S)
+    (hconn : ∀ s : S, PreconnectedSpace (p.fiber s)) (hf : IsClopen (Set.range f))
+    (hmeet : ∀ s : S, (p.fiberι s ⁻¹' Set.range f).Nonempty) : Surjective f := by
+  refine ⟨fun y ↦ ?_⟩
+  let _ := hconn (p y)
+  have hfull : p.fiberι (p y) ⁻¹' Set.range f = Set.univ :=
+    (hf.preimage (p.fiberι (p y)).continuous).eq_univ (hmeet (p y))
+  have hy : p.asFiber y ∈ p.fiberι (p y) ⁻¹' Set.range f := hfull ▸ Set.mem_univ _
+  rwa [Set.mem_preimage, p.fiberι_asFiber] at hy
 
 /-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected
 and `f` is surjective, then `g` is geometrically connected: every geometric fibre of `g` is the
