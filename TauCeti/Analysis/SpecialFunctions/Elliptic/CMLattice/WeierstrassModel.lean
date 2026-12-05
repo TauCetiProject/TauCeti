@@ -52,12 +52,24 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
 * `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_self`: `φ_C(t) = P_C`, and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_of_notMem`: for `z ∉ Λ`,
   `φ_C(z) = (℘(z) - e, ℘'(z) / 2 - a₁ (℘(z) - e) / 2)`.
+* `PeriodPair.hasDerivAt_weierstrassP_add_sub`,
+  `PeriodPair.IsNormalizedPointed.derivWeierstrassP_add_sq`,
+  `PeriodPair.IsNormalizedPointed.deriv_weierstrassP_add_sub_sq`,
+  `PeriodPair.IsNormalizedPointed.equation_orderTwoForm`,
+  `PeriodPair.IsNormalizedPointed.hasDerivAt_half_derivWeierstrassP_sub`, and
+  `PeriodPair.IsNormalizedPointed.deriv_half_derivWeierstrassP_sub_eq`: differential and curve
+  equations for the translated coordinates `(℘(z + t) - ℘(t), (℘'(z + t) - a₁ x(z)) / 2)`.
 
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1 and Table 3.1 (the
   change of variables and its effect on the invariants), VI.3, Proposition 3.6 (the complex
   uniformization `ℂ / Λ ≃ E_Λ(ℂ)`).
+* Coordinate differential and curve equations adapted from `New.CMLattice.deriv_translatedX_sq`,
+  `New.CMLattice.weierstrass_equation`, and `New.CMLattice.deriv_translatedY_eq` in
+  `grh/src/Lib/CM/Sigma/ThetaSections.lean` in `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC), generalized from `CMLattice d` to any `PeriodPair.IsNormalizedPointed`.
 -/
 
 public section
@@ -204,6 +216,62 @@ theorem weierstrassPointEquiv_mk_of_notMem (h : L.IsNormalizedPointed t a₁) {z
 theorem weierstrassPointEquiv_symm_orderTwoFormPoint (h : L.IsNormalizedPointed t a₁) :
     h.weierstrassPointEquiv.symm (orderTwoFormPoint a₁) = QuotientAddGroup.mk t := by
   rw [AddEquiv.symm_apply_eq, weierstrassPointEquiv_mk_self]
+
+/-! ### Coordinates -/
+
+/-- Off `t + Λ`, `w ↦ ℘(w + t) - ℘(t)` has derivative `℘'(z + t)` at `z`. -/
+theorem _root_.PeriodPair.hasDerivAt_weierstrassP_add_sub (L : PeriodPair) {t z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
+    HasDerivAt (fun w ↦ ℘[L] (w + t) - ℘[L] t) (℘'[L] (z + t)) z :=
+  ((L.hasDerivAt_weierstrassP hzt).comp_add_const z t).sub_const (℘[L] t)
+
+/-- Off `t + Λ`, `℘'(z + t)² = x (4 x² + a₁² x + 4)` where `x = ℘(z + t) - ℘(t)`. -/
+theorem derivWeierstrassP_add_sq (h : L.IsNormalizedPointed t a₁) {z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
+    ℘'[L] (z + t) ^ 2 =
+      (℘[L] (z + t) - ℘[L] t) *
+        (4 * (℘[L] (z + t) - ℘[L] t) ^ 2 + a₁ ^ 2 * (℘[L] (z + t) - ℘[L] t) + 4) := by
+  rw [L.derivWeierstrassP_sq (z + t) hzt]
+  have hg₃ := L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem
+  linear_combination hg₃ - (℘[L] (z + t) - ℘[L] t) * h.g₂_eq -
+    (℘[L] (z + t) - ℘[L] t) ^ 2 * h.a₁_sq
+
+/-- Off `t + Λ`, `x(z) = ℘(z + t) - ℘(t)` satisfies `x'² = x (4 x² + a₁² x + 4)`. -/
+theorem deriv_weierstrassP_add_sub_sq (h : L.IsNormalizedPointed t a₁) {z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
+    deriv (fun w ↦ ℘[L] (w + t) - ℘[L] t) z ^ 2 =
+      (℘[L] (z + t) - ℘[L] t) *
+        (4 * (℘[L] (z + t) - ℘[L] t) ^ 2 + a₁ ^ 2 * (℘[L] (z + t) - ℘[L] t) + 4) := by
+  rw [(L.hasDerivAt_weierstrassP_add_sub hzt).deriv, h.derivWeierstrassP_add_sq hzt]
+
+/-- Off `t + Λ`, `(℘(z + t) - ℘(t), (℘'(z + t) - a₁ (℘(z + t) - ℘(t))) / 2)` satisfies the curve
+equation `y² + a₁ x y = x³ + x` of `orderTwoForm a₁`. -/
+theorem equation_orderTwoForm (h : L.IsNormalizedPointed t a₁) {z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
+    (orderTwoForm a₁).toAffine.Equation (℘[L] (z + t) - ℘[L] t)
+      ((℘'[L] (z + t) - a₁ * (℘[L] (z + t) - ℘[L] t)) / 2) := by
+  rw [orderTwoForm_equation_iff]
+  linear_combination (h.derivWeierstrassP_add_sq hzt) / 4
+
+/-- Off `t + Λ`, `y(w) = (℘'(w + t) - a₁ (℘(w + t) - ℘(t))) / 2` has derivative
+`1 + 3 x² - a₁ y` at `z`. -/
+theorem hasDerivAt_half_derivWeierstrassP_sub (h : L.IsNormalizedPointed t a₁) {z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
+    HasDerivAt (fun w ↦ (℘'[L] (w + t) - a₁ * (℘[L] (w + t) - ℘[L] t)) / 2)
+      (1 + 3 * (℘[L] (z + t) - ℘[L] t) ^ 2 -
+        a₁ * ((℘'[L] (z + t) - a₁ * (℘[L] (z + t) - ℘[L] t)) / 2)) z := by
+  have h1 := (L.hasDerivAt_derivWeierstrassP hzt).comp_add_const z t
+  have h2 := L.hasDerivAt_weierstrassP_add_sub hzt
+  convert (h1.fun_sub (h2.const_mul a₁)).div_const 2 using 1
+  linear_combination h.g₂_eq / 4 + (℘[L] (z + t) - ℘[L] t) * h.a₁_sq / 2
+
+/-- Off `t + Λ`, `y(z) = (℘'(z + t) - a₁ x(z)) / 2` satisfies `y' = 1 + 3 x² - a₁ y`. -/
+theorem deriv_half_derivWeierstrassP_sub_eq (h : L.IsNormalizedPointed t a₁) {z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
+    deriv (fun w ↦ (℘'[L] (w + t) - a₁ * (℘[L] (w + t) - ℘[L] t)) / 2) z =
+      1 + 3 * (℘[L] (z + t) - ℘[L] t) ^ 2 -
+        a₁ * ((℘'[L] (z + t) - a₁ * (℘[L] (z + t) - ℘[L] t)) / 2) :=
+  (h.hasDerivAt_half_derivWeierstrassP_sub hzt).deriv
 
 end IsNormalizedPointed
 
