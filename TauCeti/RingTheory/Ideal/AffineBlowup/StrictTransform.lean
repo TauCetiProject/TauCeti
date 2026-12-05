@@ -32,15 +32,6 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 local notation "B" => I.affineBlowup a S
 local notation "e" => algebraMap R B a
 
-/-- Every element of the chart ring is a fraction `y / aᵏ` with `y ∈ Iᵏ`, written as an equation
-in the chart ring. -/
-private theorem exists_pow_mul_eq_algebraMap_affineBlowup (ha : a ∈ I) (z : B) :
-    ∃ k : ℕ, ∃ y ∈ I ^ k, e ^ k * z = algebraMap R B y := by
-  obtain ⟨k, y, hy, hz⟩ := (mem_affineBlowup_iff ha).mp z.property
-  refine ⟨k, y, hy, Subtype.ext ?_⟩
-  rwa [Subalgebra.coe_mul, Subalgebra.coe_pow, Subalgebra.coe_algebraMap,
-    Subalgebra.coe_algebraMap]
-
 private theorem pow_dvd_iff_of_affineBlowup_fraction [NoZeroDivisors I.AssociatedGraded]
     (ha : a ∈ I) (ha₂ : a ∉ I ^ 2) (haReg : IsLeftRegular a)
     {m n : ℕ} {z : B} {x : R} (hx : e ^ n * z = algebraMap R B x) :
