@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CharP.ArtinSchreier
+public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.RingTheory.Valuation.Discrete.PowerSubSelf
 
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.FieldTheory.ArtinSchreier.Basic
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 
 /-!
 # Total ramification at a prime-to-characteristic Artin–Schreier pole
@@ -25,6 +28,11 @@ so `n` divides `e`. The polynomial relation bounds the degree by `n`, and the fu
 inequality bounds `e` by that degree. Thus the extension degree is proved, rather than
 assumed. No existence of a reduced representative is claimed: in the Artin–Schreier
 application, the prime-to-`p` pole is an explicit input.
+
+Applying the degree formula to a root of any irreducible factor of `Y ^ n - Y - u` shows
+that the factor has degree `n`. This proves irreducibility over `F` in any characteristic.
+The polynomial and Laurent plane curves in `ArtinSchreier/PlaneCurve` use this criterion
+at infinity and at zero, respectively.
 
 Replacing `y` by `y - w` with `w ∈ F` replaces `u` by the equivalent representative
 `u - (w ^ p - w)` (`TauCeti.sub_algebraMap_pow_sub_self_eq`). Hence the same conclusions hold
@@ -271,3 +279,34 @@ theorem dvd_ramificationIdx_of_exists_reduced_artinSchreier_pole
       ((Nat.prime_iff_prime_int.mp (Fact.out : p.Prime)).coprime_iff_not_dvd.mpr hwdvd))
 
 end TauCeti.Place
+
+namespace TauCeti.ArtinSchreier
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F]
+
+/-- If `u` has a pole of order coprime to `q > 1`, then `Y ^ q - Y - u` is irreducible over
+the function field. The exponent and the characteristic may be chosen independently. -/
+theorem irreducible_X_pow_sub_X_sub_C_of_coprime_pole (hF : IsFunctionField k F)
+    (P : Place k F) {q : ℕ} (hq : 1 < q) {u : F} (hu : P.ord u < 0)
+    (hcop : Int.gcd q (P.ord u) = 1) : Irreducible (X ^ q - X - C u : F[X]) := by
+  classical
+  have hdeg : (X ^ q - X - C u : F[X]).natDegree = q := by
+    rw [natDegree_sub_C, natDegree_X_pow_sub_X hq]
+  have hne : (X ^ q - X - C u : F[X]) ≠ 0 :=
+    ne_zero_of_natDegree_gt (hdeg ▸ (by omega : 0 < q))
+  have hnu : ¬ IsUnit (X ^ q - X - C u : F[X]) := by
+    rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hne, hdeg, Nat.cast_eq_zero]
+    omega
+  -- A place over the pole bounds the degree of any irreducible factor from below.
+  obtain ⟨g, hg, hdvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
+  let : Fact (Irreducible g) := ⟨hg⟩
+  let : FiniteDimensional F (AdjoinRoot g) := (AdjoinRoot.powerBasis hg.ne_zero).finite
+  obtain ⟨Q, hQ : Q.restrict k F = P⟩ := Place.restrict_surjective_of_finiteDimensional
+    (k' := k) (F' := AdjoinRoot g) hF hF.finite_extension P
+  have hdegree := Place.finrank_eq_of_pow_sub_self_eq_of_gcd_ord_eq_one k F (P' := Q)
+    hq (IntermediateField.adjoin_root_eq_top g) (root_pow_sub_root_of_dvd hdvd)
+    (hQ ▸ hu) (hQ ▸ hcop)
+  rw [(AdjoinRoot.powerBasis hg.ne_zero).finrank, AdjoinRoot.powerBasis_dim] at hdegree
+  exact (associated_of_dvd_of_natDegree_le hdvd hne (hdeg.trans hdegree.symm).le).irreducible hg
+
+end TauCeti.ArtinSchreier
