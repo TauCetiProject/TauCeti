@@ -1243,6 +1243,18 @@ private theorem discSource_smul {Q : F → F →L[ℝ] F} {ξ : F} (hξ : ‖ξ�
 def beltramiDisc (Q : F → F →L[ℝ] F) (ξ : F) : ℂ → F :=
   discMap ξ ⇑(discSource (wirtingerAtOne F) Q ξ).val
 
+/-- Every Beltrami disc is centred at the origin: `u_{Q, ξ}(0) = 0`, for any coefficient `Q` and
+first jet `ξ`. -/
+@[simp]
+theorem beltramiDisc_apply_zero (Q : F → F →L[ℝ] F) (ξ : F) : beltramiDisc Q ξ 0 = 0 :=
+  discMap_zero ξ _
+
+/-- For the zero coefficient the Beltrami disc with first jet `‖ξ‖ ≤ 1` is the complex line
+`u_{0, ξ}(w) = w ξ`. -/
+@[simp]
+theorem beltramiDisc_zero_apply {ξ : F} (hξ : ‖ξ‖ ≤ 1) (w : ℂ) : beltramiDisc 0 ξ w = w • ξ :=
+  discMap_discSource_zero norm_wirtingerAtOne_le hξ w
+
 /-- **Rotation-equivariant discs solving `\bar∂u = Q(u) ∂u`, depending Lipschitz continuously on
 the coefficient and the first jet.** There are `η > 0` and `C ≥ 0`, depending only on `F`, such
 that the Beltrami discs `u_{Q, ξ} = TauCeti.beltramiDisc Q ξ` have the following properties, for
