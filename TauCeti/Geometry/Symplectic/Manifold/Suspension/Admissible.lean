@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Cayley
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Topology
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Topology
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.Topology
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
@@ -103,21 +103,25 @@ The same holds in every finite order. For a `C^n` section `S` of the endomorphis
 `n ≤ ∞`, the block section `S_X` (`TauCeti.SmoothMappingTorus.blockSection`) is the `C^n` section
 `v + a ∂_s + b T ↦ S v - b ∂_s + a T` of the tangent endomorphism bundle of `X_φ`. It is
 characterized by acting as `S` on `V`, sending `∂_s` to `T` and `T` to `-∂_s`
-(`TauCeti.SmoothMappingTorus.eq_blockSection_iff`); it squares to `-1` when `S` does, so the block
-section of a `C^n` complex structure on `V` is a `C^n` almost complex structure on `X_φ`
-(`TauCeti.SmoothMappingTorus.blockSection_comp_self`); and for a smooth complex structure it is
-the endomorphism section of its block structure
-(`TauCeti.SmoothMappingTorus.toEndomorphism_blockAlmostComplexStructure`). For covering frame
-systems, `S ↦ S_X` is a closed embedding for the compact derivative topologies of `C^n` sections
+(`TauCeti.SmoothMappingTorus.eq_blockSection_iff`), and it squares to `-1` when `S` does
+(`TauCeti.SmoothMappingTorus.blockSection_comp_self`). So a complex structure `J` on `V` given by
+a `C^n` section `S` has a block `C^n` almost complex structure on `X_φ`
+(`TauCeti.SmoothMappingTorus.blockContMDiffAlmostComplexStructure`) with endomorphism section
+`S_X`; for `n = ∞` this is the block structure above. For covering frame systems, `S ↦ S_X` is a
+closed embedding for the compact derivative topologies of `C^n` sections
 (`TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`): block sections
 converge, uniformly on compact sets with their derivatives of order at most `n`, exactly when
-their vertical parts do, and limits of block sections are block sections. The two `C^∞`
-statements above are its case `n = ∞`. Composed with the continuity of Cayley paths in these
-topologies (`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath_frameTopology`), the
-block sections of the Cayley path between `C^n` complex structures on `V` form a continuous path
-of `C^n` sections
-(`TauCeti.SmoothMappingTorus.continuous_blockSection_cayleyPath_frameTopology`), and the block
-structures of the Cayley path between smooth ones a continuous path for the `C^∞` topology
+their vertical parts do, and limits of block sections are block sections. Hence a family of block
+`C^n` structures is continuous for the `C^n` topology exactly when its vertical sections are
+(`TauCeti.SmoothMappingTorus.continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff`),
+and the two `C^∞` statements above are the case `n = ∞`. Composed with the continuity of Cayley
+paths in these topologies
+(`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath_frameTopology`), the block
+`C^n` structures of the Cayley path between `C^n` complex structures on `V` form a continuous
+path for the `C^n` topology
+(`continuous_blockContMDiffAlmostComplexStructure_cayleyPath_frameTopology`),
+and the block structures of the Cayley path between smooth ones a continuous path for the `C^∞`
+topology
 (`TauCeti.SmoothMappingTorus.continuous_blockAlmostComplexStructure_cayleyPath_frameTopology`).
 
 ## Main definitions
@@ -126,6 +130,9 @@ structures of the Cayley path between smooth ones a continuous path for the `C^�
   structure on `X_φ` of a smooth complex structure `J` on the vertical bundle.
 * `TauCeti.SmoothMappingTorus.blockSection φ S`: the `C^n` block section of a `C^n` section `S`
   of the endomorphism bundle of the vertical bundle.
+* `TauCeti.SmoothMappingTorus.blockContMDiffAlmostComplexStructure φ J S hS`: the block `C^n`
+  almost complex structure on `X_φ` of a complex structure `J` on the vertical bundle given by a
+  `C^n` section `S`; `blockAlmostComplexStructure` is its smooth case.
 
 ## Main results
 
@@ -157,10 +164,13 @@ structures of the Cayley path between smooth ones a continuous path for the `C^�
   and `S_X² = -1` when `S² = -1`.
 * `TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`: for every `n ≤ ∞`,
   `S ↦ S_X` is a closed embedding for the compact derivative topologies of `C^n` sections.
-* `TauCeti.SmoothMappingTorus.continuous_blockSection_cayleyPath_frameTopology`,
+* `TauCeti.SmoothMappingTorus.continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff`:
+  a family of block `C^n` structures is continuous for the `C^n` topology exactly when its
+  vertical sections are continuous for the compact derivative topology.
+* `continuous_blockContMDiffAlmostComplexStructure_cayleyPath_frameTopology`,
   `TauCeti.SmoothMappingTorus.continuous_blockAlmostComplexStructure_cayleyPath_frameTopology`:
-  the block sections, respectively block structures, along a Cayley path form a continuous path
-  for the `C^n`, respectively `C^∞`, topology.
+  the block `C^n`, respectively smooth, structures along a Cayley path form a continuous path for
+  the `C^n`, respectively `C^∞`, topology.
 
 ## Implementation notes
 
@@ -551,116 +561,6 @@ private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × Smo
 
 variable {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
 
-/-! ### The block almost complex structure -/
-
-section Block
-
-variable (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
-      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q))
-  (hJ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
-        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-        (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
-        (J q)))
-
-variable (φ) in
-/-- **The block almost complex structure of a complex structure on the vertical bundle.** For a
-complex structure `J` on the vertical bundle `V` of `X_φ = (ℝ / ℤ) × Y_φ` which is a smooth
-section of its endomorphism bundle, this is the smooth almost complex structure
-`v + a ∂_s + b T ↦ J v - b ∂_s + a T` on `X_φ`, `v ∈ V`: it acts as `J` on `V`, sends `∂_s` to
-the suspension vector field `T` and `T` to `-∂_s`. -/
-def blockAlmostComplexStructure :
-    SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      (UnitAddCircle × SmoothMappingTorus φ) :=
-  { toEndomorphism := ⟨fun q ↦ blockEndomorphism q (J q), contMDiff_blockEndomorphism_comp
-      contMDiff_id hJ⟩
-    square_neg := fun q ↦ blockEndomorphism_comp_self q (J q) (J.comp_self q) }
-
-/-- The endomorphism section of the block structure is the block endomorphism of `J`. -/
-private theorem blockAlmostComplexStructure_toEndomorphism_apply
-    (q : UnitAddCircle × SmoothMappingTorus φ) :
-    (blockAlmostComplexStructure φ J hJ).toEndomorphism q = blockEndomorphism q (J q) :=
-  (rfl)
-
-/-- The block structure in the splitting `ξ = v + a ∂_s + b T` of a tangent vector. -/
-private theorem blockAlmostComplexStructure_add_smul_add_smul
-    (q : UnitAddCircle × SmoothMappingTorus φ) {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
-    (hv : v ∈ suspensionVerticalSubspace φ q) (a b : ℝ) :
-    blockAlmostComplexStructure φ J hJ q (v + a • circleField φ q + b • suspensionField φ q) =
-      (J q ⟨v, hv⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) + (-b) • circleField φ q +
-        a • suspensionField φ q :=
-  blockEndomorphism_add_smul_add_smul q (J q) hv a b
-
-/-- **The block structure acts as `J` on the vertical bundle.** -/
-theorem blockAlmostComplexStructure_apply_of_mem (q : UnitAddCircle × SmoothMappingTorus φ)
-    {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
-    blockAlmostComplexStructure φ J hJ q ξ =
-      (J q ⟨ξ, hξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
-  simpa using blockAlmostComplexStructure_add_smul_add_smul J hJ q hξ 0 0
-
-/-- **The block structure sends `∂_s` to the suspension vector field `T`.** -/
-theorem blockAlmostComplexStructure_apply_symm_one_zero
-    (q : UnitAddCircle × SmoothMappingTorus φ) :
-    blockAlmostComplexStructure φ J hJ q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) := by
-  rw [← circleField_eq, ← suspensionField_eq]
-  simpa [mk_zero_suspensionVerticalSubspace] using
-    blockAlmostComplexStructure_add_smul_add_smul J hJ q
-      (Submodule.zero_mem (suspensionVerticalSubspace φ q)) 1 0
-
-/-- The block structure preserves the vertical bundle. -/
-theorem blockAlmostComplexStructure_apply_mem (q : UnitAddCircle × SmoothMappingTorus φ)
-    {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
-    blockAlmostComplexStructure φ J hJ q ξ ∈ suspensionVerticalSubspace φ q := by
-  rw [blockAlmostComplexStructure_apply_of_mem J hJ q hξ]
-  exact (J q ⟨ξ, hξ⟩).property
-
-/-- **Compatibility of the block structure.** For a nondegenerate `σ`, the block structure of `J`
-is compatible with `Ω = ds ∧ dt + σ_v` exactly when `J` is compatible, on every fibre of the
-vertical bundle, with the restriction of `ω_v`, the fiber form pulled back to `X_φ`. -/
-theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsNondegenerate) :
-    (suspensionForm φ σ hσ).Compatible (blockAlmostComplexStructure φ J hJ) ↔
-      ∀ q, (SmoothTwoForm.restrictSymplecticForm
-        (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
-        (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Compatible
-          (J.almostComplexStructureAt q) := by
-  simp only [SymplecticForm.compatible_iff, SymplecticForm.invariant_iff, SymplecticForm.Tames,
-    SmoothTwoForm.restrictSymplecticForm_apply,
-    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply]
-  constructor
-  · -- Restrict the invariance and tameness of `Ω` to vertical vectors.
-    rintro ⟨hinv, htame⟩ q
-    refine ⟨fun v w ↦ ?_, fun v hv ↦ ?_⟩
-    · have h := SmoothTwoForm.invariant_iff.1 hinv q v w
-      rwa [blockAlmostComplexStructure_apply_of_mem J hJ q v.property,
-        blockAlmostComplexStructure_apply_of_mem J hJ q w.property,
-        eval₂_suspensionForm_of_mem_suspensionVerticalSubspace (J q v).property (J q w).property,
-        eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property w.property] at h
-    · have h := SmoothTwoForm.tames_iff.1 htame q v (by simpa using hv)
-      rwa [blockAlmostComplexStructure_apply_of_mem J hJ q v.property,
-        eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property (J q v).property] at h
-  · -- In the splitting `ξ = v + a ∂_s + b T`, `Ω(ξ, J ξ) = a² + b² + ω_v(v, J v)`.
-    intro h
-    refine ⟨SmoothTwoForm.invariant_iff.2 fun q ξ η ↦ ?_,
-      SmoothTwoForm.tames_iff.2 fun q ξ hξ ↦ ?_⟩
-    · obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
-      obtain ⟨w, hw, c, d, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q η
-      rw [← circleField_eq, ← suspensionField_eq,
-        blockAlmostComplexStructure_add_smul_add_smul J hJ q hv,
-        blockAlmostComplexStructure_add_smul_add_smul J hJ q hw, circleField_eq, suspensionField_eq,
-        eval₂_suspensionForm_add_smul_add_smul q (J q ⟨v, hv⟩).property (J q ⟨w, hw⟩).property,
-        eval₂_suspensionForm_add_smul_add_smul q hv hw, (h q).1 ⟨v, hv⟩ ⟨w, hw⟩]
-      ring
-    · exact eval₂_suspensionForm_apply_pos (blockAlmostComplexStructure_apply_symm_one_zero J hJ q)
-        (fun v hv ↦ by
-          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]; exact (J q ⟨v, hv⟩).property)
-        (fun v hv hv0 ↦ by
-          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]
-          exact (h q).2 ⟨v, hv⟩ (by simpa using hv0)) hξ
-
-end Block
-
 /-! ### Block sections of finite order -/
 
 /-- The block endomorphism `A ↦ A_X` of the fibres is a smooth map from the total space of the
@@ -689,9 +589,9 @@ endomorphism bundle of the vertical bundle `V` of `X_φ`, `n ≤ ∞`, this is t
 `S_X q (v + a ∂_s + b T) = S q v - b ∂_s + a T`,  `v ∈ V`.
 
 When `S` is a complex structure on `V`, its block section squares to `-1`
-(`TauCeti.SmoothMappingTorus.blockSection_comp_self`), so it is a `C^n` almost complex structure
-on `X_φ`. For a smooth complex structure it is the endomorphism section of the block almost
-complex structure (`TauCeti.SmoothMappingTorus.toEndomorphism_blockAlmostComplexStructure`). -/
+(`TauCeti.SmoothMappingTorus.blockSection_comp_self`); it is then the endomorphism section of the
+block `C^n` almost complex structure
+(`TauCeti.SmoothMappingTorus.blockContMDiffAlmostComplexStructure`) on `X_φ`. -/
 def blockSection
     (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦
@@ -795,38 +695,121 @@ theorem blockSection_comp_self (hS : (S q).comp (S q) = -ContinuousLinearMap.id 
 
 end BlockSection
 
-/-- **The block almost complex structure is the block section.** For a smooth complex structure
-`J` on the vertical bundle, given by the smooth section `S` of its endomorphism bundle, the
-endomorphism section of the block almost complex structure of `J` is the block section of `S`. -/
-theorem toEndomorphism_blockAlmostComplexStructure
+variable (φ) in
+/-- **The block `C^n` almost complex structure of a `C^n` complex structure on `V`.** For a
+complex structure `J` on the vertical bundle `V` of `X_φ` given by a `C^n` section `S` of its
+endomorphism bundle, `n ≤ ∞`, this is the `C^n` almost complex structure on `X_φ` whose
+endomorphism section is the block section `S_X`: it acts as `J` on `V`, sends `∂_s` to the
+suspension vector field `T` and `T` to `-∂_s`. -/
+def blockContMDiffAlmostComplexStructure
     (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
       (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q))
-    (hJ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+    (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯)
+    (hS : ∀ q, S q = J q) :
+    ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+      (UnitAddCircle × SmoothMappingTorus φ) where
+  toEndomorphism := blockSection φ S
+  square_neg q := blockSection_comp_self S q (by rw [hS q]; exact J.comp_self q)
+
+/-- The endomorphism section of the block `C^n` almost complex structure is the block section. -/
+@[simp]
+theorem blockContMDiffAlmostComplexStructure_toEndomorphism
+    (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q))
+    (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯)
+    (hS : ∀ q, S q = J q) :
+    (blockContMDiffAlmostComplexStructure φ J S hS).toEndomorphism = blockSection φ S :=
+  (rfl)
+
+/-! ### The block almost complex structure -/
+
+section Block
+
+variable (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q))
+  (hJ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
         𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
       (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
         (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
         (J q)))
+
+variable (φ) in
+/-- **The block almost complex structure of a complex structure on the vertical bundle.** For a
+complex structure `J` on the vertical bundle `V` of `X_φ = (ℝ / ℤ) × Y_φ` which is a smooth
+section of its endomorphism bundle, this is the smooth almost complex structure
+`v + a ∂_s + b T ↦ J v - b ∂_s + a T` on `X_φ`, `v ∈ V`: it acts as `J` on `V`, sends `∂_s` to
+the suspension vector field `T` and `T` to `-∂_s`. It is the block `C^∞` almost complex structure
+`TauCeti.SmoothMappingTorus.blockContMDiffAlmostComplexStructure`, as a smooth structure. -/
+def blockAlmostComplexStructure :
+    SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ) :=
+  (blockContMDiffAlmostComplexStructure φ (n := ⊤) J ⟨fun q ↦ J q, hJ⟩ fun _ ↦ rfl).toSmooth
+
+/-- **The block almost complex structure is the block section.** For a smooth complex structure
+`J` on the vertical bundle, given by the smooth section `S` of its endomorphism bundle, the
+endomorphism section of the block almost complex structure of `J` is the block section of `S`. -/
+theorem toEndomorphism_blockAlmostComplexStructure
     {S : Cₛ^∞⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦
         suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯}
     (hS : ∀ q, S q = J q) :
-    (blockAlmostComplexStructure φ J hJ).toEndomorphism = blockSection φ S :=
-  ContMDiffSection.ext fun q ↦ by
-    rw [blockAlmostComplexStructure_toEndomorphism_apply, blockSection_apply, hS]
+    (blockAlmostComplexStructure φ J hJ).toEndomorphism = blockSection φ S := by
+  rw [blockAlmostComplexStructure, ContMDiffAlmostComplexStructure.toSmooth_toEndomorphism,
+    blockContMDiffAlmostComplexStructure_toEndomorphism]
+  exact congrArg (blockSection φ) (ContMDiffSection.ext fun q ↦ (hS q).symm)
+
+/-- The block structure acts as the block section of `J`. -/
+private theorem blockAlmostComplexStructure_apply (q : UnitAddCircle × SmoothMappingTorus φ)
+    (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
+    blockAlmostComplexStructure φ J hJ q ξ = blockSection φ ⟨fun q ↦ J q, hJ⟩ q ξ :=
+  congrArg (fun B ↦ B q ξ) (toEndomorphism_blockAlmostComplexStructure J hJ fun _ ↦ rfl)
+
+/-- The endomorphism section of the block structure is the block endomorphism of `J`. -/
+private theorem blockAlmostComplexStructure_toEndomorphism_apply
+    (q : UnitAddCircle × SmoothMappingTorus φ) :
+    (blockAlmostComplexStructure φ J hJ).toEndomorphism q = blockEndomorphism q (J q) := by
+  rw [toEndomorphism_blockAlmostComplexStructure J hJ (S := ⟨fun q ↦ J q, hJ⟩) fun _ ↦ rfl]
+  exact blockSection_apply _ q
+
+/-- The block structure in the splitting `ξ = v + a ∂_s + b T` of a tangent vector. -/
+private theorem blockAlmostComplexStructure_add_smul_add_smul
+    (q : UnitAddCircle × SmoothMappingTorus φ) {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
+    (hv : v ∈ suspensionVerticalSubspace φ q) (a b : ℝ) :
+    blockAlmostComplexStructure φ J hJ q (v + a • circleField φ q + b • suspensionField φ q) =
+      (J q ⟨v, hv⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) + (-b) • circleField φ q +
+        a • suspensionField φ q :=
+  (blockAlmostComplexStructure_apply J hJ q _).trans (blockSection_add_smul_add_smul _ q hv a b)
+
+/-- **The block structure acts as `J` on the vertical bundle.** -/
+theorem blockAlmostComplexStructure_apply_of_mem (q : UnitAddCircle × SmoothMappingTorus φ)
+    {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
+    blockAlmostComplexStructure φ J hJ q ξ =
+      (J q ⟨ξ, hξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :=
+  (blockAlmostComplexStructure_apply J hJ q ξ).trans (blockSection_apply_of_mem _ q hξ)
+
+/-- **The block structure sends `∂_s` to the suspension vector field `T`.** -/
+theorem blockAlmostComplexStructure_apply_symm_one_zero
+    (q : UnitAddCircle × SmoothMappingTorus φ) :
+    blockAlmostComplexStructure φ J hJ q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) :=
+  (blockAlmostComplexStructure_apply J hJ q _).trans (blockSection_apply_symm_one_zero _ q)
+
+/-- The block structure preserves the vertical bundle. -/
+theorem blockAlmostComplexStructure_apply_mem (q : UnitAddCircle × SmoothMappingTorus φ)
+    {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
+    blockAlmostComplexStructure φ J hJ q ξ ∈ suspensionVerticalSubspace φ q := by
+  rw [blockAlmostComplexStructure_apply]
+  exact blockSection_apply_mem _ q hξ
 
 /-- **The block structure is determined by `J`.** A smooth almost complex structure on `X_φ` is
 the block structure of `J` exactly when it sends `∂_s` to the suspension vector field `T` and acts
 as `J` on the vertical bundle. -/
 theorem eq_blockAlmostComplexStructure_iff
-    (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
-      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q))
-    (hJ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
-        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-        (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
-        (J q)))
     (J' : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       (UnitAddCircle × SmoothMappingTorus φ)) :
     J' = blockAlmostComplexStructure φ J hJ ↔
@@ -842,6 +825,51 @@ theorem eq_blockAlmostComplexStructure_iff
   -- An almost complex structure with `J' ∂_s = T` sends `T` to `-∂_s`.
   exact ⟨fun ⟨hs, _, hV⟩ ↦ ⟨hs, hV⟩,
     fun ⟨hs, hV⟩ ↦ ⟨hs, fun q ↦ apply_symm_zero_timeVectorField (hs q), hV⟩⟩
+
+/-- **Compatibility of the block structure.** For a nondegenerate `σ`, the block structure of `J`
+is compatible with `Ω = ds ∧ dt + σ_v` exactly when `J` is compatible, on every fibre of the
+vertical bundle, with the restriction of `ω_v`, the fiber form pulled back to `X_φ`. -/
+theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsNondegenerate) :
+    (suspensionForm φ σ hσ).Compatible (blockAlmostComplexStructure φ J hJ) ↔
+      ∀ q, (SmoothTwoForm.restrictSymplecticForm
+        (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+        (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Compatible
+          (J.almostComplexStructureAt q) := by
+  simp only [SymplecticForm.compatible_iff, SymplecticForm.invariant_iff, SymplecticForm.Tames,
+    SmoothTwoForm.restrictSymplecticForm_apply,
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply]
+  constructor
+  · -- Restrict the invariance and tameness of `Ω` to vertical vectors.
+    rintro ⟨hinv, htame⟩ q
+    refine ⟨fun v w ↦ ?_, fun v hv ↦ ?_⟩
+    · have h := SmoothTwoForm.invariant_iff.1 hinv q v w
+      rwa [blockAlmostComplexStructure_apply_of_mem J hJ q v.property,
+        blockAlmostComplexStructure_apply_of_mem J hJ q w.property,
+        eval₂_suspensionForm_of_mem_suspensionVerticalSubspace (J q v).property (J q w).property,
+        eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property w.property] at h
+    · have h := SmoothTwoForm.tames_iff.1 htame q v (by simpa using hv)
+      rwa [blockAlmostComplexStructure_apply_of_mem J hJ q v.property,
+        eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property (J q v).property] at h
+  · -- In the splitting `ξ = v + a ∂_s + b T`, `Ω(ξ, J ξ) = a² + b² + ω_v(v, J v)`.
+    intro h
+    refine ⟨SmoothTwoForm.invariant_iff.2 fun q ξ η ↦ ?_,
+      SmoothTwoForm.tames_iff.2 fun q ξ hξ ↦ ?_⟩
+    · obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+      obtain ⟨w, hw, c, d, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q η
+      rw [← circleField_eq, ← suspensionField_eq,
+        blockAlmostComplexStructure_add_smul_add_smul J hJ q hv,
+        blockAlmostComplexStructure_add_smul_add_smul J hJ q hw, circleField_eq, suspensionField_eq,
+        eval₂_suspensionForm_add_smul_add_smul q (J q ⟨v, hv⟩).property (J q ⟨w, hw⟩).property,
+        eval₂_suspensionForm_add_smul_add_smul q hv hw, (h q).1 ⟨v, hv⟩ ⟨w, hw⟩]
+      ring
+    · exact eval₂_suspensionForm_apply_pos (blockAlmostComplexStructure_apply_symm_one_zero J hJ q)
+        (fun v hv ↦ by
+          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]; exact (J q ⟨v, hv⟩).property)
+        (fun v hv hv0 ↦ by
+          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]
+          exact (h q).2 ⟨v, hv⟩ (by simpa using hv0)) hξ
+
+end Block
 
 /-! ### Smooth families of block structures -/
 
@@ -871,10 +899,11 @@ theorem contMDiff_blockAlmostComplexStructure_family
             TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
               TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
           r.2 ((blockAlmostComplexStructure φ (J r.1)
-            (hJ.comp (contMDiff_const.prodMk contMDiff_id))).toEndomorphism r.2)) :=
-  -- By definition of `blockAlmostComplexStructure`, its endomorphism at `q` is
-  -- `blockEndomorphism q (J q)`, so this is the lemma for `blockEndomorphism` along `Prod.snd`.
-  contMDiff_blockEndomorphism_comp contMDiff_snd hJ
+            (hJ.comp (contMDiff_const.prodMk contMDiff_id))).toEndomorphism r.2)) := by
+  -- The endomorphism of `blockAlmostComplexStructure` at `q` is `blockEndomorphism q (J q)`, so
+  -- this is the lemma for `blockEndomorphism` along `Prod.snd`.
+  simpa only [blockAlmostComplexStructure_toEndomorphism_apply] using
+    contMDiff_blockEndomorphism_comp contMDiff_snd hJ
 
 /-- **A family of block structures is smooth exactly when its vertical structures are.** For
 complex structures `J p` on the vertical bundle `V` of `X_φ`, each a smooth section of the
@@ -999,9 +1028,9 @@ private theorem verticalBlockSection_blockSection
         suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) :
     verticalBlockSection φ (blockSection φ S) = S :=
   ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
-    rw [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_codRestrict_apply,
-      Submodule.subtypeL_apply, blockSection_apply_of_mem S q v.property]
+    simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply,
+      blockSection_apply_of_mem S q v.property]
     exact verticalProj_of_mem (S q v).property
 
 variable {ι κ : Type*}
@@ -1066,6 +1095,29 @@ theorem isClosedEmbedding_blockSection_frameTopology (hcover : ∀ q, ∃ i, q �
     (ContMDiffSection.continuous_map_frameTopology _ _ e' U' hU' e U hU hcover')
     (continuous_blockSection_frameTopology e U hU e' U' hU' hcover)
 
+/-- **Block `C^n` structures converge exactly when their vertical parts do.** For `n ≤ ∞`,
+complex structures `J p` on the vertical bundle `V` of `X_φ` given by `C^n` sections `S p` of its
+endomorphism bundle, and covering frame systems of the endomorphism bundles of `V` and of the
+tangent bundle of `X_φ`, the block `C^n` almost complex structures of the `J p` depend continuously
+on `p` for the `C^n` topology exactly when the sections `S p` do for the compact derivative
+topology. -/
+theorem continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff
+    (hcover : ∀ q, ∃ i, q ∈ U i) (hcover' : ∀ q, ∃ j, q ∈ U' j)
+    {S : Λ → Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
+      (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯}
+    (hS : ∀ p q, S p q = J p q) :
+    let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e U hU
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
+    (Continuous fun p ↦ blockContMDiffAlmostComplexStructure φ (J p) (S p) (hS p)) ↔
+      Continuous S := by
+  intro _ _
+  let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e' U' hU'
+  exact (ContMDiffAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').trans
+    (isClosedEmbedding_blockSection_frameTopology e U hU e' U' hU' hcover
+      hcover').isEmbedding.continuous_iff.symm
+
 /-- **Block structures depend continuously on the vertical structure in the `C^∞` topology.**
 Let `J p` be smooth complex structures on the vertical bundle `V` of `X_φ` depending on a
 parameter `p` in a topological space, whose smooth sections `S p` of the endomorphism bundle of
@@ -1118,13 +1170,14 @@ variable {J₀ J₁ : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) →
     (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Tames
       (J₁.almostComplexStructureAt q))
 
-/-- **Block sections along a Cayley path form a continuous path in every `C^n` topology.** Let
+/-- **Block structures along a Cayley path form a continuous path in every `C^n` topology.** Let
 `J₀` and `J₁` be complex structures on the vertical bundle `V` of `X_φ`, `J₀` compatible with and
 `J₁` tamed by `ω_v` on every fibre, given by `C^n` sections `S₀` and `S₁` of the endomorphism bundle
-of `V`, `n ≤ ∞`. Then the block sections of the `C^n` sections `S t` of the Cayley path `J_t` from
-`J₀` to `J₁` depend continuously on the time `t` for the compact derivative topology of `C^n`
-sections of the tangent endomorphism bundle of `X_φ`, in any frame system of that bundle. -/
-theorem continuous_blockSection_cayleyPath_frameTopology
+of `V`, `n ≤ ∞`. Then the block `C^n` almost complex structures of the Cayley path `J_t` from `J₀`
+to `J₁`, given by its `C^n` sections `S t`, depend continuously on the time `t` for the `C^n`
+topology on `C^n` almost complex structures on `X_φ`, in any frame system of its tangent
+endomorphism bundle. -/
+theorem continuous_blockContMDiffAlmostComplexStructure_cayleyPath_frameTopology
     {S₀ S₁ : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
       (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦
@@ -1135,9 +1188,12 @@ theorem continuous_blockSection_cayleyPath_frameTopology
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦
         suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯}
     (hS : ∀ t q, S t q = cayleyPath h₀ h₁ t q) :
-    let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e' U' hU'
-    Continuous fun t ↦ blockSection φ (S t) := by
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
+    Continuous fun t ↦
+      blockContMDiffAlmostComplexStructure φ (cayleyPath h₀ h₁ t) (S t) (hS t) := by
   intro _
+  let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e' U' hU'
+  refine (ContMDiffAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').2 ?_
   -- Give the `C^n` sections of `End(V)` the compact derivative topology of the trivialization
   -- atlas, whose base sets cover `X_φ`.
   let e₀ (q : UnitAddCircle × SmoothMappingTorus φ) :=
@@ -1181,9 +1237,10 @@ theorem continuous_blockAlmostComplexStructure_cayleyPath_frameTopology
   rw [funext fun t ↦ toEndomorphism_blockAlmostComplexStructure _ _
       (S := ⟨fun q ↦ cayleyPath h₀ h₁ t q, contMDiff_cayleyPath_apply h₀ h₁ hJ₀ hJ₁ t⟩)
       fun _ ↦ rfl]
-  exact continuous_blockSection_cayleyPath_frameTopology e' U' hU' (hσn := hσn) h₀ h₁
-    (S₀ := ⟨fun q ↦ J₀ q, hJ₀⟩) (S₁ := ⟨fun q ↦ J₁ q, hJ₁⟩) (fun _ ↦ rfl) (fun _ ↦ rfl)
-    fun _ _ ↦ rfl
+  exact (ContMDiffAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').1
+    (continuous_blockContMDiffAlmostComplexStructure_cayleyPath_frameTopology e' U' hU'
+      (hσn := hσn) h₀ h₁ (S₀ := ⟨fun q ↦ J₀ q, hJ₀⟩) (S₁ := ⟨fun q ↦ J₁ q, hJ₁⟩) (fun _ ↦ rfl)
+      (fun _ ↦ rfl) fun _ _ ↦ rfl)
 
 end CayleyPath
 
