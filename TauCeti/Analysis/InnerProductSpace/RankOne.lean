@@ -243,6 +243,18 @@ theorem norm_rankOne_add_rankOne_of_inner_eq_zero {𝕜 E : Type*} [RCLike 𝕜]
       inner_self_eq_norm_sq_to_K, norm_smul, norm_pow, RCLike.norm_ofReal, abs_norm] at hle
     exact le_of_mul_le_mul_right (by convert hle using 1; ring) (norm_pos_iff.2 hy)
 
+open scoped InnerProductSpace in
+/-- For `a ⊥ v`, the symmetrized rank-one operator divided by `‖v‖²`,
+`ξ ↦ ‖v‖⁻² (⟪v, ξ⟫ a + ⟪a, ξ⟫ v)`, has operator norm `‖a‖ / ‖v‖`. -/
+theorem norm_inv_norm_sq_smul_rankOne_add_rankOne {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {a v : E} (h : ⟪a, v⟫_𝕜 = 0) :
+    ‖((‖v‖ : 𝕜) ^ 2)⁻¹ • (rankOne 𝕜 a v + rankOne 𝕜 v a)‖ = ‖a‖ / ‖v‖ := by
+  rw [norm_smul, norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow,
+    RCLike.norm_ofReal, abs_norm]
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  field_simp
+
 end InnerProductSpace
 
 namespace Orthonormal

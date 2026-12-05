@@ -74,36 +74,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace TauCeti
 
-/-- For `a ⊥ v`, the operator `‖v‖⁻² (a ⊗ v* + v ⊗ a*)` has norm `‖a‖ / ‖v‖`. -/
-private theorem norm_inv_norm_sq_smul_rankOne_add_rankOne {a v : E} (h : ⟪a, v⟫ = 0) :
-    ‖(‖v‖ ^ 2)⁻¹ • (rankOne ℝ a v + rankOne ℝ v a)‖ = ‖a‖ / ‖v‖ := by
-  rw [norm_smul, norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow, norm_norm]
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  field_simp
-
 /-- **The derivative of the projection onto the line `ℝ ∙ v`** in the direction `w`:
 `ξ ↦ ‖v‖⁻² (⟪v, ξ⟫ a + ⟪a, ξ⟫ v)`, where `a` is the part of `w` orthogonal to `v`. It is the
 derivative of `u ↦ (ℝ ∙ u).starProjection` at every `v ≠ 0`
 (`TauCeti.hasFDerivAt_starProjection_span_singleton`), and it is zero at `v = 0`
 (`TauCeti.starProjectionSpanSingletonFDeriv_zero`). -/
 def starProjectionSpanSingletonFDeriv (v : E) : E →L[ℝ] E →L[ℝ] E :=
-  LinearMap.mkContinuous
-    { toFun := fun w ↦ (‖v‖ ^ 2)⁻¹ • (rankOne ℝ ((ℝ ∙ v)ᗮ.starProjection w) v +
-        rankOne ℝ v ((ℝ ∙ v)ᗮ.starProjection w))
-      map_add' := fun w₁ w₂ ↦ by
-        ext ξ
-        simp only [map_add, add_apply, smul_apply, rankOne_apply]
-        module
-      map_smul' := fun c w ↦ by
-        ext ξ
-        simp only [map_smul, add_apply, smul_apply, rankOne_apply, RingHom.id_apply]
-        module }
-    ‖v‖⁻¹ fun w ↦ by
-      rw [LinearMap.coe_mk, AddHom.coe_mk, norm_inv_norm_sq_smul_rankOne_add_rankOne
-        (inner_starProjection_orthogonal_singleton_eq_zero (𝕜 := ℝ) v w), div_eq_inv_mul]
-      gcongr
-      exact (ℝ ∙ v)ᗮ.norm_starProjection_apply_le w
+  (‖v‖ ^ 2)⁻¹ • (((rankOne ℝ).flip v + rankOne ℝ v).comp (ℝ ∙ v)ᗮ.starProjection)
 
 /-- The value of `TauCeti.starProjectionSpanSingletonFDeriv`: the derivative of the projection
 onto `ℝ ∙ v` in the direction `w` is `‖v‖⁻² (a ⊗ v* + v ⊗ a*)` for the part `a` of `w`
@@ -146,8 +123,9 @@ theorem starProjectionSpanSingletonFDeriv_zero :
 /-- **The norm of the derivative of the projection onto a moving line**: the derivative in the
 direction `w` has operator norm `‖a‖ / ‖v‖`, where `a` is the part of `w` orthogonal to `v`. -/
 theorem norm_starProjectionSpanSingletonFDeriv_apply (v w : E) :
-    ‖starProjectionSpanSingletonFDeriv v w‖ = ‖(ℝ ∙ v)ᗮ.starProjection w‖ / ‖v‖ :=
-  norm_inv_norm_sq_smul_rankOne_add_rankOne
+    ‖starProjectionSpanSingletonFDeriv v w‖ = ‖(ℝ ∙ v)ᗮ.starProjection w‖ / ‖v‖ := by
+  rw [starProjectionSpanSingletonFDeriv_apply]
+  exact norm_inv_norm_sq_smul_rankOne_add_rankOne
     (inner_starProjection_orthogonal_singleton_eq_zero (𝕜 := ℝ) v w)
 
 /-- The derivative of the projection onto `ℝ ∙ v` in the direction `w` has norm at most

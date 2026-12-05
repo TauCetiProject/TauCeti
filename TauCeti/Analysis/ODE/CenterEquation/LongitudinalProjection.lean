@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
+import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
 # The longitudinal projection at a degenerate end
@@ -50,15 +51,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace TauCeti
 
-omit [InnerProductSpace ℝ E] in
-/-- The lower bound `s⁻² = O(‖γ s‖)` makes the weight `‖γ s‖⁻¹` grow at most like `s²`. -/
-private theorem isBigO_inv_norm_sq_of_isBigO_norm {γ : ℝ → E}
-    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖) :
-    (fun s ↦ ‖γ s‖⁻¹) =O[atTop] fun s : ℝ ↦ s ^ 2 := by
-  simpa using hγ.inv_rev (by
-    filter_upwards [eventually_gt_atTop 0] with s hs h
-    exact absurd h (inv_ne_zero (pow_ne_zero 2 hs.ne')))
-
 /-- **The rate of the moving line under fold decay.** If `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as
 `s → ∞`, then the derivative of the projection onto `ℝ ∙ γ s` in the direction `γ' s` is
 `O(s⁻¹)`. -/
@@ -66,7 +58,7 @@ theorem isBigO_starProjectionSpanSingletonFDeriv_inv {γ γ' : ℝ → E}
     (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     (fun s ↦ starProjectionSpanSingletonFDeriv (γ s) (γ' s)) =O[atTop] fun s : ℝ ↦ s⁻¹ := by
-  have hinv := isBigO_inv_norm_sq_of_isBigO_norm hγ
+  have hinv := hγ.inv_rev_pow
   have hprod : (fun s ↦ ‖γ' s‖ * ‖γ s‖⁻¹) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ * s ^ 2 :=
     hγ'.norm_left.mul hinv
   have hrate : (fun s : ℝ ↦ (s ^ 3)⁻¹ * s ^ 2) =ᶠ[atTop] fun s ↦ s⁻¹ := by
@@ -85,7 +77,7 @@ theorem isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv {γ γ' : ℝ →
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     (fun s ↦ ‖γ s‖⁻¹ • starProjectionSpanSingletonFDeriv (γ s) (γ' s)) =O[atTop]
       fun s : ℝ ↦ s := by
-  have hinv := isBigO_inv_norm_sq_of_isBigO_norm hγ
+  have hinv := hγ.inv_rev_pow
   have hrate : (fun s : ℝ ↦ s ^ 2 * s⁻¹) =ᶠ[atTop] fun s ↦ s := by
     filter_upwards [eventually_gt_atTop 0] with s hs
     field_simp
