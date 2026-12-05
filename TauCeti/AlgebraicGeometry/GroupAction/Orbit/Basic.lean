@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # Geometric orbit images of scheme actions

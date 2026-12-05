@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 
 /-!
 # Products and base-change factorizations in a slice category

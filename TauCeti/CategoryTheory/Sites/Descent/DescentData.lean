@@ -215,6 +215,32 @@ lemma pullFunctor_obj_hom_eq {S' : C} {p : S' ⟶ S} {ι' : Type*} {X' : ι' →
 
 open LocallyDiscreteOpToCat
 
+section SectionPullback
+
+variable {Z : C} {Y : ι → C} (d : ∀ i, Y i ⟶ Z)
+  {Z' : C} {Y' : ι → C} (d' : ∀ i, Y' i ⟶ Z')
+  (σ : Z' ⟶ Z) (σ' : ∀ i, Y' i ⟶ Y i) (w : ∀ i, σ' i ≫ d i = d' i ≫ σ)
+
+/-- The restricted transition has the two pullback comparisons around the pulled-back map. -/
+lemma pullFunctorObjHom_eq_mapComp_inv_comp_pullHom_comp_mapComp_hom
+    (D : F.DescentData d)
+    {W : C} {W' : C} (r : W' ⟶ W)
+    (q : W ⟶ Z) (q' : W' ⟶ Z') (hr : r ≫ q = q' ≫ σ)
+    {i j : ι} (a : W ⟶ Y i) (b : W ⟶ Y j) (ha : a ≫ d i = q) (hb : b ≫ d j = q)
+    (a' : W' ⟶ Y' i) (b' : W' ⟶ Y' j) (ha' : a' ≫ d' i = q') (hb' : b' ≫ d' j = q')
+    (wa : r ≫ a = a' ≫ σ' i) (wb : r ≫ b = b' ≫ σ' j) :
+    let c₁ := (F.mapComp (σ' i).op.toLoc a'.op.toLoc).inv.toNatTrans.app (D.obj i)
+    let c₂ := (F.mapComp (σ' j).op.toLoc b'.op.toLoc).hom.toNatTrans.app (D.obj j)
+    DescentData.pullFunctorObjHom (α := _root_.id) (p := σ) (p' := σ') w D q' a' b' ha' hb' =
+      c₁ ≫ pullHom (D.hom q a b ha hb) r (a' ≫ σ' i) (b' ≫ σ' j) wa wb ≫ c₂ := by
+  rw [DescentData.pullFunctorObjHom_eq _ _ _ _ _ (q' ≫ σ) (a' ≫ σ' i) (b' ≫ σ' j)
+    ha' hb' rfl rfl rfl, D.pullHom_hom r q (q' ≫ σ) hr a b ha hb _ _ wa wb]
+  simp only [op_comp, Quiver.Hom.comp_toLoc, mapComp'_eq_mapComp]
+  -- In this comparison the pseudonatural transformation is the identity.
+  rfl
+
+end SectionPullback
+
 variable {D₁ D₂ : F.DescentData f}
 
 /-- **Morphisms of descent data are checked on pullbacks.** Given, for all `i j`, a pullback square

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.Preservation
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Basic
 public import TauCeti.AlgebraicGeometry.Group.Cartier
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 

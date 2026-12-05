@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Equivariance
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 import TauCeti.AlgebraicGeometry.Pullback.Over
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.ComapRegular
 import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 

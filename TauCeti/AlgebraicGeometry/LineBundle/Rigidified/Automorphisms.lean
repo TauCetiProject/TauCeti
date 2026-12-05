@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -163,6 +163,21 @@ lemma autSubgroup_eq_bot_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T)
   rw [hsp, hsp] at hab
   rw [hab]
 
+/-- If `P` has trivial rigidified automorphisms, two isomorphisms from `P` to `Q`
+that preserve the rigidifications are equal. -/
+theorem rigidifiedIso_eq_of_autSubgroup_eq_bot (hP : P.autSubgroup = ⊥)
+    {Q : RigidifiedLineBundle s} (i i' : RigidifiedIso P Q) : i = i' := by
+  apply RigidifiedIso.ext
+  let a : Aut P.lineBundle.obj := Aut.of (i.trans i'.symm).iso
+  have ha : a ∈ P.autSubgroup := (P.mem_autSubgroup_iff _).2 (i.trans i'.symm).comm
+  rw [hP, Subgroup.mem_bot] at ha
+  have hcomp : (i.trans i'.symm).iso = Iso.refl _ := congrArg Aut.asIso ha
+  rw [RigidifiedIso.trans_iso, RigidifiedIso.symm_iso] at hcomp
+  apply Iso.ext
+  have hh := congrArg (fun e : P.lineBundle.obj ≅ P.lineBundle.obj ↦ e.hom ≫ i'.iso.hom) hcomp
+  simpa only [Iso.trans_hom, Iso.symm_hom, Category.assoc, i'.iso.inv_hom_id,
+    Category.comp_id, Iso.refl_hom, Category.id_comp] using hh
+
 end Automorphisms
 
 section Rescaling
@@ -214,9 +229,9 @@ namespace RigidifiedLineBundleClass
 /-- Rescaling the trivialization by a global unit of `T` descends to isomorphism classes of
 rigidified line bundles. -/
 instance : SMul Γ(T, ⊤)ˣ (RigidifiedLineBundleClass s) where
-  smul v := lift (fun P ↦ mk (v • P)) fun _ _ ⟨e, he⟩ ↦ mk_eq_mk_iff.mpr ⟨e, by
+  smul v := lift (fun P ↦ mk (v • P)) fun _ _ ⟨⟨e, he⟩⟩ ↦ mk_eq_mk_iff.mpr ⟨⟨e, by
     rw [RigidifiedLineBundle.smul_rigidification, RigidifiedLineBundle.smul_rigidification,
-      Iso.trans_hom, Iso.trans_hom, ← he, Category.assoc]⟩
+      Iso.trans_hom, Iso.trans_hom, ← he, Category.assoc]⟩⟩
 
 variable (v : Γ(T, ⊤)ˣ)
 
@@ -250,7 +265,7 @@ lemma mk_mk_eq_mk_mk_iff (L : InvertibleSheaf Y)
   rw [mk_eq_mk_iff]
   dsimp only
   constructor
-  · rintro ⟨e, he⟩
+  · rintro ⟨⟨e, he⟩⟩
     obtain ⟨u, hu⟩ := (unitsGlobalSectionsMulEquivAut L.obj).surjective (Aut.of e)
     refine ⟨u, ?_⟩
     have hu' : e.hom = L.obj.globalSectionsSmul u := by
@@ -259,7 +274,7 @@ lemma mk_mk_eq_mk_mk_iff (L : InvertibleSheaf Y)
       globalSectionsSmul_naturality] at he
     exact he.symm
   · rintro ⟨u, hu⟩
-    refine ⟨(unitsGlobalSectionsMulEquivAut L.obj u).asIso, ?_⟩
+    refine ⟨⟨(unitsGlobalSectionsMulEquivAut L.obj u).asIso, ?_⟩⟩
     rw [unitsGlobalSectionsMulEquivAut_apply_hom, pullback_map_globalSectionsSmul,
       globalSectionsSmul_naturality, hu]
 
@@ -281,7 +296,7 @@ lemma exists_smul_eq_of_toLineBundleClass_eq {a b : RigidifiedLineBundleClass s}
     Functor.mapIso_hom] at hv'
   refine ⟨v, ?_⟩
   rw [smul_mk, mk_eq_mk_iff]
-  refine ⟨e, ?_⟩
+  refine ⟨⟨e, ?_⟩⟩
   rw [RigidifiedLineBundle.smul_rigidification, Iso.trans_hom, asIso_hom, hv',
     Iso.hom_inv_id_assoc]
 

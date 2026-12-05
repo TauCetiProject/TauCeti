@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.CategoryTheory.Sites.GroupoidObject
 
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
 /-!

@@ -433,14 +433,50 @@ lemma pullbackObjUnitIso_inv_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
   rw [← pullbackObjUnitIso_comp]
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id_map_assoc, Iso.inv_hom_id_app]
 
+/-- The pullback comparison for a reflexive equality is the identity isomorphism. -/
+@[simp]
+lemma pullbackCongr_refl (f : X ⟶ Y) : pullbackCongr (rfl : f = f) = Iso.refl _ :=
+  (rfl)
+
 /-- The canonical identification of a pulled-back structure sheaf is unchanged when the
 scheme morphism is replaced by an equal morphism. -/
 lemma pullbackObjUnitIso_congr {f g : X ⟶ Y} (hf : f = g) :
     (pullbackCongr hf).hom.app (𝟙_ Y.Modules) ≫ (pullbackObjUnitIso g).hom =
       (pullbackObjUnitIso f).hom := by
   subst g
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app,
+  simp only [pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
     Category.id_comp]
+
+/-- The composition comparison on the unit followed by transport along `a ≫ b = q` and the
+unit comparison for `q` agrees with the two successive unit comparisons. -/
+lemma pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso_self
+    {A B C : Scheme.{u}} (a : A ⟶ B) (b : B ⟶ C)
+    (q : A ⟶ C) (h : a ≫ b = q) :
+    (Scheme.Modules.pullbackComp a b).hom.app (𝟙_ C.Modules) ≫
+        (Scheme.Modules.pullbackCongr h).hom.app (𝟙_ C.Modules) ≫
+        (Scheme.Modules.pullbackObjUnitIso q).hom =
+      (Scheme.Modules.pullback a).map (Scheme.Modules.pullbackObjUnitIso b).hom ≫
+        (Scheme.Modules.pullbackObjUnitIso a).hom := by
+  rw [Scheme.Modules.pullbackObjUnitIso_congr, ← Scheme.Modules.pullbackObjUnitIso_comp a b,
+    Iso.hom_inv_id_app_assoc]
+
+/-- Comparing pullbacks of the unit along two factorizations of `q` preserves their
+trivializations. -/
+lemma pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso {W A B Z : Scheme.{u}} (q : W ⟶ Z)
+    (r : A ⟶ Z) (s : B ⟶ Z) (a : W ⟶ A) (b : W ⟶ B)
+    (ha : a ≫ r = q) (hb : b ≫ s = q) :
+    ((Scheme.Modules.pullbackComp a r).hom.app (𝟙_ Z.Modules) ≫
+        (Scheme.Modules.pullbackCongr ha).hom.app (𝟙_ Z.Modules)) ≫
+      ((Scheme.Modules.pullbackCongr hb).inv.app (𝟙_ Z.Modules) ≫
+        (Scheme.Modules.pullbackComp b s).inv.app (𝟙_ Z.Modules)) ≫
+      (Scheme.Modules.pullback b).map (Scheme.Modules.pullbackObjUnitIso s).hom ≫
+      (Scheme.Modules.pullbackObjUnitIso b).hom =
+    (Scheme.Modules.pullback a).map (Scheme.Modules.pullbackObjUnitIso r).hom ≫
+      (Scheme.Modules.pullbackObjUnitIso a).hom := by
+  simp only [Category.assoc]
+  rw [Scheme.Modules.pullbackObjUnitIso_comp b s,
+    ← Scheme.Modules.pullbackObjUnitIso_congr hb, Iso.inv_hom_id_app_assoc,
+    pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso_self a r q ha]
 
 /-- Pulling back along `f : X ⟶ Y` a function `a ≫ b` on `Y`, factored through `g^* M`, is the
 composite of the pulled-back factors, after the identifications `f^* 𝒪_Y ≅ 𝒪_X` and

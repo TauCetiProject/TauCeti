@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Basic
 import TauCeti.CategoryTheory.Yoneda.Diagonal
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Functor
 import TauCeti.AlgebraicGeometry.IdealSheaf.IncidenceLocus
