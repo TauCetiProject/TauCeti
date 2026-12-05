@@ -157,6 +157,69 @@ theorem isAbsSummable_iff :
     Φ.IsAbsSummable ↔ ∀ i : I, Summable fun B : {B : Finset I | i ∈ B} ↦ Φ.supNorm B :=
   Iff.rfl
 
+/-! ### The oscillation and multiples of a potential -/
+
+/-- The oscillation `δ(Φ_B) = sup_{ω, η} |Φ_B(ω) - Φ_B(η)|` of the energy of `B`. It is the junk
+value `0` when the energy is unbounded. -/
+noncomputable def osc (B : Finset I) : ℝ :=
+  ⨆ (ω : I → S) (η : I → S), |Φ B ω - Φ B η|
+
+theorem osc_def (B : Finset I) : Φ.osc B = ⨆ (ω : I → S) (η : I → S), |Φ B ω - Φ B η| :=
+  (rfl)
+
+theorem osc_nonneg (B : Finset I) : 0 ≤ Φ.osc B :=
+  Real.iSup_nonneg fun _ ↦ Real.iSup_nonneg fun _ ↦ abs_nonneg _
+
+theorem abs_sub_le_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) (ω η : I → S) :
+    |Φ B ω - Φ B η| ≤ Φ.osc B := by
+  obtain ⟨M, hM⟩ := hB
+  have hle (ω η : I → S) : |Φ B ω - Φ B η| ≤ 2 * M :=
+    (abs_sub _ _).trans (by linarith [hM (mem_range_self ω), hM (mem_range_self η)])
+  refine le_ciSup_of_le ⟨2 * M, ?_⟩ ω
+    (le_ciSup (f := fun η ↦ |Φ B ω - Φ B η|) ⟨2 * M, ?_⟩ η)
+  · rintro _ ⟨ω, rfl⟩
+    exact Real.iSup_le (hle ω) ((abs_nonneg _).trans (hle ω ω))
+  · rintro _ ⟨η, rfl⟩
+    exact hle ω η
+
+theorem osc_le {B : Finset I} {c : ℝ} (hc : 0 ≤ c) (h : ∀ ω η, |Φ B ω - Φ B η| ≤ c) :
+    Φ.osc B ≤ c :=
+  Real.iSup_le (fun ω ↦ Real.iSup_le (h ω) hc) hc
+
+/-- The oscillation of an energy is at most twice its sup norm. -/
+theorem osc_le_two_mul_supNorm (B : Finset I) : Φ.osc B ≤ 2 * Φ.supNorm B := by
+  by_cases hB : BddAbove (range fun ω ↦ |Φ B ω|)
+  · refine Φ.osc_le (by linarith [Φ.supNorm_nonneg B]) fun ω η ↦ (abs_sub _ _).trans ?_
+    linarith [Φ.abs_apply_le_supNorm hB ω, Φ.abs_apply_le_supNorm hB η]
+  · -- An unbounded energy has unbounded differences, so its oscillation is the junk value `0`.
+    have h₀ (ω : I → S) : ⨆ η, |Φ B ω - Φ B η| = 0 := by
+      refine Real.iSup_of_not_bddAbove fun ⟨M, hM⟩ ↦ hB ⟨M + |Φ B ω|, ?_⟩
+      rintro _ ⟨η, rfl⟩
+      linarith [hM (mem_range_self η), abs_sub_abs_le_abs_sub (Φ B η) (Φ B ω),
+        abs_sub_comm (Φ B ω) (Φ B η)]
+    simp only [osc_def, h₀, Real.iSup_const_zero]
+    linarith [Φ.supNorm_nonneg B]
+
+/-- The potential `β Φ`, with energies `β Φ_B`: the potential `Φ` at inverse temperature `β`. -/
+def smul (β : ℝ) : Potential I S where
+  toFun B ω := β * Φ B ω
+  dependsOn' B _ _ h := congrArg (β * ·) (Φ.dependsOn B h)
+  toFun_empty' := funext fun _ ↦ by simp
+
+@[simp]
+theorem smul_apply (β : ℝ) (B : Finset I) (ω : I → S) : Φ.smul β B ω = β * Φ B ω :=
+  (rfl)
+
+theorem supNorm_smul (β : ℝ) (B : Finset I) : (Φ.smul β).supNorm B = |β| * Φ.supNorm B := by
+  simp only [supNorm_def, smul_apply, abs_mul, Real.mul_iSup_of_nonneg (abs_nonneg β)]
+
+theorem osc_smul (β : ℝ) (B : Finset I) : (Φ.smul β).osc B = |β| * Φ.osc B := by
+  simp only [osc_def, smul_apply, ← mul_sub, abs_mul, Real.mul_iSup_of_nonneg (abs_nonneg β)]
+
+variable {Φ} in
+theorem IsAbsSummable.smul (hΦ : Φ.IsAbsSummable) (β : ℝ) : (Φ.smul β).IsAbsSummable :=
+  fun i ↦ by simpa only [supNorm_smul] using (hΦ i).mul_left |β|
+
 /-! ### The Hamiltonian -/
 
 /-- The Hamiltonian `H_Λ(ω) = ∑_{B ∩ Λ ≠ ∅} Φ_B(ω)` in the finite volume `Λ`: the energy of all
@@ -224,6 +287,32 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
     _ = ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, Φ.supNorm B := by
         rw [Summable.tsum_finsetSum fun i _ ↦ summable_subtype_iff_indicator.mp (hΦ i)]
         simp_rw [tsum_subtype]
+
+/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` of an absolutely
+summable potential with bounded energies by at most the summed oscillations of the energies of the
+sets that meet `Λ` and contain `j`. -/
+theorem IsAbsSummable.abs_hamiltonian_sub_le_tsum_osc (hΦ : Φ.IsAbsSummable)
+    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) {j : I} {ω η : I → S}
+    (h : ∀ k, k ≠ j → ω k = η k) :
+    |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
+      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
+  set T := {B : Finset I | ¬Disjoint B Λ}
+  have hg : Summable fun B : T ↦ {B : Finset I | j ∈ B}.indicator Φ.osc B :=
+    Summable.of_nonneg_of_le (fun _ ↦ indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
+      (fun B ↦ (indicator_le_self' (fun _ _ ↦ Φ.osc_nonneg _) (B : Finset I)).trans
+        (Φ.osc_le_two_mul_supNorm _)) ((hΦ.summable_supNorm Λ).mul_left 2)
+  calc |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η|
+      ≤ ∑' B : T, {B : Finset I | j ∈ B}.indicator Φ.osc B := by
+        refine ((hΦ.hasSum_hamiltonian hb Λ ω).sub
+          (hΦ.hasSum_hamiltonian hb Λ η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
+        by_cases hjB : j ∈ (B : Finset I)
+        · rw [indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB]
+          exact Φ.abs_sub_le_osc (hb B) ω η
+        · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
+          exact (norm_zero (E := ℝ)).le.trans (indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
+    _ = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
+        rw [tsum_subtype T, indicator_indicator]
+        exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.osc).symm
 
 variable (Φ)
 
