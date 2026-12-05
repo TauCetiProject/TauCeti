@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Analysis.RCLike.NormSMul
 
 /-!
 # The logarithmic norm
@@ -71,20 +72,6 @@ theorem logNorm_eq_iInf (a : A) :
 
 end Seminormed
 
-section NormSMul
-
-variable {𝕜} {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {τ : ℝ}
-
-private lemma norm_ofReal_smul (hτ : 0 ≤ τ) (x : E) : ‖(τ : 𝕜) • x‖ = τ * ‖x‖ := by
-  rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg hτ]
-
-private lemma norm_sub_mul_le_norm_add_smul (hτ : 0 ≤ τ) (x y : E) :
-    ‖x‖ - τ * ‖y‖ ≤ ‖x + (τ : 𝕜) • y‖ := by
-  have h := norm_sub_norm_le x (-((τ : 𝕜) • y))
-  rwa [norm_neg, norm_ofReal_smul hτ, sub_neg_eq_add] at h
-
-end NormSMul
-
 section Seminormed
 
 variable {𝕜} {A : Type*} [SeminormedRing A] [NormedAlgebra 𝕜 A] [NormOneClass A]
@@ -95,10 +82,10 @@ variable (a : A) {τ : ℝ}
 
 private lemma norm_one_add_smul_le (hτ : 0 ≤ τ) : ‖1 + (τ : 𝕜) • a‖ ≤ 1 + τ * ‖a‖ := by
   calc ‖1 + (τ : 𝕜) • a‖ ≤ ‖(1 : A)‖ + ‖(τ : 𝕜) • a‖ := norm_add_le _ _
-    _ = 1 + τ * ‖a‖ := by rw [norm_one, norm_ofReal_smul hτ]
+    _ = 1 + τ * ‖a‖ := by rw [norm_one, RCLike.norm_ofReal_smul_of_nonneg hτ]
 
 private lemma one_sub_le_norm_one_add_smul (hτ : 0 ≤ τ) : 1 - τ * ‖a‖ ≤ ‖1 + (τ : 𝕜) • a‖ := by
-  simpa using norm_sub_mul_le_norm_add_smul hτ (1 : A) a
+  simpa using RCLike.norm_sub_mul_le_norm_add_ofReal_smul hτ (1 : A) a
 
 private lemma neg_norm_le_div (hτ : 0 < τ) : -‖a‖ ≤ (‖1 + (τ : 𝕜) • a‖ - 1) / τ := by
   rw [le_div_iff₀ hτ]
@@ -133,11 +120,12 @@ theorem monotoneOn_norm_one_add_smul_sub_one_div :
     module
   have hle : τ * ‖1 + (σ : 𝕜) • a‖ ≤ (τ - σ) + σ * ‖1 + (τ : 𝕜) • a‖ := by
     calc τ * ‖1 + (σ : 𝕜) • a‖ = ‖(τ : 𝕜) • (1 + (σ : 𝕜) • a)‖ := by
-          rw [norm_ofReal_smul hτ.le]
+          rw [RCLike.norm_ofReal_smul_of_nonneg hτ.le]
       _ ≤ ‖((τ - σ : ℝ) : 𝕜) • (1 : A)‖ + ‖(σ : 𝕜) • (1 + (τ : 𝕜) • a)‖ := by
           rw [hid]; exact norm_add_le _ _
       _ = (τ - σ) + σ * ‖1 + (τ : 𝕜) • a‖ := by
-          rw [norm_ofReal_smul (sub_nonneg.2 hστ), norm_ofReal_smul hσ.le, norm_one, mul_one]
+          rw [RCLike.norm_ofReal_smul_of_nonneg (sub_nonneg.2 hστ),
+            RCLike.norm_ofReal_smul_of_nonneg hσ.le, norm_one, mul_one]
   simp only
   rw [div_le_div_iff₀ hσ hτ]
   nlinarith
@@ -184,7 +172,7 @@ theorem logNorm_ofReal_smul_one_add_ofReal_smul (a : A) (s : ℝ) {t : ℝ} (ht 
       simp only [b, smul_add, smul_smul, hmul']
       push_cast
       module
-    rw [hid, norm_ofReal_smul hs.le]
+    rw [hid, RCLike.norm_ofReal_smul_of_nonneg hs.le]
     rcases ht.eq_or_lt with rfl | ht'
     · simp [τ', hτ.ne']
     · have hτ' : τ' τ ≠ 0 := by simp only [τ']; positivity
@@ -280,12 +268,12 @@ theorem re_le_logNorm_of_mem_spectrum {a : A} {z : 𝕜}
     (hz : z ∈ spectrum 𝕜 a) : RCLike.re z ≤ logNorm 𝕜 a := by
   refine (le_logNorm_iff a).2 fun τ hτ => ?_
   have hτ' : (τ : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hτ.ne'
-  have hmem := spectrum.add_mem_add_iff (s := 1).2
-    (spectrum.smul_mem_smul_iff (r := Units.mk0 _ hτ').2 hz)
-  rw [Units.smul_mk0, Units.smul_mk0, smul_eq_mul, map_one, add_comm _ (1 : 𝕜)] at hmem
+  have hmem : 1 + (τ : 𝕜) * z ∈ spectrum 𝕜 (1 + (τ : 𝕜) • a) := by
+    simpa [Units.smul_mk0, add_comm] using spectrum.add_mem_add_iff (s := 1).2
+      (spectrum.smul_mem_smul_iff (r := Units.mk0 _ hτ').2 hz)
   have hnorm := spectrum.norm_le_norm_of_mem hmem
-  have hre := RCLike.re_le_norm (1 + (τ : 𝕜) * z)
-  rw [map_add, RCLike.one_re, RCLike.re_ofReal_mul] at hre
+  have hre : 1 + τ * RCLike.re z ≤ ‖1 + (τ : 𝕜) * z‖ := by
+    simpa using RCLike.re_le_norm (1 + (τ : 𝕜) * z)
   rw [le_div_iff₀ hτ]
   linarith
 
@@ -311,7 +299,7 @@ theorem neg_logNorm_mul_norm_le (T : E →L[𝕜] E) (v : E) : -logNorm 𝕜 T *
   suffices h : -(‖T v‖ / ‖v‖) ≤ logNorm 𝕜 T from (le_div_iff₀ hv').1 (neg_le.1 h)
   refine (le_logNorm_iff T).2 fun τ hτ => ?_
   have h1 : ‖v‖ - τ * ‖T v‖ ≤ ‖(1 + (τ : 𝕜) • T) v‖ := by
-    simpa using norm_sub_mul_le_norm_add_smul hτ.le v (T v)
+    simpa using RCLike.norm_sub_mul_le_norm_add_ofReal_smul hτ.le v (T v)
   have h2 := (1 + (τ : 𝕜) • T).le_opNorm v
   rw [le_div_iff₀ hτ, show -(‖T v‖ / ‖v‖) * τ = -(τ * ‖T v‖) / ‖v‖ by ring, div_le_iff₀ hv']
   nlinarith
