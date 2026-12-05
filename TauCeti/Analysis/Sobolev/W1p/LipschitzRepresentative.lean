@@ -65,8 +65,9 @@ representative whose gradient is Hölder on `Ω` is `C¹` and Lipschitz on `Ω`
 * `TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`: near such a point, a `C¹`
   representative with bounded derivative is Lipschitz and tends to `0`.
 * `TauCeti.W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq`: on a bounded Lipschitz
-  domain, a continuous representative of `u ∈ W^{1,p}(Ω)` whose gradient is continuous and bounded
-  on `Ω` is Lipschitz on `Ω`, with a constant uniform in `u`.
+  domain, a continuous representative of `u ∈ W^{1,p}(Ω)` bounded by `M` on `Ω`, whose gradient
+  is continuous and bounded by `L` on `Ω`, is `C (L + M)`-Lipschitz on `Ω` for a constant `C`
+  depending only on `Ω`.
 * `TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`: on a bounded
   Lipschitz domain, a Hölder representative of `u ∈ W^{1,p}(Ω)` whose gradient is Hölder on `Ω`
   is `C¹` and Lipschitz on `Ω`.
