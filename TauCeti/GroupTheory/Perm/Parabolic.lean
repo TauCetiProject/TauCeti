@@ -391,6 +391,25 @@ theorem mem_parabolic_interval_iff (a b : ℕ) (σ : Equiv.Perm (Fin n)) :
     dsimp only [intervalLevel]
     omega
 
+/-- Both endpoints of an inversion of an interval-parabolic permutation lie in the interval.
+The endpoints of the interval may lie outside `Fin n`. -/
+theorem mem_Icc_of_inversion_of_mem_parabolic_interval {a b : ℕ} {σ : Equiv.Perm (Fin n)}
+    (hσ : σ ∈ (permCoxeterSystem n).parabolic
+      {i : Fin (n - 1) | a ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ b})
+    {x y : Fin n} (hxy : x < y) (hσxy : σ y < σ x) :
+    (x : ℕ) ∈ Set.Icc a b ∧ (y : ℕ) ∈ Set.Icc a b := by
+  have hm : σ ∈ fiberSubgroup (intervalLevel a b) :=
+    parabolic_levelParabolicSet_le_fiberSubgroup _
+      (by rwa [levelParabolicSet_intervalLevel])
+  have hx := mem_fiberSubgroup.mp hm x
+  have hy := mem_fiberSubgroup.mp hm y
+  have hle := monotone_intervalLevel a b hσxy.le
+  rw [hy, hx] at hle
+  dsimp only [intervalLevel] at hle
+  simp only [Set.mem_Icc]
+  have := Fin.lt_def.mp hxy
+  omega
+
 /-- **Minimal coset representatives of the stabilizer of a monotone function.** A permutation `w`
 has minimal Coxeter length in its coset `w · W_f`, for the parabolic subgroup `W_f` of the level
 indices of `f`, exactly when it is strictly increasing on every level set of `f`. -/
