@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Jacobson.Semiprimary
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.FieldTheory.Perfect
-import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Jacobson.Basic
@@ -144,9 +143,9 @@ Jacobson radical of `L ⊗[k] A` is the base change of the Jacobson radical of `
 theorem restrictScalars_jacobson_tensorProduct_eq_baseChange :
     (Ring.jacobson (L ⊗[k] A)).restrictScalars L =
       ((Ring.jacobson A).restrictScalars k).baseChange L := by
-  refine Submodule.restrictScalars_injective k _ _ ?_
-  rw [← Ideal.restrictScalars_rightTensorIdeal_eq_baseChange,
-    ← Ideal.ker_tensorProduct_map_id_quotient, jacobson_tensorProduct_eq_ker_map_quotient,
-    Submodule.restrictScalars_restrictScalars]
+  have : IsArtinianRing A := IsArtinianRing.of_finite k A
+  have : IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A)) :=
+    isSemisimpleRing_tensorProduct_of_perfectField L _
+  exact restrictScalars_jacobson_tensorProduct_eq_baseChange_of_isSemisimpleRing L
 
 end TauCeti
