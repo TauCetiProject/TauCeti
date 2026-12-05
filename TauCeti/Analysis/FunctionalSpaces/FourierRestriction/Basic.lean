@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
-import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -327,7 +327,7 @@ theorem measurePreserving_fourierRestrictionMeasure_shear {m : Measure Ξ} [SFin
     simp only [add_sub_cancel] at this
     simp [this]
   rw [fourierRestrictionMeasure_def, fourierRestrictionMeasure_def, ← hweight]
-  exact (measurePreserving_shear_add_right volume m (hh₂.sub hh₁)).withDensity_comp
+  exact (measurePreserving_add_comp_prod volume m (hh₂.sub hh₁)).withDensity_comp
     (measurable_fourierRestrictionWeight hh₂ hw b).ennreal_ofReal.aemeasurable
 
 /-- The Fourier restriction norm space `X^{w,b}_h`: the `L²` space of `E`-valued functions of
@@ -492,12 +492,12 @@ theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddComm
     eLpNorm (fun p => F (p.1 - τ₀, p.2)) 2 (fourierRestrictionMeasure m h w b) ≤
       ENNReal.ofReal (2 ^ (|b| / 2) * (1 + τ₀ ^ 2) ^ (|b| / 2)) *
         eLpNorm F 2 (fourierRestrictionMeasure m h w b) := by
-  have hT := measurePreserving_shear_add_right volume m (g := fun _ : Ξ => τ₀) measurable_const
+  have hT := measurePreserving_add_comp_prod volume m (g := fun _ : Ξ => τ₀) measurable_const
   have hTe : MeasurableEmbedding fun p : ℝ × Ξ => (p.1 + τ₀, p.2) :=
     (MeasurableEquiv.prodCongr (MeasurableEquiv.addRight τ₀) (MeasurableEquiv.refl Ξ))
       |>.measurableEmbedding
   have hFτ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - τ₀, p.2)) (volume.prod m) := by
-    have hS := measurePreserving_shear_add_right volume m (g := fun _ : Ξ => -τ₀) measurable_const
+    have hS := measurePreserving_add_comp_prod volume m (g := fun _ : Ξ => -τ₀) measurable_const
     simpa [Function.comp_def, sub_eq_add_neg] using hF.comp_measurePreserving hS
   have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ofReal_two_rpow_mul_rpow_sq,

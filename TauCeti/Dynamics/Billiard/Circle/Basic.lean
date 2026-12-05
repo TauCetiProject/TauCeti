@@ -16,7 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
-import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 
 /-!
 # Billiard dynamics on a circle
@@ -379,7 +379,7 @@ theorem measurePreserving_circleBilliardQuotient (R : ℝ) [Fact (0 < 2 * Real.p
     (ν : Measure (Ioo (-1 : ℝ) 1)) :
     MeasurePreserving (circleBilliardQuotient R) (volume.prod ν) (volume.prod ν) := by
   by_cases hν : SFinite ν
-  · convert measurePreserving_shear_add_right volume ν
+  · convert measurePreserving_add_comp_prod volume ν
       (g := fun v : Ioo (-1 : ℝ) 1 ↦ (↑(2 * R * Real.arccos v.val) : AddCircle (2 * Real.pi * R)))
       (QuotientAddGroup.continuous_mk.comp (continuous_const.mul
         (Real.continuous_arccos.comp continuous_subtypeVal))).measurable using 1
