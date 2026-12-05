@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Basic
 public import TauCeti.Geometry.Euclidean.StrictVoronoi
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
 
 /-!
 # Simplicial clusters are pulled back from the canonical model cells
@@ -61,26 +62,6 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {q : ℕ}
-
-/-- **Gram identity for equally spaced points.** If the points `p_k` are at common distance `d`
-from each other, then for coefficient vectors `z`, `w` summing to zero,
-`⟪Σ_k z_k p_k, Σ_l w_l p_l⟫ = (d² / 2) Σ_k z_k w_k`: on sum-zero vectors the Gram matrix
-`⟪p_k, p_l⟫` acts as `d²/2` times the identity. This specialises Mathlib's
-`inner_sum_smul_sum_smul_of_sum_eq_zero`. -/
-theorem inner_sum_smul_sum_smul_of_norm_sub_eq {ι : Type*} [Fintype ι] {p : ι → E} {d : ℝ}
-    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) {z w : ι → ℝ} (hz : ∑ k, z k = 0)
-    (hw : ∑ k, w k = 0) :
-    ⟪∑ k, z k • p k, ∑ l, w l • p l⟫ = d ^ 2 / 2 * ∑ k, z k * w k := by
-  classical
-  have hdist (k l : ι) : ‖p k - p l‖ * ‖p k - p l‖ = d ^ 2 - if k = l then d ^ 2 else 0 := by
-    by_cases hkl : k = l
-    · simp [hkl]
-    · simp [hp k l hkl, hkl, sq]
-  rw [inner_sum_smul_sum_smul_of_sum_eq_zero p hz p hw]
-  simp_rw [hdist, mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true]
-  simp_rw [← Finset.sum_mul, ← Finset.sum_mul_sum, hz, zero_mul]
-  ring
 
 /-- The linear map `ι(z) = (√2 / d) Σ_k z_k p_k` from the tangent space of the probability simplex
 into `E`. For centres `p` at common distance `d > 0` from each other it is a linear isometric
