@@ -40,6 +40,8 @@ homology are computed from those of the original fibration.
 
 * `TauCeti.fibrationLocalSystemSquareMap R h g hsq hg`: the morphism
   `C_*(F'_p) → g^* C_*(F'_{p'})` induced by a commutative square.
+* `TauCeti.fibrationLocalSystemPullbackSndMap R p' g hg`: the morphism induced by the base change
+  square of `p'` along `g`.
 
 ## Main results
 
@@ -146,6 +148,16 @@ theorem fibrationLocalSystemSquareMap_comp {E'' B'' : Type u} [TopologicalSpace 
     restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply,
     MooreReplacement.Fiber.squareMap_comp h g h' g' hsq hsq' hg hg',
     cubicalChainModuleLinearMap_comp, LinearMap.comp_apply]
+
+/-- The morphism of DG local systems induced by the **base change square** of `p' : E' → B'`
+along `g : B → B'`, from the DG local system at `b` of the base change `B ×_{B'} E' → B` to the
+pullback along `g` of the DG local system of `p'` at `b'`. For a Hurewicz fibration `p'` it is a
+quasi-isomorphism (`TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd`). -/
+abbrev fibrationLocalSystemPullbackSndMap (p' : C(E', B')) (g : C(B, B')) (hg : g b = b') :
+    fibrationLocalSystem R (TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')).hom b ⟶
+      (DGLocalSystem.pullback R g hg).obj (fibrationLocalSystem R p' b') :=
+  fibrationLocalSystemSquareMap R (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
+    (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')) hg
 
 end SquareMap
 

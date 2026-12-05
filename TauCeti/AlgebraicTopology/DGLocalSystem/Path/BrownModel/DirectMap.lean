@@ -345,6 +345,8 @@ theorem fibrationDirectMap_eq_comp_directMap
     ν.fibrationDirectMap h hsq =
       mP.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R h φ hsq hb) ≫
         ν.directMap (fibrationLocalSystem R p' b') :=
+  -- `squareMapDGRightModuleHom` is defined as `fibrationLocalSystemSquareMap`, and the last two
+  -- factors of `fibrationDirectMap` are the definition of `directMap`.
   (rfl)
 
 end RowFiniteContinuationCocycle
@@ -522,22 +524,19 @@ end BrownModel
 
 namespace BrownModel
 
-open Set Topology Topology.RelCWComplex
-
 variable {E E' B B' : Type} [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace B]
-  [TopologicalSpace B'] [T2Space B] [T2Space B'] {b : B} {b' : B'} {C : Set B} [CWComplex C]
-  {C' : Set B'} [CWComplex C'] {H : Type*} {R : Type} [CommRing R] {P Q : Type} {ind : P → ℤ}
-  {indQ : Q → ℤ} {φ : C(B, B')} {hb : φ b = b'} {p : C(E, B)} {p' : C(E', B')}
+  [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*} {R : Type} [CommRing R] {P Q : Type}
+  {ind : P → ℤ} {indQ : Q → ℤ} {φ : C(B, B')} {hb : φ b = b'} {p : C(E, B)} {p' : C(E', B')}
 
-/-- **Direct maps correspond to maps of total spaces.** Let `C ⊆ B` and `C' ⊆ B'` be CW complexes
-containing the path components of `b` and `b'`, `M` and `N` Brown models at `b` and `b'`, and
-`p' ∘ h = φ ∘ p` a commutative square with `φ b = b'` whose Moore-path replacements have their end
-points in `C` and `C'`. For a continuation cocycle `ν` from `C_*(Ωφ) ∘ m_M` to `m_N` lifting
-`φ_* g_M` along `g_N` up to a homotopy `k`, as given by
-`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`, the direct map of the
-square, from the homology of `B` with coefficients in `C_*(F'_p)` to the homology of `B'` with
-coefficients in `C_*(F'_{p'})`, is the map `h_* : H_n(E) → H_n(E')` under the isomorphisms of
-Brown's theorem `TauCeti.BrownModel.fibrationHomologyIso`. -/
+/-- **Direct maps correspond to maps of total spaces.** Let `M` and `N` be Brown models at `b` and
+`b'`, and `p' ∘ h = φ ∘ p` a commutative square with `φ b = b'` whose fibration comparisons to the
+chains on the total spaces are quasi-isomorphisms, for instance over CW bases
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`). For a continuation cocycle `ν`
+from `C_*(Ωφ) ∘ m_M` to `m_N` lifting `φ_* g_M` along `g_N` up to a homotopy `k`, as given by
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`, the direct map of the square,
+from the homology of `B` with coefficients in `C_*(F'_p)` to the homology of `B'` with coefficients
+in `C_*(F'_{p'})`, is the map `h_* : H_n(E) → H_n(E')` under the isomorphisms of Brown's theorem
+`TauCeti.BrownModel.fibrationHomologyIso`. -/
 @[reassoc]
 theorem homologyMap_fibrationDirectMap_fibrationHomologyIso_hom (M : BrownModel B b H R P ind)
     (N : BrownModel B' b' H R Q indQ)
@@ -550,13 +549,11 @@ theorem homologyMap_fibrationDirectMap_fibrationHomologyIso_hom (M : BrownModel 
           ((M.cocycle.map (loopChainMap R φ hb)).m x) =
       cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
         linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
-    (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (RelCWComplex.map n j 0))
-    (hC : pathComponent b ⊆ C)
-    (τ' : ∀ (n : ℕ) (j : cell C' n), MoorePathBetween B' b' (RelCWComplex.map n j 0))
-    (hC' : pathComponent b' ⊆ C') (h : C(E, E')) (hsq : p'.comp h = φ.comp p)
-    (hpC : range (endpoint p) ⊆ C) (hp'C' : range (endpoint p') ⊆ C') (n : ℕ) :
-    homologyMap (ν.fibrationDirectMap h hsq) (-n) ≫ (N.fibrationHomologyIso τ' hC' hp'C' n).hom =
-      (M.fibrationHomologyIso τ hC hpC n).hom ≫
+    (h : C(E, E')) (hsq : p'.comp h = φ.comp p)
+    [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso (N.projFibrationComparisonCochainMap p')] (n : ℕ) :
+    homologyMap (ν.fibrationDirectMap h hsq) (-n) ≫ (N.fibrationHomologyIso p' n).hom =
+      (M.fibrationHomologyIso p n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h)) n := by
   rw [fibrationHomologyIso_hom, fibrationHomologyIso_hom, ← homologyMap_comp_assoc,
     homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hk_mem hk h hsq,

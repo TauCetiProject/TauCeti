@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
-public import TauCeti.Topology.MappingSpace.Sphere.Moore
+public import TauCeti.Topology.MappingSpace.Sphere.MooreReplacement
 
 /-!
 # The homology of a space with coefficients pulled back along the constant loops
@@ -31,7 +31,7 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   `H_*(Q; i_Q^* 𝓕) ≅ H_*(Ω²Q)` for the double loop space `Ω²Q = Ω (Ω Q x) (Path.refl x)`, through
   `P_{⋆→Q} 𝓛₀Q ≃ Ω²Q` (`TauCeti.BrownModel.constContractibleLoopPullbackDoubleLoopHomologyIso`).
 * The homology of `𝓛₀Q` with coefficients in `𝓕` is that of the total space of the inclusion of
-  `⋆`, a point (`TauCeti.BrownModel.fibrationHomologyIsoOfPathConnectedSpace`), and under these
+  `⋆`, a point (`TauCeti.BrownModel.fibrationHomologyIso`), and under these
   isomorphisms `i_{Q*}` is the map induced by `Ω²Q → pt`
   (`TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop`). So the kernel of `i_{Q*}`
   corresponds to the kernel of `H_*(Ω²Q) → H_*(pt)`, the reduced homology of `Ω²Q`, which is also
@@ -40,8 +40,6 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
 
 ## Main definitions
 
-* `TauCeti.constContractibleLoopPullbackHomeomorph`: the base change of the based path fibration of
-  `𝓛₀Q` along `i_Q` is `P_{⋆→Q} 𝓛₀Q`.
 * `TauCeti.BrownModel.constContractibleLoopPullbackHomologyIso`:
   `H^{-n}(i_Q^* 𝓕 ⊗ K_m) ≅ H_n(P_{⋆→Q} 𝓛₀Q)`.
 * `TauCeti.BrownModel.constContractibleLoopPullbackDoubleLoopHomologyIso`:
@@ -71,67 +69,6 @@ open scoped Topology.Homotopy
 
 variable (Q : Type) [TopologicalSpace Q] (x : Q)
 
-/-- **`P_{⋆→Q} 𝓛₀Q` is the base change of the based path fibration of `𝓛₀Q` along the constant
-loops.** The base change along `i_Q : Q → 𝓛₀Q` of the Moore-path replacement of the inclusion of
-the constant loop `⋆` at `x`, the pairs of a point `y` of `Q` and a Moore path in `𝓛₀Q` from `⋆` to
-`i_Q y`, is homeomorphic to the space `P_{⋆→Q} 𝓛₀Q` of Moore paths in `𝓛₀Q` from `⋆` to a constant
-loop, by forgetting `y`, which the constant loop at the end determines. -/
-def constContractibleLoopPullbackHomeomorph :
-    {y : Q × MooreReplacement (ContinuousMap.const Unit (constContractibleLoop x)) //
-        constContractibleLoop y.1 =
-          endpoint (ContinuousMap.const Unit (constContractibleLoop x)) y.2} ≃ₜ
-      BasedConstContractibleMoorePaths Q x where
-  toFun y := ⟨y.val.2.path, by
-    rw [MoorePath.mem_pathsBetween, MooreReplacement.source_path]
-    exact ⟨rfl, y.val.1, y.property.trans (endpoint_apply _)⟩⟩
-  invFun γ := ⟨(basepointContractibleLoop γ.val.target, MooreReplacement.mk () γ.val
-      (Set.mem_singleton_iff.mp (MoorePath.mem_pathsBetween.mp γ.property).1)), by
-    rw [endpoint_apply, MooreReplacement.path_mk]
-    obtain ⟨y, hy⟩ := (MoorePath.mem_pathsBetween.mp γ.property).2
-    exact (congrArg (constContractibleLoop ∘ basepointContractibleLoop) hy.symm).trans
-      ((congrArg constContractibleLoop (basepointContractibleLoop_constContractibleLoop y)).trans
-        hy)⟩
-  left_inv y := by
-    refine Subtype.ext (Prod.ext ?_ (MooreReplacement.ext (Subsingleton.elim _ _)
-      (MooreReplacement.path_mk (p := ContinuousMap.const Unit (constContractibleLoop x)) ()
-        y.val.2.path y.val.2.source_path)))
-    exact (congrArg basepointContractibleLoop (y.property.trans (endpoint_apply _)).symm).trans
-      (basepointContractibleLoop_constContractibleLoop _)
-  right_inv γ := Subtype.ext (MooreReplacement.path_mk (p := ContinuousMap.const Unit
-    (constContractibleLoop x)) () γ.val
-    (Set.mem_singleton_iff.mp (MoorePath.mem_pathsBetween.mp γ.property).1))
-  continuous_toFun := continuous_induced_rng.2
-    (MooreReplacement.continuous_path.comp (continuous_snd.comp continuous_subtypeVal))
-  continuous_invFun := continuous_induced_rng.2 <|
-    (basepointContractibleLoop.continuous.comp
-      (MoorePath.continuous_target.comp continuous_subtypeVal)).prodMk
-        (MooreReplacement.continuous_mk (p := ContinuousMap.const Unit (constContractibleLoop x))
-          (f := fun _ : BasedConstContractibleMoorePaths Q x ↦ ()) continuous_const
-          continuous_subtypeVal
-          fun γ ↦ Set.mem_singleton_iff.mp (MoorePath.mem_pathsBetween.mp γ.property).1)
-
-@[simp]
-theorem coe_constContractibleLoopPullbackHomeomorph_apply
-    (y : {y : Q × MooreReplacement (ContinuousMap.const Unit (constContractibleLoop x)) //
-        constContractibleLoop y.1 =
-          endpoint (ContinuousMap.const Unit (constContractibleLoop x)) y.2}) :
-    (constContractibleLoopPullbackHomeomorph Q x y : MoorePath (contractibleLoops Q)) =
-      y.val.2.path := by
-  simp [constContractibleLoopPullbackHomeomorph]
-
-@[simp]
-theorem constContractibleLoopPullbackHomeomorph_symm_apply_fst
-    (γ : BasedConstContractibleMoorePaths Q x) :
-    ((constContractibleLoopPullbackHomeomorph Q x).symm γ).val.1 =
-      basepointContractibleLoop γ.val.target :=
-  (rfl)
-
-@[simp]
-theorem constContractibleLoopPullbackHomeomorph_symm_apply_snd_path
-    (γ : BasedConstContractibleMoorePaths Q x) :
-    ((constContractibleLoopPullbackHomeomorph Q x).symm γ).val.2.path = γ.val :=
-  MooreReplacement.path_mk _ _ _
-
 namespace BrownModel
 
 variable [PathConnectedSpace Q] {H : Type*} {R : Type} [CommRing R] {P : Type} {ind : P → ℤ}
@@ -157,15 +94,17 @@ def constContractibleLoopPullbackHomologyIso (n : ℕ) :
 /-- `TauCeti.BrownModel.constContractibleLoopPullbackHomologyIso` is
 `TauCeti.BrownModel.pullbackFibrationHomologyIso` followed by the map induced by the homeomorphism
 `TauCeti.constContractibleLoopPullbackHomeomorph`. -/
+@[simp]
 theorem constContractibleLoopPullbackHomologyIso_hom (n : ℕ) :
     (M.constContractibleLoopPullbackHomologyIso Q x n).hom =
       (M.pullbackFibrationHomologyIso constContractibleLoop rfl _ n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map
           (TopCat.ofHom (constContractibleLoopPullbackHomeomorph Q x).toContinuousMap)) n := by
+  have he : (constContractibleLoopPullbackHomeomorph Q x).toHomotopyEquiv.toFun =
+      (constContractibleLoopPullbackHomeomorph Q x).toContinuousMap :=
+    ContinuousMap.ext fun y ↦ congrFun (Homeomorph.coe_toHomotopyEquiv _) y
   rw [constContractibleLoopPullbackHomologyIso, Iso.trans_hom, HomotopyEquiv.toHomologyIso_hom,
-    ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv_hom]
-  -- The forward map of `Homeomorph.toHomotopyEquiv h` is `h.toContinuousMap` by definition.
-  rfl
+    ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv_hom, he]
 
 /-- **The homology of `Q` with coefficients pulled back along the constant loops is that of the
 double loop space.** For a path-connected space `Q`, a point `x`, the DG local system
@@ -186,6 +125,7 @@ def constContractibleLoopPullbackDoubleLoopHomologyIso (n : ℕ) :
 /-- `TauCeti.BrownModel.constContractibleLoopPullbackDoubleLoopHomologyIso` is
 `TauCeti.BrownModel.constContractibleLoopPullbackHomologyIso` followed by the map induced by the
 homotopy equivalence `TauCeti.basedConstContractibleMoorePathsHomotopyEquiv`. -/
+@[simp]
 theorem constContractibleLoopPullbackDoubleLoopHomologyIso_hom (n : ℕ) :
     (M.constContractibleLoopPullbackDoubleLoopHomologyIso Q x n).hom =
       (M.constContractibleLoopPullbackHomologyIso Q x n).hom ≫
@@ -205,7 +145,7 @@ inclusion of the constant loop `⋆` at `x` into `𝓛₀Q`, `M` and `N` Brown m
 by `TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Under the isomorphisms
 `H(Q; i_Q^* 𝓕) ≅ H_n(Ω²Q)`
 (`TauCeti.BrownModel.constContractibleLoopPullbackDoubleLoopHomologyIso`) and
-`H(𝓛₀Q; 𝓕) ≅ H_n(pt)` (`TauCeti.BrownModel.fibrationHomologyIsoOfPathConnectedSpace`), the direct
+`H(𝓛₀Q; 𝓕) ≅ H_n(pt)` (`TauCeti.BrownModel.fibrationHomologyIso`), the direct
 map `i_{Q*}` (`TauCeti.RowFiniteContinuationCocycle.directMap`) is the map induced by `Ω²Q → pt`,
 whose kernel is the reduced homology of `Ω²Q`. -/
 theorem homologyMap_directMap_constContractibleLoop
@@ -228,17 +168,20 @@ theorem homologyMap_directMap_constContractibleLoop
     (n : ℕ) :
     homologyMap (ν.directMap (fibrationLocalSystem R
           (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) (-n) ≫
-        (N.fibrationHomologyIsoOfPathConnectedSpace
+        (N.fibrationHomologyIso
           (ContinuousMap.const Unit (constContractibleLoop x)) n).hom =
       (M.constContractibleLoopPullbackDoubleLoopHomologyIso Q x n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map
           (TopCat.ofHom (ContinuousMap.const (Ω (Ω Q x) (Path.refl x)) ()))) n := by
-  rw [homologyMap_directMap_fibrationHomologyIsoOfPathConnectedSpace_hom M N ν hk_mem hk,
+  rewrite [homologyMap_directMap_fibrationHomologyIso_hom M N ν hk_mem hk,
     constContractibleLoopPullbackDoubleLoopHomologyIso_hom,
     constContractibleLoopPullbackHomologyIso_hom, Category.assoc, Category.assoc,
     ← homologyMap_comp, ← homologyMap_comp, ← CategoryTheory.Functor.map_comp,
     ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp, ← TopCat.ofHom_comp]
-  -- The two maps to the point now agree, and `rw` closes the goal by `rfl`.
+  -- The two maps to the point `Unit` agree.
+  exact congrArg
+    (fun f ↦ _ ≫ homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom f)) n)
+    (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
 
 end BrownModel
 
