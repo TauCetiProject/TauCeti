@@ -249,6 +249,26 @@ end SimplexCategory
 
 namespace AugmentedSimplexCategory
 
+/-- The left summand inclusion preserves the numerical index of each vertex. -/
+@[simp]
+lemma toOrderHom_inl_val (X Y : AugmentedSimplexCategory) (i : Fin X.card) :
+    (toOrderHom (inl X Y) i).val = i.val := by
+  cases X with
+  | star => exact i.elim0
+  | of X =>
+    cases Y with
+    | star =>
+      simp only [inl, MonoidalCategoryStruct.whiskerLeft,
+        MonoidalCategoryStruct.rightUnitor, tensorHom, rightUnitor, Iso.refl_inv]
+      -- `.of X ⊗ .star` is definitionally `.of X`, exposing `𝟙 (.of X)`.
+      change (toOrderHom (𝟙 (WithInitial.of X) ≫ 𝟙 (WithInitial.of X)) i).val = i.val
+      simp only [Category.id_comp, toOrderHom_id, OrderHom.id_coe, id_eq]
+    | of Y =>
+      -- `erw` unfolds `.of X ⊗ .of Y` to `.of (tensorObjOf X Y)` to expose `inl'`.
+      erw [toOrderHom_of, inl'_eval]
+      simp only [card_of] at i
+      simp only [Fin.val_cast, Fin.val_castAdd]
+
 /-- The right summand inclusion shifts a vertex by the cardinality of the left summand. -/
 @[simp]
 lemma toOrderHom_inr_val (X Y : AugmentedSimplexCategory) (i : Fin Y.card) :

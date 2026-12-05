@@ -57,17 +57,10 @@ private theorem inr_comp_eqToHom_tensor_gluing_obj (A : AugmentedSimplexCategory
   apply OrderHom.ext
   funext i
   apply Fin.ext
-  have hr :
-      (toOrderHom (inclusion.map (gluingInr (TopPreserving.mk A.card).obj X.obj)) i).val =
-        A.card + i.val := by
-    have h1 := congrArg (fun f ↦ (f i).val)
-      (toOrderHom_inclusion_map (gluingInr (TopPreserving.mk A.card).obj X.obj))
-    have h2 := congrArg Fin.val (gluingInr_apply (TopPreserving.mk A.card).obj X.obj i)
-    simp only [TopPreserving.mk, len_mk] at h2
-    exact h1.trans h2
   simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply,
     toOrderHom_eqToHom, Fin.val_cast, toOrderHom_inr_val]
-  exact hr.symm
+  -- `erw` unfolds `forgetBot.obj` and `EndpointGluing.functor.obj` at the morphism endpoints.
+  erw [toOrderHom_inclusion_map, gluingInr_apply]
 
 private theorem inl_comp_eqToHom_tensor_gluing_obj (A : SimplexCategory)
     (X : BotPreserving) :
@@ -78,25 +71,11 @@ private theorem inl_comp_eqToHom_tensor_gluing_obj (A : SimplexCategory)
   apply OrderHom.ext
   funext i
   apply Fin.ext
-  have hl : (toOrderHom (inl (.of A) (forgetBot.obj X)) i).val = i.val := by
-    rw [forgetBot_obj]
-    have h1 := congrArg (fun f ↦ (f i).val) (toOrderHom_of (inl (.of A) (.of X.obj)))
-    have h2 := congrArg Fin.val (inl'_eval A X.obj i)
-    simp only [Fin.val_cast] at h2
-    exact h1.trans h2
-  have hr : (toOrderHom (inclusion.map (gluingInl A ⦋1⦌ ≫
-      gluingInl (TopPreserving.mk (A.len + 1)).obj X.obj)) i).val = i.val := by
-    have h1 := congrArg (fun f ↦ (f i).val)
-      (toOrderHom_inclusion_map (gluingInl A ⦋1⦌ ≫
-        gluingInl (TopPreserving.mk (A.len + 1)).obj X.obj))
-    rw [comp_toOrderHom] at h1
-    have h2 := congrArg Fin.val (gluingInl_apply
-      (TopPreserving.mk (A.len + 1)).obj X.obj ((gluingInl A ⦋1⦌).toOrderHom i))
-    have h3 := congrArg Fin.val (gluingInl_apply A ⦋1⦌ i)
-    exact h1.trans (h2.trans h3)
   simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply,
-    toOrderHom_eqToHom, Fin.val_cast, hl]
-  exact hr.symm
+    toOrderHom_eqToHom, Fin.val_cast, toOrderHom_inl_val]
+  -- `erw` unfolds `.of`, `EndpointGluing.functor.obj`, and `⦋1⦌.len` across the gluing composite.
+  erw [toOrderHom_inclusion_map, comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+    gluingInl_apply, gluingInl_apply]
 
 /-- Left ordinal sum after forgetting bottom preservation is endpoint gluing
 with the fixed ordinal of cuts. The fixed augmented ordinal may be empty. -/
