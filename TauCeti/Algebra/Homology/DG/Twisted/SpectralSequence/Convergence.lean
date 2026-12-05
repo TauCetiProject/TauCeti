@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.DirectLimit
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive
+import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # Convergence of the index spectral sequence of a continuation system
@@ -47,6 +50,21 @@ twisted complexes of the system have index greater than a common bound `a`.
   `(p, q)` of page `r` of the colimit spectral sequence is the direct limit of the graded pieces
   `F_{q+1} H^{p+q} / F_q H^{p+q}` of the stages
   (`TauCeti.ContinuationSystem.isColimitColimitPageXAbutmentGradedCocone`).
+* That direct limit is the graded piece of a filtration of the direct limit of the cohomology, so
+  the colimit spectral sequence converges to the direct limit. The pieces `F_q H^n` of the stages
+  form a functor on `ι` (`TauCeti.ContinuationSystem.indexAbutmentFiltrationFunctor`),
+  and their embeddings into the cohomology a natural transformation into the cohomology functor
+  (`TauCeti.ContinuationSystem.indexAbutmentFiltrationι`). Taking direct limits commutes with
+  taking the graded pieces, since colimits commute with cokernels
+  (`TauCeti.ContinuationSystem.isColimitCokernelColimMapAbutmentGradedCocone`); with exact
+  colimits the direct limits `colim F_q H^n` embed into the direct limit of the cohomology, and
+  the term at `(p, q)` of page `r` of the colimit spectral sequence is the graded piece
+  `colim F_{q+1} H^{p+q} / colim F_q H^{p+q}` of the filtration they form
+  (`TauCeti.ContinuationSystem.colimitPageXIsoCokernelColimMap`). This filtration is bounded
+  below, vanishing for `q ≤ a`
+  (`TauCeti.ContinuationSystem.isZero_colimit_indexAbutmentFiltrationFunctor`), and exhaustive,
+  each twisted complex having finitely many generators
+  (`TauCeti.ContinuationSystem.iSup_range_colimMap_indexAbutmentFiltrationι`).
 
 For a system of Floer complexes of Hamiltonians of increasing slopes with coefficients in a DG local
 system, the direct limit of the cohomologies of the stages is symplectic homology with DG
@@ -68,6 +86,17 @@ colimit of the graded pieces both vanish, while the direct limit does not
   the graded pieces of the abutments.
 * `TauCeti.ContinuationSystem.colimitPageXAbutmentGradedCocone`: the term of a late page of the
   colimit spectral sequence, as a cocone over the graded pieces.
+* `TauCeti.ContinuationSystem.indexAbutmentFiltrationFunctor`: the pieces `F_q H^n` of the
+  filtrations of the abutments of a continuation system, as a functor on `ι`, with the inclusions
+  `TauCeti.ContinuationSystem.indexAbutmentFiltrationMap`, the embeddings
+  `TauCeti.ContinuationSystem.indexAbutmentFiltrationι` into the cohomology and the projections
+  `TauCeti.ContinuationSystem.indexAbutmentGradedπ` onto the graded pieces.
+* `TauCeti.ContinuationSystem.cokernelColimMapAbutmentGradedCocone`: the graded piece
+  `colim F_{q+1} H^n / colim F_q H^n` of the filtration of the direct limit, as a cocone over the
+  graded pieces of the stages.
+* `TauCeti.ContinuationSystem.colimitPageXIsoCokernelColimMap`: under the chain-level bounds, a
+  term of a late page of the colimit spectral sequence is a graded piece of the filtration of the
+  direct limit.
 
 ## Main results
 
@@ -77,6 +106,11 @@ colimit of the graded pieces both vanish, while the direct limit does not
   cocycles induce the same maps on the graded pieces of the abutments.
 * `TauCeti.ContinuationSystem.isColimitColimitPageXAbutmentGradedCocone`: the late pages of the
   colimit spectral sequence are the direct limits of the graded pieces of the abutments.
+* `TauCeti.ContinuationSystem.isColimitCokernelColimMapAbutmentGradedCocone`: direct limits
+  commute with the graded pieces of the filtrations of the abutments.
+* `TauCeti.ContinuationSystem.isZero_colimit_indexAbutmentFiltrationFunctor`,
+  `TauCeti.ContinuationSystem.iSup_range_colimMap_indexAbutmentFiltrationι`: the filtration of the
+  direct limit is bounded below and exhaustive.
 
 ## References
 
@@ -150,6 +184,21 @@ theorem abutmentGradedMap_indexFiltrationMap_eq (η : ParametrizedCocycle ν₀ 
   exact (CochainComplex.abutmentGradedMap_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy
     (η.homotopy hM) q n).symm
 
+/-- **Homotopic continuation cocycles induce the same maps on the filtrations of the abutments.**
+Continuation cocycles joined by a parametrized cocycle, with no entries strictly increasing the
+index, induce the same maps `F_q H^n ⟶ F_q H^n` on the pieces of the filtrations of the cohomology
+of the twisted complexes, with no condition on how far the homotopy raises the index. -/
+theorem opcyclesMapOfHom_indexFiltrationMap_eq (η : ParametrizedCocycle ν₀ ν₁)
+    (hM : IsDGRightModule h ℳ dM) (hν₀ : ∀ x y, ind x < indQ y → ν₀.ν x y = 0)
+    (hν₁ : ∀ x y, ind x < indQ y → ν₁.ν x y = 0) (q n : ℤ) :
+    opcyclesMapOfHom (CochainComplex.spectralObjectMap (ν₀.indexFiltrationMap hM hν₀))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n =
+      opcyclesMapOfHom (CochainComplex.spectralObjectMap (ν₁.indexFiltrationMap hM hν₁))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n := by
+  rw [ContinuationCocycle.indexFiltrationMap_eq, ContinuationCocycle.indexFiltrationMap_eq]
+  exact (CochainComplex.opcyclesMapOfHom_spectralObjectMap_filtrationFunctorMap_eq_of_homotopy
+    (η.homotopy hM) q n).symm
+
 end ParametrizedCocycle
 
 namespace ContinuationSystem
@@ -202,7 +251,260 @@ theorem indexAbutmentGradedFunctor_map (q n : ℤ) {i j : ι} (g : i ⟶ j) :
         fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜)) q n :=
   (rfl)
 
+/-- **The filtrations of the abutments of a continuation system**, as a functor on `ι`: `i` goes to
+the piece `F_q H^n` of the filtration of the cohomology of the twisted complex of `m i`, and
+`i ≤ j` to the map induced by the continuation cocycle `ν`. It is a functor because homotopic
+continuation cocycles induce the same maps on these pieces. The body is exposed because the
+statements of `indexAbutmentFiltrationFunctor_obj` and `indexAbutmentFiltrationFunctor_map` only
+typecheck by unfolding its values. -/
+@[expose]
+noncomputable def indexAbutmentFiltrationFunctor (q n : ℤ) : ι ⥤ ModuleCat.{max uP uM} R where
+  obj i := (CochainComplex.spectralObject
+    ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltration q n
+  map g := opcyclesMapOfHom (CochainComplex.spectralObjectMap
+    ((S.ν (leOfHom g)).indexFiltrationMap hM
+      fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜))
+    (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n
+  map_id i := by
+    obtain ⟨η⟩ := S.nonempty_refl i
+    refine (η.opcyclesMapOfHom_indexFiltrationMap_eq hM
+      (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) _ q n).symm.trans ?_
+    rw [ContinuationCocycle.indexFiltrationMap_refl, CochainComplex.spectralObjectMap_id,
+      opcyclesMapOfHom_id]
+  map_comp g g' := by
+    obtain ⟨η⟩ := S.nonempty_comp (leOfHom g) (leOfHom g')
+    refine (η.opcyclesMapOfHom_indexFiltrationMap_eq hM
+      (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) _ q n).symm.trans ?_
+    rw [ContinuationCocycle.indexFiltrationMap_comp hM _ _
+        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
+        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜),
+      CochainComplex.spectralObjectMap_comp, opcyclesMapOfHom_comp]
+
+/-- The value of `indexAbutmentFiltrationFunctor` at `i` is the piece `F_q H^n` of the filtration
+of the cohomology of the twisted complex of `m i`. -/
+@[simp]
+theorem indexAbutmentFiltrationFunctor_obj (q n : ℤ) (i : ι) :
+    (S.indexAbutmentFiltrationFunctor hM h𝒜 q n).obj i =
+      (CochainComplex.spectralObject
+        ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltration q n :=
+  (rfl)
+
+/-- The maps of `indexAbutmentFiltrationFunctor` are induced by the continuation cocycles. -/
+@[simp]
+theorem indexAbutmentFiltrationFunctor_map (q n : ℤ) {i j : ι} (g : i ⟶ j) :
+    (S.indexAbutmentFiltrationFunctor hM h𝒜 q n).map g =
+      opcyclesMapOfHom (CochainComplex.spectralObjectMap ((S.ν (leOfHom g)).indexFiltrationMap hM
+        fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n :=
+  (rfl)
+
+/-- The inclusions `F_q H^n ⟶ F_{q+1} H^n` of the pieces of the filtrations of the abutments of a
+continuation system, as a natural transformation. The body is exposed because the cokernels of its
+components are the values of `indexAbutmentGradedFunctor` only by unfolding them. -/
+@[expose]
+noncomputable def indexAbutmentFiltrationMap (q n : ℤ) :
+    S.indexAbutmentFiltrationFunctor hM h𝒜 q n ⟶ S.indexAbutmentFiltrationFunctor hM h𝒜 (q + 1) n
+    where
+  app i := (CochainComplex.spectralObject
+    ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap q n
+  naturality _ _ _ := (abutmentFiltrationMap_naturality _ q n).symm
+
+/-- The components of `indexAbutmentFiltrationMap` are the inclusions `F_q H^n ⟶ F_{q+1} H^n`. -/
+@[simp]
+theorem indexAbutmentFiltrationMap_app (q n : ℤ) (i : ι) :
+    (S.indexAbutmentFiltrationMap hM h𝒜 q n).app i = (CochainComplex.spectralObject
+      ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationMap q n :=
+  (rfl)
+
+/-- The embeddings `F_q H^n ⟶ H^n` of the pieces of the filtrations of the abutments into the
+cohomology of the twisted complexes, as a natural transformation into the cohomology functor of
+the continuation system. -/
+noncomputable def indexAbutmentFiltrationι (q n : ℤ) :
+    S.indexAbutmentFiltrationFunctor hM h𝒜 q n ⟶ S.homologyFunctor hM n where
+  -- The codomain is ascribed so that the composite is formed in the cohomology of the twisted
+  -- complex, not in the value of `homologyFunctor`, which instance search cannot unfold.
+  app i := ((CochainComplex.spectralObject
+      ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationι q n ≫
+    (CochainComplex.filtrationAbutmentIso _ _ n).hom :
+      _ ⟶ ((S.m i).twistedCochainComplex dM hM).homology n)
+  naturality i j g := by
+    have hf :=
+      CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom
+      (hF := (S.m i).twistedIndexSubobject_mono hM) (hG := (S.m j).twistedIndexSubobject_mono hM)
+      ((S.ν (leOfHom g)).continuationHom hM)
+      ((S.ν (leOfHom g)).factors_twistedIndexSubobject hM
+        fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) n
+    rw [← ContinuationCocycle.indexFiltrationMap_eq
+      (hν := fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜)] at hf
+    exact (abutmentFiltrationι_naturality_assoc _ q n _).trans
+      ((congrArg (_ ≫ ·) hf).trans (Category.assoc _ _ _).symm)
+
+/-- The components of `indexAbutmentFiltrationι` are the embeddings `F_q H^n ⟶ H^n`, read in the
+cohomology of the twisted complexes. -/
+@[simp]
+theorem indexAbutmentFiltrationι_app (q n : ℤ) (i : ι) :
+    (S.indexAbutmentFiltrationι hM h𝒜 q n).app i = ((CochainComplex.spectralObject
+        ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationι q n ≫
+      (CochainComplex.filtrationAbutmentIso _ _ n).hom :
+        _ ⟶ ((S.m i).twistedCochainComplex dM hM).homology n) :=
+  (rfl)
+
+instance (q n : ℤ) : Mono (S.indexAbutmentFiltrationι hM h𝒜 q n) :=
+  -- The components are composites whose ends are values of functors, which instance search cannot
+  -- unfold, so `mono_comp` is applied to the two factors explicitly.
+  have (i : ι) : Mono ((S.indexAbutmentFiltrationι hM h𝒜 q n).app i) :=
+    mono_comp ((CochainComplex.spectralObject
+      ((S.m i).twistedIndexFiltrationFunctor dM hM)).abutmentFiltrationι q n)
+      (CochainComplex.filtrationAbutmentIso _ _ n).hom
+  NatTrans.mono_of_mono_app _
+
+/-- The inclusions `F_q H^n ⟶ F_{q+1} H^n` are compatible with the embeddings into the
+cohomology. -/
+@[reassoc (attr := simp)]
+theorem indexAbutmentFiltrationMap_comp_indexAbutmentFiltrationι (q n : ℤ) :
+    S.indexAbutmentFiltrationMap hM h𝒜 q n ≫ S.indexAbutmentFiltrationι hM h𝒜 (q + 1) n =
+      S.indexAbutmentFiltrationι hM h𝒜 q n :=
+  NatTrans.ext (funext fun _ ↦ abutmentFiltrationMap_ι_assoc _ q n _)
+
+/-- The projections `F_{q+1} H^n ⟶ F_{q+1} H^n / F_q H^n` onto the graded pieces of the
+filtrations of the abutments, as a natural transformation. -/
+noncomputable def indexAbutmentGradedπ (q n : ℤ) :
+    S.indexAbutmentFiltrationFunctor hM h𝒜 (q + 1) n ⟶ S.indexAbutmentGradedFunctor hM h𝒜 q n
+    where
+  app i := cokernel.π ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i)
+  naturality _ _ _ := (π_abutmentGradedMap _ q n).symm
+
+/-- The components of `indexAbutmentGradedπ` are the projections onto the graded pieces. -/
+@[simp]
+theorem indexAbutmentGradedπ_app (q n : ℤ) (i : ι) :
+    (S.indexAbutmentGradedπ hM h𝒜 q n).app i =
+      cokernel.π ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i) :=
+  (rfl)
+
 variable (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ} (ha : ∀ i x, a < S.ind i x)
+
+section DirectLimitFiltration
+
+variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
+
+-- Mathlib's instance `ModuleCat.HasColimit.instHasColimit` is otherwise tried first on the functors
+-- into `ModuleCat` here, and its universe constraints get stuck instead of failing.
+attribute [local instance high] HasColimitsOfShape.has_colimit
+
+/-- The inclusions `colim F_q H^n ⟶ colim F_{q+1} H^n` of the direct limits of the pieces of the
+filtrations are compatible with their maps to the direct limit of the cohomology. -/
+@[reassoc (attr := simp)]
+theorem colimMap_indexAbutmentFiltrationMap_comp_colimMap_indexAbutmentFiltrationι (q n : ℤ) :
+    colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n) ≫
+        colimMap (S.indexAbutmentFiltrationι hM h𝒜 (q + 1) n) =
+      colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n) :=
+  colimit.hom_ext fun i ↦ by
+    rw [ι_colimMap_assoc, ι_colimMap, ι_colimMap, ← NatTrans.comp_app_assoc,
+      indexAbutmentFiltrationMap_comp_indexAbutmentFiltrationι]
+
+/-- The cocone over the graded pieces of the abutments with vertex the cokernel of the inclusion
+`colim F_q H^n ⟶ colim F_{q+1} H^n` of the direct limits of the pieces of the filtrations: its leg
+at `i` is induced by the leg of the direct limit of the pieces `F_{q+1} H^n`. The body is exposed
+because the statements of `cokernelColimMapAbutmentGradedCocone_pt` and
+`cokernel_π_comp_cokernelColimMapAbutmentGradedCocone_ι_app` only typecheck by unfolding its
+values. -/
+@[expose]
+noncomputable def cokernelColimMapAbutmentGradedCocone (q n : ℤ) :
+    Cocone (S.indexAbutmentGradedFunctor hM h𝒜 q n) where
+  pt := cokernel (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n))
+  ι :=
+    { app i := cokernel.desc ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i)
+        (colimit.ι (S.indexAbutmentFiltrationFunctor hM h𝒜 (q + 1) n) i ≫
+          cokernel.π (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n)))
+        (by
+          have := ι_colimMap_assoc (S.indexAbutmentFiltrationMap hM h𝒜 q n) i
+            (cokernel.π (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n)))
+          rw [cokernel.condition, comp_zero] at this
+          exact this.symm)
+      naturality i j g := by
+        -- The projection onto the graded piece at `i` is an epimorphism, which instance search
+        -- does not see through the value of `indexAbutmentGradedFunctor`.
+        have : Epi ((S.indexAbutmentGradedπ hM h𝒜 q n).app i) :=
+          inferInstanceAs (Epi (cokernel.π ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i)))
+        refine (cancel_epi ((S.indexAbutmentGradedπ hM h𝒜 q n).app i)).1 ?_
+        -- The steps are chained by `trans`, since the sources of these maps are values of
+        -- functors which `rw` does not identify with the graded pieces.
+        exact (NatTrans.naturality_assoc (S.indexAbutmentGradedπ hM h𝒜 q n) g _).symm.trans
+          ((congrArg (_ ≫ ·) (cokernel.π_desc _ _ _)).trans
+            ((colimit.w_assoc _ g _).trans ((cokernel.π_desc _ _ _).symm.trans
+              (congrArg (_ ≫ ·) (Category.comp_id _)).symm))) }
+
+/-- The vertex of `cokernelColimMapAbutmentGradedCocone` is the cokernel of the inclusion
+`colim F_q H^n ⟶ colim F_{q+1} H^n`. -/
+@[simp]
+theorem cokernelColimMapAbutmentGradedCocone_pt (q n : ℤ) :
+    (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 q n).pt =
+      cokernel (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n)) :=
+  (rfl)
+
+/-- The legs of `cokernelColimMapAbutmentGradedCocone` are induced by the legs of the direct limit
+of the pieces `F_{q+1} H^n`. -/
+@[simp, reassoc]
+theorem cokernel_π_comp_cokernelColimMapAbutmentGradedCocone_ι_app (q n : ℤ) (i : ι) :
+    cokernel.π ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i) ≫
+        (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 q n).ι.app i =
+      colimit.ι (S.indexAbutmentFiltrationFunctor hM h𝒜 (q + 1) n) i ≫
+        cokernel.π (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 q n)) :=
+  cokernel.π_desc _ _ _
+
+/-- **Direct limits commute with the graded pieces of the filtrations of the abutments.** The
+cokernel of the inclusion `colim F_q H^n ⟶ colim F_{q+1} H^n` is the direct limit of the graded
+pieces `F_{q+1} H^n / F_q H^n`, through the cocone `cokernelColimMapAbutmentGradedCocone`. -/
+noncomputable def isColimitCokernelColimMapAbutmentGradedCocone (q n : ℤ) :
+    IsColimit (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 q n) :=
+  isColimitOfIsColimitCokernelCofork (α := S.indexAbutmentFiltrationMap hM h𝒜 q n)
+    (π := S.indexAbutmentGradedπ hM h𝒜 q n) (w := fun _ ↦ cokernel.condition _)
+    (wp := cokernel.condition _)
+    (fun i ↦ cokernelIsCokernel ((S.indexAbutmentFiltrationMap hM h𝒜 q n).app i))
+    (colimit.isColimit _) (colimit.isColimit _)
+    (fun i ↦ ι_colimMap _ i)
+    (fun i ↦ (S.cokernel_π_comp_cokernelColimMapAbutmentGradedCocone_ι_app hM h𝒜 q n i).symm)
+    (cokernelIsCokernel _)
+
+include ha in
+/-- **The filtration of the direct limit is bounded below.** If the generators of all the twisted
+complexes of the system have index greater than `a`, the direct limit of the pieces `F_q H^n`
+vanishes for `q ≤ a`. -/
+theorem isZero_colimit_indexAbutmentFiltrationFunctor {q : ℤ} (hq : q ≤ a) (n : ℤ) :
+    IsZero (colimit (S.indexAbutmentFiltrationFunctor hM h𝒜 q n)) := by
+  rw [IsZero.iff_id_eq_zero]
+  refine colimit.hom_ext fun i ↦ ?_
+  rw [comp_zero]
+  exact (CochainComplex.isZero_filtrationAbutmentFiltration _ _
+    ((S.m i).twistedIndexSubobject_eq_bot hM fun x ↦ hq.trans_lt (ha i x)) n).eq_of_src _ _
+
+/-- **The filtration of the direct limit is exhaustive.** Every class of the direct limit of the
+cohomology of the system lies in the image of the direct limit of the pieces `F_q H^n` for some
+`q`. No common bound on the indices is needed: each twisted complex has finitely many generators,
+so the filtration of its cohomology reaches the whole cohomology. -/
+theorem iSup_range_colimMap_indexAbutmentFiltrationι (n : ℤ) :
+    ⨆ q, LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom = ⊤ := by
+  refine eq_top_iff.2 ((ModuleCat.iSup_range_eq_top_of_isColimit
+    (colimit.isColimit (S.homologyFunctor hM n))).symm.le.trans (iSup_le fun i ↦ ?_))
+  -- The leg at `i` factors through the direct limit of the pieces `F_b H^n` for `b` above the
+  -- indices of the generators at `i`, where `F_b H^n` is the whole cohomology.
+  obtain ⟨b, hb⟩ := Finite.exists_le (S.ind i)
+  have := CochainComplex.isIso_filtrationAbutmentFiltrationι _
+    ((S.m i).twistedIndexSubobject_mono hM) ((S.m i).twistedIndexSubobject_eq_top hM hb) n
+  have : IsIso ((S.indexAbutmentFiltrationι hM h𝒜 b n).app i) :=
+    IsIso.comp_isIso' this (Iso.isIso_hom (CochainComplex.filtrationAbutmentIso _ _ n))
+  have e : colimit.ι (S.homologyFunctor hM n) i =
+      (inv ((S.indexAbutmentFiltrationι hM h𝒜 b n).app i) ≫ colimit.ι _ i) ≫
+        colimMap (S.indexAbutmentFiltrationι hM h𝒜 b n) := by
+    rw [Category.assoc, ι_colimMap, IsIso.inv_hom_id_assoc]
+  have hle : LinearMap.range (colimit.ι (S.homologyFunctor hM n) i).hom ≤
+      LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 b n)).hom := by
+    rw [e, ModuleCat.hom_comp]
+    exact LinearMap.range_comp_le_range _ _
+  exact hle.trans
+    (le_iSup (fun q ↦ LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom) b)
+
+end DirectLimitFiltration
 
 /-- **Strong convergence for the index spectral sequence at a stage of a continuation system.**
 Suppose that the coefficients are concentrated in cohomological degrees `≤ 0` and that the
@@ -301,6 +603,10 @@ section Colimit
 variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
   [HasExactColimitsOfShape ι (ModuleCat.{max uP uM} R)]
 
+-- Mathlib's instance `ModuleCat.HasColimit.instHasColimit` is otherwise tried first on the functors
+-- into `ModuleCat` here, and its universe constraints get stuck instead of failing.
+attribute [local instance high] HasColimitsOfShape.has_colimit
+
 /-- The cocone over `indexAbutmentGradedFunctor` with vertex the term at `(p, q)` of page `r` of the
 colimit of `indexSpectralSequenceFunctor`: its leg at `i` is the inverse of the strong convergence
 isomorphism of `m i` followed by the map of pages into the colimit. The body is exposed because the
@@ -343,14 +649,47 @@ generators of all the twisted complexes of the system have index greater than `a
 page `r ≥ 3` with `q - r + 2 ≤ a` and `2 ≤ p + 2q + r`, the term at `(p, q)` of the colimit of
 `indexSpectralSequenceFunctor` is the colimit over `ι` of the graded pieces
 `F_{q+1} H^{p+q} / F_q H^{p+q}` of the filtrations of the cohomology of the twisted complexes of
-the system, through the cocone `colimitPageXAbutmentGradedCocone`.
-
-This does not identify that colimit with the graded pieces of a filtration on the direct limit of
-the cohomology, which is what convergence to the direct limit in Theorem 3.49(ii) requires. -/
+the system, through the cocone `colimitPageXAbutmentGradedCocone`. That colimit is identified with
+a graded piece of a filtration of the direct limit of the cohomology by
+`colimitPageXIsoCokernelColimMap`. -/
 noncomputable def isColimitColimitPageXAbutmentGradedCocone (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
     (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
     IsColimit (S.colimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb) :=
   (IsColimit.precomposeInvEquiv _ _).symm (S.isColimitPageXMapCocone hM h𝒜 r hr pq)
+
+/-- **The filtration of the direct limit of the cohomology.** When colimits of shape `ι` are exact,
+the direct limit of the pieces `F_q H^n` embeds into the direct limit of the cohomology of the
+system: the direct limits of the pieces form a filtration of the direct limit by subobjects. -/
+instance (q n : ℤ) : Mono (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)) :=
+  inferInstanceAs (Mono (colim.map (S.indexAbutmentFiltrationι hM h𝒜 q n)))
+
+/-- **Convergence of the colimit spectral sequence to the direct limit** (BDHO, Theorem 3.49(ii),
+under chain-level bounds stronger than its condition (A)). Suppose that the coefficients are
+concentrated in cohomological degrees `≤ 0` and that the generators of all the twisted complexes of
+the system have index greater than `a`. Then on every page `r ≥ 3` with `q - r + 2 ≤ a` and
+`2 ≤ p + 2q + r`, the term at `(p, q)` of the colimit of `indexSpectralSequenceFunctor` is the
+graded piece `colim F_{q+1} H^{p+q} / colim F_q H^{p+q}` of the filtration of the direct limit of
+the cohomology by the direct limits of the pieces `F_q H^{p+q}`. That filtration is by subobjects
+(the instance on `colimMap (indexAbutmentFiltrationι q n)`), bounded below
+(`isZero_colimit_indexAbutmentFiltrationFunctor`) and exhaustive
+(`iSup_range_colimMap_indexAbutmentFiltrationι`). -/
+noncomputable def colimitPageXIsoCokernelColimMap (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
+    (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
+    ((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r).X pq ≅
+      cokernel (colimMap (S.indexAbutmentFiltrationMap hM h𝒜 pq.2 (pq.1 + pq.2))) :=
+  (S.isColimitColimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra
+    hrb).coconePointUniqueUpToIso
+      (S.isColimitCokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2))
+
+/-- `colimitPageXIsoCokernelColimMap` carries the legs of the term of the colimit spectral sequence
+to those of the graded piece of the filtration of the direct limit. -/
+@[reassoc]
+theorem colimitPageXAbutmentGradedCocone_ι_app_comp_colimitPageXIsoCokernelColimMap_hom (r : ℤ)
+    (hr : 3 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) (i : ι) :
+    (S.colimitPageXAbutmentGradedCocone hM h𝒜 hℳ ha r hr pq hra hrb).ι.app i ≫
+        (S.colimitPageXIsoCokernelColimMap hM h𝒜 hℳ ha r hr pq hra hrb).hom =
+      (S.cokernelColimMapAbutmentGradedCocone hM h𝒜 pq.2 (pq.1 + pq.2)).ι.app i :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom _ _ i
 
 end Colimit
 
