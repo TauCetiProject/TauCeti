@@ -33,6 +33,8 @@ isomorphism over none of its open neighbourhoods.
   iso locus, that is, over the complement of its centre.
 * `AlgebraicGeometry.Scheme.Hom.preimage_isoLocus_le_of_isPullback`: the inverse image of the
   iso locus lies in the iso locus after base change.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_of_isIso_of_range_subset_isoLocus`: a commutative
+  square with an isomorphism on one side and the opposite side in the iso locus is cartesian.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_iff`, `AlgebraicGeometry.Scheme.Hom.mem_centre_iff`:
   the pointwise descriptions of the two loci.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
@@ -47,8 +49,8 @@ isomorphism over none of its open neighbourhoods.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus` adapts
   `QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean` of
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
-  The base-change comparison adapts `QPainleve/AlgebraicGeometry/Morphisms/Pullback/IsoLocus.lean`
-  from the same project.
+  The base-change comparison and the cartesian-square criterion adapt
+  `QPainleve/AlgebraicGeometry/Morphisms/Pullback/IsoLocus.lean` from the same project.
 -/
 
 public section
@@ -100,6 +102,30 @@ theorem preimage_isoLocus_le_of_isPullback (f : X ⟶ Y) {P Z : Scheme.{u}}
     hr.isIso_fst_of_isIso (by simpa only [resLE_eq_morphismRestrict] using
       isIso_morphismRestrict_isoLocus f)
 
+/-- A commutative square `i ≫ f = e ≫ j` whose left map `e` is an isomorphism and whose bottom map
+`j` lands in the iso locus of `f` is cartesian: over its iso locus `f` changes nothing, so `A` is
+the fibre product `X ×_Y B`. -/
+theorem isPullback_of_isIso_of_range_subset_isoLocus (f : X ⟶ Y) {A B : Scheme.{u}}
+    {i : A ⟶ X} {e : A ⟶ B} {j : B ⟶ Y} [IsIso e] (h : i ≫ f = e ≫ j)
+    (hj : Set.range j ⊆ f.isoLocus) : IsPullback i e f j := by
+  let U := f.isoLocus
+  have hjU : Set.range j ⊆ Set.range U.ι := by rwa [Scheme.Opens.range_ι]
+  have hiU : Set.range i ⊆ Set.range (f ⁻¹ᵁ U).ι := by
+    rw [Scheme.Opens.range_ι]
+    rintro _ ⟨a, rfl⟩
+    refine f.mem_preimage.mpr ?_
+    rw [← Scheme.Hom.comp_apply, h, Scheme.Hom.comp_apply]
+    exact hj (Set.mem_range_self (e a))
+  let i' := IsOpenImmersion.lift (f ⁻¹ᵁ U).ι i hiU
+  let j' := IsOpenImmersion.lift U.ι j hjU
+  have hi' : i' ≫ (f ⁻¹ᵁ U).ι = i := IsOpenImmersion.lift_fac _ _ _
+  have hj' : j' ≫ U.ι = j := IsOpenImmersion.lift_fac _ _ _
+  have hcomm : i' ≫ f ∣_ U = e ≫ j' := by
+    refine (cancel_mono U.ι).mp ?_
+    simpa only [Category.assoc, morphismRestrict_ι, ← Category.assoc i', hi', hj'] using h
+  have hpb : IsPullback i' e (f ∣_ U) j' := .of_vert_isIso ⟨hcomm⟩
+  simpa only [hi', hj'] using hpb.paste_horiz (isPullback_morphismRestrict f U).flip
+
 /-- A point lies in the iso locus of `f` exactly when `f` is an isomorphism over one of its open
 neighbourhoods. -/
 theorem mem_isoLocus_iff (f : X ⟶ Y) {y : Y} :
@@ -146,6 +172,12 @@ theorem disjoint_centre_iff (f : X ⟶ Y) {U : Y.Opens} :
     Disjoint (U : Set Y) f.centre ↔ IsIso (f ∣_ U) := by
   rw [centre_def, Set.disjoint_compl_right_iff_subset, ← le_isoLocus_iff]
   rfl
+
+/-- A set of points of `X` is carried into the iso locus of `f` exactly when it avoids the preimage
+of the centre of `f`. -/
+theorem image_subset_isoLocus_iff (f : X ⟶ Y) {s : Set X} :
+    f '' s ⊆ f.isoLocus ↔ Disjoint s (f ⁻¹' f.centre) := by
+  rw [← compl_centre, Set.image_subset_iff, Set.preimage_compl, Set.subset_compl_iff_disjoint_right]
 
 /-- A morphism is injective on the preimage of its iso locus. -/
 theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocus : Set Y)) :=
