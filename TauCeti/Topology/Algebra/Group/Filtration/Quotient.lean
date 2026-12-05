@@ -102,6 +102,14 @@ theorem quotient_eq_bot_iff {u : ℝ} : F.quotient N u = ⊥ ↔ F u ≤ N := by
 
 variable {N}
 
+/-- The image of a step of the quotient filtration under a homomorphism `f` out of `G ⧸ N` is the
+image of the step of `F` under any homomorphism `ψ` that agrees with `f` on classes. -/
+theorem map_quotient_eq_map {L : Type*} [Group L] (f : G ⧸ N →* L) (ψ : G →* L)
+    (hf : ∀ x : G, f x = ψ x) (u : ℝ) : (F.quotient N u).map f = (F u).map ψ := by
+  rw [quotient_apply, Subgroup.map_map]
+  exact congrArg (Subgroup.map · (F u))
+    (MonoidHom.ext fun x ↦ by rw [MonoidHom.comp_apply, mk'_apply, hf])
+
 /-- Transitivity of quotient filtrations: an isomorphism `(G ⧸ N) ⧸ D ≃ₜ* G ⧸ M` that sends the
 class of the class of every `x : G` to the class of `x` is filtered for every set of indices. -/
 theorem isFiltered_quotient_quotient {D : Subgroup (G ⧸ N)} [D.Normal] [IsClosed (D : Set (G ⧸ N))]
@@ -109,9 +117,8 @@ theorem isFiltered_quotient_quotient {D : Subgroup (G ⧸ N)} [D.Normal] [IsClos
     (e : (G ⧸ N) ⧸ D ≃ₜ* G ⧸ M) (he : ∀ x : G, e ((x : G ⧸ N) : (G ⧸ N) ⧸ D) = x) :
     IsFiltered ((F.quotient N).quotient D) (F.quotient M) S e := by
   refine isFiltered_iff_map_eq.mpr fun u _ ↦ ?_
-  have hcomp : e.toMulEquiv.toMonoidHom.comp ((mk' D).comp (mk' N)) = mk' M :=
-    MonoidHom.ext he
-  simp only [quotient_apply, Subgroup.map_map, hcomp]
+  rw [map_quotient_eq_map _ _ (e.toMulEquiv.toMonoidHom.comp (mk' D)) (fun _ ↦ rfl),
+    F.map_quotient_eq_map _ (mk' M) he, quotient_apply]
 
 /-- Quotient filtrations are transitive: for `N ≤ M`, the third isomorphism theorem
 `(G ⧸ N) ⧸ (M ⧸ N) ≃ₜ* G ⧸ M` is filtered on every set of indices. -/
@@ -126,11 +133,8 @@ on `G^n` onto the corresponding step on `G^m`. -/
 theorem map_transition_quotient {m n : ℕ} (h : m ≤ n) (u : ℝ) :
     (F.quotient (closedDerivedSeries G n) u).map
         (SolvableQuotient.transition G h : SolvableQuotient G n →* SolvableQuotient G m) =
-      F.quotient (closedDerivedSeries G m) u := by
-  have hcomp : (SolvableQuotient.transition G h : SolvableQuotient G n →* SolvableQuotient G m).comp
-      (mk' (closedDerivedSeries G n)) = mk' (closedDerivedSeries G m) :=
-    MonoidHom.ext fun x ↦ SolvableQuotient.transition_mk G h x
-  simp only [quotient_apply, Subgroup.map_map, hcomp]
+      F.quotient (closedDerivedSeries G m) u :=
+  F.map_quotient_eq_map _ _ (SolvableQuotient.transition_mk G h) u
 
 /-- The iterated solvable quotient `(G^n)^m ≅ G^m`, for `m ≤ n`, is filtered for the iterated
 quotient filtration and the quotient filtration on `G^m`, on every set of indices. -/
@@ -153,10 +157,8 @@ set of indices. -/
 theorem IsFiltered.quotient {e : G ≃ₜ* H} (he : IsFiltered F F' S e) (e' : G ⧸ N ≃ₜ* H ⧸ N')
     (he' : ∀ x : G, e' x = e x) : IsFiltered (F.quotient N) (F'.quotient N') S e' := by
   refine isFiltered_iff_map_eq.mpr fun u hu ↦ ?_
-  have hcomp : e'.toMulEquiv.toMonoidHom.comp (mk' N) =
-      (mk' N').comp e.toMulEquiv.toMonoidHom :=
-    MonoidHom.ext he'
-  simp only [GroupFiltration.quotient_apply, Subgroup.map_map, hcomp, ← he.map_eq hu]
+  rw [F.map_quotient_eq_map _ ((mk' N').comp e.toMulEquiv.toMonoidHom) he', ← Subgroup.map_map,
+    he.map_eq hu, GroupFiltration.quotient_apply]
 
 namespace FilteredEquiv
 
@@ -212,10 +214,14 @@ theorem coe_maximalProPQuotientCongr (p : ℕ) (e : FilteredEquiv F F' S) :
 theorem quotientCongr_trans (e : FilteredEquiv F F' S) (f : FilteredEquiv F' F'' S)
     (h : N.map e.val.toMulEquiv.toMonoidHom = N')
     (h' : N'.map f.val.toMulEquiv.toMonoidHom = N'') :
-    (e.trans f).quotientCongr N N'' (by
-        rw [← h', ← h, Subgroup.map_map]
-        exact congrArg (Subgroup.map · N) (MonoidHom.ext fun x ↦ by simp)) =
+    (e.trans f).quotientCongr N N'' (e.map_trans_eq f h h') =
       (e.quotientCongr N N' h).trans (f.quotientCongr N' N'' h') :=
+  Subtype.ext <| ContinuousMulEquiv.ext fun x ↦ QuotientGroup.induction_on x fun g ↦ by simp
+
+/-- The identity induces the identity on quotients. -/
+@[simp]
+theorem quotientCongr_refl (h : N.map (refl F S).val.toMulEquiv.toMonoidHom = N) :
+    (refl F S).quotientCongr N N h = refl (F.quotient N) S :=
   Subtype.ext <| ContinuousMulEquiv.ext fun x ↦ QuotientGroup.induction_on x fun g ↦ by simp
 
 /-- Inducing on quotients commutes with inversion. -/
@@ -231,9 +237,7 @@ theorem quotientCongr_symm (e : FilteredEquiv F F' S)
 postcomposing with conjugation by the class of the same element. -/
 theorem quotientCongr_trans_conj (e : FilteredEquiv F F' S) (g : H)
     (h : N.map e.val.toMulEquiv.toMonoidHom = N') :
-    (e.trans (conj F' S g)).quotientCongr N N' (by
-        rw [← Subgroup.Normal.map_conj_eq N' g, ← h, Subgroup.map_map]
-        exact congrArg (Subgroup.map · N) (MonoidHom.ext fun x ↦ by simp)) =
+    (e.trans (conj F' S g)).quotientCongr N N' (e.map_trans_eq _ h (map_conj_eq N' g)) =
       (e.quotientCongr N N' h).trans (conj (F'.quotient N') S (g : H ⧸ N')) :=
   Subtype.ext <| ContinuousMulEquiv.ext fun x ↦ QuotientGroup.induction_on x fun x ↦ by simp
 
@@ -283,10 +287,7 @@ def quotientHom (N : Subgroup G) [N.Normal] [IsClosed (N : Set G)]
     (h : ∀ e : FilteredEquiv F F S, N.map e.val.toMulEquiv.toMonoidHom = N) :
     FilteredOut F F S →* FilteredOut (F.quotient N) (F.quotient N) S where
   toFun := quotientMap N N h
-  map_one' := by
-    rw [← mk_refl, quotientMap_mk, ← mk_refl]
-    exact congrArg mk (Subtype.ext <| ContinuousMulEquiv.ext fun x ↦
-      QuotientGroup.induction_on x fun g ↦ by simp)
+  map_one' := by rw [← mk_refl, quotientMap_mk, FilteredEquiv.quotientCongr_refl, mk_refl]
   map_mul' a b := by
     obtain ⟨e, rfl⟩ := mk_surjective a
     obtain ⟨f, rfl⟩ := mk_surjective b
@@ -311,6 +312,18 @@ filtered isomorphism. -/
 theorem solvableQuotientMap_mk (n : ℕ) (e : FilteredEquiv F F' S) :
     solvableQuotientMap n (mk e) = mk (e.solvableQuotientCongr n) :=
   quotientMap_mk _ e
+
+/-- The induced maps of outer classes on `n`-step solvable quotients are compatible with
+composition. -/
+theorem solvableQuotientMap_trans (n : ℕ) (a : FilteredOut F F' S) (b : FilteredOut F' F'' S) :
+    solvableQuotientMap n (a.trans b) = (solvableQuotientMap n a).trans (solvableQuotientMap n b) :=
+  quotientMap_trans _ _ _ a b
+
+/-- The induced maps of outer classes on `n`-step solvable quotients are compatible with
+inversion. -/
+theorem solvableQuotientMap_symm (n : ℕ) (a : FilteredOut F F' S) :
+    solvableQuotientMap n a.symm = (solvableQuotientMap n a).symm :=
+  quotientMap_symm _ _ a
 
 /-- For a filtration compared with itself, the homomorphism of outer filtered automorphism groups
 induced on `n`-step solvable quotients. -/
@@ -337,6 +350,19 @@ isomorphism. -/
 theorem maximalProPQuotientMap_mk (p : ℕ) (e : FilteredEquiv F F' S) :
     maximalProPQuotientMap p (mk e) = mk (e.maximalProPQuotientCongr p) :=
   quotientMap_mk _ e
+
+/-- The induced maps of outer classes on maximal pro-`p` quotients are compatible with
+composition. -/
+theorem maximalProPQuotientMap_trans (p : ℕ) (a : FilteredOut F F' S) (b : FilteredOut F' F'' S) :
+    maximalProPQuotientMap p (a.trans b) =
+      (maximalProPQuotientMap p a).trans (maximalProPQuotientMap p b) :=
+  quotientMap_trans _ _ _ a b
+
+/-- The induced maps of outer classes on maximal pro-`p` quotients are compatible with
+inversion. -/
+theorem maximalProPQuotientMap_symm (p : ℕ) (a : FilteredOut F F' S) :
+    maximalProPQuotientMap p a.symm = (maximalProPQuotientMap p a).symm :=
+  quotientMap_symm _ _ a
 
 /-- For a filtration compared with itself, the homomorphism of outer filtered automorphism groups
 induced on maximal pro-`p` quotients. -/
