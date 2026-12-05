@@ -48,8 +48,8 @@ construction of the inverse, with one leg per point-neighborhood cover glued by
 
 Finiteness of the fibres and the Hausdorff property are used only to separate the points of a
 fibre. The sheaf condition cannot be dropped: for the fold map of two points onto one point and a
-presheaf with `Q(X) = 0` but nonzero sections over each point, `Q` and `f_* Q` have different
-degree zero Čech cohomology.
+presheaf with `Q(X) = Q(∅) = 0` but nonzero sections over each point, `Q` and `f_* Q` have
+different degree zero Čech cohomology.
 
 ## Main results
 
