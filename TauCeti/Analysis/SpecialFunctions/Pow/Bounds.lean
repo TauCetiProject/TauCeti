@@ -147,6 +147,8 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.rpow_le_rpow_sub_sub_one_rpow_div` and `Real.add_one_rpow_sub_rpow_div_le_rpow`: unit
   backward- and forward-difference bounds on `t ↦ t ^ (α + 1) / (α + 1)` comparing with `x ^ α`
   for `α ≤ 0`.
+* `Real.rpow_add_one_sub_one_le_mul_sum_range`: the telescoped forward-difference bound
+  `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)` for `0 ≤ β ≤ 1`.
 * `Real.add_rpow_le_max_two_rpow_mul`: `(x + t) ^ β ≤ max 1 (2 ^ β) * x ^ β` for `0 ≤ t ≤ x`
   and every real `β`.
 * `Real.rpow_sub_rpow_neg_le`: `b ^ ε - b ^ (-ε) ≤ 2 (b - 1) ε` for `0 < b` and `0 ≤ ε ≤ 1`.
@@ -360,6 +362,19 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   rw [rpow_sub_one hv.ne']
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
+
+/-- For `0 ≤ β ≤ 1`, `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)`,
+obtained by summing the concave tangent-line inequality over unit intervals. -/
+theorem rpow_add_one_sub_one_le_mul_sum_range {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (n : ℕ) :
+    ((n : ℝ) + 1) ^ β - 1 ≤ β * ∑ k ∈ Finset.range n, ((k : ℝ) + 1) ^ (β - 1) := by
+  have htel := Finset.sum_range_sub (fun k : ℕ ↦ ((k : ℝ) + 1) ^ β) n
+  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_add, one_rpow] at htel
+  rw [← htel, Finset.mul_sum]
+  refine Finset.sum_le_sum fun k _ ↦ ?_
+  have h := rpow_le_rpow_add_mul_rpow_sub_one_mul_sub
+    (u := (k : ℝ) + 1 + 1) (v := (k : ℝ) + 1) hβ0 hβ1 (by positivity) (by positivity)
+  rw [add_sub_cancel_left, mul_one] at h
+  linarith
 
 /-- For `t ∈ [0, 1]` and any exponent `r`, `(1 - t) ^ r + t ^ r` is positive: at least one of the
 two bases is positive. -/
