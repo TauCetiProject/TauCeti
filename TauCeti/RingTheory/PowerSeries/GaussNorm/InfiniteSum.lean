@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import Mathlib.RingTheory.PowerSeries.Restricted
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 import TauCeti.RingTheory.PowerSeries.GaussNorm
 
 /-!
@@ -20,9 +19,10 @@ Over a complete seminormed ring, summable Gauss norms ensure summability in ever
 Over any normed ring, the coefficientwise `tsum`s of such a family of restricted series form a
 restricted series. For complete coefficients this is the convergence statement behind
 successive-approximation arguments, taking the place of completeness of the restricted-series
-space for the Gauss norm. Over a complete ultrametric ring, it suffices for the Gauss norms
-to tend to zero along the cofinite filter, without absolute summability of those real norms.
-The coefficient families are then summable by `summable_coeff_of_tendsto_gaussNorm_zero`.
+space for the Gauss norm. Over an ultrametric normed ring, it suffices for the Gauss norms at a
+nonnegative radius to tend to zero along the cofinite filter, without absolute summability of
+those real norms or completeness. Over a complete ultrametric ring at a positive radius, the
+coefficient families are summable by `summable_coeff_of_tendsto_gaussNorm_zero`.
 
 ## Main results
 
@@ -35,7 +35,7 @@ The coefficient families are then summable by `summable_coeff_of_tendsto_gaussNo
 * `TauCeti.PowerSeries.isRestricted_mk_tsum_coeff`: restricted coefficientwise sums over normed
   rings from summable Gauss norms.
 * `TauCeti.PowerSeries.isRestricted_mk_tsum_coeff_of_tendsto_gaussNorm_zero`: restricted
-  coefficientwise sums over complete ultrametric rings from cofinite Gauss-norm decay.
+  coefficientwise sums over ultrametric normed rings from cofinite Gauss-norm decay.
 -/
 
 public section
@@ -113,43 +113,42 @@ theorem isRestricted_mk_tsum_coeff (hc : 0 < c) (ha : ∀ k, (a k).IsRestricted 
   rw [PowerSeries.coeff_mk, tsum_mul_right]
   exact mul_le_mul_of_nonneg_right (norm_tsum_le_tsum_norm (hsum i)) (pow_nonneg hc.le i)
 
-variable [CompleteSpace R] [IsUltrametricDist R]
+variable [IsUltrametricDist R]
 
-/-- Over a complete ultrametric ring, the coefficientwise sum of restricted power series is
-restricted whenever their Gauss norms tend to zero along the cofinite filter. Unlike absolute
-summability of the real Gauss norms, this is the convergence criterion intrinsic to an
-ultrametric norm. The coefficient families are summable by
-`summable_coeff_of_tendsto_gaussNorm_zero`. -/
-theorem isRestricted_mk_tsum_coeff_of_tendsto_gaussNorm_zero (hc : 0 < c)
+/-- Over an ultrametric normed ring, the coefficientwise `tsum`s of restricted power series at a
+nonnegative radius form a restricted power series whenever their Gauss norms tend to zero along
+the cofinite filter. Unlike absolute summability of the real Gauss norms, this is the convergence
+criterion intrinsic to an ultrametric norm, and the restrictedness estimate itself does not
+require completeness. Over a complete ring at a positive radius, the coefficient families are
+summable by `summable_coeff_of_tendsto_gaussNorm_zero`. -/
+theorem isRestricted_mk_tsum_coeff_of_tendsto_gaussNorm_zero (hc : 0 ≤ c)
     (ha : ∀ k, (a k).IsRestricted c)
     (hs : Tendsto (fun k ↦ (a k).gaussNorm norm c) cofinite (𝓝 0)) :
     (PowerSeries.mk fun i ↦ ∑' k, (a k).coeff i).IsRestricted c := by
-  let : Fact (0 < c) := ⟨hc⟩
-  -- PowerSeries R is definitionally MvPowerSeries Unit R. We use the existing multivariate
-  -- normed and complete instances on the same carrier from MvPowerSeries/TateAlgebra/Basic.
-  let S := MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)
-  let A : ι → S := fun k ↦ ⟨a k, ha k⟩
-  have hnorm (k) : ‖A k‖ = (a k).gaussNorm norm c :=
-    MvPowerSeries.norm_eq_gaussNorm (A k)
-  have hA : Summable A := by
-    apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    simpa only [hnorm] using hs
-  have hcoeff (n : ℕ) : (∑' k, (a k).coeff n) =
-      PowerSeries.coeff n ((∑' k, A k : S) : PowerSeries R) := by
-    let coeffHom : S →+ R :=
-      (PowerSeries.coeff n).toAddMonoidHom.comp S.subtype.toAddMonoidHom
-    have hcont : Continuous coeffHom :=
-      MvPowerSeries.continuous_coeff_isRestrictedSubring (Finsupp.single () n)
-    exact (summable_coeff_of_tendsto_gaussNorm_zero (R := R) hc
-      (fun k ↦ hasGaussNorm_of_isRestricted (ha k)) hs n).hasSum.unique
-      (hA.hasSum.map coeffHom hcont)
-  have heq : (PowerSeries.mk fun i ↦ ∑' k, (a k).coeff i) =
-      ((∑' k, A k : S) : PowerSeries R) := by
-    ext n
-    rw [PowerSeries.coeff_mk]
-    exact hcoeff n
-  rw [heq]
-  exact (∑' k, A k).property
+  rw [PowerSeries.isRestricted_iff']
+  refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
+  have hfin : {k | ε / 2 ≤ (a k).gaussNorm norm c}.Finite := by
+    simpa only [eventually_cofinite, not_lt] using hs.eventually (gt_mem_nhds (half_pos hε))
+  have hF : ∀ᶠ i in atTop, ∀ k ∈ hfin.toFinset, ‖(a k).coeff i‖ * c ^ i < ε / 2 :=
+    (Finset.eventually_all _).mpr fun k _ ↦
+      ((PowerSeries.isRestricted_iff' c (a k)).mp (ha k)).eventually (gt_mem_nhds (half_pos hε))
+  obtain ⟨N, hN⟩ := eventually_atTop.mp hF
+  refine ⟨N, fun i hi ↦ ?_⟩
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg hc i)),
+    PowerSeries.coeff_mk]
+  refine lt_of_le_of_lt ?_ (half_lt_self hε)
+  by_cases hsum : Summable fun k ↦ (a k).coeff i
+  · have hbound (k : ι) : ‖(a k).coeff i‖ * c ^ i ≤ ε / 2 := by
+      by_cases hk : k ∈ hfin.toFinset
+      · exact (hN i hi k hk).le
+      · have hlt : (a k).gaussNorm norm c < ε / 2 := by simpa [hfin] using hk
+        exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted (ha k)) i).trans
+          hlt.le
+    have hclosed : IsClosed {x : R | ‖x‖ * c ^ i ≤ ε / 2} :=
+      isClosed_le (continuous_norm.mul continuous_const) continuous_const
+    exact hclosed.mem_of_tendsto hsum.hasSum <| Eventually.of_forall fun s ↦ by
+      simpa only [Set.mem_ofPred_eq, map_sum] using
+        norm_coeff_sum_mul_pow_le s a i (half_pos hε).le fun k _ ↦ hbound k
+  · simp [tsum_eq_zero_of_not_summable hsum, (half_pos hε).le]
 
 end TauCeti.PowerSeries
