@@ -45,6 +45,14 @@ def datum : RootPairing (Fin 4) ℤ (Fin 2 → ℤ) (Fin 2 → ℤ) where
     fin_cases i <;> fin_cases j <;> ext k <;> fin_cases k <;>
       norm_num [dotProduct, Fin.sum_univ_two, Equiv.swap_apply_def]
 
+/-- The roots of the datum are `±(2, 0)` and `±(0, 2)`. -/
+theorem root_datum (i : Fin 4) :
+    datum.root i = ![![2, 0], ![-2, 0], ![0, 2], ![0, -2]] i := (rfl)
+
+/-- The coroots of the datum are `±(1, 0)` and `±(0, 1)`. -/
+theorem coroot_datum (i : Fin 4) :
+    datum.coroot i = ![![1, 0], ![-1, 0], ![0, 1], ![0, -1]] i := (rfl)
+
 /-- The ordered pairings of the datum are the dot products of its displayed roots and coroots. -/
 theorem pairing_datum (i j : Fin 4) :
     datum.pairing i j =

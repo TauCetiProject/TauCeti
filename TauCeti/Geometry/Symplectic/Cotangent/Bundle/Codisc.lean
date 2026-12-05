@@ -52,6 +52,7 @@ normalizing a smooth family of nonzero covectors gives a smooth map into `S*M`
 * `TauCeti.CotangentBundle.codiscBundle`: the unit codisc bundle `D*M`.
 * `TauCeti.CotangentBundle.cosphereBundle`: the unit cosphere bundle `S*M`.
 * `TauCeti.CotangentBundle.normalize`: the covector of norm one on the ray of a covector.
+* `TauCeti.CotangentBundle.openCodiscBundle`: the open unit codisc bundle `{‖p‖ < 1}`.
 
 ## Main results
 
@@ -60,6 +61,8 @@ normalizing a smooth family of nonzero covectors gives a smooth map into `S*M`
   `TauCeti.CotangentBundle.isCompact_codiscBundle`: `D*M` is closed, compact over every compact
   subset of `M`, and compact over a compact manifold; similarly for `S*M`.
 * `TauCeti.CotangentBundle.isCompact_codiscBundle_iff`: `D*M` is compact exactly when `M` is.
+* `TauCeti.CotangentBundle.range_inclusion_openCodiscBundle`: the open unit codisc bundle is the
+  complement of `S*M` in `D*M`.
 * `TauCeti.CotangentBundle.instIsManifoldCosphereBundle`: `S*M` is a smooth manifold.
 * `TauCeti.CotangentBundle.isSmoothEmbedding_coe_cosphereBundle`: its inclusion into `T*M` is a
   smooth embedding.
@@ -175,6 +178,37 @@ section Topology
 
 variable [IsManifold I 1 M] [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
 
+variable (I M) in
+/-- The **open unit codisc bundle** `{‖p‖ < 1}` of a Riemannian manifold, the interior of the unit
+codisc bundle `D*M`. -/
+def openCodiscBundle : TopologicalSpace.Opens (CotangentBundle I M) :=
+  ⟨{z | ‖z.snd‖ < 1}, isOpen_lt continuous_norm_snd continuous_const⟩
+
+@[simp]
+theorem mem_openCodiscBundle {z : CotangentBundle I M} :
+    z ∈ openCodiscBundle I M ↔ ‖z.snd‖ < 1 :=
+  Iff.rfl
+
+theorem openCodiscBundle_subset_codiscBundle :
+    (openCodiscBundle I M : Set (CotangentBundle I M)) ⊆ codiscBundle I M :=
+  fun _ hz ↦ mem_codiscBundle.2 (mem_openCodiscBundle.1 hz).le
+
+/-- The inclusion of the open unit codisc bundle into the unit codisc bundle is an open
+embedding. -/
+theorem isOpenEmbedding_inclusion_openCodiscBundle :
+    Topology.IsOpenEmbedding (inclusion (openCodiscBundle_subset_codiscBundle (I := I) (M := M))) :=
+  .inclusion _ ((openCodiscBundle I M).isOpen.preimage continuous_subtypeVal)
+
+/-- **The open unit codisc bundle is the complement of the cosphere bundle in the codisc
+bundle.** -/
+theorem range_inclusion_openCodiscBundle :
+    range (inclusion (openCodiscBundle_subset_codiscBundle (I := I) (M := M))) =
+      (range (inclusion (cosphereBundle_subset_codiscBundle (I := I) (M := M))))ᶜ := by
+  ext ⟨z, hz⟩
+  simp only [range_inclusion, mem_ofPred_eq, mem_compl_iff, SetLike.mem_coe, mem_openCodiscBundle,
+    mem_cosphereBundle]
+  exact (mem_codiscBundle.1 hz).lt_iff_ne
+
 theorem isClosed_codiscBundle : IsClosed (codiscBundle I M) :=
   isClosed_le continuous_norm_snd continuous_const
 
@@ -231,6 +265,9 @@ theorem isCompact_codiscBundle_iff : IsCompact (codiscBundle I M) ↔ CompactSpa
 /-- The unit cosphere bundle of a compact Riemannian manifold is compact. -/
 theorem isCompact_cosphereBundle [CompactSpace M] : IsCompact (cosphereBundle I M) := by
   simpa using isCompact_cosphereBundle_inter_preimage_proj (I := I) (isCompact_univ (X := M))
+
+instance [CompactSpace M] : CompactSpace (codiscBundle I M) :=
+  isCompact_iff_compactSpace.1 isCompact_codiscBundle
 
 instance [CompactSpace M] : CompactSpace (cosphereBundle I M) :=
   isCompact_iff_compactSpace.1 isCompact_cosphereBundle
