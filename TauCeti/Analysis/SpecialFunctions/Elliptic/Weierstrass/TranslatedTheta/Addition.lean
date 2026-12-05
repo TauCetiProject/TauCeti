@@ -17,11 +17,9 @@ Let `Λ` be the lattice of a period pair `L`, `σ = L.reducedSigma` its reduced 
 twisted translate of `σ` by `t`. Write `e = ℘ (t)` and `c = 3 e² - g₂ / 4`, which is `℘'' (t) / 2`.
 This file transfers the addition and duplication formulas of `σ` to the pair `(θ, σ)`:
 
-* `θ (z)² = (℘ (z) - e) σ (z)²` for `z ∉ Λ` (`PeriodPair.translatedTheta_sq`),
+* `θ (z)² = (℘ (z) - e) σ (z)²` for `z ∉ Λ` (`PeriodPair.translatedTheta_sq`), and
   `(℘ (z + t) - e) θ (z)² = c σ (z)²` for `z + t ∉ Λ`
-  (`PeriodPair.weierstrassP_add_sub_mul_translatedTheta_sq`), and the half-period involution
-  `(℘ (z + t) - e) (℘ (z) - e) = c` away from `Λ ∪ (t + Λ)`
-  (`PeriodPair.weierstrassP_add_sub_mul_weierstrassP_sub`); so the coordinate
+  (`PeriodPair.weierstrassP_add_sub_mul_translatedTheta_sq`); so the coordinate
   `x (z) = ℘ (z + t) - e` is `c σ² / θ²`;
 * the **addition formula** `θ (z + w) θ (z - w) = θ (z)² θ (w)² - c σ (z)² σ (w)²`
   (`PeriodPair.translatedTheta_add_mul_translatedTheta_sub`), for all `z`, `w`;
@@ -53,12 +51,12 @@ three values of `℘` at the points of order two are the roots of `4 X³ - g₂ 
   Mathematics 151, Springer, 1994, §I.5 (the sigma function and its addition formula).
 * NIST Digital Library of Mathematical Functions, §23.10 (addition and duplication formulas for
   `σ` and `℘`).
-* The statements follow `New.CMLattice.theta_sq`, `New.CMLattice.translatedX_mul_translatedX_add_t`,
-  `New.CMLattice.theta_add_mul_theta_sub`, `New.CMLattice.theta_two_mul`,
-  `New.CMLattice.sigma_two_mul_sq` and `New.CMLattice.twistedTranslate_t_sigma_zero_pow_four` in
-  `Lib/CM/Sigma/ThetaSections.lean` and `Lib/CM/Integrality/Doubling.lean` of the folder `grh` of
-  https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, there for
-  a lattice normalised by `℘'' (t) = 2`.
+* The statements follow `New.CMLattice.theta_sq`, `New.CMLattice.theta_add_mul_theta_sub`,
+  `New.CMLattice.theta_two_mul`, `New.CMLattice.sigma_two_mul_sq` and
+  `New.CMLattice.twistedTranslate_t_sigma_zero_pow_four` in `Lib/CM/Sigma/ThetaSections.lean` and
+  `Lib/CM/Integrality/Doubling.lean` of the folder `grh` of https://github.com/lsernau/grh-lean at
+  commit 72fead102f663d5c7a407964a13dc0cf9d977207, there for a lattice normalised by
+  `℘'' (t) = 2`.
 -/
 
 public section
@@ -206,16 +204,6 @@ theorem weierstrassP_add_sub_mul_translatedTheta_sq (ht : t ∉ L.lattice) (h2t 
   apply mul_left_cancel₀ (pow_ne_zero 4 hσ)
   linear_combination L.weierstrassP_add_sub_mul_translatedTheta_sq_mul ht h2t hzt +
     L.reducedSigma z ^ 2 * L.exp_form_self_sq ht h2t
-
-/-- At a half-period `t ∉ Λ`, `(℘ (z + t) - ℘ (t)) (℘ (z) - ℘ (t)) = 3 ℘ (t)² - g₂ / 4` away
-from `Λ ∪ (t + Λ)`. -/
-theorem weierstrassP_add_sub_mul_weierstrassP_sub (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice)
-    {z : ℂ} (hz : z ∉ L.lattice) (hzt : z + t ∉ L.lattice) :
-    (℘[L] (z + t) - ℘[L] t) * (℘[L] z - ℘[L] t) = 3 * ℘[L] t ^ 2 - L.g₂ / 4 := by
-  have hθ := L.translatedTheta_sq ht h2t hz
-  have hx := L.weierstrassP_add_sub_mul_translatedTheta_sq ht h2t hzt
-  refine mul_right_cancel₀ (pow_ne_zero 2 (mt L.reducedSigma_eq_zero_iff.mp hz)) ?_
-  linear_combination -(℘[L] (z + t) - ℘[L] t) * hθ + hx
 
 /-! ### Addition and duplication -/
 
