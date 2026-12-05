@@ -19,6 +19,7 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Convex.Segment
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Norm
@@ -34,6 +35,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz.Compact
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -1211,6 +1213,29 @@ theorem coe_normalizeSphereMap_apply (x : puncturedSpace E) :
   (rfl)
 
 end Punctured
+
+attribute [local instance] finrank_real_complex_fact' in
+/-- A `C¹` map from the unit circle to a normed space is Lipschitz for chord distance. -/
+theorem _root_.ContMDiff.exists_lipschitzWith_of_circle
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {f : sphere (0 : ℂ) 1 → G} (hf : ContMDiff (𝓡 1) 𝓘(ℝ, G) 1 f) :
+    ∃ L, LipschitzWith L f := by
+  have hl : LocallyLipschitz f := by
+    intro z
+    obtain ⟨K, s, hs, hK⟩ := (contDiffAt_sphereExtend
+      (ne_zero_of_mem_unit_sphere z) (hf _)).exists_lipschitzOnWith
+    refine ⟨K, Subtype.val ⁻¹' s, continuous_subtypeVal.continuousAt.preimage_mem_nhds hs, ?_⟩
+    intro x hx y hy
+    have h := hK hx hy
+    rwa [sphereExtend_coe, sphereExtend_coe] at h
+  have hrank : 1 < Module.rank ℝ ℂ := by
+    simp [← Module.finrank_eq_rank, finrank_real_complex_fact'.out]
+  have : CompactSpace (sphere (0 : ℂ) 1) := isCompact_iff_compactSpace.1 (isCompact_sphere _ _)
+  have : PreconnectedSpace (sphere (0 : ℂ) 1) :=
+    isPreconnected_iff_preconnectedSpace.1 (isPreconnected_sphere hrank _ _)
+  obtain ⟨K, hK⟩ := hl.locallyLipschitzOn.exists_lipschitzOnWith_of_compact_isPreconnected
+    isCompact_univ isPreconnected_univ
+  exact ⟨K, lipschitzOnWith_univ.1 hK⟩
 
 /-! ### Complex conjugation and powers on the unit circle -/
 
