@@ -410,8 +410,7 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
   -- The straightened map `g₁` agrees with `g` near `y = 1`, so it is tangent to the identity there.
   set g₁ := stripCollarStraightening g collarProfile ε₁ 1
   have hg₁c : ContDiff ℝ n g₁ :=
-    contDiff_slice (contDiff_stripCollarStraightening (F := fun _ ↦ g) (σ := id)
-      (hg.comp contDiff_snd) collarProfile.contDiff contDiff_id ε₁) 1
+    contDiff_stripCollarStraightening_apply hg collarProfile.contDiff ε₁ 1
   have hg₁ (x : ℝ) : HasFDerivAt g₁ (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 1) := by
     refine (h₁ x).congr_of_eventuallyEq ?_
     have hx : (1 / 2 : ℝ) < ((x, 1) : ℝ × ℝ).2 := by norm_num
@@ -432,9 +431,8 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
   refine ⟨ε₁, hε₁, ε₂, hε₂, h2ε₁, h2ε₂, fun s hs ↦ ⟨?_, ?_⟩⟩
   · rw [stripCollarsStraightening_right_zero]
     exact H₁ s hs
-  · exact (H₂ s hs).stripFlip_comp_comp ((contDiff_slice (contDiff_stripCollarStraightening
-      (F := fun _ ↦ stripFlip ∘ g₁ ∘ stripFlip) (σ := id) (hg₂c.comp contDiff_snd)
-      collarProfile.contDiff contDiff_id ε₂) s).differentiable (by positivity))
+  · exact (H₂ s hs).stripFlip_comp_comp ((contDiff_stripCollarStraightening_apply hg₂c
+      collarProfile.contDiff ε₂ s).differentiable (by positivity))
 
 /-! ### The deformation -/
 
