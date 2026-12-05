@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Algebraic.Denominator
 public import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Basic
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Algebra.GCDMonoid.Nat
@@ -15,6 +16,7 @@ import Mathlib.RingTheory.Localization.Rat
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.RingTheory.IntegralClosure.Rat
 
 /-!
 # Galochkin's condition
@@ -145,17 +147,6 @@ private theorem galochkinCondition_of_isIntegral (hT : T ≠ 0)
     GalochkinCondition T M :=
   ⟨hT, 1, one_pos, fun s _ ↦ ⟨1, one_pos, by simp, fun m _ i j k ↦ by simpa using h m i j k⟩⟩
 
-omit [Algebra ℚ R] [Fintype ι] in
-/-- The coefficients of the entries of the identity matrix over `R[X]` are integral over `ℤ`. -/
-private theorem isIntegral_coeff_one (i j : ι) (k : ℕ) :
-    IsIntegral ℤ (((1 : Matrix ι ι R[X]) i j).coeff k) := by
-  rw [Matrix.one_apply]
-  split_ifs
-  · rw [Polynomial.coeff_one]
-    split_ifs
-    exacts [isIntegral_one, isIntegral_zero]
-  · simpa using isIntegral_zero
-
 /-- The system `y' = y / (1 - z)` satisfies Galochkin's condition: all its scaled divided iterates
 are the identity. -/
 theorem galochkinCondition_one_sub_X_one [Nontrivial R] :
@@ -163,8 +154,9 @@ theorem galochkinCondition_one_sub_X_one [Nontrivial R] :
   refine galochkinCondition_of_isIntegral ?_ fun m i j k ↦ ?_
   · intro h
     simpa using congrArg (Polynomial.eval 0) h
-  · rw [scaledDividedSystemIterates_one_sub_X_one]
-    exact isIntegral_coeff_one i j k
+  · rw [scaledDividedSystemIterates_one_sub_X_one, Matrix.one_apply]
+    split_ifs <;> simp [Polynomial.coeff_one, apply_ite (IsIntegral ℤ), isIntegral_one,
+      isIntegral_zero]
 
 /-- The system `y' = 0` satisfies Galochkin's condition: its scaled divided iterates are the
 identity and then zero. -/
@@ -172,26 +164,10 @@ theorem galochkinCondition_one_zero [Nontrivial R] :
     GalochkinCondition (1 : R[X]) (0 : Matrix ι ι R[X]) := by
   refine galochkinCondition_of_isIntegral one_ne_zero fun m i j k ↦ ?_
   rcases m with _ | m
-  · simpa using isIntegral_coeff_one i j k
+  · rw [scaledDividedSystemIterates_zero, Matrix.one_apply]
+    split_ifs <;> simp [Polynomial.coeff_one, apply_ite (IsIntegral ℤ), isIntegral_one,
+      isIntegral_zero]
   · simp [scaledDividedSystemIterates_one_zero_succ, isIntegral_zero]
-
-/-- A positive integer `q` with `q / s!` integral over `ℤ` in a nontrivial `ℚ`-algebra is at least
-`s!`. -/
-private theorem factorial_le_of_isIntegral [Nontrivial R] {s q : ℕ} (hq : 0 < q)
-    (h : IsIntegral ℤ (algebraMap ℚ R ((q : ℚ) / s !))) : s ! ≤ q := by
-  have : FaithfulSMul ℚ R :=
-    (faithfulSMul_iff_algebraMap_injective ℚ R).2 (algebraMap ℚ R).injective
-  rw [isIntegral_algebraMap_iff, IsIntegrallyClosed.isIntegral_iff] at h
-  obtain ⟨n, hn⟩ := h
-  have hs : (0 : ℚ) < s ! := by positivity
-  rw [algebraMap_int_eq, eq_intCast, eq_div_iff hs.ne'] at hn
-  have hn0 : 0 < n := by
-    have : (0 : ℚ) < n * s ! := by rw [hn]; exact_mod_cast hq
-    exact_mod_cast pos_of_mul_pos_left this hs.le
-  have : (s ! : ℚ) ≤ q := by
-    rw [← hn]
-    exact le_mul_of_one_le_left hs.le (by exact_mod_cast hn0)
-  exact_mod_cast this
 
 /-- The system `y' = y` fails Galochkin's condition: its scaled divided iterates are `1 / m!`, so
 the least denominators `s!` grow faster than every geometric sequence. -/
@@ -206,7 +182,10 @@ theorem not_galochkinCondition_one_one [Nontrivial R] [Nonempty ι] :
       q • (scaledDividedSystemIterates (1 : R[X]) (1 : Matrix ι ι R[X]) (N + 1) i i).coeff 0 =
         algebraMap ℚ R ((q : ℚ) / (N + 1) !) := by
     simp [div_eq_mul_inv, ← Algebra.commutes, ← Algebra.smul_def]
-  have hle := factorial_le_of_isIntegral hq (hcoeff ▸ hint (N + 1) le_rfl i i 0)
+  have := charZero_of_injective_algebraMap (algebraMap ℚ R).injective
+  have hdvd : (N + 1)! ∣ q := (hcoeff ▸ hint (N + 1) le_rfl i i 0).dvd_of_natCast_mul_eq <| by
+    rw [← map_natCast (algebraMap ℚ R), ← map_mul, mul_div_cancel₀ _ (by positivity), map_natCast]
+  have hle := Nat.le_of_dvd hq hdvd
   have hlt := hN (N + 1) N.le_succ
   rw [div_lt_one (by positivity)] at hlt
   exact absurd ((Nat.cast_le.2 hle).trans hqC) (not_le.2 hlt)

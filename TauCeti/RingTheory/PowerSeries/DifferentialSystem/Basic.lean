@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.PowerSeries.Exp
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # Linear differential systems with polynomial coefficients
@@ -184,12 +185,6 @@ theorem succ_nsmul_scaledDividedSystemIterates_succ (T : R[X]) (M : Matrix ι ι
     rw [Nat.cast_succ, mul_inv_cancel₀ (by positivity)]
   rw [this, one_smul]
 
-omit [Fintype ι] [Algebra ℚ R] in
-/-- The entrywise derivative of the identity matrix vanishes. -/
-private theorem map_derivative_one : (1 : Matrix ι ι R[X]).map derivative = 0 := by
-  ext i j
-  by_cases hij : i = j <;> simp [hij]
-
 /-- For the scalar system `y' = y / (1 - z)`, every scaled divided iterate is the identity. -/
 @[simp]
 theorem scaledDividedSystemIterates_one_sub_X_one (m : ℕ) :
@@ -206,8 +201,8 @@ theorem scaledDividedSystemIterates_one_sub_X_one (m : ℕ) :
       · simp [hij]
         ring
       · simp [hij]
-    rw [scaledDividedSystemIterates_succ, ih, map_derivative_one, smul_zero, zero_add, h2,
-      smul_smul]
+    rw [scaledDividedSystemIterates_succ, ih, Matrix.map_derivative_one, smul_zero, zero_add,
+      h2, smul_smul]
     simp [inv_mul_cancel₀ (Nat.cast_add_one_ne_zero (R := ℚ) m)]
 
 /-- For the scalar system `y' = y`, the scaled divided iterates are `1 / m!`. -/
@@ -218,7 +213,7 @@ theorem scaledDividedSystemIterates_one_one (m : ℕ) :
   | zero => simp
   | succ m ih =>
     simp [scaledDividedSystemIterates_succ, ih, Matrix.map_smul _ _ (derivative_smul _),
-      map_derivative_one, smul_smul, Nat.factorial_succ, mul_comm]
+      smul_smul, Nat.factorial_succ, mul_comm]
 
 /-- For the system `y' = 0`, that is `T = 1` and `M = 0`, every scaled divided iterate after the
 first vanishes. -/
@@ -226,7 +221,7 @@ first vanishes. -/
 theorem scaledDividedSystemIterates_one_zero_succ (m : ℕ) :
     scaledDividedSystemIterates (1 : R[X]) (0 : Matrix ι ι R[X]) (m + 1) = 0 := by
   induction m with
-  | zero => simp [scaledDividedSystemIterates_succ, map_derivative_one]
+  | zero => simp [scaledDividedSystemIterates_succ]
   | succ m ih =>
     rw [scaledDividedSystemIterates_succ, ih]
     simp
