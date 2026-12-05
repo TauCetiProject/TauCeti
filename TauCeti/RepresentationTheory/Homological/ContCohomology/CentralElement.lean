@@ -93,10 +93,7 @@ theorem subsingleton_continuousCohomology_of_commute (hz : ∀ g, Commute z g) (
   have : IsIso (coeffMap e n) := by
     rw [← continuousCohomologyFunctor_map]
     exact Functor.map_isIso _ e
-  have hid : 𝟙 (continuousCohomology n X) = 0 := by
-    rw [← cancel_mono (coeffMap e n), h0, Limits.comp_zero, Limits.zero_comp]
-  exact ⟨fun x y => (congrArg (fun f : continuousCohomology n X ⟶ _ => f.hom x) hid).trans
-    (congrArg (fun f : continuousCohomology n X ⟶ _ => f.hom y) hid).symm⟩
+  exact ⟨fun x y => (ConcreteCategory.bijective_of_isIso (coeffMap e n)).1 (by simp [h0])⟩
 
 end Ring
 
