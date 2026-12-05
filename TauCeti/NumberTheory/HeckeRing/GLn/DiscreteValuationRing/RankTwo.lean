@@ -52,8 +52,10 @@ The proof computes the structure constants of `T · T`.
 
 The double cosets `K₀ η K₀` and `K₀ π K₀` are unions of `q + 1` and `1` left cosets
 (`HeckeRing.GLn.degree_minusculeCoset_two_one`, `HeckeRing.GLn.degree_minusculeCoset_self`).
-Applying the degree homomorphism to the relation then gives the number of left cosets in
-`K₀ η² K₀`, namely `q² + q` (`HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`).
+When `k` is finite, `η` commensurates `K₀`, so the relation holds in the Hecke pair formed by `K₀`
+and its commensurator. Applying the degree homomorphism there gives the number of left cosets in
+`K₀ η² K₀`, namely `q² + q`, and as a degree depends only on the representative this holds in any
+submonoid containing `η²` (`HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`).
 
 ## Main results
 
@@ -63,7 +65,7 @@ Applying the degree homomorphism to the relation then gives the number of left c
   `(GL₂(K), GL₂(R))`, for `K` the fraction field of `R`.
 * `HeckeRing.GLn.degree_minusculeCoset_two_one`: `K₀ η K₀` is the union of `q + 1` left cosets.
 * `HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`: `K₀ η² K₀` is the union of `q² + q` left
-  cosets.
+  cosets, for a finite residue field.
 
 ## References
 
@@ -110,17 +112,13 @@ private theorem minusculeDiag_mul_mul_mem_doubleCoset_sq_or_scalar (hϖ : Irredu
     refine mem_doubleCoset.mpr ⟨GeneralLinearGroup.map (algebraMap R K) (nonsingInvUnit U hUdet),
       ⟨_, rfl⟩, GeneralLinearGroup.map (algebraMap R K) (nonsingInvUnit V hVdet), ⟨_, rfl⟩, ?_⟩
     have he' : algebraMap R K (M 1 1) * algebraMap R K e = 1 := by rw [← map_mul, he, map_one]
-    have hd0 : algebraMap R K (M 1 1) ≠ 0 := left_ne_zero_of_mul_eq_one he'
     have hinv : algebraMap R K e = (algebraMap R K (M 1 1))⁻¹ := eq_inv_of_mul_eq_one_right he'
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [minusculeDiag_def, diagGL_coe, sq, Matrix.mul_apply, Fin.sum_univ_two,
-        U, V, nonsingInvUnit, det_fin_two, ← hπ, ← hM, hinv]
-    -- the entries `(0, 0)`, `(0, 1)` and `(1, 0)`; the entry `(1, 1)` is `d = d`
-    · field_simp
-      ring
-    · field_simp
-    · ring
+        U, V, nonsingInvUnit, det_fin_two, ← hπ, ← hM, hinv] <;>
+      -- each entry left open is a field identity, using `d e = 1`
+      grind
   · right
     obtain ⟨d, hd⟩ : ∃ d, d * ϖ = M 1 1 := Ideal.mem_span_singleton'.mp
       (hϖ.maximalIdeal_eq ▸ (mem_maximalIdeal _).mpr hd)
@@ -281,8 +279,35 @@ variable [Finite (ResidueField R)]
 `q` is the size of the residue field. -/
 theorem degree_minusculeCoset_two_one (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (minusculeCoset R π 2 1).degree = Nat.card (ResidueField R) + 1 := by
-  rw [degree_minusculeCoset hϖ hπ (by norm_num), gaussianBinomial_succ_succ,
-    gaussianBinomial_self, gaussianBinomial_zero_right, pow_one, _root_.mul_one, add_comm]
+  rw [degree_minusculeCoset hϖ hπ (by norm_num)]
+  simp [gaussianBinomial_succ_succ, add_comm]
+
+/-- `η = diag(π, 1)` commensurates `K₀ = GL₂(R)`: both `K₀ η K₀` and `K₀ η⁻¹ K₀ = π⁻¹ K₀ η K₀`
+are unions of `q + 1` left cosets. -/
+private theorem minusculeDiag_two_one_mem_commensurator (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) :
+    minusculeDiag π 2 1 ∈ Subgroup.Commensurable.commensurator (integralGL R K (Fin 2)) := by
+  -- every `g ∈ K₀ η K₀` has `[K₀ : K₀ ∩ g K₀ g⁻¹] = q + 1`
+  have hne {g : GL (Fin 2) K}
+      (hg : g ∈ doubleCoset (minusculeDiag π 2 1) (integralGL R K (Fin 2))
+        (integralGL R K (Fin 2))) :
+      (ConjAct.toConjAct g • integralGL R K (Fin 2)).relIndex (integralGL R K (Fin 2)) ≠ 0 := by
+    have h := degree_minusculeCoset_two_one hϖ hπ
+    rw [minusculeCoset_def, ← HeckeCoset.mk_eq_mk_of_mem (g₁ := ⟨g, Submonoid.mem_top _⟩) hg,
+      HeckeCoset.degree_mk] at h
+    exact h ▸ Nat.succ_ne_zero _
+  rw [Subgroup.Commensurable.commensurator_mem_iff, Subgroup.Commensurable,
+    Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero]
+  -- `MulAut.conj g • H` and `ConjAct.toConjAct g • H` are the same subgroup by definition
+  refine ⟨hne (mem_doubleCoset_self _ _ _), ?_⟩
+  -- `π η⁻¹ ∈ K₀ η K₀`, and conjugation by the central scalar `π` fixes `η⁻¹ K₀ η`
+  have h := hne (minusculeDiag_self_mul_inv_mem_doubleCoset (R := R) π (n := 2) (j := 1)
+    (by norm_num))
+  rw [map_mul, mul_smul, Subgroup.conjAct_pointwise_smul_eq_self
+    (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π 2))] at h
+  rw [← Subgroup.relIndex_pointwise_smul (MulAut.conj (minusculeDiag π 2 1))⁻¹, inv_smul_smul,
+    ← map_inv]
+  exact h
 
 /-- The central double coset `GL₂(R) π GL₂(R)` occurs `q + 1` times in `T · T`. -/
 private theorem multiplicity_scalar (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
@@ -361,21 +386,27 @@ theorem single_mk_minusculeDiag_two_one_mul_self (hϖ : Irreducible ϖ)
   simp [h₁, h₂]
 
 /-- **`K₀ η² K₀` is the union of `q² + q` left cosets**, where `η = diag(π, 1)`, `K₀ = GL₂(R)` and
-`q` is the size of the residue field, for any submonoid `Δ` containing `η` and forming a Hecke pair
-with `K₀`. -/
-theorem degree_mk_minusculeDiag_two_one_sq (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    {Δ : Submonoid (GL (Fin 2) K)}
-    [IsHeckeTriple Δ (integralGL R K (Fin 2)) (integralGL R K (Fin 2))]
-    (hη : minusculeDiag π 2 1 ∈ Δ) :
-    (HeckeCoset.mk (integralGL R K (Fin 2)) (integralGL R K (Fin 2))
-        (⟨_, pow_mem hη 2⟩ : Δ)).degree =
+`q` is the size of the residue field, in any submonoid `Δ` containing `η²`: the degree depends only
+on the representative. -/
+theorem degree_mk_minusculeDiag_two_one_sq [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {Δ : Submonoid (GL (Fin 2) K)}
+    (hη₂ : minusculeDiag π 2 1 ^ 2 ∈ Δ) :
+    (HeckeCoset.mk (integralGL R K (Fin 2)) (integralGL R K (Fin 2)) (⟨_, hη₂⟩ : Δ)).degree =
       Nat.card (ResidueField R) ^ 2 + Nat.card (ResidueField R) := by
-  have := finite_residueField_of_mem hϖ hπ hη
-  have h := congrArg (LeftCosetModule.deg Δ (integralGL R K (Fin 2)) ℕ)
-    (single_mk_minusculeDiag_two_one_mul_self ℕ hϖ hπ hη)
+  -- apply the degree to the relation in the Hecke pair `(Comm(K₀), K₀)`, which contains `η`
+  have : IsHeckeTriple
+      (Subgroup.Commensurable.commensurator (integralGL R K (Fin 2))).toSubmonoid
+      (integralGL R K (Fin 2)) (integralGL R K (Fin 2)) :=
+    .of_diagonal (fun k hk ↦ (Subgroup.Commensurable.commensurator_mem_iff _ k).mpr
+      ((Subgroup.conj_smul_eq_self_of_mem hk).symm ▸ .refl _)) le_rfl
+  have h := congrArg (LeftCosetModule.deg _ (integralGL R K (Fin 2)) ℕ)
+    (single_mk_minusculeDiag_two_one_mul_self ℕ hϖ hπ
+      (minusculeDiag_two_one_mem_commensurator hϖ hπ))
   simp only [map_mul, map_add, LeftCosetModule.deg_single, smul_eq_mul, _root_.mul_one,
     Nat.cast_id, degree_mk_minusculeDiag, degree_minusculeCoset_two_one hϖ hπ,
     degree_minusculeCoset_self R π 2] at h
+  -- both degrees of `K₀ η² K₀` are the same relative index
+  rw [HeckeCoset.degree_mk] at h ⊢
   nlinarith [h]
 
 variable [IsFractionRing R K] [Finite (ResidueField R)]

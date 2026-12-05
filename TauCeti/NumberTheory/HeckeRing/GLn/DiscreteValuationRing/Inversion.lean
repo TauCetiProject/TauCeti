@@ -116,6 +116,7 @@ variable (R) in
 open scoped Pointwise in
 /-- **The central double coset `K π K` is a single left coset**, `K = GL_n(R)`: the scalar `π`
 normalizes `K`, so `K π K = π K`. -/
+@[simp]
 theorem degree_minusculeCoset_self (π : Kˣ) (n : ℕ) : (minusculeCoset R π n n).degree = 1 := by
   rw [minusculeCoset_def, HeckeCoset.degree_mk, Subgroup.conjAct_pointwise_smul_eq_self
     (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n)), Subgroup.relIndex_self]
