@@ -39,8 +39,8 @@ variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
 /-- The block matrix with the diagonal entries `ε j` on the first summand of the index, and, for
 each `k`, the rotation block `planeRotation (θ k) = !![cos (θ k), -sin (θ k); sin (θ k), cos (θ k)]`
 on the coordinates `(0, k)` and `(1, k)`. It is orthogonal exactly when every `ε j` is `±1`
-(`TauCeti.diagonalRotationBlockMatrix_mem_orthogonalGroup_iff`), and then it is the real normal form
-of an orthogonal matrix. -/
+(`TauCeti.diagonalRotationBlockMatrix_mem_orthogonalGroup_iff`). With every `ε j = ±1` and every
+angle `θ k ∈ (0, π)`, it has the shape of the real normal form of an orthogonal matrix. -/
 noncomputable def diagonalRotationBlockMatrix (ε : ι → ℝ) (θ : κ → ℝ) :
     Matrix (ι ⊕ Fin 2 × κ) (ι ⊕ Fin 2 × κ) ℝ :=
   fromBlocks (diagonal ε) 0 0
