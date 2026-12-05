@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.RootQuotient
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import Mathlib.Tactic.Group
 
 /-!
@@ -26,8 +27,6 @@ for every `ν` with `C (q ν)` and every `δ` with `SemiconjBy δ (ω ν) ν`.
 
 ## Main results
 
-* `Polynomial.IsRootQuotient.conj_unitary`: unitary conjugation transports a unitary root quotient
-  along `SemiconjBy g ν ν'`.
 * `Polynomial.IsRootQuotient.mul_twisted_conj_eq`: for `ν * δ = δ * τ ν`, a root quotient `B_val`
   of both `b` and `z₀ * (b.map σ * z)` at `ν` equals `a * (δ * τ B_val * δ⁻¹ * r)`.
 * `Polynomial.IsRootQuotient.inv_mul_eq_twisted_conj`: equivalent twisted-conjugacy form
@@ -51,9 +50,8 @@ open Polynomial
 
 private theorem coe_unitaryMap {A B : Type*} [Semiring A] [StarRing A] [Semiring B] [StarRing B]
     (f : A →+* B) (hf : ∀ y, f (star y) = star (f y)) (u : unitary A) :
-    (Unitary.map ⟨f.toMonoidHom, hf⟩ u : B) = f u := by
-  simp only [Unitary.coe_map, StarMonoidHom.coe_mk, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass]
+    (Unitary.map (⟨f, hf⟩ : A →⋆* B) u : B) = f u := by
+  simp only [Unitary.coe_map, StarMonoidHom.coe_mk, MonoidHom.coe_ofClass]
 
 private theorem mul_eq_mul_map_of_semiconjBy
     {A B : Type*} [Semiring A] [StarRing A] [Semiring B] [StarRing B]
@@ -61,11 +59,11 @@ private theorem mul_eq_mul_map_of_semiconjBy
     {τ : B →+* B} (hτ_star : ∀ y, τ (star y) = star (τ y))
     {ω : unitary A →* unitary A}
     (he_ω : ∀ ν : unitary A,
-      Unitary.map ⟨e.toMonoidHom, he_star⟩ (ω ν) =
-        Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ (Unitary.map ⟨e.toMonoidHom, he_star⟩ ν))
+      Unitary.map (⟨e, he_star⟩ : A →⋆* B) (ω ν) =
+        Unitary.map ⟨τ, hτ_star⟩ (Unitary.map (⟨e, he_star⟩ : A →⋆* B) ν))
     {ν δ : unitary A} (hδ : SemiconjBy δ (ω ν) ν) :
-    (Unitary.map ⟨e.toMonoidHom, he_star⟩ ν : B) * Unitary.map ⟨e.toMonoidHom, he_star⟩ δ =
-      Unitary.map ⟨e.toMonoidHom, he_star⟩ δ * τ (Unitary.map ⟨e.toMonoidHom, he_star⟩ ν) := by
+    (Unitary.map (⟨e, he_star⟩ : A →⋆* B) ν : B) * Unitary.map (⟨e, he_star⟩ : A →⋆* B) δ =
+      Unitary.map (⟨e, he_star⟩ : A →⋆* B) δ * τ (Unitary.map (⟨e, he_star⟩ : A →⋆* B) ν) := by
   have h1 : (e ν : B) * e δ = e δ * e (ω ν) := by
     simpa only [Submonoid.coe_mul, map_mul] using congrArg (fun u : unitary A ↦ e u) hδ.eq.symm
   have h2 : e (ω ν : A) = τ (e ν) := by
@@ -73,15 +71,6 @@ private theorem mul_eq_mul_map_of_semiconjBy
   simpa only [coe_unitaryMap, h2] using h1
 
 namespace Polynomial.IsRootQuotient
-
-/-- Unitary conjugation transports a unitary root quotient along `SemiconjBy g ν ν'`. -/
-theorem conj_unitary {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarRing A]
-    {p : R[X]} {g ν ν' a : unitary A} (hg : SemiconjBy g ν ν')
-    (ha : IsRootQuotient p (ν : A) a) :
-    IsRootQuotient p (ν' : A) ((g * a * g⁻¹ : unitary A) : A) := by
-  have hconj : (ν' : A) * g = g * ν := by
-    simpa only [Submonoid.coe_mul] using congrArg Subtype.val hg.eq.symm
-  simpa only [Submonoid.coe_mul, ← Unitary.star_eq_inv, Unitary.coe_star] using ha.conj hconj
 
 section SingleAlgebra
 
@@ -97,7 +86,7 @@ theorem mul_twisted_conj_eq (hτ : (algebraMap S B).comp σ = τ.comp (algebraMa
     (hB : IsRootQuotient (z₀ * (b.map σ * z)) (ν : B) B_val)
     (hBb : IsRootQuotient b (ν : B) B_val) (hr : IsRootQuotient z (ν : B) r)
     (hunit : IsUnit (aeval (ν : B) (z₀ * (b.map σ * z)))) :
-    a * (δ * Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ B_val * δ⁻¹ * r) = B_val := by
+    a * (δ * Unitary.map ⟨τ, hτ_star⟩ B_val * δ⁻¹ * r) = B_val := by
   have hσb : IsRootQuotient (b.map σ) (ν : B) (δ * τ B_val * star (δ : B)) :=
     (hBb.map hτ hτ_star).conj hcomm
   have hprod : IsRootQuotient (z₀ * (b.map σ * z)) (ν : B)
@@ -115,13 +104,13 @@ theorem inv_mul_eq_twisted_conj (hτ : (algebraMap S B).comp σ = τ.comp (algeb
     (hB : IsRootQuotient (z₀ * (b.map σ * z)) (ν : B) B_val)
     (hBb : IsRootQuotient b (ν : B) B_val) (hr : IsRootQuotient z (ν : B) r)
     (hunit : IsUnit (aeval (ν : B) (z₀ * (b.map σ * z)))) :
-    r⁻¹ * δ = B_val⁻¹ * (a * δ) * Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ B_val := by
+    r⁻¹ * δ = B_val⁻¹ * (a * δ) * Unitary.map ⟨τ, hτ_star⟩ B_val := by
   have hprod := mul_twisted_conj_eq hτ hτ_star hcomm ha hB hBb hr hunit
   rw [mul_assoc, eq_inv_mul_iff_mul_eq]
   calc B_val * (r⁻¹ * δ)
-      = a * (δ * Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ B_val * δ⁻¹ * r) * (r⁻¹ * δ) :=
+      = a * (δ * Unitary.map ⟨τ, hτ_star⟩ B_val * δ⁻¹ * r) * (r⁻¹ * δ) :=
         congrArg (· * (r⁻¹ * δ)) hprod.symm
-    _ = a * δ * Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ B_val := by group
+    _ = a * δ * Unitary.map ⟨τ, hτ_star⟩ B_val := by group
 
 end SingleAlgebra
 
@@ -152,8 +141,8 @@ theorem exists_conj_equivariant_twisted_conj
     (hτ : (algebraMap S B).comp σ = τ.comp (algebraMap S B))
     (hτ_star : ∀ y, τ (star y) = star (τ y)) (ω : unitary A →* unitary A)
     (he_ω : ∀ ν : unitary A,
-      Unitary.map ⟨e.toMonoidHom, he_star⟩ (ω ν) =
-        Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ (Unitary.map ⟨e.toMonoidHom, he_star⟩ ν))
+      Unitary.map (⟨e, he_star⟩ : A →⋆* B) (ω ν) =
+        Unitary.map ⟨τ, hτ_star⟩ (Unitary.map (⟨e, he_star⟩ : A →⋆* B) ν))
     (q : unitary A → ι) (hq : ∀ {g ν ν' : unitary A}, SemiconjBy g ν ν' → q ν = q ν')
     (C : ι → Prop) (z₀ : ι → R[X]) (b z : ι → S[X])
     (hz₀_unit : ∀ ν : unitary A, C (q ν) → IsUnit (aeval (ν : A) (z₀ (q ν))))
@@ -168,14 +157,14 @@ theorem exists_conj_equivariant_twisted_conj
         IsRootQuotient ((z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν))) (e ν) (B_map ν)) ∧
       (∀ {ν ν' : unitary A} (g : unitary A), C (q ν) → SemiconjBy g ν ν' →
         C (q ν') ∧ A_map ν' = g * A_map ν * g⁻¹ ∧
-        B_map ν' = Unitary.map ⟨e.toMonoidHom, he_star⟩ g * B_map ν *
-          (Unitary.map ⟨e.toMonoidHom, he_star⟩ g)⁻¹) ∧
+        B_map ν' = Unitary.map (⟨e, he_star⟩ : A →⋆* B) g * B_map ν *
+          (Unitary.map (⟨e, he_star⟩ : A →⋆* B) g)⁻¹) ∧
       ∀ {ν δ : unitary A}, C (q ν) → SemiconjBy δ (ω ν) ν →
         ∃ r : unitary B,
           IsUnit (aeval (e ν : B) (z (q ν))) ∧ IsRootQuotient (z (q ν)) (e ν) r ∧
-          r⁻¹ * Unitary.map ⟨e.toMonoidHom, he_star⟩ δ =
-            (B_map ν)⁻¹ * Unitary.map ⟨e.toMonoidHom, he_star⟩ (A_map ν * δ) *
-              Unitary.map ⟨τ.toMonoidHom, hτ_star⟩ (B_map ν) := by
+          r⁻¹ * Unitary.map (⟨e, he_star⟩ : A →⋆* B) δ =
+            (B_map ν)⁻¹ * Unitary.map (⟨e, he_star⟩ : A →⋆* B) (A_map ν * δ) *
+              Unitary.map ⟨τ, hτ_star⟩ (B_map ν) := by
   classical
   have (ν : unitary A) : IsStarNormal (e ν : B) := by
     rw [← coe_unitaryMap e he_star ν]
@@ -192,14 +181,14 @@ theorem exists_conj_equivariant_twisted_conj
       rw [← hq_eq]
       exact (hA ν hν).conj_unitary hg
     have hB_ν : IsRootQuotient ((z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν)))
-        (Unitary.map ⟨e.toMonoidHom, he_star⟩ ν : B) (B_map ν) := by
+        (Unitary.map (⟨e, he_star⟩ : A →⋆* B) ν : B) (B_map ν) := by
       rw [coe_unitaryMap]
       exact hB ν hν
     have hB_conj : IsRootQuotient ((z₀ (q ν')).map φ * ((b (q ν')).map σ * z (q ν')))
-        (e ν' : B) ((Unitary.map ⟨e.toMonoidHom, he_star⟩ g * B_map ν *
-          (Unitary.map ⟨e.toMonoidHom, he_star⟩ g)⁻¹ : unitary B) : B) := by
+        (e ν' : B) ((Unitary.map (⟨e, he_star⟩ : A →⋆* B) g * B_map ν *
+          (Unitary.map (⟨e, he_star⟩ : A →⋆* B) g)⁻¹ : unitary B) : B) := by
       rw [← hq_eq, ← coe_unitaryMap e he_star ν']
-      exact hB_ν.conj_unitary (hg.map (Unitary.map ⟨e.toMonoidHom, he_star⟩).toMonoidHom)
+      exact hB_ν.conj_unitary (hg.map (Unitary.map (⟨e, he_star⟩ : A →⋆* B)).toMonoidHom)
     exact ⟨hν', (hA_uniq ν' hν' _ hA_conj).symm, (hB_uniq ν' hν' _ hB_conj).symm⟩
   · have hz_unit : IsUnit (aeval (e ν : B) (z (q ν))) :=
       (isUnit_aeval_mul_iff.mp (isUnit_aeval_mul_iff.mp (hx_unit ν hν)).2).2
@@ -212,7 +201,7 @@ theorem exists_conj_equivariant_twisted_conj
     have hx_ν := hx_unit ν hν
     simp only [← coe_unitaryMap e he_star] at hA_map hB_ν hBb_ν hr hx_ν
     have hfac := IsRootQuotient.inv_mul_eq_twisted_conj
-      (a := Unitary.map ⟨e.toMonoidHom, he_star⟩ (A_map ν)) hτ hτ_star hcomm
+      (a := Unitary.map (⟨e, he_star⟩ : A →⋆* B) (A_map ν)) hτ hτ_star hcomm
       hA_map hB_ν hBb_ν hr hx_ν
     simpa only [map_mul] using hfac
 
