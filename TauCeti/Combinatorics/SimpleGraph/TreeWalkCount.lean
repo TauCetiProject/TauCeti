@@ -10,7 +10,7 @@ public import Mathlib.Data.Nat.ModEq
 /-!
 # Support of regular tree walk counts
 
-`TauCeti.treeWalkCount` counts walks in the rooted regular tree by length and final height.
+`Nat.treeWalkCount` counts walks in the rooted regular tree by length and final height.
 The recurrence uses only the numbers of choices toward and away from the root, without
 constructing a `SimpleGraph`. The count vanishes above the length and at heights of the wrong
 parity, since each step changes the height by one. Parity is expressed using `Nat.ModEq`.
@@ -18,7 +18,7 @@ parity, since each step changes the height by one. Parity is expressed using `Na
 
 public section
 
-namespace TauCeti
+namespace Nat
 
 /-- `treeWalkCount d ℓ h` counts the length-`ℓ` walks from the root ending at distance `h` in
 a `d`-regular tree, summed over all vertices at that distance. A step away from the root has
@@ -81,4 +81,4 @@ theorem treeWalkCount_eq_zero_of_not_modEq (d : ℕ) {ℓ h : ℕ} (hpar : ¬ �
       have hhi : ¬ ℓ ≡ h + 2 [MOD 2] := fun heq => hlo (Nat.modEq_add_modulus_iff.mp heq)
       simp only [treeWalkCount_succ_succ, ih hlo, ih hhi, mul_zero, zero_add]
 
-end TauCeti
+end Nat
