@@ -487,7 +487,8 @@ theorem cohomologyGrading_truncLE_eq_bot {m p : ℤ} (hp : m < p) :
   refine eq_bot_iff.2 fun x hx ↦ ?_
   obtain ⟨z, hz, rfl⟩ := (M.truncLE h𝒜 m).isDGRightModule.mem_cohomologyGrading.1 hx
   rw [truncLE_grading_eq_bot hp, Submodule.mem_bot] at hz
-  rw [show z = 0 from Subtype.ext hz, Submodule.Quotient.mk_zero, Submodule.mem_bot]
+  have hz0 : z = 0 := Subtype.ext hz
+  rw [hz0, Submodule.Quotient.mk_zero, Submodule.mem_bot]
 
 /-- **The truncation is a quasi-isomorphism when the cohomology of `M` vanishes above the
 truncation degree.** -/
