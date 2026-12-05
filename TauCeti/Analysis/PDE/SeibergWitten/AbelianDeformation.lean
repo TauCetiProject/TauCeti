@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 
 /-!
@@ -194,7 +194,7 @@ theorem integralTopForm_inner_abelianDeformationOperator_snd_eq_zero (a : Smooth
       (((abelianDeformationOperator o a).2 : SmoothForm I M ℝ 2).val x)
         ((γ : SmoothForm I M ℝ 2).val x) • riemannianVolumeForm o x) = 0 := by
   rw [coe_abelianDeformationOperator_apply_snd]
-  exact SmoothForm.integralTopForm_inner_selfDualPart_eq_zero o even_two
+  exact SmoothForm.integralTopForm_inner_selfDualPart_eq_zero o
     (by rw [exactForms_succ]; exact LinearMap.mem_range_self _ a)
     ((mem_compactlySupportedClosedForms I).2 ⟨by simp [compactlySupportedForms_eq_top],
       (mem_closedForms_iff_mextDerivₗ_eq_zero I _).2 hγ⟩) γ.property
@@ -262,7 +262,7 @@ theorem integralTopForm_inner_abelianDeformationOperator_eq_inner_abelianDeforma
     rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm]
     exact hf.symm
   · simp only [coe_abelianDeformationOperator_apply_snd, SmoothForm.coe_selfDualPart,
-      RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o even_two _
+      RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _
         (SmoothForm.coe_mem_selfDualForms_iff.mpr p.2.property)]
     rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm
       (α := (SmoothForm.codifferential o rfl (p.2 : SmoothForm I M ℝ 2)).val)]
