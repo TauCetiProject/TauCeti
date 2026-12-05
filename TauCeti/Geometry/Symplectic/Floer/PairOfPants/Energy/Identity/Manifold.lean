@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Cutoff
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -44,7 +45,7 @@ The symplectic vector space counterpart, where `ω = dλ` is exact and the area 
 end Hamiltonian integrals into Hamiltonian actions, is in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity`. Both files share the smooth
 truncation cutoff `TauCeti.Floer.truncationCutoff` from
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Cutoff`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff`.
 
 ## Main results
 
@@ -158,9 +159,11 @@ private theorem integrable_boundaryForm
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (T : ℝ) :
     Integrable (boundaryForm K u T) :=
   (integrable_fderiv_truncationCutoff_mul T _
-    (contDiffOn_perturbation_comp hK hu Complex.I).continuousOn).sub
+    ((contDiffOn_perturbation_comp hK hu Complex.I).continuousOn.locallyIntegrableOn
+      isOpen_thricePuncturedSphereReal.measurableSet)).sub
     (integrable_fderiv_truncationCutoff_mul T _
-      (contDiffOn_perturbation_comp hK hu 1).continuousOn)
+      ((contDiffOn_perturbation_comp hK hu 1).continuousOn.locallyIntegrableOn
+      isOpen_thricePuncturedSphereReal.measurableSet))
 
 omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- The exterior derivative of `K(u)`, weighted by the cutoff at height `T`, integrates to minus
@@ -176,14 +179,14 @@ private theorem integral_truncationCutoff_mul_exteriorDeriv_eq
       -∫ z, boundaryForm K u T z := by
   have hS := contDiffOn_perturbation_comp hK hu 1
   have hT := contDiffOn_perturbation_comp hK hu Complex.I
-  have hχd {F : ℝ × ℝ → ℝ} (hF : ContDiffOn ℝ 1 F thricePuncturedSphereReal) (v : ℝ × ℝ) :=
-    integrable_truncationCutoff_mul T ((hF.continuousOn_fderiv_of_isOpen
-      isOpen_thricePuncturedSphereReal le_rfl).clm_apply (continuousOn_const (c := v)))
-  rw [integral_sub (hχd hT _) (hχd hS _), integral_truncationCutoff_mul_fderiv T hT,
+  rw [integral_sub (integrable_truncationCutoff_mul_fderiv T hT _)
+    (integrable_truncationCutoff_mul_fderiv T hS _), integral_truncationCutoff_mul_fderiv T hT,
     integral_truncationCutoff_mul_fderiv T hS]
   unfold boundaryForm
-  rw [integral_sub (integrable_fderiv_truncationCutoff_mul T _ hT.continuousOn)
-    (integrable_fderiv_truncationCutoff_mul T _ hS.continuousOn)]
+  rw [integral_sub (integrable_fderiv_truncationCutoff_mul T _
+      (hT.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))
+    (integrable_fderiv_truncationCutoff_mul T _
+      (hS.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))]
   ring
 
 /-- **Integration by parts against the cutoff, for a manifold target.** The energy density,
@@ -210,10 +213,6 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
           ∫ z, truncationCutoff T z * ω.hamiltonianCurvature
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  have hχd {F : ℝ × ℝ → ℝ} (hF : ContDiffOn ℝ 1 F thricePuncturedSphereReal) (v : ℝ × ℝ) :
-      Integrable fun z ↦ truncationCutoff T z * fderiv ℝ F z v :=
-    integrable_truncationCutoff_mul T ((hF.continuousOn_fderiv_of_isOpen
-      isOpen_thricePuncturedSphereReal le_rfl).clm_apply continuousOn_const)
   have hparts := integral_truncationCutoff_mul_exteriorDeriv_eq hK hu T
   set χ := truncationCutoff T
   set a : ℝ × ℝ → ℝ := fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
@@ -230,13 +229,15 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
   have ha := (ω.isSmoothForm.of_le (by simp)).continuousOn_apply_mfderiv
     isOpen_thricePuncturedSphereReal hu stdComplexLineReal stdComplexLineImag
   simp only [← SmoothBundleForm.eval₂_apply] at ha
-  have hχa : Integrable fun z ↦ χ z * a z := integrable_truncationCutoff_mul T ha
+  have hχa : Integrable fun z ↦ χ z * a z :=
+    integrable_truncationCutoff_mul T (ha.locallyIntegrableOn
+      isOpen_thricePuncturedSphereReal.measurableSet)
   have hχd' : Integrable fun z ↦ χ z * dT z - χ z * dS z :=
-    (hχd (contDiffOn_perturbation_comp hK hu Complex.I) _).sub
-      (hχd (contDiffOn_perturbation_comp hK hu 1) _)
+    (integrable_truncationCutoff_mul_fderiv T (contDiffOn_perturbation_comp hK hu Complex.I) _).sub
+      (integrable_truncationCutoff_mul_fderiv T (contDiffOn_perturbation_comp hK hu 1) _)
   have hχad : Integrable fun z ↦ χ z * a z + (χ z * dT z - χ z * dS z) := hχa.add hχd'
   have hχr : Integrable fun z ↦ χ z * r z :=
-    hR.bdd_mul (c := 1) (contDiff_truncationCutoff T).continuous.aestronglyMeasurable
+    hR.bdd_mul (c := 1) (contDiff_truncationCutoff T (n := 1)).continuous.aestronglyMeasurable
       (ae_of_all _ fun z ↦ by
         rw [Real.norm_of_nonneg (truncationCutoff_mem_Icc T z).1]
         exact (truncationCutoff_mem_Icc T z).2)
@@ -250,7 +251,7 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
     by_cases hz : z ∈ thricePuncturedSphereReal
     · linear_combination χ z * hω.floerEnergyDensity_add_hamiltonianCurvature_eq hK hu hz
     · have h0 : χ z = 0 := image_eq_zero_of_notMem_tsupport fun h ↦
-        hz (mem_tsupport_truncationCutoff h)
+        hz (mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff h)
       simp [h0]
   rw [hpt]
   refine ⟨hχad.sub hχr, ?_⟩
@@ -314,20 +315,20 @@ private theorem integral_image_endChart_boundaryForm
           ∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t)))) ∧
       Integrable fun s ↦ deriv smoothTransition (q.endSign * s - T) *
         ∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t))) :=
-  integral_image_endChart_eq_of_eqOn
+  integral_image_endChart_eq_of_aeEq
     (fun ζ ↦ -(q.endSign * deriv smoothTransition (q.endSign * ζ.1 - T) *
       H q ζ.2 (u (endChart q ζ))))
     (integrable_boundaryForm hK hu T).integrableOn
-    (fun ζ hζ ↦ by
+    ((ae_restrict_iff' (measurableSet_endStrip q)).2 <| ae_of_all _ fun ζ hζ ↦ by
       dsimp only
       rw [smul_eq_mul]
       exact abs_det_mul_boundaryForm_endChart hKH hH (by linarith) hT₀
         (endSign_mul_pos_of_mem_endStrip hζ))
-    (fun s _ ↦ by
+    (ae_of_all _ fun s ↦ by
       dsimp only
       rw [integral_neg, integral_const_mul, integral_Ico_eq_intervalIntegral hH q s]
       ring)
-    fun s hs ↦ by
+    <| ae_of_all _ fun s hs ↦ by
       have : q.endSign * s ≤ 1 / 2 := not_lt.1 hs
       simp [smoothTransition.deriv_of_nonpos (by linarith : q.endSign * s - T ≤ 0)]
 
@@ -489,7 +490,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularFor
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
   have hT : Tendsto (fun n : ℕ ↦ (n : ℝ) + max 2 T₀) atTop atTop :=
     tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-  refine tendsto_nhds_unique (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀) he fun n ↦
+  refine tendsto_nhds_unique (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀)
+      (ae_mem_thricePuncturedSphereReal.mono he) fun n ↦
     (hω.integral_truncationCutoff_mul_floerEnergyDensity_eq hK hu hR (n + max 2 T₀)).1) ?_
   simp only [fun n : ℕ ↦
     hω.integral_truncationCutoff_mul_floerEnergyDensity_eq_sum (T := n + max 2 T₀)
@@ -601,7 +603,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_le_of_eq_smul_endAngularFor
           smoothTransition.monotone.deriv_nonneg
     · rw [integral_mul_const, smoothTransition.integral_deriv_mul_sub, abs_endSign, inv_one,
         one_mul]
-  refine le_of_tendsto' (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀) he fun n ↦
+  refine le_of_tendsto' (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀)
+      (ae_mem_thricePuncturedSphereReal.mono he) fun n ↦
     (hω.integral_truncationCutoff_mul_floerEnergyDensity_eq hK hu hR (n + max 2 T₀)).1) fun n ↦ ?_
   refine ENNReal.ofReal_le_ofReal ?_
   rw [hω.integral_truncationCutoff_mul_floerEnergyDensity_eq_sum (T := n + max 2 T₀) hK hKH hH hu hR

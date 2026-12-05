@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
@@ -509,17 +510,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {Ha Hb : Puncture → ℝ → V → ℝ} {q : Puncture} {L : ℝ}
 
 /-! ### Cutting a map off along an end -/
-
-/-- The cutoff `1 - β(±s_r - R)` along the end `r`, in real coordinates: it is `1` where the signed
-longitudinal coordinate `±s_r` is at most `R` and `0` where it is at least `R + 1`. -/
-private noncomputable def endCutoff (r : Puncture) (R : ℝ) (z : ℝ × ℝ) : ℝ :=
-  1 - smoothTransition ((positiveEndCoord r z).1 - R)
-
-private theorem contDiffAt_endCutoff {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter) {n : ℕ∞} :
-    ContDiffAt ℝ n (endCutoff r R) z :=
-  contDiffAt_const.sub (smoothTransition.contDiffAt.comp z
-    ((contDiffAt_fst_positiveEndCoord r hz).sub contDiffAt_const))
 
 /-- Near a point at which `±s_r < R`, the cutoff is `1`. -/
 private theorem endCutoff_eventuallyEq_one {r : Puncture} {R : ℝ} {z : ℝ × ℝ}

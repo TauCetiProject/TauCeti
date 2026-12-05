@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Cutoff
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -47,7 +48,7 @@ The counterpart for a manifold target `(M, ω)`, where `ω` need not be exact an
 area `∫ u^*ω` stays a separate term, is in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold`. Both files share the
 smooth truncation cutoff `TauCeti.Floer.truncationCutoff` from
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Cutoff`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff`.
 
 ## Main results
 
@@ -178,8 +179,12 @@ private theorem integrable_boundaryForm (ω : SymplecticForm V)
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal)
     (T : ℝ) :
     Integrable (boundaryForm ω K u T) :=
-  (integrable_fderiv_truncationCutoff_mul T _ (contDiffOn_primitiveT ω hK hu).continuousOn).sub
-    (integrable_fderiv_truncationCutoff_mul T _ (contDiffOn_primitiveS ω hK hu).continuousOn)
+  (integrable_fderiv_truncationCutoff_mul T _
+    ((contDiffOn_primitiveT ω hK hu).continuousOn.locallyIntegrableOn
+      isOpen_thricePuncturedSphereReal.measurableSet)).sub
+    (integrable_fderiv_truncationCutoff_mul T _
+    ((contDiffOn_primitiveS ω hK hu).continuousOn.locallyIntegrableOn
+      isOpen_thricePuncturedSphereReal.measurableSet))
 
 /-- **Integration by parts against the cutoff.** The energy density plus the curvature, weighted by
 the cutoff at height `T`, integrates to minus the integral of `dχ ∧ α`, for the one-form
@@ -200,11 +205,7 @@ private theorem integral_truncationCutoff_mul_eq (ω : SymplecticForm V)
   have hS := contDiffOn_primitiveS ω hK hu
   have hT := contDiffOn_primitiveT ω hK hu
   have hχS : tsupport (truncationCutoff T) ⊆ thricePuncturedSphereReal := fun z hz ↦
-    mem_tsupport_truncationCutoff hz
-  have hfd {F : ℝ × ℝ → ℝ} (hF : ContDiffOn ℝ 1 F thricePuncturedSphereReal) (v : ℝ × ℝ) :
-      ContinuousOn (fun z ↦ fderiv ℝ F z v) thricePuncturedSphereReal :=
-    (hF.continuousOn_fderiv_of_isOpen isOpen_thricePuncturedSphereReal le_rfl).clm_apply
-      continuousOn_const
+    mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff hz
   calc _ = ∫ z, (truncationCutoff T z * fderiv ℝ (primitiveT ω K u) z stdComplexLineReal -
         truncationCutoff T z * fderiv ℝ (primitiveS ω K u) z stdComplexLineImag) := by
         refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
@@ -215,12 +216,15 @@ private theorem integral_truncationCutoff_mul_eq (ω : SymplecticForm V)
             image_eq_zero_of_notMem_tsupport fun h ↦ hz (hχS h)
           simp [h0]
     _ = _ := by
-        rw [integral_sub (integrable_truncationCutoff_mul T (hfd hT _))
-          (integrable_truncationCutoff_mul T (hfd hS _)), integral_truncationCutoff_mul_fderiv T hT,
+        rw [integral_sub (integrable_truncationCutoff_mul_fderiv T hT _)
+          (integrable_truncationCutoff_mul_fderiv T hS _),
+          integral_truncationCutoff_mul_fderiv T hT,
           integral_truncationCutoff_mul_fderiv T hS]
         simp only [boundaryForm]
-        rw [integral_sub (integrable_fderiv_truncationCutoff_mul T _ hT.continuousOn)
-          (integrable_fderiv_truncationCutoff_mul T _ hS.continuousOn)]
+        rw [integral_sub (integrable_fderiv_truncationCutoff_mul T _
+          (hT.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))
+          (integrable_fderiv_truncationCutoff_mul T _
+            (hS.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))]
         ring
 
 end Parts
@@ -335,24 +339,25 @@ private theorem integral_image_endChart_boundaryForm (ω : SymplecticForm V)
           ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (s, t)))) ∧
       Integrable fun s ↦ deriv smoothTransition (q.endSign * s - T) *
         ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (s, t))) :=
-  integral_image_endChart_eq_of_eqOn
+  integral_image_endChart_eq_of_aeEq
     (fun ζ ↦ -(q.endSign * deriv smoothTransition (q.endSign * ζ.1 - T) *
       (H q ζ.2 (u (endChart q ζ)) +
         1 / 2 * ω (u (endChart q ζ)) (fderiv ℝ (u ∘ endChart q) ζ stdComplexLineImag))))
     (integrable_boundaryForm ω hK hu T).integrableOn
-    (fun ζ hζ ↦ by
+    ((ae_restrict_iff' (measurableSet_endStrip q)).2 <| ae_of_all _ fun ζ hζ ↦ by
       dsimp only
       rw [smul_eq_mul, boundaryForm]
       exact abs_det_mul_wedge_endChart ω hKH hH hu (by linarith) hT₀
         (endSign_mul_pos_of_mem_endStrip hζ))
-    (fun s hs ↦ by
+    (by
+      filter_upwards [ae_restrict_mem
+        (measurableSet_lt measurable_const (measurable_const.mul measurable_id))] with s hs
       have hs' : 0 < q.endSign * s := by
         have : 1 / 2 < q.endSign * s := hs
         linarith
-      dsimp only
       rw [integral_neg, integral_const_mul, integral_Ico_eq_hamiltonianAction ω hH hHc hu hs']
       ring)
-    fun s hs ↦ by
+    <| ae_of_all _ fun s hs ↦ by
       have : q.endSign * s ≤ 1 / 2 := not_lt.1 hs
       simp [smoothTransition.deriv_of_nonpos (by linarith : q.endSign * s - T ≤ 0)]
 
@@ -566,12 +571,16 @@ theorem lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm (ω : Symplect
     rw [← integral_truncationCutoff_mul_eq_sum ω hK hKH hH hHc hu
       (by linarith [n.cast_nonneg (α := ℝ), le_max_left 2 T₀])
       (by linarith [n.cast_nonneg (α := ℝ), le_max_right 2 T₀]), eq_sub_iff_add_eq,
-      ← integral_add (integrable_truncationCutoff_mul _ he')
-        (integrable_truncationCutoff_mul _ hr')]
+      ← integral_add (integrable_truncationCutoff_mul _ (he'.locallyIntegrableOn
+        isOpen_thricePuncturedSphereReal.measurableSet))
+        (integrable_truncationCutoff_mul _ (hr'.locallyIntegrableOn
+        isOpen_thricePuncturedSphereReal.measurableSet))]
     simp only [mul_add]
   refine tendsto_nhds_unique
-    (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀) he
-      fun _ ↦ integrable_truncationCutoff_mul _ he') ?_
+    (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀)
+      (ae_mem_thricePuncturedSphereReal.mono he)
+      fun _ ↦ integrable_truncationCutoff_mul _ (he'.locallyIntegrableOn
+        isOpen_thricePuncturedSphereReal.measurableSet)) ?_
   simp only [hid]
   exact (ENNReal.continuous_ofReal.tendsto _).comp
     (((tendsto_sum_integral_deriv_smoothTransition_mul ω hK hKH hH hHc hu hA).comp hT).sub
