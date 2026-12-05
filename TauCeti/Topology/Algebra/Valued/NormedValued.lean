@@ -261,6 +261,12 @@ theorem toValuation_toAbsoluteValue :
     (toAbsoluteValue K).toValuation (isNonarchimedean_toAbsoluteValue K) = valuation :=
   Valuation.ext fun x ↦ NNReal.eq (by simp [NormedField.valuation_apply])
 
+/-- On a product `K × K` over a nonarchimedean normed field, the maximum of the two coordinate
+valuations equals the product `nnNorm`. -/
+theorem max_valuation_eq_nnNorm {K : Type*} [NormedField K] [IsUltrametricDist K] (x : K × K) :
+    max (valuation x.1) (valuation x.2) = ‖x‖₊ := by
+  simp only [valuation_apply, Prod.nnNorm_def]
+
 end NormedField
 
 /-- Mathlib's absolute value of a valuation of rank at most one is nonarchimedean. -/
