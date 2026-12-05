@@ -312,6 +312,11 @@ noncomputable def bumpDeriv (hJ : Jᴴ = J) (hJJ : J * J = 1) :
             (((rightDeriv (V := ℂ) hJ hJJ) Y) α.val)).val x
           - (((rightDeriv (V := ℂ) hJ hJJ) Y)
             (((rightDeriv (V := ℂ) hJ hJJ) X) α.val)).val x := rfl
+    -- The `rfl` above is definitional: the Lie bracket on `Module.End` from
+    -- `LieRing.ofAssociativeRing` unfolds to the commutator `a * b - b * a`, and the
+    -- subtype and pointwise-subtraction coercions reduce along with it. (An explicit
+    -- `rw [LieRing.of_associative_ring_bracket]` does not apply here: after `ext`, the
+    -- bracket no longer occurs as a subterm of the goal.)
     exact hx.trans hexp
 
 /-- The bump derivative `bumpDeriv X β`, as a smooth function, is the right
@@ -334,7 +339,7 @@ set in `U(J)` and let `K = tsupport α * N⁻¹`. If `A` is `L`-Lipschitz on the
 of `K * N`, then, for `g` and `g₀` in `N`, the function
 `y ↦ α (y⁻¹ * g) • F y - α (y⁻¹ * g₀) • F y` is bounded by
 `‖F y‖ * L * ‖y⁻¹‖ * ‖g - g₀‖` on `K⁻¹` and vanishes elsewhere. -/
-theorem norm_bump_smul_sub_le_indicator (F : Matrix.unitaryGroupOf J → E) (α : bumps J)
+private theorem norm_bump_smul_sub_le_indicator (F : Matrix.unitaryGroupOf J → E) (α : bumps J)
     {A : smoothMatrixFunctions n ℂ}
     (hA : smoothMatrixFunctions.restrictUnitary (J := J) A = α.val.val)
     {N : Set (Matrix.unitaryGroupOf J)} {L : ℝ≥0}
