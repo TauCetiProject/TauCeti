@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitFormEven
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.Even
 
 /-!
 # Examples of `ker(det) ⊆ O(q_l)` for the split form `q_l`
@@ -90,7 +90,13 @@ example {A : Type*} [CommRing A] [Invertible (2 : A)] (g : GL (Fin 2) A) :
 
 /-- The root map `x_{ε₁}(a) = I + 2a E₀₁ - a E₁₂ - a² E₀₂` of `q₃`, as an invertible matrix. -/
 noncomputable def rootMapThree {A : Type*} [CommRing A] (a : A) : GL (Fin 3) A :=
-  nonsingInvUnit !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] (by simp [det_fin_three])
+  GeneralLinearGroup.mk'' !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] (by simp [det_fin_three])
+
+/-- The matrix of `x_{ε₁}(a)`. -/
+@[simp]
+theorem coe_rootMapThree {A : Type*} [CommRing A] (a : A) :
+    (rootMapThree a : Matrix (Fin 3) (Fin 3) A) = !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] := by
+  simp [rootMapThree]
 
 /-- **`x_{ε₁}(a)` is a point of `ker(det) ⊆ O(q₃)`** over every commutative ring: the image of
 `(x₀, x₁, x₂)` is `(x₀ + 2a x₁ - a² x₂, x₁ - a x₂, x₂)`, and
@@ -99,11 +105,12 @@ theorem rootMapThree_mem_detKernelPointsSubgroup {A : Type*} [CommRing A] (a : A
     rootMapThree a ∈ QuadraticOrthogonal.detKernelPointsSubgroup ℤ 3 (splitForm ℤ 3) A := by
   refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr ⟨?_, ?_⟩
   · refine (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mpr fun x ↦ ?_
-    simp only [TauCeti.QuadraticForm.baseChangeForm_splitForm, splitForm_apply, rootMapThree,
-      nonsingInvUnit, Fin.sum_univ_three]
-    simp [mulVec, dotProduct, Fin.sum_univ_three, Fin.rev]
+    simp only [TauCeti.QuadraticForm.baseChangeForm_splitForm, splitForm_apply, coe_rootMapThree,
+      Fin.sum_univ_three, show Fin.rev (0 : Fin 3) = 2 from rfl,
+      show Fin.rev (1 : Fin 3) = 1 from rfl, show Fin.rev (2 : Fin 3) = 0 from rfl]
+    simp [mulVec, dotProduct, Fin.sum_univ_three]
     ring
-  · simp [rootMapThree, nonsingInvUnit, det_fin_three]
+  · simp [det_fin_three]
 
 /-- **`δ⁻¹ x_{ε₁}(a) δ` has rows `(1, a, -a²/2)`, `(0, 1, -a)`, `(0, 0, 1)`**, over a ring in which
 `2` is invertible. -/
@@ -113,7 +120,7 @@ example {A : Type*} [CommRing A] [Invertible (2 : A)] (a : A) :
   rw [Units.val_mul, Units.val_mul, coe_splitDelta_inv, coe_splitDelta]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [rootMapThree, nonsingInvUnit, splitScale_apply, Matrix.mul_apply, Fin.sum_univ_three]
+    simp [splitScale_apply, Matrix.mul_apply, Fin.sum_univ_three]
 
 /-- **`δ⁻¹ x_{ε₁}(a) δ` is a point of `SO_3^J`**, over a ring in which `2` is invertible, by the
 comparison `SO_3^J ≅ ker(det) ⊆ O(q₃)`. -/

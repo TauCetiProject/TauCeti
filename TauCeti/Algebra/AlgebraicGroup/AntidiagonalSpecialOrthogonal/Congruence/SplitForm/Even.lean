@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.Basic
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Polar
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
@@ -71,15 +71,10 @@ theorem forall_splitForm_mulVec_iff_of_even [Invertible (2 : R)] (hl : Even l)
     (∀ z, splitForm R l ((x : Matrix (Fin l) (Fin l) R) *ᵥ z) = splitForm R l z) ↔
       (x : Matrix (Fin l) (Fin l) R) * formMatrix R l * (x : Matrix (Fin l) (Fin l) R)ᵀ =
         formMatrix R l := by
-  -- The polar form of `yᵀ J_l y` has Gram matrix `J_l + J_lᵀ = 2 J_l`.
-  have hB : (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin l))
-      (formMatrix R l).toQuadraticForm'.polarBilin).map (algebraMap R R) =
-        (2 : R) • formMatrix R l := by
-    rw [toMatrix_polarBilin_toQuadraticForm', transpose_formMatrix, Algebra.algebraMap_self,
-      RingHom.coe_id, map_id, two_smul]
   have h := QuadraticOrthogonal.mem_pointsSubgroup_iff_transpose_mul_polarBilin_mul
     (R := R) (A := R) (q := (formMatrix R l).toQuadraticForm') x
-  rw [QuadraticOrthogonal.mem_pointsSubgroup_iff, hB] at h
+  rw [QuadraticOrthogonal.mem_pointsSubgroup_iff, Algebra.algebraMap_self, RingHom.coe_id, map_id,
+    toMatrix_polarBilin_toQuadraticForm'_formMatrix] at h
   simp only [baseChangeForm_self, toQuadraticForm'_apply] at h
   rw [Matrix.mul_smul, Matrix.smul_mul] at h
   rw [mul_formMatrix_mul_transpose_eq_iff, ← transpose_mul_formMatrix_mul_eq_iff,
