@@ -23,6 +23,10 @@ rank–nullity the rank of the Gram matrix is the dimension of the span of the f
 
 For equiangular lines, where the Gram matrix is `I + α S` for a Seidel matrix `S`, the kernel
 dimension is the multiplicity of the Seidel eigenvalue `-1/α`.
+
+## References
+
+* A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, §10.6.1.
 -/
 
 public section

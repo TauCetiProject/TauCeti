@@ -101,6 +101,25 @@ theorem le_one (hx : IsEquiangular 𝕜 x α) {i j : ι} (hij : i ≠ j) : α �
   rw [← hx.norm_inner_eq hij]
   simpa [hx.norm_eq_one] using norm_inner_le_norm (𝕜 := 𝕜) (x i) (x j)
 
+/-- All inner products in an equiangular family with nonzero angle are nonzero. -/
+theorem inner_ne_zero (hx : IsEquiangular 𝕜 x α) (hα : α ≠ 0)
+    {i j : ι} : ⟪x i, x j⟫_𝕜 ≠ 0 := by
+  by_cases hij : i = j
+  · rw [hij, hx.inner_self_eq_one]
+    exact one_ne_zero
+  rw [← norm_ne_zero_iff, hx.norm_inner_eq hij]
+  exact hα
+
+/-- Negating the vectors indexed by a set preserves equiangularity and its angle. -/
+theorem piecewise_neg (hx : IsEquiangular 𝕜 x α) (U : Set ι) [∀ i, Decidable (i ∈ U)] :
+    IsEquiangular 𝕜 (U.piecewise (-x) x) α := by
+  constructor
+  · intro i
+    by_cases hi : i ∈ U <;> simp [Set.piecewise, hi, hx.norm_eq_one]
+  · intro i j hij
+    by_cases hi : i ∈ U <;> by_cases hj : j ∈ U <;>
+      simpa [Set.piecewise, hi, hj, inner_neg_left, inner_neg_right] using hx.norm_inner_eq hij
+
 end IsEquiangular
 
 /-- An orthonormal family is equiangular with angle `0`. -/
@@ -124,7 +143,7 @@ variable {x : ι → E}
 
 /-- Two indices are adjacent in the sign graph when they are distinct and the inner product of the
 corresponding vectors is negative. -/
-@[simp]
+@[simp, grind =]
 theorem signGraph_adj {i j : ι} : (signGraph x).Adj i j ↔ i ≠ j ∧ ⟪x i, x j⟫_ℝ < 0 :=
   Iff.rfl
 
@@ -144,15 +163,6 @@ theorem signGraph_piecewise_neg (U : Set ι) [∀ i, Decidable (i ∈ U)]
   · simp [hij]
   rcases (hx hij).lt_or_gt with h | h <;> by_cases hi : i ∈ U <;> by_cases hj : j ∈ U <;>
     simp [Set.piecewise, hi, hj, hij, h, h.not_gt, inner_neg_left, inner_neg_right]
-
-/-- The inner products between distinct members of an equiangular real family with positive
-angle do not vanish. -/
-theorem IsEquiangular.real_inner_ne_zero {α : ℝ} (hx : IsEquiangular ℝ x α) (hα : 0 < α)
-    {i j : ι} (hij : i ≠ j) : ⟪x i, x j⟫_ℝ ≠ 0 := by
-  intro h
-  have := hx.norm_inner_eq hij
-  rw [h, norm_zero] at this
-  exact hα.ne this
 
 end SignGraph
 
@@ -185,34 +195,37 @@ quadratic form of `S` is bounded below by `-1/α` times the squared norm. -/
 theorem IsEquiangular.posSemidef_seidelMatrix_add_inv_smul_one (hx : IsEquiangular ℝ x α)
     (hα : 0 < α) : ((signGraph x).seidelMatrix ℝ + α⁻¹ • 1).PosSemidef := by
   have h : (signGraph x).seidelMatrix ℝ + α⁻¹ • 1 = α⁻¹ • gram ℝ x := by
-    rw [hx.gram_eq, smul_add, smul_smul, inv_mul_cancel₀ hα.ne', one_smul, add_comm]
+    simp [hx.gram_eq, smul_add, smul_smul, hα.ne', add_comm]
   rw [h]
   exact (posSemidef_gram ℝ x).smul (inv_nonneg.2 hα.le)
+
+variable [Fintype ι]
+
+/-- For an equiangular family of a real inner product space with nonzero angle `α`, the
+eigenspace of `-1/α` for the Seidel matrix of the sign graph is the kernel of the Gram matrix. -/
+theorem IsEquiangular.eigenspace_seidelMatrix_eq_ker_gram (hx : IsEquiangular ℝ x α)
+    (hα : α ≠ 0) :
+    Module.End.eigenspace (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹) =
+      LinearMap.ker (gram ℝ x).mulVecLin := by
+  ext c
+  simp only [Module.End.mem_eigenspace_iff, toLin'_apply, LinearMap.mem_ker, mulVecLin_apply,
+    hx.gram_eq, add_mulVec, one_mulVec, smul_mulVec]
+  constructor
+  · intro h
+    simp [h, smul_smul, hα]
+  · intro h
+    have := congr(α⁻¹ • $h)
+    simpa [smul_add, smul_smul, hα, eq_neg_iff_add_eq_zero, add_comm] using this
 
 end Seminormed
 
 variable [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
   [DecidableRel (signGraph x).Adj]
 
-/-- For an equiangular family of a real inner product space with positive angle `α`, the
-eigenspace of `-1/α` for the Seidel matrix of the sign graph is the kernel of the Gram matrix. -/
-theorem IsEquiangular.eigenspace_seidelMatrix_eq_ker_gram (hx : IsEquiangular ℝ x α)
-    (hα : 0 < α) :
-    Module.End.eigenspace (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹) =
-      LinearMap.ker (gram ℝ x).mulVecLin := by
-  ext c
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply, LinearMap.mem_ker, mulVecLin_apply,
-    hx.gram_eq, add_mulVec, one_mulVec, smul_mulVec]
-  constructor
-  · intro h
-    rw [h, smul_smul, mul_neg, mul_inv_cancel₀ hα.ne', neg_one_smul, add_neg_cancel]
-  · intro h
-    rw [← inv_smul_smul₀ hα.ne' (_ *ᵥ c), eq_neg_of_add_eq_zero_right h, smul_neg, neg_smul]
-
-/-- For an equiangular family of `n` vectors of a real inner product space with positive angle
+/-- For an equiangular family of `n` vectors of a real inner product space with nonzero angle
 `α`, spanning a subspace of dimension `r`, the eigenvalue `-1/α` of the Seidel matrix of the sign
 graph has multiplicity `n - r`. -/
-theorem IsEquiangular.finrank_eigenspace_seidelMatrix (hx : IsEquiangular ℝ x α) (hα : 0 < α) :
+theorem IsEquiangular.finrank_eigenspace_seidelMatrix (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) :
     finrank ℝ (Module.End.eigenspace (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹)) =
       Fintype.card ι - finrank ℝ (Submodule.span ℝ (Set.range x)) := by
   rw [hx.eigenspace_seidelMatrix_eq_ker_gram hα, finrank_ker_mulVecLin_gram]
