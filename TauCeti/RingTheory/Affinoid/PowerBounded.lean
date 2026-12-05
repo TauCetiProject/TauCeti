@@ -263,9 +263,8 @@ theorem isPowerBounded_mul_inverse_iff (hA : IsAffinoidAlgebra K A) {b c : A} (h
       ∀ y : MaximalSpectrum A, pointNorm K y b ≤ pointNorm K y c := by
   rw [hA.isPowerBounded_iff_supSeminorm_le_one, hA.supSeminorm_le_iff zero_le_one]
   refine forall_congr' fun y ↦ ?_
-  have hpos : 0 < pointNorm K y c :=
-    (pointNorm_nonneg c).lt_of_ne' (hA.isUnit_iff_forall_pointNorm_ne_zero.mp hc y)
-  rw [hA.pointNorm_mul, hA.pointNorm_inverse y hc, ← div_eq_mul_inv, div_le_one hpos]
+  have := hA.finite_quotient_of_isMaximal y.asIdeal
+  exact y.pointNorm_mul_inverse_le_one_iff hc
 
 /-- **Units with power-bounded inverse.** In an affinoid algebra with a complete ultrametric algebra
 norm, `c` is a unit with power-bounded inverse if and only if `|c(y)| ≥ 1` at every classical
