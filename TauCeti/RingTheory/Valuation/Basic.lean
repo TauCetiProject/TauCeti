@@ -46,6 +46,8 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
+* `Valuation.monotone_ite_lt_one`: for any `ϖ : R` with `v ϖ ≤ 1` and threshold `b : m`, the step
+  function `fun i ↦ if i < b then ϖ else 1` has monotone valuation.
 -/
 
 public section
@@ -158,6 +160,17 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     x = x * (y ^ (m - 1) * y) := by rw [pow_sub_one_mul hm0, hy, mul_one]
     _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
     _ = y := by rw [h1, one_mul]
+
+/-- For any `ϖ : R` with `v ϖ ≤ 1` and threshold `b : m`, the step function
+`fun i ↦ if i < b then ϖ else 1` has monotone valuation. -/
+theorem monotone_ite_lt_one {m : Type*} [LinearOrder m] {ϖ : R} (hϖ : v ϖ ≤ 1) (b : m) :
+    Monotone fun i : m ↦ v (if i < b then ϖ else 1) := by
+  intro i j hij
+  by_cases hi : i < b <;> by_cases hj : j < b
+  · simp only [hi, hj, ↓reduceIte, le_rfl]
+  · simp only [hi, hj, ↓reduceIte, map_one, hϖ]
+  · exact absurd (hij.trans_lt hj) hi
+  · simp only [hi, hj, ↓reduceIte, le_rfl]
 
 end Valuation
 
