@@ -124,7 +124,9 @@ instance : IsScalarTower R (NilHeckeAlgebra R n) (MvPolynomial (Fin n) R) :=
 /-- NilHecke operators commute with scalar multiplication by symmetric polynomials. -/
 instance : SMulCommClass (NilHeckeAlgebra R n) (symmetricSubalgebra (Fin n) R)
     (MvPolynomial (Fin n) R) where
-  smul_comm a s p := (polynomialRepresentation R n a).map_smul s p
+  smul_comm a s p := by
+    simpa only [smul_eq_polynomialRepresentation] using
+      (polynomialRepresentation R n a).map_smul s p
 
 open scoped IsMulCommutative in
 /-- Evaluation at the commuting dot generators inside the presented nilHecke algebra. -/

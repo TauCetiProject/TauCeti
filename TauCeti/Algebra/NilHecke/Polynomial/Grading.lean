@@ -81,7 +81,10 @@ theorem polynomialRepresentation_isWeightedHomogeneous {a : NilHeckeAlgebra R n}
 of degree two. -/
 instance : SetLike.GradedSMul (gradedPiece R n)
     (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ))) where
-  smul_mem _ _ _ _ ha hp := polynomialRepresentation_isWeightedHomogeneous ha hp
+  smul_mem _ _ _ _ ha hp := by
+    rw [mem_weightedHomogeneousSubmodule] at hp ⊢
+    rw [smul_eq_polynomialRepresentation]
+    exact polynomialRepresentation_isWeightedHomogeneous ha hp
 
 /-- The polynomial representation as a graded module, with each variable in degree two. -/
 abbrev polynomialModule (R : Type*) [CommRing R] (n : ℕ) : GradedModuleCat (gradedPiece R n) := by
@@ -92,27 +95,23 @@ abbrev polynomialModule (R : Type*) [CommRing R] (n : ℕ) : GradedModuleCat (gr
         (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
       gradedSMul := by rw [InternalGrading.ofDecomposition_piece]; infer_instance }
 
-/-- On a homogeneous nilHecke element, taking a polynomial component commutes with the action
-after subtracting the operator's degree from the input degree. -/
+/-- The degree `e` component of `a • p` is `a` acting on the degree `e - d` component of `p`,
+where `a` is homogeneous of degree `d`. -/
 theorem weightedHomogeneousComponent_smul {a : NilHeckeAlgebra R n} {d : ℤ}
     (ha : a ∈ gradedPiece R n d) (e : ℤ) (p : MvPolynomial (Fin n) R) :
     weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) e (a • p) =
       a • weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) (e - d) p := by
   let := weightedGradedAlgebra R (fun _ : Fin n ↦ (2 : ℤ))
-  have hhom : LinearMap.IsHomogeneous
-      ((polynomialRepresentation R n a).restrictScalars R)
-      (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
-      (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ))) d :=
-    LinearMap.isHomogeneous_def.mpr fun i p hp ↦ by
-      simpa only [LinearMap.restrictScalars_apply, mem_weightedHomogeneousSubmodule,
-        add_comm i d] using polynomialRepresentation_isWeightedHomogeneous ha hp
-  -- The decomposition uses the `decompose'` field of the weighted decomposition.
+  -- This identification follows `TauCeti.weightedHomogeneousComponent_demazure`.
   have hcomp (q : MvPolynomial (Fin n) R) (i : ℤ) :
       (DirectSum.decompose (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ))) q i :
         MvPolynomial (Fin n) R) = weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) i q :=
     weightedDecomposition.decompose'_apply R _ q i
-  have h := hhom.map_decompose (e - d) p
-  simpa only [sub_add_cancel, hcomp,
-    LinearMap.restrictScalars_apply, smul_eq_polynomialRepresentation] using h.symm
+  have h := DirectSum.map_decompose_shift
+    (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
+    (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
+    (DistribSMul.toAddMonoidHom _ a) (d + ·) (add_right_injective d)
+    (fun _ _ hp ↦ SetLike.GradedSMul.smul_mem ha hp) (e - d) p
+  simpa only [add_sub_cancel, hcomp, DistribSMul.toAddMonoidHom_apply] using h.symm
 
 end TauCeti.NilHeckeAlgebra
