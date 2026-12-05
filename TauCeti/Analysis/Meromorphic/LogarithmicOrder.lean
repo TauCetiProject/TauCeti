@@ -33,13 +33,7 @@ theorem MeromorphicAt.tendsto_log_norm_div_log_norm_sub
   have hlog := hg.continuousAt.norm.log (norm_ne_zero_iff.mpr hg0)
   have hden : Tendsto (fun z : 𝕜 ↦ Real.log ‖z - x‖)
       (𝓝[≠] x) atBot := by
-    have hsub : Tendsto (fun z : 𝕜 ↦ z - x) (𝓝[≠] x) (𝓝 0) := by
-      have hc : Continuous (fun z : 𝕜 ↦ z - x) := by fun_prop
-      simpa only [sub_self] using (hc.tendsto x).mono_left nhdsWithin_le_nhds
-    exact Real.tendsto_log_nhdsGT_zero.comp <|
-      tendsto_norm_nhdsNE_zero.comp (tendsto_nhdsWithin_iff.mpr ⟨hsub, by
-        filter_upwards [self_mem_nhdsWithin] with z hz
-        simpa only [Set.mem_compl_iff, Set.mem_singleton_iff, sub_ne_zero] using hz⟩)
+    exact Real.tendsto_log_nhdsGT_zero.comp (tendsto_norm_sub_self_nhdsNE x)
   have hlim := (hlog.mono_left nhdsWithin_le_nhds).div_atBot hden
   have h := hlim.const_add (n : ℝ)
   simp only [add_zero] at h
