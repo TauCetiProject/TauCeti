@@ -55,8 +55,9 @@ specialization to bundled smooth embeddings, used for geometric knot presentatio
 * `TauCeti.Diffeotopy.apply_mem_connectedComponent` and
   `preimage_timeSlice_connectedComponent`: every time slice maps each connected component of `M`
   onto itself.
-* `TauCeti.Diffeotopy.homotopic_final` and `homotopic_of_mul_final_eq`: the final diffeomorphism
-  is homotopic to the identity, so isotopic diffeomorphisms are homotopic.
+* `TauCeti.Diffeotopy.continuousMap_homotopic_id_final` and
+  `continuousMap_homotopic_of_mul_final_eq`: the final diffeomorphism is homotopic to the
+  identity, so isotopic diffeomorphisms are homotopic.
 * `TauCeti.Diffeotopy.comp_cylinderMap_of_semiconj`: a map intertwining two diffeotopies at every
   time intertwines their motions on the cylinders; `semiconj_symm_timeSlice_transDiffeomorph`
   is the instance `f⁻¹` for a conjugated diffeotopy.
@@ -554,21 +555,22 @@ theorem toAmbientIsotopy_final_apply (x : M) :
 
 /-- The final diffeomorphism of a diffeotopy is homotopic to the identity, through the motion
 `(t, x) ↦ Φ (t, x)`. -/
-theorem homotopic_final : (ContinuousMap.id M).Homotopic ⟨Φ.final, Φ.final.continuous⟩ := by
+theorem continuousMap_homotopic_id_final :
+    (ContinuousMap.id M).Homotopic ⟨Φ.final, Φ.final.continuous⟩ := by
   rw [show (⟨Φ.final, Φ.final.continuous⟩ : C(M, M)) = Φ.toAmbientIsotopy.final from
     ContinuousMap.ext fun x ↦ (Φ.toAmbientIsotopy_final_apply x).symm]
   exact ⟨Φ.toAmbientIsotopy.toHomotopy⟩
 
 /-- **Isotopic diffeomorphisms are homotopic.** If `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, then `ψ` is
 homotopic to `φ`, through `ψ ∘ Φ_t`. -/
-theorem homotopic_of_mul_final_eq {φ ψ : M ≃ₘ^n⟮J, J⟯ M} (h : ψ * Φ.final = φ) :
+theorem continuousMap_homotopic_of_mul_final_eq {φ ψ : M ≃ₘ^n⟮J, J⟯ M} (h : ψ * Φ.final = φ) :
     (⟨ψ, ψ.continuous⟩ : C(M, M)).Homotopic ⟨φ, φ.continuous⟩ := by
   have hφ : (⟨φ, φ.continuous⟩ : C(M, M)) =
       (⟨ψ, ψ.continuous⟩ : C(M, M)).comp ⟨Φ.final, Φ.final.continuous⟩ :=
     ContinuousMap.ext fun x ↦ by simp [← h]
   rw [hφ]
   conv_lhs => rw [← ContinuousMap.comp_id ⟨ψ, ψ.continuous⟩]
-  exact (ContinuousMap.Homotopic.refl _).comp Φ.homotopic_final
+  exact (ContinuousMap.Homotopic.refl _).comp Φ.continuousMap_homotopic_id_final
 
 /-- Forgetting smoothness commutes with composition of diffeotopies. -/
 @[simp]

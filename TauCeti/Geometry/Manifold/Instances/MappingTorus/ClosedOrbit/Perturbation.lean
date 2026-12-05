@@ -29,7 +29,7 @@ For a degree-one map `f` of a closed oriented surface, `ζ_f` is the homology de
 `mapRingHom_orbitZeta_eq_ofPowerSeries_reverse_charpoly_mul_inv_iff_of_homotopic`).
 A perturbation `ψ` with `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, such as `ψ = φ ∘ Φ₁⁻¹` for the final
 map `Φ₁` of a Hamiltonian isotopy, is homotopic to `φ`
-(`TauCeti.Diffeotopy.homotopic_of_mul_final_eq`), so `f = φ` applies.
+(`TauCeti.Diffeotopy.continuousMap_homotopic_of_mul_final_eq`), so `f = φ` applies.
 
 **The classes of the orbits.** The orbit zeta function of `ψ` before specialization is indexed by
 `H₁(Y_ψ; ℤ)`. When `ψ ∘ Φ₁ = φ`, the diffeomorphism `Y_φ ≃ Y_ψ` of mapping tori induced by `Φ`
