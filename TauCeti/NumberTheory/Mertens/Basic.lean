@@ -139,14 +139,6 @@ private theorem summable_mertensPrimeTail_term (x : ℝ) :
   (summable_prime_inv_sq_gt x).of_nonneg_of_le (mertensPrimeTail_term_nonneg x)
     (mertensPrimeTail_term_le_inv_sq x)
 
-/-- For `x > 0`, the tail of the positive quadratic Euler-product remainders
-`-log (1 - p⁻¹) - p⁻¹` over primes `p > x` is at most `4 / x`. -/
-theorem tsum_prime_neg_log_one_sub_inv_sub_inv_gt_le {x : ℝ} (hx : 0 < x) :
-    (∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) ≤
-      4 / x := by
-  exact ((summable_mertensPrimeTail_term x).tsum_le_tsum (mertensPrimeTail_term_le_inv_sq x)
-    (summable_prime_inv_sq_gt x)).trans (tsum_prime_inv_sq_gt_le hx)
-
 /-- The sum of the positive quadratic logarithmic remainders for primes strictly above `x`. -/
 noncomputable def mertensPrimeTail (x : ℝ) : ℝ :=
   ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
@@ -157,8 +149,15 @@ theorem mertensPrimeTail_def (x : ℝ) :
       ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0 :=
   (rfl)
 
+/-- For `x > 0`, the quadratic prime tail is at most `4 / x`. -/
+theorem mertensPrimeTail_le_four_div {x : ℝ} (hx : 0 < x) : mertensPrimeTail x ≤ 4 / x := by
+  rw [mertensPrimeTail_def]
+  exact ((summable_mertensPrimeTail_term x).tsum_le_tsum (mertensPrimeTail_term_le_inv_sq x)
+    (summable_prime_inv_sq_gt x)).trans (tsum_prime_inv_sq_gt_le hx)
+
 /-- The prime tail is strictly positive at every real cutoff. -/
 theorem mertensPrimeTail_pos (x : ℝ) : 0 < mertensPrimeTail x := by
+  rw [mertensPrimeTail_def]
   obtain ⟨p, hp, hpPrime⟩ := Nat.exists_infinite_primes (⌊x⌋₊ + 1)
   have hpx : x < (p : ℝ) := (Nat.lt_floor_add_one x).trans_le (by exact_mod_cast hp)
   have hterm := (summable_mertensPrimeTail_term x).le_tsum p
@@ -194,9 +193,13 @@ theorem mertensPrimeTail_lt_inv_sub_one {x : ℝ} (hx : 1 < x) :
         · exact le_rfl
         · positivity
       _ = ∑ n ∈ Ioc m (m + N), ((n : ℝ) ^ 2)⁻¹ := by
-        rw [← Icc_add_one_left_eq_Ioc, ← Ico_add_one_right_eq_Icc, Nat.add_right_comm m N 1,
-          sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
-        simp only [Nat.add_comm (m + 1)]
+        calc
+          _ = ∑ n ∈ Ico (m + 1) (N + (m + 1)), ((n : ℝ) ^ 2)⁻¹ := by
+            simpa only [range_eq_Ico, zero_add] using
+              sum_Ico_add' (fun n : ℕ ↦ ((n : ℝ) ^ 2)⁻¹) 0 N (m + 1)
+          _ = _ := by
+            have hshift : N + (m + 1) = m + N + 1 := by omega
+            rw [hshift, Ico_add_one_add_one_eq_Ioc]
       _ ≤ (m : ℝ)⁻¹ - ((m + N : ℕ) : ℝ)⁻¹ := sum_Ioc_inv_sq_le_sub hm.ne' (Nat.le_add_right m N)
       _ ≤ (m : ℝ)⁻¹ := sub_le_self _ hnonneg
   rw [← hs]
@@ -467,7 +470,7 @@ theorem exists_sum_sdiff_primesLE_inv_le {B : ℝ} (hB : 0 < B) :
 tail over primes `p > x`. -/
 private theorem sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail (x : ℝ) :
     (∑ p ∈ Nat.primesLE ⌊x⌋₊, (-Real.log (1 - (p : ℝ)⁻¹) - (p : ℝ)⁻¹)) +
-      (∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) =
+      mertensPrimeTail x =
       -∑' p : Nat.Primes, (Real.log (1 - ((p : ℕ) : ℝ)⁻¹) + ((p : ℕ) : ℝ)⁻¹) := by
   let r : ℕ → ℝ := fun n ↦ if n.Prime then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
   have hr_sum : Summable r :=
@@ -485,9 +488,8 @@ private theorem sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail (x : ℝ) :
   have hfin : ∑ p ∈ Nat.primesLE ⌊x⌋₊, r p =
       ∑ p ∈ Nat.primesLE ⌊x⌋₊, (-Real.log (1 - (p : ℝ)⁻¹) - (p : ℝ)⁻¹) :=
     sum_congr rfl fun p hp ↦ by simp [r, Nat.prime_of_mem_primesLE hp]
-  have htail : (∑' p : ↥(Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ, r p) =
-      ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0 := by
-    rw [tsum_subtype (Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ r]
+  have htail : (∑' p : ↥(Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ, r p) = mertensPrimeTail x := by
+    rw [tsum_subtype (Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ r, mertensPrimeTail_def]
     refine tsum_congr fun n ↦ ?_
     by_cases hn : n.Prime
     · have hmem : n ∈ (Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ ↔ x < (n : ℝ) := by
@@ -514,7 +516,7 @@ theorem mertens_log_error_eq_sub_tail (x : ℝ) :
         Real.log (Real.log x) - meisselMertensConstant) - mertensPrimeTail x := by
   have hrel := sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail x
   rw [sum_sub_distrib] at hrel
-  rw [mertensPrimeTail_def, meisselMertensConstant_def]
+  rw [meisselMertensConstant_def]
   linarith
 
 /-- **Logarithmic Euler-product form of Mertens's theorem, with an explicit constant.** For every
@@ -527,8 +529,7 @@ theorem abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le {x : ℝ} (hx : 
   have hlog : 0 < Real.log x := Real.log_pos (by linarith)
   -- The tail over primes `p > x` is at most `4 / x ≤ 2 / log x`, using `2 log x ≤ x`.
   have hTle : mertensPrimeTail x ≤ 2 / Real.log x := by
-    rw [mertensPrimeTail_def]
-    refine (tsum_prime_neg_log_one_sub_inv_sub_inv_gt_le hx0).trans ?_
+    refine (mertensPrimeTail_le_four_div hx0).trans ?_
     have h := Real.log_div_self_le_half hx0.le
     rw [div_le_iff₀ hx0] at h
     rw [div_le_div_iff₀ hx0 hlog]
