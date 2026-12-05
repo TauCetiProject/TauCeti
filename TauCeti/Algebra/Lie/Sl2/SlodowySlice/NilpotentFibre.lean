@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.AffineRestriction
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.Algebra.Lie.AdjointAction.InvariantZeroLocus
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 
 /-!
 # The nilpotent fibre of the Slodowy slice
@@ -188,9 +189,10 @@ function of positive degree vanishes at `e`. -/
 theorem basePointIdeal_isMaximal_iff {e f : L} :
     (basePointIdeal K e f).IsMaximal ↔
       ∀ p ∈ lieInvariants K L (Dual K L), algebraMapInv p = 0 → lift (Dual.eval K L e) p = 0 := by
+  -- The augmentation `algebraMapInv` is evaluation at the zero linear form.
   have hmax : (RingHom.ker (algebraMapInv :
       _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K)).IsMaximal :=
-    RingHom.ker_isMaximal_of_surjective _ (algebraMap_leftInverse _).surjective
+    isMaximal_ker_lift 0
   rw [← sliceConeIdeal_le_ker_algebraMapInv_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ hmax.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
     (by rwa [Ideal.mk_ker])⟩
@@ -211,8 +213,7 @@ theorem basePointIdeal_eq_top_iff {e f : L} :
   rw [← basePointIdeal_isMaximal_iff]
   refine ⟨fun h hm ↦ hm.ne_top h, fun h ↦ ?_⟩
   refine (Ideal.map_eq_top_or_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective
-    (RingHom.ker_isMaximal_of_surjective (algebraMapInv (R := K))
-      (algebraMap_leftInverse (Dual K (LinearMap.ker (ad K L f)))).surjective)).resolve_right h
+    (isMaximal_ker_lift 0)).resolve_right h
 
 end Field
 
