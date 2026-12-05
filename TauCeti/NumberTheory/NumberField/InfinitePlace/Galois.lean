@@ -82,6 +82,15 @@ theorem galEquivOfSubsingleton_symm_inv_smul [Subsingleton (InfinitePlace K)]
     (w.galEquivOfSubsingleton hw).symm (σ⁻¹ • w) = σ := by
   rw [← galEquivOfSubsingleton_apply w hw, Equiv.symm_apply_apply]
 
+/-- Acting on a place multiplies its Galois label on the right by the inverse of the
+acting automorphism. -/
+theorem galEquivOfSubsingleton_symm_smul [Subsingleton (InfinitePlace K)]
+    (w : InfinitePlace L) (hw : w.IsUnramified K) (σ : Gal(L/K)) (v : InfinitePlace L) :
+    (w.galEquivOfSubsingleton hw).symm (σ • v) = (w.galEquivOfSubsingleton hw).symm v * σ⁻¹ := by
+  obtain ⟨τ, rfl⟩ := (w.galEquivOfSubsingleton hw).surjective v
+  rw [Equiv.symm_apply_apply, galEquivOfSubsingleton_apply, smul_smul]
+  simpa only [mul_inv_rev, inv_inv] using w.galEquivOfSubsingleton_symm_inv_smul hw (τ * σ⁻¹)
+
 /-- The basepoint has Galois label `1`. -/
 @[simp]
 theorem galEquivOfSubsingleton_symm_self [Subsingleton (InfinitePlace K)]
