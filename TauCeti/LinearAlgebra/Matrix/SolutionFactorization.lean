@@ -12,6 +12,7 @@ import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.Order
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
@@ -66,10 +67,8 @@ theorem exists_mul_eq_and_map_dvd (f : A →+* B) {U U' : Matrix d d B} {Q : Mat
     (happrox : ∀ i j : d, ∃ (m : ℕ) (a : A) (w : B),
       f p ^ m * U i j = f a + f p ^ m * f (e * τ * t) * w) :
     ∃ L : Matrix d d A, Q * L = τ • (1 : Matrix d d A) ∧ Q.map f ∣ U := by
-  have hτ : (τ • (1 : Matrix d d A)).map f = f τ • (1 : Matrix d d B) := by
-    rw [Matrix.map_smul' f τ 1 (map_mul f), Matrix.map_one f (map_zero f) (map_one f)]
   have hUU'_eq : U * U' = f e • (τ • (1 : Matrix d d A)).map f := by
-    rw [hUU', map_mul, ← smul_smul, hτ]
+    rw [hUU', map_mul, ← smul_smul, Matrix.map_smul_one]
   obtain ⟨L, hL⟩ := hQ hUU'_eq
   choose k a w hka using happrox
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ∀ ij : d × d, k ij.fst ij.snd ≤ n := Finite.exists_le _
@@ -101,7 +100,7 @@ theorem exists_mul_eq_and_map_dvd (f : A →+* B) {U U' : Matrix d d B} {Q : Mat
     calc Q.map f * (f (t * e) • L.map f * W)
         = f (t * e) • ((Q * L).map f * W) := by
             rw [Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, Matrix.map_mul]
-      _ = f (t * e) • (f τ • W) := by rw [hL, hτ, Matrix.smul_mul, Matrix.one_mul]
+      _ = f (t * e) • (f τ • W) := by rw [hL, Matrix.map_smul_one, Matrix.smul_mul, Matrix.one_mul]
       _ = f (e * τ * t) • W := by
             rw [smul_smul]
             congr 1
@@ -111,6 +110,15 @@ theorem exists_mul_eq_and_map_dvd (f : A →+* B) {U U' : Matrix d d B} {Q : Mat
     rw [Matrix.mul_add, hQγ, hQLW, sub_add_cancel]⟩
 
 end ApproxDivisibility
+
+private theorem mul_map_eq_smul_map {d A B : Type*} [Fintype d] [Semiring A] [CommSemiring B]
+    (f : A →+* B) {φA : A →+* A} {φB : B →+* B} (hφ : ∀ a, φB (f a) = f (φA a))
+    {U Z : Matrix d d B} {Q C : Matrix d d A} {e : A} (hUZ : U * Z = f e • Q.map f) :
+    C.map f * (U * Z).map φB = f (φA e) • (C * Q.map φA).map f := by
+  have hcomm : (Q.map f).map φB = (Q.map φA).map f := by
+    rw [Matrix.map_map, Matrix.map_map]
+    exact congrArg Q.map (funext hφ)
+  rw [hUZ, Matrix.map_smul' φB _ _ (map_mul φB), hφ, hcomm, Matrix.mul_smul, ← Matrix.map_mul]
 
 section SpanningTransport
 
@@ -131,17 +139,14 @@ theorem exists_mul_map_eq_smul_of_spanning {A : Type*} [Semiring A] (iSA : S →
     (hspan : ∀ (x : d → A) (y : d → B), (∀ i, y i ∈ sB) → U *ᵥ y = f e • f ∘ x →
       ∃ s : d → S, Q *ᵥ (iSA ∘ s) = x) :
     ∃ M : Matrix d d S, Q * M.map iSA = r • (C * Q.map φA) := by
-  have hcomm : (Q.map f).map φB = (Q.map φA).map f := by
-    rw [Matrix.map_map, Matrix.map_map]
-    exact congrArg Q.map (funext hφ)
   have hact : U * (w • (F * Z.map φB)) = f e • (r • (C * Q.map φA)).map f := by
     calc U * (w • (F * Z.map φB))
         = w • ((U * F) * Z.map φB) := by rw [Matrix.mul_smul, Matrix.mul_assoc]
       _ = w • (C.map f * (U * Z).map φB) := by rw [← hU, Matrix.mul_assoc, Matrix.map_mul]
-      _ = (w * f (φA e)) • (C.map f * (Q.map φA).map f) := by
-            rw [hUZ, Matrix.map_smul' φB _ _ (map_mul φB), hφ, hcomm, Matrix.mul_smul, smul_smul]
+      _ = (w * f (φA e)) • (C * Q.map φA).map f := by
+            rw [mul_map_eq_smul_map f hφ hUZ, smul_smul]
       _ = f e • (r • (C * Q.map φA)).map f := by
-            rw [he, map_mul, ← smul_smul, ← Matrix.map_mul, Matrix.map_smul' f _ _ (map_mul f)]
+            rw [he, map_mul, ← smul_smul, Matrix.map_smul' f _ _ (map_mul f)]
   have hmem (j i : d) : (w • (F * Z.map φB)) i j ∈ sB :=
     mul_mem hw (Matrix.mul_apply_mem hF (fun k l ↦ hφB _ (hZ k l)) i j)
   have hcol (j : d) : ∃ s : d → S, Q *ᵥ (iSA ∘ s) = (r • (C * Q.map φA)).col j :=
@@ -190,16 +195,12 @@ theorem eq_smul_mul_map_of_map_eq_self {d A B : Type*} [Fintype d] [Semiring A]
     (he_reg : IsLeftRegular (f e)) (hUZ : U * Z = f e • Q.map f) (hZ : Z.map φB = Z)
     (hU : C.map f * U.map φB = U) (he : φA e = e * r) :
     Q = r • (C * Q.map φA) := by
-  have hcomm : (Q.map f).map φB = (Q.map φA).map f := by
-    rw [Matrix.map_map, Matrix.map_map]
-    exact congrArg Q.map (funext hφ)
   have hact : f e • Q.map f = f e • (r • (C * Q.map φA)).map f := by
     calc f e • Q.map f = U * Z := hUZ.symm
       _ = C.map f * (U * Z).map φB := by rw [Matrix.map_mul, hZ, ← Matrix.mul_assoc, hU]
-      _ = f (φA e) • (C.map f * (Q.map φA).map f) := by
-            rw [hUZ, Matrix.map_smul' φB _ _ (map_mul φB), hφ, hcomm, Matrix.mul_smul]
+      _ = f (φA e) • (C * Q.map φA).map f := mul_map_eq_smul_map f hφ hUZ
       _ = f e • (r • (C * Q.map φA)).map f := by
-            rw [he, map_mul, ← smul_smul, ← Matrix.map_mul, Matrix.map_smul' f _ _ (map_mul f)]
+            rw [he, map_mul, ← smul_smul, Matrix.map_smul' f _ _ (map_mul f)]
   exact Matrix.ext fun i j ↦ hf (he_reg (congrFun (congrFun hact i) j))
 
 end RingHom

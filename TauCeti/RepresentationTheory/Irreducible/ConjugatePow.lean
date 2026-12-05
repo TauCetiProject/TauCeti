@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
-public import TauCeti.LinearAlgebra.Matrix.Spanning.Basic
+public import TauCeti.LinearAlgebra.Matrix.Spanning
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Group.Semiconj
 
