@@ -8,9 +8,6 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
 public import TauCeti.GroupTheory.Perm.Inversion
 public import Mathlib.Algebra.Polynomial.Laurent
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
-
-import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Lusztig's form on words, by counting permutations
@@ -25,26 +22,27 @@ The weight of `w` is the product of `χ` over the colours of its inversions, rea
 word. In particular `B(θ_𝐢, θ_𝐣)` vanishes unless `𝐣` is a rearrangement of `𝐢`, and for a
 single colour `i` each permutation contributes `χ i i` to the power of its number of inversions.
 
-For a symmetrizable Cartan datum with symmetrized matrix `(αᵢ, αⱼ) = dᵢaᵢⱼ` and the bicharacter
-`χ(αᵢ, αⱼ) = q^(-(αᵢ, αⱼ))` over `R[q, q⁻¹]`, the weight of `w` is `q` raised to
-`-∑ (α_(i_a), α_(i_b))` over the inversions `a < b` of `w`. This is the degree of the
-quiver Hecke crossing `ψ_w e(𝐢)`, so the formula identifies Lusztig's form on words with the
-generating function of crossing degrees used to compare it with graded dimensions of
-Khovanov–Lauda–Rouquier algebras.
+For a bicharacter `χ(αᵢ, αⱼ) = q^(M i j)` over `R[q, q⁻¹]` given by an integer matrix `M`, the
+weight of `w` is `q` raised to `∑ M(i_a, i_b)` over the inversions `a < b` of `w`. For a
+symmetrizable Cartan datum and `M = -(αᵢ, αⱼ) = -dᵢaᵢⱼ` (`TauCeti.SymmetrizableDatum`'s
+`symmetrizedMatrix`, negated), this exponent is the degree of the quiver Hecke crossing
+`ψ_w e(𝐢)`, so the formula identifies Lusztig's form on words with the generating function of
+crossing degrees used to compare it with graded dimensions of Khovanov–Lauda–Rouquier algebras.
 
 The proof splits off the first letter: `B(θᵢ y, z) = B(y, Lᵢ z)`, and the left skew derivative
 `Lᵢ` removes a letter `i` from a word, weighted by `χ` against the letters before it
-(`TauCeti.freeRemove_ofFn_prod`). On the permutation side this is the decomposition of a
+(`TauCeti.freeRemove_prod_ofFn`). On the permutation side this is the decomposition of a
 permutation by the image of its first position (`Equiv.Perm.consFin`).
 
 ## Main results
 
-* `TauCeti.freeRemove_ofFn_prod`: `Lₖ θ_𝐣 = ∑_(p, j_p = k) (∏_(c < p) χ(k, j_c)) θ_(𝐣 ∖ p)`.
-* `TauCeti.freePairing_ofFn_prod`: the form on words as a weighted count of permutations.
-* `TauCeti.freePairing_ofFn_prod_eq_zero`: words with no rearrangement between them are
+* `TauCeti.freePairing_prod_ofFn_prod_ofFn`: the form on words as a weighted count of
+  permutations.
+* `TauCeti.freePairing_prod_ofFn_prod_ofFn_eq_zero`: words with no rearrangement between them are
   orthogonal.
-* `TauCeti.freePairing_T_neg_symmetrizedMatrix_ofFn_prod`: the case of the bicharacter
-  `q^(-(αᵢ, αⱼ))` of a symmetrizable Cartan datum, with exponents summed over inversions.
+* `TauCeti.freePairing_T_prod_ofFn_prod_ofFn`: the case of a bicharacter `q^(M i j)` given by an
+  integer matrix, with exponents summed over inversions; for a symmetrizable Cartan datum take
+  `M = -(αᵢ, αⱼ)`.
 
 ## References
 
@@ -65,39 +63,17 @@ open FreeAlgebra Finset Equiv LaurentPolynomial
 
 variable {R I : Type*} [CommSemiring R] [DecidableEq I] (χ : I → I → R)
 
-/-- The left skew derivative of a word removes one occurrence of its letter, weighted by `χ`
-against the letters before it: `Lₖ θ_𝐣 = ∑_(p, j_p = k) (∏_(c < p) χ(k, j_c)) θ_(𝐣 ∖ p)`. -/
-theorem freeRemove_ofFn_prod (k : I) {n : ℕ} (j : Fin (n + 1) → I) :
-    freeRemove χ k (List.ofFn fun a ↦ ι R (j a)).prod =
-      ∑ p, (if k = j p then ∏ c ∈ Iio p, χ k (j c) else 0) •
-        (List.ofFn fun a ↦ ι R (p.removeNth j a)).prod := by
-  induction n with
-  | zero =>
-    have h0 : Iio (0 : Fin 1) = ∅ := by ext c; simp
-    simp [h0]
-  | succ n ih =>
-    rw [List.ofFn_succ, List.prod_cons, freeRemove_ι_mul, ih, Finset.mul_sum, Finset.smul_sum]
-    conv_rhs => rw [Fin.sum_univ_succ]
-    congr 1
-    · have h0 : Iio (0 : Fin (n + 2)) = ∅ := by ext c; simp
-      simp only [h0, prod_empty, Fin.removeNth_zero]
-      split_ifs <;> simp [Fin.tail]
-    · refine sum_congr rfl fun p _ ↦ ?_
-      rw [Fin.prod_Iio_succ, List.ofFn_succ, List.prod_cons, mul_smul_comm, smul_smul]
-      simp only [Fin.removeNth_apply, Fin.succ_succAbove_zero, Fin.succ_succAbove_succ]
-      split_ifs <;> simp [mul_comm]
-
 /-- **Lusztig's form on words.** The form pairs two words by counting the permutations `w`
 with `𝐣 ∘ w = 𝐢`, each weighted by the product of `χ(i_a, i_b)` over its inversions
 `a < b`, `w b < w a`. -/
-theorem freePairing_ofFn_prod {n : ℕ} (i j : Fin n → I) :
+theorem freePairing_prod_ofFn_prod_ofFn {n : ℕ} (i j : Fin n → I) :
     freePairing χ (List.ofFn fun a ↦ ι R (i a)).prod (List.ofFn fun a ↦ ι R (j a)).prod =
       ∑ w : Perm (Fin n) with ∀ a, j (w a) = i a,
         ∏ p ∈ univ.inversions w, χ (i p.1) (i p.2) := by
   induction n with
   | zero => simp [Finset.filter_true_of_mem, Finset.univ_unique]
   | succ n ih =>
-    rw [List.ofFn_succ, List.prod_cons, freePairing_ι_mul_left, freeRemove_ofFn_prod, map_sum]
+    rw [List.ofFn_succ, List.prod_cons, freePairing_ι_mul_left, freeRemove_prod_ofFn, map_sum]
     simp only [map_smul, smul_eq_mul, ih, sum_filter, Finset.mul_sum]
     rw [← (Perm.consFinEquiv n).sum_comp, Fintype.sum_prod_type]
     refine sum_congr rfl fun p _ ↦ sum_congr rfl fun π _ ↦ ?_
@@ -106,40 +82,40 @@ theorem freePairing_ofFn_prod {n : ℕ} (i j : Fin n → I) :
     by_cases hp : j p = i 0
     · by_cases hπ : ∀ a, p.removeNth j (π a) = i a.succ
       · -- Both sides count `consFin p π`: read its weights off `𝐣` and split the first position.
-        have hπ' : ∀ a, j (p.succAbove (π a)) = i a.succ := hπ
+        simp only [Fin.removeNth_apply] at hπ
         have hw : ∀ a, i a = j (Perm.consFin p π a) := by
           intro a
           cases a using Fin.cases with
           | zero => simp [hp]
-          | succ a => simp [hπ' a]
+          | succ a => simp [hπ a]
         have hsplit := Perm.prod_univ_inversions_consFin p π fun x y ↦ χ (j x) (j y)
         simp [hw, hsplit, Fin.removeNth_apply]
-      · have hπ' : ¬∀ a, j (p.succAbove (π a)) = i a.succ := hπ
-        simp [hπ, hπ']
+      · simp only [Fin.removeNth_apply] at hπ
+        simp [Fin.removeNth_apply, hπ]
     · simp [hp, Ne.symm hp]
 
 /-- Two words that are not rearrangements of each other are orthogonal for Lusztig's form. -/
-theorem freePairing_ofFn_prod_eq_zero {n : ℕ} {i j : Fin n → I}
+theorem freePairing_prod_ofFn_prod_ofFn_eq_zero {n : ℕ} {i j : Fin n → I}
     (h : ∀ w : Perm (Fin n), ∃ a, j (w a) ≠ i a) :
     freePairing χ (List.ofFn fun a ↦ ι R (i a)).prod (List.ofFn fun a ↦ ι R (j a)).prod = 0 := by
-  rw [freePairing_ofFn_prod]
+  rw [freePairing_prod_ofFn_prod_ofFn]
   refine sum_eq_zero fun w hw ↦ ?_
   obtain ⟨a, ha⟩ := h w
   exact absurd ((mem_filter.mp hw).2 a) ha
 
-/-- **The form on words for a symmetrizable Cartan datum.** For the bicharacter
-`χ(αᵢ, αⱼ) = q^(-(αᵢ, αⱼ))` over `R[q, q⁻¹]`, a permutation `w` with `𝐣 ∘ w = 𝐢` contributes
-`q` to the power `-∑ (α_(i_a), α_(i_b))`, the sum over the inversions `a < b` of `w`. -/
-theorem freePairing_T_neg_symmetrizedMatrix_ofFn_prod (A : SymmetrizableDatum I) {n : ℕ}
-    (i j : Fin n → I) :
-    freePairing (fun i j ↦ (LaurentPolynomial.T (-A.symmetrizedMatrix i j) : R[T;T⁻¹]))
+/-- **The form on words for an integer bicharacter.** For the bicharacter `χ(αᵢ, αⱼ) = q^(M i j)`
+over `R[q, q⁻¹]`, a permutation `w` with `𝐣 ∘ w = 𝐢` contributes `q` to the power
+`∑ M(i_a, i_b)`, the sum over the inversions `a < b` of `w`. For a symmetrizable Cartan datum,
+`M = -(αᵢ, αⱼ)` makes this exponent the degree of the quiver Hecke crossing `ψ_w e(𝐢)`. -/
+theorem freePairing_T_prod_ofFn_prod_ofFn (M : I → I → ℤ) {n : ℕ} (i j : Fin n → I) :
+    freePairing (fun i j ↦ (LaurentPolynomial.T (M i j) : R[T;T⁻¹]))
         (List.ofFn fun a ↦ ι R[T;T⁻¹] (i a)).prod (List.ofFn fun a ↦ ι R[T;T⁻¹] (j a)).prod =
       ∑ w : Perm (Fin n) with ∀ a, j (w a) = i a,
-        LaurentPolynomial.T (-∑ p ∈ univ.inversions w, A.symmetrizedMatrix (i p.1) (i p.2)) := by
-  rw [freePairing_ofFn_prod]
+        LaurentPolynomial.T (∑ p ∈ univ.inversions w, M (i p.1) (i p.2)) := by
+  rw [freePairing_prod_ofFn_prod_ofFn]
   refine sum_congr rfl fun w _ ↦ ?_
   induction univ.inversions w using Finset.cons_induction with
   | empty => simp [LaurentPolynomial.T_zero]
-  | cons a s ha ih => rw [prod_cons, sum_cons, neg_add, LaurentPolynomial.T_add, ih]
+  | cons a s ha ih => rw [prod_cons, sum_cons, LaurentPolynomial.T_add, ih]
 
 end TauCeti
