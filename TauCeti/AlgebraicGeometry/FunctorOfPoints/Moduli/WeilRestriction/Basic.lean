@@ -324,6 +324,18 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type*) [CommRing T] [Al
         (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).snd := by
   simp [dualNumberAffineLineHomEquiv]
 
+/-- A point `t = t₀ + t₁ε` of the Weil restriction of the affine line is a unit exactly when
+`t₀` is. -/
+lemma isUnit_dualNumberAffineLineHomEquiv_apply_X_iff (T : Type*) [CommRing T] [Algebra A T]
+    (g : MvPolynomial (Fin 2) A →ₐ[A] T) :
+    IsUnit (dualNumberAffineLineHomEquiv A T g Polynomial.X) ↔
+      IsUnit (g (MvPolynomial.X 0)) := by
+  rw [dualNumberAffineLineHomEquiv_apply_X, ← (MulEquiv.isUnit_map
+    ((Algebra.TensorProduct.comm A A[ε] T).trans
+      (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T)).toMulEquiv),
+    TrivSqZeroExt.isUnit_iff_isUnit_fst]
+  simp
+
 variable {A} in
 /-- `dualNumberAffineLineHomEquiv` is natural in the `A`-algebra `T`. -/
 lemma dualNumberAffineLineHomEquiv_comp {T T' : Type*} [CommRing T] [Algebra A T]
