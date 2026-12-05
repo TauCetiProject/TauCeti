@@ -72,7 +72,7 @@ namespace TauCeti.Floer
 
 /-- The angle of `TauCeti.Floer.pairOfPantsOutputRotation` at `(s, t)`. -/
 private def outputRotationAngle (z : ℝ × ℝ) : ℝ :=
-  -(π / 2) - 2 * π * ((1 - smoothTransition z.1) * coreLoopParam z.2 +
+  -(π / 2) - 2 * π * ((1 - smoothTransition z.1) * pairOfPantsCoreLoopParam z.2 +
     smoothTransition z.1 * (z.2 - 1 / 4))
 
 /-- The **rotation of the output loop** of the pair of pants: a smooth cylinder in the output
@@ -83,7 +83,7 @@ the end chart of the output end at height `0`
 (`TauCeti.Floer.pairOfPantsOutputRotation_mk_of_one_le`). In between it moves the point from
 which the circle is seen from `1/2` to `0`, and the angle from that of the core chart to `-2π t`. -/
 def pairOfPantsOutputRotation (z : ℝ × ℝ) : ℝ × ℝ :=
-  outputRayPoint (1 - smoothTransition z.1) (outputRotationAngle z)
+  pairOfPantsOutputRayPoint (1 - smoothTransition z.1) (outputRotationAngle z)
 
 /-- The ray through the moving centre meets the output circle transversely. -/
 private theorem outputRotation_discriminant_pos (z : ℝ × ℝ) :
@@ -98,24 +98,25 @@ private theorem outputRotation_discriminant_pos (z : ℝ × ℝ) :
 /-- The rotation of the output loop runs through the circle `x² + y² = 4`. -/
 private theorem pairOfPantsOutputRotation_sq_add_sq (z : ℝ × ℝ) :
     (pairOfPantsOutputRotation z).1 ^ 2 + (pairOfPantsOutputRotation z).2 ^ 2 = 4 :=
-  outputRayPoint_sq_add_sq (outputRotation_discriminant_pos z).le
+  pairOfPantsOutputRayPoint_sq_add_sq (outputRotation_discriminant_pos z).le
 
 /-- The rotation of the output loop is `1`-periodic in its second variable. -/
 @[simp]
 theorem pairOfPantsOutputRotation_apply_add_one (s t : ℝ) :
     pairOfPantsOutputRotation (s, t + 1) = pairOfPantsOutputRotation (s, t) := by
   have h : outputRotationAngle (s, t + 1) = outputRotationAngle (s, t) - 2 * π := by
-    simp only [outputRotationAngle, coreLoopParam_add_one]
+    simp only [outputRotationAngle, pairOfPantsCoreLoopParam_add_one]
     ring
   rw [pairOfPantsOutputRotation, pairOfPantsOutputRotation, h]
-  exact (periodic_outputRayPoint _).sub_eq _
+  exact (periodic_pairOfPantsOutputRayPoint _).sub_eq _
 
 /-- The rotation of the output loop is smooth. -/
 theorem contDiff_pairOfPantsOutputRotation {n : ℕ∞} :
     ContDiff ℝ n pairOfPantsOutputRotation := by
-  have hτ := contDiff_coreLoopParam (m := n)
+  have hτ := contDiff_pairOfPantsCoreLoopParam (m := n)
   have hθ : ContDiff ℝ n outputRotationAngle := by unfold outputRotationAngle; fun_prop
-  exact contDiff_outputRayPoint (by fun_prop) hθ fun z ↦ (outputRotation_discriminant_pos z).ne'
+  exact contDiff_pairOfPantsOutputRayPoint (by fun_prop) hθ fun z ↦
+    (outputRotation_discriminant_pos z).ne'
 
 /-- The rotation of the output loop runs through the circle `‖w‖ = 2`. -/
 theorem norm_symm_pairOfPantsOutputRotation (z : ℝ × ℝ) :
@@ -133,7 +134,7 @@ theorem pairOfPantsOutputRotation_mem_thricePuncturedSphereReal (z : ℝ × ℝ)
 output loop of the core chart. -/
 theorem pairOfPantsOutputRotation_mk_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
     pairOfPantsOutputRotation (s, t) = pairOfPantsCoreChart (1, t) := by
-  rw [pairOfPantsCoreChart_mk_one_eq_outputRayPoint, pairOfPantsOutputRotation,
+  rw [pairOfPantsCoreChart_mk_one_eq_pairOfPantsOutputRayPoint, pairOfPantsOutputRotation,
     outputRotationAngle]
   simp only [smoothTransition.zero_of_nonpos hs, sub_zero, one_mul, zero_mul, add_zero]
 
@@ -142,7 +143,7 @@ chart of the output end at height `0`, the loop `t ↦ 2 e^{-2π i t}`. -/
 theorem pairOfPantsOutputRotation_mk_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
     pairOfPantsOutputRotation (s, t) = endChart Puncture.inf (0, t) := by
   rw [pairOfPantsOutputRotation, outputRotationAngle, smoothTransition.one_of_one_le hs, sub_self,
-    outputRayPoint_zero, endChart_mk, Puncture.cylindricalEndLift_inf]
+    pairOfPantsOutputRayPoint_zero, endChart_mk, Puncture.cylindricalEndLift_inf]
   congr 3
   push_cast
   ring
