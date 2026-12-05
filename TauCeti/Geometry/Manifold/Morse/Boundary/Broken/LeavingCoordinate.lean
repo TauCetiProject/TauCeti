@@ -92,18 +92,9 @@ theorem mvfderiv_apply_negativeCoord_toChart_flow {a : ℝ} {y : M}
     (v : TangentSpace 𝓘(ℝ, E) y) :
     mvfderiv 𝓘(ℝ, E) (fun y ↦ ℓ (φq.negativeCoord (φq.toChart (hX.flow a y)))) y v =
       ℓ (φq.negativeCoord (mvfderiv 𝓘(ℝ, E) (φq.toChart ∘ hX.flow a) y v)) := by
-  set L : E →L[ℝ] ℝ := (ℓ ∘ₗ φq.negativeCoord).toContinuousLinearMap
-  have hL : (fun y ↦ ℓ (φq.negativeCoord (φq.toChart (hX.flow a y)))) =
-      L ∘ (φq.toChart ∘ hX.flow a) := rfl
   have hG := (hX.contMDiffAt_toChart_comp_flow (φ := φq) hy).mdifferentiableAt (by simp)
-  rw [hL, mvfderiv_comp_apply y L.mdifferentiableAt hG]
-  simp only [mvfderiv_eq_fderiv, L.fderiv, ContinuousLinearMap.comp_apply,
-    mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
-    NormedSpace.fromTangentSpace_apply]
-  -- The argument lies in `TangentSpace 𝓘(ℝ, E) _`, which is `E` only by definition, so `simp`
-  -- does not apply `Function.comp_apply` to it.
-  simp only [L, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp]
-  exact Function.comp_apply
+  simpa only [Function.comp_def, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply] using
+    (ℓ ∘ₗ φq.negativeCoord).toContinuousLinearMap.mvfderiv_comp_apply hG v
 
 variable (hφp : ∀ y ∈ φp.toChart.source,
     φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
