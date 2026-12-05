@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Prod.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Group
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
-import all TauCeti.Geometry.Manifold.Instances.MappingTorus
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
@@ -36,12 +35,12 @@ quotient map (`TauCeti.SmoothMappingTorus.mfderiv_uncurry_mk_mgradient`): it has
 along `∂_t`.
 Hence
 
-* for every negative gradient trajectory `γ` of `h` on `M` and every `t`, the curve
-  `σ ↦ [t, γ σ]` is a negative gradient trajectory of `h_Y` on `Y`
-  (`TauCeti.SmoothMappingTorus.isMIntegralCurve_mk_neg_mgradient_lift`);
-* every negative gradient trajectory of `h_Y` stays in one fibre of the projection `Y → ℝ / ℤ`: its
-  coordinate `t` is constant
-  (`TauCeti.SmoothMappingTorus.proj_eq_of_isMIntegralCurve_neg_mgradient_lift`).
+* for every negative gradient trajectory `γ` of `h` on `M` (over any time set) and every `t`, the
+  curve `σ ↦ [t, γ σ]` is a negative gradient trajectory of `h_Y` on `Y`
+  (`TauCeti.SmoothMappingTorus.isMIntegralCurveOn_mk_neg_mgradient_liftOfInvariant`);
+* every negative gradient trajectory of `h_Y` over an open preconnected time set stays in one fibre
+  of the projection `Y → ℝ / ℤ`: its coordinate `t` is constant
+  (`TauCeti.SmoothMappingTorus.proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant`).
 
 These are the trajectory computations of Morse–Bott functions on mapping tori, such as `cos θ` on
 the Klein bottle, the mapping torus of complex conjugation of the circle, and `z + ε cos θ` on the
@@ -62,10 +61,11 @@ read fibrewise from trajectories on `M`.
 * `TauCeti.SmoothMappingTorus.eq_productMetric`: `productMetric` is the only metric with this
   property.
 * `TauCeti.SmoothMappingTorus.mfderiv_uncurry_mk_mgradient`: the gradient of an induced function.
-* `TauCeti.SmoothMappingTorus.mfderiv_proj_mgradient_lift`: it is vertical.
-* `TauCeti.SmoothMappingTorus.isMIntegralCurve_mk_neg_mgradient_lift`,
-  `TauCeti.SmoothMappingTorus.proj_eq_of_isMIntegralCurve_neg_mgradient_lift`: negative gradient
-  trajectories on the fibres.
+* `TauCeti.SmoothMappingTorus.mfderiv_proj_mgradient_liftOfInvariant`: it is vertical.
+* `TauCeti.SmoothMappingTorus.isMIntegralCurveOn_mk_neg_mgradient_liftOfInvariant`,
+  `TauCeti.SmoothMappingTorus.proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant`, and
+  their global versions for curves defined for all time: negative gradient trajectories on the
+  fibres.
 
 ## References
 
@@ -86,14 +86,6 @@ namespace TauCeti.SmoothMappingTorus
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The identification `Cover.ofProd` of `ℝ × M` with `Cover φ`, a type synonym of
-`ℝ × M`, is the identity. The public API of `TauCeti.Geometry.Manifold.Instances.MappingTorus`
-does not state this (`Cover.ofProd` is not exposed), so it is read off the definition through
-`import all`; the proofs below use the identification only through this lemma. -/
-private theorem ofProd_apply {n : ℕ∞ω} (φ : M ≃ₘ^n⟮I, I⟯ M) (p : ℝ × M) :
-    Cover.ofProd φ p = p :=
-  (rfl)
 
 /-! ### The metric `dt² + g` -/
 
@@ -135,7 +127,7 @@ private theorem prodMetric_inner_mfderiv_smul (k : Multiplicative ℤ) (z : Cove
   have hψ : (fun z : Cover Φ.toDiffeomorph ↦ k • z) = ⇑ψ := by
     funext z
     obtain ⟨⟨t, x⟩, rfl⟩ := (Cover.ofProd Φ.toDiffeomorph).surjective z
-    rw [Cover.smul_ofProd, ofProd_apply, ofProd_apply]
+    rw [Cover.smul_ofProd, Cover.ofProd_apply, Cover.ofProd_apply]
     simp only [ψ, RiemannianIsometry.prodCongr_apply, AffineIsometryEquiv.coe_toRiemannianIsometry,
       AffineIsometryEquiv.coe_vaddConst, vadd_eq_add, ← RiemannianIsometry.toDiffeomorph_zpow,
       RiemannianIsometry.coe_toDiffeomorph]
@@ -166,8 +158,8 @@ theorem productMetric_inner_mfderiv_uncurry_mk (t : ℝ) (x : M)
   -- The quotient map `ℝ × M → Y` is the orbit projection of the cover, read through `ofProd`.
   have h : uncurry (mk Φ.toDiffeomorph) =
       Quotient.mk (MulAction.orbitRel (Multiplicative ℤ) (Cover Φ.toDiffeomorph)) :=
-    funext fun (t, x) ↦ by rw [uncurry_apply_pair, mk_def, ofProd_apply]
-  rw [h, mk_def, ofProd_apply]
+    funext fun (t, x) ↦ by rw [uncurry_apply_pair, mk_def, Cover.ofProd_apply]
+  rw [h, mk_def, Cover.ofProd_apply]
   exact ((prodMetric Φ).quotient_inner_mfderiv _ (t, x) v w).trans (prodMetric_inner Φ _ v w)
 
 /-- **The quotient map is a local Riemannian isometry** from the product metric `dt² + g` on
@@ -244,7 +236,7 @@ theorem mfderiv_uncurry_mk_mgradient
 
 /-- **The gradient of an induced function is vertical.** Its image under the differential of the
 projection `Y → ℝ / ℤ` vanishes. -/
-theorem mfderiv_proj_mgradient_lift
+theorem mfderiv_proj_mgradient_liftOfInvariant
     (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
     (hd : ContMDiff I 𝓘(ℝ) 1 h) (z : SmoothMappingTorus φ) :
     mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) z
@@ -254,32 +246,57 @@ theorem mfderiv_proj_mgradient_lift
   exact mfderiv_proj_mfderiv_uncurry_mk φ t x 0 _
 
 /-- **Negative gradient trajectories in the fibres.** For every negative gradient trajectory `γ` of
-`h` on `M` and every `t`, the curve `σ ↦ [t, γ σ]` is a negative gradient trajectory of the induced
-function `[t, x] ↦ h x` on the mapping torus. -/
-theorem isMIntegralCurve_mk_neg_mgradient_lift
+`h` on `M` over a time set `s` and every `t`, the curve `σ ↦ [t, γ σ]` is a negative gradient
+trajectory over `s` of the induced function `[t, x] ↦ h x` on the mapping torus. -/
+theorem isMIntegralCurveOn_mk_neg_mgradient_liftOfInvariant
     (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
-    (hd : ContMDiff I 𝓘(ℝ) 1 h) (t : ℝ) {γ : ℝ → M} (hγ : IsMIntegralCurve γ (-mgradient I h)) :
-    IsMIntegralCurve (fun σ ↦ mk φ t (γ σ))
-      (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)) := by
-  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ ⊢
+    (hd : ContMDiff I 𝓘(ℝ) 1 h) (t : ℝ) {γ : ℝ → M} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ (-mgradient I h) s) :
+    IsMIntegralCurveOn (fun σ ↦ mk φ t (γ σ))
+      (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)) s := by
   refine hγ.map_of_mfderiv_eq (f := mk φ t)
     (fun σ _ ↦ (contMDiff_mk φ t (γ σ)).mdifferentiableAt (by simp)) fun σ _ ↦ ?_
   rw [Pi.neg_apply, map_neg, mfderiv_mk_apply φ (by simp), Pi.neg_apply,
     mfderiv_uncurry_mk_mgradient hh hY hd]
 
+/-- **Negative gradient trajectories in the fibres.** For every negative gradient trajectory `γ` of
+`h` on `M` and every `t`, the curve `σ ↦ [t, γ σ]` is a negative gradient trajectory of the induced
+function `[t, x] ↦ h x` on the mapping torus. -/
+theorem isMIntegralCurve_mk_neg_mgradient_liftOfInvariant
+    (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
+    (hd : ContMDiff I 𝓘(ℝ) 1 h) (t : ℝ) {γ : ℝ → M} (hγ : IsMIntegralCurve γ (-mgradient I h)) :
+    IsMIntegralCurve (fun σ ↦ mk φ t (γ σ))
+      (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)) :=
+  isMIntegralCurve_iff_isMIntegralCurveOn.2 <|
+    isMIntegralCurveOn_mk_neg_mgradient_liftOfInvariant hh hY hd t
+      (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ)
+
+/-- **Negative gradient trajectories keep `t` constant.** Every negative gradient trajectory of
+the induced function `[t, x] ↦ h x` on the mapping torus over an open preconnected time set `s`
+stays in one fibre of the projection `Y → ℝ / ℤ`. -/
+theorem proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant
+    (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
+    (hd : ContMDiff I 𝓘(ℝ) 1 h) {Γ : ℝ → SmoothMappingTorus φ} {s : Set ℝ}
+    (hΓ : IsMIntegralCurveOn Γ (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)) s)
+    (hs : IsOpen s) (hs' : IsPreconnected s) {σ σ' : ℝ} (hσ : σ ∈ s) (hσ' : σ' ∈ s) :
+    proj φ (Γ σ) = proj φ (Γ σ') :=
+  hΓ.apply_eq_of_mfderiv_apply_eq_zero hs hs'
+    (fun r _ ↦ (contMDiff_proj φ (Γ r)).mdifferentiableAt (by simp))
+    (fun r _ ↦ by
+      rw [Pi.neg_apply, map_neg, mfderiv_proj_mgradient_liftOfInvariant hh hY hd, neg_zero])
+    hσ' hσ
+
 /-- **Negative gradient trajectories keep `t` constant.** Every negative gradient trajectory of
 the induced function `[t, x] ↦ h x` on the mapping torus stays in one fibre of the projection
 `Y → ℝ / ℤ`. -/
-theorem proj_eq_of_isMIntegralCurve_neg_mgradient_lift
+theorem proj_eq_of_isMIntegralCurve_neg_mgradient_liftOfInvariant
     (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
     (hd : ContMDiff I 𝓘(ℝ) 1 h) {Γ : ℝ → SmoothMappingTorus φ}
-    (hΓ : IsMIntegralCurve Γ
-      (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)))
+    (hΓ : IsMIntegralCurve Γ (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)))
     (σ σ' : ℝ) : proj φ (Γ σ) = proj φ (Γ σ') :=
-  ((isMIntegralCurve_iff_isMIntegralCurveOn.1 hΓ).apply_eq_of_mfderiv_apply_eq_zero isOpen_univ
-    isPreconnected_univ (fun s _ ↦ (contMDiff_proj φ (Γ s)).mdifferentiableAt (by simp))
-    (fun s _ ↦ by rw [Pi.neg_apply, map_neg, mfderiv_proj_mgradient_lift hh hY hd, neg_zero])
-    (mem_univ σ') (mem_univ σ))
+  proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant hh hY hd
+    (isMIntegralCurve_iff_isMIntegralCurveOn.1 hΓ) isOpen_univ isPreconnected_univ
+    (mem_univ σ) (mem_univ σ')
 
 end Gradient
 
