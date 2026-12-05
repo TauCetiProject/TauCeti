@@ -100,6 +100,7 @@ theorem isMildSolutionOn_iff {b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ �
 namespace IsEvolutionFamily
 
 /-- The solution operator over an interval of length zero fixes every vector. -/
+@[simp]
 theorem apply_self_apply (hU : IsEvolutionFamily U) (t : ℝ) (v : E) : U t t v = v := by
   rw [hU.apply_self, one_apply_eq_self]
 

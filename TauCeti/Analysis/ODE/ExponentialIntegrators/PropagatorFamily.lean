@@ -66,9 +66,9 @@ theorem _root_.MeasureTheory.LocallyIntegrable.isEvolutionFamily_exp_integral_sm
     (hp.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
   refine ⟨fun t ↦ ?_, fun s r t _ _ ↦ ?_, fun v ↦ ?_⟩
   · rw [integral_same, Real.exp_zero, one_smul]
-  · rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, ContinuousLinearMap.one_def,
-      ContinuousLinearMap.id_comp, smul_smul, ← Real.exp_add, add_comm,
-      integral_add_adjacent_intervals (hi s r) (hi r t)]
+  · rw [← integral_add_adjacent_intervals (hi s r) (hi r t)]
+    ext v
+    simp [smul_smul, Real.exp_add]
   · -- `∫ r in s..t, p r` is a difference of values of the primitive `t ↦ ∫ r in 0..t, p r`.
     have hprim : Continuous fun t ↦ ∫ r in (0 : ℝ)..t, p r :=
       continuous_primitive (fun _ _ ↦ hi _ _) 0

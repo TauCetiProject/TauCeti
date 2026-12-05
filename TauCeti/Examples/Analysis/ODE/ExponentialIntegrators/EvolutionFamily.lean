@@ -63,8 +63,11 @@ theorem hasGrowthBound_exp_smul_neg_smul_one {K : ℝ} (hK : 0 ≤ K) :
   -- Specialize the scalar growth bound to the constant coefficient `p = -K ≤ 0`.
   refine ((continuous_const (y := -K)).locallyIntegrable.hasGrowthBound_exp_integral_smul_one
     (.of_forall fun _ ↦ neg_nonpos.2 hK)).congr fun s t _ ↦ ?_
-  rw [intervalIntegral.integral_const, smul_eq_mul, smul_smul, ← Algebra.algebraMap_eq_smul_one,
-    ← algebraMap_exp_comm, Algebra.algebraMap_eq_smul_one, Real.exp_eq_exp_ℝ]
+  -- `exp` commutes with the scalar embedding `c ↦ c • 1` of `ℝ` into `E →L[ℝ] E`.
+  have hexp (c : ℝ) : exp (c • (1 : E →L[ℝ] E)) = Real.exp c • 1 := by
+    simpa only [Algebra.algebraMap_eq_smul_one, Real.exp_eq_exp_ℝ] using
+      (algebraMap_exp_comm c).symm
+  simp only [intervalIntegral.integral_const, smul_eq_mul, smul_smul, hexp]
 
 /-- The scalar family of the oscillating coefficient `p t = -20 (1 + sin (5 t)) + 1 / 2`, which
 reaches `-39.5`, has the growth bound `(1, 1 / 2)`. -/
