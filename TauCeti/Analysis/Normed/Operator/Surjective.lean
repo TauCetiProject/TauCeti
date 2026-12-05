@@ -46,6 +46,8 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
   open condition on continuous linear maps.
 * `LinearMap.surjective_add_of_norm_le`: a surjective linear map into a complete normed group
   stays surjective under a perturbation bounded by `θ < 1` times the map.
+* `ContinuousLinearMap.surjective_of_comp_eq_id`: a continuous linear map with a continuous linear
+  right inverse is onto.
 * `ContinuousLinearMap.surjective_of_norm_sub_lt_inv_rightInverse`: a perturbation smaller than
   the reciprocal bound of a given bounded nonlinear right inverse stays surjective.
 * `ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_injective`: if `A` has a bounded
@@ -167,6 +169,14 @@ end LinearMap
 namespace ContinuousLinearMap
 
 open Filter Set Topology
+
+/-- A continuous linear map with a continuous linear right inverse is onto. This is Mathlib's
+`LinearMap.surjective_of_comp_eq_id` for continuous linear maps. -/
+theorem surjective_of_comp_eq_id {R M₁ M₂ : Type*} [Semiring R] [TopologicalSpace M₁]
+    [AddCommMonoid M₁] [Module R M₁] [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂]
+    {f : M₁ →L[R] M₂} {g : M₂ →L[R] M₁} (h : f.comp g = ContinuousLinearMap.id R M₂) :
+    Surjective f :=
+  LinearMap.surjective_of_comp_eq_id (g : M₂ →ₗ[R] M₁) (f : M₁ →ₗ[R] M₂) congr(($h : M₂ →ₗ[R] M₂))
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
