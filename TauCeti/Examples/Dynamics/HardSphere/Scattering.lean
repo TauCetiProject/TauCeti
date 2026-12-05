@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.FreeFlow.Invariants
+public import TauCeti.Dynamics.HardSphere.Configurations.Velocity
 public import TauCeti.Dynamics.HardSphere.Scattering
 public import TauCeti.Examples.Dynamics.HardSphere.ContactScatter
 public import TauCeti.Examples.Dynamics.HardSphere.Contacts
@@ -26,8 +26,6 @@ kinetic energy `H` of velocity configurations.
 * **Non-example: separate reflection.** Reflecting each velocity separately,
   `v ↦ v − 2⟨v, ν⟩ν`, sends `((1, 0), 0)` to `((−1, 0), 0)`: it preserves `H` but changes `P`
   from `(1, 0)` to `(−1, 0)`.
-* **Free flow.** The free flow moves the positions of the witness pair but changes neither `P`
-  nor `H`.
 -/
 
 public section
@@ -131,28 +129,5 @@ theorem kineticEnergy_separateReflection_and_totalMomentum_eq_neg :
   · intro h
     have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h
     norm_num at h0
-
-/-- The witness pair placed at the origin of the plane. -/
-abbrev witnessState : Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
-  ![(0, witnessV), (0, witnessW)]
-
-/-- **Check: the free flow moves positions.** At time `1` the first particle of the witness
-state has moved from `0` to `(0, 0.9)`. -/
-theorem freeFlow_witnessState_fst :
-    (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState 0).1 = witnessV := by
-  simp
-
-/-- **Check: the free flow keeps `P` and `H`** of the witness state, `(0.9, 0.9)` and `0.81`. -/
-theorem totalMomentum_freeFlow_witnessState_and_kineticEnergy :
-    totalMomentum (fun i ↦ (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState i).2) =
-        (9 / 10 : ℝ) • (e₀ + ey) ∧
-      kineticEnergy (fun i ↦ (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState i).2) =
-        81 / 100 := by
-  rw [totalMomentum_freeFlow, kineticEnergy_freeFlow]
-  have hv : (fun i ↦ (witnessState i).2) = ![witnessV, witnessW] := by
-    funext i
-    fin_cases i <;> simp
-  rw [hv]
-  exact ⟨totalMomentum_scatter_witness.2, kineticEnergy_scatter_witness.2⟩
 
 end TauCeti.Examples.HardSphere
