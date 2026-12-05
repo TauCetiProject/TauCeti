@@ -197,8 +197,11 @@ theorem map_ι_app_actionHomologyFiltration_le_of_le (c : Cocone (S.homologyFunc
   rintro _ ⟨τ, hτ, rfl⟩
   have hν := (S.ν hij).map_actionHomologyFiltration_le_of_nonincreasing hM (hS.ν_eq_zero hij) n a
     ⟨τ, hτ, rfl⟩
-  -- The leg at `i` is the transition map to `j` followed by the leg at `j`.
-  exact ⟨_, hν, ConcreteCategory.congr_hom (c.w (homOfLE hij)) τ⟩
+  -- The leg at `i` is the transition map to `j` followed by the leg at `j`, and that transition
+  -- map is the homology map of the continuation cocycle.
+  have hw := ConcreteCategory.congr_hom (c.w (homOfLE hij)) τ
+  simp only [homologyFunctor_map] at hw
+  exact ⟨_, hν, hw⟩
 
 variable [IsDirectedOrder ι] [Nonempty ι]
 
