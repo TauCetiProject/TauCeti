@@ -27,17 +27,18 @@ complex structures of the tangent space onto `J₀ x`
 (`TauCeti.ContMDiffAlmostComplexStructure.almostComplexStructureAt_tameCayleyContraction`). It
 starts at `J`, ends at `J₀`, keeps `J₀` fixed, and keeps compatible structures compatible.
 
-Both the Cayley parametrization and the Cayley coordinate are continuous for the `Cⁿ` topologies
-of a covering frame system of `End(TM)`
-(`TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyParam_frameTopology`,
-`TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyCoord_frameTopology`), and so is scalar
-multiplication of sections. So the contraction is continuous jointly in the time and the structure
+The Cayley chart of tame structures is a homeomorphism for the `Cⁿ` topologies of a covering
+frame system of `End(TM)`
+(`TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_tameCayleyEquiv_frameTopology`), and
+scalar multiplication of sections is continuous. So the contraction is continuous jointly in the
+time and the structure
 (`TauCeti.ContMDiffAlmostComplexStructure.continuous_tameCayleyContraction_frameTopology`): it is
 a homotopy relative to `J₀` from the identity to the constant map at `J₀`, for the `Cⁿ` topology
 and for every regularity `n`, including `n = ∞`. Its restriction to compatible structures is one
-too. Since a nondegenerate two-form on a Hausdorff σ-compact manifold admits a compatible smooth
-almost complex structure (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible`), the spaces of
-tame and of compatible `Cⁿ` almost complex structures are contractible, hence path-connected.
+too. Since a nondegenerate two-form on a Hausdorff σ-compact manifold admits a compatible `Cⁿ`
+almost complex structure
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible_contMDiff`), the spaces of tame and of
+compatible `Cⁿ` almost complex structures are contractible, hence path-connected.
 
 These are the parameter spaces of transversality arguments for pseudoholomorphic curves; the
 contraction connects any choice of tame or compatible structure, and any continuous family of
@@ -57,6 +58,8 @@ them, to a fixed compatible one through structures of the same kind.
 
 * `TauCeti.ContMDiffAlmostComplexStructure.cayleyCoord_tameCayleyContraction`: the contraction
   multiplies the Cayley coordinate at `J₀` by `1 - t`.
+* `TauCeti.ContMDiffAlmostComplexStructure.cayley_almostComplexStructureAt_tameCayleyContraction`:
+  at each point it multiplies the linear Cayley transform at `J₀ x` by `1 - t`.
 * `TauCeti.ContMDiffAlmostComplexStructure.almostComplexStructureAt_tameCayleyContraction`: at
   each point it is the linear Cayley contraction of the tangent space.
 * `TauCeti.ContMDiffAlmostComplexStructure.continuous_tameCayleyContraction_frameTopology`,
@@ -96,33 +99,21 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-! ### The contraction -/
 
-/-- The values of `1 - t` times the Cayley coordinate at `J₀` of a structure tamed by `σ` lie in
-the Cayley balls of `σ` at `J₀`. -/
-private theorem symm_smul_cayleyCoord_apply_mem_cayleyBall (t : unitInterval)
-    {J : ContMDiffAlmostComplexStructure I n M}
-    (hJ : ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)) (x : M) :
-    (((unitInterval.symm t : ℝ) •
-        J₀.cayleyCoord J (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (hJ x))) x).toLinearMap ∈
-      (hσ.symplecticFormAt x).cayleyBall (J₀.almostComplexStructureAt x) :=
-  smul_mem_cayleyBall hσ (fun x ↦ (h₀ x).tames) (cayleyCoord_apply_mem_cayleyBall hσ h₀ hJ)
-    (unitInterval.abs_coe_le_one _) x
-
 /-- **The radial Cayley contraction of tame structures.** For a `Cⁿ` almost complex structure
 `J₀` compatible with `σ` at every point, the `Cⁿ` structure tamed by `σ` whose Cayley coordinate
 at `J₀` is `1 - t` times that of `J`, namely
-`J₀.cayleyParam ((1 - t) • J₀.cayleyCoord J)`. At time `0` it is `J`, at time `1` it is `J₀`. -/
+`J₀.cayleyParam ((1 - t) • J₀.cayleyCoord J)`: the Cayley chart
+`TauCeti.ContMDiffAlmostComplexStructure.tameCayleyEquiv` at `J₀` applied to `1 - t` times its
+inverse. At time `0` it is `J`, at time `1` it is `J₀`. -/
 def tameCayleyContraction (t : unitInterval)
     (J : {J : ContMDiffAlmostComplexStructure I n M //
       ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)}) :
     {J : ContMDiffAlmostComplexStructure I n M //
       ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)} :=
-  ⟨J₀.cayleyParam ((unitInterval.symm t : ℝ) •
-      J₀.cayleyCoord J (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x)))
-    (fun x ↦ isUnit_one_add_of_mem_cayleyBall hσ
-      (symm_smul_cayleyCoord_apply_mem_cayleyBall hσ h₀ t J.property x)),
-    fun x ↦ (tames_cayleyParam_iff hσ (h₀ x) (mul_eq_neg_mul_of_mem_cayleyBall hσ
-      (symm_smul_cayleyCoord_apply_mem_cayleyBall hσ h₀ t J.property x)) _).2
-      (symm_smul_cayleyCoord_apply_mem_cayleyBall hσ h₀ t J.property x)⟩
+  J₀.tameCayleyEquiv hσ h₀
+    ⟨(unitInterval.symm t : ℝ) • ((J₀.tameCayleyEquiv hσ h₀).symm J).val,
+      smul_mem_cayleyBall hσ (fun x ↦ (h₀ x).tames) ((J₀.tameCayleyEquiv hσ h₀).symm J).property
+        (unitInterval.abs_coe_le_one _)⟩
 
 /-- The radial Cayley contraction is the Cayley parametrization of `1 - t` times the Cayley
 coordinate. -/
@@ -135,8 +126,8 @@ theorem coe_tameCayleyContraction (t : unitInterval)
         (fun x ↦ isUnit_one_add_of_mem_cayleyBall hσ
           (smul_mem_cayleyBall hσ (fun x ↦ (h₀ x).tames)
             (cayleyCoord_apply_mem_cayleyBall hσ h₀ J.property)
-            (unitInterval.abs_coe_le_one _) x)) :=
-  (rfl)
+            (unitInterval.abs_coe_le_one _) x)) := by
+  simp only [tameCayleyContraction, coe_tameCayleyEquiv_apply, coe_tameCayleyEquiv_symm_apply]
 
 /-- **The radial Cayley contraction multiplies the Cayley coordinate by `1 - t`.** -/
 @[simp]
@@ -148,9 +139,24 @@ theorem cayleyCoord_tameCayleyContraction (t : unitInterval)
           ((tameCayleyContraction hσ h₀ t J).property x)) =
       (unitInterval.symm t : ℝ) •
         J₀.cayleyCoord J (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x)) := by
-  simp only [coe_tameCayleyContraction]
-  exact cayleyCoord_cayleyParam (fun x ↦ mul_eq_neg_mul_of_mem_cayleyBall hσ
-    (symm_smul_cayleyCoord_apply_mem_cayleyBall hσ h₀ t J.property x)) _
+  rw [← coe_tameCayleyEquiv_symm_apply hσ h₀, ← coe_tameCayleyEquiv_symm_apply hσ h₀,
+    tameCayleyContraction, Equiv.symm_apply_apply]
+
+/-- **The radial Cayley contraction scales the pointwise Cayley transform by `1 - t`.** At each
+point `x`, the linear Cayley transform at `J₀ x` of the contraction of `J` at time `t` is `1 - t`
+times that of `J x`. -/
+theorem cayley_almostComplexStructureAt_tameCayleyContraction (t : unitInterval)
+    (J : {J : ContMDiffAlmostComplexStructure I n M //
+      ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)}) (x : M) :
+    (J₀.almostComplexStructureAt x).cayley
+        ((tameCayleyContraction hσ h₀ t J).val.almostComplexStructureAt x) =
+      (unitInterval.symm t : ℝ) •
+        (J₀.almostComplexStructureAt x).cayley (J.val.almostComplexStructureAt x) := by
+  rw [cayley_almostComplexStructureAt, cayley_almostComplexStructureAt, ← cayleyCoord_apply
+      (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames ((tameCayleyContraction hσ h₀ t J).property x)),
+    ← cayleyCoord_apply (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x)),
+    cayleyCoord_tameCayleyContraction, ContMDiffSection.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.toLinearMap_smul]
 
 /-- **The radial Cayley contraction is the linear Cayley contraction at every point.** At each
 point `x`, the contraction of a tame structure `J` at time `t` induces on the tangent space the
@@ -164,15 +170,9 @@ theorem almostComplexStructureAt_tameCayleyContraction (t : unitInterval)
         (t, ⟨J.val.almostComplexStructureAt x, J.property x⟩)).val := by
   refine (h₀ x).eq_of_cayley_eq ((tameCayleyContraction hσ h₀ t J).property x)
     (SymplecticForm.Compatible.cayleyContraction (V := E) (h₀ x) _).property ?_
-  have h := SymplecticForm.Compatible.cayley_cayleyContraction (V := E) (h₀ x) t
-    ⟨J.val.almostComplexStructureAt x, J.property x⟩
-  refine Eq.trans ?_ h.symm
-  rw [cayley_almostComplexStructureAt, ← cayleyCoord_apply
-      (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames ((tameCayleyContraction hσ h₀ t J).property x)),
-    cayleyCoord_tameCayleyContraction, ContMDiffSection.coe_smul, Pi.smul_apply, cayleyCoord_apply,
-    ContinuousLinearMap.toLinearMap_smul, ← cayley_almostComplexStructureAt]
-  -- The sides differ by `Subtype.coe_mk` and by reading `TangentSpace I x` as its model `E`.
-  rfl
+  rw [cayley_almostComplexStructureAt_tameCayleyContraction]
+  exact (SymplecticForm.Compatible.cayley_cayleyContraction (V := E) (h₀ x) t
+    ⟨J.val.almostComplexStructureAt x, J.property x⟩).symm
 
 /-- At time `0` the radial Cayley contraction is the identity. -/
 @[simp]
@@ -184,29 +184,34 @@ theorem tameCayleyContraction_zero
   simp only [coe_tameCayleyContraction, unitInterval.symm_zero, Set.Icc.coe_one, one_smul,
     cayleyParam_cayleyCoord]
 
+/-- The radial Cayley contraction is `J₀` whenever it scales the Cayley coordinate to `0`. -/
+private theorem tameCayleyContraction_eq_of_smul_cayleyCoord_eq_zero {t : unitInterval}
+    {J : {J : ContMDiffAlmostComplexStructure I n M //
+      ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)}}
+    (h : (unitInterval.symm t : ℝ) •
+      J₀.cayleyCoord J (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x)) = 0) :
+    tameCayleyContraction hσ h₀ t J = ⟨J₀, fun x ↦ (h₀ x).tames⟩ := by
+  refine Subtype.ext ?_
+  rw [coe_tameCayleyContraction]
+  exact Eq.trans (by congr) (cayleyParam_zero (J₀ := J₀) fun x ↦ by simp)
+
 /-- At time `1` the radial Cayley contraction is the constant map at `J₀`. -/
 @[simp]
 theorem tameCayleyContraction_one
     (J : {J : ContMDiffAlmostComplexStructure I n M //
       ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)}) :
-    tameCayleyContraction hσ h₀ 1 J = ⟨J₀, fun x ↦ (h₀ x).tames⟩ := by
-  refine Subtype.ext ?_
-  rw [coe_tameCayleyContraction]
-  refine Eq.trans ?_ (cayleyParam_zero (J₀ := J₀) fun x ↦ by simp)
-  congr 1
-  ext x
-  simp
+    tameCayleyContraction hσ h₀ 1 J = ⟨J₀, fun x ↦ (h₀ x).tames⟩ :=
+  tameCayleyContraction_eq_of_smul_cayleyCoord_eq_zero hσ h₀ (by
+    ext x
+    simp)
 
 /-- The radial Cayley contraction fixes `J₀` at all times. -/
 @[simp]
 theorem tameCayleyContraction_self (t : unitInterval) :
-    tameCayleyContraction hσ h₀ t ⟨J₀, fun x ↦ (h₀ x).tames⟩ = ⟨J₀, fun x ↦ (h₀ x).tames⟩ := by
-  refine Subtype.ext ?_
-  rw [coe_tameCayleyContraction]
-  refine Eq.trans ?_ (cayleyParam_zero (J₀ := J₀) fun x ↦ by simp)
-  congr 1
-  ext x
-  simp
+    tameCayleyContraction hσ h₀ t ⟨J₀, fun x ↦ (h₀ x).tames⟩ = ⟨J₀, fun x ↦ (h₀ x).tames⟩ :=
+  tameCayleyContraction_eq_of_smul_cayleyCoord_eq_zero hσ h₀ (by
+    ext x
+    simp)
 
 /-- **The radial Cayley contraction keeps compatible structures compatible.** -/
 theorem compatible_tameCayleyContraction (t : unitInterval)
@@ -281,16 +286,10 @@ theorem continuous_tameCayleyContraction_frameTopology (hcover : ∀ x, ∃ i, x
   let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
   let _ := ContMDiffSection.isTopologicalAddGroup_frameTopology (I := I) (n := n) e U hU
   have := ContMDiffSection.continuousSMul_frameTopology (𝕜 := ℝ) (I := I) (n := n) e U hU
-  have hcoord := continuous_cayleyCoord_frameTopology e U hU hcover
-    (J₀ := fun _ : unitInterval × {J : ContMDiffAlmostComplexStructure I n M //
-        ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)} ↦ J₀)
-    (J := fun p ↦ p.2.val) (fun p x ↦ isUnit_add_of_tames hσ (h₀ x).tames (p.2.property x))
-    continuous_const (continuous_subtypeVal.comp continuous_snd)
-  have hsmul := ((continuous_subtypeVal.comp unitInterval.continuous_symm).comp
-    continuous_fst).smul hcoord
-  refine Continuous.subtype_mk ?_ _
-  exact (continuous_cayleyParam_frameTopology e U hU hcover (J₀ := fun _ ↦ J₀) _
-    continuous_const hsmul).congr fun p ↦ (coe_tameCayleyContraction hσ h₀ p.1 p.2).symm
+  have hΦ := isHomeomorph_tameCayleyEquiv_frameTopology e U hU hσ hcover J₀ h₀
+  have hΦsymm := (J₀.tameCayleyEquiv hσ h₀).continuous_symm_iff.2 hΦ.isOpenMap
+  exact hΦ.continuous.comp ((((continuous_subtypeVal.comp unitInterval.continuous_symm).comp
+    continuous_fst).smul (continuous_subtypeVal.comp (hΦsymm.comp continuous_snd))).subtype_mk _)
 
 /-- **The radial Cayley contraction of compatible structures is continuous** jointly in the time
 and the structure, for the `Cⁿ` topology of a covering frame system of `End(TM)`. -/
@@ -369,16 +368,6 @@ theorem compatibleCayleyHomotopy_apply (hcover : ∀ x, ∃ i, x ∈ U i) (p : u
     compatibleCayleyHomotopy hσ h₀ e U hU hcover p = compatibleCayleyContraction hσ h₀ p.1 p.2 :=
   (rfl)
 
-/-- A nondegenerate smooth two-form on a Hausdorff σ-compact manifold admits a `Cⁿ` almost complex
-structure compatible with it at every point. -/
-private theorem exists_compatible_contMDiff [T2Space M] [SigmaCompactSpace M] :
-    ∃ J₀ : ContMDiffAlmostComplexStructure I n M,
-      ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x) := by
-  obtain ⟨J, hJ⟩ := hσ.exists_compatible
-  exact ⟨J.toContMDiff n, fun x ↦ by
-    simpa only [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt] using
-      hJ.compatibleAt x⟩
-
 /-- **The tame almost complex structures form a contractible space.** On a Hausdorff σ-compact
 manifold with finite-dimensional model, the `Cⁿ` almost complex structures tamed by a
 nondegenerate smooth two-form `σ` at every point form a contractible space, for the `Cⁿ` topology
@@ -389,7 +378,7 @@ theorem contractibleSpace_tames_frameTopology [T2Space M] [SigmaCompactSpace M]
     ContractibleSpace {J : ContMDiffAlmostComplexStructure I n M //
       ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)} := by
   let _ := frameTopology (n := n) e U hU
-  obtain ⟨J₀, h₀⟩ := exists_compatible_contMDiff (n := n) hσ
+  obtain ⟨J₀, h₀⟩ := hσ.exists_compatible_contMDiff n
   exact (contractible_iff_id_nullhomotopic _).2
     ⟨⟨J₀, fun x ↦ (h₀ x).tames⟩, ⟨(tameCayleyHomotopy hσ h₀ e U hU hcover).toHomotopy⟩⟩
 
@@ -403,7 +392,7 @@ theorem contractibleSpace_compatible_frameTopology [T2Space M] [SigmaCompactSpac
     ContractibleSpace {J : ContMDiffAlmostComplexStructure I n M //
       ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)} := by
   let _ := frameTopology (n := n) e U hU
-  obtain ⟨J₀, h₀⟩ := exists_compatible_contMDiff (n := n) hσ
+  obtain ⟨J₀, h₀⟩ := hσ.exists_compatible_contMDiff n
   exact (contractible_iff_id_nullhomotopic _).2
     ⟨⟨J₀, h₀⟩, ⟨(compatibleCayleyHomotopy hσ h₀ e U hU hcover).toHomotopy⟩⟩
 
