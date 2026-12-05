@@ -93,14 +93,15 @@ theorem youngPermutationModuleBasis_repr_cornerMap (hc : μ.IsCorner c)
 
 /-- The corner map has zero coordinate at every tableau outside the corner fibre. -/
 @[simp]
-theorem youngPermutationModuleBasis_repr_cornerMap_of_not_mem (hc : μ.IsCorner c)
+theorem youngPermutationModuleBasis_repr_cornerMap_of_ne (hc : μ.IsCorner c)
     (v : youngPermutationModule (R := R) q (shapePartition (μ.erase c)))
-    (t : RowStandardTableau μ) (ht : t ∉ Set.range (RowStandardTableau.extend hc)) :
+    (t : RowStandardTableau μ) (ht : (t ⟨c, hc.mem⟩).val ≠ (μ.erase c).card) :
     (youngPermutationModuleBasis q μ).repr (youngPermutationModuleCornerMap q hc v) t = 0 := by
   have h : ((youngPermutationModuleBasis q μ).coord t).comp
       (youngPermutationModuleCornerMap q hc) = 0 :=
     (youngPermutationModuleBasis q (μ.erase c)).ext fun s => by
-      have hne : RowStandardTableau.extend hc s ≠ t := fun h => ht ⟨s, h⟩
+      have hne : RowStandardTableau.extend hc s ≠ t := fun h =>
+        ht ((RowStandardTableau.mem_range_extend_iff hc t).mp ⟨s, h⟩)
       simp [Ne.symm hne]
   exact LinearMap.congr_fun h v
 
