@@ -197,16 +197,16 @@ theorem kFunctional_weightedLp_of_sumSpaceEmbed_eq_single {t : ℝ} (ht : 0 ≤ 
         (x₁ := 0) ((weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpace_ext ?_)).trans_eq ?_
       · rw [map_add, sumSpaceEmbed_fstToSum, map_zero, map_zero, add_zero,
           weightedLp_embed₀_single, hu]
-      · rw [lp.norm_single (zero_lt_one.trans_le Fact.out), norm_zero, mul_zero, add_zero,
-          norm_smul, RCLike.norm_ofReal, abs_of_pos hw₀, min_eq_left h]
+      · simp [lp.norm_single (zero_lt_one.trans_le Fact.out), norm_smul, abs_of_pos hw₀,
+          min_eq_left h]
     · -- put `v` into the second endpoint
       refine (kFunctional_le ht (x₀ := 0)
         (x₁ := lp.single q₁ j ((((2 : ℝ) ^ (s₁ * j) : ℝ) : 𝕜) • v))
         ((weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpace_ext ?_)).trans_eq ?_
       · rw [map_add, sumSpaceEmbed_sndToSum, map_zero, map_zero, zero_add,
           weightedLp_embed₁_single, hu]
-      · rw [lp.norm_single (zero_lt_one.trans_le Fact.out), norm_zero, zero_add, norm_smul,
-          RCLike.norm_ofReal, abs_of_pos hw₁, min_eq_right h, mul_assoc]
+      · simp [lp.norm_single (zero_lt_one.trans_le Fact.out), norm_smul, abs_of_pos hw₁,
+          min_eq_right h, mul_assoc]
   · simpa only [hu, Pi.single_eq_same] using min_mul_norm_sumSpaceEmbed_le_kFunctional ht u j
 
 /-! ### Pointwise bounds for the `K`-functional -/
@@ -622,9 +622,10 @@ theorem kMethodENorm_weightedLp_of_sumSpaceEmbed_eq_single
       ((2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) * ‖v‖) •
         fun t ↦ phi θ (2 ^ ((s₁ - s₀) * j) * t) := by
     filter_upwards [ae_pos_multHaar] with t ht
-    rw [kFunctional_weightedLp_of_sumSpaceEmbed_eq_single ht.le hu, min_rpow_eq rfl ht,
-      Pi.smul_apply, smul_eq_mul, mul_comm (2 ^ _ : ℝ) t, mul_assoc (t ^ θ),
-      rpow_neg_mul_rpow_mul ht]
+    rw [kFunctional_weightedLp_of_sumSpaceEmbed_eq_single ht.le hu, min_rpow_eq (θ := θ) rfl ht,
+      mul_comm t (2 ^ ((s₁ - s₀) * j))]
+    -- the factors `t ^ (-θ)` and `t ^ θ` cancel
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, rpow_neg_mul_rpow_mul ht]
     ring
   rw [kMethodENorm_def, eLpNorm_congr_ae h, eLpNorm_const_smul,
     eLpNorm_comp_mul_left_multHaar (phi θ) hρ, Real.eNorm_of_nonneg (by positivity), eLpNorm_phi]
