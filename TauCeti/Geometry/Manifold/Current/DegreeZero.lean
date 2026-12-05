@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Current.Dirac
+public import TauCeti.Geometry.Manifold.Current.TestForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 
 /-!
@@ -28,10 +28,7 @@ linear (`TauCeti.TestForm.toFunctionₗ`, `TauCeti.TestForm.ofFunction_add`,
 functions (`TauCeti.TestForm.mem_range_toFunctionₗ_iff`).
 
 For zero-currents this gives their explicit evaluation: a zero-current is determined by its values
-`T (ofFunction χ)` on compactly supported smooth functions (`TauCeti.Current.ext_ofFunction`), and
-the Dirac current at `x` evaluates a test zero-form at `x`,
-`dirac x s = toFunction s x` (`TauCeti.Current.dirac_apply_eq_toFunction`), so
-`dirac x (ofFunction χ) = χ x` (`TauCeti.Current.dirac_ofFunction`).
+`T (ofFunction χ)` on compactly supported smooth functions (`TauCeti.Current.ext_ofFunction`).
 
 ## References
 
@@ -129,14 +126,12 @@ theorem ofFunction_inj {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport �
 theorem toFunction_add (s t : TestForm I M 0) :
     toFunction (s + t) = toFunction s + toFunction t := by
   ext x
-  rw [ContMDiffMap.coe_add, Pi.add_apply, toFunction_apply, toFunction_apply, toFunction_apply,
-    formEquiv.map_add, BundleTest.add_apply, add_apply]
+  simp [toFunction_apply]
 
 @[simp]
 theorem toFunction_smul (c : ℝ) (s : TestForm I M 0) : toFunction (c • s) = c • toFunction s := by
   ext x
-  rw [ContMDiffMap.coe_smul, Pi.smul_apply, toFunction_apply, toFunction_apply,
-    formEquiv.map_smul, BundleTest.smul_apply, smul_apply]
+  simp [toFunction_apply]
 
 @[simp]
 theorem toFunction_zero : toFunction (0 : TestForm I M 0) = 0 := by
@@ -189,16 +184,6 @@ theorem ext_ofFunction {T S : Current I M 0}
       T (ofFunction χ hχ) = S (ofFunction χ hχ)) : T = S := by
   ext s
   rw [apply_eq_apply_ofFunction T, apply_eq_apply_ofFunction S, h]
-
-/-- The Dirac current at `x` evaluates the function of a test zero-form at `x`. -/
-theorem dirac_apply_eq_toFunction (x : M) (s : TestForm I M 0) :
-    dirac x s = toFunction s x := by
-  rw [dirac_apply, formEquiv_apply_apply_eq_toFunction]
-
-/-- The Dirac current at `x` evaluates a compactly supported smooth function at `x`. -/
-theorem dirac_ofFunction (x : M) (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) :
-    dirac x (ofFunction χ hχ) = χ x := by
-  rw [dirac_apply_eq_toFunction, toFunction_ofFunction]
 
 end Current
 
