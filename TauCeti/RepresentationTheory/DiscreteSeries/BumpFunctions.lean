@@ -253,7 +253,6 @@ abbrev bumps (J : Matrix n n ℂ) : Submodule ℂ (smoothUnitaryFunctions J ℂ)
 
 /-- A smooth function on `U(J)` is a bump function if and only if it has
 compact support. -/
-@[simp]
 theorem mem_bumps_iff {β : smoothUnitaryFunctions J ℂ} :
     β ∈ bumps J ↔ HasCompactSupport β.val :=
   Iff.rfl
@@ -438,7 +437,7 @@ theorem integrable_bump_inv_smul (F : Matrix.unitaryGroupOf J → E)
 /-- Convolution with the continuous function `F`: the linear map that sends a bump
 function `α` to the function `g ↦ ∫ y, α y⁻¹ • F (g * y) ∂μ`. -/
 @[expose]
-noncomputable def smear [CompleteSpace E] (F : Matrix.unitaryGroupOf J → E)
+noncomputable def smear (F : Matrix.unitaryGroupOf J → E)
     (hF : Continuous F) :
     bumps J →ₗ[ℂ] Matrix.unitaryGroupOf J → E where
   toFun α g := ∫ y : Matrix.unitaryGroupOf J, α.val.val y⁻¹ • F (g * y) ∂μ
@@ -451,7 +450,7 @@ noncomputable def smear [CompleteSpace E] (F : Matrix.unitaryGroupOf J → E)
 /-- The value of the convolution `smear μ F` of a bump function `α` at `g` is
 `∫ y, α y⁻¹ • F (g * y) ∂μ`. -/
 @[simp]
-theorem smear_apply [CompleteSpace E] (F : Matrix.unitaryGroupOf J → E)
+theorem smear_apply (F : Matrix.unitaryGroupOf J → E)
     (hF : Continuous F) (α : bumps J)
     (g : Matrix.unitaryGroupOf J) :
     smear μ F hF α g = ∫ y : Matrix.unitaryGroupOf J, α.val.val y⁻¹ • F (g * y) ∂μ :=
@@ -459,7 +458,7 @@ theorem smear_apply [CompleteSpace E] (F : Matrix.unitaryGroupOf J → E)
 
 /-- By left invariance of the measure, the convolution `smear μ F` of a bump function
 `β` at `g` is `∫ y, β (y⁻¹ * g) • F y ∂μ`, in which the variable `g` sits in `β`. -/
-theorem smear_apply_eq_integral_inv_mul [CompleteSpace E] [μ.IsMulLeftInvariant]
+theorem smear_apply_eq_integral_inv_mul [μ.IsMulLeftInvariant]
     (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) (β : bumps J)
     (g : Matrix.unitaryGroupOf J) :
     smear μ F hF β g
