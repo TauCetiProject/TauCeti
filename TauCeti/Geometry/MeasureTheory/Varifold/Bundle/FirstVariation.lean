@@ -328,7 +328,8 @@ theorem firstVariation_sub (V : Measure (G k)) [IsFiniteMeasureOnCompacts V]
   exact integral_sub (integrable_tangentialDivergence I V hX hXc)
     (integrable_tangentialDivergence I V hY hYc)
 
-/-- First variation is additive in measures finite on compact sets. -/
+/-- First variation against a compactly supported `C¹` vector field is additive in measures
+finite on compact sets. -/
 theorem firstVariation_add_measure (V W : Measure (G k))
     [IsFiniteMeasureOnCompacts V] [IsFiniteMeasureOnCompacts W]
     {X : (x : M) → TangentSpace I x}
@@ -374,12 +375,14 @@ theorem isStationary_zero : IsStationary I (0 : Measure (G k)) := by
   simp
 
 variable {I} in
-/-- The sum of stationary varifolds finite on compact sets is stationary. -/
+/-- The sum of stationary varifolds is stationary. -/
 theorem IsStationary.add {V W : Measure (G k)}
-    [IsFiniteMeasureOnCompacts V] [IsFiniteMeasureOnCompacts W]
     (hV : IsStationary I V) (hW : IsStationary I W) : IsStationary I (V + W) := by
   intro X hX hXc
-  rw [firstVariation_add_measure I V W hX hXc, hV X hX hXc, hW X hX hXc, add_zero]
+  by_cases h : Integrable (tangentialDivergence I X) (V + W)
+  · simpa only [← firstVariation_def, hV X hX hXc, hW X hX hXc, add_zero] using
+      integral_add_measure (integrable_add_measure.mp h).1 (integrable_add_measure.mp h).2
+  · exact (firstVariation_def I (V + W) X).trans (integral_undef h)
 
 variable {I} in
 /-- Nonnegative multiples of stationary varifolds are stationary. -/
