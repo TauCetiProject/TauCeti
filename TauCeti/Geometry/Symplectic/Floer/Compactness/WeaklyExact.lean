@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Symplectic.Floer.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
 /-!
@@ -24,9 +25,12 @@ constant
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_eq_of_isWeaklyExact`).
 
 Such planes are the bubbles of Gromov–Floer compactness: where the derivatives of a sequence of
-Floer cylinders blow up, rescaling produces a nonconstant plane of this kind. So in a closed weakly
-exact manifold no bubbling occurs, which is the input of compactness up to breaking for Floer
-cylinders there.
+Floer solutions blow up, rescaling produces a nonconstant plane of this kind, holomorphic for the
+structure frozen at the bubbling point, whose area is finite and at least a positive quantum. In the
+form in which the compactness theorems produce them, such a plane has area zero
+(`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`). So in a closed
+weakly exact manifold no bubbling occurs, which is the input of compactness up to breaking there,
+for Floer cylinders, pairs of pants and PSS planes.
 
 The plane extends across the point at infinity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`),
@@ -164,5 +168,46 @@ theorem IsNondegenerate.exists_forall_eq_of_isWeaklyExact (hω : ω.IsNondegener
     have h₂ := (hx _ hy).2
     simp only [u₂, update_of_ne hy0, realChart_inv_involutive z] at h₂
     exact h₂
+
+/-- **Finite-area bubbles in a closed weakly exact manifold have zero area.** Let `ω` be a
+nondegenerate two-form on a closed manifold `M` that is weakly exact, and let `J` be structures on
+the tangent spaces of `M`, tamed by `ω`, which are those of a smooth almost complex structure, as
+is the structure frozen at a point of the domain of a Floer problem. Then every `C¹` map
+`u : ℝ × ℝ → M` solving the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` whose area
+`∫⁻ ω(∂ₛu, ∂ₜu)` is finite has area zero. So the lower bound by a positive quantum that the bubbles
+of Gromov–Floer compactness satisfy cannot hold for any bubble in `M`. -/
+theorem IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact (hω : ω.IsNondegenerate)
+    (hW : IsWeaklyExact ω.val) {J : (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ x, (hω.symplecticFormAt x).Tames (J x))
+    (hJ₀ : ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J x v = J₀ x v)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hCR : ∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag =
+      J (u y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal))
+    (hfin : ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (u y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag)) ≠ ⊤) :
+    ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (u y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag)) = 0 := by
+  obtain ⟨J₀, hJJ₀⟩ := hJ₀
+  have hJ₀t (x : M) : (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x) :=
+    (AlmostComplexStructure.ext fun v ↦ (hJJ₀ x v).trans
+      (J₀.almostComplexStructureAt_apply x v).symm : J x = _) ▸ hJt x
+  have hCR₀ (y : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag =
+      J₀ (u y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal) := (hCR y).trans (hJJ₀ _ _)
+  -- The area density is nonnegative, so its finite integral makes it integrable.
+  have hA0 (y : ℝ × ℝ) : 0 ≤ SmoothBundleForm.eval₂ ω (u y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag) :=
+    (hω.tames_iff.2 hJ₀t).eval₂_mfderiv_nonneg (hCR₀ y)
+  -- In a weakly exact manifold the plane is constant, so its area density vanishes.
+  obtain ⟨x, hx⟩ := hω.exists_forall_eq_of_isWeaklyExact hW hJ₀t hu hCR₀
+    ⟨(ω.continuous_eval₂_mfderiv hu).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (Filter.Eventually.of_forall hA0)).2 hfin.lt_top⟩
+  obtain rfl : u = fun _ ↦ x := funext hx
+  have hd (y v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun _ ↦ x) y v = 0 := by
+    rw [mfderiv_const]
+    exact zero_apply v
+  simp only [hd, SmoothBundleForm.eval₂_self, ENNReal.ofReal_zero, lintegral_zero]
 
 end TauCeti.SmoothTwoForm

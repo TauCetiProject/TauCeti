@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.ComplexAnalyticSpace.AffineScheme
+public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Scheme
 public import TauCeti.RingTheory.MvPolynomial.BasicOpenIdeal
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Topology.Algebra.MvPolynomial

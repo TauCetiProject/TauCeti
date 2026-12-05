@@ -28,6 +28,8 @@ vector of `W`, that is, when the restriction of `Q` to `W` is zero.
   quadratic isometries.
 * `QuadraticMap.maximal_isTotallyIsotropic_bot_iff`: the zero submodule is maximal totally
   isotropic exactly when the form is anisotropic.
+* `QuadraticMap.isTotallyIsotropic_span_iff`: a span is totally isotropic exactly when the form
+  vanishes on its generators and the polar form vanishes on pairs of them.
 * `QuadraticMap.IsTotallyIsotropic.eq_zero_of_polar_eq_zero`: for a form with trivial radical and
   `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'` which is polar-orthogonal to `W`
   vanishes.
@@ -163,6 +165,25 @@ section Ring
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {Q : QuadraticMap R M N} {W W' : Submodule R M}
+
+/-- **Total isotropy of a span.** The span of a set `s` is totally isotropic for `Q` exactly when
+`Q` vanishes on `s` and the polar form of `Q` vanishes on pairs of vectors of `s`. -/
+theorem isTotallyIsotropic_span_iff {s : Set M} :
+    Q.IsTotallyIsotropic (Submodule.span R s) ↔
+      (∀ v ∈ s, Q v = 0) ∧ ∀ v ∈ s, ∀ w ∈ s, polar Q v w = 0 := by
+  refine ⟨fun h ↦ ⟨fun v hv ↦ h v (Submodule.subset_span hv), fun v hv w hw ↦
+    h.polar_eq_zero (Submodule.subset_span hv) (Submodule.subset_span hw)⟩, fun ⟨h₀, h₁⟩ ↦ ?_⟩
+  -- The polar form vanishes on `span R s × span R s`.
+  have hspan : Submodule.span R s ≤ (Submodule.span R s).orthogonalBilin (polarBilin Q) :=
+    Submodule.span_le.mpr fun y hy ↦ Submodule.mem_orthogonalBilin_span.mpr fun x hx ↦ h₁ x hx y hy
+  intro x hx
+  induction hx using Submodule.span_induction with
+  | mem v hv => exact h₀ v hv
+  | zero => exact map_zero Q
+  | add x y hx hy hQx hQy =>
+    have h : polar Q x y = 0 := hspan hy x hx
+    rwa [polar, hQx, hQy, sub_zero, sub_zero] at h
+  | smul a x _ hQx => rw [QuadraticMap.map_smul, hQx, smul_zero]
 
 /-- For `Q` with trivial radical, if `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'`
 which is polar-orthogonal to `W` vanishes: it is then polar-orthogonal to all of `M = W + W'`,

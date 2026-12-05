@@ -285,15 +285,12 @@ private theorem hasSum_single_iterate {g : H} (hg : 0 < N g) (ε : ℕ → ℤ) 
       NovikovSeries K H N)) ((-(ε 1 * σ) : ℤ) •
         ((NormedSpace.log ((unitsOneSubSingle hg ((σ : ℤ) : K) : nonnegSubring K N)) :
           nonnegSubring K N) : NovikovSeries K H N)) := by
-  have h := ((isTopologicallyNilpotent_of_mem_posIdeal' (single_mem_posIdeal hg ((σ : ℤ) : K))
-    ).hasSum_log_one_sub.map (nonnegSubring K N).subtype continuous_subtypeVal).const_smul
-      (-(ε 1 * σ) : ℤ)
-  rw [Subring.coe_subtype] at h
-  rw [val_unitsOneSubSingle]
+  have h := (hasSum_log_one_sub (single_mem_posIdeal hg ((σ : ℤ) : K))).const_smul
+    (-(ε 1 * σ) : ℤ)
+  rw [val_unitsOneSubSingle, coe_log_nonnegSubring]
   convert h using 1
   funext k
-  simp only [Function.comp_apply, NegMemClass.coe_neg, coe_smul_nonnegSubring,
-    SubmonoidClass.coe_pow, single_pow, smul_single, smul_neg, ← single_neg]
+  simp only [single_pow, smul_single, smul_neg, ← single_neg]
   congr 1
   have hq : ((ε (k + 1) : ℚ) / (k + 1 : ℕ)) =
       ((-(ε 1 * σ) : ℤ) : ℚ) * -(((k + 1 : ℕ) : ℚ)⁻¹ * ((σ : ℤ) : ℚ) ^ (k + 1)) := by
