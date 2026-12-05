@@ -22,33 +22,12 @@ namespace TauCeti.StandardYoungTableau
 
 variable {μ : YoungDiagram}
 
-/-- Every initial diagram of a standard tableau is contained in its final shape. -/
-theorem initialDiagram_le (T : StandardYoungTableau μ) (i : Fin μ.card) :
-    T.initialDiagram i ≤ μ := by
-  rintro c hc
-  obtain ⟨j, -, rfl⟩ := mem_initialDiagram.mp hc
-  exact YoungTableau.rowIndex_colIndex_mem T.toTableau j
-
 /-- The column-reading prefix before a cell contains the earlier columns and the cells
 above it in the same column. -/
 theorem mem_initialDiagram_colSuperstandard_iff (b : ↥μ.cells) {c : ℕ × ℕ} :
     c ∈ (colSuperstandard μ).initialDiagram (colSuperstandard μ b) ↔
       c ∈ μ ∧ (c.2 < b.val.2 ∨ c.2 = b.val.2 ∧ c.1 < b.val.1) := by
-  have hmem : c ∈ (colSuperstandard μ).initialDiagram (colSuperstandard μ b) ↔
-      ∃ hc : c ∈ μ, colSuperstandard μ ⟨c, hc⟩ < colSuperstandard μ b := by
-    rw [mem_initialDiagram]
-    constructor
-    · rintro ⟨j, hj, rfl⟩
-      refine ⟨YoungTableau.rowIndex_colIndex_mem _ _, ?_⟩
-      convert hj using 1
-      simpa only [YoungTableau.rowIndex_def, YoungTableau.colIndex_def,
-        Prod.eta, Subtype.eta, toTableau_apply] using
-        (colSuperstandard μ).toTableau.apply_symm_apply j
-    · rintro ⟨hc, hlt⟩
-      exact ⟨colSuperstandard μ ⟨c, hc⟩, hlt,
-        by simp only [← toTableau_apply, YoungTableau.rowIndex_apply,
-          YoungTableau.colIndex_apply]⟩
-  rw [hmem]
+  rw [mem_initialDiagram_iff_exists_lt]
   constructor
   · rintro ⟨hc, hlt⟩
     refine ⟨hc, ?_⟩

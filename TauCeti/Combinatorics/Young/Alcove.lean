@@ -15,7 +15,7 @@ row difference at most `l - k`. An admissible standard tableau records a path th
 in this alcove at every stage, including its endpoint. An admissible endpoint alone does
 not make every tableau admissible.
 
-For `0 < k < l`, every alcove diagram has an admissible path: read its columns in order.
+For `k < l`, every alcove diagram has an admissible path: read its columns in order.
 During the full-height columns a prefix has row difference at most one; afterwards its
 last row already has its final length. This gives occurrence of every reduced alcove
 label as well, without using generic Hecke projectors at a root of unity.
@@ -46,8 +46,9 @@ theorem isHeckeAdmissible_iff (μ : YoungDiagram) (k l : ℕ) :
 theorem isHeckeAdmissible_bot (k l : ℕ) : (⊥ : YoungDiagram).IsHeckeAdmissible k l := by
   simp [isHeckeAdmissible_iff]
 
-/-- Adding the same number of full-height columns to two diagrams preserves their alcove
-condition. The height bounds refer to the number of rows, rather than to the size. -/
+/-- If `μ` and `ν` have at most `k` rows and `ν` is obtained from `μ` by adding `d` columns
+of height `k` (`ν.rowLen i = μ.rowLen i + d` for `i < k`), then `ν` lies in the `(k, l)`
+alcove exactly when `μ` does. -/
 theorem isHeckeAdmissible_iff_of_rowLen_eq_add {μ ν : YoungDiagram} {k l d : ℕ}
     (hμ : μ.colLen 0 ≤ k) (hν : ν.colLen 0 ≤ k)
     (h : ∀ i < k, ν.rowLen i = μ.rowLen i + d) :
@@ -79,7 +80,7 @@ theorem isHeckeAdmissible_iff (T : StandardYoungTableau μ) (k l : ℕ) :
 /-- A column-reading prefix of an alcove diagram remains in the alcove, including while
 an initial full-height column is only partly filled. -/
 theorem isHeckeAdmissible_initialDiagram_colSuperstandard
-    (hk : 0 < k) (hkl : k < l) (hμ : μ.IsHeckeAdmissible k l) (i : Fin μ.card) :
+    (hkl : k < l) (hμ : μ.IsHeckeAdmissible k l) (i : Fin μ.card) :
     ((colSuperstandard μ).initialDiagram i).IsHeckeAdmissible k l := by
   obtain ⟨b, rfl⟩ := (colSuperstandard μ).surjective i
   obtain ⟨hheight, hwidth⟩ := (YoungDiagram.isHeckeAdmissible_iff μ k l).mp hμ
@@ -102,16 +103,16 @@ theorem isHeckeAdmissible_initialDiagram_colSuperstandard
 
 /-- The column-reading path is admissible exactly when its endpoint lies in the alcove. -/
 @[simp]
-theorem isHeckeAdmissible_colSuperstandard_iff (hk : 0 < k) (hkl : k < l) :
+theorem isHeckeAdmissible_colSuperstandard_iff (hkl : k < l) :
     (colSuperstandard μ).IsHeckeAdmissible k l ↔ μ.IsHeckeAdmissible k l :=
   ⟨fun hT => hT.1,
-    fun hμ => ⟨hμ, isHeckeAdmissible_initialDiagram_colSuperstandard hk hkl hμ⟩⟩
+    fun hμ => ⟨hμ, isHeckeAdmissible_initialDiagram_colSuperstandard hkl hμ⟩⟩
 
 /-- A Young diagram occurs as the endpoint of an alcove path exactly when it satisfies
 the alcove inequalities. In particular every reduced admissible label occurs at its size. -/
-theorem exists_isHeckeAdmissible_iff (hk : 0 < k) (hkl : k < l) :
+theorem exists_isHeckeAdmissible_iff (hkl : k < l) :
     (∃ T : StandardYoungTableau μ, T.IsHeckeAdmissible k l) ↔ μ.IsHeckeAdmissible k l :=
   ⟨fun ⟨_, hT⟩ => hT.1,
-    fun hμ => ⟨colSuperstandard μ, (isHeckeAdmissible_colSuperstandard_iff hk hkl).mpr hμ⟩⟩
+    fun hμ => ⟨colSuperstandard μ, (isHeckeAdmissible_colSuperstandard_iff hkl).mpr hμ⟩⟩
 
 end TauCeti.StandardYoungTableau
