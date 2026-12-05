@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.TopBotDuality
 import TauCeti.CategoryTheory.EqToHom
 import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Faithful
 import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Generation
+import TauCeti.CategoryTheory.Bicategory.Basic
 import TauCeti.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
@@ -169,34 +170,9 @@ private theorem topOrdinal_map_heq_of_botOrdinal
     (hX : botOrdinal.obj (swapPath q) = X) (hY : botOrdinal.obj (swapPath p) = Y)
     (h : botOrdinal.map (dualCell α) ≍ β) :
     topOrdinal.map α ≍ (botPreservingToTopPreservingOp.map β).unop := by
-  rw [topOrdinal_map]
-  have h' : botOrdinal.map (dualCell α) = eqToHom hX ≫ β ≫ eqToHom hY.symm :=
-    (conj_eqToHom_iff_heq _ _ hX hY).mpr h
-  rw [h']
-  simp only [Functor.map_comp, eqToHom_map, unop_comp, eqToHom_unop]
-  -- Unfold `botPreservingToTopPreservingOp.obj` to cancel the `eqToHom` transports.
-  erw [Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-
-private theorem swapPath_eq_of_length {a b : WalkingAdjunction} {p : a ⟶ b}
-    {q : swap a ⟶ swap b} (h : p.length = q.length) : swapPath p = q := by
-  apply WalkingAdjunctionQuiver.length_injective
-  rw [length_swapPath]
-  exact h
-
-private theorem whiskerLeft_whiskerRight_heq_of_eq {a b c d : WalkingAdjunction}
-    {l₁ l₂ : a ⟶ b} {u₁ v₁ u₂ v₂ : b ⟶ c} {r₁ r₂ : c ⟶ d}
-    {α₁ : u₁ ⟶ v₁} {α₂ : u₂ ⟶ v₂}
-    (hl : l₁ = l₂) (hu : u₁ = u₂) (hv : v₁ = v₂) (hα : α₁ ≍ α₂) (hr : r₁ = r₂) :
-    (l₁ ◁ α₁) ▷ r₁ ≍ (l₂ ◁ α₂) ▷ r₂ := by
-  subst hl hu hv hr
-  obtain rfl := eq_of_heq hα
-  exact HEq.rfl
-
-private theorem botOrdinal_obj_swapPath (p : minus ⟶ plus) :
-    botOrdinal.obj (swapPath p) = BotPreserving.mk (p.length / 2) := by
-  have h := topOrdinal_obj_eq p
-  rw [topOrdinal_obj] at h
-  exact WideSubcategory.ext (congrArg (fun X : TopPreserving ↦ X.obj) h)
+  subst hX hY
+  obtain rfl := eq_of_heq h
+  exact heq_of_eq (topOrdinal_map α)
 
 /-- Any doubly whiskered generating unit into `minus ⟶ plus` acts under `topOrdinal`
 as the corresponding top-preserving coface map. -/
@@ -204,33 +180,24 @@ theorem topOrdinal_map_unit_whiskered (a b : ℕ) :
     topOrdinal.map ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ g).loopPow b) ≍
       TopPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
   have hdual : dualCell ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ g).loopPow b) ≍
-      (((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b := by
-    refine (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans ?_
-    have hsl : swapPath ((g ≫ f).loopPow a ≫ g) = (f ≫ g).loopPow a ≫ f :=
-      swapPath_eq_of_length (by
-        dsimp only [swap]
-        simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_g, length_f])
-    have hsr : swapPath ((f ≫ g).loopPow b) = (g ≫ f).loopPow b :=
-      swapPath_eq_of_length (by
-        dsimp only [swap]
-        simp only [length_fg_loopPow, length_gf_loopPow])
-    exact whiskerLeft_whiskerRight_heq_of_eq hsl rfl rfl (heq_of_eq dualCell_unit) hsr
-  have hbot := (botOrdinal.map_heq
-    (swapPath_eq_of_length (by
-      dsimp only [swap]
-      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]))
-    (swapPath_eq_of_length (by
-      dsimp only [swap]
-      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g,
-        length_id]))
-    hdual).trans (botOrdinal_map_counit_whiskered a b)
+      (((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b :=
+    (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans <|
+      Bicategory.whiskerLeft_whiskerRight_heq (by simp [swap]) rfl rfl (heq_of_eq dualCell_unit)
+        (by simp [swap])
+  have hsrc : swapPath ((((g ≫ f).loopPow a ≫ g) ≫ (f ≫ g)) ≫ (f ≫ g).loopPow b) =
+      (((f ≫ g).loopPow a ≫ f) ≫ (g ≫ f)) ≫ (g ≫ f).loopPow b := by
+    simp [swap]
+  have htgt : swapPath ((((g ≫ f).loopPow a ≫ g) ≫ 𝟙 plus) ≫ (f ≫ g).loopPow b) =
+      (((f ≫ g).loopPow a ≫ f) ≫ 𝟙 minus) ≫ (g ≫ f).loopPow b := by
+    simp [swap]
+  have hbot := (botOrdinal.map_heq hsrc htgt hdual).trans (botOrdinal_map_counit_whiskered a b)
   refine (topOrdinal_map_heq_of_botOrdinal _ ?_ ?_ hbot).trans ?_
-  · rw [botOrdinal_obj_swapPath]
-    congr 1
-    simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]; omega
-  · rw [botOrdinal_obj_swapPath]
-    congr 1
-    simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_g, length_id]; omega
+  · rw [hsrc, ← Strict.assoc ((f ≫ g).loopPow a ≫ f) g f, fg_loopPow_comp_f_comp_g,
+      Strict.assoc, f_comp_gf_loopPow, ← Strict.assoc, loopPow_comp_loopPow,
+      botOrdinal_obj_loopPow_comp_f]
+    congr 1; omega
+  · rw [htgt, Strict.comp_id, Strict.assoc, f_comp_gf_loopPow, ← Strict.assoc,
+      loopPow_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
   · exact heq_of_eq <|
       (congrArg Quiver.Hom.unop (botPreservingToTopPreservingOp_map_σ _)).trans
         (Quiver.Hom.unop_op _)
@@ -241,35 +208,22 @@ theorem topOrdinal_map_counit_whiskered (a b : ℕ) :
     topOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ ((g ≫ f).loopPow b ≫ g)) ≍
       TopPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
   have hdual : dualCell (((g ≫ f).loopPow a ◁ counit) ▷ ((g ≫ f).loopPow b ≫ g)) ≍
-      ((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f) := by
-    refine (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans ?_
-    have hsl : swapPath ((g ≫ f).loopPow a) = (f ≫ g).loopPow a :=
-      swapPath_eq_of_length (by
-        dsimp only [swap]
-        simp only [length_gf_loopPow, length_fg_loopPow])
-    have hsr : swapPath ((g ≫ f).loopPow b ≫ g) = (f ≫ g).loopPow b ≫ f :=
-      swapPath_eq_of_length (by
-        dsimp only [swap]
-        simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_g, length_f])
-    exact whiskerLeft_whiskerRight_heq_of_eq hsl rfl rfl (heq_of_eq dualCell_counit) hsr
-  have hbot := (botOrdinal.map_heq
-    (swapPath_eq_of_length (by
-      dsimp only [swap]
-      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g,
-        length_id]))
-    (swapPath_eq_of_length (by
-      dsimp only [swap]
-      simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]))
-    hdual).trans (botOrdinal_map_unit_whiskered a b)
+      ((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f) :=
+    (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans <|
+      Bicategory.whiskerLeft_whiskerRight_heq (by simp [swap]) rfl rfl (heq_of_eq dualCell_counit)
+        (by simp [swap])
+  have hsrc : swapPath (((g ≫ f).loopPow a ≫ 𝟙 minus) ≫ ((g ≫ f).loopPow b ≫ g)) =
+      ((f ≫ g).loopPow a ≫ 𝟙 plus) ≫ ((f ≫ g).loopPow b ≫ f) := by
+    simp [swap]
+  have htgt : swapPath (((g ≫ f).loopPow a ≫ (g ≫ f)) ≫ ((g ≫ f).loopPow b ≫ g)) =
+      ((f ≫ g).loopPow a ≫ (f ≫ g)) ≫ ((f ≫ g).loopPow b ≫ f) := by
+    simp [swap]
+  have hbot := (botOrdinal.map_heq hsrc htgt hdual).trans (botOrdinal_map_unit_whiskered a b)
   refine (topOrdinal_map_heq_of_botOrdinal _ ?_ ?_ hbot).trans ?_
-  · rw [botOrdinal_obj_swapPath]
-    congr 1
-    simp only [length_comp, length_id, length_gf_loopPow, length_g]
-    omega
-  · rw [botOrdinal_obj_swapPath]
-    congr 1
-    simp only [length_comp, length_gf_loopPow, length_f, length_g]
-    omega
+  · rw [hsrc, Strict.comp_id, ← Strict.assoc, loopPow_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
+  · rw [htgt, loopPow_comp_self, ← Strict.assoc, loopPow_comp_loopPow,
+      botOrdinal_obj_loopPow_comp_f]
+    congr 1; omega
   · exact heq_of_eq <|
       (congrArg Quiver.Hom.unop (botPreservingToTopPreservingOp_map_δ _)).trans
         (Quiver.Hom.unop_op _)
@@ -286,22 +240,22 @@ private theorem precomp_f_unit_mem (l : minus ⟶ plus) (r : plus ⟶ plus) :
   have hcell : f ◁ ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ g).loopPow b) ≍
       ((f ≫ g).loopPow (a + 1) ◁ unit) ▷ (f ≫ g).loopPow b :=
     (Bicategory.whiskerLeft_whiskerLeft_whiskerRight_heq _ _ _ _).trans
-      (whiskerLeft_whiskerRight_heq_of_eq (f_comp_gf_loopPow_comp_g a) rfl rfl HEq.rfl rfl)
-  have hlhs := (plusOrdinal.map_heq (by
-      apply WalkingAdjunctionQuiver.length_injective
-      simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega)
-    (by
-      apply WalkingAdjunctionQuiver.length_injective
-      simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega) hcell).trans
+      (Bicategory.whiskerLeft_whiskerRight_heq (f_comp_gf_loopPow_comp_g a) rfl rfl HEq.rfl rfl)
+  have hlhs := (plusOrdinal.map_heq
+    (by rw [Strict.comp_id, Strict.comp_id, ← Strict.assoc, f_comp_gf_loopPow_comp_g])
+    (by rw [← Strict.assoc, ← Strict.assoc, f_comp_gf_loopPow_comp_g]) hcell).trans
     (plusOrdinal_map_unit_whiskered (n := a + 1) (m := b) (k := a + b) (by omega))
   have hrhs := (wideSubcategoryInclusion preservesTop ⋙
       _root_.AugmentedSimplexCategory.inclusion).map_heq
-    (by rw [topOrdinal_obj_eq]; congr 1
-        simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_g, length_id]; omega)
-    (by rw [topOrdinal_obj_eq]; congr 1
-        simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]; omega)
+    (by
+      rw [Strict.comp_id, Strict.assoc, ← gf_loopPow_comp_g, ← Strict.assoc,
+        loopPow_comp_loopPow, topOrdinal_obj_loopPow_comp_g])
+    (by
+      rw [Strict.assoc ((g ≫ f).loopPow a) g (f ≫ g), ← Strict.assoc g f g,
+        ← Strict.assoc ((g ≫ f).loopPow a) (g ≫ f) g, loopPow_comp_self,
+        Strict.assoc, ← gf_loopPow_comp_g, ← Strict.assoc, loopPow_comp_loopPow,
+        topOrdinal_obj_loopPow_comp_g]
+      congr 1; omega)
     (topOrdinal_map_unit_whiskered a b)
   have hδ : _root_.AugmentedSimplexCategory.inclusion.map
         (_root_.SimplexCategory.δ (n := a + b) ⟨b, by omega⟩) ≍
@@ -325,22 +279,22 @@ private theorem precomp_f_counit_mem (l : minus ⟶ minus) (r : minus ⟶ plus) 
   have hcell : f ◁ (((g ≫ f).loopPow a ◁ counit) ▷ ((g ≫ f).loopPow b ≫ g)) ≍
       (((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow b) :=
     (Bicategory.whiskerLeft_whiskerLeft_whiskerRight_heq _ _ _ _).trans
-      (whiskerLeft_whiskerRight_heq_of_eq (f_comp_gf_loopPow a) rfl rfl HEq.rfl
+      (Bicategory.whiskerLeft_whiskerRight_heq (f_comp_gf_loopPow a) rfl rfl HEq.rfl
         (gf_loopPow_comp_g b))
-  have hlhs := (plusOrdinal.map_heq (by
-      apply WalkingAdjunctionQuiver.length_injective
-      simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega)
+  have hlhs := (plusOrdinal.map_heq
     (by
-      apply WalkingAdjunctionQuiver.length_injective
-      simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega) hcell).trans (plusOrdinal_map_counit_whiskered a b)
+      rw [← Strict.assoc f ((g ≫ f).loopPow a ≫ (g ≫ f)),
+        ← Strict.assoc f ((g ≫ f).loopPow a), f_comp_gf_loopPow, gf_loopPow_comp_g])
+    (by
+      rw [Strict.comp_id, Strict.comp_id, ← Strict.assoc, f_comp_gf_loopPow,
+        gf_loopPow_comp_g])
+    hcell).trans (plusOrdinal_map_counit_whiskered a b)
   have hrhs := (wideSubcategoryInclusion preservesTop ⋙
       _root_.AugmentedSimplexCategory.inclusion).map_heq
-    (by rw [topOrdinal_obj_eq]; congr 1
-        simp only [length_comp, length_gf_loopPow, length_f, length_g]; omega)
-    (by rw [topOrdinal_obj_eq]; congr 1
-        simp only [length_comp, length_gf_loopPow, length_g, length_id]; omega)
+    (by
+      rw [loopPow_comp_self, ← Strict.assoc, loopPow_comp_loopPow, topOrdinal_obj_loopPow_comp_g]
+      congr 1; omega)
+    (by rw [Strict.comp_id, ← Strict.assoc, loopPow_comp_loopPow, topOrdinal_obj_loopPow_comp_g])
     (topOrdinal_map_counit_whiskered a b)
   have hσ : _root_.AugmentedSimplexCategory.inclusion.map
         (_root_.SimplexCategory.σ (n := a + b) ⟨b, by omega⟩) ≍

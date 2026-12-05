@@ -140,30 +140,19 @@ theorem plusOrdinal_map_unit_whiskered {n m k : ℕ} (h : n + m = k + 1) :
       _root_.AugmentedSimplexCategory.inclusion.map
         (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩) := by
   have hres : ((plusComonad.resolutionFace (k + 1) ⟨m, by omega⟩).app (op (𝟙 plus))).unop ≍
-      ((plusComonad.resolutionFace (n + m) ⟨m, by omega⟩).app (op (𝟙 plus))).unop := by
-    have hidx : ∀ {k₁ k₂ : ℕ}, k₁ = k₂ → {i₁ : Fin (k₁ + 1)} → {i₂ : Fin (k₂ + 1)} →
-        i₁ ≍ i₂ →
-        ((plusComonad.resolutionFace k₁ i₁).app (op (𝟙 plus))).unop ≍
-          ((plusComonad.resolutionFace k₂ i₂).app (op (𝟙 plus))).unop := by
-      rintro k₁ k₂ rfl i₁ i₂ hi
-      obtain rfl := eq_of_heq hi
-      rfl
-    exact hidx h.symm ((Fin.heq_ext_iff (by omega)).mpr rfl)
+      ((plusComonad.resolutionFace (n + m) ⟨m, by omega⟩).app (op (𝟙 plus))).unop :=
+    TauCeti.unop_heq (by rw [h]) (by rw [h])
+      (plusComonad.resolutionFace_app_heq h.symm rfl (op (𝟙 plus)))
   have hδ : plusSimplex.map (X := .of ⦋k⦌) (Y := .of ⦋k + 1⦌)
       (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩) ≍
       ((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m := by
     rw [plusSimplex_map_δ]
     exact hres.trans (resolutionFace_heq_unit n m)
-  have hmap := plusOrdinal.map_heq (by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [plusSimplex_obj_of]
-      simp only [length_comp, length_id, length_fg_loopPow]
-      omega)
+  have hmap := plusOrdinal.map_heq
+    (by rw [plusSimplex_obj_of, Strict.comp_id, loopPow_comp_loopPow, h])
     (by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [plusSimplex_obj_of]
-      simp only [length_comp, length_fg_loopPow, length_f, length_g]
-      omega) hδ
+      rw [plusSimplex_obj_of, loopPow_comp_self, loopPow_comp_loopPow]
+      congr 1; omega) hδ
   have hid := Functor.hcongr_hom plusSimplex_comp_plusOrdinal
     (X := .of ⦋k⦌) (Y := .of ⦋k + 1⦌) (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩)
   exact hmap.symm.trans hid
@@ -179,16 +168,16 @@ theorem plusOrdinal_map_counit_whiskered (n m : ℕ) :
       (((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m) := by
     rw [plusSimplex_map_σ]
     exact resolutionDegeneracy_heq_counit n m
-  have hmap := plusOrdinal.map_heq (by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [plusSimplex_obj_of]
-      simp only [length_comp, length_fg_loopPow, length_f, length_g]
-      omega)
+  have hmap := plusOrdinal.map_heq
     (by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [plusSimplex_obj_of]
-      simp only [length_comp, length_id, length_fg_loopPow, length_f, length_g]
-      omega) hσ
+      rw [plusSimplex_obj_of, ← Strict.assoc ((f ≫ g).loopPow n ≫ f) g f,
+        fg_loopPow_comp_f_comp_g, Strict.assoc, ← Strict.assoc, ← Strict.assoc,
+        Strict.assoc ((f ≫ g).loopPow (n + 1)) f g, loopPow_comp_self, loopPow_comp_loopPow]
+      congr 1; omega)
+    (by
+      rw [plusSimplex_obj_of, Strict.comp_id, ← Strict.assoc, fg_loopPow_comp_f_comp_g,
+        loopPow_comp_loopPow]
+      congr 1; omega) hσ
   have hid := Functor.hcongr_hom plusSimplex_comp_plusOrdinal
     (X := .of ⦋n + m + 1⦌) (Y := .of ⦋n + m⦌)
     (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩)

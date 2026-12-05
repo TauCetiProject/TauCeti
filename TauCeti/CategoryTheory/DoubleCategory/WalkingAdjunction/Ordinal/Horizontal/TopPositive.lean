@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.TopOrdinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Horizontal
 public import Mathlib.CategoryTheory.Functor.Currying
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Horizontal composition of mixed and positive walking-adjunction cells
@@ -86,12 +87,8 @@ theorem topOrdinal_map_whiskerRight_comp_whiskerLeft_plus
   simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at hh
   refine hh.trans ?_
-  have hten : ∀ {A₁ A₂ B C : AugmentedSimplexCategory} {g : B ⟶ C}
-      (hA : A₁ = B) (hB : A₂ = C),
-      (plusOrdinal.map β ⊗ₘ (eqToHom hA ≫ g ≫ eqToHom hB.symm)) ≍ (plusOrdinal.map β ⊗ₘ g) := by
-    rintro A₁ A₂ B C g rfl rfl
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id, heq_eq_eq]
-  exact hten (plusOrdinal_obj_f_comp p) (plusOrdinal_obj_f_comp q)
+  exact TauCeti.tensorHom_heq rfl rfl (plusOrdinal_obj_f_comp p) (plusOrdinal_obj_f_comp q)
+    HEq.rfl (by simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eq_eq])
 
 /-- Right whiskering a mixed cell from `minus` to `plus` by a positive endopath
 prepends the positive ordinal block to the top-preserving ordinal map. -/
