@@ -7,19 +7,18 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Homographies of the singular points of Heun's equation
 
-A homography permuting the singular points `0, 1, a, ∞` of Heun's equation carries its solutions
-to solutions of another Heun equation, possibly after multiplication by a power. This file treats
-the generators (DLMF §31.2(v); Ronveaux Part A, §2.1):
+Homographies reorder the singular points of Heun's equation and normalize three of them to
+`0, 1, ∞`, generally changing the fourth singular location. They carry solutions to solutions of
+another Heun equation, possibly after multiplication by a power. This file treats the
+generators (DLMF §31.2(v); Ronveaux Part A, §2.1):
 
 * `z ↦ z / a` (`TauCeti.heun_moebius_div`), for `a ≠ 0`: `w(z/a)` solves the equation with
   `(a, q; α, β, γ, δ)` if `w` solves it with `(1/a, q/a; α, β, γ, ε)`, exchanging the `δ` and `ε`
@@ -103,18 +102,21 @@ theorem heun_moebius_one_sub {a q α β γ δ : ℂ} {U : Set ℂ} {w : ℂ → 
   · have heq := hw.eq (z := 1 - z) ⟨z, hz, rfl⟩
     have hd : deriv (fun y ↦ w (1 - y)) = fun y ↦ -deriv w (1 - y) :=
       funext fun y ↦ deriv_comp_const_sub w 1 y
+    -- Sign normalization uses `div_neg` and `neg_div_neg_eq`, valid even at zero denominators.
+    have hz0 : 1 - z - 1 = -z := by ring
+    have hza : 1 - z - (1 - a) = -(z - a) := by ring
+    have hz1 : 1 - z = -(z - 1) := by ring
     -- the coefficients at `1 - z` in terms of those at `z`
     have hP : δ / (1 - z) + γ / (1 - z - 1) + heunEps α β δ γ / (1 - z - (1 - a)) =
         -(γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) := by
-      rw [show 1 - z - 1 = -z by ring, show 1 - z - (1 - a) = -(z - a) by ring,
-        show 1 - z = -(z - 1) by ring]
+      rw [hz0, hza, hz1]
       simp only [div_neg, heunEps]
       ring
     have hQ : (α * β * (1 - z) - (α * β - q)) / ((1 - z) * (1 - z - 1) * (1 - z - (1 - a))) =
         (α * β * z - q) / (z * (z - 1) * (z - a)) := by
-      rw [show 1 - z - 1 = -z by ring, show 1 - z - (1 - a) = -(z - a) by ring,
-        show 1 - z = -(z - 1) by ring, show α * β * -(z - 1) - (α * β - q) = -(α * β * z - q) by
-          ring, show -(z - 1) * -z * -(z - a) = -(z * (z - 1) * (z - a)) by ring, neg_div_neg_eq]
+      have hnum : α * β * -(z - 1) - (α * β - q) = -(α * β * z - q) := by ring
+      have hden : -(z - 1) * -z * -(z - a) = -(z * (z - 1) * (z - a)) := by ring
+      rw [hz0, hza, hz1, hnum, hden, neg_div_neg_eq]
     rw [hP, hQ] at heq
     rw [hd, deriv.fun_neg, deriv_comp_const_sub, neg_neg]
     linear_combination heq
@@ -127,8 +129,9 @@ theorem heunEps_moebius_div_sub_one (α β γ δ : ℂ) :
   simp only [heunEps]
   ring
 
-/-- The left side of Heun's equation with `(a, q; α, β, γ, δ)` for `(1 - z) ^ (-α) w(z/(z - 1))`
-at a point `z ∉ {0, a}` with `1 - z` in the slit plane, near whose image `w` is analytic, is
+/-- For `a ≠ 1`, the left side of Heun's equation with `(a, q; α, β, γ, δ)` for
+`(1 - z) ^ (-α) w(z/(z - 1))` at a point `z ∉ {0, a}` with `1 - z` in the slit plane, near whose
+image `w` is analytic, is
 `(1 - z) ^ (-α) ((z - 1) ^ 4)⁻¹` times the left side of the equation with
 `(a/(a - 1), -(q - aαγ)/(a - 1); α, α + 1 - δ, γ, α + 1 - β)` for `w` at `z/(z - 1)`. -/
 private theorem heun_lhs_moebius_div_sub_one {a q α β γ δ z : ℂ} {w : ℂ → ℂ} (ha : a ≠ 1)
@@ -160,19 +163,15 @@ private theorem heun_lhs_moebius_div_sub_one {a q α β γ δ z : ℂ} {w : ℂ 
   have hslit : ∀ᶠ y in 𝓝 z, 1 - y ∈ slitPlane :=
     (continuous_const.sub continuous_id).continuousAt.preimage_mem_nhds
       (isOpen_slitPlane.mem_nhds hz)
-  -- the map `φ(y) = y/(y - 1)` has derivative `-((y - 1) ^ 2)⁻¹`, whose derivative is
-  -- `2 ((y - 1) ^ 3)⁻¹`
-  have hφ' : deriv (fun y ↦ y / (y - 1)) =ᶠ[𝓝 z] fun y ↦ -((y - 1) ^ 2)⁻¹ := by
-    filter_upwards [eventually_ne_nhds (sub_ne_zero.1 hz1)] with y hy
-    refine ((hasDerivAt_id' y).fun_div ((hasDerivAt_id' y).sub_const 1)
-      (sub_ne_zero.2 hy)).deriv.trans ?_
-    field_simp
-    ring
-  have hφ'' : HasDerivAt (fun y ↦ -((y - 1) ^ 2)⁻¹) (2 * ((z - 1) ^ 3)⁻¹) z := by
-    refine ((((hasDerivAt_id' z).sub_const 1).fun_pow 2).fun_inv (pow_ne_zero 2 hz1)).fun_neg
-      |>.congr_deriv ?_
-    field_simp
-    ring
+  -- Specialize the existing first and second derivatives of fractional-linear maps.
+  have hφ' : HasDerivAt (fun y ↦ y / (y - 1)) (-((z - 1) ^ 2)⁻¹) z := by
+    simpa [sub_eq_add_neg, div_eq_mul_inv] using
+      (hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
+        (by simpa [sub_eq_add_neg] using hz1))
+  have hφ'' : HasDerivAt (deriv fun y ↦ y / (y - 1)) (2 * ((z - 1) ^ 3)⁻¹) z := by
+    simpa [sub_eq_add_neg, div_eq_mul_inv] using
+      (hasDerivAt_deriv_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
+        (by simpa [sub_eq_add_neg] using hz1))
   have hpa : AnalyticAt ℂ (fun y ↦ (1 - y) ^ (-α)) z :=
     (analyticAt_const.sub analyticAt_id).cpow analyticAt_const hz
   have hφa : AnalyticAt ℂ (fun y ↦ y / (y - 1)) z :=
@@ -182,10 +181,14 @@ private theorem heun_lhs_moebius_div_sub_one {a q α β γ δ z : ℂ} {w : ℂ 
   -- the second-order chain rule leaves `p z`, `φ z` as beta-redexes
   beta_reduce
   rw [(hasDerivAt_deriv_of_eventually_hasDerivAt_mul (hslit.mono hp) hℓ).deriv, (hp z hz).deriv,
-    (hφ''.congr_of_eventuallyEq hφ').deriv, hφ'.self_of_nhds, heunEps_moebius_div_sub_one,
-    show z / (z - 1) - 1 = (z - 1)⁻¹ by field_simp; ring,
-    show z / (z - 1) - a / (a - 1) = -(z - a) / ((z - 1) * (a - 1)) by field_simp; ring,
-    show 1 - z = -(z - 1) by ring]
+    hφ''.deriv, hφ'.deriv, heunEps_moebius_div_sub_one]
+  -- Normalize the transformed rational coefficients separately from the derivatives.
+  have hφ1 : z / (z - 1) - 1 = (z - 1)⁻¹ := by field_simp; ring
+  have hφa : z / (z - 1) - a / (a - 1) = -(z - a) / ((z - 1) * (a - 1)) := by
+    field_simp
+    ring
+  have hsign : 1 - z = -(z - 1) := by ring
+  rw [hφ1, hφa, hsign]
   simp only [heunEps]
   field_simp
   ring
@@ -209,7 +212,11 @@ theorem heun_moebius_div_sub_one {a q α β γ δ : ℂ} (ha : a ≠ 1) {U : Set
   have hwa (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ w (z / (z - 1)) := by
     have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
     have hd : deriv (fun y ↦ y / (y - 1)) z ≠ 0 := by
-      rw [((hasDerivAt_id' z).fun_div ((hasDerivAt_id' z).sub_const 1) hz1).deriv]
+      have hφ' : HasDerivAt (fun y ↦ y / (y - 1)) (-((z - 1) ^ 2)⁻¹) z := by
+        simpa [sub_eq_add_neg, div_eq_mul_inv] using
+          (hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
+            (by simpa [sub_eq_add_neg] using hz1))
+      rw [hφ'.deriv]
       simp [hz1]
     refine hw.differentiableOn.analyticAt ?_
     rw [← (hφa z hz).hasStrictDerivAt.map_nhds_eq hd]
