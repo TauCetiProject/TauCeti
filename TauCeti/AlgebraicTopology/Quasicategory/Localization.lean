@@ -81,6 +81,20 @@ lemma ihomObj₀Equiv_symm_mem_functorsInverting_iff {E : SSet.{u}} (g : C ⟶ E
       ∀ w ∈ W, ((Edge.mk' w).map g).IsEquivalence := by
   rw [functorsInverting, mem_fullEnhancedSubcategory_obj_zero_iff, Equiv.apply_symm_apply]
 
+/-- A vertex of `Fun(C, E)` lies in `SSet.functorsInverting W E` exactly when the corresponding map
+sends every edge of `W` to an equivalence. -/
+lemma mem_functorsInverting_obj_zero_iff {E : SSet.{u}} (v : ((ihom C).obj E) _⦋0⦌) :
+    v ∈ (functorsInverting W E).obj (op ⦋0⦌) ↔
+      ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ v)).IsEquivalence :=
+  mem_fullEnhancedSubcategory_obj_zero_iff _ v
+
+/-- A map to `Fun(C, E)` factors through `SSet.functorsInverting W E` exactly when the map
+corresponding to each vertex of its image sends every edge of `W` to an equivalence. -/
+lemma range_le_functorsInverting_iff {E Z : SSet.{u}} (g : Z ⟶ (ihom C).obj E) :
+    Subcomplex.range g ≤ functorsInverting W E ↔
+      ∀ z : Z _⦋0⦌, ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ (g.app _ z))).IsEquivalence :=
+  range_le_fullEnhancedSubcategory_iff _ g
+
 /-- A simplex of `Fun(C, E)` lies in `SSet.functorsInverting W E` exactly when each of its vertices
 sends every edge of `W` to an equivalence. -/
 lemma mem_functorsInverting_obj_iff {E : SSet.{u}} {n : SimplexCategoryᵒᵖ}

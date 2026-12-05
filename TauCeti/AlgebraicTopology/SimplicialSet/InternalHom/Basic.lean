@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Monoidal.Closed.Cartesian
 public import TauCeti.CategoryTheory.Monoidal.Closed.Curry
+public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 
 /-!
 # Simplices of internal homs and functors over a base
@@ -45,6 +46,8 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 
 ## Main results
 
+* `SSet.ihomObj₀Equiv_ihomCurry_app`: the internal currying isomorphism
+  `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` acts on vertices by currying.
 * `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`, and
   restriction `SSet.ihomOver.pre` along a map `L ⟶ K` restricts them (`homEquiv_comp_pre_coe`).
 * `SSet.ihomOver.objEquiv`: the `n`-simplices of `Fun_B(K, E)` are the maps `K ⊗ Δ[n] ⟶ E`
@@ -187,6 +190,20 @@ restriction of the uncurried form of `b` to `X ⊗ {y}`. -/
 lemma ihomObj₀Equiv_app {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z) (y : Y _⦋0⦌) :
     ihomObj₀Equiv X Z (b.app _ y) = lift (𝟙 X) (const y) ≫ uncurry b := by
   rw [ihomObj₀Equiv_apply, uncurry_eq, lift_whiskerLeft_assoc, const_comp]
+
+/-- The internal currying isomorphism `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` sends the vertex given by
+a map `g : K ⊗ C ⟶ E` to the vertex given by its curried form. -/
+lemma ihomObj₀Equiv_ihomCurry_app (K : SSet.{u}) {C E : SSet.{u}}
+    (v : ((ihom (K ⊗ C)).obj E) _⦋0⦌) :
+    ihomObj₀Equiv C ((ihom K).obj E) ((ihomCurry K C E).app _ v) =
+      curry (ihomObj₀Equiv (K ⊗ C) E v) := by
+  obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ E).symm.surjective v
+  rw [Equiv.apply_symm_apply, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
+    ihomObj₀Equiv_unitHomEquiv]
+  apply uncurry_injective
+  rw [uncurry_curry, uncurry', uncurry_natural_left, ← ihomCurryIso_hom,
+    uncurry_uncurry_comp_ihomCurryIso_hom, curry', uncurry_curry]
+  simp
 
 /-- The vertex of `Fun(X, Z)` corresponding to a map `f : X ⟶ Z` is adjoint to
 `X ⊗ Δ[0] ⟶ X ⟶ Z`. -/

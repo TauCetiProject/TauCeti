@@ -105,6 +105,16 @@ lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
     curry f ≫ evalAt x Z = lift (const x) (𝟙 Y) ≫ f := by
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
 
+variable {K} in
+/-- Evaluating the curried form of `f : K ⊗ Y ⟶ Z` at a vertex `x` of `K` sends a simplex `y` of
+`Y` to the image under `f` of the simplex `(x, y)` of `K ⊗ Y`, with `x` degenerated to the
+dimension of `y`. -/
+lemma evalAt_app_curry_app {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) {n : SimplexCategoryᵒᵖ}
+    (y : Y.obj n) :
+    (evalAt x Z).app n ((curry f).app n y) =
+      f.app n (((const x : Y ⟶ K).app n y, y) : (K ⊗ Y).obj n) :=
+  congr_arg (fun φ ↦ φ.app n y) (curry_evalAt x f)
+
 /-- Evaluating the edge of `Fun(K, Z)` defined by a homotopy at a vertex `x` of `K` gives the
 restriction of the homotopy to `{x} × Δ[1]`. -/
 lemma ihomEdgeEquiv_symm_map_evalAt_edge {Z : SSet.{u}} {f g : K ⟶ Z} (H : Homotopy f g)
