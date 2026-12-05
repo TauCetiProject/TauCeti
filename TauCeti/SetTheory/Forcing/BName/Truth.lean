@@ -312,6 +312,16 @@ theorem truth_congr (φ : Language.set.BoundedFormula α n) {v v' : α → D} {x
       inf_truth_le_truth (b := ⊤) φ (fun a ↦ (eqVal_comm _ _).trans (hv a) |>.ge)
         fun i ↦ (eqVal_comm _ _).trans (hxs i) |>.ge
 
+/-- The step shared by the one-point rules: replacing the last name `d` of an assignment by a
+name `c` costs at most the value of `d = c`. -/
+private theorem eqVal_inf_truth_snoc_le (φ : Language.set.BoundedFormula α (n + 1)) (v : α → D)
+    (xs : Fin n → D) (c d : D) :
+    eqVal d.val c.val ⊓ truth D φ v (Fin.snoc xs d) ≤ truth D φ v (Fin.snoc xs c) := by
+  refine inf_truth_le_truth φ (fun a ↦ by rw [eqVal_self]; exact le_top) fun i ↦ ?_
+  induction i using Fin.lastCases with
+  | last => simp only [Fin.snoc_last, le_refl]
+  | cast i => simp only [Fin.snoc_castSucc, eqVal_self, le_top]
+
 /-- The one-point rule for the universal quantifier: the value of `∀ x, x = c → φ(x)`, with `x`
 ranging over `D`, is the value of `φ(c)`. -/
 theorem iInf_eqVal_himp_truth (φ : Language.set.BoundedFormula α (n + 1)) (v : α → D)
@@ -320,21 +330,15 @@ theorem iInf_eqVal_himp_truth (φ : Language.set.BoundedFormula α (n + 1)) (v :
   refine le_antisymm ((iInf_le _ c).trans_eq (by rw [eqVal_self, top_himp])) ?_
   refine le_iInf fun d ↦ le_himp_iff.2 ?_
   rw [inf_comm, eqVal_comm]
-  refine inf_truth_le_truth φ (fun a ↦ by rw [eqVal_self]; exact le_top) fun i ↦ ?_
-  induction i using Fin.lastCases with
-  | last => simp only [Fin.snoc_last, le_refl]
-  | cast i => simp only [Fin.snoc_castSucc, eqVal_self, le_top]
+  exact eqVal_inf_truth_snoc_le φ v xs d c
 
 /-- The one-point rule for the existential quantifier: the value of `∃ x, x = c ∧ φ(x)`, with `x`
 ranging over `D`, is the value of `φ(c)`. -/
 theorem iSup_eqVal_inf_truth (φ : Language.set.BoundedFormula α (n + 1)) (v : α → D)
     (xs : Fin n → D) (c : D) :
-    ⨆ d : D, eqVal d.val c.val ⊓ truth D φ v (Fin.snoc xs d) = truth D φ v (Fin.snoc xs c) := by
-  refine le_antisymm (iSup_le fun d ↦ ?_) (le_iSup_of_le c (by rw [eqVal_self, top_inf_eq]))
-  refine inf_truth_le_truth φ (fun a ↦ by rw [eqVal_self]; exact le_top) fun i ↦ ?_
-  induction i using Fin.lastCases with
-  | last => simp only [Fin.snoc_last, le_refl]
-  | cast i => simp only [Fin.snoc_castSucc, eqVal_self, le_top]
+    ⨆ d : D, eqVal d.val c.val ⊓ truth D φ v (Fin.snoc xs d) = truth D φ v (Fin.snoc xs c) :=
+  le_antisymm (iSup_le (eqVal_inf_truth_snoc_le φ v xs c))
+    (le_iSup_of_le c (by rw [eqVal_self, top_inf_eq]))
 
 end Frame
 

@@ -86,6 +86,7 @@ theorem exMem_def (φ : Language.set.BoundedFormula α (n + 1))
 
 /-- Substituting terms for the free variables of `∀ x ∈ t, φ` substitutes them in `φ` and in the
 bound `t`. -/
+@[simp]
 theorem subst_allMem {β : Type*} (φ : Language.set.BoundedFormula α (n + 1))
     (t : Language.set.Term (α ⊕ Fin n)) (f : α → Language.set.Term β) :
     (φ.allMem t).subst f =
@@ -99,6 +100,15 @@ theorem subst_allMem {β : Type*} (φ : Language.set.BoundedFormula α (n + 1))
   · rcases t.toVar with a | i
     · simp [Term.relabel_relabel, Function.comp_def]
     · rfl
+
+/-- Substituting terms for the free variables of `∃ x ∈ t, φ` substitutes them in `φ` and in the
+bound `t`. -/
+@[simp]
+theorem subst_exMem {β : Type*} (φ : Language.set.BoundedFormula α (n + 1))
+    (t : Language.set.Term (α ⊕ Fin n)) (f : α → Language.set.Term β) :
+    (φ.exMem t).subst f =
+      (φ.subst f).exMem (t.subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) :=
+  congrArg BoundedFormula.not (subst_allMem φ.not t f)
 
 section Realize
 
