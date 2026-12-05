@@ -146,6 +146,27 @@ def oneFormModelEquiv : (ℂ →L[ℝ] F) ≃L[ℝ] (Fin 2 → F) :=
   (Complex.basisOneI.equivFunL.arrowCongr (ContinuousLinearEquiv.refl ℝ F)).trans
     (ContinuousLinearEquiv.piRing (Fin 2))
 
+omit [FiniteDimensional ℂ F] in
+/-- `oneFormModelEquiv F` reads a real linear map `ℂ → F` through its values at `1` and `i`. -/
+@[simp]
+theorem oneFormModelEquiv_apply (η : ℂ →L[ℝ] F) :
+    oneFormModelEquiv F η = ![η 1, η Complex.I] := by
+  ext i
+  fin_cases i <;> simp [oneFormModelEquiv, ContinuousLinearEquiv.piRing]
+
+omit [FiniteDimensional ℂ F] in
+/-- The inverse of `oneFormModelEquiv F` is the real linear map `ℂ → F` with values `t 0` at `1`
+and `t 1` at `i`. -/
+@[simp]
+theorem oneFormModelEquiv_symm_apply (t : Fin 2 → F) (z : ℂ) :
+    (oneFormModelEquiv F).symm t z = z.re • t 0 + z.im • t 1 := by
+  have h := oneFormModelEquiv_apply ((oneFormModelEquiv F).symm t)
+  rw [ContinuousLinearEquiv.apply_symm_apply] at h
+  have hz : z = z.re • (1 : ℂ) + z.im • Complex.I := by simp [Complex.real_smul]
+  conv_lhs => rw [hz]
+  rw [map_add, map_smul, map_smul]
+  exact congrArg₂ (· + ·) (congrArg _ (congrFun h 0).symm) (congrArg _ (congrFun h 1).symm)
+
 variable (Λ F) in
 /-- The fibre at `x` of `F`-valued one-forms on `ℂ ⧸ Λ`, identified with the fibre `Fin 2 → F` of
 a trivial bundle. The tangent space at `x` is `ℂ` and the fibres of the trivial bundles are `F` and
@@ -195,6 +216,8 @@ theorem SobolevSection.Represents.torusOneFormSobolevEquiv
   have h := chartValueL_bundleMapL_ae_coord
     (h := A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F))
     (hΦ := contMDiff_torusOneFormEquiv) hθ i
+  -- `torusOneFormEquiv Λ F x` is `oneFormModelEquiv F` at every point by definition, so the
+  -- representative `h` provides is the stated one.
   rwa [← bundleEquivL_apply] at h
 
 /-- If `t` represents a section `v` of the trivial bundle with fibre `Fin 2 → F`, then the
@@ -205,6 +228,8 @@ theorem SobolevSection.Represents.torusOneFormSobolevEquiv_symm
     {t : ℂ ⧸ Λ → Fin 2 → F} (ht : v.Represents t) :
     ((TauCeti.torusOneFormSobolevEquiv A p k).symm v).Represents fun x ↦
       (oneFormModelEquiv F).symm (t x) :=
+  -- The inverse of `torusOneFormEquiv Λ F x` is `(oneFormModelEquiv F).symm` at every point by
+  -- definition, so the representative this provides is the stated one.
   chartValueL_bundleEquivL_symm_ae_coord (Φ := torusOneFormEquiv Λ F)
     (hΦ := contMDiff_torusOneFormEquiv) ht
 
@@ -224,6 +249,17 @@ def torusOneFormTranslateL (a : ℂ ⧸ Λ) :
 
 variable {A p k}
 
+/-- **Translation of one-forms, read as sections of a trivial bundle**
+(`TauCeti.torusOneFormSobolevEquiv`), is the pullback along the translation
+(`TauCeti.SobolevSection.compDiffeomorphL`). -/
+theorem torusOneFormSobolevEquiv_torusOneFormTranslateL (a : ℂ ⧸ Λ)
+    (w : SobolevSection A.tangentHom volume p k) :
+    torusOneFormSobolevEquiv A p k (torusOneFormTranslateL A p k a w) =
+      SobolevSection.compDiffeomorphL _ _ (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p k
+        (torusOneFormSobolevEquiv A p k w) := by
+  simp only [torusOneFormTranslateL, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
+
 /-- **Translation of a representative.** If the one-form `θ` represents `w`, then
 `x ↦ θ (a + x)` represents the translate of `w` by `a`. -/
 theorem SobolevSection.Represents.torusOneFormTranslateL (a : ℂ ⧸ Λ)
@@ -235,7 +271,9 @@ theorem SobolevSection.Represents.torusOneFormTranslateL (a : ℂ ⧸ Λ)
   have hθ' : (fun x ↦ (oneFormModelEquiv F).symm
       (((fun x ↦ oneFormModelEquiv F (θ x)) ∘ Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) x)) =
         fun x ↦ θ (a + x) :=
-    funext fun x ↦ by simp
+    funext fun x ↦ by
+      simp only [Function.comp_apply, Diffeomorph.constVAdd_apply, vadd_eq_add,
+        ContinuousLinearEquiv.symm_apply_apply]
   rw [hθ'] at h
   -- The translate is by definition the reading, pulled back, read back as a one-form.
   exact h

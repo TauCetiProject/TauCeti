@@ -86,8 +86,8 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; in a commutative group,
 translations by the classes of the elements of `K` preserve its fibres
 (`Subgroup.quotientMapOfLE_coe_mul`) and act transitively on them
-(`Subgroup.exists_coe_mul_eq_of_quotientMapOfLE_eq`), which are pairs when `[K : H] = 2`
-(`Subgroup.eq_or_eq_mul_of_quotientMapOfLE_eq`);
+(`Subgroup.exists_coe_mul_eq_of_quotientMapOfLE_eq`), and each fibre lies in `{x, g₀ x}` when
+every element of `K` lies in `H` or in `g₀ H` (`Subgroup.eq_or_eq_mul_of_quotientMapOfLE_eq`);
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -277,10 +277,11 @@ theorem quotientMapOfLE_coe_mul {G : Type*} [CommGroup G] {H K : Subgroup G} (hH
     QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (k : G)).2 k.property, one_mul]
 
 /-- **The fibres of an index-two tower.** In a commutative group, if `H ≤ K` and every element of
-`K` lies in `H` or in `g₀ H`, the fibres of `G / H → G / K` are the pairs `{x, g₀ x}`. -/
+`K` lies in `H` or in `g₀ H`, the fibre of `G / H → G / K` through `x` is contained in
+`{x, g₀ x}`. -/
 @[to_additive /-- **The fibres of an index-two tower.** In an additive commutative group, if
-`H ≤ K` and every element of `K` lies in `H` or in `g₀ + H`, the fibres of `G / H → G / K` are the
-pairs `{x, g₀ + x}`. -/]
+`H ≤ K` and every element of `K` lies in `H` or in `g₀ + H`, the fibre of `G / H → G / K` through
+`x` is contained in `{x, g₀ + x}`. -/]
 theorem eq_or_eq_mul_of_quotientMapOfLE_eq {G : Type*} [CommGroup G] {H K : Subgroup G}
     (hHK : H ≤ K) {g₀ : G} (hg₀ : ∀ g ∈ K, g ∈ H ∨ g / g₀ ∈ H) {x x' : G ⧸ H}
     (hx : quotientMapOfLE hHK x = quotientMapOfLE hHK x') :

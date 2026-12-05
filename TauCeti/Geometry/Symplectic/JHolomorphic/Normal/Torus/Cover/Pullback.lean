@@ -146,6 +146,17 @@ def torusOneFormCoverL :
       (AddSubgroup.quotientMapOfLE_surjective h)
       volume p k).comp (torusOneFormSobolevEquiv A p k).toContinuousLinearMap)
 
+variable {A p k} in
+/-- The pullback of one-forms reads a one-form as a section of a trivial bundle
+(`TauCeti.torusOneFormSobolevEquiv`), pulls that back along `π`, and reads the result back as a
+one-form. -/
+theorem torusOneFormCoverL_apply (w : SobolevSection A.tangentHom volume p k) :
+    torusOneFormCoverL h A A' p k w = (torusOneFormSobolevEquiv A' p k).symm
+      (SobolevSection.compLocalDiffeomorphL _ _ (AddSubgroup.quotientMapOfLE h)
+        (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' h)
+        (AddSubgroup.quotientMapOfLE_surjective h) volume p k (torusOneFormSobolevEquiv A p k w)) :=
+  (rfl)
+
 variable {h A A' p k}
 
 /-- **The pullback of a representative.** If the one-form `θ` represents `w`, then
@@ -157,8 +168,8 @@ theorem SobolevSection.Represents.torusOneFormCoverL {w : SobolevSection A.tange
     (A := A'.tangentHom.ofBaseSet (A'.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F)))
     (hf := AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' h)
     (hfs := AddSubgroup.quotientMapOfLE_surjective h) hθ.torusOneFormSobolevEquiv)
-  simp only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] at h'
-  exact h'
+  rw [torusOneFormCoverL_apply]
+  simpa only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] using h'
 
 /-- The pullback of `w` is the Sobolev one-form represented by `x ↦ θ (π x)`, for any one-form
 `θ` representing `w`. -/
@@ -194,23 +205,6 @@ theorem torusOneFormTranslateL_torusOneFormCoverL (g : Λ)
     funext fun x ↦ by rw [AddSubgroup.quotientMapOfLE_coe_add]
   rw [hfun] at h'
   exact ((torusOneFormCoverL_apply_eq_iff hθ).2 h').symm
-
-/-- Translation of one-forms read as sections of a trivial bundle is the pullback along the
-translation (`TauCeti.SobolevSection.compDiffeomorphL`). -/
-private theorem torusOneFormSobolevEquiv_torusOneFormTranslateL (a : ℂ ⧸ Λ')
-    (w : SobolevSection A'.tangentHom volume p k) :
-    torusOneFormSobolevEquiv A' p k (torusOneFormTranslateL A' p k a w) =
-      SobolevSection.compDiffeomorphL _ _ (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p k
-        (torusOneFormSobolevEquiv A' p k w) := by
-  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord w
-  have h' := (SobolevSection.Represents.torusOneFormTranslateL a hθ).torusOneFormSobolevEquiv
-  refine SobolevSection.eq_of_ae_eq_coord h' ?_
-  have h'' := SobolevSection.Represents.compDiffeomorphL
-    (A := A'.tangentHom.ofBaseSet (A'.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F)))
-    (φ := Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) (SobolevSection.Represents.torusOneFormSobolevEquiv hθ)
-  rwa [show ((fun x ↦ oneFormModelEquiv F (θ x)) ∘ Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) =
-    fun x ↦ oneFormModelEquiv F (θ (a + x)) from
-      funext fun x ↦ by rw [Function.comp_apply, Diffeomorph.constVAdd_apply, vadd_eq_add]] at h''
 
 /-- **One-forms invariant under the deck translations are pullbacks.** A Sobolev one-form on
 `ℂ ⧸ Λ'` fixed by translation by the class of every element of `Λ` is the pullback of a Sobolev
