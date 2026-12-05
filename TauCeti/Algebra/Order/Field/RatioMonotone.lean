@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
-# Comparing the terms of a sequence through positive weights
+# Monotonicity of ratios
 
 Let `b` be a sequence of positive weights in a linearly ordered field. If a sequence `w` satisfies
 `w n ≤ b n / b (n + 1) * w (n + 1)` for every `n`, then the ratios `w n / b n` are nondecreasing,
@@ -42,5 +43,21 @@ theorem le_div_mul_of_forall_le_div_mul_succ {b w : ℕ → α} (hb : ∀ n, 0 <
   calc w m = w m / b m * b m := (div_mul_cancel₀ _ (hb m).ne').symm
     _ ≤ w n / b n * b m := mul_le_mul_of_nonneg_right (hmono hmn) (hb m).le
     _ = b m / b n * w n := by rw [div_mul_eq_mul_div, div_mul_eq_mul_div, mul_comm]
+
+/-- The ratio `x / (c * x - d)^2` decreases where `|d| < c * x`. -/
+theorem antitoneOn_div_linear_sq {c d : α} :
+    AntitoneOn (fun x : α ↦ x / (c * x - d) ^ 2) {x | |d| < c * x} := by
+  intro x hx y hy hxy
+  simp only [Set.mem_ofPred_eq] at hx hy
+  have hxD : 0 < c * x - d := sub_pos.mpr ((le_abs_self d).trans_lt hx)
+  have hyD : 0 < c * y - d := sub_pos.mpr ((le_abs_self d).trans_lt hy)
+  have habs : d ^ 2 ≤ (c * x) * (c * y) := by
+    rw [← sq_abs d, pow_two]
+    exact mul_le_mul hx.le hy.le (abs_nonneg _) ((abs_nonneg _).trans hx.le)
+  apply (div_le_div_iff₀ (sq_pos_of_pos hyD) (sq_pos_of_pos hxD)).mpr
+  calc
+    y * (c * x - d) ^ 2 ≤ y * (c * x - d) ^ 2 + (y - x) * ((c * x) * (c * y) - d ^ 2) :=
+      le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hxy) (sub_nonneg.mpr habs))
+    _ = x * (c * y - d) ^ 2 := by ring
 
 end TauCeti

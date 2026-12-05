@@ -10,7 +10,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Algebra.Order.Field.HalfInteger
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
 import TauCeti.NumberTheory.LSeries.RiemannZeta.CutoffFourierModes
 import TauCeti.NumberTheory.LSeries.RiemannZeta.FiniteCutoffPoisson
@@ -50,27 +53,6 @@ open scoped FourierTransform Topology
 
 namespace TauCeti
 
-private theorem ofReal_mem_integerComplement_of_abs_lt_one {t : ℝ} (ht : |t| < 1)
-    (ht0 : t ≠ 0) : (t : ℂ) ∈ integerComplement := by
-  rintro ⟨k, hk⟩
-  have he : (k : ℝ) = t := by exact_mod_cast hk
-  have hklt : |k| < 1 := by exact_mod_cast (show |(k : ℝ)| < 1 by rw [he]; exact ht)
-  rw [abs_lt] at hklt
-  have hk0 : k = 0 := by omega
-  exact ht0 (by simpa [hk0] using he.symm)
-
-private theorem not_mem_range_intCast_of_halfInteger {x : ℝ}
-    (hx : ∃ k : ℤ, x = (k : ℝ) + 1 / 2) : x ∉ Set.range (Int.cast : ℤ → ℝ) := by
-  rintro ⟨m, hm⟩
-  obtain ⟨k, hk⟩ := hx
-  have he : (2 * m : ℤ) = 2 * k + 1 := by
-    exact_mod_cast (show 2 * (m : ℝ) = 2 * (k : ℝ) + 1 by linarith)
-  omega
-
-private theorem cotTerm_zero (n : ℕ) : cotTerm (0 : ℂ) n = 0 := by
-  simp only [cotTerm, zero_sub, zero_add]
-  rw [one_div_neg_eq_neg_one_div, neg_add_cancel]
-
 private def pairedShiftPower (k : ℕ) (t : ℝ) (n : ℕ) : ℝ :=
   1 / ((n : ℝ) + 1 - t) ^ k + 1 / ((n : ℝ) + 1 + t) ^ k
 
@@ -96,8 +78,7 @@ private theorem hasSum_pairedShiftSquare {t : ℝ}
     have he (n : ℕ) : ((t : ℂ) - (n + 1)) ^ 2 = (((n : ℂ) + 1) - (t : ℂ)) ^ 2 := by
       ring
     have h := Complex.hasSum_re (hc.congr_fun fun n ↦ by rw [he])
-    change HasSum (fun n : ℕ ↦
-      1 / ((n : ℝ) + 1 - t) ^ 2 + 1 / ((n : ℝ) + 1 + t) ^ 2) (squaredCutoffSum t)
+    unfold pairedShiftPower
     simpa only [squaredCutoffSum, ite_eq_right h0, ← ofReal_natCast, ← ofReal_one, ← ofReal_add,
       ← ofReal_sub, ← ofReal_mul, ← ofReal_div, ← ofReal_pow, ← ofReal_sin, ofReal_re, add_comm t]
       using h
@@ -117,7 +98,7 @@ theorem dirichletCutoffCorrection_def (s : ℂ) (x : ℝ) :
   rfl
 
 /-- At zero imaginary part, the paired boundary modes cancel at each endpoint. -/
-theorem dirichletCutoffCorrection_eq_zero_of_im_eq_zero {s : ℂ} (hs : s.im = 0) (x : ℝ) :
+@[simp] theorem dirichletCutoffCorrection_eq_zero_of_im_eq_zero {s : ℂ} (hs : s.im = 0) (x : ℝ) :
     dirichletCutoffCorrection s x = 0 := by
   simp [dirichletCutoffCorrection_def, hs]
 
@@ -158,6 +139,35 @@ private theorem cutoffErrorConstant_eq (σ t : ℝ) :
 private def cutoffBoundarySeries (s : ℂ) (x : ℝ) (n : ℕ) : ℂ :=
   -((x : ℂ) ^ (-s) / (2 * (Real.pi : ℂ) * I)) * (-1 : ℂ) ^ (n + 1) *
     cotTerm ((s.im / (2 * Real.pi) / x : ℝ) : ℂ) n
+
+private theorem hasSum_cutoffBoundarySeries {s : ℂ} {x : ℝ}
+    (ht : |s.im / (2 * Real.pi) / x| < 1) :
+    HasSum (cutoffBoundarySeries s x) (-dirichletCutoffCorrection s x) := by
+  let t : ℂ := (s.im / (2 * Real.pi) / x : ℝ)
+  let πc : ℂ := (Real.pi : ℂ)
+  have hπ : πc ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  have H (z : ℂ) : πc / sin (πc * z) - 1 / z =
+      πc * (1 / sin (πc * z) - 1 / (πc * z)) := by
+    rw [mul_sub]
+    congr 1
+    · exact (mul_one_div _ _).symm
+    · rw [one_div, one_div, mul_inv, ← mul_assoc, mul_inv_cancel₀ hπ, one_mul]
+  have hsum : HasSum (fun n : ℕ ↦ (-1 : ℂ) ^ (n + 1) * cotTerm t n)
+      (πc / sin (πc * t) - 1 / t) := by
+    by_cases h0 : s.im / (2 * Real.pi) / x = 0
+    · simp only [t, h0, ofReal_zero]
+      simp
+    · exact hasSumLocallyUniformlyOn_alternating_cotTerm.hasSum
+        (ofReal_mem_integerComplement_of_abs_lt_one ht h0)
+  have h := hsum.mul_left (-((x : ℂ) ^ (-s) / (2 * πc * I)))
+  convert h using 1
+  · funext n
+    simp only [cutoffBoundarySeries, πc, t, mul_assoc]
+  · rw [dirichletCutoffCorrection_def]
+    -- Fold the normalized frequency and the cast of π to match the partial-fraction formula.
+    change -((x : ℂ) ^ (-s) / (2 * I) * (1 / sin (πc * t) - 1 / (πc * t))) = _
+    rw [H t]
+    field_simp [hπ, I_ne_zero]
 
 private theorem hasSum_cutoffMajorant {σ a t : ℝ} (ha : 0 ≤ a ^ (-σ - 1)) (ht : |t| < 1) :
     ∃ C : ℝ, HasSum (fun n ↦ a ^ (-σ - 1) / (2 * Real.pi ^ 2) *
@@ -208,40 +218,13 @@ theorem hasSum_cutoffFourier_pair_with_error {s : ℂ} {a b : ℝ}
   have hsumEnorm : Summable fun n ↦ ‖E n‖ :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hM hsumM.summable
   have hsumE : Summable E := hsumEnorm.of_norm
-  have hBoundary {x : ℝ} (hax : a ≤ x) :
-      HasSum (cutoffBoundarySeries s x) (-dirichletCutoffCorrection s x) := by
-    let t : ℂ := (s.im / (2 * Real.pi) / x : ℝ)
-    let πc : ℂ := (Real.pi : ℂ)
-    have hπ : πc ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-    have H (z : ℂ) : πc / sin (πc * z) - 1 / z =
-        πc * (1 / sin (πc * z) - 1 / (πc * z)) := by
-      rw [mul_sub]
-      congr 1
-      · exact (mul_one_div _ _).symm
-      · rw [one_div, one_div, mul_inv, ← mul_assoc, mul_inv_cancel₀ hπ, one_mul]
-    have hsum : HasSum (fun n : ℕ ↦ (-1 : ℂ) ^ (n + 1) * cotTerm t n)
-        (πc / sin (πc * t) - 1 / t) := by
-      by_cases h0 : s.im / (2 * Real.pi) / x = 0
-      · have ht0 : t = 0 := by
-          change ((s.im / (2 * Real.pi) / x : ℝ) : ℂ) = 0
-          rw [h0, ofReal_zero]
-        simp [ht0, cotTerm_zero]
-      · exact hasSumLocallyUniformlyOn_alternating_cotTerm.hasSum
-          (ofReal_mem_integerComplement_of_abs_lt_one (hShift hax) h0)
-    have h := hsum.mul_left (-((x : ℂ) ^ (-s) / (2 * πc * I)))
-    convert h using 1
-    · funext n
-      simp only [cutoffBoundarySeries, πc, t, mul_assoc]
-    · rw [dirichletCutoffCorrection_def]
-      change -((x : ℂ) ^ (-s) / (2 * I) * (1 / sin (πc * t) - 1 / (πc * t))) = _
-      rw [H t]
-      field_simp [hπ, I_ne_zero]
   refine ⟨∑' n, E n, ?_, ?_⟩
-  · have hB := (hBoundary hab).sub (hBoundary le_rfl)
+  · have hB := (hasSum_cutoffBoundarySeries (hShift hab)).sub
+      (hasSum_cutoffBoundarySeries (hShift le_rfl))
     have h := hB.add hsumE.hasSum
     rw [neg_sub_neg] at h
     exact h.congr_fun fun n ↦ by
-      change F n = B n + (F n - B n)
+      dsimp only [E, B, F, f]
       abel
   · exact (norm_tsum_le_tsum_norm hsumEnorm).trans
       ((hsumM.tsum_eq ▸ hsumEnorm.tsum_le_tsum hM hsumM.summable).trans hC)

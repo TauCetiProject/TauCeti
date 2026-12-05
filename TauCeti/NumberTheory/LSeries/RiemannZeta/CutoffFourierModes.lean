@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Algebra.Order.Field.HalfInteger
+import TauCeti.Algebra.Order.Field.RatioMonotone
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Fourier.NonstationaryPhase.FirstDerivative
@@ -62,22 +64,6 @@ private theorem linear_ne {ν d x : ℝ} (h : |d| < |ν| * x) : ν * x - d ≠ 0
   rw [← abs_pos, abs_linear_eq h.le]
   split_ifs <;> linarith only [h, le_abs_self d, neg_abs_le d]
 
-private theorem antitoneOn_div_linear_sq {c d : ℝ} :
-    AntitoneOn (fun x : ℝ ↦ x / (c * x - d) ^ 2) {x | |d| < c * x} := by
-  intro x hx y hy hxy
-  change |d| < c * x at hx
-  change |d| < c * y at hy
-  have hxD : 0 < c * x - d := sub_pos.mpr ((le_abs_self d).trans_lt hx)
-  have hyD : 0 < c * y - d := sub_pos.mpr ((le_abs_self d).trans_lt hy)
-  have habs : d ^ 2 ≤ (c * x) * (c * y) := by
-    rw [← sq_abs d, pow_two]
-    exact mul_le_mul hx.le hy.le (abs_nonneg _) ((abs_nonneg _).trans hx.le)
-  apply (div_le_div_iff₀ (sq_pos_of_pos hyD) (sq_pos_of_pos hxD)).mpr
-  calc
-    y * (c * x - d) ^ 2 ≤ y * (c * x - d) ^ 2 + (y - x) * ((c * x) * (c * y) - d ^ 2) :=
-      le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hxy) (sub_nonneg.mpr habs))
-    _ = x * (c * y - d) ^ 2 := by ring
-
 private theorem abs_cutoffRatio (σ : ℝ) (j : ℕ) {ν d x : ℝ} (hx : 0 ≤ x) :
     |x ^ (-σ) / (ν * x - d) ^ (j + 1) / ((ν * x - d) / x)| =
       x ^ (-σ) * (x / |ν * x - d| ^ 2) * (1 / |ν * x - d|) ^ j := by
@@ -93,8 +79,7 @@ private theorem antitoneOn_abs_cutoffRatio {σ : ℝ} (hσ : 0 ≤ σ) (j : ℕ)
     AntitoneOn (fun x : ℝ ↦ |x ^ (-σ) / (ν * x - d) ^ (j + 1) / ((ν * x - d) / x)|)
       {x | |d| < |ν| * x} := by
   intro x hx y hy hxy
-  change |d| < |ν| * x at hx
-  change |d| < |ν| * y at hy
+  simp only [Set.mem_ofPred_eq] at hx hy
   have hxpos : 0 < x := pos_of_mul_pos_right ((abs_nonneg d).trans_lt hx) (abs_nonneg ν)
   have hypos := hxpos.trans_le hxy
   dsimp only
@@ -105,13 +90,13 @@ private theorem antitoneOn_abs_cutoffRatio {σ : ℝ} (hσ : 0 ≤ σ) (j : ℕ)
   have hxD : 0 < |ν| * x - d' := sub_pos.mpr (hd'.trans_lt hx)
   have hyD : 0 < |ν| * y - d' := sub_pos.mpr (hd'.trans_lt hy)
   have hD : |ν| * x - d' ≤ |ν| * y - d' := by gcongr
+  -- Name the common shift in the three factors so gcongr matches their individual bounds.
   change y ^ (-σ) * (y / (|ν| * y - d') ^ 2) * (1 / (|ν| * y - d')) ^ j ≤
     x ^ (-σ) * (x / (|ν| * x - d') ^ 2) * (1 / (|ν| * x - d')) ^ j
   have hrpow := Real.antitoneOn_rpow_Ioi_of_exponent_nonpos (neg_nonpos.mpr hσ)
     hxpos hypos hxy
-  have hsquare := antitoneOn_div_linear_sq (d := d')
-    (show |d'| < |ν| * x by simpa [d', apply_ite abs, abs_neg] using hx)
-    (show |d'| < |ν| * y by simpa [d', apply_ite abs, abs_neg] using hy) hxy
+  have hdAbs : |d'| = |d| := by simp [d', apply_ite abs, abs_neg]
+  have hsquare := antitoneOn_div_linear_sq (d := d') (hdAbs.symm ▸ hx) (hdAbs.symm ▸ hy) hxy
   have hinv := one_div_le_one_div_of_le hxD hD
   gcongr
 
@@ -153,7 +138,7 @@ private theorem norm_cutoffK_inv : ‖cutoffK⁻¹‖ = 1 / (2 * Real.pi) := by
 
 private theorem rpow_one_sub (σ : ℝ) {x : ℝ} (hx : x ≠ 0) :
     x ^ (1 - σ) = x ^ (-σ) * x := by
-  rw [show 1 - σ = -σ + 1 by ring, Real.rpow_add_one hx]
+  rw [sub_eq_neg_add, Real.rpow_add_one hx]
 
 private theorem hasDerivAt_cutoffAmplitude {σ ν d x : ℝ} (hx : x ≠ 0)
     (hD : ν * x - d ≠ 0) :
@@ -164,7 +149,7 @@ private theorem hasDerivAt_cutoffAmplitude {σ ν d x : ℝ} (hx : x ≠ 0)
   convert hp.div hD' hD using 1
   · rfl
   · simp only [id_eq, one_mul, mul_one]
-    rw [show 1 - σ - 1 = -σ by ring, rpow_one_sub σ hx]
+    rw [sub_right_comm, sub_self, zero_sub, rpow_one_sub σ hx]
     field_simp [hD]
     ring
 
@@ -220,6 +205,7 @@ private theorem cutoffAmplitude_mul_phaseDeriv (s : ℂ) (ν : ℝ) {x : ℝ}
   rw [← cutoffPhase_cpow s ν hx, Complex.real_smul, Complex.real_smul, rpow_one_sub s.re hx.ne']
   push_cast
   have hD' : ((ν : ℂ) * x - d) ≠ 0 := by exact_mod_cast hD
+  -- Fold the shift d on the right so field_simp sees the same linear factor on both sides.
   change _ = (↑(x ^ (-s.re)) : ℂ) * (Real.fourierChar (cutoffPhase ν d x) : ℂ)
   field_simp [ofReal_ne_zero.mpr hx.ne', hD', mul_comm (x : ℂ) (ν : ℂ)]
 
@@ -319,7 +305,8 @@ private theorem norm_cutoffMode_sub_boundary_le {s : ℂ} {ν a b : ℝ} (hσ : 
       (s.re * (a ^ (-s.re - 1) / |ν - d / a| ^ 2 / Real.pi) +
         |d| * (a ^ (-s.re - 1) / a / |ν - d / a| ^ 3 / Real.pi)) := by gcongr
     _ = _ := by
-      rw [show |d / a| = |d| / a by rw [abs_div, abs_of_pos ha0]]
+      have hθ : |d / a| = |d| / a := by rw [abs_div, abs_of_pos ha0]
+      rw [hθ]
       field_simp [Real.pi_ne_zero, ha0.ne']
 
 private theorem fourier_cutoff_eq_mode (s : ℂ) {a b : ℝ} (hab : a ≤ b) (ν : ℝ) :
@@ -332,34 +319,12 @@ private theorem fourier_cutoff_eq_mode (s : ℂ) {a b : ℝ} (hab : a ≤ b) (ν
   push_cast
   ring
 
-private theorem fourierChar_halfInteger (n : ℤ) {x : ℝ}
-    (hx : ∃ k : ℤ, x = (k : ℝ) + 1 / 2) :
-    (Real.fourierChar ((n : ℝ) * x) : ℂ) = (-1 : ℂ) ^ n := by
-  obtain ⟨k, rfl⟩ := hx
-  have hk : ((k : ℝ) : AddCircle (1 : ℝ)) = 0 := by
-    rw [show (k : ℝ) = k • (1 : ℝ) by simp, AddCircle.coe_zsmul, AddCircle.coe_period, zsmul_zero]
-  have hcoe : (((k : ℝ) + 1 / 2 : ℝ) : AddCircle (1 : ℝ)) = ((1 / 2 : ℝ) : AddCircle (1 : ℝ)) := by
-    rw [AddCircle.coe_add, hk, zero_add]
-  calc
-    _ = AddCircle.fourier n (((k : ℝ) + 1 / 2 : ℝ) : AddCircle (1 : ℝ)) := by
-      rw [Real.fourierChar_apply, AddCircle.fourier_coe_apply]
-      push_cast
-      congr 1
-      ring
-    _ = _ := hcoe ▸ (fourier_coe_half_period (T := (1 : ℝ)) one_ne_zero n)
-
 private theorem paired_boundary_eq (s : ℂ) (n : ℕ) {x : ℝ}
     (hx : ∃ k : ℤ, x = (k : ℝ) + 1 / 2) :
     cutoffBoundary s ((n : ℝ) + 1) x + cutoffBoundary s (-((n : ℝ) + 1)) x =
       -((x : ℂ) ^ (-s) / cutoffK) * ((-1 : ℂ) ^ (n + 1) *
         cotTerm (((s.im / (2 * Real.pi)) / x : ℝ) : ℂ) n) := by
-  have hx0 : x ≠ 0 := by
-    intro hz
-    obtain ⟨k, hk⟩ := hx
-    rw [hz] at hk
-    have hr : 2 * (k : ℝ) + 1 = 0 := by linarith
-    have hi : 2 * k + 1 = 0 := by exact_mod_cast hr
-    omega
+  have hx0 : x ≠ 0 := fun h ↦ not_mem_range_intCast_of_halfInteger hx ⟨0, by simpa using h.symm⟩
   have hcast : (((n + 1 : ℕ) : ℤ) : ℝ) = (n : ℝ) + 1 := by simp
   have hpos := fourierChar_halfInteger ((n + 1 : ℕ) : ℤ) hx
   have hneg := fourierChar_halfInteger (-((n + 1 : ℕ) : ℤ)) hx
@@ -370,11 +335,12 @@ private theorem paired_boundary_eq (s : ℂ) (n : ℕ) {x : ℝ}
   set θ := d / x
   have he (v : ℝ) : (v * x - d) / x = v - θ := by dsimp [θ]; field_simp [hx0]
   rw [he, he]
-  change _ = -((x : ℂ) ^ (-s) / cutoffK) * ((-1 : ℂ) ^ (n + 1) *
-    (1 / ((θ : ℂ) - (n + 1)) + 1 / ((θ : ℂ) + (n + 1))))
+  simp only [cotTerm]
   push_cast
-  rw [show ((n : ℂ) + 1 - θ) = -((θ : ℂ) - (↑n + 1)) by ring,
-    show (-((n : ℂ) + 1) - θ) = -((θ : ℂ) + (↑n + 1)) by ring]
+  -- Put both denominators in the pole convention used by cotTerm.
+  have hminus : (n : ℂ) + 1 - θ = -((θ : ℂ) - (↑n + 1)) := by ring
+  have hplus : -((n : ℂ) + 1) - θ = -((θ : ℂ) + (↑n + 1)) := by ring
+  rw [hminus, hplus]
   simp only [mul_inv_rev, inv_neg, div_eq_mul_inv, one_mul]
   ring
 
@@ -399,9 +365,7 @@ theorem norm_cutoffFourier_pair_sub_boundary_le {s : ℂ} {a b : ℝ}
   have hw : 0 < w := by positivity
   have ha0 : 0 < a := pos_of_mul_pos_right ((abs_nonneg _).trans_lt ha) hw.le
   have hθ : |θ| < w := by
-    change |(s.im / (2 * Real.pi)) / a| < w
-    rw [abs_div, abs_of_pos ha0, div_lt_iff₀ ha0]
-    exact ha
+    simpa only [θ, abs_div, abs_of_pos ha0, div_lt_iff₀ ha0] using ha
   have hm : 0 < w - θ := sub_pos.mpr ((le_abs_self θ).trans_lt hθ)
   have hp : 0 < w + θ := by linarith [neg_abs_le θ]
   have hpa := paired_boundary_eq s n haHalf
@@ -415,11 +379,13 @@ theorem norm_cutoffFourier_pair_sub_boundary_le {s : ℂ} {a b : ℝ}
   rw [neg_neg] at hFourierPos
   rw [← hFourierPos] at hpos
   rw [← fourier_cutoff_eq_mode s hab w] at hneg
+  -- Fold the common endpoint frequency so both bounds rewrite with hm and hp.
   change _ ≤ a ^ (-s.re - 1) / (2 * Real.pi ^ 2) *
     (s.re / |-w - θ| ^ 2 + |θ| / |-w - θ| ^ 3) at hneg
   change _ ≤ a ^ (-s.re - 1) / (2 * Real.pi ^ 2) *
     (s.re / |w - θ| ^ 2 + |θ| / |w - θ| ^ 3) at hpos
-  rw [show -w - θ = -(w + θ) by ring, abs_neg, abs_of_pos hp] at hneg
+  have hnegShift : -w - θ = -(w + θ) := by ring
+  rw [hnegShift, abs_neg, abs_of_pos hp] at hneg
   rw [abs_of_pos hm] at hpos
   simp only [cutoffK] at hpa hpb
   rw [← hpb, ← hpa]
