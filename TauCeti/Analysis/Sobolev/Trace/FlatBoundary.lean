@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Sobolev.Trace.Continuous
 import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
@@ -61,24 +62,6 @@ open scoped ContDiff ENNReal Gradient InnerProductSpace
 
 section Helpers
 
-private theorem ae_indicator_eq_of_restrict {E' F : Type*} [MeasurableSpace E']
-    [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [BorelSpace E']
-    [NormedAddCommGroup F] {G H : WithLp 2 (ℝ × E') → F}
-    (hpos : G =ᵐ[volume.restrict (normalHalfSpace (E := E') 0)] H)
-    (hneg : H =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E') | x.fst < 0}] 0) :
-    (normalHalfSpace (E := E') 0 : Set (WithLp 2 (ℝ × E'))).indicator G =ᵐ[volume] H := by
-  have hpos_m := (normalHalfSpace (E := E') 0).isOpen.measurableSet
-  have hneg_m := (isOpen_lt (by fun_prop) continuous_const :
-    IsOpen {x : WithLp 2 (ℝ × E') | x.fst < 0}).measurableSet
-  have hzero := measure_eq_zero_iff_ae_notMem.1 (Measure.addHaar_setOf_fst_eq (E := E') volume 0)
-  filter_upwards [(ae_restrict_iff' hpos_m).1 hpos, (ae_restrict_iff' hneg_m).1 hneg, hzero] with
-    x h1 h2 h3
-  rcases lt_trichotomy x.fst 0 with hlt | heq | hgt
-  · rw [indicator_of_notMem ((mem_normalHalfSpace 0 x).not.2 (not_lt.2 hlt.le)), h2 hlt,
-      Pi.zero_apply]
-  · exact absurd heq h3
-  · rw [indicator_of_mem ((mem_normalHalfSpace 0 x).2 hgt), h1 ((mem_normalHalfSpace 0 x).2 hgt)]
-
 /-- A whole-space `W^{1,1}` function on `ℝ × E'` vanishing a.e. on `{x₁ < 0}` has zero
 half-space trace on `{x₁ = 0}`. -/
 private theorem halfSpaceTrace_restrictL_eq_zero_of_neg {E' : Type*} [MeasurableSpace E']
@@ -94,6 +77,15 @@ private theorem halfSpaceTrace_restrictL_eq_zero_of_neg {E' : Type*} [Measurable
     have hgrad := W1p.gradient_ae_eq_zero_of_value_ae_eq_zero le_top hw_neg'
     rwa [hH] at hgrad
   have hpos_m := (normalHalfSpace (E := E') 0).isOpen.measurableSet
+  have hcompl_eq :
+      ((normalHalfSpace (E := E') 0 : Set (WithLp 2 (ℝ × E')))ᶜ) =ᵐ[volume]
+        {x : WithLp 2 (ℝ × E') | x.fst < 0} := by
+    refine ae_eq_set.2 ⟨measure_mono_null (fun x hx => ?_)
+      (Measure.addHaar_setOf_fst_eq (E := E') volume 0), measure_mono_null (fun x hx => ?_)
+      measure_empty⟩
+    · exact le_antisymm (not_lt.1 ((mem_normalHalfSpace 0 x).not.1 hx.1)) (not_lt.1 hx.2)
+    · exact lt_asymm ((mem_normalHalfSpace 0 x).1 (not_not.1 hx.2)) hx.1
+  have hres := Measure.restrict_congr_set hcompl_eq
   have hind_v := coeFn_extendByZeroLpₗᵢ ℝ hpos_m.nullMeasurableSet (subset_univ _)
     (W1p.value (W1p.restrictL (U := normalHalfSpace 0) le_top w))
   have hind_g := coeFn_extendByZeroLpₗᵢ ℝ hpos_m.nullMeasurableSet (subset_univ _)
@@ -106,11 +98,16 @@ private theorem halfSpaceTrace_restrictL_eq_zero_of_neg {E' : Type*} [Measurable
     refine Sobolev1JetLp.ext (Lp.ext ?_) (Lp.ext ?_)
     · rw [Sobolev1JetLp.value_extendByZeroₗᵢ, ← W1p.value_coe, ← W1p.value_coe]
       simp only [Opens.coe_top, Measure.restrict_univ]
-      exact hind_v.trans (ae_indicator_eq_of_restrict (W1p.value_restrictL_ae le_top w) hw_neg)
+      exact hind_v.trans
+        (((ae_eq_restrict_iff_indicator_ae_eq hpos_m).1
+          (W1p.value_restrictL_ae le_top w)).trans
+          (indicator_ae_eq_of_restrict_compl_ae_eq_zero hpos_m (by rwa [hres])))
     · rw [Sobolev1JetLp.gradient_extendByZeroₗᵢ, ← W1p.gradient_coe, ← W1p.gradient_coe]
       simp only [Opens.coe_top, Measure.restrict_univ]
       exact hind_g.trans
-        (ae_indicator_eq_of_restrict (W1p.gradient_restrictL_ae le_top w) hgrad_neg)
+        (((ae_eq_restrict_iff_indicator_ae_eq hpos_m).1
+          (W1p.gradient_restrictL_ae le_top w)).trans
+          (indicator_ae_eq_of_restrict_compl_ae_eq_zero hpos_m (by rwa [hres])))
   rw [← W1p.extendByZeroₗᵢ_mem_w1pSubmodule_iff_halfSpaceTrace_eq_zero ENNReal.one_ne_top 0
     (W1p.restrictL le_top w), hjet]
   exact w.property
@@ -173,26 +170,6 @@ private theorem inner_flatBoundaryEquiv_sub (y e : E) (he : ‖e‖ = 1)
         = ((lineOrthogonalIsometry e he).symm (lineOrthogonalIsometry e he x)).fst :=
           (lineOrthogonalIsometry_symm_fst e he _).symm
     _ = x.fst := by simp
-
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- Multiplying `f` by a cutoff `χ` supported in `ball y δ` and extending by zero outside the ball
-preserves continuity on `{z | 0 ≤ ⟪e, z - y⟫}`. -/
-private theorem continuousOn_indicator_mul_cutoff {y e : E} {δ : ℝ} {χ f : E → ℝ}
-    (hχ : Continuous χ) (hχts : tsupport χ ⊆ ball y δ)
-    (hf : ContinuousOn f (ball y δ ∩ {z | 0 ≤ ⟪e, z - y⟫_ℝ})) :
-    ContinuousOn ((ball y δ).indicator fun z => χ z * f z) {z | 0 ≤ ⟪e, z - y⟫_ℝ} := by
-  refine continuousOn_of_locally_continuousOn fun z _ => ?_
-  by_cases hzB : z ∈ ball y δ
-  · refine ⟨ball y δ, isOpen_ball, hzB, ?_⟩
-    rw [inter_comm]
-    exact (hχ.continuousOn.mul hf).congr fun w hw => indicator_of_mem hw.1 _
-  · have hzc : z ∈ (tsupport χ)ᶜ := fun h => hzB (hχts h)
-    refine ⟨(tsupport χ)ᶜ, (isClosed_tsupport _).isOpen_compl, hzc, ?_⟩
-    refine (continuousOn_const (c := (0 : ℝ))).congr fun w hw => ?_
-    have hχw : χ w = 0 := image_eq_zero_of_notMem_tsupport hw.2
-    by_cases hwB : w ∈ ball y δ
-    · simp [indicator_of_mem hwB, hχw]
-    · simp [indicator_of_notMem hwB]
 
 /-- Cut off `u₁ ∈ W^{1,1}(B(y, δ))` by `χ` and extend by zero to `⊤`. -/
 private def flatBoundaryCutExt {y : E} {δ : ℝ}
@@ -294,7 +271,7 @@ private theorem flatBoundaryPullback_pos_ae {y e : E} (he : ‖e‖ = 1) {δ : �
         (W1p.restrictL (U := normalHalfSpace 0) le_top
           (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts))
       =ᵐ[volume.restrict (normalHalfSpace (E := (ℝ ∙ e)ᗮ) 0)]
-        ((ball y δ).indicator fun z => χ z * f z) ∘ flatBoundaryEquiv y e he := by
+        (fun z => χ z * f z) ∘ flatBoundaryEquiv y e he := by
   let g := flatBoundaryEquiv y e he
   let w' := flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts
   have hval := value_flatBoundaryPullback_ae he u₁ hχ hM0 hχM hgradM hχc hχts
@@ -314,9 +291,8 @@ private theorem flatBoundaryPullback_pos_ae {y e : E} (he : ‖e‖ = 1) {δ : �
       rw [inner_flatBoundaryEquiv_sub]
       exact (mem_normalHalfSpace 0 x).1 hx
     rw [indicator_of_mem hgB, h2 ⟨hgB, hinner⟩]
-    exact (indicator_of_mem hgB (fun z => χ z * f z)).symm
-  · rw [indicator_of_notMem hgB]
-    exact (indicator_of_notMem hgB (fun z => χ z * f z)).symm
+  · have hχ0 : χ (g x) = 0 := image_eq_zero_of_notMem_tsupport fun h => hgB (hχts h)
+    rw [indicator_of_notMem hgB, hχ0, zero_mul]
 
 /-- Specialization of `W1p.eq_zero_of_ae_eq_zero_of_inner_lt` to `volume`, unit normal `e`,
 exponent `1`, and the ball `B(y, δ)`. -/
@@ -331,12 +307,16 @@ private theorem eq_zero_of_volume_one {y e : E} (he : ‖e‖ = 1) {δ : ℝ} (h
       (singleton_subset_iff.2 (mem_ball_self hδ))
   let w' := flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts
   let g := flatBoundaryEquiv y e he
-  let gFun : E → ℝ := (ball y δ).indicator fun z => χ z * f z
+  let gFun : E → ℝ := fun z => χ z * f z
   have hw_neg := flatBoundaryPullback_neg_ae he u₁ hχ hM0 hχM hgradM hχc hχts hu0
   have hw_pos := flatBoundaryPullback_pos_ae he u₁ hχ hM0 hχM hgradM hχc hχts huf
+  have hgFun_cont : ContinuousOn gFun {z | 0 ≤ ⟪e, z - y⟫_ℝ} := by
+    have hsmul := (contDiffOn_zero (𝕜 := ℝ)).1 <| contDiffOn_smul_of_tsupport_subset
+      ((contDiffOn_zero (𝕜 := ℝ)).2 hχ.continuous.continuousOn)
+      ((contDiffOn_zero (𝕜 := ℝ)).2 (by rwa [inter_comm])) isOpen_ball hχts
+    simpa only [smul_eq_mul] using hsmul
   have hgFun : ContinuousOn (gFun ∘ g) {x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) | 0 ≤ x.fst} := by
-    refine (continuousOn_indicator_mul_cutoff hχ.continuous hχts hf).comp g.continuous.continuousOn
-      fun x hx => ?_
+    refine hgFun_cont.comp g.continuous.continuousOn fun x hx => ?_
     rw [mem_ofPred_eq, inner_flatBoundaryEquiv_sub]
     exact hx
   have h0 := eq_zero_of_halfSpace_continuous w' hw_neg hgFun hw_pos 0
@@ -347,7 +327,7 @@ private theorem eq_zero_of_volume_one {y e : E} (he : ‖e‖ = 1) {δ : ℝ} (h
     dsimp only [g]
     rw [hzero, flatBoundaryEquiv_zero]
   dsimp only [Function.comp_apply, gFun] at h0
-  rw [hg0, indicator_of_mem (mem_ball_self hδ), hχy, one_mul] at h0
+  rw [hg0, hχy, one_mul] at h0
   exact h0
 
 end Helpers

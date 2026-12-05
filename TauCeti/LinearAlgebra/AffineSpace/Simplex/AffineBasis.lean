@@ -58,6 +58,7 @@ theorem coord_affineBasis_points_self (i : Fin (n + 1)) :
   exact (s.affineBasis hs).coord_apply_eq i
 
 /-- The `i`-th barycentric coordinate at a distinct vertex `j ≠ i` is `0`. -/
+@[simp]
 theorem coord_affineBasis_points_of_ne {i j : Fin (n + 1)} (hij : i ≠ j) :
     (s.affineBasis hs).coord i (s.points j) = 0 := by
   rw [← s.coe_affineBasis hs]

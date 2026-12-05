@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Affine.Simplex
-import TauCeti.Geometry.Euclidean.Simplex
+import TauCeti.Geometry.Euclidean.Simplex.Basic
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional

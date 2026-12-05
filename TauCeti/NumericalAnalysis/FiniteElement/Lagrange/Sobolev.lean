@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
-import Mathlib.MeasureTheory.Measure.OpenPos
-import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Analysis.Sobolev.Trace.FlatBoundary
@@ -25,14 +23,13 @@ For a simplicial mesh `M`, an additive Haar measure `mu`, an open set `Ω`, an e
   everywhere on `Ω` with an element of `M.lagrangeSpace k`.
 * `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`: the corresponding submodule of `W^{1,p}_0(Ω)`.
 
-Every global Lagrange function is in `L^p(mu)` for any measure finite on compact sets
-(`TauCeti.SimplicialMesh.memLp_of_mem_lagrangeSpace`). When `M.domainOpens ≤ Ω`, almost everywhere
-agreement on `Ω` determines the Lagrange representative uniquely under any open-positive measure
+When `M.domainOpens ≤ Ω`, almost everywhere agreement on `Ω` determines the Lagrange
+representative uniquely under any open-positive measure
 (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`), inducing the injective linear map
 `TauCeti.SimplicialMesh.toLagrangeSpace`, while both Sobolev submodules are finite-dimensional over
-`ℝ` for every `Ω`. Finally, combining the flat-boundary balls on open boundary facets with
-`TauCeti.W1p.eq_zero_of_ae_eq_zero_of_inner_lt` and density of open facets yields the
-boundary-vanishing converse on `frontier M.domain`
+`ℝ` for every `Ω` (via `TauCeti.SimplicialMesh.memLp_of_mem_lagrangeSpace`). Finally, combining the
+flat-boundary balls on open boundary facets with `TauCeti.W1p.eq_zero_of_ae_eq_zero_of_inner_lt` and
+density of open facets yields the boundary-vanishing converse on `frontier M.domain`
 (`TauCeti.SimplicialMesh.eq_zero_of_mem_frontier_of_ae_eq_zero_compl`,
 `TauCeti.SimplicialMesh.eq_zero_of_mem_frontier_of_mem_w1p0Submodule`,
 `TauCeti.SimplicialMesh.eq_zero_of_mem_frontier_of_mem_lagrangeSpace_of_mem_w1p0Submodule`, and
@@ -42,10 +39,6 @@ boundary-vanishing converse on `frontier M.domain`
 
 * `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`, `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`:
   Sobolev and zero-boundary Sobolev Lagrange submodules in `W^{1,p}(Ω)` and `W^{1,p}_0(Ω)`.
-* `TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`: uniqueness of a global Lagrange
-  function representing an almost-everywhere class on a set containing `M.domainOpens`.
-* `TauCeti.SimplicialMesh.memLp_of_mem_lagrangeSpace`: `L^p` membership of global Lagrange
-  functions.
 * `TauCeti.SimplicialMesh.toLagrangeSpace`: injective linear map extracting the unique continuous
   Lagrange representative when `M.domainOpens ≤ Ω`.
 * `TauCeti.SimplicialMesh.finiteDimensional_lagrangeSubmoduleW1p` and
@@ -72,55 +65,6 @@ namespace TauCeti.SimplicialMesh
 
 open Filter MeasureTheory Set TopologicalSpace
 open scoped ENNReal Topology
-
-section Uniqueness
-
-variable {d : ℕ} (M : SimplicialMesh d)
-
-/-- Two global Lagrange functions agreeing almost everywhere on a set containing `M.domainOpens`
-with respect to an open-positive measure are equal everywhere. -/
-theorem eq_of_ae_eq_of_mem_lagrangeSpace {mu : Measure (EuclideanSpace ℝ (Fin d))}
-    [mu.IsOpenPosMeasure] {s : Set (EuclideanSpace ℝ (Fin d))}
-    (hs : (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) ⊆ s) {k₁ k₂ : ℕ}
-    {f g : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : f ∈ M.lagrangeSpace k₁) (hg : g ∈ M.lagrangeSpace k₂)
-    (hfg : f =ᵐ[mu.restrict s] g) : f = g := by
-  have hfc := M.continuousOn_of_mem_lagrangeSpace k₁ hf
-  have hgc := M.continuousOn_of_mem_lagrangeSpace k₂ hg
-  have h_open : EqOn f g M.domainOpens :=
-    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hs hfg)
-      M.domainOpens.isOpen
-      (hfc.mono (M.coe_domainOpens ▸ interior_subset))
-      (hgc.mono (M.coe_domainOpens ▸ interior_subset))
-  have h_dom : EqOn f g M.domain :=
-    h_open.of_subset_closure hfc hgc (M.coe_domainOpens ▸ interior_subset)
-      M.closure_domainOpens.symm.subset
-  ext x
-  by_cases hx : x ∈ M.domain
-  · exact h_dom hx
-  · rw [((M.mem_lagrangeSpace_iff (k := k₁)).1 hf).1 hx,
-      ((M.mem_lagrangeSpace_iff (k := k₂)).1 hg).1 hx]
-
-/-- Every global Lagrange function belongs to `L^p(mu)` for any `p : ℝ≥0∞` and any measure `mu`
-finite on compact sets. -/
-theorem memLp_of_mem_lagrangeSpace {mu : Measure (EuclideanSpace ℝ (Fin d))}
-    [IsFiniteMeasureOnCompacts mu] {p : ℝ≥0∞} {k : ℕ} {f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : f ∈ M.lagrangeSpace k) : MemLp f p mu := by
-  have h_ind : M.domain.indicator f = f := by
-    ext x
-    by_cases hx : x ∈ M.domain
-    · simp [hx]
-    · simp [hx, ((M.mem_lagrangeSpace_iff (k := k)).1 hf).1 hx]
-  rw [← h_ind, memLp_indicator_iff_restrict M.isClosed_domain.measurableSet.nullMeasurableSet]
-  have hcont := M.continuousOn_of_mem_lagrangeSpace k hf
-  obtain ⟨C, hC⟩ := M.isCompact_domain.exists_bound_of_continuousOn hcont
-  have : IsFiniteMeasure (mu.restrict M.domain) :=
-    isFiniteMeasure_restrict.2 M.isCompact_domain.measure_lt_top.ne
-  refine MemLp.of_bound (hcont.aestronglyMeasurable M.isClosed_domain.measurableSet) C ?_
-  filter_upwards [ae_restrict_mem M.isClosed_domain.measurableSet] with x hx
-  exact hC x hx
-
-end Uniqueness
 
 section Submodules
 

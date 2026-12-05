@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Basic
-public import TauCeti.Geometry.Euclidean.SimplexTangent
+public import TauCeti.Geometry.Euclidean.Simplex.Tangent
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
 import TauCeti.Analysis.Convex.Halfspace
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
