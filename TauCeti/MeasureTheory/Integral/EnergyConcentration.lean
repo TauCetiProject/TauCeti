@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 import TauCeti.Topology.Sequences
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Finitely many energy concentration points
