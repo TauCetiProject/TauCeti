@@ -35,8 +35,9 @@ in `O(n)`, and the carrier is compact, so the homomorphism is an open embedding
 homeomorphic homomorphism of Lie groups is a local diffeomorphism, so `SO(n)` is an open Lie
 subgroup of `O(n)`
 (`TauCeti.CliffordAlgebra.isLocalDiffeomorph_realCliffordSpecialOrthogonalToOrthogonalSmooth`),
-and the differential at the identity is a linear isomorphism `so(n) ≃ o(n)` of the tangent Lie
-algebras (`TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalToOrthogonalGroupLieAlgebraEquiv`).
+and the differential at the identity is a continuous linear isomorphism `so(n) ≃L[ℝ] o(n)` between
+the tangent Lie algebras
+(`TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalToOrthogonalGroupLieAlgebraEquiv`).
 
 Through this isomorphism a connection form on a principal `O(n)`-bundle, such as the orthonormal
 frame bundle, pulls back to a connection form on a principal bundle mapping equivariantly to it
@@ -49,7 +50,7 @@ along `SO(n) → O(n)` (`TauCeti.PrincipalBundle.IsConnectionForm.mapCoeff_symm_
 * `TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalToOrthogonalSmooth`: the same inclusion as
   a smooth homomorphism of Lie groups.
 * `TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalToOrthogonalGroupLieAlgebraEquiv`: its
-  differential at the identity, an isomorphism of tangent Lie algebras.
+  differential at the identity, a continuous linear isomorphism between the tangent Lie algebras.
 
 ## Main results
 
@@ -128,12 +129,8 @@ theorem coe_realCliffordSpecialOrthogonalToOrthogonal_apply (A : SpecialOrthogon
       Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ)
         ((A : Matrix.GeneralLinearGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
   obtain ⟨_, g, rfl⟩ := A
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [realCliffordSpecialOrthogonalToOrthogonal_mk,
-    realCliffordSpecialOrthogonalContinuousMulEquivEuclidean_apply_apply,
-    QuadraticMap.coe_specialOrthogonalToGeneralLinear, ← WithLp.toLp_ofLp (p := 2) v,
-    Matrix.toEuclideanCLM_toLp, LinearMap.toMatrix'_mulVec, WithLp.ofLp_toLp,
-    LinearEquiv.coe_toLinearMap]
+  ext v : 1
+  simp [realCliffordSpecialOrthogonalContinuousMulEquivEuclidean_apply_apply, Matrix.toLpLin_apply]
 
 /-- **`SO(n) → O(n)` is injective.** -/
 theorem realCliffordSpecialOrthogonalToOrthogonal_injective :
@@ -197,16 +194,17 @@ theorem isLocalDiffeomorph_realCliffordSpecialOrthogonalToOrthogonalSmooth :
     (realCliffordSpecialOrthogonalToOrthogonalSmooth n).toMonoidHom
     (hf ▸ (isOpenEmbedding_realCliffordSpecialOrthogonalToOrthogonal n).isLocalHomeomorph)
 
-/-- The differential at the identity of the inclusion `SO(n) → O(n)`, an isomorphism
-`so(n) ≃ o(n)` of tangent Lie algebras. -/
+/-- The differential at the identity of the inclusion `SO(n) → O(n)`, a continuous linear
+isomorphism `so(n) ≃L[ℝ] o(n)` between the tangent Lie algebras. -/
 def realCliffordSpecialOrthogonalToOrthogonalGroupLieAlgebraEquiv :
     GroupLieAlgebra 𝓘(ℝ, SpecialOrthogonalLieModel(n)) (SpecialOrthogonalUnitsRange(n)) ≃L[ℝ]
       GroupLieAlgebra (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
         EuclideanOrthogonal(n) :=
-  (isLocalDiffeomorph_realCliffordSpecialOrthogonalToOrthogonalSmooth n 1)
-    |>.mfderivToContinuousLinearEquiv (by simp)
+  (realCliffordSpecialOrthogonalToOrthogonalSmooth n : _ →* EuclideanOrthogonal(n))
+    |>.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
+      (isLocalDiffeomorph_realCliffordSpecialOrthogonalToOrthogonalSmooth n 1) (by simp)
 
-/-- The isomorphism `so(n) ≃ o(n)` is the differential at the identity of the inclusion
+/-- The linear isomorphism `so(n) ≃L[ℝ] o(n)` is the differential at the identity of the inclusion
 `SO(n) → O(n)`. -/
 theorem coe_realCliffordSpecialOrthogonalToOrthogonalGroupLieAlgebraEquiv :
     (realCliffordSpecialOrthogonalToOrthogonalGroupLieAlgebraEquiv n :
@@ -217,9 +215,6 @@ theorem coe_realCliffordSpecialOrthogonalToOrthogonalGroupLieAlgebraEquiv :
       (realCliffordSpecialOrthogonalToOrthogonalSmooth n :
           _ →* EuclideanOrthogonal(n)).groupLieAlgebraMap 𝓘(ℝ, SpecialOrthogonalLieModel(n))
         (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) :=
-  ContinuousLinearMap.ext fun ξ ↦
-    (DFunLike.congr_fun ((isLocalDiffeomorph_realCliffordSpecialOrthogonalToOrthogonalSmooth n 1)
-      |>.mfderivToContinuousLinearEquiv_coe (by simp)) ξ).trans
-      (MonoidHom.groupLieAlgebraMap_apply _ _ ξ).symm
+  MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _
 
 end TauCeti.CliffordAlgebra

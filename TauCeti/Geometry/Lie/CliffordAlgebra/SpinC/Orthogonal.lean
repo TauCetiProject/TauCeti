@@ -27,7 +27,7 @@ homomorphism
 (`CliffordAlgebra.spinCGroup.realToOrthogonalProdDetSmooth`), whose first component acts on `ℝⁿ` by
 the rotation `v ↦ s v s⁻¹`. It has kernel `{1, [1, -1]}` and image `SO(n) × U(1)`, and as a
 composite of local diffeomorphisms it is a local diffeomorphism. So its differential at the identity
-is a linear isomorphism `spinᶜ(n) ≃ o(n) × u(1)` of tangent Lie algebras
+is a continuous linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` between the tangent Lie algebras
 (`CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv`).
 
 This is the isomorphism along which a connection form on a principal `O(n) × U(1)`-bundle, such as
@@ -41,7 +41,8 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetSmooth`: the smooth homomorphism
   `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`.
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv`: its differential at the
-  identity, an isomorphism `spinᶜ(n) ≃ o(n) × u(1)` of tangent Lie algebras.
+  identity, a continuous linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` between the tangent Lie
+  algebras.
 
 ## Main results
 
@@ -146,12 +147,9 @@ theorem range_realToOrthogonalProdDetSmooth :
     Set.range (realToOrthogonalProdDetSmooth n hQ) =
       (specialOrthogonalGroup (EuclideanSpace ℝ (Fin n)) : Set EuclideanOrthogonal(n)) ×ˢ
         Set.univ := by
-  rw [realToOrthogonalProdDetSmooth_eq_prodMap_comp, Set.range_comp,
+  simp [realToOrthogonalProdDetSmooth_eq_prodMap_comp, Set.range_comp,
     (realToSpecialOrthogonalProdDetSmoothRange_surjective n hQ).range_eq, ← Set.univ_prod_univ,
-    Set.prodMap_image_prod, Set.image_univ, Set.image_id]
-  congr 1
-  rw [← range_realCliffordSpecialOrthogonalToOrthogonal]
-  exact congrArg Set.range (funext (realCliffordSpecialOrthogonalToOrthogonalSmooth_apply n))
+    Set.prodMap_image_prod, ← range_realCliffordSpecialOrthogonalToOrthogonal]
 
 /-- **`Spinᶜ(n) → O(n) × U(1)` is a local diffeomorphism**: it is the local diffeomorphism
 `Spinᶜ(n) → SO(n) × U(1)` followed by the product of the open inclusion `SO(n) → O(n)` with the
@@ -165,22 +163,20 @@ theorem isLocalDiffeomorph_realToOrthogonalProdDetSmooth :
   exact fun x ↦ (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ x).comp
     (hg := hprod _)
 
-/-- The differential at the identity of `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`, an
-isomorphism `spinᶜ(n) ≃ o(n) × u(1)` of tangent Lie algebras. -/
+/-- The differential at the identity of `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`, a
+continuous linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` between the tangent Lie algebras. -/
 def realToOrthogonalProdDetGroupLieAlgebraEquiv :
     GroupLieAlgebra IC G ≃L[ℝ] GroupLieAlgebra IO (EuclideanOrthogonal(n) × Circle) :=
-  (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1)
-    |>.mfderivToContinuousLinearEquiv (by simp)
+  (realToOrthogonalProdDetSmooth n hQ : G →* _)
+    |>.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
+      (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1) (by simp)
 
-/-- The isomorphism `spinᶜ(n) ≃ o(n) × u(1)` is the differential at the identity of
+/-- The linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
 theorem coe_realToOrthogonalProdDetGroupLieAlgebraEquiv :
     (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ :
         GroupLieAlgebra IC G →L[ℝ] GroupLieAlgebra IO (EuclideanOrthogonal(n) × Circle)) =
       (realToOrthogonalProdDetSmooth n hQ : G →* _).groupLieAlgebraMap IC IO :=
-  ContinuousLinearMap.ext fun ξ ↦
-    (DFunLike.congr_fun ((isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1)
-      |>.mfderivToContinuousLinearEquiv_coe (by simp)) ξ).trans
-      (MonoidHom.groupLieAlgebraMap_apply _ _ ξ).symm
+  MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _
 
 end CliffordAlgebra.spinCGroup
