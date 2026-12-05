@@ -160,10 +160,9 @@ theorem exists_diffeomorph_iff_eq :
           SmoothForm.mpullback Ψ Ψ.contMDiff (symplecticForm hΛ' hc') = symplecticForm hΛ hc) ↔
       Λ = Λ' := by
   refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ (periodLattice_eq hΛ hc b).symm.trans <|
-    (((isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_comp_eq
+    (((isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_diffeomorph
       (isSymplectic_symplecticForm hΛ hc).isClosed (isSymplectic_symplecticForm hΛ' hc').isClosed
-      Ψ.contMDiff hΨσ (fun y ↦ (Ψ.isInvertible_mfderiv (x := y) (by simp)).surjective)
-      (funext hΨπ) (isLagrangianTorusFibration_proj hΛ' hc') Ψ.injective.injOn).symm.trans
+      Ψ hΨσ (funext hΨπ) (isLagrangianTorusFibration_proj hΛ' hc') b).symm.trans
         (periodLattice_eq hΛ' hc' b)), ?_⟩
   rintro rfl
   exact ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, LinearMap.congr_fun SmoothForm.mpullback_id _⟩

@@ -85,10 +85,8 @@ theorem eq_periodLatticeFamily_of_torusBundle
     (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ = TorusBundle.symplecticForm hΛ hc) (b : B) :
     Λ b = h.periodLatticeFamily hσc b :=
   (TorusBundle.periodLattice_eq hΛ hc b).symm.trans
-    ((TorusBundle.isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_comp_eq
-      (TorusBundle.isSymplectic_symplecticForm hΛ hc).isClosed hσc Ψ.contMDiff hΨσ
-      (fun y ↦ (Ψ.isInvertible_mfderiv (x := y) (by simp)).surjective) (funext hΨπ) h
-      Ψ.injective.injOn).symm
+    ((TorusBundle.isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_diffeomorph
+      (TorusBundle.isSymplectic_symplecticForm hΛ hc).isClosed hσc Ψ hΨσ (funext hΨπ) h b).symm
 
 /-- **The torus bundle models of a regular Lagrangian torus fibration.** For a closed lattice
 family `Λ` on `B`, there is a diffeomorphism `T*B/Λ ≃ M` over `B` pulling `σ` back to the

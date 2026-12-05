@@ -72,15 +72,12 @@ theorem periodLattice_eq_closure (b : B) :
     (isLagrangianTorusFibration_proj hα hclosed).periodLattice
         (isSymplectic_symplecticForm hα hclosed).isClosed b =
       AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : E →L[ℝ] ℝ)) :=
-  ((isLagrangianTorusFibration_proj hα hclosed).periodLattice_eq_of_comp_eq
+  ((isLagrangianTorusFibration_proj hα hclosed).periodLattice_eq_of_diffeomorph
       (isSymplectic_symplecticForm hα hclosed).isClosed
       (TorusBundle.isSymplectic_symplecticForm _
         (isClosedLatticeFamily_closure_range hα hclosed)).isClosed
-      (diffeomorphTorusBundle hα).contMDiff
-      (mpullback_diffeomorphTorusBundle_symplecticForm hα hclosed)
-      (fun y ↦ ((diffeomorphTorusBundle hα).isInvertible_mfderiv (x := y) (by simp)).surjective)
-      (funext fun y ↦ by simp) (TorusBundle.isLagrangianTorusFibration_proj _ _)
-      (diffeomorphTorusBundle hα).injective.injOn).symm.trans
+      (diffeomorphTorusBundle hα) (mpullback_diffeomorphTorusBundle_symplecticForm hα hclosed)
+      (funext fun y ↦ by simp) (TorusBundle.isLagrangianTorusFibration_proj _ _) b).symm.trans
     (TorusBundle.periodLattice_eq _ _ b)
 
 /-- **The period lattice of `T*B/Λ` is `Λ`.** A covector at `b` lies in the period lattice of the
