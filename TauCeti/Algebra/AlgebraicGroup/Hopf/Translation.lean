@@ -50,10 +50,10 @@ namespace TauCeti.HopfAlgebra
 
 universe u v
 
-section CommRing
+section CommSemiring
 
-variable {k : Type u} [CommRing k]
-variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
+variable {k : Type u} [CommSemiring k]
+variable {H : Type v} [CommSemiring H] [_root_.HopfAlgebra k H]
 
 /-- The convolution formula for pullback by right translation by a point. -/
 private noncomputable def rightTranslationFun (g : WithConv (H →ₐ[k] k)) : H →ₐ[k] H :=
@@ -198,6 +198,13 @@ theorem counitAlgHom_comp_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) 
   -- `WithConv.ofConv` is the wrapper field, so expose it once to use the point-group identity.
   change (1 * g).ofConv = g.ofConv
   rw [one_mul]
+
+end CommSemiring
+
+section CommRing
+
+variable {k : Type u} [CommRing k]
+variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- Translation identifies the height of the ideal of any rational point with the height of
 the augmentation ideal. -/
