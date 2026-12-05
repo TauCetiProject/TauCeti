@@ -51,7 +51,8 @@ Lagrangians of phase `θ`. Integrability of `J` and closedness of the Kähler fo
 * `TauCeti.isCalibration_specialLagrangianForm`: the special Lagrangian forms of a normalized
   holomorphic volume form are calibrations.
 * `TauCeti.specialLagrangianForm_add_pi`, `TauCeti.specialLagrangianForm_add_pi_div_two_apply`:
-  shifting the phase by `π` negates the form, and by `π / 2` gives `Im (e^(-iθ) Ω)`.
+  shifting the phase by `π` negates the form, and by `π / 2` gives `Im (e^(-iθ) Ω)`;
+  `TauCeti.specialLagrangianForm_add_two_pi`: the form is `2π`-periodic in the phase.
 * `TauCeti.isNormalizedHolomorphicVolumeForm_standardComplexVolume`: on flat `ℂⁿ`,
   `dz₁ ∧ ⋯ ∧ dzₙ` is a normalized holomorphic volume form, and
   `TauCeti.specialLagrangianForm_const_standardComplexVolume` identifies its special Lagrangian
@@ -92,12 +93,19 @@ theorem specialLagrangianForm_apply (Ω : RoughForm I M ℂ n) (θ : ℝ) (x : M
 
 /-- Shifting the phase by `π` negates the special Lagrangian form: a special Lagrangian of phase
 `θ` with the opposite orientation has phase `θ + π`. -/
+@[simp]
 theorem specialLagrangianForm_add_pi (Ω : RoughForm I M ℂ n) (θ : ℝ) :
     specialLagrangianForm Ω (θ + Real.pi) = -specialLagrangianForm Ω θ := by
   funext x
   ext v
   simp only [Pi.neg_apply, neg_apply, specialLagrangianForm, RoughForm.mapCoeff_apply,
     phaseRe_add_pi]
+
+/-- The special Lagrangian form is `2π`-periodic in the phase `θ`. -/
+@[simp]
+theorem specialLagrangianForm_add_two_pi (Ω : RoughForm I M ℂ n) (θ : ℝ) :
+    specialLagrangianForm Ω (θ + 2 * Real.pi) = specialLagrangianForm Ω θ := by
+  rw [specialLagrangianForm, phaseRe_add_two_pi, specialLagrangianForm]
 
 /-- Shifting the phase by `π / 2` turns the real part into the imaginary part:
 `Re (e^(-i(θ + π/2)) Ω) = Im (e^(-iθ) Ω)`. -/

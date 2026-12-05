@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NegOfRealMulI
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -238,18 +239,11 @@ theorem phaseRe_apply (θ : ℝ) (z : ℂ) :
     phaseRe θ z = (Complex.exp (-(θ : ℂ) * Complex.I) * z).re := by
   simp [phaseRe]
 
-private theorem re_exp_neg_ofReal_mul_I (θ : ℝ) :
-    (Complex.exp (-(θ : ℂ) * Complex.I)).re = Real.cos θ := by
-  simpa using Complex.exp_ofReal_mul_I_re (-θ)
-
-private theorem im_exp_neg_ofReal_mul_I (θ : ℝ) :
-    (Complex.exp (-(θ : ℂ) * Complex.I)).im = -Real.sin θ := by
-  simpa using Complex.exp_ofReal_mul_I_im (-θ)
-
 /-- Trigonometric expansion `Re (e^(-iθ) z) = cos θ Re z + sin θ Im z`. -/
 theorem phaseRe_apply_eq_cos_mul_re_add_sin_mul_im (θ : ℝ) (z : ℂ) :
     phaseRe θ z = Real.cos θ * z.re + Real.sin θ * z.im := by
-  rw [phaseRe_apply, Complex.mul_re, re_exp_neg_ofReal_mul_I, im_exp_neg_ofReal_mul_I]
+  rw [phaseRe_apply, Complex.mul_re, neg_mul, Complex.exp_neg_ofReal_mul_I_re,
+    Complex.exp_neg_ofReal_mul_I_im]
   ring
 
 /-- Shifting the phase by `π` negates `phaseRe`. -/
@@ -271,15 +265,15 @@ theorem phaseRe_add_two_pi (θ : ℝ) : phaseRe (θ + 2 * Real.pi) = phaseRe θ 
 Im (e^(-iθ) z)`. -/
 theorem phaseRe_add_pi_div_two_apply (θ : ℝ) (z : ℂ) :
     phaseRe (θ + Real.pi / 2) z = (Complex.exp (-(θ : ℂ) * Complex.I) * z).im := by
-  rw [phaseRe_apply_eq_cos_mul_re_add_sin_mul_im, Complex.mul_im, re_exp_neg_ofReal_mul_I,
-    im_exp_neg_ofReal_mul_I, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two]
+  rw [phaseRe_apply_eq_cos_mul_re_add_sin_mul_im, Complex.mul_im, neg_mul,
+    Complex.exp_neg_ofReal_mul_I_re, Complex.exp_neg_ofReal_mul_I_im, Real.cos_add_pi_div_two,
+    Real.sin_add_pi_div_two]
   ring
 
 /-- Taking the real part of a phase rotation does not increase the modulus:
 `|phaseRe θ z| ≤ ‖z‖`. -/
 theorem abs_phaseRe_apply_le_norm (θ : ℝ) (z : ℂ) : |phaseRe θ z| ≤ ‖z‖ := by
-  have hnorm : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by
-    simpa using Complex.norm_exp_ofReal_mul_I (-θ)
+  have hnorm : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by simp
   rw [phaseRe_apply]
   calc |(Complex.exp (-(θ : ℂ) * Complex.I) * z).re|
       ≤ ‖Complex.exp (-(θ : ℂ) * Complex.I) * z‖ := Complex.abs_re_le_norm _
@@ -492,8 +486,7 @@ theorem standardSpecialLagrangianForm_apply_eq_one_iff_standardComplexVolume_eq 
     exact hexp_mul
   refine ⟨fun hre ↦ ?_, fun hΩ ↦ ?_⟩
   · have hnorm_z : ‖z‖ ≤ 1 := by
-      have hnorm : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by
-        simpa using Complex.norm_exp_ofReal_mul_I (-θ)
+      have hnorm : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by simp
       dsimp only [z]
       rw [norm_mul, hnorm, one_mul]
       exact hv
@@ -520,8 +513,7 @@ theorem specialLagrangianFrame_iff (n : ℕ) (θ : ℝ)
       (Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v).im = 0 ∧
       0 < (Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v).re := by
   set z : ℂ := Complex.exp (-(θ : ℂ) * Complex.I) * standardComplexVolume n v with hz_def
-  have hnorm_exp : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by
-    simpa using Complex.norm_exp_ofReal_mul_I (-θ)
+  have hnorm_exp : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by simp
   refine ⟨fun h1 ↦ ?_, fun ⟨hlag, him, hpos⟩ ↦ ?_⟩
   · have hΩ :=
       (standardSpecialLagrangianForm_apply_eq_one_iff_standardComplexVolume_eq n θ
