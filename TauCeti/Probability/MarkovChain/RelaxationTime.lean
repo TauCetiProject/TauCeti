@@ -47,9 +47,10 @@ and the upper bound on the mixing time.
 
 The same expansion shows that the variance of `P ^ t g` decays at least like `(1 - γ⋆) ^ (2 t)`,
 with equality for an eigenfunction of an eigenvalue of modulus `1 - γ⋆`; that every complex
-eigenvalue of a reversible chain is real; and, comparing with the variational spectral gap
-`γ = Kernel.spectralGap κ π`, that `1 - γ` is the largest eigenvalue other than `1`. Since the
-eigenvalues `(1 + r) / 2` of the lazy chain are nonnegative, its absolute spectral gap is `γ / 2`.
+eigenvalue of a chain reversible for a law charging every state is real; and, comparing with the
+variational spectral gap `γ = Kernel.spectralGap κ π`, that `1 - γ` is the largest eigenvalue
+other than `1`. Since the eigenvalues `(1 + r) / 2` of the lazy chain are nonnegative, its
+absolute spectral gap is `γ / 2`.
 
 ## Main declarations
 
@@ -70,7 +71,7 @@ eigenvalues `(1 + r) / 2` of the lazy chain are nonnegative, its absolute spectr
   `ProbabilityTheory.Kernel.IsReversible.exists_variance_pow_mulVec_eq`: the variance contraction
   `Var_π (P ^ t g) ≤ (1 - γ⋆) ^ (2 t) Var_π g` and its sharpness.
 * `ProbabilityTheory.Kernel.IsReversible.spectrum_map_algebraMap_eq_image`: the complex spectrum of
-  a reversible chain is real.
+  a chain reversible for a law charging every state is real.
 * `ProbabilityTheory.Kernel.IsReversible.isGreatest_spectrum_diff_one`: `1 - γ` is the largest
   real eigenvalue other than `1`.
 * `ProbabilityTheory.Kernel.IsReversible.absSpectralGap_lazyKernel`: the lazy chain has absolute
@@ -467,7 +468,7 @@ theorem IsReversible.spectrum_map_algebraMap_eq_image (hrev : κ.IsReversible π
   refine Set.Subset.antisymm (fun z hz => ?_) ?_
   · obtain ⟨j, rfl⟩ :=
       exists_eq_of_mem_spectrum hrev hp (sum_mul_eq_ite_of_pow_apply hp hdec) heig hz
-    exact ⟨l j, eigenvalue_mem_spectrum horth heig j, Complex.coe_algebraMap ▸ rfl⟩
+    exact ⟨l j, eigenvalue_mem_spectrum horth heig j, congrFun Complex.coe_algebraMap _⟩
   · rintro _ ⟨r, hr, rfl⟩
     exact Matrix.algebraMap_mem_spectrum_map_iff.2 hr
 
@@ -477,8 +478,8 @@ variable [IsIrreducible Measure.count κ]
 probability measure `π`, `Var_π (P ^ t g) ≤ (1 - γ⋆) ^ (2 t) Var_π g` for every function `g`. -/
 theorem IsReversible.variance_pow_mulVec_le (hrev : κ.IsReversible π) (g : S → ℝ) (t : ℕ) :
     Var[(κ.transitionMatrix ^ t) *ᵥ g; π] ≤ (1 - κ.absSpectralGap) ^ (2 * t) * Var[g; π] := by
-  have hpos (x : S) : 0 < π {x} := hrev.invariant.apply_singleton_pos x
-  have hp (x : S) : 0 < π.real {x} := ENNReal.toReal_pos (hpos x).ne' (measure_ne_top _ _)
+  have hpos := hrev.invariant.apply_singleton_pos
+  have hp := hrev.invariant.measureReal_singleton_pos
   obtain ⟨l, f, -, horth, heig, hdec, j₀, -, hf₀⟩ := exists_orthonormal_eigenbasis κ π hrev hpos
   obtain ⟨a, rfl⟩ := exists_eq_sum_mul hp (sum_mul_eq_ite_of_pow_apply hp hdec) g
   rw [transitionMatrix_pow_mulVec_sum_mul heig, variance_sum_mul horth hf₀,
@@ -495,8 +496,8 @@ two states, an eigenfunction for an eigenvalue of modulus `1 - γ⋆` has nonzer
 theorem IsReversible.exists_variance_pow_mulVec_eq [Nontrivial S] (hrev : κ.IsReversible π) :
     ∃ g : S → ℝ, Var[g; π] ≠ 0 ∧ ∀ t : ℕ,
       Var[(κ.transitionMatrix ^ t) *ᵥ g; π] = (1 - κ.absSpectralGap) ^ (2 * t) * Var[g; π] := by
-  have hpos (x : S) : 0 < π {x} := hrev.invariant.apply_singleton_pos x
-  have hp (x : S) : 0 < π.real {x} := ENNReal.toReal_pos (hpos x).ne' (measure_ne_top _ _)
+  have hpos := hrev.invariant.apply_singleton_pos
+  have hp := hrev.invariant.measureReal_singleton_pos
   obtain ⟨l, f, -, horth, heig, hdec, j₀, hl₀, hf₀⟩ := exists_orthonormal_eigenbasis κ π hrev hpos
   -- Some eigenvalue other than `1` has modulus `1 - γ⋆`; it is an `l j₁` with `j₁ ≠ j₀`.
   obtain ⟨j, hj⟩ := exists_ne j₀
@@ -519,8 +520,8 @@ theorem IsReversible.abs_measureReal_pow_apply_div_sub_one_le (hrev : κ.IsRever
     (x y : S) :
     |((κ ^ t) x).real {y} / π.real {y} - 1| ≤
       (1 - κ.absSpectralGap) ^ t / √(π.real {x} * π.real {y}) := by
-  have hpos (z : S) : 0 < π {z} := hrev.invariant.apply_singleton_pos z
-  have hp (z : S) : 0 < π.real {z} := ENNReal.toReal_pos (hpos z).ne' (measure_ne_top _ _)
+  have hpos := hrev.invariant.apply_singleton_pos
+  have hp := hrev.invariant.measureReal_singleton_pos
   obtain ⟨l, f, -, horth, heig, hdec, j₀, hl₀, hf₀⟩ := exists_orthonormal_eigenbasis κ π hrev hpos
   have hsq (z : S) : ∑ j, f j z ^ 2 = (π.real {z})⁻¹ := by
     simpa [sq] using sum_mul_eq_ite_of_pow_apply hp hdec z z
@@ -556,11 +557,10 @@ reversible with respect to a probability measure `π`,
 theorem IsReversible.tvToStationary_le_one_sub_absSpectralGap_pow_div (hrev : κ.IsReversible π)
     (t : ℕ) : κ.tvToStationary π t ≤ (1 - κ.absSpectralGap) ^ t / (2 * √(⨅ x, π.real {x})) := by
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
-  have hpos (z : S) : 0 < π {z} := hrev.invariant.apply_singleton_pos z
-  have hp (z : S) : 0 < π.real {z} := ENNReal.toReal_pos (hpos z).ne' (measure_ne_top _ _)
+  have hpos := hrev.invariant.apply_singleton_pos
+  have hp := hrev.invariant.measureReal_singleton_pos
   have hlamt : 0 ≤ (1 - κ.absSpectralGap) ^ t := pow_nonneg (sub_nonneg.2 absSpectralGap_le_one) t
-  obtain ⟨x₀, hx₀⟩ := Finite.exists_min fun x => π.real {x}
-  have hm : 0 < ⨅ x, π.real {x} := (hp x₀).trans_le (le_ciInf hx₀)
+  have hm : 0 < ⨅ x, π.real {x} := Finite.lt_ciInf_iff.2 hp
   refine tvToStationary_le_iff.2 fun x => ?_
   -- Combine the chi-squared bound with the pointwise bound at time `2 t` at `(x, x)`.
   have h2 : ((κ ^ (2 * t)) x).real {x} / π.real {x} - 1 ≤
@@ -586,10 +586,7 @@ theorem IsReversible.mixingTime_le_ceil_inv_absSpectralGap_mul (hrev : κ.IsReve
     κ.mixingTime π ε ≤
       ⌈κ.absSpectralGap⁻¹ * (Real.log (⨅ x, π.real {x})⁻¹ / 2 + Real.log (2 * ε)⁻¹)⌉₊ := by
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
-  have hpos (z : S) : 0 < π {z} := hrev.invariant.apply_singleton_pos z
-  obtain ⟨x₀, hx₀⟩ := Finite.exists_min fun x => π.real {x}
-  have hm : 0 < ⨅ x, π.real {x} :=
-    (ENNReal.toReal_pos (hpos x₀).ne' (measure_ne_top _ _)).trans_le (le_ciInf hx₀)
+  have hm : 0 < ⨅ x, π.real {x} := Finite.lt_ciInf_iff.2 hrev.invariant.measureReal_singleton_pos
   set m := ⨅ x, π.real {x}
   set b := Real.log m⁻¹ / 2 + Real.log (2 * ε)⁻¹
   set T := ⌈κ.absSpectralGap⁻¹ * b⌉₊
@@ -629,13 +626,11 @@ theorem IsReversible.mixingTime_le_floor_inv_absSpectralGap_mul_log (hrev : κ.I
   rcases subsingleton_or_nontrivial S with hS | hS
   · have h0 : κ.mixingTime π ε ≤ (0 : ℕ) := mixingTime_le_of_tvToStationary_le (by simp [hε.le])
     exact h0.trans (Nat.cast_le.2 (Nat.zero_le _))
-  have hpos (z : S) : 0 < π {z} := hrev.invariant.apply_singleton_pos z
-  have hp (z : S) : 0 < π.real {z} := ENNReal.toReal_pos (hpos z).ne' (measure_ne_top _ _)
+  have hp := hrev.invariant.measureReal_singleton_pos
   refine (hrev.mixingTime_le_ceil_inv_absSpectralGap_mul hγ hε).trans
     (Nat.cast_le.2 (Nat.le_floor ?_))
-  obtain ⟨x₀, hx₀⟩ := Finite.exists_min fun x => π.real {x}
   set m := ⨅ x, π.real {x}
-  have hm : 0 < m := (hp x₀).trans_le (le_ciInf hx₀)
+  have hm : 0 < m := Finite.lt_ciInf_iff.2 hp
   -- On two states `x ≠ y`, `π_min ≤ (π {x} + π {y}) / 2 ≤ 1 / 2`.
   have hm2 : m ≤ 1 / 2 := by
     obtain ⟨x, y, hxy⟩ := exists_pair_ne S
@@ -669,8 +664,8 @@ least two states, `1 - γ` is the greatest real eigenvalue of the transition mat
 where `γ = Kernel.spectralGap κ π` is the spectral gap. -/
 theorem IsReversible.isGreatest_spectrum_diff_one [Nontrivial S] (hrev : κ.IsReversible π) :
     IsGreatest (spectrum ℝ κ.transitionMatrix \ {1}) (1 - κ.spectralGap π) := by
-  have hpos (x : S) : 0 < π {x} := hrev.invariant.apply_singleton_pos x
-  have hp (x : S) : 0 < π.real {x} := ENNReal.toReal_pos (hpos x).ne' (measure_ne_top _ _)
+  have hpos := hrev.invariant.apply_singleton_pos
+  have hp := hrev.invariant.measureReal_singleton_pos
   obtain ⟨l, f, -, horth, heig, hdec, j₀, hl₀, hf₀⟩ := exists_orthonormal_eigenbasis κ π hrev hpos
   have hcompl := sum_mul_eq_ite_of_pow_apply hp hdec
   obtain ⟨j, hj⟩ := exists_ne j₀
@@ -687,14 +682,14 @@ theorem IsReversible.isGreatest_spectrum_diff_one [Nontrivial S] (hrev : κ.IsRe
     exists_eq_of_mem_spectrum hrev hp hcompl heig (Matrix.algebraMap_mem_spectrum_map_iff.2 hr)
   rw [Complex.coe_algebraMap, Complex.ofReal_inj] at hi
   subst hi
-  exact hmax' i fun h => hr1 (by rw [h, hl₀]; rfl)
+  exact hmax' i fun h => hr1 (Set.mem_singleton_iff.2 (by rw [h, hl₀]))
 
 /-- For an irreducible Markov kernel reversible with respect to a probability measure `π`, on at
 least two states, the lazy chain has absolute spectral gap `γ / 2`, where
 `γ = Kernel.spectralGap κ π`: its eigenvalues `(1 + r) / 2` are nonnegative. -/
 theorem IsReversible.absSpectralGap_lazyKernel [Nontrivial S] (hrev : κ.IsReversible π) :
     (lazyKernel κ).absSpectralGap = κ.spectralGap π / 2 := by
-  have hpos (x : S) : 0 < π {x} := hrev.invariant.apply_singleton_pos x
+  have hpos := hrev.invariant.apply_singleton_pos
   -- The real spectrum of the lazy chain is the image of that of `κ` under `r ↦ (1 + r) / 2`.
   have hlazy (r : ℝ) : r ∈ spectrum ℝ (lazyKernel κ).transitionMatrix ↔
       2 * r - 1 ∈ spectrum ℝ κ.transitionMatrix := by
