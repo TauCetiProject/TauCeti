@@ -55,6 +55,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v` is `u₀ v₁ - u₁ v₀`.
 * `Matrix.mulVec_area_fin_two`: a `2 × 2` matrix scales the area form `x₀ y₁ - x₁ y₀` by its
   determinant.
+* `Matrix.det_of_cons_one_eq_zero_of_sum_mul_eq_one`: the rows `(1, x j)` of points on a common
+  affine hyperplane `∑ i, a i * x i = 1` have zero determinant.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_eq_zero`: the alternating sum of the maximal
   minors of a matrix with `n + 2` rows and `n + 1` columns whose rows sum to `1` vanishes.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
@@ -137,6 +139,20 @@ theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
   simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
   ring
 
+/-- If the rows `x j` all satisfy the affine equation `∑ i, a i * x j i = 1`, the square matrix
+with rows `(1, x j)` has zero determinant: its first column is a linear combination of the
+others. -/
+theorem det_of_cons_one_eq_zero_of_sum_mul_eq_one (a : Fin n → R) (x : Fin (n + 1) → Fin n → R)
+    (hx : ∀ j, ∑ i, a i * x j i = 1) :
+    (of fun j ↦ Fin.cons (α := fun _ ↦ R) 1 (x j)).det = 0 := by
+  set A : Matrix (Fin (n + 1)) (Fin (n + 1)) R := of fun j ↦ Fin.cons 1 (x j)
+  let c : Fin (n + 1) → R := Fin.cons 0 a
+  have hcol : (fun j ↦ ∑ i, c i • A j i) = fun j ↦ A j 0 := by
+    funext j
+    simpa [A, c, Fin.sum_univ_succ, smul_eq_mul] using hx j
+  simpa only [hcol, updateCol_eq_self, c, Fin.cons_zero, zero_smul] using
+    det_updateCol_sum A 0 c
+
 /-- **The alternating sum of the maximal minors of a matrix whose rows sum to one vanishes.** If
 every row of a matrix `B` with `n + 2` rows and `n + 1` columns sums to `1`, then deleting the row
 `p` of `B` for each `p` gives square matrices whose determinants have vanishing alternating sum. -/
@@ -144,16 +160,11 @@ theorem sum_neg_one_pow_mul_det_submatrix_succAbove_eq_zero
     (B : Matrix (Fin (n + 2)) (Fin (n + 1)) R) (hB : ∀ j, ∑ i, B j i = 1) :
     ∑ p : Fin (n + 2), (-1 : R) ^ (p : ℕ) * (B.submatrix p.succAbove id).det = 0 := by
   let A : Matrix (Fin (n + 2)) (Fin (n + 2)) R := of fun j ↦ Fin.cons 1 (B j)
-  -- the first column of `A` is the sum of the others
-  have hcol : A.updateCol 0 (fun k ↦ ∑ i, (Fin.cons 0 fun _ ↦ 1 : Fin (n + 2) → R) i • A k i) =
-      A := by
-    refine (congrArg (A.updateCol 0) (funext fun k ↦ ?_)).trans (updateCol_eq_self A 0)
-    simp [A, Fin.sum_univ_succ, hB]
   have hsub (p : Fin (n + 2)) : A.submatrix p.succAbove Fin.succ = B.submatrix p.succAbove id := by
     ext j i
     simp [A]
-  have hA := det_updateCol_sum A 0 (Fin.cons 0 fun _ ↦ 1)
-  rw [hcol, Fin.cons_zero, zero_smul, det_succ_column_zero] at hA
+  have hA := det_of_cons_one_eq_zero_of_sum_mul_eq_one (fun _ ↦ 1) B (by simpa using hB)
+  rw [det_succ_column_zero] at hA
   simpa [A, hsub] using hA
 
 /-- **Expanding along a constant column `1`.** If the first column of a square matrix `N` is
