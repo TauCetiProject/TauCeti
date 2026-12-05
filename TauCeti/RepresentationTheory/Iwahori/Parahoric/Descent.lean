@@ -40,10 +40,10 @@ subgroups from `GL_n(A)` down to `iwahori n A`:
   `V^{GL_n(A)}` and shift operators exist for all non-maximal `m : n` with `c k ≠ 0` whenever
   `i < j < k` and `c j ≠ q * c i` whenever `i < j`, then `φ` vanishes on `V^{iwahori n A}`.
 * `Representation.map_eq_zero_of_iwahori_invariants_of_antitone_norm`: over a normed field `R` with
-  `1 < ‖(q : R)‖`, antitone norms `i ↦ ‖c i‖` automatically imply the non-resonance condition
-  `c j ≠ q * c i` for `i < j` (and `1 < ‖(q : R)‖` forces `CharZero R`, hence
-  `((q - 1 : ℕ) : R) ≠ 0`), so the same shift-operator hypotheses imply `φ` vanishes on
-  `V^{iwahori n A}`.
+  `1 < ‖(q : R)‖`, antitone norms `i ↦ ‖c i‖` together with `c j ≠ 0` for every non-minimal `j`
+  (i.e., `i < j → c j ≠ 0`) automatically imply the non-resonance condition `c j ≠ q * c i` for
+  `i < j` (and `1 < ‖(q : R)‖` forces `CharZero R`, hence `((q - 1 : ℕ) : R) ≠ 0`), so the same
+  shift-operator hypotheses imply `φ` vanishes on `V^{iwahori n A}`.
 
 ## References
 
