@@ -84,24 +84,6 @@ section FlatBaseChange
 variable (H : IsPullback g' f' f g) (q : ℕ) [Flat g] [QuasiCompact f] [QuasiSeparated f]
   (M : X.Modules) [M.IsQuasicoherent]
 
-omit [Flat g] in
-/-- For affine opens `U` of `Y` and `V ≤ g⁻¹ U` of `Y'` and a class `c ∈ H^q(f⁻¹ U, M)`,
-`Scheme.Hom.higherDirectImageSectionsLinearEquiv` sends the image under the base change map of the
-pullback of the section defined by `c` to the pullback of `c` along `f'⁻¹ V ⟶ f⁻¹ U`, read in the
-cohomology of the open subschemes. -/
-private lemma higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app
-    (h : g' ≫ f = f' ≫ g) [QuasiCompact f'] [QuasiSeparated f'] {U : Y.Opens}
-    (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
-    (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) (c : cohomologyOn M q (f ⁻¹ᵁ U)) :
-    f'.higherDirectImageSectionsLinearEquiv _ q hV (((higherDirectImageBaseChange h q).app M).app
-        V (g.pullbackSectionsLE _ U V hVU (f.higherDirectImageSectionsAddEquiv M q hU c))) =
-      g'.cohomologyResLETransport M q hle
-        ((g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle).cohomologyOnPullback _ q ⊤
-          ((f ⁻¹ᵁ U).cohomologyOnPullbackι M q c)) := by
-  rw [← cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback,
-    higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv h q M hU hV hVU]
-  exact f'.higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv _ q hV _
-
 /-- On every affine open `V` of `Y'` lying over an affine open `U` of `Y`, the flat base change map
 is bijective on sections. -/
 private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU : IsAffineOpen U)
@@ -162,7 +144,7 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
         LinearEquiv.baseChange_tmul, cohomologyOnBaseChange_tmul, cohomologyResLETransport_smul,
         higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv]
       exact congrArg (a • ·) ((congrArg κ (φ.appₗ_apply V _)).trans
-        (higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app q M H.w hU hV hVU
+        (higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app H.w q M hU hV hVU
           hle c))
   have hb : Function.Bijective (κ ∘ φV ∘ hψ₀.equiv) := by
     rw [show κ ∘ φV ∘ hψ₀.equiv =

@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicohere
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.LocalScalars
-import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.LocalScalars
+public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
 
 /-!
 # The base change map for higher direct images
@@ -76,7 +76,9 @@ defined by its pullback to `H^q(f'⁻¹ V', g'^* M)`
   its sections are pullback on cohomology;
 * `higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv`:
   the same for the base change map itself, on pullbacks of sections to an affine open `V` of `Y'`
-  lying over an affine open `U` of `Y`, with `g⁻¹ U` arbitrary.
+  lying over an affine open `U` of `Y`, with `g⁻¹ U` arbitrary;
+* `higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app`: the same, read in the
+  cohomology of the open subschemes `f'⁻¹ V` and `f⁻¹ U`.
 
 ## References
 
@@ -417,6 +419,24 @@ theorem higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv 
   rw [← cohomologyOnRes_comp _ q (f'.preimage_mono hVU) (preimage_preimage_eq_of_comp_eq h U).le,
     ConcreteCategory.comp_apply]
   exact ((congrArg _ (h₂ _)).trans (h₁ _)).symm
+
+/-- For quasi-compact quasi-separated `f` and `f'`, quasi-coherent `M`, affine opens `U` of `Y` and
+`V ≤ g⁻¹ U` of `Y'` and a class `c ∈ H^q(f⁻¹ U, M)`,
+`Scheme.Hom.higherDirectImageSectionsLinearEquiv` sends the image under the base change map of the
+pullback of the section defined by `c` to the pullback of `c` along `f'⁻¹ V ⟶ f⁻¹ U`, read in the
+cohomology of the open subschemes. -/
+lemma higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app [QuasiCompact f]
+    [QuasiSeparated f] [QuasiCompact f'] [QuasiSeparated f'] (M : X.Modules) [M.IsQuasicoherent]
+    {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) (c : cohomologyOn M q (f ⁻¹ᵁ U)) :
+    f'.higherDirectImageSectionsLinearEquiv _ q hV (((higherDirectImageBaseChange h q).app M).app
+        V (g.pullbackSectionsLE _ U V hVU (f.higherDirectImageSectionsAddEquiv M q hU c))) =
+      g'.cohomologyResLETransport M q hle
+        ((g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle).cohomologyOnPullback _ q ⊤
+          ((f ⁻¹ᵁ U).cohomologyOnPullbackι M q c)) := by
+  rw [← Scheme.Hom.cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback,
+    higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv h q M hU hV hVU]
+  exact f'.higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv _ q hV _
 
 end BaseChange
 

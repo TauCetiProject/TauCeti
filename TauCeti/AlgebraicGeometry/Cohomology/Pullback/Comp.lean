@@ -35,7 +35,8 @@ and the functoriality of pullback of cohomology over objects of a site
   the case of the square `g.resLE U U' hle ≫ U.ι = U'.ι ≫ g` of open subschemes, comparing
   pullback along `g` with pullback along its restriction `U' ⟶ U`;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyResLETransport`: the bijective identification
-  (`AlgebraicGeometry.Scheme.Hom.bijective_cohomologyResLETransport`) of the cohomology of the open
+  (`AlgebraicGeometry.Scheme.Hom.bijective_cohomologyResLETransport`, computed by
+  `AlgebraicGeometry.Scheme.Hom.cohomologyResLETransport_apply`) of the cohomology of the open
   subscheme `U'` with coefficients in `(g.resLE U U' hle)^* (M|_U)` and in `(g^* M)|_{U'}`, and
   `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback`, the
   previous square read elementwise through it;
@@ -199,6 +200,18 @@ def cohomologyResLETransport :
       (Scheme.Modules.pullbackCongr (g.resLE_comp_ι hle)).hom.app M ≫
         (Scheme.Modules.pullbackComp U'.ι g).inv.app M) n ((g.resLE U U' hle) ⁻¹ᵁ ⊤)).hom
 
+/-- `cohomologyResLETransport` applies the isomorphism of coefficients induced by
+`g.resLE U U' hle ≫ U.ι = U'.ι ≫ g` and then restricts along `(g.resLE U U' hle)⁻¹ ⊤ = ⊤`. -/
+lemma cohomologyResLETransport_apply
+    (z : cohomologyOn ((Scheme.Modules.pullback (g.resLE U U' hle)).obj
+      ((Scheme.Modules.pullback U.ι).obj M)) n ((g.resLE U U' hle) ⁻¹ᵁ ⊤)) :
+    g.cohomologyResLETransport M n hle z =
+      cohomologyOnRes _ n (g.resLE U U' hle).preimage_top.ge
+        (cohomologyOnMap ((Scheme.Modules.pullbackComp (g.resLE U U' hle) U.ι).hom.app M ≫
+          (Scheme.Modules.pullbackCongr (g.resLE_comp_ι hle)).hom.app M ≫
+            (Scheme.Modules.pullbackComp U'.ι g).inv.app M) n ((g.resLE U U' hle) ⁻¹ᵁ ⊤) z) :=
+  (rfl)
+
 /-- `cohomologyResLETransport` is bijective: it is induced by an isomorphism of coefficients and
 the restriction between the equal opens `(g.resLE U U' hle)⁻¹ ⊤ = ⊤`. -/
 lemma bijective_cohomologyResLETransport :
@@ -220,10 +233,10 @@ lemma cohomologyResLETransport_smul {R : Type u} [CommRing R]
     (z : cohomologyOn ((Scheme.Modules.pullback (g.resLE U U' hle)).obj
       ((Scheme.Modules.pullback U.ι).obj M)) n ((g.resLE U U' hle) ⁻¹ᵁ ⊤)) :
     g.cohomologyResLETransport M n hle (r • z) = r • g.cohomologyResLETransport M n hle z := by
-  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, cohomologyResLETransport,
-    AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
-    ← cohomologyOnMapLinear_apply, LinearMap.map_smul, cohomologyOnMapLinear_apply,
-    ← cohomologyOnResLinear_apply, LinearMap.map_smul, cohomologyOnResLinear_apply]
+  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, cohomologyResLETransport_apply,
+    cohomologyResLETransport_apply, ← cohomologyOnMapLinear_apply, LinearMap.map_smul,
+    cohomologyOnMapLinear_apply, ← cohomologyOnResLinear_apply, LinearMap.map_smul,
+    cohomologyOnResLinear_apply]
 
 /-- The elementwise form of `cohomologyOnPullback_cohomologyOnRes_cohomologyOnPullback_ι`:
 pulling back a class on `U` along `g`, restricting to `U'` and passing to the open subscheme `U'`
@@ -255,7 +268,7 @@ theorem cohomologyOnPullbackι_cohomologyOnPullback_smul {X' : Scheme.{u}} (g : 
         U'.cohomologyOnPullbackι ((Scheme.Modules.pullback g).obj M) n
           (cohomologyOnRes _ n hle (g.cohomologyOnPullback M n U y)) := by
   simp only [cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback, hxy,
-    cohomologyOnPullback_smul, cohomologyResLETransport, AddMonoidHom.comp_apply]
+    cohomologyOnPullback_smul, cohomologyResLETransport_apply]
   rw [← cohomologyOnMapLinear_apply, LinearMap.map_smul, cohomologyOnMapLinear_apply,
     ← cohomologyOnResLinear_apply, LinearMap.map_smul, cohomologyOnResLinear_apply]
 
