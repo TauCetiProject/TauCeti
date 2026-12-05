@@ -20,8 +20,8 @@ Examples for evolution families and their growth bounds
   `s = 0`, `r = 1`, `t = 2` the composite is `4 • 1`, not `3 • 1`
   (`TauCeti.Examples.ExponentialIntegrators.not_isEvolutionFamily_sub_add_one_smul_one`).
 * **A growth bound need not see the norm of the linear part.** For `K ≥ 0` the family
-  `exp ((t - s) • (-K) • 1)` has the growth bound `(1, 0)`, while `‖(-K) • 1‖ = K` can be
-  arbitrarily large
+  `exp ((t - s) • (-K) • 1)` has the growth bound `(1, 0)`, while on a nontrivial space
+  `‖(-K) • 1‖ = K` can be arbitrarily large
   (`TauCeti.Examples.ExponentialIntegrators.hasGrowthBound_exp_smul_neg_smul_one`).
 * **A scalar family with a large oscillating coefficient.** For
   `p t = -20 (1 + sin (5 t)) + 1 / 2` we have `p ≤ 1 / 2`, so the scalar family
@@ -56,7 +56,7 @@ theorem not_isEvolutionFamily_sub_add_one_smul_one [Nontrivial E] :
   exact hv (by simpa using h')
 
 /-- For `K ≥ 0` the family `exp ((t - s) • (-K) • 1)` has the growth bound `(1, 0)`, for every
-size `K` of the linear part. -/
+value of the scalar parameter `K`. -/
 theorem hasGrowthBound_exp_smul_neg_smul_one {K : ℝ} (hK : 0 ≤ K) :
     HasGrowthBound (fun t s ↦ exp ((t - s) • (-K) • (1 : E →L[ℝ] E))) 1 0 := by
   refine hasGrowthBound_iff.2 fun s t hst ↦ ?_
