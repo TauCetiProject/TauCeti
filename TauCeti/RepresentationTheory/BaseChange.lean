@@ -87,8 +87,6 @@ to torsion modules and do not require the coefficient algebra to be flat.
   extension.
 * `Representation.equivFinsuppOfBasisLeft_apply_fixed_of_baseChange`: the coordinates of a fixed
   vector of a free scalar extension are fixed.
-* `Representation.equivFinsuppOfBasisLeft_baseChange_apply`: the coordinates of a scalar
-  extension are the original action applied to the coordinates.
 * `Representation.exists_common_fixed_vector_of_baseChange`: descent of a nonzero common
   fixed vector.
 * `Representation.character_baseChange`: the character of a base-changed representation is the
@@ -359,17 +357,6 @@ theorem equivFinsuppOfBasisLeft_apply_fixed_of_baseChange {ι : Type*} [Decidabl
       TensorProduct.equivFinsuppOfBasisLeft b w i := by
   rw [← Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, ← LinearMap.baseChange_eq_lTensor,
     ← baseChange_apply, hfixed g]
-
-omit [Module.Free R A] in
-/-- The basis decomposition of a scalar extension intertwines the extended group action with
-the original one: the `i`-th coordinate of the action of `g` on `A ⊗[R] V` through the scalar
-extension of `ρ` is `ρ g` applied to the `i`-th coordinate. -/
-theorem equivFinsuppOfBasisLeft_baseChange_apply {ι : Type*} [DecidableEq ι]
-    (b : Module.Basis ι R A) (ρ : Representation R G V) (g : G) (w : A ⊗[R] V) (i : ι) :
-    TensorProduct.equivFinsuppOfBasisLeft b (baseChange A ρ g w) i =
-      ρ g (TensorProduct.equivFinsuppOfBasisLeft b w i) := by
-  rw [baseChange_apply, LinearMap.baseChange_eq_lTensor,
-    Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply]
 
 /-- A nonzero common fixed vector after scalar extension to an algebra free over the base
 semiring descends to a nonzero common fixed vector over the base semiring. Neither commutativity
