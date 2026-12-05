@@ -111,9 +111,10 @@ theorem HasWeight.nthProduct (G : ℤ → Submodule R V) {a b : ℤ} {A B : Vert
       (a + b - n - m - 2) := by
     convert (hB (n + m - i)).comp (hA i) using 1 <;> omega
   have h := (((hAB.sub (hBA.smul ((Int.negOnePow n : ℤ) : R))).smul
-    (Ring.choose n i : R)).smul (((-1 : ℤ) ^ i) : R)).map_mem hv
+    ((Ring.choose n i : ℤ) : R)).smul (((-1 : ℤ) ^ i) : R)).map_mem hv
   simpa only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.comp_apply,
-    Units.smul_def, Int.cast_smul_eq_zsmul R, show q + (a + b - n - m - 2) = q + (a + b - n - 1) - m - 1 by omega] using h
+    Units.smul_def, Int.cast_smul_eq_zsmul R,
+    show q + (a + b - n - m - 2) = q + (a + b - n - 1) - m - 1 by omega] using h
 
 /-- The identity field has weight zero. -/
 theorem hasWeight_idField (G : ℤ → Submodule R V) : HasWeight G 0 (idField (R := R) (V := V)) := by
@@ -121,7 +122,8 @@ theorem hasWeight_idField (G : ℤ → Submodule R V) : HasWeight G 0 (idField (
   rw [ncoeff_idField]
   split_ifs with hn
   · subst n
-    simpa using LinearMap.isHomogeneous_id (R := R) G
+    simpa only [Module.End.one_eq_id, show (0 - (-1) - 1 : ℤ) = 0 by omega] using
+      LinearMap.isHomogeneous_id (R := R) G
   · exact LinearMap.isHomogeneous_zero G G _
 
 end VertexOperator
