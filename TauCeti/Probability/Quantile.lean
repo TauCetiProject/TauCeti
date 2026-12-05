@@ -109,8 +109,6 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
   `MeasureTheory.Measure.continuousWithinAt_Ioi_upperQuantile` — left continuity of the lower
   and right continuity of the upper quantile;
-* `MeasureTheory.FiniteMeasure.measurable_uncurry_measureReal_Iic` — joint measurability of the
-  mass of a closed ray, the cdf of a probability law, in a finite measure and the endpoint;
 * `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
   the quantile in a probability law and an arbitrary level, with
   `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form at interior
@@ -874,31 +872,6 @@ theorem measurable_upperQuantile (μ : Measure ℝ) : Measurable μ.upperQuantil
     hs.elim (upperQuantile_of_neg μ) fun h ↦ upperQuantile_of_one_le μ h.le
 
 /-! ### Measurability in the law and the level -/
-
-/-- The mass of the closed ray `Iic t` is jointly measurable in a finite measure on `ℝ` and the
-point `t`. For a probability measure it is the cumulative distribution function. -/
-@[fun_prop]
-theorem _root_.MeasureTheory.FiniteMeasure.measurable_uncurry_measureReal_Iic :
-    Measurable (Function.uncurry fun (μ : FiniteMeasure ℝ) (t : ℝ) ↦
-      (μ : Measure ℝ).real (Iic t)) := by
-  -- The finite measure, as a kernel from (measure, point) pairs, evaluated on the moving section
-  -- `Iic t` of a measurable set.
-  let η : Kernel (FiniteMeasure ℝ × ℝ) ℝ :=
-    Kernel.mk (fun q ↦ (q.1 : Measure ℝ)) (measurable_subtypeVal.comp measurable_fst)
-  have hηq (q : FiniteMeasure ℝ × ℝ) : η q = (q.1 : Measure ℝ) := congrFun (Kernel.coe_mk _ _) q
-  have hsec (q : FiniteMeasure ℝ × ℝ) :
-      Prod.mk q ⁻¹' {r : (FiniteMeasure ℝ × ℝ) × ℝ | r.2 ≤ r.1.2} = Iic q.2 := by
-    ext r
-    simp
-  have hη := Kernel.measurable_kernel_prodMk_left_of_finite (κ := η)
-    (measurableSet_le measurable_snd (measurable_snd.comp measurable_fst))
-    fun q ↦ hηq q ▸ inferInstance
-  have h : (Function.uncurry fun (μ : FiniteMeasure ℝ) (t : ℝ) ↦ (μ : Measure ℝ).real (Iic t)) =
-      fun q ↦ (η q (Prod.mk q ⁻¹' {r : (FiniteMeasure ℝ × ℝ) × ℝ | r.2 ≤ r.1.2})).toReal := by
-    ext ⟨μ, t⟩
-    rw [Function.uncurry_apply_pair, measureReal_def, hηq, hsec]
-  rw [h]
-  exact hη.ennreal_toReal
 
 /-- The lower quantile is jointly measurable in a probability measure and an arbitrary level, the
 endpoint level `1` and the junk levels included. -/

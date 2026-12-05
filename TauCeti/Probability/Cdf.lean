@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import Mathlib.MeasureTheory.Measure.Support
@@ -35,6 +36,8 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 * `MeasureTheory.Measure.cdf_map` computes the cdf of an almost-everywhere measurable pushforward;
 * `MeasureTheory.Measure.measurable_of_measurable_cdf` shows that a family of real probability
   laws is measurable as soon as its cdf at each point is measurable in the parameter;
+* `MeasureTheory.FiniteMeasure.measurable_uncurry_measureReal_Iic` shows that the mass of a closed
+  ray, the cdf of a probability law, is jointly measurable in a finite measure and the endpoint;
 * `MeasureTheory.Measure.integrable_cdf_of_aemeasurable` shows that the cdf at a point of an
   a.e. measurable family of real probability laws is integrable in the parameter;
 * `ProbabilityTheory.cdf_zero` computes the cdf of the zero measure, and
@@ -205,6 +208,31 @@ theorem measurable_of_measurable_cdf {α : Type*} [MeasurableSpace α] (K : α �
   .measure_of_isPiSystem_of_isProbabilityMeasure (borel_eq_generateFrom_Iic ℝ) isPiSystem_Iic <| by
     simp_rw [forall_mem_range, ← ofReal_cdf]
     exact fun x ↦ (h x).ennreal_ofReal
+
+/-- The mass of the closed ray `Iic t` is jointly measurable in a finite measure on `ℝ` and the
+point `t`. For a probability measure it is the cumulative distribution function. -/
+@[fun_prop]
+theorem _root_.MeasureTheory.FiniteMeasure.measurable_uncurry_measureReal_Iic :
+    Measurable (Function.uncurry fun (μ : FiniteMeasure ℝ) (t : ℝ) ↦
+      (μ : Measure ℝ).real (Iic t)) := by
+  -- The finite measure, as a kernel from (measure, point) pairs, evaluated on the moving section
+  -- `Iic t` of a measurable set.
+  let η : Kernel (FiniteMeasure ℝ × ℝ) ℝ :=
+    Kernel.mk (fun q ↦ (q.1 : Measure ℝ)) (measurable_subtypeVal.comp measurable_fst)
+  have hηq (q : FiniteMeasure ℝ × ℝ) : η q = (q.1 : Measure ℝ) := congrFun (Kernel.coe_mk _ _) q
+  have hsec (q : FiniteMeasure ℝ × ℝ) :
+      Prod.mk q ⁻¹' {r : (FiniteMeasure ℝ × ℝ) × ℝ | r.2 ≤ r.1.2} = Iic q.2 := by
+    ext r
+    simp
+  have hη := Kernel.measurable_kernel_prodMk_left_of_finite (κ := η)
+    (measurableSet_le measurable_snd (measurable_snd.comp measurable_fst))
+    fun q ↦ hηq q ▸ inferInstance
+  have h : (Function.uncurry fun (μ : FiniteMeasure ℝ) (t : ℝ) ↦ (μ : Measure ℝ).real (Iic t)) =
+      fun q ↦ (η q (Prod.mk q ⁻¹' {r : (FiniteMeasure ℝ × ℝ) × ℝ | r.2 ≤ r.1.2})).toReal := by
+    ext ⟨μ, t⟩
+    rw [Function.uncurry_apply_pair, measureReal_def, hηq, hsec]
+  rw [h]
+  exact hη.ennreal_toReal
 
 /-- The cdf at a point of an a.e. measurable family of real probability laws is integrable in
 the parameter against a finite measure, since it takes values in `[0, 1]`. -/
