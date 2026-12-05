@@ -24,7 +24,7 @@ and show independence of the non-principal ultrafilter on `ℕ`.
 * `natQuotientLimit`, `mem_natQuotientLimit`, `natQuotientLimitProj`,
   `natQuotientLimitProj_apply`, `factor_comp_natQuotientLimitProj`, `natQuotientLimitLift`,
   `natQuotientLimitLift_apply_val`, `natQuotientLimitProj_comp_natQuotientLimitLift`,
-  `natQuotientLimit_hom_ext`, `toNatQuotientLimit`, `toNatQuotientLimit_apply`,
+  `natQuotientLimit_hom_ext`, `toNatQuotientLimit`, `toNatQuotientLimit_apply_val`,
   `natQuotientLimitProj_comp_toNatQuotientLimit`, `mk_eq_of_toNatQuotientLimit_eq`,
   `equivNatQuotientLimit`, `equivNatQuotientLimit_apply`, `mk_equivNatQuotientLimit_symm`: the
   inverse limit of `R ⧸ M R` over `M : ℕ+`, its universal property, and the canonical map.
@@ -136,7 +136,7 @@ def toNatQuotientLimit : R →+* natQuotientLimit R :=
 
 /-- The `M`-th component of `toNatQuotientLimit R r` is the residue class of `r` modulo `M R`. -/
 @[simp]
-theorem toNatQuotientLimit_apply (r : R) (M : ℕ+) :
+theorem toNatQuotientLimit_apply_val (r : R) (M : ℕ+) :
     (toNatQuotientLimit R r).val M = Ideal.Quotient.mk (Ideal.span {(M.val : R)}) r := by
   rfl
 
@@ -154,7 +154,7 @@ variable {R}
 theorem mk_eq_of_toNatQuotientLimit_eq {r : R} {c : natQuotientLimit R}
     (h : toNatQuotientLimit R r = c) (M : ℕ+) :
     Ideal.Quotient.mk (Ideal.span {(M.val : R)}) r = c.val M := by
-  simpa only [natQuotientLimitProj_apply, toNatQuotientLimit_apply] using
+  simpa only [natQuotientLimitProj_apply, toNatQuotientLimit_apply_val] using
     congrArg (natQuotientLimitProj R M) h
 
 /-- Unique ultralimits along a non-principal ultrafilter on `ℕ` imply `toNatQuotientLimit R`
@@ -168,7 +168,7 @@ theorem toNatQuotientLimit_bijective_of_forall_existsUnique_ultralim
     have h0 : (0 : R) = L := huniq 0 fun _ _ ↦ .of_forall fun _ ↦ by simp
     have hsub : a - b = L := huniq (a - b) fun M hM ↦ .of_forall fun _ ↦ by
       have hmk := mk_eq_of_toNatQuotientLimit_eq hab ⟨M, Nat.pos_of_ne_zero hM⟩
-      simpa only [toNatQuotientLimit_apply, PNat.mk_coe, zero_sub, dvd_neg] using
+      simpa only [toNatQuotientLimit_apply_val, PNat.mk_coe, zero_sub, dvd_neg] using
         Ideal.Quotient.mk_span_singleton_eq_iff_dvd.mp hmk
     exact sub_eq_zero.mp (hsub.trans h0.symm)
   · obtain ⟨L, hL, -⟩ := h fun N ↦
