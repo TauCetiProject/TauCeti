@@ -10,6 +10,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
 # A smooth unit section trivializes a real line bundle smoothly
@@ -22,6 +26,12 @@ inverse `v ↦ (b, ⟪v, u b⟫)`, is then a `C^n` diffeomorphism,
 multiplication along a varying base point (`ContMDiff.smul_totalSpace`), and smoothness of the
 inverse is that of the inner product of two smooth maps into the bundle
 (`ContMDiff.inner_bundle`).
+
+The file also rescales sections to unit length. For a smooth section `α` and `a > 0` there is a
+smooth function `g` with `g = ‖α‖⁻¹` wherever `‖α‖² ≥ a`
+(`TauCeti.VectorBundle.exists_contMDiff_eq_inv_norm`), so `g • α` is a smooth section of unit
+length there. Near any point a smooth Riemannian bundle of positive rank has a smooth section of
+unit length (`TauCeti.VectorBundle.exists_contMDiff_section_norm_eq_one`).
 -/
 
 public section
@@ -92,5 +102,66 @@ theorem toHomeomorph_unitSectionDiffeomorph :
     (unitSectionDiffeomorph IB F E hF hu hu1).toHomeomorph =
       unitSectionHomeomorph F E hF hu.continuous hu1 :=
   (rfl)
+
+end TauCeti.VectorBundle
+
+/-! ### Local unit sections -/
+
+namespace TauCeti.VectorBundle
+
+/-- A smooth function equal to `1 / √t` for `t ≥ 2 a` and to `0` for `t ≤ a`. -/
+private noncomputable def unitScale (a t : ℝ) : ℝ :=
+  Real.smoothTransition (t / a - 1) * (√t)⁻¹
+
+private theorem contDiff_unitScale {a : ℝ} (ha : 0 < a) : ContDiff ℝ ∞ (unitScale a) := by
+  refine contDiff_iff_contDiffAt.2 fun t ↦ ?_
+  rcases lt_or_ge t a with ht | ht
+  · refine contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [Iio_mem_nhds ht] with s hs
+    rw [unitScale, Real.smoothTransition.zero_of_nonpos, zero_mul]
+    rw [sub_nonpos, div_le_one ha]
+    exact hs.le
+  · have ht0 : t ≠ 0 := (ha.trans_le ht).ne'
+    exact (Real.smoothTransition.contDiff.contDiffAt.comp t
+      ((contDiffAt_id.div_const a).sub contDiffAt_const)).mul
+      ((Real.contDiffAt_sqrt ht0).inv (Real.sqrt_ne_zero'.2 (ha.trans_le ht)))
+
+private theorem unitScale_of_le {a t : ℝ} (ha : 0 < a) (ht : 2 * a ≤ t) :
+    unitScale a t = (√t)⁻¹ := by
+  rw [unitScale, Real.smoothTransition.one_of_one_le, one_mul]
+  rw [le_sub_iff_add_le, le_div_iff₀ ha]
+  linarith
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)]
+  [FiberBundle F E] [VectorBundle ℝ F E] [IsContMDiffRiemannianBundle IB ∞ F E]
+
+/-- **Inverting the norm of a section away from its small values.** For a smooth section `α` of a
+smooth Riemannian bundle and `a > 0`, some smooth function `g` equals `‖α‖⁻¹` wherever
+`‖α‖² ≥ a`, so `g • α` is a smooth section of unit length there. -/
+theorem exists_contMDiff_eq_inv_norm {α : Π b, E b} (hα : CMDiff ∞ (T% α)) {a : ℝ}
+    (ha : 0 < a) : ∃ g : B → ℝ, CMDiff ∞ g ∧ ∀ b, a ≤ ‖α b‖ ^ 2 → g b = ‖α b‖⁻¹ := by
+  refine ⟨fun b ↦ unitScale (a / 2) (‖α b‖ ^ 2), (contDiff_unitScale (half_pos ha)).comp_contMDiff
+    ((contMDiff_norm_sq_bundle IB ∞ F E).comp hα), fun b hb ↦ ?_⟩
+  dsimp only
+  rw [unitScale_of_le (half_pos ha) (by linarith), Real.sqrt_sq (norm_nonneg _)]
+
+variable [IsManifold IB ∞ B] [FiniteDimensional ℝ EB] [T2Space B] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F E IB]
+
+variable (IB F E) in
+/-- **Local unit sections.** Near every point, a smooth Riemannian bundle of positive rank has a
+smooth section of unit length. -/
+theorem exists_contMDiff_section_norm_eq_one (hF : 0 < finrank ℝ F) (x : B) :
+    ∃ u : Π b, E b, CMDiff ∞ (T% u) ∧ ∃ U : Set B, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ‖u y‖ = 1 := by
+  -- Take one of the local orthonormal sections.
+  obtain ⟨N, hxN, hN, e, he⟩ :=
+    exists_nhds_orthonormal_sections (I := IB) (n := ∞) (F := F) (V := E) x
+  exact ⟨e ⟨0, hF⟩, (e ⟨0, hF⟩).contMDiff, N, hN, mem_of_mem_nhds hxN,
+    fun y hy ↦ (he y hy).1.1 _⟩
 
 end TauCeti.VectorBundle
