@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Compactness of the associativity family in a closed weakly exact manifold
@@ -84,11 +85,6 @@ variable (hω : ω.IsNondegenerate) (hωW : IsWeaklyExact ω.val) (hH : ∀ i, P
   (hJt : ∀ q ∈ W, (∀ i, equivRealProdCLM.symm q.2 ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) →
     ∀ x, (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-  (hJc : ∀ Q : Set (ℝ × (ℝ × ℝ)), IsCompact Q → Q ⊆ W →
-    (∀ q ∈ Q, ∀ i, equivRealProdCLM.symm q.2 ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) →
-    ∃ κ > 0, ∀ q ∈ Q, ∀ x v,
-      κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
   (hJ₀ : ∀ τ ∈ C, ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
     ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J τ z x v = J₀ x v)
@@ -101,24 +97,24 @@ variable (hω : ω.IsNondegenerate) (hωW : IsWeaklyExact ω.val) (hH : ∀ i, P
   (hJe' : ∀ τ ∈ C, ∀ s t x, T₀ ≤ s → J τ (endChart .inf (-s, t)) x = Jout t x)
   (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
 
-include hω hωW hH hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc
-  hJ₀ hJe hJe' he he_inj
+include hω hωW hH hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJ₀
+  hJe hJe' he he_inj
 
 /-- **Compactness of the associativity family in a closed weakly exact manifold.** Let `ω` be a
 nondegenerate weakly exact two-form on a closed manifold `M`, let `H i`, `Hout`, `G` and `G'` be
 period-one `C³` Hamiltonians with `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G| ≤ BG` and `|G'| ≤ BG'`, let
 `L > 4`, and let `J_τ(z, x)` be structures under the hypotheses of the compactness theorem with
-bubbles `exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation`: `C²` in
-the charts of `M` on an open set `W` containing every pair `(τ, z)` with `τ` in a compact window
-`C` and `z` off the input punctures `c τ i`, tamed by `ω` and uniformly tame over compact sets at
-the pairs of `W` off the punctures, cylindrical beyond `T₀` on the four ends, with every frozen
-structure `J_τ(z, ·)`, `τ ∈ C`, `z` off the punctures of `τ`, a smooth almost complex structure; and
-`e : M → F` is an injective `C¹` map into a normed space, such as the Whitney embedding. Let `uₖ`
-be smooth maps from the plane minus the punctures of `τₖ ∈ C` into `M`, solving the Floer
-equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose loops along the ends
-converge pointwise and whose topological energy is at most `A`. Writing `S₀` for the plane minus the
-punctures of `τ₀`, no bubbling occurs: there are a subsequence `φ`, a limit `τ₀ ∈ C` of the
-`τ_{φ n}` and a map `v` such that, along `φ`,
+bubbles `exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation`: `C²` in the
+charts of `M` on an open set `W` containing every pair `(τ, z)` with `τ` in a compact window `C` and
+`z` off the input punctures `c τ i`, tamed by `ω` at the pairs of `W` off the punctures (uniform
+tameness over compact sets follows, `M` being compact), cylindrical beyond `T₀` on the four ends,
+with every frozen structure `J_τ(z, ·)`, `τ ∈ C`, `z` off the punctures of `τ`, a smooth almost
+complex structure; and `e : M → F` is an injective `C¹` map into a normed space, such as the Whitney
+embedding. Let `uₖ` be smooth maps from the plane minus the punctures of `τₖ ∈ C` into `M`, solving
+the Floer equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose loops along
+the ends converge pointwise and whose topological energy is at most `A`. Writing `S₀` for the plane
+minus the punctures of `τ₀`, no bubbling occurs: there are a subsequence `φ`, a limit `τ₀ ∈ C` of
+the `τ_{φ n}` and a map `v` such that, along `φ`,
 
 * `v` is `C¹` on `S₀`, and the solutions converge to `v` on `S₀`, locally uniformly after applying
   `e`, and pointwise in `M`;
@@ -190,6 +186,15 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_associativityPerturbation_o
           (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
             Complex.I) v y ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
+  -- Uniform tameness over compact subsets of `W` follows from tameness, `M` being compact.
+  have hJc (Q : Set (ℝ × (ℝ × ℝ))) (hQ : IsCompact Q) (hQW : Q ⊆ W)
+      (hQS : ∀ q ∈ Q, ∀ i, equivRealProdCLM.symm q.2 ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) : ∃ κ > 0, ∀ q ∈ Q, ∀ x v,
+        κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v) := by
+    obtain ⟨κ, hκ, h⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le (J := uncurry J) hQ
+      isCompact_univ (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono hQW subset_rfl))
+      (fun q hq x _ ↦ hJt q (hQW hq) (hQS q hq) x) he
+    exact ⟨κ, hκ, fun q hq x ↦ h q hq x (mem_univ x)⟩
   obtain ⟨_, -, κ, hκ, hcomp⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation hH hHs hHout
       hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJ₀ hJe hJe' he he_inj

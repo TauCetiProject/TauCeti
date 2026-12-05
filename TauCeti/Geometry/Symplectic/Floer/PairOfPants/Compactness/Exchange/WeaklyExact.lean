@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Bubble
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Compactness of the input-exchange family in a closed weakly exact manifold
@@ -64,16 +65,17 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 nondegenerate weakly exact two-form on a closed manifold `M`, let `H_q` be period-one `C³`
 Hamiltonians with `|H_q| ≤ B_q`, and let `K_c` be the perturbations of the input-exchange family,
 with structures `J_c(z, x)` under the hypotheses of the compactness theorem with bubbles
-`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchange`: `C²` in the charts of
-`M` on an open set `W ⊇ C × S` for a compact window `C ⊆ [0, 1]`, tamed by `ω` and uniformly tame
-over compact subsets of `W` over `S = ℂ ∖ {0, 1}`, cylindrical beyond `T₀` on the input ends and on
-the output end recentred at `c`, with every frozen structure `J_c(z, ·)`, `c ∈ C`, `z ∈ S`, a smooth
-almost complex structure; and `e : M → F` is an injective `C¹` map into a normed space, such as the
-Whitney embedding. Let `uₖ` be smooth solutions of `(du - X_{K_{cₖ}})^{0,1} = 0` on `S` for
-`J_{cₖ}(z, u)` and parameters `cₖ ∈ C`, whose input loops and recentred output loops converge
-pointwise to loops `xₖ q`, with integrable area density over `S` and topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`. Then no bubbling occurs: there are a
-subsequence `φ`, a limit `c₀ ∈ C` of the `c_{φ n}` and a map `v` such that, along `φ`,
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchange`: `C²` in the charts of `M`
+on an open set `W ⊇ C × S` for a compact window `C ⊆ [0, 1]`, tamed by `ω` at the points of `W` over
+`S = ℂ ∖ {0, 1}` (uniform tameness over compact subsets follows, `M` being compact), cylindrical
+beyond `T₀` on the input ends and on the output end recentred at `c`, with every frozen structure
+`J_c(z, ·)`, `c ∈ C`, `z ∈ S`, a smooth almost complex structure; and `e : M → F` is an injective
+`C¹` map into a normed space, such as the Whitney embedding. Let `uₖ` be smooth solutions of
+`(du - X_{K_{cₖ}})^{0,1} = 0` on `S` for `J_{cₖ}(z, u)` and parameters `cₖ ∈ C`, whose input loops
+and recentred output loops converge pointwise to loops `xₖ q`, with integrable area density over `S`
+and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`. Then no bubbling
+occurs: there are a subsequence `φ`, a limit `c₀ ∈ C` of the `c_{φ n}` and a map `v` such that,
+along `φ`,
 
 * `v` is `C¹` on `S`, and the solutions converge to `v` on `S`, locally uniformly after applying
   `e`, and pointwise in `M`;
@@ -93,8 +95,6 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_exchange_of_isWeaklyExact
       (W ×ˢ (extChartAt I α).target))
     (hJt : ∀ q ∈ W, q.2 ∈ thricePuncturedSphereReal → ∀ x,
       (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-    (hJc : ∀ D, IsCompact D → D ⊆ W → (∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) → ∃ κ > 0,
-      ∀ q ∈ D, ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
     (hJ₀ : ∀ c ∈ C, ∀ z ∈ thricePuncturedSphereReal,
       ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J c z x v = J₀ x v)
     {T₀ : ℝ} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -146,6 +146,14 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_exchange_of_isWeaklyExact
             (fun z x ↦ exchangePerturbation H c₀ (equivRealProdCLM.symm z) x Complex.I) v y ≤
           A + ∑ q, B q := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
+  -- Uniform tameness over compact subsets of `W` follows from tameness, `M` being compact.
+  have hJc (D : Set (ℝ × (ℝ × ℝ))) (hD : IsCompact D) (hDW : D ⊆ W)
+      (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) : ∃ κ > 0, ∀ q ∈ D, ∀ x v,
+        κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v) := by
+    obtain ⟨κ, hκ, h⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le (J := uncurry J) hD
+      isCompact_univ (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono hDW subset_rfl))
+      (fun q hq x _ ↦ hJt q (hDW hq) (hDS q hq) x) he
+    exact ⟨κ, hκ, fun q hq x ↦ h q hq x (mem_univ x)⟩
   obtain ⟨_, -, κ, hκ, hcomp⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchange hH hHs hB hW hC
       hC₀₁ hCW hJ hJt hJc hJ₀ hJe hJe' he he_inj

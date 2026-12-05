@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Bubble
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Compactness of the pair-of-pants continuation family in a closed weakly exact manifold
@@ -69,15 +70,15 @@ period-one `C³` Hamiltonians with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ �
 positions `L(p)` depend `C³` on a parameter `p` in a finite-dimensional real normed space `P`, and
 let `J_p(z, x)` be structures under the hypotheses of the compactness theorem with bubbles
 `exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation`: `C²` in the
-charts of `M` on an open set `W ⊇ C × S` for a compact window `C ⊆ P`, tamed by `ω` and uniformly
-tame over compact subsets of `W` over `S = ℂ ∖ {0, 1}`, cylindrical beyond `T₀` on the three ends,
-with every frozen structure `J_p(z, ·)`, `p ∈ C`, `z ∈ S`, a smooth almost complex structure; and
-`e : M → F` is an injective `C¹` map into a normed space, such as the Whitney embedding. Let `uₖ`
-be smooth solutions of `(du - X_{K_{L(pₖ)}})^{0,1} = 0` on `S` for `J_{pₖ}(z, u)` and parameters
-`pₖ ∈ C`, whose end loops converge pointwise to loops `xₖ q`, with integrable area densities over
-`S` and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`.
-Then no bubbling occurs: there are a subsequence `φ`, a limit `p₀ ∈ C` of the `p_{φ n}` and a map
-`v` such that, along `φ`,
+charts of `M` on an open set `W ⊇ C × S` for a compact window `C ⊆ P`, tamed by `ω` at the points of
+`W` over `S = ℂ ∖ {0, 1}` (uniform tameness over compact subsets follows, `M` being compact),
+cylindrical beyond `T₀` on the three ends, with every frozen structure `J_p(z, ·)`, `p ∈ C`,
+`z ∈ S`, a smooth almost complex structure; and `e : M → F` is an injective `C¹` map into a normed
+space, such as the Whitney embedding. Let `uₖ` be smooth solutions of
+`(du - X_{K_{L(pₖ)}})^{0,1} = 0` on `S` for `J_{pₖ}(z, u)` and parameters `pₖ ∈ C`, whose end loops
+converge pointwise to loops `xₖ q`, with integrable area densities over `S` and topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`. Then no bubbling occurs: there are a
+subsequence `φ`, a limit `p₀ ∈ C` of the `p_{φ n}` and a map `v` such that, along `φ`,
 
 * the energy densities are uniformly bounded on every compact subset of `S`;
 * `v` is `C¹` on `S`, and the solutions converge to `v` on `S`, locally uniformly after applying
@@ -100,8 +101,6 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_of_isWeak
       (W ×ˢ (extChartAt I α).target))
     (hJt : ∀ q ∈ W, q.2 ∈ thricePuncturedSphereReal → ∀ x,
       (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-    (hJc : ∀ D, IsCompact D → D ⊆ W → (∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) → ∃ κ > 0,
-      ∀ q ∈ D, ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
     (hJ₀ : ∀ p ∈ C, ∀ z ∈ thricePuncturedSphereReal,
       ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J p z x v = J₀ x v)
     {T₀ : ℝ} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -161,6 +160,14 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_of_isWeak
             Complex.I)
           v y ≤ A + ∑ q, (B q + Δ q) := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
+  -- Uniform tameness over compact subsets of `W` follows from tameness, `M` being compact.
+  have hJc (D : Set (P × (ℝ × ℝ))) (hD : IsCompact D) (hDW : D ⊆ W)
+      (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) : ∃ κ > 0, ∀ q ∈ D, ∀ x v,
+        κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v) := by
+    obtain ⟨κ, hκ, h⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le (J := uncurry J) hD
+      isCompact_univ (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono hDW subset_rfl))
+      (fun q hq x _ ↦ hJt q (hDW hq) (hDS q hq) x) he
+    exact ⟨κ, hκ, fun q hq x ↦ h q hq x (mem_univ x)⟩
   obtain ⟨_, -, κ, hκ, hcomp⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation hG hH hGs
       hHs hGB hHB hΔ hL hW hC hCW hJ hJt hJc hJ₀ hJe he he_inj
