@@ -12,8 +12,9 @@ public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 /-!
 # Isomorphism mod 0 of `ℕ`- and `ℤ`-actions
 
-An isomorphism mod 0 of additive actions of `ℕ` or `ℤ` is an isomorphism mod 0 of the single
-systems given by the generator `1 +ᵥ ·`: a map through its iterates, and an invertible map
+For additive actions of `ℕ` or `ℤ` whose generator `1 +ᵥ ·` (and, for `ℤ`, also `-1 +ᵥ ·`) is
+quasi-measure-preserving, an isomorphism mod 0 of the actions is an isomorphism mod 0 of the
+single systems given by the generator `1 +ᵥ ·`: a map through its iterates, and an invertible map
 through its integer powers. For the almost-everywhere inverse maps this is
 `TauCeti.isIsomorphismModNullVAdd_nat_iff` and `TauCeti.isIsomorphismModNullVAdd_int_iff`, from
 the corresponding statements for factor maps (`TauCeti.isFactorMapVAdd_nat_iff`,
