@@ -10,6 +10,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.RingTheory.RootsOfUnity.NNRat
 
 /-!
@@ -74,7 +75,7 @@ compatible root systems of units with points of `periodicSequences` in the toric
 
 public section
 
-open Filter Finset Nat NNRat Multiplicative
+open Filter Nat NNRat Multiplicative
 
 namespace TauCeti.periodicSequences
 
@@ -84,60 +85,49 @@ variable {R S D F : Type*} {ι : Sort*} [CommSemiring R] [Semiring S] [Algebra R
   [NoZeroDivisors D] [FunLike F (periodicSequences R S) D]
   [RingHomClass F (periodicSequences R S) D]
 
-/-- For a ring homomorphism `ψ` from `periodicSequences R S` into a semiring `D` without zero
-divisors and a finite family of periodic sequences `w`, there exists `k : ℕ` such that
-`ψ (w i) = ψ (const R S ((w i).val k))` for every `i`. -/
+/-- Any ring homomorphism `ψ` from `periodicSequences R S` into a semiring `D` without zero
+divisors agrees on every finite family `w : ι → periodicSequences R S` with evaluation at a single
+index `k : ℕ` followed by the restriction of `ψ` to constants. -/
 theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
     ∃ k : ℕ, ∀ i : ι, ψ (w i) = ψ (const R S ((w i).val k)) := by
-  cases subsingleton_or_nontrivial D with
-  | inl _ => exact ⟨0, fun _ ↦ Subsingleton.elim _ _⟩
-  | inr _ =>
-    obtain ⟨N, hN_pos, hN_per⟩ := exists_periodic_of_finite w
-    let δ (k : ℕ) : periodicSequences R S :=
-      ⟨fun x ↦ if x % N = k then 1 else 0,
-        mem_periodicSequences_iff.mpr ⟨N, hN_pos, fun x ↦ by simp [Nat.add_mod_right]⟩⟩
-    have h_sum : ∑ k ∈ Finset.range N, δ k = 1 := by
-      refine Subtype.ext (funext fun x ↦ ?_)
-      simp [δ, Nat.mod_lt x hN_pos]
-    have h_sum_ψ : ∑ k ∈ Finset.range N, ψ (δ k) = 1 := by
-      rw [← map_sum, h_sum, map_one]
-    obtain ⟨k, hk_mem, hk_ne⟩ : ∃ k ∈ Finset.range N, ψ (δ k) ≠ 0 := by
-      by_contra! h
-      exact one_ne_zero (h_sum_ψ.symm.trans (Finset.sum_eq_zero h))
-    have h_orth {j : ℕ} (hjk : j ≠ k) : ψ (δ j) = 0 := by
-      have hmul : δ k * δ j = 0 := Subtype.ext (funext fun x ↦ by
-        by_cases hx : x % N = k <;> simp [δ, hx, hjk.symm])
-      exact (_root_.mul_eq_zero.mp (by rw [← map_mul, hmul, map_zero])).resolve_left hk_ne
-    have hδk : ψ (δ k) = 1 := by
-      rwa [Finset.sum_eq_single k (fun j _ hjk ↦ h_orth hjk) (fun hk ↦ (hk hk_mem).elim)] at h_sum_ψ
-    refine ⟨k, fun i ↦ ?_⟩
-    have h_mul : w i * δ k = const R S ((w i).val k) * δ k := Subtype.ext (funext fun x ↦ by
-      by_cases hx : x % N = k
-      · simp [δ, hx, ← (hN_per i).map_mod_nat x]
-      · simp [δ, hx])
-    calc ψ (w i) = ψ (w i) * ψ (δ k) := by rw [hδk, mul_one]
-      _ = ψ (w i * δ k) := (map_mul ψ _ _).symm
-      _ = ψ (const R S ((w i).val k) * δ k) := by rw [h_mul]
-      _ = ψ (const R S ((w i).val k)) := by rw [map_mul, hδk, mul_one]
+  by_cases hD : Nontrivial D
+  · obtain ⟨N, hN_pos, hN_per⟩ := exists_periodic_of_finite w
+    let ιN : (Fin N → S) →+* periodicSequences R S :=
+      { toFun g := ⟨fun n ↦ g ⟨n % N, Nat.mod_lt n hN_pos⟩,
+          (mem_periodicSequences_iff ..).mpr ⟨N, hN_pos, fun n ↦ by simp [Nat.add_mod_right]⟩⟩
+        map_one' := rfl
+        map_mul' _ _ := rfl
+        map_zero' := rfl
+        map_add' _ _ := rfl }
+    obtain ⟨k, f, hf⟩ :=
+      ((RingHomClass.toRingHom ψ).comp ιN).toNatAlgHom.exists_eq_comp_piEvalAlgHom
+    refine ⟨k.val, fun i ↦ ?_⟩
+    have hw : ιN (fun j ↦ (w i).val j.val) = w i :=
+      Subtype.ext (funext fun n ↦ (hN_per i).map_mod_nat n)
+    have hc : ιN (Function.const (Fin N) ((w i).val k.val)) = const R S ((w i).val k.val) :=
+      Subtype.ext (funext fun n ↦ by simp [ιN])
+    have h1 := AlgHom.congr_fun hf (fun j ↦ (w i).val j.val)
+    have h2 := AlgHom.congr_fun hf (Function.const (Fin N) ((w i).val k.val))
+    simp only [RingHom.toNatAlgHom_apply, RingHom.coe_comp, RingHom.coe_coe,
+      Function.comp_apply] at h1 h2
+    simpa [hw, hc] using h1.trans h2.symm
+  · rw [not_nontrivial_iff_subsingleton] at hD
+    exact ⟨0, fun _ ↦ Subsingleton.elim _ _⟩
 
 end Eval
+
+/-- If `f : ℕ → α` is `d`-periodic and `a m ≡ a k [MOD d]` eventually, then `f (a m)` is
+eventually equal to `f (a k)`. -/
+theorem eventuallyEq_apply_of_periodic {α : Type*} {f : ℕ → α} {a : ℕ → ℕ} {d k : ℕ}
+    (ha : ∀ᶠ m in atTop, a m % d = a k % d) (hd : Function.Periodic f d) :
+    (fun _ ↦ f (a k)) =ᶠ[atTop] fun m ↦ f (a m) :=
+  ha.mono fun m hm ↦ by dsimp only; rw [← hd.map_mod_nat (a k), ← hd.map_mod_nat (a m), hm]
 
 section Limit
 
 variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
 
-/-- If `y` is `d`-periodic and `a m ≡ a k [MOD d]` eventually, then `y.val (a m)` is eventually
-equal to `y.val (a k)`. -/
-theorem eventuallyEq_apply_of_periodic {a : ℕ → ℕ} {d k : ℕ}
-    {y : periodicSequences R S} (ha : ∀ᶠ m in atTop, a m % d = a k % d)
-    (hd : Function.Periodic y.val d) :
-    (fun _ ↦ y.val (a k)) =ᶠ[atTop] fun m ↦ y.val (a m) :=
-  ha.mono fun m hm ↦ by dsimp only; rw [← hd.map_mod_nat (a k), ← hd.map_mod_nat (a m), hm]
-
-/-- For `a : ℕ → ℕ` with `a m ≡ a n [MOD n !]` eventually for every `n`, the constant sequence at
-the value of `y` on `a k`, where `k` is a factorial period of `y`, agrees eventually with
-`m ↦ y.val (a m)`. -/
-theorem eventuallyEq_choose_apply {a : ℕ → ℕ}
+private theorem eventuallyEq_choose_apply {a : ℕ → ℕ}
     (ha : ∀ n : ℕ, ∀ᶠ m in atTop, a m % n ! = a n % n !) (y : periodicSequences R S) :
     (fun _ ↦ y.val (a (exists_periodic_factorial y).choose)) =ᶠ[atTop] fun m ↦ y.val (a m) :=
   eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y).choose_spec
