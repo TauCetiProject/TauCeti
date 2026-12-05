@@ -51,7 +51,7 @@ theorem doubledCoords_apply (w : ClassicalWeightVector m) (i : Fin m) :
   rfl
 
 /-- Reversing the vector negates each doubled coordinate. -/
-theorem symmetric (w : ClassicalWeightVector m) (i : Fin m) :
+theorem doubledCoords_rev (w : ClassicalWeightVector m) (i : Fin m) :
     w.doubledCoords i.rev = -w.doubledCoords i := by
   simpa only [doubledCoords_apply, DominantWeight.dual_apply, Fin.rev_rev] using
     (congrArg (fun l => l.val i.rev) w.dual_eq).symm
@@ -82,7 +82,8 @@ theorem doubledCoords_ofDoubledCoords (a : Fin m → ℤ) (ha : Antitone a)
 /-- Constructing a weight vector from its own doubled coordinates recovers the vector. -/
 @[simp]
 theorem ofDoubledCoords_doubledCoords (w : ClassicalWeightVector m) :
-    ofDoubledCoords w.doubledCoords w.toDominantWeight.antitone w.symmetric w.modEq_two = w :=
+    ofDoubledCoords w.doubledCoords w.toDominantWeight.antitone
+      w.doubledCoords_rev w.modEq_two = w :=
   doubledCoords_injective (doubledCoords_ofDoubledCoords ..)
 
 /-- A vector is regular if each adjacent pair strictly decreases, except that no strict drop is
@@ -92,7 +93,8 @@ def IsRegular (w : ClassicalWeightVector m) : Prop :=
     ¬ (4 ∣ m ∧ (i : ℕ) + 1 = m / 2) → w.doubledCoords j < w.doubledCoords i
 
 /-- Regularity is exactly the adjacent-drop condition on the doubled coordinates. -/
-theorem isRegular_iff_adjacent_drop (w : ClassicalWeightVector m) :
+@[simp]
+theorem isRegular_def (w : ClassicalWeightVector m) :
     w.IsRegular ↔ ∀ ⦃i j : Fin m⦄, (i : ℕ) + 1 = j →
       ¬ (4 ∣ m ∧ (i : ℕ) + 1 = m / 2) → w.doubledCoords j < w.doubledCoords i :=
   Iff.rfl
@@ -125,7 +127,7 @@ theorem isRegular_iff_no_repeated_coordinates_except_central_zero (w : Classical
       apply Fin.ext
       rw [Fin.val_rev]
       omega
-    have hneg : w.doubledCoords j = -w.doubledCoords i := hrev ▸ w.symmetric i
+    have hneg : w.doubledCoords j = -w.doubledCoords i := hrev ▸ w.doubledCoords_rev i
     have hi0 : w.doubledCoords i = 0 := by omega
     exact ⟨hdiv, hi, hj, hi0, heq ▸ hi0⟩
   · intro h i j hij hnot
