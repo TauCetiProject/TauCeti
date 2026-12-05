@@ -98,8 +98,7 @@ theorem exists_finite_isSubdivision_isSubdivision {K L : SimplicialComplex ℝ E
   have hc : IsCompact M₀.space := by
     rw [hMK₀.space_eq]
     exact isCompact_space_of_finite hK₀
-  have hM₀ := finite_faces_restrict hMlf hc
-  rw [restrict_eq_self_of_space_subset Subset.rfl] at hM₀
+  have hM₀ := finite_faces_of_isCompact_space hMlf hc
   let M := M₀.map g hfg.injective.injOn (hgaff M₀)
   have hKback : K₀.map g hfg.injective.injOn (hgaff K₀) = K :=
     map_map_of_leftInvOn (hgf.mono subset_union_left)

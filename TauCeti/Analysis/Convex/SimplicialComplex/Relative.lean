@@ -167,8 +167,7 @@ theorem IsSubdivision.exists_finite_extension (h : L.IsSubdivision A) (hAK : A �
   obtain ⟨M, hMK, hMA, hM⟩ := h.exists_extension hAK
     (locallyFinite_of_finite _) (locallyFinite_of_finite _)
   have hc : IsCompact K.space := isCompact_space_of_finite hK
-  have hfin := finite_faces_restrict hM (hMK.space_eq.symm ▸ hc)
-  rw [restrict_eq_self_of_space_subset Subset.rfl] at hfin
+  have hfin := finite_faces_of_isCompact_space hM (hMK.space_eq.symm ▸ hc)
   exact ⟨M, hMK, hMA, hfin⟩
 
 end Geometry.SimplicialComplex
