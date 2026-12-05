@@ -114,7 +114,7 @@ private lemma norm_sum_pow_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (p : Nat.Prime
 
 private lemma norm_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
     ‖logCoeff α n‖ ≤ Fintype.card ι := by
-  induction n using Nat.Primes.pow_succ_or_not_isPrimePow with
+  induction n using Nat.primePow_induction with
   | pow p k =>
     rw [logCoeff_prime_pow, norm_div]
     refine div_le_of_le_mul₀ (norm_nonneg _) (Nat.cast_nonneg _) ?_
@@ -137,7 +137,7 @@ private lemma logMul_logCoeff_prime (α : Nat.Primes → ι → ℂ) (p : Nat.Pr
 
 private lemma norm_logMul_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
     ‖LSeries.logMul (logCoeff α) n‖ ≤ Fintype.card ι * Λ n := by
-  induction n using Nat.Primes.pow_succ_or_not_isPrimePow with
+  induction n using Nat.primePow_induction with
   | pow p k =>
     have hlog : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast p.prop.one_lt.le)
     -- `Λ (p ^ (k + 1)) = log p`, and the parameter sum is bounded by `#ι`
