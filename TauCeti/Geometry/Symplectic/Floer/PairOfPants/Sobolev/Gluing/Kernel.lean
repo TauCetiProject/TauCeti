@@ -387,7 +387,7 @@ private theorem norm_indicatorMultiplication_translateLp_le_two_mul (q : Punctur
   rw [h₁, h₂]
   by_cases hζ : ζ ∈ {z : ℝ × ℝ | R + 1 ≤ z.1}
   · have hζ' : R + 1 ≤ ζ.1 := hζ
-    have h1 := slowCutoff_eventuallyEq_one (by linarith : (0 : ℝ) < R) (s := ζ.1) (by linarith)
+    have h1 := slowCutoff_eventuallyEq_one (by linarith : (0 : ℝ) ≤ R) (s := ζ.1) (by linarith)
     rw [indicator_of_mem hζ, indicator_of_mem hζ, h₃, h₄, cutoffCoeff_apply,
       h1.eq_of_nhds, h1.deriv_eq, deriv_const, endTransferCoeff_endCutoff_of_add_one_le
         (by linarith)]
@@ -601,7 +601,8 @@ private theorem eq_zero_of_endPreglue_eq {q : Puncture} {R L δ ε Bd B' τ T θ
   have hξ₂ : ‖k₂.1‖ ≤ Nk := (norm_fst_le k₂).trans hN₂
   -- The pregluing error is at most `e Nk`, so the pregluing is at most `‖Q‖ e Nk`.
   have eA := norm_coprod_endPreglue_le hR0 hRT hL hβ hδ hε hM hM' hN hB' hMB' hτ hBd hι₂ hcore hGN
-    (ξ₁ := k₁.1) (σ₁ := k₁.2) (ξ₂ := k₂.1) (σ₂ := k₂.2) (by exact hk₁) (by exact hk₂)
+    (ξ₁ := k₁.1) (σ₁ := k₁.2) (ξ₂ := k₂.1) (σ₂ := k₂.2) (LinearMap.mem_ker.1 hk₁)
+    (LinearMap.mem_ker.1 hk₂)
   have htR := (ht₁ R (by linarith) k₁ hk₁).trans (mul_le_mul_of_nonneg_left hN₁ hθ)
   set e := δ + Bd * θ + (ε + 2 / R * L * (B' * τ))
   have eA' : ‖(((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
