@@ -52,6 +52,8 @@ additive.
 * `TauCeti.sewing_add_adjacent`: `sewing Ξ` is additive.
 * `TauCeti.eq_sewing`: every additive map within `O((t - s) ^ γ)`, `γ > 1`, of `Ξ` is
   `sewing Ξ`.
+* `TauCeti.HasPartitionLimit.of_comp`: partition limits pass through a monotone, uniformly
+  continuous change of variables.
 
 ## References
 
@@ -758,5 +760,29 @@ theorem HasPartitionLimit.sewing_eq {s t : ℝ} {I : E} (hst : s ≤ t)
 theorem HasPartitionLimit.unique {s t : ℝ} {I J : E} (hst : s ≤ t)
     (hI : HasPartitionLimit Ξ s t I) (hJ : HasPartitionLimit Ξ s t J) : I = J :=
   tendsto_nhds_unique (hI.tendsto_dyadicSum hst) (hJ.tendsto_dyadicSum hst)
+
+/-- **Reparametrization of partition limits.** Let `τ` be monotone and uniformly continuous on
+`[s, t]`, and let `Ξ'` agree with `Ξ` after the change of variables: `Ξ' (τ x) (τ y) = Ξ x y` for
+`s ≤ x ≤ y ≤ t`. Then a partition limit of `Ξ'` over `[τ s, τ t]` is a partition limit of `Ξ`
+over `[s, t]`, since `τ` maps partitions of `[s, t]` of small mesh to partitions of
+`[τ s, τ t]` of small mesh. -/
+theorem HasPartitionLimit.of_comp {Ξ' : ℝ → ℝ → E} {τ : ℝ → ℝ} {s t : ℝ} {I : E}
+    (hτ : MonotoneOn τ (Set.Icc s t)) (hτc : UniformContinuousOn τ (Set.Icc s t))
+    (hΞ : ∀ x y, s ≤ x → x ≤ y → y ≤ t → Ξ' (τ x) (τ y) = Ξ x y)
+    (h : HasPartitionLimit Ξ' (τ s) (τ t) I) : HasPartitionLimit Ξ s t I := by
+  intro ε hε
+  obtain ⟨δ', hδ', hI⟩ := h ε hε
+  obtain ⟨δ, hδ, hτδ⟩ := Metric.uniformContinuousOn_iff.1 hτc δ' hδ'
+  refine ⟨δ, hδ, fun n u hu hu0 hun hmesh ↦ ?_⟩
+  have hmem (i : Fin (n + 1)) : u i ∈ Set.Icc s t :=
+    ⟨hu0 ▸ hu (Fin.zero_le i), hun ▸ hu (Fin.le_last i)⟩
+  have hle (i : Fin n) : u i.castSucc ≤ u i.succ := hu (Fin.castSucc_lt_succ (i := i)).le
+  rw [← Finset.sum_congr rfl fun i _ ↦ hΞ _ _ (hmem _).1 (hle i) (hmem _).2]
+  refine hI n (τ ∘ u) (fun i j hij ↦ hτ (hmem i) (hmem j) (hu hij)) (by simp [hu0])
+    (by simp [hun]) fun i ↦ ?_
+  have := hτδ _ (hmem i.succ) _ (hmem i.castSucc)
+    (by rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (hle i))]; exact hmesh i)
+  rw [Real.dist_eq] at this
+  exact (le_abs_self _).trans_lt this
 
 end TauCeti
