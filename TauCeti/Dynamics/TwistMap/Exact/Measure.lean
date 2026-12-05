@@ -6,20 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.TwistMap.Exact.Area
-public import TauCeti.Dynamics.TwistMap.OpenStrip.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.Haar.Prod
 
 /-!
-# Exact monotone twist maps preserve the measure `ρ dx dy`
+# Exact maps of the strip preserve the measure `ρ dx dy`
 
-Let `F` be a monotone twist map of the open strip `ℝ × J` (`TauCeti.IsMonotoneTwistMap`) which is
+Let `F` be a homeomorphism of the open strip `ℝ × J` onto itself, of class `C¹` there, which is
 exact for the primitive `λ = g dx` (`TauCeti.IsExactForPrimitive`), with `g` differentiable on the
 strip and `ρ = ∂_y g > 0` there. Then `F` preserves the measure `ρ dx dy` on the strip
-(`TauCeti.IsMonotoneTwistMap.map_withDensity_of_isExactForPrimitive`): Lebesgue measure restricted
-to `ℝ × J`, with density `ρ`. Off the strip the measure vanishes and the values of `F` carry no
+(`TauCeti.IsExactForPrimitive.map_withDensity`): Lebesgue measure restricted to `ℝ × J`, with
+density `ρ`. This applies in particular to exact monotone twist maps
+(`TauCeti.IsMonotoneTwistMap`). Off the strip the measure vanishes and the values of `F` carry no
 meaning, so the statement is `Measure.map F μ = μ`, which uses only that `F` is measurable almost
 everywhere for `μ`.
 
@@ -45,39 +45,34 @@ namespace TauCeti
 
 variable {ℓ : ℝ} {J : Set ℝ} {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)}
 
-/-- **Exact monotone twist maps preserve `ρ dx dy`.** Let `F` be a monotone twist map of the
-open strip `ℝ × J`, exact for the primitive `λ = g dx`, with `g` differentiable on the strip and
-`ρ = ∂_y g` positive there. Then `F` preserves the measure `ρ dx dy` on the strip: Lebesgue
-measure restricted to `ℝ × J`, with density `ρ`. -/
-theorem IsMonotoneTwistMap.map_withDensity_of_isExactForPrimitive {g : ℝ × ℝ → ℝ}
-    (hF : IsMonotoneTwistMap ℓ J F) (hex : IsExactForPrimitive ℓ J F g)
-    (hg : DifferentiableOn ℝ g (univ ×ˢ J)) (hρ : ∀ p ∈ univ ×ˢ J, 0 < fderiv ℝ g p (0, 1)) :
+/-- **Exact maps preserve `ρ dx dy`.** Let `F` be a homeomorphism of the open strip `ℝ × J` onto
+itself, of class `C¹` there and exact for the primitive `λ = g dx`, with `g` differentiable on
+the strip and `ρ = ∂_y g` positive there. Then `F` preserves the measure `ρ dx dy` on the strip:
+Lebesgue measure restricted to `ℝ × J`, with density `ρ`. -/
+theorem IsExactForPrimitive.map_withDensity {g : ℝ × ℝ → ℝ} (hex : IsExactForPrimitive ℓ J F g)
+    (hJ : IsOpen J) (hs : F.source = univ ×ˢ J) (ht : F.target = univ ×ˢ J)
+    (hC : ContDiffOn ℝ 1 F (univ ×ˢ J)) (hg : DifferentiableOn ℝ g (univ ×ˢ J))
+    (hρ : ∀ p ∈ univ ×ˢ J, 0 < fderiv ℝ g p (0, 1)) :
     ((volume.restrict (univ ×ˢ J)).withDensity fun p => ENNReal.ofReal (fderiv ℝ g p (0, 1))).map
         F =
       (volume.restrict (univ ×ˢ J)).withDensity fun p => ENNReal.ofReal (fderiv ℝ g p (0, 1)) := by
   set U : Set (ℝ × ℝ) := univ ×ˢ J
   set ρ : ℝ × ℝ → ℝ≥0∞ := fun p => ENNReal.ofReal (fderiv ℝ g p (0, 1))
-  have hU : IsOpen U := hF.isOpen_strip
-  have hc : ContinuousOn F U := by simpa only [U, hF.source_eq] using F.continuousOn
-  have himage : F '' U = U := by
-    have h : F '' F.source = F.target := F.toPartialEquiv.image_source_eq_target
-    rwa [hF.source_eq, hF.target_eq] at h
+  have hU : IsOpen U := isOpen_univ.prod hJ
+  have hc : ContinuousOn F U := by simpa only [hs] using F.continuousOn
+  have hmaps : MapsTo F U U := by simpa only [hs, ht] using F.mapsTo
+  have himage : F '' U = U := by rw [← hs, F.image_source_eq_target, ht, hs]
   rw [Measure.map_withDensity_eq_restrict_image volume (volume.withDensity ρ) hU.measurableSet
-    hc.domRestrict.measurable fun s hs hsU => ?_, himage, restrict_withDensity hU.measurableSet]
+    hc.domRestrict.measurable fun s hs' hsU => ?_, himage, restrict_withDensity hU.measurableSet]
   have hd : ∀ x ∈ s, HasFDerivWithinAt F (fderiv ℝ F x) s x := fun x hx =>
-    ((hF.contDiffOn.differentiableOn one_ne_zero).differentiableAt
+    ((hC.differentiableOn one_ne_zero).differentiableAt
       (hU.mem_nhds (hsU hx))).hasFDerivAt.hasFDerivWithinAt
-  have hinj : InjOn F s := by
-    have h : InjOn F F.source := F.toPartialEquiv.injOn
-    rw [hF.source_eq] at h
-    exact h.mono hsU
-  rw [withDensity_apply' _ (F '' s),
-    lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs hd hinj]
-  refine setLIntegral_congr_fun hs fun x hx => ?_
+  rw [withDensity_apply' _ (F '' s), lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs' hd
+    ((by simpa only [hs] using F.injOn : InjOn F U).mono hsU)]
+  refine setLIntegral_congr_fun hs' fun x hx => ?_
   have hxU := hsU hx
-  have hFx : F x ∈ U := hF.mapsTo hxU
-  have hC : ContDiffAt ℝ 1 F x := hF.contDiffOn.contDiffAt (hU.mem_nhds hxU)
-  have h := hex.fderiv_apply_zero_one_mul_det hF.isOpen hxU hC
+  have hFx : F x ∈ U := hmaps hxU
+  have h := hex.fderiv_apply_zero_one_mul_det hJ hxU (hC.contDiffAt (hU.mem_nhds hxU))
     (hg.differentiableAt (hU.mem_nhds hxU)) (hg.differentiableAt (hU.mem_nhds hFx))
   have hρx := hρ x hxU
   have hρF := hρ (F x) hFx

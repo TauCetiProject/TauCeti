@@ -12,7 +12,7 @@ public import TauCeti.Examples.Dynamics.TwistMap.OpenStrip.Basic
 /-!
 # Exact monotone twist maps preserve `ρ dx dy`: checks
 
-Checks for `TauCeti.IsMonotoneTwistMap.map_withDensity_of_isExactForPrimitive`, for the primitive
+Checks for `TauCeti.IsExactForPrimitive.map_withDensity`, for the primitive
 `λ = y dx` (`ρ = 1`) on the plane (`J = ℝ`): the standard map
 `(x, y) ↦ (x + y + ε sin 2πx, y + ε sin 2πx)`, a monotone twist map
 (`TauCeti.isMonotoneTwistMap_standardMap`) exact for `y dx`
@@ -32,12 +32,13 @@ namespace TauCeti.Examples.TwistMapExactMeasure
 monotone twist map for `y dx`. -/
 theorem measurePreserving_standardMap (ε : ℝ) :
     MeasurePreserving (standardMap ε) volume volume := by
-  have h := (isMonotoneTwistMap_standardMap ε).map_withDensity_of_isExactForPrimitive
-    (isExactForPrimitive_standardMap ε) differentiableOn_snd fun p _ => by
+  have hF := isMonotoneTwistMap_standardMap ε
+  have h := (isExactForPrimitive_standardMap ε).map_withDensity hF.isOpen hF.source_eq
+    hF.target_eq hF.contDiffOn differentiableOn_snd fun p _ => by
       rw [fderiv_snd_zero_one]
       exact one_pos
-  simp only [fderiv_snd_zero_one, ENNReal.ofReal_one, univ_prod_univ, Measure.restrict_univ] at h
-  rw [show (fun _ : ℝ × ℝ => (1 : ENNReal)) = 1 from rfl, withDensity_one] at h
+  simp only [fderiv_snd_zero_one, ENNReal.ofReal_one, univ_prod_univ, Measure.restrict_univ,
+    withDensity_const, one_smul] at h
   exact ⟨(standardMap ε).continuous.measurable, h⟩
 
 end TauCeti.Examples.TwistMapExactMeasure
