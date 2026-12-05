@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.Regulator.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.CanonicalHeight.Basic
 
 /-!
 # Half-height normalization on elliptic curves
 
 The divisor `(O)` is half of the polar divisor `2(O)` of the x-coordinate. Accordingly,
 `WeierstrassCurve.Affine.Point.heightO` uses half of `Point.canonicalHeight`, and the
-half-polar form `WeierstrassCurve.Affine.neronTatePairingO` uses half of `neronTatePairing`.
-The absolute Gram determinant of this form on the points modulo torsion is related to
-`regulator` by
-`WeierstrassCurve.Affine.abs_det_matrix_neronTatePairingOModTorsion_eq_pow_mul_regulator`.
+half-polar bilinear pairing `WeierstrassCurve.Affine.neronTatePairingO` uses half of
+`neronTatePairing` from `CanonicalHeight.Basic`.
 
 For height and pairing conventions, see [Müller–Stoll, *Computing canonical heights on elliptic
 curves in quasi-linear time*, §3 and Remark 3.1](https://arxiv.org/abs/1509.08748v2).
@@ -34,19 +32,42 @@ noncomputable def Point.heightO (P : W.Point) : ℝ :=
   P.canonicalHeight / 2
 
 /-- The height `Point.heightO` is half of the canonical x-height. -/
-@[simp]
 theorem Point.heightO_eq (P : W.Point) : P.heightO = P.canonicalHeight / 2 := by
   rw [Point.heightO]
 
-/-- The half-polar pairing for the `(O)` height, half of `neronTatePairing`. -/
-noncomputable def neronTatePairingO (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) : ℝ :=
-  neronTatePairing W P Q / 2
+/-- The identity point has `Point.heightO` equal to zero. -/
+@[simp]
+theorem Point.heightO_zero : (0 : W.Point).heightO = 0 := by
+  rw [Point.heightO_eq, Point.canonicalHeight_zero, zero_div]
+
+/-- The height `Point.heightO` is nonnegative. -/
+theorem Point.heightO_nonneg [W.toAffine.IsElliptic] (P : W.Point) : 0 ≤ P.heightO := by
+  rw [Point.heightO_eq]
+  exact div_nonneg P.canonicalHeight_nonneg (by positivity)
+
+/-- The height `Point.heightO` scales quadratically on integer multiples. -/
+@[simp]
+theorem Point.heightO_zsmul [W.toAffine.IsElliptic] (n : ℤ) (P : W.Point) :
+    (n • P).heightO = (n : ℝ) ^ 2 * P.heightO := by
+  simp only [Point.heightO_eq, Point.canonicalHeight_zsmul, mul_div_assoc]
+
+/-- The height `Point.heightO` scales quadratically on natural multiples. -/
+@[simp]
+theorem Point.heightO_nsmul [W.toAffine.IsElliptic] (n : ℕ) (P : W.Point) :
+    (n • P).heightO = (n : ℝ) ^ 2 * P.heightO := by
+  simp only [Point.heightO_eq, Point.canonicalHeight_nsmul, mul_div_assoc]
+
+/-- The half-polar bilinear pairing for the `(O)` height, half of `neronTatePairing`. -/
+noncomputable def neronTatePairingO (W : Affine F) [W.toAffine.IsElliptic] :
+    LinearMap.BilinMap ℤ W.Point ℝ :=
+  (2⁻¹ : ℝ) • neronTatePairing W
 
 /-- Each value of `neronTatePairingO` is half of the corresponding Néron–Tate value. -/
-@[simp]
+@[simp low]
 theorem neronTatePairingO_apply (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
     neronTatePairingO W P Q = neronTatePairing W P Q / 2 := by
   rw [neronTatePairingO]
+  simp only [LinearMap.smul_apply, smul_eq_mul, div_eq_inv_mul]
 
 /-- The half-polar form of `Point.heightO` is `neronTatePairingO`. -/
 theorem neronTatePairingO_eq_half_polar (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
@@ -54,43 +75,29 @@ theorem neronTatePairingO_eq_half_polar (W : Affine F) [W.toAffine.IsElliptic] (
   simp only [neronTatePairingO_apply, neronTatePairing_apply, Point.heightO_eq]
   ring
 
-variable (W) in
-/-- The pairing `neronTatePairingO` on points modulo torsion. -/
-noncomputable def neronTatePairingOModTorsion [W.toAffine.IsElliptic]
-    (x y : PointModTorsion W) : ℝ :=
-  neronTatePairingModTorsion W x y / 2
-
-variable (W) in
-/-- Each value of `neronTatePairingOModTorsion` is half of the descended Néron–Tate pairing. -/
+/-- On the diagonal, `neronTatePairingO` recovers `Point.heightO`. -/
 @[simp]
-theorem neronTatePairingOModTorsion_apply [W.toAffine.IsElliptic] (x y : PointModTorsion W) :
-    neronTatePairingOModTorsion W x y = neronTatePairingModTorsion W x y / 2 := by
-  rw [neronTatePairingOModTorsion]
+theorem neronTatePairingO_self (W : Affine F) [W.toAffine.IsElliptic] (P : W.Point) :
+    neronTatePairingO W P P = P.heightO := by
+  rw [neronTatePairingO_apply, neronTatePairing_self, Point.heightO_eq]
 
-/-- The value of `neronTatePairingO` can be computed on points modulo torsion. -/
-theorem neronTatePairingO_eq_modTorsion (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
-    neronTatePairingO W P Q =
-      neronTatePairingOModTorsion W (Submodule.Quotient.mk P) (Submodule.Quotient.mk Q) := by
-  simp only [neronTatePairingOModTorsion_apply, neronTatePairingO_apply,
-    neronTatePairingModTorsion_mk]
+/-- The pairing `neronTatePairingO` is symmetric. -/
+theorem neronTatePairingO_comm (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
+    neronTatePairingO W P Q = neronTatePairingO W Q P := by
+  simp only [neronTatePairingO_apply, neronTatePairing_comm P Q]
 
-/-- On any finite basis of `PointModTorsion W`, the absolute Gram determinant of the
-`(O)` half-polar pairing is `regulator W` scaled by one half to the Mordell–Weil rank. -/
-theorem abs_det_matrix_neronTatePairingOModTorsion_eq_pow_mul_regulator
-    (W : Affine F) [W.toAffine.IsElliptic] {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι ℤ (PointModTorsion W)) :
-    |(Matrix.of fun i j ↦ neronTatePairingOModTorsion W (b i) (b j)).det| =
-      (2⁻¹ : ℝ) ^ Module.finrank ℤ (PointModTorsion W) *
-        @regulator F _ W _ _ _ (Module.Finite.of_basis b) := by
-  classical
-  let _ : Module.Finite ℤ (PointModTorsion W) := Module.Finite.of_basis b
-  have hgram : (Matrix.of fun i j ↦ neronTatePairingOModTorsion W (b i) (b j)) =
-      (2⁻¹ : ℝ) • neronTateGramMatrix W b := by
-    ext i j
-    simp only [Matrix.of_apply, neronTatePairingOModTorsion_apply, Matrix.smul_apply, smul_eq_mul,
-      neronTateGramMatrix_apply, div_eq_inv_mul]
-  have hscale : 0 ≤ (2⁻¹ : ℝ) ^ Fintype.card ι := by positivity
-  rw [hgram, Matrix.det_smul, abs_mul, abs_of_nonneg hscale]
-  rw [Module.finrank_eq_card_basis b, regulator_eq_abs_det_neronTateGramMatrix W b]
+/-- The pairing `neronTatePairingO` vanishes on torsion in its first argument. -/
+@[simp]
+theorem neronTatePairingO_eq_zero_of_isOfFinAddOrder_left
+    (W : Affine F) [W.toAffine.IsElliptic] {P : W.Point} (h : IsOfFinAddOrder P) (Q : W.Point) :
+    neronTatePairingO W P Q = 0 := by
+  rw [neronTatePairingO_apply, neronTatePairing_eq_zero_of_isOfFinAddOrder_left h, zero_div]
+
+/-- The pairing `neronTatePairingO` vanishes on torsion in its second argument. -/
+@[simp]
+theorem neronTatePairingO_eq_zero_of_isOfFinAddOrder_right
+    (W : Affine F) [W.toAffine.IsElliptic] (P : W.Point) {Q : W.Point} (h : IsOfFinAddOrder Q) :
+    neronTatePairingO W P Q = 0 := by
+  rw [neronTatePairingO_comm W P Q, neronTatePairingO_eq_zero_of_isOfFinAddOrder_left W h]
 
 end WeierstrassCurve.Affine
