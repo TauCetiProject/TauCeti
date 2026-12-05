@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.PushoutI
-public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+public import TauCeti.RepresentationTheory.Invariants
 
 import Mathlib.Tactic.Abel
 
@@ -77,13 +78,6 @@ universe u w
 namespace Representation
 
 variable {k : Type*} [CommRing k]
-
-/-- A difference `x - y` is invariant exactly when `x` and `y` have the same coboundary
-`g ↦ ρ g x - x`. -/
-theorem sub_mem_invariants_iff {G V : Type*} [Group G] [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) {x y : V} :
-    x - y ∈ ρ.invariants ↔ ∀ g, ρ g x - x = ρ g y - y := by
-  simp only [mem_invariants, map_sub, sub_eq_sub_iff_sub_eq_sub]
 
 variable {ι H V : Type*} {G : ι → Type*} [∀ i, Group (G i)] [Group H] {φ : ∀ i, H →* G i}
   [AddCommGroup V] [Module k V] (ρ : Representation k (PushoutI φ) V)
