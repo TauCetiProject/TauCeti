@@ -95,9 +95,6 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
   image is finite.
 * `height_genericPoint_of_topologicalKrullDim_eq`: the generic point of an irreducible scheme of
   dimension `n` has height `n`.
-* `isFinite_of_height_apply_eq`: a proper morphism under which every point keeps its height is
-  finite; in particular a proper dominant morphism of irreducible curves is finite
-  (`isFinite_of_isDominant_of_topologicalKrullDim_eq_one`).
 * `exists_isFinite_morphismRestrict_of_height_add_one`: a proper dominant morphism from an
   irreducible scheme to a scheme of the same finite dimension is finite over a neighbourhood of
   every point of codimension one.
@@ -376,36 +373,6 @@ theorem height_genericPoint_of_topologicalKrullDim_eq {Z : Scheme.{u}} [Irreduci
     {n : ℕ∞} (hZ : topologicalKrullDim Z = n) : Order.height (genericPoint Z) = n := by
   rw [← (genericPoint_spec Z).height_eq_topologicalKrullDim] at hZ
   exact_mod_cast hZ
-
-/-- **Proper morphisms preserving heights are finite.** Let `f : X ⟶ Y` be a proper morphism of
-schemes over a field `k`, with `X` locally of finite type over `k`, such that every point of `X`
-has the height of its image. Then every fibre is finite, so `f` is quasi-finite and hence finite.
-The hypothesis holds for a dominant morphism of irreducible curves over `k`
-(`isFinite_of_isDominant_of_topologicalKrullDim_eq_one`). -/
-theorem isFinite_of_height_apply_eq {Y : Scheme.{u}} [Y.Over (Spec (.of k))] (f : X ⟶ Y)
-    [f.IsOver (Spec (.of k))] [IsProper f] (h : ∀ x, Order.height (f x) = Order.height x) :
-    IsFinite f := by
-  have : LocallyQuasiFinite f := .of_finite_preimage_singleton f fun y ↦
-    finite_preimage_singleton_of_height_eq k f y fun x hx ↦ hx ▸ (h x).symm
-  exact .of_isProper_of_locallyQuasiFinite f
-
-/-- **Proper dominant morphisms of curves are finite.** A proper dominant morphism `f : X ⟶ Y` of
-one-dimensional schemes over a field `k`, with `X` irreducible and locally of finite type over `k`
-(so that `Y` is irreducible too), is finite: it sends the generic point to the generic point, and
-closed points to closed points. -/
-theorem isFinite_of_isDominant_of_topologicalKrullDim_eq_one {Y : Scheme.{u}}
-    [Y.Over (Spec (.of k))] [IrreducibleSpace X] (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
-    [IsProper f] [IsDominant f] (hX : topologicalKrullDim X = 1)
-    (hY : topologicalKrullDim Y = 1) : IsFinite f := by
-  have : IrreducibleSpace Y := f.irreducibleSpace_of_isDominant
-  refine isFinite_of_height_apply_eq k f fun x ↦
-    le_antisymm (f.isClosedMap.specializingMap.height_apply_le_height x) ?_
-  by_cases hx : x = genericPoint X
-  · rw [hx, f.genericPoint_eq_of_isDominant, height_genericPoint_of_topologicalKrullDim_eq hX,
-      height_genericPoint_of_topologicalKrullDim_eq hY]
-  -- Every other point is closed, of height zero.
-  rw [Scheme.height_of_isClosed (Scheme.isClosed_singleton_of_ne_genericPoint hX.le hx)]
-  exact zero_le
 
 /-- **Proper generically finite morphisms are finite in codimension one.** Let `f : X ⟶ Y` be a
 proper dominant morphism of schemes over a field `k`, with `X` irreducible and locally of
