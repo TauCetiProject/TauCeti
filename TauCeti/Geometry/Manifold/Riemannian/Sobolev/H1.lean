@@ -63,9 +63,6 @@ against a smooth function `φ` it is `∫ w Δ⁺φ dV`, where `Δ⁺ = -Δ` is 
 * `TauCeti.Manifold.SobolevH1.toLp`: the value map `H¹(M) → L²(M)`, injective by
   `TauCeti.Manifold.SobolevH1.toLp_injective`, with dense range by
   `TauCeti.Manifold.SobolevH1.denseRange_toLp`.
-* `TauCeti.Manifold.SobolevH1.integral_abs_toLp_smul_rpow` and
-  `TauCeti.Manifold.SobolevH1.integral_abs_toLp_rpow_neg_inv_smul_eq_one`: scaling and
-  normalization of the moments `∫ |w| ^ q dV`.
 * `TauCeti.Manifold.SobolevH1.inner_ofSmooth_right`: Green's identity on `H¹(M)`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm`: the Dirichlet form.
 
@@ -406,24 +403,6 @@ theorem integral_toLp_eq_inner_toLp_ofSmooth_one (w : SobolevH1 I M) :
 theorem integral_toLp_sq_eq_norm_sq (w : SobolevH1 I M) :
     ∫ x, toLp w x ^ 2 ∂riemannianVolume I M = ‖toLp w‖ ^ 2 := by
   simpa only [Real.norm_eq_abs, sq_abs] using Lp.integral_norm_sq_eq_norm_sq (toLp w)
-
-/-- The `q`-th moment of the value of `c • w` is `|c| ^ q` times that of `w`. -/
-theorem integral_abs_toLp_smul_rpow (q c : ℝ) (w : SobolevH1 I M) :
-    ∫ x, |toLp (c • w) x| ^ q ∂riemannianVolume I M =
-      |c| ^ q * ∫ x, |toLp w x| ^ q ∂riemannianVolume I M := by
-  rw [← integral_const_mul]
-  exact integral_congr_ae <| (map_smul toLp c w ▸ Lp.coeFn_smul c (toLp w)).mono fun x hx ↦ by
-    dsimp only
-    rw [hx, Pi.smul_apply, smul_eq_mul, abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _)]
-
-/-- **Normalizing the `q`-th moment.** For `q ≠ 0`, if `N_q(w) = ∫ |w| ^ q dV` is positive, then
-`N_q(w) ^ (-1 / q) • w` has unit `q`-th moment. -/
-theorem integral_abs_toLp_rpow_neg_inv_smul_eq_one {q : ℝ} (hq : q ≠ 0) {w : SobolevH1 I M}
-    (hN : 0 < ∫ x, |toLp w x| ^ q ∂riemannianVolume I M) :
-    ∫ x, |toLp ((∫ x, |toLp w x| ^ q ∂riemannianVolume I M) ^ (-q⁻¹) • w) x| ^ q
-      ∂riemannianVolume I M = 1 := by
-  rw [integral_abs_toLp_smul_rpow, abs_of_pos (Real.rpow_pos_of_pos hN _), ← Real.rpow_mul hN.le,
-    neg_mul, inv_mul_cancel₀ hq, Real.rpow_neg_one, inv_mul_cancel₀ hN.ne']
 
 /-- The squared `L²` norm of the constant function `1` is the total volume. -/
 theorem norm_toLp_ofSmooth_one_sq :

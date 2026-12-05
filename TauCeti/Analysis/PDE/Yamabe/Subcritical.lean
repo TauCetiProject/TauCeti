@@ -543,8 +543,8 @@ private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (
   choose u hu0 hu using hyS
   have hN (k : ℕ) := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos_iff.1
     (hq0.trans_le hqp)) hq0 (hqp.trans (criticalExponent_def _).le)).2 (hu0 k)
-  refine ⟨_, fun k ↦ SobolevH1.integral_abs_toLp_rpow_neg_inv_smul_eq_one hq0.ne' (hN k),
-    hy.congr fun k ↦ ?_⟩
+  refine ⟨_, fun k ↦ map_smul SobolevH1.toLp _ (u k) ▸
+    Lp.integral_abs_rpow_neg_inv_smul_eq_one hq0.ne' (hN k), hy.congr fun k ↦ ?_⟩
   rw [← hu k, subcriticalYamabeQuotient_smul hq0.ne' (Real.rpow_pos_of_pos (hN k) (-q⁻¹)).ne']
 
 omit [I.Boundaryless] in
