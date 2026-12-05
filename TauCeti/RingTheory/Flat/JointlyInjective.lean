@@ -27,9 +27,11 @@ endomorphisms:
   `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
 * `LinearMap.eq_zero_of_baseChange_eq_zero_of_flat`: pointwise-vanishing consequence of
   `LinearMap.pi_baseChange_injective_of_flat`.
-* `Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective`: if a finite family of `φ`-semilinear
-  maps `f i : T →ₗ[R₀] S i` with injective `LinearMap.pi f` base-changes to maps intertwining `β`
-  with `β' i`, and `Q.map φ` annihilates `β' i` for every `i`, then `Q` annihilates `β`.
+* `Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective`: if a finite family of `R₀`-linear
+  maps `f i : T →ₗ[R₀] S i` with injective `LinearMap.pi f` intertwines coefficient actions
+  `c' : R' →+* Module.End R₀ T` and `c i : R →+* Module.End R₀ (S i)` along `φ : R' →+* R` and
+  base-changes to maps intertwining `β` with `β' i`, and `Q.map φ` annihilates `β' i` for every
+  `i`, then `Q` annihilates `β`.
 
 ## References
 
@@ -91,21 +93,22 @@ theorem LinearMap.eq_zero_of_baseChange_eq_zero_of_flat (f : ∀ i : κ, T →�
     exact funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i)
 
 /-- Over a flat `R₀`-algebra `B`, let `f i : T →ₗ[R₀] S i` (`i : κ`, `κ` finite) be a family of
-`φ`-semilinear maps with `LinearMap.pi f` injective for `φ : R' →+* R`. If `(f i).baseChange B`
-intertwines `β` with `β' i` and `Q.map φ` annihilates `β' i` for every `i`, then `Q` annihilates
-`β`. -/
+`R₀`-linear maps with `LinearMap.pi f` injective that intertwine coefficient actions
+`c' : R' →+* Module.End R₀ T` and `c i : R →+* Module.End R₀ (S i)` along `φ : R' →+* R`. If
+`(f i).baseChange B` intertwines `β` with `β' i` and `Q.map φ` annihilates `β' i` for every `i`,
+then `Q` annihilates `β`. -/
 theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*}
-    [Semiring R'] [Semiring R] [Algebra R₀ R'] [Algebra R₀ R]
-    [Module R' T] [IsScalarTower R₀ R' T] [∀ i, Module R (S i)] [∀ i, IsScalarTower R₀ R (S i)]
-    {φ : R' →+* R} (f : ∀ i : κ, T →ₗ[R₀] S i) (hinj : Function.Injective (LinearMap.pi f))
-    (hφ : ∀ i a x, f i (a • x) = φ a • f i x)
+    [Semiring R'] [Semiring R] {φ : R' →+* R}
+    {c' : R' →+* Module.End R₀ T} {c : ∀ i, R →+* Module.End R₀ (S i)}
+    (f : ∀ i : κ, T →ₗ[R₀] S i) (hinj : Function.Injective (LinearMap.pi f))
+    (hφ : ∀ i a x, f i (c' a x) = c i (φ a) (f i x))
     {β : Module.End B (B ⊗[R₀] T)} {β' : ∀ i, Module.End B (B ⊗[R₀] S i)}
     (hβ : ∀ i x, (f i).baseChange B (β x) = β' i ((f i).baseChange B x)) {Q : Polynomial R'}
     (hQ : ∀ i, Polynomial.eval₂
-      ((Module.End.baseChangeHom R₀ B (S i)).toRingHom.comp (Algebra.lsmul R₀ R₀ (S i)).toRingHom)
+      ((Module.End.baseChangeHom R₀ B (S i)).toRingHom.comp (c i))
       (β' i) (Q.map φ) = 0) :
     Polynomial.eval₂
-      ((Module.End.baseChangeHom R₀ B T).toRingHom.comp (Algebra.lsmul R₀ R₀ T).toRingHom)
+      ((Module.End.baseChangeHom R₀ B T).toRingHom.comp c')
       β Q = 0 := by
   refine Polynomial.eval₂_eq_zero_of_jointly_injective
     (fun i ↦ ((f i).baseChange B).toAddMonoidHom)
@@ -113,7 +116,9 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
-    simp [Module.End.baseChangeHom_apply_apply, TensorProduct.liftAux_tmul, hφ]
+    have hT : Module.End.baseChangeHom R₀ B T (c' a) = (c' a).baseChange B := rfl
+    have hS : Module.End.baseChangeHom R₀ B (S i) (c i (φ a)) = (c i (φ a)).baseChange B := rfl
+    simp [hT, hS, LinearMap.baseChange_tmul, hφ]
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
