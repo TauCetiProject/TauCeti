@@ -291,9 +291,7 @@ private theorem sum_stasheffDiff_left_const {i K N₀ : ℕ} (hK : K ≤ N₀)
   simp only [ungradedStasheffDiff_apply, ungradedBimoduleLeftFamily_apply]
   rw [sum_comm]
   refine sum_congr rfl fun l _ => ?_
-  rw [Mm.twistedLeftAct_apply_eq_sum β hc]
-  exact (sum_subset (range_subset_range.mpr hK) fun N _ hN => by
-    rw [hc N (by simpa using hN), LinearMap.zero_apply]).symm
+  rw [Mm.twistedLeftAct_apply_eq_sum β fun n hn => hc n (hK.trans hn)]
 
 /-- The product terms in the left inputs of the relations of `M` with right inputs `β, …, β`,
 summed over at least `K` right inputs, are those of the twisted operations, when the operations
@@ -309,9 +307,7 @@ private theorem sum_stasheffMul_left_const {i K N₀ : ℕ} (hK : K ≤ N₀)
     simp only [ungradedStasheffMul_succ_apply, ungradedBimoduleLeftFamily_apply]
     rw [sum_comm]
     refine sum_congr rfl fun l _ => ?_
-    rw [Mm.twistedLeftAct_apply_eq_sum β (hc i (by omega))]
-    exact (sum_subset (range_subset_range.mpr hK) fun N _ hN => by
-      rw [hc i (by omega) N (by simpa using hN), LinearMap.zero_apply]).symm
+    rw [Mm.twistedLeftAct_apply_eq_sum β fun n hn => hc i (by omega) n (hK.trans hn)]
 
 /-- The terms in the right inputs of the relations of `M` with right inputs `β, …, β`, summed over
 at most `N₀` right inputs, vanish when `β` is a Maurer–Cartan element and the differential terms
