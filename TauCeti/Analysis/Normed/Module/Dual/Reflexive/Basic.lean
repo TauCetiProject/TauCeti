@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.Normed.Module.Dual.Adjoint
-import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
 
@@ -32,9 +31,10 @@ norm (`TauCeti.exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual`)
 and the same isometry give the lifting used for saddle-point problems: if the transpose of a
 bounded bilinear form `B : E →L[𝕜] F⋆` on a reflexive space `E` satisfies the inf-sup condition
 `β ‖q‖ ≤ ‖B.flip q‖`, then `B` is onto `F⋆` with `β ‖u‖ ≤ ‖B u‖` for a suitable preimage `u`
-(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`); conversely, by the open
-mapping theorem, a form on a Banach space that is onto `F⋆` satisfies an inf-sup condition
-(`ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective`). Dually, when that
+(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`). Its converse, that a form
+on a Banach space that is onto `F⋆` satisfies an inf-sup condition, needs no reflexivity and is
+`ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective` in
+`TauCeti.Analysis.Normed.Module.Dual.Adjoint`. Dually, when that
 transpose has closed range, its range is exactly the annihilator of `ker B`
 (`TauCeti.range_flip_eq_orthogonalBilin_ker`).
 
@@ -190,25 +190,6 @@ theorem exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip
   · simpa [φ, φ₀, e] using hΦ (e q)
   · rw [← le_div_iff₀' hβ, ← (inclusionInDoubleDualLi 𝕜 (E := E)).norm_map u]
     exact hΦn.trans_le (LinearMap.mkContinuous_norm_le _ (by positivity) _)
-
-/-- **Inf-sup condition from surjectivity.** If a bounded bilinear form `B : E →L[𝕜] F⋆` on a
-Banach space `E` is onto `F⋆`, then its transpose is bounded below: `β ‖q‖ ≤ ‖B.flip q‖` for some
-`β > 0`. This is the converse of
-`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`, and needs no reflexivity. -/
-theorem _root_.ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective [CompleteSpace E]
-    (B : E →L[𝕜] StrongDual 𝕜 F) (hB : Surjective B) :
-    ∃ β > 0, ∀ q, β * ‖q‖ ≤ ‖B.flip q‖ := by
-  -- The open mapping theorem gives preimages `u` of `g` with `‖u‖ ≤ C ‖g‖`, and then
-  -- `‖g q‖ = ‖B.flip q u‖ ≤ C ‖B.flip q‖ ‖g‖`.
-  obtain ⟨C, hC, hpre⟩ := B.exists_preimage_norm_le hB
-  refine ⟨C⁻¹, inv_pos.2 hC, fun q ↦ ?_⟩
-  rw [inv_mul_le_iff₀ hC]
-  refine norm_le_dual_bound 𝕜 q (by positivity) fun g ↦ ?_
-  obtain ⟨u, rfl, hu⟩ := hpre g
-  calc ‖B u q‖ = ‖B.flip q u‖ := by rw [ContinuousLinearMap.flip_apply]
-    _ ≤ ‖B.flip q‖ * ‖u‖ := (B.flip q).le_opNorm u
-    _ ≤ ‖B.flip q‖ * (C * ‖B u‖) := by gcongr
-    _ = C * ‖B.flip q‖ * ‖B u‖ := by ring
 
 /-- **Range of the transpose of a bilinear form.** Let `B : E →L[𝕜] F⋆` be a bounded bilinear
 form on a reflexive space `E` whose transpose `q ↦ B (·) q` has closed range. Then that range is
