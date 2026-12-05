@@ -25,8 +25,7 @@ Precomposing `botSimplex` with freely adjoining a bottom vertex agrees with
 positive simplex realization followed by postcomposition with `f`; postcomposing
 with `g` agrees with forgetting bottom preservation followed by positive simplex
 realization. Evaluating on the generators `BotPreserving.δ 0 : [0] ⟶ [1]` and
-`BotPreserving.σ 0 : [1] ⟶ [0]` recovers `unit ▷ f` and `f ◁ counit`, and more
-generally `BotPreserving.δ i ≫ BotPreserving.σ i` realizes to the identity cell.
+`BotPreserving.σ 0 : [1] ⟶ [0]` recovers `unit ▷ f` and `f ◁ counit`.
 
 This file builds on Fernando Chu's strict category isomorphism API `IsoCat` and
 Wojciech Nawrocki and Bhavik Mehta's Kleisli construction in Mathlib.
@@ -96,6 +95,8 @@ theorem botSimplex_obj_mk (n : ℕ) :
   exact h
 
 /-- The one-vertex ordinal `[0]` realizes to the generating left adjoint `f`. -/
+-- Prefer direct normalization over `botSimplex_obj_mk` followed by `loopPow_zero`.
+@[simp high]
 theorem botSimplex_obj_zero : botSimplex.obj (BotPreserving.mk 0) = f := by
   rw [botSimplex_obj_mk, Quiver.Path.loopPow_zero]
   exact Quiver.Path.nil_comp f
@@ -308,12 +309,5 @@ theorem botSimplex_map_σ_zero_zero :
   (conj_eqToHom_iff_heq' _ _ _ _).2 <|
     (heq_of_eq (congrArg botSimplex.map botOrdinal_map_whiskerLeft_counit).symm).trans
       (Functor.hcongr_hom botOrdinal_comp_botSimplex (f ◁ counit))
-
-/-- The composite `BotPreserving.δ i ≫ BotPreserving.σ i` realizes to the identity cell
-on `botSimplex.obj (BotPreserving.mk n)`. -/
-theorem botSimplex_map_δ_comp_σ {n : ℕ} (i : Fin (n + 1)) :
-    botSimplex.map (BotPreserving.δ i ≫ BotPreserving.σ i) =
-      𝟙 (botSimplex.obj (BotPreserving.mk n)) := by
-  rw [BotPreserving.δ_comp_σ, CategoryTheory.Functor.map_id]
 
 end TauCeti.WalkingAdjunction

@@ -27,9 +27,8 @@ Precomposing `topSimplex` with opposite bottom-adjoining followed by adjoint
 duality agrees with negative simplex realization followed by postcomposition with
 `g`, and postcomposing with `f` agrees with forgetting bottom preservation after
 adjoint duality followed by negative simplex realization. On generating morphisms,
-`TopPreserving.δ 0 : [0] ⟶ [1]` realizes to `g ◁ unit`,
-`TopPreserving.σ 0 : [1] ⟶ [0]` realizes to `counit ▷ g`, and more generally
-`TopPreserving.δ i ≫ TopPreserving.σ i` realizes to the identity cell.
+`TopPreserving.δ 0 : [0] ⟶ [1]` realizes to `g ◁ unit` and
+`TopPreserving.σ 0 : [1] ⟶ [0]` realizes to `counit ▷ g`.
 
 This file builds on Fernando Chu's strict category isomorphism API `IsoCat` in Mathlib.
 
@@ -96,6 +95,8 @@ theorem topSimplex_obj_mk (n : ℕ) :
   rfl
 
 /-- The one-vertex ordinal `[0]` realizes to the generating right adjoint `g`. -/
+-- Prefer direct normalization over `topSimplex_obj_mk` followed by `loopPow_zero`.
+@[simp high]
 theorem topSimplex_obj_zero : topSimplex.obj (TopPreserving.mk 0) = g := by
   rw [topSimplex_obj_mk, Quiver.Path.loopPow_zero]
   exact Quiver.Path.nil_comp g
@@ -319,12 +320,5 @@ theorem topSimplex_map_σ_zero_zero :
   (conj_eqToHom_iff_heq' _ _ _ _).2 <|
     (heq_of_eq (congrArg topSimplex.map topOrdinal_map_counit_whiskerRight).symm).trans
       (Functor.hcongr_hom topOrdinal_comp_topSimplex (counit ▷ g))
-
-/-- The composite `TopPreserving.δ i ≫ TopPreserving.σ i` realizes to the identity cell
-on `topSimplex.obj (TopPreserving.mk n)`. -/
-theorem topSimplex_map_δ_comp_σ {n : ℕ} (i : Fin (n + 1)) :
-    topSimplex.map (TopPreserving.δ i ≫ TopPreserving.σ i) =
-      𝟙 (topSimplex.obj (TopPreserving.mk n)) := by
-  rw [TopPreserving.δ_comp_σ, CategoryTheory.Functor.map_id]
 
 end TauCeti.WalkingAdjunction
