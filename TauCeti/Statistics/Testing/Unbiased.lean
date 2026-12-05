@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Statistics.Completeness.Bounded
 public import TauCeti.Statistics.Experiments.Tests
 public import TauCeti.Statistics.ExponentialFamily.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
 import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Probability.Kernel.Disintegration.Map
+import TauCeti.Statistics.ExponentialFamily.LogPartition
 import TauCeti.Statistics.Testing.NeymanPearson
 
 /-!
@@ -26,23 +27,17 @@ statistic.
 
 ## Main results
 
-* `Real.exists_chord_exp_mul`: an affine function above `t ↦ exp (d t)` on `[c₁, c₂]` and below
-  it outside `(c₁, c₂)`.
-* `TauCeti.hasDerivAt_integral_mul_exp_mul`: differentiation under the integral sign of
-  `η ↦ ∫ g e^{η T} dν` at an interior point of the natural parameter space, for bounded `g`.
 * `TauCeti.integral_le_integral_of_two_tail_of_moment_eq`: a function equal to `1` outside
   `[c₁, c₂]` and to `0` inside `(c₁, c₂)` is at least as powerful at every parameter as any test
   with the same size and the same first moment `∫ T ψ` at an interior point `η₀` of the natural
   parameter space.
-* `TauCeti.frequently_exponentialFamilyMeasure_eq_zero`: off the interior of the natural parameter
-  space the family vanishes at parameters arbitrarily close by.
-* `TauCeti.testPower_eq_and_integral_mul_eq_of_unbiased`: a bounded nonnegative unbiased
+* `TauCeti.testPower_eq_and_integral_mul_eq_of_unbiased`: an a.e. bounded and nonnegative unbiased
   function of level `α` for `η = η₀` (for instance a test) has size `α` and `E[T ψ] = α E[T]`
   at `η₀`.
 * `TauCeti.isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints`: the two-sided
   uniformly most powerful unbiased test.
 * `TauCeti.HasTestLevel.isSimilarTest_closure_inter_closure`: an unbiased test whose power is
-  continuous on `closure H₀ ∩ closure H₁` is similar there.
+  continuous at every point of `closure H₀ ∩ closure H₁` is similar there.
 * `TauCeti.condExp_eq_const_of_isSimilarTest`: **Neyman structure** of similar tests.
 
 ## References
@@ -62,101 +57,9 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Real
 open scoped Topology
 
-/-- **Chord of an exponential.** For real `c₁`, `c₂` there is an affine function `t ↦ k₀ + k₁ t`
-lying above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`: the chord through the
-two endpoints when `c₁ < c₂`, the tangent line at `c₁` when `c₁ = c₂`, and the zero function when
-`c₂ < c₁`. -/
-theorem Real.exists_chord_exp_mul (d c₁ c₂ : ℝ) :
-    ∃ k₀ k₁ : ℝ, ∀ t, (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
-      (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)) := by
-  rcases lt_or_ge c₂ c₁ with hc | hc
-  · exact ⟨0, 0, fun t ↦ ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ by
-      simpa using (exp_pos _).le⟩⟩
-  rcases hc.lt_or_eq with hc | rfl
-  · set G : ℝ → ℝ := fun t ↦ exp (d * t)
-    have hconv : ConvexOn ℝ univ G := convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
-    -- The three-point form of convexity, with non-strict inequalities.
-    have h3 {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z) (hxz : x < z) :
-        (z - x) * G y ≤ (z - y) * G x + (y - x) * G z := by
-      rcases hxy.lt_or_eq with hxy | rfl
-      · rcases hyz.lt_or_eq with hyz | rfl
-        · have := hconv.slope_mono_adjacent (mem_univ x) (mem_univ z) hxy hyz
-          rw [div_le_div_iff₀ (by linarith) (by linarith)] at this
-          nlinarith
-        · nlinarith
-      · nlinarith
-    have hpos : 0 < c₂ - c₁ := by linarith
-    refine ⟨G c₁ - (G c₂ - G c₁) / (c₂ - c₁) * c₁, (G c₂ - G c₁) / (c₂ - c₁), fun t ↦ ?_⟩
-    have key : (G c₁ - (G c₂ - G c₁) / (c₂ - c₁) * c₁ + (G c₂ - G c₁) / (c₂ - c₁) * t) *
-        (c₂ - c₁) = (c₂ - t) * G c₁ + (t - c₁) * G c₂ := by
-      field_simp
-      ring
-    refine ⟨fun h₁ h₂ ↦ ?_, fun h ↦ ?_⟩
-    · rw [← mul_le_mul_iff_of_pos_right hpos, key]
-      nlinarith [h3 h₁ h₂ hc]
-    · rw [← mul_le_mul_iff_of_pos_right hpos, key]
-      rcases h with h | h
-      · nlinarith [h3 h hc.le (h.trans_lt hc)]
-      · nlinarith [h3 hc.le h (hc.trans_le h)]
-  · refine ⟨exp (d * c₁) - d * exp (d * c₁) * c₁, d * exp (d * c₁), fun t ↦ ⟨fun h₁ h₂ ↦ ?_, ?_⟩⟩
-    · obtain rfl := le_antisymm h₂ h₁
-      linarith
-    · intro _
-      calc exp (d * c₁) - d * exp (d * c₁) * c₁ + d * exp (d * c₁) * t
-          = exp (d * c₁) * (d * (t - c₁) + 1) := by ring
-        _ ≤ exp (d * c₁) * exp (d * (t - c₁)) := by gcongr; exact add_one_le_exp _
-        _ = exp (d * t) := by rw [← exp_add]; ring_nf
-
 namespace TauCeti
 
 variable {Θ X S : Type*} [MeasurableSpace X]
-
-/-- **Differentiation under the integral sign in the natural parameter.** For a bounded
-a.e.-strongly measurable weight `g` and an interior point `η` of the natural parameter space,
-`η ↦ ∫ g e^{η T} dν` has derivative `∫ g T e^{η T} dν` at `η`. -/
-theorem hasDerivAt_integral_mul_exp_mul {ν : Measure X} {T g : X → ℝ} {η C : ℝ}
-    (hη : η ∈ interior (naturalParameterSpace ν T)) (hg : AEStronglyMeasurable g ν)
-    (hgC : ∀ x, |g x| ≤ C) :
-    HasDerivAt (fun η ↦ ∫ x, g x * exp (η * T x) ∂ν)
-      (∫ x, g x * (T x * exp (η * T x)) ∂ν) η := by
-  rw [naturalParameterSpace_eq_integrableExpSet] at hη
-  -- The nonnegative weight `g + C`, as a density.
-  set f : X → NNReal := fun x ↦ (g x + C).toNNReal
-  have hC : ∀ x, 0 ≤ g x + C := fun x ↦ by linarith [neg_abs_le (g x), hgC x]
-  have hf : AEMeasurable f ν := (hg.aemeasurable.add_const C).real_toNNReal
-  have hfg : ∀ x, (f x : ℝ) = g x + C := fun x ↦ Real.coe_toNNReal _ (hC x)
-  have hbd : ∀ᵐ x ∂ν, ‖g x + C‖ ≤ 2 * C := ae_of_all _ fun x ↦ by
-    rw [Real.norm_of_nonneg (hC x)]; linarith [le_abs_self (g x), hgC x]
-  have hint (h : X → ℝ) : ∫ x, h x ∂ν.withDensity (fun x ↦ f x) = ∫ x, (g x + C) * h x ∂ν := by
-    simp only [integral_withDensity_eq_integral_smul₀ hf, NNReal.smul_def, smul_eq_mul, hfg]
-  have hsub : integrableExpSet T ν ⊆ integrableExpSet T (ν.withDensity fun x ↦ f x) := by
-    intro t ht
-    refine (integrable_withDensity_iff_integrable_smul₀ hf).2 ((ht.const_mul (2 * C)).mono'
-      (hf.coe_nnreal_real.aestronglyMeasurable.smul ht.aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ ?_))
-    rw [NNReal.smul_def, smul_eq_mul, norm_mul, hfg, Real.norm_of_nonneg (hC x),
-      Real.norm_of_nonneg (exp_pos _).le]
-    gcongr
-    linarith [le_abs_self (g x), hgC x]
-  have h₁ := hasDerivAt_mgf (interior_mono hsub hη)
-  have h₂ := (hasDerivAt_mgf hη).const_mul C
-  simp only [mgf, hint] at h₁ h₂
-  have hTe : Integrable (fun x ↦ T x * exp (η * T x)) ν := by
-    simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hη 1
-  have hint₂ : ∀ η' ∈ integrableExpSet T ν,
-      ∫ x, g x * exp (η' * T x) ∂ν = ∫ x, (g x + C) * exp (η' * T x) ∂ν -
-        C * ∫ x, exp (η' * T x) ∂ν := fun η' hη' ↦ by
-    rw [← integral_const_mul, ← integral_sub (hη'.bdd_mul (hg.add_const C) hbd)
-      (hη'.const_mul C)]
-    simp only [add_mul, add_sub_cancel_right]
-  have hderiv := h₁.sub h₂
-  rw [← integral_const_mul, ← integral_sub (hTe.bdd_mul (hg.add_const C) hbd)
-    (hTe.const_mul C)] at hderiv
-  simp only [add_mul, add_sub_cancel_right] at hderiv
-  refine hderiv.congr_of_eventuallyEq ?_
-  filter_upwards [isOpen_interior.mem_nhds hη] with η' hη'
-  simp only [Pi.sub_apply, mgf, hint]
-  exact hint₂ η' (interior_subset hη')
 
 omit [MeasurableSpace X] in
 /-- A function equal to `1` where `T < c₁` or `c₂ < T` and to `0` where `c₁ < T < c₂` has
@@ -244,6 +147,13 @@ private lemma two_tail_threshold {T φ : X → ℝ} {c₁ c₂ a d k₀ k₁ : �
     · nlinarith [(hk (T x)).2 (Or.inr (hT h₁))]
     · nlinarith [(hk (T x)).2 (Or.inl (not_lt.1 h₁))]
 
+/-- If a nonnegative integrable `ψ` has integral `0`, then so has `h ψ` for every `h`. -/
+private lemma integral_mul_eq_zero_of_integral_eq_zero {μ : Measure X} {ψ : X → ℝ}
+    (hψ₀ : 0 ≤ᵐ[μ] ψ) (hψ : Integrable ψ μ) (h0 : ∫ x, ψ x ∂μ = 0) (h : X → ℝ) :
+    ∫ x, h x * ψ x ∂μ = 0 :=
+  integral_eq_zero_of_ae (((integral_eq_zero_iff_of_nonneg_ae hψ₀ hψ).1 h0).mono fun x hx ↦ by
+    simp [hx])
+
 /-- **Two-tailed tests in an exponential family.** Let `η₀` be an interior point of the natural
 parameter space. A function `φ` equal to `1` where `T < c₁` or `T > c₂` and to `0` where
 `c₁ < T < c₂` is at least as powerful at every `η` as every test `ψ` with the same size and the
@@ -272,26 +182,25 @@ theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X �
   have hη₀' : Integrable (fun x ↦ exp (η₀ * T x)) ν := interior_subset hη₀
   have hTe : Integrable (fun x ↦ T x * exp (η₀ * T x)) ν := by
     simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hη₀ 1
-  simp only [integral_exponentialFamilyMeasure_eq_div, Real.inner_apply] at hsize hmom ⊢
-  have hZ₀ := (integral_exp_pos hη₀').ne'
+  simp only [integral_exponentialFamilyMeasure_eq_div_mgf] at hsize hmom ⊢
+  have hZ₀ : mgf T ν η₀ ≠ 0 := (integral_exp_pos hη₀').ne'
   rw [div_left_inj₀ hZ₀] at hsize hmom
-  refine div_le_div_of_nonneg_right ?_ (integral_nonneg fun _ ↦ (exp_pos _).le)
-  have hc (g : X → ℝ) (η' : ℝ) : ∫ x, exp (η' * T x) * g x ∂ν = ∫ x, g x * exp (η' * T x) ∂ν :=
-    integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _)
-  simp only [hc] at hsize ⊢
-  by_cases hφi : Integrable (fun x ↦ φ x * exp (η₀ * T x)) ν
-  swap
-  · -- Junk case: `φ` has no integrals, so `ψ` has size `0` and vanishes almost everywhere.
-    rw [integral_undef hφi] at hsize
-    rw [integral_undef fun h ↦ hφi (integrable_mul_exp_mul_of_abs_le_one hT hfree hη₀m h)]
-    have hψ0 := (integral_eq_zero_iff_of_nonneg (fun x ↦ mul_nonneg (hψ.nonneg x)
-      (exp_pos _).le) (by simpa only [mul_comm] using hψ.integrable_mul hη₀')).1 hsize
-    refine (integral_eq_zero_of_ae (hψ0.mono fun x hx ↦ ?_)).le
-    simp only [Pi.zero_apply, mul_eq_zero, exp_ne_zero, or_false] at hx
-    simp [hx]
-  obtain ⟨k₀, k₁, hk⟩ := exists_chord_exp_mul (η - η₀) c₁ c₂
+  refine div_le_div_of_nonneg_right ?_ mgf_nonneg
   have hfac (x : X) : exp (η * T x) = exp (η₀ * T x) * exp ((η - η₀) * T x) := by
     rw [← exp_add]; ring_nf
+  by_cases hφi : Integrable (fun x ↦ φ x * exp (η₀ * T x)) ν
+  swap
+  · -- Junk case: `φ` has no integrals, so `ψ e^{η₀ T}` has integral `0`, hence so has
+    -- `ψ e^{η T} = e^{(η - η₀) T} (ψ e^{η₀ T})`.
+    rw [integral_undef hφi] at hsize
+    rw [integral_undef fun h ↦ hφi (integrable_mul_exp_mul_of_abs_le_one hT hfree hη₀m h)]
+    refine (integral_congr_ae (ae_of_all _ fun x ↦ ?_)).trans_le
+      (integral_mul_eq_zero_of_integral_eq_zero
+        (ae_of_all _ fun x ↦ mul_nonneg (hψ.nonneg x) (exp_pos _).le) (hψ.integrable_mul hη₀')
+        hsize fun x ↦ exp ((η - η₀) * T x)).le
+    simp only [hfac x]
+    ring
+  obtain ⟨k₀, k₁, hk⟩ := exists_chord_exp_mul (η - η₀) c₁ c₂
   refine integral_le_of_generalized_neyman_pearson ν (fun x ↦ exp (η * T x))
     ![fun x ↦ exp (η₀ * T x), fun x ↦ T x * exp (η₀ * T x)] ![k₀, k₁]
     (by simpa only [mem_naturalParameterSpace, Real.inner_apply] using hη)
@@ -301,40 +210,27 @@ theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X �
     hψ (ae_of_all _ fun x ↦ ?_) ?_
   · simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hfac x] using
       two_tail_threshold hk htail x
-  · have e₂ (g : X → ℝ) : ∫ x, g x * (T x * exp (η₀ * T x)) ∂ν =
-        ∫ x, exp (η₀ * T x) * (T x * g x) ∂ν :=
+  · -- The second constraint integrand `g (T e^{η₀ T})` is the moment integrand `(T g) e^{η₀ T}`.
+    have e₂ (g : X → ℝ) : ∫ x, g x * (T x * exp (η₀ * T x)) ∂ν =
+        ∫ x, T x * g x * exp (η₀ * T x) ∂ν :=
       integral_congr_ae (ae_of_all _ fun x ↦ by ring)
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, e₂, hsize, hmom,
       le_refl]
 
-/-- Off the interior of the natural parameter space, a real exponential family vanishes at
-parameters arbitrarily close to the given one: the natural parameter space is an interval, and the
-exponential family is the zero measure outside it. -/
-theorem frequently_exponentialFamilyMeasure_eq_zero {ν : Measure X} {T : X → ℝ} {η₀ : ℝ}
-    (h : η₀ ∉ interior (naturalParameterSpace ν T)) :
-    ∃ᶠ η in 𝓝[≠] η₀, exponentialFamilyMeasure ν T η = 0 := by
-  refine Frequently.mono (fun hS ↦ h ?_) fun η (hη : η ∉ naturalParameterSpace ν T) ↦ by
-    rw [mem_naturalParameterSpace] at hη
-    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
-  simp only [not_not] at hS
-  obtain ⟨a, haS, ha⟩ := ((hS.filter_mono (nhdsLT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
-  obtain ⟨b, hbS, hb⟩ := ((hS.filter_mono (nhdsGT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
-  exact mem_interior_iff_mem_nhds.2 (mem_of_superset (Icc_mem_nhds ha hb)
-    ((convex_iff_ordConnected.1 (convex_naturalParameterSpace ν T)).out haS hbS))
-
-/-- **Unbiased tests in an exponential family.** A bounded nonnegative a.e.-strongly measurable
-`ψ` (for instance a test) whose power is at most `α` at `η₀` and at least `α` at every `η ≠ η₀`
-near `η₀` has power exactly `α` at `η₀` and satisfies `E[T ψ] = α E[T]` there. At an interior
-point of the natural parameter space, its power function has a local minimum, hence a zero
-derivative, at `η₀`; otherwise `α = 0`. -/
+/-- **Unbiased tests in an exponential family.** A `ν`-a.e. nonnegative, `ν`-a.e. bounded and
+a.e.-strongly measurable `ψ` (for instance a test) whose power is at most `α` at `η₀` and at least
+`α` at every `η ≠ η₀` near `η₀` has power exactly `α` at `η₀` and satisfies `E[T ψ] = α E[T]`
+there. -/
 theorem testPower_eq_and_integral_mul_eq_of_unbiased {ν : Measure X} {T : X → ℝ} {η₀ α : ℝ}
-    {ψ : X → ℝ} (hψm : AEStronglyMeasurable ψ ν) (hψ₀ : ∀ x, 0 ≤ ψ x) {C : ℝ}
-    (hψC : ∀ x, |ψ x| ≤ C)
+    {ψ : X → ℝ} (hψm : AEStronglyMeasurable ψ ν) (hψ₀ : 0 ≤ᵐ[ν] ψ) {C : ℝ}
+    (hψC : ∀ᵐ x ∂ν, |ψ x| ≤ C)
     (hlev : testPower (exponentialFamilyMeasure ν T) ψ η₀ ≤ α)
     (hunb : ∀ᶠ η in 𝓝[≠] η₀, α ≤ testPower (exponentialFamilyMeasure ν T) ψ η) :
     testPower (exponentialFamilyMeasure ν T) ψ η₀ = α ∧
       ∫ x, T x * ψ x ∂exponentialFamilyMeasure ν T η₀ =
         α * ∫ x, T x ∂exponentialFamilyMeasure ν T η₀ := by
+  -- At an interior point of the natural parameter space the power has a local minimum, hence a
+  -- zero derivative, at `η₀`; otherwise the family vanishes near `η₀`, which forces `α = 0`.
   have hcase : (NeZero ν ∧ η₀ ∈ interior (naturalParameterSpace ν T)) ∨
       ∃ᶠ η in 𝓝[≠] η₀, exponentialFamilyMeasure ν T η = 0 := by
     rcases eq_zero_or_neZero ν with rfl | hν
@@ -346,19 +242,20 @@ theorem testPower_eq_and_integral_mul_eq_of_unbiased {ν : Measure X} {T : X →
   · -- A vanishing power near `η₀` forces `α = 0`, so `ψ = 0` almost everywhere at `η₀`.
     obtain ⟨η, hα, hη⟩ := (hunb.and_frequently hfreq).exists
     rw [testPower_def, hη, integral_zero_measure] at hα
+    have hac : exponentialFamilyMeasure ν T η₀ ≪ ν := by
+      rw [exponentialFamilyMeasure_def]; exact tilted_absolutelyContinuous _ _
     have h0 : 0 ≤ testPower (exponentialFamilyMeasure ν T) ψ η₀ :=
-      (testPower_def _ ψ η₀).symm ▸ integral_nonneg hψ₀
+      (testPower_def _ ψ η₀).symm ▸ integral_nonneg_of_ae (hac.ae_le hψ₀)
     obtain rfl : α = 0 := by linarith
-    refine ⟨le_antisymm hlev h0, ?_⟩
     have hβ := le_antisymm hlev h0
-    rw [testPower_def, integral_eq_zero_iff_of_nonneg hψ₀ (Integrable.of_bound (hψm.mono_ac
-      (by rw [exponentialFamilyMeasure_def]; exact tilted_absolutelyContinuous _ _)) C
-      (ae_of_all _ hψC))] at hβ
-    rw [zero_mul, integral_eq_zero_of_ae (hβ.mono fun x hx ↦ by simp [hx])]
+    refine ⟨hβ, ?_⟩
+    rw [testPower_def] at hβ
+    rw [zero_mul]
+    exact integral_mul_eq_zero_of_integral_eq_zero (hac.ae_le hψ₀)
+      (Integrable.of_bound (hψm.mono_ac hac) C (hac.ae_le hψC)) hβ T
   have hpow (η : ℝ) : testPower (exponentialFamilyMeasure ν T) ψ η =
       (∫ x, ψ x * exp (η * T x) ∂ν) / mgf T ν η := by
-    simp only [testPower_def, integral_exponentialFamilyMeasure_eq_div, Real.inner_apply, mgf]
-    simp only [mul_comm (exp _)]
+    rw [testPower_def, integral_exponentialFamilyMeasure_eq_div_mgf]
   have hM := hasDerivAt_integral_mul_exp_mul hη₀ hψm hψC
   rw [naturalParameterSpace_eq_integrableExpSet] at hη₀
   have hZ := hasDerivAt_mgf hη₀
@@ -374,17 +271,14 @@ theorem testPower_eq_and_integral_mul_eq_of_unbiased {ν : Measure X} {T : X →
   rw [div_eq_zero_iff, sub_eq_zero] at hzero
   have hM₀ : ∫ x, ψ x * exp (η₀ * T x) ∂ν = α * mgf T ν η₀ := by
     rw [← hβ₀, hpow]; field_simp
-  have hM' : ∫ x, ψ x * (T x * exp (η₀ * T x)) ∂ν = α * ∫ x, T x * exp (η₀ * T x) ∂ν := by
+  have hM' : ∫ x, T x * ψ x * exp (η₀ * T x) ∂ν = α * ∫ x, T x * exp (η₀ * T x) ∂ν := by
     rcases hzero with h | h
     · rw [hM₀] at h
       exact mul_right_cancel₀ hZ₀ (by linarith)
     · exact absurd (pow_eq_zero_iff two_ne_zero |>.1 h) hZ₀
   refine ⟨hβ₀, ?_⟩
-  simp only [integral_exponentialFamilyMeasure_eq_div, Real.inner_apply]
-  rw [show ∫ x, exp (η₀ * T x) * (T x * ψ x) ∂ν = ∫ x, ψ x * (T x * exp (η₀ * T x)) ∂ν from
-    integral_congr_ae (ae_of_all _ fun x ↦ by ring), hM',
-    show ∫ x, exp (η₀ * T x) * T x ∂ν = ∫ x, T x * exp (η₀ * T x) ∂ν from
-    integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _), mul_div_assoc]
+  rw [integral_exponentialFamilyMeasure_eq_div_mgf, integral_exponentialFamilyMeasure_eq_div_mgf,
+    hM', mul_div_assoc]
 
 /-- **The two-sided uniformly most powerful unbiased test** in a one-parameter exponential
 family, on an open set `U` of natural parameters: the test rejecting when `T` falls outside
@@ -441,8 +335,8 @@ theorem isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints (ν :
         with η hηU hne
       simpa only [testPower_def] using hu ⟨η, hηU⟩ fun h ↦ hne (congrArg Subtype.val h)
     obtain ⟨hs, hm⟩ := testPower_eq_and_integral_mul_eq_of_unbiased
-      hψ.isStatisticalTest.measurable.aestronglyMeasurable hψ.isStatisticalTest.nonneg
-      hψ.isStatisticalTest.abs_le_one
+      hψ.isStatisticalTest.measurable.aestronglyMeasurable
+      (ae_of_all _ hψ.isStatisticalTest.nonneg) (ae_of_all _ hψ.isStatisticalTest.abs_le_one)
       (by simpa only [testPower_def] using hψ.testPower_le rfl) hunb
     exact hcomp θ hψ.isStatisticalTest (by simpa only [testPower_def] using hs) hm
 

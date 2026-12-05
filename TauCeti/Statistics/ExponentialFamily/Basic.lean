@@ -22,7 +22,9 @@ reference measure forward by the statistic preserves the parameter space and the
 partition function, and gives the law of the statistic under each tilt. On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
-for integrable observables the former is a zero mean.
+for integrable observables the former is a zero mean. For a real statistic, integrals under the
+law are reference integrals divided by the moment-generating function, and off the interior of the
+natural parameter space the family vanishes at parameters arbitrarily close by.
 
 ## References
 
@@ -156,6 +158,29 @@ theorem naturalParameterSpace_eq_integrableExpSet (T : X → ℝ) :
 theorem logPartition_eq_cgf (T : X → ℝ) : logPartition ν T = cgf T ν := by
   funext t
   simp [logPartition_def, cgf, mgf, mul_comm]
+
+/-- For a real statistic, the integral of a real observable under an exponential-family measure
+is its weighted reference integral divided by the moment-generating function. -/
+theorem integral_exponentialFamilyMeasure_eq_div_mgf (T : X → ℝ) (η : ℝ) (g : X → ℝ) :
+    ∫ x, g x ∂exponentialFamilyMeasure ν T η = (∫ x, g x * exp (η * T x) ∂ν) / mgf T ν η := by
+  rw [integral_exponentialFamilyMeasure_eq_div, mgf]
+  simp only [Real.inner_apply, mul_comm (exp _)]
+
+open Filter Topology in
+/-- Off the interior of the natural parameter space, a real exponential family vanishes at
+parameters arbitrarily close to the given one: the natural parameter space is an interval, and the
+exponential family is the zero measure outside it. -/
+theorem frequently_exponentialFamilyMeasure_eq_zero {T : X → ℝ} {η₀ : ℝ}
+    (h : η₀ ∉ interior (naturalParameterSpace ν T)) :
+    ∃ᶠ η in 𝓝[≠] η₀, exponentialFamilyMeasure ν T η = 0 := by
+  refine Frequently.mono (fun hS ↦ h ?_) fun η (hη : η ∉ naturalParameterSpace ν T) ↦ by
+    rw [mem_naturalParameterSpace] at hη
+    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
+  simp only [not_not] at hS
+  obtain ⟨a, haS, ha⟩ := ((hS.filter_mono (nhdsLT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
+  obtain ⟨b, hbS, hb⟩ := ((hS.filter_mono (nhdsGT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
+  exact mem_interior_iff_mem_nhds.2 (mem_of_superset (Icc_mem_nhds ha hb)
+    ((convex_iff_ordConnected.1 (convex_naturalParameterSpace ν T)).out haS hbS))
 
 section Map
 
