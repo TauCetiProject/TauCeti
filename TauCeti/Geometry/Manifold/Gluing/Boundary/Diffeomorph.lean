@@ -241,16 +241,6 @@ private theorem contMDiff_congrHomeomorph
       (φ.restrictBoundary.contMDiff.prodMap contMDiff_id)).congr fun p ↦
         congrHomeomorph_seamCollar φ ψ hc hd he p
 
-variable {φ} in
-/-- The inverse of a diffeomorphism carrying the collar `c` to the collar `c'` carries `c'`
-to `c`. -/
-theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
-    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
-    (p : ↥((𝓡∂ (n + 1)).boundary M') × normalIioOpens 1) :
-    φ.symm (c' p) = c (φ.symm.restrictBoundary p.1, p.2) := by
-  rw [← φ.symm_apply_apply (c _), hc, Diffeomorph.restrictBoundary_symm,
-    Diffeomorph.apply_symm_apply]
-
 variable {φ ψ} in
 /-- The inverses of diffeomorphisms intertwining the boundary identifications intertwine them. -/
 theorem symm_restrictBoundary_apply
@@ -288,8 +278,8 @@ def congrDiffeomorph
   { toEquiv := (congrHomeomorph φ ψ he).toEquiv
     contMDiff_toFun := contMDiff_congrHomeomorph φ ψ hc hd he
     contMDiff_invFun := by
-      have h := contMDiff_congrHomeomorph φ.symm ψ.symm (symm_apply_collar hc)
-        (symm_apply_collar hd) (symm_restrictBoundary_apply he)
+      have h := contMDiff_congrHomeomorph φ.symm ψ.symm (SmoothCollar.symm_apply_collar hc)
+        (SmoothCollar.symm_apply_collar hd) (symm_restrictBoundary_apply he)
       rw [← congrHomeomorph_symm] at h
       exact h }
 
@@ -303,8 +293,8 @@ theorem congrDiffeomorph_symm :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
     (congrDiffeomorph φ ψ hc hd he).symm =
-      congrDiffeomorph φ.symm ψ.symm (symm_apply_collar hc) (symm_apply_collar hd)
-        (symm_restrictBoundary_apply he) := by
+      congrDiffeomorph φ.symm ψ.symm (SmoothCollar.symm_apply_collar hc)
+        (SmoothCollar.symm_apply_collar hd) (symm_restrictBoundary_apply he) := by
   let := chartedSpace c d e
   let := chartedSpace c' d' e'
   -- Both diffeomorphisms have the underlying maps of `congrHomeomorph`.
