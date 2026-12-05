@@ -168,6 +168,15 @@ private theorem eq_fract_add_floor (r : Fin 2 → ℝ) :
     r = ![Int.fract (r 0), r 1] + fun i ↦ ((![⌊r 0⌋, 0] : Fin 2 → ℤ) i : ℝ) := by
   ext i; fin_cases i <;> simp [Int.fract_add_floor]
 
+/-- Taking the fractional part of the first coordinate preserves nonintegrality in `ℤ²`. -/
+private theorem fract_vec_ne_intCast {r : Fin 2 → ℝ}
+    (hr : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ)) :
+    ∀ s : Fin 2 → ℤ, ![Int.fract (r 0), r 1] ≠ fun i ↦ (s i : ℝ) :=
+  fun s h ↦ hr (s + ![⌊r 0⌋, 0]) <| (eq_fract_add_floor r).trans <| by
+    rw [h]
+    ext i
+    simp
+
 /-- Moving `r₁` into `[0, 1)` by an integral translation does not change `‖g_r‖`. -/
 theorem norm_siegelFunction_fract (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.im) :
     ‖siegelFunction r τ‖ = ‖siegelFunction ![Int.fract (r 0), r 1] τ‖ := by
@@ -182,11 +191,7 @@ theorem isBigO_siegelFunction_zpow {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → �
     (fun τ : ℍ ↦ siegelFunction r τ ^ m) =O[atImInfty]
       fun τ ↦ Real.exp (-(π * m * bernoulliFun 2 (Int.fract (r 0))) * τ.im) := by
   set r' : Fin 2 → ℝ := ![Int.fract (r 0), r 1]
-  have hr' : ∀ s : Fin 2 → ℤ, r' ≠ fun i ↦ (s i : ℝ) := fun s h ↦
-    hr (s + ![⌊r 0⌋, 0]) <| (eq_fract_add_floor r).trans <| by
-      rw [show ![Int.fract (r 0), r 1] = r' from rfl, h]
-      ext i
-      simp
+  have hr' := fract_vec_ne_intCast hr
   have hlim := tendsto_norm_siegelFunction_div_rpow (r := r') (Int.fract_nonneg _)
     (Int.fract_lt_one _)
   have hbdd := ((hlim.zpow₀ m (Or.inl (leadingCoeff_ne_zero hr'))).isBigO_one ℝ).mul
@@ -211,19 +216,9 @@ theorem tendsto_log_norm_siegelFunction_div_log_norm_q_fract {r : Fin 2 → ℝ}
     Tendsto (fun τ : ℍ ↦ Real.log ‖siegelFunction r τ‖ /
       Real.log ‖cexp (2 * π * I * (τ : ℂ))‖) atImInfty
       (𝓝 (bernoulliFun 2 (Int.fract (r 0)) / 2)) := by
-  have hr' (s : Fin 2 → ℤ) :
-      ![Int.fract (r 0), r 1] ≠ fun i ↦ (s i : ℝ) := by
-    intro hs
-    apply hr (s + ![⌊r 0⌋, 0])
-    ext j
-    fin_cases j
-    · have h := congrFun hs 0
-      simp only [Matrix.cons_val_zero] at h
-      have h0 : r 0 = (s 0 : ℝ) + ⌊r 0⌋ := by rw [← h, Int.fract_add_floor]
-      simpa using h0
-    · simpa using congrFun hs 1
   have h := tendsto_log_norm_siegelFunction_div_log_norm_q
-    (r := ![Int.fract (r 0), r 1]) (Int.fract_nonneg _) (Int.fract_lt_one _) hr'
+    (r := ![Int.fract (r 0), r 1]) (Int.fract_nonneg _) (Int.fract_lt_one _)
+    (fract_vec_ne_intCast hr)
   exact h.congr (fun τ ↦ by rw [norm_siegelFunction_fract r τ.im_pos])
 
 /-- The logarithmic q-order at the cusp `γ ∞` is `B₂({(r γ)₁})/2`.
