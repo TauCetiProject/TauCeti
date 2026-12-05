@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 
 /-!
@@ -47,6 +48,10 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `ContinuousLinearMap.compLp_dilateLp`: the normalized dilation commutes with postcomposition by
+  a real-linear map, for instance with the complexification of a real vector field, and
+  `LinearIsometry.compLpₗᵢ_dilateLp` is the same fact for postcomposition by a real-linear
+  isometry.
 * `MeasureTheory.Measure.eLpNorm_smul_comp_inv_smul_sub`:
   `‖(κ r ^ a) • u (r⁻¹ • (· - x₀))‖_q = κ r ^ (a + n / q) * ‖u‖_q`, the scaling law of translated
   and rescaled profiles.
@@ -369,6 +374,27 @@ theorem dilateLp_symm (hr : 0 < r) :
   refine LinearIsometryEquiv.ext fun f ↦ (dilateLp μ 𝕜 p r hr).injective ?_
   rw [LinearIsometryEquiv.apply_symm_apply, ← LinearIsometryEquiv.trans_apply, ← dilateLp_mul]
   simp only [mul_inv_cancel₀ hr.ne', dilateLp_one]
+
+/-- **Dilation commutes with postcomposition by a real-linear map:**
+`L ∘ (r ^ (-n / p) • f (r⁻¹ • ·)) = r ^ (-n / p) • (L ∘ f) (r⁻¹ • ·)`. -/
+theorem _root_.ContinuousLinearMap.compLp_dilateLp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedSpace 𝕜 G] [SMulCommClass ℝ 𝕜 G] (L : F →L[ℝ] G) (hr : 0 < r)
+    (f : Lp F p μ) : L.compLp (dilateLp μ 𝕜 p r hr f) = dilateLp μ 𝕜 p r hr (L.compLp f) := by
+  apply Lp.ext
+  filter_upwards [L.coeFn_compLp (dilateLp μ 𝕜 p r hr f), coeFn_dilateLp (𝕜 := 𝕜) hr f,
+    coeFn_dilateLp_of_ae_eq (𝕜 := 𝕜) hr (L.coeFn_compLp' f)] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, L.map_smul]
+
+/-- **Dilation commutes with postcomposition by a real-linear isometry:**
+`L ∘ (r ^ (-n / p) • f (r⁻¹ • ·)) = r ^ (-n / p) • (L ∘ f) (r⁻¹ • ·)`. -/
+theorem _root_.LinearIsometry.compLpₗᵢ_dilateLp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedSpace 𝕜 G] [SMulCommClass ℝ 𝕜 G] (L : F →ₗᵢ[ℝ] G) (hr : 0 < r)
+    (f : Lp F p μ) :
+    L.compLpₗᵢ p μ (dilateLp μ 𝕜 p r hr f) = dilateLp μ 𝕜 p r hr (L.compLpₗᵢ p μ f) := by
+  apply Lp.ext
+  filter_upwards [L.coeFn_compLpₗᵢ (dilateLp μ 𝕜 p r hr f), coeFn_dilateLp (𝕜 := 𝕜) hr f,
+    coeFn_dilateLp_of_ae_eq (𝕜 := 𝕜) hr (L.coeFn_compLpₗᵢ f)] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, L.map_smul]
 
 end MeasureTheory.Measure
 
