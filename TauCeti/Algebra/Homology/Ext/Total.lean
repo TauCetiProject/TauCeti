@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Ring
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import TauCeti.Algebra.DirectSum.Ring
 
 /-!
 # Total Ext groups and the Yoneda product
@@ -129,46 +130,29 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
-private theorem mk_comp {a b c c' : ℕ} (x : Ext.{w} X X a) (y : Ext.{w} X X b)
-    (h : a + b = c) (h' : a + b = c') :
-    GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) c (x.comp y h) =
-      GradedMonoid.mk c' (x.comp y h') := by
-  subst h h'
-  rfl
-
-/-- The unit of the graded ring `fun n : ℕ ↦ Ext.{w} X X n`: the degree-zero identity class. -/
-noncomputable instance gOne : GradedMonoid.GOne (fun n : ℕ ↦ Ext.{w} X X n) where
-  one := Ext.mk₀ (𝟙 X)
-
-/-- The multiplication of the graded ring `fun n : ℕ ↦ Ext.{w} X X n`: Yoneda composition. -/
-noncomputable instance gMul : GradedMonoid.GMul (fun n : ℕ ↦ Ext.{w} X X n) where
-  mul a b := a.comp b rfl
-
-/-- The graded monoid structure on `fun n : ℕ ↦ Ext.{w} X X n` under Yoneda composition. -/
-noncomputable instance gMonoid : GradedMonoid.GMonoid (fun n : ℕ ↦ Ext.{w} X X n) :=
-  { gOne, gMul with
-    one_mul := fun ⟨_, e⟩ ↦ by
-      exact (mk_comp (Ext.mk₀ (𝟙 X)) e rfl (zero_add _)).trans (by rw [Ext.mk₀_id_comp]; rfl)
-    mul_one := fun ⟨_, e⟩ ↦ by
-      exact (mk_comp e (Ext.mk₀ (𝟙 X)) rfl (add_zero _)).trans (by rw [Ext.comp_mk₀_id]; rfl)
-    mul_assoc := fun ⟨a, x⟩ ⟨b, y⟩ ⟨c, z⟩ ↦ by
-      exact (mk_comp (x.comp y rfl) z rfl (add_assoc a b c)).trans
-        (by rw [Ext.comp_assoc x y z rfl rfl (add_assoc a b c)]; rfl) }
-
 /-- The graded ring structure on `fun n : ℕ ↦ Ext.{w} X X n` under Yoneda composition, inducing
 the Yoneda `Ring` structure on `TotalExt.{w} X X` via `DirectSum.ring`. -/
 noncomputable instance gRing : DirectSum.GRing (fun n : ℕ ↦ Ext.{w} X X n) :=
-  { gMonoid with
-    mul_zero := fun a ↦ by exact Ext.comp_zero a X _ _ rfl
-    zero_mul := fun b ↦ by exact Ext.zero_comp X _ b _ rfl
-    mul_add := fun a b c ↦ by exact Ext.comp_add a b c rfl
-    add_mul := fun a b c ↦ by exact Ext.add_comp a b c rfl
-    natCast := fun n ↦ n • Ext.mk₀ (𝟙 X)
-    natCast_zero := zero_smul _ _
-    natCast_succ := fun n ↦ succ_nsmul _ n
-    intCast := fun n ↦ n • Ext.mk₀ (𝟙 X)
-    intCast_ofNat := fun n ↦ natCast_zsmul _ n
-    intCast_negSucc_ofNat := fun n ↦ negSucc_zsmul _ n }
+  TauCeti.DirectSum.gRingOfMul
+    (fun a b ↦ Ext.bilinearComp X X X a b _ rfl) (Ext.mk₀ (𝟙 X))
+    (fun {i} e ↦ by
+      simp only [Ext.bilinearComp_apply_apply]
+      have h : ∀ {c c'} (hc : 0 + i = c) (hc' : 0 + i = c'),
+          GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) c ((Ext.mk₀ (𝟙 X)).comp e hc) =
+            GradedMonoid.mk c' ((Ext.mk₀ (𝟙 X)).comp e hc') := by
+        rintro _ _ rfl rfl; rfl
+      exact (h rfl (zero_add i)).trans (congrArg (GradedMonoid.mk i) (Ext.mk₀_id_comp e)))
+    (fun {i} e ↦ by
+      simp only [Ext.bilinearComp_apply_apply]
+      exact congrArg (GradedMonoid.mk _) (Ext.comp_mk₀_id e))
+    (fun {i j k} a b c ↦ by
+      simp only [Ext.bilinearComp_apply_apply]
+      have h : ∀ {n n'} (hn : i + j + k = n) (hn' : i + j + k = n'),
+          GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) n ((a.comp b rfl).comp c hn) =
+            GradedMonoid.mk n' ((a.comp b rfl).comp c hn') := by
+        rintro _ _ rfl rfl; rfl
+      exact (h rfl (add_assoc i j k)).trans
+        (congrArg (GradedMonoid.mk _) (Ext.comp_assoc a b c rfl rfl (add_assoc i j k))))
 
 /-- Multiplication in `TotalExt.{w} X X` is Yoneda composition `TotalExt.comp`. -/
 theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by
@@ -181,7 +165,8 @@ theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by
     | add y y' hy hy' => simp [mul_add, hy, hy']
     | of b y =>
       rw [DirectSum.of_mul_of, comp_of_of x y rfl]
-      rfl
+      exact congrArg (DirectSum.of _ _)
+        ((TauCeti.DirectSum.gRingOfMul_gMul x y).trans (Ext.bilinearComp_apply_apply ..))
 
 /-- The multiplicative identity in `TotalExt.{w} X X` is `mk₀ (𝟙 X)`. -/
 theorem one_eq_mk₀_id : (1 : TotalExt.{w} X X) = mk₀ (𝟙 X) := by rfl
