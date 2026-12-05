@@ -9,7 +9,7 @@ public import TauCeti.Probability.Moments.CenteredTruncation
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 
 /-!
-# The variance of the bounded parts in the Hartman–Wintner law
+# The second moments of the bounded parts in the Hartman–Wintner law
 
 Let `X k` be identically distributed real random variables with finite variance `σ² > 0` and
 truncate `X k` at levels `r k → ∞` with `TauCeti.Probability.centeredTruncation`. The
@@ -18,10 +18,13 @@ Hartman–Wintner law uses the levels `r k = η * √(k / log (log k))` for a fi
 `2 * r k` (`TauCeti.Probability.norm_centeredTruncation_le`), and a residual whose partial sums
 are `o(√(n * log (log n)))`
 (`TauCeti.Probability.ae_tendsto_sum_sub_integral_sub_centeredTruncation_div_sqrt_mul_log_log`).
-Kolmogorov's exponential bounds and his law of the iterated logarithm act on the bounded parts
-through the variance `B n = ∑ k < n, E[Y k ^ 2]` of their partial sums, and
-`TauCeti.Probability.tendsto_sum_integral_centeredTruncation_sq_div_of_identDistrib` gives
-`B n / n → σ²`. This file converts that into the two comparisons the law needs:
+Let `B n = ∑ k < n, E[Y k ^ 2]` be the sum of the second moments of the bounded parts; the
+`Y k` are centered, so when the `X k` are moreover independent, `B n` is the variance of the
+partial sum `∑ k < n, Y k`, through which Kolmogorov's exponential bounds and his law of the
+iterated logarithm act on the bounded parts. Identical distribution alone suffices for
+`TauCeti.Probability.tendsto_sum_integral_centeredTruncation_sq_div_of_identDistrib`, which gives
+`B n / n → σ²`. This file converts that into the two comparisons the law needs for independent
+`X k`:
 
 * a summand bound of order `√(n / log (log n))`, such as `2 * η * √(n / log (log n))`, is
   compared with the scale `√(B (n + 1) / log (log (B (n + 1))))` that Kolmogorov's law of the
@@ -55,10 +58,12 @@ variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measur
   [IsFiniteMeasure Q] {X : ℕ → Ω → ℝ} {Y : Ω' → ℝ} {r : ℕ → ℝ≥0}
 
 /-- Let `X k` be identically distributed with a square-integrable `Y` of positive variance `σ²`,
-truncate `X k` at levels `r k → ∞`, and let `B n = ∑ k < n, E[Y k ^ 2]` for the centered
-truncations `Y k`. Then `√(n / log (log n)) / √(B (n + 1) / log (log (B (n + 1)))) → 1 / σ`.
-This compares a summand bound of order `√(n / log (log n))` with the scale
-`√(B / log (log B))` of Kolmogorov's law of the iterated logarithm. -/
+truncate `X k` at levels `r k → ∞`, and let `B n = ∑ k < n, E[Y k ^ 2]` be the sum of the second
+moments of the centered truncations `Y k`. Then
+`√(n / log (log n)) / √(B (n + 1) / log (log (B (n + 1)))) → 1 / σ`. When the `X k` are also
+independent, `B n` is the variance of `∑ k < n, Y k`, and this compares a summand bound of order
+`√(n / log (log n))` with the scale `√(B / log (log B))` of Kolmogorov's law of the iterated
+logarithm. -/
 theorem tendsto_sqrt_div_log_log_div_sqrt_sum_integral_centeredTruncation_sq
     (hident : ∀ k, IdentDistrib (X k) Y P Q) (hY : MemLp Y 2 Q) (hr : Tendsto r atTop atTop)
     (hvar : 0 < Var[Y; Q]) :
@@ -88,9 +93,11 @@ theorem tendsto_sqrt_div_log_log_div_sqrt_sum_integral_centeredTruncation_sq
   exact sqrt_div (div_nonneg (Nat.cast_nonneg n) hn.le) _
 
 /-- Let `X k` be identically distributed with a square-integrable `Y` of positive variance `σ²`,
-truncate `X k` at levels `r k → ∞`, and let `B n = ∑ k < n, E[Y k ^ 2]` for the centered
-truncations `Y k`. Then the normalisation `√(2 * B n * log (log (B n)))` of Kolmogorov's law of
-the iterated logarithm for the `Y k` is asymptotic to `σ * √(2 * n * log (log n))`. -/
+truncate `X k` at levels `r k → ∞`, and let `B n = ∑ k < n, E[Y k ^ 2]` be the sum of the second
+moments of the centered truncations `Y k`. Then `√(2 * B n * log (log (B n)))` is asymptotic to
+`σ * √(2 * n * log (log n))`. When the `X k` are also independent, `B n` is the variance of
+`∑ k < n, Y k` and this is the normalisation of Kolmogorov's law of the iterated logarithm for the
+`Y k`. -/
 theorem tendsto_sqrt_sum_integral_centeredTruncation_sq_mul_log_log_div
     (hident : ∀ k, IdentDistrib (X k) Y P Q) (hY : MemLp Y 2 Q) (hr : Tendsto r atTop atTop)
     (hvar : 0 < Var[Y; Q]) :
