@@ -181,24 +181,20 @@ private theorem finsum_coeff_single_natCast (n : ℕ) :
     exact finsum_eq_zero_of_forall_eq_zero fun q ↦
       coeff_single_of_ne (by exact_mod_cast q.property.1.ne) _
   -- The fixed points `y` of `φ^[n]` are the pairs `(n, y)` contributing to the coefficient of `n`.
-  let e : {y : M // (⇑φ)^[n] y = y} → {q : ℕ × M // 0 < q.1 ∧ IsPeriodicPt φ q.1 q.2} :=
-    fun y ↦ ⟨(n, y), hn, y.property⟩
-  have he : Injective e := fun y y' h ↦ Subtype.ext (congrArg (fun q ↦ q.val.2) h)
-  have hsupp : (Function.support fun q : {q : ℕ × M // 0 < q.1 ∧ IsPeriodicPt φ q.1 q.2} ↦
+  refine (finsum_congr fun q ↦ ?_).trans
+    ((Function.finsum_ite_fst_eq_finsum_fixedPoints_iterate hn (fun q ↦
       (single (q.val.1 : ℤ) (algebraMap ℚ K
         ((SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative I (⇑φ)^[q.val.1] ⟨q.val.2, q.property.2.eq⟩)) : ℤ) / q.val.1)) :
-        NovikovSeries K ℤ (Int.castAddHom ℝ)).coeff n) ⊆ Set.range e := by
-    intro q hq
-    by_cases hqn : (q.val.1 : ℤ) = n
-    · exact ⟨⟨q.val.2, (Nat.cast_injective hqn) ▸ q.property.2⟩,
-        Subtype.ext (Prod.ext (Nat.cast_injective hqn).symm rfl)⟩
-    · exact absurd (coeff_single_of_ne (Ne.symm hqn) _) hq
+        NovikovSeries K ℤ (Int.castAddHom ℝ)).coeff n)).trans ?_)
+  · -- The coefficient of `n` vanishes off the pairs of period `n`.
+    split_ifs with hqn
+    · rfl
+    · exact coeff_single_of_ne (by exact_mod_cast Ne.symm hqn) _
   have : Finite {y : M // (⇑φ)^[n] y = y} := (hfin n hn).to_subtype
   have := Fintype.ofFinite {y : M // (⇑φ)^[n] y = y}
-  rw [← Set.indicator_eq_self.2 hsupp, ← finsum_mem_def, finsum_mem_range he,
-    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simp only [e, coeff_single_same, Int.cast_sum, Finset.smul_sum]
+  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
+  simp only [coeff_single_same, Int.cast_sum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun y _ ↦ by
     rw [div_eq_inv_mul, _root_.map_mul, map_intCast, Algebra.smul_def]
 
