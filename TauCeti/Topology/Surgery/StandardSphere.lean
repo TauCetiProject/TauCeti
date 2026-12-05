@@ -128,8 +128,6 @@ theorem isClosedEmbedding_standardFramedSphere :
   have hcap : IsClosed {x : sphere (0 : WithLp 2 (E × F)) 1 |
       ‖(x : WithLp 2 (E × F)).snd‖ ≤ ‖(x : WithLp 2 (E × F)).fst‖} :=
     isClosed_le (by fun_prop) (by fun_prop)
-  -- Unfold the framing as the closed-piece inclusion after the inverse homeomorphism.
-  change IsClosedEmbedding (Subtype.val ∘ (sphereProdSndLeHomeomorph E F).symm)
   exact hcap.isClosedEmbedding_subtypeVal.comp
     (sphereProdSndLeHomeomorph E F).symm.isClosedEmbedding
 
