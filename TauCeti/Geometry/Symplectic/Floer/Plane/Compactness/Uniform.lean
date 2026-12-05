@@ -167,6 +167,37 @@ private theorem exists_halfCylinder_comp_realChart_positive_of_floer (hH : Perio
       (ha2.trans (le_max_right _ _)) ((hud k).mono fun z hz ↦ (hsub' hz).2)).trans
       (lintegral_mono_set fun z hz ↦ (hsub' hz).1)
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- The Hamiltonian vector field of the cylindrical datum `H(t) dt`, read in the charts of `M`, is
+`C²` when `H` is `C³`. -/
+private theorem contDiffOn_hamiltonianVectorFieldInChartAt_snd (hω : ω.IsNondegenerate)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦
+    (hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- The reversed Hamiltonian `-H(-t)`, whose perturbation of the positive plane is that of `H` for
+the negative plane (`TauCeti.Floer.PSSPlane.perturbation_negative`), is period-one and `C³` with
+isolated one-periodic orbits when `H` is: its orbits are those of `H` run backwards. -/
+private theorem periodic_contMDiff_isolated_reverse (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x) :
+    Periodic (fun t x ↦ -H (-t) x) 1 ∧
+      ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry fun t x ↦ -H (-t) x) ∧
+      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1,
+        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+          (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1, x' 0 = y → x' = x := by
+  have hiso' := ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H
+    (K := univ) fun x hx _ ↦ (hiso x hx).mono fun _ hp x' hx' _ ↦ hp x' hx'
+  exact ⟨hH.comp_neg.comp Neg.neg,
+    (hHs.comp ((contDiff_neg.contMDiff (n := 3)).prodMap contMDiff_id)).neg,
+    fun x hx ↦ (hiso' x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
+      hp x' hx' fun _ ↦ mem_univ _⟩
+
 /-- `IsNondegenerate.tendstoUniformlyOn_setOf_exp_le_norm_of_floer_pssPlanePerturbation` for the
 positive plane and an arbitrary Hamiltonian; the negative plane is reduced to it. -/
 private theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive [FiniteDimensional ℝ F]
@@ -206,14 +237,11 @@ private theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive [FiniteDi
       {z | Real.exp (2 * π * R) ≤ ‖Complex.equivRealProdCLM.symm z‖} := by
   obtain ⟨a, hhalf, hE'⟩ := exists_halfCylinder_comp_realChart_positive_of_floer hH
     (hHs.of_le (by norm_num)) hJe hu hfloer hE
-  have hX (α : M) : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦
-      (hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
   -- Read through the end lift, the ends converge uniformly on every half-cylinder `s ≥ R'` with
   -- `R₀ < R'`; take `R'` strictly between `R₀` and `R`.
-  have h := tendstoUniformlyOn_Ici_of_floer hω (hHs.of_le (by norm_num)) hH hJend hX he he_inj hde
-    hc hJc hiso (fun k ↦ (hhalf k).1) (fun k ↦ (hhalf k).2.1) (fun k ↦ (hhalf k).2.2) hE'
+  have h := tendstoUniformlyOn_Ici_of_floer hω (hHs.of_le (by norm_num)) hH hJend
+    (contDiffOn_hamiltonianVectorFieldInChartAt_snd hω hHs) he he_inj hde hc hJc hiso
+    (fun k ↦ (hhalf k).1) (fun k ↦ (hhalf k).2.1) (fun k ↦ (hhalf k).2.2) hE'
     (hloc.comp (realChart positive.cylindricalEndLift)
       (fun ζ hζ ↦ hV _ (exp_lt_norm_realChart_positive hζ.1))
       (contDiff_realChart positive.contDiff_cylindricalEndLift (n := 0)).continuous.continuousOn)
@@ -289,12 +317,9 @@ theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_pssPlanePerturbation [Fini
   -- The negative plane is the positive plane for the reversed Hamiltonian `-H(-t)`, whose orbits
   -- are those of `H` run backwards, so they are isolated as well.
   rw [perturbation_negative] at hfloer hE
-  have hiso' := ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H
-    (K := univ) fun x hx _ ↦ (hiso x hx).mono fun _ hp x' hx' _ ↦ hp x' hx'
-  exact tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive hω (hH.comp_neg.comp Neg.neg)
-    (hHs.comp ((contDiff_neg.contMDiff (n := 3)).prodMap contMDiff_id)).neg hJe hJend he he_inj
-    hde hc hJc (fun x hx ↦ (hiso' x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
-      hp x' hx' fun _ ↦ mem_univ _) hu hfloer hE hloc hV
+  obtain ⟨hH', hHs', hiso'⟩ := periodic_contMDiff_isolated_reverse hH hHs hiso
+  exact tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive hω hH' hHs' hJe hJend he he_inj hde
+    hc hJc hiso' hu hfloer hE hloc hV
     (tendstoUniformly_positive_of_negative (f := fun z ↦ e (v z)) hv) hR
 
 /-- `IsNondegenerate.eventually_eq_of_floer_pssPlanePerturbation` for the positive plane and an
@@ -338,10 +363,6 @@ private theorem eventually_eq_of_floer_positive [FiniteDimensional ℝ F] (hω :
     ∀ᶠ k in atTop, y' k = y := by
   obtain ⟨a, hhalf, hE'⟩ := exists_halfCylinder_comp_realChart_positive_of_floer hH
     (hHs.of_le (by norm_num)) hJe hu hfloer hE
-  have hX (α : M) : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦
-      (hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
   -- Beyond `R₀` the loops of `e ∘ u_k ∘ φ` converge to those of `e ∘ v ∘ φ` at each height.
   have hloc' : TendstoLocallyUniformlyOn
       (fun k z ↦ e ((u k ∘ realChart positive.cylindricalEndLift) z))
@@ -354,8 +375,9 @@ private theorem eventually_eq_of_floer_positive [FiniteDimensional ℝ F] (hω :
         (fun t ↦ e ((v ∘ realChart positive.cylindricalEndLift) (s, t))) atTop (Icc 0 1) :=
     ((eventually_gt_atTop R₀).mono fun s hs ↦
       hloc'.tendstoUniformlyOn_slice_right isCompact_Icc fun t _ ↦ ⟨hs, mem_univ t⟩).frequently
-  exact eventually_eq_of_floer_atTop hω (hHs.of_le (by norm_num)) hH hJend hX he he_inj hde hc
-    hJc hiso (fun k ↦ (hhalf k).1) (fun k ↦ (hhalf k).2.1) (fun k ↦ (hhalf k).2.2) hE' hconv hy
+  exact eventually_eq_of_floer_atTop hω (hHs.of_le (by norm_num)) hH hJend
+    (contDiffOn_hamiltonianVectorFieldInChartAt_snd hω hHs) he he_inj hde hc hJc hiso
+    (fun k ↦ (hhalf k).1) (fun k ↦ (hhalf k).2.1) (fun k ↦ (hhalf k).2.2) hE' hconv hy
     (tendstoUniformlyOn_comp_realChart_positive (f := fun z ↦ e (v z)) hv) hy'
     fun k ↦ tendstoUniformlyOn_comp_realChart_positive (f := fun z ↦ e (u k z)) (huy k)
 
@@ -410,16 +432,13 @@ theorem eventually_eq_of_floer_pssPlanePerturbation [FiniteDimensional ℝ F]
   -- The negative plane is the positive plane for the reversed Hamiltonian `-H(-t)`, whose orbits
   -- are those of `H` run backwards: the orbits `y_k` and `y`, run backwards, are its orbits.
   rw [perturbation_negative] at hfloer hE
-  have hiso' := ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H
-    (K := univ) fun x hx _ ↦ (hiso x hx).mono fun _ hp x' hx' _ ↦ hp x' hx'
+  obtain ⟨hH', hHs', hiso'⟩ := periodic_contMDiff_isolated_reverse hH hHs hiso
   have hrev {x : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
       (fun t ↦ x (-t)) ∈
         periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1 :=
     (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).1 (by simpa only [neg_neg])
-  have h := eventually_eq_of_floer_positive hω (hH.comp_neg.comp Neg.neg)
-    (hHs.comp ((contDiff_neg.contMDiff (n := 3)).prodMap contMDiff_id)).neg hJe hJend he he_inj
-    hde hc hJc (fun x hx ↦ (hiso' x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
-      hp x' hx' fun _ ↦ mem_univ _) hu hfloer hE hloc hV (hrev hy)
+  have h := eventually_eq_of_floer_positive hω hH' hHs' hJe hJend he he_inj hde hc hJc hiso' hu
+    hfloer hE hloc hV (hrev hy)
     (tendstoUniformly_positive_of_negative (f := fun z ↦ e (v z)) hv) (fun k ↦ hrev (hy' k))
     fun k ↦ tendstoUniformly_positive_of_negative (f := fun z ↦ e (u k z)) (huy k)
   exact h.mono fun k hk ↦ funext fun t ↦ by simpa only [neg_neg] using congrFun hk (-t)
