@@ -98,8 +98,8 @@ value is the eigenvalue of the image on that newform.
 * `TauCeti.forall_exists_heckeTCuspNewCharFieldCharacter_eq_iff`: the characters of the
   algebra are exactly the newform characters if and only if the conjugate
   characters are newform characters.
-* `TauCeti.exists_heckeTCuspNewCharFieldCharacter_eq_conj`: every conjugate character is the
-  character of a newform.
+* `TauCeti.exists_heckeTCuspNewCharFieldCharacter_eq_conjHeckeTCuspNewCharFieldCharacter`:
+  every conjugate character is the character of a newform.
 * `TauCeti.heckeTCuspNewCharFieldCharacter_bijective`: the characters of the algebra are exactly
   the characters of the newforms of nebentypus `χ`.
 
@@ -523,7 +523,8 @@ theorem heckeTCuspNewCharFieldAlgebra_algHom_ext {B : Type*} [Semiring B]
 newform `f` of nebentypus `χ` by an embedding `σ` of its coefficient field fixing `ℚ(χ)` is the
 character of a newform of nebentypus `χ`, namely of the Galois conjugate of `f` with Fourier
 coefficients `σ(aₙ(f))` (`HeckeRing.GL2.Newform.exists_χ_eq_and_qExpansion_eq_map`). -/
-theorem exists_heckeTCuspNewCharFieldCharacter_eq_conj (f : {f : Newform N k // f.χ = χ})
+theorem exists_heckeTCuspNewCharFieldCharacter_eq_conjHeckeTCuspNewCharFieldCharacter
+    (f : {f : Newform N k // f.χ = χ})
     (σ : IntermediateField.extendScalars (CharacterField_le_CoefficientField_of_χ_eq f.val
         f.property)
       →ₐ[CharacterField χ] ℂ) :
@@ -552,7 +553,7 @@ theorem heckeTCuspNewCharFieldCharacter_bijective :
     Function.Bijective (heckeTCuspNewCharFieldCharacter (k := k) (χ := χ)) :=
   ⟨heckeTCuspNewCharFieldCharacter_injective,
     forall_exists_heckeTCuspNewCharFieldCharacter_eq_iff.mpr
-      exists_heckeTCuspNewCharFieldCharacter_eq_conj⟩
+      exists_heckeTCuspNewCharFieldCharacter_eq_conjHeckeTCuspNewCharFieldCharacter⟩
 
 variable (k χ) in
 /-- The newforms of nebentypus `χ` are in bijection with the `ℚ(χ)`-algebra characters of the
