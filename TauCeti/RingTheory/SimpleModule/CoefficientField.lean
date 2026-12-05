@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Field.Equiv
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.LittleWedderburn
 public import Mathlib.RingTheory.SimpleModule.Basic
--- Non-public: `Module.End.charP_end_of_nsmul_eq_zero` gives the characteristic of the
+-- Non-public: `Module.charP_end_of_nsmul_eq_zero` gives the characteristic of the
 -- endomorphism semiring of a module killed by a prime.
 import TauCeti.Algebra.CharP.LinearMaps
 
@@ -57,22 +57,9 @@ homomorphism into the endomorphism ring of `S`: the scalar `r` acts through `alg
 and the resulting endomorphism is `A`-linear because the image of `R` in `A` is central. -/
 def centralScalarRingHom (R A S : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
     [AddCommMonoid S]
-    [Module A S] : R →+* Module.End A S where
-  toFun r :=
-    { toFun := fun s ↦ (algebraMap R A r) • s
-      map_add' := fun s t ↦ smul_add _ _ _
-      map_smul' := fun a s ↦ by
-        -- The goal is stated through the `LinearMap.coe_mk` and `AddHom.coe_mk` coercions
-        -- and the scalar `RingHom.id A a`; `change` unfolds those coercions to the defining
-        -- application, which is the content of this field.
-        change (algebraMap R A r) • (a • s) = a • ((algebraMap R A r) • s)
-        rw [← mul_smul, ← mul_smul, Algebra.commutes] }
-  map_one' := by ext s; simp
-  map_mul' := fun r₁ r₂ ↦ by
-    ext s
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_mul, mul_smul, mul_apply_eq_comp]
-  map_zero' := by ext s; simp
-  map_add' := fun r₁ r₂ ↦ by ext s; simp [map_add, add_smul]
+    [Module A S] : R →+* Module.End A S :=
+  (Module.toModuleEnd A S (S := Subsemiring.center A)).comp
+    ((algebraMap R A).codRestrict (Subsemiring.center A) Set.algebraMap_mem_center)
 
 @[simp]
 theorem centralScalarRingHom_apply (R A S : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
@@ -118,7 +105,7 @@ theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero {R A S : Type*} [
     @Finite.of_injective _ _ (Finite.of_injective _ DFunLike.coe_injective) Subtype.val
       Subtype.val_injective
   have hKfield : IsField (centralScalarRingHom R A S).range := Finite.isDomain_to_isField _
-  have hEnd : CharP (Module.End A S) ℓ := Module.End.charP_end_of_nsmul_eq_zero hℓ hkill
+  have hEnd : CharP (Module.End A S) ℓ := Module.charP_end_of_nsmul_eq_zero hℓ hkill
   have hcharK : CharP (centralScalarRingHom R A S).range ℓ :=
     SubsemiringClass.charP_iff.2 hEnd
   -- Transport the field structure, finiteness and characteristic along the first
