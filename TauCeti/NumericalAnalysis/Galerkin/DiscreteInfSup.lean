@@ -50,32 +50,66 @@ open Function Module
 
 namespace ContinuousLinearMap
 
-section CompleteField
+section FiniteDimensionalTrialSpace
 
-variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
 /-- For a finite-dimensional trial space `X ≤ V` and any test space `Y ≤ W`, the discrete
 inf-sup condition `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` holds with some `α > 0` if and only if the
-discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` has trivial kernel. -/
+discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` has trivial kernel. No
+completeness of `𝕜` is needed: the coordinates of `v` in a basis `b` of `X` are the values
+of `(A v).comp Y.subtypeL` at dual vectors `z i ∈ Y` with `a(b j, z i) = δ_{ij}`. -/
 theorem exists_infSup_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V)
     (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 X] :
     (∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖) ↔
       ∀ v : X, (A v).comp Y.subtypeL = 0 → v = 0 := by
-  -- The discrete operator, bundled as a linear map.
-  let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
-    (precomp 𝕜 Y.subtypeL ∘L A ∘L X.subtypeL : X →L[𝕜] StrongDual 𝕜 Y)
-  have hTv (v : X) : T v = (A v).comp Y.subtypeL := by simp [T]
-  simp_rw [← hTv, ← antilipschitzWith_iff_exists_mul_le_norm, ← injective_iff_map_eq_zero]
-  rw [T.injective_iff_antilipschitz]
-  exact ⟨fun ⟨K, hK⟩ ↦ ⟨K + 1, by positivity, fun x y ↦ (hK x y).trans (by gcongr; simp)⟩,
-    fun ⟨K, _, hK⟩ ↦ ⟨K, hK⟩⟩
+  refine ⟨fun ⟨α, hα, h⟩ v hv ↦ norm_le_zero_iff.1
+    (le_of_mul_le_mul_left (by simpa [hv] using h v) hα), fun hinj ↦ ?_⟩
+  -- The functionals `a(b j, ·)` on `Y` are linearly independent, so `y ↦ (a(b j, y))_j` is onto.
+  let b := Module.finBasis 𝕜 X
+  let E : Y →ₗ[𝕜] Fin (finrank 𝕜 X) → 𝕜 :=
+    LinearMap.pi fun j ↦ ((A (b j)).comp Y.subtypeL : Y →ₗ[𝕜] 𝕜)
+  have hE : Surjective E := by
+    rw [← LinearMap.range_eq_top, ← Submodule.span_eq (LinearMap.range E), LinearMap.coe_range]
+    refine span_flip_eq_top_iff_linearIndependent.2 (Fintype.linearIndependent_iff.2 fun c hc ↦ ?_)
+    have h0 : (A ↑(∑ i, c i • b i)).comp Y.subtypeL = 0 := by
+      ext y
+      simpa [map_sum, E] using congrFun hc y
+    exact Fintype.linearIndependent_iff.1 b.linearIndependent c (hinj _ h0)
+  choose z hz using fun i ↦ hE (Pi.single i 1)
+  have hcoord (v : X) (i : Fin (finrank 𝕜 X)) : b.repr v i = (A v).comp Y.subtypeL (z i) := by
+    have hzi (j : Fin (finrank 𝕜 X)) : A (b j) (z i) = (Pi.single i 1 : Fin _ → 𝕜) j := by
+      simpa [E] using congrFun (hz i) j
+    calc b.repr v i = ∑ j, b.repr v j * (Pi.single i 1 : Fin _ → 𝕜) j := by
+          simp [Pi.single_apply]
+      _ = ∑ j, b.repr v j * A (b j) (z i) := by simp only [hzi]
+      _ = (A ↑(∑ j, b.repr v j • b j)) (z i) := by
+          simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul,
+            FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+            Pi.smul_apply, smul_eq_mul]
+      _ = (A v).comp Y.subtypeL (z i) := by rw [b.sum_repr]; rfl
+  set C := ∑ i, ‖b i‖ * ‖z i‖
+  have hC : 0 ≤ C := Finset.sum_nonneg fun i _ ↦ by positivity
+  refine ⟨(C + 1)⁻¹, by positivity, fun v ↦ ?_⟩
+  rw [inv_mul_le_iff₀ (by linarith)]
+  calc ‖v‖ = ‖∑ i, b.repr v i • b i‖ := by rw [b.sum_repr]
+    _ ≤ ∑ i, ‖b i‖ * ‖z i‖ * ‖(A v).comp Y.subtypeL‖ := by
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+      rw [norm_smul, hcoord, mul_comm, mul_assoc, mul_comm ‖z i‖]
+      gcongr
+      exact le_opNorm _ _
+    _ ≤ (C + 1) * ‖(A v).comp Y.subtypeL‖ := by
+      rw [← Finset.sum_mul]
+      gcongr
+      linarith
 
 /-- **Discrete well-posedness.** For finite-dimensional subspaces `X ≤ V` and `Y ≤ W`, the
 discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is bijective if and only if
-`finrank X = finrank Y` and the discrete inf-sup condition holds with some `α > 0`. -/
-theorem bijective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V)
-    (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 X] [FiniteDimensional 𝕜 Y] :
+`finrank X = finrank Y` and the discrete inf-sup condition holds with some `α > 0`. The field
+must be complete, so that every linear functional on `Y` is bounded. -/
+theorem bijective_restrict_iff [CompleteSpace 𝕜] (A : V →L[𝕜] StrongDual 𝕜 W)
+    (X : Submodule 𝕜 V) (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 X] [FiniteDimensional 𝕜 Y] :
     Bijective (fun v : X ↦ (A v).comp Y.subtypeL) ↔
       finrank 𝕜 X = finrank 𝕜 Y ∧ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
   -- The discrete operator, bundled as a linear map.
@@ -96,7 +130,7 @@ theorem bijective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodu
     fun ⟨hd, h⟩ ↦ ⟨h, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (hd.trans hdim.symm)).1 h⟩⟩
 
-end CompleteField
+end FiniteDimensionalTrialSpace
 
 section Field
 

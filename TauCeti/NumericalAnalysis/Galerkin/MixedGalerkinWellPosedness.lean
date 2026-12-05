@@ -34,9 +34,9 @@ subspaces.
 * `TauCeti.exists_isDiscreteMixedSolution`: existence for finite-dimensional `V_h` under the same
   two conditions.
 * `TauCeti.existsUnique_isDiscreteMixedSolution_iff`: **discrete well-posedness**. For
-  finite-dimensional `V_h` over a complete field, the discrete problem is uniquely solvable for
-  all data if and only if `α_h ‖v‖ ≤ ‖a(v, ·)|_{K_h}‖` on `K_h` and `β_h ‖q‖ ≤ ‖b(·, q)|_{V_h}‖`
-  on `Q_h` for some `α_h, β_h > 0`.
+  finite-dimensional `V_h`, the discrete problem is uniquely solvable for all data if and only
+  if `α_h ‖v‖ ≤ ‖a(v, ·)|_{K_h}‖` on `K_h` and `β_h ‖q‖ ≤ ‖b(·, q)|_{V_h}‖` on `Q_h` for some
+  `α_h, β_h > 0`.
 * `TauCeti.norm_sub_add_norm_sub_le_infDist`: with inf-sup constants `α_h, β_h > 0` and
   reflexive `V_h`, the error `‖u - u_h‖ + ‖p - p_h‖` is bounded by explicit multiples of
   `infDist u V_h` and `infDist p Q_h`.
@@ -177,13 +177,13 @@ theorem exists_isDiscreteMixedSolution [FiniteDimensional 𝕜 Vh]
   exact ⟨x.1, x.2, (hT x f g).1 hx⟩
 
 variable (A B Vh Qh) in
-/-- **Discrete well-posedness.** For finite-dimensional `V_h` over a complete field, the discrete
-saddle-point problem has exactly one solution for all data `(f, g)` if and only if
-`a` satisfies the inf-sup condition `α_h ‖v‖ ≤ ‖a(v, ·)|_{K_h}‖` on the discrete kernel `K_h`
-and `b` the discrete inf-sup condition `β_h ‖q‖ ≤ ‖b(·, q)|_{V_h}‖` on `Q_h`, for some
-`α_h, β_h > 0`. Each side forces `Q_h` to be finite-dimensional, since `q ↦ b(·, q)` then
-embeds `Q_h` into the dual of `V_h`. Ern–Guermond II, Proposition 50.1. -/
-theorem existsUnique_isDiscreteMixedSolution_iff [CompleteSpace 𝕜] [FiniteDimensional 𝕜 Vh] :
+/-- **Discrete well-posedness.** For finite-dimensional `V_h`, the discrete saddle-point problem
+has exactly one solution for all data `(f, g)` if and only if `a` satisfies the inf-sup
+condition `α_h ‖v‖ ≤ ‖a(v, ·)|_{K_h}‖` on the discrete kernel `K_h` and `b` the discrete
+inf-sup condition `β_h ‖q‖ ≤ ‖b(·, q)|_{V_h}‖` on `Q_h`, for some `α_h, β_h > 0`. Each side forces
+`Q_h` to be finite-dimensional, since `q ↦ b(·, q)` then embeds `Q_h` into the dual of `V_h`.
+Ern–Guermond II, Proposition 50.1. -/
+theorem existsUnique_isDiscreteMixedSolution_iff [FiniteDimensional 𝕜 Vh] :
     (∀ f g, ∃! up : V × Q, IsDiscreteMixedSolution A B Vh Qh f g up.1 up.2) ↔
       (∃ αh > (0 : ℝ), ∀ v : discreteKernel B Vh Qh,
           αh * ‖v‖ ≤ ‖(A v).comp (discreteKernel B Vh Qh).subtypeL‖) ∧
