@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.FixedField.ExceptionalPrimes
 public import TauCeti.NumberTheory.NumberField.SplittingField
-import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
@@ -62,8 +61,7 @@ private theorem rootElementMinpoly
     simpa only [map_sub, map_pow, aeval_X, map_ofNat] using (Polynomial.mem_rootSet.mp hbeta).2
   let thetaL : 𝓞 L := ⟨beta, hbetaInt⟩
   have hminQ : minpoly ℚ (thetaL : L) = X ^ 3 - 2 :=
-    (minpoly.eq_of_irreducible_of_monic irreducible_X_pow_three_sub_two
-      (Polynomial.mem_rootSet.mp hbeta).2 (by monicity; norm_num)).symm
+    minpoly_eq_X_pow_three_sub_two (mem_rootSet_X_pow_three_sub_two.mp hbeta)
   refine ⟨NumberField.rootIntegralPrimitiveElement (θ := thetaL) (hminQ ▸ hbeta), ?_⟩
   rw [NumberField.minpoly_rootIntegralPrimitiveElement]
   apply Polynomial.map_injective _ (algebraMap ℤ ℚ).injective_int
@@ -126,29 +124,13 @@ private theorem ramificationIdx_eq_three_of_minpoly_eq_X_pow_three_sub_two
   rw [hqX]
   exact multiplicity_pow_self_of_prime prime_X 3
 
-/-- A root of `X ^ 3 - 2` in a `ℚ`-algebra that is a domain has cube equal to `2`. -/
-private theorem pow_three_eq_two_of_mem_rootSet
-    {L : Type*} [CommRing L] [IsDomain L] [Algebra ℚ L] {x : L}
-    (hx : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) : x ^ 3 = 2 := by
-  have h := (mem_rootSet_X_pow_sub_C (F := ℚ) (a := 2) (n := 3) (by norm_num)).mp
-    (by simpa only [map_ofNat] using hx)
-  simpa only [map_ofNat] using h
-
-/-- A root of `X ^ 3 - 2` in a `ℚ`-algebra that is a field is nonzero. -/
-private theorem ne_zero_of_mem_rootSet
-    {L : Type*} [Field L] [Algebra ℚ L] {x : L}
-    (hx : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) : x ≠ 0 := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
-  rintro rfl
-  exact two_ne_zero (by simpa using (pow_three_eq_two_of_mem_rootSet hx).symm)
-
 /-- The quotient of two roots of `X ^ 3 - 2` has cube equal to `1`. -/
 private theorem div_pow_three_eq_one_of_mem_rootSet
     {L : Type*} [Field L] [Algebra ℚ L] {x y : L}
     (hx : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) (hy : y ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) :
     (x / y) ^ 3 = 1 := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
-  rw [div_pow, pow_three_eq_two_of_mem_rootSet hx, pow_three_eq_two_of_mem_rootSet hy,
+  have : CharZero L := algebraRat.charZero L
+  rw [div_pow, mem_rootSet_X_pow_three_sub_two.mp hx, mem_rootSet_X_pow_three_sub_two.mp hy,
     div_self two_ne_zero]
 
 /-- The quotient of two distinct roots of `X ^ 3 - 2` is a primitive cube root of unity. -/
@@ -157,8 +139,9 @@ private theorem isPrimitiveRoot_div_of_mem_rootSet
     (hbeta : beta ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L)
     (hgamma : gamma ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) (hne : gamma ≠ beta) :
     IsPrimitiveRoot (gamma / beta) 3 := by
-  have hzeta1 : gamma / beta ≠ 1 := fun hz ↦
-    hne ((div_eq_one_iff_eq (ne_zero_of_mem_rootSet hbeta)).mp hz)
+  have : CharZero L := algebraRat.charZero L
+  have hzeta1 : gamma / beta ≠ 1 := fun hz ↦ hne ((div_eq_one_iff_eq
+    (ne_zero_of_pow_three_eq_two (mem_rootSet_X_pow_three_sub_two.mp hbeta))).mp hz)
   exact isPrimitiveRoot_of_mem_nthRootsFinset (by decide)
     ((mem_nthRootsFinset (by decide) _).mpr
       (div_pow_three_eq_one_of_mem_rootSet hgamma hbeta)) hzeta1
@@ -186,9 +169,11 @@ private theorem adjoin_div_eq_top_of_mem
   have hmu := div_pow_three_eq_one_of_mem_rootSet hdelta hbeta
   have hbeta_mem : beta ∈ IntermediateField.adjoin E ({gamma / beta} : Set L) :=
     IntermediateField.algebraMap_mem _ (⟨beta, hbetaE⟩ : E)
-  have := (IntermediateField.adjoin E ({gamma / beta} : Set L)).mul_mem hbeta_mem
+  have hmem := (IntermediateField.adjoin E ({gamma / beta} : Set L)).mul_mem hbeta_mem
     (hzeta.mem_adjoin_of_pow_eq_one hmu)
-  rwa [mul_div_cancel₀ delta (ne_zero_of_mem_rootSet hbeta)] at this
+  have : CharZero L := algebraRat.charZero L
+  rwa [mul_div_cancel₀ delta
+    (ne_zero_of_pow_three_eq_two (mem_rootSet_X_pow_three_sub_two.mp hbeta))] at hmem
 
 private theorem isCyclotomicExtension_fixedField_stabilizer_root
     {L : Type*} [Field L] [Algebra ℚ L] [FiniteDimensional ℚ L]
