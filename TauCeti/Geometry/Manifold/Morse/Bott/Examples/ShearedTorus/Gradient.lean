@@ -107,6 +107,10 @@ def angleTorusLattice : Submodule ℤ (ℝ × ℝ) :=
 instance : DiscreteTopology angleTorusLattice :=
   inferInstanceAs (DiscreteTopology (Submodule.span ℤ (range _)))
 
+/-- The lattice `(2πℤ)²` spans the plane, so that the torus `ℝ² / (2πℤ)²` is compact. -/
+instance : IsZLattice ℝ angleTorusLattice :=
+  inferInstanceAs (IsZLattice ℝ (Submodule.span ℤ (range _)))
+
 /-- The points of the lattice `(2πℤ)²` are the pairs of integer multiples of `2π`. -/
 theorem mem_angleTorusLattice_iff {x : ℝ × ℝ} :
     x ∈ angleTorusLattice ↔ (∃ m : ℤ, m * (2 * π) = x.1) ∧ ∃ n : ℤ, n * (2 * π) = x.2 := by
