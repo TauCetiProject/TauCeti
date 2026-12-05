@@ -153,10 +153,7 @@ theorem fderiv_comp_equivFunL_symm_single (f : E → F) (x : ι → 𝕜) (i : �
     fderiv 𝕜 (fun y ↦ f (b.equivFunL.symm y)) x (Pi.single i 1) =
       fderiv 𝕜 f (b.equivFunL.symm x) (b i) := by
   let := Fintype.ofFinite ι
-  have hi : b.equivFunL.symm (Pi.single i 1) = b i := by
-    rw [ContinuousLinearEquiv.symm_apply_eq]
-    ext j
-    rw [equivFunL_apply, Basis.repr_self, Finsupp.single_eq_pi_single]
+  have hi : b.equivFunL.symm (Pi.single i 1) = b i := Basis.equivFun_symm_single b i
   rw [← Function.comp_def f b.equivFunL.symm, ContinuousLinearEquiv.comp_right_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hi]
 
