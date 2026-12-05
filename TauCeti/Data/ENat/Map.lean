@@ -20,9 +20,8 @@ for example `ENat.map ((↑) : ℕ → ℝ)` reads a valuation with values in `�
 
 * `ENat.coe_le_map_iff`: for strictly monotone `f`, `f m ≤ k.map f ↔ m ≤ k`.
 * `ENat.coe_eq_map_iff`: for injective `f`, `f m = k.map f ↔ m = k`.
-* `ENat.map_nonneg`: `k.map f` is nonnegative when `f` is.
-* `ENat.strictMono_map_cast`, `ENat.map_cast_add`, `ENat.map_cast_natCast`: the cast
-  `ℕ∞ → WithTop α` is strictly monotone and additive, and sends a natural number `n` to `n`.
+* `ENat.map_cast_add`, `ENat.map_cast_natCast`: the cast `ℕ∞ → WithTop α` is additive, and
+  sends a natural number `n` to `n`.
 -/
 
 public section
@@ -42,18 +41,6 @@ theorem coe_le_map_iff [Preorder α] (hf : StrictMono f) :
 theorem coe_eq_map_iff (hf : Function.Injective f) :
     ((f m : α) : WithTop α) = k.map f ↔ (m : ℕ∞) = k := by
   induction k using ENat.recTopCoe <;> simp [hf.eq_iff, ENat.natCast_inj]
-
-/-- `k.map f` is nonnegative when every value of `f` is. -/
-theorem map_nonneg [Zero α] [Preorder α] (hf : ∀ n, 0 ≤ f n) (k : ℕ∞) : 0 ≤ k.map f := by
-  induction k using ENat.recTopCoe with
-  | top => exact le_top
-  | coe n => exact WithTop.coe_le_coe.mpr (hf n)
-
-/-- The cast `ℕ∞ → WithTop α` into an ordered additive monoid of characteristic zero is strictly
-monotone. -/
-theorem strictMono_map_cast [AddMonoidWithOne α] [PartialOrder α] [AddLeftMono α]
-    [ZeroLEOneClass α] [CharZero α] : StrictMono (ENat.map ((↑) : ℕ → α)) :=
-  ENat.strictMono_map_iff.mpr Nat.strictMono_cast
 
 /-- The cast `ℕ∞ → WithTop α` is additive. -/
 theorem map_cast_add [AddMonoidWithOne α] (a b : ℕ∞) :

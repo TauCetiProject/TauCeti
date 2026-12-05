@@ -110,7 +110,8 @@ private theorem normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map {φ : 
       ENat.map ((↑) : ℕ → ℝ) ((Finset.Icc i φ.natDegree).inf fun h ↦
         φ.natDegree * addVal 𝒪[K] ((h.choose i : 𝒪[K]) * φ.coeff h) + h) := by
   rw [normalizedRealAddVal_valuation_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen hi,
-    Finset.apply_inf_eq_inf_comp_of_linearOrder _ (ENat.strictMono_map_cast (α := ℝ)).monotone rfl]
+    Finset.apply_inf_eq_inf_comp_of_linearOrder _
+      (ENat.map_natCast_strictMono (α := ℝ)).monotone rfl]
   have hn : (φ.natDegree : ℕ∞) ≠ 0 :=
     Nat.cast_ne_zero.mpr (natDegree_pos_of_adjoin_eq_top hφ hroot hgen).ne'
   refine Finset.inf_congr rfl fun h _ ↦ ?_
@@ -139,7 +140,7 @@ private theorem normalizedRealAddVal_valuation_coeff_pow_add_natDegree_le {φ : 
   have hle : p ^ b ≤ h := Nat.le_of_dvd (Nat.pos_of_ne_zero hh0) hdvd
   rw [normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map hφ hroot hgen
     (Nat.one_le_pow b p hp.pos)]
-  refine ENat.strictMono_map_cast.monotone ((Finset.inf_le (Finset.mem_Icc.mpr ⟨hle, hhn⟩)).trans
+  refine ENat.map_natCast_strictMono.monotone ((Finset.inf_le (Finset.mem_Icc.mpr ⟨hle, hhn⟩)).trans
     (le_of_eq ?_))
   rw [addVal_mul, addVal_natCast_eq_factorization_nsmul (Nat.choose_pos hle).ne',
     Nat.factorization_choose_pow_of_le_factorization hp hh0 hb]
@@ -257,7 +258,7 @@ theorem map_indexOfInseparability_le_normalizedRealAddVal_valuation_coeff_ramifi
   rw [normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map hφ hroot hgen
     (Nat.one_le_pow j _ (CharP.char_is_prime 𝓀[K] _).pos), ← ENat.map_cast_natCast,
     ← ENat.map_cast_add]
-  refine ENat.strictMono_map_cast.monotone (Finset.le_inf fun h hh ↦ ?_)
+  refine ENat.map_natCast_strictMono.monotone (Finset.le_inf fun h hh ↦ ?_)
   obtain ⟨hph, hhn⟩ := Finset.mem_Icc.mp hh
   rcases eq_or_lt_of_le hhn with rfl | hhn
   · exact indexOfInseparability_add_natDegree_le_natDegree hφ hn hj
@@ -297,7 +298,7 @@ private theorem newtonPolygon_ramificationPolynomial_pow_le_of_dvd {j j' h : ℕ
         ENat.map ((↑) : ℕ → ℝ) ((j' - j : ℕ) * (n * addVal 𝒪[K] (p : 𝒪[K]))) := by
     refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top n)).mp (hb.trans ?_)
     rw [← ENat.map_cast_natCast n, ← ENat.map_cast_add, ← ENat.map_cast_add]
-    refine ENat.strictMono_map_cast.monotone ?_
+    refine ENat.map_natCast_strictMono.monotone ?_
     have hT : (n : ℕ∞) * addVal 𝒪[K] (φ.coeff h) + h - n + n =
         n * addVal 𝒪[K] (φ.coeff h) + h :=
       natDegree_mul_addVal_coeff_add_tsub_add_cancel hφ hhn
@@ -317,7 +318,7 @@ private theorem newtonPolygon_ramificationPolynomial_pow_le_of_dvd {j j' h : ℕ
     refine ((ρ.isConvexSeq_newtonPolygon _).le_max (Nat.pow_le_pow_right hp.pos haj) hpj).trans
       (max_le ((hNle _).trans hcoeff) ?_)
     exact (newtonPolygon_ramificationPolynomial_natDegree hφ.isUnit_leadingCoeff hα0).trans_le
-      (add_nonneg (ENat.map_nonneg Nat.cast_nonneg _) (ENat.map_nonneg Nat.cast_nonneg _))
+      (add_nonneg ENat.map_natCast_nonneg ENat.map_natCast_nonneg)
 
 /-- **The polygon relation**: for `j ≤ v_p(n)` the ramification polygon `N` satisfies
 `N(p^j) ≤ i_j`, so the points `(p^j, i_j)` lie on or above it. -/
@@ -340,7 +341,7 @@ theorem newtonPolygon_ramificationPolynomial_pow_le_map_indexOfInseparability
     subst hj'eq
     exact ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon_le _ _).trans
       ((normalizedRealAddVal_valuation_coeff_pow_le_map hφ hroot hgen hj).trans
-        (le_add_of_nonneg_left (ENat.map_nonneg Nat.cast_nonneg _)))
+        (le_add_of_nonneg_left ENat.map_natCast_nonneg))
 
 /-- **Equality at the contact points**: where the ramification polygon touches the coefficient
 `ρ_{p^j}`, it passes through `(p^j, i_j)`. -/
@@ -406,6 +407,6 @@ theorem indexOfInseparability_zero_eq_height [Algebra.IsSeparable K L] :
     rw [sub_eq_iff_eq_add]
     exact_mod_cast this.symm
   rw [hH] at hle hge
-  exact ENat.strictMono_map_cast.injective (le_antisymm hle hge)
+  exact ENat.map_natCast_injective (le_antisymm hle hge)
 
 end TauCeti
