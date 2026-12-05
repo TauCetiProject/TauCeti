@@ -20,6 +20,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 
 /-!
@@ -180,17 +181,7 @@ private theorem log_exp_of_norm_lt_log_two {X : Matrix n n ℂ} (hX : ‖X‖ < 
       NormedSpace.exp Y ∈ Metric.ball (1 : Matrix n n ℂ) 1 := fun Y hY ↦ by
     rw [Metric.mem_ball, dist_zero_right] at hY
     rw [Metric.mem_ball, dist_eq_norm]
-    have hY' : ‖NormedSpace.exp Y - 1‖ ≤ Real.exp ‖Y‖ - 1 := by
-      have hm := (hasSum_nat_add_iff' 1).2 (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) Y)
-      simp only [Finset.sum_range_one, Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero,
-        one_smul] at hm
-      have hr : HasSum (fun k : ℕ ↦ ((k + 1).factorial : ℝ)⁻¹ * ‖Y‖ ^ (k + 1))
-          (Real.exp ‖Y‖ - 1) := by
-        simpa [← Real.exp_eq_exp_ℝ] using
-          (hasSum_nat_add_iff' 1).2 (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) ‖Y‖)
-      exact hm.norm_le_of_bounded hr fun k ↦ by
-        rw [norm_smul_of_nonneg (by positivity)]
-        exact mul_le_mul_of_nonneg_left (norm_pow_le' Y k.succ_pos) (by positivity)
+    have hY' : ‖NormedSpace.exp Y - 1‖ ≤ Real.exp ‖Y‖ - 1 := TauCeti.norm_exp_sub_one_le Y
     linarith [Real.exp_lt_exp.mpr hY, Real.exp_log (show (0 : ℝ) < 2 by norm_num)]
   have hcomp : AnalyticOnNhd ℝ (fun Y : Matrix n n ℂ ↦ NormedSpace.log (NormedSpace.exp Y))
       (Metric.ball 0 (Real.log 2)) :=
@@ -214,19 +205,6 @@ private theorem norm_log_le_neg_log_one_sub {M : Matrix n n ℂ} (hM : ‖M - 1�
       abs_of_nonneg (Nat.cast_nonneg _), one_div, inv_mul_eq_div]
     exact div_le_div_of_nonneg_right (norm_pow_le' (M - 1) k.succ_pos) (Nat.cast_nonneg _)
 
-/-- For `‖M - 1‖ < 1` in Frobenius norm, `(log M)ᴴ = log Mᴴ`. -/
-private theorem log_conjTranspose_of_norm_sub_one_lt_one {M : Matrix n n ℂ} (hM : ‖M - 1‖ < 1) :
-    (NormedSpace.log M)ᴴ = NormedSpace.log Mᴴ := by
-  have hM' : ‖Mᴴ - 1‖ < 1 := by
-    rw [← conjTranspose_one, ← conjTranspose_sub, ← star_eq_conjTranspose, norm_star]
-    exact hM
-  let adj : Matrix n n ℂ →L[ℝ] Matrix n n ℂ :=
-    (starL' ℝ (A := Matrix n n ℂ)).toContinuousLinearMap
-  have h1 :=
-    (NormedSpace.hasSum_log_of_norm_sub_one_lt_one ℝ hM).map adj.toAddMonoidHom adj.continuous
-  refine h1.unique ((NormedSpace.hasSum_log_of_norm_sub_one_lt_one ℝ hM').congr_fun fun k ↦ ?_)
-  simp [adj, star_eq_conjTranspose]
-
 /-- For `‖M - 1‖ < 2⁻¹` in Frobenius norm, `log M⁻¹ = -log M`. -/
 private theorem log_inv_of_norm_sub_one_lt_half {M : Matrix n n ℂ} (hM : ‖M - 1‖ < 2⁻¹) :
     NormedSpace.log M⁻¹ = -NormedSpace.log M := by
@@ -237,12 +215,7 @@ private theorem log_inv_of_norm_sub_one_lt_half {M : Matrix n n ℂ} (hM : ‖M 
       _ < -Real.log (2⁻¹ : ℝ) := neg_lt_neg (Real.log_lt_log (by norm_num) (by linarith))
       _ = Real.log 2 := by rw [Real.log_inv, neg_neg]
   have hexp_neg : NormedSpace.exp (-NormedSpace.log M) = M⁻¹ := by
-    have hmul : NormedSpace.exp (-NormedSpace.log M) * M = 1 := by
-      have hcomm : Commute (-NormedSpace.log M) (NormedSpace.log M) := (Commute.refl _).neg_left
-      conv_rhs => rw [← NormedSpace.exp_zero (𝔸 := Matrix n n ℂ),
-        ← neg_add_cancel (NormedSpace.log M),
-        Matrix.exp_add_of_commute _ _ hcomm, exp_log_of_norm_sub_one_lt_one h1]
-    exact (Matrix.inv_eq_left_inv hmul).symm
+    rw [Matrix.exp_neg, exp_log_of_norm_sub_one_lt_one h1]
   rw [← hexp_neg, log_exp_of_norm_lt_log_two hlog_lt]
 
 /-- On the open unit Frobenius ball about `1`, `SemiconjBy J A B` passes to logarithms. -/
@@ -291,7 +264,7 @@ theorem log_mem_unitaryLieAlgebraOf (g : Matrix.unitaryGroupOf J)
     calc J * M = (M⁻¹)ᴴ * (Mᴴ * J * M) := by simp only [← Matrix.mul_assoc, hinv, Matrix.one_mul]
       _ = (M⁻¹)ᴴ * J := by rw [hform]
   have hlog := semiconjBy_log_of_norm_sub_one_lt_one hsemi h1 hinv_lt
-  rw [← log_conjTranspose_of_norm_sub_one_lt_one hinv_sub,
+  rw [← star_eq_conjTranspose, ← NormedSpace.star_log, star_eq_conjTranspose,
     log_inv_of_norm_sub_one_lt_half hg, conjTranspose_neg] at hlog
   rw [Matrix.mem_unitaryLieAlgebraOf_iff]
   have hlog' : J * NormedSpace.log M = -(NormedSpace.log M)ᴴ * J := hlog.eq
