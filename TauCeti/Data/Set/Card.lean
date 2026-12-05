@@ -82,8 +82,9 @@ signed counts.
 A sum of signs `±1` over a finite set, read in a ring of characteristic two, is the number of
 elements of the set (`Set.intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one`): modulo two, a
 signed count is a count. Over `ℤ` it is the number of signs `1` minus the number of signs `-1`
-(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is split into the images of
-two sets are counted along that splitting (`Set.ncard_sep_eq_add`).
+(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is the image of another set
+are counted along that correspondence (`Set.ncard_sep_eq`), and those of a set whose image is split
+into the images of two sets along that splitting (`Set.ncard_sep_eq_add`).
 
 A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n`, leaves at least
 `n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
@@ -312,6 +313,25 @@ theorem finsum_mem_eq_ncard_sub_ncard {α : Type*} {s : Set α} (hs : s.Finite)
     Finset.card_filter, Finset.card_filter, Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun x hx ↦ ?_
   rcases hw x (hs.mem_toFinset.1 hx) with h | h <;> simp [h]
+
+/-- **Counting the points of a set along an image.** Let `ι` be injective and the image under `ι`
+of a set `B` be the image of a set `s` under a map `R`, injective on `s`. If a predicate `P` on the
+points of `B` agrees with `Ps` on the corresponding points of `s`, then the points of `B` satisfying
+`P` are as many as the points of `s` satisfying `Ps`. -/
+theorem ncard_sep_eq {Y α γ : Type*} {ι : Y → γ} (hι : Function.Injective ι) {B : Set Y}
+    {R : α → γ} {s : Set α} (hR : InjOn R s) (hB : ι '' B = R '' s) {P : Y → Prop}
+    {Ps : α → Prop} (hPs : ∀ y ∈ B, ∀ c ∈ s, ι y = R c → (P y ↔ Ps c)) :
+    {y ∈ B | P y}.ncard = {c ∈ s | Ps c}.ncard := by
+  have himage : ι '' {y ∈ B | P y} = R '' {c ∈ s | Ps c} := by
+    ext m
+    constructor
+    · rintro ⟨y, ⟨hyB, hyP⟩, rfl⟩
+      obtain ⟨c, hc, hcy⟩ : ι y ∈ R '' s := hB ▸ mem_image_of_mem ι hyB
+      exact ⟨c, ⟨hc, (hPs y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+    · rintro ⟨c, ⟨hc, hcP⟩, rfl⟩
+      obtain ⟨y, hyB, hy⟩ : R c ∈ ι '' B := hB ▸ mem_image_of_mem R hc
+      exact ⟨y, ⟨hyB, (hPs y hyB c hc hy).2 hcP⟩, hy⟩
+  rw [← ncard_image_of_injective _ hι, himage, (hR.mono (sep_subset _ _)).ncard_image]
 
 /-- **Counting the points of a set split into two images.** Let `ι` be injective and the image
 under `ι` of a set `B` be the disjoint union of the images of finite sets `s` and `t` under maps
