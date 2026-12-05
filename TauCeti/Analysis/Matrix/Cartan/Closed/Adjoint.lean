@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Symplectic.Cartan.AdMatrix
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
+public import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
 public import TauCeti.Analysis.Matrix.Polar.GLSymplectic
 public import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Adjoint.Matrix
+public import TauCeti.Geometry.Lie.Subgroup.Symplectic
 public import TauCeti.Topology.Algebra.SymplecticGroup
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
@@ -68,7 +74,20 @@ The generic constructions of the model agree with the direct ones on `Sp(2n, ℝ
   (`TauCeti.FiniteCartanMatrixModel.coe_symplecticAdjoint_cartanHomeomorph_symm_apply_fst`), and
   `exp~ Y` is the positive polar factor `√(Aᵀ A)`, whose logarithm is the symmetric coordinate of
   the direct decomposition (`coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd`, in
-  the namespace `TauCeti.FiniteCartanMatrixModel`).
+  the namespace `TauCeti.FiniteCartanMatrixModel`);
+* **the symmetric coordinate** `Y` itself is `ad X`, for the symmetric coordinate `X` of the
+  direct decomposition `A = realify U * exp X`. The matrix of `Ad(exp X)` in the Cartan-orthonormal
+  basis is the exponential of the matrix of `ad X` (`LieAlgebra.Symplectic.adMatrix`):
+  `Ad(exp X) = exp(ad X)` (`TauCeti.GLSymplectic.coe_adjointMatrix_expOfMemSp`). In coordinates,
+  `ad X` is intertwined with the commutator `Y ↦ X Y - Y X` on all matrices, whose exponential is
+  conjugation by `exp X` (`TauCeti.Lie.exp_continuousCommutator_apply`). For a symmetric `X` the
+  matrix of `ad X` is symmetric, so it lies in `𝔭_H`
+  (`TauCeti.FiniteCartanMatrixModel.adMatrix_mem_hermitianLieSubmodule`), and its lifted
+  exponential is `exp X` (`TauCeti.FiniteCartanMatrixModel.coverExp_symplecticAdjoint_adMatrix`),
+  by the uniqueness of continuous lifts of `t ↦ exp(t ad X)` along `Ad`. Hence
+  `A = k * exp X = k * exp~ (ad X)`, and `Y = ad X`
+  (`coe_symplecticAdjoint_cartanHomeomorph_symm_apply_snd`, in the namespace
+  `TauCeti.FiniteCartanMatrixModel`).
 
 So the adjoint model, whose covering homomorphism has the nontrivial kernel `{±1}`, recovers the
 direct polar decomposition and Cartan involution of `Sp(2n, ℝ)`, and its maximal compact subgroup
@@ -92,12 +111,21 @@ is the realified unitary group of the direct trace-growth proof
   `TauCeti.FiniteCartanMatrixModel.coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd`:
   the Cartan coordinates of `A` in the adjoint model are its orthogonal polar factor and the
   element of `𝔭_H` whose lifted exponential is its positive polar factor `√(Aᵀ A)`.
+* `TauCeti.GLSymplectic.coe_adjointMatrix_expOfMemSp`: `Ad(exp X) = exp(ad X)` as matrices.
+* `TauCeti.FiniteCartanMatrixModel.coverExp_symplecticAdjoint_adMatrix`: for a symmetric `X`, the
+  lifted exponential of `ad X` is `exp X`.
+* `TauCeti.FiniteCartanMatrixModel.coe_symplecticAdjoint_cartanHomeomorph_symm_apply_snd`: the
+  `𝔭_H`-coordinate of `A` in the adjoint model is `ad X` for the symmetric coordinate `X` of the
+  direct Cartan decomposition.
 
 ## References
 
 * Anthony W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Progress in Mathematics
   140, Birkhäuser, 2002, Chapter VI, Sections 1–2 (Cartan involutions and the Cartan decomposition
   through the adjoint representation, Proposition 6.28 and Theorem 6.31).
+* B. C. Hall, *Lie Groups, Lie Algebras, and Representations*, second edition, Graduate Texts in
+  Mathematics 222, Springer, 2015, Chapter 3 (the identity `Ad(exp X) = exp(ad X)` for matrix Lie
+  groups).
 -/
 
 public section
@@ -224,6 +252,69 @@ instance instPathConnectedSpaceRangeAdjointMatrix :
     PathConnectedSpace (adjointMatrix l).range :=
   (adjointMatrix l).rangeRestrict_surjective.pathConnectedSpace
     (continuous_adjointMatrix.subtype_mk _)
+
+/-! ### The adjoint matrix of an exponential -/
+
+open LieAlgebra.Symplectic (adMatrix adMatrix_mulVec_repr) in
+open NormedSpace in
+/-- **`Ad(exp X) = exp(ad X)`**: for `X` in the symplectic Lie algebra `sp l ℝ`, the matrix of
+`Ad(exp X)` in the Cartan-orthonormal basis is the matrix exponential of the matrix of `ad X`
+(`LieAlgebra.Symplectic.adMatrix`). -/
+theorem coe_adjointMatrix_expOfMemSp (X : Matrix (l ⊕ l) (l ⊕ l) ℝ) (hX : X ∈ sp l ℝ) :
+    (adjointMatrix l (expOfMemSp X hX) :
+      Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) =
+      exp (adMatrix l ⟨X, hX⟩) := by
+  -- the exponential of `X` is taken for the `L∞` operator norm on matrices
+  let : NormedRing (Matrix (l ⊕ l) (l ⊕ l) ℝ) := Matrix.linftyOpNormedRing
+  let : NormedAlgebra ℝ (Matrix (l ⊕ l) (l ⊕ l) ℝ) := Matrix.linftyOpNormedAlgebra
+  have : CompleteSpace (Matrix (l ⊕ l) (l ⊕ l) ℝ) := Matrix.linftyOpCompleteSpace
+  -- `A` is `ad X` in the coordinates `e` of `cartanBasis`
+  set e := (cartanBasis l).equivFun
+  set A : (Fin (finrank ℝ (sp l ℝ)) → ℝ) →L[ℝ] (Fin (finrank ℝ (sp l ℝ)) → ℝ) :=
+    LinearMap.toContinuousLinearMap (adMatrix l ⟨X, hX⟩).mulVecLin
+  -- reading coordinates as matrices intertwines `A` with the commutator `Y ↦ X Y - Y X`, so it
+  -- carries `exp A` to conjugation by `exp X`
+  have key (Y : sp l ℝ) : ((e.symm (exp A (e Y)) : sp l ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) =
+      exp X * Y * exp (-X) := by
+    have h := TauCeti.Lie.apply_exp_apply_eq_exp_mul_mul_exp_neg
+      (LinearMap.toContinuousLinearMap ((sp l ℝ).toSubmodule.subtype ∘ₗ e.symm.toLinearMap))
+      (A := A) (x := X) ?_ (e Y)
+    · simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp, Function.comp_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.subtype_apply] at h
+      -- `h` is the goal, with the exponential of `X` read in the `L∞` operator topology
+      exact h
+    · intro v
+      obtain ⟨Y, rfl⟩ := e.surjective v
+      have hA : A (e Y) = e ⁅(⟨X, hX⟩ : sp l ℝ), Y⁆ := adMatrix_mulVec_repr ⟨X, hX⟩ Y
+      simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp, Function.comp_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.subtype_apply, hA]
+      rw [LieSubalgebra.coe_bracket, Ring.lie_def]
+  -- the matrix of `exp A` is the exponential of the matrix `adMatrix X` of `A`
+  have hexp (w : Fin (finrank ℝ (sp l ℝ)) → ℝ) : exp (adMatrix l ⟨X, hX⟩) *ᵥ w = exp A w := by
+    have h := ContinuousLinearMap.toMatrix_exp (Pi.basisFun ℝ (Fin (finrank ℝ (sp l ℝ)))) A
+    rw [LinearMap.toMatrix_eq_toMatrix'] at h
+    simp only [A, LinearMap.coe_toContinuousLinearMap, Matrix.toMatrix'_mulVecLin] at h
+    rw [← h, LinearMap.toMatrix'_mulVec, ContinuousLinearMap.coe_coe]
+  refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
+  obtain ⟨Y, rfl⟩ := e.surjective v
+  rw [Matrix.toLin'_apply', Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVecLin_apply,
+    hexp, coe_adjointMatrix]
+  apply e.symm.injective
+  apply Subtype.ext
+  rw [key]
+  simp [e, LinearMap.toMatrix_mulVec_repr, coe_adjointAction_apply, coe_expOfMemSp,
+    Matrix.exp_neg]
+
+open LieAlgebra.Symplectic (adMatrix) in
+open NormedSpace in
+/-- `Ad(exp (t X)) = exp (t ad X)` as matrices, for `X` in the symplectic Lie algebra. -/
+theorem coe_adjointMatrix_expOfMemSp_smul {X : Matrix (l ⊕ l) (l ⊕ l) ℝ} (hX : X ∈ sp l ℝ)
+    (t : ℝ) :
+    (adjointMatrix l (expOfMemSp (t • X) ((sp l ℝ).toSubmodule.smul_mem t hX)) :
+      Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) =
+      exp (t • adMatrix l ⟨X, hX⟩) := by
+  rw [← map_smul]
+  exact coe_adjointMatrix_expOfMemSp (t • X) _
 
 end TauCeti.GLSymplectic
 
@@ -408,5 +499,73 @@ theorem coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd (A : GLSy
         ((A : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ)) :=
   (symplecticAdjoint_cartanHomeomorph_symm_polar A).2.symm
 
+/-! ### The symmetric coordinate of the adjoint model -/
+
+open LieAlgebra.Symplectic (adMatrix isHermitian_adMatrix)
+
+/-- For a symmetric `X` in the symplectic Lie algebra, the matrix of `ad X` lies in the
+symmetric part `𝔭_H` of the Lie algebra of the adjoint model `H = Ad(Sp(2n, ℝ))`: it is symmetric,
+and `exp(t ad X) = Ad(exp(t X))` lies in `H` for every `t`. -/
+theorem adMatrix_mem_hermitianLieSubmodule {X : Matrix (l ⊕ l) (l ⊕ l) ℝ} (hX : X ∈ sp l ℝ)
+    (hXh : X.IsHermitian) :
+    adMatrix l ⟨X, hX⟩ ∈ (symplecticAdjoint l).H.hermitianLieSubmodule := by
+  -- the size `(symplecticAdjoint l).N` of the model is `finrank ℝ (sp l ℝ)` by definition, so the
+  -- membership is applied, not rewritten
+  refine (Subgroup.mem_hermitianLieSubmodule_iff (symplecticAdjoint l).isClosed).2
+    ⟨isHermitian_adMatrix hXh, fun t ↦ ⟨adjointMatrix l (expOfMemSp (t • X)
+      ((sp l ℝ).toSubmodule.smul_mem t hX)), ⟨_, rfl⟩, ?_⟩⟩
+  exact coe_adjointMatrix_expOfMemSp_smul hX t
+
+/-- **The lifted exponential of `ad X` is `exp X`**: for a symmetric `X` in the symplectic Lie
+algebra, the lift `exp~` of the exponential of `𝔭_H` along `Ad` in the adjoint model sends the
+matrix of `ad X` to `exp X`. -/
+theorem coverExp_symplecticAdjoint_adMatrix {X : Matrix (l ⊕ l) (l ⊕ l) ℝ} (hX : X ∈ sp l ℝ)
+    (hXh : X.IsHermitian) :
+    (symplecticAdjoint l).coverExp ⟨adMatrix l ⟨X, hX⟩, adMatrix_mem_hermitianLieSubmodule hX hXh⟩ =
+      expOfMemSp X hX := by
+  set Y : (symplecticAdjoint l).H.hermitianLieSubmodule :=
+    ⟨adMatrix l ⟨X, hX⟩, adMatrix_mem_hermitianLieSubmodule hX hXh⟩
+  -- `t ↦ exp~ (t Y)` and `t ↦ exp (t X)` are continuous lifts of `t ↦ exp (t ad X)` along `Ad`,
+  -- equal at `t = 0`
+  have h := (symplecticAdjoint l).isCoveringMap.eq_of_comp_eq
+    (g₁ := fun t : ℝ ↦ (symplecticAdjoint l).coverExp (t • Y))
+    (g₂ := fun t : ℝ ↦ expOfMemSp (t • X) ((sp l ℝ).toSubmodule.smul_mem t hX))
+    ((symplecticAdjoint l).continuous_coverExp.comp (continuous_id.smul continuous_const))
+    (continuous_expOfMemSp (continuous_id.smul continuous_const) _) ?_ 0 (by
+      refine Subtype.ext (Units.ext ?_)
+      simp)
+  · simpa using congrFun h 1
+  · funext t
+    refine Subtype.ext (Units.ext ?_)
+    rw [Function.comp_apply, Function.comp_apply, val_map_coverExp, coe_π_symplecticAdjoint_apply]
+    -- the size `(symplecticAdjoint l).N` of the model is `finrank ℝ (sp l ℝ)` by definition
+    exact (coe_adjointMatrix_expOfMemSp_smul hX t).symm
+
+/-- **The symmetric coordinate of the adjoint model is `ad` of the direct one**: in the Cartan
+decomposition `K × 𝔭_H ≃ₜ Sp(2n, ℝ)` of `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint`, the
+`𝔭_H`-coordinate of `A` is the matrix of `ad X` for the symmetric coordinate `X` of the direct
+Cartan decomposition `A = realify U * exp X` (`TauCeti.GLSymplectic.cartanHomeomorph`). -/
+theorem coe_symplecticAdjoint_cartanHomeomorph_symm_apply_snd (A : GLSymplectic l ℝ) :
+    (((symplecticAdjoint l).cartanHomeomorph.symm A).2 :
+      Matrix (Fin (symplecticAdjoint l).N) (Fin (symplecticAdjoint l).N) ℝ) =
+      adMatrix l ⟨(((GLSymplectic.cartanHomeomorph l).symm A).2 : Matrix (l ⊕ l) (l ⊕ l) ℝ),
+        ((GLSymplectic.cartanHomeomorph l).symm A).2.property⟩ := by
+  set p := (GLSymplectic.cartanHomeomorph l).symm A with hp
+  have hXh : ((p.2 : selfAdjoint (Matrix (l ⊕ l) (l ⊕ l) ℝ)) :
+      Matrix (l ⊕ l) (l ⊕ l) ℝ).IsHermitian :=
+    Matrix.isHermitian_iff_isSelfAdjoint.2 (p.2 : selfAdjoint (Matrix (l ⊕ l) (l ⊕ l) ℝ)).property
+  suffices h : (symplecticAdjoint l).cartanHomeomorph.symm A =
+      (((symplecticAdjoint l).cartanHomeomorph.symm A).1,
+        ⟨adMatrix l ⟨_, p.2.property⟩, adMatrix_mem_hermitianLieSubmodule p.2.property hXh⟩) by
+    rw [h]
+  -- `A = k * exp X` with `k` its orthogonal polar factor, which is the compact coordinate
+  rw [Homeomorph.symm_apply_eq, cartanHomeomorph_apply,
+    coverExp_symplecticAdjoint_adMatrix p.2.property hXh,
+    coe_symplecticAdjoint_cartanHomeomorph_symm_apply_fst]
+  have hA : GLSymplectic.cartanHomeomorph l p = A := by rw [hp, Homeomorph.apply_symm_apply]
+  refine Subtype.ext (Units.ext ?_)
+  simp only [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_inclusion, coe_polarUnitary,
+    coe_expOfMemSp, ← realify_cartanHomeomorph_symm_apply_fst, ← hp]
+  exact hA ▸ GLSymplectic.val_cartanHomeomorph_apply p
 
 end TauCeti.FiniteCartanMatrixModel
