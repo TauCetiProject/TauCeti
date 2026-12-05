@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.Unitary.Special
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
@@ -53,6 +54,13 @@ first-order deformations of `x` inside the relation set, therefore has real dime
 the space of first-order deformations (the Zariski tangent space) of the framed representation
 variety at a point with trivial trace-free infinitesimal stabilizer.
 
+At an arbitrary tuple the annihilator statement holds on the real forms too: an element `Y` of
+`𝔰𝔲(r)` is orthogonal, for the invariant inner product `⟪X, Y⟫ = Re tr(X Yᴴ)`, to every value of
+the restricted map exactly when it commutes with every `Aⱼ` and `Bⱼ`
+(`TauCeti.forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff`). The
+resulting dimension of the kernel at a tuple with nonzero centralizer is computed in
+`TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.Deformation`.
+
 ## Main definitions
 
 * `TauCeti.commutatorPrefix`: the ordered product of the first `j` commutators of a tuple.
@@ -69,6 +77,9 @@ variety at a point with trivial trace-free infinitesimal stabilizer.
 * `TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`,
   `TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`: there, the linearized
   relation on `𝔰𝔲(r)^{2g}` is onto `𝔰𝔲(r)`, with kernel of dimension `(2g - 1)(r² - 1)`.
+* `TauCeti.forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff`: the
+  orthogonal complement in `𝔰𝔲(r)` of the image of the linearized relation on `𝔰𝔲(r)^{2g}` is the
+  trace-free commutant of the entries of `x`.
 
 ## References
 
@@ -527,6 +538,54 @@ theorem commutatorProductLinearizationSpecialUnitary_surjective
   dsimp only
   rw [commutatorProductLinearization_suPart, hv]
   exact skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra Z)
+
+/-- For `Y ∈ 𝔰𝔲(r)` and any matrix `N`, the invariant inner product of the skew-Hermitian part of
+`N` with `Y` is `-Re tr (Y N)`. -/
+private theorem reTraceForm_skewAdjointPart (Y : specialUnitaryLieAlgebra (Fin r))
+    (N : Matrix (Fin r) (Fin r) ℂ) :
+    reTraceForm ℂ (Fin r) (Fin r) (skewAdjointPart ℝ N : Matrix (Fin r) (Fin r) ℂ) Y =
+      -((Y : Matrix (Fin r) (Fin r) ℂ) * N).trace.re := by
+  have htr : (star N * (Y : Matrix (Fin r) (Fin r) ℂ)).trace =
+      -star (((Y : Matrix (Fin r) (Fin r) ℂ) * N).trace) := by
+    rw [← Matrix.trace_conjTranspose, conjTranspose_mul, conjTranspose_coe_specialUnitaryLieAlgebra,
+      Matrix.mul_neg, trace_neg, neg_neg, star_eq_conjTranspose]
+  rw [reTraceForm_apply, skewAdjointPart_apply_coe, conjTranspose_coe_specialUnitaryLieAlgebra,
+    Matrix.mul_neg, Matrix.smul_mul, Matrix.sub_mul, trace_neg, trace_smul, trace_sub, htr,
+    trace_mul_comm N]
+  simp only [map_neg, RCLike.re_to_complex, Complex.real_smul, Complex.re_ofReal_mul,
+    Complex.star_def, sub_neg_eq_add, Complex.add_re, Complex.conj_re, invOf_eq_inv]
+  ring
+
+/-- **The annihilator of the linearized relation on `𝔰𝔲(r)`.** An element `Y` of `𝔰𝔲(r)` is
+orthogonal, for the invariant inner product `⟪X, Y⟫ = Re tr(X Yᴴ)`, to every value of the
+linearized relation on `𝔰𝔲(r)^{2g}` exactly when it commutes with every entry of `x`. This is the
+real form of `TauCeti.forall_trace_mul_commutatorProductLinearization_eq_zero_iff`. -/
+theorem forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (Y : specialUnitaryLieAlgebra (Fin r)) :
+    (∀ w, (specialUnitaryLieAlgebra (Fin r)).reTraceForm
+        (commutatorProductLinearizationSpecialUnitary x w) Y = 0) ↔
+      ∀ j, Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+        Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).2 : Matrix (Fin r) (Fin r) ℂ) := by
+  rw [← forall_trace_mul_commutatorProductLinearization_eq_zero_iff]
+  -- On the value `L (su v)` the inner product with `Y` is `-Re tr (Y L v)`.
+  have hsu (v : Fin g → Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) :
+      (specialUnitaryLieAlgebra (Fin r)).reTraceForm (commutatorProductLinearizationSpecialUnitary x
+        fun j ↦ (specialUnitaryPart (Fin r) (v j).1, specialUnitaryPart (Fin r) (v j).2)) Y =
+        -((Y : Matrix (Fin r) (Fin r) ℂ) * commutatorProductLinearization x v).trace.re := by
+    rw [LieSubalgebra.reTraceForm_apply, coe_commutatorProductLinearizationSpecialUnitary_apply,
+      commutatorProductLinearization_suPart, reTraceForm_skewAdjointPart]
+  refine ⟨fun h v ↦ ?_, fun h w ↦ ?_⟩
+  · -- Testing against `su v` and `su (i v)` kills the real and imaginary parts of `tr (Y L v)`.
+    have hre := hsu v
+    have him := hsu (Complex.I • v)
+    rw [h, eq_comm, neg_eq_zero] at hre him
+    rw [map_smul, Matrix.mul_smul, trace_smul, smul_eq_mul, Complex.mul_re, Complex.I_re,
+      Complex.I_im, zero_mul, one_mul, zero_sub, neg_eq_zero] at him
+    exact Complex.ext hre him
+  · rw [LieSubalgebra.reTraceForm_apply, reTraceForm_apply,
+      conjTranspose_coe_specialUnitaryLieAlgebra, Matrix.mul_neg, trace_neg, trace_mul_comm,
+      coe_commutatorProductLinearizationSpecialUnitary_apply, h, neg_zero, map_zero]
 
 /-- **Dimension of the linearized relation set.** At a tuple `x` whose trace-free centralizer
 vanishes, for instance a point of the coprime twisted relation set
