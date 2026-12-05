@@ -61,8 +61,6 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
-* `Fin.finRotate_finProdFinEquiv`: rotating `Fin (r * f)`, read as `r` blocks of length `f`,
-  rotates within a block and moves to the next block after its last index.
 * `Fin.finRotate_ofNat`: reading natural times modulo `k`, `finRotate k` moves to the next time;
   `Fin.image_range_ofNat_eq_image_univ`: at least `k` consecutive times visit every entry of a
   tuple of length `k`.
@@ -526,28 +524,6 @@ theorem finCongr_finRotate {m n : ℕ} (i : Fin m) (h : m = n) :
     finCongr h (finRotate m i) = finRotate n (finCongr h i) := by
   subst h
   rfl
-
-/-- The cyclic successor of the position `j + f * k` in `Fin (r * f)`: the position
-`(j + 1) + f * k` inside a block of length `f`, and `0 + f * (k + 1)` after its end. -/
-theorem finRotate_finProdFinEquiv {r f : ℕ} (k : Fin r) (j : Fin f) :
-    finRotate (r * f) (finProdFinEquiv (k, j)) =
-      finProdFinEquiv (if (j : ℕ) + 1 = f then finRotate r k else k, finRotate f j) := by
-  apply Fin.ext
-  have hk := k.isLt
-  have hj := j.isLt
-  have hle : f * k + f ≤ f * r := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left f hk
-  simp only [coe_finRotate_eq_ite, finProdFinEquiv_apply_val, Nat.mul_comm r f]
-  by_cases hj1 : (j : ℕ) + 1 = f
-  · by_cases hk1 : (k : ℕ) + 1 = r
-    · have hr : f * r = f * k + f := by rw [← Nat.mul_succ]; congr 1; omega
-      simp only [hj1, hk1, ↓reduceIte, coe_finRotate_eq_ite]
-      split_ifs <;> omega
-    · have hlt : f * k + f < f * r := by
-        rw [← Nat.mul_succ]; exact Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-      simp only [hj1, hk1, ↓reduceIte, coe_finRotate_eq_ite, Nat.mul_succ]
-      split_ifs <;> omega
-  · simp only [hj1, ↓reduceIte]
-    split_ifs <;> omega
 
 /-- Reading the times `i : ℕ` modulo `k`, the cyclic successor `finRotate k` of the index at time
 `i` is the index at time `i + 1`. -/

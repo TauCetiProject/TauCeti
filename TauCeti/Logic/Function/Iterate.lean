@@ -15,9 +15,10 @@ This file records `Function.iterate_two`, which writes the second iterate `f^[2]
 criterion for simulating the iterates of one function by another, and
 `Function.LeftInverse.iterate_iterate_of_le` and `Function.LeftInverse.iterate_iterate_of_ge`,
 which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it inverts, and `j`
-steps of a map against `n ≥ j` steps of its left inverse. For a self-equivalence `e`,
-`Equiv.iterate_apply_iterate_symm_apply` and `Equiv.iterate_symm_apply_iterate_apply` cancel `n`
-steps of `e` against `n` steps of `e.symm`.
+steps of a map against `n ≥ j` steps of its left inverse, and
+`Function.iterate_comp_right_apply`, which computes the iterates of precomposition with a map.
+For a self-equivalence `e`, `Equiv.iterate_apply_iterate_symm_apply` and
+`Equiv.iterate_symm_apply_iterate_apply` cancel `n` steps of `e` against `n` steps of `e.symm`.
 
 Read `f : α → α` and `g : β → β` as the one-step transitions of two discrete-time systems and
 `Φ : α → β` as a translation of the states of the first into states of the second. Say that `g`
@@ -39,6 +40,8 @@ single steps have to be inspected, and the lengths of the stretches never have t
   `f` is a left inverse of `g`.
 * `Function.LeftInverse.iterate_iterate_of_ge`: `f^[n] (g^[j] x) = f^[n - j] x` for `j ≤ n` when
   `f` is a left inverse of `g`.
+* `Function.iterate_comp_right_apply`: the iterates of precomposition with `f` are precomposition
+  with the iterates of `f`.
 * `Equiv.iterate_apply_iterate_symm_apply`, `Equiv.iterate_symm_apply_iterate_apply`: the
   iterates of a self-equivalence and of its inverse cancel.
 -/
@@ -78,6 +81,13 @@ theorem LeftInverse.iterate_iterate_of_ge {α : Type*} {f g : α → α} (h : Le
     {j n : ℕ} (hj : j ≤ n) (x : α) : f^[n] (g^[j] x) = f^[n - j] x := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
   rw [Nat.add_sub_cancel_left, Nat.add_comm, iterate_add_apply, h.iterate j]
+
+/-- The iterates of precomposition with `f` are precomposition with the iterates of `f`. -/
+theorem iterate_comp_right_apply {α β : Type*} (f : α → α) (n : ℕ) (x : α → β) :
+    (fun y : α → β ↦ y ∘ f)^[n] x = x ∘ f^[n] := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [iterate_succ_apply', ih, iterate_succ, comp_assoc]
 
 end Function
 

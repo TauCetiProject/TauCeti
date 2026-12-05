@@ -133,8 +133,8 @@ open scoped RealInnerProductSpace in
 every additive Haar measure. -/
 theorem measurePreserving_transvectionL (μ : Measure E) [μ.IsAddHaarMeasure] {ν s : E}
     (h : ⟪ν, s⟫ = 0) : MeasurePreserving (transvectionL ν s) μ μ := by
-  simpa using ContinuousAffineMap.measurePreserving_of_abs_det_eq_one μ
-    (transvectionL ν s).toContinuousAffineMap (by simp [h])
+  simpa using (ContinuousAffineMap.measurePreserving_iff_abs_det_eq_one μ
+    (transvectionL ν s).toContinuousAffineMap).2 (by simp [h])
 
 omit [FiniteDimensional ℝ E] in
 open scoped RealInnerProductSpace in

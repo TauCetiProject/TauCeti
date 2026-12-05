@@ -11,6 +11,8 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.RingTheory.DedekindDomain.Different
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # Totally positive elements of a number field
@@ -43,6 +45,11 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `NumberField.isTotallyPositive_intCast` its integer special case.
 * `NumberField.not_isTotallyPositive_iff_exists_lt_zero`: a nonzero element is not totally
   positive exactly when it is negative at some real place.
+* `NumberField.IsTotallyPositive.sum_mul_pos`: in a totally real field, a totally positive
+  element pairs positively with every nonzero vector of nonnegative weights on the infinite places,
+  and `NumberField.IsTotallyPositive.one_le_trace_mul_of_mem_traceDual`: it pairs to at least `1`
+  under the trace with every nonzero, totally nonnegative element of the trace dual of a lattice
+  containing it.
 * `NumberField.totallyPositiveUnits`: the subgroup of totally positive units of `Kˣ` (the
   kernel of the unit signature map), with `sq_mem_totallyPositiveUnits`. For a totally complex field
   it is everything (`totallyPositiveUnits_eq_top`), since total positivity is then vacuous
@@ -141,6 +148,39 @@ theorem not_isTotallyPositive_iff_exists_lt_zero {x : K} (hx : x ≠ 0) :
       ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw x < 0 := by
   simp only [isTotallyPositive_iff, not_forall, not_lt]
   exact exists_congr fun w ↦ exists_congr fun hw ↦ ((map_ne_zero _).mpr hx).le_iff_lt
+
+/-- In a totally real field, a totally positive element pairs positively with every nonzero vector
+`v` of nonnegative weights on the infinite places: `0 < ∑_w τ_w(x) v_w`, where `τ_w` is the real
+embedding at `w`. The hypothesis `v ≠ 0` is needed, since `v = 0` gives the pairing `0`. -/
+theorem IsTotallyPositive.sum_mul_pos [NumberField K] [IsTotallyReal K] {x : K}
+    (hx : IsTotallyPositive x) {v : InfinitePlace K → ℝ} (hv : 0 ≤ v) (hv₀ : v ≠ 0) :
+    0 < ∑ w, embedding_of_isReal (IsTotallyReal.isReal w) x * v w := by
+  obtain ⟨w, hw⟩ := Function.ne_iff.mp hv₀
+  exact Finset.sum_pos' (fun w _ ↦ mul_nonneg (hx w _).le (hv w))
+    ⟨w, Finset.mem_univ w, mul_pos (hx w _) ((hv w).lt_of_ne' hw)⟩
+
+/-- **Totally positive elements are positive on integral rays of the trace dual.** Let `A ⊆ K` be
+an additive subgroup, such as the character lattice of a cusp, and let `v ≠ 0` lie in its trace dual
+`{x | Tr_{K/ℚ}(x a) ∈ ℤ for all a ∈ A}`, such as the cocharacter lattice, with `v` nonnegative at
+every real place, as is the generator of a ray of a cusp fan. For every totally positive `ξ ∈ A`
+the trace pairing `Tr_{K/ℚ}(ξ v)` is a positive integer, so it is at least `1`. -/
+theorem IsTotallyPositive.one_le_trace_mul_of_mem_traceDual [NumberField K] [IsTotallyReal K]
+    {A : Submodule ℤ K} {ξ v : K} (hξ : IsTotallyPositive ξ) (hξA : ξ ∈ A)
+    (hvA : v ∈ Submodule.traceDual ℤ ℚ A) (hv₀ : v ≠ 0)
+    (hv : ∀ w : InfinitePlace K, 0 ≤ embedding_of_isReal (IsTotallyReal.isReal w) v) :
+    1 ≤ Algebra.trace ℚ K (ξ * v) := by
+  obtain ⟨k, hk⟩ := Submodule.mem_traceDual.mp hvA ξ hξA
+  rw [algebraMap_int_eq, eq_intCast, Algebra.traceForm_apply, mul_comm] at hk
+  -- Over the real places the trace is the pairing of `ξ` with the weights `τ_w(v)`.
+  have hv' : (fun w : InfinitePlace K ↦ embedding_of_isReal (IsTotallyReal.isReal w) v) ≠ 0 := by
+    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+    exact Function.ne_iff.mpr ⟨w, (map_ne_zero _).mpr hv₀⟩
+  have hpos := hξ.sum_mul_pos hv hv'
+  simp_rw [← map_mul, TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace,
+    ← hk] at hpos
+  have hk₀ : 0 < k := by exact_mod_cast hpos
+  rw [← hk]
+  exact_mod_cast (show 1 ≤ k by omega)
 
 /-- The subgroup of **totally positive units** of `Kˣ`: the intersection, over the real infinite
 places `w`, of the preimages of the positive units of `ℝ` under the real embedding `w`. It is the
