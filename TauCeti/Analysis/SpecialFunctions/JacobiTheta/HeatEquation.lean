@@ -24,6 +24,10 @@ The functions `θ₁` and `θ₂` carry the multiplier `e^{iz + iπτ/4}` and th
 argument; both are instances of `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`, which satisfies the same
 equation for all complex `b` and `c`.
 
+The equations are stated for `τ.im ≠ 0`: for `τ.im < 0` all these functions are Mathlib's junk
+value `0` near `τ`, so both sides vanish, while on the real axis `σ ↦ θ(0, σ)` is not even
+continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
+
 ## Main results
 
 * `TauCeti.hasDerivAt_jacobiTheta₂_snd`: the heat equation for `jacobiTheta₂`.
@@ -49,9 +53,11 @@ open scoped Real
 namespace TauCeti
 
 /-- The Fréchet derivative of `jacobiTheta₂` in the direction `(1, 0)` is the `z`-derivative
-`jacobiTheta₂'`. -/
-theorem jacobiTheta₂_fderiv_apply_one_zero (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+`jacobiTheta₂'` (for `τ.im ≤ 0` both are `0`). -/
+theorem jacobiTheta₂_fderiv_apply_one_zero (z τ : ℂ) :
     jacobiTheta₂_fderiv z τ (1, 0) = jacobiTheta₂' z τ := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiTheta₂'_undef _ hτ, jacobiTheta₂_fderiv_undef _ hτ]
   have h := ((hasFDerivAt_jacobiTheta₂ z hτ).comp z (hasFDerivAt_prodMk_left z τ)).hasDerivAt
   simpa using h.unique (hasDerivAt_jacobiTheta₂_fst z hτ)
 
@@ -80,9 +86,11 @@ theorem hasSum_deriv_jacobiTheta₂' (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
   exact hd.deriv.symm
 
 /-- The derivative of `jacobiTheta₂` in `τ`, its Fréchet derivative in the direction `(0, 1)`, is
-`(4πi)⁻¹` times its second derivative in `z`. -/
-theorem jacobiTheta₂_fderiv_apply_zero_one (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+`(4πi)⁻¹` times its second derivative in `z` (for `τ.im ≤ 0` both are `0`). -/
+theorem jacobiTheta₂_fderiv_apply_zero_one (z τ : ℂ) :
     jacobiTheta₂_fderiv z τ (0, 1) = (4 * π * I)⁻¹ * deriv (jacobiTheta₂' · τ) z := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiTheta₂'_undef _ hτ, jacobiTheta₂_fderiv_undef _ hτ]
   have h := (ContinuousLinearMap.apply ℂ ℂ ((0 : ℂ), (1 : ℂ))).hasSum
     (hasSum_jacobiTheta₂_term_fderiv z hτ)
   refine h.unique (((hasSum_deriv_jacobiTheta₂' z hτ).mul_left (4 * π * I)⁻¹).congr_fun
@@ -93,51 +101,72 @@ theorem jacobiTheta₂_fderiv_apply_zero_one (z : ℂ) {τ : ℂ} (hτ : 0 < τ.
   field_simp
   linear_combination (4 * (n : ℂ) ^ 2) * I_sq
 
-/-- For `0 < τ.im`, the `z`-derivative of `jacobiTheta₂ · τ` is `jacobiTheta₂' · τ`, as
-functions. -/
-theorem deriv_jacobiTheta₂_fst {τ : ℂ} (hτ : 0 < τ.im) :
-    deriv (jacobiTheta₂ · τ) = (jacobiTheta₂' · τ) :=
-  funext fun z => (hasDerivAt_jacobiTheta₂_fst z hτ).deriv
+/-- The `z`-derivative of `jacobiTheta₂ · τ` is `jacobiTheta₂' · τ`, as functions (for
+`τ.im ≤ 0` both are `0`). -/
+theorem deriv_jacobiTheta₂_fst (τ : ℂ) :
+    deriv (jacobiTheta₂ · τ) = (jacobiTheta₂' · τ) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · ext z
+    simp [jacobiTheta₂_undef _ hτ, jacobiTheta₂'_undef _ hτ]
+  exact funext fun z => (hasDerivAt_jacobiTheta₂_fst z hτ).deriv
 
-/-- Differentiability of `jacobiTheta₂' z τ` in `z`, for fixed `τ` with `0 < τ.im`. -/
-theorem differentiableAt_jacobiTheta₂'_fst (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+/-- Differentiability of `jacobiTheta₂' z τ` in `z`, for fixed `τ`. -/
+theorem differentiableAt_jacobiTheta₂'_fst (z τ : ℂ) :
     DifferentiableAt ℂ (jacobiTheta₂' · τ) z := by
-  rw [← deriv_jacobiTheta₂_fst hτ]
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiTheta₂'_undef _ hτ]
+  rw [← deriv_jacobiTheta₂_fst τ]
   exact ((DifferentiableOn.deriv (f := (jacobiTheta₂ · τ))
     (fun w _ => (differentiableAt_jacobiTheta₂_fst w hτ).differentiableWithinAt) isOpen_univ) z
       (Set.mem_univ z)).differentiableAt Filter.univ_mem
 
-/-- **The heat equation for `jacobiTheta₂`**: for `0 < τ.im`,
-`∂θ/∂τ (z, τ) = (4πi)⁻¹ ∂²θ/∂z² (z, τ)`. -/
-theorem hasDerivAt_jacobiTheta₂_snd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+/-- **The heat equation for `jacobiTheta₂`**: for `τ.im ≠ 0`,
+`∂θ/∂τ (z, τ) = (4πi)⁻¹ ∂²θ/∂z² (z, τ)`; for `τ.im < 0` both sides are `0`. -/
+theorem hasDerivAt_jacobiTheta₂_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (jacobiTheta₂ z) ((4 * π * I)⁻¹ * deriv^[2] (jacobiTheta₂ · τ) z) τ := by
+  rcases hτ.lt_or_gt with hτ | hτ
+  · -- below the real axis both sides vanish
+    have h0 : (jacobiTheta₂ · τ) = 0 := funext fun w => jacobiTheta₂_undef w hτ.le
+    rw [h0]
+    refine ((hasDerivAt_const τ (0 : ℂ)).congr_of_eventuallyEq ?_).congr_deriv (by simp)
+    filter_upwards [(isOpen_lt continuous_im continuous_const).mem_nhds hτ] with σ hσ
+    exact jacobiTheta₂_undef z hσ.le
   have h := ((hasFDerivAt_jacobiTheta₂ z hτ).comp τ (hasFDerivAt_prodMk_right z τ)).hasDerivAt
-  rw [Function.iterate_succ_apply', Function.iterate_one, deriv_jacobiTheta₂_fst hτ,
-    ← jacobiTheta₂_fderiv_apply_zero_one z hτ]
+  rw [Function.iterate_succ_apply', Function.iterate_one, deriv_jacobiTheta₂_fst τ,
+    ← jacobiTheta₂_fderiv_apply_zero_one z τ]
   exact h
 
 /-- The derivative in `τ` of `jacobiTheta₂ (w + bτ) τ`, along the direction `(b, 1)`: it is
-`b θ'(w + bτ, τ) + (4πi)⁻¹ θ''(w + bτ, τ)`, with `'` the derivative in the first variable. -/
-theorem hasDerivAt_jacobiTheta₂_add_mul_snd (w b : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+`b θ'(w + bτ, τ) + (4πi)⁻¹ θ''(w + bτ, τ)`, with `'` the derivative in the first variable, for
+`τ.im ≠ 0` (for `τ.im < 0` both sides are `0`). -/
+theorem hasDerivAt_jacobiTheta₂_add_mul_snd (w b : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ => jacobiTheta₂ (w + b * σ) σ)
       (b * jacobiTheta₂' (w + b * τ) τ + (4 * π * I)⁻¹ * deriv (jacobiTheta₂' · τ) (w + b * τ))
       τ := by
+  rcases hτ.lt_or_gt with hτ | hτ
+  · -- below the real axis both sides vanish
+    refine ((hasDerivAt_const τ (0 : ℂ)).congr_of_eventuallyEq ?_).congr_deriv
+      (by simp [jacobiTheta₂'_undef _ hτ.le])
+    filter_upwards [(isOpen_lt continuous_im continuous_const).mem_nhds hτ] with σ hσ
+    exact jacobiTheta₂_undef _ hσ.le
   have hg : HasDerivAt (fun σ : ℂ => (w + b * σ, σ)) ((b * 1 : ℂ), (1 : ℂ)) τ :=
     HasDerivAt.prodMk (((hasDerivAt_id τ).const_mul b).const_add w) (hasDerivAt_id τ)
   refine ((hasFDerivAt_jacobiTheta₂ (w + b * τ) hτ).comp_hasDerivAt
     (f := fun σ : ℂ => (w + b * σ, σ)) τ hg).congr_deriv ?_
   rw [show ((b * 1 : ℂ), (1 : ℂ)) = b • ((1 : ℂ), (0 : ℂ)) + ((0 : ℂ), (1 : ℂ)) by
-    ext <;> simp, map_add, map_smul, jacobiTheta₂_fderiv_apply_one_zero _ hτ, smul_eq_mul,
-    jacobiTheta₂_fderiv_apply_zero_one _ hτ]
+    ext <;> simp, map_add, map_smul, jacobiTheta₂_fderiv_apply_one_zero, smul_eq_mul,
+    jacobiTheta₂_fderiv_apply_zero_one]
 
 /-- The second `z`-derivative of `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`. -/
-private theorem iterate_deriv_two_cexp_mul_jacobiTheta₂ (b c z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+private theorem iterate_deriv_two_cexp_mul_jacobiTheta₂ (b c z τ : ℂ) :
     deriv^[2] (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
         jacobiTheta₂ (w / π + c + b * τ) τ) z =
       cexp (2 * I * b * z + π * I * b ^ 2 * τ) *
         ((2 * I * b) ^ 2 * jacobiTheta₂ (z / π + c + b * τ) τ +
           4 * I * b * (π : ℂ)⁻¹ * jacobiTheta₂' (z / π + c + b * τ) τ +
             (π : ℂ)⁻¹ ^ 2 * deriv (jacobiTheta₂' · τ) (z / π + c + b * τ)) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiTheta₂_undef _ hτ, jacobiTheta₂'_undef _ hτ]
   have hE (w : ℂ) : HasDerivAt (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ))
       (2 * I * b * cexp (2 * I * b * w + π * I * b ^ 2 * τ)) w := by
     refine (((hasDerivAt_id w).const_mul (2 * I * b)).add_const (π * I * b ^ 2 * τ)).cexp
@@ -151,7 +180,7 @@ private theorem iterate_deriv_two_cexp_mul_jacobiTheta₂ (b c z : ℂ) {τ : �
     (hasDerivAt_jacobiTheta₂_fst _ hτ).comp w (hu w)
   have hθ' (w : ℂ) : HasDerivAt (fun w => jacobiTheta₂' (w / π + c + b * τ) τ)
       (deriv (jacobiTheta₂' · τ) (w / π + c + b * τ) * (π : ℂ)⁻¹) w :=
-    (differentiableAt_jacobiTheta₂'_fst _ hτ).hasDerivAt.comp w (hu w)
+    (differentiableAt_jacobiTheta₂'_fst _ τ).hasDerivAt.comp w (hu w)
   have hD : deriv (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
       jacobiTheta₂ (w / π + c + b * τ) τ) = fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
         (2 * I * b * jacobiTheta₂ (w / π + c + b * τ) τ +
@@ -174,15 +203,6 @@ theorem hasDerivAt_cexp_mul_jacobiTheta₂_snd (b c z : ℂ) {τ : ℂ} (hτ : �
         jacobiTheta₂ (z / π + c + b * σ) σ)
       (-(I * π / 4) * deriv^[2] (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
         jacobiTheta₂ (w / π + c + b * τ) τ) z) τ := by
-  rcases hτ.lt_or_gt with hneg | hpos
-  · -- below the real axis both sides vanish
-    have h0 : (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
-        jacobiTheta₂ (w / π + c + b * τ) τ) = 0 :=
-      funext fun w => by simp [jacobiTheta₂_undef _ hneg.le]
-    rw [h0]
-    refine ((hasDerivAt_const τ (0 : ℂ)).congr_of_eventuallyEq ?_).congr_deriv (by simp)
-    filter_upwards [(isOpen_lt continuous_im continuous_const).mem_nhds hneg] with σ hσ
-    simp [jacobiTheta₂_undef _ (le_of_lt hσ)]
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have hEτ : HasDerivAt (fun σ => cexp (2 * I * b * z + π * I * b ^ 2 * σ))
       (π * I * b ^ 2 * cexp (2 * I * b * z + π * I * b ^ 2 * τ)) τ := by
@@ -190,8 +210,8 @@ theorem hasDerivAt_cexp_mul_jacobiTheta₂_snd (b c z : ℂ) {τ : ℂ} (hτ : �
       |>.congr_deriv ?_
     simp only [id_eq, mul_one]
     ring
-  rw [iterate_deriv_two_cexp_mul_jacobiTheta₂ b c z hpos]
-  refine (hEτ.mul (hasDerivAt_jacobiTheta₂_add_mul_snd (z / π + c) b hpos)).congr_deriv ?_
+  rw [iterate_deriv_two_cexp_mul_jacobiTheta₂ b c z τ]
+  refine (hEτ.mul (hasDerivAt_jacobiTheta₂_add_mul_snd (z / π + c) b hτ)).congr_deriv ?_
   generalize jacobiTheta₂ (z / π + c + b * τ) τ = A
   generalize jacobiTheta₂' (z / π + c + b * τ) τ = B
   generalize deriv (jacobiTheta₂' · τ) (z / π + c + b * τ) = C
@@ -200,20 +220,20 @@ theorem hasDerivAt_cexp_mul_jacobiTheta₂_snd (b c z : ℂ) {τ : ℂ} (hτ : �
   linear_combination (π * b ^ 2 * E * A * I + b * E * B) * I_sq +
     (b * E * B * I ^ 2 + I / 4 * E * C * (π : ℂ)⁻¹) * mul_inv_cancel₀ hπ
 
-/-- **The heat equation for `θ₃`** (DLMF 20.13.1): for `0 < τ.im`,
+/-- **The heat equation for `θ₃`** (DLMF 20.13.1): for `τ.im ≠ 0`,
 `∂θ₃/∂τ (z|τ) = -(iπ/4) ∂²θ₃/∂z² (z|τ)`. -/
-theorem hasDerivAt_jacobiThetaThree_snd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+theorem hasDerivAt_jacobiThetaThree_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaThree z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaThree w τ) z) τ := by
-  simpa [jacobiThetaThree_def] using hasDerivAt_cexp_mul_jacobiTheta₂_snd 0 0 z hτ.ne'
+  simpa [jacobiThetaThree_def] using hasDerivAt_cexp_mul_jacobiTheta₂_snd 0 0 z hτ
 
-/-- **The heat equation for `θ₄`** (DLMF 20.13.1): for `0 < τ.im`,
+/-- **The heat equation for `θ₄`** (DLMF 20.13.1): for `τ.im ≠ 0`,
 `∂θ₄/∂τ (z|τ) = -(iπ/4) ∂²θ₄/∂z² (z|τ)`. -/
-theorem hasDerivAt_jacobiThetaFour_snd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+theorem hasDerivAt_jacobiThetaFour_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaFour z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaFour w τ) z) τ := by
   simpa [jacobiThetaFour_def] using
-    hasDerivAt_cexp_mul_jacobiTheta₂_snd 0 (1 / 2) z hτ.ne'
+    hasDerivAt_cexp_mul_jacobiTheta₂_snd 0 (1 / 2) z hτ
 
 /-- `θ₂` as the shifted theta function `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)` with `b = 1/2`,
 `c = 0`. -/
@@ -223,17 +243,17 @@ private theorem jacobiThetaTwo_eq_cexp_mul (z τ : ℂ) :
   rw [jacobiThetaTwo_def, thetaMultiplier_def]
   congr 2 <;> ring
 
-/-- **The heat equation for `θ₂`** (DLMF 20.13.1): for `0 < τ.im`,
+/-- **The heat equation for `θ₂`** (DLMF 20.13.1): for `τ.im ≠ 0`,
 `∂θ₂/∂τ (z|τ) = -(iπ/4) ∂²θ₂/∂z² (z|τ)`. -/
-theorem hasDerivAt_jacobiThetaTwo_snd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+theorem hasDerivAt_jacobiThetaTwo_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaTwo z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaTwo w τ) z) τ := by
   simp only [jacobiThetaTwo_eq_cexp_mul]
-  exact hasDerivAt_cexp_mul_jacobiTheta₂_snd (1 / 2) 0 z hτ.ne'
+  exact hasDerivAt_cexp_mul_jacobiTheta₂_snd (1 / 2) 0 z hτ
 
-/-- **The heat equation for `θ₁`** (DLMF 20.13.1): for `0 < τ.im`,
+/-- **The heat equation for `θ₁`** (DLMF 20.13.1): for `τ.im ≠ 0`,
 `∂θ₁/∂τ (z|τ) = -(iπ/4) ∂²θ₁/∂z² (z|τ)`. -/
-theorem hasDerivAt_jacobiThetaOne_snd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+theorem hasDerivAt_jacobiThetaOne_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaOne z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaOne w τ) z) τ := by
   -- `θ₁` is `-i` times the shifted theta function with `b = c = 1/2`
@@ -242,7 +262,7 @@ theorem hasDerivAt_jacobiThetaOne_snd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     rw [jacobiThetaOne_def, thetaMultiplier_def, mul_assoc]
     congr 3 <;> ring
   simp only [h, Function.iterate_succ_apply', Function.iterate_zero_apply, deriv_const_mul_field']
-  exact (hasDerivAt_cexp_mul_jacobiTheta₂_snd (1 / 2) (1 / 2) z hτ.ne').const_mul (-I)
+  exact (hasDerivAt_cexp_mul_jacobiTheta₂_snd (1 / 2) (1 / 2) z hτ).const_mul (-I)
     |>.congr_deriv
     (by simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]; ring)
 
