@@ -103,8 +103,7 @@ allowing the entire path or loop to be read in one stereographic chart.
   with injective derivative.
 * `TauCeti.norm_coe_stereographic'_symm_sub_sq`, `TauCeti.norm_coe_stereographic'_symm_add_sq`:
   in the stereographic chart from `v`, the point at `y` is at squared distance `16 / (‖y‖² + 4)`
-  from `v` and `4 ‖y‖² / (‖y‖² + 4)` from `-v`; `TauCeti.log_norm_coe_stereographic'_symm_sub`
-  and `TauCeti.log_norm_coe_stereographic'_symm_add` are their logarithmic forms.
+  from `v` and `4 ‖y‖² / (‖y‖² + 4)` from `-v`.
 * `TauCeti.compl_singleton_sup_compl_singleton_neg_eq_top`: the complements of two antipodal
   points cover the sphere.
 * `TauCeti.stereographicDiffeomorph`, `TauCeti.stereographicPuncturedDiffeomorph`: stereographic
