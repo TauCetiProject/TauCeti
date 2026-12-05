@@ -154,7 +154,7 @@ at distance `‖a‖ exp (-2πs) / 2` from the center. -/
 theorem norm_add_mul_cylindricalEndLift_sub (c a z : ℂ) :
     ‖c + a * zero.cylindricalEndLift z - c‖ = ‖a‖ * Real.exp (-(2 * π * z.re)) / 2 := by
   have h := norm_cylindricalEndLift_sub_endCenter zero z
-  rw [endCenter_zero, sub_zero, endScale_zero] at h
+  rw [endRadius_def, endCenter_zero, sub_zero, endScale_zero] at h
   rw [add_sub_cancel_left, norm_mul, h]
   norm_num
   ring
@@ -214,7 +214,7 @@ theorem cylindricalEndLift_inf_mem_puncturedSphereTruncation
     (h₂ : z.re ≤ -1) :
     inf.cylindricalEndLift z ∈ puncturedSphereTruncation c a R := by
   have hd := norm_cylindricalEndLift_sub_endCenter inf z
-  rw [endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at hd
+  rw [endRadius_def, endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at hd
   have hπ := Real.pi_pos
   have hlow : 2 * Real.exp (2 * π) ≤ ‖inf.cylindricalEndLift z‖ :=
     two_mul_exp_le_norm_cylindricalEndLift_inf (R := 1) (by linarith) |>.trans_eq' (by ring_nf)

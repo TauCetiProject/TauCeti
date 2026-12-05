@@ -256,7 +256,7 @@ theorem negativePlanePerturbation_cylindricalEndLift_apply (hH : Periodic H 1) (
   · -- The end lift lands in the pole disc, where the perturbation vanishes.
     have hw : ‖inf.cylindricalEndLift z‖ ≤ 2 * Real.exp (2 * π) := by
       have h := norm_cylindricalEndLift_sub_endCenter inf z
-      rw [endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at h
+      rw [endRadius_def, endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at h
       rw [h]
       gcongr
       nlinarith [Real.pi_pos]
@@ -343,7 +343,8 @@ theorem positivePlanePerturbation_cylindricalEndLift_apply (hH : Periodic H 1) (
   · -- The end lift lies off the disc of radius `exp (-2π) / 2`, where the perturbation vanishes.
     have hw : Real.exp (-(2 * π)) / 2 ≤ ‖zero.cylindricalEndLift z‖ := by
       have h := norm_cylindricalEndLift_sub_endCenter zero z
-      rw [endCenter_zero, sub_zero, endScale_zero, norm_div, norm_one, Complex.norm_ofNat] at h
+      rw [endRadius_def, endCenter_zero, sub_zero, endScale_zero, norm_div, norm_one,
+        Complex.norm_ofNat] at h
       have h' : -(2 * π) ≤ -(2 * π * z.re) := by nlinarith [Real.pi_pos]
       have := Real.exp_le_exp.2 h'
       rw [h]

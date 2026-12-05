@@ -51,7 +51,7 @@ theorem norm_equivRealProdCLM_symm_positiveEndChart_inf (s t : ℝ) :
   have h := norm_cylindricalEndLift_sub_endCenter inf
     (Complex.equivRealProdCLM.symm (inf.endSign • (s, t)))
   rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart]
-  simpa using h
+  simpa [endRadius_def] using h
 
 /-- Beyond the height `max R 0` of the output end, points are at distance at least `R` from `0`. -/
 theorem le_norm_equivRealProdCLM_symm_positiveEndChart_inf {R : ℝ} {ζ : ℝ × ℝ}
@@ -74,7 +74,7 @@ center. -/
 theorem norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter (p : Puncture) (t : ℝ) :
     ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
   rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
-  simp
+  simp [endRadius_def]
 
 /-- The circles at height `0` of the three ends lie in the disc `‖w‖ ≤ 2`. -/
 theorem norm_equivRealProdCLM_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
