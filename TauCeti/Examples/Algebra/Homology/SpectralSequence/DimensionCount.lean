@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Double
 public import TauCeti.Algebra.Category.ModuleCat.Filtration.Graded
+public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.Algebra.Homology.SpectralSequence.DimensionCount
 
 /-!
@@ -82,27 +82,8 @@ noncomputable abbrev page (r : ℤ) :
   HomologicalComplex.double (two r) (rel r)
 
 /-- Every page is exact everywhere: its only differential is an isomorphism. -/
-lemma isZero_page_homology (r : ℤ) (pq : ℤ × ℤ) : IsZero ((page r).homology pq) := by
-  have hne := zero_one_ne r
-  refine HomologicalComplex.ExactAt.isZero_homology ?_
-  by_cases h₀ : pq = (0, 1)
-  · subst h₀
-    rw [HomologicalComplex.exactAt_iff' _ _ _ _ rfl ((ComplexShape.up' _).next_eq' (rel r))]
-    refine (ShortComplex.exact_iff_mono _
-      (HomologicalComplex.double_d_eq_zero₁ (two r) (rel r) _ _ hne)).2 ?_
-    dsimp
-    rw [HomologicalComplex.double_d (two r) (rel r) hne]
-    infer_instance
-  by_cases h₁ : pq = (r, 2 - r)
-  · subst h₁
-    rw [HomologicalComplex.exactAt_iff' _ _ _ _ ((ComplexShape.up' _).prev_eq' (rel r)) rfl]
-    refine (ShortComplex.exact_iff_epi _
-      (HomologicalComplex.double_d_eq_zero₀ (two r) (rel r) _ _ hne.symm)).2 ?_
-    dsimp
-    rw [HomologicalComplex.double_d (two r) (rel r) hne]
-    infer_instance
-  · exact ShortComplex.exact_of_isZero_X₂ _
-      (HomologicalComplex.isZero_double_X (two r) (rel r) _ h₀ h₁)
+lemma isZero_page_homology (r : ℤ) (pq : ℤ × ℤ) : IsZero ((page r).homology pq) :=
+  (HomologicalComplex.acyclic_double_of_isIso (two r) (rel r) (zero_one_ne r) pq).isZero_homology
 
 /-- Every object of page `r ≠ 2` is zero. -/
 lemma isZero_page_X {r : ℤ} (hr : r ≠ 2) (pq : ℤ × ℤ) : IsZero ((page r).X pq) := by
@@ -124,14 +105,16 @@ lemma timesTwo_page (r : ℤ) (hr : 2 ≤ r) : timesTwo.page r hr = page r := rf
 
 /-- Every object of every page from `3` on is zero. -/
 lemma isZero_timesTwo_page_X {r : ℤ} (hr : 3 ≤ r) (pq : ℤ × ℤ) :
-    IsZero ((timesTwo.page r (by lia)).X pq) :=
-  isZero_page_X (by lia) pq
+    IsZero ((timesTwo.page r (by lia)).X pq) := by
+  rw [timesTwo_page]
+  exact isZero_page_X (by lia) pq
 
 /-- The position `(2, 0)` is `(r, 2 - r)` for `r = 2`. -/
 lemma two_zero_eq : ((2, 0) : ℤ × ℤ) = (2, 2 - 2) := rfl
 
-instance instFiniteTimesTwoPageTwoX : Module.Finite ℚ ((timesTwo.page 2 le_rfl).X (0, 1)) :=
-  Module.Finite.equiv (HomologicalComplex.doubleXIso₀ (two 2) (rel 2)).toLinearEquiv.symm
+instance instFiniteTimesTwoPageTwoX : Module.Finite ℚ ((timesTwo.page 2 le_rfl).X (0, 1)) := by
+  rw [timesTwo_page]
+  exact Module.Finite.equiv (HomologicalComplex.doubleXIso₀ (two 2) (rel 2)).toLinearEquiv.symm
 
 /-- `E_2^{0,1} = ℚ`. -/
 lemma finrank_timesTwo_page_two_X : finrank ℚ ((timesTwo.page 2 le_rfl).X (0, 1)) = 1 := by
@@ -174,8 +157,9 @@ noncomputable def timesTwoConvergence :
   isSeparated _ _ := isSeparated_of_step_eq_bot _ (i := Opposite.op 0) (Subsingleton.elim _ _)
 
 lemma isZero_timesTwo_page_two_X_of_ne {pq : ℤ × ℤ} (h₀ : pq ≠ (0, 1)) (h₁ : pq ≠ (2, 0)) :
-    IsZero ((timesTwo.page 2 le_rfl).X pq) :=
-  HomologicalComplex.isZero_double_X (two 2) (rel 2) _ h₀ h₁
+    IsZero ((timesTwo.page 2 le_rfl).X pq) := by
+  rw [timesTwo_page]
+  exact HomologicalComplex.isZero_double_X (two 2) (rel 2) _ h₀ h₁
 
 /-- In total degree `1`, the only possibly nonzero object of page `2` is at `(0, 1)`. -/
 lemma isZero_timesTwo_page_two_X_of_deg_eq_one (pq : ℤ × ℤ)
