@@ -159,11 +159,7 @@ theorem hasProjectiveDimensionLT_cokernel_iff_kernel {P Q : C} (f : P ⟶ Q) [Pr
 /-- **A square-zero endomorphism with periodic resolution.** Let `e : P ⟶ P` be a nonzero
 endomorphism of a projective object with `e ≫ e = 0`, exact in the middle of `P ⟶ P ⟶ P`, and
 suppose that the only idempotents of `End P` are `0` and `1` (e.g. `End P` is local). Then
-`coker e` has infinite projective dimension.
-
-The image `I` of `e` sits in short exact sequences `0 ⟶ I ⟶ P ⟶ I ⟶ 0` and
-`0 ⟶ I ⟶ P ⟶ coker e ⟶ 0`, so a finite projective dimension of `coker e` would make `I`
-projective. Then `P ⟶ I` splits, and its idempotent of `End P` is `0` or `1`, so `e = 0`. -/
+`coker e` has infinite projective dimension. -/
 theorem not_hasProjectiveDimensionLT_cokernel_of_exact {P : C} [Projective P]
     (hP : ∀ q : End P, IsIdempotentElem q → q = 0 ∨ q = 1) {e : P ⟶ P} (he : e ≠ 0)
     (hee : e ≫ e = 0) (hS : (ShortComplex.mk e e hee).Exact) (n : ℕ) :
@@ -176,7 +172,8 @@ theorem not_hasProjectiveDimensionLT_cokernel_of_exact {P : C} [Projective P]
     rw [← cancel_mono ι, Category.assoc, hfac, zero_comp, ← cancel_epi π, ← Category.assoc,
       hfac, hee, comp_zero]
   have hπ : e ≫ π = 0 := by rw [← cancel_mono ι, Category.assoc, hfac, hee, zero_comp]
-  -- `0 ⟶ I ⟶ P ⟶ coker e ⟶ 0` and `0 ⟶ I ⟶ P ⟶ I ⟶ 0` are short exact.
+  -- The image `I` of `e` sits in short exact sequences `0 ⟶ I ⟶ P ⟶ coker e ⟶ 0` and, by
+  -- exactness, `0 ⟶ I ⟶ P ⟶ I ⟶ 0`.
   have h₁ : (ShortComplex.mk ι (cokernel.π e) (kernel.condition _)).ShortExact :=
     { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _) }
   let φ₁ : ShortComplex.mk e π hπ ⟶ ShortComplex.mk e e hee :=
@@ -188,7 +185,8 @@ theorem not_hasProjectiveDimensionLT_cokernel_of_exact {P : C} [Projective P]
   have h₂ : (ShortComplex.mk ι π hιπ).ShortExact :=
     { exact := (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ₂).1
         ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ₁).2 hS) }
-  -- So `I` is projective as soon as its projective dimension is finite.
+  -- So `I` is projective as soon as its projective dimension is finite, and a finite projective
+  -- dimension of `coker e` makes that of `I` finite.
   have hI (m : ℕ) (hm : HasProjectiveDimensionLT (Abelian.image e) (m + 1)) :
       Projective (Abelian.image e) := by
     induction m with
@@ -198,7 +196,7 @@ theorem not_hasProjectiveDimensionLT_cokernel_of_exact {P : C} [Projective P]
     hasProjectiveDimensionLT_of_ge _ n _ (by omega)
   have : Projective (Abelian.image e) :=
     hI n ((h₁.hasProjectiveDimensionLT_X₃_iff n inferInstance).1 this)
-  -- Then `π` splits, and its idempotent `π ≫ s` of `End P` is `0` or `1`.
+  -- Then `π` splits, and its idempotent `π ≫ s` of `End P` is `0` or `1`; either way `e = 0`.
   let s := Projective.factorThru (𝟙 _) π
   have hs : s ≫ π = 𝟙 _ := Projective.factorThru_comp _ _
   have hq : IsIdempotentElem (End.of (π ≫ s)) := End.ext (by

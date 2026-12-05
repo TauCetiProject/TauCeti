@@ -220,7 +220,7 @@ theorem injective_hom_of_mono {X Y : (finiteProjectiveModules R).FullSubcategory
 /-- Over a local ring `R`, the endomorphism ring of `R` in `proj R` is local: it is `Rᵐᵒᵖ`. -/
 instance isLocalRing_end_of_self [IsLocalRing R] :
     IsLocalRing (End (FiniteProjectiveModules.of R R)) :=
-  ((AlgEquiv.moduleEndSelf ℕ : Rᵐᵒᵖ ≃ₐ[ℕ] Module.End R R).toRingEquiv.trans
+  ((RingEquiv.moduleEndSelf R).trans
     ((ModuleCat.endRingEquiv (ModuleCat.of R R)).symm.trans
       ((ObjectProperty.fullyFaithfulι (finiteProjectiveModules R)).ringEquivEnd
         (FiniteProjectiveModules.of R R)).symm)).isLocalRing

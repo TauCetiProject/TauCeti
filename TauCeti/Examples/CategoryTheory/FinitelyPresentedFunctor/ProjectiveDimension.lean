@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.ProjectiveDimensio
 public import TauCeti.CategoryTheory.Functor.LocalEnd
 public import TauCeti.RingTheory.LocalRing.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
+public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Tests: a finitely presented functor of infinite projective dimension
@@ -36,10 +37,10 @@ universe u
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 
-/-- **The cokernel of `(-, ε)` has infinite projective dimension** in `mod (proj R)`, for a nonzero
-`ε` with `ε² = 0` whose annihilator is `εR`. -/
+/-- **The cokernel of `(-, ε)` has infinite projective dimension** in `mod (proj R)`, for `ε` with
+`ε² = 0` whose annihilator is `εR` (so `ε ≠ 0`). -/
 theorem not_hasProjectiveDimensionLT_cokernel_modYoneda_lsmul {ε : R} (hε : ε * ε = 0)
-    (hε₀ : ε ≠ 0) (hann : ∀ b, ε * b = 0 → ∃ c, ε * c = b) (n : ℕ) :
+    (hann : ∀ b, ε * b = 0 → ∃ c, ε * c = b) (n : ℕ) :
     ¬ HasProjectiveDimensionLT (cokernel (modYoneda.map (ObjectProperty.homMk
       (ModuleCat.ofHom (LinearMap.lsmul R R ε)) :
         FiniteProjectiveModules.of R R ⟶ FiniteProjectiveModules.of R R))) n := by
@@ -47,6 +48,10 @@ theorem not_hasProjectiveDimensionLT_cokernel_modYoneda_lsmul {ε : R} (hε : ε
     ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.lsmul R R ε))
   have : IsLocalRing (End (modYoneda.obj (FiniteProjectiveModules.of R R))) :=
     (modYoneda.isLocalRing_end_obj_iff _).2 inferInstance
+  -- `ε ≠ 0`, as the annihilator of `0` is `R ≠ 0`.
+  have hε₀ : ε ≠ 0 := fun h ↦ by
+    obtain ⟨c, hc⟩ := hann 1 (by rw [h, zero_mul])
+    exact zero_ne_one (by rwa [h, zero_mul] at hc)
   have hff : f ≫ f = 0 := by ext; simp [f, hε]
   have hf : f ≠ 0 := fun h ↦ hε₀ (by simpa [f] using congr(($(h)).hom.hom 1))
   have hee : modYoneda.map f ≫ modYoneda.map f = 0 := by
@@ -56,11 +61,10 @@ theorem not_hasProjectiveDimensionLT_cokernel_modYoneda_lsmul {ε : R} (hε : ε
     (fun h ↦ hf (modYoneda.map_injective (by rw [h, Functor.map_zero]))) hee ?_ n
   -- Exactness is tested on the underlying functors, objectwise.
   rw [← ShortComplex.exact_map_iff_of_faithful _
-    (isFinitelyPresentedFunctor (finiteProjectiveModules R).FullSubcategory).ι,
-    ShortComplex.exact_iff_isZero_homology]
-  refine Functor.isZero _ fun X ↦ ?_
-  refine IsZero.of_iso ?_ (ShortComplex.mapHomologyIso _ ((evaluation _ _).obj X)).symm
-  rw [← ShortComplex.exact_iff_isZero_homology, ShortComplex.ab_exact_iff]
+    (isFinitelyPresentedFunctor (finiteProjectiveModules R).FullSubcategory).ι]
+  refine ShortComplex.exact_of_forall_evaluation _ fun X ↦ (ShortComplex.ab_exact_iff _).2 ?_
+  -- By definition of `preadditiveYoneda`, an element of `(-, R)` at `Q` is a morphism `Q ⟶ R`,
+  -- and `(-, f)` sends it to its composite with `f`.
   intro (x : X.unop ⟶ FiniteProjectiveModules.of R R) (hx : x ≫ f = 0)
   -- `x` lands in the annihilator `εR` of `ε`, and lifts along `R ⟶ εR` as its source is
   -- projective.
@@ -73,6 +77,7 @@ theorem not_hasProjectiveDimensionLT_cokernel_modYoneda_lsmul {ε : R} (hε : ε
     (LinearMap.surjective_rangeRestrict _)
   refine ⟨(ObjectProperty.homMk (ModuleCat.ofHom h) : X.unop ⟶ FiniteProjectiveModules.of R R),
     ?_⟩
+  -- As above, the value of `(-, f)` at the lift `h` is the composite `h ≫ f`.
   change _ ≫ f = x
   ext q
   simpa [f] using congr(($(hh) q : R))
@@ -82,7 +87,6 @@ dimension** in `mod (proj B)`. -/
 example (k : Type u) [Field k] (n : ℕ) :=
   not_hasProjectiveDimensionLT_cokernel_modYoneda_lsmul (R := DualNumber k)
     DualNumber.eps_mul_eps
-    (fun h ↦ by simpa using congr(TrivSqZeroExt.snd $h))
     (fun b hb ↦ ⟨TrivSqZeroExt.inl b.snd, by
       have h0 : b.fst = 0 := by simpa using congr(TrivSqZeroExt.snd $hb)
       ext <;> simp [h0]⟩) n
