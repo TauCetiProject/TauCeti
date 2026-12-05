@@ -26,8 +26,11 @@ class `x^*c = LineBundleClass.pullback x.left c` on `T`. This file defines
   `(x + y)^*c + (x − y)^*c + 2·0^*c = 2(x^*c + y^*c)`.
 
 The pairing is natural in `T` (`LineBundleClass.pullback_pairing`), trivial when one point is the
-unit (`LineBundleClass.pairing_one_left`, `LineBundleClass.pairing_one_right`), and a group
-homomorphism in the class (`LineBundleClass.pairing_mul`, `LineBundleClass.pairing_inv`). The
+unit (`LineBundleClass.pairing_one_left`, `LineBundleClass.pairing_one_right`), a group
+homomorphism in the class (`LineBundleClass.pairing_mul`, `LineBundleClass.pairing_inv`,
+`LineBundleClass.pairing_pow`, `LineBundleClass.pairing_zpow`), compatible with pullback along
+homomorphisms (`LineBundleClass.pairing_pullback`), and symmetric when `G` is commutative
+(`LineBundleClass.pairing_comm`). The
 classes satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 `LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
 
@@ -111,6 +114,37 @@ lemma pairing_mul (c d : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
 lemma pairing_inv (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
     pairing c⁻¹ x y = (pairing c x y)⁻¹ := by
   simp only [pairing_def, pullback_inv, mul_inv, inv_inv]
+
+/-- The pairing of a power of a class is the power of the pairing:
+`⟨x, y⟩_{c ^ n} = ⟨x, y⟩_c ^ n`. -/
+@[simp]
+lemma pairing_pow (c : LineBundleClass G.left) (n : ℕ) {T : Over S} (x y : T ⟶ G) :
+    pairing (c ^ n) x y = pairing c x y ^ n := by
+  induction n with
+  | zero => simp only [pow_zero, pairing_one]
+  | succ n ih => rw [pow_succ, pairing_mul, ih, pow_succ]
+
+/-- The pairing of an integer power of a class is the integer power of the pairing:
+`⟨x, y⟩_{c ^ n} = ⟨x, y⟩_c ^ n`. -/
+@[simp]
+lemma pairing_zpow (c : LineBundleClass G.left) (n : ℤ) {T : Over S} (x y : T ⟶ G) :
+    pairing (c ^ n) x y = pairing c x y ^ n := by
+  cases n with
+  | ofNat n => simp only [Int.ofNat_eq_natCast, zpow_natCast, pairing_pow]
+  | negSucc n => simp only [zpow_negSucc, pairing_inv, pairing_pow]
+
+/-- The pairing of a pulled-back class: for a homomorphism `f : H ⟶ G` of monoid objects,
+`⟨x, y⟩_{f^*c} = ⟨f x, f y⟩_c`. -/
+@[simp]
+lemma pairing_pullback {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
+    (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ H) :
+    pairing (pullback f.left c) x y = pairing c (x ≫ f) (y ≫ f) := by
+  simp only [pairing_def, pullback_comp, ← Over.comp_left, MonObj.mul_comp, MonObj.one_comp]
+
+/-- On a commutative monoid object the pairing is symmetric: `⟨x, y⟩_c = ⟨y, x⟩_c`. -/
+lemma pairing_comm [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
+    pairing c x y = pairing c y x := by
+  rw [pairing_def, pairing_def, mul_comm x y, mul_right_comm _ (pullback x.left c)⁻¹]
 
 end Monoid
 
