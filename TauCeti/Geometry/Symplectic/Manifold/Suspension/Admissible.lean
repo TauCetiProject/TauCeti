@@ -631,21 +631,38 @@ theorem blockSection_apply_of_mem {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).
     blockSection φ S q ξ = (S q ⟨ξ, hξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
   simpa using blockSection_add_smul_add_smul S q hξ 0 0
 
-/-- **The block section sends `∂_s` to the suspension vector field `T`.** -/
-theorem blockSection_apply_symm_one_zero :
-    blockSection φ S q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+/-- **The block section sends `∂_s` to the suspension vector field `T`.** Both are written in the
+product splitting `T_q X_φ = T_{q.1} (ℝ / ℤ) × T_{q.2} Y_φ`, the simp normal form of tangent
+vectors of `X_φ`. -/
+@[simp]
+theorem blockSection_apply_one_zero :
+    blockSection φ S q
+        (((1 : ℝ), 0) : TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) =
+      (((0 : ℝ), timeVectorField φ q.2) :
+        TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) := by
+  have h : blockSection φ S q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) := by
-  rw [← circleField_eq, ← suspensionField_eq]
-  simpa [mk_zero_suspensionVerticalSubspace] using
-    blockSection_add_smul_add_smul S q (Submodule.zero_mem (suspensionVerticalSubspace φ q)) 1 0
+    rw [← circleField_eq, ← suspensionField_eq]
+    simpa [mk_zero_suspensionVerticalSubspace] using
+      blockSection_add_smul_add_smul S q (Submodule.zero_mem (suspensionVerticalSubspace φ q)) 1 0
+  rwa [Manifold.tangentSpaceProdEquiv_symm_apply, Manifold.tangentSpaceProdEquiv_symm_apply] at h
 
-/-- **The block section sends the suspension vector field `T` to `-∂_s`.** -/
-theorem blockSection_apply_symm_zero_timeVectorField :
-    blockSection φ S q ((Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
-      -(Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) := by
-  rw [← circleField_eq, ← suspensionField_eq]
-  simpa [mk_zero_suspensionVerticalSubspace] using
-    blockSection_add_smul_add_smul S q (Submodule.zero_mem (suspensionVerticalSubspace φ q)) 0 1
+/-- **The block section sends the suspension vector field `T` to `-∂_s`.** Both are written in the
+product splitting `T_q X_φ = T_{q.1} (ℝ / ℤ) × T_{q.2} Y_φ`, the simp normal form of tangent
+vectors of `X_φ`. -/
+@[simp]
+theorem blockSection_apply_zero_timeVectorField :
+    blockSection φ S q
+        (((0 : ℝ), timeVectorField φ q.2) :
+          TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) =
+      -(((1 : ℝ), 0) : TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) := by
+  have h : blockSection φ S q
+      ((Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
+        -(Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) := by
+    rw [← circleField_eq, ← suspensionField_eq]
+    simpa [mk_zero_suspensionVerticalSubspace] using
+      blockSection_add_smul_add_smul S q (Submodule.zero_mem (suspensionVerticalSubspace φ q)) 0 1
+  rwa [Manifold.tangentSpaceProdEquiv_symm_apply, Manifold.tangentSpaceProdEquiv_symm_apply] at h
 
 /-- The block section preserves the vertical bundle. -/
 theorem blockSection_apply_mem {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
@@ -675,7 +692,8 @@ theorem eq_blockSection_iff
   refine ⟨?_, fun ⟨hs, hT, hV⟩ ↦
     ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun ξ ↦ ?_⟩
   · rintro rfl
-    exact ⟨blockSection_apply_symm_one_zero S, blockSection_apply_symm_zero_timeVectorField S,
+    simp only [Manifold.tangentSpaceProdEquiv_symm_apply]
+    exact ⟨blockSection_apply_one_zero S, blockSection_apply_zero_timeVectorField S,
       fun q _ hξ ↦ blockSection_apply_of_mem S q hξ⟩
   · -- Both sections are linear at `q` and agree on `V`, on `∂_s` and on `T`.
     obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
@@ -797,8 +815,10 @@ theorem blockAlmostComplexStructure_apply_of_mem (q : UnitAddCircle × SmoothMap
 theorem blockAlmostComplexStructure_apply_symm_one_zero
     (q : UnitAddCircle × SmoothMappingTorus φ) :
     blockAlmostComplexStructure φ J hJ q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) :=
-  (blockAlmostComplexStructure_apply J hJ q _).trans (blockSection_apply_symm_one_zero _ q)
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) := by
+  rw [blockAlmostComplexStructure_apply, Manifold.tangentSpaceProdEquiv_symm_apply,
+    Manifold.tangentSpaceProdEquiv_symm_apply]
+  exact blockSection_apply_one_zero _ q
 
 /-- The block structure preserves the vertical bundle. -/
 theorem blockAlmostComplexStructure_apply_mem (q : UnitAddCircle × SmoothMappingTorus φ)
