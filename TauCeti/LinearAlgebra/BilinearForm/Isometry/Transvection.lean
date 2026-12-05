@@ -225,22 +225,19 @@ private theorem exists_eq_smul_of_transvection_mem_isometryGroup
     by_contra! h
     exact hf (LinearMap.ext h)
   -- Preservation on a vector fixed by the transvection gives `ker f ≤ ker (ω u)`.
-  have hker (x : V) (hx : f x = 0) : ω u x = 0 := by
+  have hker : LinearMap.ker f ≤ LinearMap.ker (ω u) := fun x hx => by
     have h := LinearMap.mem_isometryGroup_iff.mp hg z x
-    simp only [LinearEquiv.transvection.coe_apply, LinearMap.transvection.apply, hx,
-      zero_smul, add_zero, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      smul_eq_mul] at h
+    simp only [LinearEquiv.transvection.coe_apply, LinearMap.transvection.apply,
+      LinearMap.mem_ker.mp hx, zero_smul, add_zero, map_add, map_smul, LinearMap.add_apply,
+      LinearMap.smul_apply, smul_eq_mul] at h
     exact (mul_eq_zero.mp (add_eq_left.mp h)).resolve_left hz
-  obtain ⟨y, hy⟩ : ∃ y, ω u y ≠ 0 := by
-    by_contra! h
-    exact hωu (LinearMap.ext h)
-  have hfy : f y ≠ 0 := fun h => hy (hker y h)
-  refine ⟨f y / ω u y, LinearMap.ext fun x => ?_⟩
-  have h := hker (x - (f x / f y) • y) (by simp [hfy])
-  simp only [map_sub, map_smul, smul_eq_mul] at h
-  rw [LinearMap.smul_apply, smul_eq_mul, div_mul_eq_mul_div, eq_div_iff hy]
-  field_simp [hfy] at h
-  linear_combination -h
+  -- Mathlib's kernel criterion: `ω u` lies in the span of `f`.
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp <| by
+    simpa using mem_span_of_iInf_ker_le_ker (ι := Unit) (L := fun _ => f) (by simpa using hker)
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact hωu (by rw [← hc, zero_smul])
+  exact ⟨c⁻¹, by rw [← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul]⟩
 
 /-- **Isometries with a fixed hyperplane are symplectic transvections.** Let `ω` be a
 left-separating alternating form. An isometry `g` of `ω` whose fixed space
