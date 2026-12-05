@@ -15,7 +15,8 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 The finite test uses the width and Sturm length of a common level for a form and its
 reflected conjugate. At a reflection-stable level one can use the original group.
-If strict periods are dense, holomorphicity forces the form to be constant.
+For nondiscrete strict periods, `ModularFormClass.exists_const_of_not_discrete_strictPeriods`
+reduces the test to the reality of the constant term.
 
 ## Provenance
 
@@ -32,8 +33,9 @@ open scoped MatrixGroups ModularForm Pointwise
 
 namespace ModularFormClass
 
-/-- Test a form and its reflected conjugate on a common comparison level. The width and
-the Sturm length are those of the comparison level `H`. -/
+/-- Let `H` lie in both `Γ` and its reflected conjugate `J⁻¹ΓJ`, with `H ∩ SL₂(ℤ)` of finite
+index in `SL₂(ℤ)`. A weight-`k` form `f` on `Γ` is self-dual if and only if every coefficient of
+its expansion at `H.strictWidthInfty` with index `n < ModularForm.sturmLength H k` is real. -/
 theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
     {Γ H : Subgroup (GL (Fin 2) ℝ)} [H.IsFiniteRelIndex 𝒮ℒ]
     (hΓ : H ≤ Γ) (hJ : H ≤ ConjAct.toConjAct J⁻¹ • Γ) {k : ℤ}

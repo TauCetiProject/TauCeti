@@ -49,6 +49,9 @@ multiplies the cusp function by `q ^ k`, and the `q`-expansion only depends on t
 on a punctured neighbourhood of `0`. Constant functions have constant cusp functions, and for an
 analytic cusp function the cusp function and the `q`-expansion of a power are the powers.
 
+When the group of strict periods is nondiscrete, its translations give an accumulating set
+on which a modular form takes one value. The identity theorem then makes the form constant.
+
 Finally, the `q`-parameter as a function on `ℍ`: it is periodic, its own `q`-expansion is `X`
 (and that of its `m`-th power is `X ^ m`),
 and a periodic function whose `q`-expansion has no constant term is asymptotic at `i∞` to its
@@ -68,6 +71,10 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `CuspForm.qExpansion_injective`: a cusp form is determined by its `q`-expansion.
 * `ModularFormClass.coe_eq_of_qExpansion_eq`: modular forms for possibly different groups with the
   same `q`-expansion are the same function.
+* `ModularFormClass.exists_const_of_not_discrete_strictPeriods` gives constancy on the upper
+  half-plane for a form with nondiscrete strict periods.
+* `TauCeti.UpperHalfPlane.qExpansion_const` identifies the expansion of a constant with its
+  constant power series at any real period.
 * `TauCeti.smul_qParam_pow_shift_eq`: a shift by `1 / d` fixes every `q`-power that a
   `d`-supported coefficient function leaves alive.
 * `TauCeti.UpperHalfPlane.cuspFunction_map₂_eventuallyEq`,
