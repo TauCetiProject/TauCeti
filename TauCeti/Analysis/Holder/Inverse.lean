@@ -362,11 +362,9 @@ theorem ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_of_invOn
     have hG' : HasFDerivWithinAt G (fderivWithin ℝ G t w) t (F (G w)) := by
       rw [hinv.2 hw]
       exact (hGd w hw).hasFDerivWithinAt
-    have hinvB := hF'.isInvertible_of_invOn hG' hFst hGts hinv (hus _ (hGts hw))
-      (by rw [hinv.2 hw]; exact hut w hw) (hGts hw)
-    refine ⟨hinvB, hinvB.eq_inverse_of_comp_eq_id_right ((hut w hw).eq
-      (hF'.comp w (hGd w hw).hasFDerivWithinAt hGts) ?_)⟩
-    exact (hasFDerivWithinAt_id w t).congr (fun _ hz ↦ hinv.2 hz) (hinv.2 hw)
+    have hut' : UniqueDiffWithinAt ℝ t (F (G w)) := by rw [hinv.2 hw]; exact hut w hw
+    exact ⟨hF'.isInvertible_of_invOn hG' hFst hGts hinv (hus _ (hGts hw)) hut' (hGts hw),
+      hF'.eq_inverse_of_invOn hG' hFst hGts hinv (hus _ (hGts hw)) hut' (hGts hw)⟩
   obtain ⟨r, hr, L, hL⟩ := exists_holderOnWith_iteratedFDerivWithin_fderivWithin_comp hG hF hα
     hus hut hconv hGts hw₀ hV hFH
   -- `DG` is bounded near `w₀`.
