@@ -439,61 +439,6 @@ theorem map_extendedCartan_le :
 
 end Functoriality
 
-section ChangeGenerator
-
-variable {a' b' : R} (u : Rˣ) (k : R) (ha : a' = (u : R) ^ 2 * a - (u : R) * b * k - k ^ 2)
-  (hb : b' = (u : R) * b + 2 * k)
-
-include ha hb in
-/-- The matrix `!![1, k; 0, u]` of the change of generator `ω ↦ uω + k` intertwines the
-multiplication matrices of corresponding units. -/
-theorem unitsLeftMulMatrix_changeGeneratorEquiv (z : (QuadraticAlgebra R a' b')ˣ) :
-    unitsLeftMulMatrix (basis a b)
-        (Units.map (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' →* _) z) =
-      GL2Borel.mk 1 u k * unitsLeftMulMatrix (basis a' b') z * (GL2Borel.mk 1 u k)⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq]
-  subst ha hb
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Algebra.leftMulMatrix_quadraticAlgebra, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-
-include ha hb in
-/-- **Independence of the generator.** The change of generator `ω ↦ uω + k`, with `u` a unit,
-conjugates the Cartan subgroup of `QuadraticAlgebra R a' b'` onto that of
-`QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
-theorem cartan_eq_map_conj_changeGeneratorEquiv :
-    cartan a b = (cartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom := by
-  refine MonoidHom.range_eq_map_conj _ _
-    (Units.mapEquiv
-      (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' ≃* _)).symm.toMonoidHom
-    (MulEquiv.surjective _) _ fun z ↦ ?_
-  rw [← unitsLeftMulMatrix_changeGeneratorEquiv u k ha hb]
-  exact congrArg _ (Units.ext
-    ((changeGeneratorEquiv a b u k ha hb).apply_symm_apply (z : QuadraticAlgebra R a b)).symm)
-
-include hb in
-/-- The change of generator `ω ↦ uω + k` conjugates the involution of `QuadraticAlgebra R a' b'`
-to that of `QuadraticAlgebra R a b`. -/
-theorem mul_starGL_mul_inv_eq_starGL :
-    GL2Borel.mk 1 u k * starGL b' * (GL2Borel.mk 1 u k)⁻¹ = starGL b := by
-  rw [mul_inv_eq_iff_eq_mul, starGL, starGL, GL2Borel.mk_mul_mk, GL2Borel.mk_mul_mk, hb,
-    mul_neg_one, neg_one_mul]
-  congr 1
-  push_cast
-  ring
-
-include ha hb in
-/-- The change of generator `ω ↦ uω + k`, with `u` a unit, conjugates the extended Cartan subgroup
-of `QuadraticAlgebra R a' b'` onto that of `QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
-theorem extendedCartan_eq_map_conj_changeGeneratorEquiv :
-    extendedCartan a b =
-      (extendedCartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom := by
-  rw [extendedCartan, extendedCartan, Subgroup.map_sup, MonoidHom.map_zpowers,
-    ← cartan_eq_map_conj_changeGeneratorEquiv u k ha hb, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply, mul_starGL_mul_inv_eq_starGL u k hb]
-
-end ChangeGenerator
-
 section AlgEquiv
 
 variable {a' b' : R} (e : QuadraticAlgebra R a' b' ≃ₐ[R] QuadraticAlgebra R a b) {g : GL (Fin 2) R}
@@ -533,6 +478,58 @@ theorem extendedCartan_eq_map_conj_algEquiv :
     mul_starGL_mul_inv_eq_starGL_of_algEquiv e hg]
 
 end AlgEquiv
+
+section ChangeGenerator
+
+variable {a' b' : R} (u : Rˣ) (k : R) (ha : a' = (u : R) ^ 2 * a - (u : R) * b * k - k ^ 2)
+  (hb : b' = (u : R) * b + 2 * k)
+
+/-- The matrix `!![1, k; 0, u]` is the matrix of the change of generator `ω ↦ uω + k` in the
+bases `(1, ω)`. -/
+theorem coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv :
+    (GL2Borel.mk 1 u k : Matrix (Fin 2) (Fin 2) R) =
+      LinearMap.toMatrix (basis a' b') (basis a b)
+        (changeGeneratorEquiv a b u k ha hb).toLinearMap := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [LinearMap.toMatrix_apply, basis_repr_apply]
+
+/-- The matrix `!![1, k; 0, u]` of the change of generator `ω ↦ uω + k` intertwines the
+multiplication matrices of corresponding units. -/
+theorem unitsLeftMulMatrix_changeGeneratorEquiv (z : (QuadraticAlgebra R a' b')ˣ) :
+    unitsLeftMulMatrix (basis a b)
+        (Units.map (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' →* _) z) =
+      GL2Borel.mk 1 u k * unitsLeftMulMatrix (basis a' b') z * (GL2Borel.mk 1 u k)⁻¹ :=
+  unitsLeftMulMatrix_algEquiv _ _ _ (coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv u k ha hb) z
+
+include ha hb in
+/-- **Independence of the generator.** The change of generator `ω ↦ uω + k`, with `u` a unit,
+conjugates the Cartan subgroup of `QuadraticAlgebra R a' b'` onto that of
+`QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
+theorem cartan_eq_map_conj_changeGeneratorEquiv :
+    cartan a b = (cartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom :=
+  cartan_eq_map_conj_algEquiv _ (coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv u k ha hb)
+
+include hb in
+/-- The change of generator `ω ↦ uω + k` conjugates the involution of `QuadraticAlgebra R a' b'`
+to that of `QuadraticAlgebra R a b`. -/
+theorem mul_starGL_mul_inv_eq_starGL :
+    GL2Borel.mk 1 u k * starGL b' * (GL2Borel.mk 1 u k)⁻¹ = starGL b := by
+  rw [mul_inv_eq_iff_eq_mul, starGL, starGL, GL2Borel.mk_mul_mk, GL2Borel.mk_mul_mk, hb,
+    mul_neg_one, neg_one_mul]
+  congr 1
+  push_cast
+  ring
+
+include ha hb in
+/-- The change of generator `ω ↦ uω + k`, with `u` a unit, conjugates the extended Cartan subgroup
+of `QuadraticAlgebra R a' b'` onto that of `QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
+theorem extendedCartan_eq_map_conj_changeGeneratorEquiv :
+    extendedCartan a b =
+      (extendedCartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom :=
+  extendedCartan_eq_map_conj_algEquiv _
+    (coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv u k ha hb)
+
+end ChangeGenerator
 
 /-- **Comparison with the period matrices.** The group `periodMatrixGroup a b` of multiplication
 matrices on row coordinates in the basis `(ω, 1)` is the conjugate of the Cartan subgroup by
