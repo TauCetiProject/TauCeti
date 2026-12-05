@@ -35,8 +35,8 @@ variable {Ω : Type*} [Field Ω] [Algebra ℚ Ω] {x : Ω}
 /-- **An odd prime dividing a squarefree radicand keeps the root out of `ℚ_S`, `S` the places
 above `2`.** If `x² = a` with `a` a squarefree integer and an odd prime `p` divides `a`, then
 `x ∉ ℚ_S`: no place above `2` lies above `p`. -/
-theorem notMem_maxUnramifiedOutside_two_of_dvd {a : ℤ} (hsf : Squarefree a) (hx : x ^ 2 = a)
-    {p : ℕ} (hp : p.Prime) (hodd : Odd p) (hpa : (p : ℤ) ∣ a) :
+theorem notMem_maxUnramifiedOutside_two_of_sq_eq_of_dvd {a : ℤ} (hsf : Squarefree a)
+    (hx : x ^ 2 = a) {p : ℕ} (hp : p.Prime) (hodd : Odd p) (hpa : (p : ℤ) ∣ a) :
     x ∉ maxUnramifiedOutside ℚ Ω {v | (2 : 𝓞 ℚ) ∈ v.asIdeal} := by
   obtain ⟨m, rfl⟩ := hodd
   refine notMem_maxUnramifiedOutside_of_sq_eq_of_dvd hsf hx hp hpa
@@ -50,7 +50,7 @@ theorem notMem_maxUnramifiedOutside_two_of_dvd {a : ℤ} (hsf : Squarefree a) (h
 `ℚ(√3)`, since it divides the discriminant `12`, and the place `3` is not in `S`. -/
 theorem notMem_maxUnramifiedOutside_two_of_sq_eq_three (hx : x ^ 2 = 3) :
     x ∉ maxUnramifiedOutside ℚ Ω {v | (2 : 𝓞 ℚ) ∈ v.asIdeal} :=
-  notMem_maxUnramifiedOutside_two_of_dvd (a := 3) Int.prime_three.squarefree
+  notMem_maxUnramifiedOutside_two_of_sq_eq_of_dvd (a := 3) Int.prime_three.squarefree
     (by exact_mod_cast hx) Nat.prime_three ⟨1, rfl⟩ dvd_rfl
 
 end TauCeti.Examples.RestrictedRamification
