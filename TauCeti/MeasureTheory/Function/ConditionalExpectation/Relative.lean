@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
@@ -273,11 +274,7 @@ private theorem toL1_indicator_eq_condExpL1Proj (h : IsRelativeCondExp hm μ f g
     (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ) (hgs : IntegrableOn g s μ) :
     (hgs.integrable_indicator (hm s hs)).toL1 _ =
       condExpL1Proj E hm μ ((hfs.integrable_indicator (hm s hs)).toL1 _) := by
-  -- The restriction of an a.e. `m`-measurable function to an `m`-measurable set.
-  have hgm : AEStronglyMeasurable[m] (s.indicator g) μ :=
-    ⟨s.indicator (h.aestronglyMeasurable.mk g),
-      h.aestronglyMeasurable.stronglyMeasurable_mk.indicator hs,
-      h.aestronglyMeasurable.ae_eq_mk.mono fun x hx ↦ by simp only [indicator, hx]⟩
+  have hgm : AEStronglyMeasurable[m] (s.indicator g) μ := h.aestronglyMeasurable.indicator' hs
   refine (condExpL1Proj_eq_iff.2 ⟨hgm.congr (Integrable.coeFn_toL1 _).symm,
     fun t ht _ ↦ ?_⟩).symm
   rw [integral_congr_ae (ae_restrict_of_ae (Integrable.coeFn_toL1 _)),

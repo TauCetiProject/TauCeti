@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.Order.Filter.IndicatorFunction
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Group.Arithmetic
 
@@ -237,12 +238,13 @@ theorem AEStronglyMeasurable.congr_inseparable {α γ : Type*} {m m₀ : Measura
 an `AEStronglyMeasurable[m]` function, for an arbitrary measurable space `m` on `α`, unrelated to
 the measure's ambient σ-algebra `m₀`. Mathlib's `AEStronglyMeasurable.indicator` covers only the
 `m = m₀` case. -/
+@[fun_prop]
 theorem AEStronglyMeasurable.indicator' {α γ : Type*} {m m₀ : MeasurableSpace α}
     {μ : Measure[m₀] α} [TopologicalSpace γ] [Zero γ] {f : α → γ}
     (hf : AEStronglyMeasurable[m] f μ) {s : Set α} (hs : MeasurableSet[m] s) :
     AEStronglyMeasurable[m] (s.indicator f) μ :=
   ⟨s.indicator (hf.mk f), hf.stronglyMeasurable_mk.indicator hs,
-    hf.ae_eq_mk.mono fun x hx ↦ by simp only [Set.indicator, hx]⟩
+    hf.ae_eq_mk.indicator⟩
 
 open scoped ENNReal in
 /-- On a σ-finite measure space, a function that is a.e. strongly measurable on every measurable
