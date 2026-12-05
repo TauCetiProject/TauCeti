@@ -144,12 +144,9 @@ theorem liftBaseChange_mvfderiv_complexDerivationEquivSmoothComplexVectorField
     (mvfderiv I f x : TangentSpace I x →ₗ[ℝ] ℂ).liftBaseChange ℂ
         (complexDerivationEquivSmoothComplexVectorField δ x) = δ f x := by
   conv_rhs => rw [← δ.complexify_re_add_I_smul_complexify_im]
-  rw [complexDerivationEquivSmoothComplexVectorField_apply, map_add,
-    LinearMap.liftBaseChange_tmul, LinearMap.liftBaseChange_tmul, one_smul,
-    add_apply, smul_apply, ContMDiffMap.coe_add, Pi.add_apply,
-    ContMDiffMap.complex_smul_apply, ← Derivation.mvfderiv_vectorField_eq_complexify,
-    ← Derivation.mvfderiv_vectorField_eq_complexify, ContinuousLinearMap.coe_coe,
-    smul_eq_mul]
+  -- Keep `complexify` and `mvfderiv` folded so that the pointwise formula can fire.
+  simp [← Derivation.mvfderiv_vectorField_eq_complexify, -Derivation.complexify_apply,
+    -mvfderiv_apply_eq_mfderiv_apply]
 
 /-- A complex derivation `δ` corresponds to the complex vector field `Z` exactly when it
 differentiates every complex-valued smooth function along `Z`: `δ f x = (df_x)_ℂ (Z x)`. -/
@@ -181,9 +178,7 @@ theorem complexDerivationEquivSmoothComplexVectorField_lie
   rw [h δ₁, h δ₂, complexMlieBracket_one_tmul_add_I_tmul,
     complexDerivationEquivSmoothComplexVectorField_apply, one_tmul_add_I_tmul_inj,
     Derivation.re_lie, Derivation.im_lie]
-  simp only [← Derivation.coe_derivationEquivSmoothVectorField, map_sub, map_add,
-    ContMDiffSection.coe_sub, ContMDiffSection.coe_add, Pi.sub_apply, Pi.add_apply]
-  simp [Derivation.coe_derivationEquivSmoothVectorField, Derivation.vectorField_lie]
+  simp [Derivation.vectorField_lie]
 
 /-- **Restriction to an open subset.** The complex vector field of the restriction of `δ` to an
 open subset `U` is, at each point of `U`, the complex vector field of `δ`, read in the tangent space

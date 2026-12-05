@@ -49,6 +49,8 @@ element `1 ⊗ X + i ⊗ Y` acts by `δ (u + i v) = X u - Y v + i (Y u + X v)`.
   complex derivation by a complex function, `(u + i v) (X + i Y) = u X - v Y + i (u Y + v X)`.
 * `Derivation.re_lie`, `Derivation.im_lie`: the real and imaginary parts of the commutator of
   complex derivations, `⁅X₁ + i Y₁, X₂ + i Y₂⁆ = ⁅X₁, X₂⁆ - ⁅Y₁, Y₂⁆ + i (⁅X₁, Y₂⁆ + ⁅Y₁, X₂⁆)`.
+* `ContMDiffSection.complexify_vectorFieldDerivation_apply_apply`: the complexified derivation
+  along a smooth vector field differentiates complex-valued functions along the field.
 * `Derivation.mvfderiv_vectorField_eq_complexify`: the complexification of a real derivation
   differentiates complex-valued functions along its vector field.
 * `TauCeti.complexDerivationEquivComplexifiedVectorField_eq_iff`: a complex derivation `δ`
@@ -332,6 +334,26 @@ end Complexify
 
 end Derivation
 
+namespace ContMDiffSection
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- The complexification of the derivation along a smooth vector field `X` differentiates a
+complex-valued smooth function `f` along `X`: `(X f)_ℂ x = df_x (X x)`. -/
+theorem complexify_vectorFieldDerivation_apply_apply
+    (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    Derivation.complexify (vectorFieldDerivation X) f x = mvfderiv I f x (X x) := by
+  -- Keep `mvfderiv` folded so that `mvfderiv_re` and `mvfderiv_im` can fire.
+  apply Complex.ext <;>
+    simp [ContMDiffMap.mvfderiv_re f (by simp) x, ContMDiffMap.mvfderiv_im f (by simp) x,
+      -mvfderiv_apply_eq_mfderiv_apply]
+
+end ContMDiffSection
+
 namespace TauCeti
 
 section ComplexifiedVectorField
@@ -346,18 +368,10 @@ along the vector field of `D`: `D_ℂ f x = df_x (X x)`, where `X` is the vector
 theorem _root_.Derivation.mvfderiv_vectorField_eq_complexify
     (D : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
     mvfderiv I f x (D.vectorField x) = Derivation.complexify D f x := by
-  have hre : (mvfderiv I f x (D.vectorField x)).re = D f.re x := by
-    rw [← D.mvfderiv_vectorField f.re x, ContMDiffMap.mvfderiv_re f (by simp) x,
-      ContinuousLinearMap.comp_apply, Complex.reCLM_apply]
-  have him : (mvfderiv I f x (D.vectorField x)).im = D f.im x := by
-    rw [← D.mvfderiv_vectorField f.im x, ContMDiffMap.mvfderiv_im f (by simp) x,
-      ContinuousLinearMap.comp_apply, Complex.imCLM_apply]
-  rw [Derivation.complexify_apply]
-  apply Complex.ext
-  · rw [hre]
-    simp
-  · rw [him]
-    simp
+  conv_rhs => rw [← derivationEquivSmoothVectorField.symm_apply_apply D,
+    ContMDiffSection.derivationEquivSmoothVectorField_symm_apply,
+    ContMDiffSection.complexify_vectorFieldDerivation_apply_apply]
+  rw [Derivation.derivationEquivSmoothVectorField_apply_apply]
 
 /-- **Complex derivations are complexified vector fields.** On a finite-dimensional, Hausdorff,
 boundaryless real manifold, the complex derivations of `C^∞(M, ℂ)` correspond complex-linearly
@@ -472,14 +486,9 @@ theorem complexify_vectorFieldDerivation_constVectorFieldSection_one_apply
     (u : C^∞⟮𝓘(ℝ, ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯) (x : ℝ) :
     Derivation.complexify (vectorFieldDerivation (constVectorFieldSection ∞ (1 : ℝ))) u x =
       deriv u x := by
-  have hre := (u.re.contMDiff.contDiff.differentiable (by simp) x).hasDerivAt
-  have him := (u.im.contMDiff.contDiff.differentiable (by simp) x).hasDerivAt
-  have hu : HasDerivAt u (deriv u.re x + Complex.I * deriv u.im x) x := by
-    convert hre.ofReal_comp.add (him.ofReal_comp.const_mul Complex.I) using 1
-    ext y
-    apply Complex.ext <;> simp
-  rw [hu.deriv]
-  simp
+  rw [ContMDiffSection.complexify_vectorFieldDerivation_apply_apply, mvfderiv_eq_fderiv_apply,
+    constVectorFieldSection_apply, NormedSpace.fromTangentSpace_symm_apply,
+    fderiv_apply_one_eq_deriv]
 
 end Line
 
