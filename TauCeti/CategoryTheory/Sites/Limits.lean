@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
+public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
+public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
+import Mathlib.Algebra.Group.Equiv.TypeTags
 
 /-!
 # Limits and the functor induced on sheaves
@@ -33,7 +36,9 @@ For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pa
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
 (`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). For sheaves of abelian groups, the sections of the
 point of a limit fan over `U` are the families of sections of the factors over `U`, through the
-projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
+projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`). For binary products,
+`CategoryTheory.Sheaf.pairSectionsAddEquiv` gives the additive form and
+`CategoryTheory.Sheaf.pairGroupEquiv` gives the multiplicative form.
 -/
 
 public section
@@ -160,5 +165,98 @@ lemma proj_app_fanSectionsAddEquiv_symm (hc : IsLimit c) (U : Cᵒᵖ) (a : ∀ 
   rw [← fanSectionsAddEquiv_apply, AddEquiv.apply_symm_apply]
 
 end fanSections
+
+section pairSections
+
+variable {J} (F G : Sheaf J AddCommGrpCat.{t}) (U : Cᵒᵖ)
+
+/-- A section of a binary product of sheaves of abelian groups is a pair of sections,
+obtained by applying the two projections. -/
+noncomputable def pairSectionsAddEquiv :
+    (F ⨯ G).obj.obj U ≃+ F.obj.obj U × G.obj.obj U :=
+  (fanSectionsAddEquiv (prodIsProd F G) U).trans
+    { toFun := fun a ↦ (a WalkingPair.left, a WalkingPair.right)
+      invFun := fun a i ↦ match i with
+        | WalkingPair.left => a.1
+        | WalkingPair.right => a.2
+      left_inv := fun a ↦ by
+        funext i
+        cases i <;> rfl
+      right_inv := fun _ ↦ rfl
+      map_add' := fun _ _ ↦ rfl }
+
+/-- The first component of a product section is its image under the first projection. -/
+@[simp]
+lemma pairSectionsAddEquiv_fst (s : (F ⨯ G).obj.obj U) :
+    (pairSectionsAddEquiv F G U s).1 = (prod.fst : F ⨯ G ⟶ F).hom.app U s :=
+  fanSectionsAddEquiv_apply (prodIsProd F G) U s WalkingPair.left
+
+/-- The second component of a product section is its image under the second projection. -/
+@[simp]
+lemma pairSectionsAddEquiv_snd (s : (F ⨯ G).obj.obj U) :
+    (pairSectionsAddEquiv F G U s).2 = (prod.snd : F ⨯ G ⟶ G).hom.app U s :=
+  fanSectionsAddEquiv_apply (prodIsProd F G) U s WalkingPair.right
+
+/-- The first projection of a product section constructed from a pair is its first component. -/
+@[simp]
+lemma fst_app_pairSectionsAddEquiv_symm (a : F.obj.obj U) (b : G.obj.obj U) :
+    (prod.fst : F ⨯ G ⟶ F).hom.app U ((pairSectionsAddEquiv F G U).symm (a, b)) = a := by
+  rw [← pairSectionsAddEquiv_fst, AddEquiv.apply_symm_apply]
+
+/-- The second projection of a product section constructed from a pair is its second component. -/
+@[simp]
+lemma snd_app_pairSectionsAddEquiv_symm (a : F.obj.obj U) (b : G.obj.obj U) :
+    (prod.snd : F ⨯ G ⟶ G).hom.app U ((pairSectionsAddEquiv F G U).symm (a, b)) = b := by
+  rw [← pairSectionsAddEquiv_snd, AddEquiv.apply_symm_apply]
+
+/-- The underlying group of sections of a binary product of abelian sheaves is the product
+of the underlying groups of sections of its factors. -/
+noncomputable def pairGroupEquiv :
+    ((abelianSheafToGrpSheaf J).obj (F ⨯ G)).obj.obj U ≃*
+      ((abelianSheafToGrpSheaf J).obj F).obj.obj U ×
+        ((abelianSheafToGrpSheaf J).obj G).obj.obj U :=
+  (abelianSheafToGrpSheafObjEquiv (F ⨯ G) U).symm.trans
+    ((pairSectionsAddEquiv F G U).toMultiplicative.trans
+      ((MulEquiv.prodMultiplicative (F.obj.obj U) (G.obj.obj U)).trans
+        ((abelianSheafToGrpSheafObjEquiv F U).prodCongr (abelianSheafToGrpSheafObjEquiv G U))))
+
+/-- The first component of the multiplicative product equivalence is the first projection. -/
+@[simp]
+lemma pairGroupEquiv_fst (a : ((abelianSheafToGrpSheaf J).obj (F ⨯ G)).obj.obj U) :
+    (pairGroupEquiv F G U a).1 =
+      ((abelianSheafToGrpSheaf J).map (prod.fst : F ⨯ G ⟶ F)).hom.app U a := by
+  obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv (F ⨯ G) U).surjective a
+  simp [pairGroupEquiv, MulEquiv.prodCongr]
+
+/-- The second component of the multiplicative product equivalence is the second projection. -/
+@[simp]
+lemma pairGroupEquiv_snd (a : ((abelianSheafToGrpSheaf J).obj (F ⨯ G)).obj.obj U) :
+    (pairGroupEquiv F G U a).2 =
+      ((abelianSheafToGrpSheaf J).map (prod.snd : F ⨯ G ⟶ G)).hom.app U a := by
+  obtain ⟨a, rfl⟩ := (abelianSheafToGrpSheafObjEquiv (F ⨯ G) U).surjective a
+  simp [pairGroupEquiv, MulEquiv.prodCongr]
+
+/-- Restriction under the multiplicative product equivalence restricts both components. -/
+lemma pairGroupEquiv_map {V : Cᵒᵖ} (k : U ⟶ V)
+    (a : ((abelianSheafToGrpSheaf J).obj (F ⨯ G)).obj.obj U) :
+    pairGroupEquiv F G V (((abelianSheafToGrpSheaf J).obj (F ⨯ G)).obj.map k a) =
+      (((abelianSheafToGrpSheaf J).obj F).obj.map k (pairGroupEquiv F G U a).1,
+        ((abelianSheafToGrpSheaf J).obj G).obj.map k (pairGroupEquiv F G U a).2) := by
+  apply Prod.ext
+  · simp only [pairGroupEquiv_fst, NatTrans.naturality_apply]
+  · simp only [pairGroupEquiv_snd, NatTrans.naturality_apply]
+
+/-- The addition map from the square of an abelian sheaf multiplies the two components
+of a section written multiplicatively. -/
+lemma pairGroupEquiv_add (a : ((abelianSheafToGrpSheaf J).obj (F ⨯ F)).obj.obj U) :
+    ((abelianSheafToGrpSheaf J).map ((prod.fst : F ⨯ F ⟶ F) + prod.snd)).hom.app U a =
+      (pairGroupEquiv F F U a).1 * (pairGroupEquiv F F U a).2 := by
+  rw [pairGroupEquiv_fst, pairGroupEquiv_snd]
+  obtain ⟨b, rfl⟩ := (abelianSheafToGrpSheafObjEquiv (F ⨯ F) U).surjective a
+  simp only [abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv,
+    ← map_mul, ← ofAdd_add]
+  congr 2
+
+end pairSections
 
 end CategoryTheory.Sheaf

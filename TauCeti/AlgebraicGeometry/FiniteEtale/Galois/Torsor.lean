@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SmoothSheaf
 public import TauCeti.CategoryTheory.Galois.Torsor.Classification
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict.Basic
 
 /-!
 # Étale torsors over a field and continuous Galois cohomology

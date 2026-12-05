@@ -100,6 +100,8 @@ local data on the preimage cover.
   `AlgebraicGeometry.Scheme.Modules.pullbackComp` with the composition isomorphism on the left,
   without its inverse, and `AlgebraicGeometry.Scheme.Modules.inv_δ_comp_pullbackComp_hom_app`, its
   form for invertible tensor comparisons;
+* `AlgebraicGeometry.Scheme.Modules.tensorPullbackHom`: the tensor of morphisms between
+  pulled-back modules, compatible with composition of pullbacks;
 * `AlgebraicGeometry.Scheme.Modules.restrictPullbackIso` identifies the restriction of `f^* M` to
   an open `W ⊆ f⁻¹ V` with the pullback of `M|_V` along `f.resLE V W e`, naturally in `M`;
 * `AlgebraicGeometry.Scheme.Modules.isZero_pullback_of_isZero_restrict`: a module vanishing on an
@@ -622,6 +624,52 @@ lemma pullback_η : Functor.OplaxMonoidal.η (pullback f) = (pullbackObjUnitIso 
   exact ((pullbackPushforwardAdjunction f).homEquiv _ _).symm_apply_eq.mpr
     (pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom f).symm
 
+open Functor.OplaxMonoidal in
+/-- Pullback of the inverse unitor on the structure sheaf agrees with the inverse unitor after
+the canonical tensor and unit comparisons. -/
+lemma pullback_unitTensor :
+    (pullback f).map (λ_ (𝟙_ Y.Modules)).inv ≫ δ (pullback f) (𝟙_ Y.Modules) (𝟙_ Y.Modules) =
+      (pullbackObjUnitIso f).hom ≫ (λ_ (𝟙_ X.Modules)).inv ≫
+        ((pullbackObjUnitIso f).inv ⊗ₘ (pullbackObjUnitIso f).inv) := by
+  rw [← cancel_mono ((pullbackObjUnitIso f).hom ⊗ₘ (pullbackObjUnitIso f).hom),
+    ← cancel_mono (λ_ (𝟙_ X.Modules)).hom]
+  simp only [Category.assoc]
+  have h : (pullback f).map (λ_ (𝟙_ Y.Modules)).inv ≫
+      δ (pullback f) (𝟙_ Y.Modules) (𝟙_ Y.Modules) ≫
+        (η (pullback f) ⊗ₘ η (pullback f)) ≫ (λ_ (𝟙_ X.Modules)).hom = η (pullback f) := by
+    rw [δ_comp_η_tensorHom_comp_leftUnitor_hom, ← Functor.map_comp_assoc,
+      Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp]
+  rw [← pullback_η, h]
+  simp only [pullback_η, tensorHom_comp_tensorHom_assoc, Iso.inv_hom_id, id_tensorHom_id,
+    Category.id_comp, Iso.inv_hom_id, Category.comp_id]
+
+open Functor.OplaxMonoidal in
+/-- Via the inverse unitor and the pullback tensor comparison, the tensor product of
+two scalar multiplications on the pulled-back structure sheaf acts by their product. -/
+@[reassoc]
+lemma pullback_unitTensor_smul (r s : Γ(X, ⊤)) :
+    (pullback f).map (λ_ (𝟙_ Y.Modules)).inv ≫
+        δ (pullback f) (𝟙_ Y.Modules) (𝟙_ Y.Modules) ≫
+        (globalSectionsSmul ((pullback f).obj (𝟙_ Y.Modules)) r ⊗ₘ
+          globalSectionsSmul ((pullback f).obj (𝟙_ Y.Modules)) s) =
+      globalSectionsSmul ((pullback f).obj (𝟙_ Y.Modules)) (r * s) ≫
+        (pullback f).map (λ_ (𝟙_ Y.Modules)).inv ≫
+          δ (pullback f) (𝟙_ Y.Modules) (𝟙_ Y.Modules) := by
+  have h : (λ_ (𝟙_ X.Modules)).inv ≫
+      (globalSectionsSmul (𝟙_ X.Modules) r ⊗ₘ globalSectionsSmul (𝟙_ X.Modules) s) =
+      globalSectionsSmul (𝟙_ X.Modules) (r * s) ≫ (λ_ (𝟙_ X.Modules)).inv := by
+    rw [← cancel_mono (λ_ (𝟙_ X.Modules)).hom]
+    simp only [Category.assoc,
+      globalSectionsSmul_tensorHom_globalSectionsSmul_comp_leftUnitor_hom,
+      Iso.inv_hom_id_assoc, Iso.inv_hom_id,
+      Category.comp_id]
+  rw [← Category.assoc, pullback_unitTensor]
+  simp only [Category.assoc, tensorHom_comp_tensorHom]
+  rw [← globalSectionsSmul_naturality (pullbackObjUnitIso f).inv r,
+    ← globalSectionsSmul_naturality (pullbackObjUnitIso f).inv s]
+  rw [← tensorHom_comp_tensorHom, reassoc_of% h,
+    globalSectionsSmul_naturality_assoc (pullbackObjUnitIso f).hom]
+
 /-- The tensor map `f^* (M ⊗ N) ⟶ f^* M ⊗ f^* N` of the pullback of modules is the mate, under the
 pullback--pushforward adjunction, of the composite of the units `M ⟶ f_* f^* M` and
 `N ⟶ f_* f^* N` with the tensor map `f_* f^* M ⊗ f_* f^* N ⟶ f_* (f^* M ⊗ f^* N)` of
@@ -775,6 +823,46 @@ lemma inv_δ_comp_pullbackComp_hom_app (M N : Z.Modules) :
   rw [IsIso.eq_comp_inv, Category.assoc, Category.assoc,
     TauCeti.AlgebraicGeometry.pullbackComp_hom_app_comp_δ, ← Functor.map_comp_assoc,
     IsIso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp, IsIso.inv_hom_id_assoc]
+
+section TensorPullbackHom
+
+open Functor.OplaxMonoidal TauCeti.AlgebraicGeometry
+
+variable (a : Y ⟶ X) {M₁ M₂ N₁ N₂ : X.Modules}
+
+/-- Tensor two morphisms of pulled-back modules using the canonical tensor comparison. -/
+def tensorPullbackHom (m : (pullback a).obj M₁ ⟶ (pullback a).obj M₂)
+    (n : (pullback a).obj N₁ ⟶ (pullback a).obj N₂) :
+    (pullback a).obj (M₁ ⊗ N₁) ⟶ (pullback a).obj (M₂ ⊗ N₂) :=
+  δ (pullback a) M₁ N₁ ≫ (m ⊗ₘ n) ≫ inv (δ (pullback a) M₂ N₂)
+
+/-- The tensor of two morphisms of pulled-back modules is computed by conjugating
+their tensor product by the pullback tensor comparisons. -/
+lemma tensorPullbackHom_def (m : (pullback a).obj M₁ ⟶ (pullback a).obj M₂)
+    (n : (pullback a).obj N₁ ⟶ (pullback a).obj N₂) :
+    tensorPullbackHom a m n =
+      δ (pullback a) M₁ N₁ ≫ (m ⊗ₘ n) ≫ inv (δ (pullback a) M₂ N₂) := by
+  simp only [tensorPullbackHom]
+
+/-- Tensoring morphisms of pulled-back modules commutes with the composition comparison
+for a second pullback. -/
+@[reassoc]
+lemma pullback_map_tensorPullbackHom_comp
+    (m : (pullback a).obj M₁ ⟶ (pullback a).obj M₂)
+    (n : (pullback a).obj N₁ ⟶ (pullback a).obj N₂) (b : Z ⟶ Y) :
+    (pullback b).map (tensorPullbackHom a m n) ≫ (pullbackComp b a).hom.app (M₂ ⊗ N₂) =
+      (pullbackComp b a).hom.app (M₁ ⊗ N₁) ≫ tensorPullbackHom (b ≫ a)
+        ((pullbackComp b a).inv.app M₁ ≫ (pullback b).map m ≫ (pullbackComp b a).hom.app M₂)
+        ((pullbackComp b a).inv.app N₁ ≫ (pullback b).map n ≫ (pullbackComp b a).hom.app N₂) := by
+  simp only [tensorPullbackHom_def, Functor.map_comp, Category.assoc]
+  rw [pullbackComp_hom_app_comp_δ_assoc]
+  simp only [tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id_app_assoc]
+  rw [← tensorHom_comp_tensorHom]
+  simp only [Category.assoc]
+  rw [δ_natural_assoc, ← inv_δ_comp_pullbackComp_hom_app]
+  simp only [IsIso.hom_inv_id_assoc]
+
+end TensorPullbackHom
 
 /-- The identification of the pullbacks along equal morphisms is compatible with their tensor
 comparisons `f^* (M ⊗ N) ⟶ f^* M ⊗ f^* N`. -/

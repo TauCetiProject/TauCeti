@@ -42,6 +42,21 @@ universe w w' v₁ v₂ u₁ u₂
 
 open CategoryTheory CategoryTheory.Limits Opposite
 
+namespace CategoryTheory.ObjectProperty
+
+/-- A full subcategory is cover-dense if every object has a covering sieve whose domains
+belong to the subcategory. -/
+theorem isCoverDense_ι_of_forall_exists_covering {C : Type*} [Category C]
+    (P : ObjectProperty C) (J : GrothendieckTopology C)
+    (h : ∀ U, ∃ R ∈ J U, ∀ ⦃V⦄ (f : V ⟶ U), R f → P V) :
+    P.ι.IsCoverDense J where
+  is_cover U := by
+    obtain ⟨R, hR, hP⟩ := h U
+    exact J.superset_covering (fun V f hf ↦
+      ⟨⟨⟨V, hP f hf⟩, 𝟙 _, f, Category.id_comp f⟩⟩) hR
+
+end CategoryTheory.ObjectProperty
+
 namespace CategoryTheory.Functor.IsCoverDense
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (G : C ⥤ D)

@@ -57,11 +57,40 @@ noncomputable def GmGrpObjEquiv (T : Over S) : Γ(T.left, ⊤)ˣ ≃* (GmGrp S J
   (MulEquiv.multiplicativeAdditive _).symm.trans
     (abelianSheafToGrpSheafObjEquiv ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T))
 
+/-- The global unit represents the corresponding section of the underlying group sheaf. -/
+theorem GmGrpObjEquiv_apply (T : Over S) (r : Γ(T.left, ⊤)ˣ) :
+    GmGrpObjEquiv (hJ := hJ) T r =
+      abelianSheafToGrpSheafObjEquiv ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T)
+        (.ofAdd (.ofMul r)) := (rfl)
+
 /-- The restriction maps of `𝔾_m` are the maps of units induced by pullback of functions. -/
 @[simp]
 lemma GmGrp_map_GmGrpObjEquiv {T T' : Over S} (f : T ⟶ T') (a : Γ(T'.left, ⊤)ˣ) :
     (GmGrp S J hJ).obj.map f.op (GmGrpObjEquiv T' a) =
       GmGrpObjEquiv T (Units.map f.left.appTop.hom a) :=
   abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv _ _ _
+
+/-- Pullback of global units along a morphism of schemes. -/
+def Hom.pullUnits {X Y : Scheme.{u}} (a : X ⟶ Y) : Γ(Y, ⊤)ˣ →* Γ(X, ⊤)ˣ :=
+  Units.map a.appTop.hom.toMonoidHom
+
+/-- The underlying global function of a pulled-back unit is pulled back by `appTop`. -/
+@[simp]
+lemma Hom.val_pullUnits {X Y : Scheme.{u}} (a : X ⟶ Y) (r : Γ(Y, ⊤)ˣ) :
+    (a.pullUnits r).val = a.appTop r.val := (rfl)
+
+/-- Pulling back a global unit along the identity leaves it fixed. -/
+@[simp]
+lemma Hom.pullUnits_id {X : Scheme.{u}} (r : Γ(X, ⊤)ˣ) :
+    (𝟙 X : X ⟶ X).pullUnits r = r := by
+  apply Units.ext
+  simp
+
+/-- Pullback of global units is contravariantly functorial. -/
+@[simp]
+lemma Hom.pullUnits_comp {X Y Z : Scheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z) (r : Γ(Z, ⊤)ˣ) :
+    a.pullUnits (b.pullUnits r) = (a ≫ b).pullUnits r := by
+  apply Units.ext
+  exact (congrArg (fun f : Γ(Z, ⊤) ⟶ Γ(X, ⊤) ↦ f r.val) (Scheme.Hom.comp_appTop a b)).symm
 
 end AlgebraicGeometry.Scheme
