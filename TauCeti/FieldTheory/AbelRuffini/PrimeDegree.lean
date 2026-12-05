@@ -30,9 +30,9 @@ and its roots are radicals.
 
 ## Main results
 
-* `TauCeti.not_isSolvable_gal_of_prime_degree`: the Galois group of such a polynomial is not
+* `Irreducible.not_isSolvable_gal_of_prime_degree`: the Galois group of such a polynomial is not
   solvable.
-* `TauCeti.notMem_solvableByRad_of_prime_degree`: no root of such a polynomial is solvable by
+* `Irreducible.notMem_solvableByRad_of_prime_degree`: no root of such a polynomial is solvable by
   radicals over `ℚ`.
 
 ## References
@@ -46,7 +46,7 @@ public section
 
 open Polynomial
 
-namespace TauCeti
+namespace Irreducible
 
 variable {p : ℚ[X]}
 
@@ -76,7 +76,7 @@ theorem notMem_solvableByRad_of_prime_degree (hirr : Irreducible p) (hdeg : p.na
     (hroots₂ : Fintype.card (p.rootSet ℂ) ≤ Fintype.card (p.rootSet ℝ) + 3)
     {E : Type*} [Field E] [Algebra ℚ E] {x : E} (hx : aeval x p = 0) :
     x ∉ solvableByRad ℚ E := fun hxR ↦
-  not_isSolvable_gal_of_prime_degree hirr hdeg h5 hroots₁ hroots₂ <|
+  hirr.not_isSolvable_gal_of_prime_degree hdeg h5 hroots₁ hroots₂ <|
     isSolvable_gal_of_irreducible hxR hirr hx
 
-end TauCeti
+end Irreducible
