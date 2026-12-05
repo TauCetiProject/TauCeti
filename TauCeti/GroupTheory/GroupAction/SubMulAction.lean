@@ -43,6 +43,11 @@ acts by additive automorphisms; for the units of a monoid the latter is `Units.n
 
 An action on an invariant subset is pretransitive exactly when any element of the subset is
 carried to any other (`SubMulAction.isPretransitive_iff`).
+
+For a subgroup `H` of `G` and an `H`-invariant subset `S` of `X`, the stabilizer in `H` of a point
+of `S` is the pullback of its stabilizer in `G` (`SubMulAction.stabilizer_eq_subgroupOf`). When
+the stabilizer in `G` lies in `H`, it is trivial in `H` exactly when it is trivial in `G`
+(`SubMulAction.stabilizer_eq_bot_iff`).
 -/
 
 public section
@@ -157,5 +162,25 @@ theorem complFixedPoint_units_zero (R B : Type*) [Monoid R] [AddCommMonoid B]
     [DistribMulAction R B] :
     complFixedPoint Rˣ (0 : B) smul_zero = Units.nonZeroSubMul R B :=
   SubMulAction.ext fun _ ↦ Iff.rfl
+
+section Stabilizer
+
+open MulAction
+
+variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} (S : SubMulAction H X)
+
+/-- The stabilizer in `H` of a point `s` of `S` is its stabilizer in `G`, viewed as a subgroup of
+`H`. -/
+theorem stabilizer_eq_subgroupOf (s : S) :
+    stabilizer H s = (stabilizer G (s : X)).subgroupOf H := by
+  rw [stabilizer_of_subMul, stabilizer_subgroupOf]
+
+/-- **Freeness on an invariant subset.** If the stabilizer in `G` of a point `s` of `S` lies in
+`H`, then `s` has trivial stabilizer in `H` exactly when it has trivial stabilizer in `G`. -/
+theorem stabilizer_eq_bot_iff {s : S} (hle : stabilizer G (s : X) ≤ H) :
+    stabilizer H s = ⊥ ↔ stabilizer G (s : X) = ⊥ := by
+  rw [stabilizer_eq_subgroupOf, Subgroup.subgroupOf_eq_bot, disjoint_iff, inf_eq_left.2 hle]
+
+end Stabilizer
 
 end SubMulAction

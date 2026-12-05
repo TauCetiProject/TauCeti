@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
@@ -80,6 +81,15 @@ the group algebra to the vanishing of the norm map.
   algebra element negated by right multiplication by an element fixing `v` annihilates `v`.
 * `Representation.asAlgebraHom_sum_single_one`: for a finite group, the norm element
   `∑ g, single g 1` of the group algebra acts as the norm `Representation.norm`.
+* `TauCeti.RepresentationTheory.viaGroupRing`: pullback of a `K`-linear representation along a
+  monoid homomorphism `Δ →* MonoidAlgebra O G` via base change and `Representation.asAlgebraHom`.
+
+## References
+
+* `TauCeti.RepresentationTheory.viaGroupRing` is adapted and generalized from
+  `New.Period.viaGroupRing` in `grh/src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -343,3 +353,27 @@ theorem asAlgebraHom_sum_single_one (ρ : Representation k G V) :
 end Norm
 
 end Representation
+
+namespace TauCeti.RepresentationTheory
+
+section Pullback
+
+variable (O : Type*) [CommSemiring O] {K G Δ : Type*} [CommSemiring K] [Algebra O K]
+  [Monoid G] [Monoid Δ]
+
+/-- Pullback of a `K`-linear representation `ρ : Representation K G V` along
+`w : Δ →* MonoidAlgebra O G`, acting via `ρ.asAlgebraHom` after base change along
+`algebraMap O K`. -/
+noncomputable def viaGroupRing {V : Type*} [AddCommMonoid V] [Module K V]
+    (w : Δ →* MonoidAlgebra O G) (ρ : Representation K G V) : Representation K Δ V :=
+  ρ.asAlgebraHom.toRingHom.toMonoidHom.comp
+    ((MonoidAlgebra.mapRingHom (M := G) (algebraMap O K)).toMonoidHom.comp w)
+
+@[simp] theorem viaGroupRing_apply {V : Type*} [AddCommMonoid V] [Module K V]
+    (w : Δ →* MonoidAlgebra O G) (ρ : Representation K G V) (g : Δ) (v : V) :
+    viaGroupRing O w ρ g v =
+      ρ.asAlgebraHom (MonoidAlgebra.mapRingHom (M := G) (algebraMap O K) (w g)) v := by rfl
+
+end Pullback
+
+end TauCeti.RepresentationTheory

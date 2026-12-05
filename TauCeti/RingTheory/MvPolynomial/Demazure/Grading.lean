@@ -71,12 +71,7 @@ theorem weightedHomogeneousComponent_demazure (h : i ≠ j) (hw : w i = w j)
     (isWeightedHomogeneous_X R w i).sub (hw ▸ isWeightedHomogeneous_X R w j)
   have hmul := DirectSum.coe_decompose_mul_add_of_left_mem
     (weightedHomogeneousSubmodule R w) (b := demazure R h f) (j := d) hX
-  -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`.
-  have hcomp (g : MvPolynomial σ R) (e : Γ) :
-      (DirectSum.decompose (weightedHomogeneousSubmodule R w) g e : MvPolynomial σ R) =
-        weightedHomogeneousComponent w e g :=
-    weightedDecomposition.decompose'_apply R w g e
-  simp only [hcomp] at hmul
+  simp only [coe_decompose_weightedHomogeneousSubmodule] at hmul
   have hrename := weightedHomogeneousComponent_aeval (w := w)
     (g := (X ∘ Equiv.swap i j : σ → MvPolynomial σ R))
     (fun t ↦ by simpa only [Function.comp_apply, Equiv.apply_swap_eq_self hw t] using
