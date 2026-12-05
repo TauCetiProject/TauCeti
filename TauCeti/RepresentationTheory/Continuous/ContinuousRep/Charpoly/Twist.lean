@@ -9,16 +9,21 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+import TauCeti.Analysis.Normed.Algebra.ScaleRoots
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Characteristic polynomials and approximation under character twists
 
 Twisting a continuous representation `ρ : ContinuousRep Γ A M` on a finite free module `M` by a
 continuous character `χ : Γ →ₜ* Aˣ` scales the roots of `(ρ g).charpoly` by `χ g`
-(`TauCeti.ContinuousRep.charpoly_twist_apply`). Hence for any `Q : A[X]` with
+(`TauCeti.ContinuousRep.charpoly_twist_apply`). Specializing the general root-scaling difference
+identities (`Polynomial.coeff_scaleRoots_sub_scaleRoots`,
+`Polynomial.norm_coeff_scaleRoots_sub_scaleRoots_le`, and
+`Polynomial.norm_coeff_scaleRoots_sub_scaleRoots_eq`), for any `Q : A[X]` with
 `Q.natDegree = Module.finrank A M`, the `i`-th coefficient of
 `(ρ.twist χ g).charpoly - Q.scaleRoots (χ g : A)` is `((ρ g).charpoly - Q).coeff i` multiplied by
 `(χ g : A) ^ (Module.finrank A M - i)`. Over any seminormed commutative ring, this preserves
@@ -66,7 +71,7 @@ continuous character `χ : Γ →ₜ* Aˣ` scales the roots of `(ρ g).charpoly`
 @[simp]
 theorem charpoly_twist_apply (ρ : ContinuousRep Γ A M) (χ : Γ →ₜ* Aˣ) (g : Γ) :
     (ρ.twist χ g).charpoly = (ρ g).charpoly.scaleRoots (χ g : A) := by
-  rw [twist_apply_eq_smul, LinearMap.charpoly_units_smul_eq_scaleRoots]
+  rw [twist_apply_eq_smul, LinearMap.charpoly_smul_eq_scaleRoots]
 
 /-- For any polynomial `Q` of degree `Module.finrank A M`, the `i`-th coefficient of
 `(ρ.twist χ g).charpoly - Q.scaleRoots (χ g : A)` is `((ρ g).charpoly - Q).coeff i` scaled by
@@ -76,8 +81,8 @@ theorem coeff_charpoly_twist_sub_scaleRoots (ρ : ContinuousRep Γ A M) (χ : Γ
     ((ρ.twist χ g).charpoly - Q.scaleRoots (χ g : A)).coeff i =
       ((ρ g).charpoly - Q).coeff i * (χ g : A) ^ (Module.finrank A M - i) := by
   nontriviality A
-  rw [charpoly_twist_apply, Polynomial.coeff_sub, Polynomial.coeff_scaleRoots,
-    Polynomial.coeff_scaleRoots, LinearMap.charpoly_natDegree, hQ, Polynomial.coeff_sub, sub_mul]
+  rw [charpoly_twist_apply]
+  exact Polynomial.coeff_scaleRoots_sub_scaleRoots (LinearMap.charpoly_natDegree _) hQ _ i
 
 end Algebraic
 
@@ -93,8 +98,9 @@ theorem norm_coeff_charpoly_twist_sub_scaleRoots_le (ρ : ContinuousRep Γ A M) 
     {g : Γ} (hχ : ‖(χ g : A)‖ ≤ 1) {Q : A[X]} (hQ : Q.natDegree = Module.finrank A M) (i : ℕ) :
     ‖((ρ.twist χ g).charpoly - Q.scaleRoots (χ g : A)).coeff i‖ ≤
       ‖((ρ g).charpoly - Q).coeff i‖ := by
-  rw [coeff_charpoly_twist_sub_scaleRoots ρ χ g hQ i]
-  exact TauCeti.norm_mul_pow_le_of_norm_le_one _ hχ _
+  nontriviality A
+  rw [charpoly_twist_apply]
+  exact Polynomial.norm_coeff_scaleRoots_sub_scaleRoots_le (LinearMap.charpoly_natDegree _) hQ hχ i
 
 /-- When the norm on `A` is multiplicative, `‖(χ g : A)‖ = 1`, and
 `Q.natDegree = Module.finrank A M`, twisting `ρ` by `χ` preserves the exact norm of every
@@ -104,10 +110,9 @@ theorem norm_coeff_charpoly_twist_sub_scaleRoots_eq [NormMulClass A]
     {Q : A[X]} (hQ : Q.natDegree = Module.finrank A M) (i : ℕ) :
     ‖((ρ.twist χ g).charpoly - Q.scaleRoots (χ g : A)).coeff i‖ =
       ‖((ρ g).charpoly - Q).coeff i‖ := by
-  rw [coeff_charpoly_twist_sub_scaleRoots ρ χ g hQ i]
-  rcases Module.finrank A M - i with _ | m
-  · simp
-  · rw [norm_mul, TauCeti.norm_pow_succ, hχ, one_pow, mul_one]
+  nontriviality A
+  rw [charpoly_twist_apply]
+  exact Polynomial.norm_coeff_scaleRoots_sub_scaleRoots_eq (LinearMap.charpoly_natDegree _) hQ hχ i
 
 /-- **Transfer of characteristic-polynomial approximation under character twists.** Along any
 filter `l : Filter D` and fiber relation `R : D → Γ → Prop`, if `(ρ x).charpoly` is approximated
