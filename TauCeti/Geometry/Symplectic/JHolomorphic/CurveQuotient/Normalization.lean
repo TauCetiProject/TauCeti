@@ -176,7 +176,7 @@ private theorem degree_mk_eq_one_of_isSomewhereInjective (hu : ContMDiff 𝓘(�
   have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space ((hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have hcomp : curve I hu.continuous ∘ finiteHolomorphicMap hu hJu hne = u := by
     rw [coe_finiteHolomorphicMap, curve_comp_mk]
   have hd := IsSomewhereInjective.degree_eq_one (by rwa [hcomp])
@@ -192,7 +192,7 @@ private theorem mk_injective_of_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) 
   have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space ((hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have hinj := (degree_eq_one_iff_injective (finiteHolomorphicMap hu hJu hne)).1 <| by
     rwa [coe_finiteHolomorphicMap]
   rwa [coe_finiteHolomorphicMap] at hinj
@@ -205,7 +205,7 @@ private theorem isSomewhereInjective_of_mk_injective (hu : ContMDiff 𝓘(ℝ, �
   -- `S` is nonempty since `u` takes two values, so it is connected.
   have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
   have hu₂ : ContMDiff 𝓘(ℝ, ℂ) I 2 u :=
-    (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
+    hJu.contMDiff_two hu
   refine (isSomewhereInjective_iff_forall_ncard_setOf_germFactorsThrough_eq_one hu₂ hJu hne).2
     fun z hz ↦ ?_
   rw [← preimage_mk_singleton_mk_of_notMem hu₂ hJu hne hz, ← image_singleton, h.preimage_image,
@@ -248,7 +248,7 @@ theorem isSomewhereInjective_curve (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
   -- `S` is nonempty since `u` takes two values, so it is connected.
   have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
   have hu₂ : ContMDiff 𝓘(ℝ, ℂ) I 2 u :=
-    (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
+    hJu.contMDiff_two hu
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne ∞
   have := t2Space hu₂ hJu hne
@@ -262,7 +262,7 @@ theorem isSomewhereInjective_curve (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
   rw [isSomewhereInjective_iff_degree_mk_eq_one hv hJv hnev]
   let := chartedSpace hv hJv hnev
   have := isManifold hv hJv hnev 1
-  have := t2Space ((hJv.contMDiff hv).of_le (WithTop.coe_le_coe.2 le_top)) hJv hnev
+  have := t2Space (hJv.contMDiff_two hv) hJv hnev
   rw [← coe_finiteHolomorphicMap hv hJv hnev]
   refine degree_eq_one_of_eq_comp_comp hu hJu hne (φ := finiteHolomorphicMap hu hJu hne)
     (w := curve I hv.continuous) ?_ fun z hz ζ hzζ ↦ ?_
@@ -310,7 +310,7 @@ theorem exists_isSomewhereInjective_comp_finiteHolomorphicMap (hu : ContMDiff �
       ∀ z ∉ criticalValuePreimage I u, degree π = {ζ | GermFactorsThrough u z u ζ}.ncard := by
   have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
   have hu₂ : ContMDiff 𝓘(ℝ, ℂ) I 2 u :=
-    (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
+    hJu.contMDiff_two hu
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne ∞
   have := t2Space hu₂ hJu hne
@@ -342,7 +342,7 @@ theorem isSomewhereInjective_iff_forall_degree_eq_one (hu : ContMDiff 𝓘(ℝ, 
     exact h.degree_eq_one hu
   · let := chartedSpace hu hJu hne
     have := isManifold hu hJu hne 1
-    have := t2Space ((hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)) hJu hne
+    have := t2Space (hJu.contMDiff_two hu) hJu hne
     have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
     rw [isSomewhereInjective_iff_degree_mk_eq_one hu hJu hne,
       ← coe_finiteHolomorphicMap hu hJu hne]

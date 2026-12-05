@@ -100,7 +100,7 @@ private theorem isWeakPseudoholomorphicOn_curve_regularLocus (hu : ContMDiff �
       (curve I hu.continuous) (regularLocus I u) := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne ∞
-  have hu₂ : ContMDiff 𝓘(ℝ, ℂ) I 2 u := (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
+  have hu₂ := hJu.contMDiff_two hu
   have hc : ContMDiffOn 𝓘(ℝ, ℂ) I 1 (curve I hu.continuous) (regularLocus I u) := by
     intro q hq
     obtain ⟨z, hz, rfl⟩ := mem_regularLocus.1 hq
@@ -224,7 +224,7 @@ private theorem exists_isWeakPseudoholomorphicOn_curve (hu : ContMDiff 𝓘(ℝ,
         0 p (curve I hu.continuous) t := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne ∞
-  have hu₂ : ContMDiff 𝓘(ℝ, ℂ) I 2 u := (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
+  have hu₂ := hJu.contMDiff_two hu
   have := t2Space hu₂ hJu hne
   obtain ⟨z, rfl⟩ := mk_surjective q
   set k := coincidentBranchMultiplicity I u z

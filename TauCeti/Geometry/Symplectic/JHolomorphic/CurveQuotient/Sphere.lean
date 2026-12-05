@@ -88,12 +88,6 @@ section General
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [CompactSpace S] [PreconnectedSpace S] [T2Space S] {u : S → N}
 
-omit [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N] in
-/-- A `C¹` pseudoholomorphic map is `C²`, by elliptic regularity. -/
-private theorem contMDiff_two (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) : ContMDiff 𝓘(ℝ, ℂ) I 2 u :=
-  (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
-
 /-! ### The genus of the quotient -/
 
 /-- **The quotient by the coincident branches has genus at most that of the source.** For a
@@ -104,11 +98,11 @@ theorem genus_le (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     letI := chartedSpace hu hJu hne
     haveI := isManifold hu hJu hne 1
-    haveI := t2Space ((hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)) hJu hne
+    haveI := t2Space (hJu.contMDiff_two hu) hJu hne
     genus (CoincidentBranchQuotient I u) ≤ genus S := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have : PreconnectedSpace (CoincidentBranchQuotient I u) :=
     mk_surjective.denseRange.preconnectedSpace continuous_mk
   exact (finiteHolomorphicMap hu hJu hne).genus_le_genus
@@ -131,7 +125,7 @@ theorem nonempty_diffeomorph_onePoint_of_genus_eq_zero {S : Type} [TopologicalSp
   have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have h := genus_le hu hJu hne
   rw [hS, Nat.le_zero, ← analyticGenus_eq_genus] at h
   exact analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 h
@@ -193,7 +187,7 @@ theorem exists_finiteHolomorphicMap_comp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u
         (letI := chartedSpace hu hJu hne; degree φ = degree (mk I u)) := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   obtain ⟨ψ⟩ := nonempty_diffeomorph_onePoint hu hJu hne
   obtain ⟨q₁, q₂, hq⟩ := exists_mk_ne_mk (I := I) hu.continuous hne
   -- `ψ` as a finite holomorphic map, of degree one since it is injective.
@@ -264,7 +258,7 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
       ∀ z ∉ criticalValuePreimage I u, degree φ = {ζ | GermFactorsThrough u z u ζ}.ncard := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   obtain ⟨ψ⟩ := nonempty_diffeomorph_onePoint hu hJu hne
   let π := finiteHolomorphicMap hu hJu hne
   have hπ : ⇑π = mk I u := coe_finiteHolomorphicMap hu hJu hne
@@ -276,7 +270,7 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
     rw [FiniteHolomorphicMap.coe_comp, comp_apply, Diffeomorph.coe_toFiniteHolomorphicMap, hπ]
   have hfib (z ζ : OnePoint ℂ) : φ z = φ ζ ↔ (z, ζ) ∈ coincidentBranchClosure I u := by
     rw [hφ, hφ]
-    exact ψ.injective.eq_iff.trans (mk_eq_mk_iff (contMDiff_two hu hJu) hJu hne)
+    exact ψ.injective.eq_iff.trans (mk_eq_mk_iff (hJu.contMDiff_two hu) hJu hne)
   let v := curve I hu.continuous ∘ ψ.symm
   have huv : u = v ∘ φ := funext fun z ↦ by
     simp only [v, comp_apply, hφ, Diffeomorph.symm_apply_apply, curve_mk]
@@ -312,7 +306,7 @@ theorem isSimpleSphere_iff_forall_germFactorsThrough_imp_eq (hu : ContMDiff 𝓘
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
     IsSimpleSphere u ↔ ∀ z ζ, GermFactorsThrough u z u ζ → ζ = z :=
   (isSimpleSphere_iff_isSomewhereInjective hu hJu).trans
-    (isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq (contMDiff_two hu hJu) hJu)
+    (isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq (hJu.contMDiff_two hu) hJu)
 
 /-- **A simple sphere has countably many noninjective points.** For a simple `C¹`
 pseudoholomorphic map `u` from the Riemann sphere into a Hausdorff almost complex manifold, the
@@ -322,7 +316,7 @@ theorem IsSimpleSphere.countable_setOf_not_isInjectivePoint (h : IsSimpleSphere 
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
     {z | ¬IsInjectivePoint 𝓘(ℝ, ℂ) I u z}.Countable :=
-  TauCeti.countable_setOf_not_isInjectivePoint (contMDiff_two hu hJu) hJu
+  TauCeti.countable_setOf_not_isInjectivePoint (hJu.contMDiff_two hu) hJu
     ((isSimpleSphere_iff_forall_germFactorsThrough_imp_eq hu hJu).1 h)
 
 end TauCeti
