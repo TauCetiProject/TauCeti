@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Dagger.DaggerAlgebra.Map
 public import TauCeti.RingTheory.Dagger.DaggerAlgebra.TensorProduct
 
 /-!
@@ -57,6 +56,8 @@ vanish nowhere, hence to be a unit of `C`, and `|bᵢ(y)| = |φ fᵢ(y)| / |φ g
 
 ## Main results
 
+The following four results assume that `g, f₁, …, fₘ` generate the unit ideal of `A`.
+
 * `TauCeti.Dagger.RationalLocalization.isUnit_of`: `g` is a unit of `A⟨f/g⟩†`.
 * `TauCeti.Dagger.RationalLocalization.algHom_ext`: homomorphisms out of `A⟨f/g⟩†` into a dagger
   algebra are determined on `A`.
@@ -64,6 +65,9 @@ vanish nowhere, hence to be a unit of `C`, and `|bᵢ(y)| = |φ fᵢ(y)| / |φ g
   condition that `φ g` is a unit and `|φ fᵢ · (φ g)⁻¹|sup ≤ 1`.
 * `TauCeti.Dagger.RationalLocalization.existsUnique_algHom_iff_forall_pointNorm_le`: the universal
   property, with the pointwise condition `|φ fᵢ (y)| ≤ |φ g (y)|`.
+
+Without the unit-ideal hypothesis:
+
 * `TauCeti.Dagger.RationalLocalization.pointNorm_of_le`: `|fᵢ(x)| ≤ |g(x)|` at every classical
   point `x` of `A⟨f/g⟩†`, so `Sp A⟨f/g⟩† → Sp A` lands in the rational domain `R(f/g)`.
 
@@ -149,7 +153,7 @@ theorem mkₐ_relation (i : Fin m) :
 
 /-- Homomorphisms out of `A⟨f/g⟩†` are determined by their composites with the quotient map. -/
 @[ext]
-theorem algHom_ext_mkₐ {C : Type*} [CommRing C] [Algebra K C]
+theorem algHom_ext_mkₐ {C : Type*} [Semiring C] [Algebra K C]
     {ψ₁ ψ₂ : RationalLocalization K g f →ₐ[K] C}
     (h : ψ₁.comp (mkₐ K g f) = ψ₂.comp (mkₐ K g f)) : ψ₁ = ψ₂ :=
   Ideal.Quotient.algHom_ext K h
@@ -249,14 +253,12 @@ theorem algHom_ext (h : Ideal.span (insert g (Set.range f)) = ⊤)
     (hψ : ψ₁.comp (of K g f) = ψ₂.comp (of K g f)) : ψ₁ = ψ₂ := by
   refine algHom_ext_mkₐ (DaggerTensorProduct.algHom_ext hψ
     (washnitzerAlgebra.algHom_ext fun i ↦ ?_))
-  -- The goal is `ψ₁ (fᵢ/g) = ψ₂ (fᵢ/g)`, by definition of `ratio`. Both images solve
-  -- `ψ₂ (g) * y = ψ₂ (fᵢ)`, and `ψ₂ (g)` is a unit.
+  -- The coordinate goal is a composite application; expose `ratio` to use its public formula.
+  change ψ₁ (ratio K g f i) = ψ₂ (ratio K g f i)
   have hof (a : A) : ψ₁ (of K g f a) = ψ₂ (of K g f a) := AlgHom.congr_fun hψ a
-  have h₁ := congrArg ψ₁ (of_mul_ratio (K := K) (g := g) (f := f) i)
-  have h₂ := congrArg ψ₂ (of_mul_ratio (K := K) (g := g) (f := f) i)
-  rw [map_mul, hof, hof] at h₁
-  rw [map_mul] at h₂
-  exact ((isUnit_of h).map ψ₂).mul_left_cancel (h₁.trans h₂.symm)
+  rw [ratio_eq_of_mul_inverse h, map_mul, map_mul,
+    (isUnit_of h).map_ringInverse ψ₁, (isUnit_of h).map_ringInverse ψ₂,
+    hof, hof]
 
 /-- **Uniqueness of `lift`**: a homomorphism `A⟨f/g⟩† → C` extending `φ` is `lift φ`, when
 `g, f₁, …, fₘ` generate the unit ideal. -/
@@ -312,7 +314,7 @@ every classical point `x` of `A⟨f/g⟩†`, since `fᵢ = g · (fᵢ/g)` there
 Together with `isUnit_of`, this says that `Sp A⟨f/g⟩† → Sp A` lands in `R(f/g)`. -/
 theorem pointNorm_of_le (x : MaximalSpectrum (RationalLocalization K g f)) (i : Fin m) :
     pointNorm K x (of K g f (f i)) ≤ pointNorm K x (of K g f g) := by
-  rw [← of_mul_ratio, IsDaggerAlgebra.pointNorm_mul]
+  rw [← of_mul_ratio, IsDaggerAlgebra.pointNorm_mul inferInstance]
   refine mul_le_of_le_one_right (pointNorm_nonneg _) ?_
   exact (IsDaggerAlgebra.pointNorm_le_supSeminorm x _).trans
     (supSeminorm_map_ratio_le_one (AlgHom.id K _) i)
