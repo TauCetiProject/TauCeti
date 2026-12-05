@@ -407,9 +407,10 @@ theorem isFiniteLength_of_tower (R : Type*) [Ring R] [SMul R A] [Module R M]
     ⟨isNoetherian_of_tower R inferInstance, isArtinian_of_tower R inferInstance⟩
 
 /-- **Length grows along a scalar tower.** An `A`-module on which `R` acts compatibly has at least
-as large a length over `R` as over `A`, since its `A`-submodules are among its `R`-submodules. -/
+as large a length over `R` as over `A`. -/
 theorem length_le_length_of_tower (R : Type*) [Ring R] [SMul R A] [Module R M]
     [IsScalarTower R A M] : Module.length A M ≤ Module.length R M := by
+  -- The `A`-submodules of `M` are among its `R`-submodules.
   rw [← WithBot.coe_le_coe, Module.coe_length, Module.coe_length]
   exact Order.krullDim_le_of_strictMono _ (Submodule.restrictScalarsEmbedding R A M).strictMono
 

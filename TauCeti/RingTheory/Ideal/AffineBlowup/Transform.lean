@@ -330,14 +330,16 @@ theorem length_localization_quotient_colon_lt (hxy : IsWeaklyRegular A [x, y]) {
       Module.length A (A ⧸ I) := by
   -- Colon by a principal ideal commutes with localization, so the transform in `B'` is the
   -- localization of the transform `J = (I B : xʳ)` in `B`.
-  have h := IsLocalization.map_colon T B'
-    (I.map (algebraMap A ((Ideal.span {x, y}).affineBlowup x S)))
-    (Ideal.span {algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ r})
-    (Submodule.fg_span_singleton _)
-  rw [Ideal.colon_span, Ideal.map_span, Set.image_singleton, Ideal.colon_span, Ideal.map_map,
-    ← IsScalarTower.algebraMap_eq, map_pow, ← IsScalarTower.algebraMap_apply,
-    ← Ideal.localized'_eq_map B' T] at h
-  rw [← h]
+  have h : (I.map (algebraMap A B')).colon {algebraMap A B' x ^ r} =
+      ((I.map (algebraMap A ((Ideal.span {x, y}).affineBlowup x S))).colon
+        {algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ r}).localized' B' T
+        (Algebra.linearMap _ B') := by
+    simpa [Ideal.colon_span, Ideal.map_span, Ideal.map_map, ← IsScalarTower.algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply, Ideal.localized'_eq_map] using
+      (IsLocalization.map_colon T B' (I.map (algebraMap A ((Ideal.span {x, y}).affineBlowup x S)))
+        (Ideal.span {algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ r})
+        (Submodule.fg_span_singleton _)).symm
+  rw [h]
   -- `B' ⧸ J B'` is a localization of `B ⧸ J`, whose `B`-length is at most its `A`-length.
   refine lt_of_le_of_lt (Module.length_le_of_isLocalizedModule T B'
     (Submodule.toLocalizedQuotient' B' T (Algebra.linearMap _ B') _)) ?_
