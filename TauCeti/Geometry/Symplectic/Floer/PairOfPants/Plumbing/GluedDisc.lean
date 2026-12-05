@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
-import TauCeti.Analysis.InnerProductSpace.Radial.Clamp
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing.Clamp
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
@@ -108,33 +108,11 @@ which agree with `u` where those computations look. -/
 
 variable {q : Puncture} {L : ℝ}
 
-/-- The inner clamp radius `exp (-2π(L - 1)) / 2`, the radius of the circle `s_q = L - 1`. -/
-private noncomputable def innerClampLow (L : ℝ) : ℝ := Real.exp (-(2 * π * (L - 1))) / 2
-
-/-- The inner clamp threshold `exp (-2π(L/2 + 1)) / 2`, the radius of the circle
-`s_q = L/2 + 1`. -/
-private noncomputable def innerClampHigh (L : ℝ) : ℝ := Real.exp (-(2 * π * (L / 2 + 1))) / 2
-
-private theorem innerClampLow_pos (L : ℝ) : 0 < innerClampLow L := by
-  unfold innerClampLow; positivity
-
-private theorem innerClampLow_lt_innerClampHigh (hL : 4 < L) :
-    innerClampLow L < innerClampHigh L := by
-  unfold innerClampLow innerClampHigh
-  gcongr
-  nlinarith [pi_pos]
-
-private theorem innerClampHigh_lt_half (hL : 4 < L) : innerClampHigh L < 1 / 2 := by
-  have : Real.exp (-(2 * π * (L / 2 + 1))) < 1 :=
-    Real.exp_lt_one_iff.2 (by nlinarith [pi_pos])
-  unfold innerClampHigh
-  linarith
-
 /-- The inner clamp of the plumbed sphere, in real coordinates: the radial clamp about `c_q`
 which is the identity outside the circle `s_q = L/2 + 1` and pushes the disc inside the circle
 `s_q = L - 1`, which contains `ψ(1)`, onto that circle. -/
 private noncomputable def innerClamp (q : Puncture) (L : ℝ) : ℝ × ℝ → ℝ × ℝ :=
-  realChart (radialClamp q.endCenter (innerClampLow L) (innerClampHigh L))
+  realChart (radialClamp q.endCenter (q.endRadius (L - 1)) (q.endRadius (L / 2 + 1)))
 
 /-- The inner clamp sends the receiving pair of pants into the plumbed four-punctured sphere. -/
 private theorem innerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : ℝ × ℝ}
@@ -142,28 +120,9 @@ private theorem innerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
     (Complex.equivRealProdCLM.symm (innerClamp q L z) ≠ 0 ∧
       Complex.equivRealProdCLM.symm (innerClamp q L z) ≠ 1) ∧
       Complex.equivRealProdCLM.symm (innerClamp q L z) ≠ q.plumbingMap L 1 := by
-  set w := Complex.equivRealProdCLM.symm z
-  have hw : w ≠ 0 ∧ w ≠ 1 := mem_thricePuncturedSphereReal_iff.1 hz
-  have hwc : w ≠ q.endCenter := ne_endCenter hw q
-  have hab := innerClampLow_lt_innerClampHigh hL
   rw [innerClamp, equivRealProdCLM_symm_realChart]
-  rcases le_or_gt (innerClampHigh L) ‖w - q.endCenter‖ with h | h
-  · rw [radialClamp_of_one_le ((one_le_div (by linarith)).2 (by linarith))]
-    exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr hw) (by
-      unfold innerClampLow at hab
-      linarith)
-  · -- Inside the circle `s_q = L/2 + 1` the clamp lands between the two circles: at least the
-    -- low radius, and below the threshold, as the point is.
-    have hg := uIcc_of_le hab.le ▸ smoothLowerTruncation_mem_uIcc_of_div_le_one
-      ((div_le_one (by linarith)).2 (by linarith) :
-        (‖w - q.endCenter‖ - innerClampLow L) / (innerClampHigh L - innerClampLow L) ≤ 1)
-    have hhigh : smoothLowerTruncation (innerClampLow L) (innerClampHigh L) ‖w - q.endCenter‖ <
-        innerClampHigh L := smoothLowerTruncation_lt_of_lt hab h
-    have hpos := (innerClampLow_pos L).trans_le hg.1
-    have hn := norm_radialClamp_sub_of_pos hwc hpos
-    exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr
-      (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq (radialClamp_ne_of_pos hwc hpos) (by
-        rw [hn]; linarith [innerClampHigh_lt_half hL]))) (by rw [hn]; exact hg.1)
+  exact radialClamp_mem_plumbedSphere hq le_rfl ((q.endRadius_lt_endRadius_iff).2 (by linarith))
+    (endRadius_lt_half hq (by linarith)) (mem_thricePuncturedSphereReal_iff.1 hz)
 
 /-- The inner clamp is smooth on the receiving pair of pants. -/
 private theorem contDiffAt_innerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
@@ -173,61 +132,30 @@ private theorem contDiffAt_innerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ 
 
 /-- Outside the circle `s_q = L/2 + 1` the inner clamp is the identity near every point. -/
 private theorem innerClamp_eventuallyEq (hL : 4 < L) {z : ℝ × ℝ}
-    (hz : innerClampHigh L < ‖Complex.equivRealProdCLM.symm z - q.endCenter‖) :
+    (hz : q.endRadius (L / 2 + 1) < ‖Complex.equivRealProdCLM.symm z - q.endCenter‖) :
     innerClamp q L =ᶠ[𝓝 z] id := by
-  have hab := innerClampLow_lt_innerClampHigh hL
+  have hab := (q.endRadius_lt_endRadius_iff (x := L - 1) (y := L / 2 + 1)).2 (by linarith)
   filter_upwards [(isOpen_lt continuous_const ((Complex.equivRealProdCLM.symm.continuous.sub
-    continuous_const).norm)).mem_nhds hz] with y (hy : innerClampHigh L <
+    continuous_const).norm)).mem_nhds hz] with y (hy : q.endRadius (L / 2 + 1) <
       ‖Complex.equivRealProdCLM.symm y - q.endCenter‖)
   rw [innerClamp, TauCeti.Complex.realChart_apply, radialClamp_of_one_le
     ((one_le_div (by linarith)).2 (by linarith)), ContinuousLinearEquiv.apply_symm_apply, id]
 
 /-- Points of `S` at height at most `L/2` on the end `q` lie outside the circle `s_q = L/2 + 1`. -/
-private theorem innerClampHigh_lt_norm_sub_endCenter (hq : q ≠ inf) {z : ℝ × ℝ}
+private theorem endRadius_lt_norm_sub_endCenter (hq : q ≠ inf) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) (hzq : (positiveEndCoord q z).1 ≤ L / 2) :
-    innerClampHigh L < ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ := by
+    q.endRadius (L / 2 + 1) < ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ := by
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul,
-    re_endCoord_le_iff hq (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)] at hzq
-  refine lt_of_lt_of_le ?_ hzq
-  unfold innerClampHigh
-  gcongr
-  nlinarith [pi_pos]
-
-/-- The outer clamp radius `exp (-2π) / 2`, the radius of the circle `s_q = 1`. -/
-private noncomputable def outerClampFar : ℝ := Real.exp (-(2 * π)) / 2
-
-/-- The outer clamp threshold `exp (-2π(L/2 - 1)) / 2`, the radius of the circle
-`s_q = L/2 - 1`. -/
-private noncomputable def outerClampNear (L : ℝ) : ℝ := Real.exp (-(2 * π * (L / 2 - 1))) / 2
-
-private theorem outerClampNear_pos (L : ℝ) : 0 < outerClampNear L := by
-  unfold outerClampNear; positivity
-
-private theorem outerClampNear_lt_outerClampFar (hL : 4 < L) :
-    outerClampNear L < outerClampFar := by
-  unfold outerClampNear outerClampFar
-  have := Real.exp_lt_exp.2 (by nlinarith [pi_pos] :
-    -(2 * π * (L / 2 - 1)) < -(2 * π))
-  linarith
-
-private theorem outerClampFar_lt_half : outerClampFar < 1 / 2 := by
-  have : Real.exp (-(2 * π)) < 1 := Real.exp_lt_one_iff.2 (by nlinarith [pi_pos])
-  unfold outerClampFar
-  linarith
-
-/-- The disc of `ψ(1)` lies inside the circle `s_q = L/2 - 1`. -/
-private theorem exp_div_two_le_outerClampNear (hL : 0 ≤ L) :
-    Real.exp (-(2 * π * (L - 1))) / 2 ≤ outerClampNear L := by
-  unfold outerClampNear
-  gcongr
-  nlinarith [pi_pos]
+    re_endCoord_le_iff hq (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q),
+    ← endRadius_of_ne_inf hq] at hzq
+  exact ((q.endRadius_lt_endRadius_iff).2 (by linarith)).trans_le hzq
 
 /-- The outer clamp of the plumbed sphere, in real coordinates of the inserted pair of pants: the
 plumbing map `ψ` followed by the radial clamp about `c_q` which is the identity inside the circle
 `s_q = L/2 - 1` and pulls the part of the plane outside the circle `s_q = 1`, which contains the
 other input of the receiving pair of pants, onto that circle. -/
 private noncomputable def outerClamp (q : Puncture) (L : ℝ) : ℝ × ℝ → ℝ × ℝ :=
-  realChart (radialClamp q.endCenter outerClampFar (outerClampNear L) ∘ q.plumbingMap L)
+  realChart (radialClamp q.endCenter (q.endRadius 1) (q.endRadius (L / 2 - 1)) ∘ q.plumbingMap L)
 
 /-- The outer clamp sends the inserted pair of pants into the plumbed four-punctured sphere. -/
 private theorem outerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : ℝ × ℝ}
@@ -235,30 +163,10 @@ private theorem outerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
     (Complex.equivRealProdCLM.symm (outerClamp q L z) ≠ 0 ∧
       Complex.equivRealProdCLM.symm (outerClamp q L z) ≠ 1) ∧
       Complex.equivRealProdCLM.symm (outerClamp q L z) ≠ q.plumbingMap L 1 := by
-  set w := Complex.equivRealProdCLM.symm z
-  have hw : w ≠ 0 ∧ w ≠ 1 := mem_thricePuncturedSphereReal_iff.1 hz
-  have hpc := q.plumbingMap_ne_endCenter L hw.1
-  have hab := outerClampNear_lt_outerClampFar hL
-  have hfar := outerClampFar_lt_half
-  have hnear := exp_div_two_le_outerClampNear (L := L) (by linarith)
   rw [outerClamp, equivRealProdCLM_symm_realChart, comp_apply]
-  set ρ := ‖q.plumbingMap L w - q.endCenter‖
-  rcases le_or_gt ρ (outerClampNear L) with h | h
-  · rw [radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))]
-    exact ⟨ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq hpc (by linarith),
-      fun h1 ↦ hw.2 (q.plumbingMap_injective L h1)⟩
-  · -- Outside the circle `s_q = L/2 - 1` the clamp lands between the two circles: at most the
-    -- far radius, and beyond the threshold, as it lies between the far radius and `ρ`.
-    have hg := uIcc_of_ge hab.le ▸ smoothLowerTruncation_mem_uIcc_of_div_le_one
-      ((div_le_one_of_neg (by linarith)).2 (by linarith) :
-        (ρ - outerClampFar) / (outerClampNear L - outerClampFar) ≤ 1)
-    have hlow : outerClampNear L < smoothLowerTruncation outerClampFar (outerClampNear L) ρ :=
-      (lt_min hab h).trans_le (smoothLowerTruncation_mem_uIcc _ _ _).1
-    have hpos := (outerClampNear_pos L).trans hlow
-    have hn := norm_radialClamp_sub_of_pos hpc hpos
-    exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr
-      (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq (radialClamp_ne_of_pos hpc hpos)
-        (by rw [hn]; linarith [hg.2]))) (by rw [hn]; linarith)
+  exact radialClamp_plumbingMap_mem_plumbedSphere hq ((q.endRadius_le_endRadius_iff).2
+    (by linarith)) ((q.endRadius_lt_endRadius_iff).2 (by linarith))
+    (endRadius_lt_half hq one_pos) (mem_thricePuncturedSphereReal_iff.1 hz)
 
 /-- The outer clamp is smooth on the inserted pair of pants. -/
 private theorem contDiffAt_outerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
@@ -270,30 +178,34 @@ private theorem contDiffAt_outerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ 
 
 /-- Inside the circle `s_q = L/2 - 1` the outer clamp is the plumbing map near every point. -/
 private theorem outerClamp_eventuallyEq (hL : 4 < L) {z : ℝ × ℝ}
-    (hz : ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ < outerClampNear L) :
+    (hz : ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ <
+      q.endRadius (L / 2 - 1)) :
     outerClamp q L =ᶠ[𝓝 z] realChart (q.plumbingMap L) := by
-  have hab := outerClampNear_lt_outerClampFar hL
+  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 - 1) (y := 1)).2 (by linarith)
   have hc : Continuous fun y : ℝ × ℝ ↦
       ‖q.plumbingMap L (Complex.equivRealProdCLM.symm y) - q.endCenter‖ :=
     (((q.contDiff_plumbingMap L (n := 0)).continuous.comp
       Complex.equivRealProdCLM.symm.continuous).sub continuous_const).norm
   filter_upwards [(isOpen_lt hc continuous_const).mem_nhds hz] with y (hy :
-    ‖q.plumbingMap L (Complex.equivRealProdCLM.symm y) - q.endCenter‖ < outerClampNear L)
+    ‖q.plumbingMap L (Complex.equivRealProdCLM.symm y) - q.endCenter‖ <
+      q.endRadius (L / 2 - 1))
   rw [outerClamp, TauCeti.Complex.realChart_apply, TauCeti.Complex.realChart_apply, comp_apply,
     radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))]
 
 /-- Points of the inserted pair of pants at height at most `L/2` on its end at `∞` are sent by the
 plumbing map inside the circle `s_q = L/2 - 1`. -/
-private theorem norm_plumbingMap_sub_endCenter_lt_outerClampNear (hq : q ≠ inf) {z : ℝ × ℝ}
+private theorem norm_plumbingMap_sub_endCenter_lt_endRadius (hq : q ≠ inf) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) (hzi : (positiveEndCoord inf z).1 ≤ L / 2) :
-    ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ < outerClampNear L := by
+    ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ <
+      q.endRadius (L / 2 - 1) := by
   set w := Complex.equivRealProdCLM.symm z
   have hw : w ≠ 0 ∧ w ≠ 1 := mem_thricePuncturedSphereReal_iff.1 hz
   have hpc := q.plumbingMap_ne_endCenter L hw.1
   rw [fst_positiveEndCoord, endSign_inf, neg_one_mul] at hzi
   have hre := re_endCoord_plumbingMap q L hw.1
   by_contra h
-  have := (re_endCoord_le_iff hq hpc (r := L / 2 - 1)).2 (not_lt.1 h)
+  rw [not_lt, endRadius_of_ne_inf hq] at h
+  have := (re_endCoord_le_iff hq hpc (r := L / 2 - 1)).2 h
   linarith
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
@@ -327,7 +239,7 @@ by the inner clamp agrees with the map near the point. -/
 private theorem comp_innerClamp_eventuallyEq (hq : q ≠ inf) (hL : 4 < L) (u : ℝ × ℝ → M)
     {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (hzq : (positiveEndCoord q z).1 ≤ L / 2) :
     u ∘ innerClamp q L =ᶠ[𝓝 z] u :=
-  (innerClamp_eventuallyEq hL (innerClampHigh_lt_norm_sub_endCenter hq hz hzq)).fun_comp u
+  (innerClamp_eventuallyEq hL (endRadius_lt_norm_sub_endCenter hq hz hzq)).fun_comp u
 
 omit [TopologicalSpace M] in
 /-- At a point of the inserted pair of pants at height at most `L/2` on its end at `∞`, a map
@@ -336,7 +248,7 @@ private theorem comp_outerClamp_eventuallyEq (hq : q ≠ inf) (hL : 4 < L) (u : 
     {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (hzi : (positiveEndCoord inf z).1 ≤ L / 2) :
     u ∘ outerClamp q L =ᶠ[𝓝 z] u ∘ realChart (q.plumbingMap L) :=
   (outerClamp_eventuallyEq hL
-    (norm_plumbingMap_sub_endCenter_lt_outerClampNear hq hz hzi)).fun_comp u
+    (norm_plumbingMap_sub_endCenter_lt_endRadius hq hz hzi)).fun_comp u
 
 /-! ### The caps of the plumbed sphere -/
 

@@ -9,7 +9,6 @@ public import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 public import TauCeti.Probability.Moments.SubGamma
 import TauCeti.Probability.Moments.Basic
-import Mathlib.Algebra.QuadraticDiscriminant
 
 /-!
 # The transportation lemma
@@ -99,19 +98,14 @@ private theorem log_mgf_min_le_of_forall_klDiv [IsProbabilityMeasure μ]
   have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted he
   have hZν : Integrable Z ν := (integrable_tilted_iff he Z).2 (by
     simpa only [smul_eq_mul] using hZ.bdd_mul he.aestronglyMeasurable hb)
-  have hWν : Integrable W ν := (integrable_tilted_iff he W).2 (by
-    simpa only [smul_eq_mul] using hW.bdd_mul he.aestronglyMeasurable hb)
-  have hkl := klDiv_tilted_self he (hWν.const_mul t)
-  have hfin : klDiv ν μ ≠ ∞ := by rw [hkl]; exact ENNReal.ofReal_ne_top
+  have hWν : Integrable W ν := hZν.inf (integrable_const _)
+  have hfin : klDiv ν μ ≠ ∞ := klDiv_tilted_left_ne_top (hWν.const_mul t)
   have hD : (klDiv ν μ).toReal = t * ∫ x, W x ∂ν - log (mgf W μ t) := by
-    have hid := toReal_klDiv_of_measure_eq
-      (tilted_absolutelyContinuous μ (fun x ↦ t * W x)) (by simp)
-    have heq : llr ν μ =ᵐ[ν] fun x ↦ t * W x - log (mgf W μ t) :=
-      (tilted_absolutelyContinuous μ (fun x ↦ t * W x)).ae_le
-      (log_rnDeriv_tilted_left_self he)
-    rw [hid, integral_congr_ae heq, integral_sub (hWν.const_mul t) (integrable_const _),
-      integral_const_mul]
-    simp [mgf]
+    have hid := toReal_klDiv_tilted_right (hWν.const_mul t) he hfin
+    change (klDiv ν ν).toReal = _ at hid
+    simp only [klDiv_self, ENNReal.toReal_zero, integral_const_mul] at hid
+    dsimp [mgf]
+    linarith
   have hmean : ∫ x, W x ∂ν ≤ ∫ x, Z x ∂μ + √(2 * (v : ℝ) * (klDiv ν μ).toReal) := by
     have := integral_mono hWν hZν (fun x ↦ min_le_left _ _)
     have := h ν inferInstance hfin hZν
