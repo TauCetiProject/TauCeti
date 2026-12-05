@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
 public import TauCeti.RingTheory.MvPolynomial.OrderedEval
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
+public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -184,6 +185,12 @@ theorem commute_y_e (r : Fin n) (i : Fin n → I) :
     Commute (y (P := P) r) (e i) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dot_idempotent (P := P) r i)
+
+/-- Sequence idempotents commute with polynomials in a dot. -/
+theorem commute_e_aeval_y (i : Fin n → I) (r : Fin n) (p : Polynomial k) :
+    Commute (e (P := P) i) (Polynomial.aeval (y r) p) :=
+  Algebra.commute_of_mem_adjoin_singleton_of_commute (Polynomial.aeval_mem_adjoin_singleton k _)
+    (commute_y_e r i).symm
 
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
@@ -398,6 +405,25 @@ theorem hom_ext {f g : QuiverHeckeAlgebra P n →ₐ[k] B}
   | idempotent i => exact he i
   | dot r => exact hy r
   | crossing r => exact hpsi r
+
+/-- Ring homomorphisms are determined by their values on scalars, sequence idempotents, dots and
+crossings. This applies to maps which are not linear over the coefficient ring, such as
+coefficient changes. -/
+theorem ringHom_ext {C : Type*} [Semiring C] {f g : QuiverHeckeAlgebra P n →+* C}
+    (hk : ∀ a, f (algebraMap k _ a) = g (algebraMap k _ a))
+    (he : ∀ i, f (e i) = g (e i)) (hy : ∀ r, f (y r) = g (y r))
+    (hpsi : ∀ r, f (psi r) = g (psi r)) : f = g := by
+  apply RingHom.ext
+  intro z
+  obtain ⟨a, rfl⟩ := mkAlgHom_surjective z
+  induction a using FreeAlgebra.induction with
+  | grade0 a => simpa only [AlgHom.commutes] using hk a
+  | grade1 a => cases a with
+    | idempotent i => exact he i
+    | dot r => exact hy r
+    | crossing r => exact hpsi r
+  | mul a b ha hb => simpa only [map_mul] using congrArg₂ (· * ·) ha hb
+  | add a b ha hb => simpa only [map_add] using congrArg₂ (· + ·) ha hb
 
 /-- Any algebra map with the specified generator values is the universal representation. -/
 theorem lift_unique (h : Relations (P := P) E Y Ψ) (f : QuiverHeckeAlgebra P n →ₐ[k] B)

@@ -234,6 +234,36 @@ theorem twistedMorseBoundaryMap_apply_eq_sum_of_equiv {p q : criticalPoints 𝓘
     finsum_eq_sum_of_fintype, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
 
+/-- For critical points of consecutive index whose middle-level slice of trajectories is a pair
+`{y, z}`, the component of the twisted boundary applied to `v` is the sum of the signed transports
+of `v` along the two trajectories. -/
+theorem twistedMorseBoundaryMap_apply_eq_add_of_eq_pair {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y z : M}
+    (hslice : hX.morseTrajectorySlice p q = {y, z}) (hne : y ≠ z)
+    (v : L.obj (FundamentalGroupoid.mk (p : M))) :
+    hX.twistedMorseBoundaryMap 𝔬 L p q v =
+      hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
+          LocalCoefficientSystem.transport L
+            (hX.trajectoryPathClass ⟨y, hslice ▸ mem_insert _ _⟩) v +
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq z •
+          LocalCoefficientSystem.transport L
+            (hX.trajectoryPathClass ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩) v := by
+  let φ : Fin 2 ≃ hX.morseTrajectorySlice p q := Equiv.ofBijective
+    ![⟨y, hslice ▸ mem_insert _ _⟩, ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩] (by
+    refine ⟨fun i j hij ↦ ?_, fun u ↦ ?_⟩
+    · fin_cases i <;> fin_cases j
+      · rfl
+      · exact (hne (congrArg Subtype.val hij)).elim
+      · exact (hne (congrArg Subtype.val hij).symm).elim
+      · rfl
+    · have hu : (u : M) ∈ ({y, z} : Set M) := hslice ▸ u.property
+      rcases hu with hu | hu
+      · exact ⟨0, Subtype.ext hu.symm⟩
+      · exact ⟨1, Subtype.ext (mem_singleton_iff.1 hu).symm⟩)
+  have hφ0 : φ 0 = ⟨y, hslice ▸ mem_insert _ _⟩ := rfl
+  have hφ1 : φ 1 = ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩ := rfl
+  rw [twistedMorseBoundaryMap_apply_eq_sum_of_equiv hpq φ, Fin.sum_univ_two, hφ0, hφ1]
+
 /-- The component of the twisted boundary vanishes unless the index drops by one. -/
 @[simp]
 theorem twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one {p q : criticalPoints 𝓘(ℝ, E) f}

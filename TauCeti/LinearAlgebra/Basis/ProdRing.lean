@@ -30,6 +30,8 @@ are finite (`TauCeti.finite_prodModule`).
 * `TauCeti.prodModule_smul`: `(c₁, c₂) • (v₁, v₂) = (c₁ • v₁, c₂ • v₂)`.
 * `TauCeti.smulCommClass_prodModule`: the componentwise action commutes with commuting actions on
   the factors.
+* `TauCeti.isScalarTower_prodModule`: the componentwise action is compatible with compatible
+  actions on the factors.
 * `Module.Basis.prodModule_apply`, `Module.Basis.prodModule_repr_apply`: the vectors and
   coordinates of `Module.Basis.prodModule b₁ b₂`.
 * `TauCeti.finite_prodModule`: `V₁ × V₂` is finite over `E₁ × E₂` if `V₁` and `V₂` are finite.
@@ -63,6 +65,13 @@ theorem prodModule_smul (c : E₁ × E₂) (v : V₁ × V₂) : c • v = (c.1 �
 theorem smulCommClass_prodModule {k : Type*} [Semiring k] [Module k V₁] [Module k V₂]
     [SMulCommClass E₁ k V₁] [SMulCommClass E₂ k V₂] : SMulCommClass (E₁ × E₂) k (V₁ × V₂) :=
   ⟨fun c a v ↦ Prod.ext (smul_comm c.1 a v.1) (smul_comm c.2 a v.2)⟩
+
+/-- If `F` acts on `E₁`, `E₂`, `V₁` and `V₂` compatibly with the actions of `E₁` on `V₁` and of
+`E₂` on `V₂`, then the componentwise action of `E₁ × E₂` on `V₁ × V₂` is compatible with the
+action of `F`. -/
+theorem isScalarTower_prodModule {F : Type*} [SMul F E₁] [SMul F E₂] [SMul F V₁] [SMul F V₂]
+    [IsScalarTower F E₁ V₁] [IsScalarTower F E₂ V₂] : IsScalarTower F (E₁ × E₂) (V₁ × V₂) :=
+  ⟨fun f c v ↦ Prod.ext (smul_assoc f c.1 v.1) (smul_assoc f c.2 v.2)⟩
 
 end TauCeti
 
