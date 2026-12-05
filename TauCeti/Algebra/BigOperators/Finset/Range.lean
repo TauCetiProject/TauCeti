@@ -54,9 +54,9 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   triangle `k ≤ s ≤ n`, writing the outer index as `s = k + j`.
 * `sum_range_add_antidiagonal_of_support`: a sum over antidiagonals below `k + l` equals
   the rectangle `range k × range l` when the summand vanishes outside that rectangle.
-* `sum_range_four_eq_sum_range_two_mul`: a sum over `range N ^ 4` of a family vanishing outside
-  the box and below a shift `s` in the middle coordinates, regrouped by the shifted antidiagonals
-  `m = i + (k - s)`, `n = (J - s) + l`.
+* `sum_range_sum_range_sum_range_sum_range_eq_sum_range_two_mul`: a fourfold sum over
+  `range N` of a family vanishing outside the box and below a shift `s` in the middle coordinates,
+  regrouped by the shifted antidiagonals `m = i + (k - s)`, `n = (J - s) + l`.
 * `sum_range_pow_mul_mul_sum_range_pow_mul_of_pow_eq_zero`: the product of two sums truncated
   at a vanishing power `eᵏ = 0` is the truncation of their Cauchy product.
 * `sum_sum_range_eq_of_eq_zero_right`: enlarging both ranges of a double sum that vanishes outside
@@ -521,10 +521,10 @@ theorem sum_range_add_antidiagonal_of_support
 injectively to the tuples `(i, J, k, l)` with `J, k ≥ s`, with inverse `m = i + (k - s)`,
 `n = (J - s) + l`. Every such tuple with all four coordinates below `N` is hit by one with
 `m, n < 2 * N`. If `F` vanishes when a coordinate reaches `N` or when `J < s` or `k < s`, then the
-tuples missed on either side contribute zero, so the sum of `F` over `range N ^ 4` is the sum over
-`m, n < 2 * N`, `i ≤ m`, `j ≤ n` of `F i (j + s) (m - i + s) (n - j)`. -/
-theorem sum_range_four_eq_sum_range_two_mul {M : Type*} [AddCommMonoid M] {N : ℕ} (s : ℕ)
-    {F : ℕ → ℕ → ℕ → ℕ → M}
+tuples missed on either side contribute zero, so the fourfold sum of `F` over `range N` is the sum
+over `m, n < 2 * N`, `i ≤ m`, `j ≤ n` of `F i (j + s) (m - i + s) (n - j)`. -/
+theorem sum_range_sum_range_sum_range_sum_range_eq_sum_range_two_mul {M : Type*} [AddCommMonoid M]
+    {N : ℕ} (s : ℕ) {F : ℕ → ℕ → ℕ → ℕ → M}
     (hF : ∀ i J k l, N ≤ i ∨ N ≤ J ∨ N ≤ k ∨ N ≤ l ∨ J < s ∨ k < s → F i J k l = 0) :
     ∑ i ∈ range N, ∑ J ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N, F i J k l =
       ∑ m ∈ range (2 * N), ∑ n ∈ range (2 * N), ∑ i ∈ range (m + 1), ∑ j ∈ range (n + 1),

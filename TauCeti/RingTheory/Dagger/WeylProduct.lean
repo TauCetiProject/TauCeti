@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Dagger.WashnitzerAlgebra
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Ring.Commutator.Binomial
+import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.NumberTheory.Padics.Factorial
@@ -99,7 +100,7 @@ public section
 namespace TauCeti.Dagger
 
 open Finset Filter Topology Nat _root_.MvPowerSeries
-open Finsupp (single)
+open Finsupp (single single_zero_add_single_one_self)
 
 section Algebraic
 
@@ -242,21 +243,15 @@ theorem one_weylMul (c : K) (f : MvPowerSeries (Fin 2) K) : weylMul c 1 f = f :=
     split_ifs at hμ with h
     · simp [h]
     · exact absurd rfl hμ
-  have hν : single 0 (ν 0) + single 1 (ν 1) = ν := by
-    ext i
-    fin_cases i <;> simp
   rw [coeff_weylMul_eq_sum_range h1, sum_range_one, weylMulTerm_def,
     sum_eq_single_of_mem 0 (by simp) fun i _ hi ↦ sum_eq_zero fun j _ ↦ by simp [coeff_one, hi],
     sum_eq_single_of_mem 0 (by simp) fun j _ hj ↦ by simp [coeff_one, hj]]
-  simp [hν]
+  simp [single_zero_add_single_one_self]
 
 /-- The constant array `1` is a right unit for `weylMul`. -/
 @[simp]
 theorem weylMul_one (c : K) (f : MvPowerSeries (Fin 2) K) : weylMul c f 1 = f := by
   ext ν
-  have hν : single 0 (ν 0) + single 1 (ν 1) = ν := by
-    ext i
-    fin_cases i <;> simp
   -- A contraction `s ≠ 0` would need a coefficient of `1` of positive degree.
   have hs (s : ℕ) (hs : s ≠ 0) : weylMulTerm c f 1 (ν 0) (ν 1) s = 0 :=
     sum_eq_zero fun i _ ↦ sum_eq_zero fun j _ ↦ by simp [coeff_one, hs]
@@ -267,7 +262,7 @@ theorem weylMul_one (c : K) (f : MvPowerSeries (Fin 2) K) : weylMul c f 1 = f :=
     sum_eq_single_of_mem (ν 1) (by simp) fun j hj hne ↦ by
       rw [mem_range] at hj
       simp [coeff_one, -Finsupp.single_tsub, show ν 1 - j ≠ 0 by omega]]
-  simp [hν]
+  simp [single_zero_add_single_one_self]
 
 /-- The zero array is a left zero for `weylMul`. -/
 @[simp]
@@ -328,28 +323,26 @@ theorem weylMul_smul_right [IsTopologicalSemiring K] [T2Space K] {c : K}
 theorem weylMul_X_zero_X_one (c : K) : weylMul c (X 0) (X 1) = X 0 * X 1 := by
   ext ν
   obtain ⟨m, n, rfl⟩ : ∃ m n, ν = single 0 m + single 1 n :=
-    ⟨ν 0, ν 1, by ext i; fin_cases i <;> simp⟩
+    ⟨ν 0, ν 1, (single_zero_add_single_one_self ν).symm⟩
   rw [coeff_weylMul_eq_sum_range (lt_two_of_coeff_X_ne_zero 0), sum_range_succ, sum_range_one,
     coeff_single_add_single_X_mul_X zero_ne_one, (apply_single_add_single m n).1,
     (apply_single_add_single m n).2]
   simp only [weylMulTerm_def, coeff_single_add_single_X_left zero_ne_one,
-    coeff_single_add_single_X_right zero_ne_one,
-    add_zero, mul_ite, mul_one, mul_zero, choose_zero_right, factorial_zero, cast_one, pow_zero,
-    Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, false_and, choose_one_right,
-    factorial_one, cast_mul, cast_add, pow_one, zero_mul, sum_const_zero]
+    coeff_single_add_single_X_right zero_ne_one]
   -- Only `s = 0`, `i = 1`, `j = 0` contributes, and only when `m = n = 1`.
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  rw [sum_eq_single_of_mem 1 (by simp; omega) fun x _ hx ↦ by simp [hx],
-    sum_eq_single_of_mem 0 (by simp) fun x _ hx ↦ by simp [hx]]
-  split_ifs <;> first | rfl | (exfalso; omega)
+  split_ifs with h
+  · obtain ⟨rfl, rfl⟩ := h
+    simp [sum_range_succ]
+  · rw [sum_eq_zero, sum_eq_zero, add_zero] <;> intro i hi <;>
+      refine sum_eq_zero fun j hj ↦ ?_ <;> rw [mem_range] at hi hj <;>
+      split_ifs <;> first | omega | simp_all
 
 /-- **The Weyl relation on the generators:** `∂ · x = x ∂ + c`. -/
 @[simp]
 theorem weylMul_X_one_X_zero (c : K) : weylMul c (X 1) (X 0) = X 0 * X 1 + C c := by
   ext ν
   obtain ⟨m, n, rfl⟩ : ∃ m n, ν = single 0 m + single 1 n :=
-    ⟨ν 0, ν 1, by ext i; fin_cases i <;> simp⟩
+    ⟨ν 0, ν 1, (single_zero_add_single_one_self ν).symm⟩
   rw [coeff_weylMul_eq_sum_range (lt_two_of_coeff_X_ne_zero 1), sum_range_succ, sum_range_one,
     map_add, coeff_single_add_single_X_mul_X zero_ne_one, coeff_C, (apply_single_add_single m n).1,
     (apply_single_add_single m n).2]
@@ -357,20 +350,20 @@ theorem weylMul_X_one_X_zero (c : K) : weylMul c (X 1) (X 0) = X 0 * X 1 + C c :
     coeff_single_add_single_X_right zero_ne_one]
   congr 1
   · -- No contraction: `i = 0`, `j = 1`, which needs `m = n = 1`.
-    simp only [add_zero, ite_and, mul_ite, mul_one, mul_zero, choose_zero_right, factorial_zero,
-      cast_one, pow_zero, sum_ite_irrel, sum_const_zero]
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp
-    rw [sum_eq_single_of_mem 0 (by simp) fun x _ hx ↦ by simp [hx],
-      sum_eq_single_of_mem 1 (by simp; omega) fun x _ hx ↦ by simp [hx]]
-    split_ifs <;> first | rfl | (exfalso; omega)
+    split_ifs with h
+    · obtain ⟨rfl, rfl⟩ := h
+      simp [sum_range_succ]
+    · exact sum_eq_zero fun i hi ↦ sum_eq_zero fun j hj ↦ by
+        rw [mem_range] at hi hj
+        split_ifs <;> first | omega | simp_all
   · -- One contraction: `i = j = 0`, which needs `m = n = 0` and contributes `c`.
-    simp only [Nat.add_eq_right, mul_ite, mul_one, mul_zero, choose_one_right, factorial_one,
-      cast_mul, cast_add, cast_one, pow_one, ite_mul, one_mul, zero_mul, Fin.isValue, add_eq_zero,
-      Finsupp.single_eq_zero]
-    rw [sum_eq_single_of_mem 0 (by simp) fun x _ hx ↦ by simp [hx],
-      sum_eq_single_of_mem 0 (by simp) fun x _ hx ↦ by simp [hx]]
-    split_ifs <;> simp_all
+    simp only [add_eq_zero, Finsupp.single_eq_zero]
+    split_ifs with h
+    · obtain ⟨rfl, rfl⟩ := h
+      simp
+    · exact sum_eq_zero fun i hi ↦ sum_eq_zero fun j hj ↦ by
+        rw [mem_range] at hi hj
+        split_ifs <;> first | omega | simp_all
 
 /-- **`weylMul` computes products of polynomial operators.** Let `x` and `d` be elements of a
 `K`-algebra with `d * x = x * d + c`, and let `f`, `g` be coefficient arrays supported in
@@ -408,25 +401,25 @@ theorem sum_mul_sum_eq_sum_coeff_weylMul {c : K} {x d : A}
           T s i J k l := (sum_congr rfl fun _ _ ↦ sum_comm).trans sum_comm
     _ = ∑ s ∈ range N, ∑ m ∈ range (2 * N), ∑ n ∈ range (2 * N), ∑ i ∈ range (m + 1),
           ∑ j ∈ range (n + 1), T s i (j + s) (m - i + s) (n - j) :=
-        sum_congr rfl fun s _ ↦ sum_range_four_eq_sum_range_two_mul s fun i J k l h ↦ by
-          rw [hT]
-          rcases h with h | h | h | h | h | h
-          · simp [ha i J (.inl h)]
-          · simp [ha i J (.inr h)]
-          · simp [hb k l (.inl h)]
-          · simp [hb k l (.inr h)]
-          · simp [Nat.choose_eq_zero_of_lt h]
-          · simp [Nat.choose_eq_zero_of_lt h]
+        sum_congr rfl fun s _ ↦
+          sum_range_sum_range_sum_range_sum_range_eq_sum_range_two_mul s fun i J k l h ↦ by
+            rw [hT]
+            rcases h with h | h | h | h | h | h
+            · simp [ha i J (.inl h)]
+            · simp [ha i J (.inr h)]
+            · simp [hb k l (.inl h)]
+            · simp [hb k l (.inr h)]
+            · simp [Nat.choose_eq_zero_of_lt h]
+            · simp [Nat.choose_eq_zero_of_lt h]
     _ = ∑ m ∈ range (2 * N), ∑ n ∈ range (2 * N), ∑ s ∈ range N, ∑ i ∈ range (m + 1),
           ∑ j ∈ range (n + 1), T s i (j + s) (m - i + s) (n - j) :=
         sum_comm.trans (sum_congr rfl fun _ _ ↦ sum_comm)
     _ = _ := by
         refine sum_congr rfl fun m _ ↦ sum_congr rfl fun n _ ↦ ?_
-        have h0 : (single 0 m + single 1 n : Fin 2 →₀ ℕ) 0 = m := by simp
-        have h1 : (single 0 m + single 1 n : Fin 2 →₀ ℕ) 1 = n := by simp
-        rw [coeff_weylMul_eq_sum_range hf, h0, h1, sum_smul]
+        rw [coeff_weylMul_eq_sum_range hf, (apply_single_add_single m n).1,
+          (apply_single_add_single m n).2, sum_smul]
         refine sum_congr rfl fun s _ ↦ ?_
-        simp only [weylMulTerm, sum_smul]
+        simp only [weylMulTerm_def, sum_smul]
         refine sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ ?_
         rw [mem_range] at hi hj
         rw [hT, show i + (m - i + s - s) = m by omega, show j + s - s + (n - j) = n by omega]
@@ -457,7 +450,7 @@ theorem norm_weylMulTerm_le {η C : ℝ}
   swap
   · -- If `C = 0`, both arrays vanish.
     have h0 (ν : Fin 2 →₀ ℕ) : coeff ν f = 0 ∧ coeff ν g = 0 := by simpa using hfg ν
-    simp [weylMulTerm, h0]
+    simp [weylMulTerm_def, h0]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦
     IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun j hj ↦ ?_
   rw [mem_range, Nat.lt_succ_iff] at hi hj
@@ -490,18 +483,31 @@ theorem norm_coeff_weylMul_le {η C M : ℝ}
     (hfg : ∀ ν : Fin 2 →₀ ℕ, ‖coeff ν f‖ ≤ C * η ^ ν.degree ∧ ‖coeff ν g‖ ≤ C * η ^ ν.degree)
     (hM : ∀ s : ℕ, ‖(s ! : K) * c ^ s‖ * (η ^ 2) ^ s ≤ M) (ν : Fin 2 →₀ ℕ) :
     ‖coeff ν (weylMul c f g)‖ ≤ C ^ 2 * M * η ^ ν.degree := by
-  obtain ⟨hC, hη | rfl⟩ := nonneg_and_nonneg_or_eq_zero_of_norm_coeff_le fun ν ↦ (hfg ν).1
-  swap
-  · -- If `C = 0`, both arrays vanish.
-    have h0 (ν : Fin 2 →₀ ℕ) : coeff ν f = 0 ∧ coeff ν g = 0 := by simpa using hfg ν
-    simp [weylMulTerm, h0]
   have hM0 : 0 ≤ M :=
     (by positivity : (0 : ℝ) ≤ ‖((0 ! : ℕ) : K) * c ^ 0‖ * (η ^ 2) ^ 0).trans (hM 0)
   rw [coeff_weylMul, Finsupp.degree_eq_sum, Fin.sum_univ_two]
-  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun s ↦ ?_
-  refine (norm_weylMulTerm_le hfg _ _ s).trans ?_
-  gcongr
-  exact hM s
+  -- `C² η^{m+n}` is nonnegative, since `0 ≤ η` or `C = 0`.
+  have hCη : 0 ≤ C ^ 2 * η ^ (ν 0 + ν 1) := by
+    obtain ⟨-, hη | rfl⟩ := nonneg_and_nonneg_or_eq_zero_of_norm_coeff_le fun ν ↦ (hfg ν).1
+    · positivity
+    · simp
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
+    (by rw [mul_right_comm]; exact mul_nonneg hCη hM0) fun s ↦
+      (norm_weylMulTerm_le hfg _ _ s).trans ?_
+  rw [mul_right_comm _ (‖_‖ * _), mul_right_comm _ M]
+  exact mul_le_mul_of_nonneg_left (hM s) hCη
+
+/-- Two overconvergent arrays satisfy a common bound `C η^{|ν|}` with `0 < η < 1`, for which
+`‖s! c^s‖ η^{2s} → 0`. -/
+private theorem exists_norm_coeff_le_and_tendsto (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹)
+    (hf : f ∈ washnitzerAlgebra (Fin 2) K) (hg : g ∈ washnitzerAlgebra (Fin 2) K) :
+    ∃ η C : ℝ, 0 < η ∧ η < 1 ∧
+      (∀ ν : Fin 2 →₀ ℕ, ‖coeff ν f‖ ≤ C * η ^ ν.degree ∧ ‖coeff ν g‖ ≤ C * η ^ ν.degree) ∧
+      Tendsto (fun s : ℕ ↦ ‖(s ! : K) * c ^ s‖ * (η ^ 2) ^ s) atTop (𝓝 0) := by
+  obtain ⟨η, hη0, hη1, C, hfg⟩ := exists_norm_coeff_le_of_mem_washnitzerAlgebra hf hg
+  refine ⟨η, C, hη0, hη1, hfg, tendsto_norm_factorial_mul_pow_mul_pow p hc ?_⟩
+  rw [abs_of_nonneg (by positivity)]
+  exact pow_lt_one₀ hη0.le hη1 two_ne_zero
 
 /-- **`weylMul` preserves overconvergence** (Kedlaya, Proposition 4.1.3). Let `K` be a normed
 commutative ring with an ultrametric norm and `‖1‖ = 1`, and `p` a prime. If
@@ -512,12 +518,9 @@ commutative ring with an ultrametric norm and `‖1‖ = 1`, and `p` a prime. If
 theorem weylMul_mem_washnitzerAlgebra (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹)
     (hf : f ∈ washnitzerAlgebra (Fin 2) K) (hg : g ∈ washnitzerAlgebra (Fin 2) K) :
     weylMul c f g ∈ washnitzerAlgebra (Fin 2) K := by
-  obtain ⟨η, hη0, hη1, C, hfg⟩ := exists_norm_coeff_le_of_mem_washnitzerAlgebra hf hg
-  have hη2 : |η ^ 2| < 1 := by
-    rw [abs_of_nonneg (by positivity)]
-    exact pow_lt_one₀ hη0.le hη1 two_ne_zero
+  obtain ⟨η, C, hη0, hη1, hfg, hlim⟩ := exists_norm_coeff_le_and_tendsto p hc hf hg
   -- `‖s! c^s‖ η^{2s}` tends to zero, so it is bounded by some `M`.
-  obtain ⟨M, hM⟩ := (tendsto_norm_factorial_mul_pow_mul_pow p hc hη2).bddAbove_range
+  obtain ⟨M, hM⟩ := hlim.bddAbove_range
   refine mem_washnitzerAlgebra_iff_norm_coeff_le.2 ⟨η⁻¹, one_lt_inv₀ hη0 |>.2 hη1, C ^ 2 * M,
     fun ν ↦ ?_⟩
   rw [inv_pow, inv_inv]
@@ -534,15 +537,11 @@ Proposition 4.1.3). Let `K` be a complete normed commutative ring with an ultram
 theorem summable_weylMulTerm (hc : ‖c‖ ^ (p - 1) ≤ ‖(p : K)‖⁻¹)
     (hf : f ∈ washnitzerAlgebra (Fin 2) K) (hg : g ∈ washnitzerAlgebra (Fin 2) K) (m n : ℕ) :
     Summable (weylMulTerm c f g m n) := by
-  obtain ⟨η, hη0, hη1, C, hfg⟩ := exists_norm_coeff_le_of_mem_washnitzerAlgebra hf hg
-  have hη2 : |η ^ 2| < 1 := by
-    rw [abs_of_nonneg (by positivity)]
-    exact pow_lt_one₀ hη0.le hη1 two_ne_zero
+  obtain ⟨η, C, -, -, hfg, hlim⟩ := exists_norm_coeff_le_and_tendsto p hc hf hg
   refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
   rw [Nat.cofinite_eq_atTop]
   refine squeeze_zero_norm (norm_weylMulTerm_le hfg m n) ?_
-  simpa using ((tendsto_norm_factorial_mul_pow_mul_pow p hc hη2).const_mul (C ^ 2)).mul_const
-    (η ^ (m + n))
+  simpa using (hlim.const_mul (C ^ 2)).mul_const (η ^ (m + n))
 
 end Analytic
 

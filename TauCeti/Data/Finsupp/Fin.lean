@@ -25,7 +25,9 @@ such vectors are compared lexicographically by their initial parts first, and th
 entries.
 
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
-determined by its values at any three distinct points, in whatever order they are listed.
+determined by its values at any three distinct points, in whatever order they are listed, and
+`Finsupp.single_zero_add_single_one_self` writes a finitely supported function on `Fin 2` as
+`single 0 (d 0) + single 1 (d 1)`.
 -/
 
 public section
@@ -152,5 +154,10 @@ theorem ext_iff_of_fin_three [Zero M] {a b c : Fin 3} (hab : a ≠ b) (hac : a �
     {d d' : Fin 3 →₀ M} : d = d' ↔ d a = d' a ∧ d b = d' b ∧ d c = d' c := by
   refine ⟨by rintro rfl; simp, fun ⟨h₁, h₂, h₃⟩ => Finsupp.ext fun x => ?_⟩
   rcases (by omega : x = a ∨ x = b ∨ x = c) with rfl | rfl | rfl <;> assumption
+
+/-- A finitely supported function on `Fin 2` is the sum of its two coordinate singles. -/
+theorem single_zero_add_single_one_self [AddZeroClass M] (d : Fin 2 →₀ M) :
+    single 0 (d 0) + single 1 (d 1) = d :=
+  Finsupp.ext <| Fin.forall_fin_two.2 ⟨by simp, by simp⟩
 
 end Finsupp

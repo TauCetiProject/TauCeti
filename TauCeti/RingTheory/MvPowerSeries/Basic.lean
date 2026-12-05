@@ -116,9 +116,7 @@ theorem coeff_single_add_single_eq_zero {f : MvPowerSeries (Fin 2) R} {N : ℕ}
     coeff (Finsupp.single 0 i + Finsupp.single 1 j) f = 0 := by
   by_contra hne
   have := hf _ hne
-  simp only [Fin.isValue, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq,
-    Fin.zero_eq_one_iff, OfNat.ofNat_ne_one, not_false_eq_true, Finsupp.single_eq_of_ne, add_zero,
-    Fin.one_eq_zero_iff, zero_add] at this
+  simp at this
   omega
 
 section CoeffX
