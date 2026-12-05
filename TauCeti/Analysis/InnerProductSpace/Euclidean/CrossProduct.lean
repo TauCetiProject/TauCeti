@@ -43,13 +43,18 @@ inner product space `ℝ³`, as the Lie algebra of its orthogonal group does
 * `TauCeti.inner_self_euclideanCrossProduct`, `TauCeti.inner_euclideanCrossProduct_self` and
   `TauCeti.norm_euclideanCrossProduct_le`: `u ⨯₃ v` is orthogonal to `u` and to `v`, and
   `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`.
+* `TauCeti.inner_euclideanCrossProduct_left`: the infinitesimal rotation is skew-adjoint.
 * `TauCeti.inner_euclideanCrossProduct_map_map`: a linear map multiplies the triple product by its
   determinant.
 * `TauCeti.euclideanSoThreeEquiv`: the hat map `ℝ³ ≃ₗ[ℝ] so(3)`.
 * `TauCeti.coe_euclideanSoThreeEquiv`: the hat map sends `u` to the infinitesimal rotation
-  `TauCeti.euclideanCrossProduct u`.
+  `TauCeti.euclideanCrossProduct u`, which therefore determines `u`
+  (`TauCeti.euclideanCrossProduct_injective`).
 * `TauCeti.sub_adjoint_apply_eq_euclideanCrossProduct`: for an operator `A` on `ℝ³`, the operator
-  `A - A†` is an explicit cross product, the pointwise form of the curl.
+  `A - A†` is an explicit cross product, the pointwise form of the curl; its axis is
+  `∑ⱼ eⱼ ⨯₃ A eⱼ` (`TauCeti.eq_sum_euclideanCrossProduct_single_of_sub_adjoint_apply_eq`), and
+  `∑ⱼ H(eⱼ, eⱼ ⨯₃ u) = 0` for a symmetric bilinear form `H`
+  (`TauCeti.sum_apply_single_euclideanCrossProduct_eq_zero`), the pointwise form of `curl ∇ = 0`.
 * `TauCeti.lie_euclideanSoThreeEquiv`: the hat map carries the cross product to the commutator.
 -/
 
@@ -97,6 +102,12 @@ theorem inner_self_euclideanCrossProduct (u v : EuclideanSpace ℝ (Fin 3)) :
 theorem inner_euclideanCrossProduct_self (u v : EuclideanSpace ℝ (Fin 3)) :
     ⟪v, euclideanCrossProduct u v⟫_ℝ = 0 := by
   simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, dot_cross_self]
+
+/-- The infinitesimal rotation `v ↦ u ⨯₃ v` is skew-adjoint: `⟪u ⨯₃ v, w⟫ = -⟪v, u ⨯₃ w⟫`. -/
+theorem inner_euclideanCrossProduct_left (u v w : EuclideanSpace ℝ (Fin 3)) :
+    ⟪euclideanCrossProduct u v, w⟫_ℝ = -⟪v, euclideanCrossProduct u w⟫_ℝ := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, cross_apply, dotProduct, Fin.sum_univ_three]
+  ring
 
 /-- The cross product is bounded by the product of the norms: `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`. -/
 theorem norm_euclideanCrossProduct_le (u v : EuclideanSpace ℝ (Fin 3)) :
@@ -196,6 +207,58 @@ theorem sub_adjoint_apply_eq_euclideanCrossProduct
   ext i
   rw [sub_apply, PiLp.sub_apply, hA, hA']
   fin_cases i <;> simp [cross_apply, Fin.sum_univ_three] <;> ring
+
+/-- An infinitesimal rotation determines its axis. -/
+theorem euclideanCrossProduct_injective : Function.Injective euclideanCrossProduct := by
+  intro u v h
+  refine euclideanSoThreeEquiv.injective (Subtype.ext ?_)
+  simpa only [coe_euclideanSoThreeEquiv] using h
+
+/-- **The axis of `A - A†` as a sum.** For an operator `A` on `ℝ³`, `∑ⱼ eⱼ ⨯₃ A eⱼ` is the vector
+of differences of opposite entries of `A`; for the derivative `A = Du` of a vector field it is the
+curl `∑ⱼ eⱼ ⨯₃ ∂ⱼu`. -/
+theorem sum_euclideanCrossProduct_single_apply
+    (A : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)) :
+    ∑ j, euclideanCrossProduct (EuclideanSpace.single j 1) (A (EuclideanSpace.single j 1)) =
+      toLp 2
+        ![A (EuclideanSpace.single 1 1) 2 - A (EuclideanSpace.single 2 1) 1,
+          A (EuclideanSpace.single 2 1) 0 - A (EuclideanSpace.single 0 1) 2,
+          A (EuclideanSpace.single 0 1) 1 - A (EuclideanSpace.single 1 1) 0] := by
+  ext i
+  fin_cases i <;> simp [cross_apply, Fin.sum_univ_three] <;> ring
+
+/-- If `A - A†` is the cross product with `ω`, then `ω = ∑ⱼ eⱼ ⨯₃ A eⱼ`: the vorticity vector of a
+field is the curl `∑ⱼ eⱼ ⨯₃ ∂ⱼu`. -/
+theorem eq_sum_euclideanCrossProduct_single_of_sub_adjoint_apply_eq
+    {A : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)} {ω : EuclideanSpace ℝ (Fin 3)}
+    (h : ∀ v, (A - ContinuousLinearMap.adjoint A) v = euclideanCrossProduct ω v) :
+    ω = ∑ j, euclideanCrossProduct (EuclideanSpace.single j 1) (A (EuclideanSpace.single j 1)) := by
+  refine euclideanCrossProduct_injective (LinearMap.ext fun v ↦ ?_)
+  rw [← h, sum_euclideanCrossProduct_single_apply, sub_adjoint_apply_eq_euclideanCrossProduct]
+
+/-- **A symmetric bilinear form kills the curl.** For a symmetric bilinear form `H` on `ℝ³` and
+every `u`, `∑ⱼ H(eⱼ, eⱼ ⨯₃ u) = 0`: the coefficients of `H(eⱼ, eₖ)` are antisymmetric in `j, k`.
+For the Hessian of a function this is `curl ∇ = 0`. -/
+theorem sum_apply_single_euclideanCrossProduct_eq_zero
+    (H : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ)
+    (hH : ∀ a b, H a b = H b a) (u : EuclideanSpace ℝ (Fin 3)) :
+    ∑ j, H (EuclideanSpace.single j 1) (euclideanCrossProduct (EuclideanSpace.single j 1) u) =
+      0 := by
+  have h₀ : euclideanCrossProduct (EuclideanSpace.single 0 1) u =
+      (-u 2) • EuclideanSpace.single 1 1 + u 1 • EuclideanSpace.single 2 1 := by
+    ext i; fin_cases i <;> simp [cross_apply]
+  have h₁ : euclideanCrossProduct (EuclideanSpace.single 1 1) u =
+      u 2 • EuclideanSpace.single 0 1 + (-u 0) • EuclideanSpace.single 2 1 := by
+    ext i; fin_cases i <;> simp [cross_apply]
+  have h₂ : euclideanCrossProduct (EuclideanSpace.single 2 1) u =
+      (-u 1) • EuclideanSpace.single 0 1 + u 0 • EuclideanSpace.single 1 1 := by
+    ext i; fin_cases i <;> simp [cross_apply]
+  rw [Fin.sum_univ_three, h₀, h₁, h₂]
+  simp only [map_add, map_smul, smul_eq_mul]
+  rw [hH (EuclideanSpace.single 1 1) (EuclideanSpace.single 0 1),
+    hH (EuclideanSpace.single 2 1) (EuclideanSpace.single 0 1),
+    hH (EuclideanSpace.single 2 1) (EuclideanSpace.single 1 1)]
+  ring
 
 /-- **The hat map carries the cross product to the commutator**: `⁅û, v̂⁆ = (u ⨯₃ v)^`. This is
 the matrix identity `TauCeti.lie_soThreeEquiv` transported along the standard basis. -/
