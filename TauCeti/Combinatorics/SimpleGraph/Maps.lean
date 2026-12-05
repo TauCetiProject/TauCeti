@@ -54,6 +54,8 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex;
+* `SimpleGraph.nonempty_iso_of_forall_iso` — a graph is isomorphic to `G` once every relabelled
+  copy of it on another vertex type is;
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_singleton`,
   `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one` — any two graphs on the same vertex type
   with exactly one edge each are isomorphic.
@@ -282,6 +284,15 @@ theorem exists_compHom_smul_eq_mapEdgeSet {Γ : Type*} [Monoid Γ] (τ : Γ →*
   fun g => ⟨τ g, fun _ => rfl⟩
 
 end Iso
+
+/-! ### Isomorphisms through a relabelled copy -/
+
+/-- To show that a graph `H` on `W` is isomorphic to `G`, it suffices, given a bijection
+`f : X ≃ W`, to show that every graph on `X` isomorphic to `H` is isomorphic to `G`. -/
+theorem nonempty_iso_of_forall_iso {X U : Type*} (f : X ≃ W) {G : SimpleGraph U}
+    {H : SimpleGraph W} (h : ∀ K : SimpleGraph X, (K ≃g H) → Nonempty (K ≃g G)) :
+    Nonempty (H ≃g G) :=
+  (h _ (Iso.comap f H)).map (Iso.comap f H).symm.trans
 
 /-! ### Graphs with one edge -/
 
