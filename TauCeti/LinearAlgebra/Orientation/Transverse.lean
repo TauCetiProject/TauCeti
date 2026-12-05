@@ -38,6 +38,15 @@ gives the subspace-first orientation of `0 → U' → V' → W → 0`: informall
 `E × F`, the boundary of the first factor gives `[E][F] = [v][∂E][F]`
 (`Orientation.transverse_prod_left`), while the boundary of the second factor costs the sign
 `(-1) ^ dim E` of moving the outward vector past `E` (`Orientation.transverse_prod_right`).
+Cutting the quotient of the short exact sequence instead, a hyperplane `W'` of `W` with
+`[g v][W'] = [W]` gives the orientation `(-1) ^ dim U [U][W']` of the hyperplane `g⁻¹ W'` of `V`
+with the vector `v`: informally
+`[U][W] = [U][v][W'] = (-1) ^ dim U [v][U][W']` (`Orientation.transverse_shortExact_right`). When
+the quotient is the line `K`, the subspace `U` itself is the hyperplane, and receives
+`(-1) ^ dim U [U]` from a vector `v` with `g v > 0` (`Orientation.transverse_shortExact_singleton`)
+and `(-1) ^ (dim U + 1) [U]` from one with `g v < 0`
+(`Orientation.transverse_shortExact_singleton_of_neg`), since reversing the vector reverses the
+induced orientation (`Orientation.transverse_neg_vector`).
 Transported along a linear equivalence `L : K × F ≃ W`, the hyperplane `0 × F` of the second factor
 of `K × F`, with the transverse vector `L (1, 0)`, receives the orientation of `F`: informally
 `L_*([1][F]) = [L (1, 0)] L_*[F]` (`Orientation.transverse_reindex_map_prod_singleton`). This is how
@@ -58,8 +67,14 @@ fibres.
 * `Orientation.transverse_neg`: reversing the orientation of `V` reverses the induced
   orientation.
 * `Orientation.transverse_congr`: the induced orientation depends only on `v` modulo `W`.
+* `Orientation.transverse_neg_vector`: reversing the vector reverses the induced orientation.
 * `Orientation.transverse_shortExact`: outward-first boundary orientations commute with
   subspace-first orientations of short exact sequences.
+* `Orientation.transverse_shortExact_right`: the same for a hyperplane cut out of the quotient,
+  with the sign `(-1) ^ dim U`.
+* `Orientation.transverse_shortExact_singleton`,
+  `Orientation.transverse_shortExact_singleton_of_neg`: the subspace of a short exact sequence with
+  the line as quotient.
 * `Orientation.transverse_prod_left`, `Orientation.transverse_prod_right`: the boundary
   orientation of a product along a hyperplane in either factor.
 * `Orientation.transverse_reindex_map_prod_singleton`: the hyperplane of the second factor of
@@ -192,6 +207,33 @@ theorem transverse_congr {v' : V} (hv' : v' ∉ W) (hvv' : v' - v ∈ W) :
   · rw [hb, key.2 hb]
   · rw [(b.orientation_ne_iff_eq_neg _).1 hb, (b.orientation_ne_iff_eq_neg _).1 (mt key.1 hb)]
 
+/-- Reversing the vector reverses the induced orientation: `-v` and `v` lie on opposite sides of
+`W`. -/
+theorem transverse_neg_vector (hv' : -v ∉ W) :
+    o.transverse hV hW hv' = -o.transverse hV hW hv := by
+  have : FiniteDimensional R V := .of_finrank_eq_succ hV
+  set b := finBasisOfFinrankEq R W hW
+  set e := finBasisOfFinrankEq R V hV
+  set d := e.det (Fin.cons v (W.subtype ∘ b))
+  -- The determinant of `v, b 0, …` is nonzero, and negating `v` negates it.
+  have hd : d ≠ 0 := by
+    have h := e.isUnit_det (Basis.mkFinConsOfNotMem v b hv hV)
+    rw [Basis.coe_mkFinConsOfNotMem] at h
+    exact h.ne_zero
+  have hdet : e.det (Fin.cons (-v) (W.subtype ∘ b)) = -d := by
+    simpa only [AlternatingMap.coe_multilinearMap, RingHom.id_apply, neg_one_smul] using
+      e.det.toMultilinearMap.cons_smul (W.subtype ∘ b) (-1 : R) v
+  have hpos : 0 < -d ↔ ¬0 < d := by
+    rw [neg_pos, not_lt]
+    exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h hd⟩
+  have key : o.transverse hV hW hv' = b.orientation ↔ ¬o.transverse hV hW hv = b.orientation := by
+    rw [transverse_eq_orientation_iff_det o hV hW hv' b e, hdet, hpos,
+      transverse_eq_orientation_iff_det o hV hW hv b e]
+    tauto
+  by_cases hb : o.transverse hV hW hv = b.orientation
+  · rw [hb, ← b.orientation_ne_iff_eq_neg, ne_eq, key, not_not, hb]
+  · rw [(b.orientation_ne_iff_eq_neg _).1 hb, key.2 hb, Module.Ray.neg_neg]
+
 end Orientation
 
 namespace Orientation
@@ -295,6 +337,229 @@ theorem transverse_shortExact (hf : Function.Injective f) (hfg : Function.Exact 
   exact (transverse_eq_orientation_iff _ hV hVJ hfu (B'.map eJ) B hB).2 rfl
 
 end ShortExact
+
+/-! ### Hyperplanes through the quotient of a short exact sequence -/
+
+section Quotient
+
+variable {K U V W : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  [AddCommGroup U] [Module K U] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  {a c : ℕ}
+
+/-- Moving the first vector of `v, y 0, …, y (a + c - 1)` to position `a` puts the first `a`
+vectors of `y` in front: this is the entry of the family read through `cycleRange` at a position
+before `a`. -/
+private theorem cons_cycleRange_castAdd {X : Type*} (v : X) (y : Fin (a + c) → X) (i : Fin a) :
+    (Fin.cons v y : Fin (a + c + 1) → X)
+      ((⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.castAdd (c + 1) i)) =
+      y (Fin.castAdd c i) := by
+  have h : (⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.castAdd (c + 1) i) =
+      (Fin.castAdd c i).succ :=
+    Fin.ext (by rw [Fin.coe_cycleRange_of_lt (by simp [Fin.lt_def])]; simp)
+  rw [h, Fin.cons_succ]
+
+/-- Moving the first vector of `v, y 0, …` to position `a` puts `v` at position `a`. -/
+private theorem cons_cycleRange_natAdd_zero {X : Type*} (v : X) (y : Fin (a + c) → X) :
+    (Fin.cons v y : Fin (a + c + 1) → X)
+      ((⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.natAdd a (0 : Fin (c + 1)))) = v := by
+  rw [Fin.cycleRange_of_eq (Fin.ext (by simp)), Fin.cons_zero]
+
+/-- Moving the first vector of `v, y 0, …` to position `a` leaves the vectors after position `a`
+in place. -/
+private theorem cons_cycleRange_natAdd_succ {X : Type*} (v : X) (y : Fin (a + c) → X) (j : Fin c) :
+    (Fin.cons v y : Fin (a + c + 1) → X)
+      ((⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.natAdd a j.succ)) =
+      y (Fin.natAdd a j) := by
+  have h : (Fin.natAdd a j.succ : Fin (a + c + 1)) = (Fin.natAdd a j).succ :=
+    Fin.ext (by simp; omega)
+  rw [Fin.cycleRange_of_gt (by simp [Fin.lt_def]), h, Fin.cons_succ]
+
+/-- Moving the first vector of a basis to position `i` multiplies its orientation by
+`(-1) ^ i`. -/
+private theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) K V)
+    (i : Fin (n + 1)) :
+    (B.reindex i.cycleRange.symm).orientation = (-1 : Kˣ) ^ (i : ℕ) • B.orientation := by
+  rw [Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
+    Fin.sign_cycleRange]
+  simp
+
+/-- `Orientation.transverse_shortExact_right` when the orientations of `U` and `W'` are those of
+bases `b` and `e'`. -/
+private theorem transverse_shortExact_right_of_basis {V' W' : Type*} [AddCommGroup V'] [Module K V']
+    [AddCommGroup W'] [Module K W'] [FiniteDimensional K U] [FiniteDimensional K W]
+    [FiniteDimensional K W'] {f : U →ₗ[K] V} {g : V →ₗ[K] W} {f' : U →ₗ[K] V'}
+    {g' : V' →ₗ[K] W'} (hf : Function.Injective f) (hfg : Function.Exact f g)
+    (hg : Function.Surjective g) (hf' : Function.Injective f') (hfg' : Function.Exact f' g')
+    (hg' : Function.Surjective g') {J : V' →ₗ[K] V} {ι : W' →ₗ[K] W}
+    (hJ : Function.Injective J) (hι : Function.Injective ι) (hfJ : J ∘ₗ f' = f)
+    (hgJ : g ∘ₗ J = ι ∘ₗ g') {v : V} (hv : v ∉ LinearMap.range J)
+    (hgv : g v ∉ LinearMap.range ι) (b : Basis (Fin a) K U) (e' : Basis (Fin c) K W')
+    (oW : Orientation K W (Fin (c + 1)))
+    (hU : finrank K U = a) (hW : finrank K W = c + 1) (hW' : finrank K W' = c)
+    (hWι : finrank K (LinearMap.range ι) = c) (hV : finrank K V = a + c + 1)
+    (hVJ : finrank K (LinearMap.range J) = a + c)
+    (hoW : oW.transverse hW hWι hgv = map (Fin c) (LinearEquiv.ofInjective ι hι) e'.orientation) :
+    (shortExact hf hfg hg b.orientation oW hU hW).transverse hV hVJ hv =
+      (-1 : Kˣ) ^ a • map (Fin (a + c)) (LinearEquiv.ofInjective J hJ)
+        (shortExact hf' hfg' hg' b.orientation e'.orientation hU hW') := by
+  set eι := LinearEquiv.ofInjective ι hι
+  set eJ := LinearEquiv.ofInjective J hJ
+  -- `oW` is the orientation of the basis `g v, ι (e' 0), …, ι (e' (c - 1))` of `W`.
+  set cW := Basis.mkFinConsOfNotMem (g v) (e'.map eι) hgv hW
+  have hcW : ⇑cW = Fin.cons (g v) ((LinearMap.range ι).subtype ∘ e'.map eι) :=
+    Basis.coe_mkFinConsOfNotMem _ _ _ _
+  obtain rfl : cW.orientation = oW :=
+    (transverse_eq_orientation_iff oW hW hWι hgv (e'.map eι) cW hcW).1
+      (by rw [hoW, Basis.orientation_map])
+  -- The subspace-first basis `B'` of `V'` built from `b` and lifts `s` of `e'`.
+  choose s hs using fun j ↦ hg' (e' j)
+  set B' := (Basis.ofExactLift hf' hfg' b e' s hs).reindex finSumFinEquiv
+  have hB'₁ (i : Fin a) : B' (Fin.castAdd c i) = f' (b i) := by
+    simp [B', Basis.ofExactLift_inl]
+  have hB'₂ (j : Fin c) : g' (B' (Fin.natAdd a j)) = e' j := by
+    simp [B', Basis.ofExactLift_inr, hs]
+  -- The basis `v, J (B' 0), …` of `V`, and the basis `D` obtained by moving `v` to position `a`,
+  -- which is subspace-first for the sequence through `W`.
+  set B := Basis.mkFinConsOfNotMem v (B'.map eJ) hv hV
+  have hB : ⇑B = Fin.cons v ((LinearMap.range J).subtype ∘ B'.map eJ) :=
+    Basis.coe_mkFinConsOfNotMem _ _ _ _
+  set i₀ : Fin (a + c + 1) := ⟨a, by omega⟩
+  set D := B.reindex i₀.cycleRange.symm
+  have hD₁ (i : Fin a) : D (Fin.castAdd (c + 1) i) = f (b i) := by
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, cons_cycleRange_castAdd]
+    simpa [eJ, hB'₁] using LinearMap.congr_fun hfJ (b i)
+  have hD₂ (j : Fin (c + 1)) : g (D (Fin.natAdd a j)) = cW j := by
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, hcW]
+    induction j using Fin.cases with
+    | zero => rw [cons_cycleRange_natAdd_zero, Fin.cons_zero]
+    | succ j =>
+      rw [cons_cycleRange_natAdd_succ, Fin.cons_succ]
+      simpa [eJ, eι, hB'₂] using LinearMap.congr_fun hgJ (B' (Fin.natAdd a j))
+  have hsq : ((-1 : Kˣ) ^ a) * (-1 : Kˣ) ^ a = 1 := by
+    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  have hDB : B.orientation = (-1 : Kˣ) ^ a • D.orientation := by
+    rw [orientation_reindex_cycleRange_symm, smul_smul, hsq, one_smul]
+  rw [shortExact_basis_orientation hf hfg hg hU hW b cW D hD₁ hD₂,
+    shortExact_basis_orientation hf' hfg' hg' hU hW' b e' B' hB'₁ hB'₂, ← Basis.orientation_map,
+    show D.orientation = (-1 : Kˣ) ^ a • B.orientation by
+      rw [hDB, smul_smul, hsq, one_smul],
+    transverse_units_smul]
+  congr 1
+  exact (transverse_eq_orientation_iff _ hV hVJ hv (B'.map eJ) B hB).2 rfl
+
+/-- **Outward-first boundary orientations through the quotient of a short exact sequence.** Let
+`0 → U → V → W → 0` and `0 → U → V' → W' → 0` be short exact sequences with the same subspace,
+and let `J : V' → V` and `ι : W' → W` be injective maps commuting with them, whose images are
+hyperplanes. Let `v ∈ V` lie outside the image of `J`, with `g v` outside the image of `ι`, and
+let `oW'` be the orientation of `W'` corresponding to the orientation of the image of `ι` induced
+by `oW` and `g v`. Then the orientation of the image of `J` induced by the subspace-first
+orientation `[U][W]` of `V` and the vector `v` is `(-1) ^ dim U` times the subspace-first
+orientation `[U][W']` of `V'`. Informally, `[g v][W'] = [W]` gives
+`[U][W] = [U][v][W'] = (-1) ^ dim U [v][U][W']`. This is the counterpart of
+`Orientation.transverse_shortExact` for a hyperplane cut out of the quotient rather than the
+subspace. -/
+theorem transverse_shortExact_right {V' W' : Type*} [AddCommGroup V'] [Module K V']
+    [AddCommGroup W'] [Module K W'] [FiniteDimensional K U] [FiniteDimensional K W]
+    [FiniteDimensional K W'] {f : U →ₗ[K] V} {g : V →ₗ[K] W} {f' : U →ₗ[K] V'}
+    {g' : V' →ₗ[K] W'} (hf : Function.Injective f) (hfg : Function.Exact f g)
+    (hg : Function.Surjective g) (hf' : Function.Injective f') (hfg' : Function.Exact f' g')
+    (hg' : Function.Surjective g') {J : V' →ₗ[K] V} {ι : W' →ₗ[K] W}
+    (hJ : Function.Injective J) (hι : Function.Injective ι) (hfJ : J ∘ₗ f' = f)
+    (hgJ : g ∘ₗ J = ι ∘ₗ g') {v : V} (hv : v ∉ LinearMap.range J)
+    (hgv : g v ∉ LinearMap.range ι) (oU : Orientation K U (Fin a))
+    (oW : Orientation K W (Fin (c + 1))) (oW' : Orientation K W' (Fin c))
+    (hU : finrank K U = a) (hW : finrank K W = c + 1) (hW' : finrank K W' = c)
+    (hWι : finrank K (LinearMap.range ι) = c) (hV : finrank K V = a + c + 1)
+    (hVJ : finrank K (LinearMap.range J) = a + c)
+    (hoW : oW.transverse hW hWι hgv = map (Fin c) (LinearEquiv.ofInjective ι hι) oW') :
+    (shortExact hf hfg hg oU oW hU hW).transverse hV hVJ hv =
+      (-1 : Kˣ) ^ a • map (Fin (a + c)) (LinearEquiv.ofInjective J hJ)
+        (shortExact hf' hfg' hg' oU oW' hU hW') := by
+  set b := finBasisOfFinrankEq K U hU
+  set e' := finBasisOfFinrankEq K W' hW'
+  -- It suffices to treat the case where `oU` and `oW'` are the orientations of `b` and `e'`.
+  have key := transverse_shortExact_right_of_basis hf hfg hg hf' hfg' hg' hJ hι hfJ hgJ hv hgv b e'
+    (hU := hU) (hW := hW) (hW' := hW') (hWι := hWι) (hV := hV) (hVJ := hVJ)
+  rcases b.orientation_eq_or_eq_neg oU with rfl | rfl <;>
+    rcases e'.orientation_eq_or_eq_neg oW' with rfl | rfl
+  · exact key oW hoW
+  · have hneg := key (-oW) (by rw [transverse_neg, hoW, Orientation.map_neg, Module.Ray.neg_neg])
+    simp only [shortExact_neg_right, transverse_neg, Orientation.map_neg,
+      Module.Ray.units_smul_neg] at hneg ⊢
+    rw [← hneg, Module.Ray.neg_neg]
+  · simp only [shortExact_neg_left, transverse_neg, Orientation.map_neg,
+      Module.Ray.units_smul_neg, key oW hoW]
+  · have hneg := key (-oW) (by rw [transverse_neg, hoW, Orientation.map_neg, Module.Ray.neg_neg])
+    simp only [shortExact_neg_left, shortExact_neg_right, transverse_neg, Module.Ray.neg_neg]
+      at hneg ⊢
+    exact hneg
+
+/-- **The subspace of a short exact sequence with the line as quotient.** Let
+`0 → U → V → K → 0` be a short exact sequence, with `K` oriented by its standard basis, and let
+`v ∈ V` with `0 < g v`. The orientation of the image of `f` induced by the subspace-first
+orientation `[U][K]` of `V` and the vector `v` is `(-1) ^ dim U` times the image of the
+orientation of `U`: informally `[U][K] = [U][v] = (-1) ^ dim U [v][U]`. -/
+theorem transverse_shortExact_singleton [FiniteDimensional K U] {f : U →ₗ[K] V} {g : V →ₗ[K] K}
+    (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) {v : V}
+    (hgv : 0 < g v) (hv : v ∉ LinearMap.range f) (oU : Orientation K U (Fin a))
+    (hU : finrank K U = a) (hV : finrank K V = a + 1) (hUf : finrank K (LinearMap.range f) = a) :
+    (shortExact hf hfg hg oU (Basis.singleton (Fin 1) K).orientation hU
+        (finrank_self K)).transverse hV hUf hv =
+      (-1 : Kˣ) ^ a • map (Fin a) (LinearEquiv.ofInjective f hf) oU := by
+  set b := finBasisOfFinrankEq K U hU
+  -- It suffices to treat the orientation of `b`.
+  suffices key : (shortExact hf hfg hg b.orientation (Basis.singleton (Fin 1) K).orientation hU
+      (finrank_self K)).transverse hV hUf hv =
+        (-1 : Kˣ) ^ a • map (Fin a) (LinearEquiv.ofInjective f hf) b.orientation by
+    rcases b.orientation_eq_or_eq_neg oU with rfl | rfl
+    · exact key
+    · rw [shortExact_neg_left, transverse_neg, key, Orientation.map_neg,
+        Module.Ray.units_smul_neg]
+  set ef := LinearEquiv.ofInjective f hf
+  -- The basis `v, f (b 0), …` of `V`, and the basis `D` obtained by moving `v` to the end.
+  set B := Basis.mkFinConsOfNotMem v (b.map ef) hv hV
+  have hB : ⇑B = Fin.cons v ((LinearMap.range f).subtype ∘ b.map ef) :=
+    Basis.coe_mkFinConsOfNotMem _ _ _ _
+  set i₀ : Fin (a + 1) := ⟨a, by omega⟩
+  set D := B.reindex i₀.cycleRange.symm
+  -- `K` is also oriented by the basis `g v`, since `g v > 0`.
+  set e := (Basis.singleton (Fin 1) K).unitsSMul fun _ ↦ Units.mk0 (g v) hgv.ne'
+  have he : e.orientation = (Basis.singleton (Fin 1) K).orientation := by
+    rw [Basis.orientation_unitsSMul]
+    exact Module.Ray.units_smul_of_pos _ (by simpa using hgv) _
+  have hD₁ (i : Fin a) : D (Fin.castAdd 1 i) = f (b i) := by
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB]
+    refine (cons_cycleRange_castAdd (c := 0) v _ i).trans ?_
+    simp [ef]
+  have hD₂ (j : Fin 1) : g (D (Fin.natAdd a j)) = e j := by
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.fin_one_eq_zero j]
+    refine (congrArg g (cons_cycleRange_natAdd_zero (c := 0) v _)).trans ?_
+    simp [e, Basis.unitsSMul_apply]
+  rw [← he, shortExact_basis_orientation hf hfg hg hU (finrank_self K) b e D hD₁ hD₂,
+    orientation_reindex_cycleRange_symm, transverse_units_smul, ← Basis.orientation_map]
+  congr 1
+  exact (transverse_eq_orientation_iff _ hV hUf hv (b.map ef) B hB).2 rfl
+
+/-- **The subspace of a short exact sequence with the line as quotient, from the negative side.**
+Let `0 → U → V → K → 0` be a short exact sequence, with `K` oriented by its standard basis, and
+let `v ∈ V` with `g v < 0`. The orientation of the image of `f` induced by the subspace-first
+orientation `[U][K]` of `V` and the vector `v` is `(-1) ^ (dim U + 1)` times the image of the
+orientation of `U`. -/
+theorem transverse_shortExact_singleton_of_neg [FiniteDimensional K U] {f : U →ₗ[K] V}
+    {g : V →ₗ[K] K} (hf : Function.Injective f) (hfg : Function.Exact f g)
+    (hg : Function.Surjective g) {v : V} (hgv : g v < 0) (hv : v ∉ LinearMap.range f)
+    (oU : Orientation K U (Fin a)) (hU : finrank K U = a) (hV : finrank K V = a + 1)
+    (hUf : finrank K (LinearMap.range f) = a) :
+    (shortExact hf hfg hg oU (Basis.singleton (Fin 1) K).orientation hU
+        (finrank_self K)).transverse hV hUf hv =
+      (-1 : Kˣ) ^ (a + 1) • map (Fin a) (LinearEquiv.ofInjective f hf) oU := by
+  have hv' : -v ∉ LinearMap.range f := fun h ↦ hv (by simpa using (LinearMap.range f).neg_mem h)
+  have h := transverse_shortExact_singleton hf hfg hg (by simpa using hgv) hv' oU hU hV hUf
+  rw [transverse_neg_vector _ hV hUf hv hv'] at h
+  rw [pow_succ, mul_smul, Module.Ray.neg_units_smul, one_smul, Module.Ray.units_smul_neg, ← h,
+    Module.Ray.neg_neg]
+
+end Quotient
 
 /-! ### Products -/
 
