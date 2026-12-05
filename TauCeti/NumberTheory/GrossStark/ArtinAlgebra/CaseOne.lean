@@ -94,6 +94,12 @@ def CaseOneAlgebra :=
 
 namespace CaseOneAlgebra
 
+/-- The defining relations, spelled out. -/
+lemma relations_def : relations R ι s a =
+    {X none ^ (s + 1), ∏ i, X (some i) - C ((-1) ^ (s + 1) * a) * X none ^ s} ∪
+      Set.range (fun i => X (some i) ^ 2) ∪ Set.range (fun i => X none * X (some i)) :=
+  (rfl)
+
 instance : CommRing (CaseOneAlgebra R ι s a) :=
   inferInstanceAs (CommRing (MvPolynomial (Option ι) R ⧸ Ideal.span (relations R ι s a)))
 
@@ -138,24 +144,24 @@ private lemma mk_eq_zero_of_mem {p : MvPolynomial (Option ι) R} (hp : p ∈ rel
   exact Ideal.subset_span hp
 
 @[simp]
-lemma pi_pow_succ : pi R ι s a ^ (s + 1) = 0 := by
+lemma pi_pow_succ_eq_zero : pi R ι s a ^ (s + 1) = 0 := by
   have h := mk_eq_zero_of_mem R ι s a (p := X none ^ (s + 1)) (by simp [relations])
   rwa [map_pow, mk_X_none] at h
 
 lemma pi_pow_eq_zero {n : ℕ} (hn : s < n) : pi R ι s a ^ n = 0 :=
-  pow_eq_zero_of_le hn (pi_pow_succ R ι s a)
+  pow_eq_zero_of_le hn (pi_pow_succ_eq_zero R ι s a)
 
 @[simp]
-lemma eps_sq (i : ι) : eps R ι s a i ^ 2 = 0 := by
+lemma eps_sq_eq_zero (i : ι) : eps R ι s a i ^ 2 = 0 := by
   have h := mk_eq_zero_of_mem R ι s a (p := X (some i) ^ 2) (by simp [relations])
   rwa [map_pow, mk_X_some] at h
 
 lemma eps_pow_eq_zero (i : ι) {n : ℕ} (hn : 2 ≤ n) : eps R ι s a i ^ n = 0 :=
-  pow_eq_zero_of_le hn (eps_sq R ι s a i)
+  pow_eq_zero_of_le hn (eps_sq_eq_zero R ι s a i)
 
 @[simp]
 lemma eps_mul_self (i : ι) : eps R ι s a i * eps R ι s a i = 0 := by
-  rw [← sq, eps_sq]
+  rw [← sq, eps_sq_eq_zero]
 
 @[simp]
 lemma pi_mul_eps (i : ι) : pi R ι s a * eps R ι s a i = 0 := by
@@ -302,8 +308,8 @@ lemma isNilpotent_ker_augmentation : IsNilpotent (RingHom.ker (augmentation R ι
   refine (Ideal.FG.isNilpotent_iff_le_nilradical
     (Submodule.fg_span ((Set.finite_range _).insert _))).mpr (Ideal.span_le.mpr ?_)
   rintro _ (rfl | ⟨i, rfl⟩)
-  · exact ⟨s + 1, pi_pow_succ R ι s a⟩
-  · exact ⟨2, eps_sq R ι s a i⟩
+  · exact ⟨s + 1, pi_pow_succ_eq_zero R ι s a⟩
+  · exact ⟨2, eps_sq_eq_zero R ι s a i⟩
 
 /-- Over a field, the augmentation ideal is maximal: the quotient by it is the base field. -/
 lemma isMaximal_ker_augmentation {K : Type*} [Field K] (b : K) :
@@ -617,10 +623,10 @@ private lemma mk_monomial_eq_zero_of_not_isNormalExp {m : Option ι →₀ ℕ}
   obtain hm | ⟨i, hi⟩ | ⟨hn, i, hi⟩ := hm
   · refine mk_monomial_eq_zero_of_le R a (n := Finsupp.single none (s + 1))
       (Finsupp.single_le_iff.mpr hm) ?_
-    rw [← X_pow_eq_monomial, map_pow, mk_X_none, pi_pow_succ]
+    rw [← X_pow_eq_monomial, map_pow, mk_X_none, pi_pow_succ_eq_zero]
   · refine mk_monomial_eq_zero_of_le R a (n := Finsupp.single (some i) 2)
       (Finsupp.single_le_iff.mpr hi) ?_
-    rw [← X_pow_eq_monomial, map_pow, mk_X_some, eps_sq]
+    rw [← X_pow_eq_monomial, map_pow, mk_X_some, eps_sq_eq_zero]
   · refine mk_monomial_eq_zero_of_le R a
       (n := Finsupp.single none 1 + Finsupp.single (some i) 1) ?_ ?_
     · rintro (_ | j)
