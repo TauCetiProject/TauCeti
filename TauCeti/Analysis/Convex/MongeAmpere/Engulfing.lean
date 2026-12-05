@@ -50,6 +50,8 @@ For the engulfing property apply this to `v = u - u x - ℓ (· - x) - 2h` on `G
 * `TauCeti.infDist_image_compl_le_of_add_smul_sub_notMem` — distance to the boundary along a
   chord, in normalized position;
 * `TauCeti.exists_add_smul_sub_mem_of_mongeAmpereMeasure_le` — the interior estimate along chords;
+* `TauCeti.exists_add_smul_sub_mem_convexSection` — the same estimate on a section of `u`, with a
+  slope that need not be supporting;
 * `TauCeti.exists_convexSection_subset_convexSection` — **the engulfing property** of sections.
 
 ## References
@@ -166,6 +168,55 @@ theorem exists_add_smul_sub_mem_of_mongeAmpereMeasure_le :
   rw [hl, hr] at hlt'
   exact (not_le.2 hlt') hle
 
+/-- **Deep points of a section are far from its boundary along chords.** There is a constant `C`,
+depending only on `E` and `μ`, with the following property. Let `u` be convex on an open set `Ω`,
+with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let
+the section `S = S(x, H)` with slope `ℓ` be bounded with closure inside `Ω`. If
+`u ≥ u x + ℓ (· - x) + H - k` on `S`, `y, z ∈ S` and `u y ≤ u x + ℓ (y - x) + H - h` with
+`0 ≤ h`, then `y + t (y - z) ∈ S` for every `t ≥ 0` with `C Λ kⁿ t < λ hⁿ`, where
+`n = finrank ℝ E`. The slope `ℓ` need not be supporting at `x`. -/
+theorem exists_add_smul_sub_mem_convexSection :
+    ∃ C : ℝ≥0, ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ)
+      (H h k : ℝ) (lam Lam : ℝ≥0), IsOpen Ω → ConvexOn ℝ Ω u →
+      Bornology.IsBounded (convexSection Ω u x ℓ H) → closure (convexSection Ω u x ℓ H) ⊆ Ω →
+      (lam : ℝ≥0∞) • μ.restrict Ω ≤
+        mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) →
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
+        (Lam : ℝ≥0∞) • μ.restrict Ω →
+      (∀ y ∈ convexSection Ω u x ℓ H, u x + ℓ (y - x) + H - k ≤ u y) →
+      ∀ y ∈ convexSection Ω u x ℓ H, 0 ≤ h → u y ≤ u x + ℓ (y - x) + H - h →
+      ∀ z ∈ convexSection Ω u x ℓ H, ∀ t : ℝ, 0 ≤ t →
+        C * Lam * k ^ finrank ℝ E * t < lam * h ^ finrank ℝ E →
+        y + t • (y - z) ∈ convexSection Ω u x ℓ H := by
+  obtain ⟨C, hC⟩ := exists_add_smul_sub_mem_of_mongeAmpereMeasure_le μ (E := E)
+  refine ⟨C, fun Ω _ u x ℓ H h k lam Lam hΩ hu hSb hSΩ hMA hMA' hlow y hy hh hvy z hz t ht
+    hlt => ?_⟩
+  classical
+  set G := convexSection Ω u x ℓ H
+  have hℓ : Continuous ℓ := ℓ.continuous_of_finiteDimensional
+  have huc : ContinuousOn u Ω := hu.continuousOn hΩ
+  have hGo : IsOpen G := isOpen_convexSection hΩ huc hℓ
+  have hGΩ : G ⊆ Ω := convexSection_subset
+  -- Subtract the plane: `v p = u p - u x - ℓ (p - x) - H` vanishes on the frontier of `G`.
+  set c := ℓ x - u x - H
+  have hv (p : E) : u p + (-ℓ) p + c = u p - (u x + ℓ (p - x) + H) := by
+    simp only [LinearMap.neg_apply, map_sub, c]
+    ring
+  have hfr : ∀ p ∈ frontier G, u p + (-ℓ) p + c = 0 := fun p hp => by
+    rw [hv, eq_of_mem_frontier_convexSection hΩ huc hℓ (hSΩ (frontier_subset_closure hp)) hp,
+      sub_self]
+  have hMAup : mongeAmpereMeasure μ
+      (fun p => if p ∈ G then ((u p + (-ℓ) p + c : ℝ) : EReal) else ⊤) G ≤ Lam * μ G := by
+    rw [mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu, Measure.restrict_apply_self]
+    simpa [Measure.restrict_apply hGo.measurableSet, inter_eq_left.2 hGΩ] using
+      Measure.le_iff'.1 hMA' G
+  exact hC G (fun p => u p + (-ℓ) p + c) lam Lam h k hGo hSb
+    (convexOn_convexSection_add_linearMap hu (-ℓ) c)
+    (continuousOn_closure_convexSection_add_linearMap huc hℓ.neg hSΩ c) hfr
+    (fun p hp => by rw [hv]; linarith [hlow p hp])
+    (smul_restrict_le_mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu (-ℓ) c hMA)
+    hMAup y hy hh (by rw [hv]; linarith) z hz t ht hlt
+
 /-- The arithmetic of the chord step in the engulfing property: with `C = 2 ^ (n + 2) * C₁ + 1`,
 the step `2 λ / (C Λ)` makes `C₁ Λ (2 h) ^ n` times the step smaller than `λ h ^ n`. -/
 private lemma step_mul_pow_lt (n : ℕ) {C₁ lam Lam h : ℝ} (hC₁ : 0 ≤ C₁) (hlam : 0 < lam)
@@ -202,54 +253,31 @@ theorem exists_convexSection_subset_convexSection :
         (Lam : ℝ≥0∞) • μ.restrict Ω →
       ∀ y ∈ convexSection Ω u x ℓ h, ∀ m : E →ₗ[ℝ] ℝ, (∀ z ∈ Ω, u y + (m z - m y) ≤ u z) →
         convexSection Ω u x ℓ h ⊆ convexSection Ω u y m ((1 + C * Lam / lam) * h) := by
-  classical
-  obtain ⟨C₁, hC₁⟩ := exists_add_smul_sub_mem_of_mongeAmpereMeasure_le μ (E := E)
+  obtain ⟨C₁, hC₁⟩ := exists_add_smul_sub_mem_convexSection μ (E := E)
   set n := finrank ℝ E
   refine ⟨2 ^ (n + 2) * C₁ + 1, fun Ω _ u x ℓ h lam Lam hΩ hu hℓx hSb hSΩ hlam hMA hMA' y hy m
     hm z hz => ?_⟩
   have hh : 0 < h := pos_of_mem_convexSection (hℓx y (convexSection_subset hy)) hy
   set G := convexSection Ω u x ℓ (2 * h)
-  have hℓ : Continuous ℓ := ℓ.continuous_of_finiteDimensional
-  have huc : ContinuousOn u Ω := hu.continuousOn hΩ
-  have hGo : IsOpen G := isOpen_convexSection hΩ huc hℓ
-  have hGΩ : G ⊆ Ω := convexSection_subset
+  have hGo : IsOpen G :=
+    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
   have hyG : y ∈ G := convexSection_mono_height (by linarith) hy
   have hzG : z ∈ G := convexSection_mono_height (by linarith) hz
   -- The upper bound `Λ` is positive, since `G` is a nonempty open set.
   have hLam : 0 < Lam :=
     ENNReal.coe_pos.1 <| Measure.pos_of_smul_le_smul (ENNReal.coe_pos.2 hlam) (hMA.trans hMA')
       (mt Measure.restrict_eq_zero.1
-        (((hGo.measure_pos μ ⟨y, hyG⟩).trans_le (measure_mono hGΩ)).ne'))
-  -- Subtract the plane: `v p = u p - u x - ℓ (p - x) - 2h` vanishes on the frontier of `G`.
-  set c := ℓ x - u x - 2 * h
-  have hfr : ∀ p ∈ frontier G, u p + (-ℓ) p + c = 0 := fun p hp => by
-    have := eq_of_mem_frontier_convexSection hΩ huc hℓ (hSΩ (frontier_subset_closure hp)) hp
-    simp only [LinearMap.neg_apply, map_sub, c] at this ⊢
-    linarith
-  have hlow : ∀ p ∈ G, -(2 * h) ≤ u p + (-ℓ) p + c := fun p hp => by
-    have := hℓx p (hGΩ hp)
-    simp only [LinearMap.neg_apply, c]
-    linarith
-  have hMAup : mongeAmpereMeasure μ
-      (fun p => if p ∈ G then ((u p + (-ℓ) p + c : ℝ) : EReal) else ⊤) G ≤ Lam * μ G := by
-    rw [mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu, Measure.restrict_apply_self]
-    simpa [Measure.restrict_apply hGo.measurableSet, inter_eq_left.2 hGΩ] using
-      Measure.le_iff'.1 hMA' G
-  have hvy : u y + (-ℓ) y + c ≤ -h := by
-    have := (mem_convexSection_iff.1 hy).2
-    simp only [LinearMap.neg_apply, map_sub, c] at this ⊢
-    linarith
-  -- The step `t = 2 λ / (C Λ)` along the chord from `z` through `y` stays in `G`.
+        (((hGo.measure_pos μ ⟨y, hyG⟩).trans_le (measure_mono convexSection_subset)).ne'))
+  -- The step `t = 2 λ / (C Λ)` along the chord from `z` through `y` stays in `G`, where
+  -- `u - u x - ℓ (· - x) - 2h` lies between `-2h` and `-h` at `y`.
   set Cr : ℝ := 2 ^ (n + 2) * C₁ + 1
   set t : ℝ := 2 * lam / (Cr * Lam)
   have ht : 0 < t := by positivity
   have hstep : (C₁ : ℝ) * Lam * (2 * h) ^ n * t < lam * h ^ n :=
     step_mul_pow_lt n C₁.property (NNReal.coe_pos.2 hlam) (NNReal.coe_pos.2 hLam) hh
-  have hw := hC₁ G (fun p => u p + (-ℓ) p + c) lam Lam h (2 * h) hGo hSb
-    (convexOn_convexSection_add_linearMap hu (-ℓ) c)
-    (continuousOn_closure_convexSection_add_linearMap huc hℓ.neg hSΩ c) hfr hlow
-    (smul_restrict_le_mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu (-ℓ) c hMA)
-    hMAup y hyG hh.le hvy z hzG t ht.le hstep
+  have hw := hC₁ Ω u x ℓ (2 * h) h (2 * h) lam Lam hΩ hu hSb hSΩ hMA hMA'
+    (fun p hp => by linarith [hℓx p (convexSection_subset hp), map_sub ℓ p x]) y hyG hh.le
+    (by linarith [(mem_convexSection_iff.1 hy).2]) z hzG t ht.le hstep
   -- The supporting plane at `y` with slope `m` lies below `u` at `w = y + t (y - z)`.
   have hθ : (1 + ((2 ^ (n + 2) * C₁ + 1 : ℝ≥0) : ℝ) * Lam / lam) * h = h + 2 * h / t := by
     simp only [t, NNReal.coe_add, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_ofNat,
