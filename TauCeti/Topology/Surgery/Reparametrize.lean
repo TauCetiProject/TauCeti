@@ -199,7 +199,8 @@ theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
 /-- Every replacement point follows the prescribed whole-piece reparameterization. -/
 @[simp]
 theorem reparametrize_ballSphereEmbedding (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
-    (S.reparametrize T R Q hQsurj hT hR).ballSphereEmbedding p = S.ballSphereEmbedding (R p) := (rfl)
+    (S.reparametrize T R Q hQsurj hT hR).ballSphereEmbedding p =
+      S.ballSphereEmbedding (R p) := (rfl)
 
 end Evaluation
 
