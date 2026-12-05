@@ -100,9 +100,9 @@ theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommSemiring R] [Semir
   rw [RingHom.mem_ker]
   exact centralScalarRingHom_eq_zero_iff R A S r
 
-/-- A nontrivial module over a ring `A` whose elements are all killed by a prime `ℓ` has
-endomorphism ring of characteristic `ℓ`. -/
-theorem charP_end_of_nsmul_eq_zero {A S : Type*} [Ring A] [AddCommGroup S] [Module A S]
+/-- A nontrivial module over a semiring `A` whose elements are all killed by a prime `ℓ`
+has endomorphism semiring of characteristic `ℓ`. -/
+theorem charP_end_of_nsmul_eq_zero {A S : Type*} [Semiring A] [AddCommMonoid S] [Module A S]
     [Nontrivial S] {ℓ : ℕ} (hℓ : ℓ.Prime) (hkill : ∀ s : S, ℓ • s = 0) :
     CharP (Module.End A S) ℓ := by
   rw [CharP.charP_iff_prime_eq_zero hℓ]
