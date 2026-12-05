@@ -51,6 +51,8 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
 
 * `Matrix.principalMinorProd_eq_prod_Ioc`: for `det g ≠ 0`, the product may be taken over any
   window `-N < t ≤ N` with `N ≥ max |w|`.
+* `Matrix.principalMinorProd_eq_zpow_mul_prod_Ioc`: for `det g ≠ 0` and `c ≤ w ≤ M`,
+  `m_w(g) = det(g) ^ c * ∏_{c < t ≤ M} det(g_{S_t})`.
 * `Matrix.principalMinorProd_mul_of_principalMinor_mul`: `m_w` is multiplicative on a pair of
   matrices whose principal minors on the superlevel sets of `w` are.
 * `Matrix.BlockTriangular.principalMinorProd_mul_right`,
@@ -133,6 +135,32 @@ theorem principalMinorProd_eq_prod_Ioc {g : Matrix ι ι K} (hg : g.det ≠ 0) {
         have := natAbs_le_sup_natAbs w a
         omega
       rw [hS, principalMinor_empty, ite_eq_right (by omega), div_one]
+
+/-- For invertible `g` and a weight with entries in `[c, M]`, the product of principal minors is
+`det(g) ^ c * ∏_{c < t ≤ M} det(g_{S_t})`: the superlevel sets `S_t` with `t ≤ c` are everything,
+and those with `t > M` are empty. -/
+theorem principalMinorProd_eq_zpow_mul_prod_Ioc {g : Matrix ι ι K} (hg : g.det ≠ 0) {w : ι → ℤ}
+    {c M : ℤ} (hc : ∀ a, c ≤ w a) (hM : ∀ a, w a ≤ M) :
+    g.principalMinorProd w = g.det ^ c * ∏ t ∈ Ioc c M, g.principalMinor {a | t ≤ w a} := by
+  set N := c.natAbs + M.natAbs
+  rw [principalMinorProd_eq_prod_Ioc hg (N := N) fun a ↦ by have := hc a; have := hM a; omega,
+    ← prod_Ioc_ite_div_ite_eq_zpow hg (k := c) (N := N) (by omega)]
+  -- Extend the product over `c < t ≤ M` to the window, by the empty superlevel sets above `M`.
+  have hext : ∏ t ∈ Ioc c M, g.principalMinor {a | t ≤ w a} =
+      ∏ t ∈ Ioc (-(N : ℤ)) N, if c < t then g.principalMinor {a | t ≤ w a} else 1 := by
+    rw [← prod_filter]
+    refine prod_subset (fun t ht ↦ ?_) fun t ht htM ↦ ?_
+    · simp only [mem_Ioc, mem_filter] at ht ⊢
+      omega
+    · simp only [mem_Ioc, mem_filter, not_and_or, not_le] at ht htM
+      rw [filter_false_of_mem fun a _ ↦ by have := hM a; omega, principalMinor_empty]
+  rw [hext, ← prod_mul_distrib]
+  refine prod_congr rfl fun t _ ↦ ?_
+  by_cases hct : t ≤ c
+  · -- Below `c` the superlevel set is everything.
+    rw [filter_true_of_mem fun a _ ↦ hct.trans (hc a), principalMinor_univ, ite_eq_left hct,
+      ite_eq_right (not_lt.2 hct), mul_one]
+  · rw [ite_eq_right hct, ite_eq_left (not_le.1 hct), div_mul_eq_mul_div, one_mul]
 
 /-- The product of principal minors of weight `0` is `1`. -/
 @[simp]
