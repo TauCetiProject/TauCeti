@@ -186,6 +186,13 @@ theorem periodic_of_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈ periodi
     Periodic γ T :=
   (mem_periodicSolutions.1 hγ).2
 
+/-- The velocity of a periodic solution of `X` at time `t` is `X t (γ t)`. -/
+theorem curveVelocity_eq_of_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈ periodicSolutions X T)
+    (t : ℝ) : Manifold.curveVelocity I γ t = X t (γ t) := by
+  rw [← Manifold.curveVelocityWithin_univ]
+  exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ.1 t).hasMFDerivWithinAt
+    uniqueDiffWithinAt_univ
+
 /-- **Reversing time.** If `γ` is a `T`-periodic solution of `X`, then `t ↦ γ (-t)` is a
 `T`-periodic solution of the reversed field `(t, x) ↦ -X (-t) x`. -/
 theorem comp_neg_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈ periodicSolutions X T) :
