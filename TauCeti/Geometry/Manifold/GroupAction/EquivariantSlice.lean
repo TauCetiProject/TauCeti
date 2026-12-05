@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Manifold.GroupAction.CompactLinearization
+import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.RepresentationTheory.Compact.Semisimple
@@ -56,6 +57,10 @@ proved here.
 * `TauCeti.exists_equivariant_slice_of_isCompact_stabilizer`: the equivariant linear slice and
   the differential of its slice map.
 * `ProperSMul.exists_equivariant_slice`: the same at every point of a proper smooth action.
+* `TauCeti.exists_equivariant_contMDiff_mfderiv_eq`: a smooth equivariant slice `ι : Z → M`,
+  defined on a whole representation `Z` of a compact Lie group `K` fixing `x`, with prescribed
+  equivariant differential `L : Z → T_x M` at `0`. It is `ι z = e⁻¹ (χ z • L z)` for a Bochner
+  chart `e` at `x` and a `K`-invariant cutoff `χ` (`TauCeti.exists_invariant_cutoff_smul_mem_ball`).
 
 ## References
 
@@ -250,5 +255,74 @@ theorem _root_.ProperSMul.exists_equivariant_slice [FiniteDimensional ℝ E]
         mfderiv (I.prod 𝓘(ℝ, V)) I' (fun p : G × V ↦ p.1 • e.symm (p.2 : E')) (1, 0) (ξ, v) =
             0 ↔ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x ∧ v = 0 :=
   exists_equivariant_slice_of_isCompact_stabilizer I (ProperSMul.isCompact_stabilizer x)
+
+section Prescribed
+
+variable {EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] [TopologicalSpace HK]
+  {IK : ModelWithCorners ℝ EK HK} [IK.Boundaryless] {K : Type*} [Group K] [TopologicalSpace K]
+  [ChartedSpace HK K] [LieGroup IK ∞ K] [CompactSpace K] [MulAction K M]
+  [ContMDiffSMul IK I' ∞ K M]
+  {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
+  [DistribMulAction K EZ] [ContMDiffSMul IK 𝓘(ℝ, EZ) ∞ K EZ]
+
+variable (IK) in
+include IK in
+/-- **A smooth equivariant slice with prescribed differential.** Let a compact Lie group `K` act
+smoothly on `M` fixing `p`, and smoothly and linearly on a finite-dimensional space `Z`. Let
+`L : Z → T_p M` be a linear map intertwining the action on `Z` with the tangent representation at
+`p`: `L (k • z) = dk_p (L z)`. Then there is a smooth `K`-equivariant map `ι : Z → M` with
+`ι 0 = p` and differential `L` at `0`. -/
+theorem exists_equivariant_contMDiff_mfderiv_eq [CompleteSpace E'] [I'.Boundaryless] {p : M}
+    (hp : ∀ k : K, k • p = p) (L : EZ →L[ℝ] TangentSpace I' p)
+    (hL : ∀ (k : K) (z : EZ), L (k • z) = mfderiv I' I' (fun y : M ↦ k • y) p (L z)) :
+    ∃ ι : EZ → M, ContMDiff 𝓘(ℝ, EZ) I' ∞ ι ∧ ι 0 = p ∧ mfderiv 𝓘(ℝ, EZ) I' ι 0 = L ∧
+      ∀ (k : K) (z : EZ), ι (k • z) = k • ι z := by
+  have : IsTopologicalGroup K := topologicalGroup_of_lieGroup IK ∞
+  have : T2Space K := ModelWithCorners.t2Space_of_lieGroup (I := IK) ∞
+  -- A Bochner chart `e` at `p`, in which `K` acts by `k ↦ dk_p`.
+  obtain ⟨σ, e, -, hpe, hep, -, hes, hequiv, hσ, hderiv⟩ :=
+    exists_equivariant_contMDiff_chart_of_compactSpace (I := I') (n := ⊤) IK le_top hp
+  have h0 : (0 : E') ∈ e.target := hep ▸ e.map_source hpe
+  have hsymm0 : e.symm 0 = p := by rw [← hep, e.left_inv hpe]
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 e.open_target 0 h0
+  -- `L` read as a map into the model space `E'` of `T_p M`, which carries the norm.
+  set L' : EZ →L[ℝ] E' := L
+  -- An invariant cutoff `χ`, equal to `1` near `0`, keeping `u z = χ z • L z` in `ball 0 r`.
+  obtain ⟨χ, hχ, hχ1, hχK, hu⟩ := exists_invariant_cutoff_smul_mem_ball IK (G := K) L' hr
+  set u : EZ → E' := fun z ↦ χ z • L' z with hu_def
+  have hu_smooth : ContMDiff 𝓘(ℝ, EZ) 𝓘(ℝ, E') ∞ u :=
+    contMDiff_iff_contDiff.2 ((contMDiff_iff_contDiff.1 hχ).smul L'.contDiff)
+  have hu0 : u 0 = 0 := by simp [hu_def]
+  -- `u` agrees with `L` near `0`.
+  have huL : u =ᶠ[𝓝 0] L' := by
+    filter_upwards [hχ1] with z hz
+    simp [hu_def, hz]
+  -- The inverse chart has differential the identity at `0`.
+  have hsd : MDifferentiableAt 𝓘(ℝ, E') I' e.symm 0 :=
+    (hes.contMDiffAt (e.open_target.mem_nhds h0)).mdifferentiableAt (by simp)
+  have hid := e.mfderiv_symm_apply_of_hasMFDerivAt_id hpe hep hsd hderiv
+  refine ⟨fun z ↦ e.symm (u z), hes.comp_contMDiff hu_smooth fun z ↦ hball (hu z),
+    by simp [hu0, hsymm0], ?_, fun k z ↦ ?_⟩
+  · -- The differential at `0` is `de⁻¹_0 ∘ L = L`.
+    have hud : MDifferentiableAt 𝓘(ℝ, EZ) 𝓘(ℝ, E') u 0 :=
+      hu_smooth.mdifferentiableAt (by simp)
+    have hdu : mfderiv 𝓘(ℝ, EZ) 𝓘(ℝ, E') u 0 = L' :=
+      ((hasMFDerivAt_iff_hasFDerivAt.2 L'.hasFDerivAt).congr_of_eventuallyEq huL).mfderiv
+    ext z
+    have h := mfderiv_comp_apply (I' := 𝓘(ℝ, E')) (x := (0 : EZ)) (g := e.symm) (f := u)
+      (hu0 ▸ hsd) hud z
+    refine h.trans ?_
+    rw [hdu, hu0]
+    exact hid _
+  · -- `K` acts on `e`-coordinates by `k ↦ dk_p`, which is linear.
+    obtain ⟨h₁, h₂⟩ := hequiv k (e.symm (u z)) (e.map_target (hball (hu z)))
+    rw [e.right_inv (hball (hu z)), hσ] at h₂
+    have huk : u (k • z) = mfderiv I' I' (fun y : M ↦ k • y) p (u z) := by
+      simp only [hu_def, hχK]
+      exact (congrArg (χ z • ·) (hL k z)).trans (map_smul _ _ _).symm
+    simp only [huk]
+    exact (congrArg e.symm h₂).symm.trans (e.left_inv h₁)
+
+end Prescribed
 
 end TauCeti

@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Tube
-import TauCeti.Geometry.Manifold.GroupAction.CompactLinearization
-import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
-import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 
 /-!
 # Tubes around orbits with a prescribed linear slice
@@ -26,8 +23,9 @@ of a slice at `p`. This file realizes it by an actual slice and the resulting tu
 **The slice.** For any compact Lie group `K` acting smoothly on `M` with fixed point `p`, and
 smoothly and linearly on `Z`, an equivariant linear `L : Z → T_p M` is the differential at `0` of
 a smooth `K`-equivariant map `ι : Z → M` with `ι 0 = p`
-(`TauCeti.exists_equivariant_contMDiff_mfderiv_eq`); the stabilizer of a point of a proper action
-is such a group. It is `ι z = e⁻¹ (χ z • L z)`, where
+(`TauCeti.exists_equivariant_contMDiff_mfderiv_eq`, in
+`TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice`); the stabilizer of a point of a proper
+action is such a group. It is `ι z = e⁻¹ (χ z • L z)`, where
 `e` is a Bochner chart at `p`, in which `K` acts linearly by `k ↦ dk_p`
 (`TauCeti.exists_equivariant_contMDiff_chart_of_compactSpace`), and `χ` is a smooth
 `K`-invariant cutoff equal to `1` near `0` that keeps `χ z • L z` inside a ball in the target of
@@ -57,8 +55,6 @@ tensor at `p`.
 
 ## Main results
 
-* `TauCeti.exists_equivariant_contMDiff_mfderiv_eq`: a smooth equivariant slice with prescribed
-  differential `L` at a fixed point of a compact Lie group action.
 * `TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`: the tube
   `G ×_K V ≅ G • ι(V)` of a proper action with prescribed differential at `[1, 0]`.
 
@@ -78,78 +74,6 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-section Slice
-
-variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [CompleteSpace EM]
-  [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [IM.Boundaryless] {M : Type*}
-  [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M]
-  {EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] [TopologicalSpace HK]
-  {IK : ModelWithCorners ℝ EK HK} [IK.Boundaryless] {K : Type*} [Group K] [TopologicalSpace K]
-  [ChartedSpace HK K] [LieGroup IK ∞ K] [CompactSpace K] [MulAction K M]
-  [ContMDiffSMul IK IM ∞ K M]
-  {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
-  [DistribMulAction K EZ] [ContMDiffSMul IK 𝓘(ℝ, EZ) ∞ K EZ]
-
-variable (IK) in
-include IK in
-/-- **A smooth equivariant slice with prescribed differential.** Let a compact Lie group `K` act
-smoothly on `M` fixing `p`, and smoothly and linearly on a finite-dimensional space `Z`. Let
-`L : Z → T_p M` be a linear map intertwining the action on `Z` with the tangent representation at
-`p`: `L (k • z) = dk_p (L z)`. Then there is a smooth `K`-equivariant map `ι : Z → M` with
-`ι 0 = p` and differential `L` at `0`. -/
-theorem exists_equivariant_contMDiff_mfderiv_eq {p : M} (hp : ∀ k : K, k • p = p)
-    (L : EZ →L[ℝ] TangentSpace IM p)
-    (hL : ∀ (k : K) (z : EZ), L (k • z) = mfderiv IM IM (fun y : M ↦ k • y) p (L z)) :
-    ∃ ι : EZ → M, ContMDiff 𝓘(ℝ, EZ) IM ∞ ι ∧ ι 0 = p ∧ mfderiv 𝓘(ℝ, EZ) IM ι 0 = L ∧
-      ∀ (k : K) (z : EZ), ι (k • z) = k • ι z := by
-  have : IsTopologicalGroup K := topologicalGroup_of_lieGroup IK ∞
-  have : T2Space K := ModelWithCorners.t2Space_of_lieGroup (I := IK) ∞
-  -- A Bochner chart `e` at `p`, in which `K` acts by `k ↦ dk_p`.
-  obtain ⟨σ, e, -, hpe, hep, -, hes, hequiv, hσ, hderiv⟩ :=
-    exists_equivariant_contMDiff_chart_of_compactSpace (I := IM) (n := ⊤) IK le_top hp
-  have h0 : (0 : EM) ∈ e.target := hep ▸ e.map_source hpe
-  have hsymm0 : e.symm 0 = p := by rw [← hep, e.left_inv hpe]
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 e.open_target 0 h0
-  -- `L` read as a map into the model space `EM` of `T_p M`, which carries the norm.
-  set L' : EZ →L[ℝ] EM := L
-  -- An invariant cutoff `χ`, equal to `1` near `0`, keeping `u z = χ z • L z` in `ball 0 r`.
-  obtain ⟨χ, hχ, hχ1, hχK, hu⟩ := exists_invariant_cutoff_smul_mem_ball IK (G := K) L' hr
-  set u : EZ → EM := fun z ↦ χ z • L' z with hu_def
-  have hu_smooth : ContMDiff 𝓘(ℝ, EZ) 𝓘(ℝ, EM) ∞ u :=
-    contMDiff_iff_contDiff.2 ((contMDiff_iff_contDiff.1 hχ).smul L'.contDiff)
-  have hu0 : u 0 = 0 := by simp [hu_def]
-  -- `u` agrees with `L` near `0`.
-  have huL : u =ᶠ[𝓝 0] L' := by
-    filter_upwards [hχ1] with z hz
-    simp [hu_def, hz]
-  -- The inverse chart has differential the identity at `0`.
-  have hsd : MDifferentiableAt 𝓘(ℝ, EM) IM e.symm 0 :=
-    (hes.contMDiffAt (e.open_target.mem_nhds h0)).mdifferentiableAt (by simp)
-  have hid := e.mfderiv_symm_apply_of_hasMFDerivAt_id hpe hep hsd hderiv
-  refine ⟨fun z ↦ e.symm (u z), hes.comp_contMDiff hu_smooth fun z ↦ hball (hu z),
-    by simp [hu0, hsymm0], ?_, fun k z ↦ ?_⟩
-  · -- The differential at `0` is `de⁻¹_0 ∘ L = L`.
-    have hud : MDifferentiableAt 𝓘(ℝ, EZ) 𝓘(ℝ, EM) u 0 :=
-      hu_smooth.mdifferentiableAt (by simp)
-    have hdu : mfderiv 𝓘(ℝ, EZ) 𝓘(ℝ, EM) u 0 = L' :=
-      ((hasMFDerivAt_iff_hasFDerivAt.2 L'.hasFDerivAt).congr_of_eventuallyEq huL).mfderiv
-    ext z
-    have h := mfderiv_comp_apply (I' := 𝓘(ℝ, EM)) (x := (0 : EZ)) (g := e.symm) (f := u)
-      (hu0 ▸ hsd) hud z
-    refine h.trans ?_
-    rw [hdu, hu0]
-    exact hid _
-  · -- `K` acts on `e`-coordinates by `k ↦ dk_p`, which is linear.
-    obtain ⟨h₁, h₂⟩ := hequiv k (e.symm (u z)) (e.map_target (hball (hu z)))
-    rw [e.right_inv (hball (hu z)), hσ] at h₂
-    have huk : u (k • z) = mfderiv IM IM (fun y : M ↦ k • y) p (u z) := by
-      simp only [hu_def, hχK]
-      exact (congrArg (χ z • ·) (hL k z)).trans (map_smul _ _ _).symm
-    simp only [huk]
-    exact (congrArg e.symm h₂).symm.trans (e.left_inv h₁)
-
-end Slice
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
