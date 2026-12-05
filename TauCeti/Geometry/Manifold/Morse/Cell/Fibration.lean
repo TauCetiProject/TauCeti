@@ -19,8 +19,9 @@ homology of the fibres `p⁻¹(x)`, each shifted by the Morse index:
 
 `Hₖ(p⁻¹(M_{c+ε}), p⁻¹(M_{c-ε}); R) ≅ ⨁_{ind x ≤ k} Hₖ₋ind x(p⁻¹(x); R)`
 
-(`TauCeti.IsMorse.exists_singularHomology_preimageSublevelPair_iso_sigma`). For the
-identity fibration this is `TauCeti.IsMorse.exists_singularHomology_sublevelPair_iso_sigma`.
+(`TauCeti.IsMorse.exists_singularHomology_sublevelPair_comp_iso_sigma`, stated for the sublevel
+pair of `f ∘ p`, whose sublevels are the preimages of those of `f`). For the identity fibration
+this is `TauCeti.IsMorse.exists_singularHomology_sublevelPair_iso_sigma`.
 
 These groups are the first page of the spectral sequence of the filtration of `E` by the preimages
 of the sublevels of `f`. Comparing that page with the index filtration of the DG Morse complex
@@ -40,7 +41,7 @@ onto which the upper sublevel deforms relative to `C`. So the pair
 
 ## Main results
 
-* `TauCeti.IsMorse.exists_singularHomology_preimageSublevelPair_iso_sigma`: the relative
+* `TauCeti.IsMorse.exists_singularHomology_sublevelPair_comp_iso_sigma`: the relative
   homology of a Serre fibration across a critical level is the sum of the homology of the fibres
   over the critical points, shifted by their indices.
 
@@ -75,12 +76,14 @@ fibration. For some `0 < ε ≤ δ` and every degree `k`,
 
 `Hₖ(p⁻¹(M_{c+ε}), p⁻¹(M_{c-ε}); R) ≅ ⨁_{ind x ≤ k} Hₖ₋ind x(p⁻¹(x); R)`,
 
-the sum running over the critical points `x` of `f` on the level `c` of Morse index at most `k`. -/
-theorem IsMorse.exists_singularHomology_preimageSublevelPair_iso_sigma
+the sum running over the critical points `x` of `f` on the level `c` of Morse index at most `k`.
+The pair on the left is the sublevel pair of `f ∘ p`, whose sublevels are the preimages
+`p⁻¹(M_{c±ε})`. -/
+theorem IsMorse.exists_singularHomology_sublevelPair_comp_iso_sigma
     (hf : IsMorse I f) (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
     (hp : TopCat.serreFibrations p) (R : Type u) [Ring R] :
     ∃ ε, ∃ hε : 0 < ε, ε ≤ δ ∧ ∀ k : ℕ,
-      Nonempty ((preimageSublevelPair f p (a := c - ε) (b := c + ε) (by linarith)).singularHomology
+      Nonempty ((sublevelPair (f ∘ p) (a := c - ε) (b := c + ε) (by linarith)).singularHomology
           (ModuleCat.of R R) k ≅
         ∐ fun x : {x : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f x ≤ k} ↦
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)

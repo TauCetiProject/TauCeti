@@ -70,10 +70,7 @@ points of `{f ≤ b}` at which `f ≤ a`, `TauCeti.sublevelInclusion` is
 `TauCeti.sublevelInclusionHomeomorph`, a homeomorphism. The sublevels form the topological pair
 `TauCeti.sublevelPair f : ({f ≤ b}, {f ≤ a})`, whose relative homology measures the change in
 topology across the band; for `a ≤ a'` and `b ≤ b'` it includes into `({f ≤ b'}, {f ≤ a'})` by
-`TauCeti.sublevelPairInclusion`. Over a map `p` into the domain of `f`, such as a fibration, the
-preimages of the sublevels form the pair
-`TauCeti.preimageSublevelPair f p : (p⁻¹{f ≤ b}, p⁻¹{f ≤ a})`, the sublevel pair of `f ∘ p`.
-The band itself, relative to its lower level, is the pair
+`TauCeti.sublevelPairInclusion`. The band itself, relative to its lower level, is the pair
 `TauCeti.bandPair f : (f⁻¹[a, b], f⁻¹(a))`, which includes into the sublevel pair by
 `TauCeti.bandPairInclusion`; when `f⁻¹[a, b]` is a cobordism between regular levels, this is the
 cobordism relative to its incoming boundary. Relative to its upper level, the band is the pair
@@ -384,13 +381,6 @@ of `X`. -/
 abbrev sublevelPair {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β] (f : X → β)
     {a b : β} (hab : a ≤ b) : TopPair :=
   TopPair.ofInclusion (X := TopCat.of X) (sublevel_mono f hab)
-
-/-- The pair `(p⁻¹{f ≤ b}, p⁻¹{f ≤ a})` of the preimages under `p : X → Y` of the sublevels of
-`f : Y → β`, for `a ≤ b`: the parts of `X` over the sublevel pair of `f`. It is the sublevel pair
-of `f ∘ p`, written with the preimages of the sublevels of `f`. -/
-abbrev preimageSublevelPair {X Y : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
-    (f : Y → β) (p : X → Y) {a b : β} (hab : a ≤ b) : TopPair :=
-  TopPair.ofInclusion (X := TopCat.of X) (preimage_mono (f := p) (sublevel_mono f hab))
 
 /-- The band pair `(f⁻¹[a, b], f⁻¹(a))` of a function `f` for `a ≤ b`: the band of values between
 `a` and `b`, relative to its lower level. -/
