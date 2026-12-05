@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Order.Interval.Set.ProjIcc
 
 /-!
 # The propagator of a linear equation with an integrable coefficient
@@ -45,7 +46,8 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
 * `TauCeti.norm_propagator_le_of_norm_le`: a domination `‖P r‖ ≤ m r` between `s` and `t` gives
   `‖N_P(t, s)‖ ≤ exp |∫ r in s..t, m r|`.
 * `TauCeti.continuousOn_propagator`: `(t, s) ↦ N_P(t, s)` is continuous on `[a, b]²` in the
-  operator norm, and on `ℝ × ℝ` for a locally integrable `P` (`TauCeti.continuous_propagator`).
+  operator norm, and on `ℝ × ℝ` for a locally integrable `P`
+  (`MeasureTheory.LocallyIntegrable.continuous_propagator`).
 * `TauCeti.absolutelyContinuousOnInterval_propagator_left`,
   `TauCeti.ae_hasDerivAt_propagator_left`: `t ↦ N_P(t, s)` is absolutely continuous, with
   derivative `P(t) N_P(t, s)` at almost every `t`.
@@ -64,8 +66,9 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
   propagators on `[a, b]²`.
 * `TauCeti.propagator_const`, `TauCeti.propagator_zero`: for a constant coefficient `A`,
   `N_P(t, s) = exp ((t - s) • A)`; for `P = 0`, `N_P(t, s) = 1`.
-* `TauCeti.propagator_ofReal_smul_one`: for a continuous real function `a`, the propagator of the
-  scalar coefficient `a r • 1` is `N_P(t, s) = exp (∫ r in s..t, a r) • 1`.
+* `ContinuousOn.propagator_ofReal_smul_one`: for a real function `a` continuous between `s` and
+  `t`, the propagator of the scalar coefficient `a r • 1` is
+  `N_P(t, s) = exp (∫ r in s..t, a r) • 1`.
 * `TauCeti.propagator_const_eq_smul_one_add_smul`: for a constant coefficient `A` with `A² = μ`
   scalar, `N_P(t, s) = f(t - s) + g(t - s) A` whenever `f' = μ g`, `g' = f`, `f 0 = 1`, `g 0 = 0`.
   Hence `TauCeti.propagator_const_eq_cosh_add_sinh`: for `A² = a²` with `a ≠ 0` real,
@@ -350,7 +353,8 @@ theorem continuousOn_propagator (hP : IntegrableOn P (Icc a b)) :
 
 /-- **Joint continuity for a locally integrable coefficient.** If `P` is locally integrable,
 `(t, s) ↦ N_P(t, s)` is continuous on `ℝ × ℝ` in the operator norm. -/
-theorem continuous_propagator (hP : LocallyIntegrable P) :
+theorem _root_.MeasureTheory.LocallyIntegrable.continuous_propagator
+    (hP : LocallyIntegrable P) :
     Continuous fun p : ℝ × ℝ ↦ propagator P p.1 p.2 := by
   refine continuous_iff_continuousAt.2 fun p ↦ ?_
   -- Work on a square `[a, b]²` that is a neighbourhood of `p`.
@@ -387,20 +391,29 @@ theorem propagator_const (A : E →L[𝕜] E) (t s : ℝ) :
     ℝ).comp_hasDerivAt r hg
   simpa [Function.comp_def, ContinuousLinearMap.mul_def] using h
 
-/-- **Scalar coefficients.** For a continuous real function `a`, the propagator of the scalar
-coefficient `a r • 1` is `N_P(t, s) = exp (∫ r in s..t, a r) • 1`. -/
-theorem propagator_ofReal_smul_one {a : ℝ → ℝ} (ha : Continuous a) (t s : ℝ) :
+/-- **Scalar coefficients.** For a real function `a` continuous on the interval between `s` and
+`t`, the propagator of the scalar coefficient `a r • 1` is
+`N_P(t, s) = exp (∫ r in s..t, a r) • 1`. -/
+theorem _root_.ContinuousOn.propagator_ofReal_smul_one {a : ℝ → ℝ}
+    (ha : ContinuousOn a (uIcc s t)) :
     propagator (fun r ↦ (a r : 𝕜) • (1 : E →L[𝕜] E)) t s =
       (Real.exp (∫ r in s..t, a r) : 𝕜) • 1 := by
+  -- Replace `a` by its continuous extension `a'` from `uIcc s t`, which has the same propagator
+  -- and the same integral from `s` to `t`.
+  set a' : ℝ → ℝ := IccExtend inf_le_sup fun r : uIcc s t ↦ a r
+  have ha' : Continuous a' := ha.domRestrict.Icc_extend'
+  have heq : EqOn a' a (uIcc s t) := eqOn_IccExtend inf_le_sup a
+  rw [propagator_congr_ae (Q := fun r ↦ (a' r : 𝕜) • (1 : E →L[𝕜] E))
+    (ae_of_all _ fun r hr ↦ by rw [heq (uIoc_subset_uIcc hr)]), ← integral_congr heq]
   refine propagator_eq_of_hasDerivAt (a := min s t) (b := max s t)
-    (X := fun r ↦ (Real.exp (∫ u in s..r, a u) : 𝕜) • 1)
+    (X := fun r ↦ (Real.exp (∫ u in s..r, a' u) : 𝕜) • 1)
     (Continuous.integrableOn_Icc (by fun_prop))
     ⟨min_le_left _ _, le_max_left _ _⟩ ⟨min_le_right _ _, le_max_right _ _⟩ (fun r _ ↦ ?_)
     (by simp)
-  have he : HasDerivAt (fun r ↦ Real.exp (∫ u in s..r, a u))
-      (Real.exp (∫ u in s..r, a u) * a r) r :=
-    (integral_hasDerivAt_right (ha.intervalIntegrable _ _) (ha.stronglyMeasurableAtFilter _ _)
-      ha.continuousAt).exp
+  have he : HasDerivAt (fun r ↦ Real.exp (∫ u in s..r, a' u))
+      (Real.exp (∫ u in s..r, a' u) * a' r) r :=
+    (integral_hasDerivAt_right (ha'.intervalIntegrable _ _) (ha'.stronglyMeasurableAtFilter _ _)
+      ha'.continuousAt).exp
   refine ((((RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt r he)).smul_const
     (1 : E →L[𝕜] E)).congr_deriv ?_
   simp only [RCLike.ofRealCLM_apply, RCLike.ofReal_mul,

@@ -18,14 +18,15 @@ through its real-time extension `realOperator`). This file proves that it is an 
 (`TauCeti.ExponentialIntegrators.isEvolutionFamily_realOperator_sub`), that a growth bound of the
 semigroup is a growth bound of the family
 (`TauCeti.ExponentialIntegrators.hasGrowthBound_realOperator_sub`), and that for a vanishing
-nonlinearity the two notions of mild solution agree: a mild solution of the abstract Cauchy problem
-`u' = A u`, `u 0 = v` for the generator `A` of `S` (`TauCeti.Semigroups.IsMildSolution`) is a
-mild solution in the sense of evolution families on every interval `[a, c]` with `0 ≤ a`, for
-every weight `b`
+nonlinearity a semigroup mild solution restricts to an evolution-family mild solution: a mild
+solution of the abstract Cauchy problem `u' = A u`, `u 0 = v` for the generator `A` of `S`
+(`TauCeti.Semigroups.IsMildSolution`) is a mild solution in the sense of evolution families on
+every interval `[a, c]` with `0 ≤ a`, for every weight `b`
 (`TauCeti.ExponentialIntegrators.isMildSolutionOn_realOperator_sub_of_isMildSolution`).
 
 Semigroups give the setting of exponential integrators for discretised or abstract parabolic
-equations, where the generator is unbounded but has a growth bound.
+equations, where the semigroup has an exponential growth bound even when its generator is
+unbounded.
 -/
 
 public section
@@ -58,10 +59,11 @@ theorem hasGrowthBound_realOperator_sub {S : StronglyContinuousSemigroup X} {ω 
 `u 0 = v` for the generator `A` of a strongly continuous semigroup `S` is a mild solution on
 every interval `[a, c]` with `0 ≤ a`, for every weight `b`, of the equation with evolution family
 `U t s = S (t - s)`: `u t = S (t - s) (u s)` for `0 ≤ s ≤ t`. -/
-theorem isMildSolutionOn_realOperator_sub_of_isMildSolution [CompleteSpace X]
+theorem isMildSolutionOn_realOperator_sub_of_isMildSolution
     {S : StronglyContinuousSemigroup X} {v : X} {u : ℝ → X} (hu : IsMildSolution S.generator v u)
     (b : ℝ → ℝ) {a c : ℝ} (ha : 0 ≤ a) :
     IsMildSolutionOn (fun t s ↦ S.realOperator (t - s)) b 0 u a c := by
+  have : CompleteSpace X := (isMildSolution_iff.1 hu).1
   refine isMildSolutionOn_iff.2 ⟨inferInstance, fun s t has hst _ ↦ ?_⟩
   have hs : 0 ≤ s := ha.trans has
   simp only [Pi.zero_apply, map_zero, smul_zero, intervalIntegral.integral_zero, add_zero]

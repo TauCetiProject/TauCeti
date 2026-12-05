@@ -108,8 +108,8 @@ theorem comp_apply {s r t : ℝ} (hU : IsEvolutionFamily U) (hsr : s ≤ r) (hrt
     U t r (U r s v) = U t s v := by
   rw [← ContinuousLinearMap.comp_apply, hU.comp s r t hsr hrt]
 
-/-- An evolution family is determined by its values on `{(t, s) | s ≤ t}`: a family agreeing
-with an evolution family there is again one. -/
+/-- Whether a family is an evolution family depends only on its values on `{(t, s) | s ≤ t}`: a
+family agreeing with an evolution family there is again one. -/
 theorem congr (hU : IsEvolutionFamily U) (h : ∀ s t, s ≤ t → V t s = U t s) :
     IsEvolutionFamily V where
   apply_self t := (h t t le_rfl).trans (hU.apply_self t)
@@ -228,31 +228,34 @@ theorem mono {a' c' : ℝ} (hx : IsMildSolutionOn U b F x a c) (ha : a ≤ a') (
     IsMildSolutionOn U b F x a' c' :=
   ⟨hx.1, fun s t has hst htc ↦ hx.2 s t (ha.trans has) hst (htc.trans hc)⟩
 
-/-- Mild solutions depend only on the values of the family on `{(t, s) | s ≤ t}`. -/
-theorem congr (hx : IsMildSolutionOn U b F x a c) (h : ∀ s t, s ≤ t → V t s = U t s) :
-    IsMildSolutionOn V b F x a c := by
+/-- Mild solutions on `[a, c]` depend only on the values `U t s` of the family for
+`a ≤ s ≤ t ≤ c`. -/
+theorem congr (hx : IsMildSolutionOn U b F x a c)
+    (h : ∀ s t, a ≤ s → s ≤ t → t ≤ c → V t s = U t s) : IsMildSolutionOn V b F x a c := by
   refine ⟨hx.1, fun s t has hst htc ↦ ?_⟩
   have hint : EqOn (fun r ↦ b r • V t r (F r (x r))) (fun r ↦ b r • U t r (F r (x r)))
       (uIcc s t) := fun r hr ↦ by
     rw [uIcc_of_le hst] at hr
-    simp only [h r t hr.2]
+    simp only [h r t (has.trans hr.1) hr.2 htc]
   refine ⟨(hx.intervalIntegrable has hst htc).congr (hint.symm.mono uIoc_subset_uIcc), ?_⟩
-  rw [hx.eq_add_integral has hst htc, h s t hst, intervalIntegral.integral_congr hint]
+  rw [hx.eq_add_integral has hst htc, h s t has hst htc, intervalIntegral.integral_congr hint]
 
 end IsMildSolutionOn
 
 /-! ### The trivial family -/
 
 /-- The constant family `U t s = 1` is an evolution family. -/
+@[simp]
 theorem isEvolutionFamily_one : IsEvolutionFamily (fun _ _ ↦ (1 : E →L[ℝ] E)) where
   apply_self _ := rfl
   comp _ _ _ _ _ := ContinuousLinearMap.id_comp _
   continuousOn _ := continuousOn_const
 
 /-- The constant family `U t s = 1` has the growth bound `(1, 0)`. -/
+@[simp]
 theorem hasGrowthBound_one : HasGrowthBound (fun _ _ ↦ (1 : E →L[ℝ] E)) 1 0 := fun _ _ _ ↦ by
-  rw [zero_mul, Real.exp_zero, mul_one, ContinuousLinearMap.one_def]
-  exact ContinuousLinearMap.norm_id_le
+  rw [zero_mul, Real.exp_zero, mul_one]
+  exact ContinuousLinearMap.norm_one_le
 
 /-- On a Banach space, for the family `U t s = 1` and the weight `b = 1`, a mild solution is a
 solution of the integral equation `x t = x s + ∫ r in s..t, F r (x r)` with an interval integrable

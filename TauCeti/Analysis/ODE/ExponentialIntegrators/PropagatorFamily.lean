@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.EvolutionFamily
 public import TauCeti.Analysis.ODE.VariationOfConstants
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -20,18 +21,19 @@ The propagator `N_P(t, s)` of a time-dependent bounded linear equation `x' = P(t
 
 on a Banach space. This file proves:
 
-* `TauCeti.ExponentialIntegrators.isEvolutionFamily_propagator`: for a locally integrable `P`,
-  `propagator P` is an evolution family, with growth bound `(1, ω)` when `‖P r‖ ≤ ω` for all `r`
-  (`TauCeti.ExponentialIntegrators.hasGrowthBound_propagator`);
-* `TauCeti.ExponentialIntegrators.isMildSolutionOn_propagator`: a solution of the semilinear
-  equation on `[a, c]` is a mild solution there, by the variation-of-constants formula
-  `TauCeti.eq_propagator_apply_add_integral`;
+* `MeasureTheory.LocallyIntegrable.isEvolutionFamily_propagator`: for a locally integrable `P`,
+  `propagator P` is an evolution family, with growth bound `(1, ω)` when `‖P r‖ ≤ ω` for almost
+  every `r` (`MeasureTheory.LocallyIntegrable.hasGrowthBound_propagator`);
+* `MeasureTheory.IntegrableOn.isMildSolutionOn_propagator`: a solution of the semilinear
+  equation on `[a, c]` whose forcing `r ↦ b r • F r (x r)` is integrable on `[a, c]` is a mild
+  solution there, by the variation-of-constants formula `TauCeti.eq_propagator_apply_add_integral`;
 * constant linear parts: `U t s = exp ((t - s) • A)` is an evolution family with growth bound
   `(1, ‖A‖)`;
 * scalar linear parts: for a locally integrable `p : ℝ → ℝ`, `U t s = exp (∫ r in s..t, p r) • 1`
-  is an evolution family with growth bound `(1, ω)` whenever `p ≤ ω`, however large `|p|` is,
-  and for a continuous `p` the solutions of `x' = p(t) x + b(t) F(t, x)` are mild solutions
-  for it.
+  is an evolution family with growth bound `(1, ω)` whenever `p ≤ ω` almost everywhere, however
+  large `|p|` is, and for `p` continuous on `[a, c]` the solutions on `[a, c]` of
+  `x' = p(t) x + b(t) F(t, x)` whose forcing `r ↦ b r • F r (x r)` is integrable on `[a, c]` are
+  mild solutions for it.
 
 ## References
 
@@ -57,7 +59,8 @@ variable {p : ℝ → ℝ}
 
 /-- For a locally integrable real coefficient `p`, for instance a continuous one, the scalar
 family `U t s = exp (∫ r in s..t, p r) • 1` is an evolution family. -/
-theorem isEvolutionFamily_exp_integral_smul_one (hp : LocallyIntegrable p) :
+theorem _root_.MeasureTheory.LocallyIntegrable.isEvolutionFamily_exp_integral_smul_one
+    (hp : LocallyIntegrable p) :
     IsEvolutionFamily fun t s ↦ Real.exp (∫ r in s..t, p r) • (1 : E →L[ℝ] E) := by
   have hi (s t : ℝ) : IntervalIntegrable p volume s t :=
     (hp.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
@@ -76,21 +79,20 @@ theorem isEvolutionFamily_exp_integral_smul_one (hp : LocallyIntegrable p) :
     exact (((hprim.comp continuous_fst).sub (hprim.comp continuous_snd)).rexp.smul
       continuous_const).continuousOn
 
-/-- If the locally integrable coefficient `p` satisfies `p ≤ ω`, the scalar family
-`U t s = exp (∫ r in s..t, p r) • 1` has the growth bound `(1, ω)`, whatever the size of `|p|`. -/
-theorem hasGrowthBound_exp_integral_smul_one {ω : ℝ} (hp : LocallyIntegrable p)
-    (hω : ∀ r, p r ≤ ω) :
+/-- If the locally integrable coefficient `p` satisfies `p ≤ ω` almost everywhere, the scalar
+family `U t s = exp (∫ r in s..t, p r) • 1` has the growth bound `(1, ω)`, whatever the size of
+`|p|`. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.hasGrowthBound_exp_integral_smul_one {ω : ℝ}
+    (hp : LocallyIntegrable p) (hω : ∀ᵐ r, p r ≤ ω) :
     HasGrowthBound (fun t s ↦ Real.exp (∫ r in s..t, p r) • (1 : E →L[ℝ] E)) 1 ω := by
   refine hasGrowthBound_iff.2 fun s t hst ↦ ?_
   have hint : ∫ r in s..t, p r ≤ ω * (t - s) := by
     simpa only [intervalIntegral.integral_const, smul_eq_mul, mul_comm] using
-      integral_mono_on hst (hp.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
-        (intervalIntegrable_const (μ := volume)) fun r _ ↦ hω r
-  have hone : ‖(1 : E →L[ℝ] E)‖ ≤ 1 := by
-    rw [ContinuousLinearMap.one_def]
-    exact ContinuousLinearMap.norm_id_le
+      integral_mono_ae hst (hp.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+        (intervalIntegrable_const (μ := volume)) hω
   rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, one_mul]
-  exact (mul_le_of_le_one_right (Real.exp_pos _).le hone).trans (Real.exp_le_exp.2 hint)
+  exact (mul_le_of_le_one_right (Real.exp_pos _).le ContinuousLinearMap.norm_one_le).trans
+    (Real.exp_le_exp.2 hint)
 
 end Scalar
 
@@ -100,22 +102,25 @@ variable [CompleteSpace E] {P : ℝ → E →L[ℝ] E}
 
 /-- For a locally integrable coefficient `P`, the propagator `N_P(t, s)` of `x' = P(t) x` is an
 evolution family. -/
-theorem isEvolutionFamily_propagator (hP : LocallyIntegrable P) :
+theorem _root_.MeasureTheory.LocallyIntegrable.isEvolutionFamily_propagator
+    (hP : LocallyIntegrable P) :
     IsEvolutionFamily (propagator P) where
   apply_self := propagator_self P
   comp _ _ _ hsr hrt :=
     propagator_comp_propagator (hP.integrableOn_isCompact isCompact_Icc)
       ⟨hsr, hrt⟩ ⟨le_rfl, hsr.trans hrt⟩ ⟨hsr.trans hrt, le_rfl⟩
-  continuousOn _ := ((continuous_propagator hP).clm_apply continuous_const).continuousOn
+  continuousOn _ := (hP.continuous_propagator.clm_apply continuous_const).continuousOn
 
-/-- If `‖P r‖ ≤ ω` for all `r`, the propagator of `x' = P(t) x` has the growth bound `(1, ω)`. -/
-theorem hasGrowthBound_propagator {ω : ℝ} (hP : LocallyIntegrable P) (hω : ∀ r, ‖P r‖ ≤ ω) :
-    HasGrowthBound (propagator P) 1 ω := by
+/-- If `‖P r‖ ≤ ω` for almost every `r`, the propagator of `x' = P(t) x` has the growth bound
+`(1, ω)`. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.hasGrowthBound_propagator {ω : ℝ}
+    (hP : LocallyIntegrable P) (hω : ∀ᵐ r, ‖P r‖ ≤ ω) : HasGrowthBound (propagator P) 1 ω := by
   refine hasGrowthBound_iff.2 fun s t hst ↦ ?_
-  have hω₀ : 0 ≤ ω := (norm_nonneg _).trans (hω 0)
+  obtain ⟨r₀, hr₀⟩ := hω.exists
+  have hω₀ : 0 ≤ ω := (norm_nonneg _).trans hr₀
   have h := norm_propagator_le_of_norm_le (𝕜 := ℝ) (s := s) (t := t)
     ((hP.integrableOn_isCompact isCompact_uIcc).intervalIntegrable)
-    (intervalIntegrable_const (c := ω)) (Filter.Eventually.of_forall fun r _ ↦ hω r)
+    (intervalIntegrable_const (c := ω)) (hω.mono fun r hr _ ↦ hr)
   rwa [intervalIntegral.integral_const, smul_eq_mul,
     abs_of_nonneg (mul_nonneg (sub_nonneg.2 hst) hω₀), mul_comm, ← one_mul (Real.exp _)] at h
 
@@ -123,8 +128,9 @@ theorem hasGrowthBound_propagator {ω : ℝ} (hP : LocallyIntegrable P) (hω : �
 `x' = P(t) x + b(t) F(t, x)` on `[a, c]` (with one-sided derivatives at the endpoints) and the
 forcing `r ↦ b r • F r (x r)` is integrable on `[a, c]`, then `x` is a mild solution on `[a, c]`
 for the evolution family `propagator P`. -/
-theorem isMildSolutionOn_propagator {b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ}
-    (hP : IntegrableOn P (Icc a c)) (hf : IntegrableOn (fun r ↦ b r • F r (x r)) (Icc a c))
+theorem _root_.MeasureTheory.IntegrableOn.isMildSolutionOn_propagator {b : ℝ → ℝ}
+    {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ} (hP : IntegrableOn P (Icc a c))
+    (hf : IntegrableOn (fun r ↦ b r • F r (x r)) (Icc a c))
     (hx : ∀ r ∈ Icc a c, HasDerivWithinAt x (P r (x r) + b r • F r (x r)) (Icc a c) r) :
     IsMildSolutionOn (propagator P) b F x a c := by
   refine isMildSolutionOn_iff.2 ⟨inferInstance, fun s t has hst htc ↦ ?_⟩
@@ -154,33 +160,38 @@ theorem isMildSolutionOn_propagator {b : ℝ → ℝ} {F : ℝ → E → E} {x :
 /-! ### Constant linear parts -/
 
 /-- For a bounded operator `A`, the family `U t s = exp ((t - s) • A)` is an evolution family. -/
-theorem isEvolutionFamily_exp_smul (A : E →L[ℝ] E) :
+theorem _root_.ContinuousLinearMap.isEvolutionFamily_exp_smul (A : E →L[ℝ] E) :
     IsEvolutionFamily fun t s ↦ NormedSpace.exp ((t - s) • A) :=
-  (isEvolutionFamily_propagator (P := fun _ ↦ A) continuous_const.locallyIntegrable).congr
+  (continuous_const (y := A)).locallyIntegrable.isEvolutionFamily_propagator.congr
     fun s t _ ↦ by simp
 
 /-- For a bounded operator `A`, the family `U t s = exp ((t - s) • A)` has the growth bound
 `(1, ‖A‖)`. -/
-theorem hasGrowthBound_exp_smul (A : E →L[ℝ] E) :
+theorem _root_.ContinuousLinearMap.hasGrowthBound_exp_smul (A : E →L[ℝ] E) :
     HasGrowthBound (fun t s ↦ NormedSpace.exp ((t - s) • A)) 1 ‖A‖ :=
-  (hasGrowthBound_propagator (P := fun _ ↦ A) continuous_const.locallyIntegrable
-    fun _ ↦ le_rfl).congr fun s t _ ↦ by simp
+  ((continuous_const (y := A)).locallyIntegrable.hasGrowthBound_propagator
+    (.of_forall fun _ ↦ le_rfl)).congr fun s t _ ↦ by simp
 
 /-! ### Mild solutions for scalar linear parts -/
 
-/-- For a continuous real coefficient `p`, a solution of `x' = p(t) x + b(t) F(t, x)` on `[a, c]`
-with integrable forcing `r ↦ b r • F r (x r)` is a mild solution on `[a, c]` for the scalar
-family `U t s = exp (∫ r in s..t, p r) • 1`, which is the propagator of the coefficient
-`p(t) • 1` (`TauCeti.propagator_ofReal_smul_one`). -/
-theorem isMildSolutionOn_exp_integral_smul_one {p b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ → E}
-    {a c : ℝ} (hp : Continuous p) (hf : IntegrableOn (fun r ↦ b r • F r (x r)) (Icc a c))
+/-- For a real coefficient `p` continuous on `[a, c]`, a solution of
+`x' = p(t) x + b(t) F(t, x)` on `[a, c]` with integrable forcing `r ↦ b r • F r (x r)` is a mild
+solution on `[a, c]` for the scalar family `U t s = exp (∫ r in s..t, p r) • 1`, which agrees
+there with the propagator of the coefficient `p(t) • 1`
+(`ContinuousOn.propagator_ofReal_smul_one`). -/
+theorem _root_.ContinuousOn.isMildSolutionOn_exp_integral_smul_one {p b : ℝ → ℝ}
+    {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ} (hp : ContinuousOn p (Icc a c))
+    (hf : IntegrableOn (fun r ↦ b r • F r (x r)) (Icc a c))
     (hx : ∀ r ∈ Icc a c, HasDerivWithinAt x (p r • x r + b r • F r (x r)) (Icc a c) r) :
     IsMildSolutionOn (fun t s ↦ Real.exp (∫ r in s..t, p r) • (1 : E →L[ℝ] E)) b F x a c := by
-  have hP : Continuous fun r ↦ p r • (1 : E →L[ℝ] E) := hp.smul continuous_const
-  refine (isMildSolutionOn_propagator hP.integrableOn_Icc hf fun r hr ↦ ?_).congr
-    fun s t _ ↦ ?_
+  have hP : ContinuousOn (fun r ↦ p r • (1 : E →L[ℝ] E)) (Icc a c) :=
+    hp.smul continuousOn_const
+  refine (hP.integrableOn_Icc.isMildSolutionOn_propagator hf fun r hr ↦ ?_).congr
+    fun s t has hst htc ↦ ?_
   · simpa only [smul_apply, one_apply_eq_self] using hx r hr
-  · simpa only [RCLike.ofReal_real_eq_id, id_eq] using
-      (propagator_ofReal_smul_one (𝕜 := ℝ) (E := E) hp t s).symm
+  · have hpst : ContinuousOn p (uIcc s t) :=
+      hp.mono (uIcc_subset_Icc ⟨has, hst.trans htc⟩ ⟨has.trans hst, htc⟩)
+    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+      (hpst.propagator_ofReal_smul_one (𝕜 := ℝ) (E := E)).symm
 
 end TauCeti.ExponentialIntegrators
