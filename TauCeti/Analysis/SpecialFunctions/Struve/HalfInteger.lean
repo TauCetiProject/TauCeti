@@ -187,40 +187,32 @@ theorem struveL_neg_one_half_eq_sinh_div (z : ℂ) :
 
 /-! ### The elementary forms on the slit plane -/
 
+/-- The principal-power prefactor used in the five slit-plane Struve formulas. -/
+private theorem cpow_two_div_pi_mul_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+    (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / (√π * (z / 2) ^ (1 / 2 : ℂ)) := by
+  have h := TauCeti.one_div_cpow_mul_ofReal_rpow (w := z / 2) (p := π⁻¹)
+    (by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz) (by positivity) (1 / 2)
+  rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv, ofReal_inv,
+    show (π : ℂ)⁻¹ / (z / 2) = 2 / (π * z) by field_simp] at h
+  push_cast at h
+  rw [← h]
+  ring
+
 /-- **DLMF 11.4.5**: `𝐇_{1/2}(z) = (2/(πz))^{1/2} (1 - cos z)` on the slit plane. -/
 theorem struveH_half {z : ℂ} (hz : z ∈ slitPlane) :
     struveH (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * (1 - cos z) := by
-  -- the prefactor `(2/(πz))^{1/2} = 1/(√π (z/2)^{1/2})` with principal powers, since
-  -- `2/(πz) = π⁻¹/(z/2)` and `z/2` is off the negative real axis
-  have hp : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / (√π * (z / 2) ^ (1 / 2 : ℂ)) := by
-    have h := TauCeti.one_div_cpow_mul_ofReal_rpow (w := z / 2) (p := π⁻¹)
-      (by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz) (by positivity) (1 / 2)
-    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv, ofReal_inv,
-      show (π : ℂ)⁻¹ / (z / 2) = 2 / (π * z) by field_simp] at h
-    push_cast at h
-    rw [← h]
-    ring
-  rw [struveH_one_half_eq_div, hp, one_div_mul_eq_div]
+  rw [struveH_one_half_eq_div, cpow_two_div_pi_mul_one_half hz, one_div_mul_eq_div]
 
 /-- **DLMF 11.4.9**: on the slit plane,
 `𝐇_{3/2}(z) = (2/(πz))^{1/2} (z/2 + 1/z - sin z - cos z/z)`, which is DLMF's
 `(z/(2π))^{1/2} (1 + 2/z²) - (2/(πz))^{1/2} (sin z + cos z/z)`. -/
 theorem struveH_three_halves {z : ℂ} (hz : z ∈ slitPlane) :
     struveH (3 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * (z / 2 + 1 / z - sin z - cos z / z) := by
-  -- the prefactor `(2/(πz))^{1/2} = 1/(√π (z/2)^{1/2})`, as in the proof of `struveH_half`
-  have hp : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / (√π * (z / 2) ^ (1 / 2 : ℂ)) := by
-    have h := TauCeti.one_div_cpow_mul_ofReal_rpow (w := z / 2) (p := π⁻¹)
-      (by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz) (by positivity) (1 / 2)
-    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv, ofReal_inv,
-      show (π : ℂ)⁻¹ / (z / 2) = 2 / (π * z) by field_simp] at h
-    push_cast at h
-    rw [← h]
-    ring
   have hr := struveH_sub_one_add_struveH_add_one (1 / 2) hz
   rw [show (1 / 2 : ℂ) - 1 = -1 / 2 by norm_num, show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num,
     show (1 / 2 : ℂ) + 3 / 2 = 1 + 1 by norm_num, Gamma_add_one _ one_ne_zero, Gamma_one,
     struveH_neg_one_half_eq_sin_div, struveH_one_half_eq_div] at hr
-  rw [hp]
+  rw [cpow_two_div_pi_mul_one_half hz]
   have hz₀ := slitPlane_ne_zero hz
   have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (div_ne_zero hz₀ two_ne_zero))
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
@@ -232,20 +224,11 @@ theorem struveH_three_halves {z : ℂ} (hz : z ∈ slitPlane) :
 /-- **DLMF 11.4.10**: `𝐇_{-3/2}(z) = (2/(πz))^{1/2} (cos z - sin z/z)` on the slit plane. -/
 theorem struveH_neg_three_halves {z : ℂ} (hz : z ∈ slitPlane) :
     struveH (-3 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * (cos z - sin z / z) := by
-  -- the prefactor `(2/(πz))^{1/2} = 1/(√π (z/2)^{1/2})`, as in the proof of `struveH_half`
-  have hp : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / (√π * (z / 2) ^ (1 / 2 : ℂ)) := by
-    have h := TauCeti.one_div_cpow_mul_ofReal_rpow (w := z / 2) (p := π⁻¹)
-      (by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz) (by positivity) (1 / 2)
-    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv, ofReal_inv,
-      show (π : ℂ)⁻¹ / (z / 2) = 2 / (π * z) by field_simp] at h
-    push_cast at h
-    rw [← h]
-    ring
   have hr := struveH_sub_one_add_struveH_add_one (-1 / 2) hz
   rw [show (-1 / 2 : ℂ) - 1 = -3 / 2 by norm_num, show (-1 / 2 : ℂ) + 1 = 1 / 2 by norm_num,
     show (-1 / 2 : ℂ) + 3 / 2 = 1 by norm_num, Gamma_one,
     struveH_neg_one_half_eq_sin_div, struveH_one_half_eq_div] at hr
-  rw [hp]
+  rw [cpow_two_div_pi_mul_one_half hz]
   have hz₀ := slitPlane_ne_zero hz
   have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (div_ne_zero hz₀ two_ne_zero))
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
@@ -259,20 +242,11 @@ theorem struveH_neg_three_halves {z : ℂ} (hz : z ∈ slitPlane) :
 `-(z/(2π))^{1/2} (1 - 2/z²) + (2/(πz))^{1/2} (sinh z - cosh z/z)`. -/
 theorem struveL_three_halves {z : ℂ} (hz : z ∈ slitPlane) :
     struveL (3 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * (1 / z - z / 2 + sinh z - cosh z / z) := by
-  -- the prefactor `(2/(πz))^{1/2} = 1/(√π (z/2)^{1/2})`, as in the proof of `struveH_half`
-  have hp : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / (√π * (z / 2) ^ (1 / 2 : ℂ)) := by
-    have h := TauCeti.one_div_cpow_mul_ofReal_rpow (w := z / 2) (p := π⁻¹)
-      (by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz) (by positivity) (1 / 2)
-    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv, ofReal_inv,
-      show (π : ℂ)⁻¹ / (z / 2) = 2 / (π * z) by field_simp] at h
-    push_cast at h
-    rw [← h]
-    ring
   have hr := struveL_sub_one_sub_struveL_add_one (1 / 2) hz
   rw [show (1 / 2 : ℂ) - 1 = -1 / 2 by norm_num, show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num,
     show (1 / 2 : ℂ) + 3 / 2 = 1 + 1 by norm_num, Gamma_add_one _ one_ne_zero, Gamma_one,
     struveL_neg_one_half_eq_sinh_div, struveL_one_half_eq_div] at hr
-  rw [hp]
+  rw [cpow_two_div_pi_mul_one_half hz]
   have hz₀ := slitPlane_ne_zero hz
   have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (div_ne_zero hz₀ two_ne_zero))
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
@@ -284,20 +258,11 @@ theorem struveL_three_halves {z : ℂ} (hz : z ∈ slitPlane) :
 /-- **DLMF 11.4.12**: `𝐋_{-3/2}(z) = (2/(πz))^{1/2} (cosh z - sinh z/z)` on the slit plane. -/
 theorem struveL_neg_three_halves {z : ℂ} (hz : z ∈ slitPlane) :
     struveL (-3 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * (cosh z - sinh z / z) := by
-  -- the prefactor `(2/(πz))^{1/2} = 1/(√π (z/2)^{1/2})`, as in the proof of `struveH_half`
-  have hp : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / (√π * (z / 2) ^ (1 / 2 : ℂ)) := by
-    have h := TauCeti.one_div_cpow_mul_ofReal_rpow (w := z / 2) (p := π⁻¹)
-      (by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz) (by positivity) (1 / 2)
-    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv, ofReal_inv,
-      show (π : ℂ)⁻¹ / (z / 2) = 2 / (π * z) by field_simp] at h
-    push_cast at h
-    rw [← h]
-    ring
   have hr := struveL_sub_one_sub_struveL_add_one (-1 / 2) hz
   rw [show (-1 / 2 : ℂ) - 1 = -3 / 2 by norm_num, show (-1 / 2 : ℂ) + 1 = 1 / 2 by norm_num,
     show (-1 / 2 : ℂ) + 3 / 2 = 1 by norm_num, Gamma_one,
     struveL_neg_one_half_eq_sinh_div, struveL_one_half_eq_div] at hr
-  rw [hp]
+  rw [cpow_two_div_pi_mul_one_half hz]
   have hz₀ := slitPlane_ne_zero hz
   have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (div_ne_zero hz₀ two_ne_zero))
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
