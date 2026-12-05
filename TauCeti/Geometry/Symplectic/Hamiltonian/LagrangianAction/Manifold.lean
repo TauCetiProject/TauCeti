@@ -42,9 +42,9 @@ proves them for the integral curves of the Lagrangian vector field of an autonom
 
 **Hamilton's principle.** For `2 ≤ n ≤ ∞`:
 
-* for a Lagrangian `L` jointly `C²` on `ℝ × TM`, a stationary point of the action solves the
-  Euler–Lagrange equations at every time strictly between `a` and `b`, in every chart whose source
-  contains the curve at that time
+* for a Lagrangian `L` jointly `C²` along the velocity of the curve, a stationary point of the
+  action solves the Euler–Lagrange equations at every time strictly between `a` and `b`, in every
+  chart whose source contains the curve at that time
   (`TauCeti.Manifold.IsActionStationary.eulerLagrange_extChartAt`). The proof tests stationarity
   against the chart variations `TauCeti.Manifold.chartVariation`, which push `γ` in a coordinate
   direction `e` with a bump profile `φ` supported in a small parameter ball. Over that ball their
@@ -125,6 +125,13 @@ theorem lagrangianAction_same (L : ℝ → TangentBundle I M → ℝ) (γ : ℝ 
 theorem lagrangianAction_symm (L : ℝ → TangentBundle I M → ℝ) (γ : ℝ → M) (a b : ℝ) :
     lagrangianAction I L γ b a = -lagrangianAction I L γ a b :=
   intervalIntegral.integral_symm a b
+
+/-- The action is additive over consecutive time intervals. -/
+theorem lagrangianAction_add_lagrangianAction {L : ℝ → TangentBundle I M → ℝ} {γ : ℝ → M}
+    {a b c : ℝ} (hab : IntervalIntegrable (fun t ↦ L t (curveVelocityLift I γ t)) volume a b)
+    (hbc : IntervalIntegrable (fun t ↦ L t (curveVelocityLift I γ t)) volume b c) :
+    lagrangianAction I L γ a b + lagrangianAction I L γ b c = lagrangianAction I L γ a c :=
+  intervalIntegral.integral_add_adjacent_intervals hab hbc
 
 /-! ### Reading the action in a chart -/
 
@@ -270,12 +277,13 @@ theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn 
 omit [I.Boundaryless] [IsManifold I ∞ M] in
 /-- Let `a ≤ b` and let the closed ball of radius `δ > 0` about `t₀` lie in `(a, b)`. If a curve
 `c` has the velocity of a curve `γ`, `C¹` on `[a, b]`, at every time of `[a, b]` outside the open
-ball, and its action density agrees on the closed ball with a function `g` continuous there, then
-the action of `c` between `a` and `b` is the action of `γ` outside the ball plus the integral of
-`g` over the ball. -/
+ball, `L` is continuous at the velocity of `γ` along `[a, b]`, and the action density of `c` agrees
+on the closed ball with a function `g` continuous there, then the action of `c` between `a` and `b`
+is the action of `γ` outside the ball plus the integral of `g` over the ball. -/
 private theorem lagrangianAction_eq_add_add_of_eqOn [IsManifold I 1 M] {c γ : ℝ → M}
     {a b t₀ δ : ℝ} (hab : a ≤ b) (hδ : 0 < δ) (hsub : closedBall t₀ δ ⊆ uIoo a b)
-    (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ t) (hL : Continuous (uncurry L))
+    (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ t)
+    (hL : ∀ t ∈ uIcc a b, ContinuousAt (uncurry L) (t, curveVelocityLift I γ t))
     (hout : ∀ t ∈ uIcc a b, δ ≤ |t - t₀| → curveVelocityLift I c t = curveVelocityLift I γ t)
     {g : ℝ → ℝ} (hmid : EqOn (fun t ↦ L t (curveVelocityLift I c t)) g (uIcc (t₀ - δ) (t₀ + δ)))
     (hgc : ContinuousOn g (uIcc (t₀ - δ) (t₀ + δ))) :
@@ -290,7 +298,8 @@ private theorem lagrangianAction_eq_add_add_of_eqOn [IsManifold I 1 M] {c γ : �
   have hhi' : t₀ + δ ∈ uIcc a b := by rw [uIcc_of_le hab]; constructor <;> linarith
   -- Outside the ball the action density of `c` is the density of `γ`, which is continuous.
   have hf₀c : ContinuousOn (fun t ↦ L t (curveVelocityLift I γ t)) (uIcc a b) := fun t ht ↦
-    (hL.continuousAt.comp (continuousAt_id.prodMk
+    (ContinuousAt.comp (f := fun r ↦ (r, curveVelocityLift I γ r)) (x := t) (hL t ht)
+      (continuousAt_id.prodMk
       ((hγ t ht).contMDiffAt_curveVelocityLift (m := 0) (by simp)).continuousAt)
       ).continuousWithinAt
   have hleft : EqOn (fun t ↦ L t (curveVelocityLift I c t))
@@ -310,23 +319,66 @@ private theorem lagrangianAction_eq_add_add_of_eqOn [IsManifold I 1 M] {c γ : �
       (t₀ + δ) := (hgc.congr hmid).intervalIntegrable
   have hi₃ : IntervalIntegrable (fun t ↦ L t (curveVelocityLift I c t)) volume (t₀ + δ) b :=
     ((hf₀c.mono (uIcc_subset_uIcc hhi' right_mem_uIcc)).congr hright).intervalIntegrable
+  rw [← lagrangianAction_add_lagrangianAction (hi₁.trans hi₂) hi₃,
+    ← lagrangianAction_add_lagrangianAction hi₁ hi₂]
   simp only [lagrangianAction_def]
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hi₁.trans hi₂) hi₃,
-    ← intervalIntegral.integral_add_adjacent_intervals hi₁ hi₂,
-    intervalIntegral.integral_congr hleft, intervalIntegral.integral_congr hmid,
+  rw [intervalIntegral.integral_congr hleft, intervalIntegral.integral_congr hmid,
     intervalIntegral.integral_congr hright]
+
+omit [I.Boundaryless] [IsManifold I ∞ M] in
+/-- If `ℓ` is jointly `C²` at `(t, q t, q' t)` for every `t` in a compact set `K` along which `q`
+is `C¹`, then for a `C¹` profile `φ`, a direction `e` and `s` near `0`, the action density
+`t ↦ ℓ(t, Q t, Q' t)` of the displaced curve `Q = q + (s φ) • e` is continuous on `K`. -/
+private theorem eventually_continuousOn_lagrangian_add_smul {ℓ : ℝ → E × E → ℝ} {q : ℝ → E}
+    {K : Set ℝ} (hK : IsCompact K) (hq : ∀ t ∈ K, ContDiffAt ℝ 1 q t)
+    (hℓ : ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry ℓ) (t, (q t, deriv q t))) {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ 1 φ) (e : E) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ContinuousOn
+      (fun t ↦ ℓ t (q t + (s * φ t) • e, deriv (fun r ↦ q r + (s * φ r) • e) t)) K := by
+  -- For `s` near `0`, `ℓ` is `C²` at the displaced velocities along `K`, by compactness.
+  have hev : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry ℓ)
+      (t, (q t + (s * φ t) • e, deriv q t + (s * deriv φ t) • e)) :=
+    hK.eventually_forall_of_forall_eventually fun t ht ↦ by
+      have hd : ContinuousAt (deriv q) t := by
+        simpa only [fderiv_apply_one_eq_deriv] using
+          ((hq t ht).continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
+      have hcont : ContinuousAt (fun z : ℝ × ℝ ↦ (z.2, (q z.2 + (z.1 * φ z.2) • e,
+          deriv q z.2 + (z.1 * deriv φ z.2) • e))) (0, t) :=
+        continuousAt_snd.prodMk ((((hq t ht).continuousAt.comp continuousAt_snd).add
+          ((continuousAt_fst.mul (hφ.continuous.continuousAt.comp continuousAt_snd)).smul
+            continuousAt_const)).prodMk
+          ((ContinuousAt.comp (x := ((0 : ℝ), t)) hd continuousAt_snd).add
+          ((continuousAt_fst.mul ((hφ.continuous_deriv le_rfl).continuousAt.comp
+            continuousAt_snd)).smul continuousAt_const)))
+      exact hcont.eventually (p := fun p ↦ ContDiffAt ℝ 2 (uncurry ℓ) p)
+        (by simpa using (hℓ t ht).eventually (by simp))
+  filter_upwards [hev] with s hs t ht
+  set Q : ℝ → E := fun r ↦ q r + (s * φ r) • e
+  have hQs : ContDiffAt ℝ 1 Q t :=
+    (hq t ht).add ((contDiffAt_const.mul hφ.contDiffAt).smul contDiffAt_const)
+  have hdQ : ContinuousAt (deriv Q) t := by
+    simpa only [fderiv_apply_one_eq_deriv] using
+      (hQs.continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
+  have hQd : deriv Q t = deriv q t + (s * deriv φ t) • e :=
+    (((hq t ht).differentiableAt one_ne_zero).hasDerivAt.add
+      (((hφ.differentiable one_ne_zero t).hasDerivAt.const_mul s).smul_const e)).deriv
+  have hℓt := (hs t ht).continuousAt
+  rw [← hQd] at hℓt
+  exact (ContinuousAt.comp (f := fun r ↦ (r, (Q r, deriv Q r))) (x := t) hℓt
+    (continuousAt_id.prodMk (hQs.continuousAt.prodMk hdQ))).continuousWithinAt
 
 /-- **The action of a chart variation.** Let `a ≤ b`, let `γ` be `C¹` on `[a, b]` and let the
 closed ball of radius `δ > 0` about `t₀` lie in `(a, b)`, with `γ` in the source of the extended
-chart `ψ` at `w₀.proj` along it. For a `C¹` profile `φ` supported in the open ball, the action of
-the chart variation `F s` of `γ` with profile `φ` in the direction `e` is, for `s` near `0`, the
-action of `γ` outside the ball plus the action of the displaced chart curve
-`r ↦ ψ (γ r) + (s φ(r)) • e` over the ball for the local Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`,
-where `Φ` is the tangent-bundle chart at `w₀`. -/
-private theorem lagrangianAction_chartVariation_eventuallyEq
-    (hL : ContMDiff (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)) {γ : ℝ → M}
+chart `ψ` at `w₀.proj` along it, and let `L` be jointly `C²` at the velocity of `γ` along `[a, b]`.
+For a `C¹` profile `φ` supported in the open ball, the action of the chart variation `F s` of `γ`
+with profile `φ` in the direction `e` is, for `s` near `0`, the action of `γ` outside the ball plus
+the action of the displaced chart curve `r ↦ ψ (γ r) + (s φ(r)) • e` over the ball for the local
+Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`, where `Φ` is the tangent-bundle chart at `w₀`. -/
+private theorem lagrangianAction_chartVariation_eventuallyEq {γ : ℝ → M}
     {a b t₀ δ : ℝ} (hab : a ≤ b) (hδ : 0 < δ) (w₀ : TangentBundle I M)
     (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ t)
+    (hL : ∀ t ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I γ t))
     (hsub : closedBall t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' (extChartAt I w₀.proj).source)
     {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hφU : tsupport φ ⊆ ball t₀ δ) (e : E) :
     (fun s ↦ lagrangianAction I L (chartVariation I γ w₀.proj (ball t₀ δ) φ e s) a b) =ᶠ[𝓝 0]
@@ -344,10 +396,15 @@ private theorem lagrangianAction_chartVariation_eventuallyEq
   have hq : ∀ t ∈ closedBall t₀ δ, ContDiffAt ℝ 1 (ψ ∘ γ) t := fun t ht ↦
     contMDiffAt_iff_contDiffAt.mp ((contMDiffAt_extChartAt' (by
       rw [← extChartAt_source I]; exact (hball t ht).2)).comp t (hγ t (hball t ht).1))
-  -- For `s` near `0`, the displaced points stay in the chart target along the ball.
+  -- For `s` near `0`, the displaced points stay in the chart target along the ball, and the action
+  -- density of the displaced chart curve is continuous there.
   have hT := eventually_forall_add_smul_mem_extChartAt_target (isCompact_closedBall t₀ δ)
     (fun t ht ↦ (hq t ht).continuousAt) (fun t ht ↦ (hball t ht).2) hφ.continuous e
-  filter_upwards [hT] with s hs
+  have hℓ := eventually_continuousOn_lagrangian_add_smul (isCompact_closedBall t₀ δ) hq
+    (fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
+      ((hγ t (hball t ht).1).mdifferentiableAt one_ne_zero) (hball t ht).2 (hL t (hball t ht).1))
+    hφ e
+  filter_upwards [hT, hℓ] with s hs hsℓ
   set F := chartVariation I γ w₀.proj (ball t₀ δ) φ e s with hF
   set Q : ℝ → E := fun t ↦ ψ (γ t) + (s * φ t) • e
   -- Along the ball, the action density of `F s` is the density of `Q` for the local Lagrangian.
@@ -370,20 +427,12 @@ private theorem lagrangianAction_chartVariation_eventuallyEq
       rw [hcc] at ht
       simp only [← hin t ht, (extChartAt I.tangent w₀).left_inv (hmem t ht)]
   have hgc : ContinuousOn (fun t ↦ L t ((extChartAt I.tangent w₀).symm (Q t, deriv Q t)))
-      (uIcc (t₀ - δ) (t₀ + δ)) := fun t ht ↦ by
-    rw [hcc] at ht
-    have hQs : ContDiffAt ℝ 1 Q t :=
-      (hq t ht).add ((contDiffAt_const.mul hφ.contDiffAt).smul contDiffAt_const)
-    have hd : ContinuousAt (deriv Q) t := by
-      simpa only [fderiv_apply_one_eq_deriv] using
-        (hQs.continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
-    have htarget := (extChartAt I.tangent w₀).map_source (hmem t ht)
-    rw [hin t ht] at htarget
-    exact (ContinuousAt.comp (f := fun r ↦ (r, (Q r, deriv Q r))) (x := t)
-      (contDiffAt_uncurry_comp_extChartAt_tangent_symm w₀ htarget (hL _)).continuousAt
-      (continuousAt_id.prodMk (hQs.continuousAt.prodMk hd))).continuousWithinAt
+      (uIcc (t₀ - δ) (t₀ + δ)) := by
+    rw [hcc]
+    exact hsℓ
   rw [_root_.TauCeti.lagrangianAction_def]
-  exact lagrangianAction_eq_add_add_of_eqOn hab hδ (fun t ht ↦ (hsub ht).1) hγ hL.continuous
+  exact lagrangianAction_eq_add_add_of_eqOn hab hδ (fun t ht ↦ (hsub ht).1) hγ
+    (fun t ht ↦ (hL t ht).continuousAt)
     (fun t _ ht ↦ curveVelocityLift_chartVariation_of_notMem_tsupport hJ fun h' ↦ by
       have := hφU h'
       rw [mem_ball, Real.dist_eq] at this
@@ -392,23 +441,26 @@ private theorem lagrangianAction_chartVariation_eventuallyEq
 /-! ### Hamilton's principle -/
 
 /-- **Hamilton's principle: stationary curves solve the Euler–Lagrange equations in every
-chart.** For `2 ≤ n ≤ ∞`, let `L` be jointly `C²` on `ℝ × TM` and let `γ` be a stationary point of
-the action of `L` among `C^n` variations with fixed endpoints between `a` and `b`. Then at every
-time `t₀` strictly between `a` and `b`, and in every tangent-bundle chart `Φ` at a point `w₀` such
-that `γ t₀` lies in the source of the extended chart `ψ` at `w₀.proj`, the chart curve `q = ψ ∘ γ`
-solves the Euler–Lagrange equations `d/dt ∂_u ℓ(t, q, q') = ∂_y ℓ(t, q, q')` at `t₀` for the local
-Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`. -/
+chart.** For `2 ≤ n ≤ ∞`, let `γ` be a stationary point of the action of `L` among `C^n`
+variations with fixed endpoints between `a` and `b`, and let `L` be jointly `C²` at `(t, γ'(t))`
+for every `t ∈ [a, b]`. Then at every time `t₀` strictly between `a` and `b`, and in every
+tangent-bundle chart `Φ` at a point `w₀` such that `γ t₀` lies in the source of the extended chart
+`ψ` at `w₀.proj`, the chart curve `q = ψ ∘ γ` solves the Euler–Lagrange equations
+`d/dt ∂_u ℓ(t, q, q') = ∂_y ℓ(t, q, q')` at `t₀` for the local Lagrangian
+`ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`. -/
 theorem IsActionStationary.eulerLagrange_extChartAt {n : WithTop ℕ∞} {γ : ℝ → M} {a b : ℝ}
     (h : IsActionStationary I n L γ a b) (hn : 2 ≤ n) (hn' : n ≤ ∞)
-    (hL : ContMDiff (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)) {t₀ : ℝ}
-    (ht₀ : t₀ ∈ uIoo a b) (w₀ : TangentBundle I M)
+    (hL : ∀ t ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I γ t))
+    {t₀ : ℝ} (ht₀ : t₀ ∈ uIoo a b) (w₀ : TangentBundle I M)
     (hsrc : γ t₀ ∈ (extChartAt I w₀.proj).source) :
     HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s ((extChartAt I.tangent w₀).symm
         (extChartAt I w₀.proj (γ s), u))) (deriv (extChartAt I w₀.proj ∘ γ) s))
       (fderiv ℝ (fun y ↦ L t₀ ((extChartAt I.tangent w₀).symm
         (y, deriv (extChartAt I w₀.proj ∘ γ) t₀))) (extChartAt I w₀.proj (γ t₀))) t₀ := by
   wlog hab : a ≤ b generalizing a b with H
-  · exact H h.symm (by rwa [uIoo_comm]) (le_of_not_ge hab)
+  · exact H h.symm (fun t ht ↦ hL t (uIcc_comm b a ▸ ht)) (by rwa [uIoo_comm])
+      (le_of_not_ge hab)
   obtain ⟨m, rfl⟩ : ∃ m : ℕ∞, (m : WithTop ℕ∞) = n :=
     WithTop.ne_top_iff_exists.mp (ne_top_of_le_ne_top WithTop.coe_ne_top hn')
   set ψ := extChartAt I w₀.proj
@@ -434,7 +486,8 @@ theorem IsActionStationary.eulerLagrange_extChartAt {n : WithTop ℕ∞} {γ : �
     fun t ht ↦ by
       rw [hcc] at ht
       exact contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
-        ((hγ₁ t (hball t ht).1).mdifferentiableAt one_ne_zero) (hball t ht).2 (hL _)
+        ((hγ₁ t (hball t ht).1).mdifferentiableAt one_ne_zero) (hball t ht).2
+        (hL t (hball t ht).1)
   -- By the fundamental lemma, it suffices to test the Euler–Lagrange expression of `q` on the ball
   -- against `φ e`, for smooth `φ` supported in the ball.
   refine _root_.TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero hq₂ hL' ?_ t₀
@@ -454,18 +507,20 @@ theorem IsActionStationary.eulerLagrange_extChartAt {n : WithTop ℕ∞} {γ : �
   exact ((((_root_.TauCeti.hasDerivAt_lagrangianAction_add_smul hq₂ hL' (hφ.of_le (by simp))
     (hφ0 _ (by simp [abs_of_pos hδ])) (hφ0 _ (by simp [abs_of_pos hδ])) e).const_add
       (lagrangianAction I L γ a (t₀ - δ))).add_const (lagrangianAction I L γ (t₀ + δ) b)
-      ).congr_of_eventuallyEq (lagrangianAction_chartVariation_eventuallyEq hL hab hδ w₀ hγ₁ hsub
+      ).congr_of_eventuallyEq (lagrangianAction_chartVariation_eventuallyEq hab hδ w₀ hγ₁ hL hsub
         (hφ.of_le (by simp)) hφU e)).unique hd0
 
-/-- **Hamilton's principle in a chart.** For `2 ≤ n ≤ ∞`, let `L` be jointly `C²` on `ℝ × TM` and
-let `γ` be `C^n` at every point of `[a, b]`, staying in the source of the extended chart `ψ` at
-`w₀.proj`. Then `γ` is a stationary point of the action of `L` among `C^n` variations with fixed
-endpoints between `a` and `b` exactly when the chart curve `q = ψ ∘ γ` solves the Euler–Lagrange
-equations of the local Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`, for the tangent-bundle chart `Φ`
-at `w₀`, at every time strictly between `a` and `b`. -/
+/-- **Hamilton's principle in a chart.** For `2 ≤ n ≤ ∞`, let `γ` be `C^n` at every point of
+`[a, b]`, staying in the source of the extended chart `ψ` at `w₀.proj`, and let `L` be jointly `C²`
+at `(t, γ'(t))` for every `t ∈ [a, b]`. Then `γ` is a stationary point of the action of `L` among
+`C^n` variations with fixed endpoints between `a` and `b` exactly when the chart curve `q = ψ ∘ γ`
+solves the Euler–Lagrange equations of the local Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`, for
+the tangent-bundle chart `Φ` at `w₀`, at every time strictly between `a` and `b`. -/
 theorem isActionStationary_iff_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn : 2 ≤ n)
-    (hn' : n ≤ ∞) (hL : ContMDiff (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L))
-    {γ : ℝ → M} {a b : ℝ} (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I n γ t)
+    (hn' : n ≤ ∞) {γ : ℝ → M} {a b : ℝ}
+    (hL : ∀ t ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I γ t))
+    (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I n γ t)
     (w₀ : TangentBundle I M) (hsrc : ∀ t ∈ uIcc a b, γ t ∈ (extChartAt I w₀.proj).source) :
     IsActionStationary I n L γ a b ↔ ∀ t ∈ uIoo a b,
       HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s ((extChartAt I.tangent w₀).symm
@@ -473,7 +528,7 @@ theorem isActionStationary_iff_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn
         (fderiv ℝ (fun y ↦ L t ((extChartAt I.tangent w₀).symm
           (y, deriv (extChartAt I w₀.proj ∘ γ) t))) (extChartAt I w₀.proj (γ t))) t :=
   ⟨fun h _ ht ↦ h.eulerLagrange_extChartAt hn hn' hL ht w₀ (hsrc _ (uIoo_subset_uIcc_self ht)),
-    isActionStationary_of_eulerLagrange_extChartAt hn hn' (fun _ _ ↦ hL _) hγ w₀ hsrc⟩
+    isActionStationary_of_eulerLagrange_extChartAt hn hn' hL hγ w₀ hsrc⟩
 
 end Boundaryless
 
