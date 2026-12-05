@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.CyclicCategory.Basic
-public import Mathlib.Data.ZMod.Defs
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Order.Int.LeastGreatest
 import Mathlib.Tactic.Linarith
@@ -27,8 +26,6 @@ the morphism of `Δ` is `r ↦ f (j + r)` (`TauCeti.ParacyclicCategory.simplexPa
 
 ## Main definitions and results
 
-* `TauCeti.CyclicCategory.τZModPow`: the power `τ_m ^ k` of the cyclic operator of `Λ`, for
-  `k : ℤ/(m + 1)`.
 * `TauCeti.ParacyclicCategory.homEquiv`: `Λ_∞([m], [n]) ≃ ℤ × Δ([m], [n])`, inverse to
   `(j, φ) ↦ τ_m ^ j ≫ φ`.
 * `TauCeti.CyclicCategory.homEquiv`: `Λ([m], [n]) ≃ ZMod (m + 1) × Δ([m], [n])`, inverse to
@@ -259,58 +256,6 @@ lemma ofSimplex_comp {l : ℕ} (φ : ⦋l⦌ ⟶ ⦋m⦌) (ψ : ⦋m⦌ ⟶ ⦋n
 lemma _root_.TauCeti.ParacyclicCategory.toCyclic_map_ofSimplex (φ : ⦋m⦌ ⟶ ⦋n⦌) :
     ParacyclicCategory.toCyclic.map (ParacyclicCategory.ofSimplex φ) = ofSimplex φ :=
   (rfl)
-
-/-- The power `τ_m ^ k` of the cyclic operator of `Λ`, for `k : ℤ/(m + 1)`. -/
-def τZModPow (m : ℕ) (k : ZMod (m + 1)) : mk m ⟶ mk m :=
-  ((End.of (τ m)) ^ k.val).asHom
-
-/-- The image in `Λ` of `τ_m ^ j` is `τ_m ^ (j mod (m + 1))`. -/
-@[simp]
-lemma _root_.TauCeti.ParacyclicCategory.toCyclic_map_τZPow (m : ℕ) (j : ℤ) :
-    ParacyclicCategory.toCyclic.map (τZPow m j) = τZModPow m j := by
-  rw [τZModPow, τ_pow_asHom, ← ParacyclicCategory.τZPow_natCast,
-    ParacyclicCategory.toCyclic_map_eq_iff]
-  refine ⟨j / ((m : ℤ) + 1), fun x ↦ ?_⟩
-  have h1 : (((j : ZMod (m + 1)).val : ℕ) : ℤ) = j % ((m : ℤ) + 1) := by
-    exact_mod_cast ZMod.val_intCast (n := m + 1) j
-  have h2 := Int.emod_add_ediv_mul j ((m : ℤ) + 1)
-  simp only [ParacyclicCategory.τZPow_apply]
-  linarith
-
-/-- For `k : ℕ`, `τZModPow m k` is the `k`-th power of `τ_m` in the monoid `End [m]`. -/
-lemma τZModPow_natCast (m k : ℕ) : τZModPow m k = ((End.of (τ m)) ^ k).asHom := by
-  rw [← Int.cast_natCast, ← ParacyclicCategory.toCyclic_map_τZPow,
-    ParacyclicCategory.τZPow_natCast, τ_pow_asHom]
-
-@[simp]
-lemma τZModPow_zero (m : ℕ) : τZModPow m 0 = 𝟙 _ := by
-  rw [τZModPow, ZMod.val_zero, pow_zero, End.one_asHom]
-
-lemma τZModPow_add (m : ℕ) (k l : ZMod (m + 1)) :
-    τZModPow m (k + l) = τZModPow m k ≫ τZModPow m l := by
-  obtain ⟨i, rfl⟩ := ZMod.intCast_surjective k
-  obtain ⟨j, rfl⟩ := ZMod.intCast_surjective l
-  rw [← Int.cast_add, ← ParacyclicCategory.toCyclic_map_τZPow,
-    ← ParacyclicCategory.toCyclic_map_τZPow, ← ParacyclicCategory.toCyclic_map_τZPow,
-    ParacyclicCategory.τZPow_add, Functor.map_comp]
-  -- The two sides differ only in the implicit objects of `≫`: `toCyclic.obj (mk m)` on the left
-  -- and `CyclicCategory.mk m` on the right, equal by unfolding `CyclicCategory.mk`.
-  rfl
-
-@[simp]
-lemma τZModPow_one (m : ℕ) : τZModPow m 1 = τ m := by
-  rw [← Int.cast_one, ← ParacyclicCategory.toCyclic_map_τZPow, ParacyclicCategory.τZPow_one,
-    ParacyclicCategory.toCyclic_map_τ]
-
-/-- The powers `τ_m ^ k`, `k : ℤ/(m + 1)`, are automorphisms of `[m]` in `Λ`. -/
-instance (m : ℕ) (k : ZMod (m + 1)) : IsIso (τZModPow m k) :=
-  ⟨⟨τZModPow m (-k), by rw [← τZModPow_add, add_neg_cancel, τZModPow_zero],
-    by rw [← τZModPow_add, neg_add_cancel, τZModPow_zero]⟩⟩
-
-/-- The inverse of `τ_m ^ k` is `τ_m ^ (-k)`. -/
-@[simp]
-lemma inv_τZModPow (m : ℕ) (k : ZMod (m + 1)) : inv (τZModPow m k) = τZModPow m (-k) :=
-  IsIso.inv_eq_of_hom_inv_id (by rw [← τZModPow_add, add_neg_cancel, τZModPow_zero])
 
 /-- The factorisation of `f : [m] ⟶ [n]` in `Λ`: the factorisation in `Λ_∞` of a lift of `f`,
 with the rotation index reduced modulo `m + 1`. It does not depend on the lift
