@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
 import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 public import TauCeti.Analysis.PDE.Regularity.Boundary.Meyers
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Exponent
