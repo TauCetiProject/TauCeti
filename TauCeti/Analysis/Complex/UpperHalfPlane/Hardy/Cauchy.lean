@@ -236,7 +236,7 @@ theorem eq_integral_div_ofReal_sub (hF : MemUpperHalfPlaneHardy 2 F)
   rw [hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice (by norm_num)
     ENNReal.ofNat_ne_top hlim hz]
   exact upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_of_differentiableOn
-    (hF.memLp_of_ae_tendsto_slice hlim)
+    (hF.memLp_of_ae_tendsto_slice two_ne_zero hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim) hz
 
 /-- **The conjugate half of the Cauchy formula for `H²(ℂ₊)`**: if `F ∈ H²(ℂ₊)` has vertical
@@ -245,7 +245,7 @@ theorem integral_div_ofReal_sub_conj_eq_zero (hF : MemUpperHalfPlaneHardy 2 F)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : 0 < z.im) :
     ∫ x : ℝ, f x / ((x : ℂ) - conj z) = 0 := by
-  exact integral_div_ofReal_sub_eq_zero (hF.memLp_of_ae_tendsto_slice hlim)
+  exact integral_div_ofReal_sub_eq_zero (hF.memLp_of_ae_tendsto_slice two_ne_zero hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim)
     (by simpa using hz)
 

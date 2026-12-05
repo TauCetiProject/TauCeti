@@ -466,10 +466,27 @@ private theorem memLp_comp_coordEquiv_of_memLp (p : M)
     {m : ℝ} (hm : 0 < m)
     (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
     {r : ℝ≥0∞} {f : M → ℝ} (hf : MemLp f r (riemannianVolume I M)) :
-    MemLp (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) :=
-  memLp_iff.2 ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ r f).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-      ENNReal.ofReal_ne_top) (memLp_iff.1 hf)))
+    MemLp (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · -- `Ω` has finite volume, since the chart density is bounded below on it.
+    have hone := (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ 1 fun _ ↦ (1 : ℝ)).trans_lt
+        (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+          ENNReal.ofReal_ne_top) ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).1 (memLp_const 1))))
+    have : IsFiniteMeasure (volume.restrict (Ω : Set _)) :=
+      ⟨((memLp_const_iff ENNReal.one_ne_top).1 hone).resolve_left one_ne_zero⟩
+    have hfm := hf.aestronglyMeasurable
+    have hae : (fun y ↦ f (chartInvMap (I := I) p y)) =ᵐ[volume.restrict (Ω : Set _)]
+        fun y ↦ hfm.mk f (chartInvMap (I := I) p y) :=
+      (ae_eq_restrict_chart_iff p hΩt).1 (ae_restrict_of_ae hfm.ae_eq_mk)
+    have hψ : AEMeasurable (chartInvMap (I := I) p) (volume.restrict (Ω : Set _)) :=
+      (contMDiffOn_chartInvMap p hΩt).continuousOn.aemeasurable Ω.isOpen.measurableSet
+    exact (memLp_exponent_zero ((hfm.stronglyMeasurable_mk.comp_aemeasurable hψ).congr
+      hae.symm)).2 (measure_lt_top _ _)
+  · exact (memLp_iff_eLpNorm_of_ne_zero hr).2
+      ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ r f).trans_lt
+        (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+          ENNReal.ofReal_ne_top) ((memLp_iff_eLpNorm_of_ne_zero hr).1 hf)))
 
 /-- `eLpNorm_comp_chartInvMap_le` for `L²` classes `v`, `F` of `f ∘ chartInvMap p` and `f`. -/
 private theorem norm_le_sqrt_inv_mul_of_ae_eq_comp_chartInvMap (p : M)

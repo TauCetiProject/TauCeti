@@ -84,9 +84,9 @@ theorem MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice (hF : MemUpperHalf
 
 /-- An almost-everywhere vertical trace of a Hardy function of exponent `p` lies in `L^p`. -/
 theorem MemUpperHalfPlaneHardy.memLp_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F)
-    (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
+    (hp : p ≠ 0) (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     MemLp f p volume :=
-  memLp_iff.mpr ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt
+  (memLp_iff_eLpNorm_of_ne_zero hp).mpr ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt
     hF.upperHalfPlaneHardyNorm_lt_top)
 
 open _root_.UpperHalfPlane (upperHalfPlaneSet)
@@ -231,7 +231,7 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto_slice
     Tendsto (fun y : ℝ ↦ eLpNorm (fun x : ℝ ↦ F (x + y * I) - f x) p volume)
       (𝓝[>] 0) (𝓝 0) := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
-  have hLp : MemLp f p volume := hF.memLp_of_ae_tendsto_slice hlim
+  have hLp : MemLp f p volume := hF.memLp_of_ae_tendsto_slice (zero_lt_one.trans hp).ne' hlim
   -- The Poisson kernels at height `y` are the dilations of the kernel at `i`, which has mass one.
   have hconv := tendsto_convolutionLp_comp_inv_smul (μ := volume) hp_top
     (isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel I) (hLp.toLp f)

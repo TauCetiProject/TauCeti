@@ -162,9 +162,9 @@ theorem not_memHomogeneousBesov_logLogCutoffLp (φ : ContDiffBump (0 : ℂ)) :
   intro h
   have hn : (Module.finrank ℝ ℂ : ℝ) / 2 = 1 := by norm_num [Complex.finrank_real_complex]
   have hf := (hn ▸ h).memLp_top
-  refine not_memLp_top_logLogCutoff (memLp_iff.2 ?_)
+  refine not_memLp_top_logLogCutoff ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ?_)
   rw [eLpNorm_congr_eNorm_ae (g := fun z ↦ (logLogCutoff z : ℂ)) (by fun_prop) (by fun_prop)
     (ae_of_all _ fun z ↦ by rw [← ofReal_norm, ← ofReal_norm, Complex.norm_real])]
-  exact memLp_iff.1 (hf.ae_eq coeFn_logLogCutoffLp)
+  exact (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).1 (hf.ae_eq coeFn_logLogCutoffLp)
 
 end TauCeti
