@@ -209,6 +209,11 @@ def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
 @[simp]
 lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := (rfl)
 
+/-- Every restricted coface `BotPreserving.δ i` is a section of `BotPreserving.σ i`. -/
+@[reassoc (attr := simp)]
+lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
+  WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_succ
+
 end BotPreserving
 
 namespace TopPreserving
@@ -243,6 +248,11 @@ def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
 
 @[simp]
 lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := (rfl)
+
+/-- Every restricted coface `TopPreserving.δ i` is a section of `TopPreserving.σ i`. -/
+@[reassoc (attr := simp)]
+lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
+  WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_self
 
 end TopPreserving
 

@@ -95,24 +95,9 @@ theorem toKleisli_comp_plusSimplexKleisli :
 /-- Realizing Kleisli arrows commutes strictly with the forgetful Kleisli functors. -/
 theorem plusSimplexKleisli_comp_fromKleisli :
     plusSimplexKleisli ⋙ Kleisli.Adjunction.fromKleisli (adjunction.postcomp plus).toMonad =
-      Kleisli.Adjunction.fromKleisli adjoinBotAdjunction.toMonad ⋙ plusSimplex := by
-  have hnat : ∀ {X Y : Kleisli adjoinBotAdjunction.toMonad} (α : X ⟶ Y),
-      plusSimplex.map (adjoinBotAdjunction.toMonad.map α.of ≫
-          adjoinBotAdjunction.toMonad.μ.app Y.of) ≫
-        plusSimplexMonadComparison.hom.app Y.of =
-      plusSimplexMonadComparison.hom.app X.of ≫
-        (adjunction.postcomp plus).toMonad.map (plusSimplex.map α.of ≫
-          plusSimplexMonadComparison.hom.app Y.of) ≫
-        (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) := by
-    intro X Y α
-    rw [Functor.map_comp, Category.assoc, plusSimplexMonadComparison_mul,
-      reassoc_of% (plusSimplexMonadComparison.hom.naturality α.of),
-      Functor.map_comp, Category.assoc]
-  symm
-  exact Functor.ext_of_iso
-    (NatIso.ofComponents (fun X ↦ plusSimplexMonadComparison.app X.of)
-      (fun {X Y} α ↦ hnat α))
-    (fun X ↦ plusSimplex_obj_adjoinBot X.of)
-    (fun X ↦ plusSimplexMonadComparison_hom_app X.of)
+      Kleisli.Adjunction.fromKleisli adjoinBotAdjunction.toMonad ⋙ plusSimplex :=
+  plusSimplex.mapKleisli_comp_fromKleisli _ _ plusSimplexMonadComparison.hom
+    plusSimplexMonadComparison_unit plusSimplexMonadComparison_mul
+    plusSimplex_obj_adjoinBot plusSimplexMonadComparison_hom_app
 
 end TauCeti.WalkingAdjunction

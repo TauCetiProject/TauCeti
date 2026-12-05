@@ -23,12 +23,13 @@ Both reversals are contravariant, so their composite `topSimplex` is covariant.
 It sends `[n]` to `(gf)ⁿg`, and in particular `[0]` to `g`, while its strict
 inverse coincides with the concrete finite-ordinal interpretation `topOrdinal`.
 
-Precomposing `topSimplex` with opposite bottom-adjunction agrees with negative
-simplex realization followed by postcomposition with `g`, and postcomposing with
-`f` agrees with forgetting bottom preservation after adjoint duality followed by
-negative simplex realization. On generating morphisms, `TopPreserving.δ 0`
-realizes to `g ◁ unit`, `TopPreserving.σ 0` realizes to `counit ▷ g`, and their
-composite is the identity cell on `g`.
+Precomposing `topSimplex` with opposite bottom-adjoining followed by adjoint
+duality agrees with negative simplex realization followed by postcomposition with
+`g`, and postcomposing with `f` agrees with forgetting bottom preservation after
+adjoint duality followed by negative simplex realization. On generating morphisms,
+`TopPreserving.δ 0 : [0] ⟶ [1]` realizes to `g ◁ unit`,
+`TopPreserving.σ 0 : [1] ⟶ [0]` realizes to `counit ▷ g`, and more generally
+`TopPreserving.δ i ≫ TopPreserving.σ i` realizes to the identity cell.
 
 This file builds on Fernando Chu's strict category isomorphism API `IsoCat` in Mathlib.
 
@@ -216,9 +217,16 @@ equality of functors. -/
 theorem topSimplex_comp_topOrdinal :
     topSimplex ⋙ topOrdinal = 𝟭 TopPreserving := by
   have hdual : topOrdinal ⋙ topPreservingOpToBotPreserving.rightOp =
-      dualHom minus plus ⋙ botOrdinal.op :=
-    CategoryTheory.Functor.hext (fun _ ↦ rfl) fun _ _ α ↦
+      dualHom minus plus ⋙ botOrdinal.op := by
+    refine CategoryTheory.Functor.hext ?_ fun _ _ α ↦
       heq_of_eq (congrArg Quiver.Hom.op (topPreservingOpToBotPreserving_map_topOrdinal_map α))
+    intro p
+    simp only [Functor.comp_obj, Functor.rightOp_obj,
+      topOrdinal_obj, topPreservingOpToBotPreserving_obj]
+    -- `swap minus = plus` and `swap plus = minus` hold definitionally, `dualHom` acts by
+    -- `swapPath` on objects, and `BotPreserving` eta identifies `⟨(botOrdinal.obj _).obj⟩`
+    -- with `botOrdinal.obj _`.
+    rfl
   apply topBotIsoCat.rightOp.comp_functor_injective
   rw [IsoCat.rightOp_functor, topBotIsoCat_functor, Functor.id_comp]
   calc
@@ -312,18 +320,11 @@ theorem topSimplex_map_σ_zero_zero :
     (heq_of_eq (congrArg topSimplex.map topOrdinal_map_counit_whiskerRight).symm).trans
       (Functor.hcongr_hom topOrdinal_comp_topSimplex (counit ▷ g))
 
-/-- The composite `TopPreserving.δ 0 ≫ TopPreserving.σ 0` on `[0]` realizes
-to the identity cell on `g`. -/
-theorem topSimplex_map_δ_zero_comp_σ_zero :
-    topSimplex.map (TopPreserving.δ (0 : Fin 1) ≫ TopPreserving.σ (0 : Fin 1)) =
-      𝟙 (topSimplex.obj (TopPreserving.mk 0)) := by
-  have h0 : TopPreserving.δ (0 : Fin 1) ≫ TopPreserving.σ (0 : Fin 1) = 𝟙 _ := by
-    apply TopPreserving.hom_ext'
-    ext i : 2
-    -- Both sides lie in the subsingleton type `Fin 1`.
-    change (_ : Fin 1) = _
-    exact Subsingleton.elim _ _
-  rw [h0]
-  exact CategoryTheory.Functor.map_id topSimplex _
+/-- The composite `TopPreserving.δ i ≫ TopPreserving.σ i` realizes to the identity cell
+on `topSimplex.obj (TopPreserving.mk n)`. -/
+theorem topSimplex_map_δ_comp_σ {n : ℕ} (i : Fin (n + 1)) :
+    topSimplex.map (TopPreserving.δ i ≫ TopPreserving.σ i) =
+      𝟙 (topSimplex.obj (TopPreserving.mk n)) := by
+  rw [TopPreserving.δ_comp_σ, CategoryTheory.Functor.map_id]
 
 end TauCeti.WalkingAdjunction

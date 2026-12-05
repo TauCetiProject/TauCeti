@@ -14,7 +14,8 @@ public import Mathlib.CategoryTheory.IsoCat
 A functor `F : C ⥤ D` with a natural comparison `T ⋙ F ⟶ F ⋙ S` that respects
 monad units and multiplications induces a functor `Kleisli T ⥤ Kleisli S`.
 It sends a Kleisli arrow `a ⟶ T b` to its image under `F`, followed by the
-comparison at `b`. The induced functor commutes with the free Kleisli functors.
+comparison at `b`. The induced functor commutes strictly with the free Kleisli functors, and with
+the forgetful Kleisli functors when the comparison components are equality transports.
 
 Faithfulness passes from `F` when the comparison components are monomorphisms;
 fullness passes when they are split epimorphisms. With invertible comparison,
@@ -73,6 +74,22 @@ theorem toKleisli_comp_mapKleisli :
   simp only [comp_map, Kleisli.Adjunction.toKleisli_map_of,
     mapKleisli_map_of, F.map_comp, Category.assoc]
   exact congrArg (F.map f ≫ ·) (hη Y)
+
+/-- Lifting a monad comparison whose components are equality transports commutes strictly
+with the forgetful Kleisli functors. -/
+theorem mapKleisli_comp_fromKleisli
+    (hobj : ∀ X, F.obj (T.obj X) = S.obj (F.obj X))
+    (hτ : ∀ X, τ.app X = eqToHom (hobj X)) :
+    F.mapKleisli T S τ hη hμ ⋙ Kleisli.Adjunction.fromKleisli S =
+      Kleisli.Adjunction.fromKleisli T ⋙ F := by
+  symm
+  refine Functor.ext_of_iso
+    (NatIso.ofComponents (fun X ↦ eqToIso (hobj X.of)) ?_)
+    (fun X ↦ hobj X.of) (fun _ ↦ rfl)
+  intro X Y α
+  dsimp only [comp_map, Kleisli.Adjunction.fromKleisli, mapKleisli, eqToIso.hom]
+  rw [← hτ Y.of, ← hτ X.of, F.map_comp, Category.assoc, hμ,
+    reassoc_of% (τ.naturality α.of), S.map_comp, Category.assoc]
 
 /-- A faithful functor induces a faithful Kleisli functor when the comparison
 components are monomorphisms. -/
