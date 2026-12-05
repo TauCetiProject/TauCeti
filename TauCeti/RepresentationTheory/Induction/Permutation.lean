@@ -404,7 +404,7 @@ end Projection
 
 section Transitive
 
-variable (k : Type u) {G : Type u} {X : Type u} [CommRing k] [Group G] [MulAction G X]
+variable (k : Type u) {G X : Type v} [CommRing k] [Group G] [MulAction G X]
   [MulAction.IsPretransitive G X]
 
 /-- **The permutation representation of a transitive `G`-set is induced from a point stabilizer.**
@@ -442,7 +442,12 @@ theorem indTrivialIsoOfIsPretransitive_inv_hom_apply_single (x : X) (g : G) (r :
   rw [← h]
   exact Rep.inv_hom_apply _ _ (indTrivialIsoOfIsPretransitive k x) _
 
-variable {k}
+end Transitive
+
+section TransitiveRes
+
+variable {k : Type u} {G X : Type u} [CommRing k] [Group G] [MulAction G X]
+  [MulAction.IsPretransitive G X]
 
 /-- **Inducing a restriction to a point stabilizer.** For a point `x` of a transitive `G`-set `X`
 and a representation `M` of `G`, restricting `M` to the stabilizer of `x` and inducing back up
@@ -467,7 +472,7 @@ theorem indResIsoOfIsPretransitive_hom_hom_apply_mk (x : X) (Y : Rep k G) (g : G
     Representation.IntertwiningMap.comp_apply, indResProjection_hom_hom_apply]
   simp
 
-end Transitive
+end TransitiveRes
 
 section PermutationCharacter
 
