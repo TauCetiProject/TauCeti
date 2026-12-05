@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Adjun
 public import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
 
 /-!
-# Endpoint gluing as an action on bottom-preserving ordinals
+# Endpoint gluing as left and right ordinal-sum actions
 
 Gluing a fixed top-preserving ordinal of dimension `n` to a bottom-preserving
 ordinal is ordinal sum with a fixed block of `n` vertices, after forgetting
@@ -102,6 +102,30 @@ private theorem tensor_gluing_map_of (A : SimplexCategory)
       gluingInr_apply, Fin.val_mk] at h
     exact h.symm
 
+-- Mathlib's `AugmentedSimplexCategory.tensorHom` computes directly on `.star` and
+-- `WithInitial.of` constructors, so whiskering reduces to `inclusion.map` or `tensorHomOf`.
+private theorem inclusion_map_tensorLeft_star {X Y : SimplexCategory} (f : X ⟶ Y) :
+    (.star : AugmentedSimplexCategory) ◁ inclusion.map f = inclusion.map f := rfl
+
+private theorem inclusion_map_tensorRight_star {X Y : SimplexCategory} (f : X ⟶ Y) :
+    inclusion.map f ▷ (.star : AugmentedSimplexCategory) = inclusion.map f := rfl
+
+private theorem inclusion_map_tensorRight_of (A : SimplexCategory) {X Y : SimplexCategory}
+    (f : X ⟶ Y) :
+    inclusion.map f ▷ WithInitial.of A = inclusion.map (tensorHomOf f (𝟙 A)) := rfl
+
+private theorem inclusion_map_eq_of_eqToHom_comp {X Y U V : SimplexCategory}
+    {A B : AugmentedSimplexCategory}
+    {k : A ⟶ B} {f : X ⟶ Y} {g : U ⟶ V}
+    (hX : X = U) (hY : Y = V) (hA : A = inclusion.obj U) (hB : B = inclusion.obj V)
+    (hk : k ≍ inclusion.map f)
+    (hg : eqToHom hX ≫ g = f ≫ eqToHom hY) :
+    k = eqToHom hA ≫ inclusion.map g ≫ eqToHom hB.symm := by
+  subst hX hY hA hB
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hg ⊢
+  rw [hg]
+  exact eq_of_heq hk
+
 /-- Left ordinal sum after forgetting bottom preservation is endpoint gluing
 with the fixed ordinal of cuts. The fixed augmented ordinal may be empty. -/
 theorem forgetBot_comp_tensorLeft_eq_gluing (A : AugmentedSimplexCategory) :
@@ -112,121 +136,96 @@ theorem forgetBot_comp_tensorLeft_eq_gluing (A : AugmentedSimplexCategory) :
   intro X Y f
   cases A with
   | star =>
-    apply _root_.AugmentedSimplexCategory.hom_ext
-    apply OrderHom.ext
-    funext i
-    have h := congrArg (fun k ↦ k.toOrderHom i)
-      (EndpointGluing.gluingInr_map (𝟙 (TopPreserving.mk 0)) f)
-    simp only [gluingInr_mk_zero_left, comp_toOrderHom, OrderHom.comp_coe] at h
-    have hv := congrArg Fin.val h
-    simp only [_root_.SimplexCategory.eqToHom_toOrderHom,
-      OrderEmbedding.toOrderHom_coe] at hv
-    apply Fin.ext
-    simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply]
-    -- The fixed block is empty; its tensor action is the identity.
-    erw [toOrderHom_eqToHom, toOrderHom_eqToHom, toOrderHom_inclusion_map]
-    simp only [Fin.val_cast]
-    simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map]
-    -- Unfold `toOrderHom` on `AugmentedSimplexCategory.inclusion.obj` to match `f.hom`.
-    erw [toOrderHom_of]
-    -- The empty tensor block acts identically on the underlying simplex map.
-    change (f.hom.toOrderHom i).val = _
-    exact hv.symm
+    have hg := EndpointGluing.gluingInr_map (𝟙 (TopPreserving.mk 0)) f
+    simp only [gluingInr_mk_zero_left] at hg
+    have hk' : (tensorLeft .star).map (forgetBot.map f) ≍ inclusion.map f.hom :=
+      heq_of_eq (inclusion_map_tensorLeft_star f.hom)
+    simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map,
+      EndpointGluing.functor_map, card_star]
+    exact inclusion_map_eq_of_eqToHom_comp (by simp) (by simp) (tensor_gluing_obj .star X)
+      (tensor_gluing_obj .star Y) hk' hg
   | of A => exact tensor_gluing_map_of A f
+
+private theorem ordinalSumRightObj_eq_gluing (A : AugmentedSimplexCategory) (X : TopPreserving) :
+    ordinalSumRightObj X.obj A = EndpointGluing.functor.obj (X, adjoinBot.obj A) := by
+  ext
+  simp [EndpointGluing.functor_obj, adjoinBot_obj]
 
 private theorem tensorRight_gluing_obj (A : AugmentedSimplexCategory) (X : TopPreserving) :
     inclusion.obj X.obj ⊗ A =
-      inclusion.obj (EndpointGluing.functor.obj (X, adjoinBot.obj A)) := by
-  cases A with
-  | star =>
-    simp only [adjoinBot_obj, card_star, EndpointGluing.functor_obj, Nat.add_zero]
-    -- tensorObj with star on the right is the identity; inclusion.obj and mk recover X.obj.
-    rfl
-  | of A =>
-    -- Normalize the object wrappers to compare ordinal dimensions.
-    change WithInitial.of ⦋X.obj.len + A.len + 1⦌ =
-      WithInitial.of ⦋X.obj.len + (A.len + 1)⦌
-    congr 2
+      inclusion.obj (EndpointGluing.functor.obj (X, adjoinBot.obj A)) :=
+  (inclusion_obj_ordinalSumRightObj X.obj A).symm.trans
+    (congrArg inclusion.obj (ordinalSumRightObj_eq_gluing A X))
 
-private theorem tensorRight_gluing_obj_of (A : SimplexCategory) (X : TopPreserving) :
-    inclusion.obj X.obj ⊗ WithInitial.of A = inclusion.obj ⦋X.obj.len + (A.len + 1)⦌ :=
-  tensorRight_gluing_obj (WithInitial.of A) X
+private theorem ordinalSumRightObj_eq_gluing_of (A : SimplexCategory) (X : TopPreserving) :
+    tensorObjOf X.obj A = ⦋X.obj.len + (A.len + 1)⦌ := by
+  ext
+  simp [Nat.add_assoc]
 
-private theorem tensorRight_gluing_map_of_ge (A : SimplexCategory)
-    {X Y : TopPreserving} (f : X ⟶ Y)
-    (i : Fin (inclusion.obj X.obj ⊗ WithInitial.of A).card)
-    (hi : ¬i.val < X.obj.len + 1) :
-    ((tensorHomOf f.hom (𝟙 A)).toOrderHom i).val =
-      ((EndpointGluing.map f (𝟙 (BotPreserving.mk (A.len + 1)))).toOrderHom
-        (Fin.cast (congrArg card (tensorRight_gluing_obj_of A X)) i)).val := by
-  let j : Fin (A.len + 1) := ⟨i.val - (X.obj.len + 1), by
-    have hi' : i.val < X.obj.len + A.len + 1 + 1 := i.isLt
-    omega⟩
-  have he : i = (j.natAdd (X.obj.len + 1)).cast (Nat.succ_add X.obj.len _) := by
-    apply Fin.ext
-    dsimp [j]
+private theorem eqToHom_comp_gluing_map_of (A : SimplexCategory)
+    {X Y : TopPreserving} (f : X ⟶ Y) :
+    eqToHom (ordinalSumRightObj_eq_gluing_of A X) ≫
+        EndpointGluing.map f (𝟙 (BotPreserving.mk (A.len + 1))) =
+      tensorHomOf f.hom (𝟙 A) ≫ eqToHom (ordinalSumRightObj_eq_gluing_of A Y) := by
+  apply Hom.ext
+  apply OrderHom.ext
+  funext i
+  apply Fin.ext
+  obtain ⟨i, rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add X.obj.len (A.len + 1))).surjective i
+  induction i using Fin.addCases with
+  | left j =>
+    have h := congrArg (fun k ↦ (k.toOrderHom j).val)
+      (EndpointGluing.gluingInl_map f (𝟙 (BotPreserving.mk (A.len + 1))))
+    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+      gluingInl_apply] at h
+    have hi : (Fin.castOrderIso (congrArg (fun t : SimplexCategory ↦ t.len + 1)
+        (ordinalSumRightObj_eq_gluing_of A X))).toOrderEmbedding.toOrderHom
+          ((j.castAdd (A.len + 1)).cast (Nat.succ_add X.obj.len (A.len + 1))) =
+        (⟨j.val, by omega⟩ : Fin (X.obj.len + (A.len + 1) + 1)) := by
+      apply Fin.ext
+      simp [Fin.castOrderIso]
+    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+      _root_.SimplexCategory.eqToHom_toOrderHom, tensorHomOf_apply_castAdd]
+    rw [hi]
+    simp only [OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding,
+      Fin.castOrderIso_apply, Fin.val_cast, Fin.val_castAdd]
+    exact h
+  | right j =>
+    have h := congrArg (fun k ↦ (k.toOrderHom j.succ).val)
+      (EndpointGluing.gluingInr_map f (𝟙 (BotPreserving.mk (A.len + 1))))
+    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+      gluingInr_apply, Fin.val_mk, WideSubcategory.id_def, id_toOrderHom,
+      OrderHom.id_coe, id_eq, Fin.val_succ] at h
+    have hi : (Fin.castOrderIso (congrArg (fun t : SimplexCategory ↦ t.len + 1)
+        (ordinalSumRightObj_eq_gluing_of A X))).toOrderEmbedding.toOrderHom
+          ((j.natAdd (X.obj.len + 1)).cast (Nat.succ_add X.obj.len (A.len + 1))) =
+        (⟨X.obj.len + (j.val + 1), by omega⟩ : Fin (X.obj.len + (A.len + 1) + 1)) := by
+      apply Fin.ext
+      simp [Fin.castOrderIso]
+      omega
+    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+      _root_.SimplexCategory.eqToHom_toOrderHom, tensorHomOf_apply_natAdd, id_toOrderHom,
+      OrderHom.id_coe, id_eq]
+    rw [hi, h]
+    simp only [OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding,
+      Fin.castOrderIso_apply, Fin.val_cast, Fin.val_natAdd]
     omega
-  conv_lhs => rw [he, tensorHomOf_apply_natAdd]
-  have h := congrArg (fun k ↦ (k.toOrderHom j.succ).val)
-    (EndpointGluing.gluingInr_map f (𝟙 (BotPreserving.mk (A.len + 1))))
-  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-    gluingInr_apply, Fin.val_mk, WideSubcategory.id_def, id_toOrderHom,
-    OrderHom.id_coe, id_eq, Fin.val_succ] at h
-  have hc : Fin.cast (congrArg card (tensorRight_gluing_obj_of A X)) i =
-      (⟨X.obj.len + (j.val + 1), by
-        have hj := j.isLt
-        dsimp [j] at hj
-        omega⟩ : Fin (X.obj.len + (A.len + 1) + 1)) := by
-    apply Fin.ext
-    simp only [Fin.val_cast]
-    dsimp [j]
-    omega
-  -- Identify the casted index across the inclusion-endpoint wrapper.
-  erw [hc, h]
-  simp only [Fin.val_cast, Fin.val_natAdd, id_toOrderHom, OrderHom.id_coe, id_eq]
-  omega
 
 private theorem tensorRight_gluing_map_of (A : SimplexCategory)
     {X Y : TopPreserving} (f : X ⟶ Y) :
     ((wideSubcategoryInclusion preservesTop ⋙ inclusion) ⋙
         tensorRight (WithInitial.of A)).map f =
-      eqToHom (tensorRight_gluing_obj_of A X) ≫
+      eqToHom (tensorRight_gluing_obj (WithInitial.of A) X) ≫
         inclusion.map (EndpointGluing.map f (𝟙 (BotPreserving.mk (A.len + 1)))) ≫
-          eqToHom (tensorRight_gluing_obj_of A Y).symm := by
-  apply _root_.AugmentedSimplexCategory.hom_ext
-  -- Normalize the composite functor object to match `tensorRight_gluing_obj_of`.
-  change (toOrderHom (((wideSubcategoryInclusion preservesTop ⋙ inclusion) ⋙
-    tensorRight (WithInitial.of A)).map f) :
-      Fin (inclusion.obj X.obj ⊗ WithInitial.of A).card →o
-        Fin (inclusion.obj Y.obj ⊗ WithInitial.of A).card) =
-    toOrderHom (eqToHom (tensorRight_gluing_obj_of A X) ≫
-      inclusion.map (EndpointGluing.map f (𝟙 (BotPreserving.mk (A.len + 1)))) ≫
-        eqToHom (tensorRight_gluing_obj_of A Y).symm)
-  apply OrderHom.ext
-  funext i
-  apply Fin.ext
-  simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply]
-  -- Extended rewriting identifies the nonempty endpoint wrappers of the transports.
-  erw [toOrderHom_eqToHom, toOrderHom_eqToHom, toOrderHom_inclusion_map,
-    toOrderHom_of]
-  simp only [Fin.val_cast]
-  -- The tensor functor and the wide-subcategory inclusion hide their nonempty endpoints.
-  change ((tensorHomOf f.hom (𝟙 A)).toOrderHom i).val = _
-  by_cases hi : i.val < X.obj.len + 1
-  · let j : Fin (X.obj.len + 1) := ⟨i.val, hi⟩
-    have he : i = (j.castAdd (A.len + 1)).cast (Nat.succ_add X.obj.len _) :=
-      Fin.ext rfl
-    rw [he, tensorHomOf_apply_castAdd]
-    have h := congrArg (fun k ↦ (k.toOrderHom j).val)
-      (EndpointGluing.gluingInl_map f (𝟙 (BotPreserving.mk (A.len + 1))))
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
-      gluingInl_apply, Fin.val_mk] at h
-    exact h.symm
-  · -- Expose the glued map behind the inclusion wrapper to match `tensorRight_gluing_map_of_ge`.
-    change ((tensorHomOf f.hom (𝟙 A)).toOrderHom i).val =
-      ((EndpointGluing.map f (𝟙 (BotPreserving.mk (A.len + 1)))).toOrderHom
-        (Fin.cast _ i)).val
-    exact tensorRight_gluing_map_of_ge A f i hi
+          eqToHom (tensorRight_gluing_obj (WithInitial.of A) Y).symm := by
+  have hk' : ((wideSubcategoryInclusion preservesTop ⋙ inclusion) ⋙
+      tensorRight (WithInitial.of A)).map f ≍ inclusion.map (tensorHomOf f.hom (𝟙 A)) :=
+    heq_of_eq (inclusion_map_tensorRight_of A f.hom)
+  exact inclusion_map_eq_of_eqToHom_comp
+    (ordinalSumRightObj_eq_gluing_of A X) (ordinalSumRightObj_eq_gluing_of A Y)
+    (tensorRight_gluing_obj (WithInitial.of A) X)
+    (tensorRight_gluing_obj (WithInitial.of A) Y)
+    hk' (eqToHom_comp_gluing_map_of A f)
 
 /-- Right ordinal sum after forgetting top preservation is endpoint gluing
 with the bottom-adjoined ordinal. The fixed augmented ordinal may be empty. -/
@@ -239,26 +238,19 @@ theorem wideSubcategoryInclusion_preservesTop_comp_tensorRight_eq_gluing
   intro X Y f
   cases A with
   | star =>
-    apply _root_.AugmentedSimplexCategory.hom_ext
-    apply OrderHom.ext
-    funext i
-    have h := congrArg (fun k ↦ k.toOrderHom i)
-      (EndpointGluing.gluingInl_map f (𝟙 (BotPreserving.mk 0)))
-    simp only [gluingInl_mk_zero_right, comp_toOrderHom, OrderHom.comp_coe] at h
-    have hv := congrArg Fin.val h
-    simp only [_root_.SimplexCategory.eqToHom_toOrderHom,
-      OrderEmbedding.toOrderHom_coe] at hv
-    apply Fin.ext
-    simp only [toOrderHom_comp, OrderHom.comp_coe, Function.comp_apply]
-    -- The fixed block is empty; its tensor action is the identity.
-    erw [toOrderHom_eqToHom, toOrderHom_eqToHom, toOrderHom_inclusion_map]
-    simp only [Fin.val_cast]
-    simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map]
-    -- Unfold `toOrderHom` on `AugmentedSimplexCategory.inclusion.obj` to match `f.hom`.
-    erw [toOrderHom_of]
-    -- The empty tensor block acts identically on the underlying simplex map.
-    change (f.hom.toOrderHom i).val = _
-    exact hv.symm
-  | of A => exact tensorRight_gluing_map_of A f
+    have hg := EndpointGluing.gluingInl_map f (𝟙 (BotPreserving.mk 0))
+    simp only [gluingInl_mk_zero_right] at hg
+    have hk' : (tensorRight .star).map
+        ((wideSubcategoryInclusion preservesTop ⋙ inclusion).map f) ≍
+        inclusion.map f.hom :=
+      heq_of_eq (inclusion_map_tensorRight_star f.hom)
+    simp only [Functor.comp_map, Functor.prod'_map, Functor.id_map, Functor.const_obj_map,
+      EndpointGluing.functor_map]
+    exact inclusion_map_eq_of_eqToHom_comp rfl rfl (tensorRight_gluing_obj .star X)
+      (tensorRight_gluing_obj .star Y) hk' hg
+  | of A =>
+    simp only [Functor.comp_map, Functor.prod'_map, Functor.id_map, Functor.const_obj_map,
+      EndpointGluing.functor_map]
+    exact tensorRight_gluing_map_of A f
 
 end AugmentedSimplexCategory
