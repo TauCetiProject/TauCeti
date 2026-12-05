@@ -277,17 +277,16 @@ theorem hasSum_affine_mul_geometric_of_norm_lt_one {D : Type*} [NormedDivisionRi
     noncomm_ring
 
 /-- A power series whose coefficients are `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)` on
-the open unit ball of a normed field. -/
-theorem hasSum_mul_pow_of_eq_add_two {u : ℕ → K} {c z : K} (hz : ‖z‖ < 1)
-    (hu : ∀ n, u (n + 2) = c) :
+the open unit ball of a normed division ring. -/
+theorem hasSum_mul_pow_of_eq_add_two {D : Type*} [NormedDivisionRing D] {u : ℕ → D} {c z : D}
+    (hz : ‖z‖ < 1) (hu : ∀ n, u (n + 2) = c) :
     HasSum (fun s ↦ u s * z ^ s) (u 0 + u 1 * z + c * z ^ 2 / (1 - z)) := by
   rw [← hasSum_nat_add_iff' 2]
   convert (hasSum_geometric_of_norm_lt_one hz).mul_left (c * z ^ 2) using 1
   · funext n
-    rw [hu, pow_add]
-    ring
-  · simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    ring
+    rw [hu, mul_assoc, ← pow_add, add_comm]
+  · simp only [Finset.sum_range_succ, Finset.sum_range_zero, div_eq_mul_inv]
+    noncomm_ring
 
 /-- The geometric series with coefficient and exponent both shifted by one. -/
 theorem tsum_natCast_succ_mul_pow_succ (r : K) (hr : ‖r‖ < 1) :

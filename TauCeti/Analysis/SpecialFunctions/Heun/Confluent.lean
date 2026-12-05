@@ -276,7 +276,7 @@ private theorem exists_frobDefect_eq :
 private theorem hasSum_frobF {z : ℂ} (hz : ‖z‖ < 1) (hz0 : z ≠ 0) :
     HasSum (fun s ↦ frobF ε γ δ s * z ^ s) (z * (γ / z + δ / (z - 1) + ε)) := by
   have hz1 := sub_one_ne_zero_of_norm_lt_one hz
-  have hz1' : 1 - z ≠ 0 := fun h ↦ hz1 (by linear_combination -h)
+  have hz1' := one_sub_ne_zero_of_norm_lt_one hz
   convert hasSum_mul_pow_of_eq_add_two hz (u := frobF ε γ δ) (c := -δ) fun _ ↦ rfl using 1
   simp only [frobF]
   field_simp
@@ -286,7 +286,7 @@ private theorem hasSum_frobF {z : ℂ} (hz : ‖z‖ < 1) (hz0 : z ≠ 0) :
 private theorem hasSum_frobG {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun s ↦ frobG α q s * z ^ s) (z ^ 2 * ((α * z - q) / (z * (z - 1)))) := by
   have hz1 := sub_one_ne_zero_of_norm_lt_one hz
-  have hz1' : 1 - z ≠ 0 := fun h ↦ hz1 (by linear_combination -h)
+  have hz1' := one_sub_ne_zero_of_norm_lt_one hz
   convert hasSum_mul_pow_of_eq_add_two hz (u := frobG α q) (c := q - α) fun _ ↦ rfl using 1
   simp only [frobG]
   field_simp
