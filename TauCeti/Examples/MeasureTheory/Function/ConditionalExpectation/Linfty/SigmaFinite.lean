@@ -40,14 +40,16 @@ theorem eq_zero_of_integrable_bot {g : ℝ → ℝ} (hg : StronglyMeasurable[⊥
   have hc := (integrable_const_iff.1 hi)
   rw [isFiniteMeasure_iff, Real.volume_univ] at hc
   simp only [lt_self_iff_false, or_false] at hc
-  rw [hc]
-  rfl
+  ext
+  simp [hc]
 
 /-- **Nothing is determined.** For Lebesgue measure on `ℝ` and the trivial σ-algebra, every
 constant `c` satisfies the characterizing identity `∫ c g = ∫ 1 g` of the conditional expectation
-of `1`, for every integrable `g` measurable for the trivial σ-algebra. -/
-theorem integral_const_mul_eq_of_bot (c : ℝ) {g : ℝ → ℝ} (hg : StronglyMeasurable[⊥] g)
-    (hi : Integrable g) : ∫ x, c * g x = ∫ x, 1 * g x := by
-  simp [eq_zero_of_integrable_bot hg hi]
+of `1`, for every `g` measurable for the trivial σ-algebra: such a `g` is a constant, and the
+integral of a constant over `ℝ` is `0` (by convention when it is not integrable). -/
+theorem integral_const_mul_eq_of_bot (c : ℝ) {g : ℝ → ℝ} (hg : StronglyMeasurable[⊥] g) :
+    ∫ x, c * g x = ∫ x, 1 * g x := by
+  obtain ⟨k, rfl⟩ := stronglyMeasurable_bot_iff.1 hg
+  simp [Measure.real]
 
 end TauCeti.Examples
