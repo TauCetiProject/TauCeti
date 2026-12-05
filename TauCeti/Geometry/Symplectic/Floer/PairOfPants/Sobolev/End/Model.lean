@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Operator
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp

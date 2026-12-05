@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
@@ -89,14 +90,6 @@ namespace TauCeti.SymplecticForm
 open Floer ContinuousLinearMap
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-omit [FiniteDimensional ℝ V] in
-/-- A map `C¹` on `S` is `C¹` at the points `φ'_q(ζ)` of the end `q` with `ζ.1 > 0`. -/
-private theorem contDiffAt_positiveEndChart_of_contDiffOn {u : ℝ × ℝ → V}
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) {q : Puncture} {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    ContDiffAt ℝ 1 u (positiveEndChart q ζ) :=
-  hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-    (positiveEndChart_mem_thricePuncturedSphereReal hζ))
 
 /-- **The coefficient field on an end, in terms of the end datum.** At the point `φ'_q(ζ)` of the
 end `q` with `ζ.1 ≥ 2`, where the structures are `J_q(t)` and the perturbation is the pair-of-pants
@@ -618,17 +611,9 @@ private theorem exists_rightInverse_jetOperator_endModelRotation_comp (ω : Symp
   have hFv : MemLp (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) ∞ StripSobolev.stripMeasure :=
     memLp_top_of_bound hFc.aestronglyMeasurable Bv (.of_forall hvB)
-  refine ⟨hR.clm_comp ∞ hFv, Qv.comp (Lp.operatorMultiplication 2 (hRI.toLp _)), ?_⟩
-  rw [jetOperator_comp_eq_operatorMultiplication_comp hR hFv]
-  calc _ = (Lp.operatorMultiplication 2 (hR.toLp _)).comp
-        ((ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-          (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).comp Qv |>.comp
-          (Lp.operatorMultiplication 2 (hRI.toLp _))) := by
-        simp only [floerSobolevOperator_def, ContinuousLinearMap.comp_assoc]
-    _ = ContinuousLinearMap.id ℝ _ := by
-        rw [hQv, ContinuousLinearMap.id_comp]
-        exact Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id hRI hR
-          (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
+  exact ⟨hR.clm_comp ∞ hFv, _, jetOperator_comp_comp_operatorMultiplication_eq_id hR hRI hFv
+    (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
+    (by rwa [floerSobolevOperator_def] at hQv)⟩
 
 /-- **Exponential bounds on `[0, 1]` give uniform convergence.** If `U = u ∘ φ'_q` and `v`, of
 period one in `t`, converge to the orbit `x` in `C¹` at the exponential rate `κ > 0` on
