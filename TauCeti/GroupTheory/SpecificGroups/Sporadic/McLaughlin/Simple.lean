@@ -57,8 +57,10 @@ namespace TauCeti.Sporadic
 /-- The canonical 275-point permutation model of the McLaughlin group is simple. -/
 instance isSimpleGroup_McL : IsSimpleGroup McL := by
   have hgen := Subgroup.closure_pair_eq_top_of_eq_closure McL.a_mem McL.b_mem McL_def
-  have hpow : (⟨McL.a, McL.a_mem⟩ * ⟨McL.b, McL.b_mem⟩ : McL) ^ 11 = 1 :=
-    Subtype.ext (McL.orderOf_a_mul_b ▸ pow_orderOf_eq_one _)
+  have hpow : (⟨McL.a, McL.a_mem⟩ * ⟨McL.b, McL.b_mem⟩ : McL) ^ 11 = 1 := by
+    apply Subtype.ext
+    rw [Subgroup.coe_pow, Subgroup.coe_mul, Subgroup.coe_one, ← McL.orderOf_a_mul_b]
+    exact pow_orderOf_eq_one _
   exact isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card (X := Fin 275)
     Nat.prime_eleven (by simp) (by rw [card_McL]; norm_num) _ hpow
     (Subgroup.normalClosure_singleton_mul_eq_top _ _ hgen)
