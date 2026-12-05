@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
-public import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.DotProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
 public import TauCeti.Algebra.Lie.Orthogonal.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.Base
 
 /-!
-# Dyadic profiles and dual bases for definite Hermitian lattices
+# Dual bases for framed Hermitian spaces, and dyadic profiles in the definite case
 
-For a definite framed Hermitian space `V` over a CM field `E` and a full lattice `L`, the
+For a framed Hermitian space `V` over a CM field `E` — the dual-basis apparatus below
+needs no definiteness hypothesis on `V` — and, in the definite case, a full lattice `L`, the
 short-basis theorem (`exists_basis_traceCoords_sq_le_discr_relIndex`) supplies a basis of
 `E^n` by vectors of `L` whose trace lengths are bounded by a quantity depending only on
 `E`, the rank and the dual index `[Lᵛ : L ∩ Lᵛ]`. This file builds the two pieces of
@@ -31,8 +32,8 @@ reduction data that the finite-volume argument reads off such a basis.
 
 * The **dual basis**: the basis dual to a rational basis for the Gram form,
   `formDual`, obtained by inverting `Mᴴ * J` for a matrix `M` of basis vectors, with
-  the columns indexed by a finset optionally set to zero (`formDualOff`, through
-  `Finset.projectionOff` from `TauCeti/LinearAlgebra/Matrix/Diagonal.lean`). These
+  the columns indexed by a finset optionally set to zero (`formDualOff`, through the
+  diagonal matrix of the indicator of the complement of the finset). These
   facts hold for *every* basis and carry no integrality information about the
   lattice: for every basis `b` of `E^n`, `Mᴴ * J` has unit determinant
   (`isUnit_det_star_toMatrix_mul_gram`), so the dual vectors pair with the columns
@@ -40,7 +41,7 @@ reduction data that the finite-volume argument reads off such a basis.
   vectors lie in the Hermitian dual of the integral span of the columns
   (`dualVec_mem_gramDual_span`; for singular `Mᴴ * J` the inverse is zero). That span
   may be a proper sublattice of `L`, so this is weaker than membership in the dual
-  of `L`. The predicate `IsNondegenerateIsotropicOff` records the two conditions of
+  of `L`. The predicate `IsNondegenerateIsotropicOn` records the two conditions of
   the source's dual-basis package that are not automatic for the discarded finset
   — unit determinant, and isotropy of the columns indexed by it. The source's
   integrality and boundedness conditions (pairings and frames ranging in fixed
@@ -81,20 +82,21 @@ theorem formDual_def (M : Matrix ι ι E) : V.formDual M = (star M * V.gram)⁻�
   simp only [formDual]
 
 /-- The dual basis with the columns indexed by `t` set to zero: the product of the dual
-matrix with the projection off `t`. -/
+matrix with the diagonal matrix of the indicator of the complement of `t`. -/
 noncomputable def formDualOff (M : Matrix ι ι E) (t : Finset ι) : Matrix ι ι E :=
-  V.formDual M * Finset.projectionOff t
+  V.formDual M * Matrix.diagonal ((↑t : Set ι)ᶜ.indicator 1)
 
-/-- The defining equation of `formDualOff`: the dual matrix times the projection
-off `t`. -/
+/-- The defining equation of `formDualOff`: the dual matrix times the diagonal matrix
+of the indicator of the complement of `t`. -/
 theorem formDualOff_def (M : Matrix ι ι E) (t : Finset ι) :
-    V.formDualOff M t = V.formDual M * Finset.projectionOff t := by
+    V.formDualOff M t =
+      V.formDual M * Matrix.diagonal ((↑t : Set ι)ᶜ.indicator 1) := by
   simp only [formDualOff]
 
 @[simp]
 theorem formDualOff_apply (M : Matrix ι ι E) (t : Finset ι) (i j : ι) :
     V.formDualOff M t i j = if j ∈ t then 0 else V.formDual M i j := by
-  rw [formDualOff_def, Finset.projectionOff_def, Matrix.mul_diagonal]
+  rw [formDualOff_def, Matrix.mul_diagonal]
   by_cases hj : j ∈ t <;> simp [hj]
 
 /-- The `j`-th vector of the dual basis: the `j`-th column of the dual matrix. -/
@@ -112,23 +114,14 @@ theorem gramForm_col_dualVec (M : Matrix ι ι E) (hM : IsUnit (star M * V.gram)
     (i j : ι) :
     V.gramForm (fun k ↦ M k i) (V.dualVec M j) = if i = j then 1 else 0 := by
   have hW : star M * V.gram * V.formDual M = 1 := Matrix.mul_nonsing_inv _ hM
-  have hdv : V.dualVec M j = V.formDual M *ᵥ Pi.single j 1 := by
-    rw [Matrix.mulVec_single_one]
+  have hcol : (fun k ↦ M k i) = M.col i := by
     funext k
-    rw [dualVec_apply, Matrix.col_apply]
-  have hcol : V.gram *ᵥ V.dualVec M j = (V.gram * V.formDual M) *ᵥ Pi.single j 1 := by
-    rw [hdv, Matrix.mulVec_mulVec]
-  rw [gramForm_apply, hcol, Matrix.mulVec_single_one]
-  -- The `change` unfolds the dot product, the conjugate transpose applied to a
-  -- column, and `Matrix.col`; none of these has an apply lemma in the form the
-  -- sum below needs.
-  change (∑ a, star (M a i) * (V.gram * V.formDual M) a j) = if i = j then 1 else 0
-  calc (∑ a, star (M a i) * (V.gram * V.formDual M) a j)
-      = (star M * (V.gram * V.formDual M)) i j := by
-        conv_rhs => rw [Matrix.mul_apply]
-        exact Finset.sum_congr rfl fun a _ ↦ by rw [Matrix.star_apply]
-    _ = (star M * V.gram * V.formDual M) i j := by rw [Matrix.mul_assoc]
-    _ = if i = j then 1 else 0 := by rw [hW, Matrix.one_apply]
+    rw [Matrix.col_apply']
+  have hdv : V.dualVec M j = (V.formDual M).col j := by
+    funext k
+    rw [dualVec_apply, Matrix.col_apply']
+  rw [gramForm_apply, hcol, hdv, ← Matrix.conjTranspose_mul_mul_apply,
+    ← Matrix.star_eq_conjTranspose, hW, Matrix.one_apply]
 
 /-- The columns of the truncated dual matrix `formDualOff M t` pair with the
 columns of `M` to zero over the discarded indices `t` and to the Kronecker delta
@@ -162,7 +155,7 @@ private theorem dualVec_mem_gramDual_span_of_isUnit_det (M : Matrix ι ι E)
   induction hy using Submodule.span_induction with
   | mem y hy =>
     obtain ⟨i, rfl⟩ := hy
-    rw [← V.gramForm_star, V.gramForm_col_dualVec M hM i j]
+    rw [← V.star_gramForm, V.gramForm_col_dualVec M hM i j]
     by_cases h : i = j
     · simp only [h, ite_true, star_one]
       exact ⟨1, map_one _⟩
@@ -203,7 +196,7 @@ Gram pairings, the adelic frame and the finite part to range in fixed finite or
 compact sets. No such boundedness is asserted here: in rank one with Gram matrix
 `1`, the matrix `M = 1 / N` satisfies this predicate at `∅` while its dual vector is
 `N`, of arbitrary archimedean length. -/
-structure IsNondegenerateIsotropicOff (M : Matrix ι ι E) (t : Finset ι) : Prop where
+structure IsNondegenerateIsotropicOn (M : Matrix ι ι E) (t : Finset ι) : Prop where
   /-- `Mᴴ * J` has unit determinant, so the dual vectors pair with the columns of
   `M` to the Kronecker delta (`gramForm_col_dualVec`). -/
   unit_det : IsUnit (star M * V.gram).det
@@ -212,9 +205,9 @@ structure IsNondegenerateIsotropicOff (M : Matrix ι ι E) (t : Finset ι) : Pro
 
 /-- Any matrix with `Mᴴ * J` of unit determinant satisfies the predicate at the empty
 index set: no columns need to be discarded. -/
-theorem isNondegenerateIsotropicOff_empty (M : Matrix ι ι E)
+theorem isNondegenerateIsotropicOn_empty (M : Matrix ι ι E)
     (hM : IsUnit (star M * V.gram).det) :
-    V.IsNondegenerateIsotropicOff M ∅ :=
+    V.IsNondegenerateIsotropicOn M ∅ :=
   ⟨hM, fun i hi ↦ (Finset.notMem_empty i hi).elim⟩
 
 open scoped NumberField.AdeleRing in
@@ -224,7 +217,7 @@ whole first summand discarded: the columns indexed by `Sum.inl` are pairwise
 isotropic for the hyperbolic Gram matrix `JD p E`, whose `inl`/`inl` block
 vanishes, and `JD p E` has unit determinant (it is its own inverse). So, when
 `p` is nonempty, the predicate has content at a nonempty `t`, not only at `∅`
-as in `isNondegenerateIsotropicOff_empty`.
+as in `isNondegenerateIsotropicOn_empty`.
 
 The hypotheses `hc : star c * c = -1` and `hε : ε + star ε = 1` are exactly the
 inputs of `FramedHermitianSpace.hyperbolic`. Such a `c` is supplied by
@@ -232,9 +225,9 @@ inputs of `FramedHermitianSpace.hyperbolic`. Such a `c` is supplied by
 primitive fourth and a primitive seventh root of unity, and such an `ε` is
 supplied by `TauCeti.WeilData.traceOne`, from Weil data. The witness is
 therefore conditional on those existence hypotheses. -/
-theorem isNondegenerateIsotropicOff_hyperbolic_inl (p : Type*) [Fintype p] [DecidableEq p]
+theorem isNondegenerateIsotropicOn_hyperbolic_inl (p : Type*) [Fintype p] [DecidableEq p]
     {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 1) :
-    (FramedHermitianSpace.hyperbolic p hc hε).IsNondegenerateIsotropicOff 1
+    (FramedHermitianSpace.hyperbolic p hc hε).IsNondegenerateIsotropicOn 1
       (Finset.univ.image Sum.inl) := by
   refine ⟨?_, ?_⟩
   · rw [FramedHermitianSpace.gram_hyperbolic]
@@ -254,7 +247,7 @@ theorem isNondegenerateIsotropicOff_hyperbolic_inl (p : Type*) [Fintype p] [Deci
 
 /-- For every basis `b` of `E^n`, with `M` its matrix of columns, `Mᴴ * J` has unit
 determinant. So every basis has a dual basis for the Gram form
-(`gramForm_col_dualVec`), and it satisfies `IsNondegenerateIsotropicOff` at `∅`. -/
+(`gramForm_col_dualVec`), and it satisfies `IsNondegenerateIsotropicOn` at `∅`. -/
 theorem isUnit_det_star_toMatrix_mul_gram (b : Basis ι E (ι → E)) :
     IsUnit (star ((Pi.basisFun E ι).toMatrix b) * V.gram).det := by
   have hdetM : IsUnit ((Pi.basisFun E ι).toMatrix b).det := by
@@ -271,9 +264,10 @@ theorem isUnit_det_star_toMatrix_mul_gram (b : Basis ι E (ι → E)) :
 /-- **Short basis with dyadic profile.** A full lattice `L` in a definite Hermitian
 space has a basis `b` over `E` by vectors of `L` with squared trace length at most
 `shortBound V L`, together with a dyadic profile `x : ι → ℤ` trapping each vector
-length: `2 ^ (x i - 1) < ‖b i‖ ≤ 2 ^ (x i)`, so `2 ^ (-x i) * ‖b i‖ ∈ (1 / 2, 1]`, i.e.
-the rescaled archimedean coordinates have norm in `(1 / 2, 1]`, and
-`∑ i, x i ≤ k * ⌈log₂ √(2 * shortBound V L)⌉`.
+length: `2 ^ (x i - 1) < V.vectorLength (b i) ≤ 2 ^ (x i)`, so
+`2 ^ (-x i) * V.vectorLength (b i) ∈ (1 / 2, 1]`, i.e. the rescaled archimedean
+coordinates have norm in `(1 / 2, 1]`, and
+`∑ i, x i ≤ (Fintype.card ι) * ⌈log₂ √(2 * shortBound V L)⌉`.
 
 The dual basis of `b` needs no separate statement: it exists for every basis
 (`isUnit_det_star_toMatrix_mul_gram`, `gramForm_col_dualVec`). -/
@@ -324,7 +318,7 @@ theorem exists_short_basis_dyadicProfile
       have h := mul_le_mul_of_nonneg_left (hnorm' i) (Real.sqrt_nonneg 2)
       rw [← mul_assoc, Real.mul_self_sqrt zero_le_two] at h
       linarith
-    have hsum := Real.dyadicProfile_sum_le (fun i ↦ n i + 1)
+    have hsum := Real.sum_le_card_mul_ceil_logb_two_mul (fun i ↦ n i + 1)
       (fun i ↦ by simpa using (hx i).1) hv
     rwa [mul_div_cancel₀ _ two_ne_zero] at hsum
 
