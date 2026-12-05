@@ -297,66 +297,58 @@ section comparison
 
 variable {Y' : Type*} [TopologicalSpace Y']
 
+private def comparisonMap (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') : C(Y, Y') :=
+  S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
+    ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
+    S'.exteriorEmbedding_sphereExteriorBoundaryInclusion
+
+@[simp]
+private theorem comparisonMap_exteriorEmbedding (S : SphereSurgery hφ Y)
+    (S' : SphereSurgery hφ Y') (x : sphereExterior φ) :
+    comparisonMap S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x :=
+  S.desc_exteriorEmbedding _ _ _ x
+
+@[simp]
+private theorem comparisonMap_ballSphereEmbedding (S : SphereSurgery hφ Y)
+    (S' : SphereSurgery hφ Y') (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+    comparisonMap S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p :=
+  S.desc_ballSphereEmbedding _ _ _ p
+
 /-- Two surgeries along the same framed sphere are homeomorphic by the identity on the original
 exterior and replacement piece. -/
 def homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') : Y ≃ₜ Y' where
-  toFun := S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
-    ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
-    S'.exteriorEmbedding_sphereExteriorBoundaryInclusion
-  invFun := S'.desc ⟨S.exteriorEmbedding, S.isClosedEmbedding_exteriorEmbedding.continuous⟩
-    ⟨S.ballSphereEmbedding, S.isClosedEmbedding_ballSphereEmbedding.continuous⟩
-    S.exteriorEmbedding_sphereExteriorBoundaryInclusion
+  toFun := comparisonMap S S'
+  invFun := comparisonMap S' S
   left_inv y := by
-    let f := S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
-      ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
-      S'.exteriorEmbedding_sphereExteriorBoundaryInclusion
-    let g := S'.desc ⟨S.exteriorEmbedding, S.isClosedEmbedding_exteriorEmbedding.continuous⟩
-      ⟨S.ballSphereEmbedding, S.isClosedEmbedding_ballSphereEmbedding.continuous⟩
-      S.exteriorEmbedding_sphereExteriorBoundaryInclusion
     refine DFunLike.congr_fun
-      (S.hom_ext (f := g.comp f) (g := ContinuousMap.id Y) (fun x ↦ ?_) (fun p ↦ ?_)) y <;>
-      simp [f, g]
+      (S.hom_ext (f := (comparisonMap S' S).comp (comparisonMap S S'))
+        (g := ContinuousMap.id Y) (fun x ↦ ?_) (fun p ↦ ?_)) y <;> simp
   right_inv y := by
-    let f := S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
-      ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
-      S'.exteriorEmbedding_sphereExteriorBoundaryInclusion
-    let g := S'.desc ⟨S.exteriorEmbedding, S.isClosedEmbedding_exteriorEmbedding.continuous⟩
-      ⟨S.ballSphereEmbedding, S.isClosedEmbedding_ballSphereEmbedding.continuous⟩
-      S.exteriorEmbedding_sphereExteriorBoundaryInclusion
     refine DFunLike.congr_fun
-      (S'.hom_ext (f := f.comp g) (g := ContinuousMap.id Y') (fun x ↦ ?_) (fun p ↦ ?_)) y <;>
-      simp [f, g]
-  continuous_toFun := (S.desc _ _ _).continuous
-  continuous_invFun := (S'.desc _ _ _).continuous
+      (S'.hom_ext (f := (comparisonMap S S').comp (comparisonMap S' S))
+        (g := ContinuousMap.id Y') (fun x ↦ ?_) (fun p ↦ ?_)) y <;> simp
+  continuous_toFun := (comparisonMap S S').continuous
+  continuous_invFun := (comparisonMap S' S).continuous
+
+-- Expose the structure coercion once; evaluation proofs use the named continuous map.
+private theorem coe_homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') :
+    (homeomorph S S' : Y → Y') = comparisonMap S S' :=
+  rfl
 
 /-- The comparison retains the exterior point, with its original parametrization. -/
 @[simp]
 theorem homeomorph_exteriorEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
-    (x : sphereExterior φ) : homeomorph S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x :=
-  S.desc_exteriorEmbedding _ _ _ x
+    (x : sphereExterior φ) : homeomorph S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x := by
+  rw [coe_homeomorph]
+  exact comparisonMap_exteriorEmbedding S S' x
 
 /-- The comparison sends each replacement point to its counterpart in the other surgery. -/
 @[simp]
 theorem homeomorph_ballSphereEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
     (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
-    homeomorph S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p :=
-  S.desc_ballSphereEmbedding _ _ _ p
-
-/-- Reversing the two surgeries gives the inverse comparison. -/
-@[simp]
-theorem homeomorph_symm (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') :
-    (homeomorph S S').symm = homeomorph S' S := by
-  ext y
-  have h := S'.hom_ext
-    (f := (homeomorph S S').symm.toContinuousMap)
-    (g := (homeomorph S' S).toContinuousMap)
-    (fun x ↦ by
-      apply (homeomorph S S').injective
-      simp)
-    (fun p ↦ by
-      apply (homeomorph S S').injective
-      simp)
-  exact DFunLike.congr_fun h y
+    homeomorph S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p := by
+  rw [coe_homeomorph]
+  exact comparisonMap_ballSphereEmbedding S S' p
 
 /-- A homeomorphism agreeing with both whole-piece parametrizations is the comparison. -/
 theorem eq_homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') {e : Y ≃ₜ Y'}
@@ -367,6 +359,16 @@ theorem eq_homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') {e :
   have h := S.hom_ext (f := e.toContinuousMap) (g := (homeomorph S S').toContinuousMap)
     (fun x ↦ by simpa using hE x) (fun p ↦ by simpa using hB p)
   exact DFunLike.congr_fun h y
+
+/-- Reversing the two surgeries gives the inverse comparison. -/
+@[simp]
+theorem homeomorph_symm (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') :
+    (homeomorph S S').symm = homeomorph S' S := by
+  apply eq_homeomorph S' S
+  all_goals
+    intro p
+    apply (homeomorph S S').injective
+    simp
 
 /-- Comparing a surgery with itself is the identity on the entire result. -/
 @[simp]
