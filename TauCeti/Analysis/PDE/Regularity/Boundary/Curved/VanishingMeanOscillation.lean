@@ -16,6 +16,7 @@ import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ehrling
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
+import TauCeti.Analysis.Sobolev.W1p.Shear
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
@@ -175,14 +176,14 @@ private theorem exists_eqOn_pullbackPrincipal_and_forall_setAverage_le (hν : �
   have hK1 : (0 : ℝ) < 1 + K := by positivity
   have hmp := measurePreserving_shearAlong (ν := ν) volume hγ.continuous.measurable hγν
   obtain ⟨b, hbeq, hbm, hbbd, hbA⟩ := exists_eqOn_pullbackPrincipal_and_norm_sub_le hν.le hγ hγν hK
-    (Ω := ⊤) (H := ⊤) (by simp) (by simpa using hmp) ha.restrict (fun x _ => hbd x)
+    (Ω := univ) (H := univ) (subset_univ _) (by simpa using hmp) ha.restrict (fun x _ => hbd x)
     measurableSet_ball hδ hγs
   refine ⟨b, hbeq, by simpa using hbm, fun y => hbbd y (by simp), fun c r hr hrr₀ => ?_⟩
   -- Freeze `a` on the ball about `Φ c` of radius `(1 + K) r ≤ r₀`, which contains `Φ(B(c, r))`.
   obtain ⟨A, hA, havg⟩ := hosc (shearAlong γ ν c) ((1 + K) * r) (by positivity)
     (by rwa [le_div_iff₀ hK1, mul_comm] at hrr₀)
   obtain ⟨hA', havg'⟩ := uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong hν.le
-    hγ hγν hK (Ω := univ) (H := univ) (δ := δ) preimage_univ MeasurableSet.univ ha.restrict
+    hγ hγν hK (Ω := univ) (H := univ) (δ := δ) preimage_univ.ge MeasurableSet.univ ha.restrict
     (fun x _ => hbd x) hbA hr
     (by rw [inter_univ]; linarith [measureReal_nonneg (μ := volume) (s := ball c r)]) hA
     (by rw [inter_univ]; exact havg)
@@ -212,8 +213,8 @@ private theorem memLp_value_and_memLp_gradient_of_shearAlong (hν : ‖ν‖ = 1
     (by
       filter_upwards [ae_restrict_of_ae_restrict_of_subset ht hv_val] with y hy
       rw [hy, one_mul])
-  obtain ⟨hgp', -⟩ := memLp_gradient_and_eLpNorm_le_of_shearAlong hν.le hγ hγν hK hS ht htS hv_grad
-    hgp
+  obtain ⟨hgp', -⟩ := W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong hν.le hγ hγν hK hS ht htS
+    hv_grad hgp
   exact ⟨hvp', hgp'⟩
 
 /-- **The flattened local problem.** Let `u ∈ H¹(Ω)` solve `-div(a ∇u) = -div G` weakly in `Ω`,

@@ -38,8 +38,10 @@ This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.contDiff_shearAlong`), its derivative is `id + Dγ(y) ν`
 (`TauCeti.hasFDerivAt_shearAlong`), of norm at most `1 + ‖Dγ(y)‖` when `‖ν‖ ≤ 1`
 (`TauCeti.norm_fderiv_shearAlong_le`), and on a complete inner product space so is its adjoint
-(`TauCeti.norm_adjoint_fderiv_shearAlong_apply_le`). When `Dγ(y) ν = 0`, for instance when `γ` is
-invariant along `ν`, this derivative is a transvection, of Jacobian determinant one
+(`TauCeti.norm_adjoint_fderiv_shearAlong_apply_le`), with the converse lower bound
+`TauCeti.norm_le_mul_norm_adjoint_fderiv_shearAlong_apply` when `Dγ(y) ν = 0`. When `Dγ(y) ν = 0`,
+for instance when `γ` is invariant along `ν`, this derivative is a transvection, of Jacobian
+determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
 and invariant along `ν`). The derivative is Lipschitz with the constant of `Dγ`
 (`TauCeti.lipschitzWith_fderiv_shearAlong`), which makes the shear a `C^{1,1}` chart when `γ` is
@@ -470,6 +472,23 @@ theorem norm_adjoint_fderiv_shearAlong_apply_le (hν : ‖ν‖ ≤ 1) {K : ℝ�
     ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ ≤ (1 + K) * ‖w‖ :=
   ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
     (norm_fderiv_shearAlong_le hν hγ hK)) _
+
+/-- Conversely, if `Dγ(y) ν = 0` (for instance when `γ` is invariant along `ν`), `‖Dγ(y)‖ ≤ K` and
+`‖ν‖ ≤ 1`, then `‖w‖ ≤ (1 + K) ‖(DΦ(y))* w‖`, since `id - Dγ(y) ν` inverts `DΦ(y) = id + Dγ(y) ν`.
+-/
+theorem norm_le_mul_norm_adjoint_fderiv_shearAlong_apply (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : E}
+    (hγ : DifferentiableAt ℝ γ y) (hγν : fderiv ℝ γ y ν = 0) (hK : ‖fderiv ℝ γ y‖ ≤ K) (w : E) :
+    ‖w‖ ≤ (1 + K) * ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ := by
+  set T := ContinuousLinearMap.id ℝ E + (-fderiv ℝ γ y).smulRight ν
+  have hcomp : fderiv ℝ (shearAlong γ ν) y ∘L T = ContinuousLinearMap.id ℝ E := by
+    ext z
+    simp [T, fderiv_shearAlong hγ, hγν]
+  calc ‖w‖ = ‖T.adjoint ((fderiv ℝ (shearAlong γ ν) y).adjoint w)‖ := by
+        rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_comp, hcomp,
+          ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply]
+    _ ≤ (1 + K) * ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ :=
+        ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
+          (norm_id_add_smulRight_le hν (by rwa [norm_neg]))) _
 
 end Adjoint
 

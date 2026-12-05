@@ -10,8 +10,10 @@ public import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp.Coefficients
 import TauCeti.Analysis.Sobolev.W1p.Localization
+import TauCeti.Analysis.Sobolev.W1p.Shear
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -35,9 +37,8 @@ This file collects the Sobolev and weak-solution transfer lemmas shared by the c
   estimate to the region above a differentiable graph.
 * `TauCeti.PDE.exists_w1p0_value_ae_eq_mul_of_shearAlong`: preserves local zero boundary values on
   a ball around a graph point under flattening.
-* `TauCeti.PDE.eLpNorm_gradient_inter_ball_le_of_shearAlong` and
-  `TauCeti.PDE.memLp_gradient_and_eLpNorm_le_of_shearAlong`: carry `L^q` gradient norms back and
-  forth through the shear on local ball intersections.
+* `TauCeti.PDE.eLpNorm_gradient_inter_ball_le_of_shearAlong`: carries `L^q` gradient norms back
+  through the shear on local ball intersections.
 * `TauCeti.PDE.exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong`: constructs the
   flattened local weak solution `v ∈ H¹(U')` together with measurability of `a'` and `Lᵖ`/`L²`
   bounds for `G'` and `∇v`.
@@ -149,42 +150,6 @@ private theorem energyFormH1_pullbackPrincipal_shearAlong_eq (hν : ‖ν‖ ≤
   rw [hvw]
   exact hv'eq a G hu w
 
-/-- **Gradients under the shear.** If `∇v = DΦ* (∇u ∘ Φ)` for the shear `Φ = shearAlong γ ν`,
-then `‖∇u ∘ Φ‖ ≤ (1 + K) ‖∇v‖` pointwise, since `DΨ(Φ ·)* ∘ DΦ* = id` for the inverse shear `Ψ`. -/
-private theorem norm_gradient_comp_shearAlong_le (hν : ‖ν‖ ≤ 1) (hγ : Differentiable ℝ γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {g h : E → E} {y : E}
-    (hy : h y = (fderiv ℝ (shearAlong γ ν) y).adjoint (g (shearAlong γ ν y))) :
-    ‖g (shearAlong γ ν y)‖ ≤ (1 + K) * ‖h y‖ := by
-  calc ‖g (shearAlong γ ν y)‖ =
-        ‖(fderiv ℝ (shearAlong (-γ) ν) (shearAlong γ ν y)).adjoint
-          ((fderiv ℝ (shearAlong γ ν) y).adjoint (g (shearAlong γ ν y)))‖ := by
-        rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_comp,
-          fderiv_comp_fderiv_shearAlong_neg hγν (hγ _) (hγ _), ContinuousLinearMap.adjoint_id,
-          ContinuousLinearMap.id_apply]
-    _ ≤ (1 + K) * ‖h y‖ := by
-        rw [hy]
-        exact ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
-          (norm_fderiv_shearAlong_neg_le hν (hγ _) (hK _))) _
-
-/-- **Gradients in `Lᵖ` under the shear.** If `h = DΦ* (g ∘ Φ)` for the shear `Φ = shearAlong γ ν`
-and `g ∈ Lᵖ`, then `h ∈ Lᵖ` and `‖g‖_{Lᵖ} ≤ (1 + K) ‖h‖_{Lᵖ}`, since `Φ` preserves volume. -/
-private theorem memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong (hν : ‖ν‖ ≤ 1)
-    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {g h : E → E} {p : ℝ≥0∞} (hh : AEStronglyMeasurable h volume)
-    (hgh : ∀ᵐ y, h y = (fderiv ℝ (shearAlong γ ν) y).adjoint (g (shearAlong γ ν y)))
-    (hg : MemLp g p volume) :
-    MemLp h p volume ∧ eLpNorm g p volume ≤ ENNReal.ofReal (1 + K) * eLpNorm h p volume := by
-  have h₁ := memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong hγ.continuous.measurable
-    hγν MeasurableSet.univ (subset_univ _) (hg.restrict univ) (hh.restrict (s := univ))
-    (ae_restrict_of_ae (hgh.mono fun y hy => by
-      rw [hy]
-      exact norm_adjoint_fderiv_shearAlong_apply_le hν (hγ y) (hK y) _))
-  have h₂ := eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le hγ.continuous.measurable hγν
-    MeasurableSet.univ (subset_univ _) (hg.aestronglyMeasurable.restrict (s := univ))
-    (ae_restrict_of_ae (hgh.mono fun y hy => norm_gradient_comp_shearAlong_le hν hγ hγν hK hy)) p
-  rw [Measure.restrict_univ] at h₁ h₂
-  exact ⟨h₁.1, h₂⟩
-
 /-- **Divergence data under the shear.** For the shear `Φ = shearAlong γ ν` carrying `H` onto `Ω`,
 the transformed datum `G' = DΨ(Φ ·) (G ∘ Φ)` lies in `L^q(H)` when `G ∈ L^q(Ω)`, with
 `‖G'‖_{L^q(H)} ≤ (1 + K) ‖G‖_{L^q(Ω)}`. -/
@@ -261,8 +226,7 @@ theorem eLpNorm_gradient_le_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Differenti
   have hvs : ∀ᵐ y, y ∉ shearAlong γ ν ⁻¹' s → W1p.gradient v y = 0 := by
     filter_upwards [hv_grad, hmp.quasiMeasurePreserving.ae hus] with y h1 h2 hy
     rw [h1, h2 hy, map_zero]
-  obtain ⟨hvp, hgv⟩ := memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong hν.le hγ hγν hK
-    (by simpa using Lp.aestronglyMeasurable (W1p.gradient v)) hv_grad hgp
+  obtain ⟨hvp, hgv⟩ := memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong hν.le hγ hγν hK hv_grad hgp
   obtain ⟨hG'p, hG'⟩ := memLp_pullbackDrift_shearAlong_and_eLpNorm_le hν.le hγ hγν hK hpre hmpH hGp
   -- `v` solves the flattened equation with `b`, which agrees with the transformed coefficient
   -- where `∇v` does not vanish.
@@ -415,28 +379,10 @@ theorem eLpNorm_gradient_inter_ball_le_of_shearAlong (hν : ‖ν‖ ≤ 1)
     ((Lp.aestronglyMeasurable (W1p.gradient u)).mono_measure
       (Measure.restrict_mono inter_subset_left le_rfl))
     (ae_restrict_of_ae_restrict_of_subset inter_subset_left
-      (hv.mono fun _ hy => norm_gradient_comp_shearAlong_le hν hγ hγν hK hy)) q
-
-/-- **The flattened gradient in `L^q`.** If `v ∈ H¹(U')` has gradient `DΦ* (∇u ∘ Φ)` on `U'`,
-for the shear `Φ = shearAlong γ ν` by a function with `‖Dγ‖ ≤ K`, and `∇u ∈ L^q(S)`, then
-`∇v ∈ L^q(t)` and `‖∇v‖_{L^q(t)} ≤ (1 + K) ‖∇u‖_{L^q(S)}` for every `t ⊆ U' ∩ Φ⁻¹(S)`, since
-`‖DΦ*‖ ≤ 1 + K` and `Φ` preserves volume. -/
-theorem memLp_gradient_and_eLpNorm_le_of_shearAlong (hν : ‖ν‖ ≤ 1) (hγ : Differentiable ℝ γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E}
-    {S t : Set E} (hS : MeasurableSet S) (htU' : t ⊆ U') (htS : t ⊆ shearAlong γ ν ⁻¹' S)
-    {u : W1p volume Ω 2} {v : W1p volume U' 2}
-    (hv : ∀ᵐ y ∂volume.restrict U', W1p.gradient v y =
-      (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient u (shearAlong γ ν y))) {q : ℝ≥0∞}
-    (hu : MemLp (W1p.gradient u) q (volume.restrict S)) :
-    MemLp (W1p.gradient v) q (volume.restrict t) ∧
-      eLpNorm (W1p.gradient v) q (volume.restrict t) ≤
-        ENNReal.ofReal (1 + K) * eLpNorm (W1p.gradient u) q (volume.restrict S) :=
-  memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong hγ.continuous.measurable hγν hS htS
-    hu ((Lp.aestronglyMeasurable (W1p.gradient v)).mono_measure
-      (Measure.restrict_mono htU' le_rfl)) (by
-      filter_upwards [ae_restrict_of_ae_restrict_of_subset htU' hv] with y hy
-      rw [hy]
-      exact norm_adjoint_fderiv_shearAlong_apply_le hν (hγ y) (hK y) _)
+      (hv.mono fun y hy => by
+        rw [hy]
+        exact norm_le_mul_norm_adjoint_fderiv_shearAlong_apply hν (hγ y)
+          (fderiv_apply_eq_zero_of_forall_periodic_smul (fun t z => hγν z t) y) (hK y) _)) q
 
 /-- **The flattened local data.** Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with
 `a` measurable and bounded on `S = Ω ∩ B(x₀, ρ)` and `G ∈ Lᵖ(S)`, `p ≥ 2`. For the shear
@@ -479,7 +425,7 @@ theorem exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong (hν : ‖ν
   have hS : MeasurableSet ((Ω : Set E) ∩ ball x₀ ρ) := U.isOpen.measurableSet
   have hmono : volume.restrict t ≤ volume.restrict U' := Measure.restrict_mono ht le_rfl
   -- `‖∇v‖_{L²(t)} ≤ (1 + K) ‖∇u‖_{L²(S)}`, since `‖DΦ‖ ≤ 1 + K`.
-  have hgv := memLp_gradient_and_eLpNorm_le_of_shearAlong hν hγ hγν hK hS ht (hU' ▸ ht) hv_grad
+  have hgv := W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong hν hγ hγν hK hS ht (hU' ▸ ht) hv_grad
     ((Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono inter_subset_left le_rfl))
   obtain ⟨hG'p, hG'⟩ := memLp_pullbackDrift_shearAlong_and_eLpNorm_le hν hγ hγν hK
     (Ω := U) (H := U') hU'.symm hmp hGp
