@@ -76,14 +76,14 @@ theorem maslovPhase_pi {L L' : ι → Submodule ℝ E}
       (Submodule.pi Set.univ L).map ((P : (ι → E) →ₗ[ℂ] (ι → E)).restrictScalars ℝ) := by
     have h : (P : (ι → E) →ₗ[ℂ] (ι → E)).restrictScalars ℝ =
         LinearMap.piMap fun i => (A i : E →ₗ[ℂ] E).restrictScalars ℝ :=
-      LinearMap.ext fun x => funext fun i => by simp [P]
+      congrArg (LinearMap.restrictScalars ℝ) (LinearEquiv.toLinearMap_piCongrRight A)
     rw [h, LinearMap.piMap_map_pi]
     exact congrArg _ (funext fun i => (hA i).symm)
   -- The determinant of the block diagonal is the product of the block determinants.
   have hdet : LinearMap.det (P : (ι → E) →ₗ[ℂ] (ι → E)) =
       ∏ i, LinearMap.det (A i : E →ₗ[ℂ] E) := by
     rw [← LinearMap.det_pi]
-    exact congrArg _ (LinearMap.ext fun x => funext fun i => by simp [P])
+    exact congrArg _ (LinearEquiv.toLinearMap_piCongrRight A)
   rw [hP.maslovPhase_congr (isMaximalTotallyReal_pi hL') (hP.map_linearEquiv P) hsub,
     hP.maslovPhase_map, hdet, map_prod, ← Finset.prod_div_distrib]
   refine Finset.prod_congr rfl fun i _ => ?_
@@ -105,7 +105,7 @@ noncomputable def pi (Λ : ι → TotallyRealLoop E) : TotallyRealLoop (ι → E
   exists_frame := by
     classical
     choose L hL A hAc hA using fun i => (Λ i).exists_frame
-    refine ⟨Submodule.pi Set.univ L, isMaximalTotallyReal_pi hL,
+    refine ⟨Submodule.pi Set.univ L, IsMaximalTotallyReal.isMaximalTotallyReal_pi hL,
       fun t => ContinuousLinearEquiv.piCongrRight fun i => A i t, ?_, fun t => ?_⟩
     · -- The block diagonal frame is the sum of its blocks, each continuous in `t`.
       have h : (fun t => (ContinuousLinearEquiv.piCongrRight (fun i => A i t) :
@@ -120,7 +120,8 @@ noncomputable def pi (Λ : ι → TotallyRealLoop E) : TotallyRealLoop (ι → E
     · have h : ((ContinuousLinearEquiv.piCongrRight fun i => A i t).toLinearEquiv :
           (ι → E) →ₗ[ℂ] (ι → E)).restrictScalars ℝ =
           LinearMap.piMap fun i => ((A i t).toLinearEquiv : E →ₗ[ℂ] E).restrictScalars ℝ :=
-        LinearMap.ext fun x => funext fun i => by simp
+        congrArg (LinearMap.restrictScalars ℝ)
+          (LinearEquiv.toLinearMap_piCongrRight fun i => (A i t).toLinearEquiv)
       rw [h, LinearMap.piMap_map_pi]
       exact congrArg _ (funext fun i => hA i t)
   toFun_zero_eq_toFun_one :=

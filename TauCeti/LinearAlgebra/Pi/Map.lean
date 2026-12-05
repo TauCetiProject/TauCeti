@@ -26,6 +26,11 @@ for any index type. In particular a finite family of maps with finite kernels an
 coordinatewise map with finite kernel and cokernel, and when these are free their ranks add
 (`LinearMap.finrank_ker_piMap`, `LinearMap.finrank_quotient_range_piMap`).
 
+A family of linear equivalences assembled coordinatewise is the coordinatewise map of the family
+(`LinearEquiv.toLinearMap_piCongrRight`), and multiplication by a scalar on the product is the
+coordinatewise map of the multiplications on the factors
+(`LinearMap.lsmul_restrictScalars_piMap`).
+
 These are the finite-family analogues of the kernel and cokernel of a direct sum
 `LinearMap.prodMap`, and they compute the determinant line of a coordinatewise map of Fredholm
 operators.
@@ -86,6 +91,13 @@ theorem piMap_map_pi (p : ∀ i, Submodule R (M i)) :
   SetLike.coe_injective <| by
     simpa only [Submodule.map_coe, coe_piMap, Submodule.coe_pi] using
       Set.piMap_image_univ_pi (fun i ↦ ⇑(f i)) fun i ↦ (p i : Set (M i))
+
+/-- A family of linear equivalences, assembled coordinatewise into `LinearEquiv.piCongrRight` and
+read as a linear map, is the coordinatewise map of the family. -/
+theorem _root_.LinearEquiv.toLinearMap_piCongrRight (e : ∀ i, M i ≃ₗ[R] N i) :
+    (LinearEquiv.piCongrRight e : (∀ i, M i) →ₗ[R] ∀ i, N i) =
+      piMap fun i ↦ (e i : M i →ₗ[R] N i) :=
+  (rfl)
 
 /-- The kernel of a coordinatewise map is the product of the kernels. -/
 @[simp]
@@ -211,5 +223,20 @@ theorem finrank_quotient_range_piMap [Fintype ι] [StrongRankCondition R]
   rw [(cokerPiMapEquiv f).finrank_eq, Module.finrank_pi_fintype]
 
 end Ring
+
+section Lsmul
+
+variable {R S : Type*} [Semiring R] [CommSemiring S] [SMul R S] {ι : Type*} {M : ι → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Module S (M i)]
+  [∀ i, IsScalarTower R S (M i)]
+
+/-- **Multiplication by a scalar on a product of a family of modules is carried out
+coordinatewise.** Read as an `R`-linear map, multiplication by `c : S` on `∀ i, M i` is the
+coordinatewise map of the multiplications by `c` on the factors. -/
+theorem lsmul_restrictScalars_piMap (c : S) :
+    (lsmul S (∀ i, M i) c).restrictScalars R = piMap fun i ↦ (lsmul S (M i) c).restrictScalars R :=
+  (rfl)
+
+end Lsmul
 
 end LinearMap

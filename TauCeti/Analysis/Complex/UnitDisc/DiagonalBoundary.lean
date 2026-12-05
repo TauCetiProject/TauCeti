@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Complex.UnitDisc.AdjointBoundary
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Pi
-import TauCeti.Analysis.Complex.FixedLine
 
 /-!
 # The disc problem with a diagonal boundary condition in higher rank
@@ -70,9 +69,8 @@ vanishes. For `(ℂ², ℝ ⊕ e^{iθ}ℝ)` the kernel has dimension `1 + 3 = 4 
 * `TauCeti.mem_unitDiscCauchyRiemannKernelPi_zero_iff`,
   `TauCeti.finrank_unitDiscCauchyRiemannKernelPi_zero`: for `k = 0` the kernel is the real
   constants, of dimension `n`.
-* `TauCeti.TotallyRealLoop.mem_rotationZPow_span_one_iff`,
-  `TauCeti.mem_diagonalBoundaryLoop_iff`: the rotating lines and the diagonal boundary loop at
-  `e^{2πit}` are the boundary conditions `v = e^{2πit} ^ k * conj v`, coordinatewise.
+* `TauCeti.mem_diagonalBoundaryLoop_iff`: the diagonal boundary loop at `e^{2πit}` is the
+  boundary condition `v i = e^{2πit} ^ k i * conj (v i)`, coordinatewise.
 * `TauCeti.maslovIndex_diagonalBoundaryLoop`: the boundary loop has Maslov index `∑ i, k i`.
 * `TauCeti.finrank_unitDiscCauchyRiemannKernelPi_zero_two`: for `(ℂ², ℝ ⊕ e^{iθ}ℝ)` the kernel
   has dimension `2 + μ`.
@@ -277,30 +275,6 @@ theorem finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelP
   exact Finset.sum_congr rfl fun i _ => by push_cast; omega
 
 /-! ### The boundary loop and its Maslov index -/
-
-namespace TotallyRealLoop
-
-/-- At the point `e^{2πit}` of the unit circle, the `k`-fold half-turn of the real line is the line
-`{v | v = e^{2πit} ^ k * conj v}` of the rotating-line boundary condition. -/
-theorem mem_rotationZPow_span_one_iff (k : ℤ) (t : unitInterval) {v : ℂ} :
-    v ∈ rotationZPow isMaximalTotallyReal_span_one k t ↔
-      v = exp (2 * Real.pi * t * Complex.I) ^ k * conj v := by
-  set r := exp ((Real.pi * k * t : ℝ) * Complex.I)
-  have hrr : r * r = exp (2 * Real.pi * t * Complex.I) ^ k := by
-    rw [← Complex.exp_add, ← Complex.exp_intCast_mul]
-    congr 1
-    push_cast
-    ring
-  rw [← hrr, eq_mul_mul_conj_iff_exists_mul_ofReal (Complex.norm_exp_ofReal_mul_I _),
-    rotationZPow_apply, Submodule.mem_map]
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy
-    exact ⟨a, by simp [mul_comm]⟩
-  · rintro ⟨a, rfl⟩
-    exact ⟨(a : ℂ), Submodule.mem_span_singleton.2 ⟨a, by simp⟩, by simp [mul_comm]⟩
-
-end TotallyRealLoop
 
 /-- The **diagonal boundary loop** `θ ↦ ⊕ᵢ e^{i kᵢ θ/2} ℝ` of maximal totally real subspaces of
 `ι → ℂ`, parametrized by `θ = 2πt` for `t ∈ [0, 1]`: the product of the `kᵢ`-fold half-turns of
