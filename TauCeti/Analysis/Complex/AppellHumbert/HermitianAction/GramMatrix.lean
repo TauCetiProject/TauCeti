@@ -17,6 +17,7 @@ and let `b : Basis ι ℂ V` be a `ℂ`-basis of `V`. For each `a : R`, the Gram
 ## Main results
 
 * `TauCeti.IsHermitianAction.gramMatrix`: the matrix `(B (b i) (F a (b j)))_{i, j}`.
+* `TauCeti.IsHermitianAction.posDef_gramMatrix_one`: `gramMatrix F B b 1` is positive definite.
 * `TauCeti.IsHermitianAction.gramMatrix_conjTranspose`:
   `(gramMatrix F B b a)ᴴ = gramMatrix F B b (star a)`.
 * `TauCeti.IsHermitianAction.star_dotProduct_mulVec_gramMatrix`: quadratic form evaluation
@@ -57,6 +58,26 @@ theorem gramMatrix_apply {ι : Type*} (F : R →+* (V →L[ℂ] V)) (B : V →L[
     (b : Basis ι ℂ V) (a : R) (i j : ι) :
     gramMatrix F B b a i j = B (b i) (F a (b j)) :=
   (rfl)
+
+/-- `gramMatrix F B b` sends `0` to the zero matrix. -/
+@[simp]
+theorem gramMatrix_zero {ι : Type*} (F : R →+* (V →L[ℂ] V)) (B : V →L[ℝ] V →L[ℂ] ℂ)
+    (b : Basis ι ℂ V) : gramMatrix F B b 0 = 0 := by
+  ext i j; simp [gramMatrix_apply]
+
+/-- `gramMatrix F B b` is additive in the ring element. -/
+@[simp]
+theorem gramMatrix_add {ι : Type*} (F : R →+* (V →L[ℂ] V)) (B : V →L[ℝ] V →L[ℂ] ℂ)
+    (b : Basis ι ℂ V) (a₁ a₂ : R) :
+    gramMatrix F B b (a₁ + a₂) = gramMatrix F B b a₁ + gramMatrix F B b a₂ := by
+  ext i j; simp [gramMatrix_apply]
+
+/-- `gramMatrix F B b` commutes with subtraction of ring elements. -/
+@[simp]
+theorem gramMatrix_sub {ι : Type*} (F : R →+* (V →L[ℂ] V)) (B : V →L[ℝ] V →L[ℂ] ℂ)
+    (b : Basis ι ℂ V) (a₁ a₂ : R) :
+    gramMatrix F B b (a₁ - a₂) = gramMatrix F B b a₁ - gramMatrix F B b a₂ := by
+  ext i j; simp [gramMatrix_apply]
 
 /-- Negating the ring element negates `gramMatrix F B b`. -/
 @[simp]
@@ -102,37 +123,44 @@ theorem star_dotProduct_mulVec_gramMatrix {ι : Type*} [Fintype ι] (b : Basis �
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hsmul : B (x i • b i) (F a (x j • b j)) = conj (x i) * (B (b i) (F a (b j)) * x j) := by
-    rw [(F a).map_smul, (B (x i • b i)).map_smul, smul_eq_mul, ← h.conj_apply,
-      (B (F a (b j))).map_smul, smul_eq_mul, map_mul, h.conj_apply]; ring
-  rw [hsmul]
+  simp [h.apply_smul_left, mul_comm]
 
-private theorem apply_self_pos {u : V} (hu : u ≠ 0) : (0 : ℂ) < B u u := by
-  have him : (B u u).im = 0 := by
-    have h0 := congrArg Complex.im (h.conj_apply u u)
-    simp only [conj_im] at h0; linarith
-  exact Complex.lt_def.mpr ⟨h.re_apply_self_pos hu, him.symm⟩
+/-- For self-adjoint `a`, `gramMatrix F B b a` is Hermitian. -/
+theorem isHermitian_gramMatrix {ι : Type*} (b : Basis ι ℂ V) {a : R} (ha : IsSelfAdjoint a) :
+    (gramMatrix F B b a).IsHermitian := by
+  rw [Matrix.IsHermitian, h.gramMatrix_conjTranspose, ha.star_eq]
 
-/-- For a Hermitian action on a finite-dimensional complex space,
-`conj (det (F (star c))) = det (F c)`. -/
-theorem conj_det_star_eq_det [FiniteDimensional ℂ V] (c : R) :
-    conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) = LinearMap.det (F c : V →ₗ[ℂ] V) := by
-  let b : Basis (Fin (Module.finrank ℂ V)) ℂ V := Module.finBasis ℂ V
-  have hpos1 : (gramMatrix F B b 1).PosDef := Matrix.PosDef.of_dotProduct_mulVec_pos
-    (by rw [Matrix.IsHermitian, h.gramMatrix_conjTranspose, star_one]) fun x hx ↦ by
+/-- The Gram matrix `gramMatrix F B b 1` of `B` itself is positive definite. -/
+theorem posDef_gramMatrix_one {ι : Type*} [Finite ι] (b : Basis ι ℂ V) :
+    (gramMatrix F B b 1).PosDef :=
+  have := Fintype.ofFinite ι
+  Matrix.PosDef.of_dotProduct_mulVec_pos (h.isHermitian_gramMatrix b (IsSelfAdjoint.one R))
+    fun x hx ↦ by
       rw [h.star_dotProduct_mulVec_gramMatrix, map_one, one_apply_eq_self]
       exact h.apply_self_pos fun h0 ↦ hx (b.equivFun.symm.injective (by simpa using h0))
-  have hH : (gramMatrix F B b (star c))ᴴ = gramMatrix F B b c := by
-    rw [h.gramMatrix_conjTranspose, star_star]
-  have hdet1 := congrArg Matrix.det hH
+
+/-- For a Hermitian action, `conj (det (F (star c))) = det (F c)`. -/
+theorem conj_det_star_eq_det (c : R) :
+    conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) = LinearMap.det (F c : V →ₗ[ℂ] V) := by
+  by_cases hfin : Module.Finite ℂ V
+  swap
+  · simp [LinearMap.det_eq_one_of_not_module_finite hfin]
+  let b : Basis (Fin (Module.finrank ℂ V)) ℂ V := Module.finBasis ℂ V
+  -- Write `gramMatrix F B b a = G₁ * toMatrix (F a)` with `G₁ = gramMatrix F B b 1`.
   have hG (a : R) : gramMatrix F B b a =
       gramMatrix F B b 1 * LinearMap.toMatrix b b (F a : V →ₗ[ℂ] V) := by
     simpa only [one_mul] using gramMatrix_mul F B b 1 a
   have hconj1 : conj (gramMatrix F B b 1).det = (gramMatrix F B b 1).det := by
-    rw [← RCLike.star_def, ← Matrix.det_conjTranspose, h.gramMatrix_conjTranspose, star_one]
-  rw [Matrix.det_conjTranspose, hG (star c), hG c, Matrix.det_mul, Matrix.det_mul, RCLike.star_def,
-    map_mul, LinearMap.det_toMatrix, LinearMap.det_toMatrix, hconj1] at hdet1
-  exact mul_left_cancel₀ hpos1.det_pos.ne' hdet1
+    rw [← RCLike.star_def, ← Matrix.det_conjTranspose,
+      h.isHermitian_gramMatrix b (IsSelfAdjoint.one R)]
+  -- Taking determinants of `(gramMatrix F B b (star c))ᴴ = gramMatrix F B b c`.
+  have key : (gramMatrix F B b 1).det * conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) =
+      (gramMatrix F B b 1).det * LinearMap.det (F c : V →ₗ[ℂ] V) := by
+    have hdet := congrArg Matrix.det (h.gramMatrix_conjTranspose b (star c))
+    rw [star_star, Matrix.det_conjTranspose, hG (star c), hG c, Matrix.det_mul, Matrix.det_mul,
+      RCLike.star_def, map_mul, LinearMap.det_toMatrix, LinearMap.det_toMatrix, hconj1] at hdet
+    exact hdet
+  exact mul_left_cancel₀ (h.posDef_gramMatrix_one b).det_pos.ne' key
 
 end Hermitian
 

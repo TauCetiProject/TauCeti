@@ -165,6 +165,23 @@ theorem nsmul {n : ℕ} (hn : n ≠ 0) : IsHermitianAction L F (n • B) β wher
 theorem re_apply_comm (u v : V) : (B u v).re = (B v u).re := by
   rw [← h.conj_apply u v, conj_re]
 
+/-- The values `B (u, u)` of a Hermitian form are real. -/
+theorem im_apply_self (u : V) : (B u u).im = 0 := by
+  have h0 := congrArg Complex.im (h.conj_apply u u)
+  simp only [conj_im] at h0
+  linarith
+
+open scoped ComplexOrder in
+/-- `B (u, u)` is positive in the complex order for `u ≠ 0`. -/
+theorem apply_self_pos {u : V} (hu : u ≠ 0) : (0 : ℂ) < B u u :=
+  Complex.lt_def.mpr ⟨h.re_apply_self_pos hu, (h.im_apply_self u).symm⟩
+
+/-- A Hermitian form is conjugate-linear in its first variable. -/
+theorem apply_smul_left (c : ℂ) (u v : V) : B (c • u) v = conj c * B u v := by
+  have h1 : conj (B (c • u) v) = conj (conj c * B u v) := by
+    rw [h.conj_apply, map_smul, smul_eq_mul, map_mul, conj_conj, h.conj_apply]
+  exact star_injective h1
+
 /-- `B (F (β) u, w) = B (u, w) - B (u, F (β) w)`, as `F (star β) = 1 - F (β)`. -/
 private theorem apply_map_beta (u w : V) : B (F β u) w = B u w - B u (F β w) := by
   rw [h.apply_map, h.star_eq]
