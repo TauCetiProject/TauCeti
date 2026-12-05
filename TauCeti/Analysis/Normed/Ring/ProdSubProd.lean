@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
-# Comparing products and powers in seminormed rings
+# Comparing products in a seminormed commutative ring
 
 For families taking values in the closed unit ball of a seminormed commutative ring, the difference
 of the products is controlled by the sum of the pointwise differences:
@@ -46,18 +46,6 @@ power `z ^ #s`, without any bound on `z`: in a seminormed commutative ring with 
 difference is the sum over the nonempty subsets `t ⊆ s` of `z ^ (#s - #t) * ∏ i ∈ t, a i`, and the
 right side is the same sum for the norms. This controls a polynomial whose roots are moved by the
 `a i` away from a multiple root at `0`.
-
-Finally, in any seminormed ring, commutative or not and without assuming `‖1‖ ≤ 1`, the
-telescoping identity `aⁿ⁺¹ - bⁿ⁺¹ = a (aⁿ - bⁿ) + (a - b) bⁿ` bounds a difference of powers by the
-difference of the bases (`TauCeti.norm_pow_sub_pow_le`):
-
-```text
-‖aⁿ - bⁿ‖ ≤ ‖a - b‖ n max(‖a‖, ‖b‖)ⁿ⁻¹
-```
-
-This is the normed counterpart of `abs_pow_sub_pow_le` for linearly ordered rings. It compares `zⁿ`
-with `(z')ⁿ` when `z` and `z'` are close relative to their size, for instance a point of a vertical
-strip with its imaginary part.
 -/
 
 public section
@@ -141,34 +129,5 @@ theorem norm_prod_add_sub_pow_card_le_of_norm_le {ι R : Type*} [SeminormedCommR
   calc ∏ i ∈ s, (‖z‖ + ‖a i‖) ≤ ∏ _i ∈ s, (‖z‖ + A) :=
         prod_le_prod₀ (fun _ _ ↦ by positivity) fun i hi ↦ by gcongr; exact ha i hi
     _ = (‖z‖ + A) ^ #s := prod_const _
-
-/-- A difference of `n`-th powers is at most `n` times the difference of the bases times the
-`(n - 1)`-st power of the larger norm. -/
-theorem norm_pow_sub_pow_le {R : Type*} [SeminormedRing R] (a b : R) (n : ℕ) :
-    ‖a ^ n - b ^ n‖ ≤ ‖a - b‖ * n * max ‖a‖ ‖b‖ ^ (n - 1) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  induction n, hn using Nat.le_induction with
-  | base => simp
-  | succ n hn ih =>
-    set M := max ‖a‖ ‖b‖
-    have hb : ‖b ^ n‖ ≤ M ^ n :=
-      (norm_pow_le' b hn).trans (pow_le_pow_left₀ (norm_nonneg b) (le_max_right _ _) n)
-    have hMn : M ^ (n - 1) * ‖a‖ ≤ M ^ n := by
-      rw [← pow_sub_one_mul (by omega : n ≠ 0)]
-      gcongr
-      exact le_max_left _ _
-    calc
-      ‖a ^ (n + 1) - b ^ (n + 1)‖ = ‖a * (a ^ n - b ^ n) + (a - b) * b ^ n‖ := by
-        rw [pow_succ', pow_succ' b, mul_sub, sub_mul, sub_add_sub_cancel]
-      _ ≤ ‖a‖ * ‖a ^ n - b ^ n‖ + ‖a - b‖ * ‖b ^ n‖ :=
-        (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
-      _ ≤ ‖a‖ * (‖a - b‖ * n * M ^ (n - 1)) + ‖a - b‖ * M ^ n := by gcongr
-      _ = ‖a - b‖ * n * (M ^ (n - 1) * ‖a‖) + ‖a - b‖ * M ^ n := by ring
-      _ ≤ ‖a - b‖ * n * M ^ n + ‖a - b‖ * M ^ n := by gcongr
-      _ = ‖a - b‖ * ↑(n + 1) * M ^ (n + 1 - 1) := by
-        rw [add_tsub_cancel_right]
-        push_cast
-        ring
 
 end TauCeti

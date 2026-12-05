@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.MvPolynomial.L1Norm
-import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Rapid decay on vertical strips
@@ -132,8 +132,7 @@ end HasRapidVerticalDecay
 `-‖w‖ ^ (2 * m) + 2 (2 m) M ‖w‖ ^ (2 * m - 1)`, since `(i y) ^ (2 * m) = -y ^ (2 * m)`. -/
 private theorem re_pow_le {m : ℕ} (hm : Odd m) {M : ℝ} {w : ℂ} (hw : |w.re| ≤ M) :
     (w ^ (2 * m)).re ≤ -‖w‖ ^ (2 * m) + 2 * (2 * m) * M * ‖w‖ ^ (2 * m - 1) := by
-  have hy : |w.im| ≤ ‖w‖ := abs_im_le_norm w
-  have hmax : max ‖w‖ ‖I * w.im‖ = ‖w‖ := by simpa using hy
+  have hy : ‖I * w.im‖ ≤ ‖w‖ := by simpa using abs_im_le_norm w
   -- The imaginary part alone contributes `-|Im w| ^ (2 * m)`.
   have hI2m : I ^ (2 * m) = -1 := by rw [pow_mul, I_sq, hm.neg_one_pow]
   have hI : ((I * w.im) ^ (2 * m)).re = -|w.im| ^ (2 * m) := by
@@ -141,11 +140,15 @@ private theorem re_pow_le {m : ℕ} (hm : Odd m) {M : ℝ} {w : ℂ} (hw : |w.re
     simp [← ofReal_pow, (even_two_mul m).pow_abs]
   -- Replacing `I * Im w` by `w` changes the power by at most `|Re w| (2 m) ‖w‖ ^ (2 m - 1)`.
   have hdiff : ‖w ^ (2 * m) - (I * w.im) ^ (2 * m)‖ ≤ M * (2 * m) * ‖w‖ ^ (2 * m - 1) := by
-    refine (norm_pow_sub_pow_le _ _ _).trans ?_
     have hsub : w - I * w.im = w.re := by apply Complex.ext <;> simp
-    rw [hsub, hmax, norm_real, Real.norm_eq_abs]
-    push_cast
-    gcongr
+    calc
+      _ ≤ (2 * m : ℕ) * ‖w‖ ^ (2 * m - 1) * ‖w - I * w.im‖ :=
+        norm_pow_sub_pow_le le_rfl hy _
+      _ = |w.re| * (2 * m) * ‖w‖ ^ (2 * m - 1) := by
+        rw [hsub, norm_real, Real.norm_eq_abs]
+        push_cast
+        ring
+      _ ≤ _ := by gcongr
   have hnorm : ‖w‖ ^ (2 * m) - |w.im| ^ (2 * m) ≤ M * (2 * m) * ‖w‖ ^ (2 * m - 1) := by
     have hre : ‖w‖ - |w.im| ≤ M := by linarith [norm_le_abs_re_add_abs_im w]
     refine (pow_sub_pow_le_of_nonneg (norm_nonneg _) (abs_nonneg _) _).trans ?_
