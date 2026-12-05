@@ -1,0 +1,319 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Module.AuslanderReiten.Defect.Formula
+public import TauCeti.Examples.RepresentationTheory.ArtinAlgebra.UpperTriangularNakayama
+import TauCeti.Algebra.Module.Injective.DivisionRing
+
+/-!
+# Auslander's defect formula for the upper triangular algebra
+
+Let `T₂(k)` be the algebra of upper triangular `2 × 2` matrices over a field `k`, with the simple
+projective first column `S₁ = P₁`, the second column `P₂` and the simple top `S₂` of `P₂`, on
+which a matrix acts by its lower right entry. Let `δ : 0 → S₁ → P₂ → S₂ → 0` be the sequence given
+by the first-column inclusion and the lower right entry; it is almost split, with `τ S₂ = S₁`.
+
+We test Auslander's defect formula `D δ^*(X) ≅ δ_*(D Tr X)`
+(`Function.Exact.dualContravariantDefectEquivCovariantDefect`), with `D = Hom_k(-, k)`:
+
+* at `X = S₂`, presented by `δ` itself, both sides are `k`: no map `S₂ → P₂` is nonzero, so
+  `δ^*(S₂) = End(S₂) = k`;
+* at `X = S₁`, presented by `0 → S₁ → S₁`, both sides are `0`: `S₁` is projective, so
+  `δ^*(S₁) = 0`;
+* the swapped formula `D δ_*(X) ≅ δ^*(D Tr X)` fails at `X = S₁`: no map `P₂ → S₁` is nonzero,
+  so `δ_*(S₁) = End(S₁) = k`, while `Tr S₁ = 0` for this presentation.
+
+## References
+
+* M. Auslander, *Functors and morphisms determined by objects*, in: Representation Theory of
+  Algebras (Philadelphia, 1976), Marcel Dekker (1978), 1–244, Theorem III.4.1.
+* H. Krause, *A short proof for Auslander's defect formula*, Linear Algebra Appl. **365** (2003),
+  267–270.
+-/
+
+public section
+
+namespace TauCeti.UpperTriangularTwo
+
+open LinearMap Function
+
+universe u
+
+variable (k : Type u) [Field k]
+
+local notation "T₂" => Matrix.blockTriangularSubalgebra k k (_root_.id : Fin 2 → Fin 2)
+
+-- Prefer the semiring structure underlying a ring structure, here that of `T₂` over the
+-- subalgebra's own, so that the homomorphism groups between submodules of `T₂` get their additive
+-- group structure.
+attribute [local instance high] Ring.toSemiring
+
+/-- The first column, the simple projective module `S₁`. -/
+local notation "S₁" => (Ideal.span {diagonalUnit k 0} : Ideal (T₂))
+
+/-- The second column, the projective module `P₂`. -/
+local notation "P₂" => (Ideal.span {diagonalUnit k 1} : Ideal (T₂))
+
+/-! ### The simple module `S₂` -/
+
+/-- The lower right entry of an upper triangular matrix, as an algebra map. -/
+def lowerRightEntry : T₂ →ₐ[k] k where
+  toFun a := entry k a 1 1
+  map_one' := by simp [entry]
+  map_mul' a b := by simp [entry_mul]
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' c := by simp [entry, Matrix.algebraMap_matrix_apply]
+
+@[simp]
+theorem lowerRightEntry_apply (a : T₂) : lowerRightEntry k a = entry k a 1 1 := (rfl)
+
+theorem lowerRightEntry_diagonalUnit_one : lowerRightEntry k (diagonalUnit k 1) = 1 := by
+  simp [entry]
+
+theorem lowerRightEntry_upperUnit : lowerRightEntry k (upperUnit k) = 0 := by
+  simp [entry, coe_upperUnit]
+
+/-- The simple module `S₂`: the field `k`, on which an upper triangular matrix acts by its lower
+right entry. -/
+@[expose] def SecondSimple : Type u := k
+
+namespace SecondSimple
+
+instance : AddCommGroup (SecondSimple k) := inferInstanceAs (AddCommGroup k)
+
+instance : Module k (SecondSimple k) := inferInstanceAs (Module k k)
+
+instance : Module T₂ (SecondSimple k) :=
+  Module.compHom (SecondSimple k) (lowerRightEntry k).toRingHom
+
+theorem smul_def (a : T₂) (x : SecondSimple k) : a • x = lowerRightEntry k a • x := (rfl)
+
+instance : IsScalarTower k T₂ (SecondSimple k) :=
+  ⟨fun c a x ↦ by rw [smul_def, smul_def, map_smul, smul_assoc]⟩
+
+/-- An element of `k`, as an element of `S₂`. -/
+@[expose] def of (c : k) : SecondSimple k := c
+
+/-- An element of `S₂`, as an element of `k`. -/
+@[expose] def toField (x : SecondSimple k) : k := x
+
+omit [Field k] in
+@[simp]
+theorem toField_of (c : k) : toField k (of k c) = c := (rfl)
+
+omit [Field k] in
+@[simp]
+theorem of_toField (x : SecondSimple k) : of k (toField k x) = x := (rfl)
+
+theorem smul_of (c d : k) : c • of k d = of k (c * d) := (rfl)
+
+/-- The value of a map out of `S₂` determines it. -/
+theorem hom_ext {M : Type*} [AddCommGroup M] [Module T₂ M] [Module k M] [IsScalarTower k T₂ M]
+    {g h : SecondSimple k →ₗ[T₂] M} (hgh : g (of k 1) = h (of k 1)) : g = h := by
+  ext x
+  -- `x = x • 1` as a `k`-scalar multiple.
+  have hx : x = toField k x • of k 1 := (mul_one (toField k x)).symm
+  rw [hx, map_smul_of_tower, map_smul_of_tower, hgh]
+
+end SecondSimple
+
+/-- The lower right entry, as the projection `P₂ → S₂` of the second column onto its top. -/
+def secondSimpleProj : (P₂) →ₗ[T₂] SecondSimple k where
+  toFun x := SecondSimple.of k (lowerRightEntry k x)
+  map_add' x y := map_add (lowerRightEntry k) (x : T₂) y
+  map_smul' a x := map_mul (lowerRightEntry k) a x
+
+theorem secondSimpleProj_apply (x : P₂) :
+    secondSimpleProj k x = SecondSimple.of k (entry k x 1 1) := (rfl)
+
+theorem secondSimpleProj_spanSingletonGenerator :
+    secondSimpleProj k (spanSingletonGenerator (diagonalUnit k 1)) = SecondSimple.of k 1 := by
+  rw [secondSimpleProj_apply, coe_spanSingletonGenerator, ← lowerRightEntry_apply,
+    lowerRightEntry_diagonalUnit_one]
+
+theorem surjective_secondSimpleProj : Surjective (secondSimpleProj k) := fun c ↦
+  ⟨SecondSimple.toField k c • spanSingletonGenerator (diagonalUnit k 1), by
+    rw [map_smul_of_tower, secondSimpleProj_spanSingletonGenerator]
+    exact mul_one (SecondSimple.toField k c)⟩
+
+/-- `0 → S₁ → P₂ → S₂ → 0` is exact in the middle. -/
+theorem exact_firstColumnInclusion_secondSimpleProj :
+    Exact (firstColumnInclusion k) (secondSimpleProj k) := fun x ↦
+  (mem_range_firstColumnInclusion_iff k x).symm
+
+/-- Every map from `S₂` to `P₂` is zero. -/
+theorem hom_secondSimple_secondColumn_eq_zero (g : SecondSimple k →ₗ[T₂] P₂) : g = 0 := by
+  refine SecondSimple.hom_ext (M := P₂) k ?_
+  rw [LinearMap.zero_apply]
+  refine eq_zero_of_diagonalUnit_smul_eq_self_of_upperUnit_smul_eq_zero k ?_ ?_
+  · rw [← map_smul, SecondSimple.smul_def, lowerRightEntry_diagonalUnit_one, one_smul]
+  · rw [← map_smul, SecondSimple.smul_def, lowerRightEntry_upperUnit, zero_smul, map_zero]
+
+/-- The contravariant defect `δ^*(X)` of `δ`. -/
+local notation "δ^*" => contravariantDefect k (A := T₂) (M₂ := P₂) (M₃ := SecondSimple k)
+  (secondSimpleProj k)
+
+/-- The covariant defect `δ_*(Y)` of `δ`. -/
+local notation "δ_*" => covariantDefect k (A := T₂) (M₁ := S₁) (M₂ := P₂)
+  (firstColumnInclusion k)
+
+instance (i : Fin 2) : Module.Finite T₂ (Ideal.span {diagonalUnit k i} : Ideal (T₂)) :=
+  inferInstanceAs (Module.Finite T₂ (Submodule.span T₂ {diagonalUnit k i}))
+
+/-- The endomorphisms of `S₂` are the scalars, by evaluation at `1`. -/
+def endSecondSimpleEquiv : (SecondSimple k →ₗ[T₂] SecondSimple k) ≃ₗ[k] k where
+  toFun g := SecondSimple.toField k (g (SecondSimple.of k 1))
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun c := c • LinearMap.id
+  left_inv g := SecondSimple.hom_ext k (by
+    rw [LinearMap.smul_apply, id_apply, SecondSimple.smul_of, mul_one, SecondSimple.of_toField])
+  right_inv c := by
+    dsimp only
+    rw [LinearMap.smul_apply, id_apply, SecondSimple.smul_of, mul_one, SecondSimple.toField_of]
+
+/-- **`δ^*(S₂) = End(S₂) = k`**, since every map `S₂ → P₂` is zero. -/
+def contravariantDefectSecondSimpleEquiv :
+    δ^* (SecondSimple k) ≃ₗ[k] k :=
+  Submodule.quotEquivOfEqBot _ (range_eq_bot.2 (LinearMap.ext fun g ↦ by
+    rw [hom_secondSimple_secondColumn_eq_zero k g, map_zero, LinearMap.zero_apply])) ≪≫ₗ
+    endSecondSimpleEquiv k
+
+/-! ### The simple projective `S₁` -/
+
+@[local simp] private theorem entry_smul (c : k) (x : T₂) (i j : Fin 2) :
+    entry k (c • x) i j = c * entry k x i j := (rfl)
+
+/-- An element of the first column vanishes in the second column. -/
+private theorem entry_firstColumn {x : T₂} (hx : x ∈ S₁) (i : Fin 2) : entry k x i 1 = 0 := by
+  rw [← (mem_span_singleton_iff_mul_eq_self (isIdempotentElem_diagonalUnit k 0)).1 hx]
+  simp [entry_mul, entry]
+
+/-- Every map from `P₂` to `S₁` is zero. -/
+theorem hom_secondColumn_firstColumn_eq_zero (g : P₂ →ₗ[T₂] S₁) : g = 0 := by
+  -- The value `z` at the generator `e₁₁` lies in the first column and has `e₁₁ z = z`.
+  set z : T₂ := (g (spanSingletonGenerator (diagonalUnit k 1))).val
+  have hz : diagonalUnit k 1 * z = z := by
+    have := congrArg (fun y ↦ (g y : T₂)) (smul_spanSingletonGenerator
+      (isIdempotentElem_diagonalUnit k 1) (spanSingletonGenerator (diagonalUnit k 1)))
+    simpa only [map_smul, coe_spanSingletonGenerator, Submodule.coe_smul, smul_eq_mul] using this
+  have hz₀ : z = 0 := by
+    refine ext_entry k ?_ ?_ ?_
+    · rw [← hz]
+      simp [entry_mul, entry]
+    · rw [← hz]
+      simp [entry_mul, entry]
+    · exact entry_firstColumn k (g _).property 1
+  refine LinearMap.ext fun y ↦ Subtype.ext ?_
+  rw [coe_apply_eq_mul_apply_generator (isIdempotentElem_diagonalUnit k 1) g y]
+  exact (congrArg _ hz₀).trans (mul_zero _)
+
+/-- The endomorphisms of `S₁` are the scalars, by the upper left entry at the generator. -/
+def endFirstColumnEquiv : (S₁ →ₗ[T₂] S₁) ≃ₗ[k] k where
+  toFun g := entry k (g (spanSingletonGenerator (diagonalUnit k 0))) 0 0
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun c := c • LinearMap.id
+  left_inv g := by
+    refine LinearMap.ext fun y ↦ Subtype.ext ?_
+    have hy := entry_firstColumn k y.property
+    have hz := entry_firstColumn k (g (spanSingletonGenerator (diagonalUnit k 0))).property
+    rw [coe_apply_eq_mul_apply_generator (isIdempotentElem_diagonalUnit k 0) g y]
+    refine ext_entry k ?_ ?_ ?_ <;>
+      simp [entry_mul, hy, hz, mul_comm]
+  right_inv c := by simp [entry]
+
+/-- **`δ_*(S₁) = End(S₁) = k`**, since every map `P₂ → S₁` is zero. -/
+def covariantDefectFirstColumnEquiv :
+    δ_* S₁ ≃ₗ[k] k :=
+  Submodule.quotEquivOfEqBot _ (range_eq_bot.2 (LinearMap.ext fun g ↦ by
+    rw [hom_secondColumn_firstColumn_eq_zero k g, map_zero, LinearMap.zero_apply])) ≪≫ₗ
+    endFirstColumnEquiv k
+
+/-- The presentation `0 → S₁ → S₁ → 0` of the projective `S₁`. -/
+theorem exact_zero_id : Exact (0 : PUnit.{u + 1} →ₗ[T₂] S₁) (LinearMap.id (R := T₂)) :=
+  (exact_zero_iff_injective (R := T₂) PUnit.{u + 1} (LinearMap.id : S₁ →ₗ[T₂] S₁)).2 injective_id
+
+/-- The dual of the transpose of `0 → S₁ → S₁` vanishes, since that transpose is a quotient of
+`Hom(0, T₂) = 0`. -/
+theorem subsingleton_dual_transpose_zero :
+    Subsingleton (MatlisDual k k (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁))) := by
+  have : Subsingleton (Module.Dual T₂ PUnit.{u + 1}) :=
+    ⟨fun f g ↦ LinearMap.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, map_zero]⟩
+  have : Subsingleton (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁)) :=
+    (AuslanderReitenTranspose.mk_surjective _).subsingleton
+  exact (MatlisDual.equivLinearMap k k _).toEquiv.subsingleton
+
+/-! ### The checks -/
+
+/-- `D δ^*(S₂) = Hom_k(k, k) = k`. -/
+def dualContravariantDefectSecondSimpleEquiv : (δ^* (SecondSimple k) →ₗ[k] k) ≃ₗ[k] k :=
+  (contravariantDefectSecondSimpleEquiv k).arrowCongr (LinearEquiv.refl k k) ≪≫ₗ
+    LinearMap.ringLmapEquivSelf k k k
+
+/-- **At `X = S₂`, the dual of the contravariant defect is `k`.** -/
+theorem nonempty_dual_contravariantDefect_secondSimple_equiv :
+    Nonempty ((δ^* (SecondSimple k) →ₗ[k] k) ≃ₗ[k] k) :=
+  ⟨dualContravariantDefectSecondSimpleEquiv k⟩
+
+/-- **At `X = S₂`, presented by `δ`, the covariant defect at `D Tr S₂` is `k`**, by the defect
+formula. -/
+theorem nonempty_covariantDefect_dual_transpose_secondSimple_equiv :
+    Nonempty (δ_* (MatlisDual k k (AuslanderReitenTranspose (firstColumnInclusion k))) ≃ₗ[k] k) :=
+  -- The modules are named, so that their instances are found before the maps are unified.
+  ⟨(Exact.dualContravariantDefectEquivCovariantDefect (A := T₂) (P₀ := P₂) (P₁ := S₁)
+    (X := SecondSimple k) (M₁ := S₁) (M₂ := P₂) (M₃ := SecondSimple k) (k := k) (E := k)
+    (exact_firstColumnInclusion_secondSimpleProj k) (surjective_secondSimpleProj k)
+    (firstColumnInclusion_injective k) (surjective_secondSimpleProj k)
+    (exact_firstColumnInclusion_secondSimpleProj k)).symm ≪≫ₗ
+    dualContravariantDefectSecondSimpleEquiv k⟩
+
+/-- **At `X = S₁`, the dual of the contravariant defect is zero**, as `S₁` is projective. -/
+theorem subsingleton_dual_contravariantDefect_firstColumn : Subsingleton (δ^* S₁ →ₗ[k] k) := by
+  have : Subsingleton (δ^* S₁) :=
+    Submodule.Quotient.subsingleton_iff.2 (range_eq_top.2 fun g ↦
+      Module.projective_lifting_property _ g (surjective_secondSimpleProj k))
+  infer_instance
+
+/-- **At `X = S₁`, presented by `0 → S₁ → S₁`, the covariant defect at `D Tr S₁` is zero**, by
+the defect formula. -/
+theorem subsingleton_covariantDefect_dual_transpose_firstColumn :
+    Subsingleton (δ_* (MatlisDual k k (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁)))) :=
+  have := subsingleton_dual_contravariantDefect_firstColumn k
+  ((exact_zero_id k).dualContravariantDefectEquivCovariantDefect (E := k) surjective_id
+    (firstColumnInclusion_injective k) (surjective_secondSimpleProj k)
+    (exact_firstColumnInclusion_secondSimpleProj k)).symm.toEquiv.subsingleton
+
+/-- `D δ_*(S₁) = Hom_k(k, k) = k`. -/
+def dualCovariantDefectFirstColumnEquiv : (δ_* S₁ →ₗ[k] k) ≃ₗ[k] k :=
+  (covariantDefectFirstColumnEquiv k).arrowCongr (LinearEquiv.refl k k) ≪≫ₗ
+    LinearMap.ringLmapEquivSelf k k k
+
+/-- **At `X = S₁`, the dual of the covariant defect is `k`**: the left side of the swapped
+formula. -/
+theorem nonempty_dual_covariantDefect_firstColumn_equiv :
+    Nonempty ((δ_* S₁ →ₗ[k] k) ≃ₗ[k] k) :=
+  ⟨dualCovariantDefectFirstColumnEquiv k⟩
+
+/-- **At `X = S₁`, presented by `0 → S₁ → S₁`, the contravariant defect at `D Tr S₁` is zero**:
+the right side of the swapped formula. -/
+theorem subsingleton_contravariantDefect_dual_transpose_firstColumn :
+    Subsingleton (δ^* (MatlisDual k k (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁)))) :=
+  have := subsingleton_dual_transpose_zero k
+  inferInstance
+
+/-- **The swapped formula `D δ_*(X) ≅ δ^*(D Tr X)` fails at `X = S₁`**: the left side is `k`,
+while the right side vanishes. -/
+theorem isEmpty_dual_covariantDefect_equiv_contravariantDefect_firstColumn :
+    IsEmpty ((δ_* S₁ →ₗ[k] k) ≃ₗ[k]
+      δ^* (MatlisDual k k (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁)))) := by
+  have := subsingleton_contravariantDefect_dual_transpose_firstColumn k
+  exact ⟨fun e ↦ not_subsingleton k ((dualCovariantDefectFirstColumnEquiv k).symm ≪≫ₗ
+    e).toEquiv.subsingleton⟩
+
+end TauCeti.UpperTriangularTwo
