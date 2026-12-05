@@ -206,6 +206,6 @@ theorem etaleStalkGaloisModuleSheafEquiv_galoisStalkMap (σ : Gal(Ω/K))
   simp only [ConcreteCategory.comp_apply] at h'
   rw [h', ContAction.modulePresheafObjEquiv_map_apply,
     fiberFunctor_map_galoisEquivalence_map_spec_map]
-  exact (ContAction.mem_equivariantMaps ρ _).1 (Subtype.property _) σ _
+  exact Representation.mem_equivariantMaps.1 (Subtype.property _) σ _
 
 end TauCeti.FiniteEtaleScheme
