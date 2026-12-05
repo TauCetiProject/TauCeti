@@ -292,8 +292,8 @@ theorem mul_eq_one_of_forall_algebraNorm_mul_sub_one_mem_periodFiltration
     x * y = 1 := by
   refine eq_one_of_forall_algebraNorm_sub_one_mem_periodFiltration hh hpos ?_ ?_ ?_
     (by simpa only [Subring.coe_mul] using hcut)
-  · rw [show x * y - 1 = (x - 1) * y + (y - 1) by ring]
-    exact add_mem ((posIdeal R N).mul_mem_right y hx) hy
+  · convert add_mem ((posIdeal R N).mul_mem_right y hx) hy using 1
+    ring
   · rw [Subring.coe_mul]
     exact (mem_supportedSubalgebra ℤ R N).1 (mul_mem ((mem_supportedSubalgebra ℤ R N).2 hxs)
       ((mem_supportedSubalgebra ℤ R N).2 hys))

@@ -57,8 +57,6 @@ with one defined as a formal power series, such as the Lefschetz zeta function o
 * `TauCeti.NovikovSeries.support_exp_subset`, `TauCeti.NovikovSeries.support_log_subset`: the
   totalized exponential and logarithm preserve support in an additive submonoid or subgroup of
   the exponent monoid, without a positivity assumption.
-* `TauCeti.NovikovSeries.support_coe_inv_subset`: the inverse of a principal unit preserves
-  support in an additive submonoid or subgroup of the exponent monoid.
 * `TauCeti.NovikovSeries.mul_degreeDerivation_log`: the logarithmic derivative of the logarithm
   along a degree derivation.
 * `TauCeti.NovikovSeries.mapRingHom_exp`: the pushforward along a coefficient map and a
@@ -129,32 +127,6 @@ theorem support_log_subset (u : NovikovSeries K H N) {M : Type*} [SetLike M H]
       ((mem_supportedSubalgebra ℚ K N).2 hu))
 
 end Ring
-
-section Inv
-
-variable {H K : Type*} [AddMonoid H] {N : H →+ ℝ} [Ring K]
-
-/-- The inverse of a principal unit supported in an additive submonoid or subgroup `S` is
-supported in `S`: it is the geometric series of a positive series supported in `S`. -/
-theorem support_coe_inv_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
-    {u : (nonnegSubring K N)ˣ} (hu : (u : nonnegSubring K N) - 1 ∈ posIdeal K N)
-    (hsupp : ((u : nonnegSubring K N) : NovikovSeries K H N).support ⊆ S) :
-    ((↑u⁻¹ : nonnegSubring K N) : NovikovSeries K H N).support ⊆ S := by
-  have ha : 1 - (u : nonnegSubring K N) ∈ posIdeal K N := by
-    simpa only [neg_sub] using neg_mem hu
-  have hinv : (↑(unitsOneSub ha)⁻¹ : nonnegSubring K N) = ↑u⁻¹ :=
-    Units.inv_eq_of_mul_eq_one_right (by rw [val_unitsOneSub, sub_sub_cancel, Units.mul_inv])
-  have hmem : ((1 - (u : nonnegSubring K N) : nonnegSubring K N) : NovikovSeries K H N) ∈
-      supportedSubalgebra ℤ K N S := by
-    rw [AddSubgroupClass.coe_sub, OneMemClass.coe_one]
-    exact sub_mem (one_mem _) ((mem_supportedSubalgebra ℤ K N).2 hsupp)
-  rw [← hinv, coe_inv_unitsOneSub]
-  exact (mem_supportedSubalgebra ℤ K N).1 (tsum_mem
-    (s := supportedSubalgebra ℤ K N S)
-    (by simpa only [coe_supportedSubalgebra] using isClosed_setOf_support_subset (S : Set H))
-    fun n => pow_mem hmem n)
-
-end Inv
 
 variable {H K : Type*} [AddCommMonoid H] {N : H →+ ℝ} [CommRing K] [Algebra ℚ K]
 
