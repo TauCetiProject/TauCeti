@@ -27,7 +27,8 @@ The product of `F` with itself has boundary integral `∫ dx / (x + i)² = 0`
 primitive tending to `0` at both ends.
 
 The Cauchy point bound `|F(z)|² ≤ ‖F‖² / (4π Im z)` of `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`
-is attained by `F` at `z = i`: both sides are `1 / 4` (`norm_inv_I_add_I_sq_eq`).
+is attained by `F` at `z = i`: both sides are `1 / 4`
+(`norm_inv_I_add_I_sq_eq_and_upperHalfPlaneHardyNorm_two_inv_add_I_sq_div_eq`).
 -/
 
 public section
@@ -129,7 +130,7 @@ theorem integral_inv_ofReal_add_I_sq : ∫ x : ℝ, (((x : ℂ) + I) ^ 2)⁻¹ =
 
 /-- **The Cauchy point bound is attained**: for `F(z) = 1 / (z + i)` at `z = i`,
 `|F(i)|² = 1 / 4 = ‖F‖² / (4π Im i)`, the bound of `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`. -/
-theorem norm_inv_I_add_I_sq_eq :
+theorem norm_inv_I_add_I_sq_eq_and_upperHalfPlaneHardyNorm_two_inv_add_I_sq_div_eq :
     ‖(I + I)⁻¹‖ ^ 2 = 1 / 4 ∧
       (upperHalfPlaneHardyNorm 2 (fun z : ℂ ↦ (z + I)⁻¹)).toReal ^ 2 / (4 * π * I.im) = 1 / 4 := by
   refine ⟨?_, ?_⟩

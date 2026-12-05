@@ -50,6 +50,9 @@ times the density of the Poisson measure:
   `P[h]` is taken componentwise.
 * `TauCeti.upperHalfPlanePoissonIntegralFun_eq_upperHalfPlanePoissonIntegral_withDensity`: for a
   nonnegative `h`, `P[h]` is the Poisson integral of the measure `h dx`.
+* `TauCeti.upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_sub_integral_conj`: for
+  `h ∈ L²(ℝ)`, `P[h](z) = (1 / (2πi)) (∫ h(x) / (x - z) dx - ∫ h(x) / (x - conj z) dx)` off the
+  real axis.
 * `TauCeti.upperHalfPlaneSchwarzIntegralFun`,
   `TauCeti.upperHalfPlaneSchwarzIntegralFunNormalized`: the Schwarz integrals `S[h]` and `S⁰[h]`
   of a complex function.
@@ -215,6 +218,25 @@ theorem upperHalfPlanePoissonIntegralFun_eq_upperHalfPlanePoissonIntegral_withDe
   funext x
   rw [NNReal.smul_def, smul_eq_mul, Complex.real_smul]
   push_cast
+  ring
+
+/-- For `f ∈ L²(ℝ)` and `w` off the real axis, `x ↦ f(x) / (x - w)` is integrable. -/
+theorem integrable_inv_ofReal_sub_mul {f : ℝ → ℂ} {w : ℂ} (hw : w.im ≠ 0)
+    (hf : MemLp f 2 volume) : Integrable fun x : ℝ ↦ ((x : ℂ) - w)⁻¹ * f x :=
+  memLp_one_iff_integrable.1 ((memLp_inv_ofReal_sub hw).mul (r := 1) hf)
+
+/-- For `f ∈ L²(ℝ)`, the Poisson integral is a difference of Cauchy integrals:
+`P[f](z) = (1 / (2πi)) (∫ f(x) / (x - z) dx - ∫ f(x) / (x - conj z) dx)` off the real axis. -/
+theorem upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_sub_integral_conj
+    {f : ℝ → ℂ} {z : ℂ} (hf : MemLp f 2 volume) (hz : z.im ≠ 0) :
+    upperHalfPlanePoissonIntegralFun f z = (2 * π * I)⁻¹ *
+      ((∫ x : ℝ, ((x : ℂ) - z)⁻¹ * f x) - ∫ x : ℝ, ((x : ℂ) - conj z)⁻¹ * f x) := by
+  have hz' : (conj z).im ≠ 0 := by simpa using hz
+  rw [upperHalfPlanePoissonIntegralFun_def, ← integral_sub (integrable_inv_ofReal_sub_mul hz hf)
+    (integrable_inv_ofReal_sub_mul hz' hf), ← integral_const_mul]
+  congr 1
+  ext x
+  rw [Complex.real_smul, ofReal_upperHalfPlanePoissonKernel]
   ring
 
 /-! ### Schwarz integrals of a function -/
