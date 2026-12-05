@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.Etale.Lifting
-import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 
 /-!
 # Infinitesimal Fontaine thickenings
@@ -96,11 +95,12 @@ theorem fontaineThickeningProj_mk (n : ℕ) (hn : n ≠ 0)
     fontaineThickeningProj R p n hn (Ideal.Quotient.mk _ x) = fontaineThetaInvertP R p x :=
   Ideal.Quotient.lift_mk _ _ _
 
-/-- If `θ : W(R♭) →+* R` is surjective, then `fontaineThickeningProj R p n hn` is surjective. -/
+/-- If `θ[1/p] : W(R♭)[1/p] →+* R[1/p]` is surjective, then `fontaineThickeningProj R p n hn` is
+surjective. -/
 theorem fontaineThickeningProj_surjective (n : ℕ) (hn : n ≠ 0)
-    (h : Function.Surjective (fontaineTheta R p)) :
+    (h : Function.Surjective (fontaineThetaInvertP R p)) :
     Function.Surjective (fontaineThickeningProj R p n hn) := fun y ↦
-  let ⟨x, hx⟩ := surjective_fontaineThetaInvertP R p h y; ⟨Ideal.Quotient.mk _ x, hx⟩
+  let ⟨x, hx⟩ := h y; ⟨Ideal.Quotient.mk _ x, hx⟩
 
 /-- The `n`-th power of the kernel of `fontaineThickeningProj R p n hn` is zero. -/
 theorem ker_fontaineThickeningProj_pow_eq_bot (n : ℕ) (hn : n ≠ 0) :
@@ -182,12 +182,12 @@ section Lifting
 variable {A K R : Type*} [CommRing A] [CommRing K] [Algebra A K] [CommRing R] (p n : ℕ)
   [Fact p.Prime] [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
-/-- If `θ : W(R♭) →+* R` is surjective and `fontaineThickeningProj R p n hn` is compatible with the
-`A`-algebra structures, every `A`-algebra map from a formally étale `A`-algebra `K` into `R[1/p]`
-lifts uniquely along `fontaineThickeningProj R p n hn`. -/
+/-- If `θ[1/p] : W(R♭)[1/p] →+* R[1/p]` is surjective and `fontaineThickeningProj R p n hn` is
+compatible with the `A`-algebra structures, every `A`-algebra map from a formally étale `A`-algebra
+`K` into `R[1/p]` lifts uniquely along `fontaineThickeningProj R p n hn`. -/
 theorem existsUnique_lift_fontaineThickening [Algebra.FormallyEtale A K]
     [Algebra A (fontaineThickening R p n)] [Algebra A (Localization.Away (p : R))]
-    (hn : n ≠ 0) (hsurj : Function.Surjective (fontaineTheta R p))
+    (hn : n ≠ 0) (hsurj : Function.Surjective (fontaineThetaInvertP R p))
     (hcomp : ∀ a : A, fontaineThickeningProj R p n hn (algebraMap A _ a) = algebraMap A _ a)
     (s : K →ₐ[A] Localization.Away (p : R)) :
     ∃! ρ : K →ₐ[A] fontaineThickening R p n,
@@ -199,9 +199,10 @@ theorem existsUnique_lift_fontaineThickening [Algebra.FormallyEtale A K]
       (fontaineThickeningProj_surjective R p n hn hsurj)
       ⟨n, ker_fontaineThickeningProj_pow_eq_bot R p n hn⟩ s
 
-/-- Over a formally unramified `A`-algebra `K`, `A`-algebra maps into infinitesimal Fontaine
-thickenings whose projections agree via `Localization.awayNatCastMap p f` are intertwined by
-`fontaineThickeningMap p n f`. -/
+/-- Over a formally unramified `A`-algebra `K`, if `fontaineThickeningMap p n f` is compatible with
+the `A`-algebra structures on the thickenings, then any two `A`-algebra maps into infinitesimal
+Fontaine thickenings whose projections agree via `Localization.awayNatCastMap p f` are intertwined
+by `fontaineThickeningMap p n f`. -/
 theorem fontaineThickeningMap_apply_eq_of_formallyUnramified {S : Type*} [CommRing S]
     [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S] [Algebra.FormallyUnramified A K]
     [Algebra A (fontaineThickening R p n)] [Algebra A (fontaineThickening S p n)]
