@@ -23,30 +23,33 @@ whose tensor product `R ⊗[k] B` is perfect (for instance whenever `k` is also 
 characteristic `p`). Given a commutative ring `W₀` mapping onto `k` (such as
 `W₀ = ℤ_[p]` for `k = ZMod p`, or `W₀ = W(k)`) and a `W(R)`-algebra `S` in a scalar tower
 `W₀ → W(R) → S`, the map `B → R ⊗[k] B` induces an `S`-algebra homomorphism
-`WittVector.tensorBaseChange : S ⊗[W₀] W(B) →ₐ[S] S ⊗[W(R)] W(R ⊗[k] B)`. Modulo `p`, the zeroth
-Witt coordinate identifies source and target via `WittVector.tensorModPEquiv`, so
+`TauCeti.WittVector.tensorBaseChange : S ⊗[W₀] W(B) →ₐ[S] S ⊗[W(R)] W(R ⊗[k] B)`.
+Modulo `p`, the zeroth
+Witt coordinate identifies source and target via `TauCeti.WittVector.tensorModPEquiv`, so
 `tensorBaseChange` preserves reductions modulo `p` and, when the target is `p`-torsion-free,
 induces a bijection on `(p)`-adic completions.
 
 ## Main definitions and results
 
-* `WittVector.smul_coeff_zero_of_algebraMap_eq_coeff_zero`: compatibility of the zeroth Witt
+* `TauCeti.WittVector.smul_coeff_zero_of_algebraMap_eq_coeff_zero`: compatibility of the zeroth Witt
   coordinate with scalar multiplication in a tower `W₀ → W(R) → R`.
-* `WittVector.constantCoeffLinearMap`, `WittVector.constantCoeffLinearMap_apply`: zeroth Witt
-  coordinate as an `R`-linear map `W(A) →ₗ[R] A`.
-* `WittVector.lTensor_constantCoeff_surjective`, `WittVector.lTensor_constantCoeff_exact`,
-  `WittVector.rTensor_constantCoeff_bijective`: exactness and bijectivity of tensoring
+* `TauCeti.WittVector.constantCoeffLinearMap`, `TauCeti.WittVector.constantCoeffLinearMap_apply`:
+  zeroth Witt coordinate as an `R`-linear map `W(A) →ₗ[R] A`.
+* `TauCeti.WittVector.lTensor_constantCoeff_surjective`,
+  `TauCeti.WittVector.lTensor_constantCoeff_exact`,
+  `TauCeti.WittVector.rTensor_constantCoeff_bijective`: exactness and bijectivity of tensoring
   `constantCoeff` with an `R`-module.
-* `WittVector.tensorModPEquiv`, `WittVector.tensorModPEquiv_tmul`,
-  `WittVector.tensorModPEquiv_symm_tmul`: the `S`-linear equivalence
+* `TauCeti.WittVector.tensorModPEquiv`, `TauCeti.WittVector.tensorModPEquiv_tmul`,
+  `TauCeti.WittVector.tensorModPEquiv_symm_tmul`: the `S`-linear equivalence
   `S ⊗[W₀] B ≃ₗ[S] S ⊗[W(R)] (R ⊗[k] B)`.
-* `WittVector.tensorBaseChange`, `WittVector.tensorBaseChange_tmul`,
-  `WittVector.baseChange_constantCoeff_comp_tensorBaseChange`: the `S`-algebra map
+* `TauCeti.WittVector.tensorBaseChange`, `TauCeti.WittVector.tensorBaseChange_tmul`,
+  `TauCeti.WittVector.baseChange_constantCoeff_comp_tensorBaseChange`: the `S`-algebra map
   `S ⊗[W₀] W(B) →ₐ[S] S ⊗[W(R)] W(R ⊗[k] B)` and its compatibility modulo `p`.
-* `WittVector.surjective_and_exact_comp_tensorBaseChange`: `tensorBaseChange` preserves reductions
-  modulo `p`.
-* `WittVector.bijective_adicCompletion_map_tensorBaseChange`: when `S ⊗[W(R)] W(R ⊗[k] B)` is
-  `p`-torsion-free, `tensorBaseChange` induces a bijection on `(p)`-adic completions.
+* `TauCeti.WittVector.surjective_and_exact_comp_tensorBaseChange`: `tensorBaseChange` preserves
+  reductions modulo `p`.
+* `TauCeti.WittVector.bijective_adicCompletion_map_tensorBaseChange`: when
+  `S ⊗[W(R)] W(R ⊗[k] B)` is `p`-torsion-free, `tensorBaseChange` induces a bijection on
+  `(p)`-adic completions.
 
 ## Provenance
 
@@ -64,7 +67,9 @@ noncomputable section
 open TensorProduct
 open scoped Pointwise
 
-namespace WittVector
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 /-- If `algebraMap (WittVector p R) R` is the zeroth Witt coordinate in a scalar tower
 `W₀ → W(R) → R`, then the zeroth Witt coordinate commutes with `W₀`-scalar multiplication. -/
@@ -195,7 +200,7 @@ variable (p : ℕ) [Fact p.Prime] {W₀ k R B S : Type*} [CommRing W₀] [CommRi
   [Algebra W₀ (WittVector p B)] [Algebra (WittVector p R) (WittVector p (R ⊗[k] B))]
   [Algebra W₀ S] [Algebra (WittVector p R) S] [IsScalarTower W₀ (WittVector p R) S]
   (hW : ∀ w : W₀,
-    WittVector.map (Algebra.TensorProduct.includeRight (R := k) (A := R) (B := B)).toRingHom
+    _root_.WittVector.map (Algebra.TensorProduct.includeRight (R := k) (A := R) (B := B)).toRingHom
         (algebraMap W₀ (WittVector p B) w) =
       algebraMap (WittVector p R) (WittVector p (R ⊗[k] B)) (algebraMap W₀ (WittVector p R) w))
 
@@ -207,7 +212,8 @@ def tensorBaseChange :
     (Algebra.TensorProduct.includeLeft : S →ₐ[S] S ⊗[WittVector p R] WittVector p (R ⊗[k] B))
     { toRingHom := (Algebra.TensorProduct.includeRight (R := WittVector p R) (A := S)
         (B := WittVector p (R ⊗[k] B))).toRingHom.comp
-        (WittVector.map (Algebra.TensorProduct.includeRight (R := k) (A := R) (B := B)).toRingHom)
+        (_root_.WittVector.map
+          (Algebra.TensorProduct.includeRight (R := k) (A := R) (B := B)).toRingHom)
       commutes' w := by
         simp only [RingHom.toFun_eq_coe, RingHom.comp_apply, hW]
         simp [Algebra.algebraMap_eq_smul_one (R := WittVector p R),
@@ -219,7 +225,7 @@ def tensorBaseChange :
 theorem tensorBaseChange_tmul (s : S) (w : WittVector p B) :
     tensorBaseChange p hW (s ⊗ₜ[W₀] w) =
       s ⊗ₜ[WittVector p R]
-        WittVector.map
+        _root_.WittVector.map
           (Algebra.TensorProduct.includeRight (R := k) (A := R) (B := B)).toRingHom w := by
   simp [tensorBaseChange]
 
@@ -308,4 +314,4 @@ theorem bijective_adicCompletion_map_tensorBaseChange
 
 end TensorBaseChange
 
-end WittVector
+end TauCeti.WittVector
