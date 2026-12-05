@@ -111,10 +111,9 @@ private theorem prod_halfTurn_add_mul_T_zpow (n : List ℕ) (a : ℤ) :
   | nil => simp
   | cons b n ih =>
     have h := ih (a + b)
-    rw [List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map, List.prod_cons,
-      mul_assoc]
-    simp only [Function.comp_def, List.take_succ_cons, List.sum_cons, Nat.cast_add, ← add_assoc,
-      List.take_zero, List.sum_nil, add_zero] at h ⊢
+    simp only [List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map,
+      List.prod_cons, mul_assoc, Function.comp_def, List.take_succ_cons, List.sum_cons,
+      Nat.cast_add, ← add_assoc, List.take_zero, List.sum_nil] at h ⊢
     rw [h, halfTurn_def, boundaryWord_cons]
     group
 
@@ -222,10 +221,10 @@ theorem psl2zToPSL2R_halfTurn_smul_coe (c : ℤ) {x : ℝ} (hx : x ≠ c) :
 digit to the end. -/
 private theorem exists_rotate_eq_cons {k : ℕ} (hk : k < n.length) :
     ∃ L, n.rotate k = n[k] :: L ∧ n.rotate (k + 1) = L ++ [n[k]] := by
-  refine ⟨n.drop (k + 1) ++ n.take k, ?_, ?_⟩
-  · rw [List.rotate_eq_drop_append_take hk.le, List.drop_eq_getElem_cons hk, List.cons_append]
-  · rw [← List.rotate_rotate, List.rotate_eq_drop_append_take hk.le, List.drop_eq_getElem_cons hk,
-      List.cons_append, List.rotate_cons_succ, List.rotate_zero]
+  have h : n.rotate k = n[k] :: (n.drop (k + 1) ++ n.take k) := by
+    simp only [List.rotate_eq_drop_append_take hk.le, List.drop_eq_getElem_cons hk,
+      List.cons_append]
+  exact ⟨_, h, by rw [← List.rotate_rotate, h]; simp⟩
 
 /-- The step `w_(k+1) ↦ w_(k+2)` for any function `f` of the cycle satisfying the
 continued-fraction recursion with positive values: `S_(k+1) (N_k + f(n.rotate k)) =
@@ -264,7 +263,7 @@ private theorem prod_halfTurn_smul_rotate {f : List ℕ → ℝ}
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [List.range_succ, List.map_append, List.reverse_append, List.map_singleton,
+    simp only [List.range_succ, List.map_append, List.reverse_append, List.map_singleton,
       List.reverse_singleton, List.singleton_append, List.prod_cons, map_mul, mul_smul,
       ih (by omega)]
     exact halfTurn_smul_sum_take_add_rotate hf hf0 hb (by omega)
