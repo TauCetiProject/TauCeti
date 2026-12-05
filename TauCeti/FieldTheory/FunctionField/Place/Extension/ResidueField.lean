@@ -446,8 +446,12 @@ theorem relativeDegree_self (P : Place k' F) : relativeDegree k F P = 1 := by
   rw [relativeDegree_def, Algebra.finrank_eq_one_iff_bijective_algebraMap]
   refine ⟨(algebraMap (P.restrict k F).ResidueField P.ResidueField).injective, fun x ↦ ?_⟩
   obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective x
-  exact ⟨IsLocalRing.residue _ ⟨y.val, (mem_integers_restrict_iff k F P y.val).mpr y.property⟩,
-    IsLocalRing.ResidueField.algebraMap_residue _⟩
+  have hmem : y.val ∈ (P.restrict k F).integers :=
+    (mem_integers_restrict_iff k F P y.val).mpr y.property
+  have hmap : algebraMap (P.restrict k F).integers P.integers ⟨y.val, hmem⟩ = y :=
+    Subtype.ext (by simp [coe_algebraMap_integers])
+  exact ⟨IsLocalRing.residue _ ⟨y.val, hmem⟩,
+    (IsLocalRing.ResidueField.algebraMap_residue _).trans (congrArg _ hmap)⟩
 
 end Self
 

@@ -89,23 +89,12 @@ theorem sum_ne_zero_and_ord_eq_zero_of_isUnit {ι : Type*} [Fintype ι] (s : ι 
     rw [hB, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_mul, Algebra.smul_def, IsLocalRing.ResidueField.algebraMap_residue]
-  have hne : IsLocalRing.residue P'.integers B ≠ 0 := by
-    rw [hres]
-    intro h
-    have hz := Fintype.linearIndependent_iff.mp hind _ h i₀
-    rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hz
-    exact hz hb₀
-  have hB0 : (B : F') ≠ 0 := fun h ↦ hne (by
-    have hB_eq_zero : B = 0 := Subtype.ext h
-    rw [hB_eq_zero, map_zero])
-  have hunit : IsUnit B := by
-    by_contra hu
-    exact hne (by
-      rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-      exact hu)
-  refine ⟨hcoe ▸ hB0, ?_⟩
-  rw [← hcoe]
-  exact (P'.isUnit_iff_ord_eq_zero hB0).mp hunit
+  have hne : IsLocalRing.residue P'.integers B ≠ 0 := fun h ↦
+    (IsLocalRing.residue_ne_zero_iff_isUnit (b i₀)).mpr hb₀
+      (Fintype.linearIndependent_iff.mp hind _ (hres ▸ h) i₀)
+  have hunit : IsUnit B := (IsLocalRing.residue_ne_zero_iff_isUnit B).mp hne
+  have hB0 : (B : F') ≠ 0 := by simpa using hunit.ne_zero
+  exact ⟨hcoe ▸ hB0, hcoe ▸ (P'.isUnit_iff_ord_eq_zero hB0).mp hunit⟩
 
 /-- The order at `P'` of a nontrivial `F`-combination of elements of `𝒪_{P'}` with independent
 residues is a multiple of the ramification index: dividing by the coefficient of least order
