@@ -9,10 +9,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
-import Mathlib.Analysis.Calculus.FDeriv.Basic
-import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Winding
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.AlgebraicTopology.UniversalCover.Circle.FreeLoop.Basic
 import TauCeti.Topology.Circle.Degree.Disc
 import TauCeti.Topology.Circle.Normalize
 
@@ -30,12 +29,12 @@ The proof compares degrees by Rouché's principle (dog on a leash): if `‖f ζ 
 circle, the direction maps of `f` and `g` have the same degree
 (`Circle.degree_toBasedLoop_eq_of_norm_sub_lt`). Near `c`, `f (c + r ζ)` differs from
 `L (r ζ)` by `o(r)`, while `‖L (r ζ)‖` is at least `r` times the minimal stretch of `L`, which is
-positive. So `f` has the degree of `L` (`Circle.degree_toBasedLoop_eq_sign_det`). Writing
-`L z = z a + conj z b` with its Wirtinger parts, `det L = |a|² - |b|²`: when `det L > 0`, `L` is
-within `|a|` of `z ↦ z a`, whose direction map `ζ ↦ (a / |a|) ζ` has degree `1`, and when
-`det L < 0`, `L` is within `|b|` of `z ↦ conj z b`, whose direction map `ζ ↦ (b / |b|) ζ⁻¹` has
-degree `-1` (`ContinuousMap.circleDegree_inv`; `TauCeti.exists_norm_sub_smulRight_lt_of_det_pos`,
-`TauCeti.exists_norm_sub_smulRight_conjCLE_lt_of_det_neg`).
+positive. So `f` has the degree of `L` (`Circle.degree_toBasedLoop_eq_sign_det`). That degree
+is the homological local degree of `L` at `0`
+(`TauCeti.HomologicalOrientation.localDegree_eq_degree_toBasedLoop`), which is its local index at
+its only zero `0` (`TauCeti.HomologicalOrientation.localDegree_eq_localIndex`), the sign of its
+determinant (`TauCeti.HomologicalOrientation.localIndex_eq_sign_det`). The Rouché comparison is
+still needed for `f`, which is only assumed differentiable at `c`, not continuous near `c`.
 
 Read in a chart and a frame, this is the planar step in identifying the index of a nondegenerate
 zero of a vector field on a surface (`TauCeti.zeroSign`, the sign of the Jacobian) with the degree
@@ -62,7 +61,7 @@ public section
 
 noncomputable section
 
-open ComplexConjugate Filter Topology
+open Filter Topology
 
 namespace Circle
 
@@ -73,27 +72,7 @@ vanishes at a point of the circle. -/
 theorem degree_toBasedLoop_eq_sign_det {L : ℂ →L[ℝ] ℂ} {u : C(Circle, Circle)}
     (hu : ∀ ζ : Circle, (u ζ : ℂ) = L ζ / ‖L ζ‖) :
     degree u.toBasedLoop = SignType.sign L.det := by
-  -- On the unit circle, `L` is within `‖L - M‖` of `M`, for any real-linear `M`.
-  have hle (M : ℂ →L[ℝ] ℂ) (ζ : Circle) : ‖L ζ - M ζ‖ ≤ ‖L - M‖ := by
-    simpa using (L - M).le_opNorm ζ
-  rcases lt_trichotomy L.det 0 with hneg | h0 | hpos
-  · -- `L` is close to `z ↦ conj z c`, whose direction map `ζ ↦ (c / ‖c‖) ζ⁻¹` has degree `-1`.
-    obtain ⟨c, hc⟩ := TauCeti.exists_norm_sub_smulRight_conjCLE_lt_of_det_neg hneg
-    have hdir : (exp (Complex.arg c) : ℂ) = c / ‖c‖ :=
-      (coe_exp _).trans (Complex.exp_arg_mul_I (norm_pos_iff.1 ((norm_nonneg _).trans_lt hc)))
-    let v : C(Circle, Circle) :=
-      ContinuousMap.const Circle (exp (Complex.arg c)) * (Homeomorph.inv Circle).toContinuousMap
-    have hv (ζ : Circle) :
-        (v ζ : ℂ) = (Complex.conjCLE.toContinuousLinearMap.smulRight c) ζ /
-          ‖(Complex.conjCLE.toContinuousLinearMap.smulRight c) ζ‖ := by
-      simp only [v, ContinuousMap.mul_apply, ContinuousMap.const_apply,
-        Homeomorph.coe_toContinuousMap, Homeomorph.coe_inv, coe_mul, hdir, coe_inv_eq_conj,
-        ContinuousLinearMap.smulRight_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
-        smul_eq_mul, norm_mul, Complex.norm_conj, norm_coe, one_mul]
-      ring
-    rw [degree_toBasedLoop_eq_of_norm_sub_lt hu hv fun ζ ↦ (hle _ ζ).trans_lt (by simpa using hc),
-      degree_toBasedLoop, ContinuousMap.circleDegree_mul, ContinuousMap.circleDegree_inv]
-    simp [hneg]
+  by_cases h0 : L.det = 0
   · -- `L` is not injective, so it vanishes at the direction `z / ‖z‖` of some `z ≠ 0`, where the
     -- direction map would have to be `0 / ‖0‖ = 0`.
     obtain ⟨z, hLz, hz⟩ : ∃ z, L z = 0 ∧ z ≠ 0 := by
@@ -107,22 +86,20 @@ theorem degree_toBasedLoop_eq_sign_det {L : ℂ →L[ℝ] ℂ} {u : C(Circle, Ci
     have h := hu (exp (Complex.arg z))
     rw [hdir, L.map_smul, hLz, smul_zero, zero_div] at h
     exact absurd h (coe_ne_zero _)
-  · -- `L` is close to `z ↦ z c`, whose direction map `ζ ↦ (c / ‖c‖) ζ` has degree `1`.
-    obtain ⟨c, hc⟩ := TauCeti.exists_norm_sub_smulRight_lt_of_det_pos hpos
-    have hdir : (exp (Complex.arg c) : ℂ) = c / ‖c‖ :=
-      (coe_exp _).trans (Complex.exp_arg_mul_I (norm_pos_iff.1 ((norm_nonneg _).trans_lt hc)))
-    let v : C(Circle, Circle) :=
-      ContinuousMap.const Circle (exp (Complex.arg c)) * ContinuousMap.id Circle
-    have hv (ζ : Circle) :
-        (v ζ : ℂ) = ((ContinuousLinearMap.id ℝ ℂ).smulRight c) ζ /
-          ‖((ContinuousLinearMap.id ℝ ℂ).smulRight c) ζ‖ := by
-      simp only [v, ContinuousMap.mul_apply, ContinuousMap.const_apply, ContinuousMap.id_apply,
-        coe_mul, hdir, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
-        smul_eq_mul, norm_mul, norm_coe, one_mul]
-      ring
-    rw [degree_toBasedLoop_eq_of_norm_sub_lt hu hv fun ζ ↦ (hle _ ζ).trans_lt (by simpa using hc),
-      degree_toBasedLoop, ContinuousMap.circleDegree_mul]
-    simp [hpos]
+  -- For `det L ≠ 0`, the degree of the direction map is the local degree of `L` at `0`, which is
+  -- its local index at the only zero `0`, the sign of the Jacobian.
+  have hinj : Function.Injective L :=
+    ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 (Ne.isUnit h0))).injective
+  obtain ⟨o⟩ := TauCeti.HomologicalOrientation.nonempty_of_simplyConnectedSpace (M := ℂ) (E := ℂ)
+    Complex.finrank_real_complex
+  have hfib : (⟨L, L.continuous⟩ : C(ℂ, ℂ)) ⁻¹' {0} = {0} := by
+    ext z
+    simp [map_eq_zero_iff L hinj]
+  rw [← o.localDegree_eq_degree_toBasedLoop (f := ⟨L, L.continuous⟩) one_pos
+      (fun z hz ↦ (map_ne_zero_iff L hinj).2 (norm_pos_iff.1 (one_pos.trans_le hz)))
+      (by simpa using hu),
+    o.localDegree_eq_localIndex o Complex.finrank_real_complex Complex.finrank_real_complex _ hfib]
+  exact o.localIndex_eq_sign_det Complex.finrank_real_complex L.hasFDerivAt h0
 
 end Circle
 
@@ -160,9 +137,9 @@ theorem HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det {f : ℂ → ℂ} 
   have hv (ζ : Circle) : (v ζ : ℂ) = L (r * ζ) / ‖L (r * ζ)‖ := by
     have hrL : L ((r : ℂ) * ζ) = (r : ℂ) * L ζ := by
       rw [← Complex.real_smul, L.map_smul, Complex.real_smul]
-    rw [ContinuousMap.coe_normalizeToCircle_apply, ContinuousMap.coe_mk, hrL, norm_mul,
-      Complex.norm_real, Real.norm_of_nonneg hr.le, Complex.ofReal_mul,
-      mul_div_mul_left _ _ (by exact_mod_cast hr.ne')]
+    rw [ContinuousMap.coe_normalizeToCircle_apply, hrL]
+    simp [abs_of_pos hr]
+    field_simp
   rw [Circle.degree_toBasedLoop_eq_of_norm_sub_lt hu hv hclose]
   exact Circle.degree_toBasedLoop_eq_sign_det fun ζ ↦
     ContinuousMap.coe_normalizeToCircle_apply _ _ _
