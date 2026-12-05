@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.Probability.Independence.Pi
 
 /-!
 # Independence of linear images of a Gaussian vector
@@ -124,6 +125,7 @@ theorem indepFun_matrix_of_hasLaw_multivariateGaussian_iff
     exact indepFun_of_identDistrib_pair
       ((indepFun_matrix_multivariateGaussian_iff m hS A B).2 hcross) hpair.symm
 
+omit [Finite κ] [Finite τ] in
 /-- Two coordinate selections of a multivariate Gaussian vector are independent exactly when
 the covariance of every selected pair of coordinates vanishes. -/
 theorem indepFun_comp_multivariateGaussian_iff (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
@@ -131,10 +133,23 @@ theorem indepFun_comp_multivariateGaussian_iff (m : EuclideanSpace ℝ ι) {S : 
     IndepFun (fun (x : EuclideanSpace ℝ ι) k ↦ x (p k)) (fun x t ↦ x (q t))
         (multivariateGaussian m S) ↔ ∀ k t, S (p k) (q t) = 0 := by
   classical
-  let _ := Fintype.ofFinite κ
-  let _ := Fintype.ofFinite τ
-  let L : Matrix κ ι ℝ := (1 : Matrix ι ι ℝ).submatrix p id
-  let M : Matrix τ ι ℝ := (1 : Matrix ι ι ℝ).submatrix q id
+  -- Only the finite sets of selected coordinates `range p` and `range q` matter.
+  suffices key : ∀ K T : Set ι, IndepFun (fun (x : EuclideanSpace ℝ ι) (k : K) ↦ x k)
+      (fun x (t : T) ↦ x t) (multivariateGaussian m S) ↔ ∀ (k : K) (t : T), S k t = 0 by
+    have h := key (Set.range p) (Set.range q)
+    simp only [Subtype.forall, Set.forall_mem_range] at h
+    let F : EuclideanSpace ℝ ι → ι → ℝ := fun x i ↦ x i
+    exact ⟨fun hpq ↦ h.1 ((Kernel.indepFun_select_iff_range (F := F) q).1
+      ((Kernel.indepFun_select_iff_range (F := F) p).1 hpq).symm).symm,
+      fun hS0 ↦ (Kernel.indepFun_select_iff_range (F := F) p).2
+        ((Kernel.indepFun_select_iff_range (F := F) q).2 (h.2 hS0).symm).symm⟩
+  intro K T
+  let p : K → ι := (↑)
+  let q : T → ι := (↑)
+  change IndepFun (fun (x : EuclideanSpace ℝ ι) k ↦ x (p k)) (fun x t ↦ x (q t))
+    (multivariateGaussian m S) ↔ ∀ k t, S (p k) (q t) = 0
+  let L : Matrix K ι ℝ := (1 : Matrix ι ι ℝ).submatrix p id
+  let M : Matrix T ι ℝ := (1 : Matrix ι ι ℝ).submatrix q id
   have hL (x : EuclideanSpace ℝ ι) : WithLp.ofLp (L.toEuclideanLin x) = fun k ↦ x (p k) := by
     funext k
     change (L.mulVec (WithLp.ofLp x)) k = _

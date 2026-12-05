@@ -43,6 +43,8 @@ the generic contraction-independence identity that feeds them:
   independence: if `Z` and `X` are conditionally independent given `W`, the joint law of
   `((W, Z), X)` is the law of `(W, Z)` composed with the kernel of `X` given `W`, ignoring `Z`.
   The Aldous--Hoover cell and block coding steps use it.
+* `CondIndepFun.congr_ae` — conditional independence only depends on the random variables up to
+  almost sure equality.
 * `ProbabilityTheory.condDistrib_comp_prodMk_ae_eq_of_indepFun` and
   `ProbabilityTheory.condIndepFun_comp_prodMk_iff_of_indepFun` — for an input `X` independent of
   the observation `Y`, the conditional law of `f (Y, X)` given `Y = y` is the law of `f (y, X)`,
@@ -647,6 +649,17 @@ namespace ProbabilityTheory
 
 open MeasureTheory
 
+/-- Conditional independence only depends on the random variables up to almost sure
+equality. -/
+theorem CondIndepFun.congr_ae {Ω δ δ' : Type*} {m' mΩ : MeasurableSpace Ω}
+    [StandardBorelSpace Ω] {hm' : m' ≤ mΩ} {μ : Measure Ω} [IsFiniteMeasure μ]
+    [MeasurableSpace δ] [MeasurableSpace δ'] {f f' : Ω → δ} {g g' : Ω → δ'}
+    (h : CondIndepFun m' hm' f g μ) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
+    CondIndepFun m' hm' f' g' μ := by
+  refine Kernel.IndepFun.congr' h ?_ ?_ <;>
+  · apply Measure.ae_ae_of_ae_comp
+    rwa [condExpKernel_comp_trim]
+
 variable {Ω β β' γ : Type*} {mΩ : MeasurableSpace Ω} [StandardBorelSpace Ω]
   {μ : Measure Ω} [IsFiniteMeasure μ] [MeasurableSpace β] [MeasurableSpace β'] [MeasurableSpace γ]
   [StandardBorelSpace β] [Nonempty β] [StandardBorelSpace β']
@@ -675,10 +688,11 @@ variable {Ω U W V V' : Type*} [MeasurableSpace Ω] [MeasurableSpace U] [Measura
 independent of `Y`, then almost surely the conditional law of `f (Y, X)` given `Y = y` is the
 image of `ν` under `f (y, ·)`. -/
 theorem condDistrib_comp_prodMk_ae_eq_of_indepFun [StandardBorelSpace V] [Nonempty V]
-    (hX : Measurable X) (hY : Measurable Y) (hL : HasLaw X ν P) (hI : IndepFun X Y P)
-    {f : W × U → V} (hf : Measurable f) :
+    (hY : AEMeasurable Y P) (hL : HasLaw X ν P) (hI : IndepFun X Y P) {f : W × U → V}
+    (hf : Measurable f) :
     ∀ᵐ y ∂P.map Y, condDistrib (fun ω ↦ f (Y ω, X ω)) Y P y = ν.map fun u ↦ f (y, u) := by
   have : IsProbabilityMeasure P := hL.isProbabilityMeasure
+  have hX := hL.aemeasurable
   let κ : Kernel W V := (Kernel.id ×ₖ Kernel.const W ν).map f
   have hκ (y : W) : κ y = ν.map fun u ↦ f (y, u) := by
     rw [Kernel.map_apply _ hf, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
@@ -686,14 +700,14 @@ theorem condDistrib_comp_prodMk_ae_eq_of_indepFun [StandardBorelSpace V] [Nonemp
     rfl
   have : IsMarkovKernel κ := Kernel.IsMarkovKernel.map _ hf
   have hae : condDistrib (fun ω ↦ f (Y ω, X ω)) Y P =ᵐ[P.map Y] κ := by
-    apply condDistrib_ae_eq_of_measure_eq_compProd_of_measurable hY (hf.comp (hY.prodMk hX))
+    apply condDistrib_ae_eq_of_measure_eq_compProd hY (hf.comp_aemeasurable (hY.prodMk hX))
     let g : W × U → W × V := fun z ↦ (z.1, f z)
     have hg : Measurable g := measurable_fst.prodMk hf
     have hmap :=
-      (indepFun_iff_map_prod_eq_prod_map_map hY.aemeasurable hX.aemeasurable).mp hI.symm
+      (indepFun_iff_map_prod_eq_prod_map_map hY hX).mp hI.symm
     rw [hL.map_eq] at hmap
     change P.map (g ∘ fun ω ↦ (Y ω, X ω)) = _
-    rw [← Measure.map_map hg (hY.prodMk hX), hmap]
+    rw [← AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (hY.prodMk hX), hmap]
     ext s hs
     rw [Measure.map_apply hg hs, Measure.prod_apply (hg hs), Measure.compProd_apply hs]
     refine lintegral_congr fun y ↦ ?_
@@ -706,21 +720,39 @@ theorem condDistrib_comp_prodMk_ae_eq_of_indepFun [StandardBorelSpace V] [Nonemp
 independent of `Y`, then `f (Y, X)` and `g (Y, X)` are conditionally independent given `Y`
 exactly when, for almost every `y`, `f (y, ·)` and `g (y, ·)` are independent under `ν`. -/
 theorem condIndepFun_comp_prodMk_iff_of_indepFun [StandardBorelSpace Ω]
-    [StandardBorelSpace V] [Nonempty V] [StandardBorelSpace V'] [Nonempty V']
-    (hX : Measurable X) (hY : Measurable Y) (hL : HasLaw X ν P) (hI : IndepFun X Y P)
+    [StandardBorelSpace V] [StandardBorelSpace V']
+    (hY : Measurable Y) (hL : HasLaw X ν P) (hI : IndepFun X Y P)
     {f : W × U → V} {g : W × U → V'} (hf : Measurable f) (hg : Measurable g) :
     (fun ω ↦ f (Y ω, X ω)) ⟂ᵢ[Y, hY; P] (fun ω ↦ g (Y ω, X ω)) ↔
       ∀ᵐ y ∂P.map Y, IndepFun (fun u ↦ f (y, u)) (fun u ↦ g (y, u)) ν := by
   have : IsProbabilityMeasure P := hL.isProbabilityMeasure
+  -- Replace `X` by a measurable version; both sides only see `X` up to a null set.
+  have hXX : X =ᵐ[P] hL.aemeasurable.mk X := hL.aemeasurable.ae_eq_mk
+  have hF : (fun ω ↦ f (Y ω, X ω)) =ᵐ[P] fun ω ↦ f (Y ω, hL.aemeasurable.mk X ω) := by
+    filter_upwards [hXX] with ω hω
+    rw [hω]
+  have hG : (fun ω ↦ g (Y ω, X ω)) =ᵐ[P] fun ω ↦ g (Y ω, hL.aemeasurable.mk X ω) := by
+    filter_upwards [hXX] with ω hω
+    rw [hω]
+  suffices key : ∀ X : Ω → U, Measurable X → HasLaw X ν P → IndepFun X Y P →
+      ((fun ω ↦ f (Y ω, X ω)) ⟂ᵢ[Y, hY; P] (fun ω ↦ g (Y ω, X ω)) ↔
+        ∀ᵐ y ∂P.map Y, IndepFun (fun u ↦ f (y, u)) (fun u ↦ g (y, u)) ν) by
+    rw [← key _ hL.aemeasurable.measurable_mk (hL.congr hXX.symm)
+      (hI.congr hXX Filter.EventuallyEq.rfl)]
+    exact ⟨fun h ↦ h.congr_ae hF hG, fun h ↦ h.congr_ae hF.symm hG.symm⟩
+  intro X hX hL hI
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
+  have : Nonempty V := ⟨f (Y ω₀, X ω₀)⟩
+  have : Nonempty V' := ⟨g (Y ω₀, X ω₀)⟩
   have hF : Measurable fun ω ↦ f (Y ω, X ω) := hf.comp (hY.prodMk hX)
   have hG : Measurable fun ω ↦ g (Y ω, X ω) := hg.comp (hY.prodMk hX)
   rw [condIndepFun_iff_map_prod_eq_prod_condDistrib_prod_condDistrib hF hG hY,
     ← Measure.compProd_eq_comp_prod, ← compProd_map_condDistrib hY.aemeasurable
       (hF.prodMk hG).aemeasurable, Kernel.compProd_eq_iff]
-  have hFG := condDistrib_comp_prodMk_ae_eq_of_indepFun hX hY hL hI
+  have hFG := condDistrib_comp_prodMk_ae_eq_of_indepFun hY.aemeasurable hL hI
     (f := fun z ↦ (f z, g z)) (hf.prodMk hg)
-  have hf' := condDistrib_comp_prodMk_ae_eq_of_indepFun hX hY hL hI hf
-  have hg' := condDistrib_comp_prodMk_ae_eq_of_indepFun hX hY hL hI hg
+  have hf' := condDistrib_comp_prodMk_ae_eq_of_indepFun hY.aemeasurable hL hI hf
+  have hg' := condDistrib_comp_prodMk_ae_eq_of_indepFun hY.aemeasurable hL hI hg
   apply Filter.eventually_congr
   filter_upwards [hFG, hf', hg'] with y hfg hyf hyg
   rw [Kernel.prod_apply, hfg, hyf, hyg]
