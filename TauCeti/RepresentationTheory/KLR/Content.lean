@@ -186,18 +186,14 @@ theorem commute_contentIdempotent_psi (ν : I →₀ ℕ) (r : Fin (n - 1)) :
 
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :
-    contentIdempotent (P := P) (n := n) ν ∈ Subalgebra.center k (QuiverHeckeAlgebra P n) := by
-  have hle : (⊤ : Subalgebra k (QuiverHeckeAlgebra P n)) ≤
-      Subalgebra.centralizer k {contentIdempotent ν} := by
-    rw [← adjoin_range_e_union_range_y_union_range_psi, Algebra.adjoin_le_iff]
-    rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩) <;>
-      simp only [SetLike.mem_coe, Subalgebra.mem_centralizer_iff, Set.mem_singleton_iff,
-        forall_eq]
-    · exact commute_contentIdempotent_e ν i
-    · exact commute_contentIdempotent_y ν r
-    · exact commute_contentIdempotent_psi ν r
-  exact Subalgebra.mem_center_iff.mpr fun b ↦
-    ((Subalgebra.mem_centralizer_iff k).mp (hle Algebra.mem_top) _ (Set.mem_singleton _)).symm
+    contentIdempotent (P := P) (n := n) ν ∈ Subalgebra.center k (QuiverHeckeAlgebra P n) :=
+  Subalgebra.mem_center_iff.mpr fun b ↦ (Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+    (by rw [adjoin_range_e_union_range_y_union_range_psi]; exact Algebra.mem_top)
+    (by
+      rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
+      · exact commute_contentIdempotent_e ν i
+      · exact commute_contentIdempotent_y ν r
+      · exact commute_contentIdempotent_psi ν r)).eq.symm
 
 /-- The content idempotents are central, in the form used by Mathlib's product decomposition
 `CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`. -/
@@ -265,6 +261,12 @@ theorem val_contentRelabelEquiv_apply (ν : I →₀ ℕ)
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
     (contentRelabelEquiv hQ ν x).val = relabelEquiv σ hQ x.val :=
   IsIdempotentElem.val_cornerAlgEquiv_apply _ _ _ _ x
+
+@[simp]
+theorem val_contentRelabelEquiv_symm_apply (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_contentIdempotent (P := P') (n := n) (ν.equivMapDomain σ)).Corner) :
+    ((contentRelabelEquiv hQ ν).symm x).val = (relabelEquiv σ hQ).symm x.val :=
+  IsIdempotentElem.val_cornerAlgEquiv_symm_apply _ _ _ _ x
 
 end Relabel
 
