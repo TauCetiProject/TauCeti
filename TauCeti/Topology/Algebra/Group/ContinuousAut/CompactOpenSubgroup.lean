@@ -36,6 +36,8 @@ tower over level `K₀`.
 
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_toSubgroup`: conjugating a compact open
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
+* `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer`: conjugation
+  by `g` fixes a compact open subgroup exactly when `g` normalizes it.
 * `TauCeti.CompactOpenSubgroup.conj_smul_mapOpenSubgroup_eq_self`: the image in `G` of an open
   normal subgroup of a compact open `K₀` is normalized by `K₀`.
 * `TauCeti.CompactOpenSubgroup.exists_le_conj_smul_eq`: every open subgroup contains a compact
@@ -130,13 +132,20 @@ theorem conj_smul_compactOpenSubgroup_toSubgroup (g : G) (U : CompactOpenSubgrou
   rw [CompactOpenSubgroup.mem_toSubgroup, mem_conj_smul_compactOpenSubgroup_iff]
   simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
 
+/-- Conjugation by `g` fixes a compact open subgroup exactly when `g` normalizes its underlying
+subgroup. -/
+theorem conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer {g : G}
+    {U : CompactOpenSubgroup G} :
+    conj g • U = U ↔ g ∈ Subgroup.normalizer (U.toSubgroup : Set G) := by
+  rw [← CompactOpenSubgroup.toSubgroup_injective.eq_iff, conj_smul_compactOpenSubgroup_toSubgroup]
+  exact Subgroup.conjAct_pointwise_smul_iff
+
 /-- Conjugating a compact open subgroup by an element of the normalizer of its underlying subgroup
 does not move it. -/
 theorem conj_smul_compactOpenSubgroup_eq_self_of_mem_normalizer {g : G}
     {U : CompactOpenSubgroup G} (hg : g ∈ Subgroup.normalizer (U.toSubgroup : Set G)) :
     conj g • U = U :=
-  CompactOpenSubgroup.toSubgroup_injective <| (conj_smul_compactOpenSubgroup_toSubgroup g U).trans
-    (Subgroup.conjAct_pointwise_smul_eq_self hg)
+  conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer.2 hg
 
 /-- Conjugating a compact open subgroup by one of its own elements does not move it. -/
 theorem conj_smul_compactOpenSubgroup_eq_self_of_mem {g : G} {U : CompactOpenSubgroup G}

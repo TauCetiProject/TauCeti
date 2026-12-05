@@ -89,26 +89,16 @@ theorem exists_hasAntitoneBasis_isUniform_conj_smul_eq [Fact p.Prime]
   obtain ⟨U, hU, hUK, hUc⟩ := K₀.exists_isUniform_le_conj_smul_eq hK₀
   have hfg := hU.isTopologicallyFinitelyGenerated
   have hUK' : U.toSubgroup ≤ K₀.toSubgroup := (toSubgroup_le U K₀).2 hUK
-  -- The dimension of `K₀` is that of its open uniform subgroup `U`.
-  have hdim : padicAnalyticDim p K₀.toSubgroup = topologicalGeneratorRankNat U.toSubgroup hfg := by
-    have hWo : IsOpen (U.toSubgroup.subgroupOf K₀.toSubgroup : Set K₀.toSubgroup) := by
-      rw [Subgroup.coe_subgroupOf]
-      exact U.isOpen.preimage continuous_subtypeVal
-    rw [((isUniform_subgroupOf_iff hUK').mpr hU).padicAnalyticDim_eq hWo]
-    exact topologicalGeneratorRankNat_congr (Subgroup.subgroupOfContinuousMulEquivOfLe hUK') _
   refine ⟨U.pLowerCentralSeries hfg p, U.hasAntitoneBasis_nhds_one_pLowerCentralSeries hfg p
     hU.isProP, isUniform_pLowerCentralSeries hfg p hU, fun r ↦
     (U.pLowerCentralSeries_le hfg p r).trans hUK, fun r k hk ↦ ?_, fun r ↦ ?_⟩
   · -- `k` normalizes `U`, hence every level of `U`.
-    have hkU : k ∈ Subgroup.normalizer (U.toSubgroup : Set G) :=
-      Subgroup.mem_normalizer_iff''.mpr fun x ↦ by
-        simp only [mem_toSubgroup]
-        rw [← ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff, hUc k hk]
     exact ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_of_mem_normalizer
-      (U.normalizer_le_normalizer_pLowerCentralSeries hfg p r hkU)
+      (U.normalizer_le_normalizer_pLowerCentralSeries hfg p r
+        (ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer.1 (hUc k hk)))
   · rw [pLowerCentralSeries_zero, ← Subgroup.relIndex_mul_relIndex _ _ _
       ((toSubgroup_le _ _).2 (U.pLowerCentralSeries_le hfg p r)) hUK',
-      relIndex_pLowerCentralSeries hfg p hU, hdim, mul_comm]
+      relIndex_pLowerCentralSeries hfg p hU, hU.padicAnalyticDim_eq_of_le U.isOpen hUK', mul_comm]
 
 end Analytic
 
