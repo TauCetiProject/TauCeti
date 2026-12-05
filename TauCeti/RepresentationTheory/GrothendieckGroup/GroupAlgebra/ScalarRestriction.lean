@@ -40,6 +40,15 @@ universe u
 variable {k : Type u} (K : Type u) [Field k] [Field K] [Algebra k K] [FiniteDimensional k K]
 variable {G : Type u} [Monoid G] [Finite G]
 
+omit [Finite G] in
+/-- The coefficient-extension map `k[G] →+* K[G]` makes `K[G]` a finitely generated
+`k[G]`-module, the finiteness input for restriction of scalars on `G₀`. -/
+private theorem moduleFinite_mapRingHom_groupAlgebra :
+    letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+    Module.Finite k[G] K[G] :=
+  MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra (algebraMap k K)
+    (RingHom.finite_algebraMap.mpr inferInstance)
+
 /-- **Restriction of scalars on `G₀` along a field extension.** Restricting scalars along the
 coefficient-extension map `k[G] →+* K[G]` sends a finitely generated `K[G]`-module to the same
 module viewed over `k[G]`, and so induces `G₀(K[G]) →+ G₀(k[G])`. -/
@@ -47,7 +56,9 @@ noncomputable def groupAlgebraRestrictScalarsK0 :
     ExactK0 (finiteModulesExactStructure K[G]) →+
       ExactK0 (finiteModulesExactStructure k[G]) :=
   (MonoidAlgebra.mapRingHom G (algebraMap k K)).finiteModulesK0Restrict
-    (MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra K)
+    (moduleFinite_mapRingHom_groupAlgebra (K := K) :
+      letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+      Module.Finite k[G] K[G])
 
 /-- Restriction of scalars sends the class of a module to the class of its restriction of
 scalars along the coefficient-extension map. -/
@@ -55,7 +66,10 @@ scalars along the coefficient-extension map. -/
 theorem groupAlgebraRestrictScalarsK0_of (M : FGModuleCat.{u} K[G]) :
     groupAlgebraRestrictScalarsK0 K (ExactK0.of M) =
       ExactK0.of (((MonoidAlgebra.mapRingHom G (algebraMap k K)).finiteModulesRestrictScalars
-        (MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra K)).obj M) :=
+        (MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra (algebraMap k K)
+          (RingHom.finite_algebraMap.mpr inferInstance) :
+      letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+      Module.Finite k[G] K[G])).obj M) :=
   RingHom.finiteModulesK0Restrict_of _ _ _
 
 section Equiv
@@ -70,7 +84,7 @@ Mathlib's `TensorProduct.equivFinsuppOfBasisLeft` — intertwines the two group-
 actions: the action of `k[G]` on `K ⊗[k] V` through the scalar extension of a
 representation, and the pointwise action on `ι →₀ V`. This is an implementation lemma for
 the class computation below; its only use is in this file. -/
-private theorem equivFinsuppOfBasisLeft_smul
+private theorem equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
     (b : Module.Basis ι k K) (ρ : Representation k G V)
     (hact : ∀ (a : k[G]) (w : V), a • w = ρ.asAlgebraHom a w)
     (a : k[G]) (x : K ⊗[k] V) :
@@ -115,7 +129,8 @@ omit [FiniteDimensional k K] [Finite G] in
 `TensorProduct.equivFinsuppOfBasisLeft` followed by `Finsupp.linearEquivFunOnFinite` —
 intertwines the scalar-extension action with the diagonal action, for a
 finite-dimensional representation `V`. This packages
-`equivFinsuppOfBasisLeft_smul` for the single use in the class computation below. -/
+`equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom` for the single use in
+the class computation below. -/
 private theorem equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep
     {n : ℕ} (b : Module.Basis (Fin n) k K) (V : FDRep k G) (a : k[G])
     (x : K ⊗[k] Representation.asModule V.ρ) :
@@ -126,8 +141,9 @@ private theorem equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep
         (MonoidAlgebra.mapRingHom G (algebraMap k K) a) x) =
       a • ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
         Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n)) x) := by
-  have h := equivFinsuppOfBasisLeft_smul (V := Representation.asModule V.ρ) K b
-    (V.ρ : Representation k G (Representation.asModule V.ρ)) (fun a w ↦ rfl) a x
+  have h := equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
+      (V := Representation.asModule V.ρ) K b
+      (V.ρ : Representation k G (Representation.asModule V.ρ)) (fun a w ↦ rfl) a x
   have h2 := congrArg
     (⇑(Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))) h
   refine (LinearEquiv.trans_apply _).trans (h2.trans ?_)
@@ -137,7 +153,8 @@ private theorem equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep
 
 /-- The class of the scalar extension of a representation, restricted back to `k[G]`, is
 `[K : k]` times the original class. -/
-theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_of (V : FDRep k G) :
+private theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_fdRepK0RingEquiv_of
+    (V : FDRep k G) :
     groupAlgebraRestrictScalarsK0 K (groupAlgebraBaseChangeK0 K
       (fdRepK0RingEquiv k G (ExactK0.of V))) =
       Module.finrank k K • (fdRepK0RingEquiv k G (ExactK0.of V)) := by
@@ -157,25 +174,24 @@ theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_of (V : FDRep k G
   -- holds by `rfl` at its single use below.
   have h1 : ((RingHom.finiteModulesRestrictScalars
         (MonoidAlgebra.mapRingHom G (algebraMap k K))
-        (MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra K)).obj
+        (moduleFinite_mapRingHom_groupAlgebra (K := K) :
+      letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+      Module.Finite k[G] K[G])).obj
       (FGModuleCat.of K[G] (Representation.asModule
         (FDRep.of (Representation.baseChange K V.ρ)).ρ))) ≅
       FGModuleCat.of k[G] (Fin n → Representation.asModule V.ρ) :=
     ObjectProperty.isoMk _
       (((RingHom.finiteModulesRestrictScalarsCompιIso
             (MonoidAlgebra.mapRingHom G (algebraMap k K))
-            (MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra K)).app
+            (moduleFinite_mapRingHom_groupAlgebra (K := K) :
+      letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+      Module.Finite k[G] K[G])).app
           (FGModuleCat.of K[G] (Representation.asModule
             (FDRep.of (Representation.baseChange K V.ρ)).ρ))) ≪≫
-        LinearEquiv.toModuleIso
-          (AddEquiv.toLinearEquiv
-            (M := (ModuleCat.restrictScalars (MonoidAlgebra.mapRingHom G (algebraMap k K))).obj
-              (ModuleCat.of K[G] (Representation.asModule
-                (FDRep.of (Representation.baseChange K V.ρ)).ρ)))
-            (M₂ := (Fin n → Representation.asModule V.ρ))
-            ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
-              Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))).toAddEquiv
-            (fun a x ↦ equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep K b V a x)))
+        (MonoidAlgebra.mapRingHom G (algebraMap k K)).restrictScalarsIsoOfAddEquiv
+          ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
+            Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))).toAddEquiv
+          (fun a x ↦ equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep K b V a x))
   have h2 : FGModuleCat.of k[G] (Fin n → Representation.asModule V.ρ) ≅
       ⨁ fun _ : Fin n ↦ FGModuleCat.of k[G] (Representation.asModule V.ρ) :=
     ObjectProperty.isoMk _
@@ -204,7 +220,7 @@ theorem groupAlgebraRestrictScalarsK0_comp_groupAlgebraBaseChangeK0 :
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
     AddMonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
     AddMonoidHom.nsmul_apply, AddMonoidHom.id_apply]
-  exact groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_of K V
+  exact groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_fdRepK0RingEquiv_of K V
 
 /-- **Restriction after extension of scalars on `G₀` is multiplication by the degree**:
 pointwise form of `TauCeti.groupAlgebraRestrictScalarsK0_comp_groupAlgebraBaseChangeK0`. -/
