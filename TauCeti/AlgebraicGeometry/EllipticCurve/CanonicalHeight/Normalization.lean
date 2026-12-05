@@ -40,6 +40,21 @@ theorem Point.heightO_eq (P : W.Point) : P.heightO = P.canonicalHeight / 2 := by
 theorem Point.heightO_zero : (0 : W.Point).heightO = 0 := by
   rw [Point.heightO_eq, Point.canonicalHeight_zero, zero_div]
 
+/-- Negation preserves `Point.heightO`. -/
+@[simp]
+theorem Point.heightO_neg (P : W.Point) : (-P).heightO = P.heightO := by
+  rw [Point.heightO_eq, Point.canonicalHeight_neg, ← Point.heightO_eq]
+
+/-- Every torsion point has `Point.heightO` equal to zero. -/
+theorem Point.heightO_eq_zero_of_isOfFinAddOrder {P : W.Point}
+    (h : IsOfFinAddOrder P) : P.heightO = 0 := by
+  rw [Point.heightO_eq, Point.canonicalHeight_eq_zero_of_isOfFinAddOrder h, zero_div]
+
+/-- The `(O)` height and the canonical x-height have the same zero locus. -/
+@[simp]
+theorem Point.heightO_eq_zero_iff (P : W.Point) : P.heightO = 0 ↔ P.canonicalHeight = 0 := by
+  rw [Point.heightO_eq, div_eq_zero_iff, or_iff_left two_ne_zero]
+
 /-- The height `Point.heightO` is nonnegative. -/
 theorem Point.heightO_nonneg [W.toAffine.IsElliptic] (P : W.Point) : 0 ≤ P.heightO := by
   rw [Point.heightO_eq]
@@ -63,8 +78,7 @@ noncomputable def neronTatePairingO (W : Affine F) [W.toAffine.IsElliptic] :
   (2⁻¹ : ℝ) • neronTatePairing W
 
 /-- Each value of `neronTatePairingO` is half of the corresponding Néron–Tate value. -/
-@[simp low]
-theorem neronTatePairingO_apply (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
+theorem neronTatePairingO_eq_div_two (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
     neronTatePairingO W P Q = neronTatePairing W P Q / 2 := by
   rw [neronTatePairingO]
   simp only [LinearMap.smul_apply, smul_eq_mul, div_eq_inv_mul]
@@ -72,26 +86,26 @@ theorem neronTatePairingO_apply (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.
 /-- The half-polar form of `Point.heightO` is `neronTatePairingO`. -/
 theorem neronTatePairingO_eq_half_polar (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
     neronTatePairingO W P Q = ((P + Q).heightO - P.heightO - Q.heightO) / 2 := by
-  simp only [neronTatePairingO_apply, neronTatePairing_apply, Point.heightO_eq]
+  simp only [neronTatePairingO_eq_div_two, neronTatePairing_apply, Point.heightO_eq]
   ring
 
 /-- On the diagonal, `neronTatePairingO` recovers `Point.heightO`. -/
 @[simp]
 theorem neronTatePairingO_self (W : Affine F) [W.toAffine.IsElliptic] (P : W.Point) :
     neronTatePairingO W P P = P.heightO := by
-  rw [neronTatePairingO_apply, neronTatePairing_self, Point.heightO_eq]
+  rw [neronTatePairingO_eq_div_two, neronTatePairing_self, Point.heightO_eq]
 
 /-- The pairing `neronTatePairingO` is symmetric. -/
 theorem neronTatePairingO_comm (W : Affine F) [W.toAffine.IsElliptic] (P Q : W.Point) :
     neronTatePairingO W P Q = neronTatePairingO W Q P := by
-  simp only [neronTatePairingO_apply, neronTatePairing_comm P Q]
+  simp only [neronTatePairingO_eq_div_two, neronTatePairing_comm P Q]
 
 /-- The pairing `neronTatePairingO` vanishes on torsion in its first argument. -/
 @[simp]
 theorem neronTatePairingO_eq_zero_of_isOfFinAddOrder_left
     (W : Affine F) [W.toAffine.IsElliptic] {P : W.Point} (h : IsOfFinAddOrder P) (Q : W.Point) :
     neronTatePairingO W P Q = 0 := by
-  rw [neronTatePairingO_apply, neronTatePairing_eq_zero_of_isOfFinAddOrder_left h, zero_div]
+  rw [neronTatePairingO_eq_div_two, neronTatePairing_eq_zero_of_isOfFinAddOrder_left h, zero_div]
 
 /-- The pairing `neronTatePairingO` vanishes on torsion in its second argument. -/
 @[simp]
