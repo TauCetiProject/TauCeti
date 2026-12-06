@@ -303,7 +303,8 @@ weights, `k` a natural number, `m > 0` with `k² ≤ μ m`, and `θ > 0` with
 all dimensions `k`, and `D(Q) = #Q / #(Q ∩ B(0, 1))` for the dispersion. Then there are `r < d`
 coordinates `j_1, …, j_r`, with generators `w = V ∘ j`, and a set `J` of fewer than `(r + 1) m`
 coordinates such that
-* `P_μ(V) ≤ C D(Q(w))^{ε - 1}`, which bounds `D(Q(w))` polynomially in `1 / P_μ(V)`;
+* `P_μ(V) ≤ C D(Q(w))^{ε - 1}`, which, for `ε < 1`, bounds `D(Q(w))` polynomially in
+  `1 / P_μ(V)`;
 * every coordinate `x ∉ J` is *weak* for `Q(w)`: `D(Q(w) + {-k V_x, …, k V_x}) < θ D(Q(w))`.
 
 In the inverse Littlewood–Offord theorem, `θ` is a small power of the number of weights,
