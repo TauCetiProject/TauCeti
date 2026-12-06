@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.Hilbert.Domain
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
@@ -27,6 +28,10 @@ where `σ_w` is the real embedding at `w` and `j` is Mathlib's `UpperHalfPlane.d
 the weight-`(k, m)` slash of Dembélé and Voight, *Explicit methods for Hilbert modular forms*,
 arXiv:1010.5727v2, §7, equation (7.10). The multiplier is `slashFactor`; its cocycle identity
 `slashFactor_mul` makes the slash a `SlashAction`, so Mathlib's notation `f ∣[k] γ` applies.
+Bundled as a unit-valued automorphy factor (`automorphyFactor`), the multiplier exhibits this
+slash as the general slash `TauCeti.AutomorphicBundles.slashActionOfAutomorphyFactor` of its
+inverse (`slash_eq_slashActionOfAutomorphyFactor`). The slash is a complex-linear map
+(`slashLinearMap`), invertible with inverse the slash by the inverse matrix (`slashEquiv`).
 
 A scalar matrix `a` acts by `N(a)^(k₀ - 2)`, with the signed norm (`slash_scalar`); this rests on
 `TauCeti.NumberField.InfinitePlace.prod_embedding_of_isReal_eq_norm`. On a product of
@@ -34,6 +39,9 @@ one-variable functions the slash is the product of Mathlib's one-variable slashe
 `ModularForm.slash_apply`, up to the factor `∏_w σ_w(\det γ)^{m_w}` (`slash_prod_apply`); in
 parallel weight that factor is `1` (`slash_parallel_prod_apply`). The slash preserves
 holomorphy in the product complex structure (`mdifferentiable_slash`).
+
+The weights and the action only assume that the infinite places form a finite nonempty type; the
+number-field hypothesis enters with the field norm in the scalar law.
 -/
 
 public section
@@ -91,10 +99,11 @@ theorem isParallel_iff_exists_eq_parallel {k : Weight F} :
   simp only [IsParallel, Weight.ext_iff, parallel_apply]
 
 /-- The parallel weight `a` is parallel. -/
+@[simp]
 theorem isParallel_parallel (a : ℤ) : (parallel a : Weight F).IsParallel :=
   isParallel_iff_exists_eq_parallel.mpr ⟨a, rfl⟩
 
-variable [NumberField F]
+variable [Fintype (InfinitePlace F)] [Nonempty (InfinitePlace F)]
 
 /-- The maximum `k₀` of the weights over the infinite places. -/
 noncomputable def top (k : Weight F) : ℤ := Finset.univ.sup' Finset.univ_nonempty k
@@ -149,7 +158,7 @@ theorem isParallel_iff_forall_m_eq_zero {k : Weight F} : k.IsParallel ↔ ∀ w,
 
 end Weight
 
-variable [IsTotallyReal F] [NumberField F]
+variable [IsTotallyReal F] [Fintype (InfinitePlace F)] [Nonempty (InfinitePlace F)]
 
 /-- The multiplier of the weight-`k` slash in the arithmetic normalization:
 `∏_w σ_w(det g)^(k_w + m_w - 1) j(σ_w g, z_w)^(-k_w)`. -/
@@ -208,11 +217,66 @@ theorem smul_slash (k : Weight F) (g : gl2Pos F) (c : ℂ) (f : UpperHalfSpace F
   simp only [slash_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- The slash multiplier as a unit-valued automorphy factor. -/
+noncomputable def automorphyFactor (k : Weight F) :
+    AutomorphicBundles.AutomorphyFactor (gl2Pos F) (UpperHalfSpace F) ℂˣ where
+  toFun g z := Units.mk0 (slashFactor k g z) (slashFactor_ne_zero k g z)
+  map_one' z := Units.ext (slashFactor_one k z)
+  map_mul' g h z := Units.ext (slashFactor_mul k g h z)
+
+/-- The value of the slash automorphy factor is the slash multiplier. -/
+@[simp]
+theorem coe_automorphyFactor_apply (k : Weight F) (g : gl2Pos F) (z : UpperHalfSpace F) :
+    (automorphyFactor k g z : ℂ) = slashFactor k g z := (rfl)
+
+/-- The weight-`k` slash is the general slash action of the inverse of `automorphyFactor`. -/
+theorem slash_eq_slashActionOfAutomorphyFactor (k : Weight F) (g : gl2Pos F)
+    (f : UpperHalfSpace F → ℂ) :
+    f ∣[k] g = (AutomorphicBundles.slashActionOfAutomorphyFactor
+      fun k ↦ (automorphyFactor k)⁻¹).map k g f := by
+  ext z
+  simp [slash_apply, AutomorphicBundles.AutomorphyFactor.inv_apply, Units.smul_def]
+
+/-- The weight-`k` slash by `g`, as a complex-linear map. -/
+noncomputable def slashLinearMap (k : Weight F) (g : gl2Pos F) :
+    (UpperHalfSpace F → ℂ) →ₗ[ℂ] (UpperHalfSpace F → ℂ) where
+  toFun f := f ∣[k] g
+  map_add' := SlashAction.add_slash k g
+  map_smul' := smul_slash k g
+
+/-- The slash linear map acts by the slash. -/
+@[simp]
+theorem slashLinearMap_apply (k : Weight F) (g : gl2Pos F) (f : UpperHalfSpace F → ℂ) :
+    slashLinearMap k g f = f ∣[k] g := (rfl)
+
+/-- The weight-`k` slash by `g` is invertible, with inverse the slash by `g⁻¹`. -/
+noncomputable def slashEquiv (k : Weight F) (g : gl2Pos F) :
+    (UpperHalfSpace F → ℂ) ≃ₗ[ℂ] (UpperHalfSpace F → ℂ) :=
+  LinearEquiv.ofLinearMap (slashLinearMap k g) (slashLinearMap k g⁻¹)
+    (by ext f : 1; simp [← SlashAction.slash_mul]) (by ext f : 1; simp [← SlashAction.slash_mul])
+
+/-- The slash equivalence acts by the slash. -/
+@[simp]
+theorem slashEquiv_apply (k : Weight F) (g : gl2Pos F) (f : UpperHalfSpace F → ℂ) :
+    slashEquiv k g f = f ∣[k] g := (rfl)
+
+/-- The inverse of the slash equivalence is the slash equivalence of the inverse matrix. -/
+@[simp]
+theorem slashEquiv_symm (k : Weight F) (g : gl2Pos F) :
+    (slashEquiv k g).symm = slashEquiv k g⁻¹ := (rfl)
+
+section Scalars
+
+variable [NumberField F]
+
 /-- The slash multiplier of the scalar matrix `a` is `N(a)^(k₀ - 2)`, with the signed norm. -/
 theorem slashFactor_scalar (k : Weight F) (a : Fˣ) (z : UpperHalfSpace F) :
     slashFactor k (scalar F a) z = (Algebra.norm ℚ (a : F) : ℂ) ^ (k.top - 2) := by
-  have hnorm := congrArg (fun x : ℝ ↦ (x : ℂ) ^ (k.top - 2))
-    (TauCeti.NumberField.InfinitePlace.prod_embedding_of_isReal_eq_norm (a : F))
+  -- The action allows any `Fintype` instance on the infinite places.
+  have hprod : ∏ w : InfinitePlace F, InfinitePlace.embedding_of_isReal (IsTotallyReal.isReal w)
+      (a : F) = (Algebra.norm ℚ (a : F) : ℝ) := by
+    convert TauCeti.NumberField.InfinitePlace.prod_embedding_of_isReal_eq_norm (a : F)
+  have hnorm := congrArg (fun x : ℝ ↦ (x : ℂ) ^ (k.top - 2)) hprod
   simp only [Complex.ofReal_prod, Complex.ofReal_ratCast, ← Finset.prod_zpow] at hnorm
   rw [← hnorm, slashFactor_def]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
@@ -230,6 +294,8 @@ theorem slash_scalar (k : Weight F) (a : Fˣ) (f : UpperHalfSpace F → ℂ) :
     f ∣[k] scalar F a = (Algebra.norm ℚ (a : F) : ℂ) ^ (k.top - 2) • f := by
   ext z
   rw [slash_apply, slashFactor_scalar, scalar_smul, Pi.smul_apply, smul_eq_mul]
+
+end Scalars
 
 /-- **Comparison with the one-variable slash.** On a product of functions of one variable, the
 slash is the product of Mathlib's one-variable weight-`k_w` slashes, times
