@@ -737,24 +737,31 @@ private def collarDomainChartedSpace :
     ChartedSpace (EuclideanHalfSpace (n + 1)) (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :=
   (collarModelDiffeomorph n ⊤).toHomeomorph.chartedSpaceComp _
 
-attribute [local instance] collarDomainChartedSpace
-
-/-- The identity of the collar domain, from its charts in the half-space of `ℝⁿ⁺¹` to its product
-charts. -/
-private def collarDomainDiffeomorph :
-    (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) ≃ₘ^k⟮𝓡∂ (n + 1), (𝓡 n).prod (𝓡∂ 1)⟯
-      (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :=
-  (collarModelDiffeomorph n k).chartedSpaceCompDiffeomorph _
-
 omit [IsManifold (𝓡∂ (n + 1)) k M] in
-private theorem coe_collarDomainDiffeomorph :
-    ⇑(collarDomainDiffeomorph (n := n) (k := k) (M := M)) = id :=
-  Diffeomorph.coe_chartedSpaceCompDiffeomorph _ _
+/-- The identity of the collar domain, from its charts in the half-space of `ℝⁿ⁺¹` to its product
+charts, is a local diffeomorphism. -/
+private theorem isLocalDiffeomorph_id_collarDomain :
+    letI := collarDomainChartedSpace (n := n) (M := M)
+    IsLocalDiffeomorph (𝓡∂ (n + 1)) ((𝓡 n).prod (𝓡∂ 1)) k
+      (id : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 → _) := by
+  -- The charts are transported along `collarModelDiffeomorph n ⊤`, whose homeomorphism is that of
+  -- `collarModelDiffeomorph n k`.
+  rw [collarDomainChartedSpace, toHomeomorph_collarModelDiffeomorph n ⊤,
+    ← toHomeomorph_collarModelDiffeomorph n k]
+  let := (collarModelDiffeomorph n k).toHomeomorph.chartedSpaceComp
+    (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+  have h := ((collarModelDiffeomorph n k).chartedSpaceCompDiffeomorph
+    (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)).isLocalDiffeomorph
+  rwa [Diffeomorph.coe_chartedSpaceCompDiffeomorph] at h
+
+attribute [local instance] collarDomainChartedSpace
 
 attribute [local instance] isManifold_boundary in
 private theorem isManifold_collarDomain :
-    IsManifold (𝓡∂ (n + 1)) k (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :=
-  (collarModelDiffeomorph n k).isManifold_chartedSpaceComp _
+    IsManifold (𝓡∂ (n + 1)) k (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) := by
+  have h := (collarModelDiffeomorph n k).isManifold_chartedSpaceComp
+    (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+  rwa [toHomeomorph_collarModelDiffeomorph n k, ← toHomeomorph_collarModelDiffeomorph n ⊤] at h
 
 private theorem continuous_depthOfNormal : Continuous depthOfNormal :=
   (contMDiff_depthOfNormal (k := 0)).continuous
@@ -810,9 +817,7 @@ private theorem isImmersionAt_inl_collar (q : ↥((𝓡∂ (n + 1)).boundary M) 
   have := isManifold c d e
   have := isManifold_collarDomain (n := n) (k := k) (M := M)
   have hc : IsLocalDiffeomorphAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k c q :=
-    ((collarDomainDiffeomorph.isLocalDiffeomorph q).comp
-      (hg := c.isLocalDiffeomorph _)).congr_of_eventuallyEq
-      (Eventually.of_forall fun q ↦ by rw [Function.comp_apply, coe_collarDomainDiffeomorph, id_eq])
+    (isLocalDiffeomorph_id_collarDomain q).comp (hg := c.isLocalDiffeomorph _)
   rw [← isImmersionAt_comp_isLocalDiffeomorphAt_iff hc]
   exact (isImmersionAt_isLocalDiffeomorphAt_comp (isLocalDiffeomorph_seamCollar_cylinder c d e _)
     (isImmersionAt_prodMap_depthOfNormal q)).congr_of_eventuallyEq

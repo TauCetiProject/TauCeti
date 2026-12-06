@@ -241,8 +241,9 @@ theorem contMDiff_collarDiffeomorph_symm_modelProd (n : ℕ) {k : WithTop ℕ∞
 
 /-- The collar diffeomorphism out of the product model `ModelProd` charted over itself, the chart
 structure of charts of manifolds modelled on `(𝓡 n).prod (𝓡∂ 1)`. Its underlying equivalence does
-not depend on `k`, so charts transported along it serve every regularity at once. -/
-@[expose] def collarModelDiffeomorph (n : ℕ) (k : WithTop ℕ∞) :
+not depend on `k` (`toHomeomorph_collarModelDiffeomorph`), so charts transported along it serve
+every regularity at once. -/
+def collarModelDiffeomorph (n : ℕ) (k : WithTop ℕ∞) :
     ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1) ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1),
       𝓡∂ (n + 1)⟯ EuclideanHalfSpace (n + 1) where
   toEquiv := (collarDiffeomorph (k := ⊤) n).toEquiv
@@ -262,6 +263,12 @@ theorem collarModelDiffeomorph_apply (n : ℕ) (k : WithTop ℕ∞)
 theorem collarModelDiffeomorph_symm_apply (n : ℕ) (k : WithTop ℕ∞)
     (y : EuclideanHalfSpace (n + 1)) :
     (collarModelDiffeomorph n k).symm y = (collarDiffeomorph (k := ⊤) n).symm y :=
+  (rfl)
+
+/-- The homeomorphism underlying the collar diffeomorphism out of the product model is that of
+`collarDiffeomorph`, whatever the regularity `k`. -/
+theorem toHomeomorph_collarModelDiffeomorph (n : ℕ) (k : WithTop ℕ∞) :
+    (collarModelDiffeomorph n k).toHomeomorph = (collarDiffeomorph (k := ⊤) n).toHomeomorph :=
   (rfl)
 
 /-- The collar diffeomorphism intertwines the models with corners: read through the model of the
