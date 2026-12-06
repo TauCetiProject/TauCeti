@@ -2,10 +2,6 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
-
-Ported from PaperLib (google-deepmind/formal-papers, Apache License 2.0):
-`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean`
-at commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`.
 -/
 module
 
