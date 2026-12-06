@@ -21,11 +21,14 @@ that `N` vanishes or that `N'` is a positive multiple of `N`.
 
 The case `N = 0` is the group ring. For the zero period map every Novikov series is finitely
 supported, so the group ring is all of `Nov(R, H, 0)`
-(`TauCeti.NovikovSeries.addMonoidAlgebraRingEquiv`), and the inclusion of `Nov(R, H, 0)` into
+(`TauCeti.NovikovSeries.addMonoidAlgebraRingEquiv`, in
+`TauCeti.RingTheory.NovikovSeries.Multiplication`), and the inclusion of `Nov(R, H, 0)` into
 `Nov(R, H, N')` is the inclusion of the group ring into its completion along `N'`
-(`TauCeti.NovikovSeries.inclusion_addMonoidAlgebraRingEquiv`). Different period maps give different
-completions of the same group ring (`TauCeti.NovikovSeries.range_coeff_eq_range_coeff_iff`), and the
-inclusions of `Nov(R, H, 0)` are what compares them. The torsion of a Floer–Novikov complex is
+(`TauCeti.NovikovSeries.inclusion_addMonoidAlgebraRingEquiv`). For nontrivial coefficients, period
+maps that are not positive multiples of each other admit different coefficient functions, so they
+give different completions of the same group ring
+(`TauCeti.NovikovSeries.range_coeff_eq_range_coeff_iff`), and the inclusions of `Nov(R, H, 0)` are
+what compares them. The torsion of a Floer–Novikov complex is
 computed in the total ring of fractions of a completion, so this comparison is needed at the level
 of total rings of fractions: for a finitely generated `H` and coefficients without zero divisors,
 the inclusion sends non-zero-divisors to non-zero-divisors
@@ -40,8 +43,6 @@ classes modulo signed deck monomials.
 * `TauCeti.NovikovSeries.inclusion`: the coefficient-preserving ring homomorphism
   `Nov(R, H, N) →+* Nov(R, H, N')` when every exponent of positive `N`-period has positive
   `N'`-period.
-* `TauCeti.NovikovSeries.addMonoidAlgebraRingEquiv`: for the zero period map, the group ring
-  `R[H]` is isomorphic to `Nov(R, H, 0)`.
 
 ## Main results
 
@@ -72,13 +73,6 @@ noncomputable section
 open Function
 
 open scoped nonZeroDivisors
-
-/-- **Nested positive sets restrict.** If `N'` is positive wherever `N` is, the same holds for
-their composites with any homomorphism `f`, for instance for their restrictions to a subgroup. -/
-theorem AddMonoidHom.forall_pos_imp_pos_comp {H K : Type*} [AddZeroClass H] [AddZeroClass K]
-    {N N' : H →+ ℝ} (hN : ∀ h, 0 < N h → 0 < N' h) (f : K →+ H) :
-    ∀ k, 0 < N.comp f k → 0 < N'.comp f k :=
-  fun k ↦ hN (f k)
 
 namespace TauCeti.NovikovSeries
 
@@ -179,30 +173,6 @@ end Inclusion
 section ZeroPeriod
 
 variable [Semiring R]
-
-section AddMonoid
-
-variable [AddMonoid H] {N : H →+ ℝ}
-
-/-- For the zero period map every Novikov series is finitely supported, so the inclusion of the
-group ring is bijective. -/
-theorem ofAddMonoidAlgebra_bijective_of_eq_zero (hN : N = 0) :
-    Bijective (ofAddMonoidAlgebra : AddMonoidAlgebra R H → NovikovSeries R H N) :=
-  ⟨ofAddMonoidAlgebra_injective, fun a => mem_range_ofAddMonoidAlgebra_iff.2 <|
-    (a.finite_lt 1).subset fun _ hh => ⟨mem_support.1 hh, by simp [hN]⟩⟩
-
-/-- **The group ring as the Novikov series of the zero period map.** For `N = 0`, the inclusion of
-the group ring `R[H]` into `Nov(R, H, N)` is a ring isomorphism. -/
-def addMonoidAlgebraRingEquiv (hN : N = 0) :
-    AddMonoidAlgebra R H ≃+* NovikovSeries R H N :=
-  RingEquiv.ofBijective ofAddMonoidAlgebra (ofAddMonoidAlgebra_bijective_of_eq_zero hN)
-
-@[simp]
-theorem addMonoidAlgebraRingEquiv_apply (hN : N = 0) (x : AddMonoidAlgebra R H) :
-    addMonoidAlgebraRingEquiv hN x = ofAddMonoidAlgebra x :=
-  (rfl)
-
-end AddMonoid
 
 /-- From the zero period map, the inclusion of Novikov completions is the inclusion of the group
 ring. -/
