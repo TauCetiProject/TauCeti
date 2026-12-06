@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.MeasureTheory.OptimalTransport.Cost.Constraint
 import TauCeti.MeasureTheory.OptimalTransport.Duality.LowerSemicontinuous
 
 /-!
@@ -15,10 +16,10 @@ Stochastic comparison on a Polish space with closed order relation is equivalent
 existence of a coupling carried by ordered pairs. Thus comparison on measurable upper sets
 can be realized by almost surely ordered random variables with the prescribed laws.
 
-The proof uses Kantorovich duality for the cost equal to one on unordered pairs and zero on
+The proof uses Kantorovich duality for the infinite barrier on unordered pairs, zero on
 ordered pairs. Compact upper closures compare the distributions of the dual potentials, so
-every feasible pair has nonpositive value. An optimal coupling consequently has zero mass on
-unordered pairs.
+every feasible pair has nonpositive value. The barrier transport cost is consequently zero,
+which gives a coupling with zero mass on unordered pairs.
 
 ## References
 
@@ -38,10 +39,9 @@ variable {α : Type*} [TopologicalSpace α] [PolishSpace α] [MeasurableSpace α
   [Preorder α] [OrderClosedTopology α] {μ ν : Measure α}
   [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
-private theorem transportCost_indicator_not_le_eq_zero (h : StochasticLE μ ν) :
-    transportCost ({z : α × α | ¬ z.1 ≤ z.2}.indicator (fun _ ↦ (1 : ℝ≥0∞))) μ ν = 0 := by
-  have hc := (isClosed_le_prod (α := α)).isOpen_compl.lowerSemicontinuous_indicator
-    (show (0 : ℝ≥0∞) ≤ 1 from zero_le_one)
+private theorem transportCost_constraint_le_eq_zero (h : StochasticLE μ ν) :
+    transportCost (transportConstraintCost {z : α × α | z.1 ≤ z.2}) μ ν = 0 := by
+  have hc := lowerSemicontinuous_transportConstraintCost (isClosed_le_prod (α := α))
   apply le_antisymm _ zero_le
   refine (isLUB_ofReal_kantorovichDualValue_boundedContinuous_of_lowerSemicontinuous
     (μ := μ) (ν := ν) hc).2 ?_
@@ -51,8 +51,7 @@ private theorem transportCost_indicator_not_le_eq_zero (h : StochasticLE μ ν) 
   have hfg : ∀ x y, x ≤ y → φ x ≤ (-ψ) y := by
     intro x y hxy
     have hi := hfeas.ofReal_add_le x y
-    simp only [mem_compl_iff, mem_ofPred_eq, not_not, hxy,
-      indicator_of_notMem, nonpos_iff_eq_zero] at hi
+    rw [transportConstraintCost_of_mem hxy, nonpos_iff_eq_zero] at hi
     have := ENNReal.ofReal_eq_zero.mp hi
     simp only [neg_apply]
     linarith
@@ -78,15 +77,10 @@ theorem stochasticLE_iff_exists_isCoupling (μ ν : Measure α) [IsProbabilityMe
     StochasticLE μ ν ↔ ∃ π : Measure (α × α), IsCoupling π μ ν ∧ ∀ᵐ z ∂π, z.1 ≤ z.2 := by
   constructor
   · intro h
-    have hc := (isClosed_le_prod (α := α)).isOpen_compl.lowerSemicontinuous_indicator
-      (show (0 : ℝ≥0∞) ≤ 1 from zero_le_one)
-    obtain ⟨π, hπ⟩ := exists_isOptimalCoupling μ ν hc
-    refine ⟨π, hπ.toIsCoupling, ?_⟩
-    have hz := (lintegral_eq_zero_iff hc.measurable).mp
-      (hπ.lintegral_eq.trans (transportCost_indicator_not_le_eq_zero h))
-    filter_upwards [hz] with z hz
-    by_contra hn
-    simp [hn] at hz
+    obtain ⟨π, hπ, h0⟩ :=
+      (transportCost_transportConstraintCost_eq_zero_iff isClosed_le_prod.measurableSet).1
+        (transportCost_constraint_le_eq_zero h)
+    exact ⟨π, hπ, ae_iff.2 (by simpa only [compl_ofPred] using h0)⟩
   · rintro ⟨π, hπ, hle⟩
     exact hπ.stochasticLE_of_ae_fst_le_snd hle
 
