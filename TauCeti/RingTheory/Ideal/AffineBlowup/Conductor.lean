@@ -86,11 +86,6 @@ theorem conductor_affineBlowup_eq_colon (ha₀ : a ∈ nonZeroDivisors A)
     TauCeti.Algebra.conductor A (I.affineBlowup a S) = (span {a}).colon (I : Set A) :=
   le_antisymm (conductor_affineBlowup_le_colon ha₀) (colon_le_conductor_affineBlowup hI)
 
-private theorem le_span_singleton_colon_of_sq_le
-    (hI : I ^ 2 ≤ span {a} * (I ⊔ span {a})) : I ≤ (span {a}).colon (I : Set A) := by
-  rw [Ideal.le_colon_iff, ← pow_two]
-  exact hI.trans Ideal.mul_le_left
-
 /-- A maximal ideal `I` with `I² ⊆ (a)(I + (a))` not contained in `(a)` is the conductor of
 `A[I/a]` for a nonzerodivisor `a`. At a node, `I` is nonprincipal and `a ∈ I`,
 so `I` is not contained in `(a)` (Stacks, Tag 0C46). -/
@@ -100,7 +95,9 @@ theorem conductor_affineBlowup_eq_of_isMaximal [I.IsMaximal] (ha₀ : a ∈ nonZ
   refine (conductor_affineBlowup_eq_colon (S := S) ha₀ hI).trans ?_
   have htop : (span {a}).colon (I : Set A) ≠ ⊤ := fun h ↦
     hle (Submodule.colon_eq_top_iff_subset.mp h)
-  exact (‹I.IsMaximal›.eq_of_le htop (le_span_singleton_colon_of_sq_le hI)).symm
+  refine (‹I.IsMaximal›.eq_of_le htop (Ideal.le_colon_iff.mpr ?_)).symm
+  rw [← pow_two]
+  exact hI.trans Ideal.mul_le_left
 
 /-- A maximal ideal `I` with `I² ⊆ (a)(I + (a))` is the conductor of `A → A[I/a]` as soon as
 this map is not surjective. No nonzerodivisor hypothesis on `a` is needed. -/
@@ -109,7 +106,9 @@ theorem conductor_affineBlowup_eq_of_isMaximal_of_not_surjective [I.IsMaximal]
     (hs : ¬ Function.Surjective (algebraMap A (I.affineBlowup a S))) :
     TauCeti.Algebra.conductor A (I.affineBlowup a S) = I := by
   refine (‹I.IsMaximal›.eq_of_le (mt TauCeti.Algebra.conductor_eq_top_iff.mp hs) ?_).symm
-  exact (le_span_singleton_colon_of_sq_le hI).trans (colon_le_conductor_affineBlowup hI)
+  refine (Ideal.le_colon_iff.mpr ?_).trans (colon_le_conductor_affineBlowup hI)
+  rw [← pow_two]
+  exact hI.trans Ideal.mul_le_left
 
 end Ideal
 
