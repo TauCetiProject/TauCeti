@@ -76,12 +76,13 @@ namespace TauCeti
 section QuarticWell
 
 /-- The gradient of `x ↦ x⁴` on `ℝ` is `x ↦ 4 x³`. -/
-private theorem gradient_pow_four (x : ℝ) : gradient (fun y : ℝ ↦ y ^ 4) x = 4 * x ^ 3 := by
+theorem gradient_pow_four (x : ℝ) : gradient (fun y : ℝ ↦ y ^ 4) x = 4 * x ^ 3 := by
   rw [gradient_eq_deriv']
   simp
 
-/-- The curve `t ↦ x₀ (1 + 8 x₀² t)^(-1/2)` solves `x' = -4 x³` where `1 + 8 x₀² t > 0`. -/
-private theorem hasDerivAt_quarticTrajectory {x₀ t : ℝ} (ht : 0 < 1 + 8 * x₀ ^ 2 * t) :
+/-- The curve `t ↦ x₀ (1 + 8 x₀² t)^(-1/2)` solves the negative gradient equation `x' = -4 x³` of
+`x⁴` where `1 + 8 x₀² t > 0`. -/
+theorem hasDerivAt_neg_gradient_pow_four {x₀ t : ℝ} (ht : 0 < 1 + 8 * x₀ ^ 2 * t) :
     HasDerivAt (fun s ↦ x₀ * (1 + 8 * x₀ ^ 2 * s) ^ (-(1 / 2 : ℝ)))
       (-gradient (fun y : ℝ ↦ y ^ 4) (x₀ * (1 + 8 * x₀ ^ 2 * t) ^ (-(1 / 2 : ℝ)))) t := by
   have h1 : HasDerivAt (fun s ↦ 1 + 8 * x₀ ^ 2 * s) (8 * x₀ ^ 2) t := by
@@ -119,7 +120,7 @@ theorem maximalIntegralCurve_neg_mgradient_pow_four {x₀ t : ℝ} (ht : 0 < 1 +
   have h0 : (0 : ℝ) ∈ Ioo a (max t 0 + 1) :=
     ⟨ha0.trans_le (min_le_right _ _), by linarith [le_max_right t 0]⟩
   simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt (f := fun y : ℝ ↦ y ^ 4)
-    (contDiff_id.pow 4) h0 (fun s hs ↦ hasDerivAt_quarticTrajectory (hpos s hs.1)) hIoo
+    (contDiff_id.pow 4) h0 (fun s hs ↦ hasDerivAt_neg_gradient_pow_four (hpos s hs.1)) hIoo
 
 /-- The trajectory of `-grad x⁴` through any `x₀` converges to the critical point `0`. -/
 theorem tendsto_maximalIntegralCurve_neg_mgradient_pow_four (x₀ : ℝ) :
