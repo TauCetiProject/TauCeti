@@ -370,7 +370,7 @@ theorem hasSum_pow_div_factorial_mul_digamma {z : ℂ} (hz : z ∈ slitPlane) :
   · funext n
     simp only [hg, he]
     rw [sum_range_succ', sum_congr rfl fun j hj => neg_pow_succ_div_mul_pow_div z
-      (mem_range.1 hj), ← mul_sum, ← cast_harmonic_eq_sum_range_choose, digamma_nat_add_one]
+      (mem_range.1 hj), ← mul_sum, ← ratCast_harmonic_eq_sum_range_choose, digamma_nat_add_one]
     simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, Nat.cast_zero, mul_zero, div_zero,
       neg_zero, zero_mul, Nat.sub_zero]
     ring

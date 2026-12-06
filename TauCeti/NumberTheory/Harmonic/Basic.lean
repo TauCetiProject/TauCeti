@@ -36,7 +36,7 @@ The harmonic numbers are nonnegative (`TauCeti.harmonic_nonneg`) and increase
 `a > 0` (`TauCeti.natCast_sub_le_mul_harmonic_sub`).
 
 The alternating binomial sum `∑_{1 ≤ j ≤ n} (−1)^{j−1} C(n, j) / j` equals `H_n`
-(`TauCeti.cast_harmonic_eq_sum_range_choose`); this identity is adapted from
+(`TauCeti.ratCast_harmonic_eq_sum_range_choose`); this identity is adapted from
 `GeneralizedExpIntegral.sum_choose_harmonic` of B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/IncompleteGamma/ExponentialIntegral/RepresentationsAndContinuation.lean`.
@@ -101,14 +101,13 @@ theorem natCast_sub_le_mul_harmonic_sub (a b : ℕ) :
 /-- The harmonic number `H_n` is the alternating binomial sum
 `∑_{1 ≤ j ≤ n} (−1)^{j−1} C(n, j) / j`, here written with `j + 1` in place of `j`, in any
 characteristic-zero division ring. -/
-theorem cast_harmonic_eq_sum_range_choose {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
+theorem ratCast_harmonic_eq_sum_range_choose {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
     (harmonic n : K) = ∑ j ∈ Finset.range n, (-1) ^ j * (n.choose (j + 1) : K) / (j + 1) := by
   suffices h : harmonic n = ∑ j ∈ Finset.range n, (-1) ^ j * (n.choose (j + 1) : ℚ) / (j + 1) by
     rw [h, Rat.cast_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    push_cast
-    -- the two sides now differ only in the instance paths of the casts
-    rfl
+    simp only [Rat.cast_div, Rat.cast_mul, Rat.cast_pow, Rat.cast_neg, Rat.cast_one,
+      Rat.cast_add, Rat.cast_natCast]
   induction n with
   | zero => simp
   | succ n ih =>
