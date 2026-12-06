@@ -90,7 +90,7 @@ variable {G : Type} [Group G] [TopologicalSpace G]
 /-- The **line of a character**: the complex line `ℂ`, on which a topological group `G` acts
 through a continuous character `χ : G →ₜ* U(1)`, by `g • w = χ(g) w`
 (`TauCeti.CharacterLine.toComplex_smul`). -/
-@[expose] def CharacterLine (_χ : G →ₜ* Circle) : Type := ℂ
+def CharacterLine (_χ : G →ₜ* Circle) : Type := ℂ
 
 namespace CharacterLine
 
@@ -113,15 +113,21 @@ instance instFiniteDimensional : FiniteDimensional ℂ (CharacterLine χ) :=
 
 /-- `G` acts on the line of `χ` through `χ`. -/
 instance instDistribMulAction : DistribMulAction G (CharacterLine χ) :=
-  DistribMulAction.compHom ℂ (χ : G →* Circle)
+  DistribMulAction.compHom (CharacterLine χ) (Circle.coeHom.comp (χ : G →* Circle))
+
+variable {χ} in
+/-- `g` acts on the line of `χ` as the scalar `χ g`. -/
+theorem smul_def (g : G) (w : CharacterLine χ) : g • w = (χ g : ℂ) • w :=
+  (rfl)
 
 instance instSMulCommClass : SMulCommClass G ℂ (CharacterLine χ) where
-  -- `g` acts on the underlying `ℂ` as the unit complex number `χ g`, which commutes with scalars.
-  smul_comm g c w := smul_comm (χ g) c (show ℂ from w)
+  smul_comm g c w := by rw [smul_def, smul_def, smul_comm]
 
-instance instContinuousSMul : ContinuousSMul G (CharacterLine χ) :=
-  ⟨(continuous_smul (M := Circle) (X := ℂ)).comp
-    (((map_continuous χ).comp continuous_fst).prodMk continuous_snd)⟩
+instance instContinuousSMul : ContinuousSMul G (CharacterLine χ) where
+  continuous_smul := by
+    simp only [smul_def]
+    exact (continuous_subtypeVal.comp ((map_continuous χ).comp continuous_fst)).smul
+      continuous_snd
 
 /-- The line of `χ` as `ℂ`. -/
 def toComplex : CharacterLine χ ≃L[ℂ] ℂ := ContinuousLinearEquiv.refl ℂ ℂ
@@ -129,8 +135,9 @@ def toComplex : CharacterLine χ ≃L[ℂ] ℂ := ContinuousLinearEquiv.refl ℂ
 variable {χ} in
 /-- `g` acts on the line of `χ` by multiplication by `χ g`. -/
 @[simp]
-theorem toComplex_smul (g : G) (w : CharacterLine χ) : toComplex χ (g • w) = χ g • toComplex χ w :=
-  (rfl)
+theorem toComplex_smul (g : G) (w : CharacterLine χ) :
+    toComplex χ (g • w) = χ g • toComplex χ w := by
+  rw [smul_def, map_smul, Circle.smul_def]
 
 /-- The line of a character has complex dimension one. -/
 theorem finrank_eq_one : finrank ℂ (CharacterLine χ) = 1 :=
