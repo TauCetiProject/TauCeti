@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -101,14 +102,11 @@ theorem condExp_exp_mul_le_exp_of_ae_le {m : MeasurableSpace Ω} {X : Ω → ℝ
   have h4 := condExp_smul (μ := μ) t X m
   have h5 := condExp_smul (μ := μ) k (fun ω ↦ X ω ^ 2) m
   rw [condExp_const hm] at h3
+  simp only [Pi.add_def, Pi.smul_def, smul_eq_mul] at h2 h3 h4 h5
   filter_upwards [h1, h2, h3, h4, h5, hmean] with ω h1 h2 h3 h4 h5 h6
   -- The conditional expectation of the majorant is `1 + t E[X | m] + k E[X² | m]`.
-  have h4' : μ[fun ω ↦ t * X ω | m] ω = t * μ[X | m] ω := h4
-  have h5' : μ[fun ω ↦ k * X ω ^ 2 | m] ω = k * μ[fun ω' ↦ X ω' ^ 2 | m] ω := h5
-  have h3' : μ[fun ω ↦ 1 + t * X ω | m] ω = 1 + t * μ[X | m] ω :=
-    h3.trans (by rw [Pi.add_apply, h4'])
-  refine h1.trans ((le_of_eq (h2.trans ?_)).trans (add_one_le_exp _))
-  rw [Pi.add_apply, h3', h5', h6, Pi.zero_apply, mul_zero, add_zero, add_comm]
+  refine h1.trans ((le_of_eq ?_).trans (add_one_le_exp _))
+  rw [h2, h3, h4, h5, h6, Pi.zero_apply, mul_zero, add_zero, add_comm]
 
 variable {ℱ : Filtration ℕ mΩ} {Y : ℕ → Ω → ℝ}
 
@@ -124,6 +122,13 @@ private theorem stronglyMeasurable_sum_range (hY : StronglyAdapted ℱ Y) (n : �
     StronglyMeasurable[ℱ n] fun ω ↦ ∑ k ∈ range n, Y (k + 1) ω :=
   Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ (hY (k + 1)).mono (ℱ.mono (by simp at hk; omega))
 
+/-- The predictable quadratic variation is nonnegative almost surely. -/
+private theorem ae_nonneg_sum_condExp (n : ℕ) :
+    ∀ᵐ ω ∂μ, 0 ≤ ∑ k ∈ range n, μ[fun ω' ↦ Y (k + 1) ω' ^ 2 | ℱ k] ω := by
+  have hV0 : ∀ᵐ ω ∂μ, ∀ k, 0 ≤ μ[fun ω' ↦ Y (k + 1) ω' ^ 2 | ℱ k] ω :=
+    ae_all_iff.2 fun k ↦ condExp_nonneg (.of_forall fun ω ↦ sq_nonneg _)
+  exact hV0.mono fun ω hω ↦ sum_nonneg fun k _ ↦ hω k
+
 /-- The exponential supermartingale of Freedman's inequality is integrable. -/
 private theorem integrable_exp_mul_sum_sub [IsFiniteMeasure μ]
     (hY : ∀ k, AEStronglyMeasurable (Y (k + 1)) μ) {b : ℝ} (hle : ∀ k, ∀ᵐ ω ∂μ, Y (k + 1) ω ≤ b)
@@ -135,12 +140,11 @@ private theorem integrable_exp_mul_sum_sub [IsFiniteMeasure μ]
     (((Finset.aemeasurable_fun_sum _ fun k _ ↦ (hY k).aemeasurable).const_mul t).sub
       ((hV.mono (ℱ.le n)).measurable.aemeasurable.const_mul c))
     (integrable_const _) (t * (n * b)) ?_
-  have hV0 : ∀ᵐ ω ∂μ, ∀ k, 0 ≤ μ[fun ω' ↦ Y (k + 1) ω' ^ 2 | ℱ k] ω :=
-    ae_all_iff.2 fun k ↦ condExp_nonneg (.of_forall fun ω ↦ sq_nonneg _)
-  filter_upwards [ae_all_iff.2 hle, hV0] with ω hω hω0
+  filter_upwards [ae_all_iff.2 hle, ae_nonneg_sum_condExp (ℱ := ℱ) (Y := Y) (μ := μ) n]
+    with ω hω hω0
   have hsum : ∑ k ∈ range n, Y (k + 1) ω ≤ n * b := by
     simpa using Finset.sum_le_sum fun k (_ : k ∈ range n) ↦ hω k
-  have := mul_nonneg hc (Finset.sum_nonneg fun k (_ : k ∈ range n) ↦ hω0 k)
+  have := mul_nonneg hc hω0
   nlinarith [mul_le_mul_of_nonneg_left hsum ht]
 
 /-- **The exponential supermartingale of Freedman's inequality.** Let `Y (k + 1)` be square
@@ -164,9 +168,7 @@ theorem integral_exp_mul_sum_sub_le_one [IsProbabilityMeasure μ] (hY : Strongly
     set W : Ω → ℝ := fun ω ↦ exp (t * Y (n + 1) ω - c * q ω)
     have hq : StronglyMeasurable[ℱ n] q := stronglyMeasurable_condExp
     have hq0 : 0 ≤ᵐ[μ] q := condExp_nonneg (.of_forall fun ω ↦ sq_nonneg _)
-    have hexp : Integrable (fun ω ↦ exp (t * Y (n + 1) ω)) μ :=
-      integrable_exp_of_ae_le_add (g := fun _ ↦ 0) ((hYm' n).aemeasurable.const_mul t)
-        (integrable_const _) (t * b) <| (hle n).mono fun ω hω ↦ by nlinarith
+    have hexp := integrable_exp_mul_of_le t b ht (hYm' n).aemeasurable (hle n)
     have hW : Integrable W μ :=
       integrable_exp_of_ae_le_add (g := fun _ ↦ 0) (((hYm' n).aemeasurable.const_mul t).sub
         ((hq.mono (ℱ.le n)).measurable.aemeasurable.const_mul c)) (integrable_const _) (t * b) <|
@@ -192,7 +194,8 @@ theorem integral_exp_mul_sum_sub_le_one [IsProbabilityMeasure μ] (hY : Strongly
         t).sub ((stronglyMeasurable_sum_condExp (Nat.le_succ n)).const_mul c))).aestronglyMeasurable
     · filter_upwards [hpull, hcond] with ω h1 h2
       have h1' : μ[W | ℱ n] ω = exp (-(c * q ω)) * μ[fun ω ↦ exp (t * Y (n + 1) ω) | ℱ n] ω := by
-        rw [hWeq]; exact h1
+        rw [hWeq]
+        simpa only [Pi.mul_apply, Pi.neg_apply] using h1
       rw [h1', one_mul]
       refine mul_le_of_le_one_right (exp_pos _).le ?_
       calc _ ≤ exp (-(c * q ω)) * exp (c * q ω) := mul_le_mul_of_nonneg_left h2 (exp_pos _).le
@@ -261,10 +264,9 @@ theorem freedman [IsProbabilityMeasure μ] (hY : StronglyAdapted ℱ Y)
     ring
   rcases lt_trichotomy y 0 with hy | rfl | hy
   · -- The event is null, since `⟨M⟩_n ≥ 0` almost surely.
-    have hV0 : ∀ᵐ ω ∂μ, ∀ k, 0 ≤ μ[fun ω' ↦ Y (k + 1) ω' ^ 2 | ℱ k] ω :=
-      ae_all_iff.2 fun k ↦ condExp_nonneg (.of_forall fun ω ↦ sq_nonneg _)
+    have hV0 := ae_nonneg_sum_condExp (ℱ := ℱ) (Y := Y) (μ := μ) n
     rw [measureReal_def, measure_eq_zero_iff_ae_notMem.2 (hV0.mono fun ω hω h ↦
-      (h.2.trans_lt hy).not_ge (sum_nonneg fun k _ ↦ hω k)),
+      (h.2.trans_lt hy).not_ge hω),
       ENNReal.toReal_zero]
     exact (exp_pos _).le
   · -- Let `y` decrease to `0` in the bound for `y > 0`.
