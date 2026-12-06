@@ -85,7 +85,7 @@ theorem exists_sum_eq_of_natCard_mackeySubgroup_dvd {G Q Δ : Type*} [Group G] [
     simp_rw [h_iff, hA]
   · obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective ((x q).val • q)
     have h_dvd : Nat.card ((A q).comap ψ) ∣ c := by
-      simpa only [A, ← hg] using natCard_comap_map_stabilizer_dvd π hψ (h_aut g⁻¹)
+      simpa only [A, ← hg] using (natCard_comap_map_stabilizer_dvd π hψ g).trans (h_aut g⁻¹)
     obtain ⟨k, hk⟩ : ∃ k : Δ, ψ k = π (x q).val := (x q).property
     have h_cond (d : Δ) :
         π (x q).val / ψ ((Equiv.divLeft k).symm d) ∈ A q ↔ d ∈ (A q).comap ψ := by

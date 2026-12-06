@@ -538,22 +538,20 @@ end TauCeti
 namespace MonoidHom
 
 /-- For a coset `g Γ` in `G ⧸ Γ`, the preimage under an injective homomorphism `ψ : Δ →* Q` of the
-`π`-image of the `K`-stabilizer of `g Γ` has cardinality dividing any multiple `c` of
+`π`-image of the `K`-stabilizer of `g Γ` has cardinality dividing
 `Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ)`. -/
 theorem natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q] [Group Δ]
-    {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} (hψ : Function.Injective ψ) {c : ℕ}
-    {g : G} (h_aut : Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ) ∣ c) :
-    Nat.card (((stabilizer K (g : G ⧸ Γ)).map π).comap ψ) ∣ c := by
-  have h_stab : Nat.card (stabilizer K (g : G ⧸ Γ)) ∣ c := by
-    have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
-    rw [inv_inv] at h_card
-    rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
-    exact h_aut
+    {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} (hψ : Function.Injective ψ) (g : G) :
+    Nat.card (((stabilizer K (g : G ⧸ Γ)).map π).comap ψ) ∣
+      Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ) := by
+  have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
+  rw [inv_inv] at h_card
   calc
     Nat.card (((stabilizer K (g : G ⧸ Γ)).map π).comap ψ)
       ∣ Nat.card ((stabilizer K (g : G ⧸ Γ)).map π) :=
         ((stabilizer K (g : G ⧸ Γ)).map π).card_comap_dvd_of_injective _ hψ
     _ ∣ Nat.card (stabilizer K (g : G ⧸ Γ)) := (stabilizer K (g : G ⧸ Γ)).card_map_dvd π
-    _ ∣ c := h_stab
+    _ = Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ) := by
+        rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
 
 end MonoidHom

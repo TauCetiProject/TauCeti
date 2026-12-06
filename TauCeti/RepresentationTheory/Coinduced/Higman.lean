@@ -76,8 +76,8 @@ theorem exists_higman_operator_coind {R H G Q Δ V : Type*} [Semiring R] [Group 
   have hw_mul (g : G) (y : K) (d : Δ) (hy : π y = ψ d⁻¹) :
       w (g * y.val) = u (QuotientGroup.mk g⁻¹) d := by
     have hq : (QuotientGroup.mk (g * y.val)⁻¹ : G ⧸ φ.range) = y⁻¹ • QuotientGroup.mk g⁻¹ := by
-      rw [mul_inv_rev, Subgroup.smul_def, InvMemClass.coe_inv]
-      rfl
+      rw [mul_inv_rev, Subgroup.smul_def, InvMemClass.coe_inv, MulAction.Quotient.smul_mk,
+        smul_eq_mul]
     simpa only [w, hq] using h_shift (QuotientGroup.mk g⁻¹) y d hy
   let Ψ : Module.End R (coindV φ ρ) :=
     { toFun := fun f ↦
