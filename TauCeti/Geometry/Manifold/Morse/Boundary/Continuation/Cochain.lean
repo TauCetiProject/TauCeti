@@ -85,9 +85,13 @@ theorem morseContinuationCochainHom_f_hom_hom_apply (n : ℕ) (a : (h₁.morseCo
       (morseContinuationHom h₀ hf₀ h₁ hf₁ hcomm).f n ≫
         (a : (h₁.morseComplex hf₁).X n ⟶ ModuleCat.of (ZMod 2) (ULift.{u} (ZMod 2))) :=
     ChainComplex.linearYonedaFunctor_map_f_hom_apply _ _ _ n a
-  -- The composite with `ModuleCat.ofHom` of the graded continuation map evaluates to `a` on it.
+  -- `ModuleCat.comp_apply` evaluates the composite with `ModuleCat.ofHom` of the graded
+  -- continuation map. Rewriting with it, or with `ModuleCat.hom_comp` and `ModuleCat.hom_ofHom`,
+  -- fails: the free module on which that map acts is the term of the Morse complex only up to
+  -- unfolding (`IsAdaptedPseudoGradient.IsMorseSmale.morseComplex_X`), so the rewritten goal does
+  -- not typecheck. Hence the lemma is applied with `exact`.
   rw [hpre, morseContinuationHom_f]
-  rfl
+  exact ModuleCat.comp_apply (ModuleCat.ofHom (morseContinuationMapAt f₀ hf₁ V n)) a c
 
 /-- The continuation cochain map in degree `n` is the restriction to the chains of index `n` of the
 extension by zero of a cochain composed with the total continuation map. -/
