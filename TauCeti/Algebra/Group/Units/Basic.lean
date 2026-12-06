@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Units.Equiv
+public import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.Ring.Units
 
 /-!
 # Units in monoids
@@ -127,6 +129,11 @@ theorem mul_unit_mul_eq_iff_mul_inv_mul_eq {M : Type*} [Monoid M] [IsDedekindFin
 end Units
 
 namespace IsUnit
+
+/-- In a monoid with distributive negation, both `1` and `-1` are units. -/
+theorem of_eq_one_or_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] {a : M}
+    (h : a = 1 ∨ a = -1) : IsUnit a :=
+  h.elim (· ▸ isUnit_one) (· ▸ isUnit_neg_one)
 
 /-- In a commutative division monoid, a strictly negative power of a product `a * b` with `a` a
 unit, multiplied by `a`, is the inverse of the monomial with the consecutive exponents exchanged.

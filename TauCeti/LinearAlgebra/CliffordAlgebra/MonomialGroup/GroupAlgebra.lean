@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Basic
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -27,6 +28,12 @@ so modulo `ε + 1` every element of `R[G]` is a combination of these `u`, on whi
 injective. Consequently an algebra map from the Clifford algebra to any `R`-algebra `A` is the same
 as a monoid map `G → A` sending `ε` to `-1`; for `A = Module.End R W` this says that Clifford
 modules are the representations of `G` in which `ε` acts by `-1`.
+
+## References
+
+* H. B. Lawson and M.-L. Michelsohn, *Spin Geometry* (1989), Chapter I, §5, pp. 36–37.
+  The discussion after Proposition 5.15 gives the finite signed-monomial group and the presentation
+  of the real Clifford algebra by the relation `ε + 1 = 0`.
 -/
 
 public section
@@ -161,7 +168,7 @@ noncomputable def monomialGroupAlgebraQuotientEquiv (hb : (QuadraticMap.associat
       ≃ₐ[R] CliffordAlgebra Q :=
   (Ideal.quotientEquivAlgOfEq R (ker_monomialGroupAlgHom hb hQ).symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (monomialGroupAlgHom_surjective b (by
-      have hunit (i : I) : IsUnit (Q (b i)) := (hQ i).elim (· ▸ isUnit_one) (· ▸ isUnit_neg_one)
+      have hunit (i : I) : IsUnit (Q (b i)) := IsUnit.of_eq_one_or_eq_neg_one (hQ i)
       simp [hunit])))
 
 /-- `CliffordAlgebra.monomialGroupAlgebraQuotientEquiv` sends the class of `z` to its image under
@@ -221,7 +228,7 @@ noncomputable def monomialGroupLift (hb : (QuadraticMap.associated Q).IsOrthoᵢ
   right_inv F := by
     refine hom_ext (b.ext fun i ↦ ?_)
     obtain ⟨g, hg⟩ := exists_monomialGroup_val_eq_ι b
-      ((hQ i).elim (· ▸ isUnit_one) (· ▸ isUnit_neg_one))
+      (IsUnit.of_eq_one_or_eq_neg_one (hQ i))
     have := monomialGroupLiftAux_apply_coe hb hQ ⟨(F : CliffordAlgebra Q →* A).comp
       ((Units.coeHom (CliffordAlgebra Q)).comp (monomialGroup Q b).subtype), by simp⟩ g
     simpa [hg] using this

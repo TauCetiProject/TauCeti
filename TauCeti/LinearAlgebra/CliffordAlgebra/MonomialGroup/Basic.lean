@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
 public import Mathlib.Data.ZMod.IntUnitsPower
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import TauCeti.Algebra.Group.ConjFinite
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import Mathlib.Data.Fintype.Powerset
 -- Non-public: `Nat.card_zpowers` turns the order of `ε` into the order of the subgroup it
@@ -164,10 +165,8 @@ theorem neg_one_mem_monomialGroup : -1 ∈ monomialGroup Q v :=
   Subgroup.subset_closure (Or.inl (by simp))
 
 variable (Q) in
-/-- **The central element `ε = -1`** of the group of signed monomials: the unit `-1`, viewed as an
-element of the group. This is the canonical spelling of that element: every statement about it
-below, up to the universal property `CliffordAlgebra.monomialGroupLift`, is phrased with this name
-rather than with the anonymous constructor `⟨-1, neg_one_mem_monomialGroup v⟩`. -/
+/-- The central element `ε` of the group of signed monomials, represented by the scalar `-1` in the
+Clifford algebra. -/
 def monomialGroupEpsilon : monomialGroup Q v :=
   ⟨-1, neg_one_mem_monomialGroup v⟩
 
@@ -530,11 +529,6 @@ theorem monomialGroupSignCharEquiv_symm_apply_coe {H : Type*} [Group H]
     ((monomialGroupSignCharEquiv v).symm ψ).val u = ψ (QuotientGroup.mk u) :=
   (rfl)
 
-/-- A generator squaring to `±1` squares to a unit. -/
-private theorem isUnit_of_eq_one_or_neg_one (hQ : ∀ i, Q (v i) = 1 ∨ Q (v i) = -1) (i : I) :
-    IsUnit (Q (v i)) := by
-  rcases hQ i with h | h <;> simp [h]
-
 end Family
 
 variable {Q}
@@ -614,14 +608,15 @@ theorem mem_monomialGroup_iff (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
       ∃ s, (u : CliffordAlgebra Q) = basis Q b s ∨ (u : CliffordAlgebra Q) = -basis Q b s :=
   ⟨exists_val_eq_basis_or_of_mem_monomialGroup hb hQ,
     fun ⟨_, hs⟩ ↦
-      mem_monomialGroup_of_val_eq_basis_or hb (fun i _ ↦ isUnit_of_eq_one_or_neg_one b hQ i) hs⟩
+      mem_monomialGroup_of_val_eq_basis_or hb
+        (fun i _ ↦ IsUnit.of_eq_one_or_eq_neg_one (hQ i)) hs⟩
 
 /-- For an orthogonal basis whose generators square to `±1`, every basis vector `e_s` is the value
 of an element of the group of signed monomials. -/
 theorem exists_monomialGroup_val_eq_basis (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
     (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) (s : Finset I) :
     ∃ u : monomialGroup Q b, ((u : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = basis Q b s := by
-  obtain ⟨u, hu⟩ := isUnit_basis hb s fun i _ ↦ isUnit_of_eq_one_or_neg_one b hQ i
+  obtain ⟨u, hu⟩ := isUnit_basis hb s fun i _ ↦ IsUnit.of_eq_one_or_eq_neg_one (hQ i)
   exact ⟨⟨u, (mem_monomialGroup_iff hb hQ).mpr ⟨s, Or.inl hu⟩⟩, hu⟩
 
 /-- For an orthogonal basis whose generators square to `±1`, every signed basis vector `ε • e_s`
@@ -719,7 +714,7 @@ theorem mem_center_monomialGroup_iff [Fintype I]
         (↑(u : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = -basis Q b s) :
       ∀ i : I, basis Q b s * ι Q (b i) = ι Q (b i) * basis Q b s := by
     intro i
-    have hi : IsUnit (Q (b i)) := isUnit_of_eq_one_or_neg_one b hQ i
+    have hi : IsUnit (Q (b i)) := IsUnit.of_eq_one_or_eq_neg_one (hQ i)
     obtain ⟨g, hg⟩ := exists_monomialGroup_val_eq_ι b hi
     have hc := Subgroup.mem_center_iff.mp hu g
     have hc' : (u : (CliffordAlgebra Q)ˣ) * (g : (CliffordAlgebra Q)ˣ) =
@@ -732,7 +727,7 @@ theorem mem_center_monomialGroup_iff [Fintype I]
   constructor
   · intro hu
     obtain ⟨s, hs⟩ := (mem_monomialGroup_iff (b := b) hb hQ).mp u.property
-    exact ⟨s, hs, (basis_comm_ι_iff hb (isUnit_of_eq_one_or_neg_one b hQ) s).mp
+    exact ⟨s, hs, (basis_comm_ι_iff hb (fun i ↦ IsUnit.of_eq_one_or_eq_neg_one (hQ i)) s).mp
       (central_comm_of_value hu s hs)⟩
   · rintro ⟨s, hs, hpar⟩
     have hcenter : basis Q b s ∈ Subalgebra.center R (CliffordAlgebra Q) := by
