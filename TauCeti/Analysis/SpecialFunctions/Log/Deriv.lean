@@ -92,12 +92,15 @@ theorem mul_deriv_comp_log (hx : x ≠ 0) :
 end
 
 /-- Where `0 < f z ≤ 1`, the gradient of `f` is at most the gradient of `log f`, since
-`∇ f = f ∇ log f`. -/
-theorem norm_fderiv_le_norm_fderiv_log {f : E → ℝ} {z : E} (hf : DifferentiableAt ℝ f z)
-    (h₀ : 0 < f z) (h₁ : f z ≤ 1) : ‖fderiv ℝ f z‖ ≤ ‖fderiv ℝ (fun w ↦ log (f w)) z‖ := by
-  rw [(hf.hasFDerivAt.log h₀.ne').fderiv, norm_smul, norm_inv, Real.norm_of_nonneg h₀.le,
-    le_inv_mul_iff₀ h₀]
-  exact mul_le_of_le_one_left (norm_nonneg _) h₁
+`∇ f = f ∇ log f`. If `f` is not differentiable at `z`, then `fderiv ℝ f z = 0`. -/
+theorem norm_fderiv_le_norm_fderiv_log (f : E → ℝ) (z : E) (h₀ : 0 < f z) (h₁ : f z ≤ 1) :
+    ‖fderiv ℝ f z‖ ≤ ‖fderiv ℝ (fun w ↦ log (f w)) z‖ := by
+  by_cases hf : DifferentiableAt ℝ f z
+  · rw [(hf.hasFDerivAt.log h₀.ne').fderiv, norm_smul, norm_inv, Real.norm_of_nonneg h₀.le,
+      le_inv_mul_iff₀ h₀]
+    exact mul_le_of_le_one_left (norm_nonneg _) h₁
+  · rw [fderiv_zero_of_not_differentiableAt hf, norm_zero]
+    exact norm_nonneg _
 
 /-- If `f` is continuous at `z` with `f z = 0`, then `log ∘ f` has derivative `0` at `z`: either it
 is not differentiable there, or it is continuous at `z` with value `log 0 = 0`, which forces
