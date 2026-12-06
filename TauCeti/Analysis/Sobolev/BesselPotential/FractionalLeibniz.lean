@@ -420,8 +420,9 @@ private theorem tendsto_besselPotential_sum_piece (φ : ContDiffBump (0 : V)) (s
       (fun j ↦ by
         rw [Lp.toTemperedDistribution_toLp_eq, Lp.toTemperedDistribution_toLp_eq,
           SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass]))
-  -- The `L^∞` product of `f` and `g` is the Schwartz function `f • g`.
-  rw [show f.toLp ∞ volume = (f.memLp ∞ volume).toLp f from rfl,
+  -- The `L^∞` product of `f` and `g` is the Schwartz function `f • g`. Unfolding `f.toLp` to
+  -- `MemLp.toLp` puts the left factor in the form `Lp.toTemperedDistribution_smul_eq` expects.
+  rw [SchwartzMap.toLp.eq_1 f,
     Lp.toTemperedDistribution_smul_eq (p := ∞) (q := ∞) (r := ∞) f.hasTemperateGrowth,
     Lp.toTemperedDistribution_toLp_eq, smulLeftCLM_toTemperedDistributionCLM_eq,
     besselPotential_toTemperedDistributionCLM_eq] at h

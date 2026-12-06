@@ -1293,9 +1293,9 @@ theorem eLpNorm_littlewoodPaleyLowPass_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (j :
     TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le φ N (u.toLp p volume)
   rw [Lp.toTemperedDistribution_toLp_eq, ← toTemperedDistributionCLM_littlewoodPaleyLowPass,
     ← Lp.toTemperedDistribution_toLp_eq (p := p) (μ := volume)] at hg
-  rw [← eLpNorm_congr_ae ((littlewoodPaleyLowPass F φ (N + 1) u).coeFn_toLp p volume),
-    ← eLpNorm_congr_ae (u.coeFn_toLp p volume), ← Lp.eNorm_def, ← Lp.eNorm_def,
-    Lp.toTemperedDistribution_injective hg, ← ofReal_norm, ← ofReal_norm,
+  rw [← Lp.toTemperedDistribution_injective hg, norm_toLp, norm_toLp] at hgn
+  rw [← ENNReal.ofReal_toReal (eLpNorm_lt_top _ p volume).ne,
+    ← ENNReal.ofReal_toReal (eLpNorm_lt_top u p volume).ne,
     ← ENNReal.ofReal_mul (integral_nonneg fun _ ↦ norm_nonneg _)]
   exact ENNReal.ofReal_le_ofReal hgn
 
