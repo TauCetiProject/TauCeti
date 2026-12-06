@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
+import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -82,6 +84,8 @@ pointwise with members of a finite group on a dense set of rational points.
   after a jointly injective family of ring homomorphisms.
 * `AlgebraicGeometry.exists_mem_eq_of_dense_iUnion_range_of_isSeparated` and its variant `'` over
   a base scheme: rigidity under a finite set of morphisms from a reduced irreducible scheme.
+* `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq`: for a separated scheme `X`,
+  the equalizer locus of two `A`-valued points is cut out by an ideal of `A`.
 
 ## References
 
@@ -315,5 +319,21 @@ theorem exists_mem_eq_of_dense_iUnion_range_of_isSeparated' [X.Over S] [Y.Over S
     (fun w hw ↦ by have := hWS w hw; simp) γ hγ hfγ
 
 end Rigidity
+
+/-- For two `A`-valued points of a separated scheme `X`, there is an ideal `I` of `A` such that
+the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated]
+    {A : CommRingCat} (x y : Spec A ⟶ X) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom := by
+  obtain ⟨I, -, hI⟩ := Scheme.Hom.exists_ideal_le_ker_iff_factors (diag X) (prod.lift x y)
+  refine ⟨I, fun B f ↦ Iff.trans ⟨?_, ?_⟩ (hI f.hom).symm⟩
+  · intro hxy
+    exact ⟨Spec.map f ≫ x, by ext <;> simp [hxy]⟩
+  · rintro ⟨l, hl⟩
+    have h1 := congrArg (· ≫ prod.fst) hl
+    have h2 := congrArg (· ≫ prod.snd) hl
+    simp only [Category.assoc, prod.lift_fst, prod.lift_snd, diag, Category.comp_id] at h1 h2
+    exact h1.symm.trans h2
 
 end AlgebraicGeometry
