@@ -124,6 +124,30 @@ theorem differentiable_besselJEntire (m : ℂ) : Differentiable ℂ (besselJEnti
   ((differentiable_regularizedHGFun_of_card_le (by simp)).comp
     (differentiable_id.neg.div_const 4)).div_const _
 
+/-- The derivative of `E_m` is `-E_{m+1}/2`. -/
+theorem hasDerivAt_besselJEntire (m y : ℂ) :
+    HasDerivAt (besselJEntire m) (-besselJEntire (m + 1) y / 2) y := by
+  have hfun : besselJEntire m = fun y => regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m :=
+    funext (besselJEntire_def m)
+  have h2 : (2 : ℂ) ^ m ≠ 0 := by simp [cpow_eq_zero_iff]
+  rw [hfun]
+  refine (((hasDerivAt_regularizedHGFun_zero_singleton (m + 1) (-y / 4)).comp y
+    ((hasDerivAt_id y).neg.div_const 4)).div_const (2 ^ m)).congr_deriv ?_
+  rw [besselJEntire_def, cpow_add _ _ two_ne_zero, cpow_one]
+  field_simp
+  ring
+
+/-- The three-term recurrence of the entire Bessel function:
+`E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)`. -/
+theorem besselJEntire_eq_mul_sub_mul (ν y : ℂ) :
+    besselJEntire ν y = 2 * (ν + 1) * besselJEntire (ν + 1) y - y * besselJEntire (ν + 2) y := by
+  have h2 : (2 : ℂ) ^ ν ≠ 0 := by simp [cpow_eq_zero_iff]
+  rw [besselJEntire_def, besselJEntire_def, besselJEntire_def, cpow_add _ _ two_ne_zero,
+    cpow_add _ _ two_ne_zero, cpow_one, cpow_ofNat, show ν + 2 + 1 = ν + 1 + 2 by ring,
+    regularizedHGFun_zero_singleton_eq_mul_add_mul (ν + 1) (-y / 4)]
+  field_simp
+  ring
+
 /-- `J_m(u) = uᵐ E_m(u²)` for every complex order `m` and every complex `u`. -/
 theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
     besselJ m u = u ^ m * besselJEntire m (u ^ 2) := by
