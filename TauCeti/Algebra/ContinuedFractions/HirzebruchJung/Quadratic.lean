@@ -8,15 +8,16 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 
-import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Int.Interval
 import Mathlib.Dynamics.PeriodicPts.Lemmas
+import Mathlib.Order.OrderIsoNat
 import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.QuadraticDiscriminant
 
 /-!
 # Hirzebruch–Jung continued fractions of quadratic irrationals
@@ -40,9 +41,9 @@ coefficients:
 The step map is injective on reduced elements, it carries an integral quadratic relation for
 `w_j` to one for `w_{j+1}` with the same discriminant, and a reduced root of an integral
 quadratic of discriminant `Δ` has coefficients bounded by `Δ`. So the reduced elements of a fixed
-discriminant form a finite set on which the step map acts injectively. Before the stream becomes
-reduced, the distance `|v₁ w_j - v₂ w_j|` grows strictly, which forces the integral leading
-coefficients to decrease strictly.
+discriminant form a finite set on which the step map acts injectively. While neither of the next
+two successors of `w_j` is reduced, one step strictly increases the distance `|v₁ w_j - v₂ w_j|`,
+which forces the integral leading coefficients to decrease strictly in absolute value.
 
 For a real quadratic field `F`, with `v₁` and `v₂` its two real embeddings, these periods are the
 cycles of self-intersection numbers that resolve the cusps of Hilbert modular surfaces; the
@@ -60,7 +61,7 @@ periodic continued fraction attached to a digit cycle is
 
 ## Main statements
 
-* `TauCeti.HirzebruchJung.sub_mul_hjStep`: `(b_j - w_j) * w_{j+1} = 1` for irrational `w_j`.
+* `TauCeti.HirzebruchJung.sub_mul_hjStep`: `(b_j - w_j) * w_{j+1} = 1` for nonintegral `w_j`.
 * `TauCeti.HirzebruchJung.isReduced_hjStep_iff`, `TauCeti.HirzebruchJung.isReduced_hjStep`:
   the successor of `w` is reduced exactly when `v₂ w < ⌈v₁ w⌉ - 1`; in particular
   reducedness is preserved.
@@ -123,6 +124,7 @@ theorem hjStream_eq_iterate (v₁ : F →+* ℝ) (w : F) (j : ℕ) :
 @[simp]
 theorem hjStream_zero (v₁ : F →+* ℝ) (w : F) : hjStream v₁ w 0 = w := (rfl)
 
+@[simp]
 theorem hjStream_succ (v₁ : F →+* ℝ) (w : F) (j : ℕ) :
     hjStream v₁ w (j + 1) = hjStep v₁ (hjStream v₁ w j) :=
   iterate_succ_apply' _ _ _
@@ -189,22 +191,27 @@ theorem notMem_range_ratCast_of_map_ne (h : v₁ w ≠ v₂ w) : w ∉ range ((�
   rintro ⟨q, rfl⟩
   simp at h
 
-/-- An irrational element takes no integer value under a real embedding. -/
-theorem map_ne_intCast (v : F →+* ℝ) (hw : w ∉ range ((↑) : ℚ → F)) (n : ℤ) : v w ≠ n := by
+/-- An irrational element is not an integer. -/
+theorem notMem_range_intCast_of_notMem_range_ratCast (hw : w ∉ range ((↑) : ℚ → F)) :
+    w ∉ range ((↑) : ℤ → F) :=
+  fun ⟨n, hn⟩ => hw ⟨n, by simp [hn]⟩
+
+/-- A nonintegral element takes no integer value under a real embedding. -/
+theorem map_ne_intCast (v : F →+* ℝ) (hw : w ∉ range ((↑) : ℤ → F)) (n : ℤ) : v w ≠ n := by
   intro h
   refine hw ⟨n, v.injective ?_⟩
   simp [h]
 
-/-- Each step of the stream of an irrational element inverts `⌈v₁ w⌉ - w`. -/
-theorem sub_mul_hjStep (hw : w ∉ range ((↑) : ℚ → F)) :
+/-- Each nonterminal step of the stream, at a nonintegral element, inverts `⌈v₁ w⌉ - w`. -/
+theorem sub_mul_hjStep (hw : w ∉ range ((↑) : ℤ → F)) :
     ((⌈v₁ w⌉ : F) - w) * hjStep v₁ w = 1 := by
   refine mul_inv_cancel₀ (sub_ne_zero.2 fun h => hw ⟨⌈v₁ w⌉, ?_⟩)
   simp [h]
 
-theorem map_lt_ceil (v₁ : F →+* ℝ) (hw : w ∉ range ((↑) : ℚ → F)) : v₁ w < ⌈v₁ w⌉ :=
+theorem map_lt_ceil (v₁ : F →+* ℝ) (hw : w ∉ range ((↑) : ℤ → F)) : v₁ w < ⌈v₁ w⌉ :=
   (Int.le_ceil _).lt_of_ne (map_ne_intCast v₁ hw _)
 
-theorem one_lt_map_hjStep (hw : w ∉ range ((↑) : ℚ → F)) : 1 < v₁ (hjStep v₁ w) := by
+theorem one_lt_map_hjStep (hw : w ∉ range ((↑) : ℤ → F)) : 1 < v₁ (hjStep v₁ w) := by
   rw [map_hjStep, one_lt_inv₀ (sub_pos.2 (map_lt_ceil v₁ hw))]
   linarith [Int.ceil_lt_add_one (v₁ w)]
 
@@ -213,7 +220,8 @@ theorem two_le_hjDigit_succ (hw : w ∉ range ((↑) : ℚ → F)) (j : ℕ) :
     2 ≤ hjDigit v₁ w (j + 1) := by
   rw [hjDigit_def, hjStream_succ]
   have h : ((1 : ℤ) : ℝ) < v₁ (hjStep v₁ (hjStream v₁ w j)) := by
-    simpa using one_lt_map_hjStep (hjStream_notMem_range_ratCast hw j)
+    simpa using one_lt_map_hjStep
+      (notMem_range_intCast_of_notMem_range_ratCast (hjStream_notMem_range_ratCast hw j))
   have := Int.lt_ceil.2 h
   omega
 
@@ -233,14 +241,16 @@ theorem isReduced_hjStep_iff : IsReduced v₁ v₂ (hjStep v₁ w) ↔ v₂ w < 
     refine iff_of_false (fun h => h.notMem_range_ratCast ⟨(⌈(q : ℝ)⌉ - q)⁻¹, ?_⟩) ?_
     · simp [hjStep_def]
     · linarith [Int.ceil_lt_add_one (q : ℝ)]
-  rw [isReduced_iff, map_hjStep v₂, and_iff_right (one_lt_map_hjStep hw), inv_pos,
+  rw [isReduced_iff, map_hjStep v₂,
+    and_iff_right (one_lt_map_hjStep (notMem_range_intCast_of_notMem_range_ratCast hw)), inv_pos,
     inv_lt_one_iff₀]
   constructor
   · rintro ⟨h0, h | h⟩ <;> linarith
   · exact fun h => ⟨by linarith, Or.inr (by linarith)⟩
 
 theorem IsReduced.two_le_ceil (h : IsReduced v₁ v₂ w) : 2 ≤ ⌈v₁ w⌉ := by
-  have := Int.lt_ceil.2 (show ((1 : ℤ) : ℝ) < v₁ w by simpa using h.1)
+  have h₁ : ((1 : ℤ) : ℝ) < v₁ w := by exact_mod_cast h.1
+  have := Int.lt_ceil.2 h₁
   omega
 
 /-- The successor of a reduced element is reduced. -/
@@ -268,8 +278,10 @@ theorem IsReduced.two_le_of_mem_hjPeriod (h : IsReduced v₁ v₂ w) {b : ℤ}
 predecessor is determined by its successor, because the predecessor lies in `(0, 1)` at `v₂`. -/
 theorem injOn_hjStep : InjOn (hjStep v₁) {w | IsReduced v₁ v₂ w} := by
   intro u hu u' hu' huu
-  have e := sub_mul_hjStep (v₁ := v₁) (IsReduced.notMem_range_ratCast hu)
-  have e' := sub_mul_hjStep (v₁ := v₁) (IsReduced.notMem_range_ratCast hu')
+  have e := sub_mul_hjStep (v₁ := v₁)
+    (notMem_range_intCast_of_notMem_range_ratCast hu.notMem_range_ratCast)
+  have e' := sub_mul_hjStep (v₁ := v₁)
+    (notMem_range_intCast_of_notMem_range_ratCast hu'.notMem_range_ratCast)
   rw [← huu] at e'
   have key : (⌈v₁ u⌉ : F) - u = ⌈v₁ u'⌉ - u' :=
     mul_right_cancel₀ (right_ne_zero_of_mul_eq_one e) (e.trans e'.symm)
@@ -298,7 +310,7 @@ the same discriminant. -/
 private theorem HasDisc.step {Δ : ℤ} (h : HasDisc w Δ) (hw : w ∉ range ((↑) : ℚ → F)) :
     HasDisc (hjStep v₁ w) Δ := by
   obtain ⟨A, B, C, hA, hw₀, rfl⟩ := h
-  have hu := sub_mul_hjStep (v₁ := v₁) hw
+  have hu := sub_mul_hjStep (v₁ := v₁) (notMem_range_intCast_of_notMem_range_ratCast hw)
   set b := ⌈v₁ w⌉
   set u := hjStep v₁ w
   refine ⟨A * b ^ 2 + B * b + C, -(2 * A * b) - B, A, fun h₀ => hw ?_, ?_,
@@ -327,42 +339,15 @@ private theorem map_quadratic (v : F →+* ℝ) {A B C : ℤ} (h : (A : F) * w ^
     (A : ℝ) * v w ^ 2 + B * v w + C = 0 := by
   simpa using congrArg v h
 
-/-- Vieta's formulas for two distinct real roots of `A t² + B t + C`. -/
-private theorem vieta {A B C x y : ℝ} (hxy : x ≠ y) (hx : A * x ^ 2 + B * x + C = 0)
-    (hy : A * y ^ 2 + B * y + C = 0) : A * (x + y) = -B ∧ A * (x * y) = C := by
-  have h : A * (x + y) + B = 0 :=
-    (mul_eq_zero.1 (by linear_combination hx - hy)).resolve_left (sub_ne_zero.2 hxy)
-  exact ⟨by linear_combination h, by linear_combination x * h - hx⟩
-
 /-- For distinct images under the two embeddings, `(A (v₁ w - v₂ w))²` is the discriminant. -/
 private theorem HasDisc.exists_sq {Δ : ℤ} (h : HasDisc w Δ) (hne : v₁ w ≠ v₂ w) :
     ∃ A : ℤ, A ≠ 0 ∧ ((A : ℝ) * (v₁ w - v₂ w)) ^ 2 = Δ := by
   obtain ⟨A, B, C, hA, hw, rfl⟩ := h
-  obtain ⟨h₁, h₂⟩ := vieta hne (map_quadratic v₁ hw) (map_quadratic v₂ hw)
+  obtain ⟨h₁, h₂⟩ := vieta_formula_quadratic_of_ne hne (map_quadratic v₁ hw) (map_quadratic v₂ hw)
   refine ⟨A, hA, ?_⟩
   simp only [discrim]
   push_cast
   linear_combination (A * (v₁ w + v₂ w) - B) * h₁ - 4 * A * h₂
-
-/-- If `A C > 0` and `A (A + B + C) < 0`, as for an integral quadratic with a root greater than `1`
-and a root in `(0, 1)`, then the coefficients are bounded by the discriminant. -/
-private theorem abs_le_discrim {A B C : ℤ} (h₁ : 0 < A * C) (h₂ : A * (A + B + C) < 0) :
-    |A| ≤ discrim A B C ∧ |B| ≤ discrim A B C ∧ |C| ≤ discrim A B C := by
-  wlog hA : 0 < A generalizing A B C
-  · have hA' : A < 0 := by
-      rcases (not_lt.1 hA).lt_or_eq with h | rfl
-      · exact h
-      · simp at h₁
-    have := this (A := -A) (B := -B) (C := -C) (by linarith) (by linarith) (by linarith)
-    rwa [abs_neg, abs_neg, abs_neg, discrim_neg] at this
-  have hC : 0 < C := pos_of_mul_pos_right h₁ hA.le
-  have hs : A + B + C < 0 := neg_of_mul_neg_right h₂ hA.le
-  simp only [discrim]
-  have hkey : A + C - B ≤ B ^ 2 - 4 * A * C := by
-    nlinarith [mul_nonneg (show (0 : ℤ) ≤ -(A + B + C) - 1 by omega)
-      (show (0 : ℤ) ≤ A + C - B by omega), sq_nonneg (A - C)]
-  rw [abs_of_pos hA, abs_of_pos hC, abs_of_neg (by omega : B < 0)]
-  omega
 
 /-- A reduced element is determined by any integral quadratic relation it satisfies: it is the
 root greater than `1` at `v₁`. -/
@@ -370,7 +355,8 @@ private theorem subsingleton_isReduced_root (A B C : ℤ) :
     {u : F | IsReduced v₁ v₂ u ∧ A ≠ 0 ∧ (A : F) * u ^ 2 + B * u + C = 0}.Subsingleton := by
   rintro u ⟨hu, hA, hu₀⟩ u' ⟨hu', -, hu₀'⟩
   apply v₁.injective
-  obtain ⟨h₁, h₂⟩ := vieta hu.map_ne (map_quadratic v₁ hu₀) (map_quadratic v₂ hu₀)
+  obtain ⟨h₁, h₂⟩ :=
+    vieta_formula_quadratic_of_ne hu.map_ne (map_quadratic v₁ hu₀) (map_quadratic v₂ hu₀)
   have hfac : (A : ℝ) * (v₁ u' - v₁ u) * (v₁ u' - v₂ u) = 0 := by
     linear_combination map_quadratic v₁ hu₀' - v₁ u' * h₁ + h₂
   have hy : v₁ u' - v₂ u ≠ 0 := by linarith [hu'.1, hu.2.2]
@@ -385,7 +371,8 @@ private theorem finite_isReduced_hasDisc (Δ : ℤ) :
   refine (hbox.biUnion fun p _ => (subsingleton_isReduced_root (v₁ := v₁) (v₂ := v₂)
     p.1 p.2.1 p.2.2).finite).subset ?_
   rintro u ⟨hu, A, B, C, hA, hu₀, rfl⟩
-  obtain ⟨h₁, h₂⟩ := vieta hu.map_ne (map_quadratic v₁ hu₀) (map_quadratic v₂ hu₀)
+  obtain ⟨h₁, h₂⟩ :=
+    vieta_formula_quadratic_of_ne hu.map_ne (map_quadratic v₁ hu₀) (map_quadratic v₂ hu₀)
   have hA' : (0 : ℝ) < (A : ℝ) ^ 2 := by positivity
   have hAC : (0 : ℝ) < A * C := by
     rw [← h₂]; nlinarith [mul_pos hu.2.1 (by linarith [hu.1] : (0 : ℝ) < v₁ u)]
@@ -395,7 +382,8 @@ private theorem finite_isReduced_hasDisc (Δ : ℤ) :
     rw [this]
     exact mul_neg_of_pos_of_neg hA' (mul_neg_of_neg_of_pos (by linarith [hu.1])
       (by linarith [hu.2.2]))
-  obtain ⟨hA'', hB'', hC''⟩ := abs_le_discrim (by exact_mod_cast hAC) (by exact_mod_cast hABC)
+  obtain ⟨hA'', hB'', hC''⟩ :=
+    Int.abs_le_discrim_of_mul_pos_of_mul_neg (by exact_mod_cast hAC) (by exact_mod_cast hABC)
   simp only [mem_iUnion, mem_prod, mem_Icc, ← abs_le]
   exact ⟨(A, B, C), ⟨hA'', hB'', hC''⟩, hu, hA, hu₀⟩
 
@@ -432,9 +420,9 @@ private theorem map_hjStep_ne (h : v₁ w ≠ v₂ w) :
   rw [map_hjStep, map_hjStep, Ne, inv_inj, sub_right_inj]
   exact h
 
-/-- If neither of the next two successors of an irrational `w` is reduced, then `v₂ w` lies in
+/-- If neither of the next two successors of a nonintegral `w` is reduced, then `v₂ w` lies in
 the same unit interval `(⌈v₁ w⌉ - 1, ⌈v₁ w⌉)` as `v₁ w`. -/
-private theorem ceil_sub_one_lt_map_and_map_lt_ceil (hw : w ∉ range ((↑) : ℚ → F))
+private theorem ceil_sub_one_lt_map_and_map_lt_ceil (hw : w ∉ range ((↑) : ℤ → F))
     (h₁ : ¬IsReduced v₁ v₂ (hjStep v₁ w)) (h₂ : ¬IsReduced v₁ v₂ (hjStep v₁ (hjStep v₁ w))) :
     (⌈v₁ w⌉ : ℝ) - 1 < v₂ w ∧ v₂ w < ⌈v₁ w⌉ := by
   rw [isReduced_hjStep_iff, not_lt] at h₁
@@ -444,14 +432,15 @@ private theorem ceil_sub_one_lt_map_and_map_lt_ceil (hw : w ∉ range ((↑) : �
     hge.lt_of_ne' fun h => map_ne_intCast v₂ hw ⌈v₁ w⌉ h
   have hneg : v₂ (hjStep v₁ w) < 0 := by
     rw [map_hjStep]; exact inv_lt_zero.2 (by linarith)
-  have h2' := Int.lt_ceil.2 (show ((1 : ℤ) : ℝ) < _ by simpa using one_lt_map_hjStep (v₁ := v₁) hw)
+  have h1 : ((1 : ℤ) : ℝ) < v₁ (hjStep v₁ w) := by exact_mod_cast one_lt_map_hjStep hw
+  have h2' : (1 : ℤ) < ⌈v₁ (hjStep v₁ w)⌉ := Int.lt_ceil.2 h1
   have h2 : (1 : ℝ) < ⌈v₁ (hjStep v₁ w)⌉ := by exact_mod_cast h2'
   rw [isReduced_hjStep_iff]
   linarith
 
 /-- When `v₁ w` and `v₂ w` lie in the same open unit interval below `⌈v₁ w⌉`, one step strictly
 increases their distance. -/
-private theorem abs_sub_lt_abs_map_hjStep_sub (hw : w ∉ range ((↑) : ℚ → F))
+private theorem abs_sub_lt_abs_map_hjStep_sub (hw : w ∉ range ((↑) : ℤ → F))
     (hne : v₁ w ≠ v₂ w) (hy : (⌈v₁ w⌉ : ℝ) - 1 < v₂ w ∧ v₂ w < ⌈v₁ w⌉) :
     |v₁ w - v₂ w| < |v₁ (hjStep v₁ w) - v₂ (hjStep v₁ w)| := by
   rw [map_hjStep, map_hjStep]
@@ -473,7 +462,9 @@ private theorem abs_sub_lt_abs_map_hjStep_sub (hw : w ∉ range ((↑) : ℚ →
 reduced. -/
 theorem exists_isReduced_hjStream {A B C : ℤ} (hv : v₁ w ≠ v₂ w) (hA : A ≠ 0)
     (hw : (A : F) * w ^ 2 + B * w + C = 0) : ∃ j, IsReduced v₁ v₂ (hjStream v₁ w j) := by
-  have hirr := hjStream_notMem_range_ratCast (v₁ := v₁) (notMem_range_ratCast_of_map_ne hv)
+  have hirr : ∀ j, hjStream v₁ w j ∉ range ((↑) : ℤ → F) := fun j =>
+    notMem_range_intCast_of_notMem_range_ratCast
+      (hjStream_notMem_range_ratCast (notMem_range_ratCast_of_map_ne hv) j)
   have hne : ∀ j, v₁ (hjStream v₁ w j) ≠ v₂ (hjStream v₁ w j) := by
     intro j
     induction j with
@@ -483,8 +474,9 @@ theorem exists_isReduced_hjStream {A B C : ℤ} (hv : v₁ w ≠ v₂ w) (hA : A
     (notMem_range_ratCast_of_map_ne hv)
   by_contra! hnot
   choose a ha₀ ha using fun j => (hdisc j).exists_sq (hne j)
-  -- Before reaching a reduced element the distance `|v₁ w_j - v₂ w_j|` grows strictly, so the
-  -- nonzero integers `a j` with `(a j * (v₁ w_j - v₂ w_j))² = Δ` decrease strictly in size.
+  -- As neither `w_{j+1}` nor `w_{j+2}` is reduced, the distance `|v₁ w_j - v₂ w_j|` grows
+  -- strictly at each step, so the nonzero integers `a j` with `(a j * (v₁ w_j - v₂ w_j))² = Δ`
+  -- decrease strictly in absolute value.
   have hdec : ∀ j, (a (j + 1)).natAbs < (a j).natAbs := by
     intro j
     have hy := ceil_sub_one_lt_map_and_map_lt_ceil (hirr j)
@@ -502,13 +494,7 @@ theorem exists_isReduced_hjStream {A B C : ℤ} (hv : v₁ w ≠ v₂ w) (hA : A
     have : (a (j + 1)) ^ 2 < (a j) ^ 2 := by exact_mod_cast hsq'
     rw [← Int.natAbs_sq, ← Int.natAbs_sq (a j)] at this
     exact_mod_cast lt_of_pow_lt_pow_left₀ 2 (by positivity) this
-  have hbound : ∀ j, (a j).natAbs + j ≤ (a 0).natAbs := by
-    intro j
-    induction j with
-    | zero => simp
-    | succ j ih => have := hdec j; omega
-  have := hbound ((a 0).natAbs + 1)
-  omega
+  exact not_strictAnti_of_wellFoundedLT (fun j => (a j).natAbs) (strictAnti_nat_of_succ_lt hdec)
 
 /-- The Hirzebruch–Jung stream of a quadratic irrational `w` with `v₁ w ≠ v₂ w` is eventually
 periodic. -/
