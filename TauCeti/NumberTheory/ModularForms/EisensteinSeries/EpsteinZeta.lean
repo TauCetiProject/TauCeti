@@ -9,16 +9,16 @@ public import TauCeti.NumberTheory.ModularForms.DedekindEta.LimitFormula
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SumIntegralComparisons
+import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
 # A cusp bound for the Epstein zeta function
 
-For $1 < s ≤ 2$ and $1/2 ≤ ℑ z$, the pole-removed Epstein zeta function is bounded by
-$6π + 36 + 4 (ℑ z)^2$. The estimate is uniform in the real part of $z$ and supplies the
-dominating function for Rankin–Selberg unfolding at the cusp.
+For $1 < s ≤ 2$ and $1/2 ≤ ℑ z$, the Epstein zeta function satisfies
+$(s - 1) Z(z,s) ≤ 6π + 36 + 4 (ℑ z)^2$. The estimate is uniform in the real part of $z$
+and supplies the dominating function for Rankin–Selberg unfolding at the cusp.
 
 ## References
 
@@ -30,122 +30,28 @@ public section
 
 noncomputable section
 
-open MeasureTheory Filter Topology Real Complex UpperHalfPlane
+open MeasureTheory Filter Topology Real Complex
 
-namespace TauCeti.EisensteinSeries
-
-/-! ### Elementary `p`-series and unimodal sum-vs-integral bounds -/
-
-private abbrev pSum (r : ℝ) : ℝ := ∑' n : ℕ, (n : ℝ) ^ (-r)
-
-private theorem pSum_shift {r : ℝ} (hr : 1 < r) :
-    (∑' n : ℕ, ((n + 1 : ℕ) : ℝ) ^ (-r)) = pSum r := by
-  have hsum : Summable fun n : ℕ ↦ (n : ℝ) ^ (-r) := Real.summable_nat_rpow.mpr (by linarith)
-  rw [pSum, hsum.tsum_eq_zero_add, Nat.cast_zero, zero_rpow (by linarith), zero_add]
-
-private theorem pSum_bounds {r : ℝ} (hr : 1 < r) :
-    (r - 1)⁻¹ ≤ pSum r ∧ pSum r ≤ 1 + (r - 1)⁻¹ := by
-  have hanti : AntitoneOn (fun t : ℝ ↦ t ^ (-r)) (Set.Ici (1 : ℕ)) := fun x hx _ _ hxy ↦
-    rpow_le_rpow_of_nonpos (lt_of_lt_of_le zero_lt_one (by simpa using hx)) hxy (by linarith)
-  have hsum : Summable fun n : ℕ ↦ (n : ℝ) ^ (-r) := Real.summable_nat_rpow.mpr (by linarith)
-  have hnn : ∀ t ∈ Set.Ioi (1 : ℝ), 0 ≤ t ^ (-r) := fun t ht ↦
-    rpow_nonneg (lt_trans zero_lt_one ht).le _
-  have heval : ∫ t in Set.Ioi (1 : ℝ), t ^ (-r) = (r - 1)⁻¹ := by
-    rw [integral_Ioi_rpow_of_lt (by linarith) zero_lt_one, one_rpow, neg_div, ← div_neg, one_div]
-    congr 1; ring
-  refine ⟨by simpa [heval, ← pSum_shift hr, Nat.cast_add, Nat.cast_one] using
-    hanti.integral_le_tsum_comp_add 1 hsum (by simpa using hnn), ?_⟩
-  have htail := hanti.tsum_comp_add_le_integral 1
-    (by simpa using integrableOn_Ioi_rpow_of_lt (by linarith : -r < -1) zero_lt_one)
-    (by simpa using hnn)
-  rw [Nat.cast_one, heval] at htail
-  rw [← pSum_shift hr, ((summable_nat_add_iff 1).mpr hsum).tsum_eq_zero_add]
-  simp only [zero_add, Nat.cast_one, one_rpow]; linarith
+namespace UpperHalfPlane
 
 private theorem one_add_sq_rpow_neg_le {s : ℝ} (hs : 1 ≤ s) (u : ℝ) :
     (1 + u ^ 2) ^ (-s) ≤ (1 + u ^ 2)⁻¹ :=
   rpow_neg_one (1 + u ^ 2) ▸
     rpow_le_rpow_of_exponent_le (le_add_of_nonneg_right (sq_nonneg u)) (by linarith)
 
-private theorem abs_tsum_int_add_sq_add_sq_rpow_neg_sub_integral_le (a : ℝ) {b s : ℝ}
-    (hb : 0 < b) (hs : 1 / 2 < s) :
-    |(∑' n : ℤ, (((n : ℝ) + a) ^ 2 + b ^ 2) ^ (-s)) - ∫ t : ℝ, ((t + a) ^ 2 + b ^ 2) ^ (-s)| ≤
-      2 * b ^ (-2 * s) := by
-  let φ : ℝ → ℝ := fun t ↦ ((t + a) ^ 2 + b ^ 2) ^ (-s)
-  let k : ℤ := ⌊-a⌋
-  have hφ_nn (t : ℝ) : 0 ≤ φ t := rpow_nonneg (by positivity) _
-  have hφ_le (t : ℝ) : φ t ≤ b ^ (-2 * s) :=
-    (rpow_le_rpow_of_nonpos (sq_pos_of_pos hb) (le_add_of_nonneg_left (sq_nonneg _))
-      (by linarith)).trans_eq (by
-        rw [← rpow_natCast b 2, ← rpow_mul hb.le]; congr 1; push_cast; ring)
-  have hφ_int : Integrable φ :=
-    (TauCeti.integrable_sq_add_sq_rpow hb.ne' hs).comp_add_right a
-  let fR : ℝ → ℝ := fun u ↦ φ ((k : ℝ) + 1 + u)
-  let fL : ℝ → ℝ := fun u ↦ φ ((k : ℝ) - u)
-  have hfR_anti : AntitoneOn fR (Set.Ici 0) := fun u hu _ _ huv ↦
-    rpow_le_rpow_of_nonpos (by positivity)
-      (by nlinarith [Set.mem_Ici.mp hu, Int.lt_floor_add_one (-a)]) (by linarith)
-  have hfL_anti : AntitoneOn fL (Set.Ici 0) := fun u hu _ _ huv ↦
-    rpow_le_rpow_of_nonpos (by positivity)
-      (by nlinarith [Set.mem_Ici.mp hu, Int.floor_le (-a)]) (by linarith)
-  have hfR_int : IntegrableOn fR (Set.Ioi 0) := (hφ_int.comp_add_left ((k : ℝ) + 1)).integrableOn
-  have hfL_int : IntegrableOn fL (Set.Ioi 0) := (hφ_int.comp_sub_left (k : ℝ)).integrableOn
-  have hfR_sum := hfR_anti.summable_of_integrableOn_Ioi_zero hfR_int fun _ _ ↦ hφ_nn _
-  have hfL_sum := hfL_anti.summable_of_integrableOn_Ioi_zero hfL_int fun _ _ ↦ hφ_nn _
-  have hsum_split : ∑' n : ℤ, φ n = (∑' n : ℕ, fR n) + ∑' n : ℕ, fL n := by
-    rw [← (Equiv.addLeft (k + 1)).tsum_eq]
-    simpa [Equiv.addLeft, fR, fL, sub_eq_add_neg, add_assoc] using
-      tsum_of_nat_of_neg_add_one (f := fun n : ℤ ↦ φ ((k + 1 + n : ℤ) : ℝ))
-        (by simpa [fR, add_assoc] using hfR_sum) (by simpa [fL, sub_eq_add_neg] using hfL_sum)
-  have hI_R : ∫ u in Set.Ioi (0 : ℝ), fR u = ∫ t in Set.Ioi ((k : ℝ) + 1), φ t := by
-    simpa only [Set.image_const_add_Ioi, add_zero] using
-      ((measurePreserving_add_left volume ((k : ℝ) + 1)).setIntegral_image_emb
-        (measurableEmbedding_addLeft _) φ (Set.Ioi 0)).symm
-  have hI_L : ∫ u in Set.Ioi (0 : ℝ), fL u = ∫ t in Set.Iio (k : ℝ), φ t := by
-    simpa only [Set.image_const_sub_Ioi, sub_zero] using
-      ((volume.measurePreserving_sub_left (k : ℝ)).setIntegral_image_emb
-        (measurableEmbedding_subLeft _) φ (Set.Ioi 0)).symm
-  have hI_split : ∫ t : ℝ, φ t = (∫ t in Set.Iio (k : ℝ), φ t) +
-      (∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t) + ∫ t in Set.Ioi ((k : ℝ) + 1), φ t := by
-    rw [← setIntegral_union ((Set.Iio_disjoint_Ici le_rfl).mono_right Set.Icc_subset_Ici_self)
-      measurableSet_Icc hφ_int.integrableOn hφ_int.integrableOn,
-      Set.Iio_union_Icc_eq_Iic (by linarith),
-      intervalIntegral.integral_Iic_add_Ioi hφ_int.integrableOn hφ_int.integrableOn]
-  have hI_mid_nn : 0 ≤ ∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t :=
-    setIntegral_nonneg measurableSet_Icc fun t _ ↦ hφ_nn t
-  have hI_mid_le : ∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t ≤ b ^ (-2 * s) :=
-    (setIntegral_mono_on hφ_int.integrableOn (integrableOn_const (by simp))
-      measurableSet_Icc fun t _ ↦ hφ_le t).trans_eq (by simp)
-  refine abs_le.mpr ⟨?_, ?_⟩ <;> linarith [hfR_anti.tsum_le_integral hfR_int fun _ _ ↦ hφ_nn _,
-    hfR_anti.integral_le_tsum hfR_sum fun _ _ ↦ hφ_nn _,
-    hfL_anti.tsum_le_integral hfL_int fun _ _ ↦ hφ_nn _,
-    hfL_anti.integral_le_tsum hfL_sum fun _ _ ↦ hφ_nn _,
-    hφ_le ((k : ℝ) + 1 + 0), hφ_le ((k : ℝ) - 0)]
-
-/-! ### The lattice Epstein zeta function on `ℍ` -/
-
-/-- The Epstein series in row coordinates, with the origin omitted. -/
-theorem hasSum_epsteinZeta_div (z : ℍ) {s : ℝ} (hs : 1 < s) :
-    HasSum (fun p : ℤ × ℤ ↦ if p = 0 then 0 else z.im ^ s / ‖(p.1 : ℂ) * z + p.2‖ ^ (2 * s))
-      (epsteinZeta z s) := by
-  refine (z.hasSum_epsteinZeta hs).congr_fun fun p ↦ ?_
-  split_ifs with hp
-  · subst p
-    simp [Real.zero_rpow (by linarith : s ≠ 0)]
-  · rw [im_div_norm_sq_rpow, neg_mul, rpow_neg (norm_nonneg _), div_eq_mul_inv]
-
 private theorem epsteinZeta_eq_row_sum (z : ℍ) {s : ℝ} (hs : 1 < s) :
     epsteinZeta z s =
-      2 * z.im ^ s * pSum (2 * s) + 2 * ∑' m : ℕ, ∑' n : ℤ,
-        z.im ^ s * (((n : ℝ) + ((m + 1 : ℕ) : ℝ) * z.re) ^ 2 +
+      2 * z.im ^ s * (∑' n : ℕ, (n : ℝ) ^ (-(2 * s))) +
+        2 * ∑' m : ℕ, ∑' n : ℤ,
+          z.im ^ s * (((n : ℝ) + ((m + 1 : ℕ) : ℝ) * z.re) ^ 2 +
           (((m + 1 : ℕ) : ℝ) * z.im) ^ 2) ^ (-s) := by
   rw [epsteinZeta_def]
   simp_rw [im_div_norm_sq_rpow]
   rw [tsum_mul_left, tsum_norm_mul_add_rpow_eq_sum_rows z (by linarith : -2 * s < -2), mul_add]
   congr 1
-  · rw [← Equiv.pnatEquivNat.symm.tsum_eq, ← pSum_shift (by linarith), neg_mul,
-      mul_left_comm, ← mul_assoc]
-    rfl
+  · rw [← Equiv.pnatEquivNat.symm.tsum_eq, ← TauCeti.tsum_nat_add_one_rpow (-(2 * s)),
+      neg_mul, mul_left_comm, ← mul_assoc]
+    simp only [Equiv.pnatEquivNat_symm_apply, Nat.succPNat_coe]
   · rw [mul_left_comm, ← Equiv.pnatEquivNat.symm.tsum_eq, ← tsum_mul_left]
     congr 1
     refine tsum_congr fun m ↦ ?_
@@ -162,7 +68,7 @@ private theorem abs_row_sub_approx_le (z : ℍ) {s : ℝ} (hs : 1 / 2 < s) (m : 
       2 * z.im ^ (-s) * ((m + 1 : ℕ) : ℝ) ^ (-(2 * s)) := by
   have hm' : (0 : ℝ) < (m + 1 : ℕ) := Nat.cast_pos.mpr (Nat.succ_pos m)
   have hb : 0 < ((m + 1 : ℕ) : ℝ) * z.im := mul_pos hm' z.im_pos
-  have hterm := abs_tsum_int_add_sq_add_sq_rpow_neg_sub_integral_le
+  have hterm := TauCeti.abs_tsum_int_add_sq_add_sq_rpow_neg_sub_integral_le
     (((m + 1 : ℕ) : ℝ) * z.re) hb hs
   rw [integral_add_right_eq_self (fun t : ℝ ↦ (t ^ 2 + _ ^ 2) ^ (-s)),
     TauCeti.integral_sq_add_sq_rpow hb.ne' hs, abs_of_pos hb,
@@ -185,8 +91,11 @@ private theorem abs_row_sub_approx_le (z : ℍ) {s : ℝ} (hs : 1 / 2 < s) (m : 
 
 private theorem abs_epsteinZeta_sub_le (z : ℍ) {s : ℝ} (hs : 1 < s) :
     |epsteinZeta z s -
-        2 * z.im ^ (1 - s) * (∫ u : ℝ, (1 + u ^ 2) ^ (-s)) * pSum (2 * s - 1)| ≤
-      (2 * z.im ^ s + 4 * z.im ^ (-s)) * pSum (2 * s) := by
+        2 * z.im ^ (1 - s) * (∫ u : ℝ, (1 + u ^ 2) ^ (-s)) *
+          (∑' n : ℕ, (n : ℝ) ^ (-(2 * s - 1)))| ≤
+      (2 * z.im ^ s + 4 * z.im ^ (-s)) * (∑' n : ℕ, (n : ℝ) ^ (-(2 * s))) := by
+  set Z := (∑' n : ℕ, (n : ℝ) ^ (-(2 * s))) with hZ
+  set Z' := (∑' n : ℕ, (n : ℝ) ^ (-(2 * s - 1))) with hZ'
   let I : ℝ := ∫ u : ℝ, (1 + u ^ 2) ^ (-s)
   let f : ℕ → ℝ := fun m ↦ ∑' n : ℤ, z.im ^ s *
     (((n : ℝ) + ((m + 1 : ℕ) : ℝ) * z.re) ^ 2 + (((m + 1 : ℕ) : ℝ) * z.im) ^ 2) ^ (-s)
@@ -202,23 +111,23 @@ private theorem abs_epsteinZeta_sub_le (z : ℍ) {s : ℝ} (hs : 1 < s) :
   have hsum_diff : Summable fun m : ℕ ↦ f m - g m :=
     Summable.of_norm_bounded hsum_err fun m ↦ by simpa only [Real.norm_eq_abs] using hdiff_le m
   have hsum_f : Summable f := by simpa only [sub_add_cancel] using hsum_diff.add hsum_g
-  have htsum_diff : |(∑' m : ℕ, f m) - ∑' m : ℕ, g m| ≤ 2 * z.im ^ (-s) * pSum (2 * s) := by
-    rw [← hsum_f.tsum_sub hsum_g, ← pSum_shift (by linarith), ← tsum_mul_left]
+  have htsum_diff : |(∑' m : ℕ, f m) - ∑' m : ℕ, g m| ≤ 2 * z.im ^ (-s) * Z := by
+    rw [← hsum_f.tsum_sub hsum_g, hZ, ← TauCeti.tsum_nat_add_one_rpow (-(2 * s)),
+      ← tsum_mul_left]
     exact (by simpa only [Real.norm_eq_abs] using norm_tsum_le_tsum_norm hsum_diff.norm :
       |∑' m, (f m - g m)| ≤ ∑' m, |f m - g m|).trans
       (Summable.tsum_le_tsum hdiff_le hsum_diff.abs hsum_err)
-  have htsum_g : ∑' m : ℕ, g m = z.im ^ (1 - s) * I * pSum (2 * s - 1) := by
-    rw [tsum_mul_left, pSum_shift (by linarith)]
+  have htsum_g : ∑' m : ℕ, g m = z.im ^ (1 - s) * I * Z' := by
+    rw [hZ', tsum_mul_left, TauCeti.tsum_nat_add_one_rpow (-(2 * s - 1))]
   rw [epsteinZeta_eq_row_sum z hs,
-    show 2 * z.im ^ s * pSum (2 * s) + 2 * (∑' m : ℕ, f m) - 2 * z.im ^ (1 - s) * I *
-        pSum (2 * s - 1) =
-      2 * z.im ^ s * pSum (2 * s) + 2 * ((∑' m : ℕ, f m) - ∑' m : ℕ, g m) by rw [htsum_g]; ring]
-  calc |2 * z.im ^ s * pSum (2 * s) + 2 * ((∑' m, f m) - ∑' m, g m)|
-      ≤ |2 * z.im ^ s * pSum (2 * s)| + |2 * ((∑' m, f m) - ∑' m, g m)| := abs_add_le _ _
-    _ = 2 * z.im ^ s * pSum (2 * s) + 2 * |(∑' m, f m) - ∑' m, g m| := by
+    show 2 * z.im ^ s * Z + 2 * (∑' m : ℕ, f m) - 2 * z.im ^ (1 - s) * I * Z' =
+      2 * z.im ^ s * Z + 2 * ((∑' m : ℕ, f m) - ∑' m : ℕ, g m) by rw [htsum_g]; ring]
+  calc |2 * z.im ^ s * Z + 2 * ((∑' m, f m) - ∑' m, g m)|
+      ≤ |2 * z.im ^ s * Z| + |2 * ((∑' m, f m) - ∑' m, g m)| := abs_add_le _ _
+    _ = 2 * z.im ^ s * Z + 2 * |(∑' m, f m) - ∑' m, g m| := by
         rw [abs_of_nonneg (mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity)),
           abs_mul, abs_of_pos two_pos]
-    _ ≤ (2 * z.im ^ s + 4 * z.im ^ (-s)) * pSum (2 * s) := by linarith
+    _ ≤ (2 * z.im ^ s + 4 * z.im ^ (-s)) * Z := by linarith
 
 /-- **Uniform polynomial bound for `(s - 1) Z(z, s)`**: for `Im z ≥ 1 / 2` and `s ∈ (1, 2]`,
 `(s - 1) Z(z, s) ≤ 6 π + 36 + 4 (Im z)²`. -/
@@ -226,6 +135,8 @@ theorem sub_one_mul_epsteinZeta_le (z : ℍ) (hz : 1 / 2 ≤ z.im) {s : ℝ}
     (hs1 : 1 < s) (hs2 : s ≤ 2) :
     (s - 1) * epsteinZeta z s ≤ 6 * π + 36 + 4 * z.im ^ 2 := by
   have hmain := (abs_le.mp (abs_epsteinZeta_sub_le z hs1)).2
+  set Z := (∑' n : ℕ, (n : ℝ) ^ (-(2 * s)))
+  set Z' := (∑' n : ℕ, (n : ℝ) ^ (-(2 * s - 1)))
   have hneg_pow {a b : ℝ} (ha : a ≤ 0) (hab : b ≤ a) : z.im ^ a ≤ (1 / 2 : ℝ) ^ b :=
     (rpow_le_rpow_of_nonpos (by norm_num) hz ha).trans
       (rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) hab)
@@ -240,23 +151,23 @@ theorem sub_one_mul_epsteinZeta_le (z : ℍ) (hz : 1 / 2 ≤ z.im) {s : ℝ}
   have hI : ∫ u : ℝ, (1 + u ^ 2) ^ (-s) ≤ π := integral_univ_inv_one_add_sq ▸
     integral_mono (TauCeti.integrable_one_add_sq_rpow (one_half_lt_one.trans hs1))
       integrable_inv_one_add_sq (one_add_sq_rpow_neg_le hs1.le)
-  have hzeta1 : (2 * s - 2) * pSum (2 * s - 1) ≤ 3 := by
-    have hb := (pSum_bounds (r := 2 * s - 1) (by linarith)).2
+  have hzeta1 : (2 * s - 2) * Z' ≤ 3 := by
+    have hb := (TauCeti.tsum_nat_rpow_neg_mem_Icc (r := 2 * s - 1) (by linarith)).2
     have hpos : 0 < 2 * s - 2 := by linarith
     rw [show (2 * s - 1) - 1 = 2 * s - 2 by ring] at hb
     exact (mul_le_mul_of_nonneg_left hb hpos.le).trans
       (by rw [mul_add, mul_one, mul_inv_cancel₀ hpos.ne']; linarith)
   have hterm1 : (s - 1) * (2 * z.im ^ (1 - s) * (∫ u : ℝ, (1 + u ^ 2) ^ (-s)) *
-      pSum (2 * s - 1)) ≤ 6 * π := by
-    rw [show (s - 1) * (2 * z.im ^ (1 - s) * (∫ u : ℝ, (1 + u ^ 2) ^ (-s)) * pSum (2 * s - 1)) =
-        (z.im ^ (1 - s) * ∫ u : ℝ, (1 + u ^ 2) ^ (-s)) * ((2 * s - 2) * pSum (2 * s - 1)) by ring]
+      Z') ≤ 6 * π := by
+    rw [show (s - 1) * (2 * z.im ^ (1 - s) * (∫ u : ℝ, (1 + u ^ 2) ^ (-s)) * Z') =
+        (z.im ^ (1 - s) * ∫ u : ℝ, (1 + u ^ 2) ^ (-s)) * ((2 * s - 2) * Z') by ring]
     exact (mul_le_mul (mul_le_mul hy_inv_s hI
       (integral_nonneg fun _ ↦ rpow_nonneg (by positivity) _) (by norm_num)) hzeta1
       (mul_nonneg (by linarith) (tsum_nonneg fun m ↦ rpow_nonneg (Nat.cast_nonneg m) _))
       (by positivity)).trans_eq (by ring)
   have hterm2 :
-      (s - 1) * ((2 * z.im ^ s + 4 * z.im ^ (-s)) * pSum (2 * s)) ≤ 36 + 4 * z.im ^ 2 := by
-    have hinner : (2 * z.im ^ s + 4 * z.im ^ (-s)) * pSum (2 * s) ≤
+      (s - 1) * ((2 * z.im ^ s + 4 * z.im ^ (-s)) * Z) ≤ 36 + 4 * z.im ^ 2 := by
+    have hinner : (2 * z.im ^ s + 4 * z.im ^ (-s)) * Z ≤
         (2 * (1 + z.im ^ 2) + 4 * 4) * 2 :=
       mul_le_mul (by linarith) (TauCeti.tsum_nat_rpow_neg_le_two (by linarith))
         (tsum_nonneg fun m ↦ rpow_nonneg (Nat.cast_nonneg m) _) (by positivity)
@@ -264,4 +175,4 @@ theorem sub_one_mul_epsteinZeta_le (z : ℍ) (hz : 1 / 2 ≤ z.im) {s : ℝ}
       (tsum_nonneg fun m ↦ rpow_nonneg (Nat.cast_nonneg m) _)) zero_le_one).trans_eq (by ring)
   linarith [mul_le_mul_of_nonneg_left hmain (sub_pos.mpr hs1).le]
 
-end TauCeti.EisensteinSeries
+end UpperHalfPlane

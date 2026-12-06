@@ -430,6 +430,16 @@ theorem hasSum_epsteinZeta (τ : ℍ) {s : ℝ} (hs : 1 < s) :
     exact (summable_norm_mul_add_rpow τ (by linarith)).mul_left _
   exact h.hasSum
 
+/-- The Epstein series in row coordinates, with the origin omitted. -/
+theorem hasSum_epsteinZeta_div (z : ℍ) {s : ℝ} (hs : 1 < s) :
+    HasSum (fun p : ℤ × ℤ ↦ if p = 0 then 0 else z.im ^ s / ‖(p.1 : ℂ) * z + p.2‖ ^ (2 * s))
+      (epsteinZeta z s) := by
+  refine (z.hasSum_epsteinZeta hs).congr_fun fun p ↦ ?_
+  split_ifs with hp
+  · subst p
+    simp [Real.zero_rpow (by linarith : s ≠ 0)]
+  · rw [im_div_norm_sq_rpow, neg_mul, rpow_neg (norm_nonneg _), div_eq_mul_inv]
+
 /-- **Kronecker's first limit formula.** As `s` decreases to `1`, the real Epstein zeta function
 of the lattice `ℤ τ + ℤ` satisfies
 

@@ -338,9 +338,7 @@ theorem atkinLehnerPseudoEigenvalue_self (f : Newform N k) (h : N ∥ N) :
 
 /-! ### Modulus one at general nebentypus -/
 
-/-- **Atkin–Lehner transport preserves the conductor of the nebentypus**: inverting the `Q`-part
-of `χ = χ_Q · χ_{N/Q}` preserves the conductor of the `Q`-factor and leaves the complementary
-factor unchanged, and the two factors have coprime conductors. -/
+/-- Atkin–Lehner transport preserves the conductor of the nebentypus. -/
 theorem conductor_dirichletLift_atkinLehnerTransform (f : Newform N k) (h : Q ∥ N) :
     (f.atkinLehnerTransform h).dirichletLift.conductor = f.dirichletLift.conductor := by
   let ψ₀ : (ZMod Q)ˣ →* ℂˣ :=
@@ -354,20 +352,17 @@ theorem conductor_dirichletLift_atkinLehnerTransform (f : Newform N k) (h : Q �
   let φ : DirichletCharacter ℂ N :=
     DirichletCharacter.changeLevel (Nat.div_dvd_of_dvd h.dvd)
       (MulChar.ofUnitHom φ₀ : DirichletCharacter ℂ (N / Q))
-  have hf : f.dirichletLift = ψ * φ := by
-    refine MulChar.ext fun u ↦ ?_
-    have hu := congrArg Units.val (DFunLike.congr_fun (h.eq_mul_comp_unitsMap f.χ) u)
-    simpa [ψ, φ, ψ₀, φ₀, dirichletLift_def, DirichletCharacter.changeLevel_def] using hu
+  have hχ : f.χ = ψ₀.comp (ZMod.unitsMap h.dvd) *
+      φ₀.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd h.dvd)) := h.eq_mul_comp_unitsMap f.χ
+  have hf : f.dirichletLift = ψ * φ :=
+    f.dirichletLift_eq_changeLevel_mul_of_χ_eq_mul _ _ ψ₀ φ₀ hχ
+  have hχg : (f.atkinLehnerTransform h).χ = ψ₀⁻¹.comp (ZMod.unitsMap h.dvd) *
+      φ₀.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd h.dvd)) := by
+    rw [χ_atkinLehnerTransform, hχ]
+    exact h.comp_unitsInvPart ψ₀ φ₀
   have hg : (f.atkinLehnerTransform h).dirichletLift = ψ⁻¹ * φ := by
-    refine MulChar.ext fun u ↦ ?_
-    have hχg : (f.atkinLehnerTransform h).χ =
-        ψ₀⁻¹.comp (ZMod.unitsMap h.dvd) *
-          φ₀.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd h.dvd)) := by
-      rw [χ_atkinLehnerTransform, ← h.comp_unitsInvPart ψ₀ φ₀, ← h.eq_mul_comp_unitsMap f.χ]
-      rfl
-    have hu := congrArg Units.val (DFunLike.congr_fun hχg u)
-    simpa [ψ, φ, ψ₀, φ₀, dirichletLift_def, DirichletCharacter.changeLevel_def,
-      MulChar.inv_apply_eq_inv'] using hu
+    simpa only [ψ, φ, MulChar.ofUnitHom_eq, ← MulChar.mulEquivToUnitHom_symm_apply, map_inv]
+      using (f.atkinLehnerTransform h).dirichletLift_eq_changeLevel_mul_of_χ_eq_mul _ _ _ _ hχg
   have hcop : ψ.conductor.Coprime φ.conductor := by
     have hψ : ψ.conductor ∣ Q := by
       rw [DirichletCharacter.conductor_changeLevel]
@@ -401,8 +396,10 @@ private theorem qExpansion_coeff_prime_pow_atkinLehnerTransform (f : Newform N k
       · simp [u, up, ZMod.unitsMap_unitOfCoprime, sq, mul_assoc]
       · simp [u, up]
     rw [g.dirichletLift_apply_of_coprime hpN, f.dirichletLift_apply_of_coprime hpN]
+    -- Name the same unit modulo N on both sides of the character identity.
     change (g.χ up : ℂ) = ζ ^ 2 * (f.χ up : ℂ)
     rw [χ_atkinLehnerTransform, MonoidHom.comp_apply]
+    -- Evaluating the monoid hom underlying the CRT involution gives its action on units.
     change (f.χ (h.unitsInvPart up) : ℂ) = ζ ^ 2 * (f.χ up : ℂ)
     rw [hrel, map_mul, map_pow, map_inv]
     simp [ζ]
@@ -410,7 +407,7 @@ private theorem qExpansion_coeff_prime_pow_atkinLehnerTransform (f : Newform N k
   | zero =>
     simp
   | one =>
-    simpa [g, ζ, u] using f.qExpansion_coeff_prime_atkinLehnerTransform h hp hpN
+    simpa only [pow_one] using f.qExpansion_coeff_prime_atkinLehnerTransform h hp hpN
   | more r ih0 ih1 =>
     have hfg := g.toEigenform.qExpansion_coeff_prime_pow_add_two
       g.toEigenform_qExpansion_coeff_one hp r
@@ -460,11 +457,7 @@ private theorem norm_qExpansion_coeff_prime_atkinLehnerTransform_of_dvd (f : New
     rw [g.norm_qExpansion_coeff_prime_of_factorization_conductor_eq hp hpN hcg,
       f.norm_qExpansion_coeff_prime_of_factorization_conductor_eq hp hpN hc]
 
-/-- **Atkin–Lehner transport preserves the moduli of all Fourier coefficients**: for every `n`,
-`|a_n(g)| = |a_n(f)|`, where `g = f.atkinLehnerTransform h`. At good primes `p ∤ N`,
-`a_{p^r}(g) = χ_Q(p)⁻ʳ a_{p^r}(f)`; at bad primes `p ∣ N`, transport preserves the conductor of
-the nebentypus, so Li's classification fixes `|a_p|` and `a_{p^r} = a_p^r` propagates it to all
-prime powers; multiplicativity then gives all `n`. -/
+/-- Atkin–Lehner transport preserves the norm of every Fourier coefficient. -/
 theorem norm_qExpansion_coeff_atkinLehnerTransform (f : Newform N k) (h : Q ∥ N) (n : ℕ) :
     ‖(qExpansion 1 (f.atkinLehnerTransform h).toCuspForm).coeff n‖ =
       ‖(qExpansion 1 f.toCuspForm).coeff n‖ := by
@@ -498,10 +491,7 @@ theorem norm_qExpansion_coeff_atkinLehnerTransform (f : Newform N k) (h : Q ∥ 
     simp only [toEigenform_toCuspForm] at hmg hmf
     rw [hmg, hmf, norm_mul, norm_mul, ihm, ihn]
 
-/-- **Atkin–Lehner transport preserves the Petersson norm**: `⟪g, g⟫ = ⟪f, f⟫`, where
-`g = f.atkinLehnerTransform h`. Both forms have the same Fourier coefficient moduli
-(`norm_qExpansion_coeff_atkinLehnerTransform`), so Rankin–Selberg unfolding forces their
-Petersson norms to agree. -/
+/-- A newform and its Atkin–Lehner transform have the same Petersson self-pairing. -/
 theorem peterssonInnerCosets_atkinLehnerTransform (f : Newform N k) (h : Q ∥ N) :
     CuspForm.peterssonInnerCosets (f.atkinLehnerTransform h).toCuspForm
         (f.atkinLehnerTransform h).toCuspForm =

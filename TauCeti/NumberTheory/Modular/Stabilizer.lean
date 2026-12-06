@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.NumberTheory.Modular.Orbits
@@ -430,6 +431,35 @@ theorem coe_mem_zpowers_T_of_apply_one_zero_eq_zero {γ : SL(2, ℤ)} (hγ : γ 
   obtain ⟨n, hn⟩ := exists_eq_T_zpow_of_c_eq_zero hγ
   refine Subgroup.mem_zpowers_iff.mpr ⟨n, eq_of_smul_eq_smul fun z : ℍ ↦ ?_⟩
   rw [coe_T_zpow_smul, UpperHalfPlane.pslMk_smul, hn, modular_T_zpow_smul]
+
+open MeasureTheory
+open scoped Pointwise
+
+/-- The half-open vertical strip `0 ≤ Re τ < 1` in the upper half-plane. -/
+abbrev unitVerticalStrip : Set ℍ := UpperHalfPlane.re ⁻¹' Set.Ico (0 : ℝ) 1
+
+/-- The half-open vertical strip is a fundamental domain for the group of integer translations. -/
+theorem isFundamentalDomain_unitVerticalStrip :
+    IsFundamentalDomain (Subgroup.zpowers (T : PSL(2, ℤ))) unitVerticalStrip volume := by
+  refine MeasureTheory.IsFundamentalDomain.mk''
+    (UpperHalfPlane.continuous_re.measurable measurableSet_Ico).nullMeasurableSet
+    (ae_of_all _ fun τ ↦ ?_) (fun g hg ↦ ?_)
+    fun g ↦ (measurePreserving_smul (g : PSL(2, ℤ)) volume).quasiMeasurePreserving
+  · refine ⟨⟨(T : PSL(2, ℤ)) ^ (-⌊τ.re⌋), Subgroup.zpow_mem_zpowers ..⟩, ?_⟩
+    simp only [unitVerticalStrip, Set.mem_preimage, Subgroup.smul_def]
+    rw [ModularGroup.coe_T_zpow_smul, vadd_re, Int.cast_neg, neg_add_eq_sub]
+    exact ⟨Int.fract_nonneg τ.re, Int.fract_lt_one τ.re⟩
+  · obtain ⟨n, hn⟩ := g.property
+    have hn0 : n ≠ 0 := by
+      rintro rfl
+      exact hg (Subtype.ext (by simpa using hn.symm))
+    refine Disjoint.aedisjoint (Set.disjoint_left.mpr ?_)
+    rintro _ ⟨τ, hτ, rfl⟩ hw
+    simp only [unitVerticalStrip, Set.mem_preimage, Subgroup.smul_def] at hw
+    rw [← hn, ModularGroup.coe_T_zpow_smul, vadd_re] at hw
+    have h1 : (-1 : ℤ) < n := by exact_mod_cast (by linarith [hτ.2, hw.1] : (-1 : ℝ) < n)
+    have h2 : n < 1 := by exact_mod_cast (by linarith [hτ.1, hw.2] : (n : ℝ) < 1)
+    omega
 
 end ModularGroup
 
