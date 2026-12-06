@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.RingTheory.DividedPowers.Basic
 import TauCeti.RingTheory.Regular.PadicInt
 
@@ -72,13 +73,6 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {
 
 section Relations
 
-/-- For `n ≤ N`, the quotient `(N + 1)! / n!` is still divisible by `N + 1`. -/
-private theorem succ_dvd_factorial_div_factorial {N n : ℕ} (hn : n ≤ N) :
-    N + 1 ∣ (N + 1)! / n ! := by
-  refine Nat.dvd_div_of_mul_dvd ?_
-  rw [Nat.factorial_succ, mul_comm]
-  exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
-
 /-- If `a_{M + 1} = (M + 1) c`, the relation `ξ z_M = (M + 1) z_{M + 1}` trades the top term of
 `∑_{n ≤ M + 1} aₙ zₙ` for a correction `c ξ` of the coefficient of `z_M`. -/
 private theorem sum_range_add_one_add_one_eq {R : Type*} [CommRing R] (g : A →+* R) (z : ℕ → R)
@@ -123,7 +117,7 @@ theorem sum_map_mul_eq_zero (h : IsWeaklyRegular A [(p : A), ξ]) {E : Type*} [C
         refine (dvd_add_right (dvd_sum fun n hn ↦ ?_)).1 (algebraMap_injective p A ξ hp hsum ▸
           dvd_zero _)
         exact Dvd.dvd.mul_right (Dvd.dvd.mul_left (Nat.cast_dvd_cast
-          (succ_dvd_factorial_div_factorial (Nat.lt_succ_iff.1 (mem_range.1 hn)))) _) _
+          (succ_dvd_factorial_succ_div_factorial (Nat.lt_succ_iff.1 (mem_range.1 hn)))) _) _
       rw [sum_range_add_one_add_one_eq f y (hy M) a hc]
       refine ih ?_
       rw [← sum_range_add_one_add_one_eq _ _ (algebraMap_mul_dp p A ξ M) a hc]
