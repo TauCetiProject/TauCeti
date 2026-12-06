@@ -30,50 +30,46 @@ open Equiv
 
 variable {n : ℕ} (D : PDCode n) (c : Fin n) (t : Bool)
 
+/-- The turn on the four slots at crossing `j` when `c` alone is smoothed. -/
+def resolvedSlotTurn (j : Fin n) : Perm (Fin 4) :=
+  if j = c then slotSmoothing (bif t then D.overPair c else !D.overPair c)
+  else oppositeCrossingSlot
+
+/-- Both the smoothing at `c` and the opposite turn elsewhere pair the four slots. -/
+theorem isPerfectMatching_resolvedSlotTurn (j : Fin n) :
+    IsPerfectMatching (D.resolvedSlotTurn c t j) := by
+  unfold resolvedSlotTurn
+  split <;> simp
+
 /-- Smooth the single crossing `c` of `D` by its `A`-smoothing (`t = true`) or `B`-smoothing
 (`t = false`), while passing straight to the opposite slot at
 every other crossing. -/
 def resolvedTurn : Perm (Fin (4 * n)) :=
-  D.halfEdge.permCongr ((crossingSlotEquiv n).permCongr
-    (Equiv.prodCongrRight fun j ↦
-      if j = c then slotSmoothing (bif t then D.overPair c else !D.overPair c)
-      else oppositeCrossingSlot))
+  D.halfEdge.permCongr
+    ((crossingSlotEquiv n).permCongr (Equiv.prodCongrRight (D.resolvedSlotTurn c t)))
 
 /-- The defining equation of `TauCeti.PDCode.resolvedTurn`. -/
 theorem resolvedTurn_def :
-    D.resolvedTurn c t = D.halfEdge.permCongr ((crossingSlotEquiv n).permCongr
-      (Equiv.prodCongrRight fun j ↦
-        if j = c then slotSmoothing (bif t then D.overPair c else !D.overPair c)
-        else oppositeCrossingSlot)) := (rfl)
+    D.resolvedTurn c t = D.halfEdge.permCongr
+      ((crossingSlotEquiv n).permCongr (Equiv.prodCongrRight (D.resolvedSlotTurn c t))) := (rfl)
 
 /-- At the smoothed crossing `c`, `resolvedTurn` reconnects slots by the chosen local smoothing. -/
 @[simp] theorem resolvedTurn_crossing_self (k : Fin 4) :
     D.resolvedTurn c t (D.halfEdge (crossingSlotEquiv n (c, k))) =
       D.crossing c (slotSmoothing (bif t then D.overPair c else !D.overPair c) k) := by
-  simp [resolvedTurn]
+  simp [resolvedTurn_def, resolvedSlotTurn]
 
 /-- Away from `c`, `resolvedTurn` moves to the opposite slot just as `crossingTurn` does. -/
 @[simp] theorem resolvedTurn_crossing_of_ne {j : Fin n} (hj : j ≠ c) (k : Fin 4) :
     D.resolvedTurn c t (D.halfEdge (crossingSlotEquiv n (j, k))) =
       D.crossing j (oppositeCrossingSlot k) := by
-  simp [resolvedTurn, hj]
+  simp [resolvedTurn_def, resolvedSlotTurn, hj]
 
 /-- The turn permutation is a perfect matching of the half-edge labels. -/
 theorem isPerfectMatching_resolvedTurn : IsPerfectMatching (D.resolvedTurn c t) := by
-  let turn (j : Fin n) := if j = c then slotSmoothing (bif t then D.overPair c else !D.overPair c)
-    else oppositeCrossingSlot
-  have hturn (j : Fin n) : IsPerfectMatching (turn j) := by
-    dsimp only [turn]
-    split
-    · exact isPerfectMatching_slotSmoothing _
-    · exact isPerfectMatching_oppositeCrossingSlot
-  apply PerfectMatching.isPerfectMatching_permCongr
-  apply PerfectMatching.isPerfectMatching_permCongr
-  refine isPerfectMatching_iff.mpr ⟨?_, ?_⟩
-  · rintro ⟨j, k⟩
-    exact Prod.ext rfl ((hturn j).apply_apply k)
-  · rintro ⟨j, k⟩ h
-    exact (hturn j).apply_ne k (congrArg Prod.snd h)
+  rw [resolvedTurn_def]
+  exact PerfectMatching.isPerfectMatching_permCongr _ (PerfectMatching.isPerfectMatching_permCongr _
+    (PerfectMatching.isPerfectMatching_prodCongrRight (D.isPerfectMatching_resolvedSlotTurn c t)))
 
 /-- Applying the turn at a single resolved crossing twice returns every half-edge. -/
 @[simp] theorem resolvedTurn_apply_apply (h : Fin (4 * n)) :
@@ -85,6 +81,6 @@ theorem isPerfectMatching_resolvedTurn : IsPerfectMatching (D.resolvedTurn c t) 
   rw [resolvedTurn_def, resolvedTurn_def, mirror_halfEdge]
   congr 3
   funext j
-  split_ifs <;> cases t <;> simp
+  cases t <;> simp [resolvedSlotTurn]
 
 end TauCeti.PDCode
