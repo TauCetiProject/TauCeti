@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Grading.SimplyBlocked
 public import TauCeti.KnotTheory.Grid.SmallGrid.Gradings
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.KnotTheory.Grid.Rectangle.Count
 import Mathlib.Tactic.FinCases
 

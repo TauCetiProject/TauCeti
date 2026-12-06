@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
+import TauCeti.Algebra.Module.ZLattice.ComapIndex
 import TauCeti.Analysis.Complex.AppellHumbert.Translation.CharacterSum
 
 /-!
@@ -42,8 +43,8 @@ twisted by `ψ` (`TauCeti.IsHermitianAction.mem_thetaSpace_add_ofAddChar`). For 
   `Nat.card (a⁻¹ L ⧸ L) = |det F (a)|² = det F (a) · conj (det F (a))`: this is
   `ZLattice.natCard_quotient_comap_eq_normSq_det L (fun l hl ↦ h.map_mem a hl)` together with
   `Complex.mul_conj`. It is the index of `L` in `a⁻¹ L` when `F (a)` is invertible
-  (`ZLattice.finite_quotient_comap_complex_of_det_ne_zero`); otherwise the quotient is infinite
-  and both sides are `0`;
+  (`ZLattice.finite_quotient_comap_of_injective` / `TauCeti.IsHermitianAction.finite_quotient`);
+  otherwise the quotient is infinite and both sides are `0`;
 * for `f` fixed by the `N_{F (a) l}`, `l ∈ L`, and a character `ξ` of `a⁻¹ L ⧸ L`, the
   character-weighted `finsum` `s = ∑ᶠ_{k ∈ a⁻¹ L ⧸ L} ξ (-k) N_{F (a) k} f` satisfies
   `N_{F (a) y} s = ξ (y) s` for `y ∈ a⁻¹ L`, so it is an eigenvector when it is nonzero
@@ -164,6 +165,23 @@ theorem nsmul {n : ℕ} (hn : n ≠ 0) : IsHermitianAction L F (n • B) β wher
 theorem re_apply_comm (u v : V) : (B u v).re = (B v u).re := by
   rw [← h.conj_apply u v, conj_re]
 
+/-- The values `B (u, u)` of a Hermitian form are real. -/
+theorem im_apply_self (u : V) : (B u u).im = 0 := by
+  have h0 := congrArg Complex.im (h.conj_apply u u)
+  simp only [conj_im] at h0
+  linarith
+
+open scoped ComplexOrder in
+/-- `B (u, u)` is positive in the complex order for `u ≠ 0`. -/
+theorem apply_self_pos {u : V} (hu : u ≠ 0) : (0 : ℂ) < B u u :=
+  Complex.lt_def.mpr ⟨h.re_apply_self_pos hu, (h.im_apply_self u).symm⟩
+
+/-- A Hermitian form is conjugate-linear in its first variable. -/
+theorem apply_smul_left (c : ℂ) (u v : V) : B (c • u) v = conj c * B u v := by
+  have h1 : conj (B (c • u) v) = conj (conj c * B u v) := by
+    rw [h.conj_apply, map_smul, smul_eq_mul, map_mul, conj_conj, h.conj_apply]
+  exact star_injective h1
+
 /-- `B (F (β) u, w) = B (u, w) - B (u, F (β) w)`, as `F (star β) = 1 - F (β)`. -/
 private theorem apply_map_beta (u w : V) : B (F β u) w = B u w - B u (F β w) := by
   rw [h.apply_map, h.star_eq]
@@ -248,6 +266,55 @@ theorem hasPositiveRiemannForm : B.HasPositiveRiemannForm := by
 @[simp]
 theorem semichar_apply_sq_eq_one (l : L) : h.appellHumbertData.semichar l ^ 2 = 1 :=
   AppellHumbertData.semichar_ofCanonicalSemichar_apply_sq_eq_one _ _ _ _ _ l
+
+/-- Because `B` is Hermitian, the complex bilinear part of `h.appellHumbertData` vanishes. -/
+@[simp]
+theorem complexBilinearPart_appellHumbertData : h.appellHumbertData.complexBilinearPart = 0 := by
+  ext u v
+  simp [AppellHumbertData.complexBilinearPart_apply, h.apply_smul_left, conj_I, ← mul_assoc]
+
+/-- Because `B` is Hermitian, the Hermitian part of `h.appellHumbertData` is `B`. -/
+@[simp]
+theorem hermitianPart_appellHumbertData : h.appellHumbertData.hermitianPart = B := by
+  ext u v
+  simp [AppellHumbertData.hermitianPart_apply]
+
+/-- The difference `B (v, u) - B (u, v)` is `2πi` times the Riemann form of `h.appellHumbertData`.
+-/
+theorem apply_sub_apply_eq (u v : V) :
+    B v u - B u v = 2 * π * I * (h.appellHumbertData.riemannForm u v : ℂ) := by
+  simpa only [h.form_appellHumbertData] using h.appellHumbertData.form_sub_form u v
+
+/-- The inverse of the canonical semicharacter on `l ∈ L` as an exponential of `B`:
+`χ (l)⁻¹ = exp (B (l, F (β) l) - B (l, l) / 2)`. -/
+theorem semichar_inv_eq_exp (l : L) :
+    (h.appellHumbertData.semichar l : ℂ)⁻¹ = exp (B l (F β l) - B l l / 2) := by
+  have h1 : (h.appellHumbertData.semichar l : ℂ) =
+      exp (π * I * (h.appellHumbertData.riemannForm l (F β l) : ℂ)) := by
+    rw [h.semichar_appellHumbertData_apply, Circle.coe_exp]
+    congr 1; push_cast; ring
+  rw [h1, ← exp_neg]
+  congr 1
+  linear_combination (1 / 2 : ℂ) * h.apply_sub_apply_eq (l : V) (F β l) -
+    (1 / 2 : ℂ) * h.apply_map_beta l l
+
+/-- Because the Riemann form of `B` is integral on `L`, shifting an exponent by
+`B (x, y) - B (y, x)` for `x, y ∈ L` leaves `exp` unchanged. -/
+theorem exp_eq_of_mem_lattice {x y : V} {s t : ℂ} (hx : x ∈ L) (hy : y ∈ L)
+    (hst : s = t + B x y - B y x) : exp s = exp t := by
+  obtain ⟨k, hk⟩ := h.exists_riemannForm_eq_intCast hx hy
+  have hsub : B y x - B x y = 2 * π * I * (k : ℂ) := by
+    rw [h.apply_sub_apply_eq, h.riemannForm_appellHumbertData_apply, hk]
+    push_cast
+    ring
+  rw [Complex.exp_eq_exp_iff_exists_int]
+  exact ⟨-k, by push_cast; linear_combination hst - hsub⟩
+
+/-- For an injective multiplication `F c`, the quotient `c⁻¹ L ⧸ L` is finite. -/
+theorem finite_quotient [Module.Finite ℤ L] {c : R} (hc : Function.Injective (F c)) :
+    Finite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) :=
+  ZLattice.finite_quotient_comap_of_injective ℂ L (fun _ hl ↦ h.map_mem c hl) hc
 
 /-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
 `L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/

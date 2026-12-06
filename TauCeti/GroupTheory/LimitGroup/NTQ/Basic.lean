@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic
 public import TauCeti.GroupTheory.LimitGroup.CentralizerExtension.Basic
 import TauCeti.GroupTheory.FreeGroup.Centralizer
 

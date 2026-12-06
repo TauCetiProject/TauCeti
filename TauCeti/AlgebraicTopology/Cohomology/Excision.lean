@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.Excision
+import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 import TauCeti.Topology.Closure
 
 /-!
@@ -25,7 +26,9 @@ isomorphism (`TopPair.isIso_singularCohomologyMap_excisionMap_of_isClosed_subset
 form in which cohomology with supports in a compact subset of a Hausdorff space, and hence
 Poincaré duality, is localised. Consequently two maps of pairs `(X, X ∖ K) ⟶ P` that agree
 on a neighbourhood of `K` induce the same map on relative cohomology
-(`TopPair.singularCohomologyMap_eq_of_eqOn`).
+(`TopPair.singularCohomologyMap_eq_of_eqOn`), and so do two maps `g₀, g₁ : X → Y` into a pair
+`(Y, T)` that are homotopic on a neighbourhood `U` of `K` through maps carrying `U ∖ K` into `T`
+(`TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy`).
 
 All of these follow from the general statement
 `TopPair.quasiIso_singularCochainComplexMap_of_open_cover`: a map of topological pairs
@@ -207,6 +210,32 @@ theorem singularCohomologyMap_eq_of_eqOn {U K : Set X} (hU : IsOpen U) (hK : IsC
     ← singularCohomologyMap_comp, ← singularCohomologyMap_comp]
   exact congrArg (TopPair.singularCohomologyMap · n)
     (hom_ext_of_fst _ (TopCat.ext fun x ↦ h x.property))
+
+/-- **Maps of pairs homotopic near the excised set.** Let `K` be closed with open neighbourhood
+`U`, and let `g₀, g₁ : X → Y` carry `X ∖ K` into `T`. If their restrictions to `U` are homotopic
+through maps carrying `U ∖ K` into `T`, they induce the same map
+`Hⁿ(Y, T) ⟶ Hⁿ(X, X ∖ K)` on relative cohomology. -/
+theorem singularCohomologyMap_ofSubsetMap_eq_of_homotopy {U K : Set X} (hU : IsOpen U)
+    (hK : IsClosed K) (hKU : K ⊆ U) {Y : TopCat.{w}} {T : Set Y} {g₀ g₁ : X ⟶ Y}
+    (h₀ : Set.MapsTo g₀ Kᶜ T) (h₁ : Set.MapsTo g₁ Kᶜ T)
+    (F : (g₀.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩ : C(U, Y)).Homotopy
+      (g₁.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩))
+    (hF : ∀ (t : unitInterval) (x : U), (x : X) ∉ K → F (t, x) ∈ T) (n : ℕ) :
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (ofSubsetMap g₀ h₀) n =
+      TopPair.singularCohomologyMap (ofSubsetMap g₁ h₁) n := by
+  -- Restriction to `(U, U ∖ K)` is injective, and there the two maps of pairs are homotopic.
+  have := isIso_singularCohomologyMap_excisionMap_of_isClosed_subset R k M hU hK hKU n
+  rw [← cancel_mono (TopPair.singularCohomologyMap (excisionMap U Kᶜ) n),
+    ← singularCohomologyMap_comp, ← singularCohomologyMap_comp]
+  -- On `(U, U ∖ K)` both composites are the maps of pairs of the restrictions of `g₀` and `g₁`.
+  have e (g : X ⟶ Y) (hg : Set.MapsTo g Kᶜ T) : excisionMap U Kᶜ ≫ ofSubsetMap g hg =
+      ofSubsetMap (X := TopCat.of U)
+        (TopCat.ofHom (g.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩)) (fun _ hx ↦ hg hx) := by
+    rw [← interPairMapOfSubset_eq_excisionMap, interPairMapOfSubset_eq_ofSubsetMap]
+    exact ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
+  rw [e g₀ h₀, e g₁ h₁]
+  exact (ofSubsetHomotopy (X := TopCat.of U) F fun t x hx ↦ hF t x hx).congr_singularCohomologyMap
+    R k M n
 
 variable (R k M) in
 /-- **Excision is compatible with shrinking the excised set.** Let `U` be open and let

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linea
 public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
+public import TauCeti.LinearAlgebra.Orientation.Prod
 import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
@@ -48,8 +49,10 @@ such generators.
   `ℝᵃ⁺¹⁺ᵇ⁺¹`
   (`singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPair_stdULiftGenerator`).
   The standard orientation of `ℝᵃ⁺¹⁺ᵇ⁺¹` lists the coordinates of the first factor before those of
-  the second, so the homological cross product of local orientations differs from the ordered
-  product of orientations by the Koszul sign of the dimensions. The proof passes through cubes,
+  the second: it is the ordered product of the standard orientations
+  (`TauCeti.map_euclideanULiftAppendEquiv_prod_stdULiftOrientation`). So the homological cross
+  product of local orientations differs from the ordered product of orientations by the Koszul
+  sign of the dimensions. The proof passes through cubes,
   where the cross product of the identity cubes is the identity cube on the nose
   (`TauCeti.NormalizedCubicalChain.map_appendHomeomorph_crossProduct_ofCube_id`), and the three
   signs `(-1) ^ (n (n + 1) / 2)` of the identity cubes combine to the Koszul sign.
@@ -211,6 +214,17 @@ lemma cubeBoundaryPairToComplZero_fst_apply_ofLp (n : ℕ) (y : (cubeBoundaryPai
   rw [cubeBoundaryPairToComplZero_fst_apply]
   simp [cubeAffineMap]
 
+/-- The ambient map `y ↦ 2y - 1` of `TauCeti.cubeBoundaryPairToComplZero` is injective. -/
+theorem cubeBoundaryPairToComplZero_fst_injective (n : ℕ) :
+    Function.Injective (TopPair.Hom.fst (cubeBoundaryPairToComplZero.{w} n)) := by
+  intro y y' h
+  have h' := congrArg (fun z : EuclideanSpace ℝ (ULift.{w} (Fin n)) ↦ z.ofLp) h
+  refine ULift.ext (funext fun i ↦ Subtype.ext ?_)
+  have := congrFun h' ⟨i⟩
+  rw [cubeBoundaryPairToComplZero_fst_apply_ofLp, cubeBoundaryPairToComplZero_fst_apply_ofLp]
+    at this
+  linarith
+
 /-- The disk pair carried into the cube and then onto `[-1, 1]ⁿ` is a nonnegative multiple of the
 inclusion of the disk: the radial rescaling of the Euclidean ball onto the sup-norm ball. The values
 are read in `EuclideanSpace ℝ (ULift (Fin n))` through `id`, since the ambient space of the pair is
@@ -359,6 +373,20 @@ lemma euclideanULiftAppendEquiv_apply_ofLp (p q : ℕ)
       Fin.append (fun j ↦ x.1 (ULift.up j)) (fun j ↦ x.2 (ULift.up j)) i.down := by
   obtain ⟨i⟩ := i
   induction i using Fin.addCases <;> simp [euclideanULiftAppendEquiv]
+
+/-- The concatenation of coordinates carries the product of the standard orientations of
+`ℝᵃ⁺¹` and `ℝᵇ⁺¹` to the standard orientation of `ℝᵃ⁺¹⁺ᵇ⁺¹`. -/
+theorem map_euclideanULiftAppendEquiv_prod_stdULiftOrientation (a b : ℕ) :
+    ((stdULiftOrientation.{w} a).prod (stdULiftOrientation.{w} b)
+        (finrank_euclideanSpace_ulift_fin (a + 1)) (finrank_euclideanSpace_ulift_fin (b + 1))).map _
+        (euclideanULiftAppendEquiv.{w} (a + 1) (b + 1)).toLinearEquiv =
+      stdULiftOrientation.{w} (a + 1 + b) := by
+  rw [Orientation.prod_basis_orientation, ← Basis.orientation_map]
+  congr 1
+  refine Basis.eq_of_apply_eq fun i ↦ ?_
+  refine PiLp.ext fun j ↦ ?_
+  induction i using Fin.addCases <;> obtain ⟨j⟩ := j <;> induction j using Fin.addCases <;>
+    simp [Fin.append_left, Fin.append_right, EuclideanSpace.basisFun_apply]
 
 /-- The concatenation of coordinates vanishes only at the origin, so it is a map of pairs
 `(ℝᵖ × ℝ^q, (ℝᵖ ∖ {0}) × ℝ^q ∪ ℝᵖ × (ℝ^q ∖ {0})) ⟶ (ℝᵖ⁺q, ℝᵖ⁺q ∖ {0})`. -/

@@ -311,14 +311,7 @@ private theorem arc_eq_comp_mul_add (R : ℝ) :
 /-- The arc contributes `½`: it is a half-circle about its own centre. -/
 private theorem windingNumber_arc (hR : 0 < R) :
     windingNumber (circleMap 0 R ∘ fun s : ℝ => s - R) R (R + Real.pi) 0 = 1 / 2 := by
-  rw [arc_eq_comp_mul_add, windingNumber_comp_mul_add
-    (fun u _ => (differentiable_circleMap 0 R) u)
-    (by
-      have h : deriv (circleMap 0 R) = fun θ => circleMap 0 R θ * Complex.I :=
-        funext (deriv_circleMap 0 R)
-      rw [h]
-      exact ((continuous_circleMap 0 R).mul continuous_const).continuousOn)
-    (fun u _ => circleMap_ne_center hR.ne')]
+  rw [arc_eq_comp_mul_add, windingNumber_comp_mul_add]
   simpa using windingNumber_circleMap_center_eq_half (c := 0) hR.ne'
 
 /-- **The half-disc boundary has winding number `½` about the origin.** The diameter through the

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Cuntz.Subequivalence
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # Cuntz subequivalence in `M₂(ℂ)`: `1 ⋠ diag(1, 0)`

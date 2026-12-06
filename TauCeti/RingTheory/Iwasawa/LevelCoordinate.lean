@@ -14,7 +14,7 @@ import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.PowerSeries.Ideal
 import TauCeti.Data.ZMod.MonoidHomEquiv
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.OneAddXPow
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
 
@@ -92,6 +92,8 @@ procyclic pro-`p` group (`TauCeti.completedGroupAlgebra.ker_proj_comp_aeval`).
   `T ↦ σ - 1` factors through `cyclicLevelEquiv`, and its kernel is `((1 + T) ^ pⁿ - 1)`.
 * `TauCeti.Iwasawa.levelCoordinate_X`, `TauCeti.Iwasawa.levelCoordinate_one_add_X_pow`: `T` maps
   to `[1] - 1` and `(1 + T) ^ k` to the group element `[k]`.
+* `TauCeti.Iwasawa.lift_levelCoordinate_coe`: a character `χ` of `ℤ/pⁿ` evaluates the level
+  coordinate of a polynomial `f` as `f(χ(1) - 1)`.
 * `TauCeti.Iwasawa.levelCoordinate_unique`: the level map is the only `O`-algebra map with
   `T ↦ [1] - 1`.
 * `TauCeti.Iwasawa.levelCoordinate_surjective`, `TauCeti.Iwasawa.ker_levelCoordinate`,
@@ -276,6 +278,15 @@ theorem levelCoordinate_coe (n : ℕ) (f : Polynomial O) :
       Polynomial.aeval (MonoidAlgebra.single (Multiplicative.ofAdd 1) 1 - 1) f := by
   rw [← levelEquiv_mk, ← MonoidAlgebra.of_apply]
   exact cyclicLevelEquiv_mk_coe hp Multiplicative.mem_zpowers_ofAdd_one _ f
+
+/-- A character `χ` of `ℤ/pⁿ`, extended `O`-linearly to `O[ℤ/pⁿ]`, sends the level coordinate of a
+polynomial `f` to the value of `f` at `χ(1) - 1`. -/
+theorem lift_levelCoordinate_coe {A : Type*} [Ring A] [Algebra O A] (n : ℕ)
+    (χ : Multiplicative (ZMod (p ^ n)) →* A) (f : Polynomial O) :
+    MonoidAlgebra.lift O A _ χ (levelCoordinate hp n (f : O⟦X⟧)) =
+      Polynomial.aeval (χ (Multiplicative.ofAdd 1) - 1) f := by
+  rw [levelCoordinate_coe, ← Polynomial.aeval_algHom_apply]
+  simp
 
 /-- The level coordinate sends `T` to `[1] - 1`. -/
 @[simp]

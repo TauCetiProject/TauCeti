@@ -176,6 +176,12 @@ lemma descentToCoalgebraEquivalence_unitIso_hom_app_hom
     (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
     ((descentToCoalgebraEquivalence F hBC f).unitIso.hom.app D).hom i = 𝟙 _ := (rfl)
 
+/-- The inverse of the unit of `descentToCoalgebraEquivalence` has identity components. -/
+@[simp]
+lemma descentToCoalgebraEquivalence_unitIso_inv_app_hom
+    (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+    ((descentToCoalgebraEquivalence F hBC f).unitIso.inv.app D).hom i = 𝟙 _ := (rfl)
+
 /-- The counit of `descentToCoalgebraEquivalence` has identity components. -/
 @[simp]
 lemma descentToCoalgebraEquivalence_counitIso_hom_app_hom (K : F.DescentDataAsCoalgebra f)
@@ -184,6 +190,58 @@ lemma descentToCoalgebraEquivalence_counitIso_hom_app_hom (K : F.DescentDataAsCo
 /-- The comparison functor `descentToCoalgebra` is an equivalence. -/
 theorem descentToCoalgebra_isEquivalence : (descentToCoalgebra F hBC f).IsEquivalence :=
   (descentToCoalgebraEquivalence F hBC f).isEquivalence_functor
+
+/-- `coalgebraToDescent` is left inverse to `descentToCoalgebra`: the inverse of the unit of
+`descentToCoalgebraEquivalence`, whose components are identities. -/
+noncomputable def descentToCoalgebraCompCoalgebraToDescentIso :
+    descentToCoalgebra F hBC f ⋙ coalgebraToDescent F f ≅ 𝟭 _ :=
+  (descentToCoalgebraEquivalence F hBC f).unitIso.symm
+
+/-- The components of `descentToCoalgebraCompCoalgebraToDescentIso` are identities. -/
+@[simp]
+lemma descentToCoalgebraCompCoalgebraToDescentIso_hom_app_hom
+    (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+    ((descentToCoalgebraCompCoalgebraToDescentIso F hBC f).hom.app D).hom i = 𝟙 _ := (rfl)
+
+/-- The components of the inverse of `descentToCoalgebraCompCoalgebraToDescentIso` are
+identities. -/
+@[simp]
+lemma descentToCoalgebraCompCoalgebraToDescentIso_inv_app_hom
+    (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+    ((descentToCoalgebraCompCoalgebraToDescentIso F hBC f).inv.app D).hom i = 𝟙 _ := (rfl)
+
+/-- An isomorphism `e` from a descent datum `D` to the descent datum of a coalgebra `K` gives an
+isomorphism from the coalgebra of `D` to `K` with the same components. -/
+noncomputable def descentToCoalgebraObjIsoOfIso {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) :
+    (descentToCoalgebra F hBC f₀).obj D ≅ K :=
+  DescentDataAsCoalgebra.isoMk (fun i ↦
+    { hom := e.hom.hom i
+      inv := e.inv.hom i
+      hom_inv_id := by
+        have h := congrArg (fun φ ↦ DescentData.Hom.hom φ i) e.hom_inv_id
+        simp only [DescentData.comp_hom, DescentData.id_hom] at h
+        exact h
+      inv_hom_id := by
+        have h := congrArg (fun φ ↦ DescentData.Hom.hom φ i) e.inv_hom_id
+        simp only [DescentData.comp_hom, DescentData.id_hom] at h
+        exact h }) fun i j ↦ by
+    have h := descentCoalgebraHom_naturality F hBC f₀ e.hom i j
+    rw [descentCoalgebraHom_coalgebraToDescent_obj] at h
+    exact h
+
+@[simp]
+lemma descentToCoalgebraObjIsoOfIso_hom_hom {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) (i : ι₀) :
+    (descentToCoalgebraObjIsoOfIso F hBC e).hom.hom i = e.hom.hom i := (rfl)
+
+@[simp]
+lemma descentToCoalgebraObjIsoOfIso_inv_hom {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) (i : ι₀) :
+    (descentToCoalgebraObjIsoOfIso F hBC e).inv.hom i = e.inv.hom i := (rfl)
 
 /-- The coaction `i → j` of the descent datum of `M` is `f_i^*` applied to the unit of
 `f_j^* ⊣ (f_j)_*` at `M`, i.e. the coaction of `toDescentDataAsCoalgebra`. -/
@@ -240,6 +298,25 @@ instance descentComparison_isIso : IsIso (descentComparison F hBC f) := by
     (descentComparisonAppIso F hBC f M).isIso_hom
   exact NatIso.isIso_of_isIso_app _
 
+/-- `descentComparison` as a natural isomorphism. -/
+noncomputable def descentComparisonIso :
+    (F.comp Adj.forget₁).toDescentData f ⋙ descentToCoalgebra F hBC f ≅
+      F.toDescentDataAsCoalgebra f :=
+  @asIso _ _ _ _ (descentComparison F hBC f) (descentComparison_isIso F hBC f)
+
+@[simp]
+lemma descentComparisonIso_hom : (descentComparisonIso F hBC f).hom = descentComparison F hBC f :=
+  (rfl)
+
+/-- The components of the inverse of `descentComparisonIso` are identities. -/
+@[simp]
+lemma descentComparisonIso_inv_app_hom (M : (F.obj (.mk (op S))).obj) (i : ι) :
+    ((descentComparisonIso F hBC f).inv.app M).hom i = 𝟙 _ := by
+  have h := congrArg (fun φ ↦ φ.hom i) ((descentComparisonIso F hBC f).hom_inv_id_app M)
+  simp only [DescentDataAsCoalgebra.comp_hom, DescentDataAsCoalgebra.id_hom,
+    descentComparisonIso_hom, descentComparison_app_hom] at h
+  exact (Category.id_comp _).symm.trans h
+
 include hBC in
 /-- The descent functor along `f` is an equivalence if and only if Mathlib's
 `toDescentDataAsCoalgebra f` is. -/
@@ -249,8 +326,7 @@ theorem isEquivalence_toDescentData_iff_isEquivalence_toDescentDataAsCoalgebra :
   -- The instances are passed explicitly: the local hypotheses below are not found by instance
   -- synthesis here.
   have hD := descentToCoalgebra_isEquivalence F hBC f
-  refine Iff.trans ?_ (Functor.isEquivalence_iff_of_iso
-    (@asIso _ _ _ _ (descentComparison F hBC f) (descentComparison_isIso F hBC f)))
+  refine Iff.trans ?_ (Functor.isEquivalence_iff_of_iso (descentComparisonIso F hBC f))
   constructor <;> intro h
   · exact @Functor.isEquivalence_trans _ _ _ _ _ _ _ (descentToCoalgebra F hBC f) h hD
   · exact @Functor.isEquivalence_of_comp_right _ _ _ _ _ _ _ (descentToCoalgebra F hBC f) hD h

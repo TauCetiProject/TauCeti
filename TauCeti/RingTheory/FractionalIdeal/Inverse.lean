@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
+-- Non-public: fractional ideals as additive subgroups, and multiplication by elements of `1`.
+import TauCeti.RingTheory.FractionalIdeal.Basic
 
 /-!
 # Inversion of fractional ideals
@@ -13,6 +16,12 @@ public import Mathlib.RingTheory.FractionalIdeal.Inverse
 `FractionalIdeal.mul_inv_of_isUnit` states that `(J * I)⁻¹ = J⁻¹ * I⁻¹`
 for invertible `J` and arbitrary `I`. This describes how inversion changes
 when a fractional ideal is rescaled by an invertible factor.
+
+Mathlib's `FractionalIdeal.mul_one_div_le_one` says `I (1 / I) ≤ 1` for every fractional ideal `I`
+of a domain. This file also records its elementwise form: the product of an element of `I⁻¹` and
+an element of `I` is integral (`FractionalIdeal.mul_mem_one_of_mem_inv`). No invertibility of `I`
+is needed. Consequently a `2 × 2` matrix `(a b; c d)` with `a, d ∈ R`, `b ∈ I⁻¹` and `c ∈ I` has
+integral determinant `ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
 -/
 
 public section
@@ -49,4 +58,30 @@ theorem mul_inv_of_isUnit (I : FractionalIdeal R⁰ K) {J : FractionalIdeal R⁰
       _ = I * I⁻¹ := by rw [hcancel, one_mul]
       _ ≤ 1 := mul_one_div_le_one
 
+/-- The product of an element of `I⁻¹` and an element of `I` lies in the unit fractional ideal
+`1`. -/
+theorem mul_mem_one_of_mem_inv {I : FractionalIdeal R⁰ K} {x y : K} (hx : x ∈ I⁻¹) (hy : y ∈ I) :
+    x * y ∈ (1 : FractionalIdeal R⁰ K) := by
+  have h : I⁻¹ * I ≤ 1 := by
+    rw [mul_comm, inv_eq]
+    exact mul_one_div_le_one
+  exact h (mul_mem_mul hx hy)
+
 end FractionalIdeal
+
+namespace Matrix
+
+open FractionalIdeal
+
+variable {R K : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- A `2 × 2` matrix `(a b; c d)` with `a, d ∈ R`, `b ∈ I⁻¹` and `c ∈ I` has integral
+determinant `ad - bc`, for any fractional ideal `I`. -/
+theorem det_fin_two_mem_one_of_mem_inv (M : Matrix (Fin 2) (Fin 2) K)
+    {I : FractionalIdeal R⁰ K} (h00 : M 0 0 ∈ (1 : FractionalIdeal R⁰ K))
+    (h11 : M 1 1 ∈ (1 : FractionalIdeal R⁰ K)) (h01 : M 0 1 ∈ I⁻¹) (h10 : M 1 0 ∈ I) :
+    M.det ∈ (1 : FractionalIdeal R⁰ K) := by
+  rw [det_fin_two]
+  exact sub_mem (mul_mem_of_mem_one_left h00 h11) (mul_mem_one_of_mem_inv h01 h10)
+
+end Matrix

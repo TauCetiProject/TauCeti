@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Independence.DisjointBlocks
+public import TauCeti.Probability.Independence.InfinitePi
 public import TauCeti.Probability.LovaszLocalLemma.DependencyDigraph
 
 /-!
@@ -39,6 +40,8 @@ independent.
   variables in `vbl`.
 * `TauCeti.Probability.isDependencyDigraph_dependencyNbhd_pi`: the same for the coordinates of a
   finite product of probability measures, such as independent fair coins.
+* `TauCeti.Probability.isDependencyDigraph_dependencyNbhd_infinitePi`: the same for the
+  coordinates of a product of probability measures over an arbitrary index type.
 
 ## References
 
@@ -117,5 +120,15 @@ theorem isDependencyDigraph_dependencyNbhd_pi [Fintype V] {μ : ∀ v, Measure (
     IsDependencyDigraph (Measure.pi μ) A (dependencyNbhd vbl) :=
   isDependencyDigraph_dependencyNbhd measurable_pi_apply
     (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id) hA
+
+/-- **The dependency digraph of an infinite product space.** Under a product of probability
+measures over an arbitrary index type the coordinates are independent, so for events `A i`
+determined by the coordinates in `vbl i`, the variable-sharing digraph `dependencyNbhd vbl` is a
+dependency digraph. -/
+theorem isDependencyDigraph_dependencyNbhd_infinitePi {μ : ∀ v, Measure (β v)}
+    [∀ v, IsProbabilityMeasure (μ v)] {vbl : ι → Finset V} {A : ι → Set (∀ v, β v)}
+    (hA : ∀ i, MeasurableSet[blockSigma (fun v (ω : ∀ v, β v) => ω v) (vbl i)] (A i)) :
+    IsDependencyDigraph (Measure.infinitePi μ) A (dependencyNbhd vbl) :=
+  isDependencyDigraph_dependencyNbhd measurable_pi_apply (iIndepFun_eval_infinitePi μ) hA
 
 end TauCeti.Probability

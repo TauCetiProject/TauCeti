@@ -74,6 +74,7 @@ differential of `HF̂` is a finite count.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.finite_region`: a diagram has finitely many regions.
 * `TauCeti.HeegaardRegionSystem.boundary_boundary_eq_zero`: the full boundary of every region
   chain is a cycle.
 * `TauCeti.HeegaardRegionSystem.alphaArcBoundary_eq_zero_iff`: a `1`-chain on the `α`-arcs is a
@@ -287,6 +288,15 @@ theorem alpha_alphaNext (p : Point) : H.alpha (H.alphaNext p) = H.alpha p :=
 theorem alpha_alphaNext_symm (p : Point) : H.alpha (H.alphaNext.symm p) = H.alpha p := by
   simpa using (H.alpha_alphaNext (H.alphaNext.symm p)).symm
 
+/-- Summing over the points of an `α`-curve is unchanged by precomposing with the predecessor
+along it. -/
+theorem sum_alphaNext_symm {M : Type*} [AddCommMonoid M] [Fintype Point] {p : Point}
+    (g : Point → M) :
+    ∑ q : {q // H.alpha q = H.alpha p}, g (H.alphaNext.symm q) =
+      ∑ q : {q // H.alpha q = H.alpha p}, g q :=
+  Fintype.sum_equiv ((H.alphaNext⁻¹ : Equiv.Perm Point).subtypePerm fun _ => by simp) _ _
+    fun _ => by simp
+
 /-- The successor along a `β`-curve stays on that curve. -/
 @[simp]
 theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=
@@ -296,6 +306,27 @@ theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=
 @[simp]
 theorem beta_betaNext_symm (p : Point) : H.beta (H.betaNext.symm p) = H.beta p := by
   simpa using (H.beta_betaNext (H.betaNext.symm p)).symm
+
+include H in
+/-- A diagram has finitely many regions: each region lies on a side of one of the finitely many
+arcs, unless there are no arcs and only one region. -/
+theorem finite_region : Finite Region := by
+  have := H.pointFintype
+  by_cases hP : IsEmpty Point
+  · have : Subsingleton Region := ⟨fun r s => by
+      rcases H.regionCovered r with ⟨p, -⟩ | ⟨-, h⟩
+      · exact (hP.false p).elim
+      · exact h.elim r s⟩
+    infer_instance
+  · refine Finite.of_surjective
+      (fun c : Point × Fin 4 => ![H.alphaLeft c.1, H.alphaRight c.1, H.betaLeft c.1,
+        H.betaRight c.1] c.2) fun r => ?_
+    rcases H.regionCovered r with ⟨p, h | h | h | h⟩ | ⟨h, -⟩
+    · exact ⟨(p, 0), h⟩
+    · exact ⟨(p, 1), h⟩
+    · exact ⟨(p, 2), h⟩
+    · exact ⟨(p, 3), h⟩
+    · exact (hP h).elim
 
 section WithBasepoints
 
@@ -515,6 +546,13 @@ theorem add (hD : H.IsDomainBetween x y D) (hE : H.IsDomainBetween y w E) :
 theorem neg (hD : H.IsDomainBetween x y D) : H.IsDomainBetween y x (-D) := by
   refine ⟨?_, ?_⟩ <;> simp only [map_neg, hD.1, hD.2, neg_sub]
 
+/-- Removing copies of the whole surface from a domain from `x` to `y` gives a domain from `x` to
+`y`, since the whole surface has no boundary. -/
+theorem sub_smul_one (hD : H.IsDomainBetween x y D) (m : ℤ) :
+    H.IsDomainBetween x y (D - m • 1) := by
+  refine ⟨?_, ?_⟩ <;> simp only [map_sub, map_zsmul, alphaBoundary_one, betaBoundary_one,
+    smul_zero, sub_zero, hD.1, hD.2]
+
 /-- On an `α`-curve where `x` and `y` differ, the point of `x` is a corner of every domain from
 `x` to `y`, at which the boundary of its `α`-part has coefficient `-1`. -/
 theorem alphaArcBoundary_alphaBoundary_point_left
@@ -617,6 +655,31 @@ theorem IsDomainBetween.exists_nonneg_sub_smul_one_mem_periodicDomains [Subsingl
   · exact ⟨0, le_rfl, by simpa using isDomainBetween_self_iff.mp ⟨hE, isEmptyElim⟩⟩
   · exact ⟨E (H.basepoint z), hE₀ _,
       (isDomainBetween_self_iff_sub_smul_one_mem_periodicDomains z).mp hE⟩
+
+variable (H) in
+/-- The diagram `H` with its basepoints forgotten, `H.withBasepoints` with no basepoints. It has
+the generators and the domains of `H` (`isDomainBetween_withBasepoints`), every domain avoids its
+basepoints, and its periodic domains are all the domains from a generator to itself
+(`mem_periodicDomains_unpointed_iff`). -/
+abbrev unpointed : HeegaardRegionSystem n Point Region Empty :=
+  H.withBasepoints isEmptyElim
+
+variable (H) in
+/-- The domains of the diagram with its basepoints forgotten are those of `H`. -/
+theorem isDomainBetween_unpointed {x y : H.Generator} {D : Region → ℤ} :
+    H.unpointed.IsDomainBetween x y D ↔ H.IsDomainBetween x y D :=
+  isDomainBetween_withBasepoints _
+
+/-- The periodic domains of the diagram with its basepoints forgotten are the domains from any
+generator to itself. -/
+theorem mem_periodicDomains_unpointed_iff (x : H.Generator) {E : Region → ℤ} :
+    E ∈ H.unpointed.periodicDomains ↔ H.IsDomainBetween x x E := by
+  rw [mem_periodicDomains_iff, isDomainBetween_self_iff_arcBoundary_eq_zero]
+  exact ⟨fun h => h.2, fun h => ⟨isEmptyElim, h⟩⟩
+
+/-- The whole surface is a periodic domain of the diagram with its basepoints forgotten. -/
+theorem one_mem_periodicDomains_unpointed : (1 : Region → ℤ) ∈ H.unpointed.periodicDomains :=
+  ⟨isEmptyElim, by simp, by simp⟩
 
 variable (H) in
 /-- The supplied region incidence system is weakly admissible when every nonzero periodic domain

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Polynomial.Taylor
+public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Taylor
 
@@ -82,6 +83,12 @@ with degree at most `d` and degree-`d` coefficient `P.eval 0`
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
+
+Raising the degree bound of a reflection by `m` multiplies it by `X ^ m`
+(`Polynomial.reflect_add_eq_mul_X_pow`). For an `R`-linear functional `φ` on an `R`-algebra and
+an element `x`, applying `φ` to the evaluation at `x` of the reflection of `p` at a bound `N` on its
+degree gives the coefficient of `t ^ N` in the product of `p(t)` with the generating series
+`∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`).
 -/
 
 public section
@@ -203,6 +210,11 @@ theorem reflect_prod [CommSemiring R] {ι : Type*} (s : Finset ι) (f : ι → R
       reflect_mul _ _ (h a (Finset.mem_insert_self a s)) hs,
       ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)]
 
+/-- Raising the degree bound of a reflection by `m` multiplies the reflection by `X ^ m`. -/
+theorem reflect_add_eq_mul_X_pow [Semiring R] {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N)
+    (m : ℕ) : p.reflect (N + m) = p.reflect N * X ^ m := by
+  simpa [reflect_one] using reflect_mul p 1 hp (natDegree_one.trans_le (Nat.zero_le m))
+
 /-- Reflection at a bound on the degree stays within that bound. -/
 theorem natDegree_reflect_le_of_natDegree_le [Semiring R] {p : R[X]} {N : ℕ}
     (hN : p.natDegree ≤ N) : (p.reflect N).natDegree ≤ N :=
@@ -212,6 +224,24 @@ theorem natDegree_reflect_le_of_natDegree_le [Semiring R] {p : R[X]} {N : ℕ}
 theorem natDegree_map_reflect_le_of_natDegree_le [Semiring R] [Semiring S] (f : R →+* S)
     {p : R[X]} {N : ℕ} (hN : p.natDegree ≤ N) : ((p.reflect N).map f).natDegree ≤ N :=
   natDegree_map_le.trans (natDegree_reflect_le_of_natDegree_le hN)
+
+/-- For an `R`-linear functional `φ` on an `R`-algebra, an element `x`, and a polynomial `p` of
+degree at most `N`, applying `φ` to the evaluation at `x` of the reflection `reflect N p`, which has
+the coefficients of `p` in reverse order, gives the coefficient of `t ^ N` in the product of `p(t)`
+with the generating series `∑ φ(xⁿ) tⁿ`. -/
+theorem linearMap_aeval_reflect [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
+    (φ : A →ₗ[R] R) (x : A) {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) :
+    φ (aeval x (p.reflect N)) =
+      PowerSeries.coeff N ((p : PowerSeries R) * PowerSeries.mk fun n ↦ φ (x ^ n)) := by
+  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_reflect_le_of_natDegree_le hp)),
+    map_sum, PowerSeries.coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ PowerSeries.coeff i (p : PowerSeries R) *
+        PowerSeries.coeff j (PowerSeries.mk fun n ↦ φ (x ^ n))),
+    ← Finset.sum_range_reflect _ (N + 1)]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi : i ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  simp [coeff_reflect, Nat.sub_sub_self hi]
 
 /-- The coefficient of the reflection at the bound itself is the constant coefficient. -/
 theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :

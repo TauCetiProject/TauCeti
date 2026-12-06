@@ -55,13 +55,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-/-- `G` acts continuously on the trivial coefficients `𝔽₂`, which are smooth discrete.
-The name is given explicitly: the sibling `Evens` files carry the same local instance
-anonymously, and this file and `Evens.Restriction` would otherwise be auto-assigned the
-same name. -/
-local instance continuousSMul_trivialF2 : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 omit [IsTopologicalGroup G] in
 private theorem cochainsCor1_evensHomCocycleAmbient (U : OpenSubgroup G) (s : G)
     (α : U.toSubgroup →* Multiplicative (ZMod 2)) (hU : U.toSubgroup.index = 2)
