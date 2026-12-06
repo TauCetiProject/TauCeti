@@ -254,6 +254,7 @@ theorem summable_norm_appellF4Coeff (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈
       (fun _ => by positivity) fun _ => by positivity).mul_left C)
   have hb := TauCeti.choose_mul_pow_mul_pow_le_add_pow (u := σ ^ 2 * u) (v := σ ^ 2 * v)
     (by positivity) (by positivity) m n
+  have hsq : (σ ^ 2 * u + σ ^ 2 * v) ^ 2 = σ ^ 4 * (u + v) ^ 2 := by ring
   have hx : ‖x‖ = u ^ 2 := (Real.sq_sqrt (norm_nonneg x)).symm
   have hy : ‖y‖ = v ^ 2 := (Real.sq_sqrt (norm_nonneg y)).symm
   simp only [norm_mul, norm_pow]
@@ -267,22 +268,9 @@ theorem summable_norm_appellF4Coeff (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈
         rw [hx, hy]
         ring
     _ ≤ C * ((σ ^ 2 * u + σ ^ 2 * v) ^ (m + n)) ^ 2 := by gcongr
-    _ = _ := by rw [← pow_mul, mul_comm (m + n), pow_mul,
-        show (σ ^ 2 * u + σ ^ 2 * v) ^ 2 = σ ^ 4 * (u + v) ^ 2 by ring, pow_add]
+    _ = _ := by rw [← pow_mul, mul_comm (m + n), pow_mul, hsq, pow_add]
 
 /-! ### Sharpness of the simplex on the diagonal -/
-
-/-- At `α = β = β′ = γ = γ′ = 1` the coefficient of `𝐅₂` is the binomial coefficient
-`(m+n choose m)`. -/
-theorem appellF2Coeff_one (m n : ℕ) : appellF2Coeff 1 1 1 1 1 m n = (m + n).choose m := by
-  have hch : ((m + n).choose m : ℂ) * (m ! * n !) = (m + n)! := by
-    rw [Nat.choose_symm_add, ← mul_assoc]
-    exact_mod_cast Nat.add_choose_mul_factorial_mul_factorial m n
-  rw [appellF2Coeff_def, ascPochhammer_eval_one, ascPochhammer_eval_one, ascPochhammer_eval_one,
-    add_comm (1 : ℂ), add_comm (1 : ℂ), Gamma_nat_eq_factorial, Gamma_nat_eq_factorial, ← hch]
-  have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero m)
-  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero n)
-  field_simp
 
 /-- The simplex is sharp for `𝐅₂` on the diagonal: at `α = β = β′ = γ = γ′ = 1` and `x = y`, the
 terms are `(m+n choose m) xᵐ⁺ⁿ`, and their norms are summable exactly when `‖x‖ < 1/2`. -/
@@ -306,9 +294,8 @@ theorem summable_norm_appellF2Coeff_one_iff {x : ℂ} :
     rw [appellF2Coeff_one, norm_mul, norm_mul, norm_natCast, norm_pow, norm_pow, nsmul_eq_mul, hq]
     ring
   simp only [hterm] at hk
-  by_contra hx
-  have h1 : 1 ≤ 2 * ‖x‖ := by linarith
-  exact absurd (hk.tendsto_atTop_zero.eventually (gt_mem_nhds one_pos)).exists
-    (by push Not; exact fun k => one_le_pow₀ h1)
+  have ht := summable_geometric_iff_norm_lt_one.mp hk
+  rw [Real.norm_of_nonneg (by positivity)] at ht
+  linarith
 
 end Complex

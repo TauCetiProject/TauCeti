@@ -841,7 +841,7 @@ theorem exists_norm_inv_Gamma_add_natCast_mul_factorial_le (s : ℂ) {σ : ℝ} 
   obtain ⟨C, hC⟩ := exists_norm_le_mul_pow_of_tendsto_div_natCast_cpow
     (u := fun n => (Gamma (s + n))⁻¹ * n !) (w := 1 - s)
     ((tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow s).congr fun n => by
-      rw [show (1 : ℂ) - s = -(s - 1) by ring, cpow_neg, div_inv_eq_mul, mul_assoc]) hσ
+      rw [← neg_sub s 1, cpow_neg, div_inv_eq_mul, mul_assoc]) hσ
   have hC' (n : ℕ) : ‖(Gamma (s + n))⁻¹‖ * n ! ≤ C * σ ^ n := by
     simpa only [norm_mul, norm_natCast] using hC n
   exact ⟨C, (inv_nonneg.2 (norm_nonneg (Gamma s))).trans (by simpa using hC' 0), hC'⟩
