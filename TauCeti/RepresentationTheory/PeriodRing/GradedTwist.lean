@@ -18,13 +18,14 @@ import TauCeti.RepresentationTheory.PeriodRing.Admissible
 # Weight vectors in character-twisted semilinear direct sums
 
 This file develops the abstract weight-extraction step for Hodge–Tate decompositions: given a
-semilinear `G`-action on a graded tensor product `⨁ a : ℤ, K ⊗[F] V a` where `g : G` acts on the
-`a`-th summand by `c ⊗ₜ v ↦ ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ v`, the Tate–Sen invariants property
-implies that the weight-`h` vectors are precisely the elements `DirectSum.of _ h (1 ⊗ₜ[F] v)` for
-`v : V h`, and that their `K`-span is the `h`-th summand. In the motivating p-adic Hodge theory
-instance (`K = ℂ_p`, `F = ℚ_p`, `G = Gal(ℚ̄_p/ℚ_p)`, `χ` the cyclotomic character), once a
-Hodge–Tate decomposition `ℂ_p ⊗_{ℚ_p} H^n_ét ≅ ⨁ a, ℂ_p(-a) ⊗_{ℚ_p} V a` is given, this identifies
-the `h`-th summand from the `G`-module structure.
+semilinear `G`-action on a graded tensor product `⨁ a : ℤ, K ⊗[F] V a` of free `F`-modules `V a`
+where `g : G` acts on the `a`-th summand by `c ⊗ₜ v ↦ ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ v`, the
+Tate–Sen invariants property implies that the weight-`h` vectors are precisely the elements
+`DirectSum.of _ h (1 ⊗ₜ[F] v)` for `v : V h`, and that their `K`-span is the `h`-th summand. In the
+motivating p-adic Hodge theory instance (`K = ℂ_p`, `F = ℚ_p`, `G = Gal(ℚ̄_p/ℚ_p)`, `χ` the
+cyclotomic character), once a Hodge–Tate decomposition
+`ℂ_p ⊗_{ℚ_p} H^n_ét ≅ ⨁ a, ℂ_p(-a) ⊗_{ℚ_p} V a` is given, this identifies the `h`-th summand from
+the `G`-module structure.
 
 Here `K(r)` denotes `K` equipped with the `r`-twisted `G`-action `c ↦ (χ g ^ r : Fˣ) • g • c`.
 A vector `w : ⨁ a : ℤ, K ⊗[F] V a` is called a **weight-`h` vector** (following the negative
@@ -135,9 +136,10 @@ variable {G F K : Type*} [Monoid G] [CommSemiring F] [CommSemiring K] [Algebra F
   (χ : G →* Fˣ) (V : ℤ → Type*) [∀ a, AddCommMonoid (V a)] [∀ a, Module F (V a)]
   [∀ a, Module.Free F (V a)]
 
-/-- Under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and `K(r) ^ G = 0` for `r ≠ 0`), a vector
-`w : ⨁ a : ℤ, K ⊗[F] V a` has weight `h` (`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`
-for all `g`) if and only if `w = DirectSum.of _ h (1 ⊗ₜ[F] v)` for some `v : V h`. -/
+/-- For free `F`-modules `V a` and under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and
+`K(r) ^ G = 0` for `r ≠ 0`), a vector `w : ⨁ a : ℤ, K ⊗[F] V a` has weight `h`
+(`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w` for all `g`) if and only if
+`w = DirectSum.of _ h (1 ⊗ₜ[F] v)` for some `v : V h`. -/
 theorem forall_twistedDirectSumRep_eq_iff
     (hinv0 : ∀ c : K, (∀ g : G, g • c = c) → c ∈ Set.range (algebraMap F K))
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0)
@@ -165,9 +167,10 @@ theorem forall_twistedDirectSumRep_eq_iff
     simp [← DirectSum.lof_eq_of F, twistedTensorRep_tmul, Units.smul_def,
       ← TensorProduct.smul_tmul']
 
-/-- Under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and `K(r) ^ G = 0` for `r ≠ 0`), the
-`K`-span of the weight-`h` vectors (`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`) in
-`⨁ a : ℤ, K ⊗[F] V a` equals the `h`-th summand. -/
+/-- For free `F`-modules `V a` and under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and
+`K(r) ^ G = 0` for `r ≠ 0`), the `K`-span of the weight-`h` vectors
+(`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`) in `⨁ a : ℤ, K ⊗[F] V a` equals the `h`-th
+summand. -/
 theorem span_twistedDirectSumRep_weight_eq_range_lof
     (hinv0 : ∀ c : K, (∀ g : G, g • c = c) → c ∈ Set.range (algebraMap F K))
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0) (h : ℤ) :
@@ -190,8 +193,9 @@ theorem span_twistedDirectSumRep_weight_eq_range_lof
     | add t₁ t₂ h₁ h₂ =>
       rw [map_add]; exact Submodule.add_mem _ h₁ h₂
 
-/-- Under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and `K(r) ^ G = 0` for `r ≠ 0`), if `V h`
-is a subsingleton, then every weight-`h` vector in `⨁ a : ℤ, K ⊗[F] V a` is zero. -/
+/-- For free `F`-modules `V a` and under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and
+`K(r) ^ G = 0` for `r ≠ 0`), if `V h` is a subsingleton, then every weight-`h` vector in
+`⨁ a : ℤ, K ⊗[F] V a` is zero. -/
 theorem eq_zero_of_forall_twistedDirectSumRep_eq_of_subsingleton
     (hinv0 : ∀ c : K, (∀ g : G, g • c = c) → c ∈ Set.range (algebraMap F K))
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0)
