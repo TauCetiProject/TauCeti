@@ -17,12 +17,14 @@ Let `ρ` be a representation of a group `G` on an `A`-module `W`, let `H ≤ G` 
 let `red : H →* Q` be a group homomorphism with kernel `N = red.ker.map H.subtype ≤ G`.
 
 When `red` is surjective, `ρ|_H` descends to the quotient representation
-`ρ.weightSpaceQuotient red hred` of `Q` on `W^N = Representation.weightSpace (ρ.comp N.subtype) 1`.
+`ρ.quotientToKerInvariants red hred` of `Q` on
+`W^N = Representation.weightSpace (ρ.comp N.subtype) 1`.
 Extending `f : Q → A` along `red` by zero outside `H` gives `Function.extend H.subtype (f ∘ red) 0`,
 which is right-invariant under `N` (`MonoidHom.extend_subtype_comp_mul_of_mem_map_ker`).
 Its Hecke operator at level `N` acts on `W^N` as a sum over lifts of the support of `f`
 (`Representation.heckeOperator_extend_apply_eq_sum`), agrees on `a : MonoidAlgebra A Q` with
-`(ρ.weightSpaceQuotient red hred).asAlgebraHom a` (`Representation.heckeOperator_extend_apply`),
+`(ρ.quotientToKerInvariants red hred).asAlgebraHom a`
+(`Representation.heckeOperator_extend_apply`),
 and preserves `W^N` without assuming `red` is surjective
 (`Representation.heckeOperator_extend_apply_mem_weightSpace`).
 
@@ -85,19 +87,19 @@ theorem heckeOperator_extend_apply_eq_sum (ρ : Representation A G W) {H : Subgr
 
 /-- On invariants of `N = red.ker.map H.subtype`, the Hecke operator of the inflation of
 `a : MonoidAlgebra A Q` agrees with the monoid-algebra action of `a` through
-`ρ.weightSpaceQuotient red hred`. -/
+`ρ.quotientToKerInvariants red hred`. -/
 theorem heckeOperator_extend_apply (ρ : Representation A G W) {H : Subgroup G}
     (red : H →* Q) (hred : Function.Surjective red) (a : MonoidAlgebra A Q)
     (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
     ρ.heckeOperator (red.ker.map H.subtype) (Function.extend H.subtype (a.coeff ∘ red) 0) v =
-      ((ρ.weightSpaceQuotient red hred).asAlgebraHom a v : W) := by
+      ((ρ.quotientToKerInvariants red hred).asAlgebraHom a v : W) := by
   rw [ρ.heckeOperator_extend_apply_eq_sum red a.coeff v.property (s := a.coeff.support)
     (r := Function.surjInv hred) (fun q _ ↦ Function.surjInv_eq hred q)
     (fun h hh ↦ Finsupp.mem_support_iff.mpr hh),
     asAlgebraHom_apply, Finsupp.sum, Submodule.coe_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [Submodule.coe_smul_of_tower,
-    ρ.weightSpaceQuotient_apply red hred q v (Function.surjInv_eq hred q)]
+    ρ.quotientToKerInvariants_apply red hred q v (Function.surjInv_eq hred q)]
 
 /-- The Hecke operator of the inflation of `a : MonoidAlgebra A Q` preserves the invariants of
 `red.ker.map H.subtype`, without assuming `red` is surjective. -/
