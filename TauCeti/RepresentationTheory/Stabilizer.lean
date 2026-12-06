@@ -180,6 +180,11 @@ theorem stabilizer_eq_top (ρ : Representation A G V) [ρ.IsTrivial] (v : V) :
     ρ.stabilizer v = ⊤ :=
   stabilizer_eq_top_of_forall fun g ↦ isTrivial_apply ρ g v
 
+/-- Every group element stabilizes every vector of a trivial representation. -/
+theorem mem_stabilizer_of_isTrivial (ρ : Representation A G V) [ρ.IsTrivial] (g : G) (v : V) :
+    g ∈ ρ.stabilizer v :=
+  mem_stabilizer.2 (isTrivial_apply ρ g v)
+
 /-- Every vector in a representation on a subsingleton module has stabilizer `⊤`. -/
 @[simp]
 theorem stabilizer_eq_top_of_subsingleton (ρ : Representation A G V) [Subsingleton V] (v : V) :

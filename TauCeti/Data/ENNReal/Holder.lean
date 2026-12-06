@@ -19,10 +19,11 @@ exponents below by `1` and the conjugate exponent of `p` above by `q`, and the s
 `1/p + 1/q < 1` gives `1 < q`; the conjugate exponent is antitone, finite for `p > 1` and
 greater than `1` for finite `p`; and the exponent conjugate to `p > 2` is less than `2`, as for the
 supercritical exponents of planar Sobolev and Cauchy-transform estimates, while the exponent
-conjugate to `p ≥ 2` is at most `2` and the exponent conjugate to `p < 2` is greater than `2`. An
-exponent `p > 2` satisfies `1/p + 1/p < 1`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
-The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a
-Leibniz expansion of order `k` form a Hölder triple with `p`, and more generally the exponents
+conjugate to `p ≥ 2` is at most `2`, the exponent conjugate to `p < 2` is greater than `2` and the
+exponent conjugate to `p ≤ 2` is at least `2`. An exponent `p > 2` satisfies `1/p + 1/p < 1`. In
+`ℝ≥0`, the only exponent conjugate to `2` is `2`. The exponents `(i / (k p))⁻¹` and
+`((k - i) / (k p))⁻¹` of the intermediate derivatives in a Leibniz expansion of order `k` form a
+Hölder triple with `p`, and more generally the exponents
 `(a / (k p))⁻¹` and `((i - a) / (k p))⁻¹` form one with `(i / (k p))⁻¹`. For `p > 2`, the
 exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`, and for `2 / q + θ = 1` so do `q`
 and `2 / θ`.
@@ -44,6 +45,8 @@ and `2 / θ`.
   of `2p / (p - 2)` and of its reciprocal `1 / 2 - 1 / p`.
 * `ENNReal.HolderTriple.of_two_div_add_eq_one`: for `q ≠ 0`, `0 ≤ θ` and `2 / q + θ = 1`, the
   triple `(q, 2 / θ, 2)`.
+* `ENNReal.HolderTriple.two_div_one_add_of_two_div_add_eq_one`: under the same hypotheses, the
+  triple `(2 / (1 + θ), q, 1)`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
@@ -220,6 +223,16 @@ theorem of_two_div_add_eq_one {q : ℝ≥0} {θ : ℝ} (hq : q ≠ 0) (hθ : 0 �
   rw [ENNReal.inv_div (.inr ofNat_ne_top) (.inr two_ne_zero),
     ← ENNReal.toReal_eq_toReal_iff' (by simp [hq]) (by simp)]
   simpa [ENNReal.toReal_add, hq, hθ] using h'
+
+/-- For `q ≠ 0` and `0 ≤ θ` with `2 / q + θ = 1`, the exponents `2 / (1 + θ)` and `q` are Hölder
+conjugate: their reciprocals add up to `(1 + θ) / 2 + 1 / q = 1`. -/
+theorem two_div_one_add_of_two_div_add_eq_one {q : ℝ≥0} {θ : ℝ} (hq : q ≠ 0) (hθ : 0 ≤ θ)
+    (h : 2 / (q : ℝ) + θ = 1) : HolderTriple (2 / ENNReal.ofReal (1 + θ)) q 1 := by
+  have h' : (1 + θ) / 2 + (q : ℝ)⁻¹ = 1 := by linear_combination h / 2
+  constructor
+  rw [ENNReal.inv_div (.inr ofNat_ne_top) (.inr two_ne_zero), inv_one,
+    ← ENNReal.toReal_eq_toReal_iff' (by simp [hq]) one_ne_top]
+  simpa [ENNReal.toReal_add, hq, ENNReal.toReal_ofReal (by linarith : 0 ≤ 1 + θ)] using h'
 
 end ENNReal.HolderTriple
 

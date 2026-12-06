@@ -55,6 +55,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
 * `ContinuousLinearMap.mem_ker_one_sub_iff`: `y` lies in the kernel of `1 - B` exactly when
   `B y = y`.
+* `RingHom.map_apply_map_comm`: for a ring homomorphism `F` from a commutative semiring into the
+  continuous linear endomorphisms, the operators `F r` and `F s` commute pointwise.
 -/
 
 public section
@@ -177,3 +179,17 @@ theorem flip_coeLMₛₗ_comp_apply (μ : M₁ →ₛₗ[σ₁₃] M₂ →SL[σ
   rw [flip_apply, comp_apply, ContinuousLinearMap.coeLMₛₗ_apply, ContinuousLinearMap.coe_coe]
 
 end LinearMap
+
+namespace RingHom
+
+variable {S R M : Type*} [CommSemiring S] [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
+  [Module R M] [ContinuousAdd M]
+
+/-- The operators `F r` and `F s` commute when `F` is a ring homomorphism from a commutative
+semiring into the continuous linear endomorphisms of `M`. -/
+theorem map_apply_map_comm (F : S →+* (M →L[R] M)) (r s : S) (x : M) :
+    F r (F s x) = F s (F r x) := by
+  simpa only [mul_apply_eq_comp] using
+    DFunLike.congr_fun ((Commute.all r s).map F).eq x
+
+end RingHom

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
@@ -39,6 +40,9 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingRight.exists_linearMap_apply_eq`: through a right-separating bilinear map,
   the linear functionals on a finite-dimensional subspace of the right space are pairings with
   vectors depending linearly on the functional.
+* `LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one`: through a left-separating
+  form over a field and a nontrivial additive character `ψ`, the characters `u ↦ ψ (B u w)`
+  separate the vectors of `V`.
 * `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
   variable, every vector expands in a dual basis of a finite basis.
 * `LinearMap.separatingLeft_of_isUnit_toMatrix₂`: for an injective `σ`, a form semilinear for `σ`
@@ -153,6 +157,17 @@ theorem SeparatingRight.exists_linearMap_apply_eq {K M N : Type*} [Field K] [Add
       simpa [β] using LinearMap.congr_fun hv x
   obtain ⟨ρ, hρ⟩ := β.exists_rightInverse_of_surjective (range_eq_top.mpr hβ)
   exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
+/-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`
+with `W` and separate the vectors of `V`, and let `ψ` be a nontrivial additive character of `K`.
+A vector `u` with `ψ (B u w) = 1` for every `w` is zero: otherwise `B u` is onto `K`, so it takes a
+value at which `ψ` is not `1`. -/
+theorem SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one {K V W M : Type*} [Field K]
+    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] [Monoid M]
+    {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {ψ : AddChar K M} (hψ : ψ ≠ 1) {u : V}
+    (hu : ∀ w, ψ (B u w) = 1) : u = 0 := by
+  refine hB u fun w ↦ by_contra fun hw ↦ hψ ?_
+  ext a
+  simpa [div_mul_cancel₀ a hw] using hu ((a / B u w) • w)
 
 section DualBasis
 

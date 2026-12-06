@@ -456,6 +456,15 @@ theorem mpullback_comp {f : M → M'} {g : M' → M''}
     mpullback I I'' (g ∘ f) ω = mpullback I I' f (mpullback I' I'' g ω) :=
   bundleMpullback_comp hf hg ω
 
+/-- The slice at `c` of the pullback of a form `θ` along a differentiable map `Φ : M × M' → M''` is
+the pullback of `θ` along the map `Φ (·, c)`. -/
+theorem mpullback_slice_mpullback {Φ : M × M' → M''} (hΦ : MDifferentiable (I.prod I') I'' Φ)
+    (θ : RoughForm I'' M'' F k) (c : M') :
+    mpullback I (I.prod I') (fun x ↦ (x, c)) (mpullback (I.prod I') I'' Φ θ) =
+      mpullback I I'' (fun x ↦ Φ (x, c)) θ :=
+  -- `fun x ↦ Φ (x, c)` is `Φ ∘ fun x ↦ (x, c)` by definition of composition.
+  (mpullback_comp (mdifferentiable_id.prodMk mdifferentiable_const) hΦ θ).symm
+
 /-- Pullback reverses composition with a differentiable map `g` that does not change where the
 inner map `f` is differentiable. At points where `f` is not differentiable, the pullbacks of a
 form of positive degree both vanish, as the derivative is taken to be zero there; for a form of

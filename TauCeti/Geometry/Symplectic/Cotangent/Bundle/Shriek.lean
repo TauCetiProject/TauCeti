@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Shriek.Relative
+public import TauCeti.AlgebraicTopology.Cohomology.Shriek.Sublevel
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
@@ -68,6 +69,14 @@ everywhere, so that `Ū` misses the zero section
 one-form without zeros, which exists on `S³`: the criterion's shriek condition is not confined to
 domains containing the zero section (Barraud, Damian, Humilière and Oancea, Proposition 5.13).
 
+For a smooth `F : T*M → ℝ` with regular value `c` and compact sublevel `Ū = {F ≤ c}`, the closure
+of the domain `U = {F < c}` bounded by the hypersurface `F⁻¹(c)`, the shriek map
+`π_{U!} : H_q(M; L) → H_{q'}(Ū, F⁻¹(c); L)` of the projection `Ū → M` is defined through Lefschetz
+duality of `Ū`, with `U` oriented by the symplectic form. If `φ : S → T*M` maps a closed oriented
+manifold of dimension `dim M` into `Ū` and `(π ∘ φ)_*[S] = k • [M]`, then its kernel is `k`-torsion
+(`TauCeti.CotangentBundle.zsmul_eq_zero_of_shriekIntoRel_sublevel_eq_zero`), Proposition 5.13 of
+Barraud, Damian, Humilière and Oancea for the domains of their Theorem 5.10.
+
 ## Main definitions
 
 * `TauCeti.CotangentBundle.openCodiscOrientation`: the symplectic orientation of the open unit
@@ -79,12 +88,15 @@ domains containing the zero section (Barraud, Damian, Humilière and Oancea, Pro
   projection `D*M → M` is bijective.
 * `TauCeti.CotangentBundle.bijective_subdomainShriek_shriekIntoRel_centeredCodiscMap`: the map
   `π_{U!}` of a codisc bundle centred at a one-form is bijective.
+* `TauCeti.CotangentBundle.zsmul_eq_zero_of_shriekIntoRel_sublevel_eq_zero`: the kernel of the map
+  `π_{U!}` of a domain bounded by a regular level is annihilated by the degree `k` of `π ∘ φ`, so it
+  is torsion when `k ≠ 0`.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, Proposition 5.9 and its proof, and
-  Proposition 5.13.
+  Applications to cotangent bundles*, arXiv:2404.07953, Proposition 5.9 and its proof,
+  Proposition 5.13, and Theorem 5.10.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.3, Theorem 3.43 (Lefschetz duality), and Section 4.D (the Thom isomorphism).
 -/
@@ -218,6 +230,45 @@ theorem bijective_subdomainShriek_shriekIntoRel_centeredCodiscMap [CompactSpace 
     (o.comap (isOpenEmbedding_centeredOpenCodiscMap hσ hc hσc)) L hq hq'
 
 end Centered
+
+/-! ### The shriek map of a regular sublevel -/
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] in
+/-- **The kernel of `π_{U!}` for a domain bounded by a regular level is `k`-torsion**
+(Barraud–Damian–Humilière–Oancea, Proposition 5.13). Let `M` be a closed oriented manifold of
+dimension `n` and `F : T*M → ℝ` smooth, with regular value `c` and compact sublevel
+`Ū = {F ≤ c}`, the closure of the domain `U = {F < c}` bounded by the hypersurface `F⁻¹(c)`.
+Orient `U` by the canonical symplectic form of `T*M`. Let `φ : S → T*M` be a continuous map from a
+closed oriented `n`-manifold with `F ≤ c` on `φ(S)` and `(π ∘ φ)_*[S] = k • [M]`, for the
+projection `π : T*M → M`. Then every class `y ∈ H_q(M; L)` killed by the shriek map
+`π_{U!} : H_q(M; L) → H_{q'}(Ū, F⁻¹(c); L)` of the projection `Ū → M` satisfies `k • y = 0`. -/
+theorem zsmul_eq_zero_of_shriekIntoRel_sublevel_eq_zero [CompactSpace M] {n d : ℕ}
+    (oM : HomologicalOrientation M E n) (hn : finrank ℝ E = n)
+    (hd : finrank ℝ (E × (E →L[ℝ] ℝ)) = d + 1) {F : CotangentBundle 𝓘(ℝ, E) M → ℝ}
+    (hF : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) ∞ F) {c : ℝ}
+    [CompactSpace {z | F z ≤ c}] (hc : IsRegularValue (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) F c)
+    {U : TopologicalSpace.Opens (CotangentBundle 𝓘(ℝ, E) M)} (hU : ∀ z, z ∈ U ↔ F z < c)
+    {S H : Type} [TopologicalSpace S] [T2Space S] [CompactSpace S] [NormedAddCommGroup H]
+    [NormedSpace ℝ H] [FiniteDimensional ℝ H] [ChartedSpace H S]
+    (oS : HomologicalOrientation S H n) (hl : finrank ℝ H = n) (L : ModuleCat.{0} ℤ)
+    {p q q' : ℕ} (φ : C(S, CotangentBundle 𝓘(ℝ, E) M)) (hφ : ∀ s, F (φ s) ≤ c)
+    (hq : p + q = n) (hq' : p + q' = d + 1) {k : ℤ}
+    (hk : oS.mapFundamentalClass hl
+        ((⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ :
+          C(CotangentBundle 𝓘(ℝ, E) M, M)).comp φ) = k • oM.fundamentalClass hn)
+    {y : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).obj
+      (TopCat.of M)}
+    (hy : ((((isSymplectic_symplecticForm (I := 𝓘(ℝ, E)) (M := M)).isNondegenerate.orientation
+        hd).toHomologicalOrientation hd).comap U.isOpenEmbedding').shriekIntoRel hd
+      (.inclusion (fun z hz ↦ ((hU z).1 hz).le) (U.isOpen.preimage continuous_subtypeVal))
+      (range_inclusion_eq_compl_range_levelInclusion hU _)
+      (isCollared_levelInclusion_of_compactSpace hF hc) oM hn L
+      ((⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ :
+        C(CotangentBundle 𝓘(ℝ, E) M, M)).restrict {z | F z ≤ c}) hq hq' y = 0) :
+    k • y = 0 :=
+  HomologicalOrientation.zsmul_eq_zero_of_shriekIntoRel_sublevel_eq_zero hF hc hU _ hd hd oM hn
+    oS hl L _ φ hφ hq hq' hk hy
 
 end CotangentBundle
 

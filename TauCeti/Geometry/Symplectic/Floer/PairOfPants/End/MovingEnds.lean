@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -49,8 +50,13 @@ nondegenerate. This applies to the limits of compactness arguments, which are on
 off their bubbling points. The same convergence along the input and output ends of a sphere with
 moving input ends is in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed`.
 
-The Floer cylinders that break off along the ends between a sequence of solutions and its limit
-are not treated here.
+**Floer half-cylinders along an end.** Read through `A` and the positive end chart `φ'_q`, a `Cⁿ`
+solution `u` on `U` of energy at most `E` is, beyond `T`, a `Cⁿ` Floer half-cylinder of period one
+in `t` for the end Hamiltonian `H'_q(t) dt` and the end structures, with energy at most `E` over
+every half-strip `[b, ∞) × [0, 1)`, `b > T`. This is the form in which the Floer cylinders that
+break off along the ends of a sequence of solutions are found
+(`TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`), as for the associativity family in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Breaking`.
 
 ## Main results
 
@@ -68,6 +74,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   and `C³` regularity of the end data and nondegeneracy of the orbits, the end loops of a solution
   along an end read through an affine map converge along the whole end to a single `1`-periodic
   orbit.
+* `contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`: an end of a
+  solution of finite energy, read through an affine map and the positive end chart, is a Floer
+  half-cylinder with cylindrical data and energy at most that of the solution.
 
 ## References
 
@@ -338,6 +347,69 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer
 
 /-! ### Convergence along the whole end -/
 
+omit [FiniteDimensional ℝ E] [CompactSpace M] in
+/-- The end of `q` read through an affine map `A(w) = c + a w` and the positive end chart, under the
+hypotheses of `contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`
+and of `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart_atTop`.
+Beyond `T`, `u ∘ A ∘ φ'_q` is `Cⁿ` and solves the half-cylinder equation for the end Hamiltonian
+`H'_q(t) dt` and the structures `J_q(t)`, and its energy over `(T, ∞) × [0, 1]` is at most the
+energy of `u` over `U`. -/
+private theorem floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
+    {T : ℝ}
+    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
+    {n : WithTop ℕ∞} (hn : 1 ≤ n) {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJq : ∀ s t x, T ≤ s → J (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))) x =
+      Jq t x)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q)
+        (Ioi T ×ˢ univ) ∧
+      (∀ z, T < z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq z.2 (((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z).toLinearMap) ∧
+      ∫⁻ z in Ioi T ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2)
+        ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z) ≤
+          ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+            (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z) := by
+  set A := realChart fun w ↦ c + a * w
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  obtain ⟨hmaps, hd, hcomp⟩ :=
+    mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul ha hHd hKH hU hUq hn hu
+  refine ⟨hcomp.comp (contDiff_positiveEndChart q n).contMDiff.contMDiffOn
+    fun z hz ↦ positiveEndChart_mem_endRegion q hz.1, fun z hz ↦ ?_, ?_⟩
+  · -- Read through `A`, `u` solves the Floer equation for the datum read through `A` on the end,
+    -- and read through the positive end chart, the half-cylinder equation.
+    have hmem := positiveEndChart_mem_endRegion q hz
+    obtain ⟨hvz, hK1, hKI⟩ := hd _ (mem_image_of_mem _ hmem)
+    have hsymm := TauCeti.Complex.equivRealProdCLM_symm_realChart (fun w ↦ c + a * w)
+      (positiveEndChart q z)
+    have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd hz.le
+      ((hcomp.contMDiffAt ((isOpen_endRegion q T).mem_nhds hmem)).mdifferentiableAt hn0)
+      (isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul hvz
+        (by simpa only [hsymm] using hK1) (by simpa only [hsymm] using hKI) (hfl _ (hmaps hmem)))
+    have hJz : J (A (positiveEndChart q z)) = Jq z.2 := funext fun x ↦ by
+      simpa only [Prod.mk.eta] using hJq z.1 z.2 x hz.le
+    rwa [hJz] at h
+  · -- The energy of the reading is at most that of `u` on the image of the end, inside `U`.
+    exact (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen q hKH hH hHd
+      (isOpen_endRegion q T) (hcomp.mdifferentiableOn hn0) le_rfl
+      fun ζ hζ ↦ positiveEndChart_mem_endRegion q hζ).trans
+      ((setLIntegral_floerEnergyDensity_comp_realChart_add_mul ha
+        (isOpen_endRegion q T).measurableSet hd).le.trans
+        (lintegral_mono_set hmaps.image_subset))
+
 omit [CompactSpace M] in
 /-- The end of `q` read through an affine map `A(w) = c + a w` and the positive end chart, under the
 hypotheses of `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart_atTop`.
@@ -381,37 +453,23 @@ private theorem halfCylinder_realChart_add_mul_positiveEndChart [I.Boundaryless]
       ∫⁻ z in Ioi T ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2)
         ((v ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z) ≠ ⊤ := by
-  set A := realChart fun w ↦ c + a * w
   have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by norm_num)
-  obtain ⟨hκ, hcomp, hfl', hEU⟩ :=
+  obtain ⟨hκ, -, -, -⟩ :=
     endData_realChart_add_mul hω ha hKH (hHs.of_le (by norm_num)) hU hUq hv hJq hJc hfl hE
-  have hmem (z : ℝ × ℝ) (hz : z ∈ Ioi T ×ˢ (univ : Set ℝ)) :
-      positiveEndChart q z ∈ endRegion q T :=
-    positiveEndChart_mem_endRegion q hz.1
-  -- On the end the reading solves the half-cylinder equation for `H'_q(t) dt` and `J_q(t)`.
-  have hufl (z : ℝ × ℝ) (hz : z ∈ Ioi T ×ˢ (univ : Set ℝ)) :
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (Jq z.2 ((v ∘ A) (positiveEndChart q z)))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-          ((v ∘ A) ∘ positiveEndChart q) z).toLinearMap := by
-    have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd
-      (mem_Ioi.1 hz.1).le ((hcomp.contMDiffAt ((isOpen_endRegion q T).mem_nhds (hmem z hz))
-        ).mdifferentiableAt one_ne_zero) (hfl' _ (hmem z hz))
-    have hJz : J (A (positiveEndChart q z)) = Jq z.2 := funext fun x ↦ by
-      simpa only [Prod.mk.eta] using hJq z.1 z.2 x (mem_Ioi.1 hz.1).le
-    rwa [hJz] at h
+  -- On the end the reading is `C¹` and solves the half-cylinder equation for `H'_q(t) dt` and
+  -- `J_q(t)`, with energy at most that of `v`.
+  obtain ⟨hucomp, hufl, hlin⟩ := floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart ha
+    hKH hH hHd hU hUq le_rfl hv hJq hfl
   -- Its data `H'_q(t) dt` and `J_q(t)` are `C³` in the charts, so by elliptic regularity it is
   -- `C³`.
   refine ⟨hκ, ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_Ioi.prod isOpen_univ)
       (fun α ↦ (hJqs α).mono (prod_mono (subset_univ _) subset_rfl))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 3) hHs _)
-      (hcomp.comp (contDiff_positiveEndChart q 1).contMDiff.contMDiffOn hmem) hufl,
-    fun _ _ t ↦ by simp only [comp_apply, positiveEndChart_add_one], hufl, ?_⟩
-  exact ne_top_of_le_ne_top hEU (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen
-    q hKH hH hHd (isOpen_endRegion q T) (hcomp.mdifferentiableOn one_ne_zero) le_rfl
-    fun ζ hζ ↦ positiveEndChart_mem_endRegion q hζ)
+      hucomp fun z hz ↦ hufl z hz.1,
+    fun _ _ t ↦ by simp only [comp_apply, positiveEndChart_add_one], fun z hz ↦ hufl z hz.1,
+    ne_top_of_le_ne_top hE hlin⟩
 
 /-- **An end read through an affine map converges to a nondegenerate orbit along the whole end.**
 Let `ω` be a nondegenerate two-form on a closed boundaryless manifold `M`. Let `A(w) = c + a w`,
@@ -477,5 +535,80 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
     mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart (σ := id) (B := univ)
       hx (fun _ ↦ mem_univ _) hconv hpt
   exact ⟨_, hy, hconv', hpt'⟩
+
+/-! ### Floer half-cylinders along an end -/
+
+omit [CompactSpace M] in
+/-- **An end read through an affine map is a Floer half-cylinder.** Let `A(w) = c + a w`, `a ≠ 0`,
+let the datum `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T` on the end of `q`, for a period-one
+`C²` Hamiltonian `H_q`, and let `A` send the part `s > T` of the positive end chart `φ'_q` of `q`
+into an open set `U`. Let `u` be a `Cⁿ` solution, `n ≥ 1`, of the Floer equation for `K` and `J` on
+`U`, of energy at most `E ≥ 0` there, and on the end read through `A` let `J` be a structure
+`J_q(t, x)` beyond `T`, tamed by `ω`. Then `u ∘ A ∘ φ'_q` is `Cⁿ` on `s > T` and of period one in
+`t`, and for every `b > T` it solves the Floer equation for the end Hamiltonian `H'_q(t) dt` and the
+structures `J_q(t)` on `s ≥ b`, with integrable energy density over the half-strip
+`[b, ∞) × [0, 1)` and energy at most `E` there. -/
+theorem contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
+    (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
+    {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
+    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (H q)))
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
+    {n : WithTop ℕ∞} (hn : 1 ≤ n) {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJq : ∀ s t x, T ≤ s → J (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))) x =
+      Jq t x)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x))
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    {E : ℝ} (hE0 : 0 ≤ E)
+    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E)
+    {b : ℝ} (hb : T < b) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q)
+        (Ioi T ×ˢ univ) ∧
+      (∀ s t, ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) (s, t + 1) =
+        ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) (s, t)) ∧
+      (∀ z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq z.2 (((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q)) (Ici b ×ˢ Ico 0 1) ∧
+      ∫ z in Ici b ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2)
+        ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z ≤ E := by
+  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
+    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by norm_num)
+  obtain ⟨hucomp, hufl, hlin⟩ := floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart ha
+    hKH hH hHd hU hUq hn hu hJq hfl
+  -- The density is continuous, since the Hamiltonian vector fields of `0` and of `H'_q(t)` are, and
+  -- nonnegative beyond `T`, so the energy bound over `(T, ∞) × (0, 1)` makes it integrable there.
+  have hS : IsOpen (Ioi T ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
+  have hX {F : ℝ × ℝ → M → ℝ} (hF : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2 (uncurry F)) :
+      ContinuousOn (fun p : (ℝ × ℝ) × M ↦
+        (⟨p.2, ω.hamiltonianVectorField (F p.1) p.2⟩ : TangentBundle I M))
+        ((Ioi T ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ) :=
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp) hF).continuous.continuousOn
+  obtain ⟨hint, hle⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_le hS subset_rfl
+    ((hucomp.of_le hn).mono (prod_mono subset_rfl (subset_univ _))) (hX contMDiff_const)
+    (hX ((contMDiff_uncurry_positiveEndHamiltonian hHs).comp
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)))
+    (fun z hz ↦ floerEnergyDensity_nonneg hω (hJt _ _) (hufl z hz.1)) hE0
+    ((lintegral_mono_set (prod_mono subset_rfl Ioo_subset_Icc_self)).trans (hlin.trans hE))
+  -- Up to a null set, `(T, ∞) × (0, 1)` is `(T, ∞) × [0, 1)`, which contains `[b, ∞) × [0, 1)`.
+  have hae : Ioi T ×ˢ Ioo (0 : ℝ) 1 =ᵐ[volume] Ioi T ×ˢ Ico (0 : ℝ) 1 :=
+    Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico
+  obtain ⟨hint', hle'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω (J := fun z ↦ Jq z.2)
+    (fun _ _ ↦ hJt _ _) measurableSet_Ioi (Ici_subset_Ioi.2 hb) (fun z hz ↦ hufl z hz)
+    ((integrableOn_congr_set_ae hae).1 hint) ((setIntegral_congr_set hae).symm.trans_le hle)
+  exact ⟨hucomp, fun _ _ ↦ by simp only [comp_apply, positiveEndChart_add_one],
+    fun z hz ↦ hufl z (hb.trans_le hz), hint', hle'⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

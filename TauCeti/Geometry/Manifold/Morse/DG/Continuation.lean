@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
-public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
+public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Path
 
 /-!
@@ -83,6 +83,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   is multiplicative along the composition maps.
 * `morseContinuationCocycle_ν`: the entries of the continuation cocycle are the push-forwards of
   the chains of the continuation chain system.
+* `dgMorseComplexContinuationHom_naturality`: the continuation map of DG Morse complexes along `φ`
+  is natural in the coefficients.
 
 ## References
 
@@ -315,6 +317,25 @@ theorem dgMorseComplexContinuationHom_def
       (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁
         T).continuationHom 𝓕.isDGRightModule :=
   (rfl)
+
+/-- **The continuation map of DG Morse complexes along `φ` is natural in the coefficients**: for a
+morphism `ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, it commutes with the morphisms of DG Morse
+complexes induced by `ψ` for `θ ∘ φ` and for `θ`. -/
+@[reassoc]
+theorem dgMorseComplexContinuationHom_naturality
+    (T : ContinuationChainSystem
+      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
+    {𝓕 𝓖 : DGLocalSystem Y y₀ R} (ψ : 𝓕 ⟶ 𝓖) :
+    (hX₀.dgMorseComplexFunctor (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀).map ψ ≫
+      hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T 𝓖 =
+    hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T 𝓕 ≫
+      (hX₁.dgMorseComplexFunctor hf₁ hdense₁ hθ₁ hc₁ S₁).map ψ := by
+  rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexContinuationHom_def,
+    dgMorseComplexContinuationHom_def]
+  exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
 
 end Complex
 

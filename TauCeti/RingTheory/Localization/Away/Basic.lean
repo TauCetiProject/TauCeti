@@ -560,6 +560,12 @@ theorem map_mk' (a : A) (s : Submonoid.powers t) :
       mk' Q (f a) ⟨f s, Submonoid.map_powers f t ▸ Submonoid.mem_map_of_mem f s.property⟩ :=
   IsLocalization.map_mk' _ _ _
 
+/-- `IsLocalization.Away.map` agrees with `IsLocalization.map` along `Submonoid.le_comap_map`. -/
+theorem map_eq_map (z : S) :
+    map S Q f t z = IsLocalization.map Q f ((Submonoid.powers t).le_comap_map (f := f)) z :=
+  RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers t) (RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, map_eq, IsLocalization.map_eq])) z
+
 end Map
 
 variable {A B : Type*} [CommSemiring A] [CommRing B] [Algebra A B]
@@ -696,6 +702,19 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
     awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) x) =
       algebraMap S (Localization.Away (n : S)) (f x) :=
   IsLocalization.map_eq _ x
+
+@[simp]
+theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    awayNatCastMap n f (IsLocalization.Away.invSelf (S := Localization.Away (n : R)) (n : R)) =
+      IsLocalization.Away.invSelf (n : S) := by
+  apply (IsLocalization.Away.algebraMap_isUnit
+    (S := Localization.Away (n : S)) (n : S)).mul_left_cancel
+  rw [IsLocalization.Away.mul_invSelf]
+  have h : algebraMap S (Localization.Away (n : S)) (n : S) =
+      awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) (n : R)) := by
+    simp
+  rw [h, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
 
 theorem awayNatCastMap_mk' {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) (x : R) (y : Submonoid.powers (n : R)) :
