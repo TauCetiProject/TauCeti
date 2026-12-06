@@ -208,6 +208,13 @@ def cechTotalSpectralObjectAbutmentIso {ν : Type w} (W : ν → C) (n : ℤ) :
       ((cechTotalComplexFunctor W).obj (Φ.obj ⊤)).homology n :=
   CochainComplex.spectralObjectHBotIso _ ((cechTotalComplexFunctor W).map_isZero hΦ) ⊤ n
 
+/-- The identification of the abutment with total Čech cohomology is
+`CochainComplex.spectralObjectHBotIso`, so its lemmas apply to it. -/
+lemma cechTotalSpectralObjectAbutmentIso_def {ν : Type w} (W : ν → C) (n : ℤ) :
+    cechTotalSpectralObjectAbutmentIso hΦ W n =
+      CochainComplex.spectralObjectHBotIso _ ((cechTotalComplexFunctor W).map_isZero hΦ) ⊤ n :=
+  (rfl)
+
 /-- The identification of the abutments with total Čech cohomology intertwines the morphism of
 spectral objects induced by a morphism of families with the refinement map on total Čech
 cohomology of `Φ.obj ⊤`. -/

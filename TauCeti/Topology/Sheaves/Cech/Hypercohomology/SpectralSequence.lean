@@ -28,9 +28,10 @@ covers of these fixed-cover spectral sequences, taken page by page: every page f
 these colimits (`CategoryTheory.SpectralSequence.preservesColimitsOfShape_pageFunctor`). This
 needs exact colimits of the shape of the directed preorder of covers, as in categories of modules,
 where filtered colimits are exact. On a fixed cover, the first page (numbered `2` in Mathlib's
-indexing) is the cohomology of the graded pieces of the filtration
-(`CochainComplex.spectralSequenceFirstPageXIso`), and the abutment is the total Čech cohomology
-of the piece at `⊤` of the filtration, which is `P`
+indexing) is the cohomology of the mapping cone of the transition map of the filtered total
+complexes (`CochainComplex.spectralSequenceFirstPageXIso`); when that map is a monomorphism, this
+is the cohomology of the graded piece (`CochainComplex.spectralSequenceFirstPageXIsoCokernel`).
+The abutment is the total Čech cohomology of the piece at `⊤` of the filtration, which is `P`
 (`TauCeti.CategoryTheory.cechTotalSpectralObjectAbutmentIso`, with
 `TauCeti.CategoryTheory.isZero_presheafStupidFiltration_obj_bot`), compatibly with refinements.
 
