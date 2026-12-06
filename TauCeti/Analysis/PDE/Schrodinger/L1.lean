@@ -134,11 +134,13 @@ private theorem schrodingerPropagatorL1Aux_ae_eq (t : ℝ) (f : Lp F 1 (volume :
 
 variable (F) in
 /-- **The Schrödinger propagator from `L¹` to `L^∞`**: convolution with the kernel
-`K_t(x) = (4πit)^(-n/2) exp(i ‖x‖² / (4t))`, `f ↦ (x ↦ ∫ K_t(x - y) f(y) dy)`. For `t ≠ 0` this is
+`K_t(x) = (4πit)^(-n/2) exp(i ‖x‖² / (4t))`, `f ↦ (x ↦ ∫ K_t(x - y) f(y) dy)`, of norm at most
+`(4π|t|)^(-n/2)` (`TauCeti.norm_schrodingerPropagatorL1_le`). For `t ≠ 0` and complete `F` this is
 the propagator `S(t) = exp(itΔ)` on `L¹`
-(`TemperedDistribution.schrodingerPropagator_toTemperedDistribution_eq_schrodingerPropagatorL1`), of
-norm at most `(4π|t|)^(-n/2)` (`TauCeti.norm_schrodingerPropagatorL1_le`). At `t = 0`, where the
-propagator is the identity and has no such extension, it is a junk value. -/
+(`TemperedDistribution.schrodingerPropagator_toTemperedDistribution_eq_schrodingerPropagatorL1`). At
+`t = 0`, where the propagator is the identity and has no such extension, it is a junk value. It is
+also zero for incomplete `F`, where every Bochner integral vanishes, as `MeasureTheory.convolution`
+does. -/
 def schrodingerPropagatorL1 (t : ℝ) :
     Lp F 1 (volume : Measure E) →L[ℂ] Lp F ∞ (volume : Measure E) :=
   (schrodingerPropagatorL1Aux t).mkContinuous ((4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2))
