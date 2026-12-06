@@ -36,6 +36,11 @@ uniqueness also separates forward integral curves that start on the boundary and
 interior at once: two such curves meet only at equal times, and then they start at the same
 point (`IsMIntegralCurveOn.eq_and_apply_zero_eq_of_apply_eq`).
 
+Comparing with constant curves, a curve on a preconnected parameter set whose velocity vanishes
+whenever it lies in an open set `U` stays at the point where it first meets `U`
+(`IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero`). This is how a Hamiltonian chord is shown
+to stay out of a region on which its Hamiltonian vector fields vanish.
+
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 9.
@@ -206,3 +211,51 @@ theorem eq_and_apply_zero_eq_of_apply_eq [T2Space M]
       (hγi _ ⟨sub_pos.2 hba, sub_le_self _ hb⟩) hδ0)
 
 end IsMIntegralCurveOn
+
+section Constant
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {γ : ℝ → M} {s : Set ℝ} {t₀ : ℝ}
+
+/-- **A curve is constant while its velocity vanishes in an open set.** Let `γ` be continuous on
+a preconnected real parameter set `s`, and let `U` be an open subset of `M`. Suppose that at every
+time of `s` at which `γ` lies in `U`, its velocity within `s` is zero. If `γ` lies in `U` at some
+time `t₀ ∈ s`, then `γ` stays at `γ t₀` throughout `s`. The times may be endpoints of `s`, and
+the curve may meet the boundary of `M`. -/
+theorem IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero [T2Space M] {U : Set M} {t : ℝ}
+    (hs : IsPreconnected s) (hU : IsOpen U) (hγc : ContinuousOn γ s)
+    (hγ : ∀ t ∈ s, γ t ∈ U → HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ s t 0)
+    (ht₀ : t₀ ∈ s) (hU₀ : γ t₀ ∈ U) (ht : t ∈ s) : γ t = γ t₀ := by
+  let : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
+  -- The set of times at which `γ` is at `γ t₀` is open in `s`: near such a time `γ` stays in
+  -- `U`, so on an interval around it, it is an integral curve of the zero field, like the
+  -- constant curve.
+  have hopen : IsOpen {t : s | γ t = γ t₀} := by
+    rw [isOpen_iff_mem_nhds]
+    rintro ⟨t, hts⟩ (htt : γ t = γ t₀)
+    obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhdsWithin_iff.1
+      ((hγc t hts).preimage_mem_nhdsWithin (hU.mem_nhds (htt ▸ hU₀)))
+    have hs' : IsPreconnected (Metric.ball t ε ∩ s) := by
+      rw [Real.ball_eq_Ioo]
+      exact (ordConnected_Ioo.inter (isPreconnected_iff_ordConnected.1 hs)).isPreconnected
+    have hγ' : IsMIntegralCurveOn γ (fun x ↦ (0 : TangentSpace I x)) (Metric.ball t ε ∩ s) :=
+      fun t' ht' ↦ by
+        rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+          ContinuousLinearMap.toSpanSingleton_zero]
+        exact (hγ t' ht'.2 (hεU ht')).mono inter_subset_right
+    have heq := hγ'.eqOn_of_isPreconnected
+      ((isMIntegralCurve_const (x := γ t) rfl).isMIntegralCurveOn _) hs'
+      ⟨Metric.mem_ball_self hε, hts⟩ (fun _ _ ↦ (contMDiff_zeroSection ℝ (TangentSpace I)) _)
+      rfl
+    have hmem : {t' | γ t' = γ t₀} ∈ 𝓝[s] t := by
+      filter_upwards [inter_mem_nhdsWithin s (Metric.ball_mem_nhds t hε)] with t' ht'
+      rw [heq ⟨ht'.2, ht'.1⟩, htt]
+    rw [nhds_subtype_eq_comap_nhdsWithin]
+    exact Filter.preimage_mem_comap hmem
+  have hall := IsClopen.eq_univ (s := {t : s | γ t = γ t₀})
+    ⟨isClosed_eq hγc.domRestrict continuous_const, hopen⟩ ⟨⟨t₀, ht₀⟩, rfl⟩
+  exact (Set.eq_univ_iff_forall.mp hall ⟨t, ht⟩ :)
+
+end Constant
