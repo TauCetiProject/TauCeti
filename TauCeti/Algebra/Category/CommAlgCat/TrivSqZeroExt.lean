@@ -192,13 +192,23 @@ lemma dualNumberBaseChange_eq_sqZeroExtMapₛₗ (φ : A ⟶ A') :
     dualNumberBaseChange φ = sqZeroExtMapₛₗ φ φ.hom.toRingHom.toSemilinearMap :=
   CommAlgCat.hom_ext (AlgHom.dualNumberMap_eq_trivSqZeroExtMapAlgHom φ.hom)
 
+/-- The diagonal `φ`-semilinear map `A × A →ₛₗ[φ] A' × A'` acting as `φ` on both coordinates. -/
+def dualNumber₂BaseChangeLinearMap (φ : A ⟶ A') :
+    A × A →ₛₗ[φ.hom.toRingHom] A' × A' where
+  toFun := Prod.map φ.hom φ.hom
+  map_add' _ _ := by ext <;> simp
+  map_smul' _ _ := by ext <;> simp
+
+/-- `dualNumber₂BaseChangeLinearMap φ` applies `φ.hom` to each coordinate. -/
+@[simp]
+lemma dualNumber₂BaseChangeLinearMap_apply (φ : A ⟶ A') (m : A × A) :
+    dualNumber₂BaseChangeLinearMap φ m = (φ.hom m.1, φ.hom m.2) :=
+  (rfl)
+
 /-- The morphism `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]` induced by `φ : A ⟶ A'`. -/
 noncomputable abbrev dualNumber₂BaseChange (φ : A ⟶ A') :
     sqZeroExt A (A × A) ⟶ sqZeroExt A' (A' × A') :=
-  sqZeroExtMapₛₗ φ
-    { toFun := Prod.map φ.hom φ.hom
-      map_add' _ _ := by ext <;> simp
-      map_smul' _ _ := by ext <;> simp }
+  sqZeroExtMapₛₗ φ (dualNumber₂BaseChangeLinearMap φ)
 
 /-- Base change of dual numbers along the identity is the identity. -/
 @[simp]
@@ -236,14 +246,16 @@ lemma sqZeroExtMap_linearMapFst_dualNumberBaseChange (φ : A ⟶ A') :
     sqZeroExtMap (LinearMap.fst A A A) ≫ dualNumberBaseChange φ =
       dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.fst A' A' A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ rfl
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
 /-- Base change commutes with the second projection `A[ε₁, ε₂] → A[ε]`. -/
 lemma sqZeroExtMap_linearMapSnd_dualNumberBaseChange (φ : A ⟶ A') :
     sqZeroExtMap (LinearMap.snd A A A) ≫ dualNumberBaseChange φ =
       dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.snd A' A' A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ rfl
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
 /-- Base change commutes with the fold map `A[ε₁, ε₂] → A[ε]`, `εᵢ ↦ ε`. -/
 lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
@@ -252,11 +264,8 @@ lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
       dualNumber₂BaseChange φ ≫
         sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A' × A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ by
-    rw [RingHom.coe_toSemilinearMap]
-    simp only [LinearMap.coprod_apply, LinearMap.id_apply, map_add]
-    -- Evaluates the anonymous `LinearMap` `{ toFun := Prod.map φ.hom φ.hom, .. }` on `m`.
-    rfl
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
 variable (R) in
 /-- The dual-number functor `A ↦ A[ε]` on commutative `R`-algebras. Exposed so that its values
