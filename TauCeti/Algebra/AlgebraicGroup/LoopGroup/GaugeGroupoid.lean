@@ -230,9 +230,10 @@ noncomputable def gaugeGroupoidHomFaithfullyFlatDescentEquiv
       (relativeLaurentSeriesDerivation_mapAlgHom _)).map f, by
       rw [Derivation.GaugeGroupoid.gauge_map, ← coe_loopFaithfullyFlatDescentMulEquiv_apply]
       exact SetLike.coe_mem _⟩)
-    ⟨fun f f' h => Derivation.GaugeGroupoid.hom_ext <| AlgHom.mapValue_injective hinj <| by
-        simpa only [Derivation.GaugeGroupoid.gauge_map] using
-          congr_arg (fun f => Derivation.GaugeGroupoid.gauge f.val) h,
+    ⟨fun f f' h =>
+        haveI := Derivation.GaugeGroupoid.faithful_map (H := H) φ _
+          (relativeLaurentSeriesDerivation_mapAlgHom _) hinj
+        Functor.map_injective _ (congr_arg Subtype.val h),
       fun ⟨f, hf⟩ => by
         obtain ⟨g, hg⟩ := (loopFaithfullyFlatDescentMulEquiv k ℤ R S).surjective ⟨_, hf⟩
         obtain ⟨f₀, -, hf₀⟩ := Derivation.GaugeGroupoid.exists_gauge_eq_and_map_map_eq

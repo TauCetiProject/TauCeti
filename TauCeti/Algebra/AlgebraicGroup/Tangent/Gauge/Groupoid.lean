@@ -232,6 +232,14 @@ theorem map_obj_objEquiv (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
   letI := D'.pointGaugeMulAction (H := H)
   ActionCategory.map_obj _ _ A
 
+/-- Base change sends the connection of `X` to `φ` composed with it. -/
+@[simp]
+theorem objEquiv_symm_map_obj (X : D.GaugeGroupoid H) :
+    (objEquiv D').symm ((map φ D' hφ).obj X) = mapValue φ ((objEquiv D).symm X) :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D'.pointGaugeMulAction (H := H)
+  ActionCategory.back_map_obj _ _ X
+
 /-- Base change sends the gauge transformation `g` to `φ ∘ g`. -/
 @[simp]
 theorem gauge_map {a b : D.GaugeGroupoid H} (f : a ⟶ b) :
@@ -285,11 +293,8 @@ theorem exists_gauge_eq_and_map_map_eq {ι : Type*} {C : ι → Type*} [∀ i, C
   have hA : D.pointGauge g A = A' := by
     refine eq_of_forall_mapValue_eq φ hφinj fun i => ?_
     have h := pointGauge_gauge (f i)
-    have hobj : ∀ A₀ : Derivation R H (Bialgebra.CounitAlgebra R H B),
-        (objEquiv (D' i)).symm ((map (φ i) (D' i) (hφ i)).obj (objEquiv D A₀)) =
-          mapValue (φ i) A₀ := fun A₀ => by
-      rw [map_obj_objEquiv, Equiv.symm_apply_apply]
-    rw [hobj, hobj, ← hg i] at h
+    rw [objEquiv_symm_map_obj, objEquiv_symm_map_obj, Equiv.symm_apply_apply,
+      Equiv.symm_apply_apply, ← hg i] at h
     rw [mapValue_pointGauge D (φ i) (D' i) (hφ i), h]
   exact ⟨homMk g hA, gauge_homMk g hA, fun i => hom_ext (by rw [gauge_map, gauge_homMk, hg i])⟩
 
