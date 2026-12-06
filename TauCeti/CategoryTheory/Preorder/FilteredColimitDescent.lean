@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import Mathlib.Order.Preorder.Chain
 import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 import Mathlib.CategoryTheory.Limits.Types.Filtered
+import TauCeti.CategoryTheory.Filtered.Basic
 import TauCeti.Order.Zorn
 
 /-!
@@ -28,7 +29,6 @@ in `Type v`, in any concrete category whose forgetful functor preserves filtered
 
 ## Main results
 
-* `CategoryTheory.isFiltered_of_isChain`: a nonempty chain in a preorder is a filtered category.
 * `CategoryTheory.Functor.induction_of_cocone`: downward induction along cocones for a predicate
   on elements of `F : α ⥤ Type v`.
 * `CategoryTheory.NatTrans.injective_app_of_isColimit_of_forall_gt`,
@@ -59,13 +59,6 @@ open CategoryTheory Limits ConcreteCategory
 universe u v w w'
 
 namespace CategoryTheory
-
-/-- A nonempty chain in a preorder is a filtered category. -/
-theorem isFiltered_of_isChain {α : Type u} [Preorder α] {c : Set α}
-    (h_chain : IsChain (· ≤ ·) c) (hne : c.Nonempty) : IsFiltered c :=
-  have : IsDirectedOrder c := ⟨h_chain.directed⟩
-  have : Nonempty c := hne.to_subtype
-  inferInstance
 
 namespace Functor
 
