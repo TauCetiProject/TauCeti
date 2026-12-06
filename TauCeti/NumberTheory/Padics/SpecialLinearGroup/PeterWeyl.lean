@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
-import Mathlib.NumberTheory.Padics.ProperSpace
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.SymmetricPower
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixCoefficient
-import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -43,11 +44,15 @@ irreducibility of `W_k = ⨂ᵢ Sym^{kᵢ}(K²)` on open subgroups of `SL₂(ℤ
 
 ## Main definitions
 
+* `TauCeti.symPowerMatrix`: the integral form `H →* Matrix _ _ ℤ_p` of the action, the Kronecker
+  product of the matrices of `Sym^{kᵢ}(hᵢ)` on `Sym^{kᵢ}(ℤ_pⁿ)`.
 * `TauCeti.symPowerIwasawaAlgHom`: the `K`-algebra homomorphism
   `K ⊗_{ℤ_p} ℤ_p[[H]] → End_K(⨂ᵢ Sym^{kᵢ}(Kⁿ))` extending the action of `H ≤ SL_n(ℤ_p)^ι`.
 
 ## Main results
 
+* `TauCeti.toMatrix_symPowerIwasawaAlgHom_one_tmul`: `μ ∈ ℤ_p[[H]]` acts by the image in `K` of
+  the continuous extension of `symPowerMatrix`, evaluated at `μ`.
 * `TauCeti.symPowerIwasawaAlgHom_one_tmul_of`: each `h ∈ H` acts by `⨂ᵢ Sym^{kᵢ}(hᵢ)`.
 * `TauCeti.symPowerIwasawaAlgHom_surjective`: for `n = 2`, open `H` and `K` a field of
   characteristic zero, the homomorphism is surjective.
@@ -79,7 +84,7 @@ variable {n : ℕ} {ι : Type*} (H : Subgroup (ι → SpecialLinearGroup (Fin n)
 matrices of `Sym^{kᵢ}(hᵢ)` on `Sym^{kᵢ}(ℤ_pⁿ)`, in the bases of pure symmetric tensors of
 standard basis vectors. Its entries lie in `ℤ_p`, the compact ring over which the completed
 group algebra has its universal property. -/
-private noncomputable def symPowerMatrix [Fintype ι] [DecidableEq ι] :
+noncomputable def symPowerMatrix [Fintype ι] [DecidableEq ι] :
     H →* Matrix (∀ i, Sym (Fin n) (k i)) (∀ i, Sym (Fin n) (k i)) ℤ_[p] where
   toFun h := Matrix.kroneckerPi fun i ↦ LinearMap.toMatrix
     ((Pi.basisFun ℤ_[p] (Fin n)).symmetricPower (k i))
@@ -91,7 +96,9 @@ private noncomputable def symPowerMatrix [Fintype ι] [DecidableEq ι] :
     simp only [Subgroup.coe_mul, Pi.mul_apply, map_mul, LinearMap.toMatrix_mul]
     exact kroneckerPi_mul _ _
 
-private theorem continuous_symPowerMatrix [Fintype ι] [DecidableEq ι] :
+/-- The integral form `symPowerMatrix` of the action is continuous, so it extends to `ℤ_p[[H]]`
+for compact `H`. -/
+theorem continuous_symPowerMatrix [Fintype ι] [DecidableEq ι] :
     Continuous (symPowerMatrix H k) := by
   refine continuous_pi fun β ↦ continuous_pi fun α ↦ ?_
   simp only [symPowerMatrix, MonoidHom.coe_mk, OneHom.coe_mk, kroneckerPi_apply]
@@ -101,7 +108,7 @@ private theorem continuous_symPowerMatrix [Fintype ι] [DecidableEq ι] :
 
 /-- Over `K`, the integral form of the action becomes the matrix of `⨂ᵢ Sym^{kᵢ}(hᵢ)` acting on
 `⨂ᵢ Sym^{kᵢ}(Kⁿ)`. -/
-private theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type) [CommRing K]
+theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type) [CommRing K]
     [Algebra ℤ_[p] K] (h : H) :
     (symPowerMatrix H k h).map (algebraMap ℤ_[p] K) =
       LinearMap.toMatrix (Basis.piTensorProduct fun i ↦
@@ -109,13 +116,8 @@ private theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type) [Com
         (Basis.piTensorProduct fun i ↦ (Pi.basisFun K (Fin n)).symmetricPower (k i))
         (PiTensorProduct.map fun i ↦ symPowerRep K n (k i)
           (SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℤ_[p] K) (h.val i)))) := by
-  have hGL (g : SpecialLinearGroup (Fin n) ℤ_[p]) :
-      SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℤ_[p] K) g) =
-        GeneralLinearGroup.map (algebraMap ℤ_[p] K) (SpecialLinearGroup.toGL g) := by
-    ext
-    simp
   simp only [symPowerMatrix, MonoidHom.coe_mk, OneHom.coe_mk, map_kroneckerPi,
-    PiTensorProduct.toMatrix_map, hGL, toMatrix_symPowerRep_map]
+    PiTensorProduct.toMatrix_map, SpecialLinearGroup.toGL_map, toMatrix_symPowerRep_map]
 
 variable [CompactSpace H] (K : Type) [CommRing K] [Algebra ℤ_[p] K]
 
@@ -140,6 +142,22 @@ noncomputable def symPowerIwasawaAlgHom [Fintype ι] [DecidableEq ι] :
         rw [Algebra.ofId_apply]
         exact Algebra.commute_algebraMap_left x _)
 
+/-- **The value of `symPowerIwasawaAlgHom` on a measure.** In the basis of pure tensors of pure
+symmetric tensors of standard basis vectors, `μ ∈ ℤ_p[[H]]` acts on `⨂ᵢ Sym^{kᵢ}(Kⁿ)` by the image
+in `K` of the continuous extension of `symPowerMatrix` to `ℤ_p[[H]]`, evaluated at `μ`. -/
+theorem toMatrix_symPowerIwasawaAlgHom_one_tmul [Fintype ι] [DecidableEq ι]
+    (μ : completedGroupAlgebra ℤ_[p] H) :
+    LinearMap.toMatrix (Basis.piTensorProduct fun i ↦
+          (Pi.basisFun K (Fin n)).symmetricPower (k i))
+        (Basis.piTensorProduct fun i ↦ (Pi.basisFun K (Fin n)).symmetricPower (k i))
+        (symPowerIwasawaAlgHom H k K (1 ⊗ₜ μ)) =
+      (completedGroupAlgebra.continuousLift IsCompactModule.of_finite (symPowerMatrix H k)
+        (continuous_symPowerMatrix H k) μ).map (algebraMap ℤ_[p] K) := by
+  rw [symPowerIwasawaAlgHom, AlgHom.comp_apply, Algebra.TensorProduct.lift_tmul, map_one, one_mul,
+    AlgHom.comp_apply, AlgHom.mapMatrix_apply, AlgEquiv.coe_toAlgHom]
+  -- `LinearMap.toMatrix b b` is `LinearMap.toMatrixAlgEquiv b` as a function.
+  exact LinearMap.toMatrixAlgEquiv_toLinAlgEquiv _ _
+
 /-- Through `symPowerIwasawaAlgHom`, the group element `h ∈ H` acts on `⨂ᵢ Sym^{kᵢ}(Kⁿ)` by
 `⨂ᵢ Sym^{kᵢ}(hᵢ)`. -/
 @[simp]
@@ -147,14 +165,11 @@ theorem symPowerIwasawaAlgHom_one_tmul_of [Fintype ι] [DecidableEq ι] (h : H) 
     symPowerIwasawaAlgHom H k K (1 ⊗ₜ completedGroupAlgebra.of ℤ_[p] H h) =
       PiTensorProduct.map fun i ↦ symPowerRep K n (k i)
         (SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℤ_[p] K) (h.val i))) := by
-  rw [symPowerIwasawaAlgHom, AlgHom.comp_apply, Algebra.TensorProduct.lift_tmul]
-  simp only [map_one, one_mul, AlgHom.comp_apply, AlgHom.mapMatrix_apply,
-    completedGroupAlgebra.continuousLift_of]
-  have hof : ⇑(Algebra.ofId ℤ_[p] K) = algebraMap ℤ_[p] K := funext fun _ ↦ Algebra.ofId_apply _ _
-  rw [hof, map_symPowerMatrix, AlgEquiv.coe_toAlgHom, ← LinearMap.toMatrixAlgEquiv_symm,
-    AlgEquiv.symm_apply_eq]
-  ext β α
-  rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
+  apply (LinearMap.toMatrix
+    (Basis.piTensorProduct fun i ↦ (Pi.basisFun K (Fin n)).symmetricPower (k i))
+    (Basis.piTensorProduct fun i ↦ (Pi.basisFun K (Fin n)).symmetricPower (k i))).injective
+  rw [toMatrix_symPowerIwasawaAlgHom_one_tmul, completedGroupAlgebra.continuousLift_of,
+    map_symPowerMatrix]
 
 end AlgHom
 
