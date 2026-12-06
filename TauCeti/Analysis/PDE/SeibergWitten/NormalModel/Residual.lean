@@ -355,7 +355,7 @@ theorem opNorm_sliceEquationDefect_le {u₀ : W} (hu₀ : ‖u₀‖ = 1) :
 
 end Defect
 
-/-! ### The residual of a moving family of vortices -/
+/-! ### The residual of a moving family of plane fields -/
 
 section Residual
 
@@ -594,20 +594,10 @@ theorem sqrt_rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le 
   have hadd := sqrt_rescaledTargetNormSq_add_le (y' := h • (DP ∘ P)) (DE.contDiff.comp hE)
     ((DP.contDiff.comp hP).const_smul h) hDEm zero_le_one
   -- Each defect map costs at most a factor `2`.
-  have hDE : √(rescaledTargetNormSq s 1 (DE ∘ E)) ≤ 2 * √(rescaledTargetNormSq s 1 E) := by
-    have h₁ := (rescaledTargetNormSq_clm_comp_le DE hE hEm 1).trans
-      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (ContinuousLinearMap.opNorm_nonneg _)
-        (opNorm_sliceEquationDefect_le hQ hρ hu) 2) (rescaledTargetNormSq_nonneg s 1 E))
-    calc √(rescaledTargetNormSq s 1 (DE ∘ E)) ≤ √(2 ^ 2 * rescaledTargetNormSq s 1 E) :=
-          Real.sqrt_le_sqrt h₁
-      _ = _ := by rw [Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
-  have hDP : √(rescaledTargetNormSq s 1 (DP ∘ P)) ≤ 2 * √(rescaledTargetNormSq s 1 P) := by
-    have h₁ := (rescaledTargetNormSq_clm_comp_le DP hP hPm 1).trans
-      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (ContinuousLinearMap.opNorm_nonneg _)
-        (opNorm_baseCouplingDefect_le hQ hρ hu) 2) (rescaledTargetNormSq_nonneg s 1 P))
-    calc √(rescaledTargetNormSq s 1 (DP ∘ P)) ≤ √(2 ^ 2 * rescaledTargetNormSq s 1 P) :=
-          Real.sqrt_le_sqrt h₁
-      _ = _ := by rw [Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
+  have hDE := sqrt_rescaledTargetNormSq_clm_comp_le DE hE hEm 1
+    (opNorm_sliceEquationDefect_le hQ hρ hu)
+  have hDP := sqrt_rescaledTargetNormSq_clm_comp_le DP hP hPm 1
+    (opNorm_baseCouplingDefect_le hQ hρ hu)
   rw [flatPhysicalSection_scaledFamily_zero_zero_eq_comp hQ hkl he h₀ h₂ hρ hu₀ hh.ne' hW hu₀₁ hΦ]
   calc √(rescaledTargetNormSq s h ((DE ∘ E + h • (DP ∘ P)) ∘ N))
       ≤ √(h ^ 2 * rescaledTargetNormSq s 1 (DE ∘ E + h • (DP ∘ P))) := Real.sqrt_le_sqrt hN
@@ -639,23 +629,21 @@ theorem rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le (s : 
         (scaledFamilyConnection e h Φ) (scaledFamilySpinor e u₀ h Φ) 0 0 y) ≤
       4 * h ^ 4 * rescaledTargetNormSq s 1 fun y ↦
         pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y)) := by
-  set P := fun y ↦ pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y))
-  have hN := rescaledTargetNormSq_comp_normalDilation_inv_le (Submodule.span ℝ {e 2, e 3}) s hh
-    hh₁ (baseCouplingDefect ρ e (u₀ : W) ∘ P)
-  rw [finrank_span_normal] at hN
-  have hL := rescaledTargetNormSq_clm_comp_le (baseCouplingDefect ρ e (u₀ : W)) hP hPm 1
-  have hL₂ : ‖baseCouplingDefect ρ e (u₀ : W)‖ ^ 2 ≤ 2 ^ 2 :=
-    pow_le_pow_left₀ (ContinuousLinearMap.opNorm_nonneg _)
-      (opNorm_baseCouplingDefect_le hQ hρ (e := e) (u₀ := (u₀ : W)) (by simpa using hu₀₁)) 2
-  rw [flatPhysicalSection_scaledFamily_zero_zero_eq_smul_comp hQ hkl he h₀ h₂ hρ hu₀ hh.ne' hW hu₀₁
-    hΦ hx, rescaledTargetNormSq_smul]
-  have h₀' := rescaledTargetNormSq_nonneg s 1 P
-  calc h ^ 2 * rescaledTargetNormSq s h ((baseCouplingDefect ρ e (u₀ : W) ∘ P) ∘
-        (Submodule.span ℝ {e 2, e 3}).normalDilation h⁻¹)
-      ≤ h ^ 2 * (h ^ 2 * (2 ^ 2 * rescaledTargetNormSq s 1 P)) := by
-        gcongr
-        exact hN.trans (by gcongr; exact hL.trans (by gcongr))
-    _ = 4 * h ^ 4 * rescaledTargetNormSq s 1 P := by ring
+  -- The slices are vortices, so the slice part of the general bound vanishes.
+  have hE : (fun y ↦ Vortex.equation (fun z ↦ Φ (baseCoord e y, z)) (normalCoord e y)) = 0 :=
+    funext fun y ↦ hx (baseCoord e y, normalCoord e y)
+  have hEm (j : ℕ) : MemLp (iteratedFDeriv ℝ j
+      fun y ↦ Vortex.equation (fun z ↦ Φ (baseCoord e y, z)) (normalCoord e y)) 2 := by
+    rw [hE]
+    exact ((contDiff_zero_fun (n := ⊤)).continuous_iteratedFDeriv le_top).memLp_of_hasCompactSupport
+      (by simp [iteratedFDeriv_zero, HasCompactSupport.zero])
+  have hle := sqrt_rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le hQ hkl he h₀
+    h₂ hρ hu₀ s hh hh₁ hW hu₀₁ hΦ (by rw [hE]; exact contDiff_const) (fun j _ ↦ hEm j) hP hPm
+  rw [hE, rescaledTargetNormSq_zero, Real.sqrt_zero, zero_add,
+    Real.sqrt_le_left (by positivity)] at hle
+  refine hle.trans_eq ?_
+  rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt (rescaledTargetNormSq_nonneg s 1 _)]
+  ring
 
 /-- **The physical `L²` norm of the residual of a moving family of vortices.** Let `0 < h`, and
 let `Φ` be a differentiable family of plane fields over the base all of whose slices are plane

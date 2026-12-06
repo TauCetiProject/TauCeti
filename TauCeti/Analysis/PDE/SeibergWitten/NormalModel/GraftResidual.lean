@@ -68,19 +68,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
 attribute [local instance] finiteDimensional_of_finrank_four
 
-/-- A moving family of grafts of normalized vortices with differentiable divisor coordinates is
-differentiable, for a differentiable cutoff. -/
-private theorem differentiable_vortexGraft_family (f : ContDiffBump (0 : ℝ)) {χ : ℂ → ℝ}
-    (hχ : Differentiable ℝ χ) {σ : ℂ → Fin m → ℂ} (hσ : Differentiable ℝ σ) :
-    Differentiable ℝ fun p : ℂ × ℂ ↦ Vortex.vortexGraft f χ (σ p.1) p.2 := by
-  have hx : Differentiable ℝ fun p : ℂ × ℂ ↦ Vortex.referenceField f m p.2 :=
-    ((Vortex.contDiff_referenceField f m).differentiable (by simp)).comp differentiable_snd
-  have hy : Differentiable ℝ fun p : ℂ × ℂ ↦ Vortex.normalizedVortex (σ p.1) p.2 :=
-    (Vortex.contDiff_normalizedVortex_uncurry.differentiable (by simp)).comp
-      ((hσ.comp differentiable_fst).prodMk differentiable_snd)
-  simp only [Vortex.vortexGraft_apply]
-  exact hx.add ((hχ.comp differentiable_snd).smul (hy.sub hx))
-
 variable (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
@@ -116,7 +103,7 @@ theorem exists_norm_flatPhysicalSection_scaledFamily_vortexGraft_sub_le (hm : 0 
     ((φ.contDiff (n := 1)).differentiable one_ne_zero).comp (differentiable_id.const_smul R⁻¹)
   -- The residual is the slice defect plus `h` times the defect of the base coupling.
   rw [flatPhysicalSection_scaledFamily_zero_zero_eq_add hQ hkl he h₀ h₂ hρ hu₀ hh hW hu₀₁ 0
-      (differentiable_vortexGraft_family f hχ hσ _),
+      (Vortex.differentiable_vortexGraft_family f hχ hσ _),
     smul_zero, Prod.mk_zero_zero, Prod.mk_zero_zero, add_zero, add_sub_cancel_right]
   -- The slice defect is the cutoff error of the graft, which is exponentially small.
   have hE := hK R hR hrOut (σ (baseCoord e y)) (hσS _) (h⁻¹ • normalCoord e y)
