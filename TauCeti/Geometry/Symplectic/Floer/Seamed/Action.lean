@@ -535,7 +535,7 @@ private theorem glueTorus_eq (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
 
 /-- The concatenation of the backwards path of `u` with the path of `u'` runs through `u` on
 `[0, 1/2]` and through `u'` on `[1/2, 1]`. -/
-theorem trans_componentPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+private theorem trans_componentPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (x t : unitInterval) :
     (((hu.componentPath.trans hu'.componentPath.symm) x : SeamedPath ψ)).val t =
       if (x : ℝ) ≤ 1 / 2 then u (1 - 2 * x, t) else u' (2 * x - 1, t) := by
@@ -545,35 +545,22 @@ theorem trans_componentPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ 
   · rw [Path.symm_apply, Function.comp_apply, componentPath_apply, unitInterval.coe_symm_eq,
       sub_sub_cancel]
 
+/-- At the parameter `Path.transReparam id id c`, the concatenation of the backwards path of `u`
+with the path of `u'` is the curve of `rectangleTrans (u ∘ (1 - ·)) u'` at `c`. -/
+theorem trans_componentPath_transReparam_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (c t : unitInterval) :
+    (((hu.componentPath.trans hu'.componentPath.symm) (Path.transReparam id id c) :
+      SeamedPath ψ)).val t = rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (c, t) := by
+  rw [trans_componentPath_apply, rectangleTrans_apply_eq_ite (glue_edge hu hu')]
+  simp only [Function.comp_apply, Prod.map_apply, id_eq]
+
 /-- The concatenation at the parameter `loopParamI s` is the glued map at time `s`. -/
 private theorem trans_componentPath_loopParamI (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (s t : unitInterval) :
     (((hu.componentPath.trans hu'.componentPath.symm) (loopParamI s) : SeamedPath ψ)).val t =
       glueTorus u u' (s, t) := by
-  rw [trans_componentPath_apply, glueTorus_eq hu hu' s.property, loopParamI]
-  set c := collaredSmoothTransitionUnit s
-  have hc' : (c : ℝ) = collaredSmoothTransition s := coe_collaredSmoothTransitionUnit_eq s
-  have h₀ := Real.smoothTransition.nonneg (3 * (c : ℝ) - 2)
-  have h₁ := Real.smoothTransition.le_one (3 * (c : ℝ))
-  rw [← hc']
-  rcases le_or_gt (c : ℝ) (1 / 2) with h | h
-  · -- Before the middle, the concatenation runs backwards through `u`.
-    rw [rectangleTrans_eq_left (glue_edge hu hu') (by dsimp only; linarith),
-      Path.coe_transReparam_of_le h, id]
-    split_ifs with h'
-    · simp only [Function.comp_apply, Prod.map_apply, id_eq]
-      ring_nf
-    · linarith
-  · -- After the middle, it runs forwards through `u'`, resting at `γ` at the middle.
-    rw [rectangleTrans_eq_right (glue_edge hu hu') (by dsimp only; linarith),
-      Path.coe_transReparam_of_lt h, id]
-    simp only [Function.comp_apply, Prod.map_apply, id_eq]
-    split_ifs with h'
-    · have hz : Real.smoothTransition (3 * (c : ℝ) - 2) = 0 := by linarith
-      have h₂ : (1 - 2 * ((1 + 0) / 2) : ℝ) = 0 := by norm_num
-      rw [hz, h₂]
-      exact apply_zero_eq_apply_zero hu hu' t
-    · ring_nf
+  rw [loopParamI, trans_componentPath_transReparam_apply, glueTorus_eq hu hu' s.property,
+    coe_collaredSmoothTransitionUnit_eq]
 
 /-- The loop of seamed paths bounded by two reference cylinders, which runs from `γ₀` backwards
 through `u` to `γ` and forwards through `u'` back to `γ₀`, reparametrized by `loopParamI` so that

@@ -52,19 +52,20 @@ the fibre of the universal cover over `γ`
 (`TauCeti.Floer.IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex`) is therefore
 well defined: given one reference cylinder `u`, a point `e` of the fibre gets `CZ(Φ; u)` plus twice
 the Chern transgression of the loop relating the point of `u` to `e`
-(`TauCeti.UniversalCover.fiberShift`). It is `CZ(Φ; u')` at the point of every reference cylinder
-`u'`, it does not depend on `u`, and the deck transformation by a loop `g` raises it by the even
+(`TauCeti.UniversalCover.fiberShift`). The deck transformation by a loop `g` raises it by the even
 integer `2 ψ_c(g)`:
 
 `CZ(g • e) = CZ(e) + 2 ψ_c(g)`.
 
-At a nondegenerate seamed orbit it is an integer
+When `D = dφ⁻¹`, it is `CZ(Φ; u')` at the point of every reference cylinder `u'`, and it does not
+depend on `u`. At a nondegenerate seamed orbit it is an integer
 (`IsSmoothReferenceCylinder.exists_int_universalCoverConleyZehnderIndex_eq`).
 
-The index needs a seam map `D = dφ⁻¹` preserving `σ`, a seamed symplectic frame `φ₀` along `γ₀` and
-a family `Φ` of linear maps along `γ` preserving `σ`, such as the linearized flow along a seamed
+The index needs a seam map `D` of `φ⁻¹` preserving `σ`, a seamed symplectic frame `φ₀` along `γ₀`
+and a family `Φ` of linear maps along `γ` preserving `σ`, such as the linearized flow along a seamed
 orbit. These are stated along `γ` and `γ₀`, and read along the boundary curves of each reference
-cylinder, which agree with `γ` and `γ₀` on `[0, 1]`.
+cylinder, which agree with `γ` and `γ₀` on `[0, 1]`. The recapping law and the independence of the
+reference cylinder need `D = dφ⁻¹`.
 
 ## Main definitions
 
@@ -149,15 +150,6 @@ private theorem isSymplecticFrame_congr {c c' : unitInterval → M} (h : c = c')
   subst h
   exact hφ₀
 
-omit [IsManifold I ∞ M] in
-/-- A seam map takes the same values at equal points, read in the common model of the tangent
-spaces. -/
-private theorem seamMap_congr {f : M → M}
-    (D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x)) {x y : M} (h : x = y) (v : E) :
-    D x v = D y v := by
-  subst h
-  rfl
-
 /-- A symplectic frame along `γ₀` is a symplectic frame along the final curve `u (1, ·)` of a
 reference cylinder to `γ₀`. -/
 theorem isSymplecticFrame_apply_one (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
@@ -221,27 +213,8 @@ private theorem sweptLoop_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (s t : unitInterval) :
     ((sweptLoop hu hu' s : SeamedPath ψ)).val t =
       rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t) := by
-  have hedge (t : ℝ) : (u ∘ Prod.map (fun s ↦ 1 - s) id) (1, t) = u' (0, t) := by
-    simpa using apply_zero_eq_apply_zero hu hu' t
-  rw [sweptLoop, Path.coe_reparam, comp_apply, trans_componentPath_apply]
-  have h₀ := Real.smoothTransition.nonneg (3 * (s : ℝ) - 2)
-  have h₁ := Real.smoothTransition.le_one (3 * (s : ℝ))
-  rcases le_or_gt (s : ℝ) (1 / 2) with hs | hs
-  · -- Before the middle, the concatenation runs backwards through `u`.
-    rw [rectangleTrans_eq_left hedge (by dsimp only; linarith), Path.coe_transReparam_of_le hs, id]
-    split_ifs with h'
-    · simp only [comp_apply, Prod.map_apply, id_eq]
-      ring_nf
-    · linarith
-  · -- After the middle, it runs forwards through `u'`, resting at `γ` at the middle.
-    rw [rectangleTrans_eq_right hedge (by dsimp only; linarith), Path.coe_transReparam_of_lt hs, id]
-    simp only [comp_apply, Prod.map_apply, id_eq]
-    split_ifs with h'
-    · have hz : Real.smoothTransition (3 * (s : ℝ) - 2) = 0 := by linarith
-      have h₂ : (1 - 2 * ((1 + 0) / 2) : ℝ) = 0 := by norm_num
-      rw [hz, h₂]
-      exact apply_zero_eq_apply_zero hu hu' t
-    · ring_nf
+  rw [sweptLoop, Path.coe_reparam, comp_apply]
+  exact trans_componentPath_transReparam_apply hu hu' s t
 
 /-- The loop bounded by two reference cylinders, as a loop of seamed paths at `γ₀`. -/
 private def sweptGenLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
@@ -298,11 +271,11 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompac
   (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ.val t) (Φ t a) (Φ t b) = σ.eval₂ (γ.val 0) a b)
 
 include h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ in
-/-- **The Conley–Zehnder index through a reference cylinder.** Let `D = dφ⁻¹` be the seam map of
-`φ⁻¹`-seamed paths, preserving `σ`, `φ₀` a symplectic frame along the reference path `γ₀` carried
-along its seam by `D`, and `Φ` a continuous family of linear maps along `γ` preserving `σ`, such as
-the linearized flow along a seamed orbit. For a reference cylinder `u` from `γ` to `γ₀`, this is the
-Conley–Zehnder index of `Φ` through the seamed cylinder `u`
+/-- **The Conley–Zehnder index through a reference cylinder.** Let `D` be a seam map of
+`φ⁻¹`-seamed paths preserving `σ`, such as `dφ⁻¹`, `φ₀` a symplectic frame along the reference path
+`γ₀` carried along its seam by `D`, and `Φ` a continuous family of linear maps along `γ` preserving
+`σ`, such as the linearized flow along a seamed orbit. For a reference cylinder `u` from `γ` to
+`γ₀`, this is the Conley–Zehnder index of `Φ` through the seamed cylinder `u`
 (`TauCeti.Floer.IsSmoothReferenceCylinder.conleyZehnderIndex_def`), read in a frame of `u`
 extending `φ₀`. -/
 def conleyZehnderIndex (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u) : ℝ :=
@@ -319,30 +292,6 @@ theorem conleyZehnderIndex_def (hu : IsSmoothReferenceCylinder I φ.toHomeomorph
         (hu.isSymplecticFrame_apply_one hφ₀) (hu.seamMap_apply_one hφ₀₁)
         (hu.continuous_tangentBundle_apply_zero hΦ) (hu.eval₂_apply_zero hΦσ) :=
   (rfl)
-
-/-- The index through a seamed cylinder only depends on its boundary curves through their values
-as functions. -/
-private theorem _root_.TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_congr
-    {f : M → M} {D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x)}
-    (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
-    (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w) {c c' c₀ c₀' : ℝ → M}
-    (hc : c = c') (hc₀ : c₀ = c₀') {v : ℝ × ℝ → M} (hv : IsSmoothSeamedCylinder I f c c₀ v)
-    (hv' : IsSmoothSeamedCylinder I f c' c₀' v)
-    {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace I (c₀ t)}
-    (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ c₀ t) φ₀)
-    (hφ₀' : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ c₀' t) φ₀)
-    (hφ₀₁ : ∀ v, φ₀ 1 v = D (c₀ 0) (φ₀ 0 v)) (hφ₀₁' : ∀ v, φ₀ 1 v = D (c₀' 0) (φ₀ 0 v))
-    {Φ : ∀ t : unitInterval, TangentSpace I (c 0) ≃L[ℝ] TangentSpace I (c t)}
-    (hΦ : Continuous fun q : unitInterval × TangentSpace I (c 0) ↦
-      (⟨c q.1, Φ q.1 q.2⟩ : TangentBundle I M))
-    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (c' 0) ↦
-      (⟨c' q.1, Φ q.1 q.2⟩ : TangentBundle I M))
-    (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (c t) (Φ t a) (Φ t b) = σ.eval₂ (c 0) a b)
-    (hΦσ' : ∀ (t : unitInterval) a b, σ.eval₂ (c' t) (Φ t a) (Φ t b) = σ.eval₂ (c' 0) a b) :
-    hv.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ =
-      hv'.conleyZehnderIndex h hD hDσ hφ₀' hφ₀₁' hΦ' hΦσ' := by
-  subst hc hc₀
-  rfl
 
 /-- **The index through a reference cylinder at a nondegenerate seamed orbit is an integer.** If
 `Φ` starts at the identity and `Φ(1)` agrees with the seam map `D (γ 0)` on no nonzero vector, as
@@ -408,15 +357,15 @@ private def sweptTorus (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   [SigmaCompactSpace M] in
-/-- The torus swept out by two reference cylinders is `(s, t) ↦ [t, rectangleTrans u u' (s, t)]`. -/
+/-- The torus swept out by two reference cylinders is
+`(s, t) ↦ [t, rectangleTrans (u ∘ (1 - ·)) u' (s, t)]`. -/
 private theorem sweptTorus_apply (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') (y : Fin 2 → unitInterval) :
     sweptTorus hu hu' y = SmoothMappingTorus.mk φ (y 1)
       (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ))) := by
-  rw [sweptTorus, ContinuousMap.comp_apply, freeLoopTorusCube_apply, SingularCube.squareSwap_apply,
-    comp_apply, comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right, GenLoop.coe_map,
-    ContinuousMap.comp_apply,
-    SmoothMappingTorus.seamedPathLoop_unitToCircle]
+  simp only [sweptTorus, ContinuousMap.comp_apply, freeLoopTorusCube_apply,
+    SingularCube.squareSwap_apply, comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right,
+    GenLoop.coe_map, SmoothMappingTorus.seamedPathLoop_unitToCircle]
   exact congrArg (SmoothMappingTorus.mk φ (y 1)) (sweptGenLoop_apply hu hu' (y 0) (y 1))
 
 /-- **The Chern number of the torus swept out by two reference cylinders.** Two reference cylinders
@@ -494,8 +443,8 @@ include hσ h G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ in
 /-- **The Conley–Zehnder index on the fibre of the universal cover over `γ`.** Given one reference
 cylinder `u` from `γ` to `γ₀`, a point `e` of the fibre over `γ` of the universal cover of the path
 component of `γ₀` gets the index of `Φ` through `u` plus twice the Chern transgression of the loop
-`g` with `g • [u] = e` (`TauCeti.UniversalCover.fiberShift`). It is the index of `Φ` through `u'` at
-the point of every reference cylinder `u'`
+`g` with `g • [u] = e` (`TauCeti.UniversalCover.fiberShift`). When `D` is the derivative of `φ⁻¹`,
+it is the index of `Φ` through `u'` at the point of every reference cylinder `u'`
 (`IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_toUniversalCover`), and it does not
 depend on `u`
 (`IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_eq_universalCoverConleyZehnderIndex`).
