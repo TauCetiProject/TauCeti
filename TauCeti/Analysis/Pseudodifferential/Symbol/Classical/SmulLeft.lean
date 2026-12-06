@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Comp
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 
 /-!
 # Multiplying classical symbols by smooth functions of the position

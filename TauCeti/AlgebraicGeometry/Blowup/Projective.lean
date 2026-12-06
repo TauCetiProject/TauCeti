@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
+public import TauCeti.AlgebraicGeometry.Morphisms.Projective
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.ReesAlgebra
 
 /-!
-# Blowups are projective over affine opens
+# Projectivity of blowups
+
+For a finite-type ideal sheaf `I` on any scheme `X`, `Bl_I X ⟶ X` is projective. The map from
+the symmetric algebra of `I` to its Rees algebra gives a closed immersion of the blowup into
+the projective bundle of `I` over `X`.
 
 The blowup `Proj R[It]` of `Spec R` along a finitely generated ideal `I = (f₁, …, fₙ)` is
 projective over `R`: the Rees algebra `R[It]` is generated over `R` by the elements `fᵢ t` of
@@ -25,6 +30,8 @@ projective locally over `X`. For affine `X` the whole blowup is projective over 
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.IdealSheafData.isProjective_blowupToBase`: the blowup morphism of
+  a finite-type ideal sheaf is projective.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isProjectiveOver_preimage_blowupToBase`: for an affine
   open `U` of `X` with `I(U)` finitely generated, the preimage of `U` in the blowup is projective
   over `Γ(X, U)`.
@@ -52,6 +59,18 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme.{u}} (I : X.IdealSheafData)
+
+open TauCeti.AlgebraicGeometry in
+/-- The blowup along a finite-type ideal sheaf is projective over the original scheme. Its
+projective presentation comes from the canonical graded map from the symmetric algebra of
+the degree-one part of the Rees algebra to the Rees algebra. -/
+@[stacks 02NS]
+instance isProjective_blowupToBase [I.sheaf.IsFiniteType] : IsProjective I.blowupToBase := by
+  have : (I.reesAlgebra.obj.X 1).IsFiniteType := by
+    simpa only [I.reesAlgebra_obj_X, pow_one] using
+      (inferInstance : I.sheaf.IsFiniteType)
+  exact CommMon.isProjective_relativeProjToBase_of_isGeneratedInDegreeOne
+    I.isGeneratedInDegreeOne_reesAlgebra
 
 /-- **The blowup is projective over the affine opens of the base.** Let `U` be an affine open of
 `X` on which the ideal `I(U)` is finitely generated. Then the preimage of `U` in the blowup

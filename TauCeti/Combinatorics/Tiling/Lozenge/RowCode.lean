@@ -92,8 +92,7 @@ edges in `ω`. -/
 private theorem apply_edge_two_of_apply_edge_one_eq_false {ω : TriEdge → Bool}
     (ht : IsTiling univ {e | ω e = true}) (f : TriFace) (hf1 : ω (f.edge 1) = false) :
     ω (f.edge 2) = !ω (f.edge 0) := by
-  obtain ⟨j, hj, hu⟩ := (TriFace.existsUnique_mem_edges_iff f _).1 (isTiling_univ_iff.1 ht f)
-  simp only [mem_ofPred_eq] at hj hu
+  obtain ⟨j, hj, hu⟩ := isTiling_univ_setOf_iff.1 ht f
   cases h0' : ω (f.edge 0) <;> cases h2' : ω (f.edge 2)
   · exfalso
     fin_cases j <;> simp_all

@@ -365,10 +365,9 @@ private theorem exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq {a μ : 
         (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator (value 2 u) x -
           (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator (value 2 u)
             (normalReflection E a x)) ∧
-      ((μ • valueL 2 - valueL 0 ∘L laplacianL 0 :
-          Wkp (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p 2 →L[ℝ]
-            Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict
-              (⊤ : Opens (WithLp 2 (ℝ × E))))) v : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume] fun x =>
+      ((μ • valueL 2 v - valueL 0 (laplacianL 0 v) :
+          Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict
+            (⊤ : Opens (WithLp 2 (ℝ × E))))) : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume] fun x =>
         (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator g x -
           (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator g
             (normalReflection E a x) := by
@@ -386,8 +385,9 @@ private theorem exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq {a μ : 
     · simp only [k, indicator_of_notMem hy, mul_zero, sub_zero]
   -- `μ v - Δv` is the odd reflection `k - k ∘ ρ` of `μ u - Δu`, since `tr (R ∘ M ∘ R) = tr M`.
   refine ⟨v, hv, ?_⟩
-  filter_upwards [(smul_valueL_sub_laplacianL_ae μ v).filter_mono
-      Measure.ae_le_ae_restrict_coe_opens_top, hv,
+  have hvL := smul_valueL_sub_laplacianL_ae μ v
+  rw [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply] at hvL
+  filter_upwards [hvL.filter_mono Measure.ae_le_ae_restrict_coe_opens_top, hv,
     traceCLM_ae_eq_sub_comp_normalReflection hvD, hk,
     (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hk]
     with x h₁ h₂ h₃ h₄ h₅
@@ -410,7 +410,7 @@ theorem eq_zero_of_smul_value_sub_trace_ae_eq_zero_of_normalHalfSpace {a μ : �
   obtain ⟨v, hv, hv0⟩ := exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq hu heq
   -- `μ v - Δv` is the odd reflection of `0`, so `v = 0`.
   have hv' : v = 0 := smul_valueL_sub_laplacianL_injective hμ (by
-    rw [map_zero]
+    rw [map_zero, _root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply]
     refine Lp.ext ?_
     rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
     filter_upwards [hv0,
@@ -488,7 +488,8 @@ private theorem value_ae_eq_heatResolventKernel_convolution (hp_top : p ≠ ⊤)
   -- The odd reflection `v` of `u` solves `μ v - Δv = F`, so its value is `G_μ ⋆ F`.
   obtain ⟨v, hv, hvf⟩ := exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq hu heq
   have hval := heatResolventKernel_convolution_smul_valueL_sub_laplacianL_ae_eq hp_top hμ v
-  rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hvf] at hval
+  rw [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
+    convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hvf] at hval
   filter_upwards [ae_restrict_of_ae hv, ae_restrict_of_ae hval, ae_restrict_mem hH]
     with x h₁ h₂ hx
   rw [indicator_of_mem hx, indicator_of_notMem (normalReflection_notMem_normalHalfSpace hx),

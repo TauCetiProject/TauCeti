@@ -58,6 +58,8 @@ containing `p`, so that Weierstrass division by `ω_n^±(1 + T)` is available in
   zero sets at primitive `p ^ k`-th roots of unity.
 * `Polynomial.isCoprime_signedControlPlus_signedControlMinus`: when `p` is a unit, `ω_n⁺` and
   `ω_n⁻` are coprime.
+* `Polynomial.isCoprime_signedControlPlus_signedControlMinus_of_ne_one`: over a `ℚ`-algebra,
+  coprimality also holds for composite bases and `p = 0`.
 * `Polynomial.natDegree_signedControlPlus_add_natDegree_signedControlMinus`: the degrees add up
   to `p ^ n`.
 * `Polynomial.signedControlPlus_dvd_signedControlPlus`,
@@ -242,6 +244,27 @@ theorem isDistinguishedAt_signedControlMinus_comp_X_add_one {I : Ideal R} (hI : 
     cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hI k
 
 end Prime
+
+/-- Over a `ℚ`-algebra the signed control polynomials are coprime for every base `p ≠ 1`,
+including composite bases and `p = 0`, since distinct cyclotomic polynomials are coprime. -/
+theorem isCoprime_signedControlPlus_signedControlMinus_of_ne_one [Algebra ℚ R]
+    (hp : p ≠ 1) (n : ℕ) :
+    IsCoprime (signedControlPlus R p n) (signedControlMinus R p n) := by
+  rw [signedControlPlus_eq_prod, signedControlMinus_eq_X_sub_one_mul]
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · refine IsCoprime.prod_left fun k hk ↦ ?_
+    have hk : k ≠ 0 := by grind
+    simp [zero_pow hk, isCoprime_one_left]
+  have hinj : Function.Injective (p ^ · : ℕ → ℕ) := Nat.pow_right_injective (by omega)
+  have hX : ∀ k ∈ Finset.Icc 1 n, IsCoprime (cyclotomic (p ^ k) R) (X - 1) := by
+    intro k hk
+    simpa using isCoprime_cyclotomic (R := R)
+      (m := p ^ k) (n := p ^ 0) (hinj.ne (by grind))
+  refine IsCoprime.prod_left fun k hk ↦ ?_
+  rw [Finset.mem_filter] at hk
+  refine (hX k hk.1).mul_right (IsCoprime.prod_right fun j hj ↦ ?_)
+  rw [Finset.mem_filter] at hj
+  exact isCoprime_cyclotomic (hinj.ne (by grind))
 
 section Roots
 

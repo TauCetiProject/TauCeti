@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 
 /-!
 # The energy of a pair of pants at its capped asymptotic orbits

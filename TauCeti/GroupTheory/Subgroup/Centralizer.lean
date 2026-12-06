@@ -19,7 +19,7 @@ isomorphism `e : G ≃* G'` maps `C_G(s)` onto `C_{G'}(e(s))`, so restricts to a
 `C_G(s) ≃* C_{G'}(e(s))`; for an inner automorphism this identifies the centralizers of conjugate
 elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphism `e` of `G` gives
 `C_G(e • s) = e • C_G(s)`, so conjugate subsets have conjugate centralizers,
-`C_G(gsg⁻¹) = g C_G(s) g⁻¹`.
+`C_G(gsg⁻¹) = g C_G(s) g⁻¹`. The centralizer of a generating set of `G` is the centre of `G`.
 
 ## Main definitions
 
@@ -32,6 +32,8 @@ elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphis
 
 ## Main results
 
+* `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
+  centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
 * `Subgroup.map_center_subtype`: the centre of a subgroup `H ≤ G` embeds into `G` as
   `H ⊓ C_G(H)`.
@@ -74,6 +76,12 @@ end MonoidHom
 namespace Subgroup
 
 variable {G G' : Type*} [Group G] [Group G']
+
+/-- The centralizer of a generating set is the centre. -/
+@[to_additive /-- The centralizer of a generating set is the centre. -/]
+theorem centralizer_eq_center_of_closure_eq_top {s : Set G} (hs : closure s = ⊤) :
+    centralizer s = center G := by
+  rw [← centralizer_closure, hs, coe_top, centralizer_univ]
 
 /-- An injective homomorphism `f : G →* G'` pulls the centralizer `C_{G'}(f(s))` back to
 `C_G(s)`. -/

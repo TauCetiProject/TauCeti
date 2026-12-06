@@ -62,7 +62,8 @@ point: its kernel is the orthogonal complement of the range, a copy of the coker
 * `Module.Basis.dualBasis_det_mul_det`: `det_{b^*} φ · det_b v = det (φᵢ vⱼ)`.
 * `Module.Basis.dualBasis_det_dualBasis_mul_det`: `det_{b^*} u^* · det_b u = 1`.
 * `TauCeti.detLineDualEquiv`: the isomorphism `det (V^*) ≃ (det V)^*`, with value
-  `TauCeti.detLineDualEquiv_ιMulti_ιMulti`.
+  `TauCeti.detLineDualEquiv_ιMulti_ιMulti`, also on families of any length
+  (`TauCeti.detLineDualEquiv_apply_of_coe_eq_ιMulti`).
 * `LinearMap.detLineDualMapEquiv`: the isomorphism `det f^* ≃ det f`, with value
   `LinearMap.smul_detLineDualMapEquiv_tmul`.
 * `LinearMap.detLineEquivDualOfKerCoker`: the isomorphism `det g ≃ (det f)^*` for
@@ -109,6 +110,24 @@ theorem detLineDualEquiv_ιMulti_ιMulti (φ : Fin (finrank R (Dual R V)) → Du
     exteriorPower.ofEq_ιMulti (Module.dual_finrank_eq R V), LinearEquiv.ofBijective_apply,
     exteriorPower.pairingDual_ιMulti_ιMulti, Function.comp_apply]
 
+/-- **The pairing `det (V^*) ≃ (det V)^*` on exterior products of any length.** If `x` and `y`
+are the exterior products of families `φ` of functionals and `v` of vectors, of lengths `n` and
+`m = dim V`, then `x` pairs with `y` to `det (φⱼ vᵢ)`. Unlike `detLineDualEquiv_ιMulti_ιMulti`,
+the elements are given by their values in the exterior algebra, so the lengths of the families
+are only propositionally equal to the dimension. -/
+theorem detLineDualEquiv_apply_of_coe_eq_ιMulti {n m : ℕ} (hm : finrank R V = m) (h : m = n)
+    {x : detLine R (Dual R V)} {y : detLine R V} {φ : Fin n → Dual R V} {v : Fin m → V}
+    (hx : (x : ExteriorAlgebra R (Dual R V)) = ExteriorAlgebra.ιMulti R n φ)
+    (hy : (y : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R m v) :
+    detLineDualEquiv R V x y = (Matrix.of fun i j ↦ φ (Fin.cast h j) (v i)).det := by
+  subst h hm
+  have hx' : x = exteriorPower.ιMulti R _ (φ ∘ Fin.cast (Module.dual_finrank_eq R V)) :=
+    Subtype.ext (by rw [hx, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast])
+  have hy' : y = exteriorPower.ιMulti R _ v :=
+    Subtype.ext (by rw [hy, exteriorPower.ιMulti_apply_coe])
+  rw [hx', hy', detLineDualEquiv_ιMulti_ιMulti]
+  simp
+
 end TauCeti
 
 namespace Module.Basis
@@ -144,15 +163,33 @@ open TauCeti
 variable {K : Type*} [Field K] {M N : Type*} [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] (f : M →ₗ[K] N)
 
-/-- The isomorphism `det (ker f^*) ≃ (det (coker f))^*` underlying `detLineDualMapEquiv`. -/
-private def detLineKerDualMapEquiv [FiniteDimensional K (N ⧸ range f)] :
+/-- The isomorphism `det (ker f^*) ≃ (det (coker f))^*` underlying `detLineDualMapEquiv`: the
+kernel factor of `det f^*` is the dual of the cokernel factor of `det f`. -/
+def detLineKerDualMapEquiv [FiniteDimensional K (N ⧸ range f)] :
     TauCeti.detLine K (ker f.dualMap) ≃ₗ[K] Dual K (TauCeti.detLine K (N ⧸ range f)) :=
   (LinearEquiv.detLineCongr f.kerDualMapEquiv).trans (detLineDualEquiv K (N ⧸ range f))
 
-/-- The isomorphism `det (coker f^*) ≃ (det (ker f))^*` underlying `detLineDualMapEquiv`. -/
-private def detLineCokerDualMapEquiv [FiniteDimensional K (ker f)] :
+/-- `LinearMap.detLineKerDualMapEquiv` transports along `ker f^* ≃ (coker f)^*` and then pairs
+`det ((coker f)^*)` with `det (coker f)`. -/
+theorem detLineKerDualMapEquiv_apply [FiniteDimensional K (N ⧸ range f)]
+    (a : TauCeti.detLine K (ker f.dualMap)) :
+    f.detLineKerDualMapEquiv a =
+      detLineDualEquiv K (N ⧸ range f) (LinearEquiv.detLineCongr f.kerDualMapEquiv a) :=
+  (rfl)
+
+/-- The isomorphism `det (coker f^*) ≃ (det (ker f))^*` underlying `detLineDualMapEquiv`: the
+cokernel factor of `det f^*` is the dual of the kernel factor of `det f`. -/
+def detLineCokerDualMapEquiv [FiniteDimensional K (ker f)] :
     TauCeti.detLine K (Dual K M ⧸ range f.dualMap) ≃ₗ[K] Dual K (TauCeti.detLine K (ker f)) :=
   (LinearEquiv.detLineCongr f.cokerDualMapEquiv).trans (detLineDualEquiv K (ker f))
+
+/-- `LinearMap.detLineCokerDualMapEquiv` transports along `coker f^* ≃ (ker f)^*` and then pairs
+`det ((ker f)^*)` with `det (ker f)`. -/
+theorem detLineCokerDualMapEquiv_apply [FiniteDimensional K (ker f)]
+    (z : TauCeti.detLine K (Dual K M ⧸ range f.dualMap)) :
+    f.detLineCokerDualMapEquiv z =
+      detLineDualEquiv K (ker f) (LinearEquiv.detLineCongr f.cokerDualMapEquiv z) :=
+  (rfl)
 
 /-- The **determinant line of the dual map** is the determinant line of the map:
 `det f^* = det (ker f^*) ⊗ (det (coker f^*))^*` is identified with
@@ -166,8 +203,11 @@ def detLineDualMapEquiv [FiniteDimensional K (ker f)] [FiniteDimensional K (N �
       (f.detLineCokerDualMapEquiv.symm.dualMap.trans (evalEquiv K _).symm)).trans
     (TensorProduct.comm K _ _)
 
-/-- `detLineDualMapEquiv` on a pure tensor, in terms of its two factors. -/
-private theorem detLineDualMapEquiv_tmul [FiniteDimensional K (ker f)]
+/-- `detLineDualMapEquiv` on a pure tensor, in terms of its two factors: the kernel factor of
+`det f^*` becomes the cokernel factor of `det f` through
+`LinearMap.detLineKerDualMapEquiv`, and the cokernel factor of `det f^*` the kernel factor of
+`det f` through the dual of `LinearMap.detLineCokerDualMapEquiv` and evaluation. -/
+theorem detLineDualMapEquiv_tmul [FiniteDimensional K (ker f)]
     [FiniteDimensional K (N ⧸ range f)] (a : TauCeti.detLine K (ker f.dualMap))
     (β : Dual K (TauCeti.detLine K (Dual K M ⧸ range f.dualMap))) :
     f.detLineDualMapEquiv (a ⊗ₜ β) =

@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.EssentiallySmall
 public import TauCeti.CategoryTheory.Preadditive.UnipotentCommutator
 
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # The relative Grothendieck group of a functor
@@ -72,8 +72,11 @@ split, as all short exact sequences of finitely generated projective modules do.
 
 * `TauCeti.RelativeK0.of_tripleBiprod` and `TauCeti.RelativeK0.of_trans`: the defining
   relations, with their consequences `TauCeti.RelativeK0.of_refl` (`(P, id, P) = 0`),
-  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`) and `TauCeti.RelativeK0.of_mapIso`
-  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`).
+  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`), `TauCeti.RelativeK0.of_mapIso`
+  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`), `TauCeti.RelativeK0.of_conjugate`
+  (`(Q, σ β σ⁻¹, Q) = (P, β, P)` for every isomorphism `σ : T P ≅ T Q`) and
+  `TauCeti.RelativeK0.of_biprod_refl` (`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`). The first
+  relation is also stated with the direct sum written out, as `TauCeti.RelativeK0.of_biprod_mk`.
 * `TauCeti.RelativeK0.exists_eq_of`: every element of `K₀(T)` is the class of a single triple.
 * `TauCeti.RelativeK0.of_trans_commutatorElement_trans`: commutators of automorphisms have
   trivial class.
@@ -393,6 +396,32 @@ theorem of_symm {P Q : C} (α : T.obj P ≅ T.obj Q) :
 theorem of_mapIso {P Q : C} (γ : P ≅ Q) : (of ⟨P, Q, T.mapIso γ⟩ : RelativeK0 T) = 0 := by
   rw [of_congr (mkIso (x := ⟨P, Q, T.mapIso γ⟩) (y := ⟨Q, Q, Iso.refl _⟩) γ (Iso.refl Q)),
     of_refl]
+
+/-- Conjugating the automorphism `β` of a triple `(P, β, P)` by an isomorphism `σ : T P ≅ T Q`
+does not change its class, even when `σ` is not the image of an isomorphism of `C`. -/
+@[simp]
+theorem of_conjugate {P Q : C} (σ : T.obj P ≅ T.obj Q) (β : T.obj P ≅ T.obj P) :
+    (of ⟨Q, Q, σ.symm ≪≫ β ≪≫ σ⟩ : RelativeK0 T) = of ⟨P, P, β⟩ := by
+  rw [of_trans, of_trans, of_symm]
+  abel
+
+/-- The direct-sum relation for triples written out: the class of `(P ⊞ P', α ⊞ α', Q ⊞ Q')`,
+with `α ⊞ α'` read through the identifications `T (X ⊞ Y) ≅ T X ⊞ T Y`, is the sum of the classes
+of `(P, α, Q)` and `(P', α', Q')`. -/
+theorem of_biprod_mk {P Q P' Q' : C} (α : T.obj P ≅ T.obj Q) (α' : T.obj P' ≅ T.obj Q') :
+    (of ⟨P ⊞ P', Q ⊞ Q', T.mapBiprod P P' ≪≫ biprod.mapIso α α' ≪≫
+      (T.mapBiprod Q Q').symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ + of ⟨P', Q', α'⟩ :=
+  -- The triple on the left is `tripleBiprod T (P, α, Q) (P', α', Q')`, by the definition of
+  -- `tripleBiprod`.
+  of_tripleBiprod ⟨P, Q, α⟩ ⟨P', Q', α'⟩
+
+/-- Adding the identity triple `(S, id, S)` does not change the class of a triple `(P, α, Q)`:
+`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`, with `α ⊞ id` read through the identifications
+`T (X ⊞ Y) ≅ T X ⊞ T Y`. -/
+theorem of_biprod_refl {P Q : C} (α : T.obj P ≅ T.obj Q) (S : C) :
+    (of ⟨P ⊞ S, Q ⊞ S, T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
+      (T.mapBiprod Q S).symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
+  rw [of_biprod_mk, of_refl, add_zero]
 
 /-- The classes of triples generate the relative group. -/
 theorem closure_range_of : AddSubgroup.closure (Set.range (of : T ⊡ T → RelativeK0 T)) = ⊤ :=
@@ -787,6 +816,14 @@ noncomputable def map : RelativeK0 T →+ RelativeK0 T' :=
 @[simp]
 lemma map_of (x : T ⊡ T) : map F G e (of x) = of ((tripleMap F G e).obj x) :=
   PresentedK0.map_of _ _ x
+
+/-- The map induced by a commuting square sends the class of `(P, α, Q)` to the class of
+`(F P, e_Q ∘ G α ∘ e_P⁻¹, F Q)`. -/
+lemma map_of_mk {P Q : C} (α : T.obj P ≅ T.obj Q) :
+    map F G e (of ⟨P, Q, α⟩) = of ⟨F.obj P, F.obj Q, (e.app P).symm ≪≫ G.mapIso α ≪≫ e.app Q⟩ :=
+  -- The image triple `(tripleMap F G e).obj (P, α, Q)` is this triple by the definition of
+  -- `tripleMap`.
+  map_of F G e _
 
 /-- The difference maps are natural: the map induced by a commuting square, followed by the
 difference map of `T'`, is the difference map of `T` followed by the map induced by `F`. -/
