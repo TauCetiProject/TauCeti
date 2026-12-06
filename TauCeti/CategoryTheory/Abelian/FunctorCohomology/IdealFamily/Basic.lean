@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Ideal.Maps
@@ -29,17 +30,21 @@ for every `f : a ⟶ b`.
 * `CategoryTheory.IdealFamily.ideal_eq_bot_of_hom` and `ideal_eq_top_of_hom`: propagation of
   `I.ideal a = ⊥` and `I.ideal a = ⊤` along morphisms `f : a ⟶ b`.
 * `CategoryTheory.IdealFamily.whiskerLeft` (`whiskerLeft_ideal`), `botLocus` (`mem_botLocus_iff`,
-  `botLocus_whiskerLeft`), and `topLocus` (`mem_topLocus_iff`, `topLocus_whiskerLeft`): pull-back
-  and closed/open locus subfunctors of `(Functor.const C).obj PUnit`.
-* `CategoryTheory.IdealFamily.exists_notMem_eq_top`: if `¬I.ideal c ≤ m`, some `a ∉ m` forces
-  `I.ideal d = ⊤` along every morphism `f : c ⟶ d` inverting `a`.
+  `botLocus_whiskerLeft`, `preimage_botLocus_eq_killingMaps`), and `topLocus` (`mem_topLocus_iff`,
+  `topLocus_whiskerLeft`): pull-back and closed/open locus subfunctors of
+  `(Functor.const C).obj PUnit`.
+* `CategoryTheory.IdealFamily.exists_notMem_eq_top` and `exists_notMem_map_eq_zero_or_eq_top`: if
+  `¬I.ideal c ≤ m`, some `a ∉ m` forces `I.ideal d = ⊤` along every morphism `f : c ⟶ d` inverting
+  `a`; combined with local vanishing when `I.ideal c ≤ m`, a section vanishes or lands where
+  `I = ⊤` on a Zariski neighbourhood of `m`.
 * `CategoryTheory.IdealFamily.zerosKer` (`mem_zerosKer_iff`), `zerosCoeff`, `toZerosCoeff`
   (`toZerosCoeff_app_eq_zero_iff`, `toZerosCoeff_app_eq_iff`, `toZerosCoeff_app_surjective`,
   `epi_toZerosCoeff`, `toZerosCoeff_app_bijective`), `zerosCoeffDesc`
-  (`zerosCoeffDesc_app_toZerosCoeff_app`, `toZerosCoeff_comp_zerosCoeffDesc`), and
-  `subsingleton_zerosCoeff_of_eq_top`: the quotient `I.zerosCoeff G` of `G : C ⥤ AddCommGrpCat`
-  by sections killed on the locus `I = ⊥`, its universal property, bijectivity where
-  `I.ideal d = ⊥`, and vanishing where `I.ideal c = ⊤` when `G` vanishes on zero rings.
+  (`zerosCoeffDesc_app_toZerosCoeff_app`, `toZerosCoeff_comp_zerosCoeffDesc`),
+  `subsingleton_zerosCoeff_of_eq_top`, and `nsmul_zerosCoeff_eq_zero`: the quotient `I.zerosCoeff G`
+  of `G : C ⥤ AddCommGrpCat` by sections killed on the locus `I = ⊥`, its universal property,
+  bijectivity where `I.ideal d = ⊥`, vanishing where `I.ideal c = ⊤` when `G` vanishes on zero
+  rings, and preservation of `m`-torsion at `c`.
 
 ## References
 
@@ -281,6 +286,33 @@ lemma subsingleton_zerosCoeff_of_eq_top {G : C ⥤ AddCommGrpCat.{w}}
       (Submodule.subsingleton_iff (ι.obj d)).mp (subsingleton_of_bot_eq_top (hd.symm.trans h_top_d))
     exact (hG d h_sub).elim _ _
   exact subsingleton_of_forall_eq 0 hzero
+
+/-- If `G.obj c` is `m`-torsion, then `(I.zerosCoeff G).obj c` is `m`-torsion. -/
+theorem nsmul_zerosCoeff_eq_zero (G : C ⥤ AddCommGrpCat.{w}) (m : ℕ) (c : C)
+    (hm : ∀ x : G.obj c, m • x = 0) (y : (I.zerosCoeff G).obj c) : m • y = 0 := by
+  obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c y; rw [← map_nsmul, hm x, map_zero]
+
+/-- If `x : G.obj c` vanishes on a Zariski neighbourhood of an ideal `m` whenever `I.ideal c ≤ m`,
+then `x` either vanishes or lands where `I = ⊤` on a Zariski neighbourhood of `m`. -/
+theorem exists_notMem_map_eq_zero_or_eq_top (G : C ⥤ AddCommGrpCat.{w})
+    {c : C} {x : G.obj c} (m : Ideal (ι.obj c))
+    (hvanish : I.ideal c ≤ m →
+      ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → G.map f x = 0) :
+    ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → G.map f x = 0 ∨ I.ideal d = ⊤ := by
+  by_cases hI : I.ideal c ≤ m
+  · obtain ⟨a, ha, hzero⟩ := hvanish hI
+    exact ⟨a, ha, fun d f hf ↦ Or.inl (hzero d f hf)⟩
+  · obtain ⟨a, ha, htop⟩ := I.exists_notMem_eq_top hI
+    exact ⟨a, ha, fun d f hf ↦ Or.inr (htop d f hf)⟩
+
+/-- Under any morphism `y : coyoneda.obj (op c) ⟶ const PUnit`, the preimage of `I.botLocus` is
+`killingMaps ι (I.ideal c)`. -/
+@[simp]
+theorem preimage_botLocus_eq_killingMaps (c : C)
+    (y : coyoneda.obj (Opposite.op c) ⟶ (Functor.const C).obj PUnit.{v + 1}) :
+    (I.botLocus.{v}).preimage y = killingMaps ι (I.ideal c) := by
+  ext d f
+  simp [I.mem_botLocus_iff, I.mem_killingMaps_iff_ideal_eq_bot]
 
 end IdealFamily
 
