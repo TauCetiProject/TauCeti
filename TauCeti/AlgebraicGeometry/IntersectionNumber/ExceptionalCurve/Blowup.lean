@@ -7,11 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.UniversalProperty
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 
+import TauCeti.AlgebraicGeometry.Blowup.Ample
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
@@ -28,7 +31,9 @@ blowup lifts `f` to a morphism `g : X ⟶ Bl_I Y` over `Y`
 (`IsExceptionalCurveOfFirstKind.isFinite_blowupLift`), and that it is an isomorphism when `f` is a
 modification of a locally Noetherian integral scheme `Y` by a reduced scheme `X` and `Bl_I Y` is
 normal (`IsExceptionalCurveOfFirstKind.isIso_blowupLift`): under these hypotheses, `X` is the
-blowup `Bl_I Y` along `I`.
+blowup `Bl_I Y` along `I`. When `Y` is affine and locally Noetherian, the exceptional ideal of
+`Bl_I Y` is ample and pulls back along the finite morphism `g` to the ideal of `E`, so the ideal
+sheaf `𝒪_X(-E)` is ample (`IsExceptionalCurveOfFirstKind.isAmple_of_support_compl_le_isoLocus`).
 
 The finiteness is the heart of the argument. Over the complement of `V(I)` the lift is injective.
 Over `V(I)` its fibres lie in `E`, and `g` cannot contract `E` to a point: the exceptional divisor
@@ -42,6 +47,8 @@ of `E`, because `g` is a closed map. A proper morphism with finite fibres is fin
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind.isFinite_blowupLift`:
   the lift of a proper morphism contracting an exceptional curve to the blowup is finite.
+* `IsExceptionalCurveOfFirstKind.isAmple_of_support_compl_le_isoLocus`: over an affine locally
+  Noetherian base, the ideal of a contracted exceptional curve is ample.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind.isIso_blowupLift`: the
   lift of a modification contracting an exceptional curve to a normal blowup is an isomorphism.
 
@@ -165,6 +172,29 @@ theorem isFinite_blowupLift (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Y)
       exact ⟨z, hx, rfl⟩
   have : LocallyQuasiFinite g := .of_finite_preimage_singleton g hfib
   exact .of_isProper_of_locallyQuasiFinite g
+
+/-- **The ideal of a contracted exceptional curve is ample.** Let `f : X ⟶ Y` be a proper
+morphism to an affine locally Noetherian scheme which is an isomorphism off `V(I)`, and such that
+the inverse image of `I` is an exceptional curve of the first kind `E`. Then the ideal sheaf
+`𝒪_X(-E)` is ample on `X`. -/
+theorem isAmple_of_support_compl_le_isoLocus [IsAffine Y] [IsLocallyNoetherian Y]
+    (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Y) [IsProper f] (hI : I.comap f = E)
+    (hU : I.support.compl ≤ f.isoLocus) :
+    (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf).IsAmple := by
+  let H : (I.comap f).IsEffectiveCartier := hI.symm ▸ hE.isEffectiveCartier
+  let g := I.blowupLift f H
+  have : IsFinite g := hE.isFinite_blowupLift f hI hU
+  -- The exceptional ideal of the blowup of the affine scheme `Y` is ample.
+  have hA : (LineBundleClass.mk
+      I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf).IsAmple :=
+    (LineBundleClass.isRelativelyAmple_iff_isAmple I.blowupToBase _).mp
+      (I.isRelativelyAmple_comap_blowupToBase_iff.mpr inferInstance)
+  have hcomap : (I.comap I.blowupToBase).comap g = E := by
+    rw [← comap_comp, I.blowupLift_blowupToBase, hI]
+  have hg := I.isEffectiveCartier_comap_blowupToBase.pullback_mk_toInvertibleSheaf
+    (hcomap.symm ▸ hE.isEffectiveCartier)
+  rw [LineBundleClass.mk_toInvertibleSheaf_congr _ hE.isEffectiveCartier hcomap] at hg
+  exact hg ▸ hA.pullback g
 
 /-- **A contraction of an exceptional curve is the blowup along `I` when that blowup is normal.**
 Let `f : X ⟶ Y` be a modification of a locally Noetherian integral scheme `Y` by a reduced scheme

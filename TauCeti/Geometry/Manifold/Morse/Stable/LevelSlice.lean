@@ -693,6 +693,13 @@ theorem levelPoint_eq {a b x : M} (hab : a ≠ b)
   congrArg (hX.flow · x) ((Flow.eq_levelCrossingTime_iff
     (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hx) ⟨t, ht⟩).2 ht).symm
 
+/-- A point of a trajectory between distinct critical points that lies on the level `c` is its own
+level point. -/
+theorem levelPoint_eq_self {a b x : M} (hab : a ≠ b)
+    (hx : x ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) {c : ℝ} (hc : f x = c) :
+    hX.levelPoint c x = x := by
+  rw [hX.levelPoint_eq hab hx (t := 0) (by rwa [Flow.map_zero_apply]), Flow.map_zero_apply]
+
 /-- On a trajectory between distinct critical points crossing the level `c`, the level point lies
 on the trajectory and on the level. -/
 theorem mapsTo_levelPoint {a b : M} (hab : a ≠ b) {c : ℝ} (hbc : f b < c) (hca : c < f a) :
@@ -957,9 +964,7 @@ theorem continuousOn_upperLevelPoint {p : M} {c : ℝ} (hcp : c < f p) :
       have hy' : hX.upperLevelPoint c y = hX.levelPoint c y := by
         rcases hcy.lt_or_eq with hcy | hcy
         · exact hX.upperLevelPoint_of_lt hcy
-        · rw [hX.upperLevelPoint_of_le hcy.ge,
-            hX.levelPoint_eq hpa hya (t := 0) (by rw [Flow.map_zero_apply, hcy]),
-            Flow.map_zero_apply]
+        · rw [hX.upperLevelPoint_of_le hcy.ge, hX.levelPoint_eq_self hpa hya hcy]
       rw [ContinuousWithinAt, hy']
       exact hlim.congr' (eventually_nhdsWithin_of_forall fun x hx ↦
         (hX.upperLevelPoint_of_lt hx.2).symm)
@@ -979,9 +984,7 @@ theorem tendsto_upperLevelPoint_of_apply_eq {p y : M} {c : ℝ}
   obtain ⟨r, hbr, hyr⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet
     (Flow.mem_unstableSet.2 hb) fun he ↦ hy (he ▸ hbc)
   have hval := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr hyr
-  have hlevy : hX.levelPoint c y = y := by
-    rw [hX.levelPoint_eq hbr hyr (t := 0) (by rw [Flow.map_zero_apply, hcy]),
-      Flow.map_zero_apply]
+  have hlevy : hX.levelPoint c y = y := hX.levelPoint_eq_self hbr hyr hcy
   have hbelow := hX.tendsto_levelPoint hyr (hcy ▸ hval.1) (hcy ▸ hval.2)
     (hlim.mono_left (inf_le_left (b := 𝓟 {a | ¬ c ≤ f (u a)})))
     (eventually_inf_principal.2 (.of_forall fun a ha ↦
