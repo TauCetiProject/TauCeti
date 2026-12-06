@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.SimpleFuncDense
+import TauCeti.Algebra.Order.Group.DimensionGroup.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Order
@@ -90,8 +91,7 @@ private theorem norm_sum_toSpanSingleton_compLp {ι T : Type*} [Fintype ι] [Mea
     rw [h₁, h₂, Finset.sum_apply, Finset.sum_apply]
     simp only [h₃, h₄]
     rw [norm_sum_smul_unitVec hg, Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
-  exact le_antisymm (Lp.norm_le_norm_of_ae_le (hF.mono fun t ht ↦ ht.le))
-    (Lp.norm_le_norm_of_ae_le (hF.mono fun t ht ↦ ht.ge))
+  exact Lp.norm_eq_norm_of_ae_eq hF
 
 /-- **The `ℓ¹` bound.** If `T : Lᵖ(μ) → L^q(ν)` has a tensor extension `T_{ℓ¹}` to
 `ℓ¹ = L¹(ℕ, count)`, then for finitely many `φᵢ ∈ Lᵖ(μ)`,
@@ -150,22 +150,31 @@ private theorem norm_le_of_mem_decompositionSums
     simp [abs_of_nonneg (hu _)]
   simpa only [hsum] using h.norm_sum_normLp_le fun j ↦ Lp.ofRealLI 𝕜 p μ (u j)
 
+/-- `|T (∑ⱼ xⱼ)| ≤ ∑ⱼ |T xⱼ|` for real classes `xⱼ`. -/
+private theorem normLp_apply_sum_le {ι : Type*} (s : Finset ι) (x : ι → Lp ℝ p μ) :
+    Lp.normLp (T (Lp.ofRealLI 𝕜 p μ (∑ j ∈ s, x j))) ≤
+      ∑ j ∈ s, Lp.normLp (T (Lp.ofRealLI 𝕜 p μ (x j))) := by
+  simpa only [map_sum] using Lp.normLp_sum_le _ _
+
 /-- Two decomposition sums of `v` are dominated by the sum along a common refinement. -/
 private theorem directedOn_decompositionSums (v : Lp ℝ p μ) :
     DirectedOn (· ≤ ·) (decompositionSums T v) := by
   rintro _ ⟨n, u, hu, rfl, rfl⟩ _ ⟨m, w, hw, hwv, rfl⟩
-  obtain ⟨x, hx, hxu, hxw⟩ := Lp.exists_nonneg_sum_eq_of_sum_eq hu hw hwv.symm
+  obtain ⟨x, hx, hxu, hxw⟩ :=
+    (TauCeti.HasRieszInterpolation.of_semilatticeSup (G := Lp ℝ p μ)).exists_refinement_sum
+      Finset.univ Finset.univ (fun j _ ↦ hu j) (fun k _ ↦ hw k) hwv.symm
   refine ⟨∑ jk : Fin n × Fin m, Lp.normLp (T (Lp.ofRealLI 𝕜 p μ (x jk.1 jk.2))),
-    sum_mem_decompositionSums (fun jk : Fin n × Fin m ↦ hx jk.1 jk.2)
-      (by rw [Fintype.sum_prod_type]; exact Finset.sum_congr rfl fun j _ ↦ hxu j), ?_, ?_⟩
+    sum_mem_decompositionSums (fun jk : Fin n × Fin m ↦ hx _ (Finset.mem_univ _) _
+      (Finset.mem_univ _))
+      (by rw [Fintype.sum_prod_type]; exact Finset.sum_congr rfl hxu), ?_, ?_⟩
   · rw [Fintype.sum_prod_type]
-    refine Finset.sum_le_sum fun j _ ↦ ?_
-    conv_lhs => rw [← hxu j]
-    simpa only [map_sum] using Lp.normLp_sum_le _ _
+    refine Finset.sum_le_sum fun j hj ↦ ?_
+    rw [← hxu j hj]
+    exact normLp_apply_sum_le _ _
   · rw [Fintype.sum_prod_type_right]
-    refine Finset.sum_le_sum fun k _ ↦ ?_
-    conv_lhs => rw [← hxw k]
-    simpa only [map_sum] using Lp.normLp_sum_le _ _
+    refine Finset.sum_le_sum fun k hk ↦ ?_
+    rw [← hxw k hk]
+    exact normLp_apply_sum_le _ _
 
 /-- Concatenating decompositions of `u` and `w` decomposes `u + w`. -/
 private theorem add_mem_decompositionSums {u w : Lp ℝ p μ} {a b : Lp ℝ q ν}
@@ -182,14 +191,18 @@ private theorem exists_le_add_of_mem_decompositionSums {u w : Lp ℝ p μ} (hu :
     (hw : 0 ≤ w) {a : Lp ℝ q ν} (ha : a ∈ decompositionSums T (u + w)) :
     ∃ b ∈ decompositionSums T u, ∃ c ∈ decompositionSums T w, a ≤ b + c := by
   obtain ⟨n, x, hx, hxs, rfl⟩ := ha
-  obtain ⟨y, hy, hyx, hyuw⟩ := Lp.exists_nonneg_sum_eq_of_sum_eq hx
-    (w := ![u, w]) (by simp [Fin.forall_fin_two, hu, hw]) (by simp [hxs])
-  refine ⟨_, sum_mem_decompositionSums (fun j ↦ hy j 0) (by simpa using hyuw 0), _,
-    sum_mem_decompositionSums (fun j ↦ hy j 1) (by simpa using hyuw 1), ?_⟩
+  obtain ⟨y, hy, hyx, hyuw⟩ :=
+    (TauCeti.HasRieszInterpolation.of_semilatticeSup (G := Lp ℝ p μ)).exists_refinement_sum
+      Finset.univ Finset.univ (w := ![u, w]) (fun j _ ↦ hx j)
+      (by simp [Fin.forall_fin_two, hu, hw]) (by simp [hxs])
+  refine ⟨_, sum_mem_decompositionSums (fun j ↦ hy j (Finset.mem_univ _) 0 (Finset.mem_univ _))
+      (by simpa using hyuw 0 (Finset.mem_univ _)), _,
+    sum_mem_decompositionSums (fun j ↦ hy j (Finset.mem_univ _) 1 (Finset.mem_univ _))
+      (by simpa using hyuw 1 (Finset.mem_univ _)), ?_⟩
   rw [← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun j _ ↦ ?_
-  conv_lhs => rw [← hyx j]
-  simpa only [Fin.sum_univ_two, map_add] using Lp.normLp_add_le _ _
+  refine Finset.sum_le_sum fun j hj ↦ ?_
+  rw [← hyx j hj]
+  simpa only [Fin.sum_univ_two] using normLp_apply_sum_le Finset.univ (y j)
 
 /-- Scaling a decomposition of `v` by `c ≥ 0` decomposes `c • v`. -/
 private theorem smul_mem_decompositionSums {v : Lp ℝ p μ} {a : Lp ℝ q ν}
@@ -294,6 +307,16 @@ private theorem posMajorant_sub_eq {a b c d : Lp ℝ p μ} (ha : 0 ≤ a) (hb : 
   rw [posMajorant_add hq h ha hd, posMajorant_add hq h hc hb] at this
   rw [sub_eq_sub_iff_add_eq_add, this]
 
+/-- `f ↦ D f⁺ - D f⁻` is positively homogeneous. -/
+private theorem posMajorant_sub_smul (f : Lp ℝ p μ) {c : ℝ} (hc : 0 < c) :
+    posMajorant T (c • f)⁺ - posMajorant T (c • f)⁻ =
+      c • (posMajorant T f⁺ - posMajorant T f⁻) := by
+  rw [posMajorant_sub_eq hq h (posPart_nonneg (c • f)) (negPart_nonneg (c • f))
+    (smul_nonneg hc.le (posPart_nonneg f)) (smul_nonneg hc.le (negPart_nonneg f)) (by
+      rw [posPart_sub_negPart, ← smul_sub, posPart_sub_negPart]),
+    posMajorant_smul hq h (posPart_nonneg f) hc, posMajorant_smul hq h (negPart_nonneg f) hc,
+    ← smul_sub]
+
 end PositiveCone
 
 /-! ### The majorant as a bounded operator -/
@@ -315,21 +338,14 @@ private noncomputable def majorantₗ : Lp ℝ p μ →ₗ[ℝ] Lp ℝ q ν wher
       posMajorant_add hq h (negPart_nonneg f) (negPart_nonneg g)]
     abel
   map_smul' c f := by
+    rw [RingHom.id_apply]
     rcases lt_trichotomy c 0 with hc | rfl | hc
-    · rw [posMajorant_sub_eq hq h (posPart_nonneg (c • f)) (negPart_nonneg (c • f))
-        (smul_nonneg (neg_nonneg.2 hc.le) (negPart_nonneg f))
-        (smul_nonneg (neg_nonneg.2 hc.le) (posPart_nonneg f)) (by
-          rw [posPart_sub_negPart, ← smul_sub, neg_smul, ← smul_neg, neg_sub,
-            posPart_sub_negPart]),
-        posMajorant_smul hq h (negPart_nonneg f) (neg_pos.2 hc),
-        posMajorant_smul hq h (posPart_nonneg f) (neg_pos.2 hc), RingHom.id_apply, ← smul_sub,
-        neg_smul, ← smul_neg, neg_sub]
+    · -- Write `c • f = (-c) • (-f)`; negation swaps the positive and negative parts.
+      have hneg := posMajorant_sub_smul hq h (-f) (neg_pos.2 hc)
+      rwa [neg_smul_neg, posPart_neg, negPart_neg, ← neg_sub (posMajorant T f⁺),
+        neg_smul_neg] at hneg
     · simp [posMajorant_zero hq h]
-    · rw [posMajorant_sub_eq hq h (posPart_nonneg (c • f)) (negPart_nonneg (c • f))
-        (smul_nonneg hc.le (posPart_nonneg f)) (smul_nonneg hc.le (negPart_nonneg f)) (by
-          rw [posPart_sub_negPart, ← smul_sub, posPart_sub_negPart]),
-        posMajorant_smul hq h (posPart_nonneg f) hc, posMajorant_smul hq h (negPart_nonneg f) hc,
-        RingHom.id_apply, ← smul_sub]
+    · exact posMajorant_sub_smul hq h f hc
 
 private theorem majorantₗ_apply (f : Lp ℝ p μ) :
     majorantₗ hq h f = posMajorant T f⁺ - posMajorant T f⁻ :=

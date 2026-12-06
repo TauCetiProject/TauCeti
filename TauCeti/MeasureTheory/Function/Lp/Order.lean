@@ -43,6 +43,13 @@ Truncation does not increase the norm (`MeasureTheory.Lp.norm_posPartAbove_le`),
 `(∫ F - k)⁺ ≤ ∫ (F - k)⁺` almost everywhere (`MeasureTheory.Lp.posPartAbove_integral_le`).
 An average of functions that are at most `k` on a set, such as a mollification in a time variable,
 is therefore again at most `k` there.
+
+For `1 ≤ p < ∞`, a nonempty upward directed family of nonnegative real `Lᵖ` classes with bounded
+norms has a least upper bound lying in the closure of the family
+(`MeasureTheory.Lp.exists_isLUB_mem_closure_of_directedOn`). The proof rests on the superadditivity
+of `p`-th powers of norms, `‖g - f‖ ^ p + ‖f‖ ^ p ≤ ‖g‖ ^ p` for `0 ≤ f ≤ g`
+(`MeasureTheory.Lp.norm_sub_rpow_add_norm_rpow_le`), which makes increasing sequences with
+converging norms Cauchy.
 -/
 
 public section
@@ -260,7 +267,7 @@ private theorem norm_sub_le_rpow_sub_rpow (hp : p ≠ ∞) {x y : Lp ℝ p μ} {
 
 /-- **Directed suprema in `Lᵖ`.** For `1 ≤ p < ∞`, a nonempty upward directed family of
 nonnegative real `Lᵖ` classes with bounded norms has a least upper bound, and this supremum lies
-in the closure of the family: it is the limit in `Lᵖ` of an increasing sequence of members. -/
+in the closure of the family. -/
 theorem exists_isLUB_mem_closure_of_directedOn (hp : p ≠ ∞) {F : Set (Lp ℝ p μ)}
     (hne : F.Nonempty) (hdir : DirectedOn (· ≤ ·) F) (hnn : ∀ f ∈ F, 0 ≤ f)
     (hbdd : BddAbove (norm '' F)) : ∃ g, IsLUB F g ∧ g ∈ closure F := by
@@ -313,63 +320,6 @@ theorem exists_isLUB_mem_closure_of_directedOn (hp : p ≠ ∞) {F : Set (Lp ℝ
       squeeze_zero_norm (fun n ↦ hnear n _ (hupF _ (hbF n) _ hx) (hup₁ _ (hbF n) _ hx)) hc
     simpa using hd.add hg
   exact ge_of_tendsto' hz fun n ↦ hup₂ _ (hbF n) _ hx
-
-omit [Fact (1 ≤ p)] in
-/-- **Common refinements in `Lᵖ`.** Two decompositions `∑ i, u i = ∑ k, w k` of a real `Lᵖ` class
-into finitely many nonnegative parts have a common nonnegative refinement `x i k`, with
-`∑ k, x i k = u i` and `∑ i, x i k = w k`. -/
-theorem exists_nonneg_sum_eq_of_sum_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {u : ι → Lp ℝ p μ} {w : κ → Lp ℝ p μ} (hu : ∀ i, 0 ≤ u i) (hw : ∀ k, 0 ≤ w k)
-    (h : ∑ i, u i = ∑ k, w k) :
-    ∃ x : ι → κ → Lp ℝ p μ, (∀ i k, 0 ≤ x i k) ∧ (∀ i, ∑ k, x i k = u i) ∧
-      ∀ k, ∑ i, x i k = w k := by
-  -- The refinement is `x i k = u i * w k / V` with `V = ∑ i, u i`, computed pointwise.
-  set V := ⇑(∑ i, u i)
-  have hpt : ∀ᵐ a ∂μ, (∀ i, 0 ≤ u i a) ∧ (∀ k, 0 ≤ w k a) ∧ V a = ∑ i, u i a ∧
-      V a = ∑ k, w k a := by
-    filter_upwards [ae_all_iff.2 fun i ↦ (coeFn_nonneg (u i)).2 (hu i),
-      ae_all_iff.2 fun k ↦ (coeFn_nonneg (w k)).2 (hw k), coeFn_finsetSum Finset.univ u,
-      h ▸ coeFn_finsetSum Finset.univ w] with a h₁ h₂ h₃ h₄
-    exact ⟨h₁, h₂, h₃.trans (Finset.sum_apply _ _ _), h₄.trans (Finset.sum_apply _ _ _)⟩
-  have hle : ∀ᵐ a ∂μ, ∀ i k, ‖u i a * w k a / V a‖ ≤ ‖w k a‖ := by
-    filter_upwards [hpt] with a ha i k
-    obtain ⟨hu₀, hw₀, hV, -⟩ := ha
-    have hui : u i a ≤ V a := hV ▸ Finset.single_le_sum (fun j _ ↦ hu₀ j) (Finset.mem_univ i)
-    rw [Real.norm_of_nonneg (div_nonneg (mul_nonneg (hu₀ i) (hw₀ k)) ((hu₀ i).trans hui)),
-      Real.norm_of_nonneg (hw₀ k), mul_comm (u i a), mul_div_assoc]
-    exact mul_le_of_le_one_right (hw₀ k) (div_le_one_of_le₀ hui ((hu₀ i).trans hui))
-  have hmem (i : ι) (k : κ) : MemLp (fun a ↦ u i a * w k a / V a) p μ :=
-    (Lp.memLp (w k)).of_le (((Lp.aestronglyMeasurable (u i)).mul
-      (Lp.aestronglyMeasurable (w k))).div₀ (Lp.aestronglyMeasurable _))
-      (hle.mono fun a ha ↦ ha i k)
-  have hx : ∀ᵐ a ∂μ, ∀ i k, (hmem i k).toLp _ a = u i a * w k a / V a :=
-    ae_all_iff.2 fun i ↦ ae_all_iff.2 fun k ↦ (hmem i k).coeFn_toLp
-  refine ⟨fun i k ↦ (hmem i k).toLp _, fun i k ↦ ?_, fun i ↦ Lp.ext ?_, fun k ↦ Lp.ext ?_⟩
-  · rw [← coeFn_nonneg]
-    filter_upwards [hx, hpt] with a hxa ha
-    obtain ⟨hu₀, hw₀, hV, -⟩ := ha
-    rw [hxa, Pi.zero_apply, hV]
-    exact div_nonneg (mul_nonneg (hu₀ i) (hw₀ k)) (Finset.sum_nonneg fun j _ ↦ hu₀ j)
-  · filter_upwards [coeFn_finsetSum Finset.univ fun k ↦ (hmem i k).toLp _, hx, hpt]
-      with a hs hxa ha
-    obtain ⟨hu₀, -, hV, hW⟩ := ha
-    rw [hs, Finset.sum_apply]
-    simp only [hxa]
-    rw [← Finset.sum_div, ← Finset.mul_sum, ← hW]
-    rcases eq_or_ne (V a) 0 with hV0 | hV0
-    · rw [hV0, div_zero, (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hu₀ j).1 (hV.symm.trans hV0) i
-        (Finset.mem_univ i)]
-    · exact mul_div_cancel_right₀ _ hV0
-  · filter_upwards [coeFn_finsetSum Finset.univ fun i ↦ (hmem i k).toLp _, hx, hpt]
-      with a hs hxa ha
-    obtain ⟨-, hw₀, hV, hW⟩ := ha
-    rw [hs, Finset.sum_apply]
-    simp only [hxa]
-    rw [← Finset.sum_div, ← Finset.sum_mul, ← hV]
-    rcases eq_or_ne (V a) 0 with hV0 | hV0
-    · rw [hV0, div_zero, (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hw₀ j).1 (hW.symm.trans hV0) k
-        (Finset.mem_univ k)]
-    · exact mul_div_cancel_left₀ _ hV0
 
 end DirectedSup
 

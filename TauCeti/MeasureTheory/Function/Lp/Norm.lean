@@ -232,13 +232,9 @@ theorem normLp_add_le [NormedAddCommGroup E] (f g : Lp E p μ) :
 
 /-- `Lp.normLp` of a finite sum is at most the sum of the `Lp.normLp`. -/
 theorem normLp_sum_le [NormedAddCommGroup E] {ι : Type*} (s : Finset ι) (f : ι → Lp E p μ) :
-    normLp (∑ i ∈ s, f i) ≤ ∑ i ∈ s, normLp (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact (normLp_add_le _ _).trans (add_le_add_right ih _)
+    normLp (∑ i ∈ s, f i) ≤ ∑ i ∈ s, normLp (f i) :=
+  Finset.le_sum_of_subadditive (M := Lp E p μ) (N := Lp ℝ p μ) normLp normLp_zero.le
+    normLp_add_le s f
 
 /-- `Lp.normLp` is invariant under the pointwise `star` involution. -/
 @[simp]
