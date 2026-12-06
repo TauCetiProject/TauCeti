@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Wave.Propagator
 public import TauCeti.Analysis.PDE.Wave.Strichartz
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.PDE.Strichartz.Retarded
 import TauCeti.Analysis.PDE.Wave.Endpoint
 import TauCeti.Analysis.PDE.Wave.MixedNorm

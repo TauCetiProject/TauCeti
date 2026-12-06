@@ -467,6 +467,27 @@ theorem signedHatCoefficient_of_infinite (h : (H.hatDomains χ x y).Infinite) :
   refine finsum_of_infinite_support ?_
   simp [Function.support, Set.infinite_univ]
 
+/-- When no domain is counted, the signed hat coefficient is `0`. -/
+theorem signedHatCoefficient_eq_zero_of_hatDomains_eq_empty (h : H.hatDomains χ x y = ∅) :
+    H.signedHatCoefficient ε χ x y = 0 := by
+  have : IsEmpty (H.hatDomains χ x y) := by rw [h]; infer_instance
+  exact finsum_of_isEmpty _
+
+/-- In a weakly admissible diagram the signed hat differential has no diagonal terms. -/
+@[simp]
+theorem WeaklyAdmissible.signedHatCoefficient_self (hW : H.WeaklyAdmissible)
+    (ε : H.Generator → H.Generator → (Region → ℤ) → ℤˣ) (χ : Region → ℤ) (x : H.Generator) :
+    H.signedHatCoefficient ε χ x x = 0 :=
+  signedHatCoefficient_eq_zero_of_hatDomains_eq_empty (hW.hatDomains_self χ x)
+
+/-- When exactly two distinct domains `D₁` and `D₂` are counted, the signed hat coefficient is the
+sum of their signs. -/
+theorem signedHatCoefficient_of_hatDomains_eq_pair {D₁ D₂ : Region → ℤ}
+    (h : H.hatDomains χ x y = {D₁, D₂}) (hne : D₁ ≠ D₂) :
+    H.signedHatCoefficient ε χ x y = ε x y D₁ + ε x y D₂ := by
+  rw [signedHatCoefficient_def, finsum_set_coe_eq_finsum_mem (f := fun D => (ε x y D : ℤ)), h,
+    finsum_mem_pair hne]
+
 /-- **The signed hat coefficient modulo two** is the hat coefficient: every sign reduces to `1`. -/
 @[simp]
 theorem intCast_signedHatCoefficient :
