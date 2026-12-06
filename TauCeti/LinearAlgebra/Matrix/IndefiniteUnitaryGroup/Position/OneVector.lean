@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
-import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # One-vector unitary positions
@@ -16,7 +15,7 @@ A **one-vector (`d = 0`) unitary position** `(v, i₀)` of `U(J)` in `U(J₁)` c
 column vector `v₀ = v.col 0` with `⟨v₀, v₀⟩ = ±1` (from `IsUnitaryPosition.gram_last`) and an
 isometry `i₀ : (n, J) → (N, J₁)` into its orthogonal complement. When `J₁` is Hermitian, the
 framing matrix `w = fromCols i₀ v` satisfies `wᴴ * J₁ * w = fromBlocks J 0 0 (vᴴ * J₁ * v)`
-(`TauCeti.IsUnitaryPosition.gram_fromCols`).
+(`TauCeti.IsUnitaryPosition.gram_fromCols`, proved for positions of any size).
 
 Applying the general `Matrix.unitaryGroupOf.fromBlocksInl` conjugation identities in
 `TauCeti/LinearAlgebra/Matrix/UnitaryGroup/OrthogonalSum.lean` with the vector block indexed by
@@ -33,8 +32,6 @@ characterization itself is
 * `TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
   `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`: `w * fromBlocksInl J D g * w⁻¹ - 1` lowers
   the one-vector flag with sum `0` and induces `g - 1` on `i₀`.
-* `TauCeti.IsUnitaryPosition.gram_fromCols`: `fromCols i₀ v` sends a Hermitian ambient form `J₁`
-  to `fromBlocks J 0 0 (vᴴ * J₁ * v)`.
 * `TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`: any `g ∈ U(J₁)`
   fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`.
 
@@ -43,8 +40,7 @@ characterization itself is
 * H. He, *On the Gan–Gross–Prasad conjecture for `U(p, q)`*, Invent. Math. 209 (2017), 837–884.
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0, Copyright 2026 Anthropic, PBC): adapted from
-  `New.DiscreteSeries.IsPosition.gram_fromCols`, `lowersFlag_conj_inl_sub_one`, and
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): adapted from `lowersFlag_conj_inl_sub_one` and
   `inducesOn_conj_inl_sub_one` in `src/New/Appendix/DiscreteSeries/PositionGroup.lean`, generalized
   from `ℂ` and diagonal sign matrices to arbitrary `[Field K] [StarRing K]` and general Gram
   matrices using `Matrix.unitaryGroupOf.fromBlocksInl`.
@@ -87,15 +83,6 @@ theorem inducesModFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K}
   inducesModFlag_iff.mpr ⟨0, by
     rw [Matrix.mul_zero, add_zero, ← hw]
     exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₁ w g⟩
-
-omit [DecidableEq n] in
-/-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of `J` in a Hermitian form `J₁`, the
-framing matrix `fromCols i₀ v` pulls `J₁` back to `fromBlocks J 0 0 (vᴴ * J₁ * v)`. -/
-theorem IsUnitaryPosition.gram_fromCols {N : Type*} [Fintype N] {J₁ : Matrix N N K}
-    {J : Matrix n n K} {v : Matrix N (Fin 1) K} {i₀ : Matrix N n K}
-    (hP : IsUnitaryPosition J₁ J 0 v i₀) (hJ₁ : J₁.IsHermitian) :
-    (fromCols i₀ v)ᴴ * J₁ * fromCols i₀ v = fromBlocks J 0 0 (vᴴ * J₁ * v) := by
-  rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry, hP.orthogonal, conjTranspose_zero]
 
 /-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of an invertible form `J` in `J₁`,
 any `g ∈ U(J₁)` fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`. -/
