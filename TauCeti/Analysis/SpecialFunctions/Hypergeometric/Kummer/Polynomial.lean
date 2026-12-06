@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Polynomial cases of the regularized Kummer function
@@ -33,6 +34,9 @@ cannot be dropped.
 
 * `Complex.regularizedHGFun_singleton_neg_natCast` — the Kummer case DLMF 13.2.3 with `a = -n`.
 * `Complex.regularizedHGFun_singleton_neg_one` — `𝐌(-1, b, z) = Γ(b)⁻¹ - z Γ(b + 1)⁻¹`.
+* `Complex.ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast` —
+  `(b)ₘ Γ(b) 𝐌(-m, b, z) = ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s` for `b` outside the
+  nonpositive integers, the Kummer side of DLMF 13.2.7.
 * `Complex.eval_laguerre_eq_regularizedHGFun` — the Laguerre polynomials as Kummer functions
   (DLMF 13.6.19).
 -/
@@ -61,6 +65,31 @@ theorem regularizedHGFun_singleton_neg_one (b z : ℂ) :
     regularizedHGFun {-1} {b} z = (Gamma b)⁻¹ - z * (Gamma (b + 1))⁻¹ := by
   simpa [sum_range_succ, sub_eq_add_neg, div_eq_mul_inv] using
     regularizedHGFun_singleton_neg_natCast b z 1
+
+/-- The Kummer side of **DLMF 13.2.7**: for `b` outside the nonpositive integers,
+`(b)ₘ Γ(b) 𝐌(-m, b, z) = ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s`, that is `(b)ₘ M(-m, b, z)` with
+Kummer's function `M(a, b, z) = Γ(b) 𝐌(a, b, z)`. At `b = -j` the left side is `0` through
+`Γ(b) = 0`, while the right side is not `0` in general (it is `-z` at `m = 1`, `b = 0`). -/
+theorem ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast {b : ℂ}
+    (hb : ∀ k : ℕ, b ≠ -k) (m : ℕ) (z : ℂ) :
+    (ascPochhammer ℂ m).eval b * (Gamma b * regularizedHGFun {-(m : ℂ)} {b} z) =
+      ∑ s ∈ range (m + 1), (m.choose s : ℂ) * (ascPochhammer ℂ (m - s)).eval (b + s) *
+        (-z) ^ s := by
+  rw [regularizedHGFun_singleton_neg_natCast, mul_sum, mul_sum]
+  refine sum_congr rfl fun s hs => ?_
+  have hsm : s ≤ m := Nat.lt_succ_iff.1 (mem_range.1 hs)
+  -- `Γ(b + s) = (b)ₛ Γ(b)`, `(b)ₘ = (b)ₛ (b + s)ₘ₋ₛ` and `(-m)ₛ = (-1)ˢ s! C(m, s)`
+  have hG := Gamma_add_natCast_eq_ascPochhammer_eval_mul hb s
+  have hP := TauCeti.ascPochhammer_add_eval b s (m - s)
+  rw [Nat.add_sub_cancel' hsm] at hP
+  have hGb : Gamma b ≠ 0 := Gamma_ne_zero hb
+  have hGs : Gamma (b + s) ≠ 0 := Gamma_ne_zero fun k hk => hb (k + s) (by
+    push_cast
+    linear_combination hk)
+  have hs0 : (ascPochhammer ℂ s).eval b ≠ 0 := left_ne_zero_of_mul (hG ▸ hGs)
+  have := Nat.factorial_ne_zero s
+  rw [hG, hP, TauCeti.ascPochhammer_eval_neg_natCast, neg_pow z]
+  field_simp
 
 /-- **The Laguerre polynomials as Kummer functions** (DLMF 13.6.19): for `α + 1` outside the
 nonpositive integers, `Lₙ^{(α)}(z) = (α + 1)ₙ / n! · Γ(α + 1) 𝐌(-n, α + 1, z)`, that is
