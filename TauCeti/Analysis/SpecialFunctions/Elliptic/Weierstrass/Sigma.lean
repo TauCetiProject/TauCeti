@@ -382,16 +382,11 @@ conj (L.weierstrassSigma z)` for every `z : ℂ`. -/
 @[simp]
 theorem weierstrassSigma_star (z : ℂ) :
     (star L).weierstrassSigma (conj z) = conj (L.weierstrassSigma z) := by
-  have hprod_L : HasProd (fun l : L.lattice ↦ weierstrassFactor 2 (z / l))
-      (∏' l : L.lattice, weierstrassFactor 2 (z / l)) :=
-    (L.hasProdUniformlyOn_weierstrassFactor_two_div isCompact_singleton).hasProd
-      (Set.mem_singleton z)
-  have hprod_star : HasProd (fun l : (star L).lattice ↦ weierstrassFactor 2 (conj z / l))
-      (conj (∏' l : L.lattice, weierstrassFactor 2 (z / l))) := by
-    have h := hprod_L.map (starRingEnd ℂ).toMonoidHom Complex.continuous_conj
-    refine L.latticeStarEquiv.hasProd_iff.mp (h.congr_fun fun l ↦ ?_)
-    simpa [← map_div₀] using weierstrassFactor_conj 2 (z / l)
-  rw [weierstrassSigma_def, weierstrassSigma_def, hprod_star.tprod_eq, map_mul]
+  rw [weierstrassSigma_def, weierstrassSigma_def, map_mul, ← L.latticeStarEquiv.tprod_eq,
+    Complex.isometry_conj.isClosedEmbedding.map_tprod (g := starRingEnd ℂ)]
+  congr 1
+  refine tprod_congr fun l ↦ ?_
+  simp [← map_div₀]
 
 open scoped ComplexConjugate in
 /-- **`σ` of a conjugation-stable lattice commutes with complex conjugation**:
