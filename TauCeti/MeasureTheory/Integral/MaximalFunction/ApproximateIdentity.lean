@@ -18,12 +18,14 @@ import TauCeti.MeasureTheory.Integral.Average
 -- Proof-only: Lebesgue points along open balls, `Measure.ae_tendsto_average_ball_norm_sub`.
 import TauCeti.MeasureTheory.Covering.MovingBall
 -- Proof-only: the affine and dilation laws `Measure.setLIntegral_comp_sub_smul`,
+-- `Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`,
 -- `Measure.setLIntegral_ball_comp_sub_smul` and `TauCeti.integral_comp_inv_smul_smul`.
 import TauCeti.MeasureTheory.Integral.Dilation
--- Proof-only: `Measure.quasiMeasurePreserving_add_smul`.
+-- Proof-only: `Measure.quasiMeasurePreserving_sub_smul`.
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 -- Proof-only: radial sets of finite measure are balls up to null sets,
--- `TauCeti.bddAbove_norm_image_of_measure_ne_top` and `TauCeti.exists_ae_eq_ball_zero`.
+-- `TauCeti.mem_superlevel_of_norm_le`, `TauCeti.bddAbove_norm_image_of_measure_ne_top` and
+-- `TauCeti.exists_ae_eq_ball_zero`.
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -98,22 +100,13 @@ private theorem setLIntegral_comp_sub_smul_le_measure_mul_maximalFunction {A : S
   -- `S` is the image of `A` under `y ↦ x - ε • y`, so it is closed under moving towards `x`.
   have hS : ∀ y ∈ S, ∀ z, dist z x ≤ dist y x → z ∈ S := fun y hy z hz => by
     refine hA _ hy _ ?_
-    rw [norm_smul, norm_smul, ← dist_eq_norm, ← dist_eq_norm, dist_comm x z, dist_comm x y]
+    simp only [norm_smul, ← dist_eq_norm, dist_comm x]
     gcongr
-  have hμ : μ A = ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * μ S := by
-    simpa only [setLIntegral_one] using Measure.setLIntegral_comp_sub_smul μ (fun _ => 1) x hε A
-  rw [Measure.setLIntegral_comp_sub_smul μ g x hε A, hμ, mul_assoc]
+  rw [Measure.setLIntegral_comp_sub_smul μ g x hε A,
+    Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul μ x hε A, mul_assoc]
   gcongr
   simpa only [eNorm_eq_self] using setLIntegral_le_measure_mul_maximalFunction_of_dist_le
     (μ := μ) (f := g) hS
-
-omit [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- The superlevel sets `{y | t ≤ ρ ‖y‖}` of a radially decreasing weight are closed under passing
-to vectors of smaller norm. -/
-private theorem mem_superlevel_of_norm_le (hρ : AntitoneOn ρ (Ici 0)) (t : ℝ) :
-    ∀ y ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖}, ∀ z, ‖z‖ ≤ ‖y‖ →
-      z ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖} := fun y hy z hzy =>
-  le_trans hy (hρ (mem_Ici.2 (norm_nonneg z)) (mem_Ici.2 (norm_nonneg y)) hzy)
 
 /-- **Weighted oscillation estimate.** Let `ρ` be nonincreasing on `[0, ∞)` with
 `∫⁻ y, ρ ‖y‖ ∂μ < ∞`, and let `g ≥ 0` have finite maximal function `M g x` at `x`, with averages
@@ -143,8 +136,8 @@ theorem tendsto_lintegral_mul_comp_sub_smul_of_tendsto_setLAverage (hρ : Antito
       ∫⁻ t in Ioi 0, F ε t = ∫⁻ y, ρ ‖y‖ * g (x - ε • y) ∂μ :=
     eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) =>
       (lintegral_mul_eq_lintegral_setLIntegral_ofReal_le μ hm.aemeasurable
-        (hg.comp_quasiMeasurePreserving (by simpa only [neg_smul, ← sub_eq_add_neg] using
-          Measure.quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hε.ne')))).symm
+        (hg.comp_quasiMeasurePreserving
+          (Measure.quasiMeasurePreserving_sub_smul μ x hε.ne'))).symm
   refine Tendsto.congr' hlayer ?_
   have hlim : ∀ᵐ t ∂(volume.restrict (Ioi (0 : ℝ))), Tendsto (fun ε => F ε t) (𝓝[>] 0) (𝓝 0) := by
     filter_upwards [ae_lt_top hAmeas hAint] with t ht
@@ -189,9 +182,8 @@ private theorem norm_convolution_dilation_sub_smul_le (hk_meas : AEStronglyMeasu
   set φ : E → V := fun z => k z • (f (x - ε • z) - v)
   have hφ_le : ∫⁻ z, ‖φ z‖ₑ ∂μ ≤ ∫⁻ z, ρ ‖z‖ * ‖f (x - ε • z) - v‖ₑ ∂μ :=
     lintegral_mono_ae (hk.mono fun z hz => by simp only [φ, eNorm_smul]; gcongr)
-  have hqmp : QuasiMeasurePreserving (fun z => x - ε • z) μ μ := by
-    simpa only [neg_smul, ← sub_eq_add_neg] using
-      Measure.quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hε.ne')
+  have hqmp : QuasiMeasurePreserving (fun z => x - ε • z) μ μ :=
+    Measure.quasiMeasurePreserving_sub_smul μ x hε.ne'
   have hφ : Integrable φ μ :=
     ⟨hk_meas.smul ((hf.comp_quasiMeasurePreserving hqmp).sub aestronglyMeasurable_const),
       hasFiniteIntegral_iff_eNorm.2 (hφ_le.trans_lt hfin.lt_top)⟩

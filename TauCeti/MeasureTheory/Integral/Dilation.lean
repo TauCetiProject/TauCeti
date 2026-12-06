@@ -62,6 +62,8 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
   set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
+* `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
+  scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
@@ -151,6 +153,13 @@ theorem setLIntegral_comp_sub_smul (g : E → ℝ≥0∞) (x : E) {r : ℝ} (hr 
   rw [hpre] at h
   simpa only [neg_smul, ← sub_eq_add_neg, abs_inv, abs_pow, abs_neg] using h
 
+/-- **Affine scaling of a measure, subtraction form.** For `r ≠ 0`, the measure of a set `s` is
+`|(r ^ n)⁻¹|` times the measure of `{z | r⁻¹ • (x - z) ∈ s}`, where `n` is the dimension of the
+ambient space. The set `s` need not be measurable. -/
+theorem measure_eq_ofReal_mul_measure_preimage_sub_smul (x : E) {r : ℝ} (hr : r ≠ 0) (s : Set E) :
+    μ s = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| * μ ((fun z ↦ r⁻¹ • (x - z)) ⁻¹' s) := by
+  simpa only [setLIntegral_one] using setLIntegral_comp_sub_smul μ (fun _ ↦ 1) x hr s
+
 open Metric in
 /-- Over a ball `B(0, R)`, the integral of `y ↦ g (x - r • y)` is `μ (B(0, R))` times the average
 of `g` over the ball `B(x, r R)`, for every `r > 0`. -/
@@ -158,12 +167,10 @@ theorem setLIntegral_ball_comp_sub_smul (g : E → ℝ≥0∞) (x : E) (R : ℝ)
     ∫⁻ y in ball 0 R, g (x - r • y) ∂μ = μ (ball 0 R) * ⨍⁻ z in ball x (r * R), g z ∂μ := by
   have hpre : (fun z ↦ r⁻¹ • (x - z)) ⁻¹' ball (0 : E) R = ball x (r * R) := by
     ext z
-    rw [Set.mem_preimage, mem_ball_zero_iff, mem_ball, norm_smul,
-      Real.norm_of_nonneg (inv_nonneg.2 hr.le), ← dist_eq_norm, dist_comm, inv_mul_lt_iff₀ hr]
-  have hμ : μ (ball 0 R) = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| * μ (ball x (r * R)) := by
-    simpa only [setLIntegral_one, hpre] using
-      setLIntegral_comp_sub_smul μ (fun _ ↦ 1) x hr.ne' (ball 0 R)
-  rw [setLIntegral_comp_sub_smul μ g x hr.ne', hpre, hμ, mul_assoc,
+    simp only [Set.mem_preimage, mem_ball, dist_zero_right, norm_smul, norm_inv,
+      Real.norm_of_nonneg hr.le, ← dist_eq_norm, dist_comm x, inv_mul_lt_iff₀ hr]
+  rw [setLIntegral_comp_sub_smul μ g x hr.ne',
+    measure_eq_ofReal_mul_measure_preimage_sub_smul μ x hr.ne', hpre, mul_assoc,
     measure_mul_setLAverage _ measure_ball_lt_top.ne]
 
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
