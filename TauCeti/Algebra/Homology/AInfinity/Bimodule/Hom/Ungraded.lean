@@ -45,6 +45,16 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
   morphisms and the identity to the identity. Through it, the morphisms of type `A` modules and
   the maps they induce on box tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Hom`) apply
   to bimodule morphisms with their left actions forgotten.
+* **Homotopies.** A homotopy between morphisms `f` and `g` is a family `h_{i,1,j}` whose morphism
+  relations sum to `f_{i,1,j} + g_{i,1,j}` instead of `0`
+  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy`): in characteristic two, the relation
+  `f - g = ∂h` of a homotopy of `A∞` bimodule morphisms. Homotopy is symmetric, and over a ring of
+  characteristic two also reflexive and transitive. The components with no left input form a
+  homotopy of the morphisms of the underlying right modules
+  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.toRightModuleHomotopy`).
+  Over DG algebras in characteristic two, homotopies of Tau Ceti's `ℤ`-graded `A∞` bimodule
+  morphisms forget to homotopies of this kind
+  (`TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy`).
 
 ## Main definitions
 
@@ -54,6 +64,10 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
 * `TauCeti.UngradedAInfinityBimoduleHom.id`: the identity morphism.
 * `TauCeti.UngradedAInfinityBimoduleHom.toRightModuleHom`: the morphism of the underlying right
   modules.
+* `TauCeti.UngradedAInfinityBimoduleHom.Homotopy`: a homotopy between morphisms, with
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.refl`, `symm` and `trans`.
+* `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.toRightModuleHomotopy`: the homotopy of the
+  underlying right modules.
 
 ## References
 
@@ -309,6 +323,161 @@ theorem toRightModuleHom_id [CharP R 2] :
     (id Mm).toRightModuleHom = UngradedAInfinityRightModuleHom.id Mm.toRightModule := by
   rw [id_eq_ofLinearMap, toRightModuleHom_ofLinearMap,
     UngradedAInfinityRightModuleHom.id_eq_ofLinearMap]
+
+/-! ### Homotopies -/
+
+variable (Mm Mm') in
+/-- The left-hand side of the relation with `i` left and `j` right inputs for a family of
+components `F`, as in the field `TauCeti.UngradedAInfinityBimoduleHom.stasheff`. -/
+private noncomputable def relationLHS
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) : M' :=
+  ungradedBimoduleComp F Mm.act i j b a m + ungradedBimoduleComp Mm'.act F i j b a m +
+    ungradedStasheffDiff (ungradedBimoduleLeftFamily F j a) dB i b m +
+    ungradedStasheffMul (ungradedBimoduleLeftFamily F j a) i b m +
+    ungradedStasheffDiff (fun n => F i n b) dA j a m +
+    ungradedStasheffMul (fun n => F i n b) j a m
+
+/-- Every term of the relations is additive in the components, so the left-hand side of a
+relation for `F + G` is the sum of those for `F` and `G`. -/
+private theorem relationLHS_add
+    (F G : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    relationLHS Mm Mm' (fun i j => F i j + G i j) i j b a m =
+      relationLHS Mm Mm' F i j b a m + relationLHS Mm Mm' G i j b a m := by
+  have hB : ungradedBimoduleLeftFamily (fun i j => F i j + G i j) j a =
+      fun n => ungradedBimoduleLeftFamily F j a n + ungradedBimoduleLeftFamily G j a n := by
+    funext n
+    ext b' m'
+    simp only [ungradedBimoduleLeftFamily_apply, _root_.add_apply, LinearMap.add_apply]
+  simp only [relationLHS, hB, ungradedStasheffDiff_add, ungradedStasheffMul_add,
+    ungradedBimoduleComp_def, _root_.add_apply, LinearMap.add_apply, map_add, sum_add_distrib]
+  abel
+
+/-- A **homotopy** between morphisms `f` and `g` of ungraded `A∞` bimodules from `M` to `M'`: a
+family of maps `h_{i,1,j} : B^{⊗ i} ⊗ M ⊗ A^{⊗ j} → M'`, here `map i j`, whose morphism relation
+with `i` left and `j` right inputs sums to `f_{i,1,j} + g_{i,1,j}` instead of `0`:
+
+`∑ h_{p,1,j-q}(b₁, …, b_p, m_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)`
+`  + ∑ m'_{p,1,j-q}(b₁, …, b_p, h_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)`
+`  + ∑_l h_{i,1,j}(…, dB b_l, …) + ∑_l h_{i-1,1,j}(…, b_l b_{l+1}, …)`
+`  + ∑_l h_{i,1,j}(…, dA a_l, …) + ∑_l h_{i,1,j-1}(…, a_l a_{l+1}, …)`
+`  = f_{i,1,j}(b…, m, a…) + g_{i,1,j}(b…, m, a…)`.
+
+Over a ring of characteristic two this is the relation `f - g = ∂h` of a homotopy of `A∞`
+bimodule morphisms, every sign being `1`. Its relation with no algebra inputs says that `h_{0,1,0}`
+is a chain homotopy between `f_{0,1,0}` and `g_{0,1,0}`. -/
+@[ext]
+structure Homotopy (f g : UngradedAInfinityBimoduleHom Mm Mm') where
+  /-- The component `h_{i,1,j}`, with `i` left and `j` right inputs. -/
+  map : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M'))
+  /-- The homotopy relation with `i` left and `j` right inputs. -/
+  stasheff (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleComp map Mm.act i j b a m + ungradedBimoduleComp Mm'.act map i j b a m +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily map j a) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily map j a) i b m +
+        ungradedStasheffDiff (fun n => map i n b) dA j a m +
+        ungradedStasheffMul (fun n => map i n b) j a m =
+      f.map i j b a m + g.map i j b a m
+
+namespace Homotopy
+
+variable {f g k : UngradedAInfinityBimoduleHom Mm Mm'}
+
+/-- The homotopy relation, through `relationLHS`, which is by definition the left-hand side of the
+field `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.stasheff`. -/
+private theorem relationLHS_eq (H : Homotopy f g) (i j : ℕ) (b : Fin i → B) (a : Fin j → A)
+    (m : M) : relationLHS Mm Mm' H.map i j b a m = f.map i j b a m + g.map i j b a m :=
+  H.stasheff i j b a m
+
+/-- The zero homotopy from a morphism to itself, over a ring of characteristic two. -/
+def refl [CharP R 2] (f : UngradedAInfinityBimoduleHom Mm Mm') : Homotopy f f where
+  map _ _ := 0
+  stasheff i j b a m := by
+    have h0 : ungradedBimoduleLeftFamily (fun _ _ => 0 : (i j : ℕ) → MultilinearMap (RingHom.id R)
+        (fun _ : Fin i => B) (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+        j a = fun _ => 0 := by
+      funext n
+      ext b' m'
+      simp only [ungradedBimoduleLeftFamily_apply, _root_.zero_apply, LinearMap.zero_apply]
+    rw [h0, add_self_eq_zero_of_charTwo R]
+    cases i <;> cases j <;>
+      simp [ungradedBimoduleComp_def, ungradedStasheffDiff_apply, ungradedStasheffMul_succ_apply]
+
+@[simp]
+theorem refl_map [CharP R 2] (i j : ℕ) : (refl f).map i j = 0 :=
+  (rfl)
+
+/-- A homotopy between `f` and `g` is a homotopy between `g` and `f`, since its defect
+`f_{i,1,j} + g_{i,1,j}` is symmetric. -/
+def symm (H : Homotopy f g) : Homotopy g f where
+  map := H.map
+  stasheff i j b a m := by rw [H.stasheff, add_comm]
+
+@[simp]
+theorem symm_map (H : Homotopy f g) : H.symm.map = H.map :=
+  (rfl)
+
+/-- The sum of homotopies between `f` and `g` and between `g` and `k` is a homotopy between `f`
+and `k`, over a ring of characteristic two: its defect is `(f + g) + (g + k) = f + k`. -/
+def trans [CharP R 2] (H : Homotopy f g) (H' : Homotopy g k) : Homotopy f k where
+  map i j := H.map i j + H'.map i j
+  -- The field `stasheff` of the sum is by definition `relationLHS` of its components.
+  stasheff i j b a m := (relationLHS_add H.map H'.map i j b a m).trans <| by
+    rw [H.relationLHS_eq, H'.relationLHS_eq, add_assoc, ← add_assoc (g.map i j b a m),
+      add_self_eq_zero_of_charTwo R, zero_add]
+
+@[simp]
+theorem trans_map [CharP R 2] (H : Homotopy f g) (H' : Homotopy g k) (i j : ℕ) :
+    (H.trans H').map i j = H.map i j + H'.map i j :=
+  (rfl)
+
+/-- The **homotopy of the underlying right modules**: the components `h_{0,1,j}` with no left
+input form a homotopy between the morphisms of right modules of `f` and `g`
+(`TauCeti.UngradedAInfinityBimoduleHom.toRightModuleHom`). The relations with no left input are
+those of a homotopy of morphisms of right modules, the terms in the left inputs being empty sums. -/
+noncomputable def toRightModuleHomotopy (H : Homotopy f g) :
+    UngradedAInfinityRightModuleHom.Homotopy f.toRightModuleHom g.toRightModuleHom where
+  map n := H.map 0 n Fin.elim0
+  stasheff n a m := by
+    have h := H.stasheff 0 n Fin.elim0 a m
+    rw [ungradedBimoduleComp_zero_left, ungradedBimoduleComp_zero_left, ungradedStasheffDiff_apply,
+      Fin.sum_univ_zero, ungradedStasheffMul_zero_apply, add_zero, add_zero] at h
+    simpa only [UngradedAInfinityBimodule.toRightModule_act, toRightModuleHom_map] using h
+
+/-- The components of the homotopy of right modules are the components with no left input. -/
+@[simp]
+theorem toRightModuleHomotopy_map (H : Homotopy f g) (n : ℕ) :
+    H.toRightModuleHomotopy.map n = H.map 0 n Fin.elim0 :=
+  (rfl)
+
+/-- Forgetting the left action sends the zero homotopy to the zero homotopy. -/
+@[simp]
+theorem toRightModuleHomotopy_refl [CharP R 2] :
+    (refl f).toRightModuleHomotopy =
+      UngradedAInfinityRightModuleHom.Homotopy.refl f.toRightModuleHom := by
+  ext n a m
+  simp
+
+/-- Forgetting the left action commutes with reversal of homotopies. -/
+@[simp]
+theorem toRightModuleHomotopy_symm (H : Homotopy f g) :
+    H.symm.toRightModuleHomotopy = H.toRightModuleHomotopy.symm := by
+  ext n a m
+  simp
+
+/-- Forgetting the left action commutes with concatenation of homotopies. -/
+@[simp]
+theorem toRightModuleHomotopy_trans [CharP R 2] (H : Homotopy f g) (H' : Homotopy g k) :
+    (H.trans H').toRightModuleHomotopy =
+      H.toRightModuleHomotopy.trans H'.toRightModuleHomotopy := by
+  ext n a m
+  simp
+
+end Homotopy
 
 end UngradedAInfinityBimoduleHom
 
