@@ -25,6 +25,11 @@ of `(N, τ)`. For a map `f` which is equivariant and symplectic only on an open 
 partial diffeomorphism, a group-level moment map `μ'` of `(N, τ)` with `μ (f y₀) = μ' y₀` at some
 `y₀ ∈ S` agrees with `μ ∘ f` on some `G`-invariant open neighbourhood of `y₀`.
 
+Without equivariance of the moment maps, two moment maps `μ` of `(M, σ)` and `μ'` of `(Y, θ)`
+matched through such a map `Φ : Y → M` at a point of the open set where it is equivariant and
+symplectic still agree near that point
+(`TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`).
+
 ## Main results
 
 * `TauCeti.momentDefect_comp`: the defect of `μ ∘ f` at `(g, y)` is the defect of `μ` at
@@ -35,6 +40,9 @@ partial diffeomorphism, a group-level moment map `μ'` of `(N, τ)` with `μ (f 
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: along a map which is equivariant and symplectic
   only on an open set, two group-level moment maps agreeing at one point agree on a `G`-invariant
   open neighbourhood of it.
+* `TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`: moment maps matched by an
+  equivariant map whose differential carries one form to the other agree near every point where
+  they agree.
 
 ## References
 
@@ -48,7 +56,7 @@ public section
 
 noncomputable section
 
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -153,6 +161,51 @@ theorem exists_isOpen_forall_apply_eq_of_apply_eq {EN HN : Type*} [NormedAddComm
     rw [hfg g c (hCS hc), h.apply_smul, hC₀ c hc, h'.apply_smul]
 
 end IsEquivariantMomentMap
+
+variable {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [CompleteSpace EY]
+  [TopologicalSpace HY] {J : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y]
+  [ChartedSpace HY Y] [IsManifold J ∞ Y] [MulAction G Y] [ContMDiffSMul I J ∞ G Y]
+  {θ : SmoothTwoForm J Y} {μ' : Y → Module.Dual ℝ (GroupLieAlgebra I G)}
+
+namespace IsMomentMap
+
+/-- **Moment maps matched by an equivariant map agree near a point where they agree.** Let `μ` be
+a moment map of `(M, σ)` and `μ'` one of `(Y, θ)` for the actions of `G` by fundamental vector
+fields, and let `Φ : Y → M` be differentiable on an open set `s`, equivariant at its points, with
+differential carrying `σ` to `θ` there. If `μ (Φ y) = μ' y` at a point `y ∈ s`, then
+`μ (Φ z) = μ' z` for all `z` near `y`. -/
+theorem eventually_apply_comp_eq [FiniteDimensional ℝ E]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (h' : θ.IsMomentMap (InfinitesimalAction.fundamental I G J Y) μ') {Φ : Y → M} {s : Set Y}
+    (hs : IsOpen s) (hΦ : MDifferentiableOn J I' Φ s)
+    (hΦG : ∀ y ∈ s, ∀ g : G, Φ (g • y) = g • Φ y)
+    (hΦσ : ∀ y ∈ s, ∀ v w : TangentSpace J y,
+      σ.eval₂ (Φ y) (mfderiv J I' Φ y v) (mfderiv J I' Φ y w) = θ.eval₂ y v w)
+    {y : Y} (hy : y ∈ s) (hμ : μ (Φ y) = μ' y) : ∀ᶠ z in 𝓝 y, μ (Φ z) = μ' z := by
+  have hd (z : Y) (hz : z ∈ s) : MDifferentiableAt J I' Φ z := hΦ.mdifferentiableAt (hs.mem_nhds hz)
+  -- `Φ` carries the fundamental vector fields on `Y` to those on `M`.
+  have hgen (z : Y) (hz : z ∈ s) (ξ : GroupLieAlgebra I G) :
+      mfderiv J I' Φ z (InfinitesimalAction.fundamental I G J Y ξ z) =
+        InfinitesimalAction.fundamental I G I' M ξ (Φ z) := by
+    simpa only [InfinitesimalAction.fundamental_apply] using
+      mfderiv_fundamentalVectorField_of_map_smul (hd z hz)
+        ((ContMDiffSMul.contMDiff_smul_const (n := 1) z).mdifferentiableAt one_ne_zero)
+        (hΦG z hz) ξ
+  -- Each component of `μ ∘ Φ - μ'` is locally constant on `s`; compare on a basis of `𝔤`.
+  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
+  have hb (i : Fin (Module.finrank ℝ (GroupLieAlgebra I G))) :
+      ∀ᶠ z in 𝓝 y, μ (Φ z) (b i) - μ' z (b i) = 0 := by
+    filter_upwards [MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
+      (f := fun z ↦ μ (Φ z) (b i) - μ' z (b i))
+      (fun z hz ↦ (((h.mdifferentiableAt (b i) (Φ z)).comp z (hd z hz)).sub
+        (h'.mdifferentiableAt (b i) z)).mdifferentiableWithinAt) hs
+      (fun z hz ↦ h'.mfderiv_comp_sub_eq_zero h (hd z hz) (hgen z hz) (hΦσ z hz) (b i))
+      hy] with z hz
+    rw [hz, hμ, sub_self]
+  filter_upwards [Filter.eventually_all.2 hb] with z hz
+  exact b.ext fun i ↦ sub_eq_zero.1 (hz i)
+
+end IsMomentMap
 
 end SmoothTwoForm
 
