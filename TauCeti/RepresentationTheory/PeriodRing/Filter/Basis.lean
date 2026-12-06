@@ -18,8 +18,6 @@ Connects filter-based admissibility (`Representation.periodComparisonFilter`) to
 
 ## Main results
 
-* `Representation.eventually_periodAction_linearCombination_eq`: along `l`, `periodAction` acts on
-  a `B`-linear combination of `l`-invariant periods via its coefficients.
 * `Representation.exists_basis_mem_periodInvariantsFilter`,
   `Representation.periodComparisonFilter_surjective_iff_exists_basis`: under invariant-fraction
   divisibility along `l`, an `l`-admissible representation admits a `B`-basis of `l`-invariant
@@ -44,24 +42,6 @@ open Filter Module Submodule TensorProduct
 open scoped TensorProduct
 
 namespace Representation
-
-section Coordinates
-
-variable {F G B E V ι : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
-  [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E] [Algebra E B]
-  [SMulCommClass F E B] [SMulCommClass G E B] (ρ : Representation F G V) (l : Filter G)
-
-/-- Along `l`, `periodAction` acts on a `B`-linear combination of `l`-invariant periods via its
-coefficients. -/
-theorem eventually_periodAction_linearCombination_eq {x : ι → B ⊗[F] V}
-    (hx : ∀ i, x i ∈ ρ.periodInvariantsFilter B E l) (a : ι →₀ B) :
-    ∀ᶠ g in l, ρ.periodAction B g (Finsupp.linearCombination B x a) =
-      Finsupp.linearCombination B x
-        (Finsupp.mapRange (MulSemiringAction.toRingHom G B g) (map_zero _) a) :=
-  TauCeti.eventually_apply_linearCombination_eq (ρ.periodAction B)
-    (fun i ↦ (mem_periodInvariantsFilter_iff ρ l).mp (hx i)) a
-
-end Coordinates
 
 section Basis
 
