@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwi
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 
+import TauCeti.Data.Fin.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 import TauCeti.RepresentationTheory.Induction.VirtualCharacter
 import TauCeti.RepresentationTheory.LinearCharacter.Basic

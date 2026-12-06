@@ -212,7 +212,8 @@ theorem comp_mem_span_character {H : Type w} [Monoid H] (φ : H →* G)
   induction hf using Submodule.span_induction with
   | mem g hg =>
     obtain ⟨V, rfl⟩ := hg
-    exact Submodule.subset_span ⟨(Action.res (FGModuleCat k) φ).obj V, rfl⟩
+    exact Submodule.subset_span
+      ⟨(Action.res (FGModuleCat k) φ).obj V, funext (V.character_actionRes φ)⟩
   | zero => exact zero_mem _
   | add x y _ _ hx hy => exact add_mem hx hy
   | smul c x _ hx => exact Submodule.smul_mem _ c hx

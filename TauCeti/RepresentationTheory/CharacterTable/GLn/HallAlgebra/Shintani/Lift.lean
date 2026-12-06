@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Induction.ClassFunction
 
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedRoot
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
