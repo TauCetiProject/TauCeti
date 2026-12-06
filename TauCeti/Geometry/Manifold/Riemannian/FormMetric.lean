@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+import TauCeti.Analysis.InnerProductSpace.Comass
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -32,12 +35,16 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
+* `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
+  continuous form is bounded on compact sets.
+* `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
+  at most the product of the comasses.
 -/
 
 public section
 
 open Bundle
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff NNReal
 
 namespace TauCeti
 
@@ -45,6 +52,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {k : ℕ}
+
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
+/-- Pointwise, the comass of the wedge of a one-form `φ` with a real form `ψ` is at most the
+product of their comasses. -/
+theorem RoughForm.norm_wedge_apply_le (φ : RoughForm I M ℝ 1) (ψ : RoughForm I M ℝ k) (x : M) :
+    ‖φ.wedge ψ x‖ ≤ ‖φ x‖ * ‖ψ x‖ := by
+  rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def]
+  exact ContinuousAlternatingMap.norm_wedge_le_norm_mul_norm _ _
 
 section Continuous
 
@@ -99,5 +114,16 @@ theorem IsSmoothForm.continuous_alternatingFormInner
   have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
     IsContinuousRiemannianBundle.toIsContMDiffZero
   exact (hα.contMDiff_alternatingFormInner hβ).continuous
+
+/-- The comass of a continuous real form is bounded on each compact set when the Riemannian
+metric is continuous. -/
+theorem IsSmoothForm.exists_bound_norm_of_isCompact
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) {K : Set M} (hK : IsCompact K) :
+    ∃ C : ℝ≥0, ∀ x ∈ K, ‖α x‖ ≤ C := by
+  have hcont := (hα.continuous_alternatingFormInner hα).sqrt
+  obtain ⟨C, hC⟩ := hK.bddAbove_image hcont.continuousOn
+  exact ⟨C.toNNReal, fun x hx ↦ (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
+    (hC (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)⟩
 
 end TauCeti

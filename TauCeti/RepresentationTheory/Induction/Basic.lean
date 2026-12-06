@@ -130,6 +130,21 @@ instance indFunctor_linear {k : Type u} {G : Type v} {H : Type w} [CommRing k] [
 
 end Rep
 
+namespace TauCeti.Rep
+
+-- Evaluate the unit before `simp` reduces the functor objects in its implicit carrier types.
+/-- The unit of Mathlib's induction--restriction adjunction is the generator map
+`a ↦ ⟦1 ⊗ₜ a⟧` of the induced representation. -/
+@[simp↓]
+theorem indResAdjunction_unit_app_hom_apply {k : Type u} {G : Type v} {H : Type w}
+    [CommRing k] [Group G] [Group H] (φ : G →* H) (A : Rep.{max u w t} k G)
+    (a : A) :
+    ((Rep.indResAdjunction.{t} k φ).unit.app A).hom a =
+      Representation.IndV.mk φ A.ρ 1 a := by
+  simp [Rep.indResAdjunction, Rep.indResHomEquiv]
+
+end TauCeti.Rep
+
 namespace Representation
 
 section Ind

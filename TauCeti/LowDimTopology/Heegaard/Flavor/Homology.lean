@@ -139,8 +139,8 @@ variable (H χ) in
 /-- The quotient map `CF^∞ → CF⁺` is a chain map: it intertwines the infinity differential with
 the plus differential. -/
 theorem mkQ_comp_infinityDifferential :
-    H.minusLattice.mkQ ∘ₗ (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
-      H.plusDifferential χ ∘ₗ H.minusLattice.mkQ :=
+    (H.minusLattice (ZMod 2)).mkQ ∘ₗ (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
+      H.plusDifferential χ ∘ₗ (H.minusLattice (ZMod 2)).mkQ :=
   LinearMap.ext fun c => (plusDifferential_mk c).symm
 
 /-- When the minus differential squares to zero, so does the infinity differential viewed as a
@@ -211,6 +211,20 @@ theorem infinityToPlus_mk
         LinearMap.map_mem_ker_of_comp_eq _ (H.mkQ_comp_infinityDifferential χ) z.property⟩ :=
   LinearMap.homologyMap_mk _ _ _ _ z
 
+/-- `HF⁻ → HF^∞` is the map induced on homology by the inclusion `CF⁻ → CF^∞`, in the form consumed
+by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mapRange_eq_minusToInfinity :
+    LinearMap.homologyMap _ h (restrictScalars_infinityDifferential_comp_self_eq_zero h)
+      (H.mapRange_linearMap_comp_minusDifferential χ) = H.minusToInfinity h :=
+  (rfl)
+
+/-- `HF^∞ → HF⁺` is the map induced on homology by the quotient map `CF^∞ → CF⁺`, in the form
+consumed by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mkQ_eq_infinityToPlus :
+    LinearMap.homologyMap (H.minusLattice (ZMod 2)).mkQ _ (plusDifferential_comp_self_eq_zero h)
+      (H.mkQ_comp_infinityDifferential χ) = H.infinityToPlus h :=
+  (rfl)
+
 end Homology
 
 section Localization
@@ -266,7 +280,8 @@ theorem exact_minusToInfinity_infinityToPlus :
     AddMonoidHom.ext fun c => by simp
   refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
   rw [Finsupp.mapRange.linearMap_toAddMonoidHom, algebraLinearMap_toAddMonoidHom, hd]
-  exact H.isShortExactDifferential_mapRange_toLaurent_mkQ h
+  exact isShortExactDifferential_mapRange_toLaurent_mkQ infinityDifferential_mapRange_toLaurent
+    plusDifferential_mk h
 
 /-- **The image of `HF^∞` in `HF⁺` is `U`-power torsion.** Every class of `HF⁺` coming from
 `HF^∞` is killed by a power of `U`. -/
@@ -293,10 +308,8 @@ theorem nonempty_range_infinityToPlus_linearEquiv_pi :
       (Fin (Module.finrank (ZMod 2)[X] (H.minusHomology χ h)) →
         (ZMod 2)[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]))) := by
   have := isLocalizedModule_minusToInfinity h
-  obtain ⟨e⟩ := IsLocalizedModule.nonempty_quotient_range_linearEquiv_pi irreducible_X
-    (H.minusToInfinity h) (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
-  rw [← (exact_minusToInfinity_infinityToPlus h).linearMap_ker_eq] at e
-  exact ⟨(H.infinityToPlus h).quotKerEquivRange.symm.trans e⟩
+  exact IsLocalizedModule.nonempty_range_linearEquiv_pi_of_exact irreducible_X _
+    (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) (exact_minusToInfinity_infinityToPlus h)
 
 /-- **The image of `HF^∞` in `HF⁺` vanishes exactly when `HF⁻` has rank zero** over
 `(ZMod 2)[U]`: the image is a sum of one tower `(ZMod 2)[U, U⁻¹] ⧸ (ZMod 2)[U]` for each unit of
@@ -304,17 +317,9 @@ rank of `HF⁻`, and the tower is nonzero, as it contains the class of `U⁻¹`.
 theorem range_infinityToPlus_eq_bot_iff :
     LinearMap.range (H.infinityToPlus h) = ⊥ ↔
       Module.finrank (ZMod 2)[X] (H.minusHomology χ h) = 0 := by
-  obtain ⟨e⟩ := nonempty_range_infinityToPlus_linearEquiv_pi h
-  have hT : Nontrivial ((ZMod 2)[T;T⁻¹] ⧸
-      LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])) := by
-    refine ⟨⟨Submodule.Quotient.mk (T (-1)), 0, fun h0 => ?_⟩⟩
-    obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h0
-    exact T_notMem_range_toLaurent (n := -1) (by norm_num)
-      ⟨p, by simpa [algebraMap_eq_toLaurent] using hp⟩
-  rw [← not_iff_not, ← Ne, ← Submodule.nontrivial_iff_ne_bot, e.toEquiv.nontrivial_congr]
-  refine ⟨fun hne hr => ?_, fun hr => Pi.nontrivial_at (⟨0, Nat.pos_of_ne_zero hr⟩ : Fin _)⟩
-  rw [hr] at hne
-  exact not_nontrivial _ hne
+  have := isLocalizedModule_minusToInfinity h
+  exact IsLocalizedModule.range_eq_bot_iff_of_exact irreducible_X _
+    (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) (exact_minusToInfinity_infinityToPlus h)
 
 end Tower
 

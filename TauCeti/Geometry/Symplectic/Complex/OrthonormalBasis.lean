@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.AlmostComplex.UnitaryGroup
 public import TauCeti.Geometry.Symplectic.CompatibleMetric
@@ -103,6 +104,12 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
   (`OrthonormalBasis.unitaryGroupToCentralizer_centralizerToUnitaryGroup`).
 * `OrthonormalBasis.centralizerContinuousMulEquivUnitaryGroup`: the two maps together, as an
   isomorphism of topological groups `U(V, J₀) ≃ₜ* U(2)`.
+* `TauCeti.AlmostComplexStructure.exists_complexCoords_eq_mulVec_complexCoords`,
+  `OrthonormalBasis.exists_forall_centralizerToUnitaryGroup_eq_mul_mul_inv`: the complex
+  coordinates of two unitary frames differ by a unitary matrix `U`, so changing the frame
+  conjugates the matrices `OrthonormalBasis.centralizerToUnitaryGroup` by `U`.
+* `OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`: the complex determinant, the
+  determinant of the matrix of `g` in a unitary frame, does not depend on the frame.
 * `ContinuousLinearMap.orthonormal_adaptedFourFrame`, `ContinuousLinearMap.adaptedFourBasis`: for
   an orthogonal complex structure `K`, a unit vector `a` and a vector `c` with nonzero residual
   `ContinuousLinearMap.complexLineResidual`, the vectors `(a, K a, u, K u)`, with `u` the
@@ -927,6 +934,35 @@ theorem exists_complexCoords_apply_eq_mulVec_of_norm_map (h₀ : J (e 0) = e 1)
     WithLp.coe_symm_linearEquiv, WithLp.ofLp_toLp, hCv]
   rw [← hCv v, LinearEquiv.symm_apply_apply]
 
+/-- **The complex coordinates of two unitary frames differ by a unitary matrix.** For two unitary
+frames `e` and `e'` of an almost complex structure `J`, `J e₀ = e₁`, `J e₂ = e₃` and likewise for
+`e'`, there is a unitary matrix `U` with `e'.complexCoords 2 v = U *ᵥ e.complexCoords 2 v` for
+every `v`. It is the matrix, in the coordinates of `e`, of the isometry carrying `e'` to `e`, which
+commutes with `J`. -/
+theorem exists_complexCoords_eq_mulVec_complexCoords {e' : OrthonormalBasis (Fin 4) ℝ V}
+    (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3) (h₀' : J (e' 0) = e' 1) (h₂' : J (e' 2) = e' 3) :
+    ∃ U : Matrix.unitaryGroup (Fin 2) ℂ, ∀ v, e'.complexCoords 2 v =
+      (U : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ e.complexCoords 2 v := by
+  -- The isometry `f` carries the frame `e'` to the frame `e`.
+  let f : V ≃ₗᵢ[ℝ] V := e'.repr.trans e.repr.symm
+  have hf (i : Fin 4) : f (e' i) = e i := by
+    simp [f, OrthonormalBasis.repr_self, OrthonormalBasis.repr_symm_single]
+  have he : e'.map f = e := DFunLike.ext _ _ fun i ↦ by rw [OrthonormalBasis.map_apply, hf]
+  -- `f` commutes with `J`, as both frames are unitary: check on the frame `e'`.
+  have h₁ : J (e 1) = -e 0 := by rw [← h₀, J.apply_apply]
+  have h₃ : J (e 3) = -e 2 := by rw [← h₂, J.apply_apply]
+  have h₁' : J (e' 1) = -e' 0 := by rw [← h₀', J.apply_apply]
+  have h₃' : J (e' 3) = -e' 2 := by rw [← h₂', J.apply_apply]
+  have hJf :
+      f.toLinearEquiv.toLinearMap ∘ₗ J.toLinearMap = J.toLinearMap ∘ₗ f.toLinearEquiv.toLinearMap :=
+    e'.toBasis.ext fun i ↦ by
+      fin_cases i <;> simp [hf, h₀, h₁, h₂, h₃, h₀', h₁', h₂', h₃']
+  obtain ⟨U, hU⟩ := exists_complexCoords_apply_eq_mulVec_of_norm_map h₀ h₂
+    f.toLinearEquiv.toLinearMap f.norm_map (LinearMap.congr_fun hJf)
+  refine ⟨U, fun v ↦ ?_⟩
+  rw [← OrthonormalBasis.complexCoords_map_apply (n := 2) e' f v, he]
+  exact hU v
+
 /-- Every rotation in `U(V, J)` acts as a unitary matrix in the complex coordinates of the unitary
 frame `e`. -/
 private theorem exists_complexCoords_apply_eq_mulVec (hQ : ∀ v, Q v = -‖v‖ ^ 2)
@@ -1228,6 +1264,35 @@ theorem unitaryGroupToCentralizer_mul (U U' : Matrix.unitaryGroup (Fin 2) ℂ) :
 @[simp]
 theorem unitaryGroupToCentralizer_one : e.unitaryGroupToCentralizer hJ₀ h₀ h₂ 1 = 1 :=
   map_one (e.centralizerContinuousMulEquivUnitaryGroup hJ₀ h₀ h₂).symm
+
+variable (e' : OrthonormalBasis (Fin 4) ℝ V) (h₀' : (J₀ : V →L[ℝ] V) (e' 0) = e' 1)
+  (h₂' : (J₀ : V →L[ℝ] V) (e' 2) = e' 3)
+
+/-- **Changing the unitary frame conjugates the unitary matrices.** For two unitary frames `e` and
+`e'` of an orthogonal complex structure `J₀`, there is a unitary matrix `U` such that the matrix of
+every orthogonal transformation commuting with `J₀` in the frame `e'` is `U` times its matrix in the
+frame `e` times `U⁻¹`. -/
+theorem exists_forall_centralizerToUnitaryGroup_eq_mul_mul_inv :
+    ∃ U : Matrix.unitaryGroup (Fin 2) ℂ, ∀ g : Subgroup.centralizer {J₀},
+      e'.centralizerToUnitaryGroup hJ₀ h₀' h₂' g =
+        U * e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g * U⁻¹ := by
+  obtain ⟨U, hU⟩ := TauCeti.AlmostComplexStructure.exists_complexCoords_eq_mulVec_complexCoords
+    (J := almostComplexStructureOfUnitary hJ₀) h₀ h₂ h₀' h₂'
+  refine ⟨U, fun g ↦ eq_mul_inv_iff_mul_eq.2 (Subtype.ext (Matrix.ext_iff_mulVec.2 fun z ↦ ?_))⟩
+  -- Both sides act on the coordinates `z = e.complexCoords 2 v` as `v ↦ e'.complexCoords 2 (g v)`.
+  obtain ⟨v, rfl⟩ := (e.complexCoords 2).surjective z
+  rw [Matrix.UnitaryGroup.mul_val, Matrix.UnitaryGroup.mul_val, ← Matrix.mulVec_mulVec,
+    ← Matrix.mulVec_mulVec, ← hU, ← complexCoords_centralizerToUnitaryGroup_apply,
+    ← complexCoords_centralizerToUnitaryGroup_apply, hU]
+
+/-- **The complex determinant does not depend on the unitary frame.** For two unitary frames `e`
+and `e'` of an orthogonal complex structure `J₀`, the matrices of an orthogonal transformation
+commuting with `J₀` in the two frames have the same determinant, as a point of the unit circle. -/
+theorem detCircle_centralizerToUnitaryGroup_eq (g : Subgroup.centralizer {J₀}) :
+    Matrix.UnitaryGroup.detCircle (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g) =
+      Matrix.UnitaryGroup.detCircle (e'.centralizerToUnitaryGroup hJ₀ h₀' h₂' g) := by
+  obtain ⟨U, hU⟩ := e.exists_forall_centralizerToUnitaryGroup_eq_mul_mul_inv hJ₀ h₀ h₂ e' h₀' h₂'
+  rw [hU, map_mul, map_mul, map_inv, mul_inv_cancel_comm]
 
 end CentralizerUnitaryGroup
 

@@ -21,10 +21,12 @@ contained in a union of disjoint open cells lies in a single cell.
 Dually, when a preconnected set is the union of a locally finite family of closed sets, any two
 nonempty members are joined by a chain of members in which consecutive sets meet
 (`IsPreconnected.transGen_of_iUnion_of_isClosed`). For instance, the irreducible components of a
-connected Noetherian space form a connected intersection graph. Likewise, open sets covering a
-preconnected set and each meeting it are joined by chains of members overlapping inside the set
-(`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of the range
-of a closed continuous map with preconnected fibres is connected
+connected Noetherian space form a connected intersection graph. Conversely, for nonempty closed
+preconnected members, the union is preconnected exactly when the members form a connected
+intersection graph (`TauCeti.isPreconnected_iUnion_iff_reflTransGen`). Likewise, open sets
+covering a preconnected set and each meeting it are joined by chains of members overlapping inside
+the set (`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of
+the range of a closed continuous map with preconnected fibres is connected
 (`IsClosedMap.isConnected_preimage`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
 `V` are all preconnected once those over points of `f '' V` are, the others being empty
 (`TauCeti.isPreconnected_inter_preimage_singleton_of_forall_mem_image`).
@@ -57,6 +59,15 @@ soon as it maps a neighbourhood of one point into `D`
 (`IsPreconnected.mapsTo_of_eventually_mem`); otherwise the points sent into `D` are isolated
 (`IsPreconnected.eventually_notMem_of_exists_notMem`). This is the shape of the identity theorem
 for the zero set of a holomorphic function.
+
+The same open-and-closed argument gives unique continuation for a dependent function `s` on a
+connected space with values in types with a zero, such as a section of a bundle: `s` vanishes
+identically as soon as it vanishes near one point, provided every point has a neighbourhood `N` on
+which vanishing near one point of `N` forces vanishing on all of `N`
+(`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_mem_nhds`). This is the case when near every
+point `s` either vanishes identically or has no zero other than that point
+(`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`). No continuity is needed: the set
+of points near which `s` vanishes is open and closed.
 
 In a `T₁` space, the connected component `connectedComponentIn s x` of a point isolated in `s` is
 the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
@@ -124,6 +135,24 @@ theorem IsPreconnected.transGen_of_iUnion_of_isClosed {s : ι → Set α} (hf : 
   obtain ⟨k, hk, hxk⟩ := mem_iUnion₂.1 hxU
   obtain ⟨l, hl, hxl⟩ := mem_iUnion₂.1 hxV
   exact hl (hk.tail ⟨x, hxk, hxl⟩)
+
+/-- **A union of closed preconnected sets is preconnected exactly when its intersection graph is
+connected.** Let `s i` be a locally finite family of nonempty, closed, preconnected sets and `R` a
+relation that holds between distinct indices `i ≠ j` exactly when `s i` and `s j` meet. Then
+`⋃ i, s i` is preconnected if and only if any two indices are joined by a chain of indices in which
+consecutive indices are distinct and related by `R`. -/
+theorem TauCeti.isPreconnected_iUnion_iff_reflTransGen {s : ι → Set α} {R : ι → ι → Prop}
+    (hf : LocallyFinite s) (hs : ∀ i, IsClosed (s i)) (hc : ∀ i, IsPreconnected (s i))
+    (hne : ∀ i, (s i).Nonempty) (hR : ∀ i j, i ≠ j → (R i j ↔ (s i ∩ s j).Nonempty)) :
+    IsPreconnected (⋃ i, s i) ↔ ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ R i j) i j := by
+  refine ⟨fun hconn i j ↦ ?_, fun h ↦ ?_⟩
+  · refine Relation.reflTransGen_closed (fun a b hab ↦ ?_) i j
+      (hconn.transGen_of_iUnion_of_isClosed hf hs i j (hne i) (hne j)).to_reflTransGen
+    by_cases hab' : a = b
+    · exact hab' ▸ .refl
+    · exact .single ⟨hab', (hR a b hab').mpr hab⟩
+  · exact IsPreconnected.iUnion_of_reflTransGen hc
+      fun i j ↦ Relation.ReflTransGen.mono (fun a b hab ↦ (hR a b hab.1).mp hab.2) _ _ (h i j)
 
 /-- **Local constancy at a value spreads over a preconnected set.** Let `f` be continuous at each
 point of a preconnected set `U` and `z ∈ U`. If `f` is identically `f z` near every point of `U`
@@ -219,6 +248,41 @@ theorem connectedComponentIn_eq_singleton [T1Space α] {s : Set α} {x : α} (hx
     (fun y _ ↦ (eq_or_ne y x).elim (fun hyx ↦ Or.inl (hyx ▸ hxU)) Or.inr)
     ⟨x, mem_connectedComponentIn hx, hxU⟩ ⟨z, hz, hzx⟩
   exact hyx (hUx y hyU (connectedComponentIn_subset _ _ hy))
+
+/-- **Unique continuation on a connected space from local unique continuation.** Let `M` be a
+connected space and `s` a dependent function on `M` with values in types with a zero, such as a
+section of a bundle. Suppose every point has a neighbourhood `N` such that, if `s` vanishes near
+some point of `N`, then `s` vanishes on all of `N`. If `s` vanishes near one point, then `s`
+vanishes identically: the set of points near which `s` vanishes is open, nonempty and closed. -/
+theorem eq_zero_of_eventually_eq_zero_of_forall_mem_nhds {M : Type*} [TopologicalSpace M]
+    [PreconnectedSpace M] {E : M → Type*} [∀ x, Zero (E x)] {s : ∀ x, E x}
+    (hloc : ∀ x, ∃ N ∈ 𝓝 x, ∀ x' ∈ N, (∀ᶠ y in 𝓝 x', s y = 0) → ∀ y ∈ N, s y = 0) {x₀ : M}
+    (h₀ : ∀ᶠ y in 𝓝 x₀, s y = 0) : s = 0 := by
+  set Z := {x | ∀ᶠ y in 𝓝 x, s y = 0}
+  have hZc : IsClosed Z := isClosed_of_closure_subset fun x hx ↦ by
+    obtain ⟨N, hN, hNs⟩ := hloc x
+    obtain ⟨x', hx'N, hx'Z⟩ := mem_closure_iff_nhds.1 hx N hN
+    exact eventually_of_mem hN (hNs x' hx'N hx'Z)
+  have hZ : Z = univ := IsClopen.eq_univ ⟨hZc, isOpen_setOfPred_eventually_nhds⟩ ⟨x₀, h₀⟩
+  funext x
+  exact (hZ ▸ mem_univ x : x ∈ Z).self_of_nhds
+
+/-- **Unique continuation on a connected space from isolated zeros.** Let `M` be a connected space
+and `s` a dependent function on `M` with values in types with a zero. If near every point `x`
+either `s` vanishes identically, or `s` has no zero other than possibly `x`, and `s` vanishes near
+one point, then `s` vanishes identically. -/
+theorem eq_zero_of_eventually_eq_zero_of_forall_eventually {M : Type*} [TopologicalSpace M]
+    [PreconnectedSpace M] {E : M → Type*} [∀ x, Zero (E x)] {s : ∀ x, E x}
+    (hdich : ∀ x, (∀ᶠ y in 𝓝 x, s y = 0) ∨ ∀ᶠ y in 𝓝[≠] x, s y ≠ 0) {x₀ : M}
+    (h₀ : ∀ᶠ y in 𝓝 x₀, s y = 0) : s = 0 := by
+  refine eq_zero_of_eventually_eq_zero_of_forall_mem_nhds (fun x ↦ ?_) h₀
+  by_cases hx : ∀ᶠ y in 𝓝 x, s y = 0
+  · exact ⟨_, hx, fun _ _ _ y hy ↦ hy⟩
+  -- Otherwise, near `x` the function `s` vanishes at most at `x`, and does not vanish near `x`.
+  refine ⟨_, eventually_nhdsWithin_iff.1 ((hdich x).resolve_left hx), fun x' hx' hx'0 ↦ ?_⟩
+  by_cases hx'x : x' = x
+  · exact absurd (hx'x ▸ hx'0) hx
+  · exact absurd hx'0.self_of_nhds (hx' hx'x)
 
 end TauCeti
 

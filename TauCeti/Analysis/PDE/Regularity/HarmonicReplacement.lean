@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 public import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -260,7 +261,8 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_mem_w1p0Submodule [Decida
     have h' := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl
       (memLp_energyIntegrand_zero_zero_of_norm_le h.upper_nonneg ha
         fun x hx => h.opNorm_matrixBilinearForm_le hx)
-      (u := u) (f := 0) (fun φ => by simp [hu φ]) hG MemLp.zero v
+      (u := u) (G := G) (f := 0) (fun φ => by simp [hu φ]) (c := 0)
+      (by simp only [sub_zero]; exact hG) MemLp.zero v
     rw [W1p.restrictL_self] at h'
     simpa using h'
   have hE := h.lintegral_enorm_gradient_sq_le_of_forall_energyFormH1_eq_divergence ha hG.neg hueq

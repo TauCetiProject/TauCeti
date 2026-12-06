@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Map
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
@@ -39,7 +40,7 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M N : Type*} [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace N] [ChartedSpace E N]
   [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  (A : FiniteBundleAtlas E M F (Trivial M F)) (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
+  [T2Space N] (A : FiniteBundleAtlas E M F (Trivial M F)) (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
   (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source)
 
 /-- **Readings of a pulled-back one-form.** On the image of chart `i` of `A`, the reading of the
@@ -50,24 +51,24 @@ theorem coord_tangentHom_comp_mfderiv
     (θ : ∀ y : N, TangentSpace 𝓘(ℝ, E) y →L[ℝ] Trivial N F y) {i : Fin A.n} {y : E}
     (hy : y ∈ A.image i) :
     A.tangentHom.coord i (fun x : M ↦ (θ (φ x)).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ x)) y =
-      ((A.map φ.toHomeomorph hφ).tangentHom.coord i θ
-          ((A.map φ.toHomeomorph hφ).chart i (φ ((A.chart i).symm y)))).comp
-        (fderiv ℝ (fun y ↦ (A.map φ.toHomeomorph hφ).chart i (φ ((A.chart i).symm y))) y) := by
+      ((A.mapDiffeomorph φ hφ).tangentHom.coord i θ
+          ((A.mapDiffeomorph φ hφ).chart i (φ ((A.chart i).symm y)))).comp
+        (fderiv ℝ (fun y ↦ (A.mapDiffeomorph φ hφ).chart i (φ ((A.chart i).symm y))) y) := by
   have hx : (A.chart i).symm y ∈ A.dom i := A.symm_mem_dom hy
   have hxs : (A.chart i).symm y ∈ (A.chart i).source := A.dom_subset_chart_source i hx
   have hyt : y ∈ (A.chart i).target := by
     obtain ⟨x, hx', rfl⟩ := A.mem_image.1 hy
     exact (A.chart i).map_source (A.dom_subset_chart_source i hx')
-  have hφx : φ ((A.chart i).symm y) ∈ ((A.map φ.toHomeomorph hφ).chart i).source :=
+  have hφx : φ ((A.chart i).symm y) ∈ ((A.mapDiffeomorph φ hφ).chart i).source :=
     hφ i (subset_closure (mem_image_of_mem φ hx))
   -- The coordinate expression of `φ` is its expression in the extended charts at the centres,
   -- whose derivative is the derivative of `φ` in the tangent coordinates at the centres.
-  have hW : (fun y ↦ (A.map φ.toHomeomorph hφ).chart i (φ ((A.chart i).symm y))) =
+  have hW : (fun y ↦ (A.mapDiffeomorph φ hφ).chart i (φ ((A.chart i).symm y))) =
       writtenInExtChartAt 𝓘(ℝ, E) 𝓘(ℝ, E) (A.center i) φ := by
     funext y
     simp only [writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
       modelWithCornersSelf_coe_symm, Function.comp_apply, id, chart]
-    rw [map_center A φ.toHomeomorph hφ i, Diffeomorph.coe_toHomeomorph]
+    rw [map_center]
   have hφd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) φ ((A.chart i).symm y) :=
     φ.mdifferentiable (by simp) _
   have key := MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates hφd hxs hφx
@@ -75,10 +76,10 @@ theorem coord_tangentHom_comp_mfderiv
     at key
   rw [coord_tangentHom]
   -- `rw` cannot see through the instance arguments of the tangent bundle of `N` here.
-  erw [coord_tangentHom (A.map φ.toHomeomorph hφ)]
+  erw [coord_tangentHom (A.mapDiffeomorph φ hφ)]
   rw [hW, key]
   simp only [ContinuousLinearMap.inCoordinates, inTangentCoordinates, id]
-  rw [((A.map φ.toHomeomorph hφ).chart i).left_inv hφx]
+  rw [((A.mapDiffeomorph φ hφ).chart i).left_inv hφx]
   ext v
   simp only [ContinuousLinearMap.comp_apply, Trivial.fiberBundle_trivializationAt',
     Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_apply]

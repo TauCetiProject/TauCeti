@@ -255,7 +255,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsCo
       (fun D hD hDW ↦ hXB D hD fun q hq ↦ (hDW hq).2.2) he he_inj hJ₀
   refine ⟨δ, hδ, κ, hκ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
-    hint_v, hδm, hm, hmE⟩ := hacc hpC hu hfl hx hint harea htop
+    hint_v, hδm, hm, hmE⟩ := hacc hpC hu hfl hx harea htop
   exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
     hδm, hm, hmE, fun z hz ↦ hbub (fun n ↦ hpC (φ n)) hp₀ hpφ (hZ hz) Z.finite_toSet hδ
       (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n)) (hconc z hz) hint_v (hm z hz)⟩

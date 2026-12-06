@@ -29,6 +29,8 @@ extreme points of `T n` on `[-1, 1]`.
 * `TauCeti.chebyshevRoot_mem_Icc`: every `chebyshevRoot n i` lies in `[-1, 1]`.
 * `TauCeti.roots_T_real_eq_map_chebyshevRoot`: the roots of `T n` over `ℝ` are the points
   `chebyshevRoot n i`, `i < n`, each with multiplicity one.
+* `TauCeti.sum_range_eval_T_real_chebyshevRoot`: discrete orthogonality, `T k` sums to zero over
+  the points `chebyshevRoot n i`, `i < n`, for `0 < k < 2 n`.
 
 ## References
 
@@ -81,5 +83,30 @@ theorem eval_T_real_chebyshevRoot {n : ℕ} (hn : n ≠ 0) (i : ℕ) :
   field_simp
   push_cast
   ring
+
+/-- **Discrete orthogonality of the Chebyshev polynomials.** For `0 < k < 2 n`, the values of
+`T k` at the `n` Chebyshev points `chebyshevRoot n i`, `i < n`, sum to zero. -/
+theorem sum_range_eval_T_real_chebyshevRoot {n k : ℕ} (hk₀ : k ≠ 0) (hk : k < 2 * n) :
+    ∑ i ∈ Finset.range n, (T ℝ k).eval (chebyshevRoot n i) = 0 := by
+  -- With `θ = k π / (2 n)`, `2 sin θ · T k (chebyshevRoot n i) = sin ((2 i + 2) θ) - sin (2 i θ)`
+  -- telescopes to `sin (k π) = 0`, and `sin θ ≠ 0` since `0 < θ < π`.
+  set θ := k * π / (2 * n) with hθ
+  have hn : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hsin : sin θ ≠ 0 := by
+    refine (sin_pos_of_pos_of_lt_pi (by positivity) ?_).ne'
+    rw [hθ, div_lt_iff₀ (by positivity)]
+    have : (k : ℝ) < 2 * n := by exact_mod_cast hk
+    nlinarith [pi_pos]
+  have hterm (i : ℕ) : 2 * sin θ * (T ℝ k).eval (chebyshevRoot n i) =
+      sin ((2 * (i + 1 : ℕ)) * θ) - sin ((2 * i) * θ) := by
+    rw [chebyshevRoot_def, T_real_cos, two_mul_sin_mul_cos, sub_eq_neg_add _ (sin _),
+      ← sin_neg]
+    congr 2 <;> · rw [hθ]; push_cast; field_simp; ring
+  refine (mul_eq_zero_iff_left (mul_ne_zero two_ne_zero hsin)).mp ?_
+  rw [Finset.mul_sum, Finset.sum_congr rfl fun i _ ↦ hterm i,
+    Finset.sum_range_sub (fun i : ℕ ↦ sin ((2 * i) * θ)), hθ]
+  push_cast
+  rw [show 2 * n * (k * π / (2 * n)) = (k : ℕ) * π by field_simp, sin_nat_mul_pi]
+  simp
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Differentiability
 public import TauCeti.Analysis.Convex.Measure
-public import TauCeti.Analysis.Convex.SubgradientImage
+public import TauCeti.Analysis.Convex.Subgradient.Image
 public import TauCeti.Topology.ClusterSet
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Convex.Caratheodory

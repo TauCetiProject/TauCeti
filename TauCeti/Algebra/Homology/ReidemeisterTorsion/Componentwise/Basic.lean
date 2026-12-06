@@ -66,6 +66,14 @@ characterization, zero pattern, field case and naturality as that of a `ℤ`-gra
 (`HomologicalComplex.componentwiseParityTorsion_id`,
 `HomologicalComplex.map_componentwiseParityTorsion`,
 `HomologicalComplex.componentwiseParityTorsion_eq_of_toMatrix_eq`).
+The coordinate base change of a two-periodic complex to each residue field also has a
+determinant readout (`HomologicalComplex.parityDetLineEquiv`), defined whether or not it is
+acyclic. On an acyclic component the readout of the standard bases is the component of the
+componentwise torsion times the standard generator of the trivial homology lines
+(`HomologicalComplex.mk_componentwiseParityTorsion` with
+`HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`). On a component that is not
+acyclic the torsion component is `0`, while the readout is still an isomorphism onto the
+determinant lines of the nonzero homology.
 
 Changing the bases `c i` of `C` to `c' i` multiplies the componentwise torsion by the image under
 `f` of a unit of `A` built from the determinants `[c'ᵢ / cᵢ]` of the new bases with respect to the

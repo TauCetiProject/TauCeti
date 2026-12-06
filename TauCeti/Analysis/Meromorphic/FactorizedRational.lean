@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.FactorizedRational
 public import Mathlib.Analysis.Calculus.LogDeriv
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Evaluation, logarithmic derivative and splitting of factorized rational functions
@@ -22,6 +23,12 @@ the function `∏ᶠ u, (· - u) ^ d u`. This file adds four facts about it:
   identifies the logarithmic derivative remaining after subtracting the divisor contribution;
 * `Function.FactorizedRational.finprod_eq_finprod_mul_finprod_sub`: if `d'` vanishes wherever `d`
   does, it is the product of the factorized rational functions with exponents `d'` and `d - d'`.
+
+It also bounds the partial-fraction sums `∑ᶠ u, d u / (z - u)` occurring in these formulas:
+
+* `TauCeti.norm_finsum_div_sub_sub_div_sub_le`: for nonnegative integer multiplicities indexed
+  by complex points, the sum differs from its term at one point by at most the total
+  multiplicity over the distance to the others.
 -/
 
 public section
@@ -98,3 +105,35 @@ theorem finprod_eq_finprod_mul_finprod_sub {d' : 𝕜 → ℤ} (hd : d.support.F
     · exact .inr (.inl (by simpa using hdu))
 
 end Function.FactorizedRational
+
+namespace TauCeti
+
+/-- **Separating one pole from a partial-fraction sum.** Let `D : ℂ → ℤ` be nonnegative with
+finite support, such as the divisor of an analytic function on a closed disc, and let `δ > 0`
+bound from below the distance from `z` to every point `ρ ≠ β` of the support. Then the sum of
+`D ρ / (z - ρ)` differs from its term at `β` by at most the total multiplicity `∑ D ρ` divided
+by `δ`. The term at `β` is `0` when `β` is off the support. -/
+theorem norm_finsum_div_sub_sub_div_sub_le {D : ℂ → ℤ} (hD : ∀ ρ, 0 ≤ D ρ)
+    (hfin : (Function.support D).Finite) {z β : ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (hsep : ∀ ρ, D ρ ≠ 0 → ρ ≠ β → δ ≤ ‖z - ρ‖) :
+    ‖∑ᶠ ρ, (D ρ : ℂ) / (z - ρ) - (D β : ℂ) / (z - β)‖ ≤ (∑ᶠ ρ, (D ρ : ℝ)) / δ := by
+  classical
+  set S := hfin.toFinset
+  have hmem {ρ : ℂ} : ρ ∈ S ↔ D ρ ≠ 0 := by simp [S]
+  rw [finsum_eq_sum_of_support_subset _ (s := S) fun ρ hρ ↦ hmem.2 fun h ↦ hρ (by simp [h]),
+    finsum_eq_sum_of_support_subset _ (s := S) fun ρ hρ ↦ hmem.2 fun h ↦ hρ (by simp [h])]
+  have herase : ∑ ρ ∈ S, (D ρ : ℂ) / (z - ρ) - (D β : ℂ) / (z - β) =
+      ∑ ρ ∈ S.erase β, (D ρ : ℂ) / (z - ρ) := by
+    by_cases hβ : β ∈ S
+    · rw [← Finset.add_sum_erase S _ hβ, add_sub_cancel_left]
+    · rw [Finset.erase_eq_of_notMem hβ, not_ne_iff.mp (mt hmem.2 hβ), Int.cast_zero, zero_div,
+        sub_zero]
+  rw [herase, Finset.sum_div]
+  refine (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun ρ hρ ↦ ?_).trans <|
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset β S) fun ρ _ _ ↦
+      div_nonneg (Int.cast_nonneg (hD ρ)) hδ.le
+  rw [norm_div, Complex.norm_intCast, abs_of_nonneg (Int.cast_nonneg (hD ρ))]
+  exact div_le_div_of_nonneg_left (Int.cast_nonneg (hD ρ)) hδ
+    (hsep ρ (hmem.1 (Finset.mem_of_mem_erase hρ)) (Finset.ne_of_mem_erase hρ))
+
+end TauCeti

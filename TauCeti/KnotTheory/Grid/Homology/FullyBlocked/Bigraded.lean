@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.KnotTheory.Grid.Grading.Complex
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Homology.Basic
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
@@ -238,21 +239,11 @@ theorem bigradedFullyBlockedHomologyPiece_eq_bot {g : ℤ × ℤ} (hg : g ∉ G.
 /-- **Fully blocked grid homology is bigraded**: it is the internal direct sum of its
 homogeneous pieces. -/
 theorem isInternal_bigradedFullyBlockedHomologyPiece :
-    DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun g => ?_) ?_
-  · rw [Submodule.disjoint_def]
-    intro y hy hy'
-    have hle : (⨆ (h) (_ : h ≠ g), G.bigradedFullyBlockedHomologyPiece h) ≤
-        LinearMap.ker (G.bigradedFullyBlockedHomologyProjection g) :=
-      iSup₂_le fun h hne _ hy =>
-        G.bigradedFullyBlockedHomologyProjection_eq_zero_of_mem (Ne.symm hne) hy
-    rw [← (mem_bigradedFullyBlockedHomologyPiece_iff G).mp hy]
-    exact LinearMap.mem_ker.mp (hle hy')
-  · rw [eq_top_iff]
-    intro y _
-    rw [← G.sum_bigradedFullyBlockedHomologyProjection y]
-    exact Submodule.sum_mem _ fun g _ => Submodule.mem_iSup_of_mem g
-      (G.bigradedFullyBlockedHomologyProjection_mem g y)
+    DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece :=
+  DirectSum.isInternal_range_of_sum_eq G.bidegreeSupport
+    G.bigradedFullyBlockedHomologyProjection_apply_self
+    (fun _ _ => G.bigradedFullyBlockedHomologyProjection_apply_of_ne)
+    G.sum_bigradedFullyBlockedHomologyProjection
 
 /-- The internal `(O-Maslov, Alexander)` grading of fully blocked grid homology. -/
 noncomputable def bigradedFullyBlockedHomologyGrading :

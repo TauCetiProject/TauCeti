@@ -68,6 +68,9 @@ space, and the product law computes the orientation of a product such as
 
 ## Main results
 
+* `TauCeti.SymplecticForm.orientation_rescale_of_neg_of_even`,
+  `TauCeti.SymplecticForm.orientation_rescale_of_neg_of_odd`: rescaling by `c < 0` keeps the
+  symplectic orientation when half the dimension is even and reverses it when it is odd.
 * `TauCeti.SymplecticForm.orientation_prod`: the symplectic orientation of a direct sum is the
   product of the symplectic orientations.
 * `TauCeti.SymplecticForm.orientation_stdSymplecticForm_real`: the standard symplectic form on
@@ -182,6 +185,22 @@ theorem orientation_rescale_of_pos (ω : SymplecticForm V) {c : ℝ} (hc : 0 < c
     (hk : finrank ℝ V = k) : (ω.rescale c hc.ne').orientation hk = ω.orientation hk := by
   rw [orientation_rescale, Module.Ray.units_smul_of_pos]
   simpa using pow_pos hc _
+
+/-- Negative rescaling preserves the symplectic orientation when half the dimension, `k / 2`, is
+even. -/
+theorem orientation_rescale_of_neg_of_even (ω : SymplecticForm V) {c : ℝ} (hc : c < 0)
+    (he : Even (k / 2)) (hk : finrank ℝ V = k) :
+    (ω.rescale c hc.ne).orientation hk = ω.orientation hk := by
+  rw [orientation_rescale, Module.Ray.units_smul_of_pos]
+  simpa using he.pow_pos hc.ne
+
+/-- Negative rescaling reverses the symplectic orientation when half the dimension, `k / 2`, is
+odd. -/
+theorem orientation_rescale_of_neg_of_odd (ω : SymplecticForm V) {c : ℝ} (hc : c < 0)
+    (ho : Odd (k / 2)) (hk : finrank ℝ V = k) :
+    (ω.rescale c hc.ne).orientation hk = -ω.orientation hk := by
+  rw [orientation_rescale, Module.Ray.units_smul_of_neg]
+  simpa using ho.pow_neg hc
 
 /-- **The symplectic orientation of a direct sum** `ω₁ ⊕ ω₂` is the product of the symplectic
 orientations of `ω₁` and `ω₂`. -/

@@ -40,7 +40,8 @@ matrix with the same columns as `A` away from `j`
 (`Matrix.UnitaryGroup.toSpecialUnitaryAt_mulVec_single`).
 
 `Matrix.star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup` says that a unitary matrix preserves
-the Hermitian dot product `star x ⬝ᵥ y`.
+the Hermitian dot product `star x ⬝ᵥ y`. A matrix `Q` with `Qᴴ (c • 1) Q = c • 1` for a nonzero
+scalar `c` is unitary (`Matrix.mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul`).
 
 For a diagonal with distinct entries, two unitary frames give the same conjugate exactly
 when their relative frame is diagonal. This is the sign ambiguity for orthogonal frames
@@ -133,6 +134,15 @@ theorem star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup {n α : Type*} [Fintyp
     (x y : n → α) : star (A *ᵥ x) ⬝ᵥ (A *ᵥ y) = star x ⬝ᵥ y := by
   rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, ← star_eq_conjTranspose,
     (mem_unitaryGroup_iff' (A := A)).mp hA, vecMul_one]
+
+/-- A matrix preserving the form `c • 1` for a nonzero scalar `c`, that is with
+`Qᴴ (c • 1) Q = c • 1`, is unitary. -/
+theorem mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul {n R : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [StarRing R] [NoZeroDivisors R] {Q : Matrix n n R} {c : R}
+    (hc : c ≠ 0) (h : Qᴴ * (c • 1) * Q = c • 1) : Q ∈ unitaryGroup n R := by
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+  rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul] at h
+  exact smul_right_injective _ hc h
 
 /-- Unitary conjugation preserves the characteristic polynomial. -/
 theorem charpoly_unitary_conj {n R : Type*} [Fintype n] [DecidableEq n]
