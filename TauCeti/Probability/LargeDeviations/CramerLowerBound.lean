@@ -11,6 +11,7 @@ import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Probability.Moments.Tilted
 import Mathlib.Probability.Moments.Variance
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Interval
@@ -138,8 +139,8 @@ private lemma prod_density_le {η δ L Z : ℝ} (hZ : Real.exp L = Z) {n : ℕ}
     simp
   rw [hprod, Real.exp_le_exp]
   have hsum : ∑ i, y i = (n + 1 : ℝ) * meanFin n y := by
-    simp only [meanFin]
-    field_simp
+    simpa [meanFin, TauCeti.finiteMean_eq_inv_smul_sum, smul_eq_mul] using
+      TauCeti.sum_eq_card_smul_finiteMean (R := ℝ) y
   have hbound : η * ∑ i, y i ≤ (n + 1 : ℝ) * (|η| * δ) := by
     rw [hsum]
     calc η * ((n + 1 : ℝ) * meanFin n y) ≤ |η * ((n + 1 : ℝ) * meanFin n y)| := le_abs_self _
@@ -365,10 +366,8 @@ theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_ball (ν : Measure �
     congr 3
     ext y
     have hmean : meanFin n (fun i ↦ y i - x) = meanFin n y - x := by
-      simp only [meanFin, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      field_simp
+      simpa [meanFin, TauCeti.finiteMean_eq_inv_smul_sum, smul_eq_mul] using
+        TauCeti.finiteMean_sub_const (R := ℝ) y x
     simp only [mem_preimage, mem_ofPred_eq, hmean, Metric.mem_ball, Real.dist_eq]
   have key := iInf_logMGF_le_liminf_ballRate (ν.map fun y ↦ y - x) hδ
   simp only [funext hrate] at key
