@@ -154,20 +154,6 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Complet
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {B B' : V →L[ℝ] V →L[ℝ] ℝ} {J : V →L[ℝ] H} {a b : ℝ}
 
-omit [CompleteSpace V] [CompleteSpace H] in
-/-- If the shifted form `B' = B + β ⟪J ·, J ·⟫` is coercive, then `B` satisfies Gårding's
-inequality with the constant `β`, in the form taken by the existence theorem for the Gelfand triple
-of `J`. -/
-private theorem exists_garding {β : ℝ} (hB : IsCoercive B')
-    (hBB' : ∀ v v', B' v v' = B v v' + β * ⟪J v, J v'⟫_ℝ) :
-    ∃ α, 0 < α ∧ ∀ v, α * ‖v‖ ^ 2 - β * ‖J v‖ ^ 2 ≤ B v v := by
-  obtain ⟨α, hα, hcoer⟩ := hB
-  refine ⟨α, hα, fun v ↦ ?_⟩
-  have h := hcoer v
-  rw [hBB', real_inner_self_eq_norm_sq] at h
-  rw [sq, ← mul_assoc]
-  linarith
-
 /-- **The semigroup orbit is the weak solution, under Gårding's inequality.** Let `B` be a bounded
 form on a separable real Hilbert space `V` and `J : V →L[ℝ] H` a continuous linear map with dense
 range into a real Hilbert space, and suppose that the shifted form `B' = B + β ⟪J ·, J ·⟫` is
