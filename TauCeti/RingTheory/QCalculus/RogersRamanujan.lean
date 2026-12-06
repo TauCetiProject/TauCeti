@@ -348,23 +348,21 @@ private theorem coeff_modFiveJacobi_finite {e : ℕ} (he : e ≤ 5) (n : ℕ) :
   simp [pow_add, pow_mul, sub_eq_add_neg]
 
 private theorem coeff_modFiveJacobi {e : ℕ} (he₁ : 1 ≤ e) (he₂ : e ≤ 4) (n : ℕ) :
-    coeff n (formalQPochhammerProgression R 5 5 * formalQPochhammerProgression R (5 - e) 5 *
-      formalQPochhammerProgression R e 5) =
+    coeff n (formalQPochhammerResidueProduct R {5, 5 - e, e} 5) =
       ∑ k ∈ Icc (-(n : ℤ)) n,
         if n = schurCharge (5 - 2 * (e : ℤ)) k then negOnePowCast R k else 0 := by
   let N := 2 * (n + 1)
-  have hjet (r : ℕ) :
-      jet R (n + 1) (formalQPochhammerProgression R r 5) =
-        jet R (n + 1) (qPochhammer (X ^ r) (X ^ 5) N) :=
-    jet_formalQPochhammerProgression_eq_qPochhammer r 5 (by norm_num; omega)
-  have heq : jet R (n + 1)
-      (formalQPochhammerProgression R 5 5 * formalQPochhammerProgression R (5 - e) 5 *
-        formalQPochhammerProgression R e 5) =
-      jet R (n + 1)
-        ((qPochhammer (X ^ 5) (X ^ 5) N : R⟦X⟧) *
-          qPochhammer (X ^ (5 - e)) (X ^ 5) N * qPochhammer (X ^ e) (X ^ 5) N) := by
-    simp only [map_mul, hjet]
-  rw [jet_eq_jet_iff.mp heq n (Nat.lt_succ_self n), coeff_modFiveJacobi_finite R (by omega)]
+  have hN : n + 1 ≤ ((5 : ℕ+) : ℕ) * N := by norm_num [N]; omega
+  have hjet := jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer
+    (R := R) {5, 5 - e, e} 5 hN
+  have h₁ : 5 ∉ ({5 - e, e} : Finset ℕ) := by
+    simp only [mem_insert, mem_singleton, not_or]
+    omega
+  have h₂ : 5 - e ∉ ({e} : Finset ℕ) := by simp only [mem_singleton]; omega
+  simp only [prod_insert h₁, prod_insert h₂, prod_singleton, ← mul_assoc,
+    show ((5 : ℕ+) : ℕ) = 5 by decide] at hjet
+  rw [jet_eq_jet_iff.mp hjet n (Nat.lt_succ_self n),
+    coeff_modFiveJacobi_finite R (e := e) (by omega) n]
   symm
   apply sum_subset (Icc_subset_Icc (by omega) (by omega))
   intro k _ hk
@@ -375,8 +373,7 @@ private theorem coeff_modFiveJacobi {e : ℕ} (he₁ : 1 ≤ e) (he₂ : e ≤ 4
 /-- The first Schur theta series is the product over exponents congruent to `0, 2, 3` modulo
 five. This is Jacobi's triple product with stride five and offset two. -/
 theorem schurAlternatingSeries_eq_modFiveProduct :
-    schurAlternatingSeries R = formalQPochhammerProgression R 5 5 *
-      formalQPochhammerProgression R 3 5 * formalQPochhammerProgression R 2 5 := by
+    schurAlternatingSeries R = formalQPochhammerResidueProduct R {5, 3, 2} 5 := by
   apply PowerSeries.ext
   intro n
   rw [coeff_schurAlternatingSeries]
@@ -386,53 +383,40 @@ theorem schurAlternatingSeries_eq_modFiveProduct :
 /-- The second Schur theta series is the product over exponents congruent to `0, 1, 4` modulo
 five. This is Jacobi's triple product with stride five and offset one. -/
 theorem schurAlternatingSeriesTwo_eq_modFiveProduct :
-    schurAlternatingSeriesTwo R = formalQPochhammerProgression R 5 5 *
-      formalQPochhammerProgression R 4 5 * formalQPochhammerProgression R 1 5 := by
+    schurAlternatingSeriesTwo R = formalQPochhammerResidueProduct R {5, 4, 1} 5 := by
   apply PowerSeries.ext
   intro n
   rw [coeff_schurAlternatingSeriesTwo]
   simpa only [show (5 : ℕ) - 1 = 4 by decide, show (5 : ℤ) - 2 * (1 : ℕ) = 3 by decide,
     schurCharge] using (coeff_modFiveJacobi R (e := 1) (by decide) (by decide) n).symm
 
-private theorem pentagonalSeries_eq_prod_modFive :
-    pentagonalSeries R = formalQPochhammerProgression R 1 5 *
-      formalQPochhammerProgression R 2 5 * formalQPochhammerProgression R 3 5 *
-      formalQPochhammerProgression R 4 5 * formalQPochhammerProgression R 5 5 := by
-  simpa only [show ((5 : ℕ+) : ℕ) = 5 by decide, prod_range_succ, prod_range_zero, one_mul] using
-    (prod_formalQPochhammerProgression_eq_pentagonalSeries (R := R) 5).symm
+private theorem eq_invOfUnit_of_mul_pentagonalSeries_eq {S : R⟦X⟧} {s t : Finset ℕ}
+    (hst : Disjoint s t) (hUnion : s ∪ t = Icc 1 ((5 : ℕ+) : ℕ))
+    (hS : S * pentagonalSeries R = formalQPochhammerResidueProduct R t 5) :
+    S = (formalQPochhammerResidueProduct R s 5).invOfUnit 1 := by
+  have hzero : 0 ∉ s ∪ t := by simp [hUnion]
+  have hs : 0 ∉ s := fun h ↦ hzero (mem_union_left _ h)
+  have ht : 0 ∉ t := fun h ↦ hzero (mem_union_right _ h)
+  have hunit := isUnit_formalQPochhammerResidueProduct (R := R) t 5 ht
+  have heuler := formalQPochhammerResidueProduct_union (R := R) hst 5
+  rw [hUnion, formalQPochhammerResidueProduct_Icc_eq_pentagonalSeries 5] at heuler
+  refine eq_invOfUnit_of_mul_mul_eq S hunit.isRegular.right (by simp [hs]) ?_
+  rwa [← heuler]
 
 /-- The first formal Rogers–Ramanujan identity. Its denominator is the product of the
 Euler factors in residue classes `1` and `4` modulo five. -/
 theorem rogersRamanujanSeries_eq_invOfUnit_modFiveProduct :
-    rogersRamanujanSeries R =
-      (formalQPochhammerProgression R 1 5 * formalQPochhammerProgression R 4 5).invOfUnit 1 := by
-  let A := formalQPochhammerProgression R 5 5 * formalQPochhammerProgression R 3 5 *
-    formalQPochhammerProgression R 2 5
-  have heuler : pentagonalSeries R =
-      (formalQPochhammerProgression R 1 5 * formalQPochhammerProgression R 4 5) * A := by
-    rw [pentagonalSeries_eq_prod_modFive]
-    dsimp only [A]
-    ac_rfl
-  refine eq_invOfUnit_of_mul_mul_eq _ (A := A) ?_ (by simp) ?_
-  · exact (isUnit_iff_constantCoeff.mpr (by simp [A])).isRegular.right
-  · rw [← heuler, rogersRamanujanSeries_mul_pentagonalSeries,
-      schurAlternatingSeries_eq_modFiveProduct]
+    rogersRamanujanSeries R = (formalQPochhammerResidueProduct R {1, 4} 5).invOfUnit 1 :=
+  eq_invOfUnit_of_mul_pentagonalSeries_eq R (t := {5, 3, 2}) (by decide) (by decide)
+    ((rogersRamanujanSeries_mul_pentagonalSeries R).trans
+      (schurAlternatingSeries_eq_modFiveProduct R))
 
 /-- The second formal Rogers–Ramanujan identity. Its denominator is the product of the
 Euler factors in residue classes `2` and `3` modulo five. -/
 theorem rogersRamanujanSeriesTwo_eq_invOfUnit_modFiveProduct :
-    rogersRamanujanSeriesTwo R =
-      (formalQPochhammerProgression R 2 5 * formalQPochhammerProgression R 3 5).invOfUnit 1 := by
-  let A := formalQPochhammerProgression R 5 5 * formalQPochhammerProgression R 4 5 *
-    formalQPochhammerProgression R 1 5
-  have heuler : pentagonalSeries R =
-      (formalQPochhammerProgression R 2 5 * formalQPochhammerProgression R 3 5) * A := by
-    rw [pentagonalSeries_eq_prod_modFive]
-    dsimp only [A]
-    ac_rfl
-  refine eq_invOfUnit_of_mul_mul_eq _ (A := A) ?_ (by simp) ?_
-  · exact (isUnit_iff_constantCoeff.mpr (by simp [A])).isRegular.right
-  · rw [← heuler, rogersRamanujanSeriesTwo_mul_pentagonalSeries,
-      schurAlternatingSeriesTwo_eq_modFiveProduct]
+    rogersRamanujanSeriesTwo R = (formalQPochhammerResidueProduct R {2, 3} 5).invOfUnit 1 :=
+  eq_invOfUnit_of_mul_pentagonalSeries_eq R (t := {5, 4, 1}) (by decide) (by decide)
+    ((rogersRamanujanSeriesTwo_mul_pentagonalSeries R).trans
+      (schurAlternatingSeriesTwo_eq_modFiveProduct R))
 
 end TauCeti

@@ -7,139 +7,131 @@ module
 
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
-public import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.RingTheory.PowerSeries.Inverse
-import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.PiTopology
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
-# Formal q-Pochhammer products on arithmetic progressions
+# Formal Euler products over sets of residue classes
 
-The coefficients of the product `∏_{i ≥ 0} (1 - X^(r + d*i))` are determined by finite
-q-Pochhammer products. Here the step `d` is a positive natural number. Taking the product over
-the `d` progressions starting at `1, …, d` recovers the Euler product.
-
-The progression product is a limit in the coefficientwise topology and commutes with
-coefficientwise ring homomorphisms. A positive starting exponent makes it a unit.
+For a finite set of starting exponents `s` and a positive stride `d`, take the product of
+`1 - X^(r + d*i)` over `r ∈ s` and `i ≥ 0`. Its coefficients stabilize in finite products.
+The product over a disjoint union factors into the two corresponding products. With starts
+`1, …, d` the progressions exhaust the positive exponents and recover Euler's product.
 -/
 
 public section
 
-open Filter Finset PowerSeries PowerSeries.WithPiTopology
+open Finset PowerSeries
+open scoped PowerSeries.WithPiTopology
 
 namespace TauCeti
 
 variable (R : Type*) [CommRing R]
 
-/-- The arithmetic-progression product `∏_{i ≥ 0} (1 - X^(r + d*i))` over a commutative ring.
-The cutoff at degree `n` includes the first `n + 1` factors, which also handles `r = 0`. -/
-noncomputable def formalQPochhammerProgression (r : ℕ) (d : ℕ+) : R⟦X⟧ :=
-  mk fun n ↦ coeff n (qPochhammer (X ^ r) (X ^ (d : ℕ)) (n + 1))
+/-- The coefficientwise product of `1 - X^(r + d*i)` over `r ∈ s` and `i ≥ 0`.
+For `s ⊆ Icc 1 d`, this selects the corresponding residue classes among positive exponents,
+with the class of zero represented by the start `d`. -/
+noncomputable def formalQPochhammerResidueProduct (s : Finset ℕ) (d : ℕ+) : R⟦X⟧ :=
+  mk fun n ↦ coeff n (∏ i ∈ range (n + 1), ∏ r ∈ s, (1 - X ^ (r + (d : ℕ) * i)))
 
 variable {R}
 
-/-- The degree `n` coefficient is already determined by the first `N` factors when the exponent
-of the next factor exceeds `n`. -/
-theorem coeff_formalQPochhammerProgression_eq_qPochhammer (r : ℕ) (d : ℕ+) {n N : ℕ}
-    (h : n < r + (d : ℕ) * N) :
-    coeff n (formalQPochhammerProgression R r d) =
-      coeff n (qPochhammer (X ^ r) (X ^ (d : ℕ)) N) := by
-  rw [formalQPochhammerProgression, coeff_mk]
+private theorem X_pow_dvd_prod_residue_sub_one (s : Finset ℕ) {d i D : ℕ} (hi : D ≤ d * i) :
+    X ^ D ∣ (∏ r ∈ s, (1 - (X : R⟦X⟧) ^ (r + d * i))) - 1 := by
+  refine X_pow_dvd_prod_sub_one fun r _ ↦ ?_
+  rw [sub_sub_cancel_left, dvd_neg]
+  exact pow_dvd_pow X (hi.trans (Nat.le_add_left _ _))
+
+/-- At degree `n`, the product is determined by the first `N` factors in every progression
+if `n < d * N`. -/
+theorem coeff_formalQPochhammerResidueProduct_eq_prod_qPochhammer (s : Finset ℕ) (d : ℕ+)
+    {n N : ℕ} (h : n < (d : ℕ) * N) :
+    coeff n (formalQPochhammerResidueProduct R s d) =
+      coeff n (∏ r ∈ s, qPochhammer (X ^ r) (X ^ (d : ℕ)) N) := by
+  rw [formalQPochhammerResidueProduct, coeff_mk]
   simp only [qPochhammer_def, ← pow_mul, ← pow_add]
-  have hcut {M L : ℕ} (hML : M ≤ L) (hM : n < r + (d : ℕ) * M) :
-      coeff n (∏ i ∈ range L, (1 - (X : R⟦X⟧) ^ (r + (d : ℕ) * i))) =
-        coeff n (∏ i ∈ range M, (1 - (X : R⟦X⟧) ^ (r + (d : ℕ) * i))) := by
-    have hexp (i : ℕ) (hi : i ∈ range L \ range M) : n < r + (d : ℕ) * i := by
-      have hMi : M ≤ i := Nat.le_of_not_gt (fun hm ↦ (mem_sdiff.1 hi).2 (mem_range.2 hm))
-      exact hM.trans_le (Nat.add_le_add_left (Nat.mul_le_mul_left _ hMi) _)
-    simpa only [map_one, one_mul] using
-      coeff_prod_one_sub_C_mul_X_pow_eq (1 : R) (fun i ↦ r + (d : ℕ) * i) (range_mono hML) hexp
-  have hn : n < r + (d : ℕ) * (n + 1) := by
-    have := Nat.le_mul_of_pos_left (n + 1) d.pos
-    omega
+  rw [prod_comm (s := s)]
+  have hcut {M : ℕ} (hM : M ≤ max (n + 1) N) (hnM : n < (d : ℕ) * M) :
+      coeff n (∏ i ∈ range (max (n + 1) N), ∏ r ∈ s, (1 - (X : R⟦X⟧) ^ (r + (d : ℕ) * i))) =
+        coeff n (∏ i ∈ range M, ∏ r ∈ s, (1 - (X : R⟦X⟧) ^ (r + (d : ℕ) * i))) := by
+    refine coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one (range_mono hM) fun i hi ↦ ?_
+    have hMi : M ≤ i := Nat.le_of_not_gt fun hlt ↦ (mem_sdiff.mp hi).2 (mem_range.mpr hlt)
+    exact X_pow_dvd_prod_residue_sub_one s ((Nat.succ_le_of_lt hnM).trans
+      (Nat.mul_le_mul_left _ hMi))
+  have hn : n < (d : ℕ) * (n + 1) :=
+    (Nat.lt_succ_self n).trans_le (Nat.le_mul_of_pos_left _ d.pos)
   exact (hcut (le_max_left (n + 1) N) hn).symm.trans (hcut (le_max_right (n + 1) N) h)
 
-/-- The degree `n` coefficient of the finite progression products stabilizes as the index
-set grows. -/
-theorem coeff_prod_one_sub_X_pow_progression_eventually_eq (r : ℕ) (d : ℕ+) (n : ℕ) :
-    ∀ᶠ s in atTop,
-      coeff n (∏ i ∈ s, (1 - (X : R⟦X⟧) ^ (r + (d : ℕ) * i))) =
-        coeff n (formalQPochhammerProgression R r d) := by
-  filter_upwards [eventually_ge_atTop (range (n + 1))] with s hs
-  rw [formalQPochhammerProgression, coeff_mk, qPochhammer_def]
-  have hexp (i : ℕ) (hi : i ∈ s \ range (n + 1)) : n < r + (d : ℕ) * i := by
-    have hni : n + 1 ≤ i := Nat.le_of_not_gt fun h ↦ (mem_sdiff.mp hi).2 (mem_range.mpr h)
-    exact hni.trans (Nat.le_add_left_of_le (Nat.le_mul_of_pos_left i d.pos))
-  simpa only [map_one, one_mul, ← pow_mul, ← pow_add] using
-    coeff_prod_one_sub_C_mul_X_pow_eq (1 : R) (fun i ↦ r + (d : ℕ) * i) hs hexp
+/-- The finite blocks of Euler factors, one block per step of the progressions, have the
+residue product as their infinite product in the coefficientwise topology. -/
+theorem hasProd_formalQPochhammerResidueProduct [TopologicalSpace R] (s : Finset ℕ) (d : ℕ+) :
+    HasProd (fun i : ℕ ↦ ∏ r ∈ s, (1 - (X : R⟦X⟧) ^ (r + (d : ℕ) * i)))
+      (formalQPochhammerResidueProduct R s d) := by
+  rw [formalQPochhammerResidueProduct]
+  refine WithPiTopology.hasProd_of_X_pow_dvd_sub_one (fun n ↦ range (n + 1)) fun n i hi ↦ ?_
+  have hni : n + 1 ≤ i := Nat.le_of_not_gt fun h ↦ hi (mem_range.mpr h)
+  exact X_pow_dvd_prod_residue_sub_one s (hni.trans (Nat.le_mul_of_pos_left i d.pos))
 
-/-- In the coefficientwise topology, the progression product is the infinite product
-of the factors `1 - X ^ (r + d*i)` for every topology on the coefficient ring. -/
-theorem hasProd_formalQPochhammerProgression [TopologicalSpace R] (r : ℕ) (d : ℕ+) :
-    HasProd (fun i ↦ (1 - X ^ (r + (d : ℕ) * i) : R⟦X⟧))
-      (formalQPochhammerProgression R r d) := by
-  rw [HasProd, tendsto_iff_coeff_tendsto]
-  exact fun n ↦ tendsto_nhds_of_eventually_eq
-    (coeff_prod_one_sub_X_pow_progression_eventually_eq r d n)
-
-/-- Progressions starting with a positive exponent have constant coefficient one. -/
-@[simp]
-theorem constantCoeff_formalQPochhammerProgression (r : ℕ) (d : ℕ+) (hr : 0 < r) :
-    constantCoeff (formalQPochhammerProgression R r d) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply,
-    coeff_formalQPochhammerProgression_eq_qPochhammer r d (N := 0) (by simpa using hr)]
-  simp
-
-/-- A progression product with positive starting exponent is a unit. -/
-theorem isUnit_formalQPochhammerProgression (r : ℕ) (d : ℕ+) (hr : 0 < r) :
-    IsUnit (formalQPochhammerProgression R r d) :=
-  isUnit_iff_constantCoeff.mpr (by simp [hr])
-
-/-- Starting the progression at zero introduces the zero factor `1 - X ^ 0`. -/
-@[simp]
-theorem formalQPochhammerProgression_zero (d : ℕ+) : formalQPochhammerProgression R 0 d = 0 := by
-  apply PowerSeries.ext
-  intro n
-  simp [formalQPochhammerProgression]
-
-/-- The progression product commutes with coefficientwise ring homomorphisms. -/
-@[simp]
-theorem map_formalQPochhammerProgression {S : Type*} [CommRing S] (f : R →+* S)
-    (r : ℕ) (d : ℕ+) :
-    map f (formalQPochhammerProgression R r d) = formalQPochhammerProgression S r d := by
-  ext n
-  rw [coeff_map, formalQPochhammerProgression, formalQPochhammerProgression, coeff_mk, coeff_mk,
-    ← coeff_map, map_qPochhammer]
-  simp
-
-/-- At precision `D`, the first `N` progression factors suffice whenever the next factor is
-congruent to one modulo `X ^ D`. -/
-theorem jet_formalQPochhammerProgression_eq_qPochhammer (r : ℕ) (d : ℕ+) {D N : ℕ}
-    (h : D ≤ r + (d : ℕ) * N) :
-    jet R D (formalQPochhammerProgression R r d) =
-      jet R D (qPochhammer (X ^ r) (X ^ (d : ℕ)) N) :=
+/-- At precision `D`, taking `N` factors of every progression suffices if `D ≤ d * N`. -/
+theorem jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer (s : Finset ℕ) (d : ℕ+)
+    {D N : ℕ} (h : D ≤ (d : ℕ) * N) :
+    jet R D (formalQPochhammerResidueProduct R s d) =
+      jet R D (∏ r ∈ s, qPochhammer (X ^ r) (X ^ (d : ℕ)) N) :=
   jet_eq_jet_iff.mpr fun _ hn ↦
-    coeff_formalQPochhammerProgression_eq_qPochhammer r d (hn.trans_le h)
+    coeff_formalQPochhammerResidueProduct_eq_prod_qPochhammer s d (hn.trans_le h)
 
-/-- Splitting the Euler product into the `d` residue classes of positive exponents recovers the
-pentagonal series. The multiple-of-`d` class starts at `d`. -/
-theorem prod_formalQPochhammerProgression_eq_pentagonalSeries (d : ℕ+) :
-    (∏ r ∈ range (d : ℕ), formalQPochhammerProgression R (r + 1) d) =
-      pentagonalSeries R := by
+/-- A residue product with positive starts has constant coefficient one. -/
+@[simp]
+theorem constantCoeff_formalQPochhammerResidueProduct (s : Finset ℕ) (d : ℕ+) (hs : 0 ∉ s) :
+    constantCoeff (formalQPochhammerResidueProduct R s d) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply,
+    coeff_formalQPochhammerResidueProduct_eq_prod_qPochhammer s d (N := 1) (by simp),
+    coeff_zero_eq_constantCoeff_apply, map_prod]
+  refine prod_eq_one fun r hr ↦ ?_
+  have hr₀ : r ≠ 0 := fun h ↦ hs (h ▸ hr)
+  simp [qPochhammer_one, zero_pow hr₀]
+
+/-- A residue product with positive starts is a unit. -/
+theorem isUnit_formalQPochhammerResidueProduct (s : Finset ℕ) (d : ℕ+) (hs : 0 ∉ s) :
+    IsUnit (formalQPochhammerResidueProduct R s d) :=
+  isUnit_iff_constantCoeff.mpr (by simp [hs])
+
+/-- Coefficientwise ring homomorphisms preserve residue products. -/
+@[simp]
+theorem map_formalQPochhammerResidueProduct {S : Type*} [CommRing S] (f : R →+* S)
+    (s : Finset ℕ) (d : ℕ+) :
+    map f (formalQPochhammerResidueProduct R s d) = formalQPochhammerResidueProduct S s d := by
+  ext n
+  rw [coeff_map]
+  simp only [formalQPochhammerResidueProduct, coeff_mk]
+  rw [← coeff_map]
+  simp
+
+/-- A disjoint union of starting exponents gives the product of the two residue products. -/
+theorem formalQPochhammerResidueProduct_union {s t : Finset ℕ} (hst : Disjoint s t) (d : ℕ+) :
+    formalQPochhammerResidueProduct R (s ∪ t) d =
+      formalQPochhammerResidueProduct R s d * formalQPochhammerResidueProduct R t d := by
   apply eq_of_forall_jet_eq
   intro D
-  have hdD : D ≤ (d : ℕ) * D := Nat.le_mul_of_pos_left D d.pos
-  rw [map_prod]
-  calc
-    _ = ∏ r ∈ range (d : ℕ), jet R D
-        (qPochhammer (X ^ (r + 1)) (X ^ (d : ℕ)) D) :=
-      prod_congr rfl fun r _ ↦
-        jet_formalQPochhammerProgression_eq_qPochhammer (R := R) (r + 1) d (by omega)
-    _ = jet R D (pentagonalSeries R) := by
-      rw [← map_prod, prod_qPochhammer_progressions, ← formalQPochhammerTail_one]
-      refine jet_eq_jet_iff.mpr fun n hn ↦ ?_
-      simpa only [map_one, one_mul] using
-        (coeff_formalQPochhammerTail_of_le (1 : R) (hn.le.trans hdD)).symm
+  have hD : D ≤ (d : ℕ) * D := Nat.le_mul_of_pos_left D d.pos
+  rw [map_mul, jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD,
+    jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD,
+    jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD, prod_union hst, map_mul]
+
+/-- Taking every residue class of positive exponents recovers the pentagonal series. -/
+theorem formalQPochhammerResidueProduct_Icc_eq_pentagonalSeries (d : ℕ+) :
+    formalQPochhammerResidueProduct R (Icc 1 (d : ℕ)) d = pentagonalSeries R := by
+  apply eq_of_forall_jet_eq
+  intro D
+  have hD : D ≤ (d : ℕ) * D := Nat.le_mul_of_pos_left D d.pos
+  rw [jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD,
+    ← Ico_add_one_right_eq_Icc, prod_Ico_eq_prod_range, Nat.add_sub_cancel]
+  simp only [add_comm 1, prod_qPochhammer_progressions, ← formalQPochhammerTail_one]
+  refine jet_eq_jet_iff.mpr fun n hn ↦ ?_
+  simpa only [map_one, one_mul] using
+    (coeff_formalQPochhammerTail_of_le (1 : R) (hn.le.trans hD)).symm
 
 end TauCeti

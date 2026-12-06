@@ -30,10 +30,12 @@ $$\prod_{n\ge 0}(1-X^{n+1})(1+aX^{n+1})(1+a^{-1}X^n)
   progression of exponents without a topology on `R`.
 * `Units.coeff_jacobiTripleProduct` and `Units.coeff_jacobiTripleProduct_triangular` are the
   quadratic and triangular specializations.
-* `Units.exists_hasProd_hasSum_jacobiTripleProduct` and
+* `Units.exists_hasProd_hasSum_jacobiTripleProduct_progression`,
+  `Units.exists_hasProd_hasSum_jacobiTripleProduct` and
   `Units.exists_hasProd_hasSum_jacobiTripleProduct_triangular` give a common limit of the product
   and sum in the coefficientwise topology for any topology on `R`.
-* `TauCeti.Diophantine.jacobiTripleProduct` and
+* `TauCeti.Diophantine.jacobiTripleProduct_progression`,
+  `TauCeti.Diophantine.jacobiTripleProduct` and
   `TauCeti.Diophantine.jacobiTripleProduct_triangular` identify the product limit with the `tsum`
   of the bilateral series when `R` is Hausdorff.
 
@@ -341,6 +343,19 @@ theorem coeff_jacobiTripleProduct_triangular (a : Rˣ) (n : ℕ) :
 
 variable [TopologicalSpace R]
 
+/-- The Jacobi product with positive stride `d` and offset `e ≤ d` and its bilateral series
+have a common coefficientwise limit. -/
+theorem exists_hasProd_hasSum_jacobiTripleProduct_progression (a : Rˣ) {d e : ℕ}
+    (hd : 0 < d) (he : e ≤ d) :
+    ∃ G : R⟦X⟧,
+      HasProd (fun i : ℕ ↦ (1 - X ^ (d * (i + 1))) *
+        (1 + C (a : R) * X ^ (d * (i + 1) - e)) * (1 + C (↑(a⁻¹) : R) * X ^ (d * i + e))) G ∧
+      HasSum (fun k : ℤ ↦ C (↑(a ^ k) : R) *
+        X ^ (((d : ℤ) * (k * (k + 1) / 2) - (e : ℤ) * k).toNat)) G := by
+  obtain ⟨G, hprod, hsum⟩ := hasProd_hasSum_jacobi a hd he
+  exact ⟨G, hprod.congr_fun fun i ↦ by simp only [jacobiFactor, upperFactor, lowerFactor, pow_mul],
+    hsum.congr_fun fun k ↦ by simp only [chargeTerm, triangularCharge]⟩
+
 /-- The quadratic Jacobi product and bilateral series have a common coefficientwise limit. -/
 theorem exists_hasProd_hasSum_jacobiTripleProduct (a : Rˣ) :
     ∃ G : R⟦X⟧,
@@ -364,6 +379,17 @@ end Units
 namespace TauCeti.Diophantine
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R]
+
+/-- Jacobi's formal triple product with positive stride `d` and offset `e ≤ d` over a Hausdorff
+coefficient ring. -/
+theorem jacobiTripleProduct_progression [T2Space R] {a : Rˣ} {d e : ℕ}
+    (hd : 0 < d) (he : e ≤ d) :
+    HasProd (fun i : ℕ ↦ (1 - X ^ (d * (i + 1))) *
+      (1 + C (a : R) * X ^ (d * (i + 1) - e)) * (1 + C (↑(a⁻¹) : R) * X ^ (d * i + e)))
+      (∑' k : ℤ, C (↑(a ^ k) : R) *
+        X ^ (((d : ℤ) * (k * (k + 1) / 2) - (e : ℤ) * k).toNat)) := by
+  obtain ⟨G, hprod, hsum⟩ := a.exists_hasProd_hasSum_jacobiTripleProduct_progression hd he
+  exact hsum.tsum_eq.symm ▸ hprod
 
 /-- Jacobi's formal triple product with quadratic exponents. -/
 theorem jacobiTripleProduct [T2Space R] {a : Rˣ} :
