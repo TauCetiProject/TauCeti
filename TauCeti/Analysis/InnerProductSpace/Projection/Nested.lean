@@ -6,6 +6,8 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+-- Private: the projection onto an orthogonal sum is used only in a proof.
+import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 
 /-!
 # Orthogonal projections onto nested subspaces
@@ -47,17 +49,11 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 orthogonal projection onto `Uᗮ ⊓ V`, the orthogonal complement of `U` inside `V`. -/
 theorem starProjection_sub_starProjection_of_le [(Uᗮ ⊓ V).HasOrthogonalProjection] (h : U ≤ V) :
     V.starProjection - U.starProjection = (Uᗮ ⊓ V).starProjection := by
-  ext x
-  have hU : U.starProjection (V.starProjection x) = U.starProjection x :=
-    congr($(starProjection_comp_starProjection_of_le h) x)
-  symm
-  refine eq_starProjection_of_mem_of_inner_eq_zero ⟨?_, ?_⟩ fun w hw ↦ ?_
-  · rw [sub_apply, ← hU]
-    exact sub_starProjection_mem_orthogonal _
-  · exact V.sub_mem (V.starProjection_apply_mem x) (h (U.starProjection_apply_mem x))
-  · rw [sub_apply, sub_sub_eq_add_sub, add_sub_right_comm, inner_add_left,
-      inner_eq_zero_symm.1 (V.sub_starProjection_mem_orthogonal x w hw.2),
-      hw.1 _ (U.starProjection_apply_mem x), add_zero]
+  -- `V = U ⊔ (Uᗮ ⊓ V)` is an orthogonal sum, so `P_V = P_U + P_{Uᗮ ⊓ V}`.
+  have hUV : U ⟂ (Uᗮ ⊓ V) := (isOrtho_orthogonal_right U).mono_right inf_le_left
+  have hsup := hUV.starProjection_sup
+  simp only [sup_orthogonal_inf_of_hasOrthogonalProjection h] at hsup
+  rw [hsup, add_sub_cancel_left]
 
 /-- **Pythagoras for nested subspaces.** For `U ≤ V`, the squared distance from `x` to `U` is
 the squared distance from `x` to `V` plus `‖P_V x - P_U x‖²`. -/
