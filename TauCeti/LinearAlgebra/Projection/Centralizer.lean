@@ -178,6 +178,7 @@ variable [Module.Free R (range f)] [Module.Finite R (range f)] [Module.Free R (k
 
 /-- The trace of the endomorphism with blocks `A` on `range f` and `B` on `ker f` is
 `trace A + trace B`. -/
+@[simp]
 theorem trace_centralizerAlgEquiv_symm_apply (hf : IsIdempotentElem f)
     (A : Module.End R (range f)) (B : Module.End R (ker f)) :
     trace R M ((centralizerAlgEquiv hf).symm (A, B)) = trace R _ A + trace R _ B := by
