@@ -145,7 +145,6 @@ lemma botTopOrdinalSum_map_δ_id {n k : ℕ} (i : Fin (n + 1)) :
       (BotPreserving.δ i, 𝟙 (TopPreserving.mk k)) =
       EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
         eqToHom (congrArg EndpointPreserving.mk (by simp; omega)) := by
-  apply WideSubcategory.hom_ext
   have hrhs : (EndpointPreserving.δ (n := n + k) ⟨i.val, by omega⟩ ≫
       eqToHom (congrArg EndpointPreserving.mk (by simp; omega))).hom =
       _root_.SimplexCategory.δ (n := n + k + 1) ⟨i.val + 1, by omega⟩ ≫
@@ -153,21 +152,23 @@ lemma botTopOrdinalSum_map_δ_id {n k : ℕ} (i : Fin (n + 1)) :
           ⦋n + k + 2⦌ = tensorObjOf ⦋n + 1⦌ ⦋k⦌) := by
     rw [WideSubcategory.comp_def, EndpointPreserving.δ_hom]
     exact congrArg (_ ≫ ·) (eqToHom_map (wideSubcategoryInclusion preservesEndpoints) _)
-  rw [hrhs]
-  apply tensorObj_hom_ext (x := WithInitial.of ⦋n⦌) (y := WithInitial.of ⦋k⦌)
-    (z := WithInitial.of ⦋(n + 1) + k + 1⦌)
-  · change inl' ⦋n⦌ ⦋k⦌ ≫ _ = inl' ⦋n⦌ ⦋k⦌ ≫ _
-    -- Expose the block inclusion before rewriting with `inl_comp_botTopOrdinalSum_map`.
-    erw [inl_comp_botTopOrdinalSum_map]
+  apply Eq.symm
+  apply (eq_botTopOrdinalSum_map_iff
+    (X := (BotPreserving.mk n, TopPreserving.mk k))
+    (Y := (BotPreserving.mk (n + 1), TopPreserving.mk k)) _ _).2
+  -- Normalize output dimensions before computing the two restrictions; the
+  -- characterization above supplies the block inclusions directly.
+  constructor
+  · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
+    rw [hrhs]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       BotPreserving.δ_hom, toOrderHom_δ_apply, inl'_eval,
       _root_.SimplexCategory.eqToHom_toOrderHom, OrderEmbedding.toOrderHom_coe,
       OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_cast, Fin.val_castAdd,
       Fin.val_succAbove, Fin.val_succ]
-  · change inr' ⦋n⦌ ⦋k⦌ ≫ _ = inr' ⦋n⦌ ⦋k⦌ ≫ _
-    -- Expose the block inclusion before rewriting with `inr_comp_botTopOrdinalSum_map`.
-    erw [inr_comp_botTopOrdinalSum_map]
+  · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
+    rw [hrhs]
     apply Hom.ext; apply OrderHom.ext; funext j; apply Fin.ext
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       WideSubcategory.id_def, id_toOrderHom, OrderHom.id_coe, id_eq, inr'_eval,
@@ -233,9 +234,6 @@ lemma botTopOrdinalSum_map_id_δ {n k : ℕ} (i : Fin (k + 1)) :
       (Y := (BotPreserving.mk n, TopPreserving.mk (k + 1)))
       (𝟙 (BotPreserving.mk n), TopPreserving.δ i) =
       EndpointPreserving.δ (n := n + k) ⟨n + i.val, by omega⟩ := by
-  apply WideSubcategory.hom_ext
-  -- Unfold `EndpointPreserving.δ` to its underlying simplex face map.
-  erw [EndpointPreserving.δ_hom]
   have hp : (⟨n + i.val, by omega⟩ : Fin (n + k + 1)).succ.castSucc =
       (Fin.natAdd (n + 1) i.castSucc).cast (Nat.succ_add n (k + 2)) := by
     ext; simp; omega
@@ -243,25 +241,28 @@ lemma botTopOrdinalSum_map_id_δ {n k : ℕ} (i : Fin (k + 1)) :
       (p.cast (congrArg (· + 1) h)).succAbove (x.cast h) =
         (p.succAbove x).cast (congrArg (· + 1) h) := by
     rintro a _ rfl p x; rfl
-  apply tensorObj_hom_ext (x := WithInitial.of ⦋n⦌) (y := WithInitial.of ⦋k⦌)
-    (z := WithInitial.of ⦋n + (k + 1) + 1⦌)
-  · change inl' ⦋n⦌ ⦋k⦌ ≫ _ = inl' ⦋n⦌ ⦋k⦌ ≫ _
-    -- Expose the block inclusion before rewriting with `inl_comp_botTopOrdinalSum_map`.
-    erw [inl_comp_botTopOrdinalSum_map]
+  apply Eq.symm
+  apply (eq_botTopOrdinalSum_map_iff
+    (X := (BotPreserving.mk n, TopPreserving.mk k))
+    (Y := (BotPreserving.mk n, TopPreserving.mk (k + 1))) _ _).2
+  -- Normalize output dimensions before computing the two restrictions; the
+  -- characterization above supplies the block inclusions directly.
+  constructor
+  · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
+    rw [EndpointPreserving.δ_hom]
     apply Hom.ext; apply OrderHom.ext; funext j
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       WideSubcategory.id_def, id_toOrderHom, OrderHom.id_coe, id_eq, inl'_eval,
       toOrderHom_δ_apply, hp]
     simpa [Fin.natAdd_succAbove_castAdd] using
-      (hcast (Nat.succ_add n (k + 1)) (Fin.natAdd (n + 1) i.castSucc) (j.castAdd (k + 1))).symm
-  · change inr' ⦋n⦌ ⦋k⦌ ≫ _ = inr' ⦋n⦌ ⦋k⦌ ≫ _
-    -- Expose the block inclusion before rewriting with `inr_comp_botTopOrdinalSum_map`.
-    erw [inr_comp_botTopOrdinalSum_map]
+      (hcast (Nat.succ_add n (k + 1)) (Fin.natAdd (n + 1) i.castSucc) (j.castAdd (k + 1)))
+  · dsimp only [botTopOrdinalSum, BotPreserving.mk, TopPreserving.mk]
+    rw [EndpointPreserving.δ_hom]
     apply Hom.ext; apply OrderHom.ext; funext j
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       TopPreserving.δ_hom, toOrderHom_δ_apply, inr'_eval, hp]
     simpa [Fin.natAdd_succAbove_natAdd] using
-      (hcast (Nat.succ_add n (k + 1)) (Fin.natAdd (n + 1) i.castSucc) (j.natAdd (n + 1))).symm
+      (hcast (Nat.succ_add n (k + 1)) (Fin.natAdd (n + 1) i.castSucc) (j.natAdd (n + 1)))
 
 /-- On the second factor of a disjoint ordinal sum, a top-preserving codegeneracy map
 gives a restricted endpoint-preserving codegeneracy map in the second block. -/

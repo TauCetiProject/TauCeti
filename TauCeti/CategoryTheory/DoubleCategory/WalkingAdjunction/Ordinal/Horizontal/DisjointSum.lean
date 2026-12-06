@@ -47,37 +47,6 @@ open CategoryTheory CategoryTheory.Bicategory Opposite Simplicial
 open TauCeti.SimplexCategory TauCeti.AugmentedSimplexCategory _root_.AugmentedSimplexCategory
 open scoped CategoryTheory.Prod
 
-private theorem dualCell_heq {X₁ X₂ Y₁ Y₂ : WalkingAdjunction}
-    {p₁ q₁ : X₁ ⟶ Y₁} {p₂ q₂ : X₂ ⟶ Y₂} {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hp : p₁ ≍ p₂) (hq : q₁ ≍ q₂) (h : α ≍ β) :
-    dualCell α ≍ dualCell β := by
-  subst hX hY
-  obtain rfl := eq_of_heq hp
-  obtain rfl := eq_of_heq hq
-  obtain rfl := eq_of_heq h
-  rfl
-
-private theorem prod_heq {C D : Type*} [Category C] [Category D]
-    {X₁ X₂ : C} {Y₁ Y₂ : D} {X₁' X₂' : C} {Y₁' Y₂' : D}
-    {f₁ : X₁ ⟶ X₁'} {g₁ : Y₁ ⟶ Y₁'} {f₂ : X₂ ⟶ X₂'} {g₂ : Y₂ ⟶ Y₂'}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hX' : X₁' = X₂') (hY' : Y₁' = Y₂')
-    (hf : f₁ ≍ f₂) (hg : g₁ ≍ g₂) :
-    (f₁ ×ₘ g₁) ≍ (f₂ ×ₘ g₂) := by
-  subst hX hY hX' hY'
-  obtain rfl := eq_of_heq hf
-  obtain rfl := eq_of_heq hg
-  rfl
-
-private theorem endpointPreserving_δ_heq {m₁ m₂ : ℕ} (hm : m₁ = m₂) (i : ℕ)
-    (hi₁ : i < m₁ + 1) (hi₂ : i < m₂ + 1) :
-    EndpointPreserving.δ (n := m₁) ⟨i, hi₁⟩ ≍ EndpointPreserving.δ (n := m₂) ⟨i, hi₂⟩ := by
-  subst hm; rfl
-
-private theorem endpointPreserving_σ_heq {m₁ m₂ : ℕ} (hm : m₁ = m₂) (i : ℕ)
-    (hi₁ : i < m₁ + 1) (hi₂ : i < m₂ + 1) :
-    EndpointPreserving.σ (n := m₁) ⟨i, hi₁⟩ ≍ EndpointPreserving.σ (n := m₂) ⟨i, hi₂⟩ := by
-  subst hm; rfl
-
 private theorem botTopOrdinalSum_map_bot_id_heq {r s : plus ⟶ minus} {α : r ⟶ s}
     {n₁ n₂ : ℕ} {β : BotPreserving.mk n₁ ⟶ BotPreserving.mk n₂} (k : ℕ)
     (hr : botOrdinal.obj r = BotPreserving.mk n₁)
@@ -94,39 +63,6 @@ private theorem botTopOrdinalSum_map_bot_id_heq {r s : plus ⟶ minus} {α : r �
     (Prod.ext hs (topOrdinal_obj_loopPow_comp_g k))
     (prod_heq hr (topOrdinal_obj_loopPow_comp_g k) hs (topOrdinal_obj_loopPow_comp_g k)
       hα (congr_arg_heq (fun X ↦ 𝟙 X) (topOrdinal_obj_loopPow_comp_g k)))
-
-private theorem cut_op_map_heq {A₁ A₂ B₁ B₂ : AugmentedSimplexCategory}
-    {f : A₁ ⟶ B₁} {g : A₂ ⟶ B₂} (hA : A₁ = A₂) (hB : B₁ = B₂) (h : f ≍ g) :
-    cut.map f.op ≍ cut.map g.op := by
-  subst hA hB
-  obtain rfl := eq_of_heq h
-  rfl
-
-private theorem cut_map_inclusion_σ {m : ℕ} (i : Fin (m + 1)) :
-    cut.map (inclusion.map (_root_.SimplexCategory.σ (n := m) i)).op =
-      EndpointPreserving.δ i := by
-  have h := Functor.congr_hom inclusion_op_comp_cut (_root_.SimplexCategory.σ (n := m) i).op
-  simpa using h.trans (II.toEndpointPreserving_map_σ_op i)
-
-private theorem cut_map_inclusion_δ {m : ℕ} (i : Fin (m + 2)) :
-    cut.map (inclusion.map (_root_.SimplexCategory.δ (n := m) i)).op =
-      EndpointPreserving.σ i := by
-  have h := Functor.congr_hom inclusion_op_comp_cut (_root_.SimplexCategory.δ (n := m) i).op
-  simpa using h.trans (II.toEndpointPreserving_map_δ_op i)
-
-private theorem normalPath_plus_plus_eq (n : ℕ) :
-    WalkingAdjunctionQuiver.normalPath .plus .plus n = (f ≫ g).loopPow n := by
-  rw [WalkingAdjunctionQuiver.normalPath_plus_plus]
-  induction n with
-  | zero => simp [Quiver.Path.loopPow_zero]
-  | succ n ih => rw [WalkingAdjunctionQuiver.plusLoop_succ, Quiver.Path.loopPow_succ, ih]; rfl
-
-private theorem normalPath_minus_minus_eq (n : ℕ) :
-    WalkingAdjunctionQuiver.normalPath .minus .minus n = (g ≫ f).loopPow n := by
-  rw [WalkingAdjunctionQuiver.normalPath_minus_minus]
-  induction n with
-  | zero => simp [Quiver.Path.loopPow_zero]
-  | succ n ih => rw [WalkingAdjunctionQuiver.minusLoop_succ, Quiver.Path.loopPow_succ, ih]; rfl
 
 private theorem swapPath_eq_of_length_plus {p : minus ⟶ minus} {q : plus ⟶ plus}
     (h : Quiver.Path.length p = Quiver.Path.length q) :
@@ -225,6 +161,11 @@ theorem cut_minusOrdinal_map_whiskerRight {p q : minus ⟶ plus}
           eqToHom (cut_minusOrdinal_obj_comp q r).symm :=
   Functor.congr_hom (postcomp_comp_minusOrdinal_cut r) α
 
+-- Normalize the twelve path-length side conditions in the two generator calculations.
+local macro "walking_length" : tactic =>
+  `(tactic| (simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow,
+    length_f, length_g] <;> omega))
+
 private theorem cut_minusOrdinal_precomp_unit_mem
     (p : minus ⟶ plus) (l : plus ⟶ plus) (r : plus ⟶ minus) :
     cut.map (minusOrdinal.map (p ◁ ((l ◁ unit) ▷ r))) ≍
@@ -233,7 +174,8 @@ private theorem cut_minusOrdinal_precomp_unit_mem
     ⟨(topOrdinal.obj p).obj.len, (loopPow_comp_g_topOrdinal_obj p).symm⟩
   obtain ⟨a, rfl⟩ : ∃ a, l = (f ≫ g).loopPow a :=
     ⟨l.length / 2,
-      ((normalPath_plus_plus_eq _).symm.trans l.walkingAdjunction_normalPath_length_div_two).symm⟩
+      ((normalPath_plus_plus_eq_loopPow _).symm.trans
+        l.walkingAdjunction_normalPath_length_div_two).symm⟩
   obtain ⟨b, rfl⟩ : ∃ b, r = (f ≫ g).loopPow b ≫ f :=
     ⟨(botOrdinal.obj r).obj.len, (loopPow_comp_f_botOrdinal_obj r).symm⟩
   have hcell : ((g ≫ f).loopPow k ≫ g) ◁ (((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
@@ -247,18 +189,12 @@ private theorem cut_minusOrdinal_precomp_unit_mem
       (Bicategory.whiskerLeft_whiskerRight_heq (by simp [swap]) rfl rfl
         (heq_of_eq dualCell_unit) (by simp [swap, gf_loopPow_comp_g]))
   have hlhs := (cut_op_plusOrdinal_dual_heq (n₁ := k + a + b + 1) (n₂ := k + a + b)
-    (by
-      simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega)
-    (by simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]; omega)
-    (by
-      simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega)
-    (by simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]; omega)
-    (by simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]; omega)
-    (by
-      simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega)
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
     hcell hdual (plusOrdinal_map_counit_whiskered (k + a) b)).trans
     (heq_of_eq (cut_map_inclusion_σ (m := k + a + b) ⟨b, by omega⟩))
   have hrhs :
@@ -274,7 +210,7 @@ private theorem cut_minusOrdinal_precomp_unit_mem
       -- `erw` unfolds `botTopOrdinalSum.obj` to `EndpointPreserving.mk`.
       ((heq_of_eq (botTopOrdinalSum_map_δ_id (n := a + b) (k := k) ⟨b, by omega⟩)).trans
         (by erw [comp_eqToHom_heq_iff]))
-  exact hlhs.trans ((endpointPreserving_δ_heq (by omega) b (by omega) (by omega)).trans hrhs.symm)
+  exact hlhs.trans ((EndpointPreserving.δ_heq (by omega) b (by omega) (by omega)).trans hrhs.symm)
 
 private theorem cut_minusOrdinal_precomp_counit_lhs (k a b : ℕ) :
     cut.map (minusOrdinal.map
@@ -289,30 +225,26 @@ private theorem cut_minusOrdinal_precomp_counit_lhs (k a b : ℕ) :
           have h := WalkingAdjunctionQuiver.normalPath_comp .minus .plus .minus k a
           rwa [WalkingAdjunctionQuiver.normalPath_minus_plus,
             WalkingAdjunctionQuiver.normalPath_plus_minus,
-            ← WalkingAdjunctionQuiver.normalPath_minus_minus, normalPath_minus_minus_eq,
-            ← WalkingAdjunctionQuiver.normalPath_plus_plus, normalPath_plus_plus_eq,
-            normalPath_minus_minus_eq] at h)
+            ← WalkingAdjunctionQuiver.normalPath_minus_minus, normalPath_minus_minus_eq_loopPow,
+            ← WalkingAdjunctionQuiver.normalPath_plus_plus, normalPath_plus_plus_eq_loopPow,
+            normalPath_minus_minus_eq_loopPow] at h)
         rfl rfl HEq.rfl rfl)
   have hdual : dualCell (((g ≫ f).loopPow (k + a + 1) ◁ counit) ▷ (g ≫ f).loopPow b) ≍
       ((f ≫ g).loopPow (k + a + 1) ◁ unit) ▷ (f ≫ g).loopPow b :=
     (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans <|
       Bicategory.whiskerLeft_whiskerRight_heq
-        (by rw [← normalPath_minus_minus_eq, ← normalPath_plus_plus_eq]
+        (by rw [← normalPath_minus_minus_eq_loopPow, ← normalPath_plus_plus_eq_loopPow]
             exact swapPath_normalPath .minus .minus _)
         rfl rfl (heq_of_eq dualCell_counit)
-        (by rw [← normalPath_minus_minus_eq, ← normalPath_plus_plus_eq]
+        (by rw [← normalPath_minus_minus_eq_loopPow, ← normalPath_plus_plus_eq_loopPow]
             exact swapPath_normalPath .minus .minus _)
   exact (cut_op_plusOrdinal_dual_heq (n₁ := k + a + b) (n₂ := k + a + b + 1)
-    (by simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]; omega)
-    (by
-      simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega)
-    (by simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]; omega)
-    (by
-      simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-      omega)
-    (by simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow])
-    (by simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g])
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
+    (by walking_length)
     hcell hdual (plusOrdinal_map_unit_whiskered (n := k + a + 1) (m := b)
       (k := k + a + b) (by omega))).trans
     (heq_of_eq (cut_map_inclusion_δ (m := k + a + b) ⟨b, by omega⟩))
@@ -327,7 +259,8 @@ private theorem cut_minusOrdinal_precomp_counit_mem
     ⟨(botOrdinal.obj l).obj.len, (loopPow_comp_f_botOrdinal_obj l).symm⟩
   obtain ⟨b, rfl⟩ : ∃ b, r = (g ≫ f).loopPow b :=
     ⟨r.length / 2,
-      ((normalPath_minus_minus_eq _).symm.trans r.walkingAdjunction_normalPath_length_div_two).symm⟩
+      ((normalPath_minus_minus_eq_loopPow _).symm.trans
+        r.walkingAdjunction_normalPath_length_div_two).symm⟩
   have hrhs :
       botTopOrdinalSum.map (botOrdinal.map ((((f ≫ g).loopPow a ≫ f) ◁ counit) ▷
           (g ≫ f).loopPow b) ×ₘ 𝟙 (topOrdinal.obj ((g ≫ f).loopPow k ≫ g))) ≍
@@ -341,7 +274,7 @@ private theorem cut_minusOrdinal_precomp_counit_mem
       ((heq_of_eq (botTopOrdinalSum_map_σ_id (n := a + b) (k := k) ⟨b, by omega⟩)).trans
         (by erw [eqToHom_comp_heq_iff]))
   exact (cut_minusOrdinal_precomp_counit_lhs k a b).trans
-    ((endpointPreserving_σ_heq (by omega) b (by omega) (by omega)).trans hrhs.symm)
+    ((EndpointPreserving.σ_heq (by omega) b (by omega) (by omega)).trans hrhs.symm)
 
 /-- Precomposing by a mixed path from `minus` to `plus` intertwines `minusOrdinal ⋙ cut`
 with disjoint ordinal sum by its top-preserving ordinal on the right. -/

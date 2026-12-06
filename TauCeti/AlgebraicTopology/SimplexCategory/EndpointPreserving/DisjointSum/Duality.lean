@@ -76,14 +76,13 @@ private theorem cut_map_inclusion_endpointGluing_castAdd
   rw [Fin.lt_def, Fin.lt_def]
   simp only [Fin.val_castSucc, Fin.val_cast, Fin.val_castAdd]
   by_cases hi : i.val ≤ X.obj.len
-  · -- Expose the underlying order hom across the wide-subcategory wrapper.
-    erw [endpointGluing_map_val_of_le f g i hi]
+  · rw [endpointGluing_map_val_of_le f g i hi]
     rw [← not_le, ← not_le]
     refine not_congr ?_
     simpa only [Fin.le_def, Fin.val_mk] using
       (f.hom.toOrderHom.leftAdjoint_le_iff (TopPreserving.hom_toOrderHom_last f)
         (y := j₁) (x := ⟨i.val, by omega⟩))
-  · erw [endpointGluing_map_val_of_gt f g i (by omega)]
+  · rw [endpointGluing_map_val_of_gt f g i (by omega)]
     have h₁ : (f.hom.toOrderHom.leftAdjoint (TopPreserving.hom_toOrderHom_last f) j₁).val <
         X.obj.len + 1 := Fin.isLt _
     have h₂ : j₁.val < X'.obj.len + 1 := Fin.isLt _
@@ -100,11 +99,11 @@ private theorem cut_map_inclusion_endpointGluing_natAdd
   rw [Fin.lt_def, Fin.lt_def]
   simp only [Fin.val_castSucc, Fin.val_cast, Fin.val_natAdd]
   by_cases hi : i.val ≤ X.obj.len
-  · erw [endpointGluing_map_val_of_le f g i hi]
+  · rw [endpointGluing_map_val_of_le f g i hi]
     have h₁ : (f.hom.toOrderHom ⟨i.val, by omega⟩).val < X'.obj.len + 1 := Fin.isLt _
     omega
   · have hiLt : i.val < X.obj.len + Y.obj.len + 1 := i.isLt
-    erw [endpointGluing_map_val_of_gt f g i (by omega)]
+    rw [endpointGluing_map_val_of_gt f g i (by omega)]
     have hle : (⟨i.val - X.obj.len, by omega⟩ : Fin (Y.obj.len + 1)) ≤
         g.hom.toOrderHom.rightAdjoint (BotPreserving.hom_toOrderHom_zero g) j₂ ↔
         g.hom.toOrderHom ⟨i.val - X.obj.len, by omega⟩ ≤ j₂ :=
@@ -141,14 +140,13 @@ theorem cut_map_inclusion_endpointGluing {X X' : TopPreserving} {Y Y' : BotPrese
   obtain ⟨j, rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add X'.obj.len (Y'.obj.len + 1))).surjective j
   induction j using Fin.addCases with
   | left j₁ =>
-    -- Extended rewriting unfolds the dualized object dimensions inside `tensorHomOf`.
-    erw [tensorHomOf_apply_castAdd]
-    rw [topPreservingOpToBotPreserving_map_toOrderHom, Quiver.Hom.unop_op]
-    exact cut_map_inclusion_endpointGluing_castAdd f g j₁
+    exact (cut_map_inclusion_endpointGluing_castAdd f g j₁).trans
+      (tensorHomOf_apply_castAdd (topPreservingOpToBotPreserving.map f.op).hom
+        (botPreservingToTopPreservingOp.map g).unop.hom j₁).symm
   | right j₂ =>
-    erw [tensorHomOf_apply_natAdd]
-    rw [botPreservingToTopPreservingOp_map_toOrderHom]
-    exact cut_map_inclusion_endpointGluing_natAdd f g j₂
+    exact (cut_map_inclusion_endpointGluing_natAdd f g j₂).trans
+      (tensorHomOf_apply_natAdd (topPreservingOpToBotPreserving.map f.op).hom
+        (botPreservingToTopPreservingOp.map g).unop.hom j₂).symm
 
 /-- Cut duality intertwines opposite endpoint gluing with disjoint ordinal sum via the
 top/bottom adjoint dualities. -/

@@ -297,6 +297,18 @@ def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
 @[simp]
 lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := (rfl)
 
+/-- Restricted coface maps agree heterogeneously across equal dimensions. -/
+theorem δ_heq {m₁ m₂ : ℕ} (hm : m₁ = m₂) (i : ℕ)
+    (hi₁ : i < m₁ + 1) (hi₂ : i < m₂ + 1) :
+    EndpointPreserving.δ (n := m₁) ⟨i, hi₁⟩ ≍ EndpointPreserving.δ (n := m₂) ⟨i, hi₂⟩ := by
+  subst hm; rfl
+
+/-- Restricted codegeneracy maps agree heterogeneously across equal dimensions. -/
+theorem σ_heq {m₁ m₂ : ℕ} (hm : m₁ = m₂) (i : ℕ)
+    (hi₁ : i < m₁ + 1) (hi₂ : i < m₂ + 1) :
+    EndpointPreserving.σ (n := m₁) ⟨i, hi₁⟩ ≍ EndpointPreserving.σ (n := m₂) ⟨i, hi₂⟩ := by
+  subst hm; rfl
+
 /-- The unique morphism of `Δ_∂` to `⦋0⦌`, the constant map. -/
 def toZero (X : EndpointPreserving) : X ⟶ mk 0 :=
   ⟨const _ _ 0, (preservesEndpoints_iff _).2 ⟨rfl, Subsingleton.elim (α := Fin 1) _ _⟩⟩

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.EqToHom
+public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Whiskering
 
@@ -171,6 +172,19 @@ theorem unop_heq {C : Type*} [Quiver C] {X₁ X₂ Y₁ Y₂ : Cᵒᵖ}
     f₁.unop ≍ f₂.unop := by
   subst hX hY
   obtain rfl := eq_of_heq hf
+  rfl
+
+open scoped CategoryTheory.Prod in
+/-- Products of morphisms preserve heterogeneous equality across equal endpoints. -/
+theorem prod_heq {C D : Type*} [Category* C] [Category* D]
+    {X₁ X₂ : C} {Y₁ Y₂ : D} {X₁' X₂' : C} {Y₁' Y₂' : D}
+    {f₁ : X₁ ⟶ X₁'} {g₁ : Y₁ ⟶ Y₁'} {f₂ : X₂ ⟶ X₂'} {g₂ : Y₂ ⟶ Y₂'}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hX' : X₁' = X₂') (hY' : Y₁' = Y₂')
+    (hf : f₁ ≍ f₂) (hg : g₁ ≍ g₂) :
+    (f₁ ×ₘ g₁) ≍ (f₂ ×ₘ g₂) := by
+  subst hX hY hX' hY'
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
   rfl
 
 end TauCeti

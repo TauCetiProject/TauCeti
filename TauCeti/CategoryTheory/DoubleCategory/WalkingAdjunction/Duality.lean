@@ -197,6 +197,17 @@ def dualCell {a b : WalkingAdjunction} {p q : a ⟶ b} (α : p ⟶ q) :
     swapPath q ⟶ swapPath p :=
   Quot.lift (fun α : Raw p q ↦ α.dual.mk) (fun _ _ h ↦ Rel.dual_sound h) α
 
+/-- Reversing cells preserves heterogeneous equality across equal boundary objects and paths. -/
+theorem dualCell_heq {X₁ X₂ Y₁ Y₂ : WalkingAdjunction}
+    {p₁ q₁ : X₁ ⟶ Y₁} {p₂ q₂ : X₂ ⟶ Y₂} {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hp : p₁ ≍ p₂) (hq : q₁ ≍ q₂) (h : α ≍ β) :
+    dualCell α ≍ dualCell β := by
+  subst hX hY
+  obtain rfl := eq_of_heq hp
+  obtain rfl := eq_of_heq hq
+  obtain rfl := eq_of_heq h
+  rfl
+
 private theorem dualCell_mk {a b : WalkingAdjunction} {p q : a ⟶ b} (α : Raw p q) :
     dualCell α.mk = α.dual.mk := (rfl)
 

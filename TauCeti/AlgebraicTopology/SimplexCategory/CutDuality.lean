@@ -253,6 +253,28 @@ lemma inclusion_op_comp_cut : inclusion.op ⋙ cut = II.toEndpointPreserving :=
     (congrArg cutOrderHom (toOrderHom_inclusion_map f.unop)).trans
       (OrderHom.ext _ _ (cutOrderHom_succ_succ _)))
 
+/-- Taking cuts of opposite maps preserves heterogeneous equality across equal endpoints. -/
+theorem cut_op_map_heq {A₁ A₂ B₁ B₂ : AugmentedSimplexCategory}
+    {f : A₁ ⟶ B₁} {g : A₂ ⟶ B₂} (hA : A₁ = A₂) (hB : B₁ = B₂) (h : f ≍ g) :
+    cut.map f.op ≍ cut.map g.op := by
+  subst hA hB
+  obtain rfl := eq_of_heq h
+  rfl
+
+/-- Taking cuts sends an included codegeneracy to the restricted coface. -/
+theorem cut_map_inclusion_σ {m : ℕ} (i : Fin (m + 1)) :
+    cut.map (inclusion.map (_root_.SimplexCategory.σ (n := m) i)).op =
+      EndpointPreserving.δ i := by
+  have h := Functor.congr_hom inclusion_op_comp_cut (_root_.SimplexCategory.σ (n := m) i).op
+  simpa using h.trans (II.toEndpointPreserving_map_σ_op i)
+
+/-- Taking cuts sends an included coface to the restricted codegeneracy. -/
+theorem cut_map_inclusion_δ {m : ℕ} (i : Fin (m + 2)) :
+    cut.map (inclusion.map (_root_.SimplexCategory.δ (n := m) i)).op =
+      EndpointPreserving.σ i := by
+  have h := Functor.congr_hom inclusion_op_comp_cut (_root_.SimplexCategory.δ (n := m) i).op
+  simpa using h.trans (II.toEndpointPreserving_map_δ_op i)
+
 /-- The inverse `Δ_∂ ⥤ Δ₊ᵒᵖ` of the cut functor: it sends `⦋n⦌` to the ordinal with `n` elements
 and an endpoint-preserving map to `TauCeti.SimplexCategory.uncutOrderHom`. -/
 @[expose, simps obj]
