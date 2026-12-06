@@ -230,22 +230,12 @@ from `π`, is the variance under `π`. -/
 @[simp]
 theorem dirichletForm_const_kernel (f : S → ℝ) :
     (Kernel.const S π).dirichletForm π f = Var[f; π] := by
-  have hm : ∑ x, π.real {x} * f x = ∫ x, f x ∂π := by
-    simp [integral_fintype Integrable.of_finite]
-  -- Both sides are `Σ_x π {x} f x ^ 2 - (E_π f) ^ 2`.
-  have hexp : ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) ^ 2 = ∑ x, f x * f x * π.real {x} -
-      2 * (∫ y, f y ∂π) * ∑ x, π.real {x} * f x + (∫ y, f y ∂π) ^ 2 * ∑ x, π.real {x} := by
-    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun x _ => by ring
-  have hcross : ∑ x, f x * (∫ y, f y ∂π) * π.real {x} =
-      (∫ y, f y ∂π) * ∑ x, π.real {x} * f x := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun x _ => by ring
+  -- Both sides are `E_π[f ^ 2] - (E_π f) ^ 2`.
   rw [(invariant_const π).dirichletForm_eq_sum_sub_sum_mulVec, transitionMatrix_mulVec,
-    TauCeti.variance_fintype]
-  simp only [const_apply]
-  rw [hexp, hcross, hm, sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
-  ring
+    variance_eq_sub MemLp.of_discrete]
+  simp only [const_apply, integral_fintype Integrable.of_finite, smul_eq_mul, Pi.pow_apply, sq,
+    Finset.sum_mul]
+  congr 1 <;> exact Finset.sum_congr rfl fun x _ => by ring
 
 end Const
 

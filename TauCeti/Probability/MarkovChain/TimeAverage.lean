@@ -331,10 +331,7 @@ theorem IsReversible.spectralGap_mul_integral_sq_sum_le (hrev : κ.IsReversible 
       2 * t * Var[f; π] := by
   classical
   set g : S → ℝ := fun x => f x - ∫ y, f y ∂π
-  have hg : ∑ x, π.real {x} * g x = 0 := by
-    simp only [g, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_measureReal_singleton,
-      Finset.coe_univ, probReal_univ, one_mul, integral_fintype Integrable.of_finite, smul_eq_mul,
-      sub_self]
+  have hg : ∑ x, π.real {x} * g x = 0 := TauCeti.sum_measureReal_mul_sub_integral f
   rw [hrev.invariant.integral_sq_sum_markovChainLaw g t, TauCeti.variance_fintype]
   exact spectralGap_mul_sum_sum_le hrev hg t
 
