@@ -147,14 +147,9 @@ theorem coeff_ofLocallyConstantModP (f : LocallyConstant (PrimeSpectrum (ModP A 
     coeff n (ofLocallyConstantModP A p f) = ModP.ofLocallyConstant A p f := by
   have hfix :
       (iterateFrobeniusEquiv (LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) p n).symm f =
-        f := by
-    refine (iterateFrobeniusEquiv _ p n).symm_apply_eq.mpr ?_
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [iterateFrobeniusEquiv_apply, iterateFrobenius_def, pow_succ, pow_mul,
-        ← iterateFrobenius_def, ← iterateFrobeniusEquiv_apply, ← ih,
-        LocallyConstant.pow_prime_eq_self]
+        f :=
+    (iterateFrobeniusEquiv _ p n).symm_apply_eq.mpr <| by
+      rw [iterateFrobeniusEquiv_apply, iterateFrobenius_def, LocallyConstant.pow_prime_pow_eq_self]
   rw [ofLocallyConstantModP, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
     RingEquiv.coe_toRingHom, coeff_equivPerfection_symm, Perfection.coeff_lift_apply]
   exact congrArg (ModP.ofLocallyConstant A p) hfix

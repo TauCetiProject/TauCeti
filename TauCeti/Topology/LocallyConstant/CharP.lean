@@ -19,7 +19,8 @@ Locally constant functions on a nonempty topological space with values in a char
 additive monoid with `1` have characteristic `p` (`LocallyConstant.instCharP`). Locally constant
 functions with values in a `p`-perfect commutative monoid form a `p`-perfect monoid
 (`LocallyConstant.instPerfectRing`), and for a prime `p`, every `ZMod p`-valued locally constant
-function satisfies `f ^ p = f` (`LocallyConstant.pow_prime_eq_self`).
+function satisfies `f ^ p = f` (`LocallyConstant.pow_prime_eq_self`) and `f ^ p ^ n = f`
+(`LocallyConstant.pow_prime_pow_eq_self`).
 -/
 
 public section
@@ -41,6 +42,14 @@ theorem pow_prime_eq_self {X : Type*} [TopologicalSpace X] {p : ℕ} [Fact p.Pri
     (f : LocallyConstant X (ZMod p)) : f ^ p = f := by
   ext x
   exact ZMod.pow_card (f x)
+
+/-- Every `ZMod p`-valued locally constant function is fixed by every iterated `p`-th power
+Frobenius when `p` is prime. -/
+@[simp]
+theorem pow_prime_pow_eq_self {X : Type*} [TopologicalSpace X] {p : ℕ} [Fact p.Prime]
+    (f : LocallyConstant X (ZMod p)) (n : ℕ) : f ^ p ^ n = f := by
+  ext x
+  exact ZMod.pow_card_pow (f x)
 
 /-- Locally constant functions with values in a `p`-perfect commutative monoid form a `p`-perfect
 monoid. -/
