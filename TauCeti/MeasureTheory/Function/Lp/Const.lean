@@ -55,6 +55,8 @@ extend continuously to `t = 1`.
 * `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
 * `MeasureTheory.Lp.const_smul`: the constant class of `c • d` is `c` times the constant class
   of `d`.
+* `MeasureTheory.Lp.compMeasurePreserving_const`: composition with a measure-preserving map fixes
+  the constant classes.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
@@ -115,6 +117,14 @@ theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ
 theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (c : 𝕜) (d : F) :
     Lp.const p μ (c • d) = c • Lp.const p μ d :=
   (Lp.constₗ p μ 𝕜).map_smul c d
+
+/-- Composition with a measure-preserving map fixes the constant classes. -/
+@[simp]
+theorem compMeasurePreserving_const {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [IsFiniteMeasure ν] {T : α → β} (hT : MeasurePreserving T μ ν) (c : F) :
+    compMeasurePreserving T hT (Lp.const p ν c) = Lp.const p μ c :=
+  Lp.ext <| (coeFn_compMeasurePreserving _ hT).trans <|
+    (hT.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_const p ν c)).trans (Lp.coeFn_const p μ c).symm
 
 end MeasureTheory.Lp
 
