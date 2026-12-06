@@ -10,20 +10,16 @@ public import TauCeti.Algebra.Homology.Ext.Total
 import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
-# Torsion annihilation and surjectivity of pullbacks on Ext and TotalExt
+# Surjectivity of torsion pullbacks on Ext and TotalExt
 
 For an `R`-linear abelian category `C` (`[Ring R] [Linear R C]`), a scalar `r : R`, an object
 `M : C` killed by `r` (`r • 𝟙 M = 0`), and an object `N : C` with `Mono (r • 𝟙 N)`, we prove that
-`r` annihilates `Extⁿ(N, M)`, that pullback along `cokernel.π (r • 𝟙 N) : N ⟶ cokernel (r • 𝟙 N)`
-is surjective on `Extⁿ(-, M)` and `TotalExt (-, M)`, and that any morphism `f : N ⟶ L` with a
-factorization `f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j` (for some `s : L ⟶ Q` with `Mono (r • 𝟙 A)`
-and surjective pullbacks along `q` and `j`) induces surjective pullbacks on `Extⁿ(-, M)` and
-`TotalExt (-, M)`. The `ℕ`-scalar (`ℓ • 𝟙 _`) versions follow by taking `R = ℤ`:
+pullback along `cokernel.π (r • 𝟙 N) : N ⟶ cokernel (r • 𝟙 N)` is surjective on `Extⁿ(-, M)` and
+`TotalExt (-, M)`, and that any morphism `f : N ⟶ L` with a factorization
+`f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j` (for some `s : L ⟶ Q` with `Mono (r • 𝟙 A)` and surjective
+pullbacks along `q` and `j`) induces surjective pullbacks on `Extⁿ(-, M)` and `TotalExt (-, M)`.
+The `ℕ`-scalar (`ℓ • 𝟙 _`) versions follow by taking `R = ℤ`:
 
-* `CategoryTheory.Abelian.Ext.smul_eq_zero_of_smul_id_eq_zero`,
-  `CategoryTheory.Abelian.TotalExt.smul_eq_zero_of_smul_id_eq_zero`,
-  `CategoryTheory.Abelian.Ext.nsmul_eq_zero_of_nsmul_id_eq_zero`, and
-  `CategoryTheory.Abelian.TotalExt.nsmul_eq_zero_of_nsmul_id_eq_zero`: torsion annihilation.
 * `CategoryTheory.Abelian.Ext.precomp_mk₀_cokernel_π_smul_surjective`,
   `CategoryTheory.Abelian.TotalExt.mk₀_comp_cokernel_π_smul_surjective`,
   `CategoryTheory.Abelian.Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul`,
@@ -58,18 +54,6 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 section Linear
 
 variable {R : Type*} [Ring R] [Linear R C]
-
-/-- If `r • 𝟙 M = 0`, then `r` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
-theorem Ext.smul_eq_zero_of_smul_id_eq_zero {N M : C} {r : R} {n : ℕ} (hM : r • 𝟙 M = 0)
-    (y : Ext.{w} N M n) : r • y = 0 := by
-  rw [← Ext.comp_mk₀_smul_id r y, hM, Ext.mk₀_zero, Ext.comp_zero]
-
-/-- If `r • 𝟙 M = 0`, then `r` annihilates `TotalExt N M` for every `N`. -/
-theorem TotalExt.smul_eq_zero_of_smul_id_eq_zero {N M : C} {r : R} (hM : r • 𝟙 M = 0)
-    (y : TotalExt.{w} N M) : r • y = 0 := by
-  ext n
-  simp only [DirectSum.smul_apply, DirectSum.zero_apply]
-  exact Ext.smul_eq_zero_of_smul_id_eq_zero hM (y n)
 
 /-- If `r • 𝟙 N` is a monomorphism and `r • 𝟙 M = 0`, then pullback along
 `cokernel.π (r • 𝟙 N) : N ⟶ cokernel (r • 𝟙 N)` is surjective on `Extⁿ(-, M)`. -/
@@ -112,21 +96,6 @@ theorem TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π_smul {R : Type*} [
     Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ f)) :=
   (TotalExt.mk₀_comp_surjective_iff f).mpr fun n ↦
     Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul hfac (hq n) (hj n) hM
-
-/-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
-theorem Ext.nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
-    (y : Ext.{w} N M n) : ℓ • y = 0 := by
-  rw [← natCast_zsmul (𝟙 M) ℓ] at hM
-  rw [← Ext.natCast_smul (R := ℤ) ℓ y]
-  exact Ext.smul_eq_zero_of_smul_id_eq_zero hM y
-
-/-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `TotalExt N M` for every `N`. -/
-theorem TotalExt.nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ : ℕ} (hM : ℓ • 𝟙 M = 0)
-    (y : TotalExt.{w} N M) : ℓ • y = 0 := by
-  rw [← natCast_zsmul (𝟙 M) ℓ] at hM
-  convert TotalExt.smul_eq_zero_of_smul_id_eq_zero hM y using 1
-  ext n
-  simpa only [DirectSum.smul_apply] using (Ext.natCast_smul (R := ℤ) ℓ (y n)).symm
 
 /-- If `ℓ • 𝟙 N` is a monomorphism and `ℓ • 𝟙 M = 0`, then pullback along
 `cokernel.π (ℓ • 𝟙 N)` is surjective on `Extⁿ(-, M)`. -/

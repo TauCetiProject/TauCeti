@@ -73,7 +73,7 @@ lemma isExtEquivFor_iff (α : X' ⟶ X) :
 lemma isExtEquivFor_iff_bijective_totalExt_mk₀_comp (α : X' ⟶ X) :
     IsExtEquivFor.{t} F α ↔
       Function.Bijective (TotalExt.comp (Z := F) (TotalExt.mk₀.{t} α)) := by
-  rw [TotalExt.coe_comp_mk₀, Function.Bijective, DirectSum.map_injective,
+  rw [TotalExt.coe_mk₀_comp, Function.Bijective, DirectSum.map_injective,
     DirectSum.map_surjective, ← forall_and, isExtEquivFor_iff]
   rfl
 

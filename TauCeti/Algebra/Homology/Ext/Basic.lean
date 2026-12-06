@@ -422,17 +422,10 @@ theorem comp_zsmul {X Y Z : C} {n m p : ℕ} (α : Ext.{w} X Y n) (k : ℤ) (β 
     (h : n + m = p) : α.comp (k • β) h = k • α.comp β h := by
   rw [← bilinearComp_apply_apply, map_zsmul, bilinearComp_apply_apply]
 
-/-- For any `R`-linear structure on `C`, scalar multiplication by `(ℓ : R)` on `Ext` agrees with
-natural-number scalar multiplication `ℓ • y`. -/
-theorem natCast_smul {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (ℓ : ℕ)
+-- General `R` selects the `Linear R C` module structure (`Ext.instModule`) rather than `zsmul`.
+private theorem natCast_smul_ext {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (ℓ : ℕ)
     (y : Ext.{w} N M n) : (ℓ : R) • y = ℓ • y :=
   Nat.cast_smul_eq_nsmul R ℓ y
-
-/-- Postcomposing with `Ext.mk₀ (r • 𝟙 M)` is scalar multiplication by `r`. -/
-@[simp]
-theorem comp_mk₀_smul_id {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (r : R)
-    (y : Ext.{w} N M n) : y.comp (Ext.mk₀ (r • 𝟙 M)) (add_zero n) = r • y :=
-  (Ext.smul_eq_comp_mk₀ y r).symm
 
 /-- Precomposing with `Ext.mk₀ (r • 𝟙 N)` is scalar multiplication by `r`. -/
 @[simp]
@@ -444,13 +437,25 @@ theorem mk₀_smul_id_comp {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ}
 @[simp]
 theorem comp_mk₀_nsmul_id {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
     y.comp (Ext.mk₀ (ℓ • 𝟙 M)) (add_zero n) = ℓ • y := by
-  rw [← natCast_zsmul (𝟙 M) ℓ, comp_mk₀_smul_id, natCast_smul (R := ℤ)]
+  rw [← natCast_zsmul (𝟙 M) ℓ, ← Ext.smul_eq_comp_mk₀, natCast_smul_ext (R := ℤ)]
 
 /-- Precomposing with `Ext.mk₀ (ℓ • 𝟙 N)` is multiplication by `ℓ`. -/
 @[simp]
 theorem mk₀_nsmul_id_comp {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
     (Ext.mk₀ (ℓ • 𝟙 N)).comp y (zero_add n) = ℓ • y := by
-  rw [← natCast_zsmul (𝟙 N) ℓ, mk₀_smul_id_comp, natCast_smul (R := ℤ)]
+  rw [← natCast_zsmul (𝟙 N) ℓ, mk₀_smul_id_comp, natCast_smul_ext (R := ℤ)]
+
+/-- If `r • 𝟙 M = 0`, then `r` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M : C} {r : R}
+    {n : ℕ} (hM : r • 𝟙 M = 0) (y : Ext.{w} N M n) : r • y = 0 := by
+  rw [Ext.smul_eq_comp_mk₀, hM, Ext.mk₀_zero, Ext.comp_zero]
+
+/-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
+theorem nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
+    (y : Ext.{w} N M n) : ℓ • y = 0 := by
+  rw [← natCast_zsmul (𝟙 M) ℓ] at hM
+  rw [← natCast_smul_ext (R := ℤ) ℓ y]
+  exact smul_eq_zero_of_smul_id_eq_zero hM y
 
 /-- Composition of `Ext` classes is associative when the first class has degree zero. -/
 theorem comp_assoc_of_first_deg_zero {X Y Z T : C} {a₂ a₃ a₂₃ : ℕ} (α : Ext.{w} X Y 0)
