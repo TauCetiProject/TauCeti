@@ -175,6 +175,11 @@ theorem mk_def : mk R σ = Ideal.Quotient.mkₐ R (symmetricAugmentationIdeal R 
 
 variable {R σ}
 
+/-- The class of a polynomial in the coinvariant algebra is its class in the quotient module. -/
+theorem mk_eq_quotient_mk (p : MvPolynomial σ R) :
+    mk R σ p = Submodule.Quotient.mk p := by
+  rw [mk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_mk]
+
 /-- Every coinvariant class has a polynomial representative. -/
 theorem mk_surjective : Function.Surjective (mk R σ) :=
   Ideal.Quotient.mkₐ_surjective R _
