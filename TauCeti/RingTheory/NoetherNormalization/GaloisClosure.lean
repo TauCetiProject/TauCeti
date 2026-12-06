@@ -159,8 +159,8 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
   have h_tg : LiesOnCone k g tg := ((liesOnCone_refl g).map inc).smul_right t
   have h_lin : (fun j ↦ ∑ i, Λ j i • tg i) = t • algebraMap L Ω ∘ fun j ↦ ∑ i, Λ j i • g i := by
     ext j
-    simp only [tg, Pi.smul_apply, Function.comp_apply, smul_eq_mul, sum_smul_smul_right, map_sum]
-    exact congrArg (t * ·) (Finset.sum_congr rfl fun i _ ↦ (map_smul inc (Λ j i) (g i)).symm)
+    simp [tg, inc, Finset.mul_sum, Algebra.smul_def, ← IsScalarTower.algebraMap_apply k L Ω,
+      mul_left_comm]
   -- Step 2: Embed `A = MvPolynomial κ k` faithfully into `Ω` and pick a finite invariant `B ⊆ Ω`.
   let α : A →ₐ[k] Ω := aeval fun j ↦ ∑ i, Λ j i • tg i
   algebraize [α.toRingHom]
