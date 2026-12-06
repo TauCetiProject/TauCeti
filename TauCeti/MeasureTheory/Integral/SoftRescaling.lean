@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
@@ -280,21 +281,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace
   [OpensMeasurableSpace V] {μ : Measure V} {e : ℕ → V → ℝ} {f : ℝ → ℝ} {ε : ℕ → ℝ} {c : ℕ → V}
   {z₀ w : V} {δ m : ℝ}
 
-omit [MeasurableSpace V] [OpensMeasurableSpace V] in
-/-- Eventually along scales `ε n → 0⁺` and centres `c n → z₀`, a ball of radius `ε n * r` about
-`c n + ε n • w` lies in `B_δ(z₀)`, for `δ > 0` and any `r`. -/
-private theorem eventually_ball_add_smul_subset_ball (hδ : 0 < δ) (hε : Tendsto ε atTop (𝓝[>] 0))
-    (hc : Tendsto c atTop (𝓝 z₀)) (w : V) (r : ℝ) :
-    ∀ᶠ n in atTop, 0 < ε n ∧ ball (c n + ε n • w) (ε n * max r 1) ⊆ ball z₀ δ := by
-  have hε0 : Tendsto ε atTop (𝓝 0) := tendsto_nhds_of_tendsto_nhdsWithin hε
-  have hlim : Tendsto (fun n ↦ dist (c n + ε n • w) z₀ + ε n * max r 1) atTop (𝓝 0) := by
-    have h₁ : Tendsto (fun n ↦ c n + ε n • w) atTop (𝓝 z₀) := by
-      simpa using hc.add (hε0.smul_const w)
-    simpa using (tendsto_iff_dist_tendsto_zero.1 h₁).add (hε0.mul_const (max r 1))
-  filter_upwards [hε.eventually self_mem_nhdsWithin, hlim.eventually (gt_mem_nhds hδ)]
-    with n hn hlt
-  exact ⟨hn, ball_subset_ball' (by linarith)⟩
-
 /-- **A rescaled point carries at most the captured energy.** Let `e n ≥ 0` be integrable on
 `B_δ(z₀)`, `δ > 0`, let `ε n → 0⁺` and `c n → z₀`, and suppose that eventually every ball of radius
 `ε n` centred in `closedBall z₀ δ` carries energy at most `a` in `B_δ(z₀)`, as the soft rescaling
@@ -310,10 +296,10 @@ theorem le_of_tendsto_setIntegral_ball_add_smul_of_setIntegral_ball_inter_le {a 
       atTop (𝓝 (m + f r))) :
     m ≤ a := by
   obtain ⟨r, ⟨hfr, hmr⟩, hr⟩ := ((hf.and hm).and (Ioc_mem_nhdsGT one_pos)).exists
-  have hmax : max r 1 = 1 := max_eq_right hr.2
   have hev : ∀ᶠ n in atTop, ∫ y in ball (c n + ε n • w) (ε n * r), e n y ∂μ ≤ a := by
-    filter_upwards [eventually_ball_add_smul_subset_ball hδ hε hc w r, hle] with n ⟨hn, hsub⟩ hle
-    rw [hmax, mul_one] at hsub
+    filter_upwards [hε.eventually self_mem_nhdsWithin, eventually_ball_add_smul_subset_ball hδ
+      (tendsto_nhds_of_tendsto_nhdsWithin hε) hc w 1, hle] with n hn hsub hle
+    rw [mul_one] at hsub
     have hsub' : ball (c n + ε n • w) (ε n * r) ⊆ ball (c n + ε n • w) (ε n) ∩ ball z₀ δ :=
       fun y hy ↦ ⟨ball_subset_ball (mul_le_of_le_one_right hn.le hr.2) hy,
         hsub (ball_subset_ball (mul_le_of_le_one_right hn.le hr.2) hy)⟩
@@ -337,15 +323,15 @@ theorem le_of_tendsto_setIntegral_ball_add_smul_of_one_lt_norm {b : ℝ} (hδ : 
     (hm : ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball (c n + ε n • w) (ε n * r), e n y ∂μ)
       atTop (𝓝 (m + f r))) :
     m ≤ b := by
-  obtain ⟨r, ⟨hfr, hmr⟩, hr⟩ :=
-    ((hf.and hm).and (Ioo_mem_nhdsGT (show (0 : ℝ) < min 1 (‖w‖ - 1) by
-      simpa using hw))).exists
+  have hrad : 0 < min 1 (‖w‖ - 1) := lt_min one_pos (sub_pos.mpr hw)
+  obtain ⟨r, ⟨hfr, hmr⟩, hr⟩ := ((hf.and hm).and (Ioo_mem_nhdsGT hrad)).exists
   have hr1 : r < 1 := hr.2.trans_le (min_le_left _ _)
   have hev : ∀ᶠ n in atTop,
       ∫ y in ball (c n + ε n • w) (ε n * r), e n y ∂μ ≤
         ∫ y in ball z₀ δ \ ball (c n) (ε n), e n y ∂μ := by
-    filter_upwards [eventually_ball_add_smul_subset_ball hδ hε hc w r] with n ⟨hn, hsub⟩
-    rw [max_eq_right hr1.le, mul_one] at hsub
+    filter_upwards [hε.eventually self_mem_nhdsWithin, eventually_ball_add_smul_subset_ball hδ
+      (tendsto_nhds_of_tendsto_nhdsWithin hε) hc w 1] with n hn hsub
+    rw [mul_one] at hsub
     -- A point of `B_{ε n r}(c n + ε n • w)` is farther than `ε n` from `c n`.
     have hsub' : ball (c n + ε n • w) (ε n * r) ⊆ ball z₀ δ \ ball (c n) (ε n) := by
       intro y hy

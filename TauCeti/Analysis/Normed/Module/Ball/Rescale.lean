@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 
 /-!
 # Balls under rescaling, and balls of half the norm
 
 In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
 `r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
-for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`); in a normed space it maps the
-ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
-(`TauCeti.image_add_smul_ball`).
+for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`), so it maps the closed ball of
+radius `r` about `0` into a ball about `z₀` once `c` is close to `z₀`
+(`TauCeti.add_smul_mem_ball_of_mem_ball`, `TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
+It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
+(`TauCeti.image_add_smul_ball`), and along scales `ε → 0` and centres `c → z₀` these balls
+eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`).
 
 The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away from `z₀` and within
 `2 ‖z - z₀‖` of it (`TauCeti.ball_half_norm_sub_subset`), and the ball of radius `‖z‖ / 2` about
@@ -25,7 +29,7 @@ at infinity are applied.
 
 public section
 
-open Metric Set
+open Filter Metric Set Topology
 
 namespace TauCeti
 
@@ -46,28 +50,46 @@ theorem add_smul_mem_closedBall (hε : 0 ≤ ε) (hw : w ∈ closedBall 0 r) :
   rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε]
   exact mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hw) hε
 
-end Seminormed
+/-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the closed ball of radius `r` about `0` into the
+closed ball of radius `s + ε r` about `z₀`, for a centre `c` in the closed ball of radius `s` about
+`z₀`. -/
+theorem add_smul_mem_closedBall_of_mem_closedBall {z₀ : E} {s : ℝ} (hc : c ∈ closedBall z₀ s)
+    (hε : 0 ≤ ε) (hw : w ∈ closedBall 0 r) : c + ε • w ∈ closedBall z₀ (s + ε * r) := by
+  have h := add_smul_mem_closedBall (c := c) hε hw
+  rw [mem_closedBall] at hc h ⊢
+  linarith [dist_triangle (c + ε • w) c z₀]
+
+/-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the closed ball of radius `r` about `0` into the
+ball of radius `s + ε r` about `z₀`, for a centre `c` in the ball of radius `s` about `z₀`. -/
+theorem add_smul_mem_ball_of_mem_ball {z₀ : E} {s : ℝ} (hc : c ∈ ball z₀ s) (hε : 0 ≤ ε)
+    (hw : w ∈ closedBall 0 r) : c + ε • w ∈ ball z₀ (s + ε * r) := by
+  have h := add_smul_mem_closedBall (c := c) hε hw
+  rw [mem_ball] at hc ⊢
+  rw [mem_closedBall] at h
+  linarith [dist_triangle (c + ε • w) c z₀]
 
 /-- The rescaling `w ↦ c + ε • w`, `ε > 0`, maps the ball of radius `r` about `z` onto the ball of
 radius `ε r` about `c + ε • z`. -/
-theorem image_add_smul_ball {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {c : E} {ε : ℝ}
-    (hε : 0 < ε) (z : E) (r : ℝ) :
+theorem image_add_smul_ball (hε : 0 < ε) (z : E) (r : ℝ) :
     (fun w ↦ c + ε • w) '' ball z r = ball (c + ε • z) (ε * r) := by
-  ext y
-  simp only [mem_image, mem_ball, dist_eq_norm]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg hε.le]
-    exact mul_lt_mul_of_pos_left hw hε
-  · intro hy
-    refine ⟨ε⁻¹ • (y - c), ?_, by rw [smul_inv_smul₀ hε.ne', add_sub_cancel]⟩
-    have h : ε • (ε⁻¹ • (y - c) - z) = y - (c + ε • z) := by
-      rw [smul_sub, smul_inv_smul₀ hε.ne', sub_sub]
-    rw [← mul_lt_mul_iff_of_pos_left hε]
-    calc ε * ‖ε⁻¹ • (y - c) - z‖ = ‖ε • (ε⁻¹ • (y - c) - z)‖ := by
-          rw [norm_smul, Real.norm_of_nonneg hε.le]
-      _ = ‖y - (c + ε • z)‖ := by rw [h]
-      _ < ε * r := hy
+  have h : (fun w ↦ c + ε • w) = (IsometryEquiv.addLeft c) ∘ (ε • ·) := rfl
+  rw [h, image_comp, image_smul, smul_ball hε.ne', Real.norm_of_nonneg hε.le,
+    IsometryEquiv.image_ball]
+  rfl
+
+/-- Along scales `ε → 0` and centres `c → z₀`, the ball of radius `ε r` about `c + ε • w`
+eventually lies in the ball of radius `δ > 0` about `z₀`, for any `w` and `r`. -/
+theorem eventually_ball_add_smul_subset_ball {ι : Type*} {l : Filter ι} {ε : ι → ℝ} {c : ι → E}
+    {z₀ : E} {δ : ℝ} (hδ : 0 < δ) (hε : Tendsto ε l (𝓝 0)) (hc : Tendsto c l (𝓝 z₀)) (w : E)
+    (r : ℝ) : ∀ᶠ n in l, ball (c n + ε n • w) (ε n * r) ⊆ ball z₀ δ := by
+  have hlim : Tendsto (fun n ↦ dist (c n + ε n • w) z₀ + ε n * r) l (𝓝 0) := by
+    have h₁ : Tendsto (fun n ↦ c n + ε n • w) l (𝓝 z₀) := by
+      simpa using hc.add (hε.smul_const w)
+    simpa using (tendsto_iff_dist_tendsto_zero.1 h₁).add (hε.mul_const r)
+  filter_upwards [hlim.eventually (gt_mem_nhds hδ)] with n hn
+  exact ball_subset_ball' (by linarith)
+
+end Seminormed
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 

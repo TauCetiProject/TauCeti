@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -97,31 +96,11 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 /-! ### The window of rescaled parameters -/
 
-/-- For centres `c` within `ρ / 2` of `z₀` and scales `0 ≤ ε ≤ ρ / (4R)`, the rescaling
-`w ↦ c + ε w` maps the closed disc of radius `R` into `closedBall z₀ ρ`. -/
-private theorem add_smul_mem_closedBall_of_mem_prod {z₀ c w : ℝ × ℝ} {ε ρ R : ℝ} (hρ : 0 < ρ)
-    (hR : 0 < R) (hc : c ∈ closedBall z₀ (ρ / 2)) (hε : ε ∈ Icc 0 (min 1 (ρ / (4 * R))))
-    (hw : w ∈ closedBall (0 : ℝ × ℝ) R) : c + ε • w ∈ closedBall z₀ ρ := by
-  have hεR : ε * R ≤ ρ / 4 := by
-    calc ε * R ≤ ρ / (4 * R) * R := mul_le_mul_of_nonneg_right (hε.2.trans (min_le_right _ _))
-          hR.le
-      _ = ρ / 4 := by field_simp
-  have h₁ := add_smul_mem_closedBall (c := c) hε.1 hw
-  rw [mem_closedBall] at hc h₁ ⊢
-  linarith [dist_triangle (c + ε • w) c z₀]
-
-/-- For centres `c` within `ρ / 4` of `z₀` and scales `0 < ε ≤ ρ / (4R)`, the rescaling
-`w ↦ c + ε w` maps the open disc of radius `R` into `B_ρ(z₀)`. -/
-private theorem add_smul_mem_ball_of_mem_ball {z₀ c w : ℝ × ℝ} {ε ρ R : ℝ} (hρ : 0 < ρ)
-    (hR : 0 < R) (hc : c ∈ ball z₀ (ρ / 4)) (hε : ε ∈ Ioc 0 (min 1 (ρ / (4 * R))))
-    (hw : w ∈ ball (0 : ℝ × ℝ) R) : c + ε • w ∈ ball z₀ ρ := by
-  have hεR : ε * R ≤ ρ / 4 := by
-    calc ε * R ≤ ρ / (4 * R) * R := mul_le_mul_of_nonneg_right (hε.2.trans (min_le_right _ _))
-          hR.le
-      _ = ρ / 4 := by field_simp
-  have h₁ := add_smul_mem_ball (c := c) hε.1 hw
-  rw [mem_ball] at hc h₁ ⊢
-  linarith [dist_triangle (c + ε • w) c z₀]
+/-- A scale `ε ≤ min 1 (ρ / (4R))` of the window shrinks the radius `R > 0` to at most `ρ / 4`. -/
+private theorem mul_le_div_four_of_le_min {ε ρ R : ℝ} (hR : 0 < R)
+    (hε : ε ≤ min 1 (ρ / (4 * R))) : ε * R ≤ ρ / 4 := by
+  have h := (le_div_iff₀ (by positivity : (0 : ℝ) < 4 * R)).1 (hε.trans (min_le_right _ _))
+  linarith
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The Hamiltonian vector field of the rescaled Hamiltonian `ε K(c + ε w)`, for `|ε| ≤ 1`, has a
@@ -138,20 +117,6 @@ private theorem norm_mvfderiv_hamiltonianVectorField_rescale_le {e : M → F} {K
 
 section RescaledData
 
-omit [FiniteDimensional ℝ E] in
-/-- The map `(((c, ε), w), y) ↦ (c + ε w, y)` through which the rescaled data are read. -/
-private theorem contDiffOn_rescale_prod {s : Set ((((ℝ × ℝ) × ℝ) × (ℝ × ℝ)) × E)} :
-    ContDiffOn ℝ 2 (fun q : (((ℝ × ℝ) × ℝ) × (ℝ × ℝ)) × E ↦ (q.1.1.1 + q.1.1.2 • q.1.2, q.2)) s :=
-  by fun_prop
-
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- The map `(((c, ε), w), y) ↦ (c + ε w, y)` sends the points with `c + ε w ∈ U` and `y ∈ T` into
-`U ×ˢ T`. -/
-private theorem mapsTo_rescale_prod (U : Set (ℝ × ℝ)) (T : Set E) :
-    MapsTo (fun q : (((ℝ × ℝ) × ℝ) × (ℝ × ℝ)) × E ↦ (q.1.1.1 + q.1.1.2 • q.1.2, q.2))
-      (((fun q : ((ℝ × ℝ) × ℝ) × (ℝ × ℝ) ↦ q.1.1 + q.1.2 • q.2) ⁻¹' U) ×ˢ T) (U ×ˢ T) :=
-  fun _ hq ↦ ⟨hq.1, hq.2⟩
-
 omit [I.Boundaryless] in
 /-- The structures of the rescaled data `J(c + ε w, ·)`, as a family over `((c, ε), w)`, read in
 the chart at `α`, are `C²` wherever `c + ε w` lies in a set on which `J` read in the chart is. -/
@@ -161,7 +126,7 @@ private theorem contDiffOn_almostComplexInChartAt_rescale {α : M}
         (uncurry fun (p : (ℝ × ℝ) × ℝ) (w : ℝ × ℝ) ↦ J (p.1 + p.2 • w)))
       (((fun q : ((ℝ × ℝ) × ℝ) × (ℝ × ℝ) ↦ q.1.1 + q.1.2 • q.2) ⁻¹' U) ×ˢ
         (extChartAt I α).target) := by
-  refine (hJ.comp (contDiffOn_rescale_prod (E := E)) (mapsTo_rescale_prod U _)).congr ?_
+  refine (hJ.comp (by fun_prop) ((mapsTo_preimage _ U).prodMap (mapsTo_id _))).congr ?_
   rintro ⟨⟨p, w⟩, y⟩ -
   rw [Floer.almostComplexInChartAt_uncurry]
   exact Floer.almostComplexInChartAt_comp (J := J) (fun w ↦ p.1 + p.2 • w) (w, y)
@@ -177,8 +142,8 @@ private theorem contDiffOn_hamiltonianVectorFieldInChartAt_rescale {α : M} {K :
       (((fun q : ((ℝ × ℝ) × ℝ) × (ℝ × ℝ) ↦ q.1.1 + q.1.2 • q.2) ⁻¹' U) ×ˢ
         (extChartAt I α).target) := by
   have hs : ContDiff ℝ 2 fun q : (((ℝ × ℝ) × ℝ) × (ℝ × ℝ)) × E ↦ q.1.1.2 := by fun_prop
-  refine (hs.contDiffOn.smul (hX.comp (contDiffOn_rescale_prod (E := E))
-    (mapsTo_rescale_prod U _))).congr ?_
+  refine (hs.contDiffOn.smul (hX.comp (by fun_prop)
+    ((mapsTo_preimage _ U).prodMap (mapsTo_id _)))).congr ?_
   rintro ⟨⟨p, w⟩, y⟩ -
   rw [ω.hamiltonianVectorFieldInChartAt_uncurry]
   exact ω.hamiltonianVectorFieldInChartAt_rescale α K p.1 p.2 w y
@@ -186,73 +151,6 @@ private theorem contDiffOn_hamiltonianVectorFieldInChartAt_rescale {α : M} {K :
 end RescaledData
 
 section Energy
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **The energy of a rescaled map over a disc.** For `ε > 0`, the Floer energy of the rescaled map
-`w ↦ u(c + ε w)` for the rescaled perturbation `ε K(c + ε w)` over the disc `B_r(z)` is the energy
-of `u` over the disc `B_{ε r}(c + ε z)`, when the energy density of `u` is nonnegative and
-integrable there and that of the rescaled map is a.e. strongly measurable on `B_r(z)`. -/
-theorem setIntegral_floerEnergyDensity_rescale_ball {u : ℝ × ℝ → M} {c z : ℝ × ℝ} {ε r : ℝ}
-    (hε : 0 < ε)
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (ball (c + ε • z) (ε * r)))
-    (h0 : ∀ y ∈ ball (c + ε • z) (ε * r), 0 ≤ ω.floerEnergyDensity Ks Kt u y)
-    (hmeas : AEStronglyMeasurable (ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-      (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (volume.restrict (ball z r))) :
-    ∫ w in ball z r, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
-      ∫ y in ball (c + ε • z) (ε * r), ω.floerEnergyDensity Ks Kt u y := by
-  have hmaps : MapsTo (fun w : ℝ × ℝ ↦ c + ε • w) (ball z r) (ball (c + ε • z) (ε * r)) := by
-    rw [← image_add_smul_ball hε]
-    exact mapsTo_image _ _
-  have h0' : 0 ≤ᵐ[volume.restrict (ball z r)] ω.floerEnergyDensity
-      (fun w x ↦ ε * Ks (c + ε • w) x) (fun w x ↦ ε * Kt (c + ε • w) x)
-      (fun w ↦ u (c + ε • w)) :=
-    (ae_restrict_iff' measurableSet_ball).2 <| Eventually.of_forall fun w hw ↦ by
-      rw [floerEnergyDensity_rescale]
-      exact mul_nonneg (sq_nonneg ε) (h0 _ (hmaps hw))
-  rw [integral_eq_lintegral_of_nonneg_ae h0' hmeas,
-    integral_eq_lintegral_of_nonneg_ae ((ae_restrict_iff' measurableSet_ball).2
-      (Eventually.of_forall h0)) hint.aestronglyMeasurable,
-    lintegral_floerEnergyDensity_rescale ω hε.ne' measurableSet_ball, image_add_smul_ball hε]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **The energy of a rescaled Floer solution.** Let `u` solve the Floer equation on a measurable
-set `Ω` for structures tamed by `ω`, with integrable energy density of integral at most `A`, and
-let `B_{ε R}(c) ⊆ Ω` with `ε > 0`. If the energy density of the rescaled map `w ↦ u(c + ε w)` for
-the rescaled perturbation is continuous on `B_R(0)`, it is integrable there, of integral at
-most `A`. -/
-private theorem integrableOn_and_setIntegral_floerEnergyDensity_rescale_le
-    (hω : ω.IsNondegenerate) {u : ℝ × ℝ → M} {Ω : Set (ℝ × ℝ)} (hΩ : MeasurableSet Ω)
-    {c : ℝ × ℝ} {ε R A : ℝ} (hε : 0 < ε) (hsub : ball c (ε * R) ⊆ Ω)
-    (hJt : ∀ y ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J y x))
-    (hfl : ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u y))
-      (ω.perturbedMFDeriv Ks Kt u y).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω)
-    (hA : ∫ y in Ω, ω.floerEnergyDensity Ks Kt u y ≤ A)
-    (hcont : ContinuousOn (ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-      (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (ball 0 R)) :
-    IntegrableOn (ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (ball 0 R) ∧
-      ∫ w in ball 0 R, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w ≤ A := by
-  have h0 (y : ℝ × ℝ) (hy : y ∈ Ω) : 0 ≤ ω.floerEnergyDensity Ks Kt u y :=
-    floerEnergyDensity_nonneg hω (hJt y hy _) (hfl y hy)
-  have hnn : 0 ≤ᵐ[volume.restrict (ball (0 : ℝ × ℝ) R)] ω.floerEnergyDensity
-      (fun w x ↦ ε * Ks (c + ε • w) x) (fun w x ↦ ε * Kt (c + ε • w) x)
-      (fun w ↦ u (c + ε • w)) :=
-    (ae_restrict_iff' measurableSet_ball).2 <| Eventually.of_forall fun w hw ↦ by
-      rw [floerEnergyDensity_rescale]
-      exact mul_nonneg (sq_nonneg ε) (h0 _ (hsub (add_smul_mem_ball hε hw)))
-  refine integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
-    (hcont.aestronglyMeasurable measurableSet_ball) hnn subset_rfl
-    ((setIntegral_nonneg hΩ h0).trans hA) ?_
-  rw [lintegral_floerEnergyDensity_rescale ω hε.ne' measurableSet_ball, image_add_smul_ball hε,
-    smul_zero, add_zero]
-  calc ∫⁻ y in ball c (ε * R), ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u y)
-      ≤ ∫⁻ y in Ω, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u y) := lintegral_mono_set hsub
-    _ = ENNReal.ofReal (∫ y in Ω, ω.floerEnergyDensity Ks Kt u y) :=
-      (ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem hΩ h0)).symm
-    _ ≤ ENNReal.ofReal A := ENNReal.ofReal_le_ofReal hA
 
 omit [FiniteDimensional ℝ E] in
 /-- **One rescaled Floer solution.** Let `u` be a smooth Floer solution on `B_ρ(z₀)` with
@@ -287,7 +185,8 @@ private theorem rescale_floer_solution (hω : ω.IsNondegenerate) {z₀ : ℝ ×
       ∫ w in ball 0 R, ω.floerEnergyDensity (fun w x ↦ ε * Ks (s + ε • w) x)
         (fun w x ↦ ε * Kt (s + ε • w) x) (fun w ↦ u (s + ε • w)) w ≤ A := by
   have hball (w : ℝ × ℝ) (hw : w ∈ ball 0 R) : s + ε • w ∈ ball z₀ ρ :=
-    add_smul_mem_ball_of_mem_ball hρ hR hs hε hw
+    ball_subset_ball (by linarith [mul_le_div_four_of_le_min hR hε.2])
+      (add_smul_mem_ball_of_mem_ball hs hε.1.le (ball_subset_closedBall hw))
   have hC : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (fun w ↦ u (s + ε • w)) (ball 0 R) :=
     (hu.comp_add_smul s ε).mono hball
   -- The rescaled Hamiltonian vector fields read in the charts are continuous on `B_R(0)`.
@@ -309,7 +208,7 @@ private theorem rescale_floer_solution (hω : ω.IsNondegenerate) {z₀ : ℝ ×
     rw [← h]
     exact image_subset_iff.2 fun w hw ↦ hball w hw
   refine ⟨hC, fun w hw ↦ (isComplexLinearMap_perturbedMFDeriv_rescale_iff ω hε.1.ne').2
-    (hfl _ (hball w hw)), hcont, integrableOn_and_setIntegral_floerEnergyDensity_rescale_le hω
+    (hfl _ (hball w hw)), hcont, hω.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le
     measurableSet_ball hε.1 hsub (fun y hy x ↦ hJt y (ball_subset_closedBall hy) x) hfl hint hA
     hcont⟩
 
@@ -401,7 +300,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
   have hη0 : 0 < η := lt_min one_pos (by positivity)
   set C : Set ((ℝ × ℝ) × ℝ) := closedBall z₀ (ρ / 2) ×ˢ Icc 0 η
   have hmem (p : (ℝ × ℝ) × ℝ) (hp : p ∈ C) (w : ℝ × ℝ) (hw : w ∈ closedBall 0 R) :
-      p.1 + p.2 • w ∈ closedBall z₀ ρ := add_smul_mem_closedBall_of_mem_prod hρ hR hp.1 hp.2 hw
+      p.1 + p.2 • w ∈ closedBall z₀ ρ :=
+    closedBall_subset_closedBall (by linarith [mul_le_div_four_of_le_min hR hp.2.2])
+      (add_smul_mem_closedBall_of_mem_closedBall hp.1 hp.2.1 hw)
   have hWo : IsOpen W := hU.preimage (by fun_prop)
   have hCW : C ×ˢ closedBall 0 R ⊆ W := fun q hq ↦ hρU (hmem _ hq.1 _ hq.2)
   have hη1 (p : (ℝ × ℝ) × ℝ) (hp : p ∈ C) : |p.2| ≤ 1 := by
@@ -421,8 +322,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
     (fun p hp z hz x ↦ norm_mvfderiv_hamiltonianVectorField_rescale_le (hη1 p hp) x
       (hBt _ (hmem p hp z hz) x))
   refine ⟨δ, hδ, fun u ε s A hu hfl hint hA hε hs ↦ ?_⟩
-  -- Far along the sequence the parameters `(sₙ, εₙ)` lie in `C`, and the rescaled discs in
-  -- `B_ρ(z₀)`; the sequence is shifted by `N` to start there.
+  -- Far along the sequence the parameters `(sₙ, εₙ)` lie in `C`; the sequence is shifted by `N`
+  -- to start there.
   obtain ⟨N, hN⟩ := eventually_atTop.1 ((hs.eventually (ball_mem_nhds z₀
     (by positivity : 0 < ρ / 4))).and (hε.eventually (Ioc_mem_nhdsGT hη0)))
   set p : ℕ → (ℝ × ℝ) × ℝ := fun k ↦ (s (k + N), ε (k + N))
@@ -431,11 +332,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
     (hN _ (Nat.le_add_left N k)).1 (hN _ (Nat.le_add_left N k)).2 (hu (k + N)) (hfl _) (hint _)
     (hA _)
   have hεk (k : ℕ) : 0 < ε (k + N) := (hN _ (Nat.le_add_left N k)).2.1
-  have himg (k : ℕ) {z : ℝ × ℝ} {r : ℝ} (hzr : ball z r ⊆ ball 0 R) :
-      ball (s (k + N) + ε (k + N) • z) (ε (k + N) * r) ⊆ ball z₀ ρ := by
-    rw [← image_add_smul_ball (hεk k)]
-    exact image_subset_iff.2 fun w hw ↦ add_smul_mem_ball_of_mem_ball hρ hR
-      (hN _ (Nat.le_add_left N k)).1 (hN _ (Nat.le_add_left N k)).2 (hzr hw)
   have hpC (k : ℕ) : p k ∈ C :=
     ⟨(ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith)))
       (hN _ (Nat.le_add_left N k)).1, Ioc_subset_Icc_self (hN _ (Nat.le_add_left N k)).2⟩
@@ -493,14 +389,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
     hψ.tendsto_atTop, fun α ↦ (hdconv α (mem_univ α)).comp_tendsto hψ.tendsto_atTop,
     fun y hy ↦ by simpa [J'] using hveq y hy, hintv, fun z hz ↦ ?_, hmE⟩
   -- The energies of the rescaled maps over `B_r(z)` are those of `uₙ` over the image discs.
-  obtain ⟨r₀, hr₀, hr₀R⟩ := Metric.isOpen_iff.1 isOpen_ball z (hZ hz)
-  filter_upwards [hm z hz, Ioo_mem_nhdsGT hr₀] with r hr hrr
-  refine hr.congr fun n ↦ ?_
-  have hsub : ball z r ⊆ ball 0 R := (ball_subset_ball hrr.2.le).trans hr₀R
-  exact setIntegral_floerEnergyDensity_rescale_ball (hεk _) ((hint _).mono_set (himg _ hsub))
-    (fun y hy ↦ floerEnergyDensity_nonneg hω
-      (hJt _ (ball_subset_closedBall (himg _ hsub hy)) _) (hfl _ _ (himg _ hsub hy)))
-    (((hk _).2.2.1.mono hsub).aestronglyMeasurable measurableSet_ball)
+  filter_upwards [hm z hz] with r hr
+  exact hr.congr fun n ↦ ω.setIntegral_floerEnergyDensity_rescale_ball (hεk _) z r
 
 end IsNondegenerate
 
