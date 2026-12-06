@@ -180,6 +180,41 @@ theorem smul_mem_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     ∀ t ∈ Icc (0 : ℝ) 1, t • v ∈ U :=
   fun _ ht ↦ h.smul_mem hv ht.1 ht.2
 
+/-- Every ray in a normal domain has an open neighborhood of its unit-time parameter segment
+whose rays remain in the domain for a common closed time interval. -/
+theorem exists_open_radialParameterSet (h : IsNormalDomain I M p U) {x : TangentSpace I p}
+    (hx : x ∈ U) :
+    ∃ l r : ℝ, l < r ∧ ∃ W : Set (ℝ × TangentSpace I p), IsOpen W ∧
+      (∀ s ∈ Icc (0 : ℝ) 1, (s, x) ∈ W) ∧
+      (∀ z ∈ W, z.1 ∈ Icc l r) ∧
+      (∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U) := by
+  let O := {z : ℝ × TangentSpace I p | z.1 • z.2 ∈ U}
+  have hO : IsOpen O := h.isOpen.preimage (continuous_fst.smul continuous_snd)
+  have hseg : Icc (0 : ℝ) 1 ×ˢ {x} ⊆ O := by
+    rintro ⟨s, y⟩ ⟨hs, rfl : y = x⟩
+    exact h.smul_mem_Icc hx s hs
+  obtain ⟨T, N, hT, hN, h01, hxN, hTN⟩ :=
+    generalized_tube_lemma isCompact_Icc isCompact_singleton hO hseg
+  have ht0 := hT.mem_nhds (h01 (left_mem_Icc.mpr zero_le_one))
+  have ht1 := hT.mem_nhds (h01 (right_mem_Icc.mpr zero_le_one))
+  obtain ⟨l, u, _, h0, hlT⟩ := exists_Icc_mem_subset_of_mem_nhds ht0
+  obtain ⟨v, r, _, h1, hrT⟩ := exists_Icc_mem_subset_of_mem_nhds ht1
+  have h0' : (0 : ℝ) ∈ Ioo l u := by
+    rwa [← interior_Icc, mem_interior_iff_mem_nhds]
+  have h1' : (1 : ℝ) ∈ Ioo v r := by
+    rwa [← interior_Icc, mem_interior_iff_mem_nhds]
+  have hlr : Icc l r ⊆ T := by
+    intro t ht
+    rcases lt_or_ge t 0 with hneg | hnonneg
+    · exact hlT ⟨ht.1, hneg.le.trans h0'.2.le⟩
+    rcases le_or_gt t 1 with hone | hlarge
+    · exact h01 ⟨hnonneg, hone⟩
+    · exact hrT ⟨h1'.1.le.trans hlarge.le, ht.2⟩
+  refine ⟨l, r, h0'.1.trans (zero_lt_one.trans h1'.2), Ioo l r ×ˢ N, isOpen_Ioo.prod hN,
+    fun t ht ↦ ⟨⟨h0'.1.trans_le ht.1, ht.2.trans_lt h1'.2⟩, hxN (mem_singleton x)⟩,
+    fun z hz ↦ ⟨hz.1.1.le, hz.1.2.le⟩, fun z hz s hs ↦ ?_⟩
+  exact hTN (a := (s, z.2)) ⟨hlr hs, hz.2⟩
+
 /-- **The radial geodesic of a normal domain is defined up to time one.**  The maximal geodesic
 from `p` with initial velocity a vector `v` of a normal domain exists on `[0, 1]`; by
 `riemannianExp_smul` its value at `t` is the exponential of `t • v`. -/
