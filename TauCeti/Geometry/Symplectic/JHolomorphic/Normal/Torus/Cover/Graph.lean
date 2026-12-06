@@ -43,8 +43,9 @@ nondegeneracy of the normal operator on the finite covers of `C` excludes it.
   every `C¹` solution `v` with `v (z + γ) = ψ γ v z` for `γ ∈ Λ'` vanishes, then every such curve
   lies on the zero section: `u z = [(z, 0)]`
   (`TauCeti.FlatLine.apply_eq_mk_zero_of_isPseudoholomorphicAt`). Conversely, the graph of a
-  twisted solution is a `J_N`-holomorphic map over the projection, periodic along `Λ'`
-  (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_of_mem`).
+  twisted solution is `J_N`-holomorphic
+  (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_of_mem`), lies over the projection
+  (`TauCeti.FlatLine.proj_mk`), and is periodic along `Λ'` (`TauCeti.FlatLine.mk_add_mul`).
 
 This nondegeneracy of the normal operators of the finite covers of `C` is Taubes's nondegeneracy
 condition on tori in the Gromov count (Taubes, *Counting pseudo-holomorphic submanifolds in
