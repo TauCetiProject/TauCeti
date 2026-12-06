@@ -16,6 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 -- Proof-only: the largest real root of `Ψ₂Sq`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Real
+-- Proof-only: `Ψ₂Sq` in terms of `c₄` and `c₆`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 -- Proof-only: Darboux's theorem, real derivatives of complex functions, and the one-dimensional
 -- change of variables formula.
 import Mathlib.Analysis.Calculus.Darboux
@@ -76,17 +78,12 @@ namespace PeriodPair
 
 variable {L : PeriodPair}
 
-/-- A real number strictly between `0` and the least positive real period is not a period. -/
-private theorem ofReal_notMem_lattice {t : ℝ} (h0 : 0 < t)
-    (ht : t < L.lattice.leastPositiveRealPeriod) : (t : ℂ) ∉ L.lattice :=
-  fun h ↦ (Submodule.leastPositiveRealPeriod_le h0 h).not_gt ht
-
 /-- On `(0, ω / 2]`, the real function `t ↦ Re ℘(t)` has derivative `Re ℘'(t)`. -/
 private theorem hasDerivAt_re_weierstrassP {t : ℝ}
     (ht : t ∈ Ioc 0 (L.lattice.leastPositiveRealPeriod / 2)) :
     HasDerivAt (fun s : ℝ ↦ (℘[L] s).re) (℘'[L] t).re t :=
-  (L.hasDerivAt_weierstrassP
-    (ofReal_notMem_lattice ht.1 (by linarith [ht.1, ht.2]))).real_of_complex
+  (L.hasDerivAt_weierstrassP (Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod ht.1
+    (by linarith [ht.1, ht.2]))).real_of_complex
 
 variable (hL : ∀ z ∈ L.lattice, conj z ∈ L.lattice)
 include hL
@@ -102,9 +99,12 @@ private theorem leastPositiveRealPeriod_pos : 0 < L.lattice.leastPositiveRealPer
 /-- `℘'(t) ≠ 0` for `0 < t < ω / 2`, since `2t` is not a period. -/
 private theorem re_derivWeierstrassP_ne_zero {t : ℝ} (h0 : 0 < t)
     (ht : t < L.lattice.leastPositiveRealPeriod / 2) : (℘'[L] t).re ≠ 0 := by
-  rw [Ne, ← ofReal_eq_zero, ofReal_re_derivWeierstrassP hL (ofReal_notMem_lattice h0 (by linarith)),
+  rw [Ne, ← ofReal_eq_zero,
+    ofReal_re_derivWeierstrassP hL
+      (Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod h0 (by linarith)),
     derivWeierstrassP_eq_zero_iff]
-  exact_mod_cast ofReal_notMem_lattice (t := 2 * t) (by linarith) (by linarith)
+  exact_mod_cast Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod (x := 2 * t) (by linarith)
+    (by linarith)
 
 /-- `℘` decreases strictly on `(0, ω / 2]`: by Darboux's theorem `℘'` has constant sign on
 `(0, ω / 2)`, and it is negative since `℘ → +∞` at `0⁺`. -/
@@ -128,7 +128,7 @@ private theorem strictAntiOn_re_weierstrassP :
   have hmono := strictMonoOn_of_deriv_pos (convex_Ioc 0 (ω / 2)) hcont fun t ht ↦ by
     rw [(hderiv t ht).1]
     exact hpos t (hderiv t ht).2
-  obtain ⟨t, hlt, ht⟩ := ((tendsto_re_weierstrassP (L := L)).eventually_gt_atTop
+  obtain ⟨t, hlt, ht⟩ := (L.tendsto_re_weierstrassP.eventually_gt_atTop
     (℘[L] (ω / 2 : ℝ)).re).and (Ioo_mem_nhdsGT (half_pos hω)) |>.exists
   exact ((hmono.monotoneOn (Ioo_subset_Ioc_self ht) (right_mem_Ioc.mpr (half_pos hω))
     ht.2.le).not_gt hlt).elim
@@ -146,7 +146,7 @@ private theorem image_re_weierstrassP :
       (right_mem_Ioc.mpr (half_pos hω)) ht.2
   -- A value above `℘(ω / 2)` is exceeded near `0`, so it is attained by the intermediate value
   -- theorem.
-  obtain ⟨a, hxa, ha⟩ := ((tendsto_re_weierstrassP (L := L)).eventually_gt_atTop x).and
+  obtain ⟨a, hxa, ha⟩ := (L.tendsto_re_weierstrassP.eventually_gt_atTop x).and
     (Ioo_mem_nhdsGT (half_pos hω)) |>.exists
   have hcont : ContinuousOn (fun t : ℝ ↦ (℘[L] t).re) (Icc a (ω / 2)) := fun t ht ↦
     (hasDerivAt_re_weierstrassP ⟨ha.1.trans_le ht.1, ht.2⟩).continuousAt.continuousWithinAt
@@ -166,7 +166,7 @@ private theorem cubic_re_weierstrassP_eq_zero :
     push_cast
     ring
   have h := congrArg re (L.weierstrassP_cubic_eq_zero
-    (ofReal_notMem_lattice (half_pos hω) (half_lt_self hω)) h2u)
+    (Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod (half_pos hω) (half_lt_self hω)) h2u)
   rw [← ofReal_re_weierstrassP hL] at h
   simpa [← ofReal_pow] using h
 
@@ -178,7 +178,7 @@ private theorem cubic_pos_of_re_weierstrassP_lt {x : ℝ}
   have hx' : x ∈ Ioi _ := hx
   rw [← image_re_weierstrassP hL] at hx'
   obtain ⟨t, ht, rfl⟩ := hx'
-  rw [← re_derivWeierstrassP_sq hL (ofReal_notMem_lattice ht.1
+  rw [← re_derivWeierstrassP_sq hL (Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod ht.1
     (by linarith [ht.2, leastPositiveRealPeriod_pos hL]))]
   exact sq_pos_of_ne_zero (re_derivWeierstrassP_ne_zero hL ht.1 ht.2)
 
@@ -186,18 +186,19 @@ private theorem cubic_pos_of_re_weierstrassP_lt {x : ℝ}
 positive real period `ω`, `∫_{℘(ω / 2)}^∞ dx / √(4x³ - g₂ x - g₃) = ω / 2`. Here `℘(ω / 2)` is the
 largest real root of the cubic, which is positive beyond it. -/
 theorem setLIntegral_Ioi_eq_leastPositiveRealPeriod_div_two :
-    ∫⁻ x in Ioi (℘[L] (L.lattice.leastPositiveRealPeriod / 2)).re,
+    ∫⁻ x in Ioi (℘[L] (L.lattice.leastPositiveRealPeriod / 2 : ℝ)).re,
         ENNReal.ofReal (√(4 * x ^ 3 - L.g₂.re * x - L.g₃.re))⁻¹ =
       ENNReal.ofReal (L.lattice.leastPositiveRealPeriod / 2) := by
   set ω := L.lattice.leastPositiveRealPeriod
   have hω := leastPositiveRealPeriod_pos hL
-  rw [show (ω : ℂ) / 2 = (ω / 2 : ℝ) by push_cast; ring, ← image_re_weierstrassP hL,
+  rw [← image_re_weierstrassP hL,
     lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioo
       (fun t ht ↦ (hasDerivAt_re_weierstrassP (Ioo_subset_Ioc_self ht)).hasDerivWithinAt)
       ((strictAntiOn_re_weierstrassP hL).injOn.mono Ioo_subset_Ioc_self)]
   -- The substitution `x = ℘(t)` turns the integrand into `|℘'(t)| / √(℘'(t)²) = 1`.
   calc _ = ∫⁻ _ in Ioo 0 (ω / 2), 1 := setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ by
-        rw [← re_derivWeierstrassP_sq hL (ofReal_notMem_lattice ht.1 (by linarith [ht.2])),
+        rw [← re_derivWeierstrassP_sq hL (Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod ht.1
+            (by linarith [ht.2])),
           Real.sqrt_sq_eq_abs, ← ENNReal.ofReal_mul (abs_nonneg _),
           mul_inv_cancel₀ (abs_ne_zero.mpr (re_derivWeierstrassP_ne_zero hL ht.1 ht.2)),
           ENNReal.ofReal_one]
@@ -246,8 +247,7 @@ theorem setLIntegral_Ioi_eq_leastPositiveRealPeriod_div_two {e : ℝ} (he : W.Ψ
   have himage : (fun x ↦ x + W.b₂ / 12) '' Ioi e = Ioi e' := by
     rw [image_add_const_Ioi, hee, sub_add_cancel]
   have h := PeriodPair.setLIntegral_Ioi_eq_leastPositiveRealPeriod_div_two hconj
-  rw [show (L.lattice.leastPositiveRealPeriod : ℂ) / 2 = (L.lattice.leastPositiveRealPeriod / 2 : ℝ)
-    by push_cast; ring, ← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
+  rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
     (fun x _ ↦ ((hasDerivAt_id' x).add_const _).hasDerivWithinAt)
     (add_left_injective _).injOn, hL] at h
   rw [← h]

@@ -30,8 +30,7 @@ complex conjugation (`WeierstrassCurve.conj_mem_periodLattice_map_algebraMap_iff
 For a lattice stable under complex conjugation, `℘` and `℘'` commute with conjugation, so they are
 real on the real line (`PeriodPair.ofReal_re_weierstrassP`,
 `PeriodPair.ofReal_re_derivWeierstrassP`), and there the differential equation reads
-`(Re ℘')² = 4 (Re ℘)³ - Re g₂ Re ℘ - Re g₃` (`PeriodPair.re_derivWeierstrassP_sq`). For any lattice,
-`Re ℘(t) → +∞` as `t → 0⁺` along the real line (`PeriodPair.tendsto_re_weierstrassP`).
+`(Re ℘')² = 4 (Re ℘)³ - Re g₂ Re ℘ - Re g₃` (`PeriodPair.re_derivWeierstrassP_sq`).
 
 For an elliptic curve over a number field and a complex place, the two conjugate embeddings give
 conjugate curves; the covolume statement says that the covolume of the period lattice does not
@@ -49,7 +48,6 @@ the shape of the period lattice of a real curve.
 * `PeriodPair.ofReal_re_weierstrassP`, `PeriodPair.ofReal_re_derivWeierstrassP`,
   `PeriodPair.re_derivWeierstrassP_sq`: for a conjugation-stable lattice, `℘` and `℘'` are real on
   the real line and satisfy the differential equation there.
-* `PeriodPair.tendsto_re_weierstrassP`: `Re ℘(t) → +∞` as `t → 0⁺`.
 
 ## References
 
@@ -111,22 +109,7 @@ end WeierstrassCurve
 
 namespace PeriodPair
 
-open Filter Topology
-
 variable {L : PeriodPair}
-
-/-- `Re ℘(t)` tends to `+∞` as `t → 0⁺`, since `℘(t) - 1 / t²` is continuous at `0`. -/
-theorem tendsto_re_weierstrassP :
-    Tendsto (fun t : ℝ ↦ (℘[L] t).re) (𝓝[>] 0) atTop := by
-  have hcont : ContinuousAt (fun t : ℝ ↦ (L.weierstrassPExcept 0 t).re) 0 := by
-    have := (L.analyticAt_weierstrassPExcept 0).continuousAt
-    rw [← ofReal_zero] at this
-    exact continuous_re.continuousAt.comp (this.comp continuous_ofReal.continuousAt)
-  refine (((tendsto_pow_atTop two_ne_zero).comp tendsto_inv_nhdsGT_zero).atTop_add
-    (hcont.tendsto.mono_left nhdsWithin_le_nhds)).congr fun t ↦ ?_
-  -- `℘(t) = 1 / t² + (℘(t) - 1 / t²)`.
-  rw [← L.weierstrassPExcept_add ⟨0, zero_mem _⟩ t]
-  simp [← ofReal_pow, ← ofReal_inv, add_comm]
 
 variable (hL : ∀ z ∈ L.lattice, conj z ∈ L.lattice)
 include hL

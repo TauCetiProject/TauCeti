@@ -53,10 +53,6 @@ either `Ψ₂Sq < 0` below `e`, and every real point other than `O` has abscissa
 * `WeierstrassCurve.Affine.eq_of_isRoot_Ψ₂Sq_of_forall_lt_pos`: that root is unique.
 * `WeierstrassCurve.Affine.exists_Ψ₂Sq_eq_prod_three_roots`: on an elliptic curve with a real point
   of abscissa below that root `e`, `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e)` with `e₁ < e₂ < e`.
-* `WeierstrassCurve.Δ_eq_of_eq_prod_three_roots`: over any commutative ring, if
-  `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e₃)`, then `Δ = 16 ((e₁ - e₂)(e₁ - e₃)(e₂ - e₃))²`.
-* `WeierstrassCurve.eval_Ψ₂Sq_eq_c₄_c₆`: over a field in which `12 ≠ 0`,
-  `Ψ₂Sq(x) = 4X³ - (c₄ / 12) X - c₆ / 216` at `X = x + b₂ / 12`.
 * `WeierstrassCurve.pos_eval_Ψ₂Sq_iff_of_eq_prod_three_roots`: with three real roots
   `e₁ < e₂ < e₃`, `Ψ₂Sq` is positive exactly on `(e₁, e₂) ∪ (e₃, ∞)`.
 * `WeierstrassCurve.Affine.Point.neg_ne_self_iff_ne_zero_and_pos_eval_Ψ₂Sq`: a point is not
@@ -226,42 +222,6 @@ end WeierstrassCurve.Affine
 namespace WeierstrassCurve
 
 open Set
-
-/-- **The discriminant with three roots**: over any commutative ring, if
-`Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e₃)`, then `Δ = 16 ((e₁ - e₂)(e₁ - e₃)(e₂ - e₃))²`. -/
-theorem Δ_eq_of_eq_prod_three_roots {R : Type*} [CommRing R] (W : WeierstrassCurve R)
-    {e₁ e₂ e₃ : R} (h : W.Ψ₂Sq = C 4 * (X - C e₁) * (X - C e₂) * (X - C e₃)) :
-    W.Δ = 16 * ((e₁ - e₂) * (e₁ - e₃) * (e₂ - e₃)) ^ 2 := by
-  -- Comparing coefficients gives `b₂`, `2 b₄` and `b₆` in terms of the roots.
-  have hc : W.twoTorsionPolynomial =
-      ⟨4, -4 * (e₁ + e₂ + e₃), 4 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃), -4 * (e₁ * e₂ * e₃)⟩ := by
-    rw [← Cubic.toPoly_injective, ← W.Ψ₂Sq_eq, h]
-    simp only [Cubic.toPoly, map_neg, map_mul, map_add, map_ofNat]
-    ring
-  obtain ⟨-, hb₂, hb₄, hb₆⟩ := Cubic.ext_iff.mp hc
-  simp only [twoTorsionPolynomial] at hb₂ hb₄ hb₆
-  have hb₈ := W.b_relation
-  rw [hb₂, hb₆] at hb₈
-  rw [Δ, hb₂, hb₆]
-  -- `b₄` is determined only up to `2`-torsion, which does not affect `Δ`.
-  linear_combination (-4 * (e₁ + e₂ + e₃) ^ 2) * hb₈ +
-    (2 * (e₁ + e₂ + e₃) ^ 2 * (W.b₄ + 2 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃)) -
-      4 * (W.b₄ ^ 2 + 2 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃) * W.b₄ +
-        4 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃) ^ 2) +
-      72 * (e₁ + e₂ + e₃) * (e₁ * e₂ * e₃)) * hb₄
-
-/-- **`Ψ₂Sq` in terms of `c₄` and `c₆`**: over a field in which `12 ≠ 0`,
-`Ψ₂Sq(x) = 4X³ - (c₄ / 12) X - c₆ / 216` at `X = x + b₂ / 12`. -/
-theorem eval_Ψ₂Sq_eq_c₄_c₆ {K : Type*} [Field K] (W : WeierstrassCurve K) (h : (12 : K) ≠ 0)
-    (x : K) :
-    W.Ψ₂Sq.eval x =
-      4 * (x + W.b₂ / 12) ^ 3 - W.c₄ / 12 * (x + W.b₂ / 12) - W.c₆ / 216 := by
-  have h2 : (2 : K) ≠ 0 := fun h2 ↦ h (by linear_combination 6 * h2)
-  have h3 : (3 : K) ≠ 0 := fun h3 ↦ h (by linear_combination 4 * h3)
-  simp only [Ψ₂Sq, c₄, c₆, eval_add, eval_mul, eval_pow, eval_C, eval_X,
-    show (216 : K) = 2 ^ 3 * 3 ^ 3 by norm_num, show (12 : K) = 2 ^ 2 * 3 by norm_num]
-  field_simp
-  ring
 
 variable (W : WeierstrassCurve ℝ)
 

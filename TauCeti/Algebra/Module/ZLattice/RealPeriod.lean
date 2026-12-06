@@ -35,6 +35,8 @@ complex conjugation.
 * `Submodule.isLeast_leastPositiveRealPeriod`, `Submodule.ofReal_mem_iff_exists_intCast_mul`: for a
   discrete `Λ` with a nonzero real element, the least positive real period is attained and the real
   elements of `Λ` are its integer multiples.
+* `Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod`: no real number strictly between `0`
+  and the least positive real period lies in `Λ`.
 * `Submodule.exists_ofReal_mem_ne_zero_of_conj_mem`: a subgroup of `ℂ` that is stable under complex
   conjugation and spans `ℂ` over `ℝ` has a nonzero real element.
 * `Submodule.exists_eq_span_rectangular_or_rhombic`: a full lattice stable under complex conjugation
@@ -104,6 +106,11 @@ theorem leastPositiveRealPeriod_nonneg : 0 ≤ Λ.leastPositiveRealPeriod :=
 theorem leastPositiveRealPeriod_le {x : ℝ} (hx : 0 < x) (hxΛ : (x : ℂ) ∈ Λ) :
     Λ.leastPositiveRealPeriod ≤ x :=
   csInf_le ⟨0, fun _ hy ↦ hy.1.le⟩ ⟨hx, hxΛ⟩
+
+/-- A real number strictly between `0` and the least positive real period does not lie in `Λ`. -/
+theorem ofReal_notMem_of_lt_leastPositiveRealPeriod {x : ℝ} (hx : 0 < x)
+    (hxΛ : x < Λ.leastPositiveRealPeriod) : (x : ℂ) ∉ Λ :=
+  fun h ↦ (leastPositiveRealPeriod_le hx h).not_gt hxΛ
 
 /-- A lower bound for the positive real elements of `Λ`, when there is one, is at most the least
 positive real period. -/

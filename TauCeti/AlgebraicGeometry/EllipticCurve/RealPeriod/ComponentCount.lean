@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.Basic
 -- and discriminant.
 import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.OneRealRoot
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Real
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 
 /-!
 # The number of real components of a real Weierstrass curve
