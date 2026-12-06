@@ -164,6 +164,18 @@ theorem tensorMap_mem_periodInvariants_of_normal {Γ : Type*} [Group Γ] [MulSem
       simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul,
         mul_assoc, mul_inv_cancel_left]⟩
 
+/-- On any `G`-invariant period `x ∈ D_B(ρ)`, composing `φ ⊗ id` with the diagonal `G`-action
+`g ⊗ ρ g` leaves the value unchanged: `(φ ∘ g) ⊗ ρ g` agrees with `φ ⊗ id` on `D_B(ρ)`. -/
+theorem tensorMap_comp_toAlgHom_eq_of_mem_periodInvariants (φ : B →ₐ[F] B) (g : G) {x : B ⊗[F] V}
+    (hx : x ∈ ρ.periodInvariants B E) :
+    TensorProduct.map (φ.comp (MulSemiringAction.toAlgHom F B g)).toLinearMap (ρ g) x =
+      TensorProduct.map φ.toLinearMap LinearMap.id x := by
+  have hcomp :
+      TensorProduct.map (φ.comp (MulSemiringAction.toAlgHom F B g)).toLinearMap (ρ g) x =
+        TensorProduct.map φ.toLinearMap LinearMap.id (ρ.periodAction B g x) :=
+    TensorProduct.inductionOn x (fun b v ↦ by simp) fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]
+  rw [hcomp, ρ.mem_periodInvariants_iff.mp hx g]
+
 variable (B E) in
 /-- The `E`-linear endomorphism of `D_B(V)` obtained by restricting `φ ⊗ f`, where `φ : B →ₐ[F] B`
 fixes `E` pointwise and `φ ⊗ f` preserves `D_B(V)`. -/
