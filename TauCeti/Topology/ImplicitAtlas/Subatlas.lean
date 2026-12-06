@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Pi.Finset
 public import TauCeti.Topology.ImplicitAtlas.Iso
+public import TauCeti.Topology.Homeomorph.Cast
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
@@ -29,8 +30,8 @@ along `g : A'' ↪ A'` gives an atlas isomorphic to the relabelling along the co
 (`TauCeti.ImplicitAtlas.relabelRelabelIso`). Neither is an equality of atlases: the thickening
 `X_((I.map g).map f)` of the first is a thickening at a finite set of indices equal to, but not
 definitionally equal to, the index set `I.map (g.trans f)` of the second. The two are identified
-by the homeomorphism `TauCeti.ImplicitAtlas.thickeningCongr`, which carries all the data of one
-atlas to the data of the other.
+by the cast homeomorphism `Homeomorph.cast` (`TauCeti.Topology.Homeomorph.Cast`), which carries
+all the data of one atlas to the data of the other.
 
 The *subatlas* `𝒜.restrict S h` on a set `S ⊆ A` of indices is the relabelling along the inclusion
 `S ↪ A`, defined when the footprints `V_I` with `I ⊆ S` cover `X`. A compact `X` is covered by
@@ -51,11 +52,10 @@ finite subatlases are the input of that construction.
 * `TauCeti.ImplicitAtlas.relabel`: the relabelling of an implicit atlas along an embedding of
   index types.
 * `TauCeti.ImplicitAtlas.restrict`: the subatlas on a set of indices.
-* `TauCeti.ImplicitAtlas.thickeningCongr`: the identification `X_I ≃ₜ X_I'` of the thickenings
-  at equal finite sets of indices.
 * `TauCeti.ImplicitAtlas.Core.Iso.relabel`: the isomorphism of relabellings induced by an
   isomorphism of atlases.
-* `TauCeti.ImplicitAtlas.relabelReflIso`: relabelling along the identity is an isomorphism.
+* `TauCeti.ImplicitAtlas.relabelReflIso`: the isomorphism between the relabelling of `𝒜` along
+  the identity and `𝒜`.
 * `TauCeti.ImplicitAtlas.relabelRelabelIso`: relabellings compose up to isomorphism.
 
 ## Main results
@@ -283,8 +283,7 @@ section RelabelIso
 Relabelling is functorial in isomorphisms of atlases, relabelling along the identity changes
 nothing, and relabelling twice is relabelling along the composite, up to isomorphism. The
 thickenings `X_((I.map g).map f)` and `X_(I.map (g.trans f))` are thickenings at equal, but not
-definitionally equal, finite sets of indices, and they are identified by
-`TauCeti.ImplicitAtlas.thickeningCongr`. -/
+definitionally equal, finite sets of indices, and they are identified by `Homeomorph.cast`. -/
 
 variable [DecidableEq A] [DecidableEq A'] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
   {E : A → Type*} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
@@ -293,53 +292,34 @@ variable [DecidableEq A] [DecidableEq A'] {Γ : A → Type*} [∀ α, Group (Γ 
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d)
 
-/-- The identification `X_I ≃ₜ X_I'` of the thickenings at equal finite sets of indices
-`I = I'`. -/
-def thickeningCongr (T : Finset A → Type*) [∀ I, TopologicalSpace (T I)] {I I' : Finset A}
-    (h : I = I') : T I ≃ₜ T I' := by
-  subst h
-  exact Homeomorph.refl _
-
-omit [DecidableEq A] in
-@[simp]
-theorem thickeningCongr_refl (T : Finset A → Type*) [∀ I, TopologicalSpace (T I)] (I : Finset A) :
-    thickeningCongr T (rfl : I = I) = Homeomorph.refl (T I) :=
-  (rfl)
-
-omit [DecidableEq A] in
-@[simp]
-theorem thickeningCongr_symm (T : Finset A → Type*) [∀ I, TopologicalSpace (T I)]
-    {I I' : Finset A} (h : I = I') : (thickeningCongr T h).symm = thickeningCongr T h.symm := by
-  subst h
-  rfl
-
 omit [DecidableEq A] [∀ α, Finite (Γ α)] [∀ I, T2Space (T I)] in
 /-- `X_I ≃ₜ X_I'` is equivariant for families of group elements with the same coordinates. -/
-private theorem thickeningCongr_act {I I' : Finset A} (h : I = I') (g : (α : I) → Γ α)
+private theorem cast_act {I I' : Finset A} (h : I = I') (g : (α : I) → Γ α)
     (g' : (α : I') → Γ α) (hg : ∀ a (ha : a ∈ I) (ha' : a ∈ I'), g ⟨a, ha⟩ = g' ⟨a, ha'⟩)
-    (x : T I) : thickeningCongr T h (act I g x) = act I' g' (thickeningCongr T h x) := by
+    (x : T I) : Homeomorph.cast T h (act I g x) = act I' g' (Homeomorph.cast T h x) := by
   subst h
   obtain rfl : g = g' := funext fun α ↦ hg α α.property α.property
   rfl
 
 /-- `X_I ≃ₜ X_I'` carries the Kuranishi maps of `𝒜` at `I` to those at `I'`. -/
-private theorem kuranishi_thickeningCongr {I I' : Finset A} (h : I = I') (a : A) (ha : a ∈ I)
+private theorem kuranishi_cast {I I' : Finset A} (h : I = I') (a : A) (ha : a ∈ I)
     (ha' : a ∈ I') (x : T I) :
-    𝒜.kuranishi I' ⟨a, ha'⟩ (thickeningCongr T h x) = 𝒜.kuranishi I ⟨a, ha⟩ x := by
+    𝒜.kuranishi I' ⟨a, ha'⟩ (Homeomorph.cast T h x) = 𝒜.kuranishi I ⟨a, ha⟩ x := by
   subst h
   rfl
 
 /-- `X_I ≃ₜ X_I'` carries the regular locus of `𝒜` at `I` onto that at `I'`. -/
-private theorem thickeningCongr_mem_regLocus_iff {I I' : Finset A} (h : I = I') (x : T I) :
-    thickeningCongr T h x ∈ 𝒜.regLocus I' ↔ x ∈ 𝒜.regLocus I := by
+private theorem cast_mem_regLocus_iff {I I' : Finset A} (h : I = I') (x : T I) :
+    Homeomorph.cast T h x ∈ 𝒜.regLocus I' ↔ x ∈ 𝒜.regLocus I := by
   subst h
   rfl
 
 /-- The identifications `X_I ≃ₜ X_I'` and `X_J ≃ₜ X_J'` intertwine the footprint maps of `𝒜`. -/
-private theorem footprintMap_thickeningCongr {I I' J J' : Finset A} (hI : I = I') (hJ : J = J')
+private theorem footprintMap_cast {I I' J J' : Finset A} (hI : I = I') (hJ : J = J')
     (h : I ⊆ J) (h' : I' ⊆ J') (x : kuranishiZeroSet 𝒜.kuranishi I J)
-    (hx : thickeningCongr T hJ x ∈ kuranishiZeroSet 𝒜.kuranishi I' J') :
-    𝒜.footprintMap h' ⟨thickeningCongr T hJ x, hx⟩ = thickeningCongr T hI (𝒜.footprintMap h x) := by
+    (hx : Homeomorph.cast T hJ x ∈ kuranishiZeroSet 𝒜.kuranishi I' J') :
+    𝒜.footprintMap h' ⟨Homeomorph.cast T hJ x, hx⟩ =
+      Homeomorph.cast T hI (𝒜.footprintMap h x) := by
   subst hI hJ
   rfl
 
@@ -401,6 +381,33 @@ theorem Core.Iso.relabel_thickeningHomeomorph (Φ : 𝒜.toCore.Iso 𝒜'.toCore
     (Φ.relabel f hf).thickeningHomeomorph I = Φ.thickeningHomeomorph (I.map f) :=
   (rfl)
 
+variable {𝒜} in
+@[simp]
+theorem Core.Iso.relabel_refl (hf : ⋃ I : Finset A', 𝒜.footprint (I.map f) = univ) :
+    (Core.Iso.refl 𝒜.toCore).relabel f hf = Core.Iso.refl _ := by
+  ext <;> simp
+
+variable {𝒜} in
+@[simp]
+theorem Core.Iso.relabel_symm (Φ : 𝒜.toCore.Iso 𝒜'.toCore)
+    (hf : ⋃ I : Finset A', 𝒜.footprint (I.map f) = univ) :
+    (Φ.relabel f hf).symm = Φ.symm.relabel f (by simpa only [Φ.footprint_eq] using hf) := by
+  ext <;> simp
+
+variable {Γ'' : A → Type*} [∀ α, Group (Γ'' α)] [∀ α, Finite (Γ'' α)]
+  {E'' : A → Type*} [∀ α, NormedAddCommGroup (E'' α)] [∀ α, NormedSpace ℝ (E'' α)]
+  [∀ α, FiniteDimensional ℝ (E'' α)] {ρ'' : ∀ α, Representation ℝ (Γ'' α) (E'' α)}
+  {T'' : Finset A → Type*} [∀ I, TopologicalSpace (T'' I)] [∀ I, T2Space (T'' I)]
+  {act'' : ∀ I : Finset A, ((α : I) → Γ'' α) →* (T'' I ≃ₜ T'' I)} {d'' : ℤ}
+  {𝒜'' : ImplicitAtlas Γ'' E'' ρ'' T'' act'' X d''} in
+variable {𝒜} in
+@[simp]
+theorem Core.Iso.relabel_trans (Φ : 𝒜.toCore.Iso 𝒜'.toCore) (Ψ : 𝒜'.toCore.Iso 𝒜''.toCore)
+    (hf : ⋃ I : Finset A', 𝒜.footprint (I.map f) = univ) :
+    (Φ.trans Ψ).relabel f hf =
+      (Φ.relabel f hf).trans (Ψ.relabel f (by simpa only [Φ.footprint_eq] using hf)) := by
+  ext <;> simp
+
 /-- **Relabelling along the identity** changes an atlas only up to isomorphism: the thickening
 `X_(I.map id)` is identified with `X_I`. -/
 noncomputable def relabelReflIso :
@@ -409,16 +416,20 @@ noncomputable def relabelReflIso :
   groupEquiv _ := MulEquiv.refl _
   obstructionEquiv _ := LinearEquiv.refl ℝ _
   obstructionEquiv_rep _ _ _ := rfl
-  thickeningHomeomorph I := thickeningCongr T (map_refl (s := I))
+  thickeningHomeomorph I := Homeomorph.cast T (map_refl (s := I))
   thickeningHomeomorph_act I g x := by
-    refine thickeningCongr_act _ _ _ (fun a _ ha' ↦ ?_) x
+    refine cast_act _ _ _ (fun a _ ha' ↦ ?_) x
     exact MulEquiv.piFinsetMap_apply_mk Γ (.refl A) I g ⟨a, ha'⟩
-  baseHomeomorph_thickeningHomeomorph _ := rfl
+  -- `∅.map (.refl A)` is `∅` by definition (`Finset.map_empty` holds by `rfl`), so `Φ_∅` is
+  -- `Homeomorph.cast T rfl`, the identity; and the base homeomorphism of the relabelling is that
+  -- of `𝒜`.
+  baseHomeomorph_thickeningHomeomorph x :=
+    congrArg (fun e : T ∅ ≃ₜ T ∅ ↦ 𝒜.baseHomeomorph (e x)) (Homeomorph.cast_refl T _)
   kuranishi_thickeningHomeomorph I α x :=
-    𝒜.kuranishi_thickeningCongr _ α _ _ x
-  thickeningHomeomorph_mem_regLocus_iff I x := 𝒜.thickeningCongr_mem_regLocus_iff _ x
+    𝒜.kuranishi_cast _ α _ _ x
+  thickeningHomeomorph_mem_regLocus_iff I x := 𝒜.cast_mem_regLocus_iff _ x
   footprintMap_thickeningHomeomorph I J h x hx :=
-    𝒜.footprintMap_thickeningCongr _ _ _ h ⟨x.val, _⟩ hx
+    𝒜.footprintMap_cast _ _ _ h ⟨x.val, _⟩ hx
 
 omit [DecidableEq A'] in
 @[simp]
@@ -434,7 +445,7 @@ theorem relabelReflIso_obstructionEquiv (α : A) :
 omit [DecidableEq A'] in
 @[simp]
 theorem relabelReflIso_thickeningHomeomorph (I : Finset A) :
-    𝒜.relabelReflIso.thickeningHomeomorph I = thickeningCongr T (map_refl (s := I)) :=
+    𝒜.relabelReflIso.thickeningHomeomorph I = Homeomorph.cast T (map_refl (s := I)) :=
   (rfl)
 
 variable {A'' : Type*} [DecidableEq A''] (g : A'' ↪ A')
@@ -449,20 +460,24 @@ noncomputable def relabelRelabelIso (hf : ⋃ I : Finset A', 𝒜.footprint (I.m
   groupEquiv _ := MulEquiv.refl _
   obstructionEquiv _ := LinearEquiv.refl ℝ _
   obstructionEquiv_rep _ _ _ := rfl
-  thickeningHomeomorph I := thickeningCongr T (map_map g f I)
+  thickeningHomeomorph I := Homeomorph.cast T (map_map g f I)
   thickeningHomeomorph_act I k x := by
-    refine thickeningCongr_act _ _ _ (fun b hb hb' ↦ ?_) x
+    refine cast_act _ _ _ (fun b hb hb' ↦ ?_) x
     obtain ⟨a, ha, rfl⟩ := mem_map.1 hb'
     -- The coordinates at `f (g a) = (g.trans f) a` on both sides are `k ⟨a, ha⟩`.
     exact (MulEquiv.piFinsetMap_apply_mk Γ f (I.map g) _ ⟨g a, mem_map_of_mem g ha⟩).trans
       ((MulEquiv.piFinsetMap_apply_mk (fun α ↦ Γ (f α)) g I k ⟨a, ha⟩).trans
         (MulEquiv.piFinsetMap_apply_mk Γ (g.trans f) I k ⟨a, ha⟩).symm)
-  baseHomeomorph_thickeningHomeomorph _ := rfl
+  -- `(∅.map g).map f` and `∅.map (g.trans f)` are both `∅` by definition (`Finset.map_empty`
+  -- holds by `rfl`), so `Φ_∅` is `Homeomorph.cast T rfl`, the identity; and the base
+  -- homeomorphisms of both relabellings are that of `𝒜`.
+  baseHomeomorph_thickeningHomeomorph x :=
+    congrArg (fun e : T ∅ ≃ₜ T ∅ ↦ 𝒜.baseHomeomorph (e x)) (Homeomorph.cast_refl T _)
   kuranishi_thickeningHomeomorph I α x :=
-    𝒜.kuranishi_thickeningCongr _ _ _ _ x
-  thickeningHomeomorph_mem_regLocus_iff I x := 𝒜.thickeningCongr_mem_regLocus_iff _ x
+    𝒜.kuranishi_cast _ _ _ _ x
+  thickeningHomeomorph_mem_regLocus_iff I x := 𝒜.cast_mem_regLocus_iff _ x
   footprintMap_thickeningHomeomorph I J h x hx :=
-    𝒜.footprintMap_thickeningCongr _ _ _ _
+    𝒜.footprintMap_cast _ _ _ _
       ⟨x.val, 𝒜.kuranishiZeroSet_relabel f hf (I.map g) (J.map g) ▸
         (𝒜.relabel f hf).kuranishiZeroSet_relabel g hg I J ▸ x.property⟩
       (𝒜.kuranishiZeroSet_relabel (g.trans f) _ I J ▸ hx)
@@ -483,7 +498,7 @@ theorem relabelRelabelIso_obstructionEquiv (hf : ⋃ I : Finset A', 𝒜.footpri
 theorem relabelRelabelIso_thickeningHomeomorph
     (hf : ⋃ I : Finset A', 𝒜.footprint (I.map f) = univ)
     (hg : ⋃ I : Finset A'', (𝒜.relabel f hf).footprint (I.map g) = univ) (I : Finset A'') :
-    (𝒜.relabelRelabelIso f g hf hg).thickeningHomeomorph I = thickeningCongr T (map_map g f I) :=
+    (𝒜.relabelRelabelIso f g hf hg).thickeningHomeomorph I = Homeomorph.cast T (map_map g f I) :=
   (rfl)
 
 end RelabelIso

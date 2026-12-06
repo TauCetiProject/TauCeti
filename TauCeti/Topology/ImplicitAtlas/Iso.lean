@@ -31,8 +31,12 @@ atlas over its regular locus is not part of the data compared: isomorphisms are 
 
 Isomorphisms form a groupoid: they have identities (`TauCeti.ImplicitAtlas.Core.Iso.refl`),
 inverses (`TauCeti.ImplicitAtlas.Core.Iso.symm`) and composites
-(`TauCeti.ImplicitAtlas.Core.Iso.trans`). Isomorphic atlases have the same regular footprints
-`V_I ⊆ X` (`TauCeti.ImplicitAtlas.Core.Iso.footprint_eq`). The relabellings of
+(`TauCeti.ImplicitAtlas.Core.Iso.trans`), subject to the unit, associativity and inverse laws
+(`TauCeti.ImplicitAtlas.Core.Iso.refl_trans`, `TauCeti.ImplicitAtlas.Core.Iso.trans_refl`,
+`TauCeti.ImplicitAtlas.Core.Iso.trans_assoc`,
+`TauCeti.ImplicitAtlas.Core.Iso.self_trans_symm`,
+`TauCeti.ImplicitAtlas.Core.Iso.symm_trans_self`). Isomorphic atlases have the same regular
+footprints `V_I ⊆ X` (`TauCeti.ImplicitAtlas.Core.Iso.footprint_eq`). The relabellings of
 `TauCeti.Topology.ImplicitAtlas.Subatlas` are functorial in isomorphisms and compose up to
 isomorphism.
 
@@ -48,6 +52,8 @@ isomorphism.
   carries the zero sets `Z_IJ` onto the zero sets `Z'_IJ`.
 * `TauCeti.ImplicitAtlas.Core.Iso.footprint_eq`: isomorphic atlases have the same regular
   footprints.
+* `TauCeti.ImplicitAtlas.Core.Iso.trans_assoc`, `TauCeti.ImplicitAtlas.Core.Iso.self_trans_symm`
+  and the other groupoid laws.
 
 ## References
 
@@ -77,6 +83,11 @@ variable {A : Type*} [DecidableEq A] {X : Type*} [TopologicalSpace X]
   [∀ α, FiniteDimensional ℝ (E'' α)] {ρ'' : ∀ α, Representation ℝ (Γ'' α) (E'' α)}
   {T'' : Finset A → Type*} [∀ I, TopologicalSpace (T'' I)] [∀ I, T2Space (T'' I)]
   {act'' : ∀ I : Finset A, ((α : I) → Γ'' α) →* (T'' I ≃ₜ T'' I)}
+  {Γ''' : A → Type*} [∀ α, Group (Γ''' α)] [∀ α, Finite (Γ''' α)]
+  {E''' : A → Type*} [∀ α, NormedAddCommGroup (E''' α)] [∀ α, NormedSpace ℝ (E''' α)]
+  [∀ α, FiniteDimensional ℝ (E''' α)] {ρ''' : ∀ α, Representation ℝ (Γ''' α) (E''' α)}
+  {T''' : Finset A → Type*} [∀ I, TopologicalSpace (T''' I)] [∀ I, T2Space (T''' I)]
+  {act''' : ∀ I : Finset A, ((α : I) → Γ''' α) →* (T''' I ≃ₜ T''' I)}
 
 /-- An **isomorphism of implicit atlases** `𝒜 ≅ 𝒜'` on the same space `X`, indexed by the same
 set `A`: group isomorphisms `σ_α : Γ_α ≃* Γ'_α` and linear isomorphisms `L_α : E_α ≃ E'_α`
@@ -119,6 +130,7 @@ namespace Iso
 
 variable {𝒜 : ImplicitAtlas.Core Γ E ρ T act X} {𝒜' : ImplicitAtlas.Core Γ' E' ρ' T' act' X}
   {𝒜'' : ImplicitAtlas.Core Γ'' E'' ρ'' T'' act'' X}
+  {𝒜''' : ImplicitAtlas.Core Γ''' E''' ρ''' T''' act''' X}
 
 /-- An isomorphism carries the zero set `Z_IJ` of `𝒜` onto the zero set `Z'_IJ` of `𝒜'`. -/
 theorem thickeningHomeomorph_mem_kuranishiZeroSet_iff (Φ : 𝒜.Iso 𝒜') {I J : Finset A}
@@ -244,6 +256,35 @@ theorem trans_thickeningHomeomorph (Φ : 𝒜.Iso 𝒜') (Ψ : 𝒜'.Iso 𝒜'')
     (Φ.trans Ψ).thickeningHomeomorph I =
       (Φ.thickeningHomeomorph I).trans (Ψ.thickeningHomeomorph I) :=
   (rfl)
+
+@[simp]
+theorem symm_symm (Φ : 𝒜.Iso 𝒜') : Φ.symm.symm = Φ :=
+  (rfl)
+
+variable (𝒜) in
+@[simp]
+theorem refl_symm : (refl 𝒜).symm = refl 𝒜 :=
+  (rfl)
+
+@[simp]
+theorem refl_trans (Φ : 𝒜.Iso 𝒜') : (refl 𝒜).trans Φ = Φ :=
+  (rfl)
+
+@[simp]
+theorem trans_refl (Φ : 𝒜.Iso 𝒜') : Φ.trans (refl 𝒜') = Φ :=
+  (rfl)
+
+theorem trans_assoc (Φ : 𝒜.Iso 𝒜') (Ψ : 𝒜'.Iso 𝒜'') (Χ : 𝒜''.Iso 𝒜''') :
+    (Φ.trans Ψ).trans Χ = Φ.trans (Ψ.trans Χ) :=
+  (rfl)
+
+@[simp]
+theorem self_trans_symm (Φ : 𝒜.Iso 𝒜') : Φ.trans Φ.symm = refl 𝒜 := by
+  ext <;> simp
+
+@[simp]
+theorem symm_trans_self (Φ : 𝒜.Iso 𝒜') : Φ.symm.trans Φ = refl 𝒜' := by
+  ext <;> simp
 
 /-- The regular footprint `V_I` of `𝒜` lies in that of an isomorphic atlas. -/
 theorem footprint_subset (Φ : 𝒜.Iso 𝒜') (I : Finset A) : 𝒜.footprint I ⊆ 𝒜'.footprint I := by
