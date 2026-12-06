@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward.Contraction
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.ProperPushforward
 
@@ -46,17 +47,16 @@ sections `s` of `V`. The pushforward commutes with contraction: pulling back the
 `⟨f_* (χ T), s⟩ = f_* (χ ⟨T, f^*s⟩)` and `⟨f_* T, s⟩ = f_* ⟨T, f^*s⟩`
 
 (`TauCeti.BundleTest.Pullback.smulSectionDualCLM_cutoffPushforwardCLM`,
-`TauCeti.BundleTest.Pullback.smulSectionDualCLM_pushforward`), where the right-hand sides are the
-scalar pushforwards of the contraction of `T` with the pulled-back section `f^*s` of `f*V`. The
-contraction is continuous on `𝓓'_Γ(X; f*V)` by definition of its topology, it does not enlarge
-supports, and the scalar pushforwards are continuous. So every contraction of the pushforward is
-continuous, which is continuity into `𝓓'_{f_* (Γ, ·)}(Y; V)`.
+`TauCeti.BundleTest.Pullback.smulSectionDualCLM_pushforward`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward.Contraction`),
+where the right-hand sides are the scalar pushforwards of the contraction of `T` with the
+pulled-back section `f^*s` of `f*V`. The contraction is continuous on `𝓓'_Γ(X; f*V)` by
+definition of its topology, it does not enlarge supports, and the scalar pushforwards are
+continuous. So every contraction of the pushforward is continuous, which is continuity into
+`𝓓'_{f_* (Γ, ·)}(Y; V)`.
 
 ## Main declarations
 
-* `TauCeti.BundleTest.Pullback.smulSectionDualCLM_cutoffPushforwardCLM`,
-  `TauCeti.BundleTest.Pullback.smulSectionDualCLM_pushforward`: pushforward commutes with
-  contraction.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.cutoffPushforwardCLM`: the pushforward with a
   cutoff, `𝓓'_Γ(X; f*V) →L[ℝ] 𝓓'_{f_* (Γ, supp χ)}(Y; V)`.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.pushforwardCLM`: the pushforward along a map
@@ -93,58 +93,6 @@ variable {E H X E' H' Y : Type*}
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
 
 namespace TauCeti.BundleTest
-
-/-! ### Pushforward commutes with contraction -/
-
-namespace Pullback
-
-variable {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] [IsTopologicalAddGroup W]
-  [ContinuousConstSMul ℝ W]
-
-omit [I.Boundaryless] [T2Space X] [J.Boundaryless] [T2Space Y] [FiniteDimensional ℝ F] in
-/-- **Contracting a pushforward with a section.** The contraction of the pushforward `f_* (χ T)`
-with a smooth section `s` of `V` is the scalar pushforward of the contraction of `T` with the
-pulled-back section `f^*s`: `⟨f_* (χ T), s⟩ = f_* (χ ⟨T, f^*s⟩)`. -/
-theorem smulSectionDualCLM_cutoffPushforwardCLM (s : Cₛ^∞⟮J; F, V⟯) (χ : C^∞⟮I, X; ℝ⟯)
-    (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
-    (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W) :
-    smulSectionDualCLM s (cutoffPushforwardCLM χ hχ f T) =
-      BundleTest.cutoffPushforwardCLM χ hχ f (smulSectionDualCLM (s.pullback f) T) := by
-  ext φ
-  rw [smulSectionDualCLM_apply, cutoffPushforwardCLM_apply, BundleTest.cutoffPushforwardCLM_apply,
-    smulSectionDualCLM_apply]
-  congr 1
-  -- Both tests are `x ↦ χ x φ (f x) s (f x)`.
-  refine BundleTest.ext fun x ↦ ?_
-  rw [cutoffCompCLM_apply, smulSectionCLM_apply, smulSectionCLM_apply,
-    BundleTest.cutoffCompCLM_apply, smul_smul, smul_eq_mul]
-  -- `ContMDiffSection.pullback_apply` states its fibre with `ContinuousMap.coe_ofClass` applied, so
-  -- it does not match this coercion syntactically and is applied as a term instead.
-  exact congrArg _ (s.pullback_apply f x).symm
-
-variable [ContinuousSMul ℝ W] [LocallyConvexSpace ℝ W]
-
-omit [I.Boundaryless] [J.Boundaryless] [T2Space Y] [FiniteDimensional ℝ F] in
-/-- **Contracting a pushforward along a map proper on the support with a section.** The
-contraction of the pushforward `f_* T` with a smooth section `s` of `V` is the scalar pushforward
-of the contraction of `T` with the pulled-back section `f^*s`: `⟨f_* T, s⟩ = f_* ⟨T, f^*s⟩`. -/
-theorem smulSectionDualCLM_pushforward (s : Cₛ^∞⟮J; F, V⟯) {f : C^∞⟮I, X; J, Y⟯}
-    {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W} (hT : IsProperOnSupport ⇑T f) :
-    smulSectionDualCLM s (pushforward T hT) =
-      BundleTest.pushforward (smulSectionDualCLM (s.pullback f) T) f
-        (hT.mono (dsupport_smulSectionDualCLM_subset _ T)) := by
-  ext φ
-  -- A cutoff equal to one near the part of `supp T` over the support of `φ` serves both sides.
-  obtain ⟨χ, hχc, hχ⟩ := hT.exists_eventually_eq_one φ.isCompact_tsupport
-  rw [BundleTest.pushforward_apply_eq_cutoffCompCLM _ φ hχc (hχ.filter_mono (nhdsSet_mono
-    (inter_subset_inter_left _ (dsupport_smulSectionDualCLM_subset _ T)))),
-    ← BundleTest.cutoffPushforwardCLM_apply, ← smulSectionDualCLM_cutoffPushforwardCLM,
-    smulSectionDualCLM_apply, smulSectionDualCLM_apply, pushforward_apply_eq_cutoffCompCLM hT _ hχc
-      (hχ.filter_mono (nhdsSet_mono (inter_subset_inter_right _
-        (preimage_mono (closure_smulSectionCLM_ne_zero_subset s φ))))),
-    cutoffPushforwardCLM_apply]
-
-end Pullback
 
 /-! ### Continuity of the pushforwards -/
 
