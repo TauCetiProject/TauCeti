@@ -527,6 +527,29 @@ theorem sum_card_classFinset : ∑ i, (d.classFinset i).card = Fintype.card G :=
   rw [← Finset.card_univ]
   exact (Finset.card_eq_sum_card_fiberwise fun g _ => Finset.mem_univ (d.index g)).symm
 
+section Orbits
+
+-- Decidable equality is what lets the classes be listed as conjugation orbits, by `Finset.image`,
+-- rather than found by a search.
+variable [DecidableEq G]
+
+/-- The `i`-th class is the orbit of the `i`-th representative under conjugation. -/
+theorem classFinset_eq_image (i : Fin d.numClasses) :
+    d.classFinset i = Finset.univ.image fun c => c * d.rep i * c⁻¹ := by
+  ext g
+  rw [mem_classFinset_iff_isConj, isConj_iff]
+  simp
+
+/-- **The classes are the conjugation orbits of the representatives.** Evaluating the right-hand
+side conjugates each representative by every element once, whereas `TauCeti.ClassData.classes`
+searches for a conjugator of every element to every representative. -/
+theorem classes_eq_map_image :
+    d.classes = d.reps.map fun g => Finset.univ.image fun c => c * g * c⁻¹ := by
+  rw [← d.map_rep_finRange, classes, List.map_map]
+  exact List.map_congr_left fun i _ => d.classFinset_eq_image i
+
+end Orbits
+
 end Classes
 
 section StructureConstants
@@ -585,26 +608,10 @@ theorem getD_structureConstantTable (i j k : Fin d.numClasses) :
       d.structureConstant i j k := by
   simp [List.getD_eq_getElem?_getD]
 
-section Orbits
+section OfClasses
 
--- Decidable equality is what lets a class be tested for membership element by element, and so
--- what lets the classes below be listed as conjugation orbits rather than found by a search.
+-- Decidable equality is what lets the table below test membership in a class directly.
 variable [DecidableEq G]
-
-/-- The `i`-th class is the orbit of the `i`-th representative under conjugation. -/
-theorem classFinset_eq_image (i : Fin d.numClasses) :
-    d.classFinset i = Finset.univ.image fun c => c * d.rep i * c⁻¹ := by
-  ext g
-  rw [mem_classFinset_iff_isConj, isConj_iff]
-  simp
-
-/-- **The classes are the conjugation orbits of the representatives.** Evaluating the right-hand
-side conjugates each representative by every element once, whereas `TauCeti.ClassData.classes`
-searches for a conjugator of every element to every representative. -/
-theorem classes_eq_map_image :
-    d.classes = d.reps.map fun g => Finset.univ.image fun c => c * g * c⁻¹ := by
-  rw [← d.map_rep_finRange, classes, List.map_map]
-  exact List.map_congr_left fun i _ => d.classFinset_eq_image i
 
 /-- The table of structure constants computed from a list `reps` of representatives and a list
 `cls` of classes: the entry indexed by `Cᵢ`, `Cⱼ` and `gₖ` counts the `x ∈ Cᵢ` with
@@ -625,7 +632,7 @@ theorem structureConstantTable_eq_ofClasses :
   simp only [structureConstantTable, structureConstantTableOfClasses, classes, List.map_map]
   simp [Function.comp_def, structureConstant]
 
-end Orbits
+end OfClasses
 
 end StructureConstants
 
