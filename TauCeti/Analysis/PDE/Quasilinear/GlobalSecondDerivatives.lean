@@ -135,19 +135,12 @@ private theorem exists_lipschitzOnWith_and_holderOnWith_gradient
     ∃ (K₁ KD : ℝ≥0) (D : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
       LipschitzOnWith K₁ φ.extend Ω ∧ ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] D ∧
         HolderOnWith KD α D (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
-  have hd : ContDiffOn ℝ 2 φ.extend Ω := φ.contDiffOn_extend
-  -- On the Lipschitz domain `Ω`, the bounded derivatives make `φ` Lipschitz and `Dφ` `α`-Hölder.
+  -- On the Lipschitz domain `Ω`, the bounded derivatives make `φ` Lipschitz and `∇g` `α`-Hölder.
   obtain ⟨C₀, hC₀⟩ := CkHolderSpaceOn.exists_lipschitzOnWith_of_isLipschitzDomain hLip hb (α := α)
-  obtain ⟨C₁, hC₁⟩ := CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain hLip hb hα1
-  have hφL := hC₀ φ φ.extend_apply
-  have hDφ := hC₁ φ φ.extend_apply
-  -- The gradient is the derivative read through the Riesz isometry.
-  obtain ⟨D, hD, hDK⟩ :=
-    ((toDual ℝ (EuclideanSpace ℝ (Fin (n + 1)))).symm.lipschitzWith.comp_holderOnWith
-      hDφ).exists_eqOn_holderOnWith_closure hα
-  exact ⟨_, _, D, hφL,
-    (W1p.gradient_ae_eq_of_contDiffOn g (hd.of_le (by norm_num)) hg).trans
-      (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => (hD hx).symm), hDK⟩
+  obtain ⟨C₁, hC₁⟩ := W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend
+    (μ := volume) hb hLip hα hα1 (p := 2)
+  obtain ⟨D, hgD, hDK, -⟩ := hC₁ φ hg
+  exact ⟨_, _, D, hC₀ φ φ.extend_apply, hgD, hDK⟩
 
 /-- **`C^{1,α}` up to the boundary.** Under the hypotheses of
 `TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`
