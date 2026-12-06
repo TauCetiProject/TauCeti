@@ -118,7 +118,8 @@ theorem mvPolynomialMulLeft_diagonal_branchVector (hγ : γ.colLen 0 ≤ N + 1) 
     mvPolynomialMulLeft (diagonal t) (branchVector R hγ hκ hγn hκn) =
       (∏ a : Fin (N + 1), t a ^ (γ.rowLen (finRotate (N + 1) a) + κ.rowLen a)) •
         branchVector R hγ hκ hγn hκn := by
-  let P : Matrix (Fin (N + 1)) (Fin (N + 1)) R :=
+  rw [branchVector_def]
+  set P : Matrix (Fin (N + 1)) (Fin (N + 1)) R :=
     (1 : Matrix (Fin (N + 1)) (Fin (N + 1)) R).submatrix (finRotate (N + 1)).symm id
   have hP : P * diagonal t = diagonal (t ∘ (finRotate (N + 1)).symm) * P := by
     ext i j
@@ -146,9 +147,8 @@ theorem mvPolynomialMulLeft_diagonal_branchVector (hγ : γ.colLen 0 ≤ N + 1) 
           (ssytFilling (BoundedSSYT.highestWeight κ (hκ.trans (Nat.le_succ N)))) := by
     rw [mvPolynomialMulLeft_diagonal_bideterminant]
     simp only [BoundedSSYT.val_highestWeight, SemistandardYoungTableau.content_highestWeight]
-  rw [branchVector_def, map_mul, h1, h2, smul_mul_smul_comm]
+  rw [map_mul, h1, h2, smul_mul_smul_comm]
   simp only [pow_add, Finset.prod_mul_distrib]
-  rfl
 
 /-- Scaling the last row `Fin.last N` by `s` multiplies `branchVector` by `s ^ γ.rowLen 0`. -/
 theorem mvPolynomialMulLeft_diagonal_snoc_branchVector (hγ : γ.colLen 0 ≤ N + 1)
@@ -187,11 +187,9 @@ theorem map_branchKernel {S : Type*} [CommRing S] (φ : R →+* S)
     φ (branchKernel hγ hκ hγn hκn x y) =
       branchKernel hγ hκ hγn hκn (x.map φ) (y.map φ) := by
   rw [branchKernel_def, branchKernel_def, ← map_branchVector φ, ← Matrix.transpose_map,
-    ← map_blockSucc, ← map_mvPolynomialMulLeft φ, MvPolynomial.eval_map]
-  simpa only [MvPolynomial.eval, MvPolynomial.coe_eval₂Hom, Matrix.map_apply, RingHom.comp_id,
-    Function.comp_def] using
-    MvPolynomial.hom_eval₂ (mvPolynomialMulLeft (blockSucc xᵀ) (branchVector R hγ hκ hγn hκn))
-      (RingHom.id R) φ (fun p ↦ y p.fst p.snd)
+    ← map_blockSucc, ← map_mvPolynomialMulLeft φ, MvPolynomial.eval_map,
+    ← MvPolynomial.eval₂_id, MvPolynomial.hom_eval₂]
+  simp
 
 /-- **Equivariance of `branchKernel` under `GL_N × GL_1`.** Left-multiplying `y` by
 `diagonal (Fin.snoc 1 s) * blockSucc g` multiplies `branchKernel` by `s ^ γ.rowLen 0` and
