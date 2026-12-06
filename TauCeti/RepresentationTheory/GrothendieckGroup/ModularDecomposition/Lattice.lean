@@ -70,8 +70,8 @@ noncomputable abbrev asModuleFG {F M W : Type u} [CommRing F] [Monoid M] [AddCom
 
 section LatticeExistence
 
-variable {R K G : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [Field K] [Algebra R K] [IsFractionRing R K] [Group G] [Finite G]
+variable {R K G : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field K] [Algebra R K] [IsFractionRing R K] [Monoid G] [Finite G]
 
 /-- **Existence of full $G$-stable $R$-lattices.** Every finite-dimensional $K$-representation of a
 finite group $G$ contains a $G$-stable full $R$-lattice (constructed as the $R$-span of the
@@ -79,8 +79,11 @@ $G$-orbits of a finite $K$-basis), which is finitely generated and free over $R$
 $K$-scalar extension is equivariantly isomorphic to the original representation.
 
 On main, the lattice itself is `TauCeti.exists_isFullLattice_subrepresentation`; the remaining
-conclusions are the finiteness and freeness of a lattice over a discrete valuation ring and the
-rationalization equivalence `Subrepresentation.rationalizationEquiv`. -/
+conclusions are the finiteness and freeness of a lattice over a principal ideal ring and the
+rationalization equivalence `Subrepresentation.rationalizationEquiv`. The source states this
+over a discrete valuation ring for a group; the proof needs only a principal ideal ring and a
+monoid, so it is stated at that generality here (a discrete valuation ring is a principal ideal
+ring, so downstream consumers over a DVR, such as the decomposition-map port, are unaffected). -/
 theorem exists_stableLattice_of_finiteDimensional {V : Type u} [AddCommGroup V] [Module R V]
     [Module K V] [IsScalarTower R K V] [FiniteDimensional K V] (ρ : Representation K G V) :
     ∃ L : Subrepresentation (Representation.restrictScalars R ρ),
