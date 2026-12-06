@@ -97,20 +97,24 @@ def complexification (g : ContMDiffRiemannianMetric IB n F E) :
   let : ∀ x, IsNormableSpace ℝ (ℂ ⊗[ℝ] E x) := fun x ↦
     (VectorBundle.continuousLinearEquivAt ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x)
       x).isNormableSpace
+  let inner : ∀ x, (ℂ ⊗[ℝ] E x) →L[ℝ] (ℂ ⊗[ℝ] E x) →L[ℝ] ℝ := fun x ↦
+    (g.inner x).bilinearComp (realPartCLM (E x)) (realPartCLM (E x)) +
+      (g.inner x).bilinearComp (imaginaryPartCLM (E x)) (imaginaryPartCLM (E x))
+  have hinner (x : B) (v : ℂ ⊗[ℝ] E x) : inner x v v =
+      g.inner x (realPart (E x) v) (realPart (E x) v) +
+        g.inner x (imaginaryPart (E x) v) (imaginaryPart (E x) v) := by
+    simp [inner]
+  have hnn (x : B) (u : E x) : 0 ≤ g.inner x u u := g.toRiemannianMetric.inner_self_nonneg x u
   refine
-    { inner := fun x ↦
-        (g.inner x).bilinearComp (realPartCLM (E x)) (realPartCLM (E x)) +
-          (g.inner x).bilinearComp (imaginaryPartCLM (E x)) (imaginaryPartCLM (E x))
-      symm := fun x v w ↦ by simp [g.symm x (realPart (E x) v), g.symm x (imaginaryPart (E x) v)]
+    { inner := inner
+      symm := fun x v w ↦ by
+        simp [inner, g.symm x (realPart (E x) v), g.symm x (imaginaryPart (E x) v)]
       pos := fun x v hv ↦ ?_
       isVonNBounded := fun x ↦ ?_
       contMDiff := ?_ }
-  · simp only [add_apply, ContinuousLinearMap.bilinearComp_apply,
-      realPartCLM_apply, imaginaryPartCLM_apply]
-    have hre : 0 ≤ g.inner x (realPart (E x) v) (realPart (E x) v) :=
-      g.toRiemannianMetric.inner_self_nonneg x _
-    have him : 0 ≤ g.inner x (imaginaryPart (E x) v) (imaginaryPart (E x) v) :=
-      g.toRiemannianMetric.inner_self_nonneg x _
+  · rw [hinner]
+    have hre := hnn x (realPart (E x) v)
+    have him := hnn x (imaginaryPart (E x) v)
     by_cases h : realPart (E x) v = 0
     · have h' : imaginaryPart (E x) v ≠ 0 := fun h' ↦
         hv (complexification_ext (by simpa using h) (by simpa using h'))
@@ -119,12 +123,9 @@ def complexification (g : ContMDiffRiemannianMetric IB n F E) :
   · -- The unit set lies in `1 ⊗ U + i ⊗ U` for the unit set `U` of `g`.
     refine (((g.isVonNBounded x).image (oneTmulCLM (E x))).add
       ((g.isVonNBounded x).image (ITmulCLM (E x)))).subset fun v hv ↦ ?_
-    simp only [Set.mem_ofPred_eq, add_apply,
-      ContinuousLinearMap.bilinearComp_apply, realPartCLM_apply, imaginaryPartCLM_apply] at hv
-    have hre : 0 ≤ g.inner x (realPart (E x) v) (realPart (E x) v) :=
-      g.toRiemannianMetric.inner_self_nonneg x _
-    have him : 0 ≤ g.inner x (imaginaryPart (E x) v) (imaginaryPart (E x) v) :=
-      g.toRiemannianMetric.inner_self_nonneg x _
+    simp only [Set.mem_ofPred_eq, hinner] at hv
+    have hre := hnn x (realPart (E x) v)
+    have him := hnn x (imaginaryPart (E x) v)
     refine ⟨_, ⟨realPart (E x) v, by simp only [Set.mem_ofPred_eq]; linarith, rfl⟩,
       _, ⟨imaginaryPart (E x) v, by simp only [Set.mem_ofPred_eq]; linarith, rfl⟩, ?_⟩
     simp
@@ -166,14 +167,16 @@ theorem complexification_inner_smul_I (g : ContMDiffRiemannianMetric IB n F E) (
 /-- The norm `‖s + i t‖ = √(g(s, s) + g(t, t))` of the complexified metric on a fibre
 `ℂ ⊗[ℝ] E x` of the complexification. It is the norm that the complexified metric installs
 through `Bundle.RiemannianBundle`, and induces the topology of the fibre. -/
--- The scoped fibre norm of `Bundle.RiemannianBundle` is named, rather than found by instance
--- search, because `?V ?b =?= ℂ ⊗[ℝ] E x` does not unify `?V` with the complexified bundle.
+-- This is the body of the scoped fibre norm of `Bundle.RiemannianBundle`, written out because
+-- instance search cannot find that norm: `?V ?b =?= ℂ ⊗[ℝ] E x` does not unify `?V` with the
+-- complexified bundle. It agrees definitionally with that norm, which
+-- `Bundle.ContMDiffRiemannianMetric.complexInnerProductSpace` uses.
 @[expose, implicit_reducible]
 def complexificationNormedAddCommGroup (g : ContMDiffRiemannianMetric IB n F E) (x : B) :
     NormedAddCommGroup (ℂ ⊗[ℝ] E x) :=
-  letI : RiemannianBundle (fun x ↦ ℂ ⊗[ℝ] E x) := ⟨g.complexification.toRiemannianMetric⟩
-  Bundle.instNormedAddCommGroupOfRiemannianBundleOfIsTopologicalAddGroupOfContinuousConstSMulReal
-    (E := fun x ↦ ℂ ⊗[ℝ] E x) x
+  (g.complexification.toRiemannianMetric.toCore x).toNormedAddCommGroupOfTopology
+    (g.complexification.toRiemannianMetric.continuousAt x)
+    (g.complexification.toRiemannianMetric.isVonNBounded x)
 
 /-- **The Hermitian metric of the complexification**: the complex inner product on a fibre
 `ℂ ⊗[ℝ] E x` whose real part is the complexified metric,
@@ -186,6 +189,16 @@ def complexificationInnerProductSpace (g : ContMDiffRiemannianMetric IB n F E) (
     InnerProductSpace ℂ (ℂ ⊗[ℝ] E x) :=
   letI : RiemannianBundle (fun x ↦ ℂ ⊗[ℝ] E x) := ⟨g.complexification.toRiemannianMetric⟩
   g.complexification.complexInnerProductSpace g.complexification_inner_smul_I x
+
+/-- The complex module structure of the Hermitian metric of the complexification is that of
+`ℂ ⊗[ℝ] E x`. -/
+@[simp]
+theorem complexificationInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F E)
+    (x : B) :
+    letI := g.complexificationNormedAddCommGroup x
+    (g.complexificationInnerProductSpace x).toNormedSpace.toModule =
+      (inferInstance : Module ℂ (ℂ ⊗[ℝ] E x)) := by
+  rfl
 
 /-- **The Hermitian metric of the complexification** is
 `⟪s + i t, s' + i t'⟫ = g(s, s') + g(t, t') + i (g(s, t') - g(t, s'))`. -/
@@ -207,6 +220,7 @@ theorem complexificationInnerProductSpace_inner (g : ContMDiffRiemannianMetric I
 
 /-- On pure tensors the Hermitian metric of the complexification is
 `⟪z ⊗ v, w ⊗ u⟫ = conj z * w * g(v, u)`. -/
+@[simp]
 theorem complexificationInnerProductSpace_inner_tmul_tmul (g : ContMDiffRiemannianMetric IB n F E)
     (x : B) (z w : ℂ) (v u : E x) :
     letI := g.complexificationNormedAddCommGroup x
@@ -232,8 +246,8 @@ theorem complexificationInnerProductSpace_inner_eq_sesqComplexification
     | add w₁ w₂ h₁ h₂ => rw [inner_add_right, h₁, h₂, map_add]
     | tmul w u =>
       rw [complexificationInnerProductSpace_inner_tmul_tmul,
-        LinearMap.BilinForm.sesqComplexification_tmul_tmul]
-      rfl
+        LinearMap.BilinForm.sesqComplexification_tmul_tmul,
+        ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
 
 /-- The norm of the complexified metric is `‖s + i t‖² = g(s, s) + g(t, t)`. -/
 theorem complexificationNormedAddCommGroup_norm_sq (g : ContMDiffRiemannianMetric IB n F E)
