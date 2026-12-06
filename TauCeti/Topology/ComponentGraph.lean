@@ -20,7 +20,7 @@ whose vertices are the irreducible components of `X`, two distinct components be
 when they meet. For a Noetherian space, for instance the underlying space of a Noetherian scheme,
 it is a finite graph. It records how the components of a reducible curve, such as a fibre of a
 fibred surface, are glued together. When there are finitely many components, the graph is
-connected exactly when the space is.
+connected exactly when the space is, and likewise for preconnectedness.
 
 A map `f : X → Y` such that the closure of the image of every irreducible component of `X` is an
 irreducible component of `Y` induces a map `irreducibleComponentsMap f hf` on vertices, compatible
@@ -44,6 +44,8 @@ bijective vertex map is an isomorphism of component graphs
   are pairwise disjoint.
 * `TauCeti.connected_componentGraph_iff`: with finitely many components, the component graph is
   connected exactly when the space is.
+* `TauCeti.preconnected_componentGraph_iff`: with finitely many components, the component graph
+  is preconnected exactly when the space is.
 * `Set.MapsTo.irreducibleComponentsMap_eq_or_componentGraph_adj`: adjacent components go to
   adjacent or equal components under the vertex map `TauCeti.irreducibleComponentsMap` from
   `TauCeti.Topology.Irreducible`.
@@ -52,6 +54,8 @@ bijective vertex map is an isomorphism of component graphs
 * `GeneralizingMap.componentGraphIsoOfBijOn`: for a surjective generalizing map into a
   quasi-sober space, a bijection on components by closure of image is an isomorphism of
   component graphs.
+* `GeneralizingMap.coe_componentGraphIsoOfBijOn_symm_apply`: its inverse sends a component to
+  its preimage.
 
 ## References
 
@@ -91,22 +95,29 @@ theorem componentGraph_eq_bot_iff :
       ⟨fun he ↦ hZW (congrArg Subtype.val he), hne⟩)
   · exact hadj.ne (Subtype.ext (h Z.property W.property (componentGraph_adj.mp hadj).2))
 
+/-- If the component graph is preconnected, then so is the space. -/
+theorem _root_.SimpleGraph.Preconnected.preconnectedSpace_of_componentGraph
+    (h : (componentGraph X).Preconnected) :
+    PreconnectedSpace X := by
+  refine ⟨?_⟩
+  rw [← sUnion_irreducibleComponents, sUnion_eq_iUnion]
+  refine IsPreconnected.iUnion_of_reflTransGen
+    (fun Z ↦ Z.property.1.isPreirreducible.isPreconnected) fun Z W ↦ ?_
+  exact Relation.ReflTransGen.mono (fun _ _ hadj ↦ (componentGraph_adj.mp hadj).2) Z W
+    ((SimpleGraph.reachable_iff_reflTransGen Z W).mp (h Z W))
+
 /-- If the component graph is connected, then so is the space. -/
 theorem _root_.SimpleGraph.Connected.connectedSpace_of_componentGraph
     (h : (componentGraph X).Connected) :
-    ConnectedSpace X := by
-  have : Nonempty (irreducibleComponents X) := h.nonempty
-  rw [connectedSpace_iff_univ, ← sUnion_irreducibleComponents, sUnion_eq_iUnion]
-  refine IsConnected.iUnion_of_reflTransGen (fun Z ↦ Z.property.1.isConnected) fun Z W ↦ ?_
-  exact Relation.ReflTransGen.mono (fun _ _ hadj ↦ (componentGraph_adj.mp hadj).2) Z W
-    ((SimpleGraph.reachable_iff_reflTransGen Z W).mp (h.preconnected Z W))
+    ConnectedSpace X :=
+  have := h.preconnected.preconnectedSpace_of_componentGraph
+  { toNonempty := nonempty_irreducibleComponents_iff.mp h.nonempty }
 
-/-- With finitely many irreducible components, a connected space has a connected component
+/-- With finitely many irreducible components, a preconnected space has a preconnected component
 graph. -/
-theorem connected_componentGraph [Finite (irreducibleComponents X)] [ConnectedSpace X] :
-    (componentGraph X).Connected := by
-  have : Nonempty (irreducibleComponents X) := nonempty_irreducibleComponents_iff.mpr inferInstance
-  refine ⟨fun Z W ↦ (SimpleGraph.reachable_iff_reflTransGen Z W).mpr ?_⟩
+theorem preconnected_componentGraph [Finite (irreducibleComponents X)] [PreconnectedSpace X] :
+    (componentGraph X).Preconnected := by
+  refine fun Z W ↦ (SimpleGraph.reachable_iff_reflTransGen Z W).mpr ?_
   have hconn : IsPreconnected (⋃ C : irreducibleComponents X, (C : Set X)) := by
     rw [← sUnion_eq_iUnion, sUnion_irreducibleComponents]
     exact isPreconnected_univ
@@ -116,6 +127,19 @@ theorem connected_componentGraph [Finite (irreducibleComponents X)] [ConnectedSp
     (fun C ↦ C.property.1.isPreirreducible.isPreconnected) (fun C ↦ C.property.1.nonempty)
     (fun _ _ hne ↦ by simp [componentGraph_adj, hne])).mp hconn Z W
   exact hchain.mono (fun _ _ h ↦ h.2) Z W
+
+/-- With finitely many irreducible components, a connected space has a connected component
+graph. -/
+theorem connected_componentGraph [Finite (irreducibleComponents X)] [ConnectedSpace X] :
+    (componentGraph X).Connected :=
+  have : Nonempty (irreducibleComponents X) := nonempty_irreducibleComponents_iff.mpr inferInstance
+  ⟨preconnected_componentGraph⟩
+
+/-- With finitely many irreducible components, for instance in a Noetherian space, the
+component graph is preconnected exactly when the space is preconnected. -/
+theorem preconnected_componentGraph_iff [Finite (irreducibleComponents X)] :
+    (componentGraph X).Preconnected ↔ PreconnectedSpace X :=
+  ⟨fun h ↦ h.preconnectedSpace_of_componentGraph, fun _ ↦ preconnected_componentGraph⟩
 
 /-- With finitely many irreducible components, for instance in a Noetherian space, the
 component graph is connected exactly when the space is connected. -/
@@ -191,6 +215,18 @@ theorem _root_.GeneralizingMap.coe_componentGraphIsoOfBijOn_apply [QuasiSober Y]
     (C : irreducibleComponents X) :
     (hf.componentGraphIsoOfBijOn hs h C : Set Y) = closure (f '' C) := by
   simp [GeneralizingMap.componentGraphIsoOfBijOn]
+
+/-- The inverse graph isomorphism sends each component to its preimage. -/
+@[simp]
+theorem _root_.GeneralizingMap.coe_componentGraphIsoOfBijOn_symm_apply [QuasiSober Y]
+    {f : X → Y} (hf : GeneralizingMap f)
+    (hs : Function.Surjective f)
+    (h : BijOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y))
+    (D : irreducibleComponents Y) :
+    ((hf.componentGraphIsoOfBijOn hs h).symm D : Set X) = f ⁻¹' D := by
+  conv_rhs => rw [← (hf.componentGraphIsoOfBijOn hs h).apply_symm_apply D,
+    GeneralizingMap.coe_componentGraphIsoOfBijOn_apply]
+  exact ((hf.invOn_preimage_closure_image_irreducibleComponents h).1 (Subtype.property _)).symm
 
 end Maps
 
