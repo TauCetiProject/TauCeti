@@ -39,6 +39,9 @@ basic properties; the tensor identifications are not treated here.
 * `CochainComplex.isIso_bidualHom_iff`: the bidual map is an isomorphism of complexes exactly when
   every term of `K` is a reflexive module, for instance a finitely generated projective one
   (`CochainComplex.isIso_bidualHom`), such as a free module of rank one.
+* `CochainComplex.positiveBidualIso`: the signed bidual isomorphism `(-1)ⁿ j : K ≅ K∨∨`, which
+  is the unsigned evaluation on elements of degree `-n`
+  (`CochainComplex.linearDualXEquiv_positiveBidualIso_hom_f_apply`).
 
 The dual complex, its differential and the identification of its terms with cochains are those of
 Mathlib's `CochainComplex.HomComplex` and `CochainComplex.HomComplex.Cochain.toSingleLinearEquiv`.
@@ -251,5 +254,49 @@ theorem linearDualXEquiv_inv_bidualHom_f_apply [∀ p, Module.IsReflexive R (K.X
   conv_rhs => rw [← Iso.inv_hom_id_apply (HomologicalComplex.Hom.isoApp (asIso (bidualHom K)) p) y]
   rw [HomologicalComplex.Hom.isoApp_hom, HomologicalComplex.Hom.isoApp_inv, asIso_hom, asIso_inv,
     linearDualXEquiv_bidualHom_f_apply, smul_smul, Int.units_mul_self, one_smul]
+
+section Positive
+
+variable [∀ p, Module.IsReflexive R (K.X p)]
+
+variable (K) in
+/-- The **positive bidual map** `(-1)ⁿ j : K ≅ K∨∨`, the chain-compatible bidual map
+`CochainComplex.bidualHom` times `(-1)ⁿ`, for a complex of reflexive modules. On an element of
+degree `-n`, such as a basis vector of a line of homological degree `n`, it is the unsigned
+evaluation `ξ ↦ ξ(e)` (`CochainComplex.linearDualXEquiv_positiveBidualIso_hom_f_apply`). -/
+def positiveBidualIso (n : ℤ) : K ≅ linearDual R (linearDual R K) where
+  hom := n.negOnePow • bidualHom K
+  inv := n.negOnePow • inv (bidualHom K)
+  hom_inv_id := by
+    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul,
+      IsIso.hom_inv_id]
+  inv_hom_id := by
+    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul,
+      IsIso.inv_hom_id]
+
+variable (K) in
+/-- The positive bidual map is `(-1)ⁿ` times the chain-compatible bidual map. -/
+theorem positiveBidualIso_hom (n : ℤ) :
+    (positiveBidualIso K n).hom = n.negOnePow • bidualHom K :=
+  (rfl)
+
+variable (K) in
+/-- The inverse of the positive bidual map is `(-1)ⁿ` times the inverse of the chain-compatible
+bidual map. -/
+theorem positiveBidualIso_inv (n : ℤ) :
+    (positiveBidualIso K n).inv = n.negOnePow • inv (bidualHom K) :=
+  (rfl)
+
+/-- The positive bidual map sends `x` of degree `p` to the form `ξ ↦ (-1)^(n + p) ξ(x)`, which is
+`ξ ↦ ξ(x)` when `p = -n`. -/
+theorem linearDualXEquiv_positiveBidualIso_hom_f_apply (n : ℤ) {p q : ℤ} (h' : q + p = 0)
+    (x : K.X p) (f : (linearDual R K).X q) :
+    linearDualXEquiv (linearDual R K) h' (((positiveBidualIso K n).hom.f p).hom x) f =
+      (n + p).negOnePow • linearDualXEquiv K (by omega) f x := by
+  rw [positiveBidualIso_hom, Units.smul_def, HomologicalComplex.zsmul_f_apply, ModuleCat.hom_zsmul,
+    LinearMap.smul_apply, map_zsmul, LinearMap.smul_apply, linearDualXEquiv_bidualHom_f_apply,
+    Units.smul_def, Units.smul_def, smul_smul, Int.negOnePow_add, Units.val_mul]
+
+end Positive
 
 end CochainComplex

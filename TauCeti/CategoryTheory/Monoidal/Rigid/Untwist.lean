@@ -20,8 +20,9 @@ of `X` and `Y ⊗ W`, with coevaluation and evaluation
 
 the second interchanging `Y` and `W` before evaluating `P` and then `W ⊗ V`. One of its zigzags
 holds for every `V`, by the zigzags of `P` and of `(V, W)`. In the other, the line of `V` closes
-into a loop around which `V` and `W` cross once, so it is the identity exactly when the
-**dimension** `𝟙 ⟶ V ⊗ W ⟶ W ⊗ V ⟶ 𝟙` of `V` is the identity. When it is, `(X, Y ⊗ W)` is an exact
+into a loop around which `V` and `W` cross once: up to unitors it is `X` whiskered with the
+**dimension** `𝟙 ⟶ V ⊗ W ⟶ W ⊗ V ⟶ 𝟙` of `V`, so it is the identity when the dimension of `V` is
+the identity. When it is, `(X, Y ⊗ W)` is an exact
 pairing (`TauCeti.TwistedPairing.untwist`), and `Y ⊗ W` is a right dual of `X`; any other right
 dual of `X` is then canonically isomorphic to it (`CategoryTheory.rightDualIso`).
 

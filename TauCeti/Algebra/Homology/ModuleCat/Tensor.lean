@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
@@ -42,6 +43,8 @@ are determined by their values on such pure tensors.
   `HomologicalComplex.leftUnitor_inv_f_apply`: its inverse sends `x` to `1 ⊗ x`.
 * `HomologicalComplex.rightUnitor_hom_f_ιTensorObj_tmul` and
   `HomologicalComplex.rightUnitor_inv_f_apply`: the same for the right unitor `K ⊗ 𝟙_ _ ≅ K`.
+* `HomologicalComplex.tensorUnit_hom_ext`: morphisms out of the tensor unit agree once they agree
+  on `1` in degree zero.
 * `HomologicalComplex.whiskerRight_f_ιTensorObj_tmul` and
   `HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul`: the whiskerings on pure tensors.
 * `HomologicalComplex.associator_hom_f_ιTensorObj_tmul` and
@@ -192,6 +195,15 @@ lemma rightUnitor_hom_f_ιTensorObj_tmul (K : HomologicalComplex (ModuleCat.{v} 
     exact (congrArg (fun φ => φ.hom u) e.hom_inv_id).symm
   conv_lhs => rw [hu, TensorProduct.tmul_smul, map_smul, map_smul, ← rightUnitor_inv_f_apply]
   exact congrArg _ <| Iso.inv_hom_id_apply (Hom.isoApp (ρ_ K) j) x
+
+/-- Two morphisms out of the tensor unit `R[0]` of homological complexes of modules agree once they
+agree on `1` in degree zero. -/
+lemma tensorUnit_hom_ext {K : HomologicalComplex (ModuleCat.{v} R) c}
+    {f g : 𝟙_ (HomologicalComplex (ModuleCat.{v} R) c) ⟶ K}
+    (h : (f.f 0).hom ((singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))).inv.hom 1) =
+      (g.f 0).hom ((singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))).inv.hom 1)) :
+    f = g :=
+  from_single_hom_ext (ModuleCat.hom_ext_of_iso_tensorUnit (singleObjXSelf c 0 _) h)
 
 /-- Right whiskering of homological complexes of modules on a pure tensor in a homogeneous summand:
 `x ⊗ z ↦ f x ⊗ z`. This is the elementwise form of `HomologicalComplex.ι_whiskerRight`. -/

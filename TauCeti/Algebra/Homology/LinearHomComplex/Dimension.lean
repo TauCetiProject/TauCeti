@@ -37,11 +37,15 @@ a pairing twisted by `V` untwist into an exact pairing (`TauCeti.TwistedPairing.
 
 ## Main results
 
+* `TauCeti.exactPairing_coevaluation_comp_braiding_comp_evaluation`: the dimension computed through
+  the exact pairing of `V` with `V∨` is the coevaluation followed by the right evaluation.
 * `TauCeti.linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation`: the dimension of a
   finite free complex is its Euler characteristic.
 * `TauCeti.linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation_of_even` and
   `TauCeti.isIso_linearHomComplexRightEvaluation_of_even`: a line of even degree has dimension one,
-  and its right evaluation is an isomorphism with inverse the coevaluation.
+  and its right evaluation is an isomorphism with inverse the coevaluation;
+  `TauCeti.exactPairing_coevaluation_comp_braiding_comp_evaluation_of_even` is its dimension one in
+  the form used by `TauCeti.TwistedPairing.untwist`.
 
 ## References
 
@@ -63,15 +67,19 @@ universe v
 variable {R : Type v} [CommRing R] {V : CochainComplex (ModuleCat.{v} R) ℤ}
   [IsIso (linearHomComplexDualTensor R V V)]
 
-/-- Two endomorphisms of the tensor unit `R[0]` agree once they agree on `1` in degree zero. -/
-private theorem tensorUnit_hom_ext {f g : 𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ) ⟶ 𝟙_ _}
-    (h : (f.f 0).hom ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).inv
-      (1 : R)) = (g.f 0).hom ((HomologicalComplex.singleObjXSelf (.up ℤ) 0
-        (𝟙_ (ModuleCat.{v} R))).inv (1 : R))) : f = g := by
-  apply HomologicalComplex.from_single_hom_ext
-  rw [← cancel_epi (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0
-    (𝟙_ (ModuleCat.{v} R))).inv]
-  exact ModuleCat.hom_ext (LinearMap.ext_ring h)
+/-- The dimension `𝟙 ⟶ V ⊗ V∨ ⟶ V∨ ⊗ V ⟶ 𝟙` of `V` computed through its exact pairing with the
+dual complex, in the form required to untwist a pairing (`TauCeti.TwistedPairing.untwist`), is the
+coevaluation followed by the right evaluation. -/
+theorem exactPairing_coevaluation_comp_braiding_comp_evaluation :
+    @ExactPairing.coevaluation _ _ _ V (linearDual R V) (exactPairingLinearHomComplex V) ≫
+        (β_ V (linearDual R V)).hom ≫
+          @ExactPairing.evaluation _ _ _ V (linearDual R V) (exactPairingLinearHomComplex V) =
+      linearHomComplexCoevaluation R V ≫ linearHomComplexRightEvaluation R V := by
+  rw [linearHomComplexRightEvaluation_def,
+    ← exactPairing_coevaluation_eq_linearHomComplexCoevaluation,
+    ← exactPairing_evaluation_eq_linearHomComplexEvaluation]
+  -- The two sides differ only in writing the dual complex `linearDual` as `linearHomComplex`.
+  rfl
 
 variable {ι : ℤ → Type*} [∀ p, Fintype (ι p)]
 
@@ -83,7 +91,7 @@ theorem linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation
     (b : ∀ p, Module.Basis (ι p) R (V.X p)) (S : Finset ℤ) (hS : ∀ p ∉ S, IsZero (V.X p)) :
     linearHomComplexCoevaluation R V ≫ linearHomComplexRightEvaluation R V =
       (∑ p ∈ S, (p.negOnePow : ℤ) * Fintype.card (ι p)) • 𝟙 _ := by
-  apply tensorUnit_hom_ext
+  apply HomologicalComplex.tensorUnit_hom_ext
   apply (ConcreteCategory.bijective_of_isIso
     (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom).1
   rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
@@ -115,6 +123,17 @@ theorem linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation_of_eve
     (fun p hp => hV p (Finset.notMem_singleton.mp hp)), Finset.sum_singleton, hd,
     Int.negOnePow_even _ hd']
   simp
+
+include b hd hV in
+/-- A line of even degree has dimension one in the form required to untwist a pairing twisted by
+it (`TauCeti.TwistedPairing.untwist`). -/
+theorem exactPairing_coevaluation_comp_braiding_comp_evaluation_of_even (hd' : Even d) :
+    @ExactPairing.coevaluation _ _ _ V (linearDual R V) (exactPairingLinearHomComplex V) ≫
+        (β_ V (linearDual R V)).hom ≫
+          @ExactPairing.evaluation _ _ _ V (linearDual R V) (exactPairingLinearHomComplex V) =
+      𝟙 _ := by
+  rw [exactPairing_coevaluation_comp_braiding_comp_evaluation,
+    linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation_of_even b hd hV hd']
 
 include b hd hV in
 /-- **The right evaluation of a line of even degree is inverse to its coevaluation.** If `V` is

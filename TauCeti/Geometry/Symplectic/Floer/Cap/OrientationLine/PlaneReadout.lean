@@ -41,14 +41,15 @@ right duals of `λ` gives the line readout `λ' ⊗ V∨ ≅ λ∨`
 when `ψ` has even degree. In particular, when `P(e' ⊗ e) = v` for positive basis vectors `e'`, `e`
 and `v`, it sends `e' ⊗ v*` to the dual basis vector `e*`: it is positive. Moving `o∨` past the
 even line `V∨` and applying it gives the readout `E_F ≅ m ⊗ o∨`
-(`TauCeti.Floer.negativePlaneReadout`), which sends `u ⊗ (e' ⊗ φ) ⊗ ψ` to `(u ⊗ ξ) ⊗ φ` for `ξ` the
-form read off `e' ⊗ ψ` (`TauCeti.Floer.negativePlaneReadout_hom_f_apply`).
+(`TauCeti.Floer.negativePlaneReadout`), which sends `u ⊗ (e' ⊗ φ) ⊗ ψ` to `(-1)^(m w) (u ⊗ ξ) ⊗ φ`
+for `ξ` the form read off `e' ⊗ ψ` and `m`, `w` the degrees of `φ` and `ψ`, so to `(u ⊗ ξ) ⊗ φ` for
+`ψ` of even degree (`TauCeti.Floer.negativePlaneReadout_hom_f_apply`).
 
 **The positive-plane readout.** The positive-plane kernel is contracted by the even evaluation
 `V ⊗ V∨ ⟶ R[0]` of the line `V`, the right evaluation, which is invertible for a line of even
 degree (`TauCeti.isIso_linearHomComplexRightEvaluation_of_even`). The remaining factor `λ ⊗ U∨` is
 identified with the dual `m∨ = (U ⊗ λ∨)∨` through the positive bidual map
-`b_λ = (-1)^n j : λ ⟶ λ∨∨` (`TauCeti.Floer.positiveBidualIso`), which sends `e` in the degree `-n`
+`b_λ = (-1)^n j : λ ⟶ λ∨∨` (`CochainComplex.positiveBidualIso`), which sends `e` in the degree `-n`
 of `λ` to the unsigned evaluation `ξ ↦ ξ(e)`, and the comparison `λ∨∨ ⊗ U∨ ⟶ (U ⊗ λ∨)∨`,
 `(g ⊗ f)(u ⊗ ξ) = f(u) g(ξ)`, which carries no sign (`TauCeti.linearHomComplexDualDistrib`). This
 is the readout `E_G ≅ o ⊗ m∨` (`TauCeti.Floer.positivePlaneReadout`): it sends
@@ -69,7 +70,7 @@ homological degree `μ`, so the coefficient is `(-1)^μ`; for `G` the output gen
 * `TauCeti.Floer.negativePlaneLineReadout`: the line readout `λ' ⊗ V∨ ≅ λ∨`.
 * `TauCeti.Floer.negativePlaneReadout` and `TauCeti.Floer.positivePlaneReadout`: the vector
   readouts `E_F ≅ m ⊗ o∨` and `E_G ≅ o ⊗ m∨`.
-* `TauCeti.Floer.positiveBidualIso`: the positive bidual map `λ ≅ λ∨∨`.
+* `CochainComplex.positiveBidualIso`: the positive bidual map `λ ≅ λ∨∨`.
 * `TauCeti.Floer.negativePlaneOperator` and `TauCeti.Floer.positivePlaneOperator`: the operators
   `m ⟶ o` and `o ⟶ m` of count functionals on `E_F` and `E_G`.
 
@@ -108,24 +109,13 @@ variable {L L' V : CochainComplex (ModuleCat.{v} R) ℤ} (P : TwistedPairing L L
   [IsIso (linearHomComplexDualTensor R L L)] [IsIso (linearHomComplexDualTensor R V V)]
   (hV : linearHomComplexCoevaluation R V ≫ linearHomComplexRightEvaluation R V = 𝟙 _)
 
-include hV in
-/-- The dimension-one condition on `V` in the form required to untwist a pairing. -/
-private theorem coevaluation_comp_braiding_comp_evaluation :
-    @ExactPairing.coevaluation _ _ _ V (linearDual R V) (exactPairingLinearHomComplex V) ≫
-        (β_ V (linearDual R V)).hom ≫
-          @ExactPairing.evaluation _ _ _ V (linearDual R V) (exactPairingLinearHomComplex V) =
-      𝟙 _ := by
-  rw [linearHomComplexRightEvaluation_def,
-    ← exactPairing_coevaluation_eq_linearHomComplexCoevaluation,
-    ← exactPairing_evaluation_eq_linearHomComplexEvaluation] at hV
-  exact hV
-
 /-- The **negative-plane line readout** `λ' ⊗ V∨ ≅ λ∨`: for a pairing `P` of `λ` and `λ'` twisted
 by a line `V` of dimension one, the comparison of the right dual `λ' ⊗ V∨` of `λ` given by the
 untwisted pairing (`TauCeti.TwistedPairing.untwist`) with the dual complex `λ∨`. -/
 noncomputable def negativePlaneLineReadout : L' ⊗ linearDual R V ≅ linearDual R L :=
   rightDualIso (@TwistedPairing.untwist _ _ _ _ _ _ _ P (linearDual R V)
-    (exactPairingLinearHomComplex V) (coevaluation_comp_braiding_comp_evaluation hV))
+    (exactPairingLinearHomComplex V)
+    (exactPairing_coevaluation_comp_braiding_comp_evaluation.trans hV))
     (exactPairingLinearHomComplex L)
 
 /-- The negative-plane line readout followed by the evaluation of `λ` is the evaluation of the
@@ -136,7 +126,10 @@ theorem negativePlaneLineReadout_hom_whiskerRight_comp_linearHomComplexEvaluatio
       (β_ L' (linearDual R V)).hom ▷ L ≫ (α_ (linearDual R V) L' L).hom ≫
         linearDual R V ◁ P.evaluation ≫ linearHomComplexEvaluation R V :=
   (ExactPairing.rightDualIso_hom_whiskerRight_evaluation _ _).trans <| by
-    rw [TwistedPairing.untwist_evaluation]
+    -- The dual complex `linearDual` is the reducible abbreviation of `linearHomComplex` into the
+    -- tensor unit, for which `exactPairing_evaluation_eq_linearHomComplexEvaluation` is stated.
+    rw [TwistedPairing.untwist_evaluation,
+      ← exactPairing_evaluation_eq_linearHomComplexEvaluation (A := V)]
     rfl
 
 /-- **The negative-plane line readout is characterized by its pairing with `λ`.** A morphism
@@ -284,49 +277,14 @@ theorem linearDualXEquiv_negativePlaneOperator_f_apply
                   (e' ⊗ₜ φ) ⊗ₜ ψ)))) := by
   have hz := negativePlaneReadout_hom_f_apply P hV (j := 0) (by omega) u e' φ ψ
   rw [Int.negOnePow_even _ (hw.mul_left _), one_smul] at hz
-  rw [negativePlaneOperator, linearDualXEquiv_linearHomComplexTensorDualHomEquiv_f_apply]
-  congr 2
-  rw [← hz, HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  congr 1
-  exact Iso.hom_inv_id_apply (HomologicalComplex.Hom.isoApp (negativePlaneReadout P hV U O) 0) _
+  exact linearDualXEquiv_linearHomComplexTensorDualHomEquiv_inv_comp_f_apply _ F _ φ _ hz
 
 end Negative
 
 section Positive
 
-variable (L : CochainComplex (ModuleCat.{v} R) ℤ) [∀ p, Module.IsReflexive R (L.X p)]
-
-/-- The **positive bidual map** `b = (-1)^n j : λ ≅ λ∨∨`, the chain-compatible bidual map
-`CochainComplex.bidualHom` times `(-1)^n`, for a complex of reflexive modules. On an element of
-degree `-n`, such as a basis vector of a line of homological degree `n`, it is the unsigned
-evaluation `ξ ↦ ξ(e)` (`TauCeti.Floer.linearDualXEquiv_positiveBidualIso_hom_f_apply`). -/
-noncomputable def positiveBidualIso (n : ℤ) : L ≅ linearDual R (linearDual R L) where
-  hom := n.negOnePow • bidualHom L
-  inv := n.negOnePow • inv (bidualHom L)
-  hom_inv_id := by
-    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul,
-      IsIso.hom_inv_id]
-  inv_hom_id := by
-    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul,
-      IsIso.inv_hom_id]
-
-/-- The positive bidual map is `(-1)^n` times the chain-compatible bidual map. -/
-theorem positiveBidualIso_hom (n : ℤ) :
-    (positiveBidualIso L n).hom = n.negOnePow • bidualHom L :=
-  (rfl)
-
-variable {L} in
-/-- The positive bidual map sends `x` of degree `p` to the form `ξ ↦ (-1)^(n + p) ξ(x)`, which is
-`ξ ↦ ξ(x)` when `p = -n`. -/
-theorem linearDualXEquiv_positiveBidualIso_hom_f_apply (n : ℤ) {p q : ℤ} (h' : q + p = 0)
-    (x : L.X p) (f : (linearDual R L).X q) :
-    linearDualXEquiv (linearDual R L) h' (((positiveBidualIso L n).hom.f p).hom x) f =
-      (n + p).negOnePow • linearDualXEquiv L (by omega) f x := by
-  rw [positiveBidualIso_hom, Units.smul_def, HomologicalComplex.zsmul_f_apply, ModuleCat.hom_zsmul,
-    LinearMap.smul_apply, map_zsmul, LinearMap.smul_apply, linearDualXEquiv_bidualHom_f_apply,
-    Units.smul_def, Units.smul_def, smul_smul, Int.negOnePow_add, Units.val_mul]
-
-variable {L} {V : CochainComplex (ModuleCat.{v} R) ℤ} (U O : CochainComplex (ModuleCat.{v} R) ℤ)
+variable {L V : CochainComplex (ModuleCat.{v} R) ℤ} [∀ p, Module.IsReflexive R (L.X p)]
+  (U O : CochainComplex (ModuleCat.{v} R) ℤ)
   [IsIso (linearHomComplexRightEvaluation R V)]
   [IsIso (linearHomComplexDualDistrib R U (linearDual R L))] (n : ℤ)
 
@@ -427,11 +385,7 @@ theorem linearDualXEquiv_positivePlaneOperator_f_apply
                 ψ)))) := by
   have hz := positivePlaneReadout_hom_f_apply n (j := 0) hs hk (by omega) x e f y ψ
   rw [hψ, Int.negOnePow_even _ hr, one_smul, one_smul] at hz
-  rw [positivePlaneOperator, linearDualXEquiv_linearHomComplexTensorDualHomEquiv_f_apply]
-  congr 2
-  rw [← hz, HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  congr 1
-  exact Iso.hom_inv_id_apply (HomologicalComplex.Hom.isoApp (positivePlaneReadout U O n) 0) _
+  exact linearDualXEquiv_linearHomComplexTensorDualHomEquiv_inv_comp_f_apply _ G x _ _ hz
 
 end Positive
 
