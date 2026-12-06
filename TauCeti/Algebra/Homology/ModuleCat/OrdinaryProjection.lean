@@ -250,17 +250,44 @@ noncomputable def nonOrdinaryRetract (T : C ⟶ C) : Retract (nonOrdinaryPart T)
     -- The kernel inclusion of `e_T` is killed by `e_T`.
     simp [Preadditive.comp_sub, kernel.condition]
 
-/-- The ordinary summand is cut out by the ordinary projector. -/
+/-- The inclusion of the ordinary summand is the kernel inclusion of `𝟙 - e_T`. -/
+@[simp]
+theorem ordinaryRetract_i (T : C ⟶ C) :
+    (ordinaryRetract T).i = kernel.ι (𝟙 C - ordinaryProjection T) :=
+  (rfl)
+
+/-- The inclusion of the non-ordinary summand is the kernel inclusion of `e_T`. -/
+@[simp]
+theorem nonOrdinaryRetract_i (T : C ⟶ C) :
+    (nonOrdinaryRetract T).i = kernel.ι (ordinaryProjection T) :=
+  (rfl)
+
+/-- The retraction onto the ordinary summand, followed by the kernel inclusion, is the ordinary
+projector. -/
 @[reassoc (attr := simp)]
-theorem ordinaryRetract_r_i (T : C ⟶ C) :
-    (ordinaryRetract T).r ≫ (ordinaryRetract T).i = ordinaryProjection T :=
+theorem ordinaryRetract_r_ι (T : C ⟶ C) :
+    (ordinaryRetract T).r ≫ kernel.ι (𝟙 C - ordinaryProjection T) = ordinaryProjection T :=
   kernel.lift_ι _ _ _
 
-/-- The non-ordinary summand is cut out by `𝟙 - e_T`. -/
+/-- The retraction onto the non-ordinary summand, followed by the kernel inclusion, is
+`𝟙 - e_T`. -/
 @[reassoc (attr := simp)]
+theorem nonOrdinaryRetract_r_ι (T : C ⟶ C) :
+    (nonOrdinaryRetract T).r ≫ kernel.ι (ordinaryProjection T) =
+      𝟙 C - ordinaryProjection T :=
+  kernel.lift_ι _ _ _
+
+/-- The ordinary summand is cut out by the ordinary projector. -/
+@[reassoc]
+theorem ordinaryRetract_r_i (T : C ⟶ C) :
+    (ordinaryRetract T).r ≫ (ordinaryRetract T).i = ordinaryProjection T :=
+  ordinaryRetract_r_ι T
+
+/-- The non-ordinary summand is cut out by `𝟙 - e_T`. -/
+@[reassoc]
 theorem nonOrdinaryRetract_r_i (T : C ⟶ C) :
     (nonOrdinaryRetract T).r ≫ (nonOrdinaryRetract T).i = 𝟙 C - ordinaryProjection T :=
-  kernel.lift_ι _ _ _
+  nonOrdinaryRetract_r_ι T
 
 /-- The decomposition `C = C_ord ⊕ C_nord` as a binary bicone with cone point `C`, whose
 inclusions and projections are those of `ordinaryRetract T` and `nonOrdinaryRetract T`. -/
@@ -292,6 +319,34 @@ noncomputable def isBilimitOrdinaryBinaryBicone (T : C ⟶ C) :
 /-- A complex of finite modules is the biproduct of its ordinary and non-ordinary summands. -/
 noncomputable def isoBiprodOrdinaryPart (T : C ⟶ C) : C ≅ ordinaryPart T ⊞ nonOrdinaryPart T :=
   biprod.uniqueUpToIso _ _ (isBilimitOrdinaryBinaryBicone T)
+
+/-- The first component of `isoBiprodOrdinaryPart` is the retraction onto the ordinary
+summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_hom_fst (T : C ⟶ C) :
+    (isoBiprodOrdinaryPart T).hom ≫ biprod.fst = (ordinaryRetract T).r :=
+  biprod.lift_fst _ _
+
+/-- The second component of `isoBiprodOrdinaryPart` is the retraction onto the non-ordinary
+summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_hom_snd (T : C ⟶ C) :
+    (isoBiprodOrdinaryPart T).hom ≫ biprod.snd = (nonOrdinaryRetract T).r :=
+  biprod.lift_snd _ _
+
+/-- Under `isoBiprodOrdinaryPart`, the first biproduct inclusion is the inclusion of the ordinary
+summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_inl_inv (T : C ⟶ C) :
+    biprod.inl ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (𝟙 C - ordinaryProjection T) :=
+  biprod.inl_desc _ _
+
+/-- Under `isoBiprodOrdinaryPart`, the second biproduct inclusion is the inclusion of the
+non-ordinary summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_inr_inv (T : C ⟶ C) :
+    biprod.inr ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (ordinaryProjection T) :=
+  biprod.inr_desc _ _
 
 /-- The homology of the ordinary summand `C_ord` is the ordinary part of the homology of `C` for
 the endomorphism `H_i(T)`, through the map induced by the inclusion. -/
