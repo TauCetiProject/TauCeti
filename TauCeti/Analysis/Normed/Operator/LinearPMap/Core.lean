@@ -29,9 +29,9 @@ namespace LinearPMap
 open Filter Topology
 
 variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
-  [NormedAddCommGroup E] [Module R E] [ContinuousSMul R E]
-  [NormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
-  [NormedAddCommGroup G] [Module R G] [ContinuousSMul R G] [CompleteSpace G]
+  [SeminormedAddCommGroup E] [Module R E] [ContinuousSMul R E]
+  [SeminormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
+  [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
 
 /-- Equality of action norms on a core extends to the entire original domain
 when the target partial map is closed and its target space is complete. -/
