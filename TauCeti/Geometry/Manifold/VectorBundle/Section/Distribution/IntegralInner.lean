@@ -44,12 +44,12 @@ namespace TauCeti.BundleTest
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
   [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
 
-variable [I.Boundaryless] [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
+variable [MeasurableSpace M] [BorelSpace M]
   (μ : Measure M) [IsLocallyFiniteMeasure μ]
 
 /-- The functional `φ ↦ ∫ ⟪κ x, φ x⟫ dμ` of a single smooth section `κ`: the scalar density `1 · μ`
