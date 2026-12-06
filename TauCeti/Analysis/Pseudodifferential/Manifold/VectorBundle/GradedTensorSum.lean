@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.EvenToOdd
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HermitianDilation
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Core
-import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Index
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Solvability
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
 
@@ -57,6 +57,16 @@ with the operator of `P` and `Q` on smooth sections.
   (`TauCeti.IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_sub`). This is the
   product formula of Atiyah and Singer, §9, for the kernel of `D`, whose even and odd parts are the
   kernels of the even-to-odd block of `D` and of its adjoint.
+* **The even-to-odd part.** `D` anticommutes with `Γ ⊗ Γ₂`, so it restricts to an operator
+  `D⁺ : dom D ∩ (even part) → (odd part)` (`LinearPMap.evenToOddPart`), the operator of Atiyah and
+  Singer whose index is the index of the external product of `P` and `Q`. It is Fredholm
+  (`TauCeti.IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum`), since `D` is
+  self-adjoint with compact resolvent, and its kernel and cokernel are the even and odd parts of
+  `ker D` (`HilbertBasis.index_evenToOddPart_gradedTensorSum_eq_finrank_sub`), so
+
+  `index D⁺ = ind P · ind Q`
+
+  (`TauCeti.IsSectionClassicalElliptic.index_evenToOddPart_gradedTensorSum`).
 
 This file works on the Hilbert tensor product of the two direct sums. It splits into the four
 completed tensor products of the summands, each of which
@@ -72,6 +82,10 @@ product `E ⊠ E₂`, `F ⊠ E₂`, `E ⊠ F₂` or `F ⊠ F₂` over `M × N`; 
   has compact resolvent.
 * `TauCeti.IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_sub`: the graded
   dimension of `ker D` is `ind P · ind Q`.
+* `TauCeti.IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum`: the even-to-odd
+  part `D⁺` of `D` is Fredholm.
+* `TauCeti.IsSectionClassicalElliptic.index_evenToOddPart_gradedTensorSum`: the index of `D⁺` is
+  `ind P · ind Q`.
 
 ## References
 
@@ -402,5 +416,102 @@ theorem IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_su
     hPe.index_sectionChartSobolevExtension_eq_finrank_sub_finrank hμ hE hF hP hPP' hψ hρψ hφ hχφ s,
     hQe.index_sectionChartSobolevExtension_eq_finrank_sub_finrank hν hE₂ hF₂ hQ hQQ' hψ₂ hρψ₂ hφ₂
       hχφ₂ s₂]
+
+
+/-- **The even-to-odd part of `D_P ⊗ 1 + Γ ⊗ D_Q` is Fredholm.** Let `E` and `E₂` carry smooth
+Hermitian metrics, and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be elliptic classical
+pseudodifferential operators of positive orders with elliptic classical formal adjoints `P'` and
+`Q'`. The graded tensor sum `D = D_P ⊗ 1 + Γ ⊗ D_Q` of the Hermitian dilations of their
+realizations anticommutes with the total grading `Γ ⊗ Γ₂`, `Γ = 1 ⊕ -1` and `Γ₂ = 1 ⊕ -1`, and its
+even-to-odd part `D⁺`, from the even part of the domain of `D` with the graph norm to the odd part
+of `(L²(E) ⊕ L²(F)) ⊗̂ (L²(E₂) ⊕ L²(F₂))`, is a Fredholm operator. -/
+theorem IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP'e : IsSectionClassicalElliptic m P')
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm₀ : 0 < m)
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQe : IsSectionClassicalElliptic m₂ Q)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQ'e : IsSectionClassicalElliptic m₂ Q')
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν) (hm₂₀ : 0 < m₂) :
+    (LinearPMap.evenToOddPart fun _ _ ↦ HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum
+      (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+        (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+          hχφ P hm) hv)
+      (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+        (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂'
+          χ₂ hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw)).IsFredholm :=
+  HilbertBasis.isFredholm_evenToOddPart_gradedTensorSum
+    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+        hm) hv)
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
+        hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw)
+    (hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hPe hP' hP'e hPP' hm₀ hE₂
+      hQ hQe hQ' hQ'e hQQ' hm₂₀)
+
+/-- **The index of the even-to-odd part of `D_P ⊗ 1 + Γ ⊗ D_Q` is `ind P · ind Q`.** Let `E`, `F`,
+`E₂` and `F₂` carry smooth Hermitian metrics, and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be
+elliptic classical pseudodifferential operators of positive orders `m` and `m₂` with elliptic
+classical formal adjoints `P'` and `Q'`. The even-to-odd part `D⁺` of the graded tensor sum
+`D = D_P ⊗ 1 + Γ ⊗ D_Q` of the Hermitian dilations of their realizations, for the total grading
+`Γ ⊗ Γ₂`, `Γ = 1 ⊕ -1` and `Γ₂ = 1 ⊕ -1`, has index `ind P · ind Q`: for all real `s` and `s₂`,
+
+`index D⁺ = ind (P : H^s → H^{s - m}) · ind (Q : H^{s₂} → H^{s₂ - m₂})`.
+
+This is the product formula of Atiyah and Singer, §9, for the operator `D⁺` on the Hilbert tensor
+product of the `L²` spaces. -/
+theorem IsSectionClassicalElliptic.index_evenToOddPart_gradedTensorSum
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP'e : IsSectionClassicalElliptic m P')
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm₀ : 0 < m)
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hF₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₂ F₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQe : IsSectionClassicalElliptic m₂ Q)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQ'e : IsSectionClassicalElliptic m₂ Q')
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν) (hm₂₀ : 0 < m₂)
+    (s s₂ : ℝ) :
+    (LinearPMap.evenToOddPart fun _ _ ↦ HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum
+      (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+        (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+          hχφ P hm) hv)
+      (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+        (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂'
+          χ₂ hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw)).index =
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index *
+        (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' Q s₂
+          (s₂ - m₂)).index := by
+  rw [HilbertBasis.index_evenToOddPart_gradedTensorSum_eq_finrank_sub
+    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+        hm) hv)
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+      (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
+        hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw)
+    (hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hPe hP' hP'e hPP' hm₀ hE₂
+      hQ hQe hQ' hQ'e hQQ' hm₂₀)]
+  exact finrank_ker_gradedTensorSum_inf_eigenspace_sub hv hw hE hF hP hPe hP' hP'e hPP' hm₀ hE₂ hF₂
+    hQ hQe hQ' hQ'e hQQ' hm₂₀ s s₂
 
 end TauCeti
