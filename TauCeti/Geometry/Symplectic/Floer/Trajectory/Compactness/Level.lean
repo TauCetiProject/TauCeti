@@ -81,8 +81,10 @@ namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_tendstoLocallyUniformly_comp_subseq_translates_of_isWeaklyExact`).
 This is one level of the broken limit of the sequence. Consecutive levels meet at the neck orbits
 when no energy is lost along the neck and the orbits are isolated
-(`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`); that energy count is in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.EnergyCount`.
+(`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`); that energy count, for
+consecutive levels whose action values enclose at most one critical value, is in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.EnergyCount`. The extreme levels and the
+assembly of all levels into a broken trajectory are not treated here.
 
 The vector-space version of the criterion, with the action of a symplectic vector space and
 Lipschitz bounds in place of the compactness theorem, is
@@ -90,6 +92,10 @@ Lipschitz bounds in place of the compactness theorem, is
 
 ## Main results
 
+* `exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly` and
+  `exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly`, in the namespace
+  `TauCeti.SmoothTwoForm`: along converging Floer cylinders, or converging translates of them, the
+  loops of the limit have caps and the actions of the loops converge.
 * `TauCeti.SmoothTwoForm.exists_apply_ne_apply_zero_of_tendsto_contractibleLoopAction`: a limit of
   Floer cylinders at a regular action value is not stationary.
 * `contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical`, in the namespace
@@ -165,6 +171,52 @@ theorem exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniform
     (.of_forall hcap)
   exact ⟨⟨w, hw⟩, hωe.tendsto_contractibleLoopAction_of_isCap
     (ω.isSmoothForm.of_le (by simp)) hH hw hγ hlim⟩
+
+/-- **Actions of loops of converging translates.** Under the hypotheses of
+`exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly`, but for the translates
+`u_k(· + σ_k, ·)` converging to `g`, and with some loop of each `u_k` having a cap: at every height
+`r` the loop `g(r, ·)` has a cap, and the actions of the loops `u_k(σ_k + r, ·)` tend to its
+action. -/
+theorem exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly
+    [CompactSpace M] (hωe : IsWeaklyExact ω.val) (hH : Continuous (uncurry H)) {e : M → F}
+    (he : Continuous e) (he_inj : Injective e) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u k))
+    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t)) (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t))
+    {σ : ℕ → ℝ} (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g) (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (hconv : TendstoLocallyUniformly (fun k ↦ e ∘ fun z ↦ u k (z + (σ k, 0))) (e ∘ g) atTop)
+    (hd : ∀ α, TendstoLocallyUniformlyOn
+      (fun k ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u k (z + (σ k, 0))))
+      (fderiv ℝ (extChartAt I α ∘ g)) atTop (g ⁻¹' (extChartAt I α).source)) (r : ℝ) :
+    (∃ w, IsCap I w fun t ↦ g (r, t)) ∧
+      Tendsto (fun k ↦ contractibleLoopAction ω.val H fun t ↦ u k (σ k + r, t)) atTop
+        (𝓝 (contractibleLoopAction ω.val H fun t ↦ g (r, t))) := by
+  -- Translate everything by `(r, 0)` and read the loops at `s = 0`.
+  have htr : ContDiff ℝ ⊤ (· + ((r, 0) : ℝ × ℝ)) := contDiff_id.add contDiff_const
+  have hd' (α : M) : TendstoLocallyUniformlyOn
+      (fun k ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u k (z + (r, 0) + (σ k, 0))))
+      (fderiv ℝ (extChartAt I α ∘ fun z ↦ g (z + (r, 0)))) atTop
+      ((fun z ↦ g (z + (r, 0))) ⁻¹' (extChartAt I α).source) := by
+    convert (hd α).comp (t := (fun z ↦ g (z + (r, 0))) ⁻¹' (extChartAt I α).source)
+      (· + ((r, 0) : ℝ × ℝ)) (fun _ hz ↦ hz) (continuous_id.add continuous_const).continuousOn
+      using 1
+    · exact funext fun k ↦ funext fun z ↦ fderiv_comp_add_right
+        (f := extChartAt I α ∘ fun z ↦ u k (z + (σ k, 0))) ((r, 0) : ℝ × ℝ)
+    · exact funext fun z ↦ fderiv_comp_add_right (f := extChartAt I α ∘ g) ((r, 0) : ℝ × ℝ)
+  have hloop (k : ℕ) : (fun t ↦ u k ((0, t) + (r, 0) + (σ k, 0))) = fun t ↦ u k (σ k + r, t) :=
+    funext fun t ↦ by simp [add_comm]
+  have hgloop : (fun t ↦ g ((0, t) + (r, 0))) = fun t ↦ g (r, t) := funext fun t ↦ by simp
+  have hcap' (k : ℕ) : ∃ w, IsCap I w fun t ↦ u k ((0, t) + (r, 0) + (σ k, 0)) :=
+    hloop k ▸ exists_isCap_of_exists_isCap (hu k) (fun z ↦ hper k z.1 z.2) (hcap k) _
+  obtain ⟨hgcap, hA⟩ := exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly
+    (ω := ω) hωe hH he he_inj (u := fun k z ↦ u k (z + (r, 0) + (σ k, 0)))
+    (g := fun z ↦ g (z + (r, 0)))
+    (fun k ↦ (hu k).comp ((htr.add contDiff_const).contMDiff.of_le le_top))
+    (fun k s t ↦ by simpa using hper k (s + r + σ k) t) hcap' (hg.comp (htr.contMDiff.of_le le_top))
+    (fun s t ↦ by simpa using hgper (s + r) t) (hconv.comp _ (continuous_id.add continuous_const))
+    hd'
+  rw [hgloop] at hgcap hA
+  simp only [hloop] at hA
+  exact ⟨hgcap, hA⟩
 
 /-- **A limit of Floer cylinders at a regular action value is not stationary.** Let `ω` be a
 weakly exact two-form on a compact boundaryless manifold `M` and `H` a continuous Hamiltonian. Let

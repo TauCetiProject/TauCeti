@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Level
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Symplectic.Floer.Breaking.Manifold
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 
 /-!
@@ -130,10 +130,8 @@ private theorem forall_apply_eq_of_tendsto_comp_add (hω : ω.IsNondegenerate)
   have hst := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH hh (J := fun z ↦ J z.2 (h z))
     (fun _ _ ↦ hJt _ _) fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hhfl z)).1
     hzero
-  have hfr (b : ℝ) : h (b, Int.fract t) = h (b, t) := by
-    simpa [Int.self_sub_floor] using
-      (show Periodic (fun τ ↦ h (b, τ)) 1 from hhper b).sub_int_mul_eq (x := t) ⌊t⌋
-  rw [← hfr a, ← hfr 0]
+  rw [← Periodic.apply_fract (f := fun τ ↦ h (a, τ)) (hhper a) t,
+    ← Periodic.apply_fract (f := fun τ ↦ h (0, τ)) (hhper 0) t]
   exact hst a _ ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
@@ -209,13 +207,9 @@ theorem exists_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact [CompactSpa
     (tendsto_natCast_atTop_atTop.mono_right atTop_le_cocompact)
   have hanti := hω.antitone_contractibleLoopAction hωe (hH.of_le (by norm_num)) hJt
     (hg.of_le (by simp)) hgper hgfl hcap
-  have hφ' : Tendsto (fun n ↦ ((φ n : ℕ) : ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop
-  -- The antitone action stays above the limit along the subsequence, so it converges to it.
-  have hle (a : ℝ) : L ≤ contractibleLoopAction ω.val H fun t ↦ g (a, t) :=
-    le_of_tendsto hA ((hφ'.eventually_ge_atTop a).mono fun _ hn ↦ hanti hn)
-  have h := tendsto_atTop_ciInf hanti ⟨L, forall_mem_range.2 hle⟩
-  exact ⟨L, hL, tendsto_nhds_unique (h.comp hφ') hA ▸ h⟩
+  -- The action is antitone, so its limit along the subsequence is its limit.
+  exact ⟨L, hL, (tendsto_iff_tendsto_subseq_of_antitone hanti
+    (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop)).2 hA⟩
 
 /-- **The action at the negative end of a Floer cylinder is a critical value.** Under the
 hypotheses of `exists_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact`, as `s → -∞` the
@@ -244,62 +238,16 @@ theorem exists_tendsto_contractibleLoopAction_atBot_of_isWeaklyExact [CompactSpa
     hJper hJt hJ₀ he he_inj hg hgper hgfl hgint hcap (hneg.mono_right atBot_le_cocompact)
   have hanti := hω.antitone_contractibleLoopAction hωe (hH.of_le (by norm_num)) hJt
     (hg.of_le (by simp)) hgper hgfl hcap
-  have hφ' : Tendsto (fun n ↦ -((φ n : ℕ) : ℝ)) atTop atBot := hneg.comp hφ.tendsto_atTop
-  -- The antitone action stays below the limit along the subsequence, so it converges to it.
-  have hle (a : ℝ) : (contractibleLoopAction ω.val H fun t ↦ g (a, t)) ≤ L :=
-    ge_of_tendsto hA ((hφ'.eventually_le_atBot a).mono fun _ hn ↦ hanti hn)
-  have h := tendsto_atBot_ciSup hanti ⟨L, forall_mem_range.2 hle⟩
-  exact ⟨L, hL, tendsto_nhds_unique (h.comp hφ') hA ▸ h⟩
+  -- The action is antitone, so monotone on `ℝᵒᵈ`, whose `atTop` is the `atBot` of `ℝ`; its
+  -- limit along the subsequence is its limit.
+  exact ⟨L, hL, (tendsto_iff_tendsto_subseq_of_monotone (ι₂ := ℝᵒᵈ) hanti.dual_left
+    (hneg.comp hφ.tendsto_atTop)).2 hA⟩
 
 /-! ### No energy is lost along a neck -/
 
 section Neck
 
 variable {F : Type*} [UniformSpace F] [T2Space F] {e : M → F}
-
-/-- If the translates `u_k(· + σ_k, ·)` of Floer cylinders converge to `g` in the form given by the
-compactness theorem, then at every height `r` the loop `g(r, ·)` has a cap and the actions of the
-loops `u_k(σ_k + r, ·)` converge to its action. -/
-private theorem exists_isCap_and_tendsto_contractibleLoopAction_add [CompactSpace M]
-    (hωe : IsWeaklyExact ω.val) (hH : Continuous (uncurry H)) (he : Continuous e)
-    (he_inj : Injective e) {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u k))
-    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t)) (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t))
-    {σ : ℕ → ℝ} {g : ℝ × ℝ → M} (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g)
-    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
-    (hconv : TendstoLocallyUniformly (fun k ↦ e ∘ fun z ↦ u k (z + (σ k, 0))) (e ∘ g) atTop)
-    (hd : ∀ α, TendstoLocallyUniformlyOn
-      (fun k ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u k (z + (σ k, 0))))
-      (fderiv ℝ (extChartAt I α ∘ g)) atTop (g ⁻¹' (extChartAt I α).source)) (r : ℝ) :
-    (∃ w, IsCap I w fun t ↦ g (r, t)) ∧
-      Tendsto (fun k ↦ contractibleLoopAction ω.val H fun t ↦ u k (σ k + r, t)) atTop
-        (𝓝 (contractibleLoopAction ω.val H fun t ↦ g (r, t))) := by
-  -- Translate everything by `(r, 0)` and read the loops at `s = 0`.
-  have htr : ContDiff ℝ ⊤ (· + ((r, 0) : ℝ × ℝ)) := contDiff_id.add contDiff_const
-  have hd' (α : M) : TendstoLocallyUniformlyOn
-      (fun k ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u k (z + (r, 0) + (σ k, 0))))
-      (fderiv ℝ (extChartAt I α ∘ fun z ↦ g (z + (r, 0)))) atTop
-      ((fun z ↦ g (z + (r, 0))) ⁻¹' (extChartAt I α).source) := by
-    convert (hd α).comp (t := (fun z ↦ g (z + (r, 0))) ⁻¹' (extChartAt I α).source)
-      (· + ((r, 0) : ℝ × ℝ)) (fun _ hz ↦ hz) (continuous_id.add continuous_const).continuousOn
-      using 1
-    · exact funext fun k ↦ funext fun z ↦ fderiv_comp_add_right
-        (f := extChartAt I α ∘ fun z ↦ u k (z + (σ k, 0))) ((r, 0) : ℝ × ℝ)
-    · exact funext fun z ↦ fderiv_comp_add_right (f := extChartAt I α ∘ g) ((r, 0) : ℝ × ℝ)
-  have hloop (k : ℕ) : (fun t ↦ u k ((0, t) + (r, 0) + (σ k, 0))) = fun t ↦ u k (σ k + r, t) :=
-    funext fun t ↦ by simp [add_comm]
-  have hgloop : (fun t ↦ g ((0, t) + (r, 0))) = fun t ↦ g (r, t) := funext fun t ↦ by simp
-  have hcap' (k : ℕ) : ∃ w, IsCap I w fun t ↦ u k ((0, t) + (r, 0) + (σ k, 0)) :=
-    hloop k ▸ exists_isCap_of_exists_isCap (hu k) (fun z ↦ hper k z.1 z.2) (hcap k) _
-  obtain ⟨hgcap, hA⟩ := exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly
-    (ω := ω) hωe hH he he_inj (u := fun k z ↦ u k (z + (r, 0) + (σ k, 0)))
-    (g := fun z ↦ g (z + (r, 0)))
-    (fun k ↦ (hu k).comp ((htr.add contDiff_const).contMDiff.of_le le_top))
-    (fun k s t ↦ by simpa using hper k (s + r + σ k) t) hcap' (hg.comp (htr.contMDiff.of_le le_top))
-    (fun s t ↦ by simpa using hgper (s + r) t) (hconv.comp _ (continuous_id.add continuous_const))
-    hd'
-  rw [hgloop] at hgcap hA
-  simp only [hloop] at hA
-  exact ⟨hgcap, hA⟩
 
 /-- **No energy is lost along a neck whose action gap closes.** Let `ω` be a nondegenerate weakly
 exact two-form on a closed manifold `M`, `H` a `C¹` Hamiltonian and `J_t` almost complex structures
@@ -348,10 +296,10 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_tendsto_cont
     ((ha'.comp tendsto_neg_atTop_atBot).eventually
       (lt_mem_nhds (show a' - δ / 2 < a' by linarith)))).exists
   refine ⟨R, ?_⟩
-  have h₁ := (exists_isCap_and_tendsto_contractibleLoopAction_add hωe hH.continuous he he_inj hu
-    hper hcap hg hgper hconv hd R).2
-  have h₂ := (exists_isCap_and_tendsto_contractibleLoopAction_add hωe hH.continuous he he_inj hu
-    hper hcap hg' hg'per hconv' hd' (-R)).2
+  have h₁ := (exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
+    hH.continuous he he_inj hu hper hcap hg hgper hconv hd R).2
+  have h₂ := (exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
+    hH.continuous he he_inj hu hper hcap hg' hg'per hconv' hd' (-R)).2
   have hlt : (contractibleLoopAction ω.val H fun t ↦ g (R, t)) -
       (contractibleLoopAction ω.val H fun t ↦ g' (-R, t)) < δ := by
     simp only [comp_apply] at hR'
@@ -437,10 +385,10 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExac
         ENNReal.ofReal δ := by
   have hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hH.of_le (by norm_num)
   set A : (ℝ → M) → ℝ := contractibleLoopAction ω.val H
-  have hlev := exists_isCap_and_tendsto_contractibleLoopAction_add hωe hH.continuous
-    he.continuous he_inj hu hper hcap hg hgper hconv hd
-  have hlev' := exists_isCap_and_tendsto_contractibleLoopAction_add hωe hH.continuous
-    he.continuous he_inj hu hper hcap hg' hg'per hconv' hd'
+  have hlev := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
+    hH.continuous he.continuous he_inj hu hper hcap hg hgper hconv hd
+  have hlev' := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
+    hH.continuous he.continuous he_inj hu hper hcap hg' hg'per hconv' hd'
   have hanti (k : ℕ) := hω.antitone_contractibleLoopAction hωe hH₁ hJt (hu k) (hper k) (hfl k)
     (hcap k)
   -- The levels are smooth and have the actions `b` and `b'` at `s = 0`.

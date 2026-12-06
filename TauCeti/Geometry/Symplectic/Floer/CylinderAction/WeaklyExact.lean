@@ -53,9 +53,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `s = ∞` is at most that at `s = -∞`.
 * `IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub`: the
   energy over a rectangle `[a, b] × [0, 1]` is the drop of the action, as a Lebesgue integral.
-* `isComplexLinearMap_perturbedMFDeriv_zero_left_iff`: the complex-linear form of the Floer
-  equation with no `ds` perturbation is the coordinate equation
-  `∂_s u + J (∂_t u - X_{K_t}(u)) = 0`.
 * `IsNondegenerate.antitone_contractibleLoopAction`: the action decreases along a Floer
   cylinder.
 
@@ -109,18 +106,6 @@ theorem IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractible
       |>.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
     (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
       hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz))).symm
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- With no `ds` perturbation, the perturbed derivative of `u` at `z` is complex linear for `J`
-exactly when the coordinate Floer equation `∂_s u + J (∂_t u - X_{K_t}(u)) = 0` holds at `z`. -/
-theorem isComplexLinearMap_perturbedMFDeriv_zero_left_iff {Kt : ℝ × ℝ → M → ℝ} {z : ℝ × ℝ}
-    {J : AlmostComplexStructure (TangentSpace I (u z))} :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) Kt u z).toLinearMap ↔
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
-        J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-          ω.hamiltonianVectorField (Kt z) (u z)) = 0 := by
-  simpa using ω.isComplexLinearMap_perturbedMFDeriv_iff (fun _ _ ↦ 0) Kt u z J
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The action decreases along a Floer cylinder.** For a nondegenerate weakly exact two-form, a
