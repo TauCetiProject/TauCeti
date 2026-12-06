@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
-import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 
 /-!
 # Duistermaat's criterion with the monodromy and the Lagrangian class
@@ -27,12 +26,14 @@ All declarations are in the namespace
   diffeomorphism exactly when the linear monodromy is trivial at every point, the period lattice
   is spanned at every point by the exact one-forms `p • da_j` for some local diffeomorphism `a`,
   and the Lagrangian class vanishes
-  (`exists_actionAngle_iff_latticeMonodromyHom_eq_one_and_lagrangianClass_eq_zero`).
+  (`exists_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`).
 * Over a base of dimension `n`, there are global action–angle coordinates, an injective
   symplectic local diffeomorphism `M → T*Tⁿ` with actions pulled back from `B`, exactly when the
   linear monodromy is trivial at every point, the period lattice is spanned by the exact one-forms
-  `p • da_j` for some smooth injective `a : B → ℝⁿ`, and the Lagrangian class vanishes
-  (`exists_injective_actionAngle_iff_latticeMonodromyHom_eq_one_and_lagrangianClass_eq_zero`).
+  `p • da_j` for some smooth injective `a : B → ℝⁿ`, and the Lagrangian class vanishes; see
+  `exists_injective_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`.
+
+In the names, `exactPeriods` stands for the existence of such an `a` with exact period forms.
 
 Over a connected base, trivial monodromy is equivalent to a global frame `α_1, …, α_n` of closed
 one-forms spanning the period lattice
@@ -44,19 +45,20 @@ of the criterion with a fixed developing map, `exists_actionAngle_iff` and
 Lagrangian section, with the vanishing of the Lagrangian class exactly when such a section exists
 (`exists_lagrangian_section_iff_lagrangianClass_eq_zero`).
 
-None of the conditions can be dropped: trivial monodromy and a vanishing Lagrangian class do not
-give exact period forms on the standard symplectic torus
-(`TauCeti.not_exists_actionAngle_torusSymplecticForm`), and exact period forms over a contractible
-base do not give an injective developing map on the polar rectangle
+Period exactness cannot be dropped: trivial monodromy and a vanishing Lagrangian class do not give
+exact period forms on the standard symplectic torus
+(`TauCeti.not_exists_actionAngle_torusSymplecticForm`). For global action–angle coordinates,
+injectivity of `a` cannot be dropped either: exact period forms over a contractible base do not
+give an injective developing map on the polar rectangle
 (`TauCeti.not_exists_injective_actionAngle_polarRectangle`).
 
 ## Main results
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
 
-* `exists_actionAngle_iff_latticeMonodromyHom_eq_one_and_lagrangianClass_eq_zero`: Duistermaat's
-  criterion for action–angle coordinates on `B × Tⁿ`.
-* `exists_injective_actionAngle_iff_latticeMonodromyHom_eq_one_and_lagrangianClass_eq_zero`:
+* `exists_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`:
+  Duistermaat's criterion for action–angle coordinates on `B × Tⁿ`.
+* `exists_injective_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero`:
   Duistermaat's criterion for global action–angle coordinates.
 
 ## References
@@ -99,14 +101,18 @@ private theorem latticeMonodromyHom_eq_one_of_periodLattice_eq {a : B → ι →
       p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
         (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ))) (x : B) :
     latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 :=
-  latticeMonodromyHom_eq_one _
-    (fun j ↦ (SmoothForm.degreeOneEquiv (developingForm p ⟨a, ha⟩ j)).contMDiff.continuous)
+  h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc _
+    (g := fun j ↦ p • fun b ↦ a b j)
+    (fun j ↦ ((contMDiff_pi_module_iff.1 ha j).const_smul p).of_le (by simp))
     (fun b ↦ (hΛ b).trans (by
       congr 2
       funext j
       ext v
       -- Both covectors take the value `p * (da_b v)_j`.
-      exact (degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v).symm)) x
+      have hj := (congrFun (mvfderiv_apply_eq_mfderiv_apply a b v) j).symm.trans
+        (mvfderiv_apply_apply ((ha b).mdifferentiableAt (by simp)) v j)
+      rw [mvfderiv_const_smul_field]
+      exact congrArg (p • ·) hj)) x
 
 include h in
 /-- **Duistermaat's criterion for action–angle coordinates on `B × Tⁿ`.** Let `σ` be closed.
@@ -119,7 +125,7 @@ coordinates on `B × Tⁿ`, which give a diffeomorphism `M ≃ B × Tⁿ` over `
 * the period forms can be chosen exact: the period lattice is spanned at every point by the
   one-forms `p • da_j` of a local diffeomorphism `a`, and
 * the Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes. -/
-theorem exists_actionAngle_iff_latticeMonodromyHom_eq_one_and_lagrangianClass_eq_zero :
+theorem exists_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero :
     (∃ (a : B → ι → ℝ) (_ : IsLocalDiffeomorph J 𝓘(ℝ, ι → ℝ) ∞ a)
       (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
       (hΦ : IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
@@ -153,7 +159,8 @@ diffeomorphism `Φ : M → T*Tⁿ` with actions `a ∘ π` (global action–angl
 * the period forms can be chosen exact with an injective global action map: the period lattice is
   spanned at every point by the one-forms `p • da_j` of a smooth injective map `a`, and
 * the Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes. -/
-theorem exists_injective_actionAngle_iff_latticeMonodromyHom_eq_one_and_lagrangianClass_eq_zero
+theorem
+    exists_injective_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianClass_eq_zero
     (hι : Fintype.card ι = Module.finrank ℝ F) :
     (∃ (a : B → ι → ℝ)
       (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))

@@ -324,11 +324,7 @@ theorem not_exists_actionAngle_of_compactSpace [J.Boundaryless] [CompactSpace B]
   have ha := ((h.contMDiff_of_actionAngle p hΦ hΦa) b).mdifferentiableAt (by simp)
   -- The `i`-th action has differential `v ↦ (da_b v)_i`, which takes the value `1` at `v`.
   have hv' : mvfderiv J (fun y ↦ a y i) b v = 1 := by
-    rw [show (fun y ↦ a y i) = (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ) ∘ a from rfl,
-      mvfderiv_comp_apply_of_differentiableAt
-        (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).differentiableAt ha v,
-      ContinuousLinearMap.fderiv, mvfderiv_apply_eq_mfderiv_apply, hv]
-    simp
+    simp [← mvfderiv_apply_apply ha, hv]
   rw [mem_criticalPoints.1 hb] at hv'
   simp at hv'
 
