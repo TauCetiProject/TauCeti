@@ -103,7 +103,10 @@ theorem eq_one_of_apply_eq_zsmul_of_apply_eq_self {a : L} (ha : a ≠ 0) (h2 : (
       h2)).elim
 
 /-- If `g : L ≃ₐ[K] L` scales `b₁` by `s₁` and `b₂` by `s₂`, then it scales `a * b₁ * b₂` by
-`s₁ * s₂` for every `a ∈ K`. -/
+`s₁ * s₂` for every `a ∈ K`.
+
+Adapted from `symmetrise_sqrtChar_apply_eq_zero_iff` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem apply_mul_eq_zsmul_of_apply_eq_zsmul {g : L ≃ₐ[K] L} {b₁ b₂ : L} {s₁ s₂ : ℤˣ}
     (h₁ : g b₁ = (s₁ : ℤ) • b₁) (h₂ : g b₂ = (s₂ : ℤ) • b₂) (a : K) :
     g (algebraMap K L a * b₁ * b₂) = ((s₁ * s₂ : ℤˣ) : ℤ) • (algebraMap K L a * b₁ * b₂) := by
@@ -112,7 +115,10 @@ theorem apply_mul_eq_zsmul_of_apply_eq_zsmul {g : L ≃ₐ[K] L} {b₁ b₂ : L}
   ring
 
 /-- For nonzero `a ∈ K`, `b₁, b₂ ∈ L` with `2 ≠ 0` in `L`, if `g` scales `b₁` by `s₁` and `b₂` by
-`s₂`, then `s₁ * s₂ = 1` iff `g` fixes `a * b₁ * b₂`. -/
+`s₂`, then `s₁ * s₂ = 1` iff `g` fixes `a * b₁ * b₂`.
+
+Adapted from `symmetrise_sqrtChar_apply_eq_zero_iff` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem mul_eq_one_iff_apply_mul_eq_self (h2 : (2 : L) ≠ 0) {a : K} (ha : a ≠ 0) {b₁ b₂ : L}
     (hb₁ : b₁ ≠ 0) (hb₂ : b₂ ≠ 0) {g : L ≃ₐ[K] L} {s₁ s₂ : ℤˣ}
     (h₁ : g b₁ = (s₁ : ℤ) • b₁) (h₂ : g b₂ = (s₂ : ℤ) • b₂) :

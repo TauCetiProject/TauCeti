@@ -157,7 +157,10 @@ namespace MonoidHom
 
 /-- If a subgroup `H` of `G` contains `σ` and `φ σ` with `φ (φ σ) = σ`, and a sign character
 `s : G →* ℤˣ` satisfies `s σ ≠ s (φ σ)`, then the pair homomorphism `(s, s ∘ φ) : G →* ℤˣ × ℤˣ`
-maps `H` onto `ℤˣ × ℤˣ`. -/
+maps `H` onto `ℤˣ × ℤˣ`.
+
+Adapted from `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem map_prod_comp_eq_top_of_apply_ne {G : Type*} [Group G] (φ : G →* G) (s : G →* ℤˣ)
     {H : Subgroup G} {σ : G} (hσ : σ ∈ H) (hφσ : φ σ ∈ H) (hφ_inv : φ (φ σ) = σ)
     (hne : s σ ≠ s (φ σ)) :
@@ -182,7 +185,10 @@ theorem map_prod_comp_eq_top_of_apply_ne {G : Type*} [Group G] (φ : G →* G) (
   simpa using mul_mem hu hv
 
 /-- Under the hypotheses of `MonoidHom.map_prod_comp_eq_top_of_apply_ne`, every `g ∈ G` can be
-multiplied on the right by some `h ∈ H` so that both `s (g * h) = 1` and `s (φ (g * h)) = 1`. -/
+multiplied on the right by some `h ∈ H` so that both `s (g * h) = 1` and `s (φ (g * h)) = 1`.
+
+Adapted from `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem exists_mul_mem_ker_and_comp_of_apply_ne {G : Type*} [Group G] (φ : G →* G) (s : G →* ℤˣ)
     {H : Subgroup G} {σ : G} (hσ : σ ∈ H) (hφσ : φ σ ∈ H) (hφ_inv : φ (φ σ) = σ)
     (hne : s σ ≠ s (φ σ)) (g : G) :
