@@ -543,4 +543,19 @@ theorem exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one {m : ℕ}
     exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self (K := K) hφ σ
   exact ⟨j, fun ζ hζ ↦ hact ζ (pow_pow_totient_eq_self hm hζ)⟩
 
+variable {K Ω} in
+/-- A `K`-automorphism `g` of `Ω` fixing all `(Nat.card 𝓀[K] ^ f - 1)`-th roots of unity in
+`Ω` (`f ≠ 0`) fixes `unramifiedExtension K Ω f` pointwise. -/
+theorem fixes_unramifiedExtension_of_fixes_roots {f : ℕ} (hf : f ≠ 0) {g : Ω ≃ₐ[K] Ω}
+    (hζ : ∀ ζ : Ω, ζ ^ (Nat.card 𝓀[K] ^ f - 1) = 1 → g ζ = ζ)
+    {y : Ω} (hy : y ∈ unramifiedExtension K Ω f) : g y = y := by
+  have hsub : unramifiedExtension K Ω f ≤ IntermediateField.fixedField (Subgroup.zpowers g) := by
+    rw [unramifiedExtension_eq_adjoin_setOf_pow_eq_one hf, IntermediateField.adjoin_le_iff]
+    intro ζ hζ'
+    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_iff]
+    exact fun σ hσ ↦
+      Subgroup.zpowers_le (H := MulAction.stabilizer (Ω ≃ₐ[K] Ω) ζ) |>.mpr (hζ ζ hζ') hσ
+  exact (IntermediateField.mem_fixedField_iff (Subgroup.zpowers g) _).mp (hsub hy) g
+    (Subgroup.mem_zpowers g)
+
 end TauCeti

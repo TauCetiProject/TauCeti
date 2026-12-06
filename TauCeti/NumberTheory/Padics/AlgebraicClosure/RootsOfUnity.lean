@@ -13,9 +13,8 @@ public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import TauCeti.FieldTheory.Minpoly.MultisetProd
 import TauCeti.Algebra.Group.Pow
-import TauCeti.Analysis.Normed.Field.RootsOfUnity
 import TauCeti.Data.Nat.Prime.Basic
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.SepClosedSubfield
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.Topology.Algebra.Valued.Integer
@@ -178,8 +177,18 @@ theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAl
   set y : 𝓀[PadicAlgCl p] := residue _ x₀
   have hy : y ≠ 0 := fun hy0 ↦
     hx.not_lt (Valued.integer.residue_eq_zero_iff_norm_lt_one.mp hy0)
-  obtain ⟨m, hm, hy_root⟩ :=
-    TauCeti.FiniteField.exists_pow_sub_one_eq_one_of_isAlgebraic (p := p) f hy
+  obtain ⟨m, hm, hym⟩ := TauCeti.exists_mem_frobeniusFixedSubfield 𝓀[PadicAlgCl p] p y
+  have hym_eq : y ^ p ^ m = y := mem_frobeniusFixedSubfield.mp hym
+  have hy_iter : ∀ k : ℕ, y ^ (p ^ m) ^ k = y := fun k ↦ by
+    induction k with
+    | zero => simp
+    | succ k ih => rw [pow_succ, pow_mul, ih, hym_eq]
+  have hne0 : (p ^ f) ^ m - 1 ≠ 0 := by
+    rw [← pow_mul]; exact (Fact.out : p.Prime).pow_sub_one_ne_zero (mul_ne_zero hf hm)
+  have hy_root : y ^ ((p ^ f) ^ m - 1) = 1 := mul_right_cancel₀ hy <| by
+    rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ (pow_pos (Fact.out : p.Prime).pos _)),
+      one_mul, ← pow_mul, mul_comm, pow_mul]
+    exact hy_iter f
   have hdiv : ¬p ∣ ((p ^ f) ^ m - 1) := by
     rw [← pow_mul]
     exact (Fact.out : p.Prime).not_dvd_pow_sub_one (mul_ne_zero hf hm)
@@ -192,9 +201,9 @@ theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAl
     rw [mem_rootsOfUnity] at hmem
     simpa only [ζ, Units.val_pow_eq_pow_val, Units.val_one] using
       congrArg (fun u : (PadicAlgCl p)ˣ ↦ (u : PadicAlgCl p)) hmem
-  have hne0 : (p ^ f) ^ m - 1 ≠ 0 := fun h0 ↦ hdiv (h0 ▸ dvd_zero p)
   let ζ₀ : Valued.integer (PadicAlgCl p) :=
-    ⟨ζ, Valued.integer.mem_iff.mpr (TauCeti.norm_eq_one_of_pow_eq_one hne0 hζ_one).le⟩
+    ⟨ζ, Valued.integer.mem_iff.mpr
+      (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hne0, hζ_one⟩).norm_eq_one.le⟩
   have hres_eq : residue _ ζ₀ = y := by
     have : NeZero ((p ^ f) ^ m - 1) := ⟨hne0⟩
     have hval := congrArg (fun u : rootsOfUnity ((p ^ f) ^ m - 1) 𝓀[PadicAlgCl p] ↦

@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.LocalField.Padic
-public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
 
-import TauCeti.Analysis.Normed.Field.RootsOfUnity
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.FieldTheory.Galois.IsometricAction
@@ -21,29 +18,12 @@ import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 
 /-!
-# Galois and Frobenius properties of `PadicAlgCl p` over finite `p`-adic fields
+# Frobenius elements in `Gal(PadicAlgCl p / K)` over finite `p`-adic fields
 
-For a finite local-field extension `K / ℚ_[p]` embedded in `PadicAlgCl p`, with ramification index
-`e = ramificationIndex ℚ_[p] K` and residue degree `f = inertiaDegree ℚ_[p] K`, this file records
-the Galois-theoretic properties of `G_K = Gal(PadicAlgCl p / K)` inside
-`G_p = Gal(PadicAlgCl p / ℚ_[p])`:
-
-* **Unramified fixed points**: any `g ∈ G_p` fixing all `(p ^ f - 1)`-th roots of unity in
-  `PadicAlgCl p` fixes `unramifiedExtension ℚ_[p] (PadicAlgCl p) f` pointwise
-  (`fixes_unramifiedExtension_of_fixes_roots`).
-* **Index identity**: `e * f = (TauCeti.embeddingSubgroup ℚ_[p] K (PadicAlgCl p)).index`
-  (`ramificationIndex_mul_inertiaDegree_eq_index`).
-* **Frobenius element**: lifting `maximalUnramifiedFrobenius K (PadicAlgCl p)` gives a Frobenius
-  element `g ∈ G_K` for `p ^ f` on `𝒪[PadicAlgCl p]` (`exists_isFrob_inertiaDegree`).
-
-## Main results
-
-* `TauCeti.PadicAlgCl.fixes_unramifiedExtension_of_fixes_roots`: `g ∈ G_p` fixing all
-  `(p ^ f - 1)`-th roots of unity fixes `unramifiedExtension ℚ_[p] (PadicAlgCl p) f` pointwise.
-* `TauCeti.PadicAlgCl.ramificationIndex_mul_inertiaDegree_eq_index`:
-  `e * f = (TauCeti.embeddingSubgroup ℚ_[p] K (PadicAlgCl p)).index`.
-* `TauCeti.PadicAlgCl.exists_isFrob_inertiaDegree`: existence of `g ∈ G_K` with
-  `(PadicAlgCl.integerValuationSubring p).IsFrob _ (p ^ inertiaDegree ℚ_[p] K) g`.
+For a finite local-field extension `K / ℚ_[p]` embedded in `PadicAlgCl p` with residue degree
+`f = inertiaDegree ℚ_[p] K`, lifting `maximalUnramifiedFrobenius K (PadicAlgCl p)` yields a
+Frobenius element `g ∈ Gal(PadicAlgCl p / K)` for `p ^ f` on `𝒪[PadicAlgCl p]`
+(`TauCeti.PadicAlgCl.exists_isFrob_inertiaDegree`).
 -/
 
 public section
@@ -52,42 +32,9 @@ open ValuativeRel
 
 namespace TauCeti.PadicAlgCl
 
-section Unramified
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- An automorphism `g ∈ Gal(PadicAlgCl p / ℚ_[p])` fixing all `(p ^ f - 1)`-th roots of unity in
-`PadicAlgCl p` fixes `unramifiedExtension ℚ_[p] (PadicAlgCl p) f` pointwise. -/
-theorem fixes_unramifiedExtension_of_fixes_roots {f : ℕ} (hf : f ≠ 0)
-    {g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
-    (hζ : ∀ ζ : PadicAlgCl p, ζ ^ (p ^ f - 1) = 1 → g ζ = ζ)
-    {y : PadicAlgCl p} (hy : y ∈ unramifiedExtension ℚ_[p] (PadicAlgCl p) f) : g y = y := by
-  have hsub : unramifiedExtension ℚ_[p] (PadicAlgCl p) f ≤
-      IntermediateField.fixedField (Subgroup.zpowers g) := by
-    rw [unramifiedExtension_eq_adjoin_setOf_pow_eq_one hf, Padic.natCard_residueField,
-      IntermediateField.adjoin_le_iff]
-    intro ζ hζ'
-    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_iff]
-    exact fun σ hσ ↦
-      Subgroup.zpowers_le (H := MulAction.stabilizer (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ζ) |>.mpr
-        (hζ ζ hζ') hσ
-  exact (IntermediateField.mem_fixedField_iff (Subgroup.zpowers g) _).mp (hsub hy) g
-    (Subgroup.mem_zpowers g)
-
-end Unramified
-
-section LocalField
-
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-
-/-- **Index identity `e * f = [G_p : G_K]`.** The product of the ramification index and residue
-degree of `K / ℚ_[p]` equals the index of `embeddingSubgroup ℚ_[p] K (PadicAlgCl p)` in `G_p`. -/
-theorem ramificationIndex_mul_inertiaDegree_eq_index :
-    ramificationIndex ℚ_[p] K * inertiaDegree ℚ_[p] K =
-      (TauCeti.embeddingSubgroup ℚ_[p] K (PadicAlgCl p)).index := by
-  rw [ramificationIndex_mul_inertiaDegree, TauCeti.index_embeddingSubgroup]
 
 /-- **Frobenius element for `p ^ f` in `G_K`.** There exists `g ∈ Gal(PadicAlgCl p / K)` that
 is a Frobenius element for `p ^ inertiaDegree ℚ_[p] K` on `𝒪[PadicAlgCl p]`. -/
@@ -121,9 +68,10 @@ theorem exists_isFrob_inertiaDegree :
     have hζ_one' : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1 := by rwa [hq]
     have hgζ : g • ζ = ζ ^ Nat.card 𝓀[K] :=
       liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one hm hζ_one'
-    have hne0 : (p ^ inertiaDegree ℚ_[p] K) ^ m - 1 ≠ 0 := fun h0 ↦
-      hp.out.not_dvd_pow_sub_one (mul_ne_zero hf hm) (by rw [pow_mul, h0]; exact dvd_zero p)
-    have hζ_le : ‖ζ‖ ≤ 1 := (TauCeti.norm_eq_one_of_pow_eq_one hne0 hζ_one).le
+    have hne0 : (p ^ inertiaDegree ℚ_[p] K) ^ m - 1 ≠ 0 := by
+      rw [← pow_mul]; exact hp.out.pow_sub_one_ne_zero (mul_ne_zero hf hm)
+    have hζ_le : ‖ζ‖ ≤ 1 :=
+      (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hne0, hζ_one⟩).norm_eq_one.le
     have hgx_sub : ‖g • x - g • ζ‖ < 1 := by
       rw [AlgEquiv.smul_def, AlgEquiv.smul_def, ← map_sub, ← AlgEquiv.smul_def]
       simpa only [IsIsometricSMul.norm_smul] using hsub_lt
@@ -133,7 +81,5 @@ theorem exists_isFrob_inertiaDegree :
         (g • x - g • ζ) + (ζ ^ Nat.card 𝓀[K] - x ^ Nat.card 𝓀[K]) := by rw [hgζ]; ring
     rw [← hq, htri]
     exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hgx_sub hpow_sub)
-
-end LocalField
 
 end TauCeti.PadicAlgCl

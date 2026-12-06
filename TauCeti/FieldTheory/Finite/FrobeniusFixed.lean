@@ -63,9 +63,6 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
   as equalities of units, the form in which a character of `Lˣ` consumes them, with
   `TauCeti.FiniteField.units_powMonoidHom_comp_powMonoidHom` the involution as an equality of
   monoid homomorphisms.
-* `TauCeti.FiniteField.exists_pow_sub_one_eq_one_of_isAlgebraic`: every nonzero element of an
-  algebraic field extension of `ZMod p` is a `((p ^ f) ^ m - 1)`-th root of unity for some
-  `m ≠ 0`.
 
 Mathlib has the easy direction (`FiniteField.pow_card`) but not the equivalence.
 `IsGalois.mem_range_algebraMap_iff_fixed` characterises the base field of a Galois extension by
@@ -418,30 +415,5 @@ theorem _root_.RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq_self {R L : T
   · exact ⟨1, by simpa only [pow_zero, map_one] using hz, by simp⟩
   obtain ⟨m, -, hm⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp hz
   exact ⟨(m : R), by simp [hm], by simp [star_natCast, hm, hz]⟩
-
-/-- Every nonzero element of an algebraic field extension `L / ZMod p` is a `((p ^ f) ^ m - 1)`-th
-root of unity for some `m ≠ 0`. -/
-theorem FiniteField.exists_pow_sub_one_eq_one_of_isAlgebraic {p : ℕ} [hp : Fact p.Prime]
-    {L : Type*} [Field L] [Algebra (ZMod p) L] [Algebra.IsAlgebraic (ZMod p) L] (f : ℕ)
-    {y : L} (hy : y ≠ 0) :
-    ∃ m : ℕ, m ≠ 0 ∧ y ^ ((p ^ f) ^ m - 1) = 1 := by
-  let E : IntermediateField (ZMod p) L := IntermediateField.adjoin (ZMod p) {y}
-  have : FiniteDimensional (ZMod p) E :=
-    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral y)
-  have : Finite E := Module.finite_of_finite (ZMod p)
-  let _ : Fintype E := Fintype.ofFinite E
-  set m := Module.finrank (ZMod p) E
-  have hm : m ≠ 0 := (Module.finrank_pos (R := ZMod p) (M := E)).ne'
-  have hcardE : Fintype.card E = p ^ m := by
-    rw [Fintype.card_eq_nat_card, Module.natCard_eq_pow_finrank (K := ZMod p) (V := E),
-      Nat.card_zmod]
-  let yE : E := ⟨y, IntermediateField.subset_adjoin _ _ rfl⟩
-  have hy_q : y ^ ((p ^ f) ^ m) = y := by
-    have hpow := congrArg Subtype.val (_root_.FiniteField.pow_card_pow f yE)
-    rw [hcardE, IntermediateField.coe_pow, ← pow_mul, mul_comm, pow_mul] at hpow
-    exact hpow
-  have hpos : 1 ≤ (p ^ f) ^ m := Nat.one_le_pow _ _ (pow_pos hp.out.pos f)
-  exact ⟨m, hm, mul_right_cancel₀ hy
-    (by rw [← pow_succ, Nat.sub_add_cancel hpos, one_mul]; exact hy_q)⟩
 
 end TauCeti
