@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The Macdonald integral and its Mellin transform
@@ -364,6 +365,14 @@ theorem differentiableOn_integral_exp_neg_mul_cosh_mul_cosh_Ioi (p : ℂ) :
 
 /-! ### The Laplace form -/
 
+/-- `2^{1 - w} = 2 · 2^{-w}`. -/
+private theorem two_cpow_one_sub (w : ℂ) : (2 : ℂ) ^ (1 - w) = 2 * 2 ^ (-w) := by
+  rw [sub_eq_add_neg, cpow_add _ _ two_ne_zero, cpow_one]
+
+/-- `√π ≠ 0` in `ℂ`. -/
+private theorem ofReal_sqrt_pi_ne_zero : (√π : ℂ) ≠ 0 :=
+  ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
+
 /-- The Poisson weight `r ↦ (r² - 1)^{a - 1/2}` on `(1, ∞)`, extended by zero, written as the
 Beta weight `y^{1/2 - a} (1 - y)^{a - 1/2}` on `(0, 1]` at `y = r^{-2}`. -/
 private noncomputable def poissonWeight (a : ℂ) (r : ℝ) : ℂ :=
@@ -373,8 +382,8 @@ private noncomputable def poissonWeight (a : ℂ) (r : ℝ) : ℂ :=
 private theorem measurable_poissonWeight (a : ℂ) : Measurable (poissonWeight a) :=
   (Measurable.indicator (by fun_prop) measurableSet_Ioc).comp (by fun_prop)
 
-/-- The Poisson weight `r ↦ (r² - 1)^{a - 1/2}` on `(1, ∞)`, written as the Beta weight
-`y^{1/2 - a} (1 - y)^{a - 1/2}` on `(0, 1]` at `y = r^{-2}`. -/
+/-- For `Re a > -1/2` and `Re (s/(-2) - (a - 1/2)) > 0`, the Mellin transform of the Poisson weight
+at `s` is `(1/2) B(s/(-2) - (a - 1/2), a + 1/2)`. -/
 private theorem hasMellin_poissonWeight {a s : ℂ} (ha : -(1 / 2) < a.re)
     (hs : 0 < (s / ((-2 : ℝ) : ℂ) - (a - 1 / 2)).re) :
     HasMellin (poissonWeight a) s
@@ -424,15 +433,12 @@ private theorem hasMellin_cpow_smul_laplace_poissonWeight {a t : ℂ} (ha : -(1 
   have hB := Gamma_mul_Gamma_eq_betaIntegral ht (by simp; linarith : 0 < (a + 1 / 2).re)
   rw [← add_assoc] at hB
   have hD := Gamma_mul_Gamma_add_half (t + a)
-  have h2 : (2 : ℂ) ^ (1 - 2 * (t + a)) = 2 * 2 ^ (-(2 * (t + a))) := by
-    rw [sub_eq_add_neg, cpow_add _ _ two_ne_zero, cpow_one]
-  have hpi : (√π : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
   rw [e, show (1 - 2 * (t + a)) / ((-2 : ℝ) : ℂ) - (a - 1 / 2) = t by push_cast; ring,
     show |(1 / 2 : ℝ)|⁻¹ = 2 by norm_num, real_smul, smul_eq_mul, div_mul_eq_mul_div,
-    div_eq_iff (mul_ne_zero two_ne_zero hpi)]
+    div_eq_iff (mul_ne_zero two_ne_zero ofReal_sqrt_pi_ne_zero)]
   push_cast
   linear_combination Gamma (t + a) * hB + betaIntegral t (a + 1 / 2) * hD +
-    betaIntegral t (a + 1 / 2) * Gamma (2 * (t + a)) * √π * h2
+    betaIntegral t (a + 1 / 2) * Gamma (2 * (t + a)) * √π * two_cpow_one_sub (2 * (t + a))
 
 
 /-- Against `e^{-b r}` with `b > 0`, the Poisson weight is integrable. -/
@@ -487,20 +493,19 @@ private theorem integral_cpow_mul_exp_neg_add_div_Ioi_eq_poissonWeight {a : ℂ}
       2 * √π / Gamma (a + 1 / 2) * ((c : ℂ) ^ a * ∫ r in Ioi (0 : ℝ),
         poissonWeight a r * (Real.exp (-(c ^ (1 / 2 : ℝ) * 2 * r)) : ℂ)) := by
   have hΓ : Gamma (a + 1 / 2) ≠ 0 := Gamma_ne_zero_of_re_pos (by simp; linarith)
-  have hpi : (√π : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
   have hQ (t : ℂ) (ht : t.re = 1) :=
     hasMellin_integral_cpow_mul_exp_neg_add_div_Ioi (a := a) (t := t) (by rw [ht]; norm_num)
       (by simp only [add_re, ht]; linarith)
+  have hP (t : ℂ) (ht : t.re = 1) := hasMellin_cpow_smul_laplace_poissonWeight ha (t := t)
+    (by rw [ht]; norm_num) (by simp only [add_re, ht]; linarith)
   have hR (t : ℂ) (ht : t.re = 1) :=
-    hasMellin_const_smul (hasMellin_cpow_smul_laplace_poissonWeight ha (t := t)
-      (by rw [ht]; norm_num) (by simp only [add_re, ht]; linarith)).1 (2 * √π / Gamma (a + 1 / 2))
-  have hmel (t : ℂ) (ht : t.re = 1) : _ := (hasMellin_cpow_smul_laplace_poissonWeight ha (t := t)
-      (by rw [ht]; norm_num) (by simp only [add_re, ht]; linarith)).2
+    hasMellin_const_smul (hP t ht).1 (2 * √π / Gamma (a + 1 / 2))
   have hae := MellinConvergent.ae_eq_of_mellin_eq_on_verticalLine (c := 1)
     (hQ 1 (by simp)).1 (hR 1 (by simp)).1 fun t (ht : t.re = 1) ↦ by
-      rw [(hQ t ht).2, (hR t ht).2, hmel t ht, smul_eq_mul, ← mul_assoc, div_mul_div_comm,
-        mul_comm (2 * (√π : ℂ)), div_self (mul_ne_zero hΓ (mul_ne_zero two_ne_zero hpi)), one_mul]
-  have hP : ContinuousOn (fun x : ℝ ↦ ∫ r in Ioi (0 : ℝ),
+      rw [(hQ t ht).2, (hR t ht).2, (hP t ht).2, smul_eq_mul, ← mul_assoc, div_mul_div_comm,
+        mul_comm (2 * (√π : ℂ)),
+        div_self (mul_ne_zero hΓ (mul_ne_zero two_ne_zero ofReal_sqrt_pi_ne_zero)), one_mul]
+  have hcP : ContinuousOn (fun x : ℝ ↦ ∫ r in Ioi (0 : ℝ),
       poissonWeight a r * (Real.exp (-(x ^ (1 / 2 : ℝ) * 2 * r)) : ℂ)) (Ioi 0) :=
     (continuousOn_laplace_poissonWeight ha).comp
       (fun x (hx : 0 < x) ↦ ((Real.continuousAt_rpow_const x _ (Or.inl hx.ne')).mul
@@ -511,7 +516,7 @@ private theorem integral_cpow_mul_exp_neg_add_div_Ioi_eq_poissonWeight {a : ℂ}
       (Ioi 0) :=
     fun x (hx : 0 < x) ↦ (continuousAt_const.mul
       ((continuousAt_ofReal_cpow_const x a (Or.inr hx.ne')).mul
-        ((hP x hx).continuousAt (Ioi_mem_nhds hx)))).continuousWithinAt
+        ((hcP x hx).continuousAt (Ioi_mem_nhds hx)))).continuousWithinAt
   simp only [smul_eq_mul] at hae
   exact Measure.eqOn_open_of_ae_eq hae isOpen_Ioi
     (continuousOn_integral_cpow_mul_exp_neg_add_div_Ioi a) hcont hc
@@ -527,11 +532,8 @@ private theorem poissonWeight_eq_indicator (a : ℂ) {r : ℝ} (hr : 0 < r) (hr1
     rw [poissonWeight, indicator_of_notMem (by simpa [hr2] using fun _ ↦ this),
       indicator_of_notMem (by simpa using h.le)]
   · have hy : (r ^ 2)⁻¹ ∈ Ioc (0 : ℝ) 1 := ⟨by positivity, inv_le_one_of_one_le₀ (by nlinarith)⟩
-    have harg : ((((r ^ 2)⁻¹ : ℝ) : ℂ)).arg ≠ π := by
-      rw [arg_ofReal_of_nonneg (by positivity)]
-      exact Real.pi_ne_zero.symm
     rw [poissonWeight, hr2, indicator_of_mem hy, indicator_of_mem (show r ∈ Ioi 1 from h),
-      cpow_neg, ← inv_cpow _ _ harg, ← ofReal_inv, inv_inv,
+      cpow_neg, ← inv_cpow_ofReal_nonneg (by positivity), ← ofReal_inv, inv_inv,
       show (1 : ℂ) - (((r ^ 2)⁻¹ : ℝ) : ℂ) = ((1 - (r ^ 2)⁻¹ : ℝ) : ℂ) by push_cast; ring,
       ← ofReal_mul_cpow (by positivity)]
     congr 1
@@ -567,30 +569,22 @@ private theorem integral_Ioi_one_eq_integral_two_add {α : ℂ} {ζ : ℝ} (hζ 
     ∫ r in Ioi (1 : ℝ), (Real.exp (-(ζ * r)) : ℂ) * ((r ^ 2 - 1 : ℝ) : ℂ) ^ α =
       (ζ : ℂ) ^ (-α) * (ζ : ℂ)⁻¹ * Real.exp (-ζ) * ∫ t in Ioi (0 : ℝ),
         (Real.exp (-t) : ℂ) * (t : ℂ) ^ α * (2 + (t : ℂ) / ζ) ^ α := by
-  set g : ℝ → ℂ := fun r ↦ (Real.exp (-(ζ * r)) : ℂ) * ((r ^ 2 - 1 : ℝ) : ℂ) ^ α
-  have htr := (measurePreserving_add_right volume (1 : ℝ)).setIntegral_preimage_emb
-    (measurableEmbedding_addRight 1) g (Ioi 1)
-  rw [preimage_add_const_Ioi, sub_self] at htr
-  have hsc := integral_comp_mul_left_Ioi (fun u ↦ g (u + 1)) 0 (inv_pos.mpr hζ)
-  rw [mul_zero, inv_inv] at hsc
-  have key : ∫ x in Ioi (0 : ℝ), g (x + 1) = ζ⁻¹ • ∫ x in Ioi (0 : ℝ), g (ζ⁻¹ * x + 1) := by
-    rw [hsc, smul_smul, inv_mul_cancel₀ hζ.ne', one_smul]
-  rw [← htr, key, ← integral_smul, ← integral_const_mul]
+  have h := TauCeti.integral_comp_add_mul_left_Ioi'
+    (fun r : ℝ ↦ (Real.exp (-(ζ * r)) : ℂ) * ((r ^ 2 - 1 : ℝ) : ℂ) ^ α) 0 1 (inv_pos.mpr hζ)
+  rw [mul_zero, add_zero] at h
+  rw [← h, ← integral_smul, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  have harg : ((ζ : ℂ)).arg ≠ π := by
-    rw [arg_ofReal_of_nonneg hζ.le]
-    exact Real.pi_ne_zero.symm
-  have he : Real.exp (-(ζ * (ζ⁻¹ * t + 1))) = Real.exp (-t) * Real.exp (-ζ) := by
+  have he : Real.exp (-(ζ * (1 + ζ⁻¹ * t))) = Real.exp (-t) * Real.exp (-ζ) := by
     rw [← Real.exp_add]
     congr 1
     field_simp
     ring
-  have hsq : (ζ⁻¹ * t + 1) ^ 2 - 1 = ζ⁻¹ * t * (2 + t / ζ) := by
+  have hsq : (1 + ζ⁻¹ * t) ^ 2 - 1 = ζ⁻¹ * (t * (2 + t / ζ)) := by
     field_simp
     ring
-  simp only [g, he, hsq]
-  rw [ofReal_mul (ζ⁻¹ * t), ofReal_mul_cpow (by positivity), ofReal_mul ζ⁻¹, ofReal_mul_cpow
-    (by positivity), ofReal_inv, inv_cpow _ _ harg, ← cpow_neg, Complex.real_smul, ofReal_inv]
+  rw [he, hsq, real_smul]
+  simp only [ofReal_mul, ofReal_mul_cpow (inv_pos.mpr hζ).le, ofReal_mul_cpow ht.le]
+  simp only [ofReal_inv, inv_cpow_ofReal_nonneg hζ.le, cpow_neg]
   push_cast
   ring
 
@@ -627,10 +621,8 @@ theorem integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add {a : ℂ}
         ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1 / 2) *
           (2 + (t : ℂ) / ζ) ^ (a - 1 / 2) := by
   have h := cpow_mul_cpow_mul_inv (a := a) hζ
-  have h1 : (2 : ℂ) ^ (1 - 2 * a) = 2 * 2 ^ (-(2 * a)) := by
-    rw [sub_eq_add_neg, cpow_add _ _ two_ne_zero, cpow_one]
   rw [integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_Ioi_one ha hζ,
-    integral_Ioi_one_eq_integral_two_add hζ, h1]
+    integral_Ioi_one_eq_integral_two_add hζ, two_cpow_one_sub]
   linear_combination (2 * √π / Gamma (a + 1 / 2) * Real.exp (-ζ) * ∫ t in Ioi (0 : ℝ),
     (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1 / 2) * (2 + (t : ℂ) / ζ) ^ (a - 1 / 2)) * h
 

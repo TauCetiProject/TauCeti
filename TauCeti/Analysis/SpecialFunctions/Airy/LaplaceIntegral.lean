@@ -53,28 +53,6 @@ open Complex hiding exp continuous_exp
 
 namespace TauCeti
 
-/-- For `w` in the slit plane and `t ≥ 0`, `2 + t/w` lies in the slit plane. -/
-private theorem two_add_div_mem_slitPlane {w : ℂ} (hw : w ∈ slitPlane) {t : ℝ} (ht : 0 ≤ t) :
-    2 + (t : ℂ) / w ∈ slitPlane := by
-  have h := ofReal_add_mem_slitPlane_of_mem_union (z := (t : ℂ) / w) (t := 2) ?_ two_pos
-  · simpa using h
-  rcases ht.eq_or_lt with rfl | ht
-  · simp
-  left
-  have hw0 : w ≠ 0 := slitPlane_ne_zero hw
-  have h : (t : ℂ) / w = ((t / normSq w : ℝ) : ℂ) * (starRingEnd ℂ) w := by
-    rw [div_eq_mul_inv, inv_def]
-    push_cast
-    ring
-  rw [h]
-  exact ofReal_mul_mem_slitPlane (div_pos ht (normSq_pos.mpr hw0)) (conj_mem_slitPlane.mpr hw)
-
-/-- For `w` in the slit plane and `t > 0`, `|arg (t/w)| = |arg w|`. -/
-private theorem abs_arg_ofReal_div {w : ℂ} (hw : w ∈ slitPlane) {t : ℝ} (ht : 0 < t) :
-    |((t : ℂ) / w).arg| = |w.arg| := by
-  rw [div_eq_mul_inv, arg_ofReal_mul ht, arg_inv]
-  simp [slitPlane_arg_ne_pi hw]
-
 /-- The Laplace integral `w ↦ ∫₀^∞ e^{-t} t^{-1/6} (2 + t/w)^{-1/6} dt` is holomorphic on the slit
 plane. Near a point `w₀` of the slit plane, `|arg (t/w)| = |arg w|` stays below some `π - δ`, so
 `|2 + t/w| ≥ 2 sin (δ/2)` and the integrand is dominated by a multiple of `e^{-t} t^{-1/6}`. -/
@@ -82,13 +60,15 @@ private theorem analyticOnNhd_integral_two_add_div :
     AnalyticOnNhd ℂ (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ),
       (Real.exp (-t) : ℂ) * (t : ℂ) ^ (-(1 / 6) : ℂ) * (2 + t / w) ^ (-(1 / 6) : ℂ)) slitPlane := by
   have hc : (-(1 / 6) : ℂ) = ((-(1 / 6) : ℝ) : ℂ) := by push_cast; ring
+  have hmem {w : ℂ} (hw : w ∈ slitPlane) {t : ℝ} (ht : 0 ≤ t) : 2 + (t : ℂ) / w ∈ slitPlane := by
+    exact_mod_cast ofReal_add_ofReal_div_mem_slitPlane two_pos ht hw
   refine analyticOnNhd_integral_of_dominated isOpen_slitPlane
     (fun w hw ↦ ContinuousOn.aestronglyMeasurable (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi)
     (fun w₀ hw₀ ↦ ?_) ?_
   · exact ((by fun_prop : Continuous fun t : ℝ ↦ (Real.exp (-t) : ℂ)).continuousAt.mul
       ((continuousAt_ofReal_cpow_const t _ (Or.inr ht.ne')))).mul
       ((continuousAt_const.add (continuous_ofReal.continuousAt.div_const w)).cpow
-        continuousAt_const (two_add_div_mem_slitPlane hw ht.le)) |>.continuousWithinAt
+        continuousAt_const (hmem hw ht.le)) |>.continuousWithinAt
   · have harg₀ := abs_arg_lt_pi_of_mem_slitPlane hw₀
     set δ := (π - |arg w₀|) / 2 with hδ
     have hδ0 : 0 < δ := by linarith
@@ -115,7 +95,7 @@ private theorem analyticOnNhd_integral_two_add_div :
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w hw
     exact ((differentiableAt_const _).mul (((differentiableAt_const _).add
       ((differentiableAt_const _).div differentiableAt_id (slitPlane_ne_zero hw))).cpow_const
-        (two_add_div_mem_slitPlane hw ht.le))).differentiableWithinAt
+        (hmem hw ht.le))).differentiableWithinAt
 
 /-- For `z ≠ 0` with `|arg z| < 2π/3`, `(2/3) z^{3/2}` lies in the slit plane. -/
 private theorem two_thirds_mul_cpow_mem_slitPlane {z : ℂ} (hz : z ≠ 0)
