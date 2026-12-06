@@ -186,14 +186,10 @@ private theorem hasWeakLineDerivOn_inner_convolution [CompleteSpace V] [Complete
     φ.hasCompactSupport_normed (hsupp t ht)
   have hsplit : (φ.normed volume ⋆[lsmul ℝ ℝ, volume] fun s ↦ D' s + ι.gelfandDual (G s)) t =
       (φ.normed volume ⋆[lsmul ℝ ℝ, volume] D') t +
-        ι.gelfandDual ((φ.normed volume ⋆[lsmul ℝ ℝ, volume] G) t) := by
-    have hjG : LocallyIntegrable fun s ↦ ι.gelfandDual (G s) :=
-      fun x ↦ ι.gelfandDual.integrableAtFilter_comp (hG x)
-    rw [← ι.gelfandDual.convolution_lsmul_comp_comm
-      (φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hG t)]
-    simpa only [Pi.add_def] using ConvolutionExistsAt.distrib_add
+        ι.gelfandDual ((φ.normed volume ⋆[lsmul ℝ ℝ, volume] G) t) :=
+    ι.gelfandDual.convolution_lsmul_add_comp_comm
       (φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hD' t)
-      (φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hjG t)
+      (φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hG t)
   have hkey := congrArg (fun L : StrongDual ℝ V ↦ L (u t)) (hsplit.symm.trans hconv)
   simp only [add_apply, gelfandDual_apply, comp_apply] at hkey
   simp only [hder, apply_apply, add_apply, gelfandDual_apply]

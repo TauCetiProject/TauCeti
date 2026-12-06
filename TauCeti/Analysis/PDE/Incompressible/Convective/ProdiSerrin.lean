@@ -84,9 +84,8 @@ in any real inner product space,
   in `(H¹_σ)*`.
 * `TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp_of_memLp`: in the Prodi–Serrin class,
   `B(u, u) ∈ L²((H¹_σ)*)`.
-* `TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_self_apply_le`,
-  `TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_le_add` and
-  `MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_weakFDerivL_rpow`: the bounds used for
+* `TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_self_apply_le` and
+  `TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_le_add`: the bounds used for
   weak–strong uniqueness, in `TauCeti/Analysis/PDE/Incompressible/WeakStrongUniqueness.lean`.
 
 ## References
@@ -115,19 +114,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The Prodi–Serrin exponents: if `d < r` and `2 / q + d / r = 1`, then `0 ≤ d / r < 1` and
 `2 ≤ q`. -/
-theorem div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin {d : ℕ} {r : ℝ≥0∞} {q : ℝ≥0}
-    (hr : (d : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + d / r.toReal = 1) :
+theorem div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin {d : ℕ} {r : ℝ≥0∞} {q : ℝ}
+    (hr : (d : ℝ≥0∞) < r) (hqr : 2 / q + d / r.toReal = 1) :
     0 ≤ (d : ℝ) / r.toReal ∧ (d : ℝ) / r.toReal < 1 ∧ (2 : ℝ) ≤ q := by
   have hθ1 : (d : ℝ) / r.toReal < 1 := by
     simpa [div_eq_mul_inv] using
       (ENNReal.natCast_lt_natCast_mul_iff (k := 1) (bot_le.trans_lt hr).ne').1 (by simpa using hr)
-  have hq : (q : ℝ) ≠ 0 := by
-    rintro h
-    rw [h, div_zero, zero_add] at hqr
-    exact hθ1.ne hqr
-  have hq0 : 0 < (q : ℝ) := lt_of_le_of_ne q.coe_nonneg (Ne.symm hq)
   have hθ0 : 0 ≤ (d : ℝ) / r.toReal := by positivity
+  have hq0 : 0 < q := (div_pos_iff_of_pos_left two_pos).1 (by linarith)
   exact ⟨hθ0, hθ1, (div_le_one hq0).1 (by linarith)⟩
+
+/-- The Prodi–Serrin exponent `q` with `2 / q + d / r = 1` and `d < r` is nonzero. -/
+theorem ne_zero_of_prodiSerrin {d : ℕ} {r : ℝ≥0∞} {q : ℝ} (hr : (d : ℝ≥0∞) < r)
+    (hqr : 2 / q + d / r.toReal = 1) : q ≠ 0 :=
+  (zero_lt_two.trans_le (div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr).2.2).ne'
 
 variable (hd : finrank ℝ E ∈ Icc 2 4)
   (w v : WeakDerivStep volume ⊤ 2
@@ -291,15 +291,12 @@ theorem exists_norm_convectiveForm_apply_le_add_of_isSolenoidalOn {p : ℝ≥0�
           ‖WeakDerivStep.prev _ w‖ ^ 2 := by
   obtain ⟨K, hK⟩ := exists_norm_convectiveForm_apply_le_of_isSolenoidalOn hd hdp.le
     ((Nat.ofNat_le_cast.2 hd.1).trans_lt hdp)
+  obtain ⟨hθ0, hθ1, -⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hdp hq
+  have hq0 := ne_zero_of_prodiSerrin hdp hq
   set θ : ℝ := finrank ℝ E / p.toReal
-  have hθ0 : 0 ≤ θ := by positivity
-  have hθ1 : θ < 1 := by
-    simpa [θ, div_eq_mul_inv] using
-      (ENNReal.natCast_lt_natCast_mul_iff (k := 1) (bot_le.trans_lt hdp).ne').1 (by simpa using hdp)
   have hθ1' : 1 - θ ≠ 0 := by linarith
   have hθ1'' : 1 + θ ≠ 0 := by linarith
   have hqeq : q = 2 / (1 - θ) := by
-    have hq0 : q ≠ 0 := by rintro rfl; simp at hq; linarith
     field_simp at hq ⊢
     linarith
   have hq2 : (1 - θ) * q = 2 := by rw [hqeq]; field_simp
@@ -457,9 +454,9 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
     {v : α → Lp E r (volume : Measure E)} (hv : MemLp v q ν)
     (huv : ∀ᵐ t ∂ν, ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] v t) :
     MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) 2 ν := by
-  obtain ⟨hθ, hθ1, hq2⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr
+  obtain ⟨hθ, hθ1, -⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr
   set θ : ℝ := finrank ℝ E / r.toReal
-  have hq : (q : ℝ) ≠ 0 := (zero_lt_two.trans_le hq2).ne'
+  have hq := ne_zero_of_prodiSerrin hr hqr
   -- Hölder's inequality in time: `‖v‖ ∈ L^q` and `‖∇u‖ ^ θ ∈ L^{2 / θ}`, and
   -- `1 / q + θ / 2 = 1 / 2` since `2 / q + θ = 1`.
   have hT : ENNReal.HolderTriple q (2 / ENNReal.ofReal θ) 2 :=
@@ -482,31 +479,6 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
       ≤ K * ‖v t‖ * lpNorm (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν ^
         (1 - θ) * ‖weakFDerivL E 2 volume (u t)‖ ^ θ := by gcongr
     _ = _ := by ring
-
-/-- For `0 ≤ θ ≤ 1`, the function `K ‖u‖₂^{1 - θ} ‖∇u‖₂^{1 + θ}` lies in `L^{2 / (1 + θ)}` for a
-family `u` in `H¹_σ(E)` in `L^∞(L²)` with gradients in `L²(L²)`. This is the factor that controls
-`B(u, u)` against a field in `Lʳ` in
-`TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_self_apply_le`. -/
-theorem _root_.MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_weakFDerivL_rpow
-    (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν)
-    (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν) (K : ℝ) {θ : ℝ} (hθ0 : 0 ≤ θ)
-    (hθ1 : θ ≤ 1) :
-    MemLp (fun t ↦ K * ‖toLpL E 2 volume (u t)‖ ^ (1 - θ) *
-      ‖weakFDerivL E 2 volume (u t)‖ ^ (1 + θ)) (2 / ENNReal.ofReal (1 + θ)) ν := by
-  have hg := hU.norm_rpow_div (ENNReal.ofReal (1 + θ))
-  rw [ENNReal.toReal_ofReal (by linarith)] at hg
-  refine hg.of_le_mul (c := |K| * lpNorm (fun t ↦ (toLpL E 2 volume (u t) :
-      Lp E 2 (volume : Measure E))) ∞ ν ^ (1 - θ)) ?_ ?_
-  · exact (aestronglyMeasurable_const.mul ((continuous_norm.rpow_const
-      fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable hu2.aestronglyMeasurable)).mul
-      ((continuous_norm.rpow_const fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable
-        hU.aestronglyMeasurable)
-  · filter_upwards [ae_le_lpNorm_exponent_top hu2] with t hM
-    rw [Submodule.norm_coe] at hM
-    simp only [norm_mul, Real.norm_eq_abs,
-      abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow (norm_nonneg _) hM (by linarith)) (abs_nonneg K)) (by positivity)
 
 end SolenoidalW1p
 

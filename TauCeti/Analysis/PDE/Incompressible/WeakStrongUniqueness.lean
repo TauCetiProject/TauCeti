@@ -115,6 +115,12 @@ private def sameField (r : ℝ≥0∞) :
       Lp.coeFn_smul c z.2, hz] with x h₁ h₂ h₃
     rw [h₁, h₂, Pi.smul_apply, Pi.smul_apply, h₃]
 
+@[simp]
+private theorem mem_sameField {r : ℝ≥0∞}
+    {z : SolenoidalW1p E 2 (volume : Measure E) × Lp E r (volume : Measure E)} :
+    z ∈ sameField E r ↔ ⇑(toLpL E 2 volume z.1 : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑z.2 :=
+  Iff.rfl
+
 end SameField
 
 /-! ### The cross term -/
@@ -158,11 +164,9 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
         (fun t ↦ ⟪toLpL E 2 volume (u t - v t), toLpL E 2 volume (v t)⟫_ℝ)
         (fun t ↦ crossDeriv hd ν (u t) (v t) (f t)) 1 ∧
       IntegrableOn (fun t ↦ crossDeriv hd ν (u t) (v t) (f t)) (Ioo a b) := by
-  obtain ⟨hθ0, hθ1, hq2⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr
+  obtain ⟨hθ0, hθ1, -⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr
   set θ : ℝ := finrank ℝ E / r.toReal
-  have hq : q ≠ 0 := by
-    rintro rfl
-    norm_num at hq2
+  have hq : q ≠ 0 := by exact_mod_cast ne_zero_of_prodiSerrin hr hqr
   have := ENNReal.HolderTriple.two_div_one_add_of_two_div_add_eq_one hq hθ0 hqr
   obtain ⟨K, hK⟩ := exists_norm_convectiveFormL_apply_self_apply_le hd hr
   -- The weak derivative of `u - v` in the dual of `H¹_σ`: the forces cancel.
@@ -182,15 +186,17 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
   have hd₁ := ((ν • gradientForm (volume : Measure E)).comp_memLp' hzL).neg.add hBv
   have hd₂ := ((ν • gradientForm (volume : Measure E)).comp_memLp' hv.memLp).neg.sub hBv
   have hg := (solenoidalProjection (volume : Measure E)).integrable_comp hf
-  have hκ := hu.memLp_top.const_mul_norm_rpow_mul_norm_weakFDerivL_rpow
+  have hκ := hu.memLp_top.const_mul_norm_rpow_mul_norm_rpow
     ((weakFDerivL E 2 (volume : Measure E)).comp_memLp' hu.memLp) K hθ0 hθ1.le
-  have hvw' : ∀ᵐ t ∂volume.restrict (Ioo a b), (v t, w t) ∈ sameField E r := hvw
+  simp only [Submodule.norm_coe] at hκ
+  have hvw' : ∀ᵐ t ∂volume.restrict (Ioo a b), (v t, w t) ∈ sameField E r :=
+    hvw.mono fun t ht ↦ mem_sameField.2 ht
   have hk : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ z ∈ sameField E r,
       ‖(-convectiveFormL hd (u t) (u t)) z.1‖ ≤ K * ‖toLpL E 2 volume (u t)‖ ^ (1 - θ) *
         ‖weakFDerivL E 2 volume (u t)‖ ^ (1 + θ) * ‖z.2‖ :=
     .of_forall fun t z hz ↦ by
       rw [neg_apply, norm_neg]
-      exact hK (u t) z.1 z.2 hz
+      exact hK (u t) z.1 z.2 (mem_sameField.1 hz)
   have hkm : AEStronglyMeasurable (fun t ↦ -convectiveFormL hd (u t) (u t))
       (volume.restrict (Ioo a b)) :=
     ((convectiveFormL hd).aestronglyMeasurable_comp₂ hu.memLp.aestronglyMeasurable
@@ -426,8 +432,7 @@ theorem exists_ae_norm_sub_sq_le_mul_exp_of_memLp (hd : finrank ℝ E ∈ Icc 2 
   rcases le_or_gt b a with hba | hab
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
     exact absurd (ht.1.trans ht.2) (not_lt.2 hba)
-  obtain ⟨-, -, hq2⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr
-  have hq : (q : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 fun h ↦ by norm_num [h] at hq2
+  have hq : (q : ℝ≥0∞) ≠ 0 := by exact_mod_cast ne_zero_of_prodiSerrin hr hqr
   -- The rate `β = 2C ν^{1-q} ‖w‖^q` is integrable, and `‖u - v‖²` is essentially bounded.
   have hβ : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ)) (Icc a b) := by
     rw [integrableOn_Icc_iff_integrableOn_Ioo]
