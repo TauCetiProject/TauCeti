@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
@@ -48,10 +47,8 @@ homomorphisms `AMax.theta : A_max →+* A` and `BMaxPlus.theta : B⁺_max →+* 
   `TauCeti.Perfectoid.AMax.algebraMap_xiDivP`, `TauCeti.Perfectoid.AMax.natCast_mul_xiDivP`,
   `TauCeti.Perfectoid.AMax.instIsAdicComplete`, `TauCeti.Perfectoid.AMax.isSMulRegular_natCast`:
   the `p`-adic completion `A_max`, its completeness, and its `p`-torsion-freeness.
-* `TauCeti.Perfectoid.AMax.liftPre`, `TauCeti.Perfectoid.AMax.liftPre_algebraMap`,
-  `TauCeti.Perfectoid.AMax.liftPre_algebraMap_witt`, `TauCeti.Perfectoid.AMax.liftPre_xiDivP`,
-  `TauCeti.Perfectoid.AMax.ringHom_ext`: lifting ring homomorphisms from `AMaxPre p ε` to `A_max`
-  and uniqueness into `p`-adically separated targets.
+* `TauCeti.Perfectoid.AMax.ringHom_ext`: uniqueness of ring homomorphisms out of `A_max` into
+  `p`-adically separated targets.
 * `TauCeti.Perfectoid.AMax.frobenius`, `TauCeti.Perfectoid.AMax.frobenius_algebraMap_pre`,
   `TauCeti.Perfectoid.AMax.frobenius_algebraMap`,
   `TauCeti.Perfectoid.AMax.natCast_mul_frobenius_xiDivP`,
@@ -74,6 +71,13 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` (`New.Period.Amax`, `New.Period.Amax.xiDivP`,
 `New.Period.BPlus`, `New.Period.Amax.exists_lift`, `New.Period.thetaAmax`),
 generalized from `O_C♭` to an arbitrary perfect ring `S` of characteristic `p`.
+
+## References
+
+* Pierre Colmez, *Espaces de Banach de dimension finie*, J. Inst. Math. Jussieu 1 (2002),
+  331–439, §§4–5 (construction of the period rings `A_max` and `B⁺_max`).
+* Laurent Berger, *Représentations modulaires de `GL₂(ℚ_p)` et représentations galoisiennes de
+  dimension 2*, Astérisque 330 (2010), 263–279 (explicit blowup presentation of `A_max`).
 -/
 
 public section
@@ -256,46 +260,9 @@ theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMax p ε) (p : AMax p �
     (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr (AMaxPre.isSMulRegular_natCast p ε)
   simpa only [map_natCast] using h.adicCompletion.left.isSMulRegular
 
-/-- Lift any ring homomorphism `φ : AMaxPre p ε →+* R` into a `p`-adically complete ring `R`
-to `AMax p ε →+* R`. -/
-noncomputable def liftPre (ε : S) {R : Type*} [CommRing R]
-    [IsAdicComplete (Ideal.span {(p : R)}) R] (φ : AMaxPre p ε →+* R) : AMax p ε →+* R := by
-  letI : Algebra ℤ (AMaxPre p ε) := Ring.toIntAlgebra _
-  letI : Algebra ℤ R := Ring.toIntAlgebra _
-  let e := AdicCompletion.ofAlgEquiv (Ideal.span {(p : R)})
-  exact e.symm.toAlgHom.toRingHom.comp
-    (AdicCompletion.mapₐ φ.toIntAlgHom
-      (by
-        rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.toIntAlgHom_apply,
-          map_natCast]
-        exact Ideal.subset_span rfl)).toRingHom
-
-@[simp]
-theorem liftPre_algebraMap (ε : S) {R : Type*} [CommRing R]
-    [IsAdicComplete (Ideal.span {(p : R)}) R] (φ : AMaxPre p ε →+* R) (a : AMaxPre p ε) :
-    liftPre p ε φ (algebraMap (AMaxPre p ε) (AMax p ε) a) = φ a := by
-  let : Algebra ℤ (AMaxPre p ε) := Ring.toIntAlgebra _
-  let : Algebra ℤ R := Ring.toIntAlgebra _
-  simp only [liftPre, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    AlgEquiv.coe_toAlgHom, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply]
-  rw [AdicCompletion.mapₐ_of, AdicCompletion.ofAlgEquiv_symm_of, RingHom.toIntAlgHom_apply]
-
-@[simp]
-theorem liftPre_algebraMap_witt (ε : S) {R : Type*} [CommRing R]
-    [IsAdicComplete (Ideal.span {(p : R)}) R] (φ : AMaxPre p ε →+* R) (a : WittVector p S) :
-    liftPre p ε φ (algebraMap (WittVector p S) (AMax p ε) a) =
-      φ (algebraMap (WittVector p S) (AMaxPre p ε) a) := by
-  rw [IsScalarTower.algebraMap_apply (WittVector p S) (AMaxPre p ε) (AMax p ε)]
-  exact liftPre_algebraMap p ε φ _
-
-@[simp]
-theorem liftPre_xiDivP (ε : S) {R : Type*} [CommRing R]
-    [IsAdicComplete (Ideal.span {(p : R)}) R] (φ : AMaxPre p ε →+* R) :
-    liftPre p ε φ (xiDivP p ε) = φ (AMaxPre.xiDivP p ε) :=
-  liftPre_algebraMap p ε φ _
-
 /-- Uniqueness of ring homomorphisms out of `A_max` into a `p`-adically separated target:
 two homomorphisms agreeing on `W(S)` and on `ξ / p` are equal. -/
+@[ext]
 theorem ringHom_ext (ε : S) {R : Type*} [CommRing R]
     [IsHausdorff (Ideal.span {(p : R)}) R] {g₁ g₂ : AMax p ε →+* R}
     (hW : ∀ a, g₁ (algebraMap (WittVector p S) (AMax p ε) a) =
@@ -328,14 +295,18 @@ theorem ringHom_ext (ε : S) {R : Type*} [CommRing R]
 /-- The canonical Frobenius endomorphism on `A_max`, induced by `AMaxPre.frobenius` on
 `p`-adic completions. -/
 noncomputable def frobenius (ε : S) : AMax p ε →+* AMax p ε :=
-  liftPre p ε ((algebraMap (AMaxPre p ε) (AMax p ε)).comp (AMaxPre.frobenius p ε))
+  AdicCompletion.liftOfComplete (J := Ideal.span {(p : AMax p ε)})
+    ((algebraMap (AMaxPre p ε) (AMax p ε)).comp (AMaxPre.frobenius p ε))
+    (by
+      rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, map_natCast]
+      exact Ideal.subset_span rfl)
 
 /-- `AMax.frobenius` extends `AMaxPre.frobenius` along `algebraMap (AMaxPre p ε) (AMax p ε)`. -/
 @[simp]
 theorem frobenius_algebraMap_pre (ε : S) (x : AMaxPre p ε) :
     frobenius p ε (algebraMap (AMaxPre p ε) (AMax p ε) x) =
       algebraMap (AMaxPre p ε) (AMax p ε) (AMaxPre.frobenius p ε x) :=
-  liftPre_algebraMap p ε _ x
+  AdicCompletion.liftOfComplete_algebraMap _ _ x
 
 @[simp]
 theorem frobenius_algebraMap (ε : S) (a : WittVector p S) :
@@ -366,8 +337,11 @@ noncomputable def lift (ε : S)
     (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε))
     {R : Type*} [CommRing R] [IsAdicComplete (Ideal.span {(p : R)}) R]
     (f : WittVector p S →+* R) (x : R) (hx : f (xi p ε) = (p : R) * x) : AMax p ε →+* R :=
-  liftPre p ε
+  AdicCompletion.liftOfComplete (J := Ideal.span {(p : R)})
     ((AdjoinRoot.lift f x (by simp [hx])).comp (AMaxPre.adjoinRootEquiv p ε hξ).symm.toRingHom)
+    (by
+      rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, map_natCast]
+      exact Ideal.subset_span rfl)
 
 /-- `AMax.lift` restricts to `f` on `W(S)`. -/
 @[simp]
@@ -376,6 +350,7 @@ theorem lift_algebraMap (ε : S)
     {R : Type*} [CommRing R] [IsAdicComplete (Ideal.span {(p : R)}) R]
     (f : WittVector p S →+* R) (x : R) (hx : f (xi p ε) = (p : R) * x) (a : WittVector p S) :
     lift p ε hξ f x hx (algebraMap (WittVector p S) (AMax p ε) a) = f a := by
+  rw [IsScalarTower.algebraMap_apply (WittVector p S) (AMaxPre p ε) (AMax p ε)]
   simp [lift, (AMaxPre.adjoinRootEquiv p ε hξ).symm.commutes a]
 
 /-- `AMax.lift` sends `ξ / p` to `x`. -/
@@ -385,7 +360,8 @@ theorem lift_xiDivP (ε : S)
     {R : Type*} [CommRing R] [IsAdicComplete (Ideal.span {(p : R)}) R]
     (f : WittVector p S →+* R) (x : R) (hx : f (xi p ε) = (p : R) * x) :
     lift p ε hξ f x hx (xiDivP p ε) = x := by
-  simp [lift]
+  rw [← algebraMap_xiDivP, lift, AdicCompletion.liftOfComplete_algebraMap]
+  simp
 
 /-- Fontaine's homomorphism `θ : A_max → A` for a `p`-adically complete ring `A` with `θ(ξ) = 0`,
 extending `WittVector.fontaineTheta A p` with `ξ / p ↦ 0` when `ξ` is regular modulo `p`. -/
