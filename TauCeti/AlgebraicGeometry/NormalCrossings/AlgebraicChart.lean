@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Existence
 
 /-!
@@ -72,7 +74,8 @@ theorem IsStrictNormalCrossings.exists_algebraicChart {D : X.IdealSheafData}
   have : IsScalarTower k A L := isScalarTower_base_section_stalk k X ⟨x, hxU₀⟩
   let q := (hU₀.primeIdealOf ⟨x, hxU₀⟩).asIdeal
   have : IsLocalization.AtPrime L q := hU₀.isLocalization_stalk ⟨x, hxU₀⟩
-  have : Algebra.Smooth k A := TauCeti.AlgebraicGeometry.smooth_sections_of_smooth k X U
+  have : Algebra.Smooth k A := RingHom.smooth_algebraMap.mp
+    (TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property)
   have : Algebra.FormallySmooth k L := by
     have : Algebra.FormallyEtale A L := .of_isLocalization q.primeCompl
     exact .comp k A L
