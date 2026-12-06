@@ -63,7 +63,7 @@ public section
 
 namespace TauCeti
 
-open Complex Metric Set Filter Topology
+open _root_.Complex Metric Set Filter Topology
 open scoped Real
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → E} {z₀ : ℂ}

@@ -264,12 +264,6 @@ theorem exists_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
     obtain ⟨hai, hzi⟩ := ne_zero_and_ne_of_pos_movingEndCoord_some h
     exact ⟨_, by simp [movingEndCoord_some], realChart_add_mul_cylindricalEndLift_endCoord hai hzi⟩
 
-/-- A set contained in the punctured plane omits every input center in real coordinates. -/
-theorem equivRealProdCLM_notMem_of_subset {s : Set (ℝ × ℝ)}
-    (hs : s ⊆ {z | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) (i : ι) :
-    Complex.equivRealProdCLM (c i) ∉ s :=
-  fun hi ↦ mem_ofPred.mp (hs hi) i (Complex.equivRealProdCLM.symm_apply_apply _)
-
 /-! ### Integrability of energy densities on the ends -/
 
 section Integrability

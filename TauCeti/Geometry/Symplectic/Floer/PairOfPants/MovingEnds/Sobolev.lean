@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
@@ -399,7 +400,7 @@ private theorem lintegral_ends_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
     rw [ENNReal.ofReal_mul (hM0 i)]
     gcongr
     exact setLIntegral_Ioi_prod_Ico_le (integrableOn_sobolevDensity_comp_realChart_of_movingEnds hξ
-      i (equivRealProdCLM_notMem_of_subset hξU i) T)
+      i (Complex.equivRealProdCLM_notMem_of_subset hξU i) T)
       fun ζ ↦ sobolevDensity_nonneg _ ζ
   · refine (lintegral_image_positiveEndChart_inf_le hc measurableSet_Ioi
       (fun s hs ↦ by linarith [mem_Ioi.1 hs]) fun ζ _ ↦ hd _).trans ?_

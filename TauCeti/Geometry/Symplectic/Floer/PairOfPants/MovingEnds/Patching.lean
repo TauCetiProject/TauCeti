@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.InteriorEstimate
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
@@ -403,7 +404,7 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
     | some i =>
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ i
-        (equivRealProdCLM_notMem_of_subset hθU i) 2
+        (Complex.equivRealProdCLM_notMem_of_subset hθU i) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 
@@ -541,7 +542,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
         (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ i
-        (equivRealProdCLM_notMem_of_subset hθU i) 2
+        (Complex.equivRealProdCLM_notMem_of_subset hθU i) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 
