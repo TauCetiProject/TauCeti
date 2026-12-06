@@ -16,6 +16,7 @@ import TauCeti.Data.Finsupp.Weight
 # Dimension of homogeneous and bounded-degree polynomials
 
 The monomial basis of a homogeneous component is indexed by exponent vectors of its degree.
+In degree one, `MvPolynomial.homogeneousSubmoduleOneBasis` indexes the basis by the variables.
 For two variables this gives dimension `w + 1`, used for the scalar-matrix trace on binary forms.
 Changing the coefficients along a ring homomorphism, `TauCeti.mapHomogeneousSubmodule`, is
 semilinear and sends this basis to the monomial basis over the new ring.
@@ -152,3 +153,32 @@ theorem finrank_homogeneousSubmodule_fin_two (R : Type*) [CommSemiring R]
   rw [finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin, Nat.multichoose_two]
 
 end TauCeti
+
+namespace MvPolynomial
+
+/-- The basis of degree-one homogeneous polynomials consisting of the variables. -/
+noncomputable def homogeneousSubmoduleOneBasis {σ R : Type*} [CommSemiring R] :
+    Module.Basis σ R (homogeneousSubmodule σ R 1) :=
+  (TauCeti.homogeneousMonomialBasis 1).reindex
+    (Equiv.ofBijective (fun i : σ ↦ ⟨Finsupp.single i 1, Finsupp.degree_single i 1⟩) (by
+      constructor
+      · intro i j h
+        exact Finsupp.single_left_injective Nat.one_ne_zero (congrArg Subtype.val h)
+      · intro ⟨d, hd⟩
+        have h : d ∈ Set.range (fun i : σ ↦ Finsupp.single i 1) := Finsupp.range_single_one ▸ hd
+        obtain ⟨i, hi⟩ := h
+        exact ⟨i, Subtype.ext hi⟩)).symm
+
+/-- The degree-one basis vector indexed by a variable is that variable. -/
+@[simp]
+theorem homogeneousSubmoduleOneBasis_apply {σ R : Type*} [CommSemiring R] (i : σ) :
+    homogeneousSubmoduleOneBasis i =
+      (⟨X i, (mem_homogeneousSubmodule _ _).mpr (isHomogeneous_X R i)⟩ :
+        homogeneousSubmodule σ R 1) := by
+  apply Subtype.ext
+  simp only [homogeneousSubmoduleOneBasis, Module.Basis.reindex_apply, Equiv.symm_symm,
+    TauCeti.coe_homogeneousMonomialBasis]
+  -- The forward reindexing sends `i` to the unit exponent vector defining `X i`.
+  rfl
+
+end MvPolynomial

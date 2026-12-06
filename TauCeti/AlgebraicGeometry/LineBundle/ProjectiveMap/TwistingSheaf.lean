@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Hom
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 import TauCeti.CategoryTheory.Thin
-import Mathlib.LinearAlgebra.Basis.Basic
+import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Recovery of a line bundle from its morphism to projective space
@@ -286,31 +286,21 @@ local notation "𝒜" => MvPolynomial.homogeneousSubmodule I R
 local notation "g" => L.projectiveMap s c hcover
 local notation "e" => L.projectiveMapPullbackTwistingSheafIso s c hcover
 
-private def linearFormBasis : Module.Basis I R (𝒜 1) :=
-  (Module.Basis.span (MvPolynomial.linearIndependent_X I R)).map
-    (LinearEquiv.ofEq _ _ MvPolynomial.homogeneousSubmodule_one_eq_span_X.symm)
-
-private theorem linearFormBasis_apply (i : I) :
-    linearFormBasis i = (⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩ : 𝒜 1) := by
-  apply Subtype.ext
-  rw [linearFormBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
-    Module.Basis.coe_span_apply]
-
 /-- Evaluate a homogeneous linear form on a family of sections by sending each variable to
 its section and mapping coefficients along `c`. -/
 def evalProjectiveLinearForm : 𝒜 1 →ₛₗ[c] Γ(L.obj, ⊤) :=
-  letI : Module R Γ(L.obj, ⊤) := Module.compHom _ c
-  let f := (linearFormBasis (R := R) (I := I)).constr R s
-  { f.toAddHom with map_smul' := f.map_smul }
+  Finsupp.linearCombination Γ(X, ⊤) s ∘ₛₗ Finsupp.mapRange.linearMap c.toSemilinearMap ∘ₛₗ
+    (MvPolynomial.homogeneousSubmoduleOneBasis (R := R) (σ := I)).repr.toLinearMap
 
 /-- Evaluating a variable gives the section assigned to its coordinate. -/
 @[simp]
 theorem evalProjectiveLinearForm_X (i : I) :
     L.evalProjectiveLinearForm s c
       ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩ = s i := by
-  rw [← linearFormBasis_apply]
-  let : Module R Γ(L.obj, ⊤) := Module.compHom _ c
-  exact Module.Basis.constr_basis _ R s i
+  rw [← MvPolynomial.homogeneousSubmoduleOneBasis_apply]
+  simp only [evalProjectiveLinearForm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Module.Basis.repr_self, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
+    RingHom.coe_toSemilinearMap, map_one, Finsupp.linearCombination_single, one_smul]
 
 /-- For a generating family, evaluation pulls back the section of `𝒪(1)` along the
 projective map and identifies it with a section of the line bundle by the recovery isomorphism. -/
@@ -336,8 +326,8 @@ theorem evalProjectiveLinearForm_apply (p : 𝒜 1) :
         simp only [pullbackForm, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe]
         rw [← Proj.toSpecCoeff_appTop_smul_toTwistingSheaf, map_smulₛₗ, Hom.app_smul, hc] }
   have heval : L.evalProjectiveLinearForm s c = pullbackLinearForm :=
-    (linearFormBasis (R := R) (I := I)).ext fun i ↦ by
-      rw [linearFormBasis_apply, evalProjectiveLinearForm_X]
+    (MvPolynomial.homogeneousSubmoduleOneBasis (R := R) (σ := I)).ext fun i ↦ by
+      rw [MvPolynomial.homogeneousSubmoduleOneBasis_apply, evalProjectiveLinearForm_X]
       -- On a basis variable the comparison pulls back its coordinate section.
       change s i = (e).hom.app ⊤
         ((g).pullbackSectionsLE (Proj.twistingSheaf 𝒜 1) ⊤ ⊤ (g).preimage_top.ge
