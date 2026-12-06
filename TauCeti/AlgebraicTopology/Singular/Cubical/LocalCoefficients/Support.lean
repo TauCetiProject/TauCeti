@@ -102,7 +102,7 @@ theorem supportedIn_le {S : Set X} {n : ℕ} {p : Submodule R (L.NormalizedTwist
     rw [Submodule.Quotient.mk_add, map_add]
     exact p.add_mem hy hy'
 
-/-- **No chain is supported in the empty set**, since every cube has a point. -/
+/-- **Only the zero chain is supported in the empty set**, since every cube has a point. -/
 @[simp]
 theorem supportedIn_empty (n : ℕ) : supportedIn L (∅ : Set X) n = ⊥ :=
   eq_bot_iff.2 (supportedIn_le fun _ hc _ ↦ (hc ⟨0, rfl⟩).elim)
