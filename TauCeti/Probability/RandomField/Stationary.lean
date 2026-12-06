@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
-import TauCeti.Probability.Moments.CovarianceInfiniteMeasure
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField
 
 /-!
