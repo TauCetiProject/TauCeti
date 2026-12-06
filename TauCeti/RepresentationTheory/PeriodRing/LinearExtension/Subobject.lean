@@ -75,12 +75,8 @@ theorem eval₂_periodLinearExt_eq_zero_of_jointly_injective {κ R R' : Type*} {
       congrArg (fun u ↦ (T_τ i u : B ⊗[F] S i)) (Subtype.ext (periodInvariants.coe_map (f i) z)))
     (hc i) Q
   have hi : (f i).toLinearMap.rTensor B (_root_.TensorProduct.comm F B V w) = 0 := by
-    have hswap : (f i).toLinearMap.rTensor B ∘ₗ (_root_.TensorProduct.comm F B V).toLinearMap =
-        (_root_.TensorProduct.comm F B (S i)).toLinearMap ∘ₗ
-          ((f i).toLinearMap.baseChange B).restrictScalars F := by
-      ext b v
-      simp [LinearMap.baseChange_tmul]
-    simpa [w, hQ i] using (LinearMap.congr_fun hswap w).trans
+    have hswap := LinearMap.congr_fun (LinearMap.rTensor_comp_comm (N := B) (f i).toLinearMap) w
+    simpa [w, hQ i, LinearMap.baseChange_eq_lTensor] using hswap.trans
       (congrArg (_root_.TensorProduct.comm F B (S i)) (LinearMap.congr_fun hcomm y))
   simpa only [← LinearMap.rTensor_def, hi, map_zero, LinearMap.comp_id,
     IntertwiningMap.coe_toLinearMap] using
