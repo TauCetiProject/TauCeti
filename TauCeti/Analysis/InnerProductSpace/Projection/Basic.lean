@@ -24,7 +24,10 @@ at most `dim U` when `U` is finite-dimensional. For subspaces `U` and `V` of the
 dimension, `U ⊓ Vᗮ` and `V ⊓ Uᗮ` have the same dimension. The orthogonal complement of a nonzero
 vector has codimension one, that of the
 span of a finite linearly independent family has codimension its cardinality, and fewer than
-`dim E` vectors have a common nonzero orthogonal vector, which may be taken of norm one. A nonzero
+`dim E` vectors have a common nonzero orthogonal vector, which may be taken of norm one. In rank at
+least two, possibly infinite, every vector has an orthogonal unit vector, so two vectors of a real
+space make nonacute angles with a common vector orthogonal to their difference; the segment between
+two vectors of norm `r` making a nonacute angle stays outside the ball of radius `r / 2`. A nonzero
 vector followed by a linearly independent family in its orthogonal complement is linearly
 independent.
 
@@ -131,6 +134,12 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `TauCeti.exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank`: a vector
   orthogonal to fewer than `dim E` vectors is a nonnegative multiple of a unit vector orthogonal
   to them.
+* `TauCeti.exists_norm_eq_one_inner_eq_zero_of_one_lt_rank`: in rank at least two, possibly
+  infinite, every vector has an orthogonal unit vector.
+* `TauCeti.exists_norm_eq_inner_nonneg`: in a real space of rank at least two, two vectors make
+  nonacute angles with a common vector of any prescribed norm, orthogonal to their difference.
+* `TauCeti.half_le_norm_of_mem_segment`: the segment between two vectors of norm `r` making a
+  nonacute angle stays outside the ball of radius `r / 2`.
 * `TauCeti.ne_neg_of_inner_eq_zero`: a vector orthogonal to a nonzero vector `b` is not `-b`.
 * `TauCeti.norm_inner_le_norm_mul_infDist`: a vector `w` orthogonal to a subspace `P` satisfies
   `‖⟪w, z⟫‖ ≤ ‖w‖ * infDist z P`.
@@ -958,12 +967,58 @@ theorem exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank 
     rw [inner_smul_right, hy u hu, mul_zero]⟩
   rw [smul_smul, mul_inv_cancel₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hy₀)), one_smul]
 
+/-- In rank at least two, possibly infinite, every vector has an orthogonal unit vector: the
+orthogonal complement of the line `𝕜 ∙ v` is not trivial, since the line is not the whole space. -/
+theorem exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (hE : 1 < Module.rank 𝕜 E) (v : E) :
+    ∃ e : E, ‖e‖ = 1 ∧ ⟪v, e⟫_𝕜 = 0 := by
+  obtain ⟨e, he, he₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := (𝕜 ∙ v)ᗮ) fun h ↦ by
+    rw [Submodule.orthogonal_eq_bot_iff] at h
+    have := rank_span_le (R := 𝕜) ({v} : Set E)
+    rw [h, rank_top, Cardinal.mk_singleton] at this
+    exact hE.not_ge this
+  exact ⟨(‖e‖⁻¹ : 𝕜) • e, norm_smul_inv_norm he₀, by
+    rw [inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 he, mul_zero]⟩
+
 /-- In dimension at least two, the orthogonal complement of any vector contains a unit vector. -/
 theorem exists_norm_eq_one_mem_orthogonal_singleton (e : E) (hE : 2 ≤ Module.finrank 𝕜 E) :
     ∃ w : (𝕜 ∙ e)ᗮ, ‖(w : E)‖ = 1 := by
-  obtain ⟨w, hw, horth⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank
-    (𝕜 := 𝕜) ({e} : Finset E) (by simp; omega)
-  exact ⟨⟨w, Submodule.mem_orthogonal_singleton_iff_inner_right.2 (horth e (by simp))⟩, hw⟩
+  obtain ⟨w, hw, horth⟩ :=
+    exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (Module.one_lt_rank_of_one_lt_finrank hE) e
+  exact ⟨⟨w, Submodule.mem_orthogonal_singleton_iff_inner_right.2 horth⟩, hw⟩
+
+section Real
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- The segment between two vectors of norm `r` making a nonacute angle stays outside the ball of
+radius `r / 2`. -/
+theorem half_le_norm_of_mem_segment {a w z : F} {r : ℝ} (ha : ‖a‖ = r) (hw : ‖w‖ = r)
+    (haw : 0 ≤ ⟪a, w⟫_ℝ) (hz : z ∈ segment ℝ a w) : r / 2 ≤ ‖z‖ := by
+  obtain ⟨s, u, hs, hu, hsu, rfl⟩ := hz
+  have hr : 0 ≤ r := ha ▸ norm_nonneg a
+  -- `‖s a + u w‖² ≥ (s² + u²) r² ≥ r² / 2`.
+  have hsq : (r / 2) ^ 2 ≤ ‖s • a + u • w‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+      real_inner_self_eq_norm_sq, ha, hw, real_inner_comm a w, RCLike.conj_to_real]
+    have hu' : u = 1 - s := by linarith
+    subst hu'
+    nlinarith [mul_nonneg (mul_nonneg hs hu) haw, sq_nonneg (s - 1 / 2), sq_nonneg r]
+  exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 hsq
+
+/-- In rank at least two, any two vectors `x` and `y` make nonacute angles with a common vector of
+any prescribed norm `r ≥ 0`, orthogonal to their difference. -/
+theorem exists_norm_eq_inner_nonneg (hF : 1 < Module.rank ℝ F) (x y : F) {r : ℝ} (hr : 0 ≤ r) :
+    ∃ w : F, ‖w‖ = r ∧ 0 ≤ ⟪x, w⟫_ℝ ∧ 0 ≤ ⟪y, w⟫_ℝ ∧ ⟪x - y, w⟫_ℝ = 0 := by
+  obtain ⟨e, he, he'⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank hF (x - y)
+  have hw₀ : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
+  have horth : ⟪x - y, r • e⟫_ℝ = 0 := by rw [inner_smul_right, he', mul_zero]
+  have heq : ⟪x, r • e⟫_ℝ = ⟪y, r • e⟫_ℝ := by rw [← sub_eq_zero, ← inner_sub_left, horth]
+  rcases le_total 0 ⟪x, r • e⟫_ℝ with h | h
+  · exact ⟨r • e, hw₀, h, heq ▸ h, horth⟩
+  · refine ⟨-(r • e), by rw [norm_neg, hw₀], ?_, ?_, ?_⟩ <;> rw [inner_neg_right] <;> linarith
+
+end Real
 
 /-- A vector orthogonal to a nonzero vector `b` is not `-b`. -/
 theorem ne_neg_of_inner_eq_zero {a b : E} (hb : b ≠ 0) (hab : ⟪a, b⟫_𝕜 = 0) : a ≠ -b := by
