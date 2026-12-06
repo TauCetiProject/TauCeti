@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
+public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 /-!
 # Transition kernels of Gaussian noising paths
@@ -44,6 +45,9 @@ the signal level `exp (-∫₀ᵗ β)`.
   levels carries the observation kernel at the first level to the one at the second.
 * `TauCeti.Probability.bind_gaussianKernel_div`: the same statement for the laws of the data at
   the two levels.
+* `TauCeti.Probability.smoothedDensity_bind_gaussianKernel` and
+  `TauCeti.Probability.noisyScore_bind_gaussianKernel`: the corresponding density and score
+  identities.
 * `TauCeti.Probability.gaussianKernel_div_comp_gaussianKernel_div`: the Chapman–Kolmogorov
   equation for three levels.
 * `TauCeti.Probability.div_sq_mul_sq_le_sq_iff`: two levels admit a transition kernel exactly
@@ -66,6 +70,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -93,6 +98,50 @@ theorem bind_gaussianKernel_div (μ₀ : Measure (EuclideanSpace ℝ ι)) {c₁ 
       μ₀.bind (gaussianKernel c₂ (s₂ ^ 2)) := by
   rw [← gaussianKernel_div_comp_gaussianKernel hc₁ h]
   exact Measure.comp_assoc
+
+/-- Semigroup consistency of the smoothed density between two levels: applying the transition
+kernel to the first-level law recovers the smoothed density at the second level. -/
+theorem smoothedDensity_bind_gaussianKernel
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
+    {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
+    smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)))
+        (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) =
+      smoothedDensity μ₀ c₂ s₂ := by
+  set v := s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2
+  have hvpos : 0 < v := sub_pos.2 hv
+  have hsq : √v ≠ 0 := (Real.sqrt_pos.2 hvpos).ne'
+  have hs₂ : s₂ ≠ 0 := by
+    intro h0
+    have hnn : 0 ≤ (c₂ / c₁) ^ 2 * s₁ ^ 2 := by positivity
+    rw [h0, zero_pow two_ne_zero] at hv
+    linarith
+  have hwd : volume.withDensity (fun y ↦ ENNReal.ofReal
+        (smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v y)) =
+      volume.withDensity (fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c₂ s₂ y)) := by
+    rw [← bind_gaussianKernel_eq_withDensity_smoothedDensity hsq, Real.sq_sqrt hvpos.le,
+      bind_gaussianKernel_div μ₀ hc₁ hv.le,
+      bind_gaussianKernel_eq_withDensity_smoothedDensity hs₂]
+  have hae : (fun y ↦ ENNReal.ofReal
+        (smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v y)) =ᵐ[volume]
+      fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c₂ s₂ y) :=
+    (withDensity_eq_iff_of_sigmaFinite (by fun_prop) (by fun_prop)).1 hwd
+  have hae' : smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v =ᵐ[volume]
+      smoothedDensity μ₀ c₂ s₂ :=
+    hae.mono fun y hy ↦ (ENNReal.ofReal_eq_ofReal_iff (smoothedDensity_nonneg _ _ _ _)
+      (smoothedDensity_nonneg _ _ _ _)).1 hy
+  exact (Continuous.ae_eq_iff_eq volume (contDiff_smoothedDensity hsq).continuous
+    (contDiff_smoothedDensity hs₂).continuous).1 hae'
+
+/-- Semigroup consistency of the score between two levels: the score of the first-level law under
+the transition kernel is the score of `μ₀` at the second level. -/
+theorem noisyScore_bind_gaussianKernel
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
+    {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
+    noisyScore (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)))
+        (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) =
+      noisyScore μ₀ c₂ s₂ := by
+  funext y
+  rw [noisyScore_apply, noisyScore_apply, smoothedDensity_bind_gaussianKernel hc₁ hv]
 
 /-- **The Chapman–Kolmogorov equation for transition kernels between levels.** Passing from the
 level `(c₁, s₁)` to `(c₂, s₂)` and then to `(c₃, s₃)` is passing from `(c₁, s₁)` to `(c₃, s₃)`.
