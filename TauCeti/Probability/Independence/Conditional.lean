@@ -16,6 +16,7 @@ import Mathlib.Probability.Independence.Process.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.Probability.Kernel.CondDistrib
 
 /-!
 # Conditional independence and the indicator conditional-expectation projection
@@ -47,6 +48,9 @@ step — the standard conditional-independence characterisation of the de Finett
 Kallenberg, *Probabilistic Symmetries and Invariance Principles* (Springer, 2005). Adapted from
 `cameronfreer/exchangeability` (`Probability/CondExp.lean`, pin
 `e0532e59ceff23edab44dda9ab0655debbc9cc22`).
+
+`ProbabilityTheory.condIndepFun_iff_measure_fibers` gives a pointwise fiber criterion for
+countable observations with measurable singletons.
 
 The complement criterion turns one-cell deletion arguments into conditional independence of all
 visible array cells given the crossing strips.
@@ -639,6 +643,94 @@ end TauCeti.Probability
 namespace ProbabilityTheory
 
 open MeasureTheory
+
+/-- The joint singleton mass equals the conditioning singleton mass times the two conditional
+singleton probabilities exactly when the cross-multiplied fiber identity holds. -/
+private theorem map_prod_apply_singleton_eq_compProd_iff
+    {Ω α β γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+    [MeasurableSingletonClass α]
+    [StandardBorelSpace β] [Nonempty β] [StandardBorelSpace γ] [Nonempty γ]
+    {μ : Measure Ω} [IsFiniteMeasure μ]
+    {f : Ω → β} {g : Ω → γ} {k : Ω → α}
+    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) (a : α) (b : β) (c : γ) :
+    μ.map (fun y => (k y, f y, g y)) {(a, b, c)} =
+      ((μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)) {(a, b, c)} ↔
+      μ (k ⁻¹' {a}) * μ (k ⁻¹' {a} ∩ (f ⁻¹' {b} ∩ g ⁻¹' {c})) =
+        μ (k ⁻¹' {a} ∩ f ⁻¹' {b}) * μ (k ⁻¹' {a} ∩ g ⁻¹' {c}) := by
+  let j := fun x => (k x, f x, g x)
+  have hj : Measurable j := hk.prodMk (hf.prodMk hg)
+  let ν := (μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)
+  have hν :
+      ν {(a, b, c)} = (condDistrib f k μ a {b} *
+        condDistrib g k μ a {c}) * μ.map k {a} := by
+    rw [← Set.singleton_prod_singleton, Measure.compProd_apply_prod
+      (MeasurableSet.singleton _) (MeasurableSet.singleton _), lintegral_singleton,
+      ← Set.singleton_prod_singleton, Kernel.prod_apply_prod]
+  have hjmass : μ.map j {(a, b, c)} = μ (k ⁻¹' {a} ∩ (f ⁻¹' {b} ∩ g ⁻¹' {c})) := by
+    rw [Measure.map_apply hj (.singleton _)]
+    simp only [j, ← Set.singleton_prod_singleton, Set.mk_preimage_prod]
+  have hkx : μ.map k {a} = μ (k ⁻¹' {a}) := Measure.map_apply hk (.singleton _)
+  -- Name the joint map and product measure so their singleton evaluation lemmas match.
+  change μ.map j {(a, b, c)} = ν {(a, b, c)} ↔ _
+  by_cases hz : μ.map k {a} = 0
+  · have hzero (s : Set Ω) : μ (k ⁻¹' {a} ∩ s) = 0 :=
+      measure_mono_null Set.inter_subset_left (hkx ▸ hz)
+    simp [hν, hjmass, hz, ← hkx, hzero]
+  · have ht : μ.map k {a} ≠ ∞ := measure_ne_top _ _
+    rw [hν, condDistrib_apply_singleton_of_ne_zero hf hk b (hkx ▸ hz),
+      condDistrib_apply_singleton_of_ne_zero hg hk c (hkx ▸ hz)]
+    rw [hjmass, ← hkx]
+    let m := μ.map k {a}
+    let p := μ (k ⁻¹' {a} ∩ f ⁻¹' {b})
+    let q := μ (k ⁻¹' {a} ∩ g ⁻¹' {c})
+    have hprod : m⁻¹ * p * (m⁻¹ * q) * m = m⁻¹ * (p * q) := calc
+      _ = m⁻¹ * (p * q) * (m⁻¹ * m) := by ac_rfl
+      _ = _ := by rw [ENNReal.inv_mul_cancel hz ht, mul_one]
+    rw [hprod, ← ENNReal.mul_right_inj hz ht, ENNReal.mul_inv_cancel_left hz ht]
+
+/-- For measurable observations into countable spaces with measurable singletons,
+`CondIndepFun` is equivalent to the cross-multiplied fiber identity at every sample point. -/
+theorem condIndepFun_iff_measure_fibers
+    {Ω α β γ : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+    [MeasurableSingletonClass α] [MeasurableSingletonClass β] [MeasurableSingletonClass γ]
+    [Countable α] [Countable β] [Countable γ] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {f : Ω → β} {g : Ω → γ} {k : Ω → α}
+    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) :
+    f ⟂ᵢ[k, hk; μ] g ↔ ∀ x,
+      μ (k ⁻¹' {k x}) * μ (k ⁻¹' {k x} ∩ (f ⁻¹' {f x} ∩ g ⁻¹' {g x})) =
+        μ (k ⁻¹' {k x} ∩ f ⁻¹' {f x}) * μ (k ⁻¹' {k x} ∩ g ⁻¹' {g x}) := by
+  classical
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · rw [condIndepFun_iff _ hk.comap_le f g hf hg]
+    simp [Measure.eq_zero_of_isEmpty μ, Filter.EventuallyEq]
+  have : Nonempty β := hΩ.map f
+  have : Nonempty γ := hΩ.map g
+  let j := fun x => (k x, f x, g x)
+  have hj : Measurable j := hk.prodMk (hf.prodMk hg)
+  let ν := (μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)
+  rw [condIndepFun_iff_map_prod_eq_prod_condDistrib_prod_condDistrib hf hg hk,
+    ← Measure.compProd_eq_comp_prod]
+  -- Use the local names to compare the two measures on and off the range of the joint map.
+  change μ.map j = ν ↔ _
+  have hpoint (x : Ω) := map_prod_apply_singleton_eq_compProd_iff (μ := μ) hf hg hk
+    (k x) (f x) (g x)
+  refine ⟨fun h x => (hpoint x).mp (congrArg (fun m : Measure _ => m {j x}) h), fun h => ?_⟩
+  apply Measure.eq_of_le_of_measure_univ_eq
+  · have hle (t : α × β × γ) : μ.map j {t} ≤ ν {t} := by
+      by_cases ht : t ∈ Set.range j
+      · obtain ⟨x, rfl⟩ := ht
+        exact ((hpoint x).mpr (h x)).le
+      · rw [Measure.map_apply hj (.singleton _), Set.preimage_singleton_eq_empty.mpr ht,
+          measure_empty]
+        exact zero_le
+    rw [Measure.le_iff]
+    intro s hs
+    rw [← (μ.map j).tsum_indicator_apply_singleton s hs, ← ν.tsum_indicator_apply_singleton s hs]
+    exact tsum_le_tsum (fun t => Set.indicator_le_indicator (hle t))
+  · simp [ν, Measure.compProd_apply_univ, Measure.map_apply_of_aemeasurable,
+      hj.aemeasurable, hk.aemeasurable]
 
 variable {Ω β β' γ : Type*} {mΩ : MeasurableSpace Ω} [StandardBorelSpace Ω]
   {μ : Measure Ω} [IsFiniteMeasure μ] [MeasurableSpace β] [MeasurableSpace β'] [MeasurableSpace γ]
