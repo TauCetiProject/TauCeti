@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Basic
-import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!

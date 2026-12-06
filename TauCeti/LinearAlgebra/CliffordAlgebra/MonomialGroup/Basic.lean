@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
 public import Mathlib.Data.ZMod.IntUnitsPower
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import TauCeti.Algebra.Group.ConjFinite
-import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.Basis.Basic
 import Mathlib.Data.Fintype.Powerset
 -- Non-public: `Nat.card_zpowers` turns the order of `ε` into the order of the subgroup it
