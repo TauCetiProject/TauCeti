@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.StrictConvexSpace
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.Variational.DirectMethod
 
 /-!
-# Linear-quadratic optimal control: existence and uniqueness of optimal pairs
+# Linear-quadratic optimal control: optimal pairs and the optimality system
 
 Let `A : Y ≃L[ℝ] Z` be a continuous linear equivalence (the state operator), `B : U →L[ℝ] Z` the
 control operator, `Q : Y →L[ℝ] H` the observation operator, `q_d ∈ H` the desired observation,
@@ -43,11 +45,27 @@ sublevels are bounded either through the term `(α / 2) ‖u‖²` or through th
 Uniqueness comes from the strict convexity of the reduced cost when `α > 0`. Neither `H`, `Y` nor
 `Z` needs to be complete.
 
+When `H` and `U` are inner product spaces and there are no state constraints (`Y_ad = Y`):
+
+* `TauCeti.lqCost_lqState_eq_add`: around a feasible pair `(ȳ, ū)` with an adjoint state `p`,
+  `p (A v) = -⟪Q ȳ - q_d, Q v⟫`, the cost is
+  `J(ȳ, ū) + (α ⟪ū, u - ū⟫ + p (B (u - ū))) + ½ ‖Q (y - ȳ)‖² + (α / 2) ‖u - ū‖²`.
+* `TauCeti.exists_adjointState_of_isMinOn`: for convex `U_ad`, an optimal pair has the adjoint
+  state `p = -⟪Q ȳ - q_d, Q A⁻¹ ·⟫`, and the variational inequality
+  `0 ≤ α ⟪ū, u - ū⟫ + p (B (u - ū))` holds on `U_ad`.
+* `TauCeti.isMinOn_of_adjointState`: for `α ≥ 0`, a feasible pair with an adjoint state satisfying
+  the variational inequality is optimal.
+
+By the expansion, the cost along the segment from `ū` to `u ∈ U_ad` is
+`J(ȳ, ū) + t V + t² R` with `V` the variational expression, so `V ≥ 0` at a minimum; for
+`α ≥ 0` the quadratic remainder is nonnegative, which gives sufficiency.
+
 ## References
 
 * M. Hinze, R. Pinnau, M. Ulbrich and S. Ulbrich, *Optimization with PDE Constraints*,
   Mathematical Modelling: Theory and Applications 23, Springer, 2009: the problem (1.77), p. 52,
-  and Assumption 1.42 and Theorem 1.43, p. 53.
+  and Assumption 1.42 and Theorem 1.43, p. 53; Theorem 1.46, p. 66, Theorem 1.48, p. 71, and
+  Corollary 1.3, p. 73, for the optimality system.
 -/
 
 public section
@@ -253,5 +271,102 @@ theorem exists_isMinOn_lqCost (hU : Function.Surjective (NormedSpace.inclusionIn
   exact ⟨_, hx, (isMinOn_lqCost_iff hx).2 hmin⟩
 
 end Reflexive
+
+section OptimalitySystem
+
+open Filter Topology
+open scoped RealInnerProductSpace
+
+variable {H U Y Z : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [SeminormedAddCommGroup U] [InnerProductSpace ℝ U]
+  [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] [SeminormedAddCommGroup Z] [NormedSpace ℝ Z]
+  {Q : Y →L[ℝ] H} {qd : H} {α : ℝ} {A : Y ≃L[ℝ] Z} {B : U →L[ℝ] Z} {g : Z}
+  {Uad : Set U}
+
+/-- **Expansion of the cost around a feasible pair.** If `x = (ȳ, ū)` solves the state equation
+and `p` solves the adjoint equation `p (A v) = -⟪Q ȳ - q_d, Q v⟫`, then for every control `u`
+with state `y = lqState A B g u`,
+`J(y, u) = J(ȳ, ū) + (α ⟪ū, u - ū⟫ + p (B (u - ū))) + ½ ‖Q (y - ȳ)‖² + (α / 2) ‖u - ū‖²`. -/
+theorem lqCost_lqState_eq_add {x : Y × U} (hx : A x.1 + B x.2 = g) {p : StrongDual ℝ Z}
+    (hadj : ∀ v : Y, p (A v) = -⟪Q x.1 - qd, Q v⟫) (u : U) :
+    lqCost Q qd α (lqState A B g u, u) =
+      lqCost Q qd α x + (α * ⟪x.2, u - x.2⟫ + p (B (u - x.2))) +
+        (‖Q (lqState A B g u - x.1)‖ ^ 2 / 2 + α / 2 * ‖u - x.2‖ ^ 2) := by
+  set y := lqState A B g u
+  -- The state difference solves `A (y - ȳ) = -B (u - ū)`.
+  have hBA : B (u - x.2) = A (-(y - x.1)) := by
+    have hy : A y + B u = g := lqState_eq_iff.1 rfl
+    rw [map_sub, map_neg, map_sub]
+    linear_combination (norm := module) hy - hx
+  have hp : p (B (u - x.2)) = ⟪Q x.1 - qd, Q (y - x.1)⟫ := by
+    rw [hBA, hadj, map_neg, inner_neg_right, neg_neg]
+  have hy : Q y - qd = (Q x.1 - qd) + Q (y - x.1) := by
+    rw [map_sub]
+    abel
+  have hu : u = x.2 + (u - x.2) := by abel
+  rw [hp, lqCost_def, lqCost_def, hy, norm_add_sq_real]
+  conv_lhs => rw [hu, norm_add_sq_real]
+  ring
+
+/-- **Sufficiency of the optimality system.** For `α ≥ 0` and no state constraints, a feasible
+pair `(ȳ, ū)` with an adjoint state `p` (`p (A v) = -⟪Q ȳ - q_d, Q v⟫` for all `v`) satisfying the
+variational inequality `0 ≤ α ⟪ū, u - ū⟫ + p (B (u - ū))` on `U_ad` is optimal. -/
+theorem isMinOn_of_adjointState (hα : 0 ≤ α) {x : Y × U}
+    (hx : x ∈ lqFeasible A B g univ Uad) (p : StrongDual ℝ Z)
+    (hadj : ∀ v : Y, p (A v) = -⟪Q x.1 - qd, Q v⟫)
+    (hvi : ∀ u ∈ Uad, 0 ≤ α * ⟪x.2, u - x.2⟫ + p (B (u - x.2))) :
+    IsMinOn (lqCost Q qd α) (lqFeasible A B g univ Uad) x := by
+  refine (isMinOn_lqCost_iff hx).2 (isMinOn_iff.2 fun u hu ↦ ?_)
+  rw [lqCost_lqState_eq_add (mem_lqFeasible_iff.1 hx).2.2 hadj u,
+    (mem_lqFeasible_iff_lqState.1 hx).2.2, Prod.mk.eta]
+  have := hvi u hu.1
+  have : 0 ≤ ‖Q (lqState A B g u - x.1)‖ ^ 2 / 2 + α / 2 * ‖u - x.2‖ ^ 2 := by positivity
+  linarith
+
+/-- **The optimality system.** Without state constraints and with `U_ad` convex, an optimal pair
+`(ȳ, ū)` has an adjoint state `p ∈ Z'`, solving `p (A v) = -⟪Q ȳ - q_d, Q v⟫` for all `v`, that
+satisfies the variational inequality `0 ≤ α ⟪ū, u - ū⟫ + p (B (u - ū))` for all `u ∈ U_ad`. The
+adjoint state is `p = -⟪Q ȳ - q_d, Q A⁻¹ ·⟫`. -/
+theorem exists_adjointState_of_isMinOn (hUc : Convex ℝ Uad) {x : Y × U}
+    (hx : x ∈ lqFeasible A B g univ Uad)
+    (hmin : IsMinOn (lqCost Q qd α) (lqFeasible A B g univ Uad) x) :
+    ∃ p : StrongDual ℝ Z, (∀ v : Y, p (A v) = -⟪Q x.1 - qd, Q v⟫) ∧
+      ∀ u ∈ Uad, 0 ≤ α * ⟪x.2, u - x.2⟫ + p (B (u - x.2)) := by
+  set p : StrongDual ℝ Z := -((innerSL ℝ (Q x.1 - qd)).comp (Q.comp A.symm.toContinuousLinearMap))
+  have hadj (v : Y) : p (A v) = -⟪Q x.1 - qd, Q v⟫ := by
+    simp [p, inner_sub_left]
+  refine ⟨p, hadj, fun u hu ↦ ?_⟩
+  have hmin' := (isMinOn_lqCost_iff hx).1 hmin
+  have hxe := (mem_lqFeasible_iff_lqState.1 hx).2.2
+  set V := α * ⟪x.2, u - x.2⟫ + p (B (u - x.2))
+  set R := ‖Q (lqState A B g u - x.1)‖ ^ 2 / 2 + α / 2 * ‖u - x.2‖ ^ 2
+  -- Along the segment from `ū` to `u`, the cost increases by `t V + t² R ≥ 0`.
+  have hseg (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) : 0 ≤ V + t * R := by
+    set ut := x.2 + t • (u - x.2)
+    have hut : ut ∈ Uad := by
+      have := hUc.add_smul_sub_mem hx.2.1 hu ⟨ht0.le, ht1⟩
+      simpa [ut] using this
+    have hle := isMinOn_iff.1 hmin' ut ⟨hut, mem_univ _⟩
+    have hst : lqState A B g ut - x.1 = t • (lqState A B g u - x.1) := by
+      rw [← hxe]
+      simp only [ut, lqState_apply, map_add, map_smul, map_sub, smul_sub]
+      abel
+    rw [lqCost_lqState_eq_add (mem_lqFeasible_iff.1 hx).2.2 hadj ut, hxe, Prod.mk.eta, hst]
+      at hle
+    simp only [ut, add_sub_cancel_left, map_smul, norm_smul, inner_smul_right, smul_eq_mul,
+      mul_pow, Real.norm_eq_abs, sq_abs] at hle
+    have : 0 ≤ t * (V + t * R) := by
+      simp only [V, R]
+      nlinarith
+    exact nonneg_of_mul_nonneg_right this ht0
+  have hlim : Tendsto (fun t : ℝ ↦ V + t * R) (𝓝[>] 0) (𝓝 V) := by
+    have : Tendsto (fun t : ℝ ↦ V + t * R) (𝓝 0) (𝓝 (V + 0 * R)) :=
+      (tendsto_const_nhds.add (tendsto_id.mul tendsto_const_nhds))
+    simpa using this.mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with t ht
+  exact hseg t ht.1 ht.2
+
+end OptimalitySystem
 
 end TauCeti
