@@ -40,6 +40,8 @@ characterizes the next order of differentiability of the original curve.
   curves solving a first-order equation on the tangent bundle, such as geodesics.
 * `TauCeti.Manifold.extChartAt_tangent_curveVelocityLift`: the velocity lift of a curve has
   coordinates `(ψ ∘ c, (ψ ∘ c)')` in a tangent-bundle chart.
+* `TauCeti.Manifold.curveVelocityLift_mem_extChartAt_tangent_source`: the velocity lift of a curve
+  through the source of an extended chart lies in the source of the tangent-bundle chart over it.
 * `TauCeti.Manifold.curveVelocityLift_eq_of_mdifferentiableAt_if_le`: two real curves meeting at
   `c`, whose concatenation at `c` is differentiable there, have the same velocity at `c`.
 -/
@@ -342,6 +344,13 @@ theorem extChartAt_tangent_curveVelocityLift {c : 𝕜 → M} {t : 𝕜}
   · simp only [extChartAt_coe, Function.comp_apply, modelWithCorners_prod_coe, Prod.map_snd,
       modelWithCornersSelf_coe, id_eq, TangentBundle.coe_chartAt_snd, curveVelocityLift_proj,
       curveVelocityLift_snd]
+
+/-- The velocity lift of a curve `c` at `t`, with `c t` in the source of the extended chart at
+`w₀.proj`, lies in the source of the tangent-bundle chart at `w₀`. -/
+theorem curveVelocityLift_mem_extChartAt_tangent_source {c : 𝕜 → M} {t : 𝕜}
+    (w₀ : TangentBundle I M) (hc : c t ∈ (extChartAt I w₀.proj).source) :
+    curveVelocityLift I c t ∈ (extChartAt I.tangent w₀).source := by
+  simpa [extChartAt_source, curveVelocityLift_proj] using hc
 
 end IsManifold
 

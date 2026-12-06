@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -50,6 +52,8 @@ drives the polynomial lower bound for the least singular value of a random matri
   with the summed dimensions.
 * `TauCeti.symmetricGAP_sumElim`: the progression with the generators of two progressions placed
   side by side is their sumset.
+* `TauCeti.symmetricGAP_snoc`: adjoining a generator `z` with dimension `k` after the generators
+  of `Q` gives `Q + {-k z, …, k z}`.
 * `TauCeti.sum_zsmul_mem_symmetricGAP`: an integer combination `∑ₖ nₖ • xₖ` of elements of
   progressions with dimensions `Mₖ` lies in the progression with dimensions `∑ₖ |nₖ| • Mₖ`.
 * `AddMonoidHom.image_symmetricGAP`: an additive homomorphism maps a progression to the
@@ -213,6 +217,25 @@ theorem symmetricGAP_sumElim {κ : Type*} [Fintype κ] [DecidableEq κ] (v : ι 
       by simp [Fintype.sum_sum_type]⟩
   · rintro ⟨_, ⟨n, hn, rfl⟩, _, ⟨m, hm, rfl⟩, rfl⟩
     exact ⟨Sum.elim n m, Sum.rec hn hm, by simp [Fintype.sum_sum_type]⟩
+
+open scoped Pointwise in
+/-- Adjoining a generator `z` with dimension `k` after a family of generators indexed by `Fin r`
+gives the sumset `Q + {-k z, …, k z}`. -/
+theorem symmetricGAP_snoc {r : ℕ} (v : Fin r → G) (z : G) (N : Fin r → ℕ) (k : ℕ) :
+    symmetricGAP (Fin.snoc v z : Fin (r + 1) → G) (Fin.snoc N k : Fin (r + 1) → ℕ) =
+      symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k := by
+  ext x
+  simp only [mem_add, mem_symmetricGAP, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last,
+    Fintype.sum_unique]
+  constructor
+  · rintro ⟨n, hn, rfl⟩
+    exact ⟨_, ⟨fun i ↦ n i.castSucc, fun i ↦ by simpa using hn i.castSucc, rfl⟩, _,
+      ⟨fun _ ↦ n (Fin.last r), fun _ ↦ by simpa using hn (Fin.last r), rfl⟩, rfl⟩
+  · rintro ⟨_, ⟨n, hn, rfl⟩, _, ⟨m, hm, rfl⟩, rfl⟩
+    refine ⟨Fin.snoc n (m ()), fun i ↦ ?_, by simp⟩
+    induction i using Fin.lastCases with
+    | last => simpa using hm ()
+    | cast i => simpa using hn i
 
 open scoped Pointwise in
 /-- A symmetric progression is invariant under negation. -/

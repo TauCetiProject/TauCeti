@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwistSign
 import TauCeti.Analysis.Fredholm.DeterminantLine.Involution.Complex
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeckEigenspace
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Pullback
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.LinearAlgebra.FreeModule.Int
@@ -69,7 +69,7 @@ deck-invariant parts of the operator and of the operator in the phase frame of a
 changes sign under the deck translation (`TauCeti.torusDeckDetLineSign`,
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_mul`). The invariant sections and
 `(0,1)`-forms are the pullbacks from `C`
-(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback`), on which the operator of
+(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Pullback`), on which the operator of
 `C'` is that of `C` and the operator in the phase frame is that of `C` twisted by `ι`
 (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq`).
 The twisted case is the untwisted one applied to the operator of `C` twisted by `χ`, whose own

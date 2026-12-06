@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.MappingTorus.Seamed.Multiplicity
 public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.Energy
 
@@ -42,6 +43,21 @@ So the contribution of `u` with the period `T` to a count of closed formal flows
 `m • A` and energy `m N_X(A)`, for the class `A` of the simple flow: this is the indexing of the
 weighted sum `Σ_u ε(u) / m(u) · e^[u]` of Hutchings and Lee by simple flows and their covers.
 
+The simple flow can also be read off the flow directly, through the minimal period `T₀ = T / m` of
+the translation flow at `u`.
+
+* **Torus classes of covers.** The torus class of the loop `p` traced over the period `T` is `m`
+  times the class `A₀` of the loop `p₀` traced over `T₀`
+  (`TauCeti.SeamedPath.torusClassHom_eq_multiplicity_smul`).
+* **Energy of covers.** For a nonstationary periodic Floer cylinder with positive energy density,
+  the simple flow has negative period character, `N_X(A₀) > 0`
+  (`TauCeti.Floer.periodCharacter_torusClassHom_minimalPeriod_neg`), and the energy over the
+  period `T` is `m N_X(A₀)` (`TauCeti.Floer.setIntegral_apply_apply_self_eq_multiplicity_smul`).
+* **The period as a parameter.** Rescaling `v (r, t) = u (T r, t)` moves a solution of the Floer
+  equation on `[0, T] × [0, 1]` to the fixed square `[0, 1] × [0, 1]`, where the period becomes a
+  coefficient of the equation: `v` solves `∂_r v + T J (∂_t v - X_t(v)) = 0`, with the almost
+  complex structure `J (T r, t)` (`TauCeti.Floer.mfderiv_rescale_add_smul_eq_zero`).
+
 ## Main results
 
 * `TauCeti.Floer.torusClassHom_ofMul_mk_eq_multiplicity_nsmul`: the torus class of a closed formal
@@ -50,12 +66,20 @@ weighted sum `Σ_u ε(u) / m(u) · e^[u]` of Hutchings and Lee by simple flows a
   Floer cylinder over `n` periods is `n` times its energy over one period.
 * `TauCeti.Floer.setIntegral_apply_apply_self_eq_multiplicity_mul`: the energy of a closed formal
   flow over its period is its multiplicity times that of its simple flow.
+* `TauCeti.Floer.periodCharacter_torusClassHom_minimalPeriod_neg`: the simple closed formal flow
+  underlying a nonstationary periodic Floer cylinder has positive energy.
+* `TauCeti.Floer.setIntegral_apply_apply_self_eq_multiplicity_smul`: the energy of an `m`-fold
+  cover is `m` times the Novikov character of the torus class of the simple flow.
+* `TauCeti.Floer.mfderiv_rescale_add_smul_eq_zero`: the rescaled Floer equation on
+  `[0, 1] × [0, 1]`.
 
 ## References
 
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
   I*, J. Symplectic Geom. 3 (2005), 221–311, §§3–4, on closed formal flows, their multiple covers
   and the rational counts defining the zeta function.
+* M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
+  209–244, §7.6 (the weights `1 / m` of multiply covered closed orbits in the zeta function).
 * M. Hutchings, Y.-J. Lee, *Circle-valued Morse theory, Reidemeister torsion, and Seiberg–Witten
   invariants of 3-manifolds*, Topology 38 (1999), 861–888, §2.
 -/
@@ -194,5 +218,141 @@ theorem setIntegral_apply_apply_self_eq_multiplicity_mul
   rwa [hmT] at h
 
 end Energy
+
+/-! ### Energy of covers -/
+
+section CoverEnergy
+
+variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [FiniteDimensional ℝ E]
+  [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [SigmaCompactSpace M] [I.Boundaryless]
+  {φ : M ≃ₘ⟮I, I⟯ M} {σ : SmoothTwoForm I M} (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+  (hσc : σ.IsClosed) {γ : SeamedPath φ.toHomeomorph.symm}
+  {X : ℝ → (x : M) → TangentSpace I x} {u : C(ℝ × ℝ, M)} {T : ℝ}
+  {p p₀ : Ω^ (Fin 1) (SeamedPath φ.toHomeomorph.symm) γ}
+
+include hσ hσc
+
+/-- **The simple flow line underlying a nonstationary periodic Floer cylinder has positive
+energy.** Under the hypotheses of `TauCeti.Floer.periodCharacter_torusClassHom_neg_of_apply_ne`
+for a period `T > 0`, the loop `p₀` of seamed paths traced over the minimal period `T₀` of `u` in
+`s` has negative period character: the energy `N_X(A₀)` of the simple closed formal flow line is
+positive. -/
+theorem periodCharacter_torusClassHom_minimalPeriod_neg
+    (hX : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ.val q.2)) (t, x))
+    (hXc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (RoughForm.interior (X t) σ.val) = 0)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u)
+    (hseam : ∀ s t, u (s, t + 1) = φ.toHomeomorph.symm (u (s, t))) (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t))
+    (hp₀ : ∀ s t : unitInterval, (p₀ fun _ ↦ s).val t =
+      u ((translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u * s, t))
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc (0, 0) (T, 1), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0)
+    (hpos : ∀ z ∈ Icc (0, 0) (T, 1), ∀ v : TangentSpace I (u z), v ≠ 0 →
+      0 < σ.val (u z) ![J z v, v])
+    (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    SmoothMappingTorus.periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (volume.restrict (Icc 0 1))
+          fun t ↦ RoughForm.interior (X t) σ.val)
+        (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p₀⟧)) < 0 := by
+  let γ₁ := u.translationTrajectory hT hper hne
+  have hT₀ : 0 < (translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u := by
+    simpa [γ₁] using γ₁.minimalPeriod_pos
+  -- The box `[0, T₀] × [0, 1]` lies in the box `[0, T] × [0, 1]`, since `T₀ ≤ T`.
+  have hsub : Icc ((0 : ℝ), (0 : ℝ)) ((translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u, 1) ⊆
+      Icc (0, 0) (T, 1) :=
+    Icc_subset_Icc le_rfl (Prod.mk_le_mk.2 ⟨by
+      simpa [γ₁] using (Flow.ClosedOrbit.mk γ₁).minimalPeriod_le_period, le_rfl⟩)
+  exact periodCharacter_torusClassHom_neg_of_apply_ne hσ hσc hX hXc hu hseam hT₀
+    apply_add_minimalPeriod_translationFlow_fst hp₀ J (fun z hz ↦ hJ z (hsub hz))
+    (fun z hz ↦ hpos z (hsub hz)) hne
+
+/-- **The energy of a multiply covered closed formal flow line.** Under the hypotheses of
+`TauCeti.Floer.setIntegral_apply_apply_self_eq_neg_periodCharacter` for a period `T > 0`, if `u`
+depends on `s`, with multiplicity `m` and minimal period `T₀` in `s`, then the energy over the
+period `T` is `m` times the energy `N_X(A₀) = -P_X(A₀)` of the simple flow line, the period
+character of the torus class of the loop `p₀` traced over `T₀`. -/
+theorem setIntegral_apply_apply_self_eq_multiplicity_smul
+    (hX : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ.val q.2)) (t, x))
+    (hXc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (RoughForm.interior (X t) σ.val) = 0)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u)
+    (hseam : ∀ s t, u (s, t + 1) = φ.toHomeomorph.symm (u (s, t))) (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t))
+    (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (T * s, t))
+    (hp₀ : ∀ s t : unitInterval, (p₀ fun _ ↦ s).val t =
+      u ((translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u * s, t))
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc (0, 0) (T, 1), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0)
+    (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    ∫ z in Icc (0, 0) (T, 1), σ.val (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
+      ((Flow.ClosedOrbit.mk (u.translationTrajectory hT hper hne)).multiplicity : ℤ) •
+        -SmoothMappingTorus.periodCharacter hσ hσc
+          (RoughForm.parametricIntegral (volume.restrict (Icc 0 1))
+            fun t ↦ RoughForm.interior (X t) σ.val)
+          (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p₀⟧)) := by
+  rw [setIntegral_apply_apply_self_eq_neg_periodCharacter hσ hσc hX hXc hu hseam hT.le hper hp J
+    hJ, SeamedPath.torusClassHom_eq_multiplicity_smul _ hseam hT hper hne hp hp₀, map_zsmul,
+    smul_neg]
+
+end CoverEnergy
+
+/-! ### The period as a parameter -/
+
+section Rescaling
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {X : ℝ → (x : M) → TangentSpace I x} {u : ℝ × ℝ → M} {T : ℝ}
+
+/-- **The rescaled Floer equation on the unit square.** If `u` solves the Floer equation
+`∂_s u + J (∂_t u - X_t(u)) = 0` on `[0, T] × [0, 1]` for some `T ≥ 0`, then its rescaling
+`v (r, t) = u (T r, t)` solves `∂_r v + T J (∂_t v - X_t(v)) = 0` on `[0, 1] × [0, 1]`, with the
+almost complex structure `J (T r, t)`. In this form `T` is a coefficient of an equation on a fixed
+domain. -/
+theorem mfderiv_rescale_add_smul_eq_zero (hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u) (hT : 0 ≤ T)
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc (0, 0) (T, 1), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0) :
+    ∀ z ∈ Icc ((0 : ℝ), (0 : ℝ)) (1, 1),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z (1, 0) +
+        T • J (T * z.1, z.2) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z (0, 1) -
+          X z.2 (u (T * z.1, z.2))) = 0 := by
+  intro z hz
+  -- The rescaling is the linear map `L (r, t) = (T r, t)`, its own derivative.
+  let L : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+    (T • ContinuousLinearMap.id ℝ ℝ).prodMap (ContinuousLinearMap.id ℝ ℝ)
+  have hL (w : ℝ × ℝ) : L w = (T * w.1, w.2) := by ext <;> simp [L]
+  have hv : (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) = u ∘ L := funext fun w ↦ by rw [comp_apply, hL]
+  -- By the chain rule, `∂_r v = T ∂_s u` and `∂_t v = ∂_t u` at `(T r, t)`.
+  have hd (a : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z a =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (L a) := by
+    rw [hv, mfderiv_comp z (hu (L z)) L.mdifferentiableAt, L.mfderiv_eq]
+    exact ContinuousLinearMap.comp_apply (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z)) L a
+  -- The tangent spaces of the plane are `ℝ × ℝ` itself, so the derivatives at `L z` apply to
+  -- `L (1, 0) = T • (1, 0)` and `L (0, 1) = (0, 1)` as vectors of `ℝ × ℝ`.
+  have h₁ : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z (1, 0) =
+      T • mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (1, 0) := by
+    rw [hd, show L (1, 0) = T • ((1, 0) : ℝ × ℝ) by ext <;> simp [L]]
+    exact map_smul _ _ _
+  have h₂ : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w : ℝ × ℝ ↦ u (T * w.1, w.2)) z (0, 1) =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (L z) (0, 1) := by
+    rw [hd, show L (0, 1) = ((0, 1) : ℝ × ℝ) by ext <;> simp [L]]
+  have hmem : (T * z.1, z.2) ∈ Icc ((0 : ℝ), (0 : ℝ)) (T, 1) :=
+    ⟨⟨mul_nonneg hT hz.1.1, hz.1.2⟩, ⟨mul_le_of_le_one_right hT hz.2.1, hz.2.2⟩⟩
+  -- Since `L z = (T r, t)`, this is `T` times the Floer equation of `u` at `(T r, t)`.
+  rw [h₁, h₂, hL, ← smul_add, hJ _ hmem, smul_zero]
+
+end Rescaling
 
 end TauCeti.Floer

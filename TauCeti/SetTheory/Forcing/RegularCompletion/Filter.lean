@@ -195,7 +195,7 @@ whose image lies below a member of `D` are dense. -/
 theorem isCoinitial_preimage_lowerClosure {D : Set B} (hD : ∀ b ≠ ⊥, ∃ d ∈ D, d ≠ ⊥ ∧ d ≤ b) :
     IsCoinitial (e ⁻¹' lowerClosure D) := fun q ↦ by
   obtain ⟨d, hd, hd₀, hdq⟩ := hD (e q) (e.ne_bot q)
-  obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot (b := d) (by rwa [inf_eq_right.2 hdq])
+  obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_le hd₀ hdq
   exact ⟨r, ⟨d, hd, hr⟩, hrq⟩
 
 /-! ### The filters generated over a separative preorder -/
