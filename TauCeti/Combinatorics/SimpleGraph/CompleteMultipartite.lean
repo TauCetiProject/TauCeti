@@ -17,7 +17,12 @@ parts are the fibres of `f`: two vertices are adjacent when `f` takes different 
 Its complement is the disjoint union of the complete graphs on the fibres. This file describes
 the common neighbours in both graphs and the degrees of the complement. Mathlib's complete
 equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is the case
-`f = Prod.fst` on `Fin m × Fin a`, and its complement `m K_a` is regular of degree `a - 1`.
+`f = Prod.fst` on `Fin m × Fin a`, and its complement `m K_a` is regular of degree `a - 1`. The
+cocktail party graph `CP(m)` is the case `a = 2`.
+
+## Main definitions
+
+* `SimpleGraph.cocktailPartyGraph m`: the cocktail party graph `CP(m) = K_{m × 2}`.
 
 ## Main results
 
@@ -31,6 +36,16 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 -/
 
 public section
+
+namespace SimpleGraph
+
+/-- The **cocktail party graph** `CP(m) = K_{m × 2}` on `2m` vertices, Mathlib's complete
+equipartite graph with `m` parts of size `2`: two vertices are adjacent unless they lie in the
+same of the `m` pairs. -/
+abbrev cocktailPartyGraph (m : ℕ) : SimpleGraph (Fin m × Fin 2) :=
+  completeEquipartiteGraph m 2
+
+end SimpleGraph
 
 namespace TauCeti
 

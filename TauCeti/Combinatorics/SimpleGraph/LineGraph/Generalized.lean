@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+public import TauCeti.Combinatorics.SimpleGraph.CompleteMultipartite
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
@@ -14,8 +14,9 @@ import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 /-!
 # Generalized line graphs
 
-The *cocktail party graph* `CP(m) = K_{m × 2}` has `2m` vertices, in `m` pairs, and two vertices
-are adjacent unless they lie in the same pair. The *generalized line graph* `L(H; a)` of a graph
+The *cocktail party graph* `CP(m) = K_{m × 2}`, `SimpleGraph.cocktailPartyGraph m`, has `2m`
+vertices, in `m` pairs, and two vertices are adjacent unless they lie in the same pair. The
+*generalized line graph* `L(H; a)` of a graph
 `H` and a function `a : W → ℕ` is the line graph of `H` together with, at each vertex `x` of `H`,
 a copy of `CP(a x)` whose vertices are adjacent to the edges of `H` at `x`. It is the line graph,
 with adjacency "exactly one common vertex", of the multigraph obtained from `H` by attaching
@@ -28,8 +29,6 @@ Signing the incidences of the petal edges at their outer ends gives an integer m
 
 ## Main definitions
 
-* `SimpleGraph.cocktailPartyGraph m`: the cocktail party graph `CP(m)`, Mathlib's
-  `completeEquipartiteGraph m 2`.
 * `SimpleGraph.GeneralizedLineGraphRel H a`, `SimpleGraph.generalizedLineGraph H a`: the
   generalized line graph `L(H; a)` on `H.edgeSet ⊕ Σ x, Fin (a x) × Bool`.
 * `SimpleGraph.glgIncidence H a`: the signed vertex–edge incidence matrix `C` of the petal
@@ -48,6 +47,13 @@ Signing the incidences of the petal edges at their outer ends gives an integer m
 * `SimpleGraph.glgIncidence_transpose_mul`: `CᵀC = A(L(H; a)) + 2I` over `ℤ`.
 * `SimpleGraph.neg_two_le_adjEigenvalues_generalizedLineGraph`: every adjacency eigenvalue of a
   generalized line graph is at least `-2`.
+* `SimpleGraph.Iso.generalizedLineGraph_apply_inl`,
+  `SimpleGraph.Iso.generalizedLineGraph_apply_inr`,
+  `SimpleGraph.generalizedLineGraphPetalIso_apply_inl`,
+  `SimpleGraph.generalizedLineGraphPetalIso_apply_inr`,
+  `SimpleGraph.generalizedLineGraphZeroIso_apply_inl`,
+  `SimpleGraph.generalizedLineGraphBotIso_apply_inr`: the images of vertices under the four
+  isomorphisms.
 * `SimpleGraph.nonempty_iso_generalizedLineGraph`: `L(H; 0) ≅ L(H)` and `L(K₁; m) ≅ CP(m)`.
 * `SimpleGraph.degree_generalizedLineGraph_inl`, `SimpleGraph.degree_generalizedLineGraph_inr`:
   the degree of an edge `xy` of `H` in `L(H; a)` is `deg x + deg y - 2 + 2a_x + 2a_y`, that of a
@@ -71,14 +77,6 @@ public section
 open Finset Matrix
 
 namespace SimpleGraph
-
-/-! ### Cocktail party graphs -/
-
-/-- The **cocktail party graph** `CP(m) = K_{m × 2}` on `2m` vertices, Mathlib's complete
-equipartite graph with `m` parts of size `2`: two vertices are adjacent unless they lie in the
-same of the `m` pairs. -/
-abbrev cocktailPartyGraph (m : ℕ) : SimpleGraph (Fin m × Fin 2) :=
-  completeEquipartiteGraph m 2
 
 /-! ### Generalized line graphs -/
 
@@ -366,6 +364,12 @@ def generalizedLineGraphZeroIso (H : SimpleGraph W) :
       · exact Fin.elim0 j
     · exact Fin.elim0 i
 
+/-- `L(H; 0) ≃g L(H)` sends an edge of `H` to itself. -/
+@[simp]
+theorem generalizedLineGraphZeroIso_apply_inl (H : SimpleGraph W) (e : H.edgeSet) :
+    generalizedLineGraphZeroIso H (.inl e) = e :=
+  (rfl)
+
 /-- The generalized line graph of the one-vertex graph with `m` petals is the cocktail party
 graph `CP(m)`: the vertex `⟨(), i, b⟩` corresponds to `(i, b)`, with `Bool ≃ Fin 2`. -/
 def generalizedLineGraphBotIso (m : ℕ) :
@@ -380,6 +384,12 @@ def generalizedLineGraphBotIso (m : ℕ) :
     · simp at he
     simp [Fin.val_inj, Equiv.uniqueSigma_apply]
 
+/-- `L(K₁; m) ≃g CP(m)` sends the vertex `⟨(), i, b⟩` to `(i, b)`, with `Bool ≃ Fin 2`. -/
+@[simp]
+theorem generalizedLineGraphBotIso_apply_inr (m : ℕ) (i : Fin m) (b : Bool) :
+    generalizedLineGraphBotIso m (.inr ⟨(), i, b⟩) = (i, finTwoEquiv.symm b) :=
+  (rfl)
+
 /-- **Two special cases.** A generalized line graph with `a = 0` is the line graph, and that of
 the one-vertex graph with `a = m` is the cocktail party graph `CP(m)`. -/
 theorem nonempty_iso_generalizedLineGraph (H : SimpleGraph W) (m : ℕ) :
@@ -392,41 +402,58 @@ theorem nonempty_iso_generalizedLineGraph (H : SimpleGraph W) (m : ℕ) :
 their images, and the petals at `x` to the petals at `e x`. -/
 def Iso.generalizedLineGraph {H' : SimpleGraph W'} (e : H ≃g H') (a' : W' → ℕ) :
     H.generalizedLineGraph (a' ∘ e) ≃g H'.generalizedLineGraph a' where
-  toEquiv := e.mapEdgeSet.sumCongr (e.toEquiv.sigmaCongrLeft (β := fun y ↦ Fin (a' y) × Bool))
+  toEquiv := e.lineGraph.toEquiv.sumCongr
+    (e.toEquiv.sigmaCongrLeft (β := fun y ↦ Fin (a' y) × Bool))
   map_rel_iff' {u v} := by
     rcases u with u | ⟨x, i, b⟩ <;> rcases v with v | ⟨y, j, c⟩
-    · simp only [Equiv.sumCongr_apply, Sum.map_inl, generalizedLineGraph_adj_inl_inl,
-        lineGraph_adj_iff_exists, ne_eq, (Iso.mapEdgeSet e).injective.eq_iff]
-      refine and_congr_right fun _ ↦ ⟨fun ⟨w, hu, hv⟩ ↦ ?_, fun ⟨w, hu, hv⟩ ↦ ?_⟩
-      · obtain ⟨w, rfl⟩ := e.surjective w
-        obtain ⟨x, hx, hxw⟩ := Sym2.mem_map.1 hu
-        obtain ⟨y, hy, hyw⟩ := Sym2.mem_map.1 hv
-        exact ⟨w, e.injective hxw ▸ hx, e.injective hyw ▸ hy⟩
-      · exact ⟨e w, Sym2.mem_map.2 ⟨w, hu, rfl⟩, Sym2.mem_map.2 ⟨w, hv, rfl⟩⟩
-    -- `Equiv.sigmaCongrLeft` has no `apply` lemma: unfold it to `⟨e x, p⟩`.
-    · simp [Iso.mapEdgeSet, Hom.mapEdgeSet, Equiv.sigmaCongrLeft, Sym2.mem_map]
-    · simp [Iso.mapEdgeSet, Hom.mapEdgeSet, Equiv.sigmaCongrLeft, Sym2.mem_map]
-    · simp [Equiv.sigmaCongrLeft]
+    · simpa using e.lineGraph.map_rel_iff
+    · simp [Iso.lineGraph, Copy.lineGraph, Copy.toLineGraphEmbedding, Sym2.mem_map]
+    · simp [Iso.lineGraph, Copy.lineGraph, Copy.toLineGraphEmbedding, Sym2.mem_map]
+    · simp
+
+/-- `L(H; a' ∘ e) ≃g L(H'; a')` sends an edge of `H` to its image under `e`. -/
+@[simp]
+theorem Iso.generalizedLineGraph_apply_inl {H' : SimpleGraph W'} (e : H ≃g H') (a' : W' → ℕ)
+    (f : H.edgeSet) : e.generalizedLineGraph a' (.inl f) = .inl (e.lineGraph f) :=
+  (rfl)
+
+/-- `L(H; a' ∘ e) ≃g L(H'; a')` sends a petal vertex at `x` to the same petal vertex at `e x`. -/
+@[simp]
+theorem Iso.generalizedLineGraph_apply_inr {H' : SimpleGraph W'} (e : H ≃g H') (a' : W' → ℕ)
+    (p : Σ x : W, Fin (a' (e x)) × Bool) :
+    e.generalizedLineGraph a' (.inr p) = .inr ⟨e p.1, p.2⟩ :=
+  (rfl)
 
 /-- Permuting the petals at each vertex, and the two edges of each petal, is an automorphism of
 `L(H; a)`: the vertex `⟨x, i, b⟩` goes to `⟨x, σ x i, τ x i b⟩`. -/
 def generalizedLineGraphPetalIso (σ : ∀ x, Equiv.Perm (Fin (a x)))
     (τ : ∀ x, Fin (a x) → Equiv.Perm Bool) :
     H.generalizedLineGraph a ≃g H.generalizedLineGraph a where
-  toEquiv := (Equiv.refl _).sumCongr (Equiv.sigmaCongrRight fun x ↦
-    { toFun := fun p ↦ (σ x p.1, τ x p.1 p.2)
-      invFun := fun p ↦ ((σ x).symm p.1, (τ x ((σ x).symm p.1)).symm p.2)
-      left_inv := fun p ↦ by simp
-      right_inv := fun p ↦ by simp })
+  toEquiv := (Equiv.refl _).sumCongr
+    (Equiv.sigmaCongrRight fun x ↦ Equiv.prodShear (σ x) (τ x))
   map_rel_iff' {u v} := by
     rcases u with u | ⟨x, i, b⟩ <;> rcases v with v | ⟨y, j, c⟩
     · simp
     · simp
     · simp
-    · simp only [Equiv.sumCongr_apply, Sum.map_inr, Equiv.sigmaCongrRight_apply, Equiv.coe_fn_mk,
-        generalizedLineGraph_adj_inr_inr]
+    · simp only [Equiv.sumCongr_apply, Sum.map_inr, Equiv.sigmaCongrRight_apply,
+        Equiv.prodShear_apply, generalizedLineGraph_adj_inr_inr]
       refine and_congr_right fun h ↦ ?_
       subst h
       simp only [ne_eq, Fin.val_inj, (σ x).injective.eq_iff]
+
+/-- The petal automorphism fixes the edges of `H`. -/
+@[simp]
+theorem generalizedLineGraphPetalIso_apply_inl (σ : ∀ x, Equiv.Perm (Fin (a x)))
+    (τ : ∀ x, Fin (a x) → Equiv.Perm Bool) (f : H.edgeSet) :
+    generalizedLineGraphPetalIso σ τ (.inl f) = .inl f :=
+  (rfl)
+
+/-- The petal automorphism sends the vertex `⟨x, i, b⟩` to `⟨x, σ x i, τ x i b⟩`. -/
+@[simp]
+theorem generalizedLineGraphPetalIso_apply_inr (σ : ∀ x, Equiv.Perm (Fin (a x)))
+    (τ : ∀ x, Fin (a x) → Equiv.Perm Bool) (x : W) (i : Fin (a x)) (b : Bool) :
+    generalizedLineGraphPetalIso (H := H) σ τ (.inr ⟨x, i, b⟩) = .inr ⟨x, σ x i, τ x i b⟩ :=
+  (rfl)
 
 end SimpleGraph
