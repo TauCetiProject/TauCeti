@@ -7,7 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.IntegrationByParts
 public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
+public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Analysis.BoundedVariation.TotalVariation
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.BoundedVariation
 
 /-!
@@ -37,10 +39,70 @@ public section
 open MeasureTheory Set Filter TauCeti
 open scoped ENNReal Distributions
 
+/-- A continuously differentiable map has bounded variation on a compact real interval. -/
+theorem ContDiffOn.boundedVariationOn_Icc {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {w : ℝ → F} {a b : ℝ} (hw : ContDiffOn ℝ 1 w (Icc a b)) :
+    BoundedVariationOn w (Icc a b) := by
+  obtain ⟨K, hK⟩ := hw.exists_lipschitzOnWith one_ne_zero (convex_Icc a b) isCompact_Icc
+  exact hK.comp_boundedVariationOn (mapsTo_id _) (BoundedVariationOn.id_Icc a b)
+
 namespace BoundedVariationOn
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {f : ℝ → E}
+
+/-- Integration by parts on a compact interval against a function of bounded variation on the
+whole real line. The derivative measure is restricted to `(a, b]`.
+The boundary term uses the right limit at the upper endpoint. The derivative measure uses
+`(a, b]`, so its atom at the upper endpoint cancels the jump in that boundary term. -/
+theorem intervalIntegral_smul_eq_sub_setIntegral_vectorMeasure
+    (hf : BoundedVariationOn f univ) {a b : ℝ} (hab : a ≤ b)
+    {k : ℝ → ℝ} (hk : IntervalIntegrable k volume a b) :
+    (∫ x in a..b, k x • f x) =
+      (∫ x in a..b, k x) • f.rightLim b -
+        ∫ᵛ y in Ioc a b, (∫ x in a..y, k x) ∂•hf.vectorMeasure := by
+  let μ := volume.restrict (Ioc a b)
+  let ν := hf.vectorMeasure.restrict (Ioc a b)
+  have : IsFiniteMeasure μ := ⟨by simp [μ]⟩
+  have : IsFiniteMeasure ν.variation := by
+    dsimp [ν]
+    rw [VectorMeasure.variation_restrict measurableSet_Ioc]
+    infer_instance
+  have hν : ν.restrict (Ioc a b) = ν := by
+    simp only [ν, VectorMeasure.restrict_restrict _ measurableSet_Ioc measurableSet_Ioc, inter_self]
+  have hboth := ν.integral_smul_apply_Ioi_eq_integral_intervalIntegral hk hν
+  rw [intervalIntegral.integral_of_le hab] at hboth
+  have hcont : ∀ᵐ x ∂μ, ContinuousAt f x :=
+    ae_restrict_of_ae (ae_iff.mpr (hf.countable_not_continuousAt.measure_zero volume))
+  have heq : (fun x ↦ k x • ν (Ioi x)) =ᵐ[μ] fun x ↦ k x • f.rightLim b - k x • f x := by
+    filter_upwards [hcont, ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := a) (b := b))]
+      with x hx hxab
+    have hinter : Ioi x ∩ Ioc a b = Ioc x b := by ext y; simp; grind
+    rw [VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioi, hinter,
+      hf.vectorMeasure_Ioc hxab.2, hx.continuousWithinAt.rightLim_eq, smul_sub]
+  rw [integral_congr_ae heq, integral_sub (hk.1.smul_const _)
+    (by simpa only [Pi.smul_def'] using hk.1.smul_of_top_left (hf.memLp_top (μ := μ))),
+    integral_smul_const] at hboth
+  simp only [intervalIntegral.integral_of_le hab]
+  rw [← hboth, sub_sub_cancel]
+
+/-- Integration by parts requiring bounded variation only on `[a,b]`. The finite-horizon
+measure uses constant extension, so the upper boundary value is `f b`, including a terminal jump. -/
+theorem intervalIntegral_smul_eq_sub_integral_vectorMeasureIcc
+    {a b : ℝ} (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b)
+    {k : ℝ → ℝ} (hk : IntervalIntegrable k volume a b) :
+    (∫ x in a..b, k x • f x) = (∫ x in a..b, k x) • f b -
+      ∫ᵛ y, (∫ x in a..y, k x) ∂•hf.vectorMeasureIcc hab := by
+  have h := (hf.IccExtend hab).intervalIntegral_smul_eq_sub_setIntegral_vectorMeasure hab hk
+  have hright : (Set.IccExtend hab (f ∘ Subtype.val)).rightLim b = f b := by
+    rw [(TauCeti.continuousWithinAt_IccExtend_Ici hab (fun hx ↦ by simp at hx)).rightLim_eq,
+      IccExtend_of_mem hab _ (right_mem_Icc.mpr hab), Function.comp_apply]
+  rw [hright, ← hf.vectorMeasureIcc_def hab] at h
+  rw [← h]
+  apply intervalIntegral.integral_congr
+  rw [uIcc_of_le hab]
+  intro x hx
+  simp only [IccExtend_of_mem hab _ hx, Function.comp_apply]
 
 /-- The classical derivative measure of a globally bounded-variation function is its
 measure-valued distributional derivative. The test function is only required to be `C¹`.
