@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MonomialProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 
 /-!
@@ -30,6 +31,13 @@ In fewer variables than parts `m_μ` specializes to zero, and over a nontrivial 
 fixed by every change of coefficients, which therefore acts on the monomial coordinates by the
 ring homomorphism itself.
 
+The product of two monomial symmetric functions is `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, with the
+structure constants `Nat.Partition.msymmMulCoeff μ ν κ` counting the ways of splitting the exponents
+`(κ₀, κ₁, …)` into an exponent vector of shape `μ` and one of shape `ν`. It is the product rule
+`MvPolynomial.msymm_mul_msymm` in every finite alphabet at once
+(`TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`); so the structure constants are the
+monomial coordinates of `m_μ m_ν`.
+
 ## Main definitions
 
 * `TauCeti.stableMsymm R μ`: the monomial symmetric function `m_μ` of a partition `μ`.
@@ -48,12 +56,20 @@ ring homomorphism itself.
   `TauCeti.SymmetricFunction.monomialBasis_repr_eq_coeff_specialization`: the same in `Λ_R`.
 * `TauCeti.stableMsymmBasis_repr_stableSymmetricMap`: the monomial coordinates are natural in the
   coefficient ring; with `TauCeti.SymmetricFunction.map_apply` the same holds in `Λ_R`.
+* `TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`,
+  `TauCeti.SymmetricFunction.of_stableMsymm_mul_of_stableMsymm`: **the product rule**
+  `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, in degree `m + n` and in `Λ_R`.
+* `TauCeti.stableMsymmBasis_repr_stableSymmetricMul_stableMsymm`,
+  `TauCeti.SymmetricFunction.monomialBasis_repr_of_stableMsymm_mul_of_stableMsymm`: the monomial
+  coordinates of `m_μ m_ν` are the structure constants `a^κ_{μν}`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the monomial symmetric functions `m_λ` and the fact that they form a `ℤ`-basis of
   `Λⁿ` and of `Λ`, (2.1)–(2.2).
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.3, for the product of two monomial
+  symmetric functions.
 -/
 
 public section
@@ -64,7 +80,7 @@ open MvPolynomial
 
 section CommSemiring
 
-variable {R : Type*} [CommSemiring R] {n : ℕ}
+variable {R : Type*} [CommSemiring R] {m n : ℕ}
 
 variable (R) in
 /-- **The monomial symmetric function** `m_μ` of a partition `μ` of `n`: the compatible family of
@@ -101,6 +117,35 @@ theorem stableMsymm_indiscrete_zero :
 theorem stableSymmetricMap_stableMsymm {S : Type*} [CommSemiring S] (f : R →+* S)
     (μ : n.Partition) : stableSymmetricMap f n (stableMsymm R μ) = stableMsymm S μ :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
+
+/-- **The product rule for the monomial symmetric functions** in degree `m + n`:
+`m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, the sum running over the partitions `κ` of `m + n`, with the
+structure constants `Nat.Partition.msymmMulCoeff`. -/
+theorem stableSymmetricMul_stableMsymm_stableMsymm (μ : m.Partition) (ν : n.Partition) :
+    stableSymmetricMul R m n (stableMsymm R μ) (stableMsymm R ν) =
+      ∑ κ : (m + n).Partition, (μ.msymmMulCoeff ν κ : R) • stableMsymm R κ := by
+  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
+  rw [coe_stableSymmetricProj_stableSymmetricMul, coe_stableSymmetricProj_stableMsymm,
+    coe_stableSymmetricProj_stableMsymm, msymm_mul_msymm, map_sum, Submodule.coe_sum]
+  simp only [map_smul, Submodule.coe_smul, coe_stableSymmetricProj_stableMsymm]
+
+namespace SymmetricFunction
+
+/-- **The product rule for the monomial symmetric functions** in `Λ_R`:
+`m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, the sum running over the partitions `κ` of `m + n`, with the
+structure constants `Nat.Partition.msymmMulCoeff`. -/
+theorem of_stableMsymm_mul_of_stableMsymm (μ : m.Partition) (ν : n.Partition) :
+    (DirectSum.of _ m (stableMsymm R μ) * DirectSum.of _ n (stableMsymm R ν) :
+        SymmetricFunction R) =
+      ∑ κ : (m + n).Partition,
+        (μ.msymmMulCoeff ν κ : R) • DirectSum.of _ (m + n) (stableMsymm R κ) := by
+  rw [DirectSum.of_mul_of, gMul_mul_stableSymmetricSubmodule,
+    stableSymmetricMul_stableMsymm_stableMsymm]
+  simp_rw [← DirectSum.lof_eq_of R]
+  rw [map_sum]
+  simp only [map_smul]
+
+end SymmetricFunction
 
 end CommSemiring
 
@@ -173,6 +218,20 @@ theorem stableMsymmBasis_repr_stableSymmetricMap {S : Type*} [CommRing S] (f : R
     stableMsymmBasis_repr_apply _ μ μ.card_parts_le, coe_stableSymmetricProj_stableSymmetricMap,
     coeff_map]
 
+/-- **The monomial coordinates of a product of two monomial symmetric functions are the structure
+constants**: the coordinate of `m_μ m_ν` at a partition `κ` of `m + n` is `a^κ_{μν}`. -/
+@[simp]
+theorem stableMsymmBasis_repr_stableSymmetricMul_stableMsymm {m : ℕ} (μ : m.Partition)
+    (ν : n.Partition) (κ : (m + n).Partition) :
+    (stableMsymmBasis R (m + n)).repr
+        (stableSymmetricMul R m n (stableMsymm R μ) (stableMsymm R ν)) κ =
+      μ.msymmMulCoeff ν κ := by
+  rw [stableSymmetricMul_stableMsymm_stableMsymm, map_sum, Finset.sum_apply',
+    Finset.sum_eq_single κ]
+  · simp
+  · exact fun ξ _ hne => by simp [hne]
+  · exact fun hmem => absurd (Finset.mem_univ _) hmem
+
 namespace SymmetricFunction
 
 variable (R) in
@@ -219,6 +278,24 @@ theorem monomialBasis_repr_eq_coeff_specialization {d : ℕ} (x : SymmetricFunct
   rw [monomialBasis_repr_apply, stableMsymmBasis_repr_apply _ _ hd,
     ← homogeneousComponent_specialization, coeff_homogeneousComponent,
     ite_eq_left (degree_rowLenWeight_ofPartition μ.2 hd)]
+
+/-- **The monomial coordinates of a product of two monomial symmetric functions in `Λ_R` are the
+structure constants**: the coordinate of `m_μ m_ν` at a partition `κ` of any degree is
+`a^κ_{μν}`, which vanishes unless that degree is `m + n`. -/
+theorem monomialBasis_repr_of_stableMsymm_mul_of_stableMsymm {m : ℕ} (μ : m.Partition)
+    (ν : n.Partition) (κ : Σ k : ℕ, k.Partition) :
+    (monomialBasis R).repr
+        (DirectSum.of _ m (stableMsymm R μ) * DirectSum.of _ n (stableMsymm R ν)) κ =
+      μ.msymmMulCoeff ν κ.2 := by
+  obtain ⟨k, κ⟩ := κ
+  rw [DirectSum.of_mul_of, monomialBasis_repr_apply]
+  dsimp only
+  by_cases hk : m + n = k
+  · subst hk
+    rw [DirectSum.of_eq_same, gMul_mul_stableSymmetricSubmodule,
+      stableMsymmBasis_repr_stableSymmetricMul_stableMsymm]
+  · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hk), map_zero, Finsupp.zero_apply,
+      Nat.Partition.msymmMulCoeff_eq_zero_of_ne μ ν κ (Ne.symm hk), Nat.cast_zero]
 
 end SymmetricFunction
 
