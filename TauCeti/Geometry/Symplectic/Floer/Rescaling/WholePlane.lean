@@ -380,7 +380,7 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off
 /-- **Softly rescaled Floer solutions concentrate no energy outside the closed unit disc.** Under
 the hypotheses of
 `IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_discrete` there is a
-threshold `δ > 0` with the following property. Let `uₙ` be smooth solutions of the Floer equation
+threshold `δ > 0` with the following property. Let `uₙ` be `C³` solutions of the Floer equation
 on `B_ρ(z₀)` with integrable energy densities, let `εₙ → 0⁺` and `sₙ → z₀`, and suppose that
 eventually the energy of `uₙ` on `B_ρ(z₀)` outside the disc `B_{εₙ}(sₙ)` is less than `δ`. Then at
 every point `w₀` of the rescaled plane with `‖w₀‖ > 1` no energy concentrates: for every `δ' > 0`
