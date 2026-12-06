@@ -74,7 +74,7 @@ private theorem spectralIntegral_mul_self_domain_le (P : ProjValMeasure X H)
   have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq (hf.mul hf) x).1 hx
   refine ((integrable_const (1 : ℝ)).add hi).mono'
     (hf.norm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
-  rw [Real.norm_of_nonneg (sq_nonneg _), Pi.mul_apply, norm_mul]
+  simp only [Real.norm_of_nonneg (sq_nonneg _), Pi.add_apply, Pi.mul_apply, norm_mul]
   nlinarith [sq_nonneg (‖f t‖ ^ 2 - 1 / 2)]
 
 /-- The natural square of a real spectral multiplier is its squared-symbol multiplier
@@ -102,9 +102,13 @@ theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
       exact ⟨hd hx,
         (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hg hg ⟨x, hd hx⟩).2 hx⟩
   · have hm : S ⟨x, S.adjointComp_domain_le hx⟩ ∈ S.domain := by
-      simpa only [hs] using (LinearPMap.mem_adjointComp_domain.1 hx).choose_spec
-    rw [LinearPMap.adjointComp_apply, hs]
-    exact P.spectralIntegral_apply_spectralIntegral_apply hg hg
-      ⟨x, S.adjointComp_domain_le hx⟩ hm
+      exact hs.le.1 (LinearPMap.mem_adjointComp_domain.1 hx).choose_spec
+    change S.adjointComp ⟨x, hx⟩ = P.spectralIntegral (g * g) (hg.mul hg) ⟨x, hy⟩
+    rw [LinearPMap.adjointComp_apply]
+    exact (LinearPMap.apply_comp_inclusion hs.le
+      ⟨S ⟨x, S.adjointComp_domain_le hx⟩,
+        (LinearPMap.mem_adjointComp_domain.1 hx).choose_spec⟩).trans
+      (P.spectralIntegral_apply_spectralIntegral_apply hg hg
+        ⟨x, S.adjointComp_domain_le hx⟩ hm)
 
 end TauCeti.ProjValMeasure
