@@ -241,9 +241,9 @@ noncomputable def Bimod.tensorLeftEquivalence (P : Bimod.{v} D C) (Q : Bimod.{v}
     (eQP : (Bimod.tensor.obj Q).obj P ≅ regularBimod C)
     (ePQ : (Bimod.tensor.obj P).obj Q ≅ regularBimod D) : ModCat.{v} C ≌ ModCat.{v} D :=
   CategoryTheory.Equivalence.mk (Bimod.tensorLeft P) (Bimod.tensorLeft Q)
-    ((Bimod.tensorLeftRegularIso C).symm ≪≫ (Bimod.tensoringLeft.mapIso eQP).symm ≪≫
+    ((Bimod.tensorLeftRegularIso C).symm ≪≫ (Bimod.tensorLeftMapIso eQP).symm ≪≫
       Bimod.tensorLeftTensorIso Q P)
-    ((Bimod.tensorLeftTensorIso P Q).symm ≪≫ Bimod.tensoringLeft.mapIso ePQ ≪≫
+    ((Bimod.tensorLeftTensorIso P Q).symm ≪≫ Bimod.tensorLeftMapIso ePQ ≪≫
       Bimod.tensorLeftRegularIso D)
 
 /-- The forward functor of the equivalence tensors with `P`. -/

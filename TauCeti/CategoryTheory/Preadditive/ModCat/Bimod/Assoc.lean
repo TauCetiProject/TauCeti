@@ -22,6 +22,13 @@ Together these make the functors `tensorLeft P` compose like the bimodules: if `
 mutually inverse equivalences of module categories, which is how invertible bimodules give
 Morita equivalences.
 
+## Implementation notes
+
+The goals about these maps only typecheck after unfolding `tensorLeft` and the bimodule slices,
+so `rw` and `simp` cannot rewrite in them: they do not even match `ConcreteCategory.comp_apply`.
+The proofs therefore evaluate on pure tensors and chain the `_tmul` lemmas with `Eq.trans` and
+`congrArg`.
+
 ## References
 
 * B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), 1–161, §6, p. 26 (the
@@ -47,18 +54,6 @@ variable {D : Type u₁} [Category.{v₁} D] [Preadditive D]
   [EssentiallySmall.{w} D] [EssentiallySmall.{w} C]
   (Q : Bimod.{w} E D) (P : Bimod.{w} D C) (F : ModCat.{w} C)
 
-omit [EssentiallySmall.{w} C] in
-/-- On a pure tensor, the right `C`-action on `(Q ⊗_D P)(e, -)` acts on the second factor. -/
-private theorem tensor_sliceRight_map_tmul (e : E) (d : D) {c c' : C} (g : c ⟶ c')
-    (q : Q.eval e d) (p : P.eval d c) :
-    (((tensor.obj Q).obj P).sliceRight e).obj.map g.op.op (tmul Q P e d c q p) =
-      tmul Q P e d c' q ((P.sliceRight d).obj.map g.op.op p) := by
-  refine (tensor_obj_obj_map_tmul Q P (𝟙 e) d g q p).trans ?_
-  have hq : Q.obj.map (LinearTensor.tmul (𝟙 e) (𝟙 (op d))).op q = q := by
-    rw [LinearTensor.tmul_id_id, op_id, Q.obj.map_id]
-    rfl
-  exact congrArg (fun x ↦ tmul Q P e d c' x ((P.sliceRight d).obj.map g.op.op p)) hq
-
 /-- Maps out of `(Q ⊗_D P)(e, -) ⊗_C F` agree if they agree on all `(q ⊗ p) ⊗ y`. -/
 private theorem tensorObj_sliceRight_tensor_hom_ext (e : E) {A : AddCommGrpCat.{w}}
     {φ ψ : tensorObj (((tensor.obj Q).obj P).sliceRight e) F ⟶ A}
@@ -74,6 +69,24 @@ private theorem tensorObj_sliceRight_tensor_hom_ext (e : E) {A : AddCommGrpCat.{
       (F := F) c).flip y).toAddMonoidHom
   have hι : ι ≫ φ = ι ≫ ψ := tensorEval_hom_ext fun d q p ↦ h d c q p y
   exact congrArg (fun χ ↦ χ t) hι
+
+/-- Maps out of `Q(e, -) ⊗_D (P ⊗_C F)` agree if they agree on all `q ⊗ (p ⊗ y)`. -/
+private theorem tensorObj_sliceRight_tensorLeft_hom_ext (e : E) {A : AddCommGrpCat.{w}}
+    {φ ψ : tensorObj (Q.sliceRight e) ((tensorLeft P).obj F) ⟶ A}
+    (h : ∀ (d : D) (c : C) (q : Q.eval e d) (p : P.eval d c) (y : F.obj.obj (op c)),
+      φ (ModCat.tmul (G := Q.sliceRight e) (F := (tensorLeft P).obj F) d q
+          (ModCat.tmul (G := P.sliceRight d) c p y)) =
+        ψ (ModCat.tmul (G := Q.sliceRight e) (F := (tensorLeft P).obj F) d q
+          (ModCat.tmul (G := P.sliceRight d) c p y))) :
+    φ = ψ := by
+  apply ModCat.tensorObj_hom_ext
+  intro d q s
+  -- Both sides are additive in `s`, so it suffices to compare them on pure tensors `p ⊗ y`.
+  let ι : tensorObj (P.sliceRight d) F ⟶ tensorObj (Q.sliceRight e) ((tensorLeft P).obj F) :=
+    AddCommGrpCat.ofHom
+      (ModCat.tmulLinear (G := Q.sliceRight e) (F := (tensorLeft P).obj F) d q).toAddMonoidHom
+  have hι : ι ≫ φ = ι ≫ ψ := ModCat.tensorObj_hom_ext fun c p y ↦ h d c q p y
+  exact congrArg (fun χ ↦ χ s) hι
 
 variable {Q P F} in
 /-- For `y ∈ F(c)`, the map `(Q ⊗_D P)(e, c) ⟶ Q(e, -) ⊗_D (P ⊗_C F)` sending
@@ -210,17 +223,9 @@ private theorem assocHomApp_comp_assocInvApp (e : E) :
     (congrArg (assocInvApp Q P F e) (assocHomApp_tmul ..)).trans (assocInvApp_tmul ..)
 
 private theorem assocInvApp_comp_assocHomApp (e : E) :
-    assocInvApp Q P F e ≫ assocHomApp Q P F e = 𝟙 _ := by
-  apply ModCat.tensorObj_hom_ext
-  intro d q s
-  -- Both sides are additive in `s`, so it suffices to compare them on pure tensors `p ⊗ y`.
-  let ι : tensorObj (P.sliceRight d) F ⟶ tensorObj (Q.sliceRight e) ((tensorLeft P).obj F) :=
-    AddCommGrpCat.ofHom
-      (ModCat.tmulLinear (G := Q.sliceRight e) (F := (tensorLeft P).obj F) d q).toAddMonoidHom
-  have h : ι ≫ assocInvApp Q P F e ≫ assocHomApp Q P F e = ι :=
-    ModCat.tensorObj_hom_ext fun c p y ↦
-      (congrArg (assocHomApp Q P F e) (assocInvApp_tmul ..)).trans (assocHomApp_tmul ..)
-  exact congrArg (fun φ ↦ φ s) h
+    assocInvApp Q P F e ≫ assocHomApp Q P F e = 𝟙 _ :=
+  tensorObj_sliceRight_tensorLeft_hom_ext Q P F e fun _ _ _ _ _ ↦
+    (congrArg (assocHomApp Q P F e) (assocInvApp_tmul ..)).trans (assocHomApp_tmul ..)
 
 /-- The component at `e` of the associator, as an isomorphism. -/
 private def assocIsoApp (e : E) :
@@ -230,18 +235,6 @@ private def assocIsoApp (e : E) :
   inv := assocInvApp Q P F e
   hom_inv_id := assocHomApp_comp_assocInvApp Q P F e
   inv_hom_id := assocInvApp_comp_assocHomApp Q P F e
-
-omit [EssentiallySmall.{w} C] in
-/-- On a pure tensor, the left `E`-action on `(Q ⊗_D P)(-, c)` acts on the first factor. -/
-private theorem tensor_sliceLeft_map_tmul {e e' : Eᵒᵖ} (f : e ⟶ e') (d : D) (c : C)
-    (q : Q.eval e.unop d) (p : P.eval d c) :
-    (((tensor.obj Q).obj P).sliceLeft c).obj.map f (tmul Q P e.unop d c q p) =
-      tmul Q P e'.unop d c ((Q.sliceLeft d).obj.map f q) p := by
-  refine (tensor_obj_obj_map_tmul Q P f.unop d (𝟙 c) q p).trans ?_
-  have hp : P.obj.map (LinearTensor.tmul (𝟙 d) (𝟙 c).op).op p = p := by
-    rw [op_id, LinearTensor.tmul_id_id, op_id, P.obj.map_id]
-    rfl
-  exact congrArg (tmul Q P e'.unop d c ((Q.sliceLeft d).obj.map f q)) hp
 
 private theorem assocHomApp_naturality {e e' : Eᵒᵖ} (f : e ⟶ e') :
     ((tensorLeft ((tensor.obj Q).obj P)).obj F).obj.map f ≫ assocHomApp Q P F e'.unop =
