@@ -185,10 +185,31 @@ theorem zeros_spec (n : ℕ) :
     exact Fintype.prod_equiv (finCongr hlen) _ _ fun i => by
       simp only [hget, finCongr_apply_coe, l]
 
+/-- The indexed zeros of a monic orthogonal polynomial are strictly increasing. -/
+theorem strictMono_zeros (n : ℕ) : StrictMono (zeros μ n) :=
+  (hμ.zeros_spec n).1
+
+/-- Distinct indices give distinct zeros of a monic orthogonal polynomial. -/
+theorem injective_zeros (n : ℕ) : Function.Injective (zeros μ n) :=
+  (hμ.strictMono_zeros n).injective
+
+/-- A monic orthogonal polynomial vanishes at each of its indexed zeros. -/
+@[simp]
+theorem eval_monic_zeros (n : ℕ) (i : Fin n) : (monic μ n).eval (zeros μ n i) = 0 :=
+  (hμ.zeros_spec n).2.1 i
+
+/-- Every indexed zero belongs to the roots of the monic orthogonal polynomial. -/
+theorem zeros_mem_roots (n : ℕ) (i : Fin n) : zeros μ n i ∈ (monic μ n).roots :=
+  (mem_roots (monic_ne_zero μ n)).2 (hμ.eval_monic_zeros n i)
+
+/-- A monic orthogonal polynomial is the product of the linear factors at its indexed zeros. -/
+theorem monic_eq_prod_zeros (n : ℕ) : monic μ n = ∏ i, (X - C (zeros μ n i)) :=
+  (hμ.zeros_spec n).2.2
+
 /-- The roots of `monic μ n` are exactly the indexed zeros `zeros μ n i`. -/
 theorem mem_roots_monic_iff {n : ℕ} {x : ℝ} :
     x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x := by
-  rw [mem_roots (monic_ne_zero μ n), IsRoot.def, (hμ.zeros_spec n).2.2]
+  rw [mem_roots (monic_ne_zero μ n), IsRoot.def, hμ.monic_eq_prod_zeros]
   simp only [eval_prod, eval_sub, eval_X, eval_C, Finset.prod_eq_zero_iff,
     Finset.mem_univ, true_and, sub_eq_zero]
   exact exists_congr fun _ => eq_comm
@@ -197,9 +218,8 @@ theorem mem_roots_monic_iff {n : ℕ} {x : ℝ} :
 concentrated on `[a, b]`, every zero of `monic μ n` lies in `(a, b)` (DLMF §18.2(vi)). -/
 theorem zeros_mem_Ioo {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n : ℕ) (i : Fin n) :
     zeros μ n i ∈ Set.Ioo a b := by
-  have hroot : zeros μ n i ∈ (monic μ n).roots :=
-    (mem_roots (monic_ne_zero μ n)).2 ((hμ.zeros_spec n).2.1 i)
-  obtain ⟨⟨t, ht, hlt⟩, ⟨t', ht', hgt⟩⟩ := hμ.exists_lt_and_exists_gt_of_mem_roots_monic hab hroot
+  obtain ⟨⟨t, ht, hlt⟩, ⟨t', ht', hgt⟩⟩ :=
+    hμ.exists_lt_and_exists_gt_of_mem_roots_monic hab (hμ.zeros_mem_roots n i)
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
 
 end IsOrthogonalityMeasure
