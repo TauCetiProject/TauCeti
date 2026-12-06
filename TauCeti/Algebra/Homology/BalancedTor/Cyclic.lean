@@ -69,29 +69,25 @@ private def leftIdeal (K : Ideal A) :
   ModCat.Submodule.range ((moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom K.subtype) ≫
     (moduleCatEquivModCatSelfIso A).hom)
 
-/-- For a submodule `N` of a module `M`, the image of `M ⧸ N` under an exact functor `F` is the
-cokernel of the image of the inclusion of `N`. -/
-private def mapQuotientIso {R : Type u} [Ring R] {D : Type*} [Category* D] [Abelian D]
-    (F : ModuleCat.{u} R ⥤ D) [F.PreservesZeroMorphisms] [PreservesFiniteLimits F]
-    [PreservesFiniteColimits F] {M : Type u} [AddCommGroup M] [Module R M] (N : Submodule R M) :
-    F.obj (ModuleCat.of R (M ⧸ N)) ≅ cokernel (F.map (ModuleCat.ofHom N.subtype)) :=
-  ((ModuleCat.shortComplex_shortExact (ModuleCat.shortComplexOfCompEqZero N.subtype N.mkQ
-    (by ext; simp)) (LinearMap.exact_subtype_mkQ N) N.injective_subtype
-      N.mkQ_surjective).map_of_exact F).gIsCokernel.coconePointUniqueUpToIso (colimit.isColimit _)
-
 /-- `A ⧸ I` corresponds to the quotient of `Hom(∗, -)` by `I`. -/
 private def rightQuotientIso (I : Submodule Aᵐᵒᵖ A) :
     (moduleCatMulOppositeEquivModCatOp.{u} A).functor.obj (ModuleCat.of Aᵐᵒᵖ (A ⧸ I)) ≅
       cokernel (rightIdeal I).ι :=
-  mapQuotientIso _ I ≪≫ (cokernelCompIsIso _ _).symm ≪≫
-    (ModCat.Submodule.cokernelRangeIso _).symm
+  (moduleCatMulOppositeEquivModCatOp.{u} A).functor.mapIso
+      (ModuleCat.cokernelIsoRangeQuotient _ ≪≫
+        (Submodule.quotEquivOfEq _ _ I.range_subtype).toModuleIso).symm ≪≫
+    PreservesCokernel.iso _ _ ≪≫ (cokernelCompIsIso _ _).symm ≪≫
+      (ModCat.Submodule.cokernelRangeIso _).symm
 
 /-- `A ⧸ K` corresponds to the quotient of `Hom(-, ∗)` by `K`. -/
 private def leftQuotientIso (K : Ideal A) :
     (moduleCatEquivModCat.{u} A).functor.obj (ModuleCat.of A (A ⧸ K)) ≅
       cokernel (leftIdeal K).ι :=
-  mapQuotientIso _ K ≪≫ (cokernelCompIsIso _ _).symm ≪≫
-    (ModCat.Submodule.cokernelRangeIso _).symm
+  (moduleCatEquivModCat.{u} A).functor.mapIso
+      (ModuleCat.cokernelIsoRangeQuotient _ ≪≫
+        (Submodule.quotEquivOfEq _ _ K.range_subtype).toModuleIso).symm ≪≫
+    PreservesCokernel.iso _ _ ≪≫ (cokernelCompIsIso _ _).symm ≪≫
+      (ModCat.Submodule.cokernelRangeIso _).symm
 
 /-- The map defining `rightIdeal I` sends `i ∈ I` to the arrow `op i : ∗ ⟶ ∗`, viewed in the
 opposite category. -/
@@ -102,6 +98,9 @@ private theorem rightIdeal_hom_app (I : Submodule Aᵐᵒᵖ A) (X : (SingleObj 
   rw [rightSelfIso, Iso.trans_hom, Functor.mapIso_hom, ← Category.assoc, ← Functor.map_comp,
     ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
     moduleCatMulOppositeEquivModCatOp_functor_map_hom_app]
+  -- The composite `I.subtype` then `MulOpposite.op` sends `i` to `op i`, and the self-isomorphism
+  -- sends `op i` to `Quiver.Hom.op (op i)`; the two sides differ only in how the objects
+  -- `AddCommGrpCat.of Aᵐᵒᵖ` and the values of the functor are written.
   exact moduleCatMulOppositeEquivModCatOpSelfIso_hom_hom_app_hom_apply (A := A) X
     (MulOpposite.op (i : A))
 
@@ -111,6 +110,7 @@ private theorem leftIdeal_hom_app (K : Ideal A) (X : (SingleObj Aᵐᵒᵖ)ᵒ�
       (moduleCatEquivModCatSelfIso A).hom).hom.app X k = (MulOpposite.op (k : A) : Aᵐᵒᵖ) := by
   rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
     moduleCatEquivModCat_functor_map_hom_app]
+  -- `K.subtype` sends `k` to `(k : A)`, which the self-isomorphism sends to `op k`.
   exact moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply (A := A) X (k : A)
 
 variable (I : Submodule Aᵐᵒᵖ A) (K : Ideal A)
@@ -143,6 +143,8 @@ private abbrev interSubgroup : AddSubgroup ((leftIdeal K).carrier (op (SingleObj
 it lies in `I`. -/
 private theorem mem_interSubgroup (x : (leftIdeal K).carrier (op (SingleObj.star Aᵐᵒᵖ))) :
     x ∈ interSubgroup I K ↔ MulOpposite.unop (x.val : Aᵐᵒᵖ) ∈ I :=
+  -- `ι_hom_app_apply` is transported by `congrArg`, since `rw` cannot match it: the goal
+  -- applies `AddCommGrpCat.Hom.hom` on `(leftIdeal K).toModCat`, not on the carrier subtype.
   AddSubgroup.mem_comap.trans <| (congrArg (· ∈ ModCat.yonedaTensorSubgroup (rightIdeal I) _)
     (ModCat.Submodule.ι_hom_app_apply _ _ x)).to_iff.trans <|
       (ModCat.mem_yonedaTensorSubgroup_yoneda_obj_iff (rightIdeal I)
@@ -168,9 +170,6 @@ private theorem mem_yonedaTensorSubgroup_iff
     x ∈ ModCat.yonedaTensorSubgroup (rightIdeal I) (leftIdeal K).toModCat ↔
       MulOpposite.unop (x.val : Aᵐᵒᵖ) ∈
         AddSubgroup.closure (Set.image2 (· * ·) (I : Set A) (K : Set A)) := by
-  have hj : Function.Injective ((leftIdeal K).ι.hom.app (op (SingleObj.star Aᵐᵒᵖ))).hom :=
-    fun a b h ↦ Subtype.ext ((ModCat.Submodule.ι_hom_app_apply _ _ a).symm.trans
-      (h.trans (ModCat.Submodule.ι_hom_app_apply _ _ b)))
   -- The composites `f ≫ g` with `f ∈ I` and `g ∈ K` are the products `op (unop f * unop g)`.
   have hs : {h : SingleObj.star Aᵐᵒᵖ ⟶ SingleObj.star Aᵐᵒᵖ | ∃ (Z : SingleObj Aᵐᵒᵖ)
       (f : SingleObj.star Aᵐᵒᵖ ⟶ Z) (g : Z ⟶ SingleObj.star Aᵐᵒᵖ),
@@ -183,7 +182,8 @@ private theorem mem_yonedaTensorSubgroup_iff
     rintro ⟨_, ⟨i, hi, k, hk, rfl⟩, rfl⟩
     exact ⟨SingleObj.star Aᵐᵒᵖ, MulOpposite.op i, MulOpposite.op k, (op_mem_rightIdeal I _).2 hi,
       (mem_leftIdeal K _).2 hk, rfl⟩
-  refine (AddSubgroup.mem_map_iff_mem hj).symm.trans <|
+  -- As in `mem_interSubgroup`, `ι_hom_app_apply` is transported by `congrArg`.
+  refine (AddSubgroup.mem_map_iff_mem ((leftIdeal K).ι_hom_app_injective _)).symm.trans <|
     (congrArg (_ ∈ ·) (ModCat.map_yonedaTensorSubgroup_toModCat _ _)).to_iff.trans <|
       (congrArg (· ∈ _) (ModCat.Submodule.ι_hom_app_apply _ _ x)).to_iff.trans ?_
   rw [hs, ← AddMonoidHom.map_closure]

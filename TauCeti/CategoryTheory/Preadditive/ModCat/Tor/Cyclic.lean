@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Quotient
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 import Mathlib.Algebra.Category.Grp.Limits
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # `Tor₁` of cyclic modules over a preadditive category
@@ -52,49 +53,7 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {X Y : C}
 variable (S : Submodule ((yoneda Cᵒᵖ).obj (op X)))
-
-/-- Acting on `Hom(-, Y)` by the arrows of a right ideal `S` at `X` generates exactly the arrows
-`X ⟶ Y` of `S`. -/
-theorem mem_yonedaTensorSubgroup_yoneda_obj_iff (g : X ⟶ Y) :
-    g ∈ yonedaTensorSubgroup S ((yoneda C).obj Y) ↔ g.op ∈ S.carrier (op (op Y)) := by
-  rw [yonedaTensorSubgroup_def]
-  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
-  · -- The arrows `g` with `g.op ∈ S` form a subgroup containing every generator `f.unop ≫ y`.
-    let φ : ((yoneda C).obj Y).obj.obj (op X) →+ ((yoneda Cᵒᵖ).obj (op X)).obj.obj (op (op Y)) :=
-      opHom X Y
-    refine (Functor.actionSubgroup_le_iff _ _ (T := (S.carrier (op (op Y))).comap φ)).2
-      (fun Z f hf y ↦ ?_) hg
-    exact Submodule.comp_mem_yoneda S y.op hf
-  · have h := ((yoneda C).obj Y).obj.map_mem_actionSubgroup
-      (S := fun Z ↦ {f | f ∈ S.carrier (op Z)}) (f := g.op) hg (𝟙 Y)
-    have e : ((yoneda C).obj Y).obj.map g.op (𝟙 Y) = g := Category.comp_id g
-    exact e ▸ h
-
 variable (K : Submodule ((yoneda C).obj Y))
-
-/-- Acting on a left ideal `K` of `Hom(-, Y)` by the arrows of a right ideal `S` at `X` generates,
-inside `Hom(X, Y)`, the subgroup `S K` spanned by the composites `f ≫ g` with `f : X ⟶ Z` in `S`
-and `g : Z ⟶ Y` in `K`. -/
-theorem map_yonedaTensorSubgroup_toModCat :
-    (yonedaTensorSubgroup S K.toModCat).map (K.ι.hom.app (op X)).hom =
-      AddSubgroup.closure {h | ∃ (Z : C) (f : X ⟶ Z) (g : Z ⟶ Y),
-        f.op ∈ S.carrier (op (op Z)) ∧ g ∈ K.carrier (op Z) ∧ f ≫ g = h} := by
-  rw [yonedaTensorSubgroup_def]
-  refine le_antisymm (AddSubgroup.map_le_iff_le_comap.2 <|
-    (Functor.actionSubgroup_le_iff _ _).2 fun Z f hf y ↦ ?_) ((AddSubgroup.closure_le _).2 ?_)
-  · refine AddSubgroup.subset_closure ⟨Z.unop, f.unop, y.val, hf, y.property, ?_⟩
-    exact (preadditiveYoneda_obj_map_apply f y.val).symm.trans
-      ((K.toFunctor_map_apply f y).symm.trans (K.ι_hom_app_apply _ _).symm)
-  · rintro _ ⟨Z, f, g, hf, hg, rfl⟩
-    refine ⟨_, K.toModCat.obj.map_mem_actionSubgroup (S := fun Z ↦ {f | f ∈ S.carrier (op Z)})
-      (f := f.op) hf ⟨g, hg⟩, ?_⟩
-    exact (K.ι_hom_app_apply _ _).trans ((K.toFunctor_map_apply f.op ⟨g, hg⟩).trans
-      (preadditiveYoneda_obj_map_apply f.op g))
-
-/-- The short exact sequence `0 ⟶ K ⟶ Hom(-, Y) ⟶ Hom(-, Y) ⧸ K ⟶ 0`. -/
-private theorem shortExact_cokernel :
-    (ShortComplex.mk K.ι (cokernel.π K.ι) (cokernel.condition _)).ShortExact :=
-  { exact := ShortComplex.exact_cokernel K.ι }
 
 /-- The inclusion of `(S(Y) ∩ K(X)) ⧸ S K` into `K(X) ⧸ S K`. -/
 private def interQuotientToQuotient :
@@ -102,13 +61,7 @@ private def interQuotientToQuotient :
         (yonedaTensorSubgroup S K.toModCat).addSubgroupOf
           ((yonedaTensorSubgroup S ((yoneda C).obj Y)).comap (K.ι.hom.app (op X)).hom) →+
       (yonedaTensorQuotient S).obj K.toModCat :=
-  QuotientAddGroup.map _ _ (AddSubgroup.subtype _) le_rfl
-
-private theorem interQuotientToQuotient_mk
-    (t : ↥((yonedaTensorSubgroup S ((yoneda C).obj Y)).comap (K.ι.hom.app (op X)).hom)) :
-    interQuotientToQuotient S K (QuotientAddGroup.mk' _ t) =
-      QuotientAddGroup.mk' (yonedaTensorSubgroup S K.toModCat) t :=
-  rfl
+  QuotientAddGroup.map _ _ (AddSubgroup.subtype _) (AddSubgroup.comap_subtype _ _).ge
 
 /-- The inclusion of `(S(Y) ∩ K(X)) ⧸ S K` followed by the map induced by `K ⟶ Hom(-, Y)` is
 zero, since the arrows of `S(Y)` vanish in `Hom(X, Y) ⧸ S(Y)`. -/
@@ -118,8 +71,8 @@ private theorem map_ι_interQuotientToQuotient
           ((yonedaTensorSubgroup S ((yoneda C).obj Y)).comap (K.ι.hom.app (op X)).hom)) :
     (yonedaTensorQuotient S).map K.ι (interQuotientToQuotient S K t) = 0 := by
   obtain ⟨t, rfl⟩ := QuotientAddGroup.mk'_surjective _ t
-  rw [interQuotientToQuotient_mk, yonedaTensorQuotient_map_mk', QuotientAddGroup.mk'_apply,
-    QuotientAddGroup.eq_zero_iff]
+  rw [interQuotientToQuotient, QuotientAddGroup.map_mk', ← QuotientAddGroup.mk'_apply,
+    yonedaTensorQuotient_map_mk', QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
   exact t.property
 
 /-- The inclusion `(S(Y) ∩ K(X)) ⧸ S K ⟶ K(X) ⧸ S K` is an injective kernel of the map
@@ -130,16 +83,13 @@ private theorem exact_interQuotientToQuotient :
         (AddCommGrpCat.ext (map_ι_interQuotientToQuotient S K))).Exact ∧
       Function.Injective (interQuotientToQuotient S K) := by
   refine ⟨(ShortComplex.ab_exact_iff_function_exact _).2 fun z ↦ ⟨fun hz ↦ ?_, ?_⟩,
-    (injective_iff_map_eq_zero _).2 fun t ht ↦ ?_⟩
+    (QuotientAddGroup.map_injective_iff _ _ _ _).2 (AddSubgroup.comap_subtype _ _).le⟩
   · obtain ⟨x, rfl⟩ := QuotientAddGroup.mk'_surjective _ z
     rw [yonedaTensorQuotient_map_mk', QuotientAddGroup.mk'_apply,
       QuotientAddGroup.eq_zero_iff] at hz
     exact ⟨QuotientAddGroup.mk' _ ⟨x, hz⟩, rfl⟩
   · rintro ⟨t, rfl⟩
     exact map_ι_interQuotientToQuotient S K t
-  · obtain ⟨t, rfl⟩ := QuotientAddGroup.mk'_surjective _ t
-    rw [interQuotientToQuotient_mk, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff] at ht
-    exact (QuotientAddGroup.eq_zero_iff _).2 ht
 
 variable [EssentiallySmall.{v} C]
 
@@ -162,8 +112,8 @@ def torOneCokernelIso :
   have h := exact_interQuotientToQuotient S K
   have : Mono (AddCommGrpCat.ofHom (interQuotientToQuotient S K)) :=
     (AddCommGrpCat.mono_iff_injective _).2 h.2
-  (shortExact_cokernel K).torOneIsoTensorObjKernel (cokernel S.ι)
-      (isZero_tor_succ_of_projective _ _ 0) ≪≫
+  (cokernelSequence_shortExact K.ι).torOneIsoTensorObjKernel (cokernel S.ι)
+      (isZero_tor_succ_of_projective _ ((yoneda C).obj Y) 0) ≪≫
     kernel.mapIso _ ((yonedaTensorQuotient S).map K.ι) ((cokernelYonedaTensorIso S).app _)
       ((cokernelYonedaTensorIso S).app _) ((cokernelYonedaTensorIso S).hom.naturality K.ι) ≪≫
     (limit.isLimit _).conePointUniqueUpToIso h.1.fIsKernel
