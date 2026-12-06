@@ -10,8 +10,8 @@ public import Mathlib.Data.Multiset.Bind
 public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.FactorialFactorization.Balance
 public import TauCeti.NumberTheory.FactorialFactorization.Basic
+import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
-import Mathlib.Analysis.SpecialFunctions.Log.Sum
 import Mathlib.Data.Multiset.Powerset
 import Mathlib.Data.Nat.Factorization.Defs
 import Mathlib.Data.Nat.Prime.Factorial
@@ -223,8 +223,8 @@ theorem factorialFactorizationScore_def (n L : ℕ) (A : Multiset ℕ) :
           factorialFactorizationPrimePenalty n L p (factorialFactorizationBalance n A p) := (rfl)
 
 /-- When the total imbalance is `0`, the score equals the waste. -/
-theorem factorialFactorizationScore_of_imbalance_eq_zero {n L : ℕ} {A : Multiset ℕ}
-    (himb : factorialFactorizationImbalance n A = 0) :
+theorem factorialFactorizationScore_of_factorialFactorizationImbalance_eq_zero
+    {n L : ℕ} {A : Multiset ℕ} (himb : factorialFactorizationImbalance n A = 0) :
     factorialFactorizationScore n L A = factorialFactorizationWaste n A := by
   have hbal := (factorialFactorizationImbalance_eq_zero_iff n A).1 himb
   simp only [factorialFactorizationScore_def, himb, ne_eq, not_true_eq_false, ↓reduceIte,
@@ -409,7 +409,7 @@ private lemma exists_reduction_of_deficitMultiset_prod_le {n L : ℕ} {A D : Mul
     · exact hA a haA
   have hbal' (p : ℕ) (hp : p ∈ Nat.primesLE n) : factorialFactorizationBalance n A' p = 0 := by
     rw [factorialFactorizationBalance_cons n p hD0 hA0,
-      factorization_multiset_prod_of_forall_prime hD_primes p, hD_count p hp]; ring
+      factorization_multiset_prod_apply_of_forall_prime hD_primes p, hD_count p hp]; ring
   have himb' : factorialFactorizationImbalance n A' = 0 :=
     (factorialFactorizationImbalance_eq_zero_iff n A').2 fun p hp hpn ↦
       hbal' p (Nat.mem_primesLE.2 ⟨hpn, hp⟩)
@@ -426,8 +426,8 @@ private lemma exists_reduction_of_deficitMultiset_prod_le {n L : ℕ} {A D : Mul
     Finset.sum_nonneg fun p hp ↦
       factorialFactorizationPrimePenalty_nonneg (Nat.le_of_mem_primesLE hp) _
   refine ⟨A', hA', by omega, ?_⟩
-  rw [factorialFactorizationScore_of_imbalance_eq_zero himb', factorialFactorizationScore_def,
-    hwaste]
+  rw [factorialFactorizationScore_of_factorialFactorizationImbalance_eq_zero himb',
+    factorialFactorizationScore_def, hwaste]
   split_ifs
   linarith
 
@@ -501,7 +501,7 @@ private lemma exists_reduction_of_submultiset_prod_le {n L : ℕ} {A D S : Multi
   have hbal' (p : ℕ) (_ : p ∈ Nat.primesLE n) :
       factorialFactorizationBalance n A' p = factorialFactorizationBalance n A p + S.count p := by
     rw [factorialFactorizationBalance_cons n p hS0 hA0,
-      factorization_multiset_prod_of_forall_prime
+      factorization_multiset_prod_apply_of_forall_prime
         (fun q hq ↦ Nat.prime_of_mem_primesLE (hD_mem q (Multiset.mem_of_le hS_le hq)).1) p]
   have himb_diff := imbalance_eq_add_sum_count hS_count_le hbal'
   obtain ⟨q₀, hq₀⟩ := Multiset.exists_mem_of_ne_zero hS_ne
@@ -635,7 +635,7 @@ theorem exists_exact_factorization_card_mul_log_le_add_score {n L : ℕ} {A : Mu
         (prod_eq_factorial_iff_factorialFactorizationImbalance_eq_zero
           (prod_ne_zero_of_bounds hA') fun a ha ↦ (hA' a ha).2).2 hk
       refine ⟨A, hA', hprod, ?_⟩
-      rw [factorialFactorizationScore_of_imbalance_eq_zero hk,
+      rw [factorialFactorizationScore_of_factorialFactorizationImbalance_eq_zero hk,
         factorialFactorizationWaste_eq_of_prod_eq_factorial hprod]
       linarith
     · obtain ⟨A', hA'', himb_lt, hscore_le⟩ :=
