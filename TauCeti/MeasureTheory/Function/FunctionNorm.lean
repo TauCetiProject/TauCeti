@@ -26,7 +26,7 @@ measurable functions `f : α → ℝ≥0∞` a value `ρ f : ℝ≥0∞` such th
 Since `ρ` acts on almost-everywhere classes, it is invariant under almost-everywhere equality by
 construction. A function norm has the *Fatou property* if `ρ (f n) ↑ ρ f` whenever `f n ↑ f`
 almost everywhere. The integral `∫⁻ f ∂μ` is a function norm with the Fatou property
-(`MeasureTheory.FunctionNorm.lintegral`); rearrangement-invariant norms such as the
+(`TauCeti.FunctionNorm.lintegral`); rearrangement-invariant norms such as the
 Marcinkiewicz norms are further examples.
 
 The space `ρ.space` is the subspace of the almost-everywhere quotient `α →ₘ[μ] ℝ` of classes
@@ -36,19 +36,23 @@ Riesz–Fischer theorem for Banach function spaces). Every such space has the co
 interpolation property: if every term of one sequence lies below every term of another, some
 element of `ρ.space` lies between the two sequences.
 
+The order instances on `ρ.space` follow `Mathlib/MeasureTheory/Function/LpOrder.lean`
+(`MeasureTheory.Lp.instLattice`, `MeasureTheory.Lp.coeFn_le` and
+`MeasureTheory.Lp.instHasSolidNorm`).
+
 ## Main declarations
 
-* `MeasureTheory.FunctionNorm`: function norms on `μ`.
-* `MeasureTheory.FunctionNorm.ae_lt_top`: a class of finite function norm is finite almost
+* `TauCeti.FunctionNorm`: function norms on `μ`.
+* `TauCeti.FunctionNorm.ae_lt_top`: a class of finite function norm is finite almost
   everywhere.
-* `MeasureTheory.FunctionNorm.HasFatouProperty`: the Fatou property, and its consequence
-  `MeasureTheory.FunctionNorm.HasFatouProperty.map_le_tsum`, countable subadditivity.
-* `MeasureTheory.FunctionNorm.lintegral`: the integral as a function norm.
-* `MeasureTheory.FunctionNorm.space`: the space `E_ρ(μ)` of real classes of finite norm, with
+* `TauCeti.FunctionNorm.HasFatouProperty`: the Fatou property, and its consequence
+  `TauCeti.FunctionNorm.HasFatouProperty.map_le_tsum`, countable subadditivity.
+* `TauCeti.FunctionNorm.lintegral`: the integral as a function norm.
+* `TauCeti.FunctionNorm.space`: the space `E_ρ(μ)` of real classes of finite norm, with
   its `NormedAddCommGroup`, `NormedSpace ℝ`, `Lattice`, `IsOrderedAddMonoid`,
   `IsOrderedModule ℝ` and `HasSolidNorm` instances.
-* `MeasureTheory.FunctionNorm.completeSpace_space`: completeness under the Fatou property.
-* `MeasureTheory.FunctionNorm.exists_between_of_forall_le`: countable interpolation.
+* `TauCeti.FunctionNorm.completeSpace_space`: completeness under the Fatou property.
+* `TauCeti.FunctionNorm.exists_between_of_forall_le`: countable interpolation.
 
 ## References
 
@@ -64,7 +68,9 @@ public noncomputable section
 open Filter Set Topology
 open scoped ENNReal NNReal
 
-namespace MeasureTheory
+namespace TauCeti
+
+open MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
@@ -93,6 +99,11 @@ theorem ext {ρ ρ' : FunctionNorm μ} (h : ∀ f, ρ f = ρ' f) : ρ = ρ' :=
 
 @[simp]
 theorem toFun_eq_coe : ρ.toFun = ⇑ρ :=
+  (rfl)
+
+@[simp]
+theorem coe_mk (F : (α →ₘ[μ] ℝ≥0∞) → ℝ≥0∞) (h₁ h₂ h₃ h₄) :
+    ⇑(⟨F, h₁, h₂, h₃, h₄⟩ : FunctionNorm μ) = F :=
   (rfl)
 
 @[simp]
@@ -147,6 +158,15 @@ def HasFatouProperty (ρ : FunctionNorm μ) : Prop :=
   ∀ ⦃f : ℕ → α →ₘ[μ] ℝ≥0∞⦄ ⦃g : α →ₘ[μ] ℝ≥0∞⦄,
     Monotone f → (∀ᵐ x ∂μ, g x = ⨆ n, f n x) → ρ g = ⨆ n, ρ (f n)
 
+theorem hasFatouProperty_iff : ρ.HasFatouProperty ↔
+    ∀ ⦃f : ℕ → α →ₘ[μ] ℝ≥0∞⦄ ⦃g : α →ₘ[μ] ℝ≥0∞⦄,
+      Monotone f → (∀ᵐ x ∂μ, g x = ⨆ n, f n x) → ρ g = ⨆ n, ρ (f n) :=
+  Iff.rfl
+
+theorem HasFatouProperty.map_eq_iSup (hρ : ρ.HasFatouProperty) {f : ℕ → α →ₘ[μ] ℝ≥0∞}
+    (hf : Monotone f) (hg : ∀ᵐ x ∂μ, g x = ⨆ n, f n x) : ρ g = ⨆ n, ρ (f n) :=
+  hρ hf hg
+
 /-- A function norm with the Fatou property is countably subadditive. -/
 theorem HasFatouProperty.map_le_tsum (hρ : ρ.HasFatouProperty) {f : ℕ → α →ₘ[μ] ℝ≥0∞}
     (hg : ∀ᵐ x ∂μ, g x = ∑' n, f n x) : ρ g ≤ ∑' n, ρ (f n) := by
@@ -155,7 +175,7 @@ theorem HasFatouProperty.map_le_tsum (hρ : ρ.HasFatouProperty) {f : ℕ → α
     filter_upwards [AEEqFun.coeFn_finsetSum (Finset.range M) f,
       AEEqFun.coeFn_finsetSum (Finset.range N) f] with x h₁ h₂
     simpa [h₁, h₂] using Finset.sum_le_sum_of_subset (Finset.range_mono hMN)
-  rw [hρ hmono (g := g), ENNReal.tsum_eq_iSup_nat]
+  rw [hρ.map_eq_iSup hmono (g := g), ENNReal.tsum_eq_iSup_nat]
   · exact iSup_mono fun N ↦ Finset.le_sum_of_subadditive ρ ρ.map_zero.le ρ.map_add_le _ _
   · filter_upwards [hg, ae_all_iff.2 fun N ↦ AEEqFun.coeFn_finsetSum (Finset.range N) f]
       with x hx hN
@@ -196,6 +216,9 @@ variable (ρ) in
 /-- The function norm `ρ ‖f‖ₑ` of the modulus of a real class `f`. -/
 def eNormOf (f : α →ₘ[μ] ℝ) : ℝ≥0∞ :=
   ρ (f.comp (‖·‖ₑ) continuous_eNorm)
+
+theorem eNormOf_def (f : α →ₘ[μ] ℝ) : ρ.eNormOf f = ρ (f.comp (‖·‖ₑ) continuous_eNorm) :=
+  (rfl)
 
 theorem eNormOf_le_add_of_ae {f g h : α →ₘ[μ] ℝ} (hfgh : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖ + ‖h x‖) :
     ρ.eNormOf f ≤ ρ.eNormOf g + ρ.eNormOf h := by
@@ -268,6 +291,10 @@ def space : Submodule ℝ (α →ₘ[μ] ℝ) where
 theorem mem_space_iff {f : α →ₘ[μ] ℝ} : f ∈ ρ.space ↔ ρ.eNormOf f < ∞ :=
   Iff.rfl
 
+theorem mem_space_of_ae_norm_le_add {f g h : α →ₘ[μ] ℝ} (hg : g ∈ ρ.space) (hh : h ∈ ρ.space)
+    (hfgh : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖ + ‖h x‖) : f ∈ ρ.space :=
+  (eNormOf_le_add_of_ae hfgh).trans_lt (ENNReal.add_lt_top.2 ⟨hg, hh⟩)
+
 theorem eNormOf_lt_top (f : ρ.space) : ρ.eNormOf f < ∞ :=
   f.property
 
@@ -303,22 +330,43 @@ instance : NormedSpace ℝ ρ.space where
 
 instance : Lattice ρ.space :=
   Subtype.lattice
-    (fun {f g} hf hg ↦ mem_space_iff.2 <| (eNormOf_le_add_of_ae (ρ := ρ) (f := f ⊔ g) (by
+    (fun {f g} hf hg ↦ mem_space_of_ae_norm_le_add hf hg <| by
       filter_upwards [AEEqFun.coeFn_sup f g] with x hx
-      simpa [hx] using norm_sup_le_add (f x) (g x))).trans_lt
-        (ENNReal.add_lt_top.2 ⟨mem_space_iff.1 hf, mem_space_iff.1 hg⟩))
-    (fun {f g} hf hg ↦ mem_space_iff.2 <| (eNormOf_le_add_of_ae (ρ := ρ) (f := f ⊓ g) (by
+      simpa [hx] using norm_sup_le_add (f x) (g x))
+    (fun {f g} hf hg ↦ mem_space_of_ae_norm_le_add hf hg <| by
       filter_upwards [AEEqFun.coeFn_inf f g] with x hx
-      simpa [hx] using norm_inf_le_add (f x) (g x))).trans_lt
-        (ENNReal.add_lt_top.2 ⟨mem_space_iff.1 hf, mem_space_iff.1 hg⟩))
+      simpa [hx] using norm_inf_le_add (f x) (g x))
+
+@[simp, norm_cast]
+theorem coe_sup (f g : ρ.space) :
+    ((f ⊔ g : ρ.space) : α →ₘ[μ] ℝ) = (f : α →ₘ[μ] ℝ) ⊔ (g : α →ₘ[μ] ℝ) :=
+  (rfl)
+
+@[simp, norm_cast]
+theorem coe_inf (f g : ρ.space) :
+    ((f ⊓ g : ρ.space) : α →ₘ[μ] ℝ) = (f : α →ₘ[μ] ℝ) ⊓ (g : α →ₘ[μ] ℝ) :=
+  (rfl)
 
 @[simp]
 theorem coe_abs (f : ρ.space) : ((|f| : ρ.space) : α →ₘ[μ] ℝ) = |(f : α →ₘ[μ] ℝ)| := by
-  rw [abs, abs, ← Submodule.coe_neg]
-  rfl
+  simp [abs]
 
 theorem coeFn_le {f g : ρ.space} : (f : α → ℝ) ≤ᵐ[μ] g ↔ f ≤ g := by
   rw [← Subtype.coe_le_coe, ← AEEqFun.coeFn_le]
+
+theorem coeFn_nonneg {f : ρ.space} : 0 ≤ᵐ[μ] (f : α → ℝ) ↔ 0 ≤ f := by
+  rw [← coeFn_le, Submodule.coe_zero]
+  exact ⟨AEEqFun.coeFn_zero.trans_le, AEEqFun.coeFn_zero.symm.trans_le⟩
+
+theorem coeFn_sup (f g : ρ.space) : ((f ⊔ g : ρ.space) : α → ℝ) =ᵐ[μ] (f : α → ℝ) ⊔ g :=
+  AEEqFun.coeFn_sup _ _
+
+theorem coeFn_inf (f g : ρ.space) : ((f ⊓ g : ρ.space) : α → ℝ) =ᵐ[μ] (f : α → ℝ) ⊓ g :=
+  AEEqFun.coeFn_inf _ _
+
+theorem coeFn_abs (f : ρ.space) : ((|f| : ρ.space) : α → ℝ) =ᵐ[μ] fun x ↦ |(f : α → ℝ) x| := by
+  rw [coe_abs]
+  exact AEEqFun.coeFn_abs _
 
 instance : IsOrderedAddMonoid ρ.space where
   add_le_add_left f g hfg h := by
@@ -436,8 +484,7 @@ theorem exists_between_of_forall_le {ι κ : Type*} [Countable ι] [Countable κ
     rw [h]
     exact ciSup_le fun i ↦ hx i j
   have hmem : AEEqFun.mk W hW ∈ ρ.space := by
-    refine mem_space_iff.2 ((eNormOf_le_add_of_ae (g := u i₀) (h := v j₀) ?_).trans_lt
-      (ENNReal.add_lt_top.2 ⟨eNormOf_lt_top _, eNormOf_lt_top _⟩))
+    refine mem_space_of_ae_norm_le_add (u i₀).property (v j₀).property ?_
     filter_upwards [AEEqFun.coeFn_le.2 (hu i₀), AEEqFun.coeFn_le.2 (hv j₀)] with x h₁ h₂
     simp only [Real.norm_eq_abs]
     exact (abs_le_max_abs_abs h₁ h₂).trans (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
@@ -445,4 +492,4 @@ theorem exists_between_of_forall_le {ι κ : Type*} [Countable ι] [Countable κ
 
 end FunctionNorm
 
-end MeasureTheory
+end TauCeti
