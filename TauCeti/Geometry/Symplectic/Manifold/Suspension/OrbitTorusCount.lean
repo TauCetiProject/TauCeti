@@ -195,11 +195,20 @@ omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactS
 include hd horb in
 /-- Points on distinct orbits have disjoint orbit tori. -/
 private theorem pairwise_disjoint_range_orbitTorus :
-    (range fun i ↦ range (orbitTorus φ (hxd i))).Pairwise Disjoint := by
-  rintro _ ⟨i, rfl⟩ _ ⟨k, rfl⟩ hik
+    Pairwise (Disjoint on fun i ↦ range (orbitTorus φ (hxd i))) := fun i k hik ↦
   have : Fact (0 < (d i : ℝ)) := ⟨Nat.cast_pos.2 (hd i)⟩
-  refine (disjoint_range_orbitTorus_iff (hxd i) (hxd k)).2 fun ⟨j, hj⟩ ↦ hik ?_
-  rw [horb i k j hj]
+  (disjoint_range_orbitTorus_iff (hxd i) (hxd k)).2 fun ⟨j, hj⟩ ↦ hik (horb i k j hj)
+
+omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [SigmaCompactSpace M] in
+include hφ hd in
+/-- The return maps of all the iterates of the orbits are nondegenerate. -/
+private theorem det_id_sub_fixedPointDerivative_iterate_ne_zero (i : ι) {n : ℕ} (hn : n ≠ 0) :
+    LinearMap.det (LinearMap.id -
+      fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩) ≠ 0 :=
+  (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x i, ((hxd i).mul_const n).eq⟩
+    ((φ.contMDiff.iterate _).mdifferentiableAt (by simp))).1
+    ((hφ (d i * n)).isNondegenerateFixedPt (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hn)) le_rfl
+      ((hxd i).mul_const n))
 
 include hd hmin hJ in
 /-- **The orbit tori have positive area.** -/
@@ -238,6 +247,16 @@ variable {w : Set (UnitAddCircle × SmoothMappingTorus φ) → ℕ → ℤ}
   (hfin : ∀ C : ℝ, {S ∈ range fun i ↦ range (orbitTorus φ (hxd i)) |
     suspensionAreaHom hσ hσc (embeddedCurveClass J S) ≤ C}.Finite)
 
+include hd horb hfin in
+/-- When only finitely many orbit tori have area below each bound, their areas tend to infinity. -/
+private theorem tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus :
+    Tendsto (fun i ↦ suspensionAreaHom hσ hσc
+      (embeddedCurveClass J (range (orbitTorus φ (hxd i))))) cofinite atTop :=
+  -- The preimage of the orbit tori of area at most `C` under the injective family of orbit tori
+  -- is the set of orbits whose torus has area at most `C`.
+  (northcott_iff_tendsto _).1 ⟨fun C ↦ by
+    simpa using (hfin C).preimage (injective_range_orbitTorus hxd hd horb).injOn⟩
+
 include hd horb in
 /-- **The count of the orbit tori is the product of their local series.** Let `x i` be points on
 distinct periodic orbits of `φ`, and let each orbit torus carry the four-twist weights of the label
@@ -261,25 +280,10 @@ theorem hasProd_ofPowerSeries_torusWeightSeries_configurationCountSeries
           (if LinearMap.det
               (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
             then 1 else 0)))
-      (configurationCountSeries Disjoint (embeddedCurveClass J) w hpos hfin) := by
-  set e : ι → Set (UnitAddCircle × SmoothMappingTorus φ) := fun i ↦ range (orbitTorus φ (hxd i))
-  have he : Injective e := injective_range_orbitTorus hxd hd horb
-  -- The local series of the candidate `e i`, extended by `1` off the candidates.
-  set f : Set (UnitAddCircle × SmoothMappingTorus φ) → PowerSeries ℤ := extend e
-    (fun i ↦ torusWeightSeries
-      (decide (0 < LinearMap.det
-        (LinearMap.id - fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩)))
-      (if LinearMap.det
-          (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
-        then 1 else 0)) 1
-  have hf : ∀ i, f (e i) = _ := fun i ↦ he.extend_apply _ _ i
-  have key := hasProd_ofPowerSeries_configurationCountSeries (f := f) (w := w)
+      (configurationCountSeries Disjoint (embeddedCurveClass J) w hpos hfin) :=
+  hasProd_ofPowerSeries_configurationCountSeries_range (injective_range_orbitTorus hxd hd horb)
     (pairwise_disjoint_range_orbitTorus hxd hd horb) hpos hfin
-    (by rintro _ ⟨i, rfl⟩ k; rw [hf, hw, torusWeight_def])
-    (by rintro _ ⟨i, rfl⟩; rw [hf, constantCoeff_torusWeightSeries])
-  refine ((Equiv.ofInjective e he).hasProd_iff.2 key).congr_fun fun i ↦ ?_
-  simp only [comp_apply, Equiv.ofInjective_apply, hf]
-  rfl
+    (fun i k ↦ by rw [hw, torusWeight_def]) fun i ↦ constantCoeff_torusWeightSeries _ _
 
 include hφ hd horb in
 /-- **The count of the orbit tori is an integral Euler product.** Let `φ` be a diffeomorphism of a
@@ -310,17 +314,12 @@ theorem configurationCountSeries_range_orbitTorus_eq_eulerProduct (hE : Module.f
           if LinearMap.det
               (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
             then -1 else 1)) := by
-  choose P hdet hPadd hPsub _ using
+  choose P hdet hPadd hPsub hPpow using
     fun i ↦ exists_matrix_fixedPointDerivative hE hσn hσ (hxd i)
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
-    rw [hPsub i]
-    exact (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x i, (hxd i).eq⟩
-      ((φ.contMDiff.iterate (d i)).mdifferentiableAt (by simp))).1
-      ((hφ (d i)).isNondegenerateFixedPt (hd i) le_rfl (hxd i))
-  have hN : Tendsto (fun i ↦ suspensionAreaHom hσ hσc
-      (embeddedCurveClass J (range (orbitTorus φ (hxd i))))) cofinite atTop :=
-    (northcott_iff_tendsto _).1 ⟨fun C ↦ by
-      simpa using (hfin C).preimage (injective_range_orbitTorus hxd hd horb).injOn⟩
+    simpa using (hPpow i 1).trans_ne (det_id_sub_fixedPointDerivative_iterate_ne_zero hxd hφ hd i
+      one_ne_zero)
+  have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.hasProd_ofPowerSeries_torusWeightSeries (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP
   simp only [hPadd, hPsub] at key
   exact (hasProd_ofPowerSeries_torusWeightSeries_configurationCountSeries hxd hd horb hpos hfin
@@ -355,14 +354,8 @@ theorem orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus
     fun i ↦ exists_matrix_fixedPointDerivative hE hσn hσ (hxd i)
   have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 := by
     rw [hPpow]
-    exact (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x i, ((hxd i).mul_const k).eq⟩
-      ((φ.contMDiff.iterate _).mdifferentiableAt (by simp))).1
-      ((hφ (d i * k)).isNondegenerateFixedPt (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl
-        ((hxd i).mul_const k))
-  have hN : Tendsto (fun i ↦ suspensionAreaHom hσ hσc
-      (embeddedCurveClass J (range (orbitTorus φ (hxd i))))) cofinite atTop :=
-    (northcott_iff_tendsto _).1 ⟨fun C ↦ by
-      simpa using (hfin C).preimage (injective_range_orbitTorus hxd hd horb).injOn⟩
+    exact det_id_sub_fixedPointDerivative_iterate_ne_zero hxd hφ hd i hk
+  have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.orbitZeta_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries
     (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP K
   simp only [hPadd, hPsub, hPpow] at key
