@@ -97,11 +97,11 @@ where `P_y^{-k}` is continuous in `y`. For `0 ≤ θ ≤ 1`, the comparison
 `re ⟪g, (A_y^{-θ} - A_{y₀}^{-θ}) f⟫` by `ε (‖A_{y₀}^{-θ/2} g‖² + ‖A_{y₀}^{-θ/2} f‖²) / 2`
 (`LinearMap.two_mul_abs_re_inner_le_of_isPositive_add_of_isPositive_sub`); applied to
 `g = A_{y₀}^{θ/2} z` with `z = A_{y₀}^{θ/2} (A_y^{-θ} - A_{y₀}^{-θ}) f`, it gives
-`‖z‖ ≤ √ε ‖A_{y₀}^{-θ/2} f‖`, that is, continuity of `A_y^{-θ}` from `H^{-θ m / 2}(M; E)` to
-`H^{θ m / 2}(M; E)`. Conjugating by the powers `P_y^j` gives continuity from `H^a(M; E)` to
-`H^{a + θ m}(M; E)` at the orders `a = -θ m / 2 + j m`, `j ∈ ℤ`, since `A_y^{-θ}` commutes with
-`P_y^j` on smooth sections. Every real order lies between two consecutive such orders, and the
-complex interpolation of operators on the Sobolev scale
+`‖z‖ ≤ √ε ‖A_{y₀}^{-θ/2} f‖` (`LinearPMap.norm_sq_le_of_smul_negPow_le`), that is, continuity of
+`A_y^{-θ}` from `H^{-θ m / 2}(M; E)` to `H^{θ m / 2}(M; E)`. Conjugating by the powers `P_y^j`
+gives continuity from `H^a(M; E)` to `H^{a + θ m}(M; E)` at the orders `a = -θ m / 2 + j m`,
+`j ∈ ℤ`, since `A_y^{-θ}` commutes with `P_y^j` on smooth sections. Every real order lies between
+two consecutive such orders, and the complex interpolation of operators on the Sobolev scale
 (`TauCeti.exists_opNorm_le_mul_rpow_mul_rpow_of_toSectionChartSobolevSpace`) bounds the norm of
 `A_y^{-θ} - A_{y₀}^{-θ}` there by its norms at those two orders.
 
@@ -622,64 +622,6 @@ variable (hm : 0 < m) {X : Type*} [TopologicalSpace X]
   (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m)
   (hPe : ∀ y, IsSectionClassicalElliptic m (P y))
 
-omit [TopologicalSpace X] in
-include hpos hker in
-/-- The estimate behind `exists_eventually_norm_toSectionChartSobolevSpace_sub_le`, in `L²(E, μ)`:
-let `N = A_y^{-θ}`, `N₀ = A_{y₀}^{-θ}` and `S = A_{y₀}^{-θ/2}`, with
-`(1 - ε) N₀ ≤ N ≤ (1 + ε) N₀` for some `ε ≤ 1`. If `z` lies in the domain of `A_{y₀}^{θ/2}` and
-`S z = (N - N₀) f`, then `‖z‖² ≤ ε ‖S f‖²`. -/
-private theorem norm_sq_le_of_smul_negPow_le {y y₀ : X} {θ : ℝ≥0} {ε : ℝ} (hε : ε ≤ 1)
-    (hy : (1 - ε) • (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-          (P y₀) hm.le).negPow (hA y₀) (h y₀) θ ≤
-        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
-          hm.le).negPow (hA y) (h y) θ ∧
-      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
-          hm.le).negPow (hA y) (h y) θ ≤
-        (1 + ε) • (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-          (P y₀) hm.le).negPow (hA y₀) (h y₀) θ)
-    {f z : LpSection ℂ V E 2 μ}
-    (hz : z ∈ ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
-      hm.le).posPow (hA y₀) (h y₀) (θ / 2)).domain)
-    (hSz : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
-        hm.le).negPow (hA y₀) (h y₀) (θ / 2) z =
-      ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
-          hm.le).negPow (hA y) (h y) θ -
-        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
-          hm.le).negPow (hA y₀) (h y₀) θ) f) :
-    ‖z‖ ^ 2 ≤ ε * ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      (P y₀) hm.le).negPow (hA y₀) (h y₀) (θ / 2) f‖ ^ 2 := by
-  set A₀ := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀) hm.le
-  set S := A₀.negPow (hA y₀) (h y₀) (θ / 2)
-  set N := (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
-    hm.le).negPow (hA y) (h y) θ
-  set N₀ := A₀.negPow (hA y₀) (h y₀) θ
-  -- With `z'' = A_{y₀}^{θ/2} z`, `S z'' = z` and `‖z‖² = re ⟪z'', (N - N₀) f⟫`.
-  set z'' := A₀.posPow (hA y₀) (h y₀) (θ / 2) ⟨z, hz⟩
-  have hSz'' : S z'' = z := LinearPMap.negPow_posPow (hpos y₀) (hker y₀) _ _
-  have hzz : ‖z‖ ^ 2 = RCLike.re ⟪z'', (N - N₀) f⟫_ℂ := by
-    have hsymm : ⟪S z'', z⟫_ℂ = ⟪z'', S z⟫_ℂ :=
-      (LinearPMap.isSelfAdjoint_negPow (θ / 2)).isSymmetric _ _
-    rw [← hSz, ← hsymm, hSz'', inner_self_eq_norm_sq]
-  -- The comparison `-ε N₀ ≤ N - N₀ ≤ ε N₀` bounds `re ⟪z'', (N - N₀) f⟫`.
-  have hK₁ : (((ε • N₀ : _ →L[ℂ] _) : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ) +
-      ((N - N₀ : _ →L[ℂ] _) : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ)).IsPositive := by
-    rw [← ContinuousLinearMap.toLinearMap_add,
-      show ε • N₀ + (N - N₀) = N - (1 - ε) • N₀ by rw [sub_smul, one_smul]; abel]
-    exact (ContinuousLinearMap.le_def.1 hy.1).toLinearMap
-  have hK₂ : (((ε • N₀ : _ →L[ℂ] _) : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ) -
-      ((N - N₀ : _ →L[ℂ] _) : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ)).IsPositive := by
-    rw [← ContinuousLinearMap.toLinearMap_sub,
-      show ε • N₀ - (N - N₀) = (1 + ε) • N₀ - N by rw [add_smul, one_smul]; abel]
-    exact (ContinuousLinearMap.le_def.1 hy.2).toLinearMap
-  -- `2 |re ⟪z'', (N - N₀) f⟫| ≤ ε (‖S z''‖² + ‖S f‖²) = ε (‖z‖² + ‖S f‖²)`.
-  have hK := LinearMap.two_mul_abs_re_inner_le_of_isPositive_add_of_isPositive_sub hK₁ hK₂ z'' f
-  have hN (g : LpSection ℂ V E 2 μ) : RCLike.re ⟪g, N₀ g⟫_ℂ = ‖S g‖ ^ 2 := by
-    rw [← LinearPMap.re_inner_negPow_apply_eq_norm_sq (hpos y₀), ← inner_conj_symm, RCLike.conj_re]
-  simp only [ContinuousLinearMap.coe_coe, _root_.smul_apply, inner_smul_right_eq_smul,
-    RCLike.smul_re, hN, hSz''] at hK
-  have habs := le_abs_self (RCLike.re ⟪z'', (N - N₀) f⟫_ℂ)
-  nlinarith [sq_nonneg ‖S f‖, sq_nonneg ‖z‖]
-
 include hA h hpos hker hP hPe in
 /-- At the order `-θ m / 2`, for `0 ≤ θ ≤ 1`, the spectral powers `A_y^{-θ}` of smooth sections
 are close to `A_{y₀}^{-θ}` in `H^{θ m / 2}(M; E)`, relative to the norm of `H^{-θ m / 2}(M; E)`:
@@ -731,8 +673,8 @@ private theorem exists_eventually_norm_toSectionChartSobolevSpace_sub_le {y₀ :
     rw [hz, LinearPMap.negPow_posPow (hpos y₀) (hker y₀), hBf]
   have hzε : ‖ContMDiffSection.toLp 2 μ z‖ ≤ ε * ‖A₀.negPow (hA y₀) (h y₀) (θ / 2) f‖ := by
     refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-    refine (norm_sq_le_of_smul_negPow_le hm hA h hpos hker (min_le_right _ _) hy
-      ((hPe y₀).toLp_mem_domain_posPow_sectionChartSobolevRealization (hA y₀) (h y₀) (hpos y₀)
+    refine (LinearPMap.norm_sq_le_of_smul_negPow_le (hpos y₀) (hker y₀) (min_le_right _ _) hy.1
+      hy.2 ((hPe y₀).toLp_mem_domain_posPow_sectionChartSobolevRealization (hA y₀) (h y₀) (hpos y₀)
         (hP y₀) (hker y₀) (θ / 2) z) hSz).trans ?_
     rw [mul_pow]
     exact mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)
@@ -1074,7 +1016,10 @@ theorem IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_o
   set θ := s - k
   have hθ : θ ≤ 1 := tsub_le_iff_right.2 (by rw [add_comm]; exact (Nat.lt_floor_add_one s).le)
   have hs : θ + k = s := tsub_add_cancel_of_le (Nat.floor_le (by positivity))
-  choose Lθ hLθ using fun y ↦ (show ∀ c : ℝ, c = r + k * m + θ * m →
+  -- `A_y^{-θ}` extends to `H^{r + k m}(M; E) ≃ H^{c}(M; E)` for `c = r + k m + θ m`. The Sobolev
+  -- space depends on its order, and `r + k m + θ m` equals `r + s m` only propositionally, so the
+  -- target order is a variable `c` that can be substituted.
+  have hLθ' (y : X) (c : ℝ) (hc : c = r + k * m + θ * m) :
       ∃ L : sectionChartSobolevSpace he ψ t ρ hρ b (r + k * m) ≃L[ℂ]
         sectionChartSobolevSpace he ψ t ρ hρ b c,
         ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
@@ -1082,11 +1027,11 @@ theorem IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_o
               (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
                 hm.le).negPow (hA y) (h y) θ (ContMDiffSection.toLp 2 μ u) →
             L (toSectionChartSobolevSpace he ψ t ρ hρ b (r + k * m) u) =
-              toSectionChartSobolevSpace he ψ t ρ hρ b c v by
-    rintro c rfl
+              toSectionChartSobolevSpace he ψ t ρ hρ b c v := by
+    subst hc
     exact (hPe y).exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm
-      (hA y) (h y) (hpos y) (hker y) (hP y) θ (r + k * m)) (r + s * m)
-      (by rw [← hs]; push_cast; ring)
+      (hA y) (h y) (hpos y) (hker y) (hP y) θ (r + k * m)
+  choose Lθ hLθ using fun y ↦ hLθ' y (r + s * m) (by rw [← hs]; push_cast; ring)
   have hθc : Continuous fun y ↦ (Lθ y : sectionChartSobolevSpace he ψ t ρ hρ b (r + k * m) →L[ℂ]
       sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m)) :=
     continuous_iff_continuousAt.2 fun y₀ ↦ continuousAt_of_le_one hm hA h hpos hker hP hPe hc hθ

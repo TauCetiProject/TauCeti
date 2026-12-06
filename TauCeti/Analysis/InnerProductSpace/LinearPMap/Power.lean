@@ -15,6 +15,7 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
@@ -88,6 +89,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   (`LinearPMap.posPow_apply_of_apply_eq_smul`). Its domains decrease in `s`
   (`LinearPMap.posPow_domain_antitone`), and `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`
   (`LinearPMap.posPow_posPow`).
+* `LinearPMap.norm_sq_le_of_smul_negPow_le`: if `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` and
+  `A^{-θ/2} z = (N - A^{-θ}) f`, then `‖z‖² ≤ ε ‖A^{-θ/2} f‖²`.
 * `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
   isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
 * `LinearPMap.neg_ofReal_mem_resolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
@@ -524,6 +527,42 @@ theorem posPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (
     rw [ContinuousLinearMap.map_smul, negPow_apply_of_apply_eq_smul hpos s u hlam hu]
     simp [smul_smul, ← Real.rpow_add hlam]
   exact posPow_apply_of_negPow_apply_eq hpos hker hneg
+
+/-- **A relative perturbation estimate for the negative powers.** Let `N` be a bounded operator
+with `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` for some `ε ≤ 1`. If `z` lies in the domain of
+`A^{θ/2}` and `A^{-θ/2} z = (N - A^{-θ}) f`, then `‖z‖² ≤ ε ‖A^{-θ/2} f‖²`. -/
+theorem norm_sq_le_of_smul_negPow_le {N : H →L[ℂ] H} {θ : ℝ≥0} {ε : ℝ} (hε : ε ≤ 1)
+    (h₁ : (1 - ε) • A.negPow hA h θ ≤ N) (h₂ : N ≤ (1 + ε) • A.negPow hA h θ) {f z : H}
+    (hz : z ∈ (A.posPow hA h (θ / 2)).domain)
+    (hSz : A.negPow hA h (θ / 2) z = (N - A.negPow hA h θ) f) :
+    ‖z‖ ^ 2 ≤ ε * ‖A.negPow hA h (θ / 2) f‖ ^ 2 := by
+  set S := A.negPow hA h (θ / 2)
+  set N₀ := A.negPow hA h θ
+  -- With `z'' = A^{θ/2} z`, `S z'' = z` and `‖z‖² = re ⟪z'', (N - N₀) f⟫`.
+  set z'' := A.posPow hA h (θ / 2) ⟨z, hz⟩
+  have hSz'' : S z'' = z := negPow_posPow hpos hker _ _
+  have hzz : ‖z‖ ^ 2 = RCLike.re ⟪z'', (N - N₀) f⟫_ℂ := by
+    have hsymm : ⟪S z'', z⟫_ℂ = ⟪z'', S z⟫_ℂ := (isSelfAdjoint_negPow (θ / 2)).isSymmetric _ _
+    rw [← hSz, ← hsymm, hSz'', inner_self_eq_norm_sq]
+  -- The comparison `-ε N₀ ≤ N - N₀ ≤ ε N₀` bounds `re ⟪z'', (N - N₀) f⟫`.
+  have hK₁ : (((ε • N₀ : H →L[ℂ] H) : H →ₗ[ℂ] H) +
+      ((N - N₀ : H →L[ℂ] H) : H →ₗ[ℂ] H)).IsPositive := by
+    rw [← ContinuousLinearMap.toLinearMap_add,
+      show ε • N₀ + (N - N₀) = N - (1 - ε) • N₀ by rw [sub_smul, one_smul]; abel]
+    exact (ContinuousLinearMap.le_def.1 h₁).toLinearMap
+  have hK₂ : (((ε • N₀ : H →L[ℂ] H) : H →ₗ[ℂ] H) -
+      ((N - N₀ : H →L[ℂ] H) : H →ₗ[ℂ] H)).IsPositive := by
+    rw [← ContinuousLinearMap.toLinearMap_sub,
+      show ε • N₀ - (N - N₀) = (1 + ε) • N₀ - N by rw [add_smul, one_smul]; abel]
+    exact (ContinuousLinearMap.le_def.1 h₂).toLinearMap
+  -- `2 |re ⟪z'', (N - N₀) f⟫| ≤ ε (‖S z''‖² + ‖S f‖²) = ε (‖z‖² + ‖S f‖²)`.
+  have hK := LinearMap.two_mul_abs_re_inner_le_of_isPositive_add_of_isPositive_sub hK₁ hK₂ z'' f
+  have hN (g : H) : RCLike.re ⟪g, N₀ g⟫_ℂ = ‖S g‖ ^ 2 := by
+    rw [← re_inner_negPow_apply_eq_norm_sq hpos, ← inner_conj_symm, RCLike.conj_re]
+  simp only [ContinuousLinearMap.coe_coe, _root_.smul_apply, inner_smul_right_eq_smul,
+    RCLike.smul_re, hN, hSz''] at hK
+  have habs := le_abs_self (RCLike.re ⟪z'', (N - N₀) f⟫_ℂ)
+  nlinarith [sq_nonneg ‖S f‖, sq_nonneg ‖z‖]
 
 end PosPow
 
