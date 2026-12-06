@@ -59,8 +59,9 @@ into the same evaluation.
 * `TauCeti.WittVector.eq_kisinMap`: it is the only ring homomorphism with these values.
 * `TauCeti.WittVector.frobenius_kisinMap`: `φ ∘ ι₀ = ι₀ ∘ φ_𝔖`.
 * `TauCeti.WittVector.map_kisinMap`: reduction along `ρ` with `ρ ϖ = 0` is evaluation at `u = 0`.
-* `TauCeti.WittVector.kisinMap_comp`, `TauCeti.WittVector.range_kisinMap_comp_equiv`: functoriality
-  of `kisinMap` under precomposition with `τ : k →+* k'` and range invariance under `k ≃+* k'`.
+* `TauCeti.WittVector.kisinMap_comp`, `TauCeti.WittVector.range_kisinMap_comp_of_surjective`:
+  functoriality of `kisinMap` under precomposition with `τ : k →+* k'` and range invariance under a
+  surjective `τ : k →+* k'`.
 * `TauCeti.WittVector.fontaineTheta_comp_kisinMap`: `θ ∘ ι₀` is evaluation at `ϖ♯`.
 
 ## References
