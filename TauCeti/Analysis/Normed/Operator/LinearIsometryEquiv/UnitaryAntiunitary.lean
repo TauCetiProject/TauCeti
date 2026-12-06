@@ -477,6 +477,17 @@ theorem grade_mk (g : unitaryAntiunitary H) :
     grade H (g : ProjectiveUnitaryAntiunitary H) = unitaryAntiunitary.grade H g :=
   (rfl)
 
+/-- The even part of `PUA(H)` is the image `PU(H)` of the complex-linear isometric
+equivalences. -/
+theorem ker_grade : (grade H).ker =
+    ((QuotientGroup.mk' (scalar H).range).comp (ofLinearIsometryEquiv H)).range := by
+  ext x
+  induction x using QuotientGroup.induction_on with | H g =>
+  rw [MonoidHom.mem_ker, grade_mk, ← MonoidHom.mem_ker, ← range_ofLinearIsometryEquiv]
+  refine ⟨fun ⟨U, hU⟩ ↦ ⟨U, by rw [← hU]; rfl⟩, fun ⟨U, hU⟩ ↦ ?_⟩
+  rw [range_ofLinearIsometryEquiv, MonoidHom.mem_ker, ← grade_mk, ← hU]
+  simp
+
 end ProjectiveUnitaryAntiunitary
 
 /-- In complex dimension at least two, the grade of an element of `UA(H)` is determined by its
