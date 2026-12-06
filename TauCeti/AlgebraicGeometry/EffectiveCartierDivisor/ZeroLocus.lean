@@ -139,6 +139,11 @@ def isoTensorProductDualOfImageIdealSheaf (hI : I.IsEffectiveCartier)
 
 end TwistedToUnit
 
+-- Typeclass search does not unfold `Scheme.Modules` to identify this internal Hom with the
+-- dual of a sheaf of modules.
+local instance : SheafOfModules.isInvertible X ((ihom L.obj).obj (𝟙_ X.Modules)) :=
+  SheafOfModules.IsInvertible.dual L.obj
+
 section Evaluation
 
 /-- Global sections of `L` are functionals on its internal-Hom dual: a section `s` corresponds to
@@ -175,18 +180,11 @@ private lemma evaluationEquiv_smul (a : Γ(X, ⊤)) (s : Γ(L.obj, ⊤)) :
 theorem zeroIdealSheaf_units_smul (u : Γ(X, ⊤)ˣ) (s : Γ(L.obj, ⊤)) :
     L.zeroIdealSheaf ((u : Γ(X, ⊤)) • s) = L.zeroIdealSheaf s := by
   let D := (ihom L.obj).obj (𝟙_ X.Modules)
-  let e : D ≅ D :=
-    { hom := Scheme.Modules.globalSectionsSmul D u
-      inv := Scheme.Modules.globalSectionsSmul D ↑u⁻¹
-      hom_inv_id := by
-        rw [← Scheme.Modules.globalSectionsSmul_mul, Units.inv_mul,
-          Scheme.Modules.globalSectionsSmul_one]
-      inv_hom_id := by
-        rw [← Scheme.Modules.globalSectionsSmul_mul, Units.mul_inv,
-          Scheme.Modules.globalSectionsSmul_one] }
   rw [← imageIdealSheaf_evaluationEquiv, ← imageIdealSheaf_evaluationEquiv, evaluationEquiv_smul,
-    ← Scheme.Modules.globalSectionsSmul_naturality]
-  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e
+    ← Scheme.Modules.globalSectionsSmul_naturality,
+    ← Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom D u]
+  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _
+    (Scheme.Modules.unitsGlobalSectionsMulEquivAut D u).asIso
 
 /-- Transporting a section along an isomorphism of line bundles does not change its zero
 scheme. -/
@@ -308,8 +306,6 @@ theorem zeroIdealSheaf_eq_zeroIdealSheaf_iff {s t : Γ(L.obj, ⊤)} :
     Scheme.Modules.Hom.imageIdealSheaf_eq_iff_exists_iso_comp_eq] at h
   obtain ⟨α, hα⟩ := h
   -- The automorphism `α` of the dual line bundle is multiplication by a global unit `u`.
-  have : SheafOfModules.isInvertible X ((ihom L.obj).obj (𝟙_ X.Modules)) :=
-    (SheafOfModules.isInvertible X).prop_of_iso (eqToIso (dual_obj L)) (dual L).property
   let u := (Scheme.Modules.unitsGlobalSectionsMulEquivAut _).symm (Aut.of α)
   refine ⟨u, L.evaluationEquiv.injective ?_⟩
   rw [L.evaluationEquiv_smul, ← Scheme.Modules.globalSectionsSmul_naturality,
