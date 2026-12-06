@@ -57,14 +57,10 @@ occurs only in the leading term. -/
 theorem orderedProdEval_Q_eq_smul_add_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
     (u v : B) :
     orderedProdEval ![u, v] (P.Q i j) =
-      (P.t i j (by rintro rfl; simp at hij) : k) • u + orderedProdEval ![0, v] (P.Q i j) := by
-  have h : i ≠ j := by rintro rfl; simp at hij
-  have hdeg : edgeDegree A i j = 1 := by
-    have := natCast_edgeDegree A h
-    omega
-  have hp (p : Fin (edgeDegree A i j)) : (p : ℕ) = 0 := by
-    have := lt_of_lt_of_eq p.isLt hdeg
-    omega
+      (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • u + orderedProdEval ![0, v] (P.Q i j) := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hp (p : Fin (edgeDegree A i j)) : (p : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ p.isLt)
   rw [Q_of_cartan_ne_zero P h (by omega)]
   simp [hdeg, hp, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
   abel
@@ -74,14 +70,10 @@ occurs only in the leading term. -/
 theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
     (u v : B) :
     orderedProdEval ![u, v] (P.Q j i) =
-      orderedProdEval ![u, 0] (P.Q j i) + (P.t i j (by rintro rfl; simp at hij) : k) • v := by
-  have h : i ≠ j := by rintro rfl; simp at hij
-  have hdeg : edgeDegree A i j = 1 := by
-    have := natCast_edgeDegree A h
-    omega
-  have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := by
-    have := lt_of_lt_of_eq q.isLt hdeg
-    omega
+      orderedProdEval ![u, 0] (P.Q j i) + (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • v := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ q.isLt)
   rw [Q_of_cartan_ne_zero P (Ne.symm h) (fun h0 => by simp [(A.zero_comm i j).mpr h0] at hij)]
   simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
 
@@ -332,7 +324,7 @@ theorem commute_psi_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
   exact funext (Equiv.apply_swap_eq_self h)
 
 /-- A crossing of two strands of equal colour squares to zero. -/
-theorem psi_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+theorem psi_mul_self_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
     (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
     psi (P := P) r * psi r * e i = 0 := by
   rw [psi_mul_self_mul_e, h, P.Q_self, map_zero, zero_mul]
@@ -349,7 +341,7 @@ theorem psi_mul_y_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
     _ = y ⟨r + 1, by omega⟩ * (psi r * psi r * e i) - psi r * e i := by
       rw [eq_sub_of_add_eq hy.symm, sub_mul, mul_assoc, ← hs]
       simp only [mul_assoc]
-    _ = -(psi r * e i) := by rw [psi_mul_psi_mul_e_of_eq r h, mul_zero, zero_sub]
+    _ = -(psi r * e i) := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_sub]
 
 /-- On two strands of equal colour, `ψᵣ yᵣ₊₁ ψᵣ e(i) = ψᵣ e(i)`. -/
 theorem psi_mul_y_succ_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
@@ -364,7 +356,7 @@ theorem psi_mul_y_succ_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
     _ = y ⟨r, by omega⟩ * (psi r * psi r * e i) + psi r * e i := by
       rw [hy, add_mul, mul_assoc, ← hs]
       simp only [mul_assoc]
-    _ = psi r * e i := by rw [psi_mul_psi_mul_e_of_eq r h, mul_zero, zero_add]
+    _ = psi r * e i := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_add]
 
 section Diagonal
 

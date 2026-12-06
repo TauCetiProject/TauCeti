@@ -128,10 +128,10 @@ private theorem psi_y_psi_jii :
   simpa [mul_assoc] using psi_mul_y_mul_psi_mul_e_of_eq (P := P) (n := 3) 1 (i := ![j, i, i]) rfl
 
 private theorem psi_psi_iij : psi (P := P) (n := 3) 0 * (psi 0 * e ![i, i, j]) = 0 := by
-  simpa [mul_assoc] using psi_mul_psi_mul_e_of_eq (P := P) (n := 3) 0 (i := ![i, i, j]) rfl
+  simpa [mul_assoc] using psi_mul_self_mul_e_of_eq (P := P) (n := 3) 0 (i := ![i, i, j]) rfl
 
 private theorem psi_psi_jii : psi (P := P) (n := 3) 1 * (psi 1 * e ![j, i, i]) = 0 := by
-  simpa [mul_assoc] using psi_mul_psi_mul_e_of_eq (P := P) (n := 3) 1 (i := ![j, i, i]) rfl
+  simpa [mul_assoc] using psi_mul_self_mul_e_of_eq (P := P) (n := 3) 1 (i := ![j, i, i]) rfl
 
 /-- `ψ₁ y₁ ψ₁ ψ₂ e(iji) = -ψ₁ ψ₂ e(iji)`. -/
 private theorem psi_y_psi_psi_iji :
@@ -196,7 +196,7 @@ variable {i j}
 private theorem braid_iji (ha : A.cartan i j = -1) :
     psi (P := P) (n := 3) 1 * (psi 0 * (psi 1 * e ![i, j, i])) -
         psi 0 * (psi 1 * (psi 0 * e ![i, j, i])) =
-      (P.t i j (by rintro rfl; simp at ha) : k) • e ![i, j, i] := by
+      (P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) • e ![i, j, i] := by
   have hb := psi_braid (P := P) (n := 3) (r := 0) (s := 1) rfl ![i, j, i]
   simp only [← mul_assoc, ← sub_mul]
   rw [hb]
@@ -205,7 +205,7 @@ private theorem braid_iji (ha : A.cartan i j = -1) :
 /-- `ψ₂ ψ₁² ψ₂ e(jii) = -t_ij ψ₂ e(jii)`, when `a_ij = -1`. -/
 private theorem psi_psi_psi_psi_jii_of_cartan (ha : A.cartan i j = -1) :
     psi (P := P) (n := 3) 1 * (psi 0 * (psi 0 * (psi 1 * e ![j, i, i]))) =
-      -((P.t i j (by rintro rfl; simp at ha) : k) • (psi 1 * e ![j, i, i])) := by
+      -((P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) • (psi 1 * e ![j, i, i])) := by
   have hq : psi (P := P) (n := 3) 0 * psi 0 * e ![j, i, i] =
       orderedProdEval ![y 0, y 1] (P.Q j i) * e ![j, i, i] := by
     simpa using psi_mul_self_mul_e (P := P) (n := 3) 0 ![j, i, i]
@@ -222,7 +222,7 @@ private theorem psi_psi_psi_psi_jii_of_cartan (ha : A.cartan i j = -1) :
     _ = psi 1 * (orderedProdEval ![y 0, y 1] (P.Q j i) * (psi 1 * e ![j, i, i])) := by
         rw [hq, mul_assoc, ← psi_one_mul_e_jii]
     _ = orderedProdEval ![y 0, 0] (P.Q j i) * (psi 1 * (psi 1 * e ![j, i, i])) +
-          (P.t i j (by rintro rfl; simp at ha) : k) •
+          (P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) •
             (psi 1 * (y 1 * (psi 1 * e ![j, i, i]))) := by
         rw [P.orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one ha, add_mul, mul_add,
           ← mul_assoc, hU.eq, mul_assoc, smul_mul_assoc, mul_smul_comm]
@@ -231,7 +231,7 @@ private theorem psi_psi_psi_psi_jii_of_cartan (ha : A.cartan i j = -1) :
 /-- `ψ₁ ψ₂² ψ₁ e(iij) = t_ij ψ₁ e(iij)`, when `a_ij = -1`. -/
 private theorem psi_psi_psi_psi_iij_of_cartan (ha : A.cartan i j = -1) :
     psi (P := P) (n := 3) 0 * (psi 1 * (psi 1 * (psi 0 * e ![i, i, j]))) =
-      (P.t i j (by rintro rfl; simp at ha) : k) • (psi 0 * e ![i, i, j]) := by
+      (P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) • (psi 0 * e ![i, i, j]) := by
   have hq : psi (P := P) (n := 3) 1 * psi 1 * e ![i, i, j] =
       orderedProdEval ![y 1, y 2] (P.Q i j) * e ![i, i, j] := by
     simpa using psi_mul_self_mul_e (P := P) (n := 3) 1 ![i, i, j]
@@ -247,7 +247,7 @@ private theorem psi_psi_psi_psi_iij_of_cartan (ha : A.cartan i j = -1) :
         simp only [mul_assoc]
     _ = psi 0 * (orderedProdEval ![y 1, y 2] (P.Q i j) * (psi 0 * e ![i, i, j])) := by
         rw [hq, mul_assoc, ← psi_zero_mul_e_iij]
-    _ = (P.t i j (by rintro rfl; simp at ha) : k) • (psi 0 * (y 1 * (psi 0 * e ![i, i, j]))) +
+    _ = (P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) • (psi 0 * (y 1 * (psi 0 * e ![i, i, j]))) +
           orderedProdEval ![0, y 2] (P.Q i j) * (psi 0 * (psi 0 * e ![i, i, j])) := by
         rw [P.orderedProdEval_Q_eq_smul_add_of_cartan_eq_neg_one ha, add_mul, mul_add,
           ← mul_assoc (psi 0) (orderedProdEval _ _), hV.eq, mul_assoc, smul_mul_assoc,
@@ -336,14 +336,14 @@ variable {i j}
 /-- `d₀ η₀ = -t_ij E₀` when `a_ij = -1`. -/
 theorem serreDifferential_zero_mul_serreHomotopy_zero (ha : A.cartan i j = -1) :
     serreDifferential P i j 0 * serreHomotopy P i j 0 =
-      -((P.t i j (by rintro rfl; simp at ha) : k) • serreIdempotent P i j 0) := by
+      -((P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) • serreIdempotent P i j 0) := by
   simp [serreDifferential_zero, serreHomotopy_zero, mul_assoc, e_mul_psi_zero_mul,
     e_mul_psi_one_mul, psi_psi_psi_psi_jii_of_cartan ha]
 
 /-- `η₁ d₁ = t_ij E₂` when `a_ij = -1`. -/
 theorem serreHomotopy_one_mul_serreDifferential_one (ha : A.cartan i j = -1) :
     serreHomotopy P i j 1 * serreDifferential P i j 1 =
-      (P.t i j (by rintro rfl; simp at ha) : k) • serreIdempotent P i j 2 := by
+      (P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) • serreIdempotent P i j 2 := by
   simp [serreDifferential_one, serreHomotopy_one, mul_assoc, e_mul_psi_zero_mul,
     e_mul_psi_one_mul, psi_psi_psi_psi_iij_of_cartan ha]
 
@@ -351,7 +351,7 @@ theorem serreHomotopy_one_mul_serreDifferential_one (ha : A.cartan i j = -1) :
 `ψ₂ ψ₁ ψ₂ e(iji) = (ψ₁ ψ₂ ψ₁ + t_ij) e(iji)`. -/
 theorem serreDifferential_one_mul_serreHomotopy_one (ha : A.cartan i j = -1) :
     serreDifferential P i j 1 * serreHomotopy P i j 1 =
-      (P.t i j (by rintro rfl; simp at ha) : k) • serreIdempotent P i j 1 +
+      (P.t i j (A.ne_of_cartan_eq_neg_one ha) : k) • serreIdempotent P i j 1 +
         serreHomotopy P i j 0 * serreDifferential P i j 0 := by
   rw [← sub_eq_iff_eq_add]
   simp [serreDifferential_zero, serreDifferential_one, serreHomotopy_zero, serreHomotopy_one,
@@ -384,7 +384,8 @@ private theorem serreHomotopy_one_mul_serreIdempotent_one :
 
 omit [Fintype I] [DecidableEq I] in
 private theorem inv_mul_t (ha : A.cartan i j = -1) :
-    (↑(P.t i j (by rintro rfl; simp at ha))⁻¹ : k) * P.t i j (by rintro rfl; simp at ha) = 1 :=
+    (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) * P.t i j (A.ne_of_cartan_eq_neg_one ha) =
+      1 :=
   Units.inv_mul _
 
 variable (P) in
@@ -398,9 +399,9 @@ def serreEquiv (ha : A.cartan i j = -1) :
           QuiverHeckeAlgebra P 3]
       (Ideal.span {serreIdempotent P i j 1} : Ideal (QuiverHeckeAlgebra P 3)) :=
   prodSpanSingletonLinearEquiv (a₀ := serreDifferential P i j 0)
-    (b₀ := -((↑(P.t i j (by rintro rfl; simp at ha))⁻¹ : k) • serreHomotopy P i j 0))
+    (b₀ := -((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 0))
     (a₁ := serreDifferential P i j 1)
-    (b₁ := (↑(P.t i j (by rintro rfl; simp at ha))⁻¹ : k) • serreHomotopy P i j 1)
+    (b₁ := (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 1)
     (serreDifferential_zero_mul_serreIdempotent_one i j)
     (by rw [neg_mul, smul_mul_assoc, serreHomotopy_zero_mul_serreIdempotent_zero])
     (serreDifferential_one_mul_serreIdempotent_two i j)
@@ -422,7 +423,7 @@ theorem coe_serreEquiv_apply (ha : A.cartan i j = -1)
       (Ideal.span {serreIdempotent P i j 2} : Ideal (QuiverHeckeAlgebra P 3))) :
     (serreEquiv P ha x : QuiverHeckeAlgebra P 3) =
       (x.1 : QuiverHeckeAlgebra P 3) * serreDifferential P i j 0 +
-        (↑(P.t i j (by rintro rfl; simp at ha))⁻¹ : k) •
+        (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) •
           ((x.2 : QuiverHeckeAlgebra P 3) * serreHomotopy P i j 1) := by
   simp [serreEquiv]
 
@@ -430,7 +431,7 @@ theorem coe_serreEquiv_apply (ha : A.cartan i j = -1)
 theorem coe_serreEquiv_symm_apply_fst (ha : A.cartan i j = -1)
     (w : (Ideal.span {serreIdempotent P i j 1} : Ideal (QuiverHeckeAlgebra P 3))) :
     (((serreEquiv P ha).symm w).1 : QuiverHeckeAlgebra P 3) =
-      -((↑(P.t i j (by rintro rfl; simp at ha))⁻¹ : k) •
+      -((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) •
         ((w : QuiverHeckeAlgebra P 3) * serreHomotopy P i j 0)) := by
   simp [serreEquiv]
 
