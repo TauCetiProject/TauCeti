@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.LinearAlgebra.Matrix.Determinant.PluckerRelation
+import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
 # Alternating properties, sorted generators and Plücker relations for generic minors
@@ -25,11 +26,11 @@ relations. Consequently, `MvPolynomial.determinantalIdeal` is homogeneous, spann
 `renameEquiv R toLex` for `MonomialOrder.lex` with diagonal leading term.
 
 A generic minor is the generic determinant of its size with the variables renamed along its rows
-and columns (`Matrix.mvPolynomialMinor_eq_rename`). So it is nonzero and a non-zero-divisor on
-injective rows and columns (`Matrix.mvPolynomialMinor_ne_zero`,
-`Matrix.mvPolynomialMinor_mem_nonZeroDivisors`), it is a polynomial in the variables of its rows and
-columns (`Matrix.mvPolynomialMinor_mem_supported`), and transposing the variables transposes it
-(`Matrix.rename_swap_mvPolynomialMinor`).
+and columns (`Matrix.mvPolynomialMinor_eq_rename`). So on injective rows and columns it is nonzero
+over any nontrivial commutative ring (`Matrix.mvPolynomialMinor_ne_zero`) and a non-zero-divisor
+over every commutative ring (`Matrix.mvPolynomialMinor_mem_nonZeroDivisors`), it is a polynomial in
+the variables of its rows and columns (`Matrix.mvPolynomialMinor_mem_supported`), and transposing
+the variables transposes it (`Matrix.rename_swap_mvPolynomialMinor`).
 -/
 
 public section
@@ -140,40 +141,9 @@ theorem mvPolynomialMinor_ne_zero [Nontrivial R] {r : t → m} {c : t → n}
 theorem mvPolynomialMinor_mem_nonZeroDivisors {r : t → m} {c : t → n}
     (hr : Function.Injective r) (hc : Function.Injective c) :
     mvPolynomialMinor R r c ∈ nonZeroDivisors (MvPolynomial (m × n) R) := by
-  classical
-  let ι : t × t ↪ m × n := ⟨Prod.map r c, hr.prodMap hc⟩
-  let eqv : {p // p ∉ Set.range ι} ⊕ (t × t) ≃ m × n :=
-    (Equiv.sumComm _ _).trans (((Equiv.ofInjective ι ι.injective).sumCongr (Equiv.refl _)).trans
-      (Equiv.Set.sumCompl (Set.range ι)))
-  let e : MvPolynomial (m × n) R ≃ₐ[R]
-      MvPolynomial {p // p ∉ Set.range ι} (MvPolynomial (t × t) R) :=
-    (MvPolynomial.renameEquiv R eqv.symm).trans (MvPolynomial.sumAlgEquiv R _ _)
-  have he : e (mvPolynomialMinor R r c) = MvPolynomial.C (mvPolynomialX t t R).det := by
-    have hren : mvPolynomialMinor R r c =
-        MvPolynomial.rename (eqv ∘ Sum.inr) (mvPolynomialX t t R).det :=
-      mvPolynomialMinor_eq_rename r c
-    rw [hren, ← MvPolynomial.rename_rename]
-    have hstep : e (MvPolynomial.rename eqv (MvPolynomial.rename Sum.inr
-        (mvPolynomialX t t R).det)) = MvPolynomial.sumAlgEquiv R _ _
-          (MvPolynomial.rename Sum.inr (mvPolynomialX t t R).det) := by
-      simp [e, MvPolynomial.rename_rename, ← Function.comp_assoc]
-    rw [hstep]
-    induction (mvPolynomialX t t R).det using MvPolynomial.induction_on with
-    | C a => simp
-    | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
-    | mul_X p i hp => simp [hp]
-  rw [mem_nonZeroDivisors_iff_left]
-  intro f hf
-  apply e.injective
-  rw [map_zero]
-  refine MvPolynomial.ext _ _ fun d ↦ ?_
-  have h0 : MvPolynomial.C (mvPolynomialX t t R).det * e f = 0 := by
-    rw [← he, ← map_mul, hf, map_zero]
-  have hcoeff := congrArg (fun p ↦ p.coeff d) h0
-  rw [MvPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_zero] at hcoeff
-  rw [AddMonoidAlgebra.coeff_zero]
-  exact (mem_nonZeroDivisors_iff_left.mp (det_mvPolynomialX_mem_nonZeroDivisors (n := t) (R := R)))
-    _ hcoeff
+  rw [mvPolynomialMinor_eq_rename]
+  exact MvPolynomial.rename_mem_nonZeroDivisors (hr.prodMap hc)
+    det_mvPolynomialX_mem_nonZeroDivisors
 
 /-- A generic minor is a polynomial in the variables of its rows and columns. -/
 theorem mvPolynomialMinor_mem_supported (r : t → m) (c : t → n) :

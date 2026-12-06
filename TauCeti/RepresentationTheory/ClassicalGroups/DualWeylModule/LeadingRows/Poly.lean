@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LeadingRows
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LeadingRows.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -81,14 +81,16 @@ theorem eval_columnMinor_fromBlocks_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
         (columnMinor R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling j) := by
   let X := (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
   have hμq := YoungDiagram.colLen_dropRows_le hμ
+  have hjμ := (μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ
   by_cases hqj : μ.colLen j ≤ q
-  · simp only [hqj, ↓reduceDIte, eval_columnMinor]
-    have h0 : (μ.dropRows q).colLen j = 0 := by rw [YoungDiagram.colLen_dropRows]; omega
-    rw [@Matrix.det_isEmpty (Fin ((μ.dropRows q).colLen j)) _ _ _ _
-      ⟨fun i ↦ by have := i.isLt; omega⟩ _, mul_one]
+  · have h0 : (μ.dropRows q).colLen j = 0 := by rw [YoungDiagram.colLen_dropRows]; omega
+    have : IsEmpty (Fin ((μ.dropRows q).colLen j)) := by rw [h0]; infer_instance
+    have hdet0 : eval (fun p ↦ (D - C * ⅟A * B) p.fst p.snd)
+        (columnMinor R (μ.dropRows q) hμq T₀.filling j) = 1 := by
+      rw [eval_columnMinor]; exact Matrix.det_isEmpty
+    simp only [hqj, ↓reduceDIte, hdet0, mul_one, eval_columnMinor]
     congr 1; ext a b
-    have hcol : Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) b =
-        Fin.castAdd n (Fin.castLE hqj b) := Fin.ext rfl
+    have hcol : Fin.castLE hjμ b = Fin.castAdd n (Fin.castLE hqj b) := Fin.ext rfl
     have hrow : (⟨(a : ℕ), lt_of_lt_of_le (lt_of_lt_of_le a.isLt hqj) (Nat.le_add_right q M)⟩ :
         Fin (q + M)) = Fin.castAdd M (Fin.castLE hqj a) := Fin.ext rfl
     simp [filling_leadingWedge_of_lt _ _ (lt_of_lt_of_le a.isLt hqj), hcol, hrow]
@@ -96,33 +98,31 @@ theorem eval_columnMinor_fromBlocks_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
     let e : Fin (μ.colLen j) ≃ Fin q ⊕ Fin ((μ.dropRows q).colLen j) :=
       (finCongr (by rw [YoungDiagram.colLen_dropRows]; omega)).trans finSumFinEquiv.symm
     rw [← Matrix.det_reindex_self e]
-    let r : Fin ((μ.dropRows q).colLen j) → Fin M :=
-      fun i ↦ T₀.filling i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)
-    let c : Fin ((μ.dropRows q).colLen j) → Fin n :=
-      Fin.castLE (((μ.dropRows q).colLen_anti 0 j (Nat.zero_le j)).trans hμq)
+    let r (i : Fin ((μ.dropRows q).colLen j)) : Fin M :=
+      T₀.filling i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)
+    let c := Fin.castLE (((μ.dropRows q).colLen_anti 0 j (Nat.zero_le j)).trans hμq)
     have hblk : Matrix.reindex e e (X.submatrix
         (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
-          (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ))) =
+          (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) (Fin.castLE hjμ)) =
         Matrix.fromBlocks A (B.submatrix id c) (C.submatrix r id) (D.submatrix r c) := by
-      have hinl (a : Fin q) : (⟨(e.symm (Sum.inl a)).val, by simp [e]⟩ : Fin q) = a :=
+      have hrow_inl (a : Fin q) : (leadingWedge q T₀).filling (e.symm (Sum.inl a)).val j
+          (YoungDiagram.mem_iff_lt_colLen.mpr (e.symm (Sum.inl a)).isLt) = Fin.castAdd M a := by
+        rw [filling_leadingWedge_of_lt _ _ (by simp [e])]; exact Fin.ext (by simp [e])
+      have hrow_inr (a : Fin ((μ.dropRows q).colLen j)) :
+          (leadingWedge q T₀).filling (e.symm (Sum.inr a)).val j
+            (YoungDiagram.mem_iff_lt_colLen.mpr (e.symm (Sum.inr a)).isLt) =
+            Fin.natAdd q (r a) := by
+        have h1 : (e.symm (Sum.inr a)).val = q + a.val := by simp [e]
+        simp [h1, filling_leadingWedge_add T₀ (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt), r]
+      have hc_inl (b : Fin q) : Fin.castLE hjμ (e.symm (Sum.inl b)) = Fin.castAdd n b :=
         Fin.ext (by simp [e])
-      have hinr (a : Fin ((μ.dropRows q).colLen j)) : (e.symm (Sum.inr a)).val = q + a.val := by
-        simp [e]
-      have hc_inl (b : Fin q) : Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)
-          (e.symm (Sum.inl b)) = Fin.castAdd n b := Fin.ext (by simp [e])
       have hc_inr (b : Fin ((μ.dropRows q).colLen j)) :
-          Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) (e.symm (Sum.inr b)) =
-            Fin.natAdd q (c b) := Fin.ext (by simp [e, c])
+          Fin.castLE hjμ (e.symm (Sum.inr b)) = Fin.natAdd q (c b) := Fin.ext (by simp [e, c])
       ext (a | a) (b | b)
-      · simp [X, filling_leadingWedge_of_lt _ _ (by simp [e] : (e.symm (Sum.inl a)).val < q),
-          hinl, hc_inl]
-      · simp [X, filling_leadingWedge_of_lt _ _ (by simp [e] : (e.symm (Sum.inl a)).val < q),
-          hinl, hc_inr]
-      · simp [X, hinr, filling_leadingWedge_add T₀ (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt),
-          hc_inl, r]
-      · simp [X, hinr, filling_leadingWedge_add T₀ (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt),
-          hc_inr, r]
+      · simp [X, hrow_inl, hc_inl]
+      · simp [X, hrow_inl, hc_inr]
+      · simp [X, hrow_inr, hc_inl]
+      · simp [X, hrow_inr, hc_inr]
     rw [hblk, Matrix.det_fromBlocks₁₁]; congr 2
 
 /-- **Schur-complement evaluation of `leadingWedge q T₀`.** At a block matrix
@@ -205,7 +205,7 @@ theorem sum_smul_bideterminant_leadingWedge_eq (hμ : μ.colLen 0 ≤ q + n)
   exact IsLocalization.injective (Localization.Away Δ) (Submonoid.powers_le.mpr hΔ_nzd)
     ((hsum a).trans (by rw [hab, ← hsum b]))
 
-/-- **Leading-row Gram polynomial lift (`§3.3(c)`, single place).** Given a cleared Gram inverse
+/-- **Leading-row Gram polynomial lift (single place).** Conditional on a cleared Gram inverse
 `gramMatrix R M (μ.dropRows q) * F = c • 1` over any commutative ring `R`, for every column-strict
 filling `T₀` of `μ.dropRows q` in `M` letters there exists `η : BoundedSSYT (q + M) μ → R` such that
 `gramPoly R (q + M) μ hμ η = c • bideterminant R μ hμ (leadingWedge q T₀).filling`. -/
@@ -218,11 +218,8 @@ theorem exists_gramPoly_eq_smul_bideterminant_leadingWedge
       gramPoly R (q + M) μ hμ η = c • bideterminant R μ hμ (leadingWedge q T₀).filling := by
   classical
   have hμq := YoungDiagram.colLen_dropRows_le hμ
-  have hmem : bideterminant R (μ.dropRows q) hμq T₀.filling ∈
-      dualWeylModule R M (fun s : Fin n ↦ (μ.dropRows q).rowLen s) := by
-    rw [← span_bideterminant_ssytFilling_eq R M hμq, bideterminant_filling_eq_sum]
-    exact Submodule.sum_mem _ fun U _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨U, rfl⟩)
-  obtain ⟨ζ, hζ⟩ := exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul hGF hμq hmem
+  obtain ⟨ζ, hζ⟩ := exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul hGF hμq
+    (bideterminant_mem_dualWeylModule R (μ.dropRows q) hμq T₀.filling)
   obtain ⟨η, hη⟩ := exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix (R := R) (q := q) (M := M)
     (μ := μ) ζ
   refine ⟨η, ?_⟩
@@ -263,10 +260,10 @@ end SinglePlace
 
 section MultiPlace
 
-/-- **Multi-place leading-row Gram polynomial lift (`§3.3(c)`).** Given per-place cleared Gram
-inverses `gramMatrix R (M τ) ((μ τ).dropRows (q τ)) * F τ = c τ • 1` for a finite family of places
-`Φ`, every lifted filling tuple `leadingWedgePi q T₀` has `η` whose multi-place Gram polynomial
-equals `(∏ τ, c τ)` times the product of the lifted bideterminants. -/
+/-- **Multi-place leading-row Gram polynomial lift.** Conditional on per-place cleared Gram inverses
+`gramMatrix R (M τ) ((μ τ).dropRows (q τ)) * F τ = c τ • 1` for a finite family of places `Φ`, every
+lifted filling tuple `leadingWedgePi q T₀` has `η` whose multi-place Gram polynomial equals
+`(∏ τ, c τ)` times the product of the lifted bideterminants. -/
 theorem exists_kroneckerPi_gramMatrix_mulVec_smul_prod_bideterminant_leadingWedge
     {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {q M n : Φ → ℕ} {μ : Φ → YoungDiagram}
