@@ -151,12 +151,14 @@ theorem frobenius_mem_periodPDEnvelope (y : AMaxPre p ε) :
     obtain ⟨z, hz⟩ := Ideal.mem_span_singleton.mp
       (periodPDEnvelope.algebraMap_frobeniusLift_mem_span_natCast p W (xi p ε)
         (WittVector.frobenius (p := p) (R := S)) (WittVector.isFrobeniusLift_frobenius p S))
-    have hzeq : AMaxPre.frobenius p ε (AMaxPre.xiDivP p ε) = toAMaxPre p ε z := by
-      apply AMaxPre.isSMulRegular_natCast p ε
-      dsimp only
-      rw [smul_eq_mul, smul_eq_mul, AMaxPre.natCast_mul_frobenius_xiDivP,
-        ← map_natCast (toAMaxPre p ε), ← map_mul, ← hz, AlgHom.commutes, xiTilde_eq,
-        WittVector.frobeniusEquiv_apply]
+    have hzeq : AMaxPre.frobenius p ε (AMaxPre.xiDivP p ε) = toAMaxPre p ε z :=
+      AMaxPre.isSMulRegular_natCast p ε <| by
+        have hmul : (p : AMaxPre p ε) * AMaxPre.frobenius p ε (AMaxPre.xiDivP p ε) =
+            (p : AMaxPre p ε) * toAMaxPre p ε z := by
+          have hmap := congrArg (toAMaxPre p ε) hz
+          simp only [map_mul, map_natCast, AlgHom.commutes] at hmap
+          simp [xiTilde_eq, WittVector.frobeniusEquiv_apply, hmap]
+        exact hmul
     simpa only [hzeq, coe_toAMaxPre] using z.property
   let T : Subalgebra W (Localization.Away (p : W)) :=
     { ((D).toSubring.comap (Localization.awayNatCastMap p
@@ -284,13 +286,8 @@ theorem toAMax_frobeniusToACris (y : AMax p ε) :
   have h : (toAMax p ε).toRingHom.comp (frobeniusToACris p ε) = AMax.frobenius p ε := by
     apply AMax.ringHom_ext
     · intro a
-      rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AMax.frobenius_algebraMap,
-        IsScalarTower.algebraMap_apply W (AMaxPre p ε) (AMax p ε),
-        frobeniusToACris_of, toAMax_of, toAMaxPre_frobeniusToACrisPre, AMaxPre.frobenius_algebraMap,
-        ← IsScalarTower.algebraMap_apply W (AMaxPre p ε) (AMax p ε)]
-    · rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← AMax.algebraMap_xiDivP,
-        frobeniusToACris_of, toAMax_of, toAMaxPre_frobeniusToACrisPre,
-        AMax.frobenius_algebraMap_pre]
+      simp [IsScalarTower.algebraMap_apply W (AMaxPre p ε) (AMax p ε)]
+    · simp [← AMax.algebraMap_xiDivP]
   exact RingHom.congr_fun h y
 
 /-- `frobeniusToACris ∘ toAMax = periodPDEnvelopeCompletion.wittFrobenius`. -/
