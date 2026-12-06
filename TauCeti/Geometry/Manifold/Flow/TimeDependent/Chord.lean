@@ -35,10 +35,11 @@ transversality of `φ_{0,1} ∘ i₀` and `i₁` at `(y₀, y₁)`
 (`TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`): the chords are nondegenerate
 exactly when the image of `L₀` under the time-one map meets `L₁` transversally. Along a chord `γ`
 the differential of `φ_{0,1}` is the linearized flow `TauCeti.linearizedFlowAlong` at time `1`
-(`TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`), the propagator of the linearized
-equation along `γ` whose action on the boundary conditions decides the invertibility of the
-asymptotic operator of the stationary Floer strip over `γ`
-(`TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff`).
+(`TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`). As motivation only: in a
+trivialization along `γ`, this linearized flow plays the role of the propagator in
+`TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff`, whose action on the boundary
+conditions decides the invertibility of a boundary value operator; no identification of the two
+is proved here.
 
 For immersions modelled on finite-dimensional spaces, nondegenerate chords are isolated
 (`TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply`), by the isolation of
@@ -63,7 +64,7 @@ Lagrangians whose chords are nondegenerate have finitely many Floer generators.
   flow along the chord.
 * `TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply`: nondegenerate
   chords between immersions are isolated.
-* `TauCeti.finite_setOf_isNondegenerateChord` and
+* `TauCeti.finite_setOf_timeDependentFlowOf_apply_eq_apply` and
   `TauCeti.finite_chords_range_of_isNondegenerateChord`: between compact immersed manifolds whose
   chords are all nondegenerate there are finitely many chords.
 
@@ -271,7 +272,8 @@ theorem injective_mfderiv_comp (hi₀ : Injective (mfderiv I₀ I i₀ y₀)) :
   have hφ := isLocalDiffeomorphAt_timeDependentFlowOf le_rfl hX h.mem_timeDependentFlowDomain
   rw [mfderiv_comp y₀ (mdifferentiableAt_timeDependentFlowOf hX h.mem_timeDependentFlowDomain)
     (mdifferentiableAt_of_mfderiv_injective hi₀), ContinuousLinearMap.coe_comp]
-  exact ((hφ.mfderivToContinuousLinearEquiv (by simp)).injective.comp hi₀ :)
+  rw [← hφ.mfderivToContinuousLinearEquiv_coe (by simp), ContinuousLinearEquiv.coe_coe]
+  exact (hφ.mfderivToContinuousLinearEquiv _).injective.comp hi₀
 
 /-- At a nondegenerate chord, the ranges of the differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁`
 at `y₁` meet only in `0`. -/
@@ -303,7 +305,7 @@ complete suspension, and let `i₀ : N₀ → M` and `i₁ : N₁ → M` be cont
 manifolds, modelled on finite-dimensional spaces, with injective differentials everywhere, such as
 two compact Lagrangian immersions. If every pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁` gives a
 nondegenerate chord, there are only finitely many such pairs. -/
-theorem finite_setOf_isNondegenerateChord [CompactSpace N₀] [CompactSpace N₁]
+theorem finite_setOf_timeDependentFlowOf_apply_eq_apply [CompactSpace N₀] [CompactSpace N₁]
     (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
     (hi₀ : Continuous i₀) (hi₁ : Continuous i₁) (hi₀' : ∀ y, Injective (mfderiv I₀ I i₀ y))
     (hi₁' : ∀ y, Injective (mfderiv I₁ I i₁ y))
@@ -332,7 +334,7 @@ theorem finite_chords_range_of_isNondegenerateChord [CompactSpace N₀] [Compact
   -- The starting points of the chords are the images under `i₀` of the first components of the
   -- finitely many pairs, and a chord is determined by its starting point.
   have hS : {x | x ∈ range i₀ ∧ timeDependentFlowOf X 0 1 x ∈ range i₁}.Finite :=
-    ((finite_setOf_isNondegenerateChord hX hcomplete hi₀ hi₁ hi₀' hi₁' h).image
+    ((finite_setOf_timeDependentFlowOf_apply_eq_apply hX hcomplete hi₀ hi₁ hi₀' hi₁' h).image
       fun p ↦ i₀ p.1).subset <| by
         rintro _ ⟨⟨y₀, rfl⟩, y₁, hy₁⟩
         exact ⟨(y₀, y₁), hy₁.symm, rfl⟩

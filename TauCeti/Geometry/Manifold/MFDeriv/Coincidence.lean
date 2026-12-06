@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.DiscreteSubset
+import TauCeti.Geometry.Manifold.ExtChartAt.PuncturedNhds
 
 /-!
 # Transverse coincidences of two maps are isolated
@@ -90,8 +91,13 @@ theorem eventually_apply_ne_apply_of_disjoint_range_mfderiv {a : N₀} {b : N₁
   set Df : E₀ →L[𝕜] E := mfderiv I₀ I f a
   set Dg : E₁ →L[𝕜] E := mfderiv I₁ I g b
   -- In the charts, `f` and `g` have the derivatives `Df` and `Dg` within the ranges of the models.
-  have hf' : HasFDerivWithinAt (fun x ↦ φ (f (φ₀.symm x))) Df (range I₀) (φ₀ a) :=
-    (mdifferentiableAt_of_mfderiv_injective hf).hasMFDerivAt.2
+  -- `HasMFDerivAt` states the derivative of `writtenInExtChartAt` as the manifold derivative
+  -- conjugated by `tangentSpaceCastModel`, which is the identity by definition, as the tangent
+  -- spaces of `N₀`, `N₁` and `M` are their model spaces; `exact` uses this identification.
+  have hf' : HasFDerivWithinAt (fun x ↦ φ (f (φ₀.symm x))) Df (range I₀) (φ₀ a) := by
+    have h := (mdifferentiableAt_of_mfderiv_injective hf).hasMFDerivAt.2
+    simp only [writtenInExtChartAt] at h
+    exact h
   have hg' : HasFDerivWithinAt (fun y ↦ φ (g (φ₁.symm y))) Dg (range I₁) (φ₁ b) := by
     have h := (mdifferentiableAt_of_mfderiv_injective hg).hasMFDerivAt.2
     simp only [writtenInExtChartAt, ← hab] at h
@@ -120,16 +126,8 @@ theorem eventually_apply_ne_apply_of_disjoint_range_mfderiv {a : N₀} {b : N₁
       (prod_mem_nhds (extChartAt_source_mem_nhds a) (extChartAt_source_mem_nhds b))
   have htends : Tendsto (fun p : N₀ × N₁ ↦ (φ₀ p.1, φ₁ p.2)) (𝓝[≠] (a, b))
       (𝓝[range I₀ ×ˢ range I₁ \ {(φ₀ a, φ₁ b)}] (φ₀ a, φ₁ b)) := by
-    have hc : ContinuousAt (fun p : N₀ × N₁ ↦ (φ₀ p.1, φ₁ p.2)) (a, b) :=
-      ((continuousAt_extChartAt (I := I₀) a).comp (x := (a, b)) continuousAt_fst).prodMk
-        ((continuousAt_extChartAt (I := I₁) b).comp (x := (a, b)) continuousAt_snd)
-    refine tendsto_nhdsWithin_iff.2 ⟨hc.tendsto.mono_left nhdsWithin_le_nhds, ?_⟩
-    filter_upwards [hsource, self_mem_nhdsWithin] with p hp hpab
-    refine ⟨⟨extChartAt_target_subset_range a (φ₀.map_source hp.1),
-      extChartAt_target_subset_range b (φ₁.map_source hp.2)⟩, fun h ↦ hpab ?_⟩
-    obtain ⟨h₀, h₁⟩ := Prod.ext_iff.1 h
-    exact Prod.ext (φ₀.injOn hp.1 (mem_extChartAt_source a) h₀)
-      (φ₁.injOn hp.2 (mem_extChartAt_source b) h₁)
+    have h := tendsto_extChartAt_nhdsWithin_range_diff_singleton (I := I₀.prod I₁) (a, b)
+    rwa [extChartAt_prod, ModelWithCorners.range_prod] at h
   filter_upwards [htends.eventually hne, hsource] with p hp hps hfg
   apply hp
   simp only [φ₀.left_inv hps.1, φ₁.left_inv hps.2, hfg, sub_self]
