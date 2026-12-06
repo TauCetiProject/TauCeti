@@ -26,7 +26,8 @@ period one in `t`. Such a function, or a predicate invariant under `b ↦ b + c`
 coordinate, is unchanged by `b ↦ b + n * c` for every `n ∈ ℤ`
 (`Function.apply_add_int_mul_of_periodic`, `Function.iff_add_int_mul_of_periodic`). A function
 that agrees with `f ∘ φ` along a line `{a} × γ` has every period that `φ` has along that line
-(`Function.periodic_of_forall_comp_eq`).
+(`Function.periodic_of_forall_comp_eq`). If the end of one periodic slice matches the start of
+another, the opposite endpoints also match (`Function.apply_seam_symm_of_periodic_snd`).
 
 A function with period `c` composed with the reflection `x ↦ -x` still has period `c`
 (`Function.Periodic.comp_neg`).
@@ -63,6 +64,16 @@ second coordinate. -/
 theorem periodic_zero_prodMk_iff {γ δ : Type*} [AddZeroClass γ] [Add δ] {g : γ × δ → β}
     {c : δ} : Periodic g (0, c) ↔ ∀ a, Periodic (fun b ↦ g (a, b)) c :=
   ⟨fun h a b ↦ by simpa using h (a, b), fun h ⟨a, b⟩ ↦ by simpa using h a b⟩
+
+/-- If two maps are periodic in the second coordinate and the end of the first period matches
+the start of the second, the end of the second period matches the start of the first. -/
+theorem apply_seam_symm_of_periodic_snd {ι α β : Type*} [AddZeroClass α] {f g : ι × α → β}
+    {p q : α} (hf : ∀ z : ι × α, f (z.1, z.2 + p) = f z)
+    (hg : ∀ z : ι × α, g (z.1, z.2 + q) = g z)
+    (h : ∀ s, f (s, p) = g (s, 0)) (s : ι) : g (s, q) = f (s, 0) := by
+  have hfs : Periodic (fun t ↦ f (s, t)) p := fun t ↦ hf (s, t)
+  have hgs : Periodic (fun t ↦ g (s, t)) q := fun t ↦ hg (s, t)
+  exact hgs.eq.trans ((h s).symm.trans hfs.eq)
 
 /-- A function on a product with period `c` in its second coordinate has period `n * c` there for
 every integer `n`. -/
