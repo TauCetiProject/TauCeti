@@ -156,8 +156,8 @@ private theorem besselPotentialComplexStructureL_skew
     BundleDistribution.mapCLM_apply, ← map_neg (C.besselPotentialToDistribution (-s) q S)]
   congr 1
   refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  rw [BundleTest.neg_apply, BundleTest.precompCLM_apply, BundleTest.mapCLM_apply,
-    BundleTest.mapCLM_apply, smulITest_apply]
+  simp only [BundleTest.neg_apply, BundleTest.precompCLM_apply, BundleTest.mapCLM_apply,
+    smulITest_apply]
   simp [hJ]
 
 omit [CompactSpace M] [NormedSpace ℂ F] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]

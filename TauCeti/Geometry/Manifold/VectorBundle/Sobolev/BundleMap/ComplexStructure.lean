@@ -87,6 +87,16 @@ theorem besselPotentialToDistribution_besselPotentialComplexStructureL (hp : 1 <
         (A.besselPotentialToDistribution s p u) :=
   A.besselPotentialToDistribution_besselPotentialMapCLM A _ hp hp_top u
 
+/-- Multiplication by `i` sends the tuple of localizations of an `H^{s,p}` distributional section
+`T` of `V` to the tuple of localizations of `i T`. -/
+@[simp]
+theorem besselPotentialComplexStructureL_ofMemBesselPotential (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {T : BundleDistribution I M F V} (hT : A.MemBesselPotential s p T) :
+    A.besselPotentialComplexStructureL s hp hp_top (A.ofMemBesselPotential hT) =
+      A.ofMemBesselPotential
+        (hT.mapCLM A (contMDiff_smulIEquiv_bundle (IB := I) (n := ∞)) hp hp_top) :=
+  A.besselPotentialToDistribution_injective (by simp)
+
 /-- If `u` represents the distributional section of a continuous section `φ` of `V`, then `i u`
 represents that of `x ↦ i φ x`. -/
 theorem besselPotentialToDistribution_besselPotentialComplexStructureL_of_eq_ofSection
@@ -135,6 +145,7 @@ theorem besselPotentialAlmostComplexStructure_apply (hp : 1 < p) (hp_top : p ≠
 `i` commutes with the identification `TauCeti.SquareChartPartition.besselPotentialSpaceCongr` of
 the Bessel-potential spaces of two square chart partitions, so the complex structure does not
 depend on the partition. -/
+@[simp]
 theorem besselPotentialSpaceCongr_besselPotentialComplexStructureL
     (B : SquareChartPartition κ I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x))
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
