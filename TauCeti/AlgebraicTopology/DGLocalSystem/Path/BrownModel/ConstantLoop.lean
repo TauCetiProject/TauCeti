@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FreeLoop
 public import TauCeti.Topology.MappingSpace.Sphere.Moore.Replacement
 
 /-!
@@ -37,6 +38,10 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   corresponds to the kernel of `H_*(Ω²Q) → H_*(pt)`, the reduced homology of `Ω²Q`, which is also
   the kernel of the inclusion of path spaces computed in
   `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConstantLoopKernel`.
+* For an aspherical `Q`, such as a torus `ι → S¹` (`Circle.isAspherical_pi`), `i_Q` is a weak
+  homotopy equivalence, so `i_{Q*}` is an isomorphism for every DG local system on `𝓛₀Q`, not only
+  for `𝓕` (`TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`): no choice of DG
+  coefficients makes its kernel nonzero.
 
 ## Main definitions
 
@@ -49,6 +54,8 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
 
 * `TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop`: `i_{Q*}` is the map induced by
   `Ω²Q → pt`.
+* `TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`: for aspherical `Q`, `i_{Q*}` is an
+  isomorphism with coefficients in every DG local system.
 
 ## References
 
@@ -66,6 +73,8 @@ namespace TauCeti
 
 open CategoryTheory HomologicalComplex MooreReplacement
 open scoped Topology.Homotopy
+
+universe uM
 
 variable (Q : Type) [TopologicalSpace Q] (x : Q)
 
@@ -180,6 +189,39 @@ theorem homologyMap_directMap_constContractibleLoop
   -- The two sides differ only in their map to `Unit`, and any two such maps are equal.
   exact congrArg (fun f ↦ _ ≫ homologyMap ((normalizedCubicalChainComplex R).map f) n)
     (TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _))
+
+omit [PathConnectedSpace Q] in
+/-- **For an aspherical space the direct map of the constant loops is an isomorphism, for every DG
+local system.** Let `Q` be aspherical, `x` a point of `Q`, `M` and `N` Brown models at `x` and at
+the constant loop `⋆` in `𝓛₀Q`, and `ν` a continuation cocycle lifting the constant loops
+`i_Q : Q → 𝓛₀Q` up to a homotopy `k`, as given by
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Then `i_Q` is a weak homotopy
+equivalence, and the direct map `i_{Q*} : H(Q; i_Q^* 𝓕) → H(𝓛₀Q; 𝓕)` is an isomorphism for every
+DG local system `𝓕` on `(𝓛₀Q, ⋆)`. For the DG local system `C_*(Ω𝓛₀Q)` of the inclusion of `⋆`,
+whose `i_{Q*}` is the map `H_*(Ω²Q) → H_*(pt)`
+(`TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop`), this reflects that `Ω²Q` is
+weakly contractible. -/
+theorem quasiIso_directMap_constContractibleLoop (hQ : IsAspherical Q x)
+    (ν : RowFiniteContinuationCocycle
+      (M.cocycle.map (loopChainMap R constContractibleLoop rfl)) N.cocycle)
+    {k : P → cubicalChainModule (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H R}
+    (hk_mem : ∀ y, k y ∈ cubicalChainModuleGrading
+      (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H R (-ind y - 1))
+    (hk : ∀ y, cubicalChainModuleDifferential
+        (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H R (k y) +
+        rowFiniteSignedMap (R := R)
+          (A := loopChainAlgebra (contractibleLoops Q) (constContractibleLoop x) R)
+          (𝒜 := cubicalChainGrading
+            (MooreLoopSpace (contractibleLoops Q) (constContractibleLoop x)) R) k
+          ((M.cocycle.map (loopChainMap R constContractibleLoop rfl)).m y) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map constContractibleLoop rfl)
+          (M.comparison y) -
+        Finsupp.linearCombination
+          (loopChainAlgebra (contractibleLoops Q) (constContractibleLoop x) R) N.comparison (ν.ν y))
+    (𝓕 : DGLocalSystem.{uM} (contractibleLoops Q) (constContractibleLoop x) R) :
+    QuasiIso (ν.directMap 𝓕) :=
+  M.quasiIso_directMap N
+    (hQ.isWeakHomotopyEquivalence_constContractibleLoop.mooreLoopSpaceMap rfl) ν hk_mem hk 𝓕
 
 end BrownModel
 
