@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.Data.Multiset.Replicate
 
 /-!
 # Powers of a cycle
@@ -101,21 +102,12 @@ theorem _root_.Equiv.Perm.IsCycle.cycleType_pow_of_not_dvd (hf : f.IsCycle) {k :
   have hn : 0 < f.support.card := zero_lt_two.trans_le hf.two_le_card_support
   have hd : f.support.card.gcd k ∣ f.support.card := Nat.gcd_dvd_left _ _
   have hsupp : (f ^ k).support = f.support := hf.support_pow_eq_iff.mpr (by rwa [hf.orderOf])
-  have hrep : (f ^ k).cycleType =
-      Multiset.replicate (f ^ k).cycleType.card (f.support.card / f.support.card.gcd k) := by
-    refine Multiset.eq_replicate_card.mpr fun m hm => ?_
-    rw [cycleType_def, Multiset.mem_map] at hm
-    obtain ⟨c, hc, rfl⟩ := hm
-    exact card_support_of_mem_cycleFactorsFinset_pow hf hc
-  have hsum : (f ^ k).cycleType.card * (f.support.card / f.support.card.gcd k) =
-      f.support.card := by
-    have := (f ^ k).sum_cycleType
-    rwa [hrep, Multiset.sum_replicate, smul_eq_mul, hsupp] at this
-  have hcard : (f ^ k).cycleType.card = f.support.card.gcd k := by
-    have hpos : 0 < f.support.card / f.support.card.gcd k :=
-      Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.gcd_pos_of_pos_left k hn)
-    refine Nat.eq_of_mul_eq_mul_right hpos ?_
-    rw [hsum, Nat.mul_div_cancel' hd]
-  rw [hrep, hcard]
+  have hrep := Multiset.eq_replicate_sum_div_of_forall_eq (s := (f ^ k).cycleType)
+    (fun m hm => by
+      rw [cycleType_def, Multiset.mem_map] at hm
+      obtain ⟨c, hc, rfl⟩ := hm
+      exact card_support_of_mem_cycleFactorsFinset_pow hf hc)
+    fun h0 => by have := two_le_of_mem_cycleType h0; omega
+  rwa [sum_cycleType, hsupp, Nat.div_div_self hd hn.ne'] at hrep
 
 end TauCeti

@@ -361,9 +361,9 @@ private theorem contMDiffAt_trivializationAt_difference (x₀ : B) (g₀ : G) (w
       (eT.open_baseSet.mem_nhds (mem_baseSet_trivializationAt EB (TangentSpace IB) x₀))
   set σ : ∀ x, E x := fun z ↦ e.symm z w
   set X : Π x : B, TangentSpace IB x := fun z ↦ eT.symm z v
-  have hσ := e.contMDiffOn_section_symm (IB := IB) (n := ∞) e.open_baseSet subset_rfl
+  have hσ := e.contMDiffOn_section_symm (IB := IB) (n := ∞) subset_rfl
     (contMDiffOn_const (c := w))
-  have hX := eT.contMDiffOn_section_symm (IB := IB) (n := ∞) eT.open_baseSet subset_rfl
+  have hX := eT.contMDiffOn_section_symm (IB := IB) (n := ∞) subset_rfl
     (contMDiffOn_const (c := v))
   -- The moved connection, as a covariant derivative along the action, is jointly smooth.
   have hA := (contMDiffAt_totalSpace_iff.1 (Φ.contMDiffAt_apply_alongMap hΦ cov g₀ (σ := σ) (X := X)
