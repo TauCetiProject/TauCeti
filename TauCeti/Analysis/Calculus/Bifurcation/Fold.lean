@@ -799,8 +799,7 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv
     exact hβ0
   refine ⟨fun hτ0 ↦ hbij (mul_ne_zero (hτ ▸ hτ0) hβq), fun hb ↦ (hσs hb _ hK).trans ?_⟩
   -- `sign (det (-(τ' β))) = -(sign τ' · sign β)`; the rest is commutativity.
-  simp [hτ, Left.sign_neg, sign_mul, hσβ]
-  ac_rfl
+  simp [hτ, Left.sign_neg, sign_mul, hσβ, mul_comm, mul_left_comm]
 
 /-- **A pair of zeros of opposite orientations is born or dies at a fold point.** Let
 `f s : E → F` be a one-parameter family of maps between real Banach spaces, jointly `C²` at
