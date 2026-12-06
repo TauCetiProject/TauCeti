@@ -20,9 +20,8 @@ nontrivial cyclic group (such as `ℤᵐ⁰`) is rank-one discrete
 
 * `Valuation.IsRankOneDiscrete.of_surjective`: a surjective valuation into a linearly ordered
   commutative group with zero whose units form a nontrivial cyclic group is rank-one discrete.
-* `Valuation.log_div_units`, `Valuation.eq_of_le_of_log_div_toNat_eq_zero`,
-  `Valuation.monotone_div_step_of_log_div_toNat_eq_succ`: log-gap and uniformizer-step monotonicity
-  lemmas for `ℤᵐ⁰`-valued valuations on fields.
+* `Valuation.log_div_units`, `Valuation.eq_of_le_of_log_div_toNat_eq_zero`: log-gap lemmas for
+  `ℤᵐ⁰`-valued valuations on fields.
 -/
 
 public section
@@ -55,28 +54,5 @@ theorem eq_of_le_of_log_div_toNat_eq_zero {K : Type*} [Field K]
     simpa only [WithZero.exp_zero, mul_one] using
       (TauCeti.mul_exp_le_iff_log_add_le (by simp) (by simp) 0).mpr (by omega)
   exact le_antisymm hle hge
-
-/-- If `t : m → Kˣ` has monotone `ℤᵐ⁰`-valuation with positive log-gap across `a ⋖ b`, then
-dividing `t` by the step cocharacter `w i := if i < b then ϖ else 1` (`v ϖ = exp (-1)`) preserves
-monotonicity of valuations. -/
-theorem monotone_div_step_of_log_div_toNat_eq_succ {K m : Type*} [Field K]
-    [LinearOrder m] (v : Valuation K (WithZero (Multiplicative ℤ))) {ϖ : Kˣ}
-    (hϖ : v (ϖ : K) = WithZero.exp (-1)) {a b : m} (hab : a ⋖ b) {t : m → Kˣ}
-    (ht : Monotone fun i ↦ v (t i : K)) {n : ℕ}
-    (hgap : (v ((t b / t a : Kˣ) : K)).log.toNat = n + 1) :
-    Monotone fun i ↦ v ((t / fun j ↦ if j < b then ϖ else 1) i : K) := by
-  intro i j hij
-  simp only [Pi.div_apply, Units.val_div_eq_div_val, map_div₀]
-  by_cases hi : i < b <;> by_cases hj : j < b <;>
-    simp only [hi, hj, ↓reduceIte, Units.val_one, map_one, div_one, hϖ, WithZero.exp_neg,
-      div_inv_eq_mul]
-  · exact mul_le_mul_of_nonneg_right (ht hij) zero_le
-  · have h1 := v.log_div_units (t a) (t b)
-    have hstep : v (t a : K) * WithZero.exp 1 ≤ v (t b : K) :=
-      (TauCeti.mul_exp_le_iff_log_add_le (by simp) (by simp) 1).mpr (by omega)
-    exact (mul_le_mul_of_nonneg_right (ht (hab.le_of_lt hi)) zero_le).trans
-      (hstep.trans (ht (le_of_not_gt hj)))
-  · exact absurd (hij.trans_lt hj) hi
-  · exact ht hij
 
 end Valuation
