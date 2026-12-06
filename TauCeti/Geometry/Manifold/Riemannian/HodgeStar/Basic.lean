@@ -54,6 +54,10 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
 
 * `TauCeti.RoughForm.contMDiffAt_hodgeStar`, `TauCeti.IsSmoothForm.hodgeStar`: the Hodge star
   preserves `C^n` regularity of forms locally and globally.
+* `TauCeti.IsSmoothForm.exists_contMDiff_eq_smul_riemannianVolumeForm`,
+  `TauCeti.IsSmoothForm.exists_continuous_eq_smul_riemannianVolumeForm`: a `C^n` top form is a
+  `C^n` function times the volume form, and a continuous one, for a continuous metric, is a
+  continuous function times the volume form.
 * `TauCeti.contMDiff_formHodgeStarCLM`, `TauCeti.contMDiff_formHodgeStar_totalSpace`: `C^n`
   regularity of the Hodge star as a `Hom`-bundle section and on total spaces.
 * `TauCeti.RoughForm.wedge_hodgeStar_apply`: `α ∧ ⋆β = ⟨α, β⟩ vol`, and its smooth-form version
@@ -507,6 +511,18 @@ theorem IsSmoothForm.hodgeStar (o : Manifold.Orientation I M (Fin m)) (hkl : k +
     IsSmoothForm I n (RoughForm.hodgeStar o hkl φ) :=
   (isSmoothForm_def n _).2 fun x ↦ RoughForm.contMDiffAt_hodgeStar o hkl (hφ.contMDiff x)
 
+/-- **A `C^n` top form is a `C^n` function times the volume form**: it is `(⋆η) vol`, with `⋆η`
+of class `C^n`, for a `C^n` metric on a `C^(n+1)` manifold. -/
+theorem IsSmoothForm.exists_contMDiff_eq_smul_riemannianVolumeForm
+    (o : Manifold.Orientation I M (Fin m)) {η : RoughForm I M ℝ m} (hη : IsSmoothForm I n η) :
+    ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) n f ∧ η = fun x ↦ f x • riemannianVolumeForm o x := by
+  have hstar := hη.hodgeStar o (add_zero m)
+  have hη' := RoughForm.hodgeStar_hodgeStar o (add_zero m) (zero_add m) η
+  rw [RoughForm.eq_ofFunction (RoughForm.hodgeStar o (add_zero m) η)] at hstar hη'
+  rw [isSmoothForm_ofFunction_iff] at hstar
+  rw [RoughForm.hodgeStar_ofFunction, mul_zero, pow_zero, one_smul] at hη'
+  exact ⟨_, hstar, hη'.symm⟩
+
 /-- **The Hodge star is a `C^n` section of the `Hom` bundle** from real `k`-forms to real
 `l`-forms, for a `C^n` metric on a `C^(n+1)` manifold. -/
 theorem contMDiff_formHodgeStarCLM (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
@@ -555,6 +571,20 @@ theorem contMDiff_formHodgeStar_totalSpace (o : Manifold.Orientation I M (Fin m)
     (contMDiff_formHodgeStarCLM o hkl)
 
 end Smooth
+
+/-- **A continuous top form is a continuous function times the volume form**, for a continuous
+metric: the `C^0` case of
+`TauCeti.IsSmoothForm.exists_contMDiff_eq_smul_riemannianVolumeForm`, whose `C^0` metric
+hypothesis is not found by instance search from `IsContinuousRiemannianBundle`. -/
+theorem IsSmoothForm.exists_continuous_eq_smul_riemannianVolumeForm
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (o : Manifold.Orientation I M (Fin m)) {η : RoughForm I M ℝ m} (hη : IsSmoothForm I 0 η) :
+    ∃ f : M → ℝ, Continuous f ∧ η = fun x ↦ f x • riemannianVolumeForm o x := by
+  have : IsManifold I ((0 : WithTop ℕ∞) + 1) M := by rwa [zero_add]
+  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  obtain ⟨f, hf, rfl⟩ := hη.exists_contMDiff_eq_smul_riemannianVolumeForm o
+  exact ⟨f, hf.continuous, rfl⟩
 
 /-- The `C^n` diffeomorphism between the total spaces of real `k`-forms and real `l`-forms
 induced by the Hodge star. -/

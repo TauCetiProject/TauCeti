@@ -237,6 +237,13 @@ theorem mem_linearBackwardTimes_flow {y : M} {t T : ℝ} :
     T ∈ hX.linearBackwardTimes φ (hX.flow t y) ↔ T - t ∈ hX.linearBackwardTimes φ y := by
   simp only [mem_linearBackwardTimes, ← Flow.map_add, show -(T - t) = -T + t by ring]
 
+/-- At a time of linear forward flow of `y`, the orbits of the points near `y` lie in the chart
+`φ`. -/
+theorem eventually_flow_mem_source_of_mem_linearForwardTimes {y : M} {T : ℝ}
+    (hT : T ∈ hX.linearForwardTimes φ y) : ∀ᶠ y' in 𝓝 y, hX.flow T y' ∈ φ.toChart.source :=
+  (hX.flow.continuous continuous_const continuous_id).continuousAt.preimage_mem_nhds
+    (φ.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φ).1 hT).1)
+
 /-- At its critical point, the centre of the Morse chart has linear forward flow at every
 time. -/
 theorem mem_linearForwardTimes_self (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (T : ℝ) :

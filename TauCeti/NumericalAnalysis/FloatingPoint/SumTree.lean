@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FloatingPoint.RoundingError
+public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
 public import TauCeti.Algebra.FreeMagma
 public import Mathlib.Data.List.FinRange
 import Mathlib.Algebra.BigOperators.Fin

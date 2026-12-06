@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.Composite
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Action
 public import TauCeti.NumberTheory.ModularForms.Newforms.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
@@ -172,6 +173,13 @@ nebentypus at the corresponding unit. -/
 theorem dirichletLift_apply_of_coprime (f : Newform N k) {n : ℕ} (hn : n.Coprime N) :
     f.dirichletLift n = f.χ (ZMod.unitOfCoprime n hn) := by
   rw [← ZMod.coe_unitOfCoprime n hn, dirichletLift_def, MulChar.ofUnitHom_coe]
+
+/-- The zero-extended nebentypus of a newform of weight `k` has value `(-1)^k` at `-1`. -/
+@[simp]
+theorem dirichletLift_apply_neg_one (f : Newform N k) :
+    f.dirichletLift (-1) = (-1 : ℂ) ^ k := by
+  rw [← Units.val_one, ← Units.val_neg, dirichletLift_def, MulChar.ofUnitHom_coe]
+  exact TauCeti.char_neg_one_of_mem_cuspFormCharSpace f.mem_charSpace f.ne_zero
 
 /-- The normalisation `a₁ = 1`, as a simp lemma. The eigenvector equation `isEigen` has no simp
 form: its right-hand side depends on the coprimality proof, so no rewrite rule can produce it. -/
