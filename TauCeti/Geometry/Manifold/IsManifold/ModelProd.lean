@@ -18,8 +18,8 @@ Mathlib's product model `I.prod I'` takes values in the type synonym `ModelProd 
 (`modelWithCornersSelf_prod`). Constructions defined only for manifolds modelled on a normed space
 `F` with the model `𝓘(𝕜, F)` apply to `M` through these charts: they are `C^n`-compatible for
 `𝓘(𝕜, E × E')` when they are for the product model
-(`TauCeti.isManifold_chartedSpaceOfModelProd`), and manifold derivatives and local diffeomorphisms
-are the same for the two models.
+(`TauCeti.isManifold_chartedSpaceOfModelProd`), manifold derivatives of maps into or out of `M`
+are the same for the two models, and so are local diffeomorphisms into `M`.
 
 `TauCeti.chartedSpaceOfModelProd` is not a global instance: it would let instance search loop
 between `E × E'` and `ModelProd E E'`. It is meant to be used as a local instance.
@@ -31,8 +31,9 @@ between `E × E'` and `ModelProd E E'`. It is meant to be used as a local instan
 * `TauCeti.isManifold_chartedSpaceOfModelProd`: they form a `C^n` atlas for the model
   `𝓘(𝕜, E × E')`.
 * `TauCeti.mfderiv_chartedSpaceOfModelProd_left`, `TauCeti.mfderiv_chartedSpaceOfModelProd_right`
-  and `TauCeti.isLocalDiffeomorph_chartedSpaceOfModelProd_right_iff`: manifold derivatives and
-  local diffeomorphisms do not depend on which of the two models is used.
+  and `TauCeti.isLocalDiffeomorph_chartedSpaceOfModelProd_right_iff`: manifold derivatives of maps
+  into or out of `M`, and local diffeomorphisms into `M`, do not depend on which of the two models
+  is used.
 -/
 
 public section

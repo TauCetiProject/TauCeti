@@ -141,12 +141,11 @@ theorem height_comp_torusCover : height ∘ torusCover = angleTorusHeight :=
     simp
 
 /-- The cover is onto. -/
-theorem surjective_torusCover : Surjective torusCover := fun y ↦ by
+theorem torusCover_surjective : Surjective torusCover := fun y ↦ by
   obtain ⟨t, θ, -, rfl⟩ := exists_mkAngle_eq y
   exact ⟨q (θ, π * t), by simp [pi_ne_zero]⟩
 
-/-- **The cover is a local diffeomorphism**: read on the plane it is the angular cover, a local
-diffeomorphism, after a linear isomorphism. -/
+/-- **The cover is a local diffeomorphism.** -/
 theorem isLocalDiffeomorph_torusCover :
     IsLocalDiffeomorph 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) ∞ torusCover := fun y ↦ by
   obtain ⟨x, rfl⟩ := _root_.Quotient.mk_surjective y
@@ -161,32 +160,17 @@ theorem isLocalDiffeomorph_torusCover :
 theorem mfderiv_torusCover_mk (x v : ℝ × ℝ) :
     mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) torusCover (q x) v =
       mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover (x.1, x.2 / π) (v.1, v.2 / π) := by
-  have hT : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) (torusCover ∘ q) x
-      ((mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) torusCover (q x)).comp
-        (ContinuousLinearMap.id ℝ (ℝ × ℝ))) :=
-    ((isLocalDiffeomorph_torusCover (q x)).mdifferentiableAt (by simp)).hasMFDerivAt.comp x
-      (angleTorusLattice.hasMFDerivAt_orbitRelQuotient_mk x)
-  have hA : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) (angleCover ∘ coverScale) x
-      ((mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover (coverScale x)).comp
-        (coverScale : (ℝ × ℝ) →L[ℝ] ℝ × ℝ)) :=
-    ((isLocalDiffeomorph_angleCover (coverScale x)).mdifferentiableAt
-      (by simp)).hasMFDerivAt.comp x coverScale.hasFDerivAt.hasMFDerivAt
-  rw [torusCover_comp_mk] at hT
-  -- Move the base point of the derivative of the angular cover along an equality.
-  have hpt (p p' : ℝ × ℝ) (hp : p = p') (w : ℝ × ℝ) :
-      mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover p w =
-        mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover p' w := by
-    subst hp
-    rfl
-  -- The two derivatives of the composite agree; read on `v`, they are the two sides.
-  have h := DFunLike.congr_fun (hT.mfderiv.symm.trans hA.mfderiv) v
-  have h₁ := ContinuousLinearMap.comp_apply
-    (mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) torusCover (q x)) (ContinuousLinearMap.id ℝ (ℝ × ℝ)) v
-  have h₂ := ContinuousLinearMap.comp_apply
-    (mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover (coverScale x))
-    (coverScale : (ℝ × ℝ) →L[ℝ] ℝ × ℝ) v
-  exact (h₁.symm.trans h).trans ((h₂.trans (hpt _ _ (coverScale_apply x) _)).trans
-    (congrArg _ (coverScale_apply v)))
+  have hT := mfderiv_comp_apply_of_eq x
+    ((isLocalDiffeomorph_torusCover (q x)).mdifferentiableAt (by simp))
+    (angleTorusLattice.hasMFDerivAt_orbitRelQuotient_mk x).mdifferentiableAt rfl v
+  have hA := mfderiv_comp_apply_of_eq x
+    ((isLocalDiffeomorph_angleCover (x.1, x.2 / π)).mdifferentiableAt (by simp))
+    coverScale.hasFDerivAt.hasMFDerivAt.mdifferentiableAt (coverScale_apply x) v
+  rw [torusCover_comp_mk, hA, coverScale.hasFDerivAt.hasMFDerivAt.mfderiv,
+    Submodule.mfderiv_orbitRelQuotient_mk] at hT
+  -- `hT` reads `v` through the identity and `coverScale` through its continuous linear map.
+  rw [← coverScale_apply v]
+  exact hT.symm
 
 /-! ### Half the negative gradient is adapted -/
 
@@ -211,34 +195,24 @@ theorem mfderiv_torusCover_inv_two_smul_neg_mgradient {n : ℕ∞} {h : ℝ → 
   obtain ⟨x, rfl⟩ := _root_.Quotient.mk_surjective y
   have hx : torusCover (q x) = angleCover (x.1, x.2 / π) := by simp
   -- Both fields are images of `(sin θ / h θ) ∂_θ`, which the rescaling of `φ` does not see.
-  have hY := mgradient_angleTorusHeight_mk hh contDiff_zero_fun hpos hhp (fun _ ↦ rfl) x
-  have hX := mgradient_height_angleCover hh hpos heven hhp (x.1, x.2 / π)
-  rw [← hx] at hX
-  have e1 : ((2⁻¹ : ℝ) • -mgradient 𝓘(ℝ, ℝ × ℝ) angleTorusHeight (q x) : ℝ × ℝ) =
-      (2⁻¹ : ℝ) • shearedTorusField h (fun _ ↦ 0) x :=
-    (congrArg (fun v ↦ (2⁻¹ : ℝ) • -v) hY).trans (congrArg _ (neg_neg _))
-  have e2 : ((2⁻¹ : ℝ) • -mgradient (𝓘(ℝ).prod (𝓡 1)) height (torusCover (q x)) :
-      ℝ × EuclideanSpace ℝ (Fin 1)) =
-      (2⁻¹ : ℝ) • mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover (x.1, x.2 / π)
+  have hY : -mgradient 𝓘(ℝ, ℝ × ℝ) angleTorusHeight (q x) = shearedTorusField h (fun _ ↦ 0) x :=
+    neg_eq_iff_eq_neg.2
+      (mgradient_angleTorusHeight_mk hh contDiff_zero_fun hpos hhp (fun _ ↦ rfl) x)
+  have hX : -mgradient (𝓘(ℝ).prod (𝓡 1)) height (torusCover (q x)) =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover (x.1, x.2 / π)
         (shearedTorusField h 0 (x.1, x.2 / π)) :=
-    (congrArg (fun v ↦ (2⁻¹ : ℝ) • -v) hX).trans (congrArg _ (neg_neg _))
-  have e3 : (mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) torusCover (q x)
-      ((2⁻¹ : ℝ) • shearedTorusField h (fun _ ↦ 0) x) : ℝ × EuclideanSpace ℝ (Fin 1)) =
-      (2⁻¹ : ℝ) • mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover (x.1, x.2 / π)
-        (shearedTorusField h 0 (x.1, x.2 / π)) :=
-    ((mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) torusCover (q x)).map_smul (2⁻¹ : ℝ)
-      (shearedTorusField h (fun _ ↦ 0) x)).trans (congrArg _ ((mfderiv_torusCover_mk x _).trans
-        (congrArg _ (by simp [shearedTorusField_apply]))))
-  exact ((congrArg _ e1).trans e3).trans e2.symm
+    neg_eq_iff_eq_neg.2 (hx ▸ mgradient_height_angleCover hh hpos heven hhp (x.1, x.2 / π))
+  rw [hY, hX]
+  refine (map_smul _ _ _).trans ?_
+  simpa [shearedTorusField_apply] using
+    congrArg ((2⁻¹ : ℝ) • ·) (mfderiv_torusCover_mk x (shearedTorusField h (fun _ ↦ 0) x))
 
 /-- **Half the negative gradient of the height for the product metric is a pseudo-gradient adapted
 in the Morse–Bott sense.** Let the coefficient of `dθ²` be `TauCeti.shearedTorusCoeff`. Then near
 each critical circle the metric `h(θ) dθ² + dt²` is `du² / 2 + dt²` for the signed Morse coordinate
 `u = 2 sin ((θ - θ₁) / 2)` across the circle, and `(1 / 2) (-grad cos θ)` is the linear field
-`cos θ₁ u ∂_u` of the Morse–Bott normal form there. The proof descends the same statement for the
-torus (`TauCeti.isBottAdaptedPseudoGradient_inv_two_smul_neg_mgradient_angleTorusHeight`) along the
-double cover `TauCeti.KleinBottle.torusCover`. The statement uses the charts of the Klein bottle
-with values in `ℝ × EuclideanSpace ℝ (Fin 1)` (`TauCeti.chartedSpaceOfModelProd`). -/
+`cos θ₁ u ∂_u` of the Morse–Bott normal form there. The statement uses the charts of the Klein
+bottle with values in `ℝ × EuclideanSpace ℝ (Fin 1)` (`TauCeti.chartedSpaceOfModelProd`). -/
 theorem isBottAdaptedPseudoGradient_inv_two_smul_neg_mgradient_height :
     letI := productRiemannianBundle contDiff_shearedTorusCoeff shearedTorusCoeff_pos
       even_shearedTorusCoeff periodic_shearedTorusCoeff
@@ -253,7 +227,7 @@ theorem isBottAdaptedPseudoGradient_inv_two_smul_neg_mgradient_height :
     contDiff_zero_fun (fun _ ↦ rfl) fun _ _ ↦ rfl
   refine ((congrArg (IsBottAdaptedPseudoGradient · _) height_comp_torusCover).mpr hY).descend
     (isLocalDiffeomorph_chartedSpaceOfModelProd_right_iff.2 isLocalDiffeomorph_torusCover)
-    surjective_torusCover fun y ↦ ?_
+    torusCover_surjective fun y ↦ ?_
   rw [mfderiv_chartedSpaceOfModelProd_right]
   exact mfderiv_torusCover_inv_two_smul_neg_mgradient contDiff_shearedTorusCoeff
     shearedTorusCoeff_pos even_shearedTorusCoeff periodic_shearedTorusCoeff y
