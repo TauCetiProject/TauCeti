@@ -331,8 +331,11 @@ theorem continuous_ofUnitary : Continuous (ofUnitary (𝕜 := 𝕜) (H := H)) :=
 
 /-- Forgetting to `H → H` with the product topology is a topological embedding: the strong
 operator topology is the topology of pointwise convergence. -/
-theorem isEmbedding_coe : IsEmbedding fun u : StrongUnitary 𝕜 H => ⇑u :=
-  (PointwiseConvergenceCLM.isEmbedding_coeFn (RingHom.id 𝕜) H H).comp
+theorem isEmbedding_coe : IsEmbedding fun u : StrongUnitary 𝕜 H => ⇑u := by
+  have h : (fun u : StrongUnitary 𝕜 H => ⇑u) = (⇑) ∘ toPointwiseConvergenceCLM :=
+    funext fun u => funext fun ξ => (toPointwiseConvergenceCLM_apply u ξ).symm
+  rw [h]
+  exact (PointwiseConvergenceCLM.isEmbedding_coeFn (RingHom.id 𝕜) H H).comp
     isEmbedding_toPointwiseConvergenceCLM
 
 instance : T2Space (StrongUnitary 𝕜 H) :=
