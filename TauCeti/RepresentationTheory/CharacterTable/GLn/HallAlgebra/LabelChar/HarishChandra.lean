@@ -124,9 +124,12 @@ theorem toClassFunction_labelChar_prod_one_eq_index_mul_prod (T : MulChar K ℂ)
     ((labelChar T (∏ a ∈ s, P a)).toClassFunction n).val 1 =
       ((blockTriangularGroup k b).index : ℂ) *
         ∏ a ∈ s, ((labelChar T (P a)).toClassFunction {i // b i = a}).val 1 := by
-  rw [congrFun (toClassFunction_labelChar_prod_eq_indClassFun T b P hs hdeg) 1,
-    Subgroup.indClassFun_apply_one, nsmul_eq_mul]
-  simp only [map_one]
+  have hprod : labelChar T (∏ a ∈ s, P a) =
+      ∏ a ∈ s, rankPart (Fintype.card {i // b i = a}) (labelChar T (P a)) := by
+    rw [map_prod]
+    exact Finset.prod_congr rfl fun a ha ↦ by rw [hdeg a ha, rankPart_labelChar]
+  rw [hprod]
+  exact toClassFunction_prod_rankPart_one b (fun a ↦ labelChar T (P a)) hs
 
 /-- When `P : ι → k[X]` is a family of irreducible polynomials whose degrees match the block sizes
 of `b : n → ι` (with `b i ∈ s` for all `i`), evaluating `Ξ_{∏ a ∈ s, P a}` at `1 ∈ GL n k` gives
