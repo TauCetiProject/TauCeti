@@ -132,6 +132,14 @@ theorem mem_faceIdeal_iff (p : AddMonoidAlgebra R M) :
   rw [faceIdeal_def, mem_ideal_span_of'_image_iff fun d m (hm : m ∉ F) h ↦ hm (hF h).2]
   simp
 
+include hF in
+/-- Membership in a face ideal means its support avoids the face. -/
+theorem mem_faceIdeal_iff_support_subset (p : AddMonoidAlgebra R M) :
+    p ∈ F.faceIdeal R ↔ (p.coeff.support : Set M) ⊆ (F : Set M)ᶜ := by
+  rw [F.mem_faceIdeal_iff hF, Finsupp.support_subset_iff]
+  simp only [Set.mem_compl_iff, not_not]
+  exact ⟨fun h a ha ↦ h ⟨a, ha⟩, fun h a ↦ h a a.property⟩
+
 /-- The monomial face ideal is exactly the kernel of restriction. -/
 theorem ker_faceRestriction : RingHom.ker (F.faceRestriction hF R) = F.faceIdeal R := by
   ext p
@@ -169,6 +177,25 @@ theorem faceIdeal_le_faceIdeal_iff [Nontrivial R] (G : AddSubmonoid M)
     rintro _ ⟨a, ha, rfl⟩
     exact Ideal.subset_span ⟨a, fun hmem ↦ ha (h hmem), rfl⟩
 
+include hF in
+/-- Pulling back a monomial face ideal along an injective monoid map gives the ideal of the
+preimage face. -/
+theorem faceIdeal_comap_mapDomainRingHom_of_injective {P : Type*} [AddCommMonoid P]
+    (j : P →+ M) (hj : Function.Injective j) :
+    (F.faceIdeal R).comap (mapDomainRingHom R j) = (F.comap j).faceIdeal R := by
+  have hcomap : (F.comap j).AddSaturated := by
+    intro a b hab
+    simp only [AddSubmonoid.mem_comap, map_add] at hab ⊢
+    exact hF hab
+  classical
+  ext f
+  rw [Ideal.mem_comap, F.mem_faceIdeal_iff_support_subset hF,
+    (F.comap j).mem_faceIdeal_iff_support_subset hcomap]
+  rw [mapDomainRingHom_apply, coeff_mapDomain,
+    Finsupp.mapDomain_support_of_injective hj, Finset.coe_image, Set.image_subset_iff]
+  simp only [Set.subset_def, Set.mem_preimage, Set.mem_compl_iff, SetLike.mem_coe,
+    AddSubmonoid.mem_comap]
+
 section CoefficientChange
 
 variable {S : Type*} [CommSemiring S] (φ : R →+* S)
@@ -199,6 +226,14 @@ over the new coefficients. -/
 theorem faceIdeal_le_comap_mapRingHom :
     F.faceIdeal R ≤ (F.faceIdeal S).comap (mapRingHom M φ) :=
   Ideal.map_le_iff_le_comap.mp (F.faceIdeal_map φ).le
+
+include hF in
+/-- An injective coefficient map pulls the monomial face ideal back to the same face ideal. -/
+theorem faceIdeal_comap_mapRingHom_of_injective (hφ : Function.Injective φ) :
+    (F.faceIdeal S).comap (mapRingHom M φ) = F.faceIdeal R := by
+  ext f
+  rw [Ideal.mem_comap, F.mem_faceIdeal_iff hF, F.mem_faceIdeal_iff hF]
+  exact forall_congr' fun m ↦ by rw [coeff_mapRingHom, ← map_zero φ, hφ.eq_iff]
 
 end CoefficientChange
 
