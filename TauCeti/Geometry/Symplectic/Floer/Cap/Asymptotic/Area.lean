@@ -8,9 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.FreeHomotopy
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
 
 /-!
 # The area of a cap lifted along a convergent end
@@ -54,7 +57,8 @@ to the height `T` and is the stationary cylinder over `γ₁` beyond `T + 1`. Tw
 of cylinders with the same asymptotic loops, first blending with weights in `[0, 1]` and then
 reparametrizing the height by the sigmoid, deform `F` into the smooth free homotopy
 `(r, t) ↦ v ((T + 1) r, t)` without changing the lifted cap
-(`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`). So the area of the lifted cap is
+(`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`, in
+`TauCeti.Geometry.Symplectic.Floer.Cap.Transport`). So the area of the lifted cap is
 the area of `D` minus the integrals of `φ` over `u` on `[0, T] × [0, 1]` and over `v` on the collar
 `[T, T + 1] × [0, 1]`. On the collar the partial derivatives of `Φ ∘ v` along `s` are `O(ε)` and
 those along `t` are bounded, when `Φ ∘ u` is `ε`-close to the stationary cylinder in `C¹`, while
@@ -69,9 +73,6 @@ those along `t` are bounded, when `Φ ∘ u` is `ε`-close to the stationary cyl
   `TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral`: for an integrable
   pullback, lifting a raw cap or a cap class along `u` subtracts the integral of `φ` over the
   half-cylinder from its area.
-* `TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`: lifting caps along the free
-  homotopy traced by a cylinder is invariant under deformation of the cylinder with fixed
-  asymptotic loops.
 
 ## References
 
@@ -94,44 +95,6 @@ open scoped Topology _root_.Manifold ContDiff Interval Topology.Homotopy
 variable {E H M V W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-section Family
-
-variable {X : Type*} [TopologicalSpace X] {x y : X} {γ₀ : Path x x} {γ₁ : Path y y}
-
-/-- **Deforming the cylinder of a free homotopy of loops.** Let `F` be the free homotopy of loops
-traced by the member `w 0` of a continuous family of cylinders `w μ` whose loops converge to the
-fixed loops `γ₀` and `γ₁`, locally uniformly in the member. Then transport of a raw cap along `F`
-is transport along the free homotopy traced by `w 1`. -/
-theorem RawCap.exists_transportAlong_eq_of_continuous (w : unitInterval → ℝ × ℝ → X)
-    (hW : Continuous fun q : unitInterval × ℝ × ℝ ↦ w q.1 q.2)
-    (hloop : ∀ μ s, w μ (s, 0) = w μ (s, 1))
-    (H₀ : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ w q.1 q.2)
-      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ t)))
-    (H₁ : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ w q.1 q.2)
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t)))
-    (F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1)
-    (hF : ∀ r t : unitInterval, (r : ℝ) ∈ Ioo 0 1 → F (r, t) = w 0 (Real.log (r / (1 - r)), t))
-    (D : RawCap γ₀) :
-    ∃ G : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1,
-      (∀ r t : unitInterval, (r : ℝ) ∈ Ioo 0 1 → G (r, t) = w 1 (Real.log (r / (1 - r)), t)) ∧
-        RawCap.transportAlong F D = RawCap.transportAlong G D := by
-  have hmk (μ : unitInterval) {l : Filter (ℝ × ℝ)} :
-      Tendsto (fun z : ℝ × ℝ ↦ (μ, z)) l (𝓝 μ ×ˢ l) :=
-    tendsto_const_nhds.prodMk tendsto_id
-  let G : unitInterval → ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap
-      fun g ↦ g 0 = g 1 := fun μ ↦
-    asymptoticLoopHomotopy (hW.comp (Continuous.prodMk_right μ)) (hloop μ)
-      (fun t ↦ (H₀ μ t).comp (hmk μ)) (fun t ↦ (H₁ μ t).comp (hmk μ))
-  refine ⟨G 1, fun r t hr ↦ asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t, ?_⟩
-  rw [eq_asymptoticLoopHomotopy _ _ _ _ hF]
-  exact RawCap.transportAlong_eq_of_continuous G
-    (continuous_asymptoticLoopHomotopy_family (x := fun _ ↦ x) (y := fun _ ↦ y)
-      (γ₀ := fun _ ↦ γ₀) (γ₁ := fun _ ↦ γ₁) (fun μ ↦ hW.comp (Continuous.prodMk_right μ)) hloop
-      (fun μ t ↦ (H₀ μ t).comp (hmk μ)) (fun μ t ↦ (H₁ μ t).comp (hmk μ)) hW
-      (γ₀.continuous.comp continuous_snd) (γ₁.continuous.comp continuous_snd) H₀ H₁) D
-
-end Family
 
 namespace ConvergentEnd
 
@@ -157,17 +120,6 @@ private theorem blend_eq_symm {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {
     exact (Φ.left_inv hu).symm
   · rfl
 
-/-- The point of the segment from `p` towards `ξ t` with parameter `c ∈ [0, 1]` lies in the closed
-`δ`-thickening of the range of `ξ` if `p` is within `δ` of `ξ t`. -/
-private theorem add_smul_sub_mem_cthickening {ξ : ℝ → V} {δ : ℝ} {p : V} {t : ℝ}
-    (hp : ‖p - ξ t‖ ≤ δ)
-    {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) : p + c • (ξ t - p) ∈ Metric.cthickening δ (range ξ) := by
-  refine Metric.mem_cthickening_of_dist_le _ (ξ t) _ _ (mem_range_self t) ?_
-  have : p + c • (ξ t - p) - ξ t = (1 - c) • (p - ξ t) := by
-    rw [sub_smul, one_smul, smul_sub, smul_sub]; abel
-  rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
-  nlinarith [norm_nonneg (p - ξ t)]
-
 variable {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {ξ : ℝ → V} {u : ℝ × ℝ → M} {δ T : ℝ}
 
 /-- The map read through `Φ` beyond the height `T - 1`. -/
@@ -178,7 +130,7 @@ private def blendCoord (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞) (ξ : �
 private theorem blendCoord_mem_cthickening {q : ℝ × ℝ × ℝ} (hq : ‖Φ (u q.2) - ξ q.2.2‖ ≤ δ)
     (hl₀ : 0 ≤ q.1) (hl₁ : q.1 ≤ 1) :
     blendCoord Φ ξ u T q ∈ Metric.cthickening δ (range ξ) :=
-  add_smul_sub_mem_cthickening hq (mul_nonneg hl₀ (smoothTransition.nonneg _))
+  add_smul_sub_mem_cthickening (mem_range_self _) hq (mul_nonneg hl₀ (smoothTransition.nonneg _))
     (by nlinarith [smoothTransition.nonneg (q.2.1 - T), smoothTransition.le_one (q.2.1 - T)])
 
 private theorem blendCoord_mem_target (hδ : Metric.cthickening δ (range ξ) ⊆ Φ.target)
@@ -219,7 +171,8 @@ private theorem tendsto_sigmoidHeight_atTop (μ : unitInterval) (t : ℝ) :
   have h := (((tendsto_const_nhds (x := (1 : ℝ))).sub hμ).mul
     (tendsto_const_nhds (x := T + 1))).add
     (hμ.mul ((tendsto_const_nhds (x := T + 1)).mul (Real.tendsto_sigmoid_atTop.comp hs)))
-  rw [show (1 - (μ : ℝ)) * (T + 1) + μ * ((T + 1) * 1) = T + 1 by ring] at h
+  have hT₁ : (1 - (μ : ℝ)) * (T + 1) + μ * ((T + 1) * 1) = T + 1 := by ring
+  rw [hT₁] at h
   refine h.congr' ?_
   filter_upwards [hs.eventually_ge_atTop (max (T + 1) 0)] with q hq
   simp [sigmoidHeight, max_eq_left (le_of_max_le_right hq), min_eq_right (le_of_max_le_left hq)]
@@ -562,15 +515,6 @@ variable (Φ φ) in
 /-- The form `φ` read through `Φ⁻¹`, as a flat form on the model space `V`. -/
 private def chartForm : V → V [⋀^Fin 2]→L[ℝ] W := mpullback 𝓘(ℝ, V) I Φ.symm φ
 
-omit hδ hgood [FiniteDimensional ℝ V] in
-/-- A continuous two-form read through `Φ⁻¹` is continuous on the target of `Φ`. -/
-private theorem continuousOn_chartForm (hφ : IsSmoothForm I 0 φ) :
-    ContinuousOn (chartForm Φ φ) Φ.target := fun p hp ↦
-  (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (n := 0)
-    ((hφ.contMDiff (Φ.symm p)).mpullback_form
-      (Φ.symm.contMDiffOn.contMDiffAt (Φ.open_target.mem_nhds hp)) (by simp)).contMDiffWithinAt
-    ).continuousWithinAt
-
 omit hδ hgood [IsManifold I 1 M] [FiniteDimensional ℝ V] in
 /-- The norm bound of `φ` read through `Φ⁻¹` on a pair of vectors. -/
 private theorem norm_chartForm_apply_le (p a b : V) :
@@ -681,9 +625,8 @@ private theorem area_transportAlong_eq_sub (hφ : IsSmoothForm I 1 φ) (hdφ : m
   have hscale := rectangleIntegral_comp_prodMap hφ₀ (hv.of_le (by simp)) (a := (0, 0))
     (b := (1, 1)) (σ := fun r ↦ (T + 1) * r) (σ' := fun _ ↦ T + 1)
     (fun s _ ↦ by simpa using (hasDerivAt_id s).const_mul (T + 1)) continuousOn_const
-  simp only [mul_zero, mul_one] at hscale
-  rw [show (v ∘ fun z : ℝ × ℝ ↦ ((T + 1) * z.1, z.2)) = v ∘ Prod.map (fun r ↦ (T + 1) * r) id
-      from rfl, hscale, ← rectangleIntegral_add_adjacent_fst hφ₀ (hv.of_le (by simp)) (0, 0)
+  simp only [mul_zero, mul_one, Prod.map_def, id_eq] at hscale
+  rw [hscale, ← rectangleIntegral_add_adjacent_fst hφ₀ (hv.of_le (by simp)) (0, 0)
       (T + 1, 1) T]
   congr 1
   refine rectangleIntegral_congr fun z hz ↦ blend_of_le ?_
@@ -776,12 +719,9 @@ private theorem exists_collar_bounds [IsManifold I 1 M] [FiniteDimensional ℝ V
       (∀ p ∈ Metric.cthickening δ (range ξ), ‖chartForm Φ φ p‖ ≤ B) ∧
         (∀ x, ‖deriv smoothTransition x‖ ≤ L) ∧ ∀ t, ‖deriv ξ t‖ ≤ C := by
   have hK := (hξp.compact_of_continuous one_ne_zero hξ.continuous).cthickening (r := δ)
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn ((continuousOn_chartForm hφ).mono hδ)
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn ((Φ.continuousOn_mpullback_symm hφ).mono hδ)
   obtain ⟨L, hL⟩ := smoothTransition.exists_forall_norm_deriv_le
-  have hξ'p : Periodic (deriv ξ) 1 := fun t ↦ by
-    rw [← deriv_comp_add_const]
-    exact congrArg (deriv · t) (funext hξp)
-  obtain ⟨C, hC⟩ := (hξ'p.isBounded_of_continuous one_ne_zero
+  obtain ⟨C, hC⟩ := (hξp.deriv.isBounded_of_continuous one_ne_zero
     (hξ.continuous_deriv (by simp))).exists_norm_le
   -- The bounds are nonnegative, being bounds of norms.
   refine ⟨B, L, C, (norm_nonneg _).trans (hB (ξ 0) (Metric.self_subset_cthickening _
