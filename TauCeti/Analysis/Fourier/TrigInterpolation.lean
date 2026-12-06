@@ -16,8 +16,8 @@ import TauCeti.Data.ZMod.Ico
 For `N ≥ 1`, the `2N` equispaced nodes `xⱼ = πj/N`, `j < 2N`, of `[0, 2π)` and the band
 `-N ≤ k < N` of `2N` frequencies, every function `u : ℝ → ℂ` has exactly one interpolating
 trigonometric polynomial `∑_{k ∈ band} dₖ exp (ikx)`. Its coefficients are the trapezoidal values
-`ũₖ = (2N)⁻¹ ∑_{j < 2N} u(xⱼ) exp (-ikxⱼ)`, that is `sampleDFT (2N) u k`; the interpolant is
-`I_N u = ∑_{k ∈ band} ũₖ exp (ikx)`.
+`cₖ = (2N)⁻¹ ∑_{j < 2N} u(xⱼ) exp (-ikxⱼ)`, that is `sampleDFT (2N) u k`; the interpolant is
+`I_N u = ∑_{k ∈ band} cₖ exp (ikx)`.
 
 The coefficients are `(2N)⁻¹` times the discrete Fourier transform of the samples, and the
 frequencies of the band represent each residue modulo `2N` once, so the interpolant at the nodes
@@ -30,12 +30,12 @@ The band is half-open: the symmetric band `-N ≤ k ≤ N` has `2N + 1` frequenc
 
 * `TauCeti.band N`: the band `-N ≤ k < N` of `2N` frequencies.
 * `TauCeti.bandTrigPoly N d`: the trigonometric polynomial `x ↦ ∑_{k ∈ band N} dₖ exp (ikx)`.
-* `TauCeti.trigInterpCoeff N u k`: the coefficient `ũₖ = sampleDFT (2N) u k`.
+* `TauCeti.trigInterpCoeff N u k`: the coefficient `cₖ = sampleDFT (2N) u k`.
 * `TauCeti.trigInterp N u`: the trigonometric interpolant `I_N u`.
 
 ## Main results
 
-* `TauCeti.trigInterpCoeff_eq_sum`: `ũₖ = (2N)⁻¹ ∑_{j < 2N} u(πj/N) exp (-ikπj/N)`.
+* `TauCeti.trigInterpCoeff_eq_sum`: `cₖ = (2N)⁻¹ ∑_{j < 2N} u(πj/N) exp (-ikπj/N)`.
 * `TauCeti.trigInterpCoeff_bandTrigPoly`: the coefficients of a trigonometric polynomial on the
   band are recovered from its values at the nodes.
 * `TauCeti.trigInterp_interpolates_and_unique`: `I_N u` interpolates `u` at the `2N` nodes, and it
@@ -86,7 +86,7 @@ theorem bandTrigPoly_def (N : ℕ) (d : ℤ → ℂ) (x : ℝ) :
 
 /-! ### The interpolant -/
 
-/-- The interpolation coefficient `ũₖ = (2N)⁻¹ ∑_{j < 2N} u(πj/N) exp (-ikπj/N)`, the trapezoidal
+/-- The interpolation coefficient `cₖ = (2N)⁻¹ ∑_{j < 2N} u(πj/N) exp (-ikπj/N)`, the trapezoidal
 value `sampleDFT (2N) u k` of the `k`-th Fourier coefficient from the `2N` nodes `πj/N`. -/
 noncomputable def trigInterpCoeff (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k : ℤ) : ℂ :=
   sampleDFT (2 * N) u k
@@ -95,7 +95,7 @@ noncomputable def trigInterpCoeff (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k : �
 theorem trigInterpCoeff_def (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k : ℤ) :
     trigInterpCoeff N u k = sampleDFT (2 * N) u k := (rfl)
 
-/-- The trigonometric interpolant `I_N u = ∑_{k ∈ band N} ũₖ exp (ikx)` of `u` at the `2N` nodes
+/-- The trigonometric interpolant `I_N u = ∑_{k ∈ band N} cₖ exp (ikx)` of `u` at the `2N` nodes
 `πj/N`. -/
 noncomputable def trigInterp (N : ℕ) [NeZero N] (u : ℝ → ℂ) : ℝ → ℂ :=
   bandTrigPoly N (trigInterpCoeff N u)
@@ -118,7 +118,7 @@ private theorem cexp_node (N : ℕ) [NeZero N] (j : ZMod (2 * N)) (k : ℤ) :
   push_cast
   field_simp
 
-/-- **The interpolation coefficients as a sum**: `ũₖ = (2N)⁻¹ ∑_{j < 2N} u(πj/N) exp (-ikπj/N)`. -/
+/-- **The interpolation coefficients as a sum**: `cₖ = (2N)⁻¹ ∑_{j < 2N} u(πj/N) exp (-ikπj/N)`. -/
 theorem trigInterpCoeff_eq_sum (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k : ℤ) :
     trigInterpCoeff N u k = ((2 * N : ℕ) : ℂ)⁻¹ *
       ∑ j ∈ range (2 * N), u (π * j / N) * cexp (-(k * (π * j / N) * I)) := by
@@ -188,7 +188,7 @@ private theorem trigInterp_node (N : ℕ) [NeZero N] (u : ℝ → ℂ) (j : ZMod
 
 /-- **Trigonometric interpolation**: for `N ≥ 1`, the interpolant `I_N u` agrees with `u` at the
 `2N` nodes `πj/N`, `j < 2N`, and every trigonometric polynomial on the band `-N ≤ k < N` that
-agrees with `u` at the nodes has the coefficients `ũₖ` of `I_N u`. -/
+agrees with `u` at the nodes has the coefficients `cₖ` of `I_N u`. -/
 theorem trigInterp_interpolates_and_unique {N : ℕ} [NeZero N] (u : ℝ → ℂ) :
     (∀ j < 2 * N, trigInterp N u (π * j / N) = u (π * j / N)) ∧
       ∀ d : ℤ → ℂ, (∀ j < 2 * N, bandTrigPoly N d (π * j / N) = u (π * j / N)) →
