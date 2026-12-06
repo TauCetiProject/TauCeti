@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import TauCeti.LinearAlgebra.Finsupp.Supported
 public import TauCeti.LowDimTopology.Plumbing.ChainComplex
+public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
 public import TauCeti.LowDimTopology.Plumbing.Cube.Sublevel
 
 /-!
@@ -23,8 +25,9 @@ complex over `𝔽₂` of the sublevel set `S_n`, the union of the cubes of weig
 `U` induced by the inclusion `S_n ⊆ S_{n + 1}` (Némethi, §3.1.11).
 
 **The cubical chains of a sublevel set.** The cubical boundary over `𝔽₂`
-(`TauCeti.PlumbingCube.cubicalBoundary`) sends a cube to the sum of its faces, without powers of
-`U`; it squares to zero (`TauCeti.PlumbingCube.cubicalBoundary_comp_self`). A face of a cube has
+(`TauCeti.PlumbingCube.cubicalBoundary`, from `TauCeti.LowDimTopology.Plumbing.Cube.Boundary`)
+sends a cube to the sum of its faces, without powers of `U`; it squares to zero
+(`TauCeti.PlumbingCube.cubicalBoundary_comp_self`). A face of a cube has
 no larger weight, so the chains supported on the cubes of weight at most `n`
 (`TauCeti.PlumbingGraph.sublevelCubeChains`) are preserved by it; this subcomplex
 (`TauCeti.PlumbingGraph.sublevelCubeBoundary_comp_self`) is the cubical chain complex of `S_n`.
@@ -65,7 +68,6 @@ the inclusions, such as those of Némethi's proof of blow-up invariance, act on 
 
 ## Main definitions
 
-* `TauCeti.PlumbingCube.cubicalBoundary`: the cubical boundary over `𝔽₂`.
 * `TauCeti.PlumbingGraph.sublevelCubeChains`: the chains of the sublevel set `S_n`.
 * `TauCeti.PlumbingGraph.sublevelCubeChainComplex` and
   `TauCeti.PlumbingGraph.sublevelCubeHomology`: the cubical chain complex of `S_n` and its homology.
@@ -80,8 +82,8 @@ the inclusions, such as those of Némethi's proof of blow-up invariance, act on 
 
 ## Main results
 
-* `TauCeti.PlumbingCube.cubicalBoundary_comp_self`: the cubical boundary squares to zero.
-* `TauCeti.PlumbingGraph.sublevelCubeBoundary_comp_self`: so does the cubical boundary of `S_n`.
+* `TauCeti.PlumbingGraph.sublevelCubeBoundary_comp_self`: the cubical boundary of `S_n` squares
+  to zero.
 * `TauCeti.PlumbingGraph.latticeDifferential_characteristicWeightEmbedding` and
   `TauCeti.PlumbingGraph.characteristicWeightProjection_latticeDifferential`: the weight embedding
   and projection are chain maps.
@@ -109,100 +111,6 @@ open Polynomial
 open scoped DirectSum
 
 namespace TauCeti
-
-namespace PlumbingCube
-
-variable {V : Type*} [DecidableEq V]
-
-/-- The sum over `𝔽₂` of the codimension-one faces of a cube: its lower and its upper face in
-each of its directions. -/
-noncomputable def faceSum (C : PlumbingCube V) : PlumbingCube V →₀ ZMod 2 :=
-  C.directions.attach.sum fun v =>
-    Finsupp.single (C.lowerFace v v.property) 1 + Finsupp.single (C.upperFace v v.property) 1
-
-/-- The defining formula of `TauCeti.PlumbingCube.faceSum`. -/
-theorem faceSum_def (C : PlumbingCube V) :
-    C.faceSum = C.directions.attach.sum fun v =>
-      Finsupp.single (C.lowerFace v v.property) 1 + Finsupp.single (C.upperFace v v.property) 1 :=
-  (rfl)
-
-/-- The faces of a cube with base point `x`: in each of its directions `v`, the cubes with `v`
-erased and base point `x` or `x + E_v`. -/
-theorem faceSum_eq_sum (C : PlumbingCube V) :
-    C.faceSum = ∑ v ∈ C.directions,
-      (Finsupp.single ⟨C.base, C.directions.erase v⟩ 1 +
-        Finsupp.single ⟨C.base + Pi.single v 1, C.directions.erase v⟩ 1) := by
-  rw [faceSum_def]
-  refine Eq.trans ?_ (Finset.sum_attach C.directions _)
-  refine Finset.sum_congr rfl fun v _ => ?_
-  congr 2 <;> ext1 <;> simp
-
-variable (V) in
-/-- The **cubical boundary** over `𝔽₂` of chains of plumbing cubes: the `𝔽₂`-linear map sending a
-cube to the sum of its codimension-one faces (`TauCeti.PlumbingCube.faceSum`). -/
-noncomputable def cubicalBoundary :
-    (PlumbingCube V →₀ ZMod 2) →ₗ[ZMod 2] PlumbingCube V →₀ ZMod 2 :=
-  Finsupp.linearCombination (ZMod 2) faceSum
-
-/-- The cubical boundary of a single cube is the sum of its faces. -/
-@[simp]
-theorem cubicalBoundary_single (C : PlumbingCube V) (a : ZMod 2) :
-    cubicalBoundary V (Finsupp.single C a) = a • C.faceSum :=
-  Finsupp.linearCombination_single _ _ _
-
--- The four corners of the square spanned by the directions `v` and `w` at the base point `x`,
--- with the remaining directions `(S.erase v).erase w`.
-private noncomputable def squareCorners (x : V → ℤ) (S : Finset V) (v w : V) :
-    PlumbingCube V →₀ ZMod 2 :=
-  Finsupp.single ⟨x, (S.erase v).erase w⟩ 1 +
-      Finsupp.single ⟨x + Pi.single w 1, (S.erase v).erase w⟩ 1 +
-    (Finsupp.single ⟨x + Pi.single v 1, (S.erase v).erase w⟩ 1 +
-      Finsupp.single ⟨x + Pi.single v 1 + Pi.single w 1, (S.erase v).erase w⟩ 1)
-
--- The square spanned by `v` and `w` does not depend on their order.
-private theorem squareCorners_comm (x : V → ℤ) (S : Finset V) (v w : V) :
-    squareCorners x S v w = squareCorners x S w v := by
-  rw [squareCorners, squareCorners, Finset.erase_right_comm, add_right_comm x (Pi.single v 1)]
-  abel
-
--- The cubical boundary of the faces of a cube is the sum, over the ordered pairs of distinct
--- directions, of the corners of the squares they span.
-private theorem cubicalBoundary_faceSum_eq_sum (C : PlumbingCube V) :
-    cubicalBoundary V C.faceSum = ∑ v ∈ C.directions, ∑ w ∈ C.directions.erase v,
-      squareCorners C.base C.directions v w := by
-  rw [faceSum_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  simp only [map_add, cubicalBoundary_single, one_smul, faceSum_eq_sum, ← Finset.sum_add_distrib,
-    squareCorners]
-
-/-- The cubical boundary of the faces of a cube vanishes: each codimension-two face is reached
-twice, once through each of the two directions it misses. -/
-@[simp]
-theorem cubicalBoundary_faceSum (C : PlumbingCube V) : cubicalBoundary V C.faceSum = 0 := by
-  rw [cubicalBoundary_faceSum_eq_sum, Finset.sum_sigma']
-  refine Finset.sum_involution (fun p _ => ⟨p.2, p.1⟩) (fun p _ => ?_) (fun p hp _ h => ?_)
-    (fun p hp => ?_) fun _ _ => rfl
-  · rw [squareCorners_comm C.base C.directions p.1, ← two_smul (ZMod 2),
-      CharTwo.two_eq_zero (R := ZMod 2), zero_smul]
-  · simp only [Finset.mem_sigma, Finset.mem_erase] at hp
-    exact hp.2.1 (congrArg Sigma.fst h)
-  · simp only [Finset.mem_sigma, Finset.mem_erase] at hp ⊢
-    exact ⟨hp.2.2, Ne.symm hp.2.1, hp.1⟩
-
-/-- The cubical boundary of a cubical boundary vanishes. -/
-@[simp]
-theorem cubicalBoundary_cubicalBoundary (c : PlumbingCube V →₀ ZMod 2) :
-    cubicalBoundary V (cubicalBoundary V c) = 0 := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c d hc hd => simp [hc, hd]
-  | single C a => simp
-
-/-- **The cubical boundary squares to zero.** -/
-theorem cubicalBoundary_comp_self : (cubicalBoundary V).comp (cubicalBoundary V) = 0 :=
-  LinearMap.ext cubicalBoundary_cubicalBoundary
-
-end PlumbingCube
 
 namespace PlumbingGraph
 
@@ -253,19 +161,9 @@ theorem sublevelCubeChains_induction {n : ℤ}
     (smul : ∀ (a : ZMod 2) c hc, motive c hc → motive (a • c) (Submodule.smul_mem _ a hc))
     (single : ∀ (C : PlumbingCube V) (hC : C.characteristicWeight P k ≤ n),
       motive (Finsupp.single C 1) (single_mem_sublevelCubeChains hC 1))
-    {c : PlumbingCube V →₀ ZMod 2} (hc : c ∈ P.sublevelCubeChains k n) : motive c hc := by
-  have hspan : P.sublevelCubeChains k n = Submodule.span (ZMod 2)
-      ((fun C => Finsupp.single C 1) '' P.characteristicCubeWeightSublevel k n) :=
-    Finsupp.supported_eq_span_single _ _
-  have hc' := hc
-  rw [hspan] at hc'
-  induction hc' using Submodule.span_induction with
-  | mem c hc' =>
-    obtain ⟨C, hC, rfl⟩ := hc'
-    exact single C ((P.mem_characteristicCubeWeightSublevel k n C).mp hC)
-  | zero => exact zero
-  | add c d hc' hd' ihc ihd => exact add c d _ _ (ihc (hspan.symm ▸ hc')) (ihd (hspan.symm ▸ hd'))
-  | smul a c hc' ihc => exact smul a c _ (ihc (hspan.symm ▸ hc'))
+    {c : PlumbingCube V →₀ ZMod 2} (hc : c ∈ P.sublevelCubeChains k n) : motive c hc :=
+  Finsupp.supported_induction zero add smul
+    (fun C hC => single C ((P.mem_characteristicCubeWeightSublevel k n C).mp hC)) hc
 
 /-- The faces of a cube of `S_n` lie in `S_n`. -/
 theorem faceSum_mem_sublevelCubeChains {n : ℤ} {C : PlumbingCube V}
@@ -658,20 +556,6 @@ theorem sublevelCubeDegreeChains_le_sublevelCubeChains (n : ℤ) (q : ℕ) :
     P.sublevelCubeDegreeChains k n q ≤ P.sublevelCubeChains k n := fun _ hc =>
   mem_sublevelCubeChains.mpr fun C hC => (mem_sublevelCubeDegreeChains.mp hc C hC).1
 
-omit [Fintype V] in
-/-- The faces of a `(q + 1)`-dimensional cube are `q`-dimensional. -/
-theorem _root_.TauCeti.PlumbingCube.dimension_of_mem_support_faceSum {q : ℕ}
-    {C D : PlumbingCube V} (hC : C.dimension = q + 1) (hD : D ∈ C.faceSum.support) :
-    D.dimension = q := by
-  classical
-  rw [PlumbingCube.faceSum_def] at hD
-  obtain ⟨v, _, hDv⟩ := Finsupp.mem_support_finsetSum D hD
-  by_cases hl : C.lowerFace v v.property = D
-  · rw [← hl, C.dimension_lowerFace_of_mem v.property, hC, Nat.add_sub_cancel]
-  by_cases hu : C.upperFace v v.property = D
-  · rw [← hu, C.dimension_upperFace_of_mem v.property, hC, Nat.add_sub_cancel]
-  simp [hl, hu] at hDv
-
 /-- The cubical boundary lowers the cubical degree of the chains of `S_n` by one. -/
 theorem cubicalBoundary_mem_sublevelCubeDegreeChains {n : ℤ} {q : ℕ}
     {c : PlumbingCube V →₀ ZMod 2} (hc : c ∈ P.sublevelCubeDegreeChains k n (q + 1)) :
@@ -681,7 +565,7 @@ theorem cubicalBoundary_mem_sublevelCubeDegreeChains {n : ℤ} {q : ℕ}
   intro D hD
   refine ⟨mem_sublevelCubeChains.mp (P.cubicalBoundary_mem_sublevelCubeChains k
     (P.sublevelCubeDegreeChains_le_sublevelCubeChains k n (q + 1) hc)) D hD, ?_⟩
-  rw [PlumbingCube.cubicalBoundary, Finsupp.linearCombination_apply, Finsupp.sum] at hD
+  rw [PlumbingCube.cubicalBoundary_apply, Finsupp.sum] at hD
   obtain ⟨C, hC, hDC⟩ := Finsupp.mem_support_finsetSum D hD
   exact PlumbingCube.dimension_of_mem_support_faceSum
     (mem_sublevelCubeDegreeChains.mp hc C hC).2 (Finsupp.support_smul hDC)
@@ -800,7 +684,7 @@ theorem sublevelCubeInclusion_f {n m : ℤ} (h : n ≤ m) (q : ℕ) :
 open CategoryTheory in
 /-- The inclusion of a sublevel set into itself is the identity chain map. -/
 @[simp]
-theorem sublevelCubeInclusion_refl (n : ℤ) :
+theorem sublevelCubeInclusion_id (n : ℤ) :
     P.sublevelCubeInclusion k (le_refl n) = 𝟙 (P.sublevelCubeChainComplex k n) := by
   ext q : 1
   have h : ModuleCat.ofHom (X := P.sublevelCubeDegreeChains k n q)
@@ -843,9 +727,9 @@ theorem sublevelCubeHomologyMap_def {n m : ℤ} (h : n ≤ m) (q : ℕ) :
 
 open CategoryTheory in
 /-- The inclusion of a sublevel set into itself induces the identity on cubical homology. -/
-theorem sublevelCubeHomologyMap_refl (n : ℤ) (q : ℕ) :
+theorem sublevelCubeHomologyMap_id (n : ℤ) (q : ℕ) :
     P.sublevelCubeHomologyMap k (le_refl n) q = 𝟙 (P.sublevelCubeHomology k n q) := by
-  rw [sublevelCubeHomologyMap_def, sublevelCubeInclusion_refl]
+  rw [sublevelCubeHomologyMap_def, sublevelCubeInclusion_id]
   exact HomologicalComplex.homologyMap_id _ q
 
 open CategoryTheory in
