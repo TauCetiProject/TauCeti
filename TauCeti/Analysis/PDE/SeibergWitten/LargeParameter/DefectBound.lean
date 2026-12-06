@@ -120,13 +120,6 @@ local instance isContinuousRiemannianBundle_tangentSpace :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M] in
-/-- `C^(⊤ + 1)` charts, needed by `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner` for the
-continuity of the pointwise inner product of two smooth forms. -/
-local instance isManifold_top_add_one : IsManifold I (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) M := by
-  simpa using (inferInstance : IsManifold I (⊤ : ℕ∞) M)
-
 /-! ### The `Ω`-component of the curvature integrates to zero -/
 
 section Chern
@@ -164,8 +157,8 @@ omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
 private theorem continuous_alternatingFormInner_mextDerivₗ (ω₀ : SmoothForm I M ℝ 2) :
     Continuous fun x ↦ alternatingFormInner (TangentSpace I x) 2
       ((mextDerivₗ I (F := ℝ) 1 θ).val x) (ω₀.val x) :=
-  ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.contMDiff_alternatingFormInner
-    ω₀.isSmoothForm).continuous
+  ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.of_le bot_le).continuous_alternatingFormInner
+    (ω₀.isSmoothForm.of_le bot_le)
 
 /-- **The `Ω`-component of the curvature of a twist integrates to zero.** On a closed oriented
 Riemannian four-manifold, let `θ` be a real one-form and `ω₀` a coclosed two-form, and let the
@@ -205,6 +198,15 @@ private theorem le_of_mul_pow_six_le {C r : ℝ} (hr1 : 1 ≤ r) (h : 64 * (C + 
     · nlinarith
     · have := hsq (by nlinarith)
       nlinarith
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
+  [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The squared fibre norm of a smooth section of a smooth Riemannian bundle is continuous. -/
+private theorem continuous_norm_sq [IsContMDiffRiemannianBundle I ∞ F V] {σ : Π y : M, V y}
+    (hσ : CMDiff ∞ (T% σ)) : Continuous fun x ↦ ‖σ x‖ ^ 2 :=
+  ((contMDiff_norm_sq_bundle I ∞ F V).comp hσ).continuous
 
 section Solutions
 
@@ -272,8 +274,7 @@ theorem mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero [CompactSpa
   have hpt := div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs
     hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ hC
     hr
-  have hσc : Continuous fun x ↦ ‖σ x‖ ^ 2 := by
-    simpa only [real_inner_self_eq_norm_sq] using (hσ.inner_bundle hσ).continuous
+  have hσc := continuous_norm_sq hσ
   have hGc : Continuous fun x ↦ ⟪Ω x, G x⟫ := by
     simpa only [inner_eq_alternatingFormInner τ θ hG hΩω] using
       continuous_alternatingFormInner_mextDerivₗ θ ω₀
@@ -316,8 +317,7 @@ private theorem coarse_inputs [CompactSpace M] [I.Boundaryless] {C C₀ : ℝ}
     simp only [ContinuousLinearMap.coe_coe, LinearMap.sub_apply, Module.End.one_eq_id,
       LinearMap.id_apply]
     ring
-  have hσc : Continuous fun x ↦ ‖σ x‖ ^ 2 := by
-    simpa only [real_inner_self_eq_norm_sq] using (hσ.inner_bundle hσ).continuous
+  have hσc := continuous_norm_sq hσ
   -- The constants of `SolutionBounds` are dominated by `r`.
   have : 0 ≤ 64 * (C + 1) ^ 6 := by positivity
   obtain ⟨hr32, hrK⟩ := le_of_mul_pow_six_le (C := C) hr1 (by linarith)
