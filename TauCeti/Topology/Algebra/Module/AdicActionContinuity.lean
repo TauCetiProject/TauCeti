@@ -30,14 +30,14 @@ orbit maps `G → E`.
 
 ## Main results
 
-* `TauCeti.AdicAction.continuousAt_one_comp_smul_of_isVonNBounded`,
-  `TauCeti.AdicAction.continuous_comp_smul_of_isVonNBounded`: continuity of `g ↦ L (g • m)` when
+* `LinearMap.continuousAt_one_comp_smul_of_isVonNBounded`,
+  `LinearMap.continuous_comp_smul_of_isVonNBounded`: continuity of `g ↦ L (g • m)` when
   `Set.range L` is von Neumann bounded over `K`.
-* `TauCeti.AdicAction.continuous_comp_smul_of_finite`: continuity for a finitely generated
+* `LinearMap.continuous_comp_smul_of_finite`: continuity for a finitely generated
   `R`-module into a normed `K`-space when `∀ r : R, ‖algebraMap R K r‖ ≤ 1`.
-* `TauCeti.AdicAction.continuous_linearMap_lTensor_smul_of_isVonNBounded`,
-  `TauCeti.AdicAction.continuous_linearMap_lTensor_smul_of_finite`,
-  `TauCeti.AdicAction.continuous_linearMap_lTensor_smul_of_compact`: continuity of
+* `LinearMap.continuous_linearMap_lTensor_smul_of_isVonNBounded`,
+  `LinearMap.continuous_linearMap_lTensor_smul_of_finite`,
+  `LinearMap.continuous_linearMap_lTensor_smul_of_compact`: continuity of
   `g ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)` on `K ⊗[R] M`.
 
 ## Provenance
@@ -52,17 +52,7 @@ public section
 open Filter Topology
 open scoped TensorProduct
 
-namespace TauCeti.AdicAction
-
-/-- The range of `l : K ⊗[R] M →ₗ[K] E` restricted to `M` via `m ↦ 1 ⊗ₜ[R] m` equals the range
-of the `R`-linear composite `l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1`. -/
-theorem range_restrictScalars_comp_mk {R K M E : Type*} [CommSemiring R] [CommSemiring K]
-    [Algebra R K] [AddCommMonoid M] [Module R M] [AddCommMonoid E] [Module K E] [Module R E]
-    [IsScalarTower R K E] (l : K ⊗[R] M →ₗ[K] E) :
-    Set.range (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1) =
-      Set.range fun m : M ↦ l (1 ⊗ₜ[R] m) := by
-  ext y
-  simp
+namespace LinearMap
 
 section VonNBounded
 
@@ -74,7 +64,7 @@ variable {G R K M E : Type*} [CommRing R] [NormedField K] [Algebra R K]
 in `K`, and for every `k` a neighbourhood of `1 : G` moves `m` by a multiple of `π ^ k`, then
 `g ↦ L (g • m)` is continuous at `1`. -/
 theorem continuousAt_one_comp_smul_of_isVonNBounded [Monoid G] [TopologicalSpace G]
-    [DistribMulAction G M] (L : M →ₗ[R] E) (hL : Bornology.IsVonNBounded K (Set.range L))
+    [MulAction G M] (L : M →ₗ[R] E) (hL : Bornology.IsVonNBounded K (Set.range L))
     {π : R} (hπ : Tendsto (fun k : ℕ ↦ (algebraMap R K π) ^ k) atTop (𝓝 0))
     {m : M} (hmod : ∀ k : ℕ, ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) :
     ContinuousAt (fun g : G ↦ L (g • m)) 1 := by
@@ -87,11 +77,11 @@ theorem continuousAt_one_comp_smul_of_isVonNBounded [Monoid G] [TopologicalSpace
     rw [← map_sub, ← hy, map_smul, ← algebraMap_smul K (π ^ k), map_pow]
   simpa only [Set.mem_preimage, hdiff] using hk ⟨y, rfl⟩
 
-/-- If a topological group `G` acts `R`-linearly on `M`, `L : M →ₗ[R] E` has von Neumann bounded
-range over `K`, `π : R` is topologically nilpotent in `K`, and `m` is fixed modulo `π ^ k • M`
-near `1`, then `g ↦ L (g • m)` is continuous on all of `G`. -/
-theorem continuous_comp_smul_of_isVonNBounded [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [DistribMulAction G M] [SMulCommClass G R M]
+/-- If a group `G` with separately continuous multiplication acts `R`-linearly on `M`,
+`L : M →ₗ[R] E` has von Neumann bounded range over `K`, `π : R` is topologically nilpotent in `K`,
+and `m` is fixed modulo `π ^ k • M` near `1`, then `g ↦ L (g • m)` is continuous on all of `G`. -/
+theorem continuous_comp_smul_of_isVonNBounded [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [DistribMulAction G M] [SMulCommClass G R M]
     (L : M →ₗ[R] E) (hL : Bornology.IsVonNBounded K (Set.range L))
     {π : R} (hπ : Tendsto (fun k : ℕ ↦ (algebraMap R K π) ^ k) atTop (𝓝 0))
     {m : M} (hmod : ∀ k : ℕ, ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) :
@@ -103,15 +93,18 @@ theorem continuous_comp_smul_of_isVonNBounded [Group G] [TopologicalSpace G] [Is
     rw [hfun]
     exact (MulAction.surjective g₀).range_comp L
   have h1 := continuousAt_one_comp_smul_of_isVonNBounded L' (hrange ▸ hL) hπ hmod
-  rw [ContinuousAt, ← map_mul_left_nhds_one g₀, tendsto_map'_iff]
+  have hmap : Filter.map (g₀ * ·) (𝓝 (1 : G)) = 𝓝 g₀ := by
+    simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft g₀).map_nhds_eq 1
+  rw [ContinuousAt, ← hmap, tendsto_map'_iff]
   simpa [ContinuousAt, L', Function.comp_def, mul_smul] using h1
 
 /-- If `l : K ⊗[R] M →ₗ[K] E` sends `1 ⊗ₜ M` to a von Neumann bounded subset of `E`, `π : R` is
 topologically nilpotent in `K`, and every `m : M` is fixed modulo `π ^ k • M` near `1`, then
 `g ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)` is continuous for every `x`. -/
 theorem continuous_linearMap_lTensor_smul_of_isVonNBounded [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [DistribMulAction G M] [SMulCommClass G R M] [ContinuousConstSMul K E]
-    (l : K ⊗[R] M →ₗ[K] E) (hl : Bornology.IsVonNBounded K (Set.range fun m : M ↦ l (1 ⊗ₜ[R] m)))
+    [SeparatelyContinuousMul G] [DistribMulAction G M] [SMulCommClass G R M]
+    [ContinuousConstSMul K E] (l : K ⊗[R] M →ₗ[K] E)
+    (hl : Bornology.IsVonNBounded K (Set.range fun m : M ↦ l (1 ⊗ₜ[R] m)))
     {π : R} (hπ : Tendsto (fun k : ℕ ↦ (algebraMap R K π) ^ k) atTop (𝓝 0))
     (hmod : ∀ (m : M) (k : ℕ), ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) (x : K ⊗[R] M) :
     Continuous (fun g : G ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)) := by
@@ -127,7 +120,8 @@ theorem continuous_linearMap_lTensor_smul_of_isVonNBounded [Group G] [Topologica
     rw [htmul]
     exact (continuous_comp_smul_of_isVonNBounded
       (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1)
-      ((range_restrictScalars_comp_mk l).symm ▸ hl) hπ (hmod m)).const_smul a
+      (by simpa only [LinearMap.coe_comp, Function.comp_def, LinearMap.coe_restrictScalars,
+        TensorProduct.mk_apply] using hl) hπ (hmod m)).const_smul a
   | add x y hx hy => exact (hx.add hy).congr fun g ↦ by simp only [Pi.add_apply, map_add]
 
 /-- Continuity of `g ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)` when `R` is a
@@ -136,7 +130,7 @@ topologically nilpotent in `K`, and every `m : M` is fixed modulo `π ^ k • M`
 of `1`. -/
 theorem continuous_linearMap_lTensor_smul_of_compact [TopologicalSpace R] [CompactSpace R]
     [Module.Finite R M] [ContinuousSMul K E] [ContinuousSMul R E]
-    [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
     [DistribMulAction G M] [SMulCommClass G R M] (l : K ⊗[R] M →ₗ[K] E)
     {π : R} (hπ : Tendsto (fun k : ℕ ↦ (algebraMap R K π) ^ k) atTop (𝓝 0))
     (hmod : ∀ (m : M) (k : ℕ), ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) (x : K ⊗[R] M) :
@@ -146,7 +140,8 @@ theorem continuous_linearMap_lTensor_smul_of_compact [TopologicalSpace R] [Compa
       ((Module.Finite.fg_top (R := R) (M := M)).map
         (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1)).isCompact
   exact continuous_linearMap_lTensor_smul_of_isVonNBounded l
-    (range_restrictScalars_comp_mk l ▸ hcomp.isVonNBounded K) hπ hmod x
+    (by simpa only [LinearMap.coe_comp, Function.comp_def, LinearMap.coe_restrictScalars,
+      TensorProduct.mk_apply] using hcomp.isVonNBounded K) hπ hmod x
 
 end VonNBounded
 
@@ -159,7 +154,7 @@ variable {G R K M E : Type*} [CommRing R] [NontriviallyNormedField K] [Algebra R
 /-- Continuity of `g ↦ L (g • m)` for a finitely generated `R`-module `M` and a normed `K`-space
 `E`, when `‖algebraMap R K r‖ ≤ 1` for all `r : R`, `‖algebraMap R K π‖ < 1`, and `m` is fixed
 modulo `π ^ k • M` near `1` for every `k`. -/
-theorem continuous_comp_smul_of_finite [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+theorem continuous_comp_smul_of_finite [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
     [DistribMulAction G M] [SMulCommClass G R M] [Module.Finite R M]
     (hR : ∀ r : R, ‖algebraMap R K r‖ ≤ 1) {π : R} (hπ : ‖algebraMap R K π‖ < 1) (L : M →ₗ[R] E)
     {m : M} (hmod : ∀ k : ℕ, ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) :
@@ -172,16 +167,17 @@ into a normed `K`-space `E`, when `M` is finitely generated over `R`,
 `∀ r : R, ‖algebraMap R K r‖ ≤ 1`, `‖algebraMap R K π‖ < 1`, and every `m : M` is fixed modulo
 `π ^ k • M` near `1`. -/
 theorem continuous_linearMap_lTensor_smul_of_finite [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [DistribMulAction G M] [SMulCommClass G R M] [Module.Finite R M]
+    [SeparatelyContinuousMul G] [DistribMulAction G M] [SMulCommClass G R M] [Module.Finite R M]
     (hR : ∀ r : R, ‖algebraMap R K r‖ ≤ 1) {π : R} (hπ : ‖algebraMap R K π‖ < 1)
     (l : K ⊗[R] M →ₗ[K] E)
     (hmod : ∀ (m : M) (k : ℕ), ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) (x : K ⊗[R] M) :
     Continuous (fun g : G ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)) :=
   continuous_linearMap_lTensor_smul_of_isVonNBounded l
-    (range_restrictScalars_comp_mk l ▸
+    (by simpa only [LinearMap.coe_comp, Function.comp_def, LinearMap.coe_restrictScalars,
+      TensorProduct.mk_apply] using
       (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1).isVonNBounded_range_of_finite hR)
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hπ) hmod x
 
 end Normed
 
-end TauCeti.AdicAction
+end LinearMap
