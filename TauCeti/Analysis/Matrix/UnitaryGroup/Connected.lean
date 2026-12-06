@@ -16,6 +16,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
@@ -82,13 +83,7 @@ theorem exists_skewHermitian_exp_eq_of_mem_unitaryGroup
     rw [← CFC.complex_exp_eq_normedSpace_exp,
       ← cfc_comp' (hf := (Matrix.finite_spectrum A).continuousOn _) Complex.exp,
       cfc_congr h_exp, cfc_id' ℂ A]
-  refine ⟨L, h_skew, h_exp_log, fun B hAB ↦ hAB.cfc ?_ _⟩
-  let u : (Matrix n n ℂ)ˣ := Unitary.toUnits (⟨A, hA⟩ : unitaryGroup n ℂ)
-  have hu : (u : Matrix n n ℂ) = A := Unitary.val_toUnits_apply _
-  have hu_inv : ((u⁻¹ : (Matrix n n ℂ)ˣ) : Matrix n n ℂ) = star A := by
-    rw [← map_inv, Unitary.val_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star]
-  rw [← hu_inv]
-  exact (hu.symm ▸ hAB).units_inv_left
+  exact ⟨L, h_skew, h_exp_log, fun B hAB ↦ hAB.cfc (hAB.star_left_of_mem_unitary hA) _⟩
 
 end Matrix
 

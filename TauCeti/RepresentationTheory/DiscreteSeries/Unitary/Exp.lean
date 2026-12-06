@@ -33,7 +33,8 @@ preserve any block-diagonal centralizer
 ## Main results
 
 * `TauCeti.DiscreteSeries.exists_eq_expU_mul_expU`: every `g ∈ TauCeti.Fock.unitaryGroup ε` is a
-  product `TauCeti.expU X * TauCeti.expU Y` of two exponentials from `𝔲(J)`.
+  product `TauCeti.expU X * TauCeti.expU Y` of two exponentials from
+  `Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)`.
 * `TauCeti.DiscreteSeries.exists_analytic_path`: for arbitrary sign vectors `ε, ε' : n → ℤˣ`,
   every `g ∈ TauCeti.Fock.unitaryGroup ε` in `TauCeti.Fock.blockDiagonalSubalgebra ε'` is joined
   to `1` by a real-analytic path in `TauCeti.Fock.unitaryGroup ε` staying inside
