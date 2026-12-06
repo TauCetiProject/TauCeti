@@ -86,11 +86,16 @@ two-vector `Ω ∈ ⋀² V` taming `J_N`. The normal linearization `J_N` is tame
 `(b(u, w) - b(w, u)) / 2` still tames `J_N` with half the constant, since
 `b(J v, v) ≤ -c₀ ‖J v‖²`, and through the inner product an antisymmetric bilinear form on `V` is
 the pairing with a two-vector `Ω ∈ ⋀² V`. A two-vector `Ω` taming `J_N` also tames `J_a` once `a` is
-small, since `Ω(v, J_a v) ≥ Ω(v, J_N v) - ‖Ω‖ ‖v‖ ‖J_a v - J_N v‖`. With `J = J_a` and `J' = J_N`,
-these estimates then bound the cone defect for `J_N` by `1 + O(a)` times the cone defect for `J_a`
-plus `O(a)` times the mass. The cone defect for `J_N` and the pairing with a taming form of `J_N`
-then bound the mass
-(`mul_norm_le_mul_inner_add_mul_infDist_complexLineCone`).
+small, since `Ω(v, J_a v) ≥ Ω(v, J_N v) - ‖Ω‖ ‖v‖ ‖J_a v - J_N v‖`
+(`sub_mul_mul_norm_sq_le_inner_ιMulti`). With `J = J_a` and `J' = J_N`, these estimates then bound
+the cone defect for `J_N` by `1 + O(a)` times the cone defect for `J_a` plus `O(a)` times the mass.
+The cone defect for `J_N` and the pairing with a taming form of `J_N` then bound the mass
+(`mul_norm_le_mul_inner_add_mul_infDist_complexLineCone`). The integrated forms of these two steps
+are in `TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Taming`
+(`TauCeti.AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm`,
+`TauCeti.AlmostComplexStructure.`
+`div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`), and their application
+to the normal dilations in `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ConeDefect`.
 
 ## Main definitions
 
@@ -115,6 +120,7 @@ In the namespace `TauCeti.AlmostComplexStructure`:
   `mul_inner_kahlerForm_le_inner_of_mem_positiveCone`, `mul_norm_le_inner_of_mem_positiveCone`,
   `mul_norm_le_inner_add_mul_infDist_positiveCone`: norm control of positive `(1,1)`-forms, and of
   every two-form by its distance to the positive cone, for an orthogonal `J`.
+* `sub_mul_mul_norm_sq_le_inner_ιMulti`: a taming form of `J'` tames every nearby `J`.
 * `mul_infDist_complexLineCone_le_of_mem_complexLineCone`, `mul_infDist_complexLineCone_le`:
   Lipschitz dependence of the cone on a tamed almost complex structure.
 * `infDist_complexLineCone_le_of_mem_positiveCone`, `infDist_complexLineCone_le`,
@@ -378,6 +384,27 @@ theorem mul_norm_le_inner_add_mul_infDist_positiveCone (hJ : ∀ v w, ⟪J v, J 
       (fun v ↦ (norm_apply hJ v).trans_le (one_mul _).ge) le_rfl η
 
 /-! ### Changing the almost complex structure -/
+
+/-- **A taming form of a nearby endomorphism.** If `Ω(v, g' v) ≥ c₀ ‖v‖²` for every `v`, with
+`‖Ω‖ ≤ B`, and `‖g v - g' v‖ ≤ ε ‖v‖`, then `Ω(v, g v) ≥ (c₀ - ε B) ‖v‖²`. So a two-vector taming
+an almost complex structure `J'` with constant `c₀` tames every almost complex structure `J` with
+`‖J - J'‖ ≤ ε` with constant `c₀ - ε B`, which is positive once `ε B < c₀`. -/
+theorem sub_mul_mul_norm_sq_le_inner_ιMulti {Ω : ⋀[ℝ]^2 V} {c₀ ε B : ℝ} {g g' : V → V}
+    (hΩ : ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω, ιMulti ℝ 2 ![v, g' v]⟫) (hB : ‖Ω‖ ≤ B)
+    (hε : ∀ v, ‖g v - g' v‖ ≤ ε * ‖v‖) (v : V) :
+    (c₀ - ε * B) * ‖v‖ ^ 2 ≤ ⟪Ω, ιMulti ℝ 2 ![v, g v]⟫ := by
+  -- `Ω(v, g v) = Ω(v, g' v) + Ω(v, g v - g' v)`, and the second term is at least `-ε B ‖v‖²`.
+  have hsplit : ⟪Ω, ιMulti ℝ 2 ![v, g v]⟫ =
+      ⟪Ω, ιMulti ℝ 2 ![v, g' v]⟫ + ⟪Ω, ιMulti ℝ 2 ![v, g v - g' v]⟫ := by
+    rw [ιMulti_two_sub_right, inner_sub_right]
+    ring
+  have hwedge : ‖ιMulti ℝ 2 ![v, g v - g' v]‖ ≤ ε * ‖v‖ ^ 2 :=
+    (norm_ιMulti_two_le _ _).trans <| by
+      nlinarith [mul_le_mul_of_nonneg_left (hε v) (norm_nonneg v)]
+  have hdefect : -(B * (ε * ‖v‖ ^ 2)) ≤ ⟪Ω, ιMulti ℝ 2 ![v, g v - g' v]⟫ := by
+    refine neg_le_of_abs_le ((abs_real_inner_le_norm _ _).trans ?_)
+    exact mul_le_mul hB hwedge (norm_nonneg _) ((norm_nonneg Ω).trans hB)
+  nlinarith [hΩ v]
 
 /-- **An element of the cone of complex lines is close to the cone of a nearby almost complex
 structure.** Let `Ω` tame `J`, `Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0`, and let `J'` be an almost

@@ -40,7 +40,8 @@ its target (`TauCeti.extChartAt_prod_target`), and it and its inverse act compon
 source `TauCeti.chartSource` at a point is an open subset of the manifold; a product of such
 sources lies in the source of the extended product chart. On a product `M × E'` with a normed
 space `E'`, the extended chart is the chart of `M` on the first factor and the identity on `E'`
-(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`).
+(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`),
+with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`).
 Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
 `TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
@@ -225,6 +226,13 @@ theorem mem_extChartAt_chartSourceCentre_source (x : M × M')
   exact ⟨r.1.property, r.2.property⟩
 
 end ProdChart
+
+/-- On a product `M × E'` with a normed space `E'`, the target of the extended chart at `x` is the
+target of the extended chart of `M` at `x.1` times all of `E'`. -/
+theorem extChartAt_prod_modelSpace_target {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    (x : M × E') :
+    (extChartAt (I.prod 𝓘(𝕜, E')) x).target = (extChartAt I x.1).target ×ˢ Set.univ := by
+  rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
 
 /-- On a product `M × E'` with a normed space `E'`, the extended chart at `x` is the extended
 chart of `M` at `x.1` on the first factor and the identity on `E'`. This is not a `simp` lemma:
