@@ -72,6 +72,10 @@ Bernstein's notes onto `V^U`.
 `Representation.isSelfAdjoint_smoothAverage` are adapted from grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 `src/Lib/Adelic/Hecke/ClassSums.lean` (`New.IsUnitary.compactMean_adjoint`).
+`Representation.map_apply_smoothAverage_of_factor` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+(averaging-invariance step in `New.IsExponent.exists_sorted`).
 -/
 
 public section
