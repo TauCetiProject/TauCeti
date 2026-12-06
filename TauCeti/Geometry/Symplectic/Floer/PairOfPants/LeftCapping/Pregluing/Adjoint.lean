@@ -141,21 +141,6 @@ private theorem inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart (hc₀ 
   · nlinarith [norm_nonneg y, sq_nonneg ‖y - c‖]
   · nlinarith [sq_nonneg ‖y - c‖]
 
-/-- Off the image under the recentred chart `φ_c` of the neck `[a, b] × [0, 1)`, `a > 0`, the cutoff
-has derivative zero. -/
-private theorem fderiv_recenteredCutoff_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 < a)
-    (hab : a < b) {z : ℝ × ℝ} (hz : z ∉ cappedEndChart c false '' (Icc a b ×ˢ Ico 0 1)) :
-    fderiv ℝ (recenteredCutoff c a b) z = 0 := by
-  refine fderiv_recenteredCutoff_eq_zero ha hab fun h ↦ ?_
-  have hc := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
-    (w := Complex.equivRealProdCLM.symm (z - (c, 0)))
-    (by rw [← fst_positiveEndCoord]; linarith [h.1])
-  refine hz ⟨endBandCoord inf (z - (c, 0)), ⟨?_, (endBandCoord_mem inf (z - (c, 0))).2⟩, ?_⟩
-  · simp only [endBandCoord_apply, mem_Icc]
-    exact ⟨h.1.le, h.2.le⟩
-  · rw [cappedEndChart_false]
-    simp only [positiveEndChart_endBandCoord inf hc, sub_add_cancel]
-
 /-! ### The energy of a covector field on the capped surface -/
 
 /-- The energy of a covector field `η` on the capped surface along `w`: the `W^{1,2}` energy beyond
@@ -288,7 +273,7 @@ private theorem cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of
       ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
   have ha : 0 < a := hT.trans_lt hTa
   set f := recenteredCutoff c a b
-  have hf : ContDiffOn ℝ 1 f cappedDomain := (contDiff_recenteredCutoff ha hab).contDiffOn
+  have hf : ContDiffOn ℝ 1 f cappedDomain := (contDiff_recenteredCutoff ha.le hab).contDiffOn
   have hψ (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) : 0 < ζ.1 := ha.trans_le hζ.1.1
   have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :
       cappedEndChart c false ζ ∈ cappedDomain := by
@@ -315,7 +300,7 @@ private theorem cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of
         (fun z hz ↦ (hf.contDiffAt (isOpen_cappedDomain.mem_nhds hz)).differentiableAt
           one_ne_zero)
         (recenteredCutoff_comp_cappedEndChart c a b)
-        (fun z _ hz ↦ fderiv_recenteredCutoff_eq_zero_of_notMem_image ha hab hz) hη hηS)
+        (fun z _ hz ↦ fderiv_recenteredCutoff_eq_zero_of_notMem_image ha.le hab hz) hη hηS)
   -- The neck term is part of the energy of `η`, and the long neck absorbs it.
   exact le_mul_of_le_two_mul_add_two_mul hab hC₀ hC₁ hneck
     (cappedAdjointEnergy_le_add hJ hw c T hf hη hηc hηS)
@@ -362,32 +347,6 @@ private theorem cappedAdjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V 
       (fun z hz ↦ (hθS hz).1) false 0)
     (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi hT) subset_rfl hx)
-
-omit [FiniteDimensional ℝ V] in
-/-- The far piece `f η` is supported beyond the height `a` of the recentred end. -/
-private theorem tsupport_recenteredCutoff_smul_subset {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ cappedDomain) :
-    tsupport (fun z ↦ recenteredCutoff c a b z • η z) ⊆
-      {z | z ∈ cappedDomain ∧ a ≤ cappedEndCoord c false z} := by
-  intro z hz
-  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
-    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  rw [cappedEndCoord_false] at h
-  filter_upwards [recenteredCutoff_eventuallyEq_zero ha hab h] with y hy
-  simp [hy]
-
-omit [FiniteDimensional ℝ V] in
-/-- The near piece `(1 - f) η` is supported up to the height `b` of the recentred end. -/
-private theorem tsupport_one_sub_recenteredCutoff_smul_subset {a b : ℝ} (hb : 0 ≤ b)
-    (hab : a < b) {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ cappedDomain) :
-    tsupport (fun z ↦ (1 - recenteredCutoff c a b z) • η z) ⊆
-      {z | z ∈ cappedDomain ∧ cappedEndCoord c false z ≤ b} := by
-  intro z hz
-  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
-    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  rw [cappedEndCoord_false] at h
-  filter_upwards [recenteredCutoff_eventuallyEq_one hb hab h] with y hy
-  simp [hy]
 
 /-- **Moving an estimate to a map that agrees near the support.** If `w = u` near every point of
 the support of a covector field `θ`, an estimate of the energy of `θ` along `u` by
@@ -461,16 +420,18 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   rw [← cappedAdjointEnergy_def]
   have ha : 0 < a := hT.trans_lt hTa
   set f := recenteredCutoff c a b
-  have hf : ContDiffOn ℝ 2 f cappedDomain := (contDiff_recenteredCutoff ha hab).contDiffOn
+  have hf : ContDiffOn ℝ 2 f cappedDomain := (contDiff_recenteredCutoff ha.le hab).contDiffOn
   have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
     hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
   -- The far piece `f η` lives beyond the height `a > r` of the recentred output end.
   have hfarA := tsupport_recenteredCutoff_smul_subset (c := c) ha.le hab hηS
+  simp only [← cappedEndCoord_false] at hfarA
   have hfarS : tsupport (fun z ↦ f z • η z) ⊆
       {z | z ∈ cappedDomain ∧ r < cappedEndCoord c false z} := fun z hz ↦
     ⟨(hfarA hz).1, hra.trans_le (hfarA hz).2⟩
   -- The near piece `(1 - f) η` lives up to the height `b`, where `w = u`.
   have hnearS := tsupport_one_sub_recenteredCutoff_smul_subset (c := c) (ha.trans hab).le hab hηS
+  simp only [← cappedEndCoord_false] at hnearS
   have h₁ : ContDiff ℝ 2 fun z ↦ f z • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
       isOpen_cappedDomain hηS

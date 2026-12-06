@@ -46,7 +46,10 @@ the longitudinal coordinate of the end recentred at `c` on a neck `[a, b]`: it i
 (`TauCeti.Floer.recenteredCutoff_eventuallyEq_zero`,
 `TauCeti.Floer.recenteredCutoff_eventuallyEq_one`,
 `TauCeti.Floer.fderiv_recenteredCutoff_eq_zero`), and a function of `s` alone in the chart
-`c + φ'_∞` (`TauCeti.Floer.recenteredCutoff_comp_cappedEndChart`). It cuts covector fields at a long
+`c + φ'_∞` (`TauCeti.Floer.recenteredCutoff_comp_cappedEndChart`). The two pieces `f η` and
+`(1 - f) η` of a field `η` are supported beyond the height `a` and up to the height `b`
+(`TauCeti.Floer.tsupport_recenteredCutoff_smul_subset`,
+`TauCeti.Floer.tsupport_one_sub_recenteredCutoff_smul_subset`). It cuts covector fields at a long
 neck of the recentred output end, both of the capped family and of the input-exchange family.
 
 This geometry is shared by the semi-Fredholm estimate of the formal adjoint
@@ -238,30 +241,34 @@ theorem recenteredCutoff_mem_Icc (c a b : ℝ) (z : ℝ × ℝ) :
     recenteredCutoff c a b z ∈ Icc 0 1 :=
   ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
 
+/-- The cutoff vanishes near the recentred centre `c`, `a ≥ 0`: there the longitudinal coordinate
+of the recentred end is at most `0`. -/
+theorem recenteredCutoff_eventuallyEq_zero_of_eq {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b)
+    {z : ℝ × ℝ} (hzc : Complex.equivRealProdCLM.symm z = c) :
+    recenteredCutoff c a b =ᶠ[𝓝 z] 0 := by
+  have hn : ‖Complex.equivRealProdCLM.symm z - c‖ < 2 := by
+    rw [hzc, sub_self, norm_zero]
+    norm_num
+  filter_upwards [(isOpen_lt (by fun_prop : Continuous fun w : ℝ × ℝ ↦
+    ‖Complex.equivRealProdCLM.symm w - c‖) continuous_const).mem_nhds hn] with w hw
+  have := cappedEndCoord_false_le (c := c) le_rfl (z := w) (by simpa using hw.le)
+  rw [cappedEndCoord_false] at this
+  exact Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith)
+    (by linarith))
+
 /-- The cutoff vanishes near every point below the height `a ≥ 0` of the recentred end, including
 the recentred centre, near which the longitudinal coordinate is at most `0`. -/
 theorem recenteredCutoff_eventuallyEq_zero {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {z : ℝ × ℝ}
     (hz : (positiveEndCoord inf (z - (c, 0))).1 < a) :
     recenteredCutoff c a b =ᶠ[𝓝 z] 0 := by
-  have h0 {w : ℝ × ℝ} (hw : (positiveEndCoord inf (w - (c, 0))).1 ≤ a) :
-      recenteredCutoff c a b w = 0 :=
-    Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith)
-      (by linarith))
   by_cases hzc : Complex.equivRealProdCLM.symm z = c
-  · -- Near the recentred centre `c` the coordinate is at most `0`.
-    have hn : ‖Complex.equivRealProdCLM.symm z - c‖ < 2 := by
-      rw [hzc, sub_self, norm_zero]
-      norm_num
-    filter_upwards [(isOpen_lt (by fun_prop : Continuous fun w : ℝ × ℝ ↦
-      ‖Complex.equivRealProdCLM.symm w - c‖) continuous_const).mem_nhds hn] with w hw
-    have := cappedEndCoord_false_le (c := c) le_rfl (z := w) (by simpa using hw.le)
-    rw [cappedEndCoord_false] at this
-    exact h0 (by linarith)
-  · filter_upwards [(contDiffAt_cappedEndCoord_false (n := 0) hzc).continuousAt.eventually
-      (Iio_mem_nhds (by rw [cappedEndCoord_false]; exact hz : cappedEndCoord c false z < a))]
-      with w hw
-    rw [cappedEndCoord_false] at hw
-    exact h0 (by linarith)
+  · exact recenteredCutoff_eventuallyEq_zero_of_eq ha hab.le hzc
+  filter_upwards [(contDiffAt_cappedEndCoord_false (n := 0) hzc).continuousAt.eventually
+    (Iio_mem_nhds (by rw [cappedEndCoord_false]; exact hz : cappedEndCoord c false z < a))]
+    with w hw
+  rw [cappedEndCoord_false] at hw
+  exact Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith)
+    (by linarith))
 
 /-- The cutoff is `1` near every point beyond the height `b ≥ 0` of the recentred end. -/
 theorem recenteredCutoff_eventuallyEq_one {a b : ℝ} (hb : 0 ≤ b) (hab : a < b) {z : ℝ × ℝ}
@@ -287,28 +294,24 @@ private theorem hasFDerivAt_recenteredCutoff (c a b : ℝ) {z : ℝ × ℝ}
     simp only [recenteredCutoff, div_eq_mul_inv, cappedEndCoord_false]
   · simp only [div_eq_mul_inv, cappedEndCoord_false]
 
-/-- The cutoff is smooth, for a neck `[a, b]` with `a > 0`. -/
-theorem contDiff_recenteredCutoff {a b : ℝ} (ha : 0 < a) (hab : a < b) {n : ℕ∞} :
+/-- The cutoff is smooth, for a neck `[a, b]` with `a ≥ 0`. -/
+theorem contDiff_recenteredCutoff {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {n : ℕ∞} :
     ContDiff ℝ n (recenteredCutoff c a b) := by
   refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
   by_cases hzc : Complex.equivRealProdCLM.symm z = c
-  · have hz := cappedEndCoord_false_le (c := c) le_rfl (z := z) (by simp [hzc])
-    rw [cappedEndCoord_false] at hz
-    exact contDiffAt_const.congr_of_eventuallyEq
-      (recenteredCutoff_eventuallyEq_zero ha.le hab (by linarith))
+  · exact contDiffAt_const.congr_of_eventuallyEq
+      (recenteredCutoff_eventuallyEq_zero_of_eq ha hab.le hzc)
   · have hs := contDiffAt_cappedEndCoord_false (n := n) hzc
     rw [funext (cappedEndCoord_false (c := c))] at hs
     exact Real.smoothTransition.contDiff.contDiffAt.comp z
       ((hs.sub contDiffAt_const).div_const _)
 
-/-- Off the neck `a < σ < b` of the recentred end, `a > 0`, the cutoff has derivative zero. -/
-theorem fderiv_recenteredCutoff_eq_zero {a b : ℝ} (ha : 0 < a) (hab : a < b) {z : ℝ × ℝ}
+/-- Off the neck `a < σ < b` of the recentred end, `a ≥ 0`, the cutoff has derivative zero. -/
+theorem fderiv_recenteredCutoff_eq_zero {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {z : ℝ × ℝ}
     (h : (positiveEndCoord inf (z - (c, 0))).1 ∉ Ioo a b) :
     fderiv ℝ (recenteredCutoff c a b) z = 0 := by
   by_cases hzc : Complex.equivRealProdCLM.symm z = c
-  · have hz := cappedEndCoord_false_le (c := c) le_rfl (z := z) (by simp [hzc])
-    rw [cappedEndCoord_false] at hz
-    rw [(recenteredCutoff_eventuallyEq_zero ha.le hab (by linarith)).fderiv_eq]
+  · rw [(recenteredCutoff_eventuallyEq_zero_of_eq ha hab.le hzc).fderiv_eq]
     exact fderiv_const_apply 0
   rw [(hasFDerivAt_recenteredCutoff c a b hzc).fderiv]
   rw [mem_Ioo, not_and_or, not_lt, not_lt] at h
@@ -317,6 +320,45 @@ theorem fderiv_recenteredCutoff_eq_zero {a b : ℝ} (ha : 0 < a) (hab : a < b) {
       (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
   · rw [Real.smoothTransition.deriv_of_one_le
       ((one_le_div (sub_pos.2 hab)).2 (by linarith)), zero_smul]
+
+/-- Off the image under the chart `c + φ'_∞` of the output end of the neck `[a, b] × [0, 1)`,
+`a ≥ 0`, the cutoff has derivative zero. -/
+theorem fderiv_recenteredCutoff_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
+    {z : ℝ × ℝ} (hz : z ∉ cappedEndChart c false '' (Icc a b ×ˢ Ico 0 1)) :
+    fderiv ℝ (recenteredCutoff c a b) z = 0 := by
+  refine fderiv_recenteredCutoff_eq_zero ha hab fun h ↦ ?_
+  have hc := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
+    (w := Complex.equivRealProdCLM.symm (z - (c, 0)))
+    (by rw [← fst_positiveEndCoord]; linarith [h.1])
+  refine hz ⟨endBandCoord inf (z - (c, 0)), ⟨?_, (endBandCoord_mem inf (z - (c, 0))).2⟩, ?_⟩
+  · simp only [endBandCoord_apply, mem_Icc]
+    exact ⟨h.1.le, h.2.le⟩
+  · rw [cappedEndChart_false]
+    simp only [positiveEndChart_endBandCoord inf hc, sub_add_cancel]
+
+/-- The piece `f η` of a field `η` supported in `S`, cut by the cutoff `f`, is supported in `S`
+beyond the height `a ≥ 0` of the recentred end. -/
+theorem tsupport_recenteredCutoff_smul_subset {M : Type*} [Zero M] [SMulWithZero ℝ M] {a b : ℝ}
+    (ha : 0 ≤ a) (hab : a < b) {S : Set (ℝ × ℝ)} {η : ℝ × ℝ → M} (hηS : tsupport η ⊆ S) :
+    tsupport (fun z ↦ recenteredCutoff c a b z • η z) ⊆
+      {z | z ∈ S ∧ a ≤ (positiveEndCoord inf (z - (c, 0))).1} := by
+  intro z hz
+  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
+    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
+  filter_upwards [recenteredCutoff_eventuallyEq_zero ha hab h] with y hy
+  simp [hy]
+
+/-- The piece `(1 - f) η` of a field `η` supported in `S`, cut by the cutoff `f`, is supported in
+`S` up to the height `b ≥ 0` of the recentred end. -/
+theorem tsupport_one_sub_recenteredCutoff_smul_subset {M : Type*} [Zero M] [SMulWithZero ℝ M]
+    {a b : ℝ} (hb : 0 ≤ b) (hab : a < b) {S : Set (ℝ × ℝ)} {η : ℝ × ℝ → M} (hηS : tsupport η ⊆ S) :
+    tsupport (fun z ↦ (1 - recenteredCutoff c a b z) • η z) ⊆
+      {z | z ∈ S ∧ (positiveEndCoord inf (z - (c, 0))).1 ≤ b} := by
+  intro z hz
+  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
+    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
+  filter_upwards [recenteredCutoff_eventuallyEq_one hb hab h] with y hy
+  simp [hy]
 
 /-- The cutoff read in the chart `c + φ'_∞` of the output end is a function of `s` alone. -/
 theorem recenteredCutoff_comp_cappedEndChart (c a b : ℝ) :

@@ -192,20 +192,20 @@ private theorem inv_cylindricalWeight_le_det_fderiv_positiveEndChart_inf_add_add
   nlinarith [sq_nonneg ‖y - c‖]
 
 /-- Off the image under the shifted recentred chart `ψ` of the neck `[a, b] × [0, 1)`, the cutoff
-on the neck `[a + 1, b + 1]` of the recentred end has derivative zero, for `a ≥ 0`. -/
-private theorem fderiv_recenteredCutoff_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 ≤ a)
+on the neck `[a + 1, b + 1]` of the recentred end has derivative zero, for `a ≥ 0`: that image is
+the image of the neck `[a + 1, b + 1] × [0, 1)` under the chart `c + φ'_∞`. -/
+private theorem fderiv_recenteredCutoff_add_one_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 ≤ a)
     (hab : a < b) {z : ℝ × ℝ}
     (hz : z ∉ (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) '' (Icc a b ×ˢ Ico 0 1)) :
     fderiv ℝ (recenteredCutoff c (a + 1) (b + 1)) z = 0 := by
-  refine fderiv_recenteredCutoff_eq_zero (by linarith) (by linarith) fun h ↦ ?_
-  have hc := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
-    (w := Complex.equivRealProdCLM.symm (z - (c, 0)))
-    (by rw [← fst_positiveEndCoord]; linarith [h.1])
-  refine hz ⟨endBandCoord inf (z - (c, 0)) - (1, 0),
-    ⟨?_, by simpa using (endBandCoord_mem inf (z - (c, 0))).2⟩, ?_⟩
-  · simp only [endBandCoord_apply, Prod.fst_sub, mem_Icc]
-    exact ⟨by linarith [h.1], by linarith [h.2]⟩
-  · simp only [sub_add_cancel, positiveEndChart_endBandCoord inf hc]
+  refine fderiv_recenteredCutoff_eq_zero_of_notMem_image (by linarith) (by linarith) ?_
+  rintro ⟨ζ, ⟨⟨h₁, h₂⟩, hζ⟩, rfl⟩
+  refine hz ⟨ζ - (1, 0), ⟨⟨?_, ?_⟩, by simpa using hζ⟩, ?_⟩
+  · simp only [Prod.fst_sub]
+    linarith
+  · simp only [Prod.fst_sub]
+    linarith
+  · simp only [cappedEndChart_false, sub_add_cancel]
 
 /-! ### The energy of the far piece -/
 
@@ -284,32 +284,6 @@ private theorem adjointEnergy_le_of_tsupport_subset_of_recentered {J : ℝ × �
 
 /-! ### The patched estimate -/
 
-omit [FiniteDimensional ℝ V] in
-/-- The far piece `f η` is supported beyond the height `a + 1` of the recentred end. -/
-private theorem tsupport_recenteredCutoff_smul_subset {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
-    tsupport (fun z ↦ recenteredCutoff c (a + 1) (b + 1) z • η z) ⊆
-      {z | z ∈ thricePuncturedSphereReal ∧ a + 1 ≤ (positiveEndCoord inf (z - (c, 0))).1} := by
-  intro z hz
-  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
-    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [recenteredCutoff_eventuallyEq_zero (a := a + 1) (b := b + 1) (by linarith)
-    (by linarith) h] with y hy
-  simp [hy]
-
-omit [FiniteDimensional ℝ V] in
-/-- The near piece `(1 - f) η` is supported up to the height `b + 1` of the recentred end. -/
-private theorem tsupport_one_sub_recenteredCutoff_smul_subset {a b : ℝ} (hb : 0 ≤ b)
-    (hab : a < b) {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
-    tsupport (fun z ↦ (1 - recenteredCutoff c (a + 1) (b + 1) z) • η z) ⊆
-      {z | z ∈ thricePuncturedSphereReal ∧ (positiveEndCoord inf (z - (c, 0))).1 ≤ b + 1} := by
-  intro z hz
-  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
-    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [recenteredCutoff_eventuallyEq_one (a := a + 1) (b := b + 1) (by linarith)
-    (by linarith) h] with y hy
-  simp [hy]
-
 /-- **Patching the estimate of the formal adjoint at a long neck of a recentred output end.** Let
 `(J, K_s, K_t)` be data on `S = ℂ ∖ {0, 1}` with `J` `C¹` and `K_s`, `K_t` `C²` along a map `w`
 that is `C¹` on `S`, let `c ∈ [0, 1]`, and let `u` be a map that agrees with `w` near every point of
@@ -375,9 +349,11 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
       isOpen_thricePuncturedSphereReal hηS
   -- The far piece `f η` lives beyond the height `a + 1` of the recentred output end.
-  have hfarS := tsupport_recenteredCutoff_smul_subset (c := c) ha.le hab hηS
+  have hfarS := tsupport_recenteredCutoff_smul_subset (c := c) (a := a + 1) (b := b + 1)
+    (by linarith) (by linarith) hηS
   -- The near piece `(1 - f) η` lives up to the height `b + 1`, where `w = u`.
-  have hnearS := tsupport_one_sub_recenteredCutoff_smul_subset (c := c) (by linarith) hab hηS
+  have hnearS := tsupport_one_sub_recenteredCutoff_smul_subset (c := c) (a := a + 1) (b := b + 1)
+    (by linarith) (by linarith) hηS
   have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
@@ -396,7 +372,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (fun ζ hζ ↦ inv_cylindricalWeight_le_det_fderiv_positiveEndChart_inf_add_add hc₀ hc₁ (hψ ζ hζ))
     (hf.of_le one_le_two) (fun z _ ↦ recenteredCutoff_mem_Icc c (a + 1) (b + 1) z)
     (recenteredCutoff_comp c a b)
-    (fun z _ hz ↦ fderiv_recenteredCutoff_eq_zero_of_notMem_image ha.le hab hz)
+    (fun z _ hz ↦ fderiv_recenteredCutoff_add_one_eq_zero_of_notMem_image ha.le hab hz)
     (hη.of_le one_le_two) hηc hηS
     ((adjointEnergy_le_of_tsupport_subset_of_recentered hJ hw hc₀ hc₁ hT (h₁.of_le one_le_two)
       (hc f) fun z hz ↦ ⟨(hfarS hz).1, by linarith [(hfarS hz).2]⟩).trans
