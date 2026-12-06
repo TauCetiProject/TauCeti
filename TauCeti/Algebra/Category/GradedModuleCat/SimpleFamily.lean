@@ -11,9 +11,11 @@ public import TauCeti.CategoryTheory.Simple.Basic
 /-!
 # Exhaustive families of graded simple modules
 
-A family is exhaustive up to internal shifts when every simple finite graded module is
-isomorphic to a shift of a member. This property is used both to classify simple modules and
-to construct their classes in the graded Grothendieck group.
+A graded module whose underlying module is simple is a simple graded module
+(`TauCeti.GradedModuleCat.simple_of_isSimpleModule`). A family is exhaustive up to internal
+shifts when every simple finite graded module is isomorphic to a shift of a member. This property
+is used both to classify simple modules and to construct their classes in the graded Grothendieck
+group.
 -/
 
 public section
@@ -22,7 +24,40 @@ namespace TauCeti
 
 open CategoryTheory
 
-universe uk uA uI
+universe v uk uA uI
+
+/-! ### Simple graded modules -/
+
+section SimpleModule
+
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A}
+
+/-- A graded module whose underlying module is simple is a simple object of the category of
+graded modules: the image of a nonzero graded monomorphism into it is a nonzero submodule, hence
+everything. -/
+theorem GradedModuleCat.simple_of_isSimpleModule (M : GradedModuleCat.{v} 𝒜)
+    [IsSimpleModule A M] : Simple M where
+  mono_isIso_iff_nonzero {Y} f _ := by
+    refine ⟨fun _ hf ↦ ?_, fun hf ↦ ?_⟩
+    · -- An isomorphism onto the nonzero module `M` is not zero.
+      have := IsSimpleModule.nontrivial A M
+      obtain ⟨x, hx⟩ := exists_ne (0 : M)
+      subst hf
+      have h : 𝟙 M = 0 := by
+        rw [← IsIso.inv_hom_id (0 : Y ⟶ M)]
+        exact Limits.comp_zero
+      exact hx (by simpa using LinearMap.congr_fun (congrArg Hom.hom h) x)
+    · obtain ⟨y, hy⟩ : ∃ y, f.hom y ≠ 0 := by
+        by_contra! h
+        exact hf (hom_ext (LinearMap.ext h))
+      have hr : LinearMap.range f.hom = ⊤ :=
+        (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h ↦
+          hy (by simpa [h] using LinearMap.mem_range_self f.hom y)
+      rw [isIso_iff_bijective]
+      exact ⟨(mono_iff_injective f).1 ‹_›, LinearMap.range_eq_top.1 hr⟩
+
+end SimpleModule
 
 /-! ### Exhaustive families of graded simples -/
 
