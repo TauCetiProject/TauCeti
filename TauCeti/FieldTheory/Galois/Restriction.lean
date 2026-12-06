@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.Index.Basic
@@ -207,10 +208,7 @@ theorem _root_.IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_i
     (IntermediateField.inclusion h₁₂).restrictNormalHom
         ((IntermediateField.inclusion h₂₃).restrictNormalHom σ) =
       (IntermediateField.inclusion (h₁₂.trans h₂₃)).restrictNormalHom σ := by
-  have hcomp : (IntermediateField.inclusion h₂₃).comp (IntermediateField.inclusion h₁₂) =
-      IntermediateField.inclusion (h₁₂.trans h₂₃) :=
-    AlgHom.ext (IntermediateField.inclusion_inclusion h₁₂ h₂₃)
-  rw [AlgHom.restrictNormalHom_restrictNormalHom, hcomp]
+  rw [AlgHom.restrictNormalHom_restrictNormalHom, IntermediateField.inclusion_comp_inclusion]
 
 /-- **The normal closure of a normal extension is its image**: every `F`-embedding of a normal
 extension `M/F` into `K` has image the normal closure of `M` in `K`, so all of them have the
