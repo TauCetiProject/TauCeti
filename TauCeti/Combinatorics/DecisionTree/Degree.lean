@@ -23,9 +23,9 @@ the total degree by at most one.
 
 ## Main results
 
-* `TauCeti.DecisionTree.degree_eval_le_depth`: the function computed by a decision tree has
+* `TauCeti.DecisionTree.exactDegree_eval_le_depth`: the function computed by a decision tree has
   degree at most the depth of the tree.
-* `TauCeti.degree_le_decisionTreeDepth`: `deg(f) ≤ D(f)`.
+* `TauCeti.exactDegree_le_decisionTreeDepth`: `deg(f) ≤ D(f)`.
 
 ## References
 
@@ -44,19 +44,20 @@ variable {n : ℕ}
 namespace DecisionTree
 
 /-- The function computed by a decision tree has degree at most the depth of the tree. -/
-theorem degree_eval_le_depth (T : DecisionTree n) : degree T.eval ≤ T.depth := by
+theorem exactDegree_eval_le_depth (T : DecisionTree n) : exactDegree T.eval ≤ T.depth := by
   -- Build a representing polynomial of total degree at most the depth, by induction on `T`.
-  suffices ∃ p : MvPolynomial (Fin n) ℝ, p.totalDegree ≤ T.depth ∧ Represents p T.eval from
-    degree_le_iff.2 this
+  suffices ∃ p : MvPolynomial (Fin n) ℝ, p.totalDegree ≤ T.depth ∧ ExactlyRepresents p T.eval from
+    exactDegree_le_iff.2 this
   induction T with
   | leaf b =>
-    refine ⟨C (if b then 1 else 0), by rw [totalDegree_C, depth_leaf], represents_iff.2 fun x ↦ ?_⟩
+    refine ⟨C (if b then 1 else 0), by rw [totalDegree_C, depth_leaf],
+      exactlyRepresents_iff.2 fun x ↦ ?_⟩
     rw [eval_leaf]
-    exact (represents_C_ite b).eval_bit x
+    exact (exactlyRepresents_C_ite b).eval_bit x
   | node i t₀ t₁ ih₀ ih₁ =>
     obtain ⟨p₀, hd₀, hp₀⟩ := ih₀
     obtain ⟨p₁, hd₁, hp₁⟩ := ih₁
-    refine ⟨(1 - X i) * p₀ + X i * p₁, ?_, represents_iff.2 fun x ↦ ?_⟩
+    refine ⟨(1 - X i) * p₀ + X i * p₁, ?_, exactlyRepresents_iff.2 fun x ↦ ?_⟩
     · have h1 : (1 - X i : MvPolynomial (Fin n) ℝ).totalDegree ≤ 1 :=
         (totalDegree_sub _ _).trans (by simp)
       refine (totalDegree_add _ _).trans (max_le ?_ ?_) <;>
@@ -71,9 +72,9 @@ end DecisionTree
 
 /-- **The degree is at most the depth.** The degree of a Boolean function is at most its
 decision-tree complexity: `deg(f) ≤ D(f)`. -/
-theorem degree_le_decisionTreeDepth (f : (Fin n → Bool) → Bool) :
-    degree f ≤ decisionTreeDepth f := by
+theorem exactDegree_le_decisionTreeDepth (f : (Fin n → Bool) → Bool) :
+    exactDegree f ≤ decisionTreeDepth f := by
   obtain ⟨T, rfl, hT⟩ := DecisionTree.exists_eval_eq_and_depth_eq_decisionTreeDepth f
-  exact hT ▸ T.degree_eval_le_depth
+  exact hT ▸ T.exactDegree_eval_le_depth
 
 end TauCeti
