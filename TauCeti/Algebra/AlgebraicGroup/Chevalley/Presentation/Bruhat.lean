@@ -62,6 +62,14 @@ variable {t : DynkinType} {ht : t.Valid} {A : Type u} [CommRing A]
 
 /-! ## Generation by the Borel and Weyl subgroups -/
 
+/-- The negative `-γ` of a negative root `γ` is positive, for the pinned rational base. -/
+private theorem reflectionPerm_self_mem_posRoots_of_mem_negRoots {γ : Fin t.numRoots}
+    (hγ : γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht)) :
+    (t.simplyConnectedRootDatum ht).reflectionPerm γ γ ∈
+      posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  rw [← reflectionPerm_rationalRootSystem]
+  exact (reflectionPerm_self_mem_posRoots_iff_mem_negRoots _ _ γ).mpr hγ
+
 /-- A root generator at a negative root is the conjugate of a positive one by a Weyl element, so
 every root generator lies in `B̂ ⊔ N̂`. -/
 private theorem steinbergRootSubgroup_mem_steinbergBorelSubgroup_sup_steinbergWeylSubgroup
@@ -70,20 +78,16 @@ private theorem steinbergRootSubgroup_mem_steinbergBorelSubgroup_sup_steinbergWe
       t.steinbergBorelSubgroup ht A ⊔ t.steinbergWeylSubgroup ht A := by
   rcases mem_posRoots_or_mem_negRoots (t.rationalRootSystem ht) (t.rationalBase ht) γ with hγ | hγ
   · exact Subgroup.mem_sup_left (steinbergRootSubgroup_mem_steinbergBorelSubgroup hγ _)
-  have hδ : (t.simplyConnectedRootDatum ht).reflectionPerm γ γ ∈
-      posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
-    rw [← reflectionPerm_rationalRootSystem]
-    exact (reflectionPerm_self_mem_posRoots_iff_mem_negRoots _ _ γ).mpr hγ
-  have h := steinbergWeylElement_conj_steinbergRootSubgroup_self t ht A
-    ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) 1 (-u)
-  rw [RootPairing.reflectionPerm_reflectionPerm_self] at h
-  simp only [inv_one, Units.val_one, one_pow, one_mul, neg_neg] at h
+  have h := steinbergWeylElement_one_conj_steinbergRootSubgroup_self t ht A
+    ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) (-u)
+  rw [RootPairing.reflectionPerm_reflectionPerm_self, neg_neg] at h
   rw [← h]
   have hW := Subgroup.mem_sup_right (S := t.steinbergBorelSubgroup ht A)
     (steinbergWeylElement_mem_steinbergWeylSubgroup (ht := ht)
       ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) 1)
   exact mul_mem (mul_mem hW
-    (Subgroup.mem_sup_left (steinbergRootSubgroup_mem_steinbergBorelSubgroup hδ _))) (inv_mem hW)
+    (Subgroup.mem_sup_left (steinbergRootSubgroup_mem_steinbergBorelSubgroup
+      (reflectionPerm_self_mem_posRoots_of_mem_negRoots hγ) _))) (inv_mem hW)
 
 variable (t ht A) in
 /-- **The Borel and Weyl subgroups generate Steinberg's presented group**, over every commutative
@@ -130,24 +134,6 @@ private theorem permutesSteinbergRootSubgroups_steinbergTorus (s : Fin t.rank �
     PermutesSteinbergRootSubgroups (t.steinbergTorus ht A s) :=
   fun γ => ⟨γ, fun u => ⟨_, steinbergTorus_conj_steinbergRootSubgroup γ s u⟩,
     fun u => ⟨_, steinbergTorus_conj_steinbergRootSubgroup _ s u⟩⟩
-
-/-- Conjugation by `W_{αᵢ}(1)` carries the generators at every root `γ` to those at `sᵢγ`. -/
-private theorem exists_steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup (i : Fin t.rank)
-    (γ : Fin t.numRoots) (u : A) :
-    ∃ v, t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 *
-        t.steinbergRootSubgroup ht A γ (ofAdd u) *
-        (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ =
-      t.steinbergRootSubgroup ht A
-        ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) (ofAdd v) := by
-  by_cases h₁ : γ = t.simpleIndex ht i
-  · subst h₁
-    exact ⟨_, steinbergWeylElement_conj_steinbergRootSubgroup_self t ht A _ 1 u⟩
-  by_cases h₂ : γ = (t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i)
-      (t.simpleIndex ht i)
-  · subst h₂
-    rw [RootPairing.reflectionPerm_self]
-    exact ⟨_, steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self t ht A _ 1 u⟩
-  exact ⟨_, steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup i h₁ h₂ 1 u⟩
 
 private theorem permutesSteinbergRootSubgroups_steinbergWeylElement (i : Fin t.rank) :
     PermutesSteinbergRootSubgroups (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1) := by
@@ -207,18 +193,6 @@ private theorem exists_steinbergWeylElement_simpleIndex_mul_eq (i : Fin t.rank)
   rw [← hts]
   group
 
-/-- The rank-one identity `X_{-γ}(c) = X_γ(c⁻¹) W_γ(-c⁻¹) X_γ(c⁻¹)` for a unit `c`. -/
-private theorem steinbergRootSubgroup_reflectionPerm_self_eq (γ : Fin t.numRoots) (c : Aˣ) :
-    t.steinbergRootSubgroup ht A ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ)
-        (ofAdd (c : A)) =
-      t.steinbergRootSubgroup ht A γ (ofAdd ((c⁻¹ : Aˣ) : A)) *
-        t.steinbergWeylElement ht A γ (-c⁻¹) *
-        t.steinbergRootSubgroup ht A γ (ofAdd ((c⁻¹ : Aˣ) : A)) := by
-  rw [steinbergWeylElement_eq]
-  simp only [inv_neg, inv_inv, Units.val_neg, neg_neg]
-  simp only [← mul_assoc, ← map_mul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one, one_mul]
-  simp only [mul_assoc, ← map_mul, ← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one, mul_one]
-
 variable {K : Type u} [Field K]
 
 /-- **The rank-one Bruhat decomposition**: over a field, `W_{αᵢ}(1) X_{αᵢ}(a) W_{αᵢ}(1)` lies in
@@ -233,8 +207,6 @@ private theorem steinbergWeylElement_mul_steinbergRootSubgroup_mul_steinbergWeyl
             t.steinbergRootSubgroup ht K (t.simpleIndex ht i) (ofAdd a) *
             t.steinbergWeylElement ht K (t.simpleIndex ht i) 1 =
           b * t.steinbergWeylElement ht K (t.simpleIndex ht i) 1 * b' := by
-  have hαpos : t.simpleIndex ht i ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) :=
-    (mem_posRoots _ _ _).mpr (RootPairing.Base.isPos_of_mem_support (t.simpleIndex_mem_support i))
   -- `W X_{αᵢ}(a) W = X_{-αᵢ}(-a) W²`, and `W² = T(-1)` lies in the torus.
   have h : t.steinbergWeylElement ht K (t.simpleIndex ht i) 1 *
         t.steinbergRootSubgroup ht K (t.simpleIndex ht i) (ofAdd a) *
@@ -242,9 +214,8 @@ private theorem steinbergWeylElement_mul_steinbergRootSubgroup_mul_steinbergWeyl
       t.steinbergRootSubgroup ht K ((t.simplyConnectedRootDatum ht).reflectionPerm
           (t.simpleIndex ht i) (t.simpleIndex ht i)) (ofAdd (-a)) *
         t.steinbergTorus ht K (Pi.mulSingle i (-1)) := by
-    have h₁ := steinbergWeylElement_conj_steinbergRootSubgroup_self t ht K (t.simpleIndex ht i) 1 a
-    simp only [inv_one, Units.val_one, one_pow, one_mul] at h₁
-    rw [steinbergTorus_mulSingle, ← steinbergWeylElement_mul_self, ← h₁]
+    rw [steinbergTorus_mulSingle, ← steinbergWeylElement_mul_self,
+      ← steinbergWeylElement_one_conj_steinbergRootSubgroup_self]
     group
   rw [h]
   by_cases ha : a = 0
@@ -254,10 +225,11 @@ private theorem steinbergWeylElement_mul_steinbergRootSubgroup_mul_steinbergWeyl
   right
   -- `X_{-αᵢ}(c) = X_{αᵢ}(c⁻¹) T(-c⁻¹) W X_{αᵢ}(c⁻¹)` for `c = -a ≠ 0`.
   let c : Kˣ := Units.mk0 (-a) (neg_ne_zero.mpr ha)
-  have hX := steinbergRootSubgroup_reflectionPerm_self_eq (ht := ht) (t.simpleIndex ht i) c
+  have hX := steinbergRootSubgroup_reflectionPerm_self_eq t ht K (t.simpleIndex ht i) c
   rw [Units.val_mk0, steinbergWeylElement_simpleIndex_eq_steinbergTorus_mul] at hX
   rw [hX]
-  have hx := steinbergRootSubgroup_mem_steinbergBorelSubgroup hαpos (ofAdd ((c⁻¹ : Kˣ) : K))
+  have hx := steinbergRootSubgroup_mem_steinbergBorelSubgroup
+    (simpleIndex_mem_posRoots (ht := ht) i) (ofAdd ((c⁻¹ : Kˣ) : K))
   exact ⟨_, mul_mem hx (steinbergTorus_mem_steinbergBorelSubgroup t ht K (Pi.mulSingle i (-c⁻¹))),
     _, mul_mem hx (steinbergTorus_mem_steinbergBorelSubgroup t ht K (Pi.mulSingle i (-1))),
     by group⟩
@@ -298,10 +270,6 @@ private theorem steinbergWeylElement_mul_steinbergRootSubgroup_mul_mem_steinberg
       steinbergRootSubgroup_mem_steinbergBorelSubgroup hδ _, ?_⟩
     rw [← hv]
     group
-  have hδ' : (t.simplyConnectedRootDatum ht).reflectionPerm δ δ ∈
-      posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
-    rw [← reflectionPerm_rationalRootSystem]
-    exact (reflectionPerm_self_mem_posRoots_iff_mem_negRoots _ _ δ).mpr hδ
   rcases steinbergWeylElement_mul_steinbergRootSubgroup_mul_steinbergWeylElement_mem i a with
     hB | ⟨b₀, hb₀, b₁, hb₁, hB⟩
   · exact ⟨_, hB, _, mul_mem (inv_mem hW) hn, 1, one_mem _, by group⟩
@@ -309,19 +277,17 @@ private theorem steinbergWeylElement_mul_steinbergRootSubgroup_mul_mem_steinberg
   -- conjugation by `n⁻¹` carries to a generator at the positive root `-δ`.
   obtain ⟨b₂, hb₂, a₂, hb₂'⟩ := exists_steinbergWeylElement_simpleIndex_mul_eq i hb₁
   obtain ⟨v, hv⟩ := h₂ (-a₂)
-  have hconj :=
-    steinbergWeylElement_conj_steinbergRootSubgroup_self t ht K (t.simpleIndex ht i) 1 a₂
-  simp only [inv_one, Units.val_one, one_pow, one_mul] at hconj
   refine ⟨b₀ * b₂, mul_mem hb₀ hb₂, n, hn,
     t.steinbergRootSubgroup ht K ((t.simplyConnectedRootDatum ht).reflectionPerm δ δ) (ofAdd v),
-    steinbergRootSubgroup_mem_steinbergBorelSubgroup hδ' _, ?_⟩
+    steinbergRootSubgroup_mem_steinbergBorelSubgroup
+      (reflectionPerm_self_mem_posRoots_of_mem_negRoots hδ) _, ?_⟩
   have hB' : t.steinbergWeylElement ht K (t.simpleIndex ht i) 1 *
       t.steinbergRootSubgroup ht K (t.simpleIndex ht i) (ofAdd a) =
         b₀ * (t.steinbergWeylElement ht K (t.simpleIndex ht i) 1 * b₁) *
           (t.steinbergWeylElement ht K (t.simpleIndex ht i) 1)⁻¹ := by
     rw [← mul_assoc, ← hB]
     group
-  rw [← hv, ← hconj, hB', hb₂']
+  rw [← hv, ← steinbergWeylElement_one_conj_steinbergRootSubgroup_self, hB', hb₂']
   group
 
 /-- The set `B̂ N̂ B̂` is stable under left multiplication by `W_{αᵢ}(1)`. -/
@@ -361,14 +327,10 @@ theorem exists_steinbergBorelSubgroup_mul_steinbergWeylSubgroup_mul_steinbergBor
     · exact hB (steinbergTorus_mem_steinbergBorelSubgroup t ht K s)
     · refine fun y => ⟨steinbergWeylElement_mul_mem_steinbergBruhatSet i, fun h => ?_⟩
       -- `W_{αᵢ}(1)⁻¹ = T(-1) W_{αᵢ}(1)`.
-      have hinv : (t.steinbergWeylElement ht K (t.simpleIndex ht i) 1)⁻¹ =
-          t.steinbergTorus ht K (Pi.mulSingle i (-1)) *
-            t.steinbergWeylElement ht K (t.simpleIndex ht i) 1 := by
-        rw [← steinbergWeylElement_simpleIndex_eq_steinbergTorus_mul, steinbergWeylElement_inv]
       have := mul_mem_steinbergBruhatSet
         (steinbergTorus_mem_steinbergBorelSubgroup t ht K (Pi.mulSingle i (-1)))
         (steinbergWeylElement_mul_mem_steinbergBruhatSet i h)
-      rwa [← mul_assoc, ← hinv, inv_mul_cancel_left] at this
+      rwa [← mul_assoc, ← steinbergWeylElement_simpleIndex_one_inv, inv_mul_cancel_left] at this
   have hS : S = ⊤ := top_le_iff.mp
     (steinbergBorelSubgroup_sup_steinbergWeylSubgroup t ht K ▸ sup_le hB hN)
   have h1 : (1 : PresentedGroup (t.steinbergRelators ht K)) ∈ steinbergBruhatSet t ht K :=

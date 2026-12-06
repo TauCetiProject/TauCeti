@@ -115,6 +115,8 @@ noncomputable def steinbergElementarySubgroupEquiv :
 theorem coe_steinbergElementarySubgroupEquiv_apply (g : PresentedGroup (t.steinbergRelators ht K)) :
     (t.steinbergElementarySubgroupEquiv ht K g : (t.scChevalleyDatum ht).points K) =
       (t.scChevalleyDatum ht).steinbergLift K g :=
+  -- Both `MonoidHom.ofInjective` and `MulEquiv.subgroupCongr` leave the underlying element
+  -- unchanged, so the coercion is Steinberg's homomorphism by definition.
   (rfl)
 
 /-- The inverse of the isomorphism `St ≃* E(K)` sends the root element `x_γ(u)` to the generator

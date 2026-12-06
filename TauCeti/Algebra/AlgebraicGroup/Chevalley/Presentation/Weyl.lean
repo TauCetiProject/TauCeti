@@ -98,7 +98,7 @@ theorem steinbergWeylElement_simpleIndex_conj_steinbergTorus (i : Fin t.rank)
 
 /-- The inverse of a simple Weyl element is `W_{αᵢ}(1)⁻¹ = T(s) W_{αᵢ}(1)` for the torus point
 `s` with `-1` in the `i`-th coordinate. -/
-private theorem steinbergWeylElement_simpleIndex_one_inv (i : Fin t.rank) :
+theorem steinbergWeylElement_simpleIndex_one_inv (i : Fin t.rank) :
     (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ =
       t.steinbergTorus ht A (Pi.mulSingle i (-1)) *
         t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 := by
