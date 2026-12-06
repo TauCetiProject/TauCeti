@@ -30,6 +30,9 @@ If a predicate `p` holds of an entry whenever it holds of a later one (for insta
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
 those failing `p` (`List.drop_countP_eq_filter`).
+
+Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
+`|W| - m` (`List.getElem?_drop_append_self`).
 -/
 
 public section

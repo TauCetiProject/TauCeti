@@ -67,6 +67,12 @@ The differences of consecutive elements of the sorted list of a finset `s`, clos
 distance to `c` from the largest element
 (`Finset.coe_zipWith_sub_sort_tail_append_singleton_eq_map`).
 
+In a linear order, the sorted list of `T` splits at any `a` into the sorted elements below `a`
+followed by the sorted elements at least `a` (`Finset.sort_eq_sort_filter_lt_append`); when
+`a ∈ T`, the latter list is `a` followed by the sorted elements above `a`
+(`Finset.sort_filter_le_eq_cons`), and if `b > a` is the next element of `T` after `a`, the
+elements above `a` are those at least `b` (`Finset.filter_lt_eq_filter_le`).
+
 Sorting the interval `[a, b)` of natural numbers lists `a, a + 1, …, b - 1`, `Nat.sort_Ico`.
 
 The support-enlargement and adjacent-swap ordered-product lemmas are adapted from
