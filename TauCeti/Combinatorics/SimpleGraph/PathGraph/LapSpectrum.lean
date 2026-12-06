@@ -27,6 +27,7 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 
 ## Main results
 
+- `Real.two_mul_cos_sub_cos_sub_cos` : general three-term cosine recurrence.
 - `TauCeti.pathCosVec` : the `j`-th cosine vector of `pathGraph n`.
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
@@ -39,6 +40,17 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 public section
 
 open Finset Matrix Real
+
+namespace Real
+
+/-- General three-term cosine recurrence:
+`2 cos a - cos (a - b) - cos (a + b) = (2 - 2 cos b) cos a`. -/
+theorem two_mul_cos_sub_cos_sub_cos (a b : ℝ) :
+    2 * cos a - cos (a - b) - cos (a + b) = (2 - 2 * cos b) * cos a := by
+  have h := two_mul_cos_mul_cos a b
+  linarith
+
+end Real
 
 namespace TauCeti
 
@@ -77,10 +89,9 @@ open TauCeti
 private lemma cos_three_term_recurrence (α t : ℝ) :
     2 * cos (α * (2 * t + 1)) - cos (α * (2 * (t - 1) + 1)) - cos (α * (2 * (t + 1) + 1)) =
       (2 - 2 * cos (2 * α)) * cos (α * (2 * t + 1)) := by
-  have h1 : α * (2 * (t - 1) + 1) = α * (2 * t + 1) - 2 * α := by ring
-  have h2 : α * (2 * (t + 1) + 1) = α * (2 * t + 1) + 2 * α := by ring
-  simp only [h1, h2, cos_sub, cos_add]
-  ring
+  rw [show α * (2 * (t - 1) + 1) = α * (2 * t + 1) - 2 * α by ring,
+    show α * (2 * (t + 1) + 1) = α * (2 * t + 1) + 2 * α by ring]
+  exact Real.two_mul_cos_sub_cos_sub_cos (α * (2 * t + 1)) (2 * α)
 
 private lemma cos_reflect_left (α : ℝ) :
     cos (α * (2 * (-1 : ℝ) + 1)) = cos (α * (2 * (0 : ℝ) + 1)) := by
