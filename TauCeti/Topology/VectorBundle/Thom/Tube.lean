@@ -192,6 +192,17 @@ theorem tubeExtension_comp_singularCohomologyMap (hΦ : Topology.IsOpenEmbedding
   -- `TopCat.of X` only after unfolding, so `rw [Category.assoc]` cannot match.
   exact (Category.assoc _ _ _).trans ((Iso.inv_comp_eq _).2 h)
 
+/-- **The tubular extension pulled back along the tube**, applied to a relative class. -/
+@[simp]
+theorem singularCohomologyMap_tubeHom_tubeExtension (hΦ : Topology.IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ}
+    (u : (thomPair F E).singularCohomology R k M n) :
+    TopCat.singularCohomologyMap (tubeHom F E Φ) n (tubeExtension R k M F E hΦ hΦf hf n u) =
+      (thomPair F E).singularCohomologyπ R k M n u :=
+  -- Term mode, as in `TauCeti.tubeExtension_singularCohomologyMap_tubePairMap`.
+  (ConcreteCategory.comp_apply _ _ _).symm.trans
+    (congrArg (fun g ↦ g u) (tubeExtension_comp_singularCohomologyMap R k M F E hΦ hΦf hf n))
+
 /-- **Classes of the tubular extension vanish off the core**: restricted to `X ∖ f(B)`, the
 tubular extension of every relative class is zero. -/
 @[reassoc (attr := simp)]
@@ -255,6 +266,16 @@ theorem tubeExtension_comp_singularCohomologyMap_eq_eulerClass (hΦ : Topology.I
   -- Term mode, as in `TauCeti.tubeExtension_comp_singularCohomologyMap`.
   exact (Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ _) (tubeExtension_comp_singularCohomologyMap R k M F E hΦ hΦf hf n))
+
+/-- **The self-intersection formula for relative classes**, applied to a relative class: pulled
+back along the core `f` of a tube, the tubular extension of `u ∈ Hⁿ(E, E₀)` is its Euler class. -/
+@[simp]
+theorem singularCohomologyMap_tubeExtension (hΦ : Topology.IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ}
+    (u : (thomPair F E).singularCohomology R k M n) :
+    TopCat.singularCohomologyMap (TopCat.ofHom f) n (tubeExtension R k M F E hΦ hΦf hf n u) =
+      eulerClass R k M F E n u := by
+  rw [← ConcreteCategory.comp_apply, tubeExtension_comp_singularCohomologyMap_eq_eulerClass]
 
 end EulerClass
 
@@ -359,7 +380,10 @@ theorem tubeGysinMap_singularCup (hΦ : Topology.IsOpenEmbedding Φ)
   -- `erw`: as for `hc`, the coefficients in `TauCeti.TopPair.singularCup_naturality` are written
   -- as `𝟙_ (ModuleCat K)`, which is `ModuleCat.of K K` only after unfolding.
   erw [hn]
-  rw [tubeExtension_singularCohomologyMap_tubePairMap]
+  -- The right-hand side: `i_!(a)` is the tubular extension of `Φ^* y`, which is `π y`.
+  rw [tubeExtension_singularCohomologyMap_tubePairMap _ _ _ F E hΦ hΦf hf y]
+  -- The left-hand side, the tubular extension of `Φ^*(c ⌣ y)`, in term mode: its coefficients are
+  -- `𝟙_ (ModuleCat K)` as in `hn`, so `rw` cannot match it.
   exact (tubeExtension_singularCohomologyMap_tubePairMap _ _ _ F E hΦ hΦf hf _).trans
     (TopPair.singularCohomologyπ_singularCup _ _ _ _ _ _ _ _ _ _)
 
@@ -388,15 +412,18 @@ variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F]
 
 /-- **The self-intersection formula for an oriented bundle**, `f^* i_!(1) = e(E, o)`: the tubular
 extension of the Thom class of an oriented real vector bundle, pulled back along the core `f` of a
-tube, is the Euler class of the bundle. -/
+tube, is the Euler class of the bundle.
+
+Priority `high`, so that `simp` reaches `o.eulerClass hF` rather than first unfolding through
+`TauCeti.singularCohomologyMap_tubeExtension` to the Euler class map applied to the Thom class. -/
+@[simp high]
 theorem singularCohomologyMap_tubeExtension_thomClass (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) :
     TopCat.singularCohomologyMap (TopCat.ofHom f) (n + 1)
         (tubeExtension (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) F E hΦ hΦf
           hf (n + 1) (o.thomClass hF)) =
       o.eulerClass hF := by
-  rw [← ConcreteCategory.comp_apply, tubeExtension_comp_singularCohomologyMap_eq_eulerClass,
-    eulerClass_def]
+  rw [singularCohomologyMap_tubeExtension, eulerClass_def]
 
 end VectorBundleOrientation
 

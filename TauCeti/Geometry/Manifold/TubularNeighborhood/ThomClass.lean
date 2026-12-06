@@ -16,10 +16,14 @@ Hausdorff and second countable, and let `o` be an orientation of its intrinsic n
 `N_f`, of rank `r + 1`. The tubular neighbourhood theorem
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_normalBundle_subset`) gives an open embedding of the
 total space of `N_f` into `N` restricting to `f` on the zero section, a tube in the sense of
-`TauCeti.Topology.VectorBundle.Thom.Tube`. The tubular extension of the Thom class of `o` is a
-class `η ∈ Hʳ⁺¹(N; ℤ)` which vanishes on `N ∖ f(M)` and pulls back along `f` to the Euler class
-`e(N_f, o)` (`TauCeti.SmoothEmbedding.exists_singularCohomologyMap_eq_eulerClass`): the
-self-intersection formula `f^* f_!(1) = e(N_f, o)` for the embedding.
+`TauCeti.Topology.VectorBundle.Thom.Tube`; `TauCeti.SmoothEmbedding.tube` is a chosen one.
+The tubular extension of the Thom class of `o` along it is the class
+`η ∈ Hʳ⁺¹(N; ℤ)` (`TauCeti.SmoothEmbedding.normalThomExtension`). It vanishes on `N ∖ f(M)`
+(`TauCeti.SmoothEmbedding.singularCohomologyMap_map_normalThomExtension`) and pulls back along `f`
+to the Euler class `e(N_f, o)`
+(`TauCeti.SmoothEmbedding.singularCohomologyMap_normalThomExtension`). The class `η` plays the
+role of `f_!(1)`, so this is the self-intersection formula for the embedding; no Gysin map of a
+smooth embedding independent of the chosen tube is constructed here.
 
 For a closed oriented surface `C` embedded in a closed oriented four-manifold, `η` is the
 Poincaré dual of `f_*[C]` (not proved here), so that the normal Euler number `⟨e(N_f, o), [C]⟩` is
@@ -53,38 +57,103 @@ variable {E H G : Type*} {V P M N : Type w}
   [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
   [T2Space N] [SecondCountableTopology N]
 
-/-- **The self-intersection formula for a smooth embedding.** For a smooth embedding `f : M → N`
-with closed image and an orientation `o` of its normal bundle `N_f` of rank `r + 1`, there is a
-class `η ∈ Hʳ⁺¹(N; ℤ)` vanishing on `N ∖ f(M)` whose pullback along `f` is the Euler class
-`e(N_f, o)`: the tubular extension of the Thom class of `o`. -/
-theorem exists_singularCohomologyMap_eq_eulerClass (f : SmoothEmbedding I J ∞ M N)
+/-- The tubular neighbourhood theorem, read as an open embedding of the whole normal bundle
+restricting to `f` on the zero section. -/
+private theorem exists_isOpenEmbedding_normalBundle (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    ∃ Φ : C(TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn), N),
+      Topology.IsOpenEmbedding Φ ∧ ∀ x, Φ (zeroSection P _ x) = f x := by
+  intro hn
+  let := f.normalSpaceFiberBundle hn hdim
+  obtain ⟨W, -, Ψ, hΨ⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim isOpen_univ
+    (subset_univ _)
+  exact ⟨⟨fun v ↦ Ψ v, continuous_subtypeVal.comp Ψ.continuous⟩,
+    W.isOpen.isOpenEmbedding_subtypeVal.comp Ψ.toHomeomorph.isOpenEmbedding, hΨ⟩
+
+/-- **The tube of a smooth embedding**: an open embedding of the total space of the normal
+bundle `N_f` into `N` restricting to `f` on the zero section, chosen by the tubular neighbourhood
+theorem (`TauCeti.SmoothEmbedding.exists_diffeomorph_normalBundle_subset`). It is a tube around
+`f` in the sense of `TauCeti.Topology.VectorBundle.Thom.Tube`. -/
+def tube (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    C(TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn), N) :=
+  Classical.choose (f.exists_isOpenEmbedding_normalBundle hdim)
+
+/-- The tube of a smooth embedding is an open embedding. -/
+theorem isOpenEmbedding_tube (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
+    Topology.IsOpenEmbedding (f.tube hdim) :=
+  (Classical.choose_spec (f.exists_isOpenEmbedding_normalBundle hdim)).1
+
+/-- The tube of a smooth embedding `f` restricts to `f` on the zero section. -/
+@[simp]
+theorem tube_zeroSection (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) (x : M) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    f.tube hdim (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) = f x :=
+  (Classical.choose_spec (f.exists_isOpenEmbedding_normalBundle hdim)).2 x
+
+/-- **The normal Thom extension of an oriented embedding**: for a smooth embedding `f : M → N` with
+closed image and an orientation `o` of its normal bundle `N_f` of rank `r + 1`, the class
+`η ∈ Hʳ⁺¹(N; ℤ)` obtained as the tubular extension (`TauCeti.tubeExtension`) of the Thom class of
+`o` along the tube `TauCeti.SmoothEmbedding.tube`. It plays the role of `f_!(1)`;
+its independence of the chosen tube is not proved here. -/
+def normalThomExtension (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (hf : IsClosed (range f)) {r : ℕ} (hP : Module.finrank ℝ P = r + 1) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    haveI := f.normalSpaceVectorBundle hn hdim
+    VectorBundleOrientation P (fun x ↦ f.isImmersion.NormalSpace x hn) (Fin (r + 1)) →
+      (TopCat.of N).singularCohomology (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ
+        (ModuleCat.of ℤ (ULift.{w} ℤ)) (r + 1) := by
+  intro hn
+  let := f.normalSpaceFiberBundle hn hdim
+  have := f.normalSpaceVectorBundle hn hdim
+  exact fun o ↦ tubeExtension _ ℤ _ P _ (f.isOpenEmbedding_tube hdim)
+    (f := ⟨f, f.contMDiff.continuous⟩) (f.tube_zeroSection hdim) hf (r + 1) (o.thomClass hP)
+
+/-- **The normal Thom extension vanishes off the image**: restricted to `N ∖ f(M)`, the normal
+Thom extension of an orientation of `N_f` is zero. -/
+@[simp]
+theorem singularCohomologyMap_map_normalThomExtension (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
     (hf : IsClosed (range f)) {r : ℕ} (hP : Module.finrank ℝ P = r + 1) :
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
     letI := f.normalSpaceFiberBundle hn hdim
     haveI := f.normalSpaceVectorBundle hn hdim
     ∀ o : VectorBundleOrientation P (fun x ↦ f.isImmersion.NormalSpace x hn) (Fin (r + 1)),
-      ∃ η : (TopCat.of N).singularCohomology (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ
-          (ModuleCat.of ℤ (ULift.{w} ℤ)) (r + 1),
-        TopCat.singularCohomologyMap (TopPair.ofSubset (X := TopCat.of N) (range f)ᶜ).map (r + 1)
-            η = 0 ∧
-          TopCat.singularCohomologyMap (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩) (r + 1) η =
-            o.eulerClass hP := by
+      TopCat.singularCohomologyMap
+          (TopCat.ofHom ⟨((↑) : ((range f)ᶜ : Set N) → N), continuous_subtypeVal⟩) (r + 1)
+          (f.normalThomExtension hdim hf hP o) = 0 := by
   intro hn o
   let := f.normalSpaceFiberBundle hn hdim
   have := f.normalSpaceVectorBundle hn hdim
-  -- The tubular neighbourhood theorem, read as an open embedding of the whole normal bundle.
-  obtain ⟨W, -, Ψ, hΨ⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim isOpen_univ
-    (subset_univ _)
-  let Φ : C(TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn), N) :=
-    ⟨fun v ↦ Ψ v, continuous_subtypeVal.comp Ψ.continuous⟩
-  have hΦ : Topology.IsOpenEmbedding Φ :=
-    W.isOpen.isOpenEmbedding_subtypeVal.comp Ψ.toHomeomorph.isOpenEmbedding
-  let f' : C(M, N) := ⟨f, f.contMDiff.continuous⟩
-  have hΦf : ∀ x, Φ (zeroSection P _ x) = f' x := hΨ
-  refine ⟨tubeExtension _ ℤ _ P _ hΦ hΦf hf (r + 1) (o.thomClass hP), ?_,
-    o.singularCohomologyMap_tubeExtension_thomClass hP hΦ hΦf hf⟩
-  exact ConcreteCategory.congr_hom (tubeExtension_comp_singularCohomologyMap_map _ ℤ _ P _ hΦ hΦf hf
-    (r + 1)) (o.thomClass hP)
+  exact singularCohomologyMap_map_tubeExtension _ ℤ _ P _ (f.isOpenEmbedding_tube hdim)
+    (f := ⟨f, f.contMDiff.continuous⟩) (f.tube_zeroSection hdim) hf (o.thomClass hP)
+
+/-- **The self-intersection formula for a smooth embedding**, `f^* η = e(N_f, o)`: the normal Thom
+extension of an orientation `o` of the normal bundle `N_f` pulls back along `f` to the Euler class
+of `o`. -/
+@[simp]
+theorem singularCohomologyMap_normalThomExtension (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (hf : IsClosed (range f)) {r : ℕ} (hP : Module.finrank ℝ P = r + 1) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    haveI := f.normalSpaceVectorBundle hn hdim
+    ∀ o : VectorBundleOrientation P (fun x ↦ f.isImmersion.NormalSpace x hn) (Fin (r + 1)),
+      TopCat.singularCohomologyMap (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩) (r + 1)
+        (f.normalThomExtension hdim hf hP o) = o.eulerClass hP := by
+  intro hn o
+  let := f.normalSpaceFiberBundle hn hdim
+  have := f.normalSpaceVectorBundle hn hdim
+  exact o.singularCohomologyMap_tubeExtension_thomClass hP (f.isOpenEmbedding_tube hdim)
+    (f := ⟨f, f.contMDiff.continuous⟩) (f.tube_zeroSection hdim) hf
 
 end TauCeti.SmoothEmbedding
