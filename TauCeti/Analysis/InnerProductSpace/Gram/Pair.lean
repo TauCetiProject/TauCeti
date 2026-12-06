@@ -87,26 +87,19 @@ theorem re_det_gram_fin_two (u v : E) :
     RCLike.re (gram 𝕜 ![u, v]).det = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 := by
   rw [rclike_det_gram_fin_two, RCLike.ofReal_re]
 
-/-- **Cauchy–Schwarz as nonnegativity of the pair Gram determinant.** The real part of
-`(Matrix.gram 𝕜 ![u, v]).det` is nonnegative. -/
-theorem re_det_gram_fin_two_nonneg (u v : E) :
-    0 ≤ RCLike.re (gram 𝕜 ![u, v]).det := by
-  rw [re_det_gram_fin_two, sub_nonneg]
-  have hsq : ‖⟪u, v⟫_𝕜‖ ^ 2 ≤ (‖u‖ * ‖v‖) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm u v) 2
-  simpa [mul_pow] using hsq
+/-- The real part of the `2 × 2` Gram determinant of `(u, v)` equals
+`‖u‖² ‖v‖² - ((re ⟪u, v⟫_𝕜)² + (im ⟪u, v⟫_𝕜)²)`. -/
+theorem re_det_gram_fin_two_eq_norm_sq_sub (u v : E) :
+    RCLike.re (gram 𝕜 ![u, v]).det =
+      ‖u‖ ^ 2 * ‖v‖ ^ 2 - (RCLike.re ⟪u, v⟫_𝕜 ^ 2 + RCLike.im ⟪u, v⟫_𝕜 ^ 2) := by
+  rw [re_det_gram_fin_two, RCLike.norm_sq_eq_def]
+  ring
 
 /-- Cauchy–Schwarz is saturated iff the real part of the pair Gram determinant vanishes. -/
 theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
     RCLike.re (gram 𝕜 ![u, v]).det = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
-  rw [re_det_gram_fin_two, sub_eq_zero]
-  have hi : 0 ≤ ‖⟪u, v⟫_𝕜‖ := norm_nonneg _
-  have hp : 0 ≤ ‖u‖ * ‖v‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
-  constructor
-  · intro h
-    nlinarith [hi, hp, norm_inner_le_norm (𝕜 := 𝕜) u v]
-  · intro heq
-    rw [heq, mul_pow]
+  rw [re_det_gram_fin_two, sub_eq_zero, ← mul_pow, eq_comm,
+    sq_eq_sq₀ (norm_nonneg _) (by positivity)]
 
 end RCLike
 
