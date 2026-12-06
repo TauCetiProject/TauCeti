@@ -14,17 +14,19 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Coefficient bounds for inverses of power series
+# Inverses of power series
 
 Over a seminormed ring, the power-series inverse of a polynomial whose constant coefficient is a
 unit has geometrically bounded coefficients. This is what makes sums against such an inverse
 converge when the other factor decays faster than any geometric sequence, as for entire series.
+Over a field, the power-series inverse `φ⁻¹` agrees with the ring inverse `Ring.inverse φ`.
 
 ## Main results
 
 * `PowerSeries.norm_coeff_invOfUnit_coe_le`: for a polynomial `p` and a unit `u`, the `k`-th
   coefficient of `invOfUnit p u` is at most `‖u⁻¹‖ * (1 + ‖u⁻¹‖ * ∑ᵢ ‖pᵢ‖) ^ k`. When `u` is the
   constant coefficient of `p`, `invOfUnit p u` is the inverse of `p`.
+* `PowerSeries.inv_eq_ringInverse`: over a field, `φ⁻¹ = Ring.inverse φ`.
 -/
 
 public section
@@ -75,5 +77,14 @@ theorem norm_coeff_invOfUnit_coe_le (p : Polynomial R) (u : Rˣ) (k : ℕ) :
     _ = A * (A * s) * (1 + A * s) ^ k := by ring
     _ ≤ A * (1 + A * s) * (1 + A * s) ^ k := by gcongr; linarith
     _ = A * (1 + A * s) ^ (k + 1) := by ring
+
+/-- Over a field, the power series inverse `φ⁻¹` is `Ring.inverse φ`: both are the inverse of `φ`
+when its constant coefficient is nonzero, and `0` otherwise. -/
+theorem inv_eq_ringInverse {K : Type*} [Field K] (φ : K⟦X⟧) : φ⁻¹ = Ring.inverse φ := by
+  by_cases h : constantCoeff φ = 0
+  · rw [PowerSeries.inv_eq_zero.mpr h, Ring.inverse_non_unit]
+    rwa [isUnit_iff_constantCoeff, isUnit_iff_ne_zero, not_not]
+  · exact ((eq_inv_iff_mul_eq_one h).mpr (Ring.inverse_mul_cancel _
+      (isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr h)))).symm
 
 end PowerSeries

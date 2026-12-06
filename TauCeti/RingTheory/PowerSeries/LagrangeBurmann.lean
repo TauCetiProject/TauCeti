@@ -24,14 +24,13 @@ the coefficients of a composite `G(T)` through powers of `Φ`:
 
 The proof expands `G(T)` in powers of `X / Φ` and uses that the logarithmic Jacobian
 `1 - X Φ' / Φ` of `X / Φ` extracts exactly one coefficient from each power. All sums are finite,
-so no convergence assumption enters. Over a field, `PowerSeries.inv_eq_ringInverse` identifies
-`Ring.inverse Φ` with the power series inverse `Φ⁻¹`.
+so no convergence assumption enters.
 
 ## Main results
 
-* `PowerSeries.isUnit_of_subst_X_mul_inverse_eq_X`: a compositional inverse of `X / Φ` exists
-  only if `Φ` is a unit.
-* `PowerSeries.coeff_mul_X_mul_inverse_pow_mul_pow`: the logarithmic Jacobian of `X / Φ`
+* `PowerSeries.isUnit_of_subst_X_mul_ringInverse_eq_X`: a compositional inverse of `X / Φ`
+  exists only if `Φ` is a unit.
+* `PowerSeries.coeff_mul_X_mul_ringInverse_pow_mul_pow`: the logarithmic Jacobian of `X / Φ`
   against the powers `(X / Φ)ᵏ Φⁿ`.
 * `PowerSeries.coeff_subst_eq_coeff_mul_pow`: the Lagrange–Bürmann formula
   `[Xⁿ] G(T) = [Xⁿ] G (1 - X Φ' / Φ) Φⁿ`.
@@ -39,7 +38,7 @@ so no convergence assumption enters. Over a field, `PowerSeries.inv_eq_ringInver
   formula `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ`.
 * `PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow`: for `Φ = 1 + X C`,
   `n [Xⁿ] C(T) = [Xⁿ⁺¹] (1 + X C)ⁿ`.
-* `PowerSeries.coeff_subst_X_mul_inverse_mul_mul_pow`: the identity behind the formula,
+* `PowerSeries.coeff_subst_X_mul_ringInverse_mul_mul_pow`: the identity behind the formula,
   `[Xⁿ] A(X / Φ) (1 - X Φ' / Φ) Φⁿ = [Xⁿ] A`.
 
 ## References
@@ -57,20 +56,11 @@ open Finset
 
 namespace PowerSeries
 
-/-- Over a field, the power series inverse `φ⁻¹` is `Ring.inverse φ`: both are the inverse of `φ`
-when its constant coefficient is nonzero, and `0` otherwise. -/
-theorem inv_eq_ringInverse {K : Type*} [Field K] (φ : K⟦X⟧) : φ⁻¹ = Ring.inverse φ := by
-  by_cases h : constantCoeff φ = 0
-  · rw [PowerSeries.inv_eq_zero.mpr h, Ring.inverse_non_unit]
-    rwa [isUnit_iff_constantCoeff, isUnit_iff_ne_zero, not_not]
-  · exact ((eq_inv_iff_mul_eq_one h).mpr (Ring.inverse_mul_cancel _
-      (isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr h)))).symm
-
 variable {R : Type*} [CommRing R]
 
 /-- If `T (X / Φ) = X` for some series `T`, where `X / Φ` is `X * Ring.inverse Φ`, then `Φ` is a
 unit: otherwise `Ring.inverse Φ = 0` and the substitution would be constant. -/
-theorem isUnit_of_subst_X_mul_inverse_eq_X {Φ T : R⟦X⟧}
+theorem isUnit_of_subst_X_mul_ringInverse_eq_X {Φ T : R⟦X⟧}
     (hT : T.subst (X * Ring.inverse Φ) = X) : IsUnit Φ := by
   by_contra h
   have h1 := congrArg (coeff 1) hT
@@ -82,7 +72,7 @@ theorem isUnit_of_subst_X_mul_inverse_eq_X {Φ T : R⟦X⟧}
 /-- The logarithmic Jacobian `1 - X Φ' / Φ` of the coordinate `X / Φ` extracts one coefficient
 from the powers of the coordinate: the coefficient of `Xⁿ` in `(1 - X Φ' / Φ) (X / Φ)ᵏ Φⁿ` is `1`
 if `k = n` and `0` otherwise. Here `1 / Φ` is `Ring.inverse Φ`. -/
-theorem coeff_mul_X_mul_inverse_pow_mul_pow {Φ : R⟦X⟧} (hΦ : IsUnit Φ) (k n : ℕ) :
+theorem coeff_mul_X_mul_ringInverse_pow_mul_pow {Φ : R⟦X⟧} (hΦ : IsUnit Φ) (k n : ℕ) :
     coeff n ((1 - X * d⁄dX Φ * Ring.inverse Φ) * (X * Ring.inverse Φ) ^ k * Φ ^ n) =
       if k = n then 1 else 0 := by
   rcases lt_or_ge n k with hnk | hkn
@@ -109,7 +99,8 @@ theorem coeff_mul_X_mul_inverse_pow_mul_pow {Φ : R⟦X⟧} (hΦ : IsUnit Φ) (k
 /-- Expanding a series `A` in powers of the coordinate `X / Φ` and weighting by the logarithmic
 Jacobian recovers its coefficients: the coefficient of `Xⁿ` in `A(X / Φ) (1 - X Φ' / Φ) Φⁿ` is
 the coefficient of `Xⁿ` in `A`. Here `1 / Φ` is `Ring.inverse Φ`. -/
-theorem coeff_subst_X_mul_inverse_mul_mul_pow {Φ : R⟦X⟧} (hΦ : IsUnit Φ) (A : R⟦X⟧) (n : ℕ) :
+theorem coeff_subst_X_mul_ringInverse_mul_mul_pow {Φ : R⟦X⟧} (hΦ : IsUnit Φ) (A : R⟦X⟧)
+    (n : ℕ) :
     coeff n (A.subst (X * Ring.inverse Φ) * (1 - X * d⁄dX Φ * Ring.inverse Φ) * Φ ^ n) =
       coeff n A := by
   have hH : constantCoeff (X * Ring.inverse Φ) = 0 := by simp
@@ -120,8 +111,8 @@ theorem coeff_subst_X_mul_inverse_mul_mul_pow {Φ : R⟦X⟧} (hΦ : IsUnit Φ) 
       (1 - X * d⁄dX Φ * Ring.inverse Φ) * Φ ^ n * A.subst (X * Ring.inverse Φ) by ring,
     coeff_mul_subst_eq_sum_range _ _ hH,
     sum_eq_single n (fun k _ hkn => ?_) (fun hn => absurd (self_mem_range_succ n) hn)]
-  · rw [hc, coeff_mul_X_mul_inverse_pow_mul_pow hΦ, ite_eq_left rfl, smul_eq_mul, mul_one]
-  · rw [hc, coeff_mul_X_mul_inverse_pow_mul_pow hΦ, ite_eq_right hkn, smul_zero]
+  · rw [hc, coeff_mul_X_mul_ringInverse_pow_mul_pow hΦ, ite_eq_left rfl, smul_eq_mul, mul_one]
+  · rw [hc, coeff_mul_X_mul_ringInverse_pow_mul_pow hΦ, ite_eq_right hkn, smul_zero]
 
 /-- **The Lagrange–Bürmann formula.** If `T` is the compositional inverse of `X / Φ`, in the sense
 that `T (X / Φ) = X` with `1 / Φ = Ring.inverse Φ`, then for every series `G` the coefficient of
@@ -129,14 +120,14 @@ that `T (X / Φ) = X` with `1 / Φ = Ring.inverse Φ`, then for every series `G`
 theorem coeff_subst_eq_coeff_mul_pow {Φ T : R⟦X⟧} (hT : T.subst (X * Ring.inverse Φ) = X)
     (G : R⟦X⟧) (n : ℕ) :
     coeff n (G.subst T) = coeff n (G * (1 - X * d⁄dX Φ * Ring.inverse Φ) * Φ ^ n) := by
-  have hΦ := isUnit_of_subst_X_mul_inverse_eq_X hT
+  have hΦ := isUnit_of_subst_X_mul_ringInverse_eq_X hT
   have hH : constantCoeff (X * Ring.inverse Φ) = 0 := by simp
   have hT0 : constantCoeff T = 0 := by
     simpa [constantCoeff_subst_of_constantCoeff_zero' (R := R) hH] using congrArg constantCoeff hT
   have hcomp : PowerSeries.subst (X * Ring.inverse Φ : R⟦X⟧) (G.subst T) = G := by
     rw [subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hT0)
       (HasSubst.of_constantCoeff_zero' hH) G, hT, X_subst]
-  rw [← coeff_subst_X_mul_inverse_mul_mul_pow hΦ (G.subst T) n, hcomp]
+  rw [← coeff_subst_X_mul_ringInverse_mul_mul_pow hΦ (G.subst T) n, hcomp]
 
 /-- **The Lagrange inversion formula.** If `T` is the compositional inverse of `X / Φ`, in the
 sense that `T (X / Φ) = X` with `1 / Φ = Ring.inverse Φ`, so that `T = X Φ(T)`, then for every
@@ -145,7 +136,7 @@ in `G' Φⁿ`. This holds over any commutative ring. -/
 theorem natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow {Φ T : R⟦X⟧}
     (hT : T.subst (X * Ring.inverse Φ) = X) (G : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) :
     (n : R) * coeff n (G.subst T) = coeff (n - 1) (d⁄dX G * Φ ^ n) := by
-  have hΦ := isUnit_of_subst_X_mul_inverse_eq_X hT
+  have hΦ := isUnit_of_subst_X_mul_ringInverse_eq_X hT
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   have hder := congrArg (coeff m) (Derivation.leibniz (d⁄dX) G (Φ ^ (m + 1)))
   rw [derivative_pow, Nat.add_sub_cancel, coeff_derivative,

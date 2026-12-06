@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
+import TauCeti.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
 
 /-!
