@@ -102,7 +102,6 @@ theorem exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero :
     (h.lagrangianClass hσc)
   simp only [ShortComplex.kernelSequence_g, closedFormModSheafMap_hom] at hex
   rw [h.exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass hσc, hex]
-  -- Membership in `Set.range` is by definition the existence of a preimage.
-  exact Iff.rfl
+  exact Set.mem_range.symm
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

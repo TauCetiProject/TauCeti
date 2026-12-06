@@ -482,8 +482,8 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
         h.fiberAction hσc y (-SmoothForm.degreeOneEquiv (γ + a) y) ⟨s y, hs y hyV⟩ -ᵥ
           ⟨s y, hs y hyV⟩ := by
       rw [fiberAddTorsor_vsub, fiberAddTorsor_vsub, hτ y hyV, hy ⟨y, hyV⟩ rfl,
-        fiberVSub_fiberAction_neg, ← QuotientAddGroup.mk_add, map_add, ContMDiffSection.coe_add,
-        Pi.add_apply]
+        fiberVSub_fiberAction_neg]
+      simp
     exact congrArg Subtype.val (vsub_left_cancel hd)
   refine ⟨hgm.congr_of_eventuallyEq hev, fun v w ↦ ?_⟩
   have key (u : TangentSpace J b) : mfderiv J I s' b u = mfderiv J I g b u := by
@@ -492,8 +492,8 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
     rfl
   -- `dγ` vanishes at `b`, so `-d(γ + a) = -da` there.
   rw [key, key, hev.eq_of_nhds, hgL v w, map_add, SmoothBundleForm.eval₂_add,
-    SmoothBundleForm.eval₂_apply (mextDerivₗ J 1 γ), hγ.self_of_nhds,
-    FunLike.coe_zero, Pi.zero_apply, zero_add]
+    SmoothBundleForm.eval₂_apply (mextDerivₗ J 1 γ), hγ.self_of_nhds]
+  simp
 
 variable {ι : Type*} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
@@ -566,42 +566,27 @@ theorem torsorCocycle_sectionMapGraph_eq_primitiveCocycle {s₀ : B → M} (hs�
     fiberAddTorsor_vsub, fiberAddTorsor_vsub, fiberVSub_sectionMapGraph,
     fiberVSub_sectionMapGraph, SmoothForm.degreeOneEquiv_sub_apply, QuotientAddGroup.mk_sub]
 
-/-- The differences between local Lagrangian sections `s i` and a smooth section `s'` moved by
-local primitives `α i` of `s'^* σ` have coboundary the torsor cochain minus the primitive cochain
-of the `α i`. -/
-private theorem exists_d₀₁_eq_torsorCochain_sub_primitiveCochain {α : ι → SmoothForm J B ℝ 1}
-    {s' : B → M} (hs'm : ContMDiff J I ∞ s') (hs' : ∀ b, π (s' b) = b)
-    (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s' hs'm σ).val y) :
+/-- **Two families of local Lagrangian sections have cohomologous torsor cochains.** For local
+Lagrangian sections `s i` and `s' i` over the same family of opens `U i`, the torsor cochain of
+the `s i` minus that of the `s' i` is the coboundary of the differences `s i -ᵥ s' i`. -/
+theorem exists_d₀₁_eq_torsorCochain_sub_torsorCochain {s' : ι → B → M}
+    (hs'm : ∀ i, ContMDiffOn J I ∞ (s' i) (U i)) (hs' : ∀ i, ∀ b ∈ U i, π (s' i b) = b)
+    (hL' : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
+      SmoothBundleForm.eval₂ σ (s' i b) (mfderiv J I (s' i) b v) (mfderiv J I (s' i) b w) = 0) :
     ∃ β, Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U β =
-      h.torsorCochain hσc hsm hs hL -
-        primitiveCochain (h.periodLatticeFamily hσc) U α (SmoothForm.mpullback s' hs'm σ) hα := by
-  -- The section `s'` moved by `α i` is Lagrangian over `U i`, and the differences
-  -- `s i -ᵥ Φ_{s'}(α i)` have coboundary the torsor cochain minus the primitive cochain.
-  have hΦL (i : ι) : ∀ b ∈ U i, ∀ v w : TangentSpace J b, SmoothBundleForm.eval₂ σ
-      (h.sectionMapGraph hσc hs' (α i) b) (mfderiv J I (h.sectionMapGraph hσc hs' (α i)) b v)
-      (mfderiv J I (h.sectionMapGraph hσc hs' (α i)) b w) = 0 :=
-    fun b hb ↦ h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs' hs'm (α i) (hα i b hb)
+      h.torsorCochain hσc hsm hs hL - h.torsorCochain hσc hs'm hs' hL' := by
   refine ⟨fun i ↦ closedFormModPresheaf.mk _ (h.fiberVSub_mem_closedFormModSections hσc
-    (V := U i) (h.contMDiff_sectionMapGraph hσc hs' hs'm (α i)).contMDiffOn
-    (fun b _ ↦ h.proj_sectionMapGraph hσc hs' (α i) b) (hΦL i) (hsm i) (hs i) (hL i)),
-    funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_⟩
+    (V := U i) (hs'm i) (hs' i) (hL' i) (hsm i) (hs i) (hL i)), ?_⟩
+  refine funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_
+  simp only [closedFormModPresheaf_d₀₁_apply, closedFormModPresheaf.val_mk, Pi.sub_apply,
+    closedFormModPresheaf_sub_apply, torsorCochain_apply]
+  -- Read every difference from the base point `s' i y`.
   let _ := h.fiberAddTorsor hσc (y : B)
-  -- The difference from `Φ_{s'}(α k)` is the difference from `s'` minus `[α k]`.
-  have e (k : ι) (hk : (y : B) ∈ U k) :
-      h.fiberVSub hσc y ⟨s k y, hs k y hk⟩
-          ⟨h.sectionMapGraph hσc hs' (α k) y, h.proj_sectionMapGraph hσc hs' (α k) y⟩ =
-        h.fiberVSub hσc y ⟨s k y, hs k y hk⟩ ⟨s' y, hs' y⟩ -
-          QuotientAddGroup.mk (SmoothForm.degreeOneEquiv (α k) y) := by
-    rw [← h.fiberVSub_sectionMapGraph hσc hs' (α k) y]
-    simp only [← fiberAddTorsor_vsub]
-    exact (vsub_sub_vsub_cancel_right _ _ _).symm
-  rw [closedFormModPresheaf_d₀₁_apply, closedFormModPresheaf.val_mk,
-    closedFormModPresheaf.val_mk, Pi.sub_apply, Pi.sub_apply, closedFormModPresheaf_sub_apply,
-    torsorCochain_apply, primitiveCochain_apply, e j y.property.2, e i y.property.1,
-    SmoothForm.degreeOneEquiv_sub_apply, QuotientAddGroup.mk_sub]
   simp only [← fiberAddTorsor_vsub]
   rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-    ⟨s i y, hs i y y.property.1⟩ ⟨s' y, hs' y⟩]
+      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
+    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
+      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
   abel
 
 /-- A coboundary `β` of the torsor cochain minus the primitive cochain of local primitives `α i`
@@ -636,12 +621,9 @@ private theorem exists_mpullback_eq_of_d₀₁_eq_torsorCochain_sub_primitiveCoc
     have hk : h.fiberVSub hσc y ⟨s' y, hs' y⟩ ⟨s (idx y) y, hs _ y (hidx y)⟩ = c y :=
       ((h.fiberVSub_eq_mk_iff hσc).2 rfl).trans (QuotientAddGroup.out_eq' _)
     let _ := h.fiberAddTorsor hσc y
-    rw [closedFormModPresheaf_neg_apply, map_neg, ContMDiffSection.coe_neg, Pi.neg_apply,
-      QuotientAddGroup.mk_neg, ← fiberAddTorsor_vsub,
-      ← vsub_add_vsub_cancel _ ⟨s (idx y) y, hs _ y (hidx y)⟩, fiberAddTorsor_vsub,
-      fiberAddTorsor_vsub, hk, ← hik, SmoothForm.degreeOneEquiv_sub_apply,
-      QuotientAddGroup.mk_sub]
-    simp only [c]
+    rw [← fiberAddTorsor_vsub, ← vsub_add_vsub_cancel _ ⟨s (idx y) y, hs _ y (hidx y)⟩,
+      fiberAddTorsor_vsub, fiberAddTorsor_vsub, hk, ← hik]
+    simp [c]
     abel
   -- Near every point it is smooth and pulls `σ` back to `η`.
   have hloc (b : B) := h.contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub hσc
@@ -665,7 +647,15 @@ theorem exists_mpullback_eq_iff_exists_d₀₁_eq_torsorCochain_sub_primitiveCoc
         h.torsorCochain hσc hsm hs hL - primitiveCochain (h.periodLatticeFamily hσc) U α η hα :=
   ⟨fun ⟨_, hs'm, hs', hη⟩ ↦ by
     subst hη
-    exact h.exists_d₀₁_eq_torsorCochain_sub_primitiveCochain hσc hsm hs hL hs'm hs' hα,
+    -- Compare with the sections `Φ_{s'} ∘ α i`, whose torsor cochain is the primitive cochain.
+    obtain ⟨β, hβ⟩ := h.exists_d₀₁_eq_torsorCochain_sub_torsorCochain hσc hsm hs hL
+      (fun i ↦ (h.contMDiff_sectionMapGraph hσc hs' hs'm (α i)).contMDiffOn)
+      (fun i b _ ↦ h.proj_sectionMapGraph hσc hs' (α i) b)
+      (fun i b hb ↦ h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs' hs'm (α i) (hα i b hb))
+    have e := congrArg Subtype.val
+      (h.torsorCocycle_sectionMapGraph_eq_primitiveCocycle hσc hs' hs'm hα)
+    rw [coe_torsorCocycle, coe_primitiveCocycle] at e
+    exact ⟨β, hβ.trans (by rw [e])⟩,
     fun ⟨_, hβ⟩ ↦ h.exists_mpullback_eq_of_d₀₁_eq_torsorCochain_sub_primitiveCochain hσc hsm hs hL
       hU hα hβ⟩
 
@@ -716,19 +706,7 @@ theorem toHomology_torsorCocycle_eq {s' : ι → B → M}
       Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U
         (h.torsorCocycle hσc hs'm hs' hL') := by
   rw [Topology.CechOne.toHomology_eq_iff]
-  refine ⟨fun i ↦ closedFormModPresheaf.mk _ (h.fiberVSub_mem_closedFormModSections hσc
-    (V := U i) (hs'm i) (hs' i) (hL' i) (hsm i) (hs i) (hL i)), ?_⟩
-  refine funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_
-  simp only [closedFormModPresheaf_d₀₁_apply, closedFormModPresheaf.val_mk, Pi.sub_apply,
-    closedFormModPresheaf_sub_apply, coe_torsorCocycle, torsorCochain_apply]
-  -- Read every difference from the base point `s' i y`.
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
-    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
-  abel
+  exact h.exists_d₀₁_eq_torsorCochain_sub_torsorCochain hσc hsm hs hL hs'm hs' hL'
 
 /-- **The Lagrangian class is the obstruction to a Lagrangian section.** For local Lagrangian
 sections `s i` of `π` over the members of an open cover `(U i)` of `B`, `π` has a smooth
