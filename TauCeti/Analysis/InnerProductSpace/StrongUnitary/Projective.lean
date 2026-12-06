@@ -231,6 +231,7 @@ theorem localSection_mk_of_inner_ne_zero {ξ : H} {u : StrongUnitary ℂ H}
     localSection ξ u = Circle.exp (-Complex.arg ⟪ξ, u ξ⟫_ℂ) • u := by
   simp [localSection_mk, normalize, h]
 
+@[simp]
 theorem localSection_of_notMem {ξ : H} {p : ProjectiveUnitary H}
     (hp : p ∉ localSectionDomain ξ) : localSection ξ p = 1 := by
   induction p using QuotientGroup.induction_on with | H u => ?_
@@ -238,6 +239,7 @@ theorem localSection_of_notMem {ξ : H} {p : ProjectiveUnitary H}
 
 /-- The diagonal coefficient of the local section at `ξ` is the modulus of that of any
 representative. -/
+@[simp]
 theorem inner_localSection_mk {ξ : H} {u : StrongUnitary ℂ H} (h : ⟪ξ, u ξ⟫_ℂ ≠ 0) :
     ⟪ξ, localSection ξ u ξ⟫_ℂ = ‖⟪ξ, u ξ⟫_ℂ‖ := by
   rw [localSection_mk_of_inner_ne_zero h, circle_smul_apply, inner_smul_right,
@@ -245,6 +247,7 @@ theorem inner_localSection_mk {ξ : H} {u : StrongUnitary ℂ H} (h : ⟪ξ, u �
 
 /-- On a unitary whose diagonal coefficient at `ξ` is already positive, the local section is the
 identity. -/
+@[simp]
 theorem localSection_mk_of_pos {ξ : H} {u : StrongUnitary ℂ H} (h : 0 < ⟪ξ, u ξ⟫_ℂ) :
     localSection ξ u = u := by
   obtain ⟨hre, him⟩ := Complex.pos_iff.1 h
