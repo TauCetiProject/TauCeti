@@ -14,7 +14,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Data.Nat.Cast.Order.Field
 import TauCeti.Geometry.Symplectic.Annulus.Block.AreaPreserving
+import TauCeti.Logic.Equiv.Set
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Data.ZMod.Two
 import TauCeti.Topology.Instances.AddCircle.Annulus
@@ -105,10 +107,8 @@ private theorem factor_collar {j : ℕ} (hj : j < K) :
       ContDiffAt ℝ 3 (stripTwistChain φ 1 K (2 * j)) q ∧
       stripTwistChain φ 1 K (2 * j) (q + ((k : ℝ), 0)) =
         stripTwistChain φ 1 K (2 * j) q + ((k : ℝ), 0)) := by
-  have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 :=
-    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hj.le) (by positivity)⟩
-  have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 :=
-    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hj) (by positivity)⟩
+  have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc hj.le
+  have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc hj
   have hJo : IsOpen (Prod.snd ⁻¹' J : Set (ℝ × ℝ)) := hJ.preimage continuous_snd
   refine ⟨hJo.inter (hJo.preimage (φ _).symm.continuous), fun q hq k ↦ ⟨?_, ?_, ?_⟩⟩
   · have h := symm_apply_add_intCast_of_apply_add_on_band (hdeck _ hs) k hq.2
@@ -155,11 +155,7 @@ private theorem exists_band_stripTwistChain
         eventually_of_mem (hA.mem_nhds hq.1) fun r hr ↦ (hAq r hr k).2.2
       rw [fderiv_add_eq_of_eventually_apply_add_eq_add hev]
       exact hq.2
-    · have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 :=
-        ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hj.le) (by positivity)⟩
-      have hq' : (φ (j / K)).symm q ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
-        rwa [← mem_preimage, Homeomorph.preimage_symm, hS _ hs]
-      exact h01 hq'.2
+    · exact h01 (Equiv.symm_apply_mem_of_image_eq (hS _ (Nat.cast_div_mem_Icc hj.le)) hq).2
   have hW : IsOpen W := isOpen_biInter_finset fun j hj ↦ (hB j (Finset.mem_range.1 hj)).1
   have hWper (x y : ℝ) (k : ℤ) (h : (x, y) ∈ W) : (x + k, y) ∈ W := by
     simp only [W, mem_iInter₂] at h ⊢
