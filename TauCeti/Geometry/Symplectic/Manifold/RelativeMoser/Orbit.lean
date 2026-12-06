@@ -40,7 +40,8 @@ The proof has two steps.
   differential of a `G`-equivariant tube `Φ₁ : G ×_K V ≅ G • ι₁(V)` around the orbit of `x₁`
   (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`). Since `A`
   matches the orbit directions and the actions of `K`, the composite `A ∘ L` is a linear slice at
-  `x₂`, which gives a tube `Φ₂` around the orbit of `x₂`. At `y₀ = [1, 0]` the differential of
+  `x₂` (`TauCeti.isCompl_orbitTangent_range_comp`, `TauCeti.comp_smul_eq_mfderiv_smul_comp`),
+  which gives a tube `Φ₂` around the orbit of `x₂`. At `y₀ = [1, 0]` the differential of
   `Φ₂` is `A` composed with that of `Φ₁`, so the two pulled back forms `Φ₁^* σ₁` and `Φ₂^* σ₂` on
   the balanced product agree at `y₀`.
 * **Moser's argument along the orbit.** Two closed invariant forms which agree at a point `y`,
@@ -148,16 +149,10 @@ theorem exists_equivariant_diffeomorph_fix_orbit_eventually_mpullback_eq
   have heq' (a : G) : σ₁.val (a • y) = σ₀.val (a • y) :=
     sub_eq_zero.1 (RoughForm.apply_smul_eq_zero_of_mpullback_inv_smul_eq
       (γ := σ₁.val - σ₀.val) (g := a) (x := y) (by rw [map_sub, hG₀, hG₁]) (sub_eq_zero.2 heq))
-  have hnd' (a : G) : (σ₀.bilinFormAt (a • y)).Nondegenerate := by
-    have hinv : SmoothForm.mpullback (fun x : Y ↦ a⁻¹ • x)
-        (ContMDiffSMul.contMDiff_const_smul (I := I) a⁻¹) σ₀ = σ₀ :=
-      Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hG₀ a⁻¹))
-    have h := ((Diffeomorph.smul I J ∞ a⁻¹).isLocalDiffeomorph.isInvertible_mfderiv
-      (by simp) (a • y))
-    have h' := nondegenerate_bilinFormAt_mpullback_iff
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a⁻¹) σ₀ ⟨h.injective, h.surjective⟩
-    rw [hinv] at h'
-    exact h'.2 (by rwa [inv_smul_smul])
+  have := ContMDiffSMul.contMDiffConstSMul I (I' := J) (G := G) (M := Y) (n := ∞)
+  have hnd' (a : G) : (σ₀.bilinFormAt (a • y)).Nondegenerate :=
+    (nondegenerate_bilinFormAt_smul_iff (g := a)
+      (Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hG₀ a))) y).2 hnd
   obtain ⟨Θ, hΘf, hΘC, hΘ, hΘ1, hΘG⟩ :=
     exists_equivariant_diffeomorph_fix_embedding_eventually_mpullback_eq G I f
       (fun a q ↦ (hfq q).elim fun b hb ↦ ⟨((a * b : G) : G ⧸ stabilizer G y), by
@@ -344,7 +339,7 @@ private theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology
   have h1 := hΘ1 1
   rw [one_smul] at h1
   rw [hΦd, hΨd y₀, h1, hΘ₀]
-  rfl
+  exact congrArg _ (ContinuousLinearMap.id_apply a)
 
 
 /-! ### Orbits with the same linear data -/
@@ -354,59 +349,6 @@ variable {K : Subgroup G} [IsClosed (K : Set G)]
   [LieGroup 𝓘(ℝ, F) ∞ K] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
   {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
   [DistribMulAction K EZ] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, EZ) ∞ K EZ]
-
-omit [I.Boundaryless] [CompactSpace G] [I₁.Boundaryless] [T2Space M₁] [I₂.Boundaryless]
-  [T2Space M₂] [IsClosed (K : Set G)] [FiniteDimensional ℝ EZ] in
-/-- A linear slice `L` at `x₁` composed with a linear isomorphism `A` matching the orbit directions
-and the tangent representations of `K` is a linear slice at `x₂`. -/
-private theorem isCompl_orbitTangent_comp {x₁ : M₁} {x₂ : M₂}
-    {L : EZ →L[ℝ] TangentSpace I₁ x₁}
-    (hLc : IsCompl ((InfinitesimalAction.fundamental I G I₁ M₁).orbitTangent x₁)
-      (LinearMap.range L.toLinearMap))
-    (hL : ∀ (k : K) (z : EZ), L (k • z) = mfderiv I₁ I₁ (fun y : M₁ ↦ (k : G) • y) x₁ (L z))
-    (A : TangentSpace I₁ x₁ ≃L[ℝ] TangentSpace I₂ x₂)
-    (hAK : ∀ (k : K) (v : TangentSpace I₁ x₁),
-      A (mfderiv I₁ I₁ (fun y : M₁ ↦ (k : G) • y) x₁ v) =
-        mfderiv I₂ I₂ (fun y : M₂ ↦ (k : G) • y) x₂ (A v))
-    (hAG : ∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I₁ M₁ ξ x₁) =
-      InfinitesimalAction.fundamental I G I₂ M₂ ξ x₂) :
-    (InfinitesimalAction.fundamental I G I₂ M₂).isotropy x₂ =
-        (InfinitesimalAction.fundamental I G I₁ M₁).isotropy x₁ ∧
-      IsCompl ((InfinitesimalAction.fundamental I G I₂ M₂).orbitTangent x₂)
-        (LinearMap.range ((A : TangentSpace I₁ x₁ →L[ℝ] TangentSpace I₂ x₂).comp L).toLinearMap) ∧
-      ∀ (k : K) (z : EZ), (A : TangentSpace I₁ x₁ →L[ℝ] TangentSpace I₂ x₂).comp L (k • z) =
-        mfderiv I₂ I₂ (fun y : M₂ ↦ (k : G) • y) x₂
-          ((A : TangentSpace I₁ x₁ →L[ℝ] TangentSpace I₂ x₂).comp L z) := by
-  refine ⟨?_, ?_, fun k z ↦ (congrArg A (hL k z)).trans (hAK k (L z))⟩
-  · ext ξ
-    simp only [InfinitesimalAction.mem_isotropy_iff, ← hAG, A.map_eq_zero_iff]
-  · have horb : (InfinitesimalAction.fundamental I G I₂ M₂).orbitTangent x₂ =
-        ((InfinitesimalAction.fundamental I G I₁ M₁).orbitTangent x₁).map
-          A.toLinearEquiv.toLinearMap := by
-      ext v
-      simp only [InfinitesimalAction.mem_orbitTangent_iff, Submodule.mem_map, ← hAG]
-      exact ⟨fun ⟨Z, hZ⟩ ↦ ⟨_, ⟨Z, rfl⟩, hZ⟩, fun ⟨_, ⟨Z, hZ⟩, h⟩ ↦ ⟨Z, hZ ▸ h⟩⟩
-    have hr : LinearMap.range
-          ((A : TangentSpace I₁ x₁ →L[ℝ] TangentSpace I₂ x₂).comp L).toLinearMap =
-        (LinearMap.range L.toLinearMap).map A.toLinearEquiv.toLinearMap :=
-      LinearMap.range_comp _ _
-    rw [horb, hr]
-    exact Submodule.isCompl_map A.toLinearEquiv hLc
-
-omit [I.Boundaryless] [FiniteDimensional ℝ F] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] in
-variable (I K F EZ) in
-include I F in
-/-- The balanced product `G ×_K EZ` of a compact Lie group is Hausdorff and second countable. -/
-private theorem t2Space_secondCountableTopology_balancedProduct :
-    T2Space (BalancedProduct K K.RightTranslation EZ) ∧
-      SecondCountableTopology (BalancedProduct K K.RightTranslation EZ) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : SecondCountableTopology H := I.secondCountableTopology
-  have : SecondCountableTopology K.RightTranslation :=
-    ChartedSpace.secondCountable_of_sigmaCompact H G
-  have : IsTopologicalGroup K := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
-  have : ContinuousSMul K EZ := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EZ)) ∞
-  exact ⟨t2Space_quotient_mulAction_of_properSMul, ContinuousConstSMul.secondCountableTopology⟩
 
 omit [IsClosed (K : Set G)] in
 /-- **Orbits with the same linear symplectic data have equivariantly symplectomorphic
@@ -455,47 +397,47 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq {σ₁ : SmoothTwoForm 
   have : ProperSMul G M₂ := properSMul_of_compactSpace G M₂
   have : IsClosed (K : Set G) := hK₁ ▸ isClosed_stabilizer (continuous_id.smul continuous_const)
   -- Tubes `G ×_K V ≅ G • ι(V)` around both orbits, with the linear slices `L` and `A ∘ L`.
-  obtain ⟨hiso, hL₂c, hL₂⟩ := isCompl_orbitTangent_comp hLc hL A hAK hAG
   obtain ⟨ι₁, V₁, Φ₁, hι₁, hι₁0, -, -, h0V₁, -, hΦ₁, hs₁, -, -, hd₁⟩ :=
     BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK₁ hF L hLinj hLc
       hL
   obtain ⟨ι₂, V₂, Φ₂, hι₂, hι₂0, -, -, h0V₂, -, hΦ₂, hs₂, -, -, hd₂⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK₂ (hiso ▸ hF) _
-      (A.injective.comp hLinj) hL₂c hL₂
+    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK₂
+      (isotropy_fundamental_eq_of_apply_fundamental_eq hAG ▸ hF) _ (A.injective.comp hLinj)
+      (isCompl_orbitTangent_range_comp hLc hAG) (comp_smul_eq_mfderiv_smul_comp hL hAK)
   -- Compare them on the balanced product `Y = G ×_K EZ`, along the orbit of `y₀ = [1, 0]`.
   let _ := BalancedProduct.rightTranslationChartedSpace K EZ I 𝓘(ℝ, EZ) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := EZ) (I := I)
     (IZ := 𝓘(ℝ, EZ)) (F := F)
   have := BalancedProduct.contMDiffSMul_rightTranslation (K := K) (Z := EZ) (I := I)
     (IZ := 𝓘(ℝ, EZ)) (F := F)
-  obtain ⟨_, _⟩ := t2Space_secondCountableTopology_balancedProduct I K F EZ
+  have : SecondCountableTopology H := I.secondCountableTopology
+  have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
+  have : ContinuousSMul K EZ := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EZ)) ∞
   set y₀ : BalancedProduct K K.RightTranslation EZ :=
     BalancedProduct.mk K (K.toRightTranslation 1) 0 with hy₀
   have hx₁ : Φ₁ y₀ = x₁ := by rw [hΦ₁, BalancedProduct.liftRightTranslation_mk_one, hι₁0]
   have hx₂ : Φ₂ y₀ = x₂ := by rw [hΦ₂, BalancedProduct.liftRightTranslation_mk_one, hι₂0]
   have h₁ (g : G) : g • y₀ ∈ Φ₁.source := hs₁ ▸ ⟨g, 0, h0V₁, by simp [hy₀]⟩
   have h₂ (g : G) : g • y₀ ∈ Φ₂.source := hs₂ ▸ ⟨g, 0, h0V₂, by simp [hy₀]⟩
-  -- The tubes have differentials `ξ_M(x₁) + L z` and `ξ_M(x₂) + A (L z)` on `dq (ξ, z)`, so
-  -- `dΦ₂ = A ∘ dΦ₁` at `y₀`.
+  -- On `dq (ξ, z)` the tubes have differentials `ξ_M(x₁) + L z` and `ξ_M(x₂) + A (L z)`.
   have hq := BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K) (Z := EZ) (I := I)
     (IZ := 𝓘(ℝ, EZ)) (F := F)
   have hdA (a : TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) y₀) :
       mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₂ Φ₂ y₀ a =
         A (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) I₁ Φ₁ y₀ a) := by
-    obtain ⟨p, rfl⟩ := hq.surjective_mfderiv (by simp) (K.toRightTranslation 1, 0) a
-    exact (hd₂ p.1 p.2).trans (((congrArg₂ (· + ·) (hAG _).symm rfl).trans
-      (map_add A _ _).symm).trans (congrArg A (hd₁ p.1 p.2).symm))
+    obtain ⟨⟨ξ, z⟩, rfl⟩ := hq.surjective_mfderiv (by simp) (K.toRightTranslation 1, 0) a
+    have h : InfinitesimalAction.fundamental I G I₂ M₂ ξ x₂ + A (L z) =
+        A (InfinitesimalAction.fundamental I G I₁ M₁ ξ x₁ + L z) := by rw [map_add, hAG ξ]
+    exact (hd₂ ξ z).trans (h.trans (congrArg A (hd₁ ξ z).symm))
   obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ := exists_partialDiffeomorph_of_eval₂_eq (I := I) hσ₁ hσ₂ hG₁
     hG₂ Φ₁ Φ₂ (by rw [hΦ₁]; exact BalancedProduct.contMDiff_liftRightTranslation hι₁)
     (by rw [hΦ₂]; exact BalancedProduct.contMDiff_liftRightTranslation hι₂)
     (by rw [hΦ₁]; exact BalancedProduct.liftRightTranslation_smul ι₁)
     (by rw [hΦ₂]; exact BalancedProduct.liftRightTranslation_smul ι₂) h₁ h₂ (hx₁ ▸ hnd)
     (fun a b ↦ by rw [hdA, hdA, hx₁, hx₂]; exact hA _ _)
-  refine ⟨Φ, hx₁ ▸ hx, by rw [← hx₁, hΦx, hx₂], hΦG, hΦσ, ?_⟩
   rw [← hx₁]
-  refine fun v ↦ ?_
+  refine ⟨Φ, hx, by rw [hΦx, hx₂], hΦG, hΦσ, fun v ↦ ?_⟩
   obtain ⟨a, rfl⟩ := (Φ₁.isInvertible_mfderiv (by simp) (by simpa using h₁ 1)).surjective v
-  rw [hΦd, hdA]
-  rfl
+  exact (hΦd a).trans (hdA a)
 
 end TauCeti.SmoothTwoForm

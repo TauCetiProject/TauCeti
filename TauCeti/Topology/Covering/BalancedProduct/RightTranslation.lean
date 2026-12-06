@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 import TauCeti.Order.Filter.Ultrafilter
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The balanced product `G ×_K Z` of a group with a space acted on by a subgroup
@@ -81,6 +82,9 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 * `TauCeti.BalancedProduct.instContinuousSMulRightTranslation`,
   `TauCeti.BalancedProduct.instProperSMulRightTranslation`: `G` acts continuously on `G ×_K Z`,
   and properly when `K` acts properly on `Z`.
+* `TauCeti.BalancedProduct.instT2SpaceRightTranslation`,
+  `TauCeti.BalancedProduct.instSecondCountableTopologyRightTranslation`: `G ×_K Z` is Hausdorff
+  for closed `K` and Hausdorff `Z`, and second countable when `G` and `Z` are.
 
 ## References
 
@@ -614,6 +618,20 @@ instance instProperSMulRightTranslation [ProperSMul K Z] :
     convert (h₁.mul h₃).mul h₂.inv using 1
     funext v
     simp [mul_assoc]
+
+/-- **`G ×_K Z` is Hausdorff** when `K` is closed and acts continuously on a Hausdorff space `Z`:
+it is the orbit space of the proper diagonal action of `K` on `G × Z`. -/
+instance instT2SpaceRightTranslation [IsClosed (K : Set G)] [ContinuousSMul K Z] [T2Space Z] :
+    T2Space (BalancedProduct K K.RightTranslation Z) :=
+  t2Space_quotient_mulAction_of_properSMul
+
+/-- **`G ×_K Z` is second countable** when `G` and `Z` are and `K` acts on `Z` by
+homeomorphisms: it is the image of `G × Z` under an open quotient map. -/
+instance instSecondCountableTopologyRightTranslation [SecondCountableTopology G]
+    [SecondCountableTopology Z] [ContinuousConstSMul K Z] :
+    SecondCountableTopology (BalancedProduct K K.RightTranslation Z) :=
+  haveI : SecondCountableTopology K.RightTranslation := ‹SecondCountableTopology G›
+  ContinuousConstSMul.secondCountableTopology
 
 end Topology
 
