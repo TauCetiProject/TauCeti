@@ -26,6 +26,9 @@ fibres over `1/2`.
   `TauCeti.AnalyticBelyiPair.Hom.toIso` (a morphism between pairs of the same degree is an
   isomorphism) and `TauCeti.AnalyticBelyiPair.Hom.semiconj_component_monodromyTriple` (a morphism
   intertwines the monodromy triples).
+* `TauCeti.AnalyticBelyiPair.Hom.eq_of_apply_eq`, `TauCeti.AnalyticBelyiPair.Hom.natCard_le_degree`:
+  the image of one point over the thrice-punctured sphere determines the morphism. The number of
+  morphisms is bounded by the target degree.
 * `TauCeti.AnalyticBelyiPair.homPowOne`: the Belyi map, as the unique morphism to the trivial pair.
 -/
 
@@ -90,6 +93,21 @@ protected theorem mdifferentiable (f : P.Hom Q) : MDifferentiable 𝓘(ℂ) 𝓘
 @[continuity, fun_prop]
 protected theorem continuous (f : P.Hom Q) : Continuous f :=
   f.holomorphic.continuous
+
+/-- Morphisms agreeing at one point over the thrice-punctured sphere are equal. -/
+theorem eq_of_apply_eq {f g : P.Hom Q} (x : P.β ⁻¹' range toOnePoint) (h : f x = g x) : f = g :=
+  DFunLike.coe_injective <| eq_of_β_of_apply_eq f.continuous g.continuous f.β_apply g.β_apply x h
+
+private theorem nonempty_embedding : Nonempty (P.Hom Q ↪ Fin (degree Q.β)) :=
+  nonempty_embedding_fin_degree Hom.continuous β_apply
+
+/-- There are only finitely many morphisms between two analytic Belyi pairs. -/
+instance : Finite (P.Hom Q) :=
+  Finite.of_injective _ (nonempty_embedding (P := P) (Q := Q)).some.injective
+
+/-- The number of morphisms between analytic Belyi pairs is at most the target degree. -/
+theorem natCard_le_degree : Nat.card (P.Hom Q) ≤ degree Q.β := by
+  simpa using Nat.card_le_card_of_injective _ (nonempty_embedding (P := P) (Q := Q)).some.injective
 
 /-- **A continuous map over the sphere is a morphism of analytic Belyi pairs**: it is holomorphic
 by `TauCeti.AnalyticBelyiPair.mdifferentiable_of_β`. -/
@@ -172,7 +190,7 @@ theorem degree_eq_one_iff (f : P.Hom Q) : degree f = 1 ↔ degree P.β = degree 
 
 /-- **A morphism between analytic Belyi pairs of the same degree is an isomorphism**: it has
 degree one (`TauCeti.AnalyticBelyiPair.Hom.degree_eq_one_iff`), so it is a biholomorphism. -/
-def toIso {P Q : AnalyticBelyiPair.{u}} (f : P.Hom Q) (h : degree P.β = degree Q.β) :
+def toIso (f : P.Hom Q) (h : degree P.β = degree Q.β) :
     P.Iso Q where
   toDiffeomorph := biholomorphOfDegreeEqOne f.toFiniteHolomorphicMap <| by
     rw [coe_toFiniteHolomorphicMap, f.degree_eq_one_iff]
@@ -181,7 +199,7 @@ def toIso {P Q : AnalyticBelyiPair.{u}} (f : P.Hom Q) (h : degree P.β = degree 
     rw [biholomorphOfDegreeEqOne_toFun, coe_toFiniteHolomorphicMap, f.β_apply]
 
 @[simp]
-theorem coe_toIso {P Q : AnalyticBelyiPair.{u}} (f : P.Hom Q) (h : degree P.β = degree Q.β) :
+theorem coe_toIso (f : P.Hom Q) (h : degree P.β = degree Q.β) :
     ⇑(f.toIso h) = f :=
   (biholomorphOfDegreeEqOne_toFun _ _).trans f.coe_toFiniteHolomorphicMap
 
@@ -233,7 +251,7 @@ end AnalyticBelyiPair.Hom
 
 namespace AnalyticBelyiPair.Iso
 
-variable {P Q : AnalyticBelyiPair.{u}}
+variable {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}}
 
 /-- The morphism of analytic Belyi pairs underlying an isomorphism. -/
 def toHom (e : P.Iso Q) : P.Hom Q where
@@ -250,22 +268,24 @@ theorem toHom_refl (P : AnalyticBelyiPair.{u}) : (Iso.refl P).toHom = Hom.id P :
   Hom.ext refl_apply
 
 @[simp]
-theorem toHom_trans {R : AnalyticBelyiPair.{u}} (e : P.Iso Q) (e' : Q.Iso R) :
+theorem toHom_trans {R : AnalyticBelyiPair.{w}} (e : P.Iso Q) (e' : Q.Iso R) :
     (e.trans e').toHom = e'.toHom.comp e.toHom :=
   Hom.ext (trans_apply e e')
 
 end AnalyticBelyiPair.Iso
 
+variable {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}}
+
 /-- The isomorphism given by a morphism between pairs of the same degree has that morphism as its
 underlying morphism. -/
 @[simp]
-theorem AnalyticBelyiPair.Hom.toHom_toIso {P Q : AnalyticBelyiPair.{u}} (f : P.Hom Q)
+theorem AnalyticBelyiPair.Hom.toHom_toIso (f : P.Hom Q)
     (h : degree P.β = degree Q.β) : (f.toIso h).toHom = f :=
   ext fun x ↦ by simp
 
 /-- The isomorphism given by the morphism underlying an isomorphism is that isomorphism. -/
 @[simp]
-theorem AnalyticBelyiPair.Iso.toIso_toHom {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) :
+theorem AnalyticBelyiPair.Iso.toIso_toHom (e : P.Iso Q) :
     e.toHom.toIso e.degree_eq = e :=
   ext fun x ↦ by simp
 

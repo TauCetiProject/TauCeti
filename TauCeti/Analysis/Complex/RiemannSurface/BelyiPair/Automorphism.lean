@@ -42,7 +42,7 @@ open Function OnePoint Set Topology
 
 open scoped Manifold
 
-universe u
+universe u v
 
 namespace TauCeti
 
@@ -153,25 +153,29 @@ theorem coe_isoMulEquivDeck_symm_apply (φ : deck P.β) :
     ⇑(P.isoMulEquivDeck.symm φ) = (φ : P.X ≃ₜ P.X) :=
   Iso.coe_ofHomeomorph _ _
 
+variable {P} {Q : AnalyticBelyiPair.{v}}
+
 /-- Conjugation by `e : P.Iso Q` identifies the automorphism groups `P.Iso P` and `Q.Iso Q`. -/
-def Iso.autMulEquiv {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) : P.Iso P ≃* Q.Iso Q :=
+def Iso.autMulEquiv (e : P.Iso Q) : P.Iso P ≃* Q.Iso Q :=
   P.isoMulEquivDeck.trans <|
     (Deck.conjMulEquiv e.toHomeomorph (fun x ↦ by simp)).trans Q.isoMulEquivDeck.symm
 
 /-- Conjugating an automorphism by `e : P ≅ Q` evaluates as `e ∘ f ∘ e.symm`. -/
-@[simp] theorem Iso.autMulEquiv_apply {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) (f : P.Iso P)
+@[simp] theorem Iso.autMulEquiv_apply (e : P.Iso Q) (f : P.Iso P)
     (y : Q.X) : e.autMulEquiv f y = e (f (e.symm y)) := by
   simp [autMulEquiv]
 
 /-- The inverse of `autMulEquiv` evaluates as `e.symm ∘ g ∘ e`. -/
-@[simp] theorem Iso.autMulEquiv_symm_apply {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q)
+@[simp] theorem Iso.autMulEquiv_symm_apply (e : P.Iso Q)
     (g : Q.Iso Q) (x : P.X) : e.autMulEquiv.symm g x = e.symm (g (e x)) := by
   simp [autMulEquiv]
 
 /-- Isomorphic analytic Belyi pairs have automorphism groups of the same cardinality. -/
-theorem Iso.natCard_iso_eq {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) :
+theorem Iso.natCard_iso_eq (e : P.Iso Q) :
     Nat.card (P.Iso P) = Nat.card (Q.Iso Q) :=
   Nat.card_congr e.autMulEquiv.toEquiv
+
+variable (P)
 
 /-- **The automorphisms of an analytic Belyi pair are the deck transformations of its cover of
 `ℂ ∖ {0, 1}`.** An automorphism goes to its restriction to the points over `ℂ ∖ {0, 1}`
@@ -272,7 +276,7 @@ theorem isRegular_iff_monodromyTriple {P : AnalyticBelyiPair.{u}} {n : ℕ}
   rw [TopBranchedCover.isRegular_iff, isRegular_iff, h, Nat.card_congr e.toEquiv]
 
 /-- Regularity of analytic Belyi pairs is invariant under isomorphism. -/
-theorem Iso.isRegular_iff {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) :
+theorem Iso.isRegular_iff {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}} (e : P.Iso Q) :
     P.IsRegular ↔ Q.IsRegular := by
   simp only [AnalyticBelyiPair.isRegular_iff, e.natCard_iso_eq, e.degree_eq]
 

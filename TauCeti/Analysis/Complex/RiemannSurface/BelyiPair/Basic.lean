@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.PowerMap
 public import TauCeti.Combinatorics.PermutationTriple.IsoClass
 
 import TauCeti.AlgebraicTopology.ThricePuncturedSphere.RestrictOver
-import TauCeti.Geometry.Manifold.Complex.Analytic
 
 /-!
 # Analytic Belyi pairs
@@ -56,6 +55,8 @@ compared with permutation triples and dessins d'enfants.
   (`TauCeti.AnalyticBelyiPair.parts_ramificationPartition_toTopBranchedCover`) and whose unbranched
   part has the monodromy of the pair
   (`TauCeti.AnalyticBelyiPair.isoClass_monodromyTriple_toTopBranchedCover`).
+* `TauCeti.AnalyticBelyiPair.eq_of_β_of_apply_eq`: two continuous maps over the sphere agree
+  everywhere if they agree at one point over the thrice-punctured sphere.
 * `TauCeti.AnalyticBelyiPair.mdifferentiable_of_β`: a continuous map over the sphere between
   analytic Belyi pairs is holomorphic.
 * `TauCeti.AnalyticBelyiPair.pow`: the power map `z ↦ z ^ n` of the sphere, of degree `n`
@@ -390,6 +391,39 @@ instance instPathConnectedSpacePreimageRange :
   -- definition (`TauCeti.AnalyticBelyiPair.toTopBranchedCover_π_apply` is `rfl`), so the two
   -- preimages are the same subtype.
   (P.toTopBranchedCover rfl).instPathConnectedSpacePreimageRange
+
+/-- Continuous maps over the sphere between analytic Belyi pairs are determined by their
+value at one point over the thrice-punctured sphere. -/
+theorem eq_of_β_of_apply_eq {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}}
+    {f g : P.X → Q.X} (hf : Continuous f) (hg : Continuous g)
+    (hfβ : ∀ x, Q.β (f x) = P.β x) (hgβ : ∀ x, Q.β (g x) = P.β x)
+    (x : P.β ⁻¹' range toOnePoint) (h : f x = g x) : f = g := by
+  let lift (k : P.X → Q.X) (hk : ∀ z, Q.β (k z) = P.β z) (z : P.β ⁻¹' range toOnePoint) :
+      Q.β ⁻¹' range toOnePoint := ⟨k z, by simpa only [mem_preimage, hk] using z.property⟩
+  have he : lift f hfβ = lift g hgβ := by
+    apply Q.isCoveringMap_restrict.eq_of_comp_eq ((hf.comp continuous_subtypeVal).subtype_mk _)
+      ((hg.comp continuous_subtypeVal).subtype_mk _) _ x (Subtype.ext h)
+    funext z
+    apply isOpenEmbedding_toOnePoint.injective
+    simpa only [comp_apply, toOnePoint_apply, coe_restrict_apply, lift] using
+      (hfβ z).trans (hgβ z).symm
+  exact Continuous.ext_on (P.toTopBranchedCover rfl).dense_preimage_range hf hg
+    fun z hz ↦ congrArg Subtype.val (congrFun he ⟨z, hz⟩)
+
+/-- Evaluating a family of continuous maps over the sphere at an unbranched point and
+numbering its target fibre embeds the family into `Fin (degree Q.β)`. -/
+theorem nonempty_embedding_fin_degree {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}}
+    {F : Type*} [FunLike F P.X Q.X] (hc : ∀ f : F, Continuous f)
+    (hβ : ∀ (f : F) x, Q.β (f x) = P.β x) : Nonempty (F ↪ Fin (degree Q.β)) := by
+  obtain ⟨x, hx⟩ := P.β.surjective (toOnePoint basePt)
+  let eval (f : F) : Q.restrict ⁻¹' {basePt} :=
+    ⟨⟨f x, ⟨basePt, ((hβ f x).trans hx).symm⟩⟩, isOpenEmbedding_toOnePoint.injective <| by
+      simpa only [toOnePoint_apply, coe_restrict_apply] using (hβ f x).trans hx⟩
+  have hinj : Injective eval := fun f g h ↦ DFunLike.coe_injective <|
+    eq_of_β_of_apply_eq (hc f) (hc g) (hβ f) (hβ g) ⟨x, basePt, hx.symm⟩
+      (congrArg (fun y : Q.restrict ⁻¹' {basePt} ↦ (y : Q.X)) h)
+  exact ⟨(⟨eval, hinj⟩ : F ↪ Q.restrict ⁻¹' {basePt}).trans
+    (Q.nonempty_restrict_preimage_singleton_equiv basePt).some.toEmbedding⟩
 
 /-- The permutation triple of an analytic Belyi pair is connected. -/
 theorem isConnected_isoClass : P.isoClass.IsConnected := by

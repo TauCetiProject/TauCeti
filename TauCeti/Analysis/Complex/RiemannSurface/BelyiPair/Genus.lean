@@ -21,15 +21,20 @@ namespace TauCeti.AnalyticBelyiPair
 
 open RiemannSurface
 
-universe u
+universe u v
+
+variable {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}}
 
 /-- Isomorphic analytic Belyi pairs have the same Euler characteristic. -/
-theorem Iso.eulerChar_eq {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) :
-    eulerChar P.X = eulerChar Q.X := e.toHomeomorph.eulerChar_eq
+theorem Iso.eulerChar_eq (e : P.Iso Q) :
+    eulerChar P.X = eulerChar Q.X := by
+  let h : ULift.{v} P.X ≃ₜ ULift.{u} Q.X :=
+    Homeomorph.ulift.trans (e.toHomeomorph.trans Homeomorph.ulift.symm)
+  simpa only [eulerChar_ulift] using h.eulerChar_eq
 
 /-- Isomorphic analytic Belyi pairs have the same topological genus. -/
-theorem Iso.genus_eq {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) : genus P.X = genus Q.X :=
-  e.toHomeomorph.toHomotopyEquiv.genus_eq
+theorem Iso.genus_eq (e : P.Iso Q) : genus P.X = genus Q.X := by
+  rw [genus_def, genus_def, e.eulerChar_eq]
 
 /-- The Euler characteristic of an isomorphism class of degree-`n` analytic Belyi pairs. -/
 def isoClassEulerChar (n : ℕ) : Quotient (isoSetoid.{u} n) → ℤ :=

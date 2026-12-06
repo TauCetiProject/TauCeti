@@ -31,9 +31,11 @@ two classifications.
   pairs of degree `n`, and the permutation triple of an isomorphism class of such pairs.
 * `TauCeti.AnalyticBelyiPair.Iso.eq_of_apply_eq`: an isomorphism of pairs is determined by the
   image of one point over `ℂ ∖ {0, 1}`.
-* `TauCeti.AnalyticBelyiPair.Iso.natCard_le_degree`: there are finitely many isomorphisms of
-  pairs `P ≅ Q`, at most the degree of `Q`.
-* `TauCeti.AnalyticBelyiPair.toTopBranchedCoverIsoClass`: the induced map on isomorphism classes.
+* `TauCeti.AnalyticBelyiPair.Iso.natCard_le_degree`: the cardinality `Nat.card (P.Iso Q)` is at most
+  the degree of `Q`.
+* `TauCeti.AnalyticBelyiPair.toTopBranchedCoverIsoClass`: the map induced by
+  `TauCeti.AnalyticBelyiPair.toTopBranchedCover`, sending the class of an analytic Belyi pair to
+  the class of its underlying topological branched cover.
 * `TauCeti.AnalyticBelyiPair.Iso.ofHomeomorph`: a homeomorphism over the sphere is an isomorphism
   of analytic Belyi pairs.
 * `TauCeti.AnalyticBelyiPair.toTopBranchedCoverIsoClass_injective`: analytic Belyi pairs with
@@ -49,7 +51,7 @@ open Function OnePoint Set Topology
 
 open scoped Manifold
 
-universe u
+universe u v w w'
 
 namespace TauCeti
 
@@ -59,7 +61,8 @@ open scoped ContDiff in
 /-- An **isomorphism of analytic Belyi pairs** `P ≅ Q`: a biholomorphism of the Riemann surfaces
 `P.X ≃ Q.X` lying over the Riemann sphere, that is, carrying the Belyi map of `Q` back to the
 Belyi map of `P`. -/
-structure AnalyticBelyiPair.Iso (P Q : AnalyticBelyiPair.{u}) : Type u where
+structure AnalyticBelyiPair.Iso (P : AnalyticBelyiPair.{u}) (Q : AnalyticBelyiPair.{v}) :
+    Type (max u v) where
   /-- The underlying biholomorphism of Riemann surfaces. -/
   toDiffeomorph : P.X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ Q.X
   /-- The biholomorphism lies over the Riemann sphere. -/
@@ -67,7 +70,7 @@ structure AnalyticBelyiPair.Iso (P Q : AnalyticBelyiPair.{u}) : Type u where
 
 namespace AnalyticBelyiPair.Iso
 
-variable {P Q R : AnalyticBelyiPair.{u}}
+variable {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}} {R : AnalyticBelyiPair.{w}}
 
 instance : EquivLike (P.Iso Q) P.X Q.X where
   coe e := e.toDiffeomorph
@@ -137,7 +140,7 @@ theorem apply_symm_apply (e : P.Iso Q) (y : Q.X) : e (e.symm y) = y :=
 theorem symm_symm (e : P.Iso Q) : e.symm.symm = e :=
   ext fun _ ↦ rfl
 
-theorem trans_assoc (e : P.Iso Q) (e' : Q.Iso R) {S : AnalyticBelyiPair.{u}} (e'' : R.Iso S) :
+theorem trans_assoc (e : P.Iso Q) (e' : Q.Iso R) {S : AnalyticBelyiPair.{w'}} (e'' : R.Iso S) :
     (e.trans e').trans e'' = e.trans (e'.trans e'') :=
   ext fun _ ↦ by simp
 
@@ -214,6 +217,10 @@ theorem degree_eq (e : P.Iso Q) : degree P.β = degree Q.β := by
     ← e.restrict_comp_restrict, preimage_comp, ncard_preimage_of_injective_subset_range
       e.restrict.injective (by simp [e.restrict.surjective.range_eq])]
 
+section
+
+variable {Q : AnalyticBelyiPair.{u}}
+
 /-- An isomorphism of analytic Belyi pairs is an isomorphism of their underlying topological
 branched covers. -/
 def toTopBranchedCover (e : P.Iso Q) {n : ℕ} (hP : degree P.β = n) :
@@ -235,6 +242,8 @@ theorem ramificationPartitions_eq (e : P.Iso Q) :
     ← Q.ramificationPartitions_toTopBranchedCover e.degree_eq.symm]
   exact (e.toTopBranchedCover rfl).ramificationPartitions_eq
 
+end
+
 /-- **Isomorphic analytic Belyi pairs have isomorphic monodromy triples**, whatever the
 numberings of the fibres over `1/2`. -/
 theorem isoClass_monodromyTriple_eq {n : ℕ} (e : P.Iso Q) (ν : P.restrict ⁻¹' {basePt} ≃ Fin n)
@@ -249,41 +258,21 @@ theorem isoClass_monodromyTriple_eq {n : ℕ} (e : P.Iso Q) (ν : P.restrict ⁻
 /-- **An isomorphism of analytic Belyi pairs is determined by the image of one point** over
 `ℂ ∖ {0, 1}`. -/
 theorem eq_of_apply_eq {e e' : P.Iso Q} (x : P.β ⁻¹' range toOnePoint) (h : e x = e' x) :
-    e = e' := by
-  -- The restrictions are lifts of the same map through the connected cover attached to `Q`, and
-  -- the points over `ℂ ∖ {0, 1}` are dense in `P.X`.
-  have hres : ⇑e.restrict = e'.restrict :=
-    Q.isCoveringMap_restrict.eq_of_comp_eq e.restrict.continuous e'.restrict.continuous
-      (by rw [e.restrict_comp_restrict, e'.restrict_comp_restrict]) x (Subtype.ext h)
-  apply ext
-  intro y
-  refine congrFun (Continuous.ext_on (P.toTopBranchedCover rfl).dense_preimage_range
-    e.toHomeomorph.continuous e'.toHomeomorph.continuous fun z hz ↦ ?_) y
-  exact congrArg Subtype.val (congrFun hres ⟨z, hz⟩)
+    e = e' :=
+  DFunLike.coe_injective <| eq_of_β_of_apply_eq e.toHomeomorph.continuous
+    e'.toHomeomorph.continuous e.β_apply e'.β_apply x h
 
-/-- Evaluation at a point of the fibre over `1/2` embeds the isomorphisms `P ≅ Q` into the fibre
-of `Q` over `1/2`. -/
-private theorem exists_injective_restrict_preimage_basePt :
-    ∃ f : P.Iso Q → Q.restrict ⁻¹' {basePt}, Injective f := by
-  obtain ⟨x, hx⟩ : (P.restrict ⁻¹' {basePt}).Nonempty := by
-    rw [← ncard_pos (P.finite_restrict_preimage_singleton basePt),
-      P.ncard_restrict_preimage_singleton]
-    exact degree_pos (f := P.β)
-  refine ⟨fun e ↦ ⟨e.restrict x, by simpa using hx⟩, fun e e' h ↦ eq_of_apply_eq x ?_⟩
-  simpa using congrArg (fun y : Q.restrict ⁻¹' {basePt} ↦ (y : Q.X)) h
+private theorem nonempty_embedding : Nonempty (P.Iso Q ↪ Fin (degree Q.β)) :=
+  nonempty_embedding_fin_degree (fun e ↦ e.toHomeomorph.continuous) β_apply
 
 /-- There are only finitely many isomorphisms between two analytic Belyi pairs. -/
 instance : Finite (P.Iso Q) :=
-  have := (Q.finite_restrict_preimage_singleton basePt).to_subtype
-  let ⟨_, hf⟩ := exists_injective_restrict_preimage_basePt (P := P) (Q := Q)
-  .of_injective _ hf
+  Finite.of_injective _ (nonempty_embedding (P := P) (Q := Q)).some.injective
 
-/-- **There are at most as many isomorphisms between two analytic Belyi pairs as the degree.** -/
+/-- The cardinality of the isomorphisms between two analytic Belyi pairs is bounded by the
+degree of the target. -/
 theorem natCard_le_degree : Nat.card (P.Iso Q) ≤ degree Q.β := by
-  have := (Q.finite_restrict_preimage_singleton basePt).to_subtype
-  obtain ⟨f, hf⟩ := exists_injective_restrict_preimage_basePt (P := P) (Q := Q)
-  rw [← Q.ncard_restrict_preimage_singleton basePt, ← Nat.card_coe_set_eq]
-  exact Nat.card_le_card_of_injective f hf
+  simpa using Nat.card_le_card_of_injective _ (nonempty_embedding (P := P) (Q := Q)).some.injective
 
 end AnalyticBelyiPair.Iso
 
@@ -363,7 +352,7 @@ def isoClassRamificationPartitions (n : ℕ) :
 
 /-- **Analytic Belyi pairs of degree one are isomorphic**: each Belyi map is then a biholomorphism
 onto the sphere. -/
-def isoOfDegreeEqOne {P Q : AnalyticBelyiPair.{u}} (hP : degree P.β = 1)
+def isoOfDegreeEqOne {P : AnalyticBelyiPair.{u}} {Q : AnalyticBelyiPair.{v}} (hP : degree P.β = 1)
     (hQ : degree Q.β = 1) : P.Iso Q where
   toDiffeomorph := (biholomorphOfDegreeEqOne P.β hP).trans (biholomorphOfDegreeEqOne Q.β hQ).symm
   β_toDiffeomorph x := by
@@ -373,7 +362,7 @@ def isoOfDegreeEqOne {P Q : AnalyticBelyiPair.{u}} (hP : degree P.β = 1)
 
 /-- **An analytic Belyi pair has degree one exactly when it is trivial**, that is, isomorphic to
 the identity of the sphere. -/
-theorem degree_β_eq_one_iff_nonempty_iso {P : AnalyticBelyiPair.{0}} :
+theorem degree_β_eq_one_iff_nonempty_iso {P : AnalyticBelyiPair.{u}} :
     degree P.β = 1 ↔ Nonempty (P.Iso (pow one_ne_zero)) :=
   ⟨fun h ↦ ⟨isoOfDegreeEqOne h (degree_β_pow one_ne_zero)⟩,
     fun ⟨e⟩ ↦ e.degree_eq.trans (degree_β_pow one_ne_zero)⟩
