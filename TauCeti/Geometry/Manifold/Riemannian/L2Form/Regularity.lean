@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.BundleTest.Forms
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
-public import TauCeti.Geometry.Manifold.Measure.Chart
+public import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.HodgeDecomposition
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
+public import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Analysis.Normed.Ring.Units
 
 /-!
@@ -24,7 +25,12 @@ spaces may be infinite dimensional, as for fixed-point formulations of nonlinear
 The hypothesis holds when `‖∂₂Φ(u)‖ < 1`, since then `1 - ∂₂Φ(u)` is inverted by its Neumann series
 (`ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`). This is the case of a
 family of contractions with constant `c < 1`, whose fixed points are therefore not only unique
-but depend on the parameter as smoothly as the family does.
+but depend on the parameter as smoothly as the family does. Any map `S` that picks out the fixed
+points of `Φ (x, ·)` near `u` therefore agrees near `x₀` with `ψ`, and is `C^n` at `x₀`
+(`ContDiffAt.contDiffAt_of_isFixedPt_of_norm_lt_one`). The derivative bound holds in particular
+when `Φ (x₀, ·)` contracts the points near `y₀` towards `y₀` with a constant `K < 1`
+(`ContDiffAt.contDiffAt_of_isFixedPt_of_norm_sub_le`), the situation of a fixed point found by the
+contraction principle, where `S x` is the unique fixed point of `Φ (x, ·)` in a ball.
 
 ## Main results
 
@@ -32,6 +38,9 @@ but depend on the parameter as smoothly as the family does.
   `C^n` family continues to a `C^n` family of fixed points, which are all the fixed points nearby.
 * `ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`: the same when the
   partial derivative in the fixed-point variable has norm less than one.
+* `ContDiffAt.contDiffAt_of_isFixedPt_of_norm_lt_one`,
+  `ContDiffAt.contDiffAt_of_isFixedPt_of_norm_sub_le`: a map selecting the fixed points near such
+  a fixed point is `C^n`.
 -/
 
 public section
@@ -84,5 +93,42 @@ theorem exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one (hΦ : Cont
     rw [Units.val_oneSub, ContinuousLinearMap.one_def]
   rw [← hw]
   exact .of_inverse (g := ↑w⁻¹) w.mul_inv w.inv_mul
+
+variable {x₀ : E₁} {y₀ : E₂} {S : E₁ → E₂}
+
+/-- **Smooth dependence of a fixed point on a parameter.** Let `Φ : E₁ × E₂ → E₂` be `C^n`,
+`n ≠ 0`, at `(x₀, y₀)`, where `y₀` is a fixed point of `Φ (x₀, ·)` at which the partial
+derivative of `Φ` in the second variable has norm less than `1`. If `S x` is the only fixed point
+of `Φ (x, ·)` near `y₀`, for `x` near `x₀`, then `S` is `C^n` at `x₀`. -/
+theorem contDiffAt_of_isFixedPt_of_norm_lt_one (hΦ : ContDiffAt 𝕜 n Φ (x₀, y₀)) (hn : n ≠ 0)
+    (hy₀ : Function.IsFixedPt (fun y ↦ Φ (x₀, y)) y₀)
+    (hlt : ‖fderiv 𝕜 Φ (x₀, y₀) ∘L .inr 𝕜 E₁ E₂‖ < 1)
+    (hS : ∀ᶠ v in 𝓝 (x₀, y₀), Function.IsFixedPt (fun y ↦ Φ (v.1, y)) v.2 → S v.1 = v.2) :
+    ContDiffAt 𝕜 n S x₀ := by
+  obtain ⟨ψ, hψ₀, hψ, hψeq⟩ :=
+    hΦ.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one hn hy₀ hlt
+  -- Near `x₀` the continuation takes values near `y₀`, where `S` picks the fixed point.
+  have hψt : Filter.Tendsto (fun x ↦ (x, ψ x)) (𝓝 x₀) (𝓝 (x₀, y₀)) := by
+    simpa [hψ₀] using (continuousAt_id.prodMk (hψ.continuousAt (n := n))).tendsto
+  refine hψ.congr_of_eventuallyEq ?_
+  filter_upwards [hψt.eventually (hψeq.and hS)] with x hx
+  exact hx.2 (hx.1.2 rfl)
+
+/-- **Smooth dependence of the fixed point of a contraction on a parameter.** Let
+`Φ : E₁ × E₂ → E₂` be `C^n`, `n ≠ 0`, at `(x₀, y₀)`, where `y₀` is a fixed point of `Φ (x₀, ·)`
+and `‖Φ (x₀, y) - y₀‖ ≤ K ‖y - y₀‖` for `y` near `y₀`, with `K < 1`. If `S x` is the only fixed
+point of `Φ (x, ·)` near `y₀`, for `x` near `x₀`, then `S` is `C^n` at `x₀`. -/
+theorem contDiffAt_of_isFixedPt_of_norm_sub_le (hΦ : ContDiffAt 𝕜 n Φ (x₀, y₀)) (hn : n ≠ 0)
+    (hy₀ : Function.IsFixedPt (fun y ↦ Φ (x₀, y)) y₀) {K : ℝ} (hK : K < 1)
+    (hK' : ∀ᶠ y in 𝓝 y₀, ‖Φ (x₀, y) - Φ (x₀, y₀)‖ ≤ K * ‖y - y₀‖)
+    (hS : ∀ᶠ v in 𝓝 (x₀, y₀), Function.IsFixedPt (fun y ↦ Φ (v.1, y)) v.2 → S v.1 = v.2) :
+    ContDiffAt 𝕜 n S x₀ := by
+  -- The partial derivative of a map contracting towards `y₀` has norm at most `K`.
+  have hd : HasFDerivAt (fun y ↦ Φ (x₀, y)) (fderiv 𝕜 Φ (x₀, y₀) ∘L .inr 𝕜 E₁ E₂) y₀ :=
+    (hΦ.differentiableAt hn).hasFDerivAt.comp y₀ (hasFDerivAt_prodMk_right x₀ y₀)
+  have hK'' : ∀ᶠ y in 𝓝 y₀, ‖Φ (x₀, y) - Φ (x₀, y₀)‖ ≤ max K 0 * ‖y - y₀‖ :=
+    hK'.mono fun y hy ↦ hy.trans (by gcongr; exact le_max_left K 0)
+  exact hΦ.contDiffAt_of_isFixedPt_of_norm_lt_one hn hy₀
+    ((hd.le_of_lip' (le_max_right K 0) hK'').trans_lt (max_lt hK one_pos)) hS
 
 end ContDiffAt

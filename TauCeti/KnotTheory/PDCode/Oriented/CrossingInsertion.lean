@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.PDCode.CrossingInsertion
+public import TauCeti.KnotTheory.PDCode.CrossingInsertion.Basic
 public import TauCeti.KnotTheory.PDCode.Oriented.Reconnect
 
 /-!

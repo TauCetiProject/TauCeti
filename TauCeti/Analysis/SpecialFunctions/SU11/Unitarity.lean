@@ -98,11 +98,8 @@ for `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}`, whose Fourier coefficients are the
 theorem hasSum_norm_sq_boostMatrixElement_row_re_zero_zero (τ : ℂ) (n t : ℝ) :
     HasSum (fun k : ℤ => ‖boostMatrixElement τ (n + k) n t‖ ^ 2)
       (boostMatrixElement (2 * τ.re : ℝ) 0 0 t).re := by
-  have hf : Continuous fun θ => boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n) :=
-    ((continuous_boostFactor t).comp continuous_neg |>.cpow continuous_const
-      fun θ => boostFactor_mem_slitPlane t (-θ)).mul
-      ((continuous_boostFactor t).cpow continuous_const fun θ => boostFactor_mem_slitPlane t θ)
-  have h := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos (hf.memLp_restrict_Ioc 2)
+  have h := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos
+    ((contDiff_boostFactor_cpow_mul τ n t (k := 0)).continuous.memLp_restrict_Ioc 2)
   simp only [fourierCoeffOn_boostFactor_cpow_mul] at h
   have hval : (((2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π,
       ‖boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)‖ ^ 2 : ℝ) : ℂ) =

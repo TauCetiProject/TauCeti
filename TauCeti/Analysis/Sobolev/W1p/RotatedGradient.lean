@@ -99,13 +99,13 @@ theorem W1p.inner_gradient_compLpL_I_smul_gradient_eq_zero (u : W1p mu Ω 2)
     ⟪W1p.gradient u, (Complex.I • ContinuousLinearMap.id ℝ ℂ).compLpL 2
       (mu.restrict (Ω : Set ℂ)) (W1p.gradient (v : W1p mu Ω 2))⟫_ℝ = 0 := by
   let ρ := (Complex.I • ContinuousLinearMap.id ℝ ℂ).compLpL 2 (mu.restrict (Ω : Set ℂ))
-  have hcont : Continuous (fun w : W1p mu Ω 2 ↦ ⟪W1p.gradient u, ρ (W1p.gradientL w)⟫_ℝ) :=
-    continuous_const.inner (ρ.continuous.comp W1p.gradientL.continuous)
-  have hclosed : IsClosed {w : W1p mu Ω 2 | ⟪W1p.gradient u, ρ (W1p.gradientL w)⟫_ℝ = 0} :=
+  have hcont : Continuous (fun w : W1p mu Ω 2 ↦ ⟪W1p.gradient u, ρ (W1p.gradient w)⟫_ℝ) :=
+    continuous_const.inner (ρ.continuous.comp W1p.gradient.continuous)
+  have hclosed : IsClosed {w : W1p mu Ω 2 | ⟪W1p.gradient u, ρ (W1p.gradient w)⟫_ℝ = 0} :=
     isClosed_eq hcont continuous_const
-  simpa only [ρ, Set.mem_ofPred_eq, W1p.gradientL_apply] using
+  simpa only [ρ, Set.mem_ofPred_eq] using
     w1p0Submodule_subset_of_isClosed hclosed
-      (fun φ ↦ by simpa only [ρ, Set.mem_ofPred_eq, W1p.gradientL_apply] using
+      (fun φ ↦ by simpa only [ρ, Set.mem_ofPred_eq] using
         inner_gradient_compLpL_I_smul_gradient_test u φ) v.property
 
 end TauCeti

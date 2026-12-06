@@ -195,12 +195,9 @@ the product of the signs of `σ 0` and `σ 1`. -/
 theorem parityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
     C.parityTorsion (fun i ↦ (c i).reindex (σ i)) =
       C.parityTorsion c * (((Equiv.Perm.sign (σ 0) * Equiv.Perm.sign (σ 1) : ℤˣ) : ℤ) : F) := by
-  rw [parityTorsion_eq_mul_det c]
-  congr 1
-  simp only [Basis.coe_reindex, AlternatingMap.map_perm, Basis.det_self, Equiv.Perm.sign_symm]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 0)) with h₀ | h₀ <;>
-    rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with h₁ | h₁ <;>
-    simp [h₀, h₁]
+  rw [parityTorsion_eq_mul_det c, Basis.det_reindex_self, Basis.det_reindex_self]
+  -- The sign of `σ 1` is its own inverse.
+  rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with h₁ | h₁ <;> simp [h₁]
 
 variable (c) in
 /-- Rescaling the vectors of the bases `c i` of a parity complex by units `w i k` multiplies the

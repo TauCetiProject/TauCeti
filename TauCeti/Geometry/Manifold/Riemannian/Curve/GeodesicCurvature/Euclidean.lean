@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curve.GeodesicCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
-public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Circle
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
@@ -25,6 +25,8 @@ has geodesic curvature `1 / R` relative to the unit normal pointing to its centr
 * `TauCeti.Manifold.geodesicCurvature_add_smul`: an affine line has zero geodesic curvature.
 * `TauCeti.Manifold.geodesicCurvature_circleMap`: the circle `circleMap c R` has geodesic curvature
   `R⁻¹` relative to the normal `-circleMap 0 1`.
+* `TauCeti.Manifold.geodesicCurvature_circleMap_outward`: the circle `circleMap c R` has geodesic
+  curvature `-R⁻¹` relative to the normal `circleMap 0 1`, which points outward for `R > 0`.
 
 ## References
 
@@ -34,7 +36,7 @@ has geodesic curvature `1 / R` relative to the unit normal pointing to its centr
 
 public section
 
-open Complex Manifold
+open Bundle Complex Manifold
 open scoped ContDiff Manifold InnerProductSpace
 
 namespace TauCeti.Manifold
@@ -73,5 +75,15 @@ theorem geodesicCurvature_circleMap (c : ℂ) (R θ : ℝ) :
     real_inner_smul_left, real_inner_self_eq_norm_sq]
   simp only [norm_circleMap_zero, abs_one, one_pow, mul_one, sq_abs]
   rw [sq, div_self_mul_self']
+
+/-- The circle `circleMap c R` has geodesic curvature `-R⁻¹` relative to the unit normal
+`circleMap 0 1`. For `R > 0` this normal points away from the centre. -/
+@[simp]
+theorem geodesicCurvature_circleMap_outward (c : ℂ) (R θ : ℝ) :
+    geodesicCurvature (I := 𝓘(ℝ, ℂ)) (circleMap c R) (circleMap 0 1) θ = -R⁻¹ := by
+  let n : (θ : ℝ) → TangentSpace 𝓘(ℝ, ℂ) (circleMap c R θ) := fun θ ↦ circleMap 0 1 θ
+  have h := geodesicCurvature_fun_neg (I := 𝓘(ℝ, ℂ)) (circleMap c R) (fun θ ↦ -n θ) θ
+  simp only [neg_neg] at h
+  exact h.trans (congrArg Neg.neg (geodesicCurvature_circleMap c R θ))
 
 end TauCeti.Manifold

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.LinearEquiv
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 import TauCeti.Analysis.Normed.Lp.ProdLp.Topology
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Tensor products of scalar distributions on manifolds
@@ -32,7 +33,8 @@ the chart transitions. The preferred chart of `M × N` at `α` agrees on its sou
 targets, read in `WithLp 2 (E × E')`. The reading of `S ⊗ T` at `α` is the Euclidean tensor product
 `S_{α.1} ⊗ T_{α.2}` of the readings (`Distribution.tensorProduct`), moved to `WithLp 2 (E × E')`
 and multiplied by the constant `c_W / (c_E c_{E'})`
-(`TauCeti.BundleDistribution.chartReading_tensorProduct`). Here `c_X` is the constant with
+(`TauCeti.BundleDistribution.tensorProductScale`,
+`TauCeti.BundleDistribution.chartReading_tensorProduct`). Here `c_X` is the constant with
 `μ_X = c_X • volume` for the Haar measure `μ_X` of the basis `Module.finBasis ℝ X`, in which the
 readings pair with functions (`TauCeti.BundleDistribution.chartReading_ofSection`), and
 `W = WithLp 2 (E × E')`. Three facts make these a compatible family of real distributions.
@@ -64,8 +66,11 @@ along the diagonal of `M` is the product `S T` of scalar distributions
   readings are the scaled Euclidean tensor products of the readings of `S` and `T`.
 * `TauCeti.BundleDistribution.add_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_add`,
   `TauCeti.BundleDistribution.smul_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_smul`,
-  `TauCeti.BundleDistribution.zero_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_zero`:
+  `TauCeti.BundleDistribution.zero_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_zero`,
+  `TauCeti.BundleDistribution.sum_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_sum`:
   bilinearity.
+* `TauCeti.BundleDistribution.smulLeftDualCLM_tensorProduct`: multiplying `S ⊗ T` by
+  `(x, y) ↦ f x g y` gives `f S ⊗ g T`.
 
 ## References
 
@@ -145,15 +150,39 @@ variable [T2Space M] [T2Space N] [MeasurableSpace E] [BorelSpace E] [MeasurableS
 
 /-! ### The readings of the tensor product -/
 
+variable (E E') in
+/-- The constant `c_W / (c_E c_{E'})` by which the reading of a tensor product of scalar
+distributions differs from the Euclidean tensor product of the readings
+(`TauCeti.BundleDistribution.chartReading_tensorProduct`). Here `μ_X = c_X • volume` for the Haar
+measure `μ_X` of `Module.finBasis ℝ X`, and `W = WithLp 2 (E × E')`. -/
+def tensorProductScale : ℝ :=
+  (Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
+    (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
+      Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)
+
+variable (E E') in
+/-- The defining formula of `TauCeti.BundleDistribution.tensorProductScale`. -/
+theorem tensorProductScale_def : tensorProductScale E E' =
+    (Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
+      (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
+        Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) := by
+  rw [tensorProductScale]
+
+variable (E E') in
+/-- The constant `TauCeti.BundleDistribution.tensorProductScale E E'` is nonzero. -/
+theorem tensorProductScale_ne_zero : tensorProductScale E E' ≠ 0 :=
+  tensorProductScale_def E E' ▸ div_ne_zero (Measure.coe_addHaarScalarFactor_ne_zero _ _)
+    (mul_ne_zero (Measure.coe_addHaarScalarFactor_ne_zero _ _)
+      (Measure.coe_addHaarScalarFactor_ne_zero _ _))
+
 /-- The Euclidean tensor product of the readings of `S` at `α.1` and of `T` at `α.2`, moved to the
-Euclidean product and multiplied by `c_W / (c_E c_{E'})`. -/
+Euclidean product and multiplied by `c_W / (c_E c_{E'})`
+(`TauCeti.BundleDistribution.tensorProductScale`). -/
 private def tensorReading (S : BundleDistribution I M ℝ (Trivial M ℝ))
     (T : BundleDistribution J N ℝ (Trivial N ℝ)) (α : M × N) :
     𝓓'(⟨(scalarDensityChart (I.prodWithLp J) α).target,
       (scalarDensityChart (I.prodWithLp J) α).open_target⟩, ℂ) :=
-  ((Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
-      (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
-        Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)) •
+  tensorProductScale E E' •
     transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
       (mapsTo_scalarDensityChart_prodWithLp_target α)
       ((S.chartReading α.1).tensorProduct (T.chartReading α.2) (Opens.coe_prod _ _).subset)
@@ -290,14 +319,13 @@ def tensorProduct : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M
 
 /-- **The tensor product in charts.** The reading of `S ⊗ T` in the preferred chart at `α` is the
 Euclidean tensor product of the readings of `S` at `α.1` and of `T` at `α.2`, moved to
-`WithLp 2 (E × E')` and multiplied by `c_W / (c_E c_{E'})`, where `μ_X = c_X • volume` for the Haar
-measure `μ_X` of `Module.finBasis ℝ X` and `W = WithLp 2 (E × E')`. -/
+`WithLp 2 (E × E')` and multiplied by `c_W / (c_E c_{E'})`
+(`TauCeti.BundleDistribution.tensorProductScale`), where `μ_X = c_X • volume` for the Haar measure
+`μ_X` of `Module.finBasis ℝ X` and `W = WithLp 2 (E × E')`. -/
 @[simp]
 theorem chartReading_tensorProduct (α : M × N) :
     (S.tensorProduct T).chartReading α =
-      ((Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
-          (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
-            Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)) •
+      tensorProductScale E E' •
         transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
           (mapsTo_scalarDensityChart_prodWithLp_target α)
           ((S.chartReading α.1).tensorProduct (T.chartReading α.2)
@@ -314,9 +342,7 @@ when its reading in every preferred chart is the scaled Euclidean tensor product
 theorem eq_tensorProduct_iff
     {P : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M × N) ℝ)} :
     P = S.tensorProduct T ↔ ∀ α, P.chartReading α =
-      ((Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
-          (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
-            Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)) •
+      tensorProductScale E E' •
         transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
           (mapsTo_scalarDensityChart_prodWithLp_target α)
           ((S.chartReading α.1).tensorProduct (T.chartReading α.2) (Opens.coe_prod _ _).subset) :=
@@ -366,6 +392,65 @@ theorem zero_tensorProduct : (0 : BundleDistribution I M ℝ (Trivial M ℝ)).te
 @[simp]
 theorem tensorProduct_zero : S.tensorProduct (0 : BundleDistribution J N ℝ (Trivial N ℝ)) = 0 := by
   simpa using tensorProduct_smul S (0 : BundleDistribution J N ℝ (Trivial N ℝ)) 0
+
+/-- The tensor product is additive over finite sums in the first factor. -/
+theorem sum_tensorProduct {ι : Type*} (s : Finset ι)
+    (S : ι → BundleDistribution I M ℝ (Trivial M ℝ)) :
+    (∑ i ∈ s, S i).tensorProduct T = ∑ i ∈ s, (S i).tensorProduct T := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_tensorProduct, ih]
+
+/-- The tensor product is additive over finite sums in the second factor. -/
+theorem tensorProduct_sum {ι : Type*} (s : Finset ι)
+    (T : ι → BundleDistribution J N ℝ (Trivial N ℝ)) :
+    S.tensorProduct (∑ i ∈ s, T i) = ∑ i ∈ s, S.tensorProduct (T i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, tensorProduct_add, ih]
+
+/-! ### Products with smooth functions -/
+
+/-- **Products of a tensor product with smooth functions.** If `h (x, y) = f x * g y` for smooth
+functions `f` on `M` and `g` on `N`, then `h (S ⊗ T) = f S ⊗ g T`. -/
+theorem smulLeftDualCLM_tensorProduct (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯)
+    (h : C^∞⟮I.prodWithLp J, M × N; ℝ⟯) (hfg : ∀ p, h p = f p.1 * g p.2) :
+    BundleTest.smulLeftDualCLM h (S.tensorProduct T) =
+      BundleDistribution.tensorProduct (BundleTest.smulLeftDualCLM f S)
+        (BundleTest.smulLeftDualCLM g T) := by
+  refine ((eq_tensorProduct_iff (S := BundleTest.smulLeftDualCLM f S)
+    (T := BundleTest.smulLeftDualCLM g T)).2 fun α ↦ ?_)
+  set c₁ := scalarDensityChart I α.1
+  set c₂ := scalarDensityChart J α.2
+  have hf := f.contDiffOn_comp_scalarDensityChart_symm α.1
+  have hg := g.contDiffOn_comp_scalarDensityChart_symm α.2
+  -- The product `(u, v) ↦ f (c₁⁻¹ u) * g (c₂⁻¹ v)` of the readings of `f` and `g`.
+  have hfg' : ContDiffOn ℝ ∞ (fun z : E × E' ↦ f (c₁.symm z.1) * g (c₂.symm z.2))
+      ((⟨c₁.target, c₁.open_target⟩ : Opens E) ×ˢ (⟨c₂.target, c₂.open_target⟩ : Opens E') :
+        Opens (E × E')) :=
+    (hf.comp contDiffOn_fst fun z hz ↦ (Opens.mem_prod.1 hz).1).mul
+      (hg.comp contDiffOn_snd fun z hz ↦ (Opens.mem_prod.1 hz).2)
+  rw [chartReading_smulLeftDualCLM, chartReading_tensorProduct, chartReading_smulLeftDualCLM,
+    chartReading_smulLeftDualCLM,
+    ← smulLeftCLMOfContDiffOn_tensorProduct _ _ (Opens.coe_prod _ _) hf hg hfg' fun _ _ ↦ rfl,
+    map_smul]
+  congr 1
+  ext φ
+  rw [smulLeftCLMOfContDiffOn_apply, transportCLM_apply, transportCLM_apply,
+    smulLeftCLMOfContDiffOn_apply]
+  congr 1
+  ext z
+  simp only [ContinuousLinearEquiv.transportTestFunction_apply,
+    TestFunction.smulLeftCLMOfContDiffOn_apply, Function.comp_apply, smul_eq_mul]
+  -- Where `φ` does not vanish, `c⁻¹` is the product of `c₁⁻¹` and `c₂⁻¹`.
+  by_cases hz : (prodContinuousLinearEquiv 2 ℝ E E').symm z ∈
+    (scalarDensityChart (I.prodWithLp J) α).target
+  · rw [scalarDensityChart_prodWithLp_symm_apply α hz, hfg, prodContinuousLinearEquiv_symm_apply,
+      toLp_fst, toLp_snd]
+  · rw [show φ ((prodContinuousLinearEquiv 2 ℝ E E').symm z) = 0 from φ.zero_on_compl hz,
+      mul_zero, mul_zero]
 
 end BundleDistribution
 
