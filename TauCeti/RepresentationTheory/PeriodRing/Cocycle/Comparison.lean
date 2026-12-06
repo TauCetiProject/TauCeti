@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.PeriodRing.Cocycle
+public import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.LinearMap
 import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
@@ -19,19 +19,19 @@ Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of 
 * **Change of period ring**: `G`-equivariant `F`-algebra maps transfer `periodCocycles`, so two
   period rings with maps in both directions—or an injective `ι : B₀ →ₐ[F] B` whose range contains
   a `G`-equivariant endomorphism `φ : B →ₐ[F] B`—yield the same submodule of trivialized cocycles.
-* **Commuting actions**: any `DistribSMul R V` commuting with `F` and `G` commutes with
-  `ρ.coboundary` and preserves `ρ.periodCocycles B`.
+* **Commuting actions**: any `DistribSMul R V` commuting with `F` and `G` preserves
+  `ρ.periodCocycles B`.
 * **Group cohomology and dimension**: `c ∈ ρ.periodCocycles B` iff `1 ⊗ c` lies in
   `groupCohomology.coboundaries₁ (Rep.of (ρ.periodRepresentation B))`, `ρ.periodCocycles B`
-  lies in `cocycles₁` for nontrivial `B` over a field, contains `LinearMap.range ρ.coboundary`,
-  and satisfies `dim_F (ρ.periodCocycles B) + dim_F ρ.invariants = dim_F V + dim_F (Z_B / B¹)`.
+  lies in `cocycles₁` for nontrivial `B` over a field, and
+  `dim_F (ρ.periodCocycles B) + dim_F ρ.invariants = dim_F V + dim_F (Z_B / B¹)`.
 
 ## Provenance
 
 Original formalization in Tau Ceti's `Representation.periodCocycles` and `groupCohomology`
-framework; complements `TauCeti.RepresentationTheory.PeriodRing.Cocycle` (adapted from `grh-lean`
-at `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC,
-`src/Lib/PadicHodge/BlochKato.lean`).
+framework; complements `TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic` (adapted from
+`grh-lean` at `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic,
+PBC, `src/Lib/PadicHodge/BlochKato.lean`).
 
 ## References
 
@@ -49,14 +49,14 @@ namespace Representation
 
 section CommRing
 
-variable {F G B B' V : Type*} [CommRing F] [Monoid G]
+variable {F G B V : Type*} [CommRing F] [Monoid G]
   [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [AddCommGroup V] [Module F V]
 
 /-- A `G`-equivariant `F`-algebra homomorphism `φ : B →ₐ[F] B'` maps `B`-trivialized cocycles
 into `B'`-trivialized cocycles. -/
-theorem periodCocycles_le_of_algHom [CommRing B'] [Algebra F B'] [MulSemiringAction G B']
-    [SMulCommClass G F B'] (ρ : Representation F G V) (φ : B →ₐ[F] B')
+theorem periodCocycles_le_of_algHom {B' : Type*} [CommRing B'] [Algebra F B']
+    [MulSemiringAction G B'] [SMulCommClass G F B'] (ρ : Representation F G V) (φ : B →ₐ[F] B')
     (hφ : ∀ (g : G) (b : B), φ (g • b) = g • φ b) :
     ρ.periodCocycles B ≤ ρ.periodCocycles B' := by
   intro c hc
@@ -68,8 +68,8 @@ theorem periodCocycles_le_of_algHom [CommRing B'] [Algebra F B'] [MulSemiringAct
 
 /-- Two period rings linked by `G`-equivariant `F`-algebra homomorphisms in both directions
 have the same submodule of trivialized cocycles. -/
-theorem periodCocycles_eq_of_algHom [CommRing B'] [Algebra F B'] [MulSemiringAction G B']
-    [SMulCommClass G F B'] (ρ : Representation F G V)
+theorem periodCocycles_eq_of_algHom {B' : Type*} [CommRing B'] [Algebra F B']
+    [MulSemiringAction G B'] [SMulCommClass G F B'] (ρ : Representation F G V)
     (φ : B →ₐ[F] B') (hφ : ∀ (g : G) (b : B), φ (g • b) = g • φ b)
     (ψ : B' →ₐ[F] B) (hψ : ∀ (g : G) (b' : B'), ψ (g • b') = g • ψ b') :
     ρ.periodCocycles B = ρ.periodCocycles B' :=
@@ -79,30 +79,23 @@ theorem periodCocycles_eq_of_algHom [CommRing B'] [Algebra F B'] [MulSemiringAct
 `φ : B →ₐ[F] B` is a `G`-equivariant `F`-algebra endomorphism with `Set.range φ ⊆ Set.range ι`
 (for example, Frobenius on `B_max` factoring through `B_cris ↪ B_max`), then
 `ρ.periodCocycles B₀ = ρ.periodCocycles B`. -/
-theorem periodCocycles_eq_of_algHom_range_le {B₀ : Type*} [CommRing B₀] [Algebra F B₀]
+theorem periodCocycles_eq_of_range_subset {B₀ : Type*} [CommRing B₀] [Algebra F B₀]
     [MulSemiringAction G B₀] [SMulCommClass G F B₀] (ρ : Representation F G V)
     (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
     (hι : ∀ (g : G) (b₀ : B₀), ι (g • b₀) = g • ι b₀)
     (φ : B →ₐ[F] B) (hφ : ∀ (g : G) (b : B), φ (g • b) = g • φ b)
     (hrange : Set.range φ ⊆ Set.range ι) :
     ρ.periodCocycles B₀ = ρ.periodCocycles B := by
-  have hspec (b : B) : ι (hrange ⟨b, rfl⟩).choose = φ b := (hrange ⟨b, rfl⟩).choose_spec
   let ψ : B →ₐ[F] B₀ :=
-    { toFun := fun b ↦ (hrange ⟨b, rfl⟩).choose
-      map_one' := hι_inj (by rw [hspec, map_one, map_one])
-      map_mul' := fun a b ↦ hι_inj (by rw [hspec, map_mul, map_mul, hspec, hspec])
-      map_zero' := hι_inj (by rw [hspec, map_zero, map_zero])
-      map_add' := fun a b ↦ hι_inj (by rw [hspec, map_add, map_add, hspec, hspec])
-      commutes' := fun r ↦ hι_inj (by rw [hspec, AlgHom.commutes, AlgHom.commutes]) }
-  have hψ (g : G) (b : B) : ψ (g • b) = g • ψ b := hι_inj <| by
-    rw [hι]; exact (hspec (g • b)).trans ((hφ g b).trans (congrArg (g • ·) (hspec b).symm))
+    ((AlgEquiv.ofInjective ι hι_inj).symm : ι.range →ₐ[F] B₀).comp
+      (φ.codRestrict ι.range fun b ↦ hrange ⟨b, rfl⟩)
+  have hιψ (b : B) : ι (ψ b) = φ b := by
+    have h := congrArg Subtype.val <| (AlgEquiv.ofInjective ι hι_inj).apply_symm_apply
+      (φ.codRestrict ι.range (fun b ↦ hrange ⟨b, rfl⟩) b)
+    exact (AlgEquiv.ofInjective_apply (f := ι) hι_inj _).symm.trans h
+  have hψ (g : G) (b : B) : ψ (g • b) = g • ψ b :=
+    hι_inj (by rw [hι, hιψ, hιψ, hφ])
   exact periodCocycles_eq_of_algHom ρ ι hι ψ hψ
-
-/-- Coboundaries commute with any scalar action on `V` that commutes with `ρ`. -/
-theorem coboundary_smul {R : Type*} [DistribSMul R V] (ρ : Representation F G V) (r : R) (v : V)
-    (hr : ∀ g : G, ρ g (r • v) = r • ρ g v) :
-    ρ.coboundary (r • v) = r • ρ.coboundary v :=
-  funext fun g ↦ by simp [hr g, smul_sub]
 
 /-- Any scalar action on `V` commuting with `F` and `G` preserves `ρ.periodCocycles B`. -/
 theorem smul_mem_periodCocycles {R : Type*} [DistribSMul R V] [SMulCommClass F R V]
@@ -112,12 +105,6 @@ theorem smul_mem_periodCocycles {R : Type*} [DistribSMul R V] [SMulCommClass F R
   comp_mem_periodCocycles hc
     { toFun := (r • ·), map_add' := smul_add r, map_smul' := fun _ _ ↦ by simp [smul_comm] }
     fun g v ↦ (hr g v).symm
-
-/-- Every coboundary of `ρ` is a `B`-trivialized cocycle. -/
-theorem range_coboundary_le_periodCocycles (B : Type*) [CommRing B] [Algebra F B]
-    [MulSemiringAction G B] [SMulCommClass G F B] (ρ : Representation F G V) :
-    LinearMap.range ρ.coboundary ≤ ρ.periodCocycles B :=
-  fun _ ⟨v, hv⟩ ↦ hv ▸ ρ.coboundary_mem_periodCocycles v
 
 end CommRing
 

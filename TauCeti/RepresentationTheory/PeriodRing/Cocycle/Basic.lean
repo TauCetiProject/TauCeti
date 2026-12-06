@@ -92,6 +92,12 @@ theorem coboundary_mem_periodCocycles (ρ : Representation F G V) (v : V) :
     ρ.coboundary v ∈ ρ.periodCocycles B :=
   ⟨(1 : B) ⊗ₜ[F] v, fun g ↦ by simp [coboundary_apply, tmul_sub]⟩
 
+/-- The range of `ρ.coboundary` is contained in `ρ.periodCocycles B`. -/
+theorem range_coboundary_le_periodCocycles (B : Type*) [CommRing B] [Algebra F B]
+    [MulSemiringAction G B] [SMulCommClass G F B] (ρ : Representation F G V) :
+    LinearMap.range ρ.coboundary ≤ ρ.periodCocycles B :=
+  fun _ ⟨v, hv⟩ ↦ hv ▸ ρ.coboundary_mem_periodCocycles v
+
 /-- Functoriality of `periodCocycles`: a `G`-equivariant linear map `f : V →ₗ[F] W` sends
 `B`-trivialized cocycles of `ρ` to `B`-trivialized cocycles of `σ`. -/
 theorem comp_mem_periodCocycles {W : Type*} [AddCommGroup W] [Module F W]
