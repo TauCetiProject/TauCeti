@@ -69,7 +69,8 @@ equivariant cohomology, are approached.
 ## Main definitions
 
 * `TauCeti.ComplexProjectiveSpace.torusModelRightAction`: the right action `x · t = t • x` of the
-  torus on `(S²ⁿ⁺¹)^ι`, a scoped instance.
+  torus on `(S²ⁿ⁺¹)^ι`, a scoped instance, continuous by
+  `TauCeti.ComplexProjectiveSpace.torusModelContinuousSMul`.
 * `TauCeti.ComplexProjectiveSpace.torusModelProj ι n`: the projection `ETₙ → (CPⁿ)^ι`.
 * `TauCeti.ComplexProjectiveSpace.torusModelSection k`: the local section of unit vectors with real
   positive coordinates `k i`, the Hopf section `hopfSection (k i)` in every factor.
@@ -131,6 +132,11 @@ theorem torusModelRightAction_op_smul (t : ι → sphere (0 : ℂ) 1) (x : ET ι
   (rfl)
 
 variable (ι n) in
+/-- The right action of the torus on the finite torus model `(S²ⁿ⁺¹)^ι` is continuous. -/
+scoped instance torusModelContinuousSMul : ContinuousSMul (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ (ET ι n) :=
+  MulAction.continuousSMul_compHom continuous_unop
+
+variable (ι n) in
 /-- The **projection of the finite torus model** `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`: the product of Hopf
 fibrations. -/
 def torusModelProj : ET ι n → ι → ComplexProjectiveSpace n :=
@@ -161,7 +167,7 @@ theorem torusModelProj_eq_torusModelProj_iff (x y : ET ι n) :
   · have hi (i : ι) : ∃ c : sphere (0 : ℂ) 1, c • x i = y i :=
       (mk_eq_mk_iff n _ _).1 (congrFun h i).symm
     choose c hc using hi
-    exact ⟨c, funext hc⟩
+    exact ⟨c, by rw [torusModelRightAction_op_smul]; exact funext hc⟩
   · rintro ⟨t, rfl⟩
     exact (torusModelProj_op_smul t x).symm
 
