@@ -23,7 +23,7 @@ of `T`. The finite torus model `ETₙ = (S²ⁿ⁺¹)^ι → BTₙ = (CPⁿ)^ι`
 with fibre `M` is the `n`-th finite **Borel construction** of `M`
 (`TauCeti.ComplexProjectiveSpace.TorusBorel ι n M`). Its points are the classes `[x, v]` of pairs
 `x ∈ (S²ⁿ⁺¹)^ι`, `v ∈ M` (`TauCeti.ComplexProjectiveSpace.torusBorelMk`), with
-`[x · t, v] = [x, t • v]` for the right action `x · t = t⁻¹ • x` of the torus on the model
+`[x · t, v] = [x, t • v]` for the right action `x · t = t • x` of the torus on the model
 (`TauCeti.ComplexProjectiveSpace.torusBorelMk_op_smul`). Two pairs have the same class exactly when
 they lie in one orbit of this diagonal action
 (`TauCeti.ComplexProjectiveSpace.torusBorelMk_eq_torusBorelMk_iff`), and `(x, v) ↦ [x, v]` is an
@@ -84,9 +84,8 @@ open Bundle Metric MulOpposite Set Topology TauCeti.AssociatedBundle
 
 namespace TauCeti.ComplexProjectiveSpace
 
-/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model, with the right action of the torus. -/
-local notation "ET" ι:max n:max => LeftToRightAction (ι → sphere (0 : ℂ) 1)
-  (ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
+/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model. -/
+local notation "ET" ι:max n:max => ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1
 
 variable (ι : Type*) [Finite ι] (n : ℕ) (M : Type*) [TopologicalSpace M]
   [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M]
@@ -121,7 +120,7 @@ theorem torusBorelMk_proj (x : ET ι n) (v : M) :
     (torusBorelMk x v).proj = torusModelProj ι n x :=
   (rfl)
 
-/-- **Invariance under the diagonal action.** For the right action `x · t = t⁻¹ • x` of
+/-- **Invariance under the diagonal action.** For the right action `x · t = t • x` of
 the torus on the finite torus model, `[x · t, v] = [x, t • v]`. -/
 @[simp]
 theorem torusBorelMk_op_smul (t : ι → sphere (0 : ℂ) 1) (x : ET ι n) (v : M) :
