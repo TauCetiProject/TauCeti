@@ -78,10 +78,11 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   directions of the level form are the orbit directions of `G_c`.
 * `mpullback_coe_apply_eq_zero_of_mem_orbitTangent`: the level form vanishes on the orbit
   directions of `G_c`, with no nondegeneracy assumption.
-* `mpullback_smul_mpullback_coe_levelSubMulAction`: the level form is invariant under `G_c`.
-* `mpullback_mpullback_apply_eq_of_smul_eq`: a transition `φ` between maps into the level, with
-  `γ v • s₁ v = s₂ (φ v)` for a map `γ` to `G_c`, pulls the level form along `s₂` back to the level
-  form along `s₁`.
+* `mpullback_smul_mpullback_coe_levelSubMulAction`: when `G` preserves `σ`, the level form is
+  invariant under `G_c`.
+* `mpullback_mpullback_apply_eq_of_smul_eq`: when `G` preserves `σ`, a transition `φ` between maps
+  into the level, with `γ v • s₁ v = s₂ (φ v)` for a map `γ` to `G_c`, pulls the level form along
+  `s₂` back to the level form along `s₁`.
 * `ker_mfderiv_quotientMk_levelSubMulAction`: the vertical directions of the orbit projection.
 * `contMDiffSMul_orbitRelQuotient`, `contMDiffConstSMul_orbitRelQuotient`: a smooth action on the
   level commuting with `G_c`, or an action by smooth maps commuting with it, descends to one on the
