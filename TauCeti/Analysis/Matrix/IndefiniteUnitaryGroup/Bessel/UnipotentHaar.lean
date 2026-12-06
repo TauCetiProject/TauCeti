@@ -13,7 +13,6 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.Prod
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 public import TauCeti.Topology.Bases
-public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
