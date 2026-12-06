@@ -29,15 +29,15 @@ cell-like (Pardon, Example 6.1.4).
   `ι = Fin (m + 1)` this is the product of the half-line with `ℝ≥0^m`, splitting off the first
   coordinate, and products of manifolds with boundary are manifolds with boundary, their corners
   being smoothed into half-spaces (`TauCeti.IsManifoldBoundaryPair.prod`).
-* **The stratification.** The stratum of a point `x` is its support, the set `{i | 0 < x i}` of its
-  positive coordinates (`TauCeti.orthantStratum`), ordered by inclusion. The closed stratum of `s`
-  is the face `{x | x i = 0 for i ∉ s}` (`TauCeti.preimage_orthantStratum_Iic`), and the stratum of
-  `x` lies strictly below `s` exactly when `x` lies on the face of `s` with a vanishing coordinate
-  in `s` (`TauCeti.preimage_orthantStratum_Iio`).
+* **The stratification.** The stratum of a point `x` is its support `Function.support x`, the set
+  `{i | 0 < x i}` of its positive coordinates, ordered by inclusion. The closed stratum of `s` is
+  the face `{x | x i = 0 for i ∉ s}` (`TauCeti.preimage_support_Iic`), and the support of `x` lies
+  strictly in `s` exactly when `x` lies on the face of `s` with a vanishing coordinate in `s`
+  (`TauCeti.preimage_support_Iio`).
 * **Cell-likeness.** For finite `ι` the stratification is cell-like for the dimension `s ↦ #s`
-  (`TauCeti.isCellLike_orthantStratum`): splitting the coordinates into those in `s` and the others
-  identifies the face of `s` with `ℝ≥0^s × {0}`, and its points with a vanishing coordinate in `s`
-  with the boundary of `ℝ≥0^s` times `{0}`.
+  (`TauCeti.isCellLike_support_pi_nnreal`): splitting the coordinates into those in `s` and the
+  others identifies the face of `s` with `ℝ≥0^s × {0}`, and its points with a vanishing coordinate
+  in `s` with the boundary of `ℝ≥0^s` times `{0}`.
 
 ## References
 
@@ -101,30 +101,20 @@ theorem isManifoldBoundaryPair_univ_pi_nnreal (κ : Type*) [Finite κ] :
 
 /-! ### The face stratification -/
 
-variable {ι : Type*}
+variable {ι M : Type*}
 
-/-- The **corner stratum** of a point `x` of the orthant `ι → ℝ≥0`: its support
-`Function.support x = {i | 0 < x i}`, the set of its positive coordinates. Its closed stratum
-`x ↦ orthantStratum x ⊆ s` is the face of `s`, the set of points whose coordinates vanish off `s`
-(`TauCeti.preimage_orthantStratum_Iic`), and `x` lies in the relative interior of the face of
-`orthantStratum x`. -/
-def orthantStratum (x : ι → ℝ≥0) : Set ι :=
-  Function.support x
-
-@[simp]
-theorem mem_orthantStratum {x : ι → ℝ≥0} {i : ι} : i ∈ orthantStratum x ↔ 0 < x i :=
-  Function.mem_support.trans pos_iff_ne_zero.symm
-
-/-- The closed stratum of `s` is the face of `s`: the points whose coordinates vanish off `s`. -/
-theorem preimage_orthantStratum_Iic (s : Set ι) :
-    orthantStratum ⁻¹' Iic s = {x | ∀ i ∉ s, x i = 0} := by
+/-- The points whose support lies in `s` form the face of `s`: the points whose coordinates
+vanish off `s`. -/
+theorem preimage_support_Iic [Zero M] (s : Set ι) :
+    (Function.support : (ι → M) → Set ι) ⁻¹' Iic s = {x | ∀ i ∉ s, x i = 0} := by
   ext x
   exact Function.support_subset_iff'
 
-/-- The open-boundary stratum of `s` is the part of the face of `s` with a vanishing coordinate in
-`s`. -/
-theorem preimage_orthantStratum_Iio (s : Set ι) :
-    orthantStratum ⁻¹' Iio s = {x | (∀ i ∉ s, x i = 0) ∧ ∃ i ∈ s, x i = 0} := by
+/-- The points whose support lies strictly in `s` form the part of the face of `s` with a vanishing
+coordinate in `s`. -/
+theorem preimage_support_Iio [Zero M] (s : Set ι) :
+    (Function.support : (ι → M) → Set ι) ⁻¹' Iio s =
+      {x | (∀ i ∉ s, x i = 0) ∧ ∃ i ∈ s, x i = 0} := by
   ext x
   simp [lt_iff_le_not_ge, subset_def, not_imp_comm]
 
@@ -132,16 +122,16 @@ theorem preimage_orthantStratum_Iio (s : Set ι) :
 type `ι`, the stratification of the orthant `ι → ℝ≥0` by its sets of positive coordinates, ordered
 by inclusion, is cell-like for the dimension `s ↦ #s`: the face of `s` is a topological manifold of
 dimension `#s` whose boundary is the union of the faces of the proper subsets of `s`. -/
-theorem isCellLike_orthantStratum [Finite ι] :
-    IsCellLike (orthantStratum (ι := ι)) fun s ↦ (s.ncard : ℤ) := by
+theorem isCellLike_support_pi_nnreal [Finite ι] :
+    IsCellLike (Function.support : (ι → ℝ≥0) → Set ι) fun s ↦ (s.ncard : ℤ) := by
   refine isCellLike_iff.2 ⟨isStratification_iff.2 fun s ↦ ?_, isCellLikeOn_iff.2 fun s ↦ ?_⟩
   · have hface : {x : ι → ℝ≥0 | ∀ i ∉ s, x i = 0} = ⋂ i ∈ sᶜ, {x | x i = 0} := by
       ext
       simp
-    rw [preimage_orthantStratum_Iic, hface]
+    rw [preimage_support_Iic, hface]
     exact isClosed_biInter fun i _ ↦ isClosed_eq (continuous_apply i) continuous_const
   · classical
-    rw [univ_inter, univ_inter, preimage_orthantStratum_Iic, preimage_orthantStratum_Iio]
+    rw [univ_inter, univ_inter, preimage_support_Iic, preimage_support_Iio]
     -- Splitting the coordinates into those in `s` and the others identifies the face of `s` with
     -- `ℝ≥0^s × {0}`.
     let φ := Homeomorph.piEquivPiSubtypeProd (· ∈ s) fun _ : ι ↦ ℝ≥0
