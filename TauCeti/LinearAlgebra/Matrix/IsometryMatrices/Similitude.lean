@@ -22,7 +22,8 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 For a square matrix `A` over a commutative ring `R`, the similitudes of the bilinear form with
 Gram matrix `A` are the pairs `(g, c)` of an invertible matrix and a unit with `gᵀ A g = c A`; they
 form the group `Matrix.similitudeGroupOf R (RingHom.id R) A`, whose multiplier has kernel the
-isometries `Matrix.isometryMatrices A`. Their image `Matrix.projSimilitudeGroup A` in
+invertible matrices preserving `A`; when the determinant of `A` is regular these are all of
+`Matrix.isometryMatrices A`. Their image `Matrix.projSimilitudeGroup A` in
 `PGL(n, R)` is the stabilizer of `A` up to unit scalars. When `A` is symmetric and `2` is
 invertible, so that `A` is determined by the quadratic form `xᵀ A x`, this is the stabilizer of
 the quadric `xᵀ A x = 0` as a point of the projective space of quadrics. Congruence `A ↦ Pᵀ A P`
@@ -65,8 +66,7 @@ the surface is induced by `PGL₄(𝔽_q)` is not proved here.
   similitude group by the class of `P⁻¹`.
 * `Matrix.natCard_projSimilitudeGroup_mul_natCard_units`: for `A ≠ 0` over a field,
   `#PGO(A) · #Kˣ = #GO(A)`.
-* `Matrix.natCard_projSimilitudeGroup_reindex`: over a finite field, the order does not depend on
-  the indexing.
+* `Matrix.natCard_projSimilitudeGroup_reindex`: the order does not depend on the indexing.
 * `Matrix.mem_similitudeGroupOf_fromBlocks_zero_iff`: the similitudes of a degenerate form
   `fromBlocks A 0 0 0` are the block lower triangular matrices with a similitude of `A` in the
   upper left corner.
@@ -178,6 +178,23 @@ theorem natCard_projSimilitudeGroup_transpose_mul_mul (P : GL n R) (A : Matrix n
       Nat.card (projSimilitudeGroup A) := by
   rw [projSimilitudeGroup_transpose_mul_mul]
   exact Nat.card_congr (Subgroup.equivSMul _ _).toEquiv.symm
+
+/-- The order of the projective similitude group does not depend on the indexing: the
+isomorphism `PGL(n, R) ≃* PGL(m, R)` induced by reindexing along `e` carries the stabilizer of `A`
+onto that of `reindex e e A`. -/
+theorem natCard_projSimilitudeGroup_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (A : Matrix n n R) :
+    Nat.card (projSimilitudeGroup (reindex e e A)) = Nat.card (projSimilitudeGroup A) := by
+  let φ : PGL(n, R) ≃* PGL(m, R) := QuotientGroup.congr _ _
+    (GeneralLinearGroup.reindex R e) (Subgroup.map_center_eq _)
+  refine (Nat.card_congr (φ.toEquiv.subtypeEquiv fun x ↦ ?_)).symm
+  obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+  change _ ↔ ProjGenLinGroup.mk (GeneralLinearGroup.reindex R e g) ∈ _
+  simp only [mk_mem_projSimilitudeGroup_iff]
+  refine exists_congr fun c ↦ ?_
+  rw [← (reindex e e).apply_eq_iff_eq]
+  simp [GeneralLinearGroup.reindex, reindex_apply, submatrix_mul_equiv, transpose_submatrix,
+    submatrix_smul]
 
 end CommRing
 
@@ -408,17 +425,6 @@ theorem two_mul_natCard_projSimilitudeGroup_of_odd (hF : ringChar F ≠ 2) (hdet
   rw [mul_natCard_projSimilitudeGroup_eq_iff (ne_zero_of_det_ne_zero hdet),
     two_mul_natCard_similitudeGroupOf_of_odd hF hdet hn, mul_comm]
 
-/-- Over a finite field, the order of the projective similitude group of a nonzero matrix does
-not depend on the indexing. -/
-theorem natCard_projSimilitudeGroup_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
-    (hA : A ≠ 0) :
-    Nat.card (projSimilitudeGroup (reindex e e A)) = Nat.card (projSimilitudeGroup A) := by
-  have hA' : reindex e e A ≠ 0 := fun h ↦
-    hA ((reindex e e).injective (by rw [h]; simp))
-  rw [← one_mul (Nat.card (projSimilitudeGroup (reindex e e A))),
-    mul_natCard_projSimilitudeGroup_eq_iff hA', one_mul, natCard_similitudeGroupOf_reindex,
-    ← Nat.card_units, natCard_projSimilitudeGroup_mul_natCard_units hA]
-
 end FiniteField
 
 /-! ### Quadric surfaces in `ℙ³`
@@ -553,11 +559,9 @@ theorem natCard_projSimilitudeGroup_of_card_eq_four_of_rank_eq_three (hF : ringC
     rw [det_diagonal]
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ hdi i
   have : Nonempty {i // i ≠ i₀} := Fintype.card_pos_iff.mp (by omega)
-  have hd0 : diagonal d ≠ 0 := fun h ↦ fromBlocks_zero_ne_zero_of_det_ne_zero hdet
-    (by rw [← hreindex, h]; simp)
   -- Congruence by `P` and reindexing along `e` do not change the order of the stabilizer.
   have h := natCard_projSimilitudeGroup_transpose_mul_mul hP.unit A
-  rw [IsUnit.unit_spec, hPAP, ← natCard_projSimilitudeGroup_reindex e hd0, hreindex] at h
+  rw [IsUnit.unit_spec, hPAP, ← natCard_projSimilitudeGroup_reindex e, hreindex] at h
   rw [← h]
   exact natCard_projSimilitudeGroup_fromBlocks_zero_of_card_eq_three hF (isSymm_diagonal _) hdet
     hcard
