@@ -202,7 +202,7 @@ theorem monotone_ite_lt_one_units {m : Type*} [LinearOrder m] {ϖ : Rˣ} (hϖ : 
 
 /-- Equivalent valuations induce the same monotonicity predicate on families of ring elements. -/
 theorem IsEquiv.monotone_iff {R Γ₀ Γ₀' m : Type*} [Ring R]
-    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀'] [Preorder m]
+    [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀'] [Preorder m]
     {v₁ : Valuation R Γ₀} {v₂ : Valuation R Γ₀'} (h : v₁.IsEquiv v₂) (f : m → R) :
     (Monotone fun i ↦ v₁ (f i)) ↔ Monotone fun i ↦ v₂ (f i) :=
   ⟨fun hf _ _ hij ↦ h.le_iff_le.mp (hf hij), fun hf _ _ hij ↦ h.le_iff_le.mpr (hf hij)⟩

@@ -180,8 +180,10 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_valuation_eq
     have hmem :
         TauCeti.transvectionUnit hab.ne ((((t a)⁻¹ : Kˣ) : K) * (r : K) * (t b : K)) ∈ I₁ :=
       TauCeti.transvectionUnit_mem_map_iwahoriOne hab.ne (.inr ⟨heq.le_one_iff_le_one.mp (by
-        rw [map_mul, map_mul, Units.val_inv_eq_inv_val, map_inv₀, hval_eq,
-          mul_right_comm, inv_mul_cancel₀ (by simp), one_mul]; exact r.prop), hab.lt⟩)
+        calc Valued.v ((((t a)⁻¹ : Kˣ) : K) * (r : K) * (t b : K))
+            = (Valued.v (t b : K))⁻¹ * Valued.v (r : K) * Valued.v (t b : K) := by simp [hval_eq]
+          _ = Valued.v (r : K) := by rw [mul_right_comm, inv_mul_cancel₀ (by simp), one_mul]
+          _ ≤ 1 := r.prop), hab.lt⟩)
     have hfix : ρ (TauCeti.transvectionUnit hab.ne (r : K)) (ρ (TauCeti.diagGL t) z) =
         ρ (TauCeti.diagGL t) z :=
       apply_transvectionUnit_diagGL_of_mem_invariants hab.ne hz hmem
@@ -202,6 +204,14 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_valuation_eq
 end EqualValuation
 
 section DiscreteValuation
+
+/-- For a uniformizer `ϖ : Kˣ` (`Valued.v (ϖ : K) = exp (-1)`), the step cocharacter
+`fun i ↦ if i < b then ϖ else 1` has monotone valuation. -/
+theorem monotone_valuation_step {K m : Type*} [Field K]
+    [Valued K (WithZero (Multiplicative ℤ))] [LinearOrder m] {ϖ : Kˣ}
+    (hϖ : Valued.v (ϖ : K) = exp (-1)) (b : m) :
+    Monotone fun i : m ↦ Valued.v (((if i < b then ϖ else 1 : Kˣ)) : K) :=
+  (Valued.v (R := K)).monotone_ite_lt_one_units (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
 
 /-- For two units `x y : Kˣ` with `v x ≤ v y` in a `ℤᵐ⁰`-valued field, vanishing of the log-gap
 `(v (y / x)).log.toNat` forces `v x = v y`. -/
@@ -294,7 +304,7 @@ theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_st
   have hmon : ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ (TauCeti.diagGL w) z)) =
       ξ' (w ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
     refine hℓ.map_apply_permutationGL_swap_diagGL hξ hab
-      ((Valued.v (R := K)).monotone_ite_lt_one_units hϖ_lt.le b) (fun x hx ↦ ?_) hz
+      (monotone_valuation_step hϖ b) (fun x hx ↦ ?_) hz
     simp only [lt_irrefl, ↓reduceIte, hab.lt, Units.val_one, map_one, mul_one, hϖ]
     exact TauCeti.lt_one_iff_le_exp_neg_one.mp hx
   rw [uOperator_apply, hquad, hmon]
@@ -322,8 +332,7 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
   intro w
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) :=
-    (Valued.v (R := K)).monotone_ite_lt_one_units (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
+  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := monotone_valuation_step hϖ b
   have hl_Uw : ℓ (ρ (TauCeti.diagGL w) z) = 0 := by
     have hw_mem : TauCeti.diagGL w ∈ 𝒪.valuation.dominantDiagSubmonoid m :=
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
@@ -344,12 +353,14 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
           (TauCeti.iwahori m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K)) :=
         ⟨TauCeti.diagGL d, TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup d, hd_eq⟩
       rw [hℓ.map_apply_of_mem_map_iwahori hmem (d := d) (fun i ↦ by simp [d]), hl_Uw, smul_zero]
+  have hcancel : ∀ x : W, δ ϖ • (Nat.card (IsLocalRing.ResidueField 𝒪) • x) = x := fun x ↦ by
+    rw [← Nat.cast_smul_eq_nsmul R, smul_smul, mul_comm, hδ_unif, one_smul]
   have hmul := congrArg (δ ϖ • ·) (by simpa only [smul_zero, add_zero] using hquad)
-  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, mul_comm (δ ϖ), hδ_unif, one_smul,
-    smul_smul, mul_comm (δ ϖ)] at hmul
+  rw [hcancel] at hmul
   have hsw : ξ_swap w = ξ' (w ∘ Equiv.swap a b) * δ ϖ := by
     simpa only [w, hab.lt, lt_irrefl, ↓reduceIte, div_one] using hswap w
-  rwa [← hsw] at hmul
+  rw [hsw, mul_comm, mul_smul]
+  exact hmul
 
 /-- On `V^{I₁} ∩ ker ℓ`, `ℓ ∘ ρ (permutationGL (Equiv.swap a b))` is an eigenfunctional of `U_t`
 for every dominant `t : m → Kˣ`, with eigenvalue `ξ_swap t = ξ' (t ∘ swap a b) * δ (t a / t b)`. -/
@@ -374,9 +385,7 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
       ξ_swap t • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
   have hhw : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (w i : K) :=
-    (monotone_valued_iff_valuationSubring w).mp
-      ((Valued.v (R := K)).monotone_ite_lt_one_units
-        (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b)
+    (monotone_valued_iff_valuationSubring w).mp (monotone_valuation_step hϖ b)
   induction hgap : (Valued.v ((t b / t a : Kˣ) : K)).log.toNat generalizing t z with
   | zero =>
     have hval_eq := valuation_eq_of_le_of_log_div_toNat_eq_zero (ht hab.le) hgap
