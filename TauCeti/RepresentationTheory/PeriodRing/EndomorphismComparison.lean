@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.Dimension.LinearMap
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Period comparison and invariant bijectivity via a range-factoring endomorphism
@@ -116,23 +114,13 @@ is finite-dimensional over `E₀`, then `periodInvariantsMap` is bijective. -/
 theorem periodInvariantsMap_bijective_of_algHom_semilinear (ψ : B →ₐ[F] B₀)
     (hψ_inj : Function.Injective ψ) (hψ : ∀ (g : G) (b : B), g • ψ b = ψ (g • b))
     (hψσ : ∀ e : E₀, ψ (algebraMap E₀ B e) = algebraMap E₀ B₀ (σ e)) :
-    Function.Bijective (periodInvariantsMap ρ ι hι E₀ E₀ hιE) := by
-  let g : ρ.periodInvariants B E₀ →ₛₗ[σ.toRingHom] ρ.periodInvariants B₀ E₀ :=
-    { toFun := fun x ↦ ⟨ψ.toLinearMap.rTensor V x.val,
-        rTensor_mem_periodInvariants ρ ψ hψ E₀ E₀ x.prop⟩
-      map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
-      map_smul' := fun e x ↦ Subtype.ext <| by
-        simp only [Submodule.coe_smul_of_tower, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
-        rw [← algebraMap_smul B e, ← algebraMap_smul B₀ (σ e),
-          AlgHom.rTensor_toLinearMap_apply_smul, hψσ] }
-  have hf_inj : Function.Injective (periodInvariantsMap ρ ι hι E₀ E₀ hιE) := fun _ _ h ↦
-    Subtype.ext <| Module.Flat.rTensor_preserves_injective_linearMap ι.toLinearMap hι_inj <| by
-      simpa only [coe_periodInvariantsMap] using congrArg Subtype.val h
-  have hg_inj : Function.Injective g := fun _ _ h ↦
-    Subtype.ext <| Module.Flat.rTensor_preserves_injective_linearMap ψ.toLinearMap hψ_inj
-      (congrArg Subtype.val h)
-  exact LinearMap.bijective_of_injective_of_injectiveₛ
-    (M := ρ.periodInvariants B₀ E₀) (N := ρ.periodInvariants B E₀) σ _ hf_inj g hg_inj
+    Function.Bijective (periodInvariantsMap ρ ι hι E₀ E₀ (RingHom.id E₀) hιE) :=
+  LinearMap.bijective_of_injective_of_injectiveₛ
+    (M := ρ.periodInvariants B₀ E₀) (N := ρ.periodInvariants B E₀) σ
+    (periodInvariantsMap ρ ι hι E₀ E₀ (RingHom.id E₀) hιE)
+    (periodInvariantsMap_injective ρ ι hι (RingHom.id E₀) hιE hι_inj)
+    (periodInvariantsMap ρ ψ hψ E₀ E₀ σ.toRingHom hψσ)
+    (periodInvariantsMap_injective ρ ψ hψ σ.toRingHom hψσ hψ_inj)
 
 /-- Range-factoring form of `periodInvariantsMap_bijective_of_algHom_semilinear`: an injective
 `G`-equivariant `σ`-semilinear endomorphism `φ : B →ₐ[F] B` with `Set.range φ ⊆ Set.range ι`
@@ -141,7 +129,7 @@ theorem periodInvariantsMap_bijective_of_range_subset (φ : B →ₐ[F] B)
     (hφ_inj : Function.Injective φ) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
     (hφσ : ∀ e : E₀, φ (algebraMap E₀ B e) = algebraMap E₀ B (σ e))
     (hrange : Set.range φ ⊆ Set.range ι) :
-    Function.Bijective (periodInvariantsMap ρ ι hι E₀ E₀ hιE) := by
+    Function.Bijective (periodInvariantsMap ρ ι hι E₀ E₀ (RingHom.id E₀) hιE) := by
   obtain ⟨ψ, hιψ, hψ⟩ := exists_algHom_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
   exact periodInvariantsMap_bijective_of_algHom_semilinear E₀ ρ ι hι_inj hι hιE σ ψ
     (fun _ _ h ↦ hφ_inj (by rw [← hιψ, ← hιψ, h])) hψ
@@ -155,7 +143,7 @@ noncomputable def periodInvariantsEquivOfRangeSubset (φ : B →ₐ[F] B)
     (hφσ : ∀ e : E₀, φ (algebraMap E₀ B e) = algebraMap E₀ B (σ e))
     (hrange : Set.range φ ⊆ Set.range ι) :
     ρ.periodInvariants B₀ E₀ ≃ₗ[E₀] ρ.periodInvariants B E₀ :=
-  LinearEquiv.ofBijective (periodInvariantsMap ρ ι hι E₀ E₀ hιE)
+  LinearEquiv.ofBijective (periodInvariantsMap ρ ι hι E₀ E₀ (RingHom.id E₀) hιE)
     (periodInvariantsMap_bijective_of_range_subset E₀ ρ ι hι_inj hι hιE σ φ hφ_inj hφ hφσ hrange)
 
 /-- Underlying value of `periodInvariantsEquivOfRangeSubset`. -/
@@ -166,7 +154,7 @@ theorem coe_periodInvariantsEquivOfRangeSubset (φ : B →ₐ[F] B)
     (hrange : Set.range φ ⊆ Set.range ι) (x : ρ.periodInvariants B₀ E₀) :
     (periodInvariantsEquivOfRangeSubset E₀ ρ ι hι_inj hι hιE σ φ hφ_inj hφ hφσ hrange x :
       B ⊗[F] V) = ι.toLinearMap.rTensor V x.val :=
-  coe_periodInvariantsMap ρ ι hι hιE x
+  coe_periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE x
 
 end InvariantsBijective
 

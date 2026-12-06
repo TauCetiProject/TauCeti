@@ -62,18 +62,15 @@ theorem bijective_of_injective_of_injectiveₛ {K M N : Type*} [Field K]
     (g : N →ₛₗ[σ.toRingHom] M) (hg : Function.Injective g) :
     Function.Bijective f := by
   have hrank := lift_rank_le_of_injective_injectiveₛ σ.symm g.toAddMonoidHom σ.symm.injective hg
-    fun e x ↦ (g.map_smulₛₗ (σ.symm e) x).trans (by simp; rfl)
+    fun e x ↦ by rw [LinearMap.toAddMonoidHom_coe, map_smulₛₗ]; simp
   have hlt₀ : Cardinal.lift (Module.rank K M) < Cardinal.aleph0 :=
     Cardinal.lift_lt_aleph0.mpr (Module.rank_lt_aleph0 K M)
-  let b := Module.Basis.ofVectorSpace K N
-  have : Finite (Module.Basis.ofVectorSpaceIndex K N) :=
-    b.finite_index_of_rank_lt_aleph0 (Cardinal.lift_lt_aleph0.mp (hrank.trans_lt hlt₀))
-  have : Module.Finite K N := Module.Finite.of_basis b
+  have : Module.Free K N := Module.Free.of_divisionRing K N
+  have : Module.Finite K N :=
+    Module.rank_lt_aleph0_iff.mp (Cardinal.lift_lt_aleph0.mp (hrank.trans_lt hlt₀))
   have hle₂ : Module.finrank K N ≤ Module.finrank K M :=
     Module.finrank_le_finrank_of_rank_le_rank hrank (Module.rank_lt_aleph0 K M)
-  have hfin_eq : Module.finrank K (LinearMap.range f) = Module.finrank K N :=
-    (LinearMap.finrank_range_of_inj hf).trans
-      (le_antisymm (LinearMap.finrank_le_finrank_of_injective hf) hle₂)
-  exact ⟨hf, LinearMap.range_eq_top.mp (Submodule.eq_top_of_finrank_eq hfin_eq)⟩
+  exact ⟨hf, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (le_antisymm (LinearMap.finrank_le_finrank_of_injective hf) hle₂)).mp hf⟩
 
 end LinearMap
