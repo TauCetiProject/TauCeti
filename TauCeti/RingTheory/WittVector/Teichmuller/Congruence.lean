@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
+import Mathlib.Algebra.Order.Ring.Pow
 import TauCeti.RingTheory.WittVector.Dwork
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Ramified.PTypical
@@ -19,15 +20,16 @@ import TauCeti.RingTheory.WittVector.Units
 For every commutative ring `R`, this file proves three congruences modulo `p` in the `p`-typical
 Witt vectors `W(R)` and in the Witt vectors `W_n(R)` of length `n`:
 
-* `[-1] = -1` for odd `p`;
+* `[-a] = -[a]` for odd `p`, in particular `[-1] = -1`;
 * `V(1) ≡ [-p]` modulo `p` for odd `p`;
 * `[a + b] ^ p ≡ [a] ^ p + [b] ^ p` modulo `p` for every prime `p`.
 
 The first two are proved over `ℤ` and transported along the ring homomorphism `ℤ → R`. Over `ℤ`,
-every ghost component of `[-1]` and of `-1` is `-1`, because `(-1) ^ (p ^ k) = -1` for odd `p`. The
-ghost components of `V(1) - [-p]` are `p` and then `p + p ^ (p ^ k)` for `k ≥ 1`. They satisfy the
-ghost-component criterion `WittVector.natCast_dvd_iff_dvd_ghostComponent` for divisibility by `p`,
-with `σ` the identity of `ℤ`, because `k + 2 ≤ p ^ k` for `k ≥ 1` once `p ≥ 3`. The third
+every ghost component of `[-1]` and of `-1` is `-1`, because `(-1) ^ (p ^ k) = -1` for odd `p`, and
+then `[-a] = [-1] [a] = -[a]`. The ghost components of `V(1) - [-p]` are `p` and then
+`p + p ^ (p ^ k)` for `k ≥ 1`. They satisfy the ghost-component criterion
+`WittVector.natCast_dvd_iff_dvd_ghostComponent` for divisibility by `p`, with `σ` the identity of
+`ℤ`, because `k + 2 ≤ p ^ k` for `k ≥ 1` once `p ≥ 3`, by Bernoulli's inequality. The third
 congruence holds over every ring directly: `[a + b] - [a] - [b]` has zeroth Witt coordinate zero, so
 it is a Verschiebung `V(c)`, and `V(c) ^ 2 = p V(c ^ 2)` by
 `WittVector.verschiebung_mul_verschiebung`.
@@ -37,8 +39,7 @@ divisible by `2` in `W_2(ℤ)` and that `V(1) - [-2]` is not divisible by `2` in
 
 ## Main results
 
-* `WittVector.teichmuller_neg_one`, `TruncatedWittVector.teichmuller_neg_one`: `[-1] = -1` for odd
-  `p`.
+* `WittVector.teichmuller_neg`, `TruncatedWittVector.teichmuller_neg`: `[-a] = -[a]` for odd `p`.
 * `WittVector.natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast`,
   `TruncatedWittVector.natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast`: `V(1) ≡ [-p]`
   modulo `p` for odd `p`.
@@ -62,28 +63,18 @@ variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R]
 
 local notation "𝕎" => WittVector p
 
-/-- **The Teichmüller representative of `-1`** is `-1` for odd `p`, over every commutative ring.
-For `p = 2` this fails already in Witt vectors of length `2` over `ℤ`. -/
-theorem teichmuller_neg_one (hp₂ : p ≠ 2) : teichmuller p (-1 : R) = -1 := by
+/-- **Teichmüller representatives commute with negation** for odd `p`: `[-a] = -[a]` over every
+commutative ring. For `p = 2` this fails already for `a = 1`, in Witt vectors of length `2` over
+`ℤ`. -/
+@[simp]
+theorem teichmuller_neg (hp₂ : p ≠ 2) (a : R) : teichmuller p (-a) = -teichmuller p a := by
+  -- Over `ℤ`, every ghost component of `[-1]` and of `-1` is `-1`, as `p ^ k` is odd.
   have hodd := hp.out.odd_of_ne_two hp₂
   have h : teichmuller p (-1 : ℤ) = -1 := TauCeti.WittVector.ghostMap_injective
     (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hp.out.ne_zero)) (funext fun k ↦ by
       simp [ghostMap_apply, (hodd.pow (n := k)).neg_one_pow])
-  simpa using congrArg (map (Int.castRingHom R)) h
-
-omit hp in
-/-- For `p ≥ 3`, `p ^ (k + 3)` divides `(-p) ^ (p ^ (k + 1))`, since `k + 3 ≤ p ^ (k + 1)`. -/
-private theorem natCast_pow_dvd_neg_natCast_pow (hp₃ : 3 ≤ p) (k : ℕ) :
-    (p : ℤ) ^ (k + 3) ∣ (-(p : ℤ)) ^ p ^ (k + 1) := by
-  have hle : k + 3 ≤ p ^ (k + 1) := by
-    induction k with
-    | zero => simpa using hp₃
-    | succ k ih =>
-      calc k + 1 + 3 ≤ 3 * (k + 3) := by omega
-        _ ≤ p * p ^ (k + 1) := Nat.mul_le_mul hp₃ ih
-        _ = p ^ (k + 1 + 1) := (pow_succ' _ _).symm
-  rw [neg_pow]
-  exact (pow_dvd_pow _ hle).mul_left _
+  have h₁ : teichmuller p (-1 : R) = -1 := by simpa using congrArg (map (Int.castRingHom R)) h
+  rw [neg_eq_neg_one_mul a, map_mul, h₁, neg_one_mul]
 
 /-- **`V(1) ≡ [-p]` modulo `p`.** For odd `p` and every commutative ring `R`, the Verschiebung of
 `1` is congruent to the Teichmüller representative of `-p` modulo `p W(R)`. For `p = 2` this fails
@@ -93,6 +84,14 @@ theorem natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast (hp₂ : p ≠ 
   have hp₃ : 3 ≤ p := by have := hp.out.two_le; omega
   have hσ (a : ℤ) : (p : ℤ) ∣ RingHom.id ℤ a - a ^ p :=
     dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub hp.out a)
+  -- `p ^ (k + 3)` divides `(-p) ^ (p ^ (k + 1))`, as `k + 3 ≤ 1 + (k + 1) (p - 1) ≤ p ^ (k + 1)` by
+  -- Bernoulli's inequality.
+  have hpow (k : ℕ) : (p : ℤ) ^ (k + 3) ∣ (-(p : ℤ)) ^ p ^ (k + 1) := by
+    have h := one_add_le_pow_of_two_add_nonneg (Nat.zero_le (2 + (p - 1))) (k + 1)
+    rw [Nat.cast_id, Nat.add_sub_cancel' hp.out.one_le] at h
+    have := Nat.mul_le_mul_left (k + 1) (by omega : 2 ≤ p - 1)
+    rw [neg_pow]
+    exact (pow_dvd_pow _ (by omega)).mul_left _
   -- The ghost components of `V(1) - [-p]` over `ℤ`.
   have hw₀ : ghostComponent 0 (verschiebung 1 - teichmuller p (-(p : ℤ))) = (p : ℤ) := by
     simp [ghostComponent_zero_verschiebung]
@@ -105,10 +104,9 @@ theorem natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast (hp₂ : p ≠ 
       ⟨by rw [hw₀], fun k ↦ ?_⟩
     rcases k with _ | k
     · simp only [hw, hw₀, RingHom.id_apply, sub_sub_cancel_left, dvd_neg]
-      exact (pow_dvd_pow _ (by omega)).trans (natCast_pow_dvd_neg_natCast_pow hp₃ 0)
+      exact (pow_dvd_pow _ (by omega)).trans (hpow 0)
     · simp only [hw, RingHom.id_apply, sub_sub_sub_cancel_left]
-      exact dvd_sub (natCast_pow_dvd_neg_natCast_pow hp₃ k)
-        ((pow_dvd_pow _ (by omega)).trans (natCast_pow_dvd_neg_natCast_pow hp₃ (k + 1)))
+      exact dvd_sub (hpow k) ((pow_dvd_pow _ (by omega)).trans (hpow (k + 1)))
   simpa using map_dvd (map (Int.castRingHom R)) h
 
 /-- **`[a + b] ^ p ≡ [a] ^ p + [b] ^ p` modulo `p`.** For every prime `p` and every commutative
@@ -140,9 +138,11 @@ namespace TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] {n : ℕ}
 
-/-- **The Teichmüller representative of `-1`** in Witt vectors of length `n` is `-1` for odd `p`. -/
-theorem teichmuller_neg_one (hp₂ : p ≠ 2) : teichmuller p n (-1 : R) = -1 := by
-  rw [← wittVector_truncate_teichmuller, WittVector.teichmuller_neg_one hp₂, map_neg, map_one]
+/-- **Teichmüller representatives commute with negation** in Witt vectors of length `n`, for odd
+`p`: `[-a] = -[a]`. -/
+@[simp]
+theorem teichmuller_neg (hp₂ : p ≠ 2) (a : R) : teichmuller p n (-a) = -teichmuller p n a := by
+  simp [← wittVector_truncate_teichmuller, hp₂]
 
 /-- **`V(1) ≡ [-p]` modulo `p`** in Witt vectors of length `n + 1`, for odd `p` and every
 commutative ring `R`. -/

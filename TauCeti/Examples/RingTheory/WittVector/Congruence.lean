@@ -11,7 +11,7 @@ import TauCeti.RingTheory.WittVector.Teichmuller.Congruence
 /-!
 # Checks for the congruences of Teichmüller representatives modulo `p`
 
-These examples test the hypothesis `p ≠ 2` of the sign congruences `WittVector.teichmuller_neg_one`
+These examples test the hypothesis `p ≠ 2` of the sign congruences `WittVector.teichmuller_neg`
 and `WittVector.natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast`. For `p = 2` both fail
 over `ℤ`, by the ghost-component criterion for divisibility by `p` with the identity of `ℤ` as
 Frobenius lift: `[-1] + 1` is not divisible by `2` in `W_2(ℤ)`, and `V(1) - [-2]` is divisible by
