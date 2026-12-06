@@ -98,14 +98,19 @@ theorem marshallianDemand_eq_hicksianDemand (hu : UpperSemicontinuousOn u (Ici 0
 
 /-! ### From levels to incomes -/
 
+/-- Every bundle of the Hicksian demand at `(p, ū)` is affordable at the income `e(p, ū)`. -/
+theorem mem_budgetSet_expenditure_of_mem_hicksianDemand {x : ι → ℝ}
+    (hx : x ∈ hicksianDemand u p ū) : x ∈ budgetSet p (expenditure u p ū) :=
+  mem_budgetSet_iff.2
+    ⟨(mem_hicksianDemand_iff.1 hx).1, (expenditure_eq_dotProduct_of_mem_hicksianDemand hx).ge⟩
+
 /-- For `u` upper semicontinuous on the orthant, prices with positive coordinates and a level `ū`
 reached by some nonnegative bundle, the indirect utility at the income `e(p, ū)` is at least `ū`. -/
 theorem le_indirectUtility_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀ i, 0 < p i)
     (hū : ∃ y, 0 ≤ y ∧ ū ≤ u y) : ū ≤ indirectUtility u p (expenditure u p ū) := by
   obtain ⟨x, hx⟩ := nonempty_hicksianDemand hu hp hū
-  obtain ⟨hx₀, hxu, -⟩ := mem_hicksianDemand_iff.1 hx
-  exact hxu.trans <| le_indirectUtility_of_upperSemicontinuousOn hu hp <|
-    mem_budgetSet_iff.2 ⟨hx₀, (expenditure_eq_dotProduct_of_mem_hicksianDemand hx).ge⟩
+  exact (mem_hicksianDemand_iff.1 hx).2.1.trans <| le_indirectUtility_of_upperSemicontinuousOn hu hp
+    (mem_budgetSet_expenditure_of_mem_hicksianDemand hx)
 
 /-- For `u` continuous on the orthant, prices with positive coordinates and a level `ū ≥ u 0`, the
 indirect utility at the income `e(p, ū)` is at most `ū`. If no bundle reaches `ū`, then
@@ -140,10 +145,8 @@ theorem marshallianDemand_expenditure_subset_hicksianDemand (hu : UpperSemiconti
   obtain ⟨hx₀, hxcost⟩ := mem_budgetSet_iff.1 hxb
   -- A Hicksian bundle is affordable at the income `e(p, ū)`, so `x` is at least as good.
   obtain ⟨h, hh⟩ := nonempty_hicksianDemand hu hp hū
-  obtain ⟨hh₀, hhu, -⟩ := mem_hicksianDemand_iff.1 hh
-  have hhb : h ∈ budgetSet p (expenditure u p ū) :=
-    mem_budgetSet_iff.2 ⟨hh₀, (expenditure_eq_dotProduct_of_mem_hicksianDemand hh).ge⟩
-  have hxu : ū ≤ u x := hhu.trans (hmax hhb)
+  have hxu : ū ≤ u x := (mem_hicksianDemand_iff.1 hh).2.1.trans
+    (hmax (mem_budgetSet_expenditure_of_mem_hicksianDemand hh))
   exact (mem_hicksianDemand_iff_dotProduct_eq fun i => (hp i).le).2 ⟨hx₀, hxu,
     hxcost.antisymm (expenditure_le_dotProduct (fun i => (hp i).le) hx₀ hxu)⟩
 
@@ -156,9 +159,8 @@ theorem hicksianDemand_eq_marshallianDemand (hu : ContinuousOn u (Ici 0)) (hp : 
     hicksianDemand u p ū = marshallianDemand u p (expenditure u p ū) := by
   refine Subset.antisymm (fun x hx => ?_)
     (marshallianDemand_expenditure_subset_hicksianDemand hu.upperSemicontinuousOn hp hū)
-  obtain ⟨hx₀, hxu, -⟩ := mem_hicksianDemand_iff.1 hx
-  have hxb : x ∈ budgetSet p (expenditure u p ū) :=
-    mem_budgetSet_iff.2 ⟨hx₀, (expenditure_eq_dotProduct_of_mem_hicksianDemand hx).ge⟩
+  obtain ⟨-, hxu, -⟩ := mem_hicksianDemand_iff.1 hx
+  have hxb := mem_budgetSet_expenditure_of_mem_hicksianDemand hx
   refine mem_marshallianDemand_iff.2 ⟨hxb, isMaxOn_iff.2 fun y hy => ?_⟩
   rcases le_or_gt (u 0) ū with h0 | h0
   · -- Nothing affordable at the income `e(p, ū)` exceeds `ū`.

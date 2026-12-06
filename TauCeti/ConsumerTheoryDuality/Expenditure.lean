@@ -11,6 +11,7 @@ public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Hicksian demand and the expenditure function
@@ -129,10 +130,8 @@ level `ū`, and at which `u` is continuous within the orthant, costs strictly mo
 expenditure. -/
 theorem expenditure_lt_dotProduct (hp : ∀ i, 0 < p i) {y : ι → ℝ} (hy : 0 ≤ y) (hy₀ : y ≠ 0)
     (hcont : ContinuousWithinAt u (Ici 0) y) (hyu : ū < u y) : expenditure u p ū < p ⬝ᵥ y := by
-  have hpy : 0 < p ⬝ᵥ y := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.1 hy₀
-    exact Finset.sum_pos' (fun j _ => mul_nonneg (hp j).le (hy j))
-      ⟨i, Finset.mem_univ i, mul_pos (hp i) ((hy i).lt_of_ne' hi)⟩
+  have hpy : 0 < p ⬝ᵥ y :=
+    Matrix.mulVec_pos (A := Matrix.replicateRow Unit p) (i := ()) hp hy hy₀
   -- For `t < 1` close to `1`, the bundle `t • y` still exceeds `ū` and costs `t (p ⬝ᵥ y)`.
   have hc : ContinuousWithinAt (fun t : ℝ => u (t • y)) (Ioo 0 1) 1 :=
     hcont.comp_of_eq (continuous_id.smul continuous_const).continuousWithinAt
