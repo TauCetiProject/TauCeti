@@ -52,6 +52,8 @@ the action of `T` are those of `G`; these results need the Weyl chamber and are 
 
 * `TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`: the action of `T` on the
   cross-section `{x ∈ U | μ(x) ∈ 𝔪°}` of a `T`-invariant set `U`.
+* `TauCeti.IsRootPlaneDecomposition.crossSectionSubtypeVal`: the inclusion of the cross-section
+  into `M`, as a `T`-equivariant map.
 
 ## Main results
 
@@ -125,6 +127,22 @@ theorem coe_smul_crossSection (g : T)
     (y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) :
     letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
     ((g • y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) : M) = (g : G) • (y : M) :=
+  (rfl)
+
+/-- **The inclusion of a cross-section**, as a `T`-equivariant map from the cross-section
+`{x ∈ U | μ(x) ∈ 𝔪°}` of a `T`-invariant set `U`, with the action of
+`TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`, into `M`. -/
+def crossSectionSubtypeVal :
+    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+    {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} →ₑ[((↑) : T → G)] M :=
+  letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+  { toFun := Subtype.val
+    map_smul' := hD.coe_smul_crossSection hB hsep ht hα hμ U hU }
+
+/-- The inclusion of a cross-section is `Subtype.val`. -/
+@[simp]
+theorem coe_crossSectionSubtypeVal :
+    ⇑(hD.crossSectionSubtypeVal hB hsep ht hα hμ U hU) = Subtype.val :=
   (rfl)
 
 end Action
