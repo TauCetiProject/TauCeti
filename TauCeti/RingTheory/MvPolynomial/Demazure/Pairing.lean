@@ -37,6 +37,8 @@ Hence the Gram matrix is unitriangular and has determinant one; no division is n
 
 * `TauCeti.longestDemazure`: `∂_{w₀}` as a `Λ`-linear functional with values in `Λ`.
 * `TauCeti.isPerfPair_longestDemazure`: the pairing `(f, g) ↦ ∂_{w₀}(f g)` is perfect.
+* `TauCeti.demazurePerm_revPerm_demazurePerm_mul`: for this pairing, the divided difference
+  `∂_w` is adjoint to `∂_{w⁻¹}`.
 
 ## References
 
@@ -194,5 +196,40 @@ instance isPerfPair_longestDemazure :
   Basis.isPerfPair_of_isUnit_det _ _ _ (by
     rw [← gramMatrix, det_gramMatrix]
     exact isUnit_one)
+
+/-! ### Divided differences are adjoint for the pairing -/
+
+/-- An adjacent divided difference is self-adjoint for the pairing `(f, g) ↦ ∂_{w₀}(f g)`. -/
+theorem demazurePerm_revPerm_demazure_mul (r : Fin (n - 1)) (f g : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm (demazure R (strand_ne_strandSucc r) f * g) =
+      demazurePerm R Fin.revPerm (f * demazure R (strand_ne_strandSucc r) g) := by
+  -- Both products have divided difference `∂_r f * ∂_r g`, and `∂_{w₀}` factors through `∂_r`.
+  simp only [demazurePerm_revPerm_eq_mul r, mul_apply_eq_comp, demazureSymmetric_apply,
+    demazure_mul, demazure_demazure, rename_swap_demazure, zero_mul, mul_zero, zero_add,
+    add_zero]
+
+private theorem demazurePerm_revPerm_prod_mul (ω : List (Fin (n - 1)))
+    (f g : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm
+        ((ω.map fun t ↦ demazureSymmetric R (strand_ne_strandSucc t)).prod f * g) =
+      demazurePerm R Fin.revPerm
+        (f * (ω.reverse.map fun t ↦ demazureSymmetric R (strand_ne_strandSucc t)).prod g) := by
+  induction ω generalizing f g with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.map_cons, List.prod_cons, List.reverse_cons, List.map_append,
+      List.map_nil, List.prod_append, List.prod_nil, mul_one, mul_apply_eq_comp,
+      demazureSymmetric_apply, demazurePerm_revPerm_demazure_mul, ih]
+
+/-- **Adjointness of divided differences.** For the pairing `(f, g) ↦ ∂_{w₀}(f g)`, the adjoint
+of the divided difference `∂_w` is `∂_{w⁻¹}`. -/
+theorem demazurePerm_revPerm_demazurePerm_mul (w : Equiv.Perm (Fin n))
+    (f g : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm (demazurePerm R w f * g) =
+      demazurePerm R Fin.revPerm (f * demazurePerm R w⁻¹ g) := by
+  obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
+  rw [← CoxeterSystem.wordProd_reverse, demazurePerm_wordProd R hω,
+    demazurePerm_wordProd R (((permCoxeterSystem n).isReduced_reverse_iff ω).2 hω)]
+  exact demazurePerm_revPerm_prod_mul ω f g
 
 end TauCeti
