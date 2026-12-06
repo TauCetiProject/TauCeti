@@ -28,8 +28,8 @@ on `𝓞 L` over `𝓞 K` in a prime-degree Galois extension. Since the orbits o
   induction along any `σ ≠ 1`.
 * `IsDedekindDomain.HeightOneSpectrum.smul_eq_self_iff_forall_eq_of_under_asIdeal_eq`,
   `smul_eq_self_iff_forall_eq_of_under_eq`: `σ • w = w` iff `w` is unique in its contraction fibre.
-* `IsDedekindDomain.HeightOneSpectrum.natCard_setOf_under_asIdeal_eq_of_smul_ne`,
-  `natCard_setOf_under_asIdeal_eq_one_or_eq_card`, `natCard_setOf_under_eq_of_smul_ne`,
+* `IsDedekindDomain.HeightOneSpectrum.natCard_setOf_under_asIdeal_eq_eq_card_of_smul_ne`,
+  `natCard_setOf_under_asIdeal_eq_one_or_eq_card`, `natCard_setOf_under_eq_eq_card_of_smul_ne`,
   `natCard_setOf_under_eq_one_or_eq_card`: fibre cardinality dichotomy (`1` or `Nat.card G`).
 
 ## Provenance
@@ -84,7 +84,7 @@ theorem smul_eq_self_iff_forall_eq_of_under_asIdeal_eq (hprime : (Nat.card G).Pr
 
 /-- If a prime-order group `G` acts on `R` with invariants `A` and some `σ : G` moves `w`, then
 the contraction fibre of `w` has cardinality `Nat.card G`. -/
-theorem natCard_setOf_under_asIdeal_eq_of_smul_ne (hprime : (Nat.card G).Prime) {σ : G}
+theorem natCard_setOf_under_asIdeal_eq_eq_card_of_smul_ne (hprime : (Nat.card G).Prime) {σ : G}
     {w : HeightOneSpectrum R} (hw : σ • w ≠ w) :
     Nat.card {w' : HeightOneSpectrum R | w'.asIdeal.under A = w.asIdeal.under A} =
       Nat.card G := by
@@ -132,12 +132,12 @@ theorem smul_eq_self_iff_forall_eq_of_under_eq (hprime : (Nat.card G).Prime) {σ
   simpa only [HeightOneSpectrum.ext_iff, under_asIdeal] using
     smul_eq_self_iff_forall_eq_of_under_asIdeal_eq (A := A) hprime hσ (w := w)
 
-/-- Domain counterpart of `natCard_setOf_under_asIdeal_eq_of_smul_ne` for `under A`. -/
-theorem natCard_setOf_under_eq_of_smul_ne (hprime : (Nat.card G).Prime) {σ : G}
+/-- Domain counterpart of `natCard_setOf_under_asIdeal_eq_eq_card_of_smul_ne` for `under A`. -/
+theorem natCard_setOf_under_eq_eq_card_of_smul_ne (hprime : (Nat.card G).Prime) {σ : G}
     {w : HeightOneSpectrum R} (hw : σ • w ≠ w) :
     Nat.card {w' : HeightOneSpectrum R | w'.under A = w.under A} = Nat.card G := by
   simpa only [HeightOneSpectrum.ext_iff, under_asIdeal] using
-    natCard_setOf_under_asIdeal_eq_of_smul_ne (A := A) hprime hw
+    natCard_setOf_under_asIdeal_eq_eq_card_of_smul_ne (A := A) hprime hw
 
 /-- Domain counterpart of `natCard_setOf_under_asIdeal_eq_one_or_eq_card` for `under A`. -/
 theorem natCard_setOf_under_eq_one_or_eq_card (hprime : (Nat.card G).Prime)
