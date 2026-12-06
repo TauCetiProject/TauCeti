@@ -308,7 +308,9 @@ theorem exteriorPowerFiltration_range_eq_range (i j : ℕ) :
   · rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
     have := proj_mem_range_of_mem_mulTop f i j _ (ιMulti_mem_mulTop_of_le f hs hv)
-    rwa [← exteriorPower.ιMulti_apply_coe, TauCeti.homogeneousProj_coe] at this
+    rwa [← exteriorPower.ιMulti_apply_coe,
+      TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M)
+        (exteriorPower.ιMulti R (i + j) v).property] at this
   · rw [LinearMap.range_eq_map, ← TensorProduct.span_tmul_eq_top, map_span_le]
     rintro - ⟨a, b, rfl⟩
     exact exteriorPowerWedge_tmul_mem_exteriorPowerFiltration f i j a b

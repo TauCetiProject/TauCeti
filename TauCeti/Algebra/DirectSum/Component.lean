@@ -86,10 +86,6 @@ theorem coe_homogeneousProj_apply_of_mem {i η : ι} {a : M} (ha : a ∈ ℳ i) 
     rw [homogeneousProj_apply_of_mem ℳ ha]
   · rw [homogeneousProj_apply_of_mem_ne ℳ ha h, Submodule.coe_zero]
 
-/-- `homogeneousProj ℳ η` fixes the elements of `ℳ η`. -/
-theorem homogeneousProj_coe {η : ι} (x : ℳ η) : homogeneousProj ℳ η x = x :=
-  homogeneousProj_apply_of_mem ℳ x.property
-
 /-- `homogeneousProj` is a left inverse to the submodule inclusion `(ℳ η).subtype`. -/
 @[simp]
 theorem homogeneousProj_comp_subtype (η : ι) :

@@ -106,8 +106,9 @@ theorem sesqExteriorAlgebra_coe_left (B : M →ₛₗ[σ] M →ₗ[R] R) {n : �
   | add y₁ y₂ hy₁ hy₂ => simp [hy₁, hy₂]
   | @homogeneous m y =>
     rcases eq_or_ne n m with rfl | hnm
-    · rw [sesqExteriorAlgebra_coe_right, TauCeti.homogeneousProj_coe,
-        TauCeti.homogeneousProj_coe]
+    · rw [sesqExteriorAlgebra_coe_right,
+        TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M) x.property,
+        TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M) y.property]
     · rw [sesqExteriorAlgebra_coe_right,
         TauCeti.homogeneousProj_apply_of_mem_ne (fun k ↦ ⋀[R]^k M) x.property hnm,
         TauCeti.homogeneousProj_apply_of_mem_ne (fun k ↦ ⋀[R]^k M) y.property hnm.symm,
@@ -119,7 +120,8 @@ theorem sesqExteriorAlgebra_coe_left (B : M →ₛₗ[σ] M →ₗ[R] R) {n : �
 theorem sesqExteriorAlgebra_coe_coe (B : M →ₛₗ[σ] M →ₗ[R] R) {n : ℕ} (x y : ⋀[R]^n M) :
     B.sesqExteriorAlgebra (x : _root_.ExteriorAlgebra R M) (y : _root_.ExteriorAlgebra R M) =
       B.sesqExteriorPower n x y := by
-  rw [sesqExteriorAlgebra_coe_right, TauCeti.homogeneousProj_coe]
+  rw [sesqExteriorAlgebra_coe_right,
+    TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M) x.property]
 
 /-- **Distinct exterior powers are orthogonal** for `B.sesqExteriorAlgebra`. -/
 theorem sesqExteriorAlgebra_eq_zero_of_mem_exteriorPower_of_ne (B : M →ₛₗ[σ] M →ₗ[R] R)
