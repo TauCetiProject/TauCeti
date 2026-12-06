@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
 # Reading functions on a manifold in a chart as Schwartz functions
@@ -32,6 +33,8 @@ combined on the chart overlap by the cutoff `φ' · (φ ∘ e ∘ e'⁻¹)`
 
 * `OpenPartialHomeomorph.overlapCutoff_spec`: the overlap cutoff is smooth with compact support in
   the source of the transition map.
+* `OpenPartialHomeomorph.exists_symm_image_tsupport_subset_eq_one_overlapCutoff`: a cutoff in `e'`
+  supported over the chart overlap and equal to `1` on the support of an overlap cutoff.
 * `mulLeft_ofReal_cutoffPullback_one_complexCutoffPullback_eq_complexCutoffPullback` (in the
   `OpenPartialHomeomorph` namespace): a cutoff `τ` read on `M` absorbs a pullback through a cutoff
   equal to `1` on the support of `τ`.
@@ -277,6 +280,19 @@ theorem overlapCutoff_spec (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
       tsupport_cutoffPullback_subset he φ 1 (subset_tsupport _ hx.2)⟩
   · rw [trans_source, symm_source]
     exact ⟨φ'.tsupport_subset hx', mem_preimage.2 (hyx ▸ e.map_target (φ.tsupport_subset hy))⟩
+
+/-- **Cutoffs over the chart overlap.** For cutoffs `φ` in `e` and `ρ` in `e'`, there is a cutoff
+`χ` in `e'` with `e'⁻¹(supp χ)` in the source of `e`, equal to `1` on the support of the overlap
+cutoff `ρ · (φ ∘ e ∘ e'⁻¹)`. -/
+theorem exists_symm_image_tsupport_subset_eq_one_overlapCutoff
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+    ∃ χ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ), e'.symm '' tsupport χ ⊆ e.source ∧
+      ∀ y ∈ tsupport (overlapCutoff he he' ρ φ), χ y = 1 := by
+  obtain ⟨-, hΦc, hΦs⟩ := overlapCutoff_spec he he' ρ φ
+  obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset
+    (Ω := ⟨e'.target, e'.open_target⟩) (n := ⊤) hΦc.isCompact (e'.symm.trans e).open_source hΦs
+    fun y hy ↦ hy.1
+  exact ⟨χ, by rintro _ ⟨y, hy, rfl⟩; exact (hχs hy).2, fun y hy ↦ hχ1.self_of_nhdsSet y hy⟩
 
 end Overlap
 
