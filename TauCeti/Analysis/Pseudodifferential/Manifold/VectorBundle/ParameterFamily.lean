@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ContinuousFamily
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
