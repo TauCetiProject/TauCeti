@@ -11,6 +11,8 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Calculus.Gradient.Prod
+import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
 # Acoustical functions and the propagation equation for `κ`
@@ -77,7 +79,9 @@ variable {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ
 
 /-- The generator `L = B − c T̂ = (1, v − c κ ∇u)` of the level sets of an acoustical function
 is tangent to them: `L u = 0`. Here `∇u` is the gradient of the spatial differential `du ∘ ι`
-of `u`, written as `(toDual ℝ E).symm (du ∘ ι)`. -/
+of `u`, written as `(toDual ℝ E).symm (du ∘ ι)`. At an interior point where `u` is
+differentiable, `fderivWithin_of_mem_nhds` and `TauCeti.gradient_slice_right` identify it with the
+gradient of `x ↦ u (t, x)` used in `IsAcousticalFunction.transport_kappa`. -/
 theorem IsAcousticalFunction.fderivWithin_apply_generator_eq_zero [CompleteSpace E]
     (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
     let du := fderivWithin ℝ u W p
@@ -103,76 +107,27 @@ section Transport
 
 variable [CompleteSpace E]
 
-/-- The gradient of the spatial part `φ ∘ ι` of a differential `φ` on spacetime. -/
-private noncomputable def spatialGrad : (ℝ × E →L[ℝ] ℝ) →L[ℝ] E :=
-  (toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-    ((ContinuousLinearMap.compL ℝ E (ℝ × E) ℝ).flip (ContinuousLinearMap.inr ℝ ℝ E))
-
-private theorem inner_spatialGrad (φ : ℝ × E →L[ℝ] ℝ) (w : E) :
-    ⟪spatialGrad φ, w⟫ = φ (0, w) := by
-  simp [spatialGrad, toDual_symm_apply]
-
-private theorem norm_spatialGrad (φ : ℝ × E →L[ℝ] ℝ) :
-    ‖spatialGrad φ‖ = ‖φ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ := by
-  simp [spatialGrad]
-
-/-- Where `u` is differentiable, the gradient of `x ↦ u (t, x)` is the spatial gradient of `du`. -/
-private theorem gradient_eventuallyEq {p : ℝ × E}
-    (hdiff : ∀ᶠ q in 𝓝 p, HasFDerivAt u (fderiv ℝ u q) q) :
-    (fun q ↦ gradient (fun x ↦ u (q.1, x)) q.2) =ᶠ[𝓝 p] fun q ↦ spatialGrad (fderiv ℝ u q) :=
-  hdiff.mono fun q hq ↦ by
-    have h := (hq.comp q.2 (hasFDerivAt_prodMk_right q.1 q.2 (𝕜 := ℝ))).fderiv
-    simp only [gradient]
-    rw [show (fun x ↦ u (q.1, x)) = u ∘ fun x ↦ (q.1, x) from rfl, h]
-    simp [spatialGrad]
-
-/-- The derivative at `p` of `κ = 1 / |∇u|` in terms of the second derivative of `u`:
-`dκ(X) = −|∇u|⁻³ d²u(X)(0, ∇u)`. -/
-private theorem hasFDerivAt_inv_norm_spatialGrad {p : ℝ × E} (hu₂ : ContDiffAt ℝ 2 u p)
-    (hg : spatialGrad (fderiv ℝ u p) ≠ 0) :
-    HasFDerivAt (fun q ↦ ‖spatialGrad (fderiv ℝ u q)‖⁻¹)
-      (-(‖spatialGrad (fderiv ℝ u p)‖ ^ 3)⁻¹ •
-        (fderiv ℝ (fderiv ℝ u) p).flip (0, spatialGrad (fderiv ℝ u p))) p := by
-  have hD := ((hu₂.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
-  have hG := spatialGrad.hasFDerivAt.comp p hD
-  have hN := hG.norm_sq.sqrt (by simpa using hg)
-  simp only [Real.sqrt_sq_eq_abs, abs_norm] at hN
-  have hgpos : 0 < ‖spatialGrad (fderiv ℝ u p)‖ := norm_pos_iff.2 hg
-  refine ((hasDerivAt_inv hgpos.ne').comp_hasFDerivAt p hN).congr_fderiv
-    (ContinuousLinearMap.ext fun X ↦ ?_)
-  simp only [smul_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
-    innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, Function.comp_apply]
-  rw [real_inner_comm, inner_spatialGrad]
-  field_simp
-
-/-- Differentiating the eikonal equation `du(1, v) = c |∇u|` along `(0, ∇u)` at `p` gives
-`d²u(0, ∇u)(1, v) − c |∇u|⁻¹ d²u(0, ∇u)(0, ∇u) = |∇u| dc(0, ∇u) − ⟪∇u, dv(0, ∇u)⟫`. -/
+/-- Differentiating the eikonal equation `du(1, v) = c |∇u|` at an interior point `p` in the
+direction `X`, where `N` is the derivative of `|∇u|` at `p`:
+`d²u(X)(1, v) + du(0, dv(X)) = dc(X) |∇u| + c N(X)`. -/
 private theorem fderiv_eikonal {c : ℝ × E → ℝ} {v : ℝ × E → E}
-    (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) W u) {p : ℝ × E} (hW : ∀ᶠ q in 𝓝 p, W ∈ 𝓝 q)
+    (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) W u) {p : ℝ × E} (hW : W ∈ 𝓝 p)
     (hc : DifferentiableAt ℝ c p) (hv : DifferentiableAt ℝ v p) (hu₂ : ContDiffAt ℝ 2 u p)
-    {g : E} (hgdef : spatialGrad (fderiv ℝ u p) = g)
-    (hg : g ≠ 0) :
-    fderiv ℝ (fderiv ℝ u) p (0, g) (1, v p) - c p * ‖g‖⁻¹ * fderiv ℝ (fderiv ℝ u) p (0, g) (0, g) =
-      ‖g‖ * fderiv ℝ c p (0, g) - ⟪g, fderiv ℝ v p (0, g)⟫ := by
-  subst hgdef
-  have heik : ∀ᶠ q in 𝓝 p, fderiv ℝ u q (1, v q) - c q * ‖spatialGrad (fderiv ℝ u q)‖⁻¹⁻¹ = 0 :=
-    hW.mono fun q hq ↦ by
-      have h := hu.fderivWithin_apply_eq q (mem_of_mem_nhds hq)
-      rw [fderivWithin_of_mem_nhds hq] at h
-      rw [inv_inv, norm_spatialGrad, sub_eq_zero]
-      exact h
-  have hD := ((hu₂.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
-  have hN := (hasDerivAt_inv (by simpa using hg)).comp_hasFDerivAt p
-    (hasFDerivAt_inv_norm_spatialGrad hu₂ hg)
-  have hF := (hD.clm_apply ((hasFDerivAt_const 1 p).prodMk hv.hasFDerivAt)).sub
-    (hc.hasFDerivAt.mul hN)
-  have key := congrArg (fun φ : ℝ × E →L[ℝ] ℝ ↦ φ (0, spatialGrad (fderiv ℝ u p)))
+    {N : ℝ × E →L[ℝ] ℝ} (hN : HasFDerivAt (fun q ↦ ‖gradient (fun x ↦ u (q.1, x)) q.2‖) N p)
+    (X : ℝ × E) :
+    fderiv ℝ (fderiv ℝ u) p X (1, v p) + fderiv ℝ u p (0, fderiv ℝ v p X) =
+      fderiv ℝ c p X * ‖gradient (fun x ↦ u (p.1, x)) p.2‖ + c p * N X := by
+  have heik : ∀ᶠ q in 𝓝 p,
+      fderiv ℝ u q (1, v q) - c q * ‖gradient (fun x ↦ u (q.1, x)) q.2‖ = 0 := by
+    filter_upwards [eventually_eventually_nhds.2 hW, hu₂.eventually (by simp)] with q hq hq₂
+    rw [gradient_slice_right (a := q.1) (b := q.2) (hq₂.differentiableAt (by simp)),
+      LinearIsometryEquiv.norm_map, Prod.mk.eta, ← fderivWithin_of_mem_nhds hq, sub_eq_zero]
+    exact hu.fderivWithin_apply_eq q (mem_of_mem_nhds hq)
+  have hF := ((hu₂.hasFDerivAt_fderiv le_rfl).clm_apply
+    ((hasFDerivAt_const 1 p).prodMk hv.hasFDerivAt)).sub (hc.hasFDerivAt.mul hN)
+  have key := congrArg (fun φ : ℝ × E →L[ℝ] ℝ ↦ φ X)
     (hF.unique ((hasFDerivAt_const (0 : ℝ) p).congr_of_eventuallyEq heik))
-  simp only [add_apply, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.flip_apply, smul_apply, zero_apply, smul_eq_mul, Function.comp_apply,
-    inv_inv, ← inner_spatialGrad (fderiv ℝ u p)] at key
-  have hgne : ‖spatialGrad (fderiv ℝ u p)‖ ≠ 0 := norm_ne_zero_iff.2 hg
-  field_simp at key ⊢
+  simp at key
   linear_combination key
 
 /-- **The propagation equation for `κ`.** Let `u` be an acoustical function on `W` for the field
@@ -189,30 +144,41 @@ theorem IsAcousticalFunction.transport_kappa {c : ℝ × E → ℝ} {v : ℝ × 
     let T : ℝ × E := (0, kappa p • That)
     fderiv ℝ kappa p (1, v p - c p • That) = ⟪That, fderiv ℝ v p T⟫ - fderiv ℝ c p T := by
   intro grad kappa That T
-  have hdiff : ∀ᶠ q in 𝓝 p, HasFDerivAt u (fderiv ℝ u q) q :=
-    (hu₂.eventually (by simp)).mono fun q hq ↦ (hq.differentiableAt (by norm_num)).hasFDerivAt
-  have hgrad := gradient_eventuallyEq hdiff
+  have hdiff : ∀ᶠ q in 𝓝 p, DifferentiableAt ℝ u q :=
+    (hu₂.eventually (by simp)).mono fun q hq ↦ hq.differentiableAt (by simp)
   -- The second derivative of `u` at `p` and its symmetry.
-  have hD := (hu₂.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have hsymm := second_derivative_symmetric_of_eventually hdiff hD.hasFDerivAt
-  have hg : spatialGrad (fderiv ℝ u p) ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_spatialGrad, norm_ne_zero_iff, ← fderivWithin_of_mem_nhds hW]
+  have hD := hu₂.hasFDerivAt_fderiv le_rfl
+  have hsymm := second_derivative_symmetric_of_eventually
+    (hdiff.mono fun q hq ↦ hq.hasFDerivAt) hD
+  have hgp : grad p = (toDual ℝ E).symm ((fderiv ℝ u p).comp (ContinuousLinearMap.inr ℝ ℝ E)) :=
+    gradient_slice_right hdiff.self_of_nhds
+  have hinner (w : E) : ⟪grad p, w⟫ = fderiv ℝ u p (0, w) := by simp [hgp, toDual_symm_apply]
+  have hg : grad p ≠ 0 := by
+    rw [hgp, ← norm_ne_zero_iff, LinearIsometryEquiv.norm_map, norm_ne_zero_iff,
+      ← fderivWithin_of_mem_nhds hW]
     exact hu.fderivWithin_comp_inr_ne_zero p (mem_of_mem_nhds hW)
-  have hK : fderiv ℝ kappa p = _ :=
-    ((hasFDerivAt_inv_norm_spatialGrad hu₂ hg).congr_of_eventuallyEq
-      (hgrad.mono fun q hq ↦ by simp only [kappa, grad] at hq ⊢; rw [hq])).fderiv
-  have key := fderiv_eikonal hu (eventually_eventually_nhds.2 hW) hc hv hu₂ rfl hg
-  have hgp : grad p = spatialGrad (fderiv ℝ u p) := hgrad.self_of_nhds
-  generalize spatialGrad (fderiv ℝ u p) = g at hg hK key hgp
-  have hL : ((1 : ℝ), v p - c p • That) = (1, v p) - (c p * ‖g‖⁻¹) • ((0 : ℝ), g) := by
-    simp only [That, kappa, hgp, smul_smul]
-    ext <;> simp
-  have hT : T = (‖g‖⁻¹ ^ 2) • ((0 : ℝ), g) := by
-    simp only [T, That, kappa, hgp, smul_smul]
-    ext <;> simp [sq]
-  rw [hK, hL, hT, show That = ‖g‖⁻¹ • g by simp only [That, kappa, hgp]]
-  simp only [map_sub, map_smul, smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul,
-    real_inner_smul_left, real_inner_smul_right, hsymm _ (0, g)]
+  -- The derivatives of `|∇u|` and of `κ = |∇u|⁻¹` at `p`.
+  have hN := (hasFDerivAt_gradient_slice_right hdiff hD).norm_sq.sqrt (by simpa using hg)
+  simp only [Real.sqrt_sq_eq_abs, abs_norm] at hN
+  have hK : HasFDerivAt kappa _ p := (hasDerivAt_inv (norm_ne_zero_iff.2 hg)).comp_hasFDerivAt p hN
+  have key := fderiv_eikonal hu hW hc hv hu₂ hN (0, grad p)
+  rw [hK.fderiv]
+  simp only [That, T, kappa, grad] at hg hinner key ⊢
+  generalize gradient (fun x ↦ u (p.1, x)) p.2 = g at hg hinner key ⊢
+  have hdual (φ : E →L[ℝ] ℝ) : ⟪g, (toDual ℝ E).symm φ⟫ = φ g := by
+    rw [real_inner_comm, toDual_symm_apply]
+  simp only [one_div, mul_inv_rev, LinearIsometryEquiv.toContinuousLinearEquiv_symm, neg_smul,
+    neg_apply, smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, coe_innerSL_apply, nsmul_eq_mul,
+    ContinuousLinearMap.inr_apply, Nat.cast_ofNat, smul_eq_mul, hdual] at key ⊢
+  have hL : ((1 : ℝ), v p - c p • ‖g‖⁻¹ • g) = (1, v p) - (c p * ‖g‖⁻¹) • ((0 : ℝ), g) := by
+    ext <;> simp [smul_smul]
+  have hT : ((0 : ℝ), ‖g‖⁻¹ • ‖g‖⁻¹ • g) = (‖g‖⁻¹ ^ 2) • ((0 : ℝ), g) := by
+    ext <;> simp [smul_smul, sq]
+  rw [← hinner] at key
+  rw [hsymm, hL, hT]
+  simp only [map_sub, map_smul, smul_eq_mul, real_inner_smul_left, real_inner_smul_right]
   have hgne : ‖g‖ ≠ 0 := norm_ne_zero_iff.2 hg
   field_simp at key ⊢
   linear_combination -key
