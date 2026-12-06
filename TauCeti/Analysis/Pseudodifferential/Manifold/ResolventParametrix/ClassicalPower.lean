@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.NegativePower
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
-public import TauCeti.MeasureTheory.Integral.Bochner.Composition
+public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # The negative powers of an operator of Laplace type are chart quantizations of classical symbols
@@ -126,16 +126,11 @@ theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
         (chartSobolevReading he φ (he i) (ψ i) r ∘L R) =
       ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (r - m')) ∘L (c • F i) ∘L
         (chartSobolevReading he φ (he i) (ψ i) r ∘L R) := by
-    rw [Finset.smul_sum (r := c) (s := univ) (f := fun i ↦
-      (P ∘L chartSobolevPullback he φ (he i) (θ i) (r - m')) ∘L F i ∘L
-        (chartSobolevReading he φ (he i) (ψ i) r ∘L R))]
-    exact Finset.sum_congr rfl fun i _ ↦ ContinuousLinearMap.ext fun x ↦ by simp
-  have hsmul' (c : ℝ) (F : ι → G' →L[ℂ] G) : c • ∑ i, F i = ∑ i, c • F i :=
-    Finset.smul_sum (r := c) (s := univ) (f := F)
+    simp only [Finset.smul_sum, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul]
   have hint (i : ι) := (B i).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i)
     (hBK i) r
   simp only [chartSobolevQuantization_def, hsum, hsmul]
-  rw [integral_finsetSum univ fun i _ ↦ (hint i).clm_comp_comp _ _, hsmul']
+  rw [integral_finsetSum univ fun i _ ↦ (hint i).clm_comp_comp _ _, Finset.smul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [(B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) r,
     ContinuousLinearMap.integral_comp_comp _ _ (hint i)]
@@ -185,9 +180,8 @@ private theorem exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansion
       Complex.ofRealCLM_apply, Complex.coe_smul, smul_smul]
   · rw [coefficient_balakrishnanIntegral_ofSpatial_smul_id_comp, hT, balakrishnanIntegral_sub,
       balakrishnanIntegral_inclusion hΛ hσ hrN (by linarith) r, Symbol.coefficient_sub,
-      Symbol.coefficient_inclusion, ← hc, ClassicalSymbol.toSymbol_smulLeft,
-      Symbol.coefficient_smulLeft_ofReal, Symbol.coefficient_smulLeft_ofReal, Pi.sub_apply,
-      smul_sub]
+      Symbol.coefficient_inclusion, ← hc]
+    simp [smul_sub]
 
 /-! ### The negative powers -/
 
