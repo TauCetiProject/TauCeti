@@ -36,12 +36,11 @@ namespace algebraicClosure
 
 variable (F E : Type*) [Field F] [Field E] [Algebra F E] [IsRealClosed E]
 
-/-- **The relative algebraic closure in a real closed field is real closed.** A square root in `E`
-of an element algebraic over `F`, and a root in `E` of a polynomial with coefficients algebraic
-over `F`, are again algebraic over `F`. -/
+/-- **The relative algebraic closure in a real closed field is real closed.** -/
 instance isRealClosed : IsRealClosed (algebraicClosure F E) where
   toIsSemireal := IsSemireal.of_ringHom (algebraMap (algebraicClosure F E) E)
   isSquare_or_isSquare_neg a := by
+    -- A square root in `E` of an element algebraic over `F` is algebraic over `F`.
     have key {b : algebraicClosure F E} (hb : IsSquare (b : E)) : IsSquare b := by
       obtain ⟨y, hy⟩ := hb
       have hyalg : IsAlgebraic F y := IsAlgebraic.of_pow two_pos <| by
@@ -56,11 +55,13 @@ instance isRealClosed : IsRealClosed (algebraicClosure F E) where
     have hf0 : f ≠ 0 := by
       rintro rfl
       simp at hf
-    have hyalg : IsAlgebraic (algebraicClosure F E) y :=
-      ⟨f, hf0, by rwa [aeval_def, eval₂_eq_eval_map]⟩
+    -- A root in `E` of a polynomial with coefficients algebraic over `F` is algebraic over `F`.
+    have hy' : aeval y f = 0 := by rwa [aeval_def, eval₂_eq_eval_map]
+    have hyalg : IsAlgebraic (algebraicClosure F E) y := ⟨f, hf0, hy'⟩
     refine ⟨⟨y, mem_algebraicClosure_iff.mpr (hyalg.restrictScalars F)⟩, ?_⟩
+    -- Evaluating at `⟨y, _⟩` and mapping to `E` is evaluating at `y`, which gives `0`.
     apply (algebraMap (algebraicClosure F E) E).injective
-    rw [map_zero, ← hy.eq_zero, eval_map_algebraMap, ← coe_aeval_eq_eval,
-      ← aeval_algebraMap_apply, IntermediateField.algebraMap_apply]
+    rw [map_zero, ← coe_aeval_eq_eval, ← aeval_algebraMap_apply]
+    exact hy'
 
 end algebraicClosure

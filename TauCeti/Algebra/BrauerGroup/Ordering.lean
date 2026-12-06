@@ -16,9 +16,9 @@ A Brauer class `β` of a field `K` *vanishes at an ordering `P`* of `K` when it 
 over every real closure of `K` at `P` (`TauCeti.OrderingSpace.IsRealClosure`). The Brauer group of
 a real closed field has order two, so this is the vanishing of the local invariant of `β` at `P`.
 A class vanishing at every ordering is one that dies under every homomorphism from `K` to a real
-closed field (`BrauerGroup.forall_vanishesAt_iff`): a real closed field over `K` contains the real
-closure of `K` formed by its elements algebraic over `K`. For the function field of a real surface
-this is the hypothesis under which period equals index.
+closed field in the universe of `K` (`BrauerGroup.forall_vanishesAt_iff`): a real closed field over
+`K` contains the real closure of `K` formed by its elements algebraic over `K`. For the function
+field of a real surface this is the hypothesis under which period equals index.
 
 ## Main definitions
 
@@ -30,7 +30,7 @@ this is the hypothesis under which period equals index.
   `BrauerGroup.VanishesAt.pow`: the classes vanishing at `P` are closed under the group
   operations.
 * `BrauerGroup.forall_vanishesAt_iff`: a class vanishes at every ordering of `K` exactly when it
-  becomes trivial over every real closed field with a `K`-algebra structure.
+  becomes trivial over every real closed field in the universe of `K` with a `K`-algebra structure.
 * `BrauerGroup.forall_vanishesAt_of_not_isSemireal`: over a nonreal field every class vanishes at
   every ordering, as there are none.
 * `BrauerGroup.not_vanishesAt_quaternion`: the class of Hamilton's quaternions does not vanish at
@@ -50,7 +50,7 @@ universe u
 namespace BrauerGroup
 
 open TauCeti
-open TauCeti.BrauerGroup (baseChange baseChange_comp)
+open TauCeti.BrauerGroup (baseChange baseChange_comp baseChange_self)
 
 variable {K : Type u} [Field K]
 
@@ -86,10 +86,8 @@ theorem VanishesAt.pow (hβ : β.VanishesAt P) (n : ℕ) : (β ^ n).VanishesAt P
   fun R _ _ h ↦ by rw [map_pow, hβ R h, one_pow]
 
 /-- **Vanishing at all real closures.** A Brauer class vanishes at every ordering of `K` exactly
-when it becomes trivial over every real closed field with a `K`-algebra structure. A real closed
-field `S` over `K` contains the relative algebraic closure of `K`, which is a real closure of `K`
-at the restriction of the ordering of `S`
-(`TauCeti.OrderingSpace.isRealClosure_algebraicClosure`). -/
+when it becomes trivial over every real closed field in the universe of `K` with a `K`-algebra
+structure. See also `TauCeti.OrderingSpace.isRealClosure_algebraicClosure`. -/
 theorem forall_vanishesAt_iff :
     (∀ P : OrderingSpace K, β.VanishesAt P) ↔
       ∀ (S : Type u) [Field S] [IsRealClosed S] [Algebra K S], baseChange K S β = 1 := by
@@ -112,6 +110,7 @@ real closure of itself, over which the class is not trivial. -/
 theorem not_vanishesAt_quaternion (P : OrderingSpace ℝ) :
     ¬ (TauCeti.BrauerGroup.mk (CSA.of ℝ ℍ[ℝ])).VanishesAt P := fun h ↦
   Quaternion.mk_ne_one <| by
-    simpa using h.baseChange_eq_one (OrderingSpace.isRealClosure_self P)
+    simpa only [baseChange_self, MonoidHom.id_apply] using
+      h.baseChange_eq_one (OrderingSpace.isRealClosure_self P)
 
 end BrauerGroup
