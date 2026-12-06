@@ -39,6 +39,8 @@ the fundamental matrix of a finite chain.
   (`ProbabilityTheory.Kernel.Invariant.vecMul_transitionMatrix`) does not require a finite kernel;
   consequently one step of the chain preserves `π`-integrals
   (`ProbabilityTheory.Kernel.Invariant.integral_transitionMatrix_mulVec`).
+* `ProbabilityTheory.Kernel.Invariant.integral_eq_zero_of_mulVec_eq_smul`: a complex eigenfunction
+  of `P` for an eigenvalue other than `1` has mean zero under every finite stationary measure.
 * `ProbabilityTheory.Kernel.isReversible_iff_measureReal_mul_transitionMatrix`: detailed balance
   as the real identities `π {x} · P x y = π {y} · P y x`, whose forward direction
   (`ProbabilityTheory.Kernel.IsReversible.measureReal_mul_transitionMatrix`) needs no finiteness.
@@ -210,6 +212,26 @@ theorem Invariant.integral_transitionMatrix_mulVec {κ : Kernel S S}
   have hdot (v : S → ℝ) : ∫ x, v x ∂π = (fun x => π.real {x}) ⬝ᵥ v := by
     simp [integral_fintype Integrable.of_finite, dotProduct]
   rw [hdot, hdot, Matrix.dotProduct_mulVec, hπ.vecMul_transitionMatrix]
+
+/-- An eigenfunction of the transition matrix for an eigenvalue other than `1` has mean zero under
+every finite stationary measure. The kernel need not be finite. -/
+theorem Invariant.integral_eq_zero_of_mulVec_eq_smul {κ : Kernel S S}
+    {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π) {v : S → ℂ} {z : ℂ}
+    (hzv : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = z • v) (hz1 : z ≠ 1) :
+    ∫ x, v x ∂π = 0 := by
+  set u : S → ℂ := fun x ↦ algebraMap ℝ ℂ (π.real {x})
+  -- Stationarity is the row-vector identity `u ᵥ* P = u`.
+  have hu : u ᵥ* κ.transitionMatrix.map (algebraMap ℝ ℂ) = u := by
+    funext y
+    have h := RingHom.map_vecMul (algebraMap ℝ ℂ) κ.transitionMatrix (fun x ↦ π.real {x}) y
+    rw [hπ.vecMul_transitionMatrix] at h
+    exact h.symm
+  have hmean : ∫ x, v x ∂π = u ⬝ᵥ v := by
+    simp [integral_fintype Integrable.of_finite, u, dotProduct, Complex.real_smul]
+  have h : z * (u ⬝ᵥ v) = u ⬝ᵥ v := by
+    rw [← smul_eq_mul, ← dotProduct_smul, ← hzv, Matrix.dotProduct_mulVec, hu]
+  rw [hmean]
+  exact (mul_eq_zero.1 (by linear_combination h)).resolve_left (sub_ne_zero.2 hz1)
 
 end Fintype
 

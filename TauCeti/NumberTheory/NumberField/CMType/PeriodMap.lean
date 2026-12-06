@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
+import TauCeti.NumberTheory.NumberField.CMType.RealTensor
 
 /-!
 # Period maps for a CM type
@@ -36,6 +37,9 @@ isomorphism `Q`, not the period-map equation.
 
 ## Main results
 
+* `TauCeti.CMType.vecEmbedding_injective`, `TauCeti.CMType.span_range_vecEmbedding`: for a field
+  `E` with a complex embedding the diagonal map is injective, and for a finite reduced
+  `ℚ`-algebra `E` the image of `Eⁿ` spans `Φ → n → ℂ` over `ℝ`.
 * `TauCeti.CMType.matrixAction_mul`, `TauCeti.CMType.matrixAction_vecEmbedding`: the action of
   `Mₙ(E)` is multiplicative and extends its action on `Eⁿ`.
 * `TauCeti.CMType.matrixAction_periodStructure`: `z ∈ GL_n(E)` carries the period structure of
@@ -58,6 +62,7 @@ public section
 noncomputable section
 
 open Complex Matrix
+open scoped TensorProduct
 
 universe u v
 
@@ -118,6 +123,49 @@ omit [Fintype n] in
 theorem vecEmbedding_apply (y : n → E) (φ : Φ) (i : n) :
     Φ.vecEmbedding y φ i = (φ : E →+* ℂ) (y i) :=
   (rfl)
+
+omit [Fintype n] in
+/-- The image of `Kⁿ` in `Φ → n → ℂ` determines the vector, for a field `K` with a complex
+embedding: a CM type on `K` is then nonempty, and its embeddings are injective. -/
+theorem vecEmbedding_injective {K : Type*} [Field K] [Nonempty (K →+* ℂ)] (Ψ : CMType K) :
+    Function.Injective (Ψ.vecEmbedding : (n → K) → Ψ → n → ℂ) := by
+  obtain ⟨φ, hφ⟩ := Set.ne_empty_iff_nonempty.mp Ψ.coe_ne_empty
+  exact fun y y' h ↦ funext fun i ↦ φ.injective (congrFun (congrFun h ⟨φ, hφ⟩) i)
+
+omit [Fintype n] in
+variable (Φ) in
+/-- **The image of `Eⁿ` spans `Φ → n → ℂ` over `ℝ`** when `E` is a finite reduced `ℚ`-algebra (for
+a CM field, `Eⁿ` spans `(E ⊗ ℝ)ⁿ`): in each coordinate this is the surjectivity of the
+decomposition `ℝ ⊗ E ≃ Φ → ℂ` (`TauCeti.CMType.realTensorEquiv`). -/
+theorem span_range_vecEmbedding [Finite n] [Algebra ℚ E] [Module.Finite ℚ E] [IsReduced E] :
+    Submodule.span ℝ (Set.range (Φ.vecEmbedding : (n → E) → Φ → n → ℂ)) = ⊤ := by
+  classical
+  cases nonempty_fintype n
+  set W := Submodule.span ℝ (Set.range (Φ.vecEmbedding : (n → E) → Φ → n → ℂ))
+  -- the vectors supported in one coordinate `i`, with values in the image of `ℝ ⊗ E`, lie in `W`
+  have hcoord (i : n) (t : ℝ ⊗[ℚ] E) : (fun φ ↦ Pi.single i (Φ.realTensorEquiv t φ)) ∈ W := by
+    induction t using TensorProduct.inductionOn with
+    | tmul r a =>
+      have h : (fun φ ↦ Pi.single i (Φ.realTensorEquiv (r ⊗ₜ[ℚ] a) φ)) =
+          r • Φ.vecEmbedding (Pi.single i a) := by
+        ext φ j
+        by_cases hj : j = i
+        · subst hj
+          simp [Complex.real_smul]
+        · simp [hj]
+      rw [h]
+      exact W.smul_mem r (Submodule.subset_span ⟨_, rfl⟩)
+    | add t t' ht ht' =>
+      convert W.add_mem ht ht' using 1
+      funext φ
+      simp [Pi.single_add]
+  refine eq_top_iff.mpr fun v _ ↦ ?_
+  have hv : v = ∑ i, fun φ ↦ Pi.single i
+      (Φ.realTensorEquiv (Φ.realTensorEquiv.symm fun φ ↦ v φ i) φ) := by
+    ext φ j
+    simp [Finset.sum_apply, Pi.single_apply]
+  rw [hv]
+  exact W.sum_mem fun i _ ↦ hcoord i _
 
 variable (Φ) in
 /-- The action of a matrix `z ∈ Mₙ(E)` on `Φ → n → ℂ`: the matrix `φ(z)` in the coordinate `φ`

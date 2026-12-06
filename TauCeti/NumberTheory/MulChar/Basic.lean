@@ -38,7 +38,8 @@ the form used for parity conditions, `χ (-1)` is `(-1) ^ k` or `-(-1) ^ k` for 
 A character of order dividing two is `1` at the square of every unit
 (`MulChar.apply_sq_eq_one_of_sq_eq_one`). An integer-valued character pushed into a ring along
 `Int.castRingHom` takes the casts of its integer values
-(`MulChar.ringHomComp_intCast_apply_of_apply_eq`).
+(`MulChar.ringHomComp_intCast_apply_of_apply_eq`). Extending a unit homomorphism by zero commutes
+with pushing its values along a ring homomorphism (`MulChar.ofUnitHom_comp_unitsMap`).
 
 The trivial character is quadratic (`MulChar.isQuadratic_one`), and `MulChar.equivToUnitHom` and
 its inverse carry the trivial character `1` and the trivial unit homomorphism `1` to each other
@@ -170,6 +171,14 @@ theorem ringHomComp_intCast_apply_of_apply_eq {R R' : Type*} [CommMonoid R] [Com
     (χ : MulChar R ℤ) {a : R} {b : ℤ} (h : χ a = b) :
     χ.ringHomComp (Int.castRingHom R') a = b := by
   rw [ringHomComp_apply, h, eq_intCast]
+
+/-- Extending a homomorphism of unit groups by zero commutes with a change of coefficients. -/
+theorem ofUnitHom_comp_unitsMap {M R S : Type*} [CommMonoid M] [CommRing R] [CommRing S]
+    (χ : Mˣ →* Rˣ) (σ : R →+* S) :
+    ofUnitHom ((Units.map (σ : R →* S)).comp χ) = (ofUnitHom χ).ringHomComp σ := by
+  refine MulChar.ext fun u ↦ ?_
+  simp only [ofUnitHom_coe, ringHomComp_apply, MonoidHom.comp_apply, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 /-- Pushing a multiplicative character along an injective ring homomorphism of the coefficients
 preserves its order. -/

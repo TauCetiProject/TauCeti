@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
+public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.QCalculus.Series
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Order
@@ -148,6 +149,15 @@ theorem formalQPochhammerTail_one : formalQPochhammerTail (1 : R) = pentagonalSe
     (coeff_prod_one_sub_X_pow_eventually_eq R d)).exists
   rw [← hs, ← hs']
   simp
+
+/-- The `D`-jet of Euler's pentagonal series agrees with the jet of the length-`D` self
+q-Pochhammer product at `X`. -/
+theorem jet_pentagonalSeries_eq_jet_qPochhammer_self (D : ℕ) :
+    jet R D (pentagonalSeries R) = jet R D (qPochhammer X X D) := by
+  apply jet_eq_jet_iff.mpr
+  intro d hd
+  rw [← formalQPochhammerTail_one]
+  simpa only [map_one, one_mul] using coeff_formalQPochhammerTail_of_le (1 : R) hd.le
 
 /-- The positive tail commutes with coefficientwise ring homomorphisms. -/
 @[simp]
