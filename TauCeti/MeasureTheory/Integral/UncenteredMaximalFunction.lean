@@ -41,7 +41,8 @@ the value `1 / x`.
   Borel measurable.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
 * `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the `L^∞` bound `M_u f ≤ ‖f‖_∞`.
-* `TauCeti.uncenteredMaximalFunction_const_le`: `M_u c ≤ ‖c‖ₑ` for a constant `c`.
+* `TauCeti.uncenteredMaximalFunction_const_le`, `TauCeti.uncenteredMaximalFunction_const`:
+  `M_u c ≤ ‖c‖ₑ` for a constant `c`, with equality for an open positive, locally finite measure.
 * `TauCeti.uncenteredMaximalFunction_congr_ae`, `TauCeti.uncenteredMaximalFunction_enorm`: `M_u f`
   depends only on `‖f‖ₑ` up to null sets.
 * `TauCeti.uncenteredMaximalFunction_add_le`: subadditivity, `M_u (g + h) ≤ M_u g + M_u h`.
@@ -144,6 +145,16 @@ theorem uncenteredMaximalFunction_const_le (μ : Measure X) (c : F) (x : X) :
     uncenteredMaximalFunction μ (fun _ => c) x ≤ ‖c‖ₑ :=
   (uncenteredMaximalFunction_le_eLpNormEssSup μ _ x).trans
     (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun _ => le_rfl))
+
+/-- The uncentred maximal function of a constant is its extended norm for any open positive,
+locally finite measure, as for the centred maximal function (`TauCeti.maximalFunction_const`). -/
+@[simp]
+theorem uncenteredMaximalFunction_const (μ : Measure X) [μ.IsOpenPosMeasure]
+    [IsLocallyFiniteMeasure μ] (c : F) (x : X) :
+    uncenteredMaximalFunction μ (fun _ => c) x = ‖c‖ₑ :=
+  le_antisymm (uncenteredMaximalFunction_const_le μ c x)
+    ((maximalFunction_const μ c x).symm.le.trans
+      (maximalFunction_le_uncenteredMaximalFunction μ _ x))
 
 /-- The uncentred maximal function depends only on the extended norm of `f` up to `μ`-null sets. -/
 theorem uncenteredMaximalFunction_congr_ae {G : Type*} [ENorm G] {g : X → G}

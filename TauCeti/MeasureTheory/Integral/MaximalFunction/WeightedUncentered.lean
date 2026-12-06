@@ -13,6 +13,9 @@ import TauCeti.MeasureTheory.Covering.FiniteVitali
 -- the interpolation theorem `TauCeti.lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp`,
 -- used only in a proof.
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
+-- `TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral` is imported privately: it supplies
+-- `MeasureTheory.MemLp.ae_enorm_lt_top`, used only in a proof.
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Weighted estimates for the uncentred maximal function
@@ -292,14 +295,9 @@ private theorem lintegral_rpow_uncenteredMaximalFunction_withDensity_le (f : E �
   -- The Marcinkiewicz theorem applies to the real-valued `v = ‖f‖ₑ.toReal`, which agrees with `f`
   -- in norm `μ'`-almost everywhere, hence `μ`-almost everywhere.
   set v : E → ℝ := fun x => (‖f x‖ₑ).toReal
-  have hfin : ∀ᵐ x ∂μ', ‖f x‖ₑ ^ q < ∞ := by
-    refine ae_lt_top' (hf.aestronglyMeasurable.eNorm.pow_const q) ?_
-    simpa only [ENNReal.toReal_ofReal hq₀.le] using
-      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hq₀).ne'
-        ENNReal.ofReal_ne_top hf.eLpNorm_lt_top).ne
-  have hfv : ∀ᵐ x ∂μ', ‖v x‖ₑ = ‖f x‖ₑ := hfin.mono fun x hx => by
-    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal]
-    exact fun h => hx.ne (by rw [h, ENNReal.top_rpow_of_pos hq₀])
+  have hfv : ∀ᵐ x ∂μ', ‖v x‖ₑ = ‖f x‖ₑ :=
+    (hf.ae_enorm_lt_top (ENNReal.ofReal_pos.2 hq₀).ne').mono fun x hx => by
+      rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]
   have hv : MemLp v (ENNReal.ofReal q) μ' :=
     hf.congr_eNorm hf.aestronglyMeasurable.eNorm.ennreal_toReal.aestronglyMeasurable
       (hfv.mono fun _ hx => hx.symm)
