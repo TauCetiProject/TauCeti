@@ -9,7 +9,9 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.RingTheory.Localization.Finiteness
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Maximality of an order at a prime
@@ -18,9 +20,10 @@ Let `D` be a commutative ring, `π ∈ D` and `O` a `D`-algebra. We say that `O`
 if every subring of `O[1/π]` that contains the image of `O` and is finitely generated as a
 `D`-module is that image. For `D = ℤ` and `π = p` a prime this is the local maximality of a ring
 free of finite rank over `ℤ` used by Davenport–Heilbronn and Bhargava–Shankar–Tsimerman: an
-overring of `O` inside `O[1/p]` has index a power of `p`, so maximality at `p` says that `O` has
-no proper finite overring of `p`-power index. For a discrete valuation ring `D` with uniformizer
-`π` it is maximality of a finite `D`-algebra at `π`.
+overring of `O` inside `O[1/p]` that is finitely generated as a `ℤ`-module has index a power
+of `p`, so maximality at `p` says that `O` has no proper finite overring of `p`-power index.
+For a discrete valuation ring `D` with uniformizer `π` it is maximality of a finite `D`-algebra
+at `π`.
 
 When `O` is finite over `D`, maximality at `π` says exactly that `O` is integrally closed in
 `O[1/π]`: a `D`-finite overring consists of integral elements, and an integral element `x`
@@ -47,9 +50,9 @@ element of `E`, so it is maximal at every prime. Conversely, if `Λ ⊆ Γ` are 
   maximal at every `π` whose image is a nonzerodivisor.
 * `TauCeti.IntegralOrder.isMaximalAt_ringOfIntegers`: the ring of integers of a number field is
   maximal at every nonzero integer.
-* `TauCeti.IntegralOrder.isMaximalAt_iff_forall_isIntegral`: for a finitely generated subring `Λ`
-  of a commutative `ℚ`-algebra `E` and `p ≠ 0`, maximality of `Λ` at `p` in terms of elements of
-  `E`.
+* `TauCeti.IntegralOrder.isMaximalAt_iff_forall_isIntegral`: for a subring `Λ` of a commutative
+  `ℚ`-algebra `E`, finitely generated as an abelian group, and `p ≠ 0`, maximality of `Λ` at `p`
+  in terms of elements of `E`.
 * `TauCeti.IntegralOrder.IsMaximalOrder.mem_of_isIntegral`: a maximal order in a commutative
   algebra contains every integral element.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_forall_isMaximalAt`: a `ℤ`-order in a commutative
@@ -124,61 +127,26 @@ section Rational
 
 variable {E : Type*} [CommRing E] [Algebra ℚ E] {Λ : Subalgebra ℤ E}
 
-/-- The natural number `p ≠ 0` is a unit in a `ℚ`-algebra. -/
-private theorem isUnit_natCast {p : ℕ} (hp : p ≠ 0) : IsUnit (p : E) := by
-  simpa using (IsUnit.mk0 (p : ℚ) (by exact_mod_cast hp)).map (algebraMap ℚ E)
-
-/-- Over a `ℚ`-algebra `E`, the localization of a subring `Λ` away from `p ≠ 0`, as a ring
-homomorphism to `E`. -/
+/-- Over a `ℚ`-algebra `E`, the localization of a subring `Λ` away from `p ≠ 0`, as a homomorphism
+of `Λ`-algebras to `E`. -/
 private noncomputable def awayLift {p : ℕ} (hp : p ≠ 0) :
-    Localization.Away (algebraMap ℤ Λ p) →+* E :=
-  IsLocalization.Away.lift (algebraMap ℤ Λ p) (g := Λ.val.toRingHom)
-    (by simpa using isUnit_natCast (E := E) hp)
-
-private theorem awayLift_algebraMap {p : ℕ} (hp : p ≠ 0) (a : Λ) :
-    awayLift hp (algebraMap Λ (Localization.Away (algebraMap ℤ Λ p)) a) = a :=
-  IsLocalization.lift_eq _ a
-
-private theorem powers_le_nonZeroDivisors {p : ℕ} (hp : p ≠ 0) :
-    Submonoid.powers (algebraMap ℤ Λ p) ≤ nonZeroDivisors Λ := by
-  refine Submonoid.powers_le.2 (mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ?_)
-  have hx' := congrArg Subtype.val hx
-  simp only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, ZeroMemClass.coe_zero] at hx'
-  exact Subtype.ext ((isUnit_natCast (E := E) hp).mul_left_eq_zero.1 (by simpa using hx'))
+    Localization.Away (algebraMap ℤ Λ p) →ₐ[Λ] E :=
+  IsLocalization.Away.liftAlgHom (algebraMap ℤ Λ p) (f := Algebra.ofId Λ E)
+    (by simpa using isUnit_natCast_of_ne_zero ℚ (A := E) hp)
 
 private theorem awayLift_injective {p : ℕ} (hp : p ≠ 0) :
     Function.Injective (awayLift (Λ := Λ) hp) :=
-  IsLocalization.lift_injective_iff _ |>.2 fun _ _ ↦
-    (IsLocalization.injective _ (powers_le_nonZeroDivisors hp)).eq_iff.trans
-      Subtype.val_injective.eq_iff.symm
+  IsLocalization.lift_injective_of_injective _ fun _ _ ↦ Subtype.ext
 
-/-- `awayLift` as a homomorphism of `Λ`-algebras. -/
-private noncomputable def awayLiftAlgHom {p : ℕ} (hp : p ≠ 0) :
-    Localization.Away (algebraMap ℤ Λ p) →ₐ[Λ] E :=
-  { awayLift hp with commutes' := awayLift_algebraMap hp }
-
-private theorem awayLiftAlgHom_apply {p : ℕ} (hp : p ≠ 0)
-    (z : Localization.Away (algebraMap ℤ Λ p)) : awayLiftAlgHom (Λ := Λ) hp z = awayLift hp z :=
-  rfl
-
-/-- An element `x` of `E` with `pᵏ x ∈ Λ` comes from `Λ[1/p]`. -/
-private theorem exists_awayLift_eq {p : ℕ} (hp : p ≠ 0) {x : E} {k : ℕ}
-    (hx : (p ^ k : ℤ) • x ∈ Λ) : ∃ z, awayLift (Λ := Λ) hp z = x := by
-  refine ⟨IsLocalization.mk' _ (⟨_, hx⟩ : Λ)
-    (⟨algebraMap ℤ Λ p ^ k, k, rfl⟩ : Submonoid.powers (algebraMap ℤ Λ p)), ?_⟩
-  refine (IsLocalization.lift_mk'_spec _ _ _ _).2 ?_
-  simp [zsmul_eq_mul]
-
-/-- Every element of `Λ[1/p]` is sent into `Λ` after multiplication by a power of `p`. -/
-private theorem exists_pow_smul_awayLift_mem {p : ℕ} (hp : p ≠ 0)
-    (z : Localization.Away (algebraMap ℤ Λ p)) : ∃ k : ℕ, (p ^ k : ℤ) • awayLift hp z ∈ Λ := by
-  obtain ⟨k, a, hz⟩ := IsLocalization.Away.surj (algebraMap ℤ Λ p) z
+/-- An element `x` of `E` comes from `Λ[1/p]` exactly when `pᵏ x ∈ Λ` for some `k`. -/
+private theorem mem_range_awayLift_iff {p : ℕ} (hp : p ≠ 0) {x : E} :
+    x ∈ Set.range (awayLift (Λ := Λ) hp) ↔ ∃ k : ℕ, (p ^ k : ℤ) • x ∈ Λ := by
+  refine (IsLocalization.mem_range_lift_iff _).trans ⟨?_, fun ⟨k, hk⟩ ↦
+    ⟨⟨_, k, rfl⟩, ⟨_, hk⟩, by simp [zsmul_eq_mul]⟩⟩
+  rintro ⟨⟨_, k, rfl⟩, a, ha⟩
   refine ⟨k, ?_⟩
-  have := congrArg (awayLift hp) hz
-  rw [map_mul, map_pow, awayLift_algebraMap, awayLift_algebraMap] at this
   convert a.property using 1
-  rw [← this, zsmul_eq_mul, mul_comm]
-  simp
+  simpa [zsmul_eq_mul] using ha.symm
 
 /-- **Maximality at `p` inside a `ℚ`-algebra.** Let `Λ` be a subring of a commutative `ℚ`-algebra
 `E`, finitely generated as an abelian group, and `p ≠ 0`. Then `Λ` is maximal at `p` exactly when
@@ -189,21 +157,19 @@ theorem isMaximalAt_iff_forall_isIntegral [Module.Finite ℤ Λ] {p : ℕ} (hp :
   rw [isMaximalAt_iff_integralClosure_eq_bot]
   constructor
   · intro h x hx k hk
-    obtain ⟨z, rfl⟩ := exists_awayLift_eq hp hk
+    obtain ⟨z, rfl⟩ := (mem_range_awayLift_iff hp).2 ⟨k, hk⟩
     have hz' : z ∈ integralClosure Λ _ :=
-      (isIntegral_algHom_iff (awayLiftAlgHom hp) (awayLift_injective hp)).1
-        (by rw [awayLiftAlgHom_apply]; exact hx.tower_top)
+      (isIntegral_algHom_iff (awayLift hp) (awayLift_injective hp)).1 hx.tower_top
     rw [h] at hz'
     obtain ⟨a, rfl⟩ := Algebra.mem_bot.1 hz'
-    rw [awayLift_algebraMap]
+    rw [AlgHom.commutes]
     exact a.property
   · refine fun h ↦ eq_bot_iff.2 fun z hz ↦ ?_
-    obtain ⟨k, hk⟩ := exists_pow_smul_awayLift_mem hp z
-    have hz' := hz.map (awayLiftAlgHom (Λ := Λ) hp)
-    rw [awayLiftAlgHom_apply] at hz'
-    have hmem := h _ (isIntegral_trans _ hz') k hk
+    obtain ⟨k, hk⟩ := (mem_range_awayLift_iff hp).1 ⟨z, rfl⟩
+    have hmem := h _ (isIntegral_trans _ (hz.map (awayLift (Λ := Λ) hp))) k hk
     refine Algebra.mem_bot.2 ⟨⟨_, hmem⟩, awayLift_injective hp ?_⟩
-    rw [awayLift_algebraMap]
+    rw [AlgHom.commutes]
+    rfl
 
 /-- **Local–global principle for maximal orders.** A `ℤ`-order in a commutative `ℚ`-algebra is a
 maximal order exactly when it is maximal at every prime. -/
@@ -227,13 +193,8 @@ theorem isMaximalOrder_iff_forall_isMaximalAt (hΛ : IsOrder ℚ Λ) :
   -- some nonzero multiple of `x` lies in `Λ`, since `Λ` spans `E` over `ℚ`
   obtain ⟨⟨t, ht⟩, htx⟩ := multiple_mem_span_of_mem_localization_span (nonZeroDivisors ℤ) ℚ
     (Λ : Set E) x (by rw [hΛ.span_eq_top]; trivial)
-  have hspan {y : E} (hy : y ∈ Submodule.span ℤ (Λ : Set E)) : y ∈ Λ := by
-    induction hy using Submodule.span_induction with
-    | mem _ hy => exact hy
-    | zero => exact zero_mem _
-    | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
-    | smul a _ _ h => exact zsmul_mem h a
-  replace htx : t • x ∈ Λ := hspan htx
+  replace htx : t • x ∈ Λ := by
+    rwa [← Subalgebra.coe_toSubmodule, Submodule.span_eq, Subalgebra.mem_toSubmodule] at htx
   refine key t.natAbs (Int.natAbs_ne_zero.2 (nonZeroDivisors.ne_zero ht)) x (hΓ.isIntegral hx) ?_
   rcases Int.natAbs_eq t with h | h
   · rwa [← h]

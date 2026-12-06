@@ -36,11 +36,13 @@ theorem not_isMaximalAt_two_adjoinRoot_X_pow_three :
     IsLocalization.mk' _ (r ^ 2)
     (⟨algebraMap ℤ _ 2, 1, pow_one _⟩ : Submonoid.powers (algebraMap ℤ _ 2))
   have hr : r ^ 3 = 0 := by
-    rw [show r = AdjoinRoot.root (X ^ 3 : ℤ[X]) from rfl, ← AdjoinRoot.mk_X, ← map_pow,
-      AdjoinRoot.mk_self]
+    have := AdjoinRoot.eval₂_root (X ^ 3 : ℤ[X])
+    rwa [eval₂_X_pow] at this
+  have hr4 : (r ^ 2) ^ 2 = 0 := by
+    rw [← pow_mul]
+    exact pow_eq_zero_of_le (by norm_num) hr
   have hy : y ^ 2 = 0 := by
-    rw [← IsLocalization.mk'_pow, show (r ^ 2) ^ 2 = r ^ 3 * r by ring, hr, zero_mul,
-      IsLocalization.mk'_zero]
+    rw [← IsLocalization.mk'_pow, hr4, IsLocalization.mk'_zero]
   obtain ⟨a, ha⟩ :=
     Algebra.mem_bot.1 (h (x := y) ⟨X ^ 2, monic_X_pow 2, by rw [eval₂_X_pow, hy]⟩)
   rw [IsLocalization.eq_mk'_iff_mul_eq, ← map_mul] at ha
