@@ -189,6 +189,12 @@ theorem majorana_def (m : ℕ) (j : Fin m) :
     majorana m j = CliffordAlgebra.ι (cliffordForm m) (Pi.single j 1) :=
   (rfl)
 
+/-- The Majorana generator `c_j` is the Clifford embedding of the `j`-th vector of the standard
+basis `Pi.basisFun ℂ (Fin m)`. -/
+theorem majorana_eq_ι_basisFun (m : ℕ) (j : Fin m) :
+    majorana m j = CliffordAlgebra.ι (cliffordForm m) (Pi.basisFun ℂ (Fin m) j) := by
+  rw [Pi.basisFun_apply, majorana_def]
+
 /-- Coordinate expansion of `CliffordAlgebra.ι (cliffordForm m) v` in the Majorana generators. -/
 theorem ι_cliffordForm_eq_sum_majorana (m : ℕ) (v : Fin m → ℂ) :
     CliffordAlgebra.ι (cliffordForm m) v = ∑ j : Fin m, v j • majorana m j := by
@@ -330,13 +336,11 @@ theorem basis_mul_majorana {m : ℕ} (s : Finset (Fin m)) (k : Fin m) :
       ((-1 : ℂ) ^ s.card * if k ∈ s then -1 else 1) •
         (majorana m k * CliffordAlgebra.basis (cliffordForm m) (Pi.basisFun ℂ (Fin m)) s) := by
   have hb := isOrthoᵢ_associated_cliffordForm m
-  have hk : majorana m k = CliffordAlgebra.ι (cliffordForm m) (Pi.basisFun ℂ (Fin m) k) := by
-    rw [Pi.basisFun_apply, majorana_def]
   split_ifs with hks
-  · rw [hk, CliffordAlgebra.basis_mul_ι_of_mem hb hks]
+  · rw [majorana_eq_ι_basisFun, CliffordAlgebra.basis_mul_ι_of_mem hb hks]
     obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt (Finset.card_pos.mpr ⟨k, hks⟩)
     simp [hn, pow_succ]
-  · rw [hk, CliffordAlgebra.basis_mul_ι_of_notMem hb hks, mul_one]
+  · rw [majorana_eq_ι_basisFun, CliffordAlgebra.basis_mul_ι_of_notMem hb hks, mul_one]
 
 /-- A submonoid containing every adjacent Majorana product `c_j c_{j + 1}` contains every ordered
 product `c_a c_b` with `a < b`, by telescoping `c_a c_b = (c_a c_{a + 1}) ⋯ (c_{b - 1} c_b)`. -/

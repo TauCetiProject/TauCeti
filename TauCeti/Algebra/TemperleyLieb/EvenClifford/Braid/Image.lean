@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.EvenClifford.Braid.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Even
--- Private: a Clifford element graded-commuting with every vector is a scalar, the sign rule for a
--- basis monomial crossing a generator, and the parity of a homogeneous element are used only inside
--- proofs.
+-- Private: a Clifford element graded-commuting with every vector is a scalar, and the sign rule
+-- for a basis monomial crossing a generator, are used only inside proofs.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
-import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
 
 /-!
@@ -82,13 +80,13 @@ private theorem cliffordBraidRep_eq_one_or_eq_neg_one {m : ℕ} {b : BraidGroup 
     (h : (cliffordBraidRep m b : CliffordAlgebra (cliffordForm m)) =
       algebraMap ℂ (CliffordAlgebra (cliffordForm m)) r) :
     cliffordBraidRep m b = 1 ∨ cliffordBraidRep m b = -1 := by
-  have hrev := reverse_cliffordBraidRep m b
-  rw [h, CliffordAlgebra.reverse.commutes] at hrev
+  have hrev : algebraMap ℂ (CliffordAlgebra (cliffordForm m)) r = ↑(cliffordBraidRep m b)⁻¹ := by
+    rw [← reverse_cliffordBraidRep, h, CliffordAlgebra.reverse.commutes]
   have hr : algebraMap ℂ (CliffordAlgebra (cliffordForm m)) (r * r) =
       algebraMap ℂ (CliffordAlgebra (cliffordForm m)) 1 := by
-    rw [map_mul, map_one]
-    nth_rewrite 2 [hrev]
-    rw [← h, Units.mul_inv]
+    calc algebraMap ℂ _ (r * r) = (cliffordBraidRep m b : CliffordAlgebra (cliffordForm m)) *
+          ↑(cliffordBraidRep m b)⁻¹ := by rw [← hrev, h, map_mul]
+      _ = algebraMap ℂ _ 1 := by rw [Units.mul_inv, map_one]
   rcases mul_self_eq_one_iff.mp (CliffordAlgebra.algebraMap_injective _ hr) with rfl | rfl
   · exact Or.inl (Units.ext (by rw [h, map_one, Units.val_one]))
   · exact Or.inr (Units.ext (by rw [h, map_neg, map_one, Units.val_neg, Units.val_one]))
@@ -147,7 +145,7 @@ private theorem exists_mem_range_val_eq_basis (m : ℕ) (s : Finset (Fin m)) :
     have hbasis : CliffordAlgebra.basis (cliffordForm m) (Pi.basisFun ℂ (Fin m)) (insert a s) =
         majorana m a * CliffordAlgebra.basis (cliffordForm m) (Pi.basisFun ℂ (Fin m)) s := by
       rw [CliffordAlgebra.basis_insert_of_forall_lt (isOrthoᵢ_associated_cliffordForm m) ha,
-        Pi.basisFun_apply, majorana_def]
+        majorana_eq_ι_basisFun]
     have hcard : (insert a s).card = s.card + 1 :=
       Finset.card_insert_of_notMem fun h ↦ lt_irrefl a (ha a h)
     refine ⟨fun heven ↦ ?_, fun hodd a' ha' ↦ ?_⟩
@@ -195,9 +193,8 @@ private theorem map_monomialGroupEven_le_map_cliffordBraidRep {m : ℕ} (hm : 2 
   have hcomm : (cliffordBraidRep m c : CliffordAlgebra (cliffordForm m)) * majorana m k =
       ((if k ∈ s then -1 else 1 : ℤˣ) : ℤ) •
         (majorana m k * (cliffordBraidRep m c : CliffordAlgebra (cliffordForm m))) := by
-    have hk : majorana m k = CliffordAlgebra.ι (cliffordForm m) (Pi.basisFun ℂ (Fin m) k) := by
-      rw [Pi.basisFun_apply, majorana_def]
-    rw [hc, hval, smul_mul_assoc, hk, CliffordAlgebra.basis_mul_ι_of_even_card hb hu k,
+    rw [hc, hval, smul_mul_assoc, majorana_eq_ι_basisFun,
+      CliffordAlgebra.basis_mul_ι_of_even_card hb hu k,
       mul_smul_comm, smul_comm]
     split_ifs <;> simp
   rw [hcomm, smul_mul_assoc, Units.mul_inv_cancel_right]
