@@ -345,7 +345,7 @@ theorem exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul
   refine ⟨δ, hδ, fun u s ε w₀ A m a ε₀ ρ₁ f hu hfl hint hA hε hε₀ hsw hρ₁ hf hm ha ham ↦ ?_⟩
   have hz₀ : z₀ ∈ closedBall z₀ ρ := mem_closedBall_self hρ.le
   -- The soft rescaling at `w₀`, in the discs of the rescaled plane that stay in the domain.
-  obtain ⟨δ₁, hδ₁, hball⟩ := exists_mem_Ioc_eventually_ball_add_smul_subset_ball hε₀ hsw hρ hρ₁
+  obtain ⟨δ₁, hδ₁, hball⟩ := exists_mem_Ioc_eventually_ball_mul_subset_ball hε₀ hsw hρ hρ₁
   obtain ⟨δ', hδ', ε', s', hε', hs', hball', hle, hunit⟩ :=
     exists_rescale_setIntegral_floerEnergyDensity_ball_add_smul_eq hω hJt hfl hint hδ₁.1 hε hball
       (hf.mono_set (sdiff_subset_sdiff_left (ball_subset_ball hδ₁.2))) hm ha ham
