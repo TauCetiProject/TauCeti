@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.VectorBundle.Pullback.Hom
 
 /-!
 # Pulling back commutes with the Hom bundle
@@ -19,7 +20,7 @@ between the fibres of the pullbacks `f *ᵖ E₁` and `f *ᵖ E₂` are exactly 
 of the Hom bundle `fun b ↦ E₁ b →L[𝕜] E₂ b` (`Bundle.Pullback.homEquiv`). When `f` is `C^n`, this
 fibrewise identification is a `C^n` diffeomorphism of total spaces
 (`Bundle.Pullback.homDiffeomorph`): in the preferred trivializations both sides have the same
-coordinates, by `ContinuousLinearMap.inCoordinates_pullback_of_mem`.
+coordinates, by `Bundle.Pullback.eventually_inCoordinates_pullback_eq`.
 
 A smooth covector field `ε` of a real vector bundle `V` of finite rank pulls back along a smooth
 map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback.contMDiff_dual_comp`).
@@ -77,23 +78,6 @@ theorem homEquiv_symm_apply (f : K) (x : B')
     (homEquiv (E₁ := E₁) (E₂ := E₂) f x).symm ℓ = ℓ :=
   (rfl)
 
-omit [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)] in
-/-- Near each point, Hom-bundle coordinates between pullbacks are the original Hom-bundle
-coordinates at the image points. -/
-private theorem eventually_inCoordinates_pullback_eq (f : K)
-    (hf : Continuous f) (x₀ : B') :
-    ∀ᶠ y in 𝓝 x₀, ∀ ℓ : E₁ (f y) →L[𝕜] E₂ (f y),
-      ContinuousLinearMap.inCoordinates F₁ ((f : B' → B) *ᵖ E₁) F₂ ((f : B' → B) *ᵖ E₂)
-          x₀ y x₀ y ℓ =
-        ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ (f x₀) (f y) (f x₀) (f y) ℓ := by
-  filter_upwards [hf.continuousAt.preimage_mem_nhds
-      ((trivializationAt F₁ E₁ (f x₀)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F₁ E₁ (f x₀))),
-    hf.continuousAt.preimage_mem_nhds
-      ((trivializationAt F₂ E₂ (f x₀)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F₂ E₂ (f x₀)))] with y h₁ h₂ ℓ
-  exact ContinuousLinearMap.inCoordinates_pullback_of_mem f f x₀ y ℓ h₁ h₂
-
 /-- The pullback Hom identification is `C^n` on total spaces when `f` is. -/
 theorem contMDiff_homEquiv (f : K) (hf : ContMDiff IB' IB n f) :
     ContMDiff (IB'.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) (IB'.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n
@@ -106,8 +90,8 @@ theorem contMDiff_homEquiv (f : K) (hf : ContMDiff IB' IB n f) :
     (hf.comp (contMDiff_proj _)) contMDiff_id fun p ↦ ?_
   filter_upwards [(FiberBundle.continuous_proj (F₁ →L[𝕜] F₂)
     (fun x ↦ ((f : B' → B) *ᵖ E₁) x →L[𝕜] ((f : B' → B) *ᵖ E₂) x)).continuousAt.eventually
-    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F₁ := F₁) (F₂ := F₂) (E₁ := E₁) (E₂ := E₂) f
-      hf.continuous p.proj)] with q hq
+    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F := F₁) (G := F₂) (V := E₁) (W := E₂) f
+      p.proj)] with q hq
   simp only [hom_trivializationAt_apply, homEquiv_apply, id]
   exact (hq q.snd).symm
 
@@ -122,8 +106,8 @@ theorem contMDiff_homEquiv_symm (f : K) (hf : ContMDiff IB' IB n f) :
     (contMDiff_proj _) (contMDiff_lift f hf) fun p ↦ ?_
   filter_upwards [(FiberBundle.continuous_proj (F₁ →L[𝕜] F₂)
     ((f : B' → B) *ᵖ (fun b ↦ E₁ b →L[𝕜] E₂ b))).continuousAt.eventually
-    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F₁ := F₁) (F₂ := F₂) (E₁ := E₁) (E₂ := E₂) f
-      hf.continuous p.proj)] with q hq
+    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F := F₁) (G := F₂) (V := E₁) (W := E₂) f
+      p.proj)] with q hq
   simp only [hom_trivializationAt_apply, Pullback.lift_proj, Pullback.lift_snd, homEquiv_symm_apply]
   exact hq q.snd
 

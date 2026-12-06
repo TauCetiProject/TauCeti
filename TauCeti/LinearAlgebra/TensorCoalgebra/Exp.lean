@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Rat
 public import TauCeti.LinearAlgebra.TensorCoalgebra.CoalgHom
 public import TauCeti.LinearAlgebra.TensorCoalgebra.GradedCoderivation
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.End.TensorProduct
@@ -198,8 +199,8 @@ theorem commute_expCoderiv (hφ : φ ∘ₗ ofLetter R M = 0)
     Commute T (expCoderiv R φ) := by
   refine LinearMap.ext fun z ↦ ?_
   obtain ⟨n, hn⟩ := exists_mem_filtration R M z
-  have hTr : ∀ r, T ((coderiv R φ ^ r) z) = (coderiv R φ ^ r) (T z) := fun r ↦ by
-    rw [← mul_apply_eq_comp, (hT.pow_right r).eq, mul_apply_eq_comp]
+  have hTr : ∀ r, T ((coderiv R φ ^ r) z) = (coderiv R φ ^ r) (T z) := fun r ↦
+    (hT.pow_right r).apply_apply z
   have hz := pow_coderiv_apply_eq_zero_of_mem_filtration R hφ hn
   have hTz : (coderiv R φ ^ n) (T z) = 0 := by rw [← hTr, hz, map_zero]
   rw [mul_apply_eq_comp, mul_apply_eq_comp, expCoderiv_apply_eq_sum hφ hn,

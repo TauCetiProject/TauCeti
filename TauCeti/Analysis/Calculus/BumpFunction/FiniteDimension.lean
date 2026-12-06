@@ -38,6 +38,10 @@ A function which is `C^n` at every point of a sphere can be filled in across the
 bounds: it agrees near every point outside the ball with a function which is `C^n` at every point
 of the closed ball (`TauCeti.exists_contDiffAt_closedBall_eventuallyEq`).
 
+A family `f p` of functions which is `C^n`, `n ≠ 0`, in `(p, x)` near `{p₀} × closedBall x₀ R`
+agrees near `{p₀} × closedBall x₀ R'`, for `R' < R`, with a compactly supported, globally `C^n` and
+Lipschitz function with bounded derivatives (`TauCeti.exists_lipschitzWith_contDiff_eq_prod`).
+
 These general calculus lemmas are used by the parameter-dependent ODE construction for the
 Lie-group exponential, and by the construction of a local flow out of the global solution of a
 globally Lipschitz field. Filling in a hole reduces Stokes' formula on a disc with
@@ -224,5 +228,30 @@ theorem exists_contDiffAt_closedBall_eventuallyEq [FiniteDimensional ℝ E] {n :
     filter_upwards [(isOpen_lt continuous_const (continuous_id.dist continuous_const)).mem_nhds
       hx'] with y hy
     rw [χ.zero_of_le_dist (x := y) hy.le, sub_zero, one_smul]
+
+/-- **Cutting off a family.** Let `f p`, for `p` near `p₀` in a finite-dimensional space, be
+functions on a finite-dimensional space which are `C^n`, `n ≠ 0`, in `(p, x)` at every point of
+`{p} × closedBall x₀ R`. For some `r > 0` and every `R' < R`, a compactly supported, globally `C^n`
+and Lipschitz function `g`, with bounded derivatives of every order up to `n`, agrees with `f` on
+`closedBall p₀ r × closedBall x₀ R'`. -/
+theorem exists_lipschitzWith_contDiff_eq_prod {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [FiniteDimensional ℝ P] [FiniteDimensional ℝ E] {f : P → E → F} {p₀ : P}
+    {x₀ : E} {R R' : ℝ} {n : ℕ} (hn : n ≠ 0) (hR : R' < R)
+    (hf : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ closedBall x₀ R, ContDiffAt ℝ n (Function.uncurry f) (p, x)) :
+    ∃ r > 0, ∃ g : P × E → F, ∃ L : NNReal, ContDiff ℝ n g ∧ HasCompactSupport g ∧
+      LipschitzWith L g ∧ (∀ i ≤ n, ∃ C, ∀ y, ‖iteratedFDeriv ℝ i g y‖ ≤ C) ∧
+      ∀ p ∈ closedBall p₀ r, ∀ x ∈ closedBall x₀ R', g (p, x) = f p x := by
+  obtain ⟨r, hr, hfr⟩ := eventually_nhds_iff_ball.1 hf
+  have hfU : ContDiffOn ℝ (n : ℕ∞) (Function.uncurry f) (ball p₀ r ×ˢ ball x₀ R) :=
+    fun v hv ↦ by exact_mod_cast (hfr v.1 hv.1 v.2 (ball_subset_closedBall hv.2)).contDiffWithinAt
+  obtain ⟨g, hg, hgc, -, -, hgf⟩ := hfU.exists_contDiff_eventuallyEq_on_isCompact
+    ((isCompact_closedBall p₀ (r / 2)).prod (isCompact_closedBall x₀ R'))
+    (isOpen_ball.prod isOpen_ball)
+    (Set.prod_mono (closedBall_subset_ball (by linarith)) (closedBall_subset_ball hR))
+  have hg' : ContDiff ℝ n g := by exact_mod_cast hg
+  obtain ⟨L, hgL⟩ := hg'.lipschitzWith_of_hasCompactSupport hgc (by exact_mod_cast hn)
+  exact ⟨r / 2, by linarith, g, L, hg', hgc, hgL, fun i hi ↦
+    (hg'.continuous_iteratedFDeriv (by exact_mod_cast hi)).bounded_above_of_compact_support
+      (hgc.iteratedFDeriv i), fun p hp x hx ↦ (hgf (p, x) ⟨hp, hx⟩).eq_of_nhds⟩
 
 end TauCeti

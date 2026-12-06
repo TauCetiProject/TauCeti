@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Floor.Extended
+public import Mathlib.Topology.Instances.ENat
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure
 
@@ -20,9 +21,12 @@ excludes them.
 
 The count `TauCeti.PointMeasure.count ξ A : ℕ∞` of a point measure on a set is its mass read as
 an extended natural number, infinite counts included; cast back to `ℝ≥0∞` it is the mass
-(`TauCeti.PointMeasure.coe_count`). On a nonempty standard Borel space with a σ-compact topology,
-every point measure is the sum `∑_{n < κ} δ_{x n}` of the Dirac measures at the first `κ` terms of
-a sequence (`TauCeti.PointMeasure.exists_eq_sum_dirac`).
+(`TauCeti.PointMeasure.coe_count`). Falling factorials of counts on disjoint windows count
+ordered tuples of points without repetition, a point of mass `m` counting as `m` separate
+points; their products are the factorial count moments
+(`TauCeti.PointMeasure.factorialCountMoment`). On a nonempty standard Borel space with a
+σ-compact topology, every point measure is the sum `∑_{n < κ} δ_{x n}` of the Dirac measures at
+the first `κ` terms of a sequence (`TauCeti.PointMeasure.exists_eq_sum_dirac`).
 
 A marked point measure on `S × E` is an integer-valued measure whose projection to `S` is finite
 on compact sets; its ground measure is a point measure on `S`
@@ -34,6 +38,8 @@ finite measures are additive.
 
 * `TauCeti.PointMeasure S`: locally finite integer-valued measures on `S`.
 * `TauCeti.PointMeasure.count`: the count of a point measure on a set, in `ℕ∞`.
+* `TauCeti.PointMeasure.factorialCountMoment`: the product `∏ⱼ ξ(Bⱼ)^{(nⱼ)}` of falling
+  factorials of counts, the integrand of the factorial moments of a point process.
 * `TauCeti.PointMeasure.IsSimple`: no point carries mass larger than one.
 * `TauCeti.MarkedPointMeasure S E`: integer-valued measures on `S × E` with locally finite
   projection to `S`.
@@ -44,12 +50,16 @@ finite measures are additive.
 * `TauCeti.PointMeasure.isSimple_dirac_add_dirac_iff`: `δ_a + δ_b` is simple exactly when
   `a ≠ b`.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
+* `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
+  point measure on a standard Borel space, indexed by the naturals below its total count.
+* `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
+  structure inherited from measure evaluation, is measurable exactly when its counts are.
 
 ## References
 
 * Olav Kallenberg, *Random Measures, Theory and Applications*, Springer, 2017, Lemma 1.6.
 * Günter Last and Mathew Penrose, *Lectures on the Poisson Process*, Cambridge University
-  Press, 2018, Definition 6.6 and Corollary 6.5.
+  Press, 2018, Definition 6.6, Corollary 6.5 and (4.6)–(4.7).
 -/
 
 public section
@@ -57,7 +67,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Finset
 
 namespace TauCeti
 
@@ -173,6 +183,49 @@ protected def dirac (x : S) : PointMeasure S :=
 @[simp, norm_cast]
 theorem toMeasure_dirac (x : S) : (PointMeasure.dirac x : Measure S) = Measure.dirac x := (rfl)
 
+/-- Forgetting the point measure structure preserves zero and superposition. -/
+def toMeasureAddMonoidHom : PointMeasure S →+ Measure S where
+  toFun := toMeasure
+  map_zero' := toMeasure_zero
+  map_add' := toMeasure_add
+
+@[simp]
+theorem toMeasureAddMonoidHom_apply (ξ : PointMeasure S) :
+    toMeasureAddMonoidHom ξ = (ξ : Measure S) := (rfl)
+
+/-- The underlying measure of a finite superposition is the sum of the underlying measures. -/
+@[simp, norm_cast]
+theorem toMeasure_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasure S) :
+    ((∑ i ∈ s, ξ i : PointMeasure S) : Measure S) = ∑ i ∈ s, (ξ i : Measure S) :=
+  map_sum toMeasureAddMonoidHom ξ s
+
+/-! ### Measurable structure -/
+
+/-- Point measures inherit their measurable structure from measure evaluation. -/
+instance : MeasurableSpace (PointMeasure S) :=
+  MeasurableSpace.comap toMeasure inferInstance
+
+/-- Measurability of a family of point measures is tested on its underlying measures. -/
+theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
+    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
+  measurable_comap_iff
+
+/-- Forgetting the point measure structure is measurable. -/
+@[fun_prop]
+theorem measurable_toMeasure : Measurable (fun ξ : PointMeasure S ↦ (ξ : Measure S)) :=
+  comap_measurable _
+
+/-- Forgetting integer-valuedness is measurable. -/
+@[fun_prop]
+theorem measurable_toLocallyFinite : Measurable (toLocallyFinite (S := S)) :=
+  LocallyFiniteMeasure.measurable_iff.2 <| by
+    simpa only [toMeasure_toLocallyFinite] using measurable_toMeasure
+
+/-- Sending a location to its one-point configuration is measurable. -/
+@[fun_prop]
+theorem measurable_dirac : Measurable (PointMeasure.dirac (S := S)) :=
+  measurable_iff.2 (by simpa only [toMeasure_dirac] using Measure.measurable_dirac)
+
 /-! ### Counts -/
 
 /-- The count of a point measure on a set: its mass as an extended natural number, `⊤` when the
@@ -247,6 +300,130 @@ theorem count_dirac (x : S) {A : Set S} (hA : MeasurableSet A) [Decidable (x ∈
   rw [count_eq_iff, toMeasure_dirac, Measure.dirac_apply' _ hA]
   split_ifs with hx <;> simp [hx]
 
+/-- Point measures agreeing on the counts of all measurable sets are equal. -/
+theorem ext_count {ξ η : PointMeasure S}
+    (h : ∀ A : Set S, MeasurableSet A → ξ.count A = η.count A) : ξ = η :=
+  ext <| Measure.ext fun A hA ↦ by rw [← coe_count, ← coe_count, h A hA]
+
+/-- A finite superposition counts the sum of the occurrences in its summands. -/
+@[simp]
+theorem count_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasure S) (A : Set S) :
+    (∑ i ∈ s, ξ i).count A = ∑ i ∈ s, (ξ i).count A := by
+  apply ENat.toENNReal_inj.1
+  simpa only [coe_count, toMeasure_finsetSum, sum_apply,
+    ENat.toENNRealRingHom_apply] using
+    (map_sum ENat.toENNRealRingHom (fun i ↦ (ξ i).count A) s).symm
+
+/-- The count on a countable union of pairwise disjoint measurable sets is the sum of the
+counts. -/
+theorem count_iUnion (ξ : PointMeasure S) {ι : Type*} [Countable ι] {A : ι → Set S}
+    (hdisj : Pairwise (Function.onFun Disjoint A)) (hA : ∀ i, MeasurableSet (A i)) :
+    ξ.count (⋃ i, A i) = ∑' i, ξ.count (A i) := by
+  apply ENat.toENNReal_inj.1
+  simp only [coe_count, measure_iUnion hdisj hA, tsum_eq_iSup_sum, ENat.toENNReal_iSup]
+  congr with s
+  simpa only [ENat.toENNRealRingHom_apply, coe_count] using
+    (map_sum ENat.toENNRealRingHom (fun i ↦ ξ.count (A i)) s).symm
+
+/-- The count of a relatively compact set is finite. -/
+theorem count_lt_top (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A)) :
+    ξ.count A < ⊤ :=
+  (ξ.count_mono subset_closure).trans_lt (ξ.count_lt_top_of_isCompact hA)
+
+/-- Counting occurrences in a measurable set is a measurable operation. -/
+@[fun_prop]
+theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
+    Measurable (fun ξ : PointMeasure S ↦ ξ.count A) := by
+  refine ENat.measurable_iff.2 fun n ↦ ?_
+  have hmass := (Measure.measurable_coe hA).comp measurable_toMeasure
+  convert hmass (measurableSet_singleton (n : ℝ≥0∞)) using 1
+  ext ξ
+  simp only [mem_preimage, mem_singleton_iff, Function.comp_apply, count_eq_iff,
+    ENat.toENNReal_coe]
+
+/-- A family of point measures is measurable exactly when its counts on measurable sets are. -/
+theorem measurable_iff_count {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
+    Measurable N ↔ ∀ A : Set S, MeasurableSet A → Measurable fun ω ↦ (N ω).count A := by
+  refine ⟨fun h _ hA ↦ (measurable_count hA).comp h, fun h ↦ measurable_iff.2 ?_⟩
+  apply Measure.measurable_of_measurable_coe
+  intro A hA
+  have hcoe : Measurable (fun ω ↦ ((N ω).count A : ℝ≥0∞)) :=
+    (Measurable.of_discrete (f := ENat.toENNReal)).comp (h A hA)
+  simpa only [coe_count] using hcoe
+
+/-! ### Factorial count moments -/
+
+/-- The factorial count moment `∏ⱼ ξ(Bⱼ)^{(nⱼ)}` of an assignment `c` of the indices `i : ι` to
+the windows `B j`, where `nⱼ` is the number of indices assigned to `B j` and `a^{(k)}` is the
+falling factorial `a (a - 1) ⋯ (a - k + 1)`. For disjoint windows it counts the ordered tuples
+of points of `ξ` whose `i`th point lies in `B (c i)`, where a point of mass `m` is counted as `m`
+separate points and no separate point is used twice; for simple `ξ` these are the tuples of
+distinct points. A window with infinitely many points has its count read as `0` (the junk
+value of `ENat.toNat ⊤`), so its factor is `0` whenever some index is assigned to it and `1`
+otherwise; on relatively compact windows every count is finite
+(`TauCeti.PointMeasure.count_lt_top`). -/
+def factorialCountMoment (ξ : PointMeasure S) {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq κ] (B : κ → Set S) (c : ι → κ) : ℝ≥0∞ :=
+  ∏ j, ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞)
+
+section FactorialCountMoment
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+
+theorem factorialCountMoment_def (ξ : PointMeasure S) (B : κ → Set S) (c : ι → κ) :
+    ξ.factorialCountMoment B c =
+      ∏ j, ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞) :=
+  (rfl)
+
+/-- The factorial count moment on measurable windows is a measurable function of the point
+measure. -/
+@[fun_prop]
+theorem measurable_factorialCountMoment {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j))
+    (c : ι → κ) : Measurable fun ξ : PointMeasure S ↦ ξ.factorialCountMoment B c := by
+  simp only [factorialCountMoment_def]
+  exact Finset.measurable_prod _ fun j _ ↦
+    (Measurable.of_discrete (f := fun a : ℕ∞ ↦ (a.toNat.descFactorial #{i | c i = j} : ℝ≥0∞))).comp
+      (measurable_count (hB j))
+
+/-- With no indices the factorial count moment is the empty product. -/
+@[simp]
+theorem factorialCountMoment_of_isEmpty [IsEmpty ι] (ξ : PointMeasure S) (B : κ → Set S)
+    (c : ι → κ) : ξ.factorialCountMoment B c = 1 := by
+  simp [factorialCountMoment_def]
+
+/-- With a single index the factorial count moment is the count of its window. -/
+@[simp]
+theorem factorialCountMoment_of_unique [Unique ι] (ξ : PointMeasure S) (B : κ → Set S)
+    (c : ι → κ) : ξ.factorialCountMoment B c = (ξ.count (B (c default))).toNat := by
+  rw [factorialCountMoment_def, Fintype.prod_eq_single (c default) fun j hj ↦ ?_]
+  · have : #{i | c i = c default} = 1 :=
+      Finset.card_eq_one.2 ⟨default, by ext i; simp [Unique.eq_default i]⟩
+    rw [this, Nat.descFactorial_one]
+  · have : #{i | c i = j} = 0 :=
+      Finset.card_eq_zero.2 <| Finset.filter_eq_empty_iff.2 fun i _ hi ↦
+        hj (hi ▸ congrArg c (Unique.eq_default i))
+    rw [this, Nat.descFactorial_zero, Nat.cast_one]
+
+/-- The factorial count moment vanishes when the disjoint windows together hold fewer points,
+counted with multiplicity, than there are indices: some window `B j` then holds fewer points than
+the indices assigned to it, and its falling factorial is `0`. -/
+theorem factorialCountMoment_eq_zero_of_count_iUnion_lt (ξ : PointMeasure S) {B : κ → Set S}
+    (hd : Pairwise (Function.onFun Disjoint B)) (hB : ∀ j, MeasurableSet (B j)) (c : ι → κ)
+    (h : ξ.count (⋃ j, B j) < Fintype.card ι) : ξ.factorialCountMoment B c = 0 := by
+  by_contra hne
+  rw [factorialCountMoment_def, ← ne_eq, Finset.prod_ne_zero_iff] at hne
+  have hle (j : κ) : #{i | c i = j} ≤ (ξ.count (B j)).toNat := by
+    simpa [Nat.descFactorial_eq_zero_iff_lt] using hne j (Finset.mem_univ j)
+  rw [count_iUnion ξ hd hB, tsum_fintype] at h
+  refine h.not_ge ?_
+  calc (Fintype.card ι : ℕ∞) = ∑ j, (#{i | c i = j} : ℕ∞) := by
+        rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise fun i _ ↦ Finset.mem_univ (c i)]
+        simp only [Nat.cast_sum]
+    _ ≤ ∑ j, ξ.count (B j) := Finset.sum_le_sum fun j _ ↦
+        (Nat.cast_le.2 (hle j)).trans (ENat.natCast_toNat_le_self _)
+
+end FactorialCountMoment
+
 /-! ### Simple point measures -/
 
 /-- A point measure is simple when no point has multiplicity larger than one. -/
@@ -291,6 +468,15 @@ theorem exists_eq_sum_dirac [Nonempty S] [StandardBorelSpace S] [SigmaCompactSpa
       (ξ : Measure S) =
         Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ then Measure.dirac (x n) else 0 :=
   ξ.isIntegerValued.exists_eq_sum_ite_dirac
+
+/-- Every σ-finite point measure on a standard Borel space is a sum of Dirac masses indexed by
+the naturals below its total count. The index type is empty for count zero and contains every
+natural number for infinite count. -/
+theorem exists_eq_sum_dirac_lt_count_univ [StandardBorelSpace S] (ξ : PointMeasure S)
+    [SigmaFinite (ξ : Measure S)] :
+    ∃ x : {n : ℕ // (n : ℕ∞) < ξ.count univ} → S,
+      (ξ : Measure S) = Measure.sum fun i ↦ Measure.dirac (x i) :=
+  ξ.isIntegerValued.exists_eq_sum_dirac_lt_floor
 
 end PointMeasure
 

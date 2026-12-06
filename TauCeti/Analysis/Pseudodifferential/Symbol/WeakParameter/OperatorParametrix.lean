@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # The right and left parametrices of `1 - r A` as operators, in the weakly parametric calculus

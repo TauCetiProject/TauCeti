@@ -57,11 +57,13 @@ An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by 
 affine maps with converging coefficients converge jointly in the point, and so do their inverses
 when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
 `TauCeti.Complex.tendsto_realChart_sub_div`). The translation `w ↦ c + 1 w` by a real number
-`c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), and
+`c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), its
+inverse `w ↦ (w - c) / 1` subtracts `(c, 0)` (`TauCeti.Complex.realChart_sub_ofReal_div_one`), and
 `w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
-`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), and the point reflection `w ↦ c - w`
+`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), so the translation `w ↦ c + w` is
+`z ↦ z + (c, 0)` (`TauCeti.Complex.realChart_ofReal_add`), and the point reflection `w ↦ c - w`
 is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
 coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
 large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
@@ -311,6 +313,12 @@ theorem equivRealProdCLM_symm_add_prodMk_zero (z : ℝ × ℝ) (c : ℝ) :
     Complex.equivRealProdCLM.symm (z + (c, 0)) = Complex.equivRealProdCLM.symm z + c := by
   apply Complex.ext <;> simp
 
+/-- In real coordinates, the translation `w ↦ c + w` by a real number `c` is adding `(c, 0)`. -/
+theorem realChart_ofReal_add (c : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (c : ℂ) + w) z = z + (c, 0) := by
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_add_prodMk_zero, add_comm]
+
 /-- The real chart of a map injective on the image of `s` in `ℂ` is injective on `s`. -/
 theorem injOn_realChart {f : ℂ → ℂ} {s : Set (ℝ × ℝ)}
     (hf : Set.InjOn f (Complex.equivRealProdCLM.symm '' s)) : Set.InjOn (realChart f) s :=
@@ -376,6 +384,13 @@ theorem realChart_ofReal_add_one_mul (c : ℝ) (z : ℝ × ℝ) :
     realChart (fun w ↦ c + 1 * w) z = z + (c, 0) := by
   apply Complex.equivRealProdCLM.symm.injective
   rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_add_prodMk_zero, one_mul, add_comm]
+
+/-- The inverse translation `w ↦ (w - c) / 1` by a real `c`, read in real coordinates, subtracts
+`(c, 0)`. -/
+theorem realChart_sub_ofReal_div_one (c : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (w - c) / 1) z = z - (c, 0) := by
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, div_one, equivRealProdCLM_symm_sub_prodMk_zero]
 
 /-- The identity written as the affine map `w ↦ 0 + 1 w` is the identity in real coordinates. -/
 theorem realChart_zero_add_one_mul (z : ℝ × ℝ) : realChart (fun w ↦ 0 + 1 * w) z = z := by

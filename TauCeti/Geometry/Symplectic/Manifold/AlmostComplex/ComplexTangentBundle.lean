@@ -37,7 +37,9 @@ isomorphism `G ≃ T_b M` carrying multiplication by `i` to `J` is a complex-lin
 the fibre of this complex vector bundle at `b`
 (`TauCeti.ContMDiffAlmostComplexStructure.complexFrame`). Two such frames along a map differ by a
 continuous family of complex automorphisms of `G`
-(`TauCeti.SmoothAlmostComplexStructure.exists_continuous_complex_frame_change`).
+(`TauCeti.SmoothAlmostComplexStructure.exists_continuous_complex_frame_change`), and so do two
+frames complex linear for the same family of complex structures, which may depend on a parameter
+and not only on the point (`TauCeti.exists_continuous_complex_frame_change_of_intertwine`).
 
 For a symplectic manifold with a compatible almost complex structure this is the complex vector
 bundle `(TM, J)` whose first Chern class is the first Chern class of `M`; its pairing with spheres
@@ -161,10 +163,8 @@ theorem continuous_complexFrame (J : ContMDiffAlmostComplexStructure I n M)
     (hχJ : ∀ y v, χ y (Complex.I • v) = J (f y) (χ y v)) :
     Continuous fun q : Y × G ↦
       TotalSpace.mk' G (f q.1) (J.complexFrame (χ q.1) (hχJ q.1) q.2) :=
-  ((J.toContinuousComplexStructure.totalSpaceHomeomorph G).symm.continuous.comp hχ).congr
-    fun q ↦ by
-      rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
-        complexFrame_apply]
+  (J.toContinuousComplexStructure.continuous_totalSpaceMk_fiberEquiv_symm G hχ).congr fun q ↦ by
+    rw [complexFrame_apply]
 
 open Module in
 /-- **Complex frames along maps from contractible spaces.** For an almost complex structure `J`
@@ -196,12 +196,47 @@ end Frame
 
 end TauCeti.ContMDiffAlmostComplexStructure
 
-namespace TauCeti.SmoothAlmostComplexStructure
+namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] {Y : Type*}
   [TopologicalSpace Y] {f : Y → M}
+
+/-- **The change between complex frames for a family of complex structures.** Two continuous
+frames of the tangent bundle along a map `f`, with a complex model `G` and both complex linear for
+the same maps `K y` of the tangent spaces, which may depend on `y` and not only on the point `f y`,
+differ by a continuous family `k` of complex automorphisms of `G`, `φ y = φ' y ∘ k y`. -/
+theorem exists_continuous_complex_frame_change_of_intertwine
+    {K : ∀ y, TangentSpace I (f y) → TangentSpace I (f y)}
+    {φ φ' : ∀ y, G ≃L[ℝ] TangentSpace I (f y)}
+    (hφ : Continuous fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M))
+    (hφ' : Continuous fun q : Y × G ↦ (⟨f q.1, φ' q.1 q.2⟩ : TangentBundle I M))
+    (hφK : ∀ y v, φ y (Complex.I • v) = K y (φ y v))
+    (hφK' : ∀ y v, φ' y (Complex.I • v) = K y (φ' y v)) :
+    ∃ k : Y → G ≃L[ℂ] G, Continuous (fun y ↦ (k y : G →L[ℂ] G)) ∧
+      ∀ y v, φ y v = φ' y (k y v) := by
+  let k : Y → G ≃L[ℂ] G := fun y ↦
+    ((φ y).trans (φ' y).symm).complexOfMapISmul (trans_symm_apply_map_of_intertwine rfl
+      (K := fun _ ↦ K y) (hφK y) (hφK' y))
+  have hk_apply (y : Y) (v : G) : k y v = (φ' y).symm (φ y v) :=
+    ContinuousLinearEquiv.complexOfMapISmul_apply _ _ v
+  refine ⟨k, (ContinuousLinearMap.restrictScalarsIsometry ℂ G G ℝ ℝ).isometry.isUniformInducing
+    |>.isInducing.continuous_iff.2 ((continuous_trans_symm_of_continuous_frame hφ hφ').congr
+      fun y ↦ ContinuousLinearMap.ext fun v ↦ (hk_apply y v).symm), fun y v ↦ ?_⟩
+  rw [hk_apply, ContinuousLinearEquiv.apply_symm_apply]
+
+namespace SmoothAlmostComplexStructure
+
+omit [FiniteDimensional ℝ E] in
+/-- A smooth almost complex structure, viewed at any regularity as a continuous complex structure on
+the tangent bundle, is `J` at every point. -/
+@[simp]
+theorem toContMDiff_toContinuousComplexStructure_apply (J : SmoothAlmostComplexStructure I M)
+    (n : ℕ∞) (x : M) : (J.toContMDiff n).toContinuousComplexStructure x = J.toEndomorphism x :=
+  ContinuousLinearMap.ext fun v ↦
+    (ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply _ x v).trans
+      (toContMDiff_apply J n x v)
 
 /-- **The change between complex frames.** Two continuous frames of the tangent bundle along a map
 `f`, with a complex model `G` and both complex linear for an almost complex structure `J`, differ by
@@ -213,14 +248,9 @@ theorem exists_continuous_complex_frame_change (J : SmoothAlmostComplexStructure
     (hφJ : ∀ y v, φ y (Complex.I • v) = J (f y) (φ y v))
     (hφJ' : ∀ y v, φ' y (Complex.I • v) = J (f y) (φ' y v)) :
     ∃ k : Y → G ≃L[ℂ] G, Continuous (fun y ↦ (k y : G →L[ℂ] G)) ∧
-      ∀ y v, φ y v = φ' y (k y v) := by
-  let k : Y → G ≃L[ℂ] G := fun y ↦
-    ((φ y).trans (φ' y).symm).complexOfMapISmul (trans_symm_I_smul (hφJ y) (hφJ' y))
-  have hk_apply (y : Y) (v : G) : k y v = (φ' y).symm (φ y v) :=
-    ContinuousLinearEquiv.complexOfMapISmul_apply _ _ v
-  refine ⟨k, (ContinuousLinearMap.restrictScalarsIsometry ℂ G G ℝ ℝ).isometry.isUniformInducing
-    |>.isInducing.continuous_iff.2 ((continuous_trans_symm_of_continuous_frame hφ hφ').congr
-      fun y ↦ ContinuousLinearMap.ext fun v ↦ (hk_apply y v).symm), fun y v ↦ ?_⟩
-  rw [hk_apply, ContinuousLinearEquiv.apply_symm_apply]
+      ∀ y v, φ y v = φ' y (k y v) :=
+  exists_continuous_complex_frame_change_of_intertwine (K := fun y ↦ J (f y)) hφ hφ' hφJ hφJ'
 
-end TauCeti.SmoothAlmostComplexStructure
+end SmoothAlmostComplexStructure
+
+end TauCeti

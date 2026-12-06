@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 
 /-!
 # The energy of the input-exchange family from the limits of its end terms
@@ -132,14 +133,15 @@ theorem integrableOn_hamiltonianCurvature_exchangePerturbation (ω : SmoothTwoFo
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
       z (u z)) thricePuncturedSphereReal := by
-  rw [← image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁]
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
+  rw [← image_exchangeMap_thricePuncturedSphereReal hc]
   exact ω.integrableOn_hamiltonianCurvature_image_exchangeMap
     (contMDiffAt_exchangePerturbation_apply hH hHs c)
-    (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁ u
+    (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u
     isOpen_thricePuncturedSphereReal.measurableSet subset_rfl
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs
-      (hu.comp (contDiff_exchangeMap c).continuous.continuousOn
-        fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw))
+      (hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
+        fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw))
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 
@@ -359,7 +361,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_
   -- The Hamiltonian terms along the end circles of `u ∘ Φ_c` converge, and they are eventually
   -- those of `u` along the circles of the input ends and of the recentred output end.
   have hh (q : Puncture) := tendsto_intervalIntegral_endChart (hHs q).continuous (hB q)
-    (contMDiffOn_comp_exchangeMap hc₀ hc₁ hu).continuousOn
+    (contMDiffOn_comp_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩) hu).continuousOn
     (tendsto_comp_exchangeMap_endChart hx hxinf q)
   refine hω.integrableOn_floerEnergyDensity_exchangePerturbation hH hHs hc₀ hc₁ hu hJ hfloer hA
     (h := fun q ↦ ∫ t in (0 : ℝ)..1, H q t (x q t)) (fun q hq ↦ (hh q).congr' ?_)

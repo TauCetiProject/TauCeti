@@ -166,6 +166,12 @@ theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R 
     (Q : QuadraticForm R M) : LinearMap.BilinForm.IsSymm Q.polarBilin :=
   ⟨fun x y ↦ polar_comm Q x y⟩
 
+/-- Flipping the arguments of a quadratic map's polar bilinear map preserves it. -/
+@[simp]
+theorem flip_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) : Q.polarBilin.flip = Q.polarBilin :=
+  LinearMap.ext₂ fun x y ↦ polar_comm Q y x
+
 /-- When `2` is invertible, the polar form of a quadratic map is twice its associated bilinear
 map. -/
 theorem polar_eq_two_nsmul_associated {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]

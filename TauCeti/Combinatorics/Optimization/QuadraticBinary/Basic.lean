@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Order.Filter.Extr
+public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.Data.Finset.Powerset
@@ -166,6 +167,16 @@ theorem spin_not (x : ι → Bool) (i : ι) : spin (fun j ↦ !x j) i = -spin x 
 theorem spin_xor (x y : ι → Bool) (i : ι) :
     spin (fun j ↦ xor (x j) (y j)) i = spin x i * spin y i := by
   cases hx : x i <;> cases hy : y i <;> norm_num [hx, hy]
+
+@[simp]
+theorem spin_bitFlip_self [DecidableEq ι] (i : ι) (x : ι → Bool) :
+    spin (bitFlip i x) i = -spin x i := by
+  cases h : x i <;> simp [h]
+
+@[simp]
+theorem spin_bitFlip_of_ne [DecidableEq ι] {i j : ι} (h : j ≠ i) (x : ι → Bool) :
+    spin (bitFlip i x) j = spin x j := by
+  simp [spin_def, h]
 
 end BitSpin
 

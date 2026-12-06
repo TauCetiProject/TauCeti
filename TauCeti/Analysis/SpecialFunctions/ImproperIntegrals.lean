@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -34,7 +34,6 @@ zero and one.
 * `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
   `TauCeti.integrable_one_div_sqrt_mul_sqrt`: the inverse product of two quadratic square
   roots is dominated by a Cauchy integrand and is integrable for positive radii.
-
 * `TauCeti.integrableOn_rpow_mul_sin` and `TauCeti.integral_Ioi_rpow_mul_sin`: integrability
   and the value of `∫ x in Ioi 0, x ^ (-(alpha + 1)) * sin x` for `0 < alpha < 1`.
 

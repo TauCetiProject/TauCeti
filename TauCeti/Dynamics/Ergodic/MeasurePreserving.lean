@@ -13,7 +13,7 @@ public import Mathlib.Topology.Order.Compact
 import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
-# Restriction, finiteness, trimming and fixed points of measure-preserving maps
+# Restriction, gluing, finiteness, trimming and fixed points of measure-preserving maps
 
 ## Main results
 
@@ -27,6 +27,9 @@ import Mathlib.Order.SuccPred.IntervalSucc
   trimmed to a target sub-σ-algebra and its pullback on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
   identifies almost-everywhere equality of null-measurable sets with that of their preimages.
+* `MeasureTheory.MeasurePreserving.piecewise` — gluing two measure-preserving maps `f` and `g`
+  along a set `s` preserves the measure when both pull a measurable set back to `s`; for
+  instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
@@ -77,6 +80,23 @@ theorem preimage_ae_eq_preimage_iff (hf : MeasurePreserving f μ ν) {s t : Set 
     f ⁻¹' s =ᵐ[μ] f ⁻¹' t ↔ s =ᵐ[ν] t := by
   rw [ae_eq_set, ae_eq_set, ← Set.preimage_sdiff, ← Set.preimage_sdiff,
     hf.measure_preimage (hs.diff ht), hf.measure_preimage (ht.diff hs)]
+
+/-- Gluing two measure-preserving maps along a set preserves the measure when both maps pull the
+same measurable set `t` back to the gluing set `s`: on `s` the map `f` sends `μ` to `ν` restricted
+to `t`, and off `s` the map `g` sends `μ` to `ν` restricted to the complement of `t`. -/
+theorem piecewise {s : Set α} {t : Set β} {_ : DecidablePred (· ∈ s)}
+    (hf : MeasurePreserving f μ ν) (hg : MeasurePreserving g μ ν) (ht : MeasurableSet t)
+    (hfs : f ⁻¹' t = s) (hgs : g ⁻¹' t = s) : MeasurePreserving (s.piecewise f g) μ ν := by
+  have hs : MeasurableSet s := hfs ▸ hf.measurable ht
+  have hm : Measurable (s.piecewise f g) := hf.measurable.piecewise hs hg.measurable
+  refine ⟨hm, Measure.ext fun u hu ↦ ?_⟩
+  have hfu : f ⁻¹' u ∩ s = f ⁻¹' (u ∩ t) := by rw [Set.preimage_inter, hfs]
+  have hgu : g ⁻¹' u \ s = g ⁻¹' (u \ t) := by rw [Set.preimage_sdiff, hgs]
+  rw [Measure.map_apply hm hu, Set.piecewise_preimage, Set.ite,
+    measure_union (Set.disjoint_sdiff_right.mono_left Set.inter_subset_right)
+      ((hg.measurable hu).diff hs),
+    hfu, hgu, hf.measure_preimage (hu.inter ht).nullMeasurableSet,
+    hg.measure_preimage (hu.diff ht).nullMeasurableSet, measure_inter_add_sdiff u ht]
 
 section StrictMono
 

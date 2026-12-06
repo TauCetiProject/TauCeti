@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Manifold.Submersion.Diffeomorph
 
 /-!
 # Submersions whose fibres are the orbits of a free proper action
@@ -23,6 +24,10 @@ of the orbit projection.
   (`ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion`).
 * Its target has dimension `dim Q - dim G`: `dim Q = dim B + dim G` as soon as `Q` is nonempty
   (`ProperSMul.finrank_eq_add_of_isSubmersion`).
+
+A surjective `C^m` submersion `ρ` with these fibres and `m ≤ ∞` induces the diffeomorphism
+`ProperSMul.diffeomorphOfOrbitSubmersion` from the orbit manifold to its target, sending `[x]` to
+`ρ x`. The additive version is `ProperVAdd.diffeomorphOfOrbitSubmersion`.
 
 These are the hypotheses under which reduction of cotangent bundles at zero can be presented by
 `ρ` instead of the orbit projection.
@@ -83,4 +88,155 @@ theorem finrank_eq_add_of_isSubmersion [Nonempty Q]
   rw [hker] at hrank
   exact hrank.symm
 
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M]
+  {m : ℕ∞ω}
+
+variable (I) in
+/-- **Canonical `C^m` diffeomorphism with any `C^m` orbit submersion.** For a free proper smooth
+Lie group action of `G` on a boundaryless manifold `M` and `m ≤ ∞`, if `p : M → Q` is a surjective
+`C^m` submersion whose fibres are the `G`-orbits (`p x = p y ↔ ∃ g : G, g • y = x`), then `p`
+descends to a `C^m` diffeomorphism `(M ⧸ G) ≃ₘ^m Q` sending `[x]` to `p x`. -/
+def diffeomorphOfOrbitSubmersion
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    _root_.MulAction.orbitRel.Quotient G M ≃ₘ^m⟮𝓘(ℝ, QuotientModelSpace E E'), JQ⟯ Q :=
+  letI := orbitRelQuotientChartedSpace I G I' M
+  let e : _root_.MulAction.orbitRel.Quotient G M ≃ Q :=
+    (Quotient.congrRight fun x y ↦
+      (_root_.MulAction.orbitRel_apply.trans _root_.MulAction.mem_orbit_iff).trans
+        (hfib x y).symm).trans
+      (Setoid.quotientKerEquivOfSurjective p hp_surj)
+  e.diffeomorphOfSubmersions
+    ((isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).of_le hm)
+    Quotient.mk_surjective hp (funext fun _ ↦ rfl)
+
+variable (I) in
+/-- `diffeomorphOfOrbitSubmersion` sends the orbit `[x]` to `p x`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_mk
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) (x : M) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib
+      (Quotient.mk (_root_.MulAction.orbitRel G M) x) = p x := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  rw [diffeomorphOfOrbitSubmersion, Equiv.diffeomorphOfSubmersions_apply]
+  -- Both `Quotient.congrRight` and `Setoid.quotientKerEquivOfSurjective` compute on `Quotient.mk`
+  -- by `Quot.lift_beta`, so `(e ∘ Quotient.mk _) x` is definitionally `p x`.
+  rfl
+
+variable (I) in
+/-- Composing `diffeomorphOfOrbitSubmersion` with the orbit projection recovers `p`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_comp_mk
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    ⇑(diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib) ∘
+      Quotient.mk (_root_.MulAction.orbitRel G M) = p := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  ext x
+  exact diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x
+
+variable (I) in
+/-- The inverse of `diffeomorphOfOrbitSubmersion` sends `p x` back to `[x]`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_symm_apply
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) (x : M) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm (p x) =
+      Quotient.mk (_root_.MulAction.orbitRel G M) x := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  exact (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm_apply_eq.2
+    (diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x).symm
+
 end ProperSMul
+
+namespace ProperVAdd
+
+open ProperSMul (QuotientModelSpace)
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [AddGroup G] [LieAddGroup I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [AddAction G M]
+  [ContMDiffVAdd I I' ∞ G M] [ProperVAdd G M] [IsCancelVAdd G M]
+  {m : ℕ∞ω}
+
+variable (I) in
+/-- For a free proper smooth action of an additive Lie group `G` on a boundaryless manifold `M` and
+`m ≤ ∞`, the canonical `C^m` diffeomorphism between `AddAction.orbitRel.Quotient G M` and the
+target of any surjective `C^m` submersion `p : M → Q` whose fibres are the additive `G`-orbits. -/
+def diffeomorphOfOrbitSubmersion
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    _root_.AddAction.orbitRel.Quotient G M ≃ₘ^m⟮𝓘(ℝ, QuotientModelSpace E E'), JQ⟯ Q :=
+  letI := orbitRelQuotientChartedSpace I G I' M
+  letI := ProperSMul.orbitRelQuotientChartedSpace I (Multiplicative G) I' M
+  (orbitRelQuotientDiffeomorphMultiplicative I G I' M m).trans
+    (ProperSMul.diffeomorphOfOrbitSubmersion I (G := Multiplicative G) hm p hp hp_surj
+      fun x y ↦ (hfib x y).trans Multiplicative.ofAdd.exists_congr_left)
+
+variable (I) in
+/-- `diffeomorphOfOrbitSubmersion` sends the additive orbit `[x]` to `p x`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_mk
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) (x : M) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib
+      (Quotient.mk (_root_.AddAction.orbitRel G M) x) = p x := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  simp [diffeomorphOfOrbitSubmersion]
+
+variable (I) in
+/-- Composing `diffeomorphOfOrbitSubmersion` with the additive orbit projection recovers `p`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_comp_mk
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    ⇑(diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib) ∘
+      Quotient.mk (_root_.AddAction.orbitRel G M) = p := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  ext x
+  exact diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x
+
+variable (I) in
+/-- The inverse of `diffeomorphOfOrbitSubmersion` sends `p x` back to `[x]`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_symm_apply
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
+    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) (x : M) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm (p x) =
+      Quotient.mk (_root_.AddAction.orbitRel G M) x := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  exact (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm_apply_eq.2
+    (diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x).symm
+
+end ProperVAdd

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented
-public import TauCeti.Combinatorics.WeightedGraph.Laplacian
+public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import Mathlib.Algebra.Order.Star.Real
 
 /-!

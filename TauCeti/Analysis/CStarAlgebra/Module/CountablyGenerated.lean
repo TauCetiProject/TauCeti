@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.StrictlyPositive
 public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Factorization
+public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 
@@ -49,11 +50,16 @@ module-compact operators, that is, to the existence of a strictly positive eleme
 * `CStarModule.IsCountablyGenerated`: countable generation of a Hilbert C⋆-module, with
   `CStarModule.isCountablyGenerated_iff`,
   `CStarModule.isCountablyGenerated_of_topologicalClosure_eq_top` and the generating-sequence form
-  `CStarModule.isCountablyGenerated_iff_exists_seq`.
+  `CStarModule.isCountablyGenerated_iff_exists_seq`, and its transport along continuous
+  coefficient-linear maps with dense range (`CStarModule.IsCountablyGenerated.of_denseRange`) and
+  along module unitaries (`CStarModule.IsCountablyGenerated.of_unitary`). Complete separable
+  modules are countably generated (`CStarModule.isCountablyGenerated_of_separableSpace`).
 * `CStarModule.isCountablyGenerated_iff_exists_isStrictlyPositive`: for complete `E`, countable
   generation is equivalent to `K_A(E)` having a strictly positive element, with the two
   directions `CStarModule.IsCountablyGenerated.exists_isStrictlyPositive` and
   `CStarModule.isCountablyGenerated_of_exists_isStrictlyPositive`.
+* `CStarModule.isCountablyGenerated_iff_of_starAlgEquiv`: the same criterion read on any
+  C⋆-algebra `⋆`-isomorphic to `K_A(E)`.
 
 ## References
 
@@ -116,7 +122,39 @@ theorem isCountablyGenerated_iff_exists_seq :
     refine ⟨Set.range x, Set.countable_range x, ?_⟩
     simpa only [Set.exists_range_iff] using hx
 
+/-- Countable generation passes along a continuous complex-linear map with dense range that
+commutes with the coefficient action. -/
+theorem IsCountablyGenerated.of_denseRange {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [SMul A F] (f : E →L[ℂ] F) (hf : DenseRange f) (hsmul : ∀ (a : A) (x : E), f (a • x) = a • f x)
+    (h : IsCountablyGenerated A E) : IsCountablyGenerated A F := by
+  obtain ⟨s, hs, hd⟩ := h
+  refine ⟨f '' s, hs.image _, ?_⟩
+  have hset : {z | ∃ a : A, ∃ y ∈ f '' s, a • y = z} =
+      f.toLinearMap '' {z | ∃ a : A, ∃ x ∈ s, a • x = z} := by
+    ext z
+    simp [hsmul]
+  rw [hset, Submodule.span_image, Submodule.map_coe]
+  exact hf.dense_image f.continuous hd
+
 end Generators
+
+omit [StarOrderedRing A] in
+/-- Countable generation transports along module unitaries. -/
+theorem IsCountablyGenerated.of_unitary {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [SMul A F] [CStarModule A F] (U : CStarModuleUnitary A E F) (h : IsCountablyGenerated A E) :
+    IsCountablyGenerated A F :=
+  h.of_denseRange U.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap
+    U.toLinearIsometryEquiv.surjective.denseRange U.map_smul_coeff
+
+/-- A complete separable Hilbert C⋆-module is countably generated: by the special factorization
+each vector `x` of a countable dense subset is `⟪y, y⟫_A • y`, so the countably many `y` generate
+`E`. -/
+theorem isCountablyGenerated_of_separableSpace [CompleteSpace E]
+    [TopologicalSpace.SeparableSpace E] : IsCountablyGenerated A E := by
+  obtain ⟨s, hs, hd⟩ := TopologicalSpace.exists_countable_dense E
+  choose y hy using fun x : E ↦ (existsUnique_inner_self_smul_eq (A := A) x).exists
+  exact ⟨y '' s, hs.image y, hd.mono fun x hx ↦
+    Submodule.subset_span ⟨_, y x, Set.mem_image_of_mem y hx, hy x⟩⟩
 
 /-- **`K_A(E)` is σ-unital for countably generated `E`.** If a complete Hilbert C⋆-module `E` is
 countably generated, the C⋆-algebra `K_A(E)` of module-compact operators has a strictly positive
@@ -203,5 +241,20 @@ theorem isCountablyGenerated_iff_exists_isStrictlyPositive [CompleteSpace E] :
       ∃ k : compactOperatorIdeal A E, CStarAlgebra.IsStrictlyPositive k :=
   ⟨IsCountablyGenerated.exists_isStrictlyPositive,
     isCountablyGenerated_of_exists_isStrictlyPositive⟩
+
+/-- Countable generation through a model of `K_A(E)`: if `K_A(E)` is `⋆`-isomorphic to a
+C⋆-algebra `B`, then a complete Hilbert `A`-module `E` is countably generated if and only if `B` has
+a strictly positive element. -/
+theorem isCountablyGenerated_iff_of_starAlgEquiv [CompleteSpace E] {B : Type*}
+    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    (e : B ≃⋆ₐ[ℂ] compactOperatorIdeal A E) :
+    IsCountablyGenerated A E ↔ ∃ b : B, CStarAlgebra.IsStrictlyPositive b := by
+  rw [isCountablyGenerated_iff_exists_isStrictlyPositive]
+  let f : compactOperatorIdeal A E →⋆ₙₐ[ℂ] B := e.symm.toNonUnitalStarAlgHom
+  have hf : DenseRange f := e.symm.surjective.denseRange
+  let g : B →⋆ₙₐ[ℂ] compactOperatorIdeal A E := e.toNonUnitalStarAlgHom
+  have hg : DenseRange g := e.surjective.denseRange
+  exact ⟨fun ⟨k, hk⟩ => ⟨f k, hk.map f hf⟩,
+    fun ⟨b, hb⟩ => ⟨g b, hb.map g hg⟩⟩
 
 end CStarModule

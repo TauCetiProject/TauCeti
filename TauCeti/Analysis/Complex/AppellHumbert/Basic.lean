@@ -489,6 +489,34 @@ theorem semichar_apply_neg (l : L) : D.semichar (-l) = (D.semichar l)⁻¹ := by
   refine eq_inv_of_mul_eq_one_right ?_
   simpa using (D.semichar_add_eq_circleExp_mul l (-l)).symm
 
+/-- The semicharacter at `n • l` (`n : ℕ`) is `D.semichar l ^ n`, as `E (k • l, l) = 0`. -/
+@[simp]
+theorem semichar_apply_nsmul (n : ℕ) (l : L) : D.semichar (n • l) = D.semichar l ^ n := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    simp [succ_nsmul, D.semichar_add_eq_circleExp_mul, ← Nat.cast_smul_eq_nsmul ℝ, ih, pow_succ]
+
+/-- The semicharacter at `n • l` (`n : ℤ`) is `D.semichar l ^ n`. -/
+@[simp]
+theorem semichar_apply_zsmul (n : ℤ) (l : L) : D.semichar (n • l) = D.semichar l ^ n := by
+  cases n with
+  | ofNat k => simp
+  | negSucc k => rw [negSucc_zsmul, D.semichar_apply_neg, D.semichar_apply_nsmul, zpow_negSucc]
+
+/-- If `D.semichar l ^ 2 = 1`, then `D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2)` for every
+integer `n`. -/
+theorem semichar_apply_zsmul_eq_pow_natAbs_sq {l : L} (hsq : D.semichar l ^ 2 = 1) (n : ℤ) :
+    D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2) := by
+  -- `n.natAbs ^ 2 = n ^ 2` and `n` have the same parity, and `D.semichar l` has order dividing
+  -- `2`, so only the parity of the exponent matters.
+  obtain ⟨r, hr⟩ : Even (((n.natAbs ^ 2 : ℕ) : ℤ) - n) := by
+    push_cast [Int.natAbs_sq]
+    exact Int.even_sub.mpr (by simp [Int.even_pow])
+  rw [D.semichar_apply_zsmul, ← zpow_natCast, show ((n.natAbs ^ 2 : ℕ) : ℤ) = n + 2 * r by linarith,
+    zpow_add, zpow_mul]
+  simp [hsq]
+
 /-- **The Riemann form is integral on `L`**: for `l, m ∈ L`, `E (l, m)` is an integer. Comparing
 `χ (l + m)` with `χ (m + l)` gives `exp (2πi E (l, m)) = 1`. -/
 theorem exists_riemannForm_eq_intCast (l m : L) : ∃ n : ℤ, D.riemannForm l m = n := by
@@ -870,7 +898,7 @@ private theorem factor_four_mul_nsmul {D : AppellHumbertData L} {n : ℕ}
     (hχn : ∀ l : L, D.semichar l ^ n = 1) (l : L) (z : V) :
     ((4 * n) • D).factor l z = D.factor (2 • l) ((2 : ℂ) • z) ^ n := by
   have hχ2 : (D.semichar (2 • l) : ℂ) ^ n = 1 := by
-    simpa using congrArg ((↑) : Circle → ℂ) (hχn (2 • l))
+    rw [← Circle.coe_pow, hχn, Circle.coe_one]
   have hχ4 : (D.semichar l : ℂ) ^ (4 * n) = 1 := by
     have h4 : D.semichar l ^ (4 * n) = 1 := by rw [pow_mul', hχn l, one_pow]
     simpa using congrArg ((↑) : Circle → ℂ) h4

@@ -60,6 +60,8 @@ the genus of `E₈ ⊕ E₈`.
 
 ## Main results
 
+* `TauCeti.IntegralLattice.two_mul_mass_le_classNumber`: in positive rank with finitely many
+  classes in the genus, twice the mass is at most the class number.
 * `TauCeti.IntegralLattice.properMass_eq_two_mul_mass`: in positive rank, `m⁺ = 2m`.
 * `TauCeti.IntegralLattice.mass_smul` and `TauCeti.IntegralLattice.properMass_smul`: the twist
   `n • L` by a nonzero integer has the mass and the proper mass of `L`.
@@ -221,6 +223,30 @@ theorem properMass_eq_two_mul_mass (hL : L.genusClasses.Finite) (hn : 0 < finran
     exact hL.mem_toFinset.mp hc
   rw [Finset.sum_congr rfl hfib, Finset.sum_const, nsmul_eq_mul, ← Set.ncard_coe_finset, hcard,
     ncard_mul_inv_natCard_specialOrthogonalGroup hV c]
+
+/-- Twice the mass of a positive-rank lattice with finitely many classes in its genus is at most
+its class number: each class has distinct isometries `id` and `-id`. -/
+theorem two_mul_mass_le_classNumber (hgen : L.genusClasses.Finite) (hn : 0 < finrank ℤ L) :
+    2 * L.mass ≤ (L.classNumber : ℚ) := by
+  classical
+  have : FiniteDimensional ℚ V := L.finiteDimensional
+  have : Nontrivial V := finrank_pos_iff.mp (L.finrank_carrier ▸ hn)
+  simp only [mass_def, finsum_mem_eq_finite_toFinset_sum _ hgen, classNumber_def,
+    Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hgen]
+  calc
+    _ = ∑ c ∈ hgen.toFinset, 2 * (Nat.card (Isometry c.out c.out) : ℚ)⁻¹ := Finset.mul_sum ..
+    _ ≤ ∑ _c ∈ hgen.toFinset, (1 : ℚ) := by
+      refine Finset.sum_le_sum fun c _ ↦ ?_
+      cases finite_or_infinite (Isometry c.out c.out) with
+      | inl hf =>
+        have : Nontrivial (Isometry c.out c.out) :=
+          ⟨⟨Isometry.neg _, Isometry.refl _, Isometry.neg_ne_refl _⟩⟩
+        have hcard : (2 : ℚ) ≤ Nat.card (Isometry c.out c.out) := by
+          exact_mod_cast (Finite.one_lt_card : 2 ≤ Nat.card (Isometry c.out c.out))
+        rw [← div_eq_mul_inv]
+        exact (div_le_one (by positivity)).mpr hcard
+      | inr hi => simp
+    _ = _ := by simp
 
 end Mass
 

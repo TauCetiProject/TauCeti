@@ -28,7 +28,9 @@ has absolute value one, for instance changing their signs, preserves Lebesgue me
 (`TauCeti.volume_preserving_mul_comp`).
 
 The Lebesgue measure of a finite union of pairwise disjoint intervals `Ι (a i) (b i)` is the sum of
-their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`).
+their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`). Intervals contained in `[u, v]` with
+pairwise disjoint interiors have total length at most `v - u`
+(`TauCeti.sum_sub_le_of_pairwiseDisjoint_Ioo`).
 
 Lebesgue measure on `[0, 1]` is a probability measure
 (`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`).
@@ -41,6 +43,12 @@ rectangles of unbounded length have uniform constants. In the other direction, t
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
+
+A set in `atTop` contains a ray `[a, ∞)`, and a set in `atBot` a ray `(-∞, a]`, so both have
+infinite Lebesgue measure (`TauCeti.volume_eq_top_of_mem_atTop`,
+`TauCeti.volume_eq_top_of_mem_atBot`). This is the hypothesis on the filter in Mathlib's
+`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto` and similar statements that a limit of an
+integrable function at `±∞` vanishes.
 -/
 
 public section
@@ -126,6 +134,21 @@ theorem volume_biUnion_uIoc_eq_ofReal_sum {ι : Type*} (I : Finset ι) (a b : ι
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Real.volume_uIoc, ← max_sub_min_eq_abs', max_comm, min_comm]
 
+/-- Intervals `[cᵢ, dᵢ] ⊆ [u, v]` with pairwise disjoint interiors have total length at most
+`v - u`. -/
+theorem sum_sub_le_of_pairwiseDisjoint_Ioo {ι : Type*} {s : Finset ι} {I : ι → ℝ × ℝ}
+    {u v : ℝ} (huv : u ≤ v) (hI : ∀ i ∈ s, u ≤ (I i).1 ∧ (I i).1 ≤ (I i).2 ∧ (I i).2 ≤ v)
+    (hdisj : (s : Set ι).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2) :
+    ∑ i ∈ s, ((I i).2 - (I i).1) ≤ v - u := by
+  have h := measure_biUnion_finset (μ := volume) hdisj fun i _ ↦ measurableSet_Ioo
+  simp only [Real.volume_Ioo] at h
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i hi ↦ sub_nonneg.2 (hI i hi).2.1] at h
+  have hsub : (⋃ i ∈ s, Ioo (I i).1 (I i).2) ⊆ Icc u v :=
+    iUnion₂_subset fun i hi ↦ Ioo_subset_Icc_self.trans (Icc_subset_Icc (hI i hi).1 (hI i hi).2.2)
+  have h2 := measure_mono (μ := volume) hsub
+  rw [h, Real.volume_Icc] at h2
+  exact (ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 huv)).1 h2
+
 open Metric in
 /-- If `ℓ ≤ r` and `ℓ ≤ b - a`, then the open interval `(a, b)` meets the interval of radius `r`
 about each point of `[a, b]` in a set of length at least `ℓ`. -/
@@ -168,6 +191,18 @@ theorem ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball {a b c d r ℓ ℓ' 
   rw [← ball_prod_same, prod_inter_prod, Measure.volume_eq_prod, Measure.prod_prod]
   exact mul_le_mul' (ofReal_le_volume_Ioo_inter_ball hℓr hℓ hz.1)
     (ofReal_le_volume_Ioo_inter_ball hℓ'r hℓ' hz.2)
+
+open Filter in
+/-- A set in `atTop` contains a ray `[a, ∞)`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atTop {S : Set ℝ} (hS : S ∈ atTop) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atTop_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Ici
+
+open Filter in
+/-- A set in `atBot` contains a ray `(-∞, a]`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atBot {S : Set ℝ} (hS : S ∈ atBot) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atBot_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Iic
 
 end TauCeti
 

@@ -6,9 +6,11 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 
 /-!
@@ -312,5 +314,28 @@ theorem range_node_face [LinearOrder R] [IsStrictOrderedRing R]
       simpa only [RelEmbedding.coe_toEmbedding, range_orderEmbOfFin, mem_coe] using hα
     refine ⟨α.restrict (fs.orderEmbOfFin h).toEmbedding hsupp, ?_⟩
     rw [K.node_face, LatticeIndex.extend_restrict]
+
+/-- Simplices with the same vertices have the same nodes, even when their vertices are ordered
+differently. -/
+theorem range_node_eq_of_range_points_eq (K : Affine.Simplex R V d) {m : ℕ}
+    (L : Affine.Simplex R V m) (h : Set.range K.points = Set.range L.points) :
+    Set.range (K.node k) = Set.range (L.node k) := by
+  obtain ⟨e, rfl⟩ := K.exists_reindex_eq_of_range_points_eq L h
+  exact (K.range_node_reindex e).symm
+
+/-- For positive degree, the nodes on the convex hull of a common subset of vertices
+depend only on that subset, not on the containing simplex. -/
+theorem range_node_inter_convexHull_eq [LinearOrder R] [IsStrictOrderedRing R]
+    (K : Affine.Simplex R V d) {m : ℕ} (L : Affine.Simplex R V m)
+    (hk : 0 < k) {t : Set V} (hK : t ⊆ Set.range K.points) (hL : t ⊆ Set.range L.points) :
+    Set.range (K.node k) ∩ convexHull R t = Set.range (L.node k) ∩ convexHull R t := by
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · simp
+  obtain ⟨fs, n, hn, hfs⟩ := K.exists_face_range_points ht hK
+  obtain ⟨gs, l, hl, hgs⟩ := L.exists_face_range_points ht hL
+  have hface := (K.face hn).range_node_eq_of_range_points_eq (k := k) (L.face hl)
+    (hfs.trans hgs.symm)
+  rw [K.range_node_face hk hn, L.range_node_face hk hl] at hface
+  simpa only [← convexHull_eq_closedInterior, hfs, hgs] using hface
 
 end Affine.Simplex

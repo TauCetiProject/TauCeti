@@ -18,7 +18,9 @@ import TauCeti.Topology.Instances.Matrix
 
 This file exposes the topology underlying Mathlib's `L∞` operator norm on finite matrices. Since
 matrix norms are scoped, consumers can select this topology locally without reconstructing the
-instance projection chain.
+instance projection chain. The norm is bounded by a nonnegative uniform bound on the row sums
+of entry norms (`Matrix.linfty_opNorm_le_of_sum_norm_le`), and it bounds each such row sum
+(`Matrix.sum_norm_le_linfty_opNorm`).
 
 Mathlib's `ContinuousStar` instance for matrices is stated for the entrywise topology. The `L∞`
 operator topology agrees with it definitionally (`Matrix.linftyOpTopologicalSpace_eq`), but it is
@@ -39,6 +41,10 @@ to `0`.
 Over a normed field, square matrices `g` tending to the identity along a filter have inverses with
 bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻¹ (g - 1)`.
 
+For the `L∞` operator norm itself, the norm of a matrix is unchanged by a norm-preserving
+entrywise map such as the entrywise absolute value, and the norm of a real matrix is the largest
+absolute row sum, the maximum norm of `|A| *ᵥ 1`.
+
 ## Main declarations
 
 * `Matrix.linftyOpTopologicalSpace`: the topology induced by the `L∞` operator norm.
@@ -49,7 +55,17 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
+* `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
+  products, with a factor given by the inner dimension.
+* `Matrix.norm_adjugate_fin_two`, `Matrix.norm_inv_fin_two_of_det_eq_one`: adjugation and
+  determinant-one inversion preserve the entrywise norm in dimension two. For this height on
+  integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
+  curves over geometric function fields*, §3.3, p. 721.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
+  entrywise maps.
+* `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
+  the largest absolute row sum, `‖A‖ = ‖|A| *ᵥ 1‖`.
 * `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
   `L∞` operator norm.
 * `Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le`: entries of norm at most `c ≥ 0` give `L∞`
@@ -80,6 +96,41 @@ theorem norm_mul_apply_le_of_le {R m n p : Type*} [NonUnitalSeminormedRing R] [F
         ((norm_nonneg _).trans (hA k)))
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
+section
+open scoped Matrix.Norms.Elementwise
+
+/-- The entrywise norm of a product is bounded by the cardinality of its inner dimension
+times the product of the entrywise norms. -/
+theorem norm_mul_le_card_mul_norm {R m k n : Type*} [NonUnitalSeminormedRing R]
+    [Fintype m] [Fintype k] [Fintype n] (A : Matrix m k R) (B : Matrix k n R) :
+    ‖A * B‖ ≤ (Fintype.card k : ℝ) * ‖A‖ * ‖B‖ := by
+  refine (Matrix.norm_le_iff (by positivity)).2 fun i j ↦ ?_
+  simpa only [mul_assoc] using
+    norm_mul_apply_le_of_le A B i j (fun _ ↦ norm_apply_le_norm A) (fun _ ↦ norm_apply_le_norm B)
+
+/-- The entrywise norm of a product with inner dimension two is bounded by twice the product
+of the entrywise norms. -/
+theorem norm_mul_le_two_mul_norm {R m n : Type*} [NonUnitalSeminormedRing R]
+    [Fintype m] [Fintype n] (A : Matrix m (Fin 2) R) (B : Matrix (Fin 2) n R) :
+    ‖A * B‖ ≤ 2 * ‖A‖ * ‖B‖ := by
+  simpa using norm_mul_le_card_mul_norm A B
+
+/-- The adjugate of a two-by-two matrix has the same entrywise norm as the original matrix. -/
+theorem norm_adjugate_fin_two {R : Type*} [SeminormedCommRing R]
+    (A : Matrix (Fin 2) (Fin 2) R) : ‖A.adjugate‖ = ‖A‖ := by
+  simp only [norm_eq_sup_sup_nnNorm, Finset.univ_fin2, Finset.sup_insert, Finset.sup_singleton,
+    adjugate_fin_two, of_apply, cons_val_zero, cons_val_one, nnNorm_neg]
+  ac_rfl
+
+/-- A two-by-two matrix with determinant one and its inverse have the same entrywise norm. -/
+theorem norm_inv_fin_two_of_det_eq_one {R : Type*} [SeminormedCommRing R]
+    {A : Matrix (Fin 2) (Fin 2) R} (hA : A.det = 1) : ‖A⁻¹‖ = ‖A‖ := by
+  have hinv : A⁻¹ = A.adjugate := by
+    rw [Matrix.inv_def, hA, Ring.inverse_one, one_smul]
+  rw [hinv, norm_adjugate_fin_two]
+
+end
+
 /-- Entry `i` of a matrix–vector product is bounded by the sum of the norms of the entries of row
 `i` times the maximum norm of the vector. -/
 theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintype n]
@@ -88,19 +139,60 @@ theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintyp
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
 
-open scoped Matrix.Norms.Operator in
+section OperatorNormBounds
+
+open scoped Norms.Operator
+
+/-- A nonnegative uniform bound on the row sums of entry norms bounds the `L∞` operator norm. -/
+theorem linfty_opNorm_le_of_sum_norm_le {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ i, ∑ j, ‖A i j‖ ≤ c) : ‖A‖ ≤ c := by
+  rw [linfty_opNorm_def, ← Real.coe_toNNReal c hc, NNReal.coe_le_coe]
+  refine Finset.sup_le fun i _ ↦ ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_sum, Real.coe_toNNReal c hc]
+  simpa only [coe_nnNorm] using h i
+
+/-- The `L∞` operator norm bounds the sum of the norms of the entries of each row. -/
+theorem sum_norm_le_linfty_opNorm {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] (A : Matrix m n α) (i : m) : ∑ j, ‖A i j‖ ≤ ‖A‖ := by
+  have h := Finset.le_sup (f := fun i ↦ ∑ j, ‖A i j‖₊) (Finset.mem_univ i)
+  rw [← linfty_opNNNorm_def, ← NNReal.coe_le_coe, NNReal.coe_sum] at h
+  simpa only [coe_nnNorm] using h
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms. -/
+theorem linfty_opNNNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖₊ = ‖a‖₊) : ‖A.map f‖₊ = ‖A‖₊ := by
+  simp only [linfty_opNNNorm_def, map_apply, hf]
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms, such as the
+entrywise absolute value of a real matrix. -/
+theorem linfty_opNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖ = ‖a‖) : ‖A.map f‖ = ‖A‖ :=
+  congr($(linfty_opNNNorm_map_eq A f fun a ↦ Subtype.ext <| hf a))
+
+/-- The `L∞` operator norm of a real matrix is the maximum norm of the vector of absolute row
+sums, `‖A‖ = ‖|A| *ᵥ 1‖`. -/
+theorem linfty_opNorm_eq_norm_map_abs_mulVec_one {m n : Type*} [Fintype m] [Fintype n]
+    (A : Matrix m n ℝ) : ‖A‖ = ‖A.map abs *ᵥ 1‖ := by
+  rw [linfty_opNorm_def, Pi.norm_def]
+  congr 2
+  funext i
+  ext
+  simp [mulVec, dotProduct, Real.norm_eq_abs,
+    abs_of_nonneg (Finset.sum_nonneg fun j _ ↦ abs_nonneg (A i j))]
+
 /-- A matrix whose entries have norm at most `c` has `L∞` operator norm at most `card n * c`. -/
 theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] [Fintype n]
     [SeminormedAddCommGroup α] {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
     (hA : ∀ i j, ‖A i j‖ ≤ c) : ‖A‖ ≤ Fintype.card n * c := by
-  have hsum (i : m) : ∑ j, ‖A i j‖₊ ≤ (Fintype.card n : NNReal) * c.toNNReal := by
-    calc ∑ j, ‖A i j‖₊ ≤ ∑ _j : n, c.toNNReal :=
-          Finset.sum_le_sum fun j _ ↦ by
-            rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hc]; exact hA i j
-      _ = (Fintype.card n : NNReal) * c.toNNReal := by simp
-  rw [linfty_opNorm_def]
-  exact (NNReal.coe_le_coe.mpr (Finset.sup_le fun i _ ↦ hsum i)).trans_eq
-    (by rw [NNReal.coe_mul, NNReal.coe_natCast, Real.coe_toNNReal _ hc])
+  refine linfty_opNorm_le_of_sum_norm_le (mul_nonneg (Nat.cast_nonneg _) hc) fun i ↦ ?_
+  calc
+    ∑ j, ‖A i j‖ ≤ ∑ _j : n, c := Finset.sum_le_sum fun j _ ↦ hA i j
+    _ = Fintype.card n * c := by simp
+
+end OperatorNormBounds
 
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/
 protected noncomputable abbrev linftyOpTopologicalSpace

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 
 /-!
 # Proper integral curves over a field
@@ -49,6 +50,25 @@ theorem isCurveOver_iff : X.IsCurveOver k ↔
     exact ⟨hX.toIsIntegral, hX.toIsProper, hX.topologicalKrullDim_eq_one⟩
   · rintro ⟨hI, hP, hdim⟩
     exact @IsCurveOver.mk X k _ _ hI hP hdim
+
+open Order TauCeti in
+variable (k) in
+/-- A proper integral scheme over a field `k` of Krull dimension at most one is either a curve
+over `k` or, being a point, finite over `k`. -/
+theorem isCurveOver_or_isFinite_of_topologicalKrullDim_le_one [IsIntegral X]
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) :
+    X.IsCurveOver k ∨ IsFinite (X ↘ Spec (.of k)) := by
+  have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim X :=
+    (WithBot.coe_le_coe.mpr (zero_le : (0 : ℕ∞) ≤ _)).trans
+      (coheight_le_topologicalKrullDim (Classical.arbitrary X))
+  rcases hX.eq_or_lt with hdim1 | hlt
+  · exact .inl (isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hdim1⟩)
+  · have hdim0 : topologicalKrullDim X = 0 :=
+      le_antisymm (ENat.WithBot.lt_add_one_iff (m := 0).mp (by simpa using hlt)) h0
+    have hsub : Subsingleton X := topologicalKrullDim_eq_zero_iff_subsingleton.mp hdim0
+    have : LocallyQuasiFinite (X ↘ Spec (.of k)) :=
+      LocallyQuasiFinite.of_finite_preimage_singleton (X ↘ Spec (.of k)) fun _ ↦ Set.toFinite _
+    exact .inr (.of_locallyQuasiFinite _)
 
 /-- The function field of a curve over `k` is an algebraic function field of one variable. -/
 theorem IsCurveOver.isFunctionField [X.IsCurveOver k] :

@@ -30,6 +30,8 @@ chosen.
   to the fibre orientation.
 * `TauCeti.OrthonormalFrameLift.fiberOrientation_neg`: reversing the model orientation reverses
   every fibre orientation.
+* `TauCeti.OrthonormalFrameLift.Equiv.fiberOrientation_eq`: when the structure group
+  acts by transformations of positive determinant, equivalent lifts induce the same orientations.
 
 ## References
 
@@ -97,5 +99,15 @@ theorem fiberOrientation_neg (s : OrthonormalFrameLift F E n G ρ)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
     s.fiberOrientation (-o) x = -s.fiberOrientation o x := by
   simp [fiberOrientation, Orientation.map_neg]
+
+/-- If `G` acts by transformations of positive determinant, **equivalent lifts induce the same
+orientation** of every fibre, since an equivalence keeps the frames. -/
+theorem Equiv.fiberOrientation_eq {s t : OrthonormalFrameLift F E n G ρ}
+    (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ)) (φ : s.Equiv t)
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
+    t.fiberOrientation o x = s.fiberOrientation o x := by
+  obtain ⟨p⟩ := s.nonempty_P x
+  rw [t.fiberOrientation_eq_map_frameAt hρ o (φ.toEquiv x p), φ.frameAt_toEquiv,
+    s.fiberOrientation_eq_map_frameAt hρ o p]
 
 end TauCeti.OrthonormalFrameLift

@@ -63,6 +63,8 @@ No boundedness or boundary regularity of `Ω` is used.
   test functions (`TauCeti.Wkp.ext_of_forall_integral_smul_value_eq`).
 * `TauCeti.Wkp.value_laplacianL_zero_ae_eq_trace`: on `W^{2,p}(Ω)` the weak Laplacian is the trace
   of the weak Hessian.
+* `TauCeti.Wkp.smul_valueL_sub_laplacianL_ae`: the operator `c - Δ` on `W^{2,p}(Ω)` sends `u` to
+  the class of `c u - tr D²u`.
 
 ## References
 
@@ -320,5 +322,17 @@ theorem value_laplacianL_zero_ae_eq_trace (u : Wkp mu Omega p 2) :
       fun x ↦ LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
   ((forall_integral_laplacian_smul_value_eq_iff u (locallyIntegrableOn_value 0 _)).1
     (integral_laplacian_smul_value_eq_laplacianL 0 u)).symm
+
+/-- The operator `c - Δ` on `W^{2,p}(Ω)` sends `u` to the class of `x ↦ c u(x) - tr D²u(x)`,
+where `D²u` is the weak Hessian. -/
+theorem smul_valueL_sub_laplacianL_ae (c : ℝ) (u : Wkp mu Omega p 2) :
+    ((c • valueL 2 - valueL 0 ∘L laplacianL 0 : Wkp mu Omega p 2 →L[ℝ] Lp ℝ p (mu.restrict Omega))
+        u : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x ↦ c * value 2 u x - LinearMap.trace ℝ E (iteratedGradient 1 u x) := by
+  filter_upwards [Lp.coeFn_sub (c • valueL 2 u) (valueL 0 (laplacianL 0 u)),
+    Lp.coeFn_smul c (valueL 2 u), value_laplacianL_zero_ae_eq_trace u] with x h₁ h₂ h₃
+  simp only [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₁,
+    Pi.sub_apply, h₂, Pi.smul_apply, smul_eq_mul]
+  rw [valueL_apply, valueL_apply, h₃]
 
 end TauCeti.Wkp

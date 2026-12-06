@@ -65,6 +65,8 @@ For a countable first factor with measurable singletons, the converse is charact
 `MeasureTheory.Measure.aemeasurable_uncurry_prod_iff`. Mapping an indexed family over a product
 then gives a measure bind (`MeasureTheory.Measure.map_uncurry_prod_eq_bind_map`), with evaluation
 specializations for function-valued and product laws.
+Almost-everywhere properties of the two factors hold jointly at the two coordinates of almost
+every point of the product (`MeasureTheory.Measure.ae_prod_fst_and_snd`).
 
 `MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
 on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
@@ -103,6 +105,9 @@ Product-measure equality cancels a factor admitting a set of finite positive mea
 single-factor invariance from product pushforward invariance
 (`MeasureTheory.Measure.map_eq_self_of_prod_map_left`,
 `MeasureTheory.Measure.map_eq_self_of_prod_map_right`).
+
+The image of `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` when `c ∈ L` and `0`
+otherwise (`MeasureTheory.Measure.map_prodMk_const_apply_prod`).
 -/
 
 public section
@@ -153,6 +158,14 @@ theorem ae_ae_snd_of_ae_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpa
     {P : α × β → Prop} (h : ∀ᵐ p ∂μ.prod ν, P p) :
     ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, P (x, y) :=
   ae_ae_of_ae_prod (measurePreserving_swap.quasiMeasurePreserving.ae h)
+
+/-- If `P` holds `μ`-a.e. and `Q` holds `ν`-a.e., then `P z.1 ∧ Q z.2` holds for
+`μ.prod ν`-a.e. `z`. -/
+theorem ae_prod_fst_and_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {P : α → Prop} {Q : β → Prop}
+    (hP : ∀ᵐ x ∂μ, P x) (hQ : ∀ᵐ y ∂ν, Q y) :
+    ∀ᵐ z ∂μ.prod ν, P z.1 ∧ Q z.2 :=
+  (quasiMeasurePreserving_fst.ae hP).and (quasiMeasurePreserving_snd.ae hQ)
 
 /-- Partitioning a measure on `X × ι` (for a countable discrete space `ι`) into vertical singleton
 slices `univ ×ˢ {i}` and projecting onto `X` recovers `μ.map Prod.fst` for every measure `μ`. -/
@@ -753,5 +766,15 @@ theorem map_eq_self_of_prod_map_right {α β : Type*} [MeasurableSpace α] [Meas
   eq_of_prod_eq_left hμ <| by
     conv_lhs => rw [← map_id (μ := μ)]
     rw [map_prod_map_of_aemeasurable μ η aemeasurable_id hg, hprod]
+
+/-- The image of a measure `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` if
+`c ∈ L` and `0` otherwise. -/
+theorem map_prodMk_const_apply_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (ν : Measure α) (c : β) {A : Set α} (hA : MeasurableSet A) {L : Set β}
+    (hL : MeasurableSet L) :
+    (ν.map fun x ↦ (x, c)) (A ×ˢ L) = L.indicator (fun _ ↦ ν A) c := by
+  classical
+  rw [map_apply measurable_prodMk_right (hA.prod hL), Set.mk_preimage_prod_left_eq_if]
+  by_cases h : c ∈ L <;> simp [h]
 
 end MeasureTheory.Measure

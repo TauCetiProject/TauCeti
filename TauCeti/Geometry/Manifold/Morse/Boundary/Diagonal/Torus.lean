@@ -32,9 +32,10 @@ the torus square to zero, as for every product of two one-dimensional manifolds
 (`signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one` in the namespace
 `TauCeti.IsAdaptedPseudoGradient`).
 These are the hypotheses of the cup product on cohomology
-`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`. Computing the classes of the
-cochains above in that cohomology ring and identifying `[T]` with a fundamental class of `T` are not
-done here.
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`. The classes of the cochains above
+in that cohomology ring are computed in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus.Cohomology`; identifying `[T]` with a
+fundamental class of `T` is not done here.
 
 **The Morse data.** The integral Morse cup product counts Y-shaped flow lines for three Morse
 functions, one at the root and one at each leaf. On each factor we use the functions

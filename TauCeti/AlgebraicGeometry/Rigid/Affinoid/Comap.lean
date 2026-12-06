@@ -130,6 +130,13 @@ theorem comapSections_restrict {U V : AffinoidSubdomain K A} (h : U ≤ V)
   ext a
   simp
 
+/-- Pullback of functions commutes with restriction to a smaller subdomain, element-wise. -/
+@[simp]
+theorem comapSections_restrict_apply {U V : AffinoidSubdomain K A} (h : U ≤ V)
+    (φ : A →ₐ[K] B) (f : V.sections) :
+    U.comapSections φ (restrict h f) = restrict (comap_mono h φ) (V.comapSections φ f) :=
+  DFunLike.congr_fun (comapSections_restrict h φ) f
+
 /-- Pullback along the identity is the identity, after the canonical identification of its
 inverse-image subdomain. -/
 @[simp]
@@ -140,6 +147,12 @@ theorem restrict_comapSections_id (U : AffinoidSubdomain K A) :
   ext a
   simp
 
+/-- Pullback along the identity is the identity, element-wise. -/
+@[simp]
+theorem restrict_comapSections_id_apply (U : AffinoidSubdomain K A) (f : U.sections) :
+    restrict (le_of_eq U.comap_id.symm) (U.comapSections (AlgHom.id K A) f) = f :=
+  DFunLike.congr_fun (restrict_comapSections_id U) f
+
 /-- Pullback of functions respects composition, with the canonical identification between
 successive inverse images and the inverse image under the composite. -/
 theorem comapSections_comp (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C) :
@@ -148,6 +161,13 @@ theorem comapSections_comp (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B) (ψ 
   apply U.isAffinoidSubdomainMap.algHom_ext ((U.comap φ).comap ψ).isAffinoidAlgebra
   ext a
   simp
+
+/-- Pullback of functions respects composition, element-wise. -/
+theorem comapSections_comp_apply (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C)
+    (f : U.sections) :
+    restrict (le_of_eq (U.comap_comp φ ψ).symm) (U.comapSections (ψ.comp φ) f) =
+      (U.comap φ).comapSections ψ (U.comapSections φ f) :=
+  DFunLike.congr_fun (comapSections_comp U φ ψ) f
 
 end TauCeti.AffinoidSubdomain
 

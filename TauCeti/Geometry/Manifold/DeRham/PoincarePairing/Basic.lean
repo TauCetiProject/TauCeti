@@ -12,8 +12,7 @@ public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.OpenSubset
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ByParts
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -46,6 +45,8 @@ representative formula pairs it with the class of the constant function `1` to g
   compactly supported smooth top forms.
 * `TauCeti.integralTopForm_wedge_sub_left`: wedging with a fixed compactly supported form and
   integrating is additive in the other form, `∫ (A - B) ∧ θ = ∫ A ∧ θ - ∫ B ∧ θ`.
+* `TauCeti.integralTopForm_wedge_eq_of_sub_mem_exactForms`: forms whose difference is exact have
+  the same pairing `∫ A ∧ φ = ∫ B ∧ φ` with a compactly supported closed form `φ`.
 * `TauCeti.integralTopForm_cast_mextDerivₗ_wedge`: integration by parts,
   `∫ dα ∧ a = -(-1)^k ∫ α ∧ da` for a compactly supported form `a`.
 * `TauCeti.integralTopForm_wedge_extendByZero`: for open subsets `U ≤ W`,
@@ -67,7 +68,7 @@ representative formula pairs it with the class of the constant function `1` to g
   `TauCeti.poincarePairing_mk`.
 * `TauCeti.poincarePairing_extendByZero`: for open subsets `U ≤ W`, the pairing intertwines
   restriction `H^k_dR(W) → H^k_dR(U)` and extension by zero `H^l_c(U) → H^l_c(W)`.
-* `TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`: in even middle degree, the
+* `TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`: in every middle degree, the
   integral `∫_M φ ∧ φ` of a compactly supported closed form depends only on its de Rham class.
 
 ## References
@@ -168,41 +169,46 @@ theorem integralTopForm_wedge_sub_left (o : Manifold.Orientation I M (Fin (k + l
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
 
+/-- On an oriented boundaryless manifold, forms `A` and `B` whose difference is exact have the same
+pairing `∫ A ∧ φ = ∫ B ∧ φ` with every compactly supported closed form `φ`. The primitive of
+`A - B` need not be compactly supported. -/
+theorem integralTopForm_wedge_eq_of_sub_mem_exactForms
+    (o : Manifold.Orientation I M (Fin (k + l))) {A B : SmoothForm I M ℝ k}
+    (hAB : A - B ∈ exactForms I M k) {φ : SmoothForm I M ℝ l}
+    (hφ : φ ∈ compactlySupportedClosedForms I M l) :
+    integralTopForm o (RoughForm.wedge A.val φ.val) =
+      integralTopForm o (RoughForm.wedge B.val φ.val) := by
+  have hz := integralTopForm_wedge_eq_zero_of_mem_exactForms o hAB hφ
+  rw [SmoothForm.coe_wedge,
+    integralTopForm_wedge_sub_left o A B ((mem_compactlySupportedClosedForms I).1 hφ).1] at hz
+  exact sub_eq_zero.1 hz
+
 /-- **Integration by parts against a compactly supported form.** On an oriented boundaryless
 manifold of dimension `k + l + 1`, a smooth `k`-form `α` and a compactly supported smooth `l`-form
 `a` satisfy `∫ dα ∧ a = -(-1)^k ∫ α ∧ da`, the first integrand being transported to degree
-`k + l + 1`. This is Stokes' theorem for the compactly supported form `α ∧ a`. -/
+`k + l + 1`. This is the smooth case of the `C¹` integration by parts
+`TauCeti.integralTopForm_wedge_mextDeriv`, itself Stokes' theorem for the compactly supported form
+`α ∧ a`. -/
 theorem integralTopForm_cast_mextDerivₗ_wedge (o : Manifold.Orientation I M (Fin (k + l + 1)))
     (α : SmoothForm I M ℝ k) {a : SmoothForm I M ℝ l} (ha : a ∈ compactlySupportedForms I M l) :
     integralTopForm o (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
         (add_right_comm k 1 l) (SmoothForm.wedge (mextDerivₗ I k α) a)).val =
       -((-1 : ℝ) ^ k * integralTopForm o (SmoothForm.wedge α (mextDerivₗ I l a)).val) := by
-  have hγ := SmoothForm.wedge_mem_compactlySupportedForms α ha
-  set A := LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-    (add_right_comm k 1 l) (SmoothForm.wedge (mextDerivₗ I k α) a)
-  set B := SmoothForm.wedge α (mextDerivₗ I l a)
-  have hA : A ∈ compactlySupportedForms I M (k + l + 1) :=
-    (cast_mem_compactlySupportedForms_iff I (add_right_comm k 1 l)).mpr
-      (SmoothForm.wedge_mem_compactlySupportedForms (mextDerivₗ I k α) ha)
-  have hB : (-1 : ℝ) ^ k • B ∈ compactlySupportedForms I M (k + l + 1) :=
-    Submodule.smul_mem _ _ (SmoothForm.wedge_mem_compactlySupportedForms α
-      (mextDerivₗ_mem_compactlySupportedForms I ha))
-  -- The transport along `k + (l + 1) = k + l + 1` in the Leibniz rule is the identity.
-  have hcast : LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-      (add_assoc k l 1).symm B = B := by
-    refine Subtype.ext (funext fun x ↦ ?_)
+  -- The smooth degree transport has the rough degree transport as its underlying form.
+  have hcast : (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
+      (add_right_comm k 1 l) (SmoothForm.wedge (mextDerivₗ I k α) a)).val =
+        LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ RoughForm I M ℝ q) (add_right_comm k 1 l)
+          ((mextDeriv α.val).wedge a.val) := by
+    funext x
     ext v
-    rw [SmoothForm.cast_apply]
-    simp only [Function.comp_def, Fin.cast_eq_self]
-  -- Stokes' theorem for `α ∧ a`, expanded by the Leibniz rule.
-  have hstokes := integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms o
-    (φ := mextDerivₗ I (k + l) (SmoothForm.wedge α a)) (by
-      rw [exactCompactlySupportedForms_succ]
-      exact ⟨_, hγ, rfl⟩)
-  rw [SmoothForm.mextDerivₗ_wedge, hcast,
-    integralTopForm_add_of_mem_compactlySupportedForms o hA hB, Submodule.coe_smul,
-    integralTopForm_smul] at hstokes
-  linarith
+    rw [SmoothForm.cast_apply, RoughForm.cast_apply, SmoothForm.coe_wedge, mextDerivₗ_apply]
+  have hbp := integralTopForm_wedge_mextDeriv (j := k) (k := l) o (α.isSmoothForm.of_le (by simp))
+    (a.isSmoothForm.of_le (by simp)) ((mem_compactlySupportedForms ..).mp ha)
+  rw [hcast, ← integralTopForm_reindex_finCongr (add_right_comm k 1 l).symm, SmoothForm.coe_wedge,
+    mextDerivₗ_apply, hbp]
+  have hsq : ((-1 : ℝ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
+  linear_combination (-integralTopForm (o.reindex (finCongr (add_right_comm k 1 l).symm))
+    ((mextDeriv α.val).wedge a.val)) * hsq
 
 omit [BoundarylessManifold I M] [SigmaCompactSpace M] in
 /-- **Integration against an extension by zero.** For open subsets `U ≤ W`, a smooth form `φ` on
@@ -368,32 +374,38 @@ theorem poincarePairing_extendByZero (o : Manifold.Orientation I M (Fin (k + l))
     (compactlySupportedClosedForms_le_compactlySupportedForms I l ψ.property)
 
 /-- **The integral of a wedge square depends only on the de Rham class**: on an oriented
-boundaryless manifold of dimension `k + k` with `k` even, compactly supported closed `k`-forms
-`φ` and `ψ` whose difference is exact satisfy `∫_M ψ ∧ ψ = ∫_M φ ∧ φ`. The primitive of `ψ - φ`
+boundaryless manifold of dimension `k + k`, compactly supported `k`-forms `φ` and `ψ` with
+`φ` closed and `ψ - φ` exact satisfy `∫_M ψ ∧ ψ = ∫_M φ ∧ φ`. The primitive of `ψ - φ`
 need not be compactly supported. For the curvature forms of two connections on a line bundle
 over a closed four-manifold, this is the independence of `∫_M F ∧ F` from the connection. -/
 theorem integralTopForm_wedge_self_eq_of_sub_mem_exactForms
-    (o : Manifold.Orientation I M (Fin (k + k))) (hk : Even k) {φ ψ : SmoothForm I M ℝ k}
+    (o : Manifold.Orientation I M (Fin (k + k))) {φ ψ : SmoothForm I M ℝ k}
     (hφ : φ ∈ compactlySupportedClosedForms I M k)
-    (hψ : ψ ∈ compactlySupportedClosedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
+    (hψ : ψ ∈ compactlySupportedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
     integralTopForm o (RoughForm.wedge ψ.val ψ.val) = integralTopForm o
         (RoughForm.wedge φ.val φ.val) := by
-  -- Forms of even degree commute, so `ψ ∧ ψ - φ ∧ φ = (ψ - φ) ∧ ψ + (ψ - φ) ∧ φ`, which is
-  -- compactly supported exact.
-  have hsub : SmoothForm.wedge ψ ψ - SmoothForm.wedge φ φ =
-      SmoothForm.wedge (ψ - φ) ψ + SmoothForm.wedge (ψ - φ) φ := by
-    simp only [map_sub, LinearMap.sub_apply, SmoothForm.wedge_comm_of_even hk φ ψ]
-    abel
-  have hmk := (compactlySupportedDeRhamCohomology.mk_eq_mk_iff I (k + k)
-    ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
-      ((mem_compactlySupportedClosedForms I).mp hψ).2 hψ⟩
-    ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
-      ((mem_compactlySupportedClosedForms I).mp hφ).2 hφ⟩).mpr <| by
-      rw [hsub]
-      exact add_mem (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hψ)
-        (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hφ)
-  simpa [SmoothForm.coe_wedge] using
-    congrArg (compactlySupportedDeRhamCohomology.integral o) hmk
+  rcases Nat.even_or_odd k with hk | hk
+  · have hclosed : ψ ∈ closedForms I M k := by
+      simpa using (closedForms I M k).add_mem (exactForms_le_closedForms I k hψφ)
+        ((mem_compactlySupportedClosedForms I).mp hφ).2
+    have hψc := (mem_compactlySupportedClosedForms I).mpr ⟨hψ, hclosed⟩
+    -- Forms of even degree commute, so `ψ ∧ ψ - φ ∧ φ = (ψ - φ) ∧ ψ + (ψ - φ) ∧ φ`, which is
+    -- compactly supported exact.
+    have hsub : SmoothForm.wedge ψ ψ - SmoothForm.wedge φ φ =
+        SmoothForm.wedge (ψ - φ) ψ + SmoothForm.wedge (ψ - φ) φ := by
+      simp only [map_sub, LinearMap.sub_apply, SmoothForm.wedge_comm_of_even hk φ ψ]
+      abel
+    have hmk := (compactlySupportedDeRhamCohomology.mk_eq_mk_iff I (k + k)
+      ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
+        hclosed hψc⟩
+      ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
+        ((mem_compactlySupportedClosedForms I).mp hφ).2 hφ⟩).mpr <| by
+        rw [hsub]
+        exact add_mem (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hψc)
+          (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hφ)
+    simpa [SmoothForm.coe_wedge] using
+      congrArg (compactlySupportedDeRhamCohomology.integral o) hmk
+  · rw [RoughForm.wedge_self_of_odd hk, RoughForm.wedge_self_of_odd hk]
 
 end TauCeti
 

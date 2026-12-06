@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
+import TauCeti.Analysis.Sobolev.LipschitzDomain.MeasureDensity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Exponent
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Sobolev.RellichKondrachov
+import TauCeti.Analysis.Sobolev.W1p.Hardy
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Ehrling's inequality on `H¹₀` of a bounded Lipschitz domain
@@ -24,9 +26,10 @@ constant `C` such that every `u ∈ H¹₀(Ω)` with `∇u ∈ Lᵖ(Ω)` satisfi
 
 (`TauCeti.W1p.exists_eLpNorm_value_le_mul_eLpNorm_gradient_add_mul_of_isLipschitzDomain`).
 
-Such a `u` lies in `W^{1,p}_0(Ω)`, since `Ω` is a bounded Lipschitz domain
-(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain`). The value map
-`W^{1,p}_0(Ω) → Lᵖ(Ω)` is compact (Rellich–Kondrachov, `TauCeti.W1p0.isCompactOperator_valueL`)
+Such a `u` lies in `W^{1,p}_0(Ω)`, since the complement of the bounded Lipschitz domain `Ω` has
+measure density bounded below
+(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`). The value
+map `W^{1,p}_0(Ω) → Lᵖ(Ω)` is compact (Rellich–Kondrachov, `TauCeti.W1p0.isCompactOperator_valueL`)
 and `Lᵖ(Ω) → L²(Ω)` is injective, so Ehrling's inequality
 (`IsCompactOperator.exists_norm_le_mul_norm_add_mul_norm`) bounds `‖u‖_{Lᵖ}` by
 `ε ‖u‖_{W^{1,p}} + C_ε ‖u‖_{L²}`. The Poincaré inequality on a ball containing `Ω` bounds
@@ -83,8 +86,11 @@ private theorem exists_toReal_eLpNorm_value_le {p : ℝ≥0∞}
   refine ⟨2 * C₁ * (2 * R),
     mul_nonneg (mul_nonneg zero_le_two hC₁) (mul_nonneg zero_le_two (le_max_right _ _)),
     fun u hu0 hgp => ?_⟩
+  obtain ⟨θ, hθ, hdens⟩ := hL.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff
+    (μ := (volume : Measure E)) hΩ.isCompact_frontier one_pos
   obtain ⟨w, hw0, hwv, hwg⟩ :=
-    W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain hp_top hL hΩ hu0 hgp
+    W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff hp_top hΩ hθ one_pos
+      hdens hu0 hgp
   set X := eLpNorm (W1p.gradient u) p μ
   set Y := eLpNorm (W1p.value u) p μ
   set W := eLpNorm (W1p.gradient u) 2 μ

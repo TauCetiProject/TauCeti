@@ -340,12 +340,21 @@ a monomorphism in `AdicSpace`. -/
 instance mono_of_isOpenImmersion (i : X ⟶ Y) [PreAdicSpace.IsOpenImmersion i.hom] : Mono i :=
   (ObjectProperty.ι PreAdicSpace.isAdic).mono_of_mono_map (inferInstanceAs (Mono i.hom))
 
+/-- On underlying spaces, composition in `AdicSpace` is function composition. -/
+theorem comp_hom_base (f : X ⟶ Y) (g : Y ⟶ Z) :
+    ⇑(f ≫ g).hom.base = g.hom.base ∘ f.hom.base := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp]
+
 /-- On underlying points, composition in `AdicSpace` is function composition. -/
 @[simp]
 theorem comp_hom_base_apply (f : X ⟶ Y) (g : Y ⟶ Z) (x : X.obj) :
     (f ≫ g).hom.base x = g.hom.base (f.hom.base x) := by
-  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp,
-    Function.comp_apply]
+  rw [comp_hom_base, Function.comp_apply]
+
+/-- The underlying map of an isomorphism of adic spaces is a homeomorphism. -/
+theorem isHomeomorph_hom_base_of_isIso (f : X ⟶ Y) [IsIso f] : IsHomeomorph f.hom.base :=
+  have : IsIso f.hom := (ObjectProperty.ι PreAdicSpace.isAdic).map_isIso f
+  PreAdicSpace.isHomeomorph_base_of_isIso f.hom
 
 /-- The restriction `X|_{f⁻¹(V)} ⟶ Y|_V` of a morphism `f : X ⟶ Y` of adic spaces over an open
 `V : Opens Y.obj`. -/
@@ -499,7 +508,7 @@ theorem exists_comp_eq_iff_of_isOpenImmersion :
     (∃ l : Y ⟶ X, l ≫ f = g) ↔ Set.range g.hom.base ⊆ Set.range f.hom.base := by
   refine ⟨?_, fun H ↦ ⟨liftOfIsOpenImmersion f g H, liftOfIsOpenImmersion_fac f g H⟩⟩
   rintro ⟨l, rfl⟩
-  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp]
+  rw [comp_hom_base]
   exact Set.range_comp_subset_range _ _
 
 end Lift

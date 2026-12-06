@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Smooth
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Etale
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Blowing up the singular subscheme of a relative curve
@@ -73,12 +74,8 @@ theorem eq_of_blowupToBase_singularLocus_eq_of_mem_smoothLocus
     (hb : (X.singularLocus R).blowupToBase b ∈ (X ↘ Spec (.of R)).smoothLocus) : b = b' := by
   let U := (X ↘ Spec (.of R)).smoothLocus
   let f := (X.singularLocus R).blowupToBase
-  have := X.isIso_blowupToBase_singularLocus_restrict_smoothLocus (R := R)
-  have hb' : f b' ∈ U := h ▸ hb
-  have := (f ∣_ U).homeomorph.injective (a₁ := ⟨b, hb⟩) (a₂ := ⟨b', hb'⟩)
-    (Subtype.ext ((morphismRestrict_base_coe f U ⟨b, hb⟩).trans
-      (h.trans (morphismRestrict_base_coe f U ⟨b', hb'⟩).symm)))
-  exact congr(($this).val)
+  have : IsIso (f ∣_ U) := X.isIso_blowupToBase_singularLocus_restrict_smoothLocus
+  exact (f.existsUnique_apply_eq_of_isIso_morphismRestrict U hb).unique rfl h.symm
 
 /-- **One point of the blowup lies over each smooth point.** Blowing up the singular subscheme of
 a syntomic relative curve changes nothing over its smooth locus. -/

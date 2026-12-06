@@ -98,12 +98,12 @@ variable {E X M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
 points.** Under the hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsContinuation`, there is a
 threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions of the Floer equation
-`(du - X_{K_{L(pₖ)}})^{0,1} = 0` on `S = ℂ ∖ {0, 1}` for the structures `J_{pₖ}(z, u)`, with
-`pₖ` in the compact window `C`, whose end loops converge to loops `xₖ q`, with integrable Floer
-energy and symplectic area densities over `S` and topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`. Then there are a subsequence `φ`, a limit
-`p₀ ∈ C` of the parameters `p_{φ n}`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, a
-map `v` and masses `m` such that, along `φ`,
+`(du - X_{K_{L(pₖ)}})^{0,1} = 0` on `S = ℂ ∖ {0, 1}` for the structures `J_{pₖ}(z, u)`, with `pₖ` in
+the compact window `C`, whose end loops converge to loops `xₖ q`, with integrable symplectic area
+density over `S` and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`, and
+with no finiteness of their energy assumed. Then there are a subsequence `φ`, a limit `p₀ ∈ C` of
+the parameters `p_{φ n}`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, a map `v` and
+masses `m` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries energy at least `δ`;
 * the energy densities are uniformly bounded on every compact subset of `S \ Z`;
@@ -155,10 +155,6 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -239,13 +235,19 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
       (T₀ := max T₀ T)
       (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw)) hH hHs
       (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+    (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
+    (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k)
   -- The Floer energy over `S` exceeds the topological energy by at most `∑ q, (B_q + Δ_q)`,
   -- whatever the neck positions.
   exact hconv hpC hu hfl hint fun k ↦
     hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
       (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-      ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+      ((hu k).of_le (by norm_num)) (hx k) (harea k)
       (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) subset_rfl
 
 /-- **Solutions of the pair-of-pants continuation family in a closed manifold converge in `C¹` off
@@ -263,10 +265,10 @@ pushforwards through `e` of the Hamiltonian vector fields of the two components 
 bounded. There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from `S`
 to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0` for the structures
 `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to loops
-`xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`, and
-whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there are a
-subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`, a finite set `Z ⊆ S` with
-`#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` such that, along `φ`,
+`xₖ q` as `R → ∞`, whose symplectic area density is integrable over `S`, and whose topological
+energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`; finiteness of their energy is not
+assumed. Then there are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`, a finite
+set `Z ⊆ S` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries energy at least `δ`;
 * the energy densities are uniformly bounded on every compact subset of `S \ Z`;
@@ -313,10 +315,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -359,9 +357,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
   obtain ⟨δ, hδ, h⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_pantsContinuation hω hG
       hH hGs hHs hGB hHB hΔ hL hW hC hCW hJ hJt hJe he he_inj hJc hLB
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, -, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, -⟩ :=
-    h hpC hu hfl hx hint harea htop
+    h hpC hu hfl hx harea htop
   exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

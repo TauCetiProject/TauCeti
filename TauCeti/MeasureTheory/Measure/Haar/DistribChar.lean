@@ -38,7 +38,9 @@ particular the module of `ℝ` is the usual absolute value and the module of `�
 `MeasureTheory.distribHaarChar_eq_normalizedAbsoluteValue`.
 
 Intertwining additive homeomorphisms preserve the character, and pulling an action back
-through a group homomorphism evaluates the original character at the image element.
+through a group homomorphism evaluates the original character at the image element. In
+particular a continuous involution of a commutative ring does not change the character of a unit
+(`MeasureTheory.distribHaarChar_star`).
 
 ## Main results
 
@@ -128,6 +130,18 @@ theorem distribHaarChar_compHom {A G H : Type*}
   let : ContinuousConstSMul G A := ⟨fun h ↦ continuous_const_smul (f h)⟩
   exact (ContinuousAddEquiv.refl A).distribHaarChar_eq g (f g)
     (fun x ↦ MulAction.compHom_smul_def f g x)
+
+/-- In a locally compact commutative ring with a continuous involution, a unit and its conjugate
+scale additive Haar measure by the same factor: the involution is an additive homeomorphism that
+carries multiplication by `g` to multiplication by `star g`. -/
+@[simp]
+theorem distribHaarChar_star {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [ContinuousStar A] [LocallyCompactSpace A] (g : Aˣ) :
+    distribHaarChar A (star g) = distribHaarChar A g :=
+  -- the equivalence applies `star`, so the intertwining identity is `star_mul'`:
+  -- `star (g * x) = star g * star x`
+  (ContinuousAddEquiv.mk starAddEquiv (by exact continuous_star) (by exact continuous_star)
+    ).distribHaarChar_eq g (star g) (fun x ↦ star_mul' (g : A) x) |>.symm
 
 variable {G A : Type*} [Group G] [AddCommGroup A] [DistribMulAction G A] [TopologicalSpace A]
   [IsTopologicalAddGroup A] [LocallyCompactSpace A] [ContinuousConstSMul G A]

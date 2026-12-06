@@ -29,6 +29,8 @@ collects those facts.
   determinant is a sum of weighted squared determinants `|det [φ (f j) (x i)]|²` over all maps `f`
   into the eigenfunction indices. This is how kernel determinants of projection kernels and their
   mixtures become probability densities.
+* The kernel matrices of a rank-one kernel `φ x * conj (φ y)` are outer products: they are
+  positive semidefinite, and singular at two or more points.
 * The pair correlation `pairCorrelation K x y = 1 - ‖K x y‖² / (K x x * K y y)` rewrites the
   two-point determinant, and lies in `[0, 1]` for a positive-semidefinite kernel: the points of a
   determinantal process repel one another.
@@ -41,6 +43,9 @@ collects those facts.
 Positive semidefiniteness of a kernel is Mathlib's `Matrix.PosSemidef K`; its kernel matrices are
 positive semidefinite by `Matrix.PosSemidef.submatrix`, and Hadamard's inequality
 `Matrix.PosSemidef.det_le_prod_diag` bounds their determinants by `∏ i, K (x i) (x i)`.
+Conversely, `Matrix.posSemidef_iff_forall_posSemidef_submatrix` recovers positive
+semidefiniteness of a kernel from that of its kernel matrices at all tuples of points. A repeated
+point makes a kernel determinant vanish, by `Matrix.det_submatrix_eq_zero_of_apply_eq`.
 
 ## Main definitions
 
@@ -53,6 +58,8 @@ positive semidefinite by `Matrix.PosSemidef.submatrix`, and Hadamard's inequalit
   `TauCeti.det_submatrix_sqrt_mul_mul_sqrt`: rescaled, gauge-changed and weighted kernels.
 * `TauCeti.factorial_mul_det_submatrix_finiteRank`: the Cauchy–Binet expansion of the kernel
   determinants of a finite-rank kernel.
+* `TauCeti.posSemidef_submatrix_mul_conj`, `TauCeti.det_submatrix_mul_conj_eq_zero`: the kernel
+  matrices of a rank-one kernel.
 * `Matrix.IsHermitian.det_submatrix_pair_eq_mul_pairCorrelation`,
   `Matrix.PosSemidef.det_submatrix_pair_eq_mul_pairCorrelation`,
   `Matrix.PosSemidef.pairCorrelation_nonneg`, `Matrix.PosSemidef.pairCorrelation_le_one`: the
@@ -155,6 +162,38 @@ theorem factorial_mul_det_submatrix_finiteRank {κ : Type*} [Fintype κ] (lam : 
   rw [hsub, RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_pow]
 
 end FiniteRank
+
+/-! ### Rank-one kernels -/
+
+section RankOne
+
+open ComplexConjugate
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The kernel matrices of a rank-one kernel `φ y * conj (φ z)` are the outer products of the
+vector `φ ∘ x` with its conjugate. -/
+theorem submatrix_mul_conj_eq_vecMulVec (φ : S → 𝕜) (x : ι → S) :
+    (of fun y z ↦ φ y * conj (φ z)).submatrix x x =
+      vecMulVec (fun i ↦ φ (x i)) (star fun i ↦ φ (x i)) := by
+  ext i j
+  simp [vecMulVec_apply]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The kernel matrices of a rank-one kernel `φ y * conj (φ z)` are positive semidefinite. -/
+theorem posSemidef_submatrix_mul_conj (φ : S → 𝕜) (x : ι → S) :
+    ((of fun y z ↦ φ y * conj (φ z)).submatrix x x).PosSemidef := by
+  rw [submatrix_mul_conj_eq_vecMulVec]
+  exact posSemidef_vecMulVec_self_star _
+
+/-- The kernel determinants of a rank-one kernel `φ y * conj (φ z)` at two or more points
+vanish. -/
+theorem det_submatrix_mul_conj_eq_zero [Nontrivial ι] (φ : S → 𝕜) (x : ι → S) :
+    ((of fun y z ↦ φ y * conj (φ z)).submatrix x x).det = 0 := by
+  rw [submatrix_mul_conj_eq_vecMulVec, det_vecMulVec]
+
+end RankOne
 
 /-! ### The pair correlation -/
 

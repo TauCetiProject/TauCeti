@@ -152,6 +152,15 @@ theorem apply_apply (s t : ℝ) (ξ : H) : E s (E t ξ) = E (min s t) ξ := by
 theorem norm_apply_le (t : ℝ) (ξ : H) : ‖E t ξ‖ ≤ ‖ξ‖ :=
   (E t).le_of_opNorm_le ((E.isStarProjection t).norm_le _) ξ |>.trans_eq (one_mul _)
 
+/-- `⟪ξ, E(t) ξ⟫ = ‖E(t) ξ‖²`. -/
+theorem inner_apply_self (t : ℝ) (ξ : H) : ⟪ξ, E t ξ⟫_ℂ = ((‖E t ξ‖ ^ 2 : ℝ) : ℂ) := by
+  have hp := E.isStarProjection t
+  have h : ⟪ξ, E t ξ⟫_ℂ = ⟪E t ξ, E t ξ⟫_ℂ := by
+    conv_lhs => rw [← hp.isIdempotentElem.eq, mul_apply_eq_comp]
+    rw [← ContinuousLinearMap.adjoint_inner_left, hp.isSelfAdjoint.adjoint_eq]
+  rw [h, inner_self_eq_norm_sq_to_K]
+  norm_cast
+
 /-- `t ↦ ‖E(t) ξ‖²` is increasing. -/
 theorem monotone_norm_sq_apply (ξ : H) : Monotone fun t ↦ ‖E t ξ‖ ^ 2 := fun s t hst ↦ by
   dsimp only

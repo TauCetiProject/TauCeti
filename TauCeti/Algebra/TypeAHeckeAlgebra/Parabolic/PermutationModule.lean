@@ -72,11 +72,9 @@ theorem span_Tw_mul_parabolicEigenSum :
   let S := Submodule.span R (Set.range (fun d : {d : W // cs.IsMinimalCosetRep J d} ↦
     Tw q cs d * C))
   have hw (w : W) : Tw q cs w * C ∈ S := by
-    obtain ⟨⟨d, v⟩, rfl⟩ := (cs.minimalCosetRepProdParabolicEquiv J).surjective w
-    rw [minimalCosetRepProdParabolicEquiv_apply,
-      ← Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep d.property v.property), mul_assoc,
-      Tw_mul_parabolicEigenSum cs J (by simp [sub_mul]) v.property, mul_smul_comm]
-    exact S.smul_mem _ (Submodule.subset_span ⟨d, rfl⟩)
+    rw [Tw_mul_parabolicEigenSum_eq_smul_minimalCosetRep cs J (by simp [sub_mul])]
+    exact S.smul_mem _ (Submodule.subset_span
+      ⟨⟨_, cs.isMinimalCosetRep_minimalCosetRep J w⟩, rfl⟩)
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨d, rfl⟩
     exact (mem_permutationModule_iff cs J _).mpr ⟨Tw q cs d, rfl⟩
@@ -111,6 +109,38 @@ theorem coe_permutationModuleBasis (d : {d : W // cs.IsMinimalCosetRep J d}) :
     (permutationModuleBasis (q := q) cs J d : TypeAHeckeAlgebra R q n) =
       Tw q cs d * parabolicEigenSum cs J (q : R) := by
   exact congrArg Subtype.val (Module.Basis.mk_apply _ _ d)
+
+/-- At a minimal representative, the ambient PBW coordinate of a permutation-module
+vector is its standard coset coordinate. -/
+@[simp]
+theorem basisTw_repr_coe_permutationModule
+    (x : permutationModule (q := q) cs J) (d : {d : W // cs.IsMinimalCosetRep J d}) :
+    (basisTw q cs).repr (x : TypeAHeckeAlgebra R q n) d =
+      (permutationModuleBasis cs J).repr x d := by
+  classical
+  let _ := Fintype.ofFinite (cs.parabolic J)
+  have h : ((basisTw q cs).coord d).comp
+        ((permutationModule (q := q) cs J).subtype.restrictScalars R) =
+      (permutationModuleBasis cs J).coord d := by
+    apply (permutationModuleBasis cs J).ext
+    intro e
+    have heq (v : cs.parabolic J) : e.val * v.val = d.val ↔ e = d ∧ v = 1 := by
+      constructor
+      · intro hv
+        have hprod : cs.minimalCosetRepProdParabolicEquiv J (e, v) =
+            cs.minimalCosetRepProdParabolicEquiv J (d, 1) := by
+          simpa only [CoxeterSystem.minimalCosetRepProdParabolicEquiv_apply,
+            OneMemClass.coe_one, mul_one] using hv
+        exact Prod.mk.inj ((cs.minimalCosetRepProdParabolicEquiv J).injective hprod)
+      · rintro ⟨rfl, rfl⟩; simp
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      Submodule.subtype_apply, Module.Basis.coord_apply, coe_permutationModuleBasis,
+      parabolicEigenSum_eq_sum, Finset.mul_sum, mul_smul_comm]
+    simp_rw [Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep e.property (Subtype.mem _))]
+    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
+      Finsupp.smul_apply, ← coe_basisTw, Module.Basis.repr_self_apply, heq, smul_eq_mul]
+    by_cases hed : e = d <;> simp [hed]
+  exact LinearMap.congr_fun h x
 
 /-- An ascent that remains a minimal representative sends the coset basis vector
 to the basis vector of the new coset. -/
@@ -153,5 +183,36 @@ theorem T_smul_permutationModuleBasis_of_not_minimal
   rw [← mul_assoc, T_mul_Tw_of_not_isLeftDescent cs hi, heq,
     ← Tw_mul_T_of_not_isRightDescent cs (cs.isMinimalCosetRep_iff.mp d.property j hj),
     mul_assoc, T_mul_parabolicEigenSum cs J (by simp [sub_mul]) hj, mul_smul_comm]
+
+open Classical in
+/-- The coefficient matrix of a simple generator in the coset basis. Its off-diagonal
+entries are the symmetric adjacency relation `s_i d = e`. -/
+theorem permutationModuleBasis_repr_T_smul
+    (d e : {d : W // cs.IsMinimalCosetRep J d}) (i : Fin (n - 1)) :
+    (permutationModuleBasis (q := q) cs J).repr (T q i • permutationModuleBasis (q := q) cs J d) e =
+      (if cs.simple i * d.val = e.val then 1 else 0) +
+        if d = e then
+          if cs.IsLeftDescent d i then (q : R) - ↑q⁻¹
+          else if cs.IsMinimalCosetRep J (cs.simple i * d.val) then 0 else (q : R)
+        else 0 := by
+  classical
+  by_cases hd : cs.IsLeftDescent d i
+  · rw [T_smul_permutationModuleBasis_of_descent cs J d i hd]
+    simp only [map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply,
+      Module.Basis.repr_self_apply, hd, ite_true, smul_eq_mul]
+    have heq : (⟨cs.simple i * d.val, d.property.simple_mul_of_isLeftDescent cs hd⟩ :
+        {d : W // cs.IsMinimalCosetRep J d}) = e ↔ cs.simple i * d.val = e.val :=
+      Subtype.ext_iff
+    simp only [heq]
+    split_ifs <;> ring
+  · by_cases hm : cs.IsMinimalCosetRep J (cs.simple i * d.val)
+    · rw [T_smul_permutationModuleBasis_of_ascent cs J d i hd hm]
+      simp only [Module.Basis.repr_self_apply, hd, hm, ite_false, ite_true, ite_self,
+        add_zero, Subtype.ext_iff]
+    · have he : cs.simple i * d.val ≠ e.val := fun h => hm (h ▸ e.property)
+      rw [T_smul_permutationModuleBasis_of_not_minimal cs J d i hm]
+      simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self_apply, he, hd, hm,
+        ite_false, smul_eq_mul, zero_add]
+      split_ifs <;> simp
 
 end TauCeti.TypeAHeckeAlgebra

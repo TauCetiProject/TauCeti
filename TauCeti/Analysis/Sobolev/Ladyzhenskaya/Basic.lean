@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
@@ -143,12 +144,10 @@ theorem _root_.OrthonormalBasis.lintegral_eNorm_pow_four_le (b : OrthonormalBasi
   have he1 : e (0, 1) = b 1 := by
     simp [e, ← b.sum_repr_symm]
   have hcu : Continuous (fderiv ℝ u) := hu.continuous_fderiv one_ne_zero
-  have hfd (p v : ℝ × ℝ) : fderiv ℝ (u ∘ e) p v = fderiv ℝ u (e p) (e v) := by
-    rw [fderiv_comp p ((hu.differentiable one_ne_zero) _) e.differentiableAt, e.fderiv]
-    simp
   have key := lintegral_eNorm_pow_four_le_prod (hc.comp_homeomorph e.toHomeomorph)
     (hu.comp e.contDiff)
-  simp only [hfd, he0, he1, Function.comp_apply, ContinuousLinearEquiv.coe_toHomeomorph] at key
+  simp only [e.comp_right_fderiv_apply, he0, he1, Function.comp_apply,
+    ContinuousLinearEquiv.coe_toHomeomorph] at key
   have hu' : Measurable fun x ↦ ‖u x‖ₑ := (continuous_eNorm.comp hu.continuous).measurable
   rwa [he.lintegral_comp (hu'.pow_const 4),
     he.lintegral_comp (f := fun x ↦ ‖u x‖ₑ * ‖fderiv ℝ u x (b 0)‖ₑ)

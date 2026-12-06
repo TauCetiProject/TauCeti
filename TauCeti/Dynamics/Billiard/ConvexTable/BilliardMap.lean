@@ -55,6 +55,9 @@ the junk value `0` when `cos δ = -1` (`TauCeti.ConvexTable.billiardLift_fst_of_
   `TauCeti.ConvexTable.deriv_exitParam_pos`);
 * equivariance under the deck translations (`TauCeti.ConvexTable.billiardLift_add_zsmul`), so the
   billiard map is the quotient of the lift (`TauCeti.ConvexTable.billiardMap_mk`);
+* naturality under `TauCeti.ConvexTable.shift`: translating the base coordinate conjugates the
+  shifted lift to the original lift (`TauCeti.ConvexTable.eqOn_billiardLift_shift_comp`), with
+  coordinate formula `TauCeti.ConvexTable.billiardLift_shift`;
 * time reversal: `I ∘ T` reverses the oriented line of a state,
   `Λ(I(T(s, δ))) = −Λ(s, δ)` (`TauCeti.ConvexTable.orientedLine_billiardLift_fst_pi_sub`), and on
   the strip `F(I(F(s, δ))) = (s + ℓ, π − δ)`
@@ -407,6 +410,25 @@ theorem billiardLift_add_zsmul {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) (m : �
 theorem billiardLift_add_period {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.billiardLift (s + ℓ, δ) = ((T.billiardLift (s, δ)).1 + ℓ, (T.billiardLift (s, δ)).2) := by
   simpa using T.billiardLift_add_zsmul hδ 1
+
+/-! ### Parameter shifts -/
+
+/-- For `δ ∈ (0, π)`, the lift of the shifted table `T.shift c` at `(s, δ)` is the lift of
+`T` at `(s + c, δ)` with `c` subtracted from the resulting base coordinate. -/
+theorem billiardLift_shift (c : ℝ) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    (T.shift c).billiardLift (s, δ) =
+      ((T.billiardLift (s + c, δ)).1 - c, (T.billiardLift (s + c, δ)).2) := by
+  simp only [billiardLift_of_mem_Ioo _ hδ, exitParam_shift, deriv_shift, sub_add_cancel]
+
+/-- On the open strip, translation by `c` in the base coordinate conjugates the billiard lift
+of `T.shift c` to that of `T`. -/
+theorem eqOn_billiardLift_shift_comp (c : ℝ) :
+    EqOn ((Equiv.prodCongr (Equiv.addRight c) (Equiv.refl ℝ)) ∘ (T.shift c).billiardLift)
+      (T.billiardLift ∘ (Equiv.prodCongr (Equiv.addRight c) (Equiv.refl ℝ)))
+      (univ ×ˢ Ioo 0 Real.pi) := by
+  rintro ⟨s, δ⟩ h
+  have hδ : δ ∈ Ioo 0 Real.pi := h.2
+  simp [T.billiardLift_shift c hδ]
 
 /-! ### The billiard lift off the strip -/
 

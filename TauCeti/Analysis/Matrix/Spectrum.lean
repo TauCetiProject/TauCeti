@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
@@ -349,6 +350,28 @@ end Matrix.IsHermitian
 namespace Matrix.IsHermitian
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Matrix ι ι 𝕜}
+
+open Function Module.End in
+/-- Two commuting Hermitian matrices share an orthonormal eigenbasis with real eigenvalues. -/
+theorem exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_commute
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (hAB : Commute A B) :
+    ∃ (e : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (a b : ι → ℝ),
+      (∀ i, toEuclideanLin A (e i) = (a i : 𝕜) • e i) ∧
+      ∀ i, toEuclideanLin B (e i) = (b i : 𝕜) • e i := by
+  let T (k : Bool) : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι :=
+    cond k (toEuclideanLin B) (toEuclideanLin A)
+  have hs (k : Bool) : (T k).IsSymmetric := by
+    cases k <;> exact isSymmetric_toEuclideanLin_iff.mpr (by assumption)
+  have hc : Pairwise (Commute on T) :=
+    pairwise_on_bool.mpr (hAB.symm.map (Matrix.toLpLinAlgEquiv 2))
+  obtain ⟨e, d, he⟩ :=
+    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
+      hs hc finrank_euclideanSpace.symm
+  have hre (k i) : ((RCLike.re (d k i) : ℝ) : 𝕜) = d k i :=
+    RCLike.conj_eq_iff_re.mp <| (hs k).conj_eigenvalue_eq_self <|
+      hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (he k i), e.toBasis.ne_zero i⟩
+  exact ⟨e, fun i => RCLike.re (d false i), fun i => RCLike.re (d true i),
+    fun i => by rw [hre]; exact he false i, fun i => by rw [hre]; exact he true i⟩
 
 /-- If the kernel of `B` lies in the kernel of the Hermitian matrix `A`, then an eigenvector of `B`
 with eigenvalue zero is orthogonal to every eigenvector of `A` with nonzero eigenvalue: a nonzero

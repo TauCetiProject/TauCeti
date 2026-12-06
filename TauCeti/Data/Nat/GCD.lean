@@ -100,6 +100,13 @@ theorem Coprime.eq_one_of_exists_eq_zero {ι : Type*} [Fintype ι] {x y : ι →
   have hy1 : (∏ i, y i) = 1 := (Nat.coprime_zero_left _).mp (hx0 ▸ hc)
   exact funext fun j ↦ Nat.dvd_one.mp (hy1 ▸ Finset.dvd_prod_of_mem y (Finset.mem_univ j))
 
+/-- `gcd d (m * k) * (m * k)` divides `k² * (gcd d m * m)`. -/
+theorem gcd_mul_mul_dvd_sq_mul (d m k : ℕ) :
+    gcd d (m * k) * (m * k) ∣ k ^ 2 * (gcd d m * m) := by
+  have h : gcd d (m * k) ∣ gcd d m * k :=
+    (gcd_mul_right_dvd_mul_gcd d m k).trans (Nat.mul_dvd_mul_left _ (gcd_dvd_right d k))
+  exact (Nat.mul_dvd_mul_right h (m * k)).trans (dvd_of_eq (by simp only [pow_two]; ac_rfl))
+
 /-- Factoring `m.gcd n` out of `m.gcd (n * k)`: the remaining common divisor with `k` is the gcd
 with `m / m.gcd n`. -/
 theorem gcd_mul_right_div_gcd (m n k : ℕ) :

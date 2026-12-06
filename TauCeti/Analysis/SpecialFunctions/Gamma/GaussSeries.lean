@@ -37,6 +37,19 @@ termwise. This gives Gauss' series for the derivative of digamma,
 `deriv digamma s = ∑ n, 1 / (s + n) ^ 2` at every regular point (`Complex.hasSum_deriv_digamma`),
 from which the series of the higher derivatives of digamma follow.
 
+On the real axis, Gauss' series for the derivative is `ψ′(x) = ∑ₙ 1 / (x + n)²`
+(`Real.hasSum_deriv_digamma`), so `ψ′` decreases on `(0, ∞)` (`Real.antitoneOn_deriv_digamma`,
+adapted from `trigamma_le_of_le` in `DLMF/Gamma/Inequalities.lean` of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF)).
+The difference of two instances of the series is
+`ψ(x) - ψ(y) = ∑ₙ (1 / (y + n) - 1 / (x + n))` (`Real.hasSum_digamma_sub_digamma`). Its terms
+show that the increments `ψ(x + c) - ψ(x)` with `c ≥ 0` decrease in `x > 0`
+(`Real.antitoneOn_digamma_add_sub_digamma`). Hence `ψ(x + 1) - ψ(x + a)`, for `a ≤ 1`, decreases
+in both `x` and `a` (`Real.digamma_add_one_sub_digamma_add_le`). At `x = k`, the quantity
+`2 (ψ(k + 1) - ψ(k + a))` is the digamma part of the `k`-th coefficient in the logarithmic
+connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). The last lemma bounds
+`ψ(k + 1) - ψ(k + a)` from above uniformly in `k ≥ 1` and `a ≥ a₀`, for any fixed `a₀ ∈ (0, 1]`.
+
 Integrating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` against `x⁻¹ - x ^ (-s)` over
 `1 < x` termwise turns Gauss' series into Gauss' integral
 `ψ(s) + γ = ∫_{x > 1} (x⁻¹ - x ^ (-s)) / (x - 1) dx` for `0 < re s`
@@ -48,9 +61,12 @@ integrability `Complex.integrableOn_inv_sub_cpow_neg_div_sub_one`.
 ## References
 
 * [NIST DLMF, equation 5.7.6](https://dlmf.nist.gov/5.7.E6).
-* [NIST DLMF, equation 5.15.1](https://dlmf.nist.gov/5.15.E1).
 * [NIST DLMF, equation 5.9.16](https://dlmf.nist.gov/5.9.E16).
+* [NIST DLMF, equation 5.15.1](https://dlmf.nist.gov/5.15.E1).
+* [NIST DLMF, equation 15.8.10](https://dlmf.nist.gov/15.8.E10).
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Theorem 1.2.5.
+* F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.,
+  Lemma 5.2.9, for the uniform bound on the connection coefficients.
 * T. Tao, [Mathlib PR #43556](https://github.com/leanprover-community/mathlib4/pull/43556),
   for the Gauss series theorem statements.
 -/
@@ -475,3 +491,81 @@ theorem digamma_add_eulerMascheroniConstant_eq_integral {s : ℂ} (hs : 0 < s.re
   exact tendsto_nhds_unique hsum (hlim.congr hpart)
 
 end Complex
+
+namespace Real
+
+/-- Gauss' series for a difference of real digamma values:
+`ψ(x) - ψ(y) = ∑ₙ (1 / (y + n) - 1 / (x + n))` at regular real points `x` and `y`. -/
+theorem hasSum_digamma_sub_digamma {x y : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ))
+    (hy : ∀ m : ℕ, y ≠ -(m : ℝ)) :
+    HasSum (fun n : ℕ ↦ 1 / (y + n) - 1 / (x + n)) (digamma x - digamma y) := by
+  have hc {z : ℝ} (hz : ∀ m : ℕ, z ≠ -(m : ℝ)) : ∀ m : ℕ, (z : ℂ) ≠ -(m : ℂ) := fun m hm ↦
+    hz m (by exact_mod_cast hm)
+  rw [← Complex.hasSum_ofReal]
+  have h := (Complex.summable_gaussSeries x).hasSum.sub (Complex.summable_gaussSeries y).hasSum
+  have hxs := Complex.digamma_eq_gaussSeries (hc hx)
+  have hys := Complex.digamma_eq_gaussSeries (hc hy)
+  rw [Complex.digamma_ofReal] at hxs hys
+  convert h using 1
+  · ext n
+    push_cast
+    ring
+  · push_cast
+    linear_combination hxs - hys
+
+/-- The increments of real digamma over intervals of a fixed length `c ≥ 0` decrease along the
+positive real axis: `x ↦ ψ(x + c) - ψ(x)` is antitone on `(0, ∞)`. -/
+theorem antitoneOn_digamma_add_sub_digamma {c : ℝ} (hc : 0 ≤ c) :
+    AntitoneOn (fun x ↦ digamma (x + c) - digamma x) (Ioi 0) := by
+  intro x hx x' hx' hxx'
+  rw [mem_Ioi] at hx hx'
+  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  refine hasSum_le (fun n ↦ ?_)
+    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x' + c)) (hreg hx'))
+    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x + c)) (hreg hx))
+  -- Each term is `1 / t - 1 / (t + c) = c / (t (t + c))` with `t = x + n`, antitone in `t`.
+  have e {t : ℝ} (ht : 0 < t) : 1 / t - 1 / (t + c) = c / (t * (t + c)) := by
+    field_simp
+    ring
+  have hxn : 0 < x + n := by positivity
+  rw [add_right_comm x' c, add_right_comm x c, e (hxn.trans_le (by linarith)), e hxn]
+  gcongr
+
+/-- The digamma difference `ψ(x + 1) - ψ(x + a)` decreases in both `x` and `a`: it can only drop
+when `(x, a)` increases to `(x', a')`, provided `x + a > 0` and `a ≤ 1`. In particular, for
+`1 ≤ x` and `b ≤ a` with `0 < b ≤ 1`, it is at most `ψ(2) - ψ(1 + b)`. -/
+theorem digamma_add_one_sub_digamma_add_le {x x' a a' : ℝ} (hxa : 0 < x + a) (ha : a ≤ 1)
+    (hx : x ≤ x') (haa : a ≤ a') :
+    digamma (x' + 1) - digamma (x' + a') ≤ digamma (x + 1) - digamma (x + a) := by
+  -- Lower `a'` to `a`, then move the increment over `[· , · + (1 - a)]` from `x' + a` to `x + a`.
+  have h₁ : digamma (x' + a) ≤ digamma (x' + a') :=
+    monotoneOn_digamma (mem_Ioi.2 (by linarith)) (mem_Ioi.2 (by linarith)) (by linarith)
+  have h₂ := antitoneOn_digamma_add_sub_digamma (c := 1 - a) (by linarith)
+    (mem_Ioi.2 hxa) (mem_Ioi.2 (by linarith : 0 < x' + a)) (by linarith)
+  simp only [add_add_sub_cancel] at h₂
+  linarith
+
+/-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular
+real point `x`. -/
+theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    HasSum (fun n : ℕ ↦ 1 / (x + n) ^ 2) (deriv digamma x) := by
+  have h := Complex.hasSum_deriv_digamma (s := x) fun m hm ↦ hx m (by exact_mod_cast hm)
+  have e := TauCeti.iteratedDeriv_digamma_ofReal 1 (x := x) fun m ↦ hx m
+  rw [iteratedDeriv_one, iteratedDeriv_one] at e
+  rw [e] at h
+  rw [← Complex.hasSum_ofReal]
+  push_cast
+  exact h
+
+/-- The derivative of real digamma decreases along the positive real axis: `ψ′` is antitone on
+`(0, ∞)`. -/
+theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
+  intro x hx y hy hxy
+  rw [mem_Ioi] at hx hy
+  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  gcongr
+
+end Real

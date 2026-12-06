@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.LowOrder
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Restriction
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Operator
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Matrix.Contraction
 
 /-!
 # Second-order parabolic operators on the parabolic Hölder spaces of every order

@@ -27,6 +27,7 @@ bound by the colourability defect. This file sets up the graphs and their basic 
 
 * `TauCeti.kneserGraphOf 𝓕`: the Kneser graph of a family `𝓕 : Set (Finset α)`.
 * `TauCeti.kneserGraph α k`: the Kneser graph of the `k`-element subsets of `α`.
+* `TauCeti.petersenGraph`: the Petersen graph `KG(5, 2)`.
 * `TauCeti.kneserGraphOneIso α`: `KG(α, 1)` is isomorphic to the complete graph on `α`.
 * `Function.Embedding.kneserGraphOfEmbedding`: an injection `f : α ↪ β` that sends each member
   of `𝓕` into `𝓖` induces an embedding of `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`.
@@ -115,14 +116,15 @@ instance [DecidableEq α] (k : ℕ) : DecidableRel (kneserGraph α k).Adj :=
   fun A B => decidable_of_iff ((kneserGraphOf {s : Finset α | s.card = k}).Adj A B)
     (by rw [kneserGraph_eq_kneserGraphOf])
 
+/-- The vertex type `{s : Finset α | s.card = 0}` of `KG(α, 0)` has the single member `∅`. -/
+instance instUniqueCardEqZero : Unique {s : Finset α | s.card = 0} where
+  default := ⟨∅, card_empty⟩
+  uniq s := Subtype.ext (card_eq_zero.mp s.property)
+
 /-- `KG(α, 0)` has no edge: its one vertex is `∅`, and the clause `A ≠ B` removes the loop. -/
 @[simp]
-theorem kneserGraph_zero (α : Type*) : kneserGraph α 0 = ⊥ := by
-  -- `Set.powersetCard α 0` is by definition the vertex type `{s : Finset α | s.card = 0}`.
-  have : Subsingleton (Set.powersetCard α 0) := by
-    simpa [not_nontrivial_iff_subsingleton] using (Set.powersetCard.nontrivial_iff (n := 0)).not
-  rw [Set.powersetCard] at this
-  exact (SimpleGraph.subsingleton_iff.2 this).elim _ _
+theorem kneserGraph_zero (α : Type*) : kneserGraph α 0 = ⊥ :=
+  (SimpleGraph.subsingleton_iff.2 inferInstance).elim _ _
 
 /-- For finite `α`, `KG(α, k)` has no edge exactly when `k = 0` or `|α| < 2k`. -/
 theorem kneserGraph_eq_bot_iff [Fintype α] :
@@ -207,6 +209,11 @@ theorem singleton_kneserGraphOneIso_apply (A : {s : Finset α | s.card = 1}) :
     congrArg Subtype.val ((kneserGraphOneIso α).symm_apply_apply A)
 
 end KneserGraph
+
+/-- The Petersen graph `KG(5, 2)`: the `2`-element subsets of `Fin 5`, two of them adjacent when
+they are disjoint. -/
+abbrev petersenGraph : SimpleGraph {s : Finset (Fin 5) | s.card = 2} :=
+  kneserGraph (Fin 5) 2
 
 end TauCeti
 

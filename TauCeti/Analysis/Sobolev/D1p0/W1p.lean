@@ -57,17 +57,17 @@ theorem W1p.gradient_mem_d1p0Submodule {u : W1p mu Omega p}
     (hu : u ∈ w1p0Submodule mu Omega p) :
     W1p.gradient u ∈ d1p0Submodule mu Omega p := by
   have h := w1p0Submodule_subset_of_isClosed
-    ((d1p0Submodule mu Omega p).isClosed.preimage W1p.gradientL.continuous)
+    ((d1p0Submodule mu Omega p).isClosed.preimage W1p.gradient.continuous)
     (fun phi => by
-      simp only [Set.mem_preimage, W1p.gradientL_apply, W1p.gradient_ofTestFunctionₗ,
+      simp only [Set.mem_preimage, W1p.gradient_ofTestFunctionₗ,
         coe_d1p0Submodule]
       exact subset_closure ⟨phi, rfl⟩) hu
-  simpa only [Set.mem_preimage, W1p.gradientL_apply, SetLike.mem_coe] using h
+  simpa only [Set.mem_preimage, SetLike.mem_coe] using h
 
 /-- **`W^{1,p}_0(Ω) ⊆ D^{1,p}_0(Ω)`**: the gradient of an element of `W^{1,p}_0(Ω)`, as a
 continuous linear map into `D^{1,p}_0(Ω)`. -/
 def W1p0.toD1p0L : W1p0 mu Omega p →L[ℝ] D1p0 mu Omega p :=
-  (W1p.gradientL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL).codRestrict _
+  (W1p.gradient.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL).codRestrict _
     fun u => by simpa using W1p.gradient_mem_d1p0Submodule u.property
 
 @[simp]

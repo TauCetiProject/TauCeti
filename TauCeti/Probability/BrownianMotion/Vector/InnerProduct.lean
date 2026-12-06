@@ -273,20 +273,27 @@ end LinearIsometry
 
 namespace IsPreBrownian
 
+omit [SecondCountableTopology E] [BorelSpace E] in
 /-- For nonzero `u : E`, `‖u‖⁻¹ * ⟪u, W t⟫` is a scalar pre-Brownian motion. -/
-theorem isPreBrownianReal_norm_inv_mul_inner (hW : IsPreBrownian W P) {u : E} (hu : u ≠ 0) :
+theorem isPreBrownianReal_norm_inv_mul_inner [OpensMeasurableSpace E]
+    (hW : IsPreBrownian W P) {u : E} (hu : u ≠ 0) :
     IsPreBrownianReal (fun t ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) P := by
   have := hW.isProbabilityMeasure
-  have hG : IsGaussianProcess (fun t ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) P :=
-    hW.isGaussianProcess.comp_left fun _ ↦ ‖u‖⁻¹ • innerSL ℝ u
+  let L : E →L[ℝ] ℝ := ‖u‖⁻¹ • innerSL ℝ u
+  have hG : IsGaussianProcess (fun t ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) P := by
+    simpa only [L, smul_apply, innerSL_apply_apply, smul_eq_mul] using
+      hW.isGaussianProcess.comp_left_of_measurable (fun _ ↦ L)
+        (fun _ ↦ L.continuous.measurable)
   refine hG.isPreBrownianReal_of_covariance
     (fun t ↦ by rw [integral_const_mul, hW.integral_inner, mul_zero]) fun s t hst ↦ ?_
   have hnorm : ‖u‖ ≠ 0 := norm_ne_zero_iff.mpr hu
   rw [covariance_const_mul_left, covariance_const_mul_right, hW.covariance_inner,
     min_eq_left (NNReal.coe_le_coe.mpr hst), real_inner_self_eq_norm_sq]; field_simp
 
+omit [SecondCountableTopology E] [BorelSpace E] in
 /-- Projecting onto a unit vector `u` (`‖u‖ = 1`) produces a scalar pre-Brownian motion. -/
-theorem isPreBrownianReal_inner_of_norm_eq_one (hW : IsPreBrownian W P) {u : E} (hu : ‖u‖ = 1) :
+theorem isPreBrownianReal_inner_of_norm_eq_one [OpensMeasurableSpace E]
+    (hW : IsPreBrownian W P) {u : E} (hu : ‖u‖ = 1) :
     IsPreBrownianReal (fun t ω ↦ ⟪u, W t ω⟫) P := by
   simpa [hu] using
     hW.isPreBrownianReal_norm_inv_mul_inner (u := u) (norm_ne_zero_iff.mp (by simp [hu]))
@@ -396,13 +403,17 @@ end IsPreBrownian
 
 namespace IsBrownian
 
+omit [SecondCountableTopology E] [BorelSpace E] in
 /-- Normalized inner product `‖u‖⁻¹ * ⟪u, W t ω⟫` (`u ≠ 0`) is a scalar Brownian motion. -/
-theorem isBrownianReal_norm_inv_mul_inner (hW : IsBrownian W P) {u : E} (hu : u ≠ 0) :
+theorem isBrownianReal_norm_inv_mul_inner [OpensMeasurableSpace E]
+    (hW : IsBrownian W P) {u : E} (hu : u ≠ 0) :
     IsBrownianReal (fun t ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) P :=
   ⟨hW.isPreBrownianReal_norm_inv_mul_inner hu, hW.ae_continuous.mono fun _ _ ↦ by fun_prop⟩
 
+omit [SecondCountableTopology E] [BorelSpace E] in
 /-- Inner product `⟪u, W t ω⟫` against a unit vector (`‖u‖ = 1`) is a scalar Brownian motion. -/
-theorem isBrownianReal_inner_of_norm_eq_one (hW : IsBrownian W P) {u : E} (hu : ‖u‖ = 1) :
+theorem isBrownianReal_inner_of_norm_eq_one [OpensMeasurableSpace E]
+    (hW : IsBrownian W P) {u : E} (hu : ‖u‖ = 1) :
     IsBrownianReal (fun t ω ↦ ⟪u, W t ω⟫) P :=
   ⟨hW.isPreBrownianReal_inner_of_norm_eq_one hu, hW.ae_continuous.mono fun _ _ ↦ by fun_prop⟩
 

@@ -8,7 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.Foliation.Leaf
 public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Transversals of a foliation
@@ -44,6 +48,14 @@ which are defined for real manifolds.
   (`TauCeti.Foliation.isCompleteTransversal_ofSubmodule_comp_subtypeVal_iff`). For the horizontal
   lines of `ℝ²`, the vertical axis is thus a complete transversal and the segment `{0} × (0, 1)` a
   transversal that is not complete.
+* More generally every affine map `z ↦ c + L z`, with `L` injective and with range complementary
+  to `S`, is a transversal (`TauCeti.Foliation.isTransversal_ofSubmodule_const_add`); for the lines
+  of slope `θ` in `ℝ²` this makes every vertical line `{c} × ℝ` a transversal
+  (`TauCeti.Foliation.isTransversal_slope`).
+
+The closed transversals of `TauCeti.Foliation.IsClosedTransversal` are a different notion: they
+are periodic curves, not required to be embedded, and their velocity is complementary to the
+leaves only in codimension one.
 
 ## Main definitions
 
@@ -54,6 +66,7 @@ which are defined for real manifolds.
 ## References
 
 * A. Candel, L. Conlon, *Foliations I*, AMS GSM 23 (2000), Chapter 1.
+* A. Connes, *Noncommutative Geometry*, Academic Press (1994), Chapter II, §8.α, p. 123.
 * Y. A. Kordyukov, *Noncommutative geometry of foliations*, J. K-Theory 2 (2008), Section 2.
 * M. Hilsum, G. Skandalis, *Stabilité des C*-algèbres de feuilletages*, Ann. Inst. Fourier 33
   (1983), 201–208.
@@ -97,6 +110,14 @@ variable {F J m} {ι : N → M}
 theorem IsTransversal.of_le {m' : ℕ∞ω} (h : F.IsTransversal J m ι) (hm : m' ≤ m) :
     F.IsTransversal J m' ι :=
   ⟨h.isSmoothEmbedding.of_le hm, h.isCompl⟩
+
+/-- A transversal is injective. -/
+theorem IsTransversal.injective (h : F.IsTransversal J m ι) : Injective ι :=
+  h.isSmoothEmbedding.isEmbedding.injective
+
+/-- A transversal is continuous. -/
+theorem IsTransversal.continuous (h : F.IsTransversal J m ι) : Continuous ι :=
+  h.isSmoothEmbedding.isEmbedding.continuous
 
 /-- The differential of a transversal meets the tangent space of the foliation only in `0`. -/
 theorem IsTransversal.disjoint (h : F.IsTransversal J m ι) (z : N) :
@@ -258,7 +279,51 @@ theorem isCompleteTransversal_ofSubmodule_comp_subtypeVal_iff (hm : m ≠ 0) (hL
     obtain ⟨z, hz⟩ := hL'.exists_mem_leaf x
     exact ⟨⟨z, TopologicalSpace.Opens.mem_top z⟩, hz⟩
 
+/-- **Affine transversals.** In the foliation of a finite-dimensional normed space `E` by the
+translates of a subspace `S`, the affine map `z ↦ c + L z` is a transversal, of every order of
+smoothness, when the linear map `L` is injective with range complementary to `S`. -/
+theorem isTransversal_ofSubmodule_const_add (c : E) (hL : Injective L)
+    (hc : IsCompl (LinearMap.range L.toLinearMap) S) :
+    (ofSubmodule S hn).IsTransversal 𝓘(ℝ, G) m (fun z ↦ c + L z) := by
+  have : FiniteDimensional ℝ G := FiniteDimensional.of_injective L.toLinearMap hL
+  have hderiv (z : G) : mfderiv 𝓘(ℝ, G) 𝓘(ℝ, E) (fun z ↦ c + L z) z = L :=
+    (L.hasFDerivAt.const_add c).hasMFDerivAt.mfderiv
+  have hemb : Topology.IsEmbedding fun z ↦ c + L z :=
+    (Homeomorph.addLeft c).isEmbedding.comp
+      (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 hL)).isEmbedding
+  -- The affine map is analytic, so it is enough to treat the top order of smoothness.
+  refine IsTransversal.of_le (m := ω) ⟨⟨?_, hemb⟩, fun z ↦ ?_⟩ le_top
+  · refine (contDiff_const.add L.contDiff).contMDiff.isImmersion_of_injective_mfderiv
+      (by simp) fun z ↦ ?_
+    rw [hderiv z]
+    exact hL
+  · rw [hderiv z, ofSubmodule_distribution]
+    exact hc
+
 end ofSubmodule
+
+section slope
+
+variable (hn : 1 ≤ n)
+
+/-- For the lines of slope `θ` in `ℝ²`, every vertical line `{c} × ℝ` is a transversal, of every
+order of smoothness. -/
+theorem isTransversal_slope (θ c : ℝ) :
+    (ofSubmodule (Submodule.span ℝ {((1 : ℝ), θ)}) hn).IsTransversal 𝓘(ℝ, ℝ) m
+      (fun v : ℝ ↦ (c, v)) := by
+  have hL : Injective (ContinuousLinearMap.inr ℝ ℝ ℝ) := LinearMap.inr_injective
+  -- The line spanned by `(1, θ)` is the graph of `a ↦ a • θ`, a complement of `0 × ℝ`.
+  have hgraph : Submodule.span ℝ {((1 : ℝ), θ)} = (LinearMap.toSpanSingleton ℝ ℝ θ).graph := by
+    ext ⟨a, b⟩
+    simp [Submodule.mem_span_singleton, LinearMap.mem_graph_iff, eq_comm]
+  have hcompl : IsCompl (LinearMap.range (ContinuousLinearMap.inr ℝ ℝ ℝ).toLinearMap)
+      (Submodule.span ℝ {((1 : ℝ), θ)}) := by
+    rw [ContinuousLinearMap.coe_inr, LinearMap.range_inr, hgraph]
+    exact (LinearMap.isCompl_graph_ker_fst _).symm
+  convert isTransversal_ofSubmodule_const_add _ hn (c, 0) hL hcompl using 2
+  ext <;> simp
+
+end slope
 
 end Real
 

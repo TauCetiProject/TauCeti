@@ -141,6 +141,19 @@ theorem blockCocharacter_neg (ϖ : Lˣ) (a : β → ℤ) :
     blockCocharacter b ϖ (-a) = (blockCocharacter b ϖ a)⁻¹ := by
   simp only [blockCocharacter, ← map_inv, Pi.neg_apply, _root_.zpow_neg, Pi.inv_def]
 
+/-- Evaluation at `ϖ` sends an integer multiple of a block-central cocharacter to the
+corresponding power of its value. -/
+theorem blockCocharacter_zsmul (ϖ : Lˣ) (n : ℤ) (a : β → ℤ) :
+    blockCocharacter b ϖ (n • a) = blockCocharacter b ϖ a ^ n := by
+  simp only [blockCocharacter, ← map_zpow, Pi.smul_apply, smul_eq_mul, mul_comm n, _root_.zpow_mul,
+    Pi.pow_def]
+
+/-- Evaluation at `ϖ` sends a natural multiple of a block-central cocharacter to the
+corresponding power of its value. -/
+theorem blockCocharacter_nsmul (ϖ : Lˣ) (k : ℕ) (a : β → ℤ) :
+    blockCocharacter b ϖ (k • a) = blockCocharacter b ϖ a ^ k := by
+  rw [← natCast_zsmul, blockCocharacter_zsmul, zpow_natCast]
+
 /-- A constant cocharacter is central: its value is the scalar matrix `ϖ ^ c`. -/
 @[simp]
 theorem blockCocharacter_const (ϖ : Lˣ) (c : ℤ) :

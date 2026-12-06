@@ -783,6 +783,18 @@ theorem TauCeti.isClosedEmbedding_add_smul_left {𝕜 E : Type*} [NontriviallyNo
     Topology.IsClosedEmbedding fun t : 𝕜 => y + t • e :=
   (Homeomorph.addLeft y).isClosedEmbedding.comp (isClosedEmbedding_smul_left he)
 
+/-- A function continuous along an affine line parametrization is continuous on its range. -/
+theorem Continuous.continuousOn_range_affineLine {𝕜 E Y : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [T2Space E] [TopologicalSpace Y]
+    {f : E → Y} {a v : E} (h : Continuous fun t : 𝕜 ↦ f (a + t • v)) :
+    ContinuousOn f (Set.range fun t : 𝕜 ↦ a + t • v) := by
+  by_cases hv : v = 0
+  · simp [hv]
+  · have he := TauCeti.isClosedEmbedding_add_smul_left (𝕜 := 𝕜) a hv
+    rw [← Set.image_univ]
+    exact he.isInducing.continuousOn_image_iff.mpr h.continuousOn
+
 /-- **Finite quotients along a dense algebra map.** Let `f : A → B` be a `K`-algebra map with dense
 range into a topological `K`-algebra, and `J` an ideal of `B` with `B ⧸ J` Hausdorff. If
 `A ⧸ (J ∩ A)` is finite over `K`, then the induced map `A ⧸ (J ∩ A) → B ⧸ J` is bijective. -/

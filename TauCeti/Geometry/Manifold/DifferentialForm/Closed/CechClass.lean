@@ -190,7 +190,7 @@ theorem primitiveCechClass_eq_zero_iff {ι : Type u} {U : ι → Opens (TopCat.o
   rw [← toCechCohomology_toHomology_primitiveCocycle Λ hU hα hη,
     Topology.CechOne.toHomology_eq_zero_iff]
   exact Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff
-    ⟨closedFormModPresheaf J Λ, closedFormModPresheaf.isSheaf J Λ⟩ hU (primitiveCocycle Λ hα)
+    (closedFormModSheaf J Λ) hU (primitiveCocycle Λ hα)
 
 /-- Two closed two-forms have local primitives on a common open cover of `B`, the cover by the
 intersections of neighbourhoods carrying primitives of each. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.SingularValues
 public import Mathlib.Analysis.InnerProductSpace.NormDet
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
@@ -24,7 +25,8 @@ that product formula used for volume growth along linear cocycles.
 ## Main results
 
 * `ContinuousLinearMap.wedgeNorm_eq_prod_singularValues`: `‖⋀ᵏB‖ = ∏_{i < k} σᵢ(B)`.
-* `ContinuousLinearMap.wedgeNorm_one`: `‖⋀¹B‖ = ‖B‖`.
+* `ContinuousLinearMap.wedgeNorm_one`: `‖⋀¹B‖ = ‖B‖`, and
+  `ContinuousLinearMap.wedgeNorm_le_norm_pow`: `‖⋀ᵏB‖ ≤ ‖B‖ᵏ`.
 * `ContinuousLinearMap.wedgeNorm_finrank_eq_normDet`: `‖⋀ᵈB‖ = normDet B` for `d = dim E`, and
   `ContinuousLinearMap.wedgeNorm_finrank`: `‖⋀ᵈB‖ = |det B|` for an endomorphism.
 * `ContinuousLinearMap.wedgeNorm_mul_wedgeNorm_le_sq`: the log-concavity
@@ -64,6 +66,12 @@ theorem wedgeNorm_eq_prod_singularValues (k : ℕ) (B : E →L[ℝ] F) :
     wedgeNorm k B = ∏ i ∈ range k, (B : E →ₗ[ℝ] F).singularValues i :=
   LinearMap.norm_exteriorPower_map_eq_prod_singularValues _ k
 
+/-- Volume growth in any fixed degree is continuous in the operator norm. -/
+@[fun_prop]
+theorem continuous_wedgeNorm (k : ℕ) : Continuous fun B : E →L[ℝ] F ↦ wedgeNorm k B := by
+  simp only [wedgeNorm_eq_prod_singularValues, ← singularValue_eq_linearMap_singularValues]
+  exact continuous_finsetProd _ fun i _ ↦ NNReal.continuous_coe.comp (continuous_singularValue i)
+
 /-- The `k`-volume growth is nonnegative. -/
 theorem wedgeNorm_nonneg (k : ℕ) (B : E →L[ℝ] F) : 0 ≤ wedgeNorm k B :=
   opNorm_nonneg _
@@ -74,6 +82,17 @@ theorem wedgeNorm_comp_le {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 
     wedgeNorm k (C.comp B) ≤ wedgeNorm k C * wedgeNorm k B := by
   simpa only [wedgeNorm_def, toLinearMap_comp] using
     LinearMap.norm_exteriorPower_map_comp_le (C : F →ₗ[ℝ] G) (B : E →ₗ[ℝ] F) k
+
+/-- Logarithmic volume growth is subadditive under composition whenever the composite
+has positive volume growth in degree `k`. -/
+theorem log_wedgeNorm_comp_le {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    [FiniteDimensional ℝ G] {k : ℕ} {C : F →L[ℝ] G} {B : E →L[ℝ] F}
+    (h : 0 < wedgeNorm k (C.comp B)) :
+    Real.log (wedgeNorm k (C.comp B)) ≤ Real.log (wedgeNorm k C) + Real.log (wedgeNorm k B) := by
+  have hle := wedgeNorm_comp_le k C B
+  obtain ⟨hC, hB⟩ := mul_ne_zero_iff.mp (h.trans_le hle).ne'
+  rw [← Real.log_mul hC hB]
+  exact Real.log_le_log h hle
 
 /-- The `0`-th exterior power multiplies `0`-dimensional volumes by `1`. -/
 @[simp]
@@ -93,6 +112,16 @@ theorem wedgeNorm_one (B : E →L[ℝ] F) : wedgeNorm 1 B = ‖B‖ := by
     ← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
   -- The inverse of `toContinuousLinearMap` forgets continuity, so the round trip is the identity.
   rw [← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
+
+/-- The `k`-volume growth is at most the `k`-th power of the operator norm: `‖⋀ᵏB‖ ≤ ‖B‖ᵏ`. -/
+theorem wedgeNorm_le_norm_pow (k : ℕ) (B : E →L[ℝ] F) : wedgeNorm k B ≤ ‖B‖ ^ k := by
+  set A : E →ₗ[ℝ] F := (B : E →ₗ[ℝ] F)
+  rw [wedgeNorm_eq_prod_singularValues, ← wedgeNorm_one, wedgeNorm_eq_prod_singularValues,
+    prod_range_one]
+  calc ∏ i ∈ range k, A.singularValues i ≤ ∏ _i ∈ range k, A.singularValues 0 :=
+        prod_le_prod₀ (fun i _ ↦ A.singularValues_nonneg i)
+          fun i _ ↦ A.singularValues_antitone (Nat.zero_le i)
+    _ = A.singularValues 0 ^ k := by rw [prod_const, card_range]
 
 /-- **Top degree.** The `dim E`-th exterior power of `B : E →L[ℝ] F` multiplies volumes by the
 Jacobian `LinearMap.normDet B`. -/
@@ -135,6 +164,11 @@ it vanishes for `k > dim E`. -/
 theorem wedgeNorm_eq_zero_iff {k : ℕ} {B : E →L[ℝ] F} :
     wedgeNorm k B = 0 ↔ finrank ℝ (LinearMap.range (B : E →ₗ[ℝ] F)) < k := by
   rw [← not_le, ← wedgeNorm_pos_iff, (wedgeNorm_nonneg k B).lt_iff_ne', not_not]
+
+/-- Beyond the dimension of the source the `k`-volume growth vanishes, since `⋀ᵏE = 0`. -/
+theorem wedgeNorm_eq_zero_of_finrank_lt {k : ℕ} (B : E →L[ℝ] F) (hk : finrank ℝ E < k) :
+    wedgeNorm k B = 0 :=
+  wedgeNorm_eq_zero_iff.2 ((LinearMap.finrank_range_le (B : E →ₗ[ℝ] F)).trans_lt hk)
 
 /-- **Positivity for injective maps.** An injective `B` has positive `k`-volume growth for every
 `k ≤ dim E`. -/

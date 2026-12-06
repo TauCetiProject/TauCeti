@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
+import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Differential entropy
@@ -16,11 +18,24 @@ which is Lebesgue measure on finite-dimensional real Euclidean spaces. The codom
 retains both infinite values. `TauCeti.differentialEntropy_map_of_measurePreserving` gives
 invariance under volume-preserving measurable equivalences via internal energy.
 `TauCeti.differentialEntropy_map_add_right` specializes this to right translation.
+
+On a finite-dimensional real normed space `E` whose `volume` is an additive Haar measure, an
+invertible affine map `x ↦ c + A x` shifts the differential entropy of a finite measure `μ` by
+`μ(E) log |det A|`, again including the infinite values
+(`TauCeti.differentialEntropy_map_affine`); for a probability measure the shift is
+`log |det A|`. Scaling by `a ≠ 0` shifts it by `μ(E) d log |a|` with `d` the dimension
+(`TauCeti.differentialEntropy_map_smul`). The proof transports the entropy to the pushed-forward
+reference `|det A|⁻¹ • volume` and rescales it with `TauCeti.boltzmannEntropy_smul_left`.
+
+## References
+
+* Y. Polyanskiy and Y. Wu, *Information Theory: From Coding to Learning*, Cambridge University
+  Press, 2024, Definition 2.6 and Theorem 2.7 (b).
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -55,5 +70,57 @@ theorem differentialEntropy_map_add_right {G : Type*} [AddGroup G] [MeasureSpace
     differentialEntropy (μ.map (· + a)) = differentialEntropy μ :=
   differentialEntropy_map_of_measurePreserving (MeasurableEquiv.addRight a)
     (measurePreserving_add_right volume a) μ
+
+section Affine
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
+/-- **Affine change of variables for the differential entropy.** The image of a finite measure
+`μ` under an invertible affine map `x ↦ c + A x` has differential entropy
+`h(μ) + μ(E) log |det A|`, including the infinite values `±∞`. For a probability measure the
+shift is `log |det A|` (Polyanskiy–Wu, Theorem 2.7 (b)). -/
+theorem differentialEntropy_map_affine (μ : Measure E) [IsFiniteMeasure μ] (A : E ≃L[ℝ] E)
+    (c : E) :
+    differentialEntropy (μ.map fun x ↦ c + A x) = differentialEntropy μ +
+      ((μ.real univ * Real.log |LinearMap.det (A : E →ₗ[ℝ] E)| : ℝ) : EReal) := by
+  let e : E ≃ᵐ E := A.toHomeomorph.toMeasurableEquiv.trans (MeasurableEquiv.addLeft c)
+  have he : (e : E → E) = fun x ↦ c + A x := by
+    funext x
+    simp [e]
+  have hdet : LinearMap.det (A : E →ₗ[ℝ] E) ≠ 0 := ((A : E ≃ₗ[ℝ] E).isUnit_det').ne_zero
+  -- The entropy against `volume` equals that of the image against the image of `volume`, which
+  -- is `volume` rescaled by `|det A|⁻¹`.
+  have h := e.internalEnergy_map (U := fun r ↦ r * Real.log r) (m := volume) (μ := μ)
+  rw [← boltzmannEntropy_def, ← boltzmannEntropy_def, he,
+    Measure.map_affine_addHaar_eq_smul volume A c,
+    boltzmannEntropy_smul_left (by simpa using hdet) ENNReal.ofReal_ne_top] at h
+  -- The image has the same mass, and the logarithm of the rescaling factor is `-log |det A|`.
+  have hscalar : -(((μ.map fun x ↦ c + A x).real univ *
+      Real.log (ENNReal.ofReal |(LinearMap.det (A : E →ₗ[ℝ] E))⁻¹|).toReal : ℝ) : EReal) =
+      ((μ.real univ * Real.log |LinearMap.det (A : E →ₗ[ℝ] E)| : ℝ) : EReal) := by
+    rw [← EReal.coe_neg, EReal.coe_eq_coe_iff]
+    simp [map_measureReal_apply (by fun_prop : Measurable fun x ↦ c + A x) MeasurableSet.univ]
+  rw [sub_eq_add_neg, hscalar] at h
+  rw [differentialEntropy_eq_neg_boltzmannEntropy, differentialEntropy_eq_neg_boltzmannEntropy]
+  exact EReal.add_coe_eq_iff_neg_eq_neg_add_coe.mp h
+
+/-- **Scaling the differential entropy.** For `a ≠ 0`, the image of a finite measure `μ` under
+`x ↦ a • x` has differential entropy `h(μ) + μ(E) d log |a|`, with `d` the dimension of `E`,
+including the infinite values (Polyanskiy–Wu, Theorem 2.7 (b)). -/
+theorem differentialEntropy_map_smul (μ : Measure E) [IsFiniteMeasure μ] {a : ℝ} (ha : a ≠ 0) :
+    differentialEntropy (μ.map fun x ↦ a • x) = differentialEntropy μ +
+      ((μ.real univ * (Module.finrank ℝ E * Real.log |a|) : ℝ) : EReal) := by
+  let A : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 a ha)
+  have hf : (fun x ↦ 0 + A x) = fun x ↦ a • x := by
+    ext x
+    simp [A]
+  have hA : (A : E →ₗ[ℝ] E) = a • LinearMap.id := by
+    ext x
+    simp [A]
+  have h := differentialEntropy_map_affine μ A 0
+  rwa [hf, hA, LinearMap.det_smul, LinearMap.det_id, mul_one, abs_pow, Real.log_pow] at h
+
+end Affine
 
 end TauCeti

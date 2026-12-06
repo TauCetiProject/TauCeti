@@ -46,6 +46,13 @@ theorem shapleyWeight_pos (n k : ℕ) : 0 < shapleyWeight n k := by
   rw [shapleyWeight_def]
   positivity
 
+/-- The Shapley weights are symmetric: a coalition of size `k` among the other `n - 1`
+players has the same weight as its complement there, of size `n - 1 - k`. -/
+theorem shapleyWeight_sub_one_sub {n k : ℕ} (hk : k ≤ n - 1) :
+    shapleyWeight n (n - 1 - k) = shapleyWeight n k := by
+  rw [shapleyWeight_def, shapleyWeight_def, show n - (n - 1 - k) - 1 = k by omega,
+    show n - 1 - k = n - k - 1 by omega, mul_comm]
+
 end Nat
 
 namespace TauCeti

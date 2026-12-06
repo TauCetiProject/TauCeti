@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.AevalZariski
 import TauCeti.Algebra.Polynomial.Semiconj
 
 /-!
@@ -30,12 +31,19 @@ continuous (`TauCeti.ContinuousRep.continuous_toMatrix_aeval_charpoly`), so its 
 propagates from the Frobenius lifts to `G_F`
 (`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_dense`).
 
+Over a field, the entries of `P_A(B)` are polynomials in the entries of `A` and `B`, so the
+identity then also holds on the Zariski closure of the image `(ρ, s)(G_F)` in any bases
+(`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobenius_of_mem_zariskiClosure`).
+
 ## Main results
 
 * `TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobeniusSet`: vanishing at every Frobenius
   lift above a set of places of density one gives vanishing on `G_F`.
 * `TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobenius`: the same from unramifiedness on
   `Pl` and vanishing at one Frobenius lift above each place of `Pl`.
+* `TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobenius_of_mem_zariskiClosure`: over a
+  field `K`, the identity `P_A(B) = 0` holds on the Zariski closure, for equations over a subfield
+  `k`, of the image `{([ρ(g)], [s(g)]) : g ∈ G_F}` in bases `bM`, `bN`.
 
 ## References
 
@@ -119,5 +127,40 @@ theorem aeval_charpoly_eq_zero_of_frobenius (hPl : NumberField.Set.HasDirichletD
     (fun _ hΦ ↦ aeval_charpoly_eq_zero_of_mem_frobeniusSet hρ hs h hΦ) g
 
 end Density
+
+section Zariski
+
+variable [NumberField F] {K M N ι κ : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
+  [T2Space K]
+  [AddCommGroup M] [Module K M] [FiniteDimensional K M] [TopologicalSpace M]
+  [IsModuleTopology K M]
+  [AddCommGroup N] [Module K N] [FiniteDimensional K N] [TopologicalSpace N]
+  [IsModuleTopology K N] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  {ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M}
+  {s : ContinuousRep (Field.absoluteGaloisGroup F) K N}
+  {Pl : Set (HeightOneSpectrum (𝓞 F))}
+
+/-- **Frobenius identities on the Zariski closure of the image.** Let `ρ` and `s` be continuous
+representations of `G_F` on finite-dimensional spaces over a Hausdorff topological field `K`,
+unramified at every place of a set `Pl` of Dirichlet density one, with `P_ρ(Frob_v)(s(Frob_v)) = 0`
+at every place `v` of `Pl`, tested at one Frobenius lift above each place. Then `P_A(B) = 0` for
+every pair of matrices `(A, B)` in the Zariski closure, for equations over a subfield `k`, of the
+image `{([ρ(g)], [s(g)]) : g ∈ G_F}` in bases `bM`, `bN`. -/
+theorem aeval_charpoly_eq_zero_of_frobenius_of_mem_zariskiClosure (k : Type*) [Field k]
+    [Algebra k K] (bM : Module.Basis ι K M) (bN : Module.Basis κ K N)
+    (hPl : NumberField.Set.HasDirichletDensity Pl 1)
+    (hρ : ∀ v ∈ Pl, ρ.IsUnramifiedAt v) (hs : ∀ v ∈ Pl, s.IsUnramifiedAt v)
+    (h : ∀ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
+      Q.under (𝓞 F) = v.asIdeal ∧ ∃ Φ, GaloisRep.IsArithFrobAtIntegralPrime Φ Q ∧
+        aeval (s Φ) (ρ Φ).charpoly = 0)
+    {A : Matrix ι ι K} {B : Matrix κ κ K}
+    (hAB : Matrix.pairPoint A B ∈ MvPolynomial.zariskiClosure k
+      (Set.range fun g ↦ Matrix.pairPoint (LinearMap.toMatrix bM bM (ρ g))
+        (LinearMap.toMatrix bN bN (s g)))) :
+    aeval B A.charpoly = 0 :=
+  Representation.aeval_charpoly_eq_zero_of_mem_zariskiClosure k ρ.toRepresentation
+    s.toRepresentation bM bN (aeval_charpoly_eq_zero_of_frobenius hPl hρ hs h) hAB
+
+end Zariski
 
 end TauCeti.ContinuousRep

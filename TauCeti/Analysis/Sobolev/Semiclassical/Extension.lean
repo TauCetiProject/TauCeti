@@ -26,7 +26,8 @@ ball by a fixed *exterior* field `v`, such as the vacuum. With a smooth bump fun
 It agrees with `u` on the closed ball `B[x₀, ρ φ.rIn]`
 (`ContDiffBump.eqOn_exteriorExtension_closedBall`) and with `v` off the open ball `B(x₀, ρ φ.rOut)`
 (`ContDiffBump.eqOn_exteriorExtension_compl_ball`), and it is as smooth as `u` and `v`
-(`ContDiffBump.contDiff_exteriorExtension`).
+(`ContDiffBump.contDiff_exteriorExtension`); its difference with `v` is as smooth as `u - v`
+(`ContDiffBump.contDiff_exteriorExtension_sub`).
 
 **The extension estimate.** In the semiclassical Sobolev norms `‖·‖_{k,h}`
 (`TauCeti.semiclassicalSobolevNorm`), the extension costs a constant independent of the scale and
@@ -131,6 +132,13 @@ private theorem contDiff_cutoff {n : ℕ∞} (x₀ : E) (ρ : ℝ) :
 theorem contDiff_exteriorExtension {n : ℕ∞} (hv : ContDiff ℝ n v) (hu : ContDiff ℝ n u) :
     ContDiff ℝ n (exteriorExtension φ x₀ ρ v u) :=
   hv.add ((contDiff_cutoff φ x₀ ρ).smul (hu.sub hv))
+
+/-- The difference of the exterior extension of `u` by `v` with `v` is `Cⁿ` when `u - v` is, with
+no regularity of `v` itself. -/
+theorem contDiff_exteriorExtension_sub {n : ℕ∞} (huv : ContDiff ℝ n (u - v)) :
+    ContDiff ℝ n (exteriorExtension φ x₀ ρ v u - v) := by
+  rw [exteriorExtension_sub]
+  exact (contDiff_cutoff φ x₀ ρ).smul huv
 
 end Extension
 

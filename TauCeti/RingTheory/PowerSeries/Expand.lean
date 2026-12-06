@@ -35,6 +35,7 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
   `σ(f (X ^ p))` for a ring endomorphism `σ` of the coefficients.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
 * `PowerSeries.subst_expand`: substituting into `f(X ^ p)` substitutes the `p`-th power.
+* `PowerSeries.subst_C_mul_X_pow`: substituting `a X ^ k` is expanding the series rescaled by `a`.
 * `PowerSeries.toMvPowerSeries_expand`: embedding in one coordinate commutes with expansion.
 * `PowerSeries.expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one`: the geometric series `∑ aⁿ Xᵖⁿ`
   inverts `1 - a Xᵖ`.
@@ -124,6 +125,14 @@ theorem subst_expand {σ : Type*} (p : ℕ) (hp : p ≠ 0) {a : MvPowerSeries σ
     subst a (expand p hp f) = subst (a ^ p) f := by
   rw [expand_apply, subst_comp_subst_apply (HasSubst.X_pow hp) ha, subst_pow ha,
     subst_X ha]
+
+/-- Substituting the monomial `a X ^ k` is expanding the series rescaled by `a`:
+`f (a X ^ k) = (f (a X)) (X ^ k)`. -/
+theorem subst_C_mul_X_pow (a : R) {k : ℕ} (hk : k ≠ 0) (f : R⟦X⟧) :
+    subst (C a * X ^ k) f = expand k hk (rescale a f) := by
+  rw [expand_apply, rescale_eq_subst, subst_comp_subst_apply
+    (HasSubst.of_constantCoeff_zero' (by simp)) (HasSubst.X_pow hk), subst_smul (HasSubst.X_pow hk),
+    subst_X (HasSubst.X_pow hk), smul_eq_C_mul]
 
 /-- Embedding a series in one coordinate commutes with expansion. -/
 theorem toMvPowerSeries_expand {σ : Type*} (p : ℕ) (hp : p ≠ 0) (i : σ) (f : R⟦X⟧) :

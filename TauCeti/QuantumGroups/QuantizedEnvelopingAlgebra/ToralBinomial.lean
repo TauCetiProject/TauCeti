@@ -43,6 +43,8 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
   `∏_{s=1}^m (u^(c-s+1) - u^(-c+s-1))/(u^s - u^(-s))`.
 * `toralBinomial_smul_of_k_smul`: on a vector on which `K_y` acts by a unit `a`, the binomial acts
   by the value of `toralBinomialPolynomial u c m` at `a`.
+* `toralBinomial_smul_of_k_smul_zpow`: for `a = v^N`, `[K_y; c choose m]` acts by the signed
+  Gaussian `[N + c choose m]_v`.
 
 ## References
 
@@ -216,6 +218,23 @@ theorem toralBinomial_smul_of_k_smul {M : Type*} [AddCommMonoid M] [Module K M]
   | C_mul_T n b =>
     simp only [map_mul, AlgHom.apply_laurentPolynomial_C, laurentEval_T, kUnitsHom_zpow,
       val_kUnitsHom, Algebra.algebraMap_self_apply, mul_smul, algebraMap_smul, hpow]
+
+variable [Algebra ℤ[T;T⁻¹] K] in
+/-- On a vector `w` on which `K_y` acts by `v^N`, `v = laurentParameter K`, the full-lattice
+binomial `[K_y; c choose m]` acts by the signed Gaussian `[N + c choose m]_v`, provided
+`[m]_v! ≠ 0`. On a vector of weight `λ` this is `[⟨λ, y⟩ + c choose m]_v`. -/
+theorem toralBinomial_smul_of_k_smul_zpow {M : Type*} [AddCommMonoid M] [Module K M]
+    [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
+    [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M] {y : Y} {N : ℤ}
+    {w : M} (hw : k D (laurentParameter K) y • w = laurentParameter K ^ N • w) (c : ℤ) {m : ℕ}
+    (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
+    toralBinomial D (laurentParameter K) (laurentParameter K) y c m • w =
+      algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (N + c) m) • w := by
+  have hw' : k D (laurentParameter K) y • w =
+      (((Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ N : Kˣ)) : K) • w := by
+    rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, hw]
+  rw [toralBinomial_smul_of_k_smul D _ hw',
+    laurentEval_zpow_toralBinomialPolynomial_laurentParameter N c hm]
 
 end QuantizedEnvelopingAlgebra
 

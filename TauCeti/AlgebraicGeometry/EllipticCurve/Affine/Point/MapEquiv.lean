@@ -23,6 +23,8 @@ additive equivalence of point groups, and proves its identity, composition and i
 
 * `WeierstrassCurve.Affine.Point.mapEquiv_refl`, `mapEquiv_trans` and `mapEquiv_symm`: the
   transport is functorial in the algebra equivalence.
+* `WeierstrassCurve.Affine.Point.map_toAlgHom_mul`: the automorphisms of `L` over `K` act on the
+  points of `W` over `L`.
 
 ## References
 
@@ -88,6 +90,20 @@ theorem mapEquiv_symm (e : K ≃ₐ[F] L) :
   by
     ext P
     rw [mapEquiv_symm_apply, mapEquiv_apply]
+
+end WeierstrassCurve.Affine.Point
+
+namespace WeierstrassCurve.Affine.Point
+
+variable {R : Type*} [CommRing R] {W : _root_.WeierstrassCurve R} (K L : Type*) [Field K]
+  [Field L] [DecidableEq L] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
+
+/-- **Automorphisms act on points**: the point map along a product of automorphisms of `L` over
+`K` is the composite of the point maps. -/
+theorem map_toAlgHom_mul (σ τ : L ≃ₐ[K] L) (P : (W⁄L).toAffine.Point) :
+    map (σ * τ).toAlgHom P = map σ.toAlgHom (map τ.toAlgHom P) := by
+  rw [map_map]
+  exact congrArg (map · P) (AlgHom.ext fun x ↦ by simp [AlgEquiv.mul_apply])
 
 end WeierstrassCurve.Affine.Point
 

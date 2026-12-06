@@ -177,6 +177,35 @@ theorem filling_ofBoundedSSYT (U : BoundedSSYT N μ) :
   funext i j h
   rw [ColumnStrictFilling.filling_ofBoundedSSYT_apply, ssytFilling]
 
+/-- The filling of `BoundedSSYT.highestWeight` places row index `i` in cell `(i, j)`. -/
+theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N) {i j : ℕ}
+    (h : (i, j) ∈ μ) :
+    (ssytFilling (BoundedSSYT.highestWeight μ hN) i j h : ℕ) = i := by
+  simp [SemistandardYoungTableau.highestWeight_apply, h]
+
+variable (R) in
+/-- The highest-weight bideterminant evaluates to `1` at the rectangular identity matrix
+`(i, j) ↦ δ_{i, j}`. -/
+theorem eval_bideterminant_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N)
+    (hμ : μ.colLen 0 ≤ n) :
+    eval (fun p : Fin N × Fin n ↦ if (p.fst : ℕ) = (p.snd : ℕ) then (1 : R) else 0)
+      (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN))) = 1 := by
+  rw [bideterminant_eq_prod_univ, map_prod]
+  refine Finset.prod_eq_one fun j _ ↦ ?_
+  rw [columnMinor_def, Matrix.mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
+  convert Matrix.det_one (n := Fin (μ.colLen j)) (R := R) using 2
+  ext a b
+  simp [Matrix.one_apply, Fin.ext_iff, YoungDiagram.mem_iff_lt_colLen.mpr a.isLt]
+
+variable (R) in
+/-- Over any nontrivial commutative ring, the highest-weight bideterminant is nonzero. -/
+theorem bideterminant_highestWeight_ne_zero [Nontrivial R] (μ : YoungDiagram)
+    (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
+    bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)) ≠ 0 := fun hzero ↦ by
+  have hev := eval_bideterminant_highestWeight R μ hN hμ
+  rw [hzero, map_zero] at hev
+  exact zero_ne_one hev
+
 /-- The exponent of the last row contributed by the column `j` of a tableau of shape `μ` whose
 top letter fills `μ / ν`: the variable `y_k`, `k = ν.colLen j`, if the column `j` of `μ / ν` holds
 a cell, and nothing otherwise. -/

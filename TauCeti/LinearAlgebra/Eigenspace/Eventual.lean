@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Order.Filter.Basic
 import Mathlib.Order.Filter.Finite
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
@@ -101,7 +102,7 @@ theorem mapsTo_eventualEigenspace_of_comm {A : Module.End R M}
     (hA : ∀ᶠ w in L, ∀ j, Commute A (T w j)) :
     Set.MapsTo A (eventualEigenspace L T χ) (eventualEigenspace L T χ) :=
   fun v hv ↦ (Filter.Eventually.and hv hA).mono fun w h j ↦ by
-    rw [← mul_apply_eq_comp, ← (h.2 j).eq, mul_apply_eq_comp, h.1 j, map_smul]
+    rw [← (h.2 j).apply_apply, h.1 j, map_smul]
 
 end CommSemiring
 

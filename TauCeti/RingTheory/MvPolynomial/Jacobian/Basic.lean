@@ -71,6 +71,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
 * `TauCeti.range_mulVecLin_jacobiMatrixAt_dehomogenize`,
   `TauCeti.rank_jacobiMatrixAt_dehomogenize_div`: at a zero, the chart Jacobian and the cone
   Jacobian have the same image and the same rank.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_dehomogenize_iff`: at a zero, the chart Jacobian is
+  onto exactly when the cone Jacobian is.
 * `TauCeti.rank_jacobiMatrixAt_lt_card`,
   `TauCeti.card_lt_card_of_mulVec_surjective_jacobiMatrixAt`: at a nonzero zero, the rank is less
   than the number of variables, so full rank needs fewer equations than variables.
@@ -79,6 +81,11 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
 * `TauCeti.jacobiMatrixAt_sumElim`, `TauCeti.jacobiMatrixAt_toMvPolynomial`: the Jacobian
   matrix of a joined family is stacked, and that of a family of linear forms is its matrix
   by `Matrix.pderiv_toMvPolynomial`.
+* `TauCeti.jacobiMatrixAt_aeval_toMvPolynomial`: the chain rule `J_{p ∘ A}(v) = J_p(A v) A` for a
+  linear substitution.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_aeval_toMvPolynomial`,
+  `TauCeti.mulVec_surjective_jacobiMatrixAt_rep_aeval_toMvPolynomial`: full rank, of the affine
+  and of the cone Jacobian, is invariant under linear changes of coordinates.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_of_sumElim`: if a joined family has full rank, so
   does its first part.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_sumElim_toMvPolynomial_iff`: adding the equation of
@@ -130,6 +137,30 @@ theorem jacobiMatrixAt_toMvPolynomial [Fintype σ] (M : Matrix ι σ R) (v : σ 
     jacobiMatrixAt M.toMvPolynomial v = M := by
   ext i j
   simp only [jacobiMatrixAt_apply, Matrix.pderiv_toMvPolynomial, eval_C]
+
+/-- **The chain rule for a linear substitution.** Substituting for the variables of `p` the linear
+forms given by the rows of a matrix `A` multiplies the Jacobian matrix on the right by `A`: the
+Jacobian matrix of `x ↦ p (A x)` at `v` is `J_p(A v) A`. -/
+theorem jacobiMatrixAt_aeval_toMvPolynomial {τ : Type*} [Fintype σ] [Fintype τ]
+    (p : ι → MvPolynomial σ R) (A : Matrix σ τ R) (v : τ → R) :
+    jacobiMatrixAt (fun k ↦ aeval A.toMvPolynomial (p k)) v = jacobiMatrixAt p (A *ᵥ v) * A := by
+  ext k j
+  rw [jacobiMatrixAt_apply, pderiv_aeval, map_sum, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_mul, pderiv_toMvPolynomial, eval_C, eval_aeval_toMvPolynomial, jacobiMatrixAt_apply]
+
+/-- **Full rank survives a surjective linear substitution.** If `A` is onto and the Jacobian matrix
+of `p` is onto at `A v`, then the Jacobian matrix of `x ↦ p (A x)` is onto at `v`, by the chain
+rule `TauCeti.jacobiMatrixAt_aeval_toMvPolynomial`. -/
+theorem mulVec_surjective_jacobiMatrixAt_aeval_toMvPolynomial {τ : Type*} [Fintype σ] [Fintype τ]
+    {p : ι → MvPolynomial σ R} {A : Matrix σ τ R} (hA : A.mulVec.Surjective) {v : τ → R}
+    (h : (jacobiMatrixAt p (A *ᵥ v)).mulVec.Surjective) :
+    (jacobiMatrixAt (fun k ↦ aeval A.toMvPolynomial (p k)) v).mulVec.Surjective := by
+  rw [jacobiMatrixAt_aeval_toMvPolynomial]
+  intro y
+  obtain ⟨w, hw⟩ := h y
+  obtain ⟨u, rfl⟩ := hA w
+  exact ⟨u, by rw [← mulVec_mulVec, hw]⟩
 
 /-- If the Jacobian matrix of the joined family `Sum.elim p q` is onto at `v`, then so is the
 Jacobian matrix of `p`: its rows are among the rows of the joined family. -/
@@ -320,6 +351,17 @@ theorem range_mulVecLin_jacobiMatrixAt_dehomogenize {n : ℕ} (i : Fin (n + 1))
     exact neg_mem (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hmem j))
 
 /-- At a zero in the standard affine chart where coordinate `i` is one, the Jacobian matrix of
+the dehomogenized equations is onto exactly when the Jacobian matrix of the homogeneous equations
+is, as the two have the same image. -/
+theorem mulVec_surjective_jacobiMatrixAt_dehomogenize_iff {n : ℕ} (i : Fin (n + 1))
+    {p : ι → MvPolynomial (Fin (n + 1)) R} {d : ι → ℕ} (hp : ∀ k, (p k).IsHomogeneous (d k))
+    {a : Fin n → R} (ha : ∀ k, eval a (dehomogenize i (p k)) = 0) :
+    (jacobiMatrixAt (fun k ↦ dehomogenize i (p k)) a).mulVec.Surjective ↔
+      (jacobiMatrixAt p (i.insertNth 1 a)).mulVec.Surjective := by
+  rw [← coe_mulVecLin, ← coe_mulVecLin, ← LinearMap.range_eq_top, ← LinearMap.range_eq_top,
+    range_mulVecLin_jacobiMatrixAt_dehomogenize i hp ha]
+
+/-- At a zero in the standard affine chart where coordinate `i` is one, the Jacobian matrix of
 the dehomogenized equations has the same rank as the Jacobian matrix of the homogeneous
 equations. -/
 theorem rank_jacobiMatrixAt_dehomogenize {n : ℕ} (i : Fin (n + 1))
@@ -364,6 +406,28 @@ theorem mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk [Fintype σ]
   obtain ⟨t, rfl⟩ := (Projectivization.mk_eq_mk_iff' K v w hv hw).mp h
   have ht : t ≠ 0 := left_ne_zero_of_smul hv
   exact ⟨fun hs ↦ by simpa [smul_smul, ht] using key t⁻¹ (inv_ne_zero ht) _ hs, key t ht w⟩
+
+/-- **The Jacobian test is invariant under linear changes of coordinates.** Substituting a linear
+automorphism `e` of `σ → K` into a homogeneous family `p` gives the family `x ↦ p (e x)`, whose
+cone Jacobian is onto at a projective point `L` whenever the cone Jacobian of `p` is onto at the
+image point `e L`. -/
+theorem mulVec_surjective_jacobiMatrixAt_rep_aeval_toMvPolynomial [Fintype σ] [DecidableEq σ]
+    {p : ι → MvPolynomial σ K} {d : ι → ℕ} (hp : ∀ k, (p k).IsHomogeneous (d k))
+    (e : (σ → K) ≃ₗ[K] σ → K) {L : Projectivization K (σ → K)}
+    (h : (jacobiMatrixAt p
+      (L.map (e : (σ → K) →ₗ[K] σ → K) e.injective).rep).mulVec.Surjective) :
+    (jacobiMatrixAt (fun k ↦
+      aeval (LinearMap.toMatrix' (e : (σ → K) →ₗ[K] σ → K)).toMvPolynomial (p k))
+        L.rep).mulVec.Surjective := by
+  refine mulVec_surjective_jacobiMatrixAt_aeval_toMvPolynomial
+    (fun w ↦ ⟨e.symm w, by simp⟩) ?_
+  rw [LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
+  -- `e L.rep` is a representative of the image point `e L`.
+  refine (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp
+    ((map_ne_zero_iff e e.injective).2 L.rep_ne_zero) (Projectivization.rep_ne_zero _) ?_).2 h
+  rw [Projectivization.mk_rep]
+  conv_rhs => rw [← L.mk_rep]
+  simp only [Projectivization.map_mk, LinearEquiv.coe_toLinearMap]
 
 /-- **The Jacobian criterion in a ratio chart**: at a common zero `b` of a family of homogeneous
 equations with `b i ≠ 0`, the Jacobian matrix of the dehomogenized equations at the coordinate

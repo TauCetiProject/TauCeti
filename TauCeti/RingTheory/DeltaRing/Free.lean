@@ -62,6 +62,12 @@ over `R = ℤ[x_{s,n}]`; performing these substitutions in decreasing order of `
   `x_{s,0}` are equal.
 * `TauCeti.FreeDeltaRing.faithfullyFlat_frobenius`: the Frobenius of the free `δ`-ring is
   faithfully flat, and in particular injective (`TauCeti.FreeDeltaRing.frobenius_injective`).
+* `TauCeti.DeltaRing.delta_frobenius`, `TauCeti.DeltaRing.isDeltaMap_frobenius`: in every
+  `δ`-ring the Frobenius lift commutes with `δ`. On the free `δ`-ring, where `p` is a
+  nonzerodivisor, this follows from `p δ (φ x) = φ (φ x) - (φ x) ^ p = p φ (δ x)`, and the general
+  case is its image under a `δ`-map out of the free `δ`-ring on one generator.
+* `TauCeti.DeltaRing.IsPerfect.isDeltaMap_frobeniusEquiv_symm`: in a perfect `δ`-ring the inverse
+  of the Frobenius lift is a `δ`-map.
 
 ## References
 
@@ -389,5 +395,41 @@ end FaithfullyFlat
 end Delta
 
 end FreeDeltaRing
+
+namespace DeltaRing
+
+variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [DeltaRing p A]
+
+/-- **The Frobenius lift commutes with `δ`**: `δ (φ x) = φ (δ x)` in every `δ`-ring. -/
+theorem delta_frobenius (x : A) : delta p (frobenius p A x) = frobenius p A (delta p x) := by
+  -- On the free `δ`-ring on one generator, where `p` is a nonzerodivisor, the Frobenius lift is a
+  -- `δ`-map; the general case is its image under the `δ`-map sending the generator to `x`.
+  have hF : IsDeltaMap p (frobenius p (FreeDeltaRing p Unit)) :=
+    (isDeltaMap_iff_comp_frobenius
+      (isRegular_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)) _).2 rfl
+  set f := FreeDeltaRing.lift p Unit A fun _ ↦ x
+  have hx : f.val (FreeDeltaRing.X () 0) = x := by
+    simp [f, FreeDeltaRing.lift_apply_X]
+  rw [← hx, ← f.property.map_frobenius, ← f.property.map_delta, ← hF.map_delta,
+    f.property.map_frobenius, f.property.map_delta]
+
+/-- **The Frobenius lift of a `δ`-ring is a `δ`-map.** -/
+theorem isDeltaMap_frobenius : IsDeltaMap p (frobenius p A) :=
+  ⟨fun x ↦ (delta_frobenius x).symm⟩
+
+/-- In a perfect `δ`-ring the inverse of the Frobenius lift commutes with `δ`:
+`δ (φ⁻¹ x) = φ⁻¹ (δ x)`. -/
+theorem IsPerfect.delta_frobeniusEquiv_symm (h : IsPerfect p A) (x : A) :
+    delta p (h.frobeniusEquiv.symm x) = h.frobeniusEquiv.symm (delta p x) := by
+  apply h.bijective.injective
+  rw [← delta_frobenius, IsPerfect.frobenius_frobeniusEquiv_symm,
+    IsPerfect.frobenius_frobeniusEquiv_symm]
+
+/-- **The inverse of the Frobenius lift of a perfect `δ`-ring is a `δ`-map.** -/
+theorem IsPerfect.isDeltaMap_frobeniusEquiv_symm (h : IsPerfect p A) :
+    IsDeltaMap p (h.frobeniusEquiv.symm : A →+* A) :=
+  ⟨fun x ↦ (h.delta_frobeniusEquiv_symm x).symm⟩
+
+end DeltaRing
 
 end TauCeti

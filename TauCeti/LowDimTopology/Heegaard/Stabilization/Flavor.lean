@@ -127,9 +127,9 @@ variable (r₀ : Region)
 /-- The identification of `CF^∞` carries the chains with polynomial coefficients, `CF⁻`, onto
 those of the stabilized diagram. -/
 theorem map_minusLattice_stabilizeChainEquiv :
-    H.minusLattice.map
+    (H.minusLattice (ZMod 2)).map
         ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap =
-      (H.stabilize r₀).minusLattice := by
+      (H.stabilize r₀).minusLattice (ZMod 2) := by
   ext c
   simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, mem_minusLattice_iff]
   rw [← (H.stabilizeGeneratorEquiv r₀).forall_congr_right]
@@ -138,8 +138,8 @@ theorem map_minusLattice_stabilizeChainEquiv :
 /-- The identification of the chain group of `CF⁺ = CF^∞ ⧸ CF⁻` of the original diagram with that
 of the stabilized diagram, induced by that of `CF^∞`. -/
 noncomputable def stabilizePlusChainEquiv :
-    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ≃ₗ[(ZMod 2)[X]]
-      ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ (H.stabilize r₀).minusLattice :=
+    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) ≃ₗ[(ZMod 2)[X]]
+      ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ (H.stabilize r₀).minusLattice (ZMod 2) :=
   Submodule.Quotient.equiv _ _
     ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X])
     (H.map_minusLattice_stabilizeChainEquiv r₀)
@@ -358,8 +358,8 @@ variable (r₀ : Region) (gr' : (H.stabilize r₀).Generator → ℚ)
 are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizeChainEquiv_hatGrading :
     LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap
-      (H.hatGrading fun x => gr' (H.stabilizeGenerator r₀ x)).piece
-      ((H.stabilize r₀).hatGrading gr').piece 0 := by
+      (H.hatGrading (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x)).piece
+      ((H.stabilize r₀).hatGrading (ZMod 2) gr').piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [add_zero, InternalGrading.mem_finsupp_piece_iff]
   rw [InternalGrading.mem_finsupp_piece_iff] at hc
@@ -372,8 +372,8 @@ theorem isHomogeneous_stabilizeChainEquiv_hatGrading :
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizeChainEquiv_minusGradedPiece :
     LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap
-      (H.minusGradedPiece fun x => gr' (H.stabilizeGenerator r₀ x))
-      ((H.stabilize r₀).minusGradedPiece gr') 0 := by
+      (H.minusGradedPiece (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x))
+      ((H.stabilize r₀).minusGradedPiece (ZMod 2) gr') 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [add_zero, mem_minusGradedPiece_iff]
   rw [mem_minusGradedPiece_iff] at hc
@@ -386,8 +386,8 @@ theorem isHomogeneous_stabilizeChainEquiv_minusGradedPiece :
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizeChainEquiv_infinityGradedPiece :
     LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).toLinearMap
-      (H.infinityGradedPiece fun x => gr' (H.stabilizeGenerator r₀ x))
-      ((H.stabilize r₀).infinityGradedPiece gr') 0 := by
+      (H.infinityGradedPiece (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x))
+      ((H.stabilize r₀).infinityGradedPiece (ZMod 2) gr') 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [add_zero, mem_infinityGradedPiece_iff]
   rw [mem_infinityGradedPiece_iff] at hc
@@ -400,8 +400,8 @@ theorem isHomogeneous_stabilizeChainEquiv_infinityGradedPiece :
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizePlusChainEquiv :
     LinearMap.IsHomogeneous (H.stabilizePlusChainEquiv r₀).toLinearMap
-      (H.plusGrading fun x => gr' (H.stabilizeGenerator r₀ x)).piece
-      ((H.stabilize r₀).plusGrading gr').piece 0 := by
+      (H.plusGrading (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x)).piece
+      ((H.stabilize r₀).plusGrading (ZMod 2) gr').piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q y hy => ?_
   obtain ⟨c, hc, rfl⟩ := mem_plusGrading_piece_iff.mp hy
   rw [LinearEquiv.coe_toLinearMap, stabilizePlusChainEquiv_mk]

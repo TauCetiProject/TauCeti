@@ -41,6 +41,8 @@ evaluation at `1`, and its kernel is the suspension.
 * `TauCeti.CStarSuspension.symmEquiv` and `TauCeti.CStarSuspension.equivReal`: the orientation
   reversal `t ↦ 1 - t` and the `⋆`-isomorphism `CStarSuspension A ≃⋆ₐ[𝕜] C₀(ℝ, A)` through
   `t ↦ tan(π(t - 1/2))`.
+* `TauCeti.CStarSuspension.reparam`: the reparametrization `f ↦ f ∘ γ` along a continuous map
+  `γ : unitInterval → unitInterval` sending `0` and `1` to endpoints, a `⋆`-endomorphism.
 
 ## References
 
@@ -520,6 +522,51 @@ theorem toUnitIntervalMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
       (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp toUnitIntervalMap :=
   NonUnitalStarAlgHom.ext fun f =>
     unitInterval_continuousMap_ext_of_eqOn_Ioo (by simp) (by simp) fun x => by simp
+
+/-- A loop vanishing at `0` and `1` vanishes at every endpoint. -/
+private theorem toUnitIntervalMap_apply_of_endpoint (f : CStarSuspension A) {t : I}
+    (ht : t = 0 ∨ t = 1) : toUnitIntervalMap f t = 0 := by
+  rcases ht with rfl | rfl <;> simp
+
+variable (A) in
+/-- The reparametrization `f ↦ f ∘ γ` of the suspension along a continuous map `γ : I → I` sending
+`0` and `1` to endpoints, a `⋆`-endomorphism of `CStarSuspension A`. -/
+noncomputable def reparam (γ : C(I, I)) (h0 : γ 0 = 0 ∨ γ 0 = 1) (h1 : γ 1 = 0 ∨ γ 1 = 1) :
+    CStarSuspension A →⋆ₙₐ[ℂ] CStarSuspension A where
+  toFun f := ofUnitIntervalMap ((toUnitIntervalMap f).comp γ)
+    (toUnitIntervalMap_apply_of_endpoint f h0) (toUnitIntervalMap_apply_of_endpoint f h1)
+  map_smul' c f := toUnitIntervalMap_injective <| by ext; simp
+  map_zero' := toUnitIntervalMap_injective <| by ext; simp
+  map_add' f g := toUnitIntervalMap_injective <| by ext; simp
+  map_mul' f g := toUnitIntervalMap_injective <| by ext; simp
+  map_star' f := toUnitIntervalMap_injective <| by ext; simp [map_star]
+
+/-- `toUnitIntervalMap` sends the reparametrization along `γ` to precomposition by `γ`. -/
+@[simp]
+theorem toUnitIntervalMap_reparam (γ : C(I, I)) (h0 : γ 0 = 0 ∨ γ 0 = 1)
+    (h1 : γ 1 = 0 ∨ γ 1 = 1) (f : CStarSuspension A) :
+    toUnitIntervalMap (reparam A γ h0 h1 f) = (toUnitIntervalMap f).comp γ :=
+  toUnitIntervalMap_ofUnitIntervalMap ((toUnitIntervalMap f).comp γ)
+    (toUnitIntervalMap_apply_of_endpoint f h0) (toUnitIntervalMap_apply_of_endpoint f h1)
+
+/-- Reparametrizing along the identity is the identity. -/
+@[simp]
+theorem reparam_id :
+    reparam A (.id I) (.inl rfl) (.inr rfl) = NonUnitalStarAlgHom.id ℂ (CStarSuspension A) :=
+  NonUnitalStarAlgHom.ext fun f ↦ toUnitIntervalMap_injective (by simp)
+
+/-- Reparametrizing along `t ↦ 1 - t` is the orientation reversal `symmEquiv`. -/
+@[simp]
+theorem reparam_symm :
+    reparam A ⟨σ, continuous_symm⟩ (.inr symm_zero) (.inl symm_one) =
+      (symmEquiv ℂ A).toNonUnitalStarAlgHom :=
+  NonUnitalStarAlgHom.ext fun f ↦ toUnitIntervalMap_injective (by simp)
+
+/-- Reparametrizing along the constant map `0` is the zero map. -/
+@[simp]
+theorem reparam_zero :
+    reparam A 0 (.inl rfl) (.inl rfl) = 0 :=
+  NonUnitalStarAlgHom.ext fun f ↦ toUnitIntervalMap_injective (by ext; simp)
 
 end Basic
 

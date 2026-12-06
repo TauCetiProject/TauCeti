@@ -202,10 +202,11 @@ def bundlePullbackCLM :
           ScalarWaveFrontSpace.pullbackCLM hΓ hcone hΓ0 hN ∘L
           contractCLM ((trivializationAt F V (f x₀)).contMDiff_cutoffDualFrame hψ
             (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)))).continuous).congr
-        fun u ↦ ScalarWaveFrontSpace.ext ?_
-      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, map_sum,
-        ScalarWaveFrontSpace.toBundleDistribution_smulLeftCLM,
-        ScalarWaveFrontSpace.toBundleDistribution_pullbackCLM, toBundleDistribution_contractCLM]
+        fun u ↦ BundleTest.ChartWaveFrontSpace.ext ?_
+      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+        BundleTest.ChartWaveFrontSpace.toFunctional_sum,
+        ScalarWaveFrontSpace.toFunctional_smulLeftCLM,
+        ScalarWaveFrontSpace.toFunctional_pullbackCLM, toFunctional_contractCLM]
       rw [smulLeftDualCLM_mapCLM_eq_sum hψ hρ hε]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [LinearMap.toFun_eq_coe, toBundleDistribution_bundlePullbackₗ, mapCLM_bundlePullback]⟩

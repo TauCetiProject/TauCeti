@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.ENNReal.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.EssSup.Iic
 import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
 # The weighted Hardy operator and the Muckenhoupt constant
@@ -35,19 +37,30 @@ By the duality of `L^p` and `L^{p'}`
 product bound `‖u 1_{(-∞, X]}‖_{p'} ‖v 1_{(X, ∞)}‖_q ≤ C`. The product bound holds trivially when
 `C = ∞`, and when `‖v 1_{(X, ∞)}‖_q = 0`, where the product is `0`.
 
+From `L¹`, the Muckenhoupt constant `A` with the exponent `∞` on `u` bounds the operator: for
+almost everywhere measurable `u`, `v`, `f` and `1 ≤ q`, `‖T f‖_q ≤ A ‖f‖₁`. For `q < ∞` this is
+Minkowski's integral inequality (`TauCeti.lintegral_mul_setLIntegral_rpow_le`),
+`‖T f‖_q ≤ ∫ u(t) f(t) ‖v 1_{[t, ∞)}‖_q dt`, together with the bound
+`u t ≤ ‖u 1_{(-∞, t]}‖_∞` for almost every `t` (`TauCeti.ae_le_eLpNorm_top_indicator_Iic`). For
+`q = ∞` the same two facts bound `T f(x)` for almost every `x`, through a rational point between
+`t` and `x`.
+
 ## Main results
 
-* `TauCeti.weightedHardyOp`: the weighted Hardy operator, with `TauCeti.weightedHardyOp_def`.
+* `TauCeti.weightedHardyOp`: the weighted Hardy operator, with `TauCeti.weightedHardyOp_def` and
+  its measurability `TauCeti.aemeasurable_weightedHardyOp`.
 * `TauCeti.muckenhouptConst`: the Muckenhoupt constant, with `TauCeti.muckenhouptConst_def`,
   `TauCeti.le_muckenhouptConst` and `TauCeti.muckenhouptConst_le_iff`.
 * `TauCeti.muckenhouptConst_rpow`: the Muckenhoupt constant of the power weights.
 * `TauCeti.muckenhouptConst_le`: necessity of the Muckenhoupt condition, `A ≤ C` for every bound
   `‖T f‖_q ≤ C ‖f‖_p` of the operator.
+* `TauCeti.eLpNorm_weightedHardyOp_le_of_one`: `‖T f‖_q ≤ A ‖f‖₁` for `1 ≤ q`, with the exponent
+  `∞` on `u`.
 
 ## References
 
 * D. E. Edmunds, W. D. Evans, *Hardy Operators, Function Spaces and Embeddings*, Springer, 2004,
-  (2.1.5) and Theorem 2.2.1, (2.2.3), pp. 12–14.
+  (2.1.5), Theorem 2.2.1, (2.2.3), pp. 12–14, and Remark 2.2.3, p. 15.
 * A. A. Balinsky, W. D. Evans, R. T. Lewis, *The Analysis and Geometry of Hardy's Inequality*,
   Springer, 2015, (1.2.6) and (1.2.10), pp. 5–6, and p. 8.
 -/
@@ -234,5 +247,103 @@ theorem muckenhouptConst_le {u v : ℝ → ℝ≥0∞} (hu : AEMeasurable u) (hv
       ENNReal.le_div_iff_mul_le (Or.inl hV0) (Or.inr (ENNReal.mul_ne_top hCtop hfp)), mul_comm]
     exact eLpNorm_mul_lintegral_le hv hC X hf
   rwa [← ENNReal.le_div_iff_mul_le (Or.inl hV0) (Or.inr hCtop)]
+
+/-- If `v` is almost everywhere measurable for a measure `μ`, then so is the weighted Hardy
+operator `T f`, for every `u` and `f`. -/
+theorem aemeasurable_weightedHardyOp {μ : Measure ℝ} {u v f : ℝ → ℝ≥0∞} (hv : AEMeasurable v μ) :
+    AEMeasurable (weightedHardyOp u v f) μ := by
+  have hmono : Monotone fun x : ℝ ↦ ∫⁻ t in Iic x, u t * f t :=
+    fun a b hab ↦ lintegral_mono_set (Iic_subset_Iic.2 hab)
+  exact hv.mul hmono.measurable.aemeasurable
+
+/-- For almost every `t`, `u t ‖1_{(t, ∞)} v‖_q` is at most the Muckenhoupt constant with the
+exponent `∞` on `u`. -/
+private theorem ae_mul_eLpNorm_le_muckenhouptConst (u v : ℝ → ℝ≥0∞) (q : ℝ≥0∞) :
+    ∀ᵐ t, u t * eLpNorm ((Ioi t).indicator v) q ≤ muckenhouptConst u v ⊤ q :=
+  (ae_le_eLpNorm_top_indicator_Iic u).mono fun t ht ↦
+    (mul_le_mul_of_nonneg_right ht zero_le).trans (le_muckenhouptConst u v ⊤ q t)
+
+/-- For `q = ∞`: the weighted Hardy operator is at most `A ‖f‖₁` almost everywhere. -/
+private theorem ae_weightedHardyOp_le {u v f : ℝ → ℝ≥0∞} (hu : AEMeasurable u)
+    (hf : AEMeasurable f) :
+    ∀ᵐ x, weightedHardyOp u v f x ≤ muckenhouptConst u v ⊤ ⊤ * ∫⁻ t, f t := by
+  set A := muckenhouptConst u v ⊤ ⊤
+  have hv : ∀ᵐ x, ∀ s : ℚ, (Ioi (s : ℝ)).indicator v x ≤ eLpNorm ((Ioi (s : ℝ)).indicator v) ⊤ :=
+    ae_all_iff.2 fun s ↦ ae_le_eLpNormEssSup.mono fun x hx ↦
+      (eNorm_eq_self (x := (Ioi (s : ℝ)).indicator v x) ▸ hx).trans eLpNormEssSup_le_eLpNorm_top
+  filter_upwards [hv] with x hx
+  -- For `t < x`, a rational `s ∈ (t, x)` gives `v x u t ≤ ‖1_{(s, ∞)} v‖_∞ ‖1_{(-∞, s]} u‖_∞`.
+  have hpt : ∀ᵐ t, t ∈ Iio x → v x * (u t * f t) ≤ A * f t := by
+    filter_upwards [ae_le_eLpNorm_top_indicator_Iic u] with t ht htx
+    obtain ⟨s, hts, hsx⟩ := exists_rat_btwn (mem_Iio.1 htx)
+    have hvx : v x ≤ eLpNorm ((Ioi (s : ℝ)).indicator v) ⊤ := by
+      simpa only [indicator_of_mem (mem_Ioi.2 hsx)] using hx s
+    have hut : u t ≤ eLpNorm ((Iic (s : ℝ)).indicator u) ⊤ :=
+      ht.trans (eLpNorm_mono_eNorm (hu.indicator measurableSet_Iic).aestronglyMeasurable
+        fun y ↦ by simpa only [eNorm_eq_self] using
+          indicator_le_indicator_of_subset (Iic_subset_Iic.2 hts.le) (fun _ ↦ zero_le) y)
+    rw [← mul_assoc]
+    gcongr
+    calc v x * u t ≤ eLpNorm ((Ioi (s : ℝ)).indicator v) ⊤ *
+          eLpNorm ((Iic (s : ℝ)).indicator u) ⊤ := mul_le_mul' hvx hut
+      _ ≤ A := by rw [mul_comm]; exact le_muckenhouptConst u v ⊤ ⊤ s
+  calc weightedHardyOp u v f x = ∫⁻ t in Iio x, v x * (u t * f t) := by
+        rw [weightedHardyOp_def, setLIntegral_congr Iio_ae_eq_Iic.symm,
+          ← lintegral_const_mul'' (f := fun t ↦ u t * f t) _ (hu.mul hf).restrict]
+    _ ≤ ∫⁻ t in Iio x, A * f t := setLIntegral_mono_ae (hf.const_mul _).restrict hpt
+    _ ≤ ∫⁻ t, A * f t := setLIntegral_le_lintegral _ _
+    _ = A * ∫⁻ t, f t := lintegral_const_mul'' _ hf
+
+/-- **The weighted Hardy operator from `L¹`**: for `1 ≤ q`, `‖T f‖_q ≤ A ‖f‖₁` with `A` the
+Muckenhoupt constant with the exponent `∞` on `u`. -/
+theorem eLpNorm_weightedHardyOp_le_of_one {u v f : ℝ → ℝ≥0∞} (hu : AEMeasurable u)
+    (hv : AEMeasurable v) (hf : AEMeasurable f) {q : ℝ≥0∞} (hq : 1 ≤ q) :
+    eLpNorm (weightedHardyOp u v f) q ≤ muckenhouptConst u v ⊤ q * eLpNorm f 1 := by
+  have hT := (aemeasurable_weightedHardyOp (u := u) (f := f) hv).aestronglyMeasurable
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
+  simp only [eNorm_eq_self]
+  rcases eq_or_ne q ⊤ with rfl | hqtop
+  · rw [eLpNorm_exponent_top hT]
+    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+    simpa only [eNorm_eq_self] using ae_weightedHardyOp_le hu hf
+  set r := q.toReal
+  have hr : 1 ≤ r := by simpa using ENNReal.toReal_mono hqtop hq
+  have hr0 : 0 < r := zero_lt_one.trans_le hr
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  set A := muckenhouptConst u v ⊤ q
+  -- Minkowski's integral inequality for the relation `x ≤ t`.
+  have hmink := lintegral_mul_setLIntegral_rpow_le (R := fun t x : ℝ ↦ x ≤ t)
+    (measurableSet_le measurable_snd measurable_fst) (hv.pow_const r) (hu.mul hf) hr
+  -- The inner norms: `(∫_{t ≥ x} v^r)^(1/r) = ‖1_{(x, ∞)} v‖_q`.
+  have hinner : ∀ x, (∫⁻ t, {t | x ≤ t}.indicator (fun t ↦ v t ^ r) t) ^ r⁻¹ =
+      eLpNorm ((Ioi x).indicator v) q := fun x ↦ by
+    have h1 : ∫⁻ t, {t | x ≤ t}.indicator (fun t ↦ v t ^ r) t = ∫⁻ t in Ioi x, v t ^ r := by
+      rw [Ici_def, lintegral_indicator (measurableSet_Ici (a := x)),
+        setLIntegral_congr Ioi_ae_eq_Ici]
+    have h2 : eLpNorm ((Ioi x).indicator v) q = (∫⁻ t in Ioi x, v t ^ r) ^ r⁻¹ := by
+      rw [eLpNorm_indicator_eq_eLpNorm_restrict (measurableSet_Ioi (a := x)).nullMeasurableSet,
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hqtop hv.aestronglyMeasurable.restrict, one_div]
+      simp only [eNorm_eq_self, r]
+    rw [h1, h2]
+  have hTr : ∀ t, weightedHardyOp u v f t ^ r =
+      v t ^ r * (∫⁻ x in {x | x ≤ t}, u x * f x) ^ r := fun t ↦ by
+    rw [weightedHardyOp_def, Iic_def, ENNReal.mul_rpow_of_nonneg _ _ hr0.le]
+  have hpt : ∀ᵐ x, u x * f x * eLpNorm ((Ioi x).indicator v) q ≤ A * f x :=
+    (ae_mul_eLpNorm_le_muckenhouptConst u v q).mono fun x hx ↦ by
+      rw [mul_right_comm]
+      gcongr
+  calc eLpNorm (weightedHardyOp u v f) q
+      = (∫⁻ t, v t ^ r * (∫⁻ x in {x | x ≤ t}, u x * f x) ^ r) ^ r⁻¹ := by
+        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hqtop hT, one_div]
+        simp only [eNorm_eq_self, hTr, r]
+    _ ≤ ((∫⁻ x, u x * f x * (∫⁻ t, {t | x ≤ t}.indicator (fun t ↦ v t ^ r) t) ^ r⁻¹) ^ r)
+          ^ r⁻¹ := ENNReal.rpow_le_rpow hmink (inv_nonneg.2 hr0.le)
+    _ = ∫⁻ x, u x * f x * eLpNorm ((Ioi x).indicator v) q := by
+        rw [ENNReal.rpow_rpow_inv hr0.ne']
+        simp only [hinner]
+    _ ≤ ∫⁻ x, A * f x := by
+        refine lintegral_mono_ae ?_
+        exact hpt
+    _ = A * ∫⁻ x, f x := lintegral_const_mul'' _ hf
 
 end TauCeti

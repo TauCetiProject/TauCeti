@@ -35,6 +35,7 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
 * `Finset.restrict₂_pair_injective`: a function on a finite set is determined by its
   restrictions to two subsets that cover it.
 * `Finset.restrict₂_union_ext`: a function on `s ∪ t` is determined by its restrictions.
+* `Finset.preimage_singleton_restrict_union_eq_inter`: restriction fibers over a union intersect.
 * `Finset.restrict₂_extendByZero₂` and `Finset.extendByZero₂_restrict₂`: extension by zero and
   restriction are inverse on the functions vanishing off `s`.
 * `Equiv.restrict₂_piFinsetUnion_left` and `Equiv.restrict₂_piFinsetUnion_right`: the two
@@ -48,6 +49,15 @@ public section
 namespace Finset
 
 variable {ι : Type*} {π : ι → Type*} {s t u : Finset ι}
+
+/-- The fiber of restriction to a union is the intersection of the two restriction fibers. -/
+theorem preimage_singleton_restrict_union_eq_inter [DecidableEq ι] (s t : Finset ι)
+    (x : ∀ i, π i) :
+    (s ∪ t).restrict ⁻¹' {(s ∪ t).restrict x} =
+      s.restrict ⁻¹' {s.restrict x} ∩ t.restrict ⁻¹' {t.restrict x} := by
+  ext y
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff, funext_iff,
+    Finset.restrict, Subtype.forall, Finset.forall_mem_union]
 
 /-- Restricting to a finite set itself is the identity. -/
 @[simp]

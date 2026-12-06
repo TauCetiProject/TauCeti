@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy of a pair of pants at its capped asymptotic orbits
@@ -222,7 +224,8 @@ theorem setIntegral_eq_rectangleIntegral_pairOfPantsGluedDisc {φ : RoughForm I 
   have hlim := ((tendsto_rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu hA
     Puncture.zero hD₀ h₀).add (tendsto_rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu
       hA Puncture.one hD₁ h₁)).sub (tendsto_rectangleIntegral_rectangleTrans_comp_endAnnulusChart
-        hφ hu hA Puncture.inf (contMDiff_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁)
+        hφ hu hA Puncture.inf (contMDiff_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁ h₁₀
+        (fun t _ ↦ h₀ t) (fun t _ ↦ h₁ t))
         (pairOfPantsGluedDisc_mk_one D₀ D₁ u))
   refine (tendsto_nhds_unique (tendsto_setIntegral_truncation hA) (hlim.congr' ?_)).trans ?_
   · filter_upwards [eventually_ge_atTop 0] with R hR

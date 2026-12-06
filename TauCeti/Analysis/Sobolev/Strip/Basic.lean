@@ -147,6 +147,14 @@ theorem stripMeasure_restrict_prod_Icc (s : Set ℝ) :
   rw [stripMeasure_eq_prod, ← Measure.prod_restrict, Measure.restrict_restrict measurableSet_Icc,
     inter_self]
 
+/-- The window `[a, b] × [0, 1]` has strip measure `b - a`. -/
+theorem stripMeasure_Icc_prod_Icc (a b : ℝ) :
+    stripMeasure (Icc a b ×ˢ Icc (0 : ℝ) 1) = ENNReal.ofReal (b - a) := by
+  rw [Measure.restrict_apply (measurableSet_Icc.prod measurableSet_Icc),
+    inter_eq_left.2 (prod_mono (subset_univ _) le_rfl), Measure.volume_eq_prod, Measure.prod_prod,
+    Real.volume_Icc, Real.volume_Icc]
+  simp
+
 /-- **A function supported in a window of width `2` has `Lᵖ` norm at most `2 c`.** If `f` vanishes
 almost everywhere on the strip outside the window `[a - 1, a + 1] × [0, 1]`, of area `2`, and is
 bounded by `c` almost everywhere, then its `Lᵖ` norm on the strip is at most `2 c` for every
@@ -156,11 +164,8 @@ theorem eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window {E : Type*} [NormedAddCo
     (hf0 : ∀ᵐ z ∂stripMeasure, z ∉ Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1 → f z = 0)
     (hfc : ∀ᵐ z ∂stripMeasure, ‖f z‖ ≤ c) :
     eLpNorm f p stripMeasure ≤ 2 * ENNReal.ofReal c := by
-  have hN : MeasurableSet (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) :=
-    measurableSet_Icc.prod measurableSet_Icc
   have hvol : stripMeasure (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) = 2 := by
-    rw [Measure.restrict_apply hN, inter_eq_left.2 (prod_mono (subset_univ _) le_rfl),
-      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
+    rw [stripMeasure_Icc_prod_Icc]
     norm_num
   -- The exponent `1 / p` is at most `1`, so `2 ^ (1 / p) ≤ 2`.
   have hexp : p.toReal⁻¹ ≤ 1 := by
@@ -283,14 +288,6 @@ instance (p : ℝ≥0∞) : HasLpJets p (testSection F₀ F₁) :=
   ⟨fun _ hξ ↦ (contDiff_one_of_mem_testSection hξ).differentiable one_ne_zero,
     fun _ hξ ↦ memLp_jet hξ p⟩
 
-/-- The jet of a test section does not depend on the boundary conditions it is considered
-with. -/
-theorem jetLp_inclusion {p : ℝ≥0∞} (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') (ξ : testSection F₀ F₁) :
-    jetLp p (testSection F₀' F₁') (Submodule.inclusion (testSection_mono h₀ h₁) ξ) =
-      jetLp p (testSection F₀ F₁) ξ := by
-  rw [jetLp_apply p, jetLp_apply p]
-  rfl
-
 variable (F₀ F₁) in
 /-- The Sobolev space `W^{1,2}_F(ℝ × [0, 1], V)` of sections with boundary values in `F₀` and
 `F₁`: the closure in `L²(ℝ × [0, 1], V × V × V)` of the jets of test sections, that is, the
@@ -314,7 +311,7 @@ theorem H1_mono (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') : H1 F₀ F₁ �
   rw [H1, H1, jetClosure_def 2, jetClosure_def 2]
   refine Submodule.topologicalClosure_mono ?_
   rintro _ ⟨ξ, rfl⟩
-  exact ⟨Submodule.inclusion (testSection_mono h₀ h₁) ξ, jetLp_inclusion h₀ h₁ ξ⟩
+  exact ⟨Submodule.inclusion (testSection_mono h₀ h₁) ξ, jetLp_inclusion _ ξ⟩
 
 /-- The jet in `H1` of a test section does not depend on the boundary conditions it is
 considered with. -/
@@ -323,7 +320,7 @@ theorem inclusion_jetH1 (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') (ξ : te
     Submodule.inclusion (H1_mono h₀ h₁) (jetH1 F₀ F₁ ξ) =
       jetH1 F₀' F₁' (Submodule.inclusion (testSection_mono h₀ h₁) ξ) := by
   ext1
-  rw [Submodule.coe_inclusion, coe_toJetClosure, coe_toJetClosure, jetLp_inclusion h₀ h₁]
+  rw [Submodule.coe_inclusion, coe_toJetClosure, coe_toJetClosure, jetLp_inclusion]
 
 /-! ### The components of an element of `H1` -/
 
@@ -841,7 +838,7 @@ theorem jetLp_mem_H1_iff (hF₀ : IsClosed (F₀ : Set V)) (hF₁ : IsClosed (F�
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   swap
   · have := jetLp_mem_jetClosure (p := 2) (S := testSection F₀ F₁) ⟨ξ, h⟩
-    rwa [← jetLp_inclusion le_top le_top] at this
+    rwa [← jetLp_inclusion (testSection_mono le_top le_top)] at this
   have htr : traceL F₀ F₁ ⟨_, h⟩ = traceₗ ⊤ ⊤ ξ := by
     rw [← traceL_inclusion le_top le_top, ← traceL_jetH1]
     exact congrArg _ (Subtype.ext (by rw [Submodule.coe_inclusion, coe_toJetClosure]))
