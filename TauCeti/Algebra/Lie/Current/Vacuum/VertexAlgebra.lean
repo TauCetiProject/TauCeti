@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Vacuum.VectorField
 public import TauCeti.Algebra.Vertex.Reconstruction
+public import TauCeti.Algebra.Vertex.Subalgebra
 
 /-!
 # The vertex algebra structure on the vacuum module
@@ -76,6 +77,7 @@ noncomputable section
 open scoped LaurentSeries VertexOperator
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra VertexOperator
 open LieAlgebra.ofTwoCocycle (centralElement)
+open TauCeti.FormalVertexAxioms.VertexSubalgebra
 
 attribute [local instance 1100] HahnSeries.instAlgebra
 
@@ -144,6 +146,22 @@ theorem eq_vacuumFormalVertexAxioms {A : FormalVertexAxioms R (VacuumModule Φ h
     (hJ : ∀ x : L, A.field (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) = J x) :
     A = vacuumFormalVertexAxioms Φ hΦ hΦs a :=
   FormalVertexAxioms.eq_ofGeneratingFields _ _ _ _ hvac htr hJ
+
+/-- The currents applied to the vacuum generate the affine vacuum vertex algebra, at every
+central value, including zero. -/
+theorem adjoin_current_vacuum_eq_top :
+    adjoin (vacuumFormalVertexAxioms Φ hΦ hΦs a)
+      (Set.range fun x : L ↦ ((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) = ⊤ := by
+  let S := adjoin (vacuumFormalVertexAxioms Φ hΦ hΦs a)
+    (Set.range fun x : L ↦ ((J x)[[-1]]) (vacuum Φ hΦ hΦs a))
+  have hS : S.toSubmodule = ⊤ :=
+    eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem
+      (by simpa using S.vacuum_mem)
+      (fun x n v hv ↦ by
+        rw [← vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum Φ hΦ hΦs a x]
+        exact S.ncoeff_field_apply_mem n (subset_adjoin _ ⟨x, rfl⟩) hv)
+  apply FormalVertexAxioms.VertexSubalgebra.toSubmodule_injective
+  simpa [S] using hS
 
 end Vacuum
 
