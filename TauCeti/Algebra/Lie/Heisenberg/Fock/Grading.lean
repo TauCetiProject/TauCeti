@@ -212,14 +212,6 @@ theorem finrank_weightPiece_singleton_four [Nontrivial R] :
     Nat.card_eq_fintype_card]
   decide
 
-/-- The standard singleton coordinate map sends each creation generator to its variable. -/
-theorem equivMvPolynomial_basisSingleOne_ι_single (j : ℕ) :
-    SymmetricAlgebra.equivMvPolynomial
-      (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))
-        (SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single j 1)) = MvPolynomial.X j := by
-  simpa only [Finsupp.coe_basisSingleOne] using
-    SymmetricAlgebra.equivMvPolynomial_ι_apply Finsupp.basisSingleOne j
-
 /-- Creation weight zero consists exactly of scalar multiples of the vacuum, for any basis. -/
 theorem weightPiece_zero_eq_span (b : Module.Basis ι R H) :
     weightPiece b 0 = R ∙ (1 : TauCeti.HeisenbergFockSpace R H) := by
@@ -256,7 +248,8 @@ theorem weightPiece_singleton_one_eq_span :
           SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
       apply E.injective
       rw [map_smul]
-      rw [equivMvPolynomial_basisSingleOne_ι_single]
+      rw [by simpa only [Finsupp.coe_basisSingleOne] using
+        SymmetricAlgebra.equivMvPolynomial_ι_apply Finsupp.basisSingleOne 0]
       simpa only [← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one,
         MvPolynomial.smul_eq_C_mul] using he
     rw [hstate]

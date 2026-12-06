@@ -5,14 +5,13 @@ Authors: Fedor K. Popov, jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra
+public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Basic
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Grading
 public import TauCeti.Algebra.Vertex.Graded
 public import TauCeti.Algebra.Vertex.WeightOne
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 import TauCeti.Algebra.Vertex.FieldDegree
-import TauCeti.Data.Finsupp.Weight.NatSucc
 
 /-!
 # The rank-one Heisenberg graded vertex algebra at every level
@@ -46,11 +45,6 @@ open scoped VertexOperator BigOperators
 private abbrev Fock := TauCeti.HeisenbergFockSpace R R
 private abbrev b : Module.Basis ℕ R (ℕ →₀ R) := Finsupp.basisSingleOne
 private abbrev E := equivMvPolynomial (b (R := R))
-omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
-private theorem E_symm_X (j : ℕ) :
-    (E (R := R)).symm (MvPolynomial.X j) = ι R (ℕ →₀ R) (Finsupp.single j 1) := by
-  simpa only [b, Finsupp.coe_basisSingleOne] using equivMvPolynomial_symm_X b j
-
 private def levelForm (k : R) : LinearMap.BilinForm R R := k • LinearMap.mul R R
 
 omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
@@ -143,7 +137,8 @@ private theorem hasWeight_bosonField (k : R) :
       TauCeti.HeisenbergFockSpace.modeOperator_neg_natCast_sub_one_apply]
     apply mem_G.mpr
     rw [map_mul]
-    rw [equivMvPolynomial_basisSingleOne_ι_single]
+    rw [by simpa only [Finsupp.coe_basisSingleOne] using
+      SymmetricAlgebra.equivMvPolynomial_ι_apply Finsupp.basisSingleOne j]
     convert (MvPolynomial.isWeightedHomogeneous_X (R := R)
       (fun i : ℕ ↦ (i : ℤ) + 1) j).mul hp' using 1
     omega
@@ -183,7 +178,9 @@ private theorem hasWeight_field_monomial (k : R) (c : R) (d : ℕ →₀ ℕ) :
     simpa only [map_zero] using (hasWeight_idField (G (R := R))).smul c
   | single_add i e d _ _ ih =>
     rw [MvPolynomial.monomial_single_add, map_mul, map_pow]
-    rw [E_symm_X, map_add, Finsupp.weight_single]
+    rw [equivMvPolynomial_symm_X]
+    simp only [b, Finsupp.coe_basisSingleOne]
+    rw [map_add, Finsupp.weight_single]
     simpa only [nsmul_eq_mul] using hasWeight_field_creation_pow k i e ih
 
 -- The finite support is used before summing fields, exactly as in Popov's Y_gradedField_of_mem.
