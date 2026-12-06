@@ -219,10 +219,9 @@ theorem isCompact_setOf_centralForceHamiltonian_kepler_eq [FiniteDimensional ℝ
     (hκ : 0 < κ) {E ℓ : ℝ} (hE : E < 0) (hℓ : ℓ ≠ 0) :
     IsCompact {x : V × V | x.1 ≠ 0 ∧ centralForceHamiltonian m (fun r ↦ -κ / r) x = E ∧
       angularMomentum (b 0) (b 1) x = ℓ} := by
-  convert isCompact_setOf_centralForceEnergyMomentum_kepler_mem b hm hκ
-    (isCompact_singleton (x := ![E, ℓ])) (fun c hc ↦ (mem_singleton_iff.1 hc) ▸ ⟨hE, hℓ⟩)
-    using 4 with x
-  simp [funext_iff, Fin.forall_fin_two]
+  simpa [centralForceEnergyMomentum_eq_iff_apply] using
+    isCompact_setOf_centralForceEnergyMomentum_kepler_mem b hm hκ
+      (isCompact_singleton (x := ![E, ℓ])) (fun c hc ↦ (mem_singleton_iff.1 hc) ▸ ⟨hE, hℓ⟩)
 
 /-- **Bound Kepler levels are connected.** For `m, κ > 0`, a nonzero angular momentum `ℓ` and an
 energy `E` with `-m κ² / (2 ℓ²) ≤ E < 0`, the states off the collision set with energy `E` and

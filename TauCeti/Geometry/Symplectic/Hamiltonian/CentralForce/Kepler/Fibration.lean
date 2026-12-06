@@ -33,13 +33,15 @@ two components `ℓ > 0` and `ℓ < 0`.
   (`TauCeti.norm_fst_mem_Icc_and_norm_snd_le_kepler`). Hence over every compact set `K` of values
   with negative energy and nonzero angular momentum, the states off the collision set form a
   compact set (`TauCeti.isCompact_setOf_centralForceEnergyMomentum_kepler_mem`), and the
-  energy–momentum map is proper over the regular bound values
-  (`TauCeti.isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler`).
+  energy–momentum map is proper over every open set of such values, in particular over the
+  regular bound values (`TauCeti.isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler`).
 * **Regularity and connected fibres.** Above the circular energy, `dH` and `dL` are independent
-  (`TauCeti.isRegularPoint_centralForceEnergyMomentum_kepler`), so every regular bound value is a
-  regular value of `F` (`TauCeti.isRegularValue_centralForceEnergyMomentum_kepler`), and its level
-  is a nonempty connected set (`TauCeti.isConnected_preimage_centralForceEnergyMomentum_kepler`,
-  from `TauCeti.isConnected_setOf_centralForceHamiltonian_kepler_eq`).
+  (`TauCeti.isRegularPoint_centralForceEnergyMomentum_kepler`), so every value with nonzero angular
+  momentum above the circular energy, in particular every regular bound value, is a regular value
+  of `F` (`TauCeti.isRegularValue_centralForceEnergyMomentum_kepler`). The level of a regular bound
+  value is a nonempty connected set
+  (`TauCeti.isConnected_preimage_centralForceEnergyMomentum_kepler`, from
+  `TauCeti.isConnected_setOf_centralForceHamiltonian_kepler_eq`).
 
 These are the hypotheses of the passage from an integrable system to a Lagrangian torus fibration
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isLagrangianTorusFibration_restrictPreimage`). Hence,
@@ -54,7 +56,7 @@ bundle, the setting of action–angle coordinates for the Kepler problem.
 
 * `TauCeti.keplerBoundRegularValues`: the open set of regular bound values.
 * `TauCeti.isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler`: the energy–momentum map
-  is proper over them.
+  is proper over every open set of values with negative energy and nonzero angular momentum.
 * `TauCeti.isLagrangianTorusFibration_centralForceEnergyMomentum_kepler`: over every open set of
   regular bound values, the energy–momentum map is a regular Lagrangian torus fibration.
 
@@ -98,8 +100,10 @@ and an energy `E` with `-m κ² / (2 ℓ²) < E < 0`. -/
 theorem mem_keplerBoundRegularValues {c : Fin 2 → ℝ} :
     c ∈ keplerBoundRegularValues m κ ↔
       c 1 ≠ 0 ∧ -(m * κ ^ 2) / (2 * c 1 ^ 2) < c 0 ∧ c 0 < 0 := by
-  -- The carrier states the circular-energy bound without division.
-  change c 1 ≠ 0 ∧ 0 < m * κ ^ 2 + 2 * c 0 * c 1 ^ 2 ∧ c 0 < 0 ↔ _
+  -- Membership is membership in the carrier, which states the circular-energy bound without
+  -- division.
+  refine Opens.mem_mk.trans ?_
+  rw [mem_ofPred_eq]
   refine and_congr_right fun h₁ ↦ and_congr_left' ?_
   have h : 0 < 2 * c 1 ^ 2 := by positivity
   rw [div_lt_iff₀ h]
@@ -107,17 +111,26 @@ theorem mem_keplerBoundRegularValues {c : Fin 2 → ℝ} :
 
 /-! ### Regularity and connected levels -/
 
-/-- **Every regular bound value is a regular value.** For `m ≠ 0`, at every state off the collision
-set whose energy and angular momentum form a regular bound value, the differentials of the energy
-and of the angular momentum are linearly independent. -/
+omit [InnerProductSpace ℝ V] in
+/-- Read in `V × V`, the states of the punctured phase space whose image under `f` lies in `S` are
+the states `x` with `x.1 ≠ 0` and `f x ∈ S`. -/
+private theorem image_val_preimage_comp_val {Y : Type*} (f : V × V → Y) (S : Set Y) :
+    Subtype.val '' ((f ∘ (Subtype.val : puncturedPhaseSpace V → V × V)) ⁻¹' S) =
+      {x | x.1 ≠ 0 ∧ f x ∈ S} := by
+  ext x
+  simp [mem_puncturedPhaseSpace, and_comm]
+
+/-- **Values above the circular energy are regular values.** For `m ≠ 0` and a value `c = (E, ℓ)`
+with `ℓ ≠ 0` and `E > -m κ² / (2 ℓ²)`, at every state off the collision set with energy `E` and
+angular momentum `ℓ` the differentials of the energy and of the angular momentum are
+linearly independent. In particular every regular bound value is a regular value. -/
 theorem isRegularValue_centralForceEnergyMomentum_kepler (hm : m ≠ 0) {c : Fin 2 → ℝ}
-    (hc : c ∈ keplerBoundRegularValues m κ) :
+    (hℓ : c 1 ≠ 0) (hE : -(m * κ ^ 2) / (2 * c 1 ^ 2) < c 0) :
     IsRegularValue 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ)
       (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
         (Subtype.val : puncturedPhaseSpace V → V × V)) c := by
   refine isRegularValue_iff.2 ?_
   rintro x rfl
-  obtain ⟨hℓ, hE, -⟩ := mem_keplerBoundRegularValues.1 hc
   simp only [comp_apply, centralForceEnergyMomentum_zero, centralForceEnergyMomentum_one] at hℓ hE
   exact (isRegularPoint_centralForceEnergyMomentum_kepler b hm
     (mem_puncturedPhaseSpace.1 x.property) hℓ hE).comp
@@ -131,20 +144,20 @@ theorem isConnected_preimage_centralForceEnergyMomentum_kepler (hm : 0 < m) (hκ
     IsConnected ((centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
       (Subtype.val : puncturedPhaseSpace V → V × V)) ⁻¹' {c}) := by
   obtain ⟨hℓ, hE, hE₀⟩ := mem_keplerBoundRegularValues.1 hc
-  rw [← Topology.IsInducing.subtypeVal.isConnected_image]
-  convert isConnected_setOf_centralForceHamiltonian_kepler_eq b hm hκ hℓ hE.le hE₀ using 1
-  ext x
-  simpa [funext_iff, Fin.forall_fin_two] using and_comm
+  rw [← Topology.IsInducing.subtypeVal.isConnected_image, image_val_preimage_comp_val]
+  simpa only [mem_singleton_iff, centralForceEnergyMomentum_eq_iff_apply] using
+    isConnected_setOf_centralForceHamiltonian_kepler_eq b hm hκ hℓ hE.le hE₀
 
 /-! ### Properness -/
 
 variable [FiniteDimensional ℝ V]
 
-/-- **The Kepler energy–momentum map is proper over the regular bound values.** For `m, κ > 0`
-and an open set `U` of regular bound values, the energy–momentum map `(H, L)` of the punctured
-phase space, restricted to the states over `U`, is a proper map onto `U`. -/
+/-- **The Kepler energy–momentum map is proper over the bound values.** For `m, κ > 0` and an open
+set `U` of values `(E, ℓ)` with `E < 0` and `ℓ ≠ 0`, for instance of regular bound values, the
+energy–momentum map `(H, L)` of the punctured phase space, restricted to the states over `U`, is a
+proper map onto `U`. -/
 theorem isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler (hm : 0 < m)
-    (hκ : 0 < κ) {U : Opens (Fin 2 → ℝ)} (hU : U ≤ keplerBoundRegularValues m κ) :
+    (hκ : 0 < κ) {U : Opens (Fin 2 → ℝ)} (hU : ∀ c ∈ U, c 0 < 0 ∧ c 1 ≠ 0) :
     IsProperMap ((U : Set (Fin 2 → ℝ)).restrictPreimage
       (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
         (Subtype.val : puncturedPhaseSpace V → V × V))) := by
@@ -154,16 +167,11 @@ theorem isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler (hm : 0 <
       ).contMDiff.continuous
   rw [isProperMap_iff_isCompact_preimage]
   refine ⟨hF.restrictPreimage, fun K hK ↦ ?_⟩
-  have hKb (c : Fin 2 → ℝ) (hc : c ∈ Subtype.val '' K) : c 0 < 0 ∧ c 1 ≠ 0 := by
-    obtain ⟨c, -, rfl⟩ := hc
-    obtain ⟨h₁, -, h₀⟩ := mem_keplerBoundRegularValues.1 (hU c.property)
-    exact ⟨h₀, h₁⟩
   -- Read the preimage of `K` inside the phase space `V × V`.
-  rw [Subtype.isCompact_iff, Subtype.isCompact_iff, image_val_preimage_restrictPreimage,
-    preimage_comp, image_preimage_eq_inter_range, Subtype.range_coe_subtype, inter_comm]
-  simp only [mem_puncturedPhaseSpace]
+  rw [Subtype.isCompact_iff, image_val_preimage_restrictPreimage, Subtype.isCompact_iff,
+    image_val_preimage_comp_val]
   exact isCompact_setOf_centralForceEnergyMomentum_kepler_mem b hm hκ
-    (hK.image continuous_subtypeVal) hKb
+    (hK.image continuous_subtypeVal) fun _ ⟨c, _, hc⟩ ↦ hc ▸ hU c c.property
 
 /-! ### The Lagrangian torus fibration -/
 
@@ -184,8 +192,11 @@ theorem isLagrangianTorusFibration_centralForceEnergyMomentum_kepler (hm : 0 < m
   refine (isIntegrableSystem_centralForceEnergyMomentum b hm.ne' (contDiffOn_kepler_potential κ)
     ).isLagrangianTorusFibration_restrictPreimage
     ((SymplecticForm.isNondegenerate_constSmooth _).mpullback_subtype_val (puncturedPhaseSpace V)) U
-    (fun c hc ↦ isRegularValue_centralForceEnergyMomentum_kepler b hm.ne' (hU hc))
+    (fun c hc ↦ have h := mem_keplerBoundRegularValues.1 (hU hc)
+      isRegularValue_centralForceEnergyMomentum_kepler b hm.ne' h.1 h.2.1)
     (fun c hc ↦ isConnected_preimage_centralForceEnergyMomentum_kepler b hm hκ (hU hc))
-    (isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler b hm hκ hU)
+    (isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler b hm hκ fun c hc ↦
+      have h := mem_keplerBoundRegularValues.1 (hU hc)
+      ⟨h.2.2, h.1⟩)
 
 end TauCeti
