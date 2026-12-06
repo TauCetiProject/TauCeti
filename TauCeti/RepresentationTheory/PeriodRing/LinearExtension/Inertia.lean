@@ -19,8 +19,6 @@ invariant scalars, and a filter `l : Filter G`, we establish the inertia criteri
 endomorphisms `β : Module.End B (B ⊗[F] V)` agreeing with `ρ.periodAction B s` on period
 invariants:
 
-* `Representation.eq_one_of_periodComparison_surjective`: global `B`-admissibility forces `β = 1`
-  whenever `β` agrees with `ρ.periodAction B s` on `D_B(V)`.
 * `Representation.eventually_forall_apply_eq_of_periodComparisonFilter_surjective`,
   `Representation.eventually_eq_one_of_periodComparisonFilter_surjective`, and
   `Representation.eventually_eq_one_of_periodComparisonFilter_surjective_of_commute`:
@@ -57,21 +55,6 @@ section Monoid
 
 variable {G : Type*} [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [SMulCommClass G E B]
 
-/-- If `ρ.periodComparisonFilter B E l` is surjective, then `D_{B, l}(V)` spans `B ⊗[F] V` over
-`B`. -/
-theorem span_periodInvariantsFilter_eq_top (ρ : Representation F G V) (l : Filter G)
-    (hsurj : Function.Surjective (ρ.periodComparisonFilter B E l)) :
-    Submodule.span B (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) = ⊤ :=
-  (ρ.range_periodComparisonFilter l).symm.trans (LinearMap.range_eq_top.mpr hsurj)
-
-/-- If `ρ` is globally `B`-admissible, then any `B`-linear endomorphism of `B ⊗[F] V` agreeing with
-`ρ.periodAction B s` on `D_B(V)` is the identity. -/
-theorem eq_one_of_periodComparison_surjective (ρ : Representation F G V) (s : G)
-    (hsurj : Function.Surjective (ρ.periodComparison B E)) {β : Module.End B (B ⊗[F] V)}
-    (hβ : ∀ x ∈ ρ.periodInvariants B E, β x = ρ.periodAction B s x) : β = 1 :=
-  ρ.ext_of_periodComparison_surjective hsurj fun x ↦ by
-    rw [hβ x x.property, (mem_periodInvariants_iff ρ).mp x.property s, one_apply_eq_self]
-
 /-- If `ρ` is `B`-admissible along `l` and `T` is any finite set of tensors in `B ⊗[F] V`, then
 for `l`-almost all `g`, every `B`-linear endomorphism agreeing with `ρ.periodAction B g` on
 `D_{B, l}(V)` fixes every element of `T`. -/
@@ -81,7 +64,7 @@ theorem eventually_forall_apply_eq_of_periodComparisonFilter_surjective (ρ : Re
     ∀ᶠ g in l, ∀ β : Module.End B (B ⊗[F] V),
       (∀ x ∈ ρ.periodInvariantsFilter B E l, β x = ρ.periodAction B g x) →
         ∀ t ∈ T, β t = t := by
-  have hspan := ρ.span_periodInvariantsFilter_eq_top l hsurj
+  have hspan := (ρ.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj
   obtain ⟨U, hUsub, hTU⟩ := Submodule.subset_span_finite_of_subset_span
     (s := (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V))) (t := T)
     (by rw [hspan]; exact fun _ _ ↦ Submodule.mem_top)
@@ -154,7 +137,7 @@ theorem periodComparison_surjective_of_periodComparisonFilter_surjective_of_iner
     (hI : ∀ s : Γ, j s ∈ I → ∀ x ∈ ρ.periodInvariantsFilter B E l, ρ.periodAction B s x = x) :
     Function.Surjective (ρ.periodComparison B E) :=
   periodComparison_surjective_of_normal_fixing E ρ j I hL
-    (ρ.span_periodInvariantsFilter_eq_top l hsurj)
+    ((ρ.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj)
     (fun x hx g hg ↦ hI g hg x hx) fun x hx ↦
       let ⟨V', hfin, hU, hsub⟩ :=
         hl {t : Γ | ρ.periodAction B t x = x} ((mem_periodInvariantsFilter_iff ρ l).mp hx)
