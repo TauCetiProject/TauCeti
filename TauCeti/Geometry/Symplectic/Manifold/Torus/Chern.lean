@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Refl
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.AlmostComplex
 import Mathlib.Topology.Homotopy.Lifting
-import TauCeti.Analysis.Complex.NormalizedDeterminant
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 import TauCeti.Topology.Homotopy.Cube.Basic
 import TauCeti.Topology.UnitInterval.PathConnected
@@ -29,7 +28,7 @@ complex linear for `J_T`. So along a map `u` of the square into `T` this isomorp
 frame of `(TT, J_T)` taking the same values on opposite edges. It is continuous into the tangent
 bundle because it is the differential of `π` along a lift of `u` to `ι → ℂ`, which exists since
 the square is simply connected. A frame over the square with no monodromy across its edges gives
-torus clutching number `0` (`TauCeti.torusClutchingNumber_mul_two_pi_eq_of_frame`).
+torus clutching number `0` (`TauCeti.torusClutchingNumber_eq_zero_of_frame`).
 
 Together with the nonvanishing of the symplectic area of the coordinate tori
 (`TauCeti.not_vanishesOnTori_torusSymplecticForm`), this says that the standard torus fails
@@ -137,14 +136,14 @@ private theorem torusClutchingNumber_torusAlmostComplexStructure_eq_zero
         TotalSpace.mk' (ι → ℂ) (u y')
           (((torusAlmostComplexStructure p).toContMDiff ⊤).complexFrame (χ y') (hχJ y') v) :=
     ((torusAlmostComplexStructure p).toContMDiff ⊤).mk_complexFrame_eq_mk_complexFrame _ _
+      -- The real frames agree as points of the tangent bundle: both are `complexToRealPi ι v` in
+      -- `TangentSpace _ (u y)` and `TangentSpace _ (u y')`, which are by definition the same
+      -- model space `ι ⊕ ι → ℝ`.
       (TotalSpace.ext hy HEq.rfl)
-  have h := torusClutchingNumber_mul_two_pi_eq_of_frame (w := u)
+  exact torusClutchingNumber_eq_zero_of_frame
     (Ψ := fun y ↦ ((torusAlmostComplexStructure p).toContMDiff ⊤).complexFrame (χ y) (hχJ y))
     (((torusAlmostComplexStructure p).toContMDiff ⊤).continuous_complexFrame hχ hχJ)
-    (k := fun _ ↦ ContinuousLinearEquiv.refl ℂ (ι → ℂ)) (fun t ↦ hframe _ _ (hR t))
-    (fun s ↦ hframe _ _ (hT s)) continuous_const
-    (θ := fun _ ↦ 0) fun _ ↦ by rw [ContinuousLinearEquiv.normalizedDet_refl, Circle.exp_zero]
-  simpa [Real.pi_ne_zero] using h
+    (fun t ↦ hframe _ _ (hR t)) fun s ↦ hframe _ _ (hT s)
 
 /-- **The first Chern number of the standard symplectic torus vanishes on tori.** For the standard
 symplectic form `ω_T` of `T = ∀ i : ι ⊕ ι, AddCircle (p i)`, the first Chern number
