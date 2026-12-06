@@ -52,11 +52,10 @@ theorem gramDefectC_eq_zero_iff (x y : H) :
     gramDefectC x y = 0 ↔ ‖@inner ℂ H _ x y‖ = ‖x‖ * ‖y‖ := by
   have hxy : ‖@inner ℂ H _ x y‖ ≤ ‖x‖ * ‖y‖ := norm_inner_le_norm x y
   have hi : 0 ≤ ‖@inner ℂ H _ x y‖ := norm_nonneg _
-  have hp : 0 ≤ ‖x‖ * ‖y‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
   constructor
   · intro hzero
     simp only [gramDefectC, varianceC, pow_two] at hzero
-    nlinarith
+    nlinarith [hi, hxy]
   · intro heq
     unfold gramDefectC varianceC
     rw [heq]
@@ -96,7 +95,8 @@ theorem abs_im_inner_le_norm_mul_norm (x y : H) :
       simp [varianceC]; ring
     linarith [show (commutatorCoordinateC x y / 2) ^ 2 = (@inner ℂ H _ x y).im ^ 2 by
       simp [commutatorCoordinateC]]
-  exact abs_le_of_sq_le_sq' hsq (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  rw [← Real.sqrt_sq (abs_nonneg _), ← Real.sqrt_sq (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+  exact Real.sqrt_le_sqrt (by simpa [sq_abs] using hsq)
 
 /-- Abstract Robertson–Schrödinger saturation. -/
 def RSSaturated (x y : H) : Prop :=
