@@ -69,8 +69,9 @@ section Semiring
 variable [Semiring R] [AddCommMonoid A] [Module R A]
 
 /-- **The translation representation** of `G` on the `A`-valued finitely additive functions on
-the compact open subsets of `X`: `(g • μ)(K) = μ(g⁻¹ • K)`. On a Hausdorff space it corresponds
-to the dual of the translation representation on test functions. -/
+the compact open subsets of `X`: `(g • μ)(K) = μ(g⁻¹ • K)`. For `A = R` on a Hausdorff space, it
+corresponds under `CompactOpensAddContent.equivDual` to the dual of `compactlySupportedRep`
+(`TauCeti.equivDual_compactOpensAddContentRep`). -/
 def compactOpensAddContentRep : Representation R G (CompactOpensAddContent A X) where
   toFun g :=
     { toFun μ :=
