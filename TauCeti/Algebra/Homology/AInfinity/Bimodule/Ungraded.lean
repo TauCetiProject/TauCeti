@@ -346,6 +346,55 @@ private theorem IsStrictlyUnital.stasheffMul_left_eq_zero (hMm : Mm.IsStrictlyUn
         hMm.act_eq_zero_of_right (by have := k.isLt; have := l.isLt; omega) _ hl,
         LinearMap.zero_apply]
 
+/-- In the relation of a strictly unital bimodule with right inputs `a₁, …, aₙ, ιA t`, the only
+composite terms that can survive are `m_{0,1,1}(m_{i,1,n}(b, m, a), ιA t)` and
+`m_{i,1,0}(b, m_{0,1,n+1}(m, a, ιA t))`: every other one has `ιA t` among the inputs of an
+operation with at least two algebra inputs. -/
+private theorem IsStrictlyUnital.ungradedBimoduleComp_snoc (hMm : Mm.IsStrictlyUnital ιB ιA)
+    {t : T} {i n : ℕ} (b : Fin i → B) (a : Fin n → A) (b₀ : Fin 0 → B) (a₀ : Fin 0 → A) (m : M) :
+    ungradedBimoduleComp Mm.act Mm.act i (n + 1) b (Fin.snoc a (ιA t)) m =
+      Mm.act 0 1 b₀ (fun _ => ιA t) (Mm.act i n b a m) +
+        Mm.act i 0 b a₀ (Mm.act 0 (n + 1) b₀ (Fin.snoc a (ιA t)) m) := by
+  set a' : Fin (n + 1) → A := Fin.snoc a (ιA t)
+  have ha'l : a' (Fin.last n) = ιA t := Fin.snoc_last ..
+  rw [ungradedBimoduleComp_def, Finset.sum_comm, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc,
+    Finset.sum_eq_zero, zero_add, Finset.sum_eq_single (0 : Fin (i + 1)),
+    Finset.sum_eq_single (Fin.last i)]
+  · exact congrArg₂ (· + ·)
+      (DFunLike.congr (Mm.act_congr (by simp) (by simp) (fun l => (Fin.cast (by simp) l).elim0)
+        fun l => by
+          rw [← ha'l]
+          refine congrArg a' (Fin.ext ?_)
+          have := l.isLt
+          simp only [Fin.val_castSucc, Fin.val_last] at this ⊢
+          omega)
+        (DFunLike.congr_fun (Mm.act_congr (by simp) (by simp)
+          (fun l => congrArg b (Fin.ext (zero_add _))) fun _ => Fin.snoc_castSucc ..) m))
+      (DFunLike.congr (Mm.act_congr (by simp) (by simp) (fun _ => rfl)
+        fun l => (Fin.cast (by simp) l).elim0)
+        (DFunLike.congr_fun (Mm.act_congr (by simp) (by simp)
+          (fun l => (Fin.cast (by simp) l).elim0) fun _ => rfl) m))
+  · intro p _ hp
+    have hp' := Fin.val_lt_last hp
+    rw [hMm.act_eq_zero_of_right (i := i - p) (j := (Fin.last (n + 1) : ℕ))
+      (by rw [Fin.val_last]; omega) _ (l := ⟨n, by rw [Fin.val_last]; omega⟩) (t := t)
+      (by rw [← ha'l]; rfl),
+      LinearMap.zero_apply, map_zero]
+  · simp
+  · intro p _ hp
+    have hp' : (p : ℕ) ≠ 0 := fun h => hp (Fin.ext h)
+    rw [hMm.act_eq_zero_of_right (by rw [Fin.val_castSucc, Fin.val_last]; omega) _
+      (l := ⟨0, by rw [Fin.val_castSucc, Fin.val_last]; omega⟩) (t := t)
+      (by rw [← ha'l]; exact congrArg a' (Fin.ext (by simp))), LinearMap.zero_apply]
+  · simp
+  · intro q _
+    refine Finset.sum_eq_zero fun p _ => ?_
+    have hq := q.isLt
+    rw [hMm.act_eq_zero_of_right (by rw [Fin.val_castSucc, Fin.val_castSucc]; omega) _
+      (l := ⟨n - q, by rw [Fin.val_castSucc, Fin.val_castSucc]; omega⟩) (t := t)
+      (by rw [← ha'l]; exact congrArg a' (Fin.ext (by
+        simp only [Fin.val_castSucc, Fin.val_last]; omega))), LinearMap.zero_apply]
+
 /-- **The action of a unit on the output of an operation without right inputs.** For a strictly
 unital bimodule over a ring of characteristic two, with `dA (ιA t) = 0`,
 `m_{0,1,1}(m_{i,1,0}(b, m), ιA t) = m_{i,1,0}(b, m_{0,1,1}(m, ιA t))`. This is the relation with
@@ -359,36 +408,8 @@ theorem IsStrictlyUnital.act_zero_one_act_zero [CharP R 2] (hMm : Mm.IsStrictlyU
   have h := Mm.stasheff i 1 b (fun _ => ιA t) m
   -- Among the composite terms only `m_{0,1,1}(m_{i,1,0}(b, m), ι t)` and
   -- `m_{i,1,0}(b, m_{0,1,1}(m, ι t))` survive.
-  have hcomp : ungradedBimoduleComp Mm.act Mm.act i 1 b (fun _ => ιA t) m =
-      Mm.act 0 1 b₀ (fun _ => ιA t) (Mm.act i 0 b a₀ m) +
-        Mm.act i 0 b a₀ (Mm.act 0 1 b₀ (fun _ => ιA t) m) := by
-    rw [ungradedBimoduleComp_def, Finset.sum_comm, Fin.sum_univ_succ, Fin.sum_univ_one,
-      Finset.sum_eq_single (0 : Fin (i + 1)), Finset.sum_eq_single (Fin.last i)]
-    · rw [Mm.act_congr (i := ((0 : Fin (i + 1)) : ℕ)) (j := 1 - ((0 : Fin 2) : ℕ)) (i' := 0)
-          (j' := 1) (by simp) (by simp) (b' := b₀) (a' := fun _ => ιA t)
-          (fun l => (Fin.cast (by simp) l).elim0) (fun _ => rfl),
-        Mm.act_congr (i := i - ((0 : Fin (i + 1)) : ℕ)) (j := ((0 : Fin 2) : ℕ)) (i' := i)
-          (j' := 0) (by simp) (by simp) (b' := b) (a' := a₀)
-          (fun l => congrArg b (Fin.ext (zero_add _)))
-          (fun l => (Fin.cast (by simp) l).elim0),
-        Mm.act_congr (i := ((Fin.last i : Fin (i + 1)) : ℕ))
-          (j := 1 - ((Fin.succ 0 : Fin 2) : ℕ)) (i' := i) (j' := 0) (by simp) (by simp) (b' := b)
-          (a' := a₀) (fun l => congrArg b (Fin.ext (by simp)))
-          (fun l => (Fin.cast (by simp) l).elim0),
-        Mm.act_congr (i := i - ((Fin.last i : Fin (i + 1)) : ℕ))
-          (j := ((Fin.succ 0 : Fin 2) : ℕ)) (i' := 0) (j' := 1) (by simp) (by simp) (b' := b₀)
-          (a' := fun _ => ιA t) (fun l => (Fin.cast (by simp) l).elim0) (fun _ => rfl)]
-    · intro p _ hp
-      have hp' : (p : ℕ) < i := Fin.val_lt_last hp
-      rw [hMm.act_eq_zero_of_right (i := i - p) (j := ((Fin.succ 0 : Fin 2) : ℕ))
-        (by simp; omega) _ (l := ⟨0, by simp⟩) (t := t) rfl, LinearMap.zero_apply,
-        map_zero]
-    · simp
-    · intro p _ hp
-      have hp' : (p : ℕ) ≠ 0 := fun h => hp (Fin.ext h)
-      rw [hMm.act_eq_zero_of_right (i := p) (j := 1 - ((0 : Fin 2) : ℕ)) (by simp; omega) _
-        (l := ⟨0, by simp⟩) (t := t) rfl, LinearMap.zero_apply]
-    · simp
+  have hcomp := hMm.ungradedBimoduleComp_snoc (t := t) b a₀ b₀ a₀ m
+  rw [Fin.snoc_zero] at hcomp
   -- The terms in the left inputs keep the unit among at least two inputs, and the terms in the
   -- right inputs have `d (ι t) = 0` or are empty sums.
   have hdiffR : ungradedStasheffDiff (fun n => Mm.act i n b) dA 1 (fun _ => ιA t) m = 0 := by
@@ -398,52 +419,6 @@ theorem IsStrictlyUnital.act_zero_one_act_zero [CharP R 2] (hMm : Mm.IsStrictlyU
     hdiffR, ungradedStasheffMul_succ_apply, Fin.sum_univ_zero, add_zero, add_zero, add_zero,
     add_zero] at h
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
-
-/-- In the relation of a strictly unital bimodule with right inputs `a₁, …, aₙ₊₁, ιA t`, the only
-composite term that survives is `m_{0,1,1}(m_{i,1,n+1}(b, m, a), ιA t)`: every other one has
-`ιA t` among the inputs of an operation with at least two algebra inputs. -/
-private theorem IsStrictlyUnital.ungradedBimoduleComp_snoc (hMm : Mm.IsStrictlyUnital ιB ιA)
-    {t : T} {i n : ℕ} (b : Fin i → B) (a : Fin (n + 1) → A) (b₀ : Fin 0 → B) (m : M) :
-    ungradedBimoduleComp Mm.act Mm.act i (n + 2) b (Fin.snoc a (ιA t)) m =
-      Mm.act 0 1 b₀ (fun _ => ιA t) (Mm.act i (n + 1) b a m) := by
-  set a' : Fin (n + 2) → A := Fin.snoc a (ιA t) with ha'
-  have ha'l : a' (Fin.last (n + 1)) = ιA t := by simp [ha']
-  have ha'c (l : Fin (n + 1)) : a' l.castSucc = a l := by simp [ha']
-  have hout (p : Fin (i + 1)) (q : Fin (n + 3)) (hq : (q : ℕ) ≠ n + 2)
-      (hpq : (p : ℕ) ≠ 0 ∨ (q : ℕ) ≠ n + 1) (m' : M) :
-      Mm.act p (n + 2 - q) (fun l => b ⟨l, l.isLt.trans_le (Nat.lt_succ_iff.mp p.isLt)⟩)
-        (fun l => a' ⟨q + l, Nat.add_lt_of_lt_sub' l.isLt⟩) m' = 0 := by
-    rw [hMm.act_eq_zero_of_right (by omega) _ (l := ⟨n + 1 - q, by omega⟩) (t := t)
-      (by rw [← ha'l]; exact congrArg a' (Fin.ext (by simp only [Fin.val_last]; omega))),
-      LinearMap.zero_apply]
-  have hin (p : Fin (i + 1)) (q : Fin (n + 3)) (hq : (q : ℕ) = n + 2) :
-      Mm.act (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
-        (fun l => a' ⟨l, by have := l.isLt; have := q.isLt; omega⟩) m = 0 := by
-    rw [hMm.act_eq_zero_of_right (by omega) _ (l := ⟨n + 1, by omega⟩) (t := t)
-      (by rw [← ha'l]; rfl), LinearMap.zero_apply]
-  rw [ungradedBimoduleComp_def, Finset.sum_eq_single (0 : Fin (i + 1)),
-    Finset.sum_eq_single (⟨n + 1, by omega⟩ : Fin (n + 3))]
-  · rw [Mm.act_congr (i := ((0 : Fin (i + 1)) : ℕ))
-        (j := n + 2 - ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ)) (i' := 0) (j' := 1) (by simp)
-        (by simp) (b' := b₀) (a' := fun _ => ιA t) (fun l => (Fin.cast (by simp) l).elim0)
-        (fun l => by rw [← ha'l]; congr 1; ext; simp; omega),
-      Mm.act_congr (i := i - ((0 : Fin (i + 1)) : ℕ))
-        (j := ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ)) (i' := i) (j' := n + 1) (by simp)
-        rfl (b' := b) (a' := a) (fun l => congrArg b (Fin.ext (zero_add _)))
-        (fun l => by rw [← ha'c]; exact congrArg a' (Fin.ext (by simp)))]
-  · intro q _ hq
-    have hq' : (q : ℕ) ≠ n + 1 := fun h => hq (Fin.ext h)
-    by_cases hql : (q : ℕ) = n + 2
-    · rw [hin 0 q hql, map_zero]
-    · exact hout 0 q hql (Or.inr hq') _
-  · simp
-  · intro p _ hp
-    have hp' : (p : ℕ) ≠ 0 := fun h => hp (Fin.ext h)
-    refine Finset.sum_eq_zero fun q _ => ?_
-    by_cases hql : (q : ℕ) = n + 2
-    · rw [hin p q hql, map_zero]
-    · exact hout p q hql (Or.inl hp') _
-  · simp
 
 /-- **The action of a unit on the output of an operation.** For a strictly unital bimodule over a
 ring of characteristic two, with `dA (ιA t) = 0`,
@@ -490,8 +465,10 @@ theorem IsStrictlyUnital.act_zero_one_act [CharP R 2] (hMm : Mm.IsStrictlyUnital
         (by rw [Fin.contractNth_apply_of_gt _ _ _ _ (by simpa using hl'), Fin.succ_last, ha'l]),
         LinearMap.zero_apply]
     · simp
-  rw [hMm.ungradedBimoduleComp_snoc (b₀ := b₀), hMm.stasheffDiff_left_eq_zero ha'l,
-    hMm.stasheffMul_left_eq_zero ha'l, hdiffR, hmulR, add_zero, add_zero, add_zero] at h
+  rw [hMm.ungradedBimoduleComp_snoc b a b₀ Fin.elim0 m,
+    hMm.act_eq_zero_of_right (by omega) _ ha'l, LinearMap.zero_apply, map_zero, add_zero,
+    hMm.stasheffDiff_left_eq_zero ha'l, hMm.stasheffMul_left_eq_zero ha'l, hdiffR, hmulR, add_zero,
+    add_zero, add_zero] at h
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
 
 end StrictUnit

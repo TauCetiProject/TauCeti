@@ -260,29 +260,27 @@ theorem typeAABoxAct_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital �
   rw [UngradedAInfinityBimodule.toRightModule_act] at hφz
   rw [UngradedAInfinityBimodule.toRightModule_act, typeAABoxAct_def,
     UngradedAInfinityBimodule.twistedLeftAct_def]
-  by_cases hfin : (Function.support fun n =>
-      ungradedBimoduleLeftFamily (Mm.matrix X).act n (fun _ => N.coeff) i).Finite
-  · rw [finsum_eq_sum _ hfin, _root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-      map_sum]
-    refine Finset.sum_congr rfl fun n _ => ?_
-    rw [ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act,
-      UngradedAInfinityBimodule.matrixAct_apply, map_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    split_ifs with hx
-    · cases n with
-      | zero =>
-        rw [Fin.last_zero] at hx
-        subst hx
-        rw [hMm.act_zero_one_act_zero (hι _), hφz]
-      | succ n =>
-        have h : N.coeff (x (Fin.last n).castSucc) (x (Fin.last n).succ) * ι (N.idem z) =
-            N.coeff (x (Fin.last n).castSucc) (x (Fin.last n).succ) := by
-          rw [Fin.succ_last, hx]
-          exact N.coeff_mul_idem _ z
-        rw [hMm.act_zero_one_act (hι _), h, Function.update_eq_self]
-    · exact map_zero _
-  · rw [finsum_of_infinite_support hfin, _root_.zero_apply, LinearMap.zero_apply,
-      Pi.zero_apply, map_zero]
+  refine finsum_induction
+    (f := fun n => ungradedBimoduleLeftFamily (Mm.matrix X).act n (fun _ => N.coeff) i)
+    (fun P => Mm.act 0 1 _ (fun _ => ι (N.idem z)) (P b φ z) = P b φ z) (by simp)
+    (fun P Q hP hQ => by simp only [_root_.add_apply, LinearMap.add_apply, Pi.add_apply,
+      map_add, hP, hQ]) fun n => ?_
+  rw [ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act,
+    UngradedAInfinityBimodule.matrixAct_apply, map_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  split_ifs with hx
+  · cases n with
+    | zero =>
+      rw [Fin.last_zero] at hx
+      subst hx
+      rw [hMm.act_zero_one_act_zero (hι _), hφz]
+    | succ n =>
+      have h : N.coeff (x (Fin.last n).castSucc) (x (Fin.last n).succ) * ι (N.idem z) =
+          N.coeff (x (Fin.last n).castSucc) (x (Fin.last n).succ) := by
+        rw [Fin.succ_last, hx]
+        exact N.coeff_mul_idem _ z
+      rw [hMm.act_zero_one_act (hι _), h, Function.update_eq_self]
+  · exact map_zero _
 
 variable (N) in
 /-- **The box tensor product over the idempotents of a type `AA` bimodule with a type `D`
@@ -332,11 +330,10 @@ theorem isStrictlyUnital_typeAABoxModule (hMm : Mm.IsStrictlyUnital ιB ι)
       hMm.act_eq_zero_of_left (by omega) a (l := Fin.rev l) (s := t) (by simp [hl])
     rw [ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act,
       Mm.matrixAct_apply_eq, h0, map_zero, _root_.zero_apply]
-  by_cases hfin : (Function.support fun k =>
-      ungradedBimoduleLeftFamily (Mm.matrix X).act k (fun _ => N.coeff) n).Finite
-  · rw [finsum_eq_sum _ hfin, _root_.sum_apply]
-    exact Finset.sum_eq_zero fun k _ => hzero k
-  · rw [finsum_of_infinite_support hfin, _root_.zero_apply]
+  exact finsum_induction
+    (f := fun k => ungradedBimoduleLeftFamily (Mm.matrix X).act k (fun _ => N.coeff) n)
+    (fun P => P (fun l => unop (c (Fin.rev l))) = 0) (_root_.zero_apply _)
+    (fun P Q hP hQ => by rw [_root_.add_apply, hP, hQ, add_zero]) hzero
 
 /-- **`M ⊗_I N` is strictly unital** for the idempotents of `B`, as elements of `Bᵐᵒᵖ`. -/
 theorem isStrictlyUnital_typeAABoxTensorModule [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB ι)
