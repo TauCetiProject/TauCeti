@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.ConstantSpeed
 public import TauCeti.Analysis.Contour.PwC1ImmersionOn
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.Arclength
 import TauCeti.Topology.MetricSpace.Arclength.Basic
 
@@ -22,7 +21,9 @@ vanishes there. If at each such `t` the unit tangent `‖γ'‖⁻¹ • γ'` ha
 immersion (`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`): it is continuous on the
 length interval (`ContinuousOn.continuousOn_naturalParameterization`), and on every nondegenerate
 closed piece off a finite set of breakpoints it is `C¹` with speed one
-(`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`).
+(`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`). The arclength is computed on the
+ordered interval `Set.Icc a b`, from `a`: for `b < a` the length interval is the point `0`, not a
+reparametrization of the curve run backwards.
 -/
 
 public section
@@ -35,7 +36,8 @@ namespace TauCeti.Contour
 piecewise `C¹` on `[a, b]`, with `deriv γ t = 0` for only finitely many `t ∈ [a, b]`, among them
 every point where `γ` is not differentiable. At each such `t` let the unit tangent `‖γ'‖⁻¹ • γ'`
 have a limit from the right if `t < b`, and from the left if `a < t`. Then its natural
-parameterization is a piecewise `C¹` immersion on the length interval. -/
+parameterization, the arclength being computed on `Set.Icc a b` from `a`, is a piecewise `C¹`
+immersion on the length interval; for `b < a` that interval is the point `0`. -/
 theorem _root_.TauCeti.IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization
     {γ : ℝ → ℂ} {a b : ℝ} (hγ : IsPiecewiseC1On γ a b)
     (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)

@@ -24,8 +24,8 @@ glues these bounds across the finitely many breakpoints.
   `[[a, b]]`.
 * `TauCeti.IsPiecewiseC1On.absolutelyContinuousOnInterval` — a piecewise `C¹` curve is absolutely
   continuous on `[[a, b]]`.
-* `TauCeti.IsPiecewiseC1On.boundedVariationOn_Icc` and `TauCeti.IsPiecewiseC1On.continuousOn_Icc` —
-  a piecewise `C¹` curve has bounded variation and is continuous on `Icc a b`.
+* `TauCeti.IsPiecewiseC1On.boundedVariationOn_Icc` — a piecewise `C¹` curve has bounded variation
+  on `Icc a b`.
 -/
 
 public section
@@ -84,10 +84,5 @@ theorem IsPiecewiseC1On.absolutelyContinuousOnInterval (hγ : IsPiecewiseC1On γ
 theorem IsPiecewiseC1On.boundedVariationOn_Icc (hγ : IsPiecewiseC1On γ a b) :
     BoundedVariationOn γ (Icc a b) :=
   hγ.absolutelyContinuousOnInterval.boundedVariationOn.mono Icc_subset_uIcc
-
-/-- A piecewise `C¹` curve is continuous on `Icc a b`. -/
-theorem IsPiecewiseC1On.continuousOn_Icc (hγ : IsPiecewiseC1On γ a b) :
-    ContinuousOn γ (Icc a b) :=
-  hγ.continuousOn.mono Icc_subset_uIcc
 
 end TauCeti

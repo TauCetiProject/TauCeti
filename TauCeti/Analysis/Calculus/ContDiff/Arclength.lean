@@ -42,8 +42,10 @@ and strictly increasing
 inverse `ψ` (`StrictMonoOn.continuousOn_invFunOn_Icc`), and `Γ = γ ∘ ψ` on
 `[θ c, θ d]` (`LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn`). The
 derivative of `Γ` there is the unit tangent read through `ψ`, extended to the ends by its limits
-(`ContDiffOn.continuousOn_extendIoo_unitTangent`). At a point where the derivative of `γ` is
-non-zero, it is non-zero on a closed interval around the point, which is such a piece.
+(`ContDiffOn.continuousOn_extendIoo_unitTangent`). For
+`LocallyBoundedVariationOn.hasDerivAt_naturalParameterization`, `t` is an interior point of `s` at
+which `γ` is `C¹` with non-zero derivative; then `γ` is `C¹` with non-zero derivative on a closed
+interval around `t` inside `s`, which is such a piece.
 -/
 
 public section
@@ -183,17 +185,13 @@ theorem _root_.LocallyBoundedVariationOn.contDiffOn_naturalParameterization
     have h := hγ.hasDerivWithinAt_naturalParameterization ha hcd hC hne hv hw
       (hsurj.mapsTo_invFunOn hσ)
     rwa [hsurj.rightInvOn_invFunOn hσ] at h
-  have hΓcont : ContinuousOn Γ (Icc (θ c) (θ d)) := fun σ hσ ↦ (hD σ hσ).continuousWithinAt
-  have hθlt : θ c < θ d := hθmono (left_mem_Icc.2 hlt.le) (right_mem_Icc.2 hlt.le) hlt
-  refine ⟨contDiffOn_Icc_of_continuous_jet (J := fun j ↦ if j = 0 then Γ else U ∘ ψ)
-    (fun _ _ ↦ by simp) (fun j hj ↦ ?_) (fun j hj x hx ↦ ?_), fun σ hσ ↦ ?_⟩
-  · interval_cases j
-    · simpa using hΓcont
-    · simpa using (hC.continuousOn_extendIoo_unitTangent le_rfl hne hv hw).comp hψcont
-        hsurj.mapsTo_invFunOn
-  · interval_cases j
-    simpa using (hD x (Ioo_subset_Icc_self hx)).hasDerivAt (Icc_mem_nhds hx.1 hx.2)
-  rw [(hD σ hσ).derivWithin (uniqueDiffOn_Icc hθlt σ hσ)]
+  have hu := uniqueDiffOn_Icc (hθmono (left_mem_Icc.2 hlt.le) (right_mem_Icc.2 hlt.le) hlt)
+  have hDw : EqOn (derivWithin Γ (Icc (θ c) (θ d))) (U ∘ ψ) (Icc (θ c) (θ d)) :=
+    fun σ hσ ↦ (hD σ hσ).derivWithin (hu σ hσ)
+  refine ⟨(contDiffOn_one_iff_derivWithin hu).2 ⟨fun σ hσ ↦ (hD σ hσ).differentiableWithinAt,
+    ((hC.continuousOn_extendIoo_unitTangent le_rfl hne hv hw).comp hψcont
+      hsurj.mapsTo_invFunOn).congr hDw⟩, fun σ hσ ↦ ?_⟩
+  rw [hDw hσ]
   exact norm_extendIoo_unitTangent hlt hne hv hw _
 
 end TauCeti

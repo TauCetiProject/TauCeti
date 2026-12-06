@@ -56,7 +56,9 @@ A continuous function with values in `Icc l u` near `a⁺` that tends neither to
 in small balls takes intermediate values at arbitrarily small radii unless it tends to `0` or `1`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
-neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`.
+neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
+`invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
+`StrictMonoOn.continuousOn_invFunOn_Icc`.
 
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`.

@@ -22,7 +22,8 @@ For curves injective on the interior of their parameter interval, cumulative var
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
 On its length interval, the factor is Mathlib's `naturalParameterization`, which is therefore
-continuous there (`ContinuousOn.continuousOn_naturalParameterization`). Where every point of a
+`1`-Lipschitz, hence continuous, there (`ContinuousOn.lipschitzOnWith_naturalParameterization`,
+`ContinuousOn.continuousOn_naturalParameterization`). Where every point of a
 set `T` is the cumulative variation of a point of `t ⊆ s`, the natural parameterization is, on `T`,
 the curve composed with `Function.invFunOn` of cumulative variation on `t`, which picks for each
 point of `T` a preimage in `t`; cumulative variation need not be injective on `t`
@@ -180,23 +181,35 @@ theorem eqOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))
   exact (hg ht).trans <| .symm <|
     hγ.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo (left_mem_Icc.2 hab) ht
 
-/-- The natural parameterization of a curve continuous on `[a, b]` is continuous on its length
+/-- The natural parameterization of a curve continuous on `[a, b]` is `1`-Lipschitz on its length
 interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the
 point `0`. -/
-theorem _root_.ContinuousOn.continuousOn_naturalParameterization
+theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization
     (hcont : ContinuousOn γ (Icc a b)) :
-    ContinuousOn (naturalParameterization γ (Icc a b) a)
+    LipschitzOnWith 1 (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
   by_cases h : BoundedVariationOn γ (Icc a b) ∧ a ≤ b
   · obtain ⟨g, hg, hfactor, -⟩ := h.1.exists_arclength_factorization hcont h.2
-    exact hg.continuousOn.congr (h.1.eqOn_naturalParameterization hcont h.2 hfactor).symm
+    have hgΓ := h.1.eqOn_naturalParameterization hcont h.2 hfactor
+    intro x hx y hy
+    rw [← hgΓ hx, ← hgΓ hy]
+    exact hg hx hy
   have hL : (eVariationOn γ (Icc a b)).toReal = 0 := by
     rcases not_and_or.1 h with hγ | hba
     · rw [BoundedVariationOn, not_ne_iff] at hγ
       rw [hγ, ENNReal.toReal_top]
     · rw [eVariationOn.subsingleton γ (by simp [Icc_eq_empty hba]), ENNReal.toReal_zero]
   rw [hL, Icc_self]
-  exact continuousOn_singleton _ _
+  intro x hx y hy
+  simp [mem_singleton_iff.1 hx, mem_singleton_iff.1 hy]
+
+/-- The natural parameterization of a curve continuous on `[a, b]` is continuous on its length
+interval, being `1`-Lipschitz there (`ContinuousOn.lipschitzOnWith_naturalParameterization`). -/
+theorem _root_.ContinuousOn.continuousOn_naturalParameterization
+    (hcont : ContinuousOn γ (Icc a b)) :
+    ContinuousOn (naturalParameterization γ (Icc a b) a)
+      (Icc 0 (eVariationOn γ (Icc a b)).toReal) :=
+  hcont.lipschitzOnWith_naturalParameterization.continuousOn
 
 /-- The natural parameterization of a continuous rectifiable curve traces, on its length
 interval, the same set as the curve on its parameter interval. -/

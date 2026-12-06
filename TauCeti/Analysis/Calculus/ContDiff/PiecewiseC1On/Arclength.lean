@@ -29,7 +29,9 @@ derivative within the piece has norm one
 parameterization composed with its cumulative variation on `[a, b]`
 (`LocallyBoundedVariationOn.naturalParameterization_variationOnFromTo`), a curve that stops, such as
 `t ↦ t³` at `0`, is thus a piecewise `C¹` curve with speed one composed with a monotone change of
-parameter.
+parameter. The arclength is computed on the ordered interval `Set.Icc a b`, from `a`: for `b < a`
+that interval is empty and the length interval is the point `0`, so the results then say nothing
+about the curve run backwards from `a` to `b`.
 
 The proof works on the pieces of `[a, b]` between consecutive breakpoints and zeros of `deriv γ`,
 on the image of each of which the natural parameterization is `C¹` with speed one
@@ -62,10 +64,11 @@ private theorem exists_tendsto_unitTangent {q q' e : ℝ} {l : Filter ℝ} (hqq'
 /-- **The arclength parametrization of a curve with limiting directions.** Let `γ` be piecewise
 `C¹` on `[a, b]`, with `deriv γ t = 0` for only finitely many `t ∈ [a, b]`, among them every point
 where `γ` is not differentiable. At each such `t` let the unit tangent `‖γ'‖⁻¹ • γ'` have a limit
-from the right if `t < b`, and from the left if `a < t`. Then its natural parameterization is
-piecewise `C¹` on the length interval `[0, L]`, with speed one: there is a finite set of breakpoints
-in `(0, L)` such that on every nondegenerate closed interval in `[0, L]` with no breakpoint inside,
-it is `C¹` and its derivative within the interval has norm one. -/
+from the right if `t < b`, and from the left if `a < t`. Then its natural parameterization, the
+arclength being computed on `Set.Icc a b` from `a`, is piecewise `C¹` on the length interval
+`[0, L]`, with speed one: there is a finite set of breakpoints in `(0, L)` such that on every
+nondegenerate closed interval in `[0, L]` with no breakpoint inside, it is `C¹` and its derivative
+within the interval has norm one. For `b < a` the length interval is the point `0`. -/
 theorem IsPiecewiseC1On.exists_breakpoints_naturalParameterization (hγ : IsPiecewiseC1On γ a b)
     (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
     (hright : ∀ t ∈ Ico a b, deriv γ t = 0 →
@@ -129,7 +132,8 @@ theorem IsPiecewiseC1On.exists_breakpoints_naturalParameterization (hγ : IsPiec
 
 /-- **The arclength parametrization of a curve with limiting directions is piecewise `C¹`.** Under
 the hypotheses of `IsPiecewiseC1On.exists_breakpoints_naturalParameterization`, the natural
-parameterization of `γ` is piecewise `C¹` on the length interval `[0, L]`. -/
+parameterization of `γ`, the arclength being computed on `Set.Icc a b` from `a`, is piecewise `C¹`
+on the length interval `[0, L]`; for `b < a` that interval is the point `0`. -/
 theorem IsPiecewiseC1On.isPiecewiseC1On_naturalParameterization (hγ : IsPiecewiseC1On γ a b)
     (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
     (hright : ∀ t ∈ Ico a b, deriv γ t = 0 →
