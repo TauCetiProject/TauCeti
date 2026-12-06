@@ -36,27 +36,27 @@ noncomputable def fiberStalkLength {X Y : Scheme} (f : X ⟶ Y)
   Module.length ((f.fiber y).presheaf.stalk x) ((f.fiber y).presheaf.stalk x)
 
 /-- The fibre stalk length is the length of the stalk as a module over itself. -/
-theorem fiberStalkLength_eq {X Y : Scheme} (f : X ⟶ Y) {y : Y} (x : f.fiber y) :
+theorem fiberStalkLength_def {X Y : Scheme} (f : X ⟶ Y) {y : Y} (x : f.fiber y) :
     f.fiberStalkLength x =
       Module.length ((f.fiber y).presheaf.stalk x) ((f.fiber y).presheaf.stalk x) := by
   rw [fiberStalkLength]
 
 end AlgebraicGeometry.Scheme.Hom
 
-namespace Ideal
-
 universe u
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-variable (p : Ideal R) [p.IsPrime]
+
+namespace AlgebraicGeometry.Spec
 
 /-- The affine fibre identification intertwines the projection to the source with the map
 induced by the right inclusion into the tensor product. -/
-theorem fiberToSpecResidueFieldIso_hom_left_comp_spec_map_includeRight :
-    (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩).hom.left ≫
+theorem fiberToSpecResidueFieldIso_hom_left_comp_map_includeRight (x : PrimeSpectrum R) :
+    (Spec.fiberToSpecResidueFieldIso R S x).hom.left ≫
       Spec.map (CommRingCat.ofHom
-        (Algebra.TensorProduct.includeRight (R := R) (A := p.ResidueField) (B := S)).toRingHom) =
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))).fiberι ⟨p, inferInstance⟩ := by
+        (Algebra.TensorProduct.includeRight (R := R) (A := x.asIdeal.ResidueField)
+          (B := S)).toRingHom) =
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))).fiberι x := by
   dsimp only [Spec.fiberToSpecResidueFieldIso, Arrow.isoMk']
   refine (congrArg (· ≫ _) (Arrow.isoMk_hom_left _ _ _)).trans ?_
   dsimp only [Iso.trans]
@@ -65,10 +65,25 @@ theorem fiberToSpecResidueFieldIso_hom_left_comp_spec_map_includeRight :
     PullbackCone.mk_π_app, Category.comp_id]
   exact pullbackSymmetry_hom_comp_snd _ _
 
+end AlgebraicGeometry.Spec
+
+namespace Ideal
+
+variable (p : Ideal R) [p.IsPrime]
+
 /-- The point of the scheme-theoretic fibre corresponding to a prime over `p`. -/
 noncomputable def primesOverFiberPoint (q : p.primesOver S) :
     (Spec.map (CommRingCat.ofHom (algebraMap R S))).fiber ⟨p, inferInstance⟩ :=
   (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩).inv.left (p.primesOverFiberPrime q)
+
+/-- The affine fibre identification sends the corresponding scheme point to the fibre prime. -/
+@[simp↓]
+theorem fiberToSpecResidueFieldIso_hom_left_primesOverFiberPoint (q : p.primesOver S) :
+    (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩).hom.left
+      (p.primesOverFiberPoint q) = p.primesOverFiberPrime q := by
+  rw [primesOverFiberPoint]
+  exact Scheme.inv_hom_apply
+    (Arrow.leftFunc.mapIso (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩)) _
 
 /-- The point of the scheme-theoretic fibre corresponding to a prime over `p` projects back
 to that prime in the source scheme. -/
@@ -76,19 +91,8 @@ to that prime in the source scheme. -/
 theorem fiberι_apply_primesOverFiberPoint (q : p.primesOver S) :
     (Spec.map (CommRingCat.ofHom (algebraMap R S))).fiberι (⟨p, inferInstance⟩ : PrimeSpectrum R)
       (p.primesOverFiberPoint q) = (⟨q.val, inferInstance⟩ : PrimeSpectrum S) := by
-  let E : (Spec.map (CommRingCat.ofHom (algebraMap R S))).fiber ⟨p, inferInstance⟩ ≅
-      Spec (.of (p.Fiber S)) :=
-    Arrow.leftFunc.mapIso (Spec.fiberToSpecResidueFieldIso R S ⟨p, inferInstance⟩)
-  have hEP : E.hom (p.primesOverFiberPoint q) = p.primesOverFiberPrime q := by
-    calc
-      _ = (E.inv ≫ E.hom) (p.primesOverFiberPrime q) := (Scheme.Hom.comp_apply _ _ _).symm
-      _ = _ := congrArg (fun (k : Spec (.of (p.Fiber S)) ⟶ _) => k (p.primesOverFiberPrime q))
-        E.inv_hom_id
-  rw [← p.fiberToSpecResidueFieldIso_hom_left_comp_spec_map_includeRight (S := S),
-    Scheme.Hom.comp_apply]
-  -- The left component is the image of the arrow isomorphism under `Arrow.leftFunc`.
-  change Spec.map _ (E.hom (p.primesOverFiberPoint q)) = _
-  rw [hEP]
+  rw [← Spec.fiberToSpecResidueFieldIso_hom_left_comp_map_includeRight (S := S),
+    Scheme.Hom.comp_apply, fiberToSpecResidueFieldIso_hom_left_primesOverFiberPoint]
   refine (Spec.map_apply
     (CommRingCat.ofHom (Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S).toRingHom)
     (p.primesOverFiberPrime q)).trans ?_
@@ -108,7 +112,7 @@ theorem primesOverFiberLength_eq_fiberStalkLength (q : p.primesOver S) :
     (isIso_iff_isIso_stalkMap _ |>.mp (inferInstance : IsIso E.inv)).2 P
   let e := (asIso (E.inv.stalkMap P) ≪≫
     Spec.stalkIso (.of (p.Fiber S)) P).commRingCatIsoToRingEquiv
-  exact (p.primesOverFiberLength_eq q).trans
-    (e.length_self_eq.symm.trans (Scheme.Hom.fiberStalkLength_eq _ _).symm)
+  exact (p.primesOverFiberLength_def q).trans
+    (e.length_self_eq.symm.trans (Scheme.Hom.fiberStalkLength_def _ _).symm)
 
 end Ideal

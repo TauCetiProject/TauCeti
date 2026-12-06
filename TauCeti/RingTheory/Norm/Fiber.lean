@@ -108,13 +108,6 @@ theorem isUnit_one_tmul_iff_forall_notMem (s : S) :
     obtain ⟨P, hP, hm⟩ := exists_max_ideal_of_mem_nonunits hs
     exact h (e.symm ⟨P, hP.isPrime⟩) ((hmem ⟨P, hP.isPrime⟩).mp hm)
 
-end Ideal
-
-namespace TauCeti.Algebra
-
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-variable (p : Ideal R) [p.IsPrime]
-
 /-- When the affine fibre is finite-dimensional, the norm of the image of an element in the
 fibre is the product of its residue-field norms weighted by the fibre lengths. -/
 theorem norm_fiber_tmul_eq_finprod_norm_pow_length
@@ -126,12 +119,14 @@ theorem norm_fiber_tmul_eq_finprod_norm_pow_length
   rw [TauCeti.Algebra.norm_eq_finprod_norm_residue_pow_length,
     ← finprod_comp_equiv (PrimeSpectrum.primesOverOrderIsoFiber R S p).toEquiv]
   refine finprod_congr fun q => ?_
+  have hprime : (PrimeSpectrum.primesOverOrderIsoFiber R S p).toEquiv q =
+      p.primesOverFiberPrime q := (p.primesOverFiberPrime_def q).symm
+  rw [hprime, primesOverFiberLength_def]
   have h := @Algebra.norm_eq_of_algEquiv p.ResidueField q.val.ResidueField
     (p.primesOverFiberPrime q).asIdeal.ResidueField _ _ (p.primesOverResidueAlgebra q) _
     (IsLocalRing.ResidueField.algebra _) (p.primesOverResidueFieldFiberEquiv q)
     (algebraMap S q.val.ResidueField s)
   rw [p.primesOverResidueFieldFiberEquiv_apply_algebraMap q s] at h
-  rw [Ideal.primesOverFiberLength_eq]
   exact congrArg (· ^ (Module.length (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
     (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)).toNat) h
 
@@ -143,14 +138,14 @@ theorem algebraMap_norm_eq_finprod_norm_pow_length [Module.Free R S]
       ∏ᶠ q : p.primesOver S,
         @Algebra.norm p.ResidueField q.val.ResidueField _ _ (p.primesOverResidueAlgebra q)
           (algebraMap S q.val.ResidueField s) ^ (p.primesOverFiberLength q).toNat := by
-  rw [← Algebra.norm_baseChange_tmul, norm_fiber_tmul_eq_finprod_norm_pow_length]
+  rw [← TauCeti.Algebra.norm_baseChange_tmul, norm_fiber_tmul_eq_finprod_norm_pow_length]
 
 /-- The base-ring norm is nonzero at the base prime exactly when the element is nonzero
 at every point of the fibre. -/
 theorem algebraMap_norm_ne_zero_iff_forall_notMem [Module.Free R S] [Module.Finite R S]
     (s : S) :
     algebraMap R p.ResidueField (Algebra.norm R s) ≠ 0 ↔ ∀ q : p.primesOver S, s ∉ q.val := by
-  rw [← Algebra.norm_baseChange_tmul, ← isUnit_iff_ne_zero, Algebra.isUnit_norm_iff,
+  rw [← TauCeti.Algebra.norm_baseChange_tmul, ← isUnit_iff_ne_zero, Algebra.isUnit_norm_iff,
     p.isUnit_one_tmul_iff_forall_notMem]
 
-end TauCeti.Algebra
+end Ideal

@@ -141,9 +141,12 @@ section PrimesOver
 variable (p : Ideal R) [p.IsPrime]
 
 /-- The prime of the affine fibre algebra corresponding to a prime over the base point. -/
-@[expose]
 noncomputable def primesOverFiberPrime (q : p.primesOver B) : PrimeSpectrum (p.Fiber B) :=
   PrimeSpectrum.primesOverOrderIsoFiber R B p q
+
+/-- The fibre prime is the image under the order isomorphism for primes over `p`. -/
+theorem primesOverFiberPrime_def (q : p.primesOver B) :
+    p.primesOverFiberPrime q = PrimeSpectrum.primesOverOrderIsoFiber R B p q := (rfl)
 
 /-- The corresponding prime of the fibre contracts to the original prime in the source. -/
 theorem comap_includeRight_primesOverFiberPrime (q : p.primesOver B) :

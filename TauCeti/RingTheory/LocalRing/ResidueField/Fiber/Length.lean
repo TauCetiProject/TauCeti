@@ -31,7 +31,7 @@ noncomputable def primesOverFiberLength (q : p.primesOver S) : ℕ∞ :=
     (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
 
 /-- The affine fibre length is the length of the corresponding localization. -/
-theorem primesOverFiberLength_eq (q : p.primesOver S) :
+theorem primesOverFiberLength_def (q : p.primesOver S) :
     p.primesOverFiberLength q =
       Module.length (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)
       (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal) := by
@@ -41,7 +41,7 @@ theorem primesOverFiberLength_eq (q : p.primesOver S) :
 theorem primesOverFiberLength_ne_top (q : p.primesOver S)
     [IsArtinianRing (Localization.AtPrime (p.primesOverFiberPrime q).asIdeal)] :
     p.primesOverFiberLength q ≠ ⊤ := by
-  rw [primesOverFiberLength_eq]
+  rw [primesOverFiberLength_def]
   exact Module.length_ne_top
 
 /-- All local lengths in an Artinian affine fibre are finite. -/
@@ -54,7 +54,7 @@ theorem primesOverFiberLength_ne_top_of_isArtinianRing [IsArtinianRing (p.Fiber 
 
 /-- The local length is positive at each prime in the fibre, independently of finiteness. -/
 theorem primesOverFiberLength_pos (q : p.primesOver S) : 0 < p.primesOverFiberLength q := by
-  rw [primesOverFiberLength_eq]
+  rw [primesOverFiberLength_def]
   exact Module.length_pos
 
 end Ideal
