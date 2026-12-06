@@ -225,7 +225,7 @@ private theorem convexOn_lineInf_and_lineInf_add_smul {h : E → ℝ} (hh : Conv
     simp
   have hconv : Convex ℝ {r : E × ℝ | ⨅ t : ℝ, ((h (r.1 + t • e) - c * t : ℝ) : EReal) ≤ r.2} :=
     convex_epigraph_iInf_prod (h := fun r : ℝ × E => ((h (r.2 + r.1 • e) - c * r.1 : ℝ) : EReal))
-      (by simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hF)
+      hF.convex_epigraph_coe
   have hbot (y : E) : ⨅ t : ℝ, ((h (y + t • e) - c * t : ℝ) : EReal) ≠ ⊥ :=
     ne_bot_of_le_ne_bot (EReal.coe_ne_bot (h x + min ⟪y - x, p⟫ ⟪y - x, q⟫))
       (le_iInf fun t => EReal.coe_le_coe_iff.2 (by
@@ -376,8 +376,7 @@ theorem exists_convexOn_forall_not_differentiableAt_iff {A : Set E} :
       ∃ 𝒮 : Set (Set E), 𝒮.Countable ∧ (∀ S ∈ 𝒮, IsCMinusCHypersurface S) ∧ A ⊆ ⋃₀ 𝒮 := by
   refine ⟨fun ⟨u, hu, hA⟩ => ?_, fun ⟨𝒮, h𝒮, hS, hA⟩ => ?_⟩
   · -- By Rockafellar's criterion, `u` has two subgradients wherever it is not differentiable.
-    have hf : Convex ℝ {r : E × ℝ | (u r.1 : EReal) ≤ r.2} := by
-      simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
+    have hf : Convex ℝ {r : E × ℝ | (u r.1 : EReal) ≤ r.2} := hu.convex_epigraph_coe
     obtain ⟨𝒮, h𝒮, hS, hcover⟩ :=
       exists_countable_isCMinusCHypersurface_cover_not_subsingleton_subdifferential
         (f := fun x => (u x : EReal)) hf

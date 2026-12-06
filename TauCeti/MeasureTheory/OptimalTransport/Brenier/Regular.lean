@@ -177,7 +177,7 @@ theorem IsTransportRegular.ae_eventually_ne_top_and_differentiableAt_toReal
 theorem IsTransportRegular.ae_differentiableAt (hμ : IsTransportRegular μ) {u : E → ℝ}
     (hu : ConvexOn ℝ univ u) : ∀ᵐ x ∂μ, DifferentiableAt ℝ u x := by
   filter_upwards [hμ.ae_eventually_ne_top_and_differentiableAt_toReal (f := fun x => (u x : EReal))
-    (by simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu)
+    hu.convex_epigraph_coe
     fun _ => EReal.coe_ne_bot _] with x hx
   simpa only [EReal.toReal_coe] using (hx (EReal.coe_ne_top _)).2
 
