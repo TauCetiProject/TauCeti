@@ -51,6 +51,11 @@ product `truncationCutoff (n + c) * e` is integrable
 
 ## Main results
 
+* `TauCeti.Floer.truncationCutoffFactor_eq_one_of_le`,
+  `TauCeti.Floer.truncationCutoffFactor_eq_zero_of_le`: evaluate a single factor on either
+  side of its transition interval. On the strict sides it is locally constant away from the
+  end center (`TauCeti.Floer.truncationCutoffFactor_eventuallyEq_one`,
+  `TauCeti.Floer.truncationCutoffFactor_eventuallyEq_zero`).
 * `TauCeti.Floer.hasCompactSupport_truncationCutoff`, `TauCeti.Floer.contDiff_truncationCutoff`,
   `TauCeti.Floer.mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff`,
   `TauCeti.Floer.truncationCutoff_mem_Icc`,
@@ -83,8 +88,40 @@ namespace TauCeti.Floer
 
 /-- The cutoff `1 - β(±s_r - R)` along the end `r`, in real coordinates: it is `1` where the signed
 longitudinal coordinate `±s_r` is at most `R` and `0` where it is at least `R + 1`. -/
-@[expose] noncomputable def truncationCutoffFactor (r : Puncture) (R : ℝ) (z : ℝ × ℝ) : ℝ :=
+noncomputable def truncationCutoffFactor (r : Puncture) (R : ℝ) (z : ℝ × ℝ) : ℝ :=
   1 - smoothTransition ((positiveEndCoord r z).1 - R)
+
+/-- Evaluate the truncation factor at the signed longitudinal coordinate of an end. -/
+theorem truncationCutoffFactor_apply (r : Puncture) (R : ℝ) (z : ℝ × ℝ) :
+    truncationCutoffFactor r R z = 1 - smoothTransition ((positiveEndCoord r z).1 - R) := (rfl)
+
+/-- The factor is one up to height `R`, including the boundary. -/
+theorem truncationCutoffFactor_eq_one_of_le {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
+    (h : (positiveEndCoord r z).1 ≤ R) : truncationCutoffFactor r R z = 1 := by
+  rw [truncationCutoffFactor_apply, smoothTransition.zero_of_nonpos (sub_nonpos.2 h), sub_zero]
+
+/-- The factor is zero from height `R + 1` onward, including the boundary. -/
+theorem truncationCutoffFactor_eq_zero_of_le {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
+    (h : R + 1 ≤ (positiveEndCoord r z).1) : truncationCutoffFactor r R z = 0 := by
+  rw [truncationCutoffFactor_apply, smoothTransition.one_of_one_le (by linarith), sub_self]
+
+/-- Near a point at which `±s_r < R`, the cutoff is `1`. -/
+theorem truncationCutoffFactor_eventuallyEq_one {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter)
+    (h : (positiveEndCoord r z).1 < R) :
+    truncationCutoffFactor r R =ᶠ[𝓝 z] fun _ ↦ 1 := by
+  filter_upwards [(contDiffAt_fst_positiveEndCoord r hz (n := 0)).continuousAt.eventually
+    (gt_mem_nhds h)] with z' hz'
+  exact truncationCutoffFactor_eq_one_of_le hz'.le
+
+/-- Near a point at which `±s_r > R + 1`, the cutoff is `0`. -/
+theorem truncationCutoffFactor_eventuallyEq_zero {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter)
+    (h : R + 1 < (positiveEndCoord r z).1) :
+    truncationCutoffFactor r R =ᶠ[𝓝 z] fun _ ↦ 0 := by
+  filter_upwards [(contDiffAt_fst_positiveEndCoord r hz (n := 0)).continuousAt.eventually
+    (lt_mem_nhds h)] with z' hz'
+  exact truncationCutoffFactor_eq_zero_of_le hz'.le
 
 /-- The single-end cutoff is smooth away from the center of the end. -/
 theorem contDiffAt_truncationCutoffFactor {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
@@ -117,8 +154,7 @@ theorem truncationCutoff_eq_one_of_forall_le {T : ℝ} {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) (hT : ∀ q, (positiveEndCoord q z).1 ≤ T) :
     truncationCutoff T z = 1 := by
   rw [truncationCutoff_eq_prod hz]
-  exact Finset.prod_eq_one fun q _ ↦ by
-    rw [truncationCutoffFactor, smoothTransition.zero_of_nonpos (sub_nonpos.2 (hT q)), sub_zero]
+  exact Finset.prod_eq_one fun q _ ↦ truncationCutoffFactor_eq_one_of_le (hT q)
 
 /-- The cutoff at height `T` vanishes off the compact truncation `S_{T + 1}`. -/
 theorem truncationCutoff_eq_zero_of_notMem {T : ℝ} {z : ℝ × ℝ}
@@ -131,8 +167,7 @@ theorem truncationCutoff_eq_zero_of_notMem {T : ℝ} {z : ℝ × ℝ}
       by_contra! h'
       exact hz (mem_preimage_truncation_iff.2
         ⟨mem_thricePuncturedSphereReal_iff.2 (not_or.1 h), h'⟩)
-    refine Finset.prod_eq_zero (Finset.mem_univ q) ?_
-    rw [truncationCutoffFactor, smoothTransition.one_of_one_le (by linarith), sub_self]
+    exact Finset.prod_eq_zero (Finset.mem_univ q) (truncationCutoffFactor_eq_zero_of_le hq.le)
 
 /-- The cutoff vanishes near the punctures `0` and `1`. -/
 private theorem truncationCutoff_eventuallyEq_zero (T : ℝ) {z : ℝ × ℝ}
@@ -194,10 +229,10 @@ theorem truncationCutoff_endChart {T : ℝ} (hT : 0 ≤ T) {q : Puncture} {ζ : 
     (hζ : 0 ≤ q.endSign * ζ.1) :
     truncationCutoff T (endChart q ζ) = 1 - smoothTransition (q.endSign * ζ.1 - T) := by
   rw [truncationCutoff_eq_prod (endChart_mem_thricePuncturedSphereReal hζ), Finset.prod_eq_single q]
-  · rw [truncationCutoffFactor, fst_positiveEndCoord_endChart]
+  · rw [truncationCutoffFactor_apply, fst_positiveEndCoord_endChart]
   · intro r _ hr
-    rw [truncationCutoffFactor, smoothTransition.zero_of_nonpos
-      (sub_nonpos.2 ((fst_positiveEndCoord_endChart_nonpos_of_ne hr hζ).trans hT)), sub_zero]
+    exact truncationCutoffFactor_eq_one_of_le
+      ((fst_positiveEndCoord_endChart_nonpos_of_ne hr hζ).trans hT)
   · simp
 
 /-- The cutoff increases with the height. -/

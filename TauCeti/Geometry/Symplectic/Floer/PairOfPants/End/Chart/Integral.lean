@@ -12,9 +12,12 @@ import Mathlib.MeasureTheory.Integral.Prod
 /-!
 # Integrals along cylindrical end charts
 
-The positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`) of the end `q` of the pair of
-pants `S = ℂ ∖ {0, 1}` is injective on the band `ℝ × [0, 1)` with positive Jacobian determinant.
-This file records the facts used to move integral estimates from the half-cylinder to `S`.
+On the pair of pants `S = ℂ ∖ {0, 1}`, the signed end chart `endChart q` maps its fundamental
+half-strip `endStrip q` to a measurable set. Change of variables on that strip expresses a plane
+integral as an iterated integral in the angular and longitudinal coordinates. The positive end chart
+`TauCeti.Floer.positiveEndChart` is injective on bands of angular width one and has positive
+Jacobian determinant. Its change of variables transfers integral estimates from a finite band to
+the plane.
 
 ## Main results
 
@@ -22,7 +25,6 @@ This file records the facts used to move integral estimates from the half-cylind
   half-strip to a measurable subset of the plane.
 * `TauCeti.Floer.integral_image_endChart_eq_of_aeEq`: change of variables and angular integration
   on a single end strip, with almost-everywhere hypotheses.
-
 * `TauCeti.Floer.injOn_positiveEndChart_add`: the positive end chart translated along the end is
   injective on every band `ℝ × [t₀, t₀ + 1)` of angular width one.
 * `TauCeti.Floer.setIntegral_det_mul_comp_positiveEndChart_le_integral`: changing variables along

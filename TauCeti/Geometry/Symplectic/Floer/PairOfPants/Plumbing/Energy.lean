@@ -511,32 +511,15 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### Cutting a map off along an end -/
 
-/-- Near a point at which `±s_r < R`, the cutoff is `1`. -/
-private theorem truncationCutoffFactor_eventuallyEq_one {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter)
-    (h : (positiveEndCoord r z).1 < R) :
-    truncationCutoffFactor r R =ᶠ[𝓝 z] fun _ ↦ 1 := by
-  filter_upwards [(contDiffAt_fst_positiveEndCoord r hz (n := 0)).continuousAt.eventually
-    (gt_mem_nhds h)] with z' hz'
-  rw [truncationCutoffFactor, smoothTransition.zero_of_nonpos (by linarith), sub_zero]
-
-/-- Near a point at which `±s_r > R + 1`, the cutoff is `0`. -/
-private theorem truncationCutoffFactor_eventuallyEq_zero {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter)
-    (h : R + 1 < (positiveEndCoord r z).1) :
-    truncationCutoffFactor r R =ᶠ[𝓝 z] fun _ ↦ 0 := by
-  filter_upwards [(contDiffAt_fst_positiveEndCoord r hz (n := 0)).continuousAt.eventually
-    (lt_mem_nhds h)] with z' hz'
-  rw [truncationCutoffFactor, smoothTransition.one_of_one_le (by linarith), sub_self]
-
 /-- The cutoffs at height `L/2 + 1` are `1` on the boundary circles `±s = L/2` of the ends. -/
 private theorem truncationCutoffFactor_cylindricalEndLift (hL : 0 < L) (r r' : Puncture) (t : ℝ) :
     truncationCutoffFactor r' (L / 2 + 1) (Complex.equivRealProdCLM
       (r.cylindricalEndLift (↑(r.endSign * (L / 2)) + ↑t * Complex.I))) = 1 := by
   have h := (mem_truncation.1
     (cylindricalEndLift_mem_truncation r (R := L / 2) (by linarith) t)).2.2 r'
-  rw [truncationCutoffFactor, fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply,
-    smoothTransition.zero_of_nonpos (by linarith), sub_zero]
+  apply truncationCutoffFactor_eq_one_of_le
+  rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply]
+  linarith
 
 /-! ### The receiving and inserted pieces of a map -/
 

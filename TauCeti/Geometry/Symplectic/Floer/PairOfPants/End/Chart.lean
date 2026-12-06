@@ -67,14 +67,17 @@ The sign-normalized charts and their Hamiltonians are developed in
   and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
   preserves its longitudinal coordinate, and has nonpositive height in each other end.
 * `TauCeti.Floer.injOn_endChart_univ_prod_Ico` and `TauCeti.Floer.det_fderiv_endChart`: the chart
-  is injective on bands of angular width one, with positive Jacobian `4π² |φ_q - c_q|²`.
+  is injective on bands of angular width one and has Jacobian `4π² |φ_q - c_q|²`.
 * `TauCeti.Floer.pairwise_disjoint_image_endChart` and `TauCeti.Floer.mem_image_endChart`:
   the three strip images are disjoint and cover the part of `S` beyond signed height `1/2`.
 * `TauCeti.Floer.preimage_truncation_inter_eq_image_endChart` identifies the part of the end
   between heights `c` and `R` with the image of the corresponding cylindrical band.
-* `TauCeti.Floer.perturbationPullback_endChart`: a cylindrical perturbation `H_q(t) dt` pulls
-  back to zero on the longitudinal direction and to `H_q(t)` on the angular direction.
-
+* `TauCeti.Floer.perturbationPullback_endChart`: the standard perturbation pulls back to
+  `TauCeti.Floer.pairOfPantsEndComponent`. Where the datum is `H_q(t) dt`, its pullback sends
+  the longitudinal direction to zero
+  (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineReal_of_le`)
+  and the angular direction to `H_q(t)` for periodic `H_q`
+  (`TauCeti.Floer.perturbationPullback_endChart_stdComplexLineImag_of_le`).
 * `TauCeti.Floer.contDiffAt_comp_positiveEndCoord`: a `Cⁿ` function on the cylinder of period one
   in `t`, read in the positive end coordinates, is `Cⁿ` away from the center of the end.
 * `TauCeti.Floer.contDiffAt_fst_positiveEndCoord`,
@@ -546,31 +549,6 @@ theorem endChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ × ℝ}
   rw [Complex.equivRealProdCLM_symm_apply_re, h0, endRadius_zero] at hd
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> rw [h] at hd <;> cases q <;> norm_num at hd
 
-/-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
-other end `r ≠ q` is nonpositive. -/
-theorem fst_positiveEndCoord_endChart_nonpos_of_ne {q r : Puncture} (hr : r ≠ q)
-    {ζ : ℝ × ℝ} (hζ : 0 ≤ q.endSign * ζ.1) : (positiveEndCoord r (endChart q ζ)).1 ≤ 0 := by
-  have hzS : endChart q ζ ∈ thricePuncturedSphereReal := endChart_mem_thricePuncturedSphereReal hζ
-  have h1 : ContinuousAt (fun ε : ℝ ↦ endChart q (ζ.1 + q.endSign * ε, ζ.2)) 0 :=
-    (contDiff_endChart q 1).continuous.continuousAt.comp
-      ((continuousAt_const.add (continuousAt_const.mul continuousAt_id)).prodMk continuousAt_const)
-  have h0 : ContinuousAt (fun z' ↦ (positiveEndCoord r z').1)
-      (endChart q (ζ.1 + q.endSign * 0, ζ.2)) := by
-    simpa using (contDiffAt_fst_positiveEndCoord_of_mem r hzS (n := 0)).continuousAt
-  have hcont : ContinuousAt (fun ε : ℝ ↦ (positiveEndCoord r
-      (endChart q (ζ.1 + q.endSign * ε, ζ.2))).1) 0 :=
-    ContinuousAt.comp (g := fun z' ↦ (positiveEndCoord r z').1)
-      (f := fun ε : ℝ ↦ endChart q (ζ.1 + q.endSign * ε, ζ.2)) h0 h1
-  have hlim : Tendsto (fun ε : ℝ ↦ (positiveEndCoord r
-      (endChart q (ζ.1 + q.endSign * ε, ζ.2))).1) (𝓝[>] 0)
-      (𝓝 (positiveEndCoord r (endChart q ζ)).1) := by
-    simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
-  exact le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦
-    fst_positiveEndCoord_nonpos_of_ne (Ne.symm hr) (by
-      rw [fst_positiveEndCoord_endChart]
-      have hsq : q.endSign * q.endSign = 1 := q.endSign_mul_self
-      nlinarith))
-
 /-- The part `±s > 1/2`, `t ∈ [-1/2, 1/2)` of the end `q` in its cylinder coordinates. It
 contains the support of the curvature of the end, and the end lift is injective on it. -/
 noncomputable def endStrip (q : Puncture) : Set (ℝ × ℝ) :=
@@ -623,6 +601,31 @@ theorem contDiff_endChart (q : Puncture) (n : WithTop ℕ∞) : ContDiff ℝ n (
   exact Complex.equivRealProdCLM.contDiff.comp
     (((q.contDiff_cylindricalEndLift n).restrict_scalars ℝ).comp
       Complex.equivRealProdCLM.symm.contDiff)
+
+/-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
+other end `r ≠ q` is nonpositive. -/
+theorem fst_positiveEndCoord_endChart_nonpos_of_ne {q r : Puncture} (hr : r ≠ q)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ q.endSign * ζ.1) : (positiveEndCoord r (endChart q ζ)).1 ≤ 0 := by
+  have hzS : endChart q ζ ∈ thricePuncturedSphereReal := endChart_mem_thricePuncturedSphereReal hζ
+  have h1 : ContinuousAt (fun ε : ℝ ↦ endChart q (ζ.1 + q.endSign * ε, ζ.2)) 0 :=
+    (contDiff_endChart q 1).continuous.continuousAt.comp
+      ((continuousAt_const.add (continuousAt_const.mul continuousAt_id)).prodMk continuousAt_const)
+  have h0 : ContinuousAt (fun z' ↦ (positiveEndCoord r z').1)
+      (endChart q (ζ.1 + q.endSign * 0, ζ.2)) := by
+    simpa using (contDiffAt_fst_positiveEndCoord_of_mem r hzS (n := 0)).continuousAt
+  have hcont : ContinuousAt (fun ε : ℝ ↦ (positiveEndCoord r
+      (endChart q (ζ.1 + q.endSign * ε, ζ.2))).1) 0 :=
+    ContinuousAt.comp (g := fun z' ↦ (positiveEndCoord r z').1)
+      (f := fun ε : ℝ ↦ endChart q (ζ.1 + q.endSign * ε, ζ.2)) h0 h1
+  have hlim : Tendsto (fun ε : ℝ ↦ (positiveEndCoord r
+      (endChart q (ζ.1 + q.endSign * ε, ζ.2))).1) (𝓝[>] 0)
+      (𝓝 (positiveEndCoord r (endChart q ζ)).1) := by
+    simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
+  exact le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦
+    fst_positiveEndCoord_nonpos_of_ne (Ne.symm hr) (by
+      rw [fst_positiveEndCoord_endChart]
+      have hsq : q.endSign * q.endSign = 1 := q.endSign_mul_self
+      nlinarith))
 
 /-- **Perturbation data in end coordinates.** Let `K` be a perturbation one-form on `ℂ`, with
 `ds` and `dt` components `K(z)(1)` and `K(z)(i)` in the global coordinate `z = s + i t`. Its
