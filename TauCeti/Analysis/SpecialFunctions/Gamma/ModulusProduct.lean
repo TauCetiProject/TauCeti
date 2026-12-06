@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Topology.Algebra.InfiniteSum.Field
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.BalancedProduct
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
 
 /-!
 # The modulus of `Γ` on vertical lines
@@ -56,19 +56,10 @@ namespace TauCeti
 
 open Complex
 
-/-- Gauss's sequence for the Gamma function commutes with complex conjugation. -/
-@[simp] theorem _root_.Complex.GammaSeq_conj (z : ℂ) (n : ℕ) :
-    GammaSeq (conj z) n = conj (GammaSeq z n) := by
-  unfold GammaSeq
-  rw [← ofReal_natCast n, ofReal_cpow_conj (Nat.cast_nonneg n)]
-  simp
-
 private theorem balanced_modulus_sum (x y : ℝ) :
     ∑ i : Fin 2, ![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i =
       ∑ _ : Fin 2, (x : ℂ) := by
-  rw [Fin.sum_univ_two, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_zero]
-  ring
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, add_add_sub_cancel]
 
 private theorem balanced_modulus_factor {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ))
     (y : ℝ) (k : ℕ) :
@@ -78,8 +69,8 @@ private theorem balanced_modulus_factor {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n :
   have hconj : conj ((x : ℂ) + y * I + k) = (x : ℂ) - y * I + k := by simp [sub_eq_add_neg]
   have hnorm : ‖(x : ℂ) + y * I + k‖ ^ 2 = (x + k) ^ 2 + y ^ 2 := by
     rw [add_right_comm, ← ofReal_natCast, ← ofReal_add, Complex.sq_norm, normSq_add_mul_I]
-  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [div_mul_div_comm, ← hconj, mul_conj, normSq_eq_norm_sq, hnorm]
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, div_mul_div_comm,
+    ← hconj, mul_conj, normSq_eq_norm_sq, hnorm]
   push_cast
   have : (x : ℂ) + k ≠ 0 := by exact_mod_cast hxk
   field_simp
@@ -120,10 +111,9 @@ theorem hasProd_Gamma_norm_quotient {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ
   have hval : ‖(∏ _ : Fin 2, Gamma (x : ℂ)) *
       (∏ i : Fin 2, Gamma (![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i))⁻¹‖ =
       Real.Gamma x ^ 2 / ‖Gamma ((x : ℂ) + y * I)‖ ^ 2 := by
-    simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [norm_mul, norm_inv, norm_mul, norm_mul, hpair, ← pow_two, ← pow_two]
-    rw [Gamma_ofReal, norm_real, Real.norm_eq_abs, sq_abs]
-    rw [← div_eq_mul_inv]
+    simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Gamma_ofReal,
+      ← pow_two, ← div_eq_mul_inv, norm_div, norm_mul, norm_pow, hpair, norm_real,
+      Real.norm_eq_abs, sq_abs]
   have hnorm (k : ℕ) : ‖∏ i : Fin 2,
       (![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i + k) / (x + k)‖ =
       1 + y ^ 2 / (x + k) ^ 2 := by
