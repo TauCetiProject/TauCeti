@@ -324,12 +324,8 @@ theorem hasSum_log_aeval_charpolyRev {K : Type*} [CommRing K] [Algebra K S] {n :
   set A := a • B.map (algebraMap K S)
   have hA (i j : n) : IsTopologicallyNilpotent (A i j) := by
     simpa [A] using ha.mul_right (algebraMap K S (B i j))
-  rw [aeval_def, eval₂_eq_eval_map, ← Matrix.charpolyRev_map,
-    Matrix.eval_charpolyRev_eq_det_one_sub_smul]
-  refine (Matrix.hasSum_log_det_one_sub hA).congr_fun fun k ↦ ?_
-  have htr : (A ^ (k + 1)).trace = (B ^ (k + 1)).trace • a ^ (k + 1) := by
-    rw [_root_.smul_pow, Matrix.trace_smul, ← RingHom.map_trace_pow, smul_eq_mul,
-      Algebra.smul_def, mul_comm]
-  rw [htr]
+  rw [Matrix.aeval_charpolyRev_eq_det_one_sub_smul]
+  exact (Matrix.hasSum_log_det_one_sub hA).congr_fun fun k ↦ by
+    rw [Matrix.trace_smul_map_algebraMap_pow]
 
 end IsTopologicallyNilpotent

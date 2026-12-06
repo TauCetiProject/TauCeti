@@ -88,13 +88,20 @@ theorem exp_tsum_trace_mul_det_one_sub {A : Matrix n n (nonnegSubring K N)}
   have hA' (i j : n) := isTopologicallyNilpotent_of_mem_posIdeal' (hA i j)
   have hsum : Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℚ)⁻¹ • (A ^ (k + 1)).trace := by
     simpa using (Matrix.hasSum_log_det_one_sub hA').neg.summable
-  -- Push the identity in the nonnegative subring forward to the Novikov series along the
-  -- inclusion, whose underlying function `Subring.coe_subtype` identifies with the coercion.
-  have h := congrArg (nonnegSubring K N).subtype (Matrix.exp_tsum_trace_mul_det_one_sub hA')
-  rw [_root_.map_mul, _root_.map_one, RingHom.map_det_one_sub, Subring.coe_subtype,
-    coe_exp_nonnegSubring, ← Subring.coe_subtype,
-    hsum.map_tsum (nonnegSubring K N).subtype continuous_subtypeVal] at h
-  simpa only [map_rat_smul, RingHom.map_trace_pow, Subring.coe_subtype] using h
+  -- The inclusion into the Novikov series, whose underlying function is the coercion
+  -- (`Subring.coe_subtype`), commutes with the series of traces and with `det (1 - A)`.
+  have htsum : ((∑' k : ℕ, ((k + 1 : ℕ) : ℚ)⁻¹ • (A ^ (k + 1)).trace : nonnegSubring K N) :
+      NovikovSeries K H N) = ∑' k : ℕ, ((k + 1 : ℕ) : ℚ)⁻¹ •
+        ((A.map ((↑) : nonnegSubring K N → NovikovSeries K H N)) ^ (k + 1)).trace := by
+    simpa only [map_rat_smul, RingHom.map_trace_pow, Subring.coe_subtype] using
+      hsum.map_tsum (nonnegSubring K N).subtype continuous_subtypeVal
+  have hdet : (((1 - A).det : nonnegSubring K N) : NovikovSeries K H N) =
+      (1 - A.map ((↑) : nonnegSubring K N → NovikovSeries K H N)).det := by
+    simpa only [Subring.coe_subtype] using RingHom.map_det_one_sub (nonnegSubring K N).subtype A
+  -- Push the identity in the nonnegative subring forward to the Novikov series.
+  have h := congrArg ((↑) : nonnegSubring K N → NovikovSeries K H N)
+    (Matrix.exp_tsum_trace_mul_det_one_sub hA')
+  rwa [Subring.coe_mul, coe_exp_nonnegSubring, htsum, hdet, Subring.coe_one] at h
 
 /-- **The trace/determinant identity.** For a square matrix `A` over a commutative `ℚ`-algebra
 `K` and a series `a` of the positive ideal, `exp (∑ₖ tr (Aᵏ⁺¹) aᵏ⁺¹ / (k + 1))` is the
@@ -112,13 +119,7 @@ theorem exp_tsum_trace_mul_aeval_charpolyRev {a : nonnegSubring K N} (ha : a ∈
         (a : NovikovSeries K H N) • A.map (algebraMap K (NovikovSeries K H N)) := by
     ext i j
     simp
-  have htr (k : ℕ) : (((a : NovikovSeries K H N) •
-      A.map (algebraMap K (NovikovSeries K H N))) ^ k).trace =
-        (A ^ k).trace • (a : NovikovSeries K H N) ^ k := by
-    rw [_root_.smul_pow, Matrix.trace_smul, ← RingHom.map_trace_pow, smul_eq_mul,
-      Algebra.smul_def, mul_comm]
-  rw [aeval_def, eval₂_eq_eval_map, ← Matrix.charpolyRev_map,
-    Matrix.eval_charpolyRev_eq_det_one_sub_smul]
-  simpa only [hA, htr] using h
+  rw [Matrix.aeval_charpolyRev_eq_det_one_sub_smul]
+  simpa only [hA, Matrix.trace_smul_map_algebraMap_pow] using h
 
 end TauCeti.NovikovSeries
