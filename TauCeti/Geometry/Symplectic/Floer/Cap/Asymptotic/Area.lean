@@ -51,7 +51,7 @@ integrable over the half-cylinder `[0, ∞) × [0, 1]`,
 (`TauCeti.Floer.RawCap.area_transportAlong_eq_sub_setIntegral`), and the same holds for cap
 classes (`TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral`), since the
 rectangles `[0, T] × [0, 1]` exhaust the half-cylinder
-(`TauCeti.tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc`).
+(`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
 
 **The proof.** Beyond a height `T`, blend `u` towards the stationary cylinder through the chart,
 `v = Φ⁻¹ ((1 - β) Φ ∘ u + β ξ)` with `β = smoothTransition (s - T)`, so that `v` agrees with `u` up
@@ -844,11 +844,13 @@ theorem RawCap.area_transportAlong_eq_sub_setIntegral (hφ : IsSmoothForm I 1 φ
     RawCap.area φ h₁ (RawCap.transportAlong F D) = RawCap.area φ h₀ D -
       ∫ z in Ici 0 ×ˢ Icc 0 1, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  have h := tendsto_nhds_unique ((tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc hint).congr' ?_)
+  have h := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
+    measurableSet_Icc hint).congr' ?_)
     (RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ hu hup hξ hξp hξΦ hsrc
       hconv F hF h₀ h₁ D)
   · rw [h, sub_sub_cancel]
   · filter_upwards [eventually_ge_atTop 0] with T hT
+    rw [id, Icc_prod_Icc]
     exact (hφ.of_le (by norm_num)).setIntegral_eq_rectangleIntegral (hu.of_le (by simp))
       (Prod.mk_le_mk.2 ⟨hT, zero_le_one⟩)
 

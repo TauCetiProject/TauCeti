@@ -568,12 +568,14 @@ theorem RawCap.area_transportAlong_pairOfPantsOutputHomotopy (hφ : IsSmoothForm
         ∫ z in Ici 0 ×ˢ Icc 0 1, φ (u (endChart .inf (-z.1, z.2)))
           ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) z (1, 0),
             mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) z (0, 1)] := by
-  have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc hint).congr' ?_)
+  have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
+    measurableSet_Icc hint).congr' ?_)
     (RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy hφ hdφ hu hγ hξ hξp hξΦ hsrc hconv
       h₀₁ h₀ h₁ h D₀ D₁)
   · rw [e]
     abel
   · filter_upwards [eventually_ge_atTop 0] with S hS
+    rw [id, Icc_prod_Icc]
     exact setIntegral_outputEnd_eq_rectangleIntegral (hφ.of_le (by norm_num)) (hu.of_le (by simp))
       hS
 

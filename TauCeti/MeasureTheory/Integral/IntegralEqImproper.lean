@@ -60,8 +60,8 @@ the norm of an integral over it by the integrals of majorants of its integrand o
 
 The integrals of a function integrable on a strip `ℝ × T` over the rectangles `[a i, b i] × T`
 converge to its integral over the strip as `a i → -∞` and `b i → ∞`
-(`TauCeti.tendsto_setIntegral_Icc_prod`). Likewise the rectangles `[0, S] × [0, 1]` exhaust the
-half-strip `[0, ∞) × [0, 1]` (`TauCeti.tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc`).
+(`TauCeti.tendsto_setIntegral_Icc_prod`). Likewise the rectangles `[a, b i] × T` exhaust the
+half-strip `[a, ∞) × T` as `b i → ∞` (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
 
 If nonnegative functions `f` and `g` satisfy `∫_{φ i} f ≤ ∫_{φ i} g + e i` along an exhaustion `φ`
 with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫ f ≤ ∫ g`
@@ -458,22 +458,21 @@ theorem tendsto_setIntegral_Icc_prod {ι β F : Type*} [MeasurableSpace β] [Nor
   rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
     inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
 
-/-- The rectangles `[0, S] × [0, 1]` exhaust the half-strip `[0, ∞) × [0, 1]`: the integrals of a
-function integrable over the half-strip over them converge, as `S → ∞`, to its integral over the
-half-strip. -/
-theorem tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ × ℝ → F} (hf : IntegrableOn f (Ici 0 ×ˢ Icc 0 1)) :
-    Tendsto (fun S : ℝ ↦ ∫ z in Icc ((0 : ℝ), (0 : ℝ)) (S, 1), f z) atTop
-      (𝓝 (∫ z in Ici 0 ×ˢ Icc 0 1, f z)) := by
-  have hU : ⋃ S : ℝ, Icc ((0 : ℝ), (0 : ℝ)) (S, 1) = Ici 0 ×ˢ Icc 0 1 := by
-    ext ⟨s, t⟩
-    simp only [mem_iUnion, mem_Icc, Prod.mk_le_mk, mem_prod, mem_Ici]
-    exact ⟨fun ⟨_, ⟨hs, ht⟩, _, ht'⟩ ↦ ⟨hs, ht, ht'⟩,
-      fun ⟨hs, ht, ht'⟩ ↦ ⟨s, ⟨hs, ht⟩, le_rfl, ht'⟩⟩
-  have hlim := tendsto_setIntegral_of_monotone (μ := volume)
-    (s := fun S : ℝ ↦ Icc ((0 : ℝ), (0 : ℝ)) (S, 1)) (fun _ ↦ measurableSet_Icc)
-    (fun _ _ hab ↦ Icc_subset_Icc le_rfl ⟨hab, le_rfl⟩) (hU ▸ hf)
-  rwa [hU] at hlim
+/-- **Integrals over a half-strip are limits over its truncations.** Let `T` be measurable and
+`f` integrable on the half-strip `[a, ∞) × T`. If `b i → ∞` along a countably generated filter, the
+integrals of `f` over the rectangles `[a, b i] × T` converge to its integral over the half-strip. -/
+theorem tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod {ι β F : Type*} [MeasurableSpace β]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure (ℝ × β)} {l : Filter ι}
+    [l.IsCountablyGenerated] {a : ℝ} {b : ι → ℝ} (hb : Tendsto b l atTop) {T : Set β}
+    (hT : MeasurableSet T) {f : ℝ × β → F} (hf : IntegrableOn f (Ici a ×ˢ T) μ) :
+    Tendsto (fun i ↦ ∫ z in Icc a (b i) ×ˢ T, f z ∂μ) l (𝓝 (∫ z in Ici a ×ˢ T, f z ∂μ)) := by
+  have hφ : AECover (μ.restrict (Ici a ×ˢ T)) l fun i ↦ Icc a (b i) ×ˢ T :=
+    aecover_restrict_of_ae_imp (measurableSet_Ici.prod hT) (ae_of_all _ fun z hz ↦
+      (hb.eventually_ge_atTop z.1).mono fun _ h ↦ ⟨⟨hz.1, h⟩, hz.2⟩)
+      fun _ ↦ measurableSet_Icc.prod hT
+  refine (hφ.integral_tendsto_of_countably_generated hf).congr fun i ↦ ?_
+  rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+    inter_eq_left.2 (prod_mono Icc_subset_Ici_self subset_rfl)]
 
 /-- **Integrability over a strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and `f`
 nonnegative on the strip `ℝ × T` and integrable on each truncation `[-n, n] × T`. If the integrals
