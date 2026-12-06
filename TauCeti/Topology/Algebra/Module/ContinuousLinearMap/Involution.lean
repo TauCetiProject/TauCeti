@@ -42,7 +42,9 @@ with the boundary condition.
   which conjugates an intertwining operator to the product of its restrictions, with its
   linear-map form `ContinuousLinearMap.prodMap_comp_equivEigenspaceProd`; so the operator is
   bijective exactly when both restrictions are
-  (`ContinuousLinearMap.bijective_iff_bijective_restrictEigenspace_one_and_neg_one`).
+  (`ContinuousLinearMap.bijective_iff_bijective_restrictEigenspace_one_and_neg_one`), and both
+  restrictions have finite-dimensional kernels and cokernels when the operator does
+  (`ContinuousLinearMap.finiteDimensional_restrictEigenspace`).
 * `ContinuousLinearMap.eigenspaceNegEquiv`: a map `J` with `J² = -1` anticommuting with `σ`
   identifies the `μ`- and `-μ`-eigenspaces of `σ`, and
   `ContinuousLinearMap.restrictEigenspace_comp_eigenspaceNegEquiv` intertwines the restrictions.
@@ -180,6 +182,27 @@ theorem bijective_iff_bijective_restrictEigenspace_one_and_neg_one (T : X →L[�
   simp only [coe_comp, ContinuousLinearEquiv.coe_coe, coe_prodMap'] at h
   rw [← (equivEigenspaceProd σY hσY).bijective.of_comp_iff', h,
     Function.Bijective.of_comp_iff _ (equivEigenspaceProd σX hσX).bijective, Prod.map_bijective]
+
+/-- The restrictions to the `1`- and `-1`-eigenspaces of an operator intertwining the involutions
+have finite-dimensional kernels and cokernels when the operator does, since splitting conjugates
+it to their product. -/
+theorem finiteDimensional_restrictEigenspace (T : X →L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}
+    (hσX : Function.Involutive σX) (hσY : Function.Involutive σY) (hT : T.comp σX = σY.comp T)
+    [FiniteDimensional 𝕜 T.ker] [FiniteDimensional 𝕜 (Y ⧸ T.range)] :
+    FiniteDimensional 𝕜 (T.restrictEigenspace hT 1).ker ∧
+      FiniteDimensional 𝕜 (T.restrictEigenspace hT (-1)).ker ∧
+      FiniteDimensional 𝕜 (eigenspace (σY : End 𝕜 Y) 1 ⧸ (T.restrictEigenspace hT 1).range) ∧
+      FiniteDimensional 𝕜
+        (eigenspace (σY : End 𝕜 Y) (-1) ⧸ (T.restrictEigenspace hT (-1)).range) := by
+  have hconj := (prodMap_comp_equivEigenspaceProd T hσX hσY hT).symm
+  have hker := Module.Finite.equiv
+    ((LinearMap.kerEquivOfComp _ _ hconj).trans (LinearMap.kerProdMapEquiv _ _))
+  have hcoker := Module.Finite.equiv
+    ((LinearMap.cokerEquivOfComp _ _ hconj).trans (LinearMap.cokerProdMapEquiv _ _))
+  exact ⟨Module.Finite.of_surjective (hM := hker) _ LinearMap.fst_surjective,
+    Module.Finite.of_surjective (hM := hker) _ LinearMap.snd_surjective,
+    Module.Finite.of_surjective (hM := hcoker) _ LinearMap.fst_surjective,
+    Module.Finite.of_surjective (hM := hcoker) _ LinearMap.snd_surjective⟩
 
 end Involution
 

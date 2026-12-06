@@ -74,6 +74,8 @@ again invariant under `Γ₁(N)`, and conjugation commutes with every diamond op
   subfield of `ℂ` containing `ζ_N` and the coefficients at `∞` of a form on a group containing
   `Γ(N)` contains its coefficients at every cusp; in particular, algebraicity at `∞` propagates
   to every cusp.
+* `TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map`: the conjugate of a cusp form of
+  nebentypus `χ` has nebentypus `σ ∘ χ`.
 
 ## References
 
@@ -807,3 +809,22 @@ theorem exists_qExpansion_diamondOpCusp_eq_map (f : CuspForm ((Gamma1 N).map (ma
   simpa only [PowerSeries.coeff_expand_mul] using congrArg (PowerSeries.coeff (N * n)) hexp
 
 end CuspForm
+
+namespace TauCeti
+
+open Matrix.SpecialLinearGroup
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- **The conjugate of a form of nebentypus `χ` has nebentypus `σ ∘ χ`.** For `f ∈ S_k(N, χ)` and
+an automorphism `σ` of `ℂ`, some `g ∈ S_k(N, σ ∘ χ)` has the `q`-expansion of `f` with `σ`
+applied to every coefficient. -/
+theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map {χ : (ZMod N)ˣ →* ℂˣ}
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) (σ : ℂ ≃+* ℂ) :
+    ∃ g ∈ cuspFormCharSpace k ((Units.map σ.toMonoidHom).comp χ),
+      qExpansion 1 g = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f) := by
+  obtain ⟨g, hg⟩ := CuspForm.exists_qExpansion_diamondOpCusp_eq_map f σ
+  exact ⟨g, mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map (σ : ℂ →+* ℂ) hf hg,
+    qExpansion_eq_map_of_diamondOpCusp_eq_map hg⟩
+
+end TauCeti

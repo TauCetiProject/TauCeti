@@ -48,11 +48,13 @@ them, and the containment of the closed negative-coordinate disc
   finite.
 * `TauCeti.cellFrontier_morseRelCWComplex_subset`: each of its cells is attached along the base
   `M_{c-ε}`.
+* `TauCeti.map_morseRelCWComplex_zero`: the centre of the cell of a chart `φ i` is the centre
+  `(φ i)⁻¹ 0` of the chart, the critical point for a normalized Morse chart.
 * `TauCeti.IsMorse.exists_relCWComplex_sublevel_deformation`: **Milnor's cell attachment theorem
   in CW form.** Across a value `c` of a Morse function with a compact band around it, the
   sublevel `M_{c+ε}` strong deformation retracts onto a finite CW complex relative to `M_{c-ε}`
-  whose `m`-cells correspond to the critical points of index `m` on the level `c`, each attached
-  along `M_{c-ε}`.
+  whose `m`-cells correspond to the critical points of index `m` on the level `c`, each centred at
+  its critical point and attached along `M_{c-ε}`.
 
 ## References
 
@@ -300,6 +302,17 @@ theorem coe_cellDiskHom_morseRelCWComplex [T2Space M] (m : ℕ)
   rw [coe_cellDiskHom_apply, coe_map_morseRelCWComplex, comp_apply,
     coe_diskHomeomorphClosedBall_apply, Homeomorph.symm_apply_apply]
 
+/-- The centre of the cell of the chart `φ i` in `TauCeti.morseRelCWComplex` is the centre
+`(φ i)⁻¹ 0` of the chart. -/
+theorem map_morseRelCWComplex_zero (m : ℕ)
+    (j : @cell M _ _ _ (morseRelCWComplex hfc φ hφ k hk hε hdisc hf) m) :
+    @map M _ _ _ (morseRelCWComplex hfc φ hφ k hk hε hdisc hf) m j 0 =
+      (φ (morseRelCWComplexCellEquiv hfc φ hφ k hk hε hdisc hf m j).val).symm 0 := by
+  have h0 : (EuclideanSpace.equiv (Fin m) ℝ).unitBallHomeomorph.symm 0 = 0 :=
+    (Homeomorph.symm_apply_eq _).2 (by
+      rw [ContinuousLinearEquiv.unitBallHomeomorph_apply, map_zero, gaugeRescale_zero])
+  rw [coe_map_morseRelCWComplex, comp_apply, h0, OpenPartialHomeomorph.morseCellMap_zero]
+
 /-- Every cell of `TauCeti.morseRelCWComplex` is attached along the base: the boundary sphere of
 each cell lies on the level `f = c - ε`, in the lower sublevel `{f ≤ c - ε}`. -/
 theorem cellFrontier_morseRelCWComplex_subset (m : ℕ)
@@ -322,14 +335,15 @@ variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 with a compact band `f⁻¹[c - δ, c + δ]`. Then for some `0 < ε ≤ δ` the sublevel `{f ≤ c + ε}`
 strong deformation retracts onto a finite CW complex `C ⊆ {f ≤ c + ε}` relative to the lower
 sublevel `{f ≤ c - ε}`, whose `m`-cells correspond to the critical points of index `m` on the level
-`c`. The complex is `TauCeti.morseRelCWComplex` built from normalized Morse charts at these
-critical points. -/
+`c`, the centre of each cell being its critical point. The complex is `TauCeti.morseRelCWComplex`
+built from normalized Morse charts at these critical points. -/
 theorem IsMorse.exists_relCWComplex_sublevel_deformation (hf : IsMorse I f) (hδ : 0 < δ)
     (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
     ∃ ε, 0 < ε ∧ ε ≤ δ ∧ ∃ (C : Set M) (_ : RelCWComplex C {x | f x ≤ c - ε})
       (_ : RelCWComplex.Finite C) (hC : C ⊆ {x | f x ≤ c + ε}),
-      (∀ m, Nonempty (cell C m ≃
-        {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = m})) ∧
+      (∀ m, ∃ e : cell C m ≃
+        {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = m},
+        ∀ j, map m j 0 = ((e j).val : M)) ∧
       (∀ m (j : cell C m), cellFrontier m j ⊆ {x | f x ≤ c - ε}) ∧
       ∃ r : C({x | f x ≤ c + ε}, C), (∀ x, r (ContinuousMap.inclusion hC x) = x) ∧
         Nonempty (((ContinuousMap.inclusion hC).comp r).HomotopyRel (ContinuousMap.id _)
@@ -350,11 +364,17 @@ theorem IsMorse.exists_relCWComplex_sublevel_deformation (hf : IsMorse I f) (hδ
   refine ⟨ε, hε, hεδ, _, morseRelCWComplex hf.contMDiff.continuous
     (fun p ↦ (ψ p).toOpenPartialHomeomorph) hψ (manifoldMorseIndex I f ·) hk hε hdisc
     (fun p ↦ (hψp p).2.2.2), finite_morseRelCWComplex _ _ _ _ _ _ _ _, hS,
-    fun m ↦ ⟨morseRelCWComplexCellEquiv _ _ _ _ _ _ _ _ m⟩,
+    fun m ↦ ⟨morseRelCWComplexCellEquiv _ _ _ _ _ _ _ _ m, fun j ↦ ?_⟩,
     cellFrontier_morseRelCWComplex_subset _ _ _ _ _ _ _ _,
     (ContinuousMap.inclusion inter_subset_right).comp r, fun x ↦ ?_,
     ⟨G.cast (by ext; rfl) rfl⟩⟩
-  exact congrArg (ContinuousMap.inclusion inter_subset_right) (hr ⟨x, hS x.property, x.property⟩)
+  · -- The centre `(ψ p)⁻¹ 0` of the chart at `p` is `p`.
+    refine (map_morseRelCWComplex_zero _ _ _ _ _ _ _ _ m j).trans ?_
+    obtain ⟨hsrc, hzero, -⟩ := hψp (morseRelCWComplexCellEquiv _ _ _ _ _ _ _ _ m j).val
+    exact (congrArg (ψ _).toOpenPartialHomeomorph.symm hzero.symm).trans
+      ((ψ _).toOpenPartialHomeomorph.left_inv hsrc)
+  · exact congrArg (ContinuousMap.inclusion inter_subset_right)
+      (hr ⟨x, hS x.property, x.property⟩)
 
 end IsMorse
 

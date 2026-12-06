@@ -141,9 +141,8 @@ theorem not_forall_eventually_le_setIntegral_ball_of_isWeaklyExact (hω : ω.IsN
     setLIntegral_ball_floerEnergyDensity_le hω hHper hJt (hper _) (hfl _) (hint _) (hE _)
       z₀))).trans_lt ENNReal.ofReal_lt_top
   -- In a weakly exact manifold the bubble has area zero, below the quantum `κ z₀`.
-  rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW (hJt z₀.2) (hJ₀ z₀.2) (hw.of_le (by simp))
-    hwhol hAfin.ne, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
-  exact (hκ z₀).not_ge hκw
+  exact (hκ z₀).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hW (hJt z₀.2)
+    (hJ₀ z₀.2) (hw.of_le (by simp)) hwhol hAfin.ne hκw)
 
 /-- **Compactness of Floer cylinders in a closed weakly exact manifold.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` that is weakly exact, its integral over every

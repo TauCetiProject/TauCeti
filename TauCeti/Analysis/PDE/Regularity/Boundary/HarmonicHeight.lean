@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.DirichletProblem.Lifting
 public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.Euclidean
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
