@@ -11,8 +11,9 @@ public import Mathlib.Topology.Order.Basic
 /-!
 # Moving a short time along a direction
 
-In a topological module `E` over a topological semiring `R`, the point `b + t • w` tends to `b`
-as `t` tends to `0`, also within any set of times such as `Set.Ioi 0`. This is the limit used to
+In a topological module `E` over a topological semiring `R` (more generally, whenever
+`0 • w = 0` and addition and scalar multiplication are continuous), the point `b + t • w` tends to
+`b` as `t` tends to `0`, also within any set of times such as `Set.Ioi 0`. This is the limit used to
 approach a point along a ray. Over a linearly ordered semiring with the order topology, every short
 enough initial segment `[0, σ] • w` of the ray along `w` lies in a given neighbourhood of `0`
 (`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`).
@@ -26,8 +27,9 @@ namespace TauCeti
 
 /-- Moving from `b` in the direction `w` for a short time, taken in any set `s` of times, stays
 close to `b`. -/
-theorem tendsto_add_smul_nhdsWithin_zero {R E : Type*} [Semiring R] [TopologicalSpace R]
-    [AddCommMonoid E] [TopologicalSpace E] [ContinuousAdd E] [Module R E] [ContinuousSMul R E]
+theorem tendsto_add_smul_nhdsWithin_zero {R E : Type*} [Zero R] [TopologicalSpace R]
+    [AddZeroClass E] [TopologicalSpace E] [ContinuousAdd E] [SMulWithZero R E]
+    [ContinuousSMul R E]
     (s : Set R) (b w : E) : Tendsto (fun t : R => b + t • w) (𝓝[s] 0) (𝓝 b) :=
   tendsto_nhdsWithin_of_tendsto_nhds <| by
     simpa using tendsto_const_nhds.add ((tendsto_id (x := 𝓝 (0 : R))).smul_const w)
