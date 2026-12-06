@@ -13,9 +13,10 @@ import Mathlib.Topology.Sequences
 /-!
 # The composition domain as a graph core
 
-For a closed densely defined operator `T` between real or complex Hilbert spaces,
+For a closed operator `T` between real or complex Hilbert spaces,
 the natural domain of `T†T` is dense in the graph space of `T` and is a core for `T`.
 In particular the natural square domain of a self-adjoint operator is a core.
+The proof uses only the adjoint domain and also applies when the original domain is not dense.
 
 ## References
 
@@ -36,8 +37,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- The natural composition domain of `T†T` is dense in the graph Hilbert space of `T`. -/
-theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsClosed)
-    (hd : Dense (T.domain : Set E)) :
+theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsClosed) :
     DenseRange (fun x : T.adjointComp.domain ↦
       T.toGraphSpace ⟨x, T.adjointComp_domain_le x.property⟩) := by
   let : CompleteSpace T.graphSpace := hT.completeSpace_graphSpace
@@ -49,21 +49,22 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
   intro g hg
   let u : T.domain := T.toGraphSpace.symm g
   have hgu : g = T.toGraphSpace u := (T.toGraphSpace.apply_symm_apply g).symm
-  obtain ⟨x, hx⟩ := T.surjective_add_adjointComp hT hd (u : E)
-  change (x : E) + T.adjointComp x = (u : E) at hx
+  obtain ⟨z, hz⟩ := hT.exists_inner_sub_eq_inner_map (u : E)
+  have hzT : T z ∈ T.adjoint.domain :=
+    mem_adjoint_domain_of_exists _ ⟨(u : E) - (z : E), hz⟩
+  let x : T.adjointComp.domain := ⟨z, mem_adjointComp_domain.mpr ⟨z.property, hzT⟩⟩
   have hinner : ⟪J x, g⟫_𝕜 = 0 := hg (J x) (LinearMap.mem_range_self J x)
   change ⟪T.toGraphSpace ⟨x, T.adjointComp_domain_le x.property⟩, g⟫_𝕜 = 0 at hinner
-  rw [hgu, T.inner_toGraphSpace, ← inner_adjointComp (T := T) hd x u.property,
-    ← inner_add_left] at hinner
-  change ⟪(x : E) + T.adjointComp x, (u : E)⟫_𝕜 = 0 at hinner
-  rw [hx] at hinner
-  have hu : u = 0 := Subtype.ext (inner_self_eq_zero.mp hinner)
+  rw [hgu, T.inner_toGraphSpace] at hinner
+  change ⟪(z : E), (u : E)⟫_𝕜 + ⟪T z, T u⟫_𝕜 = 0 at hinner
+  rw [← hz u, inner_sub_left] at hinner
+  have hu : u = 0 := Subtype.ext (inner_self_eq_zero.mp (by linear_combination hinner))
   rw [hgu, hu]
   exact _root_.map_zero T.toGraphSpace
 
-/-- The natural domain of `T†T` is a graph core of a closed densely defined operator `T`. -/
-theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed)
-    (hd : Dense (T.domain : Set E)) : T.HasCore T.adjointComp.domain := by
+/-- The natural domain of `T†T` is a graph core of a closed operator `T`. -/
+theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) :
+    T.HasCore T.adjointComp.domain := by
   classical
   refine (hT.hasCore_iff_graph_subset_closure T.adjointComp_domain_le).mpr ?_
   intro p hp
@@ -71,7 +72,7 @@ theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed)
   have hpEq : p = ((x : E), T x) := Prod.ext hx.symm hTx.symm
   rw [hpEq]
   obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.mp
-    (T.denseRange_toGraphSpace_adjointComp hT hd (T.toGraphSpace x))
+    (T.denseRange_toGraphSpace_adjointComp hT (T.toGraphSpace x))
   choose z hz using hv
   let u : ℕ → T.domain := fun n ↦ ⟨z n, T.adjointComp_domain_le (z n).property⟩
   have hu : Tendsto (fun n ↦ T.toGraphSpace (u n)) atTop (𝓝 (T.toGraphSpace x)) :=
@@ -86,6 +87,6 @@ theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed)
 /-- The natural square domain of a self-adjoint operator is a graph core of that operator. -/
 theorem _root_.IsSelfAdjoint.hasCore_adjointComp {T : E →ₗ.[𝕜] E}
     (hT : IsSelfAdjoint T) : T.HasCore T.adjointComp.domain :=
-  hT.isClosed.hasCore_adjointComp hT.dense_domain
+  hT.isClosed.hasCore_adjointComp
 
 end LinearPMap
