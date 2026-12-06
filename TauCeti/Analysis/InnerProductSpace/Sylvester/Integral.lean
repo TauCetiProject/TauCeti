@@ -17,13 +17,13 @@ import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 Let `A` and `B` be bounded operators on complex Banach spaces `E` and `F`, and suppose that a
 vertical line `re z = c` separates their spectra: every spectral value of `A` has real part
 greater than `c` and every spectral value of `B` has real part less than `c`. Then the operator
-function `t ↦ exp (-t A) C exp (t B)` decays exponentially on `[0, ∞)`, and its integral over
+function `t ↦ exp (-t A) C exp (t B)` is integrable on `(0, ∞)`, and its integral over
 `(0, ∞)` solves the Sylvester equation `A X - X B = C`.
 
 The proof differentiates `E t = exp (-t A) C exp (t B)`, whose derivative is
 `-(A E t - E t B)`, and applies the fundamental theorem of calculus on `(0, ∞)`; the Sylvester
-operator commutes with the integral. The exponential bounds come from
-`TauCeti.exists_norm_exp_smul_le_of_re_lt`.
+operator commutes with the integral. Integrability follows from exponential bounds on both
+factors, which come from `TauCeti.exists_norm_exp_smul_le_of_re_lt`.
 
 ## Main results
 

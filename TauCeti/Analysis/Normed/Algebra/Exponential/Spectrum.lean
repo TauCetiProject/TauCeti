@@ -33,6 +33,7 @@ The norm of the unit is normalized by passing to the left regular renorming
 ## Main results
 
 * `spectrum.map_exp`: `spectrum ℂ (exp a) = exp '' spectrum ℂ a`.
+* `TauCeti.norm_exp_add_algebraMap`: `‖exp (x + z)‖ = exp (re z) * ‖exp x‖` for a scalar `z`.
 * `TauCeti.exists_norm_exp_smul_le_of_re_neg`: if `re μ < 0` on the spectrum of `a`, then
   `‖exp (t a)‖ ≤ K * exp (-α t)` for `t ≥ 0`, with `K, α > 0`.
 * `TauCeti.exists_norm_exp_smul_le_of_re_lt`: if `re μ < c` on the spectrum of `a`, then
@@ -42,6 +43,11 @@ The norm of the unit is normalized by passing to the left regular renorming
 
 * J. B. Conway, *A Course in Functional Analysis*, second edition, VII.4, Theorem 4.10
   (spectral mapping theorem).
+
+The decay bound is adapted from B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>),
+file `NASC/MatrixFunctions/FunctionalCalculusAndEquations.lean`
+(`exists_norm_exp_smul_le_of_spectrum_re_neg`), generalized from matrices to complex Banach
+algebras.
 -/
 
 public section
@@ -66,11 +72,18 @@ theorem spectrum.map_exp (a : 𝔸) : spectrum ℂ (exp a) = exp '' spectrum ℂ
 
 namespace TauCeti
 
+/-- **Shifting by a scalar.** Adding the scalar `z` to `x` multiplies the norm of `exp x` by
+`exp (re z)`. -/
+theorem norm_exp_add_algebraMap (x : 𝔸) (z : ℂ) :
+    ‖exp (x + algebraMap ℂ 𝔸 z)‖ = Real.exp z.re * ‖exp x‖ := by
+  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
+  rw [exp_add_of_commute (Algebra.commute_algebraMap_right _ _), ← algebraMap_exp_comm,
+    ← Algebra.commutes, ← Algebra.smul_def, norm_smul, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp]
+
 /-- The decay bound for an algebra whose unit has norm at most one. -/
 private theorem exists_norm_exp_smul_le_of_re_neg_of_norm_one_le [Nontrivial 𝔸]
     (h_one : ‖(1 : 𝔸)‖ ≤ 1) (a : 𝔸) (ha : ∀ μ ∈ spectrum ℂ a, μ.re < 0) :
     ∃ K α : ℝ, 0 < K ∧ 0 < α ∧ ∀ t : ℝ, 0 ≤ t → ‖exp ((t : ℂ) • a)‖ ≤ K * Real.exp (-α * t) := by
-  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
   -- The spectrum is compact, so its real parts stay below some `-β < 0`.
   obtain ⟨β, hβ, hβa⟩ : ∃ β : ℝ, 0 < β ∧ ∀ μ ∈ spectrum ℂ a, μ.re < -β := by
     obtain ⟨μ₀, hμ₀, hmax⟩ := (spectrum.isCompact ℂ a).exists_isMaxOn (spectrum.nonempty a)
@@ -99,9 +112,7 @@ private theorem exists_norm_exp_smul_le_of_re_neg_of_norm_one_le [Nontrivial �
   have haN : (t : ℂ) • a = (t : ℂ) • N + algebraMap ℂ 𝔸 (-((t : ℂ) * β)) := by
     rw [hN, smul_add, map_neg, map_mul, ← Algebra.smul_def, add_neg_cancel_right]
   have hre : (-((t : ℂ) * β)).re = -β * t := by simp [mul_comm]
-  rw [haN, exp_add_of_commute (Algebra.commute_algebraMap_right _ _), ← algebraMap_exp_comm,
-    ← Algebra.commutes, ← Algebra.smul_def, norm_smul, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp,
-    hre, mul_comm]
+  rw [haN, norm_exp_add_algebraMap, hre, mul_comm]
   gcongr
   exact norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le h_one hC ht
 
@@ -139,7 +150,6 @@ element `a` of a complex Banach algebra has real part less than `c`, then
 theorem exists_norm_exp_smul_le_of_re_lt (a : 𝔸) {c : ℝ} (ha : ∀ μ ∈ spectrum ℂ a, μ.re < c) :
     ∃ K α : ℝ, 0 < K ∧ 0 < α ∧ ∀ t : ℝ, 0 ≤ t →
       ‖exp ((t : ℂ) • a)‖ ≤ K * Real.exp ((c - α) * t) := by
-  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
   obtain ⟨K, α, hK, hα, h⟩ := exists_norm_exp_smul_le_of_re_neg (a - algebraMap ℂ 𝔸 c)
     fun μ hμ ↦ by
       rw [← spectrum.sub_singleton_eq] at hμ
@@ -150,9 +160,7 @@ theorem exists_norm_exp_smul_le_of_re_lt (a : 𝔸) {c : ℝ} (ha : ∀ μ ∈ s
   -- Undo the shift: `exp (t • a) = exp (c t) * exp (t • (a - c))`.
   have hac : (t : ℂ) • a = (t : ℂ) • (a - algebraMap ℂ 𝔸 c) + algebraMap ℂ 𝔸 ((t : ℂ) * c) := by
     rw [smul_sub, map_mul, ← Algebra.smul_def, sub_add_cancel]
-  rw [hac, exp_add_of_commute (Algebra.commute_algebraMap_right _ _), ← algebraMap_exp_comm,
-    ← Algebra.commutes, ← Algebra.smul_def, norm_smul, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp,
-    ← Complex.ofReal_mul, Complex.ofReal_re]
+  rw [hac, norm_exp_add_algebraMap, ← Complex.ofReal_mul, Complex.ofReal_re]
   calc _ ≤ Real.exp (t * c) * (K * Real.exp (-α * t)) := by gcongr; exact h t ht
     _ = K * Real.exp (t * c + -α * t) := by rw [Real.exp_add]; ring
     _ = K * Real.exp ((c - α) * t) := by ring_nf

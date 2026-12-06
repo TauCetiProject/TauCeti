@@ -68,12 +68,18 @@ theorem sylvesterMap_integral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C : Mat
       Ψ (P * X * Q) = toEuclideanCLM (n := m) (𝕜 := ℂ) P ∘L Ψ X ∘L
         toEuclideanCLM (n := n) (𝕜 := ℂ) Q := by
     ext v i
-    simp [Ψ, Matrix.mulVec_mulVec]
+    simp [Ψ, toEuclideanCLM_eq_toContinuousLinearMap_toLpLin, Matrix.mulVec_mulVec]
   -- The `(i, j)` entry of a matrix is a continuous linear functional of its operator.
   let ev (i : m) (j : n) : (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ m) →L[ℂ] ℂ :=
     (EuclideanSpace.proj i).comp (ContinuousLinearMap.apply ℂ _ (EuclideanSpace.single j 1))
   have hev (X : Matrix m n ℂ) (i : m) (j : n) : ev i j (Ψ X) = X i j := by
     simp [ev, Ψ]
+  -- `Ψ` intertwines the matrix Sylvester map with the Sylvester operator.
+  have hΨsyl (X : Matrix m n ℂ) : Ψ (sylvesterMap A B X) =
+      (toEuclideanCLM (n := m) (𝕜 := ℂ) A).sylvester (toEuclideanCLM (n := n) (𝕜 := ℂ) B)
+        (Ψ X) := by
+    simp only [Ψ, LinearEquiv.trans_apply, toEuclideanCLM_eq_toContinuousLinearMap_toLpLin]
+    exact toContinuousLinearMap_toLpLin_sylvesterMap 2 A B X
   obtain ⟨hint, hsyl⟩ := (toEuclideanCLM (n := m) (𝕜 := ℂ) A).sylvester_integral
     (toEuclideanCLM (n := n) (𝕜 := ℂ) B) (Ψ C) (c := 0)
     (by rwa [AlgEquiv.spectrum_eq]) (by rwa [AlgEquiv.spectrum_eq])
@@ -97,11 +103,6 @@ theorem sylvesterMap_integral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C : Mat
     rw [of_apply, hent, (ev i j).integral_comp_comm hint, ← hev (Ψ.symm _) i j,
       Ψ.apply_symm_apply]
   apply Ψ.injective
-  rw [hX]
-  -- `Ψ X` and `toEuclideanCLM M` are by definition the operators of `toLpLin 2 2`.
-  calc Ψ (sylvesterMap A B (Ψ.symm _)) = (toEuclideanCLM (n := m) (𝕜 := ℂ) A).sylvester
-        (toEuclideanCLM (n := n) (𝕜 := ℂ) B) (Ψ (Ψ.symm _)) :=
-        toContinuousLinearMap_toLpLin_sylvesterMap 2 A B _
-    _ = Ψ C := by rw [Ψ.apply_symm_apply, hsyl]
+  rw [hX, hΨsyl, Ψ.apply_symm_apply, hsyl]
 
 end Matrix
