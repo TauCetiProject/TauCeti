@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Sobolev.BesselPotential.Kernel
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
-import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -34,8 +33,6 @@ inequality behind that embedding does not reach. It is what makes `H^{s,p}` an a
 
 ## Main declarations
 
-* `TauCeti.memLp_besselKernel`: the Bessel kernel `G_δ` of order `0 < δ < n` lies in `L^q` for
-  `1 ≤ q < ∞` with `(n - δ) q < n`.
 * `TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul`: for `δ p > n`
   the Bessel potential `J^{-δ}` maps `Lᵖ` boundedly into `L^∞`.
 * `TemperedDistribution.MemSobolev.of_add_of_finrank_lt_mul`: `H^{s + δ, p} ⊆ H^{s, ∞}` for
@@ -48,12 +45,13 @@ inequality behind that embedding does not reach. It is what makes `H^{s,p}` an a
 For `0 < δ < n` the kernel is dominated by the Riesz kernel, `G_δ(x) ≤ c ‖x‖ ^ (δ - n)`
 (`TauCeti.besselKernel_le_mul_norm_rpow`). Near the origin this power lies in `L^q` exactly when
 `(n - δ) q < n`, and away from the origin `G_δ` is bounded, so `G_δ ^ q ≤ c ^ (q - 1) G_δ` is
-integrable. With `q` the exponent conjugate to `p`, the condition `(n - δ) q < n` is `δ p > n`, and
-Hölder's inequality bounds the convolution `G_δ ⋆ f` everywhere by `‖G_δ‖_q ‖f‖_p`
-(`MeasureTheory.eNorm_convolution_le`). An order `δ ≥ n` is first lowered to some `δ'` with
-`n / p < δ' < n`, the remaining `J^{-(δ - δ')}` being a contraction of `Lᵖ`
+integrable (`TauCeti.memLp_besselKernel`). With `q` the exponent conjugate to `p`, the condition
+`(n - δ) q < n` is `δ p > n`, and Hölder's inequality bounds the convolution `G_δ ⋆ f` everywhere
+by `‖G_δ‖_q ‖f‖_p` (`MeasureTheory.eNorm_convolution_le`). An order `δ ≥ n` is first lowered to
+some `δ'` with `n / p < δ' < n`, the remaining `J^{-(δ - δ')}` being a contraction of `Lᵖ`
 (`TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_norm`). In dimension zero every
-Bessel potential is the identity and every function is constant.
+Bessel potential is the identity and every function is constant
+(`MeasureTheory.Lp.exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton`).
 
 ## References
 
@@ -72,87 +70,9 @@ open scoped ENNReal NNReal SchwartzMap Convolution
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
-namespace TauCeti
-
-open Real
-
-/-- **The Bessel kernel lies in `L^q`** for `0 < δ < n`, `1 ≤ q < ∞` and `(n - δ) q < n`, where `n`
-is the dimension of `E`: near the origin it is dominated by the Riesz kernel `‖x‖ ^ (δ - n)`,
-and away from it it is bounded and integrable. -/
-theorem memLp_besselKernel {δ : ℝ} (hδ : 0 < δ) (hδn : δ < finrank ℝ E) {q : ℝ≥0∞} (hq : 1 ≤ q)
-    (hq_top : q ≠ ∞) (hδq : (finrank ℝ E - δ) * q.toReal < finrank ℝ E) :
-    MemLp (besselKernel δ : E → ℝ) q volume := by
-  have hd : 1 ≤ finrank ℝ E := Nat.cast_pos.1 (hδ.trans hδn)
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) hd
-  set c : ℝ := Gamma ((finrank ℝ E - δ) / 2) / Gamma (δ / 2) * π ^ (δ - finrank ℝ E / 2)
-  have hc : 0 ≤ c := by
-    have := Gamma_pos_of_pos (by linarith : 0 < (finrank ℝ E - δ) / 2)
-    have := Gamma_pos_of_pos (half_pos hδ)
-    positivity
-  set r := q.toReal
-  have hr : 1 ≤ r := by
-    simpa using ENNReal.toReal_mono hq_top hq
-  have hG := integrable_besselKernel (E := E) hδ
-  have hmeas : AEStronglyMeasurable (fun x : E ↦ ‖besselKernel δ x‖ ^ r) volume :=
-    (hG.aestronglyMeasurable.aemeasurable.norm.pow_const r).aestronglyMeasurable
-  rw [← integrable_norm_rpow_iff hG.aestronglyMeasurable (zero_lt_one.trans_le hq).ne' hq_top,
-    ← integrableOn_univ, ← union_compl_self (Metric.ball (0 : E) 1)]
-  refine IntegrableOn.union ?_ ?_
-  · -- Near the origin, `G_δ ^ r ≤ c ^ r ‖x‖ ^ (-(n - δ) r)`, integrable since `(n - δ) r < n`.
-    refine integrableOn_ball_of_norm_le_rpow (C := c ^ r) hd hδq ?_ hmeas
-    have hne : ∀ᵐ x : E ∂volume, x ≠ 0 := compl_mem_ae_iff.2 (measure_singleton 0)
-    filter_upwards [ae_restrict_of_ae hne] with x hx
-    rw [Real.norm_of_nonneg (by positivity)]
-    calc ‖besselKernel δ x‖ ^ r ≤ (c * ‖x‖ ^ (δ - finrank ℝ E)) ^ r := by
-          refine rpow_le_rpow (norm_nonneg _) ?_ (by linarith)
-          rw [Real.norm_of_nonneg (besselKernel_nonneg hδ x)]
-          exact besselKernel_le_mul_norm_rpow hδ hδn hx
-      _ = c ^ r * ‖x‖ ^ (-((finrank ℝ E - δ) * r)) := by
-          rw [mul_rpow hc (by positivity), ← rpow_mul (norm_nonneg _)]
-          ring_nf
-  · -- Away from the origin `G_δ ≤ c`, so `G_δ ^ r ≤ c ^ (r - 1) G_δ`.
-    refine Integrable.mono' (hG.const_mul (c ^ (r - 1))).integrableOn hmeas.restrict ?_
-    filter_upwards [ae_restrict_mem measurableSet_ball.compl] with x hx
-    have h1 : 1 ≤ ‖x‖ := by simpa using hx
-    have hG0 := besselKernel_nonneg hδ x
-    have hGc : besselKernel δ x ≤ c :=
-      (besselKernel_le_mul_norm_rpow hδ hδn (norm_pos_iff.1 (zero_lt_one.trans_le h1))).trans
-        (mul_le_of_le_one_right hc (rpow_le_one_of_one_le_of_nonpos h1 (by linarith)))
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg hG0]
-    calc besselKernel δ x ^ r = besselKernel δ x ^ (r - 1) * besselKernel δ x := by
-          rw [← rpow_add_one' hG0 (by linarith), sub_add_cancel]
-      _ ≤ c ^ (r - 1) * besselKernel δ x :=
-          mul_le_mul_of_nonneg_right (rpow_le_rpow hG0 hGc (by linarith)) hG0
-
-end TauCeti
-
 namespace TemperedDistribution
 
 open TauCeti
-
-/-- In dimension zero an `Lᵖ` function is the constant `L^∞` function `u ≡ u 0`, with
-`‖u‖_∞ = C ‖u‖_p` for the constant `C = μ(E) ^ (-1 / p)`. -/
-private theorem exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton [Subsingleton E]
-    {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] :
-    ∃ C : ℝ, ∀ f : Lp F p (volume : Measure E), ∃ g : Lp F ∞ (volume : Measure E),
-      (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  have hp0 : (p : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have : CompactSpace E := Finite.compactSpace
-  have : IsFiniteMeasure (volume : Measure E) := CompactSpace.isFiniteMeasure
-  have hm : 0 < ((volume : Measure E) univ ^ (1 / (p : ℝ≥0∞).toReal)).toReal := ENNReal.toReal_pos
-    (ENNReal.rpow_pos (Measure.measure_univ_pos.2 (NeZero.ne volume)) (measure_ne_top _ _)).ne'
-    (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _))
-  refine ⟨((volume : Measure E) univ ^ (1 / (p : ℝ≥0∞).toReal)).toReal⁻¹, fun f ↦ ?_⟩
-  have hf : (f : E → F) = fun _ ↦ f 0 := funext fun x ↦ by rw [Subsingleton.elim x 0]
-  have hmem : MemLp (f : E → F) ∞ volume :=
-    memLp_top_of_bound (Lp.aestronglyMeasurable f) ‖(f : E → F) 0‖
-      (ae_of_all _ fun x ↦ by rw [Subsingleton.elim x 0])
-  refine ⟨hmem.toLp _, Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2
-    hmem.coeFn_toLp.symm, ?_⟩
-  rw [Lp.norm_toLp, Lp.norm_def, hf, eLpNorm_exponent_top aestronglyMeasurable_const,
-    eLpNormEssSup_const _ (NeZero.ne _), eLpNorm_const _ hp0 (NeZero.ne _), ENNReal.toReal_mul,
-    toReal_eNorm, mul_comm ‖_‖,
-    inv_mul_cancel_left₀ hm.ne']
 
 /-- For `0 < δ < n` and `δ p > n`, the Bessel potential `J^{-δ} f = G_δ ⋆ f` of `f ∈ Lᵖ` is bounded
 by `‖G_δ‖_q ‖f‖_p`, with `q = p / (p - 1)` the conjugate exponent, by Hölder's inequality. -/
@@ -199,7 +119,7 @@ theorem exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul {δ : ℝ} {
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- In dimension zero `J^{-δ}` is the identity.
     simpa only [besselPotential_eq_id_of_subsingleton, ContinuousLinearMap.id_apply] using
-      exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton (F := F) (p := p)
+      Lp.exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton (F := F) (p := p)
   -- Lower `δ` to some `δ'` with `n / p < δ' < min δ n`.
   have hp₁ : (1 : ℝ) < p := by exact_mod_cast hp
   have hn : (0 : ℝ) < finrank ℝ E := by exact_mod_cast finrank_pos
