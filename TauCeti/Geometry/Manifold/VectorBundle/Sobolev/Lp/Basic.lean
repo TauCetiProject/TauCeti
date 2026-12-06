@@ -99,6 +99,8 @@ in every component is a bounded operator `H^{s + δ, p} → H^{s, q}`
   `TauCeti.SquareChartPartition.exists_norm_ofMemBesselPotential_le`: for `1 < p < ∞`, the
   Bessel-potential spaces of two partitions are isomorphic Banach spaces, and their norms are
   equivalent.
+* `TauCeti.SquareChartPartition.besselPotentialPairing`: on a compact manifold, the pairing of
+  `H^{s,p}` with smooth sections, which are bundle tests there.
 
 ## References
 
@@ -685,6 +687,29 @@ theorem continuous_besselPotentialToDistribution_apply (φ : BundleTest I F V) :
     ((ContinuousEvalConst.continuous_eval_const _).comp
       (BesselPotentialSpace.continuous_toDistr.comp
         ((continuous_apply k).comp continuous_subtypeVal)))
+
+section Pairing
+
+variable [CompactSpace M]
+
+variable (s p) in
+/-- **The pairing of `H^{s,p}` with smooth sections.** On a compact manifold every smooth section
+`v` of `V` is a bundle test (`TauCeti.BundleTest.ofCompactSpace`), and evaluating the functional
+represented by an element of `H^{s,p}(A)` at `v` is a continuous linear functional on
+`H^{s,p}(A)`. -/
+def besselPotentialPairing (v : Cₛ^∞⟮I; F, V⟯) : A.besselPotentialSpace s p →L[ℝ] ℝ where
+  toFun u := A.besselPotentialToDistribution s p u (BundleTest.ofCompactSpace I F V v)
+  map_add' u u' := by simp
+  map_smul' c u := by simp
+  cont := A.continuous_besselPotentialToDistribution_apply s p _
+
+@[simp]
+theorem besselPotentialPairing_apply (v : Cₛ^∞⟮I; F, V⟯) (u : A.besselPotentialSpace s p) :
+    A.besselPotentialPairing s p v u =
+      A.besselPotentialToDistribution s p u (BundleTest.ofCompactSpace I F V v) :=
+  (rfl)
+
+end Pairing
 
 /-- The identification of the Bessel-potential spaces of two square chart partitions as a linear
 equivalence: an element of one goes to the element of the other representing the same
