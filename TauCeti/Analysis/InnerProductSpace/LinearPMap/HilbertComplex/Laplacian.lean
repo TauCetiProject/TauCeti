@@ -64,7 +64,8 @@ to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`).
   `d₀` and densely defined `d₁`, its quadratic form is `‖d₀† u‖² + ‖d₁ u‖²`.
 * `LinearPMap.ker_hodgeLaplacian`: for closable `d₀` and densely defined `d₁`, its kernel is the
   harmonic space.
-* `LinearPMap.isSelfAdjoint_hodgeLaplacian`: it is self-adjoint.
+* `LinearPMap.isSelfAdjoint_hodgeLaplacian`: it is self-adjoint, and
+  `LinearPMap.neg_one_mem_resolventSet_hodgeLaplacian`: so `-1` lies in its resolvent set.
 * `LinearPMap.norm_le_one_of_norm_add_hodgeLaplacian_apply_le_one`: `‖u + Δ u‖ ≤ 1` bounds the
   graph norm of `u`, so `(1 + Δ)⁻¹` maps the unit ball into the graph-norm unit ball.
 * `LinearPMap.CompactProperty.hasCompactResolvent_hodgeLaplacian`: the compactness property gives a
@@ -327,6 +328,16 @@ theorem isSelfAdjoint_hodgeLaplacian [CompleteSpace G] (hd₀ : Dense (d₀.doma
   exact isSelfAdjoint_adjointComp _ (IsClosed.withLpProd (adjoint_isClosed hd₀) hc₁)
     (dense_withLpProd_adjoint_domain hd₀ hc₀ hc₁ hd₁ hcomplex)
 
+/-- **`1 + Δ` is invertible**: the Laplacian is self-adjoint and nonnegative, so `-1` lies in its
+resolvent set. -/
+theorem neg_one_mem_resolventSet_hodgeLaplacian [CompleteSpace G]
+    (hd₀ : Dense (d₀.domain : Set E)) (hc₀ : d₀.IsClosable) (hc₁ : d₁.IsClosed)
+    (hd₁ : Dense (d₁.domain : Set F)) (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
+    (-1 : 𝕜) ∈ (hodgeLaplacian d₀ d₁).resolventSet := by
+  simpa using (isSelfAdjoint_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex).ofReal_mem_resolventSet_of_lt
+    (γ := 0) (t := -1)
+    (fun x ↦ by rw [zero_mul, re_inner_hodgeLaplacian_self hc₀ hd₁]; positivity) (by norm_num)
+
 /-- **The graph-norm bound for `(1 + Δ)⁻¹`.** If `‖u + Δ u‖ ≤ 1`, then `u`, `d₀† u` and `d₁ u` all
 have norm at most one: `‖u‖² + ‖d₀† u‖² + ‖d₁ u‖² = re ⟪u + Δ u, u⟫ ≤ ‖u‖`. -/
 theorem norm_le_one_of_norm_add_hodgeLaplacian_apply_le_one (hc₀ : d₀.IsClosable)
@@ -357,11 +368,7 @@ theorem CompactProperty.hasCompactResolvent_hodgeLaplacian [CompleteSpace G]
     (hc₀ : d₀.IsClosable) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
     (hodgeLaplacian d₀ d₁).HasCompactResolvent := by
-  have hA := isSelfAdjoint_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex
-  have hmem : (-1 : 𝕜) ∈ (hodgeLaplacian d₀ d₁).resolventSet := by
-    simpa using hA.ofReal_mem_resolventSet_of_lt (γ := 0) (t := -1)
-      (fun x ↦ by rw [zero_mul, re_inner_hodgeLaplacian_self hc₀ hd₁]; positivity)
-      (by norm_num)
+  have hmem := neg_one_mem_resolventSet_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex
   refine HasCompactResolvent.of_isCompactOperator_resolvent hmem ?_
   refine (isCompactOperator_iff_isCompact_closure_image_closedBall
     ((hodgeLaplacian d₀ d₁).resolvent _).toLinearMap one_pos).2 ?_
