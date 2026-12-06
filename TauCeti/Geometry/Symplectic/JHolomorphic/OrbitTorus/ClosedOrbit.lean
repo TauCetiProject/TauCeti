@@ -171,7 +171,7 @@ omit [T2Space M] [CompactSpace M] in
 nondegenerate two-form, read as a matrix `P` in a basis of `E`: `P` has determinant one, and the
 determinants of `1 + P`, `1 - P` and `1 - P ^ n` are those of `1 + D`, `1 - D` and
 `1 - D ^ n = 1 - d(φ^[k * n])_y`. -/
-private theorem exists_matrix_fixedPointDerivative (hE : Module.finrank ℝ E = 2)
+theorem exists_matrix_fixedPointDerivative (hE : Module.finrank ℝ E = 2)
     (hσ : σ.IsNondegenerate) (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) {k : ℕ} {y : M}
     (hy : IsPeriodicPt φ k y) :
     ∃ P : Matrix (Fin 2) (Fin 2) ℝ, P.det = 1 ∧
