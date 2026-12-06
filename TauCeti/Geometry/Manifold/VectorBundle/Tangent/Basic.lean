@@ -42,8 +42,8 @@ identification.
 It then identifies the tangent space of a product manifold with the product of the tangent
 spaces of the factors and shows that differentials of product maps act componentwise.
 `TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic` treats product tangent coordinate
-changes and trivializations. Finally, the charts of a disjoint union are those of its summands,
-so its tangent coordinate changes are those of the summands.
+changes and trivializations. For disjoint unions see
+`TauCeti.Geometry.Manifold.VectorBundle.Tangent.Sum`.
 
 ## Main results
 
@@ -147,12 +147,6 @@ so its tangent coordinate changes are those of the summands.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_id` and
   `TauCeti.Manifold.isInvertible_mfderiv_prodMap_id_left`: the differential of `(x, t) ↦ (x, φ t)`
   on `M × 𝕜` multiplies the `𝕜`-component by `φ' t`, so it is invertible where `φ' t ≠ 0`.
-* `TauCeti.Manifold.tangentCoordChange_sumInl` and `TauCeti.Manifold.tangentCoordChange_sumInr`:
-  the tangent coordinate changes of a disjoint union between charts at points of one summand are
-  those of that summand.
-* `TauCeti.Manifold.symmL_trivializationAt_sumInl` and
-  `TauCeti.Manifold.symmL_trivializationAt_sumInr`: so are its inverse tangent-bundle
-  trivializations.
 * `TauCeti.Manifold.tangentEndomorphismOfModel`: a `Cⁿ` field of continuous linear maps on a
   normed space is a `Cⁿ` section of the tangent endomorphism bundle of the model manifold.
 -/
@@ -1333,75 +1327,6 @@ theorem isInvertible_mfderiv_prodMap_id_left {φ : 𝕜 → 𝕜} {p : M × 𝕜
     (by simp [mfderiv_eq_fderiv, (hφ.hasDerivAt.hasFDerivAt_equiv hφ').fderiv])
 
 end Prod
-
-section Sum
-
-variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M'] [IsManifold I 1 M]
-  [IsManifold I 1 M']
-
-/-- The tangent coordinate changes of a disjoint union `M ⊕ M'` between charts at points of `M`
-are those of `M`. -/
-theorem tangentCoordChange_sumInl (x y z : M) :
-    tangentCoordChange I (Sum.inl x : M ⊕ M') (Sum.inl y) (Sum.inl z) =
-      tangentCoordChange I x y z := by
-  simp only [tangentCoordChange_def, extChartAt_inl_apply]
-  congr 1
-  ext w
-  simp [ChartedSpace.sum_chartAt_inl, Sum.inl_injective.extend_apply]
-
-/-- The tangent coordinate changes of a disjoint union `M ⊕ M'` between charts at points of `M'`
-are those of `M'`. -/
-theorem tangentCoordChange_sumInr (x y z : M') :
-    tangentCoordChange I (Sum.inr x : M ⊕ M') (Sum.inr y) (Sum.inr z) =
-      tangentCoordChange I x y z := by
-  simp only [tangentCoordChange_def, extChartAt_inr_apply]
-  congr 1
-  ext w
-  simp [ChartedSpace.sum_chartAt_inr, Sum.inr_injective.extend_apply]
-
-/-- The inverse of the canonical tangent-bundle trivialization of `M ⊕ M'` at a point `x` of `M`
-is the inverse trivialization of `M` at `x`. Both sides vanish outside the domain of the chart
-at `x`. -/
-@[simp]
-theorem symmL_trivializationAt_sumInl {x z : M} :
-    (trivializationAt E (TangentSpace I : M ⊕ M' → Type _) (Sum.inl x)).symmL 𝕜 (Sum.inl z) =
-      (trivializationAt E (TangentSpace I : M → Type _) x).symmL 𝕜 z := by
-  by_cases hz : z ∈ (chartAt H x).source
-  swap
-  · have h₁ : (Sum.inl z : M ⊕ M') ∉
-        (trivializationAt E (TangentSpace I : M ⊕ M' → Type _) (Sum.inl x)).baseSet := by
-      simpa [ChartedSpace.sum_chartAt_inl] using hz
-    have h₂ : z ∉ (trivializationAt E (TangentSpace I : M → Type _) x).baseSet := by
-      simpa using hz
-    exact DFunLike.ext _ _ fun u ↦ (Trivialization.symmL_apply_of_notMem _ h₁ u).trans
-      (Trivialization.symmL_apply_of_notMem _ h₂ u).symm
-  rw [TangentBundle.symmL_trivializationAt_eq_core
-      (by simpa [ChartedSpace.sum_chartAt_inl] using hz),
-    TangentBundle.symmL_trivializationAt_eq_core hz]
-  exact tangentCoordChange_sumInl x z z
-
-/-- The inverse of the canonical tangent-bundle trivialization of `M ⊕ M'` at a point `y` of `M'`
-is the inverse trivialization of `M'` at `y`. Both sides vanish outside the domain of the chart
-at `y`. -/
-@[simp]
-theorem symmL_trivializationAt_sumInr {y z : M'} :
-    (trivializationAt E (TangentSpace I : M ⊕ M' → Type _) (Sum.inr y)).symmL 𝕜 (Sum.inr z) =
-      (trivializationAt E (TangentSpace I : M' → Type _) y).symmL 𝕜 z := by
-  by_cases hz : z ∈ (chartAt H y).source
-  swap
-  · have h₁ : (Sum.inr z : M ⊕ M') ∉
-        (trivializationAt E (TangentSpace I : M ⊕ M' → Type _) (Sum.inr y)).baseSet := by
-      simpa [ChartedSpace.sum_chartAt_inr] using hz
-    have h₂ : z ∉ (trivializationAt E (TangentSpace I : M' → Type _) y).baseSet := by
-      simpa using hz
-    exact DFunLike.ext _ _ fun u ↦ (Trivialization.symmL_apply_of_notMem _ h₁ u).trans
-      (Trivialization.symmL_apply_of_notMem _ h₂ u).symm
-  rw [TangentBundle.symmL_trivializationAt_eq_core
-      (by simpa [ChartedSpace.sum_chartAt_inr] using hz),
-    TangentBundle.symmL_trivializationAt_eq_core hz]
-  exact tangentCoordChange_sumInr y z z
-
-end Sum
 
 section ModelSpace
 
