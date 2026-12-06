@@ -282,6 +282,29 @@ theorem parabolicEigenSum_neg_inv_mul_self :
   rw [parabolicEigenSum_mul_self cs J ha]
   simp [pow_mul]
 
+/-- **The weighted sum on a common eigenvector.** In a representation `ρ` of `H_n(q)`, if every
+generator indexed by `J` acts on a vector `v` by the scalar `a`, then the parabolic weighted sum
+`C_J(a)` acts on `v` by its quasi-idempotence scalar `∑ w ∈ W_J, a ^ (2 * length w)`. -/
+theorem parabolicEigenSum_apply_of_forall_T_apply_eq {M : Type*} [AddCommMonoid M] [Module R M]
+    (ρ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R M) {a : R} {v : M}
+    (hv : ∀ i ∈ J, ρ (T q i) v = a • v) :
+    ρ (parabolicEigenSum cs J a) v = (∑ w : cs.parabolic J, a ^ (2 * cs.length w)) • v := by
+  -- Along a reduced word of `w ∈ W_J`, each generator contributes one factor `a`.
+  have hword (ω : List (Fin (n - 1))) (hω : ∀ i ∈ ω, i ∈ J) :
+      ρ (ω.map (T q)).prod v = a ^ ω.length • v := by
+    induction ω with
+    | nil => simp
+    | cons i ω ih =>
+      simp [mul_apply_eq_comp, ih fun j hj ↦ hω j (by simp [hj]), hv i (hω i (by simp)),
+        smul_smul, pow_succ]
+  have hTw (w : cs.parabolic J) : ρ (Tw q cs w) v = a ^ cs.length w • v := by
+    obtain ⟨ω, hω, hωJ, hw⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic w.property
+    rw [← hw, Tw_wordProd cs hω, hω.eq]
+    exact hword ω hωJ
+  rw [parabolicEigenSum_eq_sum, map_sum, LinearMap.sum_apply, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, hTw, smul_smul, ← pow_add, ← two_mul]
+
 end Fintype
 
 section Module
