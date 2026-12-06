@@ -51,6 +51,7 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `∏ l < p, (σ ^ l) x` to `v x ^ p`.
 * `Valuation.monotone_ite_lt_one`: for any `ϖ : R` with `v ϖ ≤ 1` and threshold `b : m`, the step
   function `fun i ↦ if i < b then ϖ else 1` has monotone valuation.
+* `Valuation.IsEquiv.monotone_iff`: equivalent valuations induce the same monotonicity predicate.
 -/
 
 public section
@@ -198,6 +199,13 @@ the step cocharacter `fun i ↦ if i < b then ϖ else 1` has monotone valuation.
 theorem monotone_ite_lt_one_units {m : Type*} [LinearOrder m] {ϖ : Rˣ} (hϖ : v (ϖ : R) ≤ 1)
     (b : m) : Monotone fun i : m ↦ v (((if i < b then ϖ else 1 : Rˣ)) : R) := by
   simpa only [apply_ite Units.val, Units.val_one] using v.monotone_ite_lt_one hϖ b
+
+/-- Equivalent valuations induce the same monotonicity predicate on families of ring elements. -/
+theorem IsEquiv.monotone_iff {R Γ₀ Γ₀' m : Type*} [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀'] [Preorder m]
+    {v₁ : Valuation R Γ₀} {v₂ : Valuation R Γ₀'} (h : v₁.IsEquiv v₂) (f : m → R) :
+    (Monotone fun i ↦ v₁ (f i)) ↔ Monotone fun i ↦ v₂ (f i) :=
+  ⟨fun hf _ _ hij ↦ h.le_iff_le.mp (hf hij), fun hf _ _ hij ↦ h.le_iff_le.mpr (hf hij)⟩
 
 end Valuation
 
