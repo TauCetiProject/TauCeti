@@ -40,7 +40,7 @@ This file proves the two root-chain consequences of such a string decomposition:
   `‖c₀ * (q : ℂ) ^ (-i)‖ ^ 2 = ‖c₀‖ ^ 2 * q ^ (-(2 * i))`.
 * `TauCeti.not_isComplementaryRootString_of_norm_sq_eq_zpow`: a complementary-series string
   cannot have `‖c₀‖ ^ 2` equal to an integer power of `q`.
-* `TauCeti.eq_top_of_mem_rootString_of_mul_notMem`: an element of a string whose `q`-multiple
+* `TauCeti.eq_of_mem_rootString_of_mul_notMem`: an element of a string whose `q`-multiple
   leaves the string is its top.
 * `TauCeti.zpow_lt_norm_sq_of_mem_rootString_of_mul_notMem`: strict lower bound
   `q ^ (N - 2) < ‖c‖ ^ 2` for a top element of a unitary or complementary-series string.
@@ -150,7 +150,7 @@ theorem not_isComplementaryRootString_of_norm_sq_eq_zpow {q : ℝ} {N e : ℤ} {
 
 /-- An element of `rootString q c₀ m` whose upward `q`-translate leaves the string must be the
 top `c₀`. -/
-theorem eq_top_of_mem_rootString_of_mul_notMem {q : ℝ} {c c₀ : ℂ} {m : ℕ}
+theorem eq_of_mem_rootString_of_mul_notMem {q : ℝ} {c c₀ : ℂ} {m : ℕ}
     (hc : c ∈ rootString q c₀ m) (hqc : (q : ℂ) * c ∉ rootString q c₀ m) :
     c = c₀ := by
   obtain ⟨i, hi, rfl⟩ := mem_rootString_iff.mp hc
@@ -175,7 +175,7 @@ theorem zpow_lt_norm_sq_of_mem_rootString_of_mul_notMem {q : ℝ} (hq : 1 < q) {
   have hm : 1 ≤ m := by
     obtain ⟨i, hi, _⟩ := mem_rootString_iff.mp hc
     omega
-  obtain rfl : c = c₀ := eq_top_of_mem_rootString_of_mul_notMem hc hqc
+  obtain rfl : c = c₀ := eq_of_mem_rootString_of_mul_notMem hc hqc
   rcases hs with hU | ⟨hlo, _, _⟩
   · rw [hU]
     exact (zpow_lt_zpow_iff_right₀ hq).mpr (by omega)
