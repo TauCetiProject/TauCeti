@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.ClassicalPower
 import TauCeti.Analysis.Pseudodifferential.Composition.Classical
-import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.DifferentialOperator
 
@@ -110,20 +109,10 @@ private theorem exists_classicalSymbol_coefficient_eq_sharp
   refine ⟨ClassicalSymbol.inclusion 0 hord
     ((ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk').sharp c hc), fun p ↦ by simp,
     fun x hx ξ ↦ ?_, fun x ξ hξ ↦ ?_⟩
-  · have hcx : c.toSymbol.coefficient =ᶠ[𝓝 (x, ξ)] 0 := by
-      filter_upwards [((isClosed_tsupport ψ).isOpen_compl.preimage continuous_fst).mem_nhds hx]
-        with p hp
-      exact hcψ p.1 hp p.2
-    -- `p'` is a polynomial of degree `2` in the frequency, so `p' # c` is the finite sum of the
-    -- terms of the composition expansion, each made of position derivatives of `c`.
-    simp only [ClassicalSymbol.toSymbol_inclusion, Symbol.coefficient_inclusion,
+  · simp only [ClassicalSymbol.toSymbol_inclusion, Symbol.coefficient_inclusion,
       ClassicalSymbol.toSymbol_sharp]
-    rw [Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero (N := 3) (fun β hβ x ξ ↦
-      ClassicalSymbol.mixedDeriv_nil_coefficient_toSymbol_ofDifferentialSymbol_eq_zero _ _ _ _ _ _
-        (by rw [hβ]; norm_num) x ξ) hc]
-    simp only [Symbol.coefficient_sum, Finset.sum_apply, Symbol.coefficient_inclusion]
-    exact sum_eq_zero fun k _ ↦
-      Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right hcx _ k
+    exact ClassicalSymbol.coefficient_ofDifferentialSymbol_sharp_eq_zero_of_notMem hb' hk' hc
+      (isClosed_tsupport ψ) hcψ hx ξ
   · -- The principal symbol is `q · ψ q ^ (-(1 - σ)) = ψ q ^ σ`.
     have hξ0 : ξ ≠ 0 := norm_pos_iff.1 (two_pos.trans hξ)
     have hpow : q (x, ξ) * q (x, ξ) ^ (-((1 - σ : ℝ≥0) : ℝ)) = q (x, ξ) ^ (σ : ℝ) := by
@@ -256,10 +245,8 @@ private theorem posPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
   have h2s : (2 : ℝ) ≤ ((s + 1 : ℝ≥0) : ℝ) * 2 := by
     push_cast
     linarith [s.coe_nonneg]
-  have hd₀ (i : ι) : ((ClassicalSymbol.ofDifferentialSymbol 2 (s' i) (v' i) (b' i) (hb' i)
-      (hk' i)).toSymbol.sharp (c i) (hc i)).HasCompactSpatialSupport := by
-    obtain ⟨K, hK, hdK⟩ := Symbol.hasCompactSpatialSupport_iff.1 (hd i)
-    exact Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ ↦ by rw [← hdc, hdK x hx ξ]⟩
+  have hd₀ (i : ι) := ClassicalSymbol.hasCompactSpatialSupport_ofDifferentialSymbol_sharp
+    (v' := v' i) (hb' i) (hk' i) (hc i) (ψ i).hasCompactSupport.isCompact (hcψ i)
   -- `A^{-(1 - σ)} x` is the image of `y = ∑ᵢ θᵢ Op(cᵢ) φᵢ x - S x ∈ H²(M)`.
   have hy := chartSobolevToLp_sub_eq_negPow_chartSobolevRealization hμ he hφ hA h hσ1 hc hS x
   have hdom := hy ▸ chartSobolevToLp_mem_domain_chartSobolevRealization hμ he φ hφ
@@ -272,7 +259,7 @@ private theorem posPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
   · -- `P ∑ᵢ θᵢ Op(cᵢ) φᵢ = ∑ᵢ θᵢ Op(p'ᵢ # cᵢ) φᵢ`, which is `∑ᵢ θᵢ Op(dᵢ) φᵢ`.
     have hC := DFunLike.congr_fun
       (chartSobolevExtension_comp_chartSobolevInclusion_comp_chartSobolevQuantization he hb' hk'
-        hφ hθψ heq hc hcψ hd₀ (t := 0) h2a (by norm_num)) x
+        hφ hθψ heq hc hcψ (t := 0) h2a (by norm_num)) x
     have hQd : chartSobolevQuantization he φ θ φ d hd (2 * σ) =
         chartSobolevInclusion he φ (sub_le_sub_left hle _) ∘L
           chartSobolevQuantization he φ θ φ (fun i ↦ (ClassicalSymbol.ofDifferentialSymbol 2
