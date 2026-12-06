@@ -70,19 +70,6 @@ open Floer
 
 variable [FiniteDimensional ℝ V]
 
-/-- Far out on the output end recentred at `c`, the capped input-exchange datum, read through
-`w ↦ c + 1 w`, is `H_∞(t) dt`. This is the end hypothesis of the pre-gluing estimates at a moved
-end, for `L ≥ 2` and `0 ≤ c ≤ 1`. -/
-private theorem cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm {M : Type*}
-    {H : Puncture → ℝ → M → ℝ} {L c : ℝ} (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (w : ℂ) (y : M)
-    (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
-    (cappedExchangePerturbation H L c (c + 1 * w) y).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
-      H inf (inf.endCoord w).im y • inf.endAngularForm w := by
-  rw [endSign_inf, neg_one_mul] at hw
-  rw [one_mul, add_comm, ← cappedExchangePerturbation_add_eq_smul_endAngularForm hL hc₀ hc₁ hw y]
-  ext v
-  simp
-
 /-- **The pre-gluing error at the output end of the capped input-exchange family.** For `L ≥ 2`
 and `0 ≤ c ≤ 1`, let `u` solve the Floer equation of the capped input-exchange datum
 `TauCeti.Floer.cappedExchangePerturbation H L c` at the points of the recentred output end chart
