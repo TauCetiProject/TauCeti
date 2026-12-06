@@ -29,23 +29,11 @@ nondecreasing, starts at the coefficient at one, and has Laplace transform `F(s)
 theorem logSummatory_hasLaplace {c : ℕ → ℝ} {F : ℂ → ℂ} {s : ℂ}
     (hc : ∀ n, 0 ≤ c n) (hs : 0 < s.re)
     (hF : LSeriesHasSum (fun n ↦ (c n : ℂ)) s (F s)) :
-    let α := fun t : ℝ ↦ summatory id (fun n ↦ if n = 0 then 0 else c n) (Real.exp t)
-    HasLaplace (fun t ↦ (α t : ℂ)) s (F s / s) ∧
-      (∀ t ∈ Ici (0 : ℝ), 0 ≤ α t) ∧ MonotoneOn α (Ici 0) ∧ α 0 = c 1 := by
-  have hz : (fun n : ℕ ↦ if n = 0 then 0 else c n) 0 = 0 := by simp
-  have hnn (n : ℕ) : 0 ≤ (if n = 0 then 0 else c n) := by split <;> simp [hc]
-  refine ⟨?_, fun t _ ↦ summatory_nonneg id hnn _, ?_, ?_⟩
-  · have h := hF.LSeriesSummable.hasLaplace_summatory_comp_exp hs
-    rw [hF.LSeries_eq] at h
-    convert h using 2 with t
-    change ((summatory (fun n : ℕ ↦ n) _ (Real.exp t) : ℝ) : ℂ) = _
-    rw [summatory_id_eq_sum_Icc hz, Complex.ofReal_sum]
-    exact Finset.sum_congr rfl fun n hn ↦ by
-      rw [ite_eq_right (Nat.ne_zero_of_lt (Finset.mem_Icc.mp hn).1)]
-  · exact ((summatory_mono id hnn).comp Real.exp_monotone).monotoneOn _
-  · change summatory (fun n : ℕ ↦ n) _ (Real.exp 0) = _
-    rw [Real.exp_zero, summatory_id_eq_sum_Icc hz]
-    norm_num
+    HasLaplace (fun t ↦ Complex.ofReal (logSummatory c t)) s (F s / s) ∧
+      (∀ t ∈ Ici (0 : ℝ), 0 ≤ logSummatory c t) ∧
+      MonotoneOn (logSummatory c) (Ici 0) ∧ logSummatory c 0 = c 1 :=
+  ⟨hasLaplace_logSummatory_ofReal hs hF, fun t _ ↦ logSummatory_nonneg (fun n _ ↦ hc n) t,
+    (logSummatory_mono fun n _ ↦ hc n).monotoneOn _, logSummatory_apply_zero c⟩
 
 /-- Finitely many coefficient changes preserve a summatory asymptotic with a denominator
 tending to infinity. -/
@@ -56,13 +44,13 @@ theorem tendsto_summatory_div_of_eventuallyEq {c d : ℕ → ℝ} {D : ℝ → �
   obtain ⟨N, hN⟩ := eventually_atTop.mp (Nat.cofinite_eq_atTop ▸ hcd)
   let u := Finset.range N
   let K := ∑ i ∈ u, (d i - c i)
-  have he := eventually_summatory_sub_eq id d c u fun i hi ↦ (hN i (by simpa [u] using hi)).symm
+  have he : ∀ᶠ X in atTop, summatory id d X - summatory id c X = K :=
+    eventually_summatory_sub_eq id d c u fun i hi ↦ (hN i (by simpa [u] using hi)).symm
   have hK : Tendsto (fun X ↦ K / D X) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hD
   have hlim : Tendsto (fun X ↦ summatory id c X / D X + K / D X) atTop (𝓝 C) := by
     simpa only [add_zero] using hc.add hK
   apply hlim.congr'
   filter_upwards [he] with X hX
-  change _ = K at hX
   rw [← add_div, ← hX, add_comm, sub_add_cancel]
 
 /-- Finite changes of Dirichlet coefficients preserve the leading power-log asymptotic. -/
