@@ -38,7 +38,8 @@ diffeomorphism of a surface the return maps are therefore `2 × 2` matrices of d
 * `TauCeti.SmoothTwoForm.det_fixedPointDerivative_iterate_eq_one`: the return map of a periodic
   orbit of a map preserving a nondegenerate `σ` has determinant one.
 * `TauCeti.SmoothTwoForm.exists_matrix_fixedPointDerivative`: on a surface, the return map read as
-  a `2 × 2` matrix of determinant one, together with the determinants of `1 ± P` and `1 - P ^ n`.
+  a `2 × 2` matrix of determinant one, together with the determinants of `1 ± P` and `1 - P ^ n`,
+  the last nonzero below a period up to which the map is nondegenerate.
 
 ## References
 
@@ -92,15 +93,18 @@ theorem det_fixedPointDerivative_iterate_eq_one (hσnd : σ.IsNondegenerate)
 /-- The return map `D = d(f^[k])_y` of a periodic point `y` of a surface map preserving a
 nondegenerate two-form, read as a matrix `P` in a basis of `E`: `P` has determinant one, and the
 determinants of `1 + P`, `1 - P` and `1 - P ^ n` are those of `1 + D`, `1 - D` and
-`1 - D ^ n = 1 - d(f^[k * n])_y`. -/
+`1 - D ^ n = 1 - d(f^[k * n])_y`. In particular `det (1 - P ^ n) ≠ 0` whenever `f` is
+nondegenerate up to a period `N` with `0 < k * n ≤ N`. -/
 theorem exists_matrix_fixedPointDerivative (hE : Module.finrank ℝ E = 2)
     (hσnd : σ.IsNondegenerate) (hf : ContMDiff I I ∞ f) (hσ : SmoothForm.mpullback f hf σ = σ)
     {k : ℕ} {y : M} (hy : IsPeriodicPt f k y) :
     ∃ P : Matrix (Fin 2) (Fin 2) ℝ, P.det = 1 ∧
       (1 + P).det = LinearMap.det (LinearMap.id + fixedPointDerivative I f^[k] ⟨y, hy.eq⟩) ∧
       (1 - P).det = LinearMap.det (LinearMap.id - fixedPointDerivative I f^[k] ⟨y, hy.eq⟩) ∧
-      ∀ n, (1 - P ^ n).det = LinearMap.det (LinearMap.id -
-        fixedPointDerivative I f^[k * n] ⟨y, (hy.mul_const n).eq⟩) := by
+      (∀ n, (1 - P ^ n).det = LinearMap.det (LinearMap.id -
+        fixedPointDerivative I f^[k * n] ⟨y, (hy.mul_const n).eq⟩)) ∧
+      ∀ N, IsNondegenerateUpToPeriod I f N → ∀ n, 0 < k * n → k * n ≤ N →
+        (1 - P ^ n).det ≠ 0 := by
   have : Module.Finite ℝ E := Module.finite_of_finrank_eq_succ hE
   -- Read the return map `D` as a matrix in a basis of `T_y M = E`. The determinant identities are
   -- proved for endomorphisms of `E` and close the goals, stated on `T_y M`, by `exact`: the two
@@ -114,11 +118,15 @@ theorem exists_matrix_fixedPointDerivative (hE : Module.finrank ℝ E = 2)
   have hpow (n : ℕ) : (1 - P ^ n).det = LinearMap.det (LinearMap.id - D ^ n) := by
     rw [← Module.End.one_eq_id, ← Algebra.det_endAlgEquivMatrix ℝ E hE, map_sub, _root_.map_one,
       map_pow]
-  refine ⟨P, ?_, hadd, hsub, fun n ↦ ?_⟩
+  -- The return map of the `n`-fold cover is the `n`-th power of the return map.
+  have hpow' (n : ℕ) : (1 - P ^ n).det = LinearMap.det (LinearMap.id -
+      fixedPointDerivative I f^[k * n] ⟨y, (hy.mul_const n).eq⟩) := by
+    rw [fixedPointDerivative_iterate_mul hy ((hf.iterate k).mdifferentiableAt (by simp)) n]
+    exact hpow n
+  refine ⟨P, ?_, hadd, hsub, hpow', fun N hN n hn hnN ↦ ?_⟩
   · rw [Algebra.det_endAlgEquivMatrix]
     exact det_fixedPointDerivative_iterate_eq_one hσnd hf hσ hy
-  -- The return map of the `n`-fold cover is the `n`-th power of the return map.
-  rw [fixedPointDerivative_iterate_mul hy ((hf.iterate k).mdifferentiableAt (by simp)) n]
-  exact hpow n
+  rw [hpow']
+  exact hN.det_id_sub_fixedPointDerivative_iterate_ne_zero hn hnN (hy.mul_const n)
 
 end TauCeti.SmoothTwoForm

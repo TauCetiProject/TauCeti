@@ -303,14 +303,15 @@ theorem configurationCountSeries_range_orbitTorus_eq_eulerProduct (hE : Module.f
           if LinearMap.det
               (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
             then -1 else 1)) := by
-  choose P hdet hPadd hPsub _ using
+  choose P hdet hPadd hPsub _ hPnd using
     fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσn φ.contMDiff hσ (hxd i)
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
-    rw [hPsub i]
-    exact (hφ (d i)).det_id_sub_fixedPointDerivative_iterate_ne_zero (hd i) le_rfl (hxd i)
+    simpa using hPnd i _ (hφ _) 1 (by simpa using hd i) le_rfl
   have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.hasProd_ofPowerSeries_torusWeightSeries (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP
   simp only [hPadd, hPsub] at key
+  -- `key` is stated on `E`, the goal on the tangent space at the subtype point `⟨x i, _⟩`; the
+  -- two are the same space.
   exact (hasProd_ofPowerSeries_torusWeightSeries_configurationCountSeries hxd hd horb hpos hfin
     hw).unique key
 
@@ -339,16 +340,15 @@ theorem orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus
           fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩))) =
       mapRingHom (Int.castRingHom K) (AddMonoidHom.id _) ⟨1, one_pos, by simp⟩
         (configurationCountSeries Disjoint (embeddedCurveClass J) w hpos hfin) := by
-  choose P hdet hPadd hPsub hPpow using
+  choose P hdet hPadd hPsub hPpow hPnd using
     fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσn φ.contMDiff hσ (hxd i)
-  have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 := by
-    rw [hPpow]
-    exact (hφ (d i * k)).det_id_sub_fixedPointDerivative_iterate_ne_zero
-      (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl ((hxd i).mul_const k)
+  have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 :=
+    hPnd i _ (hφ _) k (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl
   have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.orbitZeta_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries
     (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP K
   simp only [hPadd, hPsub, hPpow] at key
+  -- As above, `key` and the goal differ only in how the tangent space is written.
   rw [key, (hasProd_ofPowerSeries_torusWeightSeries_configurationCountSeries hxd hd horb hpos hfin
     hw).tprod_eq]
 

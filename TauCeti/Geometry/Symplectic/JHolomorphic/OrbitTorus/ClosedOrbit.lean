@@ -194,11 +194,10 @@ theorem hasProd_ofPowerSeries_torusWeightSeries_fixedPointDerivative
           if LinearMap.det
               (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
             then -1 else 1))) := by
-  choose P hdet hPadd hPsub _ using
+  choose P hdet hPadd hPsub _ hPnd using
     fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσ φ.contMDiff hφσ (hxd i)
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
-    rw [hPsub i]
-    exact (hφ (d i)).det_id_sub_fixedPointDerivative_iterate_ne_zero (hd i) le_rfl (hxd i)
+    simpa using hPnd i _ (hφ _) 1 (by simpa using hd i) le_rfl
   have key := hasProd_ofPowerSeries_torusWeightSeries_closedOrbitHomologyClass hφ hx hxd hd hdet hP
   simp only [hPadd, hPsub] at key
   -- `key` is stated on `E`, the goal on the tangent space at the subtype point `⟨x i, _⟩`; the
@@ -230,12 +229,10 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_mapRingHom_tprod_fixedPointDerivat
             (if LinearMap.det
                 (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
               then 1 else 0))) := by
-  choose P hdet hPadd hPsub hPpow using
+  choose P hdet hPadd hPsub hPpow hPnd using
     fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσ φ.contMDiff hφσ (hxd i)
-  have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 := by
-    rw [hPpow]
-    exact (hφ (d i * k)).det_id_sub_fixedPointDerivative_iterate_ne_zero
-      (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl ((hxd i).mul_const k)
+  have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 :=
+    hPnd i _ (hφ _) k (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl
   have key := orbitZeta_closedOrbitHomologyClass_eq_mapRingHom_tprod hφ hx hxd hd hdet hP K
   simp only [hPadd, hPsub, hPpow] at key
   -- As above, `key` and the goal differ only in how the tangent space is written.
@@ -304,7 +301,7 @@ theorem
             (if LinearMap.det
                 (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
               then 1 else 0))) ∈ periodFiltration K (timePeriodHom φ) ((T : ℝ) + 1) := by
-  choose P hdet hPadd hPsub hPpow using
+  choose P hdet hPadd hPsub hPpow hPnd using
     fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσ φ.contMDiff hφσ (hxd i)
   -- An iterate of period below `T + 1` has period at most `T`, so it is nondegenerate.
   have hP (i : ι) (n : ℕ) (hn : n ≠ 0)
@@ -314,9 +311,7 @@ theorem
     have hle : d i * n ≤ T := by
       have : ((d i * n : ℕ) : ℝ) < T + 1 := by push_cast; linarith
       exact Nat.lt_succ_iff.1 (by exact_mod_cast this)
-    rw [hPpow]
-    exact hφT.det_id_sub_fixedPointDerivative_iterate_ne_zero
-      (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hn)) hle ((hxd i).mul_const n)
+    exact hPnd i T hφT n (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hn)) hle
   have hfin : Tendsto (fun i ↦ timePeriodHom φ (closedOrbitHomologyClass (hxd i))) cofinite
       atTop := by
     rw [cofinite_eq_bot]
