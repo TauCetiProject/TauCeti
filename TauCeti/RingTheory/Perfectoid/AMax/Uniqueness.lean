@@ -90,42 +90,20 @@ theorem natCast_mul_eq_of_eq_on_wittVector (ε : S) {T : Type*} [CommRing T]
   have hpre (y : AMaxPre p ε) :
       (p : T) * g₁ (algebraMap (AMaxPre p ε) (AMax p ε) y) =
         (p : T) * g₂ (algebraMap (AMaxPre p ε) (AMax p ε) y) := by
-    have hEq : AMaxPre p ε = Algebra.adjoin (WittVector p S)
-        {Localization.divBy (xi p ε) (p : WittVector p S)} :=
-      Ideal.affineBlowup_span_pair_eq_adjoin _ _ _
-    have hmem : y.val ∈ Algebra.adjoin (WittVector p S)
-        {Localization.divBy (xi p ε) (p : WittVector p S)} := hEq ▸ y.property
     refine Algebra.adjoin_induction
-      (p := fun z _ ↦ ∀ hz : z ∈ AMaxPre p ε,
-        (p : T) * g₁ (algebraMap (AMaxPre p ε) (AMax p ε) ⟨z, hz⟩) =
-          (p : T) * g₂ (algebraMap (AMaxPre p ε) (AMax p ε) ⟨z, hz⟩))
-      ?_ ?_ ?_ ?_ hmem y.property
-    · rintro _ rfl hz
-      have hξ : (⟨Localization.divBy (xi p ε) (p : WittVector p S), hz⟩ : AMaxPre p ε) =
-          AMaxPre.xiDivP p ε := Subtype.ext (AMaxPre.coe_xiDivP p ε).symm
-      simpa only [hξ, algebraMap_xiDivP, ← natCast_mul_xiDivP, map_mul, map_natCast] using
-        hW (xi p ε)
-    · intro a hz
-      have hsub : (⟨algebraMap (WittVector p S) _ a, hz⟩ : AMaxPre p ε) =
-          algebraMap (WittVector p S) (AMaxPre p ε) a := rfl
-      rw [hsub, ← IsScalarTower.algebraMap_apply, hW]
-    · intro a b ha hb haP hbP hab
-      have hsub : (⟨a + b, hab⟩ : AMaxPre p ε) = ⟨a, hEq.symm ▸ ha⟩ + ⟨b, hEq.symm ▸ hb⟩ := rfl
-      rw [hsub, map_add, map_add, map_add, mul_add, mul_add, haP _, hbP _]
-    · intro a b ha hb haP hbP hab
-      have hsub : (⟨a * b, hab⟩ : AMaxPre p ε) = ⟨a, hEq.symm ▸ ha⟩ * ⟨b, hEq.symm ▸ hb⟩ := rfl
-      rw [hsub, map_mul, map_mul, map_mul]
-      calc (p : T) * (g₁ _ * g₁ _) = (p : T) * g₁ _ * g₁ _ := (mul_assoc _ _ _).symm
-        _ = (p : T) * g₂ _ * g₁ _ := by rw [haP _]
-        _ = g₂ _ * ((p : T) * g₁ _) := by ring
-        _ = g₂ _ * ((p : T) * g₂ _) := by rw [hbP _]
-        _ = (p : T) * (g₂ _ * g₂ _) := by ring
-  have hle : ∀ g : AMax p ε →+* T,
-      (Ideal.span {(p : AMaxPre p ε)}).map (algebraMap (AMaxPre p ε) (AMax p ε)) ≤
-        (Ideal.span {(p : T)}).comap g := fun g ↦ by
-    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap,
-      map_natCast, map_natCast]
-    exact Ideal.subset_span rfl
+      (p := fun z _ ↦ (p : T) * g₁ (algebraMap (AMaxPre p ε) (AMax p ε) z) =
+        (p : T) * g₂ (algebraMap (AMaxPre p ε) (AMax p ε) z))
+      ?_ ?_ ?_ ?_ (AMaxPre.adjoin_xiDivP_eq_top p ε ▸ Algebra.mem_top : y ∈ _)
+    · rintro _ rfl
+      simpa only [algebraMap_xiDivP, ← natCast_mul_xiDivP, map_mul, map_natCast] using hW (xi p ε)
+    · intro a
+      rw [← IsScalarTower.algebraMap_apply, hW]
+    · intro a b _ _ ha hb
+      simp only [map_add, mul_add, ha, hb]
+    · intro a b _ _ ha hb
+      simp only [map_mul]
+      linear_combination g₁ (algebraMap (AMaxPre p ε) (AMax p ε) b) * ha +
+        g₂ (algebraMap (AMaxPre p ε) (AMax p ε) a) * hb
   refine congrFun (IsHausdorff.funext' (f := fun z ↦ (p : T) * g₁ z) (g := fun z ↦ (p : T) * g₂ z)
     (Ideal.span {(p : T)}) fun n z ↦ ?_) x
   obtain ⟨y, hy⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
@@ -134,8 +112,8 @@ theorem natCast_mul_eq_of_eq_on_wittVector (ε : S) {T : Type*} [CommRing T]
   rw [Ideal.Quotient.eq, ← sub_add_cancel z (algebraMap (AMaxPre p ε) (AMax p ε) y),
     map_add, map_add, mul_add, mul_add, hpre y, add_sub_add_right_eq_sub, ← mul_sub]
   exact Ideal.mul_mem_left _ _ <|
-    sub_mem (Ideal.map_mem_pow_of_le_comap g₁ (hle g₁) hy)
-      (Ideal.map_mem_pow_of_le_comap g₂ (hle g₂) hy)
+    sub_mem (Ideal.map_mem_pow_of_le_comap g₁ (map_span_natCast_le_comap p ε g₁) hy)
+      (Ideal.map_mem_pow_of_le_comap g₂ (map_span_natCast_le_comap p ε g₂) hy)
 
 /-- Two ring homomorphisms out of `AMax p ε` into a `p`-adically separated, `p`-torsion-free target
 that agree on `W(S)` are equal: `p * (ξ / p) = ξ` determines the image of `ξ / p`. -/
@@ -179,10 +157,9 @@ theorem eq_theta {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     (hW : ∀ a, g (algebraMap (WittVector p (PreTilt A p)) (AMax p ε) a) =
       WittVector.fontaineTheta A p a)
     (hX : g (xiDivP p ε) = 0) :
-    g = theta p ε hξ hθ :=
-  (eq_lift p ε hξ (WittVector.fontaineTheta A p) 0 (by simp [hθ]) hW hX).trans
-    (eq_lift p ε hξ (WittVector.fontaineTheta A p) 0 (by simp [hθ])
-      (theta_algebraMap p ε hξ hθ) (theta_xiDivP p ε hξ hθ)).symm
+    g = theta p ε hξ hθ := by
+  rw [theta_def]
+  exact eq_lift p ε hξ (WittVector.fontaineTheta A p) 0 (by simp [hθ]) hW hX
 
 end AMax
 
@@ -211,9 +188,7 @@ theorem comp_eq_comp_frobenius (ε : S) {R : Type*} [CommRing R]
       f (algebraMap (WittVector p S) (AMax p ε) (frobeniusEquiv p S a))) :
     (Localization.awayNatCastMap p ψ).comp (Localization.awayNatCastMap p f) =
       (Localization.awayNatCastMap p f).comp (frobenius p ε) := by
-  have hfrob : frobenius p ε = Localization.awayNatCastMap p (AMax.frobenius p ε) :=
-    IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε)) (RingHom.ext fun x ↦ by simp)
-  rw [hfrob, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp]
+  rw [frobenius_def, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp]
   exact awayNatCastMap_eq_of_eq_on_wittVector p ε fun a ↦ by
     simp only [RingHom.comp_apply, AMax.frobenius_algebraMap, hW]
 
@@ -229,9 +204,7 @@ theorem comp_eq_theta {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
       WittVector.fontaineTheta A p a) :
     (Localization.awayNatCastMap p θR).comp (Localization.awayNatCastMap p f) =
       theta p ε hξ hθ := by
-  have hth : theta p ε hξ hθ = Localization.awayNatCastMap p (AMax.theta p ε hξ hθ) :=
-    IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε)) (RingHom.ext fun x ↦ by simp)
-  rw [hth, ← Localization.awayNatCastMap_comp]
+  rw [theta_def, ← Localization.awayNatCastMap_comp]
   exact awayNatCastMap_eq_of_eq_on_wittVector p ε fun a ↦ by
     simp only [RingHom.comp_apply, AMax.theta_algebraMap, hW]
 
