@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.RepresentationTheory.SU2.Euler
-public import TauCeti.RepresentationTheory.SU2.MatrixElement
+public import TauCeti.RepresentationTheory.SU2.MatrixElement.Basic
 
 /-!
 # The characters of `SU(2)` from the matrix elements
