@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -191,7 +192,8 @@ private theorem connectionFormAt_apply {x : M}
     (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) (v : E') :
     connectionFormAt I G g x v = -(orbitGramEquiv g hx).symm (orbitPairing I G g x v) := by
   rw [connectionFormAt, ← coe_orbitGramEquiv g hx, ContinuousLinearMap.inverse_equiv]
-  rfl
+  simp only [neg_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- **The pointwise characterization.** At a point where the action is locally free,
 `A_x(v) = ξ` exactly when `⟨v, η_M(x)⟩ + Γ_x(ξ, η) = 0` for every `η`. -/
@@ -216,16 +218,17 @@ private theorem contMDiffAt_orbitEval (ξ : E) (x₀ : M) :
 /-- The Gram form is a smooth function of the point. -/
 private theorem contMDiffAt_orbitGram (x₀ : M) :
     ContMDiffAt I' 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ (orbitGram I G g) x₀ :=
-  contMDiffAt_clm_apply.2 fun ξ ↦ contMDiffAt_clm_apply.2 fun η ↦
-    g.contMDiffAt_inner (contMDiffAt_orbitEval ξ x₀)
-      (contMDiffAt_orbitEval η x₀)
+  contMDiffAt_clm_apply.2 fun ξ ↦ contMDiffAt_clm_apply.2 fun η ↦ by
+    simp_rw [orbitGram_apply, ← orbitEval_apply]
+    exact g.contMDiffAt_inner (contMDiffAt_orbitEval ξ x₀) (contMDiffAt_orbitEval η x₀)
 
 /-- The pairing of a smooth vector field with the fundamental vector fields is smooth. -/
 private theorem contMDiffAt_orbitPairing {x₀ : M} {V : ∀ y : M, TangentSpace I' y}
     (hV : ContMDiffAt I' I'.tangent ∞ (fun y ↦ (⟨y, V y⟩ : TangentBundle I' M)) x₀) :
     ContMDiffAt I' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ (fun y ↦ orbitPairing I G g y (V y)) x₀ :=
-  contMDiffAt_clm_apply.2 fun η ↦
-    g.contMDiffAt_inner hV (contMDiffAt_orbitEval η x₀)
+  contMDiffAt_clm_apply.2 fun η ↦ by
+    simp_rw [orbitPairing_apply, ← orbitEval_apply]
+    exact g.contMDiffAt_inner hV (contMDiffAt_orbitEval η x₀)
 
 variable (I G) in
 /-- The value at `x` of the connection form, as an alternating one-form on tangent vectors. -/
@@ -249,11 +252,9 @@ private theorem isSmoothForm_connectionFormValue
   set e := trivializationAt E' (TangentSpace I' : M → Type _) x₀
   -- The local vector field `y ↦ e⁻¹ (v 0)`, constant in the trivialization, is smooth.
   have hV : ContMDiffAt I' I'.tangent ∞
-      (fun y ↦ (⟨y, e.symmL ℝ y (v 0)⟩ : TangentBundle I' M)) x₀ := by
-    refine (e.contMDiffAt_section_iff (mem_baseSet_trivializationAt E' _ x₀)).2 ?_
-    refine (contMDiffAt_const (c := v 0)).congr_of_eventuallyEq ?_
-    filter_upwards [e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E' _ x₀)] with y hy
-    simp [e.symmL_apply hy, e.apply_mk_symm hy]
+      (fun y ↦ (⟨y, e.symmL ℝ y (v 0)⟩ : TangentBundle I' M)) x₀ :=
+    (e.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := v 0))).contMDiffAt
+      (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E' _ x₀))
   -- The inverse of the Gram form is smooth near `x₀`, where the Gram form is invertible.
   have hinv : ContMDiffAt I' 𝓘(ℝ, (E →L[ℝ] ℝ) →L[ℝ] E) ∞
       (fun y ↦ (orbitGram I G g y).inverse) x₀ := by
