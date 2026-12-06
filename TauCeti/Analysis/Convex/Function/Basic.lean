@@ -173,21 +173,22 @@ theorem ConvexOn.exists_forall_eq_mul_add_of_concaveOn {𝕜 : Type*} [Field �
   · exact this q hq p hp hpq.symm (hpq.lt_or_gt.resolve_left hlt)
   refine ⟨(f q - f p) / (q - p), f p - (f q - f p) / (q - p) * p, fun z hz ↦ ?_⟩
   have hqp : q - p ≠ 0 := sub_ne_zero.2 hlt.ne'
-  rcases lt_trichotomy z p with hzp | rfl | hpz
-  · have h := hslope hz hq hzp hlt
-    have hpz : p - z ≠ 0 := sub_ne_zero.2 hzp.ne'
-    field_simp at h ⊢
-    linear_combination -h
-  · ring
-  rcases lt_trichotomy z q with hzq | rfl | hqz
-  · have h := hslope hp hq hpz hzq
-    have hzp : z - p ≠ 0 := sub_ne_zero.2 hpz.ne'
-    have hqz : q - z ≠ 0 := sub_ne_zero.2 hzq.ne'
-    field_simp at h ⊢
-    linear_combination h
-  · field_simp
-    ring
-  · have h := hslope hp hz hlt hqz
-    have hzq : z - q ≠ 0 := sub_ne_zero.2 hqz.ne'
-    field_simp at h ⊢
-    linear_combination -h
+  -- With cleared denominators: `(z, f z)` lies on the line through `(p, f p)` and `(q, f q)`.
+  have hline : (f z - f p) * (q - p) = (f q - f p) * (z - p) := by
+    rcases lt_trichotomy z p with hzp | rfl | hpz
+    · have h := hslope hz hq hzp hlt
+      rw [div_eq_div_iff (sub_ne_zero.2 hzp.ne') hqp] at h
+      linear_combination -h
+    · ring
+    rcases lt_trichotomy z q with hzq | rfl | hqz
+    · have h := hslope hp hq hpz hzq
+      rw [div_eq_div_iff (sub_ne_zero.2 hpz.ne') (sub_ne_zero.2 hzq.ne')] at h
+      linear_combination h
+    · ring
+    · have h := hslope hp hz hlt hqz
+      rw [div_eq_div_iff hqp (sub_ne_zero.2 hqz.ne')] at h
+      linear_combination -h
+  have hz' : f z - f p = (f q - f p) * (z - p) / (q - p) := by
+    rw [eq_div_iff hqp]
+    exact hline
+  linear_combination hz'

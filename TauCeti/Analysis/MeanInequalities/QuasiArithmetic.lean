@@ -16,8 +16,10 @@ import TauCeti.Analysis.Convex.Function.Basic
 
 For a generator `φ : ℝ → ℝ`, a set `I`, weights `w` and data `x` on a finite type, the
 quasi-arithmetic mean is `M_φ(x; w) = φ⁻¹ (∑ i, w i * φ (x i))`, the inverse taken on `I`
-(`Function.invFunOn φ I`). It is used for an order-connected `I` and `φ` continuous and strictly
-monotone on `I`; the generator `φ = id` gives the weighted arithmetic mean.
+(`Function.invFunOn φ I`). It is the point `m ∈ I` with `φ m = ∑ i, w i * φ (x i)` whenever `φ`
+is injective on `I` and this average lies in `φ '' I`, as it does for `φ` continuous and injective
+(in particular strictly monotone) on an order-connected `I`, nonnegative weights of sum `1` and
+data in `I`; the generator `φ = id` gives the weighted arithmetic mean.
 
 ## Main definitions
 
@@ -55,8 +57,10 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι]
 
 /-- The quasi-arithmetic mean `φ⁻¹ (∑ i, w i * φ (x i))` with generator `φ` on the set `I`, the
-inverse taken on `I`. It is used for an order-connected `I` and `φ` continuous and strictly
-monotone on `I`; otherwise it is the junk value of `Function.invFunOn`. -/
+inverse taken on `I`. If `φ` is injective on `I` and `∑ i, w i * φ (x i) ∈ φ '' I`, it is the
+unique `m ∈ I` with `φ m = ∑ i, w i * φ (x i)`; this holds for `φ` continuous and injective on an
+order-connected `I`, nonnegative weights of sum `1` and data in `I`. If the average is not in
+`φ '' I`, it is the junk value of `Function.invFunOn`. -/
 noncomputable def quasiArithMean (φ : ℝ → ℝ) (I : Set ℝ) (w x : ι → ℝ) : ℝ :=
   invFunOn φ I (∑ i, w i * φ (x i))
 
@@ -163,6 +167,14 @@ theorem quasiArithMean_le_quasiArithMean (hI : I.OrdConnected) (hφi : InjOn φ 
   simp only [smul_eq_mul, comp_apply, hφi.leftInvOn_invFunOn (hx _)] at h
   rwa [quasiArithMean_def]
 
+/-- Two weights `a, b ≥ 0` of sum `1` and two points `y, z ∈ I` satisfy the hypotheses on weights
+and data of the results above. -/
+private theorem pair_weights_data {a b y z : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
+    (hy : y ∈ I) (hz : z ∈ I) :
+    (∀ i, 0 ≤ (![a, b] : Fin 2 → ℝ) i) ∧ ∑ i, (![a, b] : Fin 2 → ℝ) i = 1 ∧
+      ∀ i, (![y, z] : Fin 2 → ℝ) i ∈ I :=
+  ⟨by simp [Fin.forall_fin_two, ha, hb], by simpa using hab, by simp [Fin.forall_fin_two, hy, hz]⟩
+
 /-- For two points `y, z ∈ I` with weights `a, b ≥ 0` of sum `1`, `ψ` maps `M_ψ` to the weighted
 average of the values of `ψ ∘ φ⁻¹` at `φ y` and `φ z`. -/
 private theorem apply_quasiArithMean_pair (hI : I.OrdConnected) (hφi : InjOn φ I)
@@ -170,8 +182,8 @@ private theorem apply_quasiArithMean_pair (hI : I.OrdConnected) (hφi : InjOn φ
     (hab : a + b = 1) :
     ψ (quasiArithMean ψ I ![a, b] ![y, z]) =
       a • (ψ ∘ invFunOn φ I) (φ y) + b • (ψ ∘ invFunOn φ I) (φ z) := by
-  rw [apply_quasiArithMean hI hψc (by simp [Fin.forall_fin_two, ha, hb])
-    (by simpa using hab) (by simp [Fin.forall_fin_two, hy, hz])]
+  obtain ⟨hw, hw1, hx⟩ := pair_weights_data ha hb hab hy hz
+  rw [apply_quasiArithMean hI hψc hw hw1 hx]
   simp [Fin.sum_univ_two, hφi.leftInvOn_invFunOn hy, hφi.leftInvOn_invFunOn hz]
 
 /-- For two points `y, z ∈ I` with weights `a, b`, `ψ` maps `M_φ` to the value of `ψ ∘ φ⁻¹` at
@@ -191,9 +203,7 @@ theorem quasiArithMean_le_quasiArithMean_iff (hI : I.OrdConnected) (hφc : Conti
   refine ⟨fun h ↦ ⟨(hI.isPreconnected.image φ hφc).ordConnected.convex, ?_⟩,
     fun hconv n w x hw hw1 hx ↦ quasiArithMean_le_quasiArithMean hI hφi hψc hψm hconv hw hw1 hx⟩
   rintro _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩ a b ha hb hab
-  have hw : ∀ i, 0 ≤ (![a, b] : Fin 2 → ℝ) i := by simp [Fin.forall_fin_two, ha, hb]
-  have hw1 : ∑ i, (![a, b] : Fin 2 → ℝ) i = 1 := by simpa using hab
-  have hx : ∀ i, (![y, z] : Fin 2 → ℝ) i ∈ I := by simp [Fin.forall_fin_two, hy, hz]
+  obtain ⟨hw, hw1, hx⟩ := pair_weights_data ha hb hab hy hz
   rw [← apply_quasiArithMean_pair_left, ← apply_quasiArithMean_pair hI hφi hψc hy hz ha hb hab]
   exact hψm.monotoneOn (quasiArithMean_mem hI hφc hw hw1 hx)
     (quasiArithMean_mem hI hψc hw hw1 hx) (h 2 _ _ hw hw1 hx)
@@ -220,10 +230,9 @@ theorem quasiArithMean_eq_iff (hI : I.OrdConnected) (hφc : ContinuousOn φ I)
     have hconc : ConcaveOn ℝ (φ '' I) (ψ ∘ invFunOn φ I) := by
       refine ⟨hconv.1, ?_⟩
       rintro _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩ a b ha hb hab
+      obtain ⟨hw, hw1, hx⟩ := pair_weights_data ha hb hab hy hz
       rw [← apply_quasiArithMean_pair_left,
-        ← apply_quasiArithMean_pair hI hφm.injOn hψc hy hz ha hb hab,
-        h 2 _ _ (by simp [Fin.forall_fin_two, ha, hb]) (by simpa using hab)
-          (by simp [Fin.forall_fin_two, hy, hz])]
+        ← apply_quasiArithMean_pair hI hφm.injOn hψc hy hz ha hb hab, h 2 _ _ hw hw1 hx]
     obtain ⟨a, b, hab⟩ := hconv.exists_forall_eq_mul_add_of_concaveOn hconc
     have hψ (y : ℝ) (hy : y ∈ I) : ψ y = a * φ y + b := by
       simpa [hφm.injOn.leftInvOn_invFunOn hy] using hab (φ y) (mem_image_of_mem φ hy)
