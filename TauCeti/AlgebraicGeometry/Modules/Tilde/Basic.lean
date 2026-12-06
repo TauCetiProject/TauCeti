@@ -24,6 +24,9 @@ colimits as a left adjoint of the global-section functor, and it preserves monom
 a section of `M~` over an open subset `U` is a family of elements of the localizations `M_p`,
 `p ∈ U`, that is locally a fraction, and localization preserves injectivity.
 
+If `M → N` is the localization of `M` away from `f`, the induced map `M~ ⟶ N~` is bijective
+on sections over every open contained in the basic open `D(f)`.
+
 For a ring map `φ : R ⟶ S` and an `R`-module `M`, the pullback of the quasi-coherent sheaf `M~`
 along `Spec φ : Spec S ⟶ Spec R` is the sheaf associated with the base change `S ⊗_R M`:
 `(Spec φ)^* M~ ≅ (S ⊗_R M)~`, naturally in `M`.
@@ -59,6 +62,8 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   `M~` over `U` vanish when `U` misses the support of `M`;
 * `Scheme.Modules.tildeKernelIso`: the affine computation of ambient kernels of morphisms
   between quasicoherent sheaves, with `tildeKernelIso_hom_comp_ι` identifying the kernel inclusion;
+* `TauCeti.AlgebraicGeometry.bijective_tilde_map_app_of_le_basicOpen`: localization away from
+  `f` induces bijections on sections over opens contained in `D(f)`;
 * `TauCeti.AlgebraicGeometry.tildeFunctorCompPullbackIso`: the isomorphism
   `(Spec φ)^* M~ ≅ (S ⊗_R M)~`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.unit_tildeFunctorCompPullbackIso_hom_app`: its characterization
