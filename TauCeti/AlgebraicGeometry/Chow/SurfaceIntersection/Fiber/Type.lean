@@ -72,7 +72,7 @@ structure IsFiberType (D : SchemeWeilDivisor X) : Prop where
   /-- A divisor of fiber type is effective. -/
   nonneg : 0 ≤ D
   /-- The union of the components of a divisor of fiber type is connected. -/
-  isConnected : _root_.IsConnected (⋃ η : D.support, closure {((η : CodimensionOnePoint X) : X)})
+  isConnected : _root_.IsConnected (⋃ η ∈ D.support, closure {(η : X)})
   /-- A divisor of fiber type meets each of its components trivially. -/
   classIntersectionNumber_eq_zero : ∀ η ∈ D.support,
     classIntersectionNumber k X (LineBundleClass.primeDivisorClass η)
@@ -98,7 +98,7 @@ omit [X.IsProjectiveOver k] in
 theorem ne_zero : D ≠ 0 := by
   rintro rfl
   obtain ⟨x, hx⟩ := hD.isConnected.nonempty
-  obtain ⟨⟨η, hη⟩, -⟩ := Set.mem_iUnion.mp hx
+  obtain ⟨η, hη, -⟩ := Set.mem_iUnion₂.mp hx
   simp at hη
 
 /-- The class of a divisor of fiber type is orthogonal to its boundary lattice `Σᵢ ℤ[Cᵢ]`. -/
@@ -169,12 +169,10 @@ theorem classIntersectionNumber_self_eq_zero_iff {E : SchemeWeilDivisor X}
         (Scheme.CartierDivisor.weilToLineBundleClassHom X E).toMul = 0 ↔
       ∃ t : ℤ, E = t • D.primPart := by
   have hdim := hD.topologicalKrullDim_eq.le
-  have hconn : _root_.IsPreconnected (⋃ η ∈ D.support, closure {(η : X)}) := by
-    simpa only [Set.iUnion_subtype] using hD.isConnected.isPreconnected
   rw [← classIntersectionForm_apply k hdim,
     LineBundleClass.weilToLineBundleClassHom_eq_sum_of_support_subset hE,
     classIntersectionForm_sum_self_eq_zero_iff k hdim hD.nonneg hD.mem_orthogonal_boundaryLattice
-      ((isPreconnected_biUnion_closure_iff_reflTransGen k hdim).mp hconn),
+      ((isPreconnected_biUnion_closure_iff_reflTransGen k hdim).mp hD.isConnected.isPreconnected),
     WeilDivisor.forall_mul_eq_iff_mem_span_primPart hD.ne_zero, Submodule.mem_span_singleton]
   -- Off the support of `D` the coefficients of `E` and of `D_ind` both vanish.
   refine exists_congr fun t ↦
@@ -207,7 +205,7 @@ connected support is of fiber type exactly when its class is nef of square zero.
 theorem isFiberType_iff_nonneg_and_isConnected_and_isNef_and_self_eq_zero
     (hX : topologicalKrullDim X = 2) {D : SchemeWeilDivisor X} :
     IsFiberType k D ↔ 0 ≤ D ∧
-      _root_.IsConnected (⋃ η : D.support, closure {((η : CodimensionOnePoint X) : X)}) ∧
+      _root_.IsConnected (⋃ η ∈ D.support, closure {(η : X)}) ∧
       LineBundleClass.IsNef k (X ↘ Spec (.of k))
         (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul ∧
       classIntersectionNumber k X (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul
