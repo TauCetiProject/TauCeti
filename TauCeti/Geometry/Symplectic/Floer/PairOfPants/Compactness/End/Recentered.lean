@@ -16,6 +16,13 @@ For solutions into a closed manifold, compactness on a cylindrical end window pa
 image of the window under the end chart translated by a convergent sequence of offsets.
 Energy concentration and local energy density bounds pass to the limiting translated window.
 The compactness threshold works for every natural-number translate along the cylinder.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 4.6
+  (bubbling off finitely many points on a noncompact domain).
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the compactness of the moduli spaces of the pair-of-pants product.
 -/
 
 public section
@@ -212,7 +219,7 @@ If the closed window starts at positive height `T + 1`, every sequence of `C³` 
 locally uniformly on the moved end window `g(endWindow) + o`, for `g(y) = φ'_q(y + (m, 0))`, off a
 set at each point of which the energy measure of every neighbourhood is eventually at least `δ`,
 and near every other point of the moved end window the energy densities are eventually bounded. -/
-theorem exists_pos_forall_subseq_tendstoLocallyUniformlyOn_image_endWindow_add
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_image_positiveEndChart_add
     (hω : ω.IsNondegenerate) {q : Puncture}
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
     {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}

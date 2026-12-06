@@ -777,8 +777,8 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
   obtain ⟨B, hBD⟩ := hB _ (isCompact_preimage_truncation (T + 2 + A₀)) hDS
   -- The thresholds of the two windows of each end, uniform in the translation, and of the core.
   choose δe hδe hconve using fun q b ↦
-    hω.exists_pos_forall_subseq_tendstoLocallyUniformlyOn_image_endWindow_add (hH q) (hHs q)
-      (hq q).1 (hq q).2.1 (he.mdifferentiable one_ne_zero) he_inj hc (hq q).2.2.1
+    hω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_image_positiveEndChart_add (hH q)
+      (hHs q) (hq q).1 (hq q).2.1 (he.mdifferentiable one_ne_zero) he_inj hc (hq q).2.2.1
       (hq q).2.2.2.choose_spec (T := T) (by linarith) b
   obtain ⟨δc, hδc, hconvc⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset
