@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex.Bot
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.MinusSimplex.Ordinal
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Horizontal.IntervalBot
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Horizontal.Interval.Bot
 
 /-!
 # Realization of interval gluing into bottom-preserving walking-adjunction cells
@@ -124,7 +124,7 @@ theorem intervalBot_const_right_comp_botSimplex (X : BotPreserving) :
 
 /-- Realization carries the dualized opposite top-preserving ordinal action to the full
 horizontal composition functor `hom(+,-) × hom(-,-) → hom(+,-)`, reversing its factors. -/
-theorem topOrdinalSum_op_comp_botSimplex :
+theorem topPreservingOrdinalSum_op_comp_topPreservingOpToBotPreserving_comp_botSimplex :
     (((𝟭 AugmentedSimplexCategoryᵒᵖ).prod botPreservingToTopPreservingOp) ⋙
       (prodOpEquiv AugmentedSimplexCategory TopPreserving).inverse ⋙
         TopPreserving.ordinalSum.op ⋙ topPreservingOpToBotPreserving) ⋙ botSimplex =

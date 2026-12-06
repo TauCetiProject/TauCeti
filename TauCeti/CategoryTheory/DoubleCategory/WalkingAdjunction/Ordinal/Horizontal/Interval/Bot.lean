@@ -43,7 +43,7 @@ open scoped CategoryTheory.Prod
 
 /-- Horizontal pasting of a positive-to-negative cell and a negative endocell acts by
 `EndpointGluing.intervalBot` in reversed factor order. -/
-theorem botOrdinal_map_whiskerRight_comp_whiskerLeft_negative
+theorem botOrdinal_map_whiskerRight_comp_whiskerLeft_eq_intervalBot
     {p q : plus ⟶ minus} {r s : minus ⟶ minus} (α : p ⟶ q) (β : r ⟶ s) :
     botOrdinal.map (α ▷ r ≫ q ◁ β) =
       eqToHom (botOrdinal_obj_comp_negative p r) ≫
@@ -63,7 +63,7 @@ theorem uncurry_precomposing_comp_botOrdinal_eq_intervalBot :
         CategoryTheory.Prod.swap _ _ ⋙ EndpointGluing.intervalBot := by
   refine CategoryTheory.Functor.ext (fun X ↦ botOrdinal_obj_comp_negative X.1 X.2) ?_
   intro X Y α
-  exact botOrdinal_map_whiskerRight_comp_whiskerLeft_negative α.1 α.2
+  exact botOrdinal_map_whiskerRight_comp_whiskerLeft_eq_intervalBot α.1 α.2
 
 /-- The full two-variable horizontal composition functor
 `hom(+,-) × hom(-,-) ⥤ hom(+,-)` agrees with the dualized opposite left ordinal action. -/

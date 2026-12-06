@@ -54,15 +54,6 @@ theorem botPreservingToTopPreservingOp_obj_ordinalSum_eq_topInterval
   ext
   exact len_ordinalSumRightObj X.obj A
 
-private theorem wideSubcategory_conj_eqToHom_val
-    {P : MorphismProperty SimplexCategory} [P.IsMultiplicative]
-    {X X' Y Y' : WideSubcategory P}
-    (hX : X' = X) (hY : Y = Y') (f : X ⟶ Y) (j : Fin (X'.obj.len + 1)) :
-    ((eqToHom hX ≫ f ≫ eqToHom hY).hom.toOrderHom j).val =
-      (f.hom.toOrderHom (j.cast (congrArg (fun Z ↦ Z.obj.len + 1) hX))).val := by
-  subst hX hY
-  simp
-
 private theorem len_botPreservingToTopPreservingOp_obj (X : BotPreserving) :
     (botPreservingToTopPreservingOp.obj X).unop.obj.len = X.obj.len := by
   rw [botPreservingToTopPreservingOp_obj, unop_op]
@@ -91,9 +82,10 @@ private theorem botPreserving_ordinalSum_conj_eqToHom_val {X Y : BotPreserving}
         ((botPreservingToTopPreservingOp.map f).unop, cut.map g.op)).hom.toOrderHom
         (j.cast (by simp only [BotPreserving.len_ordinalSum_obj, EndpointGluing.len_topInterval_obj,
           len_botPreservingToTopPreservingOp_obj, cut_obj]))).val := by
-  -- Passing `j` to `wideSubcategory_conj_eqToHom_val` uses the definitional equality
-  -- `(botPreservingToTopPreservingOp.obj Z).unop.obj.len = Z.obj.len`.
-  refine (wideSubcategory_conj_eqToHom_val (P := preservesTop) _ _ _ j).trans ?_
+  -- Passing `j` to `WideSubcategory.eqToHom_comp_comp_eqToHom_toOrderHom_val` uses the
+  -- definitional equality `(botPreservingToTopPreservingOp.obj Z).unop.obj.len = Z.obj.len`.
+  refine (WideSubcategory.eqToHom_comp_comp_eqToHom_toOrderHom_val
+    (P := preservesTop) _ _ _ j).trans ?_
   exact congrArg (fun x ↦ ((topInterval.map _).hom.toOrderHom x).val) (Fin.ext rfl)
 
 private theorem galoisConnection_ordinalSum_topInterval_of_gt
@@ -223,8 +215,30 @@ private theorem topPreserving_ordinalSum_conj_eqToHom_val
         (j.cast (by simp only [topPreservingOpToBotPreserving_obj,
           TopPreserving.len_ordinalSum_obj, EndpointGluing.len_intervalBot_obj,
           cut_obj]))).val := by
-  refine (wideSubcategory_conj_eqToHom_val (P := preservesBot) _ _ _ j).trans ?_
+  refine (WideSubcategory.eqToHom_comp_comp_eqToHom_toOrderHom_val
+    (P := preservesBot) _ _ _ j).trans ?_
   exact congrArg (fun x ↦ ((intervalBot.map _).hom.toOrderHom x).val) (Fin.ext rfl)
+
+private theorem topPreserving_ordinalSum_map_toOrderHom_val_of_lt
+    {A B : AugmentedSimplexCategory} {X Y : TopPreserving} (g : A ⟶ B) (f : X ⟶ Y)
+    (i : Fin ((topPreservingOpToBotPreserving.obj
+      (op (TopPreserving.ordinalSum.obj (A, X)))).obj.len + 1))
+    (hi : i.val < A.card) :
+    ((TopPreserving.ordinalSum.map (X := (A, X)) (Y := (B, Y)) (g ×ₘ f)).hom.toOrderHom i).val =
+      (_root_.AugmentedSimplexCategory.toOrderHom g ⟨i.val, hi⟩).val :=
+  -- `(topPreservingOpToBotPreserving.obj (op Z)).obj` is definitionally `Z.obj`.
+  TopPreserving.ordinalSum_map_toOrderHom_val_of_lt g f i hi
+
+private theorem topPreserving_ordinalSum_map_toOrderHom_val_of_ge
+    {A B : AugmentedSimplexCategory} {X Y : TopPreserving} (g : A ⟶ B) (f : X ⟶ Y)
+    (i : Fin ((topPreservingOpToBotPreserving.obj
+      (op (TopPreserving.ordinalSum.obj (A, X)))).obj.len + 1))
+    (hi : A.card ≤ i.val) :
+    ((TopPreserving.ordinalSum.map (X := (A, X)) (Y := (B, Y)) (g ×ₘ f)).hom.toOrderHom i).val =
+      B.card + (f.hom.toOrderHom
+        ⟨i.val - A.card, by have := TopPreserving.val_lt_of_ordinalSum_obj i; omega⟩).val :=
+  -- `(topPreservingOpToBotPreserving.obj (op Z)).obj` is definitionally `Z.obj`.
+  TopPreserving.ordinalSum_map_toOrderHom_val_of_ge g f i hi
 
 private theorem galoisConnection_intervalBot_ordinalSum_of_lt
     {A B : AugmentedSimplexCategory} {X Y : TopPreserving} (g : A ⟶ B) (f : X ⟶ Y)
@@ -243,10 +257,10 @@ private theorem galoisConnection_intervalBot_ordinalSum_of_lt
         (cut.map g.op, topPreservingOpToBotPreserving.map f.op)).hom.toOrderHom
         (j.cast hjcast)).val ≤ i.val ↔
       j.val ≤ ((TopPreserving.ordinalSum.map (X := (A, X)) (Y := (B, Y))
-        (g ×ₘ f)).hom.toOrderHom (i.cast rfl)).val := by
+        (g ×ₘ f)).hom.toOrderHom i).val := by
   rw [intervalBot_map_toOrderHom_val_of_le (cut.map g.op)
       (topPreservingOpToBotPreserving.map f.op) _ (by simpa [cut_obj] using hj),
-    TopPreserving.ordinalSum_map_toOrderHom_val_of_lt g f (i.cast rfl) hi]
+    topPreserving_ordinalSum_map_toOrderHom_val_of_lt g f i hi]
   simp only [Fin.val_cast, cut_map_hom_toOrderHom, Quiver.Hom.unop_op]
   let i₀ : Fin A.card := ⟨i.val, hi⟩
   let j₀ : Fin (B.card + 1) := ⟨j.val, by omega⟩
@@ -271,15 +285,14 @@ private theorem galoisConnection_intervalBot_ordinalSum_of_ge
         (cut.map g.op, topPreservingOpToBotPreserving.map f.op)).hom.toOrderHom
         (j.cast hjcast)).val ≤ i.val ↔
       j.val ≤ ((TopPreserving.ordinalSum.map (X := (A, X)) (Y := (B, Y))
-        (g ×ₘ f)).hom.toOrderHom (i.cast rfl)).val := by
+        (g ×ₘ f)).hom.toOrderHom i).val := by
   rw [intervalBot_map_toOrderHom_val_of_ge (cut.map g.op)
-      (topPreservingOpToBotPreserving.map f.op) _ (by simpa [cut_obj] using hgej)]
-  -- Unfold `(topPreservingOpToBotPreserving.obj (op _)).obj` to match the `ordinalSum` domain.
-  erw [TopPreserving.ordinalSum_map_toOrderHom_val_of_ge g f (i.cast rfl) hgei]
+      (topPreservingOpToBotPreserving.map f.op) _ (by simpa [cut_obj] using hgej),
+    topPreserving_ordinalSum_map_toOrderHom_val_of_ge g f i hgei]
   have hjlt : j.val < B.card + Y.obj.len + 1 :=
-    TopPreserving.val_lt_of_ordinalSum_obj (j.cast rfl)
+    TopPreserving.val_lt_of_ordinalSum_obj j
   have hilt : i.val < A.card + X.obj.len + 1 :=
-    TopPreserving.val_lt_of_ordinalSum_obj (i.cast rfl)
+    TopPreserving.val_lt_of_ordinalSum_obj i
   have h₁ : ∀ k, k.val = j.val - B.card →
       ((topPreservingOpToBotPreserving.map f.op).hom.toOrderHom k).val =
         ((f.hom.toOrderHom.leftAdjoint (TopPreserving.hom_toOrderHom_last f))
@@ -317,18 +330,16 @@ private theorem galoisConnection_intervalBot_ordinalSum
   · exact galoisConnection_intervalBot_ordinalSum_of_lt g f hj hi _
   · have hgei : A.card ≤ i.val := Nat.le_of_not_lt hi
     rw [intervalBot_map_toOrderHom_val_of_le (cut.map g.op)
-        (topPreservingOpToBotPreserving.map f.op) _ (by simpa [cut_obj] using hj)]
-    -- Unfold `(topPreservingOpToBotPreserving.obj (op _)).obj` to match the `ordinalSum` domain.
-    erw [TopPreserving.ordinalSum_map_toOrderHom_val_of_ge g f (i.cast rfl) hgei]
+        (topPreservingOpToBotPreserving.map f.op) _ (by simpa [cut_obj] using hj),
+      topPreserving_ordinalSum_map_toOrderHom_val_of_ge g f i hgei]
     simp only [Fin.val_cast]
     have hlt := ((cut.map g.op).hom.toOrderHom ⟨j.val, by simp [cut_obj]; omega⟩).isLt
     simp only [cut_obj] at hlt
     omega
   · have hgej : B.card ≤ j.val := (Nat.lt_of_not_le hj).le
     rw [intervalBot_map_toOrderHom_val_of_ge (cut.map g.op)
-        (topPreservingOpToBotPreserving.map f.op) _ (by simpa [cut_obj] using hgej)]
-    -- Unfold `(topPreservingOpToBotPreserving.obj (op _)).obj` to match the `ordinalSum` domain.
-    erw [TopPreserving.ordinalSum_map_toOrderHom_val_of_lt g f (i.cast rfl) hi]
+        (topPreservingOpToBotPreserving.map f.op) _ (by simpa [cut_obj] using hgej),
+      topPreserving_ordinalSum_map_toOrderHom_val_of_lt g f i hi]
     have := (_root_.AugmentedSimplexCategory.toOrderHom g ⟨i.val, hi⟩).isLt
     simp only [Fin.val_cast, cut_obj]
     omega

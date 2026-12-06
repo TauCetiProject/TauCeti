@@ -383,6 +383,7 @@ lemma ordinalSumLeft_map_toOrderHom_val_of_ge {X Y : SimplexCategory}
   have hilt := val_lt_of_ordinalSumLeftObj i
   cases A with
   | star =>
+    -- `ordinalSumLeftObj X .star` is definitionally `X`, so `i` has type `Fin (X.len + 1)`.
     cases B with
     | star =>
       simp only [ordinalSumLeft_map_star, card_star, Nat.zero_add, Nat.sub_zero]
@@ -393,12 +394,16 @@ lemma ordinalSumLeft_map_toOrderHom_val_of_ge {X Y : SimplexCategory}
           (B₀.len + 1) + (g.toOrderHom i₀).val := by
         simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, inr'_eval,
           Fin.val_cast, Fin.val_natAdd]
-      exact (congrArg (fun x ↦ ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom x).val)
-        (Fin.ext rfl : (i : Fin (X.len + 1)) = i₀)).trans
-        ((congrArg (fun k ↦ (k.toOrderHom i₀).val)
-          (ordinalSumLeft_map_fromStar g f)).trans
-          (h.trans (congrArg (fun x ↦ (B₀.len + 1) + (g.toOrderHom x).val)
-            (Fin.ext (by simp [i₀])))))
+      calc
+        ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom i).val
+          = ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom i₀).val :=
+              congrArg (fun x ↦ ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom x).val) (Fin.ext rfl)
+        _ = ((g ≫ inr' B₀ Y).toOrderHom i₀).val :=
+              congrArg (fun k ↦ (k.toOrderHom i₀).val) (ordinalSumLeft_map_fromStar g f)
+        _ = (B₀.len + 1) + (g.toOrderHom i₀).val := h
+        _ = _ := by
+              simp only [card_of, card_star, Nat.sub_zero]
+              exact congrArg (fun x ↦ (B₀.len + 1) + (g.toOrderHom x).val) (Fin.ext rfl)
   | of A₀ =>
     cases B with
     | star => exact f.elim
