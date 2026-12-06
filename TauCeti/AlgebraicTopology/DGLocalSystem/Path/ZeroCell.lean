@@ -47,10 +47,8 @@ Over the fibre of a single zero-cell, appending `τ_q` is a quasi-isomorphism
 
 ## Main results
 
-* `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_eq_zero`:
-  chains over distinct fibres are independent.
-* `TauCeti.eq_zero_of_sum_moorePathBetweenToMoorePathFrom_mem_pathFromChainSkeleton`:
-  they are also independent of the chains on the paths ending in the base.
+* `TauCeti.eq_zero_of_sum_moorePathBetweenToMoorePathFrom_mem_pathFromChainSkeleton`: chains over
+  distinct fibres are independent of each other and of the chains on the paths ending in the base.
 * `TauCeti.exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton`:
   the free module on the zero-cells is quasi-isomorphic to the chains over the zero-skeleton, modulo
   the chains on the paths ending in the base.
@@ -86,21 +84,6 @@ theorem cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem_pathFrom
       pathFromChainSkeleton b C H R 0 :=
   mem_pathFromChainSkeleton.2 <| cubicalChainModuleLinearMap_mem_preimageSkeleton_zero
     MoorePathBetween.range_toMoorePathFrom.le x
-
-/-- **Chains over distinct zero-cells are independent**: if a finite sum of chains over the fibres
-of distinct zero-cells vanishes, every term vanishes. -/
-theorem eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_eq_zero
-    {s : Finset (cell C 0)}
-    {x : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellCenter C q))
-      (MooreLoopSpace B (zeroCellCenter C q)) R}
-    (hx : ∑ q ∈ s,
-      cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (x q) = 0)
-    {q : cell C 0} (hq : q ∈ s) :
-    x q = 0 :=
-  eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset
-    (g := fun q ↦ toMoorePathFrom b (zeroCellCenter C q : B))
-    (fun _ ↦ isEmbedding_toMoorePathFrom.injective)
-    (fun _ ↦ MoorePathBetween.range_toMoorePathFrom.le) hx hq
 
 /-- **Chains over the zero-cells are independent of the chains over the base**: if a finite sum
 of chains over the fibres of distinct zero-cells lies over the base, every term vanishes. -/

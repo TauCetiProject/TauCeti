@@ -78,12 +78,6 @@ theorem pairwise_disjoint_preimage_zeroCellCenter (f : Y → X) :
   fun _ _ hqq' ↦ Disjoint.preimage _
     (disjoint_singleton.2 fun h ↦ hqq' (zeroCellCenter_injective C (Subtype.ext h)))
 
-omit [TopologicalSpace Y] in
-/-- The preimage of the base lies in the preimage of the zero-skeleton. -/
-theorem preimage_base_subset_preimageSkeleton_zero (f : Y → X) :
-    f ⁻¹' D ⊆ preimageSkeleton C f 0 := fun _ hy ↦
-  (mem_preimageSkeleton_iff _ _ _).2 ((skeletonLT C _).base_subset hy)
-
 variable (C H R) in
 /-- **The chains over the zero-skeleton of a relative CW complex split** into the chains over the
 base and the chains supported over the points of the zero-cells. A cube over the zero-skeleton lies
@@ -94,7 +88,8 @@ theorem cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup (f : C(Y
       cubicalChainModuleSupportedIn H R (f ⁻¹' D) ⊔
         ⨆ q : cell C 0, cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellCenter C q : X)}) := by
   refine le_antisymm ?_ (sup_le (cubicalChainModuleSupportedIn_mono
-    (preimage_base_subset_preimageSkeleton_zero f)) (iSup_le fun q ↦
+    (preimageSkeleton_of_neg (C := C) f (by norm_num : (-1 : ℤ) < 0) ▸
+      monotone_preimageSkeleton f (by norm_num : (-1 : ℤ) ≤ 0))) (iSup_le fun q ↦
       cubicalChainModuleSupportedIn_mono
         (preimage_zeroCellCenter_subset_preimageSkeleton_zero f q)))
   rw [cubicalChainModuleSupportedIn_eq_span, Submodule.span_le]
