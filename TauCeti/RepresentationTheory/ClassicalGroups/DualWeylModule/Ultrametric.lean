@@ -30,8 +30,8 @@ acts as a sup-norm contraction on `BoundedSSYT N μ → R`.
   `‖schurMatrix μ z *ᵥ ξ‖ ≤ ‖ξ‖`.
 * `TauCeti.DualWeylModule.norm_submatrix_schurMatrix_mulVec_le`: the same sup-norm contraction
   for any reindexed submatrix `(schurMatrix μ z).submatrix f g`.
-* `TauCeti.DualWeylModule.norm_prod_schurMatrix_mulVec_le`: the multi-place Kronecker-product
-  contraction `‖kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ‖ ≤ ‖ξ‖`.
+* `TauCeti.DualWeylModule.norm_kroneckerPi_schurMatrix_mulVec_le`: the multi-place
+  Kronecker-product contraction `‖kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ‖ ≤ ‖ξ‖`.
 
 ## Provenance
 
@@ -87,8 +87,8 @@ theorem norm_schurMatrix_mulVec_le {z : Matrix (Fin N') (Fin N) R} (hz : ∀ a b
 if every matrix `z τ` has entries of norm at most `1`, then the Kronecker product
 `kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ))` does not increase the sup norm of any vector
 `ξ`. -/
-theorem norm_prod_schurMatrix_mulVec_le {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N' N : Φ → ℕ}
-    {μ : Φ → YoungDiagram} {z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R}
+theorem norm_kroneckerPi_schurMatrix_mulVec_le {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N' N : Φ → ℕ} {μ : Φ → YoungDiagram} {z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R}
     (hz : ∀ τ a b, ‖z τ a b‖ ≤ 1) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     ‖kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ‖ ≤ ‖ξ‖ := by
   simpa only [one_mul] using Matrix.norm_mulVec_le_of_norm_le zero_le_one
