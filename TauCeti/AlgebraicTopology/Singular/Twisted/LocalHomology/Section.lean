@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Detection
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.System
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.CoverGeneration
-import TauCeti.Topology.OpenPartialHomeomorph.Ball
+import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 
 /-!
 # Sections of the local homology system with local coefficients
@@ -94,23 +94,17 @@ def IsLocallyRepresentedSection (k : ℕ) (V : Set M)
     ∀ y (hy : y ∈ B),
       L.twistedHomologyComplRestriction (singleton_subset_iff.2 hy) k β = s ⟨y, hBV hy⟩
 
+/-- Unfolding `TauCeti.LocalCoefficientSystem.IsLocallyRepresentedSection`. -/
+theorem isLocallyRepresentedSection_def {k : ℕ} {V : Set M}
+    {s : ∀ x : V, L.twistedLocalHomology {x.val} k} :
+    L.IsLocallyRepresentedSection k V s ↔
+      ∀ x : V, ∃ B ∈ 𝓝 (x : M), ∃ hBV : B ⊆ V, ∃ β : L.twistedLocalHomology B k,
+        ∀ y (hy : y ∈ B),
+          L.twistedHomologyComplRestriction (singleton_subset_iff.2 hy) k β = s ⟨y, hBV hy⟩ :=
+  Iff.rfl
+
 variable [T2Space M] {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [ChartedSpace E M]
-
-/-- Restricting a class along the image `S` of a compact convex set of a chart to two points of
-`S` gives classes related by the transport along any path inside `S`. -/
-private lemma twistedLocalHomologyTransport_twistedHomologyComplRestriction
-    (φ : OpenPartialHomeomorph M E) {K : Set E} (hK : Convex ℝ K) (hKc : IsCompact K)
-    (hKφ : K ⊆ φ.target) {k : ℕ} (β : L.twistedLocalHomology (φ.symm '' K) k) {x y : M}
-    (γ : Path x y) (hγ : ∀ t, γ t ∈ φ.symm '' K) :
-    L.twistedLocalHomologyTransport E k
-        (Path.Homotopic.Quotient.mk γ :
-          FundamentalGroupoid.mk (X := TopCat.of M) x ⟶ FundamentalGroupoid.mk y)
-        (L.twistedHomologyComplRestriction (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k β) =
-      L.twistedHomologyComplRestriction (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k β := by
-  have h := twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport L φ hK hKc hKφ
-    γ hγ k
-  exact congrArg (fun f ↦ f β) h
 
 /-- **Locally represented sections are parallel.** A locally represented section of twisted
 local homology over `V` is compatible with the transport of local homology along every path class
@@ -152,22 +146,24 @@ theorem IsLocallyRepresentedSection.twistedLocalHomologyTransport_eq {k : ℕ} {
       rw [← twistedLocalHomologyTransport_comp, ← CategoryTheory.Functor.map_comp,
         Groupoid.comp_inv, CategoryTheory.Functor.map_id, twistedLocalHomologyTransport_id]
     rw [← hf]
-    exact ConcreteCategory.congr_hom h (s c.as)
+    exact (ConcreteCategory.comp_apply _ _ _).symm.trans
+      ((ConcreteCategory.congr_hom h (s c.as)).trans (ConcreteCategory.id_apply _))
   · intro c d e f g hf hg
     rw [← hg, ← hf, CategoryTheory.Functor.map_comp, twistedLocalHomologyTransport_comp]
-    rfl
+    exact ConcreteCategory.comp_apply _ _ _
   · intro z a b γ hγ
     let γ' : Path (a : M) b := γ.map continuous_subtypeVal
-    have h := twistedLocalHomologyTransport_twistedHomologyComplRestriction L _
-      (convex_closedBall _ _) (isCompact_closedBall _ _) (hrt z) (β z) γ' hγ
+    have h := twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport_apply L _
+      (convex_closedBall _ _) (isCompact_closedBall _ _) (hrt z) γ' hγ k (β z)
     rw [hβ z a (γ.source ▸ hγ 0), hβ z b (γ.target ▸ hγ 1)] at h
     exact h
 
 /-- **Transport-compatible sections are represented on coordinate balls.** Let `V` be open and
 let `s` be a family of local classes `s x ∈ Hₖ(M, M ∖ {x}; L)`, `x ∈ V`, compatible with the
 transport of twisted local homology along path classes in `V`. Then every `x ∈ V` is the centre
-of a closed ball `K` of its chart, with `K` in the target of the chart and its image in `V`,
-such that some class of `Hₖ(M, M ∖ K; L)` restricts to `s y` at every point `y` of the image. -/
+of a closed ball `K` of its chart, with `K` in the target of the chart and its image a
+neighbourhood of `x` inside `V`, such that some class of `Hₖ(M, M ∖ K; L)` restricts to `s y` at
+every point `y` of the image. -/
 theorem exists_twistedHomologyComplRestriction_eq_of_transport {k : ℕ} {V : Set M}
     (hV : IsOpen V) {s : ∀ x : V, L.twistedLocalHomology {x.val} k}
     (hs : ∀ {x y : FundamentalGroupoid V} (f : x ⟶ y),
@@ -176,13 +172,15 @@ theorem exists_twistedHomologyComplRestriction_eq_of_transport {k : ℕ} {V : Se
     (x : V) :
     ∃ r > 0, closedBall (chartAt E (x : M) x) r ⊆ (chartAt E (x : M)).target ∧
       ∃ hKV : (chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r ⊆ V,
+      (chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r ∈ 𝓝 (x : M) ∧
       ∃ β : L.twistedLocalHomology
         ((chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r) k,
         ∀ y (hy : y ∈ (chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r),
           L.twistedHomologyComplRestriction (singleton_subset_iff.2 hy) k β = s ⟨y, hKV hy⟩ := by
   let φ := chartAt E (x : M)
   have hx : (x : M) ∈ φ.source := mem_chart_source E (x : M)
-  obtain ⟨r, hr, hrt, hrV, -⟩ := φ.exists_symm_image_closedBall_subset hx (hV.mem_nhds x.property)
+  obtain ⟨r, hr, hrt, hrV, hrn⟩ :=
+    φ.exists_symm_image_closedBall_subset hx (hV.mem_nhds x.property)
   let K := closedBall (φ x) r
   have hxK : φ x ∈ K := mem_closedBall_self hr.le
   have hxS : (x : M) ∈ φ.symm '' K := ⟨φ x, hxK, φ.left_inv hx⟩
@@ -190,14 +188,14 @@ theorem exists_twistedHomologyComplRestriction_eq_of_transport {k : ℕ} {V : Se
   have hiso := L.isIso_twistedHomologyComplRestriction_symm_image φ
     ((convex_closedBall _ _).starConvex hxK) (isCompact_closedBall _ _) hrt hx hxK k
   let e := asIso (L.twistedHomologyComplRestriction (singleton_subset_iff.2 hxS) k)
-  refine ⟨r, hr, hrt, hrV, e.inv (s x), fun y hy ↦ ?_⟩
+  refine ⟨r, hr, hrt, hrV, hrn, e.inv (s x), fun y hy ↦ ?_⟩
   -- Transport along a path from the centre inside the ball.
   have hpc : IsPathConnected (φ.symm '' K) :=
     ((convex_closedBall _ _).isPathConnected ⟨φ x, hxK⟩).image'
       (φ.symm.continuousOn.mono hrt)
   obtain ⟨γ, hγ⟩ := hpc.joinedIn _ hxS y hy
-  have h := twistedLocalHomologyTransport_twistedHomologyComplRestriction L φ
-    (convex_closedBall _ _) (isCompact_closedBall _ _) hrt (e.inv (s x)) γ hγ
+  have h := twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport_apply L φ
+    (convex_closedBall _ _) (isCompact_closedBall _ _) hrt γ hγ k (e.inv (s x))
   have hγV (t : unitInterval) : γ t ∈ V := hrV (hγ t)
   let γV : Path x ⟨y, hrV hy⟩ := γ.codRestrict (x := x) (y := ⟨y, hrV hy⟩) hγV
   have hmap : (FundamentalGroupoid.map (ContinuousMap.subtypeVal V)).map
@@ -221,12 +219,9 @@ theorem isLocallyRepresentedSection_iff {k : ℕ} {V : Set M} (hV : IsOpen V)
         L.twistedLocalHomologyTransport E k
           ((FundamentalGroupoid.map (ContinuousMap.subtypeVal V)).map f) (s x.as) = s y.as := by
   refine ⟨fun hs _ _ f ↦ hs.twistedLocalHomologyTransport_eq L f, fun hs x ↦ ?_⟩
-  obtain ⟨r, hr, -, hKV, β, hβ⟩ := exists_twistedHomologyComplRestriction_eq_of_transport L hV hs x
-  have hx : (x : M) ∈ (chartAt E (x : M)).source := mem_chart_source E (x : M)
-  refine ⟨_, ?_, hKV, β, hβ⟩
-  have h := (chartAt E (x : M)).symm.image_mem_nhds ((chartAt E (x : M)).map_source hx)
-    (closedBall_mem_nhds _ hr)
-  rwa [(chartAt E (x : M)).left_inv hx] at h
+  obtain ⟨r, -, -, hKV, hKn, β, hβ⟩ :=
+    exists_twistedHomologyComplRestriction_eq_of_transport L hV hs x
+  exact ⟨_, hKn, hKV, β, hβ⟩
 
 end General
 
