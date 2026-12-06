@@ -341,7 +341,7 @@ theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalS
   refine map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC (φ ∘ₗ ρ t) fun c ↦ ?_
   obtain ⟨a, b, hcab, ha, hb⟩ := ht c.val c.property
   have hmul : t * c.val = (t * a * t⁻¹) * t * b := by
-    rw [hcab, mul_assoc (t * a), inv_mul_cancel, mul_one, mul_assoc]
+    rw [hcab]; group
   calc
     (φ ∘ₗ ρ t) ((ρ.comp C.subtype) c v)
         = φ (ρ (t * c.val) v) := by simp [map_mul]

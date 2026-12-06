@@ -27,8 +27,8 @@ factoring any `k ∈ Iw` into its integral unit diagonal and an element of `I₁
 * `IsExponent.smul_eq_self_of_diagGL_mem_map_iwahoriOne` and
   `IsExponent.smul_eq_self_of_mem_invariants_map_iwahori`: `ξ` acts trivially on `ℓ v` along
   `T ∩ I₁` (for any `v`) and along integral unit diagonals (for `v ∈ V^{Iw}`).
-* `IsExponent.map_diagGL_of_valuation_eq`: `ℓ (ρ (diagGL t) v) = ξ (diagGL t) • ℓ v` on all `v`
-  whenever all entries `t i` have the same valuation.
+* `IsExponent.map_apply_diagGL_of_valuation_eq`: `ℓ (ρ (diagGL t) v) = ξ (diagGL t) • ℓ v` on all
+  `v` whenever all entries `t i` have the same valuation.
 
 ## References
 
@@ -155,7 +155,7 @@ theorem IsExponent.smul_eq_self_of_mem_invariants_map_iwahori (hℓ : ρ.IsExpon
 
 /-- A pro-`p` Iwahori exponent `ℓ` satisfies `ℓ (ρ (diagGL t) v) = ξ t • ℓ v` on every vector `v`
 whenever all entries `t i` have the same valuation. -/
-theorem IsExponent.map_diagGL_of_valuation_eq (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
+theorem IsExponent.map_apply_diagGL_of_valuation_eq (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
     {t : m → Kˣ} (ht : ∀ i j : m, Valued.v (t i : K) = Valued.v (t j : K)) (v : V) :
     ℓ (ρ (TauCeti.diagGL t) v) =
       ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j _ ↦

@@ -23,11 +23,11 @@ Let `K` be a valued field with valuation subring `𝒪`, `m` a finite linear ord
 
 ## Main results
 
-* `Representation.IsExponent.map_permutationGL_swap_smoothAverage_ne_zero`: combining the
-  adjacent-swap averaging drop (`map_permutationGL_swap_smoothAverage_of_forall_transvectionUnit`)
-  with the pro-`p` Iwahori quadratic relation yields nonvanishing of `ℓ (ρ s (e_{I₁} y))` when
-  `ℓ y = 0` and `ℓ (ρ s y) ≠ 0` for `y = ρ (permutationGL (σ * s)⁻¹) x` (`x ∈ V^{I₁}`,
-  `s = permutationGL (swap a b)`, `a ⋖ b`).
+* `Representation.IsExponent.map_apply_permutationGL_swap_smoothAverage_ne_zero`: combining the
+  adjacent-swap averaging drop
+  (`map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit`) with the pro-`p` Iwahori
+  quadratic relation yields nonvanishing of `ℓ (ρ s (e_{I₁} y))` when `ℓ y = 0` and `ℓ (ρ s y) ≠ 0`
+  for `y = ρ (permutationGL (σ * s)⁻¹) x` (`x ∈ V^{I₁}`, `s = permutationGL (swap a b)`, `a ⋖ b`).
 
 ## References
 
@@ -60,7 +60,7 @@ variable {R K Γ₀ V W m : Type*} [CommRing R] [Field K] [LinearOrderedCommGrou
 vanishing of `ℓ` at `y = ρ (permutationGL (σ * swap a b)⁻¹) x` together with
 `ℓ (ρ (permutationGL (swap a b)) y) ≠ 0` implies `ℓ (ρ (permutationGL (swap a b)) (e_{I₁} y)) ≠ 0`.
 -/
-theorem IsExponent.map_permutationGL_swap_smoothAverage_ne_zero
+theorem IsExponent.map_apply_permutationGL_swap_smoothAverage_ne_zero
     (hℓ : IsExponent ρ ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))) hI
       ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m) ξ ℓ)
@@ -78,7 +78,7 @@ theorem IsExponent.map_permutationGL_swap_smoothAverage_ne_zero
           (ρ (TauCeti.permutationGL (σ * Equiv.swap a b)⁻¹) x))) ≠ 0 := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   obtain hlt | hgt := ((σ * Equiv.swap a b).injective.ne hab.ne).lt_or_gt
-  · rwa [map_permutationGL_swap_smoothAverage_of_forall_transvectionUnit ρ hI hab ℓ
+  · rwa [map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit ρ hI hab ℓ
       (fun g hg v ↦ hℓ.map_apply_of_mem hg v)
       (fun r ↦ transvectionUnit_apply_permutationGL_inv_eq ρ hx hab.ne
         (.inr ⟨𝒪.valuation_le_one r, hlt⟩))]
@@ -91,13 +91,15 @@ theorem IsExponent.map_permutationGL_swap_smoothAverage_ne_zero
         heq.eq_one_iff_eq_one.mpr
           (𝒪.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b
             (heq.eq_one_iff_eq_one.mp hu) i)
-      rw [hℓ.map_diagGL_of_valuation_eq (fun i j ↦ (hunit i).trans (hunit j).symm),
+      rw [hℓ.map_apply_diagGL_of_valuation_eq (fun i j ↦ (hunit i).trans (hunit j).symm),
         hzero, smul_zero]
     have hquad := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage ρ hI hab ℓ 0
       (fun g hg v ↦ hℓ.map_apply_of_mem hg v)
       (fun r ↦ transvectionUnit_apply_permutationGL_inv_eq ρ hx hab.ne'
         (.inr ⟨𝒪.valuation_le_one r, hgt⟩))
       hdiag
-    intro h0; rw [h0, smul_zero, smul_zero, add_zero] at hquad; exact hne hquad.symm
+    intro h0
+    rw [h0] at hquad
+    exact hne (by simpa using hquad.symm)
 
 end Representation

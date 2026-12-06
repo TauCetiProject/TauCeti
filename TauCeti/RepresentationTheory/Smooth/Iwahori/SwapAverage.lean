@@ -18,9 +18,9 @@ Let `K` be a valued field with valuation subring `𝒪`, `m` a finite linear ord
 
 ## Main results
 
-* `Representation.map_permutationGL_swap_smoothAverage_of_forall_transvectionUnit`: for `a ⋖ b`,
-  an `I₁`-invariant `φ : V →ₗ[R] W`, and `z` fixed by integral `x_{ab}(r)`, `e_{I₁}` drops out of
-  `φ (ρ (permutationGL (swap a b)) (e_{I₁} z))`.
+* `Representation.map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit`: for
+  `a ⋖ b`, an `I₁`-invariant `φ : V →ₗ[R] W`, and `z` fixed by integral `x_{ab}(r)`, `e_{I₁}` drops
+  out of `φ (ρ (permutationGL (swap a b)) (e_{I₁} z))`.
 
 ## References
 
@@ -43,7 +43,7 @@ variable {R K Γ₀ V m : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupW
 /-- For adjacent indices `a ⋖ b`, an `I₁`-invariant linear map `φ : V →ₗ[R] W`, and a vector `z`
 fixed by all integral upper transvections `x_{ab}(r)` (`r ∈ 𝒪`), the pro-`p` Iwahori average drops
 out of `φ (ρ (permutationGL (swap a b)) (e_{I₁} z))`. -/
-theorem map_permutationGL_swap_smoothAverage_of_forall_transvectionUnit {W : Type*}
+theorem map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit {W : Type*}
     [AddCommMonoid W] [Module R W] (ρ : Representation R (GL m K) V) [IsSmooth ρ]
     [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))]
