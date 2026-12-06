@@ -19,7 +19,7 @@ import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
-import TauCeti.Topology.Algebra.OpenMapping.Uniform
+import TauCeti.Topology.Algebra.OpenMapping.Henkel
 
 /-!
 # Kernels and ranges of adjoints, and the closed-range theorem
@@ -166,7 +166,7 @@ theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
   let T₀ : E →L[𝕜] M := T.rangeRestrict
   have hT₀_surj : Function.Surjective T₀ := T.toLinearMap.surjective_rangeRestrict
   have hT₀_quot : IsQuotientMap T₀ :=
-    TauCeti.HasZeroSequenceOfUnits.isQuotientMap_of_complete T₀ hT₀_surj
+    TauCeti.HasZeroSequenceOfUnits.isQuotientMap T₀ hT₀_surj
       T₀.continuous.continuousAt fun x ↦
         (continuous_smul.comp (continuous_id.prodMk continuous_const)).continuousAt
   -- Factor `φ` through the surjective map `T₀` and extend from `M` to `F` by Hahn–Banach.

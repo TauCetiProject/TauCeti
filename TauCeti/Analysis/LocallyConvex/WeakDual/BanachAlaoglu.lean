@@ -50,24 +50,15 @@ theorem isClosed_image_coe_polar_of_mem_nhds {s : Set E} (hs : s ∈ 𝓝 (0 : E
   let S : Set (E → 𝕜) := ((↑) : WeakDual 𝕜 E → E → 𝕜) '' WeakDual.polar 𝕜 s
   refine isClosed_iff_clusterPt.2 fun g hg ↦ ?_
   have hg_mem : g ∈ closure S := mem_closure_iff_clusterPt.2 hg
-  have hadd : ∀ x y : E, g (x + y) = g x + g y := fun x y ↦ by
-    have hcl : IsClosed {f : E → 𝕜 | f (x + y) = f x + f y} :=
-      isClosed_eq (continuous_apply (x + y)) ((continuous_apply x).add (continuous_apply y))
-    refine closure_minimal (fun f hf ↦ ?_) hcl hg_mem
-    rcases hf with ⟨φ, _, rfl⟩
-    exact map_add φ x y
-  have hsmul : ∀ (c : 𝕜) (x : E), g (c • x) = c • g x := fun c x ↦ by
-    have hcl : IsClosed {f : E → 𝕜 | f (c • x) = c • f x} :=
-      isClosed_eq (continuous_apply (c • x)) ((continuous_apply x).const_smul c)
-    refine closure_minimal (fun f hf ↦ ?_) hcl hg_mem
-    rcases hf with ⟨φ, _, rfl⟩
-    exact map_smul φ c x
+  have hS_lin : S ⊆ Set.range ((↑) : (E →ₗ[𝕜] 𝕜) → E → 𝕜) := by
+    rintro _ ⟨φ, _, rfl⟩
+    exact ⟨(WeakDual.toStrongDual φ).toLinearMap, rfl⟩
+  let gₗ : E →ₗ[𝕜] 𝕜 := linearMapOfMemClosureRangeCoe g (closure_mono hS_lin hg_mem)
   have hbound : ∀ x ∈ s, ‖g x‖ ≤ 1 := fun x hx ↦ by
     have hcl : IsClosed {f : E → 𝕜 | ‖f x‖ ≤ 1} := isClosed_Iic.preimage (continuous_apply x).norm
     refine closure_minimal (fun f hf ↦ ?_) hcl hg_mem
     rcases hf with ⟨φ, hφ, rfl⟩
     exact (polar_def 𝕜 s ▸ hφ) x hx
-  let gₗ : E →ₗ[𝕜] 𝕜 := ⟨⟨g, hadd⟩, hsmul⟩
   have hcont : Continuous gₗ := by
     refine continuous_of_continuousAt_zero gₗ ?_
     rw [ContinuousAt, map_zero]
@@ -78,9 +69,9 @@ theorem isClosed_image_coe_polar_of_mem_nhds {s : Set E} (hs : s ∈ 𝓝 (0 : E
     refine Filter.mem_map.2 (Filter.mem_of_superset hcs ?_)
     rintro _ ⟨x, hx, rfl⟩
     refine hεt ?_
-    simpa only [Metric.mem_ball, dist_zero_right, gₗ, LinearMap.coe_mk, AddHom.coe_mk,
-      hsmul c x, smul_eq_mul, norm_mul] using
-      (mul_le_of_le_one_right (norm_nonneg c) (hbound x hx)).trans_lt hcε
+    have hgₗ (y : E) : gₗ y = g y := rfl
+    rw [Metric.mem_ball, dist_zero_right, map_smul, hgₗ, smul_eq_mul, norm_mul]
+    exact (mul_le_of_le_one_right (norm_nonneg c) (hbound x hx)).trans_lt hcε
   exact ⟨StrongDual.toWeakDual ⟨gₗ, hcont⟩, (polar_def 𝕜 s).symm ▸ hbound, rfl⟩
 
 /-- **The Banach–Alaoglu theorem** for topological vector spaces: the polar `WeakDual.polar 𝕜 s` of

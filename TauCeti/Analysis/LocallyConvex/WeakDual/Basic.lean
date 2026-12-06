@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.WeakDual
+public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
@@ -14,8 +15,9 @@ public import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 # Weak-star continuity and the real structure on a weak dual
 
 The canonical map from the strong dual to the weak dual and precomposition on weak duals
-are continuous. Every weak-star continuous linear functional on `WeakDual 𝕜 F` is evaluation
-at a point of `F`.
+are continuous, and polars of any zero-neighbourhood basis cover `WeakDual 𝕜 M`
+(`WeakDual.exists_mem_polar_of_hasBasis`). Every weak-star continuous linear functional on
+`WeakDual 𝕜 F` is evaluation at a point of `F`.
 This is Mathlib's weak representation theorem `LinearMap.dualEmbedding_surjective` for the
 canonical pairing `topDualPairing 𝕜 F`, stated directly for the `WeakDual` type synonym, so that
 it applies to `WeakDual 𝕜 F` whatever instance path elaborated it. Hahn–Banach separation in a
@@ -44,6 +46,26 @@ theorem exists_forall_apply_eq_apply {𝕜 F : Type*} [NontriviallyNormedField �
   refine ⟨x, fun φ ↦ ?_⟩
   simp only [LinearMap.IsWeak.eval, LinearMap.coe_mk, AddHom.coe_mk]
   exact topDualPairing_apply φ x
+
+section Polar
+
+open Filter
+open scoped Topology
+
+/-- For any basis `B` of neighbourhoods of `0` in `M`, every continuous linear functional
+`ψ : WeakDual 𝕜 M` lies in `WeakDual.polar 𝕜 (B i)` for some `i` satisfying the basis
+predicate. -/
+theorem exists_mem_polar_of_hasBasis {𝕜 M ι : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M]
+    {p : ι → Prop} {B : ι → Set M} (hB : (𝓝 (0 : M)).HasBasis p B) (ψ : WeakDual 𝕜 M) :
+    ∃ i, p i ∧ ψ ∈ WeakDual.polar 𝕜 (B i) := by
+  have hψ : ψ ⁻¹' Metric.closedBall (0 : 𝕜) 1 ∈ 𝓝 (0 : M) :=
+    (WeakDual.toStrongDual ψ).continuous.continuousAt.preimage_mem_nhds
+      (by rw [map_zero]; exact Metric.closedBall_mem_nhds 0 one_pos)
+  obtain ⟨i, hi, hBi⟩ := hB.mem_iff.1 hψ
+  exact ⟨i, hi, (WeakDual.polar_def 𝕜 (B i)).symm ▸ fun x hx ↦ by simpa using hBi hx⟩
+
+end Polar
 
 section Continuity
 

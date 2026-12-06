@@ -21,9 +21,9 @@ open scoped Pointwise
 
 namespace TauCeti
 
-/-- A dilate of a balanced convex set `A` contains `K ∩ W₁` when `K` is convex,
+/-- A dilate of a balanced convex set `A` contains `K ∩ W₁` when `K` is convex, `φ₀ ∈ K`,
 `K ∩ (φ₀ +ᵥ W) ⊆ A`, and the balanced set `W₁` satisfies `W₁ + W₁ ⊆ W` and
-contains `t • (-φ₀)` for some `0 < t ≤ 1`. -/
+contains `(t : 𝕜) • (-φ₀)` for some `0 < t ≤ 1`. -/
 theorem subset_smul_of_inter_vadd_subset {𝕜 E : Type*} [RCLike 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
     {K A W W₁ : Set (E)} {φ₀ : E}
