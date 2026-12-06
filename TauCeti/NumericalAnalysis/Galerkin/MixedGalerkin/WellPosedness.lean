@@ -71,7 +71,7 @@ theorem IsDiscreteMixedSolution.unique
   -- On `K_h`, `b(v, p - p') = 0` since `p - p' ∈ Q_h`, so the first equation gives `a = 0`.
   have hu : u - u' = 0 := hA _ hker fun v hv ↦ by
     have h₁ := hd.first v (mem_discreteKernel.1 hv).1
-    rwa [(mem_discreteKernel.1 hv).2 _ hd.mem_right, add_zero] at h₁
+    rwa [(mem_discreteKernel.1 hv).2 _ hd.mem_right, add_zero, zero_apply] at h₁
   refine ⟨sub_eq_zero.1 hu, sub_eq_zero.1 (hB _ hd.mem_right fun v hv ↦ ?_)⟩
   simpa [hu] using hd.first v hv
 
