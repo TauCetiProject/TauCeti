@@ -23,7 +23,7 @@ defect of `μ` along `f` (`TauCeti.momentDefect_comp`). In particular an equivar
 symplectomorphism `f`, for which `f^* σ = τ`, carries group-level moment maps of `(M, σ)` to those
 of `(N, τ)`. For a map `f` which is equivariant and symplectic only on an open set `S`, such as a
 partial diffeomorphism, a group-level moment map `μ'` of `(N, τ)` with `μ (f y₀) = μ' y₀` at some
-`y₀ ∈ S` agrees with `μ ∘ f` on the translates of the connected component of `y₀` in `S`.
+`y₀ ∈ S` agrees with `μ ∘ f` on some `G`-invariant open neighbourhood of `y₀`.
 
 ## Main results
 
@@ -104,8 +104,8 @@ open Set Pointwise in
 /-- **Group-level moment maps agree near an orbit along an equivariant symplectic map.** Let
 `f : N → M` be differentiable on an open set `S`, satisfy `f (g • y) = g • f y` for `y ∈ S`, and
 pull `σ` back to `τ` at the points of `S`. Let `μ` and `μ'` be group-level moment maps of `(M, σ)`
-and `(N, τ)` with `μ (f y₀) = μ' y₀` for some `y₀ ∈ S`. Then `μ ∘ f = μ'` on a `G`-invariant open
-neighbourhood of `y₀`: the union of the translates of the connected component of `y₀` in `S`. -/
+and `(N, τ)` with `μ (f y₀) = μ' y₀` for some `y₀ ∈ S`. Then `μ ∘ f = μ'` on some `G`-invariant
+open neighbourhood of `y₀`. -/
 theorem exists_isOpen_forall_apply_eq_of_apply_eq {EN HN : Type*} [NormedAddCommGroup EN]
     [NormedSpace ℝ EN] [CompleteSpace EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN}
     {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold IN ∞ N] [MulAction G N]

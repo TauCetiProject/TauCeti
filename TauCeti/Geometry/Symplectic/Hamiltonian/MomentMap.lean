@@ -283,15 +283,6 @@ theorem prod {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Topolo
       (h.isHamiltonianVectorField Z).prod (h'.isHamiltonianVectorField Z) (h.mdifferentiableAt Z)
         (h'.mdifferentiableAt Z)
 
-/-- Two moment maps of the same action have components differing by functions with vanishing
-differential. -/
-theorem mfderiv_sub_eq_zero (h : σ.IsMomentMap a μ) (h' : σ.IsMomentMap a μ') (Z : 𝔤)
-    (x : M) : mfderiv I 𝓘(ℝ) (fun y ↦ μ' y Z - μ y Z) x = 0 := by
-  rw [← mvfderiv_eq_zero_iff, mvfderiv_fun_sub (h'.mdifferentiableAt Z x)
-    (h.mdifferentiableAt Z x), sub_eq_zero]
-  ext v
-  rw [← h.eval₂_apply, ← h'.eval₂_apply]
-
 /-- **Moment maps along a symplectic map relating the actions.** Let `φ : M → N` be differentiable
 at `x`, pull `τ` back to `σ` at `x`, and send `Z_M(x)` to `Z_N(φ x)` for every `Z`. Then for
 moment maps `μ` of `(M, σ)` and `μ'` of `(N, τ)`, the components of `μ' ∘ φ` and `μ` have the same
@@ -311,6 +302,13 @@ theorem mfderiv_comp_sub_eq_zero {E' H' N : Type*} [NormedAddCommGroup E'] [Norm
   ext v
   rw [← h.eval₂_apply, ← hφσ, hφa, h'.eval₂_apply]
   exact mvfderiv_comp_apply (g := fun z ↦ μ' z Z) x (h'.mdifferentiableAt Z (φ x)) hφ v
+
+/-- Two moment maps of the same action have components differing by functions with vanishing
+differential. -/
+theorem mfderiv_sub_eq_zero (h : σ.IsMomentMap a μ) (h' : σ.IsMomentMap a μ') (Z : 𝔤)
+    (x : M) : mfderiv I 𝓘(ℝ) (fun y ↦ μ' y Z - μ y Z) x = 0 :=
+  h.mfderiv_comp_sub_eq_zero h' mdifferentiableAt_id (fun Z ↦ by rw [mfderiv_id]; rfl)
+    (fun v w ↦ by rw [mfderiv_id]; rfl) Z
 
 /-- **Comparing a moment map with a model Hamiltonian.** Let `f : M → V` be differentiable at `x`
 and pull a symplectic form `ω₀` on `V` back to `σ` at `x`, let `f` send `Z_M(x)` to `X`, and let
