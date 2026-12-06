@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Lift
 
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.LinearAlgebra.TensorProduct.Tower
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Extending endomorphisms from a spanning submodule by base change
@@ -28,9 +27,6 @@ characterized by its restriction to `D` and preserving annihilating polynomials 
 * `Submodule.liftBaseChangeEnd`: the `E`-algebra homomorphism `Module.End E D →ₐ[E] Module.End B M`
   extending `E`-linear endomorphisms of `D` by `B`-linearity when `D.subtype.liftBaseChange B` is
   bijective.
-* `Submodule.restrictTensorMap` (`Submodule.restrictTensorMap_apply_coe`): restricting
-  `TensorProduct.map ψ.toLinearMap f` to an `E`-submodule `D ⊆ B ⊗[F] V` when `ψ : B →ₐ[F] B`
-  fixes `E` pointwise and `ψ ⊗ f` preserves `D`.
 
 ## Main results
 
@@ -107,33 +103,5 @@ theorem eval₂_liftBaseChangeEnd_eq_zero_iff {R : Type*} [Semiring R] (D : Subm
       D.liftBaseChangeEnd B hbij (Polynomial.eval₂ c T P) :=
     (Polynomial.hom_eval₂ P c (D.liftBaseChangeEnd B hbij).toRingHom T).symm
   rw [heval, ← map_zero (D.liftBaseChangeEnd B hbij), (D.liftBaseChangeEnd_injective hbij).eq_iff]
-
-/-- The `E`-linear endomorphism of an `E`-submodule `D ⊆ B ⊗[F] V` obtained by restricting
-`TensorProduct.map ψ.toLinearMap f`, where `ψ : B →ₐ[F] B` fixes `E` pointwise and `ψ ⊗ f`
-preserves `D`. -/
-def restrictTensorMap {F B E V : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
-    [AddCommMonoid V] [Module F V] [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
-    (D : Submodule E (B ⊗[F] V)) (ψ : B →ₐ[F] B) (f : Module.End F V)
-    (hψE : ∀ e : E, ψ (algebraMap E B e) = algebraMap E B e)
-    (hmem : ∀ x ∈ D, TensorProduct.map ψ.toLinearMap f x ∈ D) :
-    Module.End E D :=
-  LinearMap.restrict
-    { toFun := TensorProduct.map ψ.toLinearMap f
-      map_add' := map_add _
-      map_smul' := fun e x ↦ by
-        rw [RingHom.id_apply, ← algebraMap_smul B e, ← algebraMap_smul B e,
-          ψ.tensorProduct_map_smul, hψE] }
-    hmem
-
-/-- Evaluation of `restrictTensorMap` on an element of `D`. -/
-@[simp]
-theorem restrictTensorMap_apply_coe {F B E V : Type*} [CommSemiring F] [CommSemiring B]
-    [Algebra F B] [AddCommMonoid V] [Module F V] [CommSemiring E] [Algebra E B]
-    [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V)) (ψ : B →ₐ[F] B) (f : Module.End F V)
-    (hψE : ∀ e : E, ψ (algebraMap E B e) = algebraMap E B e)
-    (hmem : ∀ x ∈ D, TensorProduct.map ψ.toLinearMap f x ∈ D) (x : D) :
-    (D.restrictTensorMap ψ f hψE hmem x : B ⊗[F] V) =
-      TensorProduct.map ψ.toLinearMap f x :=
-  LinearMap.coe_restrict_apply hmem x
 
 end Submodule

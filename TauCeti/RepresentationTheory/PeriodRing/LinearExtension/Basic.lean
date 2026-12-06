@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.LinearAlgebra.End.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import TauCeti.LinearAlgebra.End.Aeval
 
