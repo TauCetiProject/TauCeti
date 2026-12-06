@@ -532,12 +532,12 @@ theorem continuous_eigenvalues {X : Type*} [TopologicalSpace X] {T : X → E →
   rwa [map_sub, ← dist_eq_norm]
 
 /-- The ordered eigenvalues of a linear family of symmetric operators, parametrized continuously
-through a finite-dimensional space, are continuous: a linear map out of a finite-dimensional
-space is continuous for the operator norm. The family need only be symmetric along the
-parametrization `f`, for instance on a subspace of the parameter space. -/
+through a finite-dimensional normed space, are continuous: a linear map out of a
+finite-dimensional normed space is continuous for the operator norm. The family need only be
+symmetric along the parametrization `f`, for instance on a subspace of the parameter space. -/
 theorem continuous_eigenvalues_comp_linearMap {X M : Type*} [TopologicalSpace X]
-    [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-    [ContinuousSMul 𝕜 M] [T2Space M] [FiniteDimensional 𝕜 M] (L : M →ₗ[𝕜] E →ₗ[𝕜] E)
+    [NormedAddCommGroup M] [NormedSpace 𝕜 M] [FiniteDimensional 𝕜 M]
+    (L : M →ₗ[𝕜] E →ₗ[𝕜] E)
     {f : X → M} (hf : Continuous f) (hT : ∀ x, (L (f x)).IsSymmetric)
     (hn : finrank 𝕜 E = n) : Continuous fun x => (hT x).eigenvalues hn := by
   have hL := LinearMap.continuous_of_finiteDimensional
