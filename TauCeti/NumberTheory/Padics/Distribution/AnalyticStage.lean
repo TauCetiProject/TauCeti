@@ -1000,6 +1000,7 @@ noncomputable def smulLeft (g : AnalyticStage p h R) :
 
 /-- The coefficients of `g • c` on the disc of `a` are the Cauchy products of those of `g` and
 `c`. -/
+@[simp]
 theorem smulLeft_apply (g : AnalyticStage p h R) (c : AnalyticStage p h E) (a : ZMod (p ^ h))
     (n : ℕ) :
     smulLeft S g c (a, n) = ∑ ij ∈ Finset.antidiagonal n, g (a, ij.1) • c (a, ij.2) :=
