@@ -46,8 +46,7 @@ interpolant is `I_M g = ∑ᵢ g(tᵢ) ℓᵢ`, and the Lebesgue constant `Λ_M`
   `‖g − I_M g‖ ≤ (1 + Λ_M) dist(g, X_M)`.
 
 The cardinal property and the interpolation statements hold whenever `B_M` is invertible
-(`eimCardinal_apply_of_isUnit`, `eimInterp_apply_of_isUnit`, `eimInterp_eq_self_of_isUnit`,
-`eimInterp_spec_of_isUnit`).
+(`eimCardinal_apply_of_isUnit`, `eimInterp_apply_of_isUnit`, `eimInterp_eq_self_of_isUnit`).
 
 ## References
 
@@ -187,7 +186,7 @@ theorem eimCardinal_apply_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (i k : 
   simp [mul_comm]
 
 /-- For an invertible interpolation matrix, the interpolant reproduces each `ρⱼ`, `j < M`. -/
-theorem eimInterp_apply_self_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (j : Fin M) :
+private theorem eimInterp_apply_self_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (j : Fin M) :
     eimInterp ρ t M (ρ j) = ρ j := by
   have h (l : Fin M) : ∑ i : Fin M, ρ j (t i) * (eimMatrix ρ t M)⁻¹ l i =
       if l = j then 1 else 0 := by
@@ -214,14 +213,6 @@ theorem eimInterp_eq_self_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) {g : C(
   | zero => exact eimInterp_zero
   | add x y _ _ hx hy => rw [eimInterp_add, hx, hy]
   | smul c x _ hx => rw [eimInterp_smul, hx]
-
-/-- **Interpolation for an invertible interpolation matrix.** The interpolant matches `g` at the
-points, lies in `X_M`, and reproduces `X_M`. -/
-theorem eimInterp_spec_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (g : C(X, ℝ)) :
-    (∀ k : Fin M, eimInterp ρ t M g (t k) = g (t k)) ∧ eimInterp ρ t M g ∈ eimSpace ρ M ∧
-      (g ∈ eimSpace ρ M → eimInterp ρ t M g = g) :=
-  ⟨eimInterp_apply_of_isUnit hB g, eimInterp_mem_eimSpace g,
-    fun hg ↦ eimInterp_eq_self_of_isUnit hB hg⟩
 
 variable [CompactSpace X]
 
@@ -267,7 +258,7 @@ theorem IsEIMData.eimInterp_eq_self (h : IsEIMData ρ t M) {g : C(X, ℝ)}
 theorem eimInterp_spec (h : IsEIMData ρ t M) (g : C(X, ℝ)) :
     (∀ k : Fin M, eimInterp ρ t M g (t k) = g (t k)) ∧ eimInterp ρ t M g ∈ eimSpace ρ M ∧
       (g ∈ eimSpace ρ M → eimInterp ρ t M g = g) :=
-  eimInterp_spec_of_isUnit h.isUnit_det g
+  ⟨h.eimInterp_apply g, eimInterp_mem_eimSpace g, fun hg ↦ h.eimInterp_eq_self hg⟩
 
 /-- The Lebesgue constant is nonnegative. -/
 theorem lebesgueConst_nonneg : 0 ≤ lebesgueConst ρ t M :=
