@@ -64,15 +64,15 @@ section Maximal
 
 variable {R E : Type*} [CommRing R] [CommRing E] [Algebra R E]
 
-/-- **Overrings of matrices over the integral closure.** A subalgebra `Γ` of `M_n(E)` which
-contains the matrices with entries in the integral closure of `R` in `E`, and all of whose
-elements are integral over `R`, consists of matrices with entries in that integral closure. -/
+/-- **Integral overrings of `M_n(R)`.** A subalgebra `Γ` of `M_n(E)` which contains the matrices
+with entries in the image of `R`, and all of whose elements are integral over `R`, consists of
+matrices with entries in the integral closure of `R` in `E`. -/
 theorem le_integralClosure_matrix_of_forall_isIntegral {Γ : Subalgebra R (Matrix n n E)}
-    (hle : (integralClosure R E).matrix ≤ Γ) (hΓ : ∀ x ∈ Γ, IsIntegral R x) :
+    (hle : (⊥ : Subalgebra R E).matrix ≤ Γ) (hΓ : ∀ x ∈ Γ, IsIntegral R x) :
     Γ ≤ (integralClosure R E).matrix := by
   intro x hx i j
   have hunit (k l : n) : single k l (1 : E) ∈ Γ :=
-    hle ((single_mem_matrix (integralClosure R E).zero_mem).2 (integralClosure R E).one_mem)
+    hle ((single_mem_matrix (⊥ : Subalgebra R E).zero_mem).2 (⊥ : Subalgebra R E).one_mem)
   -- the matrix units pick out the scalar matrix `x i j • 1 = ∑ₖ Eₖᵢ x Eⱼₖ`, which lies in `Γ`
   have hscalar : algebraMap E (Matrix n n E) (x i j) ∈ Γ := by
     have : algebraMap E (Matrix n n E) (x i j) = ∑ k, single k i 1 * x * single j k 1 := by
@@ -92,7 +92,9 @@ in a commutative `F`-algebra `E` is an `R`-order, then the matrices with entries
 maximal `R`-order in `M_n(E)`. -/
 theorem isMaximalOrder_integralClosure_matrix (h : IsOrder F (integralClosure R E)) :
     IsMaximalOrder F ((integralClosure R E).matrix : Subalgebra R (Matrix n n E)) :=
-  ⟨h.matrix, fun _ hΓ hle => le_integralClosure_matrix_of_forall_isIntegral hle
+  ⟨h.matrix, fun _ hΓ hle => le_integralClosure_matrix_of_forall_isIntegral
+    (le_trans (b := (integralClosure R E).matrix)
+      (fun _ hx i j => (bot_le : ⊥ ≤ integralClosure R E) (hx i j)) hle)
     fun _ hx => hΓ.isIntegral hx⟩
 
 end Maximal
