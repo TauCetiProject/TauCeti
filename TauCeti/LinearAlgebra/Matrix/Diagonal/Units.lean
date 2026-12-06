@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Invertibility and lattice transport for unit-diagonal period matrices
@@ -57,31 +56,20 @@ variable {ι R K : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The matrix `W.map (algebraMap R K) * diag (d i)` as a unit of `Matrix ι ι K`. -/
 def mapMulDiagonalUnit (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ) : (Matrix ι ι K)ˣ :=
-  Units.map (algebraMap R K).mapMatrix.toMonoidHom W *
-    Units.map (Matrix.diagonalRingHom ι K).toMonoidHom (MulEquiv.piUnits.symm d)
+  Units.map (algebraMap R K).mapMatrix.toMonoidHom W * TauCeti.diagGL d
 
 @[simp]
 theorem mapMulDiagonalUnit_val (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ) :
     (mapMulDiagonalUnit W d : Matrix ι ι K) =
       W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ (d i : K) := by
-  rw [mapMulDiagonalUnit, Units.val_mul, Units.coe_map, Units.coe_map,
-    RingHom.toMonoidHom_eq_coe, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply,
-    Matrix.diagonalRingHom_apply]
-  exact congrArg (W.val.map (algebraMap R K) * Matrix.diagonal ·)
-    (funext fun i ↦ MulEquiv.val_piUnits_symm_apply d i)
+  simp [mapMulDiagonalUnit, RingHom.mapMatrix_apply]
 
 @[simp]
 theorem mapMulDiagonalUnit_inv_val (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ) :
     (↑(mapMulDiagonalUnit W d)⁻¹ : Matrix ι ι K) =
       (Matrix.diagonal fun i ↦ (↑(d i)⁻¹ : K)) * (↑W⁻¹ : Matrix ι ι R).map (algebraMap R K) := by
-  rw [mapMulDiagonalUnit, _root_.mul_inv_rev, Units.val_mul, Units.coe_map_inv,
-    Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply,
-    Matrix.diagonalRingHom_apply, ← map_inv]
-  exact congrArg (Matrix.diagonal · * (↑W⁻¹ : Matrix ι ι R).map (algebraMap R K))
-    (funext fun i ↦
-      (MulEquiv.val_piUnits_symm_apply d⁻¹ i).trans (congrArg Units.val (Pi.inv_apply d i)))
+  rw [mapMulDiagonalUnit, _root_.mul_inv_rev]
+  simp [← map_inv, RingHom.mapMatrix_apply]
 
 /-- The `K`-linear automorphism of `ι → K` given by left multiplication by the inverse of
 `W.map (algebraMap R K) * diag (d i)`. -/
