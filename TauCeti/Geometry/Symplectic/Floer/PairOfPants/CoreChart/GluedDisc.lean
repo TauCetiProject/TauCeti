@@ -72,14 +72,10 @@ namespace TauCeti.Floer
 
 /-! ### From the output loop of the core chart to the output end loop -/
 
-private theorem outputLine_discriminant_one_pos (θ : ℝ) :
-    0 < (1 * Real.cos θ) ^ 2 + 16 - 1 ^ 2 := by
-  nlinarith [sq_nonneg (Real.cos θ)]
-
 private theorem contDiff_pairOfPantsOutputLinePoint_one {n : ℕ∞} :
     ContDiff ℝ n (pairOfPantsOutputLinePoint 1) :=
   contDiff_pairOfPantsOutputLinePoint contDiff_const contDiff_id fun θ ↦
-    (outputLine_discriminant_one_pos θ).ne'
+    (pairOfPantsOutputLine_discriminant_pos (k := 1) (by norm_num) θ).ne'
 
 /-- The angle about `1/2` of the output loop of the core chart: a smooth lift, decreasing by `2π`
 over each period. -/
@@ -201,7 +197,8 @@ theorem contDiff_pairOfPantsOutputCylinder {n : ℕ∞} : ContDiff ℝ n pairOfP
 /-- The output cylinder runs in the output circle `‖w‖ = 2`. -/
 theorem norm_symm_pairOfPantsOutputCylinder (z : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z)‖ = 2 :=
-  norm_symm_pairOfPantsOutputLinePoint (outputLine_discriminant_one_pos (outputCylinderAngle z)).le
+  norm_symm_pairOfPantsOutputLinePoint
+    (pairOfPantsOutputLine_discriminant_pos (k := 1) (by norm_num) (outputCylinderAngle z)).le
 
 /-- The output cylinder takes values in the pair of pants. -/
 theorem pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
@@ -251,7 +248,8 @@ theorem rectangleIntegral_comp_pairOfPantsOutputCylinder {φ : RoughForm I M F 2
   have hγ : ContMDiff 𝓘(ℝ) I 1 (u ∘ pairOfPantsOutputLinePoint 1) :=
     hu.comp_contMDiff contDiff_pairOfPantsOutputLinePoint_one.contMDiff fun θ ↦
       mem_thricePuncturedSphereReal_of_two_le_norm
-        (norm_symm_pairOfPantsOutputLinePoint (outputLine_discriminant_one_pos θ).le).ge
+        (norm_symm_pairOfPantsOutputLinePoint
+          (pairOfPantsOutputLine_discriminant_pos (k := 1) (by norm_num) θ).le).ge
   exact rectangleIntegral_comp_real φ (hγ.mdifferentiable one_ne_zero)
     (contDiff_outputCylinderAngle.differentiable one_ne_zero) a b
 

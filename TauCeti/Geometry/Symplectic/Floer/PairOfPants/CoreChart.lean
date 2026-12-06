@@ -771,6 +771,12 @@ theorem periodic_pairOfPantsOutputLinePoint (k : ℝ) :
     simp only [pairOfPantsOutputLinePoint_def, Real.cos_add_two_pi,
       periodic_circleMap _ _ θ]
 
+/-- If the centre `k / 2` is inside the output circle, the signed line has positive discriminant
+at every angle. -/
+theorem pairOfPantsOutputLine_discriminant_pos {k : ℝ} (hk : k ^ 2 < 16) (θ : ℝ) :
+    0 < (k * Real.cos θ) ^ 2 + 16 - k ^ 2 :=
+  sub_pos.mpr (hk.trans_le (le_add_of_nonneg_left (sq_nonneg _)))
+
 /-- When the line meets the circle, the output line point satisfies its equation. -/
 theorem pairOfPantsOutputLinePoint_sq_add_sq {k θ : ℝ}
     (hD : 0 ≤ (k * Real.cos θ) ^ 2 + 16 - k ^ 2) :

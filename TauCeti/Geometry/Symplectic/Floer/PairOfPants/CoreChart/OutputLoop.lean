@@ -85,20 +85,17 @@ which the circle is seen from `1/2` to `0`, and the angle from that of the core 
 def pairOfPantsOutputRotation (z : ℝ × ℝ) : ℝ × ℝ :=
   pairOfPantsOutputLinePoint (1 - smoothTransition z.1) (outputRotationAngle z)
 
-/-- The ray through the moving centre meets the output circle transversely. -/
-private theorem outputRotation_discriminant_pos (z : ℝ × ℝ) :
-    0 < ((1 - smoothTransition z.1) * Real.cos (outputRotationAngle z)) ^ 2 + 16 -
-      (1 - smoothTransition z.1) ^ 2 := by
-  have h : (1 - smoothTransition z.1) ^ 2 ≤ 1 := by
-    have := smoothTransition.nonneg z.1
-    have := smoothTransition.le_one z.1
-    nlinarith
-  nlinarith [sq_nonneg ((1 - smoothTransition z.1) * Real.cos (outputRotationAngle z))]
+/-- The cutoff keeps the doubled centre strictly within the discriminant bound. -/
+private theorem outputRotation_center_sq_lt (s : ℝ) : (1 - smoothTransition s) ^ 2 < 16 := calc
+  _ ≤ 1 := pow_le_one₀ (sub_nonneg.mpr (smoothTransition.le_one s))
+    (sub_le_self _ (smoothTransition.nonneg s))
+  _ < 16 := by norm_num
 
 /-- The rotation of the output loop runs through the circle `x² + y² = 4`. -/
 private theorem pairOfPantsOutputRotation_sq_add_sq (z : ℝ × ℝ) :
     (pairOfPantsOutputRotation z).1 ^ 2 + (pairOfPantsOutputRotation z).2 ^ 2 = 4 :=
-  pairOfPantsOutputLinePoint_sq_add_sq (outputRotation_discriminant_pos z).le
+  pairOfPantsOutputLinePoint_sq_add_sq
+    (pairOfPantsOutputLine_discriminant_pos (outputRotation_center_sq_lt z.1) _).le
 
 /-- The rotation of the output loop is `1`-periodic in its second variable. -/
 @[simp]
@@ -116,12 +113,13 @@ theorem contDiff_pairOfPantsOutputRotation {n : ℕ∞} :
   have hτ := contDiff_pairOfPantsCoreLoopParam (m := n)
   have hθ : ContDiff ℝ n outputRotationAngle := by unfold outputRotationAngle; fun_prop
   exact contDiff_pairOfPantsOutputLinePoint (by fun_prop) hθ fun z ↦
-    (outputRotation_discriminant_pos z).ne'
+    (pairOfPantsOutputLine_discriminant_pos (outputRotation_center_sq_lt z.1) _).ne'
 
 /-- The rotation of the output loop runs through the circle `‖w‖ = 2`. -/
 theorem norm_symm_pairOfPantsOutputRotation (z : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputRotation z)‖ = 2 :=
-  norm_symm_pairOfPantsOutputLinePoint (outputRotation_discriminant_pos z).le
+  norm_symm_pairOfPantsOutputLinePoint
+    (pairOfPantsOutputLine_discriminant_pos (outputRotation_center_sq_lt z.1) _).le
 
 /-- The rotation of the output loop takes values in the pair of pants. -/
 theorem pairOfPantsOutputRotation_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
