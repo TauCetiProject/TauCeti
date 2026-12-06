@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Torus
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
 /-!
 # Local diffeomorphisms of tori acting on the realizations of the normal operator
@@ -64,18 +64,6 @@ variable {A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)}
   (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') {f : ℂ ⧸ Λ' → ℂ ⧸ Λ}
   (hf : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f) (hfs : Function.Surjective f)
 
-/-- The pullback `x ↦ σ (f x)` of a `C¹` section of the trivial line over `ℂ ⧸ Λ` along `f`. -/
-private def compSection (σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯) :
-    Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ') ℂ⟯ :=
-  ⟨fun x ↦ σ (f x), Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id,
-    (Trivial.contMDiff_mk_iff.1 σ.contMDiff).2.comp
-      (hf.contMDiff.of_le (by exact_mod_cast le_top))⟩⟩
-
-/-- The section `compSection hf σ` is the function `x ↦ σ (f x)`. -/
-private theorem coe_compSection (σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯) :
-    ⇑(compSection hf σ) = fun x ↦ σ (f x) :=
-  rfl
-
 include hν hμ in
 /-- **A local diffeomorphism intertwining two normal operators intertwines their realizations.**
 If `D' (σ ∘ f) = (D σ) ∘ f` for every function `σ` on `ℂ ⧸ Λ`, where `D = ∂bar + ν + μ conj` on
@@ -96,18 +84,20 @@ theorem torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL
     (SobolevSection.denseRange_ofContMDiffSection A volume p 1 hp)
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) ?_) w
   rintro _ ⟨σ, rfl⟩
+  -- The pullback `x ↦ σ (f x)` of `σ` along `f`, a `C¹` section over `ℂ ⧸ Λ'`.
+  set σ' := ContMDiffSection.trivialPullback ⟨f, hf.contMDiff.of_le (by exact_mod_cast le_top)⟩ σ
+  have hσf : ⇑σ' = fun x ↦ σ (f x) := funext (ContMDiffSection.trivialPullback_apply _ σ)
   -- The pullback of the Sobolev section of `σ` is the Sobolev section of its pullback.
-  have hσ' := SobolevSection.chartValueL_ofContMDiffSection_ae A' volume p 1 (compSection hf σ)
-  rw [coe_compSection] at hσ'
+  have hσ' := SobolevSection.chartValueL_ofContMDiffSection_ae A' volume p 1 σ'
+  rw [hσf] at hσ'
   have hC : SobolevSection.compLocalDiffeomorphL A' A f hf hfs volume p 1
       (SobolevSection.ofContMDiffSection A volume p 1 σ) =
-        SobolevSection.ofContMDiffSection A' volume p 1 (compSection hf σ) :=
+        SobolevSection.ofContMDiffSection A' volume p 1 σ' :=
     (SobolevSection.compLocalDiffeomorphL_apply_eq_iff
       (SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 σ)).2 hσ'
   -- The operator `D'` applied to the pullback of `σ` is `D σ` precomposed with `f` (`hD`).
-  have hDσ' := represents_torusCauchyRiemannSobolevL_ofContMDiffSection A' hν' hμ' p
-    (compSection hf σ)
-  rw [coe_compSection, funext (hD σ)] at hDσ'
+  have hDσ' := represents_torusCauchyRiemannSobolevL_ofContMDiffSection A' hν' hμ' p σ'
+  rw [hσf, funext (hD σ)] at hDσ'
   simp only [Function.comp_apply, ContinuousLinearMap.coe_comp]
   rw [hC]
   refine Subtype.ext ?_
