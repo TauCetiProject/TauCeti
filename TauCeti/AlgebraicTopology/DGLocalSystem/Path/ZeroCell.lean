@@ -23,7 +23,7 @@ For each zero-cell `q`, with point `x_q`, choose a Moore path `τ_q` from `b` to
 generator of `q` goes to the `0`-chain `[τ_q]` of `τ_q`, read in `C_*(P_b B; R)` by pushing it
 forward along `TauCeti.MoorePathBetween.toMoorePathFrom`. So the free module on the zero-cells maps
 to the chains over the zero-skeleton by `(α_q)_q ↦ ∑_q α_q · [τ_q]`, linearly over
-`C_*(Ω_b B; R)`, and this map is a quasi-isomorphism
+`C_*(Ω_b B; R)`, and this map is a quasi-isomorphism modulo the chains on the paths ending in `D`
 (`TauCeti.exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton`).
 The statement is written as the relative cycles of the map being relative boundaries, modulo the
 stage below the zero-skeleton, the chains on the paths ending in `D`, which is zero for an absolute
@@ -155,12 +155,13 @@ private theorem exists_eq_add_sum_and_smul_pathChainPoint_eq
     ← map_sum, ← hws, map_add]
   abel
 
-/-- **The free module on the zero-cells is quasi-isomorphic to the chains over the
-zero-skeleton.** Choose a Moore path `τ q` from `b` to each zero-cell `q`, and send the free
-generator of `q` to the `0`-chain `[τ q]`, read in `C_*(P_b B; R)`. Every relative cycle `(y, w)` of
-the resulting map `(α_q)_q ↦ ∑_q α_q · [τ q]`, with `w` over the zero-skeleton, is a relative
-boundary `(d y', ∑_q y'_q · [τ q] + d w')` with `w'` over the zero-skeleton, modulo the chains over
-the stage `-1`, the chains on the paths ending in the base `D` (zero for an absolute CW complex).
+/-- **The free module on the zero-cells is quasi-isomorphic to the chains over the zero-skeleton,
+modulo the chains on the paths ending in the base `D`.** Choose a Moore path `τ q` from `b` to each
+zero-cell `q`, and send the free generator of `q` to the `0`-chain `[τ q]`, read in `C_*(P_b B; R)`.
+Every relative cycle `(y, w)` of the resulting map `(α_q)_q ↦ ∑_q α_q · [τ q]`, with `w` over the
+zero-skeleton, is a relative boundary `(d y', ∑_q y'_q · [τ q] + d w')` with `w'` over the
+zero-skeleton, modulo the chains over the stage `-1`, the chains on the paths ending in the base `D`
+(zero for an absolute CW complex).
 
 This is the hypothesis on the new generators in
 `TauCeti.RowFiniteTwistingCocycle.exists_attach_of_forall_exists` for the zero-cells, with the

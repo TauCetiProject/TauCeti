@@ -37,8 +37,6 @@ filtration, whose stage below it is the chains over `D`.
 * `TauCeti.cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup`: for a relative CW
   complex, the chains over the zero-skeleton are the chains over the base plus the sums of the
   chains over the points of the zero-cells.
-* `TauCeti.cubicalChainModuleSupportedIn_preimageSkeleton_zero`: for an absolute CW complex, the
-  chains over the zero-skeleton are the sums of the chains over the points of the zero-cells.
 * `TauCeti.iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellCenter`: chains over distinct
   zero-cells are independent.
 * `TauCeti.exists_eq_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero`,
@@ -101,16 +99,6 @@ theorem cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup (f : C(Y
   · exact Submodule.mem_sup_right (Submodule.mem_iSup_of_mem q
       (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn
         (by rintro _ ⟨t, rfl⟩; exact hq t)))
-
-variable (H R) in
-/-- **The chains over the zero-skeleton split over the zero-cells**: for an absolute CW complex,
-they are the sums of the chains supported over the points of the zero-cells. -/
-theorem cubicalChainModuleSupportedIn_preimageSkeleton_zero (C : Set X) [CWComplex C]
-    (f : C(Y, X)) :
-    cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0) =
-      ⨆ q : cell C 0, cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellCenter C q : X)}) := by
-  rw [cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup, Set.preimage_empty,
-    cubicalChainModuleSupportedIn_empty, bot_sup_eq]
 
 variable (C H R) in
 /-- **Chains over distinct zero-cells are independent.** -/
