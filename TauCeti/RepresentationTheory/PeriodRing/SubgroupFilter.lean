@@ -35,6 +35,8 @@ fixed by some `H i` with `p i`. Consequently:
 
 * `Representation.periodInvariants_comp_subtype`: subgroup-restricted period invariants equal
   principal-filter invariants `periodInvariantsFilter B E (𝓟 (K : Set G))`.
+* `Representation.range_periodComparison_comp_subtype_anti`: the range of `periodComparison` on a
+  subgroup restriction is antitone in the subgroup.
 * `Representation.mem_periodInvariantsFilter_iff_exists_subgroup`: membership in
   `periodInvariantsFilter B E l` equals membership in `(ρ.comp (H i).subtype).periodInvariants B E`
   for some `i` with `p i`.
@@ -73,8 +75,17 @@ variable {F G V : Type*} [Field F] [Group G] [AddCommGroup V] [Module F V]
 along `𝓟 (K : Set G)`. -/
 theorem periodInvariants_comp_subtype (ρ : Representation F G V) (K : Subgroup G) :
     periodInvariants B (ρ.comp K.subtype) E = ρ.periodInvariantsFilter B E (𝓟 (K : Set G)) := by
-  rw [← periodInvariantsFilter_top, periodInvariantsFilter_comp ρ K.subtype (fun _ _ ↦ rfl),
+  rw [← periodInvariantsFilter_top,
+    periodInvariantsFilter_comp ρ K.subtype (fun g b ↦ Subgroup.smul_def g b),
     Filter.map_top, Subgroup.coe_subtype, Subtype.range_coe]
+
+/-- The range of `periodComparison` on a subgroup restriction is antitone in the subgroup. -/
+theorem range_periodComparison_comp_subtype_anti (ρ : Representation F G V)
+    {K₁ K₂ : Subgroup G} (h : K₁ ≤ K₂) :
+    LinearMap.range (periodComparison B (ρ.comp K₂.subtype) E) ≤
+      LinearMap.range (periodComparison B (ρ.comp K₁.subtype) E) := by
+  simp only [range_periodComparison, periodInvariants_comp_subtype]
+  exact Submodule.span_mono (ρ.periodInvariantsFilter_antitone (Filter.principal_mono.mpr h))
 
 section Basis
 
@@ -131,13 +142,9 @@ theorem periodComparisonFilter_surjective_iff_exists_subgroup [Module.Finite B (
   have hdir : DirectedOn (· ≤ ·) S := by
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
     obtain ⟨k, hk, hsub⟩ := hl.mem_iff.mp (Filter.inter_mem (hl.mem_of_mem hi) (hl.mem_of_mem hj))
-    refine ⟨_, ⟨k, hk, rfl⟩, ?_, ?_⟩
-    · simp only [range_periodComparison, periodInvariants_comp_subtype]
-      exact Submodule.span_mono (ρ.periodInvariantsFilter_antitone
-        (Filter.principal_mono.mpr (hsub.trans Set.inter_subset_left)))
-    · simp only [range_periodComparison, periodInvariants_comp_subtype]
-      exact Submodule.span_mono (ρ.periodInvariantsFilter_antitone
-        (Filter.principal_mono.mpr (hsub.trans Set.inter_subset_right)))
+    refine ⟨_, ⟨k, hk, rfl⟩,
+      range_periodComparison_comp_subtype_anti B E ρ (hsub.trans Set.inter_subset_left),
+      range_periodComparison_comp_subtype_anti B E ρ (hsub.trans Set.inter_subset_right)⟩
   have hsSup : ⊤ ≤ sSup S := by
     rw [← h]
     exact iSup₂_le fun i hi ↦ le_sSup ⟨i, hi, rfl⟩
