@@ -174,7 +174,7 @@ theorem wordDomain_replicate (S : I → E →ₗ.[R] E) (i : I) (n : ℕ) :
     wordDomain S (List.replicate n i) = (S i).domainPow n := by
   classical
   induction n with
-  | zero => ext x; simp [mem_wordDomain, applyWord_nil, domainPow_zero]
+  | zero => simp only [List.replicate_zero, wordDomain_nil, domainPow_zero]
   | succ n ih =>
       ext x
       rw [mem_wordDomain, mem_domainPow_succ, List.replicate_succ', applyWord_append]
