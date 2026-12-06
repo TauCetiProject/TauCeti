@@ -27,7 +27,8 @@ theorem exchanges the sum with the integral, so `‖(∑ᵢ fᵢ²)^{1/2}‖₂�
 
 The inequality interchanges a square sum with an `Lᵖ` norm. It is how square function estimates,
 such as the Littlewood–Paley inequality, combine with estimates for the individual pieces.
-A constant factor comes out of such a square sum (`ENNReal.tsum_mul_sq_rpow_inv_two`).
+A constant factor comes out of such a square sum (`ENNReal.tsum_mul_sq_rpow_inv_two`, and
+`ENNReal.sum_mul_sq_rpow_inv_two` for finite sums).
 -/
 
 public section
@@ -44,6 +45,13 @@ theorem tsum_mul_sq_rpow_inv_two {ι : Type*} (c : ℝ≥0∞) (z : ι → ℝ�
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
   congr 1
   exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero c
+
+/-- A constant factor comes out of a finite `ℓ²` norm in `[0, ∞]`:
+`(∑_{i ∈ s} (c zᵢ)²)^{1/2} = c (∑_{i ∈ s} zᵢ²)^{1/2}`. -/
+theorem sum_mul_sq_rpow_inv_two {ι : Type*} (s : Finset ι) (c : ℝ≥0∞) (z : ι → ℝ≥0∞) :
+    (∑ i ∈ s, (c * z i) ^ 2) ^ (2⁻¹ : ℝ) = c * (∑ i ∈ s, z i ^ 2) ^ (2⁻¹ : ℝ) := by
+  rw [← Finset.tsum_subtype, ← Finset.tsum_subtype]
+  exact tsum_mul_sq_rpow_inv_two c fun i : s ↦ z i
 
 end ENNReal
 
