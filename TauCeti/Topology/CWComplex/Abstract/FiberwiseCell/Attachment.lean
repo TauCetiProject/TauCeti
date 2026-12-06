@@ -35,10 +35,12 @@ transfers to `Φ₁` along a map `X₁ → X₀` over `P` which is a homotopy eq
 (`TauCeti.exists_homotopyRel_comp_fiberwiseCellComparison_id`). And when the attaching maps do not
 depend on the parameter, factoring through an attachment `X = Z ∪_a ⨆ᵢ D^{k i}`, the map
 `P × X → (P × A) ∪_α ⨆ᵢ (P × D^{k i})` sending `(p, x)` to the point `x` over `p`
-(`TauCeti.fiberwiseCellAttachmentOfProd`, for locally compact `P`) turns a left inverse of the
-characteristic maps on `X` into a left inverse over `P` of the comparison map
-(`TauCeti.leftInverse_fiberwiseCellAttachmentOfProd_comp_fiberwiseCellComparison`, when `e : Z → A`
-is surjective).
+(`TauCeti.fiberwiseCellAttachmentOfProd`, for locally compact `P`) turns a homotopy inverse of a
+map `X → Y` through which the characteristic maps factor into a homotopy inverse over `P` of the
+comparison map: a left one relative to `Z` gives one relative to `P × A`
+(`TauCeti.exists_homotopyRel_fiberwiseCellAttachmentOfProd_comp_fiberwiseCellComparison`, when
+`e : Z → A` is surjective), and a right one relative to `S ⊆ Y` gives one relative to `P × S`
+(`TauCeti.exists_homotopyRel_fiberwiseCellComparison_comp_fiberwiseCellAttachmentOfProd`).
 
 The construction is natural in the parameter space: along a continuous map `g : P' → P`, the
 attachments of the restricted families map to the original ones over `g`
@@ -483,30 +485,143 @@ theorem fiberwiseCellAttachmentProj_fiberwiseCellAttachmentOfProd (x : P × X) :
 
 variable (χ : ∀ i, C(P × TopCat.disk.{u} (k i), Y))
   (hχ : ∀ i p s, χ i (p, TopCat.diskBoundaryInclusion (k i) s) = α i (p, s))
-  (hes : Function.Surjective e) (g : C(Y, X)) (hgZ : ∀ z, g (e z) = j z)
-  (hgχ : ∀ i p w, g (χ i (p, w)) = j' (Sigma.ι (fun i ↦ TopCat.disk.{u} (k i)) i w))
+  (Φ₀ : C(X, Y)) (hΦ₀Z : ∀ z, Φ₀ (j z) = e z)
+  (hΦ₀χ : ∀ i p w, Φ₀ (j' (Sigma.ι (fun i ↦ TopCat.disk.{u} (k i)) i w)) = χ i (p, w))
 
-include hes hgZ hgχ in
-/-- **A left inverse over `P` for an attachment which does not depend on the parameter.** If the
-attaching maps `α` factor as `α i (p, s) = e (a s)` through an attachment `X = Z ∪_a ⨆ᵢ D^{k i}`
-with `e : Z → A` surjective, and `g : Y → X` is a left inverse of the characteristic maps there,
-sending `e z` to `z` and
-`χ i (p, w)` to the point `w` of the `i`-th cell, then `(p, y) ↦ (p, g y)` is a left inverse over
-`P` of the comparison map `(P × A) ∪_α ⨆ᵢ (P × D^{k i}) → P × Y`. -/
-theorem leftInverse_fiberwiseCellAttachmentOfProd_comp_fiberwiseCellComparison :
-    Function.LeftInverse
+include hΦ₀Z hΦ₀χ in
+/-- If the characteristic maps factor as `χ i (p, w) = Φ₀ w` through a map `Φ₀ : X → Y` from the
+attachment `X = Z ∪_a ⨆ᵢ D^{k i}` which is `e` on `Z`, the comparison map sends the point `x` over
+`p` to `(p, Φ₀ x)`. -/
+theorem fiberwiseCellComparison_fiberwiseCellAttachmentOfProd (x : P × X) :
+    fiberwiseCellComparison α χ hχ (fiberwiseCellAttachmentOfProd α hX e he x) = (x.1, Φ₀ x.2) := by
+  obtain ⟨p, x⟩ := x
+  refine congrArg (fun g : C(X, P × Y) ↦ g x) (hX.continuousMap_ext
+    (f := ((fiberwiseCellComparison α χ hχ).hom.comp (fiberwiseCellAttachmentOfProd α hX e he)).comp
+      ((ContinuousMap.const X p).prodMk (ContinuousMap.id X)))
+    (g := (ContinuousMap.const X p).prodMk Φ₀) (fun z ↦ ?_) fun w ↦ ?_)
+  · exact (congrArg _ (fiberwiseCellAttachmentOfProd_apply_inl α hX e he p z)).trans
+      ((fiberwiseCellComparison_fiberwiseCellAttachmentIncl α χ hχ _).trans
+        (Prod.ext rfl (hΦ₀Z z).symm))
+  · obtain ⟨i, w, rfl⟩ := TopCat.exists_sigma_ι_eq _ w
+    exact (congrArg _ (fiberwiseCellAttachmentOfProd_apply_inr α hX e he p i w)).trans
+      ((fiberwiseCellComparison_fiberwiseCellAttachmentCell α χ hχ i _).trans
+        (Prod.ext rfl (hΦ₀χ i p w).symm))
+
+include hΦ₀Z hΦ₀χ in
+/-- **A right homotopy inverse over `P` for an attachment which does not depend on the
+parameter.** Let the attaching maps factor as `α i (p, s) = e (a s)` through an attachment
+`X = Z ∪_a ⨆ᵢ D^{k i}`, and the characteristic maps as `χ i (p, w) = Φ₀ w` through a map
+`Φ₀ : X → Y` which is `e` on `Z`. If `Φ₀ ∘ g` is homotopic to the identity of `Y` relative to `S`,
+then the comparison map `(P × A) ∪_α ⨆ᵢ (P × D^{k i}) → P × Y` composed with `(p, y) ↦ (p, g y)` is
+homotopic to the identity relative to `P × S`, by the homotopy `(t, (p, y)) ↦ (p, H (t, y))` over
+`P`. -/
+theorem exists_homotopyRel_fiberwiseCellComparison_comp_fiberwiseCellAttachmentOfProd
+    (g : C(Y, X)) {S : Set Y} (H : (Φ₀.comp g).HomotopyRel (ContinuousMap.id Y) S) :
+    ∃ G : ((fiberwiseCellComparison α χ hχ).hom.comp ((fiberwiseCellAttachmentOfProd α hX e he).comp
+        ((ContinuousMap.id P).prodMap g))).HomotopyRel (ContinuousMap.id _) {y | y.2 ∈ S},
+      ∀ t y, (G (t, y)).1 = y.1 := by
+  have hΦ (y : P × Y) := fiberwiseCellComparison_fiberwiseCellAttachmentOfProd α hX e he χ hχ Φ₀
+    hΦ₀Z hΦ₀χ (y.1, g y.2)
+  refine ⟨{ toHomotopy :=
+              ((ContinuousMap.Homotopy.refl ContinuousMap.fst).prodMk
+                (H.toHomotopy.compContinuousMap ContinuousMap.snd)).cast
+                  (ContinuousMap.ext fun y ↦ (hΦ y).symm) (ContinuousMap.ext fun _ ↦ rfl)
+            prop' := fun t y hy ↦ ?_ }, fun _ _ ↦ rfl⟩
+  -- On `P × S`, `H` is constant, equal to `Φ₀ ∘ g`.
+  have h : (y.1, H (t, y.2)) = (y.1, Φ₀ (g y.2)) := by
+    rw [H.eq_fst t hy, ContinuousMap.comp_apply]
+  exact h.trans (hΦ y).symm
+
+/-- The map `(t, (p, w)) ↦ (p, H (t, w))` on the cylinder over the `i`-th family of discs, for a
+homotopy `H` of `X`. -/
+private def fiberwiseCellAttachmentOfProdCellHomotopy (H : C(I × X, X)) (i : ι) :
+    C(I × (P × TopCat.disk.{u} (k i)), fiberwiseCellAttachment α) :=
+  ⟨fun q ↦ fiberwiseCellAttachmentOfProd α hX e he
+    (q.2.1, H (q.1, j' (Sigma.ι (fun i ↦ TopCat.disk.{u} (k i)) i q.2.2))), by fun_prop⟩
+
+/-- The homotopy `(t, (p, x)) ↦ (p, H (t, x))` of `(P × A) ∪_α ⨆ᵢ (P × D^{k i})`, for a homotopy
+`H` of `X = Z ∪_a ⨆ᵢ D^{k i}` fixing `Z`. -/
+private def fiberwiseCellAttachmentOfProdHomotopy (H : C(I × X, X))
+    (hH : ∀ t z, H (t, j z) = j z) : C(I × fiberwiseCellAttachment α, fiberwiseCellAttachment α) :=
+  fiberwiseCellAttachmentCylinderDesc α ((fiberwiseCellAttachmentIncl α).hom.comp ContinuousMap.snd)
+    (fiberwiseCellAttachmentOfProdCellHomotopy α hX e he H) fun i t p s ↦ by
+      have hw := hX.w_apply (Sigma.ι (fun i ↦ TopCat.diskBoundary.{u} (k i)) i s)
+      rw [Sigma.ι_map_apply] at hw
+      rw [ContinuousMap.comp_apply, ContinuousMap.snd_apply, he]
+      exact (congrArg (fun x ↦ fiberwiseCellAttachmentOfProd α hX e he (p, x))
+        ((congrArg (fun x ↦ H (t, x)) hw.symm).trans (hH t _))).trans
+          (fiberwiseCellAttachmentOfProd_apply_inl α hX e he p _)
+
+private theorem fiberwiseCellAttachmentOfProdHomotopy_fiberwiseCellAttachmentIncl
+    (H : C(I × X, X)) (hH : ∀ t z, H (t, j z) = j z) (t : I) (x : P × A) :
+    fiberwiseCellAttachmentOfProdHomotopy α hX e he H hH (t, fiberwiseCellAttachmentIncl α x) =
+      fiberwiseCellAttachmentIncl α x :=
+  fiberwiseCellAttachmentCylinderDesc_fiberwiseCellAttachmentIncl α _ _ _ t x
+
+private theorem fiberwiseCellAttachmentOfProdHomotopy_fiberwiseCellAttachmentCell
+    (H : C(I × X, X)) (hH : ∀ t z, H (t, j z) = j z) (t : I) (i : ι)
+    (x : P × TopCat.disk.{u} (k i)) :
+    fiberwiseCellAttachmentOfProdHomotopy α hX e he H hH (t, fiberwiseCellAttachmentCell α i x) =
+      fiberwiseCellAttachmentOfProd α hX e he
+        (x.1, H (t, j' (Sigma.ι (fun i ↦ TopCat.disk.{u} (k i)) i x.2))) :=
+  fiberwiseCellAttachmentCylinderDesc_fiberwiseCellAttachmentCell α _ _ _ t i x
+
+include hΦ₀Z hΦ₀χ in
+/-- **A left homotopy inverse over `P` for an attachment which does not depend on the parameter.**
+Let the attaching maps factor as `α i (p, s) = e (a s)` through an attachment
+`X = Z ∪_a ⨆ᵢ D^{k i}` with `e : Z → A` surjective, and the characteristic maps as
+`χ i (p, w) = Φ₀ w` through a map `Φ₀ : X → Y` which is `e` on `Z`. If `g ∘ Φ₀` is homotopic to the
+identity of `X` relative to `Z`, then `(p, y) ↦ (p, g y)` composed with the comparison map
+`(P × A) ∪_α ⨆ᵢ (P × D^{k i}) → P × Y` is homotopic to the identity relative to `P × A`, by the
+homotopy `(t, (p, x)) ↦ (p, H (t, x))` over `P`. When `g ∘ Φ₀` is the identity, the constant
+homotopy shows that `(p, y) ↦ (p, g y)` is a left inverse of the comparison map. -/
+theorem exists_homotopyRel_fiberwiseCellAttachmentOfProd_comp_fiberwiseCellComparison
+    (hes : Function.Surjective e) (g : C(Y, X))
+    (H : (g.comp Φ₀).HomotopyRel (ContinuousMap.id X) (range j)) :
+    ∃ G : (((fiberwiseCellAttachmentOfProd α hX e he).comp ((ContinuousMap.id P).prodMap g)).comp
+        (fiberwiseCellComparison α χ hχ).hom).HomotopyRel (ContinuousMap.id _)
+          (range (fiberwiseCellAttachmentIncl α)),
+      ∀ t y, fiberwiseCellAttachmentProj α (G (t, y)) = fiberwiseCellAttachmentProj α y := by
+  have hH (t : I) (z : Z) : H (t, j z) = j z := H.eq_snd t (mem_range_self z)
+  -- `(p, y) ↦ (p, g y)` composed with the comparison map is the identity on `P × A`.
+  have hincl (x : P × A) :
       ((fiberwiseCellAttachmentOfProd α hX e he).comp ((ContinuousMap.id P).prodMap g))
-      (fiberwiseCellComparison α χ hχ) := by
-  refine fiberwiseCellAttachment_induction α (fun x ↦ ?_) fun i x ↦ ?_
-  · obtain ⟨p, a'⟩ := x
+        (fiberwiseCellComparison α χ hχ (fiberwiseCellAttachmentIncl α x)) =
+          fiberwiseCellAttachmentIncl α x := by
+    obtain ⟨p, a'⟩ := x
     obtain ⟨z, rfl⟩ := hes a'
-    rw [ContinuousMap.comp_apply, fiberwiseCellComparison_fiberwiseCellAttachmentIncl]
-    exact (congrArg (fun x ↦ fiberwiseCellAttachmentOfProd α hX e he (p, x)) (hgZ z)).trans
-      (fiberwiseCellAttachmentOfProd_apply_inl α hX e he p z)
-  · obtain ⟨p, w⟩ := x
-    rw [ContinuousMap.comp_apply, fiberwiseCellComparison_fiberwiseCellAttachmentCell]
-    exact (congrArg (fun x ↦ fiberwiseCellAttachmentOfProd α hX e he (p, x)) (hgχ i p w)).trans
-      (fiberwiseCellAttachmentOfProd_apply_inr α hX e he p i w)
+    rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl]
+    exact (congrArg (fun x ↦ fiberwiseCellAttachmentOfProd α hX e he (p, x))
+      ((congrArg g (hΦ₀Z z)).symm.trans (H.fst_eq_snd (mem_range_self z)))).trans
+        (fiberwiseCellAttachmentOfProd_apply_inl α hX e he p z)
+  have hGincl := fiberwiseCellAttachmentOfProdHomotopy_fiberwiseCellAttachmentIncl α hX e he
+    H.toContinuousMap hH
+  have hGcell := fiberwiseCellAttachmentOfProdHomotopy_fiberwiseCellAttachmentCell α hX e he
+    H.toContinuousMap hH
+  refine ⟨{ toContinuousMap := fiberwiseCellAttachmentOfProdHomotopy α hX e he H.toContinuousMap hH
+            map_zero_left := fun y ↦ ?_
+            map_one_left := fun y ↦ ?_
+            prop' := ?_ }, fun t y ↦ ?_⟩
+  · refine fiberwiseCellAttachment_induction α (fun x ↦ ?_) (fun i x ↦ ?_) y
+    · exact (hGincl 0 x).trans (hincl x).symm
+    · refine (hGcell 0 i x).trans ?_
+      rw [ContinuousMap.HomotopyWith.coe_toContinuousMap, H.apply_zero, ContinuousMap.comp_apply,
+        hΦ₀χ i x.1 x.2]
+      exact congrArg
+        ((fiberwiseCellAttachmentOfProd α hX e he).comp ((ContinuousMap.id P).prodMap g))
+        (fiberwiseCellComparison_fiberwiseCellAttachmentCell α χ hχ i x).symm
+  · refine fiberwiseCellAttachment_induction α (fun x ↦ ?_) (fun i x ↦ ?_) y
+    · exact hGincl 1 x
+    · refine (hGcell 1 i x).trans ?_
+      rw [ContinuousMap.HomotopyWith.coe_toContinuousMap, H.apply_one, ContinuousMap.id_apply]
+      exact fiberwiseCellAttachmentOfProd_apply_inr α hX e he x.1 i x.2
+  · rintro t _ ⟨x, rfl⟩
+    exact (hGincl t x).trans (hincl x).symm
+  · refine fiberwiseCellAttachment_induction α (fun x ↦ ?_) (fun i x ↦ ?_) y
+    · exact congrArg _ (hGincl t x)
+    · exact (congrArg _ (hGcell t i x)).trans
+        ((fiberwiseCellAttachmentProj_fiberwiseCellAttachmentOfProd α hX e he _).trans
+          (fiberwiseCellAttachmentProj_fiberwiseCellAttachmentCell α i x).symm)
 
 end Const
 
