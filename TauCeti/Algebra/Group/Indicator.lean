@@ -20,8 +20,6 @@ on `V`.
   is `f`.
 * `Disjoint.indicator_add_indicator_apply_of_mem_right`: on `V`, `U.indicator f + V.indicator g`
   is `g`.
-* `Set.indicator_inter_comp_eq`: if `g x ∈ s → g x ∈ t` for all `x`, then pulling back
-  `(s ∩ t).indicator f` along `g` equals pulling back `s.indicator f` along `g`.
 -/
 
 public section
@@ -41,15 +39,3 @@ is `g`. -/
 theorem Disjoint.indicator_add_indicator_apply_of_mem_right (hd : Disjoint U V) (f g : X → β)
     {x : X} (hx : x ∈ V) : (U.indicator f + V.indicator g) x = g x := by
   rw [Pi.add_apply, indicator_of_mem hx, indicator_of_notMem (hd.notMem_of_mem_right hx), zero_add]
-
-/-- If every point of `g ⁻¹' s` also lies in `g ⁻¹' t`, then pulling back `(s ∩ t).indicator f`
-along `g` equals pulling back `s.indicator f` along `g`. -/
-theorem Set.indicator_inter_comp_eq {α β M : Type*} [Zero M] {s t : Set β}
-    {g : α → β} {f : β → M} (h : ∀ x, g x ∈ s → g x ∈ t) :
-    (s ∩ t).indicator f ∘ g = s.indicator f ∘ g := by
-  ext x
-  by_cases hx : g x ∈ s
-  · rw [Function.comp_apply, Function.comp_apply, Set.indicator_of_mem hx,
-      Set.indicator_of_mem (s := s ∩ t) ⟨hx, h x hx⟩]
-  · rw [Function.comp_apply, Function.comp_apply, Set.indicator_of_notMem hx,
-      Set.indicator_of_notMem (s := s ∩ t) fun hst ↦ hx hst.1]
