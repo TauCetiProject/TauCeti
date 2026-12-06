@@ -299,29 +299,29 @@ theorem holMinorsPi_eq_div (ε : n → ℤˣ) (u : Φ → n → ℤ) (h : Φ →
 theorem holMinors_diagonal_mul (ε : n → ℤˣ) (w : n → ℤ) {d : n → ℂ} (hd : ∀ i, d i ≠ 0)
     (x : Matrix n n ℂ) :
     holMinors ε w (Matrix.diagonal d * x) = (∏ i : n, d i ^ w i) * holMinors ε w x := by
-  let c : n → ℤ := fun i ↦ if ε i = 1 then 2 * ∑ j : n, |w j| else 0
   have hmul (v : n → ℤ) :
       (Matrix.diagonal d * x).principalMinorProd v =
         (∏ i : n, d i ^ v i) * x.principalMinorProd v := by
     rw [(Matrix.blockTriangular_diagonal d).principalMinorProd_mul_left,
       Matrix.principalMinorProd_diagonal hd]
-  have hchar : ∏ i : n, d i ^ (w i + c i) = (∏ i : n, d i ^ w i) * ∏ i : n, d i ^ c i := by
-    simp [zpow_add₀ (hd _), Finset.prod_mul_distrib]
-  have hne : ∏ i : n, d i ^ c i ≠ 0 :=
+  have hne : ∏ i : n, d i ^ (if ε i = 1 then 2 * ∑ j : n, |w j| else 0) ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hd i)
-  rw [holMinors_def, holMinors_def, hmul, hmul, hchar, mul_assoc, mul_div_assoc,
-    mul_div_mul_left _ _ hne]
+  rw [holMinors_def, holMinors_def, hmul, hmul]
+  -- Split the character of the shifted weight `w + c` as the characters of `w` and of `c`,
+  -- then cancel the common nonzero factor `∏ i, d i ^ c i`.
+  simp only [zpow_add₀ (hd _), Finset.prod_mul_distrib]
+  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ hne]
 
-/-- Left translation by `TauCeti.Fock.diagTorus ε t` multiplies `holMinorsPi ε u` by the
-character `∏ τ, ∏ i, (t i : ℂ) ^ u τ i`. -/
-theorem holMinorsPi_diagTorus_mul (ε : n → ℤˣ) (u : Φ → n → ℤ) (t : n → Circle)
+/-- Left translation by an element `fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)` of the torus of
+`U(ε)^Φ` multiplies `holMinorsPi ε u` by the character `∏ τ, ∏ i, (t τ i : ℂ) ^ u τ i`. -/
+theorem holMinorsPi_diagTorus_mul (ε : n → ℤˣ) (u : Φ → n → ℤ) (t : Φ → n → Circle)
     (h : Φ → TauCeti.Fock.unitaryGroup ε) :
-    holMinorsPi ε u ((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε t) * h) =
-      (∏ τ : Φ, ∏ i : n, (t i : ℂ) ^ u τ i) * holMinorsPi ε u h := by
+    holMinorsPi ε u ((fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) * h) =
+      (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) * holMinorsPi ε u h := by
   simp only [holMinorsPi_def, Pi.mul_apply, Subgroup.coe_mul, Units.val_mul,
     TauCeti.Fock.val_diagTorus, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun τ _ ↦
-    holMinors_diagonal_mul ε (u τ) (fun i ↦ Circle.coe_ne_zero (t i)) _
+    holMinors_diagonal_mul ε (u τ) (fun i ↦ Circle.coe_ne_zero (t τ i)) _
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- For a positive-first ordering `o` and a `K`-dominant weight `w`, shifting `w` by
