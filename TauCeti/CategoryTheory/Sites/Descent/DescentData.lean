@@ -240,13 +240,18 @@ lemma pullHom_eq_comp_pullHom {N M : F.obj (.mk (op S))}
   -- Retype the components of `ψ` as morphisms of pullbacks.
   obtain ⟨ψ', rfl⟩ : ∃ ψ' : ∀ i, (F.map (f i).op.toLoc).toFunctor.obj N ⟶
       (F.map (f i).op.toLoc).toFunctor.obj M, ψ' = ψ := ⟨ψ, rfl⟩
-  -- The gluing morphisms of `M|_f` and `N|_f` are composites of composition isomorphisms.
+  -- The gluing morphisms of `M|_f` and `N|_f` are composites of composition isomorphisms
+  -- (`toDescentData_obj_hom`). The final `exact` only identifies the objects
+  -- `((F.toDescentData f).obj _).obj i` with the pullbacks `(F.map (f i).op.toLoc).obj _`, which
+  -- hold by definition but cannot be rewritten inside the dependent types of the morphisms.
   have hψ' : (F.map f₁.op.toLoc).toFunctor.map (ψ' i₁) ≫
         (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app M ≫
       (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app M =
       (σ ≫ (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N ≫
       (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app N) ≫
-        (F.map f₂.op.toLoc).toFunctor.map (ψ' i₂) := hψ
+        (F.map f₂.op.toLoc).toFunctor.map (ψ' i₂) := by
+    simp only [toDescentData_obj_hom, compIso_inv, compIso_hom] at hψ
+    exact hψ
   rw [map_eq_pullHom (ψ' i₁) f₁ q q hf₁ hf₁, map_eq_pullHom (ψ' i₂) f₂ q q hf₂ hf₂] at hψ'
   simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, Category.assoc,
     Cat.Hom.hom_inv_id_toNatTrans_app_assoc] at hψ'

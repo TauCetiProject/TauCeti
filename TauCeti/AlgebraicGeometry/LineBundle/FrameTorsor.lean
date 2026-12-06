@@ -86,8 +86,10 @@ and the fpqc topology.
 * [Stacks Project, Section 21.4 (03AG)](https://stacks.math.columbia.edu/tag/03AG), torsors
   under a sheaf of groups.
 * [Stacks Project, Theorem 59.24.1 (03P8)](https://stacks.math.columbia.edu/tag/03P8), the
-  identification of `Pic(S)` with the classes of `𝔾_m`-torsors, proved here on the big `J`-site
-  of `S` for every topology `J` between the Zariski and the fpqc topology.
+  identification of `Pic(S)` with the classes of `𝔾_m`-torsors, of which the bijection between
+  line bundle classes and `𝔾_m`-torsor classes on the big `J`-site of `S`, for every topology `J`
+  between the Zariski and the fpqc topology, is proved here; compatibility with the group
+  structures is not.
 * [Stacks Project, Proposition 35.5.2 (023T)](https://stacks.math.columbia.edu/tag/023T), fpqc
   descent of quasi-coherent modules, which glues the invertible sheaf of a torsor.
 -/
@@ -496,6 +498,15 @@ private lemma appTop_torsorUnit {Z Z' : Over S}
   obtain rfl : Over.homMk g hg ≫ b = b' := by ext; exact hb
   exact (Units.coe_map _ _).symm.trans (congrArg Units.val (torsorUnit_map P (Over.homMk g hg) a b))
 
+/-- `torsorUnit P a b` only depends on the morphisms of schemes underlying `a` and `b`, not on the
+structure morphism of their source. -/
+private lemma torsorUnit_val_congr {Z : Over S} {p : Z.left ⟶ S}
+    {i j : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}} (a : Z ⟶ i.val) (b : Z ⟶ j.val)
+    (a' : Over.mk p ⟶ i.val) (b' : Over.mk p ⟶ j.val) (ha : a.left = a'.left)
+    (hb : b.left = b'.left) :
+    (torsorUnit P a b).val = (torsorUnit P a' b').val := by
+  simpa using appTop_torsorUnit P a b a' b' (𝟙 _) (by simpa using ha) (by simpa using hb)
+
 /-- The unit cocycle of a `𝔾_m`-torsor `P` on the family of `S`-schemes over which it has a
 section: on `f₁ : Y ⟶ T₁` and `f₂ : Y ⟶ T₂` it is the unit `g` with `g • s₁ = s₂` over `Y`, for
 the chosen sections `s₁` over `T₁` and `s₂` over `T₂`. -/
@@ -512,11 +523,10 @@ private noncomputable def torsorCocycle :
   val_mul Y i₁ i₂ i₃ f₁ f₂ f₃ h₁₂ h₂₃ := by
     have e : (torsorUnit P (Z := Over.mk (f₂ ≫ i₂.val.hom)) (Over.homMk f₂)
         (Over.homMk f₃ h₂₃.symm)).val = (torsorUnit P (Z := Over.mk (f₁ ≫ i₁.val.hom))
-          (Over.homMk f₂ h₁₂.symm) (Over.homMk f₃ (h₁₂.trans h₂₃).symm)).val := by
-      simpa using appTop_torsorUnit P (Z := Over.mk (f₂ ≫ i₂.val.hom))
-        (Z' := Over.mk (f₁ ≫ i₁.val.hom)) (Over.homMk f₂) (Over.homMk f₃ h₂₃.symm)
-        (Over.homMk f₂ h₁₂.symm) (Over.homMk f₃ (h₁₂.trans h₂₃).symm) (𝟙 Y)
-        (Category.id_comp _) (Category.id_comp _)
+          (Over.homMk f₂ h₁₂.symm) (Over.homMk f₃ (h₁₂.trans h₂₃).symm)).val :=
+      torsorUnit_val_congr P (Z := Over.mk (f₂ ≫ i₂.val.hom)) (Over.homMk f₂)
+        (Over.homMk f₃ h₂₃.symm) (Over.homMk f₂ h₁₂.symm) (Over.homMk f₃ (h₁₂.trans h₂₃).symm)
+        rfl rfl
     rw [e, ← Units.val_mul, mul_comm, torsorUnit, torsorUnit, torsorUnit, ← map_mul,
       Sheaf.Torsor.sdiv_mul_sdiv_cancel]
 
@@ -551,11 +561,9 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
   have key := (torsorCocycle P).pullHom_hom_eq_globalSectionsSmul_comp _ _ e.inv Z.hom b.left
     a.left (Over.w b) (Over.w a)
   have hc : (torsorCocycle P).val b.left a.left ((Over.w b).trans (Over.w a).symm) =
-      (torsorUnit P b a).val := by
-    have h := appTop_torsorUnit P (Z' := Over.mk (b.left ≫ j.val.hom)) b a (Over.homMk b.left)
-      (Over.homMk a.left (by simp)) (𝟙 _) (Category.id_comp _) (Category.id_comp _)
-    simp only [Scheme.Hom.id_appTop] at h
-    exact h.symm
+      (torsorUnit P b a).val :=
+    (torsorUnit_val_congr P (p := b.left ≫ j.val.hom) b a (Over.homMk b.left)
+      (Over.homMk a.left (by simp)) rfl rfl).symm
   rw [hc] at key
   have hφ (k : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
       (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom :=
