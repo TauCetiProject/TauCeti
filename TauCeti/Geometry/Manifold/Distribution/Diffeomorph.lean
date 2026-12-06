@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
@@ -44,6 +45,9 @@ When `D x` is the preimage of `D' (f x)` under the differential of a local diffe
 Such pullbacks compose (`IsLocalDiffeomorphAt.eventually_eq_comap_mfderiv_comp`), and so do the
 two equivalences (`IsLocalDiffeomorphAt.mfderivRestrictEquiv_trans`,
 `IsLocalDiffeomorphAt.mfderivQuotientEquiv_trans`).
+If two partial diffeomorphisms out of the same manifold pull families of subspaces back to the same
+one, the transition between them carries the first family onto the second
+(`PartialDiffeomorph.map_mfderiv_symm_trans`).
 `PartialDiffeomorph.isInvolutiveDistributionOn` transports local involutivity,
 `TauCeti.IsInvolutiveDistribution.diffeomorph` is its global specialization, and
 `Diffeomorph.isInvolutiveDistribution_iff` gives the equivalence for identified distributions.
@@ -430,6 +434,35 @@ theorem map_mfderiv_eq_comap_mfderivWithin_symm (Φ : PartialDiffeomorph I J M N
   · refine fun hv ↦ ⟨_, Submodule.mem_comap.1 hv, ?_⟩
     have h := Φ.mfderiv_apply_mfderiv_symm_apply hn (Φ.map_source hx) v
     rwa [hleft] at h
+
+omit [CompleteSpace E] in
+/-- **Transitions carry distributions onto each other.** If partial diffeomorphisms `Φ₁` and `Φ₂`
+out of `M` pull families of subspaces `D'` and `D₂` back to `D` on their sources, then the
+differential of the transition `Φ₂ ∘ Φ₁⁻¹` carries `D'` onto `D₂` at every point of its source. -/
+theorem map_mfderiv_symm_trans {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 G H''} {P : Type*}
+    [TopologicalSpace P] [ChartedSpace H'' P] {D₂ : Π z : P, Submodule 𝕜 (TangentSpace K z)}
+    (Φ₁ : PartialDiffeomorph I J M N n) (Φ₂ : PartialDiffeomorph I K M P n) (hn : n ≠ 0)
+    (h₁ : ∀ x ∈ Φ₁.source, D x = (D' (Φ₁ x)).comap (mfderiv I J Φ₁ x).toLinearMap)
+    (h₂ : ∀ x ∈ Φ₂.source, D x = (D₂ (Φ₂ x)).comap (mfderiv I K Φ₂ x).toLinearMap)
+    {y : N} (hy : y ∈ (Φ₁.symm.trans Φ₂).source) :
+    (D' y).map (mfderiv J K (Φ₁.symm.trans Φ₂) y).toLinearMap = D₂ ((Φ₁.symm.trans Φ₂) y) := by
+  rw [trans_source] at hy
+  obtain ⟨hy₁, hy₂⟩ := hy
+  -- `hy₁` says `y ∈ Φ₁.target`, the source of `Φ₁.symm`.
+  obtain ⟨x, hx₁, rfl⟩ : ∃ x ∈ Φ₁.source, Φ₁ x = y :=
+    ⟨Φ₁.symm y, Φ₁.map_target hy₁, Φ₁.right_inv hy₁⟩
+  have hleft : Φ₁.symm (Φ₁ x) = x := Φ₁.left_inv hx₁
+  have hx₂ : x ∈ Φ₂.source := by
+    have h : Φ₁.symm (Φ₁ x) ∈ Φ₂.source := hy₂
+    rwa [hleft] at h
+  have hΦ : (Φ₁.symm.trans Φ₂) (Φ₁ x) = Φ₂ x := congrArg Φ₂ hleft
+  have hcomp : (mfderiv J K (Φ₁.symm.trans Φ₂) (Φ₁ x)).toLinearMap ∘ₗ
+      (mfderiv I J Φ₁ x).toLinearMap = (mfderiv I K Φ₂ x).toLinearMap :=
+    LinearMap.ext fun v ↦ Φ₁.mfderiv_symm_trans_apply_mfderiv_apply Φ₂ hn hx₁ hx₂ v
+  rw [← Submodule.map_comap_eq_of_surjective (Φ₁.isInvertible_mfderiv hn hx₁).surjective (D' _),
+    ← h₁ x hx₁, ← Submodule.map_comp, hcomp, hΦ, h₂ x hx₂,
+    Submodule.map_comap_eq_of_surjective (Φ₂.isInvertible_mfderiv hn hx₂).surjective]
 
 section Involutive
 
