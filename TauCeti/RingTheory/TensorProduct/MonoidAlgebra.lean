@@ -117,7 +117,6 @@ theorem tensorCommAlgEquiv_symm_single (m : G) (s : S) :
 
 /-- `tensorCommAlgEquiv` sends a pure tensor `1 ⊗ₜ x` to the coefficient extension of
 `x` along `R → S`. -/
-@[simp]
 theorem tensorCommAlgEquiv_one_tmul (x : MonoidAlgebra R G) :
     tensorCommAlgEquiv R S G (1 ⊗ₜ x) = MonoidAlgebra.map (algebraMap R S) x := by
   rw [tensorCommAlgEquiv_tmul, one_smul]
