@@ -1260,7 +1260,7 @@ variable {R : Type*} [CommRing R] [StarRing R] (ϱ : ℕ) {κ : Type*} [Fintype 
 isometries `γ` with entries in `𝒪`, whose inverse has entries in `𝒪`, and such that `g⁻¹ (γ - 1)`
 has every entry in `𝒪`. -/
 def besselCongruenceSubgroup (𝒪 : Subring R) (g : Rˣ) : Subgroup (unitaryGroupOf (splitGram ϱ T)) :=
-  (subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 g).subgroupOf _
+  (subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 ((g⁻¹ : Rˣ) : R)).subgroupOf _
 
 variable {ϱ T}
 
@@ -1270,7 +1270,8 @@ level `g` over `𝒪`. -/
 theorem mem_besselCongruenceSubgroup {𝒪 : Subring R} {g : Rˣ}
     {γ : unitaryGroupOf (splitGram ϱ T)} :
     γ ∈ besselCongruenceSubgroup ϱ T 𝒪 g ↔
-      (γ : GL (BesselIndex ϱ κ) R) ∈ subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 g :=
+      (γ : GL (BesselIndex ϱ κ) R) ∈
+        subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 ((g⁻¹ : Rˣ) : R) :=
   Subgroup.mem_subgroupOf
 
 /-- `K_𝒪(1) = G_T ∩ GL(𝒪)`: an isometry lies in `K_𝒪(1)` exactly when it and its inverse have
