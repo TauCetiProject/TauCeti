@@ -69,6 +69,7 @@ compactness of `M` is used.
   inner and outer families.
 * `pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex`,
   `pairOfPantsContinuationAlmostComplex_cylindricalEndLift`,
+  `pairOfPantsContinuationAlmostComplex_positiveEndChart`,
   `pairOfPantsContinuationAlmostComplex_eq_endStructure`: the structure far out on the ends.
 * `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_endShift`: translating
   along the end `q` by `L q - c` moves its neck to the position `c`: beyond the collar, the
@@ -295,6 +296,22 @@ theorem pairOfPantsContinuationAlmostComplex_cylindricalEndLift (hJ₁p : Period
       (h₀.isNondegenerate.tames_iff.mp (h₀.tames_continuationAlmostComplex _ _ _ _ _) x) ?_
     rw [cayley_pairOfPantsContinuationAlmostComplex_cylindricalEndLift_of_pos h₀ J₁ J₂ hJ₁ hJ₂
       hJ₁p hJ₂p L w hw (by linarith) x, smoothTransition.one_of_one_le (by linarith), one_smul]
+
+/-- **The structure on an end, in its positive end chart.** If `J₁ q` and `J₂ q` have period one in
+`t`, then on the part `s ≥ 2` of the end `q`, read in its positive end chart `φ'_q`, the structure
+is the continuation homotopy `J^c_q(s - L q, ±t)` from `J₁ q` to `J₂ q`. -/
+theorem pairOfPantsContinuationAlmostComplex_positiveEndChart (hJ₁p : Periodic (J₁ q) 1)
+    (hJ₂p : Periodic (J₂ q) 1) (L : Puncture → ℝ) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hζS : Floer.positiveEndChart q ζ ∈ Floer.thricePuncturedSphereReal) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+        ⟨Complex.equivRealProdCLM.symm (Floer.positiveEndChart q ζ), hζS⟩ =
+      h₀.continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) (ζ.1 - L q, q.endSign * ζ.2) := by
+  obtain ⟨s, t⟩ := ζ
+  refine (pairOfPantsContinuationAlmostComplex_cylindricalEndLift h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p L _
+    (z := Complex.equivRealProdCLM.symm (q.endSign * s, q.endSign * t)) ?_ ?_).trans ?_
+  · simp only [Floer.positiveEndChart_mk, Floer.equivRealProdCLM_symm_endChart]
+  · simpa [Complex.equivRealProdCLM_symm_apply, ← mul_assoc] using hζ
+  · simp [Complex.equivRealProdCLM_symm_apply, ← mul_assoc]
 
 /-! ### Smoothness -/
 
