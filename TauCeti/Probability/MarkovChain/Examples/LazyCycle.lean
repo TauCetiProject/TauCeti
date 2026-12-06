@@ -285,15 +285,6 @@ private theorem lintegral_gapPotential_cycleWalkCoupling_add (p : I) (z : ZMod n
     _ = gapPotential (x, y) := by
       rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
 
-omit [NeZero n] in
-/-- The event that the two walkers differ is measurable. -/
-private theorem measurableSet_fst_ne_snd : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := by
-  have : Countable (ZMod n) := by
-    cases n
-    · exact inferInstanceAs (Countable ℤ)
-    · infer_instance
-  exact (Set.to_countable _).measurableSet
-
 /-- Summed over the first `t` steps, the probabilities that the walkers have not yet met, plus the
 expected potential at time `t`, equal the initial potential. -/
 private theorem lintegral_gapPotential_pow_add_sum (p : I) (t : ℕ) (z : ZMod n × ZMod n) :
@@ -302,9 +293,9 @@ private theorem lintegral_gapPotential_pow_add_sum (p : I) (t : ℕ) (z : ZMod n
   induction t with
   | zero => simp [Kernel.one_def, Kernel.id_apply, lintegral_dirac]
   | succ t ih =>
+    have hD : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := measurableSet_diagonal.compl
     rw [pow_succ', Kernel.mul_def, Kernel.lintegral_comp _ _ _ (measurable_of_countable _),
-      Finset.sum_range_succ, ← add_assoc, add_right_comm, ← ih,
-      ← lintegral_indicator_one measurableSet_fst_ne_snd,
+      Finset.sum_range_succ, ← add_assoc, add_right_comm, ← ih, ← lintegral_indicator_one hD,
       ← lintegral_add_right _ (measurable_of_countable _)]
     simp only [lintegral_gapPotential_cycleWalkCoupling_add]
 
@@ -313,7 +304,7 @@ private theorem lintegral_gapPotential_pow_add_sum (p : I) (t : ℕ) (z : ZMod n
 private theorem pow_succ_apply_ne_le (p : I) (t : ℕ) (z : ZMod n × ZMod n) :
     (cycleWalkCoupling n p ^ (t + 1)) z {w | w.1 ≠ w.2} ≤
       (cycleWalkCoupling n p ^ t) z {w | w.1 ≠ w.2} := by
-  have hD := measurableSet_fst_ne_snd (n := n)
+  have hD : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := measurableSet_diagonal.compl
   rw [pow_succ', Kernel.mul_def, Kernel.comp_apply' _ _ _ hD, ← lintegral_indicator_one hD]
   refine lintegral_mono fun w ↦ ?_
   obtain ⟨x, y⟩ := w
@@ -375,7 +366,7 @@ together in one step, so the lazy walk is at its uniform stationary law after ev
 number of steps, for every drift `p`. -/
 theorem tvToStationary_cycleWalk_eq_zero_of_le_two (hn : n ≤ 2) (p : I) {t : ℕ} (ht : 1 ≤ t) :
     (cycleWalk n p).tvToStationary (uniformOn (Set.univ : Set (ZMod n))) t = 0 := by
-  have hD := measurableSet_fst_ne_snd (n := n)
+  have hD : MeasurableSet {w : ZMod n × ZMod n | w.1 ≠ w.2} := measurableSet_diagonal.compl
   -- On at most two states, every nonzero element is both `1` and `-1`.
   have hone {a : ZMod n} (ha : a ≠ 0) : a = 1 ∧ a = -1 := by
     obtain ⟨k, hk0, hk, rfl⟩ : ∃ k, 0 < k ∧ k < n ∧ (k : ZMod n) = a :=
