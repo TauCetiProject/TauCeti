@@ -112,14 +112,10 @@ private theorem exists_algebraMap_liftOfComplete_ne_zero (hk : Function.Surjecti
     ∃ a, algebraMap R k
       (AdicCompletion.liftOfComplete (P a : C →+* R) (Ideal.map_span_natCast _ p).le z) ≠ 0 := by
   -- Choose `y : C` congruent to `z` modulo `p`.
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalOneₐ _ z)
-  obtain ⟨w, hw⟩ : (p : AdicCompletion (Ideal.span {(p : C)}) C) ∣ z - algebraMap C _ y := by
-    have h₀ : z - algebraMap C _ y ∈
-        RingHom.ker (AdicCompletion.evalOneₐ (Ideal.span {(p : C)})).toRingHom := by
-      simp [hy, AdicCompletion.algebraMap_apply, AdicCompletion.evalOneₐ_of]
-    have h := (AdicCompletion.ker_evalOneₐ_eq_map _ (Submodule.fg_span_singleton _)).le h₀
-    rw [Ideal.map_span_natCast] at h
-    exact Ideal.mem_span_singleton.mp h
+  obtain ⟨y, hy⟩ :=
+    AdicCompletion.exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 z
+  rw [pow_one, Ideal.map_span_natCast, Ideal.mem_span_singleton] at hy
+  obtain ⟨w, hw⟩ := hy
   -- The reduction of `y` is nonzero, so `y` is nonzero at some residue point `a`.
   have hy' : y ∉ (RingHom.ker (algebraMap R k)).map (algebraMap R C) := by
     rw [hker, Ideal.map_span_natCast, Ideal.mem_span_singleton]

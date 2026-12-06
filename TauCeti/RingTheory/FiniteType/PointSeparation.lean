@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.TensorProduct.Maps
 
+import Mathlib.RingTheory.TensorProduct.Quotient
+
 /-!
 # Separation by algebraically closed points
 
@@ -158,17 +160,14 @@ theorem exists_algHom_apply_ne_zero_of_notMem_map_ker [IsAlgClosed k]
     (hk : Function.Surjective (algebraMap R k)) {y : C}
     (hy : y ∉ (RingHom.ker (algebraMap R k)).map (algebraMap R C)) :
     ∃ a : C →ₐ[R] k, a y ≠ 0 := by
-  set J := (RingHom.ker (algebraMap R k)).map (algebraMap R C)
-  -- The special fibre maps to `C ⧸ 𝔪 C`, sending `1 ⊗ y` to the class of `y`.
-  let e := Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R k) hk
-  let ι : R ⧸ RingHom.ker (Algebra.ofId R k) →ₐ[R] C ⧸ J :=
-    Ideal.quotientMapₐ J (Algebra.ofId R C) fun x hx ↦
-      Ideal.mem_comap.mpr (Ideal.mem_map_of_mem _ (by simpa using hx))
-  let g : k ⊗[R] C →ₐ[R] C ⧸ J :=
-    Algebra.TensorProduct.lift (ι.comp e.symm.toAlgHom) (Ideal.Quotient.mkₐ R J)
-      fun _ _ ↦ Commute.all _ _
+  -- `C ⧸ 𝔪 C ≃ (R ⧸ 𝔪) ⊗[R] C ≃ k ⊗[R] C` sends the class of `y` to `1 ⊗ y`.
+  let e : (R ⧸ RingHom.ker (algebraMap R k)) ≃ₐ[R] k :=
+    Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R k) hk
+  let g := (Algebra.TensorProduct.quotIdealMapEquivQuotTensor C (RingHom.ker (algebraMap R k))
+    ).restrictScalars R |>.trans (Algebra.TensorProduct.congr e AlgEquiv.refl)
   have hy' : (1 : k) ⊗ₜ[R] y ≠ 0 := fun h ↦ hy <| by
-    simpa [g, Ideal.Quotient.eq_zero_iff_mem] using congr(g $h)
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← map_eq_zero_iff g g.injective, ← h]
+    simp [g]
   obtain ⟨b, hb⟩ := exists_algHom_apply_ne_zero_of_ne_zero (k := k) (K := k) hy'
   exact ⟨(b.restrictScalars R).comp Algebra.TensorProduct.includeRight, hb⟩
 
