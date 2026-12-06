@@ -163,6 +163,19 @@ theorem exists_subset_countable_le_memVal
   rw [lt_aleph_one_iff, lift_le_aleph0, mk_le_aleph0_iff] at hy
   exact ⟨y, hyx, hy, hby⟩
 
+/-- The union `⋃₀ PSet.mk ι y` of a family of sub-pre-sets `y i ⊆ x` is a sub-pre-set of `x`
+containing every `y i`, and its members number the sum of the numbers of members of the `y i`. By
+the definitions of `PSet.sUnion` and `PSet.mk`, the members of the union are indexed by
+`Σ i, (y i).Type`, the member at `⟨i, a⟩` being `(y i).Func a`. -/
+private theorem sUnion_mk_subset_lift_mk_eq_sum {ι : Type w} {y : ι → PSet.{w}}
+    (hyx : ∀ i, y i ⊆ x) :
+    ⋃₀ PSet.mk ι y ⊆ x ∧ (∀ i, y i ⊆ ⋃₀ PSet.mk ι y) ∧
+      lift.{v} #(⋃₀ PSet.mk ι y).Type = sum fun i ↦ lift.{v} #(y i).Type := by
+  refine ⟨fun ⟨i, a⟩ ↦ hyx i a, fun i a ↦ ⟨⟨i, a⟩, PSet.Equiv.refl _⟩, ?_⟩
+  -- `(⋃₀ PSet.mk ι y).Type` is `Σ i, (y i).Type` by definition.
+  rw [← lift_sum, ← mk_sigma]
+  rfl
+
 /-- If every antichain of nonzero elements of `B` has cardinality at most `μ`, a family `τ` of
 names indexed by `ι` has at most `#ι * μ` possible values below `b` in a pre-set `x`: if
 `b ≤ ⟦τ i ∈ x.toBName⟧` for every `i`, there is a sub-pre-set `y ⊆ x` with at most `#ι * μ`
@@ -174,10 +187,9 @@ theorem exists_subset_lift_mk_le_forall_le_memVal {ι : Type w} (τ : ι → BNa
     ∃ y : PSet.{w}, y ⊆ x ∧ lift.{v} #y.Type ≤ lift.{v} #ι * μ ∧
       ∀ i, b ≤ memVal (τ i) y.toBName := by
   choose y hyx hy hby using fun i ↦ exists_subset_lift_mk_le_le_memVal (τ i) hμ (hb i)
-  refine ⟨⋃₀ PSet.mk ι y, fun ⟨i, a⟩ ↦ hyx i a, ?_,
-    fun i ↦ (hby i).trans (memVal_toBName_mono _ fun a ↦ ⟨⟨i, a⟩, PSet.Equiv.refl _⟩)⟩
-  calc lift.{v} #(⋃₀ PSet.mk ι y).Type = sum fun i ↦ lift.{v} #(y i).Type := by
-        rw [← lift_sum, ← mk_sigma]; rfl
+  obtain ⟨hux, hyu, hcard⟩ := sUnion_mk_subset_lift_mk_eq_sum hyx
+  refine ⟨⋃₀ PSet.mk ι y, hux, ?_, fun i ↦ (hby i).trans (memVal_toBName_mono _ (hyu i))⟩
+  calc lift.{v} #(⋃₀ PSet.mk ι y).Type = sum fun i ↦ lift.{v} #(y i).Type := hcard
     _ ≤ sum fun _ : ι ↦ μ := sum_le_sum _ _ hy
     _ = lift.{v} #ι * μ := by rw [sum_const, lift_id'.{w, v}, lift_umax.{w, v}]
 
@@ -191,11 +203,9 @@ theorem exists_subset_lift_mk_lt_forall_le_memVal {ι : Type w} (τ : ι → BNa
     (hb : ∀ i, b ≤ memVal (τ i) x.toBName) :
     ∃ y : PSet.{w}, y ⊆ x ∧ lift.{v} #y.Type < κ ∧ ∀ i, b ≤ memVal (τ i) y.toBName := by
   choose y hyx hy hby using fun i ↦ exists_subset_lift_mk_lt_le_memVal (τ i) hB (hb i)
-  refine ⟨⋃₀ PSet.mk ι y, fun ⟨i, a⟩ ↦ hyx i a, ?_,
-    fun i ↦ (hby i).trans (memVal_toBName_mono _ fun a ↦ ⟨⟨i, a⟩, PSet.Equiv.refl _⟩)⟩
-  calc lift.{v} #(⋃₀ PSet.mk ι y).Type = sum fun i ↦ lift.{v} #(y i).Type := by
-        rw [← lift_sum, ← mk_sigma]; rfl
-    _ < κ := sum_lt_lift_of_isRegular hκ hι hy
+  obtain ⟨hux, hyu, hcard⟩ := sUnion_mk_subset_lift_mk_eq_sum hyx
+  exact ⟨⋃₀ PSet.mk ι y, hux, hcard ▸ sum_lt_lift_of_isRegular hκ hι hy,
+    fun i ↦ (hby i).trans (memVal_toBName_mono _ (hyu i))⟩
 
 /-- If every antichain of nonzero elements of `B` is countable, a family `τ` of names indexed by
 `ι` has at most `#ι * ℵ₀` possible values below `b` in a pre-set `x`: if `b ≤ ⟦τ i ∈ x.toBName⟧`
@@ -251,11 +261,8 @@ theorem IsCCC.exists_subset_countable_forall_le_exists_le_eqVal {P : Type u} {B 
     {τ : BName.{v, w} B} {x : PSet.{w}} {p : P} (hp : e p ≤ BName.memVal τ x.toBName) :
     ∃ y : PSet.{w}, y ⊆ x ∧ Countable y.Type ∧
       ∀ q ≤ p, ∃ r ≤ q, ∃ a, e r ≤ BName.eqVal τ (y.Func a).toBName := by
-  obtain ⟨y, hyx, hy, hpy⟩ := e.exists_subset_lift_mk_lt_forall_le_exists_le_eqVal (κ := ℵ₁)
-    (fun A hA ↦ by
-      simpa only [lt_aleph_one_iff, lift_le_aleph0, le_aleph0_iff_set_countable] using
-        isCCC_iff.1 hP A hA) hp
-  rw [lt_aleph_one_iff, lift_le_aleph0, mk_le_aleph0_iff] at hy
-  exact ⟨y, hyx, hy, hpy⟩
+  obtain ⟨y, hyx, hy, hpy⟩ := BName.exists_subset_countable_le_memVal τ
+    (e.forall_isAntichain_countable_iff.1 (isCCC_iff.1 hP)) hp
+  exact ⟨y, hyx, hy, by rwa [BName.memVal_toBName_eq_iSup, e.apply_le_iSup_iff] at hpy⟩
 
 end TauCeti.Forcing
