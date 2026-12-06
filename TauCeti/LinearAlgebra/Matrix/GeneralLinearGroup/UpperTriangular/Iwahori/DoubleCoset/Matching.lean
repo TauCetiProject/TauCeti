@@ -9,12 +9,13 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 
 import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.Descent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TwistedConjugacy
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
@@ -107,7 +108,10 @@ theorem exists_conj_map_eq_twistedNorm_diagGL_of_mem_doubleCoset [MulArchimedean
     exact h_val.lt_one_iff_lt_one.mpr
       ((Valuation.isEquiv_valuation_valuationSubring Valued.v).lt_one_iff_lt_one.mpr
         ((diagGL_mem_map_iwahoriOne_iff _).mp he_mem i)))
-  refine ⟨GeneralLinearGroup.map ι k, (map_mem_map_iwahoriOne_iff_of_isEquiv h_val).mpr hk, d,
+  have h_val_sub :=
+    ((Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).symm.comap ι).trans
+      (h_val.trans (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K'))))
+  refine ⟨GeneralLinearGroup.map ι k, h_val_sub.map_mem_map_iwahoriOne_iff.mpr hk, d,
     (diagGL_mem_map_iwahoriOne_iff _).mpr fun i ↦
       (Valuation.isEquiv_valuation_valuationSubring Valued.v).lt_one_iff_lt_one.mp (hd i), ?_⟩
   apply Units.ext

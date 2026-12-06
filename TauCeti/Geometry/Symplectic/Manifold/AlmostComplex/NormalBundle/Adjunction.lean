@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.OrientedSurface
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.FirstChernClass
 
@@ -24,17 +25,28 @@ gives
 
 `⟨c₁(TN, J), f_*[C]⟩ = χ(C) + ⟨c₁(N_f, J_N), [C]⟩`
 
-(`TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`). For a
-curve of genus `g` in the class `A = f_*[C]` of a symplectic four-manifold with canonical class
-`κ = -c₁(TN, J)` this reads `2g - 2 = ⟨c₁(N_f), [C]⟩ + κ · A`, the adjunction formula once the
-normal Chern number `⟨c₁(N_f), [C]⟩` is identified with the self-intersection `A · A`; that
-identification is not made here. No integrability of `j` or `J` is used.
+(`TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`). When
+`C` is connected, `χ(C) = 2 - 2g` for its topological genus `g`
+(`TauCeti.Manifold.Orientation.eulerChar_eq_two_sub_two_mul_genus`), so
+
+`⟨c₁(TN, J), f_*[C]⟩ = 2 - 2g + ⟨c₁(N_f, J_N), [C]⟩`
+
+(`TauCeti.SmoothEmbedding.`
+`evalFundamentalClass_firstChernClass_eq_two_sub_two_mul_genus_add_normal`). For a curve in the
+class `A = f_*[C]` of a symplectic four-manifold with canonical class `κ = -c₁(TN, J)` this reads
+`2g - 2 = ⟨c₁(N_f), [C]⟩ + κ · A`, the adjunction formula once the normal Chern number
+`⟨c₁(N_f), [C]⟩` is identified with the self-intersection `A · A`; that identification is not made
+here. No integrability of `j` or `J` is used.
 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`:
   `⟨c₁(TN, J), f_*[C]⟩ = χ(C) + ⟨c₁(N_f, J_N), [C]⟩` for a pseudoholomorphic embedding of a closed
   almost complex surface.
+* `TauCeti.SmoothEmbedding.`
+  `evalFundamentalClass_firstChernClass_eq_two_sub_two_mul_genus_add_normal`:
+  `⟨c₁(TN, J), f_*[C]⟩ = 2 - 2g + ⟨c₁(N_f, J_N), [C]⟩` when the surface is moreover connected, of
+  genus `g`.
 
 ## References
 
@@ -94,5 +106,27 @@ theorem evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal :
       ℂ G₂ G',
     map_add, ULift.add_down,
     j.evalFundamentalClass_firstChernClass_eq_eulerChar ⊤ ℂ hX]
+
+/-- **The adjunction identity of an embedded pseudoholomorphic curve, in terms of the genus.** For
+a pseudoholomorphic embedding `f : (C, j) → (N, J)` of a closed connected almost complex surface
+into a Hausdorff σ-compact almost complex manifold, with `C` oriented by `j`, the first Chern class
+of `(TN, J)` evaluates on `f_*[C]` to `2 - 2g` plus the first Chern number of the normal bundle,
+where `g` is the topological genus of `C`: `⟨c₁(TN, J), f_*[C]⟩ = 2 - 2g + ⟨c₁(N_f, J_N), [C]⟩`. -/
+theorem evalFundamentalClass_firstChernClass_eq_two_sub_two_mul_genus_add_normal
+    [ConnectedSpace M] :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) M
+    (((j.orientation hX).toHomologicalOrientation hX).evalFundamentalClass hX
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨f, f.contMDiff.continuous⟩
+        (firstChernClass G' (J.toContMDiff k').toContinuousComplexStructure.Fiber)).down =
+      2 - 2 * RiemannSurface.genus M +
+        (((j.orientation hX).toHomologicalOrientation hX).evalFundamentalClass hX
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
+          (firstChernClass G₂ (f.normalComplexStructure hn J hdim fun x ↦
+            mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+              (hf.isPseudoholomorphicAt x)).Fiber)).down := by
+  rw [evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal hn hdim hf hX G₂ G',
+    (j.orientation hX).eulerChar_eq_two_sub_two_mul_genus hX]
 
 end TauCeti.SmoothEmbedding

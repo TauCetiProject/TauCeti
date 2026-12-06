@@ -148,8 +148,8 @@ theorem epsilonProjection_mem_minusLattice {c : H.EpsilonClass}
 
 /-- The projection of `CF^∞` onto the summand of an `ε`-class preserves degrees. -/
 theorem epsilonProjection_mem_infinityGradedPiece {gr : H.Generator → ℚ} {c : H.EpsilonClass}
-    {q : ℚ} {v : H.Generator →₀ (ZMod 2)[T;T⁻¹]} (hv : v ∈ H.infinityGradedPiece gr q) :
-    H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c v ∈ H.infinityGradedPiece gr q := by
+    {q : ℚ} {v : H.Generator →₀ (ZMod 2)[T;T⁻¹]} (hv : v ∈ H.infinityGradedPiece (ZMod 2) gr q) :
+    H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c v ∈ H.infinityGradedPiece (ZMod 2) gr q := by
   rw [mem_infinityGradedPiece_iff] at hv ⊢
   intro x k hk
   rw [epsilonProjection_apply, Finsupp.filter_apply] at hk

@@ -388,6 +388,14 @@ scoped instance torusModelFiberAction (b : ι → ComplexProjectiveSpace n) :
     MulAction (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ (MapFiber (torusModelProj ι n) b) :=
   MapFiber.mulAction (fun t x ↦ torusModelProj_op_smul t.unop x) b
 
+omit [Finite ι] in
+/-- The right action of the torus on a fibre of the finite torus model is the action on
+`(S²ⁿ⁺¹)^ι`, read on points of the fibre. -/
+theorem coe_torusModelFiberAction_smul {b : ι → ComplexProjectiveSpace n}
+    (t : (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ) (x : MapFiber (torusModelProj ι n) b) :
+    (t • x).val = t • x.val :=
+  MapFiber.coe_smul (fun t x ↦ torusModelProj_op_smul t.unop x) t x
+
 /-- **The finite torus model is a principal bundle**: `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` is a principal bundle
 for the torus `(S¹)^ι`, acting on the right by `x · t = t⁻¹ • x`. -/
 scoped instance torusModelPrincipalBundle :

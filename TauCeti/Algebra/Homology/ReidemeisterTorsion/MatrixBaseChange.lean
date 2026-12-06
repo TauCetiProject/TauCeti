@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.MatrixBaseChange
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -31,7 +32,8 @@ with the exponents of the basis-change formulas over a field
 `HomologicalComplex.parityTorsion_matrixBaseChange_eq_mul_det`). The coordinate base changes of
 `(C, c)` and `(C, c')` are different complexes, but the first, in the basis given by the columns
 of the image under `φ` of the matrix of `c' i` in `c i`, has the differential matrices of the
-second.
+second. In particular their differentials have images of the same dimensions
+(`HomologicalComplex.finrank_range_matrixBaseChange_d_eq`).
 
 ## Main results
 
@@ -42,6 +44,8 @@ second.
 * `HomologicalComplex.reidemeisterTorsion_matrixBaseChange_eq_mul_finprod_det`,
   `HomologicalComplex.parityTorsion_matrixBaseChange_eq_mul_det`: the change of the torsion of the
   coordinate base change under a change of the bases of `C`.
+* `HomologicalComplex.finrank_range_matrixBaseChange_d_eq`: the ranks of the differentials of the
+  coordinate base change do not depend on the bases of `C`.
 -/
 
 public section
@@ -117,6 +121,16 @@ private theorem det_basisChangeBasis (i : ι) :
       _ →ₗ[K] _) = ((matrixBaseChangeMap c φ c' (𝟙 C)).f i).hom := by
     simp
   rw [basisChangeBasis, Basis.det_map_eq_det_toMatrix, hE, det_toMatrix_matrixBaseChangeMap_id]
+
+/-- The differentials of the coordinate base changes of `(C, c)` and of `(C, c')` along `φ` have
+images of the same dimension: in suitable bases they have the same matrices. -/
+theorem finrank_range_matrixBaseChange_d_eq (i j : ι) :
+    Module.finrank K (LinearMap.range ((C.matrixBaseChange c' φ).d i j).hom) =
+      Module.finrank K (LinearMap.range ((C.matrixBaseChange c φ).d i j).hom) :=
+  (finrank_range_d_eq_of_toMatrix_eq (RingHom.id K) (c := C.matrixBaseChangeBasis c' φ)
+    (e := basisChangeBasis φ c c') (by
+      rw [toMatrix_basisChangeBasis_d, toMatrix_matrixBaseChange_d, RingHom.coe_id,
+        Matrix.map_id])).symm
 
 /-- The basis-change formula for the torsion of a coordinate base change: replacing the bases
 `c i` of a based two-periodic complex `C` over a commutative ring `A` by `c' i` multiplies the

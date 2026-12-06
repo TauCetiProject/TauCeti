@@ -168,6 +168,18 @@ theorem comp_bandCoord_comp_chart {α : Type*} {ξ : ℝ × ℝ → α}
     (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t)) : (ξ ∘ Φ.bandCoord) ∘ Φ.chart = ξ :=
   funext (Φ.apply_bandCoord_chart hξp)
 
+/-- The band coordinates recover the height of a point of the cylinder from its image under the
+chart. -/
+@[simp]
+theorem fst_bandCoord_chart (ζ : ℝ × ℝ) : (Φ.bandCoord (Φ.chart ζ)).1 = ζ.1 :=
+  Φ.apply_bandCoord_chart (ξ := Prod.fst) (fun _ _ ↦ rfl) ζ
+
+/-- The part of `U` beyond the height `R` of the chart, the points whose first band coordinate is
+at least `R`, is measurable. -/
+theorem measurableSet_le_fst_bandCoord (R : ℝ) :
+    MeasurableSet {z : ℝ × ℝ | R ≤ (Φ.bandCoord z).1} :=
+  measurableSet_le measurable_const Φ.measurable_bandCoord.fst
+
 /-- The chart is injective on the band `ℝ × [0, 1)`. -/
 theorem injOn_chart : InjOn Φ.chart ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) := fun ζ hζ η hη h ↦ by
   rw [← Φ.bandCoord_chart hζ.2, h, Φ.bandCoord_chart hη.2]

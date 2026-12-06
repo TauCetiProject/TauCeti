@@ -39,6 +39,8 @@ Two conditions `p` and `q` are compatible when they have a common strengthening,
   nonempty.
 * `TauCeti.Forcing.CompletionMap`: a dense, compatibility-reflecting map into the nonzero elements
   of a Boolean algebra.
+* `TauCeti.Forcing.CompletionMap.apply_le_apply_iff_of_separative`: for a separative preorder, a
+  completion map is an order embedding.
 * `TauCeti.Forcing.CompletionMap.le_iSup₂_iff`: a set of conditions is predense below `p` exactly
   when the image of `p` lies below the supremum of its images.
 * `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`: a completion map into a complete
@@ -275,6 +277,12 @@ theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
   refine ⟨fun h r hr ↦ e.inf_ne_bot_iff.1 (e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans h)),
     fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦
       (h r hr).imp fun s hs ↦ ⟨hs.1, OrderHomClass.mono e hs.2⟩⟩
+
+/-- For a separative preorder, a completion map is an order embedding: the image of `p` lies below
+the image of `q` if and only if `p ≤ q`. -/
+theorem apply_le_apply_iff_of_separative
+    (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) : e p ≤ e q ↔ p ≤ q :=
+  ⟨fun h ↦ hsep p q (e.le_iff.1 h), fun h ↦ OrderHomClass.mono e h⟩
 
 /-- If the image of `p` meets `b`, some strengthening of `p` has its image below `b`. -/
 theorem exists_le_apply_le_of_inf_ne_bot (h : e p ⊓ b ≠ ⊥) : ∃ q ≤ p, e q ≤ b := by

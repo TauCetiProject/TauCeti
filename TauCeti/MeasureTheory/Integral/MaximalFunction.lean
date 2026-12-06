@@ -34,7 +34,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 -- `TauCeti.MeasureTheory.Integral.Average` is imported privately: Hölder's bound
 -- `TauCeti.enorm_setAverage_le` and `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm` are used
--- only inside the proof of `TauCeti.maximalFunction_lt_top_of_tendsto_setAverage_norm_sub`.
+-- only inside the proof of `TauCeti.maximalFunction_lt_top_of_tendsto_setAverage_norm_sub`, and
+-- `TauCeti.laverage_enorm_add_le` only inside the proof of `TauCeti.maximalFunction_add_le`.
 import TauCeti.MeasureTheory.Integral.Average
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
@@ -251,6 +252,15 @@ theorem setLIntegral_ball_le_measure_mul_maximalFunction (hμ : μ (ball x r) �
   gcongr
   exact setLAverage_le_maximalFunction μ f x hr
 
+/-- A function whose maximal function is finite at `x` is integrable on every ball of finite
+measure centred at `x`. -/
+theorem integrableOn_ball_of_maximalFunction_ne_top {G : Type*} [TopologicalSpace G]
+    [ContinuousENorm G] {f : X → G} (hf : AEStronglyMeasurable f μ) (hμ : μ (ball x r) ≠ ∞)
+    (hM : maximalFunction μ f x ≠ ∞) : IntegrableOn f (ball x r) μ :=
+  ⟨hf.restrict, hasFiniteIntegral_iff_eNorm.2
+    ((setLIntegral_ball_le_measure_mul_maximalFunction hμ).trans_lt
+      (ENNReal.mul_lt_top hμ.lt_top hM.lt_top))⟩
+
 /-- A bound holding for every ball average bounds the maximal function: the elimination rule. -/
 theorem maximalFunction_le (h : ∀ r > 0, ⨍⁻ y in ball x r, ‖f y‖ₑ ∂μ ≤ a) :
     maximalFunction μ f x ≤ a := by
@@ -351,17 +361,9 @@ theorem maximalFunction_zero (μ : Measure X) (x : X) : maximalFunction μ (0 : 
 /-- The maximal function is subadditive, the second half of that sublinearity. Only the norm of the
 first summand need be measurable. -/
 theorem maximalFunction_add_le (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) (x : X) :
-    maximalFunction μ (f + g) x ≤ maximalFunction μ f x + maximalFunction μ g x := by
-  refine maximalFunction_le fun r hr => ?_
-  calc ⨍⁻ y in ball x r, ‖(f + g) y‖ₑ ∂μ
-      ≤ ⨍⁻ y in ball x r, (‖f y‖ₑ + ‖g y‖ₑ) ∂μ :=
-        setLAverage_mono_ae _ (.of_forall fun y => eNorm_add_le (f y) (g y))
-    _ = ⨍⁻ y in ball x r, ‖f y‖ₑ ∂μ + ⨍⁻ y in ball x r, ‖g y‖ₑ ∂μ := by
-        rw [setLAverage_eq, setLAverage_eq, setLAverage_eq, lintegral_add_left' hf.restrict,
-          ENNReal.add_div]
-    _ ≤ maximalFunction μ f x + maximalFunction μ g x :=
-        add_le_add (setLAverage_le_maximalFunction μ f x hr)
-          (setLAverage_le_maximalFunction μ g x hr)
+    maximalFunction μ (f + g) x ≤ maximalFunction μ f x + maximalFunction μ g x :=
+  maximalFunction_le fun _ hr => (laverage_enorm_add_le hf.restrict).trans <|
+    add_le_add (setLAverage_le_maximalFunction μ f x hr) (setLAverage_le_maximalFunction μ g x hr)
 
 end Sublinear
 

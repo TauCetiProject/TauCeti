@@ -212,4 +212,53 @@ theorem finrank_weightPiece_singleton_four [Nontrivial R] :
     Nat.card_eq_fintype_card]
   decide
 
+/-- Creation weight zero consists exactly of scalar multiples of the vacuum, for any basis. -/
+theorem weightPiece_zero_eq_span (b : Module.Basis ι R H) :
+    weightPiece b 0 = R ∙ (1 : TauCeti.HeisenbergFockSpace R H) := by
+  let E := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
+  ext p
+  constructor
+  · intro hp
+    have hp' := (mem_weightPiece b).mp hp
+    have hE : E p = MvPolynomial.C ((E p).coeff 0) :=
+      hp'.eq_C_coeff_zero (fun i ↦ Nat.succ_pos i.1)
+    have hstate : p = algebraMap R (TauCeti.HeisenbergFockSpace R H) ((E p).coeff 0) := by
+      apply E.injective
+      exact hE.trans (E.commutes ((E p).coeff 0)).symm
+    rw [hstate, Algebra.algebraMap_eq_smul_one]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  · intro hp
+    exact (Submodule.span_singleton_le_iff_mem _ _).mpr
+      (SetLike.one_mem_graded (weightPiece b)) hp
+
+/-- Creation weight one consists exactly of scalar multiples of the first generator. -/
+theorem weightPiece_singleton_one_eq_span :
+    weightPiece (Module.Basis.singleton PUnit.{1} R) 1 =
+      R ∙ SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
+  let E := SymmetricAlgebra.equivMvPolynomial
+    (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))
+  ext p
+  constructor
+  · intro hp
+    have hp' := (mem_weightPiece_singleton (R := R)).mp hp
+    have he := hp'.eq_monomial_of_unique_weight fun d hd ↦
+      Finsupp.eq_single_zero_of_weight_succ_eq_one hd
+    have hstate : p =
+        (E p).coeff (Finsupp.single 0 1) •
+          SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
+      apply E.injective
+      rw [map_smul]
+      have hE := SymmetricAlgebra.equivMvPolynomial_ι_apply
+        (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) 0
+      simp only [Finsupp.coe_basisSingleOne] at hE
+      rw [hE]
+      simpa only [← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one,
+        MvPolynomial.smul_eq_C_mul] using he
+    rw [hstate]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  · intro hp
+    exact (Submodule.span_singleton_le_iff_mem _ _).mpr
+      (by simpa only [Module.Basis.singleton_apply] using
+        ι_single_basis_mem_weightPiece (Module.Basis.singleton PUnit.{1} R) 0 PUnit.unit) hp
+
 end TauCeti.HeisenbergFockSpace

@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 /-!
 # Tangent bundles of open subsets of a normed space
 
-On an open subset of a normed space all charts are restrictions of the identity, so the
-tangent-bundle trivializations are the identity; the homothety `v ↦ t • v` of an open set
+On a normed space, and on an open subset of it, all charts are restrictions of the identity, so
+the tangent-bundle trivializations are the identity; the homothety `v ↦ t • v` of an open set
 star-shaped about `0` has differential `t • id`, and the straight-line contraction
 `(p, t) ↦ a + t • (p - a)` of an open set star-shaped about `a` is a smooth homotopy
 `U × [0, 1] → U` from the constant map at `a` to the identity.
@@ -24,6 +24,8 @@ star-shaped about `0` has differential `t • id`, and the straight-line contrac
   trivializations of an open subset of a normed space are the identity, and
   `TauCeti.Manifold.contMDiffAt_section_opens_model_space_iff`: so a field of bilinear maps there
   is a `C^n` section exactly when it is `C^n` as a map into the bilinear maps on the normed space.
+* `TauCeti.Manifold.trivializationAt_model_space_symmL` and
+  `TauCeti.Manifold.contMDiff_section_model_space_iff`: the same for the whole normed space.
 * `StarConvex.opensHomothety`: the homothety `v ↦ t • v`, `t ∈ [0, 1]`, of an open set that is
   star-shaped about `0`, with differential `t • id` (`StarConvex.mfderiv_opensHomothety`).
 * `StarConvex.opensContraction`: the straight-line contraction of an open set star-shaped about
@@ -84,6 +86,52 @@ theorem contMDiffAt_section_opens_model_space_iff {F : Type*} [NormedAddCommGrou
     ← Trivialization.symmL_apply (R := 𝕜) _ hy, trivializationAt_opens_model_space_symmL]
   -- Both sides are `b y v w`, read in `E` and in the tangent space `TangentSpace 𝓘(𝕜, E) y = E`.
   rfl
+
+/-- The tangent-bundle trivializations of a normed space are the identity:
+`TangentBundle.symmL_model_space`, applied to a vector. Not a simp lemma: `simp` already rewrites
+its left-hand side by `TangentBundle.symmL_model_space`. -/
+theorem trivializationAt_model_space_symmL (x y u : E) :
+    (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x).symmL 𝕜 y u = u := by
+  rw [TangentBundle.symmL_model_space]
+  -- `ContinuousLinearMap.id 𝕜 E u` is `u`, read in `E` and in `TangentSpace 𝓘(𝕜, E) y = E`.
+  rfl
+
+/-- On a normed space, a field of bilinear maps on the tangent spaces is a `C^n` section at a
+point exactly when it is `C^n` there as a map into the bilinear maps on the space. -/
+theorem contMDiffAt_section_model_space_iff {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {n : ℕ∞ω}
+    {b : ∀ x : E, TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace 𝓘(𝕜, E) x →L[𝕜] F} {x₀ : E} :
+    ContMDiffAt 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] E →L[𝕜] F)) n
+      (fun x ↦ TotalSpace.mk' (E →L[𝕜] E →L[𝕜] F)
+        (E := fun x : E ↦ TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace 𝓘(𝕜, E) x →L[𝕜] F) x
+        (b x)) x₀ ↔
+      -- `show` reads `b x`, a bilinear map on `TangentSpace 𝓘(𝕜, E) x`, as one on `E`.
+      ContDiffAt 𝕜 n (fun x : E ↦ show E →L[𝕜] E →L[𝕜] F from b x) x₀ := by
+  rw [Bundle.contMDiffAt_section_iff, ← contMDiffAt_iff_contDiffAt]
+  refine Filter.EventuallyEq.contMDiffAt_iff (Filter.Eventually.of_forall fun y ↦ ?_)
+  have hy : y ∈ (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x₀).baseSet := by simp
+  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
+  simp only [hom_trivializationAt_apply]
+  rw [inCoordinates_apply_eq₂ hy hy (by simp)]
+  simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
+    LinearMap.id_apply]
+  rw [← Trivialization.symmL_apply (R := 𝕜) _ hy, trivializationAt_model_space_symmL,
+    ← Trivialization.symmL_apply (R := 𝕜) _ hy, trivializationAt_model_space_symmL]
+  -- Both sides are `b y v w`, read in `E` and in the tangent space `TangentSpace 𝓘(𝕜, E) y = E`.
+  rfl
+
+/-- On a normed space, a field of bilinear maps on the tangent spaces is a `C^n` section exactly
+when it is `C^n` as a map into the bilinear maps on the space. -/
+theorem contMDiff_section_model_space_iff {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {n : ℕ∞ω}
+    {b : ∀ x : E, TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace 𝓘(𝕜, E) x →L[𝕜] F} :
+    ContMDiff 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] E →L[𝕜] F)) n
+      (fun x ↦ TotalSpace.mk' (E →L[𝕜] E →L[𝕜] F)
+        (E := fun x : E ↦ TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace 𝓘(𝕜, E) x →L[𝕜] F) x
+        (b x)) ↔
+      ContDiff 𝕜 n (fun x : E ↦ show E →L[𝕜] E →L[𝕜] F from b x) := by
+  rw [contDiff_iff_contDiffAt]
+  exact forall_congr' fun _ ↦ contMDiffAt_section_model_space_iff
 
 end TauCeti.Manifold
 

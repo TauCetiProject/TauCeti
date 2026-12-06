@@ -19,6 +19,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Fourier multipliers on `L²`
@@ -53,6 +54,8 @@ defined, it agrees with Mathlib's multipliers.
   `MeasureTheory.Lp.norm_fourierMultiplierCLM_toLp_le`: `‖T_m‖ ≤ C` for a symbol given by a
   function bounded by `C` almost everywhere, and `MeasureTheory.Lp.norm_fourierMultiplierCLM`:
   the equality `‖T_m‖ = ‖m‖_∞` for nonzero `F`.
+* `MeasureTheory.Lp.exists_fourierMultiplierCLM_eq`: on data whose Fourier transform lives where
+  `|m| > κ > 0`, the multiplier `T_m` has a right inverse of norm at most `κ⁻¹`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_compL_fourierMultiplierCLM`: `T_{m₁} ∘ T_{m₂} =
   T_{m₁ m₂}`, with linearity in the symbol and `T_c = c • id` for a constant symbol.
 * `MeasureTheory.Lp.adjoint_fourierMultiplierCLM`: the adjoint of `T_m` is `T_{star m}`, so a
@@ -194,6 +197,42 @@ theorem norm_fourierMultiplierCLM_toLp_le {g : E → ℂ} (hg : MemLp g ∞ volu
   have ⟨_, hξ⟩ := h.exists
   (norm_fourierMultiplierCLM_le _).trans (Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans hξ)
     (by filter_upwards [hg.coeFn_toLp, h] with ξ hξ hξ'; rwa [hξ]))
+
+/-- **Inverting a multiplier where its symbol is large.** Let the symbol `m` agree almost
+everywhere with a measurable `ψ`, and let `κ > 0`. Every `f ∈ L²` whose Fourier transform vanishes
+almost everywhere outside `{ξ | κ < ‖ψ ξ‖}` is `T_m g` for some `g ∈ L²` with
+`‖g‖₂ ≤ κ⁻¹ ‖f‖₂`, namely `g = T_{1_U / ψ} f` for `U = {ξ | κ < ‖ψ ξ‖}`. -/
+theorem exists_fourierMultiplierCLM_eq {m : Lp ℂ ∞ (volume : Measure E)} {ψ : E → ℂ}
+    (hψ : Measurable ψ) (hm : m =ᵐ[volume] ψ) {κ : ℝ} (hκ : 0 < κ)
+    {f : Lp F 2 (volume : Measure E)} (hf : ∀ᵐ ξ ∂volume, ξ ∉ {ξ | κ < ‖ψ ξ‖} → 𝓕 f ξ = 0) :
+    ∃ g : Lp F 2 (volume : Measure E), fourierMultiplierCLM F m g = f ∧ ‖g‖ ≤ κ⁻¹ * ‖f‖ := by
+  set U := {ξ | κ < ‖ψ ξ‖}
+  -- On `U` the symbol `ψ` has the bounded inverse `1_U / ψ`.
+  set m' : E → ℂ := U.indicator fun ξ ↦ (ψ ξ)⁻¹
+  have hm'b : ∀ ξ, ‖m' ξ‖ ≤ κ⁻¹ := fun ξ ↦ by
+    by_cases hξ : ξ ∈ U
+    · simp only [m', Set.indicator_of_mem hξ, norm_inv]
+      exact inv_anti₀ hκ hξ.le
+    · simpa [m', Set.indicator_of_notMem hξ] using (inv_pos.2 hκ).le
+  have hm' : MemLp m' ∞ volume :=
+    memLp_top_of_bound (hψ.inv.aestronglyMeasurable.indicator
+      (measurableSet_lt measurable_const hψ.norm)) κ⁻¹ (ae_of_all _ hm'b)
+  set g := fourierMultiplierCLM F (hm'.toLp m') f
+  refine ⟨g, ?_, (le_opNorm _ f).trans (mul_le_mul_of_nonneg_right
+    (norm_fourierMultiplierCLM_toLp_le hm' (ae_of_all _ hm'b)) (norm_nonneg f))⟩
+  have hF : (𝓕 (fourierMultiplierCLM F m g) : Lp F 2 (volume : Measure E)) = 𝓕 f := by
+    refine Lp.ext ?_
+    rw [fourier_fourierMultiplierCLM]
+    filter_upwards [coeFn_lpSMul (r := 2) m (𝓕 g), hm,
+      coeFn_fourier_fourierMultiplierCLM_toLp f hm', hf] with ξ h₁ h₂ h₃ h₄
+    rw [h₁, Pi.smul_apply', h₂, h₃, smul_smul]
+    by_cases hξ : ξ ∈ U
+    · have hψξ : ψ ξ ≠ 0 :=
+        norm_pos_iff.1 (hκ.trans (by simpa only [U, Set.mem_ofPred_eq] using hξ))
+      simp only [m', Set.indicator_of_mem hξ]
+      rw [mul_inv_cancel₀ hψξ, one_smul]
+    · rw [h₄ hξ, smul_zero]
+  exact (fourierTransformₗᵢ E F).injective hF
 
 /-- The `L²` operator norm of the multiplier with symbol `m` is exactly `‖m‖_∞`, for nonzero
 `F`. -/
@@ -689,16 +728,6 @@ theorem norm_fourierMultiplierCLM_sq_eq_integral {ψ : E → ℂ} {m : Lp ℂ �
   · filter_upwards [coeFn_lpSMul (r := 2) m (𝓕 f), hm] with ξ h₁ h₂
     rw [h₁, Pi.smul_apply', h₂]
 
-/-- A function `S` that is almost everywhere the sum of the squared moduli of symbols is almost
-everywhere strongly measurable, as a limit of finite sums. -/
-private theorem aestronglyMeasurable_of_ae_hasSum [Countable ι] (hm : ∀ i, m i =ᵐ[volume] ψ i)
-    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ)) :
-    AEStronglyMeasurable S volume :=
-  aestronglyMeasurable_of_tendsto_ae (SummationFilter.unconditional ι).filter
-    (f := fun s ξ ↦ ∑ i ∈ s, ‖ψ i ξ‖ ^ 2)
-    (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦
-      ((Lp.aestronglyMeasurable (m i)).congr (hm i)).norm.pow 2) hS
-
 omit [InnerProductSpace ℂ F] [CompleteSpace F] in
 /-- If `S ≥ 0` is almost everywhere a sum of squared moduli bounded by `C`, then
 `S ‖g ·‖²` is integrable for every `g ∈ L²`. -/
@@ -708,7 +737,8 @@ private theorem integrable_mul_norm_sq [Countable ι] (hm : ∀ i, m i =ᵐ[volu
     Integrable (fun ξ ↦ S ξ * ‖g ξ‖ ^ 2) volume := by
   have hg := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable g)).1 (Lp.memLp g)
   refine (hg.const_mul C).mono'
-    ((aestronglyMeasurable_of_ae_hasSum hm hS).mul
+    ((aestronglyMeasurable_of_ae_hasSum
+      (fun i => ((Lp.aestronglyMeasurable (m i)).congr (hm i)).norm.pow 2) hS).mul
       ((Lp.aestronglyMeasurable g).norm.pow 2)) ?_
   filter_upwards [hS, hSC] with ξ h₁ h₂
   rw [norm_mul, Real.norm_of_nonneg (h₁.nonneg fun _ ↦ by positivity), norm_pow, norm_norm]

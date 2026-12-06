@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
+public import TauCeti.Geometry.Manifold.Morse.Cell.Width
 public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Inv
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
@@ -44,10 +44,11 @@ the boundary sphere. Through `K i`, it gives a homotopy from `Φ₀ ∘ E` to `�
 lower sublevel (`TauCeti.homotopicRel_morseCellReattachment_comp_morseCellComparison`), which is
 the homotopy `TauCeti.fiberwiseCellReattachmentHomotopy` over a point.
 
-Consequently, if `g₀` is a left inverse of `Φ₀`, then `E` is homotopic to `g₀ ∘ Φ₁` relative to the
-lower sublevel. Milnor's cell attachment theorem supplies such left inverses for admissible charts
-(`TauCeti.exists_morseCellAttachment_deformation`), with `Φⱼ ∘ gⱼ` homotopic to the identity
-relative to the image of `Φⱼ`. From this:
+Consequently, if `g₀` is a left homotopy inverse of `Φ₀` relative to the lower sublevel, then `E`
+is homotopic to `g₀ ∘ Φ₁` relative to the lower sublevel. Milnor's cell attachment theorem supplies
+homotopy inverses of the comparison maps, relative to the lower sublevel, for every admissible
+width, at which the targets of the charts contain the closed negative-coordinate discs of radius
+`√ε` (`TauCeti.exists_morseCellAttachment_homotopyEquiv`). From this:
 
 * `E` is a homotopy equivalence whose homotopy inverse and both homotopies fix the lower sublevel;
 * the relative homotopy class of `E` does not depend on the homotopies `K i`;
@@ -55,13 +56,12 @@ relative to the image of `Φⱼ`. From this:
   sublevel.
 
 When every `h i` is a linear isometry `e i` of the disc, as for the polar factors of the
-transitions of two Morse charts, no left inverse of `Φ₀` is needed: the reattachment map of the
-inverse isometries `(e i)⁻¹` and of the reversed homotopies `(t, x) ↦ K i (1 - t, (e i)⁻¹ x)` is
-a homotopy inverse of `E` relative to the lower sublevel. This is the inverse
-`TauCeti.fiberwiseCellReattachmentInv` of a fiberwise reattachment map over a point. Then `E` is a
-homotopy equivalence relative to `M_{c-ε}` for charts whose targets contain the closed
-negative-coordinate disc of radius `√ε`, rather than the closed ball of radius `√(2ε)`, with no
-smoothness of `f`, compactness of the band or charts around its critical points.
+transitions of two Morse charts, no (left) homotopy inverse of `Φ₀` is needed: the reattachment
+map of the inverse isometries `(e i)⁻¹` and of the reversed homotopies
+`(t, x) ↦ K i (1 - t, (e i)⁻¹ x)` is a homotopy inverse of `E` relative to the lower sublevel. This
+is the inverse `TauCeti.fiberwiseCellReattachmentInv` of a fiberwise reattachment map over a point.
+Then `E` is a homotopy equivalence relative to `M_{c-ε}` with no smoothness of `f`, compactness of
+the band or charts around its critical points.
 
 ## Main definitions
 
@@ -73,16 +73,16 @@ smoothness of `f`, compactness of the band or charts around its critical points.
 
 * `TauCeti.homotopicRel_morseCellReattachment_comp_morseCellComparison`: `Φ₀ ∘ E` is homotopic to
   `Φ₁` relative to the lower sublevel.
-* `TauCeti.homotopicRel_morseCellReattachment_of_leftInverse`: for a left inverse `g₀` of `Φ₀`,
-  `E` is homotopic to `g₀ ∘ Φ₁` relative to the lower sublevel.
+* `TauCeti.homotopicRel_morseCellReattachment_of_homotopicRel_comp`: for a left homotopy inverse
+  `g₀` of `Φ₀`, `E` is homotopic to `g₀ ∘ Φ₁` relative to the lower sublevel.
 * `TauCeti.homotopicRel_morseCellReattachment_morseCellReattachment`: two reattachment maps
   between the same attachments are homotopic relative to the lower sublevel, provided `Φ₀` has a
-  left inverse.
+  left homotopy inverse.
 * `TauCeti.homotopicRel_morseCellReattachment_comp_morseCellReattachment`: reattachment maps
-  compose up to homotopy relative to the lower sublevel, provided `Φ₀` has a left inverse.
+  compose up to homotopy relative to the lower sublevel, provided `Φ₀` has a left homotopy inverse.
 * `TauCeti.exists_homotopicRel_morseCellReattachment_comp`: **Milnor's Lemma 3.6 for Morse
-  cells.** For admissible chart families, the reattachment map is a homotopy equivalence relative
-  to the lower sublevel.
+  cells.** For chart families at an admissible width, the reattachment map is a homotopy
+  equivalence relative to the lower sublevel.
 * `TauCeti.exists_homotopicRel_morseCellReattachment_comp_of_linearIsometryEquiv`: when the
   self-maps of the discs are linear isometries, the reattachment map is a homotopy equivalence
   relative to the lower sublevel, with no hypothesis on the comparison maps.
@@ -187,8 +187,7 @@ private def morseCellAttachmentOfFiberwise :
       rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, TopCat.ofHom_apply,
         TopCat.ofHom_apply, ContinuousMap.snd_apply,
         morseFiberwiseBaseInv_morseFiberwiseAttachingMap]
-      exact (ConcreteCategory.congr_hom
-        (morseAttachingMap_comp_morseCellAttachmentIncl φ k hk hdisc hf hε i) s).symm
+      exact (morseCellAttachmentIncl_morseAttachingMap φ k hk hdisc hf hε i s).symm
 
 private theorem morseCellAttachmentToFiberwise_morseCellAttachmentIncl (x : {x | f x ≤ c - ε}) :
     morseCellAttachmentToFiberwise φ k hk hε hdisc hf
@@ -477,26 +476,29 @@ theorem homotopicRel_morseCellReattachment_comp_morseCellComparison :
       hdisc₁ hf₁ y]
     exact morseCellComparison_morseCellAttachmentOfFiberwise φ₁ k hk hε hdisc₁ hf₁ _
 
-/-- For a left inverse `g₀` of the handle-to-cell comparison `Φ₀`, the reattachment map is
-homotopic to `g₀ ∘ Φ₁` relative to the lower sublevel. -/
-theorem homotopicRel_morseCellReattachment_of_leftInverse
+/-- For a left homotopy inverse `g₀` of the handle-to-cell comparison `Φ₀`, relative to the lower
+sublevel, the reattachment map is homotopic to `g₀ ∘ Φ₁` relative to the lower sublevel. -/
+theorem homotopicRel_morseCellReattachment_of_homotopicRel_comp
     (g₀ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₀ k hk hε hdisc₀ hf₀))
-    (hg₀ : LeftInverse g₀ (morseCellComparison φ₀ k hk hε hdisc₀ hf₀)) :
+    (hg₀ : (g₀.comp (morseCellComparison φ₀ k hk hε hdisc₀ hf₀).hom).HomotopicRel
+      (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀))) :
     (morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK).hom.HomotopicRel
       (g₀.comp (morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom)
       (range (morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁)) := by
-  have hE : g₀.comp (morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK ≫
-      morseCellComparison φ₀ k hk hε hdisc₀ hf₀).hom =
-        (morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK).hom :=
-    ContinuousMap.ext fun a ↦ hg₀ _
-  rw [← hE]
-  exact (homotopicRel_morseCellReattachment_comp_morseCellComparison φ₀ φ₁ k hk hε hdisc₀ hdisc₁
-    hf₀ hf₁ h hh K hK).comp_continuousMap g₀
+  -- `E ≃ g₀ ∘ Φ₀ ∘ E ≃ g₀ ∘ Φ₁`, the first homotopy fixing the lower sublevel since `E` does.
+  have hE := (ContinuousMap.HomotopicRel.precomp hg₀
+    (morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK).hom).mono
+      (T := range (morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁)) (by
+        rintro _ ⟨x, rfl⟩
+        exact ⟨x, (morseCellReattachment_morseCellAttachmentIncl φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀
+          hf₁ h hh K hK x).symm⟩)
+  exact hE.symm.trans ((homotopicRel_morseCellReattachment_comp_morseCellComparison φ₀ φ₁ k hk hε
+    hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK).comp_continuousMap g₀)
 
 /-- **The reattachment map does not depend on the homotopy of characteristic maps.** Two
 reattachment maps between the same attachments, built from any self-maps of the disc pairs and any
 homotopies of maps of pairs, are homotopic relative to the lower sublevel, provided the target
-handle-to-cell comparison `Φ₀` has a left inverse. -/
+handle-to-cell comparison `Φ₀` has a left homotopy inverse relative to the lower sublevel. -/
 theorem homotopicRel_morseCellReattachment_morseCellReattachment
     (h' : ∀ i, TopCat.disk.{u} (k i) ⟶ TopCat.disk.{u} (k i))
     (hh' : ∀ i, MapsTo (h' i) (range (TopCat.diskBoundaryInclusion (k i)))
@@ -506,13 +508,14 @@ theorem homotopicRel_morseCellReattachment_morseCellReattachment
     (hK' : ∀ i t (s : TopCat.diskBoundary.{u} (k i)),
       f (K' i (t, TopCat.diskBoundaryInclusion (k i) s)) ≤ c - ε)
     (g₀ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₀ k hk hε hdisc₀ hf₀))
-    (hg₀ : LeftInverse g₀ (morseCellComparison φ₀ k hk hε hdisc₀ hf₀)) :
+    (hg₀ : (g₀.comp (morseCellComparison φ₀ k hk hε hdisc₀ hf₀).hom).HomotopicRel
+      (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀))) :
     (morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK).hom.HomotopicRel
       (morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h' hh' K' hK').hom
       (range (morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁)) :=
-  (homotopicRel_morseCellReattachment_of_leftInverse φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK
-    g₀ hg₀).trans (homotopicRel_morseCellReattachment_of_leftInverse φ₀ φ₁ k hk hε hdisc₀ hdisc₁
-      hf₀ hf₁ h' hh' K' hK' g₀ hg₀).symm
+  (homotopicRel_morseCellReattachment_of_homotopicRel_comp φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh
+    K hK g₀ hg₀).trans (homotopicRel_morseCellReattachment_of_homotopicRel_comp φ₀ φ₁ k hk hε hdisc₀
+      hdisc₁ hf₀ hf₁ h' hh' K' hK' g₀ hg₀).symm
 
 end Reattachment
 
@@ -525,48 +528,42 @@ variable (φ₀ φ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin 
   (hf₀ : ∀ i, ∀ y ∈ (φ₀ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₀ i y j ^ 2)
   (hf₁ : ∀ i, ∀ y ∈ (φ₁ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₁ i y j ^ 2)
 
-/-- The handle-to-cell comparisons of two chart families agree on the lower sublevel. -/
-private theorem morseCellComparison_morseCellAttachmentIncl_eq (x : {x | f x ≤ c - ε}) :
-    morseCellComparison φ₀ k hk hε hdisc₀ hf₀ (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀ x) =
-      morseCellComparison φ₁ k hk hε hdisc₁ hf₁ (morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁ x) :=
-  Subtype.ext ((coe_morseCellComparison_morseCellAttachmentIncl _ _ _ _ _ _ x).trans
-    (coe_morseCellComparison_morseCellAttachmentIncl _ _ _ _ _ _ x).symm)
-
-/-- A left inverse of `Φ₁` sends the image under `Φ₀` of a point of the lower sublevel back to that
-point. -/
-private theorem leftInverse_morseCellComparison_morseCellAttachmentIncl
+/-- A map `g₁` from `M_{c+ε}` to the attachment of `φ₁` which is the identity on the lower
+sublevel sends the image under `Φ₀` of a point of the lower sublevel back to that point. -/
+private theorem apply_morseCellComparison_morseCellAttachmentIncl
     {g₁ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₁ k hk hε hdisc₁ hf₁)}
-    (hg₁ : LeftInverse g₁ (morseCellComparison φ₁ k hk hε hdisc₁ hf₁)) (x : {x | f x ≤ c - ε}) :
+    (hg₁ : ∀ x : {x | f x ≤ c - ε}, g₁ (sublevelInclusion f (c - ε) (c + ε) (by linarith) x) =
+      morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁ x) (x : {x | f x ≤ c - ε}) :
     g₁ (morseCellComparison φ₀ k hk hε hdisc₀ hf₀
         (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀ x)) =
       morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁ x := by
-  rw [morseCellComparison_morseCellAttachmentIncl_eq φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁, hg₁]
+  rw [morseCellComparison_morseCellAttachmentIncl, hg₁ x]
 
-/-- If `Φ₁ ∘ g₁` is homotopic to the identity relative to the image of `Φ₁`, then for any `g₀` the
-map `g₀ ∘ Φ₁ ∘ g₁ ∘ Φ₂` is homotopic to
-`g₀ ∘ Φ₂` relative to the lower sublevel, for every third chart family `φ₂`. -/
+/-- If `Φ₁ ∘ g₁` is homotopic to the identity relative to the lower sublevel, then for any `g₀` the
+map `g₀ ∘ Φ₁ ∘ g₁ ∘ Φ₂` is homotopic to `g₀ ∘ Φ₂` relative to the lower sublevel, for every third
+chart family `φ₂`. -/
 private theorem homotopicRel_comp_morseCellComparison_comp
     (φ₂ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (hdisc₂ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₂ i).target)
     (hf₂ : ∀ i, ∀ y ∈ (φ₂ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₂ i y j ^ 2)
     (g₀ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₀ k hk hε hdisc₀ hf₀))
     (g₁ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₁ k hk hε hdisc₁ hf₁))
-    (hΦ₁ : (ContinuousMap.id _).HomotopicRel
-      ((morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom.comp g₁)
-      (range (morseCellComparison φ₁ k hk hε hdisc₁ hf₁))) :
+    (hΦ₁ : ((morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom.comp g₁).HomotopicRel
+      (ContinuousMap.id _) {x | f x ≤ c - ε}) :
     (g₀.comp ((morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom.comp
         (g₁.comp (morseCellComparison φ₂ k hk hε hdisc₂ hf₂).hom))).HomotopicRel
       (g₀.comp (morseCellComparison φ₂ k hk hε hdisc₂ hf₂).hom)
       (range (morseCellAttachmentIncl φ₂ k hk hε hdisc₂ hf₂)) := by
-  refine ((hΦ₁.precomp (morseCellComparison φ₂ k hk hε hdisc₂ hf₂).hom).mono
-    ?_).symm.comp_continuousMap g₀
+  refine ((ContinuousMap.HomotopicRel.precomp hΦ₁
+    (morseCellComparison φ₂ k hk hε hdisc₂ hf₂).hom).mono ?_).comp_continuousMap g₀
   rintro _ ⟨x, rfl⟩
-  exact ⟨morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁ x,
-    (morseCellComparison_morseCellAttachmentIncl_eq φ₂ φ₁ k hk hε hdisc₂ hdisc₁ hf₂ hf₁ x).symm⟩
+  rw [mem_preimage, mem_ofPred_eq, coe_morseCellComparison_morseCellAttachmentIncl]
+  exact x.property
 
 /-- **Reattachment maps compose up to homotopy.** For three chart families `φ₀`, `φ₁`, `φ₂` and
 reattachment maps `E₀₁`, `E₁₂`, `E₀₂` between their attachments, `E₀₁ ∘ E₁₂` is homotopic to `E₀₂`
-relative to the lower sublevel, provided `Φ₀` has a left inverse. -/
+relative to the lower sublevel, provided `Φ₀` has a left homotopy inverse relative to the lower
+sublevel. -/
 theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment
     (φ₂ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (hdisc₂ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₂ i).target)
@@ -593,15 +590,16 @@ theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment
     (hK₀₂ : ∀ i t (s : TopCat.diskBoundary.{u} (k i)),
       f (K₀₂ i (t, TopCat.diskBoundaryInclusion (k i) s)) ≤ c - ε)
     (g₀ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₀ k hk hε hdisc₀ hf₀))
-    (hg₀ : LeftInverse g₀ (morseCellComparison φ₀ k hk hε hdisc₀ hf₀)) :
+    (hg₀ : (g₀.comp (morseCellComparison φ₀ k hk hε hdisc₀ hf₀).hom).HomotopicRel
+      (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀))) :
     (morseCellReattachment φ₁ φ₂ k hk hε hdisc₁ hdisc₂ hf₁ hf₂ h₁₂ hh₁₂ K₁₂ hK₁₂ ≫
         morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h₀₁ hh₀₁ K₀₁
           hK₀₁).hom.HomotopicRel
       (morseCellReattachment φ₀ φ₂ k hk hε hdisc₀ hdisc₂ hf₀ hf₂ h₀₂ hh₀₂ K₀₂ hK₀₂).hom
       (range (morseCellAttachmentIncl φ₂ k hk hε hdisc₂ hf₂)) := by
   -- `E₀₁ ∘ E₁₂ ≃ g₀ ∘ Φ₁ ∘ E₁₂ ≃ g₀ ∘ Φ₂ ≃ E₀₂`.
-  have h₁ := ((homotopicRel_morseCellReattachment_of_leftInverse φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁
-    h₀₁ hh₀₁ K₀₁ hK₀₁ g₀ hg₀).precomp
+  have h₁ := ((homotopicRel_morseCellReattachment_of_homotopicRel_comp φ₀ φ₁ k hk hε hdisc₀ hdisc₁
+    hf₀ hf₁ h₀₁ hh₀₁ K₀₁ hK₀₁ g₀ hg₀).precomp
       (morseCellReattachment φ₁ φ₂ k hk hε hdisc₁ hdisc₂ hf₁ hf₂ h₁₂ hh₁₂ K₁₂ hK₁₂).hom).mono
       (T := range (morseCellAttachmentIncl φ₂ k hk hε hdisc₂ hf₂)) (by
         rintro _ ⟨x, rfl⟩
@@ -609,8 +607,8 @@ theorem homotopicRel_morseCellReattachment_comp_morseCellReattachment
           hf₂ h₁₂ hh₁₂ K₁₂ hK₁₂ x).symm⟩)
   exact h₁.trans (((homotopicRel_morseCellReattachment_comp_morseCellComparison φ₁ φ₂ k hk hε hdisc₁
     hdisc₂ hf₁ hf₂ h₁₂ hh₁₂ K₁₂ hK₁₂).comp_continuousMap g₀).trans
-      (homotopicRel_morseCellReattachment_of_leftInverse φ₀ φ₂ k hk hε hdisc₀ hdisc₂ hf₀ hf₂ h₀₂
-        hh₀₂ K₀₂ hK₀₂ g₀ hg₀).symm)
+      (homotopicRel_morseCellReattachment_of_homotopicRel_comp φ₀ φ₂ k hk hε hdisc₀ hdisc₂ hf₀ hf₂
+        h₀₂ hh₀₂ K₀₂ hK₀₂ g₀ hg₀).symm)
 
 variable (h : ∀ i, TopCat.disk.{u} (k i) ⟶ TopCat.disk.{u} (k i))
   (hh : ∀ i, MapsTo (h i) (range (TopCat.diskBoundaryInclusion (k i)))
@@ -620,19 +618,23 @@ variable (h : ∀ i, TopCat.disk.{u} (k i) ⟶ TopCat.disk.{u} (k i))
   (hK : ∀ i t (s : TopCat.diskBoundary.{u} (k i)),
     f (K i (t, TopCat.diskBoundaryInclusion (k i) s)) ≤ c - ε)
 
-/-- **The reattachment map is a homotopy equivalence relative to the lower sublevel.** If both
-handle-to-cell comparisons `Φⱼ` have left inverses `gⱼ`, and `Φ₁ ∘ g₁` is homotopic to the
-identity relative to the image of `Φ₁`, then the reattachment map `E` has a homotopy inverse `E'`
-which is the identity on the lower sublevel, with `E' ∘ E` and `E ∘ E'` homotopic to the identities
-relative to the lower sublevel. The inverse is `g₁ ∘ Φ₀`. -/
-theorem exists_homotopicRel_morseCellReattachment_comp_of_leftInverse
+/-- **The reattachment map is a homotopy equivalence relative to the lower sublevel.** Let `g₀`
+be a left homotopy inverse of `Φ₀` relative to the lower sublevel, and let `g₁` be a homotopy
+inverse of `Φ₁` which is the identity on the lower sublevel, with `g₁ ∘ Φ₁` and `Φ₁ ∘ g₁` homotopic
+to the identities relative to the lower sublevel. Then the reattachment map `E` has a homotopy
+inverse `E'` which is the identity on the lower sublevel, with `E' ∘ E` and `E ∘ E'` homotopic to
+the identities relative to the lower sublevel. The inverse is `g₁ ∘ Φ₀`. -/
+theorem exists_homotopicRel_morseCellReattachment_comp_of_homotopicRel_comp
     (g₀ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₀ k hk hε hdisc₀ hf₀))
-    (hg₀ : LeftInverse g₀ (morseCellComparison φ₀ k hk hε hdisc₀ hf₀))
+    (hg₀ : (g₀.comp (morseCellComparison φ₀ k hk hε hdisc₀ hf₀).hom).HomotopicRel
+      (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀)))
     (g₁ : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment φ₁ k hk hε hdisc₁ hf₁))
-    (hg₁ : LeftInverse g₁ (morseCellComparison φ₁ k hk hε hdisc₁ hf₁))
-    (hΦ₁ : (ContinuousMap.id _).HomotopicRel
-      ((morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom.comp g₁)
-      (range (morseCellComparison φ₁ k hk hε hdisc₁ hf₁))) :
+    (hg₁ : ∀ x : {x | f x ≤ c - ε}, g₁ (sublevelInclusion f (c - ε) (c + ε) (by linarith) x) =
+      morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁ x)
+    (hg₁Φ₁ : (g₁.comp (morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom).HomotopicRel
+      (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁)))
+    (hΦ₁ : ((morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom.comp g₁).HomotopicRel
+      (ContinuousMap.id _) {x | f x ≤ c - ε}) :
     ∃ E' : morseCellAttachment φ₀ k hk hε hdisc₀ hf₀ ⟶ morseCellAttachment φ₁ k hk hε hdisc₁ hf₁,
       morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀ ≫ E' =
           morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁ ∧
@@ -640,29 +642,23 @@ theorem exists_homotopicRel_morseCellReattachment_comp_of_leftInverse
           (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₁ k hk hε hdisc₁ hf₁)) ∧
         (E' ≫ morseCellReattachment φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ h hh K hK).hom.HomotopicRel
           (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀)) := by
-  have hE := homotopicRel_morseCellReattachment_of_leftInverse φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁
-    h hh K hK g₀ hg₀
-  have hg₀Φ₀ : g₀.comp (morseCellComparison φ₀ k hk hε hdisc₀ hf₀).hom = ContinuousMap.id _ :=
-    ContinuousMap.ext hg₀
-  have hg₁Φ₁ : g₁.comp (morseCellComparison φ₁ k hk hε hdisc₁ hf₁).hom = ContinuousMap.id _ :=
-    ContinuousMap.ext hg₁
+  have hE := homotopicRel_morseCellReattachment_of_homotopicRel_comp φ₀ φ₁ k hk hε hdisc₀ hdisc₁
+    hf₀ hf₁ h hh K hK g₀ hg₀
   refine ⟨morseCellComparison φ₀ k hk hε hdisc₀ hf₀ ≫ TopCat.ofHom g₁, ?_, ?_, ?_⟩
   · ext x
-    exact leftInverse_morseCellComparison_morseCellAttachmentIncl φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀
-      hf₁ hg₁ x
-  · -- `g₁ ∘ Φ₀ ∘ E ≃ g₁ ∘ Φ₁ = id`.
-    rw [← hg₁Φ₁]
-    exact (homotopicRel_morseCellReattachment_comp_morseCellComparison φ₀ φ₁ k hk hε hdisc₀ hdisc₁
-      hf₀ hf₁ h hh K hK).comp_continuousMap g₁
-  · -- `E ∘ g₁ ∘ Φ₀ ≃ g₀ ∘ Φ₁ ∘ g₁ ∘ Φ₀ ≃ g₀ ∘ Φ₀ = id`.
-    rw [← hg₀Φ₀]
+    exact apply_morseCellComparison_morseCellAttachmentIncl φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁
+      hg₁ x
+  · -- `g₁ ∘ Φ₀ ∘ E ≃ g₁ ∘ Φ₁ ≃ id`.
+    exact ((homotopicRel_morseCellReattachment_comp_morseCellComparison φ₀ φ₁ k hk hε hdisc₀ hdisc₁
+      hf₀ hf₁ h hh K hK).comp_continuousMap g₁).trans hg₁Φ₁
+  · -- `E ∘ g₁ ∘ Φ₀ ≃ g₀ ∘ Φ₁ ∘ g₁ ∘ Φ₀ ≃ g₀ ∘ Φ₀ ≃ id`.
     refine ((hE.precomp (g₁.comp (morseCellComparison φ₀ k hk hε hdisc₀ hf₀).hom)).mono
       (T := range (morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀)) ?_).trans
-      (homotopicRel_comp_morseCellComparison_comp φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ φ₀ hdisc₀ hf₀
-        g₀ g₁ hΦ₁)
+      ((homotopicRel_comp_morseCellComparison_comp φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀ hf₁ φ₀ hdisc₀
+        hf₀ g₀ g₁ hΦ₁).trans hg₀)
     rintro _ ⟨x, rfl⟩
-    exact ⟨x, (leftInverse_morseCellComparison_morseCellAttachmentIncl φ₀ φ₁ k hk hε hdisc₀ hdisc₁
-      hf₀ hf₁ hg₁ x).symm⟩
+    exact ⟨x, (apply_morseCellComparison_morseCellAttachmentIncl φ₀ φ₁ k hk hε hdisc₀ hdisc₁ hf₀
+      hf₁ hg₁ x).symm⟩
 
 variable (e : ∀ i, EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)))
   (he : ∀ i w, ((h i w).down : EuclideanSpace ℝ (Fin (k i))) = e i w.down)
@@ -713,9 +709,9 @@ the reattachment map
 `E ∘ E'` homotopic to the identities relative to the lower sublevel. The inverse is the
 reattachment map of the inverse isometries `(e i)⁻¹` and of the reversed homotopies
 `(t, x) ↦ K i (1 - t, (e i)⁻¹ x)`, the inverse `TauCeti.fiberwiseCellReattachmentInv` over a point.
-Unlike `TauCeti.exists_homotopicRel_morseCellReattachment_comp_of_leftInverse`, this needs no left
-inverse of the handle-to-cell comparisons, so Milnor's cell attachment theorem and its hypotheses
-(smoothness, a compact band, charts covering its critical points) do not enter. -/
+Unlike `TauCeti.exists_homotopicRel_morseCellReattachment_comp_of_homotopicRel_comp`, this needs no
+homotopy inverse of the handle-to-cell comparisons, so Milnor's cell attachment theorem and its
+hypotheses (smoothness, a compact band, charts covering its critical points) do not enter. -/
 theorem exists_homotopicRel_morseCellReattachment_comp_of_linearIsometryEquiv :
     ∃ E' : morseCellAttachment φ₀ k hk hε hdisc₀ hf₀ ⟶ morseCellAttachment φ₁ k hk hε hdisc₁ hf₁,
       morseCellAttachmentIncl φ₀ k hk hε hdisc₀ hf₀ ≫ E' =
@@ -756,21 +752,22 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- **Milnor's Lemma 3.6 for Morse cells.** Let `f` be smooth and let `ψ₀`, `ψ₁` be two families of
 normal-form charts with the same indices `k i`, each with pairwise disjoint sources, targets
-containing the closed ball of radius `√(2ε)`, and sources covering the critical points of the
-compact band `f⁻¹[c - ε, c + ε]`. Given self-maps `h i` of the discs and homotopies of maps of
-pairs `K i : χ₁ i ≃ χ₀ i ∘ h i` between the characteristic maps of the cells, the reattachment map
-`E : M_{c-ε} ∪_{α₁} ⨆ᵢ D^{k i} → M_{c-ε} ∪_{α₀} ⨆ᵢ D^{k i}` is a homotopy equivalence relative to
-the lower sublevel: it has a homotopy inverse which is the identity on `M_{c-ε}`, and both
-composites are homotopic to the identities relative to `M_{c-ε}`. The maps `h i` need not be given
-as maps of pairs: since `0 < ε`, the homotopies `K i` force them to preserve the boundary spheres
+containing the closed negative-coordinate disc of radius `√ε`, and sources covering the critical
+points of the compact band `f⁻¹[c - ε, c + ε]`. Given self-maps `h i` of the discs and homotopies
+of maps of pairs `K i : χ₁ i ≃ χ₀ i ∘ h i` between the characteristic maps of the cells, the
+reattachment map `E : M_{c-ε} ∪_{α₁} ⨆ᵢ D^{k i} → M_{c-ε} ∪_{α₀} ⨆ᵢ D^{k i}` is a homotopy
+equivalence relative to the lower sublevel: it has a homotopy inverse which is the identity on
+`M_{c-ε}`, and both composites are homotopic to the identities relative to `M_{c-ε}`. The maps
+`h i` need not be given as maps of pairs: since `0 < ε`, the homotopies `K i` force them to
+preserve the boundary spheres
 (`TauCeti.mapsTo_range_diskBoundaryInclusion_of_homotopy_morseCharacteristicMap`). -/
 theorem exists_homotopicRel_morseCellReattachment_comp [Finite ι] (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞)
     (hψ₀ : Pairwise (Disjoint on fun i ↦ (ψ₀ i).source))
     (hψ₁ : Pairwise (Disjoint on fun i ↦ (ψ₁ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
     (hε : 0 < ε)
-    (hball₀ : ∀ i, closedBall 0 √(2 * ε) ⊆ (ψ₀ i).target)
-    (hball₁ : ∀ i, closedBall 0 √(2 * ε) ⊆ (ψ₁ i).target)
+    (hdisc₀ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ i).target)
+    (hdisc₁ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ i).target)
     (hf₀ : ∀ i, ∀ y ∈ (ψ₀ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ i y j ^ 2)
     (hf₁ : ∀ i, ∀ y ∈ (ψ₁ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₁ i y j ^ 2)
     (hcompact : IsCompact (f ⁻¹' Icc (c - ε) (c + ε)))
@@ -778,55 +775,55 @@ theorem exists_homotopicRel_morseCellReattachment_comp [Finite ι] (hfs : ContMD
     (hcrit₁ : criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ i, (ψ₁ i).source)
     (h : ∀ i, TopCat.disk.{u} (k i) ⟶ TopCat.disk.{u} (k i))
     (K : ∀ i, ((ψ₁ i).toOpenPartialHomeomorph.morseCharacteristicMap (hk i) hε.le
-        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
+        (hdisc₁ i)
         (hf₁ i)).hom.Homotopy
       (h i ≫ (ψ₀ i).toOpenPartialHomeomorph.morseCharacteristicMap (hk i) hε.le
-        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+        (hdisc₀ i)
         (hf₀ i)).hom)
     (hK : ∀ i t (s : TopCat.diskBoundary.{u} (k i)),
       f (K i (t, TopCat.diskBoundaryInclusion (k i) s)) ≤ c - ε) :
     ∃ E' : morseCellAttachment (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph) k hk hε.le
-        (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+        hdisc₀
         hf₀ ⟶
       morseCellAttachment (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-        (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
+        hdisc₁
         hf₁,
       morseCellAttachmentIncl (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+          hdisc₀
           hf₀ ≫ E' =
         morseCellAttachmentIncl (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
+          hdisc₁
           hf₁ ∧
       (morseCellReattachment (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph)
           (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
+          hdisc₀
+          hdisc₁
           hf₀ hf₁ h
           (fun i ↦ mapsTo_range_diskBoundaryInclusion_of_homotopy_morseCharacteristicMap (hk i) hε
-            (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+            (hdisc₀ i)
             (hf₀ i) (K i) (hK i))
           K hK ≫ E').hom.HomotopicRel (ContinuousMap.id _)
         (range (morseCellAttachmentIncl (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
+          hdisc₁
           hf₁)) ∧
       (E' ≫ morseCellReattachment (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph)
           (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
+          hdisc₀
+          hdisc₁
           hf₀ hf₁ h
           (fun i ↦ mapsTo_range_diskBoundaryInclusion_of_homotopy_morseCharacteristicMap (hk i) hε
-            (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+            (hdisc₀ i)
             (hf₀ i) (K i) (hK i))
           K hK).hom.HomotopicRel (ContinuousMap.id _)
         (range (morseCellAttachmentIncl (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+          hdisc₀
           hf₀)) := by
-  obtain ⟨g₀, hg₀, -⟩ :=
-    exists_morseCellAttachment_deformation hfs ψ₀ hψ₀ k hk hε hball₀ hf₀ hcompact hcrit₀
-  obtain ⟨g₁, hg₁, hΦ₁⟩ :=
-    exists_morseCellAttachment_deformation hfs ψ₁ hψ₁ k hk hε hball₁ hf₁ hcompact hcrit₁
-  exact exists_homotopicRel_morseCellReattachment_comp_of_leftInverse _ _ k hk hε.le _ _ hf₀ hf₁ h
-    _ K hK g₀ hg₀ g₁ hg₁ hΦ₁
+  obtain ⟨g₀, -, hg₀, -⟩ :=
+    exists_morseCellAttachment_homotopyEquiv hfs ψ₀ hψ₀ k hk hε hdisc₀ hf₀ hcompact hcrit₀
+  obtain ⟨g₁, hg₁, hg₁Φ₁, hΦ₁⟩ :=
+    exists_morseCellAttachment_homotopyEquiv hfs ψ₁ hψ₁ k hk hε hdisc₁ hf₁ hcompact hcrit₁
+  exact exists_homotopicRel_morseCellReattachment_comp_of_homotopicRel_comp _ _ k hk hε.le _ _ hf₀
+    hf₁ h _ K hK g₀ hg₀ g₁ hg₁ hg₁Φ₁ hΦ₁
 
 end Smooth
 
