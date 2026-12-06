@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.EvenClifford.Braid
+public import TauCeti.Algebra.TemperleyLieb.EvenClifford.Braid.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Even
 -- Private: a Clifford element graded-commuting with every vector is a scalar, the sign rule for a
 -- basis monomial crossing a generator, and the parity of a homogeneous element are used only inside
@@ -93,44 +93,6 @@ private theorem cliffordBraidRep_eq_one_or_eq_neg_one {m : ℕ} {b : BraidGroup 
   · exact Or.inl (Units.ext (by rw [h, map_one, Units.val_one]))
   · exact Or.inr (Units.ext (by rw [h, map_neg, map_one, Units.val_neg, Units.val_one]))
 
-/-- The standard basis vectors square to `1` for `cliffordForm m`, in the form the signed-monomial
-API of `CliffordAlgebra.monomialGroup` takes. -/
-private theorem cliffordForm_basisFun_eq_one_or (m : ℕ) (i : Fin m) :
-    cliffordForm m (Pi.basisFun ℂ (Fin m) i) = 1 ∨ cliffordForm m (Pi.basisFun ℂ (Fin m) i) = -1 :=
-  Or.inl (by simp)
-
-/-- Distinct Majorana generators are not equal up to sign: `c_i = ± c_j` forces `i = j`. -/
-private theorem eq_of_majorana_eq_zsmul {m : ℕ} {i j : Fin m} {ε : ℤˣ}
-    (h : majorana m i = (ε : ℤ) • majorana m j) : i = j := by
-  by_contra hij
-  have := congrArg (fun x ↦ CliffordAlgebra.scalarTrace (cliffordForm m) (x * majorana m j)) h
-  simp only [scalarTrace_majorana_mul_majorana, hij, ↓reduceIte, smul_mul_assoc, majorana_mul_self,
-    map_zsmul, CliffordAlgebra.scalarTrace_one] at this
-  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp at this
-
-/-- Commuting with every Majorana generator up to a twist extends to every Clifford vector:
-`x c_k = c_k y` for all `k` gives `x ι(v) = ι(v) y` for all `v`. -/
-private theorem mul_ι_eq_ι_mul_of_forall_majorana {m : ℕ} {x y : CliffordAlgebra (cliffordForm m)}
-    (h : ∀ k, x * majorana m k = majorana m k * y) (v : Fin m → ℂ) :
-    x * CliffordAlgebra.ι (cliffordForm m) v = CliffordAlgebra.ι (cliffordForm m) v * y := by
-  simp only [ι_cliffordForm_eq_sum_majorana, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
-    smul_mul_assoc, h]
-
-/-- The sign with which the ordered Majorana monomial `e_s` crosses `c_k`:
-`e_s c_k = (-1) ^ #s ε_s(k) c_k e_s`, where `ε_s(k)` is `-1` for `k ∈ s` and `1` otherwise. -/
-private theorem basis_mul_majorana {m : ℕ} (s : Finset (Fin m)) (k : Fin m) :
-    CliffordAlgebra.basis (cliffordForm m) (Pi.basisFun ℂ (Fin m)) s * majorana m k =
-      ((-1 : ℂ) ^ s.card * if k ∈ s then -1 else 1) •
-        (majorana m k * CliffordAlgebra.basis (cliffordForm m) (Pi.basisFun ℂ (Fin m)) s) := by
-  have hb := isOrthoᵢ_associated_cliffordForm m
-  have hk : majorana m k = CliffordAlgebra.ι (cliffordForm m) (Pi.basisFun ℂ (Fin m) k) := by
-    rw [Pi.basisFun_apply, majorana_def]
-  split_ifs with hks
-  · rw [hk, CliffordAlgebra.basis_mul_ι_of_mem hb hks]
-    obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt (Finset.card_pos.mpr ⟨k, hks⟩)
-    simp [hn, pow_succ]
-  · rw [hk, CliffordAlgebra.basis_mul_ι_of_notMem hb hks, mul_one]
-
 /-! ### Braids acting by signs are pure -/
 
 /-- A braid whose Clifford image conjugates every Majorana generator to `± itself` is pure. -/
@@ -144,8 +106,8 @@ private theorem mem_pureSubgroup_of_forall_mul_majorana_mul_inv {m : ℕ} {b : B
   obtain ⟨ε', hε'⟩ := exists_cliffordBraidRep_mul_majorana_mul_inv m b k
   rw [hε] at hε'
   have hk : majorana m k = ((ε * ε' : ℤˣ) : ℤ) • majorana m (BraidGroup.permHom m b k) := by
-    rw [Units.val_mul, mul_smul, ← hε', smul_smul, ← Units.val_mul, Int.units_mul_self,
-      Units.val_one, one_smul]
+    rw [Units.val_mul, mul_smul, ← hε']
+    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
   rw [← eq_of_majorana_eq_zsmul hk, Equiv.Perm.one_apply]
 
 /-- **A braid acting trivially in the Clifford model is pure**: the kernel of the Clifford braid
@@ -161,25 +123,14 @@ theorem ker_cliffordBraidRep_le_pureSubgroup (m : ℕ) :
 image of the Clifford braid representation, as the image of `σ_a² ⋯ σ_{b - 1}²`. -/
 private theorem exists_mem_range_val_eq_majorana_mul_majorana {m : ℕ} {a b : Fin m}
     (hab : a < b) : ∃ x ∈ (cliffordBraidRep m).range,
-      (x : CliffordAlgebra (cliffordForm m)) = majorana m a * majorana m b := by
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt (Fin.lt_def.mp hab)
-  induction k generalizing b with
-  | zero =>
-    let j : Fin (m - 1) := ⟨a, by omega⟩
-    refine ⟨cliffordBraidRep m (BraidGroup.sigma j * BraidGroup.sigma j), ⟨_, rfl⟩, ?_⟩
-    rw [map_mul, Units.val_mul, cliffordBraidRep_sigma, cliffordBraidUnit_mul_self,
-      show strand j = a from Fin.ext (by simp [j]),
-      show strandSucc j = b from Fin.ext (by simp [j, hk])]
-  | succ k ih =>
-    let b' : Fin m := ⟨a + k + 1, by omega⟩
-    obtain ⟨x, hx, hxv⟩ := ih (b := b') (Fin.lt_def.mpr (by simp [b'])) rfl
-    let j : Fin (m - 1) := ⟨b', by have := b.isLt; simp only [b']; omega⟩
-    refine ⟨x * cliffordBraidRep m (BraidGroup.sigma j * BraidGroup.sigma j),
-      mul_mem hx ⟨_, rfl⟩, ?_⟩
-    rw [Units.val_mul, hxv, map_mul, Units.val_mul, cliffordBraidRep_sigma,
-      cliffordBraidUnit_mul_self, show strand j = b' from Fin.ext (by simp [j]),
-      show strandSucc j = b from Fin.ext (by simp [j, b', hk]; omega), mul_assoc,
-      ← mul_assoc (majorana m b'), majorana_mul_self, one_mul]
+      (x : CliffordAlgebra (cliffordForm m)) = majorana m a * majorana m b :=
+  majorana_mul_majorana_mem_of_lt
+    (S := (cliffordBraidRep m).range.toSubmonoid.map (Units.coeHom _)) (fun j k hjk ↦ by
+      let i : Fin (m - 1) := ⟨j, by have := k.isLt; omega⟩
+      refine ⟨_, ⟨BraidGroup.sigma i * BraidGroup.sigma i, rfl⟩, ?_⟩
+      rw [Units.coeHom_apply, map_mul, Units.val_mul, cliffordBraidRep_sigma,
+        cliffordBraidUnit_mul_self, show strand i = j from Fin.ext (by simp [i]),
+        show strandSucc i = k from Fin.ext (by simp [i, hjk])]) hab
 
 /-- Every ordered Majorana monomial `e_s` of even degree lies in the image of the Clifford braid
 representation, and for odd degree so does `c_a e_s` whenever `a` lies below every index of `s`. -/
@@ -244,8 +195,10 @@ private theorem map_monomialGroupEven_le_map_cliffordBraidRep {m : ℕ} (hm : 2 
   have hcomm : (cliffordBraidRep m c : CliffordAlgebra (cliffordForm m)) * majorana m k =
       ((if k ∈ s then -1 else 1 : ℤˣ) : ℤ) •
         (majorana m k * (cliffordBraidRep m c : CliffordAlgebra (cliffordForm m))) := by
-    rw [hc, hval, smul_mul_assoc, basis_mul_majorana, hu.neg_one_pow, one_mul, mul_smul_comm,
-      smul_comm]
+    have hk : majorana m k = CliffordAlgebra.ι (cliffordForm m) (Pi.basisFun ℂ (Fin m) k) := by
+      rw [Pi.basisFun_apply, majorana_def]
+    rw [hc, hval, smul_mul_assoc, hk, CliffordAlgebra.basis_mul_ι_of_even_card hb hu k,
+      mul_smul_comm, smul_comm]
     split_ifs <;> simp
   rw [hcomm, smul_mul_assoc, Units.mul_inv_cancel_right]
 
@@ -273,17 +226,15 @@ private theorem exists_even_card_mul_basis_eq_algebraMap {m : ℕ} {b : BraidGro
   -- `y = x e_s` graded-commutes with every generator, so it is a scalar.
   set y := (x : CliffordAlgebra (cliffordForm m)) * e s
   have hy_comm (k : Fin m) : y * majorana m k = ((-1 : ℂ) ^ s.card) • (majorana m k * y) := by
-    have hsign : ((ε k : ℤ) : ℂ) * (if k ∈ s then -1 else 1) = 1 := by
-      rcases Int.units_eq_one_or (ε k) with h | h <;> simp [s, h]
-    rw [mul_assoc, basis_mul_majorana, mul_smul_comm, ← mul_assoc, hε, ← Int.cast_smul_eq_zsmul ℂ,
-      smul_mul_assoc, smul_smul, mul_assoc, mul_comm _ ((ε k : ℤ) : ℂ), hsign, mul_one, mul_assoc]
+    rw [mul_assoc, basis_mul_majorana, mul_smul_comm, ← mul_assoc, hε]
+    rcases Int.units_eq_one_or (ε k) with h | h <;> simp [s, y, e, h, mul_assoc]
   have hy_inv : CliffordAlgebra.involute y = ((-1 : ℂ) ^ s.card) • y := by
     rw [map_mul, hinv_x, CliffordAlgebra.involute_basis (isOrthoᵢ_associated_cliffordForm m),
       mul_smul_comm]
   obtain ⟨r, hr⟩ := CliffordAlgebra.exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul
     (cliffordForm m) (nondegenerate_cliffordForm m) y (mul_ι_eq_ι_mul_of_forall_majorana fun k ↦ by
-      rw [hy_inv, smul_mul_assoc, hy_comm, smul_smul, ← pow_add, ← two_mul, pow_mul, neg_one_sq,
-        one_pow, one_smul])
+      rw [hy_inv, smul_mul_assoc, hy_comm, smul_smul, ← mul_pow]
+      simp)
   refine ⟨s, ?_, r, hr⟩
   -- The scalar `y` is fixed by the grade involution, and it is a unit, so `#s` is even.
   by_contra hodd
