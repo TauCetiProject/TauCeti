@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Opens
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.ContinuousOn.ClosedGraph
 
 /-!
@@ -81,6 +82,8 @@ seed the rulings by holomorphic spheres.
 
 * `TauCeti.eval₂_prod_smul_fubiniStudyForm_eq_mfderiv_areaPolydiscChart`: the polydisc chart is
   symplectic.
+* `TauCeti.prodMk_mem_polydiscCap_of_snd`, `TauCeti.prodMk_mem_polydiscCap_of_fst`: the leaves
+  of `S² × S²` near infinity lie in the cap.
 * `TauCeti.IsStandardEnd.isClosed_image`: the part of the end beyond any radius is closed.
 * `TauCeti.IsStandardEnd.mem_capGlueMap_source`, `TauCeti.IsStandardEnd.coe_capGlueMap_apply`:
   the overlap is the annulus, and the gluing map is `φ` in polydisc coordinates.
@@ -89,7 +92,9 @@ seed the rulings by holomorphic spheres.
 * `TauCeti.IsStandardEnd.exists_isCompact_union_eq_univ`: the capped manifold is covered by two
   compact pieces, so it is compact.
 * `TauCeti.IsStandardEnd.mpullback_capGlueMap_apply`: the gluing map is symplectic.
-* `TauCeti.IsStandardEnd.isSymplectic_capCompactificationForm`: the glued form is symplectic.
+* `TauCeti.IsStandardEnd.isNondegenerate_capCompactificationForm`,
+  `TauCeti.IsStandardEnd.isSymplectic_capCompactificationForm`: the glued form is nondegenerate,
+  respectively symplectic, when the form of `X` is.
 
 ## References
 
@@ -127,10 +132,6 @@ def areaPolydiscChart :
 
 variable {a}
 
-/-- The area `a` is positive when `√(a / π)` exceeds some `x ≥ 0`. -/
-private theorem pos_of_lt_sqrt_div_pi {x : ℝ} (h0 : 0 ≤ x) (hx : x < √(a / Real.pi)) : 0 < a :=
-  (div_pos_iff_of_pos_right Real.pi_pos).1 (Real.sqrt_pos.1 (h0.trans_lt hx))
-
 /-- The polydisc chart is the disc chart on each factor. -/
 @[simp]
 theorem areaPolydiscChart_apply (y : OnePoint ℂ × OnePoint ℂ) :
@@ -153,6 +154,13 @@ theorem areaPolydiscChart_source :
     (areaPolydiscChart a).source =
       ({OnePoint.infty}ᶜ : Set (OnePoint ℂ)) ×ˢ ({OnePoint.infty}ᶜ : Set (OnePoint ℂ)) := by
   rw [areaPolydiscChart, PartialDiffeomorph.prod_source, OnePoint.areaDiscChart_source]
+
+/-- A point lies in the source of the polydisc chart exactly when both of its coordinates lie in
+the source of the disc chart. -/
+theorem mem_areaPolydiscChart_source_iff {y : OnePoint ℂ × OnePoint ℂ} :
+    y ∈ (areaPolydiscChart a).source ↔
+      y.1 ∈ (OnePoint.areaDiscChart a).source ∧ y.2 ∈ (OnePoint.areaDiscChart a).source := by
+  rw [areaPolydiscChart, PartialDiffeomorph.prod_source, mem_prod]
 
 /-- For `a > 0`, the target of the polydisc chart is the polydisc of radius `√(a / π)`. -/
 theorem areaPolydiscChart_target (ha : 0 < a) :
@@ -209,7 +217,8 @@ private theorem isCompact_setOf_mem_source_and_norm_le {ρ : ℝ} (hρ : ρ < �
     IsCompact {y | y ∈ (areaPolydiscChart a).source ∧ ‖areaPolydiscChart a y‖ ≤ ρ} := by
   have hsub : closedBall (0 : ℂ × ℂ) ρ ⊆ (areaPolydiscChart a).target := fun z hz ↦ by
     have hz' := (mem_closedBall_zero_iff.1 hz).trans_lt hρ
-    exact (mem_areaPolydiscChart_target (pos_of_lt_sqrt_div_pi (norm_nonneg z) hz')).2 hz'
+    exact (mem_areaPolydiscChart_target
+      (Real.pos_of_lt_sqrt_div Real.pi_pos (norm_nonneg z) hz')).2 hz'
   have h := (areaPolydiscChart a).toPartialEquiv.symm_image_eq_source_inter_preimage hsub
   have hK : IsCompact ((areaPolydiscChart a).source ∩ areaPolydiscChart a ⁻¹' closedBall 0 ρ) := by
     rw [← h]
@@ -220,8 +229,10 @@ private theorem isCompact_setOf_mem_source_and_norm_le {ρ : ℝ} (hρ : ρ < �
   simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_closedBall_zero_iff]
 
 /-- The points of `S²(a) × S²(a)` outside the source of the polydisc chart or with polydisc
-coordinate of norm at least `ρ` form a compact set: its complement is open. -/
-private theorem isCompact_setOf_imp_le_norm (ρ : ℝ) :
+coordinate of norm at least `ρ` form a compact set: its complement is open. This set is
+`(U × S²) ∪ (S² × U)`, where `U` is the set of points of the sphere outside the source of the disc
+chart or with disc coordinate of norm at least `ρ`. -/
+theorem isCompact_setOf_imp_le_norm_areaPolydiscChart (ρ : ℝ) :
     IsCompact {y | y ∈ (areaPolydiscChart a).source → ρ ≤ ‖areaPolydiscChart a y‖} := by
   have ho : IsOpen ((areaPolydiscChart a).source ∩
       areaPolydiscChart a ⁻¹' {z : ℂ × ℂ | ‖z‖ < ρ}) :=
@@ -256,6 +267,55 @@ theorem mem_polydiscCap_of_notMem_source {r : ℝ} (hr : r < √(a / Real.pi))
     {y : OnePoint ℂ × OnePoint ℂ} (hy : y ∉ (areaPolydiscChart a).source) :
     y ∈ polydiscCap hr :=
   fun h ↦ (hy h).elim
+
+/-- The cap is nonempty: it contains the point `(∞, ∞)`. -/
+instance {r : ℝ} (hr : r < √(a / Real.pi)) : Nonempty (polydiscCap hr) :=
+  ⟨⟨(OnePoint.infty, OnePoint.infty), mem_polydiscCap_of_notMem_source hr fun h ↦ by
+    rw [areaPolydiscChart_source] at h
+    exact h.1 rfl⟩⟩
+
+/-! ### Leaves of `S²(a) × S²(a)` in the cap -/
+
+/-- Let `p` be an upward closed condition on norms. If `w` is outside the source of the disc chart
+or its disc coordinate has norm satisfying `p`, then every point of the horizontal leaf `S² × {w}`
+is outside the source of the polydisc chart or its polydisc coordinate has norm satisfying `p`. -/
+theorem prodMk_imp_norm_areaPolydiscChart_of_snd {p : ℝ → Prop} (hp : Monotone p)
+    {w : OnePoint ℂ}
+    (hw : w ∈ (OnePoint.areaDiscChart a).source → p ‖OnePoint.areaDiscChart a w‖)
+    (z : OnePoint ℂ) :
+    (z, w) ∈ (areaPolydiscChart a).source → p ‖areaPolydiscChart a (z, w)‖ := fun h ↦
+  hp (areaPolydiscChart_apply (z, w) ▸
+    norm_snd_le (OnePoint.areaDiscChart a z, OnePoint.areaDiscChart a w))
+    (hw (mem_areaPolydiscChart_source_iff.1 h).2)
+
+/-- Let `p` be an upward closed condition on norms. If `w` is outside the source of the disc chart
+or its disc coordinate has norm satisfying `p`, then every point of the vertical leaf `{w} × S²`
+is outside the source of the polydisc chart or its polydisc coordinate has norm satisfying `p`. -/
+theorem prodMk_imp_norm_areaPolydiscChart_of_fst {p : ℝ → Prop} (hp : Monotone p)
+    {w : OnePoint ℂ}
+    (hw : w ∈ (OnePoint.areaDiscChart a).source → p ‖OnePoint.areaDiscChart a w‖)
+    (z : OnePoint ℂ) :
+    (w, z) ∈ (areaPolydiscChart a).source → p ‖areaPolydiscChart a (w, z)‖ := fun h ↦
+  hp (areaPolydiscChart_apply (w, z) ▸
+    norm_fst_le (OnePoint.areaDiscChart a w, OnePoint.areaDiscChart a z))
+    (hw (mem_areaPolydiscChart_source_iff.1 h).1)
+
+variable {r : ℝ} (hr : r < √(a / Real.pi)) {w : OnePoint ℂ}
+  (hw : w ∈ (OnePoint.areaDiscChart a).source → r < ‖OnePoint.areaDiscChart a w‖)
+
+include hw in
+/-- **The horizontal leaves near infinity lie in the cap**: if `w` is outside the closed disc of
+radius `r` of the disc chart, the leaf `S² × {w}` lies in the cap. -/
+theorem prodMk_mem_polydiscCap_of_snd (z : OnePoint ℂ) : (z, w) ∈ polydiscCap hr :=
+  (mem_polydiscCap hr).2 <|
+    prodMk_imp_norm_areaPolydiscChart_of_snd (fun _ _ h hs ↦ hs.trans_le h) hw z
+
+include hw in
+/-- **The vertical leaves near infinity lie in the cap**: if `w` is outside the closed disc of
+radius `r` of the disc chart, the leaf `{w} × S²` lies in the cap. -/
+theorem prodMk_mem_polydiscCap_of_fst (z : OnePoint ℂ) : (w, z) ∈ polydiscCap hr :=
+  (mem_polydiscCap hr).2 <|
+    prodMk_imp_norm_areaPolydiscChart_of_fst (fun _ _ h hs ↦ hs.trans_le h) hw z
 
 end Cap
 
@@ -382,12 +442,6 @@ private theorem nonempty_core :
     hr _ (by rw [hs]; exact (le_max_left r 0).trans_lt hrs)
   exact ⟨⟨φ (s, 0), (hφ.apply_mem_core_iff hsrc).2 (by rwa [hs])⟩⟩
 
-omit [T2Space X] in
-private theorem nonempty_polydiscCap : Nonempty (polydiscCap (hrR.trans hRa)) :=
-  ⟨⟨(OnePoint.infty, OnePoint.infty), mem_polydiscCap_of_notMem_source _ fun h ↦ by
-    rw [areaPolydiscChart_source] at h
-    exact h.1 rfl⟩⟩
-
 include hR₀ in
 /-- **The gluing map** from the cap of `S²(a) × S²(a)` outside the closed polydisc of radius `r` to
 the core of `X` below radius `R`: the point of the cap with polydisc coordinate `z` goes to `φ z`.
@@ -395,7 +449,7 @@ It is defined on the annulus `r < ‖z‖ < R` (`TauCeti.IsStandardEnd.mem_capGl
 def capGlueMap :
     PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
       (polydiscCap (hrR.trans hRa)) (hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) ∞ :=
-  ((PartialDiffeomorph.subtypeVal _ ∞ _ (nonempty_polydiscCap hrR hRa)).trans
+  ((PartialDiffeomorph.subtypeVal _ ∞ _ inferInstance).trans
     ((areaPolydiscChart a).trans φ)).trans
       (PartialDiffeomorph.subtypeVal _ ∞ _ (nonempty_core hφ hr hR₀ hrR)).symm
 
@@ -499,7 +553,7 @@ theorem mpullback_capGlueMap_apply [IsManifold (𝓘(ℝ, ℂ).prod 𝓘(ℝ, �
       (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
         ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm))).val y := by
   obtain ⟨h₁, -⟩ := (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).1 hy
-  have ha : 0 < a := pos_of_lt_sqrt_div_pi hR₀.le hRa
+  have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
   ext v
   have hv : v = ![v 0, v 1] := by
     ext i
@@ -544,7 +598,8 @@ private theorem exists_glueInr_eq_glueInl {ρ : ℝ} (hrρ : r < ρ)
         (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl x := by
   have hzR : ‖φ.symm x‖ < R := x.property hxt
   have hzt : φ.symm x ∈ (areaPolydiscChart a).target :=
-    (mem_areaPolydiscChart_target (pos_of_lt_sqrt_div_pi hR₀.le hRa)).2 (hzR.trans hRa)
+    (mem_areaPolydiscChart_target (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa)).2
+      (hzR.trans hRa)
   have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x :=
     (areaPolydiscChart a).right_inv hzt
   let y : polydiscCap (hrR.trans hRa) :=
@@ -594,7 +649,8 @@ theorem exists_isCompact_union_eq_univ :
     {y | y ∈ (areaPolydiscChart a).source → ρ ≤ ‖areaPolydiscChart a y‖}
   refine ⟨Subtype.val ⁻¹' K', Subtype.val ⁻¹' L',
     Topology.IsInducing.subtypeVal.isCompact_preimage' (hφ.isCompact_setOf_imp_norm_symm_le ρ) ?_,
-    Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_setOf_imp_le_norm ρ) ?_,
+    Topology.IsInducing.subtypeVal.isCompact_preimage'
+      (isCompact_setOf_imp_le_norm_areaPolydiscChart ρ) ?_,
     eq_univ_of_forall fun p ↦ ?_⟩
   · rw [Subtype.range_coe]
     exact fun x hx hxt ↦ (hx hxt).trans_lt hρR
@@ -681,6 +737,15 @@ theorem mpullback_glueInr_capCompactificationForm :
         ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)) :=
   PartialDiffeomorph.mpullback_glueInr_glueForm
 
+/-- The two-form of the capped manifold is nondegenerate when `σ` is, the product form of
+`S²(a) × S²(a)` being nondegenerate. -/
+theorem isNondegenerate_capCompactificationForm (hσn : σ.IsNondegenerate) :
+    (hφ.capCompactificationForm hr hR₀ hrR hRa hσ).IsNondegenerate :=
+  PartialDiffeomorph.isNondegenerate_glueForm_iff.2
+    ⟨hσn.mpullback_subtype_val _,
+      (isSymplectic_prod_smul_fubiniStudyForm (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le
+        hRa).ne').isNondegenerate.mpullback_subtype_val _⟩
+
 /-- **The capped manifold is symplectic**: if `σ` is symplectic, so is the glued two-form, the
 product form of `S²(a) × S²(a)` being symplectic. -/
 theorem isSymplectic_capCompactificationForm (hσs : σ.IsSymplectic) :
@@ -688,7 +753,7 @@ theorem isSymplectic_capCompactificationForm (hσs : σ.IsSymplectic) :
   PartialDiffeomorph.isSymplectic_glueForm_iff.2
     ⟨hσs.mpullback_subtype_val _,
       (isSymplectic_prod_smul_fubiniStudyForm
-        (pos_of_lt_sqrt_div_pi hR₀.le hRa).ne').mpullback_subtype_val _⟩
+        (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa).ne').mpullback_subtype_val _⟩
 
 end IsStandardEnd
 
