@@ -10,10 +10,10 @@ public import TauCeti.MeasureTheory.Integral.Kernel.ContinuousMap
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.UniformSpace.Ascoli
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
 # The Nyström method
@@ -26,11 +26,11 @@ The second equation is equivalent to an `N × N` linear system for the nodal val
 together with the Nyström interpolation formula.
 
 For a sequence of rules that converge on every continuous function, the Nyström operators are
-collectively compact and converge pointwise to `A`, but not in norm: if `μ` has no atoms, then
-`‖A‖ ≤ ‖A - Aₙ‖` for every single rule. Collective compactness is enough for convergence of the
-method: if `1 - A` is injective, then from some index on the Nyström equations are uniquely
-solvable with uniformly bounded inverses, and the error is bounded by the quadrature error
-`‖(A - Aₙ) φ‖` of the exact solution.
+collectively compact and converge pointwise to `A`, but not in norm: if `μ` vanishes on
+singletons (`NullSingletonClass μ`), then `‖A‖ ≤ ‖A - Aₙ‖` for every single rule. Collective
+compactness is enough for convergence of the method: if `1 - A` is injective, then from some index
+on the Nyström equations are uniquely solvable with uniformly bounded inverses, and the error is
+bounded by the quadrature error `‖(A - Aₙ) φ‖` of the exact solution.
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ solvable with uniformly bounded inverses, and the error is bounded by the quadra
   `TauCeti.tendsto_of_apply_curry_mul`: for them pointwise convergence is uniform convergence.
 * `TauCeti.nystrom_iff_nodal_system`: the Nyström equation is equivalent to the nodal system
   together with the Nyström interpolation formula.
-* `TauCeti.norm_kernelOperator_le_norm_sub_nystromOperator`: for a measure without atoms,
-  `‖A‖ ≤ ‖A - Aₙ‖`.
+* `TauCeti.norm_kernelOperator_le_norm_sub_nystromOperator`: for a measure that vanishes on
+  singletons, `‖A‖ ≤ ‖A - Aₙ‖`.
 * `TauCeti.isCollectivelyCompact_nystromOperator`: the Nyström operators of convergent rules are
   collectively compact and converge pointwise to the integral operator.
 * `TauCeti.exists_nystrom_convergence`: convergence of the Nyström method.
@@ -135,22 +135,29 @@ theorem nystrom_iff_nodal_system (k : C(G × G, 𝕜)) {N : ℕ} (x : Fin N → 
       simp only [φ, ContinuousMap.add_apply, ContinuousMap.coe_sum, Finset.sum_apply,
         ContinuousMap.smul_apply, ContinuousMap.comp_apply, smul_eq_mul]
       congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [ContinuousMap.prodMk, ContinuousMap.coe_mk, ContinuousMap.id_apply,
-        ContinuousMap.const_apply]
+      simp only [ContinuousMap.prod_eval, ContinuousMap.id_apply, ContinuousMap.const_apply]
       ring
     have hnod : ∀ i, φ (x i) = c i := by
       intro i; rw [hval]; have := hc i; linear_combination -this
     refine ⟨(hφ φ).2 fun y ↦ ?_, hnod⟩
     rw [hval y]; simp only [hnod]
 
+/-- The quadrature functional `g ↦ ∑ⱼ wⱼ g(xⱼ)` of the rule with nodes `x` and weights `w`. -/
+private def quadratureCLM {N : ℕ} (x : Fin N → G) (w : Fin N → 𝕜) : C(G, 𝕜) →L[𝕜] 𝕜 :=
+  ∑ j, w j • ContinuousMap.evalCLM (M := 𝕜) 𝕜 (x j)
+
+/-- The quadrature functional evaluates as `∑ⱼ wⱼ g(xⱼ)`. -/
+private theorem quadratureCLM_apply {N : ℕ} (x : Fin N → G) (w : Fin N → 𝕜) (g : C(G, 𝕜)) :
+    quadratureCLM x w g = ∑ j, w j * g (x j) := by
+  simp only [quadratureCLM, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousMap.evalCLM_apply, smul_eq_mul]
+
 /-- The Nyström operator applies the quadrature functional `g ↦ ∑ⱼ wⱼ g(xⱼ)` to `k(y, ·) φ`. -/
 private theorem nystromOperator_apply_eq_quadrature (k : C(G × G, 𝕜)) {N : ℕ} (x : Fin N → G)
     (w : Fin N → 𝕜) (φ : C(G, 𝕜)) (y : G) :
-    nystromOperator k x w φ y =
-      (∑ j, w j • ContinuousMap.evalCLM (M := 𝕜) 𝕜 (x j)) (k.curry y * φ) := by
-  simp only [nystromOperator_apply, FunLike.coe_sum, Finset.sum_apply,
-    FunLike.coe_smul, Pi.smul_apply, ContinuousMap.evalCLM_apply,
-    ContinuousMap.mul_apply, ContinuousMap.curry_apply, smul_eq_mul]
+    nystromOperator k x w φ y = quadratureCLM x w (k.curry y * φ) := by
+  simp only [nystromOperator_apply, quadratureCLM_apply, ContinuousMap.mul_apply,
+    ContinuousMap.curry_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 end Nystrom
@@ -200,38 +207,23 @@ theorem isCollectivelyCompact_of_apply_curry_mul {ι : Type*} (k : C(G × G, �
     IsCollectivelyCompact B := by
   obtain ⟨M, hM, hL⟩ : ∃ M', 0 ≤ M' ∧ ∀ i, ‖L i‖ ≤ M' :=
     ⟨max M 0, le_max_right _ _, fun i ↦ (hL i).trans (le_max_left _ _)⟩
-  let e := ContinuousMap.isometryEquivBoundedOfCompact G 𝕜
-  let F : ι × closedBall (0 : C(G, 𝕜)) 1 → BoundedContinuousFunction G 𝕜 :=
-    fun t ↦ e (B t.1 t.2.val)
-  have hF (t : ι × closedBall (0 : C(G, 𝕜)) 1) (y : G) :
-      F t y = L t.1 (k.curry y * t.2.val) := by
-    simpa only [F, e, ContinuousMap.isometryEquivBoundedOfCompact_apply,
-      BoundedContinuousFunction.mkOfCompact_apply] using hB t.1 t.2.val y
-  have heq : UniformEquicontinuous (fun t y ↦ F t y) := by
-    simp only [hF]
-    exact uniformEquicontinuous_apply_curry_mul k L hL 1
   have hk (y : G) : ‖k.curry y‖ ≤ ‖k‖ :=
     (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun z ↦ k.norm_coe_le_norm (y, z)
-  have heq' : UniformEquicontinuous (fun g : range F ↦ (g.val : G → 𝕜)) := by
-    rw [Metric.uniformEquicontinuous_iff] at heq ⊢
-    intro ε hε
-    obtain ⟨δ, hδ, h⟩ := heq ε hε
-    refine ⟨δ, hδ, fun y z hyz g ↦ ?_⟩
-    obtain ⟨t, ht⟩ := g.property
-    exact ht ▸ h y z hyz t
-  have hcompact := BoundedContinuousFunction.arzela_ascoli
-    (closedBall (0 : 𝕜) (M * ‖k‖)) (isCompact_closedBall _ _) (range F) (by
-      rintro _ y ⟨t, rfl⟩
-      have ht : ‖t.2.val‖ ≤ 1 := by
-        simpa only [mem_closedBall, dist_zero_right] using t.2.property
-      rw [mem_closedBall, dist_zero_right, hF]
+  -- the images of the unit ball, as functions, are the functions `y ↦ Lᵢ(k(y, ·) g)`
+  have hfun : (fun t : ι × closedBall (0 : C(G, 𝕜)) 1 ↦ ⇑(B t.1 t.2.val)) =
+      fun t y ↦ L t.1 (k.curry y * t.2.val) :=
+    funext fun t ↦ funext (hB t.1 t.2.val)
+  have hc := ArzelaAscoli.isCompact_closure_range_of_equicontinuous
+    (f := fun t : ι × closedBall (0 : C(G, 𝕜)) 1 ↦ B t.1 t.2.val)
+    (hfun ▸ (uniformEquicontinuous_apply_curry_mul k L hL 1).equicontinuous)
+    fun y ↦ ⟨closedBall 0 (M * ‖k‖), isCompact_closedBall _ _, fun t ↦ by
+      have ht : ‖t.2.val‖ ≤ 1 := mem_closedBall_zero_iff.1 t.2.property
+      rw [mem_closedBall, dist_zero_right, hB]
       exact ((L t.1).le_opNorm _).trans (mul_le_mul (hL _)
         ((norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _) ht).trans (hk _)))
-        (norm_nonneg _) hM))
-    heq'.equicontinuous
-  refine .of_isCompact_subset (hcompact.image e.symm.isometry.continuous) fun i g hg ↦ ?_
-  exact ⟨F (i, ⟨g, mem_closedBall_zero_iff.2 hg⟩), subset_closure (mem_range_self _),
-    e.symm_apply_apply _⟩
+        (norm_nonneg _) hM)⟩
+  exact .of_isCompact_subset hc fun i g hg ↦
+    subset_closure ⟨(i, ⟨g, mem_closedBall_zero_iff.2 hg⟩), rfl⟩
 
 /-- **Uniform convergence from bounded functionals of kernel sections.** For operators `Bᵢ` on
 `C(G, 𝕜)` of the form `(Bᵢ g)(y) = Lᵢ(k(y, ·) g)`, with a continuous kernel `k` and uniformly
@@ -254,7 +246,8 @@ theorem tendsto_of_apply_curry_mul {ι : Type*} {l : Filter ι} (k : C(G × G, �
 
 variable [MeasurableSpace G] [OpensMeasurableSpace G]
 
-/-- For a finite measure without atoms, the norming test functions of the integral operator at a
+/-- For a finite measure that vanishes on singletons (`NullSingletonClass μ`), the norming test
+functions of the integral operator at a
 point `y₀` can be chosen to vanish at the nodes of a rule, so that the Nyström operator
 annihilates them. -/
 private theorem exists_nystromOperator_eq_zero (μ : Measure G) [IsFiniteMeasure μ]
@@ -310,8 +303,9 @@ private theorem exists_nystromOperator_eq_zero (μ : Measure G) [IsFiniteMeasure
   linarith [norm_sub_norm_le (∫ y, k (y₀, y) * ψ y ∂μ) (∫ y, k (y₀, y) * ψ' y ∂μ)]
 
 /-- **The Nyström operators stay away from the integral operator** (Kress, proof of
-Theorem 12.8): for a finite measure without atoms, `‖A‖ ≤ ‖A - Aₙ‖` for the integral operator
-`A` of a continuous kernel and the Nyström operator `Aₙ` of any rule. -/
+Theorem 12.8): for a finite measure that vanishes on singletons (`NullSingletonClass μ`),
+`‖A‖ ≤ ‖A - Aₙ‖` for the integral operator `A` of a continuous kernel and the Nyström operator
+`Aₙ` of any rule. -/
 theorem norm_kernelOperator_le_norm_sub_nystromOperator (μ : Measure G) [IsFiniteMeasure μ]
     [NullSingletonClass μ] (k : C(G × G, 𝕜)) {N : ℕ} (x : Fin N → G) (w : Fin N → 𝕜) :
     ‖kernelOperator μ k‖ ≤ ‖kernelOperator μ k - nystromOperator k x w‖ := by
@@ -327,7 +321,8 @@ theorem norm_kernelOperator_le_norm_sub_nystromOperator (μ : Measure G) [IsFini
 
 /-- **Nyström operators of convergent rules** (Kress, Theorem 12.8): if `∑ⱼ wₙⱼ g(xₙⱼ) → ∫ g dμ`
 for every continuous `g`, the Nyström operators are collectively compact and converge pointwise to
-the integral operator, and for a measure without atoms `‖A‖ ≤ ‖A - Aₙ‖` for every `n`. -/
+the integral operator, and for a measure that vanishes on singletons (`NullSingletonClass μ`)
+`‖A‖ ≤ ‖A - Aₙ‖` for every `n`. -/
 theorem isCollectivelyCompact_nystromOperator (μ : Measure G) [IsFiniteMeasure μ]
     (k : C(G × G, 𝕜)) {N : ℕ → ℕ} {x : (n : ℕ) → Fin (N n) → G} {w : (n : ℕ) → Fin (N n) → 𝕜}
     (hQ : ∀ g : C(G, 𝕜),
@@ -336,10 +331,8 @@ theorem isCollectivelyCompact_nystromOperator (μ : Measure G) [IsFiniteMeasure 
     IsCollectivelyCompact (fun n ↦ nystromOperator k (x n) (w n)) ∧
       (∀ φ, Tendsto (fun n ↦ nystromOperator k (x n) (w n) φ) atTop (𝓝 (A φ))) ∧
       (NullSingletonClass μ → ∀ n, ‖A‖ ≤ ‖A - nystromOperator k (x n) (w n)‖) := by
-  let L (n : ℕ) : C(G, 𝕜) →L[𝕜] 𝕜 := ∑ j, w n j • ContinuousMap.evalCLM (M := 𝕜) 𝕜 (x n j)
-  have hL (n : ℕ) (g : C(G, 𝕜)) : L n g = ∑ j, w n j * g (x n j) := by
-    simp only [L, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousMap.evalCLM_apply, smul_eq_mul]
+  let L (n : ℕ) : C(G, 𝕜) →L[𝕜] 𝕜 := quadratureCLM (x n) (w n)
+  have hL (n : ℕ) (g : C(G, 𝕜)) : L n g = ∑ j, w n j * g (x n j) := quadratureCLM_apply _ _ g
   -- Convergence on each continuous function bounds the quadrature functionals uniformly.
   obtain ⟨M, hM⟩ := banach_steinhaus (g := L) fun g ↦ by
     obtain ⟨M, hM⟩ := (hQ g).norm.bddAbove_range
