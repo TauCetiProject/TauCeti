@@ -39,7 +39,7 @@ A closed subgroup of a compact group is compact; the instance
 * `ContinuousMulEquiv.closedSubgroupOrderIso`: transport of closed subgroups along an isomorphism
   of topological groups.
 * `ContinuousMulEquiv.subgroupMap`: a subgroup is topologically isomorphic to its image under an
-  isomorphism of topological groups; `ContinuousMulEquiv.congrOfMapEq` allows a specified target
+  isomorphism of topological groups; `ContinuousMulEquiv.ofSubgroups` allows a specified target
   subgroup.
 * `ContinuousMulEquiv.quotientCongr`: the induced isomorphism of quotient topological groups, with
   its additive form `ContinuousAddEquiv.quotientCongr`.
@@ -156,25 +156,26 @@ theorem coe_subgroupMap_symm_apply (e : G ≃ₜ* H) (K : Subgroup G)
 
 /-- A topological group isomorphism carrying `A` onto `B` restricts to a topological group
 isomorphism between them. -/
-def congrOfMapEq (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
+def ofSubgroups (e : G ≃ₜ* H) (A : Subgroup G) (B : Subgroup H)
     (h : A.map e.toMulEquiv.toMonoidHom = B) : A ≃ₜ* B :=
   h ▸ e.subgroupMap A
 
-/-- The restriction `congrOfMapEq` acts by the ambient isomorphism on subgroup elements. -/
+/-- The restriction `ofSubgroups` acts by the ambient isomorphism on subgroup elements. -/
 @[simp]
-theorem coe_congrOfMapEq_apply (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
+theorem coe_ofSubgroups_apply (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map e.toMulEquiv.toMonoidHom = B) (a : A) :
-    (e.congrOfMapEq h a : H) = e a := by
+    (e.ofSubgroups A B h a : H) = e a := by
   subst B
   exact e.coe_subgroupMap_apply A a
 
-/-- The inverse of `congrOfMapEq` acts by the inverse ambient isomorphism. -/
+/-- The inverse of `ofSubgroups` acts by the inverse ambient isomorphism. -/
 @[simp]
-theorem coe_congrOfMapEq_symm_apply (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
+theorem coe_ofSubgroups_symm_apply (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map e.toMulEquiv.toMonoidHom = B) (b : B) :
-    ((e.congrOfMapEq h).symm b : G) = e.symm b := by
+    ((e.ofSubgroups A B h).symm b : G) = e.symm b := by
   subst B
   exact e.coe_subgroupMap_symm_apply A b
+
 /-- A topological group isomorphism carrying a normal subgroup onto a normal subgroup induces an
 isomorphism of the quotient topological groups.  This is `QuotientGroup.congr` together with the
 continuity of both directions, which follows from the quotient-map property of the two projections.

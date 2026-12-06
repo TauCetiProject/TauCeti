@@ -185,7 +185,7 @@ def _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv
   have hmap : M.fixingSubgroup.map e.toMulEquiv.toMonoidHom = S :=
     (congrArg (Subgroup.map e.toMulEquiv.toMonoidHom) hcomap).trans
       (Subgroup.map_comap_eq_self_of_surjective (f := e.toMulEquiv.toMonoidHom) e.surjective S)
-  e.congrOfMapEq hmap
+  e.ofSubgroups M.fixingSubgroup S hmap
 
 /-- The fixing-subgroup comparison acts by restriction to the separable closure. -/
 @[simp]
@@ -193,7 +193,7 @@ theorem _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv_app
     (M : IntermediateField F E) (hM : M ≤ separableClosure F E) (g : ↥M.fixingSubgroup) :
     (M.fixingSubgroupSeparableClosureRestrictEquiv hM g :
       Gal(separableClosure F E/F)) = separableClosureRestrictEquiv F E g := by
-  exact ContinuousMulEquiv.coe_congrOfMapEq_apply _ _ _
+  exact ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _
 
 /-- The inverse fixing-subgroup comparison extends the automorphism to the normal extension. -/
 @[simp]
@@ -202,7 +202,7 @@ theorem _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv_sym
     (g : ↥(IntermediateField.restrict hM).fixingSubgroup) :
     ((M.fixingSubgroupSeparableClosureRestrictEquiv hM).symm g : Gal(E/F)) =
       (separableClosureRestrictEquiv F E).symm g := by
-  exact ContinuousMulEquiv.coe_congrOfMapEq_symm_apply _ _ _
+  exact ContinuousMulEquiv.coe_ofSubgroups_symm_apply _ _ _
 /-- Restricting `σ : Gal(E/F)` to the separable closure does not move elements: the image of
 `x ∈ separableClosure F E` under `separableClosureRestrictEquiv F E σ` is `σ x`, computed in `E`. -/
 @[simp]
