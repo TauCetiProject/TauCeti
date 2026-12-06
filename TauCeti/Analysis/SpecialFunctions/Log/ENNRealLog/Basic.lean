@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.Asymptotics.ExpGrowth
 import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
@@ -104,28 +104,19 @@ theorem coe_le_liminf_inv_succ_mul_log {s : ℕ → ℝ≥0∞} {b c : ℝ} (hc 
     (h : ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (c * Real.exp ((n + 1 : ℝ) * b)) ≤ s n) :
     (b : EReal) ≤
       liminf (fun n : ℕ ↦ (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (s n)) atTop := by
-  have hlow : ∀ᶠ n : ℕ in atTop, (((n + 1 : ℝ)⁻¹ * Real.log c + b : ℝ) : EReal) ≤
-      (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (s n) := by
-    filter_upwards [h] with n hn
-    have hpos : 0 < c * Real.exp ((n + 1 : ℝ) * b) := mul_pos hc (Real.exp_pos _)
-    have hlog : ENNReal.log (ENNReal.ofReal (c * Real.exp ((n + 1 : ℝ) * b))) =
-        ((Real.log c + (n + 1 : ℝ) * b : ℝ) : EReal) := by
-      rw [ENNReal.log_ofReal_of_pos hpos, Real.log_mul hc.ne' (Real.exp_pos _).ne',
-        Real.log_exp]
-    calc (((n + 1 : ℝ)⁻¹ * Real.log c + b : ℝ) : EReal)
-        = (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ((Real.log c + (n + 1 : ℝ) * b : ℝ) : EReal) := by
-          rw [← EReal.coe_mul]
-          congr 1
-          field_simp
-      _ ≤ (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (s n) := by
-          rw [← hlog]
-          exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hn)
-            (EReal.coe_nonneg.2 (by positivity))
-  have hinv : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ)⁻¹) atTop (nhds 0) := by
-    simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-  have hreal : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ)⁻¹ * Real.log c + b) atTop (nhds b) := by
-    simpa using (hinv.mul_const (Real.log c)).add_const b
-  rw [← ((continuous_coe_real_ereal.tendsto b).comp hreal).liminf_eq]
-  exact liminf_le_liminf hlow
+  -- Insert an unused zeroth term so Mathlib's normalization by `n` matches `n + 1`.
+  let v : ℕ → ℝ≥0∞ := fun n ↦ match n with
+    | 0 => 0
+    | n + 1 => s n
+  have hbound : ∀ᶠ n : ℕ in atTop, ENNReal.ofReal c * EReal.exp ((b : EReal) * n) ≤ v n := by
+    rw [← map_add_atTop_eq_nat 1, Filter.eventually_map]
+    simpa only [v, Nat.cast_add, Nat.cast_one, ← EReal.coe_one, ← EReal.coe_natCast,
+      ← EReal.coe_add, ← EReal.coe_mul, EReal.exp_coe, ← ENNReal.ofReal_mul hc.le,
+      mul_comm b] using h
+  have hgrowth := ExpGrowth.expGrowthInf_of_eventually_ge
+    (ENNReal.ofReal_ne_zero_iff.mpr hc) hbound
+  rw [ExpGrowth.expGrowthInf_exp, ExpGrowth.expGrowthInf, ← liminf_nat_add _ 1] at hgrowth
+  simpa only [v, EReal.div_eq_inv_mul, Nat.cast_add, Nat.cast_one, ← EReal.coe_one,
+    ← EReal.coe_natCast, ← EReal.coe_add, ← EReal.coe_inv] using hgrowth
 
 end TauCeti.ENNReal

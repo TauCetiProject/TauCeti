@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
+import Mathlib.Analysis.Asymptotics.ExpGrowth
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Probability.Moments.Tilted
@@ -17,6 +18,7 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.SampleMean
 
 /-!
 # The lower bound in Cramér's theorem on the real line
@@ -85,24 +87,18 @@ namespace MeasureTheory.Measure
 
 /-! ### Notation for the proof -/
 
-/-- The empirical mean of `n + 1` real coordinates. -/
-private def meanFin (n : ℕ) (y : Fin (n + 1) → ℝ) : ℝ := (n + 1 : ℝ)⁻¹ * ∑ i, y i
-
 /-- The product law of `n + 1` independent draws from `ρ`. -/
 private def piLaw (ρ : Measure ℝ) (n : ℕ) : Measure (Fin (n + 1) → ℝ) :=
   Measure.pi fun _ ↦ ρ
 
 /-- The normalized logarithmic probability that the empirical mean lies in `(-δ, δ)`. -/
 private def ballRate (ρ : Measure ℝ) (δ : ℝ) (n : ℕ) : EReal :=
-  (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (piLaw ρ n {y | |meanFin n y| < δ})
+  (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (piLaw ρ n {y | |finiteMean ℝ y| < δ})
 
-private lemma measurable_meanFin (n : ℕ) : Measurable (meanFin n) := by
-  unfold meanFin
-  fun_prop
-
-private lemma measurableSet_meanFin_lt (n : ℕ) (δ : ℝ) :
-    MeasurableSet {y : Fin (n + 1) → ℝ | |meanFin n y| < δ} :=
-  measurableSet_lt (continuous_abs.measurable.comp (measurable_meanFin n)) measurable_const
+private lemma measurableSet_finiteMean_lt (n : ℕ) (δ : ℝ) :
+    MeasurableSet {y : Fin (n + 1) → ℝ | |finiteMean ℝ y| < δ} :=
+  measurableSet_lt (continuous_abs.measurable.comp continuous_finiteMean.measurable)
+    measurable_const
 
 private instance isProbabilityMeasure_piLaw (ρ : Measure ℝ) [IsProbabilityMeasure ρ] (n : ℕ) :
     IsProbabilityMeasure (piLaw ρ n) := by
@@ -117,20 +113,12 @@ private lemma ballRate_mono (ρ : Measure ℝ) {δ δ' : ℝ} (h : δ' ≤ δ) (
   mul_le_mul_of_nonneg_left
     (ENNReal.log_monotone (measure_mono fun _ hy ↦ lt_of_lt_of_le hy h)) (inv_succ_nonneg n)
 
-/-- The law of the sample mean is the image of the product law under the empirical mean. -/
-private lemma sampleMeanLaw_eq_map_meanFin (ν : Measure ℝ) (n : ℕ) :
-    ν.sampleMeanLaw n = (piLaw ν n).map (meanFin n) := by
-  rw [sampleMeanLaw_def, piLaw]
-  congr 1
-  ext y
-  simp [meanFin, smul_eq_mul]
-
 /-! ### Truncation and tilting -/
 
 /-- On the ball, the product density of the tilted truncated law is at most
 `exp ((n + 1) (|η| δ - L))`, where `L` is the logarithmic normalizer. -/
 private lemma prod_density_le {η δ L Z : ℝ} (hZ : Real.exp L = Z) {n : ℕ}
-    {y : Fin (n + 1) → ℝ} (hy : |meanFin n y| < δ) :
+    {y : Fin (n + 1) → ℝ} (hy : |finiteMean ℝ y| < δ) :
     ∏ i, Real.exp (η * y i) / Z ≤ Real.exp ((n + 1 : ℝ) * (|η| * δ - L)) := by
   have hprod : ∏ i, Real.exp (η * y i) / Z = Real.exp (η * ∑ i, y i - (n + 1 : ℝ) * L) := by
     rw [← hZ]
@@ -138,13 +126,13 @@ private lemma prod_density_le {η δ L Z : ℝ} (hZ : Real.exp L = Z) {n : ℕ}
     rw [← Real.exp_sum, Finset.sum_sub_distrib, Finset.mul_sum]
     simp
   rw [hprod, Real.exp_le_exp]
-  have hsum : ∑ i, y i = (n + 1 : ℝ) * meanFin n y := by
-    simpa [meanFin, TauCeti.finiteMean_eq_inv_smul_sum, smul_eq_mul] using
+  have hsum : ∑ i, y i = (n + 1 : ℝ) * finiteMean ℝ y := by
+    simpa [smul_eq_mul] using
       TauCeti.sum_eq_card_smul_finiteMean (R := ℝ) y
   have hbound : η * ∑ i, y i ≤ (n + 1 : ℝ) * (|η| * δ) := by
     rw [hsum]
-    calc η * ((n + 1 : ℝ) * meanFin n y) ≤ |η * ((n + 1 : ℝ) * meanFin n y)| := le_abs_self _
-      _ = (n + 1 : ℝ) * (|η| * |meanFin n y|) := by
+    calc η * ((n + 1 : ℝ) * finiteMean ℝ y) ≤ |η * ((n + 1 : ℝ) * finiteMean ℝ y)| := le_abs_self _
+      _ = (n + 1 : ℝ) * (|η| * |finiteMean ℝ y|) := by
           rw [abs_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
           ring
       _ ≤ (n + 1 : ℝ) * (|η| * δ) := by gcongr
@@ -153,10 +141,10 @@ private lemma prod_density_le {η δ L Z : ℝ} (hZ : Real.exp L = Z) {n : ℕ}
 /-- The change of measure: the ball probability of the tilted truncated law is at most
 `exp ((n + 1) (|η| δ - L))` times the ball probability of the law. -/
 private lemma piLaw_tilted_le (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ : ℝ} (n : ℕ) :
-    piLaw ((ρ.restrict (Icc (-M) M)).tilted fun y ↦ η * y) n {y | |meanFin n y| < δ} ≤
+    piLaw ((ρ.restrict (Icc (-M) M)).tilted fun y ↦ η * y) n {y | |finiteMean ℝ y| < δ} ≤
       ENNReal.ofReal (Real.exp ((n + 1 : ℝ) *
         (|η| * δ - cgf id (ρ.restrict (Icc (-M) M)) η))) *
-        piLaw ρ n {y | |meanFin n y| < δ} := by
+        piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
   set ν := ρ.restrict (Icc (-M) M)
   -- For the zero truncation the tilted law is zero.
   rcases eq_zero_or_neZero ν with h0 | _
@@ -178,7 +166,7 @@ private lemma piLaw_tilted_le (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ :
       (piLaw ρ n).withDensity fun y ↦ ∏ i, (Icc (-M) M).indicator g (y i) := by
     rw [piLaw, piLaw, hν'eq]
     exact TauCeti.pi_withDensity (fun _ ↦ ρ) fun _ ↦ hg.indicator measurableSet_Icc
-  rw [hpi, withDensity_apply _ (measurableSet_meanFin_lt n δ), ← setLIntegral_const]
+  rw [hpi, withDensity_apply _ (measurableSet_finiteMean_lt n δ), ← setLIntegral_const]
   refine setLIntegral_mono measurable_const fun y hy ↦ ?_
   calc ∏ i, (Icc (-M) M).indicator g (y i) ≤ ∏ i, g (y i) :=
         Finset.prod_le_prod fun i _ ↦ indicator_le_self _ _ _
@@ -209,11 +197,9 @@ private lemma tilt_lower_bound (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ 
     simpa only [id_eq, ENNReal.coe_ofNat] using memLp_tilted_mul hset 2
   have hfin : ∀ᶠ n : ℕ in atTop,
       ENNReal.ofReal (1 / 2 * Real.exp ((n + 1 : ℝ) * (L - |η| * δ))) ≤
-        piLaw ρ n {y | |meanFin n y| < δ} := by
-    have hhalf := eventually_half_le_sampleMeanLaw_ball ν' hmem hδ
-    simp only [hmean, sampleMeanLaw_eq_map_meanFin,
-      Measure.map_apply (measurable_meanFin _) measurableSet_ball, Set.preimage,
-      Metric.mem_ball, Real.dist_eq, sub_zero] at hhalf
+        piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
+    have hhalf := eventually_half_le_pi_finiteMean_ball hmem hδ
+    simp only [hmean, id_eq, Metric.mem_ball, Real.dist_eq, sub_zero] at hhalf
     filter_upwards [hhalf] with n hn
     set E := Real.exp ((n + 1 : ℝ) * (L - |η| * δ))
     have hE : Real.exp ((n + 1 : ℝ) * (|η| * δ - L)) = E⁻¹ := by
@@ -222,10 +208,10 @@ private lemma tilt_lower_bound (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ 
     have hEpos : 0 < E := Real.exp_pos _
     calc ENNReal.ofReal (1 / 2 * E) = ENNReal.ofReal E * ENNReal.ofReal (1 / 2) := by
           rw [← ENNReal.ofReal_mul hEpos.le, mul_comm]
-      _ ≤ ENNReal.ofReal E * (ENNReal.ofReal E⁻¹ * piLaw ρ n {y | |meanFin n y| < δ}) := by
+      _ ≤ ENNReal.ofReal E * (ENNReal.ofReal E⁻¹ * piLaw ρ n {y | |finiteMean ℝ y| < δ}) := by
           gcongr
           exact hn.trans (hE ▸ piLaw_tilted_le ρ n)
-      _ = piLaw ρ n {y | |meanFin n y| < δ} := by
+      _ = piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul hEpos.le, mul_inv_cancel₀ hEpos.ne',
             ENNReal.ofReal_one, one_mul]
   exact TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log (by norm_num) hfin
@@ -315,28 +301,28 @@ private lemma iInf_logMGF_le_liminf_ballRate (ρ : Measure ℝ) [IsFiniteMeasure
     {δ : ℝ} (hδ : 0 < δ) : ⨅ t, ρ.logMGF t ≤ liminf (ballRate ρ δ) atTop := by
   by_cases h : ρ (Iio 0) = 0 ∨ ρ (Ioi 0) = 0
   · -- The box `{0} ^ (n + 1)` lies in the ball.
-    have hball (n : ℕ) : ENNReal.log (ρ {0}) ≤ ballRate ρ δ n := by
+    have hball (n : ℕ) : ρ {0} ^ (n + 1) ≤
+        piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
       have hsub : (univ.pi fun _ : Fin (n + 1) ↦ ({0} : Set ℝ)) ⊆
-          {y : Fin (n + 1) → ℝ | |meanFin n y| < δ} := by
+          {y : Fin (n + 1) → ℝ | |finiteMean ℝ y| < δ} := by
         intro y hy
         have hy0 : ∀ i, y i = 0 := fun i ↦ hy i (mem_univ i)
-        simp [meanFin, hy0, hδ]
-      have hpi : piLaw ρ n (univ.pi fun _ : Fin (n + 1) ↦ ({0} : Set ℝ)) = ρ {0} ^ (n + 1) := by
-        simp [piLaw, Measure.pi_pi]
-      have hle : ENNReal.log (ρ {0} ^ (n + 1)) ≤
-          ENNReal.log (piLaw ρ n {y | |meanFin n y| < δ}) :=
-        ENNReal.log_monotone (hpi ▸ measure_mono hsub)
-      have hcast : (((n + 1 : ℕ) : EReal)) = (((n + 1 : ℝ) : ℝ) : EReal) := by norm_cast
-      calc ENNReal.log (ρ {0})
-          = (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) *
-              ((((n + 1 : ℝ) : ℝ) : EReal) * ENNReal.log (ρ {0})) := by
-            rw [← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ (by positivity), EReal.coe_one,
-              one_mul]
-        _ = (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (ρ {0} ^ (n + 1)) := by
-            rw [ENNReal.log_pow, hcast]
-        _ ≤ ballRate ρ δ n := mul_le_mul_of_nonneg_left hle (inv_succ_nonneg n)
-    exact le_liminf_of_le (h := Eventually.of_forall fun n ↦
-      (iInf_logMGF_le_log_measure_singleton_zero ρ h).trans (hball n))
+        simp [finiteMean_eq_inv_smul_sum, hy0, hδ]
+      simpa only [piLaw, Measure.pi_pi, Finset.prod_const, Finset.card_univ,
+        Fintype.card_fin] using measure_mono (μ := piLaw ρ n) hsub
+    -- Insert the zeroth term to compare with the canonical growth rate of a power sequence.
+    let v : ℕ → ℝ≥0∞ := fun n ↦ match n with
+      | 0 => 0
+      | n + 1 => piLaw ρ n {y | |finiteMean ℝ y| < δ}
+    have hbound : ∀ᶠ n : ℕ in atTop, (1 : ℝ≥0∞) * ρ {0} ^ n ≤ v n := by
+      rw [← map_add_atTop_eq_nat 1, Filter.eventually_map]
+      exact Eventually.of_forall fun n ↦ by simpa only [one_mul] using hball n
+    have hgrowth := ExpGrowth.expGrowthInf_of_eventually_ge one_ne_zero hbound
+    rw [ExpGrowth.expGrowthInf_pow, ExpGrowth.expGrowthInf, ← liminf_nat_add _ 1] at hgrowth
+    refine (iInf_logMGF_le_log_measure_singleton_zero ρ h).trans ?_
+    unfold ballRate
+    simpa only [v, EReal.div_eq_inv_mul, Nat.cast_add, Nat.cast_one,
+      ← EReal.coe_one, ← EReal.coe_natCast, ← EReal.coe_add, ← EReal.coe_inv] using hgrowth
   obtain ⟨hneg, hpos⟩ := not_or.mp h
   obtain ⟨a, b, ha, hP, hN⟩ := exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero ρ hpos hneg
   exact iInf_logMGF_le_of_cgf_restrict_le ρ ha hP hN fun M _ hM η hη ↦
@@ -360,15 +346,15 @@ theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_ball (ν : Measure �
       ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (ν.sampleMeanLaw n (Metric.ball x δ)) := by
     have hpi : piLaw (ν.map fun y ↦ y - x) n = (piLaw ν n).map fun y i ↦ y i - x := by
       rw [piLaw, piLaw, Measure.pi_map_pi fun _ ↦ (measurable_sub_const x).aemeasurable]
-    rw [ballRate, hpi, Measure.map_apply (by fun_prop) (measurableSet_meanFin_lt n δ),
-      sampleMeanLaw_eq_map_meanFin, Measure.map_apply (measurable_meanFin n) measurableSet_ball]
+    rw [ballRate, hpi, Measure.map_apply (by fun_prop) (measurableSet_finiteMean_lt n δ),
+      sampleMeanLaw_def, Measure.map_apply (by fun_prop) measurableSet_ball]
     push_cast
     congr 3
     ext y
-    have hmean : meanFin n (fun i ↦ y i - x) = meanFin n y - x := by
-      simpa [meanFin, TauCeti.finiteMean_eq_inv_smul_sum, smul_eq_mul] using
-        TauCeti.finiteMean_sub_const (R := ℝ) y x
-    simp only [mem_preimage, mem_ofPred_eq, hmean, Metric.mem_ball, Real.dist_eq]
+    simp only [mem_preimage, mem_ofPred_eq, Metric.mem_ball, Real.dist_eq]
+    rw [finiteMean_sub_const]
+    simp only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, Nat.cast_add, Nat.cast_one,
+      smul_eq_mul]
   have key := iInf_logMGF_le_liminf_ballRate (ν.map fun y ↦ y - x) hδ
   simp only [funext hrate] at key
   refine le_trans (le_iInf fun t ↦ ?_) key
