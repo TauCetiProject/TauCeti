@@ -19,10 +19,10 @@ import TauCeti.RingTheory.PowerSeries.Jet
 Giving each part weight `a` gives the formal inverse of `∏_{j ≥ 1} (1 - a X^j)` for unrestricted
 partitions and the product `∏_{j ≥ 1} (1 + a X^j)` for distinct-part partitions.
 
-The unrestricted factor passes from the native bounded product to each coefficient. The bounded
-inverse has a precedent in the Apache-2.0 [Axiom Math HigherDyson3 proof](https://github.com/AxiomMath/HigherDyson3/blob/1ac34d8d93279abed3204f7a63e87d8236599346/HigherDyson3/Dyson/PartitionSeriesInverse.lean#L23-L60).
-For the distinct factor, Mathlib's weighted partition theorem makes choosing a part twice
-contribute zero.
+This file gives coefficient formulas for both series. The product and inverse identities
+give the factors in the Laurent-valued generating function for weighted vector partitions.
+
+The bounded inverse has a precedent in the Apache-2.0 [Axiom Math HigherDyson3 proof](https://github.com/AxiomMath/HigherDyson3/blob/1ac34d8d93279abed3204f7a63e87d8236599346/HigherDyson3/Dyson/PartitionSeriesInverse.lean#L23-L60).
 -/
 
 public section
@@ -41,11 +41,13 @@ def distinctPartGenFun {R : Type*} [Semiring R] (a : R) : R⟦X⟧ :=
   PowerSeries.mk fun n ↦ ∑ p ∈ distincts n, a ^ p.parts.card
 
 /-- The coefficient of the unrestricted weighted partition series. -/
+@[simp]
 theorem coeff_partCountGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
     coeff n (partCountGenFun a) = ∑ p : n.Partition, a ^ p.parts.card :=
   coeff_mk _ _
 
 /-- The coefficient of the distinct weighted partition series. -/
+@[simp]
 theorem coeff_distinctPartGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
     coeff n (distinctPartGenFun a) = ∑ p ∈ distincts n, a ^ p.parts.card :=
   coeff_mk _ _
@@ -85,11 +87,7 @@ private theorem prod_distinctPartWeight {R : Type*} [CommMonoidWithZero R] (a : 
     apply prod_congr rfl
     intro i hi
     have himem : i ∈ p.parts := Multiset.mem_toFinset.mp hi
-    have hcount : p.parts.count i = 1 := by
-      have hpos := Multiset.count_pos.mpr himem
-      have hle := Multiset.nodup_iff_count_le_one.mp h i
-      omega
-    simp [hcount]
+    simp [Multiset.count_eq_one_of_mem h himem]
   · rw [ite_eq_right h, Finsupp.prod]
     obtain ⟨i, hi⟩ : ∃ i, 1 < p.parts.count i := by
       simpa only [Multiset.nodup_iff_count_le_one, not_forall, not_le] using h
@@ -98,8 +96,8 @@ private theorem prod_distinctPartWeight {R : Type*} [CommMonoidWithZero R] (a : 
       omega
     exact prod_eq_zero hmem (by simp [(ne_of_gt hi)])
 
-/-- For distinct partitions each positive size contributes the factor `1 + a X^j`.
-The argument specializes the native weighted partition product under a local discrete topology. -/
+/-- The distinct-part series with part weight `a` is the product of the factors `1 + a X^j`
+over positive sizes `j`, namely `formalQPochhammerTail (-a)`. -/
 theorem distinctPartGenFun_eq_formalQPochhammerTail {R : Type*} [CommRing R] (a : R) :
     distinctPartGenFun a = formalQPochhammerTail (-a) := by
   let : TopologicalSpace R := ⊥

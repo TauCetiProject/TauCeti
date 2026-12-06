@@ -56,6 +56,21 @@ namespace VectorPartition
 
 variable {n : ℕ}
 
+/-- A vector partition is determined by the multiset of parts of each component. -/
+@[ext]
+theorem ext {p q : VectorPartition n} (h₁ : p.first.parts = q.first.parts)
+    (h₂ : p.second.parts = q.second.parts) (h₃ : p.third.parts = q.third.parts) : p = q := by
+  rcases p with ⟨i, j, k, h, p₁, p₂, p₃, hp⟩
+  rcases q with ⟨i', j', k', h', q₁, q₂, q₃, hq⟩
+  have hi : i = i' := by simpa only [p₁.parts_sum, q₁.parts_sum] using congrArg Multiset.sum h₁
+  have hj : j = j' := by simpa only [p₂.parts_sum, q₂.parts_sum] using congrArg Multiset.sum h₂
+  have hk : k = k' := by simpa only [p₃.parts_sum, q₃.parts_sum] using congrArg Multiset.sum h₃
+  subst i' j' k'
+  obtain rfl := Partition.ext h₁
+  obtain rfl := Partition.ext h₂
+  obtain rfl := Partition.ext h₃
+  rfl
+
 private abbrev VectorPartitionIndex (n : ℕ) :=
   Σ ab : ↥(antidiagonal n),
     (Σ ij : ↥(antidiagonal ab.val.1),
@@ -80,6 +95,18 @@ private def vectorPartitionIndexEquiv (n : ℕ) : VectorPartition n ≃ VectorPa
 @[no_expose] instance (n : ℕ) : Fintype (VectorPartition n) :=
   Fintype.ofEquiv _ (vectorPartitionIndexEquiv n).symm
 
+/-- Sum over vector partitions by choosing the component sizes and then the three partitions. -/
+theorem sum_eq_sum_antidiagonal {M : Type*} [AddCommMonoid M] (f : VectorPartition n → M) :
+    ∑ p, f p =
+      ∑ ab : ↥(antidiagonal n), ∑ ij : ↥(antidiagonal ab.val.1),
+        ∑ p : ↥(Partition.distincts ij.val.1), ∑ q : ij.val.2.Partition, ∑ r : ab.val.2.Partition,
+          f ⟨ij.val.1, ij.val.2, ab.val.2,
+            (mem_antidiagonal.1 ij.property).symm ▸ mem_antidiagonal.1 ab.property,
+            p.val, q, r, (mem_filter.1 p.property).2⟩ := by
+  rw [← (vectorPartitionIndexEquiv n).symm.sum_comp f]
+  simp only [Fintype.sum_sigma, Fintype.sum_prod_type]
+  rfl
+
 /-- The involution which interchanges the two unrestricted components of a vector partition. -/
 def swap : Equiv.Perm (VectorPartition n) :=
   Function.Involutive.toPerm
@@ -93,6 +120,24 @@ theorem swap_apply (p : VectorPartition n) :
   rfl
 
 @[simp]
+theorem swap_firstSize (p : VectorPartition n) : (swap p).firstSize = p.firstSize := by rfl
+
+@[simp]
+theorem swap_secondSize (p : VectorPartition n) : (swap p).secondSize = p.thirdSize := by rfl
+
+@[simp]
+theorem swap_thirdSize (p : VectorPartition n) : (swap p).thirdSize = p.secondSize := by rfl
+
+@[simp]
+theorem swap_first_parts (p : VectorPartition n) : (swap p).first.parts = p.first.parts := by rfl
+
+@[simp]
+theorem swap_second_parts (p : VectorPartition n) : (swap p).second.parts = p.third.parts := by rfl
+
+@[simp]
+theorem swap_third_parts (p : VectorPartition n) : (swap p).third.parts = p.second.parts := by rfl
+
+@[simp]
 theorem swap_swap (p : VectorPartition n) : swap (swap p) = p :=
   swap.left_inv p
 
@@ -102,18 +147,17 @@ def weight (p : VectorPartition n) : ℤ := (-1) ^ p.first.parts.card
 theorem weight_def (p : VectorPartition n) : p.weight = (-1) ^ p.first.parts.card := by rfl
 
 /-- The vector crank is the number of parts of the second component minus that of the third. -/
-def statistic (p : VectorPartition n) : ℤ := (p.second.parts.card : ℤ) - p.third.parts.card
+def crank (p : VectorPartition n) : ℤ := (p.second.parts.card : ℤ) - p.third.parts.card
 
-theorem statistic_def (p : VectorPartition n) :
-    p.statistic = (p.second.parts.card : ℤ) - p.third.parts.card := by rfl
+theorem crank_def (p : VectorPartition n) :
+    p.crank = (p.second.parts.card : ℤ) - p.third.parts.card := by rfl
 
 @[simp]
 theorem weight_swap (p : VectorPartition n) : (swap p).weight = p.weight := by rfl
 
 @[simp]
-theorem statistic_swap (p : VectorPartition n) : (swap p).statistic = -p.statistic := by
-  rw [swap_apply, statistic_def, statistic_def]
-  exact (neg_sub _ _).symm
+theorem crank_swap (p : VectorPartition n) : (swap p).crank = -p.crank := by
+  simp [crank_def, neg_sub]
 
 instance : Unique (VectorPartition 0) where
   default := ⟨0, 0, 0, rfl, default, default, default, by simp⟩
@@ -128,32 +172,30 @@ instance : Unique (VectorPartition 0) where
 
 @[simp]
 theorem weight_zero (p : VectorPartition 0) : p.weight = 1 := by
-  rcases p with ⟨a, b, c, h, p, q, r, hp⟩
-  have ha : a = 0 := by omega
-  subst a
-  simp [weight]
+  rw [Unique.eq_default p]
+  rfl
 
 @[simp]
-theorem statistic_zero (p : VectorPartition 0) : p.statistic = 0 := by
-  rcases p with ⟨a, b, c, h, p, q, r, hp⟩
-  obtain ⟨rfl, rfl⟩ : b = 0 ∧ c = 0 := by omega
-  simp [statistic]
+theorem crank_zero (p : VectorPartition 0) : p.crank = 0 := by
+  rw [Unique.eq_default p]
+  rfl
 
 /-- The formal power series of all signed vector-crank counts. Its coefficients are Laurent
 polynomials in the crank variable. -/
 noncomputable def genFun (R : Type*) [Ring R] : PowerSeries R[T;T⁻¹] :=
   PowerSeries.mk fun n ↦
-    ∑ p : VectorPartition n, LaurentPolynomial.C (p.weight : R) * T p.statistic
+    ∑ p : VectorPartition n, LaurentPolynomial.C (p.weight : R) * T p.crank
 
 /-- The coefficient of degree `n` is the weighted Laurent sum over all vector partitions of `n`. -/
+@[simp]
 theorem coeff_genFun {R : Type*} [Ring R] (n : ℕ) :
     coeff n (genFun R) =
-      ∑ p : VectorPartition n, LaurentPolynomial.C (p.weight : R) * T p.statistic :=
+      ∑ p : VectorPartition n, LaurentPolynomial.C (p.weight : R) * T p.crank :=
   coeff_mk _ _
 
 /-- The unique empty triple contributes the constant polynomial one. -/
 theorem coeff_zero_genFun {R : Type*} [Ring R] : coeff 0 (genFun R) = 1 := by
-  simp [coeff_genFun, T_zero]
+  simp [T_zero]
 
 /-- The three factors of the vector series count the three component partitions. -/
 theorem genFun_eq_mul {R : Type*} [Ring R] :
@@ -162,33 +204,23 @@ theorem genFun_eq_mul {R : Type*} [Ring R] :
       Partition.partCountGenFun (T (-1) : R[T;T⁻¹]) := by
   apply PowerSeries.ext
   intro n
-  rw [coeff_genFun, coeff_mul]
+  rw [coeff_genFun, sum_eq_sum_antidiagonal, coeff_mul]
   simp_rw [coeff_mul, Partition.coeff_distinctPartGenFun, Partition.coeff_partCountGenFun,
-    sum_mul, mul_sum]
-  let e := vectorPartitionIndexEquiv n
-  have reindex := (e.sum_comp fun x ↦ LaurentPolynomial.C ((e.symm x).weight : R) *
-    T (e.symm x).statistic)
-  simp only [e.symm_apply_apply] at reindex
-  rw [reindex]
-  simp only [Fintype.sum_sigma, Fintype.sum_prod_type, e, vectorPartitionIndexEquiv,
-    Equiv.coe_fn_symm_mk, weight_def, statistic_def, Finset.sum_mul]
-  rw [← sum_coe_sort (M := R[T;T⁻¹]) (antidiagonal n)]
-  refine Fintype.sum_congr _ _ fun ab ↦ ?_
-  rw [← sum_coe_sort (M := R[T;T⁻¹]) (antidiagonal ab.val.1)]
-  refine Fintype.sum_congr _ _ fun ij ↦ ?_
-  rw [← sum_coe_sort (M := R[T;T⁻¹]) (Partition.distincts ij.val.1)]
-  refine Fintype.sum_congr _ _ fun p ↦ ?_
+    sum_mul, mul_sum, ← sum_coe_sort (s := antidiagonal _),
+    ← sum_coe_sort (s := Partition.distincts _)]
+  refine Fintype.sum_congr _ _ fun ab ↦ Fintype.sum_congr _ _ fun ij ↦
+    Fintype.sum_congr _ _ fun p ↦ ?_
   rw [Finset.sum_comm]
-  simp only [Int.cast_pow, Int.cast_neg, Int.cast_one, map_pow, map_neg, map_one, T_pow,
-    mul_neg, mul_one, sub_eq_add_neg, T_add, mul_assoc]
+  simp only [Finset.sum_mul, weight_def, crank_def, Int.cast_pow, Int.cast_neg, Int.cast_one,
+    map_pow, map_neg, map_one, T_pow, mul_neg, mul_one, sub_eq_add_neg, T_add, mul_assoc]
 
 /-- The signed vector crank series is invariant under inversion of the Laurent variable. -/
 theorem invert_coeff_genFun {R : Type*} [CommRing R] (n : ℕ) :
     invert (coeff n (genFun R)) = coeff n (genFun R) := by
   rw [coeff_genFun, map_sum]
-  simpa only [map_mul, invert_C, invert_T, weight_swap, statistic_swap] using
+  simpa only [map_mul, invert_C, invert_T, weight_swap, crank_swap] using
     Equiv.sum_comp swap fun p : VectorPartition n ↦
-      LaurentPolynomial.C (p.weight : R) * T p.statistic
+      LaurentPolynomial.C (p.weight : R) * T p.crank
 
 /-- The coefficient of `X` records the three ways to place a singleton. -/
 theorem coeff_one_genFun {R : Type*} [Ring R] :
