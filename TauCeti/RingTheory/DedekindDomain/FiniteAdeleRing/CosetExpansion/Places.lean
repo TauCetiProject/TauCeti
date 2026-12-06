@@ -20,10 +20,12 @@ the factorisation of coset indicators over the places
 (`IsDedekindDomain.FiniteAdeleRing.prod_indicator_finiteAdelicIdeal_sub_eq_finprod`), this file
 shows that every locally constant compactly supported function on `𝔸_f^ι` is a finite linear
 combination of products `x ↦ ∏ᶠ v, f_v (x_v)` over the places
-(`IsDedekindDomain.FiniteAdeleRing.exists_eq_sum_finprod_indicator_localCoset`). Each `f_v` is the
-indicator of an open box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`, compact when `O_v` is, and `f_v` is
-the indicator of `O_v^ι` for all but finitely many `v`
-(`IsDedekindDomain.FiniteAdeleRing.eventually_pi_localCoset_eq`).
+(`IsDedekindDomain.FiniteAdeleRing.exists_eq_sum_finprod_indicator_pi_localCoset`). Each `f_v` is
+the indicator of an open box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`, compact when `O_v` is, and `f_v`
+is the indicator of `O_v^ι` for all but finitely many `v`
+(`IsDedekindDomain.FiniteAdeleRing.eventually_pi_localCoset_eq`). On `𝔸_f` itself, each `f_v` is
+the indicator of a local coset `y_v + t_v O_v`
+(`IsDedekindDomain.FiniteAdeleRing.exists_eq_sum_finprod_indicator_localCoset`).
 
 Conversely, if `f_v : K_v^ι → M` is locally constant with compact support for every `v` and
 `f_v = 1_{O_v^ι}` for all but finitely many `v`, then `x ↦ ∏ᶠ v, f_v (x_v)` is locally constant
@@ -48,13 +50,27 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
 
+/-- **Factorisation of test functions on `𝔸_f` over the places.** A locally constant compactly
+supported function `g` on `𝔸_f` is a finite sum, over the points `y` of a finite set, of `g (y)`
+times the product over the places `v` of the indicator of the local coset `y_v + t_v O_v` at
+`x_v`. For each `y` this coset is `O_v` at all but finitely many places
+(`eventually_localCoset_eq`), and its indicator is locally constant, with compact support when
+`O_v` is compact. -/
+theorem exists_eq_sum_finprod_indicator_localCoset {M : Type*} [CommSemiring M]
+    {g : 𝔸ᶠ[R, K] → M} (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
+    ∃ (t : 𝔸ᶠ[R, K]ˣ) (s : Finset 𝔸ᶠ[R, K]), ∀ x, g x = ∑ y ∈ s, g y *
+      ∏ᶠ v, (localCoset t y v).indicator 1 (x v) := by
+  obtain ⟨t, s, hs⟩ := exists_eq_sum_indicator_finiteAdelicIdeal hg hgc
+  refine ⟨t, s, fun x ↦ (hs x).trans (Finset.sum_congr rfl fun y _ ↦ ?_)⟩
+  rw [← indicator_finiteAdelicIdeal_sub_eq_finprod, ← smul_eq_mul, smul_indicator_one_apply]
+
 /-- **Factorisation of test functions on `𝔸_f^ι` over the places.** A locally constant compactly
 supported function `g` on `𝔸_f^ι` is a finite sum, over the points `y` of a finite set, of
 `g (y)` times the product over the places `v` of the indicator of the open box
 `∏ᵢ (yᵢ,v + tᵢ,v O_v)` at `x_v`. For each `y` this box is `O_v^ι` at all but finitely many
 places (`eventually_pi_localCoset_eq`), and its indicator is locally constant, with compact support
 when `O_v` is compact. -/
-theorem exists_eq_sum_finprod_indicator_localCoset {ι M : Type*} [Finite ι] [CommSemiring M]
+theorem exists_eq_sum_finprod_indicator_pi_localCoset {ι M : Type*} [Finite ι] [CommSemiring M]
     {g : (ι → 𝔸ᶠ[R, K]) → M} (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
     ∃ (t : ι → 𝔸ᶠ[R, K]ˣ) (s : Finset (ι → 𝔸ᶠ[R, K])), ∀ x, g x = ∑ y ∈ s, g y *
       ∏ᶠ v, ((univ : Set ι).pi fun i ↦ localCoset (t i) (y i) v).indicator 1 fun i ↦ x i v := by
