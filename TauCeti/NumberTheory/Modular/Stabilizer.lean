@@ -410,11 +410,6 @@ end Subgroup
 
 /-! ### Translations in `PSL(2, ℤ)` -/
 
-/-- The translation `Tⁿ`, as an element of `PSL(2, ℤ)`, acts on `ℍ` by `z ↦ z + n`. -/
-@[simp]
-theorem coe_T_zpow_smul (n : ℤ) (z : ℍ) : (T : PSL(2, ℤ)) ^ n • z = (n : ℝ) +ᵥ z := by
-  rw [← QuotientGroup.mk_zpow, UpperHalfPlane.pslMk_smul, modular_T_zpow_smul]
-
 /-- A translation `Tⁿ` of `PSL(2, ℤ)` fixing a point of `ℍ` is the identity. -/
 theorem eq_zero_of_coe_T_zpow_smul_eq_self {n : ℤ} (h : (T : PSL(2, ℤ)) ^ n • z = z) : n = 0 := by
   have h' := congrArg UpperHalfPlane.re h

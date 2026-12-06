@@ -47,6 +47,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
   `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
+* `TauCeti.ModularGroup.coe_T_zpow_smul` — the integral powers of `T` act by horizontal
+  translations.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
@@ -259,3 +261,13 @@ theorem exists_psl_smul_eq_iff_mem_range (c : PGL(2, ℝ)) :
     exact ⟨q, fun z ↦ (toPGL_smul q z).symm⟩
 
 end TauCeti.UpperHalfPlane
+
+namespace TauCeti.ModularGroup
+
+/-- The translation `Tⁿ`, as an element of `PSL(2, ℤ)`, acts on `ℍ` by `z ↦ z + n`. -/
+@[simp]
+theorem coe_T_zpow_smul (n : ℤ) (z : ℍ) :
+    (_root_.ModularGroup.T : PSL(2, ℤ)) ^ n • z = (n : ℝ) +ᵥ z := by
+  rw [← QuotientGroup.mk_zpow, UpperHalfPlane.pslMk_smul, UpperHalfPlane.modular_T_zpow_smul]
+
+end TauCeti.ModularGroup
