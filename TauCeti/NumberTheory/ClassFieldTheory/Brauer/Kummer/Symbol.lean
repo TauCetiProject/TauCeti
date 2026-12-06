@@ -108,6 +108,7 @@ theorem eq_brauerSymbol {f : SymbolGroup K →+ Br K}
   addMonoidHom_ext fun a b ↦ by rw [hf, brauerSymbol_symbol]
 
 /-- The values of the Brauer symbol are `n`-torsion. -/
+@[simp]
 theorem nsmul_brauerSymbol_eq_zero (x : SymbolGroup K) : n • brauerSymbol ζ hζ x = 0 := by
   induction x using SymbolGroup.induction_on with
   | symbol a b => rw [brauerSymbol_symbol, nsmul_kummerBrauerClass_eq_zero]
@@ -140,6 +141,7 @@ theorem brauerSymbolMod_mk (x : SymbolGroup K) :
   (rfl)
 
 /-- The values of the Brauer symbol on `K₂(K)/n` are `n`-torsion. -/
+@[simp]
 theorem nsmul_brauerSymbolMod_eq_zero (x : QuotSMulTop (n : ℤ) (SymbolGroup K)) :
     n • brauerSymbolMod ζ hζ x = 0 := by
   induction x using Submodule.Quotient.induction_on with | _ x =>
