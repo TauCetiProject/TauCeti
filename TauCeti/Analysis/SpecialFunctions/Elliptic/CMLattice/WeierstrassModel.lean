@@ -288,13 +288,20 @@ theorem translatedY_sq_add_mul_eq (h : L.IsNormalizedPointed t a₁) {z : ℂ}
   have heq := (orderTwoForm_equation_iff a₁ _ _).mp (h.equation_orderTwoForm hzt)
   simpa only [translatedX_apply, translatedY_apply] using heq
 
+/-- For `z + t ∉ Λ`, the translated point `(x(z), y(z))` is nonsingular on `orderTwoForm a₁`. -/
+theorem nonsingular_translated (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+    (orderTwoForm a₁).toAffine.Nonsingular (L.translatedX t z) (L.translatedY t a₁ z) := by
+  have := h.isElliptic_orderTwoForm
+  simpa only [translatedX_apply, translatedY_apply] using
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (h.equation_orderTwoForm hzt)
+
 /-- For `z + t ∉ Λ`, the uniformization `φ_C` sends the class of `z + t` to `(x(z), y(z))`. -/
 theorem weierstrassPointEquiv_mk_add (h : L.IsNormalizedPointed t a₁) {z : ℂ}
-    (hzt : z + t ∉ L.lattice)
-    (hxy : (orderTwoForm a₁).toAffine.Nonsingular (L.translatedX t z) (L.translatedY t a₁ z)) :
+    (hzt : z + t ∉ L.lattice) :
     h.weierstrassPointEquiv (QuotientAddGroup.mk (z + t)) =
-      .some (L.translatedX t z) (L.translatedY t a₁ z) hxy := by
-  refine h.weierstrassPointEquiv_mk_of_notMem hzt hxy (L.translatedX_apply t z) ?_
+      .some (L.translatedX t z) (L.translatedY t a₁ z) (h.nonsingular_translated hzt) := by
+  refine h.weierstrassPointEquiv_mk_of_notMem hzt (h.nonsingular_translated hzt)
+    (L.translatedX_apply t z) ?_
   simp only [translatedY_apply, translatedX_apply]
   ring
 
