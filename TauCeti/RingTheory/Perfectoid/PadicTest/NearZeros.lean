@@ -165,7 +165,7 @@ noncomputable def homTiltQuotientTiltNearZerosEquiv [Perfectoid.IsIntegralPerfec
     (I : Ideal c.GenericRing) (d : PadicTest p R) :
     ((c.TiltRing ⧸ c.tiltNearZeros I) →ₐ[PreTilt R p] d.TiltRing) ≃
       { f : c ⟶ d // I ≤ RingHom.ker (c.genericRingMap f : c.GenericRing →+* d.GenericRing) } :=
-  (TauCeti.Ideal.Quotient.liftₐEquiv (PreTilt R p) (c.tiltNearZeros I)).trans <|
+  (TauCeti.Ideal.Quotient.liftₐEquiv (PreTilt R p) (c.tiltNearZeros I)).symm.trans <|
     (c.tiltAlgHomEquiv d).symm.subtypeEquiv fun ψ ↦ by
       rw [← c.tiltNearZeros_le_ker_iff I ((c.tiltAlgHomEquiv d).symm ψ), ← coe_tiltAlgHom,
         tiltAlgHom_tiltAlgHomEquiv_symm_apply]
@@ -179,7 +179,7 @@ theorem homTiltQuotientTiltNearZerosEquiv_symm_apply_mk [Perfectoid.IsIntegralPe
       c.tiltAlgHom f.val x := by
   simp only [homTiltQuotientTiltNearZerosEquiv, Equiv.symm_trans_apply,
     Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, Equiv.symm_symm,
-    TauCeti.Ideal.Quotient.liftₐEquiv_symm_apply_mk, tiltAlgHomEquiv_apply]
+    TauCeti.Ideal.Quotient.liftₐEquiv_apply_mk, tiltAlgHomEquiv_apply]
 
 @[simp]
 theorem tiltAlgHom_homTiltQuotientTiltNearZerosEquiv_apply [Perfectoid.IsIntegralPerfectoid p R]
@@ -188,7 +188,7 @@ theorem tiltAlgHom_homTiltQuotientTiltNearZerosEquiv_apply [Perfectoid.IsIntegra
     c.tiltAlgHom (c.homTiltQuotientTiltNearZerosEquiv I d φ).val =
       φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)) := by
   simp only [homTiltQuotientTiltNearZerosEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
-    TauCeti.Ideal.Quotient.liftₐEquiv_apply, tiltAlgHom_tiltAlgHomEquiv_symm_apply]
+    TauCeti.Ideal.Quotient.liftₐEquiv_symm_apply, tiltAlgHom_tiltAlgHomEquiv_symm_apply]
 
 end Algebra
 

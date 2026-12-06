@@ -37,9 +37,10 @@ recovers `I` (`Ideal.span_insert_eq_of_quotient`).
 
 In the principal quotient `R ⧸ (1 - e)`, the image of `e` is `1`
 (`TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self`); when `e` is idempotent this quotient is
-the component of `R` cut out by `e`. For any `R`-algebra `A` and ideal `I` of `A`, `R`-algebra
-homomorphisms `A ⧸ I →ₐ[R] B` correspond bijectively to `R`-algebra homomorphisms `A →ₐ[R] B`
-whose kernel contains `I` (`TauCeti.Ideal.Quotient.liftₐEquiv`).
+the component of `R` cut out by `e`. For any `R`-algebra `A` over a commutative semiring `R` and
+two-sided ideal `I` of `A`, `R`-algebra homomorphisms `A →ₐ[R] B` whose kernel contains `I`
+correspond bijectively to `R`-algebra homomorphisms `A ⧸ I →ₐ[R] B`
+(`TauCeti.Ideal.Quotient.liftₐEquiv`).
 
 If `R / I → B / IB` is surjective, algebra maps from `B` to an algebra annihilated by `I`
 are unique. This quotient extensionality lemma is used to construct compatible residue maps.
@@ -388,27 +389,27 @@ theorem mk_span_singleton_one_sub_self {R : Type*} [CommRing R] (e : R) :
   rw [← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq]
   exact Ideal.mem_span_singleton'.mpr ⟨-1, by ring⟩
 
-/-- For a commutative ring `R`, an `R`-algebra `A`, an ideal `I` of `A`, and an `R`-algebra `B`,
-`R`-algebra homomorphisms `A ⧸ I →ₐ[R] B` correspond bijectively to `R`-algebra homomorphisms
-`A →ₐ[R] B` whose kernel contains `I`. -/
-def liftₐEquiv (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [Semiring B] [Algebra R B] (I : Ideal A) :
-    (A ⧸ I →ₐ[R] B) ≃ { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) } :=
-  (RingCon.liftₐEquiv (Ideal.Quotient.ringCon I)).symm.trans <|
-    Equiv.subtypeEquivRight fun _ ↦ by
-      rw [← Ideal.toRingCon_eq_ringCon, Ideal.toRingCon_le_iff, RingCon.zeroIdeal_ker]
+/-- For a commutative semiring `R`, an `R`-algebra `A`, a two-sided ideal `I` of `A`, and an
+`R`-algebra `B`, `R`-algebra homomorphisms `A →ₐ[R] B` whose kernel contains `I` correspond
+bijectively to `R`-algebra homomorphisms `A ⧸ I →ₐ[R] B`. -/
+def liftₐEquiv (R : Type*) {A B : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided] :
+    { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) } ≃ (A ⧸ I →ₐ[R] B) :=
+  (Equiv.subtypeEquivRight fun _ ↦ by
+    rw [← Ideal.toRingCon_eq_ringCon, Ideal.toRingCon_le_iff, RingCon.zeroIdeal_ker]).symm.trans
+    (RingCon.liftₐEquiv (Ideal.Quotient.ringCon I))
 
 @[simp]
-theorem liftₐEquiv_apply (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [Semiring B] [Algebra R B] (I : Ideal A) (φ : A ⧸ I →ₐ[R] B) :
-    (liftₐEquiv R I φ).val = φ.comp (Ideal.Quotient.mkₐ R I) := by
+theorem liftₐEquiv_apply_mk (R : Type*) {A B : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided]
+    (ψ : { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) }) (x : A) :
+    liftₐEquiv R I ψ (Ideal.Quotient.mk I x) = ψ.val x := by
   rfl
 
 @[simp]
-theorem liftₐEquiv_symm_apply_mk (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [Semiring B] [Algebra R B] (I : Ideal A)
-    (ψ : { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) }) (x : A) :
-    (liftₐEquiv R I).symm ψ (Ideal.Quotient.mk I x) = ψ.val x := by
+theorem liftₐEquiv_symm_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided] (φ : A ⧸ I →ₐ[R] B) :
+    ((liftₐEquiv R I).symm φ).val = φ.comp (Ideal.Quotient.mkₐ R I) := by
   rfl
 
 end TauCeti.Ideal.Quotient
