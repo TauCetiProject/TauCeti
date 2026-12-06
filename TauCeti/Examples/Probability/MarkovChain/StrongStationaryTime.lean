@@ -61,8 +61,7 @@ example (κ : Kernel Bool Bool) [IsMarkovKernel κ] :
   rw [markovChainLaw_map_eval_zero, measure_univ, one_smul] at h'
   have h'' : Measure.dirac true {false} = uniformOn Set.univ {false} := by rw [h']
   rw [uniformOn_univ] at h''
-  simp at h''
-  exact ENNReal.inv_ne_zero.2 (by simp) h''.symm
+  simpa using h''.symm
 
 /-! ### Positivity of `π` -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Filtered.Path
 public import TauCeti.Probability.MarkovChain.Separation
+import TauCeti.MeasureTheory.Measure.Restrict.Map
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -21,9 +22,12 @@ distributed according to `π` and independent of that event:
 
 If `π` is stationary for `κ`, the chain stays distributed according to `π` after a strong
 stationary time: `μ ({τ ≤ t} ∩ {X t ∈ B}) = μ {τ ≤ t} · π B` for every `t`. For a chain started at
-a state `x`, the `t`-step law therefore dominates `μ {τ ≤ t} • π`. This bounds the distance to
-stationarity by the tail of `τ`, `‖κ^t(x, ·) − π‖ ≤ μ {τ > t}` when `π` is a probability measure,
-and, if every state has positive `π`-mass, also the separation distance, `s_x(t) ≤ μ {τ > t}`.
+a state `x`, the `t`-step law therefore dominates `μ {τ ≤ t} • π`. When `π` is a probability
+measure, this bounds half the total variation distance to stationarity by the tail of `τ`,
+`tvDist (κ^t x) π / 2 ≤ μ {τ > t}`. Mathlib's `MeasureTheory.tvDist` takes values in `[0, 2]` on
+probability measures, so the left side is the total variation distance in the convention of
+Levin–Peres, with values in `[0, 1]`. If every state has positive `π`-mass, the tail also bounds
+the separation distance, `s_x(t) ≤ μ {τ > t}`.
 
 The chain whose rows all equal a probability measure `π` has the strong stationary time `1`: one
 step already draws the state from `π`, independently of the past.
@@ -41,7 +45,7 @@ step already draws the state from `π`, independently of the past.
 * `TauCeti.Probability.IsStrongStationaryTime.smul_le_pow_apply`: `μ {τ ≤ t} • π ≤ κ^t(x, ·)`.
 * `TauCeti.Probability.IsStrongStationaryTime.sepDist_le`: `s_x(t) ≤ μ {τ > t}`.
 * `TauCeti.Probability.IsStrongStationaryTime.tvDist_pow_apply_div_two_le`:
-  `‖κ^t(x, ·) − π‖ ≤ μ {τ > t}`.
+  `tvDist (κ^t x) π / 2 ≤ μ {τ > t}`.
 * `TauCeti.Probability.IsMarkovChain.isStrongStationaryTime_one`: the chain whose rows all equal
   `π` has the strong stationary time `1`.
 
@@ -74,14 +78,11 @@ structure IsStrongStationaryTime (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → 
 restricted law of `X t` on the event `{τ = t}` is `μ {τ = t} • π`. -/
 theorem isStrongStationaryTime_iff_map_restrict (hX : ∀ t, Measurable (X t)) :
     IsStrongStationaryTime ℱ X π τ μ ↔ IsStoppingTime ℱ τ ∧
-      ∀ t : ℕ, (μ.restrict {ω | τ ω = t}).map (X t) = μ {ω | τ ω = t} • π := by
-  have key (t : ℕ) : (μ.restrict {ω | τ ω = t}).map (X t) = μ {ω | τ ω = t} • π ↔
-      ∀ B, MeasurableSet B → μ ({ω | τ ω = t} ∩ X t ⁻¹' B) = μ {ω | τ ω = t} * π B := by
-    refine Measure.ext_iff.trans (forall₂_congr fun B hB => ?_)
-    rw [Measure.map_apply (hX t) hB, Measure.restrict_apply (hX t hB), inter_comm, smul_apply,
-      smul_eq_mul]
-  exact ⟨fun h => ⟨h.isStoppingTime, fun t => (key t).2 fun _ => h.measure_inter_preimage t⟩,
-    fun h => ⟨h.1, fun t _ hB => (key t).1 (h.2 t) _ hB⟩⟩
+      ∀ t : ℕ, (μ.restrict {ω | τ ω = t}).map (X t) = μ {ω | τ ω = t} • π :=
+  ⟨fun h => ⟨h.isStoppingTime, fun t => (Measure.map_restrict_eq_smul_iff (hX t).aemeasurable).2
+      fun _ => h.measure_inter_preimage t⟩,
+    fun h => ⟨h.1, fun t _ hB =>
+      (Measure.map_restrict_eq_smul_iff (hX t).aemeasurable).1 (h.2 t) _ hB⟩⟩
 
 /-- On a countable space with measurable singletons, a stopping time is a strong stationary time
 as soon as the stationarity condition holds for the singletons. -/
@@ -92,8 +93,7 @@ theorem isStrongStationaryTime_iff_measure_inter_preimage_singleton [Countable S
   refine ⟨fun h => ⟨h.isStoppingTime, fun t y => h.measure_inter_preimage t
     (measurableSet_singleton y)⟩, fun ⟨hτ, h⟩ => (isStrongStationaryTime_iff_map_restrict hX).2
       ⟨hτ, fun t => Measure.ext_of_singleton fun y => ?_⟩⟩
-  rw [Measure.map_apply (hX t) (measurableSet_singleton y),
-    Measure.restrict_apply (hX t (measurableSet_singleton y)), inter_comm, h t y, smul_apply,
+  rw [Measure.map_restrict_apply (hX t).aemeasurable (measurableSet_singleton y), h t y, smul_apply,
     smul_eq_mul]
 
 /-- A constant time `s` is a strong stationary time exactly when the state at time `s` has law
@@ -141,23 +141,18 @@ theorem measure_setOf_le_inter_preimage (hτ : IsStrongStationaryTime ℱ X π �
   rw [hU, iUnion₂_inter, measure_biUnion_finset (hdisj.mono fun s => inter_subset_left)
       fun s _ => (hmeas s).inter (hX.adapted.measurable hB),
     measure_biUnion_finset hdisj fun s _ => hmeas s, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun s hs => ?_
-  have h := congrArg (fun ν : Measure S => ν B)
-    (hτ.map_restrict_setOf_eq_of_le hX hπ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hs)))
-  simp only [Measure.map_apply (hX.adapted.measurable) hB,
-    Measure.restrict_apply (hX.adapted.measurable hB), smul_apply, smul_eq_mul] at h
-  rwa [inter_comm]
+  exact Finset.sum_congr rfl fun s hs =>
+    (Measure.map_restrict_eq_smul_iff hX.adapted.measurable.aemeasurable).1
+      (hτ.map_restrict_setOf_eq_of_le hX hπ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hs))) B hB
 
 /-- The measure form of
 `TauCeti.Probability.IsStrongStationaryTime.measure_setOf_le_inter_preimage`: the restricted law
 of `X t` on the event `{τ ≤ t}` is `μ {τ ≤ t} • π`. -/
 theorem map_restrict_setOf_le (hτ : IsStrongStationaryTime ℱ X π τ μ)
     (hX : IsMarkovChain ℱ X κ μ) (hπ : κ.Invariant π) (t : ℕ) :
-    (μ.restrict {ω | τ ω ≤ t}).map (X t) = μ {ω | τ ω ≤ t} • π := by
-  ext B hB
-  rw [Measure.map_apply hX.adapted.measurable hB,
-    Measure.restrict_apply (hX.adapted.measurable hB), inter_comm,
-    hτ.measure_setOf_le_inter_preimage hX hπ t hB, smul_apply, smul_eq_mul]
+    (μ.restrict {ω | τ ω ≤ t}).map (X t) = μ {ω | τ ω ≤ t} • π :=
+  (Measure.map_restrict_eq_smul_iff hX.adapted.measurable.aemeasurable).2 fun _ hB =>
+    hτ.measure_setOf_le_inter_preimage hX hπ t hB
 
 variable {x : S}
 
@@ -169,10 +164,7 @@ theorem smul_le_pow_apply (hτ : IsStrongStationaryTime ℱ X π τ μ) (hX : Is
     μ {ω | τ ω ≤ t} • π ≤ (κ ^ t) x := by
   -- The state at time `t` has law `κ ^ t` started at `x`.
   have hlaw : μ.map (X t) = (κ ^ t) x := by
-    have h := hX.map_restrict_add 0 t MeasurableSet.univ
-    rw [Measure.restrict_univ, Nat.zero_add, Measure.map_congr h0, Measure.map_const,
-      measure_univ, one_smul] at h
-    rw [h]
+    rw [hX.map_eq_comp t, Measure.map_congr h0, Measure.map_const, measure_univ, one_smul]
     exact Measure.dirac_bind (Kernel.measurable _) x
   rw [← hτ.map_restrict_setOf_le hX hπ t, ← hlaw]
   exact Measure.map_mono Measure.restrict_le_self hX.adapted.measurable
@@ -201,8 +193,9 @@ theorem sepDist_le (hτ : IsStrongStationaryTime ℱ X π τ μ) (hX : IsMarkovC
   exact ENNReal.toReal_mono (measure_ne_top _ _) (hτ.smul_le_pow_apply hX h0 hπ t {y})
 
 /-- **Proposition 6.11 of Levin–Peres.** For a chain started at `x`, a strong stationary time for
-a stationary probability measure `π` bounds the distance to stationarity by its tail:
-`‖κ^t(x, ·) − π‖ ≤ μ {τ > t}`. -/
+a stationary probability measure `π` bounds half the total variation distance to `π` by its tail:
+`tvDist (κ^t x) π / 2 ≤ μ {τ > t}`. Since `MeasureTheory.tvDist` takes values in `[0, 2]` on
+probability measures, the left side is the total variation distance of Levin–Peres. -/
 theorem tvDist_pow_apply_div_two_le (hτ : IsStrongStationaryTime ℱ X π τ μ)
     (hX : IsMarkovChain ℱ X κ μ) [IsProbabilityMeasure μ] [IsProbabilityMeasure π]
     (h0 : ∀ᵐ ω ∂μ, X 0 ω = x) (hπ : κ.Invariant π) (t : ℕ) :
@@ -218,9 +211,9 @@ its state at time `1` is drawn from `π` independently of the past. -/
 theorem IsMarkovChain.isStrongStationaryTime_one [IsProbabilityMeasure π]
     (hX : IsMarkovChain ℱ X (Kernel.const S π) μ) :
     IsStrongStationaryTime ℱ X π (fun _ => 1) μ := by
-  have h := hX.map_restrict_add 0 1 MeasurableSet.univ
-  rw [Measure.restrict_univ, Nat.zero_add, pow_one, Measure.const_comp,
-    Measure.map_apply hX.adapted.measurable MeasurableSet.univ, preimage_univ] at h
+  have h := hX.map_eq_comp 1
+  rw [pow_one, Measure.const_comp, Measure.map_apply hX.adapted.measurable MeasurableSet.univ,
+    preimage_univ] at h
   simpa using (isStrongStationaryTime_const_iff 1 hX.adapted.measurable).2 h
 
 end TauCeti.Probability
