@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
 import TauCeti.Data.Fin.Cast
 
@@ -31,26 +32,26 @@ commutative ring `R`.
 
 * `TauCeti.DualWeylModule.leadingWedgeMatrix R q M μ`: the indicator matrix sending each basis
   tensor `T₀` of `μ.dropRows q` to `ColumnStrictFilling.leadingWedge q T₀`.
-* `TauCeti.DualWeylModule.leadingWedgePi` and `TauCeti.DualWeylModule.leadingWedgeMatrixPi`:
-  the corresponding lift and indicator matrix for a finite family of places `τ : Φ` with
-  independent row cutoffs `q τ`.
+* `TauCeti.DualWeylModule.leadingWedgePi`: the corresponding lift on tuples of fillings for a
+  finite family of places `τ : Φ` with independent row cutoffs `q τ`.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_leadingWedge` and
-  `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_of_notMem_range`: action of
-  `leadingWedgeMatrix` on vectors.
+* `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_leadingWedge`,
+  `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_of_notMem_range`, and
+  `TauCeti.DualWeylModule.kroneckerPi_leadingWedgeMatrix_apply`: action of `leadingWedgeMatrix` on
+  vectors and indicator entries of its Kronecker product `Matrix.kroneckerPi`.
 * `TauCeti.DualWeylModule.eval_bideterminant_fromBlocksOne_leadingWedge` and
   `TauCeti.DualWeylModule.eval_bideterminant_fromBlocksOne_eq_zero`: evaluation of column-strict
   bideterminants at `Matrix.fromBlocksOne q y`.
 * `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector` and
-  `TauCeti.DualWeylModule.leadingWedgeMatrixPi_mulVec_tensorEmbedding_evalVector`: evaluation
-  compatibility for one place and for a finite family of places with independent cutoffs `q τ`,
-  over every commutative ring `R`.
+  `TauCeti.DualWeylModule.kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector`:
+  evaluation compatibility for one place and for a finite family of places with independent cutoffs
+  `q τ`, over every commutative ring `R`.
 * `TauCeti.DualWeylModule.exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix` and
-  `TauCeti.DualWeylModule.exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrixPi`: tensor-image
-  preservation for one place and for a finite family of places with independent cutoffs `q τ`,
-  over every commutative ring `R`.
+  `TauCeti.DualWeylModule.exists_kroneckerPi_tensorEmbedding_mulVec_eq`: tensor-image preservation
+  for one place and for a finite family of places with independent cutoffs `q τ`, over every
+  commutative ring `R`.
 
 ## Provenance
 
@@ -343,123 +344,59 @@ def leadingWedgePi (q : Φ → ℕ)
     ∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ) :=
   fun τ ↦ leadingWedge (q τ) (T₀ τ)
 
-/-- The indicator matrix on tuples of column-strict fillings sending each tuple `T₀` to
-`leadingWedgePi q T₀`, factoring entrywise over `τ : Φ` as the product of `leadingWedgeMatrix`. -/
-def leadingWedgeMatrixPi (R : Type*) [Zero R] [One R] (q M : Φ → ℕ) (μ : Φ → YoungDiagram)
-    [DecidableEq (∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))] :
-    Matrix (∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))
-      (∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ))) R :=
-  Matrix.of fun S T₀ ↦ if S = leadingWedgePi q T₀ then 1 else 0
-
-@[simp]
-theorem leadingWedgeMatrixPi_apply {R : Type*} [Zero R] [One R]
-    [DecidableEq (∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))]
-    (S : ∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))
-    (T₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ))) :
-    leadingWedgeMatrixPi R q M μ S T₀ = if S = leadingWedgePi q T₀ then 1 else 0 :=
-  (rfl)
-
-/-- Entrywise factorization of `leadingWedgeMatrixPi` as a product of one-place
-`leadingWedgeMatrix` factors over `τ : Φ`. -/
-theorem leadingWedgeMatrixPi_eq_prod [Fintype Φ] {R : Type*} [CommSemiring R]
+/-- The Kronecker product of one-place `leadingWedgeMatrix` matrices is the indicator matrix of
+`leadingWedgePi q`. -/
+theorem kroneckerPi_leadingWedgeMatrix_apply [Fintype Φ] {R : Type*} [CommSemiring R]
     [DecidableEq (∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))]
     [∀ τ, DecidableEq (ColumnStrictFilling (q τ + M τ) (μ τ))]
     (S : ∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))
     (T₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ))) :
-    leadingWedgeMatrixPi R q M μ S T₀ =
-      ∏ τ, leadingWedgeMatrix R (q τ) (M τ) (μ τ) (S τ) (T₀ τ) := by
+    kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) S T₀ =
+      if S = leadingWedgePi q T₀ then 1 else 0 := by
+  rw [kroneckerPi_apply]
   by_cases h : S = leadingWedgePi q T₀
   · subst h
-    simp [leadingWedgeMatrixPi_apply, leadingWedgePi]
-  · simp only [leadingWedgeMatrixPi_apply, h, ↓reduceIte]
+    simp [leadingWedgePi]
+  · simp only [h, ↓reduceIte]
     have hex : ∃ τ, S τ ≠ leadingWedge (q τ) (T₀ τ) := by
       by_contra hall
       push Not at hall
       exact h (funext hall)
     rcases hex with ⟨τ, hτ⟩
-    exact (Finset.prod_eq_zero (Finset.mem_univ τ) (by simp [leadingWedgeMatrix_apply, hτ])).symm
+    exact Finset.prod_eq_zero (Finset.mem_univ τ) (by simp [leadingWedgeMatrix_apply, hτ])
 
-private theorem mul_prod_apply [Fintype Φ] {R : Type*} [CommSemiring R] [DecidableEq Φ]
-    {α β γ : Φ → Type*} [∀ τ, Fintype (β τ)]
-    (A : ∀ τ, Matrix (α τ) (β τ) R) (B : ∀ τ, Matrix (β τ) (γ τ) R)
-    (i : ∀ τ, α τ) (k : ∀ τ, γ τ) :
-    ((Matrix.of fun (i : ∀ τ, α τ) (j : ∀ τ, β τ) ↦ ∏ τ, A τ (i τ) (j τ)) *
-      (Matrix.of fun (j : ∀ τ, β τ) (k : ∀ τ, γ τ) ↦ ∏ τ, B τ (j τ) (k τ))) i k =
-      ∏ τ, (A τ * B τ) (i τ) (k τ) := by
-  calc
-    ((Matrix.of fun (i : ∀ τ, α τ) (j : ∀ τ, β τ) ↦ ∏ τ, A τ (i τ) (j τ)) *
-      (Matrix.of fun (j : ∀ τ, β τ) (k : ∀ τ, γ τ) ↦ ∏ τ, B τ (j τ) (k τ))) i k
-      = ∑ j : ∀ τ, β τ, (∏ τ, A τ (i τ) (j τ)) * (∏ τ, B τ (j τ) (k τ)) := rfl
-    _ = ∑ j : ∀ τ, β τ, ∏ τ, A τ (i τ) (j τ) * B τ (j τ) (k τ) := by
-        simp_rw [Finset.prod_mul_distrib]
-    _ = ∏ τ, (A τ * B τ) (i τ) (k τ) :=
-        (Fintype.prod_sum fun τ b ↦ A τ (i τ) b * B τ b (k τ)).symm
-
-private theorem mulVec_prod_apply [Fintype Φ] {R : Type*} [CommSemiring R] [DecidableEq Φ]
-    {α β : Φ → Type*} [∀ τ, Fintype (β τ)]
-    (A : ∀ τ, Matrix (α τ) (β τ) R) (v : ∀ τ, β τ → R) (i : ∀ τ, α τ) :
-    ((Matrix.of fun (i : ∀ τ, α τ) (j : ∀ τ, β τ) ↦ ∏ τ, A τ (i τ) (j τ)) *ᵥ
-        (fun j ↦ ∏ τ, v τ (j τ))) i =
-      ∏ τ, (A τ *ᵥ v τ) (i τ) := by
-  calc
-    ((Matrix.of fun (i : ∀ τ, α τ) (j : ∀ τ, β τ) ↦ ∏ τ, A τ (i τ) (j τ)) *ᵥ
-        (fun j ↦ ∏ τ, v τ (j τ))) i
-      = ∑ j : ∀ τ, β τ, (∏ τ, A τ (i τ) (j τ)) * (∏ τ, v τ (j τ)) := rfl
-    _ = ∑ j : ∀ τ, β τ, ∏ τ, A τ (i τ) (j τ) * v τ (j τ) := by
-        simp_rw [Finset.prod_mul_distrib]
-    _ = ∏ τ, (A τ *ᵥ v τ) (i τ) :=
-        (Fintype.prod_sum fun τ b ↦ A τ (i τ) b * v τ b).symm
-
-/-- **Multi-place evaluation compatibility of `leadingWedgeMatrixPi`:** for a finite family of
-places `τ : Φ` with independent row cutoffs `q τ` and matrices `y τ`, `leadingWedgeMatrixPi`
-intertwines the product tensor-embedding evaluation vectors of `y` and
+/-- **Multi-place evaluation compatibility:** for a finite family of places `τ : Φ` with
+independent row cutoffs `q τ` and matrices `y τ`, `kroneckerPi` of `leadingWedgeMatrix` intertwines
+the product tensor-embedding evaluation vectors of `y` and
 `fun τ ↦ Matrix.fromBlocksOne (q τ) (y τ)` over every commutative ring `R`. -/
-theorem leadingWedgeMatrixPi_mulVec_tensorEmbedding_evalVector [Fintype Φ] {R : Type*} [CommRing R]
-    [DecidableEq Φ] [DecidableEq (∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))]
+theorem kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector [Fintype Φ]
+    [DecidableEq Φ] {R : Type*} [CommRing R]
+    [∀ τ, DecidableEq (ColumnStrictFilling (q τ + M τ) (μ τ))]
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ q τ + n τ)
     (y : ∀ τ, Matrix (Fin (M τ)) (Fin (n τ)) R) :
-    leadingWedgeMatrixPi R q M μ *ᵥ
-        ((Matrix.of fun (S₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ)))
-            (U₀ : ∀ τ, BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) ↦
-            ∏ τ, tensorEmbedding R (M τ) ((μ τ).dropRows (q τ)) (S₀ τ) (U₀ τ)) *ᵥ
-          (fun U₀ ↦ ∏ τ, evalVector ((μ τ).dropRows (q τ))
-            (YoungDiagram.colLen_dropRows_le (hμ τ)) (y τ) (U₀ τ))) =
-      (Matrix.of fun (S : ∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))
-          (U : ∀ τ, BoundedSSYT (q τ + M τ) (μ τ)) ↦
-          ∏ τ, tensorEmbedding R (q τ + M τ) (μ τ) (S τ) (U τ)) *ᵥ
-        (fun U ↦ ∏ τ, evalVector (μ τ) (hμ τ) (fromBlocksOne (q τ) (y τ)) (U τ)) := by
-  classical
-  have hΛ : leadingWedgeMatrixPi R q M μ =
-      Matrix.of fun S T₀ ↦ ∏ τ, leadingWedgeMatrix R (q τ) (M τ) (μ τ) (S τ) (T₀ τ) := by
-    ext S T₀; exact leadingWedgeMatrixPi_eq_prod S T₀
-  ext S
-  rw [hΛ, mulVec_prod_apply]
-  have hL : (Matrix.of fun (S₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ)))
-        (U₀ : ∀ τ, BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) ↦
-        ∏ τ, tensorEmbedding R (M τ) ((μ τ).dropRows (q τ)) (S₀ τ) (U₀ τ)) *ᵥ
-      (fun U₀ ↦ ∏ τ, evalVector ((μ τ).dropRows (q τ))
-        (YoungDiagram.colLen_dropRows_le (hμ τ)) (y τ) (U₀ τ)) =
-      fun S₀ ↦ ∏ τ, (tensorEmbedding R (M τ) ((μ τ).dropRows (q τ)) *ᵥ
-        evalVector ((μ τ).dropRows (q τ)) (YoungDiagram.colLen_dropRows_le (hμ τ)) (y τ)) (S₀ τ) :=
-    funext fun S₀ ↦ mulVec_prod_apply _ _ S₀
-  rw [hL, mulVec_prod_apply]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  exact congrFun (leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector (hμ τ) (y τ)) (S τ)
+    kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) *ᵥ
+        (kroneckerPi (fun τ ↦ tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))) *ᵥ
+          fun U₀ ↦ ∏ τ, evalVector ((μ τ).dropRows (q τ))
+            (YoungDiagram.colLen_dropRows_le (hμ τ)) (y τ) (U₀ τ)) =
+      kroneckerPi (fun τ ↦ tensorEmbedding R (q τ + M τ) (μ τ)) *ᵥ
+        fun U ↦ ∏ τ, evalVector (μ τ) (hμ τ) (fromBlocksOne (q τ) (y τ)) (U τ) := by
+  rw [kroneckerPi_mulVec_prod, kroneckerPi_mulVec_prod, kroneckerPi_mulVec_prod]
+  funext S
+  exact Finset.prod_congr rfl fun τ _ ↦
+    congrFun (leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector (hμ τ) (y τ)) (S τ)
 
 /-- **Multi-place tensor-image preservation:** for a finite family of places `τ : Φ` with
-independent row cutoffs `q τ`, `leadingWedgeMatrixPi` maps the image of the product tensor
-embedding of `fun τ ↦ (μ τ).dropRows (q τ)` into that of `μ` over every commutative ring `R`. -/
-theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrixPi [Fintype Φ] {R : Type*} [CommRing R]
-    [DecidableEq Φ] [DecidableEq (∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))]
+independent row cutoffs `q τ`, `kroneckerPi` of `leadingWedgeMatrix` maps the image of the product
+tensor embedding of `fun τ ↦ (μ τ).dropRows (q τ)` into that of `μ` over every commutative ring
+`R`. -/
+theorem exists_kroneckerPi_tensorEmbedding_mulVec_eq [Fintype Φ] [DecidableEq Φ]
+    {R : Type*} [CommRing R]
+    [∀ τ, DecidableEq (ColumnStrictFilling (q τ + M τ) (μ τ))]
     (ζ : (∀ τ, BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) → R) :
     ∃ η : (∀ τ, BoundedSSYT (q τ + M τ) (μ τ)) → R,
-      (Matrix.of fun (S : ∀ τ, ColumnStrictFilling (q τ + M τ) (μ τ))
-          (U : ∀ τ, BoundedSSYT (q τ + M τ) (μ τ)) ↦
-          ∏ τ, tensorEmbedding R (q τ + M τ) (μ τ) (S τ) (U τ)) *ᵥ η =
-        leadingWedgeMatrixPi R q M μ *ᵥ
-          ((Matrix.of fun (S₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ)))
-              (U₀ : ∀ τ, BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) ↦
-              ∏ τ, tensorEmbedding R (M τ) ((μ τ).dropRows (q τ)) (S₀ τ) (U₀ τ)) *ᵥ ζ) := by
+      kroneckerPi (fun τ ↦ tensorEmbedding R (q τ + M τ) (μ τ)) *ᵥ η =
+        kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) *ᵥ
+          (kroneckerPi (fun τ ↦ tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))) *ᵥ ζ) := by
   classical
   let A : ∀ τ, Matrix (BoundedSSYT (q τ + M τ) (μ τ))
       (BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) R := fun τ U U₀ ↦
@@ -481,16 +418,9 @@ theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrixPi [Fintype Φ] {R : 
     exact congrFun
       (exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix (R := R) (q := q τ) (M := M τ)
         (μ := μ τ) (Pi.single U₀ 1)).choose_spec S
-  refine ⟨(Matrix.of fun (U : ∀ τ, BoundedSSYT (q τ + M τ) (μ τ))
-      (U₀ : ∀ τ, BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) ↦ ∏ τ, A τ (U τ) (U₀ τ)) *ᵥ ζ, ?_⟩
-  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
-  congr 1
-  have hΛ : leadingWedgeMatrixPi R q M μ =
-      Matrix.of fun S T₀ ↦ ∏ τ, leadingWedgeMatrix R (q τ) (M τ) (μ τ) (S τ) (T₀ τ) := by
-    ext S T₀; exact leadingWedgeMatrixPi_eq_prod S T₀
-  ext S U₀
-  rw [hΛ, mul_prod_apply, mul_prod_apply]
-  exact Finset.prod_congr rfl fun τ _ ↦ congrFun (congrFun (hA τ) (S τ)) (U₀ τ)
+  refine ⟨kroneckerPi A *ᵥ ζ, ?_⟩
+  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← kroneckerPi_mul, ← kroneckerPi_mul,
+    congrArg kroneckerPi (funext hA)]
 
 end MultiPlace
 
