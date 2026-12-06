@@ -146,24 +146,3 @@ theorem sq_sub_inner_sq_smul_add_smul (a b c d : ℝ) (q p : V) :
 end Seminormed
 
 end TauCeti
-
-namespace InnerProductSpace
-
-variable {𝕜 H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-
-/-- **Robertson–Schrödinger uncertainty.** For any two vectors `x`, `y` in a real or complex
-inner-product space, `(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² ≤ ‖x‖² ‖y‖²`. -/
-theorem sq_re_inner_add_sq_im_inner_le (x y : H) :
-    RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
-  rw [sq, sq, ← RCLike.norm_sq_eq_def, ← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm x y) 2
-
-/-- Saturation of the Robertson–Schrödinger inequality:
-`(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² = ‖x‖² ‖y‖²` iff `‖⟪x, y⟫_𝕜‖ = ‖x‖ * ‖y‖`. -/
-theorem sq_re_inner_add_sq_im_inner_eq_iff (x y : H) :
-    RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 = ‖x‖ ^ 2 * ‖y‖ ^ 2 ↔
-      ‖⟪x, y⟫_𝕜‖ = ‖x‖ * ‖y‖ := by
-  rw [sq (RCLike.re _), sq (RCLike.im _), ← RCLike.norm_sq_eq_def, ← mul_pow,
-    sq_eq_sq₀ (norm_nonneg _) (by positivity)]
-
-end InnerProductSpace
