@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.SimpleGraph.Reconstruction.Basic
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Regular graphs are reconstructible
@@ -19,7 +20,7 @@ degree `r - 1` when it is adjacent to `v` in `G` and degree `r` otherwise
 (`SimpleGraph.degree_induce_compl_singleton`), and likewise in `H − v`. Isomorphisms preserve
 degrees, so for `r ≥ 1` the vertex `x` is adjacent to `v` in `G` exactly when `ψ x` is adjacent
 to `v` in `H`; for `r = 0` neither graph has an edge at `v`. Hence `ψ` extends, by fixing `v`, to
-an isomorphism `G ≃g H` (`SimpleGraph.nonempty_iso_of_iso_induce_compl_singleton`).
+an isomorphism `G ≃g H` (`SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton`).
 
 The bound on the number of vertices cannot be dropped: `K₂` is `1`-regular, and it is hypomorphic
 to the edgeless graph on two vertices without being isomorphic to it
@@ -54,7 +55,7 @@ theorem isReconstructible_of_isRegularOfDegree (G : SimpleGraph V) [DecidableRel
     (hGH.degree_eq (Nat.card_eq_fintype_card (α := V) ▸ hV) w).symm.trans (hG.degree_eq w)
   obtain ⟨v⟩ : Nonempty V := Fintype.card_pos_iff.1 (by omega)
   obtain ⟨ψ⟩ := isHypomorphic_iff.mp hGH v
-  refine nonempty_iso_of_iso_induce_compl_singleton ψ fun x => ?_
+  refine ψ.nonempty_iso_of_iso_induce_compl_singleton fun x => ?_
   -- Compare the degrees of `x` in `G − v` and of `ψ x` in `H − v`.
   have hdeg := ψ.degree_eq x
   rw [degree_induce_compl_singleton, degree_induce_compl_singleton, hG.degree_eq, hH] at hdeg
