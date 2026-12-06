@@ -72,7 +72,7 @@ theorem exists_ghostComponent_eq_iff (σ : R →+* R) (hσ : ∀ a, (p : R) ∣ 
     have h₁ := hx ⟨k + 1, hk⟩
     have h₀ := hx ⟨k, by omega⟩
     rw [ghostComponent_wittVector_truncate] at h₁ h₀
-    rwa [WittVector.ghostMap_apply, WittVector.ghostMap_apply, h₁, h₀] at h
+    simpa only [WittVector.ghostMap_apply, h₁, h₀] using h
   · intro hy
     -- Past `n - 1`, continue `y` by iterating `σ`; the extension satisfies every congruence.
     let z : ℕ → R := fun k ↦ if k < n then y k else σ^[k + 1 - n] (y (n - 1))
@@ -141,12 +141,11 @@ theorem natCast_dvd_iff_dvd_ghostComponent (hp : (p : R) ∈ R⁰) (σ : R →+*
   refine ⟨dvd_ghostComponent_of_natCast_dvd σ hσ, fun ⟨h₀, h⟩ ↦ ?_⟩
   choose y hy using fun k ↦ natCast_dvd_of_pow_dvd_sub_map (p := p) σ
     (w := fun k ↦ ghostComponent k x) h₀ (fun j _ ↦ h j) k le_rfl
-  obtain ⟨z, hz⟩ := (TauCeti.WittVector.mem_range_ghostMap_iff σ hσ y).2 fun k ↦ by
-    have hk := h k
-    rwa [hy, hy, map_mul, map_natCast, ← mul_sub, pow_succ',
-      dvd_cancel_left_mem_nonZeroDivisors hp] at hk
+  obtain ⟨z, rfl⟩ := (TauCeti.WittVector.mem_range_ghostMap_iff σ hσ y).2 fun k ↦ by
+    simpa only [hy, map_mul, map_natCast, ← mul_sub, pow_succ',
+      dvd_cancel_left_mem_nonZeroDivisors hp] using h k
   refine ⟨z, TauCeti.WittVector.ghostMap_injective hp (funext fun k ↦ ?_)⟩
-  rw [map_mul, map_natCast, Pi.mul_apply, hz, ghostMap_apply, hy, Pi.natCast_apply]
+  simp [ghostMap_apply, hy]
 
 /-- **The ghost components of a multiple of `p` in `W_(n+1)(R)`.** Let `σ` be a ring endomorphism of
 `R` lifting the `p`-th power map modulo `p`. If the truncation of a Witt vector `x` to length
@@ -185,9 +184,8 @@ theorem natCast_dvd_truncate_iff_dvd_ghostComponent (hp : (p : R) ∈ R⁰) (σ 
     (fun hk ↦ (hdvd k hk).imp fun c hc _ ↦ hc) fun hk ↦ ⟨0, fun h ↦ absurd h hk⟩
   obtain ⟨z, hz⟩ := (TruncatedWittVector.exists_ghostComponent_eq_iff σ hσ (n := n + 1) y).2
     fun k hk ↦ by
-      have hk' := h k (by omega)
-      rwa [hy (k + 1) (by omega), hy k (by omega), map_mul, map_natCast, ← mul_sub,
-        pow_succ', dvd_cancel_left_mem_nonZeroDivisors hp] at hk'
+      simpa only [hy (k + 1) (by omega), hy k (by omega), map_mul, map_natCast, ← mul_sub,
+        pow_succ', dvd_cancel_left_mem_nonZeroDivisors hp] using h k (by omega)
   refine ⟨z, TruncatedWittVector.ghostComponents_injective hp (funext fun i ↦ ?_)⟩
   simp only [map_mul, map_natCast, TruncatedWittVector.ghostComponent_wittVector_truncate, hz,
     hy _ (Nat.le_of_lt_succ i.isLt)]

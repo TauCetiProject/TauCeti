@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
 import TauCeti.RingTheory.WittVector.Dwork
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Ramified.PTypical
 import TauCeti.RingTheory.WittVector.Units
 
@@ -28,7 +29,8 @@ ghost components of `V(1) - [-p]` are `p` and then `p + p ^ (p ^ k)` for `k ≥ 
 ghost-component criterion `WittVector.natCast_dvd_iff_dvd_ghostComponent` for divisibility by `p`,
 with `σ` the identity of `ℤ`, because `k + 2 ≤ p ^ k` for `k ≥ 1` once `p ≥ 3`. The third
 congruence holds over every ring directly: `[a + b] - [a] - [b]` has zeroth Witt coordinate zero, so
-it is a Verschiebung `V(c)`, and `V(c) ^ 2 = p V(c ^ 2)` by the projection formula.
+it is a Verschiebung `V(c)`, and `V(c) ^ 2 = p V(c ^ 2)` by
+`WittVector.verschiebung_mul_verschiebung`.
 
 The odd-prime statements fail for `p = 2`: over `ℤ`, the same criterion shows that `[-1] + 1` is not
 divisible by `2` in `W_2(ℤ)` and that `V(1) - [-2]` is not divisible by `2` in `W_3(ℤ)`.
@@ -92,28 +94,22 @@ theorem natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast (hp₂ : p ≠ 
   have hσ (a : ℤ) : (p : ℤ) ∣ RingHom.id ℤ a - a ^ p :=
     dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub hp.out a)
   -- The ghost components of `V(1) - [-p]` over `ℤ`.
+  have hw₀ : ghostComponent 0 (verschiebung 1 - teichmuller p (-(p : ℤ))) = (p : ℤ) := by
+    simp [ghostComponent_zero_verschiebung]
   have hw (k : ℕ) : ghostComponent (k + 1) (verschiebung 1 - teichmuller p (-(p : ℤ))) =
       p - (-(p : ℤ)) ^ p ^ (k + 1) := by
-    rw [map_sub, ghostComponent_verschiebung, map_one, mul_one, ghostComponent_teichmuller]
+    simp only [map_sub, ghostComponent_verschiebung, map_one, mul_one, ghostComponent_teichmuller]
   have h : (p : 𝕎 ℤ) ∣ verschiebung 1 - teichmuller p (-(p : ℤ)) := by
     refine (natCast_dvd_iff_dvd_ghostComponent
       (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hp.out.ne_zero)) (RingHom.id ℤ) hσ _).2
-      ⟨by simp [ghostComponent_zero_verschiebung], fun k ↦ ?_⟩
+      ⟨by rw [hw₀], fun k ↦ ?_⟩
     rcases k with _ | k
-    · rw [hw, map_sub, ghostComponent_zero_verschiebung, ghostComponent_teichmuller,
-        RingHom.id_apply, show p - (-(p : ℤ)) ^ p ^ (0 + 1) - (0 - (-(p : ℤ)) ^ p ^ 0) =
-          -(-(p : ℤ)) ^ p ^ 1 by ring, dvd_neg]
+    · simp only [hw, hw₀, RingHom.id_apply, sub_sub_cancel_left, dvd_neg]
       exact (pow_dvd_pow _ (by omega)).trans (natCast_pow_dvd_neg_natCast_pow hp₃ 0)
-    · rw [hw, hw, RingHom.id_apply, sub_sub_sub_cancel_left]
+    · simp only [hw, RingHom.id_apply, sub_sub_sub_cancel_left]
       exact dvd_sub (natCast_pow_dvd_neg_natCast_pow hp₃ k)
         ((pow_dvd_pow _ (by omega)).trans (natCast_pow_dvd_neg_natCast_pow hp₃ (k + 1)))
   simpa using map_dvd (map (Int.castRingHom R)) h
-
-/-- The product of two Verschiebungen is `p` times a Verschiebung: `V(x) V(y) = p V(x y)`. -/
-private theorem verschiebung_mul_verschiebung (x y : 𝕎 R) :
-    verschiebung x * verschiebung y = p * verschiebung (x * y) := by
-  rw [← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc, ← nsmul_eq_mul',
-    map_nsmul, nsmul_eq_mul]
 
 /-- **`[a + b] ^ p ≡ [a] ^ p + [b] ^ p` modulo `p`.** For every prime `p` and every commutative
 ring `R`, the `p`-th powers of Teichmüller representatives are additive modulo `p W(R)`. -/
@@ -124,18 +120,19 @@ theorem natCast_dvd_teichmuller_add_pow_sub (a b : R) :
       teichmuller p a + teichmuller p b + verschiebung c := by
     have h := eq_teichmuller_add_verschiebung_shift
       (teichmuller p (a + b) - teichmuller p a - teichmuller p b)
-    rw [sub_coeff_zero, sub_coeff_zero, teichmuller_coeff_zero, teichmuller_coeff_zero,
-      teichmuller_coeff_zero, add_sub_cancel_left, sub_self, teichmuller_zero, zero_add] at h
+    simp only [sub_coeff_zero, teichmuller_coeff_zero, add_sub_cancel_left, sub_self,
+      teichmuller_zero, zero_add] at h
     exact ⟨_, by rw [← h]; ring⟩
-  have hV : (p : 𝕎 R) ∣ verschiebung c ^ p :=
+  -- `p` divides `V(c) ^ p`, because `V(c) ^ 2 = p V(c ^ 2)`.
+  obtain ⟨t, ht⟩ : (p : 𝕎 R) ∣ verschiebung c ^ p :=
     (Dvd.intro _ (by rw [sq, verschiebung_mul_verschiebung])).trans (pow_dvd_pow _ hp.out.two_le)
+  -- Expand `([a] + [b] + V(c)) ^ p` and `([a] + [b]) ^ p` modulo `p`.
   obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out (teichmuller p a + teichmuller p b)
     (verschiebung c)
   obtain ⟨s, hs⟩ := exists_add_pow_prime_eq hp.out (teichmuller p a) (teichmuller p b)
-  rw [hc, hr, hs, show ∀ x y z w u : 𝕎 R, x + y + z + w + u - (x + y) = z + w + u by
-    intros; ring]
-  exact (((dvd_mul_right _ _).mul_right _).mul_right _).add hV |>.add
-    (((dvd_mul_right _ _).mul_right _).mul_right _)
+  rw [hc]
+  exact ⟨teichmuller p a * teichmuller p b * s + t +
+    (teichmuller p a + teichmuller p b) * verschiebung c * r, by linear_combination hr + hs + ht⟩
 
 end WittVector
 
@@ -152,20 +149,15 @@ commutative ring `R`. -/
 theorem natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast (hp₂ : p ≠ 2) :
     (p : TruncatedWittVector p (n + 1) R) ∣
       verschiebung n 1 - teichmuller p (n + 1) (-(p : R)) := by
-  have h := map_dvd (WittVector.truncate (n + 1))
+  simpa [← verschiebung_wittVector_truncate] using map_dvd (WittVector.truncate (n + 1))
     (WittVector.natCast_dvd_verschiebung_one_sub_teichmuller_neg_natCast (R := R) hp₂)
-  rwa [map_natCast, map_sub, wittVector_truncate_teichmuller, ← verschiebung_wittVector_truncate,
-    map_one] at h
 
 /-- **`[a + b] ^ p ≡ [a] ^ p + [b] ^ p` modulo `p`** in Witt vectors of length `n`, for every prime
 `p` and every commutative ring `R`. -/
 theorem natCast_dvd_teichmuller_add_pow_sub (a b : R) :
     (p : TruncatedWittVector p n R) ∣
       teichmuller p n (a + b) ^ p - (teichmuller p n a ^ p + teichmuller p n b ^ p) := by
-  have h := map_dvd (WittVector.truncate n)
+  simpa using map_dvd (WittVector.truncate n)
     (WittVector.natCast_dvd_teichmuller_add_pow_sub (p := p) a b)
-  rwa [map_natCast, map_sub, map_add (WittVector.truncate n), map_pow, map_pow, map_pow,
-    wittVector_truncate_teichmuller, wittVector_truncate_teichmuller,
-    wittVector_truncate_teichmuller] at h
 
 end TruncatedWittVector
