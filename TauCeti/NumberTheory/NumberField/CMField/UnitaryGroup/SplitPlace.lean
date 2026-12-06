@@ -50,8 +50,7 @@ Hecke eigenforms on unitary groups are read at split places.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_comp_ofSplitPlace`: `proj E ι w` retracts `ι_w`.
-* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace`,
-  `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`, and
+* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`, and
   `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn_setOf_liesOver`: the image of
   `ι_w` is `supportedOn E ι {w, conj w}` (and similarly for the unique place above `w`).
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn`,
@@ -200,27 +199,21 @@ theorem continuous_ofSplitPlace : Continuous (ofSplitPlace E ι w hw) := by
   exact continuous_induced_rng.2 <|
     (continuous_congr (coe_ofSplitPlace hw)).2 (hy.mul hy.star.inv)
 
-/-- **The image of `ι_w`** is the set of elements of `G_f` supported on `{w, conj w}`: those whose
-component at every place other than `w` and `conj w` is `1`. -/
-theorem range_ofSplitPlace :
-    Set.range (ofSplitPlace E ι w hw) =
-      {g | ∀ u, u ≠ w → u ≠ w.conjPlace → proj E ι u g = 1} := by
+/-- **The image of `ι_w`** is `supportedOn E ι {w, w.conjPlace}`: the subgroup of elements of `G_f`
+whose component at every place other than `w` and `conj w` is `1`. -/
+theorem range_ofSplitPlace_eq_supportedOn :
+    (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
   ext x
+  rw [MonoidHom.mem_range, mem_supportedOn_iff]
   refine ⟨?_, fun hx ↦ ⟨proj E ι w x, ext_proj fun u ↦ ?_⟩⟩
-  · rintro ⟨g, rfl⟩ u hu hu'
-    exact proj_ofSplitPlace_of_ne hw hu hu' g
+  · rintro ⟨g, rfl⟩ u hu
+    rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hu
+    exact proj_ofSplitPlace_of_ne hw hu.1 hu.2 g
   rcases eq_or_ne u w with rfl | hu
   · exact proj_ofSplitPlace_self hw _
   rcases eq_or_ne u w.conjPlace with rfl | hu'
   · rw [proj_conjPlace_ofSplitPlace, proj_conjPlace]
-  · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u hu hu']
-
-/-- The subgroup range of `ofSplitPlace E ι w hw` is `supportedOn E ι {w, w.conjPlace}`. -/
-theorem range_ofSplitPlace_eq_supportedOn :
-    (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
-  ext g
-  rw [MonoidHom.mem_range, ← Set.mem_range, range_ofSplitPlace hw, mem_supportedOn_iff]
-  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, not_or, and_imp]
+  · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u (by simp [hu, hu'])]
 
 /-- When `u` is the unique place of `E'` lying over `w` and `u` is split, the subgroup range of
 `ofSplitPlace E' ι u hu` is `supportedOn` the places of `E'` lying over `w` or `w.conjPlace`. -/

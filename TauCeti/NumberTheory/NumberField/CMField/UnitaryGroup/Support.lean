@@ -54,9 +54,10 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.proj_cut`: the components of a cut.
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
-  `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` and
-  `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_setOf_liesOver` give the kernel
-  of `proj E ι w`; `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+  `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`,
+  `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_setOf_liesOver`: the kernel of
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)` (and similarly at the unique place above `w`).
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite

@@ -49,6 +49,10 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_univ`: the level at all finite places is `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
+* `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`,
+  `TauCeti.finiteAdelicUnitaryGroup.integralOn_setOf_liesOver_eq_comap_proj`: the level at
+  `{w, conj w}` is the preimage of `GL_n(𝒪_w)` under `proj E ι w` (and similarly at the unique
+  place above `w`).
 * `TauCeti.finiteAdelicUnitaryGroup.mk_cosetRep`: `cosetRep q` represents `q`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_of_mem_supportedOn`: two elements of `G_f^A`
   represent the same coset of `K_A` exactly when they differ by an element of `K₀ ∩ G_f^A`.
