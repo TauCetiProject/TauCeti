@@ -51,9 +51,6 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
-* `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: over a local ring `R`,
-  `parahoricSubgroup τ (IsLocalRing.maximalIdeal R)` is the preimage of the block-triangular
-  subgroup of `GL n (IsLocalRing.ResidueField R)`.
 
 ## References
 
