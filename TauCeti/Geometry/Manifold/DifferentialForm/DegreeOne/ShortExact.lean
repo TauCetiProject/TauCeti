@@ -25,7 +25,9 @@ abelian groups
 point (`TauCeti.closedAtForms`) it is Duistermaat's sequence `0 → Λ → Z¹ → Z¹/Λ → 0`, whose
 connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` relates the Lagrangian class of a regular Lagrangian torus
 fibration with classes with coefficients in its period lattice. For all one-forms (`P b = ⊤`) it is
-the sequence `0 → Λ → Ω¹ → Ω¹/Λ → 0` of the smooth sections of `T*B/Λ`.
+the sequence `0 → Λ → Ω¹ → Ω¹/Λ → 0`; when `Λ` is a smooth lattice subbundle of `T*B`, such as the
+period lattice of a regular Lagrangian torus fibration, `Ω¹/Λ` is the sheaf of smooth sections of
+the torus bundle `T*B/Λ`.
 
 * **The reduction maps.** For `Λ ≤ Λ'`, reducing classes modulo `Λ'` is a morphism
   `TauCeti.formModSheafMap J P hΛ : P/Λ ⟶ P/Λ'` of the sheaves `TauCeti.formModSheaf`.
@@ -73,7 +75,7 @@ section General
 
 variable {F : Type v} {H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
   (J : ModelWithCorners ℝ F H) {B : Type u} [TopologicalSpace B] [ChartedSpace H B]
-  [IsManifold J ∞ B] (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1))
+  [IsManifold J 1 B] (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1))
   {Λ Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
 
 /-! ### The reduction maps of sheaves -/
@@ -169,7 +171,7 @@ section Sequence
 
 variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] {H : Type*} [TopologicalSpace H]
   (J : ModelWithCorners ℝ F H) {B : Type u} [TopologicalSpace B] [ChartedSpace H B]
-  [IsManifold J ∞ B] (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1))
+  [IsManifold J 1 B] (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1))
   (Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ))
 
 /-- **The sheaf `Λ` of local one-forms satisfying `P` with values in `Λ`**: the kernel of the

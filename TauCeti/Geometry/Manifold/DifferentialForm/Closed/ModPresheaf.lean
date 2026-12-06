@@ -17,8 +17,9 @@ Let `B` be a manifold modelled on `F` and let `Λ b ≤ T*_b B` be a family of a
 its cotangent spaces, for instance the period lattices of a regular Lagrangian torus fibration
 over `B`. This file specializes the sheaf of local one-forms of a prescribed kind modulo `Λ`
 (`TauCeti.formModPresheaf`) to closed one-forms. The one-forms closed at a point `b`, those whose
-exterior derivative vanishes at `b`, form a subgroup (`TauCeti.closedAtForms J b`), and with this
-condition the sheaf is the sheaf `Z¹/Λ` of closed one-forms modulo `Λ`
+exterior derivative vanishes at `b`, form a subgroup (`TauCeti.closedAtForms J b`, from
+`TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic`), and with this condition the sheaf is
+the sheaf `Z¹/Λ` of closed one-forms modulo `Λ`
 (`TauCeti.closedFormModPresheaf J Λ`, `TauCeti.closedFormModSheaf J Λ`). Over an open set `V`, its
 sections are the families `τ b ∈ T*_b B ⧸ Λ b`, `b ∈ V`, which near every point of `V` are the
 classes of a smooth one-form closed near that point.
@@ -65,7 +66,6 @@ refinements and the independence of the cover are not treated here.
 
 ## Main definitions
 
-* `TauCeti.closedAtForms J b`: the one-forms closed at `b`.
 * `TauCeti.closedFormModSections J Λ V`: the classes modulo `Λ` of local closed one-forms over
   `V`.
 * `TauCeti.closedFormModPresheaf J Λ`, `TauCeti.closedFormModSheaf J Λ`: the sheaf `Z¹/Λ` of
@@ -112,21 +112,6 @@ variable {F : Type v} {H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [To
 
 /-! ### The sheaf of closed one-forms modulo `Λ` -/
 
-/-- **The one-forms closed at `b`**: the smooth one-forms on `B` whose exterior derivative vanishes
-at `b`. A one-form lies in `closedAtForms J y` for every `y` near `b` exactly when it is closed
-near `b`. -/
-def closedAtForms (b : B) : AddSubgroup (SmoothForm J B ℝ 1) where
-  carrier := {α | (mextDerivₗ J 1 α).val b = 0}
-  zero_mem' := by simp [-mextDerivₗ_apply]
-  add_mem' {α α'} hα hα' := by simp_all [-mextDerivₗ_apply]
-  neg_mem' {α} hα := by simp_all [-mextDerivₗ_apply]
-
-variable {J} in
-@[simp]
-theorem mem_closedAtForms {b : B} {α : SmoothForm J B ℝ 1} :
-    α ∈ closedAtForms J b ↔ (mextDerivₗ J 1 α).val b = 0 :=
-  Iff.rfl
-
 variable (Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ))
 
 /-- **Local closed one-forms modulo `Λ` over `V`**: the families of classes `τ b ∈ T*_b B ⧸ Λ b`,
@@ -159,7 +144,8 @@ def primitiveCochain (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val 
     (closedFormModPresheaf J Λ).obj (op (U i ⊓ U j)) :=
   formModPresheaf.mk _ <|
     mk_mem_formModSections J (closedAtForms J) Λ (U i ⊓ U j).isOpen (α j - α i)
-      fun y hy ↦ SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)
+      fun y hy ↦ mem_closedAtForms.2 <|
+        SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)
 
 variable {U α η} (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
 
@@ -217,7 +203,8 @@ theorem exists_d₀₁_eq_primitiveCochain_sub {α' : ι → SmoothForm J B ℝ 
   -- The classes of the closed one-forms `α' i - α i` on the `U i`.
   let b : ∀ i, (closedFormModPresheaf J Λ).obj (op (U i)) := fun i ↦
     formModPresheaf.mk _ <| mk_mem_formModSections J (closedAtForms J) Λ (U i).isOpen (α' i - α i)
-      fun y hy ↦ SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)
+      fun y hy ↦ mem_closedAtForms.2 <|
+        SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)
   refine ⟨b, ?_⟩
   funext i j
   refine formModPresheaf.ext fun y ↦ ?_
@@ -438,7 +425,8 @@ theorem exists_mextDerivₗ_eq_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i
     refine ⟨α (idx b) - γ, (hcγ.and ((U (idx b)).isOpen.mem_nhds (hidx b))).mono
       fun y hy ↦ ?_, ?_⟩
     · rw [hgi hy.2, hy.1, SmoothForm.degreeOneEquiv_sub_apply]
-    · rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b), hγ.self_of_nhds, sub_zero]
+    · rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b), mem_closedAtForms.1 hγ.self_of_nhds,
+        sub_zero]
   choose φ hgφ hdφ using hloc
   -- `g` is smooth, being near every point the section of a smooth one-form.
   let s : ContMDiffSection J (F →L[ℝ] ℝ) ∞ (fun y : B ↦ TangentSpace J y →L[ℝ] ℝ) :=

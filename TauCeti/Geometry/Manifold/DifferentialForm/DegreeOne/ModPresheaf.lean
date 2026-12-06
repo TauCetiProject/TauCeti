@@ -28,8 +28,9 @@ The two instances in view are:
 * `P b` the one-forms closed at `b` (`TauCeti.closedAtForms`), for which `P/Λ` is the sheaf `Z¹/Λ`
   of closed one-forms modulo `Λ` (`TauCeti.closedFormModPresheaf`), the coefficients of
   Duistermaat's Lagrangian class of a regular Lagrangian torus fibration;
-* `P b = ⊤`, for which `P/Λ` is the sheaf `Ω¹/Λ` of all smooth one-forms modulo `Λ`, the sheaf of
-  smooth sections of the torus bundle `T*B/Λ`.
+* `P b = ⊤`, for which `P/Λ` is the sheaf `Ω¹/Λ` of all smooth one-forms modulo `Λ`. When `Λ` is
+  a smooth lattice subbundle of `T*B`, such as the period lattice of a regular Lagrangian torus
+  fibration, this is the sheaf of smooth sections of the torus bundle `T*B/Λ`.
 
 For `Λ ≤ Λ'` pointwise, reduction of classes is a morphism of presheaves `P/Λ → P/Λ'`
 (`TauCeti.formModPresheafMap`). With `Λ = 0`, the presheaf `P/0` is the sheaf of local one-forms
@@ -72,7 +73,7 @@ namespace TauCeti
 
 variable {F : Type v} {H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
   (J : ModelWithCorners ℝ F H) {B : Type u} [TopologicalSpace B] [ChartedSpace H B]
-  [IsManifold J ∞ B] (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1))
+  [IsManifold J 1 B] (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1))
   (Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ))
 
 /-! ### The presheaf of local one-forms satisfying `P` modulo `Λ` -/

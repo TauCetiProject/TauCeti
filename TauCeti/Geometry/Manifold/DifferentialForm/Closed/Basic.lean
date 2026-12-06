@@ -28,6 +28,9 @@ vanishes there (`TauCeti.SmoothForm.mextDerivₗ_sub_apply_eq_zero`).
 The degree-two specialization in `TwoForm.Closed` supplies a constant-form convenience theorem.
 Since pullback commutes with the exterior derivative, smooth pullback sends closed forms to closed
 forms (`TauCeti.SmoothForm.IsClosed.mpullback`).
+The one-forms whose exterior derivative vanishes at a given point form an additive subgroup
+(`TauCeti.closedAtForms`); a one-form lies in it at every point near `b` exactly when it is
+closed near `b`.
 The predicate and its generic API live here so they can be reused at every degree.
 -/
 
@@ -260,6 +263,27 @@ end Pullback
 end TwiceDifferentiable
 
 end SmoothForm
+
+section ClosedAt
+
+variable (I) [IsManifold I 2 M]
+
+/-- **The one-forms closed at `b`**: the smooth one-forms on `M` whose exterior derivative vanishes
+at `b`. A one-form lies in `closedAtForms I y` for every `y` near `b` exactly when it is closed
+near `b`. -/
+def closedAtForms (b : M) : AddSubgroup (SmoothForm I M ℝ 1) where
+  carrier := {α | (mextDerivₗ I 1 α).val b = 0}
+  zero_mem' := by simp [-mextDerivₗ_apply]
+  add_mem' {α α'} hα hα' := by simp_all [-mextDerivₗ_apply]
+  neg_mem' {α} hα := by simp_all [-mextDerivₗ_apply]
+
+variable {I} in
+@[simp]
+theorem mem_closedAtForms {b : M} {α : SmoothForm I M ℝ 1} :
+    α ∈ closedAtForms I b ↔ (mextDerivₗ I 1 α).val b = 0 :=
+  Iff.rfl
+
+end ClosedAt
 
 end TauCeti
 
