@@ -7,8 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Refinement
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.CohomologyPresheaves
-public import TauCeti.Topology.Sheaves.KSheaf.Cech
-public import TauCeti.Topology.Sheaves.KSheaf.Pure.Basic
+public import TauCeti.Topology.Sheaves.KSheaf.Cech.Basic
+public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
+import Mathlib.Algebra.Category.ModuleCat.AB
 
 /-!
 # Compact-cover Čech cohomology of K-presheaves with zero stalks
@@ -126,21 +127,10 @@ theorem isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton
     (hcolim : ∀ K : Compacts X, Nonempty (IsColimit (G.coconeOfCompacts K)))
     (hstalk : ∀ x : X, IsZero (G.obj (op {x}))) (n : ℕ) :
     IsZero ((compactCoverCechCohomology X (ModuleCat.{u} R) n).obj G) := by
-  refine isZero_cechCohomology_obj_of_forall_exists_homologyMap_eq_zero _ _ n
-    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) G fun U z ↦ ?_
-  -- `z` is the class of a cocycle `c`, whose underlying cochain dies on a finer cover
-  let C := (cechComplexFunctor U.compacts).obj G
-  obtain ⟨c, rfl⟩ := (ModuleCat.epi_iff_surjective (C.homologyπ n)).1 inferInstance z
-  obtain ⟨V, φ, hφ⟩ :=
-    exists_cechComplexMap_f_apply_eq_zero hbot hcolim hstalk U n ((C.iCycles n).hom c)
-  refine ⟨V, ⟨φ⟩, φ, ?_⟩
-  have hc : (cyclesMap (cechComplexMap G φ) n).hom c = 0 := by
-    refine (ModuleCat.mono_iff_injective (iCycles _ n)).1 inferInstance ?_
-    rw [map_zero, ← ModuleCat.comp_apply, cyclesMap_i, ModuleCat.comp_apply, hφ]
-  -- the image of `z` is the class of the image of `c`, which is zero
-  refine (ConcreteCategory.congr_hom (homologyπ_naturality (cechComplexMap G φ) n) c).trans ?_
-  rw [ConcreteCategory.comp_apply]
-  exact (congrArg _ hc).trans (map_zero _)
+  refine isZero_cechCohomology_obj_of_forall_exists_cechComplexMap_f_eq_zero _ _ n
+    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) G fun U c ↦ ?_
+  obtain ⟨V, φ, hφ⟩ := exists_cechComplexMap_f_apply_eq_zero hbot hcolim hstalk U n c
+  exact ⟨V, ⟨φ⟩, φ, hφ⟩
 
 /-- **Compact-cover Čech hypercohomology vanishes for acyclic stalks** (the Čech half of Pardon,
 Proposition A.4.18, for the zero map out of `F`). Let `F` be a K-presheaf of cochain complexes of
