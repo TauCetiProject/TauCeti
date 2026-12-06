@@ -21,7 +21,7 @@ Real hyperbolic space `ℍⁿ` is the upper sheet of `[x, x] = 1` in `Fin (n + 1
 (Wawrzyńczyk, *Group Representations and Special Functions*, §11.2 (11.2.2)–(11.2.5),
 pp. 394–395). The group `SO₀(n, 1)` is the subgroup of `SL(n + 1, ℝ)` of the
 matrices that preserve the Lorentz form and map `ℍⁿ` onto itself; its rotation subgroup
-`K ≅ SO(n)` is the stabilizer of the base point `o = e₀`; and `d(x, y) = arcosh [x, y]` is the
+`K` is the stabilizer of the base point `o = e₀`; and `d(x, y) = arcosh [x, y]` is the
 hyperbolic distance.
 
 Everything is transported from the coordinate-free objects on `ℝ × EuclideanSpace ℝ (Fin n)`
@@ -390,7 +390,7 @@ theorem coe_smul_hyperboloid {n : ℕ} (g : lorentzGroup n) (x : hyperboloid n) 
   -- the action on `ℍⁿ` is defined as the action `g • ↑x` on vectors
   lorentzGroup_smul_eq_mulVec g x
 
-/-- The maximal compact subgroup `K ≅ SO(n)` of `SO₀(n, 1)`, the stabilizer of `o`. -/
+/-- The rotation subgroup `K`, the stabilizer of the base point `o` in `SO₀(n, 1)`. -/
 noncomputable def rotationSubgroup (n : ℕ) : Subgroup (lorentzGroup n) :=
   MulAction.stabilizer (lorentzGroup n) (basePoint n)
 
