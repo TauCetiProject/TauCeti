@@ -174,7 +174,7 @@ variable {X' : Type} [TopologicalSpace X'] [T2Space X']
 /-- Read a framed-circle surgery in a homeomorphic ambient presentation as a Dehn filling.
 The transported solid torus neighbourhood is derived from the original one, with the same
 meridian and longitude parameters. The surgery result is retained. -/
-def transAmbientHomeomorph_toDehnFilling
+def transAmbientHomeomorphToDehnFilling
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (e : X ≃ₜ X') :
     DehnFilling (h.comp e.isOpenEmbedding) (h.comp e.isOpenEmbedding).framedBoundaryTorus.longitude
@@ -185,10 +185,10 @@ omit [T2Space X] in
 /-- The Dehn filling in a new ambient presentation sends every exterior point through the
 inverse ambient map to the original framed-sphere exterior. -/
 @[simp]
-theorem transAmbientHomeomorph_toDehnFilling_exteriorEmbedding
+theorem transAmbientHomeomorphToDehnFilling_exteriorEmbedding
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (e : X ≃ₜ X') (x : knotExterior (Φ := e ∘ Φ)) :
-    (S.transAmbientHomeomorph_toDehnFilling (h := h) e).exteriorEmbedding x =
+    (S.transAmbientHomeomorphToDehnFilling (h := h) e).exteriorEmbedding x =
       S.exteriorEmbedding ⟨e.symm x, by
         have hx : (x : X') ∈ sphereExterior (solidTorusFramedSphere (e ∘ Φ)) :=
           (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere (Φ := e ∘ Φ))
@@ -214,10 +214,10 @@ omit [T2Space X] in
 /-- Changing the ambient presentation of a framed knot retains every point of the filling
 solid torus in the surgery result. -/
 @[simp]
-theorem transAmbientHomeomorph_toDehnFilling_solidTorusEmbedding
+theorem transAmbientHomeomorphToDehnFilling_solidTorusEmbedding
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (e : X ≃ₜ X') (p : SolidTorus) :
-    (S.transAmbientHomeomorph_toDehnFilling (h := h) e).solidTorusEmbedding p =
+    (S.transAmbientHomeomorphToDehnFilling (h := h) e).solidTorusEmbedding p =
       S.ballSphereEmbedding (p.1, Circle.homeomorphSphere p.2) := by
   change (S.transAmbientHomeomorph e).ballSphereEmbedding
     (SolidTorus.homeomorphBallSphere p) = _
