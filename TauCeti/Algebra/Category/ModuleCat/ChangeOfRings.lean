@@ -481,6 +481,11 @@ theorem ExtendScalars.smul_one_tmul {M : ModuleCat.{w} R} (s : S) (m : M) :
 /-- In the extension of scalars along `f`, `1 ⊗ r • m = f r ⊗ m`. -/
 theorem ExtendScalars.one_tmul_smul (M : ModuleCat.{w} R) (r : R) (m : M) :
     (1 : S) ⊗ₜ[R,f] (r • m) = f r ⊗ₜ[R,f] m := by
+  -- Mathlib's notation `s ⊗ₜ[R,f] m` is the tensor product taken with the `R`-action
+  -- `Module.compHom S f` on `S`, so that instance is installed for `TensorProduct.smul_tmul`.
+  -- Under it `r • (1 : S)` is by definition `f r * 1`, which `mul_one` reduces to `f r`.
+  -- The proof avoids the adjunction unit `(extendRestrictScalarsAdj f).unit`, which would force
+  -- `M` into the universe of `S`.
   let := Module.compHom S f
   exact (TensorProduct.smul_tmul r (1 : S) m).symm.trans (congrArg (· ⊗ₜ[R] m) (mul_one (f r)))
 
@@ -512,7 +517,9 @@ theorem ExtendScalars.span_range_oneTmul (M : ModuleCat.{w} R) :
   have h : ofHom (X := (extendScalars f).obj M) P.mkQ = 0 :=
     ExtendScalars.hom_ext fun m ↦ (Submodule.Quotient.mk_eq_zero P).mpr
       (ExtendScalars.oneTmul_apply f M m ▸ Submodule.subset_span (Set.mem_range_self m))
-  rw [← P.ker_mkQ, show P.mkQ = 0 from congrArg Hom.hom h, LinearMap.ker_zero]
+  have h' := congrArg Hom.hom h
+  rw [hom_ofHom, hom_zero] at h'
+  rw [← P.ker_mkQ, h', LinearMap.ker_zero]
 
 end Cyclic
 
