@@ -7,8 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -81,20 +82,6 @@ private theorem eLpNorm_rankOne (hA : μ A ≠ ∞) (c : ℂ) (hB : MeasurableSe
     eLpNorm_indicator_const' hB.nullMeasurableSet hνB hq]
   simp [mul_assoc]
 
-/-- Hölder's inequality on a set of finite measure, against the integral. -/
-private theorem enorm_setIntegral_le {p : ℝ≥0∞} (hp : 1 ≤ p) {f : α → ℂ}
-    (hf : AEStronglyMeasurable f μ) :
-    ‖∫ x in A, f x ∂μ‖ₑ ≤ μ A ^ (1 - 1 / p.toReal) * eLpNorm f p μ := by
-  calc ‖∫ x in A, f x ∂μ‖ₑ ≤ eLpNorm f 1 (μ.restrict A) := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hf.restrict]
-        exact eNorm_integral_le_lintegral_eNorm _
-    _ ≤ eLpNorm f p (μ.restrict A) * μ.restrict A univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
-        eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hf.restrict
-    _ ≤ _ := by
-        rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
-        gcongr
-        exact Measure.restrict_le_self
-
 /-- The least constant of the rank-one operator `f ↦ (c ∫_A f) 1_B` from `Lᵖ` to `L^q`, for
 `1 ≤ p`, is `|c| μ(A) ^ (1 - 1 / p) ν(B) ^ (1 / q)`: Hölder's inequality on `A` gives the bound,
 and `f = 1_A` attains it. -/
@@ -111,7 +98,7 @@ private theorem isLeast_rankOne {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) (hAm :
     calc ‖c‖ₑ * ‖∫ x in A, f x ∂μ‖ₑ * (b : ℝ≥0∞) ^ (1 / q.toReal)
         ≤ ‖c‖ₑ * (μ A ^ (1 - 1 / p.toReal) * eLpNorm f p μ) * (b : ℝ≥0∞) ^ (1 / q.toReal) := by
           gcongr
-          exact enorm_setIntegral_le hp f.aestronglyMeasurable
+          exact enorm_setIntegral_le_rpow_mul_eLpNorm hp f.aestronglyMeasurable
       _ = _ := by
           simp only [hμA, ENNReal.coe_mul, ENNReal.coe_rpow_of_ne_zero ha.ne',
             ENNReal.coe_rpow_of_ne_zero hb.ne', eNorm_eq_nnNorm]
@@ -127,10 +114,7 @@ private theorem isLeast_rankOne {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) (hAm :
     setIntegral_const, eLpNorm_indicator_const' hAm.nullMeasurableSet (by simp [hμA, ha.ne']) hp0,
     hνB] at h
   have hint : ‖μ.real A • (1 : ℂ)‖ₑ = a := by
-    rw [Measure.real, hμA, ENNReal.coe_toReal, Complex.real_smul, mul_one, eNorm_eq_nnNorm,
-      ENNReal.coe_inj]
-    ext
-    simp
+    simp [Measure.real, hμA, eNorm_eq_nnNorm]
   rw [hint, hμA, eNorm_one, one_mul] at h
   have hN : ‖c‖₊ * a * b ^ (1 / q.toReal) ≤ C * a ^ (1 / p.toReal) := by
     rw [← ENNReal.coe_le_coe]
@@ -156,13 +140,6 @@ private theorem exists_mul_rpow_eq {x₀ x₁ : ℝ} (hx : x₀ ≠ x₁) {M₀ 
     rw [mul_assoc, ← NNReal.rpow_add ha.ne', ← NNReal.rpow_mul, hx', NNReal.rpow_neg_one, inv_div,
       mul_div_cancel₀ _ h₀]
 
-/-- The map `s ↦ 1 / s.toReal` is injective on nonzero exponents. -/
-private theorem eq_of_one_div_toReal_eq {s t : ℝ≥0∞} (hs : s ≠ 0) (ht : t ≠ 0)
-    (h : 1 / s.toReal = 1 / t.toReal) : s = t := by
-  rw [one_div, one_div, ← ENNReal.toReal_inv, ← ENNReal.toReal_inv] at h
-  exact inv_inj.1 <|
-    (ENNReal.toReal_eq_toReal_iff' (ENNReal.inv_ne_top.2 hs) (ENNReal.inv_ne_top.2 ht)).1 h
-
 /-- For two distinct pairs of exponents, `K a ^ (1 - 1 / pᵢ) b ^ (1 / qᵢ)` fits any two positive
 constants `Mᵢ`: `a` moves if `p₀ ≠ p₁`, and `b` otherwise. -/
 private theorem exists_mul_rpow_mul_rpow_eq {p₀ p₁ q₀ q₁ : ℝ≥0∞} (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
@@ -173,11 +150,11 @@ private theorem exists_mul_rpow_mul_rpow_eq {p₀ p₁ q₀ q₁ : ℝ≥0∞} (
       K * a ^ (1 - 1 / p₁.toReal) * b ^ (1 / q₁.toReal) = M₁ := by
   by_cases hp : p₀ = p₁
   · have hy : 1 / q₀.toReal ≠ 1 / q₁.toReal := fun h =>
-      hpq.resolve_left (not_not.2 hp) (eq_of_one_div_toReal_eq hq₀ hq₁ h)
+      hpq.resolve_left (not_not.2 hp) ((ENNReal.one_div_toReal_inj hq₀ hq₁).1 h)
     obtain ⟨b, K, hb, h₀, h₁⟩ := exists_mul_rpow_eq hy hM₀ hM₁
     exact ⟨1, b, K, one_pos, hb, by simpa using h₀, by simpa [hp] using h₁⟩
   · have hx : 1 - 1 / p₀.toReal ≠ 1 - 1 / p₁.toReal := fun h =>
-      hp (eq_of_one_div_toReal_eq hp₀ hp₁ (sub_right_injective h))
+      hp ((ENNReal.one_div_toReal_inj hp₀ hp₁).1 (sub_right_injective h))
     obtain ⟨a, K, ha, h₀, h₁⟩ := exists_mul_rpow_eq hx hM₀ hM₁
     exact ⟨a, 1, K, ha, one_pos, by simpa using h₀, by simpa using h₁⟩
 
