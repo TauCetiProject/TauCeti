@@ -11,6 +11,7 @@ public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Inclusion
 public import TauCeti.Topology.FiberBundle.MapFiber
 public import TauCeti.Topology.FiberBundle.Principal.Projection
+import TauCeti.Topology.ContinuousMap.Pi
 
 /-!
 # The finite models `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` of the universal torus bundle
@@ -69,6 +70,8 @@ equivariant cohomology, are approached.
 * `TauCeti.ComplexProjectiveSpace.torusModelFiberBundle`: the resulting fibre bundle structure on
   the fibres of `torusModelProj ι n`, with model fibre the torus, a scoped instance.
 * `TauCeti.ComplexProjectiveSpace.torusModelInclusion ι n`: the inclusion `ETₙ → ETₙ₊₁`.
+* `TauCeti.ComplexProjectiveSpace.torusModelInclusionFiber`: the same inclusion on the fibres, a
+  map of principal bundles over the coordinatewise inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`.
 
 ## Main results
 
@@ -480,5 +483,50 @@ theorem torusModelProj_torusModelInclusion (x : ET ι n) :
       fun i ↦ inclusion n (torusModelProj ι n x i) := by
   ext i
   simp [torusModelProj_apply, inclusion_mk]
+
+/-- The inclusion of finite torus models, as a map of principal bundles over the coordinatewise
+inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`: it sends the fibre over `b` to the fibre over the image of `b`. -/
+def torusModelInclusionFiber (b : ι → ComplexProjectiveSpace n)
+    (x : MapFiber (torusModelProj ι n) b) :
+    MapFiber (torusModelProj ι (n + 1)) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) b) :=
+  ⟨torusModelInclusion ι n x.val, by
+    rw [torusModelProj_torusModelInclusion, x.property, ContinuousMap.coe_piMap]
+    ext i
+    rw [Pi.map_apply]⟩
+
+/-- The inclusion of finite torus models on the fibres is `torusModelInclusion`. -/
+@[simp]
+theorem coe_torusModelInclusionFiber (b : ι → ComplexProjectiveSpace n)
+    (x : MapFiber (torusModelProj ι n) b) :
+    (torusModelInclusionFiber b x : ET ι (n + 1)) = torusModelInclusion ι n x.val :=
+  (rfl)
+
+/-- The inclusion of finite torus models is equivariant on the fibres. -/
+theorem torusModelInclusionFiber_op_smul (b : ι → ComplexProjectiveSpace n)
+    (x : MapFiber (torusModelProj ι n) b) (t : ι → sphere (0 : ℂ) 1) :
+    torusModelInclusionFiber b (op t • x) = op t • torusModelInclusionFiber b x :=
+  Subtype.ext <| by
+    simp only [coe_torusModelInclusionFiber, coe_torusModelFiberAction_smul,
+      torusModelInclusion_op_smul]
+
+/-- The inclusion of finite torus models is continuous as a map of the total spaces of their
+fibres. -/
+theorem continuous_torusModelInclusionFiber :
+    Continuous fun x : Bundle.TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) ↦
+      Bundle.TotalSpace.mk' (ι → sphere (0 : ℂ) 1)
+        (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) x.proj)
+        (torusModelInclusionFiber x.proj x.snd) := by
+  have h : (fun x : Bundle.TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) ↦
+      Bundle.TotalSpace.mk' (ι → sphere (0 : ℂ) 1)
+        (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) x.proj)
+        (torusModelInclusionFiber x.proj x.snd)) =
+      (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι (n + 1))).symm ∘
+        torusModelInclusion ι n ∘ MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n) := by
+    funext x
+    apply (MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1)
+      (torusModelProj ι (n + 1))).injective
+    simp
+  rw [h]
+  fun_prop
 
 end TauCeti.ComplexProjectiveSpace
