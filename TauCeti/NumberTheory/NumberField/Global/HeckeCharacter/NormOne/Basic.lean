@@ -70,23 +70,8 @@ theorem conductorExponent_ofNormOne_eq_zero
     ((v.mem_unitFiltration_zero_adicCompletion_iff).mp hu)
   have hstar : star a ∈ integralUnits (𝓞 E) E := star_mem_integralUnits_iff.mpr ha
   let z : integralUnits (𝓞 E) E := ⟨a / star a, (integralUnits (𝓞 E) E).div_mem ha hstar⟩
-  have hlocal : IdeleGroup.ofAdicCompletion (𝓞 E) E v u = IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
-    apply Units.ext
-    rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
-      coe_unitsOfAdicCompletion_apply]
-  have hconj : Units.map
-      (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
-        star a := by
-    apply Units.ext
-    have heq := finiteAdeleGaloisAction_apply (maximalRealSubfield E) E (complexConj E)
-      (a : FiniteAdeleRing (𝓞 E) E)
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, ← finiteAdeleConj_def,
-      finiteAdeleConj_apply, Units.coe_star] using heq
-  -- At infinity the local idele and its conjugate are both trivial.
   have hz : (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)).val =
-      IdeleGroup.ofFiniteIdele (𝓞 E) E z := by
-    rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction, hconj,
-      ← map_div]
+      IdeleGroup.ofFiniteIdele (𝓞 E) E z := coe_ideleDivConj_ofAdicCompletion v u
   have hred (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ Q) :
       w.integralUnitsReduction z = 1 := by
     have hwv : w ≠ v := fun h ↦ hv (h ▸ hw)
