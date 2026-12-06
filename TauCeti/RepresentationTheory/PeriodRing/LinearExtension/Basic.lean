@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.LinearAlgebra.End.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Linear extensions of operators on Fontaine's period invariants
@@ -53,11 +52,16 @@ endomorphism of `D_B(V)` by `B`-linearity defines an `E`-algebra homomorphism
 `Module.End E (D_B(V)) →ₐ[E] Module.End B (B ⊗[F] V)`. -/
 noncomputable def periodLinearExt (hbij : Function.Bijective (ρ.periodComparison B E)) :
     Module.End E (ρ.periodInvariants B E) →ₐ[E] Module.End B (B ⊗[F] V) :=
-  (ρ.periodInvariants B E).liftBaseChangeEnd B (by
-    have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
-      ext x
-      simp
-    simpa [heq] using hbij)
+  (ρ.periodInvariants B E).liftBaseChangeEnd B
+    (ρ.periodComparison_eq_subtype_liftBaseChange B E ▸ hbij)
+
+/-- `periodLinearExt` is `Submodule.liftBaseChangeEnd` applied to `periodInvariants`. -/
+theorem periodLinearExt_eq_liftBaseChangeEnd
+    (hbij : Function.Bijective (ρ.periodComparison B E)) :
+    ρ.periodLinearExt B E hbij =
+      (ρ.periodInvariants B E).liftBaseChangeEnd B
+        (ρ.periodComparison_eq_subtype_liftBaseChange B E ▸ hbij) :=
+  (rfl)
 
 variable {B E}
 
@@ -166,13 +170,7 @@ def periodInvariantsEnd (φ : B →ₐ[F] B) (f : Module.End F V)
     (hmem : ∀ x ∈ ρ.periodInvariants B E,
       TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E) :
     Module.End E (ρ.periodInvariants B E) :=
-  LinearMap.restrict
-    { toFun := TensorProduct.map φ.toLinearMap f
-      map_add' := map_add _
-      map_smul' := fun e x ↦ by
-        rw [RingHom.id_apply, ← algebraMap_smul B e, ← algebraMap_smul B e,
-          φ.tensorProduct_map_smul, hφE] }
-    hmem
+  (ρ.periodInvariants B E).restrictTensorMap φ f hφE hmem
 
 /-- Evaluation of `periodInvariantsEnd` on a period invariant. -/
 @[simp] theorem periodInvariantsEnd_apply_coe (φ : B →ₐ[F] B) (f : Module.End F V)
@@ -181,7 +179,7 @@ def periodInvariantsEnd (φ : B →ₐ[F] B) (f : Module.End F V)
       TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E) (x : ρ.periodInvariants B E) :
     (ρ.periodInvariantsEnd B E φ f hφE hmem x : B ⊗[F] V) =
       TensorProduct.map φ.toLinearMap f x :=
-  LinearMap.coe_restrict_apply hmem x
+  (ρ.periodInvariants B E).restrictTensorMap_apply_coe φ f hφE hmem x
 
 /-- When `φ = AlgHom.id F B` and `f : Module.End F V` preserves `D_B(V)`, the `B`-linear extension
 of `ρ.periodInvariantsEnd B E (AlgHom.id F B) f` is `f.baseChange B`. -/
