@@ -27,9 +27,10 @@ a countable family of pairwise disjoint measurable sets. A bounded countably val
   of `L^q(ν; X)` of norm at most `C ‖T‖`
   (`ContinuousLinearMap.IsPositiveOnLp.exists_ae_hasSum_apply_linftyIndicator_smul`).
 * Positivity does not make `T` countably additive on partitions: an invariant mean on `ℓ∞(ℤ)` is
-  positive, takes `1` to `1` and vanishes on every singleton. Countable additivity holds once the
-  functionals `f ↦ ∫_E T f dν`, for `E` of finite measure, are given by integrable densities on
-  the source, as they are when `T` has a preadjoint `V : Lʳ(ν) → L¹(μ)`. Then, almost
+  positive, takes `1` to `1` and vanishes on every singleton. Countable additivity holds when `ν`
+  is σ-finite and the functionals `f ↦ ∫_E T f dν`, for `E` of finite measure, are given by
+  integrable densities on the source, as they are when `T` has a preadjoint `V : Lʳ(ν) → L¹(μ)`.
+  Then, almost
   everywhere, `∑ᵢ T 𝟙_{Aᵢ} = T 𝟙_{⋃ᵢ Aᵢ}`
   (`ContinuousLinearMap.IsPositiveOnLp.ae_hasSum_apply_linftyIndicator`, and
   `ContinuousLinearMap.IsPositiveOnLp.ae_hasSum_apply_linftyIndicator_of_preadjoint` in terms of
@@ -38,6 +39,11 @@ a countable family of pairwise disjoint measurable sets. A bounded countably val
 These are the first steps in extending a positive operator with a preadjoint from scalar `L∞` to
 Bochner `L∞(μ; X)`, where finitely valued simple functions are no longer dense and countably valued
 functions take their place.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, Section 2.1 (Propositions 2.1.4–2.1.7, adjoint operators on `L∞`).
 -/
 
 public section
@@ -88,17 +94,14 @@ theorem IsPositiveOnLp.ae_sum_norm_apply_linftyIndicator_le [Countable ι]
     {U : Set S} (hU : MeasurableSet U) (hAU : ∀ i, A i ⊆ U) :
     ∀ᵐ t ∂ν, ∀ s : Finset ι, ∑ i ∈ s, ‖T (linftyIndicator μ 𝕜 (A i) (hA i)) t‖ ≤
       ‖T (linftyIndicator μ 𝕜 U hU) t‖ := by
-  have norm_eq_re {z : 𝕜} (hz : 0 ≤ z) : ‖z‖ = re z := by
-    rw [← re_eq_self_of_im_eq_zero (nonneg_iff.1 hz).2, norm_ofReal, ofReal_re,
-      abs_of_nonneg (nonneg_iff.1 hz).1]
   filter_upwards [hT.ae_nonneg_and_sum_le hA hd hU hAU] with t ⟨h₁, h₂⟩ s
   have hU₀ : 0 ≤ T (linftyIndicator μ 𝕜 U hU) t := (Finset.sum_nonneg fun i _ => h₁ i).trans (h₂ s)
   calc ∑ i ∈ s, ‖T (linftyIndicator μ 𝕜 (A i) (hA i)) t‖
       = re (∑ i ∈ s, T (linftyIndicator μ 𝕜 (A i) (hA i)) t) := by
         rw [map_sum]
-        exact Finset.sum_congr rfl fun i _ => norm_eq_re (h₁ i)
-    _ ≤ re (T (linftyIndicator μ 𝕜 U hU) t) := (le_iff_re_im.1 (h₂ s)).1
-    _ = ‖T (linftyIndicator μ 𝕜 U hU) t‖ := (norm_eq_re hU₀).symm
+        exact Finset.sum_congr rfl fun i _ => by simpa using congrArg re (norm_of_nonneg' (h₁ i))
+    _ ≤ re (T (linftyIndicator μ 𝕜 U hU) t) := re_le_re (h₂ s)
+    _ = ‖T (linftyIndicator μ 𝕜 U hU) t‖ := by simpa using (congrArg re (norm_of_nonneg' hU₀)).symm
 
 /-- **The candidate image of a countably valued function under a positive operator.** Let
 `T : L∞(μ) → L^q(ν)` be positive, let `Aᵢ` be pairwise disjoint measurable sets and let `xᵢ` be
@@ -123,16 +126,6 @@ theorem IsPositiveOnLp.exists_ae_hasSum_apply_linftyIndicator_smul {X : Type*}
     _ ≤ ‖T‖ * ‖(1 : 𝕜)‖ := by gcongr; exact norm_linftyIndicator_le _
     _ = ‖T‖ := by rw [norm_one, mul_one]
 
-/-- The integral of a function against the indicator class of a measurable set is its integral
-over that set. -/
-private theorem integral_linftyIndicator_mul {B : Set S} (hB : MeasurableSet B) (w : S → 𝕜) :
-    ∫ s, linftyIndicator μ 𝕜 B hB s * w s ∂μ = ∫ s in B, w s ∂μ := by
-  rw [← integral_indicator hB]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_linftyIndicator (μ := μ) (R := 𝕜) hB] with s hs
-  rw [hs]
-  by_cases h : s ∈ B <;> simp [h]
-
 /-- **Positive operators with integrable densities are countably additive on partitions.** Let
 `T : L∞(μ) → L^q(ν)` be positive, with `ν` σ-finite, and suppose that for every measurable `E` of
 finite `ν`-measure the functional `f ↦ ∫_E T f dν` is integration against some `w ∈ L¹(μ)`; this
@@ -154,26 +147,27 @@ theorem IsPositiveOnLp.ae_hasSum_apply_linftyIndicator [Countable ι] [SigmaFini
       (subset_iUnion A)] with t ht s
     exact (Finset.sum_le_sum fun i _ => (Real.norm_eq_abs _).trans_le (abs_re_le_norm _)).trans
       (ht s)
-  have hσ : ∀ᵐ t ∂ν, HasSum (fun i => re (h i t)) (∑' i, re (h i t)) := by
-    filter_upwards [hreG] with t ht
-    exact ((summable_of_sum_le (fun i => norm_nonneg _) ht).of_norm).hasSum
+  have hσ : ∀ᵐ t ∂ν, HasSum (fun i => re (h i t)) (∑' i, re (h i t)) :=
+    ae_hasSum_tsum_of_forall_sum_norm_le hreG
+  have hHE {E : Set R} (hE : ν E < ∞) : IntegrableOn H E ν :=
+    integrableOn_Lp_of_measure_ne_top H Fact.out hE.ne
   have hre_meas (i : ι) : AEStronglyMeasurable (fun t => re (h i t)) ν :=
     continuous_re.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _)
   -- Testing against sets of finite measure identifies the sum of the real parts with `re H`.
   have hσH : (fun t => re (H t)) =ᵐ[ν] fun t => ∑' i, re (h i t) := by
     refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
-      (fun E _ hE => (integrableOn_Lp_of_measure_ne_top H Fact.out hE.ne).re)
+      (fun E _ hE => (hHE hE).re)
       (fun E _ hE => ?_) (fun E hEm hE => ?_)
     · exact memLp_one_iff_integrable.1 (memLp_of_ae_hasSum (fun i => (hre_meas i).restrict)
-        (memLp_one_iff_integrable.2 (integrableOn_Lp_of_measure_ne_top H Fact.out hE.ne).norm)
+        (memLp_one_iff_integrable.2 (hHE hE).norm)
         (ae_restrict_of_ae hreG) (ae_restrict_of_ae hσ))
     obtain ⟨w, hwint, hwT⟩ := hw E hEm hE
     have h₁ : HasSum (fun i => ∫ t in E, re (h i t) ∂ν) (∫ t in E, ∑' i, re (h i t) ∂ν) :=
       hasSum_integral_of_ae_hasSum (fun i => (hre_meas i).restrict)
-        (integrableOn_Lp_of_measure_ne_top H Fact.out hE.ne).norm (ae_restrict_of_ae hreG)
+        (hHE hE).norm (ae_restrict_of_ae hreG)
         (ae_restrict_of_ae hσ)
     have h₂ : HasSum (fun i => ∫ t in E, re (h i t) ∂ν) (∫ t in E, re (H t) ∂ν) := by
-      rw [integral_re (integrableOn_Lp_of_measure_ne_top H Fact.out hE.ne), hwT,
+      rw [integral_re (hHE hE), hwT,
         integral_linftyIndicator_mul]
       simp_rw [integral_re (integrableOn_Lp_of_measure_ne_top (h _) Fact.out hE.ne), h, hwT,
         integral_linftyIndicator_mul]
@@ -181,9 +175,11 @@ theorem IsPositiveOnLp.ae_hasSum_apply_linftyIndicator [Countable ι] [SigmaFini
     exact h₂.unique h₁
   filter_upwards [hpos, hσ, hσH] with t ⟨h₁, h₂⟩ ht htH
   have hH₀ : 0 ≤ H t := by simpa using h₂ ∅
+  have ofReal_re_eq {z : 𝕜} (hz : 0 ≤ z) : (re z : 𝕜) = z :=
+    re_eq_self_of_im_eq_zero (nonneg_iff.1 hz).2
   have hh : (fun i => h i t) = fun i => ((re (h i t) : ℝ) : 𝕜) :=
-    funext fun i => (re_eq_self_of_im_eq_zero (nonneg_iff.1 (h₁ i)).2).symm
-  rw [← re_eq_self_of_im_eq_zero (nonneg_iff.1 hH₀).2, htH, hh]
+    funext fun i => (ofReal_re_eq (h₁ i)).symm
+  rw [← ofReal_re_eq hH₀, htH, hh]
   exact (hasSum_ofReal 𝕜).2 ht
 
 /-- **Positive operators with a preadjoint are countably additive on partitions.** Let
@@ -202,7 +198,6 @@ theorem IsPositiveOnLp.ae_hasSum_apply_linftyIndicator_of_preadjoint [Countable 
   refine integral_congr_ae ?_
   filter_upwards [indicatorConstLp_coeFn (p := r) (hs := hE) (hμs := hνE.ne) (c := (1 : 𝕜))]
     with t ht
-  rw [ht]
-  by_cases h : t ∈ E <;> simp [h]
+  simp [ht, ← Set.indicator_mul_right]
 
 end ContinuousLinearMap

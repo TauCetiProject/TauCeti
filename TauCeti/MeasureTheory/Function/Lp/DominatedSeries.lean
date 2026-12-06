@@ -33,6 +33,7 @@ scalar `L∞` is applied termwise to a countably valued vector function.
 
 ## Main declarations
 
+* `MeasureTheory.ae_hasSum_tsum_of_forall_sum_norm_le`: almost everywhere absolute convergence.
 * `MeasureTheory.ae_norm_le_of_ae_hasSum`: the pointwise bound `‖F(x)‖ ≤ G(x)`.
 * `MeasureTheory.eLpNorm_le_of_ae_hasSum`: the bound `‖F‖ₚ ≤ ‖G‖ₚ`.
 * `MeasureTheory.memLp_of_ae_hasSum`: the sum lies in `Lᵖ`.
@@ -61,6 +62,15 @@ theorem ae_norm_le_of_ae_hasSum (hfG : ∀ᵐ x ∂μ, ∀ s : Finset ι, ∑ i 
     (hF : ∀ᵐ x ∂μ, HasSum (fun i => f i x) (F x)) : ∀ᵐ x ∂μ, ‖F x‖ ≤ G x := by
   filter_upwards [hfG, hF] with x hx hFx
   exact le_of_tendsto' hFx.norm fun s => (norm_sum_le _ _).trans (hx s)
+
+/-- **Dominated series converge absolutely almost everywhere.** If the finite partial sums of
+`‖fᵢ(x)‖` are bounded by `G(x)` at almost every point, with values in a complete space, then
+`∑ᵢ fᵢ(x)` converges to `∑' i, fᵢ(x)` at almost every point. -/
+theorem ae_hasSum_tsum_of_forall_sum_norm_le [CompleteSpace E]
+    (hfG : ∀ᵐ x ∂μ, ∀ s : Finset ι, ∑ i ∈ s, ‖f i x‖ ≤ G x) :
+    ∀ᵐ x ∂μ, HasSum (fun i => f i x) (∑' i, f i x) := by
+  filter_upwards [hfG] with x hx
+  exact ((summable_of_sum_le (fun i => norm_nonneg _) hx).of_norm).hasSum
 
 /-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
 functions is almost everywhere strongly measurable. -/
@@ -112,9 +122,8 @@ theorem hasSum_integral_of_ae_hasSum [NormedSpace ℝ E] [Countable ι]
     (hfG : ∀ᵐ x ∂μ, ∀ s : Finset ι, ∑ i ∈ s, ‖f i x‖ ≤ G x)
     (hF : ∀ᵐ x ∂μ, HasSum (fun i => f i x) (F x)) :
     HasSum (fun i => ∫ x, f i x ∂μ) (∫ x, F x ∂μ) := by
-  have hnorm : ∀ᵐ x ∂μ, HasSum (fun i => ‖f i x‖) (∑' i, ‖f i x‖) := by
-    filter_upwards [hfG] with x hx
-    exact (summable_of_sum_le (fun i => norm_nonneg _) hx).hasSum
+  have hnorm : ∀ᵐ x ∂μ, HasSum (fun i => ‖f i x‖) (∑' i, ‖f i x‖) :=
+    ae_hasSum_tsum_of_forall_sum_norm_le (f := fun i x => ‖f i x‖) (by simpa only [norm_norm])
   refine hasSum_integral_of_dominated_convergence (fun i x => ‖f i x‖) hf
     (fun i => .of_forall fun x => le_rfl) (hnorm.mono fun _ hx => hx.summable)
     (hG.mono' (aestronglyMeasurable_of_ae_hasSum (fun i => (hf i).norm) hnorm) ?_) hF
@@ -154,9 +163,7 @@ theorem exists_ae_hasSum_of_forall_sum_norm_le [CompleteSpace E] [Countable ι]
     (hfG : ∀ᵐ x ∂μ, ∀ s : Finset ι, ∑ i ∈ s, ‖f i x‖ ≤ G x) :
     ∃ F : Lp E p μ, (∀ᵐ x ∂μ, HasSum (fun i => f i x) (F x)) ∧
       ‖F‖ ≤ (eLpNorm G p μ).toReal := by
-  have hF : ∀ᵐ x ∂μ, HasSum (fun i => f i x) (∑' i, f i x) := by
-    filter_upwards [hfG] with x hx
-    exact ((summable_of_sum_le (fun i => norm_nonneg _) hx).of_norm).hasSum
+  have hF := ae_hasSum_tsum_of_forall_sum_norm_le hfG
   have hmem := memLp_of_ae_hasSum hf hG hfG hF
   refine ⟨hmem.toLp _, ?_, ?_⟩
   · filter_upwards [hF, hmem.coeFn_toLp] with x hx hxF

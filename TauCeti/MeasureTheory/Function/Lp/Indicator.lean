@@ -753,6 +753,21 @@ theorem linftyIndicator_eq_zero_iff [NeZero (1 : R)] (hs : MeasurableSet s) :
 
 end LinftyIndicator
 
+section LinftyIndicatorIntegral
+
+variable {R : Type*} [NormedRing R] [NormedSpace ℝ R]
+
+/-- The integral of a function against the indicator class of a measurable set is its integral
+over that set. -/
+theorem integral_linftyIndicator_mul (hs : MeasurableSet s) (w : α → R) :
+    ∫ x, linftyIndicator μ R s hs x * w x ∂μ = ∫ x in s, w x ∂μ := by
+  rw [← integral_indicator hs]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_linftyIndicator (μ := μ) (R := R) hs] with x hx
+  simp [hx, ← Set.indicator_mul_left]
+
+end LinftyIndicatorIntegral
+
 end TauCeti
 
 namespace ContinuousLinearMap
