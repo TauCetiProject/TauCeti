@@ -23,7 +23,6 @@ coefficients):
 
 * `CategoryTheory.Adjunction.extComparison_unit_eq_whiskerLeft_extEquiv` and
   `CategoryTheory.Adjunction.extComparison_counit_eq_whiskerLeft_extEquiv_symm`
-* `CategoryTheory.Adjunction.extComparisonEquiv`: `Extⁿ(N', φ ⋙ F) ≃+ Extⁿ(U ⋙ N', F)`
 * `CategoryTheory.Adjunction.isExtComparisonBijective_counit` and
   `CategoryTheory.Adjunction.isExtComparisonBijective_unit`
 * `CategoryTheory.Adjunction.bijective_extComparisonLinearMap_counit` and
@@ -55,93 +54,53 @@ variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
 theorem extComparison_unit_eq_whiskerLeft_extEquiv (N' : C' ⥤ AddCommGrpCat.{w})
     (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : Ext.{t} (U ⋙ N') F n) :
     extComparison.{t, t'} φ (𝟙 (φ ⋙ F))
-        ((Functor.leftUnitor N').inv ≫ whiskerRight adj.unit N' ≫
-          (Functor.associator φ U N').hom) n y =
+        ((adj.whiskerLeft (C := AddCommGrpCat.{w})).unit.app N') n y =
       (adj.whiskerLeft (C := AddCommGrpCat.{w})).extEquiv y := by
   rw [extComparison_apply, Adjunction.extEquiv_apply]
-  have hunit : (Functor.leftUnitor N').inv ≫ whiskerRight adj.unit N' ≫
-      (Functor.associator φ U N').hom =
-      (adj.whiskerLeft (C := AddCommGrpCat.{w})).unit.app N' := by
-    ext c'; simp
-  simp [hunit, Ext.comp_mk₀_id]
+  simp [Ext.comp_mk₀_id]
 
 /-- The counit comparison map along `U` agrees with `Adjunction.extEquiv.symm` for
 `adj.whiskerLeft`. -/
 theorem extComparison_counit_eq_whiskerLeft_extEquiv_symm (N' : C' ⥤ AddCommGrpCat.{w})
     (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (x : Ext.{t'} N' (φ ⋙ F) n) :
-    extComparison.{t', t} U
-        ((Functor.associator U φ F).inv ≫ whiskerRight adj.counit F ≫ (Functor.leftUnitor F).hom)
+    extComparison.{t', t} U ((adj.whiskerLeft (C := AddCommGrpCat.{w})).counit.app F)
         (𝟙 (U ⋙ N')) n x =
       (adj.whiskerLeft (C := AddCommGrpCat.{w})).extEquiv.symm x := by
   rw [extComparison_apply, Adjunction.extEquiv_symm_apply]
-  have hcounit : (Functor.associator U φ F).inv ≫ whiskerRight adj.counit F ≫
-      (Functor.leftUnitor F).hom =
-      (adj.whiskerLeft (C := AddCommGrpCat.{w})).counit.app F := by
-    ext c; simp
-  simp [hcounit, Ext.mk₀_id_comp]
-
-/-- For an adjunction `adj : φ ⊣ U`, restriction along `U` followed by the counit gives an additive
-equivalence `Extⁿ(N', φ ⋙ F) ≃+ Extⁿ(U ⋙ N', F)`, obtained as the inverse of
-`(adj.whiskerLeft).extEquiv`. -/
-noncomputable def extComparisonEquiv (N' : C' ⥤ AddCommGrpCat.{w})
-    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
-    Ext.{t'} N' (φ ⋙ F) n ≃+ Ext.{t} (U ⋙ N') F n :=
-  ((adj.whiskerLeft (C := AddCommGrpCat.{w})).extEquiv (X := N') (Y := F) (n := n)).symm
-
-/-- Evaluation of `extComparisonEquiv`. -/
-@[simp] theorem extComparisonEquiv_apply (N' : C' ⥤ AddCommGrpCat.{w})
-    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (x : Ext.{t'} N' (φ ⋙ F) n) :
-    adj.extComparisonEquiv.{t, t'} N' F n x =
-      extComparison.{t', t} U
-        ((Functor.associator U φ F).inv ≫ whiskerRight adj.counit F ≫ (Functor.leftUnitor F).hom)
-        (𝟙 (U ⋙ N')) n x :=
-  (adj.extComparison_counit_eq_whiskerLeft_extEquiv_symm N' F n x).symm
-
-/-- Evaluation of the inverse of `extComparisonEquiv`. -/
-@[simp] theorem extComparisonEquiv_symm_apply (N' : C' ⥤ AddCommGrpCat.{w})
-    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : Ext.{t} (U ⋙ N') F n) :
-    (adj.extComparisonEquiv.{t, t'} N' F n).symm y =
-      extComparison.{t, t'} φ (𝟙 (φ ⋙ F))
-        ((Functor.leftUnitor N').inv ≫ whiskerRight adj.unit N' ≫
-          (Functor.associator φ U N').hom) n y :=
-  (adj.extComparison_unit_eq_whiskerLeft_extEquiv N' F n y).symm
+  simp [Ext.mk₀_id_comp]
 
 /-- For an adjunction `adj : φ ⊣ U`, restriction along `U` followed by the counit gives a bijective
 Ext comparison `Extⁿ(N', φ ⋙ F) ≃ Extⁿ(U ⋙ N', F)` in every degree. -/
 theorem isExtComparisonBijective_counit (N' : C' ⥤ AddCommGrpCat.{w})
     (F : C ⥤ AddCommGrpCat.{w}) :
-    IsExtComparisonBijective.{t', t} U
-      ((Functor.associator U φ F).inv ≫ whiskerRight adj.counit F ≫ (Functor.leftUnitor F).hom)
+    IsExtComparisonBijective.{t', t} U ((adj.whiskerLeft (C := AddCommGrpCat.{w})).counit.app F)
       (𝟙 (U ⋙ N')) :=
   (isExtComparisonBijective_iff _ _ _).mpr fun n ↦ by
     have hfun : ⇑(extComparison.{t', t} U
-          ((Functor.associator U φ F).inv ≫ whiskerRight adj.counit F ≫
-            (Functor.leftUnitor F).hom) (𝟙 (U ⋙ N')) n) =
-        ⇑(adj.extComparisonEquiv.{t, t'} N' F n) :=
+          ((adj.whiskerLeft (C := AddCommGrpCat.{w})).counit.app F) (𝟙 (U ⋙ N')) n) =
+        ⇑((adj.whiskerLeft (C := AddCommGrpCat.{w})).extEquiv (X := N') (Y := F) (n := n)).symm :=
       funext (adj.extComparison_counit_eq_whiskerLeft_extEquiv_symm N' F n)
     rw [hfun]
-    exact (adj.extComparisonEquiv.{t, t'} N' F n).bijective
+    exact ((adj.whiskerLeft (C := AddCommGrpCat.{w})).extEquiv
+      (X := N') (Y := F) (n := n)).symm.bijective
 
 /-- For an adjunction `adj : φ ⊣ U`, restriction along `φ` followed by pulling back along the unit
 gives a bijective Ext comparison `Extⁿ(U ⋙ N', F) ≃ Extⁿ(N', φ ⋙ F)` in every degree. -/
 theorem isExtComparisonBijective_unit (N' : C' ⥤ AddCommGrpCat.{w})
     (F : C ⥤ AddCommGrpCat.{w}) :
     IsExtComparisonBijective.{t, t'} φ (𝟙 (φ ⋙ F))
-      ((Functor.leftUnitor N').inv ≫ whiskerRight adj.unit N' ≫ (Functor.associator φ U N').hom) :=
+      ((adj.whiskerLeft (C := AddCommGrpCat.{w})).unit.app N') :=
   isExtComparisonBijective_of_leftAdjoint_iso φ (adj.whiskerLeft (C := AddCommGrpCat.{w}))
-    (Iso.refl (U ⋙ N')) (by ext c'; simp)
+    (Iso.refl (U ⋙ N')) (by simp)
 
 /-- For an adjunction `adj : φ ⊣ U` and module-valued coefficients `Φ : C ⥤ ModuleCat S`, the
 counit linear comparison map on `ExtWithAction` is bijective in every degree. -/
 theorem bijective_extComparisonLinearMap_counit {S : Type*} [Ring S]
     (N' : C' ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ ModuleCat.{w} S) (n : ℕ) :
     Function.Bijective (extComparisonLinearMap.{t', t} (φ := U)
-      ((Functor.associator U φ Φ).inv ≫ whiskerRight adj.counit Φ ≫ (Functor.leftUnitor Φ).hom)
-      (𝟙 (U ⋙ N')) n) := by
-  have hβ : moduleCoeffMap ((Functor.associator U φ Φ).inv ≫ whiskerRight adj.counit Φ ≫
-        (Functor.leftUnitor Φ).hom) =
-      (Functor.associator U φ (moduleCoeff Φ)).inv ≫ whiskerRight adj.counit (moduleCoeff Φ) ≫
-        (Functor.leftUnitor (moduleCoeff Φ)).hom := by
+      ((adj.whiskerLeft (C := ModuleCat.{w} S)).counit.app Φ) (𝟙 (U ⋙ N')) n) := by
+  have hβ : moduleCoeffMap ((adj.whiskerLeft (C := ModuleCat.{w} S)).counit.app Φ) =
+      (adj.whiskerLeft (C := AddCommGrpCat.{w})).counit.app (moduleCoeff Φ) := by
     ext c; simp [moduleCoeffMap, moduleCoeff]
   rw [bijective_extComparisonLinearMap_iff, hβ]
   exact (adj.isExtComparisonBijective_counit N' (moduleCoeff Φ)).bijective n
@@ -151,8 +110,7 @@ unit linear comparison map on `ExtWithAction` is bijective in every degree. -/
 theorem bijective_extComparisonLinearMap_unit {S : Type*} [Ring S]
     (N' : C' ⥤ AddCommGrpCat.{w}) (Φ : C ⥤ ModuleCat.{w} S) (n : ℕ) :
     Function.Bijective (extComparisonLinearMap.{t, t'} (φ := φ) (𝟙 (φ ⋙ Φ))
-      ((Functor.leftUnitor N').inv ≫ whiskerRight adj.unit N' ≫ (Functor.associator φ U N').hom)
-      n) := by
+      ((adj.whiskerLeft (C := AddCommGrpCat.{w})).unit.app N') n) := by
   have hβ : moduleCoeffMap (𝟙 (φ ⋙ Φ)) = 𝟙 (φ ⋙ moduleCoeff Φ) := by
     ext c'; simp [moduleCoeffMap, moduleCoeff]
   rw [bijective_extComparisonLinearMap_iff, hβ]
