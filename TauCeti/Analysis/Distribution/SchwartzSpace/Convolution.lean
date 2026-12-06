@@ -55,6 +55,8 @@ starting point of the estimates for multiplication operators on Sobolev spaces.
   convolution integral `∫ f (x - y) • u y` converges absolutely at every `x`.
 * `SchwartzMap.fourierInv_convolution`: the inverse Fourier transform of a convolution is the
   pairing of the inverse Fourier transforms.
+* `SchwartzMap.lineDerivOp_convolution`, `SchwartzMap.iteratedLineDerivOp_convolution`: directional
+  derivatives of a convolution fall on the first factor.
 * `SchwartzMap.fourier_pairing`, `SchwartzMap.fourier_pairing_apply`: the Fourier transform of a
   pointwise product is the convolution of the Fourier transforms.
 * `SchwartzMap.fourier_smulLeftCLM_apply`: the same for the product with a scalar Schwartz
@@ -326,6 +328,30 @@ theorem fourier_smulLeftCLM_apply_eq_integral_sub (φ : 𝓢(E, ℂ)) (f : 𝓢(
   rw [fourier_smulLeftCLM_apply,
     ← integral_sub_left_eq_self (fun y ↦ 𝓕 φ (ξ - y) • 𝓕 f y) volume ξ]
   simp only [sub_sub_cancel]
+
+open LineDeriv in
+/-- A directional derivative of a convolution of Schwartz functions falls on the first factor:
+`∂_v (f ⋆[B] g) = (∂_v f) ⋆[B] g`. Both sides have inverse Fourier transform
+`-2πi ⟪ξ, v⟫ B (𝓕⁻ f ξ) (𝓕⁻ g ξ)`. -/
+theorem lineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁)) (g : 𝓢(E, F₂))
+    (v : E) : ∂_{v} (convolution B f g) = convolution B (∂_{v} f) g := by
+  by_cases hF₃ : CompleteSpace F₃
+  · have h : 𝓕⁻ (∂_{v} (convolution B f g)) = 𝓕⁻ (convolution B (∂_{v} f) g) := by
+      have : (inner ℝ · v).HasTemperateGrowth := by fun_prop
+      ext ξ
+      simp [fourierInv_lineDerivOp_eq, fourierInv_convolution, smulLeftCLM_apply_apply this]
+    simpa using congrArg 𝓕 h
+  · simp [convolution_eq_zero_of_not_completeSpace_target _ hF₃]
+
+open LineDeriv in
+/-- Iterated directional derivatives of a convolution of Schwartz functions fall on the first
+factor: `∂^{v} (f ⋆[B] g) = (∂^{v} f) ⋆[B] g`. -/
+theorem iteratedLineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁))
+    (g : 𝓢(E, F₂)) {n : ℕ} (v : Fin n → E) :
+    ∂^{v} (convolution B f g) = convolution B (∂^{v} f) g := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [iteratedLineDerivOp_succ_left, ih, lineDerivOp_convolution]
 
 end Bilinear
 
