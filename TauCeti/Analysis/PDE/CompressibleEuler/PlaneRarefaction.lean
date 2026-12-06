@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # The plane-symmetric centered rarefaction wave
@@ -161,20 +162,6 @@ theorem planeRarefaction_of_inner_eq (hγ : γ ≠ 1) (hγ' : γ ≠ -1) (ht : q
     ring
   · rfl
 
-/-- The similarity variable `ξ = ⟪ν, x⟫ / t` has derivative `(⟪ν, y⟫ - ξ τ) / t` along `(τ, y)`. -/
-private theorem hasFDerivAt_similarity (ν : EuclideanSpace ℝ (Fin n)) (ht : q.1 ≠ 0) :
-    ∃ L : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ,
-      HasFDerivAt (fun r : ℝ × EuclideanSpace ℝ (Fin n) ↦ ⟪ν, r.2⟫ / r.1) L q ∧
-        ∀ y, L y = (⟪ν, y.2⟫ - ⟪ν, q.2⟫ / q.1 * y.1) / q.1 := by
-  have h := ((innerSL ℝ ν).hasFDerivAt.comp q hasFDerivAt_snd).mul
-    ((hasDerivAt_inv ht).comp_hasFDerivAt q hasFDerivAt_fst)
-  refine ⟨_, h.congr_of_eventuallyEq (.of_forall fun r ↦ by simp [div_eq_mul_inv]), fun y ↦ ?_⟩
-  simp only [Function.comp_apply, innerSL_apply_apply, add_apply,
-    smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
-    ContinuousLinearMap.coe_fst', smul_eq_mul]
-  field_simp
-  ring
-
 /-- The wave is `C¹` near every point off `t = 0` at which its sound speed does not vanish. -/
 private theorem contDiffAt_planeRarefaction (hkγ : 0 < k * γ) (ht : q.1 ≠ 0)
     (hc : planeRarefactionSoundSpeed γ c_r v_r ν q ≠ 0) :
@@ -199,7 +186,10 @@ private theorem hasFDerivAt_planeRarefaction (hkγ : 0 < k * γ) (ht : q.1 ≠ 0
           planeRarefactionSoundSpeed γ c_r v_r ν q, (2 / (γ + 1)) • ν, (0 : ℝ))) q := by
   obtain ⟨h1, h2⟩ := ne_of_planeRarefactionSoundSpeed_ne_zero hc
   obtain ⟨hk, hγ⟩ := mul_ne_zero_iff.1 hkγ.ne'
-  obtain ⟨L, hL, hLy⟩ := hasFDerivAt_similarity ν ht
+  obtain ⟨L, hL, hLy⟩ : ∃ L : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ,
+      HasFDerivAt (fun r : ℝ × EuclideanSpace ℝ (Fin n) ↦ ⟪ν, r.2⟫ / r.1) L q ∧
+        ∀ y, L y = (⟪ν, y.2⟫ - ⟪ν, q.2⟫ / q.1 * y.1) / q.1 :=
+    ⟨_, hasFDerivAt_inner_snd_div_fst ν ht, fun y ↦ by simp [div_eq_inv_mul]⟩
   refine ⟨L, hLy, ?_⟩
   set w := c_r / (γ - 1) - v_r / 2 with hw
   set c := planeRarefactionSoundSpeed γ c_r v_r ν q with hcdef
@@ -278,8 +268,10 @@ private theorem fderivWithin_pressure_planeRarefaction (hdom : ∀ ρ, 0 < ρ �
       (fderivWithin ℝ (planeRarefaction k γ c_r v_r s₀ ν) D q y).1 *
         planeRarefactionSoundSpeed γ c_r v_r ν q ^ 2 := by
   have hkγ := e.mul_pos_of_pressure_eq hdom hP
-  have hz := hdom _ (show 0 < (planeRarefaction k γ c_r v_r s₀ ν q).1 by
-    rw [planeRarefaction_fst]; positivity)
+  have hρ : 0 < (planeRarefaction k γ c_r v_r s₀ ν q).1 := by
+    rw [planeRarefaction_fst]
+    positivity
+  have hz : ((planeRarefaction k γ c_r v_r s₀ ν q).1, s₀) ∈ e.domain := hdom _ hρ
   have hU := ((contDiffAt_planeRarefaction (s₀ := s₀) hkγ ht hc).differentiableAt
     one_ne_zero).hasFDerivAt
   have hPd := ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt
