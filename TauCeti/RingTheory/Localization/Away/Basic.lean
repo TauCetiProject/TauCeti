@@ -560,6 +560,12 @@ theorem map_mk' (a : A) (s : Submonoid.powers t) :
       mk' Q (f a) ⟨f s, Submonoid.map_powers f t ▸ Submonoid.mem_map_of_mem f s.property⟩ :=
   IsLocalization.map_mk' _ _ _
 
+/-- `IsLocalization.Away.map` agrees with `IsLocalization.map` along `Submonoid.le_comap_map`. -/
+theorem map_eq_map (z : S) :
+    map S Q f t z = IsLocalization.map Q f ((Submonoid.powers t).le_comap_map (f := f)) z :=
+  RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers t) (RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, map_eq, IsLocalization.map_eq])) z
+
 end Map
 
 variable {A B : Type*} [CommSemiring A] [CommRing B] [Algebra A B]
