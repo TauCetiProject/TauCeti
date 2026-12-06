@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Equivalence
 import Mathlib.Analysis.Normed.Operator.Completeness
-import TauCeti.Analysis.InnerProductSpace.Adjoint.NormMap
+import TauCeti.Analysis.InnerProductSpace.Gram.Factor
+import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
@@ -157,7 +158,7 @@ private theorem star_mul_self_mul_of_extends {v w : H →L[ℂ] H}
 `‖v η‖ = ‖(star v * v) η‖`. -/
 private theorem norm_apply_eq_norm_star_mul_self_apply {v : H →L[ℂ] H}
     (hv : IsStarProjection (star v * v)) (η : H) : ‖v η‖ = ‖(star v * v) η‖ := by
-  refine (ContinuousLinearMap.norm_map_eq_iff_adjoint_comp_self_eq _ _).2 ?_ η
+  refine ContinuousLinearMap.adjoint_comp_self_eq_adjoint_comp_self_iff.1 ?_ η
   simp only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def]
   rw [hv.isSelfAdjoint.star_eq, hv.isIdempotentElem.eq]
 
@@ -230,18 +231,12 @@ private theorem exists_extends_of_directed {ι : Type*} [Preorder ι] [IsDirecte
   set w := ContinuousLinearMap.ofTendstoOfBoundedRange y v (tendsto_pi_nhds.2 hy) hbdd
   have hw : ∀ ξ, Tendsto (fun i => v i ξ) atTop (𝓝 (w ξ)) := fun ξ => by
     simpa only [w, ContinuousLinearMap.ofTendstoOfBoundedRange_apply] using hy ξ
-  -- `w` commutes with `M.commutant`, as each `v i` does, so `w ∈ M`.
-  have hwM : w ∈ M := by
-    rw [← commutant_commutant M, mem_commutant_iff]
-    intro g hg
-    ext ξ
-    simp only [mul_apply_eq_comp]
-    have hgv : (fun i => v i (g ξ)) = g ∘ fun i => v i ξ := funext fun i => by
-      have := congr($(mem_commutant_iff.1 hg (v i) (hvM i)) ξ)
-      simpa only [mul_apply_eq_comp, Function.comp_apply] using this
-    have h2 := hw (g ξ)
-    rw [hgv] at h2
-    exact tendsto_nhds_unique ((g.continuous.tendsto _).comp (hw ξ)) h2
+  -- `M` is strong operator closed, so the strong limit `w` lies in `M`.
+  have hwM : w ∈ M :=
+    ContinuousLinearMap.toPointwiseConvergenceCLM_injective.mem_set_image.1 <|
+      M.isClosed_image_toPointwiseConvergenceCLM.mem_of_tendsto
+        (PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 hw)
+        (Eventually.of_forall fun i => ⟨v i, hvM i, rfl⟩)
   -- `w` extends each `v i`.
   have hwP : ∀ i, w * (star (v i) * v i) = v i := fun i => by
     ext ξ
@@ -253,7 +248,7 @@ private theorem exists_extends_of_directed {ι : Type*} [Preorder ι] [IsDirecte
     exact this.symm
   -- `w` has the pointwise norms of `P∞`, so its initial projection is `P∞`.
   have hstar : star w * w = Pinf := by
-    have := (ContinuousLinearMap.norm_map_eq_iff_adjoint_comp_self_eq w Pinf).1 fun ξ =>
+    have := ContinuousLinearMap.adjoint_comp_self_eq_adjoint_comp_self_iff.2 fun ξ =>
       tendsto_nhds_unique (hw ξ).norm <| by
         simpa only [norm_apply_eq_norm_star_mul_self_apply (hv _)] using (hlim ξ).norm
     simp only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] at this
