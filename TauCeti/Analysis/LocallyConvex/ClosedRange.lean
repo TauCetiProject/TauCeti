@@ -17,7 +17,7 @@ import Mathlib.Analysis.LocallyConvex.StrongTopology
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Convex.AbsConvex
 import TauCeti.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Normed.Module.Dual.Adjoint
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
@@ -37,7 +37,7 @@ This file proves the Fréchet closed-range transposition theorem (Dieudonné–S
   `ContinuousLinearMap.isClosed_map_toWeakDual_range_precomp_of_isClosed_range` (which only needs
   `F` to be a complete first-countable Hausdorff polynormable space), rests on
   `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`, imported from
-  `TauCeti.Analysis.Normed.Module.Dual.Adjoint`: the range of `T` is a closed subspace of `F`,
+  `TauCeti.Analysis.LocallyConvex.Transpose`: the range of `T` is a closed subspace of `F`,
   hence complete, so the complete uniform-group open mapping theorem makes `T` a quotient map onto
   its range and Hahn–Banach extends every functional annihilating `ker T`; hence
   `range (T.precomp 𝕜) = (ker T)⊥`. In the reverse direction, passing
