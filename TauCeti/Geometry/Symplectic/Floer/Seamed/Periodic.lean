@@ -21,8 +21,8 @@ of the closed action one-form `Y_X` on the space of `φ⁻¹`-seamed paths. Thes
 
 Its loop of seamed paths `s ↦ u (T s, ·)` sweeps out a torus in the mapping torus, whose class `A`
 is the torus class of the loop (`TauCeti.SeamedPath.torusClassHom`); such a loop always exists
-(`TauCeti.Floer.exists_genLoop_apply_eq_of_apply_add`). The period of `Y_X` around the loop is the
-period character `P_X(A)` of the time average `θ_X = ∫₀¹ θ_t dt`
+(`TauCeti.SeamedPath.exists_genLoop_apply_eq_of_apply_add`). The period of `Y_X` around the loop
+is the period character `P_X(A)` of the time average `θ_X = ∫₀¹ θ_t dt`
 (`TauCeti.SmoothMappingTorus.periodCharacter`). Since the energy of a Floer cylinder is minus the
 integral of `Y_X` along it, the energy of `u` over one period is
 
@@ -34,21 +34,19 @@ of a closed formal flow therefore has `N_X(A) ≥ 0`
 (`TauCeti.Floer.periodCharacter_torusClassHom_nonpos`). When `σ(J ·, ·)` is positive definite, the
 energy vanishes exactly when `u` does not depend on `s`, a stationary solution
 (`TauCeti.Floer.periodCharacter_torusClassHom_eq_zero_iff`), so every closed formal flow that is
-not stationary has `N_X(A) > 0` (`TauCeti.Floer.periodCharacter_torusClassHom_lt_zero`). In
+not stationary has `N_X(A) > 0` (`TauCeti.Floer.periodCharacter_torusClassHom_neg`). In
 particular, in a class on which `N_X` vanishes every closed formal flow is stationary.
 
 ## Main results
 
-* `TauCeti.Floer.exists_genLoop_apply_eq_of_apply_add`: a seamed map periodic in `s` traces a loop
-  of seamed paths.
 * `TauCeti.Floer.setIntegral_apply_apply_self_eq_neg_periodCharacter_torusClassHom`: the energy of
   a closed formal flow over one period is `N_X(A) = -P_X(A)` for the torus class `A` of its loop.
 * `TauCeti.Floer.periodCharacter_torusClassHom_nonpos`: for nonnegative energy density,
   `P_X(A) ≤ 0`.
 * `TauCeti.Floer.periodCharacter_torusClassHom_eq_zero_iff`: for positive definite `σ(J ·, ·)`,
   `P_X(A) = 0` exactly for stationary solutions.
-* `TauCeti.Floer.periodCharacter_torusClassHom_lt_zero`: a closed formal flow that is not
-  stationary has `P_X(A) < 0`, that is `N_X(A) > 0`.
+* `TauCeti.Floer.periodCharacter_torusClassHom_neg`: a closed formal flow that is not stationary
+  has `P_X(A) < 0`, that is `N_X(A) > 0`.
 
 ## References
 
@@ -72,26 +70,7 @@ namespace TauCeti.Floer
 
 variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- **A seamed map periodic in `s` traces a loop of seamed paths.** If a continuous map
-`u : ℝ × ℝ → M` satisfies the seam relation `u (s, t + 1) = ψ (u (s, t))` and is periodic in `s`
-with period `T`, then the seamed paths `u (T s, ·)`, `s ∈ [0, 1]`, form a loop of `ψ`-seamed
-paths at the seamed path `u (0, ·)`. -/
-theorem exists_genLoop_apply_eq_of_apply_add {ψ : M ≃ₜ M} {γ : SeamedPath ψ} {u : ℝ × ℝ → M}
-    (hu : Continuous u) (hseam : ∀ s t, u (s, t + 1) = ψ (u (s, t))) {T : ℝ}
-    (hper : ∀ s t, u (s + T, t) = u (s, t)) (h₀ : ∀ t : unitInterval, u (0, t) = γ.val t) :
-    ∃ p : Ω^ (Fin 1) (SeamedPath ψ) γ,
-      ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (T * s, t) := by
-  have hF : Continuous fun q : unitInterval × unitInterval ↦ u (T * q.1, q.2) :=
-    hu.comp (by fun_prop)
-  refine ⟨(genLoopEquivOfUnique (Fin 1)).symm
-    (SeamedPath.ofContinuousFamily _ hF (fun s ↦ ?_) (fun t ↦ ?_) (fun t ↦ ?_)), fun s t ↦ ?_⟩
-  · simpa using hseam (T * s) 0
-  · simpa using h₀ t
-  · simpa using (hper 0 t).trans (h₀ t)
-  · rw [GenLoop.genLoopEquivOfUnique_symm_apply, SeamedPath.ofContinuousFamily_apply]
-
-variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
+  [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   [SigmaCompactSpace M] [I.Boundaryless]
   {φ : M ≃ₘ⟮I, I⟯ M} {σ : SmoothTwoForm I M} (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
   (hσc : σ.IsClosed) {γ : SeamedPath φ.toHomeomorph.symm}
@@ -229,7 +208,7 @@ theorem periodCharacter_torusClassHom_eq_zero_iff
 hypotheses of `TauCeti.Floer.periodCharacter_torusClassHom_eq_zero_iff`, if `u` depends on `s`,
 then `P_X(A) < 0` for the torus class `A` of its loop: its energy `N_X(A) = -P_X(A)` is
 positive. -/
-theorem periodCharacter_torusClassHom_lt_zero
+theorem periodCharacter_torusClassHom_neg
     (hX : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
         (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)

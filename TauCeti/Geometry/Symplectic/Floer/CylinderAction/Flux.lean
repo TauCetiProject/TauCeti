@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
+import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
 # The energy of Floer cylinders with a flux term
@@ -64,7 +65,7 @@ energy over a nondegenerate rectangle does not depend on `s` there
 * `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`: the integral of the action one-form
   along a Floer cylinder is nonpositive.
 * `TauCeti.apply_eq_of_setIntegral_apply_apply_self_eq_zero`: a Floer cylinder of zero energy over
-  a rectangle does not depend on `s` there, when `σ(J ·, ·)` is positive definite.
+  a nondegenerate rectangle does not depend on `s` there, when `σ(J ·, ·)` is positive definite.
 
 ## References
 
@@ -237,18 +238,11 @@ theorem apply_eq_of_setIntegral_apply_apply_self_eq_zero [T2Space M] (hσ : IsSm
     · simp only [hg, hv, map_zero]
       exact ((σ (u z)).map_coord_zero 0 rfl).ge
     · exact (hpos z hz _ hv).le
-  -- A continuous nonnegative function with zero integral vanishes almost everywhere, hence on
-  -- the open interior of the rectangle, hence on its closure, the whole rectangle.
-  have hae : g =ᵐ[volume.restrict (Icc a b)] 0 :=
-    (setIntegral_eq_zero_iff_of_nonneg_ae (ae_restrict_of_forall_mem measurableSet_Icc hg₀)
-      (hgc.integrableOn_compact isCompact_Icc)).1 h
-  have hU : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 ⊆ Icc a b := fun z hz ↦
-    ⟨⟨hz.1.1.le, hz.2.1.le⟩, ⟨hz.1.2.le, hz.2.2.le⟩⟩
-  have hgU : EqOn g 0 (Ioo a.1 b.1 ×ˢ Ioo a.2 b.2) :=
-    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hU hae)
-      (isOpen_Ioo.prod isOpen_Ioo) (hgc.mono hU) continuousOn_const
-  have hg0 : EqOn g 0 (Icc a b) := hgU.of_subset_closure hgc continuousOn_const hU (by
-    rw [closure_prod_eq, closure_Ioo hab₁.ne, closure_Ioo hab₂.ne, ← Icc_prod_eq])
+  -- A continuous nonnegative function with zero integral vanishes on the rectangle.
+  rw [Icc_prod_eq] at hgc hg₀ h
+  have hg0 : EqOn g 0 (Icc a b) := by
+    rw [Icc_prod_eq]
+    exact eqOn_zero_of_setIntegral_rect_eq_zero hab₁ hab₂ hgc hg₀ h
   -- So `∂_s u` vanishes on the rectangle, and each curve `s ↦ u (s, t)` is constant on it.
   have hd (w : ℝ × ℝ) (hw : w ∈ Icc a b) : mfderiv 𝓘(ℝ, ℝ × ℝ) I u w (1, 0) = 0 := by
     by_contra hv
