@@ -76,8 +76,8 @@ For timelike `v`, `w` in one cone this defines their hyperbolic angle `φ ≥ 0`
   `LinearMap.BilinForm.IsLorentzian.apply_eq_zero_iff_of_apply_neg_of_apply_neg`: they are
   orthogonal exactly when they are proportional null vectors.
 * `LinearMap.BilinForm.IsLorentzian.isCausal_add_of_apply_neg_of_apply_neg` and
-  `LinearMap.BilinForm.IsLorentzian.add_mem_timeCone_of_apply_neg`: the causal vectors in the
-  closure of one time cone are closed under addition, and adding one of them to a vector of the
+  `LinearMap.BilinForm.IsLorentzian.add_mem_timeCone_of_apply_neg`: the sum of two causal
+  vectors in the closure of one time cone is causal, and adding one of them to a vector of the
   time cone stays in the time cone.
 
 ## References
@@ -351,9 +351,9 @@ theorem apply_nonpos_of_apply_neg_of_apply_neg (hb : b.IsLorentzian) (hu : b.IsT
     (by simpa using hu) hneg (by simpa using hv) (by simpa using hw)
     (by simpa [hb.isSymm.eq v u] using huv.le) (by simpa [hb.isSymm.eq w u] using huw.le)
 
-/-- **Causal vectors in the closure of one time cone are closed under addition.** For a
+/-- **The sum of two causal vectors in the closure of one time cone is causal.** For a
 Lorentzian form and a timelike `u`, vectors `v`, `w` with `b v v ≤ 0`, `b w w ≤ 0`, `b u v < 0`
-and `b u w < 0` have a causal sum, which again pairs negatively with `u`. -/
+and `b u w < 0` have a causal sum. -/
 theorem isCausal_add_of_apply_neg_of_apply_neg (hb : b.IsLorentzian) (hu : b.IsTimelike u)
     (hv : b v v ≤ 0) (hw : b w w ≤ 0) (huv : b u v < 0) (huw : b u w < 0) :
     b.IsCausal (v + w) := by
