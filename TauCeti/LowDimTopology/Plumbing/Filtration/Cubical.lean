@@ -841,6 +841,22 @@ theorem sublevelCubeHomologyMap_def {n m : ℤ} (h : n ≤ m) (q : ℕ) :
       HomologicalComplex.homologyMap (P.sublevelCubeInclusion k h) q :=
   (rfl)
 
+open CategoryTheory in
+/-- The inclusion of a sublevel set into itself induces the identity on cubical homology. -/
+theorem sublevelCubeHomologyMap_refl (n : ℤ) (q : ℕ) :
+    P.sublevelCubeHomologyMap k (le_refl n) q = 𝟙 (P.sublevelCubeHomology k n q) := by
+  rw [sublevelCubeHomologyMap_def, sublevelCubeInclusion_refl]
+  exact HomologicalComplex.homologyMap_id _ q
+
+open CategoryTheory in
+/-- The maps on cubical homology induced by the inclusions `S_n ⊆ S_m ⊆ S_l` compose to the map
+induced by `S_n ⊆ S_l`. -/
+theorem sublevelCubeHomologyMap_comp {n m l : ℤ} (hnm : n ≤ m) (hml : m ≤ l) (q : ℕ) :
+    P.sublevelCubeHomologyMap k hnm q ≫ P.sublevelCubeHomologyMap k hml q =
+      P.sublevelCubeHomologyMap k (hnm.trans hml) q :=
+  (HomologicalComplex.homologyMap_comp _ _ q).symm.trans
+    (congrArg (HomologicalComplex.homologyMap · q) (P.sublevelCubeInclusion_comp k hnm hml))
+
 /-- On the chains of `S_n` of cubical degree `q`, the shift
 `TauCeti.PlumbingGraph.sublevelCubeShift` is the degree-`q` component of the inclusion
 `S_n ⊆ S_{n + 1}` (`TauCeti.PlumbingGraph.sublevelCubeInclusion_f`). -/
