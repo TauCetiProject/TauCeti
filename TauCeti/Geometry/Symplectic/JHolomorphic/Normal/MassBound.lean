@@ -36,10 +36,10 @@ bound comes from the continuity of the coupling form on the compact disk bundle
 
 With it, the cone defect for `J_N` is at most `1 + O(a)` times the cone defect for `δ_a^* J` plus
 `O(a)` times the mass, for all small `a ≠ 0`, with no taming field in the hypotheses
-(`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le`). And
+(`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm`). And
 the mass is bounded by the pairing with the coupling form and the cone defect for `δ_a^* J`:
 
-`(c₀ / 2) ∫ ‖ξ‖ ≤ K₀ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(δ_a^* J))`
+`(c₀ / 2) ∫ ‖ξ‖ ≤ K₁ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(δ_a^* J))`
 
 for all small `a ≠ 0` and every field `ξ` of two-vectors, with constants independent of `a` and
 `ξ` (`TauCeti.`
@@ -52,7 +52,7 @@ the topological quantity above, so their mass is bounded by it once their cone d
 * `TauCeti.exists_forall_mul_norm_sq_le_inner_normalCouplingForm`: the coupling form, read as a
   field of two-vectors through `e`, tames the normal linearization with a positive constant and is
   bounded.
-* `TauCeti.exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le`: the
+* `TauCeti.exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm`: the
   cone defect for the normal linearization through that for the normal dilations.
 * `TauCeti.exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm`:
   mass control by the pairing with the coupling form and the cone defect for the normal dilations.
@@ -86,7 +86,7 @@ the zero section, `ω(v, j(z) v) ≥ m |v|²` with `m > 0`, and `A` is `C¹`. Le
 in the disk bundle of radius `R` over `B`, and let `J_N x` be the normal linearization at `φ x`
 read through `e : V ≃L[ℝ] E × ℂ`. Then for every large `K` the two-vectors representing the
 pulled-back coupling forms `e^* (K π^* ω + dλ) (φ x)` tame the structures `J_N x` with a positive
-constant `c₀` and are bounded by a constant `M`, both independent of `x`. -/
+constant `c₀` and are bounded by a constant `M ≥ 0`, both independent of `x`. -/
 theorem exists_forall_mul_norm_sq_le_inner_normalCouplingForm (hB : IsCompact B)
     (hJ : ContinuousOn (fun z ↦ J (z, 0)) B) (hdJ : ContinuousOn (fun z ↦ fderiv ℝ J (z, 0)) B)
     (hω : ContinuousOn ω B) (hA : ∀ z ∈ B, ContDiffAt ℝ 1 A z) (hm : 0 < m)
@@ -94,7 +94,7 @@ theorem exists_forall_mul_norm_sq_le_inner_normalCouplingForm (hB : IsCompact B)
     (hJI : ∀ z ∈ B, ∀ n, (J (z, 0) (0, n)).2 = I * n)
     (hφ : ∀ x, φ x ∈ B ×ˢ closedBall (0 : ℂ) R)
     (hJ_N : ∀ x v, e (J_N x v) = normalLinearization J (φ x) (e v)) :
-    ∃ K₀ : ℝ, ∀ K : ℝ, K₀ ≤ K → ∃ c₀ M, 0 < c₀ ∧ ∀ x,
+    ∃ K₀ : ℝ, ∀ K : ℝ, K₀ ≤ K → ∃ c₀ M, 0 < c₀ ∧ 0 ≤ M ∧ ∀ x,
       (∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪(alternatingFormEquiv V 2).symm
         ((normalCouplingForm (K • ω) A (φ x)).compContinuousLinearMap (e : V →L[ℝ] E × ℂ)),
           ιMulti ℝ 2 ![v, J_N x v]⟫) ∧
@@ -111,7 +111,7 @@ theorem exists_forall_mul_norm_sq_le_inner_normalCouplingForm (hB : IsCompact B)
     (V [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ⋀[ℝ]^2 V)
   set Ce := ‖(e.symm : E × ℂ →L[ℝ] V)‖ + 1
   refine ⟨min m 1 / 2 / Ce ^ 2, ‖T‖ * (max S 0 * ‖(e : V →L[ℝ] E × ℂ)‖ ^ 2),
-    div_pos (by positivity) (by positivity), fun x ↦ ⟨fun v ↦ ?_, ?_⟩⟩
+    div_pos (by positivity) (by positivity), by positivity, fun x ↦ ⟨fun v ↦ ?_, ?_⟩⟩
   · obtain ⟨hz, hw⟩ := hφ x
     have h := hK₀ K hK (φ x).1 hz (φ x).2 (mem_closedBall_zero_iff.1 hw) (e v)
     rw [Prod.mk.eta] at h
@@ -159,20 +159,20 @@ private theorem continuousOn_apply_zero_and_fderiv_apply_zero (hU : IsOpen U)
 the coupling form as taming form.** Let `J` be `C²` on an open set `U` with the zero section
 `J`-holomorphic where it meets `U`, and let `B` be a compact set of base points with `(z, 0) ∈ U`,
 along which `J(z, 0)` acts by `i` on the normal fibre and a continuous two-form `ω` tames the
-structure of the zero section, `ω(v, j(z) v) ≥ m |v|²` with `m > 0`, for a connection form `A`
-that is `C¹` along `B`. Let the points `φ x` lie in the disk bundle of radius `R` over `B`, and let
-`Jₐ a x` and `J_N x` be `δ_a^* J (φ x)` and `J_N (φ x)` read through `e : V ≃L[ℝ] E × ℂ`. Then
-there is a constant `C` such that for all small `a ≠ 0` and every field `ξ` of two-vectors,
+structure of the zero section, `ω(v, j(z) v) ≥ m |v|²` with `m > 0`. Let the points `φ x` lie
+in the disk bundle of radius `R` over `B`, and let `Jₐ a x` and `J_N x` be `δ_a^* J (φ x)` and
+`J_N (φ x)` read through `e : V ≃L[ℝ] E × ℂ`. Then there is a constant `C` such that for all
+small `a ≠ 0` and every field `ξ` of two-vectors,
 
 `∫ dist(ξ, cone(J_N)) ≤ (1 + C |a|) ∫ dist(ξ, cone(Jₐ a)) + C |a| ∫ ‖ξ‖`.
 
-The taming field of `TauCeti.exists_eventually_integral_infDist_complexLineCone_le` is the
-coupling form `K π^* ω + dλ` read through `e`, for `K` large. -/
-theorem exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le
+This is `TauCeti.exists_eventually_integral_infDist_complexLineCone_le` without a taming field
+among the hypotheses. -/
+theorem exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm
     (hU : IsOpen U) (hJ : ContDiffOn ℝ 2 J U)
     (hJ₀ : ∀ z, (z, 0) ∈ U → ∀ v, (J (z, 0) (v, 0)).2 = 0) (hB : IsCompact B)
-    (hBU : ∀ z ∈ B, (z, 0) ∈ U) (hω : ContinuousOn ω B) (hA : ∀ z ∈ B, ContDiffAt ℝ 1 A z)
-    (hm : 0 < m) (hωm : ∀ z ∈ B, ∀ v, m * ‖v‖ ^ 2 ≤ ω z ![v, (J (z, 0) (v, 0)).1])
+    (hBU : ∀ z ∈ B, (z, 0) ∈ U) (hω : ContinuousOn ω B) (hm : 0 < m)
+    (hωm : ∀ z ∈ B, ∀ v, m * ‖v‖ ^ 2 ≤ ω z ![v, (J (z, 0) (v, 0)).1])
     (hJI : ∀ z ∈ B, ∀ n, (J (z, 0) (0, n)).2 = I * n)
     (hφ : ∀ x, φ x ∈ B ×ˢ closedBall (0 : ℂ) R)
     (hJₐ : ∀ᶠ a in 𝓝[≠] 0, ∀ x v, e (Jₐ a x v) = normalDilation J a (φ x) (e v))
@@ -184,19 +184,20 @@ theorem exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm
         (1 + C * |a|) * ∫ x, infDist (ξ x) ((Jₐ a x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ +
           C * |a| * ∫ x, ‖ξ x‖ ∂μ := by
   obtain ⟨hJc, hdJ⟩ := continuousOn_apply_zero_and_fderiv_apply_zero hU hJ hBU
-  obtain ⟨K₀, hK₀⟩ := exists_forall_mul_norm_sq_le_inner_normalCouplingForm (A := A) hB hJc hdJ
-    hω hA hm hωm hJI hφ hJ_N
-  obtain ⟨c₀, M, hc₀, hΩ⟩ := hK₀ K₀ le_rfl
+  -- Any connection form serves; take `A = 0`.
+  obtain ⟨K₀, hK₀⟩ := exists_forall_mul_norm_sq_le_inner_normalCouplingForm (A := 0) hB hJc hdJ
+    hω (fun _ _ ↦ contDiffAt_const) hm hωm hJI hφ hJ_N
+  obtain ⟨c₀, M, hc₀, hM, hΩ⟩ := hK₀ K₀ le_rfl
   exact exists_eventually_integral_infDist_complexLineCone_le hU hJ hJ₀
-    (hB.prod (isCompact_closedBall (0 : ℂ) R)) (fun p hp ↦ hBU p.1 hp.1) hφ hJₐ hJ_N hc₀
-    (le_max_right M 0) (fun x ↦ (hΩ x).1) fun x ↦ (hΩ x).2.trans (le_max_left M 0)
+    (hB.prod (isCompact_closedBall (0 : ℂ) R)) (fun p hp ↦ hBU p.1 hp.1) hφ hJₐ hJ_N hc₀ hM
+    (fun x ↦ (hΩ x).1) fun x ↦ (hΩ x).2
 
 /-- **Mass control by the coupling form and the cone defect for the normal dilations.** Under the
 hypotheses of
-`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le`, for
-every large `K` let `Ω x` be the two-vector representing the coupling form
-`K π^* ω + dλ` at `φ x`, read through `e`. Then there are constants `c₀ > 0`, `K₁ ≥ 0` and `C`
-such that for all small `a ≠ 0` and every field `ξ` of two-vectors,
+`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm`, and for a
+connection form `A` that is `C¹` along `B`, for every large `K` let `Ω x` be the two-vector
+representing the coupling form `K π^* ω + dλ` at `φ x`, read through `e`. Then there are constants
+`c₀ > 0`, `K₁ ≥ 0` and `C` such that for all small `a ≠ 0` and every field `ξ` of two-vectors,
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₁ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(Jₐ a))`. -/
 theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm
@@ -224,12 +225,11 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normal
   obtain ⟨K₀, hK₀⟩ := exists_forall_mul_norm_sq_le_inner_normalCouplingForm (A := A) hB hJc hdJ
     hω hA hm hωm hJI hφ hJ_N
   refine ⟨K₀, fun K hK ↦ ?_⟩
-  obtain ⟨c₀, M, hc₀, hΩ⟩ := hK₀ K hK
+  obtain ⟨c₀, M, hc₀, hM, hΩ⟩ := hK₀ K hK
   obtain ⟨K₁, C, hK₁, h⟩ :=
     exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
       (μ := μ) hU hJ hJ₀ (hB.prod (isCompact_closedBall (0 : ℂ) R)) (fun p hp ↦ hBU p.1 hp.1) hφ
-      hJₐ hJ_N hc₀ (le_max_right M 0) (fun x ↦ (hΩ x).1)
-      fun x ↦ (hΩ x).2.trans (le_max_left M 0)
+      hJₐ hJ_N hc₀ hM (fun x ↦ (hΩ x).1) fun x ↦ (hΩ x).2
   exact ⟨c₀, K₁, C, hc₀, hK₁, h⟩
 
 end TauCeti
