@@ -45,9 +45,9 @@ before `q` when the crossing at `q` is positive and just after it otherwise
 * the thin strip between the `α₂`-arc starting at `q` and its copy is `Sum.inr q`, except that
   the strip along the `α₂`-arc starting at `c` is joined through the band to `D`, which keeps its
   label;
-* `δ` cuts `R` into the piece containing the corners of `R` at `a` and `c`, which keeps the label
-  `Sum.inl R`, and the piece cut off by the `β`-arc, a bigon with corners at `alphaNext a` and at
-  the copy of `alphaNext c`, which takes the free label `Sum.inr c`;
+* `δ` cuts `R` into the piece containing the corners of `R` at `a` and at the copy of `c`, which
+  keeps the label `Sum.inl R`, and the piece cut off by the `β`-arc, a bigon with corners at
+  `alphaNext a` and at the copy of `alphaNext c`, which takes the free label `Sum.inr c`;
 * every other region keeps its label.
 
 So, when `R ≠ D`, `D` gains the four corners of the strip along `c` (when `R = D` the common
