@@ -9,9 +9,14 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
-# Right multiplication by a unit in a tensor product of algebras
+# Right multiplication in a tensor product of algebras
 
-Let `B` and `T` be commutative `F`-algebras and `z ∈ B ⊗[F] T` a unit. Right multiplication by `z`
+In the tensor product `A ⊗[R] B` of `R`-algebras, right multiplication by `a ⊗ₜ 1` is the
+tensor product of right multiplication by `a` on `A` with the identity of `B`
+(`LinearMap.rTensor_mulRight_apply`). Together with flatness of `B` this transfers injectivity of
+multiplication by `a` from `A` to `A ⊗[R] B`.
+
+For commutative `F`-algebras `B` and `T` and a unit `z ∈ B ⊗[F] T`, right multiplication by `z`
 carries the `B`-generating set `{1 ⊗ x | x : T}` to a `B`-spanning set of `B ⊗[F] T`
 (`Algebra.TensorProduct.span_range_one_tmul_mul_eq_top`), and any tensor-product map `φ ⊗ f` where
 `f` acts by a scalar `a` satisfies `(φ ⊗ f) ((1 ⊗ x) * z) = (1 ⊗ a • x) * (φ ⊗ id) z`
@@ -22,16 +27,29 @@ and is annihilated by `X - C c` (`Algebra.TensorProduct.eval₂_X_sub_C_eq_zero_
 
 ## Provenance
 
-Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-`src/Lib/PadicHodge/Characters.lean` (`New.Period.span_range_one_tmul_mul_eq_top`,
-`New.Period.isKilledBy_X_sub_C_of_unramified_char`).
+The `Algebra.TensorProduct` section is adapted and generalized from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/PadicHodge/Characters.lean`
+(`New.Period.span_range_one_tmul_mul_eq_top`, `New.Period.isKilledBy_X_sub_C_of_unramified_char`).
 -/
 
 public section
 
 open Module Polynomial TensorProduct
 open scoped Polynomial TensorProduct
+
+namespace LinearMap
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- Right multiplication by `a ⊗ₜ 1` in `A ⊗[R] B` is the tensor product of right multiplication
+by `a` with the identity of `B`. -/
+theorem rTensor_mulRight_apply (a : A) (x : A ⊗[R] B) :
+    (LinearMap.mulRight R a).rTensor B x = x * (a ⊗ₜ[R] 1) := by
+  simpa [LinearMap.mulRight_one, LinearMap.rTensor_def] using
+    (LinearMap.congr_fun (LinearMap.mulRight_tmul (R := R) a (1 : B)) x).symm
+
+end LinearMap
 
 namespace Algebra.TensorProduct
 
@@ -54,11 +72,11 @@ theorem span_range_one_tmul_mul_eq_top {z : B ⊗[F] T} (hz : IsUnit z) :
   | add v₁ v₂ h₁ h₂ => simpa only [add_mul] using add_mem h₁ h₂
 
 /-- If `f : Module.End F T` acts as scalar multiplication by `a : R`, then `(φ ⊗ f) ((1 ⊗ x) * z)`
-equals `(1 ⊗ (a • x)) * ((φ ⊗ id) z)`. -/
-theorem tensorMap_one_tmul_mul_of_smul [CommSemiring R] [Algebra R T] {φ : B →ₐ[F] B}
+equals `(1 ⊗ (a • x)) * ((φ ⊗ id) z)` for any `F`-linear map `φ : B →ₗ[F] B`. -/
+theorem tensorMap_one_tmul_mul_of_smul [CommSemiring R] [Algebra R T] {φ : B →ₗ[F] B}
     {f : Module.End F T} {a : R} (hf : ∀ x : T, f x = a • x) (x : T) (z : B ⊗[F] T) :
-    TensorProduct.map φ.toLinearMap f ((1 : B) ⊗ₜ[F] x * z) =
-      (1 : B) ⊗ₜ[F] (a • x) * (φ.toLinearMap.rTensor T z) := by
+    TensorProduct.map φ f ((1 : B) ⊗ₜ[F] x * z) =
+      (1 : B) ⊗ₜ[F] (a • x) * (φ.rTensor T z) := by
   induction z using TensorProduct.inductionOn with
   | tmul b t => simp [Algebra.TensorProduct.tmul_mul_tmul, hf]
   | add z₁ z₂ h₁ h₂ => simp [mul_add, h₁, h₂]
@@ -76,8 +94,7 @@ theorem eq_lsmul_baseChange_of_unit_period [CommSemiring R] [Algebra F R] [Algeb
   refine LinearMap.ext_on (span_range_one_tmul_mul_eq_top hz) ?_
   rintro _ ⟨x, rfl⟩
   rw [hβ x, tensorMap_one_tmul_mul_of_smul hf, hφz, LinearMap.baseChange_eq_lTensor,
-    LinearMap.lTensor_def, ← AlgHom.toLinearMap_id (R := F) (A := B),
-    tensorMap_one_tmul_mul_of_smul (fun _ ↦ rfl), AlgHom.toLinearMap_id,
+    LinearMap.lTensor_def, tensorMap_one_tmul_mul_of_smul (a := c) (fun _ ↦ by simp),
     LinearMap.rTensor_id_apply]
 
 /-- Under the hypotheses of `eq_lsmul_baseChange_of_unit_period` over rings, `X - C c` annihilates
