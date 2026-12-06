@@ -39,8 +39,9 @@ arbitrary `C¹` fields, as in a chart of the atlas of a manifold.
 * **Competitors on slices.** If `u(φ(w), w.2) = u(w)` near `z` for a function `φ` continuous at
   `z`, with `∂ₛu(φ(z), z.2) ≠ 0`, then `φ` has derivative `(s, t) ↦ s` at `z`
   (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub`): the equations at `z` and at
-  `(φ(z), z.2)` have the same data, since `u` takes the same value at the same time there, and
-  `∂ₛu` and `J ∂ₛu` are linearly independent.
+  `(φ(z), z.2)` have the same data, since `u` takes the same value at the same time there, so the
+  differences of the partial derivatives satisfy `Δ∂ₜu = J Δ∂ₛu`, and
+  `TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq` applies.
 
 ## References
 
@@ -213,47 +214,10 @@ theorem hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub {φ : ℝ × ℝ → �
     (hφ : ContinuousAt φ z) (heq : ∀ᶠ w in 𝓝 z, u (φ w, w.2) = u w)
     (hd : fderiv ℝ u (φ z, z.2) stdComplexLineReal ≠ 0) :
     HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z := by
-  obtain ⟨φ', hφ', hL⟩ := exists_hasFDerivAt_of_eventually_slice_eq huz huφ hφ heq hd
-  set L := fderiv ℝ u (φ z, z.2)
-  set a := L stdComplexLineReal
-  set l := φ' stdComplexLineReal
-  set m := φ' stdComplexLineImag
-  -- The chain rule gives `∂ₛu(z) = l a` and `∂ₜu(z) = m a + ∂ₜu(φ z, z.2)`.
-  have hb : fderiv ℝ u z stdComplexLineReal = l • a := by
-    rw [← hL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, ← map_smul]
-    congr 1
-    simp [l, stdComplexLineReal_eq]
-  have hc : fderiv ℝ u z stdComplexLineImag = m • a + L stdComplexLineImag := by
-    rw [← hL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, ← map_smul,
-      ← map_add]
-    congr 1
-    ext <;> simp [m, stdComplexLineReal_eq, stdComplexLineImag_eq]
-  -- Subtracting the equations at `z` and at `(φ z, z.2)`, where the data agree, gives
-  -- `m a - (l - 1) J a = 0`. As `a ≠ 0` and `J² = -1`, `a` and `J a` are independent.
-  let Jc : AlmostComplexStructure F :=
-    ⟨(J (z.2, u z) : F →ₗ[ℝ] F), LinearMap.ext fun v ↦ by simpa using congr($hJJ v)⟩
-  have hJc (v : F) : Jc v = J (z.2, u z) v := rfl
-  have hkey : m • a + (1 - l) • Jc a = 0 := by
-    rw [heq.self_of_nhds] at hFφ
-    have h := congr($hFz - $hFφ)
-    rw [hb, hc, ← map_sub] at h
-    rw [hJc, ← map_smul (J (z.2, u z)) (1 - l) a]
-    calc m • a + J (z.2, u z) ((1 - l) • a)
-        = m • a + L stdComplexLineImag - X (z.2, u z) - (L stdComplexLineImag - X (z.2, u z)) -
-            J (z.2, u z) (l • a - a) := by
-          rw [show (1 - l) • a = -(l • a - a) by module, map_neg]
-          abel
-      _ = 0 := by rw [h, sub_self]
-  obtain ⟨hm, hl⟩ := LinearIndependent.pair_iff.1 (Jc.linearIndependent_pair hd) _ _ hkey
-  -- Hence `φ'` sends `(1, 0)` to `1` and `(0, 1)` to `0`.
-  convert hφ' using 1
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  have hv : v = v.1 • stdComplexLineReal + v.2 • stdComplexLineImag := by
-    ext <;> simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
-  have hl' : φ' stdComplexLineReal = 1 := (sub_eq_zero.1 hl).symm
-  have hm' : φ' stdComplexLineImag = 0 := hm
-  rw [hv]
-  simp only [map_add, map_smul, hl', hm']
-  simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
+  refine hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq hJJ huz huφ hφ heq hd ?_
+  -- The equations at `z` and at `(φ z, z.2)` have the same data; subtract them.
+  rw [heq.self_of_nhds] at hFφ
+  rw [map_sub, ← hFz, ← hFφ]
+  abel
 
 end TauCeti.Floer

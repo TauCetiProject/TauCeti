@@ -16,7 +16,9 @@ contains `f x`, the derivative of the coordinate expression `extChartAt I α ∘
 derivative of `f` followed by the invertible derivative of the chart
 (`ContinuousAt.fderiv_extChartAt_comp_apply`), so the two vanish on the same vectors
 (`ContinuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff`). For a `Cⁿ` map the coordinate expression
-is `Cⁿ` on the preimage of the chart source (`ContMDiff.contDiffOn_extChartAt_comp`). Hence, for a
+is `Cⁿ` on the preimage of the chart source (`ContMDiff.contDiffOn_extChartAt_comp`), and that of
+a map `Cⁿ` on a set mapped into the chart source is `Cⁿ` there
+(`ContMDiffOn.contDiffOn_extChartAt_comp`). Hence, for a
 `C¹` map, the points where the derivative does not vanish on a given vector form an open set
 (`ContMDiff.isOpen_setOf_mfderiv_apply_ne_zero`): for a curve, the points of nonzero velocity; for
 a map of the plane, the points where a partial derivative is nonzero.
@@ -41,12 +43,20 @@ theorem ContinuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff [IsManifold I 1 M]
   exact ⟨fun h ↦ (isInvertible_mfderiv_extChartAt hx).injective (h.trans (map_zero _).symm),
     fun h ↦ by rw [h]; exact map_zero _⟩
 
+/-- **The coordinate expression of a map `Cⁿ` on a set is `Cⁿ` there.** If `f` is `Cⁿ` on `s` and
+maps `s` into the source of the chart at `α`, its coordinate expression in that chart is `Cⁿ` on
+`s`. -/
+theorem ContMDiffOn.contDiffOn_extChartAt_comp {n : WithTop ℕ∞} [IsManifold I n M] {s : Set F}
+    {α : M} (hf : ContMDiffOn 𝓘(𝕜, F) I n f s) (hs : MapsTo f s (extChartAt I α).source) :
+    ContDiffOn 𝕜 n (extChartAt I α ∘ f) s :=
+  contMDiffOn_iff_contDiffOn.1 <| (contMDiffOn_extChartAt (n := n)).comp hf
+    fun y hy ↦ by rw [mem_preimage, ← extChartAt_source I]; exact hs hy
+
 /-- **The coordinate expression of a `Cⁿ` map is `Cⁿ` on the preimage of the chart source.** -/
 theorem ContMDiff.contDiffOn_extChartAt_comp {n : WithTop ℕ∞} [IsManifold I n M]
     (hf : ContMDiff 𝓘(𝕜, F) I n f) (α : M) :
     ContDiffOn 𝕜 n (extChartAt I α ∘ f) (f ⁻¹' (extChartAt I α).source) :=
-  contMDiffOn_iff_contDiffOn.1 <| (contMDiffOn_extChartAt (n := n)).comp hf.contMDiffOn
-    fun y hy ↦ by rw [mem_preimage, ← extChartAt_source I]; exact hy
+  hf.contMDiffOn.contDiffOn_extChartAt_comp (mapsTo_preimage _ _)
 
 /-- **The derivative of a `C¹` map is nonzero on a vector on an open set.** For a `C¹` map `f`
 from a normed space into a manifold and a vector `v`, the points `x` with `df_x v ≠ 0` form an open

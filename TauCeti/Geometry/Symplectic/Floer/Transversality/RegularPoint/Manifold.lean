@@ -11,6 +11,7 @@ import TauCeti.Dynamics.Flow.Translation
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Manifold.MFDeriv.Slice
 import TauCeti.Topology.Codiscrete
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Regular points of Floer cylinders in a manifold
@@ -42,14 +43,16 @@ cylinders in a manifold; `TauCeti.Floer.isOpen_regularPoints` and
   read in the chart; its derivative `∂ₛv` obeys a Cauchy–Riemann inequality, so its zeros are
   isolated unless it vanishes identically near the point
   (`Floer.setOf_fderiv_apply_ne_zero_mem_codiscreteWithin_of_fderiv_stdComplexLineImag_sub`).
-  The points near which `∂ₛu` vanishes identically therefore form an open and closed subset of the
-  plane. So if `u` is not stationary, the zeros of `∂ₛu` are isolated in the plane.
+  On the connected plane, `∂ₛu` therefore vanishes identically as soon as it vanishes near one
+  point (`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`). So if `u` is not
+  stationary, the zeros of `∂ₛu` are isolated in the plane.
 * **Density** (`TauCeti.Floer.dense_mregularPoints`). The argument of Floer, Hofer and Salamon, as
   for `TauCeti.Floer.dense_regularPoints`. If an open set contains no regular point, Baire's
   theorem chooses the competitors `s'` continuously, as a function `φ(s, t)`, on a smaller open set
   where `∂ₛu ≠ 0` (`TauCeti.exists_continuousOn_slice_eq_of_forall_exists_ne`). Read in the chart
   at the common value `u(φ(s, t), t) = u(s, t)`, the Floer equation at the two points has the same
-  data, so `φ(s, t) = s + c` (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub`).
+  data, so `φ(s, t) = s + c` (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub`,
+  `TauCeti.Floer.exists_eventually_eq_add_of_hasFDerivAt_sub_fst`).
   Then `u` agrees with its translate by `c` on an open set, hence everywhere by unique continuation
   (`TauCeti.SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn`), and a periodic
   slice with limits at both ends only takes the values of the asymptotic orbits.
@@ -116,7 +119,9 @@ theorem mem_mregularPoints {z : ℝ × ℝ} :
 
 /-! ### Reading `∂ₛu` in a chart -/
 
-variable [IsManifold I (⊤ : ℕ∞) M]
+section Openness
+
+variable [IsManifold I 1 M]
 
 /-- **A nonvanishing `∂ₛu` makes `(s, t) ↦ (u(s, t), t)` injective nearby.** If `u` is `C¹` with
 `∂ₛu(z) ≠ 0`, then two points near `z` on one horizontal line `t = const` have different images
@@ -158,7 +163,8 @@ theorem isOpen_mregularPoints [T2Space M] (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) 
     with w h₁ h₂ h₃ h₄
   exact ⟨h₁, h₂, h₃, h₄⟩
 
-omit [IsManifold I (⊤ : ℕ∞) M] in
+end Openness
+
 /-- **`∂ₛu` vanishes where `u` follows a loop.** On the interior of the set of points where
 `u(s, t) = x(t)`, the map `u` does not depend on `s`, so `∂ₛu = 0` there. -/
 theorem interior_setOf_eq_subset_setOf_mfderiv_apply_eq_zero {x : ℝ → M} :
@@ -184,7 +190,8 @@ theorem interior_setOf_eq_subset_setOf_mfderiv_apply_eq_zero {x : ℝ → M} :
 
 section Floer
 
-variable [FiniteDimensional ℝ E] {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+variable [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E]
+  {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 variable {ω : SmoothTwoForm I M} {Hm : ℝ → M → ℝ}
 
@@ -229,9 +236,7 @@ private theorem hasFDerivAt_sub_fst_of_forall_slice_eq (hu : ContMDiff 𝓘(ℝ,
   have hv := hu.contDiffOn_extChartAt_comp (u z)
   have h := hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub
     (J := almostComplexInChartAt I (u z) J) (X := ω.hamiltonianVectorFieldInChartAt (u z) Hm)
-    (ContinuousLinearMap.ext fun w ↦ by
-      simpa using almostComplexInChartAt_apply_apply (J := J) ((extChartAt I (u z)).map_source hzU)
-        z.2 w)
+    (almostComplexInChartAt_comp_self ((extChartAt I (u z)).map_source hzU) z.2)
     ((hv.contDiffAt (hU.mem_nhds hzU)).differentiableAt one_ne_zero)
     ((hv.contDiffAt (hU.mem_nhds hφU)).differentiableAt one_ne_zero)
     (fderiv_extChartAt_comp_stdComplexLineImag_sub (hu.mdifferentiable one_ne_zero z) (hF z) hzU)
@@ -266,20 +271,12 @@ theorem eq_or_eq_of_eqOn_comp_add_of_isComplexLinearMap_perturbedMFDeriv [T2Spac
   have hmaps (α : M) : MapsTo (fun p : (ℝ × ℝ) × E ↦ (p.1.2, p.2))
       (univ ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
     fun p hp ↦ ⟨mem_univ _, hp.2⟩
-  have hsnd : ContDiff ℝ 1 fun p : (ℝ × ℝ) × E ↦ (p.1.2, p.2) :=
-    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
   have hJ' (α : M) : ContDiffOn ℝ 1 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-    have h : (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2) =
-        almostComplexInChartAt I α J ∘ fun p ↦ (p.1.2, p.2) :=
-      funext fun p ↦ almostComplexInChartAt_comp Prod.snd p
-    exact h ▸ (hJ α).comp hsnd.contDiffOn (hmaps α)
+      (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_comp (hJ α) contDiff_snd (hmaps α)
   have hH' (α : M) : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ Hm z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-    have h : (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ Hm z.2) =
-        ω.hamiltonianVectorFieldInChartAt α Hm ∘ fun p ↦ (p.1.2, p.2) :=
-      funext fun p ↦ SmoothTwoForm.hamiltonianVectorFieldInChartAt_comp ω α Hm Prod.snd p
-    exact h ▸ (hH α).comp hsnd.contDiffOn (hmaps α)
+      (univ ×ˢ (extChartAt I α).target) :=
+    SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_comp (hH α) contDiff_snd (hmaps α)
   -- By unique continuation `u` is `(c, 0)`-periodic, and a periodic slice with limits at both
   -- ends takes only these values.
   have hper := SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn hJ' hH' hu hF
@@ -321,9 +318,7 @@ private theorem exists_forall_mfderiv_eq_zero_or_mem_codiscreteWithin (z₀ : �
       (setOf_fderiv_apply_ne_zero_mem_codiscreteWithin_of_fderiv_stdComplexLineImag_sub
         Metric.isOpen_ball (convex_ball z₀ r).isPreconnected
         (fun w hw ↦ (hJ α).contDiffAt (hT (hrU hw))) (fun w hw ↦ (hH α).contDiffAt (hT (hrU hw)))
-        (fun w hw ↦ ContinuousLinearMap.ext fun y ↦ by
-          simpa [v] using almostComplexInChartAt_apply_apply (J := J)
-            ((extChartAt I α).map_source (hrU hw)) w.2 y)
+        (fun w hw ↦ almostComplexInChartAt_comp_self ((extChartAt I α).map_source (hrU hw)) w.2)
         hv hFv hne)
       (self_mem_codiscreteWithin _)) fun w hw ↦ ?_)
     exact (hu.continuous.continuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff (hrU hw.2) _).not.1
@@ -340,32 +335,20 @@ subset of `ℝ × ℝ`. -/
 theorem setOf_mfderiv_apply_ne_zero_mem_codiscrete
     (hne : ∃ z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal ≠ 0) :
     {z | mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal ≠ 0} ∈ codiscrete (ℝ × ℝ) := by
-  -- The points near which `∂ₛu` vanishes identically form an open and closed set `Z`.
-  set Z := {z : ℝ × ℝ | ∀ᶠ w in 𝓝 z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u w stdComplexLineReal = 0}
-  have hZo : IsOpen Z := isOpen_setOfPred_eventually_nhds
-  have hZc : IsClosed Z := by
-    refine closure_subset_iff_isClosed.1 fun z₀ hz₀ ↦ ?_
+  -- Near every point, `∂ₛu` vanishes identically or has no zero other than possibly the point.
+  have hdich (z₀ : ℝ × ℝ) : (∀ᶠ w in 𝓝 z₀, mfderiv 𝓘(ℝ, ℝ × ℝ) I u w stdComplexLineReal = 0) ∨
+      ∀ᶠ w in 𝓝[≠] z₀, mfderiv 𝓘(ℝ, ℝ × ℝ) I u w stdComplexLineReal ≠ 0 := by
     obtain ⟨r, hr, h | h⟩ := exists_forall_mfderiv_eq_zero_or_mem_codiscreteWithin hJ hH hu hF z₀
-    · exact eventually_of_mem (Metric.ball_mem_nhds z₀ hr) h
-    -- On a disc where the zeros are isolated, no point of `Z` can lie.
-    obtain ⟨w, hwB, hwZ⟩ := mem_closure_iff.1 hz₀ _ Metric.isOpen_ball (Metric.mem_ball_self hr)
-    have h' : _ ∈ 𝓝[≠] w := mem_codiscreteWithin_iff_forall_mem_nhdsNE.1 h w hwB
-    obtain ⟨w', hw', hw'Z, hw'B⟩ := Filter.nonempty_of_mem (inter_mem h'
-      (mem_nhdsWithin_of_mem_nhds (inter_mem hwZ (Metric.isOpen_ball.mem_nhds hwB))))
-    rcases hw' with hw' | hw'
-    exacts [(hw' hw'Z).elim, (hw' hw'B).elim]
-  -- Since `u` is not stationary, `Z` is empty.
-  have hZ : Z = ∅ := by
-    refine (isClopen_iff.1 ⟨hZc, hZo⟩).resolve_right fun hZ ↦ ?_
-    obtain ⟨z, hz⟩ := hne
-    exact hz (show z ∈ Z from hZ ▸ mem_univ z).self_of_nhds
-  refine mem_codiscreteWithin_iff_forall_mem_nhdsNE.2 fun z₀ _ ↦ ?_
-  obtain ⟨r, hr, h | h⟩ := exists_forall_mfderiv_eq_zero_or_mem_codiscreteWithin hJ hH hu hF z₀
-  · exact absurd (show z₀ ∈ Z from eventually_of_mem (Metric.ball_mem_nhds z₀ hr) h)
-      (hZ ▸ notMem_empty z₀)
-  filter_upwards [mem_codiscreteWithin_iff_forall_mem_nhdsNE.1 h z₀ (Metric.mem_ball_self hr),
-    mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds z₀ hr)] with w hw hwB
-  exact .inl (hw.resolve_right (not_not.2 hwB))
+    · exact .inl (eventually_of_mem (Metric.ball_mem_nhds z₀ hr) h)
+    refine .inr ?_
+    filter_upwards [mem_codiscreteWithin_iff_forall_mem_nhdsNE.1 h z₀ (Metric.mem_ball_self hr),
+      mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds z₀ hr)] with w hw hwB
+    exact hw.resolve_right (not_not.2 hwB)
+  -- Since `u` is not stationary, `∂ₛu` vanishes near no point.
+  obtain ⟨z, hz⟩ := hne
+  refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun z₀ ↦ (hdich z₀).resolve_left fun h ↦ hz ?_
+  exact congrFun (eq_zero_of_eventually_eq_zero_of_forall_eventually
+    (s := fun w ↦ mfderiv 𝓘(ℝ, ℝ × ℝ) I u w stdComplexLineReal) hdich h) z
 
 /-- **The regular points of a nonstationary Floer cylinder in a manifold are dense** (Floer, Hofer
 and Salamon). Let `M` be a boundaryless Hausdorff manifold with a two-form `ω`, and let
@@ -418,23 +401,17 @@ theorem dense_mregularPoints [T2Space M]
       simp only [mem_mregularPoints, not_and, not_forall] at hwR
       obtain ⟨s, hs, hsw⟩ := hwR hw.1.2 hw.1.1.2 hw.2
       exact ⟨s, hsw, mem_univ _, hs⟩
-  -- Read in the chart at the common value, `φ - fst` has derivative zero on `W`, so
-  -- `φ(s, t) = s + c` on a ball around `z₀`, with `c ≠ 0`.
-  have hd (z : ℝ × ℝ) (hz : z ∈ W) := hasFDerivAt_sub_fst_of_forall_slice_eq hu1 hF hWo hφc
-    (fun w hw ↦ (hφ w hw).2.1) hz (hφ z hz).2.2
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hWo z₀ hz₀
-  have hconst (w : ℝ × ℝ) (hw : w ∈ Metric.ball z₀ ε) : φ w - w.1 = φ z₀ - z₀.1 :=
-    Metric.isOpen_ball.is_const_of_fderiv_eq_zero (convex_ball z₀ ε).isPreconnected
-      (fun w hw ↦ (hd w (hball hw)).differentiableAt.differentiableWithinAt)
-      (fun w hw ↦ (hd w (hball hw)).fderiv) hw (Metric.mem_ball_self hε)
-  -- So `u` agrees with its translate by `c` on the ball, and `u(z₀)` is an asymptotic value.
+  -- In charts, `φ - fst` has derivative zero on `W`, so `φ(s, t) = s + c` near `z₀`, with `c ≠ 0`.
+  obtain ⟨c, hc⟩ := exists_eventually_eq_add_of_hasFDerivAt_sub_fst
+    (eventually_of_mem (hWo.mem_nhds hz₀) fun z hz ↦ hasFDerivAt_sub_fst_of_forall_slice_eq hu1 hF
+      hWo hφc (fun w hw ↦ (hφ w hw).2.1) hz (hφ z hz).2.2)
+  have hc₀ : c ≠ 0 := fun h ↦ (hφ z₀ hz₀).1 (by simpa [h] using hc.self_of_nhds)
+  obtain ⟨N, hN, hNo, hz₀N⟩ := _root_.mem_nhds_iff.1 (inter_mem hc (hWo.mem_nhds hz₀))
+  -- So `u` agrees with its translate by `c` near `z₀`, and `u(z₀)` is an asymptotic value.
   obtain ⟨⟨⟨-, hzm⟩, -⟩, hzp⟩ := hWU hz₀
-  refine (eq_or_eq_of_eqOn_comp_add_of_isComplexLinearMap_perturbedMFDeriv hJ hH hu1 hF hm hp
-    (sub_ne_zero.2 (hφ z₀ hz₀).1) Metric.isOpen_ball ⟨z₀, Metric.mem_ball_self hε⟩
-    (fun w hw ↦ ?_) z₀).elim hzm hzp
-  have hw' : (φ w, w.2) = w + (φ z₀ - z₀.1, 0) :=
-    Prod.ext (by simp only [Prod.fst_add]; linarith [hconst w hw]) (by simp)
-  exact (hφ w (hball hw)).2.1.symm.trans (congrArg u hw')
+  exact (eq_or_eq_of_eqOn_comp_add_of_isComplexLinearMap_perturbedMFDeriv hJ hH hu1 hF hm hp hc₀
+    hNo ⟨z₀, hz₀N⟩ (fun w hw ↦ (hφ w (hN hw).2).2.1.symm.trans
+      (congrArg u (Prod.ext (hN hw).1 (add_zero _).symm))) z₀).elim hzm hzp
 
 end Floer
 
