@@ -59,12 +59,24 @@ and zero differential, acting freely on itself, the cycle `1` of degree `0` lies
 while `1 · t = t` has degree `1`. For the chains on Moore loops the hypothesis is
 `TauCeti.cubicalChainGrading_eq_bot`.
 
+The truncation from the other side does not have this property. The **stupid truncation**
+`σ^{≥ m} M` (`TauCeti.DGRightModuleCat.stupidTruncGESubmodule`) consists of the elements whose
+components vanish below degree `m`, the elements of homological degree at most `-m`. It is a
+subcomplex, since the differential raises degrees
+(`TauCeti.DGRightModuleCat.differential_mem_stupidTruncGESubmodule`), but acting by an element of
+negative degree leaves it. For the algebra acting on itself and `m ≤ 0` it is a sub-DG module
+exactly when the algebra vanishes below `m`
+(`TauCeti.DGRightModuleCat.forall_op_smul_mem_stupidTruncGESubmodule_iff`), since it contains the
+unit.
+
 ## Main definitions
 
 * `TauCeti.DGRightModuleCat.truncLESubmodule`: the elements of `τ^{≤ m} M`, as a right submodule.
 * `TauCeti.DGRightModuleCat.truncLE`: the canonical truncation `τ^{≤ m} M` as a DG right module.
 * `TauCeti.DGRightModuleCat.ιTruncLE`: its inclusion into `M`.
 * `TauCeti.DGRightModuleCat.truncLEInclusion`: the inclusion `τ^{≤ m} M ⟶ τ^{≤ m'} M` for `m ≤ m'`.
+* `TauCeti.DGRightModuleCat.stupidTruncGESubmodule`: the elements of the stupid truncation
+  `σ^{≥ m} M`, as an `R`-submodule.
 
 ## References
 
@@ -576,6 +588,64 @@ theorem isIso_app_of_forall_cohomologyGrading_eq_bot {R' : Type*} [Ring R']
   · obtain ⟨k, w, rfl⟩ := hG z
     obtain ⟨y, rfl⟩ := (hτ k).2 w
     exact ⟨F.map (M.ιTruncLE h𝒜 k) y, NatTrans.naturality_apply α _ y⟩
+
+/-! ### The stupid truncation -/
+
+section StupidTrunc
+
+variable (M) in
+/-- The **stupid truncation** `σ^{≥ m} M` of a DG right module, as an `R`-submodule: the elements
+whose homogeneous components vanish in every degree below `m`. In the homological grading of
+chains, with `m = -k`, these are the elements of degree at most `k`. It is a subcomplex
+(`TauCeti.DGRightModuleCat.differential_mem_stupidTruncGESubmodule`), but in general not a sub-DG
+module (`TauCeti.DGRightModuleCat.forall_op_smul_mem_stupidTruncGESubmodule_iff`). -/
+def stupidTruncGESubmodule (m : ℤ) : Submodule R M where
+  carrier := {x | ∀ p < m, (decompose M.grading x p : M) = 0}
+  add_mem' {x y} hx hy p hp := by simp [decompose_add, hx p hp, hy p hp]
+  zero_mem' := by simp
+  smul_mem' r x hx p hp := by
+    rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, hx p hp, smul_zero]
+
+/-- Membership in `σ^{≥ m} M`: the components of degree below `m` vanish. -/
+theorem mem_stupidTruncGESubmodule {m : ℤ} {x : M} :
+    x ∈ M.stupidTruncGESubmodule m ↔ ∀ p < m, (decompose M.grading x p : M) = 0 :=
+  Iff.rfl
+
+/-- A homogeneous element of degree at least `m` lies in the stupid truncation `σ^{≥ m} M`. -/
+theorem mem_stupidTruncGESubmodule_of_le {m p : ℤ} {x : M} (hx : x ∈ M.grading p)
+    (hmp : m ≤ p) : x ∈ M.stupidTruncGESubmodule m := fun _ _ ↦
+  decompose_of_mem_ne M.grading hx (by omega)
+
+/-- **The stupid truncation is a subcomplex**: the differential raises degrees, so it preserves the
+elements with no components below `m`. -/
+theorem differential_mem_stupidTruncGESubmodule {m : ℤ} {x : M}
+    (hx : x ∈ M.stupidTruncGESubmodule m) : M.differential x ∈ M.stupidTruncGESubmodule m := by
+  intro p hp
+  rw [← sub_add_cancel p 1, ← M.isDGRightModule.map_decompose, hx (p - 1) (by omega), map_zero]
+
+variable (h) in
+/-- **The stupid truncation of the free module of rank one is a sub-DG module only when it is
+everything.** For a DG algebra `A` acting on itself by right multiplication and `m ≤ 0`, the stupid
+truncation `σ^{≥ m} A` is stable under the right action exactly when `A` vanishes in every degree
+below `m`. It contains the unit, of degree `0`, whose product with an element of degree `p < m` is
+that element.
+
+So, unlike the canonical truncation (`TauCeti.DGRightModuleCat.truncLESubmodule`), the stupid
+truncation is not a sub-DG module of an algebra that does not vanish below `m`, such as the chains
+on the Moore loops of a sphere. -/
+theorem forall_op_smul_mem_stupidTruncGESubmodule_iff {m : ℤ} (hm : m ≤ 0) :
+    (∀ (a : A) (x : DGRightModuleCat.of h.isDGRightModule),
+      x ∈ (DGRightModuleCat.of h.isDGRightModule).stupidTruncGESubmodule m →
+        op a • x ∈ (DGRightModuleCat.of h.isDGRightModule).stupidTruncGESubmodule m) ↔
+      ∀ p < m, 𝒜 p = ⊥ := by
+  refine ⟨fun H p hp ↦ (Submodule.eq_bot_iff _).2 fun a ha ↦ ?_, fun H a x _ p hp ↦ ?_⟩
+  · -- The unit lies in `σ^{≥ m} A`, and `1 · a = a` has its component of degree `p` equal to `a`.
+    have h1 := H a 1 (mem_stupidTruncGESubmodule_of_le
+      (M := DGRightModuleCat.of h.isDGRightModule) SetLike.GradedOne.one_mem hm) p hp
+    rwa [op_smul_eq_mul, one_mul, decompose_of_mem_same 𝒜 ha] at h1
+  · exact (Submodule.mem_bot R).1 (H p hp ▸ (decompose 𝒜 (op a • x) p).property)
+
+end StupidTrunc
 
 end DGRightModuleCat
 
