@@ -72,7 +72,8 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   basis.
 * `TauCeti.DualWeylModule.schurMatrix_eq_iff`: the Schur matrix is the unique matrix of
   coefficients of the expansion.
-* `TauCeti.DualWeylModule.schurMatrix_map` and
+* `TauCeti.DualWeylModule.schurMatrix_map`, `TauCeti.DualWeylModule.conjTranspose_schurMatrix`,
+  `TauCeti.DualWeylModule.schurRep_map`, and
   `TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`: base change; the entries are polynomials
   with integer coefficients in the entries of `z`, the same over every ring.
 * `TauCeti.DualWeylModule.continuous_schurMatrix`: continuity over a topological ring.
@@ -195,6 +196,16 @@ theorem schurMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) (z : Matrix (F
   rw [map_mvPolynomialMulLeft, map_bideterminant, map_sum] at h
   simpa only [smul_eq_C_mul, map_mul, map_C, map_bideterminant, Matrix.map_apply] using h
 
+/-- The conjugate transpose of a Schur matrix is the transpose of the Schur matrix of the
+entrywise conjugate matrix, over every commutative star ring `R`. -/
+theorem conjTranspose_schurMatrix [StarRing R] (z : Matrix (Fin N') (Fin N) R) :
+    (schurMatrix μ z)ᴴ = (schurMatrix μ (z.map star))ᵀ := by
+  have h : (schurMatrix μ z).map (starRingEnd R) = schurMatrix μ (z.map (starRingEnd R)) :=
+    (schurMatrix_map μ (starRingEnd R) z).symm
+  have hstar : (starRingEnd R : R → R) = star := funext starRingEnd_apply
+  rw [hstar] at h
+  rw [Matrix.conjTranspose, ← h, Matrix.transpose_map]
+
 /-- **The entries of a Schur matrix are integer polynomials in the entries of the matrix.** The
 Schur matrix of `z` is obtained from the Schur matrix of the generic `N' × N` matrix over
 `ℤ[x_{b,a}]` by evaluating its entries at `x_{b,a} = z b a`. -/
@@ -274,6 +285,19 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
     (schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R) =
       ((GeneralLinearGroup.det g ^ e : Rˣ) : R) • schurMatrix μ (g : Matrix (Fin N) (Fin N) R) :=
   (rfl)
+
+/-- Base change of `schurRep` along any ring homomorphism `φ : R →+* S`. -/
+theorem schurRep_map {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
+    (φ : R →+* S) (e : ℤ) (g : GL (Fin N) R) :
+    (schurRep μ e g).val.map φ = (schurRep μ e (GeneralLinearGroup.map φ g)).val := by
+  rw [coe_schurRep_apply, coe_schurRep_apply, Matrix.map_smul' _ _ _ (map_mul φ),
+    ← schurMatrix_map]
+  have hdet : φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) =
+      ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) := by
+    rw [GeneralLinearGroup.map_det]
+    exact congrArg Units.val ((Units.map φ.toMonoidHom).map_zpow (GeneralLinearGroup.det g) e)
+  rw [hdet]
+  simp [GeneralLinearGroup.map]
 
 /-! ### Evaluation vectors -/
 

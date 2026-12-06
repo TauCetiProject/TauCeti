@@ -51,15 +51,17 @@ open scoped IsDedekindDomain.FiniteAdeleRing
 
 namespace NumberField.IsCMField
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
-  [DecidableEq n]
-
 /-- Over a CM field `E`, a matrix `γ` with `γᴴ γ = 1` is unitary at every complex embedding,
 since complex embeddings commute with complex conjugation. -/
-theorem map_mem_unitaryGroup {γ : Matrix n n E} (hγ : γᴴ * γ = 1) (φ : E →+* ℂ) :
+theorem map_mem_unitaryGroup {E : Type*} [Field E] [CharZero E] [IsCMField E]
+    [Algebra.IsIntegral ℚ E] {n : Type*} [Fintype n] [DecidableEq n]
+    {γ : Matrix n n E} (hγ : γᴴ * γ = 1) (φ : E →+* ℂ) :
     γ.map φ ∈ unitaryGroup n ℂ :=
   map_mem_unitary φ (fun x ↦ complexEmbedding_complexConj E φ x)
     (mem_unitaryGroup_iff'.mpr hγ)
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
+  [DecidableEq n]
 
 /-- **A unitary matrix congruent to one modulo a large ideal is one.** Over a CM field `E`, let
 `γ` be a square matrix of size `n` with `γᴴ γ = 1`. If `tr (γ - 1)` is an element `t` of an
