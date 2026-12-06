@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.StochasticOrder.Integral
 public import Mathlib.Order.UpperLower.Basic
+public import TauCeti.Topology.Order.OrderClosed
+import Mathlib.MeasureTheory.Measure.Regular
 
 /-!
 # Stochastic order on preordered measurable spaces
@@ -85,6 +87,24 @@ theorem IsCoupling.stochasticLE_of_ae_fst_le_snd {π : Measure (α × α)} (hπ 
     (h : ∀ᵐ z ∂π, z.1 ≤ z.2) : StochasticLE μ ν := by
   rw [← hπ.measurePreserving_fst.map_eq, ← hπ.measurePreserving_snd.map_eq]
   exact stochasticLE_map_of_ae_le measurable_fst.aemeasurable measurable_snd.aemeasurable h
+
+/-- Two measurable maps send stochastically ordered measures to stochastically ordered
+measures if they compare on every ordered pair. The source order must be closed and the left
+measure inner regular; the maps themselves need not be monotone. -/
+theorem StochasticLE.map_of_forall_le [TopologicalSpace α] [OrderClosedTopology α]
+    [OpensMeasurableSpace α] [μ.InnerRegular] (h : StochasticLE μ ν) {f g : α → β}
+    (hf : Measurable f) (hg : Measurable g) (hfg : ∀ x y, x ≤ y → f x ≤ g y) :
+    StochasticLE (μ.map f) (ν.map g) := by
+  intro s hs hu
+  rw [Measure.map_apply hf hs, Measure.map_apply hg hs,
+    (hf hs).measure_eq_iSup_isCompact μ]
+  refine iSup_le fun K ↦ iSup_le fun hKs ↦ iSup_le fun hK ↦ ?_
+  refine (measure_mono (subset_upperClosure (s := K))).trans
+    ((h.measure_le hK.isClosed_upperClosure.measurableSet (upperClosure K).upper).trans
+      (measure_mono ?_))
+  intro y hy
+  obtain ⟨x, hx, hxy⟩ := mem_upperClosure.mp hy
+  exact hu (hfg x y hxy) (hKs hx)
 
 end Preorder
 

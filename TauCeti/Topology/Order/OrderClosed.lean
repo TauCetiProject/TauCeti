@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Order.UpperLower.Closure
+import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Order.Cofinal
 import Mathlib.Topology.Order.LiminfLimsup
 
@@ -24,6 +26,8 @@ establishes.
 In a linearly ordered space with closed lower (or upper) rays, clamping a convergent family `g → a`
 against a family escaping to `atBot` via `max` (or to `atTop` via `min`) leaves the limit
 unchanged, since the escaping branch is eventually dominated by the convergent one.
+
+The upper closure of a compact set is closed when the order relation is closed.
 
 ## Main results
 
@@ -285,3 +289,21 @@ theorem isClosed_le_add_const (d : α) : IsClosed {p : α × α | p.1 ≤ p.2 + 
 end OrderedAddGroup
 
 end TauCeti
+
+/-- The upper closure of a compact set is closed in a space with closed order relation. -/
+theorem IsCompact.isClosed_upperClosure {α : Type*} [TopologicalSpace α] [Preorder α]
+    [OrderClosedTopology α] {K : Set α} (hK : IsCompact K) :
+    IsClosed (upperClosure K : Set α) := by
+  let : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  have hc : IsClosed {p : K × α | (p.1 : α) ≤ p.2} :=
+    isClosed_le (continuous_subtypeVal.comp continuous_fst) continuous_snd
+  have heq : Prod.snd '' {p : K × α | (p.1 : α) ≤ p.2} =
+      (upperClosure K : Set α) := by
+    ext y
+    constructor
+    · rintro ⟨⟨x, z⟩, hxz, rfl⟩
+      exact mem_upperClosure.mpr ⟨x, x.property, hxz⟩
+    · intro hy
+      obtain ⟨x, hx, hxy⟩ := mem_upperClosure.mp hy
+      exact ⟨(⟨x, hx⟩, y), hxy, rfl⟩
+  exact heq ▸ isClosedMap_snd_of_compactSpace _ hc
