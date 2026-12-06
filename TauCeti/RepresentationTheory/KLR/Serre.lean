@@ -89,7 +89,7 @@ private theorem e_mul_psi_one_mul (a b c : I) (x : QuiverHeckeAlgebra P 3) :
   rw [← mul_assoc, e_mul_psi, mul_assoc]
   congr 3
   funext t
-  fin_cases t <;> rfl
+  fin_cases t <;> simp [Equiv.swap_apply_of_ne_of_ne, Fin.ext_iff]
 
 /-- Moving a sequence idempotent past `ψ₁` exchanges its first two colours. -/
 private theorem e_mul_psi_zero_mul (a b c : I) (x : QuiverHeckeAlgebra P 3) :
@@ -97,7 +97,7 @@ private theorem e_mul_psi_zero_mul (a b c : I) (x : QuiverHeckeAlgebra P 3) :
   rw [← mul_assoc, e_mul_psi, mul_assoc]
   congr 3
   funext t
-  fin_cases t <;> rfl
+  fin_cases t <;> simp [Equiv.swap_apply_of_ne_of_ne, Fin.ext_iff]
 
 private theorem e_mul_y_mul (l : Fin 3 → I) (r : Fin 3) (x : QuiverHeckeAlgebra P 3) :
     e l * (y r * x) = y r * (e l * x) := by
@@ -363,24 +363,60 @@ theorem serreDifferential_one_mul_serreHomotopy_one (ha : A.cartan i j = -1) :
 section Equiv
 
 variable (i j) in
-private theorem serreDifferential_zero_mul_serreIdempotent_one :
+/-- `E₀ d₀ = d₀`. -/
+theorem serreIdempotent_zero_mul_serreDifferential_zero :
+    serreIdempotent P i j 0 * serreDifferential P i j 0 = serreDifferential P i j 0 := by
+  simp only [serreDifferential, Matrix.cons_val_zero, ← mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 0).eq]
+
+variable (i j) in
+/-- `d₀ E₁ = d₀`, so right multiplication by `d₀` maps `RE₀` to `RE₁`. -/
+theorem serreDifferential_zero_mul_serreIdempotent_one :
     serreDifferential P i j 0 * serreIdempotent P i j 1 = serreDifferential P i j 0 := by
-  simp [serreDifferential_zero, mul_assoc]
+  simp only [serreDifferential, Matrix.cons_val_zero, mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 1).eq]
 
 variable (i j) in
-private theorem serreDifferential_one_mul_serreIdempotent_two :
+/-- `E₁ d₁ = d₁`. -/
+theorem serreIdempotent_one_mul_serreDifferential_one :
+    serreIdempotent P i j 1 * serreDifferential P i j 1 = serreDifferential P i j 1 := by
+  simp only [serreDifferential, Matrix.cons_val_one, Matrix.cons_val_fin_one, ← mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 1).eq]
+
+variable (i j) in
+/-- `d₁ E₂ = d₁`, so right multiplication by `d₁` maps `RE₁` to `RE₂`. -/
+theorem serreDifferential_one_mul_serreIdempotent_two :
     serreDifferential P i j 1 * serreIdempotent P i j 2 = serreDifferential P i j 1 := by
-  simp [serreDifferential_one, mul_assoc, e_mul_psi_zero_mul, e_mul_y_mul, psi_y_psi_iij]
+  simp only [serreDifferential, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 2).eq]
 
 variable (i j) in
-private theorem serreHomotopy_zero_mul_serreIdempotent_zero :
+/-- `E₁ η₀ = η₀`. -/
+theorem serreIdempotent_one_mul_serreHomotopy_zero :
+    serreIdempotent P i j 1 * serreHomotopy P i j 0 = serreHomotopy P i j 0 := by
+  simp only [serreHomotopy, Matrix.cons_val_zero, ← mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 1).eq]
+
+variable (i j) in
+/-- `η₀ E₀ = η₀`, so right multiplication by `η₀` maps `RE₁` to `RE₀`. -/
+theorem serreHomotopy_zero_mul_serreIdempotent_zero :
     serreHomotopy P i j 0 * serreIdempotent P i j 0 = serreHomotopy P i j 0 := by
-  simp [serreHomotopy_zero, mul_assoc, e_mul_psi_one_mul, e_mul_y_mul, psi_y_psi_jii]
+  simp only [serreHomotopy, Matrix.cons_val_zero, mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 0).eq]
 
 variable (i j) in
-private theorem serreHomotopy_one_mul_serreIdempotent_one :
+/-- `E₂ η₁ = η₁`. -/
+theorem serreIdempotent_two_mul_serreHomotopy_one :
+    serreIdempotent P i j 2 * serreHomotopy P i j 1 = serreHomotopy P i j 1 := by
+  simp only [serreHomotopy, Matrix.cons_val_one, Matrix.cons_val_fin_one, ← mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 2).eq]
+
+variable (i j) in
+/-- `η₁ E₁ = η₁`, so right multiplication by `η₁` maps `RE₂` to `RE₁`. -/
+theorem serreHomotopy_one_mul_serreIdempotent_one :
     serreHomotopy P i j 1 * serreIdempotent P i j 1 = serreHomotopy P i j 1 := by
-  simp [serreHomotopy_one, mul_assoc]
+  simp only [serreHomotopy, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_assoc,
+    (isIdempotentElem_serreIdempotent i j 1).eq]
 
 omit [Fintype I] [DecidableEq I] in
 private theorem inv_mul_t (ha : A.cartan i j = -1) :
@@ -406,16 +442,11 @@ def serreEquiv (ha : A.cartan i j = -1) :
     (by rw [neg_mul, smul_mul_assoc, serreHomotopy_zero_mul_serreIdempotent_zero])
     (serreDifferential_one_mul_serreIdempotent_two i j)
     (by rw [smul_mul_assoc, serreHomotopy_one_mul_serreIdempotent_one])
-    (by rw [mul_neg, mul_smul_comm, serreDifferential_zero_mul_serreHomotopy_zero ha, smul_neg,
-      neg_neg, smul_smul, inv_mul_t ha, one_smul])
-    (by rw [smul_mul_assoc, serreHomotopy_one_mul_serreDifferential_one ha, smul_smul,
-      inv_mul_t ha, one_smul])
-    (by rw [neg_mul, smul_mul_assoc, mul_smul_comm, serreDifferential_one_mul_serreHomotopy_one ha,
-      smul_add, smul_smul, inv_mul_t ha, one_smul, add_comm (serreIdempotent P i j 1),
-      neg_add_cancel_left])
+    (by simp [serreDifferential_zero_mul_serreHomotopy_zero ha, smul_smul, inv_mul_t ha])
+    (by simp [serreHomotopy_one_mul_serreDifferential_one ha, smul_smul, inv_mul_t ha])
+    (by simp [serreDifferential_one_mul_serreHomotopy_one ha, smul_smul, inv_mul_t ha])
     (serreDifferential_zero_mul_serreDifferential_one i j)
-    (by rw [mul_neg, smul_mul_assoc, mul_smul_comm, serreHomotopy_one_mul_serreHomotopy_zero,
-      smul_zero, smul_zero, neg_zero])
+    (by simp [serreHomotopy_one_mul_serreHomotopy_zero])
 
 @[simp]
 theorem coe_serreEquiv_apply (ha : A.cartan i j = -1)
