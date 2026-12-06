@@ -8,16 +8,24 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Localization.Ideal
 
 /-!
-# Prime-power quotients of a localization
+# Localizations at primes of quotients
 
-For a commutative ring and a maximal ideal, localisation identifies the quotient by a prime power
-with the quotient by the corresponding maximal-ideal power. These results describe scalar actions
-on such quotients and the associated tensor product comparison.
+Localization at a prime commutes with quotients: for an ideal `J` of a commutative ring `R`, a
+prime ideal `Q` of `R ⧸ J`, and a localization `S` of `R` at the preimage of `Q` in `R`, the
+quotient `S ⧸ J S` is a localization of `R ⧸ J` at `Q`.
+
+For a commutative ring and a maximal ideal, localisation also identifies the quotient by a prime
+power with the quotient by the corresponding maximal-ideal power, describing scalar actions on such
+quotients and the associated tensor product comparison.
 
 ## Main declarations
 
+* `Ideal.isLocalization_atPrime_comap`: if `Q` is a prime ideal of `R ⧸ J` lying over `P`, then
+  any localization of `R` at `P` is a localization at `Q.comap (Ideal.Quotient.mk J)`.
+* `Ideal.isLocalization_atPrime_quotient`: `S ⧸ J S` is a localization of `R ⧸ J` at `Q`.
 * `Ideal.exists_smul_eq_atPrime`: modulo a maximal-ideal power, every localisation scalar acts as
   a scalar from the original ring.
 * `Ideal.quotientTensorEquivAtPrime`: base change to the prime-power quotient agrees with
@@ -25,6 +33,32 @@ on such quotients and the associated tensor product comparison.
 -/
 
 public section
+
+namespace Ideal
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- If `Q` is a prime ideal of `R ⧸ J` lying over `P` and `S` is a localization of `R` at `P`,
+then `S` is a localization of `R` at `Q.comap (Ideal.Quotient.mk J)`. -/
+theorem isLocalization_atPrime_comap {P : Ideal R} [P.IsPrime] [IsLocalization.AtPrime S P]
+    {J : Ideal R} (Q : Ideal (R ⧸ J)) [Q.IsPrime]
+    (hQ : Q.comap (Ideal.Quotient.mk J) = P) :
+    IsLocalization.AtPrime S (Q.comap (Ideal.Quotient.mk J)) := by
+  simp only [hQ]; infer_instance
+
+/-- Localization at a prime commutes with quotients: if `Q` is a prime ideal of `R ⧸ J` and `S` is
+a localization of `R` at the preimage of `Q`, then `S ⧸ J S` is a localization of `R ⧸ J` at
+`Q`. -/
+instance isLocalization_atPrime_quotient (J : Ideal R) (Q : Ideal (R ⧸ J)) [Q.IsPrime]
+    [IsLocalization.AtPrime S (Q.comap (Ideal.Quotient.mk J))] :
+    IsLocalization.AtPrime (S ⧸ J.map (algebraMap R S)) Q := by
+  have h := (inferInstance : IsLocalization
+    (Algebra.algebraMapSubmonoid (R ⧸ J) (Q.comap (Ideal.Quotient.mk J)).primeCompl)
+    (S ⧸ J.map (algebraMap R S)))
+  rwa [Algebra.algebraMapSubmonoid, Ideal.Quotient.algebraMap_eq,
+    Ideal.map_primeCompl_comap_of_surjective _ Ideal.Quotient.mk_surjective Q] at h
+
+end Ideal
 
 open scoped TensorProduct
 open Function IsLocalRing TensorProduct

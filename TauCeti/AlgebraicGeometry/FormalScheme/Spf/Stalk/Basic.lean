@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Height
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Basic
 public import TauCeti.RingTheory.CohenMacaulay.Basic
-public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.RegularLocalRing.Defs
-public import Mathlib.RingTheory.RingHom.Flat
 
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedNeighbourhood.Noetherian
 import TauCeti.RingTheory.CohenMacaulay.Flat
@@ -25,8 +29,8 @@ Let `A` be a noetherian adic ring and `p` a point of `Spf A`, an open prime `�
 `O_{Spf A, p}` is the colimit of the completed localisations `A_{f}` over the basic open
 neighbourhoods `D(f)` of `p`, and the elements of `A ∖ 𝔭` become units in it, so it receives a
 canonical map from the local ring `A_𝔭` (EGA I, Ch. 0, 7.6.17; Ch. I, 10.1.6). This file shows
-that this map is a flat local homomorphism of noetherian local rings under which `𝔭 A_𝔭`
-generates the maximal ideal of the stalk:
+that `A_𝔭 → O_{Spf A, p}` is a faithfully flat local homomorphism of noetherian local rings under
+which `𝔭 A_𝔭` generates the maximal ideal of the stalk:
 
 * flatness holds because every `A_{f}` is flat over `A`, and a filtered colimit of flat
   `A`-algebras is flat (`RingHom.Flat.of_isColimit_codomain`); flatness over `A` and over its
@@ -41,11 +45,14 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
 
 ## Main definitions
 
+* `TauCeti.FormalScheme.Spf.toStalk p`: the canonical map `A → O_{Spf A, p}`.
 * `TauCeti.FormalScheme.Spf.localizationToStalk p`: the canonical map `A_𝔭 → O_{Spf A, p}`.
 
 ## Main results
 
-* `TauCeti.FormalScheme.Spf.flat_localizationToStalk`: the map `A_𝔭 → O_{Spf A, p}` is flat.
+* `TauCeti.FormalScheme.Spf.flat_localizationToStalk`,
+  `TauCeti.FormalScheme.Spf.faithfullyFlat_localizationToStalk`: the map `A_𝔭 → O_{Spf A, p}` is
+  flat and faithfully flat.
 * `TauCeti.FormalScheme.Spf.map_maximalIdeal_localizationToStalk`: the maximal ideal of `A_𝔭`
   generates the maximal ideal of the stalk.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_stalk`: the stalk `O_{Spf A, p}` and `A_𝔭` have the same
@@ -217,24 +224,137 @@ private noncomputable abbrev colimitIso :
   completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
 
 /-- The canonical map `A_𝔭 → O_{Spf A, p}` from the localisation of `A` at the open prime `𝔭`
-corresponding to `p` to the stalk of `Spf A` at `p`. It sends `a ∈ A` to the germ at `p` of the
-section `a` over any basic open neighbourhood of `p`, see
-`TauCeti.FormalScheme.Spf.localizationToStalk_algebraMap`. -/
+corresponding to `p` to the stalk of `Spf A` at `p`. It agrees with `toStalk p` on `A`
+(`TauCeti.FormalScheme.Spf.localizationToStalk_algebraMap_eq_toStalk`), sending `a ∈ A` to the
+germ at `p` of the section `a` over any basic open neighbourhood of `p`
+(`TauCeti.FormalScheme.Spf.toStalk_eq_germ`). -/
 noncomputable def localizationToStalk :
     Localization.AtPrime (p : PrimeSpectrum A).asIdeal →+* (Spf A).presheaf.stalk p :=
   (colimitIso p).hom.hom.comp (fromLocalization p)
 
-/-- The map `A_𝔭 → O_{Spf A, p}` sends `a ∈ A` to the germ at `p` of the section over any basic
-open neighbourhood `D(f)` of `p` given by the image of `a` in `A_{f}`. Since `A_𝔭` is a
-localisation of `A`, this determines the map. -/
-theorem localizationToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
-    localizationToStalk p (algebraMap A _ a) =
-      (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
-        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
-          f.elem).inv (algebraMap A (CompletedAway A f.elem) a)) := by
+/-- The canonical ring homomorphism `A →+* 𝒪_{Spf A, p}` sending `a ∈ A` to the germ at `p` of the
+corresponding global section of `Spf A`. -/
+noncomputable def toStalk : A →+* (Spf A).presheaf.stalk p :=
+  ((topSectionsIso A).inv ≫ (Spf A).presheaf.germ ⊤ p trivial).hom
+
+/-- On elements `a ∈ A`, `toStalk p a` is the germ at `p` of the global section corresponding to
+`a`. -/
+theorem toStalk_apply (a : A) :
+    toStalk p a = (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) := by
+  rw [toStalk, CommRingCat.hom_comp, RingHom.comp_apply]
+
+/-- Defining formula for `toStalk p`: the germ at `p` of the global section corresponding to
+`a ∈ A`. -/
+theorem toStalk_def (a : A) :
+    toStalk p a =
+      have := (IsAdicRing.ideal_spec A).2.1.isAdicComplete
+      (Spf A).presheaf.germ ⊤ p trivial
+        ((globalSectionsIso (IsAdicRing.ideal_spec A).2.1).inv a) := by
+  rw [toStalk_apply, topSectionsIso_def]
+  rfl
+
+/-- On any basic open neighbourhood `D(f)` of `p`, `toStalk p a` is the germ at `p` of the image
+of `a` in `A_{f}`. -/
+theorem toStalk_eq_germ (f : BasicNeighbourhood p) (a : A) :
+    toStalk p a = (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
+      ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv
+        (algebraMap A (CompletedAway A f.elem) a)) :=
+  (toStalk_apply p a).trans
+    (germ_basicOpenSectionsIso_inv_algebraMap (mem_basicOpen.mpr f.notMem) a).symm
+
+/-- The canonical map `A_{f} → 𝒪_{Spf A, p}` from the completed localisation on a basic open
+neighbourhood `D(f)` of `p` to the stalk of `Spf A` at `p`, induced by the colimit
+identification. -/
+noncomputable def completedAwayToStalk (f : BasicNeighbourhood p) :
+    CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
+  (colimitIso p).hom.hom.comp (leg p f)
+
+-- Not `@[simp]` since `completedAwayToStalk_algebraMap` simplifies images of elements of `A`.
+/-- Defining formula for `completedAwayToStalk p f`: it composes the colimit leg
+`colimit.ι (completedNeighbourhoodDiagram p) f` with `completedNeighbourhoodColimitIso`. -/
+theorem completedAwayToStalk_apply (f : BasicNeighbourhood p)
+    (x : CompletedAway A f.elem) :
+    completedAwayToStalk p f x =
+      (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
+        (IsAdicRing.ideal_spec A).1).hom
+        (colimit.ι (completedNeighbourhoodDiagram p) f x) := by
+  rw [completedAwayToStalk, RingHom.comp_apply]
+  rfl
+
+/-- On elements of `A`, `completedAwayToStalk p f` agrees with `toStalk p`. -/
+@[simp]
+theorem completedAwayToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
+    completedAwayToStalk p f (algebraMap A (CompletedAway A f.elem) a) = toStalk p a := by
+  rw [completedAwayToStalk_apply]
+  exact (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _).trans
+    (toStalk_eq_germ p f a).symm
+
+/-- The composite `A → A_{f} → 𝒪_{Spf A, p}` is `toStalk p`. -/
+@[simp]
+theorem completedAwayToStalk_comp_algebraMap (f : BasicNeighbourhood p) :
+    (completedAwayToStalk p f).comp (algebraMap A (CompletedAway A f.elem)) = toStalk p :=
+  RingHom.ext (completedAwayToStalk_algebraMap p f)
+
+/-- Every germ in the stalk `𝒪_{Spf A, p}` is represented by an element of `CompletedAway A f.elem`
+for some basic open neighbourhood `f` of `p`. -/
+theorem exists_completedAway_rep (s : (Spf A).presheaf.stalk p) :
+    ∃ (f : BasicNeighbourhood p) (x : CompletedAway A f.elem),
+      completedAwayToStalk p f x = s := by
+  obtain ⟨f, x, hx⟩ := exists_leg_eq p ((colimitIso p).inv s)
+  refine ⟨f, x, ?_⟩
+  rw [completedAwayToStalk_apply]
+  change (colimitIso p).hom (leg p f x) = s
+  rw [hx]
+  exact ConcreteCategory.congr_hom (colimitIso p).inv_hom_id s
+
+/-- `localizationToStalk p` extends `toStalk p` along `A → A_𝔭`. -/
+@[simp]
+theorem localizationToStalk_algebraMap_eq_toStalk (a : A) :
+    localizationToStalk p (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) a) =
+      toStalk p a := by
   rw [localizationToStalk, RingHom.comp_apply, ← RingHom.comp_apply (fromLocalization p),
-    fromLocalization_comp_algebraMap, ← leg_algebraMap p f]
-  exact ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _
+    fromLocalization_comp_algebraMap, toColimit, RingHom.comp_apply]
+  exact (completedAwayToStalk_apply p ⊥ _).symm.trans (completedAwayToStalk_algebraMap p ⊥ a)
+
+/-- The composite `A → A_𝔭 → 𝒪_{Spf A, p}` is `toStalk p`. -/
+@[simp]
+theorem localizationToStalk_comp_algebraMap :
+    (localizationToStalk p).comp
+        (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) =
+      toStalk p :=
+  RingHom.ext (localizationToStalk_algebraMap_eq_toStalk p)
+
+/-- Through the identification of the stalk with `colim_{f ∉ 𝔭} A_{f}`, `localizationToStalk p`
+sends an element of `A_f` (`f ∉ 𝔭`) to its image from the completed localisation `A_{f}`. -/
+theorem localizationToStalk_away (f : BasicNeighbourhood p)
+    (y : Localization.Away f.elem) :
+    localizationToStalk p
+        (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
+          (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
+          (Submonoid.powers_le.mpr f.notMem) y) =
+      completedAwayToStalk p f
+        (algebraMap (Localization.Away f.elem) (CompletedAway A f.elem) y) := by
+  let lhs : Localization.Away f.elem →+* (Spf A).presheaf.stalk p :=
+    (localizationToStalk p).comp
+      (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
+        (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
+        (Submonoid.powers_le.mpr f.notMem))
+  let rhs : Localization.Away f.elem →+* (Spf A).presheaf.stalk p :=
+    (completedAwayToStalk p f).comp
+      (algebraMap (Localization.Away f.elem) (CompletedAway A f.elem))
+  refine RingHom.congr_fun
+    (IsLocalization.ringHom_ext (Submonoid.powers f.elem) (j := lhs) (k := rhs)
+      (RingHom.ext fun a ↦ ?_)) y
+  simp [lhs, rhs, ← IsScalarTower.algebraMap_apply]
+
+/-- Pushing an ideal of `A` to `A_𝔭` and then along `localizationToStalk p` agrees with pushing
+it along `toStalk p`. -/
+@[simp]
+theorem map_localizationToStalk_map (J : Ideal A) :
+    (J.map (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal))).map
+        (localizationToStalk p) =
+      J.map (toStalk p) := by
+  rw [Ideal.map_map, localizationToStalk_comp_algebraMap]
 
 /-- The stalks of the formal spectrum of a noetherian adic ring are noetherian (EGA I, Ch. 0,
 7.6.17; Ch. I, 10.1.6). -/
@@ -260,6 +380,14 @@ theorem map_maximalIdeal_localizationToStalk :
 instance isLocalHom_localizationToStalk : IsLocalHom (localizationToStalk p) :=
   ((local_hom_tfae (localizationToStalk p)).out 1 3).mpr
     (map_maximalIdeal_localizationToStalk p).le
+
+/-- For noetherian `A`, `A_𝔭 → 𝒪_{Spf A, p}` is faithfully flat. -/
+theorem faithfullyFlat_localizationToStalk [IsNoetherianRing A] :
+    (localizationToStalk p).FaithfullyFlat := by
+  algebraize [localizationToStalk p]
+  have : Module.Flat _ _ := flat_localizationToStalk p
+  have : IsLocalHom (algebraMap _ ((Spf A).presheaf.stalk p)) := isLocalHom_localizationToStalk p
+  exact Module.FaithfullyFlat.of_flat_of_isLocalHom
 
 /-- The map `A_𝔭 → O_{Spf A, p}` as an algebra structure, used to apply results about flat
 algebras to it. -/

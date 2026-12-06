@@ -78,6 +78,14 @@ noncomputable def quotientPowSuccDiagram : ℕᵒᵖ ⥤ CommRingCat.{u} :=
   TauCeti.antitoneQuotientDiagram (fun n ↦ I ^ (n + 1))
     (fun _ _ h ↦ pow_le_pow_right (Nat.succ_le_succ h))
 
+/-- The underlying ring homomorphism of a transition map of `Ideal.quotientPowSuccDiagram I` is
+the quotient reduction map `Ideal.Quotient.factor`. -/
+theorem quotientPowSuccDiagram_map_hom {m n : ℕᵒᵖ} (f : m ⟶ n) :
+    ((quotientPowSuccDiagram I).map f).hom =
+      Quotient.factor (pow_le_pow_right (Nat.succ_le_succ (leOfHom f.unop))) := by
+  dsimp only [quotientPowSuccDiagram]
+  rw [CommRingCat.hom_ofHom]
+
 /-- The cone of quotient maps `R → R ⧸ I ^ (n + 1)` over `Ideal.quotientPowSuccDiagram I`. -/
 @[simps]
 noncomputable def quotientPowSuccCone : Cone (quotientPowSuccDiagram I) where
@@ -118,6 +126,13 @@ noncomputable def quotientPowSuccCone : Cone (Ideal.quotientPowSuccDiagram I) wh
   π.naturality _ _ f := by
     ext x
     exact (factor_evalₐ (Nat.succ_le_succ (leOfHom f.unop)) x).symm
+
+/-- The underlying ring homomorphism of a projection of `AdicCompletion.quotientPowSuccCone I` is
+the evaluation map `evalₐ I (n.unop + 1)`. -/
+theorem quotientPowSuccCone_π_app_hom (n : ℕᵒᵖ) :
+    ((quotientPowSuccCone I).π.app n).hom = (evalₐ I (n.unop + 1)).toRingHom := by
+  dsimp only [quotientPowSuccCone, Ideal.quotientPowSuccDiagram]
+  rw [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe]
 
 end AdicCompletion
 
