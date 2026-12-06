@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 
 /-!
@@ -368,12 +369,6 @@ private theorem eq_zero_of_floerLinearizationAdjoint_positive_div_two_mul_norm_s
 
 /-! ### The model operator -/
 
-omit [FiniteDimensional ℂ F] in
-/-- The quadratic Hamiltonian is smooth. -/
-private theorem contDiff_div_two_mul_norm_sq (c : ℝ) {n : ℕ∞} :
-    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ c / 2 * ‖y‖ ^ 2) :=
-  contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
-
 /-- The constant map `0` solves the Floer equation of the positive PSS plane of `(c / 2) ‖y‖²`:
 its perturbed derivative vanishes. -/
 theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) :
@@ -396,7 +391,8 @@ private theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : �
       modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
       (volume.restrict univ) :=
   memLp_floerConformalJetCoeff_pssPlane (p := positive) (imInnerSymplecticForm F) (fun _ ↦ rfl)
-    (contDiff_div_two_mul_norm_sq c) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
+    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiffAt_const) contDiff_const
     (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (T := 0)
     (fun _ _ ↦ rfl)
@@ -420,6 +416,8 @@ theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
+  -- The public statement cannot name the private abbreviation `modelOperator` under the module
+  -- system; this folds it back in, which holds by definition since it is an `abbrev`.
   change DenseRange (modelOperator F c)
   set D := modelOperator F c
   -- The orthogonal complement is taken for the inner product of `L²` built from the real inner
@@ -432,9 +430,9 @@ theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       isWeight_cylindricalWeight (fun _ _ ↦ contDiffAt_const)
       (fun _ _ ↦ by ext v; simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul])
       (fun _ _ ↦ (contDiff_uncurry_perturbation (p := positive) (fun _ ↦ rfl)
-        (contDiff_div_two_mul_norm_sq c) 1).contDiffAt)
+        ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd) 1).contDiffAt)
       (fun _ _ ↦ (contDiff_uncurry_perturbation (p := positive) (fun _ ↦ rfl)
-        (contDiff_div_two_mul_norm_sq c) I).contDiffAt)
+        ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd) I).contDiffAt)
       (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq c)
       hh
     have hη : Differentiable ℝ η := (contDiffOn_univ.1 hηc).differentiable two_ne_zero
@@ -467,7 +465,8 @@ theorem isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       (fun _ ↦ 0)).IsFredholm :=
   -- The constant map `0` is a finite-energy plane asymptotic to the nondegenerate origin.
   isFredholm_floerConformalSobolevOperator_of_finite_energy_positive (imInnerSymplecticForm F)
-    (H := fun _ y ↦ c / 2 * ‖y‖ ^ 2) (fun _ ↦ rfl) (contDiff_div_two_mul_norm_sq c)
+    (H := fun _ y ↦ c / 2 * ‖y‖ ^ 2) (fun _ ↦ rfl)
+    ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
     (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (c / 2))
     (isCompact_singleton (x := (0 : F)))
     (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ rfl)
@@ -498,6 +497,8 @@ theorem surjective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
+  -- The public statement cannot name the private abbreviation `modelOperator` under the module
+  -- system; this folds it back in, which holds by definition since it is an `abbrev`.
   change Surjective (modelOperator F c)
   set D := modelOperator F c
   have hF : D.IsFredholm :=
