@@ -48,6 +48,18 @@ basic example on which the dyadic decomposition can be computed exactly.
   `‖∂_m f‖_∞ ≤ C R ‖m‖ ‖f‖_∞` for functions with spectrum in the ball of radius `R`
   (`TauCeti.exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier`) is at least `2π`
   (`TauCeti.two_mul_pi_le_of_forall_lineDerivOp_eq_and_norm_le`).
+* Derivatives of every order act in the same way,
+  `∂_{m₁} ⋯ ∂_{mₖ} e_ξ = (∏ᵢ 2πi ⟪ξ, mᵢ⟫) e_ξ`
+  (`TemperedDistribution.iteratedLineDerivOp_fourierInv_delta`). For an orthonormal basis `b` and
+  `ξ = R bⱼ`, the spectrum `{ξ}` lies in every annulus `R ≤ ‖ξ‖ ≤ B R` with `1 ≤ B`, the only
+  nonzero derivative of order `k` along `b` is `∂_{bⱼ}ᵏ e_ξ = (2πi R)ᵏ e_ξ`, and so
+  `‖e_ξ‖_∞ = (2π R)⁻ᵏ ∑ᵢ ‖∂_{b_{i₁}} ⋯ ∂_{b_{iₖ}} e_ξ‖_∞`. Hence the constant `C` in the reverse
+  Bernstein inequality `‖f‖_∞ ≤ (C / R)ᵏ ∑ᵢ ‖∂_{b_{i₁}} ⋯ ∂_{b_{iₖ}} f‖_∞` on that annulus
+  (`OrthonormalBasis.exists_norm_le_div_pow_mul_sum_norm_of_iteratedLineDerivOp_eq`) is at least
+  `(2π)⁻¹`, for one derivative
+  (`OrthonormalBasis.inv_two_mul_pi_le_of_forall_norm_le_div_mul_sum_norm`) and for every order
+  `k ≥ 1` (`OrthonormalBasis.inv_two_mul_pi_le_of_forall_norm_le_div_pow_mul_sum_norm`): on a
+  plane wave the reverse inequality is an equality up to the factor `2π`.
 
 ## Main declarations
 
@@ -58,11 +70,15 @@ basic example on which the dyadic decomposition can be computed exactly.
   of dyadic frequency `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn` is its own block `Δ_{j+1}`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume`: the
   homogeneous blocks of the constant `1` vanish.
-* `TemperedDistribution.lineDerivOp_fourierInv_delta`: the derivatives of a plane wave.
+* `TemperedDistribution.lineDerivOp_fourierInv_delta`,
+  `TemperedDistribution.iteratedLineDerivOp_fourierInv_delta`: the derivatives of a plane wave.
 * `TemperedDistribution.smulLeftCLM_fourierChar_inner_fourierInv_delta`: modulation by `e_ξ` maps
   the plane wave `e_η` to `e_{ξ + η}`.
 * `TauCeti.two_mul_pi_le_of_forall_lineDerivOp_eq_and_norm_le`: the constant of Bernstein's
   inequality for one derivative in `L^∞` is at least `2π`.
+* `OrthonormalBasis.inv_two_mul_pi_le_of_forall_norm_le_div_mul_sum_norm`,
+  `OrthonormalBasis.inv_two_mul_pi_le_of_forall_norm_le_div_pow_mul_sum_norm`: the constant of the
+  reverse Bernstein inequality on an annulus in `L^∞` is at least `(2π)⁻¹`.
 
 ## References
 
@@ -128,6 +144,18 @@ theorem lineDerivOp_fourierInv_delta (m ξ : E) :
   rw [lineDerivOp_fourierInv_eq, smulLeftCLM_delta hg, smul_smul,
     FourierTransform.fourierInv_smul]
 
+/-- **The derivatives of a plane wave of every order.** Differentiating the plane wave `𝓕⁻ δ_ξ`
+in the directions `m₁, …, mₖ` multiplies it by `∏ᵢ 2πi ⟪ξ, mᵢ⟫`. -/
+@[simp]
+theorem iteratedLineDerivOp_fourierInv_delta {k : ℕ} (m : Fin k → E) (ξ : E) :
+    ∂^{m} (𝓕⁻ (delta ξ)) = (∏ i, 2 * π * Complex.I * ⟪ξ, m i⟫) • 𝓕⁻ (delta ξ) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [LineDeriv.iteratedLineDerivOp_succ_left, ih, LineDeriv.lineDerivOp_smul,
+      lineDerivOp_fourierInv_delta, smul_smul, Fin.prod_univ_succ, mul_comm]
+    simp only [Fin.tail]
+
 /-- **Modulation shifts the frequency of a plane wave.** Multiplying the plane wave `𝓕⁻ δ_η` by
 the plane wave `x ↦ 𝐞 ⟪x, ξ⟫` gives the plane wave `𝓕⁻ δ_{ξ + η}`. For `η = 0` this is the
 plane wave `e_ξ` as the product of `e_ξ` and the constant `1`. -/
@@ -180,5 +208,96 @@ theorem two_mul_pi_le_of_forall_lineDerivOp_eq_and_norm_le [Nontrivial E] {C R :
     simp [abs_of_pos Real.pi_pos]
   rw [hge, norm_smul, norm_toLp_fourierChar_inner, hξ, hn] at hgC
   nlinarith [mul_pos hR hR]
+
+/-! ### Sharpness of the reverse Bernstein inequality -/
+
+variable {ι : Type*} [Fintype ι]
+
+/-- A plane wave whose frequency has norm `R` has its spectrum in the annulus `R ≤ ‖ξ‖ ≤ B R`
+when `1 ≤ B`. -/
+private theorem isVanishingOn_fourier_toLp_fourierChar_inner {B R : ℝ} (hB : 1 ≤ B) {ξ : E}
+    (hξ : ‖ξ‖ = R) :
+    Distribution.IsVanishingOn
+      (𝓕 (((memLp_top_fourierChar_inner ξ).toLp _ : Lp ℂ ∞ (volume : Measure E)) : 𝓢'(E, ℂ)) :
+        𝓢'(E, ℂ)) (ball 0 R ∪ (closedBall 0 (B * R))ᶜ) := by
+  rw [toTemperedDistribution_toLp_fourierChar_inner, FourierTransform.fourier_fourierInv_eq]
+  refine (isVanishingOn_delta ξ).mono (Set.subset_compl_singleton_iff.2 ?_)
+  rintro (hx | hx)
+  · rw [mem_ball_zero_iff, hξ] at hx
+    exact lt_irrefl _ hx
+  · rw [Set.mem_compl_iff, mem_closedBall_zero_iff, hξ] at hx
+    exact hx (le_mul_of_one_le_left (hξ ▸ norm_nonneg ξ) hB)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Along an orthonormal basis, the frequency `R • b i₀` has `∑ⱼ ‖2πi ⟪R • b i₀, b j⟫‖ = 2π R`. -/
+private theorem _root_.OrthonormalBasis.sum_norm_two_mul_pi_mul_I_inner_smul
+    (b : OrthonormalBasis ι ℝ E) {R : ℝ} (hR : 0 ≤ R) (i₀ : ι) :
+    ∑ j, ‖2 * π * Complex.I * ⟪R • b i₀, b j⟫‖ = 2 * π * R := by
+  classical
+  simp [real_inner_smul_left, b.inner_eq_ite, apply_ite, abs_of_nonneg hR, abs_of_pos pi_pos]
+
+/-- **The reverse Bernstein inequality for one derivative is sharp up to `2π`.** Let `b` be an
+orthonormal basis of `E`, let `1 ≤ B` and `R > 0`, and suppose that `C` is a constant in the
+reverse Bernstein inequality in `L^∞` on the annulus `R ≤ ‖ξ‖ ≤ B R`: every `f ∈ L^∞` whose Fourier
+transform vanishes on the ball of radius `R` and outside the closed ball of radius `B R`, and whose
+derivatives `∂_{bᵢ} f` are the `L^∞` functions `gᵢ`, has `‖f‖_∞ ≤ C R⁻¹ ∑ᵢ ‖gᵢ‖_∞`, as
+`OrthonormalBasis.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq` provides. Then
+`(2π)⁻¹ ≤ C`: the plane wave `e_ξ` with `ξ = R bⱼ` has `∂_{bⱼ} e_ξ = 2πi R e_ξ` and
+`∂_{bᵢ} e_ξ = 0` for `i ≠ j`. -/
+theorem _root_.OrthonormalBasis.inv_two_mul_pi_le_of_forall_norm_le_div_mul_sum_norm
+    [Nontrivial E] (b : OrthonormalBasis ι ℝ E) {B C R : ℝ} (hB : 1 ≤ B) (hR : 0 < R)
+    (hC : ∀ (f : Lp ℂ ∞ (volume : Measure E)) (g : ι → Lp ℂ ∞ (volume : Measure E)),
+      Distribution.IsVanishingOn (𝓕 (f : 𝓢'(E, ℂ)) : 𝓢'(E, ℂ))
+        (ball 0 R ∪ (closedBall 0 (B * R))ᶜ) →
+      (∀ i, ∂_{b i} (f : 𝓢'(E, ℂ)) = g i) → ‖f‖ ≤ C / R * ∑ i, ‖g i‖) :
+    (2 * π)⁻¹ ≤ C := by
+  obtain ⟨i₀⟩ := b.toBasis.index_nonempty
+  have hξ : ‖R • b i₀‖ = R := by simp [norm_smul, abs_of_pos hR]
+  set f : Lp ℂ ∞ (volume : Measure E) := (memLp_top_fourierChar_inner (R • b i₀)).toLp _
+  have hf : (f : 𝓢'(E, ℂ)) = 𝓕⁻ (delta (R • b i₀)) :=
+    toTemperedDistribution_toLp_fourierChar_inner _
+  have hf₁ : ‖f‖ = 1 := norm_toLp_fourierChar_inner _
+  have h := hC f (fun j ↦ (2 * π * Complex.I * ⟪R • b i₀, b j⟫) • f)
+    (isVanishingOn_fourier_toLp_fourierChar_inner hB hξ) fun j ↦ by
+      rw [Lp.toTemperedDistribution_smul, hf, lineDerivOp_fourierInv_delta]
+  simp_rw [norm_smul, hf₁, mul_one, b.sum_norm_two_mul_pi_mul_I_inner_smul hR.le] at h
+  rw [inv_le_iff_one_le_mul₀' (by positivity)]
+  calc 1 ≤ C / R * (2 * π * R) := h
+    _ = 2 * π * C := by field_simp
+
+/-- **The reverse Bernstein inequality is sharp up to `2π`.** Let `b` be an orthonormal basis of
+`E`, let `1 ≤ B`, `R > 0` and `k ≠ 0`, and suppose that `C ≥ 0` is a constant in the reverse
+Bernstein inequality of order `k` in `L^∞` on the annulus `R ≤ ‖ξ‖ ≤ B R`: every `f ∈ L^∞` whose
+Fourier transform vanishes on the ball of radius `R` and outside the closed ball of radius `B R`,
+and whose derivatives `∂_{b_{i₀}} ⋯ ∂_{b_{iₖ₋₁}} f` are the `L^∞` functions `gᵢ` for
+`i : Fin k → ι`, has `‖f‖_∞ ≤ (C / R) ^ k ∑ᵢ ‖gᵢ‖_∞`, as
+`OrthonormalBasis.exists_norm_le_div_pow_mul_sum_norm_of_iteratedLineDerivOp_eq` provides. Then
+`(2π)⁻¹ ≤ C`: for the plane wave `e_ξ` with `ξ = R bⱼ` the only nonzero derivative of order `k`
+along `b` is `∂_{bⱼ}ᵏ e_ξ = (2πi R) ^ k e_ξ`. -/
+theorem _root_.OrthonormalBasis.inv_two_mul_pi_le_of_forall_norm_le_div_pow_mul_sum_norm
+    [Nontrivial E] (b : OrthonormalBasis ι ℝ E) {B C R : ℝ} {k : ℕ} (hB : 1 ≤ B) (hC₀ : 0 ≤ C)
+    (hk : k ≠ 0) (hR : 0 < R)
+    (hC : ∀ (f : Lp ℂ ∞ (volume : Measure E)) (g : (Fin k → ι) → Lp ℂ ∞ (volume : Measure E)),
+      Distribution.IsVanishingOn (𝓕 (f : 𝓢'(E, ℂ)) : 𝓢'(E, ℂ))
+        (ball 0 R ∪ (closedBall 0 (B * R))ᶜ) →
+      (∀ i, ∂^{⇑b ∘ i} (f : 𝓢'(E, ℂ)) = g i) → ‖f‖ ≤ (C / R) ^ k * ∑ i, ‖g i‖) :
+    (2 * π)⁻¹ ≤ C := by
+  obtain ⟨i₀⟩ := b.toBasis.index_nonempty
+  have hξ : ‖R • b i₀‖ = R := by simp [norm_smul, abs_of_pos hR]
+  set f : Lp ℂ ∞ (volume : Measure E) := (memLp_top_fourierChar_inner (R • b i₀)).toLp _
+  have hf : (f : 𝓢'(E, ℂ)) = 𝓕⁻ (delta (R • b i₀)) :=
+    toTemperedDistribution_toLp_fourierChar_inner _
+  have hf₁ : ‖f‖ = 1 := norm_toLp_fourierChar_inner _
+  have h := hC f (fun i ↦ (∏ j, 2 * π * Complex.I * ⟪R • b i₀, b (i j)⟫) • f)
+    (isVanishingOn_fourier_toLp_fourierChar_inner hB hξ) fun i ↦ by
+      rw [Lp.toTemperedDistribution_smul, hf, iteratedLineDerivOp_fourierInv_delta]
+      simp only [Function.comp_apply]
+  simp_rw [norm_smul, hf₁, mul_one, norm_prod] at h
+  -- `∑ᵢ ∏ⱼ ‖cᵢⱼ‖ = (∑ⱼ ‖2πi ⟪R • b i₀, b j⟫‖) ^ k = (2π R) ^ k`.
+  rw [← Fintype.sum_pow (fun j ↦ ‖2 * π * Complex.I * ⟪R • b i₀, b j⟫‖),
+    b.sum_norm_two_mul_pi_mul_I_inner_smul hR.le, ← mul_pow] at h
+  rw [inv_le_iff_one_le_mul₀' (by positivity), ← one_le_pow_iff_of_nonneg (by positivity) hk]
+  calc 1 ≤ (C / R * (2 * π * R)) ^ k := h
+    _ = (2 * π * C) ^ k := by field_simp
 
 end TauCeti
