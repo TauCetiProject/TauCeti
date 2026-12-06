@@ -118,6 +118,38 @@ private theorem coordChange_tensor_charts (A D : FiniteRankAtlas 𝕜 X) {z i j 
 
 end Construction
 
+/-- Reindexing the fibre of a tensor product along ranks `m * n` is the Kronecker product of the
+reindexings of the fibres of the factors along `m` and `n`. -/
+theorem coe_stratumFiberEquiv_tensor (A D : FiniteRankAtlas 𝕜 X) {x : X} {m n : ℕ}
+    (hA : A.rank x = m) (hD : D.rank x = n) :
+    ((tensor A D).stratumFiberEquiv (congrArg₂ (· * ·) hA hD) :
+        (tensor A D).Fiber x →L[𝕜] (Fin (m * n) → 𝕜)) =
+      (A.stratumFiberEquiv hA : A.Fiber x →L[𝕜] (Fin m → 𝕜)).kronecker
+        (D.stratumFiberEquiv hD : D.Fiber x →L[𝕜] (Fin n → 𝕜)) := by
+  refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
+  obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := m) (n := n)).surjective k
+  refine (((tensor A D).stratumFiberEquiv_apply _ v _).trans ?_).trans
+    (ContinuousLinearMap.kronecker_apply _ _ v i j).symm
+  simp only [ContinuousLinearEquiv.coe_coe, stratumFiberEquiv_apply]
+  -- Both sides read `v` at the index of the pair `(i, j)`.
+  exact congrArg v (Fin.ext (by simp [hD]))
+
+/-- Reindexing coordinates back to the fibre of a tensor product is the Kronecker product of the
+reindexings back to the fibres of the factors. -/
+theorem coe_stratumFiberEquiv_symm_tensor (A D : FiniteRankAtlas 𝕜 X) {x : X} {m n : ℕ}
+    (hA : A.rank x = m) (hD : D.rank x = n) :
+    (((tensor A D).stratumFiberEquiv (congrArg₂ (· * ·) hA hD)).symm :
+        (Fin (m * n) → 𝕜) →L[𝕜] (tensor A D).Fiber x) =
+      ((A.stratumFiberEquiv hA).symm : (Fin m → 𝕜) →L[𝕜] A.Fiber x).kronecker
+        ((D.stratumFiberEquiv hD).symm : (Fin n → 𝕜) →L[𝕜] D.Fiber x) := by
+  refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
+  obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := A.rank x) (n := D.rank x)).surjective k
+  refine (((tensor A D).stratumFiberEquiv_symm_apply _ v _).trans ?_).trans
+    (ContinuousLinearMap.kronecker_apply _ _ v i j).symm
+  simp only [ContinuousLinearEquiv.coe_coe, stratumFiberEquiv_symm_apply]
+  -- Both sides read `v` at the index of the pair `(i, j)`.
+  exact congrArg v (Fin.ext (by simp [hD]))
+
 /-- **Charts of a tensor product.** Over a point where both factors have the ranks they have at
 `z`, the coordinates in the chart of `tensor A D` centred at `z` are the Kronecker products of the
 coordinates of the factors. -/
@@ -126,14 +158,7 @@ theorem chartCLM_tensor (A D : FiniteRankAtlas 𝕜 X) {z x : X} (hA : A.rank x 
     (tensor A D).chartCLM z x = (A.chartCLM z x).kronecker (D.chartCLM z x) := by
   rw [chartCLM_of_rank_eq (A := tensor A D) (congrArg₂ (· * ·) hA hD), chartCLM_of_rank_eq hA,
     chartCLM_of_rank_eq hD, ← ContinuousLinearMap.kronecker_comp_kronecker,
-    coordChange_tensor_charts A D ⟨hA, hD⟩ ⟨rfl, rfl⟩ ⟨hA, hD⟩]
-  refine congrArg _ (ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_)
-  obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := A.rank z) (n := D.rank z)).surjective k
-  refine (((tensor A D).stratumFiberEquiv_apply _ v _).trans ?_).trans
-    (ContinuousLinearMap.kronecker_apply _ _ v i j).symm
-  simp only [ContinuousLinearEquiv.coe_coe, stratumFiberEquiv_apply]
-  -- Both sides read `v` at the index of the pair `(i, j)`.
-  exact congrArg v (Fin.ext (by simp [hD]))
+    coordChange_tensor_charts A D ⟨hA, hD⟩ ⟨rfl, rfl⟩ ⟨hA, hD⟩, coe_stratumFiberEquiv_tensor]
 
 /-- **Inverse charts of a tensor product.** Over a point where both factors have the ranks they
 have at `z`, the inverse chart coordinates of `tensor A D` centred at `z` are the Kronecker
@@ -141,22 +166,10 @@ products of the inverse chart coordinates of the factors. -/
 theorem chartSymmCLM_tensor (A D : FiniteRankAtlas 𝕜 X) {z x : X} (hA : A.rank x = A.rank z)
     (hD : D.rank x = D.rank z) :
     (tensor A D).chartSymmCLM z x = (A.chartSymmCLM z x).kronecker (D.chartSymmCLM z x) := by
-  have hσ : (((tensor A D).stratumFiberEquiv (n := (tensor A D).rank z)
-      (congrArg₂ (· * ·) hA hD)).symm :
-      (Fin ((tensor A D).rank z) → 𝕜) →L[𝕜] (tensor A D).Fiber x) =
-      ((A.stratumFiberEquiv hA).symm : (Fin (A.rank z) → 𝕜) →L[𝕜] A.Fiber x).kronecker
-        ((D.stratumFiberEquiv hD).symm : (Fin (D.rank z) → 𝕜) →L[𝕜] D.Fiber x) := by
-    refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
-    obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := A.rank x) (n := D.rank x)).surjective k
-    refine (((tensor A D).stratumFiberEquiv_symm_apply _ v _).trans ?_).trans
-      (ContinuousLinearMap.kronecker_apply _ _ v i j).symm
-    simp only [ContinuousLinearEquiv.coe_coe, stratumFiberEquiv_symm_apply]
-    -- Both sides read `v` at the index of the pair `(i, j)`.
-    exact congrArg v (Fin.ext (by simp [hD]))
   rw [chartSymmCLM_of_rank_eq (A := tensor A D) (congrArg₂ (· * ·) hA hD),
     chartSymmCLM_of_rank_eq hA, chartSymmCLM_of_rank_eq hD,
     ← ContinuousLinearMap.kronecker_comp_kronecker,
-    coordChange_tensor_charts A D ⟨rfl, rfl⟩ ⟨hA, hD⟩ ⟨hA, hD⟩, hσ]
+    coordChange_tensor_charts A D ⟨rfl, rfl⟩ ⟨hA, hD⟩ ⟨hA, hD⟩, coe_stratumFiberEquiv_symm_tensor]
 
 section TensorHom
 

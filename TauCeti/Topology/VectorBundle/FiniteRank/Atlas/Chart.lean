@@ -282,6 +282,13 @@ theorem chartSymmCLM_trivial (r : LocallyConstant X ℕ) {z x : X} (h : r x = r 
   (chartSymmCLM_trivial 1 rfl).trans <| ContinuousLinearMap.ext fun v ↦ funext fun i ↦
     ((trivial 𝕜 X 1).stratumFiberEquiv_symm_apply rfl v i).trans (congrArg v (Fin.ext rfl))
 
+/-- The reindexing of the fibre of a pulled-back atlas is the reindexing of the fibre of the
+original atlas at the image point. -/
+theorem stratumFiberEquiv_pullback (A : FiniteRankAtlas 𝕜 Y) (f : C(X, Y)) {x : X} {n : ℕ}
+    (h : A.rank (f x) = n) : (A.pullback f).stratumFiberEquiv h = A.stratumFiberEquiv h :=
+  ContinuousLinearEquiv.ext <| funext fun v ↦ funext fun i ↦
+    ((A.pullback f).stratumFiberEquiv_apply h v i).trans (A.stratumFiberEquiv_apply h v i).symm
+
 /-- The chart coordinates of a pulled-back atlas are the chart coordinates of the original atlas
 at the image points. -/
 @[simp] theorem chartCLM_pullback (A : FiniteRankAtlas 𝕜 Y) (f : C(X, Y)) (z x : X) :
@@ -293,8 +300,7 @@ at the image points. -/
     exact congrArg₂ ContinuousLinearMap.comp
       ((A.stratumCore (A.rank (f z))).coordChange_pullback
         (f.restrictPreimage {y | A.rank y = A.rank (f z)}) ⟨x, h⟩ ⟨z, rfl⟩ ⟨x, h⟩)
-      (ContinuousLinearMap.ext fun v ↦ funext fun i ↦
-        ((A.pullback f).stratumFiberEquiv_apply h v i).trans (A.stratumFiberEquiv_apply h v i).symm)
+      (congrArg ContinuousLinearEquiv.toContinuousLinearMap (stratumFiberEquiv_pullback A f h))
   · -- Both sides vanish; the two zero maps have the same type after unfolding `pullback`.
     exact (chartCLM_of_rank_ne (A := A.pullback f) h).trans (chartCLM_of_rank_ne h).symm
 
@@ -306,9 +312,8 @@ original atlas at the image points. -/
   · rw [chartSymmCLM_of_rank_eq (A := A.pullback f) h, chartSymmCLM_of_rank_eq h]
     -- As for `chartCLM_pullback`, by `stratumCore_pullback` and `coordChange_pullback`.
     exact congrArg₂ ContinuousLinearMap.comp
-      (ContinuousLinearMap.ext fun v ↦ funext fun i ↦
-        ((A.pullback f).stratumFiberEquiv_symm_apply h v i).trans
-          (A.stratumFiberEquiv_symm_apply h v i).symm)
+      (congrArg (fun e ↦ ContinuousLinearEquiv.toContinuousLinearMap e.symm)
+        (stratumFiberEquiv_pullback A f h))
       ((A.stratumCore (A.rank (f z))).coordChange_pullback
         (f.restrictPreimage {y | A.rank y = A.rank (f z)}) ⟨z, rfl⟩ ⟨x, h⟩ ⟨x, h⟩)
   · -- Both sides vanish, as for `chartCLM_pullback`.
