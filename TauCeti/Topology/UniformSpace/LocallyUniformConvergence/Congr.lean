@@ -13,7 +13,7 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 Mathlib's `TendstoLocallyUniformlyOn.congr` replaces a locally uniformly convergent family `F` by
 a family `G` with `F i = G i` on the whole set for every index. Limit arguments often only give
 agreement near each point, and only eventually: for instance when `G i` is `F i` precomposed with a
-truncation that is the identity beyond a height tending to infinity with `i`. This file shows that
+truncation that is the identity beyond a height tending to `-∞` with `i`. This file shows that
 such a family converges to the same limit
 (`TendstoLocallyUniformlyOn.congr_eventually_eqOn`).
 -/
