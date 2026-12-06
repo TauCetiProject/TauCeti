@@ -270,4 +270,22 @@ def piContractNthLastLastHom : (n : ℕ) → (X : Fin (n + 2) → C) →
   | 0, _ => 𝟙 _
   | n + 1, X => piContractNthLastLastHom n fun j ↦ X j.succ
 
+theorem piContractNthLastInitHom_zero (X : Fin 2 → C) :
+    piContractNthLastInitHom 0 X = fun j ↦ j.elim0 :=
+  (rfl)
+
+theorem piContractNthLastInitHom_succ {n : ℕ} (X : Fin (n + 3) → C) :
+    piContractNthLastInitHom (n + 1) X =
+      Fin.cases (motive := fun j ↦ (piContractNth C (Fin.last (n + 1))).obj X j.castSucc ⟶
+        X j.castSucc.castSucc) (𝟙 (X 0)) (piContractNthLastInitHom n fun j ↦ X j.succ) :=
+  (rfl)
+
+theorem piContractNthLastLastHom_zero (X : Fin 2 → C) :
+    piContractNthLastLastHom 0 X = 𝟙 _ :=
+  (rfl)
+
+theorem piContractNthLastLastHom_succ {n : ℕ} (X : Fin (n + 3) → C) :
+    piContractNthLastLastHom (n + 1) X = piContractNthLastLastHom n fun j ↦ X j.succ :=
+  (rfl)
+
 end TauCeti

@@ -90,34 +90,21 @@ section Coherence
 
 variable {X Y A A' B B' : D}
 
-private theorem cofaceZero_naturality_aux (a : A ⟶ A') (b : B ⟶ B') (βA : X ⊗ A ⟶ A ⊗ X)
-    (βA' : X ⊗ A' ⟶ A' ⊗ X) (φ : X ⊗ B ⟶ B ⊗ Y) (φ' : X ⊗ B' ⟶ B' ⊗ Y)
-    (hβ : X ◁ a ≫ βA' = βA ≫ a ▷ X) (hφ : X ◁ b ≫ φ' = φ ≫ b ▷ Y) :
-    X ◁ (a ⊗ₘ b) ≫ (α_ X A' B').inv ≫ βA' ▷ B' ≫ (α_ A' X B').hom ≫ A' ◁ φ' ≫ (α_ A' B' Y).inv =
-      (α_ X A B).inv ≫ βA ▷ B ≫ (α_ A X B).hom ≫ A ◁ φ ≫ (α_ A B Y).inv ≫ (a ⊗ₘ b) ▷ Y := by
-  calc
-    _ = 𝟙 _ ⊗≫ (X ◁ a) ▷ B ⊗≫ ((X ⊗ A') ◁ b ≫ βA' ▷ B') ⊗≫ A' ◁ φ' ⊗≫ 𝟙 _ := by
-      rw [tensorHom_def]; monoidal
-    _ = 𝟙 _ ⊗≫ (X ◁ a ≫ βA') ▷ B ⊗≫ A' ◁ (X ◁ b ≫ φ') ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ βA ▷ B ⊗≫ (a ▷ (X ⊗ B) ≫ A' ◁ φ) ⊗≫ A' ◁ b ▷ Y ⊗≫ 𝟙 _ := by
-      rw [hβ, hφ]; monoidal
-    _ = _ := by
-      rw [← whisker_exchange, tensorHom_def]; monoidal
-
+/-- Naturality of the composite that moves `X` past `A` by `g` and then `M` past `B` by `h`; with
+`M = X` it gives the naturality of `cofaceZero`, and with `M = Y` that of `cofaceLast`. -/
 @[reassoc]
-private theorem cofaceLast_naturality_aux (a : A ⟶ A') (b : B ⟶ B') (βB : Y ⊗ B ⟶ B ⊗ Y)
-    (βB' : Y ⊗ B' ⟶ B' ⊗ Y) (φ : X ⊗ A ⟶ A ⊗ Y) (φ' : X ⊗ A' ⟶ A' ⊗ Y)
-    (hβ : Y ◁ b ≫ βB' = βB ≫ b ▷ Y) (hφ : X ◁ a ≫ φ' = φ ≫ a ▷ Y) :
-    X ◁ (a ⊗ₘ b) ≫ (α_ X A' B').inv ≫ φ' ▷ B' ≫ (α_ A' Y B').hom ≫ A' ◁ βB' ≫ (α_ A' B' Y).inv =
-      (α_ X A B).inv ≫ φ ▷ B ≫ (α_ A Y B).hom ≫ A ◁ βB ≫ (α_ A B Y).inv ≫ (a ⊗ₘ b) ▷ Y := by
+private theorem coface_naturality_aux {M : D} (a : A ⟶ A') (b : B ⟶ B') (g : X ⊗ A ⟶ A ⊗ M)
+    (g' : X ⊗ A' ⟶ A' ⊗ M) (h : M ⊗ B ⟶ B ⊗ Y) (h' : M ⊗ B' ⟶ B' ⊗ Y)
+    (hg : X ◁ a ≫ g' = g ≫ a ▷ M) (hh : M ◁ b ≫ h' = h ≫ b ▷ Y) :
+    X ◁ (a ⊗ₘ b) ≫ (α_ X A' B').inv ≫ g' ▷ B' ≫ (α_ A' M B').hom ≫ A' ◁ h' ≫ (α_ A' B' Y).inv =
+      (α_ X A B).inv ≫ g ▷ B ≫ (α_ A M B).hom ≫ A ◁ h ≫ (α_ A B Y).inv ≫ (a ⊗ₘ b) ▷ Y := by
   calc
-    _ = 𝟙 _ ⊗≫ (X ◁ a) ▷ B ⊗≫ ((X ⊗ A') ◁ b ≫ φ' ▷ B') ⊗≫ A' ◁ βB' ⊗≫ 𝟙 _ := by
+    _ = 𝟙 _ ⊗≫ (X ◁ a) ▷ B ⊗≫ ((X ⊗ A') ◁ b ≫ g' ▷ B') ⊗≫ A' ◁ h' ⊗≫ 𝟙 _ := by
       rw [tensorHom_def]; monoidal
-    _ = 𝟙 _ ⊗≫ (X ◁ a ≫ φ') ▷ B ⊗≫ A' ◁ (Y ◁ b ≫ βB') ⊗≫ 𝟙 _ := by
+    _ = 𝟙 _ ⊗≫ (X ◁ a ≫ g') ▷ B ⊗≫ A' ◁ (M ◁ b ≫ h') ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ φ ▷ B ⊗≫ (a ▷ (Y ⊗ B) ≫ A' ◁ βB) ⊗≫ A' ◁ b ▷ Y ⊗≫ 𝟙 _ := by
-      rw [hφ, hβ]; monoidal
+    _ = 𝟙 _ ⊗≫ g ▷ B ⊗≫ (a ▷ (M ⊗ B) ≫ A' ◁ h) ⊗≫ A' ◁ b ▷ Y ⊗≫ 𝟙 _ := by
+      rw [hg, hh]; monoidal
     _ = _ := by
       rw [← whisker_exchange, tensorHom_def]; monoidal
 
@@ -221,8 +208,8 @@ private theorem conj_last_app_eq {J : Type*} [Category J] {G : J ⥤ D} {X : D}
   have h' : e₁.inv ≫ (G.map θ ⊗ₘ F.map ℓ) = e₂.inv := by rw [Iso.inv_comp_eq, Iso.eq_comp_inv, h]
   have hf := f.naturality θ
   dsimp at hf
-  rw [h, comp_whiskerRight, ← cofaceLast_naturality_aux_assoc _ _ _ _ _ _
-    (Y.halfBraiding.naturality ℓ) hf, ← MonoidalCategory.whiskerLeft_comp_assoc, h']
+  rw [h, comp_whiskerRight, ← coface_naturality_aux_assoc _ _ _ _ _ _ hf
+    (Y.halfBraiding.naturality ℓ), ← MonoidalCategory.whiskerLeft_comp_assoc, h']
 
 end Coherence
 
@@ -246,7 +233,7 @@ def cofaceZero {n : ℕ} (f : F.DavydovYetterCochain X Y n) :
     have h := f.naturality (fun j ↦ g j.succ)
     dsimp at h ⊢
     simp only [Category.assoc]
-    exact cofaceZero_naturality_aux _ _ _ _ _ _ (X.halfBraiding.naturality (g 0)) h
+    exact coface_naturality_aux _ _ _ _ _ _ (X.halfBraiding.naturality (g 0)) h
 
 /-- The inner coface of index `a + 1`, for `a : Fin n`: apply the cochain at the tuple whose
 entries `a` and `a + 1` are tensored together, identified with `T_{n+1}(F)` through the tensorator
@@ -281,7 +268,7 @@ def cofaceLast {n : ℕ} (f : F.DavydovYetterCochain X Y n) :
     simp only [Category.assoc, ← comp_whiskerRight, ← he]
     simp only [← Iso.app_hom, ← Iso.app_inv, MonoidalCategory.whiskerLeft_hom_inv_assoc,
       comp_whiskerRight]
-    exact cofaceLast_naturality_aux_assoc _ _ _ _ _ _ (Y.halfBraiding.naturality _) h _
+    exact coface_naturality_aux_assoc _ _ _ _ _ _ h (Y.halfBraiding.naturality _) _
 
 @[simp]
 theorem cofaceZero_app {n : ℕ} (f : F.DavydovYetterCochain X Y n)
@@ -349,7 +336,9 @@ theorem cofaceInner_succ_cofaceInner {n : ℕ} (a b : Fin n) (h : a ≤ b)
       (F.tensorPowContractNthIso b.succ).app x)
     ((F.tensorPowContractNthIso b).app ((piContractNth C a.castSucc).obj x) ≪≫
       (F.tensorPowContractNthIso a.castSucc).app x)
-    (by simpa using F.tensorPowContractNthIso_hom_app_comp_hom_app_succ a b h x)
+    (by
+      simp only [Iso.trans_hom, Iso.app_hom]
+      exact F.tensorPowContractNthIso_hom_app_comp_hom_app_succ a b h x)
   simp only [Iso.trans_inv, Iso.trans_hom, Iso.app_inv, Iso.app_hom,
     MonoidalCategory.whiskerLeft_comp, comp_whiskerRight, Category.assoc] at this
   simpa only [cofaceInner_app, Category.assoc] using this
@@ -364,8 +353,9 @@ theorem cofaceLast_cofaceInner {n : ℕ} (a : Fin n)
       (F.obj (x (Fin.last (n + 1)))) ≪≫ (F.tensorPowSuccIso (n + 1)).app x)
     ((F.tensorPowSuccIso n).app ((piContractNth C a.castSucc).obj x) ≪≫
       (F.tensorPowContractNthIso a.castSucc).app x)
-    (by simpa using
-      F.tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_app a x)
+    (by
+      simp only [Iso.trans_hom, Iso.app_hom, whiskerRightIso_hom]
+      exact F.tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_app a x)
   simp only [Iso.trans_inv, Iso.trans_hom, Iso.app_inv, Iso.app_hom, whiskerRightIso_inv,
     whiskerRightIso_hom, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight,
     Category.assoc] at this
@@ -385,7 +375,10 @@ theorem cofaceLast_cofaceLast {n : ℕ} (f : F.DavydovYetterCochain X Y n) :
     (whiskerLeftIso _ (Functor.Monoidal.μIso F _ _).symm ≪≫ (α_ _ _ _).symm ≪≫
       whiskerRightIso ((F.tensorPowSuccIso n).app (fun j ↦ x j.castSucc)) _ ≪≫
       (F.tensorPowSuccIso (n + 1)).app x)
-    (by simpa using F.tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app n x)
+    (by
+      simp only [Iso.trans_hom, Iso.app_hom, whiskerLeftIso_hom, whiskerRightIso_hom,
+        Iso.symm_hom, Functor.Monoidal.μIso_inv]
+      exact F.tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app n x)
   simp only [Iso.trans_inv, Iso.trans_hom, Iso.app_inv, Iso.app_hom, whiskerRightIso_inv,
     whiskerRightIso_hom, whiskerLeftIso_hom, whiskerLeftIso_inv, Iso.symm_hom, Iso.symm_inv,
     Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv,
@@ -425,12 +418,12 @@ theorem coface_succ_coface {n : ℕ} {i j : Fin (n + 2)} (h : i ≤ j)
     coface j.succ (coface i f) = coface i.castSucc (coface j f) := by
   cases i using Fin.cases with
   | zero =>
-    rw [show (0 : Fin (n + 2)).castSucc = 0 from rfl, coface_zero,
-      coface_zero]
+    rw [Fin.castSucc_zero, coface_zero, coface_zero]
     cases j using Fin.cases with
     | zero =>
-      rw [show (0 : Fin (n + 2)).succ = (0 : Fin (n + 1)).castSucc.succ from rfl,
-        coface_castSucc_succ, coface_zero]
+      have h₁ := coface_castSucc_succ (0 : Fin (n + 1)) (cofaceZero f)
+      rw [Fin.castSucc_zero] at h₁
+      rw [h₁, coface_zero]
       exact cofaceInner_zero_cofaceZero f
     | succ j =>
       cases j using Fin.lastCases with
@@ -438,8 +431,7 @@ theorem coface_succ_coface {n : ℕ} {i j : Fin (n + 2)} (h : i ≤ j)
         rw [Fin.succ_last, Fin.succ_last, coface_last, coface_last]
         exact cofaceLast_cofaceZero f
       | cast b =>
-        rw [show b.castSucc.succ.succ = b.succ.castSucc.succ from rfl,
-          coface_castSucc_succ, coface_castSucc_succ]
+        rw [coface_castSucc_succ b, Fin.succ_castSucc, coface_castSucc_succ]
         exact cofaceInner_succ_cofaceZero b f
   | succ i =>
     cases j using Fin.cases with
@@ -449,21 +441,18 @@ theorem coface_succ_coface {n : ℕ} {i j : Fin (n + 2)} (h : i ≤ j)
       | last =>
         cases j using Fin.lastCases with
         | last =>
-          rw [show (Fin.last n).succ.castSucc = (Fin.last n).castSucc.succ from rfl,
-            Fin.succ_last, Fin.succ_last, coface_last, coface_last,
+          rw [← Fin.succ_castSucc, Fin.succ_last, Fin.succ_last, coface_last, coface_last,
             coface_castSucc_succ]
           exact cofaceLast_cofaceLast f
         | cast b => exact absurd h (by simp [Fin.le_def])
       | cast a =>
-        rw [show a.castSucc.succ.castSucc = a.castSucc.castSucc.succ from rfl,
-          coface_castSucc_succ, coface_castSucc_succ]
+        rw [coface_castSucc_succ a, ← Fin.succ_castSucc, coface_castSucc_succ]
         cases j using Fin.lastCases with
         | last =>
           rw [Fin.succ_last, Fin.succ_last, coface_last, coface_last]
           exact cofaceLast_cofaceInner a f
         | cast b =>
-          rw [show b.castSucc.succ.succ = b.succ.castSucc.succ from rfl,
-            coface_castSucc_succ, coface_castSucc_succ]
+          rw [coface_castSucc_succ b, Fin.succ_castSucc, coface_castSucc_succ]
           exact cofaceInner_succ_cofaceInner a b
             (Fin.castSucc_le_castSucc_iff.mp (Fin.succ_le_succ_iff.mp h)) f
 
@@ -539,6 +528,7 @@ theorem davydovYetterComplex_X (n : ℕ) :
 
 /-- The differential of the Davydov–Yetter complex, evaluated at a cochain, is the alternating sum
 of its images under the coface maps. -/
+@[simp]
 theorem davydovYetterComplex_d_hom_apply (n : ℕ) (f : F.DavydovYetterCochain X Y n) :
     ((F.davydovYetterComplex R X Y).d n (n + 1)).hom f =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • coface i f := by

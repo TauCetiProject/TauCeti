@@ -468,11 +468,24 @@ theorem tensorPowContractNthIso_succ_castSucc_hom_app {n : ℕ} (i : Fin n)
       F.obj (X 0) ◁ (F.tensorPowContractNthIso i.castSucc).hom.app fun j ↦ X j.succ :=
   (rfl)
 
+theorem tensorPowContractNthIso_succ_castSucc_inv_app {n : ℕ} (i : Fin n)
+    (X : Fin (n + 3) → C) :
+    (F.tensorPowContractNthIso i.succ.castSucc).inv.app X =
+      F.obj (X 0) ◁ (F.tensorPowContractNthIso i.castSucc).inv.app fun j ↦ X j.succ :=
+  (rfl)
+
 /-- Contracting at the last position whiskers the contraction at the last position of the remaining
 entries. -/
+@[simp]
 theorem tensorPowContractNthIso_last_succ_hom_app {n : ℕ} (X : Fin (n + 3) → C) :
     (F.tensorPowContractNthIso (Fin.last (n + 1))).hom.app X =
       F.obj (X 0) ◁ (F.tensorPowContractNthIso (Fin.last n)).hom.app fun j ↦ X j.succ :=
+  (rfl)
+
+@[simp]
+theorem tensorPowContractNthIso_last_succ_inv_app {n : ℕ} (X : Fin (n + 3) → C) :
+    (F.tensorPowContractNthIso (Fin.last (n + 1))).inv.app X =
+      F.obj (X 0) ◁ (F.tensorPowContractNthIso (Fin.last n)).inv.app fun j ↦ X j.succ :=
   (rfl)
 
 /-- Contracting at `b + 1` and then at `a`, or at `a` and then at `b`, for `a ≤ b`, gives the same
@@ -494,16 +507,22 @@ theorem tensorPowContractNthIso_hom_app_comp_hom_app_succ : {n : ℕ} → (a b :
       | zero =>
         have ht : (F.tensorPow (m + 1)).map (piContractNthContractNthHom 0 0 h X) =
             F.map (α_ (X 0) (X 1) (X 2)).inv ▷ (F.tensorPow m).obj fun j ↦ X j.succ.succ.succ := by
-          calc
-            _ = F.map (α_ (X 0) (X 1) (X 2)).inv ⊗ₘ (F.tensorPow m).map (𝟙 _) := rfl
-            _ = _ := by rw [Functor.map_id, tensorHom_id]; rfl
+          rw [tensorPow_succ_map, piContractNthContractNthHom_zero_zero]
+          -- `Fin.cases` computes on `0` and `j.succ`, but `Fin.cases_zero`/`Fin.cases_succ` cannot
+          -- rewrite it: its components, like the objects here, agree with `X` only definitionally.
+          change F.map (α_ (X 0) (X 1) (X 2)).inv ⊗ₘ (F.tensorPow m).map (𝟙 _) = _
+          rw [Functor.map_id, tensorHom_id]
+          rfl
         rw [ht]
         simp only [tensorPowContractNthIso_zero_hom_app, tensorPowContractNthIso_succ_hom_app]
         exact contractNth_zero_zero_aux _ _ _ _ _ (OplaxMonoidal.associativity_inv F _ _ _)
       | succ b =>
         have ht : (F.tensorPow (m + 1)).map (piContractNthContractNthHom 0 b.succ h X) = 𝟙 _ := by
-          rw [piContractNthContractNthHom_zero_succ]
-          exact (F.tensorPow (m + 1)).map_id _
+          rw [tensorPow_succ_map, piContractNthContractNthHom_zero_succ]
+          -- `Fin.cases` computes on `0` and `j.succ`, as above.
+          change F.map (𝟙 _) ⊗ₘ (F.tensorPow m).map (𝟙 _) = _
+          rw [Functor.map_id, Functor.map_id, id_tensorHom_id]
+          rfl
         rw [ht]
         refine Eq.trans ?_ (Category.id_comp _).symm
         simp only [tensorPowContractNthIso_zero_hom_app, tensorPowContractNthIso_succ_hom_app]
@@ -516,11 +535,11 @@ theorem tensorPowContractNthIso_hom_app_comp_hom_app_succ : {n : ℕ} → (a b :
         have ht : (F.tensorPow (m + 1)).map (piContractNthContractNthHom a.succ b.succ h X) =
             F.obj (X 0) ◁ (F.tensorPow m).map
               (piContractNthContractNthHom a b h' fun j ↦ X j.succ) := by
-          rw [piContractNthContractNthHom_succ_succ _ _ h']
-          calc
-            _ = F.map (𝟙 (X 0)) ⊗ₘ (F.tensorPow m).map
-                (piContractNthContractNthHom a b h' fun j ↦ X j.succ) := rfl
-            _ = _ := by rw [Functor.map_id, id_tensorHom]
+          rw [tensorPow_succ_map, piContractNthContractNthHom_succ_succ _ _ h']
+          -- `Fin.cases` computes on `0` and `j.succ`, as above.
+          change F.map (𝟙 (X 0)) ⊗ₘ (F.tensorPow m).map
+            (piContractNthContractNthHom a b h' fun j ↦ X j.succ) = _
+          rw [Functor.map_id, id_tensorHom]
         rw [ht]
         have := congrArg (F.obj (X 0) ◁ ·)
           (tensorPowContractNthIso_hom_app_comp_hom_app_succ a b h' fun j ↦ X j.succ)
@@ -545,9 +564,12 @@ theorem tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_a
     | zero =>
       have ht : ((F.tensorPow (m + 1)).map (piContractNthInitHom 0 X) ⊗ₘ
           F.map (piContractNthLastHom 0 X)) = 𝟙 _ := by
-        calc
-          _ = ((F.tensorPow (m + 1)).map (𝟙 _) ⊗ₘ F.map (𝟙 _)) := rfl
-          _ = _ := by rw [Functor.map_id, Functor.map_id, id_tensorHom_id]
+        rw [tensorPow_succ_map, piContractNthInitHom_zero, piContractNthLastHom_zero]
+        -- `Fin.cases` computes on `0` and `j.succ`, but `Fin.cases_zero`/`Fin.cases_succ` cannot
+        -- rewrite it: its components, like the objects here, agree with `X` only definitionally.
+        change (F.map (𝟙 _) ⊗ₘ (F.tensorPow m).map (𝟙 _)) ⊗ₘ F.map (𝟙 _) = _
+        rw [Functor.map_id, Functor.map_id, Functor.map_id, id_tensorHom_id, id_tensorHom_id]
+        rfl
       rw [ht]
       refine Eq.trans ?_ (Category.id_comp _).symm
       simp only [tensorPowContractNthIso_zero_hom_app, tensorPowSuccIso_succ_hom_app]
@@ -555,10 +577,10 @@ theorem tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_a
     | succ a =>
       have ht : (F.tensorPow (m + 1)).map (piContractNthInitHom a.succ X) =
           F.obj (X 0) ◁ (F.tensorPow m).map (piContractNthInitHom a fun j ↦ X j.succ) := by
-        calc
-          _ = F.map (𝟙 (X 0)) ⊗ₘ (F.tensorPow m).map (piContractNthInitHom a fun j ↦ X j.succ) :=
-            rfl
-          _ = _ := by rw [Functor.map_id, id_tensorHom]
+        rw [tensorPow_succ_map, piContractNthInitHom_succ]
+        -- `Fin.cases` computes on `0` and `j.succ`, as above.
+        change F.map (𝟙 (X 0)) ⊗ₘ (F.tensorPow m).map (piContractNthInitHom a fun j ↦ X j.succ) = _
+        rw [Functor.map_id, id_tensorHom]
       rw [ht]
       have ih := congrArg (F.obj (X 0) ◁ ·)
         (tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_app a
@@ -583,9 +605,13 @@ theorem tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app : (n 
   | 0, X => by
     have ht : ((F.tensorPow 0).map (piContractNthLastInitHom 0 X) ⊗ₘ
         F.map (piContractNthLastLastHom 0 X)) = 𝟙 _ := by
-      calc
-        _ = (𝟙 (𝟙_ D) ⊗ₘ F.map (𝟙 _)) := rfl
-        _ = _ := by rw [Functor.map_id, id_tensorHom_id]; rfl
+      rw [tensorPow_zero_map, piContractNthLastLastHom_zero]
+      -- The identity of the last entry of the contracted tuple is typed as a morphism to
+      -- `X (Fin.last 0).castSucc ⊗ X (Fin.last 1)`, which that entry is only definitionally; the
+      -- two identities below are of the same object, computed differently.
+      change 𝟙 (𝟙_ D) ⊗ₘ F.map (𝟙 _) = _
+      rw [Functor.map_id, id_tensorHom_id]
+      rfl
     rw [ht]
     refine Eq.trans ?_ (Category.id_comp _).symm
     simp only [tensorPowSuccIso_zero_hom_app, tensorPowSuccIso_succ_hom_app]
@@ -593,10 +619,12 @@ theorem tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app : (n 
   | m + 1, X => by
     have ht : (F.tensorPow (m + 1)).map (piContractNthLastInitHom (m + 1) X) =
         F.obj (X 0) ◁ (F.tensorPow m).map (piContractNthLastInitHom m fun j ↦ X j.succ) := by
-      calc
-        _ = F.map (𝟙 (X 0)) ⊗ₘ (F.tensorPow m).map (piContractNthLastInitHom m fun j ↦ X j.succ) :=
-          rfl
-        _ = _ := by rw [Functor.map_id, id_tensorHom]
+      rw [tensorPow_succ_map, piContractNthLastInitHom_succ]
+      -- `Fin.cases` computes on `0` and `j.succ`, but `Fin.cases_zero`/`Fin.cases_succ` cannot
+      -- rewrite it: its components agree with `X` only definitionally.
+      change F.map (𝟙 (X 0)) ⊗ₘ
+        (F.tensorPow m).map (piContractNthLastInitHom m fun j ↦ X j.succ) = _
+      rw [Functor.map_id, id_tensorHom]
     rw [ht]
     have ih := congrArg (F.obj (X 0) ◁ ·)
       (tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app m fun j ↦ X j.succ)
