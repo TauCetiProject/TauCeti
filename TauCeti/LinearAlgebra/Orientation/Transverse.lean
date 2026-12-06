@@ -346,6 +346,29 @@ variable {K U V W : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup U] [Module K U] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   {a c : ℕ}
 
+/-! Moving the first vector of `Fin.cons y x` to position `a` (through `Fin.cycleRange`) gives
+`Fin.insertNth a y x`; these lemmas evaluate it on the blocks `castAdd`, `a` and after `a`. -/
+
+private theorem insertNth_castAdd {α : Type*} (y : α) (x : Fin (a + c) → α) (i : Fin a) :
+    ((⟨a, by omega⟩ : Fin (a + c + 1)).insertNth y x : _ → α) (Fin.castAdd (c + 1) i) =
+      x (Fin.castAdd c i) := by
+  rw [show Fin.castAdd (c + 1) i = (⟨a, by omega⟩ : Fin (a + c + 1)).succAbove (Fin.castAdd c i)
+      from Fin.ext (by simp [Fin.succAbove_of_castSucc_lt, Fin.lt_def]),
+    Fin.insertNth_apply_succAbove]
+
+private theorem insertNth_natAdd_zero {α : Type*} (y : α) (x : Fin (a + c) → α) :
+    ((⟨a, by omega⟩ : Fin (a + c + 1)).insertNth y x : _ → α) (Fin.natAdd a (0 : Fin (c + 1))) =
+      y := by
+  rw [show Fin.natAdd a (0 : Fin (c + 1)) = ⟨a, by omega⟩ from Fin.ext (by simp),
+    Fin.insertNth_apply_same]
+
+private theorem insertNth_natAdd_succ {α : Type*} (y : α) (x : Fin (a + c) → α) (j : Fin c) :
+    ((⟨a, by omega⟩ : Fin (a + c + 1)).insertNth y x : _ → α) (Fin.natAdd a j.succ) =
+      x (Fin.natAdd a j) := by
+  rw [show Fin.natAdd a j.succ = (⟨a, by omega⟩ : Fin (a + c + 1)).succAbove (Fin.natAdd a j)
+      from Fin.ext (by simp [Fin.succAbove_of_le_castSucc, Fin.le_def]; omega),
+    Fin.insertNth_apply_succAbove]
+
 /-- `Orientation.transverse_shortExact_right` when the orientations of `U` and `W'` are those of
 bases `b` and `e'`. -/
 private theorem transverse_shortExact_right_of_basis {V' W' : Type*} [AddCommGroup V'] [Module K V']
@@ -389,21 +412,14 @@ private theorem transverse_shortExact_right_of_basis {V' W' : Type*} [AddCommGro
   set i₀ : Fin (a + c + 1) := ⟨a, by omega⟩
   set D := B.reindex i₀.cycleRange.symm
   have hD₁ (i : Fin a) : D (Fin.castAdd (c + 1) i) = f (b i) := by
-    rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.cons_apply_cycleRange,
-      show Fin.castAdd (c + 1) i = i₀.succAbove (Fin.castAdd c i) from
-        Fin.ext (by simp [Fin.succAbove_of_castSucc_lt, Fin.lt_def, i₀]),
-      Fin.insertNth_apply_succAbove]
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.cons_apply_cycleRange, insertNth_castAdd]
     simpa [eJ, hB'₁] using LinearMap.congr_fun hfJ (b i)
   have hD₂ (j : Fin (c + 1)) : g (D (Fin.natAdd a j)) = cW j := by
     rw [Basis.reindex_apply, Equiv.symm_symm, hB, hcW, Fin.cons_apply_cycleRange]
     induction j using Fin.cases with
-    | zero =>
-      rw [show Fin.natAdd a (0 : Fin (c + 1)) = i₀ from Fin.ext (by simp [i₀]),
-        Fin.insertNth_apply_same, Fin.cons_zero]
+    | zero => rw [insertNth_natAdd_zero, Fin.cons_zero]
     | succ j =>
-      rw [show Fin.natAdd a j.succ = i₀.succAbove (Fin.natAdd a j) from
-          Fin.ext (by simp [Fin.succAbove_of_le_castSucc, Fin.le_def, i₀]; omega),
-        Fin.insertNth_apply_succAbove, Fin.cons_succ]
+      rw [insertNth_natAdd_succ, Fin.cons_succ]
       simpa [eJ, eι, hB'₂] using LinearMap.congr_fun hgJ (B' (Fin.natAdd a j))
   -- Moving `v` to position `a` costs `(-1) ^ a`.
   rw [shortExact_basis_orientation hf hfg hg hU hW b cW D hD₁ hD₂,
@@ -494,13 +510,11 @@ theorem transverse_shortExact_singleton [FiniteDimensional K U] {f : U →ₗ[K]
     exact Module.Ray.units_smul_of_pos _ (by simpa using hgv) _
   have hD₁ (i : Fin a) : D (Fin.castAdd 1 i) = f (b i) := by
     rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.cons_apply_cycleRange,
-      show Fin.castAdd 1 i = i₀.succAbove i from
-        Fin.ext (by simp [Fin.succAbove_of_castSucc_lt, Fin.lt_def, i₀]),
-      Fin.insertNth_apply_succAbove]
+      insertNth_castAdd (c := 0)]
     simp [ef]
   have hD₂ (j : Fin 1) : g (D (Fin.natAdd a j)) = e j := by
     rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.fin_one_eq_zero j, Fin.cons_apply_cycleRange,
-      show Fin.natAdd a (0 : Fin 1) = i₀ from Fin.ext (by simp [i₀]), Fin.insertNth_apply_same]
+      insertNth_natAdd_zero (c := 0)]
     simp [e, Basis.unitsSMul_apply]
   rw [← he, shortExact_basis_orientation hf hfg hg hU (finrank_self K) b e D hD₁ hD₂,
     Basis.orientation_reindex_cycleRange_symm, transverse_units_smul, ← Basis.orientation_map]

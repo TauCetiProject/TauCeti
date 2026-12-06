@@ -634,7 +634,11 @@ private theorem transverse_shortExact_kerCompToKer_prodMap (hA : Function.Surjec
   have hwι : w ∉ LinearMap.range (Submodule.inclusion hle) := by
     rintro ⟨x, hx⟩
     have h : B₁ (x : N × T) = 0 := mem_ker.1 ((ker_prod B₁ B₂).le x.property).1
-    exact hv.ne (hw ▸ congrArg (fun y : ker B₂ ↦ B₁ (y : N × T)) hx ▸ h)
+    -- `B₁` vanishes on the image of the inclusion, but not at `w`.
+    have hx' := congrArg (fun y : ker B₂ ↦ B₁ (y : N × T)) hx
+    simp only [Submodule.coe_inclusion] at hx'
+    rw [hx', hw] at h
+    exact hv.ne h
   have hoW := transverse_shortExact_singleton_of_neg (Submodule.inclusion_injective hle)
     (exact_inclusion_ker_prod B₁ B₂) (surjective_comp_subtype_ker hB) (by simpa [hw] using hv)
     hwι oM₂ hm₂ hW hWι
@@ -712,7 +716,8 @@ theorem transverse_shortExactLeft_ker_prodMap_comp_eq_shortExact (hA : Function.
   congr 1
   -- The signs: `(m₂ + 1 + e (1 + ν)) + (k + (m₂ + 1)) ≡ k + e + e ν` modulo two.
   rw [← pow_add, show m₂ + 1 + e * (1 + ν) + (k + (m₂ + 1)) =
-      2 * (m₂ + 1) + (k + e + e * ν) by ring, pow_add, pow_mul, neg_one_sq, one_pow, one_mul]
+      2 * (m₂ + 1) + (k + e + e * ν) by ring]
+  simp [pow_add, pow_mul]
 
 /-- **The sign of the outward-first broken face.** In the setting of
 `Orientation.shortExactLeft_ker_prodMap_comp_ker_prod_eq_shortExact_endpointOfProdMapFst`, let
