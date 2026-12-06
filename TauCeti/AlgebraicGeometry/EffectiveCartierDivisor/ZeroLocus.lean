@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
-import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 
 /-!
@@ -46,8 +45,7 @@ structure sheaf, has an effective Cartier image ideal `I`, then `L₁ ⊗ L₂^�
 * The Stacks Project, Section 31.14, *Effective Cartier divisors and invertible sheaves*,
   especially Lemma 31.14.10 (Tag 01X0).
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.7.7.
-* The comparison of sections with the same zero scheme and the construction of a section cutting
-  out a given divisor follow `zeroDivisor_eq_iff_exists_smul` and `exists_zeroDivisor_eq` in
+* The construction of a section cutting out a given divisor follows `exists_zeroDivisor_eq` in
   [QPainleve (Apache-2.0)][QPainleveZero].
 * The isomorphisms for a twisted line-bundle map are adapted from
   [QPainleve (Apache-2.0)][QPainleve].
@@ -156,19 +154,6 @@ theorem exists_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCarti
 
 variable [IsIntegral X]
 
-/-- On an integral scheme, evaluation at a nonzero section of a line bundle embeds the dual line
-bundle in the structure sheaf. -/
-theorem mono_evaluationEquiv {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
-    Mono (L.evaluationEquiv s) := by
-  have hφ₀ : L.evaluationEquiv s ≠ 0 :=
-    fun hz ↦ hs (L.evaluationEquiv.injective (hz.trans L.evaluationEquiv_zero.symm))
-  -- `dual_obj` compares the bundled dual with the internal Hom used by evaluation.
-  let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
-  have hφ : e.hom ≫ L.evaluationEquiv s ≠ 0 :=
-    fun hz ↦ hφ₀ ((Limits.comp_eq_zero_iff_of_epi e.hom).mp hz)
-  have := (dual L).mono_of_ne_zero_to_unit _ hφ
-  simpa only [Iso.inv_hom_id_assoc] using mono_comp e.inv (e.hom ≫ L.evaluationEquiv s)
-
 /-- On an integral scheme, evaluation at a nonzero section `s` embeds the dual line bundle in the
 structure sheaf, with image the zero ideal sheaf of `s`. -/
 private theorem exists_mono_imageIdealSheaf_eq_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
@@ -204,31 +189,6 @@ theorem exists_isEffectiveCartier_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0)
     ∃ (I : X.IdealSheafData) (hI : I.IsEffectiveCartier),
       LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ :=
   ⟨_, L.isEffectiveCartier_zeroIdealSheaf hs, L.mk_toInvertibleSheaf_zeroIdealSheaf hs⟩
-
-/-- On an integral scheme, two sections of a line bundle have the same zero scheme exactly when
-they differ by a global unit. -/
-theorem zeroIdealSheaf_eq_zeroIdealSheaf_iff {s t : Γ(L.obj, ⊤)} :
-    L.zeroIdealSheaf s = L.zeroIdealSheaf t ↔ ∃ u : Γ(X, ⊤)ˣ, (u : Γ(X, ⊤)) • t = s := by
-  refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ hu ▸ L.zeroIdealSheaf_units_smul u t⟩
-  by_cases hs : s = 0
-  · subst hs
-    rw [zeroIdealSheaf_zero, eq_comm, zeroIdealSheaf_eq_bot_iff] at h
-    exact ⟨1, by rw [h, smul_zero]⟩
-  have ht : t ≠ 0 := by
-    rintro rfl
-    rw [zeroIdealSheaf_zero, zeroIdealSheaf_eq_bot_iff] at h
-    exact hs h
-  have := L.mono_evaluationEquiv hs
-  have := L.mono_evaluationEquiv ht
-  rw [zeroIdealSheaf_def, zeroIdealSheaf_def,
-    Scheme.Modules.Hom.imageIdealSheaf_eq_iff_exists_iso_comp_eq] at h
-  obtain ⟨α, hα⟩ := h
-  -- The automorphism `α` of the dual line bundle is multiplication by a global unit `u`.
-  let u := (Scheme.Modules.unitsGlobalSectionsMulEquivAut _).symm (Aut.of α)
-  refine ⟨u, L.evaluationEquiv.injective ?_⟩
-  rw [L.evaluationEquiv_smul, ← Scheme.Modules.globalSectionsSmul_naturality,
-    Scheme.Modules.globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm]
-  exact hα
 
 /-- On an integral scheme, the zero schemes of nonzero sections of `L` are exactly the effective
 Cartier divisors `D` with `𝒪_X(-D)` of class `L⁻¹`. -/
