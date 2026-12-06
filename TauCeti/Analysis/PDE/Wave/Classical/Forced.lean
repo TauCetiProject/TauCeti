@@ -272,8 +272,7 @@ private theorem fourierInv_forcedSymbol {σ : ℝ → E → ℂ} (hσc : Continu
     𝓕⁻ (forcedSymbol σ G t) x = ∫ s in 0..t, 𝓕⁻ (fun ξ ↦ σ (t - s) ξ • 𝓕 (G s) ξ) x := by
   have : IsFiniteMeasure (volume.restrict (Set.uIoc 0 t)) := Real.isFiniteMeasure_restrict_Ioc _ _
   obtain ⟨C, -, hC⟩ := exists_pow_mul_norm_fourier_le hG |t| 0
-  have hc : Continuous fun ξ : E ↦ 𝐞 (inner ℝ ξ x) :=
-    continuous_fourierChar.comp (continuous_id.inner continuous_const)
+  have hc := Real.continuous_fourierChar_inner_right x
   -- The integrand is jointly continuous and dominated by `(1 + |t|) C (1 + ‖ξ‖)^(-N)` for times
   -- between `0` and `t`, so it is integrable on the product.
   have hint : Integrable (Function.uncurry fun s ξ ↦ 𝐞 (inner ℝ ξ x) • σ (t - s) ξ • 𝓕 (G s) ξ)
@@ -312,19 +311,29 @@ theorem waveForcedSolution_eq_integral {G : ℝ → 𝓢(E, F)} (hG : Continuous
   exact fourierInv_forcedSymbol continuous_waveSinSymbol_uncurry norm_waveSinSymbol_le_one_add hG
     t x
 
-/-- A bound on the moments of the forcing near a time `t`, transferred to the forced term on
-the ball of radius `1` around `t`. -/
-private theorem exists_forall_mem_ball_pow_mul_norm_forcedSymbol_le {σ : ℝ → E → ℂ}
-    (hσ : ∀ τ ξ, ‖σ τ ξ‖ ≤ 1 + |τ|) {G : ℝ → 𝓢(E, F)} (hG : Continuous G) (t : ℝ) (n : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ r ∈ Metric.ball t 1, ∀ ξ,
-      ‖ξ‖ ^ n * ‖forcedSymbol σ G r ξ‖ ≤
-        C * (1 + ‖ξ‖) ^ (-((volume : Measure E).integrablePower : ℝ)) := by
-  obtain ⟨C, hC0, hC⟩ := exists_pow_mul_norm_fourier_le hG (|t| + 1) n
-  refine ⟨(2 + |t|) * C * (|t| + 1), by positivity, fun r hr ξ ↦ ?_⟩
-  have hr' : |r| ≤ |t| + 1 := abs_le.2 (mem_Icc_of_mem_ball_one hr)
-  refine (pow_mul_norm_forcedSymbol_le (B := 2 + |t|) (by positivity) (by positivity)
-    (fun τ hτ ↦ (hσ τ ξ).trans (by linarith)) (fun s hs ↦ hC s hs ξ) hr').trans_eq ?_
-  ring
+/-- The forced terms `∫₀ᵗ σ(t - s, ξ) 𝓕 G(s) ξ ds` form a rapidly decreasing family: a bound on
+the moments of the forcing near a time `t` transfers to the forced term on the ball of radius `1`
+around `t`. -/
+private theorem isRapidlyDecreasingFamily_forcedSymbol {σ : ℝ → E → ℂ}
+    (hσc : Continuous (Function.uncurry σ)) (hσ : ∀ τ ξ, ‖σ τ ξ‖ ≤ 1 + |τ|) {G : ℝ → 𝓢(E, F)}
+    (hG : Continuous G) : IsRapidlyDecreasingFamily (forcedSymbol σ G) := by
+  refine ⟨?_, fun t n ↦ ?_⟩
+  · have hf : Continuous
+        (Function.uncurry fun (q : ℝ × E) (s : ℝ) ↦ σ (q.1 - s) q.2 • 𝓕 (G s) q.2) :=
+      (hσc.comp (((continuous_fst.comp continuous_fst).sub continuous_snd).prodMk
+        (continuous_snd.comp continuous_fst))).smul
+        ((continuous_fourier_apply hG).comp (continuous_snd.prodMk
+          (continuous_snd.comp continuous_fst)))
+    exact (intervalIntegral.continuous_parametric_primitive_of_continuous (a₀ := 0) hf).comp
+      (continuous_id.prodMk continuous_fst)
+  · obtain ⟨C, hC0, hC⟩ := exists_pow_mul_norm_fourier_le hG (|t| + 1) n
+    refine ⟨_, (Measure.integrable_pow_neg_integrablePower volume).const_mul
+      ((2 + |t|) * C * (|t| + 1)), Filter.mem_of_superset (Metric.ball_mem_nhds t one_pos)
+        fun r hr ξ ↦ ?_⟩
+    have hr' : |r| ≤ |t| + 1 := abs_le.2 (mem_Icc_of_mem_ball_one hr)
+    refine (pow_mul_norm_forcedSymbol_le (B := 2 + |t|) (by positivity) (by positivity)
+      (fun τ hτ ↦ (hσ τ ξ).trans (by linarith)) (fun s hs ↦ hC s hs ξ) hr').trans_eq ?_
+    ring
 
 /-- **The velocity.** The time derivative of the forced solution is the integral over
 `s ∈ [0, t]` of the free solutions with data `(G(s), 0)` at time `t - s`. -/
@@ -332,18 +341,15 @@ theorem hasDerivAt_waveForcedSolution [CompleteSpace F] {G : ℝ → 𝓢(E, F)}
     (t : ℝ) (x : E) :
     HasDerivAt (fun r ↦ waveForcedSolution G r x)
       (∫ s in 0..t, waveSolution (G s) 0 (t - s) x) t := by
-  obtain ⟨C, -, hC⟩ :=
-    exists_forall_mem_ball_pow_mul_norm_forcedSymbol_le norm_waveCosSymbol_le_one_add hG t 0
+  have hΨ := isRapidlyDecreasingFamily_forcedSymbol continuous_waveCosSymbol_uncurry
+    norm_waveCosSymbol_le_one_add hG
+  obtain ⟨b, hb, hbd⟩ := hΨ.exists_integrable_bound_norm t
   have h := Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le
-    (G := forcedSymbol waveSinSymbol G) (G' := forcedSymbol waveCosSymbol G)
-    (b := fun ξ ↦ C * (1 + ‖ξ‖) ^ (-((volume : Measure E).integrablePower : ℝ)))
-    (Metric.ball_mem_nhds t one_pos)
+    (G := forcedSymbol waveSinSymbol G) (G' := forcedSymbol waveCosSymbol G) hbd
     (Eventually.of_forall fun r ↦
       (continuous_forcedSymbol continuous_waveSinSymbol_uncurry hG r).aestronglyMeasurable)
     (integrable_forcedSymbol continuous_waveSinSymbol_uncurry norm_waveSinSymbol_le_one_add hG t)
-    (continuous_forcedSymbol continuous_waveCosSymbol_uncurry hG t).aestronglyMeasurable
-    (ae_of_all _ fun ξ r hr ↦ by simpa using hC r hr ξ)
-    ((Measure.integrable_pow_neg_integrablePower volume).const_mul C)
+    (hΨ.aestronglyMeasurable t) (ae_of_all _ fun ξ r hr ↦ hr ξ) hb
     (ae_of_all _ fun ξ r _ ↦ hasDerivAt_forcedSymbol_waveSinSymbol hG r ξ) x
   simp only [waveSolution_zero_right]
   rw [← fourierInv_forcedSymbol continuous_waveCosSymbol_uncurry norm_waveCosSymbol_le_one_add hG]
@@ -378,23 +384,6 @@ theorem laplacian_waveForcedSolution {G : ℝ → 𝓢(E, F)} (hG : Continuous G
   congr 1 with ξ
   exact laplacianSymbol_smul_forcedSymbol G t ξ
 
-/-- The forced terms `∫₀ᵗ σ(t - s, ξ) 𝓕 G(s) ξ ds` form a rapidly decreasing family. -/
-private theorem isRapidlyDecreasingFamily_forcedSymbol {σ : ℝ → E → ℂ}
-    (hσc : Continuous (Function.uncurry σ)) (hσ : ∀ τ ξ, ‖σ τ ξ‖ ≤ 1 + |τ|) {G : ℝ → 𝓢(E, F)}
-    (hG : Continuous G) : IsRapidlyDecreasingFamily (forcedSymbol σ G) := by
-  refine ⟨?_, fun t n ↦ ?_⟩
-  · have hf : Continuous
-        (Function.uncurry fun (q : ℝ × E) (s : ℝ) ↦ σ (q.1 - s) q.2 • 𝓕 (G s) q.2) :=
-      (hσc.comp (((continuous_fst.comp continuous_fst).sub continuous_snd).prodMk
-        (continuous_snd.comp continuous_fst))).smul
-        ((continuous_fourier_apply hG).comp (continuous_snd.prodMk
-          (continuous_snd.comp continuous_fst)))
-    exact (intervalIntegral.continuous_parametric_primitive_of_continuous (a₀ := 0) hf).comp
-      (continuous_id.prodMk continuous_fst)
-  · obtain ⟨C, -, hC⟩ := exists_forall_mem_ball_pow_mul_norm_forcedSymbol_le hσ hG t n
-    exact ⟨_, (Measure.integrable_pow_neg_integrablePower volume).const_mul C,
-      Filter.mem_of_superset (Metric.ball_mem_nhds t one_pos) fun r hr ξ ↦ hC r hr ξ⟩
-
 /-- The time derivatives `𝓕 G(t) ξ - 4π² ‖ξ‖² Φ(t, ξ)` of the Fourier-side velocity form a
 rapidly decreasing family. -/
 private theorem isRapidlyDecreasingFamily_fourier_add_laplacianSymbol_smul {G : ℝ → 𝓢(E, F)}
@@ -421,7 +410,7 @@ theorem hasDerivAt_integral_waveSolution_sub [CompleteSpace F] {G : ℝ → 𝓢
     simp only [waveSolution_zero_right]
     rw [← fourierInv_forcedSymbol continuous_waveCosSymbol_uncurry norm_waveCosSymbol_le_one_add hG]
   have hΘ := isRapidlyDecreasingFamily_fourier_add_laplacianSymbol_smul hG
-  obtain ⟨b, hb, hbd⟩ := hΘ.exists_integrable_bound t 0
+  obtain ⟨b, hb, hbd⟩ := hΘ.exists_integrable_bound_norm t
   have h := Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le
     (G := forcedSymbol waveCosSymbol G)
     (G' := fun r ξ ↦ 𝓕 (G r) ξ + (laplacianSymbol ξ : ℂ) • forcedSymbol waveSinSymbol G r ξ)
@@ -429,7 +418,7 @@ theorem hasDerivAt_integral_waveSolution_sub [CompleteSpace F] {G : ℝ → 𝓢
     (Eventually.of_forall fun r ↦
       (continuous_forcedSymbol continuous_waveCosSymbol_uncurry hG r).aestronglyMeasurable)
     (integrable_forcedSymbol continuous_waveCosSymbol_uncurry norm_waveCosSymbol_le_one_add hG t)
-    (hΘ.aestronglyMeasurable t) (ae_of_all _ fun ξ r hr ↦ by simpa using hr ξ) hb
+    (hΘ.aestronglyMeasurable t) (ae_of_all _ fun ξ r hr ↦ hr ξ) hb
     (ae_of_all _ fun ξ r _ ↦ hasDerivAt_forcedSymbol_waveCosSymbol hG r ξ) x
   have hΔG : Continuous fun s ↦ Δ (G s) := by
     simpa only [Function.comp_def, SchwartzMap.laplacianCLM_eq'] using

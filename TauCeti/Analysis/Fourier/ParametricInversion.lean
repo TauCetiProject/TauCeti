@@ -67,11 +67,6 @@ namespace Real
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- The phase `ξ ↦ 𝐞 ⟪ξ, x⟫` of the inverse Fourier integral at `x` is continuous. -/
-private theorem continuous_fourierChar_inner (x : V) : Continuous fun ξ : V ↦ 𝐞 (inner ℝ ξ x) :=
-  continuous_fourierChar.comp (continuous_id.inner continuous_const)
-
 /-! ### Joint continuity -/
 
 section Continuity
@@ -90,7 +85,7 @@ theorem continuousAt_fourierInv_uncurry_of_dominated {Φ : X → V → E} {b : V
   refine continuousAt_of_dominated (F := fun p : X × V ↦ fun ξ ↦ 𝐞 (inner ℝ ξ p.2) • Φ p.1 ξ)
     ?_ ?_ hb ?_
   · filter_upwards [continuousAt_fst.eventually hΦ] with p hp
-    exact (continuous_fourierChar_inner p.2).aestronglyMeasurable.smul hp
+    exact (continuous_fourierChar_inner_right p.2).aestronglyMeasurable.smul hp
   · filter_upwards [continuousAt_fst.eventually hbd] with p hp
     filter_upwards [hp] with ξ hξ
     rwa [Circle.norm_smul]
@@ -131,9 +126,11 @@ private noncomputable def symbolFDeriv (Φ Φ' : V → E) (ξ : V) : ℝ × V �
     (fourierSMulRight (innerSL ℝ) Φ ξ).comp (ContinuousLinearMap.snd ℝ ℝ V)
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-private theorem fourierSMulRight_innerSL_apply (Φ : V → E) (ξ y : V) :
-    fourierSMulRight (innerSL ℝ) Φ ξ y = -(2 * π * I) • (inner ℝ ξ y • Φ ξ) := by
-  rw [fourierSMulRight_apply, innerSL_apply_apply]
+/-- The unfolding of `symbolFDeriv`, in the form in which the derivatives below are stated. -/
+private theorem symbolFDeriv_def (Φ Φ' : V → E) :
+    symbolFDeriv Φ Φ' = fun ξ ↦ (ContinuousLinearMap.fst ℝ ℝ V).smulRight (Φ' ξ) -
+      (fourierSMulRight (innerSL ℝ) Φ ξ).comp (ContinuousLinearMap.snd ℝ ℝ V) :=
+  rfl
 
 private theorem norm_two_pi_I_mul (a : ℝ) : ‖(2 * π * I * a : ℂ)‖ = 2 * π * |a| := by
   simp [abs_of_pos pi_pos]
@@ -143,23 +140,24 @@ private theorem symbolFDeriv_apply (Φ Φ' : V → E) (ξ : V) (y : ℝ × V) :
     symbolFDeriv Φ Φ' ξ y = y.1 • Φ' ξ + (2 * π * I * inner ℝ ξ y.2 : ℂ) • Φ ξ := by
   simp only [symbolFDeriv, sub_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.coe_fst', ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
-    fourierSMulRight_innerSL_apply, ← Complex.coe_smul, smul_smul, neg_mul, neg_smul,
+    fourierSMulRight_apply, innerSL_apply_apply ℝ, ← Complex.coe_smul, smul_smul, neg_mul, neg_smul,
     sub_neg_eq_add]
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 private theorem norm_symbolFDeriv_le (Φ Φ' : V → E) (ξ : V) :
     ‖symbolFDeriv Φ Φ' ξ‖ ≤ ‖Φ' ξ‖ + 2 * π * (‖ξ‖ * ‖Φ ξ‖) := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
-  rw [symbolFDeriv_apply]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, Real.norm_eq_abs, norm_two_pi_I_mul]
-  have h₁ : |y.1| ≤ ‖y‖ := norm_fst_le y
-  have h₂ : |inner ℝ ξ y.2| ≤ ‖ξ‖ * ‖y‖ :=
-    (abs_real_inner_le_norm ξ y.2).trans (mul_le_mul_of_nonneg_left (norm_snd_le y) (norm_nonneg ξ))
-  have := pi_pos
-  calc |y.1| * ‖Φ' ξ‖ + 2 * π * |inner ℝ ξ y.2| * ‖Φ ξ‖
-      ≤ ‖y‖ * ‖Φ' ξ‖ + 2 * π * (‖ξ‖ * ‖y‖) * ‖Φ ξ‖ := by gcongr
-    _ = (‖Φ' ξ‖ + 2 * π * (‖ξ‖ * ‖Φ ξ‖)) * ‖y‖ := by ring
+  rw [symbolFDeriv]
+  refine (norm_sub_le (E := ℝ × V →L[ℝ] E) _ _).trans (add_le_add ?_ ?_)
+  · rw [ContinuousLinearMap.norm_smulRight_apply]
+    exact mul_le_of_le_one_left (norm_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ ℝ V)
+  · refine ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_snd_le ℝ ℝ V))).trans ?_
+    refine (norm_fourierSMulRight_le (innerSL ℝ) Φ ξ).trans ?_
+    have := pi_pos
+    calc 2 * π * ‖innerSL ℝ (E := V)‖ * ‖ξ‖ * ‖Φ ξ‖ ≤ 2 * π * 1 * ‖ξ‖ * ‖Φ ξ‖ := by
+          gcongr
+          exact norm_innerSL_le ℝ
+      _ = 2 * π * (‖ξ‖ * ‖Φ ξ‖) := by ring
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The domination of `‖Φ'‖` and `‖ξ‖ ‖Φ‖` by `b` gives the domination of the derivative symbol by
@@ -213,8 +211,15 @@ private theorem hasFDerivAt_fourierChar_smul_uncurry {Φ Φ' : ℝ → V → E} 
   simp only [Circle.smul_def]
   refine (hc.smul hΦ).congr_fderiv (ContinuousLinearMap.ext fun y ↦ ?_)
   rw [symbolFDeriv_apply]
-  simp [smul_smul, smul_comm (_ : ℝ) (_ : ℂ)]
-  ring_nf
+  simp only [add_apply, smul_apply,
+    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.comp_apply, Function.comp_apply,
+    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
+    ContinuousLinearMap.toSpanSingleton_apply, innerSL_apply_apply ℝ, Complex.real_smul,
+    smul_smul]
+  -- Both sides are now `𝐞 • y.1 • Φ' + c • Φ`, with the two scalars `c` equal up to `ring`.
+  rw [smul_comm y.1]
+  congr 2
+  ring
 
 /-- **Joint differentiability of a parameter-dependent inverse Fourier integral.** Let `Φ s` be
 a.e. strongly measurable for `s` near `t`, with `Φ t` integrable, and let `Φ s ξ` have derivative
@@ -232,9 +237,9 @@ theorem hasFDerivAt_fourierInv_uncurry_of_dominated {Φ Φ' : ℝ → V → E} {
       (𝓕⁻ (fun ξ ↦ (ContinuousLinearMap.fst ℝ ℝ V).smulRight (Φ' t ξ) -
         (fourierSMulRight (innerSL ℝ) (Φ t) ξ).comp (ContinuousLinearMap.snd ℝ ℝ V)) x)
       (t, x) := by
-  change HasFDerivAt _ (𝓕⁻ (symbolFDeriv (Φ t) (Φ' t)) x) (t, x)
+  rw [← symbolFDeriv_def]
   simp only [fourierInv_eq]
-  have hc := continuous_fourierChar_inner (V := V)
+  have hc := continuous_fourierChar_inner_right (V := V)
   refine (hasFDerivAt_integral_of_dominated_of_fderiv_le
     (F' := fun p ξ ↦ symbolFDeriv (fun η ↦ 𝐞 (inner ℝ η p.2) • Φ p.1 η)
       (fun η ↦ 𝐞 (inner ℝ η p.2) • Φ' p.1 η) ξ)
@@ -277,11 +282,11 @@ theorem fderiv_fourierInv_uncurry_apply_of_dominated {Φ Φ' : ℝ → V → E} 
     fderiv ℝ (fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2) (t, x) y =
       𝓕⁻ (fun ξ ↦ y.1 • Φ' t ξ + (2 * π * I * inner ℝ ξ y.2 : ℂ) • Φ t ξ) x := by
   rw [(hasFDerivAt_fourierInv_uncurry_of_dominated hS hΦ hΦt hΦ' hbd' hbd hb hd x).fderiv]
-  change 𝓕⁻ (symbolFDeriv (Φ t) (Φ' t)) x y = _
+  rw [← symbolFDeriv_def]
   have ht := mem_of_mem_nhds hS
   rw [fourierInv_eq, integral_apply_of_norm_le
     (φ := fun ξ ↦ 𝐞 (inner ℝ ξ x) • symbolFDeriv (Φ t) (Φ' t) ξ) (hb.const_mul (1 + 2 * π))
-    ((continuous_fourierChar_inner x).aestronglyMeasurable.smul
+    ((continuous_fourierChar_inner_right x).aestronglyMeasurable.smul
       (aestronglyMeasurable_symbolFDeriv hΦt.1 hΦ')) ?_, fourierInv_eq]
   · simp [symbolFDeriv_apply, Circle.smul_def]
   · filter_upwards [hbd', hbd] with ξ h₁ h₂
@@ -321,10 +326,16 @@ theorem aestronglyMeasurable (hΦ : IsRapidlyDecreasingFamily Φ) (t : ℝ) :
   (hΦ.continuous.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
 
 omit [NormedSpace ℂ E] in
+/-- The bound of order `0`: near every time, the family itself is dominated by an integrable
+function. -/
+theorem exists_integrable_bound_norm (hΦ : IsRapidlyDecreasingFamily Φ) (t : ℝ) :
+    ∃ b : V → ℝ, Integrable b ∧ ∀ᶠ s in 𝓝 t, ∀ ξ, ‖Φ s ξ‖ ≤ b ξ := by
+  simpa only [pow_zero, one_mul] using hΦ.exists_integrable_bound t 0
+
+omit [NormedSpace ℂ E] in
 theorem integrable (hΦ : IsRapidlyDecreasingFamily Φ) (t : ℝ) : Integrable (Φ t) := by
-  obtain ⟨b, hb, hbd⟩ := hΦ.exists_integrable_bound t 0
-  exact hb.mono' (hΦ.aestronglyMeasurable t)
-    (ae_of_all _ fun ξ ↦ by simpa using hbd.self_of_nhds ξ)
+  obtain ⟨b, hb, hbd⟩ := hΦ.exists_integrable_bound_norm t
+  exact hb.mono' (hΦ.aestronglyMeasurable t) (ae_of_all _ hbd.self_of_nhds)
 
 omit [NormedSpace ℂ E] in
 theorem add (hΦ : IsRapidlyDecreasingFamily Φ) (hΨ : IsRapidlyDecreasingFamily Ψ) :
@@ -374,12 +385,11 @@ private theorem exists_dominated (hΦ : IsRapidlyDecreasingFamily Φ)
     (hΦ' : IsRapidlyDecreasingFamily Φ') (t : ℝ) :
     ∃ S ∈ 𝓝 t, ∃ b : V → ℝ, Integrable b ∧ (∀ ξ, ∀ s ∈ S, ‖Φ' s ξ‖ ≤ b ξ) ∧
       ∀ ξ, ∀ s ∈ S, ‖ξ‖ * ‖Φ s ξ‖ ≤ b ξ := by
-  obtain ⟨b₀, hb₀, h₀⟩ := hΦ'.exists_integrable_bound t 0
+  obtain ⟨b₀, hb₀, h₀⟩ := hΦ'.exists_integrable_bound_norm t
   obtain ⟨b₁, hb₁, h₁⟩ := hΦ.exists_integrable_bound t 1
   refine ⟨_, h₀.and h₁, b₀ + b₁, hb₀.add hb₁, fun ξ s hs ↦ ?_, fun ξ s hs ↦ ?_⟩ <;>
   · have h₀ := hs.1 ξ
     have h₁ := hs.2 ξ
-    rw [pow_zero, one_mul] at h₀
     rw [pow_one] at h₁
     have := mul_nonneg (norm_nonneg ξ) (norm_nonneg (Φ s ξ))
     have := norm_nonneg (Φ' s ξ)
@@ -391,8 +401,8 @@ decreasing family are jointly continuous. -/
 theorem continuous_fourierInv (hΦ : IsRapidlyDecreasingFamily Φ) :
     Continuous fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2 :=
   continuous_fourierInv_uncurry_of_dominated hΦ.aestronglyMeasurable
-    (fun s₀ ↦ (hΦ.exists_integrable_bound s₀ 0).imp fun _ ⟨hb, hbd⟩ ↦
-      ⟨hb, hbd.mono fun _ hs ↦ ae_of_all _ fun ξ ↦ by simpa using hs ξ⟩)
+    (fun s₀ ↦ (hΦ.exists_integrable_bound_norm s₀).imp fun _ ⟨hb, hbd⟩ ↦
+      ⟨hb, hbd.mono fun _ hs ↦ ae_of_all _ hs⟩)
     (ae_of_all _ fun _ ↦ hΦ.continuous.comp (continuous_id.prodMk continuous_const))
 
 /-- **Joint differentiability.** If a rapidly decreasing family has a rapidly decreasing time
