@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # The topology of the symbol classes `S^m_{1,0}`
