@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Geometry.Symplectic.Manifold.Opens
+import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative.Equivariant
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
@@ -286,13 +286,7 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCo
   · rw [hΦs] at hy ⊢
     obtain ⟨hgy, hg⟩ := hφG g ⟨y, hy⟩
     exact ⟨hgy, by rw [hΦ _ hgy, hg, hΦ _ hy]⟩
-  · rw [hΦs] at hy
-    -- Evaluate `φ^* σ₂ = θ` at `y`, removing the inclusions of `U₀` and `U₁`.
-    have h := congrArg (fun τ : SmoothTwoForm J U₀ ↦ τ.eval₂ ⟨y, hy⟩ v w) hφσ
-    rw [hdΦ y hy, hdΦ y hy, hΦ y hy]
-    exact (eval₂_mpullback_subtype_val _ _ _).symm.trans
-      ((SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm.trans
-        (h.trans (eval₂_mpullback_subtype_val _ _ _)))
+  · exact (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens _ _ hφσ).apply hy v w
 
 omit [FiniteDimensional ℝ E₁] [I₁.Boundaryless] [T2Space M₁] [FiniteDimensional ℝ E₂]
   [I₂.Boundaryless] [T2Space M₂] in
