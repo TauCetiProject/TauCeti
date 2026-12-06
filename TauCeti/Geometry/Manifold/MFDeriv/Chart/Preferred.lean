@@ -11,10 +11,8 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.ExtChartAt
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
-import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
-import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Differentiability in preferred charts and charts of the maximal atlas
