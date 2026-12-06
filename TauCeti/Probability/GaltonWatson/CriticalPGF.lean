@@ -47,7 +47,7 @@ private theorem integral_natCast_eq_one_of_offspringMean_eq_one {ν : Measure �
     ENNReal.toReal_one] at this
 
 /-- For a mean-one law the extended variance equals the extended second factorial moment. -/
-theorem evariance_eq_lintegral_second_factorial_of_offspringMean_eq_one {ν : Measure ℕ}
+theorem evariance_eq_lintegral_descFactorial_two_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) :
     eVar[(fun k : ℕ ↦ (k : ℝ)); ν] = ∫⁻ k, (k.descFactorial 2 : ℝ≥0∞) ∂ν := by
   rw [evariance_eq_lintegral_ofReal, integral_natCast_eq_one_of_offspringMean_eq_one hmean]
@@ -92,7 +92,7 @@ theorem tendsto_ofReal_pgf_quadratic_of_offspringMean_eq_one {ν : Measure ℕ}
   have hk := integrable_natCast_of_offspringMean_eq_one hmean
   have he (s : ℝ) : pgf id ν s - 1 + (1 - s) = pgf id ν s - s := by ring
   simpa only [hm, pgf_one, probReal_univ, one_mul, he,
-    evariance_eq_lintegral_second_factorial_of_offspringMean_eq_one hmean] using
+    evariance_eq_lintegral_descFactorial_two_of_offspringMean_eq_one hmean] using
     tendsto_ofReal_pgf_quadratic_nhdsLT_one hk
 
 /-- For a mean-one offspring law, the reciprocal defect of its generating function tends to half
