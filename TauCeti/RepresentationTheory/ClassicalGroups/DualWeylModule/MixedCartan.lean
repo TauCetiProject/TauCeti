@@ -26,9 +26,9 @@ duality matrix for `GL_N`).
 * `TauCeti.DualWeylModule.one_kronecker_mul_mulMatrix_mulVec_evalVector`: action of
   `(1 ⊗ₖ J) * mulMatrix R N h` on `evalVector ν hν y`.
 * `TauCeti.DualWeylModule.schurMatrix_kronecker_schurMatrix_mul_one_kronecker_mul_mulMatrix`: if
-  `schurMatrix μ'' g' * J = c • (J' * schurMatrix μ' z)`, then `schurMatrix μ z ⊗ₖ
-  schurMatrix μ'' g'` intertwines `(1 ⊗ₖ J) * mulMatrix R N h` and
-  `c • ((1 ⊗ₖ J') * mulMatrix R N' h * schurMatrix ν z)`.
+  `schurMatrix μ'' g' * J = c • (J' * schurMatrix μ' z)`, then
+  `(schurMatrix μ z ⊗ₖ schurMatrix μ'' g') * ((1 ⊗ₖ J) * mulMatrix R N h) =
+  c • (((1 ⊗ₖ J') * mulMatrix R N' h) * schurMatrix ν z)`.
 
 ## Attribution
 
