@@ -35,11 +35,12 @@ For a unit vector `e`, the pair `(e, J e)` is a positively oriented orthonormal 
 expands in it (`Orientation.eq_inner_smul_add_inner_smul`, the quarter-turn case of the expansion
 in any orthonormal pair of a plane, `Orthonormal.eq_inner_smul_add_inner_smul`), an operator is
 determined by its matrix entries in it (`Orientation.ext_inner_frame`), and the trace is the sum
-of its diagonal entries (`Orientation.trace_eq_inner_add_inner`). Products of two values of the
-area form satisfy the Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`
-(`Orientation.areaForm_mul_areaForm`). The quarter turn is trace-free
-(`Orientation.trace_rightAngleRotation`), and every operator `A` satisfies
-`J A + A† J = (trace A) J`
+of its diagonal entries (`Orientation.trace_eq_inner_add_inner`, the quarter-turn case of the
+same formula in any orthonormal pair of a plane, `Orthonormal.trace_eq_inner_add_inner`).
+Products of two values of the area form satisfy the Binet–Cauchy identity
+`ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫` (`Orientation.areaForm_mul_areaForm`). The
+quarter turn is trace-free (`Orientation.trace_rightAngleRotation`), and every operator `A`
+satisfies `J A + A† J = (trace A) J`
 (`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`). The
 skew-adjoint part of `A` is a multiple of `J`: `A - A† = -(trace (J A)) J`
 (`Orientation.sub_adjoint_eq_neg_trace_smul_rightAngleRotation`).
@@ -90,6 +91,16 @@ theorem eq_inner_smul_add_inner_smul {e e' : E} (h : Orthonormal ℝ ![e, e'])
   simp only [b, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank,
     Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hv
   exact hv.symm
+
+/-- In a real inner product plane, the trace is the sum of the diagonal entries in an orthonormal
+pair `(e, e')`: `trace T = ⟪e, T e⟫ + ⟪e', T e'⟫`. -/
+theorem trace_eq_inner_add_inner {e e' : E} (h : Orthonormal ℝ ![e, e'])
+    (hE : Module.finrank ℝ E = 2) (T : E →ₗ[ℝ] E) :
+    LinearMap.trace ℝ E T = inner ℝ e (T e) + inner ℝ e' (T e') := by
+  let b := (basisOfOrthonormalOfCardEqFinrank h (by simp [hE])).toOrthonormalBasis
+    (by simpa using h)
+  rw [LinearMap.trace_eq_sum_inner T b, Fin.sum_univ_two]
+  simp [b]
 
 end Orthonormal
 
