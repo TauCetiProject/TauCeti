@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Norm
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -33,7 +34,6 @@ of the section in `H¹(V)`.
 
 ## Main results
 
-* `CovariantDerivative.innerCovariantDerivative_smul_self_le`: the pointwise Leibniz estimate.
 * `CovariantDerivative.SobolevH1.smulRight`: multiplication `f ↦ f • σ` as a continuous linear map
   `H¹(M) → H¹(V)`, with `CovariantDerivative.SobolevH1.smulRight_ofSmooth`.
 
@@ -60,36 +60,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   {cov : CovariantDerivative I F V}
-
-section Pointwise
-
-variable [FiniteDimensional ℝ E] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-omit [VectorBundle ℝ F V] in
-/-- **The Leibniz estimate for `|∇(f σ)|²`.** For a function `f` and a section `σ`, both
-differentiable at `x`, `|∇(f σ)|² ≤ 2 f² |∇σ|² + 2 ‖grad f‖² |σ|²` at `x`. -/
-theorem innerCovariantDerivative_smul_self_le {f : M → ℝ} {σ : Π x : M, V x} {x : M}
-    (hf : MDiffAt f x) (hσ : MDiffAt (T% σ) x) :
-    cov.innerCovariantDerivative (f • σ) (f • σ) x ≤
-      2 * f x ^ 2 * cov.innerCovariantDerivative σ σ x +
-        2 * ‖Manifold.mgradient I f x‖ ^ 2 * ‖σ x‖ ^ 2 := by
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [cov.innerCovariantDerivative_eq_sum _ _ x b, cov.innerCovariantDerivative_eq_sum _ _ x b,
-    ← b.sum_sq_inner_left]
-  simp only [Finset.mul_sum, Finset.sum_mul]
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  -- Along `b i`, `∇(f σ) = f ∇σ + df(b i) σ`, and `‖a + c‖² ≤ 2 ‖a‖² + 2 ‖c‖²`.
-  rw [cov.isCovariantDerivativeOnUniv.leibniz_apply hσ hf, Manifold.inner_mgradient,
-    real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
-  have h := (pow_le_pow_left₀ (norm_nonneg _)
-    (norm_add_le (f x • cov σ x (b i)) (mvfderiv I f x (b i) • σ x)) 2).trans add_sq_le
-  rw [norm_smul, norm_smul, mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
-    sq_abs] at h
-  linarith
-
-end Pointwise
 
 namespace SobolevH1
 

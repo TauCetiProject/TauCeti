@@ -136,9 +136,6 @@ variable [IsManifold I ∞ M] [CompactSpace M] [T2Space M] [MeasurableSpace M] [
   [ContMDiffCovariantDerivative cov₁ ∞] [ContMDiffCovariantDerivative cov₂ ∞]
   [I.Boundaryless] [J.Boundaryless]
 
-attribute [local instance]
-  TauCeti.Manifold.SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
-
 /-- A smooth metric on the tangent bundle of `M` is continuous. -/
 local instance instIsContinuousRiemannianBundleTangentSpaceLeftIntersection :
     IsContinuousRiemannianBundle EM (fun x : M ↦ TangentSpace I x) :=
@@ -199,26 +196,15 @@ theorem energyForm_externalTensor_eq_add_mul_inner {u : cov₁.SobolevH1} {v : c
     energyForm (externalTensor cov₁ cov₂ u v) z =
       (μ + ν) * ⟪toLp _ (externalTensor cov₁ cov₂ u v), toLp _ z⟫_ℝ := by
   -- Both sides are continuous linear in `z`; they agree on the dense span of pure tensors.
-  let L : (cov₁.externalTensor cov₂).SobolevH1 →L[ℝ] ℝ :=
-    energyForm (externalTensor cov₁ cov₂ u v) -
-      (μ + ν) • (innerSL ℝ (toLp _ (externalTensor cov₁ cov₂ u v))).comp (toLp _)
-  have hL : ∀ z, L z = energyForm (externalTensor cov₁ cov₂ u v) z -
-      (μ + ν) * ⟪toLp _ (externalTensor cov₁ cov₂ u v), toLp _ z⟫_ℝ := fun z ↦ by
-    simp [L]
-  have hker : Submodule.span ℝ (Set.range fun p : Cₛ^∞⟮I; F, V⟯ × Cₛ^∞⟮J; G, W⟯ ↦
-      ofSmooth (cov₁.externalTensor cov₂) (p.1.externalTensor p.2)) ≤
-        LinearMap.ker (L : (cov₁.externalTensor cov₂).SobolevH1 →ₗ[ℝ] ℝ) := by
-    refine Submodule.span_le.2 ?_
+  have h := ContinuousLinearMap.ext_on (dense_span_ofSmooth_externalTensor cov₁ cov₂)
+    (f := energyForm (externalTensor cov₁ cov₂ u v))
+    (g := (μ + ν) • (innerSL ℝ (toLp _ (externalTensor cov₁ cov₂ u v))).comp (toLp _)) <| by
     rintro _ ⟨⟨s, t⟩, rfl⟩
-    dsimp only
-    rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hL,
-      ← externalTensor_ofSmooth_ofSmooth, energyForm_externalTensor, inner_toLp_externalTensor,
+    simp only [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, smul_eq_mul]
+    rw [← externalTensor_ofSmooth_ofSmooth, energyForm_externalTensor, inner_toLp_externalTensor,
       hu, hv]
     ring
-  have hz := (L.isClosed_ker.closure_subset_iff.2 hker)
-    (dense_span_ofSmooth_externalTensor cov₁ cov₂ z)
-  rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hL] at hz
-  linarith
+  simpa using congrArg (· z) h
 
 /-! ### `H¹(V ⊠ W)` lies in the intersection of two tensor products -/
 

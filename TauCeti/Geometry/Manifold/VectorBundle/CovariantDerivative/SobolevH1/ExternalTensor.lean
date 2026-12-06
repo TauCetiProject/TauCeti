@@ -57,11 +57,14 @@ the `H¹` norm of `V ⊠ W` are equivalent on pure tensors, within a factor of `
 `‖u ⊗ v‖_{H¹} ≤ ‖u‖_{H¹} ‖v‖_{H¹}` (`CovariantDerivative.SobolevH1.norm_externalTensor_le`). These
 identities are the bundle form of the comparison of `H¹` of a product with the common domain of the
 amplified operators `D_P ⊗ 1` and `1 ⊗ D_Q` of the two factors, as needed for the external product
-of two elliptic operators. Pure tensors are dense in `H¹(V ⊠ W)`
-(`CovariantDerivative.SobolevH1.dense_span_ofSmooth_externalTensor`, in
-`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.ExternalTensor.Density`),
-which places `H¹(V ⊠ W)` inside the intersection of the two tensor products; for functions the full
-comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
+of two elliptic operators. In
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.ExternalTensor.Density`,
+pure tensors are shown to be dense in `H¹(V ⊠ W)`
+(`CovariantDerivative.SobolevH1.dense_span_ofSmooth_externalTensor`). Separately, for metric
+connections, an eigensection expansion places `H¹(V ⊠ W)` inside the intersection of the two
+tensor products (`CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp`,
+`CovariantDerivative.SobolevH1.mem_range_lTensorCompletion_of_mem_range_toLp`). For functions the
+full comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
 
 ## The construction
 
