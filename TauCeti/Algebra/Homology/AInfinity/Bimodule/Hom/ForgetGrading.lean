@@ -51,7 +51,9 @@ relations are the components of the homotopy equation
 `f.taylor - g.taylor = NN.taylor ∘ H.barMap + H.taylor ∘ MM.barDifferential` on pure words. Two
 signs of the graded equation disappear in characteristic two: the Koszul twist that the bar map of
 `H` carries on the left word, as an odd map passing the left inputs, and the sign of `g` in
-`f - g`. Forgetting the grading preserves the zero homotopy, reversal and concatenation.
+`f - g`. Forgetting the grading preserves the zero homotopy, reversal and concatenation, and the
+composites of homotopies with morphisms: the forgotten postcomposite and precomposite have the
+components of the postcomposite and precomposite of the forgotten homotopy.
 
 ## Main definitions
 
@@ -78,6 +80,9 @@ signs of the graded equation disappear in characteristic two: the Koszul twist t
 * `TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_refl`, `toUngradedHomotopy_symm` and
   `toUngradedHomotopy_trans`: forgetting the grading preserves the zero homotopy, reversal and
   concatenation.
+* `TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_compRight_map` and
+  `toUngradedHomotopy_compLeft_map`: forgetting the grading preserves the composites of homotopies
+  with morphisms.
 
 ## References
 
@@ -362,6 +367,46 @@ theorem toUngradedHomotopy_trans {k : AInfinityBimoduleHom MM NN} (H : Homotopy 
     (H.trans H').toUngradedHomotopy = H.toUngradedHomotopy.trans H'.toUngradedHomotopy := by
   ext i j a b x
   simp
+
+/-- **Forgetting the grading preserves postcomposition of homotopies.** The two homotopies are
+between morphisms which agree by `TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom_comp`
+but are not the same terms, so their components are compared: on a pure word, the Taylor map of the
+postcomposed homotopy is the Taylor map of `l` after the bar map of `H`, which in characteristic
+two gives the composite terms of the components. -/
+theorem toUngradedHomotopy_compRight_map {P : Type*} [AddCommGroup P] [Module R P]
+    {PP : AInfinityBimodule hA.toAInfinityAlgebra hB.toAInfinityAlgebra P} (H : Homotopy f g)
+    (l : AInfinityBimoduleHom NN PP) :
+    (H.compRight l).toUngradedHomotopy.map =
+      (H.toUngradedHomotopy.compRight l.toUngradedAInfinityBimoduleHom).map := by
+  ext i j a b x
+  rw [UngradedAInfinityBimoduleHom.Homotopy.compRight_map_apply,
+    ungradedBimoduleComp_eq_sum_sum_subword
+      l.taylor_tmul_of_tprod_eq_toUngradedAInfinityBimoduleHom_map
+      (fun i j a b x ↦ (H.taylor_tmul_of_tprod_of_charTwo i j a x b).trans <| by
+        rw [toUngradedHomotopy_map, ungradedMap_apply]),
+    toUngradedHomotopy_map, ← ungradedMap_apply, ← taylor_tmul_of_tprod_of_charTwo,
+    taylor_compRight, LinearMap.comp_apply, TensorWords.of_tprod_eq_subword,
+    TensorWords.of_tprod_eq_subword, barMap_tmul_subword]
+  simp only [InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, map_sum, zero_add]
+
+/-- **Forgetting the grading preserves precomposition of homotopies.** As for postcomposition, the
+components are compared: on a pure word, the Taylor map of the precomposed homotopy is the Taylor
+map of `H` after the bar map of `l`. -/
+theorem toUngradedHomotopy_compLeft_map {L : Type*} [AddCommGroup L] [Module R L]
+    {LL : AInfinityBimodule hA.toAInfinityAlgebra hB.toAInfinityAlgebra L} (H : Homotopy f g)
+    (l : AInfinityBimoduleHom LL MM) :
+    (H.compLeft l).toUngradedHomotopy.map =
+      (H.toUngradedHomotopy.compLeft l.toUngradedAInfinityBimoduleHom).map := by
+  ext i j a b x
+  rw [UngradedAInfinityBimoduleHom.Homotopy.compLeft_map_apply,
+    ungradedBimoduleComp_eq_sum_sum_subword
+      (fun i j a b x ↦ (H.taylor_tmul_of_tprod_of_charTwo i j a x b).trans <| by
+        rw [toUngradedHomotopy_map, ungradedMap_apply])
+      l.taylor_tmul_of_tprod_eq_toUngradedAInfinityBimoduleHom_map,
+    toUngradedHomotopy_map, ← ungradedMap_apply, ← taylor_tmul_of_tprod_of_charTwo,
+    taylor_compLeft, LinearMap.comp_apply, TensorWords.of_tprod_eq_subword,
+    TensorWords.of_tprod_eq_subword, AInfinityBimoduleHom.barMap_tmul_subword]
+  simp only [map_sum, zero_add]
 
 end Homotopy
 
