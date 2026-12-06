@@ -20,6 +20,8 @@ integers.
 
 * `continuous_hatFunction`: the hat function is continuous.
 * `hatFunction_eq_zero_iff`: it vanishes exactly when `1 ≤ |t|`.
+* `max_zero_one_sub_abs_div_eq_zero_of_le`: the hat function rescaled to `[-L, L]` vanishes on
+  `L ≤ |y|`.
 * `hatFunction_of_mem_Icc`, `hatFunction_sub_one`: on `[0, 1]`, `φ t = 1 − t` and `φ (t − 1) = t`.
 * `hatFunction_intCast_eq_zero`, `hatFunction_sub_intCast_eq_zero`: the hat function vanishes at
   nonzero integers, and on a cell `[m, m + 1]` every integer translate other than those centred
@@ -64,6 +66,12 @@ theorem hatFunction_le_one (t : ℝ) : hatFunction t ≤ 1 := by
 /-- The hat function vanishes exactly outside `(-1, 1)`. -/
 theorem hatFunction_eq_zero_iff {t : ℝ} : hatFunction t = 0 ↔ 1 ≤ |t| := by
   rw [hatFunction, max_eq_left_iff, sub_nonpos]
+
+/-- The clipped triangle `max 0 (1 - |y| / L)` of a positive width `L`, the hat function rescaled
+to `[-L, L]`, vanishes on `L ≤ |y|`. -/
+theorem max_zero_one_sub_abs_div_eq_zero_of_le {L y : ℝ} (hL : 0 < L) (hy : L ≤ |y|) :
+    max 0 (1 - |y| / L) = 0 :=
+  max_eq_left (sub_nonpos.2 ((one_le_div hL).2 hy))
 
 /-- On `[0, 1]`, the hat function is `1 − t`. -/
 theorem hatFunction_of_mem_Icc {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : hatFunction t = 1 - t := by

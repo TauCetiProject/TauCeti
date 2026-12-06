@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+
 /-!
 # Roots of cyclotomic and related polynomials at primitive roots of unity
 
@@ -28,6 +31,9 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   unity.
 * `Polynomial.isRoot_prod_cyclotomic_pow_iff`: a primitive `p ^ k`-th root of unity is a root of
   `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
+* `Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic`: for a prime `p` and a root `z` of
+  `Φ_{p ^ (k + 1)}` in any commutative ring, `z - 1` is a unit exactly when `p` is, since `z - 1`
+  divides `p` and `p` divides `(z - 1) ^ p ^ (k + 1)`.
 -/
 
 public section
@@ -121,5 +127,38 @@ theorem isRoot_prod_cyclotomic_pow_iff {R : Type*} [CommRing R] [IsDomain R] (p 
   simp_rw [isRoot_prod, h]
   refine ⟨fun ⟨j, hj, hζj⟩ ↦ ?_, fun hk ↦ ⟨k, hk, hζ⟩⟩
   rwa [Nat.pow_right_injective hp₂ (hζ.unique hζj)]
+
+section Prime
+
+variable {R : Type*} [CommRing R] {p : ℕ} [hp : Fact p.Prime] {z : R}
+
+/-- At a root `z` of the `p ^ (k + 1)`-th cyclotomic polynomial in any commutative ring, `z - 1`
+divides `p`, because `Φ_{p ^ (k + 1)}(1) = p`. Mathlib's `IsPrimitiveRoot.sub_one_dvd_natCast` is
+the analogue for primitive roots in a domain. -/
+theorem sub_one_dvd_natCast_of_isRoot_cyclotomic {k : ℕ}
+    (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : z - 1 ∣ (p : R) := by
+  have h := sub_dvd_eval_sub z 1 (cyclotomic (p ^ (k + 1)) R)
+  rwa [hz.eq_zero, eval_one_cyclotomic_prime_pow, zero_sub, dvd_neg] at h
+
+/-- At a root `z` of the `p ^ (k + 1)`-th cyclotomic polynomial in any commutative ring, `p`
+divides `(z - 1) ^ p ^ (k + 1)`: since `z ^ p ^ (k + 1) = 1`, the binomial expansion of
+`((z - 1) + 1) ^ p ^ (k + 1)` gives `(z - 1) ^ p ^ (k + 1) ≡ 0` modulo `p`. -/
+theorem natCast_dvd_sub_one_pow_of_isRoot_cyclotomic {k : ℕ}
+    (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : (p : R) ∣ (z - 1) ^ p ^ (k + 1) := by
+  have hzp : z ^ p ^ (k + 1) = 1 :=
+    isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self _ (pow_ne_zero _ hp.out.ne_zero)) hz
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp.out (z - 1) 1 (k + 1)
+  rw [sub_add_cancel, one_pow, hzp] at hr
+  exact ⟨-((z - 1) * r), by linear_combination -hr⟩
+
+/-- **At a root `z` of `Φ_{p ^ (k + 1)}`, `z - 1` is a unit exactly when `p` is**, in any
+commutative ring. Mathlib's `IsPrimitiveRoot.isUnit_sub_one_iff_of_prime_pow` is the analogue for
+primitive roots in a domain. -/
+theorem isUnit_sub_one_iff_of_isRoot_cyclotomic {k : ℕ}
+    (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : IsUnit (z - 1) ↔ IsUnit (p : R) :=
+  ⟨fun h ↦ isUnit_of_dvd_unit (natCast_dvd_sub_one_pow_of_isRoot_cyclotomic hz) (h.pow _),
+    fun h ↦ isUnit_of_dvd_unit (sub_one_dvd_natCast_of_isRoot_cyclotomic hz) h⟩
+
+end Prime
 
 end Polynomial

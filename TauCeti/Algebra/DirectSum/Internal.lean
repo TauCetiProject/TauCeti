@@ -19,7 +19,8 @@ This file provides reusable infrastructure for direct sums of submodules.  The g
 `DirectSum.piInclusion`, `DirectSum.piSubmodule`, and `DirectSum.piSubmoduleEquiv` declarations
 describe their componentwise inclusion and range, while `DirectSum.isInternal_of_lof` gives a
 criterion for proving that a family of submodules is an internal direct sum by identifying its
-summands with the components of a linear equivalence.
+summands with the components of a linear equivalence. `DirectSum.of_mk_eq_zero` records that the
+summand injection of a vanishing element of a submodule is zero.
 
 A second group of declarations concerns maps between decompositions. Homogeneous projections,
 viewed in the ambient additive monoid, commute with finite sums (`DirectSum.coe_decompose_sum`).
@@ -704,6 +705,13 @@ theorem coe_decompose_smul_add_of_right_mem {a : A} {x : M} {i j : ι} (hx : x �
 end DirectSum
 
 namespace DirectSum
+
+/-- A summand injection of a homogeneous element that vanishes is zero. -/
+theorem of_mk_eq_zero {ι R A : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid A] [Module R A]
+    (𝒜 : ι → Submodule R A) {i : ι} {x : A} (h : x ∈ 𝒜 i) (hx : x = 0) :
+    of (fun i => 𝒜 i) i ⟨x, h⟩ = 0 := by
+  subst hx
+  exact map_zero _
 
 /-- Let `g` be an additive map from an `ℕ`-graded additive monoid to a `ℤ`-graded one which
 raises degrees by `j`, carrying `ℬ i` into `ℳ (j + i)`. Then the degree-`d` component of `g b`

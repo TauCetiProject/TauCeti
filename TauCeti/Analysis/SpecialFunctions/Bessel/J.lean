@@ -26,7 +26,10 @@ This file develops the power series, full-period circle integrals and polar plan
 * Power series: `Complex.hasSum_besselJ` expresses `J_ν(z)` as its alternating power series
   `∑ⱼ (-1)^j (z / 2)^(2 j + ν) / (j! Γ(j + ν + 1))` at every `(ν, z)` without restriction,
   specializing to natural orders (`Complex.hasSum_besselJ_natCast`) and to order zero
-  (`Complex.hasSum_besselJ_zero_left`).
+  (`Complex.hasSum_besselJ_zero_left`). Splitting off the power `zᵛ` leaves the entire function
+  `E_ν(y) = 2⁻ᵛ ₀𝐅₁(; ν + 1; -y/4)` (`Complex.besselJEntire`, with its power series
+  `Complex.hasSum_besselJEntire` and `Complex.differentiable_besselJEntire`), and
+  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -47,6 +50,8 @@ This file develops the power series, full-period circle integrals and polar plan
 ## Main results
 
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
+* `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.differentiable_besselJEntire`,
+  `Complex.besselJ_eq_cpow_mul_besselJEntire`
 * `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
@@ -92,6 +97,41 @@ theorem hasSum_besselJ_zero_left (z : ℂ) :
     HasSum (fun j : ℕ => (-1) ^ j * (z / 2) ^ (2 * j) / (j ! : ℂ) ^ 2)
       (besselJ 0 z) := by
   simpa only [Nat.cast_zero, add_zero, sq] using hasSum_besselJ_natCast 0 z
+
+/-- The entire function `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1))`, that is
+`2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`, with `J_m(u) = uᵐ E_m(u²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
+Unlike `J_m`, it is entire in its argument for every complex order `m`. -/
+def besselJEntire (m y : ℂ) : ℂ :=
+  regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m
+
+/-- `E_m(y)` is `2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`. -/
+theorem besselJEntire_def (m y : ℂ) :
+    besselJEntire m y = regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m :=
+  (rfl)
+
+/-- The power series `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1))`, which converges at every `y`,
+including at the poles of `Γ(m + k + 1)`, where the term vanishes. -/
+theorem hasSum_besselJEntire (m y : ℂ) :
+    HasSum (fun k : ℕ => (-y / 4) ^ k / (2 ^ m * k ! * Gamma (m + k + 1)))
+      (besselJEntire m y) := by
+  refine ((hasSum_regularizedHGFun (a := 0) (b := {m + 1}) (by simp) (-y / 4)).div_const
+    (2 ^ m)).congr_fun fun k => ?_
+  rw [regularizedHGFunCoeff_zero_singleton, add_right_comm]
+  ring
+
+/-- `E_m` is an entire function of its argument. -/
+theorem differentiable_besselJEntire (m : ℂ) : Differentiable ℂ (besselJEntire m) :=
+  ((differentiable_regularizedHGFun_of_card_le (by simp)).comp
+    (differentiable_id.neg.div_const 4)).div_const _
+
+/-- `J_m(u) = uᵐ E_m(u²)` for every complex order `m` and every complex `u`. -/
+theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
+    besselJ m u = u ^ m * besselJEntire m (u ^ 2) := by
+  have h2 : (2 : ℂ) ^ m ≠ 0 := by simp [cpow_eq_zero_iff]
+  have hu : u ^ m = 2 ^ m * (u / 2) ^ m := by
+    rw [← ofNat_mul_cpow, mul_div_cancel₀ _ two_ne_zero]
+  rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
+  field_simp
 
 /-! ### Circle-integral representations -/
 

@@ -22,7 +22,8 @@ has one cell for each part larger than `j`, and the first row is the largest par
 column-length bounds for the special shapes `Nat.Partition.ones`, `Nat.Partition.indiscrete` and
 `Nat.Partition.singletonSecondRow`, the parts of `YoungDiagram.toPartition`, the injectivity of
 `YoungDiagram.ofPartition`, and the **shape partition** `TauCeti.shapePartition` of a Young
-diagram, a partition of `μ.card` itself rather than of a number equal to it.
+diagram, a partition of `μ.card` itself rather than of a number equal to it, whose parts for the
+diagram of a partition `p` are those of `p` (`TauCeti.shapePartition_ofPartition_parts`).
 
 ## References
 
@@ -80,6 +81,14 @@ theorem rowLen_zero_ofPartition {n : ℕ} (ν : n.Partition) :
   rw [← mem_iff_lt_rowLen, mem_iff_lt_colLen, colLen_ofPartition, Multiset.card_pos_iff_exists_mem,
     ← not_le, Multiset.sup_le]
   simp
+
+/-- A partition has all parts at most `d` exactly when its Young diagram's first row has
+length at most `d`. -/
+theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n d : ℕ}
+    (ν : n.Partition) :
+    ν ∈ Nat.Partition.restricted n (· ≤ d) ↔ (ofPartition ν).rowLen 0 ≤ d := by
+  rw [rowLen_zero_ofPartition, Multiset.sup_le]
+  simp only [Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- The Young diagram construction is injective on partitions of a fixed size. -/
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
@@ -152,5 +161,13 @@ are already decreasing.  This is not a `simp` lemma: `simp` reaches the same nor
 theorem shapePartition_parts_sort (μ : YoungDiagram) :
     (shapePartition μ).parts.sort (· ≥ ·) = μ.rowLens := by
   rw [shapePartition_parts, YoungDiagram.sort_coe_rowLens]
+
+/-- The shape partition of the Young diagram of a partition `p` has the parts of `p`. It is a
+partition of `(YoungDiagram.ofPartition p).card` rather than of `n`, so only the parts can be
+compared. -/
+theorem shapePartition_ofPartition_parts {n : ℕ} (p : n.Partition) :
+    (shapePartition (YoungDiagram.ofPartition p)).parts = p.parts := by
+  rw [← toPartition_eq_shapePartition]
+  exact congrArg Nat.Partition.parts (YoungDiagram.toPartition_ofPartition (p := p))
 
 end TauCeti

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
@@ -52,12 +52,28 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
 * `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_self`: `φ_C(t) = P_C`, and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_of_notMem`: for `z ∉ Λ`,
   `φ_C(z) = (℘(z) - e, ℘'(z) / 2 - a₁ (℘(z) - e) / 2)`.
+* `PeriodPair.translatedX`, `PeriodPair.translatedY`: the translated coordinates
+  `x(z) = ℘(z + t) - ℘(t)` and `y(z) = (℘'(z + t) - a₁ x(z)) / 2`.
+* `PeriodPair.IsNormalizedPointed.derivWeierstrassP_sq_eq`,
+  `PeriodPair.IsNormalizedPointed.equation_orderTwoForm`: for any `w ∉ Λ`,
+  `℘'(w)² = (℘(w) - ℘(t)) (4 (℘(w) - ℘(t))² + a₁² (℘(w) - ℘(t)) + 4)` and
+  `(℘(w) - ℘(t), (℘'(w) - a₁ (℘(w) - ℘(t))) / 2)` lies on `orderTwoForm a₁`.
+* `PeriodPair.hasDerivAt_translatedX`, `PeriodPair.deriv_translatedX`,
+  `PeriodPair.IsNormalizedPointed.deriv_translatedX_sq`,
+  `PeriodPair.IsNormalizedPointed.hasDerivAt_translatedY`, and
+  `PeriodPair.IsNormalizedPointed.deriv_translatedY`: `x' = 2 y + a₁ x`,
+  `x'² = x (4 x² + a₁² x + 4)`, and `y' = 1 + 3 x² - a₁ y` for `z + t ∉ Λ`.
 
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.1 and Table 3.1 (the
   change of variables and its effect on the invariants), VI.3, Proposition 3.6 (the complex
   uniformization `ℂ / Λ ≃ E_Λ(ℂ)`).
+* Coordinate differential and curve equations adapted from `New.CMLattice.deriv_translatedX_sq`,
+  `New.CMLattice.weierstrass_equation`, and `New.CMLattice.deriv_translatedY_eq` in
+  `grh/src/Lib/CM/Sigma/ThetaSections.lean` in `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC), generalized from `CMLattice d` to any `PeriodPair.IsNormalizedPointed`.
 -/
 
 public section
@@ -204,6 +220,53 @@ theorem weierstrassPointEquiv_mk_of_notMem (h : L.IsNormalizedPointed t a₁) {z
 theorem weierstrassPointEquiv_symm_orderTwoFormPoint (h : L.IsNormalizedPointed t a₁) :
     h.weierstrassPointEquiv.symm (orderTwoFormPoint a₁) = QuotientAddGroup.mk t := by
   rw [AddEquiv.symm_apply_eq, weierstrassPointEquiv_mk_self]
+
+/-! ### Coordinates -/
+
+/-- For any `w ∉ Λ`, `℘'(w)² = (℘(w) - ℘(t)) (4 (℘(w) - ℘(t))² + a₁² (℘(w) - ℘(t)) + 4)`. -/
+theorem derivWeierstrassP_sq_eq (h : L.IsNormalizedPointed t a₁) {w : ℂ} (hw : w ∉ L.lattice) :
+    ℘'[L] w ^ 2 =
+      (℘[L] w - ℘[L] t) *
+        (4 * (℘[L] w - ℘[L] t) ^ 2 + a₁ ^ 2 * (℘[L] w - ℘[L] t) + 4) := by
+  rw [L.derivWeierstrassP_sq w hw]
+  have hg₃ := L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem
+  linear_combination hg₃ - (℘[L] w - ℘[L] t) * h.g₂_eq - (℘[L] w - ℘[L] t) ^ 2 * h.a₁_sq
+
+/-- For any `w ∉ Λ`, `(℘(w) - ℘(t), (℘'(w) - a₁ (℘(w) - ℘(t))) / 2)` satisfies the curve equation
+`y² + a₁ x y = x³ + x` of `orderTwoForm a₁`. -/
+theorem equation_orderTwoForm (h : L.IsNormalizedPointed t a₁) {w : ℂ} (hw : w ∉ L.lattice) :
+    (orderTwoForm a₁).toAffine.Equation (℘[L] w - ℘[L] t)
+      ((℘'[L] w - a₁ * (℘[L] w - ℘[L] t)) / 2) := by
+  rw [orderTwoForm_equation_iff]
+  linear_combination (h.derivWeierstrassP_sq_eq hw) / 4
+
+/-- For `z + t ∉ Λ`, `x = L.translatedX t` satisfies `x'² = x (4 x² + a₁² x + 4)`. -/
+theorem deriv_translatedX_sq (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+    deriv (L.translatedX t) z ^ 2 =
+      L.translatedX t z * (4 * L.translatedX t z ^ 2 + a₁ ^ 2 * L.translatedX t z + 4) := by
+  rw [L.deriv_translatedX a₁ hzt]
+  simp only [translatedY_apply, translatedX_apply]
+  linear_combination h.derivWeierstrassP_sq_eq hzt
+
+/-- For `z + t ∉ Λ`, `y = L.translatedY t a₁` has derivative `1 + 3 x² - a₁ y` at `z`. -/
+theorem hasDerivAt_translatedY (h : L.IsNormalizedPointed t a₁) {z : ℂ}
+    (hzt : z + t ∉ L.lattice) :
+    HasDerivAt (L.translatedY t a₁)
+      (1 + 3 * L.translatedX t z ^ 2 - a₁ * L.translatedY t a₁ z) z := by
+  have h1 := (L.hasDerivAt_derivWeierstrassP hzt).comp_add_const z t
+  have h2 := L.hasDerivAt_translatedX a₁ hzt
+  have hfun : L.translatedY t a₁ = fun w ↦ (℘'[L] (w + t) - a₁ * L.translatedX t w) / 2 :=
+    funext (L.translatedY_apply t a₁)
+  rw [hfun]
+  convert (h1.fun_sub (h2.const_mul a₁)).div_const 2 using 1
+  simp only [translatedY_apply, translatedX_apply]
+  linear_combination h.g₂_eq / 4 + (℘[L] (z + t) - ℘[L] t) * h.a₁_sq / 2
+
+/-- For `z + t ∉ Λ`, `y = L.translatedY t a₁` satisfies `y' = 1 + 3 x² - a₁ y`. -/
+theorem deriv_translatedY (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
+    deriv (L.translatedY t a₁) z =
+      1 + 3 * L.translatedX t z ^ 2 - a₁ * L.translatedY t a₁ z :=
+  (h.hasDerivAt_translatedY hzt).deriv
 
 end IsNormalizedPointed
 

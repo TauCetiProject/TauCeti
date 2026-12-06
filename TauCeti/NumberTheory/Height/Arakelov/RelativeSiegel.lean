@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Absolute
 import TauCeti.NumberTheory.Height.Arakelov.Subspace.Bounds
 import TauCeti.NumberTheory.Height.Arakelov.Subspace.Extension
+import TauCeti.NumberTheory.Height.Rat
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.FieldTheory.PrimitiveElement
@@ -70,6 +71,8 @@ conjugation preserves absolute heights (`RingHom.absoluteHeight2_comp`).
   `K`-rational solutions in `𝓞_K^ι` with bounded product of heights.
 * `Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le`: a small nonzero `K`-rational
   solution when `[F : K] · #m < #ι`.
+* `Matrix.exists_ne_zero_int_mulVec_eq_zero_abs_le`: for `K = ℚ`, a nonzero solution in `ℤ^ι`
+  whose entries are at most `(∏ i, H_F(A i)) ^ (1 / (#ι - [F : ℚ] · #m))` in absolute value.
 * `Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le`: the same in logarithmic heights,
   `h(x) ≤ log |discr K| / 2 + (∑ i, h₂(A i)) / (#ι - [F : K] · #m)`.
 
@@ -364,5 +367,49 @@ theorem exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le (A : Matrix m ι F
         convert this using 1
         field_simp
     _ ≤ _ := by linarith
+
+omit [LinearOrder ι] in
+/-- **Siegel's lemma over a number field, with rational integer unknowns** (Bombieri–Gubler,
+Theorem 2.9.19, for the extension `F / ℚ`). Let `F` be a number field of degree `D` and let
+`A : Matrix m ι F` have `D · #m < #ι`. Then `A y = 0` has a nonzero solution `y ∈ ℤ^ι` with
+`|y_i| ≤ (∏ j, H_F(A j)) ^ (1 / (#ι - D · #m))` for every `i`, where `H_F` is the relative
+Arakelov height over `F`. -/
+theorem exists_ne_zero_int_mulVec_eq_zero_abs_le (A : Matrix m ι F)
+    (hA : finrank ℚ F * Fintype.card m < Fintype.card ι) :
+    ∃ y : ι → ℤ, y ≠ 0 ∧ A *ᵥ (fun i ↦ (y i : F)) = 0 ∧
+      ∀ i, |(y i : ℝ)| ≤ (∏ j, arakelovMulHeight (A j)) ^
+        ((Fintype.card ι - finrank ℚ F * Fintype.card m : ℕ) : ℝ)⁻¹ := by
+  obtain ⟨x, hx0, hAx, hH⟩ := A.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le (K := ℚ) hA
+  -- Over `ℚ` the solution is a tuple of rational integers `z = g y` with `|y i| ≤ H(z)`.
+  set z : ι → ℤ := fun i ↦ Rat.ringOfIntegersEquiv (x i)
+  have hzx : ((↑) : ℤ → ℚ) ∘ z = fun i ↦ ((x i : 𝓞 ℚ) : ℚ) :=
+    funext fun i ↦ Rat.ringOfIntegersEquiv_apply_coe (x i)
+  have hz0 : z ≠ 0 := fun h ↦ hx0 <| funext fun i ↦
+    (map_eq_zero_iff _ Rat.ringOfIntegersEquiv.injective).mp (congrFun h i)
+  obtain ⟨g, y, hg, hzy, hy⟩ := Rat.exists_eq_mul_abs_le_mulHeight z
+  refine ⟨y, fun h ↦ hz0 (funext fun i ↦ by rw [hzy, congrFun h i]; simp), ?_, fun i ↦ ?_⟩
+  · -- `A z = g A y` and `g ≠ 0`.
+    have hgA : A *ᵥ (fun i ↦ algebraMap ℚ F (x i)) = (g : F) • A *ᵥ (fun i ↦ (y i : F)) := by
+      rw [← mulVec_smul]
+      congr 1
+      ext i
+      rw [← congrFun hzx i, Function.comp_apply, hzy, map_intCast, Int.cast_mul, Pi.smul_apply,
+        smul_eq_mul]
+    rw [hAx] at hgA
+    exact (smul_eq_zero.mp hgA.symm).resolve_left (Int.cast_ne_zero.mpr hg)
+  -- Over `ℚ` the absolute height is the height, and the constants are at most `1`.
+  have hHz : absoluteProjectiveTupleHeight (fun i ↦ ((x i : 𝓞 ℚ) : ℚ)) =
+      Height.mulHeight (((↑) : ℤ → ℚ) ∘ z) := by
+    rw [absoluteProjectiveTupleHeight_eq, hzx]
+    simp
+  have hπ : (2 / Real.pi) ^ ((nrComplexPlaces ℚ : ℝ) / finrank ℚ ℚ) ≤ 1 :=
+    Real.rpow_le_one (by positivity) ((div_le_one Real.pi_pos).mpr Real.two_le_pi)
+      (by positivity)
+  refine (hy i).trans (hHz ▸ hH.trans ?_)
+  rw [Rat.numberField_discr]
+  simp only [finrank_self, Nat.cast_one, Int.cast_one, abs_one, Real.one_rpow, mul_one, one_mul,
+    div_one] at hπ ⊢
+  exact mul_le_of_le_one_left (Real.rpow_nonneg
+    (Finset.prod_nonneg fun j _ ↦ arakelovMulHeight_nonneg _) _) hπ
 
 end Matrix

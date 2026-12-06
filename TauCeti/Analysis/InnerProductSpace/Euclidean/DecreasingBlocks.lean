@@ -29,19 +29,25 @@ every coordinate of a block is at most the average of `|x|` over the preceding b
 * `EuclideanSpace.sum_norm_toLp_indicator_succ_le`,
   `EuclideanSpace.restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator`: the norm estimates of the
   block argument, `∑ₖ ‖x_{Bₖ₊₁}‖ ≤ ‖x‖₁ / √s` and `‖x_S‖₁ ≤ √s ‖x_{B₀}‖` for `#S ≤ s`.
+* `EuclideanSpace.sum_norm_toLp_indicator_succ_le_add`: the sharpened estimate
+  `∑ₖ ‖x_{Bₖ₊₁}‖ ≤ ‖x_{B₀ᶜ}‖₁ / √s + ‖x_{B₀}‖ / 4`, by square-root lifting.
+* `EuclideanSpace.restrictedL1Norm_le_restrictedL1Norm_block_zero`: `‖x_S‖₁ ≤ ‖x_{B₀}‖₁` for
+  `#S ≤ s`.
 
 ## References
 
 * M. J. Wainwright, *High-Dimensional Statistics: A Non-Asymptotic Viewpoint*, Cambridge
   University Press, 2019, proof of Prop 7.11 (p. 204).
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
-  2013, proof of Thm 6.9 (p. 141).
+  2013, proofs of Thm 6.9 (p. 141) and Thm 6.13 (p. 144).
 
 The block construction and the two block estimates are adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`
 (`exists_decreasing_blocks`, `sum_le_sum_filter_eq_zero_of_decreasing_blocks` and steps of the
 proof of `hasNullspaceProperty_of_hasRestrictedIsometry`), restated for an arbitrary finite index
-type and for truncations instead of block vectors.
+type and for truncations instead of block vectors. The sharpened estimate is adapted from
+`sum_norm_blockVector_succ_le` in `CKSD/Nonparametric/SparseRecovery/Robust.lean`, with the block
+maxima as the only auxiliary sequence.
 -/
 
 public section
@@ -155,5 +161,84 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
           rw [add_comm (k * s), Nat.add_mul_div_right _ _ hs,
             Nat.div_eq_of_lt t.isLt, zero_add]
         · simpa [Fin.ext_iff] using congrArg Fin.val (σ.injective (e.symm.injective h))
+
+/-- **The later blocks, sharpened** (Foucart–Rauhut, proof of Thm 6.13). For `s > 0`, let `ℓ` cut
+the coordinates of `x` into blocks decreasing in `|x|`, every block followed by a nonempty block
+having exactly `s` coordinates. Then the truncations of `x` to the blocks `1, …, N` have norms
+summing to at most `‖x_{B₀ᶜ}‖₁ / √s + ‖x_{B₀}‖ / 4`, where `B₀` is the first block. -/
+theorem sum_norm_toLp_indicator_succ_le_add (x : EuclideanSpace ℝ ι) [Fintype ι] {s : ℕ}
+    (hs : 0 < s) {ℓ : ι → ℕ} (hcmp : ∀ i j, ℓ j < ℓ i → |x i| ≤ |x j|)
+    (hfull : ∀ k, (∃ i, k < ℓ i) → #{j | ℓ j = k} = s) (N : ℕ) :
+    ∑ k ∈ range N, ‖WithLp.toLp 2 (((({j | ℓ j = k + 1} : Finset ι)) : Set ι).indicator
+      (WithLp.ofLp x))‖ ≤
+      (x.restrictedL1Norm univ - x.restrictedL1Norm {j | ℓ j = 0}) / √(s : ℝ) +
+        ‖WithLp.toLp 2 (((({j | ℓ j = 0} : Finset ι)) : Set ι).indicator (WithLp.ofLp x))‖ /
+          4 := by
+  have hq : 0 < √(s : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hs)
+  -- `mx k` is the largest coordinate of `|x|` on block `k`, and `0` on an empty block.
+  set mx : ℕ → ℝ := fun k ↦ ((({j | ℓ j = k} : Finset ι)).sup fun j ↦ ‖x j‖₊ : NNReal)
+  have hle (k : ℕ) (j : ι) (hj : ℓ j = k) : |x j| ≤ mx k := by
+    simpa using NNReal.coe_le_coe.2 (le_sup (f := fun j ↦ ‖x j‖₊) (mem_filter_univ j |>.2 hj))
+  have hge (k : ℕ) (j : ι) (hj : ℓ j = k) : mx (k + 1) ≤ |x j| := by
+    have h : (({j | ℓ j = k + 1} : Finset ι)).sup (fun j ↦ ‖x j‖₊) ≤ ‖x j‖₊ :=
+      Finset.sup_le fun i hi ↦ by
+        have := hcmp i j (by rw [(mem_filter_univ i).1 hi, hj]; omega)
+        rwa [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
+    simpa using NNReal.coe_le_coe.2 h
+  have hzero (k : ℕ) (hk : #{j | ℓ j = k} < s) : mx (k + 1) = 0 := by
+    have : ({j | ℓ j = k + 1} : Finset ι) = ∅ :=
+      filter_eq_empty_iff.2 fun i _ hi ↦ hk.ne (hfull k ⟨i, by omega⟩)
+    simp [mx, this]
+  have hmono (k : ℕ) : mx (k + 1) ≤ mx k := by
+    rcases lt_or_ge #{j | ℓ j = k} s with h | h
+    · rw [hzero k h]; exact NNReal.coe_nonneg _
+    · obtain ⟨j, hj⟩ := card_pos.1 (hs.trans_le h)
+      exact (hge k j ((mem_filter_univ j).1 hj)).trans (hle k j ((mem_filter_univ j).1 hj))
+  -- The first drop is at most `‖x_{B₀}‖ / √s`.
+  have h1 : √(s : ℝ) * mx 1 ≤ ‖WithLp.toLp 2 (((({j | ℓ j = 0} : Finset ι)) : Set ι).indicator
+      (WithLp.ofLp x))‖ := by
+    rcases lt_or_ge #{j | ℓ j = 0} s with h | h
+    · rw [hzero 0 h, mul_zero]; exact norm_nonneg _
+    refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 ?_
+    rw [norm_sq_toLp_indicator, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+    calc (s : ℝ) * mx 1 ^ 2 ≤ #{j | ℓ j = 0} • mx 1 ^ 2 := by rw [nsmul_eq_mul]; gcongr
+      _ ≤ _ := card_nsmul_le_sum _ _ _ fun j hj ↦ by
+        rw [← sq_abs (x j)]
+        exact pow_le_pow_left₀ (NNReal.coe_nonneg _) (hge 0 j ((mem_filter_univ j).1 hj)) 2
+  -- The blocks `0, …, N` have `ℓ¹` norms summing to at most `‖x‖₁`.
+  have hL : ∑ k ∈ range N, x.restrictedL1Norm {j | ℓ j = k + 1} ≤
+      x.restrictedL1Norm univ - x.restrictedL1Norm {j | ℓ j = 0} := by
+    have h : ∑ k ∈ range (N + 1), x.restrictedL1Norm {j | ℓ j = k} ≤ x.restrictedL1Norm univ := by
+      simp only [restrictedL1Norm_def]
+      exact sum_fiberwise_le_sum_of_sum_fiber_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _
+    rw [sum_range_succ'] at h
+    linarith
+  calc _ ≤ ∑ k ∈ range N, (x.restrictedL1Norm {j | ℓ j = k + 1} / √(s : ℝ) +
+        √(s : ℝ) / 4 * (mx (k + 1) - mx (k + 1 + 1))) :=
+        sum_le_sum fun k _ ↦ x.norm_toLp_indicator_le_div_sqrt_add hs (hmono (k + 1))
+          (fun j hj ↦ ⟨hge _ j ((mem_filter_univ j).1 hj), hle _ j ((mem_filter_univ j).1 hj)⟩)
+          fun h ↦ (hzero (k + 1) h).le
+    _ = (∑ k ∈ range N, x.restrictedL1Norm {j | ℓ j = k + 1}) / √(s : ℝ) +
+        √(s : ℝ) / 4 * (mx 1 - mx (N + 1)) := by
+      rw [sum_add_distrib, ← sum_div, ← mul_sum, sum_range_sub' (fun k ↦ mx (k + 1))]
+    _ ≤ _ := by
+      nlinarith [div_le_div_of_nonneg_right hL hq.le, show 0 ≤ mx (N + 1) from NNReal.coe_nonneg _]
+
+/-- **The leading block dominates.** Let `ℓ` cut the coordinates of `x` into blocks decreasing
+in `|x|`, the first block having exactly `s` coordinates if another block is nonempty. Then
+`‖x_S‖₁ ≤ ‖x_{B₀}‖₁` for every set `S` of at most `s` coordinates, where `B₀` is the first
+block. -/
+theorem restrictedL1Norm_le_restrictedL1Norm_block_zero (x : EuclideanSpace ℝ ι) [Fintype ι]
+    {s : ℕ}
+    {ℓ : ι → ℕ} (hcmp : ∀ i j, ℓ j < ℓ i → |x i| ≤ |x j|)
+    (hfull : (∃ i, 0 < ℓ i) → #{j | ℓ j = 0} = s) {S : Finset ι} (hS : #S ≤ s) :
+    x.restrictedL1Norm S ≤ x.restrictedL1Norm {j | ℓ j = 0} := by
+  by_cases h : ∃ i, 0 < ℓ i
+  · refine x.restrictedL1Norm_le_of_card_le (hfull h ▸ hS) fun i hi j hj ↦ hcmp j i ?_
+    rw [mem_filter_univ] at hi hj
+    omega
+  · push Not at h
+    rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j)]
+    exact x.restrictedL1Norm_mono (subset_univ S)
 
 end EuclideanSpace
