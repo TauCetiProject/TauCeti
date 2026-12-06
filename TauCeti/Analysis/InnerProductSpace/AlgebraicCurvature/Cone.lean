@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Algebra.Order.BigOperators.Sum.PairwiseAdd
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sectional
-import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
@@ -266,11 +266,20 @@ theorem nonnegDiagonalCone_def (Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinFor
         (algebraicCurvatureSubmodule V).subtypeL) :=
   (rfl)
 
+/-- Membership in `nonnegDiagonalCone Φ` is nonnegativity of the image form on every diagonal
+pair: `0 ≤ Φ r u u` for all `u`. -/
 @[simp]
 theorem mem_nonnegDiagonalCone {Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V}
     {r : algebraicCurvatureSubmodule V} :
     r ∈ nonnegDiagonalCone Φ ↔ ∀ u, 0 ≤ Φ r.val u u := by
   simp [nonnegDiagonalCone]
+
+/-- A cone lies in `nonnegDiagonalCone Φ` exactly when the image form of each of its members is
+nonnegative on the diagonal. -/
+theorem le_nonnegDiagonalCone_iff {Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V}
+    {C : ProperCone ℝ (algebraicCurvatureSubmodule V)} :
+    C ≤ nonnegDiagonalCone Φ ↔ ∀ r ∈ C, ∀ u, 0 ≤ Φ r.val u u :=
+  ⟨fun h _ hr ↦ mem_nonnegDiagonalCone.mp (h hr), fun h _ hr ↦ mem_nonnegDiagonalCone.mpr (h _ hr)⟩
 
 variable (V) in
 /-- The cone of algebraic curvature tensors with nonnegative Ricci contraction:
@@ -661,12 +670,8 @@ theorem mem_interior_nonnegDiagonalCone {Φ : FourTensor V →ₗ[ℝ] LinearMap
     simp only [SetLike.mem_coe, mem_nonnegDiagonalCone, Set.mem_ofPred_eq, hφ_apply]
   rw [hset, interior_setOf_forall_nonneg_apply (E := algebraicCurvatureSubmodule V)
     (continuous_clm_apply.mpr fun q ↦ by
-      -- `u ↦ Φ q u u` is the quadratic form of the endomorphism `bilinFormToEnd (Φ q)`.
-      have hq : (fun u ↦ φ u q) = fun u ↦ ⟪bilinFormToEnd (Φ q.val) u, u⟫ := by
-        ext u
-        rw [hφ_apply, LinearMap.BilinForm.inner_bilinFormToEnd_left]
-      rw [hq]
-      exact (LinearMap.continuous_of_finiteDimensional _).inner continuous_id)
+      simp only [hφ_apply, ← LinearMap.toContinuousBilinearMap_apply]
+      exact ((Φ q.val).toContinuousBilinearMap.continuous).clm_apply continuous_id)
     (fun c u ↦ by
       ext q
       simp only [hφ_apply, map_smul, LinearMap.smul_apply, smul_apply, smul_eq_mul]
