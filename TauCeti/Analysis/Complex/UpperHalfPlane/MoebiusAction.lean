@@ -25,6 +25,7 @@ unfolded by hand.
 
 ## Main results
 
+* `Complex.neg_inv_div_add_I_mul`: inversion near a rational cusp and its scaled identity.
 * `UpperHalfPlane.σ_eq_refl_of_det_pos`: `σ g = ContinuousAlgEquiv.refl ℝ ℂ` for `0 < det g`.
 * `UpperHalfPlane.smul_eq_smul_of_coe_eq_smul`: matrices in `GL(2, ℝ)` differing by a nonzero
   scalar act identically on `ℍ`.
@@ -474,3 +475,20 @@ theorem im_neg_one_div_pos {τ : ℂ} (hτ : 0 < τ.im) : 0 < (-1 / τ).im := by
   simpa [neg_div, inv_neg] using UpperHalfPlane.im_inv_neg_coe_pos ⟨τ, hτ⟩
 
 end TauCeti
+
+open Complex in
+/-- With `z = a/c + i t` and `w = -a/c + i a² / (c² t)`: `-1/z = -c/a - 1/w` and
+`t (-1/z) = (i a / c) (-1/w)`. Both follow from `t w = (i a / c) z`. -/
+theorem Complex.neg_inv_div_add_I_mul {a c t : ℂ} (ha : a ≠ 0) (hc : c ≠ 0) (ht : t ≠ 0)
+    (hq : a + I * c * t ≠ 0) :
+    -(a / c + I * t)⁻¹ = -c / a + -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ ∧
+      t * -(a / c + I * t)⁻¹ = I * a / c * -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ := by
+  have hz : a / c + I * t = (a + I * c * t) / c := by field_simp
+  have hw : -(a / c) + I * (a ^ 2 / (c ^ 2 * t)) = I * a / (c ^ 2 * t) * (a + I * c * t) := by
+    field_simp
+    linear_combination (-c * t) * I_sq
+  rw [hz, hw]
+  constructor
+  · field_simp
+    linear_combination (c * t) * I_sq
+  · field_simp

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.UnitNorm
 public import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.GaussSum
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Discriminant
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.GaussSum
 
 /-!
@@ -107,15 +108,10 @@ private theorem sqrt_two_mul_expCircle_toRatAddCircle_eight_one :
     ((√2 : ℝ) : ℂ) * expCircle (ZMod.toRatAddCircle 8 1) = 1 + I := by
   have h8 : ZMod.toRatAddCircle 8 1 = ((1 / 8 : ℚ) : AddCircle (1 : ℚ)) := by
     rw [ZMod.toRatAddCircle_one, Nat.cast_ofNat]
-  have hexp : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
+  have hexp : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = π * I / 4 := by
     push_cast
     ring
-  have h2 : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
-  rw [h8, expCircle_coe, hexp, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four,
-    Real.sin_pi_div_four]
-  push_cast
-  linear_combination (1 + I) / 2 * h2
+  rw [h8, expCircle_coe, hexp, Complex.sqrt_two_mul_exp_pi_mul_I_div_four]
 
 /-- For `0 < m`, the discriminant form of `⟨2m⟩` has Gauss-sum invariant `1`:
 `(1 + i) √m = √(2m) · e^{2πi/8}`. -/

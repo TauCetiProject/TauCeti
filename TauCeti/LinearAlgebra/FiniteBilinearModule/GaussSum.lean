@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Metabolic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Pi
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.ZMod.Standard
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.LinearAlgebra.QuadraticForm.FourSquares
 
@@ -631,13 +632,11 @@ theorem gaussSign_zmodStandard_two : (zmodStandard 2 even_two).gaussSign = 1 := 
   refine gaussSign_eq_of_gaussSum_eq _ ?_
   rw [gaussSum_zmodStandard_two, ZMod.toRatAddCircle_one, Nat.cast_ofNat, expCircle_coe,
     Nat.card_zmod]
-  have h : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
+  have h : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = π * I / 4 := by
     push_cast
     ring
-  have h2 : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
-  rw [h, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
-  push_cast
-  linear_combination (-(1 + I) / 2) * h2
+  rw [h]
+  norm_num only [Nat.cast_ofNat]
+  exact Complex.sqrt_two_mul_exp_pi_mul_I_div_four.symm
 
 end TauCeti.FiniteQuadraticModule

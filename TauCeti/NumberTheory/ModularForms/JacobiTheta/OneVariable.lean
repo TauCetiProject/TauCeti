@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.TwoVariable
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -60,7 +61,7 @@ theorem jacobiTheta_intCast_div_add (a : ℤ) (N : ℕ) [NeZero N] (heven : Even
   set T : ℂ := N ^ 2 * δ with hT
   have hTim : T.im = N ^ 2 * δ.im := by simp [hT, ← ofReal_natCast, ← ofReal_pow]
   have hτim : ((a : ℂ) / N + δ).im = δ.im := by
-    rw [add_im, ← ofReal_intCast, ← ofReal_natCast, ← ofReal_div, ofReal_im, zero_add]
+    simp [Complex.div_im]
   rcases le_or_gt δ.im 0 with hδ | hδ
   · -- For `im δ ≤ 0` both theta values are the junk value `0`.
     have him : (-1 / T).im ≤ 0 := by
@@ -260,9 +261,9 @@ theorem norm_jacobiTheta₂_sub_one_le {z τ : ℂ} (hz : z.im = 0) :
 /-- The theta function tends to `1` as `im τ → ∞`. -/
 theorem tendsto_jacobiTheta_comap_im_atTop :
     Tendsto jacobiTheta (comap im atTop) (𝓝 1) := by
-  have h : Tendsto (fun τ : ℂ ↦ rexp (-π * τ.im)) (comap im atTop) (𝓝 0) :=
-    Real.tendsto_exp_atBot.comp (tendsto_comap.const_mul_atTop_of_neg (neg_neg_of_pos Real.pi_pos))
-  simpa using (isBigO_at_im_infty_jacobiTheta_sub_one.trans_tendsto h).add_const 1
+  have hθ : jacobiTheta = jacobiTheta₂ 0 := funext jacobiTheta_eq_jacobiTheta₂
+  rw [hθ]
+  exact tendsto_jacobiTheta₂_comap_im_atTop 0
 
 /-- `z ↦ jacobiTheta (2 * z)` is holomorphic on the upper half-plane. -/
 theorem mdifferentiable_jacobiTheta_two_mul :
