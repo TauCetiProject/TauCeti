@@ -52,13 +52,14 @@ the fast variables first, is the block operator `(A B; C D)`
 (`ContinuousLinearMap.coprod_prod_coprod_eq_prod_comp_comp_prodComm`, in
 `TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement` and, for the Fredholm
 property and the index, `TauCeti.Analysis.Fredholm.SchurComplement`). So when the splitting is
-a continuous linear equivalence, `S'` is invertible, surjective, Fredholm, or of a given index
-exactly when the derivative `D - C A⁻¹ B` of the reduced section is
+a continuous linear equivalence, `S'` is invertible, surjective, or Fredholm exactly when the
+derivative `D - C A⁻¹ B` of the reduced section is
 (`ContinuousLinearMap.isInvertible_iff_isInvertible_schurComplement`,
 `ContinuousLinearMap.surjective_iff_surjective_schurComplement`,
-`ContinuousLinearMap.isFredholm_iff_isFredholm_schurComplement`,
-`ContinuousLinearMap.index_eq_index_schurComplement`), and injective exactly when it is as soon
-as the splitting is injective (`ContinuousLinearMap.injective_iff_injective_schurComplement`).
+`ContinuousLinearMap.isFredholm_iff_isFredholm_schurComplement`), and, when the Schur complement
+is Fredholm, the two have the same index (`ContinuousLinearMap.index_eq_index_schurComplement`).
+`S'` is injective exactly when the Schur complement is as soon as the splitting is injective
+(`ContinuousLinearMap.injective_iff_injective_schurComplement`).
 In particular a zero `(p₀, x(p₀))` of `S` at which `DS` is invertible is a nondegenerate zero of
 the reduced section, and conversely
 (`HasFDerivAt.isInvertible_iff_isInvertible_fderiv_of_eventually_apply_eq`).
