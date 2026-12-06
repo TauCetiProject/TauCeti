@@ -102,15 +102,6 @@ theorem IsFiberGauge.comp_pullbackLift (hρ : IsFiberGauge ρ) (f : B' → B) :
 
 variable [TopologicalSpace B] [∀ b, TopologicalSpace (E b)]
 
-/-- The map of Thom pairs of the pullback is the map of Thom pairs of the bundle map `f♯`, which
-is the identity on every fibre. -/
-private theorem thomPairMapOfFiberwise_refl (f : C(B', B)) :
-    thomPairMapOfFiberwise (F' := F) (E' := (⇑f) *ᵖ E) (g := f)
-        (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) (Pullback.continuous_lift F E f) =
-      pullbackThomPairMap F E f :=
-  TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦
-    (thomPairMapOfFiberwise_fst_apply _ v).trans (pullbackThomPairMap_fst_apply F E f v).symm)
-
 /-- The map of disc-sphere pairs of a pulled-back gauge is compatible with the inclusions into
 the Thom pairs and the map of Thom pairs of the pullback. -/
 @[reassoc]
@@ -118,7 +109,7 @@ theorem pullbackGaugeDiscSpherePairMap_comp_gaugeDiscSpherePairMap (hρ : IsFibe
     (f : C(B', B)) :
     pullbackGaugeDiscSpherePairMap ρ f ≫ gaugeDiscSpherePairMap hρ =
       gaugeDiscSpherePairMap (hρ.comp_pullbackLift f) ≫ pullbackThomPairMap F E f := by
-  rw [← thomPairMapOfFiberwise_refl]
+  rw [← thomPairMapOfFiberwise_refl_eq_pullbackThomPairMap]
   exact gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap _ _ hρ
     (hρ.comp_pullbackLift f)
 
