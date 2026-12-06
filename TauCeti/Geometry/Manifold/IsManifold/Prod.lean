@@ -24,7 +24,8 @@ are the same for the two models, and so are local diffeomorphisms into `M`.
 
 For a product `M × N` of manifolds modelled on `E` and `E'`, these are the product charts
 (`TauCeti.chartedSpaceProd`), which are `C^n`-compatible when the charts of the factors are
-(`TauCeti.isManifold_chartedSpaceProd`).
+(`TauCeti.isManifold_chartedSpaceProd`). For the total space of a fibre bundle, they are the charts
+`TauCeti.chartedSpaceTotalSpaceProd` of `TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd`.
 
 `TauCeti.chartedSpaceOfModelProd` and `TauCeti.chartedSpaceProd` are not global instances: the
 first would let instance search loop between `E × E'` and `ModelProd E E'`, and on a product of

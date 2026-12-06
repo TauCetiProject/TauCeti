@@ -14,9 +14,10 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 Let `p : N → M` be a `C^m` map. Vector fields `V` on `N` and `V'` on `M` are `p`-related when
 `dp_z (V z) = V' (p z)` for every `z`. If `p` is a local diffeomorphism at `z`, then near `p z` the
 field `V'` is the image of `V` under the tangent map of `p`, read through a local inverse `σ` of
-`p`: `V' y = dp_{σ y} (V (σ y))`. So `V'` is `C^n` at `p z` when `V` is `C^n` at `z` and
-`n + 1 ≤ m` (`IsLocalDiffeomorphAt.contMDiffAt_of_related`), and `V'` is `C^n` when `V` is `C^n`
-and `p` is a surjective local diffeomorphism (`IsLocalDiffeomorph.contMDiff_of_related`). This is
+`p`: `V' y = dp_{σ y} (V (σ y))`. So `V'` is `C^n` at `p z` when `V` is `C^n` at `z`, the
+fields are `p`-related near `z` and `n + 1 ≤ m` (`IsLocalDiffeomorphAt.contMDiffAt_of_related`),
+and `V'` is `C^n` when `V` is `C^n` and `p` is a surjective local diffeomorphism
+(`IsLocalDiffeomorph.contMDiff_of_related`). This is
 how a vector field defined on a quotient, such as the negative gradient of a function for a metric
 which descends along a covering map, is seen to be smooth from a smooth field upstairs.
 
@@ -43,20 +44,24 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {m n : ℕ∞ω} {p : N → M} {V : Π z : N, TangentSpace J z} {V' : Π y : M, TangentSpace I y}
 
 /-- **Related vector fields are smooth.** Let `p` be a `C^m` local diffeomorphism at `z` and `V'` a
-vector field `p`-related to a vector field `V` which is `C^n` at `z`, `dp_z (V z) = V' (p z)`, with
-`n + 1 ≤ m`. Then `V'` is `C^n` at `p z`: near `p z` it is the tangent map of `p` applied to
-`V ∘ σ`, for a local inverse `σ` of `p`. -/
+vector field `p`-related near `z` to a vector field `V` which is `C^n` at `z`,
+`dp_w (V w) = V' (p w)` for `w` near `z`, with `n + 1 ≤ m`. Then `V'` is `C^n` at `p z`: near
+`p z` it is the tangent map of `p` applied to `V ∘ σ`, for a local inverse `σ` of `p`. -/
 theorem IsLocalDiffeomorphAt.contMDiffAt_of_related {z : N} (hp : IsLocalDiffeomorphAt J I m p z)
     (hmn : n + 1 ≤ m) (hV : ContMDiffAt J J.tangent n (fun z ↦ (⟨z, V z⟩ : TangentBundle J N)) z)
-    (hVV' : ∀ z, mfderiv J I p z (V z) = V' (p z)) :
+    (hVV' : ∀ᶠ w in 𝓝 z, mfderiv J I p w (V w) = V' (p w)) :
     ContMDiffAt I I.tangent n (fun y ↦ (⟨y, V' y⟩ : TangentBundle I M)) (p z) := by
   set σ := hp.localInverse
   have hσz : σ (p z) = z := hp.localInverse_left_inv hp.localInverse_mem_target
+  have hσ : Tendsto σ (𝓝 (p z)) (𝓝 z) := by
+    have := hp.contMDiffAt_localInverse.continuousAt
+    rwa [ContinuousAt, hσz] at this
   -- Near `p z` the section `V'` is the tangent map of `p` applied to `V ∘ σ`.
   have heq : (fun y ↦ (⟨y, V' y⟩ : TangentBundle I M)) =ᶠ[𝓝 (p z)]
       tangentMap J I p ∘ (fun z' ↦ (⟨z', V z'⟩ : TangentBundle J N)) ∘ σ := by
-    filter_upwards [σ.open_source.mem_nhds hp.localInverse_mem_source] with y hy
-    simp only [comp_apply, tangentMap, hVV']
+    filter_upwards [σ.open_source.mem_nhds hp.localInverse_mem_source, hσ.eventually hVV']
+      with y hy hy'
+    simp only [comp_apply, tangentMap, hy']
     exact (congrArg (fun y ↦ (⟨y, V' y⟩ : TangentBundle I M))
       (hp.localInverse_right_inv hy)).symm
   refine ContMDiffAt.congr_of_eventuallyEq ?_ heq
@@ -75,4 +80,4 @@ theorem IsLocalDiffeomorph.contMDiff_of_related (hp : IsLocalDiffeomorph J I m p
     (hVV' : ∀ z, mfderiv J I p z (V z) = V' (p z)) :
     ContMDiff I I.tangent n fun y ↦ (⟨y, V' y⟩ : TangentBundle I M) := fun y ↦ by
   obtain ⟨z, rfl⟩ := hsurj y
-  exact (hp z).contMDiffAt_of_related hmn (hV z) hVV'
+  exact (hp z).contMDiffAt_of_related hmn (hV z) (.of_forall hVV')
