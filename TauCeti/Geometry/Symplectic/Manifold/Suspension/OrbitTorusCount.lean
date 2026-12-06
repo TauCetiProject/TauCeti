@@ -304,7 +304,7 @@ theorem configurationCountSeries_range_orbitTorus_eq_eulerProduct (hE : Module.f
               (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
             then -1 else 1)) := by
   choose P hdet hPadd hPsub _ using
-    fun i ↦ exists_matrix_fixedPointDerivative hE hσn hσ (hxd i)
+    fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσn φ.contMDiff hσ (hxd i)
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
     rw [hPsub i]
     exact (hφ (d i)).det_id_sub_fixedPointDerivative_iterate_ne_zero (hd i) le_rfl (hxd i)
@@ -340,7 +340,7 @@ theorem orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus
       mapRingHom (Int.castRingHom K) (AddMonoidHom.id _) ⟨1, one_pos, by simp⟩
         (configurationCountSeries Disjoint (embeddedCurveClass J) w hpos hfin) := by
   choose P hdet hPadd hPsub hPpow using
-    fun i ↦ exists_matrix_fixedPointDerivative hE hσn hσ (hxd i)
+    fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσn φ.contMDiff hσ (hxd i)
   have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 := by
     rw [hPpow]
     exact (hφ (d i * k)).det_id_sub_fixedPointDerivative_iterate_ne_zero
