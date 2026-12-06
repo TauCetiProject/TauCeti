@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -127,19 +128,6 @@ private theorem isLeast_rankOne {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) (hAm :
         rw [← NNReal.rpow_add ha.ne', sub_add_cancel, NNReal.rpow_one]
     _ ≤ C * a ^ (1 / p.toReal) := hN
 
-/-- Two distinct exponents `x₀ ≠ x₁` fit `K a ^ xᵢ` to any two positive constants. -/
-private theorem exists_mul_rpow_eq {x₀ x₁ : ℝ} (hx : x₀ ≠ x₁) {M₀ M₁ : ℝ≥0} (h₀ : M₀ ≠ 0)
-    (h₁ : M₁ ≠ 0) : ∃ a K : ℝ≥0, 0 < a ∧ K * a ^ x₀ = M₀ ∧ K * a ^ x₁ = M₁ := by
-  set a := (M₀ / M₁) ^ (x₀ - x₁)⁻¹
-  have ha : 0 < a := by positivity
-  refine ⟨a, M₀ * a ^ (-x₀), ha, ?_, ?_⟩
-  · rw [mul_assoc, ← NNReal.rpow_add ha.ne', neg_add_cancel, NNReal.rpow_zero, mul_one]
-  · have hx' : (x₀ - x₁)⁻¹ * (-x₀ + x₁) = -1 := by
-      field_simp [sub_ne_zero.2 hx]
-      ring
-    rw [mul_assoc, ← NNReal.rpow_add ha.ne', ← NNReal.rpow_mul, hx', NNReal.rpow_neg_one, inv_div,
-      mul_div_cancel₀ _ h₀]
-
 /-- For two distinct pairs of exponents, `K a ^ (1 - 1 / pᵢ) b ^ (1 / qᵢ)` fits any two positive
 constants `Mᵢ`: `a` moves if `p₀ ≠ p₁`, and `b` otherwise. -/
 private theorem exists_mul_rpow_mul_rpow_eq {p₀ p₁ q₀ q₁ : ℝ≥0∞} (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
@@ -151,11 +139,11 @@ private theorem exists_mul_rpow_mul_rpow_eq {p₀ p₁ q₀ q₁ : ℝ≥0∞} (
   by_cases hp : p₀ = p₁
   · have hy : 1 / q₀.toReal ≠ 1 / q₁.toReal := fun h =>
       hpq.resolve_left (not_not.2 hp) ((ENNReal.one_div_toReal_inj hq₀ hq₁).1 h)
-    obtain ⟨b, K, hb, h₀, h₁⟩ := exists_mul_rpow_eq hy hM₀ hM₁
+    obtain ⟨b, K, hb, h₀, h₁⟩ := NNReal.exists_mul_rpow_eq hy hM₀ hM₁
     exact ⟨1, b, K, one_pos, hb, by simpa using h₀, by simpa [hp] using h₁⟩
   · have hx : 1 - 1 / p₀.toReal ≠ 1 - 1 / p₁.toReal := fun h =>
       hp ((ENNReal.one_div_toReal_inj hp₀ hp₁).1 (sub_right_injective h))
-    obtain ⟨a, K, ha, h₀, h₁⟩ := exists_mul_rpow_eq hx hM₀ hM₁
+    obtain ⟨a, K, ha, h₀, h₁⟩ := NNReal.exists_mul_rpow_eq hx hM₀ hM₁
     exact ⟨a, 1, K, ha, one_pos, by simpa using h₀, by simpa using h₁⟩
 
 /-- Along the interpolation segment, `K a ^ (1 - 1 / p) b ^ (1 / q)` is the geometric mean of its
