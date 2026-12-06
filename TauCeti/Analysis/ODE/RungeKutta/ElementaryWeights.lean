@@ -36,7 +36,8 @@ when the children of a vertex are reordered; so they descend to Butcher trees.
   `TauCeti.OrderedTree.weight_node_zero`: `Φ_j(•) = 1` and `Φ(•) = ∑_j b_j`.
 * `TauCeti.OrderedTree.Swap.stageWeight_eq`, `TauCeti.OrderedTree.Swap.weight_eq`: reordering the
   children of a vertex does not change the weights.
-* `TauCeti.ButcherTree.weight_mk`: the elementary weight and the stage weights of the
+* `TauCeti.ButcherTree.weight_mk_eq`, `TauCeti.ButcherTree.stageWeight_out_mk`,
+  `TauCeti.ButcherTree.weight_mk`: the elementary weight and the stage weights of the
   representative of `mk τ` are those of `τ`.
 
 ## References
@@ -122,13 +123,24 @@ theorem weight_def {s : ℕ} (T : ButcherTableau s) (t : ButcherTree) :
     t.weight T = t.out.weight T :=
   (rfl)
 
+/-- The elementary weight of the class `mk τ` is the elementary weight of `τ`. -/
+@[simp]
+theorem weight_mk_eq {s : ℕ} (T : ButcherTableau s) (τ : OrderedTree) :
+    (ButcherTree.mk τ).weight T = τ.weight T :=
+  apply_out_mk_of_swap _ (fun _ _ ↦ Swap.weight_eq) τ
+
+/-- The stage weights of the representative of `mk τ` are those of `τ`. -/
+@[simp]
+theorem stageWeight_out_mk {s : ℕ} (T : ButcherTableau s) (τ : OrderedTree) :
+    (ButcherTree.mk τ).out.stageWeight T = τ.stageWeight T :=
+  apply_out_mk_of_swap _ (fun _ _ ↦ Swap.stageWeight_eq) τ
+
 /-- The elementary weight and the stage weights do not depend on the representative: those of
 the representative of `mk τ` are those of `τ`. -/
 theorem weight_mk {s : ℕ} (T : ButcherTableau s) (τ : OrderedTree) :
     (ButcherTree.mk τ).weight T = τ.weight T ∧
       (ButcherTree.mk τ).out.stageWeight T = τ.stageWeight T :=
-  ⟨apply_out_mk_of_swap _ (fun _ _ ↦ Swap.weight_eq) τ,
-    apply_out_mk_of_swap _ (fun _ _ ↦ Swap.stageWeight_eq) τ⟩
+  ⟨weight_mk_eq T τ, stageWeight_out_mk T τ⟩
 
 end ButcherTree
 
