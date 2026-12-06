@@ -39,6 +39,14 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   `cos (y π) ‖z‖ ^ y` on the whole plane, for `|y| ≤ 1`.
 * `TauCeti.mul_exp_mul_I_cpow_of_arg_eq`: `(z e^{iφ})^s = e^{iφs} z^s` when the principal phase
   of `z e^{iφ}` is `arg z + φ`.
+* `TauCeti.abs_arg_add_ofReal_le`: a closed symmetric sector is stable under translation by a
+  nonnegative real number.
+* `TauCeti.norm_mul_sin_le_norm_add_ofReal`: on the sector `|arg z| ≤ π - δ`, the translates
+  `z + s` with `s ≥ 0` have modulus at least `‖z‖ sin δ`.
+
+The statement of `TauCeti.norm_mul_sin_le_norm_add_ofReal` is adapted from B. Braams, `lean-DLMF`,
+<https://github.com/bjbraams/lean-DLMF>, file `DLMF/Struve/Asymptotics/LargeOrder.lean`
+(`norm_mul_sin_le_norm_add_ofReal`), with a new proof through the cosine form of the sector.
 -/
 
 public section
@@ -187,6 +195,42 @@ theorem mul_exp_mul_I_cpow_of_arg_eq {z : ℂ} {φ : ℝ} (h : arg (z * exp (φ 
   rw [cpow_def_of_ne_zero hzφ, cpow_def_of_ne_zero hz, hlog, ← exp_add]
   congr 1
   ring
+
+/-- A closed symmetric sector `|arg z| ≤ a` around the positive real axis is stable under
+translation to the right: `|arg (z + s)| ≤ a` for `s ≥ 0`. -/
+theorem abs_arg_add_ofReal_le {z : ℂ} {a : ℝ} (hz : |z.arg| ≤ a) {s : ℝ} (hs : 0 ≤ s) :
+    |(z + s).arg| ≤ a := by
+  rcases le_or_gt Real.pi a with ha | ha
+  · exact (abs_arg_le_pi _).trans ha
+  have hmem : a ∈ Icc (0 : ℝ) Real.pi := ⟨(abs_nonneg _).trans hz, ha.le⟩
+  have h := (arg_mem_Icc_iff_norm_mul_cos_le_re hmem).mp (abs_le.mp hz)
+  refine abs_le.mpr ((arg_mem_Icc_iff_norm_mul_cos_le_re hmem).mpr ?_)
+  rw [add_re, ofReal_re]
+  -- compare `‖z + s‖` with `‖z‖ ± s`, according to the sign of `cos a`
+  rcases le_total 0 (Real.cos a) with hc | hc
+  · have h' := norm_add_le z (s : ℂ)
+    rw [Complex.norm_real, Real.norm_of_nonneg hs] at h'
+    nlinarith [mul_le_mul_of_nonneg_right h' hc, Real.cos_le_one a]
+  · have h' := norm_add_le (z + s) (-(s : ℂ))
+    rw [add_neg_cancel_right, norm_neg, Complex.norm_real, Real.norm_of_nonneg hs] at h'
+    nlinarith [mul_le_mul_of_nonpos_right h' hc, Real.neg_one_le_cos a]
+
+/-- On the closed sector `|arg z| ≤ π - δ` with `δ ≥ 0`, translating to the right does not bring
+`z` closer to the origin than `‖z‖ sin δ`: `‖z‖ * sin δ ≤ ‖z + s‖` for `s ≥ 0`. -/
+theorem norm_mul_sin_le_norm_add_ofReal {z : ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
+    (hz : |z.arg| ≤ Real.pi - δ) {s : ℝ} (hs : 0 ≤ s) :
+    ‖z‖ * Real.sin δ ≤ ‖z + s‖ := by
+  have hmem : Real.pi - δ ∈ Icc (0 : ℝ) Real.pi := ⟨(abs_nonneg _).trans hz, by linarith⟩
+  have h := (arg_mem_Icc_iff_norm_mul_cos_le_re hmem).mp (abs_le.mp hz)
+  rw [Real.cos_pi_sub] at h
+  have hsq : ‖z + s‖ ^ 2 = ‖z‖ ^ 2 + 2 * s * z.re + s ^ 2 := by
+    rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, add_re, add_im, ofReal_re,
+      ofReal_im, add_zero]
+    ring
+  -- `‖z + s‖² ≥ (s - ‖z‖ cos δ)² + ‖z‖² sin² δ`
+  have key : (‖z‖ * Real.sin δ) ^ 2 ≤ ‖z + s‖ ^ 2 := by
+    nlinarith [sq_nonneg (s - ‖z‖ * Real.cos δ), Real.sin_sq_add_cos_sq δ]
+  exact (abs_le_of_sq_le_sq' key (norm_nonneg _)).2
 
 end TauCeti
 
