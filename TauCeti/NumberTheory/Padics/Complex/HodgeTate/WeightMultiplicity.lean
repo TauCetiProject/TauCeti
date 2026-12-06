@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.RestrictScalars
+public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Basis
@@ -32,10 +33,10 @@ so `Module.finrank L W{u} = #{i | k i = u}`.
 
 When `W` models the base change `ℂ_p ⊗_{R, γ} T` of an `R`-linear representation `ρ` of
 `Gal(PadicAlgCl p / L)` via an equivariant `γ`-semilinear map `ιT : T →ₛₗ[γ] W` whose dual
-pullback `(W →ₗ[ℂ_p] ℂ_p) ≃ₗ[ℂ_p] (T →ₛₗ[γ] ℂ_p)` is an equivalence, pulling back the dual basis
-of `e` produces a `ℂ_p`-basis `PadicComplex.hodgeTateDualBasis` of `T →ₛₗ[γ] ℂ_p` consisting of
-Hodge–Tate maps of weights `k i`. Consequently the multiset of Hodge–Tate jumps is
-`Finset.univ.val.map k` (`PadicComplex.hasHodgeTateJumps_of_hodgeTateBasis`), and
+pullback `LinearMap.lcompₛₗ ℂ_p ℂ_p (RingHom.id ℂ_p) ιT` is bijective, pulling back `e.dualBasis`
+produces a `ℂ_p`-basis of `T →ₛₗ[γ] ℂ_p` consisting of Hodge–Tate maps of weights `k i`.
+Consequently the multiset of Hodge–Tate jumps is `Finset.univ.val.map k`
+(`PadicComplex.hasHodgeTateJumps_of_hodgeTateBasis`), and
 `hodgeTateJump j_L ρ γ u = Module.finrank L W{u}`
 (`PadicComplex.hodgeTateJump_eq_finrank_hodgeTateTwistInvariants`).
 
@@ -43,19 +44,12 @@ Hodge–Tate maps of weights `k i`. Consequently the multiset of Hodge–Tate ju
 
 * `PadicComplex.hodgeTateTwistInvariants`: the `L`-subspace `W{u} = W(u)^{G_L}` of a
   `ℂ_p`-semilinear `Gal(PadicAlgCl p / L)`-space `W`.
-* `PadicComplex.hodgeTateTwistInvariantsFromPi`: the `L`-linear map
-  `({i // k i = u} → L) →ₗ[L] hodgeTateTwistInvariants L act hsmul u` sending coordinates to their
-  `L`-linear combination in the basis `e`.
 * `PadicComplex.hodgeTateTwistInvariantsEquivPi`: for a finite `ℂ_p`-basis `e` of twisted
   eigenvectors of weights `-k i`, the `L`-linear equivalence
   `hodgeTateTwistInvariants L act hsmul u ≃ₗ[L] ({i // k i = u} → L)`.
-* `PadicComplex.hodgeTateDualBasis`: the `ℂ_p`-basis of `T →ₛₗ[γ] ℂ_p` obtained by pulling back
-  `e.dualBasis` along an equivariant `γ`-semilinear map `ιT : T →ₛₗ[γ] W`.
 
 ## Main results
 
-* `PadicComplex.algEquiv_smul_coe_intermediateField`: `g ∈ Gal(PadicAlgCl p / L)` fixes every
-  element of `L` inside `ℂ_p`.
 * `PadicComplex.repr_act`: for a Hodge–Tate basis `e`,
   `e.repr (act g w) i = χ(g) ^ (-k i) * g • e.repr w i`.
 * `PadicComplex.mem_hodgeTateTwistInvariants`: membership characterization for
@@ -67,18 +61,15 @@ Hodge–Tate maps of weights `k i`. Consequently the multiset of Hodge–Tate ju
   in `L`.
 * `PadicComplex.sum_smul_mem_hodgeTateTwistInvariants`: any `L`-linear combination of basis vectors
   of weight `-u` lies in `hodgeTateTwistInvariants`.
-* `PadicComplex.hodgeTateTwistInvariantsFromPi_apply`,
-  `PadicComplex.repr_hodgeTateTwistInvariantsFromPi`,
-  `PadicComplex.hodgeTateTwistInvariantsFromPi_bijective`: evaluation, coordinate extraction, and
-  bijectivity of `hodgeTateTwistInvariantsFromPi`.
 * `PadicComplex.hodgeTateTwistInvariantsEquivPi_symm_apply`,
   `PadicComplex.hodgeTateTwistInvariantsEquivPi_apply`: inverse and forward coordinate formulas for
   `hodgeTateTwistInvariantsEquivPi`.
 * `PadicComplex.finrank_hodgeTateTwistInvariants_eq_card`:
   `Module.finrank L (hodgeTateTwistInvariants L act hsmul u) = (Finset.univ.filter (k · = u)).card`.
-* `PadicComplex.coord_comp_mem_hodgeTateMaps`, `PadicComplex.hodgeTateDualBasis_mem`: pulling back
-  `e.coord i` (or `hodgeTateDualBasis ... i`) along an equivariant `γ`-semilinear map
-  `ιT : T →ₛₗ[γ] W` produces a weight-`k i` Hodge–Tate map.
+* `PadicComplex.coord_comp_mem_hodgeTateMaps`,
+  `PadicComplex.dualBasis_map_lcompₛₗ_mem_hodgeTateMaps`: pulling back `e.coord i` (or
+  `e.dualBasis i`) along an equivariant `γ`-semilinear map `ιT : T →ₛₗ[γ] W` produces a
+  weight-`k i` Hodge–Tate map.
 * `PadicComplex.hasHodgeTateJumps_of_hodgeTateBasis`: the multiset of Hodge–Tate jumps is
   `Finset.univ.val.map k`.
 * `PadicComplex.hodgeTateJump_eq_finrank_hodgeTateTwistInvariants`: equality
@@ -99,19 +90,22 @@ namespace PadicComplex
 
 variable {p : ℕ} [Fact p.Prime] (L : IntermediateField ℚ_[p] (PadicAlgCl p))
 
-/-- Every `g : Gal(PadicAlgCl p / L)` fixes the image of `a : L` inside `ℂ_p`. -/
-theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (PadicAlgCl p)}
-    (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (a : L) :
-    g • ((a : PadicAlgCl p) : ℂ_[p]) = ((a : PadicAlgCl p) : ℂ_[p]) := by
-  rw [UniformSpace.Completion.algEquiv_smul_coe]
-  exact congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
-
 section SemilinearBasis
 
 variable {W : Type*} [AddCommGroup W] [Module ℂ_[p] W]
   (act : (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) → W →+ W)
   (hsmul : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (c : ℂ_[p]) (w : W),
     act g (c • w) = (g • c) • act g w)
+
+private theorem repr_sum_smul {ι : Type*} [DecidableEq ι] (e : Basis ι ℂ_[p] W)
+    (s : Finset ι) (c : ι → ℂ_[p]) (i : ι) :
+    e.repr (∑ j ∈ s, c j • e j) i = if i ∈ s then c i else 0 := by
+  simp [Finsupp.single_apply, Finset.sum_ite_eq']
+
+include hsmul in
+private theorem act_smul_intermediateField (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (a : L) (w : W) :
+    act g (((a : PadicAlgCl p) : ℂ_[p]) • w) = ((a : PadicAlgCl p) : ℂ_[p]) • act g w := by
+  rw [hsmul, algEquiv_smul_coe_intermediateField]
 
 include hsmul in
 /-- For a `ℂ_p`-basis `e` of twisted eigenvectors `act g (e j) = χ(g) ^ (-k j) · e j`, the
@@ -127,12 +121,10 @@ theorem repr_act {ι : Type*} (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
     conv_lhs => rw [← e.linearCombination_repr w, Finsupp.linearCombination_apply, Finsupp.sum]
     simp only [map_sum, hsmul, he, smul_smul]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]
-  have hcoord := congrArg (fun v : W ↦ e.coord i v) hact
-  simp only [map_sum, LinearMap.map_smul, Basis.coord_apply, Basis.repr_self,
-    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq'] at hcoord
-  split_ifs at hcoord with hi
-  · exact hcoord
-  · simp [hcoord, Finsupp.notMem_support_iff.mp hi]
+  rw [hact, repr_sum_smul]
+  split_ifs with hi
+  · rfl
+  · simp [Finsupp.notMem_support_iff.mp hi]
 
 section TwistInvariants
 
@@ -151,8 +143,8 @@ noncomputable def hodgeTateTwistInvariants (u : ℤ) :
     simp only [map_add, smul_add, hw g, hw' g]
   smul_mem' c w hw g := by
     rw [RestrictScalars.addEquiv_map_smul, IntermediateField.algebraMap_apply,
-      ← algebraMap_smul (R := PadicAlgCl p) ℂ_[p] (c : PadicAlgCl p), ← coe_eq, hsmul,
-      algEquiv_smul_coe_intermediateField, smul_comm (twist u g.toRingEquiv), hw g]
+      ← algebraMap_smul (R := PadicAlgCl p) ℂ_[p] (c : PadicAlgCl p), ← coe_eq,
+      act_smul_intermediateField L act hsmul, smul_comm (twist u g.toRingEquiv), hw g]
 
 variable {L act hsmul} in
 /-- Characterization of membership in `hodgeTateTwistInvariants`. -/
@@ -223,13 +215,13 @@ theorem sum_smul_mem_hodgeTateTwistInvariants {ι : Type*} [Fintype ι] (e : Bas
   intro g
   rw [AddEquiv.apply_symm_apply, map_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hsmul, he, algEquiv_smul_coe_intermediateField, smul_smul, smul_smul, mul_right_comm,
-    i.property, ← twist_add, add_neg_cancel, twist_zero, one_mul]
+  rw [act_smul_intermediateField L act hsmul, he, smul_comm (twist u g.toRingEquiv),
+    smul_smul (twist u g.toRingEquiv), ← twist_add, i.property, add_neg_cancel, twist_zero,
+    one_smul]
 
-/-- The `L`-linear map sending a tuple `c : {i // k i = u} → L` to the corresponding `L`-linear
-combination of basis vectors of weight `-u` in `hodgeTateTwistInvariants L act hsmul u`. -/
-noncomputable def hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι] (e : Basis ι ℂ_[p] W)
-    {k : ι → ℤ} (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
+private noncomputable def hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι]
+    (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
+    (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
       act g (e i) = twist (-k i) g.toRingEquiv • e i) (u : ℤ) :
     ({i : ι // k i = u} → L) →ₗ[L] hodgeTateTwistInvariants L act hsmul u where
   toFun c := ⟨_, sum_smul_mem_hodgeTateTwistInvariants L act hsmul e he c⟩
@@ -242,10 +234,9 @@ noncomputable def hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι] (e : 
       ← algebraMap_smul (R := PadicAlgCl p) ℂ_[p] (a : PadicAlgCl p), ← coe_eq,
       UniformSpace.Completion.coe_mul, Finset.smul_sum, smul_smul]
 
-/-- Evaluation formula for `hodgeTateTwistInvariantsFromPi`. -/
-@[simp]
-theorem hodgeTateTwistInvariantsFromPi_apply {ι : Type*} [Fintype ι] (e : Basis ι ℂ_[p] W)
-    {k : ι → ℤ} (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
+private theorem hodgeTateTwistInvariantsFromPi_apply {ι : Type*} [Fintype ι]
+    (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
+    (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
       act g (e i) = twist (-k i) g.toRingEquiv • e i) (u : ℤ)
     (c : {i : ι // k i = u} → L) :
     RestrictScalars.addEquiv L (PadicAlgCl p) W
@@ -253,29 +244,26 @@ theorem hodgeTateTwistInvariantsFromPi_apply {ι : Type*} [Fintype ι] (e : Basi
       ∑ i : {i : ι // k i = u}, (((c i : L) : PadicAlgCl p) : ℂ_[p]) • e i.val :=
   AddEquiv.apply_symm_apply _ _
 
-/-- Coordinate extraction for `hodgeTateTwistInvariantsFromPi`: the `i`-th `e`-coordinate of
-`hodgeTateTwistInvariantsFromPi L act hsmul e he u c` is `c i`. -/
-theorem repr_hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι] (e : Basis ι ℂ_[p] W)
-    {k : ι → ℤ} (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
+private theorem repr_hodgeTateTwistInvariantsFromPi {ι : Type*} [Fintype ι]
+    (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
+    (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
       act g (e i) = twist (-k i) g.toRingEquiv • e i) (u : ℤ)
     (c : {i : ι // k i = u} → L) (i : {i : ι // k i = u}) :
     e.repr (RestrictScalars.addEquiv L (PadicAlgCl p) W
         (hodgeTateTwistInvariantsFromPi L act hsmul e he u c).val) i.val =
       (((c i : L) : PadicAlgCl p) : ℂ_[p]) := by
   classical
-  have hEq : e.coord i.val (RestrictScalars.addEquiv L (PadicAlgCl p) W
-      (hodgeTateTwistInvariantsFromPi L act hsmul e he u c).val) =
-      (((c i : L) : PadicAlgCl p) : ℂ_[p]) := by
-    rw [hodgeTateTwistInvariantsFromPi_apply]
-    simp only [map_sum, LinearMap.map_smul, Basis.coord_apply, Basis.repr_self,
-      Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-    rw [Finset.sum_eq_single i (fun j _ hji ↦ by simp [Subtype.val_injective.ne hji])
-      (fun hi ↦ absurd (Finset.mem_univ i) hi)]
-    simp
-  simpa only [Basis.coord_apply] using hEq
+  let f : ι → ℂ_[p] := fun j ↦ if hj : k j = u then ((c ⟨j, hj⟩ : PadicAlgCl p) : ℂ_[p]) else 0
+  have hsum : ∑ x : {j : ι // k j = u}, (((c x : L) : PadicAlgCl p) : ℂ_[p]) • e x.val =
+      ∑ j ∈ Finset.univ.filter (fun j ↦ k j = u), f j • e j := by
+    rw [Finset.sum_subtype (Finset.univ.filter fun j ↦ k j = u) (p := fun j ↦ k j = u)
+      (fun _ ↦ by simp) (fun j ↦ f j • e j)]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp [f, j.property]
+  rw [hodgeTateTwistInvariantsFromPi_apply, hsum, repr_sum_smul]
+  simp [f, i.property]
 
-/-- For a finite extension `L / ℚ_p`, `hodgeTateTwistInvariantsFromPi` is bijective. -/
-theorem hodgeTateTwistInvariantsFromPi_bijective [FiniteDimensional ℚ_[p] L]
+private theorem hodgeTateTwistInvariantsFromPi_bijective [FiniteDimensional ℚ_[p] L]
     {ι : Type*} [Fintype ι] (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
     (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
       act g (e i) = twist (-k i) g.toRingEquiv • e i) (u : ℤ) :
@@ -337,13 +325,8 @@ theorem hodgeTateTwistInvariantsEquivPi_apply [FiniteDimensional ℚ_[p] L]
     ((hodgeTateTwistInvariantsEquivPi L act hsmul e he u w i : PadicAlgCl p) : ℂ_[p]) =
       e.repr (RestrictScalars.addEquiv L (PadicAlgCl p) W w.val) i.val := by
   rw [← repr_hodgeTateTwistInvariantsFromPi L act hsmul e he u
-      (hodgeTateTwistInvariantsEquivPi L act hsmul e he u w) i]
-  have hsymm : hodgeTateTwistInvariantsFromPi L act hsmul e he u
-      (hodgeTateTwistInvariantsEquivPi L act hsmul e he u w) = w := by
-    rw [← LinearEquiv.ofBijective_apply (f := hodgeTateTwistInvariantsFromPi L act hsmul e he u)
-      (hf := hodgeTateTwistInvariantsFromPi_bijective L act hsmul e he u)]
-    exact (hodgeTateTwistInvariantsEquivPi L act hsmul e he u).symm_apply_apply w
-  rw [hsymm]
+      (hodgeTateTwistInvariantsEquivPi L act hsmul e he u w) i,
+    hodgeTateTwistInvariantsEquivPi, LinearEquiv.apply_ofBijective_symm_apply]
 
 /-- The `L`-dimension of `hodgeTateTwistInvariants L act hsmul u` equals the number of basis
 elements of weight `-u`. -/
@@ -376,35 +359,30 @@ theorem coord_comp_mem_hodgeTateMaps {ι : Type*} (e : Basis ι ℂ_[p] W) {k : 
   refine mem_hodgeTateMaps.mpr fun x ↦ Eventually.of_forall fun g ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, Basis.coord_apply, Basis.coord_apply, ← hι g x,
     repr_act L act hsmul e he g (ιT x) i, AlgEquiv.restrictScalarsHom_apply,
-    UniformSpace.Completion.algEquiv_restrictScalars_smul (R := ℚ_[p])]
-  rfl
-
-/-- Given a finite `ℂ_p`-basis `e` of `W` and a `γ`-semilinear map `ιT : T →ₛₗ[γ] W` whose dual
-pullback `(W →ₗ[ℂ_p] ℂ_p) → (T →ₛₗ[γ] ℂ_p)` is bijective, pulling back `e.dualBasis` along `ιT`
-produces a `ℂ_p`-basis of `T →ₛₗ[γ] ℂ_p`. -/
-noncomputable def hodgeTateDualBasis {ι : Type*} [Fintype ι] [DecidableEq ι] (e : Basis ι ℂ_[p] W)
-    (ιT : T →ₛₗ[γ] W)
-    (hdual : Function.Bijective (fun φ : W →ₗ[ℂ_[p]] ℂ_[p] ↦ φ.comp ιT)) :
-    Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p]) :=
-  e.dualBasis.map <| LinearEquiv.ofBijective
-    { toFun := fun φ ↦ φ.comp ιT
-      map_add' := fun φ ψ ↦ LinearMap.add_comp ιT ψ φ
-      map_smul' := fun c φ ↦ LinearMap.smul_comp c φ ιT } hdual
+    UniformSpace.Completion.algEquiv_restrictScalars_smul (R := ℚ_[p]),
+    AlgEquiv.toRingEquiv_restrictScalars]
 
 include hsmul in
-/-- If `e` is a Hodge–Tate basis of weights `-k i` and `ιT : T →ₛₗ[γ] W` is equivariant, then
-each element `hodgeTateDualBasis e ιT hdual i` is a Hodge–Tate map of weight `k i`. -/
-theorem hodgeTateDualBasis_mem {ι : Type*} [Fintype ι] [DecidableEq ι] (e : Basis ι ℂ_[p] W)
-    {k : ι → ℤ} (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
+/-- If `e` is a Hodge–Tate basis of weights `-k i` and `ιT : T →ₛₗ[γ] W` is equivariant with
+bijective dual pullback `LinearMap.lcompₛₗ ℂ_p ℂ_p (RingHom.id ℂ_p) ιT`, then each pulled-back
+dual basis element is a Hodge–Tate map of weight `k i`. -/
+theorem dualBasis_map_lcompₛₗ_mem_hodgeTateMaps {ι : Type*} [Finite ι] [DecidableEq ι]
+    (e : Basis ι ℂ_[p] W) {k : ι → ℤ}
+    (he : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (i : ι),
       act g (e i) = twist (-k i) g.toRingEquiv • e i)
     (ιT : T →ₛₗ[γ] W) (hι : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (x : T),
       act g (ιT x) = ιT (ρ g x))
-    (hdual : Function.Bijective (fun φ : W →ₗ[ℂ_[p]] ℂ_[p] ↦ φ.comp ιT)) (i : ι) :
-    hodgeTateDualBasis e ιT hdual i ∈
+    (hdual : Function.Bijective (LinearMap.lcompₛₗ ℂ_[p] ℂ_[p] (RingHom.id ℂ_[p]) ιT))
+    (i : ι) :
+    e.dualBasis.map (LinearEquiv.ofBijective
+        (LinearMap.lcompₛₗ ℂ_[p] ℂ_[p] (RingHom.id ℂ_[p]) ιT) hdual) i ∈
       hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ (k i) := by
-  simpa only [hodgeTateDualBasis, Basis.map_apply, LinearEquiv.ofBijective_apply,
-    LinearMap.coe_mk, AddHom.coe_mk, congrFun e.coe_dualBasis i] using
-    coord_comp_mem_hodgeTateMaps L act hsmul e he ιT hι i
+  rw [Basis.map_apply, LinearEquiv.ofBijective_apply, congrFun e.coe_dualBasis i]
+  have hcomp : LinearMap.lcompₛₗ ℂ_[p] ℂ_[p] (RingHom.id ℂ_[p]) ιT (e.coord i) =
+      (e.coord i).comp ιT :=
+    LinearMap.ext fun x ↦ LinearMap.lcompₛₗ_apply ιT (e.coord i) x
+  rw [hcomp]
+  exact coord_comp_mem_hodgeTateMaps L act hsmul e he ιT hι i
 
 include hsmul in
 /-- **Multiset of Hodge–Tate jumps from a Hodge–Tate basis of `W`.** If `W` has a finite
@@ -417,11 +395,12 @@ theorem hasHodgeTateJumps_of_hodgeTateBasis [FiniteDimensional ℚ_[p] L]
       act g (e i) = twist (-k i) g.toRingEquiv • e i)
     (ιT : T →ₛₗ[γ] W) (hι : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (x : T),
       act g (ιT x) = ιT (ρ g x))
-    (hdual : Function.Bijective (fun φ : W →ₗ[ℂ_[p]] ℂ_[p] ↦ φ.comp ιT)) :
+    (hdual : Function.Bijective (LinearMap.lcompₛₗ ℂ_[p] ℂ_[p] (RingHom.id ℂ_[p]) ιT)) :
     HasHodgeTateJumps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ (Finset.univ.val.map k) := by
   classical
   exact hasHodgeTateJumps_of_basis L.range_restrictScalarsHom_mem_nhds_one
-    (hodgeTateDualBasis e ιT hdual) (hodgeTateDualBasis_mem L act hsmul e he ιT hι hdual)
+    (e.dualBasis.map (LinearEquiv.ofBijective _ hdual))
+    (dualBasis_map_lcompₛₗ_mem_hodgeTateMaps L act hsmul e he ιT hι hdual)
 
 variable [Module (PadicAlgCl p) W] [IsScalarTower (PadicAlgCl p) ℂ_[p] W]
 
@@ -435,13 +414,14 @@ theorem hodgeTateJump_eq_finrank_hodgeTateTwistInvariants [FiniteDimensional ℚ
       act g (e i) = twist (-k i) g.toRingEquiv • e i)
     (ιT : T →ₛₗ[γ] W) (hι : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (x : T),
       act g (ιT x) = ιT (ρ g x))
-    (hdual : Function.Bijective (fun φ : W →ₗ[ℂ_[p]] ℂ_[p] ↦ φ.comp ιT)) (u : ℤ) :
+    (hdual : Function.Bijective (LinearMap.lcompₛₗ ℂ_[p] ℂ_[p] (RingHom.id ℂ_[p]) ιT)) (u : ℤ) :
     hodgeTateJump (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u =
       Module.finrank L (hodgeTateTwistInvariants L act hsmul u) := by
   classical
   have := Fintype.ofFinite ι
   rw [hodgeTateJump_eq_card_of_basis L.range_restrictScalarsHom_mem_nhds_one
-      (hodgeTateDualBasis e ιT hdual) (hodgeTateDualBasis_mem L act hsmul e he ιT hι hdual) u,
+      (e.dualBasis.map (LinearEquiv.ofBijective _ hdual))
+      (dualBasis_map_lcompₛₗ_mem_hodgeTateMaps L act hsmul e he ιT hι hdual) u,
     finrank_hodgeTateTwistInvariants_eq_card L act hsmul e he u]
 
 end RepresentationComparison
