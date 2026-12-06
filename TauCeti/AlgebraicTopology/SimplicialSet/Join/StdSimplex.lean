@@ -193,7 +193,8 @@ private lemma monotone_vertex : Monotone (vertex e) := by
 
 private lemma vertex_precomp {d' : ℕ} (g : Δ[d'] ⟶ Δ[d]) (j : Fin (d' + 1)) :
     vertex (e.precomp g) j = vertex e (yonedaEquiv g j) := by
-  have hp : yonedaEquiv (e.precomp g).p j = _ := stdSimplex.yonedaEquiv_comp_apply g e.p j
+  have hp : yonedaEquiv (e.precomp g).p j = yonedaEquiv e.p (yonedaEquiv g j) := by
+    rw [JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply]
   have hv := stdSimplex.hom_app_obj₀Equiv_symm g j
   apply Fin.ext
   by_cases hj : yonedaEquiv e.p (yonedaEquiv g j) = 0
