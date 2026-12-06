@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.GlobalEstimate
 public import TauCeti.Analysis.PDE.Regularity.Boundary.LowerRange
-import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Data.ENNReal.Holder
 
 /-!
@@ -115,27 +113,15 @@ private theorem exists_eLpNorm_gradient_transpose_le_of_isReifenbergFlat {q : �
           eLpNorm (W1p.gradient (v : W1p volume Omega 2)) q (volume.restrict (Omega : Set E)) ≤
             C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
               eLpNorm g q (volume.restrict (Omega : Set E)) := by
-  -- The adjoint equation in the form `-∂ⱼ(aⁱʲ ∂ᵢv) = -div (-g)`.
-  have hneg {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-      {v : W1p0 volume Omega 2} {g : E → E}
-      (hv : ∀ w : W1p0 volume Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p volume Omega 2)
-        (w : W1p volume Omega 2) =
-          -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p volume Omega 2) x⟫_ℝ)
-      (w : W1p0 volume Omega 2) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p volume Omega 2)
-        (w : W1p volume Omega 2) =
-          ∫ x in Omega, ⟪(-g) x, W1p.gradient (w : W1p volume Omega 2) x⟫_ℝ := by
-    simp only [hv w, Pi.neg_apply, inner_neg_left, integral_neg]
   rcases hq.eq_or_lt with rfl | hq2
   · -- For `q = 2` this is the energy estimate `‖∇v‖_{L²} ≤ ‖g‖_{L²} / λ`.
     refine ⟨(ENNReal.ofReal lam)⁻¹.toNNReal, 1, one_pos,
-      fun {Omega a R₀} ha ham hfin _ _ _ v g hg2 _ hv => ⟨Lp.memLp _, ?_⟩⟩
-    have hE := ha.transpose.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule
-      (continuous_id.matrix_transpose.comp_aestronglyMeasurable ham) hfin v.property
-      (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 (hneg hv)) le_rfl hg2.neg
-    rw [ENNReal.toReal_ofNat, sub_self, ENNReal.rpow_zero, one_mul, eLpNorm_neg] at hE
+      fun {Omega a R₀} ha ham _ _ _ _ v g hg2 _ hv => ⟨Lp.memLp _, ?_⟩⟩
     rw [ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hlam).ne')]
-    exact hE.trans (by gcongr; exact le_mul_of_one_le_right' le_self_add)
-  · -- For `q > 2` this is the estimate of Byun and Wang for the coefficient `aᵀ`.
+    exact (ha.eLpNorm_gradient_two_le_of_forall_energyFormH1_transpose_eq ham hg2 hv).trans
+      (by gcongr; exact le_mul_of_one_le_right' le_self_add)
+  · -- For `q > 2` this is the estimate of Byun and Wang for the coefficient `aᵀ`, with the
+    -- adjoint equation in the form `-∂ⱼ(aⁱʲ ∂ᵢv) = -div (-g)`.
     obtain ⟨C, δ, hδ, hC⟩ :=
       exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat (n := n) hq2 hq_top
         (Lam := Lam) hlam
@@ -149,8 +135,9 @@ private theorem exists_eLpNorm_gradient_transpose_le_of_isReifenbergFlat {q : �
       refine ⟨Aᵀ, hA.transpose, ?_⟩
       simpa only [← matrixBilinearForm_sub, ← Matrix.transpose_sub,
         norm_matrixBilinearForm_transpose] using hAosc
-    simpa only [eLpNorm_neg] using hC ha.transpose
-      (continuous_id.matrix_transpose.comp_aestronglyMeasurable ham) hfin (hneg hv) hR₀ hflat
+    simpa only [eLpNorm_neg] using hC (u := v) ha.transpose
+      (continuous_id.matrix_transpose.comp_aestronglyMeasurable ham) hfin
+      (fun w => by simp only [hv w, Pi.neg_apply, inner_neg_left, integral_neg]) hR₀ hflat
       hosc' hgq.neg
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with
@@ -187,8 +174,7 @@ theorem exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two {p q : ℝ≥0�
       eLpNorm (W1p.gradient (u : W1p volume Omega p)) p (volume.restrict (Omega : Set E)) ≤
         C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
           eLpNorm F p (volume.restrict (Omega : Set E)) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
+  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, δ, hδ, hC⟩ :=
     exists_eLpNorm_gradient_transpose_le_of_isReifenbergFlat (n := n) hq hq_top (Lam := Lam) hlam
@@ -273,8 +259,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbe
       eLpNorm (W1p.gradient (u : W1p volume Omega p)) p (volume.restrict (Omega : Set E)) ≤
         C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
           eLpNorm F p (volume.restrict (Omega : Set E)) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
+  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, δ, hδ, hC⟩ :=
     exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two (n := n) (q := q) hp hp2
@@ -290,8 +275,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbe
     (fun z hz r hr hrR => hflat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem volume hδ₀
       hδ₁ hz hr hrR) hq hq_top a F (u : W1p volume Omega p)
   exact hC ha ham hb.measure_lt_top.ne (hiff.1 hu) hR₀ (hflat.mono (min_le_left _ _) le_rfl)
-    fun z ρ hρ hρR => (hosc z ρ hρ hρR).imp fun A hA =>
-      ⟨hA.1, hA.2.trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hlam.le)⟩
+    (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le (min_le_left _ _) hosc)
 
 /-- **Well-posedness of the Dirichlet problem on a bounded Reifenberg-flat domain with `Lᵖ`
 divergence data, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `0 < λ`.
@@ -329,13 +313,8 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat
     exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat (n := n)
       (q := q) hp hp2 (Lam := Lam) hlam
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {Omega a F R₀} ha ham hb hR₀ hflat hosc hF => ?_⟩
-  have hosc' {δ : ℝ} (hδ : min δ₁ δ₂ ≤ δ) (z : E) (ρ : ℝ) (hρ : 0 < ρ) (hρR : ρ ≤ R₀) :
-      ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (Omega : Set E) (fun _ => A) lam Lam ∧
-          ⨍ w in ball z ρ, (Omega : Set E).indicator
-            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam :=
-    (hosc z ρ hρ hρR).imp fun A hA =>
-      ⟨hA.1, hA.2.trans (mul_le_mul_of_nonneg_right hδ hlam.le)⟩
+  have hosc' {δ : ℝ} (hδ : min δ₁ δ₂ ≤ δ) :=
+    forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le hδ hosc
   have hfin : volume (Omega : Set E) ≠ ⊤ := hb.measure_lt_top.ne
   obtain ⟨u, hu, -⟩ := hex ha ham hfin hR₀ (hflat.mono (min_le_left _ _) le_rfl)
     (hosc' (min_le_left _ _)) hF
