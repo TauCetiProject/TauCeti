@@ -58,6 +58,9 @@ when only the loops `γ i` are known to be contractible.
   joined to it by cylinders.
 * `TauCeti.exists_isLoopCylinder_tendsto_rectangleIntegral`: along a countably generated filter,
   the areas of these cylinders tend to `0`.
+* `TauCeti.tendsto_rectangleIntegral_comp_lineMap`: the same for the retracted straight cylinders
+  of any map `Φ` into a normed space and any retraction `R`, which lets a caller who needs the
+  explicit cylinders, for instance to deform other cylinders into them, control their areas.
 * `TauCeti.exists_isCap_of_tendsto`: a `C¹` limit of loops with caps has a cap.
 * `TauCeti.IsWeaklyExact.tendsto_capArea_of_isCap`: for a continuous weakly exact form, the cap
   areas of loops converging in `C¹` to a loop with a cap converge to its cap area.
@@ -116,6 +119,22 @@ private def segmentDerivT (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) : 
       mvfderiv I Φ (γ z.2) (Manifold.curveVelocity I γ z.2))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
+/-- The straight cylinder, retracted to `M` by a `C^n` map `R` on a set `V` containing it, is
+`C^n` for `C^n` maps `Φ`, `γ` and `x`. -/
+private theorem contMDiff_comp_segmentPoint {n : ℕ∞} {Φ : M → E'} {R : E' → M} {V : Set E'}
+    (hΦ : ContMDiff I 𝓘(ℝ, E') n Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I n R V) {γ x : ℝ → M}
+    (hγ : ContMDiff 𝓘(ℝ) I n γ) (hx : ContMDiff 𝓘(ℝ) I n x)
+    (hV : ∀ z, segmentPoint Φ γ x z ∈ V) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (R ∘ segmentPoint Φ γ x) :=
+  hR.comp_contMDiff (by
+    rw [segmentPoint_eq_add]
+    exact contMDiff_iff_contDiff.2
+      ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd |>.add
+        ((smoothTransition.contDiff.comp contDiff_fst).smul
+          (((contMDiff_iff_contDiff.1 (hΦ.comp hx)).comp contDiff_snd).sub
+            ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd))))) hV
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- The straight cylinder, retracted to `M` by a `C²` map `R` on a set `V` containing it, is a
 cylinder from `γ` to `x` as soon as `R ∘ Φ` is the identity on a set containing both loops. -/
 private theorem isLoopCylinder_segmentPoint {Φ : M → E'} {R : E' → M} {W : Set M} {V : Set E'}
@@ -124,13 +143,7 @@ private theorem isLoopCylinder_segmentPoint {Φ : M → E'} {R : E' → M} {W : 
     (hx : ContMDiff 𝓘(ℝ) I 2 x) (hxp : Periodic x 1) (hγW : ∀ t, γ t ∈ W) (hxW : ∀ t, x t ∈ W)
     (hV : ∀ z, segmentPoint Φ γ x z ∈ V) :
     IsLoopCylinder I (R ∘ segmentPoint Φ γ x) γ x where
-  contMDiff := hR.comp_contMDiff (by
-    rw [segmentPoint_eq_add]
-    exact contMDiff_iff_contDiff.2
-      ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd |>.add
-        ((smoothTransition.contDiff.comp contDiff_fst).smul
-          (((contMDiff_iff_contDiff.1 (hΦ.comp hx)).comp contDiff_snd).sub
-            ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd))))) hV
+  contMDiff := contMDiff_comp_segmentPoint hΦ hR hγ hx hV
   apply_add_one z := by simp only [comp_apply, segmentPoint, hγp z.2, hxp z.2]
   apply_zero t := by simp [segmentPoint, smoothTransition.zero, hRΦ _ (hγW t)]
   apply_one t := by simp [segmentPoint, smoothTransition.one, hRΦ _ (hxW t)]
@@ -350,6 +363,47 @@ theorem exists_isLoopCylinder_of_tendsto {ι : Type*} {l : Filter ι} {γ : ι �
     exists_eventually_isLoopCylinder_comp_segmentPoint hx hxp hγ hlim
   exact ⟨fun i ↦ R ∘ segmentPoint Φ (γ i) x, h.mono fun _ hi ↦ hi.2⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- **Straight cylinders between loops converging in `C¹` have vanishing area.** Let `M` be a
+manifold, `φ` a continuous two-form on `M`, `Φ : M → E'` a `C¹` map into a normed space and
+`R : E' → M` a map which is `C¹` on an open set `V` containing `Φ ∘ x`, and let the `C¹` loops
+`γ i` converge in `C¹` to the `C¹` loop `x`: for every `t₀ ∈ [0, 1]`, the point `γ i t` with its
+velocity tends to `x t₀` with its velocity in the tangent bundle as `i` tends along a countably
+generated filter `l` and `t` tends to `t₀` within `[0, 1]`. If eventually the straight cylinders
+`(s, t) ↦ Φ (γ i t) + p(s) (Φ (x t) - Φ (γ i t))` from `Φ ∘ γ i` to `Φ ∘ x`, with the profile
+`p = Real.smoothTransition`, lie in `V`, then the integrals of `φ` over their images under `R` on
+the unit square tend to `0`. -/
+theorem tendsto_rectangleIntegral_comp_lineMap {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {Φ : M → E'} {R : E' → M}
+    {V : Set E'} (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I 1 R V)
+    (hVo : IsOpen V) {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {γ : ι → ℝ → M}
+    {x : ℝ → M} (hx : ContMDiff 𝓘(ℝ) I 1 x) (hΦV : ∀ t, Φ (x t) ∈ V)
+    (hγ : ∀ᶠ i in l, ContMDiff 𝓘(ℝ) I 1 (γ i) ∧
+      ∀ z : ℝ × ℝ, AffineMap.lineMap (Φ (γ i z.2)) (Φ (x z.2)) (smoothTransition z.1) ∈ V)
+    (hlim : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun p : ι × ℝ ↦
+      (⟨γ p.1 p.2, Manifold.curveVelocity I (γ p.1) p.2⟩ : TangentBundle I M))
+      (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x t, Manifold.curveVelocity I x t⟩)) :
+    Tendsto (fun i ↦ rectangleIntegral φ
+      (fun z ↦ R (AffineMap.lineMap (Φ (γ i z.2)) (Φ (x z.2)) (smoothTransition z.1)))
+      (0, 0) (1, 1)) l (𝓝 0) := by
+  -- The integrands of the areas tend to `0` jointly on the square.
+  have hI : [[(0 : ℝ), 1]] = Icc 0 1 := uIcc_of_le zero_le_one
+  have h := tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod (l := l) (a := 0) (b := 1)
+    (c := 0) (d := 1) (g := fun _ ↦ (0 : F))
+    (G := fun i z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I (R ∘ segmentPoint Φ (γ i) x) φ z ![(1, 0), (0, 1)])
+    (hγ.mono fun i hi ↦ hφ.continuous_mpullback_apply
+      (contMDiff_comp_segmentPoint (n := 1) hΦ hR hi.1 hx hi.2) ![(1, 0), (0, 1)])
+    fun z hz ↦ by
+      rw [hI] at hz ⊢
+      obtain ⟨s₀, t₀⟩ := z
+      rw [nhdsWithin_prod_eq]
+      refine (tendsto_apply_segmentPoint hφ hΦ hR hVo hx (hΦV t₀) (hlim t₀ hz.2)).congr' ?_
+      filter_upwards [prod_mem_prod hγ univ_mem] with q hq
+      exact (mpullback_comp_segmentPoint_apply hΦ hq.1.1 hx q.2
+        ((hR.contMDiffAt (hVo.mem_nhds (hq.1.2 q.2))).mdifferentiableAt (by simp))).symm
+  simp only [intervalIntegral.integral_zero] at h
+  exact h.congr fun i ↦ (rectangleIntegral_def _ _ _ _).symm
+
 /-- **Loops converging in `C¹` are joined to their limit by cylinders of vanishing area.** Let
 `M` be a Hausdorff boundaryless manifold modelled on a finite-dimensional space, `φ` a continuous
 two-form, and let the `C²`, `1`-periodic loops `γ i` converge in `C¹` to the `C²`, `1`-periodic
@@ -368,26 +422,9 @@ theorem exists_isLoopCylinder_tendsto_rectangleIntegral {φ : RoughForm I M F 2}
       Tendsto (fun i ↦ rectangleIntegral φ (w i) (0, 0) (1, 1)) l (𝓝 0) := by
   obtain ⟨n, Φ, R, V, hΦ, hVo, hR, hΦV, hgood⟩ :=
     exists_eventually_isLoopCylinder_comp_segmentPoint hx hxp hγ hlim
-  refine ⟨fun i ↦ R ∘ segmentPoint Φ (γ i) x, hgood.mono fun _ hi ↦ hi.2, ?_⟩
-  -- The integrands of the areas tend to `0` jointly on the square.
-  have hI : [[(0 : ℝ), 1]] = Icc 0 1 := uIcc_of_le zero_le_one
-  have h := tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod (l := l) (a := 0) (b := 1)
-    (c := 0) (d := 1) (g := fun _ ↦ (0 : F))
-    (G := fun i z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I (R ∘ segmentPoint Φ (γ i) x) φ z ![(1, 0), (0, 1)])
-    (hgood.mono fun i hi ↦ hφ.continuous_mpullback_apply (hi.2.contMDiff.of_le one_le_two)
-      ![(1, 0), (0, 1)])
-    fun z hz ↦ by
-      rw [hI] at hz ⊢
-      obtain ⟨s₀, t₀⟩ := z
-      rw [nhdsWithin_prod_eq]
-      refine (tendsto_apply_segmentPoint hφ (hΦ.of_le (by simp)) (hR.of_le (by simp)) hVo
-        (hx.of_le one_le_two) (hΦV t₀) (hlim t₀ hz.2)).congr' ?_
-      filter_upwards [prod_mem_prod hgood univ_mem] with q hq
-      exact (mpullback_comp_segmentPoint_apply (hΦ.of_le (by simp)) (hq.1.1.1.of_le one_le_two)
-        (hx.of_le one_le_two) q.2 ((hR.contMDiffAt (hVo.mem_nhds (hq.1.1.2 q.2)))
-          |>.mdifferentiableAt (by simp))).symm
-  simp only [intervalIntegral.integral_zero] at h
-  exact h.congr fun i ↦ (rectangleIntegral_def _ _ _ _).symm
+  exact ⟨fun i ↦ R ∘ segmentPoint Φ (γ i) x, hgood.mono fun _ hi ↦ hi.2,
+    tendsto_rectangleIntegral_comp_lineMap hφ (hΦ.of_le (by simp)) (hR.of_le (by simp)) hVo
+      (hx.of_le one_le_two) hΦV (hgood.mono fun _ hi ↦ ⟨hi.1.1.of_le one_le_two, hi.1.2⟩) hlim⟩
 
 /-- **A `C¹` limit of contractible loops is contractible.** Under the hypotheses of
 `TauCeti.exists_isLoopCylinder_of_tendsto`, along a nontrivial filter, if the loops `γ i`
