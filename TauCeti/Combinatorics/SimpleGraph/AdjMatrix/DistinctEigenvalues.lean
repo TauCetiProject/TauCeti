@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.Walk.Counting
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
 /-!
 # Distinct eigenvalues and the diameter
@@ -42,8 +43,8 @@ graph with two distinct eigenvalues of `A`, `L` or `Q` has diameter `1` and is c
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
   Propositions 1.3.2 and 1.3.3, p. 5, and the introduction to Chapter 15, p. 221.
-* R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer Universitext (2014), Corollary 2.7,
-  p. 10.
+* N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge Mathematical Library, Cambridge
+  University Press (1993), Corollary 2.7, p. 10.
 
 The proofs are adapted from B. Braams, `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>),
 file `ASGT/GraphSpectra/Index.lean` (`diam_add_one_le_card_adjSpectrum`,
@@ -99,12 +100,12 @@ theorem pow_apply_eq_pow_mul_adjMatrix_pow_apply_of_le_dist {R : Type*} [CommSem
         ring
       · simp [hoff x z hxz, he, adjMatrix_apply]
 
-/-- Let `M` be a matrix over a domain of characteristic zero whose off-diagonal entries are
-`a ≠ 0` on the edges of `G` and `0` elsewhere, on a nonempty vertex type. Every monic polynomial
-that annihilates `M` has degree greater than the diameter of `G`: the matrices
-`1, M, …, M^d` are linearly independent, `d = diam G`. -/
-theorem diam_lt_natDegree_of_aeval_eq_zero [Nonempty V] {R : Type*} [CommSemiring R] [IsDomain R]
-    [CharZero R] {M : Matrix V V R} {a : R} (ha : a ≠ 0)
+/-- Let `M` be a matrix over a commutative semiring of characteristic zero without zero divisors,
+whose off-diagonal entries are `a ≠ 0` on the edges of `G` and `0` elsewhere, on a nonempty vertex
+type. Every monic polynomial that annihilates `M` has degree greater than the diameter of `G`: the
+matrices `1, M, …, M^d` are linearly independent, `d = diam G`. -/
+theorem diam_lt_natDegree_of_aeval_eq_zero [Nonempty V] {R : Type*} [CommSemiring R]
+    [NoZeroDivisors R] [CharZero R] {M : Matrix V V R} {a : R} (ha : a ≠ 0)
     (hoff : ∀ x y, x ≠ y → M x y = if G.Adj x y then a else 0) {p : R[X]} (hp : p.Monic)
     (hM : aeval M p = 0) : G.diam < p.natDegree := by
   by_contra! h
@@ -132,37 +133,7 @@ theorem diam_lt_natDegree_of_aeval_eq_zero [Nonempty V] {R : Type*} [CommSemirin
     obtain ⟨w, hw⟩ := G.exists_walk_of_dist_ne_zero (by omega : G.dist x y ≠ 0)
     exact mul_ne_zero (pow_ne_zero _ ha) (Nat.cast_ne_zero.mpr
       (Finset.card_pos.mpr ⟨w, G.mem_finsetWalkLength_iff.mpr (hw.trans hxy)⟩).ne')
-  exact hne (hentry ▸ hq0 ▸ rfl)
-
-end SimpleGraph
-
-namespace Matrix.IsHermitian
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- A real symmetric matrix is annihilated by `∏ (X - t)` over its distinct eigenvalues `t`, the
-distinct roots of its characteristic polynomial. -/
-theorem aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero {M : Matrix n n ℝ}
-    (hM : M.IsHermitian) : aeval M (∏ t ∈ M.charpoly.roots.toFinset, (X - C t)) = 0 := by
-  set P := ∏ t ∈ M.charpoly.roots.toFinset, (X - C t) with hP
-  have hz : aeval hM.eigenvalues P = 0 := by
-    funext i
-    rw [aeval_pi_apply₂, coe_aeval_eq_eval, hP, eval_prod]
-    refine Finset.prod_eq_zero (i := hM.eigenvalues i) (Multiset.mem_toFinset.mpr ?_) (by simp)
-    exact (mem_roots (charpoly_monic M).ne_zero).2
-      (mem_spectrum_iff_isRoot_charpoly.1 (hM.eigenvalues_mem_spectrum_real i))
-  have hM' : M = Unitary.conjStarAlgAut ℝ (Matrix n n ℝ) hM.eigenvectorUnitary
-      (diagonalAlgHom ℝ hM.eigenvalues) := by
-    simpa only [diagonalAlgHom_apply, RCLike.ofReal_real_eq_id, Function.id_comp]
-      using hM.spectral_theorem
-  clear_value P
-  rw [hM', aeval_algHom_apply, aeval_algHom_apply, hz, map_zero, map_zero]
-
-end Matrix.IsHermitian
-
-namespace SimpleGraph
-
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+  exact hne (by rw [← hentry, hq0, Matrix.zero_apply])
 
 /-- A real matrix whose off-diagonal entries are `a ≠ 0` on the edges of `G` and `0` elsewhere,
 on a nonempty vertex type, has at least `diam G + 1` distinct eigenvalues; such a matrix is
@@ -197,7 +168,7 @@ theorem diam_add_one_le_card_lapSpectrum_toFinset [Nonempty V] :
     G.diam + 1 ≤ G.lapSpectrum.toFinset.card := by
   rw [lapSpectrum_eq_roots_charpoly]
   exact G.diam_add_one_le_card_roots_toFinset_charpoly (neg_ne_zero.mpr one_ne_zero)
-    fun x y hxy => by by_cases h : G.Adj x y <;> simp [lapMatrix, degMatrix, hxy, h]
+    fun x y hxy => by by_cases h : G.Adj x y <;> simp [G.lapMatrix_apply_of_ne hxy, h]
 
 /-- On a nonempty vertex type, the signless Laplacian has at least `diam G + 1` distinct
 eigenvalues. -/
@@ -224,9 +195,8 @@ theorem eq_bot_of_card_roots_toFinset_charpoly_eq_one {M : Matrix V V ℝ} (hM :
     G = ⊥ := by
   obtain ⟨c, hc⟩ := Finset.card_eq_one.mp hcard
   have hscal : M = c • (1 : Matrix V V ℝ) := hM.eq_smul_one_of_eigenvalues_eq fun i => by
-    have hi : hM.eigenvalues i ∈ M.charpoly.roots.toFinset := Multiset.mem_toFinset.mpr
-      ((mem_roots (charpoly_monic M).ne_zero).2
-        (mem_spectrum_iff_isRoot_charpoly.1 (hM.eigenvalues_mem_spectrum_real i)))
+    have hi : hM.eigenvalues i ∈ M.charpoly.roots.toFinset := by
+      simp [hM.roots_charpoly_eq_eigenvalues]
     rwa [hc, Finset.mem_singleton] at hi
   refine eq_bot_iff_forall_not_adj.mpr fun x y hxy => hoff x y hxy ?_
   rw [hscal, Matrix.smul_apply, Matrix.one_apply_ne hxy.ne, smul_zero]
@@ -242,13 +212,14 @@ theorem card_lapSpectrum_toFinset_eq_one_iff [Nonempty V] :
       ite_eq_right Fintype.card_ne_zero, Finset.card_singleton]
   rw [lapSpectrum_eq_roots_charpoly, signlessLapSpectrum_eq_roots_charpoly]
   refine ⟨⟨G.eq_bot_of_card_roots_toFinset_charpoly_eq_one (G.isHermitian_lapMatrix ℝ)
-      fun x y h => by simp [lapMatrix, degMatrix, h.ne, h], fun h => h0 _ ?_⟩,
+      fun x y h => by simp [G.lapMatrix_apply_of_ne h.ne, h], fun h => h0 _ ?_⟩,
     ⟨G.eq_bot_of_card_roots_toFinset_charpoly_eq_one (G.isHermitian_signlessLapMatrix ℝ)
       fun x y h => by simp [G.signlessLapMatrix_apply_of_ne h.ne, h], fun h => h0 _ ?_⟩⟩
-  all_goals
-    subst h
-    ext x y
-    simp [lapMatrix, signlessLapMatrix_def, degMatrix, adjMatrix_apply]
+  -- after `subst`, `⊥` carries the `DecidableRel` instance of `G`; `convert` matches it
+  · subst h
+    convert lapMatrix_bot (V := V) ℝ
+  · subst h
+    convert signlessLapMatrix_bot (V := V) ℝ
 
 /-- **Two distinct eigenvalues** (Brouwer–Haemers, introduction to Chapter 15): a connected graph
 with exactly two distinct eigenvalues of `A`, of `L` or of `Q` is complete, since its diameter is
