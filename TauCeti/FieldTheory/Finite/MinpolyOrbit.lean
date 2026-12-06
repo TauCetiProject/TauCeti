@@ -627,12 +627,10 @@ theorem disjoint_frobeniusOrbit_map (f : Lˣ →* M) (hf : Function.Injective f)
   classical
   have hdisj : Disjoint (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree x)
       (TauCeti.frobeniusOrbit (Nat.card k) Q.natDegree y) := by
-    rw [← Finset.disjoint_coe, ← Set.disjoint_image_iff Units.val_injective,
-      ← Finset.coe_image, ← Finset.coe_image, TauCeti.image_val_frobeniusOrbit,
-      TauCeti.image_val_frobeniusOrbit, Finset.disjoint_coe]
+    rw [← Finset.disjoint_image Units.val_injective, TauCeti.image_val_frobeniusOrbit,
+      TauCeti.image_val_frobeniusOrbit]
     exact TauCeti.FiniteField.disjoint_frobeniusOrbit hPm hP hQm hQ hx hy hPQ
-  rw [← f.image_frobeniusOrbit, ← f.image_frobeniusOrbit, ← Finset.disjoint_coe,
-    Finset.coe_image, Finset.coe_image, Set.disjoint_image_iff hf, Finset.disjoint_coe]
+  rw [← f.image_frobeniusOrbit, ← f.image_frobeniusOrbit, Finset.disjoint_image hf]
   exact hdisj
 
 /-- If `f : Lˣ →* M` is injective and `f y` lies in the Frobenius orbit of `f x` for unit roots
