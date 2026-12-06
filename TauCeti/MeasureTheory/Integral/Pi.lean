@@ -25,8 +25,8 @@ The `ℝ≥0∞`-valued companion of Mathlib's `MeasureTheory.integral_fintype_p
 `MeasureTheory.Measure.pi`, the lower integral of a product `∏ i, f i (x i)` of functions each
 depending on a single coordinate is the product of the one-dimensional lower integrals.
 For arbitrary `ℝ≥0`-valued coordinate factors,
-`MeasureTheory.Measure.lintegral_fintype_prod_le_prod` gives the upper bound without measurability.
-`MeasureTheory.Measure.lintegral_pi_prod_reindex` transports the product lower integral along an
+`TauCeti.lintegral_fintype_prod_le_prod` gives the upper bound without measurability.
+`TauCeti.lintegral_pi_prod_reindex` transports the product lower integral along an
 index equivalence.
 
 Mathlib proves the Bochner version (and the matching integrability statements) but not this one,
@@ -254,7 +254,7 @@ private theorem lintegral_pi_prod_succ {n : ℕ} {α : Fin (n + 1) → Type*}
       (MeasurableEquiv.piFinSuccAbove α 0)).symm
 
 /-- Reindex a product integrand along an equivalence of finite index types. -/
-theorem _root_.MeasureTheory.Measure.lintegral_pi_prod_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem lintegral_pi_prod_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
     {α : ι → Type*} {mα : ∀ i, MeasurableSpace (α i)} (μ : ∀ i, Measure (α i))
     [∀ i, SigmaFinite (μ i)] (e : κ ≃ ι) {f : ∀ i, α i → ℝ≥0∞} :
     ∫⁻ y, ∏ j, f (e j) (y j) ∂Measure.pi (fun j => μ (e j)) =
@@ -301,7 +301,7 @@ theorem lintegral_fintype_prod_eq_prod {ι : Type*} [Fintype ι]
     [∀ i, SigmaFinite (μ i)] {f : ∀ i, α i → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) :
     ∫⁻ x : ∀ i, α i, ∏ i, f i (x i) ∂Measure.pi μ = ∏ i, ∫⁻ y, f i y ∂μ i := by
   let e := (Fintype.equivFin ι).symm
-  rw [← Measure.lintegral_pi_prod_reindex μ e, ← e.prod_comp]
+  rw [← lintegral_pi_prod_reindex μ e, ← e.prod_comp]
   exact lintegral_fin_nat_prod_eq_prod fun j => hf (e j)
 
 /-- **The product formula for lower integrals over a finite product measure**, for almost
@@ -338,12 +338,12 @@ private theorem lintegral_fin_nat_prod_le_prod {n : ℕ} {α : Fin n → Type*}
 
 /-- The lower integral of a product of `ℝ≥0`-valued coordinate factors is at most the
 product of their lower integrals, without measurability of the factors. -/
-theorem _root_.MeasureTheory.Measure.lintegral_fintype_prod_le_prod {ι : Type*} [Fintype ι]
+theorem lintegral_fintype_prod_le_prod {ι : Type*} [Fintype ι]
     {α : ι → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
     [∀ i, SigmaFinite (μ i)] (f : ∀ i, α i → ℝ≥0) :
     ∫⁻ x, ∏ i, (f i (x i) : ℝ≥0∞) ∂Measure.pi μ ≤ ∏ i, ∫⁻ y, (f i y : ℝ≥0∞) ∂μ i := by
   let e := (Fintype.equivFin ι).symm
-  rw [← Measure.lintegral_pi_prod_reindex μ e (f := fun i y => (f i y : ℝ≥0∞)),
+  rw [← lintegral_pi_prod_reindex μ e (f := fun i y => (f i y : ℝ≥0∞)),
     ← e.prod_comp fun i => ∫⁻ y, (f i y : ℝ≥0∞) ∂μ i]
   exact lintegral_fin_nat_prod_le_prod fun j => f (e j)
 

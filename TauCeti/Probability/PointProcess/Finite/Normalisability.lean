@@ -69,7 +69,7 @@ theorem lintegral_map_toConfig_le_of_product_bound {S : Type*} [MeasurableSpace 
           rw [hψ]
           by_cases ha0 : a = 0 <;> simp [ha0]
       · have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hμ
-        have hprod := Measure.lintegral_fintype_prod_le_prod
+        have hprod := TauCeti.lintegral_fintype_prod_le_prod
           (fun _ : Fin n => μ.restrict W) (fun _ => ψ)
         simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
           mul_le_mul_right hprod (a : ℝ≥0∞)
