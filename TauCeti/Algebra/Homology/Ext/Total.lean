@@ -135,6 +135,18 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
+/-- As a function, left multiplication by `mk₀ f` equals `DirectSum.map` of precomposition. -/
+lemma coe_comp_mk₀ (f : X ⟶ Y) :
+    ⇑(comp (Z := Z) (mk₀ f)) = ⇑(DirectSum.map fun n ↦ (Ext.mk₀ f).precomp Z (zero_add n)) :=
+  funext (mk₀_comp f)
+
+/-- Left multiplication by `TotalExt.mk₀ f` is surjective on `TotalExt (-, Z)` if and only if
+precomposition with `Ext.mk₀ f` is surjective on `Extⁿ(-, Z)` in every degree `n`. -/
+lemma mk₀_comp_surjective_iff (f : X ⟶ Y) :
+    Function.Surjective (comp (Z := Z) (mk₀ f)) ↔
+      ∀ n : ℕ, Function.Surjective ((Ext.mk₀ f).precomp Z (zero_add n)) := by
+  rw [coe_comp_mk₀, DirectSum.map_surjective]
+
 /-! ### Projective source -/
 
 /-- When `X` is projective, `TotalExt X Y` is concentrated in degree zero and is canonically
