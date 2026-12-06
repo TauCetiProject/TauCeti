@@ -19,8 +19,9 @@ Frobenius):
 * Surjectivity of `periodComparison` transfers both ways with no finiteness, continuity, or
   injectivity of `φ`; for regular `B₀`, bijectivity for `B₀` equals surjectivity for `B`.
 * When `E₀` is a field, `ι` is injective and `E₀`-linear, `ψ`/`φ` is injective and `σ`-semilinear
-  over `σ : E₀ ≃+* E₀`, and `ρ.periodInvariants B₀ E₀` is finite-dimensional over `E₀`,
-  `periodInvariantsMap` is bijective and yields `periodInvariantsEquivOfRangeSubset`.
+  over a surjective ring endomorphism `σ : E₀ →+* E₀`, and `ρ.periodInvariants B₀ E₀` is
+  finite-dimensional over `E₀`, `periodInvariantsMap` is bijective and yields
+  `periodInvariantsEquivOfRangeSubset`.
 
 ## Provenance
 Original formalization with no external formal source; the invariant-bijectivity argument
@@ -90,22 +91,24 @@ variable (E₀ : Type*) [Field E₀]
   (ρ : Representation F G V) [Module.Finite E₀ (ρ.periodInvariants B₀ E₀)]
   (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
   (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
-  (hιE : ∀ e : E₀, ι (algebraMap E₀ B₀ e) = algebraMap E₀ B e) (σ : E₀ ≃+* E₀)
+  (hιE : ∀ e : E₀, ι (algebraMap E₀ B₀ e) = algebraMap E₀ B e) (σ : E₀ →+* E₀)
+  [RingHomSurjective σ]
 include hι_inj
 
 /-- If `ι : B₀ →ₐ[F] B` is injective, `G`-equivariant, and `E₀`-linear, `ψ : B →ₐ[F] B₀` is
-injective, `G`-equivariant, and `σ`-semilinear over `σ : E₀ ≃+* E₀`, and `ρ.periodInvariants B₀ E₀`
-is finite-dimensional over `E₀`, then `periodInvariantsMap` is bijective. -/
+injective, `G`-equivariant, and `σ`-semilinear over a surjective ring endomorphism `σ : E₀ →+* E₀`,
+and `ρ.periodInvariants B₀ E₀` is finite-dimensional over `E₀`, then `periodInvariantsMap` is
+bijective. -/
 theorem periodInvariantsMap_bijective_of_algHom_semilinear (ψ : B →ₐ[F] B₀)
     (hψ_inj : Function.Injective ψ) (hψ : ∀ (g : G) (b : B), g • ψ b = ψ (g • b))
     (hψσ : ∀ e : E₀, ψ (algebraMap E₀ B e) = algebraMap E₀ B₀ (σ e)) :
     Function.Bijective (periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE) :=
-  LinearMap.bijective_of_injective_of_injectiveₛ
-    (M := ρ.periodInvariants B₀ E₀) (N := ρ.periodInvariants B E₀) σ
+  LinearMap.bijective_of_injective_of_injectiveₛₗ
+    (M := ρ.periodInvariants B₀ E₀) (N := ρ.periodInvariants B E₀)
     (periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE)
     (periodInvariantsMap_injective ρ ι hι (RingHom.id E₀) hιE hι_inj)
-    (periodInvariantsMap ρ ψ hψ σ.toRingHom hψσ)
-    (periodInvariantsMap_injective ρ ψ hψ σ.toRingHom hψσ hψ_inj)
+    (periodInvariantsMap ρ ψ hψ σ hψσ)
+    (periodInvariantsMap_injective ρ ψ hψ σ hψσ hψ_inj)
 
 /-- Range-factoring form of `periodInvariantsMap_bijective_of_algHom_semilinear`: an injective
 `G`-equivariant `σ`-semilinear endomorphism `φ : B →ₐ[F] B` with `Set.range φ ⊆ Set.range ι`

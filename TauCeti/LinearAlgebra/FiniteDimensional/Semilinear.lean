@@ -17,7 +17,7 @@ An injective linear endomorphism of a finite-dimensional vector space is surject
 to a surjective ring endomorphism `σ` of the scalars (`LinearMap.surjective_of_injectiveₛₗ`),
 and consequently an injective linear map `f : M →ₗ[K] N` from a finite-dimensional space is
 bijective whenever there is an injective `σ`-semilinear map `g : N →ₛₗ[σ] M`
-(`LinearMap.bijective_of_injective_of_injectiveₛ`). The main example is the Frobenius of an
+(`LinearMap.bijective_of_injective_of_injectiveₛₗ`). The main example is the Frobenius of an
 isocrystal, which is semilinear with respect to an automorphism of the coefficient field.
 
 If every scalar difference polynomial with at least one nonzero coefficient acts surjectively,
@@ -46,14 +46,13 @@ theorem surjective_of_injectiveₛₗ {f : V →ₛₗ[σ] V} (hf : Function.Inj
   exact Submodule.eq_top_of_finrank_eq (congrArg Cardinal.toNat hrank).symm
 
 /-- Over a division ring `K`, an injective linear map `f : M →ₗ[K] N` from a finite-dimensional
-module `M` is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ.toRingHom] M`
-for a ring automorphism `σ : K ≃+* K`. -/
-theorem bijective_of_injective_of_injectiveₛ {K M N : Type*} [DivisionRing K]
+module `M` is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ] M`
+for a surjective ring endomorphism `σ : K →+* K`. -/
+theorem bijective_of_injective_of_injectiveₛₗ {K M N : Type*} [DivisionRing K]
     [AddCommGroup M] [Module K M] [Module.Finite K M] [AddCommGroup N] [Module K N]
-    (σ : K ≃+* K) (f : M →ₗ[K] N) (hf : Function.Injective f)
-    (g : N →ₛₗ[σ.toRingHom] M) (hg : Function.Injective g) :
+    {σ : K →+* K} [RingHomSurjective σ] (f : M →ₗ[K] N) (hf : Function.Injective f)
+    (g : N →ₛₗ[σ] M) (hg : Function.Injective g) :
     Function.Bijective f := by
-  have : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
   have hsurj : Function.Surjective (g ∘ f) :=
     LinearMap.surjective_of_injectiveₛₗ (f := g.comp f) (hg.comp hf)
   exact ⟨hf, hsurj.of_comp_left hg⟩
