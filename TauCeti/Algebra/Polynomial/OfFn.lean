@@ -51,8 +51,7 @@ theorem _root_.Polynomial.eval₂_ofFn {S : Type*} [Semiring S] (f : R →+* S) 
 @[simp]
 theorem _root_.Polynomial.eval_ofFn (t : R) {n : ℕ} (c : Fin n → R) :
     (ofFn n c).eval t = ∑ j, c j * t ^ (j : ℕ) := by
-  rw [← eval₂_id, eval₂_ofFn]
-  rfl
+  simp only [← eval₂_id, eval₂_ofFn, RingHom.id_apply]
 
 /-- The coefficient of the product of two polynomials given by coefficient vectors is the
 convolution over bounded pairs of indices of total degree equal to the requested degree. -/
