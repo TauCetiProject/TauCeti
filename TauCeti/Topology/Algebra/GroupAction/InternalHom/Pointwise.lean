@@ -328,6 +328,7 @@ theorem postcompCLM_apply (f : N →+ N') (φ : PointwiseHom G M N) (m : M) :
   simp [postcompCLM, evalPairing_apply]
 
 /-- Postcomposition with the identity is the identity. -/
+@[simp]
 theorem postcompCLM_id :
     postcompCLM (G := G) (M := M) (AddMonoidHom.id N) = ContinuousLinearMap.id ℤ _ := by
   ext φ m

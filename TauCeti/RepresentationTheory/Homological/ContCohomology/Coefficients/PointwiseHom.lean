@@ -119,6 +119,7 @@ theorem topRepMap_hom_apply (f : N →+ N') (hf : ∀ (g : G) (n : N), f (g • 
     (φ : PointwiseHom G M N) : (topRepMap (M := M) f hf).hom φ = postcompCLM f φ := (rfl)
 
 /-- Postcomposition with the identity is the identity morphism. -/
+@[simp]
 theorem topRepMap_id :
     topRepMap (G := G) (M := M) (AddMonoidHom.id N) (fun _ _ => rfl) = 𝟙 _ :=
   -- the underlying continuous linear map of `topRepMap f hf` is `postcompCLM f`
