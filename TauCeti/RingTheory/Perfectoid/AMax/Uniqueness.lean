@@ -27,9 +27,9 @@ This yields immediate uniqueness and compatibility criteria for presentation map
   `WittVector.frobeniusEquiv p S` on `W(S)` (`AMax.comp_eq_comp_frobenius`), and the localized map
   `BMaxPlus p ε →+* R[1/p]` intertwines `BMaxPlus.frobenius p ε` with `ψ[1/p]`
   (`BMaxPlus.comp_eq_comp_frobenius`).
-* Compatibility with Fontaine's map `θ` on `AMax p ε` and `BMaxPlus p ε` reduces to checking
-  agreement with `WittVector.fontaineTheta` on `W(A♭)` and vanishing on `ξ / p`
-  (`AMax.comp_eq_theta`, `BMaxPlus.comp_eq_theta`).
+* Uniqueness and compatibility with Fontaine's map `θ` on `AMax p ε` and `BMaxPlus p ε` reduce to
+  checking agreement with `WittVector.fontaineTheta` on `W(A♭)` and vanishing on `ξ / p`
+  (`AMax.eq_theta`, `BMaxPlus.comp_eq_theta`).
 
 ## Main results
 
@@ -41,8 +41,8 @@ This yields immediate uniqueness and compatibility criteria for presentation map
 * `TauCeti.Perfectoid.AMax.comp_eq_comp_frobenius`,
   `TauCeti.Perfectoid.BMaxPlus.comp_eq_comp_frobenius`: compatibility of presentation maps out of
   `A_max` and `B⁺_max` with Frobenius.
-* `TauCeti.Perfectoid.AMax.comp_eq_theta`, `TauCeti.Perfectoid.BMaxPlus.comp_eq_theta`:
-  compatibility of presentation maps out of `A_max` and `B⁺_max` with Fontaine's map `θ`.
+* `TauCeti.Perfectoid.AMax.eq_theta`, `TauCeti.Perfectoid.BMaxPlus.comp_eq_theta`: uniqueness of
+  `AMax.theta` and compatibility of presentation maps out of `B⁺_max` with Fontaine's map `θ`.
 
 ## References
 
@@ -105,19 +105,18 @@ theorem comp_eq_comp_frobenius (ε : S) {R : Type*} [CommRing R]
   ringHom_ext_of_isSMulRegular p ε hp fun a ↦ by
     simp only [RingHom.comp_apply, frobenius_algebraMap, hW]
 
-/-- Compatibility of a ring homomorphism `f : AMax p ε →+* R` with Fontaine's map `θ`: any
-`θR : R →+* A` whose composition with `f` agrees with `WittVector.fontaineTheta A p` on `W(A♭)`
-and kills `ξ / p` satisfies `θR.comp f = AMax.theta p ε hξ hθ`. -/
-theorem comp_eq_theta {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
+/-- Uniqueness of `AMax.theta`: any ring homomorphism `g : AMax p ε →+* A` agreeing with
+`WittVector.fontaineTheta A p` on `W(A♭)` and killing `ξ / p` equals `AMax.theta p ε hξ hθ`. -/
+theorem eq_theta {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
     (hξ : IsSMulRegular
       (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))}) (xi p ε))
     (hθ : WittVector.fontaineTheta A p (xi p ε) = 0)
-    {R : Type*} [CommRing R] (f : AMax p ε →+* R) (θR : R →+* A)
-    (hW : ∀ a, θR (f (algebraMap (WittVector p (PreTilt A p)) (AMax p ε) a)) =
+    {g : AMax p ε →+* A}
+    (hW : ∀ a, g (algebraMap (WittVector p (PreTilt A p)) (AMax p ε) a) =
       WittVector.fontaineTheta A p a)
-    (hX : θR (f (xiDivP p ε)) = 0) :
-    θR.comp f = theta p ε hξ hθ :=
+    (hX : g (xiDivP p ε) = 0) :
+    g = theta p ε hξ hθ :=
   (eq_lift p ε hξ (WittVector.fontaineTheta A p) 0 (by simp [hθ]) hW hX).trans
     (eq_lift p ε hξ (WittVector.fontaineTheta A p) 0 (by simp [hθ])
       (theta_algebraMap p ε hξ hθ) (theta_xiDivP p ε hξ hθ)).symm
@@ -156,7 +155,8 @@ theorem comp_eq_theta {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
       theta p ε hξ hθ := by
   have hth : theta p ε hξ hθ = Localization.awayNatCastMap p (AMax.theta p ε hξ hθ) :=
     IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε)) (RingHom.ext fun x ↦ by simp)
-  rw [hth, ← Localization.awayNatCastMap_comp, AMax.comp_eq_theta p ε hξ hθ f θR hW hX]
+  rw [hth, ← Localization.awayNatCastMap_comp,
+    AMax.eq_theta p ε hξ hθ (g := θR.comp f) hW hX]
 
 end BMaxPlus
 
