@@ -63,7 +63,8 @@ theorem IsClosedLipNorm.isClosed_setOf_le {L : ExtendedLipschitzSeminorm e} (h :
   h.lowerSemicontinuous.isClosed_preimage r
 
 /-- A Lip-norm with norm-closed sublevel sets is a closed Lip-norm. -/
-theorem IsClosedLipNorm.of_isLipNorm {L : ExtendedLipschitzSeminorm e} (hL : L.IsLipNorm)
+theorem IsClosedLipNorm.of_isLipNorm_of_isClosed_setOf_le
+    {L : ExtendedLipschitzSeminorm e} (hL : L.IsLipNorm)
     (h : ∀ r : ℝ≥0∞, IsClosed {a | L a ≤ r}) : L.IsClosedLipNorm :=
   IsClosedLipNorm.of_isLipNorm_of_lowerSemicontinuous hL
     (lowerSemicontinuous_iff_isClosed_preimage.mpr h)
