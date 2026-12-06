@@ -42,23 +42,15 @@ open TauCeti.SimplexCategory TauCeti.AugmentedSimplexCategory
 private theorem precomp_g_dual :
     precomp minus g ⋙ minusOrdinal =
       dualHom plus minus ⋙ (precomp plus f ⋙ plusOrdinal).op := by
-  refine CategoryTheory.Functor.ext (fun p ↦ congrArg op
-    (congrArg plusOrdinal.obj ((swapPath_comp g p).trans
-      (congrArg (· ≫ swapPath p) swapPath_g)))) ?_
-  intro p q α
-  apply Quiver.Hom.unop_inj
-  -- Named endpoints require extended rewriting to expose opposite transports.
-  erw [unop_comp, unop_comp, eqToHom_unop, eqToHom_unop]
-  apply eq_of_heq
-  erw [heq_comp_eqToHom_iff, heq_eqToHom_comp_iff]
-  -- The precomposition, opposite, and reversal wrappers compute to these cell maps.
-  change plusOrdinal.map (dualCell (g ◁ α)) ≍ plusOrdinal.map (f ◁ dualCell α)
-  rw [dualCell_whiskerLeft]
-  -- Normalize the exchanged endpoints in the boundary transports.
-  dsimp only [swap]
-  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
-  simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  erw [swapPath_g]
+  calc
+    _ = (precomp minus g ⋙ dualHom minus minus) ⋙ plusOrdinal.op :=
+      (Functor.assoc _ _ _).symm
+    _ = (dualHom plus minus ⋙ (precomp (swap minus) (swapPath g)).op) ⋙
+        plusOrdinal.op := congrArg (· ⋙ plusOrdinal.op) (precomp_comp_dualHom g)
+    _ = _ := by
+      rw [swapPath_g]
+      -- Functor.op preserves composition, so only functor associativity remains.
+      exact Functor.assoc _ _ _
 
 /-- Prepending the generating right adjoint takes the finite-order right adjoint
 of the bottom-preserving map and forgets preservation of its greatest vertex. -/
@@ -73,10 +65,9 @@ theorem precomp_g_comp_minusOrdinal :
   -- Exchanging the named endpoints aligns the hom-category instances for reassociation.
   erw [← Functor.assoc, dualHomInverse_comp_dualHom, Functor.id_comp]
   rw [dualHomInverse_plus_minus]
-  refine CategoryTheory.Functor.hext (fun _ ↦ rfl) ?_
-  intro p q α
-  -- Both sides reverse the cell, take its finite-order right adjoint, and forget endpoints.
-  exact HEq.rfl
+  -- Unfolding topOrdinal and Functor.leftOp gives the same reversed cell,
+  -- finite-order right adjoint, and endpoint-forgetting functor on both sides.
+  rfl
 
 /-- Left whiskering by any negative-to-positive path takes right adjoints of
 bottom-preserving maps and appends a fixed block in the opposite augmented
@@ -87,21 +78,19 @@ theorem precomp_comp_minusOrdinal_mixed (r : minus ⟶ plus) :
         (wideSubcategoryInclusion preservesTop ⋙
           _root_.AugmentedSimplexCategory.inclusion).op ⋙
             tensorRight (op (ofCard (topOrdinal.obj r).obj.len)) := by
-  have hneg (s : minus ⟶ minus) : precomp minus s ⋙ minusOrdinal =
-      minusOrdinal ⋙ tensorRight (minusOrdinal.obj s) :=
-    CategoryTheory.Functor.ext (fun p ↦ minusOrdinal_obj_comp s p)
-      (fun _ _ α ↦ minusOrdinal_map_whiskerLeft s α)
   have hcomp (s : minus ⟶ minus) :
       precomp minus (s ≫ g) = precomp minus g ⋙ precomp minus s := by
-    -- The path associator is the equality transport for strict associativity.
     exact CategoryTheory.Functor.ext_of_iso (associatorNatIsoRight s g minus)
-      (fun p ↦ Strict.assoc s g p) (fun p ↦ by simp only [associatorNatIsoRight_hom_app,
-        Strict.associator_eqToIso, eqToIso.hom]; rfl)
+      (fun p ↦ Strict.assoc s g p) (fun p ↦ by
+        simp only [associatorNatIsoRight_hom_app, Strict.associator_eqToIso, eqToIso.hom]
+        -- Strict.assoc and the path associator induce the same equality transport.
+        rfl)
   have hr := loopPow_comp_g_topOrdinal_obj r
   conv_lhs => rw [← hr]
-  rw [hcomp, Functor.assoc, hneg,
+  rw [hcomp, Functor.assoc, precomp_comp_minusOrdinal,
     ← Functor.assoc, precomp_g_comp_minusOrdinal, minusOrdinal_obj_loopPow]
-  rfl
+  -- The remaining equality only reassociates composition of the displayed functors.
+  rw [Functor.assoc, Functor.assoc]
 
 /-- Left whiskering a positive-to-negative cell by a negative-to-positive path
 applies its finite-order right adjoint to the first block and fixes the second.
