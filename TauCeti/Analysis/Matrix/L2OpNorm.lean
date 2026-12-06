@@ -199,9 +199,10 @@ theorem l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le {m : Type*} [Fintype m] [D
     _ = ‖B‖ + ‖C‖ := by ring
 
 /-- Zero-padding a matrix `A` into the top-left block does not increase its `ℓ²` operator norm. -/
-theorem l2_opNorm_fromBlocks_zero_le {m p q : Type*} [Fintype m] [DecidableEq m]
-    [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q] (A : Matrix m n 𝕜) :
+theorem l2_opNorm_fromBlocks_zero_le {m p q : Type*} [Fintype m] [Fintype p] [Fintype q]
+    [DecidableEq q] (A : Matrix m n 𝕜) :
     ‖fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)‖ ≤ ‖A‖ := by
+  classical
   set E₁ : Matrix (m ⊕ p) m 𝕜 := (1 : Matrix (m ⊕ p) (m ⊕ p) 𝕜).submatrix id Sum.inl
   set E₂ : Matrix n (n ⊕ q) 𝕜 := (1 : Matrix (n ⊕ q) (n ⊕ q) 𝕜).submatrix Sum.inl id
   have hE₁ : ‖E₁‖ ≤ 1 :=
