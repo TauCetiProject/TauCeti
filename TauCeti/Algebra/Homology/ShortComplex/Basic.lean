@@ -109,4 +109,18 @@ def transportX₂Iso (e : S.X₂ ≅ X) : S ≅ S.transportX₂ e :=
 
 end TransportX₂
 
+/-- The `X₁` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₁ {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {S₁ S₂ : ShortComplex C} (h : S₁ = S₂) :
+    (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by
+  subst h; simp
+
+/-- The `X₃` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₃ {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {S₁ S₂ : ShortComplex C} (h : S₁ = S₂) :
+    (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by
+  subst h; simp
+
 end CategoryTheory.ShortComplex
