@@ -41,9 +41,10 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 * `TauCeti.Perfectoid.not_natCast_dvd_mu`,
   `TauCeti.Perfectoid.not_natCast_dvd_frobeniusEquiv_symm_mu`: for `ε ≠ 1`, `p` divides neither
   `μ` nor `φ^(-1)(μ)`.
-* `TauCeti.Perfectoid.xiTilde_eq_natCast_mul_add`,
-  `TauCeti.Perfectoid.xiTilde_mem_span_natCast_xi`: decomposing `xiTilde = p * c + ξ ^ (p - 1) * ξ`
-  and showing `xiTilde` lies in the ideal `(p, ξ)`.
+* `TauCeti.Perfectoid.natCast_dvd_xiTilde_sub_xi_pow`,
+  `TauCeti.Perfectoid.xiTilde_mem_span_natCast_xi_pow`,
+  `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: `p ∣ xiTilde - ξ ^ p`,
+  `xiTilde ∈ (p, ξ ^ p)`, and weak regularity of `[p, ξ]` on `W(S)`.
 * `TauCeti.Perfectoid.map_xi`: base change of `ξ` between perfect rings.
 * `PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero`,
   `PreTilt.fontaineTheta_iterate_frobeniusEquiv_succ_xi`: values of `θ ∘ φ^j` on `μ` and `ξ`.
