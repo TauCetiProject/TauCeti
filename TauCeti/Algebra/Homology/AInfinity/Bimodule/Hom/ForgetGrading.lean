@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.ForgetGrading
-public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Cohomology
+public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Homotopy
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Ungraded
 import TauCeti.Algebra.CharP.NegOnePow
 import TauCeti.LinearAlgebra.Multilinear.Flip
@@ -40,12 +40,26 @@ unsuspended components, and no homogeneity of the inputs is needed. Forgetting t
 the identity morphism to the identity morphism
 (`TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom_id`).
 
+The same holds for homotopies. A homotopy `H` between `f` and `g`
+(`TauCeti.AInfinityBimoduleHom.Homotopy`) is a homotopy between the ungraded morphisms
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy`), with the unsuspended components
+`H.component i j x a b` (`TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy`). Its
+relations are the components of the homotopy equation
+`f.taylor - g.taylor = NN.taylor ∘ H.barMap + H.taylor ∘ MM.barDifferential` on pure words. Two
+signs of the graded equation disappear in characteristic two: the Koszul twist that the bar map of
+`H` carries on the left word, as an odd map passing the left inputs, and the sign of `g` in
+`f - g`. Forgetting the grading preserves the zero homotopy, reversal and concatenation.
+
 ## Main definitions
 
 * `TauCeti.AInfinityBimoduleHom.ungradedMap`: the unsuspended components of a morphism as
   multilinear maps in the left and in the right inputs with values in linear maps.
 * `TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom`: in characteristic two, a morphism
   of `A∞` bimodules over nonunital DG algebras as a morphism of the ungraded bimodules.
+* `TauCeti.AInfinityBimoduleHom.Homotopy.ungradedMap`: the unsuspended components of a homotopy in
+  the same form.
+* `TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy`: in characteristic two, a homotopy of
+  morphisms of `A∞` bimodules over nonunital DG algebras as a homotopy of the ungraded morphisms.
 
 ## Main results
 
@@ -53,6 +67,11 @@ the identity morphism to the identity morphism
   ungraded morphism are the unsuspended components of the graded morphism.
 * `TauCeti.AInfinityBimoduleHom.toUngradedAInfinityBimoduleHom_id`: forgetting the grading preserves
   identities.
+* `TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_map`: the components of the ungraded
+  homotopy are the unsuspended components of the graded homotopy.
+* `TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_refl`, `toUngradedHomotopy_symm` and
+  `toUngradedHomotopy_trans`: forgetting the grading preserves the zero homotopy, reversal and
+  concatenation.
 
 ## References
 
@@ -107,6 +126,34 @@ theorem taylor_tmul_of_tprod_of_charTwo [CharP R 2] (i j : ℕ) (a : Fin i → A
   simp only [taylor_tmul_of_tprod, InternalGrading.koszulTwist_eq_id_of_charTwo,
     LinearMap.id_apply, ungradedMap_apply]
 
+namespace Homotopy
+
+variable {f g : AInfinityBimoduleHom MM NN} (H : Homotopy f g)
+
+/-- The unsuspended component `h_{i,1,j}` of a homotopy of morphisms of `A∞` bimodules, with its `i`
+left inputs first and its `j` right inputs second. This is the form of the components of a homotopy
+of morphisms of ungraded `A∞` bimodules (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy`). -/
+noncomputable def ungradedMap (i j : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin i => A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => B) (M →ₗ[R] N)) :=
+  (H.component i j).flipMultilinear₂
+
+@[simp]
+theorem ungradedMap_apply (i j : ℕ) (a : Fin i → A) (b : Fin j → B) (x : M) :
+    H.ungradedMap i j a b x = H.component i j x a b :=
+  (H.component i j).flipMultilinear₂_apply_apply_apply a b x
+
+/-- In characteristic two, the Taylor map of a homotopy on pure words is its unsuspended component:
+the Koszul twists of the suspension are the identity. -/
+theorem taylor_tmul_of_tprod_of_charTwo [CharP R 2] (i j : ℕ) (a : Fin i → A) (x : M)
+    (b : Fin j → B) :
+    H.taylor ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+        TensorWords.of R B j (PiTensorProduct.tprod R b)) = H.ungradedMap i j a b x := by
+  simp only [taylor_tmul_of_tprod, InternalGrading.koszulTwist_eq_id_of_charTwo,
+    LinearMap.id_apply, ungradedMap_apply]
+
+end Homotopy
+
 end UngradedMap
 
 /-! ### The ungraded morphism -/
@@ -131,42 +178,24 @@ private theorem stasheff_ungradedMap [CharP R 2] (f : AInfinityBimoduleHom MM NN
         ungradedStasheffMul (ungradedBimoduleLeftFamily f.ungradedMap j b) i a x +
         ungradedStasheffDiff (fun n => f.ungradedMap i n a) dB j b x +
         ungradedStasheffMul (fun n => f.ungradedMap i n a) j b x = 0 := by
-  -- Extend the tuples to families indexed by the naturals, the form taken by the bar differential
-  -- of a DG algebra.
-  obtain ⟨a, rfl⟩ : ∃ a' : ℕ → A, (fun l : Fin i ↦ a' l) = a :=
-    Fin.val_injective.surjective_comp_right a
-  obtain ⟨b, rfl⟩ : ∃ b' : ℕ → B, (fun l : Fin j ↦ b' l) = b :=
-    Fin.val_injective.surjective_comp_right b
   have h := LinearMap.congr_fun f.taylor_comp_barMap
-    ((TensorWords.of R A i (PiTensorProduct.tprod R fun l : Fin i ↦ a l) ⊗ₜ x) ⊗ₜ
-      TensorWords.of R B j (PiTensorProduct.tprod R fun l : Fin j ↦ b l))
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorWords.of_tprod_eq_subword,
-    TensorWords.of_tprod_eq_subword, barMap_tmul_subword, AInfinityBimodule.barDifferential_eq,
-    AInfinityBimodule.gradedCoderiv_tmul_subword] at h
-  simp only [InternalGrading.twistedTuple_eq_self_of_charTwo,
-    InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply,
-    AInfinityBimodule.leftTaylor_tmul_subword, TensorProduct.add_tmul, TensorProduct.sum_tmul,
-    map_add, map_sum, Finset.sum_add_distrib, zero_add] at h
-  have hM := fun i j a b x ↦ MM.taylor_tmul_of_tprod_of_charTwo i j a x b
-  have hN := fun i j a b x ↦ NN.taylor_tmul_of_tprod_of_charTwo i j a x b
+    ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R b))
   have hf := fun i j a b x ↦ f.taylor_tmul_of_tprod_of_charTwo i j a x b
-  rw [← ungradedBimoduleComp_eq_sum_sum_subword hN hf,
-    ← ungradedBimoduleComp_eq_sum_sum_subword hf hM,
-    hA.sum_apply_counit_smul_tmul_subword_of_charTwo hf,
-    hB.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo hf] at h
+  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+    MM.apply_barDifferential_tmul_of_tprod_of_charTwo hf, TensorWords.of_tprod_eq_subword,
+    TensorWords.of_tprod_eq_subword, barMap_tmul_subword] at h
+  simp only [map_sum, zero_add] at h
+  rw [← ungradedBimoduleComp_eq_sum_sum_subword
+    (fun i j a b x ↦ NN.taylor_tmul_of_tprod_of_charTwo i j a x b) hf] at h
   rw [h]
   -- Each remaining term appears twice.
-  set C := ungradedBimoduleComp f.ungradedMap MM.ungradedAct i j (fun l : Fin i ↦ a l)
-    (fun l : Fin j ↦ b l) x
-  set DA := ungradedStasheffDiff (ungradedBimoduleLeftFamily f.ungradedMap j fun l : Fin j ↦ b l)
-    dA i (fun l : Fin i ↦ a l) x
-  set MA := ungradedStasheffMul (ungradedBimoduleLeftFamily f.ungradedMap j fun l : Fin j ↦ b l)
-    i (fun l : Fin i ↦ a l) x
-  set DB := ungradedStasheffDiff (fun n ↦ f.ungradedMap i n fun l : Fin i ↦ a l) dB j
-    (fun l : Fin j ↦ b l) x
-  set MB := ungradedStasheffMul (fun n ↦ f.ungradedMap i n fun l : Fin i ↦ a l) j
-    (fun l : Fin j ↦ b l) x
-  calc C + (C + (DA + MA) + (DB + MB)) + DA + MA + DB + MB =
+  set C := ungradedBimoduleComp f.ungradedMap MM.ungradedAct i j a b x
+  set DA := ungradedStasheffDiff (ungradedBimoduleLeftFamily f.ungradedMap j b) dA i a x
+  set MA := ungradedStasheffMul (ungradedBimoduleLeftFamily f.ungradedMap j b) i a x
+  set DB := ungradedStasheffDiff (fun n ↦ f.ungradedMap i n a) dB j b x
+  set MB := ungradedStasheffMul (fun n ↦ f.ungradedMap i n a) j b x
+  calc C + (C + DA + MA + DB + MB) + DA + MA + DB + MB =
       (C + C) + ((DA + DA) + (MA + MA) + ((DB + DB) + (MB + MB))) := by abel
     _ = 0 := by simp only [add_self_eq_zero_of_charTwo R]
 
@@ -216,6 +245,91 @@ theorem toUngradedAInfinityBimoduleHom_id [CharP R 2] :
   · rw [toUngradedAInfinityBimoduleHom_map, component_id_of_pos MM (by omega),
       UngradedAInfinityBimoduleHom.id_map_eq_zero h]
     simp only [zero_apply, LinearMap.zero_apply]
+
+/-! ### Homotopies -/
+
+namespace Homotopy
+
+variable [CharP R 2] {f g : AInfinityBimoduleHom MM NN}
+
+/-- In characteristic two, the unsuspended components of a homotopy between morphisms of `A∞`
+bimodules over DG algebras satisfy the relations of a homotopy of morphisms of ungraded `A∞`
+bimodules: they are the Taylor component of the equation
+`f.taylor - g.taylor = NN.taylor ∘ H.barMap + H.taylor ∘ MM.barDifferential` on a pure word. -/
+private theorem stasheff_ungradedMap (H : Homotopy f g) (i j : ℕ) (a : Fin i → A) (b : Fin j → B)
+    (x : M) :
+    ungradedBimoduleComp H.ungradedMap MM.ungradedAct i j a b x +
+        ungradedBimoduleComp NN.ungradedAct H.ungradedMap i j a b x +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily H.ungradedMap j b) dA i a x +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily H.ungradedMap j b) i a x +
+        ungradedStasheffDiff (fun n => H.ungradedMap i n a) dB j b x +
+        ungradedStasheffMul (fun n => H.ungradedMap i n a) j b x =
+      f.ungradedMap i j a b x + g.ungradedMap i j a b x := by
+  have h := LinearMap.congr_fun H.taylor_sub_taylor
+    ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R b))
+  have hH := fun i j a b x ↦ H.taylor_tmul_of_tprod_of_charTwo i j a x b
+  rw [LinearMap.sub_apply, f.taylor_tmul_of_tprod_of_charTwo, g.taylor_tmul_of_tprod_of_charTwo,
+    sub_eq_add_neg, neg_eq_self_of_charTwo R, LinearMap.add_apply, LinearMap.comp_apply,
+    LinearMap.comp_apply, MM.apply_barDifferential_tmul_of_tprod_of_charTwo hH,
+    TensorWords.of_tprod_eq_subword, TensorWords.of_tprod_eq_subword, barMap_tmul_subword] at h
+  simp only [InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, map_sum,
+    zero_add] at h
+  rw [← ungradedBimoduleComp_eq_sum_sum_subword
+    (fun i j a b x ↦ NN.taylor_tmul_of_tprod_of_charTwo i j a x b) hH] at h
+  rw [h]
+  abel
+
+/-- **Forgetting the grading of a homotopy of `A∞` bimodule morphisms in characteristic two.**
+Over a ring of characteristic two, a homotopy `H` between morphisms `f` and `g` of `ℤ`-graded `A∞`
+bimodules over nonunital DG algebras `(A, dA)` on the left and `(B, dB)` on the right is a homotopy
+between the ungraded morphisms `f.toUngradedAInfinityBimoduleHom` and
+`g.toUngradedAInfinityBimoduleHom`, with the same components: `h_{i,1,j}(a₁, …, aᵢ, x, b₁, …, bⱼ)`
+is `H.component i j x a b` (`TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy_map`). Its
+relations are the components of the homotopy equation
+`f.taylor - g.taylor = NN.taylor ∘ H.barMap + H.taylor ∘ MM.barDifferential` on pure words, in which
+every Koszul sign, including that of the odd map passing the left inputs, is `1`. -/
+noncomputable def toUngradedHomotopy (H : Homotopy f g) :
+    UngradedAInfinityBimoduleHom.Homotopy f.toUngradedAInfinityBimoduleHom
+      g.toUngradedAInfinityBimoduleHom where
+  map := H.ungradedMap
+  stasheff i j a b x := by
+    rw [AInfinityBimodule.toUngradedAInfinityBimodule_act_eq,
+      AInfinityBimodule.toUngradedAInfinityBimodule_act_eq]
+    exact H.stasheff_ungradedMap i j a b x
+
+/-- The component `h_{i,1,j}` of the ungraded homotopy is the unsuspended component of `H` with `i`
+left and `j` right inputs. -/
+@[simp]
+theorem toUngradedHomotopy_map (H : Homotopy f g) (i j : ℕ) (a : Fin i → A) (b : Fin j → B)
+    (x : M) : H.toUngradedHomotopy.map i j a b x = H.component i j x a b :=
+  H.ungradedMap_apply i j a b x
+
+/-- **Forgetting the grading preserves the zero homotopy.** -/
+@[simp]
+theorem toUngradedHomotopy_refl (f : AInfinityBimoduleHom MM NN) :
+    (refl f).toUngradedHomotopy =
+      UngradedAInfinityBimoduleHom.Homotopy.refl f.toUngradedAInfinityBimoduleHom := by
+  ext i j a b x
+  simp
+
+/-- **Forgetting the grading preserves reversal of homotopies.** In characteristic two the
+reversed graded homotopy, with negated components, has the same components as `H`. -/
+@[simp]
+theorem toUngradedHomotopy_symm (H : Homotopy f g) :
+    H.symm.toUngradedHomotopy = H.toUngradedHomotopy.symm := by
+  ext i j a b x
+  simp [neg_eq_self_of_charTwo R]
+
+/-- **Forgetting the grading preserves concatenation of homotopies.** -/
+@[simp]
+theorem toUngradedHomotopy_trans {k : AInfinityBimoduleHom MM NN} (H : Homotopy f g)
+    (H' : Homotopy g k) :
+    (H.trans H').toUngradedHomotopy = H.toUngradedHomotopy.trans H'.toUngradedHomotopy := by
+  ext i j a b x
+  simp
+
+end Homotopy
 
 end AInfinityBimoduleHom
 
