@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Planar
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic

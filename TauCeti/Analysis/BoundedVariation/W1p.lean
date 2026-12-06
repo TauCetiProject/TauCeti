@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.BoundedVariation.Space
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.BoundedVariation.Approximation
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
