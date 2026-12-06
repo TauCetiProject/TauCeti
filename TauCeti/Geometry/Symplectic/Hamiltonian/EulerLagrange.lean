@@ -84,8 +84,13 @@ changes along `X` by the force, `d(∂_v L)(X) = ∂_q L(q, v)`
 (`TauCeti.snd_fderiv_linearLegendreMap_apply_eq_of_symplecticForm`): pairing with a horizontal
 direction `(b, 0)`, the mixed second derivatives of `L` occur on both sides and cancel. So a curve
 `(q, v)` with velocity `X` at `t` satisfies the Euler–Lagrange equation at `t`
-(`TauCeti.eulerLagrange_of_hasDerivAt_of_symplecticForm`). This needs no inverse of the Legendre
-map; it is the coordinate form of the Lagrangian vector field of a Lagrangian on a manifold.
+(`TauCeti.eulerLagrange_of_hasDerivAt_of_symplecticForm`). Conversely, a vector `X` with base
+component `v` along which the momentum changes by the force solves the Lagrangian equation
+(`TauCeti.symplecticForm_fderiv_linearLegendreMap_apply_eq_of_snd_fderiv`), so the velocity of a
+solution of the Euler–Lagrange equation solves it
+(`TauCeti.symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange`). This needs no
+inverse of the Legendre map; it is the coordinate form of the Lagrangian vector field of a
+Lagrangian on a manifold.
 
 No convexity or global invertibility of the Legendre map is assumed: all statements are pointwise
 along the curve, so they apply equally to a local inverse of the Legendre map of a regular
@@ -319,6 +324,62 @@ theorem eulerLagrange_of_hasDerivAt_of_symplecticForm {L : E × E → ℝ} {q v 
     (differentiableAt_linearLegendreMap hL).hasFDerivAt.comp_hasDerivAt_of_eq t hγ rfl
   rw [← snd_fderiv_linearLegendreMap_apply_eq_of_symplecticForm hL hX₁ hX]
   exact h.snd
+
+/-- **The Lagrangian equation from the force law, pointwise.** Let `L` be `C²` at `x = (q, v)` and
+let `X` be a vector with base component `X.1 = v` along which the momentum changes by the force,
+`d(∂_v L)(X) = ∂_q L(q, v)`. Then `X` solves the Lagrangian equation `ω(dFL X, dFL W) = dE_L(W)`
+for every `W`, where `ω` is the canonical symplectic form of `E × E'`. This is the converse of
+`TauCeti.snd_fderiv_linearLegendreMap_apply_eq_of_symplecticForm`. -/
+theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_of_snd_fderiv {L : E × E → ℝ}
+    {x X : E × E} (hL : ContDiffAt ℝ 2 L x) (hX₁ : X.1 = x.2)
+    (hX : (fderiv ℝ (linearLegendreMap L) x X).2 = fderiv ℝ (fun q ↦ L (q, x.2)) x.1)
+    (W : E × E) :
+    strongDualCotangentSymplecticForm (fderiv ℝ (linearLegendreMap L) x X)
+        (fderiv ℝ (linearLegendreMap L) x W) =
+      fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) x W := by
+  have hF : DifferentiableAt ℝ (fun y ↦ (linearLegendreMap L y).2) x :=
+    (differentiableAt_linearLegendreMap hL).snd
+  have hLd : DifferentiableAt ℝ L x := hL.differentiableAt (by norm_num)
+  have hFL : HasFDerivAt (linearLegendreMap L)
+      ((ContinuousLinearMap.fst ℝ E E).prod (fderiv ℝ (fun y ↦ (linearLegendreMap L y).2) x)) x :=
+    hasFDerivAt_fst.prodMk hF.hasFDerivAt
+  have hE : HasFDerivAt (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) _ x :=
+    (hF.hasFDerivAt.clm_apply hasFDerivAt_snd).sub hLd.hasFDerivAt
+  -- `dL(W)` splits into the force `∂_q L(W.1)` and the momentum `∂_v L(W.2)`; the momentum term
+  -- cancels in `dE_L(W)`, and the force term matches the pairing of `dFL X` with `W.1`.
+  have hsplit : fderiv ℝ L x W =
+      fderiv ℝ (fun q ↦ L (q, x.2)) x.1 W.1 + (linearLegendreMap L x).2 W.2 := by
+    rw [linearLegendreMap_snd, fderiv_slice_left hLd, fderiv_slice_right hLd]
+    simp only [Prod.mk.eta, comp_apply, inl_apply, inr_apply]
+    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  rw [hFL.fderiv] at hX
+  simp only [ContinuousLinearMap.prod_apply] at hX
+  rw [hFL.fderiv, hE.fderiv, strongDualCotangentSymplecticForm_apply]
+  simp only [ContinuousLinearMap.prod_apply, coe_fst', sub_apply, add_apply, comp_apply,
+    flip_apply, coe_snd', hX, hX₁, hsplit]
+  ring
+
+/-- **Solutions of the Euler–Lagrange equation solve the Lagrangian equation.** Let `L` be `C²` at
+`(q t, v t)`, and let the curve `s ↦ (q s, v s)` have velocity `X` at `t`. If `q'(t) = v(t)` and
+`d/dt ∂_v L(q, v) = ∂_q L(q, v)` at `t`, then `X.1 = v t` and `X` solves the Lagrangian equation
+`ω(dFL X, dFL W) = dE_L(W)` for every `W`. This is the converse of
+`TauCeti.eulerLagrange_of_hasDerivAt_of_symplecticForm`. -/
+theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange {L : E × E → ℝ}
+    {q v : ℝ → E} {X : E × E} {t : ℝ} (hL : ContDiffAt ℝ 2 L (q t, v t))
+    (hγ : HasDerivAt (fun s ↦ (q s, v s)) X t) (hq : HasDerivAt q (v t) t)
+    (hEL : HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L (q s, u)) (v s))
+      (fderiv ℝ (fun y ↦ L (y, v t)) (q t)) t) :
+    X.1 = v t ∧ ∀ W, strongDualCotangentSymplecticForm
+        (fderiv ℝ (linearLegendreMap L) (q t, v t) X)
+        (fderiv ℝ (linearLegendreMap L) (q t, v t) W) =
+      fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) (q t, v t) W := by
+  have hX₁ : X.1 = v t := HasDerivAt.unique hγ.fst hq
+  -- The momentum along the curve is the second component of its Legendre lift.
+  have h : HasDerivAt (fun s ↦ linearLegendreMap L (q s, v s))
+      (fderiv ℝ (linearLegendreMap L) (q t, v t) X) t :=
+    (differentiableAt_linearLegendreMap hL).hasFDerivAt.comp_hasDerivAt_of_eq t hγ rfl
+  exact ⟨hX₁, symplecticForm_fderiv_linearLegendreMap_apply_eq_of_snd_fderiv hL hX₁
+    (HasDerivAt.unique h.snd hEL)⟩
 
 /-! ### Hamilton's equations
 
