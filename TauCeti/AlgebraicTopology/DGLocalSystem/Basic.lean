@@ -176,6 +176,18 @@ theorem pullbackComp_inv_app (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (
   rw [pullbackComp, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsComp_app]
 
+/-- The inverse of `pullbackComp` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(B, B'))
+    (hg : g b' = b'') (hf : f b = b') (M : DGLocalSystem.{uM} B'' b'' R)
+    (x : (pullback R f hf).obj ((pullback R g hg).obj M)) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (g.comp f)
+        (by rw [ContinuousMap.comp_apply, hf, hg])) M ((pullbackComp R g f hg hf).inv.app M x) =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) M
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _ x) := by
+  rw [pullbackComp_inv_app, DGRightModuleCat.comp_apply,
+    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_comp R g f hg hf).symm,
+    DGRightModuleCat.restrictScalarsCompApp_inv_apply]
+
 end DGLocalSystem
 
 section Family
