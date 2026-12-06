@@ -540,7 +540,7 @@ theorem mulAdjoint_mul (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (F H : HallA
 
 /-- For every `f : HallAlgebra k`, the rank-`1` multiplication adjoint `mulAdjoint 1 f` satisfies
 the Leibniz rule unconditionally. -/
-theorem mulAdjoint_one_mul (f F H : HallAlgebra k) :
+theorem mulAdjoint_rank_one_mul (f F H : HallAlgebra k) :
     mulAdjoint 1 f (F * H) = mulAdjoint 1 f F * H + F * mulAdjoint 1 f H := by
   simpa using mulAdjoint_mul (isCuspidal_rankPart_one f) one_ne_zero F H
 
@@ -565,13 +565,13 @@ theorem mulAdjoint_one_of_ne_zero {d : ℕ} (hd : d ≠ 0) (f : HallAlgebra k) :
 
 /-- If `mulAdjoint 1 f` annihilates every factor in a multiset `s`, then it annihilates their
 Hall-algebra product. -/
-theorem mulAdjoint_multiset_prod_eq_zero {ι : Type*} (f : HallAlgebra k)
+theorem mulAdjoint_rank_one_multiset_prod_eq_zero {ι : Type*} (f : HallAlgebra k)
     {s : Multiset ι} {g : ι → HallAlgebra k} (hg : ∀ i ∈ s, mulAdjoint 1 f (g i) = 0) :
     mulAdjoint 1 f (s.map g).prod = 0 := by
   induction s using Multiset.induction_on with
   | empty => simp
   | cons a s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, mulAdjoint_one_mul,
+    rw [Multiset.map_cons, Multiset.prod_cons, mulAdjoint_rank_one_mul,
       hg a (Multiset.mem_cons_self a s), ih fun i hi ↦ hg i (Multiset.mem_cons_of_mem hi),
       zero_mul, mul_zero, add_zero]
 
