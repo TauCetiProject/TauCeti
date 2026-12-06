@@ -94,7 +94,7 @@ private theorem isUnit_faceAffineChartRingMap_single_of_notMem {ρ : Φ.Ray}
       simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using τ.smul_mem (inv_nonneg.mpr ht.le) hx
     · simp
   refine IsUnit.of_mul_eq_one (single ⟨-a.val, hneg⟩ 1) ?_
-  rw [faceAffineChartRingMap_single, single_mul_single, mul_one, one_def]
+  rw [faceAffineChartRingMap_single, single_mul_single, mul_one, AddMonoidAlgebra.one_def]
   congr 1
   exact Subtype.ext (by simp)
 
