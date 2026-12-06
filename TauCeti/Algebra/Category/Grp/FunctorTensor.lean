@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.RingTheory.Flat.Equalizer
-import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
@@ -153,14 +152,15 @@ lemma assoc_inv_app_tmul (M N K : C ⥤ AddCommGrpCat.{w}) (c : C)
   TensorProduct.assoc_symm_tmul m n k
 
 /-- Naturality of `assoc` in all three variables. -/
+@[reassoc]
 lemma assoc_naturality {K' : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ M') (β : N ⟶ N') (γ : K ⟶ K') :
-    (((objectwiseTensor C).map (((objectwiseTensor C).map α).app N ≫
+    ((objectwiseTensor C).map (((objectwiseTensor C).map α).app N ≫
         ((objectwiseTensor C).obj M').map β)).app K ≫
-      ((objectwiseTensor C).obj (((objectwiseTensor C).obj M').obj N')).map γ) ≫
+      ((objectwiseTensor C).obj (((objectwiseTensor C).obj M').obj N')).map γ ≫
         (assoc M' N' K').hom =
-      (assoc M N K).hom ≫ (((objectwiseTensor C).map α).app (((objectwiseTensor C).obj N).obj K) ≫
+      (assoc M N K).hom ≫ ((objectwiseTensor C).map α).app (((objectwiseTensor C).obj N).obj K) ≫
         ((objectwiseTensor C).obj M').map (((objectwiseTensor C).map β).app K ≫
-          ((objectwiseTensor C).obj N').map γ)) :=
+          ((objectwiseTensor C).obj N').map γ) :=
   hom_ext₃ fun _ _ _ _ ↦ rfl
 
 /-- The symmetry isomorphism `M ⊗ N ≅ N ⊗ M` for objectwise tensor products. -/
@@ -184,12 +184,18 @@ lemma comm_inv_app_tmul (M N : C ⥤ AddCommGrpCat.{w}) (c : C) (n : N.obj c) (m
       (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) :=
   TensorProduct.comm_symm_tmul ℤ (M.obj c) (N.obj c) m n
 
+/-- `comm` is involutive: `(comm M N).symm = comm N M`. -/
+@[simp]
+lemma comm_symm (M N : C ⥤ AddCommGrpCat.{w}) : (comm M N).symm = comm N M :=
+  Iso.ext (hom_ext fun _ _ _ ↦ rfl)
+
 /-- Naturality of `comm` in both variables. -/
+@[reassoc]
 lemma comm_naturality (α : M ⟶ M') (β : N ⟶ N') :
-    (((objectwiseTensor C).map α).app N ≫ ((objectwiseTensor C).obj M').map β) ≫
+    ((objectwiseTensor C).map α).app N ≫ ((objectwiseTensor C).obj M').map β ≫
         (comm M' N').hom =
-      (comm M N).hom ≫ (((objectwiseTensor C).map β).app M ≫
-        ((objectwiseTensor C).obj N').map α) :=
+      (comm M N).hom ≫ ((objectwiseTensor C).map β).app M ≫
+        ((objectwiseTensor C).obj N').map α :=
   hom_ext fun _ _ _ ↦ rfl
 
 /-- The two ways of tensoring a pair of maps agree. -/
@@ -322,6 +328,9 @@ instance objectwiseTensor.instHasFlatValues (M N : C ⥤ AddCommGrpCat.{w})
   flat c := by
     have : Module.Flat ℤ (M.obj c) := Functor.HasFlatValues.flat c
     have : Module.Flat ℤ (N.obj c) := Functor.HasFlatValues.flat c
+    -- Typeclass search cannot synthesize `Module.Flat.instTensorProduct` automatically here
+    -- because its intermediate ring `S` is a free parameter (here `S := ℤ`) and the target
+    -- sits behind the `AddCommGrpCat` object wrapper.
     exact Module.Flat.instTensorProduct (R := ℤ) (S := ℤ) (M := M.obj c) (N := N.obj c)
 
 /-- Tensoring on the left with a functor of flat values is exact. -/

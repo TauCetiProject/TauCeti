@@ -61,11 +61,18 @@ lemma mulPairing_app_tmul (Φ : C ⥤ RingCat.{w}) (c : C) (a b : Φ.obj c) :
   LinearMap.mul'_apply (R := ℤ) (A := Φ.obj c)
 
 /-- Naturality of `mulPairing` with respect to natural transformations of ring-valued functors. -/
+@[reassoc]
 lemma mulPairing_naturality {Φ Ψ : C ⥤ RingCat.{w}} (η : Φ ⟶ Ψ) :
-    (((T).map (Functor.whiskerRight η U)).app (Φ ⋙ U) ≫
-      ((T).obj (Ψ ⋙ U)).map (Functor.whiskerRight η U)) ≫ Ψ.mulPairing =
+    ((T).map (Functor.whiskerRight η U)).app (Φ ⋙ U) ≫
+      ((T).obj (Ψ ⋙ U)).map (Functor.whiskerRight η U) ≫ Ψ.mulPairing =
       Φ.mulPairing ≫ Functor.whiskerRight η U :=
-  objectwiseTensor.hom_ext fun c (a b : Φ.obj c) ↦ (map_mul (η.app c).hom a b).symm
+  objectwiseTensor.hom_ext fun c (a b : Φ.obj c) ↦ by
+    conv_lhs =>
+      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+        ConcreteCategory.comp_apply, objectwiseTensor.map_app_app_tmul,
+        objectwiseTensor.obj_map_app_tmul, mulPairing_app_tmul]
+    exact (map_mul (η.app c).hom a b).symm.trans
+      (congrArg ((Functor.whiskerRight η U).app c) (mulPairing_app_tmul Φ c a b).symm)
 
 /-- Restricting `mulPairing` along a functor `φ : C' ⥤ C` gives `mulPairing` of `φ ⋙ Φ`. -/
 @[simp]
@@ -75,23 +82,31 @@ lemma whiskerLeft_mulPairing {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
     (mulPairing_app_tmul Φ (φ.obj c) a b).trans (mulPairing_app_tmul (φ ⋙ Φ) c a b).symm)
 
 /-- Associativity of `mulPairing` with respect to `objectwiseTensor.assoc`. -/
+@[reassoc]
 lemma mulPairing_assoc (Φ : C ⥤ RingCat.{w}) :
     ((T).map Φ.mulPairing).app (Φ ⋙ U) ≫ Φ.mulPairing =
       (objectwiseTensor.assoc (Φ ⋙ U) (Φ ⋙ U) (Φ ⋙ U)).hom ≫
         ((T).obj (Φ ⋙ U)).map Φ.mulPairing ≫ Φ.mulPairing :=
   objectwiseTensor.hom_ext₃ fun _ (a b d : Φ.obj _) ↦ by
+    conv_lhs =>
+      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, objectwiseTensor.map_app_app_tmul,
+        mulPairing_app_tmul, mulPairing_app_tmul]
     conv_rhs =>
-      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, objectwiseTensor.assoc_hom_app_tmul]
+      rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+        ConcreteCategory.comp_apply, objectwiseTensor.assoc_hom_app_tmul,
+        objectwiseTensor.obj_map_app_tmul, mulPairing_app_tmul, mulPairing_app_tmul]
     exact mul_assoc a b d
 
 /-- For `Φ : C ⥤ CommRingCat`, `mulPairing` is symmetric with respect to `objectwiseTensor.comm`. -/
+@[reassoc]
 lemma comm_comp_mulPairing (Φ : C ⥤ CommRingCat.{w}) :
     (objectwiseTensor.comm (Φ ⋙ forget₂ CommRingCat.{w} RingCat.{w} ⋙ U)
         (Φ ⋙ forget₂ CommRingCat.{w} RingCat.{w} ⋙ U)).hom ≫
       (Φ ⋙ forget₂ CommRingCat.{w} RingCat.{w}).mulPairing =
       (Φ ⋙ forget₂ CommRingCat.{w} RingCat.{w}).mulPairing :=
   objectwiseTensor.hom_ext fun _ (a b : Φ.obj _) ↦ by
-    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, objectwiseTensor.comm_hom_app_tmul]
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, objectwiseTensor.comm_hom_app_tmul,
+      mulPairing_app_tmul, mulPairing_app_tmul]
     exact mul_comm b a
 
 end CategoryTheory.Functor
