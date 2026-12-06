@@ -81,6 +81,8 @@ seed the rulings by holomorphic spheres.
 
 * `TauCeti.eval₂_prod_smul_fubiniStudyForm_eq_mfderiv_areaPolydiscChart`: the polydisc chart is
   symplectic.
+* `TauCeti.prodMk_mem_polydiscCap_of_snd`, `TauCeti.prodMk_mem_polydiscCap_of_fst`: the leaves
+  of `S² × S²` near infinity lie in the cap.
 * `TauCeti.IsStandardEnd.isClosed_image`: the part of the end beyond any radius is closed.
 * `TauCeti.IsStandardEnd.mem_capGlueMap_source`, `TauCeti.IsStandardEnd.coe_capGlueMap_apply`:
   the overlap is the annulus, and the gluing map is `φ` in polydisc coordinates.
@@ -130,7 +132,7 @@ def areaPolydiscChart :
 variable {a}
 
 /-- The area `a` is positive when `√(a / π)` exceeds some `x ≥ 0`. -/
-private theorem pos_of_lt_sqrt_div_pi {x : ℝ} (h0 : 0 ≤ x) (hx : x < √(a / Real.pi)) : 0 < a :=
+theorem pos_of_lt_sqrt_div_pi {x : ℝ} (h0 : 0 ≤ x) (hx : x < √(a / Real.pi)) : 0 < a :=
   (div_pos_iff_of_pos_right Real.pi_pos).1 (Real.sqrt_pos.1 (h0.trans_lt hx))
 
 /-- The polydisc chart is the disc chart on each factor. -/
@@ -155,6 +157,25 @@ theorem areaPolydiscChart_source :
     (areaPolydiscChart a).source =
       ({OnePoint.infty}ᶜ : Set (OnePoint ℂ)) ×ˢ ({OnePoint.infty}ᶜ : Set (OnePoint ℂ)) := by
   rw [areaPolydiscChart, PartialDiffeomorph.prod_source, OnePoint.areaDiscChart_source]
+
+/-- A point lies in the source of the polydisc chart exactly when both of its coordinates lie in
+the source of the disc chart. -/
+theorem mem_areaPolydiscChart_source_iff {y : OnePoint ℂ × OnePoint ℂ} :
+    y ∈ (areaPolydiscChart a).source ↔
+      y.1 ∈ (OnePoint.areaDiscChart a).source ∧ y.2 ∈ (OnePoint.areaDiscChart a).source := by
+  rw [areaPolydiscChart, PartialDiffeomorph.prod_source, mem_prod]
+
+/-- The polydisc coordinate has norm at least that of the first disc coordinate. -/
+theorem norm_areaDiscChart_fst_le_norm_areaPolydiscChart (y : OnePoint ℂ × OnePoint ℂ) :
+    ‖OnePoint.areaDiscChart a y.1‖ ≤ ‖areaPolydiscChart a y‖ := by
+  rw [areaPolydiscChart_apply, Prod.norm_def]
+  exact le_max_left _ _
+
+/-- The polydisc coordinate has norm at least that of the second disc coordinate. -/
+theorem norm_areaDiscChart_snd_le_norm_areaPolydiscChart (y : OnePoint ℂ × OnePoint ℂ) :
+    ‖OnePoint.areaDiscChart a y.2‖ ≤ ‖areaPolydiscChart a y‖ := by
+  rw [areaPolydiscChart_apply, Prod.norm_def]
+  exact le_max_right _ _
 
 /-- For `a > 0`, the target of the polydisc chart is the polydisc of radius `√(a / π)`. -/
 theorem areaPolydiscChart_target (ha : 0 < a) :
@@ -266,6 +287,47 @@ instance {r : ℝ} (hr : r < √(a / Real.pi)) : Nonempty (polydiscCap hr) :=
   ⟨⟨(OnePoint.infty, OnePoint.infty), mem_polydiscCap_of_notMem_source hr fun h ↦ by
     rw [areaPolydiscChart_source] at h
     exact h.1 rfl⟩⟩
+
+/-! ### Leaves of `S²(a) × S²(a)` in the cap -/
+
+/-- Let `p` be an upward closed condition on norms. If `w` is outside the source of the disc chart
+or its disc coordinate has norm satisfying `p`, then every point of the horizontal leaf `S² × {w}`
+is outside the source of the polydisc chart or its polydisc coordinate has norm satisfying `p`. -/
+theorem prodMk_imp_norm_areaPolydiscChart_of_snd {p : ℝ → Prop} (hp : Monotone p)
+    {w : OnePoint ℂ}
+    (hw : w ∈ (OnePoint.areaDiscChart a).source → p ‖OnePoint.areaDiscChart a w‖)
+    (z : OnePoint ℂ) :
+    (z, w) ∈ (areaPolydiscChart a).source → p ‖areaPolydiscChart a (z, w)‖ := fun h ↦
+  hp (norm_areaDiscChart_snd_le_norm_areaPolydiscChart (z, w))
+    (hw (mem_areaPolydiscChart_source_iff.1 h).2)
+
+/-- Let `p` be an upward closed condition on norms. If `w` is outside the source of the disc chart
+or its disc coordinate has norm satisfying `p`, then every point of the vertical leaf `{w} × S²`
+is outside the source of the polydisc chart or its polydisc coordinate has norm satisfying `p`. -/
+theorem prodMk_imp_norm_areaPolydiscChart_of_fst {p : ℝ → Prop} (hp : Monotone p)
+    {w : OnePoint ℂ}
+    (hw : w ∈ (OnePoint.areaDiscChart a).source → p ‖OnePoint.areaDiscChart a w‖)
+    (z : OnePoint ℂ) :
+    (w, z) ∈ (areaPolydiscChart a).source → p ‖areaPolydiscChart a (w, z)‖ := fun h ↦
+  hp (norm_areaDiscChart_fst_le_norm_areaPolydiscChart (w, z))
+    (hw (mem_areaPolydiscChart_source_iff.1 h).1)
+
+variable {r : ℝ} (hr : r < √(a / Real.pi)) {w : OnePoint ℂ}
+  (hw : w ∈ (OnePoint.areaDiscChart a).source → r < ‖OnePoint.areaDiscChart a w‖)
+
+include hw in
+/-- **The horizontal leaves near infinity lie in the cap**: if `w` is outside the closed disc of
+radius `r` of the disc chart, the leaf `S² × {w}` lies in the cap. -/
+theorem prodMk_mem_polydiscCap_of_snd (z : OnePoint ℂ) : (z, w) ∈ polydiscCap hr :=
+  (mem_polydiscCap hr).2 <|
+    prodMk_imp_norm_areaPolydiscChart_of_snd (fun _ _ h hs ↦ hs.trans_le h) hw z
+
+include hw in
+/-- **The vertical leaves near infinity lie in the cap**: if `w` is outside the closed disc of
+radius `r` of the disc chart, the leaf `{w} × S²` lies in the cap. -/
+theorem prodMk_mem_polydiscCap_of_fst (z : OnePoint ℂ) : (w, z) ∈ polydiscCap hr :=
+  (mem_polydiscCap hr).2 <|
+    prodMk_imp_norm_areaPolydiscChart_of_fst (fun _ _ h hs ↦ hs.trans_le h) hw z
 
 end Cap
 

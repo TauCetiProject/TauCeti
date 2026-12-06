@@ -129,6 +129,11 @@ theorem areaDiscChart_symm_apply_eq_coe (a : ℝ) (y : ℂ) :
 theorem areaDiscChart_source (a : ℝ) : (areaDiscChart a).source = {(∞ : OnePoint ℂ)}ᶜ := by
   simp [areaDiscChart]
 
+/-- The point `∞` is outside the source of the disc chart. -/
+theorem infty_notMem_areaDiscChart_source (a : ℝ) :
+    (∞ : OnePoint ℂ) ∉ (areaDiscChart a).source := by
+  simp
+
 private theorem sqrt_div_pi_pos {a : ℝ} (ha : 0 < a) : 0 < √(a / Real.pi) :=
   Real.sqrt_pos.2 (div_pos ha Real.pi_pos)
 

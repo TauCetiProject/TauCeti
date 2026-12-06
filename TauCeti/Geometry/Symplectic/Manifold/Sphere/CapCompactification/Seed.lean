@@ -60,8 +60,6 @@ infinity, is a smooth `J`-holomorphic sphere
 * `TauCeti.IsStandardEnd.eval₂_capCompactificationForm_capMap`,
   `TauCeti.IsStandardEnd.mpullback_capMap_comp`: the inclusion of the cap is symplectic for the
   product form.
-* `TauCeti.prodMk_mem_polydiscCap_of_snd`, `TauCeti.prodMk_mem_polydiscCap_of_fst`: the leaves
-  of `S² × S²` near infinity lie in the cap.
 * `TauCeti.IsStandardEnd.range_capMap_prodMk_const_inter_range_capMap_const_prodMk`: a horizontal
   and a vertical leaf of the cap meet exactly once.
 * `TauCeti.IsStandardEnd.integralTopForm_mpullback_capMap_prodMk_const`,
@@ -89,74 +87,6 @@ open Set Function Module
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
-
-/-! ### Leaves of `S²(a) × S²(a)` in the cap -/
-
-section Leaves
-
-variable {a : ℝ}
-
-/-- The coordinates of a point in the source of the polydisc chart are in the source of the disc
-chart. -/
-private theorem mem_areaDiscChart_source_of_mem_areaPolydiscChart_source
-    {y : OnePoint ℂ × OnePoint ℂ} (hy : y ∈ (areaPolydiscChart a).source) :
-    y.1 ∈ (OnePoint.areaDiscChart a).source ∧ y.2 ∈ (OnePoint.areaDiscChart a).source := by
-  rw [areaPolydiscChart_source] at hy
-  rw [OnePoint.areaDiscChart_source]
-  exact hy
-
-/-- The polydisc coordinate has norm at least that of each of the two disc coordinates. -/
-private theorem norm_areaDiscChart_le_norm_areaPolydiscChart (y : OnePoint ℂ × OnePoint ℂ) :
-    ‖OnePoint.areaDiscChart a y.1‖ ≤ ‖areaPolydiscChart a y‖ ∧
-      ‖OnePoint.areaDiscChart a y.2‖ ≤ ‖areaPolydiscChart a y‖ := by
-  rw [areaPolydiscChart_apply, Prod.norm_def]
-  exact ⟨le_max_left _ _, le_max_right _ _⟩
-
-/-- If `w` is outside the source of the disc chart or has disc coordinate of norm at least `ρ`,
-then so is every point of the horizontal leaf `S² × {w}` for the polydisc chart. -/
-private theorem prodMk_imp_le_norm_areaPolydiscChart {ρ : ℝ} {w : OnePoint ℂ}
-    (hw : w ∈ (OnePoint.areaDiscChart a).source → ρ ≤ ‖OnePoint.areaDiscChart a w‖)
-    (z : OnePoint ℂ) :
-    (z, w) ∈ (areaPolydiscChart a).source → ρ ≤ ‖areaPolydiscChart a (z, w)‖ := fun h ↦
-  (hw (mem_areaDiscChart_source_of_mem_areaPolydiscChart_source h).2).trans
-    (norm_areaDiscChart_le_norm_areaPolydiscChart (z, w)).2
-
-/-- If `w` is outside the source of the disc chart or has disc coordinate of norm at least `ρ`,
-then so is every point of the vertical leaf `{w} × S²` for the polydisc chart. -/
-private theorem mk_imp_le_norm_areaPolydiscChart {ρ : ℝ} {w : OnePoint ℂ}
-    (hw : w ∈ (OnePoint.areaDiscChart a).source → ρ ≤ ‖OnePoint.areaDiscChart a w‖)
-    (z : OnePoint ℂ) :
-    (w, z) ∈ (areaPolydiscChart a).source → ρ ≤ ‖areaPolydiscChart a (w, z)‖ := fun h ↦
-  (hw (mem_areaDiscChart_source_of_mem_areaPolydiscChart_source h).1).trans
-    (norm_areaDiscChart_le_norm_areaPolydiscChart (w, z)).1
-
-/-- The point `∞` is outside the source of the disc chart, so for every `ρ` it is outside the source
-or has disc coordinate of norm at least `ρ`. -/
-private theorem infty_imp_le_norm_areaDiscChart (ρ : ℝ) :
-    (OnePoint.infty : OnePoint ℂ) ∈ (OnePoint.areaDiscChart a).source →
-      ρ ≤ ‖OnePoint.areaDiscChart a OnePoint.infty‖ := fun h ↦ by
-  simp [OnePoint.areaDiscChart_source] at h
-
-variable {r : ℝ} (hr : r < √(a / Real.pi)) {w : OnePoint ℂ}
-  (hw : w ∈ (OnePoint.areaDiscChart a).source → r < ‖OnePoint.areaDiscChart a w‖)
-
-include hw in
-/-- **The horizontal leaves near infinity lie in the cap**: if `w` is outside the closed disc of
-radius `r` of the disc chart, the leaf `S² × {w}` lies in the cap. -/
-theorem prodMk_mem_polydiscCap_of_snd (z : OnePoint ℂ) : (z, w) ∈ polydiscCap hr :=
-  (mem_polydiscCap hr).2 fun h ↦
-    (hw (mem_areaDiscChart_source_of_mem_areaPolydiscChart_source h).2).trans_le
-      (norm_areaDiscChart_le_norm_areaPolydiscChart (z, w)).2
-
-include hw in
-/-- **The vertical leaves near infinity lie in the cap**: if `w` is outside the closed disc of
-radius `r` of the disc chart, the leaf `{w} × S²` lies in the cap. -/
-theorem prodMk_mem_polydiscCap_of_fst (z : OnePoint ℂ) : (w, z) ∈ polydiscCap hr :=
-  (mem_polydiscCap hr).2 fun h ↦
-    (hw (mem_areaDiscChart_source_of_mem_areaPolydiscChart_source h).1).trans_le
-      (norm_areaDiscChart_le_norm_areaPolydiscChart (w, z)).1
-
-end Leaves
 
 namespace IsStandardEnd
 
@@ -333,14 +263,16 @@ theorem integralTopForm_mpullback_capMap_prodMk_const :
       (SmoothForm.mpullback (fun z ↦ hφ.capMap hr hR₀ hrR hRa (z, w))
         (hφ.contMDiff_capMap_prodMk_const hr hR₀ hrR hRa hw)
         (hφ.capCompactificationForm hr hR₀ hrR hRa hσ)).val = a := by
-  rw [show SmoothForm.mpullback (fun z ↦ hφ.capMap hr hR₀ hrR hRa (z, w)) _
-      (hφ.capCompactificationForm hr hR₀ hrR hRa hσ) = _ from
-    hφ.mpullback_capMap_comp hr hR₀ hrR hRa hσ (contMDiff_id.prodMk contMDiff_const)
-      (prodMk_mem_polydiscCap_of_snd _ hw)]
-  rw [integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul]
-  have h1 : (Prod.fst ∘ fun z : OnePoint ℂ ↦ (id z, w)) = id := rfl
-  have h2 : (Prod.snd ∘ fun z : OnePoint ℂ ↦ (id z, w)) = fun _ ↦ w := rfl
-  rw [h1, h2, degree_id, degree_const (by simp)]
+  have hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun z : OnePoint ℂ ↦ (z, w) :=
+    contMDiff_id.prodMk contMDiff_const
+  -- The leaf is the composite of the inclusion of the cap with `z ↦ (z, w)`.
+  rw [SmoothForm.mpullback_congr _
+      (hφ.contMDiff_capMap_comp hr hR₀ hrR hRa hu (prodMk_mem_polydiscCap_of_snd _ hw))
+      (comp_def _ _).symm,
+    hφ.mpullback_capMap_comp hr hR₀ hrR hRa hσ hu (prodMk_mem_polydiscCap_of_snd _ hw),
+    integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul]
+  simp only [comp_def]
+  rw [← Function.id_def, degree_id, degree_const (by simp)]
   ring
 
 include hw in
@@ -352,14 +284,15 @@ theorem integralTopForm_mpullback_capMap_const_prodMk :
       (SmoothForm.mpullback (fun z ↦ hφ.capMap hr hR₀ hrR hRa (w, z))
         (hφ.contMDiff_capMap_const_prodMk hr hR₀ hrR hRa hw)
         (hφ.capCompactificationForm hr hR₀ hrR hRa hσ)).val = a := by
-  rw [show SmoothForm.mpullback (fun z ↦ hφ.capMap hr hR₀ hrR hRa (w, z)) _
-      (hφ.capCompactificationForm hr hR₀ hrR hRa hσ) = _ from
-    hφ.mpullback_capMap_comp hr hR₀ hrR hRa hσ (contMDiff_const.prodMk contMDiff_id)
-      (prodMk_mem_polydiscCap_of_fst _ hw)]
-  rw [integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul]
-  have h1 : (Prod.fst ∘ fun z : OnePoint ℂ ↦ (w, id z)) = fun _ ↦ w := rfl
-  have h2 : (Prod.snd ∘ fun z : OnePoint ℂ ↦ (w, id z)) = id := rfl
-  rw [h1, h2, degree_id, degree_const (by simp)]
+  have hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (Prod.mk w : OnePoint ℂ → _) :=
+    contMDiff_const.prodMk contMDiff_id
+  -- The leaf is the composite of the inclusion of the cap with `Prod.mk w`.
+  rw [SmoothForm.mpullback_congr _
+      (hφ.contMDiff_capMap_comp hr hR₀ hrR hRa hu (prodMk_mem_polydiscCap_of_fst _ hw))
+      (comp_def _ _).symm,
+    hφ.mpullback_capMap_comp hr hR₀ hrR hRa hσ hu (prodMk_mem_polydiscCap_of_fst _ hw),
+    integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul,
+    Prod.fst_comp_mk, Prod.snd_comp_mk, ← Function.const_def, degree_id, degree_const (by simp)]
   ring
 
 end CapLeaves
@@ -387,7 +320,7 @@ theorem exists_compatible_isPseudoholomorphicAt_capMap (hσn : σ.IsNondegenerat
               ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
                 (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
               J (hφ.capMap hr hR₀ hrR hRa) y := by
-  have ha : 0 < a := (div_pos_iff_of_pos_right Real.pi_pos).1 (Real.sqrt_pos.1 (hR₀.trans hRa))
+  have ha : 0 < a := pos_of_lt_sqrt_div_pi hR₀.le hRa
   -- The product structure is compatible with the product form, a positive multiple of the
   -- Fubini–Study form being compatible with the complex structure in every tangent space.
   have hFS : (a • OnePoint.fubiniStudyForm).Compatible
@@ -432,11 +365,19 @@ theorem isPseudoholomorphic_capMap_prodMk_const
     (hw : w ∈ (OnePoint.areaDiscChart a).source → ρ ≤ ‖OnePoint.areaDiscChart a w‖) :
     IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
       fun z ↦ hφ.capMap hr hR₀ hrR hRa (z, w) := isPseudoholomorphic_iff.2 fun z ↦ by
-  have h := isPseudoholomorphic_iff.1 (isPseudoholomorphic_smul_prodMk_const
-    (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) 1 w) z
-  simp only [one_smul] at h
-  exact IsPseudoholomorphicAt.comp (u := fun z ↦ (z, w))
-    (hJ (z, w) (prodMk_imp_le_norm_areaPolydiscChart hw z)) h
+  -- The map `z ↦ (z, w)` is pseudoholomorphic for the product structure, its components being the
+  -- identity and a constant.
+  have h : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
+      fun z : OnePoint ℂ ↦ (z, w) :=
+    SmoothAlmostComplexStructure.isPseudoholomorphic_prod_iff.2
+      ⟨isPseudoholomorphic_id _, isPseudoholomorphic_const _ _ w⟩
+  -- The leaf is the composite of the inclusion of the cap with `z ↦ (z, w)`.
+  rw [← comp_def (hφ.capMap hr hR₀ hrR hRa) fun z ↦ (z, w)]
+  exact IsPseudoholomorphicAt.comp (u := fun z ↦ (z, w)) (hJ (z, w)
+    (prodMk_imp_norm_areaPolydiscChart_of_snd (fun _ _ h hs ↦ hs.trans h) hw z))
+      (isPseudoholomorphic_iff.1 h z)
 
 include hJ in
 /-- **The vertical leaves near infinity are pseudoholomorphic**: if the inclusion of the cap is
@@ -447,11 +388,20 @@ theorem isPseudoholomorphic_capMap_const_prodMk
     (hw : w ∈ (OnePoint.areaDiscChart a).source → ρ ≤ ‖OnePoint.areaDiscChart a w‖) :
     IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
       fun z ↦ hφ.capMap hr hR₀ hrR hRa (w, z) := isPseudoholomorphic_iff.2 fun z ↦ by
-  have h := isPseudoholomorphic_iff.1 (isPseudoholomorphic_const_prodMk_smul
-    (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) w 1) z
-  simp only [one_smul] at h
-  exact IsPseudoholomorphicAt.comp (u := fun z ↦ (w, z))
-    (hJ (w, z) (mk_imp_le_norm_areaPolydiscChart hw z)) h
+  -- The map `Prod.mk w` is pseudoholomorphic for the product structure, its components being a
+  -- constant and the identity.
+  have h : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
+      (Prod.mk w) :=
+    SmoothAlmostComplexStructure.isPseudoholomorphic_prod_iff.2 <| by
+      rw [Prod.fst_comp_mk, Prod.snd_comp_mk, ← Function.const_def]
+      exact ⟨isPseudoholomorphic_const _ _ w, isPseudoholomorphic_id _⟩
+  -- The leaf is the composite of the inclusion of the cap with `Prod.mk w`.
+  rw [← comp_def (hφ.capMap hr hR₀ hrR hRa) (Prod.mk w)]
+  exact IsPseudoholomorphicAt.comp (u := Prod.mk w) (hJ (w, z)
+    (prodMk_imp_norm_areaPolydiscChart_of_fst (fun _ _ h hs ↦ hs.trans h) hw z))
+      (isPseudoholomorphic_iff.1 h z)
 
 include hJ in
 /-- **The horizontal sphere at infinity is pseudoholomorphic**: the seed `z ↦ capMap (z, ∞)` of
@@ -460,7 +410,7 @@ theorem isPseudoholomorphic_capMap_prodMk_infty :
     IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
       fun z ↦ hφ.capMap hr hR₀ hrR hRa (z, OnePoint.infty) :=
   hφ.isPseudoholomorphic_capMap_prodMk_const hr hR₀ hrR hRa hJ
-    (infty_imp_le_norm_areaDiscChart ρ)
+    fun h ↦ (OnePoint.infty_notMem_areaDiscChart_source a h).elim
 
 include hJ in
 /-- **The vertical sphere at infinity is pseudoholomorphic**: the seed `z ↦ capMap (∞, z)` of the
@@ -469,7 +419,7 @@ theorem isPseudoholomorphic_capMap_infty_prodMk :
     IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
       fun z ↦ hφ.capMap hr hR₀ hrR hRa (OnePoint.infty, z) :=
   hφ.isPseudoholomorphic_capMap_const_prodMk hr hR₀ hrR hRa hJ
-    (infty_imp_le_norm_areaDiscChart ρ)
+    fun h ↦ (OnePoint.infty_notMem_areaDiscChart_source a h).elim
 
 end Seed
 
