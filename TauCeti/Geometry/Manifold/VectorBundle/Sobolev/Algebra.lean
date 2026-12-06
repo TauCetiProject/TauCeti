@@ -28,19 +28,17 @@ integrable sections `u` of `W` and `v` of `W'`:
 * if `n < 2 s` and the distributional sections of `u` and `v` are `H^s`, then so is the
   distributional section of `y ↦ Q y (u y) (v y)`
   (`TauCeti.SquareChartPartition.memSobolev_ofSection_bilin_of_finrank_lt_two_mul`);
-* if `1 < p < ∞`, `s ≥ 1` is a real order with `s p > n` and the distributional sections of `u`
-  and `v` are `H^{s,p}`, then so is that of `y ↦ Q y (u y) (v y)`
-  (`TauCeti.SquareChartPartition.memBesselPotential_ofSection_bilin_of_one_le`). This covers
-  every integer order `k` with `k p > n`, and when `p ≤ n` every order `s > n / p`; the orders
-  `0 < s < 1`, which satisfy `s p > n` only for `p > n`, are not treated.
+* if `1 < p < ∞`, `s` is a real order with `s p > n` and the distributional sections of `u` and
+  `v` are `H^{s,p}`, then so is that of `y ↦ Q y (u y) (v y)`
+  (`TauCeti.SquareChartPartition.memBesselPotential_ofSection_bilin_of_finrank_lt_mul`).
 
 Membership in these spaces with respect to a square chart partition is local regularity at every
 point (`TauCeti.SquareChartPartition.memSobolev_iff_forall_isLocallySobolevAt`,
 `TauCeti.SquareChartPartition.memBesselPotential_iff_forall_isLocallyMemSobolevAt`), and so the
 two statements are the pointwise product rules
 `TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul` and
-`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_one_le`. They do not depend
-on the partitions: the three bundles may carry different ones.
+`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul`. They do not
+depend on the partitions: the three bundles may carry different ones.
 
 On a compact manifold the multiplication is moreover continuous in the `H^s` norms, in the form in
 which coefficients act on sections: for `n < 2 s`, applying sections of the hom bundle
@@ -75,7 +73,7 @@ dimension zero every section is locally integrable.
 ## Main declarations
 
 * `TauCeti.SquareChartPartition.memSobolev_ofSection_bilin_of_finrank_lt_two_mul` and
-  `TauCeti.SquareChartPartition.memBesselPotential_ofSection_bilin_of_one_le`: the algebra
+  `TauCeti.SquareChartPartition.memBesselPotential_ofSection_bilin_of_finrank_lt_mul`: the algebra
   properties.
 * `TauCeti.SquareChartPartition.sobolevHomMulOfFinrankLtTwoMulL`: continuous multiplication of
   `H^s` sections for `n < 2 s`, with
@@ -146,14 +144,13 @@ theorem memSobolev_ofSection_bilin_of_finrank_lt_two_mul {s : ℝ} (hs : finrank
       (BundleTest.isLocallyMemSobolevAt_two_iff.2 (hvA x))
 
 /-- **`H^{s,p}` sections of real order form an algebra above the critical exponent.** Let
-`Q : W × W' → W₂` be a smooth fibrewise bilinear map, `1 < p < ∞` and `s ≥ 1` a real order with
+`Q : W × W' → W₂` be a smooth fibrewise bilinear map, `1 < p < ∞` and `s` a real order with
 `s p > n`, where `n` is the dimension of `M`. If the distributional sections of the locally
 integrable sections `u` of `W` and `v` of `W'` are `H^{s,p}` with respect to square chart
 partitions `A` and `A'`, then the distributional section of `y ↦ Q y (u y) (v y)` is `H^{s,p}`
-with respect to every square chart partition `A₂`. When `p ≤ n` every order `s > n / p`
-satisfies `s ≥ 1`. -/
-theorem memBesselPotential_ofSection_bilin_of_one_le {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
-    (hp : 1 < p) {s : ℝ} (hs : 1 ≤ s) (hsp : (finrank ℝ E : ℝ) < s * p)
+with respect to every square chart partition `A₂`. -/
+theorem memBesselPotential_ofSection_bilin_of_finrank_lt_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+    (hp : 1 < p) {s : ℝ} (hsp : (finrank ℝ E : ℝ) < s * p)
     (hu : LocallyIntegrableSection I G u) (hv : LocallyIntegrableSection I G' v)
     (huA : A.MemBesselPotential s p (ofSection I G u))
     (hvA : A'.MemBesselPotential s p (ofSection I G' v)) :
@@ -163,7 +160,7 @@ theorem memBesselPotential_ofSection_bilin_of_one_le {p : ℝ≥0} [Fact (1 ≤ 
   rw [A'.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp' ENNReal.coe_ne_top] at hvA
   rw [A₂.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp' ENNReal.coe_ne_top]
   exact fun x ↦
-    isLocallyMemSobolevAt_ofSection_bilin_of_one_le hp hs hsp Q hu hv (huA x) (hvA x)
+    isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul hp hsp Q hu hv (huA x) (hvA x)
 
 end TauCeti.SquareChartPartition
 
@@ -496,8 +493,8 @@ private theorem homProduct_besselPotentialToLp [SigmaCompactSpace M]
   have hξ : P₂.MemBesselPotential s p (ofSection 𝓘(ℝ, E) F₁ σ) := by
     rw [← toBundleDistribution_eq_ofSection hσ, toBundleDistribution_besselPotentialToLp]
     exact P₂.memBesselPotential_besselPotentialToDistribution ξ
-  have hmem := memBesselPotential_ofSection_bilin_of_one_le P₃
-    (homApply (V₁ := V₁) (V₂ := V₂)) hp hs hsp hφl hσl hα hξ
+  have hmem := memBesselPotential_ofSection_bilin_of_finrank_lt_mul P₃
+    (homApply (V₁ := V₁) (V₂ := V₂)) hp hsp hφl hσl hα hξ
   exact ⟨locallyIntegrableSection_apply_of_memBesselPotential P₁ P₂ hp hsp hφl hσl hα hξ,
     P₃.ofMemBesselPotential hmem, by
       simp only [besselPotentialToDistribution_ofMemBesselPotential, homApply_apply]⟩
