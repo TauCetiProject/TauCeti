@@ -51,8 +51,10 @@ Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ ι(B
   `TauCeti.Perfectoid.frobeniusToBCrisPlus_algebraMap`,
   `TauCeti.Perfectoid.frobeniusToBCrisPlus_invSelf`,
   `TauCeti.Perfectoid.toBMaxPlus_frobeniusToBCrisPlus`,
+  `TauCeti.Perfectoid.frobeniusToBCrisPlus_toBMaxPlus`,
+  `TauCeti.Perfectoid.frobenius_toBMaxPlus`,
   `TauCeti.Perfectoid.range_frobenius_le_range_toBMaxPlus`: rationalized comparison
-  `B_cris⁺ →+* B⁺_max` and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
+  `B_cris⁺ →+* B⁺_max`, Frobenius compatibility, and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
 
 ## References
 
@@ -344,6 +346,28 @@ theorem toBMaxPlus_frobeniusToBCrisPlus (y : BMaxPlus p ε) :
     ext x
     simp
   exact RingHom.congr_fun h y
+
+/-- `frobeniusToBCrisPlus ∘ toBMaxPlus` equals the localized
+`periodPDEnvelopeCompletion.wittFrobenius`. -/
+@[simp]
+theorem frobeniusToBCrisPlus_toBMaxPlus (x : Localization.Away (p : Dhat)) :
+    frobeniusToBCrisPlus p ε (toBMaxPlus p ε x) =
+      Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε)) x := by
+  have h : (frobeniusToBCrisPlus p ε).comp (toBMaxPlus p ε) =
+      Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε)) := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : Dhat))
+    ext y
+    simp [Localization.awayNatCastMap_algebraMap]
+  exact RingHom.congr_fun h x
+
+/-- `toBMaxPlus` intertwines the localized `periodPDEnvelopeCompletion.wittFrobenius` with
+`BMaxPlus.frobenius`. -/
+theorem frobenius_toBMaxPlus (x : Localization.Away (p : Dhat)) :
+    BMaxPlus.frobenius p ε (toBMaxPlus p ε x) =
+      toBMaxPlus p ε
+        (Localization.awayNatCastMap p
+          (periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε)) x) := by
+  rw [← frobeniusToBCrisPlus_toBMaxPlus, toBMaxPlus_frobeniusToBCrisPlus]
 
 /-- The rationalized Frobenius-image inclusion `φ(B⁺_max) ⊆ ι(B_cris⁺)`. -/
 theorem range_frobenius_le_range_toBMaxPlus :
