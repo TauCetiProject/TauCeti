@@ -77,7 +77,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   of the parametrized intersection.
 * `finrank_ker_parametrizedPairComparison_add`, `finrank_ker_parametrizedPairComparison`: where it
   is onto, the kernel of the comparison map has dimension `ind p - ind q + 1`; likewise for any
-  surjective map `ℝ × Vp → Vq` (`finrank_ker_prod_of_surjective`).
+  surjective map `ℝ × Vp → Vq` (`finrank_ker_prod_add_of_surjective`,
+  `finrank_ker_prod_of_surjective`).
 * `parametrizedPairComparison_eq_comp_mvfderiv`: the comparison map is read through the flow of
   `X₁` and a Morse chart at `q`, as the derivative of a function on `ℝ × M`.
 * `continuousWithinAt_parametrizedPairComparison`, `continuousOn_parametrizedPairComparison`: for
@@ -153,6 +154,31 @@ theorem mem_ker_parametrizedPairComparison_iff
   exact ⟨fun h ↦ ⟨hu, (stableNormal_eq_zero_iff hφq hzs _).1 h⟩,
     fun h ↦ (stableNormal_eq_zero_iff hφq hzs _).2 h.2⟩
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a map out of `ℝ × Vp`.** A linear map from `ℝ × Vp`, for the
+unstable directions `Vp` of a Morse chart at `p`, onto the unstable directions `Vq` of a Morse
+chart at `q`, as are the comparison maps of a Morse–Smale family and their limits at broken
+configurations, has a kernel of dimension `ind p - ind q + 1`. -/
+theorem finrank_ker_prod_add_of_surjective
+    {G : ℝ × ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φq.weight i < 0} → ℝ)}
+    (hG : Surjective G) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) + manifoldMorseIndex 𝓘(ℝ, E) f₁ q =
+      1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
+  have h := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
+  rw [LinearMap.range_eq_top.2 hG, finrank_top, φq.finrank_negativeWeight_fun,
+    φp.finrank_prod_negativeWeight_fun] at h
+  omega
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a map out of `ℝ × Vp`**, when `1 + ind p = k + ind q`. -/
+theorem finrank_ker_prod_of_surjective {k : ℕ}
+    {G : ℝ × ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φq.weight i < 0} → ℝ)}
+    (hG : Surjective G)
+    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = k + manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) = k := by
+  have := finrank_ker_prod_add_of_surjective hG
+  omega
+
 /-- **The dimension of the kernel of the comparison map.** Where the comparison map `ℝ × Vp → Vq`
 is onto, as at every point of a parametrized intersection of a Morse–Smale family
 (`TauCeti.IsAdaptedPseudoGradient.surjective_parametrizedPairComparison`), its kernel, the tangent
@@ -160,26 +186,8 @@ space of the parametrized intersection, has dimension `ind p - ind q + 1`. -/
 theorem finrank_ker_parametrizedPairComparison_add
     (hC : Surjective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z)) :
     Module.finrank ℝ (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) +
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
-  have h := LinearMap.finrank_range_add_finrank_ker
-    (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap
-  rw [LinearMap.range_eq_top.2 hC, finrank_top, φq.finrank_negativeWeight_fun,
-    φp.finrank_prod_negativeWeight_fun] at h
-  omega
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- **The dimension of the kernel of a map out of `ℝ × Vp`.** Where a linear map `ℝ × Vp → Vq` is
-onto, as are the comparison maps of a Morse–Smale family and their limits at broken
-configurations, its kernel has dimension `k` when `1 + ind p = k + ind q`. -/
-theorem finrank_ker_prod_of_surjective {k : ℕ}
-    {G : ℝ × ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φq.weight i < 0} → ℝ)}
-    (hG : Surjective G)
-    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = k + manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
-    Module.finrank ℝ (LinearMap.ker G.toLinearMap) = k := by
-  have h := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
-  rw [LinearMap.range_eq_top.2 hG, finrank_top, φq.finrank_negativeWeight_fun,
-    φp.finrank_prod_negativeWeight_fun] at h
-  omega
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p :=
+  finrank_ker_prod_add_of_surjective hC
 
 /-- **The dimension of the kernel of the comparison map**, when `1 + ind p = k + ind q`. This is
 the dimension at which `TauCeti.IsAdaptedPseudoGradient.parametrizedPairIntersectionOrientation`
@@ -188,9 +196,8 @@ theorem finrank_ker_parametrizedPairComparison {k : ℕ}
     (hC : Surjective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z))
     (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = k + manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
     Module.finrank ℝ
-      (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) = k := by
-  have := finrank_ker_parametrizedPairComparison_add hC
-  omega
+      (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) = k :=
+  finrank_ker_prod_of_surjective hC hk
 
 /-! ### Continuity of the comparison maps -/
 
@@ -212,8 +219,8 @@ theorem parametrizedPairComparison_eq_comp_mvfderiv
   rw [parametrizedPairComparison_apply, stableNormal_eq_comp_mvfderiv hφq hT]
   simp only [ContinuousLinearMap.comp_apply]
   exact congrArg (Real.exp (-T) • LinearMap.toContinuousLinearMap φq.negativeCoord)
-    (mvfderiv_comp_apply z (((hX₁.contMDiffAt_toChart_comp_flow
-      ((hX₁.mem_linearForwardTimes φq).1 hT).1).of_le (by norm_cast)).mdifferentiableAt
+    (mvfderiv_comp_apply z
+      ((hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hT).mdifferentiableAt
         one_ne_zero) (hΦ.mdifferentiableAt one_ne_zero) _).symm
 
 /-- **The comparison maps vary continuously.** For `(λ, y) ↦ Φ λ y` of class `C¹`, the comparison
@@ -245,9 +252,8 @@ theorem continuousWithinAt_parametrizedPairComparison
       (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) z₀ :=
     continuousWithinAt_const.clm_comp
       ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀
-        (((hX₁.contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φq).1
-          (hT.self_of_nhds hz₀.2)).1).of_le (by norm_cast)).comp z₀ (hΦ z₀)) hz₀.1.2).mono
-            fun _ hz ↦ hz.1.2)
+        ((hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes
+          (hT.self_of_nhds hz₀.2)).comp z₀ (hΦ z₀)) hz₀.1.2).mono fun _ hz ↦ hz.1.2)
   refine hCh.congr_of_eventuallyEq_of_mem ?_ hz₀
   filter_upwards [nhdsWithin_le_nhds (hΦ.continuous.continuousAt.eventually hT),
     self_mem_nhdsWithin] with z hzT hz

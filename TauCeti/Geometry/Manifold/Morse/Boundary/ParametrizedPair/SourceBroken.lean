@@ -172,8 +172,7 @@ theorem tendsto_parametrizedPairComparison_of_sourceBroken (hf₀ : IsMorse 𝓘
   have hc₀ : c ∈ hX₁.linearForwardTimes φr (Φ z₀.1 z₀.2) := hc.self_of_nhds hz₀.2
   have hG : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1
       ((φr.toChart ∘ hX₁.flow c) ∘ uncurry Φ) z₀ :=
-    ((hX₁.contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φr).1 hc₀).1).of_le
-      (by norm_cast)).comp z₀ (hΦ z₀)
+    (hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hc₀).comp z₀ (hΦ z₀)
   have hlim : (hX₀.parametrizedPairComparison hX₁ φa φr Φ z₀).comp
       ((ContinuousLinearMap.id ℝ ℝ).prodMap
         ((ContinuousLinearMap.snd ℝ ℝ _).comp (hX₀.trajectoryComparison φp φa y₀))) =

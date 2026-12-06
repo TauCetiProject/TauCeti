@@ -158,7 +158,7 @@ theorem tendsto_parametrizedPairComparison_of_targetBroken (hf₀ : IsMorse 𝓘
   have hga := eventually_flow_mem_source_of_mem_linearForwardTimes ha
   have hG : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1
       ((φb.toChart ∘ hX₁.flow a) ∘ uncurry Φ) z₀ :=
-    ((hX₁.contMDiffAt_toChart_comp_flow (hga.self_of_nhds)).of_le (by norm_cast)).comp z₀ (hΦ z₀)
+    (hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes ha).comp z₀ (hΦ z₀)
   have hL := ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀ hG
     hz₀.1.2).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hw, hwl.mono fun _ hn ↦ hn.1.2⟩))
   -- The chain rule for `G` at the points where `φb ∘ Ψ_a` is differentiable.
@@ -169,9 +169,8 @@ theorem tendsto_parametrizedPairComparison_of_targetBroken (hf₀ : IsMorse 𝓘
         ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp n.2)) := by
     filter_upwards [hΦ.continuous.continuousAt.eventually hga] with n hn
     refine ContinuousLinearMap.ext fun v ↦ ?_
-    exact (mvfderiv_comp_apply n (((hX₁.contMDiffAt_toChart_comp_flow hn).of_le
-      (by norm_cast)).mdifferentiableAt one_ne_zero) ((hΦ n).mdifferentiableAt one_ne_zero)
-        _).symm
+    exact (mvfderiv_comp_apply n ((hX₁.contMDiffAt_one_toChart_comp_flow hn).mdifferentiableAt
+      one_ne_zero) ((hΦ n).mdifferentiableAt one_ne_zero) _).symm
   rw [← hchain.self_of_nhds] at hL
   replace hL := hL.congr' ((hw.eventually hchain).mono fun n hn ↦ hn.symm)
   -- The dual λ-lemma near `b` for the normal coordinates of `W^s_{X₁}(r)`.
