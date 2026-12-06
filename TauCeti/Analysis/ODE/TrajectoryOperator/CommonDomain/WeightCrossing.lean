@@ -37,13 +37,11 @@ through intervals without eigenvalues, since the eigenvalues are isolated.
 
 So the index only depends on the weight through the position of the limits of its slope relative
 to the eigenvalues, and it changes only when one of them crosses an eigenvalue. A decay weight
-`exp (δ |s|)` has slopes `c₊ = δ` and `c₋ = -δ`. Making it stronger moves `c₊` up, which decreases
-the index by the number of eigenvalues crossed by `c₊`
-(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atTop`), and
-moves `c₋` down, which decreases the index by the number of eigenvalues crossed by `c₋`
-(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot`),
-counted with multiplicity. In particular, as the weight increases through one eigenvalue at either
-end, the index decreases by its multiplicity. When the limits `c₋ < c₊` of the slope enclose a
+`exp (δ |s|)` has slopes `c₊ = δ` and `c₋ = -δ`. Making it stronger moves `c₊` up and `c₋` down,
+which decreases the index by the number of eigenvalues crossed by `c₊` and by `c₋`, counted with
+multiplicity; this is proved below for families of operators, of which the path of shifts of `B` is
+the constant case. In particular, as the weight increases through one eigenvalue at either end, the
+index decreases by its multiplicity. When the limits `c₋ < c₊` of the slope enclose a
 single eigenvalue `c`, the index is minus its multiplicity
 (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank`); for
 `c = 0` this is the index of a decay weight `e^(δ |s|)` at an end where `B` has a kernel, with `δ`
@@ -80,9 +78,6 @@ In the namespace `TauCeti.WeakDerivStep`:
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum`: the index of the
   trajectory operator of the path of shifts `B - λ(s) ι` is the signed number of eigenvalues
   between the limits of `λ`.
-* `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atTop`,
-  `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot`: moving the limit of the
-  slope outward at one end decreases the index by the number of eigenvalues crossed.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank`: limits of the slope enclosing a
   single eigenvalue give the index minus its multiplicity.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum_atTop`,
@@ -277,56 +272,6 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum
   rw [(hz ha).1, (hz ha).2] at h₁
   rw [(hz hb).1, (hz hb).2] at h₂
   linarith
-
-/-- **Crossing eigenvalues at `∞`.** Let `λ` and `λ'` be continuous slopes with the same limit
-`c₋` at `-∞` and limits `c₊ ≤ c₊'` at `∞`, at which the shifts of `B` are invertible. Then the
-index of the trajectory operator of `B - λ' ι` is that of `B - λ ι` minus the number of
-eigenvalues of the pencil `B x = c • ι x` in `(c₊, c₊')`, counted with multiplicity: moving the
-limit at `∞` upwards decreases the index by the multiplicity of each eigenvalue it crosses. -/
-theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atTop
-    (hι : IsCompactOperator ι) (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ)
-    {lam lam' : ℝ → ℝ} (hlam : Continuous lam) (hlam' : Continuous lam') {cbot ctop ctop' : ℝ}
-    (hbot : Tendsto lam atBot (𝓝 cbot)) (hbot' : Tendsto lam' atBot (𝓝 cbot))
-    (htop : Tendsto lam atTop (𝓝 ctop)) (htop' : Tendsto lam' atTop (𝓝 ctop'))
-    (hBbot : (B - cbot • ι).IsInvertible) (hBtop : (B - ctop • ι).IsInvertible)
-    (hBtop' : (B - ctop' • ι).IsInvertible) (hle : ctop ≤ ctop') (AL AL' : Lp (D →L[ℝ] H) ∞ μ₀)
-    (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) (hAL' : AL' =ᵐ[μ₀] fun s ↦ B - lam' s • ι) :
-    (familyDomainTrajectoryOperator (p := 2) ι AL').index =
-      (familyDomainTrajectoryOperator (p := 2) ι AL).index -
-        ∑ᶠ c ∈ Ioo ctop ctop', (finrank ℝ (B - c • ι).ker : ℤ) := by
-  rw [index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam' hbot'
-      htop' hBbot hBtop' AL' hAL',
-    index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
-      hBbot hBtop AL hAL,
-    finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot (ker_sub_smul_eq_bot hBbot)
-      (ker_sub_smul_eq_bot hBtop) (ker_sub_smul_eq_bot hBtop'),
-    Ioo_eq_empty_of_le hle, finsum_mem_empty]
-  ring
-
-/-- **Crossing eigenvalues at `-∞`.** Let `λ` and `λ'` be continuous slopes with limits
-`c₋' ≤ c₋` at `-∞` and the same limit `c₊` at `∞`, at which the shifts of `B` are invertible.
-Then the index of the trajectory operator of `B - λ' ι` is that of `B - λ ι` minus the number of
-eigenvalues of the pencil `B x = c • ι x` in `(c₋', c₋)`, counted with multiplicity: moving the
-limit at `-∞` downwards decreases the index by the multiplicity of each eigenvalue it crosses. -/
-theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot
-    (hι : IsCompactOperator ι) (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ)
-    {lam lam' : ℝ → ℝ} (hlam : Continuous lam) (hlam' : Continuous lam') {cbot cbot' ctop : ℝ}
-    (hbot : Tendsto lam atBot (𝓝 cbot)) (hbot' : Tendsto lam' atBot (𝓝 cbot'))
-    (htop : Tendsto lam atTop (𝓝 ctop)) (htop' : Tendsto lam' atTop (𝓝 ctop))
-    (hBbot : (B - cbot • ι).IsInvertible) (hBbot' : (B - cbot' • ι).IsInvertible)
-    (hBtop : (B - ctop • ι).IsInvertible) (hle : cbot' ≤ cbot) (AL AL' : Lp (D →L[ℝ] H) ∞ μ₀)
-    (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) (hAL' : AL' =ᵐ[μ₀] fun s ↦ B - lam' s • ι) :
-    (familyDomainTrajectoryOperator (p := 2) ι AL').index =
-      (familyDomainTrajectoryOperator (p := 2) ι AL).index -
-        ∑ᶠ c ∈ Ioo cbot' cbot, (finrank ℝ (B - c • ι).ker : ℤ) := by
-  rw [index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam' hbot'
-      htop' hBbot' hBtop AL' hAL',
-    index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
-      hBbot hBtop AL hAL,
-    finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot (ker_sub_smul_eq_bot hBbot')
-      (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hBtop),
-    Ioo_eq_empty_of_le hle, finsum_mem_empty]
-  ring
 
 /-- **Crossing a single eigenvalue.** Let `λ` be a continuous slope with limits `c₋` at `-∞` and
 `c₊` at `∞`, and let `c ∈ (c₋, c₊)` be the only possible eigenvalue of the pencil `B x = c' • ι x`
