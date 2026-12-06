@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Multiplicity
-import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
@@ -25,7 +24,7 @@ the reduced inverse image of `D` when `D` is reduced:
 * if moreover `D` contains the center and `E` is reduced, the reduced inverse image of `D` is
   cut out by `S * E`: it is the union of the strict transform and the exceptional divisor.
 
-At a closed point `p` of an integral locally Noetherian scheme whose local ring is regular of
+At a closed point `p` of a locally Noetherian scheme whose local ring is regular of
 dimension two, the exceptional divisor of the blowup of `p` is a projective line, hence reduced.
 For a reduced effective Cartier divisor `D` through `p`, the strict transform is then effective
 Cartier, and so is the reduced inverse image `S + E` of `D`. This is the step of embedded
@@ -42,11 +41,9 @@ with the new exceptional curve ([Stacks, Lemmas 54.15.5 and 54.15.6][stacks-0BIB
   reduced inverse image of a reduced subscheme containing the center is cut out by `S * E`, when
   `E` is reduced; `radical_comap_blowupToBase_eq_ker_blowupMap_mul_of_isClosed` is the case of a
   regular closed point of local dimension two.
-* `IsEffectiveCartier.isEffectiveCartier_ker_blowupMap_of_isClosed` and
-  `IsEffectiveCartier.isEffectiveCartier_radical_comap_blowupToBase_of_isClosed`: on an integral
-  locally Noetherian scheme, the strict transform of an effective Cartier divisor at a regular
-  closed point is effective Cartier, and in local dimension two so is the reduced inverse image
-  of a reduced effective Cartier divisor through the point.
+* `IsEffectiveCartier.isEffectiveCartier_radical_comap_blowupToBase_of_isClosed`: on a locally
+  Noetherian scheme, the reduced inverse image of a reduced effective Cartier divisor
+  through a regular closed point of local dimension two is effective Cartier.
 
 These results adapt `QPainleve/AlgebraicGeometry/Blowup/StrictTransform/Reduced.lean` and
 `QPainleve/AlgebraicGeometry/Blowup/StrictTransform/Cartier.lean` from
@@ -81,11 +78,11 @@ theorem ker_blowupMap_subschemeι_eq_vanishingIdeal (D : X.IdealSheafData)
     congr 1
     ext1
     ext u
-    rw [Closeds.coe_mk, Closeds.coe_preimage, support_comap D, Closeds.coe_preimage,
-      Set.mem_preimage, Set.mem_preimage, Set.mem_preimage, Scheme.Hom.comp_apply]
-  rw [ker_blowupMap_subschemeι_eq_map_comap, hjD, map_vanishingIdeal,
-    Closeds.coe_preimage, Set.image_preimage_eq_inter_range,
-    Scheme.Opens.range_ι, Closeds.coe_compl, Set.sdiff_eq]
+    simp [support_comap]
+  rw [ker_blowupMap_subschemeι_eq_map_comap, hjD, map_vanishingIdeal]
+  congr 1
+  ext1
+  simp [j, Set.image_preimage_eq_inter_range, Set.sdiff_eq]
 
 /-- The strict transform of a reduced closed subscheme is reduced. -/
 instance isReduced_subscheme_ker_blowupMap_subschemeι (D : X.IdealSheafData)
@@ -162,28 +159,10 @@ theorem radical_comap_blowupToBase_eq_ker_blowupMap_mul_of_isClosed [IsReduced D
   rw [← le_support_iff_le_vanishingIdeal]
   exact closure_minimal (Set.singleton_subset_iff.mpr hpD) D.support.isClosed
 
-variable [IsLocallyNoetherian X] [IsIntegral X]
+variable [IsLocallyNoetherian X]
 
-/-- At a closed point whose local ring is regular, the strict transform of an effective Cartier
-divisor on an integral scheme is an effective Cartier divisor of the blowup. -/
-theorem IsEffectiveCartier.isEffectiveCartier_ker_blowupMap_of_isClosed
-    (hD : D.IsEffectiveCartier) (hp : IsClosed ({p} : Set X))
-    [IsRegularLocalRing (X.presheaf.stalk p)] :
-    let I := vanishingIdeal ⟨closure {p}, isClosed_closure⟩
-    (I.blowupMap D.subschemeι).ker.IsEffectiveCartier := by
-  intro I
-  -- The blowup is integral and dominates `X` unless the center is all of `X`.
-  by_cases htop : I.support = ⊤
-  · have := I.isEmpty_blowup_of_support_eq_top htop
-    exact (isEffectiveCartier_iff _).mpr fun x ↦ isEmptyElim x
-  have : IsIntegral I.blowup := isIntegral_blowup htop
-  have : IsModification I.blowupToBase := isModification_blowupToBase_of_irreducibleSpace htop
-  have h := hD.comap_of_isDominant I.blowupToBase
-  rw [hD.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed hp] at h
-  exact h.of_mul_right
-
-/-- **Reduced total transforms of reduced Cartier divisors.** Let `p` be a closed point of an
-integral locally Noetherian scheme whose local ring is regular of dimension two, and let `D` be a
+/-- **Reduced total transforms of reduced Cartier divisors.** Let `p` be a closed point of a
+locally Noetherian scheme whose local ring is regular of dimension two, and let `D` be a
 reduced effective Cartier divisor through `p`. In the blowup of `p`, the reduced inverse image of
 `D` is an effective Cartier divisor: by
 `radical_comap_blowupToBase_eq_ker_blowupMap_mul_of_isClosed` it is the sum of the strict
@@ -196,8 +175,9 @@ theorem IsEffectiveCartier.isEffectiveCartier_radical_comap_blowupToBase_of_isCl
     (D.comap I.blowupToBase).radical.IsEffectiveCartier := by
   intro I
   rw [radical_comap_blowupToBase_eq_ker_blowupMap_mul_of_isClosed hp hdim hpD]
-  exact TauCeti.isEffectiveCartier_mul (hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp)
-    I.isEffectiveCartier_comap_blowupToBase
+  have hS := hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp
+  rw [ker_fromSpecResidueField_eq_vanishingIdeal] at hS
+  exact TauCeti.isEffectiveCartier_mul hS I.isEffectiveCartier_comap_blowupToBase
 
 end ClosedPoint
 

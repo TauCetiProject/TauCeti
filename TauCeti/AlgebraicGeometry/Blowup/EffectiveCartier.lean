@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Exceptional
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 
 /-!
 # Effective Cartier divisors on the blowup along an ideal sheaf
@@ -89,12 +88,6 @@ theorem isEffectiveCartier_comap_blowupToBase : (I.comap I.blowupToBase).IsEffec
     exact hxU
   · rw [comap_blowupChart_comap_blowupToBase, ← affineBlowupExceptionalIdeal_def]
     exact isEffectiveCartier_affineBlowupExceptionalIdeal (I.ideal ⟨U, hU⟩)
-
-/-- Blowing up a center supported on the whole base gives the empty scheme, since the exceptional
-divisor has dense complement. -/
-theorem isEmpty_blowup_of_support_eq_top (h : I.support = ⊤) : IsEmpty I.blowup := by
-  have hd := I.isEffectiveCartier_comap_blowupToBase.dense_support_compl
-  exact ⟨fun x ↦ by simpa [support_comap, h] using hd x⟩
 
 /-- **Pullback of an effective Cartier divisor along an arbitrary blowup.** For any scheme `X`,
 any ideal sheaf `I`, and any effective Cartier divisor `D` on `X`, the inverse image
