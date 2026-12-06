@@ -59,6 +59,7 @@ quadratic exponential correction used to construct the reduced sigma function in
 * `PeriodPair.eq_sigmaCorrection_iff`: uniqueness of the correction coefficient.
 * `PeriodPair.sigmaCorrection_eq_of_lattice_eq`: independence from the lattice generators.
 * `PeriodPair.sigmaCorrection_smul`: `s₂(c • Λ) = c⁻² s₂(Λ)` for `c ∈ ℂˣ`.
+* `PeriodPair.sigmaCorrection_star`: `s₂(conj Λ) = conj s₂(Λ)`.
 
 ## References
 
@@ -283,5 +284,24 @@ theorem sigmaCorrection_smul (c : ℂˣ) :
   rw [← Complex.mul_conj']
   field_simp [hc, hconj, hcov_pos] at hL ⊢
   linear_combination hL
+
+/-- Complex conjugation of the lattice conjugates the sigma correction:
+`(star L).sigmaCorrection = conj L.sigmaCorrection`. -/
+@[simp]
+theorem sigmaCorrection_star : (star L).sigmaCorrection = conj L.sigmaCorrection := by
+  apply Eq.symm
+  refine ((star L).eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
+  set l' : L.lattice := ⟨conj (l : ℂ), L.mem_lattice_star_iff.mp l.property⟩
+  have hl : l = ⟨conj (l' : ℂ), L.mem_lattice_star_iff.mpr (by simp)⟩ :=
+    Subtype.ext (by simp [l'])
+  have hL := congrArg conj (L.quasiPeriod_sub_sigmaCorrection_mul l')
+  rw [hl, L.quasiPeriod_star l', L.covolume_lattice_star]
+  simpa [l'] using hL
+
+/-- If a period lattice is stable under complex conjugation, then its sigma correction is real
+(`conj L.sigmaCorrection = L.sigmaCorrection`). -/
+theorem conj_sigmaCorrection_of_lattice_star_eq (h : (star L).lattice = L.lattice) :
+    conj L.sigmaCorrection = L.sigmaCorrection := by
+  rw [← L.sigmaCorrection_star, sigmaCorrection_eq_of_lattice_eq h]
 
 end PeriodPair

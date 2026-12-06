@@ -47,6 +47,8 @@ Eisenstein series of level `Γ(N)`, as the values of `℘` are in weight two.
 * `PeriodPair.quasiPeriod_eq_two_mul_weierstrassZeta`: `η(l) = 2 ζ(l / 2)`.
 * `PeriodPair.weierstrassZeta_eq_of_lattice_eq`, `PeriodPair.quasiPeriod_eq_of_lattice_eq`: `ζ`
   and `η` depend only on the lattice.
+* `PeriodPair.weierstrassZeta_star`, `PeriodPair.quasiPeriod_star`: complex conjugation
+  identities `ζ_{conj Λ}(conj z) = conj ζ_Λ(z)` and `η_{conj Λ}(conj l) = conj η_Λ(l)`.
 
 ## References
 
@@ -227,5 +229,40 @@ theorem weierstrassZeta_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'
 theorem quasiPeriod_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice)
     (l : L.lattice) : L.quasiPeriod l = L'.quasiPeriod ⟨l, h ▸ l.property⟩ := by
   rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, weierstrassZeta_eq_of_lattice_eq h]
+
+open scoped ComplexConjugate in
+/-- **Complex conjugation of `ζ`**: `(star L).weierstrassZeta (conj z) =
+conj (L.weierstrassZeta z)` for every `z : ℂ`. -/
+@[simp]
+theorem weierstrassZeta_star (z : ℂ) :
+    (star L).weierstrassZeta (conj z) = conj (L.weierstrassZeta z) := by
+  let e : L.lattice ≃ (star L).lattice :=
+    { toFun := fun l ↦ ⟨conj (l : ℂ), L.mem_lattice_star_iff.mpr (by simp)⟩
+      invFun := fun l ↦ ⟨conj (l : ℂ), L.mem_lattice_star_iff.mp l.property⟩
+      left_inv := fun l ↦ Subtype.ext (by simp)
+      right_inv := fun l ↦ Subtype.ext (by simp) }
+  have hsum : HasSum (fun l : L.lattice ↦
+      1 / (conj z - (e l : ℂ)) + 1 / (e l : ℂ) + conj z / (e l : ℂ) ^ 2)
+      (conj (L.weierstrassZeta z)) := by
+    have h := (L.hasSum_weierstrassZeta z).map Complex.conjCLE Complex.conjCLE.continuous
+    refine h.congr_fun fun l ↦ ?_
+    simp [e]
+  exact ((e.hasSum_iff.mp hsum).tsum_eq)
+
+open scoped ComplexConjugate in
+/-- **Complex conjugation of quasi-periods**:
+`(star L).quasiPeriod ⟨conj l, _⟩ = conj (L.quasiPeriod l)`. -/
+@[simp]
+theorem quasiPeriod_star (l : L.lattice) :
+    (star L).quasiPeriod ⟨conj (l : ℂ), L.mem_lattice_star_iff.mpr (by simp)⟩ =
+      conj (L.quasiPeriod l) := by
+  rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, L.weierstrassZeta_star]
+
+open scoped ComplexConjugate in
+/-- If a period lattice is stable under complex conjugation, then `L.weierstrassZeta (conj z) =
+conj (L.weierstrassZeta z)` for every `z : ℂ`. -/
+theorem weierstrassZeta_conj_of_lattice_star_eq (h : (star L).lattice = L.lattice) (z : ℂ) :
+    L.weierstrassZeta (conj z) = conj (L.weierstrassZeta z) := by
+  rw [← L.weierstrassZeta_star, weierstrassZeta_eq_of_lattice_eq h]
 
 end PeriodPair
