@@ -18,6 +18,10 @@ preimage of the original kernel under that derivative
 criterion for descended symplectic forms. If the derivative is bijective, for instance for a
 diffeomorphism, the pullback is nondegenerate at a point exactly when the original form is
 nondegenerate at its image (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff`).
+The same holds pointwise for any map whose differential at a point is bijective and carries one
+form to the other there
+(`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq`), such as a partial
+diffeomorphism which is symplectic at that point.
 In particular, a two-form invariant under the translation by `g` of an action by smooth maps is
 nondegenerate at `g • y` exactly when it is nondegenerate at `y`
 (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_smul_iff`).
@@ -69,6 +73,24 @@ theorem nondegenerate_bilinFormAt_mpullback_iff (hp : ContMDiff I J ∞ p) (η :
     ← LinearMap.ker_eq_bot_of_injective hdp.1,
     ← Submodule.comap_bot]
   exact (Submodule.comap_injective_of_surjective hdp.2).eq_iff
+
+/-- If the derivative of `p` at `z` is bijective and carries `η` at `p z` to `θ` at `z`,
+`η (dp_z v) (dp_z w) = θ v w`, then `θ` is nondegenerate at `z` exactly when `η` is nondegenerate
+at `p z`. Only the derivative at `z` enters, so `p` need not be smooth. -/
+theorem nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq {θ : SmoothTwoForm I Z}
+    {η : SmoothTwoForm J Q} {z : Z} (hdp : Bijective (mfderiv I J p z))
+    (h : ∀ v w : TangentSpace I z,
+      η.eval₂ (p z) (mfderiv I J p z v) (mfderiv I J p z w) = θ.eval₂ z v w) :
+    (θ.bilinFormAt z).Nondegenerate ↔ (η.bilinFormAt (p z)).Nondegenerate := by
+  let L := LinearEquiv.ofBijective (mfderiv I J p z).toLinearMap hdp
+  have hL : LinearMap.BilinForm.congr L (θ.bilinFormAt z) = η.bilinFormAt (p z) := by
+    ext a b
+    obtain ⟨v, rfl⟩ := L.surjective a
+    obtain ⟨w, rfl⟩ := L.surjective b
+    rw [LinearMap.BilinForm.congr_apply, L.symm_apply_apply, L.symm_apply_apply,
+      SmoothForm.bilinFormAt_apply, SmoothForm.bilinFormAt_apply]
+    exact (h v w).symm
+  rw [← LinearMap.BilinForm.nondegenerate_congr_iff L, hL]
 
 /-- If a two-form `η` is invariant under the translation by `g` of a group acting by smooth maps,
 then `η` is nondegenerate at `g • y` exactly when it is nondegenerate at `y`. -/

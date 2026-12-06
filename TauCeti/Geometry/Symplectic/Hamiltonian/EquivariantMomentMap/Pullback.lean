@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+
 /-!
 # Pulling back group-level moment maps along equivariant maps
 
@@ -20,12 +23,23 @@ defect of `μ` along `f` (`TauCeti.momentDefect_comp`). In particular an equivar
 symplectomorphism `f`, for which `f^* σ = τ`, carries group-level moment maps of `(M, σ)` to those
 of `(N, τ)`.
 
+Conversely, moment maps on two manifolds can be compared through an equivariant map `Φ : Y → M`
+whose differential carries `σ` to a form `θ` on `Y` at every point of an open set `s`, such as an
+equivariant symplectomorphism between invariant open sets. Moment maps `μ` of `(M, σ)` and `μ'`
+of `(Y, θ)` then satisfy `d⟨μ ∘ Φ - μ', ξ⟩ = 0` on `s`
+(`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_apply_comp_sub_eq_zero`), so if `μ (Φ y) = μ' y` at
+some `y ∈ s` the two agree on a neighbourhood of `y`
+(`TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`).
+
 ## Main results
 
 * `TauCeti.momentDefect_comp`: the defect of `μ ∘ f` at `(g, y)` is the defect of `μ` at
   `(g, f y)`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback`: pullback of a group-level moment map
   along a smooth equivariant map.
+* `TauCeti.SmoothTwoForm.IsMomentMap.eventually_apply_comp_eq`: moment maps matched by an
+  equivariant map whose differential carries one form to the other agree near every point where
+  they agree.
 
 ## References
 
@@ -39,7 +53,7 @@ public section
 
 noncomputable section
 
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -92,6 +106,68 @@ theorem mpullback {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [
   apply_smul g y := by rw [Function.comp_apply, Function.comp_apply, hfg, h.apply_smul]
 
 end IsEquivariantMomentMap
+
+namespace IsMomentMap
+
+variable {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [CompleteSpace EY]
+  [TopologicalSpace HY] {J : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y]
+  [ChartedSpace HY Y] [IsManifold J ∞ Y] [MulAction G Y] [ContMDiffSMul I J ∞ G Y]
+  {θ : SmoothTwoForm J Y} {μ' : Y → Module.Dual ℝ (GroupLieAlgebra I G)}
+
+/-- **Moment maps matched by an equivariant map have the same differential.** Let `μ` be a moment
+map of `(M, σ)` and `μ'` one of `(Y, θ)` for the actions of `G` by fundamental vector fields, and
+let `Φ : Y → M` be differentiable at `y`, equivariant at `y`, with differential carrying `σ` to
+`θ` there. Then `d⟨μ ∘ Φ - μ', ξ⟩_y = 0` for every `ξ ∈ 𝔤`. -/
+theorem mfderiv_apply_comp_sub_eq_zero
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (h' : θ.IsMomentMap (InfinitesimalAction.fundamental I G J Y) μ') {Φ : Y → M} {y : Y}
+    (hΦ : MDifferentiableAt J I' Φ y) (hΦG : ∀ g : G, Φ (g • y) = g • Φ y)
+    (hΦσ : ∀ v w : TangentSpace J y,
+      σ.eval₂ (Φ y) (mfderiv J I' Φ y v) (mfderiv J I' Φ y w) = θ.eval₂ y v w)
+    (ξ : GroupLieAlgebra I G) :
+    mfderiv J 𝓘(ℝ) (fun z ↦ μ (Φ z) ξ - μ' z ξ) y = 0 := by
+  have hμΦ : MDifferentiableAt J 𝓘(ℝ) (fun z ↦ μ (Φ z) ξ) y :=
+    (h.mdifferentiableAt ξ (Φ y)).comp y hΦ
+  -- `Φ` carries the fundamental vector field of `ξ` on `Y` to the one on `M`.
+  have hgen : mfderiv J I' Φ y (InfinitesimalAction.fundamental I G J Y ξ y) =
+      InfinitesimalAction.fundamental I G I' M ξ (Φ y) := by
+    simpa only [InfinitesimalAction.fundamental_apply] using
+      mfderiv_fundamentalVectorField_of_map_smul hΦ
+        ((ContMDiffSMul.contMDiff_smul_const (n := 1) y).mdifferentiableAt one_ne_zero) hΦG ξ
+  rw [← mvfderiv_eq_zero_iff, mvfderiv_fun_sub hμΦ (h'.mdifferentiableAt ξ y), sub_eq_zero]
+  ext v
+  rw [← h'.eval₂_apply, ← hΦσ, hgen, h.eval₂_apply]
+  exact mvfderiv_comp_apply y (h.mdifferentiableAt ξ (Φ y)) hΦ v
+
+/-- **Moment maps matched by an equivariant map agree near a point where they agree.** Let `μ` be
+a moment map of `(M, σ)` and `μ'` one of `(Y, θ)` for the actions of `G` by fundamental vector
+fields, and let `Φ : Y → M` be differentiable on an open set `s`, equivariant at its points, with
+differential carrying `σ` to `θ` there. If `μ (Φ y) = μ' y` at a point `y ∈ s`, then
+`μ (Φ z) = μ' z` for all `z` near `y`. -/
+theorem eventually_apply_comp_eq [FiniteDimensional ℝ E]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (h' : θ.IsMomentMap (InfinitesimalAction.fundamental I G J Y) μ') {Φ : Y → M} {s : Set Y}
+    (hs : IsOpen s) (hΦ : MDifferentiableOn J I' Φ s)
+    (hΦG : ∀ y ∈ s, ∀ g : G, Φ (g • y) = g • Φ y)
+    (hΦσ : ∀ y ∈ s, ∀ v w : TangentSpace J y,
+      σ.eval₂ (Φ y) (mfderiv J I' Φ y v) (mfderiv J I' Φ y w) = θ.eval₂ y v w)
+    {y : Y} (hy : y ∈ s) (hμ : μ (Φ y) = μ' y) : ∀ᶠ z in 𝓝 y, μ (Φ z) = μ' z := by
+  have hd (z : Y) (hz : z ∈ s) : MDifferentiableAt J I' Φ z := hΦ.mdifferentiableAt (hs.mem_nhds hz)
+  -- Each component of `μ ∘ Φ - μ'` is locally constant on `s`; compare on a basis of `𝔤`.
+  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
+  have hb (i : Fin (Module.finrank ℝ (GroupLieAlgebra I G))) :
+      ∀ᶠ z in 𝓝 y, μ (Φ z) (b i) - μ' z (b i) = 0 := by
+    filter_upwards [MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
+      (f := fun z ↦ μ (Φ z) (b i) - μ' z (b i))
+      (fun z hz ↦ (((h.mdifferentiableAt (b i) (Φ z)).comp z (hd z hz)).sub
+        (h'.mdifferentiableAt (b i) z)).mdifferentiableWithinAt) hs
+      (fun z hz ↦ mfderiv_apply_comp_sub_eq_zero h h' (hd z hz) (hΦG z hz) (hΦσ z hz) (b i))
+      hy] with z hz
+    rw [hz, hμ, sub_self]
+  filter_upwards [Filter.eventually_all.2 hb] with z hz
+  exact b.ext fun i ↦ sub_eq_zero.1 (hz i)
+
+end IsMomentMap
 
 end SmoothTwoForm
 
