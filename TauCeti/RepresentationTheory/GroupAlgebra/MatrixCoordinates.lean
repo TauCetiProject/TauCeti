@@ -120,9 +120,10 @@ theorem linearCombination_map_sub_one (u : G → Matrix σ σ O) (θ : G →₀ 
     Finsupp.linearCombination O (fun g ↦ (u g).map (algebraMap O R) - 1) θ =
       (Finsupp.linearCombination O (fun g ↦ u g - 1) θ).map (algebraMap O R) := by
   rw [← Algebra.coe_linearMap, ← LinearMap.mapMatrix_apply, Finsupp.apply_linearCombination]
-  congr 1
-  ext g i j
-  by_cases hij : i = j <;> simp [hij]
+  congr 2
+  funext g
+  rw [Function.comp_apply, LinearMap.mapMatrix_apply, Matrix.map_sub _ (map_sub _),
+    Matrix.map_one _ (map_zero _) (by simp)]
 
 /-- **Coordinates in the generators.** Let `U x : R[G] → M_σR` extend the matrices `u x g` over
 `O`, and let `z g` give coordinates of every `u x g - 1` in the `u x (gen i) - 1`, for all
@@ -167,17 +168,14 @@ theorem exists_mem_span_forall_map_eq_linearCombination [Fintype ι]
   have haug :
       augmentation R G (Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ) = 0 := by
     simp [Finsupp.linearCombination_apply, Finsupp.sum, ← algebraMap_smul R]
-  -- Both `U x` and the entrywise image over `R` are `O`-linear, so they commute with the
-  -- combination.
+  -- `U x` is `O`-linear, so it commutes with the combination.
   have hU' := Finsupp.apply_linearCombination O ((U x).restrictScalars O).toLinearMap
     (fun g ↦ single g (1 : R) - 1) θ
-  have hΨ' := Finsupp.apply_linearCombination O (Algebra.ofId O R).mapMatrix.toLinearMap
-    (fun g ↦ u x g - 1) θ
   simp only [AlgHom.toLinearMap_apply, AlgHom.restrictScalars_apply, Function.comp_def, map_sub,
-    map_one] at hU' hΨ'
-  rw [hUv x, haug, zero_smul, sub_zero]
-  rw [hU', ← Algebra.coe_ofId, ← AlgHom.mapMatrix_apply, hΨ']
-  simp only [hU, AlgHom.mapMatrix_apply, Algebra.coe_ofId]
+    map_one] at hU'
+  rw [hUv x, haug, zero_smul, sub_zero, hU']
+  simp only [hU]
+  exact linearCombination_map_sub_one (u x) θ
 
 /-- An element of `R[G]` that is `0` on every block `ψ x`, `x ∈ 𝓧` finite, and `1` on every
 character `η t`, when `γ x` acts on `ψ x` by a scalar `y x` with `y x - 1` a unit and trivially on

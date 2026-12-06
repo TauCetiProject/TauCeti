@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.BlockRows
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharacterRows
-public import TauCeti.RepresentationTheory.GroupAlgebra.RibetElement
+public import TauCeti.RepresentationTheory.GroupAlgebra.Ribet.Element
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Hom.Interpolation
 import TauCeti.RepresentationTheory.GroupAlgebra.MatrixCoordinates
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
@@ -99,14 +100,15 @@ private theorem ribetCocycles_map_sub_one {A V : Type*} [Semiring A] [Algebra O 
     ribetCocycles O V (fun h x ↦ U x (single h 1) - 1 : G → Y → Matrix σ σ (MvPolynomial J O))
       ρ T = ribetCocycles O V (fun h x ↦ u x h - 1 : G → Y → Matrix σ σ O) ρ T := by
   let F : Matrix σ σ O →ₗ[O] Matrix σ σ (MvPolynomial J O) :=
-    (Algebra.linearMap O (MvPolynomial J O)).mapMatrix
+    (Algebra.ofId O (MvPolynomial J O)).mapMatrix.toLinearMap
   have hF : Function.Injective (LinearMap.compLeft F Y) := fun A B hAB ↦
     funext fun x ↦ Matrix.ext fun i j ↦
       MvPolynomial.C_injective J O (by simpa [F] using congr_fun₂ (congr_fun hAB x) i j)
   have hw : (fun h x ↦ U x (single h 1) - 1 : G → Y → Matrix σ σ (MvPolynomial J O)) =
       LinearMap.compLeft F Y ∘ fun h x ↦ u x h - 1 := by
-    ext h x i j
-    by_cases hij : i = j <;> simp [F, hU, hij]
+    ext h x : 2
+    simp only [Function.comp_apply, LinearMap.compLeft_apply, F, AlgHom.toLinearMap_apply,
+      map_sub, map_one, AlgHom.mapMatrix_apply, Algebra.coe_ofId, hU]
   rw [hw, ribetCocycles_comp_of_injective hF]
 
 /-- **Coordinates for the generators.** Over a noetherian ring and for finitely many `x`, there
@@ -134,18 +136,13 @@ private theorem exists_sub_one_eq_sum [IsNoetherianRing O] [Finite Y] {W ι : Ty
       (u x (Sum.elim δ (Sum.elim Subtype.val s) i) - 1) := by
     simpa [Fintype.sum_sum_type, Finset.sum_apply] using (congr_fun (hc h) x).symm
   refine ⟨s₀, fun h ↦ Sum.elim (0 : W → O) (Sum.elim (c h) 0), hz, fun h x ↦ ?_⟩
-  -- Reading matrices over `R_J` is `O`-linear.
-  let F : Matrix σ σ O →ₗ[O] Matrix σ σ (MvPolynomial J O) :=
-    (Algebra.linearMap O (MvPolynomial J O)).mapMatrix
-  have hF (A : Matrix σ σ O) : A.map (algebraMap O (MvPolynomial J O)) - 1 = F (A - 1) :=
-    Matrix.ext fun i j ↦ by by_cases hij : i = j <;> simp [F, hij]
-  calc _ = ∑ i, Sum.elim (0 : W → O) (Sum.elim (c h) 0) i •
-        F (u x (Sum.elim δ (Sum.elim Subtype.val s) i) - 1) - F (u x h - 1) := by
-        rw [map_sub, map_sum]
-        simp only [smul_mul_assoc, one_mul, AlgHom.map_smul_of_tower, map_sub, hU, map_one, hF]
-    _ = F (∑ i, Sum.elim (0 : W → O) (Sum.elim (c h) 0) i •
-        (u x (Sum.elim δ (Sum.elim Subtype.val s) i) - 1) - (u x h - 1)) := by
-        simp only [map_sub, map_sum, map_smul]
+  -- Reading matrices over `R_J` is an `O`-algebra map.
+  have hΦ := map_single_one_eq_mapMatrix hU x
+  calc _ = (Algebra.ofId O (MvPolynomial J O)).mapMatrix (∑ i, Sum.elim (0 : W → O)
+        (Sum.elim (c h) 0) i • (u x (Sum.elim δ (Sum.elim Subtype.val s) i) - 1) -
+          (u x h - 1)) := by
+        simp only [smul_mul_assoc, one_mul, map_sub, map_sum, map_smul, AlgHom.map_smul_of_tower,
+          map_one, hΦ]
     _ = 0 := by rw [← hz, sub_self, map_zero]
 
 /-- **The block step over `O`.** Let `z h` give coordinates of every `h - 1` in the `gen i - 1`
@@ -383,9 +380,8 @@ theorem exists_isCommonRibetElement_addVal_le {O L Y G J W T σ r ι : Type*} [C
   -- Step 5: the element glued over all choices `i` of one weighted matrix per character.
   obtain ⟨f, hfS, hf𝒥, hf⟩ := exists_ribet_element_sum_of_isTraceIdeal (u := fun x g ↦ u x g)
     (e := e) h𝒥 hU hzO ψ η hblock t₀ (fun g ↦ by simp [hη, hξ₀]) γ y
-    (fun x ↦ Matrix.ext fun i j ↦ by
-      rw [Matrix.smul_apply, Matrix.one_apply]
-      by_cases hij : i = j <;> simp [hψ, hργ, hij, MvPolynomial.smul_eq_C_mul])
+    (fun x ↦ by
+      rw [hψ, hργ, ← Algebra.coe_ofId, ← AlgHom.mapMatrix_apply, map_smul, map_one])
     hy (fun x t ↦ by simp [hη, hξγ]) (γ π) a c₁ (q₀ := q t₀) (hq t₀) B₀ hB₀
     (fun i : (∀ t, Fin (n t)) ↦ ∏ t, w t (i t)) M hM
   -- Step 6: its value on `𝓧` is a triangular product, whose leading coefficient we bound.
