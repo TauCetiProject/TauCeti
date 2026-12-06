@@ -172,19 +172,7 @@ theorem isNonBacktrackingCycle_iff_isChain {u : V} (p : G.Walk u u) :
 theorem IsCycle.isNonBacktrackingCycle {u : V} {p : G.Walk u u} (h : p.IsCycle) :
     p.IsNonBacktrackingCycle := by
   refine p.isNonBacktrackingCycle_iff.mpr ⟨h.isTrail.isChain_ne_symm_darts, fun hp he => ?_⟩
-  have hedge : p.edges.head (edges_eq_nil.not.mpr hp) =
-      p.edges.getLast (edges_eq_nil.not.mpr hp) := by
-    simpa only [Dart.edge_symm, edge_firstDart, edge_lastDart, head_edges_eq_mk_start_snd,
-      getLast_edges_eq_mk_penultimate_end] using congrArg Dart.edge he
-  have hlen : 3 ≤ p.edges.length := p.length_edges ▸ h.three_le_length
-  obtain ⟨e, l, hedges⟩ := List.exists_cons_of_ne_nil (edges_eq_nil.not.mpr hp)
-  have hl : l ≠ [] := by
-    intro he
-    simp [hedges, he] at hlen
-  have hnodup := h.isTrail.edges_nodup
-  rw [hedges, List.nodup_cons] at hnodup
-  have heq : e = l.getLast hl := by simpa [hedges, hl] using hedge
-  exact hnodup.1 (heq ▸ List.getLast_mem hl)
+  exact h.snd_ne_penultimate (by simpa using congrArg (fun d => d.toProd.2) he)
 
 end Walk
 

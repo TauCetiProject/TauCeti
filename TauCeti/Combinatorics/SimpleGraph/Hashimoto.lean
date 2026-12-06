@@ -43,6 +43,8 @@ the determinant formula `ζ(u) = det(1 - u B)⁻¹`.
 * `SimpleGraph.closedNonBacktrackingCount_pos_iff`: positivity detects a walk at positive lengths
   when the dart type is finite.
 * `SimpleGraph.IsAcyclic.closedNonBacktrackingCount_eq_zero`: positive counts vanish in a forest.
+* `SimpleGraph.isAcyclic_iff_closedNonBacktrackingCount_eq_zero`: the converse for finitely many
+  darts.
 * `SimpleGraph.hashimotoMatrix_pow_apply`: the entry `(Bᵏ) a b` is the number of sequences of darts
   `a = d₀, d₁, …, d_k = b` in which each dart ends where the next starts and is not followed by its
   reverse.
@@ -127,6 +129,18 @@ theorem IsAcyclic.closedNonBacktrackingCount_eq_zero {G : SimpleGraph V} (hG : G
       have hnil := Walk.isPath_iff_nil.mp hpath
       exact (Nat.ne_of_gt hm) (hlen.symm.trans (Walk.length_eq_zero_iff.mpr hnil))⟩
   exact @Nat.card_of_isEmpty _ hEmpty
+
+/-- A graph with finitely many darts is a forest exactly when all positive-length counts vanish. -/
+theorem isAcyclic_iff_closedNonBacktrackingCount_eq_zero (G : SimpleGraph V) [Finite G.Dart] :
+    G.IsAcyclic ↔ ∀ m : ℕ, 0 < m → G.closedNonBacktrackingCount m = 0 := by
+  constructor
+  · exact fun h _ hm => h.closedNonBacktrackingCount_eq_zero hm
+  · rw [isAcyclic_iff_forall_not_isCycle]
+    intro h u p hp
+    have hlen : 0 < p.length := Walk.not_nil_iff_lt_length.mp hp.not_nil
+    have hpos := (G.closedNonBacktrackingCount_pos_iff hlen).mpr
+      ⟨u, p, rfl, hp.isNonBacktrackingCycle⟩
+    exact hpos.ne' (h p.length hlen)
 
 variable [DecidableEq V] (R : Type*) (G)
 
