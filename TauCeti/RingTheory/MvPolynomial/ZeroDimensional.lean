@@ -14,16 +14,13 @@ import TauCeti.Algebra.Algebra.Spectrum
 /-!
 # Multiplication eigenvalues for zero-dimensional ideals
 
-For a finite-dimensional polynomial quotient `MvPolynomial σ K ⧸ I` over a field `K`,
-evaluating `f` at a point of `zeroLocus K I` gives an eigenvalue of multiplication
-by the class of `f` (`MvPolynomial.hasEigenvalue_lmul_of_mem_zeroLocus`).
-
-More generally, for an ideal `I` of `MvPolynomial σ k` with finite-dimensional quotient
+For an ideal `I` of `MvPolynomial σ k` with finite-dimensional quotient
 `A = MvPolynomial σ k ⧸ I` over a field `k`, and an algebraically closed extension `K` of `k`,
 the eigenvalues of multiplication by the class of `f` are exactly the values `f(a)` lying in `k`
 at the points `a ∈ zeroLocus K I`: this is the eigenvalue theorem, stated as
 `MvPolynomial.hasEigenvalue_lmul_iff`. For `K = k` algebraically closed, the eigenvalues are the
-values of `f` at the points of `I`.
+values of `f` at the points of `I`. The direction from points to eigenvalues holds over any
+field `K` with `[Algebra k K]` (`MvPolynomial.hasEigenvalue_lmul_of_mem_zeroLocus`).
 
 The eigenvalues are the spectrum of the class of `f` in `A`
 (`Algebra.hasEigenvalue_lmul_iff_mem_spectrum`). A scalar `μ` lies in that spectrum exactly when
@@ -42,20 +39,23 @@ public section
 
 namespace MvPolynomial
 
-/-- Evaluation of `f` at a point of `zeroLocus K I` gives an eigenvalue of multiplication by
-the class of `f` in the finite-dimensional quotient by `I`, over any field `K`. -/
-theorem hasEigenvalue_lmul_of_mem_zeroLocus {σ K : Type*} [Field K]
-    {I : Ideal (MvPolynomial σ K)} [Module.Finite K (MvPolynomial σ K ⧸ I)]
-    (f : MvPolynomial σ K) {a : σ → K} (ha : a ∈ zeroLocus K I) :
-    (Algebra.lmul K (MvPolynomial σ K ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue (eval a f) := by
-  let g := Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha)
-  have hg : g (Ideal.Quotient.mk I f) = eval a f := by
-    dsimp only [g]
-    rw [Ideal.Quotient.liftₐ_apply]
-    exact (Ideal.Quotient.lift_mk I (aeval (R := K) a).toRingHom
-      (mem_zeroLocus_iff.mp ha)).trans (congrFun (aeval_eq_eval a) f)
-  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, ← hg]
-  exact AlgHom.apply_mem_spectrum g (Ideal.Quotient.mk I f)
+/-- If `f` takes a value `μ : k` at a point `a` of `zeroLocus K I` over a field `K` with
+`[Algebra k K]`, then `μ` is an eigenvalue of multiplication by the class of `f` in the
+finite-dimensional quotient by `I`. -/
+theorem hasEigenvalue_lmul_of_mem_zeroLocus {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+    {I : Ideal (MvPolynomial σ k)} [Module.Finite k (MvPolynomial σ k ⧸ I)]
+    (f : MvPolynomial σ k) {a : σ → K} (ha : a ∈ zeroLocus K I) {μ : k}
+    (hfa : aeval a f = algebraMap k K μ) :
+    (Algebra.lmul k (MvPolynomial σ k ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ := by
+  -- Evaluation at a point of `I` factors through the quotient and sends `μ - f` to zero.
+  have hI := mem_zeroLocus_iff.1 ha
+  have hg := (DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp I (aeval a) hI) f).trans hfa
+  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, spectrum.mem_iff]
+  intro hu
+  have := hu.map (Ideal.Quotient.liftₐ I (aeval a) hI)
+  rw [map_sub, AlgHom.commutes, ← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, hg,
+    sub_self] at this
+  exact not_isUnit_zero this
 
 /-- **The eigenvalue theorem.** Let `I` be an ideal of `MvPolynomial σ k` with finite-dimensional
 quotient `A` and let `K` be an algebraically closed extension of `k`. A scalar `μ : k` is an
@@ -67,20 +67,14 @@ theorem hasEigenvalue_lmul_iff {σ k : Type*} [Field k] (K : Type*) [Field K] [I
     [Module.Finite k (MvPolynomial σ k ⧸ I)] (μ : k) :
     (Algebra.lmul k (MvPolynomial σ k ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ ↔
       ∃ a ∈ zeroLocus K I, aeval a f = algebraMap k K μ := by
-  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, spectrum.mem_iff_exists_algHom (K := K)]
-  constructor
-  · rintro ⟨χ, hχ⟩
-    -- `χ` is evaluation at the point `a i = χ (x_i)`.
-    have hcomp : χ.comp (Ideal.Quotient.mkₐ k I) = aeval fun i ↦ χ (Ideal.Quotient.mk I (X i)) :=
-      algHom_ext fun i ↦ by simp
-    refine ⟨fun i ↦ χ (Ideal.Quotient.mk I (X i)), mem_zeroLocus_iff.2 fun p hp ↦ ?_, ?_⟩
-    · rw [← hcomp, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem.2 hp, map_zero]
-    · rw [← hcomp, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, hχ]
-  · rintro ⟨a, ha, hfa⟩
-    -- Evaluation at a point of `I` factors through the quotient.
-    have hI := mem_zeroLocus_iff.1 ha
-    exact ⟨Ideal.Quotient.liftₐ I (aeval a) hI,
-      (DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp I (aeval a) hI) f).trans hfa⟩
+  refine ⟨fun h ↦ ?_, fun ⟨a, ha, hfa⟩ ↦ hasEigenvalue_lmul_of_mem_zeroLocus f ha hfa⟩
+  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, spectrum.mem_iff_exists_algHom (K := K)] at h
+  obtain ⟨χ, hχ⟩ := h
+  -- `χ` is evaluation at the point `a i = χ (x_i)`.
+  have hcomp := aeval_unique (χ.comp (Ideal.Quotient.mkₐ k I))
+  refine ⟨χ.comp (Ideal.Quotient.mkₐ k I) ∘ X, mem_zeroLocus_iff.2 fun p hp ↦ ?_, ?_⟩
+  · rw [← hcomp, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem.2 hp, map_zero]
+  · rw [← hcomp, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, hχ]
 
 end MvPolynomial
