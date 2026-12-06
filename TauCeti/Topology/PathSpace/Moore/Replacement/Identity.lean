@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
+public import TauCeti.Topology.PathSpace.Moore.Replacement.Pullback
 
 /-!
 # The end point of the Moore-path replacement and the replacement of the identity
@@ -59,21 +60,15 @@ theorem homotopic_comp_proj_endpoint (p : C(E, B)) :
 /-- The section `y ↦ (y, (g y, const))` of the base change along `g` of the Moore-path replacement
 of the identity. -/
 private def pullbackIdSection (g : C(B', B)) :
-    C(B', {z : B' × MooreReplacement (.id B) // g z.1 = endpoint _ z.2}) :=
+    C(B', MooreReplacementPullback (.id B) g) :=
   ⟨fun y ↦ ⟨(y, incl (.id B) (g y)), (endpoint_incl (p := .id B) (g y)).symm⟩,
     (continuous_id.prodMk ((incl (.id B)).continuous.comp g.continuous)).subtype_mk _⟩
-
-/-- The projection `(y, (e, γ)) ↦ y` of the base change along `g` of the Moore-path replacement of
-the identity. -/
-private def pullbackIdProj (g : C(B', B)) :
-    C({z : B' × MooreReplacement (.id B) // g z.1 = endpoint _ z.2}, B') :=
-  ⟨fun z ↦ z.val.1, continuous_fst.comp continuous_subtypeVal⟩
 
 /-- The vertical homotopy of the Moore-path replacement of the identity, from the identity to
 `(y, (e, γ)) ↦ (y, (g y, const))` on its base change along `g`. -/
 private def pullbackIdHomotopy (g : C(B', B)) :
-    ContinuousMap.Homotopy (.id {z : B' × MooreReplacement (.id B) // g z.1 = endpoint _ z.2})
-      ((pullbackIdSection g).comp (pullbackIdProj g)) :=
+    ContinuousMap.Homotopy (.id (MooreReplacementPullback (.id B) g))
+      ((pullbackIdSection g).comp (ContinuousMap.pullbackFst ⇑g ⇑(endpoint (.id B)))) :=
   -- the identity is a Hurewicz fibration, with the vertical homotopy `H` of its replacement
   have hid : IsHurewiczFibration (ContinuousMap.id B) := (Homeomorph.refl B).isHurewiczFibration
   let H := rightHomotopy hid
@@ -84,29 +79,32 @@ private def pullbackIdHomotopy (g : C(B', B)) :
         (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd))))).subtype_mk _
     map_zero_left z := Subtype.ext (Prod.ext rfl (by simp [H]))
     -- the end point of `H` is the constant path at the end point of `γ`, which is `g y`
-    map_one_left z := Subtype.ext (Prod.ext rfl ((ContinuousMap.HomotopyWith.apply_one _ _).trans
-      (congrArg (incl (.id B)) ((apply_homotopyInverse hid z.val.2).trans
-        ((endpoint_apply z.val.2).symm.trans z.property.symm))))) }
+    map_one_left z :=
+      have hz := congrFun (ContinuousMap.coe_pullbackFst ⇑g ⇑(endpoint (.id B))) z
+      Subtype.ext (Prod.ext hz.symm ((ContinuousMap.HomotopyWith.apply_one _ _).trans
+        (congrArg (incl (.id B)) ((apply_homotopyInverse hid z.val.2).trans
+          ((endpoint_apply z.val.2).symm.trans ((congrArg g hz).trans z.property).symm))))) }
 
 /-- **The base change of the Moore-path replacement of the identity retracts onto the base**: for
 `g : B' → B`, the projection from the space of pairs `(y, (e, γ))` of a point `y ∈ B'` and a Moore
 path `γ` from `e` to `g y` onto `B'` is a homotopy equivalence, with homotopy inverse
 `y ↦ (y, (g y, const))`. -/
 def pullbackIdHomotopyEquiv (g : C(B', B)) :
-    ContinuousMap.HomotopyEquiv {z : B' × MooreReplacement (.id B) // g z.1 = endpoint _ z.2} B'
+    ContinuousMap.HomotopyEquiv (MooreReplacementPullback (.id B) g) B'
     where
-  toFun := pullbackIdProj g
+  toFun := ContinuousMap.pullbackFst ⇑g ⇑(endpoint (.id B))
   invFun := pullbackIdSection g
   left_inv := ⟨(pullbackIdHomotopy g).symm⟩
-  right_inv := .refl _
+  right_inv := ⟨(ContinuousMap.Homotopy.refl _).cast
+    (ContinuousMap.ext fun _ ↦ congrFun (ContinuousMap.coe_pullbackFst _ _) _).symm rfl⟩
 
 /-- The homotopy equivalence `TauCeti.MooreReplacement.pullbackIdHomotopyEquiv` is the projection
 `(y, (e, γ)) ↦ y`. -/
 @[simp]
 theorem pullbackIdHomotopyEquiv_apply (g : C(B', B))
-    (z : {z : B' × MooreReplacement (.id B) // g z.1 = endpoint _ z.2}) :
+    (z : MooreReplacementPullback (.id B) g) :
     pullbackIdHomotopyEquiv g z = z.val.1 :=
-  (rfl)
+  congrFun (ContinuousMap.coe_pullbackFst _ _) z
 
 /-- The homotopy inverse of `TauCeti.MooreReplacement.pullbackIdHomotopyEquiv` sends `y` to the
 constant path at `g y`. -/
