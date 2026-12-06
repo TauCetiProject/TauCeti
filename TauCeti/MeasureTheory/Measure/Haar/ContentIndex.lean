@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
+import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # Content indices and their integrals by the ideal zeta sum
@@ -34,7 +35,7 @@ in `A`, `μ` a Haar measure with `μ R = 1` for which almost every element of `A
 `ι` be split into two parts `n` and `κ` by `σ : n ⊕ κ ≃ ι`, with `#κ = s + k` and `m ≤ k`. For
 `V ∈ GL_ι(R)`, a unit `β` and `i ∈ κ`, the integral of `c_i((V w)|_κ)^s` over the vectors `w`
 with `β w` integral is at most `ζ_R(m) Δ(β)^-(#n + k)`
-(`Subring.lintegral_contentIndex_pow_le`). The integrand is sorted by the ideal `t β R` of `R`,
+(`Subring.setLIntegral_contentIndex_pow_le`). The integrand is sorted by the ideal `t β R` of `R`,
 `t` the content of `(V w)|_κ`: the vectors `w` of one ideal lie in a box whose volume cancels
 the content index, and the index `[R : t β R] = Δ(t β)⁻¹` is counted by the ideal zeta sum.
 
@@ -47,8 +48,8 @@ field.
 * `Subring.contentIndex`: the content index of a vector at an index.
 * `Subring.contentIndex_eq_inv_distribHaarChar_mul`: for a content `t`, the content index is
   `Δ(t)⁻¹ μ(R)`.
-* `Subring.lintegral_contentIndex_pow_le`: the ideal zeta bound for the integral of a power of the
-  content index of a block of coordinates.
+* `Subring.setLIntegral_contentIndex_pow_le`: the ideal zeta bound for the integral of a power of
+  the content index of a block of coordinates.
 
 ## References
 
@@ -185,7 +186,7 @@ into two parts by `σ : n ⊕ κ ≃ ι`, and let `#κ = s + k` with `m ≤ k`. 
 content index at `i` of the coordinates of `V w` indexed by `κ` is at most
 `ζ_R(m) Δ(β)^-(#n + k)`, where `ζ_R(m) = Module.submoduleZeta R R m` is the ideal zeta sum of `R`
 and `Δ = distribHaarChar A`. -/
-theorem lintegral_contentIndex_pow_le (hRv : R.IsValuationPair) (hR : IsCompact (R : Set A))
+theorem setLIntegral_contentIndex_pow_le (hRv : R.IsValuationPair) (hR : IsCompact (R : Set A))
     (hμ : μ R = 1) (hunit : ∀ᵐ a ∂μ, IsUnit a) {ι n κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype n] [Fintype κ] (σ : n ⊕ κ ≃ ι) (i : κ) (V : GL ι R) (β : Aˣ) {s k m : ℕ}
     (hκ : Fintype.card κ = s + k) (hm : m ≤ k) :
