@@ -38,7 +38,7 @@ theorem congrLeft_baseChange_periodAction {k K G V₁ V₂ H : Type*}
     [AddCommMonoid V₁] [Module k V₁] [AddCommMonoid V₂] [Module k V₂]
     [AddCommMonoid H] [Module K H]
     {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂}
-    (J : K ⊗[k] V₁ →ₗ[K] H) (e : Representation.Equiv ρ₁ ρ₂)
+    (e : Representation.Equiv ρ₁ ρ₂) (J : K ⊗[k] V₁ →ₗ[K] H)
     (g : G) (β : H → H)
     (hJ : ∀ t : K ⊗[k] V₁, J (ρ₁.periodAction K g t) = β (J t))
     (t : K ⊗[k] V₂) :

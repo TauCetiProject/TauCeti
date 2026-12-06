@@ -37,7 +37,7 @@ variable {k K V₁ V₂ H : Type*} [CommSemiring k] [CommSemiring K] [Algebra k 
   [AddCommMonoid H] [Module K H]
 
 /-- Pointwise evaluation of `(e.baseChange k K V₁ V₂).congrLeft H K J`. -/
-theorem congrLeft_baseChange_apply (J : K ⊗[k] V₁ →ₗ[K] H) (e : V₁ ≃ₗ[k] V₂) (t : K ⊗[k] V₂) :
+theorem congrLeft_baseChange_apply (e : V₁ ≃ₗ[k] V₂) (J : K ⊗[k] V₁ →ₗ[K] H) (t : K ⊗[k] V₂) :
     (e.baseChange k K V₁ V₂).congrLeft H K J t = J (e.symm.baseChange k K V₂ V₁ t) := by
   rw [LinearEquiv.congrLeft_apply_apply, ← LinearEquiv.baseChange_symm]
 
@@ -47,8 +47,8 @@ maps `(eᵢ.baseChange k K _ _).congrLeft _ K Jᵢ` intertwine `1 ⊗ fW` with `
 theorem congrLeft_baseChange_comp_baseChange {V₁' V₂' H' : Type*}
     [AddCommMonoid V₁'] [Module k V₁'] [AddCommMonoid V₂'] [Module k V₂']
     [AddCommMonoid H'] [Module K H']
-    (J₁ : K ⊗[k] V₁ →ₗ[K] H) (J₂ : K ⊗[k] V₁' →ₗ[K] H')
     (e₁ : V₁ ≃ₗ[k] V₂) (e₂ : V₁' ≃ₗ[k] V₂')
+    (J₁ : K ⊗[k] V₁ →ₗ[K] H) (J₂ : K ⊗[k] V₁' →ₗ[K] H')
     (fV : V₁ →ₗ[k] V₁') (fW : V₂ →ₗ[k] V₂') (fH : H →ₗ[K] H')
     (he : ∀ x : V₁, e₂ (fV x) = fW (e₁ x))
     (hJ : J₂.comp (fV.baseChange K) = fH.comp J₁) :
@@ -67,7 +67,7 @@ theorem congrLeft_baseChange_comp_baseChange {V₁' V₂' H' : Type*}
 
 /-- Equivariance of a transported map `(e.baseChange k K V₁ V₂).congrLeft H K J` under a
 pure-tensor action `(a, y) ↦ σ a ⊗ gW y` and a target map `β : H → H`. -/
-theorem congrLeft_baseChange_tmul_equivariant (J : K ⊗[k] V₁ →ₗ[K] H) (e : V₁ ≃ₗ[k] V₂)
+theorem congrLeft_baseChange_tmul_equivariant (e : V₁ ≃ₗ[k] V₂) (J : K ⊗[k] V₁ →ₗ[K] H)
     (σ : K → K) (gV : V₁ → V₁) (gW : V₂ → V₂) (β : H → H)
     (he : ∀ x : V₁, e (gV x) = gW (e x))
     (hJ : ∀ (a : K) (x : V₁), J (σ a ⊗ₜ[k] gV x) = β (J (a ⊗ₜ[k] x)))
