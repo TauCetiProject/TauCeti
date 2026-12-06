@@ -166,8 +166,7 @@ theorem apply_nonneg_of_apply_self_nonneg (hB : B.IsSymm) {h : M} (hh : 0 < B h 
   have hxy : B (B h x • h - B h h • x) (B h y • h - B h h • y) =
       B h h * (B h h * B x y - B x h * B y h) := calc
     _ = -(B h h * B (B h x • h - B h h • x) y) := by
-      rw [map_sub (B (B h x • h - B h h • x)), map_smul, hperp x, smul_zero, zero_sub,
-        map_smul, smul_eq_mul]
+      simp only [map_sub (B _), map_smul (B _), smul_eq_mul, hperp x, mul_zero, zero_sub]
     _ = _ := by
       simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
         hB.eq h x, hB.eq h y]
