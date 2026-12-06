@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
@@ -59,7 +59,7 @@ The proof passes through three operators with the same index.
   trajectory operator of the path `S₀`
   (`TauCeti.CylinderSobolev.index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator`).
 * **Changing the path.** The asymptotic operators `i (d/dt - S±)` are symmetric through `ι`
-  (`TauCeti.CircleSobolev.real_inner_I_smul_loopOperator_comm`) and invertible, because the orbits
+  (`TauCeti.SymplecticForm.real_inner_I_smul_loopOperator_comm`) and invertible, because the orbits
   are nondegenerate (`TauCeti.SymplecticForm.isInvertible_loopOperator_iff_isNondegenerateFixedPt`).
   The difference `A(s) - i (d/dt - S₊) = -i (S(s) - S₊)` is a multiplication, bounded through `ι`.
   So the index of the trajectory operator depends only on the limits `S±`
@@ -118,32 +118,6 @@ private theorem exists_forall_norm_I_smul_loopOperator_sub_apply_le
   refine (CircleSobolev.norm_loopOperator_apply_sub_loopOperator_apply_le 1 _ _ x).trans ?_
   gcongr
   exact (norm_sub_le (S s) S').trans (by linarith [hM s])
-
-/-- **The asymptotic operator at a nondegenerate orbit.** Along a one-periodic orbit `x` of a
-one-periodic, jointly `C³` Hamiltonian `H` with globally Lipschitz suspended vector field, the
-asymptotic operator `i (d/dt - S)` of the linearized vector field `S_t = dX_{H_t}(x(t))` is
-symmetric through `ι`, and it is invertible when `x(0)` is a nondegenerate fixed point of the
-time-one map. -/
-private theorem symm_and_isInvertible_I_smul_loopOperator (ω : SymplecticForm F)
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H : ℝ → F → ℝ} {K : ℝ≥0}
-    (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H))
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHp : Periodic H 1) {x : ℝ → F}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0))
-    {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-    (hS : ∀ t : ℝ, S t = fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) :
-    (∀ a b, ⟪(I • CircleSobolev.loopOperator 1 S) a, ι b⟫_ℝ =
-      ⟪ι a, (I • CircleSobolev.loopOperator 1 S) b⟫_ℝ) ∧
-      (I • CircleSobolev.loopOperator 1 S).IsInvertible := by
-  -- `S` is the loop of infinitesimally symplectic maps of the stationary cylinder over `x`.
-  obtain ⟨S', hS', -, hsymp⟩ := ω.exists_loop_eq_fderiv_hamiltonianVectorField_of_forall_eq_im_inner
-    hω hH hHp (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx) hxp
-  obtain rfl : S' = S := AddCircle.continuousMap_ext_coe fun t ↦ (hS' t).trans (hS t).symm
-  refine ⟨fun a b ↦ ?_, (ContinuousLinearMap.isInvertible_I_smul_iff _).2
-    ((ω.isInvertible_loopOperator_iff_isNondegenerateFixedPt hX (hH.of_le (by norm_num)) hHp hx
-      hxp hS).2 hnd)⟩
-  simpa only [smul_apply, ContinuousLinearMap.coe_restrictScalars'] using
-    CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S' hsymp a b
 
 /-! ### The model data -/
 
@@ -238,10 +212,22 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
   rw [floerSobolevOperator_def,
     index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator hMb hM hm₀.coeFn_toLp]
   -- The index of the trajectory operator depends only on the limits `i (d/dt - S±)`.
-  obtain ⟨hsymm, hinvm⟩ :=
-    symm_and_isInvertible_I_smul_loopOperator ω hω hXm hHm hHmper hxm hxmper hndm hSm
-  obtain ⟨hsymp, hinvp⟩ :=
-    symm_and_isInvertible_I_smul_loopOperator ω hω hXp hHp hHpper hxp hxpper hndp hSp
+  have hsymm : ∀ a b, ⟪(I • CircleSobolev.loopOperator 1 Sm) a, ι b⟫_ℝ =
+      ⟪ι a, (I • CircleSobolev.loopOperator 1 Sm) b⟫_ℝ := fun a b ↦ by
+    simpa only [smul_apply, ContinuousLinearMap.coe_restrictScalars'] using
+      ω.real_inner_I_smul_loopOperator_comm hω
+        (fun t ↦ ((hHm.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSm a b
+  have hsymp : ∀ a b, ⟪(I • CircleSobolev.loopOperator 1 Sp) a, ι b⟫_ℝ =
+      ⟪ι a, (I • CircleSobolev.loopOperator 1 Sp) b⟫_ℝ := fun a b ↦ by
+    simpa only [smul_apply, ContinuousLinearMap.coe_restrictScalars'] using
+      ω.real_inner_I_smul_loopOperator_comm hω
+        (fun t ↦ ((hHp.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSp a b
+  have hinvm := (ContinuousLinearMap.isInvertible_I_smul_iff _).2
+    ((ω.isInvertible_loopOperator_iff_isNondegenerateFixedPt hXm (hHm.of_le (by norm_num)) hHmper
+      hxm hxmper hSm).2 hndm)
+  have hinvp := (ContinuousLinearMap.isInvertible_I_smul_iff _).2
+    ((ω.isInvertible_loopOperator_iff_isNondegenerateFixedPt hXp (hHp.of_le (by norm_num)) hHpper
+      hxp hxpper hSp).2 hndp)
   obtain ⟨c, hc⟩ := exists_forall_norm_I_smul_loopOperator_sub_apply_le hS hbot htop Sp
   obtain ⟨c₀, hc₀⟩ := exists_forall_norm_I_smul_loopOperator_sub_apply_le hS₀c hbot₀ htop₀ Sp
   exact (WeakDerivStep.index_familyDomainTrajectoryOperator_eq
