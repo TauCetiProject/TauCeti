@@ -48,6 +48,8 @@ hypotheses above.
   `F`-almost all `g`, the coordinates of `σ g x` are the `ρ g`-images of the coordinates of `x`.
 * `Module.Basis.eventually_forall_apply_repr_eq`: in a basis of fixed vectors, the coordinates of
   a fixed vector are fixed by `ρ g` for `F`-almost all `g`.
+* `TauCeti.eventually_apply_linearCombination_eq`: along `F`, semilinear maps act on a finite
+  linear combination of `F`-fixed vectors via `τ g` on the coefficients.
 
 ## References
 
@@ -196,3 +198,24 @@ theorem TauCeti.exists_basis_forall_eventually_apply_eq
   exact hs i.property
 
 end FixedBasis
+
+section LinearCombination
+
+/-- Along a filter `F`, semilinear maps `σ g : M →ₛₗ[τ g] M` act on a finite linear combination
+of `F`-fixed vectors via `τ g` on the coefficients. -/
+theorem TauCeti.eventually_apply_linearCombination_eq {R G M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {F : Filter G} {τ : G → R →+* R}
+    (σ : (g : G) → M →ₛₗ[τ g] M) {x : ι → M} (hx : ∀ i, ∀ᶠ g in F, σ g (x i) = x i)
+    (a : ι →₀ R) :
+    ∀ᶠ g in F, σ g (Finsupp.linearCombination R x a) =
+      Finsupp.linearCombination R x (Finsupp.mapRange (τ g) (map_zero _) a) := by
+  induction a using Finsupp.induction_linear with
+  | zero => simp
+  | add _ _ h₁ h₂ =>
+    filter_upwards [h₁, h₂] with g hg₁ hg₂
+    simp [Finsupp.mapRange_add, hg₁, hg₂]
+  | single i _ =>
+    filter_upwards [hx i] with g hg
+    simp [hg]
+
+end LinearCombination
