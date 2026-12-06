@@ -9,6 +9,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.LittlewoodOfford.Concentration
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.Net
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.PoorVectors
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Probability.Independence.Matrix
 
 /-!
@@ -116,7 +117,7 @@ are at most `q`, and `V` a finite set containing, for every `v ∈ S`, a point w
 `β` of `v`. If `0 ≤ s`, `s + T N β ≤ r` and `(t + L √N β) ^ 2 ≤ (k + 1) s ^ 2`, then the
 probability that `‖(M + X) v‖ ≤ t` for some `v ∈ S` is at most the probability that the
 Euclidean operator norm of `M + X` exceeds `L`, plus `#V C(N, N - k) q ^ (N - k)`. -/
-theorem iIndepFun.measure_exists_mem_norm_toEuclideanLin_add_le_le [IsProbabilityMeasure ν]
+theorem iIndepFun.measure_exists_mem_norm_toEuclideanLin_add_le_le [SigmaFinite ν]
     (hind : iIndepFun (fun i ω ↦ (X ω).row i) P)
     (hX : ∀ i, HasLaw (fun ω ↦ (X ω).row i) (Measure.pi fun _ : n ↦ ν) P) {T : ℝ}
     (hν : ∀ᵐ x ∂ν, ‖x‖ ≤ T) (M : Matrix n n ℂ) {S : Set (EuclideanSpace ℂ n)}
@@ -127,30 +128,33 @@ theorem iIndepFun.measure_exists_mem_norm_toEuclideanLin_add_le_le [IsProbabilit
     P {ω | ∃ v ∈ S, ‖toEuclideanLin (M + X ω) v‖ ≤ t} ≤ P {ω | L < ‖M + X ω‖} +
       V.card * ((Fintype.card n).choose (Fintype.card n - k) * q ^ (Fintype.card n - k)) := by
   classical
-  have hT : 0 ≤ T := (norm_nonneg _).trans hν.exists.choose_spec
   -- Only the points of `V` within sup distance `β` of `S` are needed.
   set V' := V.filter fun u ↦ ∃ v ∈ S, ∀ j, ‖v j - u j‖ ≤ β
   have hV' : IsCover (NNReal.sqrt (Fintype.card n) * β) S (V' : Set (EuclideanSpace ℂ n)) := by
     refine isCover_iff_subset_iUnion_closedBall.2 fun v hv ↦ ?_
     obtain ⟨u, hu, huv⟩ := hV v hv
     refine mem_iUnion₂.2 ⟨u, Finset.mem_filter.2 ⟨hu, v, hv, huv⟩, ?_⟩
-    rw [mem_closedBall, dist_eq_norm, NNReal.coe_mul, Real.coe_sqrt, NNReal.coe_natCast]
-    refine le_of_sq_le_sq ?_ (by positivity)
-    rw [EuclideanSpace.norm_sq_eq, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-    calc ∑ j, ‖(v - u) j‖ ^ 2 ≤ ∑ _j : n, (β : ℝ) ^ 2 := Finset.sum_le_sum fun j _ ↦
-          pow_le_pow_left₀ (norm_nonneg _) (by simpa using huv j) 2
-      _ = Fintype.card n * (β : ℝ) ^ 2 := by simp
+    rw [NNReal.coe_mul, Real.coe_sqrt, NNReal.coe_natCast]
+    exact PiLp.preimage_ofLp_closedBall_subset_closedBall u β
+      ((dist_pi_le_iff β.coe_nonneg).2 fun j ↦ by simpa [dist_eq_norm] using huv j)
   refine ((hind.row_add M).measure_exists_mem_norm_toEuclideanLin_le_le hV' hs
     (by simpa using hts) (q := q) fun i u hu ↦ ?_).trans ?_
   · obtain ⟨-, v, hv, huv⟩ := Finset.mem_filter.1 hu
+    refine (measure_norm_add_row_dotProduct_le_le (hX i) M u s).trans ?_
+    -- The zero entry law has a zero product law, since the index type contains `i`.
+    rcases eq_or_ne ν 0 with rfl | hν₀
+    · refine smallBallProb_le_iff.2 fun z ↦ ?_
+      rw [weightedSumLaw_apply _ _ measurableSet_closedBall]
+      exact (measure_mono_null (subset_univ _)
+        (Measure.pi_eval_preimage_null _ (i := i) (s := univ) rfl)).trans_le zero_le
+    have : (ae ν).NeBot := ae_neBot.2 hν₀
+    have hT : 0 ≤ T := (norm_nonneg _).trans hν.exists.choose_spec
     have hδ : T * ∑ j, ‖u j - v j‖ ≤ T * (Fintype.card n * β) := by
       refine mul_le_mul_of_nonneg_left ?_ hT
       calc ∑ j, ‖u j - v j‖ ≤ ∑ _j : n, (β : ℝ) := Finset.sum_le_sum fun j _ ↦
             norm_sub_rev (u j) (v j) ▸ huv j
         _ = Fintype.card n * β := by simp
-    calc P {ω | ‖(M + X ω) i ⬝ᵥ u‖ ≤ s}
-        ≤ smallBallProb ν u s := measure_norm_add_row_dotProduct_le_le (hX i) M u s
-      _ ≤ smallBallProb ν v (s + T * (Fintype.card n * β)) :=
+    calc smallBallProb ν u s ≤ smallBallProb ν v (s + T * (Fintype.card n * β)) :=
           smallBallProb_le_smallBallProb_add ν hν hδ s
       _ ≤ q := (smallBallProb_mono ν v hr).trans (hq v hv)
   · gcongr
