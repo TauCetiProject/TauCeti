@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.TopologicallyNilpotent.ExpLog
 import Mathlib.RingTheory.MvPowerSeries.Evaluation
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
@@ -101,9 +102,9 @@ private theorem continuous_scaleCoeff :
 omit [IsUniformAddGroup S] [IsTopologicalRing S] [IsLinearTopology S S] [T2Space S]
   [CompleteSpace S] in
 private theorem hasEval_scale : MvPowerSeries.HasEval fun s : σ ↦
-    (PowerSeries.X : PowerSeries (MvPowerSeries σ S)) * PowerSeries.C (MvPowerSeries.X s) where
-  hpow _ := PowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero (by simp)
-  tendsto_zero := by simp [Filter.cofinite_eq_bot]
+    (PowerSeries.X : PowerSeries (MvPowerSeries σ S)) * PowerSeries.C (MvPowerSeries.X s) :=
+  MvPowerSeries.hasEval_of_finite_of_isTopologicallyNilpotent fun _ ↦
+    PowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero (by simp)
 
 /-- The substitution `x ↦ X x` from power series in `σ` to power series in one more variable `X`
 over them. It sends a power series to the sum of its homogeneous components `f_m Xᵐ`
@@ -214,13 +215,7 @@ omit [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S] [IsLinearTopol
 private theorem isTopologicallyNilpotent_det_one_sub_genericMatrix_sub_one [TopologicalSpace S] :
     IsTopologicallyNilpotent ((1 - genericMatrix (S := S) (n := n)).det - 1) := by
   refine MvPowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero ?_
-  rw [map_sub, map_one, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub,
-    Matrix.map_one _ (map_zero _) (map_one _)]
-  · have : (genericMatrix (S := S) (n := n)).map MvPowerSeries.constantCoeff = 0 := by
-      ext i j
-      simp [genericMatrix]
-    simp [this]
-  · exact map_sub _
+  exact RingHom.mem_ker.1 <| det_one_sub_sub_one_mem fun i j ↦ by simp [genericMatrix]
 
 variable [Algebra ℚ S]
 
@@ -261,23 +256,17 @@ end Generic
 
 variable {n : Type*} [Fintype n] {A : Matrix n n S}
 
-omit [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S] [IsLinearTopology S S]
-  [T2Space S] [CompleteSpace S] [Fintype n] in
-private theorem hasEval_entries [TopologicalSpace S] [Finite n]
-    (hA : ∀ i j, IsTopologicallyNilpotent (A i j)) :
-    MvPowerSeries.HasEval fun s : n × n ↦ A s.1 s.2 where
-  hpow s := hA s.1 s.2
-  tendsto_zero := by simp [Filter.cofinite_eq_bot]
-
 /-- Evaluation of power series in the `n × n` entries at the entries of `A`. -/
 private def evalHom (hA : ∀ i j, IsTopologicallyNilpotent (A i j)) :
     MvPowerSeries (n × n) S →+* S :=
-  MvPowerSeries.eval₂Hom (φ := RingHom.id S) continuous_id (hasEval_entries hA)
+  MvPowerSeries.eval₂Hom (φ := RingHom.id S) continuous_id
+    (MvPowerSeries.hasEval_of_finite_of_isTopologicallyNilpotent fun s ↦ hA s.1 s.2)
 
 private theorem continuous_evalHom (hA : ∀ i j, IsTopologicallyNilpotent (A i j)) :
     Continuous (evalHom hA) := by
   rw [evalHom, MvPowerSeries.coe_eval₂Hom]
-  exact MvPowerSeries.continuous_eval₂ continuous_id (hasEval_entries hA)
+  exact MvPowerSeries.continuous_eval₂ continuous_id
+    (MvPowerSeries.hasEval_of_finite_of_isTopologicallyNilpotent fun s ↦ hA s.1 s.2)
 
 private theorem map_genericMatrix_evalHom (hA : ∀ i j, IsTopologicallyNilpotent (A i j)) :
     (genericMatrix (S := S) (n := n)).map (evalHom hA) = A := by
