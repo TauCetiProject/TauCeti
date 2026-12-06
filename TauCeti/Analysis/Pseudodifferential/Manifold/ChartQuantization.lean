@@ -141,6 +141,16 @@ def chartQuantization (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : Cl
       ← smul_eq_mul, ← quantizeSchwartzValue_smul_right]
     rw [map_smul]
 
+/-- The chart quantization of `a` is the pullback through the cutoff `φ` of `Op(a) v`, for the
+Schwartz function `v = ψ · (u ∘ e⁻¹)`. -/
+theorem chartQuantization_eq_complexCutoffPullback (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (a : ClassicalSymbol n ℂ ℂ m) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.chartQuantization he φ ψ a u =
+      e.complexCutoffPullback he φ (ContMDiffMap.ofContDiff
+        (quantizeSchwartzValue a.toSymbol.coefficient (cutoffPushforwardSchwartz he ψ u))
+        (a.toSymbol.contDiff_quantizeSchwartzValue _)) :=
+  (rfl)
+
 /-- On the chart source, the chart quantization of `a` is `φ · Op(a) v` read through the chart,
 for the Schwartz function `v = ψ · (u ∘ e⁻¹)`. -/
 theorem chartQuantization_apply_of_mem (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
