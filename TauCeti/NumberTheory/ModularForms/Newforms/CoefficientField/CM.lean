@@ -75,7 +75,7 @@ theorem map_conj_of_mem_coefficientField (σ : ℂ →+* ℂ) {x : ℂ}
 complex conjugation. -/
 theorem isConj_coefficientFieldConj (φ : CoefficientField f →+* ℂ) :
     IsConj φ f.coefficientFieldConj :=
-  (CoefficientField f).isConj_restrictConj f.map_conj_coefficientField
+  (CoefficientField f).isConj_of_forall_map_conj f.coe_coefficientFieldConj_apply
     (fun σ _ hx ↦ f.map_conj_of_mem_coefficientField σ.toRingHom hx) φ
 
 /-- The coefficient field is totally real exactly when the newform is self-dual. -/

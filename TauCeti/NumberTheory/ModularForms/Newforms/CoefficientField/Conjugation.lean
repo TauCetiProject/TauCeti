@@ -104,19 +104,25 @@ theorem conj_mem_coefficientField {x : ℂ} (hx : x ∈ CoefficientField f) :
   f.map_conj_coefficientField ▸ ⟨x, hx, rfl⟩
 
 /-- Complex conjugation restricted to the coefficient field of a newform. -/
-noncomputable abbrev coefficientFieldConj : CoefficientField f ≃ₐ[ℚ] CoefficientField f :=
+noncomputable def coefficientFieldConj : CoefficientField f ≃ₐ[ℚ] CoefficientField f :=
   (CoefficientField f).restrictConj f.map_conj_coefficientField
+
+/-- The canonical involution acts by conjugation in the distinguished complex embedding. -/
+@[simp]
+theorem coe_coefficientFieldConj_apply (x : CoefficientField f) :
+    (f.coefficientFieldConj x : ℂ) = conj (x : ℂ) :=
+  (CoefficientField f).coe_restrictConj_apply f.map_conj_coefficientField x
 
 /-- Conjugating twice fixes each element of the coefficient field. -/
 @[simp]
 theorem coefficientFieldConj_apply_apply (x : CoefficientField f) :
     f.coefficientFieldConj (f.coefficientFieldConj x) = x :=
-  Subtype.ext (by simp)
+  (CoefficientField f).restrictConj_apply_apply f.map_conj_coefficientField x
 
 /-- Complex conjugation on the coefficient field is its own inverse. -/
 @[simp]
 theorem coefficientFieldConj_symm : f.coefficientFieldConj.symm = f.coefficientFieldConj :=
-  AlgEquiv.ext fun x ↦ f.coefficientFieldConj.symm_apply_eq.mpr (by simp)
+  (CoefficientField f).restrictConj_symm f.map_conj_coefficientField
 
 /-- Complex conjugation on the coefficient field is trivial exactly for self-dual newforms. -/
 theorem coefficientFieldConj_eq_one_iff : f.coefficientFieldConj = 1 ↔ f.IsSelfDual := by
@@ -127,7 +133,7 @@ theorem coefficientFieldConj_eq_one_iff : f.coefficientFieldConj = 1 ↔ f.IsSel
     | zero => simp
     | succ n =>
       let m : ℕ+ := ⟨n + 1, n.succ_pos⟩
-      have hn := (CoefficientField f).coe_restrictConj_apply f.map_conj_coefficientField
+      have hn := f.coe_coefficientFieldConj_apply
         ⟨(qExpansion 1 f.toCuspForm).coeff m, coeff_mem_CoefficientField f m⟩
       simpa only [h, AlgEquiv.one_apply, m, PNat.mk_coe] using hn.symm
   · intro h
@@ -137,7 +143,7 @@ theorem coefficientFieldConj_eq_one_iff : f.coefficientFieldConj = 1 ↔ f.IsSel
         rintro _ ⟨n, rfl⟩
         exact h n
     apply AlgEquiv.ext fun x ↦ Subtype.ext ?_
-    rw [IntermediateField.coe_restrictConj_apply, AlgEquiv.one_apply]
+    rw [coe_coefficientFieldConj_apply, AlgEquiv.one_apply]
     exact DFunLike.congr_fun hc x
 
 end HeckeRing.GL2.Newform

@@ -81,7 +81,7 @@ theorem coe_reflexFieldConj_apply (Φ : CMType E) (x : Φ.reflexField) :
 @[simp]
 theorem reflexFieldConj_apply_apply (Φ : CMType E) (x : Φ.reflexField) :
     Φ.reflexFieldConj (Φ.reflexFieldConj x) = x :=
-  Subtype.ext (by simp)
+  Φ.reflexField.restrictConj_apply_apply _ x
 
 /-- Every automorphism `σ` of `ℂ` commutes with complex conjugation on the reflex field: on a type
 trace both `σ ∘ ι` and `ι ∘ σ` give the type trace of `σ(ιΦ) = ι(σΦ)`. -/
@@ -96,7 +96,8 @@ theorem apply_conj_eq_conj_apply [StarCompCommute E] (Φ : CMType E) (σ : RingA
 the reflex field: `conj ∘ ρ = ρ ∘ ι`, since `ρ` extends to an automorphism of `ℂ`. -/
 theorem isConj_reflexFieldConj [StarCompCommute E] [Algebra ℚ E] [FiniteDimensional ℚ E]
     (Φ : CMType E) (ρ : Φ.reflexField →+* ℂ) : IsConj ρ Φ.reflexFieldConj :=
-  Φ.reflexField.isConj_restrictConj _ (fun σ _ hx ↦ Φ.apply_conj_eq_conj_apply σ hx) ρ
+  Φ.reflexField.isConj_of_forall_map_conj Φ.coe_reflexFieldConj_apply
+    (fun σ _ hx ↦ Φ.apply_conj_eq_conj_apply σ hx) ρ
 
 /-- Complex conjugation is not the identity on the reflex field of a CM type on a ring with a
 complex embedding: it would then preserve `Φ`, whereas `ιΦ` is the complement of `Φ`. -/
