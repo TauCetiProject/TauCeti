@@ -5,250 +5,197 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.Composition.ParallelComp
-public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Pi
 public import TauCeti.Probability.MarkovChain.DirichletForm
-
-import Mathlib.MeasureTheory.Measure.WithDensity
-import TauCeti.MeasureTheory.Integral.Entropy.Product
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
-# Logarithmic Sobolev tensorization for a pair of finite kernels
+# Logarithmic Sobolev tensorization for coordinate updates
 
-A coordinate update moves one state while keeping the other fixed. Its Dirichlet form
-is the weighted sum of the two section forms. Entropy subadditivity then transports
-the section inequalities to the product.
+The Dirichlet form of a weighted coordinate update on a finite product is the weighted sum of
+the mean Dirichlet forms of its coordinate sections. Entropy subadditivity then transports
+the section inequalities to the product. Testing a function of one coordinate gives the converse.
 
-The coordinate decomposition and tensorization follow Colin Defant's
-[CycleCutoff proof](https://github.com/AxiomMath/CycleCutoff/blob/4e849131d4de455192aaae9ef510b90a1e81fb2b/CycleCutoff/Generator/LsiTensorization.lean#L97-L212).
-The kernel construction uses Mathlib parallel composition on the caller's state spaces.
+## References
+
+* P. Diaconis and L. Saloff-Coste, [*Logarithmic Sobolev inequalities for finite Markov
+  chains*][diaconis-saloff-coste], Ann. Appl. Probab. 6 (1996), product lemma.
+* D. Aldous and J. Fill, [*Reversible Markov Chains and Random Walks on Graphs*][aldous-fill],
+  Chapter 8, Lemma 8.35 and Theorem 8.36.
+* C. Defant, [CycleCutoff tensorization][cyclecutoff], the finite uniform case.
+
+[cyclecutoff]: https://github.com/AxiomMath/CycleCutoff/blob/4e849131d4de455192aaae9ef510b90a1e81fb2b/CycleCutoff/Generator/LsiTensorization.lean#L97-L212
+[diaconis-saloff-coste]: https://doi.org/10.1214/aoap/1034968224
+[aldous-fill]: https://www.stat.berkeley.edu/~aldous/RWG/book.pdf
 -/
 
 public section
 
+noncomputable section
+
 open Finset MeasureTheory
-open scoped ENNReal NNReal ProbabilityTheory
+open scoped ENNReal NNReal
 
 namespace ProbabilityTheory.Kernel
 
-variable {S T : Type*} [MeasurableSpace S] [MeasurableSpace T]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : ι → Type*}
+  [∀ i, MeasurableSpace (T i)] [∀ i, MeasurableSingletonClass (T i)]
 
-/-- Independently weighted updates of the first and second coordinates. -/
-noncomputable def coordinatePairKernel (a b : ℝ≥0) (κ : Kernel S S) (η : Kernel T T) :
-    Kernel (S × T) (S × T) :=
-  ⟨fun x =>
-    (a : ℝ≥0∞) • (κ ∥ₖ (Kernel.id : Kernel T T)) x +
-      (b : ℝ≥0∞) • ((Kernel.id : Kernel S S) ∥ₖ η) x,
-    by
-      refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-      simp only [add_apply, smul_apply, smul_eq_mul]
-      exact (measurable_const.mul ((κ ∥ₖ (Kernel.id : Kernel T T)).measurable_coe hs)).add
-        (measurable_const.mul (((Kernel.id : Kernel S S) ∥ₖ η).measurable_coe hs))⟩
+section Countable
 
-theorem coordinatePairKernel_apply (a b : ℝ≥0) (κ : Kernel S S) (η : Kernel T T)
-    (x : S × T) :
-    coordinatePairKernel a b κ η x =
-      (a : ℝ≥0∞) • (κ ∥ₖ (Kernel.id : Kernel T T)) x +
-        (b : ℝ≥0∞) • ((Kernel.id : Kernel S S) ∥ₖ η) x :=
-  (rfl)
+variable [∀ i, Countable (T i)]
 
-/-- If the weights sum to one, coordinate updates form a Markov kernel. -/
-theorem isMarkovKernel_coordinatePairKernel (a b : ℝ≥0) (κ : Kernel S S) (η : Kernel T T)
-    [IsMarkovKernel κ] [IsMarkovKernel η] (h : a + b = 1) :
-    IsMarkovKernel (coordinatePairKernel a b κ η) := by
-  constructor
-  intro x
-  constructor
-  rw [coordinatePairKernel_apply, add_apply, smul_apply, smul_apply]
-  simp only [smul_eq_mul, measure_univ, mul_one, ← ENNReal.coe_add, h, ENNReal.coe_one]
+private def updateKernel (i : ι) (κ : Kernel (T i) (T i)) :
+    Kernel (∀ i, T i) (∀ i, T i) :=
+  Kernel.ofFunOfCountable fun x ↦ (κ (x i)).map (Function.update x i)
 
-variable [Fintype S] [Fintype T]
+private theorem updateKernel_apply (i : ι) (κ : Kernel (T i) (T i)) (x : ∀ i, T i) :
+    updateKernel i κ x = (κ (x i)).map (Function.update x i) := rfl
 
-private theorem dirichletForm_weightedPair (a b : ℝ≥0) (κ η : Kernel S S)
-    [IsFiniteKernel κ] [IsFiniteKernel η] (π : Measure S) (f : S → ℝ)
-    (K : Kernel S S) (hK : ∀ x, K x = (a : ℝ≥0∞) • κ x + (b : ℝ≥0∞) • η x) :
-    K.dirichletForm π f = a * κ.dirichletForm π f + b * η.dirichletForm π f := by
-  have he x y : (K x).real {y} =
-      (a : ℝ) * (κ x).real {y} + (b : ℝ) * (η x).real {y} := by
-    simp only [Measure.real, hK, add_apply, smul_apply, smul_eq_mul]
-    rw [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.toReal_mul]
-    · simp
-    · exact ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _)
-    · exact ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _)
-  simp only [dirichletForm_def, he, mul_add, Finset.sum_add_distrib, add_div, ← mul_div_assoc,
-    Finset.mul_sum]
-  congr 1 <;> congr 1 <;>
-    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+/-- At each step, the kernel updates coordinate `i` using `κ i` at rate `w i`, keeping all
+other coordinates fixed. -/
+def coordinateKernel (w : ι → ℝ≥0) (κ : ∀ i, Kernel (T i) (T i)) :
+    Kernel (∀ i, T i) (∀ i, T i) :=
+  Kernel.ofFunOfCountable fun x ↦ ∑ i, (w i : ℝ≥0∞) • updateKernel i (κ i) x
 
-variable [MeasurableSingletonClass S] [MeasurableSingletonClass T]
+/-- The row of the coordinate kernel is the weighted sum of the mapped coordinate rows. -/
+@[simp]
+theorem coordinateKernel_apply (w : ι → ℝ≥0) (κ : ∀ i, Kernel (T i) (T i)) (x : ∀ i, T i) :
+    coordinateKernel w κ x =
+      ∑ i, (w i : ℝ≥0∞) • (κ i (x i)).map (Function.update x i) := (rfl)
 
-omit [MeasurableSingletonClass S] in
-private theorem dirichletForm_parallelComp_id_left (κ : Kernel S S) [IsSFiniteKernel κ]
-    (μ : Measure S) (ν : Measure T) (f : S × T → ℝ) :
-    (κ ∥ₖ (Kernel.id : Kernel T T)).dirichletForm (μ.prod ν) f =
-      ∑ y, ν.real {y} * κ.dirichletForm μ (fun x => f (x, y)) := by
-  classical
-  have hstep (x x' : S) (y y' : T) : ((κ ∥ₖ (Kernel.id : Kernel T T)) (x, y)).real {(x', y')} =
-      if y' = y then (κ x).real {x'} else 0 := by
-    rw [parallelComp_apply, Kernel.id_apply, ← Set.singleton_prod_singleton,
-      measureReal_prod_prod]
-    simp only [Measure.real, Measure.dirac_apply' _ (MeasurableSet.singleton _),
-      Set.indicator_apply, Set.mem_singleton_iff]
-    split_ifs <;> simp_all [eq_comm]
-  simp only [dirichletForm_def, Fintype.sum_prod_type]
-  simp_rw [hstep, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  rw [Finset.sum_comm]
-  simp only [← Set.singleton_prod_singleton, measureReal_prod_prod, ← mul_div_assoc,
-    Finset.mul_sum, Finset.sum_div]
-  exact Finset.sum_congr rfl fun y _ =>
-    Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun x' _ => by ring
+private theorem coordinateKernel_apply_univ (w : ι → ℝ≥0) (κ : ∀ i, Kernel (T i) (T i))
+    (x : ∀ i, T i) :
+    coordinateKernel w κ x Set.univ = ∑ i, (w i : ℝ≥0∞) * κ i (x i) Set.univ := by
+  simp only [coordinateKernel_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
+    Measure.map_apply (measurable_update x) MeasurableSet.univ, Set.preimage_univ]
 
-omit [MeasurableSingletonClass T] in
-private theorem dirichletForm_id_parallelComp_right (η : Kernel T T) [IsSFiniteKernel η]
-    (μ : Measure S) (ν : Measure T) (f : S × T → ℝ) :
-    ((Kernel.id : Kernel S S) ∥ₖ η).dirichletForm (μ.prod ν) f =
-      ∑ x, μ.real {x} * η.dirichletForm ν (fun y => f (x, y)) := by
-  classical
-  have hstep (x x' : S) (y y' : T) : (((Kernel.id : Kernel S S) ∥ₖ η) (x, y)).real {(x', y')} =
-      if x' = x then (η y).real {y'} else 0 := by
-    rw [parallelComp_apply, Kernel.id_apply, ← Set.singleton_prod_singleton,
-      measureReal_prod_prod]
-    simp only [Measure.real, Measure.dirac_apply' _ (MeasurableSet.singleton _),
-      Set.indicator_apply, Set.mem_singleton_iff]
-    split_ifs <;> simp_all [eq_comm]
-  have hs (x : S) (y : T) :
-      (∑ x', ∑ y', (f (x, y) - f (x', y')) ^ 2 * (μ.prod ν).real {(x, y)} *
-        (((Kernel.id : Kernel S S) ∥ₖ η) (x, y)).real {(x', y')}) =
-      ∑ y', (f (x, y) - f (x, y')) ^ 2 * (μ.prod ν).real {(x, y)} * (η y).real {y'} := by
-    simp_rw [hstep, mul_ite, mul_zero]
-    rw [Finset.sum_comm]
-    simp
-  simp only [dirichletForm_def, Fintype.sum_prod_type]
-  simp_rw [hs]
-  simp only [← Set.singleton_prod_singleton, measureReal_prod_prod, ← mul_div_assoc,
-    Finset.mul_sum, Finset.sum_div]
-  exact Finset.sum_congr rfl fun x _ =>
-    Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun y' _ => by ring
+private instance (i : ι) (κ : Kernel (T i) (T i)) [IsFiniteKernel κ] :
+    IsFiniteKernel (updateKernel i κ) := by
+  refine ⟨κ.bound, κ.bound_lt_top, fun x ↦ ?_⟩
+  rw [updateKernel_apply, Measure.map_apply (measurable_update x) MeasurableSet.univ,
+    Set.preimage_univ]
+  exact κ.measure_le_bound _ _
 
-/-- The weighted pair update has Dirichlet form equal to the sum of the averaged coordinate
-forms, scaled by the respective rates. The rates are arbitrary nonnegative numbers. -/
-theorem dirichletForm_coordinatePairKernel (a b : ℝ≥0) (κ : Kernel S S) (η : Kernel T T)
-    [IsFiniteKernel κ] [IsFiniteKernel η] (μ : Measure S) (ν : Measure T)
-    (f : S × T → ℝ) :
-    (coordinatePairKernel a b κ η).dirichletForm (μ.prod ν) f =
-      a * (∑ y, ν.real {y} * κ.dirichletForm μ (fun x => f (x, y))) +
-        b * (∑ x, μ.real {x} * η.dirichletForm ν (fun y => f (x, y))) := by
-  rw [dirichletForm_weightedPair a b (κ ∥ₖ (Kernel.id : Kernel T T)) ((Kernel.id : Kernel S S) ∥ₖ η)
-    (μ.prod ν) f _ (coordinatePairKernel_apply a b κ η),
-    dirichletForm_parallelComp_id_left, dirichletForm_id_parallelComp_right]
+/-- A weighted coordinate kernel of finite kernels is finite. -/
+instance (w : ι → ℝ≥0) (κ : ∀ i, Kernel (T i) (T i)) [∀ i, IsFiniteKernel (κ i)] :
+    IsFiniteKernel (coordinateKernel w κ) := by
+  refine ⟨∑ i, (w i : ℝ≥0∞) * (κ i).bound, ?_, fun x ↦ ?_⟩
+  · exact ENNReal.sum_lt_top.mpr fun i _ ↦
+      ENNReal.mul_lt_top ENNReal.coe_lt_top (κ i).bound_lt_top
+  · rw [coordinateKernel_apply_univ]
+    exact Finset.sum_le_sum fun i _ ↦ by
+      gcongr
+      exact (κ i).measure_le_bound _ _
 
-omit [Fintype S] in
-private theorem entropy_sq_nonneg_of_mass_le_one [Finite S] (μ : Measure S)
-    (hm : μ Set.univ ≤ 1) (f : S → ℝ) :
-    0 ≤ μ.entropy (fun x => f x ^ 2) := by
-  by_cases h0 : μ Set.univ = 0
-  · simp [Measure.measure_univ_eq_zero.mp h0]
-  have hfin : μ Set.univ ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hm
-  let ρ := (μ Set.univ)⁻¹ • μ
-  have : IsProbabilityMeasure ρ := ⟨by
-    simp only [ρ, smul_apply, smul_eq_mul]
-    exact ENNReal.inv_mul_cancel h0 hfin⟩
-  have hre : μ Set.univ • ρ = μ := by
-    rw [show ρ = (μ Set.univ)⁻¹ • μ from rfl, smul_smul, ENNReal.mul_inv_cancel h0 hfin, one_smul]
-  have hn := ρ.entropy_nonneg (Filter.Eventually.of_forall fun x => sq_nonneg (f x))
-    Integrable.of_finite Integrable.of_finite
-  have hl : Real.log (μ Set.univ).toReal ≤ 0 :=
-    Real.log_nonpos ENNReal.toReal_nonneg
-      (by simpa using (ENNReal.toReal_le_toReal hfin ENNReal.one_ne_top).mpr hm)
-  rw [← hre, ρ.entropy_smul_measure]
-  exact sub_nonneg.mpr ((mul_nonpos_of_nonneg_of_nonpos (by positivity) hl).trans
-    (mul_nonneg ENNReal.toReal_nonneg hn))
+/-- If the weights sum to one, coordinate updates of Markov kernels form a Markov kernel. -/
+theorem isMarkovKernel_coordinateKernel (w : ι → ℝ≥0) (κ : ∀ i, Kernel (T i) (T i))
+    [∀ i, IsMarkovKernel (κ i)] (hw : ∑ i, w i = 1) :
+    IsMarkovKernel (coordinateKernel w κ) := by
+  refine ⟨fun x ↦ ⟨?_⟩⟩
+  simp only [coordinateKernel_apply_univ, measure_univ, mul_one, ← ENNReal.ofNNReal_finsetSum,
+    hw, ENNReal.coe_one]
 
-omit [Fintype S] [MeasurableSingletonClass S] in
-private theorem mass_le_one_of_mul_entropy_one_nonpos (μ : Measure S) [IsFiniteMeasure μ]
-    {c : ℝ} (hc : c < 0) (h : c * μ.entropy (fun _ => (1 : ℝ)) ≤ 0) :
-    μ Set.univ ≤ 1 := by
-  by_contra! hmass
-  have hreal : 1 < μ.real Set.univ := by
-    simpa [Measure.real] using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top
-      (measure_ne_top μ Set.univ)).mpr hmass
-  have hlog := Real.log_pos hreal
-  have hpos : 0 < μ.real Set.univ := by linarith
-  simp only [Measure.entropy_const, Real.log_one, mul_one, mul_zero, zero_sub] at h
-  exact (not_lt_of_ge h) (mul_pos_of_neg_of_neg hc (neg_lt_zero.mpr (mul_pos hpos hlog)))
+end Countable
 
-/-- A common lower bound on both rate-scaled coordinate entropy constants gives the same
-logarithmic Sobolev inequality for the product. -/
-theorem mul_entropy_sq_le_dirichletForm_coordinatePairKernel (a b : ℝ≥0)
-    (κ : Kernel S S) (η : Kernel T T) [IsFiniteKernel κ] [IsFiniteKernel η]
-    (μ : Measure S) (ν : Measure T) [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : ℝ}
-    (hκ : ∀ g : S → ℝ, c * μ.entropy (fun x => g x ^ 2) ≤ a * κ.dirichletForm μ g)
-    (hη : ∀ g : T → ℝ, c * ν.entropy (fun y => g y ^ 2) ≤ b * η.dirichletForm ν g)
-    (f : S × T → ℝ) :
-    c * (μ.prod ν).entropy (fun z => f z ^ 2) ≤
-      (coordinatePairKernel a b κ η).dirichletForm (μ.prod ν) f := by
+variable [∀ i, Fintype (T i)]
+
+private theorem dirichletForm_updateKernel (i : ι) (κ : Kernel (T i) (T i)) [IsFiniteKernel κ]
+    (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)] (f : (∀ i, T i) → ℝ) :
+    (updateKernel i κ).dirichletForm (Measure.pi π) f =
+      ∑ x, (Measure.pi π).real {x} * κ.dirichletForm (π i) (fun y ↦ f (Function.update x i y)) := by
+  let energy (x : ∀ i, T i) := (∫ y, (f x - f (Function.update x i y)) ^ 2 ∂κ (x i)) / 2
+  have hrow (x : ∀ i, T i) :
+      ∑ y, (f x - f y) ^ 2 * (Measure.pi π).real {x} * (updateKernel i κ x).real {y} =
+        (Measure.pi π).real {x} * ∫ y, (f x - f (Function.update x i y)) ^ 2 ∂κ (x i) := by
+    have hmap : MeasurableEmbedding (Function.update x i) :=
+      ⟨Function.update_injective x i, measurable_update x,
+        fun s _ ↦ (Set.toFinite _).measurableSet⟩
+    rw [← hmap.integral_map (fun y ↦ (f x - f y) ^ 2), ← updateKernel_apply,
+      integral_fintype Integrable.of_finite,
+      Finset.mul_sum]
+    exact Finset.sum_congr rfl fun y _ ↦ by simp only [smul_eq_mul]; ring
+  have hsection (x : ∀ i, T i) :
+      (∫ a, energy (Function.update x i a) ∂π i) =
+        κ.dirichletForm (π i) (fun y ↦ f (Function.update x i y)) := by
+    simp only [energy, integral_fintype Integrable.of_finite, Function.update_self,
+      Function.update_idem, dirichletForm_def, smul_eq_mul, ← mul_div_assoc, Finset.sum_div,
+      Finset.mul_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
+  calc
+    _ = ∫ x, energy x ∂Measure.pi π := by
+      simp only [dirichletForm_def, hrow, integral_fintype Integrable.of_finite, energy,
+        smul_eq_mul, Finset.sum_div, mul_div_assoc]
+    _ = ∫ x, (∫ a, energy (Function.update x i a) ∂π i) ∂Measure.pi π :=
+      (TauCeti.integral_integral_update_pi π i Integrable.of_finite).symm
+    _ = _ := by simp only [hsection, integral_fintype Integrable.of_finite, smul_eq_mul]
+
+/-- The Dirichlet form of the coordinate kernel under the product law is the weighted sum of
+the mean Dirichlet forms of its coordinate sections. -/
+theorem dirichletForm_coordinateKernel (w : ι → ℝ≥0) (κ : ∀ i, Kernel (T i) (T i))
+    [∀ i, IsFiniteKernel (κ i)] (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)]
+    (f : (∀ i, T i) → ℝ) :
+    (coordinateKernel w κ).dirichletForm (Measure.pi π) f =
+      ∑ i, (w i : ℝ) * ∑ x, (Measure.pi π).real {x} *
+        (κ i).dirichletForm (π i) (fun y ↦ f (Function.update x i y)) := by
+  rw [dirichletForm_of_apply_eq_sum_smul _ _ _ Finset.univ w (fun i ↦ updateKernel i (κ i))
+    (fun x ↦ by simp only [coordinateKernel_apply, updateKernel_apply])]
+  simp_rw [dirichletForm_updateKernel]
+
+/-- A common lower bound for the rate-scaled coordinate logarithmic Sobolev inequalities
+is also a lower bound for their product. -/
+theorem mul_entropy_sq_le_dirichletForm_coordinateKernel (w : ι → ℝ≥0)
+    (κ : ∀ i, Kernel (T i) (T i)) [∀ i, IsFiniteKernel (κ i)]
+    (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)] {c : ℝ}
+    (hκ : ∀ i (g : T i → ℝ), c * (π i).entropy (fun x ↦ g x ^ 2) ≤
+      (w i : ℝ) * (κ i).dirichletForm (π i) g) (f : (∀ i, T i) → ℝ) :
+    c * (Measure.pi π).entropy (fun x ↦ f x ^ 2) ≤
+      (coordinateKernel w κ).dirichletForm (Measure.pi π) f := by
+  have hnonneg : 0 ≤ᵐ[Measure.pi π] fun x ↦ f x ^ 2 := ae_of_all _ fun x ↦ sq_nonneg (f x)
   rcases le_or_gt 0 c with hc | hc
-  swap
-  · have hμ := mass_le_one_of_mul_entropy_one_nonpos μ hc
-      (by simpa only [one_pow, dirichletForm_const, mul_zero] using hκ (fun _ => 1))
-    have hν := mass_le_one_of_mul_entropy_one_nonpos ν hc
-      (by simpa only [one_pow, dirichletForm_const, mul_zero] using hη (fun _ => 1))
-    have hmass : (μ.prod ν) Set.univ ≤ 1 := by
-      rw [← Set.univ_prod_univ, Measure.prod_prod]
-      exact (mul_le_mul' hμ hν).trans (by simp)
-    exact (mul_nonpos_of_nonpos_of_nonneg hc.le
-      (entropy_sq_nonneg_of_mass_le_one (μ.prod ν) hmass f)).trans (dirichletForm_nonneg _ _ _)
-  have h := μ.entropy_prod_le ν (fun z => f z ^ 2)
-    (Filter.Eventually.of_forall fun z => sq_nonneg (f z))
-    Integrable.of_finite Integrable.of_finite
-  apply (mul_le_mul_of_nonneg_left h hc).trans
-  rw [dirichletForm_coordinatePairKernel, mul_add, add_comm]
-  simp only [integral_fintype Integrable.of_finite, smul_eq_mul, Finset.mul_sum]
-  refine add_le_add (Finset.sum_le_sum fun y _ => ?_) (Finset.sum_le_sum fun x _ => ?_)
-  · calc
-      _ = ν.real {y} * (c * μ.entropy (fun x => f (x, y) ^ 2)) := by ring
-      _ ≤ ν.real {y} * (a * κ.dirichletForm μ (fun x => f (x, y))) :=
-        mul_le_mul_of_nonneg_left (hκ _) measureReal_nonneg
+  · have h := TauCeti.entropy_pi_le_sum_integral π hnonneg
+      Integrable.of_finite.aestronglyMeasurable Integrable.of_finite
+    apply (mul_le_mul_of_nonneg_left h hc).trans
+    simp only [dirichletForm_coordinateKernel, TauCeti.entropyAlong_def,
+      integral_fintype Integrable.of_finite, smul_eq_mul, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun x _ ↦ ?_
+    calc
+      _ = (Measure.pi π).real {x} * (c * (π i).entropy (fun y ↦ f (Function.update x i y) ^ 2)) :=
+        by ring
+      _ ≤ (Measure.pi π).real {x} * ((w i : ℝ) *
+          (κ i).dirichletForm (π i) (fun y ↦ f (Function.update x i y))) :=
+        mul_le_mul_of_nonneg_left (hκ i _) measureReal_nonneg
       _ = _ := by ring
-  · calc
-      _ = μ.real {x} * (c * ν.entropy (fun y => f (x, y) ^ 2)) := by ring
-      _ ≤ μ.real {x} * (b * η.dirichletForm ν (fun y => f (x, y))) :=
-        mul_le_mul_of_nonneg_left (hη _) measureReal_nonneg
-      _ = _ := by ring
+  · have h := (Measure.pi π).entropy_nonneg hnonneg Integrable.of_finite Integrable.of_finite
+    exact (mul_nonpos_of_nonpos_of_nonneg hc.le h).trans (dirichletForm_nonneg _ _ _)
 
-/-- For probability marginals, the product entropy inequality holds at a constant exactly
-when both coordinate inequalities hold at the same constant after scaling their rates. -/
-theorem forall_mul_entropy_sq_le_dirichletForm_coordinatePairKernel_iff (a b : ℝ≥0)
-    (κ : Kernel S S) (η : Kernel T T) [IsFiniteKernel κ] [IsFiniteKernel η]
-    (μ : Measure S) (ν : Measure T) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (c : ℝ) :
-    (∀ f : S × T → ℝ, c * (μ.prod ν).entropy (fun z => f z ^ 2) ≤
-      (coordinatePairKernel a b κ η).dirichletForm (μ.prod ν) f) ↔
-      (∀ g : S → ℝ, c * μ.entropy (fun x => g x ^ 2) ≤ a * κ.dirichletForm μ g) ∧
-      (∀ g : T → ℝ, c * ν.entropy (fun y => g y ^ 2) ≤ b * η.dirichletForm ν g) := by
-  constructor
-  · intro h
-    constructor
-    · intro g
-      have hw : ∑ y, ν.real {y} = 1 := by simp [sum_measureReal_singleton]
-      have he : (μ.prod ν).entropy (fun z => g z.1 ^ 2) = μ.entropy (fun x => g x ^ 2) := by
-        rw [Measure.entropy_def, Measure.entropy_def,
-          integral_fun_fst (fun x => g x ^ 2 * Real.log (g x ^ 2)),
-          integral_fun_fst (fun x => g x ^ 2)]
-        simp [Measure.real]
-      have hh := h (fun z => g z.1)
-      simpa only [he, dirichletForm_coordinatePairKernel, dirichletForm_const, mul_zero,
-        sum_const_zero, add_zero, ← Finset.sum_mul, hw, one_mul] using hh
-    · intro g
-      have hw : ∑ x, μ.real {x} = 1 := by simp [sum_measureReal_singleton]
-      have he : (μ.prod ν).entropy (fun z => g z.2 ^ 2) = ν.entropy (fun y => g y ^ 2) := by
-        rw [Measure.entropy_def, Measure.entropy_def,
-          integral_fun_snd (fun y => g y ^ 2 * Real.log (g y ^ 2)),
-          integral_fun_snd (fun y => g y ^ 2)]
-        simp [Measure.real]
-      have hh := h (fun z => g z.2)
-      simpa only [he, dirichletForm_coordinatePairKernel, dirichletForm_const, mul_zero,
-        sum_const_zero, zero_add, ← Finset.sum_mul, hw, one_mul] using hh
-  · rintro ⟨hκ, hη⟩ f
-    exact mul_entropy_sq_le_dirichletForm_coordinatePairKernel a b κ η μ ν hκ hη f
+private theorem dirichletForm_coordinateKernel_eval (w : ι → ℝ≥0)
+    (κ : ∀ i, Kernel (T i) (T i)) [∀ i, IsFiniteKernel (κ i)]
+    (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)] (i : ι) (g : T i → ℝ) :
+    (coordinateKernel w κ).dirichletForm (Measure.pi π) (fun x ↦ g (x i)) =
+      (w i : ℝ) * (κ i).dirichletForm (π i) g := by
+  rw [dirichletForm_coordinateKernel, Finset.sum_eq_single i]
+  · simp only [Function.update_self, ← Finset.sum_mul, sum_measureReal_singleton, Finset.coe_univ,
+      probReal_univ, one_mul]
+  · intro j _ hji
+    simp [Function.update_of_ne hji.symm]
+  · simp
+
+/-- Under a product of probability measures, the product logarithmic Sobolev inequality at a
+given constant is equivalent to all coordinate inequalities at that constant after scaling
+their rates. -/
+theorem forall_mul_entropy_sq_le_dirichletForm_coordinateKernel_iff (w : ι → ℝ≥0)
+    (κ : ∀ i, Kernel (T i) (T i)) [∀ i, IsFiniteKernel (κ i)]
+    (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)] (c : ℝ) :
+    (∀ f : (∀ i, T i) → ℝ, c * (Measure.pi π).entropy (fun x ↦ f x ^ 2) ≤
+      (coordinateKernel w κ).dirichletForm (Measure.pi π) f) ↔
+    (∀ i (g : T i → ℝ), c * (π i).entropy (fun x ↦ g x ^ 2) ≤
+      (w i : ℝ) * (κ i).dirichletForm (π i) g) := by
+  refine ⟨fun h i g ↦ ?_, fun h f ↦ mul_entropy_sq_le_dirichletForm_coordinateKernel w κ π h f⟩
+  have he := (measurePreserving_eval π i).entropy_comp
+    (measurable_of_finite (fun a ↦ g a ^ 2)).aemeasurable
+  have hg := h (fun x ↦ g (x i))
+  rw [he, dirichletForm_coordinateKernel_eval] at hg
+  exact hg
 
 end ProbabilityTheory.Kernel
