@@ -563,20 +563,54 @@ private theorem trans_componentPath_loopParamI (hu : IsSmoothReferenceCylinder I
     coe_collaredSmoothTransitionUnit_eq]
 
 /-- The loop of seamed paths bounded by two reference cylinders, which runs from `γ₀` backwards
-through `u` to `γ` and forwards through `u'` back to `γ₀`, reparametrized by `loopParamI` so that
-it is traced by the glued map. -/
+through `u` to `γ` and forwards through `u'` back to `γ₀`, reparametrized by `f`. -/
+def transLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (f : unitInterval → unitInterval)
+    (hf : Continuous f) (hf₀ : f 0 = 0) (hf₁ : f 1 = 1) : Ω^ (Fin 1) (SeamedPath ψ) γ₀ :=
+  GenLoop.map ⟨Subtype.val, continuous_subtypeVal⟩ rfl ((genLoopEquivOfUnique (Fin 1)).symm
+    ((hu.componentPath.trans hu'.componentPath.symm).reparam f hf hf₀ hf₁))
+
+/-- At time `s`, the loop bounded by two reference cylinders, reparametrized by `f`, is the
+concatenation of their paths at `f s`. -/
+theorem transLoop_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') {f : unitInterval → unitInterval}
+    (hf : Continuous f) (hf₀ : f 0 = 0) (hf₁ : f 1 = 1) (s : unitInterval) :
+    (transLoop hu hu' f hf hf₀ hf₁ fun _ ↦ s : SeamedPath ψ) =
+      ((hu.componentPath.trans hu'.componentPath.symm) (f s) : SeamedPath ψ) := by
+  rw [transLoop, GenLoop.map_apply, ContinuousMap.coe_mk, GenLoop.genLoopEquivOfUnique_symm_apply,
+    Path.coe_reparam, Function.comp_apply]
+
+/-- The class of the loop of seamed paths bounded by two reference cylinders, under any
+reparametrization, is the image of the class of the loop `(u backwards) * u'` in the path component
+of `γ₀`. -/
+theorem mk_transLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') {f : unitInterval → unitInterval}
+    (hf : Continuous f) (hf₀ : f 0 = 0) (hf₁ : f 1 = 1) :
+    (⟦transLoop hu hu' f hf hf₀ hf₁⟧ : HomotopyGroup (Fin 1) (SeamedPath ψ) γ₀) =
+      HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
+        C(pathComponent γ₀, SeamedPath ψ)) rfl
+          (HomotopyGroup.pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath
+            (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)))) := by
+  set L := hu.componentPath.trans hu'.componentPath.symm
+  have hL : Path.Homotopic.Quotient.mk L = Path.Homotopic.Quotient.mk (L.reparam f hf hf₀ hf₁) :=
+    Path.Homotopic.Quotient.eq.2 ⟨Path.Homotopy.reparam _ _ _ _ _⟩
+  rw [hL, HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk, HomotopyGroup.map_mk,
+    transLoop]
+  -- Both sides are now the same class, the right one presented through the quotient of
+  -- `GenLoop.Homotopic.setoid` and the left one through `HomotopyGroup`.
+  rfl
+
+/-- The loop of seamed paths bounded by two reference cylinders, reparametrized by `loopParamI` so
+that it is traced by the glued map. -/
 private def glueLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') : Ω^ (Fin 1) (SeamedPath ψ) γ₀ :=
-  GenLoop.map ⟨Subtype.val, continuous_subtypeVal⟩ rfl ((genLoopEquivOfUnique (Fin 1)).symm
-    ((hu.componentPath.trans hu'.componentPath.symm).reparam loopParamI continuous_loopParamI
-      loopParamI_zero loopParamI_one))
+  transLoop hu hu' loopParamI continuous_loopParamI loopParamI_zero loopParamI_one
 
 /-- At time `s`, the loop bounded by two reference cylinders is the glued map at time `s`. -/
 private theorem glueLoop_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (s t : unitInterval) :
     ((glueLoop hu hu' fun _ ↦ s : SeamedPath ψ)).val t = glueTorus u u' (s, t) := by
-  rw [glueLoop, GenLoop.map_apply, ContinuousMap.coe_mk, GenLoop.genLoopEquivOfUnique_symm_apply,
-    Path.coe_reparam, Function.comp_apply]
+  rw [glueLoop, transLoop_apply]
   exact trans_componentPath_loopParamI hu hu' s t
 
 /-- The torus class of the loop bounded by two reference cylinders is the torus class of its
@@ -587,21 +621,7 @@ private theorem seamedTorusClassHom_eq_torusClassHom_glueLoop
       (FundamentalGroup.fromPath
         (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm))))) =
       SeamedPath.torusClassHom ψ γ₀ (Additive.ofMul ⟦glueLoop hu hu'⟧) := by
-  set L := hu.componentPath.trans hu'.componentPath.symm
-  have hL : Path.Homotopic.Quotient.mk L = Path.Homotopic.Quotient.mk
-      (L.reparam loopParamI continuous_loopParamI loopParamI_zero loopParamI_one) :=
-    Path.Homotopic.Quotient.eq.2 ⟨Path.Homotopy.reparam _ _ _ _ _⟩
-  have hmap : HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
-      C(pathComponent γ₀, SeamedPath ψ)) rfl
-        (HomotopyGroup.pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath
-          (Path.Homotopic.Quotient.mk
-            (L.reparam loopParamI continuous_loopParamI loopParamI_zero loopParamI_one)))) =
-      (⟦glueLoop hu hu'⟧ : HomotopyGroup (Fin 1) (SeamedPath ψ) γ₀) := by
-    -- After the rewrites both sides are the same class, the left one presented through the
-    -- quotient of `GenLoop.Homotopic.setoid` and the right one through `HomotopyGroup`.
-    rw [HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk, HomotopyGroup.map_mk]
-    rfl
-  rw [hL, seamedTorusClassHom_apply, toMul_ofMul, hmap]
+  rw [seamedTorusClassHom_apply, toMul_ofMul, glueLoop, mk_transLoop]
 
 /-- Two reference cylinders from `γ` give the same Hamiltonian term of the action. -/
 private theorem cylinderAction_sub_cylinderAction_eq_rectangleIntegral_sub

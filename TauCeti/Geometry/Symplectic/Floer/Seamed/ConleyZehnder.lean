@@ -191,65 +191,6 @@ theorem eval₂_apply_zero (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
 
 end Curves
 
-/-! ### The loop bounded by two reference cylinders -/
-
-section Swept
-
-variable {ψ : M ≃ₜ M} {γ γ₀ : SeamedPath ψ} {u u' : ℝ × ℝ → M}
-
-/-- The loop of seamed paths bounded by two reference cylinders, which runs from `γ₀` backwards
-through `u` to `γ` and forwards through `u'` back to `γ₀`, reparametrized by
-`Path.transReparam id id` so that it runs at the speeds of `TauCeti.rectangleTrans`. -/
-private def sweptLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
-    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') :
-    Path (pathComponentSelf γ₀) (pathComponentSelf γ₀) :=
-  (hu.componentPath.trans hu'.componentPath.symm).reparam (Path.transReparam id id)
-    Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
-    (Path.transReparam_one le_rfl)
-
-/-- At time `s`, the loop bounded by two reference cylinders is the curve of their concatenation
-`rectangleTrans (u ∘ (1 - ·)) u'` at `s`. -/
-private theorem sweptLoop_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
-    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (s t : unitInterval) :
-    ((sweptLoop hu hu' s : SeamedPath ψ)).val t =
-      rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t) := by
-  rw [sweptLoop, Path.coe_reparam, comp_apply]
-  exact trans_componentPath_transReparam_apply hu hu' s t
-
-/-- The loop bounded by two reference cylinders, as a loop of seamed paths at `γ₀`. -/
-private def sweptGenLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
-    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') :
-    Ω^ (Fin 1) (SeamedPath ψ) γ₀ :=
-  GenLoop.map ⟨Subtype.val, continuous_subtypeVal⟩ rfl
-    ((genLoopEquivOfUnique (Fin 1)).symm (sweptLoop hu hu'))
-
-/-- At time `s`, the loop of seamed paths bounded by two reference cylinders is the curve of their
-concatenation at `s`. -/
-private theorem sweptGenLoop_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
-    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (s t : unitInterval) :
-    ((sweptGenLoop hu hu' fun _ ↦ s : SeamedPath ψ)).val t =
-      rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t) := by
-  rw [sweptGenLoop, GenLoop.map_apply, ContinuousMap.coe_mk,
-    GenLoop.genLoopEquivOfUnique_symm_apply]
-  exact sweptLoop_apply hu hu' s t
-
-/-- The class of the loop of seamed paths bounded by two reference cylinders is the image of the
-class of the loop `(u backwards) * u'` in the path component of `γ₀`. -/
-private theorem mk_sweptGenLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
-    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') :
-    (⟦sweptGenLoop hu hu'⟧ : HomotopyGroup (Fin 1) (SeamedPath ψ) γ₀) =
-      HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(pathComponent γ₀, SeamedPath ψ)) rfl
-          (HomotopyGroup.pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath
-            (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)))) := by
-  have hL : Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm) =
-      Path.Homotopic.Quotient.mk (sweptLoop hu hu') :=
-    Path.Homotopic.Quotient.eq.2 ⟨Path.Homotopy.reparam _ _ _ _ _⟩
-  rw [hL, HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk, HomotopyGroup.map_mk]
-  rfl
-
-end Swept
-
 /-! ### The index through a reference cylinder -/
 
 section Index
@@ -352,7 +293,9 @@ coordinate first. -/
 private def sweptTorus (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
     (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
     C(Fin 2 → unitInterval, SmoothMappingTorus φ) :=
-  (freeLoopTorusCube (GenLoop.map (SmoothMappingTorus.seamedPathLoop φ) rfl (sweptGenLoop hu hu') :
+  (freeLoopTorusCube (GenLoop.map (SmoothMappingTorus.seamedPathLoop φ) rfl
+    (transLoop hu hu' (Path.transReparam id id) Path.continuous_transReparam_id_id
+      (Path.transReparam_zero le_rfl) (Path.transReparam_one le_rfl)) :
     SingularCube C(Circle, SmoothMappingTorus φ) 1)).comp SingularCube.squareSwap
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
@@ -366,7 +309,9 @@ private theorem sweptTorus_apply (hu : IsSmoothReferenceCylinder I φ.toHomeomor
   simp only [sweptTorus, ContinuousMap.comp_apply, freeLoopTorusCube_apply,
     SingularCube.squareSwap_apply, comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right,
     GenLoop.coe_map, SmoothMappingTorus.seamedPathLoop_unitToCircle]
-  exact congrArg (SmoothMappingTorus.mk φ (y 1)) (sweptGenLoop_apply hu hu' (y 0) (y 1))
+  exact congrArg (SmoothMappingTorus.mk φ (y 1))
+    ((congrArg (fun p : SeamedPath _ ↦ p.val (y 1)) (transLoop_apply hu hu' _ _ _ (y 0))).trans
+      (trans_componentPath_transReparam_apply hu hu' _ _))
 
 /-- **The Chern number of the torus swept out by two reference cylinders.** Two reference cylinders
 `u` and `u'` from `γ` to `γ₀`, glued, `u` run backwards followed by `u'`, sweep out the torus
@@ -385,7 +330,8 @@ theorem verticalTorusChernNumber_eq_neg_seamedChernTransgression
         (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)))) := by
   have hw' : w = sweptTorus hu hu' := ContinuousMap.ext fun y ↦ by rw [hw, sweptTorus_apply]
   rw [hw', sweptTorus, SmoothMappingTorus.verticalTorusChernNumber_comp_squareSwap,
-    seamedChernTransgression_apply, ← mk_sweptGenLoop,
+    seamedChernTransgression_apply, ← mk_transLoop hu hu' Path.continuous_transReparam_id_id
+      (Path.transReparam_zero le_rfl) (Path.transReparam_one le_rfl),
     SmoothMappingTorus.chernTransgression_ofMul_mk]
 
 /-! #### The recapping law -/
