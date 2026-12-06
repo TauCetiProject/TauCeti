@@ -312,6 +312,13 @@ theorem mem_continuousSectionsSubmodule (s : ∀ b, E b) :
 
 end TauCeti.VectorBundle
 
+variable (𝕜) in
+include 𝕜 in
+/-- The negative of a continuous section is continuous. -/
+theorem Continuous.neg_section (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) :
+    Continuous fun x ↦ TotalSpace.mk' F x (-s x) :=
+  (TauCeti.VectorBundle.continuousSectionsSubmodule 𝕜 F E).neg_mem hs
+
 end Operations
 
 namespace FiberBundle
