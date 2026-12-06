@@ -44,8 +44,6 @@ this quotient map kills `y` whenever `N ≤ p ^ k`.
   `frobeniusTwistHom p ε k`.
 * `TauCeti.Perfectoid.AMax.natCast_pow_dvd_frobeniusTwistHom_mu`: `p ^ (k + 1)` divides the image
   of `μ` under `frobeniusTwistHom p ε k`.
-* `TauCeti.Perfectoid.AMax.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd`: multiples of `p` in
-  `A_max` vanish in `A_max ⧸ factorialDvdPowIdeal (A_max)`.
 * `TauCeti.Perfectoid.AMax.toQuotFactorialDvdPowIdealOfFrobeniusTwist`: the induced ring
   homomorphism `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` factoring through Fontaine's map `θ`,
   with `toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta` and
@@ -167,14 +165,6 @@ theorem natCast_pow_dvd_frobeniusTwistHom_mu (k : ℕ) :
   rw [frobeniusTwistHom_apply, iterate_frobeniusEquiv_mu, mu_eq, map_pow]
   simpa only [one_pow] using natCast_pow_dvd_algebraMap_of_mem_span_pow p ε hpow
 
-/-- Any multiple of `p` in `A_max` vanishes in `A_max ⧸ factorialDvdPowIdeal (A_max)`. -/
-theorem mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd {x : AMax p ε} (h : (p : AMax p ε) ∣ x) :
-    Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε)) x = 0 :=
-  Ideal.Quotient.eq_zero_iff_mem.mpr <|
-    Ideal.mem_of_dvd _ h
-      (TauCeti.span_natCast_le_factorialDvdPowIdeal (S := AMax p ε) (n := p)
-        (Ideal.subset_span rfl))
-
 end General
 
 section FactorialDvdPowQuotient
@@ -194,7 +184,7 @@ noncomputable def toQuotFactorialDvdPowIdealOfFrobeniusTwist (k : ℕ)
       intro a ha
       obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp (hker ha)
       rw [RingHom.mem_ker, RingHom.comp_apply, map_mul]
-      exact mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd p ε
+      exact TauCeti.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd
         (dvd_mul_of_dvd_left (natCast_dvd_frobeniusTwistHom_xi p ε k) _)⟩
 
 /-- `toQuotFactorialDvdPowIdealOfFrobeniusTwist` composed with `fontaineTheta` is
@@ -240,7 +230,7 @@ theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_eq_zero_of_dvd_pow [IsIntegra
     exact hξ₀.trans (hy.trans (pow_dvd_pow _ hk))
   have hdvd : (xi p ε).coeff 0 ∣ t ^ p ^ k :=
     (IsIntegralPerfectoid.dvd_iff_untilt_dvd hξ₀).mpr hdvd_untilt
-  exact mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd p ε
+  exact TauCeti.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd
     (natCast_dvd_algebraMap_of_mem_span p ε
       (WittVector.teichmuller_mem_span_natCast_of_coeff_zero_dvd hdvd))
 
