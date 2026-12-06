@@ -44,9 +44,12 @@ the trace under conjugation by the two exponential weights in either order, whic
 commutative entries; the entrywise effect of conjugating by the exponential line of a real
 diagonal matrix; the half-split identity `exp A = exp (A / 2) * exp (A / 2)`; and, for a
 Hermitian matrix `K`, the positivity of `Tr (exp K)` and of `x ↦ Tr (exp K * x)`, and the
-criterion `det (exp K) = 1 ↔ trace K = 0`. For a matrix `X` over a Banach algebra over `ℝ` or `ℂ`,
-the entries of the exponential line `t ↦ exp (t • X)` have derivative the entries of
-`exp (t • X) * X`; differentiating at `t = 0`, they determine those of `X`.
+criterion `det (exp K) = 1 ↔ trace K = 0`.
+
+For a matrix `X` with entries in a complete normed algebra over a nontrivially normed field of
+characteristic zero, the derivative of the exponential line `t ↦ exp (t • X)` at `t` is given
+entrywise by `exp (t • X) * X` whenever `t • X` lies in the convergence ball. At zero, a positive
+convergence radius suffices, and the derivatives are the entries of `X`.
 
 ## The argument
 
@@ -73,6 +76,8 @@ exponential.
   exponentials.
 * `Matrix.mul_eq_mul_iff_eventuallyEq_exp_smul_mul`: an intertwining identity near zero
   characterizes intertwining of the generators.
+* `Matrix.mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul` characterizes generator intertwining
+  by intertwining the exponential lines at every time when the series converge everywhere.
 * `Matrix.vecMul_exp_eq_self_of_vecMul_eq_zero`: a row vector killed by a matrix is fixed by its
   exponential.
 * `Matrix.vecMul_eq_zero_iff_forall_vecMul_exp_smul`: generator stationarity is equivalent to
@@ -86,8 +91,12 @@ exponential.
   `Matrix.StrictBlockTriangular.det_normedSpace_exp_eq_one`: the exponential of a strictly
   block-triangular matrix agrees with the identity wherever `b j ≤ b i` and has determinant one.
 * `Matrix.det_exp`: `det (exp A) = exp (trace A)`.
-* `Matrix.hasDerivAt_exp_smul_apply`: the derivative of an entry of the exponential line
-  `u ↦ exp (u • X)` at `t` is that entry of `exp (t • X) * X`; at `t = 0` it is the entry of `X`.
+* `Matrix.hasDerivAt_exp_smul_apply_of_mem_ball` gives the entrywise derivative at `t` when
+  `t • X` lies in the convergence ball.
+* `Matrix.hasDerivAt_exp_smul_apply_zero` gives the entry of `X` as the derivative at zero
+  when the convergence radius is positive.
+* `Matrix.hasDerivAt_exp_smul_apply` gives the entrywise derivative at any `t` when the
+  convergence radius is infinite.
 * `Matrix.apply_eq_zero_of_forall_exp_smul_apply_eq_zero`: an entry of `X` vanishes if that entry
   of `exp (t • X)` vanishes for every scalar `t`.
 * `Matrix.exp_mul_exp_neg`, `Matrix.exp_neg_mul_exp`, `Matrix.exp_mul_exp_neg_mul`,

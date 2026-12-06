@@ -71,8 +71,9 @@ theorem HasDetailedBalance.exp_smul {S : Type*} [CommRing R] [TopologicalSpace R
 variable {𝕜 : Type*} [NormedCommRing R] [CompleteSpace R]
   [NontriviallyNormedField 𝕜] [CharZero 𝕜] [NormedAlgebra 𝕜 R]
 
-/-- Detailed balance is determined by the weights of the exponential line on
-any germ with unique derivative at zero when the exponential series has positive radius. -/
+/-- A matrix `Q` has detailed balance for `π` if and only if `exp (t • Q)` has detailed
+balance for the same `π` eventually as `t` tends to zero within `s`, provided differentiation
+within `s` is unique at zero and the exponential series has positive convergence radius. -/
 theorem hasDetailedBalance_iff_eventually_hasDetailedBalance_exp_smul
     {Q : Matrix n n R} {π : n → R} {s : Set 𝕜}
     (hr : 0 < (expSeries 𝕜 (Matrix n n R)).radius) (hs : UniqueDiffWithinAt 𝕜 s 0) :
