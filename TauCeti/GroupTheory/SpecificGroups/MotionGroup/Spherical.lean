@@ -76,7 +76,10 @@ theorem motionSphericalFunction_inl (n : ℕ) (lam : ℂ) (a : EuclideanSpace �
 theorem motionSphericalFunction_inv (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
     motionSphericalFunction n lam g⁻¹ = motionSphericalFunction n lam g := by
   rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.inv_left_toAdd,
-    norm_neg, MotionGroup.norm_toEuclideanLin]
+    norm_neg]
+  -- As a matrix, the unitary `Submonoid.inclusion _ k` is `k` itself, by definition.
+  exact congrArg _ (Matrix.UnitaryGroup.norm_toEuclideanLin
+    (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup g.right⁻¹) _)
 
 /-- `φ_λ(k g) = φ_λ(g)` for a rotation `k`. -/
 @[simp]
@@ -85,8 +88,10 @@ theorem motionSphericalFunction_inr_mul (n : ℕ) (lam : ℂ)
     motionSphericalFunction n lam (SemidirectProduct.inr k * g) =
       motionSphericalFunction n lam g := by
   rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.mul_left_toAdd,
-    SemidirectProduct.left_inr, SemidirectProduct.right_inr, toAdd_one, zero_add,
-    MotionGroup.norm_toEuclideanLin]
+    SemidirectProduct.left_inr, SemidirectProduct.right_inr, toAdd_one, zero_add]
+  -- As a matrix, the unitary `Submonoid.inclusion _ k` is `k` itself, by definition.
+  exact congrArg _ (Matrix.UnitaryGroup.norm_toEuclideanLin
+    (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup k) _)
 
 /-- `φ_λ(g k) = φ_λ(g)` for a rotation `k`. -/
 @[simp]
