@@ -12,10 +12,12 @@ public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Order
 import TauCeti.Algebra.Algebra.Spectrum
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
+import TauCeti.LinearAlgebra.Matrix.StarProjection
 
 /-!
 # Operator Jensen and Davis isometry compression
@@ -43,12 +45,13 @@ its explicit `f 0` term and hence the Hansen–Pedersen inequality.
 
 ## Main results
 
-* `TauCeti.isOperatorConvexOn_iff_isometry`: Davis's isometry criterion.
+* `TauCeti.isOperatorConvexOn_iff_forall_cfc_conjTranspose_mul_mul_le` is
+  Davis's isometry criterion.
 * `TauCeti.IsOperatorConvexOn.cfc_sum_conjTranspose_mul_mul_le`: finite Kraus Jensen.
-* `IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one`: the
-  inequality with its correction term.
-* `isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_conjTranspose_mul_self_le_one`: the
-  contraction criterion.
+* `TauCeti.IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one`
+  gives the inequality with its correction term.
+* `TauCeti.isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_conjTranspose_mul_self_le_one`
+  gives the contraction criterion.
 
 ## The argument
 
@@ -81,27 +84,6 @@ namespace Matrix
 
 variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
-/-- The reflection across an isometry is self-adjoint, fixes the isometry,
-and squares to the identity. -/
-private theorem reflection_properties {R : Type*} [Ring R] [StarRing R]
-    {V : Matrix m n R} (hV : Vᴴ * V = 1) {U : Matrix m m R} (hU_def : U = 2 • (V * Vᴴ) - 1) :
-    Uᴴ = U ∧ U * V = V ∧ U * U = 1 := by
-  have hUh : Uᴴ = U := by
-    rw [hU_def, conjTranspose_sub, conjTranspose_nsmul, conjTranspose_mul,
-      conjTranspose_conjTranspose, conjTranspose_one]
-  have hUV : U * V = V := by
-    simp only [hU_def, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc, hV, Matrix.mul_one,
-      Matrix.one_mul]
-    module
-  -- `P = V Vᴴ` is idempotent
-  have hP : V * Vᴴ * (V * Vᴴ) = V * Vᴴ := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc Vᴴ, hV, Matrix.one_mul]
-  have hUU : U * U = 1 := by
-    simp only [hU_def, Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, hP,
-      Matrix.one_mul, Matrix.mul_one]
-    module
-  exact ⟨hUh, hUV, hUU⟩
-
 /-- Reflect across the range of an isometry. The reflection compresses to the same value,
 and the functional calculus of the pinching compresses to the calculus of the compression. -/
 private theorem exists_reflected_cfc_compression (f : ℝ → ℝ)
@@ -113,12 +95,19 @@ private theorem exists_reflected_cfc_compression (f : ℝ → ℝ)
         Vᴴ * cfc f ((1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (U * A * star U)) * V =
           cfc f (Vᴴ * A * V) := by
   set U : Matrix m m 𝕜 := 2 • (V * Vᴴ) - 1 with hU_def
-  obtain ⟨hUh, hUV, hUU⟩ := reflection_properties hV hU_def
+  have hP := V.isStarProjection_mul_conjTranspose_of_conjTranspose_mul_self_eq_one hV
+  have hUh : Uᴴ = U := by
+    simpa only [hU_def, star_eq_conjTranspose, two_mul, two_nsmul] using
+      hP.isSelfAdjoint.two_mul_sub_one.star_eq
+  have hU : U ∈ unitary (Matrix m m 𝕜) := by
+    simpa only [hU_def, two_mul, two_nsmul] using hP.two_mul_sub_one_mem_unitary
+  have hUU : U * U = 1 := by
+    simpa only [star_eq_conjTranspose, hUh] using Unitary.star_mul_self_of_mem hU
+  have hUV : U * V = V := by
+    rw [hU_def, V.two_nsmul_mul_conjTranspose_sub_one_mul_eq_self hV]
   have hVU : Vᴴ * U = Vᴴ := by simpa [hUh] using congrArg conjTranspose hUV
   -- the reflected matrix `B = U A U` and the pinching `C = (A + B) / 2`
   set B := U * A * U with hB_def
-  have hU : U ∈ unitary (Matrix m m 𝕜) :=
-    Unitary.mem_iff.mpr (by rw [star_eq_conjTranspose, hUh, hUU, and_self])
   have hB : B.IsHermitian := by simpa only [hUh] using isHermitian_conjTranspose_mul_mul U hA
   set C := (1 / 2 : ℝ) • A + (1 / 2 : ℝ) • B with hC_def
   have hC : C.IsHermitian := (hA.smul (IsSelfAdjoint.all _)).add (hB.smul (IsSelfAdjoint.all _))
@@ -177,7 +166,7 @@ end Matrix
 
 namespace TauCeti
 
-open Matrix Set
+open _root_.Matrix Set
 
 variable {f : ℝ → ℝ} {I : Set ℝ}
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
@@ -206,7 +195,7 @@ private theorem real_smul_one_compress (r : ℝ) (A : Matrix n n ℂ) :
 
 /-- The isometry inequality for finite Hermitian matrices with spectrum in `I` characterizes
 operator convexity on `I`. -/
-theorem isOperatorConvexOn_iff_isometry :
+theorem isOperatorConvexOn_iff_forall_cfc_conjTranspose_mul_mul_le :
     IsOperatorConvexOn f I ↔
       ∀ {m n : Type} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
         {A : Matrix m m ℂ}, A.IsHermitian → spectrum ℝ A ⊆ I →
@@ -286,7 +275,9 @@ theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul
     conjTranspose_fromRows_mul_fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul, add_zero,
     hzero] using H
 
-/-- The Hansen–Pedersen inequality for rectangular contractions. -/
+/-- The Hansen–Pedersen inequality for an operator-convex function on a spectral set `I`.
+If `0 ∈ I`, `f 0 ≤ 0`, and `Kᴴ * K ≤ 1`, then for Hermitian `A` with spectrum in `I`,
+`cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K`. -/
 theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_self_le_one
     {f : ℝ → ℝ} {I : Set ℝ} (hf : IsOperatorConvexOn f I) (h0 : 0 ∈ I) (hf0 : f 0 ≤ 0)
     {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
@@ -308,7 +299,7 @@ theorem isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_conjTranspose_mul_se
   · intro ⟨hf, hf0⟩ m n _ _ _ _ A hA hAI K hK
     exact hf.cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_self_le_one h0 hf0 hA hAI hK
   · intro h
-    refine ⟨isOperatorConvexOn_iff_isometry.mpr ?_, ?_⟩
+    refine ⟨isOperatorConvexOn_iff_forall_cfc_conjTranspose_mul_mul_le.mpr ?_, ?_⟩
     · intro m n _ _ _ _ A hA hAI V hV
       exact h hA hAI hV.le
     · have hAI : spectrum ℝ (0 : Matrix (Fin 1) (Fin 1) ℂ) ⊆ I :=
