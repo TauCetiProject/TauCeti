@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors.Pi
+import Batteries.Data.Fin.Fold
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrescribedRowColumn
 
@@ -80,6 +81,11 @@ remaining term with a direct lift or a lift by `Ψ_row`, moved by an integral ma
 * `TauCeti.ThetaLift.gluedChain_eq_smul_directChain`: on ramified vectors, the first `p` glued
   double lifts of a chain are `∏_{i<p} (d_i · #prim_i · ∏_{j<2i+2} γ_j)` times the first `2p`
   direct lifts after `Up^p`.
+* `TauCeti.ThetaLift.gluedChainSummand`: the chain for a fixed tuple of middle residue vectors.
+* `TauCeti.ThetaLift.gluedChain_eq_smul_sum_summand`: expansion of a glued chain over tuples
+  of middle residue vectors, with its common scalar factored out. The cardinality lemmas
+  `TauCeti.ThetaLift.card_gluingClasses_eq_pow_sum` and `TauCeti.ThetaLift.card_gluingClasses_pi_le`
+  control the multiplicity by the middle ranks.
 
 ## References
 
@@ -699,6 +705,138 @@ theorem gluedChain_succ (π : ∀ j, Representation k (GL (m j) F) (V j)) (D : �
   (rfl)
 
 end Chain
+
+/-! ### Expanding a chain of glued theta lifts
+
+Choose one residue vector in the middle space of each double lift. With the choices fixed,
+the chain is a composition of single-datum lifts and translations, with no residue sums left.
+Summing over the tuples of choices recovers the glued chain, with its common scalar factored out.
+This expansion allows bounds on individual chains to be combined, with multiplicity controlled
+by the ranks of the middle spaces rather than the ranks of the spaces of matrices.
+
+The expansion and its count are the finite residue calculation in
+`New/UpperBound/Divisibility/ChainDatumExpansion.lean` of lsernau/grh-lean (`72fead1`),
+`New.Data.IsChainDatum.gluedTensor_eq_sum_translates` and `New.Data.card_gluingClasses_le`.
+-/
+
+section GluingExpansion
+
+variable {k F R : Type*} [CommRing F] [Mul R] [AddCommMonoid R] [DecidableEq R]
+  {m : ℕ → Type*} [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)] {V : ℕ → Type*}
+
+section Summand
+
+variable [Semiring k] [∀ j, AddCommMonoid (V j)] [∀ j, Module k (V j)]
+  (π : ∀ j, Representation k (GL (m j) F) (V j)) (D : ∀ j, GL (m j) F)
+  (L : ∀ j, (Matrix (m (j + 1)) (m j) R → k) → (V j →ₗ[k] V (j + 1)))
+  (l : ∀ j, m j) (ψ : R → k)
+
+/-- The summand of a glued chain with a specified residue vector at each middle space.
+The scalar factors of the double lifts are not included. -/
+def gluedChainSummand (p : ℕ) (y : ∀ i : Fin p, m (2 * i + 1) → R) : V 0 →ₗ[k] V (2 * p) :=
+  Fin.dfoldl p (fun i ↦ V 0 →ₗ[k] V (2 * (i : ℕ)))
+    (fun i acc ↦ π (2 * i + 2) (D (2 * i + 2)) ∘ₗ
+      L (2 * i + 1) (charDatum ψ (l (2 * i + 2)) (y i)) ∘ₗ
+      L (2 * i) (lastColDatum k (l (2 * i)) (y i)) ∘ₗ acc) LinearMap.id
+
+/-- The chain summand with no double lifts is the identity. -/
+@[simp]
+theorem gluedChainSummand_zero (y : ∀ i : Fin 0, m (2 * i + 1) → R) :
+    gluedChainSummand π D L l ψ 0 y = LinearMap.id := by
+  rw [gluedChainSummand, Fin.dfoldl_zero]
+
+/-- Appending a residue vector appends the corresponding pair of single lifts and the
+translation on the final space. -/
+@[simp]
+theorem gluedChainSummand_succ (p : ℕ) (y : ∀ i : Fin (p + 1), m (2 * i + 1) → R) :
+    gluedChainSummand π D L l ψ (p + 1) y =
+      π (2 * p + 2) (D (2 * p + 2)) ∘ₗ
+        L (2 * p + 1) (charDatum ψ (l (2 * p + 2)) (y (Fin.last p))) ∘ₗ
+        L (2 * p) (lastColDatum k (l (2 * p)) (y (Fin.last p))) ∘ₗ
+        gluedChainSummand π D L l ψ p (Fin.init y) := by
+  exact Fin.dfoldl_succ_last (α := fun i ↦ V 0 →ₗ[k] V (2 * (i : ℕ))) _ _
+
+end Summand
+
+section Expansion
+
+variable [CommRing k] [Fintype R] [∀ j, AddCommGroup (V j)] [∀ j, Module k (V j)]
+  (π : ∀ j, Representation k (GL (m j) F) (V j)) (D : ∀ j, GL (m j) F)
+  (L : ∀ j, (Matrix (m (j + 1)) (m j) R → k) →ₗ[k] V j →ₗ[k] V (j + 1))
+  (l : ∀ j, m j) (ψ : R → k)
+
+/-- Expanding the residue sum in each glued double lift gives one term per tuple of middle
+residue vectors, with the product of the double-lift scalars common to all terms. -/
+theorem gluedChain_eq_smul_sum_summand (d : ℕ → k) (p : ℕ) :
+    gluedChain π D L l ψ d p =
+      (∏ i ∈ range p, d i) • ∑ y, gluedChainSummand π D (fun j T ↦ L j T) l ψ p y := by
+  classical
+  induction p with
+  | zero => simp
+  | succ p ih =>
+    ext v
+    -- Separate the last residue vector from the choices in the earlier double lifts.
+    rw [gluedChain_succ, prod_range_succ, ih]
+    calc
+      _ = ((∏ i ∈ range p, d i) * d p) •
+          ∑ y : ∀ i : Fin p, m (2 * i + 1) → R, ∑ z : m (2 * p + 1) → R,
+            gluedChainSummand π D (fun j T ↦ L j T) l ψ (p + 1) (Fin.snoc y z) v := by
+        simp only [gluedChainSummand_succ, Fin.snoc_last, Fin.init_snoc, LinearMap.sum_apply,
+          LinearMap.smul_apply, LinearMap.comp_apply, gluedLift_apply, map_smul, map_sum,
+          smul_smul, Finset.smul_sum, mul_comm (∏ i ∈ range p, d i)]
+      _ = _ := by
+        rw [LinearMap.smul_apply, LinearMap.sum_apply, ← (Fin.snocEquiv _).sum_comp]
+        simp only [Fintype.sum_prod_type_right, Fin.snocEquiv_apply]
+        rfl
+
+end Expansion
+
+/-- The exact number of terms in the residue expansion is the residue cardinality raised to
+the sum of the finite middle ranks, using `Nat.card` (zero on infinite types). -/
+theorem card_gluingClasses_eq_pow_sum {R : Type*} (m : ℕ → Type*) (p : ℕ)
+    [∀ i : Fin p, Finite (m (2 * i + 1))] :
+    Nat.card (∀ i : Fin p, m (2 * i + 1) → R) =
+      Nat.card R ^ (∑ i : Fin p, Nat.card (m (2 * i + 1))) := by
+  rw [Nat.card_pi]
+  simp only [Nat.card_fun, Finset.prod_pow_eq_pow_sum]
+
+/-- For a product of residue rings of the same cardinality, a uniform bound `n` on the middle
+ranks gives at most `#𝔽 ^ (#P * p * n)` gluing classes for `p` double lifts. Here all
+cardinalities are `Nat.card`, so the inequality also holds for infinite index types. -/
+theorem card_gluingClasses_pi_le {P 𝔽 : Type*} [Finite 𝔽] [Nonempty 𝔽]
+    (m : ℕ → Type*) {p n : ℕ} (hm : ∀ i : Fin p, Nat.card (m (2 * i + 1)) ≤ n) :
+    Nat.card (∀ i : Fin p, m (2 * i + 1) → P → 𝔽) ≤
+      Nat.card 𝔽 ^ (Nat.card P * p * n) := by
+  have hsum : (∑ i : Fin p, Nat.card (m (2 * i + 1))) ≤ p * n := by
+    simpa [nsmul_eq_mul] using Finset.sum_le_card_nsmul univ _ n (fun i _ ↦ hm i)
+  have hP : Nat.card (P → 𝔽) ≤ Nat.card 𝔽 ^ Nat.card P := by
+    rcases finite_or_infinite P with h | h
+    · rw [Nat.card_fun]
+    · rw [Nat.card_eq_zero_of_infinite (α := P), pow_zero]
+      rcases subsingleton_or_nontrivial 𝔽 with h𝔽 | h𝔽
+      · rw [Nat.card_unique]
+      · rw [Nat.card_eq_zero_of_infinite]
+        exact Nat.zero_le _
+  rw [Nat.card_pi]
+  calc
+    _ ≤ ∏ i : Fin p, (Nat.card 𝔽 ^ Nat.card P) ^ Nat.card (m (2 * i + 1)) := by
+      apply Finset.prod_le_prod
+      intro i _
+      rcases finite_or_infinite (m (2 * i + 1)) with h | h
+      · rw [Nat.card_fun]
+        exact Nat.pow_le_pow_left hP _
+      · rw [Nat.card_eq_zero_of_infinite (α := m (2 * i + 1)), pow_zero]
+        rcases subsingleton_or_nontrivial (P → 𝔽) with hR | hR
+        · rw [Nat.card_unique]
+        · rw [Nat.card_eq_zero_of_infinite]
+          exact Nat.zero_le _
+    _ = Nat.card 𝔽 ^ (Nat.card P * ∑ i : Fin p, Nat.card (m (2 * i + 1))) := by
+      rw [Finset.prod_pow_eq_pow_sum, ← pow_mul]
+    _ ≤ Nat.card 𝔽 ^ (Nat.card P * p * n) := by
+      rw [mul_assoc]
+      exact Nat.pow_le_pow_right Nat.card_pos (Nat.mul_le_mul_left _ hsum)
+
+end GluingExpansion
 
 section ChainPlaces
 
