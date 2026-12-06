@@ -210,8 +210,7 @@ private theorem exists_indicator_mem_of_subset_biUnion
     refine ⟨0, M.toSubmodule.zero_mem, ?_⟩
     have hK' : K = ∅ := subset_empty_iff.1 (by simpa using hK)
     subst hK'
-    rw [indicator_empty]
-    rfl
+    rw [Submodule.coe_zero, LocallyConstant.coe_zero, indicator_empty']
   | insert a s _ ih =>
     intro K hK hKs
     have hVa : IsClopen ((· + a) ⁻¹' V) := hV.preimage (continuous_id.add continuous_const)
@@ -283,11 +282,7 @@ theorem isIrreducible_schroedingerCompactlySupported [WeaklyLocallyCompactSpace 
     have := congrArg (fun φ : LocallyConstant.compactlySupported k X k ↦
       (φ : LocallyConstant X k) 0) h
     simp [φ, LocallyConstant.indicator_apply, mem_of_mem_nhds hN, hf0, V] at this
-  have : Nontrivial (Subrepresentation (B.schroedingerCompactlySupported ψ k hψ hB)) :=
-    ⟨⊥, ⊤, fun h ↦ hφ <| (Submodule.mem_bot k).1 <| by
-      have hmem : φ ∈ (⊤ : Subrepresentation (B.schroedingerCompactlySupported ψ k hψ hB)) :=
-        Submodule.mem_top (x := φ)
-      rwa [← h] at hmem⟩
+  have : Nontrivial (LocallyConstant.compactlySupported k X k) := ⟨⟨φ, 0, hφ⟩⟩
   exact ⟨subrepresentation_schroedingerCompactlySupported_eq_bot_or_eq_top hsep⟩
 
 end LinearMap
