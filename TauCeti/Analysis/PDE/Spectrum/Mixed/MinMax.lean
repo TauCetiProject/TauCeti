@@ -56,9 +56,10 @@ domain, the eigenvalues for `Γ` and for `∂Ω` are therefore ordered: `λₖ(�
 `Γ ⊆ ∂Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`), while `λ₀(∅) = 0` on
 every nonempty bounded `Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`, in
 `TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`). For instance, on `(0, 1)` with
-`Γ = {0}` the least Neumann, mixed and Dirichlet eigenvalues are `0`, `π² / 4` and `π²`; every
-`λₖ` of an interval is computed in `TauCeti.Analysis.PDE.Spectrum.Mixed.Interval`, from a complete
-family of eigenfunctions (`TauCeti.PDE.mixedEigenvalue_laplacian_eq_of_complete`).
+`Γ = {0}` the least Neumann, mixed and Dirichlet eigenvalues are `0`, `π² / 4` and `π²`. The
+Neumann eigenvalues and the mixed eigenvalues with Dirichlet part `{a}` of an interval `(a, b)` are
+computed in `TauCeti.Analysis.PDE.Spectrum.Mixed.Interval`, from a complete family of
+eigenfunctions (`TauCeti.PDE.mixedEigenvalue_laplacian_eq_of_complete`).
 
 The **bottom of the mixed spectrum** is identified as well. Under the Rellich property, on a
 nonempty domain and for `Γ` missing `Ω`, when the form is symmetric and coercive on `H¹_Γ(Ω)` with

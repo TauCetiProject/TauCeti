@@ -14,8 +14,8 @@ import TauCeti.Analysis.PDE.Spectrum.CompleteFamily
 
 On a bounded open interval `(a, b)`, realized as `TauCeti.PDE.intervalDomain a b` on the Euclidean
 line, this file computes the min–max mixed eigenvalues `λₖ(Γ)` of `-Δ`
-(`TauCeti.PDE.mixedEigenvalue`), counted from `k = 0` with multiplicity, for the two boundary
-parts other than the whole frontier:
+(`TauCeti.PDE.mixedEigenvalue`), counted from `k = 0` with multiplicity, for the boundary parts
+`Γ = ∅` and `Γ = {a}` (the case `Γ = {b}` is symmetric and not stated here):
 
 * with no Dirichlet part, `Γ = ∅`, the Neumann eigenvalues are `λₖ(∅) = (k π / (b - a))²`;
 * with the Dirichlet part `Γ = {a}` and the Neumann condition at `b`, the mixed eigenvalues are
@@ -82,14 +82,10 @@ theorem mixedEigenvalue_laplacian_intervalDomain_empty (hab : a < b) (k : ℕ) :
   refine mixedEigenvalue_laplacian_eq_of_complete (kappas := fun j : ℕ => (j * π / (b - a)) ^ 2)
     (fun i j hij => by dsimp only; gcongr)
     (fun (j : ℕ) (x : EuclideanSpace ℝ (Fin 1)) => Real.cos (j * π * (x 0 - a) / (b - a))) w hwv
-    (fun j => ?_)
+    (fun j => value_ne_zero_of_value_ae_eq_cos_intervalDomain hab (hwv j))
     (fun i j hij => inner_value_eq_zero_of_forall_inner_gradient_eq
       (sq_natCast_mul_pi_div_ne hab hij) (hw i) (hw j))
     hw eq_zero_of_forall_setIntegral_mul_cos_eq_zero k
-  -- At `a` the mode is `cos 0 = 1`.
-  exact value_ne_zero_of_value_ae_eq_intervalDomain hab
-    (F := fun t => Real.cos (j * π * (t - a) / (b - a))) (by fun_prop) (left_mem_Icc.2 hab.le)
-    (by simp) (hwv j)
 
 /-- The eigenvalues `((2k + 1) π / (2 (b - a)))²` of the quarter-wave sine modes of `(a, b)`
 increase strictly with `k`. -/
@@ -113,17 +109,11 @@ theorem mixedEigenvalue_laplacian_intervalDomain_left (hab : a < b) (k : ℕ) :
   refine mixedEigenvalue_laplacian_eq_of_complete
     (kappas := fun j : ℕ => ((2 * j + 1) * π / (2 * (b - a))) ^ 2) hmono.monotone
     (fun (j : ℕ) (x : EuclideanSpace ℝ (Fin 1)) =>
-      Real.sin ((2 * j + 1) * π * (x 0 - a) / (2 * (b - a)))) w hwv (fun j => ?_)
+      Real.sin ((2 * j + 1) * π * (x 0 - a) / (2 * (b - a)))) w hwv
+    (fun j => value_ne_zero_of_value_ae_eq_sin_two_mul_add_one_intervalDomain hab (hwv j))
     (fun i j hij => inner_value_eq_zero_of_forall_inner_gradient_eq (hmono.injective.ne hij)
       (hw i) (hw j))
     hw eq_zero_of_forall_setIntegral_mul_sin_two_mul_add_one_eq_zero k
-  -- At `b` the mode is `sin (j π + π / 2) = ± 1`.
-  refine value_ne_zero_of_value_ae_eq_intervalDomain hab
-    (F := fun t => Real.sin ((2 * j + 1) * π * (t - a) / (2 * (b - a)))) (by fun_prop)
-    (right_mem_Icc.2 hab.le) ?_ (hwv j)
-  rw [show (2 * j + 1) * π * (b - a) / (2 * (b - a)) = j * π + π / 2 by
-    field_simp [(sub_pos.2 hab).ne'], Real.sin_add_pi_div_two, Real.cos_nat_mul_pi]
-  exact pow_ne_zero _ (by norm_num)
 
 /-- **The Neumann eigenvalues of an interval lie strictly below the mixed ones.** On `(a, b)`,
 `λₖ(∅) = (k π / (b - a))² < ((2k + 1) π / (2 (b - a)))² = λₖ({a})` for every `k`. -/
