@@ -64,59 +64,25 @@ private abbrev rightFunctor (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ) : M
 private abbrev leftFunctor (N : ModuleCat.{w} (CategoryAlgebra C)) : ModCat.{w} C :=
   (moduleCatEquivModCat C).functor.obj N
 
-/-- The inclusion of the piece `M e_x` into `M`. -/
-private def rightVal (x : C) : (rightFunctor M).obj.obj (op (op x)) →ₗ[ℤ] M :=
-  Submodule.subtype _
-
 /-- The inclusion of the piece `e_x N` into `N`. -/
 private def leftVal (x : C) : (leftFunctor N).obj.obj (op x) →ₗ[ℤ] N :=
   Submodule.subtype _
-
-/-- Right multiplication by `e_x`, as a map from `M` onto its piece `M e_x`. -/
-private def rightCorner (x : C) : M →ₗ[ℤ] (rightFunctor M).obj.obj (op (op x)) :=
-  smulTopRetraction (S := ℤ) (M := (restrictScalars (opRingEquiv C).toRingHom).obj M)
-    (single (op x) (op x) (𝟙 (op x)))
 
 /-- Left multiplication by `e_x`, as a map from `N` onto its piece `e_x N`. -/
 private def leftCorner (x : C) : N →ₗ[ℤ] (leftFunctor N).obj.obj (op x) :=
   smulTopRetraction (S := ℤ) (single x x (𝟙 x))
 
-private theorem rightVal_apply (x : C) (m : (rightFunctor M).obj.obj (op (op x))) :
-    rightVal x m = m.val :=
-  Submodule.subtype_apply m
-
 private theorem leftVal_apply (x : C) (n : (leftFunctor N).obj.obj (op x)) :
     leftVal x n = n.val :=
   Submodule.subtype_apply n
-
-private theorem rightVal_rightCorner (x : C) (m : M) :
-    rightVal x (rightCorner x m) = MulOpposite.op (single x x (𝟙 x)) • m := by
-  refine (coe_smulTopRetraction_apply (S := ℤ)
-    (M := (restrictScalars (opRingEquiv C).toRingHom).obj M) _ m).trans ?_
-  exact (restrictScalars.smul_def' _ (single (op x) (op x) (𝟙 (op x))) m).trans
-    (congrArg (· • m) (by simp))
 
 private theorem leftVal_leftCorner (x : C) (n : N) :
     leftVal x (leftCorner x n) = single x x (𝟙 x) • n :=
   coe_smulTopRetraction_apply _ n
 
-private theorem rightVal_injective (x : C) :
-    Function.Injective (rightVal (M := M) x) :=
-  Subtype.val_injective
-
 private theorem leftVal_injective (x : C) :
     Function.Injective (leftVal (N := N) x) :=
   Subtype.val_injective
-
-/-- A morphism `f : x ⟶ y` acts on the right `C`-module `x ↦ M e_x` by right multiplication by
-the matrix unit of `f`. -/
-private theorem rightVal_map {x y : C} (f : x ⟶ y) (m : (rightFunctor M).obj.obj (op (op x))) :
-    rightVal y ((rightFunctor M).obj.map f.op.op m) =
-      MulOpposite.op (single x y f) • rightVal x m := by
-  refine (coe_toModCat_obj_map_apply
-    (M := (restrictScalars (opRingEquiv C).toRingHom).obj M) f.op.op m).trans ?_
-  exact (restrictScalars.smul_def' _ (single (op y) (op x) f.op) (rightVal x m)).trans
-    (congrArg (· • rightVal x m) (by simp))
 
 /-- A morphism `f : x ⟶ y` acts on the left `C`-module `x ↦ e_x N` by left multiplication by
 the matrix unit of `f`. -/
@@ -124,34 +90,28 @@ private theorem leftVal_map {x y : C} (f : x ⟶ y) (n : (leftFunctor N).obj.obj
     leftVal x ((leftFunctor N).obj.map f.op n) = single x y f • leftVal y n :=
   coe_toModCat_obj_map_apply f.op n
 
-private theorem rightCorner_rightVal (x : C) (m : (rightFunctor M).obj.obj (op (op x))) :
-    rightCorner x (rightVal x m) = m :=
-  LinearMap.congr_fun ((isIdempotentElem_single_id (op x)).smulTopRetraction_comp_subtype
-    (S := ℤ) (M := (restrictScalars (opRingEquiv C).toRingHom).obj M)) m
-
 private theorem leftCorner_leftVal (x : C) (n : (leftFunctor N).obj.obj (op x)) :
     leftCorner x (leftVal x n) = n :=
   LinearMap.congr_fun ((isIdempotentElem_single_id x).smulTopRetraction_comp_subtype (S := ℤ)) n
 
 private theorem leftCorner_leftVal_of_ne {x y : C} (h : y ≠ x)
     (n : (leftFunctor N).obj.obj (op x)) : leftCorner y (leftVal x n) = 0 :=
-  leftVal_injective y (by
-    rw [leftVal_leftCorner, leftVal_apply,
-      ← (isIdempotentElem_single_id x).smul_eq_self_of_mem_smul_top n.property]
-    simp [smul_smul, single_mul_single_of_ne h])
+  leftVal_injective y ((leftVal_leftCorner y _).trans
+    (smul_eq_zero_of_ne_of_mem_smul_top orthogonalIdempotents_single_id h n.property))
 
 /-- Right multiplication by the matrix unit of `f : y ⟶ z` sends `M` into the piece `M e_z`. -/
-private theorem rightCorner_op_single_smul {y z : C} (f : y ⟶ z) (m : M) :
-    rightCorner z (MulOpposite.op (single y z f) • m) =
-      (rightFunctor M).obj.map f.op.op (rightCorner y m) :=
-  rightVal_injective z (by
-    simp [rightVal_map, rightVal_rightCorner, smul_smul, ← MulOpposite.op_mul,
-      single_mul_single_same])
+private theorem rightPieceRetraction_op_single_smul {y z : C} (f : y ⟶ z) (m : M) :
+    rightPieceRetraction M z (MulOpposite.op (single y z f) • m) =
+      (rightFunctor M).obj.map f.op.op (rightPieceRetraction M y m) :=
+  rightPieceSubtype_injective z (by
+    simp [rightPieceSubtype_map, rightPieceSubtype_rightPieceRetraction, smul_smul,
+      ← MulOpposite.op_mul, single_mul_single_same])
 
-private theorem rightCorner_op_single_smul_of_ne {x y z : C} (h : z ≠ x) (f : y ⟶ z) (m : M) :
-    rightCorner x (MulOpposite.op (single y z f) • m) = 0 :=
-  rightVal_injective x (by
-    simp [rightVal_rightCorner, smul_smul, ← MulOpposite.op_mul, single_mul_single_of_ne h])
+private theorem rightPieceRetraction_op_single_smul_of_ne {x y z : C} (h : z ≠ x) (f : y ⟶ z)
+    (m : M) : rightPieceRetraction M x (MulOpposite.op (single y z f) • m) = 0 :=
+  rightPieceSubtype_injective x (by
+    simp [rightPieceSubtype_rightPieceRetraction, smul_smul, ← MulOpposite.op_mul,
+      single_mul_single_of_ne h])
 
 private theorem map_leftCorner {y z : C} (f : y ⟶ z) (n : N) :
     (leftFunctor N).obj.map f.op (leftCorner z n) = leftCorner y (single y z f • n) :=
@@ -166,7 +126,7 @@ private theorem leftCorner_single_smul_of_ne {x y z : C} (h : x ≠ y) (f : y �
 /-- The bilinear maps `(m, n) ↦ m ⊗ n` on the pieces `M e_x` and `e_x N`. -/
 private def fromCoendBilinear (x : C) : (rightFunctor M).obj.obj (op (op x)) →ₗ[ℤ]
     (leftFunctor N).obj.obj (op x) →ₗ[ℤ] BalancedTensorProduct ℤ (CategoryAlgebra C) M N :=
-  LinearMap.mk₂ ℤ (fun m n ↦ tmul ℤ (CategoryAlgebra C) (rightVal x m) (leftVal x n))
+  LinearMap.mk₂ ℤ (fun m n ↦ tmul ℤ (CategoryAlgebra C) (rightPieceSubtype M x m) (leftVal x n))
     (fun _ _ _ ↦ by rw [map_add, BalancedTensorProduct.add_tmul])
     (fun c m n ↦ by
       rw [map_zsmul]
@@ -178,7 +138,7 @@ private def fromCoendBilinear (x : C) : (rightFunctor M).obj.obj (op (op x)) →
 
 private theorem fromCoendBilinear_apply (x : C) (m : (rightFunctor M).obj.obj (op (op x)))
     (n : (leftFunctor N).obj.obj (op x)) :
-    fromCoendBilinear x m n = tmul ℤ (CategoryAlgebra C) (rightVal x m) (leftVal x n) :=
+    fromCoendBilinear x m n = tmul ℤ (CategoryAlgebra C) (rightPieceSubtype M x m) (leftVal x n) :=
   rfl
 
 variable [EssentiallySmall.{w} C]
@@ -187,22 +147,23 @@ variable [EssentiallySmall.{w} C]
 private def fromCoend : ModCat.tensorObj (rightFunctor M) (leftFunctor N) ⟶
     AddCommGrpCat.of (BalancedTensorProduct ℤ (CategoryAlgebra C) M N) :=
   ModCat.tensorDesc (fromCoendBilinear (M := M) (N := N)) fun x y f m n ↦ by
-    simp only [fromCoendBilinear_apply, rightVal_map, leftVal_map]
+    simp only [fromCoendBilinear_apply, rightPieceSubtype_map, leftVal_map]
     exact balance ℤ _ _ _ _
 
 private theorem fromCoend_tmul (x : C) (m : (rightFunctor M).obj.obj (op (op x)))
     (n : (leftFunctor N).obj.obj (op x)) :
-    fromCoend (ModCat.tmul x m n) = tmul ℤ (CategoryAlgebra C) (rightVal x m) (leftVal x n) := by
+    fromCoend (ModCat.tmul x m n) =
+      tmul ℤ (CategoryAlgebra C) (rightPieceSubtype M x m) (leftVal x n) := by
   unfold fromCoend
   exact ModCat.tensorDesc_tmul _ _ x m n
 
 /-- The bilinear map `(m, n) ↦ ∑_x (m e_x) ⊗ (e_x n)` into the coend tensor product. -/
 private def toCoendBilinear :
     M →ₗ[ℤ] N →ₗ[ℤ] ModCat.tensorObj (rightFunctor M) (leftFunctor N) :=
-  ∑ᶠ x, (ModCat.tmulLinear x).compl₁₂ (rightCorner x) (leftCorner x)
+  ∑ᶠ x, (ModCat.tmulLinear x).compl₁₂ (rightPieceRetraction M x) (leftCorner x)
 
 private theorem toCoendBilinear_apply [Fintype C] (m : M) (n : N) :
-    toCoendBilinear m n = ∑ x, ModCat.tmul x (rightCorner x m) (leftCorner x n) := by
+    toCoendBilinear m n = ∑ x, ModCat.tmul x (rightPieceRetraction M x m) (leftCorner x n) := by
   simp [toCoendBilinear, finsum_eq_sum_of_fintype, LinearMap.sum_apply]
 
 /-- The bilinear map `toCoendBilinear` is balanced over the category algebra. -/
@@ -215,10 +176,10 @@ private theorem toCoendBilinear_balance (a : CategoryAlgebra C) (m : M) (n : N) 
   | hsingle y z f =>
     rw [toCoendBilinear_apply, toCoendBilinear_apply,
       Finset.sum_eq_single z (fun x _ hx ↦ by
-        rw [rightCorner_op_single_smul_of_ne (Ne.symm hx), ModCat.zero_tmul]) (by simp),
+        rw [rightPieceRetraction_op_single_smul_of_ne (Ne.symm hx), ModCat.zero_tmul]) (by simp),
       Finset.sum_eq_single y (fun x _ hx ↦ by
         rw [leftCorner_single_smul_of_ne hx, ModCat.tmul_zero]) (by simp),
-      rightCorner_op_single_smul, ModCat.tmul_balance, map_leftCorner]
+      rightPieceRetraction_op_single_smul, ModCat.tmul_balance, map_leftCorner]
 
 /-- The inverse comparison map `m ⊗ n ↦ ∑_x (m e_x) ⊗ (e_x n)`. -/
 private def toCoend : AddCommGrpCat.of (BalancedTensorProduct ℤ (CategoryAlgebra C) M N) ⟶
@@ -248,7 +209,7 @@ def tensorObjCategoryAlgebraIso :
     rw [AddCommGrpCat.comp_apply, AddCommGrpCat.id_apply, fromCoend_tmul, toCoend_tmul,
       toCoendBilinear_apply, Finset.sum_eq_single x (fun y _ hy ↦ by
         rw [leftCorner_leftVal_of_ne hy, ModCat.tmul_zero]) (by simp),
-      rightCorner_rightVal, leftCorner_leftVal]
+      rightPieceRetraction_rightPieceSubtype, leftCorner_leftVal]
   inv_hom_id := by
     have := Fintype.ofFinite C
     apply AddCommGrpCat.hom_ext
@@ -261,8 +222,8 @@ def tensorObjCategoryAlgebraIso :
       -- Each summand is `(m e_x) ⊗ (e_x n) = m ⊗ (e_x n)`, and the `e_x` sum to `1`.
       calc _ = ∑ x, tmul ℤ (CategoryAlgebra C) m (single x x (𝟙 x) • n) :=
             Finset.sum_congr rfl fun x _ ↦ by
-              rw [fromCoend_tmul, rightVal_rightCorner, leftVal_leftCorner, balance, smul_smul,
-                (isIdempotentElem_single_id x).eq]
+              rw [fromCoend_tmul, rightPieceSubtype_rightPieceRetraction, leftVal_leftCorner,
+                balance, smul_smul, (isIdempotentElem_single_id x).eq]
         _ = _ := by
           rw [← BalancedTensorProduct.tmul_sum, sum_smul_eq_self_of_sum_eq_one one_eq_sum.symm]
     exact (congrFun (AddMonoidHom.coe_toIntLinearMap _) _).trans h
@@ -274,17 +235,15 @@ theorem tensorObjCategoryAlgebraIso_hom_tmul (x : C)
     (m : ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.obj (op (op x)))
     (n : ((moduleCatEquivModCat C).functor.obj N).obj.obj (op x)) :
     (tensorObjCategoryAlgebraIso M N).hom (ModCat.tmul x m n) =
-      tmul ℤ (CategoryAlgebra C) (M := M) m.val n.val := by
-  rw [← rightVal_apply, ← leftVal_apply]
+      tmul ℤ (CategoryAlgebra C) (rightPieceSubtype M x m) n.val := by
+  rw [← leftVal_apply]
   exact fromCoend_tmul x m n
 
 /-- The inverse comparison sends `m ⊗ n` to `∑_x (m e_x) ⊗ (e_x n)`. -/
 @[simp↓]
 theorem tensorObjCategoryAlgebraIso_inv_tmul [Fintype C] (m : M) (n : N) :
     (tensorObjCategoryAlgebraIso M N).inv (tmul ℤ (CategoryAlgebra C) m n) =
-      ∑ x, ModCat.tmul x
-        (smulTopRetraction (S := ℤ) (M := (restrictScalars (opRingEquiv C).toRingHom).obj M)
-          (single (op x) (op x) (𝟙 (op x))) m)
+      ∑ x, ModCat.tmul x (rightPieceRetraction M x m)
         (smulTopRetraction (S := ℤ) (single x x (𝟙 x)) n) :=
   (toCoend_tmul m n).trans (toCoendBilinear_apply m n)
 
@@ -307,9 +266,8 @@ theorem tensorObjCategoryAlgebraIso_naturality {M' : ModuleCat.{w} (CategoryAlge
     AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe]
   -- On the pieces, `f` and `g` act through their restrictions.
   refine (congrArg₂ (tmul ℤ (CategoryAlgebra C) (M := M') (N := N'))
-    (coe_toModCat_map_app_apply ((restrictScalars (opRingEquiv C).toRingHom).map f) (op (op x)) m)
-    (coe_toModCat_map_app_apply g (op x) n)).trans ?_
+    (rightPieceSubtype_functor_map_app f x m) (coe_toModCat_map_app_apply g (op x) n)).trans ?_
   exact (BalancedTensorProduct.map_tmul (A := CategoryAlgebra C) (f.hom.restrictScalars ℤ)
-    (g.hom.restrictScalars ℤ) _ _ (M := M) m.val n.val).symm
+    (g.hom.restrictScalars ℤ) _ _ (rightPieceSubtype M x m) n.val).symm
 
 end ModuleCat
