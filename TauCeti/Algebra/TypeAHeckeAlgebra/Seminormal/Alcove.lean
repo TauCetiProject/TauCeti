@@ -1,0 +1,184 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
+public import TauCeti.Combinatorics.Young.Alcove
+
+import TauCeti.LinearAlgebra.ExtendByZero
+
+/-!
+# Wenzl's seminormal representations on alcove paths
+
+Let `K` be a field, `q : Kˣ` and `Q = q ^ 2`, and suppose that `Q` has quantum characteristic `l`:
+the `Q`-integers `[d]_Q` vanish at `d = l` and not for `0 < d < l`. For `Q ≠ 1` this says that `Q`
+is a primitive `l`-th root of unity; at `Q = 1` it says that `K` has characteristic `l`. The
+seminormal representation `TauCeti.TypeAHeckeAlgebra.seminormalRep` of a shape `μ` with `n ≥ l`
+cells is then not defined, since its coefficients divide by `Q`-integers of axial distances up to
+`n - 1`.
+
+Following Wenzl, this file restricts the seminormal form to the standard tableaux whose path stays
+in the `(k, l)` Young alcove for some `k ≤ l` (`TauCeti.StandardYoungTableau.IsHeckeAdmissible`),
+and shows that it gives a representation `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep` of
+`H_n(q)` on the functions on these tableaux. Two facts make this work.
+
+* Along an admissible path, two labels at most two apart have contents less than `l` apart
+  (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.abs_labelContent_sub_lt`, for `3 ≤ l`), so
+  every `Q`-integer that the relations divide by is nonzero
+  (`TauCeti.TypeAHeckeAlgebra.additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible`).
+* Exchanging the labels `i` and `i + 1` leaves the alcove only at axial distance `l - 1`
+  (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.swap`), where the off-diagonal coefficient
+  `Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2` vanishes
+  (`TauCeti.TypeAHeckeAlgebra.seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible`).
+  So the generators never move a basis vector of an admissible tableau out of the alcove.
+
+The general construction `TauCeti.TypeAHeckeAlgebra.seminormalRepOn` then applies. The tableau
+vectors diagonalize the Jucys–Murphy elements, with the same eigenvalues `[content]_Q` and
+`Q ^ content` as in the generic seminormal form.
+
+## Main definitions
+
+* `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep`: Wenzl's representation of `H_n(q)` on the
+  functions on the admissible standard tableaux of shape `μ`.
+
+## Main results
+
+* `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_T_apply`: the action of a generator.
+* `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_additiveJucysMurphy_apply` and
+  `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_jucysMurphy_apply`: the Jucys–Murphy
+  eigenvalues.
+
+## References
+
+* H. Wenzl, *Hecke algebras of type A_n and subfactors*, Invent. Math. 92 (1988), 349–383,
+  Section 3.
+-/
+
+public section
+
+namespace TauCeti.TypeAHeckeAlgebra
+
+open YoungTableau
+
+variable {K : Type*} [Field K] {μ : YoungDiagram} {k l : ℕ}
+
+section Coefficients
+
+variable {Q : K}
+
+/-- Along a path in the `(k, l)` alcove, with `k ≤ l` and `3 ≤ l`, the `Q`-integers of the
+content differences of labels at most two apart are nonzero as soon as `[d]_Q ≠ 0` for
+`0 < d < l`. -/
+theorem additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible (hQ₀ : Q ≠ 0)
+    (hQ : ∀ d : ℕ, 0 < d → d < l → additiveContent Q d ≠ 0) (hkl : k ≤ l) (hl : 3 ≤ l)
+    {T : StandardYoungTableau μ} (hT : T.IsHeckeAdmissible k l) {a b : Fin μ.card} (hab : a < b)
+    (hba : (b : ℕ) ≤ a + 2) :
+    additiveContent Q (labelContent T.toTableau b - labelContent T.toTableau a) ≠ 0 := by
+  have hne : labelContent T.toTableau b - labelContent T.toTableau a ≠ 0 :=
+    sub_ne_zero.mpr (T.labelContent_ne_of_lt_of_le_add_two hab hba).symm
+  have hlt : |labelContent T.toTableau b - labelContent T.toTableau a - 0| < l := by
+    rw [sub_zero]
+    exact hT.abs_labelContent_sub_lt hkl hl hab hba
+  rw [ne_eq, ← additiveContent_zero Q, additiveContent_inj hQ₀ hQ hlt]
+  exact hne
+
+/-- When `Q` has quantum characteristic `l`, exchanging the labels `i` and `i + 1` of a path in
+the `(k, l)` alcove, `k ≤ l`, can leave the alcove only where the off-diagonal coefficient of the
+seminormal form vanishes: the axial distance is then `l - 1`, and the coefficient is
+`Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2 = 0`. -/
+theorem seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible
+    (hQ : ∀ d : ℕ, 0 < d → d < l → additiveContent Q d ≠ 0) (hQl : additiveContent Q l = 0)
+    (hkl : k ≤ l) {T : StandardYoungTableau μ} (hT : T.IsHeckeAdmissible k l) (i : ℕ)
+    (hi : i + 1 < μ.card) (h : |axialDistance T.toTableau i hi| ≠ 1)
+    (hs : ¬ (T.swap i hi h).IsHeckeAdmissible k l) :
+    seminormalOffDiag Q (axialDistance T.toTableau i hi) = 0 := by
+  have hd : axialDistance T.toTableau i hi = l - 1 := by
+    by_contra hd
+    exact hs (hT.swap hkl i hi h hd)
+  have h₀ := T.axialDistance_ne_zero i hi
+  rw [hd] at h h₀
+  have hl : 2 < l := by
+    rw [ne_eq, abs_eq zero_le_one] at h
+    omega
+  have hd' : additiveContent Q (l - 1 : ℤ) ≠ 0 := by
+    have := hQ (l - 1) (by omega) (by omega)
+    rwa [Nat.cast_sub (by omega), Nat.cast_one] at this
+  rw [hd, seminormalOffDiag_of_one_lt (by omega), add_seminormalDiag_mul_seminormalDiag_neg hd',
+    sub_add_cancel, hQl, mul_zero, zero_mul, zero_div]
+
+end Coefficients
+
+/-- **Wenzl's representation on alcove paths.** Let `q : Kˣ` and `Q = q ^ 2`, and suppose that
+`[d]_Q ≠ 0` for `0 < d < l` and `[l]_Q = 0`, that is, `Q` is a primitive `l`-th root of unity, or
+`Q = 1` and `K` has characteristic `l`. For `k ≤ l` and `3 ≤ l`, the seminormal formulas of
+`TauCeti.TypeAHeckeAlgebra.seminormalRep` define a representation of `H_n(q)`, `n = μ.card`, on the
+functions on the standard tableaux of shape `μ` whose path stays in the `(k, l)` Young alcove
+(`TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep_T_apply`). -/
+noncomputable def alcoveSeminormalRep (q : Kˣ) (μ : YoungDiagram) (hkl : k ≤ l) (hl : 3 ≤ l)
+    (hQ : ∀ d : ℕ, 0 < d → d < l → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (hQl : additiveContent ((q : K) ^ 2) l = 0) :
+    TypeAHeckeAlgebra K q μ.card →ₐ[K]
+      Module.End K ({T : StandardYoungTableau μ // T.IsHeckeAdmissible k l} → K) :=
+  seminormalRepOn q (Function.Embedding.subtype _)
+    (fun x _ _ hab hba => additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible
+      (pow_ne_zero 2 q.ne_zero) hQ hkl hl x.property hab hba)
+    (fun x i hi h hs => seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible hQ hQl
+      hkl x.property i hi h fun hT => hs ⟨⟨_, hT⟩, rfl⟩)
+
+variable {q : Kˣ} {hkl : k ≤ l} {hl : 3 ≤ l}
+  {hQ : ∀ d : ℕ, 0 < d → d < l → additiveContent ((q : K) ^ 2) d ≠ 0}
+  {hQl : additiveContent ((q : K) ^ 2) l = 0}
+
+open Classical in
+/-- **The action of a generator on alcove paths.** With `Q = q ^ 2` and `d` the axial distance of
+the labels `i` and `i + 1` in the admissible tableau `U`, the value of `T_i ψ` at `U` combines the
+value of `ψ` at `U` and, when `|d| ≠ 1` and exchanging `i` and `i + 1` keeps the path in the
+alcove, the value at the exchanged tableau, by the coefficients of the seminormal form. -/
+theorem alcoveSeminormalRep_T_apply (i : Fin (μ.card - 1))
+    (ψ : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l} → K)
+    (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
+    alcoveSeminormalRep q μ hkl hl hQ hQl (T q i) ψ U = (↑q⁻¹ : K) *
+      (seminormalDiag ((q : K) ^ 2) (axialDistance U.val.toTableau i (by omega)) * ψ U +
+        if h : |axialDistance U.val.toTableau i (by omega)| = 1 then 0
+        else if hs : (U.val.swap i (by omega) h).IsHeckeAdmissible k l then
+          seminormalOffDiag ((q : K) ^ 2) (axialDistance U.val.toTableau i (by omega)) *
+            ψ ⟨U.val.swap i (by omega) h, hs⟩
+        else 0) := by
+  refine (seminormalRepOn_T_apply (e := Function.Embedding.subtype _) i ψ U).trans ?_
+  congr 2
+  by_cases h : |axialDistance U.val.toTableau i (by omega)| = 1
+  · simp only [Function.Embedding.coe_subtype, h, ↓reduceDIte]
+  simp only [Function.Embedding.coe_subtype, h, ↓reduceDIte]
+  by_cases hs : (U.val.swap i (by omega) h).IsHeckeAdmissible k l
+  · simp only [hs, ↓reduceDIte]
+    exact congrArg _
+      (Function.ExtendByZero.linearMap_apply_of_injective K Subtype.val_injective ψ ⟨_, hs⟩)
+  · simp only [hs, ↓reduceDIte]
+    rw [Function.ExtendByZero.linearMap_apply_of_notMem_range K ψ, mul_zero]
+    rintro ⟨V, hV⟩
+    exact hs (hV ▸ V.property)
+
+/-- **The additive Jucys–Murphy eigenvalues on alcove paths.** The additive Jucys–Murphy element
+`L_i` multiplies the value of a function at the admissible tableau `U` by `[content i]_Q`, with
+`content i` the content of the label `i` in `U`. -/
+theorem alcoveSeminormalRep_additiveJucysMurphy_apply (i : Fin μ.card)
+    (ψ : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l} → K)
+    (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
+    alcoveSeminormalRep q μ hkl hl hQ hQl (additiveJucysMurphy q i) ψ U =
+      additiveContent ((q : K) ^ 2) (labelContent U.val.toTableau i) * ψ U :=
+  seminormalRepOn_additiveJucysMurphy_apply i ψ U
+
+/-- **The Jucys–Murphy eigenvalues on alcove paths.** The normalized Jucys–Murphy element `J_i`
+multiplies the value of a function at the admissible tableau `U` by `Q ^ content i`, with
+`content i` the content of the label `i` in `U`. -/
+theorem alcoveSeminormalRep_jucysMurphy_apply (i : Fin μ.card)
+    (ψ : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l} → K)
+    (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
+    alcoveSeminormalRep q μ hkl hl hQ hQl (jucysMurphy q i) ψ U =
+      ((q : K) ^ 2) ^ labelContent U.val.toTableau i * ψ U :=
+  seminormalRepOn_jucysMurphy_apply i ψ U
+
+end TauCeti.TypeAHeckeAlgebra

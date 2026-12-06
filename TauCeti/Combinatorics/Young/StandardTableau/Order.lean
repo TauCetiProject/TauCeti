@@ -242,6 +242,24 @@ theorem isAddable_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
     exact mem_initialDiagram.mpr
       ⟨_, hlt, Prod.ext (rowIndex_apply _ _) (colIndex_apply _ _)⟩
 
+/-- Adding the cell carrying a label to its initial diagram gives the initial diagram of the
+next label. -/
+theorem addCell_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
+    (hi : i.val + 1 < μ.card) :
+    YoungDiagram.addCell (T.initialDiagram i) (rowIndex T.toTableau i, colIndex T.toTableau i) =
+      T.initialDiagram ⟨i.val + 1, hi⟩ := by
+  ext c
+  rw [YoungDiagram.mem_cells, YoungDiagram.mem_cells,
+    (T.isAddable_initialDiagram i).mem_addCell_iff, mem_initialDiagram, mem_initialDiagram]
+  constructor
+  · rintro (⟨j, hj, rfl⟩ | rfl)
+    · exact ⟨j, Fin.lt_def.mpr (by have := Fin.lt_def.mp hj; simp only at this ⊢; omega), rfl⟩
+    · exact ⟨i, Fin.lt_def.mpr (by simp), rfl⟩
+  · rintro ⟨j, hj, rfl⟩
+    rcases lt_or_eq_of_le (Nat.le_of_lt_succ (Fin.lt_def.mp hj)) with h | h
+    · exact Or.inl ⟨j, Fin.lt_def.mpr h, rfl⟩
+    · exact Or.inr (by rw [Fin.ext h])
+
 /-- Adding the cell carrying the largest label to its initial diagram recovers the whole
 shape. -/
 theorem addCell_initialDiagram_eq_of_last (T : StandardYoungTableau μ) (i : Fin μ.card)

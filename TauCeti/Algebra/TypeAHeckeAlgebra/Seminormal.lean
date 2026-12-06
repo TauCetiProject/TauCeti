@@ -48,7 +48,11 @@ modules is not treated.
 
 * `TauCeti.TypeAHeckeAlgebra.seminormalDiag`, `TauCeti.TypeAHeckeAlgebra.seminormalOffDiag`: the
   coefficients of the seminormal form as functions of the axial distance.
-* `TauCeti.TypeAHeckeAlgebra.seminormalRep`: the seminormal representation.
+* `TauCeti.TypeAHeckeAlgebra.seminormalRepOn`: the seminormal representation on the functions on
+  a family of standard tableaux, when the coefficients met along the family are defined and the
+  generators do not move the family's basis vectors out of it.
+* `TauCeti.TypeAHeckeAlgebra.seminormalRep`: the seminormal representation, on all standard
+  tableaux.
 
 ## Main results
 
@@ -69,13 +73,15 @@ modules is not treated.
 ## Implementation notes
 
 The operators are first defined, in the pull form `(g_i φ) t = A(d) φ t + E(d) φ (s_i t)`, on the
-functions on *all* tableaux of shape `μ`, where exchanging two labels is always defined. Extension
-by zero from the standard tableaux intertwines them with the operators on standard tableaux,
-because the off-diagonal coefficient vanishes when `|d| = 1`, which is exactly when exchanging the
-labels of a standard tableau does not give a standard tableau. The relations are then checked at
-each standard tableau, where the contents of nearby labels are distinct: the braid relation
-reduces to identities among the coefficients at the three contents of the labels `i`, `i + 1`,
-`i + 2`, which follow from the cocycle identity `[a + b]_Q = [a]_Q + Q ^ a [b]_Q`.
+functions on *all* tableaux of shape `μ`, where exchanging two labels is always defined. On a
+family of standard tableaux they are cut down by extending by zero, applying them, and restricting.
+Restriction to the family intertwines the two as soon as `E(d) = 0` at every tableau of the family
+whose exchange leaves the family; for the family of all standard tableaux this holds because the
+off-diagonal coefficient vanishes when `|d| = 1`, which is exactly when exchanging the labels of a
+standard tableau does not give a standard tableau. The relations are then checked at each tableau
+of the family, where the contents of nearby labels are distinct: the braid relation reduces to
+identities among the coefficients at the three contents of the labels `i`, `i + 1`, `i + 2`, which
+follow from the cocycle identity `[a + b]_Q = [a]_Q + Q ^ a [b]_Q`.
 
 ## References
 
@@ -304,45 +310,6 @@ private theorem seminormalAux_apply (Q : K) (k : ℕ) (hk : k + 1 < μ.card)
       seminormalOffDiag Q (axialDistance t k hk) * φ (relabel (labelSwap k hk) t) := by
   simp [seminormalAux]
 
-variable (K) in
-/-- Extension by zero from the standard tableaux to all tableaux. -/
-private noncomputable abbrev extendSYT : (StandardYoungTableau μ → K) →ₗ[K] YoungTableau μ → K :=
-  Function.ExtendByZero.linearMap K K StandardYoungTableau.toTableau
-
-/-- The seminormal operator of `g = q T_k` on functions on the standard tableaux. -/
-private noncomputable def seminormalGen (Q : K) (k : ℕ) (hk : k + 1 < μ.card) :
-    Module.End K (StandardYoungTableau μ → K) :=
-  LinearMap.funLeft K K StandardYoungTableau.toTableau ∘ₗ seminormalAux Q k hk ∘ₗ extendSYT K
-
-private theorem seminormalGen_apply (Q : K) (k : ℕ) (hk : k + 1 < μ.card)
-    (ψ : StandardYoungTableau μ → K) (T : StandardYoungTableau μ) :
-    seminormalGen Q k hk ψ T = seminormalAux Q k hk (extendSYT K ψ) T.toTableau := by
-  rw [seminormalGen, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.funLeft_apply]
-
-/-- Extension by zero intertwines the seminormal operators on standard tableaux and on all
-tableaux. At a nonstandard tableau `u` whose exchange is the standard tableau `T`, the labels
-`k` and `k + 1` lie next to each other in `T`, so the off-diagonal coefficient vanishes. -/
-private theorem extendSYT_seminormalGen (Q : K) (k : ℕ) (hk : k + 1 < μ.card)
-    (ψ : StandardYoungTableau μ → K) :
-    extendSYT K (seminormalGen Q k hk ψ) = seminormalAux Q k hk (extendSYT K ψ) := by
-  funext u
-  by_cases hu : ∃ T : StandardYoungTableau μ, T.toTableau = u
-  · obtain ⟨T, rfl⟩ := hu
-    rw [linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective,
-      seminormalGen_apply]
-  rw [linearMap_apply_of_notMem_range K _ hu, seminormalAux_apply,
-    linearMap_apply_of_notMem_range K _ hu, mul_zero, zero_add]
-  by_cases hsu : ∃ T : StandardYoungTableau μ, T.toTableau = relabel (labelSwap k hk) u
-  · obtain ⟨T, hT⟩ := hsu
-    have hu' : u = relabel (labelSwap k hk) T.toTableau := by
-      rw [hT, relabel_relabel, Equiv.swap_mul_self, relabel_one]
-    have habs : |axialDistance T.toTableau k hk| = 1 := by
-      by_contra h
-      exact hu ⟨T.swap k hk h, (T.toTableau_swap k hk h).trans hu'.symm⟩
-    rw [hu', axialDistance_relabel_swap, seminormalOffDiag_of_abs_le_one (by rw [abs_neg, habs]),
-      zero_mul]
-  · rw [linearMap_apply_of_notMem_range K _ hsu, mul_zero]
-
 variable {Q : K}
 
 /-- The quadratic relation `g² = (Q - 1) g + Q` at a tableau of nonzero axial distance. -/
@@ -527,36 +494,241 @@ theorem additiveContent_ne_zero_of_card_le {ν : YoungDiagram} (hνμ : ν.card 
     ∀ d : ℕ, 0 < d → d < ν.card → additiveContent Q d ≠ 0 :=
   fun d hd hdν => hμ d hd (hdν.trans_le hνμ)
 
-private theorem seminormalGen_sq (hQ : Q ≠ 0)
-    (hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent Q d ≠ 0) (k : ℕ) (hk : k + 1 < μ.card)
-    (ψ : StandardYoungTableau μ → K) :
-    seminormalGen Q k hk (seminormalGen Q k hk ψ) = (Q - 1) • seminormalGen Q k hk ψ + Q • ψ := by
-  funext T
-  rw [seminormalGen_apply, extendSYT_seminormalGen,
-    seminormalAux_sq_apply hQ k hk _ (additiveContent_axialDistance_ne_zero hQ hμ T k hk)]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, seminormalGen_apply,
-    linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective]
+/-! ### Seminormal representations on families of standard tableaux -/
 
-private theorem seminormalGen_braid (hQ : Q ≠ 0)
-    (hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent Q d ≠ 0) {k : ℕ}
-    (hk : k + 1 + 1 < μ.card) (ψ : StandardYoungTableau μ → K) :
-    seminormalGen Q k (by omega) (seminormalGen Q (k + 1) hk (seminormalGen Q k (by omega) ψ)) =
-      seminormalGen Q (k + 1) hk (seminormalGen Q k (by omega) (seminormalGen Q (k + 1) hk ψ)) := by
-  funext T
-  rw [seminormalGen_apply, extendSYT_seminormalGen, extendSYT_seminormalGen, seminormalGen_apply,
-    extendSYT_seminormalGen, extendSYT_seminormalGen]
+section Family
+
+variable {ι : Type*} (e : ι ↪ StandardYoungTableau μ)
+
+variable (K) in
+/-- Restriction of functions on all tableaux to the family `e`. -/
+private noncomputable abbrev restrictFamily : (YoungTableau μ → K) →ₗ[K] ι → K :=
+  LinearMap.funLeft K K fun x => (e x).toTableau
+
+variable (K) in
+/-- Extension by zero from the family `e` to all tableaux. -/
+private noncomputable abbrev extendFamily : (ι → K) →ₗ[K] YoungTableau μ → K :=
+  Function.ExtendByZero.linearMap K K fun x => (e x).toTableau
+
+private theorem injective_toTableau_family : Function.Injective fun x => (e x).toTableau :=
+  StandardYoungTableau.toTableau_injective.comp e.injective
+
+private theorem extendFamily_apply (ψ : ι → K) (x : ι) :
+    extendFamily K e ψ (e x).toTableau = ψ x :=
+  linearMap_apply_of_injective K (injective_toTableau_family e) ψ x
+
+/-- The seminormal operator of `g = q T_k` on functions on the family `e`: extend by zero, apply
+the operator on all tableaux, and restrict. -/
+private noncomputable def seminormalGenOn (Q : K) (k : ℕ) (hk : k + 1 < μ.card) :
+    Module.End K (ι → K) :=
+  restrictFamily K e ∘ₗ seminormalAux Q k hk ∘ₗ extendFamily K e
+
+private theorem seminormalGenOn_apply (Q : K) (k : ℕ) (hk : k + 1 < μ.card) (ψ : ι → K) :
+    seminormalGenOn e Q k hk ψ = restrictFamily K e (seminormalAux Q k hk (extendFamily K e ψ)) :=
+  (rfl)
+
+/-- Restriction to a family intertwines the seminormal operators as soon as the off-diagonal
+coefficient vanishes whenever exchanging the labels `k` and `k + 1` leaves the family. -/
+private theorem seminormalGenOn_restrictFamily {Q : K}
+    (hclosed : ∀ (x : ι) (k : ℕ) (hk : k + 1 < μ.card)
+      (h : |axialDistance (e x).toTableau k hk| ≠ 1), (e x).swap k hk h ∉ Set.range e →
+        seminormalOffDiag Q (axialDistance (e x).toTableau k hk) = 0)
+    (k : ℕ) (hk : k + 1 < μ.card) (φ : YoungTableau μ → K) :
+    seminormalGenOn e Q k hk (restrictFamily K e φ) =
+      restrictFamily K e (seminormalAux Q k hk φ) := by
+  funext x
+  simp only [seminormalGenOn_apply, LinearMap.funLeft_apply, seminormalAux_apply,
+    extendFamily_apply]
+  congr 1
+  by_cases h : |axialDistance (e x).toTableau k hk| = 1
+  · rw [seminormalOffDiag_of_abs_le_one h.le, zero_mul, zero_mul]
+  by_cases hs : (e x).swap k hk h ∈ Set.range e
+  · obtain ⟨y, hy⟩ := hs
+    rw [← StandardYoungTableau.toTableau_swap (e x) k hk h, ← hy, extendFamily_apply,
+      LinearMap.funLeft_apply]
+  · rw [hclosed x k hk h hs, zero_mul, zero_mul]
+
+variable {Q : K}
+  (hwin : ∀ (x : ι) (a b : Fin μ.card), a < b → (b : ℕ) ≤ a + 2 →
+    additiveContent Q (labelContent (e x).toTableau b - labelContent (e x).toTableau a) ≠ 0)
+  (hclosed : ∀ (x : ι) (k : ℕ) (hk : k + 1 < μ.card)
+    (h : |axialDistance (e x).toTableau k hk| ≠ 1), (e x).swap k hk h ∉ Set.range e →
+      seminormalOffDiag Q (axialDistance (e x).toTableau k hk) = 0)
+include hwin hclosed
+
+private theorem seminormalGenOn_sq (hQ : Q ≠ 0) (k : ℕ) (hk : k + 1 < μ.card) (ψ : ι → K) :
+    seminormalGenOn e Q k hk (seminormalGenOn e Q k hk ψ) =
+      (Q - 1) • seminormalGenOn e Q k hk ψ + Q • ψ := by
+  conv_lhs => rw [seminormalGenOn_apply e Q k hk ψ, seminormalGenOn_restrictFamily e hclosed]
+  funext x
+  have hd := hwin x ⟨k, by omega⟩ ⟨k + 1, hk⟩ (Fin.mk_lt_mk.mpr (Nat.lt_add_one k)) (by simp)
+  rw [← axialDistance_def] at hd
+  simp only [LinearMap.funLeft_apply, seminormalAux_sq_apply hQ k hk _ hd, Pi.add_apply,
+    Pi.smul_apply, smul_eq_mul, seminormalGenOn_apply, extendFamily_apply]
+
+private theorem seminormalGenOn_braid (hQ : Q ≠ 0) {k : ℕ} (hk : k + 1 + 1 < μ.card)
+    (ψ : ι → K) :
+    seminormalGenOn e Q k (by omega) (seminormalGenOn e Q (k + 1) hk
+        (seminormalGenOn e Q k (by omega) ψ)) =
+      seminormalGenOn e Q (k + 1) hk (seminormalGenOn e Q k (by omega)
+        (seminormalGenOn e Q (k + 1) hk ψ)) := by
+  rw [seminormalGenOn_apply e Q k _ ψ, seminormalGenOn_restrictFamily e hclosed,
+    seminormalGenOn_restrictFamily e hclosed, seminormalGenOn_apply e Q (k + 1) _ ψ,
+    seminormalGenOn_restrictFamily e hclosed, seminormalGenOn_restrictFamily e hclosed]
+  funext x
+  simp only [LinearMap.funLeft_apply]
   exact seminormalAux_braid_apply hQ hk _
-    (additiveContent_labelContent_sub_ne_zero hQ hμ T (Fin.mk_lt_mk.mpr (by omega)) (by simp))
-    (additiveContent_labelContent_sub_ne_zero hQ hμ T (Fin.mk_lt_mk.mpr (by omega)) (by simp))
-    (additiveContent_labelContent_sub_ne_zero hQ hμ T (Fin.mk_lt_mk.mpr (by omega)) (by simp))
+    (hwin x _ _ (Fin.mk_lt_mk.mpr (by omega)) (by simp))
+    (hwin x _ _ (Fin.mk_lt_mk.mpr (by omega)) (by simp))
+    (hwin x _ _ (Fin.mk_lt_mk.mpr (by omega)) (by simp))
 
-private theorem seminormalGen_comm (Q : K) {k l : ℕ} (hk : k + 1 < μ.card) (hl : l + 1 < μ.card)
-    (hkl : k + 2 ≤ l) (ψ : StandardYoungTableau μ → K) :
-    seminormalGen Q k hk (seminormalGen Q l hl ψ) =
-      seminormalGen Q l hl (seminormalGen Q k hk ψ) := by
-  funext T
-  rw [seminormalGen_apply, extendSYT_seminormalGen, seminormalGen_apply, extendSYT_seminormalGen]
+omit hwin in
+private theorem seminormalGenOn_comm {k l : ℕ} (hk : k + 1 < μ.card)
+    (hl : l + 1 < μ.card) (hkl : k + 2 ≤ l) (ψ : ι → K) :
+    seminormalGenOn e Q k hk (seminormalGenOn e Q l hl ψ) =
+      seminormalGenOn e Q l hl (seminormalGenOn e Q k hk ψ) := by
+  rw [seminormalGenOn_apply e Q l hl ψ, seminormalGenOn_restrictFamily e hclosed,
+    seminormalGenOn_apply e Q k hk ψ, seminormalGenOn_restrictFamily e hclosed]
+  funext x
+  simp only [LinearMap.funLeft_apply]
   exact seminormalAux_comm_apply Q hk hl hkl _ _
+
+end Family
+
+/-- **The seminormal representation on a family of standard tableaux.** Let `e` embed a type `ι`
+in the standard Young tableaux of shape `μ`, and let `Q = q ^ 2`. Suppose that along the family
+the additive contents of the content differences of labels at most two apart are nonzero
+(`hwin`), and that the off-diagonal coefficient of the seminormal form vanishes whenever
+exchanging the labels `k` and `k + 1` of a tableau of the family leaves the family (`hclosed`).
+Then the seminormal formulas define a representation of `H_n(q)`, `n = μ.card`, on the
+functions on `ι` (`TauCeti.TypeAHeckeAlgebra.seminormalRepOn_T_apply`).
+
+For the whole set of standard tableaux this is `TauCeti.TypeAHeckeAlgebra.seminormalRep`. At a
+root of unity, where the seminormal form of a whole shape is not defined, it applies to the
+standard tableaux whose path stays in a Young alcove. The relations are checked one tableau of the
+family at a time; `hclosed` makes restriction to the family compatible with the operators on all
+tableaux. -/
+noncomputable def seminormalRepOn (q : Kˣ) {ι : Type*} (e : ι ↪ StandardYoungTableau μ)
+    (hwin : ∀ (x : ι) (a b : Fin μ.card), a < b → (b : ℕ) ≤ a + 2 →
+      additiveContent ((q : K) ^ 2)
+        (labelContent (e x).toTableau b - labelContent (e x).toTableau a) ≠ 0)
+    (hclosed : ∀ (x : ι) (k : ℕ) (hk : k + 1 < μ.card)
+      (h : |axialDistance (e x).toTableau k hk| ≠ 1), (e x).swap k hk h ∉ Set.range e →
+        seminormalOffDiag ((q : K) ^ 2) (axialDistance (e x).toTableau k hk) = 0) :
+    TypeAHeckeAlgebra K q μ.card →ₐ[K] Module.End K (ι → K) :=
+  lift (fun i => (↑q⁻¹ : K) • seminormalGenOn e ((q : K) ^ 2) i (by omega))
+    (fun i => by
+      have hq := q.ne_zero
+      refine LinearMap.ext fun ψ => ?_
+      simp only [mul_apply_eq_comp, LinearMap.smul_apply, LinearMap.add_apply,
+        one_apply_eq_self, map_smul, seminormalGenOn_sq e hwin hclosed (pow_ne_zero 2 hq),
+        smul_add, smul_smul, Units.val_inv_eq_inv_val]
+      field_simp
+      module)
+    (fun {i j} h => by
+      obtain ⟨j, hj⟩ := j
+      simp only at h
+      subst h
+      refine LinearMap.ext fun ψ => ?_
+      simp only [mul_apply_eq_comp, LinearMap.smul_apply, map_smul]
+      rw [seminormalGenOn_braid e hwin hclosed (pow_ne_zero 2 q.ne_zero) (k := i) (by omega)])
+    (fun {i j} h => by
+      refine LinearMap.ext fun ψ => ?_
+      simp only [mul_apply_eq_comp, LinearMap.smul_apply, map_smul]
+      rw [seminormalGenOn_comm e hclosed _ _ h])
+
+section Family
+
+variable {q : Kˣ} {ι : Type*} {e : ι ↪ StandardYoungTableau μ}
+  {hwin : ∀ (x : ι) (a b : Fin μ.card), a < b → (b : ℕ) ≤ a + 2 →
+    additiveContent ((q : K) ^ 2)
+      (labelContent (e x).toTableau b - labelContent (e x).toTableau a) ≠ 0}
+  {hclosed : ∀ (x : ι) (k : ℕ) (hk : k + 1 < μ.card)
+    (h : |axialDistance (e x).toTableau k hk| ≠ 1), (e x).swap k hk h ∉ Set.range e →
+      seminormalOffDiag ((q : K) ^ 2) (axialDistance (e x).toTableau k hk) = 0}
+
+private theorem seminormalRepOn_T (i : Fin (μ.card - 1)) :
+    seminormalRepOn q e hwin hclosed (T q i) =
+      (↑q⁻¹ : K) • seminormalGenOn e ((q : K) ^ 2) i (by omega) :=
+  lift_T _ _ _ _ i
+
+/-- **The seminormal action of a generator on a family.** With `Q = q ^ 2` and `d` the axial
+distance of the labels `i` and `i + 1` in the tableau `e x`, the value of `T_i ψ` at `x` combines
+the value of `ψ` at `x` and, when `|d| ≠ 1`, the value at the tableau with `i` and `i + 1`
+exchanged, read as `0` when that tableau is not in the family. -/
+theorem seminormalRepOn_T_apply (i : Fin (μ.card - 1)) (ψ : ι → K) (x : ι) :
+    seminormalRepOn q e hwin hclosed (T q i) ψ x = (↑q⁻¹ : K) *
+      (seminormalDiag ((q : K) ^ 2) (axialDistance (e x).toTableau i (by omega)) * ψ x +
+        if h : |axialDistance (e x).toTableau i (by omega)| = 1 then 0
+        else seminormalOffDiag ((q : K) ^ 2) (axialDistance (e x).toTableau i (by omega)) *
+          Function.ExtendByZero.linearMap K K e ψ ((e x).swap i (by omega) h)) := by
+  rw [seminormalRepOn_T, LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul, seminormalGenOn_apply,
+    LinearMap.funLeft_apply, seminormalAux_apply, extendFamily_apply]
+  split_ifs with h
+  · rw [seminormalOffDiag_of_abs_le_one h.le, zero_mul]
+  rw [← StandardYoungTableau.toTableau_swap _ i (by omega) h]
+  by_cases hs : (e x).swap i (by omega) h ∈ Set.range e
+  · obtain ⟨y, hy⟩ := hs
+    rw [← hy, extendFamily_apply, linearMap_apply_of_injective K e.injective]
+  · rw [linearMap_apply_of_notMem_range K _ hs, linearMap_apply_of_notMem_range K _ fun ⟨y, hy⟩ =>
+      hs ⟨y, StandardYoungTableau.toTableau_injective hy⟩]
+
+/-- The additive Jucys–Murphy elements act on restrictions of functions on all tableaux by the
+content multiplications; the induction behind `seminormalRepOn_additiveJucysMurphy_apply`. -/
+private theorem seminormalRepOn_additiveJucysMurphy_restrictFamily (k : ℕ) (hk : k < μ.card)
+    (φ : YoungTableau μ → K) :
+    seminormalRepOn q e hwin hclosed (additiveJucysMurphy q ⟨k, hk⟩) (restrictFamily K e φ) =
+      restrictFamily K e (contentMul ((q : K) ^ 2) ⟨k, hk⟩ φ) := by
+  have hq := q.ne_zero
+  have hQ : (q : K) ^ 2 ≠ 0 := pow_ne_zero 2 hq
+  induction k generalizing φ with
+  | zero =>
+    have : NeZero μ.card := ⟨by omega⟩
+    have h0 : (⟨0, hk⟩ : Fin μ.card) = 0 := Fin.ext (Fin.val_zero _).symm
+    rw [h0, additiveJucysMurphy_zero, map_zero, LinearMap.zero_apply]
+    funext x
+    rw [LinearMap.funLeft_apply, contentMul_apply, (e x).labelContent_zero, additiveContent_zero,
+      zero_mul, Pi.zero_apply]
+  | succ k ih =>
+    funext x
+    have hd := hwin x ⟨k, by omega⟩ ⟨k + 1, hk⟩ (Fin.mk_lt_mk.mpr (Nat.lt_add_one k)) (by simp)
+    rw [← axialDistance_def] at hd
+    have key := seminormalAux_contentMul_seminormalAux_apply hQ k hk φ hd
+    rw [additiveJucysMurphy_succ k hk, map_add, map_mul, map_mul, map_smul, LinearMap.add_apply,
+      mul_apply_eq_comp, mul_apply_eq_comp, seminormalRepOn_T]
+    simp only [LinearMap.smul_apply, map_smul, seminormalGenOn_restrictFamily e hclosed, ih,
+      Pi.add_apply, Pi.smul_apply, smul_eq_mul, LinearMap.funLeft_apply]
+    rw [contentMul_apply, Units.val_inv_eq_inv_val]
+    field_simp
+    linear_combination key
+
+/-- **The additive Jucys–Murphy eigenvalues on a family.** The additive Jucys–Murphy element `L_i`
+acts on a function on the family by multiplying its value at `x` by the additive content
+`[content i]_Q`, with `Q = q ^ 2` and `content i = column - row` of the cell carrying the label
+`i` in the tableau `e x`. -/
+theorem seminormalRepOn_additiveJucysMurphy_apply (i : Fin μ.card) (ψ : ι → K) (x : ι) :
+    seminormalRepOn q e hwin hclosed (additiveJucysMurphy q i) ψ x =
+      additiveContent ((q : K) ^ 2) (labelContent (e x).toTableau i) * ψ x := by
+  obtain ⟨k, hk⟩ := i
+  have h := congrFun (seminormalRepOn_additiveJucysMurphy_restrictFamily (hwin := hwin)
+    (hclosed := hclosed) k hk (extendFamily K e ψ)) x
+  have hψ : restrictFamily K e (extendFamily K e ψ) = ψ :=
+    funLeft_linearMap K (injective_toTableau_family e) ψ
+  rwa [hψ, LinearMap.funLeft_apply, contentMul_apply, extendFamily_apply] at h
+
+/-- **The Jucys–Murphy eigenvalues on a family.** The normalized Jucys–Murphy element
+`J_i = 1 + (Q - 1) L_i` acts on a function on the family by multiplying its value at `x` by
+`Q ^ content i`, with `Q = q ^ 2` and `content i` the content of the label `i` in `e x`. -/
+theorem seminormalRepOn_jucysMurphy_apply (i : Fin μ.card) (ψ : ι → K) (x : ι) :
+    seminormalRepOn q e hwin hclosed (jucysMurphy q i) ψ x =
+      ((q : K) ^ 2) ^ labelContent (e x).toTableau i * ψ x := by
+  have h := sub_one_mul_additiveContent (pow_ne_zero 2 q.ne_zero) (labelContent (e x).toTableau i)
+  rw [jucysMurphy_eq_one_add_smul_additiveJucysMurphy, map_add, map_one, map_smul,
+    LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self, Pi.add_apply, Pi.smul_apply,
+    seminormalRepOn_additiveJucysMurphy_apply, smul_eq_mul]
+  linear_combination ψ x * h
+
+end Family
 
 /-- **Hoefsmit's seminormal representation** of the Hecke algebra `H_n(q)`, `n = μ.card`, on the
 functions on the standard Young tableaux of shape `μ`. Let `Q = q ^ 2`, `g_i = q T_i`, and let
@@ -570,36 +742,17 @@ hypothesis that the additive contents `[d]_Q` with `0 < d < n` are nonzero makes
 well defined. At `Q = 1` it says
 that the characteristic of `K` is zero or at least `n`; for `Q ≠ 1` it says that `Q` is not a
 root of unity of order less than `n`. It follows from the split-semisimplicity criterion
-`∏_(d=1)^n [d]_Q ≠ 0`. -/
+`∏_(d=1)^n [d]_Q ≠ 0`. It is `TauCeti.TypeAHeckeAlgebra.seminormalRepOn` for the family of all
+standard tableaux. -/
 noncomputable def seminormalRep (q : Kˣ) (μ : YoungDiagram)
     (hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent ((q : K) ^ 2) d ≠ 0) :
     TypeAHeckeAlgebra K q μ.card →ₐ[K] Module.End K (StandardYoungTableau μ → K) :=
-  lift (fun i => (↑q⁻¹ : K) • seminormalGen ((q : K) ^ 2) i (by omega))
-    (fun i => by
-      have hq := q.ne_zero
-      refine LinearMap.ext fun ψ => ?_
-      simp only [mul_apply_eq_comp, LinearMap.smul_apply, LinearMap.add_apply,
-        one_apply_eq_self, map_smul, seminormalGen_sq (pow_ne_zero 2 hq) hμ, smul_add,
-        smul_smul, Units.val_inv_eq_inv_val]
-      field_simp
-      module)
-    (fun {i j} h => by
-      obtain ⟨j, hj⟩ := j
-      simp only at h
-      subst h
-      refine LinearMap.ext fun ψ => ?_
-      simp only [mul_apply_eq_comp, LinearMap.smul_apply, map_smul]
-      rw [seminormalGen_braid (pow_ne_zero 2 q.ne_zero) hμ (k := i) (by omega)])
-    (fun {i j} h => by
-      refine LinearMap.ext fun ψ => ?_
-      simp only [mul_apply_eq_comp, LinearMap.smul_apply, map_smul]
-      rw [seminormalGen_comm _ _ _ h])
+  seminormalRepOn q (Function.Embedding.refl _)
+    (fun x _ _ hab hba => additiveContent_labelContent_sub_ne_zero (pow_ne_zero 2 q.ne_zero) hμ x
+      hab hba)
+    (fun _ _ _ _ hs => (hs ⟨_, rfl⟩).elim)
 
 variable {q : Kˣ} {hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent ((q : K) ^ 2) d ≠ 0}
-
-private theorem seminormalRep_T (i : Fin (μ.card - 1)) :
-    seminormalRep q μ hμ (T q i) = (↑q⁻¹ : K) • seminormalGen ((q : K) ^ 2) i (by omega) :=
-  lift_T _ _ _ _ i
 
 /-- **The seminormal action of a generator.** With `Q = q ^ 2` and `d` the axial distance of the
 labels `i` and `i + 1` in the standard tableau `U`, the value of `T_i ψ` at `U` combines the
@@ -612,12 +765,13 @@ theorem seminormalRep_T_apply (i : Fin (μ.card - 1)) (ψ : StandardYoungTableau
         if h : |axialDistance U.toTableau i (by omega)| = 1 then 0
         else seminormalOffDiag ((q : K) ^ 2) (axialDistance U.toTableau i (by omega)) *
           ψ (U.swap i (by omega) h)) := by
-  rw [seminormalRep_T, LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul, seminormalGen_apply,
-    seminormalAux_apply, linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective]
-  split_ifs with h
-  · rw [seminormalOffDiag_of_abs_le_one h.le, zero_mul]
-  · rw [← StandardYoungTableau.toTableau_swap U i (by omega) h,
-      linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective]
+  refine (seminormalRepOn_T_apply (e := Function.Embedding.refl _) i ψ U).trans ?_
+  simp only [Function.Embedding.coe_refl, id_eq]
+  congr 2
+  by_cases h : |axialDistance U.toTableau i (by omega)| = 1
+  · simp only [h, ↓reduceDIte]
+  simp only [h, ↓reduceDIte]
+  exact congrArg _ (linearMap_apply_of_injective K Function.injective_id ψ (U.swap i _ h))
 
 /-- **The seminormal form on a basis vector**, when the labels `i` and `i + 1` of `U` do not lie
 next to each other in a row or a column: `T_i` sends the vector of `U` to a combination of the
@@ -698,41 +852,6 @@ theorem seminormalRep_T_single_of_mem_levelParabolicSet_colIndex (U : StandardYo
   rw [seminormalRep_T_single_of_abs_eq_one _ _ (by rw [h, abs_neg, abs_one]), h,
     seminormalDiag_neg_one (pow_ne_zero 2 q.ne_zero), mul_neg_one]
 
-/-- The additive Jucys–Murphy elements act on extensions by zero of tableau functions by the
-content multiplications; the induction behind `seminormalRep_additiveJucysMurphy_apply`. -/
-private theorem extendSYT_seminormalRep_additiveJucysMurphy (k : ℕ) (hk : k < μ.card)
-    (ψ : StandardYoungTableau μ → K) :
-    extendSYT K (seminormalRep q μ hμ (additiveJucysMurphy q ⟨k, hk⟩) ψ) =
-      contentMul ((q : K) ^ 2) ⟨k, hk⟩ (extendSYT K ψ) := by
-  have hq := q.ne_zero
-  have hQ : (q : K) ^ 2 ≠ 0 := pow_ne_zero 2 hq
-  induction k generalizing ψ with
-  | zero =>
-    have : NeZero μ.card := ⟨by omega⟩
-    have h0 : (⟨0, hk⟩ : Fin μ.card) = 0 := Fin.ext (Fin.val_zero _).symm
-    rw [h0, additiveJucysMurphy_zero, map_zero, LinearMap.zero_apply, map_zero]
-    funext u
-    by_cases hu : ∃ T : StandardYoungTableau μ, T.toTableau = u
-    · obtain ⟨T, rfl⟩ := hu
-      rw [contentMul_apply, T.labelContent_zero, additiveContent_zero, zero_mul, Pi.zero_apply]
-    · rw [contentMul_apply, linearMap_apply_of_notMem_range K _ hu, mul_zero, Pi.zero_apply]
-  | succ k ih =>
-    funext u
-    by_cases hu : ∃ T : StandardYoungTableau μ, T.toTableau = u
-    · obtain ⟨T, rfl⟩ := hu
-      have key := seminormalAux_contentMul_seminormalAux_apply hQ k hk (extendSYT K ψ)
-        (additiveContent_axialDistance_ne_zero hQ hμ T k hk)
-      rw [additiveJucysMurphy_succ k hk, map_add, map_mul, map_mul, map_smul, LinearMap.add_apply,
-        mul_apply_eq_comp, mul_apply_eq_comp,
-        linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective, seminormalRep_T]
-      simp only [LinearMap.smul_apply, map_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-        seminormalGen_apply, ih, extendSYT_seminormalGen]
-      rw [contentMul_apply, Units.val_inv_eq_inv_val]
-      field_simp
-      linear_combination key
-    · rw [contentMul_apply, linearMap_apply_of_notMem_range K _ hu,
-        linearMap_apply_of_notMem_range K _ hu, mul_zero]
-
 /-- **The additive Jucys–Murphy eigenvalues of the seminormal basis.** The additive Jucys–Murphy
 element `L_i` acts on a function on the standard tableaux by multiplying its value at `U` by the
 additive content `[content i]_Q`, with `Q = q ^ 2` and `content i = column - row` of the cell
@@ -742,10 +861,8 @@ theorem seminormalRep_additiveJucysMurphy_apply (i : Fin μ.card)
     (ψ : StandardYoungTableau μ → K) (U : StandardYoungTableau μ) :
     seminormalRep q μ hμ (additiveJucysMurphy q i) ψ U =
       additiveContent ((q : K) ^ 2) (labelContent U.toTableau i) * ψ U := by
-  obtain ⟨k, hk⟩ := i
-  have h := congrFun (extendSYT_seminormalRep_additiveJucysMurphy (hμ := hμ) k hk ψ) U.toTableau
-  rwa [linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective, contentMul_apply,
-    linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective] at h
+  refine (seminormalRepOn_additiveJucysMurphy_apply (e := Function.Embedding.refl _) i ψ U).trans ?_
+  simp only [Function.Embedding.coe_refl, id_eq]
 
 /-- The vector of a standard tableau `U` is an eigenvector of the additive Jucys–Murphy element
 `L_i`, of eigenvalue `[content i]_Q`. -/
