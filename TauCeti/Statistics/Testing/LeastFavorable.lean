@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.Probability.Kernel.Composition.Comp
+public import Mathlib.Probability.Kernel.Defs
 public import TauCeti.Statistics.Experiments.Tests
 import TauCeti.MeasureTheory.Integral.Bind
 
@@ -34,11 +34,10 @@ carried by `H₀` forces `H₀` to be nonempty.
 * `TauCeti.HasTestLevel.integral_comp_le`: a test of level `α` on `H₀` has level `α` under the
   mixture `P ∘ₘ Λ` of every probability prior `Λ` carried by `H₀`.
 * `TauCeti.most_powerful_of_mixture_null`: a most powerful level-`α` test for the mixture null
-  is at least as powerful against `Q` as every test of level `α` on `H₀`. If it also has level
-  `α` on `H₀`, it is most powerful for the composite null against `Q`.
+  is at least as powerful against `Q` as every test of level `α` on `H₀`.
 * `TauCeti.HasTestLevel.ae_testPower_eq`: a test of level `α` on `H₀` with size `α` under the
   mixture has power `α` for `Λ`-almost every parameter.
-* `TauCeti.ae_testPower_eq_of_most_powerful_mixture`: this concentration, together with the
+* `TauCeti.ae_testPower_eq_and_power_le_of_mixture_size`: this concentration, together with the
   comparison with the most powerful tests of the other priors carried by `H₀`.
 
 ## References
@@ -105,41 +104,30 @@ theorem HasTestLevel.ae_testPower_eq (hφ : HasTestLevel (fun θ ↦ P θ) H₀ 
   · simp
   have h := hφ.ae_mem_Icc hΛ
   simp only [testPower_def]
-  by_cases hint : Integrable φ (P ∘ₘ Λ) ∧ Integrable (fun θ ↦ ∫ x, φ x ∂P θ) Λ
-  · -- the nonnegative function `α - testPower` has integral `0`
-    rw [Measure.integral_bind P.aemeasurable hint.1] at hsize
-    have h0 : ∫ θ, (α - ∫ x, φ x ∂P θ) ∂Λ = 0 := by
-      rw [integral_sub (integrable_const α) hint.2, integral_const, probReal_univ, one_smul]
-      exact sub_eq_zero.2 hsize.symm
-    filter_upwards [(integral_eq_zero_iff_of_nonneg_ae (h.mono fun _ h ↦ sub_nonneg.2 h.2)
-      ((integrable_const α).sub hint.2)).1 h0] with θ hθ
-    exact (sub_eq_zero.1 hθ).symm
+  by_cases hint : Integrable φ (P ∘ₘ Λ)
+  · rw [Measure.integral_bind P.aemeasurable hint] at hsize
+    exact (integral_eq_iff_of_ae_le (Measure.integrable_integral_bind P.aemeasurable hint)
+      (integrable_const α) (h.mono fun _ h ↦ h.2)).1 (by simpa using hsize)
   · -- a junk integral `0` forces `α = 0`, and the power is squeezed between `0` and `α`
-    have hα : α = 0 := by
-      rw [← hsize]
-      by_cases h₁ : Integrable φ (P ∘ₘ Λ)
-      · rw [Measure.integral_bind P.aemeasurable h₁]
-        exact integral_undef fun h₂ ↦ hint ⟨h₁, h₂⟩
-      · exact integral_undef h₁
+    have hα : α = 0 := by rw [← hsize, integral_undef hint]
     filter_upwards [h] with θ hθ
     exact le_antisymm hθ.2 (hα ▸ hθ.1)
 
 /-- **Least favorable mixtures, concentration** (Pfanzagl, Prop. 4.4.2): if a test `φ` has level
 `α` on the null set `H₀` and size `α` under the mixture `P ∘ₘ Λ` of a prior `Λ` carried by `H₀`,
 then its power is `α` for `Λ`-almost every parameter, and for every probability prior `Λ'`
-carried by `H₀`, a most powerful level-`α` test `φ'` for `P ∘ₘ Λ'` against `Q` is at least as
-powerful against `Q` as `φ`. When `φ` is also most powerful for `P ∘ₘ Λ`, the second part says
-that `Λ` is least favorable. -/
-theorem ae_testPower_eq_of_most_powerful_mixture (P : Kernel Θ X) (H₀ : Set Θ) (Λ : Measure Θ)
+carried by `H₀`, any function `φ'` dominating all level-`α` tests for `P ∘ₘ Λ'` against `Q`
+is at least as powerful against `Q` as `φ`. When `φ` is also most powerful for `P ∘ₘ Λ`, the
+second part says that `Λ` is least favorable. -/
+theorem ae_testPower_eq_and_power_le_of_mixture_size (P : Kernel Θ X) (H₀ : Set Θ) (Λ : Measure Θ)
     [IsZeroOrProbabilityMeasure Λ] (hΛ : Λ H₀ᶜ = 0) (Q : Measure X) (α : ℝ) (φ : X → ℝ)
     (hφ : HasTestLevel (fun θ ↦ P θ) H₀ α φ) (hsize : ∫ x, φ x ∂(P ∘ₘ Λ) = α) :
     (∀ᵐ θ ∂Λ, testPower (fun θ ↦ P θ) φ θ = α) ∧
-      ∀ Λ' : ProbabilityMeasure Θ, (Λ' : Measure Θ) H₀ᶜ = 0 → ∀ φ', IsStatisticalTest φ' →
-        ∫ x, φ' x ∂(P ∘ₘ (Λ' : Measure Θ)) ≤ α →
+      ∀ Λ' : ProbabilityMeasure Θ, (Λ' : Measure Θ) H₀ᶜ = 0 → ∀ φ' : X → ℝ,
         (∀ ψ, IsStatisticalTest ψ → ∫ x, ψ x ∂(P ∘ₘ (Λ' : Measure Θ)) ≤ α →
           ∫ x, ψ x ∂Q ≤ ∫ x, φ' x ∂Q) →
         ∫ x, φ x ∂Q ≤ ∫ x, φ' x ∂Q :=
-  ⟨hφ.ae_testPower_eq hΛ hsize, fun _ hΛ' _ _ _ hmp' ↦
-    hmp' φ hφ.isStatisticalTest (hφ.integral_comp_le hΛ')⟩
+  ⟨hφ.ae_testPower_eq hΛ hsize, fun Λ' hΛ' φ' hmp' ↦
+    most_powerful_of_mixture_null P H₀ (Λ' : Measure Θ) hΛ' Q α φ' hmp' φ hφ⟩
 
 end TauCeti
