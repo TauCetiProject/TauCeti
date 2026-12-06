@@ -21,20 +21,20 @@ Such a lift `g` is uniquely determined by `σ` and `g (AdjoinRoot.root q)`, its 
 
 ## Main results
 
-* `TauCeti.AdjoinRoot.ringHom_eq_of_semiconj_of_root`,
-  `TauCeti.AdjoinRoot.algEquiv_eq_of_semiconj_of_root`: uniqueness of a semiconjugate lift.
-* `TauCeti.AdjoinRoot.ringHom_pow_apply_of`, `TauCeti.AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one`,
-  `TauCeti.AdjoinRoot.ringHom_pow_eq_one_iff`, `TauCeti.AdjoinRoot.orderOf_ringHom_eq_of_semiconj`:
-  iterates, power-triviality, and order equality for semiconjugate ring endomorphisms.
-* `TauCeti.AdjoinRoot.algEquiv_pow_apply_of`,
-  `TauCeti.AdjoinRoot.algEquiv_pow_eq_one_of_pow_eq_one`,
-  `TauCeti.AdjoinRoot.algEquiv_pow_eq_one_iff`,
-  `TauCeti.AdjoinRoot.orderOf_algEquiv_eq_of_semiconj`: iterates, power-triviality, and order
-  equality for `E`-algebra automorphisms of `AdjoinRoot q`.
-* `TauCeti.AdjoinRoot.mapAlgEquiv_semiconj`, `TauCeti.AdjoinRoot.orderOf_mapAlgEquiv`:
-  semiconjugacy and order preservation for `AdjoinRoot.mapAlgEquiv σ q q h`.
-* `TauCeti.AdjoinRoot.orderOf_algEquiv_eq_of_semiconj_of_degree_ne_zero`,
-  `TauCeti.AdjoinRoot.orderOf_algEquiv_eq_prime_of_semiconj`: domain and prime-order cases.
+* `AdjoinRoot.ringHom_eq_of_semiconj_of_root`, `AdjoinRoot.algEquiv_eq_of_semiconj_of_root`:
+  uniqueness of a semiconjugate lift.
+* `AdjoinRoot.ringHom_pow_apply_of`, `AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one`,
+  `AdjoinRoot.ringHom_pow_eq_one_iff`, `AdjoinRoot.orderOf_ringHom_eq_of_semiconj`,
+  `AdjoinRoot.orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero`,
+  `AdjoinRoot.orderOf_ringHom_eq_prime_of_semiconj`: iterates, power-triviality, and order equality
+  for semiconjugate ring endomorphisms.
+* `AdjoinRoot.algEquiv_pow_apply_of`, `AdjoinRoot.algEquiv_pow_eq_one_of_pow_eq_one`,
+  `AdjoinRoot.algEquiv_pow_eq_one_iff`, `AdjoinRoot.orderOf_algEquiv_eq_of_semiconj`,
+  `AdjoinRoot.orderOf_algEquiv_eq_of_semiconj_of_degree_ne_zero`,
+  `AdjoinRoot.orderOf_algEquiv_eq_prime_of_semiconj`: corresponding results for `E`-algebra
+  automorphisms of `AdjoinRoot q`, derived directly from the ring-endomorphism API.
+* `AdjoinRoot.semiconj_mapAlgEquiv`, `AdjoinRoot.orderOf_mapAlgEquiv`: semiconjugacy and order
+  preservation for `AdjoinRoot.mapAlgEquiv σ q q h`.
 
 Adapted and generalized from `New.orderOf_eq_of_semiconj` in
 `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
@@ -43,9 +43,9 @@ Adapted and generalized from `New.orderOf_eq_of_semiconj` in
 
 public section
 
-open AdjoinRoot Polynomial
+open Polynomial
 
-namespace TauCeti.AdjoinRoot
+namespace AdjoinRoot
 
 section RingEndomorphisms
 
@@ -70,10 +70,9 @@ theorem ringHom_pow_apply_of {σ : R →+* R} {g : AdjoinRoot q →+* AdjoinRoot
 theorem ringHom_pow_eq_one_of_pow_eq_one {σ : R →+* R} {g : AdjoinRoot q →+* AdjoinRoot q}
     (hg : Function.Semiconj (of q) σ g) (hroot : g (root q) = root q) {n : ℕ}
     (hσ : σ ^ n = 1) : g ^ n = 1 :=
-  ringHom_ext
-    (RingHom.ext fun x ↦ by
-      simp only [RingHom.comp_apply, ringHom_pow_apply_of hg, hσ, RingHom.one_def,
-        RingHom.id_apply])
+  ringHom_eq_of_semiconj_of_root (σ := id)
+    (fun x ↦ by simp only [id_eq, ringHom_pow_apply_of hg, hσ, RingHom.one_def, RingHom.id_apply])
+    (fun _ ↦ rfl)
     (by simp only [RingHom.coe_pow, Function.iterate_fixed hroot, RingHom.one_def,
       RingHom.id_apply])
 
@@ -92,6 +91,22 @@ theorem orderOf_ringHom_eq_of_semiconj (hof : Function.Injective (of q)) {σ : R
     {g : AdjoinRoot q →+* AdjoinRoot q} (hg : Function.Semiconj (of q) σ g)
     (hroot : g (root q) = root q) : orderOf g = orderOf σ :=
   orderOf_eq_orderOf_iff.mpr (ringHom_pow_eq_one_iff hof hg hroot)
+
+/-- Over a domain `R` with `q.degree ≠ 0`, any ring endomorphism `g` of `AdjoinRoot q` semiconjugate
+along `of q` to `σ` and fixing `root q` has `orderOf g = orderOf σ`. -/
+theorem orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero [IsDomain R] (hq : q.degree ≠ 0)
+    {σ : R →+* R} {g : AdjoinRoot q →+* AdjoinRoot q} (hg : Function.Semiconj (of q) σ g)
+    (hroot : g (root q) = root q) : orderOf g = orderOf σ :=
+  orderOf_ringHom_eq_of_semiconj (of.injective_of_degree_ne_zero hq) hg hroot
+
+/-- Over a domain `R` with `q.degree ≠ 0`, if `σ : R →+* R` has prime order `p`, any ring
+endomorphism `g` semiconjugate along `of q` to `σ` and fixing `root q` has order `p`. -/
+theorem orderOf_ringHom_eq_prime_of_semiconj [IsDomain R] (hq : q.degree ≠ 0) {p : ℕ}
+    (hp : p.Prime) {σ : R →+* R} (hσ_pow : σ ^ p = 1) (hσ : σ ≠ 1)
+    {g : AdjoinRoot q →+* AdjoinRoot q} (hg : Function.Semiconj (of q) σ g)
+    (hroot : g (root q) = root q) : orderOf g = p := by
+  have : Fact p.Prime := ⟨hp⟩
+  rw [orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero hq hg hroot, orderOf_eq_prime hσ_pow hσ]
 
 end RingEndomorphisms
 
@@ -113,31 +128,28 @@ then `(g ^ n) (of q x) = of q ((σ ^ n) x)`. -/
 theorem algEquiv_pow_apply_of {σ : R ≃ₐ[E] R} {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q}
     (hg : Function.Semiconj (of q) σ g) (n : ℕ) (x : R) :
     (g ^ n) (of q x) = of q ((σ ^ n) x) := by
-  rw [AlgEquiv.coe_pow, AlgEquiv.coe_pow]
-  exact (hg.iterate_right n x).symm
+  have h := ringHom_pow_apply_of (σ := (σ : R →+* R)) (g := (g : AdjoinRoot q →+* AdjoinRoot q))
+    hg n x
+  simpa [AlgEquiv.coe_pow, RingHom.coe_pow] using h
 
 /-- If `g` is semiconjugate along `of q` to `σ`, fixes `root q`, and `σ ^ n = 1`, then
 `g ^ n = 1`. -/
 theorem algEquiv_pow_eq_one_of_pow_eq_one {σ : R ≃ₐ[E] R} {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q}
     (hg : Function.Semiconj (of q) σ g) (hroot : g (root q) = root q) {n : ℕ}
     (hσ : σ ^ n = 1) : g ^ n = 1 :=
-  AlgEquiv.ext <| RingHom.congr_fun <|
-    ringHom_ext (f := ((g ^ n : AdjoinRoot q ≃ₐ[E] AdjoinRoot q) : AdjoinRoot q →+* AdjoinRoot q))
-      (g := RingHom.id (AdjoinRoot q))
-      (RingHom.ext fun x ↦ by
-        simp only [RingHom.comp_apply, RingHom.id_apply, RingHom.coe_coe,
-          algEquiv_pow_apply_of hg, hσ, AlgEquiv.one_apply])
-      (by simp only [RingHom.id_apply, RingHom.coe_coe, AlgEquiv.coe_pow,
-        Function.iterate_fixed hroot])
+  algEquiv_eq_of_semiconj_of_root (σ := id)
+    (fun x ↦ by simp only [id_eq, algEquiv_pow_apply_of hg, hσ, AlgEquiv.one_apply])
+    (fun _ ↦ rfl)
+    (by simp only [AlgEquiv.coe_pow, Function.iterate_fixed hroot, AlgEquiv.one_apply])
 
 /-- When `of q` is injective, an `E`-algebra automorphism `g` semiconjugate along `of q` to `σ`
 and fixing `root q` satisfies `g ^ n = 1 ↔ σ ^ n = 1`. -/
 theorem algEquiv_pow_eq_one_iff (hof : Function.Injective (of q)) {σ : R ≃ₐ[E] R}
     {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q} (hg : Function.Semiconj (of q) σ g)
     (hroot : g (root q) = root q) (n : ℕ) : g ^ n = 1 ↔ σ ^ n = 1 := by
-  refine ⟨fun h ↦ AlgEquiv.ext fun x ↦ hof ?_, algEquiv_pow_eq_one_of_pow_eq_one hg hroot⟩
-  have hx : (g ^ n) (of q x) = of q x := by rw [h, AlgEquiv.one_apply]
-  rwa [algEquiv_pow_apply_of hg] at hx
+  have h := ringHom_pow_eq_one_iff hof (σ := (σ : R →+* R))
+    (g := (g : AdjoinRoot q →+* AdjoinRoot q)) hg hroot n
+  simpa [RingHom.ext_iff, AlgEquiv.ext_iff, RingHom.coe_pow, AlgEquiv.coe_pow] using h
 
 /-- When `of q` is injective, an `E`-algebra automorphism `g` semiconjugate along `of q` to `σ`
 and fixing `root q` has `orderOf g = orderOf σ`. -/
@@ -147,15 +159,15 @@ theorem orderOf_algEquiv_eq_of_semiconj (hof : Function.Injective (of q)) {σ : 
   orderOf_eq_orderOf_iff.mpr (algEquiv_pow_eq_one_iff hof hg hroot)
 
 /-- `AdjoinRoot.mapAlgEquiv σ q q h` is semiconjugate along `of q` to `σ`. -/
-theorem mapAlgEquiv_semiconj (σ : R ≃ₐ[E] R) (h : Associated (q.map (σ : R →+* R)) q) :
+theorem semiconj_mapAlgEquiv (σ : R ≃ₐ[E] R) (h : Associated (q.map (σ : R →+* R)) q) :
     Function.Semiconj (of q) σ (AdjoinRoot.mapAlgEquiv σ q q h) :=
-  fun x ↦ by simp only [AdjoinRoot.coe_mapAlgEquiv, map_of]; rfl
+  fun x ↦ by simp [AdjoinRoot.coe_mapAlgEquiv]
 
 /-- When `of q` is injective, `AdjoinRoot.mapAlgEquiv σ q q h` has the same order as `σ`. -/
 theorem orderOf_mapAlgEquiv (hof : Function.Injective (of q)) (σ : R ≃ₐ[E] R)
     (h : Associated (q.map (σ : R →+* R)) q) :
     orderOf (AdjoinRoot.mapAlgEquiv σ q q h) = orderOf σ :=
-  orderOf_algEquiv_eq_of_semiconj hof (mapAlgEquiv_semiconj σ h)
+  orderOf_algEquiv_eq_of_semiconj hof (semiconj_mapAlgEquiv σ h)
     (by rw [AdjoinRoot.coe_mapAlgEquiv, map_root])
 
 /-- Over a domain `R` with `q.degree ≠ 0`, any `E`-algebra automorphism `g` of `AdjoinRoot q`
@@ -176,4 +188,4 @@ theorem orderOf_algEquiv_eq_prime_of_semiconj [IsDomain R] (hq : q.degree ≠ 0)
 
 end AlgEquivs
 
-end TauCeti.AdjoinRoot
+end AdjoinRoot
