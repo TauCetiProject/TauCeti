@@ -42,8 +42,7 @@ least total error of a test between them, from below.
 
 ## References
 
-* A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemmas 2.3 and 2.4,
-  pp. 86–87.
+* A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemma 2.3, p. 86.
 -/
 
 public section

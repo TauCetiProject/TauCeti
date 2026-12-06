@@ -92,9 +92,8 @@ theorem one_sub_tvDist_eq_integral_min (P Q : Measure X) [IsProbabilityMeasure P
     measurableSet_lt (P.measurable_rnDeriv (P + Q)) (Q.measurable_rnDeriv (P + Q))
   have hint : Integrable (fun x ↦ min (P.rnDeriv (P + Q) x).toReal (Q.rnDeriv (P + Q) x).toReal)
       (P + Q) := Measure.integrable_toReal_rnDeriv.inf Measure.integrable_toReal_rnDeriv
-  have hcompl : (fun x ↦ 1 - A.indicator (1 : X → ℝ) x) = Aᶜ.indicator 1 := by
-    ext x
-    by_cases hx : x ∈ A <;> simp [hx]
+  have hcompl : (fun x ↦ 1 - A.indicator (1 : X → ℝ) x) = Aᶜ.indicator 1 :=
+    (Set.indicator_compl A (1 : X → ℝ)).symm
   rw [← hmin, hcompl, integral_indicator_one hA, integral_indicator_one hA.compl,
     ← Measure.setIntegral_toReal_rnDeriv hP, ← Measure.setIntegral_toReal_rnDeriv hQ,
     ← integral_add_compl hA hint]
