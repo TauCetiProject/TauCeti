@@ -45,8 +45,6 @@ colimit of the fixed-family spectral sequences.
 
 * `TauCeti.CategoryTheory.presheafStupidFiltration P`: the filtration of a presheaf of complexes
   by internal degree.
-* `TauCeti.CategoryTheory.cechTotalComplexNatTrans φ`: the refinement maps of total Čech complexes
-  as a natural transformation of functors of the coefficients.
 * `TauCeti.CategoryTheory.cechTotalSpectralObject Φ U`: the spectral object of the total Čech
   complexes of the diagram `Φ` on the family `U`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectDiagram Φ E hE`: the diagram of these spectral
@@ -58,8 +56,6 @@ colimit of the fixed-family spectral sequences.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.cechTotalComplexMapHomotopy_hom_naturality`: the totalized refinement
-  prism is natural in the coefficients.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectMap_eq`: the morphism of spectral objects induced
   by a raw refinement does not depend on it.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectMap_hom_app_abutmentIso_hom`: the
@@ -105,12 +101,6 @@ lemma isZero_presheafStupidFiltration_obj_bot (P : Cᵒᵖ ⥤ CochainComplex A 
     IsZero ((presheafStupidFiltration P).obj ⊥) :=
   Functor.isZero _ fun X ↦ CochainComplex.isZero_stupidFiltrationFunctor_obj_obj_bot (P.obj X)
 
-/-- The total Čech complex of the piece at `⊥` of the filtration by internal degree is zero. -/
-lemma isZero_cechTotalComplexFunctor_obj_presheafStupidFiltration_obj_bot
-    (P : Cᵒᵖ ⥤ CochainComplex A ℤ) :
-    IsZero ((cechTotalComplexFunctor U).obj ((presheafStupidFiltration P).obj ⊥)) :=
-  (cechTotalComplexFunctor U).map_isZero (isZero_presheafStupidFiltration_obj_bot P)
-
 /-! ### Spectral objects -/
 
 section SpectralObject
@@ -128,6 +118,14 @@ reverse direction. It does not depend on `φ` (`cechTotalSpectralObjectMap_eq`).
 def cechTotalSpectralObjectMap (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     cechTotalSpectralObject Φ V ⟶ cechTotalSpectralObject Φ U :=
   CochainComplex.spectralObjectMap (Functor.whiskerLeft Φ (cechTotalComplexNatTrans φ))
+
+/-- The morphism of spectral objects induced by a morphism of families is the morphism of
+spectral objects of the whiskered natural transformation of total Čech complexes, so the generic
+naturality lemmas of `CochainComplex.spectralObjectMap` apply to it. -/
+lemma cechTotalSpectralObjectMap_def (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
+    cechTotalSpectralObjectMap Φ φ =
+      CochainComplex.spectralObjectMap (Functor.whiskerLeft Φ (cechTotalComplexNatTrans φ)) :=
+  (rfl)
 
 /-- **Refinement independence.** The morphism of spectral objects of total Čech complexes induced
 by a morphism of families does not depend on the raw refinement function: the totalized prisms
@@ -152,20 +150,6 @@ lemma cechTotalSpectralObjectMap_comp {ν : Type w} {W : ν → C}
       cechTotalSpectralObjectMap Φ ψ ≫ cechTotalSpectralObjectMap Φ φ := by
   rw [cechTotalSpectralObjectMap, cechTotalComplexNatTrans_comp, Functor.whiskerLeft_comp]
   exact CochainComplex.spectralObjectMap_comp _ _
-
-/-- On `H^n(f)`, read through `CochainComplex.spectralObjectHIso`, the morphism of spectral
-objects induced by a morphism of families is the map in cohomology of the morphism of mapping
-cones given by the refinement maps of total Čech complexes. -/
-lemma cechTotalSpectralObjectMap_hom_app_hIso
-    (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) {i j : ι'} (f : i ⟶ j) (n : ℤ) :
-    ((cechTotalSpectralObjectMap Φ φ).hom n).app (ComposableArrows.mk₁ f) ≫
-        (CochainComplex.spectralObjectHIso (Φ ⋙ cechTotalComplexFunctor U) f n).hom =
-      (CochainComplex.spectralObjectHIso (Φ ⋙ cechTotalComplexFunctor V) f n).hom ≫
-        HomologicalComplex.homologyMap
-          (CochainComplex.mappingCone.map _ _ (cechTotalComplexMap (Φ.obj i) φ)
-            (cechTotalComplexMap (Φ.obj j) φ)
-            (cechTotalComplexMap_naturality (Φ.obj i) (Φ.map f) φ)) n :=
-  CochainComplex.spectralObjectMap_hom_app_hIso _ f n
 
 /-- A morphism of families in each direction makes the spectral objects of total Čech complexes
 isomorphic: the composites induce identities by refinement independence. -/
@@ -291,11 +275,6 @@ variable [HasColimitsOfShape J A] [HasExactColimitsOfShape J A]
 `Φ`, computed page by page (`isColimitCechTotalSpectralSequencePage`). -/
 abbrev cechTotalSpectralSequence : E₂CohomologicalSpectralSequence A :=
   colimit (cechTotalSpectralSequenceDiagram Φ E hE)
-
-/-- The structure map from the spectral sequence of a family to the colimit spectral sequence. -/
-abbrev cechTotalSpectralSequenceι (j : J) :
-    (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence ⟶ cechTotalSpectralSequence Φ E hE :=
-  colimit.ι (cechTotalSpectralSequenceDiagram Φ E hE) j
 
 /-- **Pagewise colimits.** Each page of the colimit spectral sequence is the colimit of the pages
 of the spectral sequences of the families. -/

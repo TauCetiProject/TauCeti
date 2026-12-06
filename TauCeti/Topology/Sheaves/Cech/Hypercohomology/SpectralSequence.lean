@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.SpectralObject
-public import TauCeti.Topology.Sheaves.Cech.Hypercohomology
+public import TauCeti.Topology.Sheaves.CoverSystems
 import TauCeti.Algebra.Category.ModuleCat.AB
 
 /-!

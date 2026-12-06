@@ -299,11 +299,11 @@ private lemma extendMap_comp_extend_cechComplexMapHomotopy_hom
   · obtain ⟨i, rfl⟩ := hp
     by_cases hp' : ∃ j : ℕ, (j : ℤ) = p'
     · obtain ⟨j, rfl⟩ := hp'
-      rw [HomologicalComplex.extendMap_f _ _ (i := i) (i' := (i : ℤ)) rfl,
-        HomologicalComplex.extendMap_f _ _ (i := j) (i' := (j : ℤ)) rfl,
-        Homotopy.extend_hom_eq _ _ (i' := (i : ℤ)) (j' := (j : ℤ)) (i := i) (j := j) rfl rfl,
-        Homotopy.extend_hom_eq _ _ (i' := (i : ℤ)) (j' := (j : ℤ)) (i := i) (j := j) rfl rfl]
-      simp only [Category.assoc, Iso.inv_hom_id_assoc, cechComplexMapHomotopy_hom_naturality_assoc]
+      have hi : ComplexShape.embeddingUpNat.f i = (i : ℤ) := rfl
+      have hj : ComplexShape.embeddingUpNat.f j = (j : ℤ) := rfl
+      simp only [HomologicalComplex.extendMap_f _ _ hi, HomologicalComplex.extendMap_f _ _ hj,
+        Homotopy.extend_hom_eq _ _ hi hj, Category.assoc, Iso.inv_hom_id_assoc,
+        cechComplexMapHomotopy_hom_naturality_assoc]
     · apply IsZero.eq_of_tgt
       exact ((cechComplexFunctor U).obj Q).isZero_extend_X ComplexShape.embeddingUpNat p'
         fun j hj ↦ hp' ⟨j, hj⟩
@@ -321,9 +321,8 @@ theorem cechTotalComplexMapHomotopy_hom_naturality {P Q : Cᵒᵖ ⥤ CochainCom
   by_cases hnm : m = n - 1
   · subst hnm
     refine HomologicalComplex₂.total.hom_ext _ fun p q h ↦ ?_
-    rw [cechTotalComplexFunctor_map, cechTotalComplexFunctor_map, ιTotal_map_assoc,
-      ι_cechTotalComplexMapHomotopy_hom, ι_cechTotalComplexMapHomotopy_hom_assoc, ιTotal_map,
-      ← HomologicalComplex.comp_f_assoc, ← HomologicalComplex.comp_f_assoc,
+    simp only [cechTotalComplexFunctor_map, ιTotal_map_assoc, ι_cechTotalComplexMapHomotopy_hom,
+      ι_cechTotalComplexMapHomotopy_hom_assoc, ιTotal_map, ← HomologicalComplex.comp_f_assoc,
       extendMap_comp_extend_cechComplexMapHomotopy_hom]
   · have hr : ¬ (ComplexShape.up ℤ).Rel m n := fun h ↦ hnm (by simp at h; omega)
     rw [(cechTotalComplexMapHomotopy Q φ ψ).zero n m hr,

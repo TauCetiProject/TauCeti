@@ -724,13 +724,9 @@ variable {K} {L : CochainComplex C ℤ}
 /-- Every morphism of cochain complexes sends each piece of the brutal filtration into the
 corresponding piece: `σ^{≥ -p} K` maps into `σ^{≥ -p} L`. -/
 lemma stupidFiltration_factors (f : K ⟶ L) (p : ℤ) :
-    (L.stupidFiltration p).Factors ((K.stupidFiltration p).arrow ≫ f) :=
-  (Subobject.factors_iff_forall_exists_comp_arrow_f_eq _ _).2 fun i ↦ by
-    by_cases hi : i < -p
-    · exact ⟨0, (isZero_stupidFiltration_X (K := K) hi).eq_of_src _ _⟩
-    · have := isIso_stupidFiltration_arrow_f (K := L) (p := p) (i := i) (by lia)
-      exact ⟨((K.stupidFiltration p).arrow ≫ f).f i ≫ inv ((L.stupidFiltration p).arrow.f i),
-        by simp⟩
+    (L.stupidFiltration p).Factors ((K.stupidFiltration p).arrow ≫ f) := by
+  rw [stupidFiltration_eq L, stupidFiltration_eq K, Subobject.mk_factors_iff]
+  exact ⟨(Subobject.underlyingIso _).hom ≫ HomologicalComplex.stupidTruncMap f _, by simp⟩
 
 variable (C) in
 /-- The brutal filtration as a functor: a cochain complex `K` goes to the functor
@@ -744,11 +740,13 @@ noncomputable def stupidFiltrationFunctor : CochainComplex C ℤ ⥤ EInt ⥤ Co
   map_id _ := filtrationFunctorMap_id _
   map_comp f g := filtrationFunctorMap_comp f g _ _ _
 
+@[simp]
 lemma stupidFiltrationFunctor_obj (K : CochainComplex C ℤ) :
     (stupidFiltrationFunctor C).obj K =
       filtrationFunctor K.stupidFiltration K.monotone_stupidFiltration :=
   (rfl)
 
+@[simp]
 lemma stupidFiltrationFunctor_map (f : K ⟶ L) :
     (stupidFiltrationFunctor C).map f =
       filtrationFunctorMap _ _ f (stupidFiltration_factors f) :=
