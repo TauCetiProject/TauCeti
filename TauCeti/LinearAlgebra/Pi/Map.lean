@@ -8,7 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Idempotents
-import TauCeti.LinearAlgebra.Dimension.Pi
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Quotient.Pi.Basic
 
 /-!
 # Coordinatewise linear and semilinear maps
@@ -341,8 +342,8 @@ theorem finrank_ker_symm_comp_piMap_comp_quotient_range [Fintype ι] {K : Type*}
     LinearMap.pi fun k ↦ Submodule.mkQ _ ∘ₗ
       (LinearMap.proj k ∘ₗ e₂.toLinearMap ∘ₗ (ker G).subtype).codRestrict (ker (g k)) (hmem k)
   have hφ (u : ker G) (k : ι) : φ u k = Submodule.Quotient.mk ⟨e₂ u k, hmem k u⟩ := (rfl)
-  refine LinearMap.finrank_quotient_eq_sum_finrank_of_surjective φ (fun q ↦ ?_) ?_
-  · -- Lift each class to an element `y k` of `ker (g k)`, and assemble them.
+  have hsurj : Function.Surjective φ := fun q ↦ by
+    -- Lift each class to an element `y k` of `ker (g k)`, and assemble them.
     choose y hy using fun k ↦ Submodule.Quotient.mk_surjective _ (q k)
     refine ⟨⟨e₂.symm fun k ↦ y k, ?_⟩, funext fun k ↦ ?_⟩
     · simp only [G, mem_ker, coe_comp, Function.comp_apply, coe_toLinearMap, apply_symm_apply,
@@ -351,8 +352,9 @@ theorem finrank_ker_symm_comp_piMap_comp_quotient_range [Fintype ι] {K : Type*}
       simp
     · rw [hφ, ← hy k]
       exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
-  · -- `u` maps to `0` exactly when each component lies in the range of `f k`, that is when
-    -- `e₂ u` lies in the range of `piMap f`.
+  -- `u` maps to `0` exactly when each component lies in the range of `f k`, that is when
+  -- `e₂ u` lies in the range of `piMap f`.
+  have hker : ker φ = (range F).comap (ker G).subtype := by
     ext u
     rw [mem_ker, funext_iff]
     simp only [hφ, Pi.zero_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
@@ -366,6 +368,14 @@ theorem finrank_ker_symm_comp_piMap_comp_quotient_range [Fintype ι] {K : Type*}
         symm_apply_apply]
     · rintro ⟨x, hx⟩ k
       exact ⟨e₁ x k, by simp [← hx]⟩
+  -- Each component quotient is finite dimensional, as an image of `ker G ⧸ range F`.
+  have (k : ι) : Module.Finite K (ker (g k) ⧸ (range (f k)).comap (ker (g k)).subtype) := by
+    refine .of_surjective (((range F).comap (ker G).subtype).liftQ (LinearMap.proj k ∘ₗ φ) ?_) ?_
+    · exact hker ▸ fun u hu ↦ by simp [mem_ker.1 hu]
+    · exact .of_comp (g := Submodule.mkQ _) ((Function.surjective_eval k).comp hsurj)
+  rw [TauCeti.finrank_quotient_eq_sum_of_surjective_pi K φ hsurj _ (fun _ ↦ ⊥)
+    (fun u ↦ by simp [← hker, funext_iff])]
+  exact Finset.sum_congr rfl fun k _ ↦ (Submodule.quotEquivOfEqBot ⊥ rfl).finrank_eq
 
 end Homology
 
