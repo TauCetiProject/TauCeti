@@ -22,18 +22,17 @@ finite-colour quiver Hecke algebra `R₂`, and its corner is the fixed-content a
 
 The dots do not go to scalar matrices, since `ψ₁ y₂ e(cd) = y₁ ψ₁ e(cd)`: a crossing of two
 different colours exchanges the dots. The isomorphism holds over every commutative ring, for every
-finite colour set and all parameters.
+finite colour set and all parameters. The relations defining `R(α_c + α_d)` only involve the
+colours `c` and `d`, so for an infinite colour set it applies to the parameters restricted
+(`TauCeti.KLR.Parameters.restrict`) to any finite set of colours containing `c` and `d`.
 
 Both directions are built from universal properties, so neither the basis theorem nor the
 polynomial representation is used. The map `TauCeti.KLR.QuiverHeckeAlgebra.toMatrix` out of `R₂`
 comes from the presentation and kills the other sequence idempotents. The inverse comes from the
 universal property of matrix algebras (`Matrix.liftOfMatrixUnits`): the elements `e(cd)`,
 `t_cd⁻¹ ψ₁ e(dc)`, `ψ₁ e(cd)` and `e(dc)` form a complete system of matrix units in the corner,
-because `ψ₁² e(cd) = t_cd e(cd)` and `ψ₁² e(dc) = t_cd e(dc)`. The general form of the last
-identity, valid on any number of strands, is
-`TauCeti.KLR.QuiverHeckeAlgebra.psi_mul_psi_mul_e_of_cartan_eq_zero`: a crossing of two
-disconnected colours squares to their unit `t`, which is what makes `ψᵣ e(i)` an isomorphism
-between the projectives `R e(sᵣ i)` and `R e(i)`.
+because `ψ₁² e(cd) = t_cd e(cd)` and `ψ₁² e(dc) = t_cd e(dc)`; these are instances of
+`TauCeti.KLR.QuiverHeckeAlgebra.psi_mul_self_mul_e_of_cartan_eq_zero`.
 
 ## Main definitions
 
@@ -43,9 +42,10 @@ between the projectives `R e(sᵣ i)` and `R e(i)`.
 
 ## Main results
 
-* `TauCeti.KLR.QuiverHeckeAlgebra.psi_mul_psi_mul_e_of_cartan_eq_zero`:
-  `ψᵣ² e(i) = t e(i)` when `iᵣ ≠ iᵣ₊₁` are disconnected.
 * `TauCeti.KLR.QuiverHeckeAlgebra.isMulCentral_e_add_e`: `e(cd) + e(dc)` is central.
+* `TauCeti.KLR.QuiverHeckeAlgebra.val_cornerMatrixEquiv_symm_single_zero_zero` and
+  `TauCeti.KLR.QuiverHeckeAlgebra.val_cornerMatrixEquiv_symm_single_one_one`: the inverse sends
+  `f E₁₁` to `f(y₁, y₂) e(cd)` and `f E₂₂` to `f(y₂, y₁) e(dc)`, for every polynomial `f`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toMatrix_surjective` and
   `TauCeti.KLR.QuiverHeckeAlgebra.ker_toMatrix`: `M₂(k[y₁, y₂])` is the quotient of `R₂` by
   `1 - e(cd) - e(dc)`.
@@ -67,16 +67,6 @@ namespace TauCeti.KLR.QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k)
-
-/-- A crossing of two disconnected colours squares to their constant unit: `ψᵣ² e(i) = t e(i)`
-when `iᵣ ≠ iᵣ₊₁` have Cartan entry zero. Hence right multiplications by `ψᵣ e(i)` and by
-`t⁻¹ ψᵣ e(sᵣ i)` are mutually inverse isomorphisms between the projectives `R e(sᵣ i)` and
-`R e(i)` (the second composite uses `t_ij = t_ji`). -/
-theorem psi_mul_psi_mul_e_of_cartan_eq_zero {n : ℕ} (r : Fin (n - 1)) (i : Fin n → I)
-    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩)
-    (hA : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
-    psi (P := P) r * psi r * e i = algebraMap k _ (P.t _ _ h : k) * e i := by
-  rw [psi_mul_self_mul_e, P.Q_of_cartan_eq_zero h hA, orderedProdEval_C]
 
 variable {c d : I}
 
@@ -177,33 +167,43 @@ private theorem matrixCrossing_mul_matrixIdempotent (i : Fin 2 → I) :
     have h₂ : i ∘ Equiv.swap 0 1 ≠ ![d, c] := fun h ↦ hi (by simpa using key _ h)
     simp [hi, hi', h₁, h₂]
 
+omit [Fintype I] [DecidableEq I] in
+/-- Moving a dot matrix across the matrix crossing exchanges the two dots. -/
+private theorem matrixCrossing_mul_matrixDot (r : Fin 2) :
+    matrixCrossing P hcd * matrixDot r = matrixDot r.rev * matrixCrossing P hcd := by
+  unfold matrixCrossing matrixDot
+  ext a b : 1
+  fin_cases r <;> fin_cases a <;> fin_cases b <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, mul_comm]
+
+omit [Fintype I] in
+include hcd in
+/-- Neither image idempotent has two equal colours, so the equal-colour correction vanishes. -/
+private theorem ite_mul_matrixIdempotent (i : Fin 2 → I) :
+    (if i 0 = i 1 then 1 else 0) * matrixIdempotent (k := k) c d i = 0 := by
+  unfold matrixIdempotent
+  rcases trichotomy c d i with rfl | rfl | ⟨hi, hi', -, -⟩
+  · simp [hcd]
+  · simp [Ne.symm hcd]
+  · simp [hi, hi']
+
 omit [Fintype I] in
 private theorem matrixCrossing_mul_matrixDot_mul_matrixIdempotent (i : Fin 2 → I) :
     matrixCrossing P hcd * matrixDot 1 * matrixIdempotent c d i =
       (matrixDot 0 * matrixCrossing P hcd + if i 0 = i 1 then 1 else 0) *
         matrixIdempotent c d i := by
-  unfold matrixIdempotent matrixCrossing matrixDot
-  rcases trichotomy c d i with rfl | rfl | ⟨hi, hi', -, -⟩
-  · ext a b
-    fin_cases a <;> fin_cases b <;> simp [hcd, Matrix.mul_apply, Fin.sum_univ_two, mul_comm]
-  · ext a b
-    fin_cases a <;> fin_cases b <;> simp [(vec_ne hcd).symm, Ne.symm hcd, Matrix.mul_apply,
-      Fin.sum_univ_two, mul_comm]
-  · simp [hi, hi']
+  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot]
+  -- `Fin.rev 1` reduces to `0`.
+  rfl
 
 omit [Fintype I] in
 private theorem matrixDot_mul_matrixCrossing_mul_matrixIdempotent (i : Fin 2 → I) :
     matrixDot 1 * matrixCrossing P hcd * matrixIdempotent c d i =
       (matrixCrossing P hcd * matrixDot 0 + if i 0 = i 1 then 1 else 0) *
         matrixIdempotent c d i := by
-  unfold matrixIdempotent matrixCrossing matrixDot
-  rcases trichotomy c d i with rfl | rfl | ⟨hi, hi', -, -⟩
-  · ext a b
-    fin_cases a <;> fin_cases b <;> simp [hcd, Matrix.mul_apply, Fin.sum_univ_two, mul_comm]
-  · ext a b
-    fin_cases a <;> fin_cases b <;> simp [(vec_ne hcd).symm, Ne.symm hcd, Matrix.mul_apply,
-      Fin.sum_univ_two, mul_comm]
-  · simp [hi, hi']
+  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot]
+  -- `Fin.rev 1` reduces to `0`.
+  rfl
 
 omit [Fintype I] in
 private theorem matrixCrossing_mul_matrixCrossing_mul_matrixIdempotent (hA : A.cartan c d = 0)
@@ -331,14 +331,14 @@ private def unitRow : Fin 2 → QuiverHeckeAlgebra P 2 :=
 include hA in
 private theorem psi_mul_psi_mul_e_pair :
     psi (P := P) 0 * (psi 0 * e ![c, d]) = (P.t c d hcd : k) • e ![c, d] := by
-  rw [← mul_assoc, psi_mul_psi_mul_e_of_cartan_eq_zero P (n := 2) 0 ![c, d] (by simpa using hcd)
-    (by simpa using hA), Algebra.smul_def]
+  rw [← mul_assoc, psi_mul_self_mul_e_of_cartan_eq_zero (P := P) (n := 2) 0 ![c, d]
+    (by simpa using hcd) (by simpa using hA), Algebra.smul_def]
   simp
 
 include hA in
 private theorem psi_mul_psi_mul_e_pair_swap :
     psi (P := P) 0 * (psi 0 * e ![d, c]) = (P.t c d hcd : k) • e ![d, c] := by
-  rw [← mul_assoc, psi_mul_psi_mul_e_of_cartan_eq_zero P (n := 2) 0 ![d, c]
+  rw [← mul_assoc, psi_mul_self_mul_e_of_cartan_eq_zero (P := P) (n := 2) 0 ![d, c]
     (by simpa using hcd.symm) (by simpa using (A.zero_comm c d).mp hA), Algebra.smul_def]
   simp [P.t_symm c d hcd hA]
 
@@ -450,24 +450,37 @@ private theorem sum_cornerUnit : ∑ a, cornerUnit P hcd a a = 1 := by
   rw [Fin.sum_univ_two, cornerUnit, cornerUnit, ← map_add, unitMat_zero_zero,
     unitMat_one_one P hcd hA, compress_e_add_e]
 
+/-- The commutative subalgebra of the corner generated by the images
+`y_r e(cd) + y_{3-r} e(dc)` of the scalar dots. -/
+private abbrev dotsSubalgebra : Subalgebra k (isIdempotentElem_e_add_e P c d hcd).Corner :=
+  Algebra.adjoin k (Set.range fun r ↦ compress P hcd (dotPair P c d r))
+
+private instance : IsMulCommutative (dotsSubalgebra P hcd) :=
+  Algebra.isMulCommutative_adjoin k <| by
+    rintro _ ⟨r, rfl⟩ _ ⟨s, rfl⟩ _
+    exact (commute_dotPair P r s).map _
+
 open scoped IsMulCommutative in
 /-- Evaluation of polynomials at the images `y_r e(cd) + y_{3-r} e(dc)` of the scalar dots. -/
 private def cornerDots :
-    MvPolynomial (Fin 2) k →ₐ[k] (isIdempotentElem_e_add_e P c d hcd).Corner := by
-  let S := Algebra.adjoin k (Set.range fun r ↦ compress P hcd (dotPair P c d r))
-  haveI : IsMulCommutative S := Algebra.isMulCommutative_adjoin k <| by
-    rintro _ ⟨r, rfl⟩ _ ⟨s, rfl⟩ _
-    exact (commute_dotPair P r s).map _
-  exact S.val.comp (MvPolynomial.aeval fun r ↦
-    (⟨compress P hcd (dotPair P c d r), Algebra.subset_adjoin (Set.mem_range_self r)⟩ : S))
+    MvPolynomial (Fin 2) k →ₐ[k] (isIdempotentElem_e_add_e P c d hcd).Corner :=
+  (dotsSubalgebra P hcd).val.comp (MvPolynomial.aeval fun r ↦
+    ⟨compress P hcd (dotPair P c d r), Algebra.subset_adjoin (Set.mem_range_self r)⟩)
 
+open scoped IsMulCommutative in
+private theorem cornerDots_apply (p : MvPolynomial (Fin 2) k) :
+    cornerDots P hcd p = (MvPolynomial.aeval (fun r ↦ (⟨compress P hcd (dotPair P c d r),
+      Algebra.subset_adjoin (Set.mem_range_self r)⟩ : dotsSubalgebra P hcd)) p).val :=
+  (rfl)
+
+open scoped IsMulCommutative in
 private theorem cornerDots_X (r : Fin 2) :
     cornerDots P hcd (X r) = compress P hcd (dotPair P c d r) := by
-  simp [cornerDots]
+  rw [cornerDots_apply, aeval_X]
 
 private theorem cornerDots_mem (p : MvPolynomial (Fin 2) k) :
-    cornerDots P hcd p ∈ Algebra.adjoin k (Set.range fun r ↦ compress P hcd (dotPair P c d r)) := by
-  unfold cornerDots
+    cornerDots P hcd p ∈ dotsSubalgebra P hcd := by
+  rw [cornerDots_apply]
   exact Subtype.prop _
 
 private theorem commute_cornerDots_cornerUnit (p : MvPolynomial (Fin 2) k) (a b : Fin 2) :
@@ -482,6 +495,14 @@ private def fromMatrix :
       (isIdempotentElem_e_add_e P c d hcd).Corner :=
   liftOfMatrixUnits (cornerDots P hcd) (cornerUnit P hcd) (cornerUnit_mul P hcd hA)
     (sum_cornerUnit P hcd hA) (commute_cornerDots_cornerUnit P hcd)
+
+private theorem fromMatrix_single (a b : Fin 2) (p : MvPolynomial (Fin 2) k) :
+    fromMatrix P hcd hA (single a b p) = cornerDots P hcd p * cornerUnit P hcd a b :=
+  liftOfMatrixUnits_single _ _ _ _ _ a b p
+
+private theorem fromMatrix_scalar (p : MvPolynomial (Fin 2) k) :
+    fromMatrix P hcd hA (scalar (Fin 2) p) = cornerDots P hcd p :=
+  liftOfMatrixUnits_scalar _ _ _ _ _ p
 
 private theorem toMatrix_unitMat (a b : Fin 2) :
     toMatrix P hcd hA (unitMat P hcd a b) = single a b 1 := by
@@ -518,17 +539,16 @@ private theorem fromMatrix_comp_toMatrix :
         y r * (e ![c, d] + e ![d, c]) := by
       simp [unitMat_zero_zero, unitMat_one_one P hcd hA, dotPair, add_mul, mul_add, mul_assoc,
         e_mul_e, vec_ne hcd, (vec_ne hcd).symm]
-    rw [AlgHom.comp_apply, toMatrix_y, hdiag, map_add, fromMatrix, liftOfMatrixUnits_single,
-      liftOfMatrixUnits_single, cornerDots_X, cornerDots_X, cornerUnit, cornerUnit, ← map_mul,
-      ← map_mul, ← map_add, key, map_mul, compress_e_add_e, mul_one]
+    rw [AlgHom.comp_apply, toMatrix_y, hdiag, map_add, fromMatrix_single, fromMatrix_single,
+      cornerDots_X, cornerDots_X, cornerUnit, cornerUnit, ← map_mul, ← map_mul, ← map_add, key,
+      map_mul, compress_e_add_e, mul_one]
   · obtain rfl : r = 0 := Subsingleton.elim (α := Fin 1) _ _
     have key : unitMat P hcd 1 0 + (P.t c d hcd : k) • unitMat P hcd 0 1 =
         psi 0 * (e ![c, d] + e ![d, c]) := by
       simp [unitMat_one_zero, unitMat_zero_one, smul_smul, mul_add]
-    rw [AlgHom.comp_apply, toMatrix_psi, map_add, fromMatrix, liftOfMatrixUnits_single,
-      liftOfMatrixUnits_single, map_one, one_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
-      ← Algebra.smul_def, cornerUnit, cornerUnit, ← map_smul, ← map_add, key, map_mul,
-      compress_e_add_e, mul_one]
+    rw [AlgHom.comp_apply, toMatrix_psi, map_add, fromMatrix_single, fromMatrix_single, map_one,
+      one_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, ← Algebra.smul_def, cornerUnit,
+      cornerUnit, ← map_smul, ← map_add, key, map_mul, compress_e_add_e, mul_one]
 
 /-- The corner `(e(cd) + e(dc)) R₂ (e(cd) + e(dc))` of two disconnected colours, which is the
 fixed-content algebra `R(α_c + α_d)`, is the matrix algebra `M₂(k[y₁, y₂])`. -/
@@ -540,7 +560,7 @@ def cornerMatrixEquiv :
       (toMatrix_e_add_e P hcd hA))
     (fromMatrix P hcd hA)
     (algHom_ext (fun x ↦ by
-        rw [AlgHom.comp_apply, fromMatrix, liftOfMatrixUnits_scalar, AlgHom.id_apply]
+        rw [AlgHom.comp_apply, fromMatrix_scalar, AlgHom.id_apply]
         exact DFunLike.congr_fun (restrictCorner_toMatrix_comp_cornerDots P hcd hA) x)
       (fun a b ↦ by
         simp [fromMatrix, cornerUnit, val_compress, toMatrix_e_add_e, toMatrix_unitMat]))
@@ -561,20 +581,70 @@ private theorem val_cornerMatrixEquiv_symm_single (a b : Fin 2) :
     ((cornerMatrixEquiv P hcd hA).symm (single a b 1)).val = unitMat P hcd a b := by
   have hcol : (e ![c, d] + e ![d, c]) * unitCol P c d a = unitCol P c d a := by
     fin_cases a <;> simp [unitCol, add_mul, e_mul_e, e_pair_mul_psi_mul, (vec_ne hcd).symm]
-  rw [symm_cornerMatrixEquiv_apply, fromMatrix, liftOfMatrixUnits_single, map_one, one_mul,
-    cornerUnit, val_compress, unitMat, ← mul_assoc, hcol]
+  rw [symm_cornerMatrixEquiv_apply, fromMatrix_single, map_one, one_mul, cornerUnit,
+    val_compress, unitMat, ← mul_assoc, hcol]
 
-/-- The inverse sends `E₁₁` to `e(cd)`. -/
-@[simp]
-theorem val_cornerMatrixEquiv_symm_single_zero_zero :
-    ((cornerMatrixEquiv P hcd hA).symm (single 0 0 1)).val = e ![c, d] := by
-  rw [val_cornerMatrixEquiv_symm_single, unitMat_zero_zero]
+/-- An element of the corner is recovered from its matrix. -/
+private theorem val_cornerMatrixEquiv_symm_eq {x : QuiverHeckeAlgebra P 2}
+    (hx : (e ![c, d] + e ![d, c]) * x = x) {M : Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2) k)}
+    (hM : toMatrix P hcd hA x = M) : ((cornerMatrixEquiv P hcd hA).symm M).val = x := by
+  rw [← hM, ← hx, ← val_compress P hcd, ← cornerMatrixEquiv_apply, AlgEquiv.symm_apply_apply]
 
-/-- The inverse sends `E₂₂` to `e(dc)`. -/
+/-- Evaluating a polynomial at the dots, in the order given by `σ`, maps to a diagonal matrix. -/
+private theorem toMatrix_orderedProdEval (σ : Fin 2 → Fin 2) (p : MvPolynomial (Fin 2) k) :
+    toMatrix P hcd hA (orderedProdEval (fun r ↦ y (σ r)) p) =
+      diagonal ![aeval (fun r ↦ X (σ r)) p, aeval (fun r ↦ X (σ r).rev) p] := by
+  have h : (toMatrix P hcd hA ∘ fun r ↦ y (σ r)) =
+      diagonalAlgHom k ∘ fun r ↦ ![X (σ r), X (σ r).rev] := by
+    funext r
+    simp
+  have hev (a : Fin 2) : (aeval (fun r ↦ ![X (σ r), X (σ r).rev]) p) a =
+      aeval (fun r ↦ ![X (σ r), X (σ r).rev] a) p :=
+    comp_aeval_apply _ (Pi.evalAlgHom k (fun _ : Fin 2 ↦ MvPolynomial (Fin 2) k) a) p
+  rw [AlgHom.map_orderedProdEval, h, ← AlgHom.map_orderedProdEval, orderedProdEval_eq_aeval,
+    diagonalAlgHom_apply]
+  congr 1
+  funext a
+  fin_cases a <;> simp [hev]
+
+/-- Sequence idempotents commute with polynomials in the dots. -/
+private theorem commute_e_orderedProdEval (i : Fin 2 → I) (σ : Fin 2 → Fin 2)
+    (p : MvPolynomial (Fin 2) k) :
+    Commute (e i) (orderedProdEval (fun r ↦ y (P := P) (σ r)) p) := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d a =>
+    rw [orderedProdEval_monomial]
+    refine (Commute.list_prod_right _ _ fun z hz ↦ ?_).smul_right a
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hz
+    exact ((commute_y_e _ i).symm.pow_right _)
+  | add p q hp hq =>
+    rw [map_add]
+    exact hp.add_right hq
+
+/-- The inverse sends `f E₁₁` to `f(y₁, y₂) e(cd)`. -/
 @[simp]
-theorem val_cornerMatrixEquiv_symm_single_one_one :
-    ((cornerMatrixEquiv P hcd hA).symm (single 1 1 1)).val = e ![d, c] := by
-  rw [val_cornerMatrixEquiv_symm_single, unitMat_one_one P hcd hA]
+theorem val_cornerMatrixEquiv_symm_single_zero_zero (p : MvPolynomial (Fin 2) k) :
+    ((cornerMatrixEquiv P hcd hA).symm (single 0 0 p)).val = orderedProdEval y p * e ![c, d] := by
+  refine val_cornerMatrixEquiv_symm_eq P hcd hA ?_ ?_
+  · rw [← mul_assoc, ((commute_e_orderedProdEval P _ (fun r ↦ r) p).add_left
+      (commute_e_orderedProdEval P _ (fun r ↦ r) p)).eq, mul_assoc, add_mul, e_mul_e, e_mul_e]
+    simp [(vec_ne hcd).symm]
+  · rw [map_mul, toMatrix_orderedProdEval P hcd hA (fun r ↦ r)]
+    ext a b : 1
+    fin_cases a <;> fin_cases b <;> simp [aeval_X_left_apply]
+
+/-- The inverse sends `f E₂₂` to `f(y₂, y₁) e(dc)`. -/
+@[simp]
+theorem val_cornerMatrixEquiv_symm_single_one_one (p : MvPolynomial (Fin 2) k) :
+    ((cornerMatrixEquiv P hcd hA).symm (single 1 1 p)).val =
+      orderedProdEval (fun r ↦ y r.rev) p * e ![d, c] := by
+  refine val_cornerMatrixEquiv_symm_eq P hcd hA ?_ ?_
+  · rw [← mul_assoc, ((commute_e_orderedProdEval P _ Fin.rev p).add_left
+      (commute_e_orderedProdEval P _ Fin.rev p)).eq, mul_assoc, add_mul, e_mul_e, e_mul_e]
+    simp [vec_ne hcd]
+  · rw [map_mul, toMatrix_orderedProdEval P hcd hA Fin.rev]
+    ext a b : 1
+    fin_cases a <;> fin_cases b <;> simp [(vec_ne hcd).symm, aeval_X_left_apply]
 
 /-- The inverse sends `E₂₁` to `ψ₁ e(cd)`. -/
 @[simp]
@@ -589,14 +659,22 @@ theorem val_cornerMatrixEquiv_symm_single_zero_one :
       (↑(P.t c d hcd)⁻¹ : k) • (psi 0 * e ![d, c]) := by
   rw [val_cornerMatrixEquiv_symm_single, unitMat_zero_one]
 
-/-- The inverse sends the scalar matrix `y_r` to `y_r e(cd) + y_{3-r} e(dc)`. -/
+/-- The inverse sends the scalar matrix `f` to `f(y₁, y₂) e(cd) + f(y₂, y₁) e(dc)`. -/
 @[simp]
+theorem val_cornerMatrixEquiv_symm_diagonal (p : MvPolynomial (Fin 2) k) :
+    ((cornerMatrixEquiv P hcd hA).symm (diagonal fun _ ↦ p)).val =
+      orderedProdEval y p * e ![c, d] + orderedProdEval (fun r ↦ y r.rev) p * e ![d, c] := by
+  have h : (diagonal fun _ ↦ p : Matrix (Fin 2) (Fin 2) _) = single 0 0 p + single 1 1 p := by
+    ext a b : 1
+    fin_cases a <;> fin_cases b <;> simp
+  rw [h, map_add, IsIdempotentElem.Corner.val_add, val_cornerMatrixEquiv_symm_single_zero_zero,
+    val_cornerMatrixEquiv_symm_single_one_one]
+
+/-- The inverse sends the scalar matrix `y_r` to `y_r e(cd) + y_{3-r} e(dc)`. -/
 theorem val_cornerMatrixEquiv_symm_diagonal_X (r : Fin 2) :
     ((cornerMatrixEquiv P hcd hA).symm (diagonal fun _ ↦ X r)).val =
       y r * e ![c, d] + y r.rev * e ![d, c] := by
-  rw [← scalar_apply, symm_cornerMatrixEquiv_apply, fromMatrix, liftOfMatrixUnits_scalar,
-    cornerDots_X, val_compress]
-  simp [dotPair, add_mul, mul_add, e_mul_y_mul, e_mul_e, vec_ne hcd, (vec_ne hcd).symm]
+  rw [val_cornerMatrixEquiv_symm_diagonal, orderedProdEval_X, orderedProdEval_X]
 
 /-- The map `toMatrix` is surjective. -/
 theorem toMatrix_surjective : Function.Surjective (toMatrix P hcd hA) :=

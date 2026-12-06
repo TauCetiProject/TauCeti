@@ -254,6 +254,16 @@ theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
   simpa [AlgHom.map_orderedProdEval_vec2]
     using mkAlgHom_rel (Rel.quadratic (P := P) r i)
 
+/-- A crossing of two disconnected colours squares to their constant unit: `ψᵣ² e(i) = t e(i)`
+when `iᵣ ≠ iᵣ₊₁` have Cartan entry zero. Hence right multiplications by `ψᵣ e(i)` and by
+`t⁻¹ ψᵣ e(sᵣ i)` are mutually inverse isomorphisms between the projectives `R e(sᵣ i)` and
+`R e(i)` (the second composite uses `t_ij = t_ji`). -/
+theorem psi_mul_self_mul_e_of_cartan_eq_zero (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩)
+    (hA : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
+    psi (P := P) r * psi r * e i = algebraMap k _ (P.t _ _ h : k) * e i := by
+  rw [psi_mul_self_mul_e, P.Q_of_cartan_eq_zero h hA, orderedProdEval_C]
+
 /-- The braid defect is the divided-difference polynomial when the outside colours agree. -/
 theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) :
     (psi (P := P) s * psi (P := P) r * psi (P := P) s -
