@@ -148,50 +148,6 @@ private theorem cast_Tw_rowYoungConjugator_cast {ν ν' : YoungDiagram} (h : ν 
   subst h
   rfl
 
-variable {μ : YoungDiagram} {c : ℕ × ℕ}
-
-/-- **Restoring the last box on Young permutation modules.** For a corner `c` at the end of the
-last row of `μ` and a row-standard tableau `s` of `μ.erase c`, the Dipper–James basis vector
-`T_(d(s⁺)) x_μ` of the tableau `s⁺` with the largest label restored at `c` is
-`T_(d(s)) x_μ`, with `T_(d(s))` read on one more strand. -/
-private theorem Tw_rowYoungConjugator_extend_mul (hc : μ.IsCorner c)
-    (hlast : μ.colLen 0 = c.1 + 1) (s : RowStandardTableau (μ.erase c)) :
-    Tw q (permCoxeterSystem μ.card)
-          (rowYoungConjugator (RowStandardTableau.extend hc s).toTableau) *
-        youngRowSymmetrizer q (shapePartition μ) =
-      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) hc.card_erase
-          (strandIncl R q _ (Tw q (permCoxeterSystem _) (rowYoungConjugator s.toTableau))) *
-        youngRowSymmetrizer q (shapePartition μ) := by
-  -- Both sides are images of Dipper–James basis vectors under the corner embedding.
-  have h := youngPermutationModuleCornerMap_smul q hc
-    (Tw q (permCoxeterSystem _) (rowYoungConjugator s.toTableau))
-    (youngPermutationModuleBasis q (μ.erase c) (RowStandardTableau.rowSuperstandard _))
-  have hb : Tw q (permCoxeterSystem _) (rowYoungConjugator s.toTableau) •
-      youngPermutationModuleBasis q (μ.erase c) (RowStandardTableau.rowSuperstandard _) =
-      youngPermutationModuleBasis (R := R) q (μ.erase c) s := by
-    apply Subtype.ext
-    rw [Submodule.coe_smul, smul_eq_mul, coe_youngPermutationModuleBasis,
-      coe_youngPermutationModuleBasis, RowStandardTableau.rowSuperstandard_toTableau,
-      rowYoungConjugator_rowSuperstandard, Tw_one, one_mul]
-  rw [hb, youngPermutationModuleCornerMap_basis, youngPermutationModuleCornerMap_basis,
-    RowStandardTableau.extend_rowSuperstandard hc hlast] at h
-  have h' := congrArg Subtype.val h
-  rwa [Submodule.coe_smul, smul_eq_mul, coe_youngPermutationModuleBasis,
-    coe_youngPermutationModuleBasis, RowStandardTableau.rowSuperstandard_toTableau,
-    rowYoungConjugator_rowSuperstandard, Tw_one, one_mul] at h'
-
-/-- A standard Murphy element of shape `p` with second tableau the row-reading tableau is
-`T_(d(s)) x_p`. -/
-private theorem murphyFamily_rowSuperstandard_right {m : ℕ} (p : m.Partition)
-    (s : StandardYoungTableau (ofPartition p)) :
-    murphyFamily (R := R) q m ⟨p, s, StandardYoungTableau.rowSuperstandard _⟩ =
-      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (YoungDiagram.card_ofPartition p)
-          (Tw q (permCoxeterSystem _) (rowYoungConjugator s.toRowStandard.toTableau)) *
-        youngRowSymmetrizer q p := by
-  rw [murphyFamily_apply, murphyElement_def, StandardYoungTableau.toRowStandard_rowSuperstandard,
-    RowStandardTableau.rowSuperstandard_toTableau, rowYoungConjugator_rowSuperstandard, inv_one,
-    Tw_one, mul_one, map_mul, cast_youngRowSymmetrizer q _ (shapePartition_ofPartition_parts p)]
-
 end Tableau
 
 /-! ### Restriction of Murphy's Specht modules along the last box -/
@@ -199,22 +155,6 @@ end Tableau
 section Restriction
 
 variable {p : (n + 1).Partition} {p' : n.Partition} {c : ℕ × ℕ}
-
-/-- The sorted parts of `p` when `c` is the corner at the end of the last row. -/
-private theorem sort_parts_of_isCorner (hc : (ofPartition p).IsCorner c)
-    (hlast : (ofPartition p).colLen 0 = c.1 + 1) :
-    p.parts.sort (· ≥ ·) = (p.parts.sort (· ≥ ·)).take c.1 ++ [c.2 + 1] := by
-  rw [← YoungDiagram.rowLens_ofPartition_eq_sort_parts]
-  exact hc.rowLens_eq_take_append hlast
-
-/-- The sorted parts of `p'` when its diagram is that of `p` with the corner `c` at the end of
-the last row erased. -/
-private theorem sort_parts_of_erase (hc : (ofPartition p).IsCorner c)
-    (hlast : (ofPartition p).colLen 0 = c.1 + 1) (hp' : (ofPartition p).erase c = ofPartition p') :
-    p'.parts.sort (· ≥ ·) = (p.parts.sort (· ≥ ·)).take c.1 ++ if c.2 = 0 then [] else [c.2] := by
-  rw [← YoungDiagram.rowLens_ofPartition_eq_sort_parts,
-    ← YoungDiagram.rowLens_ofPartition_eq_sort_parts, ← hp']
-  exact hc.rowLens_erase hlast
 
 /-- **The key identity.** With the largest label restored at the corner `c` at the end of the
 last row, the standard Murphy element `m_(v⁺ t^p)` of shape `p` is the image under the tower map
@@ -232,8 +172,9 @@ private theorem murphyFamily_extend (hc : (ofPartition p).IsCorner c)
     rw [YoungDiagram.card_ofPartition] at this
     omega
   rw [murphyFamily_rowSuperstandard_right, murphyFamily_rowSuperstandard_right, map_mul, mul_assoc,
-    ← youngRowSymmetrizer_eq_strandIncl_mul q (sort_parts_of_isCorner hc hlast)
-      (sort_parts_of_erase hc hlast hp'), StandardYoungTableau.toRowStandard_extend]
+    ← youngRowSymmetrizer_eq_strandIncl_mul q (hc.sort_parts_eq_take_append hlast)
+      (hc.sort_parts_eq_take_append_of_erase_eq hlast hp'),
+    StandardYoungTableau.toRowStandard_extend]
   have hT := congrArg (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q)
     (YoungDiagram.card_ofPartition p)) (Tw_rowYoungConjugator_extend_mul q hc hlast
       (hp' ▸ v).toRowStandard)
@@ -314,7 +255,8 @@ private theorem cellRep_strandIncl_extend_eq_sum (hc : (ofPartition (ofDual p)).
     rw [lowerSpan_murphyCellularBasis, Submodule.restrictScalars_mem,
       TwoSidedIdeal.mem_asIdeal] at h
     have h2 := TwoSidedIdeal.mul_mem_right _ _ C (strandIncl_mem_span_youngRowSymmetrizer_Ioi q
-      (sort_parts_of_isCorner hc hlast) (sort_parts_of_erase hc hlast hp') h)
+      (hc.sort_parts_eq_take_append hlast) (hc.sort_parts_eq_take_append_of_erase_eq hlast hp')
+      h)
     rw [map_sub, map_mul, map_sum, sub_mul, Finset.sum_mul, mul_assoc] at h2
     simp only [map_smul, smul_mul_assoc] at h2
     rw [lowerSpan_murphyCellularBasis, Submodule.restrictScalars_mem, TwoSidedIdeal.mem_asIdeal]
@@ -330,7 +272,8 @@ private theorem cellRep_strandIncl_extend_eq_sum (hc : (ofPartition (ofDual p)).
   by_cases h : u = StandardYoungTableau.extend hc (hp' ▸ w)
   · rw [h, Finsupp.single_eq_same, ite_eq_left_iff.2 fun h' ↦ absurd rfl h']
   · rw [Finsupp.single_eq_of_ne fun h' ↦ h ?_, ite_eq_right_iff.2 fun h' ↦ absurd h' h]
-    exact (Prod.mk.inj (eq_of_heq (Sigma.mk.inj h').2)).1
+    simp only [Sigma.mk.injEq, heq_eq_eq, Prod.mk.injEq, true_and] at h'
+    exact h'.1
 
 variable (hc : (ofPartition (ofDual p)).IsCorner c)
   (hp' : (ofPartition (ofDual p)).erase c = ofPartition (ofDual p'))
