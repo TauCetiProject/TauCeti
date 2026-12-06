@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 
@@ -49,7 +48,10 @@ depends on the family only through its entry covariance `∑ p, E p a b * E p c 
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
 intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`. A square matrix
 fixes a vector `w` when its columns at the indices where `w` is nonzero are those of the identity
-matrix.
+matrix. Over a commutative semiring, a cleared right inverse `G' * F = c • 1` transports across a
+congruence `Jᵀ * G * J = G'` with right inverse `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`, and a
+symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
+`K * Fᵀ * (G * J) = c • 1`.
 
 ## Main results
 
@@ -98,6 +100,10 @@ matrix.
 * `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
   is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
   vector `e_j` exactly when its column `j` is that of `1`.
+* `Matrix.mul_mul_mul_transpose_eq_smul_one`: transports a cleared right inverse `G' * F = c • 1`
+  across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
+* `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
+  `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
 -/
 
 public section
@@ -455,24 +461,6 @@ theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
     rw [← hG, ← transpose_mul, hF, transpose_smul, transpose_one]
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc Fᵀ, hFt, Matrix.smul_mul, Matrix.one_mul,
     Matrix.mul_smul, hKJ]
-
-/-- A star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric preserves the star-bilinear
-pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`. -/
-theorem dotProduct_mulVec_star_mulVec [Fintype n] [StarRing R]
-    {G : Matrix m m R} {H : Matrix n n R} {J : Matrix m n R}
-    (hJstar : J.map star = J) (hG : Jᵀ * G * J = H) (hH : H.IsSymm) (v : n → R) :
-    (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v := by
-  have hstar : star (J *ᵥ v) = J *ᵥ star v := by
-    rw [Matrix.star_mulVec, Matrix.conjTranspose, Matrix.transpose_map, hJstar,
-      Matrix.vecMul_transpose]
-  calc (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v)
-    _ = (J *ᵥ v) ⬝ᵥ G *ᵥ (J *ᵥ star v) := by rw [hstar]
-    _ = v ⬝ᵥ (Jᵀ * G * J) *ᵥ star v := by
-      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
-        Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec]
-    _ = star v ⬝ᵥ H *ᵥ v := by
-      rw [hG]
-      exact hH.dotProduct_mulVec_comm ..
 
 end CommSemiring
 

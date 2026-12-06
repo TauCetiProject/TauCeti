@@ -7,14 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram
-import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Invariant pairings for dual Weyl modules
 
-Supporting single-colour algebraic lemmas for invariant bilinear pairings
-`v' ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v` on Weyl modules, motivated by the complementary-minor duality
-of `GL_N`:
+Algebraic properties of bilinear pairings `v' ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v` on Weyl modules,
+motivated by the complementary-minor duality of `GL_N`:
 
 * `TauCeti.DualWeylModule.dotProduct_gramMatrix_mul_mulVec_schurMatrix` and
   `TauCeti.DualWeylModule.dotProduct_gramMatrix_mul_mulVec_det_zpow_smul_schurMatrix`: invariance
