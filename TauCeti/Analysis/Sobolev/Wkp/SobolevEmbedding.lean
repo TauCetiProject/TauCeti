@@ -41,8 +41,8 @@ with `C` depending only on `μ`, `p` and `m`
 (`TauCeti.Wkp.exists_eLpNorm_value_le_mul_enorm_iteratedGradient_of_mem_wkp0Submodule`). This is
 the classical homogeneous inequality for test functions,
 `TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_of_inv_eq`, passed to the closure of the test
-functions. Passing to the closure is not a matter of composing continuous maps, since
-`‖·‖_{L^q(Ω)}` is not continuous on `W^{m,p}(Ω)` when `Ω` has infinite measure. It is lower
+functions. Passing to the closure does not need an embedding into `L^q(Ω)` to be established
+first: the right-hand side is continuous on `W^{m,p}(Ω)`, and `‖·‖_{L^q(Ω)}` is lower
 semicontinuous along convergence in `L^p(Ω)` (`TauCeti.lowerSemicontinuous_eLpNorm_Lp`), so the
 inequality defines a closed set. On the whole space every function has zero boundary values, so the
 inequality holds on all of `W^{m,p}(E)`
