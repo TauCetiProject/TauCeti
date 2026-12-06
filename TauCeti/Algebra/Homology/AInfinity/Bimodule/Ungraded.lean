@@ -32,6 +32,8 @@ degree `1 - i - j`, which an ungraded differential cannot carry; this file is th
 analogue, whose relations agree with the `A∞` relations in characteristic two. Over DG algebras in
 characteristic two, `TauCeti.AInfinityBimodule.toUngradedAInfinityBimodule` (in
 `TauCeti.Algebra.Homology.AInfinity.Bimodule.ForgetGrading`) forgets the grading of a bimodule.
+Morphisms of ungraded `A∞` bimodules are in
+`TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Ungraded`.
 
 The terms of the relation that do not compose two operations are those of the relations of the
 one-sided modules: with the left inputs fixed, the operations form a family of multilinear maps
@@ -71,7 +73,8 @@ composite terms are new (`TauCeti.ungradedBimoduleStasheffComp`).
 ## Main definitions
 
 * `TauCeti.UngradedAInfinityBimodule`: an ungraded `A∞` bimodule.
-* `TauCeti.ungradedBimoduleStasheffComp`: the composite terms of its relations.
+* `TauCeti.ungradedBimoduleStasheffComp`: the composite terms of its relations, the composite
+  terms `TauCeti.ungradedBimoduleComp` of its operations after themselves.
 * `TauCeti.ungradedBimoduleLeftFamily`: the operations with fixed right inputs, as a family of
   multilinear maps in the left inputs.
 * `TauCeti.UngradedAInfinityBimodule.toRightModule`: the underlying `A∞` right module.
@@ -106,20 +109,84 @@ variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
 
 section Stasheff
 
+section Comp
+
+variable {M' N : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N] [Module R N]
+  (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] N)))
+  (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+
+/-- The **composite terms** of a family `φ` after a family `ψ`, with `i` left and `j` right inputs:
+`∑ φ_{p,1,j-q}(b₁, …, b_p, ψ_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)` over
+`p ≤ i` and `q ≤ j`. The inner family takes the inputs next to the module input. With `φ = ψ` the
+operations of a bimodule, these are the composite terms of its relations
+(`TauCeti.ungradedBimoduleStasheffComp`); with one of them the components of a morphism, they are
+the composite terms of the relations of the morphism. -/
+noncomputable def ungradedBimoduleComp (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) : N :=
+  ∑ p : Fin (i + 1), ∑ q : Fin (j + 1),
+    φ p (j - q) (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩)
+      (fun l => a ⟨q + l, by have := l.isLt; omega⟩)
+      (ψ (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
+        (fun l => a ⟨l, by have := l.isLt; have := q.isLt; omega⟩) m)
+
+theorem ungradedBimoduleComp_def (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleComp φ ψ i j b a m =
+      ∑ p : Fin (i + 1), ∑ q : Fin (j + 1),
+        φ p (j - q) (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩)
+          (fun l => a ⟨q + l, by have := l.isLt; omega⟩)
+          (ψ (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
+            (fun l => a ⟨l, by have := l.isLt; have := q.isLt; omega⟩) m) :=
+  (rfl)
+
+/-- With no left inputs, the composite terms of two families are the composite terms of their
+operations with no left input, as for right modules. -/
+theorem ungradedBimoduleComp_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleComp φ ψ 0 j b a m =
+      ∑ k : Fin (j + 1), φ 0 (j - k) b (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (ψ 0 k b (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) := by
+  rw [ungradedBimoduleComp_def, Fin.sum_univ_one]
+  -- The two sides differ only in their empty tuples of left inputs, which `congr!` identifies
+  -- as elements of the subsingleton `Fin 0 → B`.
+  congr!
+
+/-- The operations `m_{n,1,j}` with the right inputs fixed to `a`, as a family of multilinear maps
+in the left inputs. The differential and product terms of the bimodule relations in the left
+inputs are `TauCeti.ungradedStasheffDiff` and `TauCeti.ungradedStasheffMul` of this family. -/
+noncomputable def ungradedBimoduleLeftFamily
+    (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (j : ℕ) (a : Fin j → A)
+    (n : ℕ) : MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] N) where
+  toFun b := act n j b a
+  map_update_add' b l x y := by simp
+  map_update_smul' b l c x := by simp
+
+@[simp]
+theorem ungradedBimoduleLeftFamily_apply
+    (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (j : ℕ) (a : Fin j → A)
+    (n : ℕ) (b : Fin n → B) : ungradedBimoduleLeftFamily act j a n b = act n j b a :=
+  (rfl)
+
+end Comp
+
 variable (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
   (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M)))
 
 /-- The **composite terms** of the `A∞` bimodule relation with `i` left and `j` right inputs:
 `∑ m_{p,1,j-q}(b₁, …, b_p, m_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)` over
-`p ≤ i` and `q ≤ j`, where `act i j` is `m_{i,1,j}`. The inner operation takes the inputs next to
+`p ≤ i` and `q ≤ j`, where `act i j` is `m_{i,1,j}`: the composite terms
+`TauCeti.ungradedBimoduleComp` of `act` after itself. The inner operation takes the inputs next to
 the module input. -/
 noncomputable def ungradedBimoduleStasheffComp (i j : ℕ) (b : Fin i → B) (a : Fin j → A)
     (m : M) : M :=
-  ∑ p : Fin (i + 1), ∑ q : Fin (j + 1),
-    act p (j - q) (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩)
-      (fun l => a ⟨q + l, by have := l.isLt; omega⟩)
-      (act (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
-        (fun l => a ⟨l, by have := l.isLt; have := q.isLt; omega⟩) m)
+  ungradedBimoduleComp act act i j b a m
+
+/-- The composite terms of the bimodule relation are the composite terms of the operations after
+themselves. -/
+theorem ungradedBimoduleStasheffComp_eq (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleStasheffComp act i j b a m = ungradedBimoduleComp act act i j b a m :=
+  (rfl)
 
 theorem ungradedBimoduleStasheffComp_def (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
     ungradedBimoduleStasheffComp act i j b a m =
@@ -128,20 +195,6 @@ theorem ungradedBimoduleStasheffComp_def (i j : ℕ) (b : Fin i → B) (a : Fin 
           (fun l => a ⟨q + l, by have := l.isLt; omega⟩)
           (act (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
             (fun l => a ⟨l, by have := l.isLt; have := q.isLt; omega⟩) m) :=
-  (rfl)
-
-/-- The operations `m_{n,1,j}` with the right inputs fixed to `a`, as a family of multilinear maps
-in the left inputs. The differential and product terms of the bimodule relations in the left
-inputs are `TauCeti.ungradedStasheffDiff` and `TauCeti.ungradedStasheffMul` of this family. -/
-noncomputable def ungradedBimoduleLeftFamily (j : ℕ) (a : Fin j → A) (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] M) where
-  toFun b := act n j b a
-  map_update_add' b l x y := by simp
-  map_update_smul' b l c x := by simp
-
-@[simp]
-theorem ungradedBimoduleLeftFamily_apply (j : ℕ) (a : Fin j → A) (n : ℕ) (b : Fin n → B) :
-    ungradedBimoduleLeftFamily act j a n b = act n j b a :=
   (rfl)
 
 /-- With no left inputs, the composite terms of the bimodule relation are those of the right-module
@@ -467,13 +520,14 @@ private theorem dgBimoduleAct_stasheff_of_three_le [CharP R 2] (hM : IsUngradedD
         ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) i b m +
         ungradedStasheffDiff (fun n => dgBimoduleAct hM i n b) dA j a m +
         ungradedStasheffMul (fun n => dgBimoduleAct hM i n b) j a m = 0 := by
-  have hcomp : ungradedBimoduleStasheffComp (dgBimoduleAct hM) i j b a m = 0 :=
-    sum_eq_zero fun p _ => sum_eq_zero fun q _ => by
-      have := p.isLt
-      have := q.isLt
-      rcases le_or_gt 2 ((p : ℕ) + (j - q)) with h | h
-      · exact dgBimoduleAct_apply_of_two_le hM h _ _ _
-      · rw [dgBimoduleAct_apply_of_two_le hM (by omega) _ _ m, map_zero]
+  have hcomp : ungradedBimoduleStasheffComp (dgBimoduleAct hM) i j b a m = 0 := by
+    rw [ungradedBimoduleStasheffComp_def]
+    exact sum_eq_zero fun p _ => sum_eq_zero fun q _ => by
+        have := p.isLt
+        have := q.isLt
+        rcases le_or_gt 2 ((p : ℕ) + (j - q)) with h | h
+        · exact dgBimoduleAct_apply_of_two_le hM h _ _ _
+        · rw [dgBimoduleAct_apply_of_two_le hM (by omega) _ _ m, map_zero]
   have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) dB i b m
       = 0 := by
     rw [ungradedStasheffDiff_apply]
