@@ -22,7 +22,7 @@ For a square matrix `A` indexed by a finite type `ι`, the *Nahm equations* are
   definite `A` they have exactly one solution (`TauCeti.existsUnique_nahmEq`, in
   `TauCeti.NumberTheory.NahmSeries.PositiveSolution`); its Bloch class and dilogarithm value
   control the asymptotics of the Nahm sum `∑ₙ q ^ (nᵀ A n / 2 + B n + C) / ((q)_{n₁} ⋯ (q)_{n_N})`.
-  In the logarithms of the coordinates the equations are linear
+  In logarithmic form the equations read `log (1 - x) = A (log x)`
   (`TauCeti.nahmEq_iff_log_one_sub_eq`).
 * The *signed* equations `TauCeti.SignedNahmEq A ε z` are for an integral matrix `A`, a vector of
   signs `ε : ι → ℤˣ` and a point `z` with unit coordinates in any commutative ring:
@@ -125,8 +125,8 @@ theorem nahmEq_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) (x : ι → ℝ) :
   ⟨isEmptyElim, isEmptyElim⟩
 
 /-- **The logarithmic form of the unsigned Nahm equations.** On the open unit cube the equations
-`1 - x i = ∏ j, x j ^ A i j` are equivalent to the linear equations
-`log (1 - x i) = ∑ j, A i j * log (x j)` in the logarithms of the coordinates. -/
+`1 - x i = ∏ j, x j ^ A i j` are equivalent to `log (1 - x i) = ∑ j, A i j * log (x j)`, a linear
+relation between the vectors `log (1 - x)` and `log x`. -/
 theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
     NahmEq A x ↔ (∀ i, 0 < x i ∧ x i < 1) ∧
       ∀ i, Real.log (1 - x i) = (A *ᵥ fun j ↦ Real.log (x j)) i := by

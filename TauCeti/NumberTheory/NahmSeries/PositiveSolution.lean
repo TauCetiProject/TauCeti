@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NahmSeries.Equations
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.Complex.RealDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
@@ -113,31 +113,18 @@ theorem NahmEq.unique (hA : A.PosSemidef) (hx : NahmEq A x) (hy : NahmEq A y) : 
 private noncomputable def dilogExpNeg (t : ℝ) : ℝ :=
   (polylog 2 (Real.exp (-t) : ℂ)).re
 
-private lemma norm_exp_neg_le_one {t : ℝ} (ht : 0 ≤ t) : ‖(Real.exp (-t) : ℂ)‖ ≤ 1 := by
-  rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact Real.exp_le_one_iff.2 (neg_nonpos.2 ht)
-
 private lemma continuousOn_dilogExpNeg : ContinuousOn dilogExpNeg (Ici 0) :=
-  Complex.continuous_re.comp_continuousOn <| (continuousOn_polylog_closedBall le_rfl).comp
-    (by fun_prop) fun _ ht ↦ mem_closedBall_zero_iff.2 (norm_exp_neg_le_one ht)
+  (continuousOn_polylog_ofReal_re le_rfl).comp (by fun_prop) fun _ ht ↦
+    Real.exp_le_one_iff.2 (neg_nonpos.2 ht)
 
-private lemma dilogExpNeg_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ dilogExpNeg t := by
-  have h := hasSum_norm_polylog_of_norm_le_one le_rfl (norm_exp_neg_le_one ht)
-  rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le] at h
-  exact h.nonneg fun _ ↦ norm_nonneg _
+private lemma dilogExpNeg_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ dilogExpNeg t :=
+  polylog_ofReal_re_nonneg 2 (Real.exp_pos _).le (Real.exp_le_one_iff.2 (neg_nonpos.2 ht))
 
 /-- For `t > 0` the derivative of `t ↦ Li₂(exp (-t))` is `log (1 - exp (-t))`. -/
 private lemma hasDerivAt_dilogExpNeg {t : ℝ} (ht : 0 < t) :
     HasDerivAt dilogExpNeg (Real.log (1 - Real.exp (-t))) t := by
-  have hr1 : Real.exp (-t) < 1 := Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht)
-  have hslit : 1 - (Real.exp (-t) : ℂ) ∈ Complex.slitPlane := by
-    rw [← Complex.ofReal_one, ← Complex.ofReal_sub]
-    exact Complex.ofReal_mem_slitPlane.2 (sub_pos.2 hr1)
-  have hd := (hasDerivAt_polylog 2 hslit
-    (Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne')).real_of_complex
-  refine (hd.comp t (hasDerivAt_neg t).exp).congr_deriv ?_
-  rw [show (2 : ℤ) - 1 = 1 by norm_num, polylog_one, Complex.div_ofReal_re, Complex.neg_re,
-    ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.log_ofReal_re]
+  refine ((hasDerivAt_polylog_two_ofReal_re (sub_pos.1 (Real.one_sub_exp_neg_pos ht))
+    (Real.exp_pos _).ne').comp t (hasDerivAt_neg t).exp).congr_deriv ?_
   field_simp
 
 /-- As `t → 0⁺`, the derivative `log (1 - exp (-t))` of `t ↦ Li₂(exp (-t))` tends to `-∞`. -/
@@ -148,11 +135,11 @@ private lemma tendsto_log_one_sub_exp_neg :
   · have : Continuous fun t : ℝ ↦ 1 - Real.exp (-t) := by fun_prop
     simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with t ht
-    exact sub_pos.2 (Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht))
+    exact Real.one_sub_exp_neg_pos ht
 
 private lemma log_one_sub_exp_neg_le {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) :
     Real.log (1 - Real.exp (-s)) ≤ Real.log (1 - Real.exp (-t)) :=
-  Real.log_le_log (sub_pos.2 (Real.exp_lt_one_iff.2 (neg_lt_zero.2 hs)))
+  Real.log_le_log (Real.one_sub_exp_neg_pos hs)
     (sub_le_sub_left (Real.exp_le_exp.2 (neg_le_neg hst)) 1)
 
 /-- If `t = 0` minimises the increment `t a + t² b / 2 + Li₂(e^{-(σ + t)}) - Li₂(e^{-σ})` of the
@@ -267,7 +254,7 @@ theorem exists_nahmEq (hA : A.PosDef) : ∃ x, NahmEq A x := by
     linarith
   have hpos (i : ι) : 0 < s i := pos_of_forall_nonneg (hs i) (key i)
   refine ⟨fun i ↦ Real.exp (-s i), nahmEq_iff_log_one_sub_eq.2
-    ⟨fun i ↦ ⟨Real.exp_pos _, Real.exp_lt_one_iff.2 (neg_lt_zero.2 (hpos i))⟩, fun i ↦ ?_⟩⟩
+    ⟨fun i ↦ ⟨Real.exp_pos _, sub_pos.1 (Real.one_sub_exp_neg_pos (hpos i))⟩, fun i ↦ ?_⟩⟩
   have hAs : (A *ᵥ fun j ↦ Real.log (Real.exp (-s j))) i = -(A *ᵥ s) i := by
     simp [mulVec, dotProduct]
   rw [hAs]

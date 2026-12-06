@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Nonpositive
 
 /-!
 # Polylogarithms on the closed unit disc and their zeta values
@@ -41,6 +42,8 @@ logarithmic singularity of `Liₙ`.
   `TauCeti.Polylog.hasSum_norm_polylog_of_norm_le_one`: the disc series converges, absolutely,
   to `polylog n z` for `‖z‖ ≤ 1`; `TauCeti.Polylog.polylog_eq_tsum_of_norm_le_one` is its `tsum`
   form.
+* `TauCeti.Polylog.polylog_ofReal_re_nonneg`: `0 ≤ Re Liₙ(r)` for real `0 ≤ r ≤ 1` and every
+  weight `n`, through the totalised value `0` at the pole `r = 1` of the weights `n ≤ 1`.
 * `TauCeti.Polylog.tendstoUniformlyOn_polylog_closedBall_one`: its partial sums converge
   uniformly on `Metric.closedBall 0 1`.
 * `TauCeti.Polylog.polylog_one_eq_riemannZeta` and `TauCeti.Polylog.polylog_two_one`:
@@ -101,6 +104,23 @@ theorem hasSum_norm_polylog_of_norm_le_one {n : ℤ} (hn : 2 ≤ n) {z : ℂ} (h
   have hnorm_k : ‖(k + 1 : ℂ)‖ = (k + 1 : ℝ) := by exact_mod_cast Complex.norm_natCast (k + 1)
   rw [Complex.reCLM_apply, ← hreal, Complex.ofReal_re]
   simp [norm_zpow, hnorm_k]
+
+/-- **Nonnegativity on `[0, 1]`.** For real `0 ≤ r ≤ 1` the real part of every integer-weight
+polylogarithm is nonnegative: it is the sum of the nonnegative terms `r ^ (k + 1) / (k + 1) ^ n`
+when `r < 1` or `n ≥ 2`, and at the pole `r = 1` of the weights `n ≤ 1` the totalised value is
+`0`. -/
+theorem polylog_ofReal_re_nonneg (n : ℤ) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) :
+    0 ≤ (polylog n r).re := by
+  have hr : ‖(r : ℂ)‖ = r := by rw [Complex.norm_real, Real.norm_of_nonneg h0]
+  rcases h1.lt_or_eq with h1 | rfl
+  · simpa only [hr] using (hasSum_norm_polylog n (hr.trans_lt h1)).nonneg fun _ ↦ norm_nonneg _
+  rcases le_or_gt 2 n with hn | hn
+  · simpa only [hr] using
+      (hasSum_norm_polylog_of_norm_le_one hn hr.le).nonneg fun _ ↦ norm_nonneg _
+  obtain rfl | hn1 : n = 1 ∨ n ≤ 0 := by omega
+  · simp
+  · obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hn1
+    simp [polylog_neg_nat_eq_div]
 
 /-- For every integer weight `n ≥ 2`, the partial sums of the polylogarithm power series converge
 uniformly to `polylog n` on the closed unit disc `Metric.closedBall 0 1`. -/
