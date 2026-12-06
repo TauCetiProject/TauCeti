@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Hypercube.Transfer
-public import TauCeti.LinearAlgebra.Graded.LinearMap
+public import TauCeti.LinearAlgebra.Graded.PiShift
 import Mathlib.Data.Finset.Grade
 
 /-!
@@ -101,26 +101,17 @@ variable [Semiring R] {C C' C'' : Finset ι → Type*}
 variable (Cg e) in
 /-- The **total grading** of `Π S, C S` for gradings `Cg S` of the vertex modules and the step
 `e`: its degree-`k` piece consists of the families `x` with `x S` of degree `k + |S| • e` for every
-vertex `S`. For a graded hypercube the total differential lowers it by `e`
+vertex `S`. It is the weighted product grading `TauCeti.Graded.piShift` for the weights
+`S ↦ |S| • e`. For a graded hypercube the total differential lowers it by `e`
 (`TauCeti.ChainHypercube.isGraded_iff_isHomogeneous_total`). -/
-def totalGrading (k : Γ) : Submodule R ((S : Finset ι) → C S) :=
-  Submodule.pi Set.univ fun S ↦ Cg S (k + (#S : ℤ) • e)
+def totalGrading : Γ → Submodule R ((S : Finset ι) → C S) :=
+  Graded.piShift Cg fun S ↦ (#S : ℤ) • e
 
 omit [Fintype ι] in
 @[simp]
 theorem mem_totalGrading {k : Γ} {x : (S : Finset ι) → C S} :
-    x ∈ totalGrading Cg e k ↔ ∀ S, x S ∈ Cg S (k + (#S : ℤ) • e) := by
-  simp [totalGrading, Submodule.mem_pi]
-
-omit [Fintype ι] in
-/-- An element of degree `p` at the vertex `S` has total degree `p - |S| • e`. -/
-theorem single_mem_totalGrading [DecidableEq ι] {S : Finset ι} {p : Γ} {x : C S}
-    (hx : x ∈ Cg S p) : Pi.single S x ∈ totalGrading Cg e (p - (#S : ℤ) • e) := by
-  refine mem_totalGrading.2 fun T ↦ ?_
-  by_cases h : T = S
-  · subst h
-    simpa using hx
-  · simp [Pi.single_eq_of_ne h]
+    x ∈ totalGrading Cg e k ↔ ∀ S, x S ∈ Cg S (k + (#S : ℤ) • e) :=
+  Graded.mem_piShift
 
 /-- **The degree of a block map for the total gradings.** The map `Π S, C S → Π T, C' T` assembled
 from blocks `f_{S,T} : C S → C' T` has degree `q` for the total gradings exactly when every block
@@ -128,47 +119,8 @@ from blocks `f_{S,T} : C S → C' T` has degree `q` for the total gradings exact
 theorem isHomogeneous_ofBlocks_totalGrading_iff {f : ∀ S T, C S →ₗ[R] C' T} {q : Γ} :
     (LinearMap.ofBlocks f).IsHomogeneous (totalGrading Cg e) (totalGrading Cg' e) q ↔
       ∀ S T, (f S T).IsHomogeneous (Cg S) (Cg' T) (q + ((#T : ℤ) - #S) • e) := by
-  classical
-  constructor
-  · intro hf S T
-    rw [LinearMap.isHomogeneous_def]
-    intro p x hx
-    -- Read off the block from `S` to `T` on the element `x` placed at the vertex `S`.
-    have h := mem_totalGrading.1 (hf.map_mem (single_mem_totalGrading (e := e) hx)) T
-    have hblock : LinearMap.ofBlocks f (Pi.single S x) T = f S T x :=
-      LinearMap.congr_fun (LinearMap.proj_comp_ofBlocks_comp_single f S T) x
-    rwa [hblock, show p - (#S : ℤ) • e + q + (#T : ℤ) • e = p + (q + ((#T : ℤ) - #S) • e) by
-      module] at h
-  · intro hf
-    rw [LinearMap.isHomogeneous_def]
-    intro k x hx
-    refine mem_totalGrading.2 fun T ↦ ?_
-    rw [LinearMap.ofBlocks_apply]
-    refine Submodule.sum_mem _ fun S _ ↦ ?_
-    have h := (hf S T).map_mem (mem_totalGrading.1 hx S)
-    rwa [show k + (#S : ℤ) • e + (q + ((#T : ℤ) - #S) • e) = k + q + (#T : ℤ) • e by module] at h
-
-omit [Fintype ι] in
-/-- **The degree of a map of total modules**, read off its blocks `proj T ∘ g ∘ single S`. -/
-theorem isHomogeneous_totalGrading_iff [Finite ι] [DecidableEq ι]
-    {g : ((S : Finset ι) → C S) →ₗ[R] ((T : Finset ι) → C' T)} {q : Γ} :
-    g.IsHomogeneous (totalGrading Cg e) (totalGrading Cg' e) q ↔
-      ∀ S T, (LinearMap.proj T ∘ₗ g ∘ₗ LinearMap.single R C S).IsHomogeneous (Cg S) (Cg' T)
-        (q + ((#T : ℤ) - #S) • e) := by
-  have := Fintype.ofFinite ι
-  conv_lhs => rw [← LinearMap.ofBlocks_proj_comp_comp_single g]
-  exact isHomogeneous_ofBlocks_totalGrading_iff
-
-omit [Fintype ι] in
-/-- A coordinatewise map of degree `q` at every vertex has degree `q` for the total gradings. -/
-theorem isHomogeneous_piMap_totalGrading {f : ∀ S, C S →ₗ[R] C' S} {q : Γ}
-    (hf : ∀ S, (f S).IsHomogeneous (Cg S) (Cg' S) q) :
-    (LinearMap.piMap f).IsHomogeneous (totalGrading Cg e) (totalGrading Cg' e) q := by
-  rw [LinearMap.isHomogeneous_def]
-  intro k x hx
-  refine mem_totalGrading.2 fun S ↦ ?_
-  have h := (hf S).map_mem (mem_totalGrading.1 hx S)
-  rwa [LinearMap.coe_piMap, Pi.map_apply, show k + q + (#S : ℤ) • e = k + (#S : ℤ) • e + q by abel]
+  simp_rw [sub_smul]
+  exact LinearMap.isHomogeneous_ofBlocks_piShift_iff
 
 /-! ### Graded hypercubes -/
 
@@ -220,7 +172,7 @@ grading. -/
 theorem isHomogeneous_vertexDifferential (hH : H.IsGraded Cg e) :
     H.vertexDifferential.IsHomogeneous (totalGrading Cg e) (totalGrading Cg e) (-e) := by
   rw [vertexDifferential_def]
-  exact isHomogeneous_piMap_totalGrading hH.isHomogeneous_arrow_self
+  exact LinearMap.isHomogeneous_piMap_piShift hH.isHomogeneous_arrow_self
 
 end IsGraded
 
@@ -326,7 +278,7 @@ private theorem isHomogeneous_perturbationSeries :
     ((isGraded_iff_isHomogeneous_total.1 hH).sub hH.isHomogeneous_vertexDifferential)
     (by
       rw [LinearSpecialContraction.pi_homotopy, neg_neg]
-      exact isHomogeneous_piMap_totalGrading hh)
+      exact LinearMap.isHomogeneous_piMap_piShift hh)
     fun z ↦ ⟨Fintype.card (Finset ι), ?_⟩
   classical
   -- `δ h` is strictly triangular for the coordinate idempotents, hence nilpotent.
@@ -341,9 +293,9 @@ contractions whose homotopies have degree `e`, the component `X_{S,T}` has degre
 `D_{S,T}`. -/
 theorem isHomogeneous_transferSeries (S T : Finset ι) :
     (H.transferSeries c S T).IsHomogeneous (Cg S) (Cg T) (((#T : ℤ) - #S - 1) • e) := by
-  have h := isHomogeneous_totalGrading_iff.1 (isHomogeneous_perturbationSeries hH hh) S T
+  have h := LinearMap.isHomogeneous_piShift_iff.1 (isHomogeneous_perturbationSeries hH hh) S T
   rwa [← transferSeries_def,
-    show -e + ((#T : ℤ) - #S) • e = ((#T : ℤ) - #S - 1) • e by module] at h
+    show -e + ((#T : ℤ) • e - (#S : ℤ) • e) = ((#T : ℤ) - #S - 1) • e by module] at h
 
 include hH hi hp hh in
 /-- **The transfer of a graded hypercube is graded.** If the vertex contractions have inclusions
@@ -352,9 +304,12 @@ contracted vertex complexes is graded by the gradings `Ng` of their modules. -/
 theorem transfer : (H.transfer c).IsGraded Ng e := by
   rw [isGraded_iff_isHomogeneous_total, total_transfer]
   refine (LinearSpecialContraction.pi c).isHomogeneous_perturbedDifferential
-    (hincl := by rw [LinearSpecialContraction.pi_incl]; exact isHomogeneous_piMap_totalGrading hi)
-    (hproj := by rw [LinearSpecialContraction.pi_proj]; exact isHomogeneous_piMap_totalGrading hp)
-    (hX := isHomogeneous_perturbationSeries hH hh) (isHomogeneous_piMap_totalGrading fun S ↦ ?_)
+    (hincl := by
+      rw [LinearSpecialContraction.pi_incl]; exact LinearMap.isHomogeneous_piMap_piShift hi)
+    (hproj := by
+      rw [LinearSpecialContraction.pi_proj]; exact LinearMap.isHomogeneous_piMap_piShift hp)
+    (hX := isHomogeneous_perturbationSeries hH hh)
+    (LinearMap.isHomogeneous_piMap_piShift fun S ↦ ?_)
   exact (c S).isHomogeneous_dN (hH.isHomogeneous_arrow_self S) (hi S) (hp S)
 
 include hH hi hh in
@@ -362,9 +317,9 @@ include hH hi hh in
 hypercubes. -/
 theorem transferIncl : (H.transferIncl c).IsGraded Ng Cg e := by
   rw [Hom.isGraded_iff_isHomogeneous_total, total_transferIncl, transferContraction_incl]
-  have hI := isHomogeneous_piMap_totalGrading (e := e) hi
+  have hI := LinearMap.isHomogeneous_piMap_piShift (w := fun S ↦ (#S : ℤ) • e) hi
   refine hI.sub ?_
-  simpa using (isHomogeneous_piMap_totalGrading hh).comp
+  simpa using (LinearMap.isHomogeneous_piMap_piShift hh).comp
     ((isHomogeneous_perturbationSeries hH hh).comp hI)
 
 include hH hp hh in
@@ -372,10 +327,10 @@ include hH hp hh in
 hypercubes. -/
 theorem transferProj : (H.transferProj c).IsGraded Cg Ng e := by
   rw [Hom.isGraded_iff_isHomogeneous_total, total_transferProj, transferContraction_proj]
-  have hP := isHomogeneous_piMap_totalGrading (e := e) hp
+  have hP := LinearMap.isHomogeneous_piMap_piShift (w := fun S ↦ (#S : ℤ) • e) hp
   refine hP.sub ?_
   simpa using hP.comp ((isHomogeneous_perturbationSeries hH hh).comp
-    (isHomogeneous_piMap_totalGrading hh))
+    (LinearMap.isHomogeneous_piMap_piShift hh))
 
 include hH hh in
 /-- The homotopy from the identity of a graded hypercube to the inclusion after the projection of
@@ -383,7 +338,7 @@ its transfer is a graded homotopy. -/
 theorem transferHomotopy : (H.transferHomotopy c).IsGraded Cg Cg e := by
   rw [Hom.Homotopy.isGraded_iff_isHomogeneous_total, total_transferHomotopy,
     transferContraction_homotopy]
-  have hK := isHomogeneous_piMap_totalGrading (e := e) hh
+  have hK := LinearMap.isHomogeneous_piMap_piShift (w := fun S ↦ (#S : ℤ) • e) hh
   refine hK.sub ?_
   simpa using hK.comp ((isHomogeneous_perturbationSeries hH hh).comp hK)
 
