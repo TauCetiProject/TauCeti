@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.PadicInt
 
 /-!
 # The universal property of the principal Fontaine divided power envelope
@@ -71,23 +71,6 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {
 
 section Relations
 
-/-- In a `ℤ_[p]`-algebra a positive integer `N` is a unit times a power of `p`. For a weakly
-regular pair `(p, ξ)`, the power `ξ ^ m` is regular modulo every power of `p`, so `N ∣ x * ξ ^ m`
-forces `N ∣ x`. -/
-private theorem natCast_dvd_of_dvd_mul_pow (h : IsWeaklyRegular A [(p : A), ξ]) {N : ℕ}
-    (hN : N ≠ 0) (m : ℕ) {x : A} (hx : (N : A) ∣ x * ξ ^ m) : (N : A) ∣ x := by
-  have hN' : (N : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 hN
-  have hNA : (N : A) =
-      algebraMap ℤ_[p] A (PadicInt.unitCoeff hN') * (p : A) ^ (N : ℤ_[p]).valuation := by
-    rw [← map_natCast (algebraMap ℤ_[p] A), ← map_natCast (algebraMap ℤ_[p] A) p, ← map_pow,
-      ← map_mul, ← PadicInt.unitCoeff_spec hN']
-  rw [hNA, ((PadicInt.unitCoeff hN').isUnit.map _).mul_left_dvd] at hx ⊢
-  obtain ⟨c, hc⟩ := hx
-  obtain ⟨d, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
-    (TauCeti.isSMulRegular_quotSMulTop_iff.1 (h.isSMulRegular_quotSMulTop_pow _ m) x c
-      (by rw [smul_eq_mul, smul_eq_mul, ← hc, mul_comm]))
-  exact ⟨d, rfl⟩
-
 /-- If `a_{M + 1} = (M + 1) c`, the relation `ξ z_M = (M + 1) z_{M + 1}` trades the top term of
 `∑_{n ≤ M + 1} aₙ zₙ` for a correction `c ξ` of the coefficient of `z_M`. -/
 private theorem sum_range_add_one_add_one_eq {R : Type*} [CommRing R] (g : A →+* R) (z : ℕ → R)
@@ -119,14 +102,17 @@ theorem sum_map_mul_eq_zero (h : IsWeaklyRegular A [(p : A), ξ]) {E : Type*} [C
       simp [algebraMap_injective p A ξ hp (ha.trans (map_zero _).symm)]
     · -- Clearing denominators, `M + 1` divides `a_{M + 1} ξ ^ (M + 1)`, hence `a_{M + 1}`.
       obtain ⟨c, hc⟩ : ((M + 1 : ℕ) : A) ∣ a (M + 1) := by
-        refine natCast_dvd_of_dvd_mul_pow h M.succ_ne_zero (M + 1) ?_
+        refine h.natCast_dvd_of_dvd_mul_pow M.succ_ne_zero (M + 1) ?_
         have hsum : algebraMap A (periodPDEnvelope p A ξ) (∑ n ∈ range (M + 1 + 1),
             a n * (((M + 1)! / n ! : ℕ) : A) * ξ ^ n) = 0 := by
           rw [← mul_zero ((M + 1)! : periodPDEnvelope p A ξ), ← ha, mul_sum, map_sum]
           refine sum_congr rfl fun n hn ↦ ?_
-          rw [show ((M + 1)! : periodPDEnvelope p A ξ) = (((M + 1)! / n ! : ℕ) : _) * (n ! : _) by
+          -- Split `(M + 1)!` as `((M + 1)! / n!) * n!`, so that `n! * dp n = ξ ^ n` applies.
+          have hfac : ((M + 1)! : periodPDEnvelope p A ξ) =
+              (((M + 1)! / n ! : ℕ) : _) * (n ! : _) := by
             rw [← Nat.cast_mul, Nat.div_mul_cancel
-              (Nat.factorial_dvd_factorial (Nat.lt_succ_iff.1 (mem_range.1 hn)))]]
+              (Nat.factorial_dvd_factorial (Nat.lt_succ_iff.1 (mem_range.1 hn)))]
+          rw [hfac]
           simp only [map_mul, map_pow, map_natCast, ← factorial_mul_dp]
           ring
         rw [← map_zero (algebraMap A _), sum_range_succ, Nat.div_self (Nat.factorial_pos _),

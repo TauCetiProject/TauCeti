@@ -12,6 +12,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Induced
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # The principal Fontaine divided power envelope
@@ -275,9 +276,8 @@ theorem isSMulRegular_natCast :
 theorem algebraMap_injective (hp : IsSMulRegular A (p : A)) :
     Function.Injective (algebraMap A (periodPDEnvelope p A ξ)) := by
   have hL : Function.Injective (algebraMap A (Localization.Away (p : A))) :=
-    (IsLocalization.injective_iff_isRegular (Submonoid.powers (p : A))).mpr fun s ↦ by
-      obtain ⟨n, hn⟩ := s.property
-      exact hn ▸ ((Commute.isRegular_iff (Commute.all _)).2 hp.isLeftRegular).pow n
+    (IsLocalization.Away.injective_iff_isRegular (S := Localization.Away (p : A)) (p : A)).mpr
+      ((Commute.isRegular_iff (Commute.all _)).2 hp.isLeftRegular)
   exact fun x y hxy ↦ hL (by simpa using congrArg Subtype.val hxy)
 
 end periodPDEnvelope
