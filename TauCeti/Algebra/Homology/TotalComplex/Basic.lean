@@ -100,17 +100,15 @@ namespace HomologicalComplex₂
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- The inclusion of a summand into a total complex is a monomorphism, split by the projection
-that is the identity on that summand and zero on the others. -/
+/-- The inclusion of a summand into a total complex is a monomorphism, split by the coproduct
+projection onto that summand. -/
 instance mono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
     (K : HomologicalComplex₂ C c₁ c₂) (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
     [DecidableEq I₁₂] [K.HasTotal c₁₂] (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
     (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂) : Mono (K.ιTotal c₁₂ i₁ i₂ i₁₂ h) := by
   classical
-  exact SplitMono.mono ⟨K.totalDesc fun j₁ j₂ _ ↦
-    if hj : j₁ = i₁ ∧ j₂ = i₂ then eqToHom (by rw [hj.1, hj.2]) else 0, by
-      rw [K.ι_totalDesc]
-      simp⟩
+  exact SplitMono.mono ⟨Sigma.π (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) i₁₂)
+    ⟨(i₁, i₂), h⟩, Sigma.ι_π_eq_id _ _⟩
 
 /-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
 instance hasTotal_down_nat [HasFiniteCoproducts C]
