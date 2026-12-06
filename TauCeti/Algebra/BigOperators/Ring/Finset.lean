@@ -50,6 +50,11 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `Finset.sum_filter_mem_mul_eq`: when the weight `w` vanishes outside a set `U`, the weighted sum
 `∑ s ∈ S, w s * r s` only sees the points of `S` lying in `U`.
 
+## Pairing antisymmetric kernels
+
+`Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
+antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
+
 ## Products of `±1`
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
@@ -127,6 +132,17 @@ theorem sum_range_mul_pow_mul_mul_pow_sub {R : Type*} [CommSemiring R] (ζ : R)
 end TauCeti
 
 namespace Finset
+
+/-- Pairing an antisymmetric kernel with a weight on its second coordinate gives the negative
+of pairing its row sums with that weight. -/
+theorem sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm {ι R : Type*}
+    [NonUnitalNonAssocCommRing R] (s : Finset ι) {θ : ι → ι → R}
+    (hθ : ∀ x ∈ s, ∀ y ∈ s, θ x y = -θ y x) (f : ι → R) :
+    ∑ x ∈ s, ∑ y ∈ s, θ x y * f y = -(∑ x ∈ s, f x * ∑ y ∈ s, θ x y) := by
+  rw [sum_comm]
+  simp only [← sum_neg_distrib, mul_sum]
+  exact sum_congr rfl fun y hy => sum_congr rfl fun x hx => by
+    rw [hθ x hx y hy, neg_mul, mul_comm]
 
 /-- If the weight `w` vanishes outside `U`, then the weighted sum over the points of `S` lying in
 `U` is the weighted sum over all of `S`. -/
