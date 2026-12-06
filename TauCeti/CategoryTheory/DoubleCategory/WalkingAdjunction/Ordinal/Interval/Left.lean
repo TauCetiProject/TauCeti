@@ -53,137 +53,6 @@ private lemma hobj_f (p : minus ⟶ minus) :
   have h := congrArg WideSubcategory.obj (botOrdinal_obj_comp_negative f p)
   simpa [botOrdinal_obj_f] using h
 
-private lemma unit_whiskerRight_of_heq (a : ℕ) :
-    HEq (plusOrdinal.map unit ▷ (.of ⦋a⦌))
-      (inclusion.map (SimplexCategory.δ (0 : Fin (a + 2)))) := by
-  rw [plusOrdinal_map_unit]
-  have hmap : inclusion.map (ordinalSumLeft.map (WithInitial.starInitial.to (.of ⦋0⦌) ×ₘ 𝟙 ⦋a⦌)) =
-      eqToHom (inclusion_obj_ordinalSumLeftObj _ _) ≫
-        (WithInitial.starInitial.to (.of ⦋0⦌) ⊗ₘ inclusion.map (𝟙 ⦋a⦌)) ≫
-          eqToHom (inclusion_obj_ordinalSumLeftObj _ _).symm :=
-    inclusion_map_ordinalSumLeft (𝟙 ⦋a⦌) (WithInitial.starInitial.to (.of ⦋0⦌))
-  rw [ordinalSumLeft_map_fromStar, Category.id_comp] at hmap
-  have hδ : HEq (inr' ⦋0⦌ ⦋a⦌) (SimplexCategory.δ (0 : Fin (a + 2))) := by
-    refine hom_heq_of_toOrderHom_val rfl (by ext; simp) fun k ↦ ?_
-    rw [inr'_eval, toOrderHom_δ_apply, Fin.succAbove_zero]
-    simp only [Fin.val_cast, Fin.val_natAdd, SimplexCategory.len_mk, Fin.val_succ]
-    omega
-  have hin : HEq (inclusion.map (inr' ⦋0⦌ ⦋a⦌))
-      (inclusion.map (SimplexCategory.δ (0 : Fin (a + 2)))) :=
-    inclusion.map_heq rfl (by ext; simp) hδ
-  have h1 := heq_of_eq hmap
-  rw [inclusion.map_id] at h1
-  -- Strip boundary `eqToHom` transports on the tensor side to match right whiskering.
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at h1
-  exact h1.symm.trans hin
-
-private lemma of_whiskerLeft_unit_heq (b : ℕ) :
-    HEq ((.of ⦋b⦌) ◁ plusOrdinal.map unit)
-      (inclusion.map (SimplexCategory.δ (Fin.last (b + 1)))) := by
-  rw [plusOrdinal_map_unit]
-  have hmap : inclusion.map (ordinalSumRight.map (𝟙 ⦋b⦌ ×ₘ WithInitial.starInitial.to (.of ⦋0⦌))) =
-      eqToHom (inclusion_obj_ordinalSumRightObj _ _) ≫
-        (inclusion.map (𝟙 ⦋b⦌) ⊗ₘ WithInitial.starInitial.to (.of ⦋0⦌)) ≫
-          eqToHom (inclusion_obj_ordinalSumRightObj _ _).symm :=
-    inclusion_map_ordinalSumRight (𝟙 ⦋b⦌) (WithInitial.starInitial.to (.of ⦋0⦌))
-  rw [ordinalSumRight_map_fromStar, Category.id_comp] at hmap
-  have hδ : HEq (inl' ⦋b⦌ ⦋0⦌) (SimplexCategory.δ (Fin.last (b + 1))) := by
-    refine hom_heq_of_toOrderHom_val rfl (by ext; simp) fun k ↦ ?_
-    rw [inl'_eval, toOrderHom_δ_apply, Fin.succAbove_last]
-    rfl
-  have hin : HEq (inclusion.map (inl' ⦋b⦌ ⦋0⦌))
-      (inclusion.map (SimplexCategory.δ (Fin.last (b + 1)))) :=
-    inclusion.map_heq rfl (by ext; simp) hδ
-  have h1 := heq_of_eq hmap
-  rw [inclusion.map_id] at h1
-  -- Strip boundary `eqToHom` transports on the tensor side to match left whiskering.
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at h1
-  exact h1.symm.trans hin
-
-private lemma plusOrdinal_map_whisker_counit_heq (a b : ℕ) :
-    HEq (plusOrdinal.map (((f ≫ g).loopPow a ◁ ((f ◁ counit) ▷ g)) ▷ (f ≫ g).loopPow b))
-      (inclusion.map (SimplexCategory.σ (n := b + a) ⟨b, by omega⟩)) := by
-  rw [plusOrdinal_map_whiskerRight, plusOrdinal_map_whiskerLeft, plusOrdinal_map_counit]
-  rw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  simp only [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_eqToHom,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  rw [plusOrdinal_obj_loopPow, plusOrdinal_obj_loopPow]
-  have hR : HEq (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷ ofCard a)
-      (inclusion.map (SimplexCategory.σ (n := a) ⟨0, by omega⟩)) := by
-    have hr := inclusion_map_ordinalSumRight (SimplexCategory.σ (0 : Fin 1)) (𝟙 (ofCard a))
-    rw [ordinalSumRight_map_σ_id, Functor.map_comp, Functor.map_comp,
-      eqToHom_map, eqToHom_map] at hr
-    have hr' := heq_of_eq hr
-    -- Strip `eqToHom` transports on both sides to isolate right tensoring with `𝟙 (ofCard a)`.
-    erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-      heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, MonoidalCategory.tensorHom_id] at hr'
-    exact hr'.symm.trans (inclusion.map_heq
-      (by ext; simp [card_ofCard]) (by ext; simp [card_ofCard])
-      (σ_heq_of_eq (by simp [card_ofCard]) (by simp)))
-  have hL : HEq (ofCard b ◁ inclusion.map (SimplexCategory.σ (n := a) ⟨0, by omega⟩))
-      (inclusion.map (SimplexCategory.σ (n := b + a) ⟨b, by omega⟩)) := by
-    have hl := inclusion_map_ordinalSumLeft
-      (SimplexCategory.σ (n := a) ⟨0, by omega⟩) (𝟙 (ofCard b))
-    rw [ordinalSumLeft_map_id_σ, Functor.map_comp, Functor.map_comp,
-      eqToHom_map, eqToHom_map] at hl
-    have hl' := heq_of_eq hl
-    -- Strip `eqToHom` transports on both sides to isolate left tensoring with `𝟙 (ofCard b)`.
-    erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-      heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, MonoidalCategory.id_tensorHom] at hl'
-    exact hl'.symm.trans (inclusion.map_heq
-      (by ext; simp [card_ofCard]) (by ext; simp [card_ofCard])
-      (σ_heq_of_eq (by simp [card_ofCard]) (by simp [card_ofCard])))
-  have hlift := (MonoidalCategory.tensorLeft (ofCard b)).map_heq
-    (card_injective (by simp [card_tensorObj, card_ofCard]; omega))
-    (card_injective (by simp [card_tensorObj, card_ofCard]; omega)) hR
-  exact hlift.trans hL
-
-private lemma plusOrdinal_map_whisker_unit_heq (a b : ℕ) (h : 0 < a + b) :
-    HEq (plusOrdinal.map (((f ≫ g).loopPow a ◁ unit) ▷ (f ≫ g).loopPow b))
-      (inclusion.map (SimplexCategory.δ (n := b + a - 1) ⟨b, by omega⟩)) := by
-  cases a with
-  | zero =>
-    obtain ⟨b', rfl⟩ : ∃ b', b = b' + 1 := ⟨b - 1, by omega⟩
-    have hzero : (f ≫ g).loopPow 0 = 𝟙 plus := Quiver.Path.loopPow_zero (f ≫ g)
-    rw [hzero, Bicategory.id_whiskerLeft, Bicategory.comp_whiskerRight,
-      Bicategory.comp_whiskerRight, Functor.map_comp, Functor.map_comp]
-    simp only [Strict.leftUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
-      Bicategory.eqToHom_whiskerRight, eqToHom_map,
-      eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-    rw [plusOrdinal_map_whiskerRight, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-      plusOrdinal_obj_loopPow]
-    refine (of_whiskerLeft_unit_heq b').trans ?_
-    exact inclusion.map_heq (by ext; simp) (by ext; simp)
-      (δ_heq_of_eq (by omega) (by simp))
-  | succ a' =>
-    rw [plusOrdinal_map_whiskerRight, plusOrdinal_map_whiskerLeft]
-    rw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-    simp only [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_eqToHom,
-      eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-    rw [plusOrdinal_obj_loopPow, plusOrdinal_obj_loopPow]
-    have hL : HEq (ofCard b ◁ inclusion.map (SimplexCategory.δ (0 : Fin (a' + 2))))
-        (inclusion.map (SimplexCategory.δ (n := b + (a' + 1) - 1) ⟨b, by omega⟩)) := by
-      have hl := inclusion_map_ordinalSumLeft
-        (SimplexCategory.δ (0 : Fin (a' + 2))) (𝟙 (ofCard b))
-      rw [ordinalSumLeft_map_id_δ, Functor.map_comp, Functor.map_comp,
-        eqToHom_map, eqToHom_map] at hl
-      have hl' := heq_of_eq hl
-      -- Strip `eqToHom` transports on both sides to isolate left tensoring with `𝟙 (ofCard b)`.
-      erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-        heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, MonoidalCategory.id_tensorHom] at hl'
-      exact hl'.symm.trans (inclusion.map_heq (by ext; simp [card_ofCard])
-        (by ext; simp [card_ofCard]) (δ_heq_of_eq (by simp [card_ofCard])
-          (by simp [card_ofCard])))
-    have hlift := (MonoidalCategory.tensorLeft (ofCard b)).map_heq
-      (card_injective (by simp [card_tensorObj]))
-      (card_injective (by
-        have hfg : plusOrdinal.obj (f ≫ g) = .of ⦋0⦌ := by
-          simpa using plusOrdinal_obj_loopPow 1
-        rw [hfg]
-        simp [card_tensorObj, Nat.add_comm]))
-      (unit_whiskerRight_of_heq a')
-    exact hlift.trans hL
-
 private lemma whiskerLeft_f_unit_LHS_heq (l : minus ⟶ plus) (r : plus ⟶ minus) :
     HEq (forgetBot.map (botOrdinal.map (f ◁ ((l ◁ unit) ▷ r))))
       (inclusion.map (SimplexCategory.δ (n := r.length / 2 + l.length / 2 + 1)
@@ -227,15 +96,9 @@ private lemma whiskerLeft_f_unit_LHS_heq (l : minus ⟶ plus) (r : plus ⟶ minu
       simp [Quiver.Path.length_comp]
       omega)
   have h2 := plusOrdinal.map_heq hs ht hreassoc
-  have hδ : HEq
-      (inclusion.map (SimplexCategory.δ (n := (r.length / 2 + 1) + (l.length / 2 + 1) - 1)
-        ⟨r.length / 2 + 1, by omega⟩))
-      (inclusion.map (SimplexCategory.δ (n := r.length / 2 + l.length / 2 + 1)
-        ⟨r.length / 2 + 1, by omega⟩)) :=
-    inclusion.map_heq (by ext; dsimp; omega) (by ext; dsimp; omega)
-      (δ_heq_of_eq (by omega) rfl)
-  exact h1.symm.trans (h2.trans
-    ((plusOrdinal_map_whisker_unit_heq (l.length / 2 + 1) (r.length / 2 + 1) (by omega)).trans hδ))
+  exact h1.symm.trans (h2.trans (plusOrdinal_map_unit_whiskered
+    (n := l.length / 2 + 1) (m := r.length / 2 + 1)
+    (k := r.length / 2 + l.length / 2 + 1) (by omega)))
 
 private lemma whiskerLeft_f_unit_dual_heq (l : minus ⟶ plus) (r : plus ⟶ minus) :
     HEq (plusOrdinal.map (dualCell ((l ◁ unit) ▷ r)))
@@ -254,39 +117,28 @@ private lemma whiskerLeft_f_unit_dual_heq (l : minus ⟶ plus) (r : plus ⟶ min
       omega
     exact WalkingAdjunctionQuiver.length_injective _ _ hlen
   have hreassoc : HEq ((swapPath l ◁ counit) ▷ swapPath r)
-      (((f ≫ g).loopPow (l.length / 2) ◁ ((f ◁ counit) ▷ g)) ▷
-        (f ≫ g).loopPow (r.length / 2)) := by
-    have hsub : HEq ((swapPath l ◁ counit) ▷ swapPath r)
-        ((((f ≫ g).loopPow (l.length / 2) ≫ f) ◁ counit) ▷
-          (g ≫ (f ≫ g).loopPow (r.length / 2))) := by
-      rw [hswl, hswr]
-      rfl
-    refine hsub.trans ((whiskerRight_comp_heq _ g _).symm.trans ?_)
-    have hleft := (Bicategory.postcomp _ g).map_heq (Strict.assoc _ _ _) (Strict.assoc _ _ _)
-      (comp_whiskerLeft_heq ((f ≫ g).loopPow (l.length / 2)) f counit).symm
-    refine ((Bicategory.postcomp _ _).map_heq rfl rfl hleft).trans ?_
-    exact (Bicategory.postcomp _ _).map_heq (Strict.assoc _ _ _) (Strict.assoc _ _ _)
-      (whisker_assoc_heq ((f ≫ g).loopPow (l.length / 2)) (f ◁ counit) g)
+      ((((f ≫ g).loopPow (l.length / 2) ≫ f) ◁ counit) ▷
+        (g ≫ (f ≫ g).loopPow (r.length / 2))) := by
+    rw [hswl, hswr]
+    rfl
   have hs : swapPath ((l ≫ (f ≫ g)) ≫ r) =
-      ((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ g ≫ f) ≫ g) ≫ (f ≫ g).loopPow (r.length / 2) := by
-    have hlen : (swapPath ((l ≫ (f ≫ g)) ≫ r)).length =
-        (((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ g ≫ f) ≫ g) ≫
-          (f ≫ g).loopPow (r.length / 2)).length := by
-      simp only [length_swapPath, length_comp, length_fg_loopPow, length_f, length_g]
-      omega
-    exact WalkingAdjunctionQuiver.length_injective _ _ hlen
+      (((f ≫ g).loopPow (l.length / 2) ≫ f) ≫ (g ≫ f)) ≫
+        (g ≫ (f ≫ g).loopPow (r.length / 2)) := by
+    simp only [← hswl, ← hswr, swapPath_comp, swapPath_f, swapPath_g]
+    -- The swapped endpoints reduce to the named walking-adjunction endpoints.
+    rfl
   have ht : swapPath ((l ≫ 𝟙 plus) ≫ r) =
-      ((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ 𝟙 minus) ≫ g) ≫ (f ≫ g).loopPow (r.length / 2) := by
-    have hlen : (swapPath ((l ≫ 𝟙 plus) ≫ r)).length =
-        (((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ 𝟙 minus) ≫ g) ≫
-          (f ≫ g).loopPow (r.length / 2)).length := by
-      simp only [length_swapPath, length_comp, length_id, length_fg_loopPow, length_f, length_g]
-      omega
-    exact WalkingAdjunctionQuiver.length_injective _ _ hlen
+      (((f ≫ g).loopPow (l.length / 2) ≫ f) ≫ 𝟙 minus) ≫
+        (g ≫ (f ≫ g).loopPow (r.length / 2)) := by
+    simp only [← hswl, ← hswr, swapPath_comp, swapPath_id]
+    -- The swapped endpoints reduce to the named walking-adjunction endpoints.
+    rfl
   have hd := plusOrdinal.map_heq hs ht
     ((dualCell_whiskerLeft_whiskerRight_heq l unit r).trans
       (by rw [dualCell_unit]; exact hreassoc))
-  exact hd.trans (plusOrdinal_map_whisker_counit_heq (l.length / 2) (r.length / 2))
+  refine hd.trans ((plusOrdinal_map_counit_whiskered (l.length / 2) (r.length / 2)).trans ?_)
+  exact inclusion.map_heq (by ext; dsimp; omega) (by ext; dsimp; omega)
+    (σ_heq_of_eq (by omega) rfl)
 
 private lemma whiskerLeft_f_unit_RHS_heq (l : minus ⟶ plus) (r : plus ⟶ minus) :
     HEq (cut.map (minusOrdinal.map ((l ◁ unit) ▷ r))).hom
@@ -345,7 +197,8 @@ private lemma botOrdinal_map_whiskerLeft_f_unit (l : minus ⟶ plus) (r : plus �
 
 private lemma whiskerLeft_f_counit_reassoc_heq (l r : minus ⟶ minus) :
     HEq ((f ◁ ((l ◁ counit) ▷ r)) ▷ g)
-      (((f ≫ g).loopPow (l.length / 2) ◁ ((f ◁ counit) ▷ g)) ▷ (f ≫ g).loopPow (r.length / 2)) := by
+      ((((f ≫ g).loopPow (l.length / 2) ≫ f) ◁ counit) ▷
+        (g ≫ (f ≫ g).loopPow (r.length / 2))) := by
   have hl_mod : l.length % 2 = 0 := l.walkingAdjunction_length_mod_two
   have hr_mod : r.length % 2 = 0 := r.walkingAdjunction_length_mod_two
   have hfl : f ≫ l = (f ≫ g).loopPow (l.length / 2) ≫ f :=
@@ -361,36 +214,12 @@ private lemma whiskerLeft_f_counit_reassoc_heq (l r : minus ⟶ minus) :
   refine (whisker_assoc_heq f ((l ◁ counit) ▷ r) g).trans ?_
   refine ((Bicategory.precomp _ f).map_heq (Strict.assoc _ _ _) (Strict.assoc _ _ _)
     (whiskerRight_comp_heq (l ◁ counit) r g)).trans ?_
-  have hrg_sub : HEq (f ◁ ((l ◁ counit) ▷ (r ≫ g)))
-      (f ◁ ((l ◁ counit) ▷ (g ≫ (f ≫ g).loopPow (r.length / 2)))) := by rw [hrg]
-  refine hrg_sub.trans ?_
-  refine ((Bicategory.precomp _ f).map_heq (Strict.assoc _ _ _).symm (Strict.assoc _ _ _).symm
-    (whiskerRight_comp_heq (l ◁ counit) g _).symm).trans ?_
-  refine (whisker_assoc_heq f ((l ◁ counit) ▷ g) _).symm.trans ?_
-  have hinner : HEq (f ◁ ((l ◁ counit) ▷ g))
-      ((f ≫ g).loopPow (l.length / 2) ◁ ((f ◁ counit) ▷ g)) := by
-    refine (whisker_assoc_heq f (l ◁ counit) g).symm.trans ?_
-    refine ((Bicategory.postcomp _ g).map_heq (Strict.assoc _ _ _).symm (Strict.assoc _ _ _).symm
-      (comp_whiskerLeft_heq f l counit)).trans ?_
-    have hfl_sub : HEq (((f ≫ l) ◁ counit) ▷ g)
-        ((((f ≫ g).loopPow (l.length / 2) ≫ f) ◁ counit) ▷ g) := by rw [hfl]
-    refine hfl_sub.trans ?_
-    refine ((Bicategory.postcomp _ g).map_heq (Strict.assoc _ _ _) (Strict.assoc _ _ _)
-      (comp_whiskerLeft_heq _ f counit).symm).trans ?_
-    exact whisker_assoc_heq _ (f ◁ counit) g
-  have hs : (f ≫ (l ≫ (g ≫ f)) ≫ g) =
-      ((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ g ≫ f) ≫ g) :=
-    WalkingAdjunctionQuiver.length_injective _ _ (by
-      dsimp only [CategoryStruct.comp]
-      simp [Quiver.Path.length_comp]
-      omega)
-  have ht : (f ≫ (l ≫ 𝟙 minus) ≫ g) =
-      ((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ 𝟙 minus) ≫ g) :=
-    WalkingAdjunctionQuiver.length_injective _ _ (by
-      dsimp only [CategoryStruct.comp, CategoryStruct.id]
-      simp [Quiver.Path.length_comp]
-      omega)
-  exact (Bicategory.postcomp _ _).map_heq hs ht hinner
+  refine (whisker_assoc_heq f (l ◁ counit) (r ≫ g)).symm.trans ?_
+  refine ((Bicategory.postcomp _ (r ≫ g)).map_heq
+    (Strict.assoc _ _ _).symm (Strict.assoc _ _ _).symm
+    (comp_whiskerLeft_heq f l counit)).trans ?_
+  rw [hfl, hrg]
+  rfl
 
 private lemma whiskerLeft_f_counit_LHS_heq (l r : minus ⟶ minus) :
     HEq (forgetBot.map (botOrdinal.map (f ◁ ((l ◁ counit) ▷ r))))
@@ -401,19 +230,24 @@ private lemma whiskerLeft_f_counit_LHS_heq (l r : minus ⟶ minus) :
   have hl_mod : l.length % 2 = 0 := l.walkingAdjunction_length_mod_two
   have hr_mod : r.length % 2 = 0 := r.walkingAdjunction_length_mod_two
   have hs : (f ≫ (l ≫ (g ≫ f)) ≫ r) ≫ g =
-      ((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ g ≫ f) ≫ g) ≫ (f ≫ g).loopPow (r.length / 2) :=
+      (((f ≫ g).loopPow (l.length / 2) ≫ f) ≫ (g ≫ f)) ≫
+        (g ≫ (f ≫ g).loopPow (r.length / 2)) :=
     WalkingAdjunctionQuiver.length_injective _ _ (by
       dsimp only [CategoryStruct.comp]
       simp [Quiver.Path.length_comp]
       omega)
   have ht : (f ≫ (l ≫ 𝟙 minus) ≫ r) ≫ g =
-      ((f ≫ g).loopPow (l.length / 2) ≫ (f ≫ 𝟙 minus) ≫ g) ≫ (f ≫ g).loopPow (r.length / 2) :=
+      (((f ≫ g).loopPow (l.length / 2) ≫ f) ≫ 𝟙 minus) ≫
+        (g ≫ (f ≫ g).loopPow (r.length / 2)) :=
     WalkingAdjunctionQuiver.length_injective _ _ (by
       dsimp only [CategoryStruct.comp, CategoryStruct.id]
       simp [Quiver.Path.length_comp]
       omega)
   have h2 := plusOrdinal.map_heq hs ht (whiskerLeft_f_counit_reassoc_heq l r)
-  exact h1.symm.trans (h2.trans (plusOrdinal_map_whisker_counit_heq (l.length / 2) (r.length / 2)))
+  refine h1.symm.trans (h2.trans
+    ((plusOrdinal_map_counit_whiskered (l.length / 2) (r.length / 2)).trans ?_))
+  exact inclusion.map_heq (by ext; dsimp; omega) (by ext; dsimp; omega)
+    (σ_heq_of_eq (by omega) rfl)
 
 private lemma whiskerLeft_f_counit_dual_heq (l r : minus ⟶ minus)
     (hpos : 0 < l.length / 2 + r.length / 2) :
@@ -450,7 +284,8 @@ private lemma whiskerLeft_f_counit_dual_heq (l r : minus ⟶ minus)
   have hd := plusOrdinal.map_heq hs ht
     ((dualCell_whiskerLeft_whiskerRight_heq l counit r).trans
       (by rw [dualCell_counit, hswl, hswr]; rfl))
-  exact hd.trans (plusOrdinal_map_whisker_unit_heq (l.length / 2) (r.length / 2) hpos)
+  exact hd.trans (plusOrdinal_map_unit_whiskered (n := l.length / 2)
+    (m := r.length / 2) (k := r.length / 2 + l.length / 2 - 1) (by omega))
 
 private lemma whiskerLeft_f_counit_RHS_heq (l r : minus ⟶ minus)
     (hpos : 0 < l.length / 2 + r.length / 2) :

@@ -132,13 +132,18 @@ lemma preservesBot_σ {n : ℕ} (i : Fin (n + 1)) : preservesBot (σ i) := by
   simp [preservesBot_iff]
 
 lemma preservesTop_σ {n : ℕ} (i : Fin (n + 1)) : preservesTop (σ i) := by
-  simp [preservesTop_iff, toOrderHom_σ_apply]
+  rw [preservesTop_iff]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [σ_apply]
+  simp
 
 lemma preservesEndpoints_σ {n : ℕ} (i : Fin (n + 1)) : preservesEndpoints (σ i) :=
   ⟨preservesBot_σ i, preservesTop_σ i⟩
 
 lemma preservesBot_δ_iff {n : ℕ} (i : Fin (n + 2)) : preservesBot (δ i) ↔ i ≠ 0 := by
-  rw [preservesBot_iff, toOrderHom_δ_apply]
+  rw [preservesBot_iff]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [δ_apply]
   constructor
   · rintro h rfl
     simp at h
@@ -148,7 +153,8 @@ lemma preservesBot_δ_iff {n : ℕ} (i : Fin (n + 2)) : preservesBot (δ i) ↔ 
 lemma preservesTop_δ_iff {n : ℕ} (i : Fin (n + 2)) :
     preservesTop (δ i) ↔ i ≠ Fin.last _ := by
   rw [preservesTop_iff]
-  simp only [toOrderHom_δ_apply, len_mk]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [δ_apply]
   constructor
   · rintro h rfl
     simp at h
