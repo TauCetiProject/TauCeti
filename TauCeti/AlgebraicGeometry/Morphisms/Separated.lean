@@ -225,8 +225,8 @@ theorem surjective_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r
   have := s.isClosedImmersion_of_comp_eq_id hsr
   exact surjective_of_isDominant_of_isClosed_range s s.isClosedEmbedding.isClosed_range
 
-/-- A section with dense range of a separated morphism with reduced source is an inverse of that
-morphism: `s ≫ r` and `𝟙` agree on the dense image of `s`, hence everywhere. -/
+/-- A separated morphism `r` with reduced source and a section `s` with dense range is an
+isomorphism with inverse `s`. -/
 theorem isIso_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y ⟶ X}
     [IsReduced Y] [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : IsIso r :=
   ⟨s, ext_of_isDominant_of_isSeparated r (by simp [hsr]) s (by simp [reassoc_of% hsr]), hsr⟩
