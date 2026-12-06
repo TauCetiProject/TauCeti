@@ -20,8 +20,8 @@ This file develops the abstract weight-extraction step for Hodge–Tate decompos
 semilinear `G`-action on a graded tensor product `⨁ a : ℤ, K ⊗[F] V a` where `g : G` acts on the
 `a`-th summand by `c ⊗ₜ v ↦ ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ v`, the Tate–Sen invariants property
 recovers each graded piece `V h` directly from the `G`-module structure. In the motivating
-p-adic Hodge theory instance (`K = ℂ_p`, `F = ℚ_p`, `G = Gal(K̄/K)`, `χ` the cyclotomic character),
-this extracts the `h`-th Hodge–Tate summand from `ℂ_p ⊗_{ℚ_p} H^n_ét`.
+p-adic Hodge theory instance (`K = ℂ_p`, `F = ℚ_p`, `G = Gal(ℚ̄_p/ℚ_p)`, `χ` the cyclotomic
+character), this extracts the `h`-th Hodge–Tate summand from `ℂ_p ⊗_{ℚ_p} H^n_ét`.
 
 Here `K(r)` denotes `K` equipped with the `r`-twisted `G`-action `c ↦ (χ g ^ r : Fˣ) • g • c`.
 A vector `w : ⨁ a : ℤ, K ⊗[F] V a` is called a **weight-`h` vector** (following the negative
@@ -54,54 +54,49 @@ section CommSemiring
 variable {G F K : Type*} [Monoid G] [CommSemiring F] [CommSemiring K] [Algebra F K]
   [MulSemiringAction G K] [SMulCommClass G F K]
 
-/-- On `K ⊗[F] W`, the `F`-linear period action of `g : G` twisted by `(χ g) ^ (-a)`:
+/-- On `K ⊗[F] W`, the `F`-linear period representation of `G` twisted by `(χ g) ^ (-a)`:
 `c ⊗ₜ v ↦ ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ v`. -/
-noncomputable def twistedTensorHom (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMonoid W]
-    [Module F W] (g : G) : K ⊗[F] W →ₗ[F] K ⊗[F] W :=
+noncomputable def twistedTensorRep (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMonoid W]
+    [Module F W] : Representation F G (K ⊗[F] W) :=
   Representation.periodRepresentation K (V := W)
     { toFun := fun g ↦ (χ g ^ (-a) : Fˣ) • LinearMap.id
       map_one' := by ext v; simp
       map_mul' := fun g₁ g₂ ↦ by
-        ext v; simp [map_mul, mul_zpow, mul_smul, smul_comm ((χ g₂ ^ a)⁻¹ : Fˣ)] } g
+        ext v; simp [map_mul, mul_zpow, ← mul_smul, mul_comm] }
 
 @[simp]
-theorem twistedTensorHom_tmul (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMonoid W] [Module F W]
+theorem twistedTensorRep_tmul (χ : G →* Fˣ) (a : ℤ) {W : Type*} [AddCommMonoid W] [Module F W]
     (g : G) (c : K) (v : W) :
-    twistedTensorHom χ a g (c ⊗ₜ[F] v) = ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ[F] v := by
-  simp [twistedTensorHom, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
+    twistedTensorRep χ a g (c ⊗ₜ[F] v) = ((χ g ^ (-a) : Fˣ) • g • c) ⊗ₜ[F] v := by
+  simp [twistedTensorRep, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
 
-/-- Coordinates of `twistedTensorHom χ a g t` in a base-changed `F`-basis of `W`. -/
-theorem baseChange_repr_twistedTensorHom (χ : G →* Fˣ) (a : ℤ) {W ι : Type*} [AddCommMonoid W]
+/-- Coordinates of `twistedTensorRep χ a g t` in a base-changed `F`-basis of `W`. -/
+theorem baseChange_repr_twistedTensorRep (χ : G →* Fˣ) (a : ℤ) {W ι : Type*} [AddCommMonoid W]
     [Module F W] (b : Module.Basis ι F W) (g : G) (t : K ⊗[F] W) (s : ι) :
-    (b.baseChange K).repr (twistedTensorHom χ a g t) s =
+    (b.baseChange K).repr (twistedTensorRep χ a g t) s =
       (χ g ^ (-a) : Fˣ) • g • (b.baseChange K).repr t s := by
   induction t using TensorProduct.inductionOn with
   | tmul c v =>
-    rw [twistedTensorHom_tmul, Module.Basis.baseChange_repr_tmul, Module.Basis.baseChange_repr_tmul,
+    rw [twistedTensorRep_tmul, Module.Basis.baseChange_repr_tmul, Module.Basis.baseChange_repr_tmul,
       smul_comm (b.repr v s), ← smul_comm g]
   | add t₁ t₂ h₁ h₂ => simp [h₁, h₂, smul_add]
 
 variable (χ : G →* Fˣ) (V : ℤ → Type*) [∀ a, AddCommMonoid (V a)] [∀ a, Module F (V a)]
 
 /-- The `F`-linear representation of `G` on `⨁ a : ℤ, K ⊗[F] V a` acting on the `a`-th summand by
-`twistedTensorHom χ a`. -/
-noncomputable def twistedDirectSumRep : Representation F G (⨁ a : ℤ, K ⊗[F] V a) where
-  toFun g := DirectSum.lmap fun a ↦ twistedTensorHom χ a g
-  map_one' := by ext a c v; simp [twistedTensorHom_tmul]
-  map_mul' g₁ g₂ := by
-    ext a c v
-    simp [twistedTensorHom_tmul, map_mul, mul_zpow, mul_smul, smul_comm (g₁ : G),
-      smul_comm ((χ g₂ ^ a)⁻¹ : Fˣ)]
+`twistedTensorRep χ a`. -/
+noncomputable def twistedDirectSumRep : Representation F G (⨁ a : ℤ, K ⊗[F] V a) :=
+  Representation.directSum fun a ↦ twistedTensorRep χ a
 
 @[simp]
 theorem twistedDirectSumRep_lof (g : G) (a : ℤ) (t : K ⊗[F] V a) :
     twistedDirectSumRep χ V g (DirectSum.lof F ℤ (fun i ↦ K ⊗[F] V i) a t) =
-      DirectSum.lof F ℤ (fun i ↦ K ⊗[F] V i) a (twistedTensorHom χ a g t) := by
+      DirectSum.lof F ℤ (fun i ↦ K ⊗[F] V i) a (twistedTensorRep χ a g t) := by
   simp [twistedDirectSumRep]
 
 @[simp]
 theorem twistedDirectSumRep_apply (g : G) (w : ⨁ a : ℤ, K ⊗[F] V a) (a : ℤ) :
-    (twistedDirectSumRep χ V g w) a = twistedTensorHom χ a g (w a) := by
+    (twistedDirectSumRep χ V g w) a = twistedTensorRep χ a g (w a) := by
   simp [twistedDirectSumRep]
 
 /-- Coordinates of a weight-`h` vector (`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`) in a
@@ -110,12 +105,12 @@ theorem baseChange_repr_smul_eq_of_twistedDirectSumRep_eq {h : ℤ} {w : ⨁ a :
     (hw : ∀ g : G, twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w)
     (a : ℤ) {ι : Type*} (b : Module.Basis ι F (V a)) (s : ι) (g : G) :
     (χ g ^ (h - a) : Fˣ) • g • (b.baseChange K).repr (w a) s = (b.baseChange K).repr (w a) s := by
-  have hwa : twistedTensorHom χ a g (w a) = ((χ g ^ (-h) : Fˣ) : F) • w a := by
+  have hwa : twistedTensorRep χ a g (w a) = ((χ g ^ (-h) : Fˣ) : F) • w a := by
     simpa [Units.smul_def, DirectSum.smul_apply] using
       congrArg (fun x : ⨁ a : ℤ, K ⊗[F] V a ↦ x a) (hw g)
   have heq := congrArg (fun t ↦ (b.baseChange K).repr.toLinearMap t s) hwa
   rw [LinearMap.map_smul_of_tower, LinearEquiv.coe_toLinearMap,
-    baseChange_repr_twistedTensorHom] at heq
+    baseChange_repr_twistedTensorRep] at heq
   have hmul := congrArg (fun x : K ↦ (χ g ^ h : Fˣ) • x) heq
   simpa [Units.smul_def, ← mul_smul, ← Units.val_mul, zpow_sub, div_eq_mul_inv] using hmul
 
@@ -155,7 +150,7 @@ theorem forall_twistedDirectSumRep_eq_iff
         Module.Basis.baseChange_repr_tmul, Finsupp.single_apply, Algebra.smul_def, hf]
     · rw [hzero a hah, DirectSum.of_eq_of_ne _ _ _ hah]
   · subst hv
-    simp [← DirectSum.lof_eq_of F, twistedTensorHom_tmul, Units.smul_def,
+    simp [← DirectSum.lof_eq_of F, twistedTensorRep_tmul, Units.smul_def,
       ← TensorProduct.smul_tmul']
 
 /-- The `K`-span of the weight-`h` vectors (`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`)
