@@ -225,6 +225,20 @@ theorem handleSlideDomain_handleSlideRightRegion (E : Region → ℤ) {q : Point
     simp [h.alphaRight_eq_alphaLeft]
   · simp [H.handleSlideRightRegion_of_ne hq hqc, hqc]
 
+/-- The region to the left of the copied arc ending at the copy of `q`, the bigon cut off from `R`
+for `q = alphaNext c` and the old region to the right of the `α₂`-arc ending at `q` otherwise,
+carries the old multiplicity to the right of the `α₂`-arc ending at `q`. -/
+theorem handleSlideDomain_handleSlideAlphaLeft_inr (E : Region → ℤ)
+    (q : {q // H.alpha q = H.alpha c}) :
+    H.handleSlideDomain a c E (H.handleSlideAlphaLeft c (Sum.inr q)) =
+      E (H.alphaRight (H.alphaNext.symm q)) := by
+  by_cases hqσ : q.val = H.alphaNext c
+  · obtain ⟨q, hq⟩ := q
+    simp only at hqσ
+    subst hqσ
+    simp [h.alphaRight_eq_alphaLeft]
+  · simp [H.handleSlideAlphaLeft_inr_of_ne hqσ]
+
 /-- The `α`-part of the boundary of a transported domain: the old coefficients on the old arcs off
 `α₂`, the old coefficients plus that of the `α`-arc starting at `a` on the arcs of `α₂`, and the
 coefficient of the `α`-arc starting at `a` on every copied arc of `α₁'`. -/
@@ -242,13 +256,9 @@ theorem alphaBoundary_handleSlide_handleSlideDomain (E : Region → ℤ) :
     · simp [hp]
   · have hq : H.alpha (H.alphaNext.symm q) = H.alpha c := by simp [q.property]
     rw [alphaBoundary_apply, handleSlide_alphaLeft, handleSlide_alphaRight,
-      handleSlideAlphaRight_inr, handleSlideDomain_handleSlideRightRegion h E hq, Sum.elim_inr]
-    by_cases hqc : q.val = H.alphaNext c
-    · obtain ⟨q, hq'⟩ := q
-      simp only at hqc
-      subst hqc
-      simp [h.alphaRight_eq_alphaLeft]
-    · simp [H.handleSlideAlphaLeft_inr_of_ne hqc]
+      handleSlideAlphaRight_inr, handleSlideDomain_handleSlideRightRegion h E hq, Sum.elim_inr,
+      handleSlideDomain_handleSlideAlphaLeft_inr h E q]
+    ring
 
 open scoped Classical in
 /-- The `β`-part of the boundary of a transported domain is the old one, read along the
@@ -394,29 +404,25 @@ theorem eq_handleSlideDomain_of_alphaArcBoundary
     simp [hf, H.handleSlideRightRegion_of_alpha_ne h.alpha_ne]
   ext (r | ⟨q, hq⟩)
   · rfl
-  · by_cases hqc : q = c
-    · -- The bigon cut off from `R`, read along the copied arc ending at the copy of `c`.
-      subst hqc
-      have hσ := hconst ⟨H.alphaNext q, by simp⟩
-      rw [ha] at hσ
-      simp only [hf, alphaBoundary_apply, handleSlide_alphaLeft, handleSlide_alphaRight,
-        handleSlideAlphaLeft_inr_alphaNext, handleSlideAlphaRight_inr, Equiv.symm_apply_apply,
-        handleSlideRightRegion_self] at hσ
-      rw [handleSlideDomain_inr_self]
-      simp only [comp_apply]
-      omega
-    · -- The strip along the `α₂`-arc starting at `q`, read along the copied arc ending at the
-      -- copy of `q`.
-      have hσ := hconst ⟨H.alphaNext q, by simp [hq]⟩
-      have hne : H.alphaNext q ≠ H.alphaNext c := fun e => hqc (H.alphaNext.injective e)
-      rw [ha] at hσ
-      simp only [hf, alphaBoundary_apply, handleSlide_alphaLeft, handleSlide_alphaRight,
-        H.handleSlideAlphaLeft_inr_of_ne (q := ⟨H.alphaNext q, by simp [hq]⟩) hne,
-        handleSlideAlphaRight_inr, Equiv.symm_apply_apply,
-        H.handleSlideRightRegion_of_ne hq hqc] at hσ
-      rw [handleSlideDomain_inr_of_ne _ _ (q := ⟨q, hq⟩) hqc, alphaBoundary_apply]
-      simp only [comp_apply]
-      omega
+  -- Read `∂E` along the copied arc ending at the copy of `q`.
+  have hσ := hconst ⟨H.alphaNext q, by simp [hq]⟩
+  rw [ha] at hσ
+  simp only [hf, alphaBoundary_apply, handleSlide_alphaLeft, handleSlide_alphaRight,
+    handleSlideAlphaRight_inr, Equiv.symm_apply_apply] at hσ
+  by_cases hqc : q = c
+  · -- The bigon cut off from `R` lies to the left of that arc.
+    subst hqc
+    simp only [handleSlideAlphaLeft_inr_alphaNext, handleSlideRightRegion_self] at hσ
+    rw [handleSlideDomain_inr_self]
+    simp only [comp_apply]
+    omega
+  · -- The strip along the `α₂`-arc starting at `q` lies to the right of that arc.
+    have hne : H.alphaNext q ≠ H.alphaNext c := fun e => hqc (H.alphaNext.injective e)
+    simp only [H.handleSlideAlphaLeft_inr_of_ne (q := ⟨H.alphaNext q, by simp [hq]⟩) hne,
+      Equiv.symm_apply_apply, H.handleSlideRightRegion_of_ne hq hqc] at hσ
+    rw [handleSlideDomain_inr_of_ne _ _ (q := ⟨q, hq⟩) hqc, alphaBoundary_apply]
+    simp only [comp_apply]
+    omega
 
 variable {x y : H.Generator}
 
@@ -556,19 +562,10 @@ theorem pointMeasure_handleSlide_handleSlideDomain_inr (E : Region → ℤ)
       ((E (H.alphaRight q) : ℚ) + E (H.alphaRight (H.alphaNext.symm q)) -
         H.alphaBoundary E a) / 2 := by
   have hq : H.alpha (H.alphaNext.symm q) = H.alpha c := by simp [q.property]
-  -- The corner beyond the copied arc ending at the copy of `q` carries the multiplicity to the
-  -- right of the `α₂`-arc ending at `q`.
-  have hleft : H.handleSlideDomain a c E (H.handleSlideAlphaLeft c (Sum.inr q)) =
-      E (H.alphaRight (H.alphaNext.symm q)) := by
-    by_cases hqσ : q.val = H.alphaNext c
-    · obtain ⟨q, hq'⟩ := q
-      simp only at hqσ
-      subst hqσ
-      simp [h.alphaRight_eq_alphaLeft]
-    · simp [H.handleSlideAlphaLeft_inr_of_ne hqσ]
   rw [pointMeasure_apply_eq_sum, cornerRegion_handleSlide_inr h]
   simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, handleSlideDomain_inl, hleft,
+    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, handleSlideDomain_inl,
+    handleSlideDomain_handleSlideAlphaLeft_inr h E q,
     handleSlideDomain_handleSlideRightRegion h E q.property,
     handleSlideDomain_handleSlideRightRegion h E hq, Int.cast_sub]
   ring
