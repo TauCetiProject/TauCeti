@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.KFunctional
 public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.GraphStep.Translation
 
 /-!
 # The couple of `Lᵖ` and the first-order Sobolev space
@@ -59,41 +59,6 @@ open MeasureTheory TopologicalSpace
 open scoped ENNReal
 
 namespace TauCeti
-
-namespace WeakDerivStep
-
-variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **The translation estimate in `W^{1,p}`.** On the whole space, translating a first-order Sobolev
-field by `h` moves it in `Lᵖ` by at most `‖h‖` times its Sobolev norm:
-`‖u(· + h) - u‖ₚ ≤ ‖h‖ ‖u‖_{W^{1,p}}`, for every `1 ≤ p ≤ ∞` and every Banach space `F`. -/
-theorem norm_translateLp_topBaseL_sub_le (h : E)
-    (u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E))))) :
-    ‖μ.translateLp p h (topBaseL _ u) - topBaseL _ u‖ ≤ ‖h‖ * ‖u‖ := by
-  set D := topWeakFDerivL _ u
-  have hD : AEStronglyMeasurable (fun x ↦ D x h) μ :=
-    (ContinuousLinearMap.apply ℝ F h).continuous.comp_aestronglyMeasurable
-      (Lp.aestronglyMeasurable D)
-  have key : ‖μ.translateLp p h (topBaseL _ u) - topBaseL _ u‖ₑ ≤ ENNReal.ofReal (‖h‖ * ‖u‖) := by
-    calc ‖μ.translateLp p h (topBaseL _ u) - topBaseL _ u‖ₑ
-        ≤ eLpNorm (fun x ↦ D x h) p μ := by
-          rw [Measure.enorm_translateLp_sub]
-          exact ((hasWeakFDerivOn_topBaseL _ u).hasWeakLineDerivOn h).eLpNorm_comp_add_sub_le
-            Fact.out
-      _ ≤ ENNReal.ofReal ‖h‖ * eLpNorm D p μ :=
-          eLpNorm_le_mul_eLpNorm_of_ae_le_mul hD (ae_of_all _ fun x ↦ by
-            rw [mul_comm]
-            exact (D x).le_opNorm h) p
-      _ ≤ ENNReal.ofReal (‖h‖ * ‖u‖) := by
-          rw [ENNReal.ofReal_mul (norm_nonneg h), ← Lp.eNorm_def, ← ofReal_norm]
-          gcongr
-          exact (norm_topWeakFDerivL _ u).trans_le (norm_weakFDeriv_le _ u)
-  rw [← ofReal_norm] at key
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
-
-end WeakDerivStep
 
 namespace CompatibleCouple
 

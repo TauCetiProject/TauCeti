@@ -68,28 +68,16 @@ private theorem ofReal_pow_mul_rpow_div_rpow_eq {r : ℝ} (hr : 0 < r) {d : ℕ}
       2 ^ P * (ENNReal.ofReal r⁻¹ * ‖r ^ (-s) * k‖ₑ ^ P) := by
   have hreal : r ^ (d - 1) * ((2 * k) ^ P / r ^ ((d : ℝ) + s * P)) =
       2 ^ P * (r⁻¹ * (r ^ (-s) * k) ^ P) := by
-    rw [← Real.rpow_natCast, Nat.cast_sub hd, Nat.cast_one, Real.mul_rpow zero_le_two hk,
-      Real.mul_rpow (Real.rpow_nonneg hr.le _) hk, ← Real.rpow_mul hr.le, Real.rpow_sub hr,
-      Real.rpow_add hr, Real.rpow_one, neg_mul, Real.rpow_neg hr.le]
+    rw [Real.mul_rpow (by positivity) hk, Real.mul_rpow (by positivity) hk, ← Real.rpow_mul hr.le,
+      Real.rpow_add hr, pow_sub₀ _ hr.ne' hd, Real.rpow_natCast, neg_mul, Real.rpow_neg hr.le]
     field_simp
-  rw [Real.eNorm_of_nonneg (by positivity), ENNReal.ofReal_rpow_of_nonneg (by positivity) hP,
-    ENNReal.ofReal_rpow_of_pos hr, ← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hr _),
-    ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_rpow_of_nonneg (by positivity) hP,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_ofNat 2,
-    ENNReal.ofReal_rpow_of_pos two_pos, ← ENNReal.ofReal_mul (by positivity), hreal]
+  rw [← ENNReal.ofReal_ofNat 2, Real.eNorm_of_nonneg (by positivity)]
+  simp (disch := positivity) only [ENNReal.ofReal_rpow_of_pos, ENNReal.ofReal_rpow_of_nonneg,
+    ← ENNReal.ofReal_div_of_pos, ← ENNReal.ofReal_mul, hreal]
 
 variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [NormedSpace ℝ F] [CompleteSpace F] [μ.IsAddHaarMeasure]
-  [Fact (1 ≤ p)] in
-/-- In dimension zero every difference `f x - f y` vanishes, and so does the energy. -/
-private theorem slobodeckijEnergy_eq_zero_of_subsingleton [Subsingleton E] (hP : 0 < p.toReal)
-    (s : ℝ) (f : E → F) : slobodeckijEnergy μ s p f = 0 := by
-  rw [slobodeckijEnergy_def]
-  refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun z ↦ ?_)
-  simp [Subsingleton.elim z.1 z.2, ENNReal.zero_rpow_of_pos hP]
 
 /-- **The Gagliardo–Slobodeckij energy is bounded by the `K`-method norm.** For an additive Haar
 measure on a space of dimension `d`, `1 ≤ p < ∞` and every order `s`, the energy of `f ∈ Lᵖ(μ; F)`
@@ -104,7 +92,7 @@ theorem slobodeckijEnergy_le_kMethodENorm_lpWeakDerivStep (hp : p ≠ ∞) (s : 
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hP : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact (slobodeckijEnergy_eq_zero_of_subsingleton hP s f).trans_le bot_le
+  · exact (slobodeckijEnergy_eq_zero_of_subsingleton hP).trans_le bot_le
   have hd : 1 ≤ finrank ℝ E := Module.finrank_pos
   -- the radial majorant `r ↦ (2 K(r, f)) ^ p / r ^ (d + s p)`
   set K : ℝ → ℝ := fun r ↦ C.kFunctional (max r 0) (C.fstToSum f)
