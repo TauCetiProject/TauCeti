@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.Data.Set.Pi
+import TauCeti.Logic.Embedding.Set
 
 /-!
 # Restricting the colours of a quiver Hecke algebra
@@ -71,8 +73,11 @@ variable {n : ℕ}
 
 /-- A colour sequence whose colours all lie in the range of `f` is of the form `f ∘ j`. -/
 private theorem exists_comp_eq_of_forall_mem (f : J ↪ I) {i : Fin n → I}
-    (hi : ∀ r, i r ∈ Set.range f) : ∃ j, f ∘ j = i :=
-  ⟨fun r => (hi r).choose, funext fun r => (hi r).choose_spec⟩
+    (hi : ∀ r, i r ∈ Set.range f) : ∃ j, f ∘ j = i := by
+  have hi' : i ∈ Set.range (fun j : Fin n → J => f ∘ j) := by
+    rw [Set.range_comp_left]
+    exact Set.mem_univ_pi.mpr hi
+  exact Set.mem_range.mp hi'
 
 /-- To prove a property of every colour sequence of `I`, it suffices to treat the sequences
 `f ∘ j` and the sequences with a colour outside the range of `f`. -/
@@ -88,13 +93,7 @@ private theorem forall_of_comp_of_exists_notMem (f : J ↪ I) {p : (Fin n → I)
 private theorem comp_ne_of_exists_notMem (f : J ↪ I) {i : Fin n → I}
     (hi : ∃ r, i r ∉ Set.range f) (j : Fin n → J) : f ∘ j ≠ i := by
   rintro rfl
-  obtain ⟨r, hr⟩ := hi
-  exact hr ⟨j r, rfl⟩
-
-/-- The range of a composite embedding `g.trans f` is the image under `f` of the range of `g`. -/
-private theorem range_trans {L : Type*} (g : L ↪ J) (f : J ↪ I) :
-    Set.range (g.trans f) = f '' Set.range g := by
-  rw [Function.Embedding.coe_trans, Set.range_comp]
+  simp at hi
 
 section Extend
 
@@ -293,13 +292,13 @@ theorem restrictColors_comp_restrictColors {L : Type*} [Fintype L] [DecidableEq 
     (fun r => by simp only [AlgHom.comp_apply, restrictColors_psi])
   · by_cases hj : ∃ r, j r ∉ Set.range g
     · have hfj : ∃ r, (f ∘ j) r ∉ Set.range (g.trans f) := by
-        simpa [range_trans, f.injective.mem_set_image] using hj
+        simpa [g.range_trans f, f.injective.mem_set_image] using hj
       simp [restrictColors_e_eq_zero g hQ' hj, restrictColors_e_eq_zero _ _ hfj]
     · obtain ⟨l, rfl⟩ := exists_comp_eq_of_forall_mem g (not_exists_not.mp hj)
       simpa [Function.comp_assoc] using (restrictColors_e_comp (g.trans f) _ l).symm
   · have hi' : ∃ r, i r ∉ Set.range (g.trans f) := by
       obtain ⟨r, hr⟩ := hi
-      exact ⟨r, fun h => hr (Set.image_subset_range f _ (range_trans g f ▸ h))⟩
+      exact ⟨r, fun h => hr (Set.image_subset_range f _ (g.range_trans f ▸ h))⟩
     simp [restrictColors_e_eq_zero f hQ hi, restrictColors_e_eq_zero _ _ hi']
 
 section Lift
