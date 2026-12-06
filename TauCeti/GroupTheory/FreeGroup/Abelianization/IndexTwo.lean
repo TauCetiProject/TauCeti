@@ -95,16 +95,20 @@ theorem map_ker_lift_zmod_two_eq_iff [DecidableEq ι] [Fintype ι] (v : ι → Z
         (lift fun i => Multiplicative.ofAdd (v i)).ker ↔
       v ᵥ* (autToGL δ : Matrix ι ι ℤ).map Int.cast = v := fun δ => by
     rw [MonoidHom.comap_ker, lift_comp_mulAut, ker_lift_zmod_two_inj]
-  -- A vector fixed by `B₂(δ)` is fixed by `B₂(ε)` when `δ ε = 1`, since reduction modulo `2`
-  -- of `B` is the monoid homomorphism `GL_ι(ℤ) →* GL_ι(ℤ/2)` composed with `B`.
+  -- Reduction modulo `2` is multiplicative on integer matrices.
+  have hmul (A B : Matrix ι ι ℤ) :
+      (A * B).map (Int.cast : ℤ → ZMod 2) = A.map Int.cast * B.map Int.cast :=
+    Matrix.map_mul (f := Int.castRingHom (ZMod 2))
+  -- Hence a vector fixed by `B₂(δ)` is fixed by `B₂(ε)` when `δ ε = 1`, as `B₂(δ) B₂(ε) = 1`.
   have hfix : ∀ δ ε : MulAut (_root_.FreeGroup ι), δ * ε = 1 →
       v ᵥ* (autToGL δ : Matrix ι ι ℤ).map Int.cast = v →
-        v ᵥ* (autToGL ε : Matrix ι ι ℤ).map Int.cast = v := fun δ ε hδε h => by
-    let B₂ := (GeneralLinearGroup.map (Int.castRingHom (ZMod 2))).comp (autToGL (ι := ι))
-    change v ᵥ* (B₂ δ : Matrix ι ι (ZMod 2)) = v at h
-    change v ᵥ* (B₂ ε : Matrix ι ι (ZMod 2)) = v
-    rw [← h, vecMul_vecMul, ← Units.val_mul, ← _root_.map_mul, hδε, _root_.map_one,
-      Units.val_one, vecMul_one, h]
+        v ᵥ* (autToGL ε : Matrix ι ι ℤ).map Int.cast = v := fun δ ε hδε h =>
+    calc v ᵥ* (autToGL ε : Matrix ι ι ℤ).map Int.cast
+        = v ᵥ* (autToGL δ : Matrix ι ι ℤ).map Int.cast ᵥ*
+            (autToGL ε : Matrix ι ι ℤ).map Int.cast := by rw [h]
+      _ = v ᵥ* (autToGL (δ * ε) : Matrix ι ι ℤ).map Int.cast := by
+        rw [vecMul_vecMul, _root_.map_mul, Units.val_mul, hmul]
+      _ = v := by simp [hδε]
   rw [Subgroup.map_equiv_eq_comap_symm, hcomap γ.symm]
   exact ⟨hfix _ _ (inv_mul_cancel γ), hfix _ _ (mul_inv_cancel γ)⟩
 
