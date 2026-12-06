@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # One-vector unitary positions
@@ -61,15 +62,6 @@ open Matrix
 namespace TauCeti
 
 variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
-
-omit [StarRing K] [DecidableEq n] in
-private theorem mul_replicateCol_col_zero_eq_zero_iff {N : Type*} [Fintype N]
-    {M : Matrix N N K} {v : Matrix N (Fin 1) K} :
-    M * replicateCol Unit (v.col 0) = 0 ↔ M * v = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · ext i b; obtain rfl : b = 0 := Fin.fin_one_eq_zero b
-    simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i ()
-  · ext i _; simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i 0
 
 /-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `replicateCol Unit (v.col 0)`,
 the conjugate `w * fromBlocksInl J D g * w⁻¹` fixes `v`. -/
