@@ -203,6 +203,16 @@ theorem complexificationRealInnerProductSpace_inner (g : ContMDiffRiemannianMetr
     Inner.inner ℝ v w = g.complexification.inner x v w := by
   rfl
 
+/-- The real module structure of the real inner product of the complexification is that of
+`ℂ ⊗[ℝ] E x`. -/
+@[simp]
+theorem complexificationRealInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F E)
+    (x : B) :
+    letI := g.complexificationNormedAddCommGroup x
+    (g.complexificationRealInnerProductSpace x).toNormedSpace.toModule =
+      (inferInstance : Module ℝ (ℂ ⊗[ℝ] E x)) := by
+  rfl
+
 /-- With the real inner products of `complexificationRealInnerProductSpace` on its fibres, the
 complexification of a bundle with a `C^n` Riemannian metric is a `C^n` Riemannian bundle. -/
 theorem isContMDiffRiemannianBundle_complexification (g : ContMDiffRiemannianMetric IB n F E) :
@@ -211,7 +221,8 @@ theorem isContMDiffRiemannianBundle_complexification (g : ContMDiffRiemannianMet
     IsContMDiffRiemannianBundle IB n (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
   letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] E x) := g.complexificationNormedAddCommGroup
   letI : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] E x) := g.complexificationRealInnerProductSpace
-  ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun _ _ _ ↦ rfl⟩⟩
+  ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun x v w ↦
+    g.complexificationRealInnerProductSpace_inner x v w⟩⟩
 
 /-- **The Hermitian metric of the complexification**: the complex inner product on a fibre
 `ℂ ⊗[ℝ] E x` whose real part is the complexified metric,

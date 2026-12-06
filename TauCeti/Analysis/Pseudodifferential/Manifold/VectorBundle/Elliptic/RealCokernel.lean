@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
+import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.RealComplexification
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
 
@@ -51,7 +52,8 @@ pseudodifferential operator
 `g_ℂ(s + i t, s' + i t') = g(s, s') + g(t, t')`
 (`Bundle.ContMDiffRiemannianMetric.complexification`) is invariant under multiplication by `i`,
 and for it the complexification `D'_ℂ` of `D'` is a formal adjoint of `D_ℂ`, since `D_ℂ` and
-`D'_ℂ` act on real and imaginary parts separately. The complex decomposition
+`D'_ℂ` act on real and imaginary parts separately
+(`LinearMap.IsFormalAdjoint.complexifyLinearMap`). The complex decomposition
 `Γ(ℂ ⊗ W) = D_ℂ Γ(ℂ ⊗ V) ⊕ ker D'_ℂ`
 (`TauCeti.IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint`) then gives the real one
 by taking real parts.
@@ -169,23 +171,8 @@ private theorem isCompl_and_finiteDimensional_complexifyLinearMap
   have := g'.isContMDiffRiemannianBundle_complexification
   -- `D'_ℂ` is a formal adjoint of `D_ℂ`: both act on real and imaginary parts separately.
   have hadj : ((complexifyLinearMap D).restrictScalars ℝ).IsFormalAdjoint
-      ((complexifyLinearMap D').restrictScalars ℝ) μ := by
-    refine LinearMap.isFormalAdjoint_iff.2 fun s t _ ↦ ?_
-    simp only [LinearMap.restrictScalars_apply, hV, hW,
-      Bundle.ContMDiffRiemannianMetric.complexification_inner, g, g',
-      ContMDiffRiemannianMetric.ofInnerProductSpace_inner, ← realPartLinearMap_apply,
-      ← imaginaryPartLinearMap_apply, realPartLinearMap_complexifyLinearMap,
-      imaginaryPartLinearMap_complexifyLinearMap]
-    -- Every smooth section over the compact `M` has compact support.
-    have hK (σ : Cₛ^∞⟮I₀; G, W⟯) : IsCompact σ.tsupport :=
-      (ContMDiffSection.isClosed_tsupport σ).isCompact
-    have hK' (σ : Cₛ^∞⟮I₀; F, V⟯) : IsCompact σ.tsupport :=
-      (ContMDiffSection.isClosed_tsupport σ).isCompact
-    rw [integral_add (integrable_inner (s := D (realPartLinearMap I₀ F ∞ V s)) (.inr (hK _)))
-        (integrable_inner (s := D (imaginaryPartLinearMap I₀ F ∞ V s)) (.inr (hK _))),
-      integral_add (integrable_inner (.inr (hK' (D' (realPartLinearMap I₀ G ∞ W t)))))
-        (integrable_inner (.inr (hK' (D' (imaginaryPartLinearMap I₀ G ∞ W t))))),
-      hDD'.integral_inner_eq (.inr (hK _)), hDD'.integral_inner_eq (.inr (hK _))]
+      ((complexifyLinearMap D').restrictScalars ℝ) μ :=
+    hDD'.complexifyLinearMap (n := ∞)
   -- The complexified metrics are invariant under multiplication by `i`.
   have hE (x : M) (v w : ℂ ⊗[ℝ] V x) : ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫ := by
     rw [hV, hV, g.complexification_inner_smul_I]
