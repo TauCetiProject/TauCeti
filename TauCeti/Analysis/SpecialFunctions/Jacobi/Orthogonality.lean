@@ -191,6 +191,8 @@ theorem integral_eval_mul_jacobi_jacobiMeasure {α β : ℝ} (hα : -1 < α) (h�
       coeff_iterate_derivative, zero_add, Nat.descFactorial_self, nsmul_eq_mul]
   rw [integral_eval_mul_jacobi_jacobiMeasure_eq hα hβ, hd]
   simp only [eval_C]
+  -- Split the exponent as `n + (n + α + β + 1)` so that `rpow_add` and `rpow_natCast` turn
+  -- `2 ^ (2n + α + β + 1)` from `integral_jacobiWeight` into `2 ^ n * 2 ^ (n + α + β + 1)`.
   rw [integral_const_mul, integral_jacobiWeight (by linarith) (by linarith),
     show (n : ℝ) + α + ((n : ℝ) + β) + 1 = n + ((n : ℝ) + α + β + 1) by ring,
     rpow_add two_pos, rpow_natCast]
@@ -247,6 +249,8 @@ theorem jacobiNormSq_eq_div {α β : ℝ} {n : ℕ} (h : 2 * (n : ℝ) + α + β
   rcases eq_or_ne n 0 with rfl | hn
   · simp only [Nat.cast_zero, mul_zero, zero_add, Nat.factorial_zero, Nat.cast_one,
       mul_one] at h ⊢
+    -- Write the Beta denominator `Γ(α + 1 + (β + 1))` as `Γ((α + β + 1) + 1)` to unfold it with
+    -- `Gamma_add_one`, which needs `α + β + 1 ≠ 0`.
     rw [jacobiNormSq_zero, beta, show α + 1 + (β + 1) = α + β + 1 + 1 by ring, Gamma_add_one h,
       div_mul_eq_div_div_swap]
     ring
@@ -274,6 +278,9 @@ theorem jacobiNormSq_eq_beta_mul_ascPochhammer {α β : ℝ} (h : -2 < α + β) 
     (fun m : ℕ => by linarith [m.cast_nonneg (α := ℝ)] : ∀ m : ℕ, (n : ℝ) + α + β + 1 ≠ -m) n
   have hΓ₁ := Gamma_add_one (by linarith : (n : ℝ) + α + β + 1 + n ≠ 0)
   have := Gamma_pos_of_pos hz
+  -- With `z = n + α + β + 1`: the Beta denominator `Γ(2n + α + β + 2)` is `Γ((z + n) + 1)`, which
+  -- `hΓ₁` and then `hΓ` turn into `(z + n) (z)ₙ Γ(z)`; the factor `2n + α + β + 1` of the quotient
+  -- is rewritten to the same `z + n` so that `field_simp` can cancel it.
   rw [jacobiNormSq_of_ne_zero α β hn, beta,
     show (n : ℝ) + α + 1 + ((n : ℝ) + β + 1) = (n : ℝ) + α + β + 1 + n + 1 by ring, hΓ₁, hΓ,
     show 2 * (n : ℝ) + α + β + 1 = (n : ℝ) + α + β + 1 + n by ring]
@@ -305,6 +312,8 @@ theorem integral_jacobi_mul_jacobi_jacobiMeasure {α β : ℝ} (hα : -1 < α) (
       if m = n then jacobiNormSq α β n else 0 := by
   split_ifs with hmn
   · subst hmn
+    -- Split `2 ^ (m + α + β + 1)` as `2 ^ m * 2 ^ (α + β + 1)`, to cancel the `2 ^ m` in the
+    -- leading coefficient of `Pₘ^{(α,β)}`.
     rw [integral_eval_mul_jacobi_jacobiMeasure hα hβ (natDegree_jacobi_le α β m),
       coeff_jacobi_self, Rat.smul_def, ← eval_eq_smeval,
       jacobiNormSq_eq_beta_mul_ascPochhammer (by linarith),
