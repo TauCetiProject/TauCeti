@@ -21,6 +21,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Order.ConditionallyCompleteLattice.Indexed
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
@@ -39,7 +40,9 @@ full σ-algebra this holds for every almost everywhere finitely strongly measura
 (`MeasureTheory.AEFinStronglyMeasurable.sigmaIntegrable`), in particular for every function in
 `Lᵖ(μ)` with `1 ≤ p < ∞`. More generally it holds with respect to `m` for every function that is
 almost everywhere finitely strongly measurable for `μ.trim hm`
-(`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`).
+(`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`). Conversely, a strongly `m`-measurable
+function that is σ-integrable with respect to `m` is finitely strongly measurable for `μ.trim hm`
+(`TauCeti.SigmaIntegrable.finStronglyMeasurable_trim`).
 
 A function `g` is a *relative conditional expectation* of `f` with respect to `m`
 (`TauCeti.IsRelativeCondExp hm μ f g`) if `g` is `μ`-almost everywhere equal to a function that
@@ -303,6 +306,30 @@ theorem sigmaIntegrable_of_aefinStronglyMeasurable_trim (hm : m ≤ m0)
   · rw [restrict_trim hm μ hDc] at hf0
     exact integrableOn_zero.congr_fun_ae (ae_eq_of_ae_eq_trim hf0).symm
 
+/-- A strongly `m`-measurable function that is σ-integrable with respect to `m` is finitely
+strongly measurable for the trimmed measure `μ.trim hm`. This is the converse of
+`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`. -/
+theorem SigmaIntegrable.finStronglyMeasurable_trim (hm : m ≤ m0) (hf : SigmaIntegrable m f μ)
+    (hfm : StronglyMeasurable[m] f) : FinStronglyMeasurable f (μ.trim hm) := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  -- On each piece the restriction of `f` is integrable, also for the trimmed measure, so `f`
+  -- vanishes outside a countable union of sets with σ-finite trimmed measure.
+  have hfin (n : ℕ) : FinStronglyMeasurable ((A n).indicator f) (μ.trim hm) :=
+    (memLp_one_iff_integrable.2 (((hfA n).integrable_indicator (hm _ (hA n))).trim hm
+      (hfm.indicator (hA n)))).finStronglyMeasurable_of_stronglyMeasurable
+        (hfm.indicator (hA n)) one_ne_zero ENNReal.one_ne_top
+  choose t ht htf hσ using fun n ↦ (hfin n).exists_set_sigmaFinite
+  refine hfm.finStronglyMeasurable_of_set_sigmaFinite (t := ⋃ n, t n ∩ A n)
+    (.iUnion fun n ↦ (ht n).inter (hA n)) (fun x hx ↦ ?_) ?_
+  · -- A point outside every `t n ∩ A n` lies in some `A n` but not in `t n`.
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (hAU.symm ▸ mem_univ x : x ∈ ⋃ n, A n)
+    have hxt : x ∉ t n := fun h ↦ (mem_compl_iff _ _).1 hx (mem_iUnion.2 ⟨n, h, hn⟩)
+    simpa [indicator_of_mem hn] using htf n x hxt
+  · -- `letI := m` makes instance synthesis use the σ-algebra of the trimmed measure.
+    let := m
+    have := hσ
+    infer_instance
+
 /-- An almost everywhere finitely strongly measurable function, such as a function in `Lᵖ` for
 `1 ≤ p < ∞`, is σ-integrable with respect to the full σ-algebra. The measure is arbitrary. -/
 theorem _root_.MeasureTheory.AEFinStronglyMeasurable.sigmaIntegrable
@@ -394,6 +421,13 @@ theorem _root_.MeasureTheory.AEFinStronglyMeasurable.isRelativeCondExp_self
     (hf : AEFinStronglyMeasurable f (μ.trim hm)) :
     IsRelativeCondExp hm μ f f :=
   ⟨⟨hf.mk f, hf.finStronglyMeasurable_mk, ae_eq_of_ae_eq_trim hf.ae_eq_mk⟩, fun _ _ _ _ ↦ rfl⟩
+
+/-- A σ-integrable function that is almost everywhere equal to a strongly `m`-measurable function
+is its own relative conditional expectation. The trimmed measure need not be σ-finite. -/
+theorem SigmaIntegrable.isRelativeCondExp_self (hf : SigmaIntegrable m f μ)
+    (hfm : AEStronglyMeasurable[m] f μ) : IsRelativeCondExp hm μ f f := by
+  obtain ⟨f₀, hf₀, hff₀⟩ := hfm
+  exact ⟨⟨f₀, (hf.congr hff₀).finStronglyMeasurable_trim hm hf₀, hff₀⟩, fun _ _ _ _ ↦ rfl⟩
 
 /-- For an integrable function and a σ-algebra on which the trimmed measure is σ-finite, Mathlib's
 conditional expectation is a relative conditional expectation. -/
