@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
 /-!
-# Weak derivatives across countable exceptional sets
+# Removable sets for weak derivatives
 
 A continuous map on an open subset of a finite-dimensional real space has its classical
 derivative as a weak derivative if the classical derivative exists outside a countable set
