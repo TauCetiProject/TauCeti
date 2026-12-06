@@ -69,6 +69,8 @@ theorem dragRight_apply (f : (of (n + 1) : TLCat R δ) ⟶ of m) :
     rw [diagBasis_eq_linearize_map, dragRight_linearize_map, TLDiagCat.Hom.mk_dragRight,
       Functor.map_comp, Functor.map_comp, linearize_map_rightUnitor_inv,
       linearize_map_whiskerLeft, linearize_map_cup, linearize_map_whiskerRight]
+    -- The objects `(linearize R δ).obj (TLDiagCat.of k)` are `of k` by definition
+    -- (`linearize_obj_of`); the morphisms are typed by them, so they are not rewritten.
     rfl
 
 /-- **Dragging the top-right corner down is composing with a cap**: the inverse of `dragRight n m`
@@ -85,6 +87,8 @@ theorem dragRight_symm_apply (g : (of n : TLCat R δ) ⟶ of (m + 1)) :
       TLDiagCat.Hom.mk_dragRight_symm,
       Functor.map_comp, Functor.map_comp, linearize_map_rightUnitor_hom,
       linearize_map_whiskerLeft, linearize_map_cap, linearize_map_whiskerRight]
+    -- The objects `(linearize R δ).obj (TLDiagCat.of k)` are `of k` by definition
+    -- (`linearize_obj_of`); the morphisms are typed by them, so they are not rewritten.
     rfl
 
 /-- **Dragging the bottom-left corner up is composing with a cup**: for `f : of (n + 1) ⟶ of m`,
@@ -103,6 +107,8 @@ theorem dragLeft_apply (f : (of (n + 1) : TLCat R δ) ⟶ of m) :
       Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp,
       linearize_map_leftUnitor_inv, linearize_map_whiskerRight, linearize_map_cup, eqToHom_map,
       linearize_map_whiskerLeft, eqToHom_map]
+    -- The objects `(linearize R δ).obj (TLDiagCat.of k)` are `of k` by definition
+    -- (`linearize_obj_of`); the morphisms are typed by them, so they are not rewritten.
     rfl
 
 /-- **Dragging the top-left corner down is composing with a cap**: the inverse of `dragLeft n m`
@@ -122,6 +128,8 @@ theorem dragLeft_symm_apply (g : (of n : TLCat R δ) ⟶ of (m + 1)) :
       Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp, eqToHom_map,
       linearize_map_whiskerLeft, eqToHom_map, linearize_map_whiskerRight, linearize_map_cap,
       linearize_map_leftUnitor_hom]
+    -- The objects `(linearize R δ).obj (TLDiagCat.of k)` are `of k` by definition
+    -- (`linearize_obj_of`); the morphisms are typed by them, so they are not rewritten.
     rfl
 
 end TauCeti.TLCat

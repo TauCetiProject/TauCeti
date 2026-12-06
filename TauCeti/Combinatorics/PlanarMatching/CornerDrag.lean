@@ -10,6 +10,7 @@ import all TauCeti.Combinatorics.PlanarMatching.Glue
 import all TauCeti.Combinatorics.PlanarMatching.Associativity
 import all TauCeti.Combinatorics.PlanarMatching.Tensor
 import all TauCeti.Combinatorics.PlanarMatching.Rigid
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Corner-dragging is composition with a cup
@@ -28,23 +29,26 @@ Frobenius reciprocity for the self-duality of one strand, read on diagrams: the 
 the morphisms `n + 1 → m` and `n → m + 1` given by composing with cups and caps are the
 corner-dragging relabellings.
 
-The formulas on the right, and the one for the bottom-left corner, come from naturality of the
-drag in the far boundary (`dragRight_comp`, `dragRight_symm_comp`, `dragLeft_comp`): dragging a
-corner of `f ≫ g` drags the corner of `f` and lets the dragged point pass `g` along a straight
-strand. Applied to `f` the identity diagram, whose dragged version is a cup or a cap next to
-straight strands (`dragRight_id`, `dragRight_symm_id`, `dragLeft_id`), naturality gives the
-formulas. The formula for the top-left corner follows by vertical reflection, which exchanges the
-two drags on the left and is monoidal (`TauCeti.TLDiagram.verticalReflect_tensor`). The same
-statements in the diagram category `TauCeti.TLDiagCat` are `TauCeti.TLDiagCat.Hom.mk_dragRight`,
-`TauCeti.TLDiagCat.Hom.mk_dragRight_symm`, `TauCeti.TLDiagCat.Hom.mk_dragLeft` and
-`TauCeti.TLDiagCat.Hom.mk_dragLeft_symm`.
+The formulas come from naturality of the drag in the far boundary (`dragRight_comp`,
+`dragRight_symm_comp`, `dragLeft_comp`, `dragLeft_symm_comp`): dragging a corner of `f ≫ g` drags
+the corner of `f` and lets the dragged point pass `g` along a straight strand. Applied to `f` the
+identity diagram, whose dragged version is a cup or a cap next to straight strands
+(`dragRight_id`, `dragRight_symm_id`, `dragLeft_id`, `dragLeft_symm_id`), naturality gives the
+formulas. The statements for the bottom corners are computed on partner functions; those for the
+top corners follow from them by vertical reflection, which exchanges the drag of a bottom corner
+with that of the top corner above it and is monoidal (`TauCeti.TLDiagram.verticalReflect_tensor`).
+The same statements in the diagram category `TauCeti.TLDiagCat` are
+`TauCeti.TLDiagCat.Hom.mk_dragRight`, `TauCeti.TLDiagCat.Hom.mk_dragRight_symm`,
+`TauCeti.TLDiagCat.Hom.mk_dragLeft` and `TauCeti.TLDiagCat.Hom.mk_dragLeft_symm`.
 
 ## Main results
 
 * `TauCeti.TLDiagram.dragRight_comp`, `TauCeti.TLDiagram.dragRight_symm_comp`,
-  `TauCeti.TLDiagram.dragLeft_comp`: corner-dragging is natural in the boundary it does not touch.
+  `TauCeti.TLDiagram.dragLeft_comp`, `TauCeti.TLDiagram.dragLeft_symm_comp`: corner-dragging is
+  natural in the boundary it does not touch.
 * `TauCeti.TLDiagram.dragRight_id`, `TauCeti.TLDiagram.dragRight_symm_id`,
-  `TauCeti.TLDiagram.dragLeft_id`: dragging a corner of the identity diagram.
+  `TauCeti.TLDiagram.dragLeft_id`, `TauCeti.TLDiagram.dragLeft_symm_id`: dragging a corner of the
+  identity diagram.
 * `TauCeti.TLDiagram.dragRight_eq_comp`, `TauCeti.TLDiagram.dragRight_symm_eq_comp`,
   `TauCeti.TLDiagram.dragLeft_eq_comp`, `TauCeti.TLDiagram.dragLeft_symm_eq_comp`: dragging a
   corner is composing with a cup or a cap.
@@ -54,7 +58,7 @@ statements in the diagram category `TauCeti.TLDiagCat` are `TauCeti.TLDiagCat.Ho
 
 ## Implementation notes
 
-The composites are computed on partner functions, with the private machinery of
+The composites for the bottom corners are computed on partner functions, with the machinery of
 `TauCeti.Combinatorics.PlanarMatching.Associativity` and
 `TauCeti.Combinatorics.PlanarMatching.Tensor` and the partner functions of nested matchings from
 `TauCeti.Combinatorics.PlanarMatching.Rigid`, imported with `import all`. In the juxtaposition of
@@ -118,29 +122,8 @@ private theorem contractFn_insFn_succ_nested {N : ℕ} (G : PlanarMatching N) {c
   rw [← hx, hX, h.eq_cast, pv_cast_eq, pv_cast_eq]
   exact ⟨rfl, ite_eq_right hne⟩
 
-/-- **Pulling a strand straight from the right.** Joining the last point of a single arc
-inserted at `c` to the point right after it gives back the partner function, and closes no
-circle. -/
-private theorem contractFn_succ_insFn_nested {N : ℕ} (G : PlanarMatching N) {c : ℕ} (hc : c < N) :
-    contractFn (c + 1) (insFn c 2 (pv G) (pv (nested 1))) = pv G ∧
-      circleInd (c + 1) (insFn c 2 (pv G) (pv (nested 1))) = 0 := by
-  set G' := PlanarMatching.cast (show N = c + (N - c) by omega) G
-  obtain ⟨h, hne⟩ := ((isNestedInsert_insertBlock_nested_one G').cast
-    (K' := N + 2) (by omega)).contract_right ⟨c + 1, by omega⟩ rfl rfl
-  set X := PlanarMatching.cast (show c + 2 + (N - c) = N + 2 by omega)
-    (G'.insertBlock (nested 1))
-  have hx : pv X = insFn c 2 (pv G) (pv (nested 1)) := by
-    rw [pv_cast_eq, pv_insertBlock, pv_cast_eq]
-  have hX : contractFn (c + 1) (pv X) = pv (X.contract ⟨c + 1, by omega⟩) :=
-    (pv_contract_eq (k := N) X ⟨c + 1, by omega⟩).symm
-  rw [← hx, hX, h.eq_cast, pv_cast_eq, pv_cast_eq]
-  exact ⟨rfl, ite_eq_right hne⟩
-
 private theorem cup_matching : cup.matching = nested 1 :=
   eq_of_pv_eq (by rw [pv_cup_eq, pv_nested_eq])
-
-private theorem cap_matching : cap.matching = nested 1 :=
-  eq_of_pv_eq (by rw [pv_cap_eq, pv_nested_eq])
 
 
 /-! ### Inverse rotation of partner functions -/
@@ -156,13 +139,6 @@ private def decN (K r : ℕ) : ℕ := if r = 0 then K - 1 else r - 1
 private def rotDownFn (K : ℕ) (φ : ℕ → ℕ) (q : ℕ) : ℕ :=
   if q < K then decN K (φ (incN K q)) else q
 
-private theorem coe_finRotate_eq {K : ℕ} (i : Fin K) :
-    (finRotate K i : ℕ) = incN K i := by
-  obtain ⟨k, rfl⟩ : ∃ k, K = k + 1 := ⟨K - 1, by have := i.isLt; omega⟩
-  rw [coe_finRotate, incN]
-  have := i.isLt
-  split_ifs with h₁ h₂ h₂ <;> simp_all [Fin.ext_iff]
-
 /-- The partner function of the inverse rotation of a planar matching. -/
 private theorem pv_rotate_symm {K : ℕ} (x : PlanarMatching K) :
     pv ((PlanarMatching.rotate K).symm x) = rotDownFn K (pv x) := by
@@ -174,8 +150,8 @@ private theorem pv_rotate_symm {K : ℕ} (x : PlanarMatching K) :
         (finRotate K).symm (x.val.val (finRotate K i)) := by
       rw [coe_rotate_symm_apply, PerfectMatching.congr_val_apply, Equiv.symm_symm]
     set b := (finRotate K).symm (x.val.val (finRotate K i))
-    have h₁ : ((finRotate K i : Fin K) : ℕ) = incN K q := coe_finRotate_eq i
-    have h₂ := coe_finRotate_eq b
+    have h₁ : ((finRotate K i : Fin K) : ℕ) = incN K q := (Fin.coe_finRotate_eq_ite i).trans rfl
+    have h₂ : ((finRotate K b : Fin K) : ℕ) = incN K b := (Fin.coe_finRotate_eq_ite b).trans rfl
     rw [Equiv.apply_symm_apply] at h₂
     rw [pv_of_lt _ hq, h, ← h₁, pv_coe, h₂]
     have hb := b.isLt
@@ -263,7 +239,8 @@ private theorem appendFn_rotDownFn_insFn_apply {k M : ℕ} (φ ψ : ℕ → ℕ)
       ite_eq_right (by omega)]
   · rw [appendFn_of_lt _ _ (by omega), rotDownFn_of_lt _ (by omega), incN, ite_eq_left rfl]
   · rw [appendFn_of_le_of_lt _ _ le_rfl (by omega), Nat.sub_self,
-      show (0 : ℕ) = ins 1 M 0 from rfl, insFn_ins, pv_nested_one_zero, ins_of_le le_rfl]
+      (ins_of_lt (c := 1) (l := M) Nat.one_pos).symm, insFn_ins, pv_nested_one_zero,
+      ins_of_le le_rfl]
     omega
   · rw [appendFn_of_le_of_lt _ _ (by omega) (by omega),
       show k + 1 + 1 + t - (k + 1) = 1 + t by omega, insFn_add _ _ ht]
@@ -359,30 +336,10 @@ top-right corner of a composite `f ≫ g` down is stacking `g` with its top-righ
 down on `f`, with a straight strand on its right that carries the dragged point. -/
 theorem dragRight_symm_comp (f : TLDiagram n m) (g : TLDiagram m (p + 1)) :
     (dragRight n p).symm (f.comp g) = (f.tensor (id 1)).comp ((dragRight m p).symm g) := by
-  set x := f.matching.append g.matching
-  have hA : pv ((f.tensor (id 1)).matching.append ((dragRight m p).symm g).matching) =
-      insFn n 2 (pv x) (pv (nested 1)) := by
-    rw [pv_append_eq, pv_matching_tensor, matching_dragRight_symm, pv_cast_eq, matching_id,
-      show n + 1 + (m + 1) = n + m + (1 + 1) by omega,
-      appendFn_insFn_left (K := n + m) (K' := m + 1 + p) (c := n) (l := 1 + 1)
-        (pv f.matching) (pv (nested 1)) (pv g.matching) (by omega),
-      pv_append_eq, show m + 1 + p = m + (p + 1) by omega]
-  have hB := glueFn_insFn_of_le (c := n) (nested 1) m (n + m + (m + (p + 1))) x (by omega)
-  have hC := glueFn_add (n + 1) 1 m (insFn n 2 (pv x) (pv (nested 1)))
-  rw [← pv_glueMiddle] at hB
-  obtain ⟨hD, hD'⟩ := contractFn_succ_insFn_nested (glueMiddle m x) (c := n) (by omega)
-  ext : 1
-  · apply eq_of_pv_eq
-    rw [matching_comp, pv_glueMiddle, hA, show m + 1 = 1 + m by omega, hC.1,
-      show n + 1 + 1 = n + 2 from rfl, hB.1]
-    simp only [glueFn, Nat.add_zero]
-    rw [hD, matching_dragRight_symm, pv_cast_eq, matching_comp]
-  · rw [circles_comp, circles_dragRight_symm, circles_dragRight_symm, circles_comp,
-      circles_tensor, circles_id, glueMiddleCircles_eq (m + 1), hA, show m + 1 = 1 + m by omega,
-      hC.2, show n + 1 + 1 = n + 2 from rfl, hB.2, hB.1]
-    simp only [glueCircles, Nat.add_zero]
-    rw [hD', glueMiddleCircles_eq]
-    rfl
+  -- Turning the diagrams upside down exchanges the two corner drags on the right.
+  apply (verticalReflect (n + 1) p).injective
+  rw [verticalReflect_dragRight_symm, verticalReflect_comp, dragRight_comp, verticalReflect_comp,
+    verticalReflect_dragRight_symm, verticalReflect_tensor, verticalReflect_id]
 
 /-- Dragging the bottom-right corner of the identity on `n + 1` strands up gives `n` straight
 strands with a cup on their right. -/
@@ -398,12 +355,10 @@ theorem dragRight_id (n : ℕ) : dragRight n (n + 1) (id (n + 1)) = (id n).tenso
 strands with a cap on their right. -/
 theorem dragRight_symm_id (n : ℕ) :
     (dragRight (n + 1) n).symm (id (n + 1)) = (id n).tensor cap := by
-  ext : 1
-  · apply eq_of_pv_eq
-    rw [matching_dragRight_symm, matching_tensor, cap_matching, matching_id, matching_id,
-      nested_insertBlock]
-    simp only [pv_cast_eq]
-  · simp
+  apply (verticalReflect (n + 1 + 1) n).injective
+  rw [verticalReflect_dragRight_symm, verticalReflect_id, dragRight_id]
+  exact ((verticalReflect_tensor (id n) cap).trans
+    (by rw [verticalReflect_id, verticalReflect_cap])).symm
 
 /-- **Dragging the bottom-right corner up is composing with a cup**: for `f : n + 1 → m`, it is
 the cup on the right of `n` straight strands followed by `f` next to a straight strand. -/
@@ -480,12 +435,26 @@ theorem dragLeft_eq_comp (f : TLDiagram (n + 1) m) :
   rw [h, ← cast_cast (show 1 + (n + 1) = 2 + n by omega) rfl rfl (Nat.add_comm 1 m), comp_cast,
     cast_cast]
 
-/-- Transporting the top boundary of the lower factor of a composite is transporting the bottom
-boundary of the upper factor. -/
-private theorem cast_comp_eq_comp_cast {m' : ℕ} (h : m = m') (f : TLDiagram n m)
-    (g : TLDiagram m' p) : (cast rfl h f).comp g = f.comp (cast h.symm rfl g) := by
-  subst h
-  simp
+/-- **Dragging the top-left corner down is natural in the bottom boundary**: dragging the
+top-left corner of a composite `f ≫ g` down is stacking `g` with its top-left corner dragged down
+on `f`, with a straight strand on its left that carries the dragged point. -/
+theorem dragLeft_symm_comp (f : TLDiagram n m) (g : TLDiagram m (p + 1)) :
+    (dragLeft n p).symm (f.comp g) =
+      (cast (Nat.add_comm 1 n) (Nat.add_comm 1 m) ((id 1).tensor f)).comp
+        ((dragLeft m p).symm g) := by
+  -- Turning the diagrams upside down exchanges the two corner drags on the left.
+  apply (verticalReflect (n + 1) p).injective
+  rw [verticalReflect_dragLeft_symm, verticalReflect_comp, dragLeft_comp, verticalReflect_comp,
+    verticalReflect_dragLeft_symm, verticalReflect_cast, verticalReflect_tensor, verticalReflect_id]
+
+/-- Dragging the top-left corner of the identity on `n + 1` strands down gives a cap on the left
+of `n` straight strands. -/
+theorem dragLeft_symm_id (n : ℕ) :
+    (dragLeft (n + 1) n).symm (id (n + 1)) =
+      cast (by omega) (Nat.zero_add n) (cap.tensor (id n)) := by
+  apply (verticalReflect (n + 1 + 1) n).injective
+  rw [verticalReflect_dragLeft_symm, verticalReflect_id, dragLeft_id, verticalReflect_cast,
+    verticalReflect_tensor, verticalReflect_cap, verticalReflect_id]
 
 /-- **Dragging the top-left corner down is composing with a cap**: for `g : n → m + 1`, it is `g`
 next to a straight strand on its left followed by the cap on the left of `m` straight strands, up
@@ -493,16 +462,10 @@ to the relabellings of the numbers of points. -/
 theorem dragLeft_symm_eq_comp (g : TLDiagram n (m + 1)) :
     (dragLeft n m).symm g = cast (Nat.add_comm 1 n) rfl
       (((id 1).tensor g).comp (cast (by omega) (Nat.zero_add m) (cap.tensor (id m)))) := by
-  -- Turning the diagram upside down exchanges the two corner drags on the left.
-  have h := verticalReflect_dragLeft (verticalReflect n (m + 1) g)
-  rw [verticalReflect_verticalReflect] at h
-  rw [← h, dragLeft_eq_comp, verticalReflect_cast, verticalReflect_comp, verticalReflect_cast,
-    verticalReflect_tensor, verticalReflect_tensor, verticalReflect_id, verticalReflect_id,
-    verticalReflect_verticalReflect, verticalReflect_cup,
-    ← cast_cast rfl (show 1 + (m + 1) = 2 + m by omega) (Nat.add_comm 1 n) rfl, cast_comp,
-    cast_comp_eq_comp_cast, cast_cast,
-    ← cast_cast (show 2 + m = 1 + (m + 1) by omega) rfl rfl (Nat.zero_add m), comp_cast,
-    cast_cast]
+  have h := dragLeft_symm_comp g (id (m + 1))
+  rw [comp_id, dragLeft_symm_id, ← cast_cast (show 2 + m = 1 + (m + 1) by omega) (Nat.zero_add m)
+    (Nat.add_comm 1 (m + 1)) rfl, cast_comp_cast] at h
+  exact h
 
 end TLDiagram
 
