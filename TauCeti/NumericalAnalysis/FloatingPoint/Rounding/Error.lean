@@ -42,6 +42,8 @@ junk value `0`).
   the pole; the product bound requires `max(k, j) u ≤ 1/2`.
 * `TauCeti.hasRelativeError_prod_of_mul_le`: `∏ (1 + δᵢ) = 1 + η` with `|η| ≤ 1.01 n u` when
   `n u ≤ 0.01`.
+* `TauCeti.roundingGamma_ite_le`: `γ` at `if p then N else k` is at most `γ_N` when `k ≤ N`
+  and `0 ≤ u` off the branch.
 * `TauCeti.abs_sum_sub_sum_one_add_mul_le`: a computed sum `∑ (1 + θᵢ) fᵢ` with `|θᵢ| ≤ g` has
   forward error at most `g ∑ |fᵢ|`.
 
@@ -149,6 +151,14 @@ theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
   rw [roundingGamma_def, roundingGamma_def,
     div_le_div_iff₀ (sub_pos.2 (hle.trans_lt hk)) (sub_pos.2 hk)]
   nlinarith
+
+/-- `γ` at the index `if p then N else k` is at most `γ_N` for `N u < 1`, provided that `0 ≤ u`
+and `k ≤ N` whenever `p` fails. -/
+theorem roundingGamma_ite_le {p : Prop} [Decidable p] {u : ℝ} {k N : ℕ}
+    (h : ¬p → 0 ≤ u ∧ k ≤ N) (hN : (N : ℝ) * u < 1) :
+    roundingGamma u (if p then N else k) ≤ roundingGamma u N := by
+  split_ifs with hp
+  exacts [le_rfl, roundingGamma_mono (h hp).1 (h hp).2 hN]
 
 /-- **Composition**: `γ_j + γ_k + γ_j γ_k ≤ γ_{j+k}` for `(j + k) u < 1`. -/
 theorem roundingGamma_add_add_mul_le {u : ℝ} {j k : ℕ} (h : ((j + k : ℕ) : ℝ) * u < 1) :
