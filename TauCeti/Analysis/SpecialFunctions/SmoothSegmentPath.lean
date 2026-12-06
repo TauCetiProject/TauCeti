@@ -20,12 +20,18 @@ with prescribed limits at `±∞`.
 ## Main declarations
 
 * `TauCeti.smoothSegmentPath`: the path `s ↦ x + ψ(s) (y - x)`.
+* `TauCeti.smoothSegmentPath_eq_lineMap`: identification with `AffineMap.lineMap`.
 * `TauCeti.contDiff_smoothSegmentPath`: it is smooth.
 * `TauCeti.smoothSegmentPath_mem_segment`: it stays on the segment from `x` to `y`.
+* `TauCeti.smoothSegmentPath_self`: constant path when the endpoints coincide.
+* `TauCeti.smoothSegmentPath_sub_smoothSegmentPath` and
+  `TauCeti.norm_smoothSegmentPath_sub_smoothSegmentPath_le`: pointwise difference and norm estimate
+  in terms of endpoint differences.
 * `TauCeti.smoothSegmentPath_of_nonpos` and `TauCeti.smoothSegmentPath_of_one_le`: it equals `x`
   for `s ≤ 0` and `y` for `s ≥ 1`.
 * `TauCeti.eventuallyEq_smoothSegmentPath_atBot` and
   `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`.
+* `AffineMap.apply_smoothSegmentPath`: affine maps transport `TauCeti.smoothSegmentPath`.
 -/
 
 public section
@@ -48,6 +54,17 @@ theorem smoothSegmentPath_def (s : ℝ) :
     smoothSegmentPath x y s = x + Real.smoothTransition s • (y - x) :=
   (rfl)
 
+/-- `TauCeti.smoothSegmentPath x y s` is the affine line map from `x` to `y` at
+`Real.smoothTransition s`. -/
+theorem smoothSegmentPath_eq_lineMap (s : ℝ) :
+    smoothSegmentPath x y s = AffineMap.lineMap x y (Real.smoothTransition s) := by
+  simp [smoothSegmentPath_def, AffineMap.lineMap_apply, add_comm]
+
+/-- The smooth path from a point to itself is constant. -/
+@[simp]
+theorem smoothSegmentPath_self (s : ℝ) : smoothSegmentPath x x s = x := by
+  simp [smoothSegmentPath_def]
+
 /-- The smooth path along a segment is smooth. -/
 theorem contDiff_smoothSegmentPath {n : ℕ∞} : ContDiff ℝ n (smoothSegmentPath x y) :=
   contDiff_const.add (Real.smoothTransition.contDiff.smul contDiff_const)
@@ -56,6 +73,21 @@ theorem contDiff_smoothSegmentPath {n : ℕ∞} : ContDiff ℝ n (smoothSegmentP
 theorem smoothSegmentPath_mem_segment (s : ℝ) : smoothSegmentPath x y s ∈ segment ℝ x y := by
   rw [segment_eq_image']
   exact ⟨_, ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩, rfl⟩
+
+/-- The pointwise difference of two smooth segment paths is the smooth segment path between the
+differences of their endpoints. -/
+theorem smoothSegmentPath_sub_smoothSegmentPath (x₁ y₁ x₂ y₂ : E) (s : ℝ) :
+    smoothSegmentPath x₁ y₁ s - smoothSegmentPath x₂ y₂ s =
+      smoothSegmentPath (x₁ - x₂) (y₁ - y₂) s := by
+  simp only [smoothSegmentPath_eq_lineMap, ← vsub_eq_sub, AffineMap.lineMap_vsub_lineMap]
+
+/-- The pointwise difference of two smooth segment paths is bounded by the maximum of the
+endpoint differences. -/
+theorem norm_smoothSegmentPath_sub_smoothSegmentPath_le (x₁ y₁ x₂ y₂ : E) (s : ℝ) :
+    ‖smoothSegmentPath x₁ y₁ s - smoothSegmentPath x₂ y₂ s‖ ≤ max ‖x₁ - x₂‖ ‖y₁ - y₂‖ := by
+  rw [smoothSegmentPath_sub_smoothSegmentPath]
+  exact convexOn_univ_norm.le_max_of_mem_segment (mem_univ _) (mem_univ _)
+    (smoothSegmentPath_mem_segment (x₁ - x₂) (y₁ - y₂) s)
 
 /-- The smooth path along a segment equals its starting point for `s ≤ 0`. -/
 theorem smoothSegmentPath_of_nonpos {s : ℝ} (hs : s ≤ 0) : smoothSegmentPath x y s = x := by
@@ -74,3 +106,11 @@ theorem eventuallyEq_smoothSegmentPath_atTop : smoothSegmentPath x y =ᶠ[atTop]
   eventually_ge_atTop 1 |>.mono fun _ hs ↦ smoothSegmentPath_of_one_le x y hs
 
 end TauCeti
+
+/-- An affine map transports `TauCeti.smoothSegmentPath` to the smooth segment path between the
+images of its endpoints. -/
+@[simp]
+theorem AffineMap.apply_smoothSegmentPath {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E →ᵃ[ℝ] F) (x y : E) (s : ℝ) :
+    f (TauCeti.smoothSegmentPath x y s) = TauCeti.smoothSegmentPath (f x) (f y) s := by
+  simp only [TauCeti.smoothSegmentPath_eq_lineMap, AffineMap.apply_lineMap]

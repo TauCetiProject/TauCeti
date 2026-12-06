@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.SpectralFlow
+public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.SpectralFlow.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.SmoothSegmentPath
 import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Homotopy
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp
@@ -55,6 +57,9 @@ In the namespace `TauCeti.WeakDerivStep`:
 
 * `eventually_index_familyDomainTrajectoryOperator_sub_smul_eq_domainSpectralFlow`: the index of
   the trajectory operator of a path of shifts `B - λ(s) ι` is its spectral flow.
+* `index_familyDomainTrajectoryOperator_smoothSegmentPathLp_sub_smul_eq_domainSpectralFlow`: the
+  fixed-interval index formula on `[0, 1]` for `TauCeti.smoothSegmentPathLp` between two
+  invertible shifts `B - c₁ • ι` and `B - c₂ • ι`.
 
 ## References
 
@@ -339,7 +344,11 @@ end Blocks
 
 section IndexFormula
 
-variable [CompleteSpace D] [CompleteSpace H]
+variable [CompleteSpace H]
+
+section CompleteDomain
+
+variable [CompleteSpace D]
 
 /-- The index formula for a path of shifts `B - λ(s) ι`, given a finite-dimensional subspace `V`
 on which `ι` is injective, which `B` maps into `ι V`, and which contains every solution of
@@ -424,6 +433,39 @@ theorem eventually_index_familyDomainTrajectoryOperator_sub_smul_eq_domainSpectr
     exact zero_mem _
   · refine ker_le_eigenSum (hS.mem_toFinset.2 ⟨mem_Icc.2 (abs_le.1 ?_), hs⟩) hx
     simpa using hM s
+
+end CompleteDomain
+
+/-- **The index of `TauCeti.smoothSegmentPathLp` between two shifts on `[0, 1]`.** For `B`
+symmetric through a compact `ι` and invertible shifts `B - c₁ • ι` and `B - c₂ • ι`, the
+trajectory operator along `TauCeti.smoothSegmentPathLp (B - c₁ • ι) (B - c₂ • ι)` has index equal
+to the spectral flow of the affine shift segment `σ ↦ B - ((1 - σ) * c₁ + σ * c₂) • ι` over
+`[0, 1]`. -/
+theorem index_familyDomainTrajectoryOperator_smoothSegmentPathLp_sub_smul_eq_domainSpectralFlow
+    (hι : IsCompactOperator ι) (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) {c₁ c₂ : ℝ}
+    (hc₁ : (B - c₁ • ι).IsInvertible) (hc₂ : (B - c₂ • ι).IsInvertible) :
+    (familyDomainTrajectoryOperator (p := 2) ι
+        (smoothSegmentPathLp (μ := μ₀) (B - c₁ • ι) (B - c₂ • ι))).index =
+      domainSpectralFlow ι (fun σ ↦ B - ((1 - σ) * c₁ + σ * c₂) • ι) 0 1 := by
+  let := ContinuousLinearMap.completeSpace_of_isInvertible hc₁
+  have hseg : smoothSegmentPath (B - c₁ • ι) (B - c₂ • ι) =
+      fun s ↦ B - smoothSegmentPath c₁ c₂ s • ι := funext fun s ↦ by
+    simp only [smoothSegmentPath_def, smul_eq_mul]
+    module
+  have hall : ∀ᶠ ab in atBot ×ˢ atTop,
+      (familyDomainTrajectoryOperator (p := 2) ι
+          (smoothSegmentPathLp (μ := μ₀) (B - c₁ • ι) (B - c₂ • ι))).index =
+        domainSpectralFlow ι (fun s ↦ B - smoothSegmentPath c₁ c₂ s • ι) ab.1 ab.2 := by
+    refine eventually_index_familyDomainTrajectoryOperator_sub_smul_eq_domainSpectralFlow hι hSymm
+      (contDiff_smoothSegmentPath (x := c₁) (y := c₂) (n := 0)).continuous
+      (eventuallyEq_smoothSegmentPath_atBot c₁ c₂).tendsto
+      (eventuallyEq_smoothSegmentPath_atTop c₁ c₂).tendsto hc₁ hc₂ _ ?_
+    simpa only [← hseg] using coeFn_smoothSegmentPathLp (B - c₁ • ι) (B - c₂ • ι)
+  obtain ⟨⟨a, b⟩, hab, ha, hb⟩ :=
+    (hall.and ((eventually_le_atBot 0).prod_mk (eventually_ge_atTop 1))).exists
+  rw [hab]
+  simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+    domainSpectralFlow_sub_smul_smoothSegmentPath hι hSymm hc₁ ha hb
 
 end IndexFormula
 
