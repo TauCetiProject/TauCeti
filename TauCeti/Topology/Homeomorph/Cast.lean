@@ -29,11 +29,8 @@ namespace Homeomorph
 
 variable {ι : Type*} (X : ι → Type*) [∀ i, TopologicalSpace (X i)]
 
--- The body is exposed so that `Homeomorph.cast X h` reduces to the identity once `h` is
--- substituted, as `Equiv.cast` does.
 /-- `Equiv.cast (congrArg X h)` as a homeomorphism `X i ≃ₜ X j`, for an equality `h : i = j` of
 indices of a family of topological spaces. -/
-@[expose]
 def cast {i j : ι} (h : i = j) : X i ≃ₜ X j where
   toEquiv := Equiv.cast (congrArg X h)
   continuous_toFun := by cases h; exact continuous_id

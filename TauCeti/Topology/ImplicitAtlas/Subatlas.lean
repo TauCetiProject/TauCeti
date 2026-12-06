@@ -299,20 +299,20 @@ private theorem cast_act {I I' : Finset A} (h : I = I') (g : (α : I) → Γ α)
     (x : T I) : Homeomorph.cast T h (act I g x) = act I' g' (Homeomorph.cast T h x) := by
   subst h
   obtain rfl : g = g' := funext fun α ↦ hg α α.property α.property
-  rfl
+  simp only [Homeomorph.cast_refl, Homeomorph.refl_apply, id_eq]
 
 /-- `X_I ≃ₜ X_I'` carries the Kuranishi maps of `𝒜` at `I` to those at `I'`. -/
 private theorem kuranishi_cast {I I' : Finset A} (h : I = I') (a : A) (ha : a ∈ I)
     (ha' : a ∈ I') (x : T I) :
     𝒜.kuranishi I' ⟨a, ha'⟩ (Homeomorph.cast T h x) = 𝒜.kuranishi I ⟨a, ha⟩ x := by
   subst h
-  rfl
+  simp only [Homeomorph.cast_refl, Homeomorph.refl_apply, id_eq]
 
 /-- `X_I ≃ₜ X_I'` carries the regular locus of `𝒜` at `I` onto that at `I'`. -/
 private theorem cast_mem_regLocus_iff {I I' : Finset A} (h : I = I') (x : T I) :
     Homeomorph.cast T h x ∈ 𝒜.regLocus I' ↔ x ∈ 𝒜.regLocus I := by
   subst h
-  rfl
+  simp only [Homeomorph.cast_refl, Homeomorph.refl_apply, id_eq]
 
 /-- The identifications `X_I ≃ₜ X_I'` and `X_J ≃ₜ X_J'` intertwine the footprint maps of `𝒜`. -/
 private theorem footprintMap_cast {I I' J J' : Finset A} (hI : I = I') (hJ : J = J')
@@ -321,7 +321,7 @@ private theorem footprintMap_cast {I I' J J' : Finset A} (hI : I = I') (hJ : J =
     𝒜.footprintMap h' ⟨Homeomorph.cast T hJ x, hx⟩ =
       Homeomorph.cast T hI (𝒜.footprintMap h x) := by
   subst hI hJ
-  rfl
+  simp only [Homeomorph.cast_refl, Homeomorph.refl_apply, id_eq]
 
 variable {Γ' : A → Type*} [∀ α, Group (Γ' α)] [∀ α, Finite (Γ' α)]
   {E' : A → Type*} [∀ α, NormedAddCommGroup (E' α)] [∀ α, NormedSpace ℝ (E' α)]
@@ -336,7 +336,7 @@ isomorphism of the relabellings along `f`, with the pieces `σ_(f α)`, `L_(f α
 `Φ_(f I)`. -/
 noncomputable def Core.Iso.relabel (Φ : 𝒜.toCore.Iso 𝒜'.toCore)
     (hf : ⋃ I : Finset A', 𝒜.footprint (I.map f) = univ) :
-    (𝒜.relabel f hf).toCore.Iso (𝒜'.relabel f (by simpa only [Φ.footprint_eq] using hf)).toCore
+    (𝒜.relabel f hf).toCore.Iso (𝒜'.relabel f (Φ.iUnion_footprint_eq_univ hf)).toCore
     where
   groupEquiv α := Φ.groupEquiv (f α)
   obstructionEquiv α := Φ.obstructionEquiv (f α)
@@ -351,12 +351,20 @@ noncomputable def Core.Iso.relabel (Φ : 𝒜.toCore.Iso 𝒜'.toCore)
     -- `⟨f a, hb⟩` is `⟨f a, mem_map_of_mem f ha⟩`, by proof irrelevance.
     exact congrArg (Φ.groupEquiv (f a)) (MulEquiv.piFinsetMap_apply_mk Γ f I g ⟨a, ha⟩) |>.trans
       (MulEquiv.piFinsetMap_apply_mk Γ' f I (fun α ↦ Φ.groupEquiv (f α) (g α)) ⟨a, ha⟩).symm
-  baseHomeomorph_thickeningHomeomorph x := Φ.baseHomeomorph_thickeningHomeomorph x
-  kuranishi_thickeningHomeomorph I α x :=
-    Φ.kuranishi_thickeningHomeomorph (I.map f) ⟨f α, mem_map_of_mem f α.property⟩ x
-  thickeningHomeomorph_mem_regLocus_iff I x := Φ.thickeningHomeomorph_mem_regLocus_iff (I.map f) x
-  footprintMap_thickeningHomeomorph I J h x hx :=
-    Φ.footprintMap_thickeningHomeomorph (map_subset_map.2 h)
+  -- `∅.map f` is `∅` by definition (`Finset.map_empty` holds by `rfl`), so `Φ_(∅.map f)` is
+  -- `Φ_∅`.
+  baseHomeomorph_thickeningHomeomorph x := by
+    rw [baseHomeomorph_relabel, baseHomeomorph_relabel]
+    exact Φ.baseHomeomorph_thickeningHomeomorph x
+  kuranishi_thickeningHomeomorph I α x := by
+    rw [kuranishi_relabel, kuranishi_relabel, relabelKuranishi_apply, relabelKuranishi_apply]
+    exact Φ.kuranishi_thickeningHomeomorph (I.map f) ⟨f α, mem_map_of_mem f α.property⟩ x
+  thickeningHomeomorph_mem_regLocus_iff I x := by
+    rw [regLocus_relabel, regLocus_relabel]
+    exact Φ.thickeningHomeomorph_mem_regLocus_iff (I.map f) x
+  footprintMap_thickeningHomeomorph I J h x hx := by
+    rw [footprintMap_relabel, footprintMap_relabel]
+    exact Φ.footprintMap_thickeningHomeomorph (map_subset_map.2 h)
       ⟨x.val, 𝒜.kuranishiZeroSet_relabel f hf I J ▸ x.property⟩
       (𝒜'.kuranishiZeroSet_relabel f _ I J ▸ hx)
 
@@ -391,7 +399,7 @@ variable {𝒜} in
 @[simp]
 theorem Core.Iso.relabel_symm (Φ : 𝒜.toCore.Iso 𝒜'.toCore)
     (hf : ⋃ I : Finset A', 𝒜.footprint (I.map f) = univ) :
-    (Φ.relabel f hf).symm = Φ.symm.relabel f (by simpa only [Φ.footprint_eq] using hf) := by
+    (Φ.relabel f hf).symm = Φ.symm.relabel f (Φ.iUnion_footprint_eq_univ hf) := by
   ext <;> simp
 
 variable {Γ'' : A → Type*} [∀ α, Group (Γ'' α)] [∀ α, Finite (Γ'' α)]
@@ -405,7 +413,7 @@ variable {𝒜} in
 theorem Core.Iso.relabel_trans (Φ : 𝒜.toCore.Iso 𝒜'.toCore) (Ψ : 𝒜'.toCore.Iso 𝒜''.toCore)
     (hf : ⋃ I : Finset A', 𝒜.footprint (I.map f) = univ) :
     (Φ.trans Ψ).relabel f hf =
-      (Φ.relabel f hf).trans (Ψ.relabel f (by simpa only [Φ.footprint_eq] using hf)) := by
+      (Φ.relabel f hf).trans (Ψ.relabel f (Φ.iUnion_footprint_eq_univ hf)) := by
   ext <;> simp
 
 /-- **Relabelling along the identity** changes an atlas only up to isomorphism: the thickening
@@ -423,13 +431,18 @@ noncomputable def relabelReflIso :
   -- `∅.map (.refl A)` is `∅` by definition (`Finset.map_empty` holds by `rfl`), so `Φ_∅` is
   -- `Homeomorph.cast T rfl`, the identity; and the base homeomorphism of the relabelling is that
   -- of `𝒜`.
-  baseHomeomorph_thickeningHomeomorph x :=
-    congrArg (fun e : T ∅ ≃ₜ T ∅ ↦ 𝒜.baseHomeomorph (e x)) (Homeomorph.cast_refl T _)
-  kuranishi_thickeningHomeomorph I α x :=
-    𝒜.kuranishi_cast _ α _ _ x
-  thickeningHomeomorph_mem_regLocus_iff I x := 𝒜.cast_mem_regLocus_iff _ x
-  footprintMap_thickeningHomeomorph I J h x hx :=
-    𝒜.footprintMap_cast _ _ _ h ⟨x.val, _⟩ hx
+  baseHomeomorph_thickeningHomeomorph x := by
+    rw [baseHomeomorph_relabel]
+    exact congrArg (fun e : T ∅ ≃ₜ T ∅ ↦ 𝒜.baseHomeomorph (e x)) (Homeomorph.cast_refl T _)
+  kuranishi_thickeningHomeomorph I α x := by
+    rw [kuranishi_relabel, relabelKuranishi_apply]
+    exact 𝒜.kuranishi_cast _ α _ _ x
+  thickeningHomeomorph_mem_regLocus_iff I x := by
+    rw [regLocus_relabel]
+    exact 𝒜.cast_mem_regLocus_iff _ x
+  footprintMap_thickeningHomeomorph I J h x hx := by
+    rw [footprintMap_relabel]
+    exact 𝒜.footprintMap_cast _ _ _ h ⟨x.val, _⟩ hx
 
 omit [DecidableEq A'] in
 @[simp]
@@ -471,13 +484,19 @@ noncomputable def relabelRelabelIso (hf : ⋃ I : Finset A', 𝒜.footprint (I.m
   -- `(∅.map g).map f` and `∅.map (g.trans f)` are both `∅` by definition (`Finset.map_empty`
   -- holds by `rfl`), so `Φ_∅` is `Homeomorph.cast T rfl`, the identity; and the base
   -- homeomorphisms of both relabellings are that of `𝒜`.
-  baseHomeomorph_thickeningHomeomorph x :=
-    congrArg (fun e : T ∅ ≃ₜ T ∅ ↦ 𝒜.baseHomeomorph (e x)) (Homeomorph.cast_refl T _)
-  kuranishi_thickeningHomeomorph I α x :=
-    𝒜.kuranishi_cast _ _ _ _ x
-  thickeningHomeomorph_mem_regLocus_iff I x := 𝒜.cast_mem_regLocus_iff _ x
-  footprintMap_thickeningHomeomorph I J h x hx :=
-    𝒜.footprintMap_cast _ _ _ _
+  baseHomeomorph_thickeningHomeomorph x := by
+    rw [baseHomeomorph_relabel, baseHomeomorph_relabel, baseHomeomorph_relabel]
+    exact congrArg (fun e : T ∅ ≃ₜ T ∅ ↦ 𝒜.baseHomeomorph (e x)) (Homeomorph.cast_refl T _)
+  kuranishi_thickeningHomeomorph I α x := by
+    rw [kuranishi_relabel, kuranishi_relabel, kuranishi_relabel, relabelKuranishi_apply,
+      relabelKuranishi_apply, relabelKuranishi_apply]
+    exact 𝒜.kuranishi_cast _ _ _ _ x
+  thickeningHomeomorph_mem_regLocus_iff I x := by
+    rw [regLocus_relabel, regLocus_relabel, regLocus_relabel]
+    exact 𝒜.cast_mem_regLocus_iff _ x
+  footprintMap_thickeningHomeomorph I J h x hx := by
+    rw [footprintMap_relabel, footprintMap_relabel, footprintMap_relabel]
+    exact 𝒜.footprintMap_cast _ _ _ _
       ⟨x.val, 𝒜.kuranishiZeroSet_relabel f hf (I.map g) (J.map g) ▸
         (𝒜.relabel f hf).kuranishiZeroSet_relabel g hg I J ▸ x.property⟩
       (𝒜.kuranishiZeroSet_relabel (g.trans f) _ I J ▸ hx)

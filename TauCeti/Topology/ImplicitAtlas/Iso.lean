@@ -128,6 +128,9 @@ structure Iso (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
 
 namespace Iso
 
+attribute [simp] obstructionEquiv_rep thickeningHomeomorph_act baseHomeomorph_thickeningHomeomorph
+  kuranishi_thickeningHomeomorph thickeningHomeomorph_mem_regLocus_iff
+
 variable {𝒜 : ImplicitAtlas.Core Γ E ρ T act X} {𝒜' : ImplicitAtlas.Core Γ' E' ρ' T' act' X}
   {𝒜'' : ImplicitAtlas.Core Γ'' E'' ρ'' T'' act'' X}
   {𝒜''' : ImplicitAtlas.Core Γ''' E''' ρ''' T''' act''' X}
@@ -142,6 +145,7 @@ theorem thickeningHomeomorph_mem_kuranishiZeroSet_iff (Φ : 𝒜.Iso 𝒜') {I J
 
 /-- `ψ'_IJ ∘ Φ_J = Φ_I ∘ ψ_IJ`, with the domain of `ψ'_IJ` supplied by
 `TauCeti.ImplicitAtlas.Core.Iso.thickeningHomeomorph_mem_kuranishiZeroSet_iff`. -/
+@[simp]
 theorem footprintMap_thickeningHomeomorph_mk (Φ : 𝒜.Iso 𝒜') {I J : Finset A} (h : I ⊆ J)
     (x : kuranishiZeroSet 𝒜.kuranishi I J) :
     𝒜'.footprintMap h
@@ -298,6 +302,11 @@ theorem footprint_subset (Φ : 𝒜.Iso 𝒜') (I : Finset A) : 𝒜.footprint I
 /-- **Isomorphic atlases have the same regular footprints**: `V'_I = V_I ⊆ X`. -/
 theorem footprint_eq (Φ : 𝒜.Iso 𝒜') (I : Finset A) : 𝒜'.footprint I = 𝒜.footprint I :=
   (Φ.symm.footprint_subset I).antisymm (Φ.footprint_subset I)
+
+/-- Footprints `V_(s i)` that cover `X` for `𝒜` cover `X` for an isomorphic atlas. -/
+theorem iUnion_footprint_eq_univ (Φ : 𝒜.Iso 𝒜') {ι : Type*} {s : ι → Finset A}
+    (h : ⋃ i, 𝒜.footprint (s i) = univ) : ⋃ i, 𝒜'.footprint (s i) = univ := by
+  simpa only [Φ.footprint_eq] using h
 
 end Iso
 
