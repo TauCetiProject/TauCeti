@@ -203,7 +203,7 @@ theorem toBundleDistribution_bundleTensorProductRightCLM (v : BundleWaveFrontSpa
     toBundleDistribution_inclusionCLM]
   refine (toBundleDistribution_bundleProductRightCLM _ _ _ _ _ _ _ _ _).trans ?_
   -- `S ⊠ T` is by definition the product of the pullbacks along the projections.
-  rw [bundleTensorProduct]
+  rw [bundleTensorProduct_def]
   congr 1
   · exact (toBundleDistribution_inclusionCLM _ _).trans
       (toBundleDistribution_bundlePullbackCLM (f := fstWithLp I M J N) hΓ₁ hcone₁ hΓ₁0 _ u)
@@ -238,7 +238,7 @@ theorem toBundleDistribution_bundleTensorProductLeftCLM (u : BundleWaveFrontSpac
     toBundleDistribution_inclusionCLM]
   refine (toBundleDistribution_bundleProductLeftCLM _ _ _ _ _ _ _ _ _).trans ?_
   -- `S ⊠ T` is by definition the product of the pullbacks along the projections.
-  rw [bundleTensorProduct]
+  rw [bundleTensorProduct_def]
   congr 1
   · exact (toBundleDistribution_inclusionCLM _ _).trans
       (toBundleDistribution_bundlePullbackCLM (f := fstWithLp I M J N) hΓ₁ hcone₁ hΓ₁0 _ u)
