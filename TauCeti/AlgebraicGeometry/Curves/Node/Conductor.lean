@@ -85,7 +85,6 @@ private theorem map_conductor_ideal_eq_of_node
   rw [hmax] at hab hb hr
   have hc := conductor_affineBlowup_eq_maximalIdeal (T := Localization.Away a)
     hab.symm hb (by rw [hr]; decide)
-  simp only [Spec.algebraMap] at hloc
   rw [hmax, hc, ← hmax] at hloc
   let φ := CommRingCat.ofHom (algebraMap A (Localization.AtPrime q))
   have h := hloc.trans (IdealSheafData.comap_SpecMap_fromSpec_eq_ofIdealTop J U.property φ).symm

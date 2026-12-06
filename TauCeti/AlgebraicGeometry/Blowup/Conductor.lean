@@ -58,9 +58,7 @@ theorem conductor_toSpecCoeff_eq_of_isIso_affineBlowupι {R : Type u} [CommRing 
     MorphismProperty.of_isPullback hpb inferInstance
   have h := Scheme.Hom.conductor_eq_comap_of_isPullback hpb
   rw [Scheme.IdealSheafData.comap_id] at h
-  rw [← h]
-  unfold Spec.algebraMap
-  rw [Scheme.Hom.conductor_SpecMap, CommRingCat.hom_ofHom, toAlgebra_algebraMap]
+  exact h.symm.trans Scheme.Hom.conductor_SpecAlgebraMap
 
 end Ideal
 
@@ -82,7 +80,6 @@ theorem comap_conductor_blowupToBase_Spec_algebraMap_fromSpec_eq_ofIdealTop
           (Scheme.ΓSpecIso (.of A)).inv.hom) := by
   have : IsOpenImmersion U.property.fromSpec := IsAffineOpen.isOpenImmersion_fromSpec U.property
   have : Flat (Spec.algebraMap Γ(X, U) A) := by
-    unfold Spec.algebraMap
     exact Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
   have : Flat (Spec.algebraMap Γ(X, U) A ≫ U.property.fromSpec) := Flat.comp _ _
   -- the blowup of `Spec A` along `J(U) A` is the flat base change of the blowup along `J`

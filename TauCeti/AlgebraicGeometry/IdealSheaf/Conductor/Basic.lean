@@ -39,6 +39,8 @@ neighbourhood of `y` (`AlgebraicGeometry.Scheme.Hom.notMem_support_conductor_iff
   of the conductor of the global sections.
 * `AlgebraicGeometry.Scheme.Hom.conductor_SpecMap`: for a ring map `f : A ⟶ B` with `Spec.map f`
   finite, the conductor of `Spec.map f` is the ideal sheaf of the conductor of `A → B`.
+* `AlgebraicGeometry.Scheme.Hom.conductor_SpecAlgebraMap`: the same formula for `Spec.algebraMap`,
+  using the given `A`-algebra structure on `B`.
 * `AlgebraicGeometry.Scheme.Hom.ker_le_conductor`: the kernel ideal sheaf of `f` is contained in
   the conductor.
 * `AlgebraicGeometry.Scheme.Hom.conductor_eq_top_iff`: the conductor is the unit ideal sheaf
@@ -206,5 +208,14 @@ theorem conductor_SpecMap {A B : CommRingCat.{u}} (f : A ⟶ B) [IsFinite (Spec.
     (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv.symm
     (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv.symm (fun a ↦ ?_)
   exact (congrArg (fun g : A ⟶ Γ(Spec B, ⊤) ↦ g a) (Scheme.ΓSpecIso_inv_naturality f)).symm
+
+/-- The conductor of the finite morphism `Spec.algebraMap A B` is the ideal sheaf associated to
+the conductor of the given `A`-algebra `B`. -/
+theorem conductor_SpecAlgebraMap {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+    [IsFinite (Spec.algebraMap A B)] :
+    (Spec.algebraMap A B).conductor = IdealSheafData.ofIdealTop
+      ((TauCeti.Algebra.conductor A B).map (Scheme.ΓSpecIso (.of A)).inv.hom) := by
+  unfold Spec.algebraMap
+  rw [conductor_SpecMap, CommRingCat.hom_ofHom, toAlgebra_algebraMap]
 
 end AlgebraicGeometry.Scheme.Hom
