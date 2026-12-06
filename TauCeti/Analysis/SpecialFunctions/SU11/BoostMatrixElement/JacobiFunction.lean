@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -85,8 +86,7 @@ theorem boostMatrixElement_eq_jacobiFunction (τ : ℂ) (n : ℝ) (k : ℕ) (t :
       ₂F₁ b a (k + 1 : ℂ) w := by
     have hc : ∀ j : ℕ, (k + 1 : ℂ) ≠ -j :=
       Complex.ne_neg_natCast_of_re_pos (by rw [add_re, natCast_re, one_re]; positivity)
-    rw [regularizedGaussHGFun_symm, ← ordinaryHypergeometric_div_Gamma_eq hc,
-      mul_div_cancel₀ _ (Gamma_ne_zero hc)]
+    rw [regularizedGaussHGFun_symm, Gamma_mul_regularizedGaussHGFun hc]
   -- `(-1)^k Ring.multichoose (n - τ) k = (τ - n - k + 1)_k / k!`
   have hM : Ring.multichoose (-(τ - n)) k * (-1) ^ k =
       (ascPochhammer ℂ k).eval (τ - (n + k : ℝ) + 1) / (k.factorial : ℂ) := by

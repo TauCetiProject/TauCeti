@@ -36,6 +36,8 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
 * `Complex.hasSum_regularizedGaussHGFun`, `Complex.summable_norm_regularizedGaussHGFun` —
   the power series of `regularizedGaussHGFun a b c` converges to it (and absolutely) on the open
   unit disk `‖z‖ < 1`.
+* `Complex.Gamma_mul_regularizedGaussHGFun` — `Γ(c) 𝐅(a, b; c; z) = ₂F₁(a, b; c; z)` off the
+  poles of `Γ`.
 * `Complex.regularizedGaussHGFun_zero`, `Complex.regularizedGaussHGFun_zero_left`,
   `Complex.regularizedGaussHGFun_zero_right`, `Complex.coeff_regularizedGaussHGFunSeries_zero` —
   origin and zero-parameter values `(Gamma c)⁻¹`.
@@ -151,6 +153,13 @@ theorem regularizedGaussHGFun_zero (a b c : ℂ) :
     regularizedGaussHGFun a b c 0 = (Gamma c)⁻¹ := by
   rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun, regularizedHGFun_zero]
   simp [regularizedHGFunCoeff]
+
+/-- Off the poles of `Γ`, the regularized and the ordinary Gauss hypergeometric functions differ
+by the factor `Γ(c)`: `Γ(c) 𝐅(a, b; c; z) = ₂F₁(a, b; c; z)`. This is Mathlib's
+`Complex.ordinaryHypergeometric_div_Gamma_eq` with the division cleared. -/
+theorem Gamma_mul_regularizedGaussHGFun {a b c z : ℂ} (hc : ∀ j : ℕ, c ≠ -j) :
+    Gamma c * regularizedGaussHGFun a b c z = ₂F₁ a b c z := by
+  rw [← ordinaryHypergeometric_div_Gamma_eq hc, mul_div_cancel₀ _ (Gamma_ne_zero hc)]
 
 /-- On the open unit disk, the power series of `regularizedGaussHGFun a b c` is summable. -/
 theorem summable_coeff_regularizedGaussHGFunSeries_mul_pow (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
