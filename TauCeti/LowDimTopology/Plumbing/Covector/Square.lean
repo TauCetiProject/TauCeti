@@ -232,14 +232,6 @@ theorem IsSpinCEquivalent.exists_covectorSquare_eq_sub (hQ : P.intersectionMatri
 
 /-! ### Squares on a negative-definite plumbing -/
 
-/-- The self-pairing of `adj Q k` is `det Q` times the integer `k · adj Q k`, since
-`Q (adj Q k) = det Q • k`. -/
-private theorem intersectionForm_adjugate_mulVec_self (k : V → ℤ) :
-    P.intersectionForm (P.intersectionMatrix.adjugate *ᵥ k) (P.intersectionMatrix.adjugate *ᵥ k) =
-      P.intersectionMatrix.det * (k ⬝ᵥ (P.intersectionMatrix.adjugate *ᵥ k)) := by
-  rw [← sum_intersectionMatrix_mulVec_mul, ← cramer_eq_adjugate_mulVec, mulVec_cramer]
-  simp only [dotProduct, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
-
 /-- For a nonsingular intersection matrix, `(det Q)² k²` is the self-pairing of the integral
 vector `adj Q k`. -/
 private theorem det_sq_mul_covectorSquare (hQ : P.intersectionMatrix.det ≠ 0) (k : V → ℤ) :
@@ -247,8 +239,8 @@ private theorem det_sq_mul_covectorSquare (hQ : P.intersectionMatrix.det ≠ 0) 
       P.intersectionForm (P.intersectionMatrix.adjugate *ᵥ k)
         (P.intersectionMatrix.adjugate *ᵥ k) := by
   have hQ' : (P.intersectionMatrix.det : ℚ) ≠ 0 := by exact_mod_cast hQ
-  rw [P.intersectionForm_adjugate_mulVec_self, covectorSquare_eq_div_det]
-  push_cast
+  rw [P.intersectionForm_adjugate_mulVec_right k, covectorSquare_eq_div_det]
+  push_cast [dotProduct]
   field_simp [hQ']
 
 variable {P}

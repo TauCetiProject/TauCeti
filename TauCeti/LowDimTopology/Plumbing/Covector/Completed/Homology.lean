@@ -32,9 +32,7 @@ The input is a finiteness theorem: on a negative-definite plumbing only finitely
 * **Homogeneous completed chains are finitely supported.** A completed chain of a single grading
   has only finitely many nonzero terms `U ^ j [K, E]`, so it is the image of a homogeneous finitely
   supported chain (`exists_mem_covectorChainGrading_piece_covectorChainToCompleted_eq` in the
-  namespace `TauCeti.PlumbingGraph.IsNegativeDefinite`). Taking homogeneous components commutes
-  with the coefficient change
-  (`TauCeti.PlumbingGraph.covectorChainToCompleted_decompose`).
+  namespace `TauCeti.PlumbingGraph.IsNegativeDefinite`).
 * **The coefficient change is injective on homology.** A finitely supported chain is a boundary
   exactly when its image is a completed boundary
   (`TauCeti.PlumbingGraph.IsNegativeDefinite.covectorChainToCompleted_mem_range_iff`).
@@ -45,12 +43,14 @@ The input is a finiteness theorem: on a negative-definite plumbing only finitely
   `p + 1` (`mem_range_completedCovectorDifferential_iff_forall_exists`), both in the namespace
   `TauCeti.PlumbingGraph.IsNegativeDefinite`.
 
-Together with the decomposition of completed chains as the product of their homogeneous pieces
-(`TauCeti.completedMonomialEquivPi`), this identifies the completed lattice homology with the
-product over all gradings `p` of the degree-`p` homology of the finitely supported complex, each a
-finite-dimensional `𝔽₂`-vector space. It is a statement about these carriers, proved from the
-finiteness of the graded pieces; no equality of the completion of the homology with the homology of
-the completion is assumed.
+These characterizations are the ingredients for identifying the completed lattice homology,
+through the decomposition of completed chains as the product of their homogeneous pieces
+(`TauCeti.completedMonomialEquivPi`), with the product over all gradings `p` of the degree-`p`
+homology of the finitely supported complex, each a finite-dimensional `𝔽₂`-vector space. That
+identification itself, as an equivalence of homology modules, is not constructed here. The
+characterizations are statements about the chain carriers, proved from the finiteness of the graded
+pieces; no equality of the completion of the homology with the homology of the completion is
+assumed.
 
 ## Main results
 
@@ -59,8 +59,6 @@ the completion is assumed.
 * `exists_mem_covectorChainGrading_piece_covectorChainToCompleted_eq`, in the namespace
   `TauCeti.PlumbingGraph.IsNegativeDefinite`: homogeneous completed chains are images of
   homogeneous finitely supported chains.
-* `TauCeti.PlumbingGraph.covectorChainToCompleted_decompose`: homogeneous components commute with
-  the coefficient change.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.covectorChainToCompleted_mem_range_iff`: the
   coefficient change detects boundaries.
 * `mem_ker_completedCovectorDifferential_iff_forall_exists` and
@@ -100,12 +98,6 @@ theorem IsNegativeDefinite.finite_covectorChainGrading_piece (h : P.IsNegativeDe
 
 /-! ### Homogeneous completed chains are finitely supported -/
 
-omit [DecidableEq V] [Fintype V] in
-/-- The coefficient change reads the coefficients of a finitely supported chain as power series. -/
-private theorem covectorChainToCompleted_eq_coe (x : P.CovectorChain) :
-    P.covectorChainToCompleted x = fun C => (x C : PowerSeries (ZMod 2)) :=
-  funext (P.covectorChainToCompleted_apply x)
-
 /-- **Homogeneous completed chains are finitely supported.** On a negative-definite plumbing,
 every homogeneous completed chain of grading `p` is the image of a homogeneous finitely supported
 chain of grading `p`. -/
@@ -115,17 +107,8 @@ theorem IsNegativeDefinite.exists_mem_covectorChainGrading_piece_covectorChainTo
     ∃ x ∈ P.covectorChainGrading.piece p, P.covectorChainToCompleted x = c := by
   obtain ⟨x, hx, rfl⟩ :=
     exists_mem_monomialGradedPiece_coe_eq (h.finite_setOfPred_covectorGrading_eq p) hc
-  refine ⟨x, ?_, covectorChainToCompleted_eq_coe x⟩
+  refine ⟨x, ?_, P.covectorChainToCompleted_eq_coe x⟩
   rwa [covectorChainGrading_def, monomialGrading_piece]
-
-/-- **Homogeneous components commute with the coefficient change.** The image of the grading-`p`
-component of a finitely supported chain is the grading-`p` component of its image. -/
-theorem covectorChainToCompleted_decompose (x : P.CovectorChain) (p : ℚ) :
-    P.covectorChainToCompleted (DirectSum.decompose P.covectorChainGrading.piece x p) =
-      completedMonomialComponent (ZMod 2) P.covectorGrading p (P.covectorChainToCompleted x) := by
-  rw [covectorChainGrading_def]
-  simp only [covectorChainToCompleted_eq_coe]
-  exact coe_decompose_monomialGrading x p
 
 /-! ### Cycles and boundaries -/
 
