@@ -27,9 +27,6 @@ itself with left multiplication `LinearMap.mulLeft R a`.
 Left multiplication `Algebra.lmul R A` is the action map `Algebra.lsmul R R A` of `A` on itself
 regarded as a module over itself (`TauCeti.Algebra.lmul_eq_lsmul`), so results about the trace or
 action of an arbitrary module specialise to the regular module.
-
-Left multiplication reflects units (`Algebra.isLocalHom_lmul`), so the endomorphism
-`Algebra.lmul R A a` has the same spectrum as `a`.
 -/
 
 public section
@@ -93,10 +90,3 @@ theorem lmul_eq_lsmul : Algebra.lmul R A = Algebra.lsmul R R A := by
 end Algebra
 
 end TauCeti
-
-/-- Left multiplication `Algebra.lmul R A` reflects units: `Algebra.lmul R A a` is invertible only
-when `a` is (`Algebra.lmul_isUnit_iff`). In particular it has the same spectrum as `a`
-(`AlgHom.spectrum_apply_eq`). -/
-instance Algebra.isLocalHom_lmul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] :
-    IsLocalHom (Algebra.lmul R A) :=
-  ⟨fun _ ↦ Algebra.lmul_isUnit_iff.mp⟩
