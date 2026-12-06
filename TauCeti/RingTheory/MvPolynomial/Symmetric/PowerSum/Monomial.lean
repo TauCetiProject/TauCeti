@@ -75,8 +75,7 @@ theorem coeff_prod_psum [DecidableEq σ] {ι : Type*} [Fintype ι] [DecidableEq 
 theorem psumPart_eq_prod_psum_rowLen (μ : n.Partition) :
     psumPart σ R μ = ∏ i : Fin μ.parts.card, psum σ R ((ofPartition μ).rowLen i) := by
   rw [psumPart, prod_eq_multiset_prod]
-  conv_lhs => rw [← map_univ_rowLen_ofPartition μ, Multiset.map_map]
-  rfl
+  conv_lhs => rw [← map_univ_rowLen_ofPartition μ, Multiset.map_map, Function.comp_def]
 
 /-- **The coefficients of a power-sum product**: the coefficient of `x^d` in `p_μ` is the number of
 maps `φ` from the parts of `μ` to the alphabet such that the parts sent to each letter `k` add up

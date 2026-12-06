@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 import Mathlib.GroupTheory.Perm.DomMulAct
-import TauCeti.Algebra.Order.BigOperators.Antitone
 import TauCeti.Combinatorics.Young.Partitions
 
 /-!
@@ -107,30 +106,6 @@ theorem mergeCount_eq_card {τ : Type*} [Fintype τ] [DecidableEq τ] (μ ν : n
     rw [← hw j, ← hφ (g j)]
     simp only [← hφψ, Function.comp_apply, hg.eq_iff]
 
-/-- The first `k` rows of the Young diagram of `μ` have the same total length as the rows among
-them that are numbered inside the parts. -/
-private theorem sum_range_rowLen_eq_sum_filter (μ : n.Partition) (k : ℕ) :
-    ∑ i ∈ range k, (ofPartition μ).rowLen i =
-      ∑ i ∈ univ.filter fun i : Fin μ.parts.card => (i : ℕ) < k, (ofPartition μ).rowLen i := by
-  refine (sum_subset (fun i hi => ?_) fun i hi hi' => ?_).symm.trans (sum_map _ Fin.valEmbedding _)
-  · obtain ⟨i', hi', rfl⟩ := mem_map.mp hi
-    exact mem_range.mpr (mem_filter.mp hi').2
-  · -- A row numbered beyond the parts is empty.
-    refine Nat.eq_zero_of_not_pos fun h => hi' (mem_map.mpr ⟨⟨i, ?_⟩, ?_, rfl⟩)
-    · exact rowLen_ofPartition_pos_iff.mp h
-    · exact mem_filter.mpr ⟨mem_univ _, mem_range.mp hi⟩
-
-/-- The rows of the Young diagram of `ν` numbered by a set of at most `k` parts have total length
-at most that of the first `k` rows, the row lengths being decreasing. -/
-private theorem sum_rowLen_le_sum_range (ν : n.Partition) {T : Finset (Fin ν.parts.card)} {k : ℕ}
-    (hT : #T ≤ k) :
-    ∑ j ∈ T, (ofPartition ν).rowLen j ≤ ∑ j ∈ range k, (ofPartition ν).rowLen j := by
-  rw [show ∑ j ∈ T, (ofPartition ν).rowLen j =
-      ∑ j ∈ T.map Fin.valEmbedding, (ofPartition ν).rowLen j from
-      (sum_map T Fin.valEmbedding fun j => (ofPartition ν).rowLen j).symm]
-  refine (sum_le_sum_range_card (fun i j h => (ofPartition ν).rowLen_anti i j h) _).trans ?_
-  exact sum_le_sum_of_subset (range_subset_range.mpr (by rwa [card_map]))
-
 /-- **Merging parts increases dominance**: if the parts of `μ` can be merged into those of `ν`,
 then `ν` dominates `μ`. The first `k` parts of `μ` are merged into at most `k` parts of `ν`, whose
 total is at most that of the first `k` parts of `ν`. -/
@@ -141,7 +116,7 @@ theorem dominates_of_mergeCount_ne_zero {μ ν : n.Partition} (h : mergeCount μ
   replace hφ := (mem_filter.mp hφ).2
   refine dominates_iff.mpr fun k => ?_
   rw [← sum_range_rowLen_ofPartition, ← sum_range_rowLen_ofPartition,
-    sum_range_rowLen_eq_sum_filter]
+    sum_range_rowLen_ofPartition_eq_sum_fin_filter]
   set S := univ.filter fun i : Fin μ.parts.card => (i : ℕ) < k
   -- The first `k` parts of `μ` lie in the fibres of `φ` over the image `φ '' S`.
   calc ∑ i ∈ S, (ofPartition μ).rowLen i
@@ -151,12 +126,15 @@ theorem dominates_of_mergeCount_ne_zero {μ ν : n.Partition} (h : mergeCount μ
         sum_le_sum fun j _ => sum_le_sum_of_subset (filter_subset_filter _ (subset_univ S))
     _ = ∑ j ∈ S.image φ, (ofPartition ν).rowLen j := sum_congr rfl fun j _ => hφ j
     _ ≤ ∑ j ∈ range k, (ofPartition ν).rowLen j := by
-        refine sum_rowLen_le_sum_range ν (Finset.card_image_le.trans ?_)
-        calc #S = #(S.map Fin.valEmbedding) := (card_map _).symm
-          _ ≤ #(range k) := card_le_card fun i hi => by
-              obtain ⟨i', hi', rfl⟩ := mem_map.mp hi
-              exact mem_range.mpr (mem_filter.mp hi').2
-          _ = k := card_range k
+        exact sum_rowLen_ofPartition_le_sum_range ν
+          (Finset.card_image_le.trans (Fin.card_filter_val_lt.trans_le (min_le_right _ _)))
+
+/-- The fibre of an injective map over the image of `i₀` is `{i₀}`. -/
+private theorem sum_filter_apply_eq_of_injective {α β : Type*} [Fintype α] [DecidableEq β]
+    {φ : α → β} (hφ : Function.Injective φ) (f : α → ℕ) (i₀ : α) :
+    ∑ i with φ i = φ i₀, f i = f i₀ :=
+  sum_eq_single_of_mem i₀ (mem_filter.mpr ⟨mem_univ _, rfl⟩) fun _ hi hne =>
+    absurd (hφ (mem_filter.mp hi).2) hne
 
 /-- A merge of `μ` into itself is a bijection sending each part to a part of the same size: each
 part of `μ` is positive, so every fibre of the merge is nonempty. -/
@@ -170,11 +148,7 @@ private theorem bijective_and_rowLen_apply_of_merge_self {μ : n.Partition}
     exact ⟨i, (mem_filter.mp hi).2⟩
   have hinj : Function.Injective φ := Finite.injective_iff_surjective.mpr hsurj
   refine ⟨⟨hinj, hsurj⟩, fun i => ?_⟩
-  -- The fibre over `φ i` is `{i}`.
-  have hfib : ({i' | φ i' = φ i} : Finset (Fin μ.parts.card)) = {i} := by
-    ext i'
-    simp [hinj.eq_iff]
-  rw [← hφ (φ i), hfib, sum_singleton]
+  rw [← hφ (φ i), sum_filter_apply_eq_of_injective hinj]
 
 /-- The merges of `μ` into itself are the permutations of its parts preserving their sizes. -/
 private noncomputable def mergeSelfEquiv (μ : n.Partition) :
@@ -186,11 +160,9 @@ private noncomputable def mergeSelfEquiv (μ : n.Partition) :
   toFun φ := ⟨Equiv.ofBijective φ.val (bijective_and_rowLen_apply_of_merge_self φ.property).1,
     funext (bijective_and_rowLen_apply_of_merge_self φ.property).2⟩
   invFun g := ⟨g.val, fun j => by
-    have hfib : ({i | g.val i = j} : Finset (Fin μ.parts.card)) = {g.val.symm j} := by
-      ext i
-      simp only [mem_filter, mem_univ, true_and, mem_singleton, Equiv.eq_symm_apply]
-    rw [hfib, sum_singleton]
-    simpa using (congrFun g.property (g.val.symm j)).symm⟩
+    obtain ⟨i, rfl⟩ := g.val.surjective j
+    rw [sum_filter_apply_eq_of_injective g.val.injective]
+    exact (congrFun g.property i).symm⟩
   left_inv _ := rfl
   right_inv _ := Subtype.ext (Equiv.ext fun _ => rfl)
 
@@ -212,7 +184,6 @@ theorem mergeCount_self (μ : n.Partition) :
   refine prod_congr himage fun j _ => congrArg Nat.factorial ?_
   conv_rhs => rw [← ha]
   rw [Fintype.card_subtype, Multiset.count_map, card_def, filter_val]
-  simp only [eq_comm]
-  rfl
+  exact congrArg Multiset.card (Multiset.filter_congr fun _ _ => eq_comm)
 
 end Nat.Partition
